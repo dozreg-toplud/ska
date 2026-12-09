@@ -46,8 +46,7 @@ SRC = {f: open(D + 'CompRunR%s.lean' % f).read() for f in FILES}
 
 # the threaded link lemmas: R name -> the chunk of its threaded copy (`runt.py`)
 TN = {
-    'Leaf': ['hp_toLR', 'comp_run_n4CR', 'comp_run_n3CR', 'comp_run_n4_nextR', 'comp_run_n4LR',
-             'comp_run_n3_nextR', 'comp_run_n3LR'],
+    'Leaf': ['comp_run_n4LR', 'comp_run_n3LR'],
     'Cons': ['comp_run_consLR'],
     'Five': ['cr5_tailLR', 'comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'],
     'Ten': ['comp_run_n10LR'],
@@ -156,7 +155,7 @@ RULES = [
 ]
 EXPECT = {
     'Res': {'modelS': 0, 'model': 45, 'modelM': 0, 'bare': 12, 'callnone': 1, 'monorfl': 0, 'n2none': 2, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
-    'Leaf': {'modelS': 4, 'model': 24, 'modelM': 0, 'bare': 22, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 8},
+    'Leaf': {'modelS': 1, 'model': 11, 'modelM': 0, 'bare': 6, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 3},
     'Cons': {'modelS': 0, 'model': 3, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
     'Five': {'modelS': 4, 'model': 23, 'modelM': 0, 'bare': 2, 'callnone': 0, 'monorfl': 1, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 6, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 3, 'threaded': 5},
     'Ten': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},

@@ -24,7 +24,7 @@ Since track M15 the case is proved once (`linkT_cons`, `CompRunStTen.lean`: the
 tail `linkM_consTail`, `+split` `linkM_consNext`, the branch `%pick`
 `linkM_consPick`), and `comp_run_consL` is its instance at `runLC env msup`, the
 model equation by unfolding `runLC`, the parts by `PartL.partM`, the link by
-`crR_of_linkM` (the old tails `crc_ntailL`, `crc_nextL`, `crc_pickL` and the
+`crR_of_linkM` (`CompRunStLeaf.lean`) (the old tails `crc_ntailL`, `crc_nextL`, `crc_pickL` and the
 equations `runLC_cons_next`, `runLC_cons_pick` are gone).
 -/
 
@@ -87,14 +87,6 @@ structure PartL (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (n : Nomm) (re
   link : ∀ (goal : CGoalL CSet) (g : Gen (TreapMap mugF)), GInv g goal → CompRunAtR (runLC env msup) ctx n goal region g
   res : ResFor env msup n region
   nd : NoDirect n
-
-/-- The link with `Y = (· = ·)` and the rest predicate `True` is `CompRunAtR`. -/
-theorem crR_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
-    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
-    (h : LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g) : CompRunAtR R ctx n goal region g := by
-  intro x mono sup hx
-  obtain ⟨_, rfl, e⟩ := h x mono sup hx trivial
-  exact e
 
 /-- **A part of the plain class is a part on `MT`** (the rest predicate `True`, `Y = (· = ·)`;
 `+past` over a nomm with no direct call is `pastL env.cod`). -/

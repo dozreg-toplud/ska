@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunResAll
+import lemmas.Compiler.CompRunStLeaf
 
 /-!
 # The leaves, `%3` and `%4` of `+run` on lazy goals
@@ -15,6 +16,12 @@ fork-free ones: `+from` is `cfr_all`, `+mede` is `comp_mede_all`,
 models were compared again on these branches: `+from` turns the forks and
 the bonds with the same gate, `+mede` and `+collapse-lazy-atom` walk them
 (`+walk-lazy`), no departure.
+
+Since track M15 `%3` and `%4` are the instances of `linkT_three`, `linkT_four`
+(`CompRunStLeaf.lean`) under their model equations, the parts by `linkM_of_crR`, the
+link by `crR_of_linkM`; `comp_run_n4_next`, `comp_run_n3_next` and `hp_toL` are gone
+(the `%next` branch is in `linkM_four`, `linkM_three`; the `%pick` and `%done`
+branches no longer go through `comp_run_n4C`, `comp_run_n3C`).
 -/
 
 namespace Formalization
@@ -45,14 +52,6 @@ theorem crInv_gInv {g : Gen (TreapMap mugF)} {gl : CGoal CSet} (h : CrInv g gl) 
       lkeys_ofSure _, by simp [llabs_ofSure]⟩, d, gi.2⟩
   | pick z o => exact ⟨d, gi.1, gi.2⟩
   | done => exact d
-
-/-- The fork-free hypothesis on the parts from the general one. -/
-theorem hp_toL {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
-    (hp : ∀ (goal : CGoalL CSet) (g1 : Gen (TreapMap mugF)), GInv g1 goal →
-      CompRunAtR (runLC env msup) ctx p goal region g1) :
-    ∀ s th g1, CrInv g1 (CGoal.next s th) →
-      CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1 :=
-  fun s th g1 hi => hp _ g1 (crInv_gInv hi)
 
 /-! ## `%0` -/
 
@@ -183,184 +182,29 @@ theorem comp_run_n1L (h7 : slot? 7 ctx = some compK) (k : Noun) (goal : CGoalL C
   | pick z o => exact (comp_run_n1A h7 k (CGoalL.pick z o) region g (fun _ _ h => by cases h)).at
   | done => exact (comp_run_n1A h7 k CGoalL.done region g (fun _ _ h => by cases h)).at
 
-/-! ## `%4` -/
+/-! ## `%4` and `%3`: instances of `linkT_four`, `linkT_three` (track M15) -/
 
-/-- **The case `%4` of `+run` on a lazy `%next` goal**: `+collapse-lazy-atom`
-(`comp_collapse_lazy_atom_all`), or a fresh register when the goal needs
-nothing, then the increment and `p` into the argument register. -/
-theorem comp_run_n4_next (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm)
-    (sur : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet)) (args : List (Option Nat))
-    (there : Nat) (region : List Nat) (g : Gen (TreapMap mugF)) (hd : g.drop = false)
-    (hlok : LAll CrLok (Lazy.mk sur fk bd))
-    (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n4 p) (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) region g := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have h15 := cr_ctx15 h7
-  intro x mono sup hx
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n4]
-  obtain ⟨hF, hB⟩ := walk_mdP_parts hx hlok
-  have hcl := comp_collapse_lazy_atom_all h7 x g sur fk bd ⟨args, there⟩ hlok.1 hF hB (hx there)
-    (fun _ g' _ => hx g'.bo)
-  have hDc := comp_cla_at
-  have hD1 := comp_re_at
-  have hD2 := comp_emit_at
-  simp only [compCore, Jmp.toNoun] at hcl ⊢
-  rcases ecl : collapseLazyAtomL (⟨Lazy.mk sur fk bd, ⟨args, there⟩⟩ : NextL CSet) g with _ | ⟨a, g1⟩
-  · rw [ecl] at hcl
-    generalize comp.door = Dr at hDc hD1 hD2 hcl ⊢
-    nock_open crK4
-    simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, runLC, ecl, bind, StateT.bind, Jmp.toNoun]
-  · rw [ecl] at hcl
-    have d1 := (km_drop (km_collapseLazyAtomL _) ecl hd).2.2
-    rcases a with _ | ⟨pro, th'⟩
-    · cases args with
-      | cons a0 rest =>
-        have hre := comp_re' ctx x g1
-        simp only [listNoun, unitNoun, Option.map_some] at hcl
-        generalize comp.door = Dr at hDc hD1 hD2 hcl hre ⊢
-        nock_open crK4
-        simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, runLC, ecl, bind,
-          StateT.bind, Jmp.toNoun, hre, hD1, unitNoun, listNoun, re]
-      | nil =>
-        simp only [listNoun] at hcl
-        have hre := comp_re' ctx x g1
-        have hre2 := comp_re' ctx x { g1 with re := g1.re + 1 }
-        have he := cf_emit (x := x) hc { g1 with re := g1.re + 1 + 1 }
-          ⟨[], [Pole.inc (g1.re + 1) g1.re], Termin.hop (jmp0 there)⟩
-        rw [cr_blob_inc_hop] at he
-        have hr := hp (lazyReg (g1.re + 1)) (jmp0 g1.bo) (cfEmitG ⟨[], [Pole.inc (g1.re + 1) g1.re], Termin.hop (jmp0 there)⟩
-          { g1 with re := g1.re + 1 + 1 }) (cri_reg_emit _ _ _ _ _ (by omega) d1) x mono sup hx
-        rw [cr_goal_reg] at hr
-        simp only [crSubj, compCore] at hr hre hre2
-        generalize comp.door = Dr at hDc hD1 hD2 hcl hre hre2 he hr ⊢
-        nock_open crK4
-        simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, runLC, ecl, bind,
-          StateT.bind, Jmp.toNoun, hre, hre2, hD1, hD2, comp_emit_arm, he, unitNoun,
-          listNoun, re, pure, StateT.pure, cr_bat_dol, h15, ct_lfr_at, ct_lfr_arm, ct_lfr_gate, hr, CGoal.toL,
-          cf_emit_g]
-    · have hre := comp_re' ctx x g1
-      have he := cf_emit (x := x) hc { g1 with re := g1.re + 1 }
-        ⟨[], [Pole.inc g1.re pro], Termin.hop (jmp0 th')⟩
-      rw [cr_blob_inc_hop] at he
-      have hr := hp (lazyReg g1.re) (jmp0 g1.bo) (cfEmitG ⟨[], [Pole.inc g1.re pro], Termin.hop (jmp0 th')⟩
-        { g1 with re := g1.re + 1 }) (cri_reg_emit _ _ _ _ _ (by omega) d1) x mono sup hx
-      rw [cr_goal_reg] at hr
-      simp only [crSubj, compCore] at hr hre
-      generalize comp.door = Dr at hDc hD1 hD2 hcl hre he hr ⊢
-      nock_open crK4
-      simp [nock_exec, crSubj, CGoalL.toNoun, hDc, cr_cla_arm, hcl, runLC, ecl, bind,
-        StateT.bind, Jmp.toNoun, hre, hD1, hD2, comp_emit_arm, he, unitNoun,
-        listNoun, re, pure, StateT.pure, cr_bat_dol, h15, ct_lfr_at, ct_lfr_arm, ct_lfr_gate, hr, CGoal.toL,
-        cf_emit_g]
-
-/-- **The case `%4` on every goal with the invariant.** -/
+/-- **The case `%4` on every goal with the invariant**: the instance of `linkT_four`
+(`CompRunStLeaf.lean`) at `runLC`. -/
 theorem comp_run_n4L (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal)
     (hp : ∀ (goal' : CGoalL CSet) (g1 : Gen (TreapMap mugF)), GInv g1 goal' →
       CompRunAtR (runLC env msup) ctx p goal' region g1) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n4 p) goal region g := by
-  cases goal with
-  | next laz th =>
-    obtain ⟨sur, fk, bd⟩ := laz
-    obtain ⟨args, there⟩ := th
-    exact comp_run_n4_next h7 env msup p sur fk bd args there region g hi.2.1 (lall_mono (fun _ hs => hs.1) hi.1.1)
-      (hp_toL hp)
-  | pick z o => exact comp_run_n4C h7 env msup p (CGoal.pick z o) region g (gInv_crInv hi) (hp_toL hp)
-  | done => exact comp_run_n4C h7 env msup p CGoal.done region g (gInv_crInv hi) (hp_toL hp)
+    CompRunAtR (runLC env msup) ctx (Nomm.n4 p) goal region g :=
+  crR_of_linkM <| linkT_four yOkM_eq h7 (runLC env msup) p region
+    (fun goal => by cases goal <;> simp only [runLC, fourM, lift_T] <;> rfl)
+    (fun goal g hi => linkM_of_crR (hp goal g hi)) goal g hi
 
-/-! ## `%3` -/
-
-/-- **The case `%3` of `+run` on a lazy `%next` goal**: `+none-equivalent`
-(`ne_all`), then either `p` for the goal itself, or `+collapse-lazy-atom`,
-`+forl` and a `%clq` block on a fresh register for `p`. -/
-theorem comp_run_n3_next (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm)
-    (sur : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet)) (args : List (Option Nat))
-    (there : Nat) (region : List Nat) (g : Gen (TreapMap mugF)) (hd : g.drop = false)
-    (hlok : LAll CrLok (Lazy.mk sur fk bd))
-    (hg : CompRunAtR (runLC env msup) ctx p (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) region g)
-    (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n3 p) (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) region g := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have h15 := cr_ctx15 h7
-  intro x mono sup hx
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n3]
-  have hD0 := compK_ne
-  have hne0 := ne_all (Lazy.mk sur fk bd)
-  by_cases hne : Lazy.noneEquivalentL (Lazy.mk sur fk bd) = true
-  · have hr := hg x mono sup hx
-    simp only [crSubj, compCore, CGoalL.toNoun] at hr
-    simp only [compCore]
-    generalize comp.door = Dr at hr ⊢
-    nock_open crK3
-    simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne, loob, cr_bat_dol, hr, runLC]
-  · have hne' : Lazy.noneEquivalentL (Lazy.mk sur fk bd) = false := by simpa using hne
-    obtain ⟨hF, hB⟩ := walk_mdP_parts hx hlok
-    have hcl := comp_collapse_lazy_atom_all h7 x g sur fk bd ⟨args, there⟩ hlok.1 hF hB (hx there)
-      (fun _ g' _ => hx g'.bo)
-    have hDc := comp_cla_at
-    have hD1 := comp_re_at
-    have hD2 := comp_emit_at
-    have hDf := comp_fl_at
-    simp only [compCore, Jmp.toNoun] at hcl ⊢
-    rcases ecl : collapseLazyAtomL (⟨Lazy.mk sur fk bd, ⟨args, there⟩⟩ : NextL CSet) g with _ | ⟨a, g1⟩
-    · rw [ecl] at hcl
-      generalize comp.door = Dr at hDc hD1 hD2 hDf hcl ⊢
-      nock_open crK3
-      simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl, runLC,
-        ecl, bind, StateT.bind, Jmp.toNoun]
-    · rw [ecl] at hcl
-      have d1 := (km_drop (km_collapseLazyAtomL _) ecl hd).2.2
-      rcases a with _ | ⟨r, o⟩
-      · generalize comp.door = Dr at hDc hD1 hD2 hDf hcl ⊢
-        nock_open crK3
-        simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl, runLC,
-          ecl, bind, StateT.bind, Jmp.toNoun, unitNoun]
-      · have hfl := comp_forl (x := x) hc g1 r o
-        rw [fl_forl_eq] at hfl
-        simp only [cf_emitG_bo, Option.map_some] at hfl
-        generalize hg2 : cfEmitG (flB3 (g1.re + 1) g1.bo) (cfEmitG (flB2 g1.re g1.bo)
-          (cfEmitG (flB1 r o) { g1 with re := g1.re + 1 + 1 })) = g2 at hfl
-        have hre := comp_re' ctx x g2
-        have he := cf_emit (x := x) hc { g2 with re := g2.re + 1 }
-          ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
-        rw [cr_blob_clq0] at he
-        have hr := hp (lazyReg g2.re) (jmp0 g2.bo) (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
-          { g2 with re := g2.re + 1 }) (cri_reg_emit _ _ _ _ _ (by omega)
-            (by rw [← hg2, cf_emitG_drop, cf_emitG_drop, cf_emitG_drop]; exact d1)) x mono sup hx
-        rw [cr_goal_reg] at hr
-        simp only [crSubj, compCore, cf_emitG_bo, Option.map_some] at hr hre hfl
-        have hm : runLC (S := CSet) (Map := TreapMap mugF) env msup (Nomm.n3 p)
-            (CGoalL.next (Lazy.mk sur fk bd) ⟨args, there⟩) region g
-            = runLC env msup p (CGoal.toL (CGoal.next (lazyReg g2.re) (jmp0 g2.bo))) region
-              (cfEmitG ⟨[], [], Termin.clq g2.re (jmp0 (g1.bo + 1)) (jmp0 (g1.bo + 1 + 1))⟩
-                { g2 with re := g2.re + 1 }) := by
-          rw [← hg2]
-          simp [runLC, CGoal.toL, hne', ecl, fl_forl_eq, re, bind, StateT.bind,
-            pure, StateT.pure, cf_emit_g, cf_emitG_bo, cf_emitG_re]
-        rw [hm]
-        generalize comp.door = Dr at hDc hD1 hD2 hDf hcl hre he hr hfl ⊢
-        nock_open crK3
-        simp [nock_exec, crSubj, CGoalL.toNoun, h7, hD0, ne_arm, hne0, hne', loob, hDc, cr_cla_arm, hcl,
-          Jmp.toNoun, unitNoun, hDf, comp_fl_arm, hfl, hre, hD1, hD2, comp_emit_arm, he, cr_bat_dol, h15,
-          ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hr, cf_emitG_bo]
-
-/-- **The case `%3` on every goal with the invariant.** -/
+/-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
+(`CompRunStLeaf.lean`) at `runLC`. -/
 theorem comp_run_n3L (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm)
     (goal : CGoalL CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hi : GInv g goal)
     (hp : ∀ (goal' : CGoalL CSet) (g1 : Gen (TreapMap mugF)), GInv g1 goal' →
       CompRunAtR (runLC env msup) ctx p goal' region g1) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n3 p) goal region g := by
-  cases goal with
-  | next laz th =>
-    obtain ⟨sur, fk, bd⟩ := laz
-    obtain ⟨args, there⟩ := th
-    exact comp_run_n3_next h7 env msup p sur fk bd args there region g hi.2.1 (lall_mono (fun _ hs => hs.1) hi.1.1)
-      (hp _ g hi) (hp_toL hp)
-  | pick z o =>
-    exact comp_run_n3C h7 env msup p (CGoal.pick z o) region g (gInv_crInv hi) (hp _ g hi) (hp_toL hp)
-  | done => exact comp_run_n3C h7 env msup p CGoal.done region g (gInv_crInv hi) (hp _ g hi) (hp_toL hp)
+    CompRunAtR (runLC env msup) ctx (Nomm.n3 p) goal region g :=
+  crR_of_linkM <| linkT_three yOkM_eq h7 (runLC env msup) p region
+    (fun goal => by cases goal <;> simp only [runLC, threeM, lift_T] <;> rfl)
+    (fun goal g hi => linkM_of_crR (hp goal g hi)) goal g hi
 
 end Compiler
 end Formalization

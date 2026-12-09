@@ -40,7 +40,7 @@ def chunks(src):
 FILES = [
     ('CompRunRBase', 'CompRunRNBase', {'crx_of_runLC', 'partR_of_partL', 'crx_iff_mm', 'partLM_of_partR'}, 9),
     ('CompRunRRes', 'CompRunRNRes', set(), 37),
-    ('CompRunRLeaf', 'CompRunRNLeaf', set(), 27),
+    ('CompRunRLeaf', 'CompRunRNLeaf', set(), 11),
     ('CompRunRCons', 'CompRunRNCons', set(), 2),
     ('CompRunRFive', 'CompRunRNFive', set(), 26),
     ('CompRunRTen', 'CompRunRNTen', set(), 5),
@@ -50,7 +50,7 @@ FILES = [
     ('CompRunRSixL', 'CompRunRNSixL', set(), 20),
     ('CompRunRSixAll', 'CompRunRNSixAll', set(), 28),
     ('CompRunTBase', 'CompRunTNBase', set(), 2),
-    ('CompRunTLeaf', 'CompRunTNLeaf', set(), 22),
+    ('CompRunTLeaf', 'CompRunTNLeaf', set(), 6),
     ('CompRunTCons', 'CompRunTNCons', set(), 2),
     ('CompRunTFive', 'CompRunTNFive', set(), 21),
     ('CompRunTTen', 'CompRunTNTen', set(), 2),

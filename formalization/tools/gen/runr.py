@@ -165,14 +165,15 @@ N7 = [('(hq : CompRunAtR (runLC env (some p)) ctx q goal region g)',
        '{Xq : GenRest → Noun → Noun → Prop}\n    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)\n'
        '    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))'),
       ('hq x mono (C (A 0) p.toNoun) hx', 'hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)')]
+# `%3`, `%4` are ONE instance each of `linkT_three`, `linkT_four` (`CompRunStLeaf.lean`); the copy swaps
+# the bridges for the `CompRunAtX` ones (`crx_of_linkM`, `linkM_of_crx`)
+LEAFX = [('crR_of_linkM <| linkT_', 'crx_of_linkM <| linkT_'), ('linkM_of_crR (hp goal g hi)', 'linkM_of_crx (hp goal g hi)')]
 gen('CompRunRLeaf.lean',
     head(['lemmas.Compiler.CompRunRRes'],
          '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunCall.lean`, `CompRunLeafL.lean`)'),
-    [('CompRunLeafL.lean', ['hp_toL'], []),
-     ('CompRunCall.lean', ['comp_run_n4C', 'comp_run_n3C'], []),
-     ('CompRunCall.lean', ['comp_run_n7C'], N7),
-     ('CompRunLeafL.lean', ['comp_run_n4_next', 'comp_run_n4L', 'comp_run_n3_next', 'comp_run_n3L'], [])],
-    {'app': 13, 'intro': 5, 'linkR': 18, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'runenv': 8, 'runsimp': 23})
+    [('CompRunCall.lean', ['comp_run_n7C'], N7),
+     ('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
+    {'app': 1, 'intro': 1, 'linkR': 6, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:crR_of_linkM <| linkT_': 2, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 4, 'runsimp': 7})
 
 # --- cons -------------------------------------------------------------------
 # the cons is ONE instance of `linkT_cons` (`CompRunStTen.lean`); the copy swaps the

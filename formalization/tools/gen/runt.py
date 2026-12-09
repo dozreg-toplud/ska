@@ -223,12 +223,15 @@ def head(imports, doc):
             'set_option linter.unusedVariables false\n\n'
             'variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}\n\n')
 
+LEAFT = [('crx_of_linkM <| linkT_four yOkM_eq', 'linkT_four (yOkM_T hYk)'),
+         ('crx_of_linkM <| linkT_three yOkM_eq', 'linkT_three (yOkM_T hYk)'),
+         ('(fun goal g hi => linkM_of_crx (hp goal g hi))', 'hp')]
 gen('CompRunTLeaf.lean',
     head(['lemmas.Compiler.CompRunTBase', 'lemmas.Compiler.CompRunRLeaf'],
          '# `%3`, `%4` of `+run` with the rest threaded (copies of `CompRunRLeaf.lean`)'),
-    [('CompRunRLeaf.lean', ['hp_toLR', 'comp_run_n4CR', 'comp_run_n3CR', 'comp_run_n4_nextR', 'comp_run_n4LR',
-                            'comp_run_n3_nextR', 'comp_run_n3LR'], [])],
-    {'hyk': 7, 'intro': 4, 'link': 16, 'obtain': 12, 'refine': 20, 'term': 1})
+    [('CompRunRLeaf.lean', ['comp_run_n4LR', 'comp_run_n3LR'], LEAFT)],
+    {'hyk': 2, 'link': 4, 'pre:(fun goal g hi => linkM_of_crx': 2, 'pre:crx_of_linkM <| linkT_four yOk': 1,
+     'pre:crx_of_linkM <| linkT_three yO': 1, 'term': 2})
 
 CONST = [('crx_of_linkM <| linkT_cons yOkM_eq', 'linkT_cons (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTCons.lean',

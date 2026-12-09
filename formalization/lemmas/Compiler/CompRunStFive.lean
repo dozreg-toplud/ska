@@ -139,22 +139,6 @@ noncomputable def fiveM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL 
   let o ← hd r_p r_q goal
   fiveTailM M cd rp rq p region r_p r_q o
 
-/-- **The pill link of `+collapse-lazy-atom` on a run state, at one `%next` goal** (track K40): the
-arm on the goal with its invariant gives the model's `cla` and the state; the rest is the state's
-output.  At `MT` it is `comp_collapse_lazy_atom_all`, at `MS` `comp_claS` (`linkS_cla`).  Track K41:
-`g0` is any `Gen` at which the goal has its invariant (as in `FiveHeadAt`: the head of `%5` runs the
-arm two registers after the state of the invariant; the arm reads the goal's `lok` only). -/
-def ClaAt (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (ctx : Noun) (laz : Lazy CSet) (th : Jmp) : Prop :=
-  ∀ (x : GenRest) (s : M.σ) (g0 : Gen (TreapMap mugF)), M.pre s x → GInv g0 (CGoalL.next laz th) →
-    nock (C claBat (C (C (A 0x7478656e) (C laz.toNoun th.toNoun)) (compCore (M.g s) x ctx))) claBat
-      = (cla ⟨laz, th⟩ s).map fun p => C (unitNoun (fun q => C (A q.1) (A q.2)) p.1) (genNoun (M.g p.2) (M.out p.2 x))
-
-/-- **What `+collapse-lazy-atom` keeps** (a fact of the model): the counters do not go down and
-`drop` stays off. -/
-def ClaRes (M : RunSt) (cla : NextL CSet → M.M (Option (Nat × Nat))) (laz : Lazy CSet) (th : Jmp) : Prop :=
-  ∀ (s s' : M.σ) (a : Option (Nat × Nat)), (M.g s).drop = false → cla ⟨laz, th⟩ s = some (a, s') →
-    (M.g s).re ≤ (M.g s').re ∧ (M.g s).bo ≤ (M.g s').bo ∧ (M.g s').drop = false
-
 /-- **The pill link of the head of `%5` at one goal**: the pill's `cr5Br` (the `?-` on the goal of
 lines 4148 to 4168) gives the model's block and state; the rest keeps its cache (the head calls no
 `+callee-need`).  `g0` is any `Gen` at which the goal has its invariant (the `%next` head asks it
@@ -324,24 +308,6 @@ theorem cr5_brA (h7 : slot? 7 ctx = some compK) (x : GenRest) (goal : CGoalL CSe
       he2, cf_emitG_bo]
 
 /-! ## The head on `M`, at every goal (track K41): `+collapse-lazy-atom` a parameter under `%next` -/
-
-/-- The `Gen` after `+forl` (`fl_forl_eq`, the three blocks). -/
-noncomputable def forlG (r o : Nat) (g : Gen (TreapMap mugF)) : Gen (TreapMap mugF) :=
-  cfEmitG (flB3 (g.re + 1) g.bo) (cfEmitG (flB2 g.re g.bo) (cfEmitG (flB1 r o) { g with re := g.re + 1 + 1 }))
-
-theorem forl_apply (r o : Nat) (g : Gen (TreapMap mugF)) :
-    forl r o g = some ((g.bo + 1, g.bo + 1 + 1), forlG r o g) := by
-  rw [fl_forl_eq]
-  simp [forlG, cf_emitG_bo]
-
-theorem forlG_drop (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).drop = g.drop := by
-  unfold forlG; rw [cf_emitG_drop, cf_emitG_drop, cf_emitG_drop]
-
-theorem forlG_re (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).re = g.re + 1 + 1 := by
-  unfold forlG; rw [cf_emitG_re, cf_emitG_re, cf_emitG_re]
-
-theorem forlG_bo (r o : Nat) (g : Gen (TreapMap mugF)) : (forlG r o g).bo = g.bo + 1 + 1 + 1 := by
-  unfold forlG; rw [cf_emitG_bo, cf_emitG_bo, cf_emitG_bo]
 
 /-- **The head of `%5` on `M`** (lines 4148 to 4168): under `%pick` and `%done` the step on the
 `Gen` lifted (`cr5BrML`: `+re`, `+emit`), under `%next` `+collapse-lazy-atom` (the parameter `cla`),

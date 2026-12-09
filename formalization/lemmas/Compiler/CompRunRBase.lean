@@ -78,6 +78,12 @@ theorem crx_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mug
   obtain ⟨_, rfl, e⟩ := h x mono sup hx hX
   exact e
 
+/-- **`CompRunAtX` is the link at `MT`** with `Y = (· = ·)` (track M15). -/
+theorem linkM_of_crx {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {n : Nomm} {goal : CGoalL CSet} {region : List Nat}
+    {g : Gen (TreapMap mugF)} (h : CompRunAtX R ctx X n goal region g) : LinkM MT R ctx X (· = ·) n goal region g :=
+  fun x mono sup hx hX => ⟨x, rfl, h x mono sup hx hX⟩
+
 /-- **A part with the link `CompRunAtX` is a part on `MT`** at `Y = (· = ·)`. -/
 theorem PartM.ofX {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {cd : Bell → Option Bool} {n : Nomm} {region : List Nat}

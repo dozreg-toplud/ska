@@ -1,5 +1,4 @@
-import lemmas.Compiler.CompRunLeafL
-import lemmas.Ska.CompNC
+import lemmas.Compiler.CompRunResAll
 
 /-! # The run link on a run state, and the cons and `%10` of `+run` stated once (track M15)
 
@@ -8,7 +7,8 @@ against `runLC`, then the copies `CompRunR*`, `CompRunRN*`, `CompRunT*`, `CompRu
 `CompRunTNG*`, `CompRunHint*` and the parts of `CompRunTGCase`, each with its own proof).  Here each
 is stated ONCE, on any run state `M : RunSt` (`CompRunStDef.lean`), and every copy is an instance
 of `linkT_cons` / `linkT_ten` (the model in `CM`, `MT`) under its own model equation.  This file
-sits under `CompRunConsL.lean`, so the first copies are instances too.
+sits under `CompRunLeafL.lean` (`CompRunStLeaf.lean`) and `CompRunConsL.lean`, so the first copies are
+instances too.
 
 Moved here unchanged (track M15) from `CompRunSt.lean` (`LinkM`, `linkM_congr`, `YOkM`,
 `YOkM.step`), `CompRunStCons.lean` (`consTailM`, `PartM`, `linkM_consTail`, `consNextM`,
