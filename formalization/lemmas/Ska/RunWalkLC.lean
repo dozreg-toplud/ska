@@ -14,8 +14,8 @@ seven runs of `CM` (`runLC`, `runLCM`, `runLCMR`, `runLCH`, `runLCHR` and the tw
   `some` `+need-ord-alloc-regs` and `+kerf`.
 * Walked here: `+simple-next`, `+bomb`, the two blocks of `%done`, `+forl`, `+past`, `+past-if`, `+lazy-bound`.
 
-Instances: `up_runLCAll` (`Compiler/CompRunTags.lean`), whose class-free statement gives `up_runLC` (plain class) and
-`up_runLC6` (`CompRunTagsSix.lean`, the class with `%6`).  The fork-free model `run` has its own walk, `RunWalk.lean`.
+Instance: `up_runLCAll` (`Compiler/CompRunTags.lean`), class-free (track M59 deleted its two class-restricted
+copies `up_runLC` and `up_runLC6`).  The fork-free model `run` has its own walk, `RunWalk.lean`.
 -/
 
 set_option linter.unusedSectionVars false

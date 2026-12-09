@@ -142,7 +142,8 @@ theorem copyL_labs {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapM
 
 Every run goes up the order by the one walk `walk_runLCX` (`Ska/RunWalkLC.lean`, track M56): `up_runLCAll` is its
 instance at `UpM` on every nomm, with the four phases of `%6` (`up_sixNextLC`) and the direct calls (`up_callL`)
-as its obligations.  `up_runLC` (the plain class) and `up_runLC6` (`CompRunTagsSix.lean`) read it off. -/
+as its obligations.  (Track M59: `up_runLC` and `up_runLC6`, its copies at the plain class and at `SixOk`, are
+deleted: their class premise was never used.) -/
 
 theorem up_lazyShut (o : Nat) (laz : Lazy CSet) : UpM (lazyShut o laz : CM (TreapMap mugF) (Lazy CSet)) := by
   unfold lazyShut
@@ -224,12 +225,6 @@ theorem up_runLCAll (env : CallEnv) : ∀ (n : Nomm) (msup : Option Nomm) (goal 
     up_intoL up_copyL up_medeL up_collapseLazyAtomL up_lazyShut (fun cod _ _ _ hp hq hr => up_sixNextLC hp hq hr cod)
     (fun _ _ => up_callL env) fun _ _ h => nomatch h
 
-/-- **Every run of the plain class keeps the counters growing, the mode and
-the tags.** -/
-theorem up_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (goal : CGoalL CSet)
-    (region : List Nat), UpM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet)) :=
-  fun n _ => up_runLCAll env n
-
 /-! ## The tail -/
 
 /-- What a run of `n` returns, tagged. -/
@@ -253,12 +248,12 @@ theorem tail_tags {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Li
   have R2 := rq _ _ _ _ hq e1
   have T2 := tq _ _ _ _ hq tgq e1
   have P := tail_pgoal hq hp R2 e2
-  have u1 := ((up_runLC env q hql _ _ _).up _ _ _ e1).tags
+  have u1 := ((up_runLCAll env q _ _ _).up _ _ _ e1).tags
   have u2 := ((up_pastL _ _ _ _).up _ _ _ e2).tags
   have T2' := past_tags R2.2.2.1.2.1 T2 e2
   have R1 := rp _ _ _ _ P.1 e3
   have T1 := tp _ _ _ _ P.1 (ltag_up tgp (u1.trans u2)) e3
-  have u3 := ((up_runLC env p hpl _ _ _).up _ _ _ e3).tags
+  have u3 := ((up_runLCAll env p _ _ _).up _ _ _ e3).tags
   have u4 := ((up_copyL _ _).up _ _ _ e4).tags
   obtain ⟨-, nd⟩ := tail_copyH hq hp ap R2 e2 R1
   obtain ⟨l4, b4, ⟨i4, d4, -⟩, -⟩ := R1
