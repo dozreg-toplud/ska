@@ -1,5 +1,4 @@
-import lemmas.Compiler.CompRunStInd
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunFiveL
 
 /-! # The results of `+run`'s cases on any run state, and against a model in `CM` (track M19)
 
@@ -17,6 +16,11 @@ returns against ANY model `R` in `CM` whose case is the text on `MT` (the model 
 hypothesis on `R`), from `ResForR` of the parts.  Their instances are `res_consR`, `res_n10R`,
 `res_n5R`, `res_n4R`, `res_n3R` (`CompRunRRes.lean`) and their copies; `res_n2R` is the instance of
 `resT_ind` (`CompRunStInd.lean`).
+
+**Track M23**: the file sits ABOVE `CompRunFiveL.lean` (it imports that file only; `ResAt` moved here
+from `CompRunStSix.lean`), so that the originals of the results against `runLC` are instances too:
+`res_n3`, `res_n4`, `res_n5`, `res_n2`, `res_cons`, `res_n10` (moved here from `CompRunResAll.lean`
+with their statements) and, unchanged, `res_all`, `runResL`.
 -/
 
 namespace Formalization
@@ -178,6 +182,13 @@ theorem res_fiveM {M : RunSt} {cd : Bell → Option Bool} {rp rq : CGoalL CSet �
     omega
   · omega
 
+/-- What a run function returns from ONE goal with the invariant (`ResM` is this at every goal).
+Track K38: the test of a `%6` runs under `%pick` goals only, so `linkM_six` and `res_sixM` ask the
+result of `p` there and no longer at every goal (`ResM`); a test that is linked under `%pick` only
+(a `%5`, a `%6`) is then a test.  Moved here from `CompRunStSix.lean` by track M23. -/
+def ResAt (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) (goal : CGoalL CSet) : Prop :=
+  ∀ s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
+
 /-! ## The results
 
 (The cases `fourM`, `threeM`, their steps (`doneG`, `doneBlocks_apply`, `fourM_done`, ...,
@@ -335,6 +346,92 @@ theorem resT_three (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF)
   rw [hR] at h
   exact res_threeM (M := MT) goal (fun laz th _ => claT_res laz th)
     (fun _ _ _ _ s nex s' hi h => hP _ s s' nex hi h) (fun _ _ s nex s' hi h => hP _ s s' nex hi h) g g' nex hi h
+
+/-! ## The results against `runLC` (track M23)
+
+Moved here from `CompRunResAll.lean` by track M23, each now the instance of the case stated once
+(`resT_three`, `resT_four`, `resT_five`, `resT_cons`, `resT_ten` above, `resT_ind` in
+`CompRunStInd.lean`; `res_n7` is the instance of `resT_seven` in `CompRunResAll.lean`), its model
+equation by unfolding `runLC`; then `res_all` and `runResL`, the induction over the plain class. -/
+
+/-- **What `%3` returns** against `runLC env msup`: the instance of `resT_three`. -/
+theorem res_n3 {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResFor env msup p region) : ResFor env msup (Nomm.n3 p) region :=
+  resT_three (runLC env msup) p region
+    (fun goal => by cases goal <;> simp only [runLC, threeM, lift_T] <;> rfl) ih
+
+/-- **What `%4` returns** against `runLC env msup`: the instance of `resT_four`. -/
+theorem res_n4 {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResFor env msup p region) : ResFor env msup (Nomm.n4 p) region :=
+  resT_four (runLC env msup) p region
+    (fun goal => by cases goal <;> simp only [runLC, fourM, lift_T] <;> rfl) ih
+
+/-- **What `%5` returns** against `runLC env msup`: the instance of `resT_five`. -/
+theorem res_n5 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) : ResFor env msup (Nomm.n5 p q) region :=
+  resT_five env.cod (runLC env msup) p q region
+    (fun goal => by cases goal <;> simp only [runLC, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+
+/-- **What the indirect `%2` returns** against `runLC env msup`: the instance of `resT_ind` at
+`spy = false`. -/
+theorem res_n2 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) :
+    ResFor env msup (Nomm.n2 p q Option.none) region :=
+  resT_ind false env.cod (runLC env msup) p q region
+    (fun goal => by simp only [indNomm, runLC, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
+    ihp ihq
+
+/-- **What the cons returns** against `runLC env msup`: the instance of `resT_cons`. -/
+theorem res_cons {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) : ResFor env msup (Nomm.cons p q) region :=
+  resT_cons env.cod (runLC env msup) p q region
+    (fun goal => by
+      cases goal <;> simp only [runLC, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+    ihp ihq
+
+/-- **What `%10` returns** against `runLC env msup`: the instance of `resT_ten`. -/
+theorem res_n10 {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {region : List Nat} (ha : a ≠ 0)
+    (ihv : ResFor env msup v region) (ihq : ResFor env msup q region) :
+    ResFor env msup (Nomm.n10 a v q) region :=
+  resT_ten env.cod (runLC env msup) a v q region ha
+    (fun goal => by (conv => lhs; unfold runLC); simp only [tenM, consTailM, lift_T]) ihv ihq
+
+/-- **What the runs of the plain class return** (`RunResL`). -/
+theorem res_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (region : List Nat),
+    ResFor env msup n region
+  | Nomm.cons p q, h, msup, region => by
+    simp only [PlainOk, Bool.and_eq_true] at h
+    exact res_cons (res_all env p h.1 msup region) (res_all env q h.2 msup region)
+  | Nomm.n0 ax, _, msup, region => res_n0 env msup ax region
+  | Nomm.n1 k, _, msup, region => res_n1 env msup k region
+  | Nomm.n2 p q Option.none, h, msup, region => by
+    simp only [PlainOk, Bool.and_eq_true] at h
+    exact res_n2 (res_all env p h.1 msup region) (res_all env q h.2 msup region)
+  | Nomm.n3 p, h, msup, region => by
+    simp only [PlainOk] at h
+    exact res_n3 (res_all env p h msup region)
+  | Nomm.n4 p, h, msup, region => by
+    simp only [PlainOk] at h
+    exact res_n4 (res_all env p h msup region)
+  | Nomm.n5 p q, h, msup, region => by
+    simp only [PlainOk, Bool.and_eq_true] at h
+    exact res_n5 (res_all env p h.1 msup region) (res_all env q h.2 msup region)
+  | Nomm.n7 p q, h, msup, region => by
+    simp only [PlainOk, Bool.and_eq_true] at h
+    exact res_n7 (res_all env q h.2 (some p) region) (res_all env p h.1 msup region)
+  | Nomm.n10 a v q, h, msup, region => by
+    simp only [PlainOk, Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    exact res_n10 h.1.1 (res_all env v h.1.2 msup region) (res_all env q h.2 msup region)
+  | Nomm.n2 _ _ (some _), h, _, _ => by simp [PlainOk] at h
+  | Nomm.n6 _ _ _, h, _, _ => by simp [PlainOk] at h
+  | Nomm.n11s _ _ _, h, _, _ => by simp [PlainOk] at h
+  | Nomm.n11d _ _ _ _, h, _, _ => by simp [PlainOk] at h
+  | Nomm.n12 _ _, h, _, _ => by simp [PlainOk] at h
+  | Nomm.mean _ _ _ _ _, h, _, _ => by simp [PlainOk] at h
+
+/-- **`RunResL` holds.** -/
+theorem runResL : RunResL := fun env n hn msup goal region g g' nex hi h =>
+  res_all env n hn msup region goal g g' nex hi h
 
 end Compiler
 end Formalization

@@ -285,34 +285,15 @@ theorem comp_run_n3C (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
 
 /-- **The case `%7` of `+run` against `runLC`**: `q` with the goal and `sup`
 set to `p` (the Hoon's `$(nomm q.nomm, sup `p.nomm)`), then `p` with the
-goal that `q` returns. -/
+goal that `q` returns: the instance of `linkM_seven` (`CompRunLinkM.lean`, track M23). -/
 theorem comp_run_n7C (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF))
     (hq : CompRunAtR (runLC env (some p)) ctx q goal region g)
     (hp : ∀ nex g1, runLC env (some p) q goal region g = some (nex, g1) →
       CompRunAtR (runLC env msup) ctx p nex.goal region g1) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n7 p q) goal region g := by
-  intro x mono sup hx
-  have h1 := hq x mono (C (A 0) p.toNoun) hx
-  simp only [crSubj, compCore] at h1
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n7]
-  cases e : runLC (S := CSet) (Map := TreapMap mugF) env (some p) q goal region g with
-  | none =>
-    rw [e] at h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, runLC, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨nex, g1⟩ := r
-    rw [e] at h1
-    have h2 := hp nex g1 e x mono sup hx
-    simp only [crSubj, compCore] at h2 h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 h2 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLC, e, bind, StateT.bind]
+    CompRunAtR (runLC env msup) ctx (Nomm.n7 p q) goal region g :=
+  crR_of_linkM <| linkT_seven yOkM_eq (runLC env msup) (runLC env (some p)) p q goal region g
+    (by simp only [runLC]) (linkM_of_crR hq) (fun _ _ _ _ => trivial) fun nex g1 e => linkM_of_crR (hp nex g1 e)
 
 /-! ## `%5` against `runLC`, with `q` that may call -/
 

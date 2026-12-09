@@ -91,13 +91,6 @@ def SixTailRes (M : RunSt) (tl : NextL CSet → Lazy CSet → M.M (NextL CSet)) 
     (M.g s).re ≤ (M.g s').re ∧ (M.g s).bo ≤ (M.g s').bo ∧ GInv (M.g s') nex.goal ∧
       ∀ y ∈ lregs nex.laz, y ∈ lregs nexCond.laz ++ lregs lazy ∨ (M.g s).re ≤ y
 
-/-- What a run function returns from ONE goal with the invariant (`ResM` is this at every goal).
-Track K38: the test of a `%6` runs under `%pick` goals only, so `linkM_six` and `res_sixM` ask the
-result of `p` there and no longer at every goal (`ResM`); a test that is linked under `%pick` only
-(a `%5`, a `%6`) is then a test. -/
-def ResAt (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) (goal : CGoalL CSet) : Prop :=
-  ∀ s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
-
 /-! ## The link on `M` -/
 
 /-- **From `+past-fork` on** (`cr6S7`), on any run state. -/

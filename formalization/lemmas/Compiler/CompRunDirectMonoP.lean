@@ -227,12 +227,6 @@ theorem comp_run_n2_callMono (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode
 
 /-! ## The runs from the parts -/
 
-/-- What a run of `n` against `R` returns, on every goal with the invariant. -/
-def ResForR (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (n : Nomm)
-    (region : List Nat) : Prop :=
-  ∀ (goal : CGoalL CSet) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet), GInv g goal →
-    R n goal region g = some (nex, g') → GRes g goal g' nex
-
 /-- **The run link at `mono` `&`** (`A 0`, the whole-subject versions of
 `+compile-scc-in`) against `runLCM env true msup`, with the Hoon's `sup` the
 noun of `msup`, for every rest `x` of the state with an empty `soft` that

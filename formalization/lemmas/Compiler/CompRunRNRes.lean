@@ -21,13 +21,10 @@ set_option linter.unusedVariables false
 
 variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop}
 
+/-- **What `%7` returns**: the instance of `resT_seven` at `runLCM`. -/
 theorem res_n7RN {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihq : ResForR (runLCM env false (some p)) q region) (ihp : ResForR (runLCM env false msup) p region) : ResForR (runLCM env false msup) (Nomm.n7 p q) region := by
-  intro goal g g' nex hi h
-  simp only [runLCM] at h
-  obtain ⟨nex1, g1, e1, h⟩ := bind_some h
-  have R1 := ihq _ _ _ _ hi e1
-  exact gres_comp R1 (ihp _ _ _ _ R1.2.2.1 h)
+    (ihq : ResForR (runLCM env false (some p)) q region) (ihp : ResForR (runLCM env false msup) p region) : ResForR (runLCM env false msup) (Nomm.n7 p q) region :=
+  resT_seven (runLCM env false msup) (runLCM env false (some p)) p q region (fun goal => by simp only [runLCM]) ihq ihp
 
 /-- **What `%3` returns** against `runLCM env false msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/

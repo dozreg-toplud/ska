@@ -44,7 +44,7 @@ def chunks(src):
 # (source, target, names never copied, expected count of the flag rule)
 FILES = [
     ('CompRunRBase', 'CompRunRNBase', {'crx_of_runLC', 'partR_of_partL', 'crx_iff_mm', 'partLM_of_partR'}, 9),
-    ('CompRunRRes', 'CompRunRNRes', set(), 31),
+    ('CompRunRRes', 'CompRunRNRes', set(), 33),
     ('CompRunRLeaf', 'CompRunRNLeaf', set(), 12),
     ('CompRunRCons', 'CompRunRNCons', set(), 2),
     ('CompRunRFive', 'CompRunRNFive', set(), 5),

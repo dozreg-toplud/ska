@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunTenL
+import lemmas.Compiler.CompRunStRes
 
 /-!
 # The run link on lazy goals for the plain class (`RunLinkL`)

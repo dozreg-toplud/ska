@@ -1,6 +1,5 @@
 import lemmas.Compiler.CompRunRRes
 import lemmas.Compiler.CompRunRNRes
-import lemmas.Compiler.CompRunStSeven
 import lemmas.Compiler.CompRunRLeaf
 import lemmas.Compiler.CompRunRNBase
 
@@ -46,7 +45,7 @@ theorem comp_run_n3LRN (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : O
 
 /-- **The case `%7` of `+run` against `runLCM`**: `q` with the goal and `sup`
 set to `p` (the Hoon's `$(nomm q.nomm, sup `p.nomm)`), then `p` with the
-goal that `q` returns: the instance of `linkT_seven` (`CompRunStSeven.lean`, track M19). -/
+goal that `q` returns: the instance of `linkT_seven` (`CompRunLinkM.lean`, track M19). -/
 theorem comp_run_n7CRN (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF))
     {Xq : GenRest → Noun → Noun → Prop}
