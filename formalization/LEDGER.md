@@ -1935,6 +1935,45 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- ONE FAMILY-FREE SPEC OF `+kerf`; THE PILOT'S MEASUREMENT ON ONE HELPER IS NO-GO (track M11, 2026-12-09 night, Opus,
+  whack-a-mole session; `reports-2026-12-09b/track-M11.md`; fbab4e8b).  NO premise deleted, no statement changed.
+  `KerfSpec` / `kerf_spec` (`Ska/DFEndKern.lean`): every run of `kerfS`, no hypothesis: the hop at the fresh label, the
+  fresh register, `Quiet`, the soft entries kept but their `req`, every changed `cond` key a proxy of `r` (`kernS_cnd`),
+  and at a sane state the `WalkR` / `ReqGrow` walk.  Read off it: the cond family's `condFam_kerfU` (76 -> 44 lines) and
+  the def-first family's `dfGS_kerf` + `candC_kerf` (76 -> 48); `softSt_kerf` NOT (7 lines, 16 by the spec).  Net on
+  `lemmas/` +64 (the spec 101 lines, saved 60).  Why it did not move further: the families' clauses are NOT monotone in
+  the state order, so each keeps its own glue (for example a reason per new `cond` key); `di_kerf` / `mo_kerf` sit before
+  the spec in the import order; the combinator families are already 4 to 11 lines.  Input to `PLAN-DESLOP-2026-12-09.md`.
+- `+fork`'S LOOPS WALKED ONCE OVER A BUNDLE OF CLOSURE LAWS; NINE TRACKS ARE INSTANCES (track M12, 2026-12-09 night,
+  Opus, whack-a-mole session; `reports-2026-12-09b/track-M12.md`; 2ff9a9bb, e8c3cdac).  NO premise deleted, no statement
+  changed.  New `Ska/ForkWalk.lean`: `NeedSteps` (the laws `+fork-need` and `+fork-sure` need: `pure`, `bind`, `re`,
+  `emit`, ...) and `ForkSteps` (with the laws of the loops); the walk proved once (`fw_forkNeedGo` .. `fw_forkL`).  The
+  loop walks of BK, FB, BTrip, KSB, KM and the `+fork-sure` walks of KD, KT, KC, KB are one-line instances (496 -> 307
+  lines); net on `lemmas/` -142.  Theorems that open a fork loop: 138 (5,753 lines) -> 102 (5,382).  NOT merged: the
+  walks that prove their own clause about the returned trees or need facts of the start state (`rg_`, `ret`, `fs_`,
+  `kpa_`, `lc_`, `tkf_`, `forkLoop_fresh`, `fkl_spec`); `FkI` / `forkL_fkI` describe blocks by edges and definition
+  sites only and assume `drop = false`, so they cannot give BK / FB's "old body unchanged".
+- THREE PREMISES OF THE MIDDLE PASS'S KEY STEP ARE FALSE AS STATED, TWO VACUOUS; THE KEY STEP HOLDS (track M14,
+  2026-12-09 night, Opus, test-only; `reports-2026-12-09b/track-M14.md`, harness `scratch-2026-12-09b/track-m14/M14.lean`
+  with each statement beside its mirror).  Executed on O50j's 1,817 loop middle steps (3,422 step-level instances) and
+  the 73 corpus middle steps (87 instances): `hopen` (G10) fails 7,191 of 7,191 loop checks, all in its third disjunct
+  `SskByp K` at a K that is no orphan (smallest: 4 blocks, level 0, a pass that changes nothing); `mid_kid_of_open` uses
+  that disjunct only at an orphan, which had 0 checks.  `MidCoreRes` (G9) fails 476 of 2,384 in `¬ SskByp D` of clause
+  (c) (440 of 448 at its use site `midGuardTest_of`: the only knower is an empty `hop [none]` block the pass keeps).
+  `MidCopyRes` (G3) fails 4 loop and 779 corpus checks in clauses (i) and `RelayInto` (ii), 0 of 3,208 where a COPY
+  decision exists, the only case its user `midSrcCopy_of` applies it in.  `MidTwinTest` (G6), `MidRelayTest` (G7): vacuous
+  everywhere.  `MidKey` over the unions holds at every step where a premise fails: each premise is wider than its use.
+  Also: O50's harness levels omit the orphan case of `KidAt` from `ExN` (they differ from the Lean definition on 655 of
+  1,817 loop maps and 11 of 68 corpus maps), so the O50 tracks' vacuous and pass counts were on slightly other sets.
+- THE NEED LOOPS, THE LAZY LOOPS, THE ARMS AND `+sect` WALKED ONCE OVER CLOSURE LAWS (track M16, 2026-12-09 night, Opus,
+  whack-a-mole session, M12's pattern; `reports-2026-12-09b/track-M16.md`; 40bd6457).  NO premise deleted, no statement
+  changed (804 kept declarations in 18 files checked by script).  New `Ska/ArmWalkNeed.lean` (`BindSteps`, `QuietSteps`,
+  15 need-loop walks) and `Ska/ArmWalk.lean` (`GetDropLaw`, `ProxyLaw`, `EmitLaw`, `SectSteps`; the lazy-loop walks, the
+  arms and `+sect`).  QM, SimM, KC, KD, KT, FB instances throughout; BK, TKS for `+sect`; KSB for `+split`, `+into`,
+  `+walk-lazy`.  Need loops 683 -> 244 lines, lazy loops 603 -> 203, `+sect` 100 -> 79; the arm composites were already 3
+  to 20 lines per track and only break even.  Total 1,527 -> 799; net on `lemmas/` -664.  Not merged: KB and KSB (laws
+  with side conditions `NoSplit`, `BlockOK`, `SDBody`), KSB's `+sect` (frame read from the state), KM (in
+  `Compiler/CompRun*`), the soft twins of `RawStSoft.lean` (another monad).
 - AT THE UNARY RUN `CondStepOpen` ASKS ONE FIELD, `sect` (track CU9, 2026-12-09 night, Fable, stopped early by the
   account's limit; no report file, the hand-over is `scratch-2026-12-09/track-cu9/NEXT.md`; 56a1f193, 0ac30ac6).  NO
   premise deleted: `UnaryDIOpen` stands because `runCondAt_runKH` still asks `sect`.  `leaf` asks nothing by the new
