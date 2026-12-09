@@ -536,12 +536,12 @@ open Formalization.SkaModel.Comp
 #print axioms proxy_proxyFor
 #print axioms walkLazy_okP
 #print axioms walkLazy_okD
-#print axioms collapseGate_ok
-#print axioms walkLazy_okColl
+#print axioms collapse_spec
+#print axioms ColWalk.collP
 #print axioms collP_fillSem
 #print axioms collapseL_this
 #print axioms collapsePre_spec
-#print axioms keeps_walkColl
+#print axioms ColWalk.keeps
 #print axioms collRun_n4
 #print axioms runOKU_seven4
 #print axioms aboveX_n0
