@@ -15,7 +15,6 @@ import lemmas.Ska.CompHintSevenCheck
 import lemmas.Ska.CompHintTen
 import lemmas.Ska.CompHintTenEx
 import lemmas.Ska.CompHintSixRegCheck
-import lemmas.Ska.CompHintSurOps
 import lemmas.Ska.CompHintClsGlue
 import lemmas.Ska.CompHintClsTally
 import lemmas.Ska.CompHintWGlue

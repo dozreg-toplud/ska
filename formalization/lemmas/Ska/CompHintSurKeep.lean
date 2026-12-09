@@ -1,7 +1,7 @@
 import lemmas.Ska.CompHintSur
 
 /-!
-# Kept hints in `SurGBT` and `RegGBT` (README Gaps 24.18, 24.19, 24.21)
+# Kept hints, `[4 p]` and `[3 p]` in `SurGBT` and `RegGBT` (README Gaps 24.18, 24.19, 24.21)
 
 * `runLCH_n11s_kept_sur`, `runLCH_n11d_kept_sur`: the run of a kept static
   (dynamic) hint under `%next (ofSure sur) th` when `+past-if` emits nothing.
@@ -21,13 +21,27 @@ import lemmas.Ska.CompHintSur
 * `runLCH_n11s_kept_next`, **`regGBT_n11sKept`**, **`regGBT_n11dQuiet`**,
   **`regGBT_n11dKept`**: the `RegGBT` versions, instances of the above at
   `IsReg` (every product fits `lazy-from-reg`, so `FitP` holds there).
-* `n11dQuiet_doneR`, **`finishLUCH_contractN11dQuietR`**, `n11dKept_doneR`,
-  **`finishLUCH_contractN11dKeptR`**: a kept dynamic tag under `%done` and
-  its contract at the top (the kept ones moved up from CompHintReg.lean).
+* `RegLike` (a sure need asking one register, its lock empty),
+  `regLike_lazyReg`, `SurGBT.mono`, **`SurGBT.toReg`** (`SurGBT RegLike` is
+  in `RegGBT`); `collapseL_regLike` (its instance `collapseL_lazyReg`),
+  `fitsS_regLikeT`, **`surGBT_four`**,
+  **`surGBT_three`** (`[4 p]`, `[3 p]` at a `RegLike` goal, `p` in
+  `RegGBT`); **`regGBT_four`**, **`regGBT_three`**: their instances at
+  `lazy-from-reg` (track M29; they were two texts).
+* `DoneG` (every run under `%done` gives `RunOKGBT`), `DoneNext` (the run
+  under `%done` is the block `[don re]`, then the run under `%next
+  (lazy-from-reg re)`), **`doneG_of_next`** (`RegGBT` and `DoneNext` give
+  `DoneG`), `doneNext_n11d` (moved down from CompHintClsAux.lean);
+  `n11dQuiet_doneR`, **`finishLUCH_contractN11dQuietR`**, `n11dKept_doneR`,
+  **`finishLUCH_contractN11dKeptR`**: a kept dynamic tag under `%done` (two
+  instances of `doneG_of_next`, track M29) and its contract at the top.
 -/
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
+
+local macro "romega" : tactic =>
+  `(tactic| first | omega | (simp only [emitted_re, emitted_bo] at *; omega) | (dsimp only at *; omega))
 
 namespace Formalization
 namespace SkaModel
@@ -625,10 +639,235 @@ theorem regGBT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
 
 end KeptOps
 
+/-! ## `[4 p]` and `[3 p]` at a `RegLike` goal -/
+
+/-- A sure need asking one register, with an empty lock. -/
+def RegLike (sur : Sure S) : Prop := ∃ k, sur.ned = Need.this k ∧ HoonSet.toList sur.lok = []
+
+/-- `lazy-from-reg r` is `RegLike`. -/
+theorem regLike_lazyReg (r : Nat) : RegLike (lazyReg r : Sure S) :=
+  ⟨r, rfl, List.eq_nil_iff_forall_not_mem.mpr fun x hx => HoonSet.mem_empty x hx⟩
+
+section Ops
+variable {snd : Nomm → NeedOrd → Bool}
+
+theorem SurGBT.mono {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    {Ap Ap' : Sure S → Prop} (hA : ∀ s, Ap s → Ap' s) (H : SurGBT (S := S) (Map := Map) snd lib N env P Ap' f nm) :
+    SurGBT (S := S) (Map := Map) snd lib N env P Ap f nm := by
+  intro sup sur th region g0 g1 nex hap
+  exact H (hA _ hap)
+
+/-- **`SurGBT RegLike` is in `RegGBT`** (`lazy-from-reg` is `RegLike`). -/
+theorem SurGBT.toReg {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : SurGBT (S := S) (Map := Map) snd lib N env P RegLike f nm) :
+    RegGBT (S := S) (Map := Map) snd lib N env P f nm :=
+  RegGBT.ofSur (SurGBT.mono (fun s hs => by obtain ⟨r, rfl⟩ := hs; exact regLike_lazyReg r) H)
+
+/-- `+collapse-lazy-atom` of a `this` need with an empty lock is `(r,
+th.there)`, the state unchanged (the sure need has no look, no entry: the
+walk visits only `th.there`, where the gate does nothing). -/
+theorem collapseL_regLike {rg : Nat} {lok : S} (hl : HoonSet.toList lok = []) {th : Jmp} (hta : th.args = [])
+    (g : Gen Map) (d0 : g.drop = false) :
+    collapseLazyAtomL (S := S) ⟨ofSure ⟨Need.this rg, lok⟩, th⟩ g = some (some (rg, th.there), g) := by
+  have hne : noneEquivalentL (ofSure (⟨Need.this rg, lok⟩ : Sure S)) = false := by
+    rw [noneEquivalentL_ofSure]; simp [noneEquivalent]
+  unfold collapseLazyAtomL
+  simp only [hta, ne_eq, not_true_eq_false, if_false, hne, Bool.false_eq_true]
+  simp [sureRequireLook, ofSure, hl, bind_apply, pure_apply, walkLazy, collapseGate]
+  rfl
+
+/-- Every noun fits a `this` need with an empty lock. -/
+theorem fitsS_regLikeT {rg : Nat} {lok : S} (hl : HoonSet.toList lok = []) (x : Noun) :
+    FitsS (⟨Need.this rg, lok⟩ : Sure S) x :=
+  ⟨trivial, fun a ha => absurd ha (by rw [hl]; exact List.not_mem_nil)⟩
+
+/-- **`+collapse-lazy-atom` of the goal `lazy-from-reg r`**: `(r, th.there)`,
+the state unchanged (`collapseL_regLike`). -/
+theorem collapseL_lazyReg {rg : Nat} {th : Jmp} (hta : th.args = []) (g : Gen Map) (d0 : g.drop = false) :
+    collapseLazyAtomL (S := S) ⟨ofSure (lazyReg rg), th⟩ g = some (some (rg, th.there), g) :=
+  collapseL_regLike toList_emptyR hta g d0
+
+/-- **`[4 p]` under `%next (ofSure sur) th`, `sur` `RegLike`, over a member
+of `RegGBT`** (`+collapse-lazy-atom` gives `(r, th.there)` and changes
+nothing; the operand runs under `%next (lazy-from-reg a) (jmp0 o)` of a
+fresh `a`, `o` the block `[inc a r] hop th`; `unaryGBT_ok`, whose block
+writes the increment into `r` (an atom) or crashes (a cell)). -/
+theorem surGBT_four {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
+    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC4 lib P f fb) :
+    SurGBT (S := S) (Map := Map) snd lib N env P RegLike f (Nomm.n4 p) := by
+  intro sup sur th region g0 g1 nex hA b0 d0 hu hcl hcb th1 th2 hta hsd hcs hsl hr
+  obtain ⟨rg, hk, hl⟩ := hA
+  rcases sur with ⟨ned, lok⟩
+  simp only at hk hl
+  subst hk
+  have hr0 : rg < g0.re := (hsl rg rfl).1
+  have hc0 : HoonMap.get g0.cond rg = Option.none := (hsl rg rfl).2
+  rw [runLCH_n4_next] at hr
+  simp only [bind_apply, collapseL_regLike hl hta g0 d0, Option.bind_some, collPick, pure_apply, re_apply,
+    emit_apply] at hr
+  rw [jmp0_there hta] at hr
+  have GU : GrowU g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
+    ((grow_re g0).trans (grow_emit (g := { g0 with re := g0.re + 1 }) (jumpsBelow_hop th1 th2))).toU hu
+  have RG := Sp (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d0) (GU.up hu) (hcl.growU GU)
+    (CondFresh.below (condFresh_of_eq (g0 := g0)
+      (g1 := { g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩)
+      (by simp only [emitted_re]; omega) rfl) hcb)
+    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl (by simp [emitted_re])
+    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
+  have hfin : ∀ P : Nat → Prop, FinIn P (Termin.hop th) := fun P x hx => by rw [hta] at hx; cases hx
+  have KA : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0
+      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
+    (keepsA_reg _ g0 _ (by romega)).trans (keepsA_emitted d0 (blobIn_one (fun x hx => by
+      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
+      rcases hx with rfl | rfl
+      · exact condBelow_none hcb (by romega)
+      · exact hc0) (hfin _)))
+  have KB : Keeps g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
+    (keeps_reg g0 _ (by romega)).trans (keeps_emitted d0 (blobIn_one (fun x hx => by
+      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
+      rcases hx with rfl | rfl <;> romega) (hfin _)))
+  refine unaryGBT_ok M ((ext_re _).trans (ext_emit _ _)) GU rfl
+    ⟨Nat.le_refl _, by simp [emitted_re]⟩ (by simp [emitted_bo]) (fresh_emitted (by simpa using d0) rfl rfl) RG
+    (fix_of_keeps (gs := g0) rfl KA KB) ?_
+  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
+  have hb := emitted_get' (by simpa using d0) (hc _ (by simp) (by simp [emitted_bo]))
+  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
+  cases x with
+  | atom n =>
+    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, runs_inc hx] at hj
+    refine ⟨fun _ => ⟨st, store rg (A (n + 1)) regs, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => ?_, ?_⟩,
+      fun hf => absurd (fitsS_regLikeT hl _) hf⟩
+    · exact read_store_ne (fun e => hy.2 e) _ _
+    · rw [hj, execBlob_hop]
+  | cell u v =>
+    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, crashes_inc hx] at hj
+    exact ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩
+
+/-- **`[3 p]` under `%next (ofSure sur) th`, `sur` `RegLike`, over a member
+of `RegGBT`** (`+collapse-lazy-atom` gives `(r, th.there)`, `+forl r
+th.there` the two blocks that write `0` or `1` into `r` and hop to `th`,
+the `%clq` block at `o` tests the operand's register; `unaryGTBT_ok` with
+`wutTone`). -/
+theorem surGBT_three {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
+    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC3 lib P f fb) :
+    SurGBT (S := S) (Map := Map) snd lib N env P RegLike f (Nomm.n3 p) := by
+  intro sup sur th region g0 g1 nex hA b0 d0 hu hcl hcb th1 th2 hta hsd hcs hsl hr
+  obtain ⟨rg, hk, hl⟩ := hA
+  rcases sur with ⟨ned, lok⟩
+  simp only at hk hl
+  subst hk
+  have hr0 : rg < g0.re := (hsl rg rfl).1
+  have hc0 : HoonMap.get g0.cond rg = Option.none := (hsl rg rfl).2
+  have hne : noneEquivalentL (ofSure (⟨Need.this rg, lok⟩ : Sure S)) = false := by
+    rw [noneEquivalentL_ofSure]; simp [noneEquivalent]
+  rw [runLCH_n3_next, hne] at hr
+  simp only [Bool.false_eq_true, if_false, bind_apply, collapseL_regLike hl hta g0 d0, Option.bind_some] at hr
+  obtain ⟨⟨⟨z, o'⟩, g2⟩, hf, hr⟩ := Option.bind_eq_some_iff.mp hr
+  obtain ⟨E2, re2, bo2, F⟩ := forl_ok hf hr0
+  have Fd := forl_down hf th1 th2 (by omega)
+  have c2 : g2.cond = g0.cond := (kc_forl rg th.there).keep g0 _ g2 hf
+  have d2 : g2.drop = false := E2.2.2.1.trans d0
+  simp only [re_apply, emit_apply, Option.bind_some] at hr
+  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
+    Fd.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl Fd.2.1 Fd.2.2)))
+  have GU := G.toU hu
+  have RG := Sp (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d2) (GU.up hu) (hcl.growU GU)
+    (CondFresh.below (condFresh_of_eq (g0 := g0)
+      (g1 := { g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩)
+      (by simp only [emitted_re]; omega) c2) hcb)
+    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl (by simp [emitted_re])
+    (by simp only [Gen.emitted]; rw [c2]; exact condBelow_none hcb (by omega)) hr
+  have KA : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0
+      ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
+    (keepsA_forl d0 hc0 (fun x hx => condBelow_none hcb hx) hf).trans ((keepsA_reg _ g2 _ (Nat.le_succ _)).trans
+      (keepsA_emitted d2 (blobIn_fin ⟨condBelow_none hcb (by omega), jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))
+  have KB : Keeps g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
+    (keeps_forl d0 hr0 hf).trans ((keeps_reg g2 _ (Nat.le_succ _)).trans (keeps_emitted d2
+      (blobIn_fin ⟨Nat.lt_succ_self _, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))
+  refine unaryGTBT_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd (E2.trans ((ext_re _).trans (ext_emit _ _)))
+    GU (by simp only [Gen.emitted]; exact c2) ⟨by omega, by simp [emitted_re]⟩ (by simp [emitted_bo])
+    (fresh_emitted (by simpa using d2) rfl rfl) RG (fix_of_keeps (gs := g0) (by omega) KA KB) ?_
+  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
+  have hb := emitted_get' (by simpa using d2) (hc _ (by show g0.bo ≤ g2.bo; omega) (by simp [emitted_bo]))
+  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
+  rw [execBlob_clq, hx, Option.bind_some] at hj
+  have F' := F d0 c (hc.left E2 ((ext_re _).trans (ext_emit _ _))) lib σ O st regs t gul
+  rw [jmp0_there hta] at F'
+  have hk : ∀ y, Keep g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩)
+      (CGoal.next (⟨Need.this rg, lok⟩ : Sure S) th) y → ∀ (k : Nat) (v w : Noun), (k = g0.re ∨ k = g0.re + 1) →
+      SkaModel.read y (store rg v (store k w regs)) = SkaModel.read y regs := fun y hy k v w hk' => by
+    have h1 : y ≠ rg := fun e => hy.2 e
+    have h2 : y ≠ k := fun e => by
+      have := hy.1; simp only [emitted_re] at this; rcases hk' with rfl | rfl <;> omega
+    rw [read_store_ne h1, read_store_ne h2]
+  cases x with
+  | atom n =>
+    refine ⟨fun _ => ⟨st, _, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => hk y hy _ _ _ (Or.inr rfl),
+      hj.trans F'.2⟩, fun hf => absurd (fitsS_regLikeT hl _) hf⟩
+  | cell u v =>
+    refine ⟨fun _ => ⟨st, _, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => hk y hy _ _ _ (Or.inl rfl),
+      hj.trans F'.1⟩, fun hf => absurd (fitsS_regLikeT hl _) hf⟩
+
+/-- **`[4 p]` under `%next (lazy-from-reg r) th` over a member of `RegGBT`
+is a member** (`surGBT_four` at `lazy-from-reg r`, which is `RegLike`). -/
+theorem regGBT_four {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
+    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC4 lib P f fb) :
+    RegGBT (S := S) (Map := Map) snd lib N env P f (Nomm.n4 p) :=
+  SurGBT.toReg (surGBT_four Sp M)
+
+/-- **`[3 p]` under `%next (lazy-from-reg r) th` over a member of `RegGBT`
+is a member** (`surGBT_three` at `lazy-from-reg r`). -/
+theorem regGBT_three {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
+    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC3 lib P f fb) :
+    RegGBT (S := S) (Map := Map) snd lib N env P f (Nomm.n3 p) :=
+  SurGBT.toReg (surGBT_three Sp M)
+
+end Ops
+
+/-- **Every run under `%done`** from a state as the top gives, gives `RunOKGBT`. -/
+def DoneG (lib : Lib) (N : Needs) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (P : Noun → Prop) (f : Noun)
+    (nm : Nomm) : Prop :=
+  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLCH env snd true sup nm CGoalL.done region g0 = some (nex, g1) →
+    RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex
+
+/-- **The run under `%done` is the block `[don re]`, then the run under
+`%next (lazy-from-reg re)` into it** (the cases that begin with
+`+simple-next`). -/
+def DoneNext (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+  ∀ (sup : Option Nomm) (region : List Nat) (g0 : Gen Map),
+    (runLCH env snd true sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
+      runLCH env snd true sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩)
+
 section Top
 variable {snd : Nomm → NeedOrd → Bool}
 
-/-- **A quiet kept dynamic tag under `%done`** (the text of `n11dKept_doneR`). -/
+/-- **`RegGBT` and `DoneNext` give `DoneG`**: the block `[don re]`, then the
+run under `%next (lazy-from-reg re)` into it (`runOKGBT_done`).
+`n11dQuiet_doneR`, `n11dKept_doneR`, `ten_doneS` are its instances. -/
+theorem doneG_of_next {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : RegGBT (S := S) (Map := Map) snd lib N env P f nm) (hD : DoneNext (S := S) (Map := Map) env snd nm) :
+    DoneG (S := S) (Map := Map) lib N env snd P f nm := by
+  intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
+  rw [hD] at hr
+  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
+      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
+    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
+      (fun j hj => by simp [finJumps] at hj) hu
+  have GA := (growU_re g0 _).trans G1
+  have R := H (by simp [Gen.emitted]) (by simpa [Gen.emitted] using d0) (GA.up hu)
+    (hcl.growU GA) (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
+    (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted]; omega) rfl (by simp [Gen.emitted])
+    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
+  exact runOKGBT_done hu hcb (by rw [R.ext.2.2.2 _ (by simp [Gen.emitted])]; exact hk_emitted_self d0 _) R
+
+theorem doneNext_n11d (env : CallEnv) {tag : Nat} (hs : hintDynamic tag = true) (h q : Nomm) (body : Noun) :
+    DoneNext (S := S) (Map := Map) env snd (Nomm.n11d tag h q body) :=
+  fun sup region g0 => runLCH_n11d_done_next hs sup region g0
+
+/-- **A quiet kept dynamic tag under `%done`** (`doneG_of_next`). -/
 theorem n11dQuiet_doneR {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fh fq : Noun} {h q : Nomm}
     (Hq : RegGBT (S := S) (Map := Map) snd lib N env P fq q) (hsnd : snd q NeedOrd.this = true)
     (Hh : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fh h) (hch : sixCount h ≤ 255)
@@ -637,19 +876,9 @@ theorem n11dQuiet_doneR {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
     (hr : runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 = some (nex, g1)) :
-    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex := by
-  rw [runLCH_n11d_done_next hs] at hr
-  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
-  have GA := (growU_re g0 _).trans G1
-  have R := regGBT_n11dQuiet (S := S) (Map := Map) Hq hsnd Hh hch hnh hs hst body (by simp [Gen.emitted])
-    (by simpa [Gen.emitted] using d0) (GA.up hu) (hcl.growU GA)
-    (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted]; omega) rfl (by simp [Gen.emitted])
-    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
-  exact runOKGBT_done hu hcb (by rw [R.ext.2.2.2 _ (by simp [Gen.emitted])]; exact hk_emitted_self d0 _) R
+    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex :=
+  doneG_of_next (regGBT_n11dQuiet Hq hsnd Hh hch hnh hs hst body) (doneNext_n11d env hs h q body)
+    b0 d0 hu hcl hcb hr
 
 /-- **The contract of a quiet kept dynamic tag at the top**, both halves,
 traces included. -/
@@ -666,9 +895,8 @@ theorem finishLUCH_contractN11dQuietR (lib : Lib) {env : CallEnv} {N : Needs} {P
     upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
 
 /-- **A kept dynamic `stopTag` hint over a member of `RegGBT`, under
-`%done`**: the block `[don re]`, then the run under `%next (lazy-from-reg
-re)` into it (`runLCH_n11d_done_next`, `regGBT_n11dKept`,
-`runOKGBT_done`).  The formula may itself be a kept hint (nested spots). -/
+`%done`** (`doneG_of_next` over `regGBT_n11dKept`).  The formula may
+itself be a kept hint (nested spots). -/
 theorem n11dKept_doneR {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fh fq : Noun} {h q : Nomm}
     (Hq : RegGBT (S := S) (Map := Map) snd lib N env P fq q) (hsnd : snd q NeedOrd.this = true)
     (Hh : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fh h) (hch : sixCount h ≤ 255)
@@ -677,19 +905,9 @@ theorem n11dKept_doneR {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pro
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
     (hr : runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 = some (nex, g1)) :
-    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex := by
-  rw [runLCH_n11d_done_next hs] at hr
-  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
-  have GA := (growU_re g0 _).trans G1
-  have R := regGBT_n11dKept (S := S) (Map := Map) Hq hsnd Hh hch hnh hs hst body (by simp [Gen.emitted])
-    (by simpa [Gen.emitted] using d0) (GA.up hu) (hcl.growU GA)
-    (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted]; omega) rfl (by simp [Gen.emitted])
-    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
-  exact runOKGBT_done hu hcb (by rw [R.ext.2.2.2 _ (by simp [Gen.emitted])]; exact hk_emitted_self d0 _) R
+    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex :=
+  doneG_of_next (regGBT_n11dKept Hq hsnd Hh hch hnh hs hst body) (doneNext_n11d env hs h q body)
+    b0 d0 hu hcl hcb hr
 
 /-- **The contract of a kept dynamic `stopTag` hint over a member of
 `RegGBT` at the top**: both halves, traces included. -/
