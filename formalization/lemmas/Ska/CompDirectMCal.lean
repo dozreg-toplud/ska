@@ -1,5 +1,6 @@
 import lemmas.Ska.CompDirectMCalK
-import lemmas.Ska.CompLSR
+import lemmas.Ska.CompFourTop
+import lemmas.Ska.CompLCModM
 import lemmas.Ska.CompDirectMTailP
 
 /-!
@@ -336,7 +337,7 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
 
 /-- **`LOKS` of the whole-subject code**: the fields of `LOKS` for the run
 with `mono` `&` (`runLCM env true`, what `+compile-unary` runs), in place of
-`runLC env`: `LOKSR` (CompLSR.lean) at that run.  On a nomm with no direct call the two runs are the same
+`runLC env`: `LOKSR` (CompConsLS.lean) at that run.  On a nomm with no direct call the two runs are the same
 (`LOKS.toM`); a direct call meets it (`lokSM_direct`), not `LOKS`, whose run
 `runLC` is the n-ary version's. -/
 abbrev LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :

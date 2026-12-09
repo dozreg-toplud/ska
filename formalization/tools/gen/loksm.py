@@ -2,20 +2,20 @@
 """Write lemmas/Ska/CompDirectMLS.lean and lemmas/Ska/CompDirectMLSCons.lean:
 the instances, for the run with `mono` `&` (`runLCM env true`), of track C's
 constructors of `LOKS` / `LOKSF` / `JNewLS` / `JNewLSF` and the `DoneOK`
-lemmas at the top, stated over any model of the run in CompLSR.lean
-(tools/gen/lokr.py); their statements are generated from the source text (no
-source is changed).
+lemmas at the top, stated over any model of the run where they stand
+(`XMd`, CompSevenG.lean to CompFourTop.lean); their statements are generated
+from the source text (no source is changed).
 
 Run from formalization/:  python3 tools/gen/loksm.py
 (`--counts` prints the table COUNTS from the current sources instead.)
 
-* The declarations are the closure of tools/gen/lokclosure.py.  `LOKS` and
+* The declarations are `copy` of tools/gen/lokclosure.py.  `LOKS` and
   `runLC` themselves are not copied: `LOKSM` (CompDirectMCal.lean) is `LOKSR`
   at `runLCM env true`, and `runLCM` is CompRunLCM.lean (tools/gen/runlcm.py).
-* `lcModM env true` (CompLCMod.lean): `runLCM env true` as a model of the run (`LCMod`), every
+* `lcModM env true` (CompLCModM.lean): `runLCM env true` as a model of the run (`LCMod`), every
   equation by `rfl`.
 * The statement of each copy is the source's with these substitutions, each
-  counted per declaration (over the whole source text) against COUNTS:
+  counted per declaration (over the statement) against COUNTS:
   - `runLC env` / `runLC (Map := Map) env` -> `runLCM ... env true`;
   - `unfold runLC` -> `unfold runLCM`, `simp only [runLC ...` ->
     `simp only [runLCM, callLM ...`;
@@ -52,7 +52,8 @@ SUBS = [  # (key, regex, replacement)
 ]
 
 def convert(n):
-    text = decls[n][2]
+    doc, stmt, proof = split_decl(decls[n][2])
+    text = stmt + proof  # the proof is the instance at `lcModC env`; only the statement is read
     counts = {}
     for key, rx, rp in SUBS:
         text, c = rx.subn(rp, text)
@@ -102,65 +103,55 @@ def instance(n, text, gen, run, mod):
     return note + stmt.rstrip() + ' :=\n' + wrap(f'  {gname(n)} (S := S) (Map := Map)', args) + '\n'
 
 COUNTS = {
-    'runLC_n7': {'env': 3, 'simp': 1, 'names': 1},
-    'runLC_n2_none': {'env': 3, 'simp': 1, 'names': 1},
-    'runLC_n4_last': {'env': 6, 'unfold': 2, 'names': 1},
-    'runLC_cons_done': {'env': 2, 'unfold': 1, 'names': 1},
-    'runLC_done_next': {'env': 2, 'simp': 2, 'names': 2},
-    'JNewLS': {'env': 1, 'names': 3},
-    'lokS_cons_run': {'env': 4, 'names': 4},
-    'lokS_consS': {'env': 3, 'names': 9},
-    'jNewLS_cons': {'names': 8},
-    'lokS_seven': {'names': 10},
-    'jNewLS_seven': {'names': 7},
-    'LOKSF': {'env': 2, 'names': 2},
-    'LOKS.toF': {'names': 5},
-    'JNewLSF': {'env': 1, 'names': 2},
+    'runLC_n7': {'env': 3, 'names': 1},
+    'runLC_n2_none': {'env': 3, 'names': 1},
+    'runLC_n4_last': {'env': 2, 'names': 1},
+    'runLC_cons_done': {'env': 2, 'names': 1},
+    'runLC_done_next': {'env': 2, 'names': 1},
+    'JNewLS': {'env': 1, 'names': 1},
+    'lokS_consS': {'names': 5},
+    'jNewLS_cons': {'names': 5},
+    'lokS_seven': {'names': 4},
+    'jNewLS_seven': {'names': 6},
+    'LOKSF': {'env': 1, 'names': 1},
+    'LOKS.toF': {'names': 3},
+    'JNewLSF': {'env': 1, 'names': 1},
     'JNewLS.toF': {'names': 3},
-    'runLC_n4_next': {'env': 2, 'unfold': 1, 'names': 1},
-    'four_pre': {'env': 2, 'names': 3},
-    'lokS_four_run': {'env': 1, 'names': 6},
-    'lokS_four': {'names': 7},
-    'jNewLS_four': {'names': 4},
-    'lokS_cons_runF': {'env': 4, 'names': 8},
-    'lokS_consF': {'env': 3, 'names': 9},
-    'jNewLSF_cons': {'names': 8},
-    'lokS_indirect_runF': {'env': 1, 'names': 6},
-    'lokS_indirectF': {'names': 8},
-    'jNewLS_indirectF': {'names': 5},
-    'lokS_sevenF': {'names': 12},
-    'jNewLSF_seven': {'names': 7},
-    'runLC_n3_next': {'env': 3, 'unfold': 1, 'names': 1},
-    'three_pre': {'env': 2, 'names': 4},
-    'lokS_three_run': {'env': 1, 'names': 7},
-    'lokS_three': {'names': 7},
-    'jNewLS_three': {'names': 7},
-    'pairRun_ok': {'env': 2, 'names': 4},
-    'runLC_n5_next': {'env': 3, 'unfold': 1, 'names': 1},
-    'runLC_n5_split': {'env': 3, 'names': 2},
-    'lokS_five_run': {'env': 1, 'names': 9},
-    'lokS_five': {'names': 8},
-    'jNewLS_five': {'names': 5},
-    'runLC_n5_done_split': {'env': 6, 'unfold': 1, 'names': 1},
-    'five_done_pre': {'env': 3, 'names': 3},
-    'five_doneB': {'env': 1, 'names': 9},
-    'lokS_cons_runH': {'env': 4, 'names': 7},
-    'lokS_consH': {'env': 3, 'names': 10},
-    'jNewLS_consH': {'names': 6},
-    'four_done_pre': {'env': 7, 'unfold': 2, 'names': 2},
-    'four_doneB': {'env': 1, 'names': 6},
-    'three_done_pre': {'env': 6, 'unfold': 2, 'names': 2},
-    'three_doneB': {'env': 1, 'names': 6},
-    'lokS_doneF': {'env': 1, 'names': 4},
-    'done_of_lokSF': {'env': 1, 'names': 6},
+    'runLC_n4_next': {'env': 2, 'names': 1},
+    'four_pre': {'env': 2, 'names': 1},
+    'lokS_four': {'names': 3},
+    'jNewLS_four': {'names': 3},
+    'lokS_consF': {'names': 5},
+    'jNewLSF_cons': {'names': 5},
+    'lokS_indirectF': {'names': 4},
+    'jNewLS_indirectF': {'names': 4},
+    'lokS_sevenF': {'names': 4},
+    'jNewLSF_seven': {'names': 6},
+    'runLC_n3_next': {'env': 3, 'names': 1},
+    'three_pre': {'env': 2, 'names': 1},
+    'lokS_three': {'names': 3},
+    'jNewLS_three': {'names': 4},
+    'pairRun_ok': {'env': 2, 'names': 3},
+    'runLC_n5_next': {'env': 3, 'names': 1},
+    'runLC_n5_split': {'env': 3, 'names': 1},
+    'lokS_five': {'names': 4},
+    'jNewLS_five': {'names': 4},
+    'five_done_pre': {'env': 3, 'names': 1},
+    'five_doneB': {'env': 1, 'names': 3},
+    'lokS_consH': {'names': 5},
+    'jNewLS_consH': {'names': 5},
+    'four_done_pre': {'env': 2, 'names': 1},
+    'four_doneB': {'env': 1, 'names': 2},
+    'three_done_pre': {'env': 2, 'names': 1},
+    'three_doneB': {'env': 1, 'names': 2},
+    'done_of_lokSF': {'env': 1, 'names': 2},
 }
 
 out = {False: [], True: []}
 observed = {}
 # the runs and steps that only the constructors read: their instances would be unused, none is written
-DROP = {'four_pre', 'lokS_four_run', 'lokS_indirect_runF', 'three_pre', 'lokS_three_run', 'pairRun_ok', 'runLC_n5_next',
-        'runLC_n5_split', 'lokS_five_run', 'runLC_n5_done_split', 'five_done_pre', 'four_done_pre', 'three_done_pre',
-        'lokS_doneF', 'lokS_cons_run', 'lokS_cons_runF', 'lokS_cons_runH'}
+DROP = {'four_pre', 'three_pre', 'pairRun_ok', 'runLC_n5_next', 'runLC_n5_split', 'five_done_pre', 'four_done_pre',
+        'three_done_pre'}
 assert DROP <= set(copy), DROP - set(copy)
 for n in copy:
     text, counts = convert(n)

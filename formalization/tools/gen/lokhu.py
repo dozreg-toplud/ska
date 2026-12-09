@@ -10,7 +10,7 @@ Run from formalization/:  python3 tools/gen/lokhu.py
 
 * Copied: every declaration that states the old kind, each name `X` as `XU`.
 * In the copies: the kind as above, and `kindW h` (the old kind gives the
-  weak kind of the constructors over any model, CompLSR.lean) as `kindWU h`
+  weak kind of the constructors over any model, CompConsLS.lean) as `kindWU h`
   (`KindU` gives it: `+past` returns its need for a nomm with `+hinted` `|`,
   `pastL_unhinted`).  Counts asserted.
 """
@@ -84,7 +84,7 @@ whose parts' kind was `(p.pure = true ∧ MinkEq lib P fb p) ∨ hinted = some
 true`, with the kind `(hinted = some false ∧ TotalC lib P fb) ∨ hinted = some
 true` (`KindU`), so that a part may be a pure formula under hints that are
 not kept (README Gaps 24.13).  Each name `X` is `XU`; each is an instance of
-the constructor over any model (CompLSR.lean), the kind through `kindWU`.
+the constructor over any model (`XMd`), the kind through `kindWU`.
 -/
 
 set_option linter.unusedSectionVars false

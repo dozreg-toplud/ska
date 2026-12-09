@@ -148,12 +148,12 @@ registers `pro`, `arg`, the block `[inc arg pro] don pro` (`%done`) or
 `[inc arg pro] brn pro z o` (`%pick z o`) at `g0.bo`, from which the operand
 runs under `%next (lazy-from-reg arg) (jmp0 g0.bo)`; what `unaryGB_ok` and
 `unaryGD_ok` ask of them (the blocks as in `four_runD`). -/
-theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm} {region : List Nat}
+theorem four_done_preMd {lib : Lib} {Md : LCMod S Map} {sup : Option Nomm} {p : Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal)
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.n4 p) goal.toL region g0 = some (nex, g1)) :
+    (h : Md.run sup (Nomm.n4 p) goal.toL region g0 = some (nex, g1)) :
     ∃ g' : Gen Map,
-      runLC env sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region g' = some (nex, g1) ∧
+      Md.run sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region g' = some (nex, g1) ∧
       Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ g'.re = g0.re + 2 ∧ g'.bo = g0.bo + 1 ∧ g'.drop = false ∧
       Fresh g' (jmp0 g0.bo) ∧
       (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
@@ -164,30 +164,30 @@ theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm}
         GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 g0.bo) goal
           (incTone tm (Tone.zero x))) := by
   obtain ⟨fin, h, HF⟩ : ∃ fin : Termin,
-      runLC env sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region
+      Md.run sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region
         ({ g0 with re := g0.re + 1 + 1 }.emitted ⟨[], [Pole.inc (g0.re + 1) g0.re], fin⟩) = some (nex, g1) ∧
       ((goal = CGoal.done ∧ fin = Termin.don g0.re) ∨
         ∃ z o, goal = CGoal.pick z o ∧ fin = Termin.brn g0.re z o ∧ z.args = [] ∧ o.args = [] ∧
           GJ g0.bo (CGoal.pick z o : CGoal S)) := by
     cases goal with
     | done =>
-      have e4 : (runLC env sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
+      have e4 : (Md.run sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
           let pro ← re
           let arg ← re
           let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-        conv => lhs; unfold runLC
+          Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
+        exact (Md.n4 _ _ _ _).trans rfl
       simp only [CGoal.toL] at h
       rw [e4] at h
       simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
       exact ⟨_, h, Or.inl ⟨rfl, rfl⟩⟩
     | pick z o =>
-      have e4 : (runLC env sup (Nomm.n4 p) (CGoalL.pick z o : CGoalL S) region : CM Map (NextL S)) = (do
+      have e4 : (Md.run sup (Nomm.n4 p) (CGoalL.pick z o : CGoalL S) region : CM Map (NextL S)) = (do
           let pro ← re
           let arg ← re
           let o' ← emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region) := by
-        conv => lhs; unfold runLC
+          Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region) := by
+        exact (Md.n4 _ _ _ _).trans rfl
       simp only [CGoal.toL] at h
       rw [e4] at h
       simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
@@ -240,16 +240,34 @@ theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm}
     rcases HF with ⟨rfl, rfl⟩ | ⟨z, o, rfl, rfl, -, -, -⟩ <;>
       exact ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩
 
+/-- `four_done_preMd` at `runLC env`. -/
+theorem four_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal)
+    (d0 : g0.drop = false) (hu : UpBelow g0) (hcb : CondBelow g0)
+    (h : runLC env sup (Nomm.n4 p) goal.toL region g0 = some (nex, g1)) :
+    ∃ g' : Gen Map,
+      runLC env sup p (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 g0.bo)) region g' = some (nex, g1) ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ g'.re = g0.re + 2 ∧ g'.bo = g0.bo + 1 ∧ g'.drop = false ∧
+      Fresh g' (jmp0 g0.bo) ∧
+      (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+        ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
+      (∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+        (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
+        Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read (g0.re + 1) regs = some x →
+        GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 g0.bo) goal
+          (incTone tm (Tone.zero x))) :=
+  four_done_preMd (Md := lcModC env) hg d0 hu hcb h
+
 /-- **`[4 p]` under `%done` with an operand that meets `LOKSF`**: the
 steps `four_done_pre`, the operand's `LOKSF` under `%next (lazy-from-reg
 arg)` (a goal with no entry), `RunOKLB.toGB`, `unaryGB_ok`. -/
-theorem four_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (M : MinkC4 lib P f fb) {sup : Option Nomm}
+theorem four_doneBMd (lib : Lib) {N : Needs} {p : Nomm} {Md : LCMod S Map} {P : Noun → Prop} {f fb : Noun}
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (M : MinkC4 lib P f fb) {sup : Option Nomm}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (hcount : sixCount p ≤ 255) (b0 : 1 ≤ g0.bo)
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
+    (h : Md.run sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
-  obtain ⟨g', h, E, GU, hc, -, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_pre (goal := CGoal.done) rfl d0 hu hcb h
+  obtain ⟨g', h, E, GU, hc, -, hre, hbo, hd, hfr, hfix, hblk⟩ := four_done_preMd (goal := CGoal.done) rfl d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := Sp.run (L := ofSure (lazyReg _)) (th := jmp0 _) (Or.inr (e0 _)) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq (by omega) hc) hcb)
@@ -263,6 +281,15 @@ theorem four_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun 
     simp only [lazyReg, NMem] at hr; subst hr; omega)
   refine ⟨?_, pne, pfl, Sp.clean (L := ofSure (lazyReg _)) trivial h, pec⟩
   exact unaryGB_ok M E GU hc ⟨Nat.le_succ _, by omega⟩ (by omega) hfr RG hfix hblk
+
+/-- `four_doneBMd` at `runLC env`. -/
+theorem four_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (M : MinkC4 lib P f fb) {sup : Option Nomm}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (hcount : sixCount p ≤ 255) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
+    (h : runLC env sup (Nomm.n4 p) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P f g0 g1 nex :=
+  four_doneBMd (Md := lcModC env) lib Sp M hcount b0 d0 hu hcl0 hcb h
 
 /-- **The operand's goal semantics through a block behind it** (the `sem`
 part of `unaryGTB_ok` and of its `RunOKGen` form `unaryGD_ok`): in code
@@ -424,12 +451,12 @@ theorem unaryGTB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T
 `g2.bo`; under `%pick z o` the register `r` and the block `[clq r z o]` at
 `g0.bo`; from it the operand runs under `%next (lazy-from-reg r)`; what
 `unaryGTB_ok` and `unaryGD_ok` ask of them (the blocks as in `runOKV_n3D`). -/
-theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm} {region : List Nat}
+theorem three_done_preMd {lib : Lib} {Md : LCMod S Map} {sup : Option Nomm} {p : Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal) (b0 : 1 ≤ g0.bo)
     (d0 : g0.drop = false) (hu : UpBelow g0)
-    (hcb : CondBelow g0) (h : runLC env sup (Nomm.n3 p) goal.toL region g0 = some (nex, g1)) :
+    (hcb : CondBelow g0) (h : Md.run sup (Nomm.n3 p) goal.toL region g0 = some (nex, g1)) :
     ∃ (g' : Gen Map) (a o : Nat),
-      runLC env sup p (CGoalL.next (ofSure (lazyReg a)) (jmp0 o)) region g' = some (nex, g1) ∧
+      Md.run sup p (CGoalL.next (ofSure (lazyReg a)) (jmp0 o)) region g' = some (nex, g1) ∧
       Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a < g'.re) ∧ g0.bo ≤ o ∧
       o < g'.bo ∧
       g'.drop = false ∧ Fresh g' (jmp0 o) ∧
@@ -443,11 +470,11 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
   cases goal with
   | next _ _ => exact hg.elim
   | pick z o =>
-    have e3 : (runLC env sup (Nomm.n3 p) (CGoalL.pick z o : CGoalL S) region : CM Map (NextL S)) = (do
+    have e3 : (Md.run sup (Nomm.n3 p) (CGoalL.pick z o : CGoalL S) region : CM Map (NextL S)) = (do
         let r ← re
         let oc ← emit ⟨[], [], Termin.clq r z o⟩
-        runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-      conv => lhs; unfold runLC
+        Md.run sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
+      exact (Md.n3 _ _ _ _).trans rfl
     simp only [CGoal.toL] at h
     rw [e3] at h
     simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
@@ -473,12 +500,12 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
         fun e0 _ => absurd rfl e0⟩
   | done =>
     simp only [CGoal.toL] at h
-    have e3 : (runLC env sup (Nomm.n3 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
+    have e3 : (Md.run sup (Nomm.n3 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
         let (o0, o1) ← doneBlocks
         let r ← re
         let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
-        runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-      conv => lhs; unfold runLC
+        Md.run sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
+      exact (Md.n3 _ _ _ _).trans rfl
     rw [e3] at h
     obtain ⟨⟨o0, o1⟩, g2, h2, h⟩ := bind_some h
     have B := doneBlocks_down h2 b0
@@ -505,16 +532,35 @@ theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm
     | atom n => exact ⟨Tone.zero (A 1), st, hI, Needs.le_refl _, hj.trans DB'.2, ToneRel.zero _⟩
     | cell u v => exact ⟨Tone.zero (A 0), st, hI, Needs.le_refl _, hj.trans DB'.1, ToneRel.zero _⟩
 
+/-- `three_done_preMd` at `runLC env`. -/
+theorem three_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p : Nomm} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0)
+    (hcb : CondBelow g0) (h : runLC env sup (Nomm.n3 p) goal.toL region g0 = some (nex, g1)) :
+    ∃ (g' : Gen Map) (a o : Nat),
+      runLC env sup p (CGoalL.next (ofSure (lazyReg a)) (jmp0 o)) region g' = some (nex, g1) ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a < g'.re) ∧ g0.bo ≤ o ∧
+      o < g'.bo ∧
+      g'.drop = false ∧ Fresh g' (jmp0 o) ∧
+      (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+        ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
+      (∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+        (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
+        Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some x →
+        GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal
+          (wutTone (Tone.zero x))) :=
+  three_done_preMd (Md := lcModC env) hg b0 d0 hu hcb h
+
 /-- **`[3 p]` under `%done` with an operand that meets `LOKSF`**: the steps
 `three_done_pre`, the operand's `LOKSF` under `%next (lazy-from-reg r)`,
 `RunOKLB.toGB`, `unaryGTB_ok`. -/
-theorem three_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (M : MinkC3 lib P f fb) {sup : Option Nomm}
+theorem three_doneBMd (lib : Lib) {N : Needs} {p : Nomm} {Md : LCMod S Map} {P : Noun → Prop} {f fb : Noun}
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (M : MinkC3 lib P f fb) {sup : Option Nomm}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (hcount : sixCount p ≤ 255) (b0 : 1 ≤ g0.bo)
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
-    (h : runLC env sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
+    (h : Md.run sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
-  obtain ⟨g', a, o, h, E, GU, hc, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_pre (goal := CGoal.done) rfl b0 d0 hu hcb h
+  obtain ⟨g', a, o, h, E, GU, hc, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ := three_done_preMd (goal := CGoal.done) rfl b0 d0 hu hcb h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _
   obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := Sp.run (L := ofSure (lazyReg _)) (th := jmp0 _) (Or.inr (e0 _)) hcount
     (by omega) hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 hc) hcb)
@@ -529,16 +575,25 @@ theorem three_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun
   refine ⟨?_, pne, pfl, Sp.clean (L := ofSure (lazyReg _)) trivial h, pec⟩
   exact unaryGTB_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd E GU hc ha ho hfr RG hfix hblk
 
+/-- `three_doneBMd` at `runLC env`. -/
+theorem three_doneB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (M : MinkC3 lib P f fb) {sup : Option Nomm}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (hcount : sixCount p ≤ 255) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
+    (h : runLC env sup (Nomm.n3 p) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P f g0 g1 nex :=
+  three_doneBMd (Md := lcModC env) lib Sp M hcount b0 d0 hu hcl0 hcb h
+
 /-- **`LOKSF` at the goal a compile starts from** (`lokS_done`; the goal
 has no entry).: the run under `%next
 (lazy-from-reg re)` into the block `[don re]` meets every premise of
 `LOKS.run` (a flat goal with no entry), so the run under `%done` that
 begins with that block meets `DoneOK`. -/
-theorem lokS_doneF {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : LOKSF (S := S) (Map := Map) lib N env P f nm) (hcount : sixCount nm ≤ 255)
+theorem lokS_doneFMd {lib : Lib} {N : Needs} {Md : LCMod S Map} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKSFR (S := S) (Map := Map) lib N Md.run P f nm) (hcount : sixCount nm ≤ 255)
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (hr : runLC env sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+    (hr : Md.run sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
         ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) = some (nex, g1)) :
     DoneOK lib N P f g0 g1 nex := by
   have e0 : entries (ofSure (lazyReg g0.re : Sure S)) = [] := entries_ofSure _
@@ -565,14 +620,23 @@ theorem lokS_doneF {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {
 
 /-- **A nomm with `LOKSF` that begins under `%done` with the block `[don
 re]`** meets `DoneOK` (`runLC_done_next`, `lokS_done`). -/
+theorem done_of_lokSFMd {lib : Lib} {N : Needs} {Md : LCMod S Map} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKSFR (S := S) (Map := Map) lib N Md.run P f nm) (hcount : sixCount nm ≤ 255)
+    (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : Md.run sup nm CGoalL.done region g0 = some (nex, g1)) : DoneOK lib N P f g0 g1 nex := by
+  rw [runMd_done_next Md sup hs region g0] at hr
+  exact lokS_doneFMd H hcount b0 d0 hu hcl hcb hr
+
+/-- `done_of_lokSFMd` at `runLC env`. -/
 theorem done_of_lokSF {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (H : LOKSF (S := S) (Map := Map) lib N env P f nm) (hcount : sixCount nm ≤ 255)
     (hs : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
-    (hr : runLC env sup nm CGoalL.done region g0 = some (nex, g1)) : DoneOK lib N P f g0 g1 nex := by
-  rw [runLC_done_next env sup hs region g0] at hr
-  exact lokS_doneF H hcount b0 d0 hu hcl hcb hr
+    (hr : runLC env sup nm CGoalL.done region g0 = some (nex, g1)) : DoneOK lib N P f g0 g1 nex :=
+  done_of_lokSFMd (Md := lcModC env) H hcount hs b0 d0 hu hcl hcb hr
 
 /-! ## The class with the increment -/
 

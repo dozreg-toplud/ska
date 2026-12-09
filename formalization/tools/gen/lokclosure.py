@@ -1,25 +1,26 @@
-"""The closure of track C's constructors of `LOKS` / `LOKSF` / `JNewLS` /
-`JNewLSF` and of the `DoneOK` lemmas at the top: the declarations that
-`tools/gen/lokr.py` states over any model of the run (`LCMod`, the generic
-file `CompLSR.lean`) and of which `tools/gen/loksm.py` writes the instances
-for `runLCM env true`.  Imported by both (no output of its own).
+"""Track C's constructors of `LOKS` / `LOKSF` / `JNewLS` / `JNewLSF` and the
+`DoneOK` lemmas at the top, stated once over any model of the run (`LCMod`,
+CompLCMod.lean) where they stand (CompSevenG.lean to CompFourTop.lean): each
+`X` is `XMd` over `Md : LCMod S Map` (`runLC_x` is `runMd_x`; `LOKS`,
+`LOKSF`, `JNewLS`, `JNewLSF` are `LOKSR`, ... over a run `R`), followed by
+the original `X`, its instance at `lcModC env` (`runLC env`).
+`tools/gen/loksm.py` writes the instances for `runLCM env true`.  Imported by
+it and by the generators that read the original text (`original_text`).
 
-* The declarations are the closure of ROOTS: every declaration of FILES that
-  a copied one names (outside comments) and whose text names `runLC` or a
-  copied declaration.  References are followed only into FILES.  `LOKS` and
-  `runLC` themselves are not in the closure.
-* `decls[name] = (file base, first line, text)`; `copy` is the closure in the
-  order of FILES (import order) and of the lines.
+* `decls[name] = (file base, first line, text)` over lemmas/Ska/*.lean.
+* `gens`: every declaration over a model in FILES, by its original name.
+* `copy`: the originals `X` of FILES that are there with their generic
+  `gname(X)` (the instances nothing used are gone), in the order of FILES
+  (import order) and of the lines.  `LOKS` itself is not in it (EXISTING).
+* `original_text(X)`: the text of the generic declaration with the model
+  mapped back (`Md.run` -> `runLC env`, the names `XMd` -> `X`, the weak
+  kind of a part -> the old one in the statement); exact up to the proof
+  steps that read the kind (`pastL_pure _ _ h` reads `(h _)`,
+  `totalC_of_minkEq h` reads `h`), which a reader patches itself.
 """
 import re, glob, os
 
-ROOTS = ['LOKS.toF', 'JNewLS.toF',
-         'lokS_consF', 'jNewLSF_cons', 'lokS_consS', 'jNewLS_cons', 'lokS_consH', 'jNewLS_consH',
-         'lokS_indirectF', 'jNewLS_indirectF', 'lokS_sevenF', 'jNewLSF_seven', 'lokS_seven', 'jNewLS_seven',
-         'lokS_four', 'jNewLS_four', 'lokS_three', 'jNewLS_three', 'lokS_five', 'jNewLS_five',
-         'lokS_doneF', 'done_of_lokSF', 'four_doneB', 'three_doneB', 'five_doneB']
 EXISTING = {'LOKS': 'LOKSM', 'runLC': 'runLCM'}
-TYPES = ['LOKS', 'LOKSF', 'JNewLS', 'JNewLSF', 'JNewL']
 # the source files in import order (a copy is emitted in this order)
 FILES = ['CompRunLC', 'CompRunLCEq', 'CompSevenG', 'CompIndirect', 'CompNCFour', 'CompConsCallTop',
          'CompCallTreeTop', 'CompConsLS', 'CompConsLSCall', 'CompSevenLS', 'CompFourLS', 'CompConsLSF',
@@ -66,29 +67,8 @@ IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_.']*")
 def refs(text):
     return {t for t in IDENT.findall(strip(text)) if t in decls}
 
-reach, stack = set(), list(ROOTS)
-while stack:
-    n = stack.pop()
-    if n in reach or n not in decls or decls[n][0] not in FILES:
-        continue
-    reach.add(n)
-    stack.extend(refs(decls[n][2]))
-need = set(TYPES)
-changed = True
-while changed:
-    changed = False
-    for n in reach:
-        if n not in need and (re.search(r'\brunLC\b', strip(decls[n][2])) or
-                              any(r in need for r in refs(decls[n][2]) if r != n)):
-            need.add(n)
-            changed = True
-copy = [n for n in need if n in reach and n not in EXISTING]
-for n in copy:
-    assert decls[n][0] in FILES, ('source file not in FILES', n, decls[n][0])
-copy.sort(key=lambda n: (FILES.index(decls[n][0]), decls[n][1]))
-
 def gname(n):
-    """the name of `n` over a model (CompLSR.lean)"""
+    """the name of `n` over a model"""
     if n.startswith('runLC_'):
         return 'runMd_' + n[len('runLC_'):]
     if '.' in n:
@@ -156,3 +136,45 @@ def binders(stmt):
         elif depth == 0 and ch == ':':
             break
     return out
+
+def ungname(g):
+    """the original name of a declaration `g` over a model (`gname` backwards), or None"""
+    if g.startswith('runMd_'):
+        return 'runLC_' + g[len('runMd_'):]
+    if '.' in g:
+        a, b = g.split('.', 1)
+        u = ungname(a)
+        return u and u + '.' + b
+    if g in ('LOKSR', 'LOKSFR', 'JNewLSR', 'JNewLSFR'):
+        return g[:-1]
+    return g[:-2] if g.endswith('Md') else None
+
+# every declaration over a model in FILES, by its original name (the instance may have been dropped as unused)
+gens = {ungname(g): g for g, (b, s, t) in decls.items() if b in FILES and ungname(g)}
+assert all(gname(n) == g for n, g in gens.items())
+copy = [n for n in gens if n not in EXISTING and n in decls and decls[n][0] == decls[gens[n]][0]]
+copy.sort(key=lambda n: (FILES.index(decls[n][0]), decls[n][1]))
+
+RT = 'Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)'
+WEAK = re.compile(r'\(\(∀ \(nex : NextL S\) \(region : List Nat\), \(pastL env\.cod nex (\w+) region : CM Map \(NextL S\)\) = '
+                  r'pure nex\) ∧ TotalC lib (\w+) (\w+)\) ∨ hinted env\.cod \1 = some true')
+
+
+def original_text(n):
+    """the text of `n` (or of `LOKS`) read from its generic declaration, the model mapped back"""
+    g = gname(n)
+    text = decls[g][2]
+    if kind_of(g) == 'thm':
+        text = re.sub(r'\bN Md\.run\b', 'N env', text)
+        text = re.sub(r'\b(JNewLSF?R) \(S := S\) \(Map := Map\) Md\.run\b', r'\1 (S := S) (Map := Map) env', text)
+        text = re.sub(r'\bMd\.run\b', 'runLC env', text)
+        text = re.sub(r'\bMd\.env\.cod\b', 'env.cod', text)
+        text = text.replace('(Md : LCMod S Map)', '(env : CallEnv)').replace('{Md : LCMod S Map}', '{env : CallEnv}')
+        text = re.sub(r'(?<![.\w])Md\b', 'env', text)
+        text = WEAK.sub(r'(\1.pure = true ∧ MinkEq lib \2 \3 \1) ∨ hinted env.cod \1 = some true', text)
+    else:
+        text = text.replace(f'(R : {RT})', '(env : CallEnv)')
+        text = re.sub(r'(?<![.\w])R\b', 'runLC env', text)
+    for r in sorted({x for x in gens if '.' not in x}, key=lambda x: -len(gname(x))):
+        text = re.sub(r"(?<![A-Za-z0-9_.'])" + re.escape(gname(r)) + r"(?![A-Za-z0-9_'])", r, text)
+    return text

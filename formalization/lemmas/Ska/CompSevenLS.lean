@@ -188,16 +188,16 @@ products of `p` and of `p` give `LOKS false` of `[7 p q]`.  `q`'s result
 is flat with clean entries and its jump at no entry (`LOKS` of `q`), so it
 meets the premises of `LOKS.run` for `p`; the jump of the whole is `p`'s,
 the goal's or new. -/
-theorem lokS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
-    (Lq : LOKS (S := S) (Map := Map) false lib N env (Img lib P fb) fc q)
-    (Lp : LOKS (S := S) (Map := Map) false lib N env P fb p) :
-    LOKS (S := S) (Map := Map) false lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) := by
+theorem lokS_sevenMd {lib : Lib} {N : Needs} {Md : LCMod S Map} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
+    (Lq : LOKSR (S := S) (Map := Map) false lib N Md.run (Img lib P fb) fc q)
+    (Lp : LOKSR (S := S) (Map := Map) false lib N Md.run P fb p) :
+    LOKSR (S := S) (Map := Map) false lib N Md.run P (n3 (A 7) fb fc) (Nomm.n7 p q) := by
   refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun {sup L th region g0 g2 nex} hcount b0 d0 hu hcl hcb
     h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hr => ?_⟩
-  · rw [runLC_n7] at hr
+  · rw [runMd_n7] at hr
     obtain ⟨nx, ga, e1, e2⟩ := bind_some hr
     exact Lp.clean (Lq.clean hc e1) e2
-  · rw [runLC_n7] at hr
+  · rw [runMd_n7] at hr
     obtain ⟨nx, g1, hq, hp⟩ := bind_some hr
     have cq : sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
     have cp : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
@@ -233,16 +233,23 @@ theorem lokS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {
     · rw [e]; exact qj
     · exact Or.inr (by have := Rp.bo; omega)
 
+/-- `lokS_sevenMd` at `runLC env`. -/
+theorem lokS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
+    (Lq : LOKS (S := S) (Map := Map) false lib N env (Img lib P fb) fc q)
+    (Lp : LOKS (S := S) (Map := Map) false lib N env P fb p) :
+    LOKS (S := S) (Map := Map) false lib N env P (n3 (A 7) fb fc) (Nomm.n7 p q) :=
+  lokS_sevenMd (Md := lcModC env) Lq Lp
+
 /-- **The jump of a hinted `[7 p q]` is a block it made**: `p`'s jump is
 new, or it is `q`'s, new when `q` is hinted; when `q` is not, `p` is. -/
-theorem jNewLS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
-    (Lq : LOKS (S := S) (Map := Map) false lib N env (Img lib P fb) fc q)
-    (Lp : LOKS (S := S) (Map := Map) false lib N env P fb p)
-    (Jq : hinted env.cod q = some true → JNewLS (S := S) (Map := Map) env q)
-    (Jp : hinted env.cod p = some true → JNewLS (S := S) (Map := Map) env p)
-    (hh : hinted env.cod (Nomm.n7 p q) = some true) : JNewLS (S := S) (Map := Map) env (Nomm.n7 p q) := by
+theorem jNewLS_sevenMd {lib : Lib} {N : Needs} {Md : LCMod S Map} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
+    (Lq : LOKSR (S := S) (Map := Map) false lib N Md.run (Img lib P fb) fc q)
+    (Lp : LOKSR (S := S) (Map := Map) false lib N Md.run P fb p)
+    (Jq : hinted Md.env.cod q = some true → JNewLSR (S := S) (Map := Map) Md.run q)
+    (Jp : hinted Md.env.cod p = some true → JNewLSR (S := S) (Map := Map) Md.run p)
+    (hh : hinted Md.env.cod (Nomm.n7 p q) = some true) : JNewLSR (S := S) (Map := Map) Md.run (Nomm.n7 p q) := by
   intro sup L th region g0 g2 nex hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hr
-  rw [runLC_n7] at hr
+  rw [runMd_n7] at hr
   obtain ⟨nx, g1, hq, hp⟩ := bind_some hr
   have cq : sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
   have cp : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
@@ -275,14 +282,14 @@ theorem jNewLS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
   have pj := (Lp.run (sup := sup) (L := nx.laz) (th := nx.th) (region := region) cp
     (by omega) (Rq.drop.trans d0) (Rq.grow.up hu) (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb)
     Rq.lo Rq.hi hargs qne Rq.dist A1 A2 Rq.nodup A3 qfl qc qec hp).2.2.1
-  by_cases hq' : hinted env.cod q = some true
+  by_cases hq' : hinted Md.env.cod q = some true
   · have jq := Jq hq' cq b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hq
     rcases pj with e | e
     · rw [e]; exact jq
     · omega
-  · have hp' : hinted env.cod p = some true := by
+  · have hp' : hinted Md.env.cod p = some true := by
       simp only [hinted] at hh
-      cases e : hinted env.cod p with
+      cases e : hinted Md.env.cod p with
       | none => rw [e] at hh; cases hh
       | some b => cases b with
         | true => rfl
@@ -291,6 +298,15 @@ theorem jNewLS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
       (by omega) (Rq.drop.trans d0) (Rq.grow.up hu) (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb)
       Rq.lo Rq.hi hargs qne Rq.dist A1 A2 Rq.nodup A3 qfl qc qec hp
     omega
+
+/-- `jNewLS_sevenMd` at `runLC env`. -/
+theorem jNewLS_seven {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fb fc : Noun} {p q : Nomm}
+    (Lq : LOKS (S := S) (Map := Map) false lib N env (Img lib P fb) fc q)
+    (Lp : LOKS (S := S) (Map := Map) false lib N env P fb p)
+    (Jq : hinted env.cod q = some true → JNewLS (S := S) (Map := Map) env q)
+    (Jp : hinted env.cod p = some true → JNewLS (S := S) (Map := Map) env p)
+    (hh : hinted env.cod (Nomm.n7 p q) = some true) : JNewLS (S := S) (Map := Map) env (Nomm.n7 p q) :=
+  jNewLS_sevenMd (Md := lcModC env) Lq Lp Jq Jp hh
 
 /-! ## The class closed under `%7` -/
 

@@ -6,13 +6,15 @@ and 4).  `four_doneT` and `three_doneT` are the text of `four_doneB` and
 goal with no entry) in place of `LOKSF`, read on the unwrapped need, and the
 conclusion of `SixDW` (`RunOKGB` of the unwrapped need, `WalkEq` to the
 real one) in place of `DoneOK`."""
-import os
+import os, sys
 root = os.path.join(os.path.dirname(__file__), '..', '..')
-s = open(os.path.join(root, 'lemmas/Ska/CompFourTop.lean')).read()
+os.chdir(root)
+sys.path.insert(0, 'tools/gen')
+from lokclosure import original_text  # the text over a model (`four_doneBMd`), mapped back to `runLC env`
 
-def grab(start, stop):
-    a = s.index(start); b = s.index(stop, a)
-    return s[a:b].rstrip() + '\n'
+def grab(name):
+    s = original_text(name)
+    return s[s.index('theorem ' + name):].rstrip() + '\n'
 
 common = [
  ('(Sp : LOKSF (S := S) (Map := Map) lib N env P fb p)', '(Sp : RunTE (S := S) (Map := Map) lib N env P fb p)'),
@@ -29,11 +31,11 @@ common = [
   '  refine ⟨nexU, eth, unw.walkEq, ?_⟩'),
 ]
 
-four = grab('theorem four_doneB', '/-- **The operand\'s goal semantics through a block behind it**')
+four = grab('four_doneB')
 for x, y in [('theorem four_doneB', 'theorem four_doneT')] + common:
     assert four.count(x) == 1, x
     four = four.replace(x, y)
-three = grab('theorem three_doneB', '/-- **`LOKSF` at the goal a compile starts from**')
+three = grab('three_doneB')
 for x, y in [('theorem three_doneB', 'theorem three_doneT')] + common:
     assert three.count(x) == 1, x
     three = three.replace(x, y)

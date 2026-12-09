@@ -551,17 +551,17 @@ this a+1] (jmp0 o)`** (the pair part of `lokS_indirect_runF`): the run of
 of `p` under `%next (lazy-from-reg a)`, and `+copy` give `RunOKLS` of the
 pair for `[fb fc]` with the flag `false`, the jump a new block at none of
 the result's entries, the result flat with clean entries. -/
-theorem pairRun_ok (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fb fc : Noun}
+theorem pairRun_okMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {fb fc : Noun}
     (hfb : ∃ a b, fb = C a b)
-    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fb) ∨ hinted Md.env.cod p = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (Sq : LOKSFR (S := S) (Map := Map) lib N Md.run P fc q)
     {sup : Option Nomm} {region : List Nat} {g3 g4 g5 g6 g' : Gen Map} {nexF nexF' nexS nex : NextL S} {a o : Nat}
     (hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255) (ho1 : 1 ≤ o) (ho : o < g3.bo) (d3 : g3.drop = false)
     (u3 : UpBelow g3) (cl3 : Clear g3) (cb3 : CondBelow g3) (ha : a + 2 ≤ g3.re)
     (hca : HoonMap.get g3.cond a = Option.none) (hca1 : HoonMap.get g3.cond (a + 1) = Option.none)
-    (k4 : runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g3 = some (nexF, g4))
-    (k5 : pastL env.cod nexF p region g4 = some (nexF', g5))
-    (k6 : runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6))
+    (k4 : Md.run sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g3 = some (nexF, g4))
+    (k5 : pastL Md.env.cod nexF p region g4 = some (nexF', g5))
+    (k6 : Md.run sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6))
     (k7 : copyL nexS nexF'.laz g6 = some (nex, g')) :
     (∃ Q, RunOKLS (Map := Map) lib N P (C fb fc) (ofSure (pairReg a)) (jmp0 o) Q false g3 g' nex) ∧
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g3.bo ≤ nex.th.there ∧ Flat nex.laz ∧
@@ -582,9 +582,9 @@ theorem pairRun_ok (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
           jmp0 g4.bo⟩ ∧
         g5 = (g4.emitted ⟨[], [], Termin.hop nexF.th⟩).tagged g4.bo region) := by
     rcases Kp with ⟨pp, Mp⟩ | hp
-    · rw [pastL_pure _ _ pp, pure_apply] at k5
+    · rw [(pp _), pure_apply] at k5
       simp only [Option.some.injEq, Prod.mk.injEq] at k5
-      exact Or.inl ⟨k5.1.symm, k5.2.symm, Or.inr (totalC_of_minkEq Mp)⟩
+      exact Or.inl ⟨k5.1.symm, k5.2.symm, Or.inr (Mp)⟩
     · rcases pastL_hinted hp k5 with ⟨x1, x2, en, es, _⟩ | ⟨x1, x2⟩
       · exact Or.inl ⟨x1, x2, Or.inl (fun x => fitsS_trivial en es x)⟩
       · exact Or.inr ⟨x1, x2⟩
@@ -667,6 +667,24 @@ theorem pairRun_ok (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
     omega
   · show g3.bo ≤ n.th.there
     omega
+
+/-- `pairRun_okMd` at `runLC env`. -/
+theorem pairRun_ok (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fb fc : Noun}
+    (hfb : ∃ a b, fb = C a b)
+    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q)
+    {sup : Option Nomm} {region : List Nat} {g3 g4 g5 g6 g' : Gen Map} {nexF nexF' nexS nex : NextL S} {a o : Nat}
+    (hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255) (ho1 : 1 ≤ o) (ho : o < g3.bo) (d3 : g3.drop = false)
+    (u3 : UpBelow g3) (cl3 : Clear g3) (cb3 : CondBelow g3) (ha : a + 2 ≤ g3.re)
+    (hca : HoonMap.get g3.cond a = Option.none) (hca1 : HoonMap.get g3.cond (a + 1) = Option.none)
+    (k4 : runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g3 = some (nexF, g4))
+    (k5 : pastL env.cod nexF p region g4 = some (nexF', g5))
+    (k6 : runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6))
+    (k7 : copyL nexS nexF'.laz g6 = some (nex, g')) :
+    (∃ Q, RunOKLS (Map := Map) lib N P (C fb fc) (ofSure (pairReg a)) (jmp0 o) Q false g3 g' nex) ∧
+      nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g3.bo ≤ nex.th.there ∧ Flat nex.laz ∧
+      (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) :=
+  pairRun_okMd lib (lcModC env) hfb (kindW Kp) Sp Sq hc ho1 ho d3 u3 cl3 cb3 ha hca hca1 k4 k5 k6 k7
 
 /-! ## A goal that asks nothing -/
 
@@ -854,6 +872,27 @@ theorem collapseL_isSome {L : Lazy S} {th : Jmp} {g g' : Gen Map} {a : Option (N
     rw [← hc.1]; rfl
 
 /-- **The `%5` case of `run` under `%next L th`.** -/
+theorem runMd_n5_next (Md : LCMod S Map) (sup : Option Nomm) (p q : Nomm) (L : Lazy S) (th : Jmp)
+    (region : List Nat) :
+    (Md.run sup (Nomm.n5 p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
+      let rp ← re
+      let rq ← re
+      let o ← (do
+        let a ← collapseLazyAtomL ⟨L, th⟩
+        match a with
+        | Option.none =>
+            if th.args = [] then emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩
+            else fun _ => Option.none
+        | some (r, o) => do
+            let (z, o') ← forl r o
+            emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩ : CM Map Nat)
+      let nexq ← Md.run sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← pastL Md.env.cod nexq p region
+      let nexp ← Md.run sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      copyL nexp nexq.laz) := by
+  exact (Md.n5 _ _ _ _ _).trans rfl
+
+/-- `runMd_n5_next` at `runLC env`. -/
 theorem runLC_n5_next (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (L : Lazy S) (th : Jmp)
     (region : List Nat) :
     (runLC env sup (Nomm.n5 p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
@@ -871,12 +910,44 @@ theorem runLC_n5_next (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (L : Lazy
       let nexq ← runLC env sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← pastL env.cod nexq p region
       let nexp ← runLC env sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
-      copyL nexp nexq.laz) := by
-  conv => lhs; unfold runLC
-  rfl
+      copyL nexp nexq.laz) :=
+  runMd_n5_next (lcModC env) sup p q L th region
 
 /-- **The pieces of a run of `[5 p q]` under `%next L th`**, after the two
 registers `r-p = g0.re` and `r-q = g0.re + 1`. -/
+theorem runMd_n5_split {Md : LCMod S Map} {sup : Option Nomm} {p q : Nomm} {L : Lazy S} {th : Jmp}
+    {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hr : Md.run sup (Nomm.n5 p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    ∃ (o : Nat) (gE : Gen Map) (nexF : NextL S) (g4 : Gen Map) (nexF' : NextL S) (g5 : Gen Map) (nexS : NextL S)
+      (g6 : Gen Map),
+      (do
+        let a ← collapseLazyAtomL ⟨L, th⟩
+        match a with
+        | Option.none =>
+            if th.args = [] then emit ⟨[], [Pole.equ g0.re (g0.re + 1)], Termin.hop (jmp0 th.there)⟩
+            else fun _ => Option.none
+        | some (r, o) => do
+            let (z, o') ← forl r o
+            emit ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩ : CM Map Nat)
+        { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } = some (o, gE) ∧
+      Md.run sup q (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 o)) region gE = some (nexF, g4) ∧
+      pastL Md.env.cod nexF p region g4 = some (nexF', g5) ∧
+      Md.run sup p (CGoalL.next (ofSure (lazyReg g0.re)) nexF'.th) region g5 = some (nexS, g6) ∧
+      copyL nexS nexF'.laz g6 = some (nex, g1) := by
+  rw [runMd_n5_next] at hr
+  obtain ⟨rp, gr1, hr1, hr⟩ := bind_some hr
+  obtain ⟨rq, gr2, hr2, hr⟩ := bind_some hr
+  rw [re_apply] at hr1 hr2
+  simp only [Option.some.injEq, Prod.mk.injEq] at hr1 hr2
+  obtain ⟨rfl, rfl⟩ := hr1
+  obtain ⟨rfl, rfl⟩ := hr2
+  obtain ⟨o, gE, hE, h⟩ := bind_some hr
+  obtain ⟨nexF, g4, k4, h⟩ := bind_some h
+  obtain ⟨nexF', g5, k5, h⟩ := bind_some h
+  obtain ⟨nexS, g6, k6, k7⟩ := bind_some h
+  exact ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩
+
+/-- `runMd_n5_split` at `runLC env`. -/
 theorem runLC_n5_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {L : Lazy S} {th : Jmp}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hr : runLC env sup (Nomm.n5 p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
@@ -895,19 +966,8 @@ theorem runLC_n5_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {L : Laz
       runLC env sup q (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 o)) region gE = some (nexF, g4) ∧
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLC env sup p (CGoalL.next (ofSure (lazyReg g0.re)) nexF'.th) region g5 = some (nexS, g6) ∧
-      copyL nexS nexF'.laz g6 = some (nex, g1) := by
-  rw [runLC_n5_next] at hr
-  obtain ⟨rp, gr1, hr1, hr⟩ := bind_some hr
-  obtain ⟨rq, gr2, hr2, hr⟩ := bind_some hr
-  rw [re_apply] at hr1 hr2
-  simp only [Option.some.injEq, Prod.mk.injEq] at hr1 hr2
-  obtain ⟨rfl, rfl⟩ := hr1
-  obtain ⟨rfl, rfl⟩ := hr2
-  obtain ⟨o, gE, hE, h⟩ := bind_some hr
-  obtain ⟨nexF, g4, k4, h⟩ := bind_some h
-  obtain ⟨nexF', g5, k5, h⟩ := bind_some h
-  obtain ⟨nexS, g6, k6, k7⟩ := bind_some h
-  exact ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩
+      copyL nexS nexF'.laz g6 = some (nex, g1) :=
+  runMd_n5_split (Md := lcModC env) hr
 
 /-- **`[5 p q]` whose parts meet `LOKSF`, under a flat lazy goal**, from a
 state as `LOKS.run` asks: `RunOKLS` with `x = true`, the jump a new block
@@ -917,10 +977,10 @@ r-q] hop th` (`equLS`); else `collapsePre_spec` (after the registers,
 `CollPre.lower`), `+forl`, the block `[eqq r-p r-q z o']` (`eqqLB` from the
 state after the collapse with the registers of `g0`, so that the kept
 registers do not have `r-p`, `r-q`), `collLSk`; the pair `pairRun_ok`. -/
-theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
+theorem lokS_five_runMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
     (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
-    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fb) ∨ hinted Md.env.cod p = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (Sq : LOKSFR (S := S) (Map := Map) lib N Md.run P fc q)
     {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hcount : sixCount (Nomm.n5 p q) ≤ 255) (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
     (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
@@ -930,12 +990,12 @@ theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : 
     (hnd : ((entries L).map Prod.fst).Nodup)
     (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
-    (hr : runLC env sup (Nomm.n5 p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (hr : Md.run sup (Nomm.n5 p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     (∃ Q, RunOKLS (Map := Map) lib N P f L th Q true g0 g1 nex) ∧
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
       (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
   have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
-  obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runLC_n5_split hr
+  obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runMd_n5_split hr
   obtain ⟨g0', hg0'⟩ : ∃ g : Gen Map, g = { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := ⟨_, rfl⟩
   rw [← hg0'] at hE
   have r0' : g0'.re = g0.re + 2 := by rw [hg0']
@@ -967,7 +1027,7 @@ theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : 
       have g00 : Grow g0 g0' := by rw [hg0']; exact (grow_re _).trans (grow_re _)
       exact g00.trans (grow_emit (by rw [hblk, b0']; exact jumpsBelow_hop (j := jmp0 th.there) h1 h2))
     have GU : GrowU g0 (g0'.emitted blk) := G0.toU hu
-    obtain ⟨⟨Qp, Rp⟩, pne, pj, pfl, pec⟩ := pairRun_ok (a := g0.re) (o := g0.bo) lib env hfb Kp Sp Sq hc b0
+    obtain ⟨⟨Qp, Rp⟩, pne, pj, pfl, pec⟩ := pairRun_okMd (a := g0.re) (o := g0.bo) lib Md hfb Kp Sp Sq hc b0
       (by omega) dE (GU.up hu) (hcl0.growU GU) (fun k hk => by rw [cnE] at hk; have := hcb k hk; omega)
       (by omega) (by rw [cnE]; exact nk0 _ (Nat.le_refl _)) (by rw [cnE]; exact nk0 _ (by omega)) k4 k5 k6 k7
     have RS := equLS M hfb en hta (fun e he => (hlab e he).1) hcb reE boE cnE EE GU (by rw [kE, hblk])
@@ -1011,7 +1071,7 @@ theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : 
     have cbE : CondBelow (g3.emitted blk) := fun x hx => by rw [cnE, c3] at hx; have := cbA x hx; omega
     have hak : ∀ k, k < g0.re + 2 → HoonMap.get gA.cond k = HoonMap.get g0.cond k := fun k hk => by
       rw [CP0.pfor.1.get_lt (by omega), c0']
-    obtain ⟨⟨Qp, Rp⟩, pne, pj, pfl, pec⟩ := pairRun_ok (a := g0.re) (o := g3.bo) lib env hfb Kp Sp Sq hc
+    obtain ⟨⟨Qp, Rp⟩, pne, pj, pfl, pec⟩ := pairRun_okMd (a := g0.re) (o := g3.bo) lib Md hfb Kp Sp Sq hc
       (by omega) (by omega) dE (GU.up huA) ((hcl0.growU GUA).growU GU) cbE (by omega)
       (by rw [cnE, c3, hak _ (by omega)]; exact nk0 _ (Nat.le_refl _))
       (by rw [cnE, c3, hak _ (by omega)]; exact nk0 _ (by omega)) k4 k5 k6 k7
@@ -1034,18 +1094,18 @@ theorem lokS_five_run (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : 
 
 /-- **`[5 p q]` meets `LOKS true`** when its parts meet `LOKSF`, for a
 formula `f` whose `+mink` is the equality test of the parts' (`MinkC5`). -/
-theorem lokS_five (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
+theorem lokS_fiveMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
     (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
-    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q) :
-    LOKS (S := S) (Map := Map) true lib N env P f (Nomm.n5 p q) := by
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fb) ∨ hinted Md.env.cod p = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (Sq : LOKSFR (S := S) (Map := Map) lib N Md.run P fc q) :
+    LOKSR (S := S) (Map := Map) true lib N Md.run P f (Nomm.n5 p q) := by
   refine ⟨fun {sup L th region g0 g1 nex} hcl hr => ?_, fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed
     hfl hcs hce hr => ?_⟩
-  · obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runLC_n5_split hr
+  · obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runMd_n5_split hr
     have cq := Sq.clean (L := ofSure (lazyReg _)) trivial k4
     have cq' : Clean nexF'.laz.sure.ned := by
       rcases Kp with ⟨pp, _⟩ | hh
-      · rw [pastL_pure _ _ pp, pure_apply] at k5
+      · rw [(pp _), pure_apply] at k5
         simp only [Option.some.injEq, Prod.mk.injEq] at k5
         obtain ⟨rfl, rfl⟩ := k5
         exact cq
@@ -1053,19 +1113,35 @@ theorem lokS_five (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun
         · subst x1 x2; exact cq
         · subst x1 x2; trivial
     exact clean_copyL k7 (Sp.clean (L := ofSure (lazyReg _)) trivial k6) cq'
-  · obtain ⟨A, B, C', D, E⟩ := lokS_five_run lib env M hfb Kp Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl
+  · obtain ⟨A, B, C', D, E⟩ := lokS_five_runMd lib Md M hfb Kp Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl
       hlab hnd hed hr
     exact ⟨A, B, Or.inr C', D, E⟩
 
+/-- `lokS_fiveMd` at `runLC env`. -/
+theorem lokS_five (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
+    (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
+    (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q) :
+    LOKS (S := S) (Map := Map) true lib N env P f (Nomm.n5 p q) :=
+  lokS_fiveMd lib (lcModC env) M hfb (kindW Kp) Sp Sq
+
 /-- **The jump of `[5 p q]` is always a block it made.** -/
+theorem jNewLS_fiveMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
+    (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fb) ∨ hinted Md.env.cod p = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (Sq : LOKSFR (S := S) (Map := Map) lib N Md.run P fc q) :
+    JNewLSR (S := S) (Map := Map) Md.run (Nomm.n5 p q) :=
+  fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
+    (lokS_five_runMd (N := N) lib Md M hfb Kp Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed
+      hr).2.2.1
+
+/-- `jNewLS_fiveMd` at `runLC env`. -/
 theorem jNewLS_five (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {f fb fc : Noun}
     (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
     (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (Sq : LOKSF (S := S) (Map := Map) lib N env P fc q) :
     JNewLS (S := S) (Map := Map) env (Nomm.n5 p q) :=
-  fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    (lokS_five_run (N := N) lib env M hfb Kp Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed
-      hr).2.2.1
+  jNewLS_fiveMd lib (lcModC env) M hfb (kindW Kp) Sp Sq
 
 /-! ## `[5 p q]` at the top -/
 
@@ -1221,9 +1297,9 @@ theorem SixGoal.done {bo : Nat} {goal : CGoal S} (h : SixGoal false bo goal) : g
 
 /-- **The pieces of a run of `[5 p q]` under `%done` or `%pick`**, after
 the two registers. -/
-theorem runLC_n5_done_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
+theorem runMd_n5_done_split {Md : LCMod S Map} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {goal : CGoalL S} (hg : goal = CGoalL.done ∨ ∃ z o, goal = CGoalL.pick z o)
-    (hr : runLC env sup (Nomm.n5 p q) goal region g0 = some (nex, g1)) :
+    (hr : Md.run sup (Nomm.n5 p q) goal region g0 = some (nex, g1)) :
     ∃ (o : Nat) (gE : Gen Map) (nexF : NextL S) (g4 : Gen Map) (nexF' : NextL S) (g5 : Gen Map) (nexS : NextL S)
       (g6 : Gen Map),
       (match goal with
@@ -1232,11 +1308,11 @@ theorem runLC_n5_done_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {re
           let (o0, o1) ← doneBlocks
           emit ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 o0) (jmp0 o1)⟩ : CM Map Nat)
         { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } = some (o, gE) ∧
-      runLC env sup q (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 o)) region gE = some (nexF, g4) ∧
-      pastL env.cod nexF p region g4 = some (nexF', g5) ∧
-      runLC env sup p (CGoalL.next (ofSure (lazyReg g0.re)) nexF'.th) region g5 = some (nexS, g6) ∧
+      Md.run sup q (CGoalL.next (ofSure (lazyReg (g0.re + 1))) (jmp0 o)) region gE = some (nexF, g4) ∧
+      pastL Md.env.cod nexF p region g4 = some (nexF', g5) ∧
+      Md.run sup p (CGoalL.next (ofSure (lazyReg g0.re)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g1) := by
-  have e5 : (runLC env sup (Nomm.n5 p q) goal region : CM Map (NextL S)) = (do
+  have e5 : (Md.run sup (Nomm.n5 p q) goal region : CM Map (NextL S)) = (do
       let rp ← re
       let rq ← re
       let o ← (match goal with
@@ -1244,11 +1320,11 @@ theorem runLC_n5_done_split {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {re
         | _ => do
           let (o0, o1) ← doneBlocks
           emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩ : CM Map Nat)
-      let nexq ← runLC env sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
-      let nexq ← pastL env.cod nexq p region
-      let nexp ← runLC env sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      let nexq ← Md.run sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← pastL Md.env.cod nexq p region
+      let nexp ← Md.run sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
       copyL nexp nexq.laz) := by
-    rcases hg with rfl | ⟨z, o, rfl⟩ <;> (conv => lhs; unfold runLC)
+    rcases hg with rfl | ⟨z, o, rfl⟩ <;> exact (Md.n5 _ _ _ _ _).trans rfl
   rw [e5] at hr
   obtain ⟨rp, gr1, hr1, hr⟩ := bind_some hr
   obtain ⟨rq, gr2, hr2, hr⟩ := bind_some hr
@@ -1268,14 +1344,14 @@ registers `r-p`, `r-q`, under `%done` `doneBlocks` and the block `[eqq r-p
 r-q o0 o1]`, under `%pick z o` the block `[eqq r-p r-q z o]`, at `o`, from
 which the pair runs under `%next [this r-p this r-q] (jmp0 o)` (`q`, `+past`,
 `p`, `+copy`); what `pairGTB_ok` and `unaryGD_ok` ask of them. -/
-theorem five_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
+theorem five_done_preMd {lib : Lib} {Md : LCMod S Map} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal) (b0 : 1 ≤ g0.bo)
     (d0 : g0.drop = false) (hu : UpBelow g0)
-    (hcb : CondBelow g0) (h : runLC env sup (Nomm.n5 p q) goal.toL region g0 = some (nex, g1)) :
+    (hcb : CondBelow g0) (h : Md.run sup (Nomm.n5 p q) goal.toL region g0 = some (nex, g1)) :
     ∃ (g' : Gen Map) (a o : Nat) (g4 g5 g6 : Gen Map) (nexF nexF' nexS : NextL S),
-      runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g' = some (nexF, g4) ∧
-      pastL env.cod nexF p region g4 = some (nexF', g5) ∧
-      runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6) ∧
+      Md.run sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g' = some (nexF, g4) ∧
+      pastL Md.env.cod nexF p region g4 = some (nexF', g5) ∧
+      Md.run sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g1) ∧
       Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a + 1 < g'.re) ∧ g0.bo ≤ o ∧
       o < g'.bo ∧
@@ -1287,7 +1363,7 @@ theorem five_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : Nom
         Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some u → SkaModel.read (a + 1) regs = some v →
         GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal
           (Tone.zero (eqCode u v))) := by
-  obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runLC_n5_done_split hg.toL h
+  obtain ⟨o, gE, nexF, g4, nexF', g5, nexS, g6, hE, k4, k5, k6, k7⟩ := runMd_n5_done_split hg.toL h
   obtain ⟨g0', hg0'⟩ : ∃ g : Gen Map, g = { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := ⟨_, rfl⟩
   rw [← hg0'] at hE
   have r0' : g0'.re = g0.re + 2 := by rw [hg0']
@@ -1375,9 +1451,64 @@ theorem five_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : Nom
       simp only [eqCode, if_neg e]
       exact ⟨Tone.zero (A 1), st, hI, Needs.le_refl _, hj.trans DB'.2, ToneRel.zero _⟩
 
+/-- `five_done_preMd` at `runLC env`. -/
+theorem five_done_pre {lib : Lib} {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} {pk : Bool} {goal : CGoal S} (hg : SixGoal pk g0.bo goal) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0)
+    (hcb : CondBelow g0) (h : runLC env sup (Nomm.n5 p q) goal.toL region g0 = some (nex, g1)) :
+    ∃ (g' : Gen Map) (a o : Nat) (g4 g5 g6 : Gen Map) (nexF nexF' nexS : NextL S),
+      runLC env sup q (CGoalL.next (ofSure (lazyReg (a + 1))) (jmp0 o)) region g' = some (nexF, g4) ∧
+      pastL env.cod nexF p region g4 = some (nexF', g5) ∧
+      runLC env sup p (CGoalL.next (ofSure (lazyReg a)) nexF'.th) region g5 = some (nexS, g6) ∧
+      copyL nexS nexF'.laz g6 = some (nex, g1) ∧
+      Ext g0 g' ∧ GrowU g0 g' ∧ g'.cond = g0.cond ∧ g'.tags = g0.tags ∧ (g0.re ≤ a ∧ a + 1 < g'.re) ∧ g0.bo ≤ o ∧
+      o < g'.bo ∧
+      g'.drop = false ∧ Fresh g' (jmp0 o) ∧
+      (∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+        ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k) ∧
+      (∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+        (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (u v : Noun), Inv st →
+        Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some u → SkaModel.read (a + 1) regs = some v →
+        GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal
+          (Tone.zero (eqCode u v))) :=
+  five_done_preMd (Md := lcModC env) hg b0 d0 hu hcb h
+
 /-- **`[5 p q]` under `%done` with parts that meet `LOKSF`**: the steps
 `five_done_pre`, then the pair (`pairRun_ok`, `RunOKLB.toGB`,
 `pairGTB_ok`). -/
+theorem five_doneBMd (lib : Lib) {N : Needs} {p q : Nomm} {Md : LCMod S Map} {P : Noun → Prop} {f fb fc : Noun}
+    (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fb) ∨ hinted Md.env.cod p = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) (Sq : LOKSFR (S := S) (Map := Map) lib N Md.run P fc q)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hcount : sixCount (Nomm.n5 p q) ≤ 255) (b0 : 1 ≤ g0.bo)
+    (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
+    (h : Md.run sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P f g0 g1 nex := by
+  have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
+  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, cn, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
+    five_done_preMd (lib := lib) (goal := CGoal.done) rfl b0 d0 hu hcb h
+  obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := pairRun_okMd (a := a) (o := o) lib Md hfb Kp Sp Sq hc
+    (by omega) ho hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 cn) hcb) (by omega)
+    (by rw [cn]; exact condBelow_none hcb ha.1) (by rw [cn]; exact condBelow_none hcb (by omega)) k4 k5 k6 k7
+  have RG := Rp.toRunOKLB.toGB (fun r hr => by
+    have h' : r = a ∨ r = a + 1 := hr
+    omega)
+  refine ⟨pairGTB_ok M hfb E GU cn ha ho hfr RG hfix hblk, pne, pfl, ?_, pec⟩
+  -- `Clean`: as `lokS_fiveMd`
+  have cq := Sq.clean (L := ofSure (lazyReg _)) trivial k4
+  have cq' : Clean nexF'.laz.sure.ned := by
+    rcases Kp with ⟨pp, _⟩ | hh
+    · rw [(pp _), pure_apply] at k5
+      simp only [Option.some.injEq, Prod.mk.injEq] at k5
+      obtain ⟨rfl, rfl⟩ := k5
+      exact cq
+    · rcases pastL_hinted hh k5 with ⟨x1, x2, _⟩ | ⟨x1, x2⟩
+      · subst x1 x2; exact cq
+      · subst x1 x2; trivial
+  exact clean_copyL k7 (Sp.clean (L := ofSure (lazyReg _)) trivial k6) cq'
+
+/-- `five_doneBMd` at `runLC env`. -/
 theorem five_doneB (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb fc : Noun}
     (M : MinkC5 lib P f fb fc) (hfb : ∃ a b, fb = C a b)
     (Kp : (p.pure = true ∧ MinkEq lib P fb p) ∨ hinted env.cod p = some true)
@@ -1386,29 +1517,8 @@ theorem five_doneB (lib : Lib) {N : Needs} {p q : Nomm} {env : CallEnv} {P : Nou
     (hcount : sixCount (Nomm.n5 p q) ≤ 255) (b0 : 1 ≤ g0.bo)
     (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb : CondBelow g0)
     (h : runLC env sup (Nomm.n5 p q) CGoalL.done region g0 = some (nex, g1)) :
-    DoneOK lib N P f g0 g1 nex := by
-  have hc : sixCount p ≤ 255 ∧ sixCount q ≤ 255 := by simp only [sixCount] at hcount; omega
-  obtain ⟨g', a, o, g4, g5, g6, nexF, nexF', nexS, k4, k5, k6, k7, E, GU, cn, -, ha, ho0, ho, hd, hfr, hfix, hblk⟩ :=
-    five_done_pre (lib := lib) (goal := CGoal.done) rfl b0 d0 hu hcb h
-  obtain ⟨⟨Qp, Rp⟩, pne, -, pfl, pec⟩ := pairRun_ok (a := a) (o := o) lib env hfb Kp Sp Sq hc
-    (by omega) ho hd (GU.up hu) (hcl0.growU GU) (CondFresh.below (condFresh_of_eq E.1 cn) hcb) (by omega)
-    (by rw [cn]; exact condBelow_none hcb ha.1) (by rw [cn]; exact condBelow_none hcb (by omega)) k4 k5 k6 k7
-  have RG := Rp.toRunOKLB.toGB (fun r hr => by
-    have h' : r = a ∨ r = a + 1 := hr
-    omega)
-  refine ⟨pairGTB_ok M hfb E GU cn ha ho hfr RG hfix hblk, pne, pfl, ?_, pec⟩
-  -- `Clean`: as `lokS_five`
-  have cq := Sq.clean (L := ofSure (lazyReg _)) trivial k4
-  have cq' : Clean nexF'.laz.sure.ned := by
-    rcases Kp with ⟨pp, _⟩ | hh
-    · rw [pastL_pure _ _ pp, pure_apply] at k5
-      simp only [Option.some.injEq, Prod.mk.injEq] at k5
-      obtain ⟨rfl, rfl⟩ := k5
-      exact cq
-    · rcases pastL_hinted hh k5 with ⟨x1, x2, _⟩ | ⟨x1, x2⟩
-      · subst x1 x2; exact cq
-      · subst x1 x2; trivial
-  exact clean_copyL k7 (Sp.clean (L := ofSure (lazyReg _)) trivial k6) cq'
+    DoneOK lib N P f g0 g1 nex :=
+  five_doneBMd (Md := lcModC env) lib M hfb (kindW Kp) Sp Sq hcount b0 d0 hu hcl0 hcb h
 
 end Comp
 end SkaModel

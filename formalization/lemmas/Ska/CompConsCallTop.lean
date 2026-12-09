@@ -257,13 +257,20 @@ theorem finishLUC_fwdC (lib : Lib) {nm pq : Nomm} {P : Noun → Prop} {f : Noun}
 
 /-! ## The cons under `%done` -/
 
+theorem runMd_cons_done (Md : LCMod S Map) (sup : Option Nomm) (p q : Nomm) (region : List Nat) :
+    (Md.run sup (Nomm.cons p q) CGoalL.done region : CM Map (NextL S)) = (do
+      let r ← re
+      let o ← emit ⟨[], [], Termin.don r⟩
+      Md.run sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) := by
+  simp only [Md.cons] <;> rfl
+
+/-- `runMd_cons_done` at `runLC env`. -/
 theorem runLC_cons_done (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (region : List Nat) :
     (runLC env sup (Nomm.cons p q) CGoalL.done region : CM Map (NextL S)) = (do
       let r ← re
       let o ← emit ⟨[], [], Termin.don r⟩
-      runLC env sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLC
-  rfl
+      runLC env sup (Nomm.cons p q) (CGoalL.next (ofSure (lazyReg r)) (jmp0 o)) region) :=
+  runMd_cons_done (lcModC env) sup p q region
 
 /-- **The cons `[[2 b c] d]` under `%done`, from any state**: the block
 `[don re]` at `bo` (kept to the end), and the rest of the run meets

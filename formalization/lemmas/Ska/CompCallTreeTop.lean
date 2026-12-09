@@ -167,22 +167,31 @@ theorem runOKGB_done {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {g0 
 /-- **Under `%done`, the cons, the indirect call and `[0 axe]` (`axe ≥ 1`)
 begin with the block `[don re]`**: the rest of the run is the run under
 `%next (lazy-from-reg re)` into it. -/
+theorem runMd_done_next (Md : LCMod S Map) (sup : Option Nomm) {nm : Nomm}
+    (h : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
+    (region : List Nat) (g0 : Gen Map) :
+    (Md.run sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
+      Md.run sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
+  rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
+  · rw [runMd_cons_done]
+    simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
+  · simp only [Md.n2, callL, bind_apply, callPathL, callBlockL, callOp]
+    rw [simpleNextL_done]
+    simp only [Option.bind_some, simpleNextL, pure_apply]
+  · have e : ax ≠ 0 := by omega
+    simp only [Md.n0, e, if_false, bind_apply]
+    rw [simpleNextL_done]
+    simp only [Option.bind_some, simpleNextL, pure_apply]
+
+/-- `runMd_done_next` at `runLC env`. -/
 theorem runLC_done_next (env : CallEnv) (sup : Option Nomm) {nm : Nomm}
     (h : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
     (region : List Nat) (g0 : Gen Map) :
     (runLC env sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
       runLC env sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
-        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
-  rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
-  · rw [runLC_cons_done]
-    simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
-  · simp only [runLC, callL, bind_apply, callPathL, callBlockL, callOp]
-    rw [simpleNextL_done]
-    simp only [Option.bind_some, simpleNextL, pure_apply]
-  · have e : ax ≠ 0 := by omega
-    simp only [runLC, e, if_false, bind_apply]
-    rw [simpleNextL_done]
-    simp only [Option.bind_some, simpleNextL, pure_apply]
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
+  runMd_done_next (lcModC env) sup h region g0
 
 /-- **What a run under `%done` gives a later run under its result**:
 `RunOKGB`, the jump at no entry, the result flat with clean entries. -/

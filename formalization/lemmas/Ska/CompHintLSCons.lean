@@ -5,7 +5,7 @@ import lemmas.Ska.CompHintLS
 
 Written by `tools/gen/lokh.py` from `CompDirectMLSCons.lean` (the instances by
 `tools/gen/loksm.py`, for `runLCM env true`, of track C's lemmas over any
-model, CompLSR.lean); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
+model, `XMd`); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
 the instances of the constructors of the cons.
 -/
 
