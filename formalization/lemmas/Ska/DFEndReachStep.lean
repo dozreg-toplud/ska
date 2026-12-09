@@ -17,6 +17,8 @@ state facts `RSide` (all of `DFSide`).
   `dfR_past`, `dfR_pastIf`, `dfR_lazyBound`, `dfR_simpleNext`, ...
 * **`candC_kerf`**, `candC_lazyShut`, `candC_collapse`: the premises `hC` of `dfGS_kerf`, `dfGS_lazyShut`,
   `dfGS_collapse` (the fields `kerf`, `lazyShut`, `collapse` of `DFStepOpen` before this track) from the clause.
+  Track M11: `candC_kernQ` at any step that keeps the blocks' ends and the soft entries but their `req`; `candC_kerf`
+  reads both off `kerf_spec`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -469,15 +471,16 @@ theorem this_mem_elsV {Γ : Type} {r o : Nat} {R : List (Lazy S)} {γ : Γ} {Gs 
 
 /-- **`+kern` at the target `o` of the top: `CandC` at `KernPx` from the clause at the walk's pre-state** (track
 DF6): every exempt read is at a lazy block of the walked tree, a lazy block of the top `e1`; the original `r` of the
-walk's proxy is a register of the stack after at `o`; `+kern` keeps the blocks' ends (`qs_kernS`) and the soft
-entries' heads (`softAs_step`). -/
-theorem candC_kern {Γ : Type} [GMark Γ] {e1 e2 : GEl S Γ} {Gs : List (GEl S Γ)} {o r : Nat} {laz : Lazy S}
-    {s1 s2 : GenSf Map} (e : kernS o laz s1 = some (r, s2)) (R1 : DFReach (e1 :: Gs) s1) (hl : LabLt s1.g)
+walk's proxy is a register of the stack after at `o`; the step keeps the blocks' ends (`Q`) and the soft entries
+but their `req` (`hb`, so their heads).  Track M11: of any such step, not only a run of `+kern`. -/
+theorem candC_kernQ {Γ : Type} [GMark Γ] {e1 e2 : GEl S Γ} {Gs : List (GEl S Γ)} {o r : Nat} {laz : Lazy S}
+    {s1 : GenSf Map} {g2 : Comp.Gen Map} {sf2 : Map SoftCall} (Q : Comp.Quiet s1.g g2)
+    (hb : ∀ k, (HoonMap.get sf2 k).map softBare = (HoonMap.get s1.soft k).map softBare)
+    (R1 : DFReach (e1 :: Gs) s1) (hl : LabLt s1.g)
     (h1 : UnM e1) (h2 : UnM e2) (ht1 : gTgts e1.1 = [o]) (ht2 : gTgts e2.1 = [o])
     (hE : ∀ p ∈ entries laz, p ∈ elEnt e1) (hr : r ∈ elsV (e2 :: Gs) o) :
-    CandC (e2 :: Gs) s2.g s2.soft (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s2.g.cond) := by
-  have Q : Comp.Quiet s1.g s2.g := (qs_kernS o laz).q _ _ _ e
-  have hsf := softAs_head (softAs_step (fun M0 => Compiler.kcs_kernS (keptAsk_softAs M0) o laz) e)
+    CandC (e2 :: Gs) g2 sf2 (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r g2.cond) := by
+  have hsf := softAs_head hb
   have sm := sameAt_of_quiet Q hl
   refine candC_of_reach R1 h1 h2 (ht2.trans ht1.symm) (fun A x k _ hp => hp.same sm) hsf (fun k z hE' => ?_)
     (fun k z hE' _ y hy => ?_)
@@ -487,14 +490,23 @@ theorem candC_kern {Γ : Type} [GMark Γ] {e1 e2 : GEl S Γ} {Gs : List (GEl S �
     · exact ⟨p, hE p hp, hpk⟩
   · obtain ⟨-, -, l, hz⟩ := hE'
     rw [ht1] at hy
-    have hu : unproxy s2.g.cond z = r := by simp [unproxy, hz]
+    have hu : unproxy g2.cond z = r := by simp [unproxy, hz]
     rw [List.mem_singleton.mp hy, hu]; exact hr
+
+/-- **`candC_kernQ` at a run of `+kern`** (`qs_kernS`, `softAs_step`). -/
+theorem candC_kern {Γ : Type} [GMark Γ] {e1 e2 : GEl S Γ} {Gs : List (GEl S Γ)} {o r : Nat} {laz : Lazy S}
+    {s1 s2 : GenSf Map} (e : kernS o laz s1 = some (r, s2)) (R1 : DFReach (e1 :: Gs) s1) (hl : LabLt s1.g)
+    (h1 : UnM e1) (h2 : UnM e2) (ht1 : gTgts e1.1 = [o]) (ht2 : gTgts e2.1 = [o])
+    (hE : ∀ p ∈ entries laz, p ∈ elEnt e1) (hr : r ∈ elsV (e2 :: Gs) o) :
+    CandC (e2 :: Gs) s2.g s2.soft (KernPx (fun e => e ∈ (o, laz) :: entries laz) o r s2.g.cond) :=
+  candC_kernQ ((qs_kernS o laz).q _ _ _ e) (softAs_step (fun M0 => Compiler.kcs_kernS (keptAsk_softAs M0) o laz) e)
+    R1 hl h1 h2 ht1 ht2 hE hr
 
 /-- **`+kerf`: `CandC` at `KernPx` from the clause, and the clause after** (track DF6; the field `kerf` of
 `DFStepOpen` before it).  The clause is carried over the hop (`DFReach.hopTop`: the goal's tree at the fresh label
 `o`); there every exempt read of `+kern` is at a lazy block of the tree, and the original `r` of its proxy is the
 register of the new tree `%this r` at `o`, the top's target (`candC_of_reach`); `+kern` keeps the blocks' ends
-(`qs_kernS`) and the soft entries' heads (`softAs_step`). -/
+(`qs_kernS`) and the soft entries' heads (`softAs_step`); track M11: all four read off `kerf_spec`. -/
 theorem candC_kerf {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
     (Rr : DFReach ((nex.goal, R, γ) :: Gs) s) (Sd : RSide ((nex.goal, R, γ) :: Gs) s)
@@ -502,21 +514,15 @@ theorem candC_kerf {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (�
     CandC ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s'.g s'.soft
         (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond) ∧
       DFReach ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' := by
-  unfold kerfS at e
-  obtain ⟨o, s1, e1', e⟩ := cms_bind_some e
-  obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
-  obtain ⟨r, s2, e2, e⟩ := cms_bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  have Q : Comp.Quiet g1 s2.g := (qs_kernS o nex.laz).q _ _ _ e2
-  have hsf := softAs_head (softAs_step (fun M0 => Compiler.kcs_kernS (keptAsk_softAs M0) o nex.laz) e2)
-  obtain ⟨-, -, hl1, -⟩ := rfr_emit (T := fun _ => True) e1 Sd.lab fun _ _ => trivial
-  have R1 : DFReach ((CGoalL.next nex.laz (jmp0 o), R, γ) :: Gs) ⟨g1, s.soft⟩ :=
-    Rr.hopTop Sd e1 (Comp.Quiet.refl g1) (fun k c hc => ⟨c, hc, rfl⟩) hγ hγ fun p hp => Or.inl ⟨p, hp, rfl⟩
-  refine ⟨candC_kern (e1 := (CGoalL.next nex.laz (jmp0 o), R, γ)) e2 R1 hl1 hγ hγ rfl rfl
-      (fun p hp => List.mem_append_left _ hp) this_mem_elsV, ?_⟩
-  have hs2 : s2 = ⟨s2.g, s2.soft⟩ := rfl
+  have K := kerf_spec e
+  obtain ⟨-, -, hl1, -⟩ := rfr_emit (T := fun _ => True) K.hop Sd.lab fun _ _ => trivial
+  have R1 : DFReach ((CGoalL.next nex.laz (jmp0 x.1), R, γ) :: Gs) ⟨s.g.emitted _, s.soft⟩ :=
+    Rr.hopTop Sd K.hop (Comp.Quiet.refl _) (fun k c hc => ⟨c, hc, rfl⟩) hγ hγ fun p hp => Or.inl ⟨p, hp, rfl⟩
+  refine ⟨candC_kernQ (e1 := (CGoalL.next nex.laz (jmp0 x.1), R, γ)) (s1 := ⟨s.g.emitted _, s.soft⟩) K.quiet K.bare
+      R1 hl1 hγ hγ rfl rfl (fun p hp => List.mem_append_left _ hp) this_mem_elsV, ?_⟩
+  have hs2 : s' = ⟨s'.g, s'.soft⟩ := rfl
   rw [hs2]
-  exact Rr.hopTop Sd e1 Q hsf hγ hγ fun p hp => by
+  exact Rr.hopTop Sd K.hop K.quiet (softAs_head K.bare) hγ hγ fun p hp => by
     simp only [entries_ofSure, List.nil_append] at hp
     exact Or.inl ⟨p, List.mem_append_right _ hp, rfl⟩
 
