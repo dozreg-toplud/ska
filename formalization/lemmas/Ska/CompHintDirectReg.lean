@@ -1,4 +1,4 @@
-import lemmas.Ska.CompHintLSDirect
+import lemmas.Ska.CompHintLOKS
 import lemmas.Ska.CompHintSurEx
 import lemmas.Ska.CompHintRegKeepEx
 import lemmas.Ska.CompHintTenCheck
@@ -8,8 +8,8 @@ import lemmas.Ska.CompHintTenCheck
 
 * **`regFT_direct`**: the direct call `[2 p q b]` (`p` in `LOKSFH`, the
   callee not pure, `q` skipped and returning the callee's formula, the
-  products of `p` fitting the bell) is in `RegFT` (`lokSH_directF`,
-  `LOKSH.toF`, `RegFT.of_loksf`).
+  products of `p` fitting the bell) is in `RegFT` (`lokSR_directF` at
+  `runLCH env snd true`, `LOKSH.toF`, `RegFT.of_loksf`).
 * `runLCH_n0_one`; **`directZ_shape`** (`RegLike`, CompHintSurKeep.lean, is
   the need the direct call hands the `p` of its `%7`: `lazy-from-reg` of the
   subject register, its lock `uni ~ ~` after the copy): the direct call with `p = [0 1]` under `%next
@@ -65,7 +65,8 @@ theorem regFT_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
     (hc : sixCount (Nomm.n2 p q (some (b, Option.none))) ≤ 255) :
     RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) :=
-  RegFT.of_loksf (lokSH_directF lib env hring hned hNf hNt hpure Sp hq hAp hq1 hq2).toF hc
+  RegFT.of_loksf (LOKSH.toF (lokSR_directF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt hpure Sp hq hAp hq1
+    hq2)) hc
 
 /-- `[0 1]` under `%next L th` is the goal itself, the state unchanged. -/
 theorem runLCH_n0_one {env : CallEnv} {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
@@ -77,7 +78,7 @@ theorem runLCH_n0_one {env : CallEnv} {sup : Option Nomm} {L : Lazy S} {th : Jmp
   exact ⟨h.1.symm, h.2.symm⟩
 
 /-- **The direct call with `p = [0 1]` under `%next (lazy-from-reg r)`**:
-its result has no entries and a `RegLike` sure need (`runLCH_cal`, `p` the
+its result has no entries and a `RegLike` sure need (`runR_cal`, `p` the
 goal itself, `+copy` with the need that asks nothing). -/
 theorem directZ_shape {env : CallEnv} {q : Nomm} {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none)
     (hned : env.need b = some bNed) (hq : safeFolFol q = true) (hpure : env.pure b = false)
@@ -86,7 +87,7 @@ theorem directZ_shape {env : CallEnv} {q : Nomm} {b : Bell} {bNed : NeedOrd} (hr
       (CGoalL.next (ofSure (lazyReg rg)) th) region g0 = some (nx, g1)) :
     entries nx.laz = [] ∧ RegLike nx.laz.sure := by
   have hp' : (env.pure b && noneEquivalentL (ofSure (lazyReg rg) : Lazy S)) = false := by rw [hpure]; rfl
-  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, -, -, -, hp, hc⟩ := runLCH_cal hring hned hq hp' h
+  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, -, -, -, hp, hc⟩ := runR_cal (fun _ _ _ _ _ _ => rfl) hring hned hq hp' h
   obtain ⟨rfl, rfl⟩ := runLCH_n0_one hp
   unfold copyL at hc
   obtain ⟨oc, ge, -, hc⟩ := bind_some hc

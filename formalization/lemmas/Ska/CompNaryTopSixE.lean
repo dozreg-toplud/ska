@@ -1,5 +1,5 @@
 import lemmas.Ska.CompSixLSR
-import lemmas.Ska.CompDirectMLS
+import lemmas.Ska.CompDirectMCal
 
 /-!
 # `DoneE` of `[7 p q]` with any `MinkC7` (generated)

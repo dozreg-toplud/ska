@@ -32,6 +32,8 @@ the copy meets `RunOKLB` under the tree's result (`LOKS.run` and
   `runLCM_tailP`, `tailP_done` their instances at `runLCM env true` (through `LOKSM`,
   `LOKS.toM`: `LOKS` of a nomm with no direct call is `LOKSM`, an instance of
   `LOKS.toR` at any run that is `runLC env` on the nomm).
+* `JNewLSM`, `LOKSFM`, `JNewLSFM`, `LOKSM.toF`, `runLCM_n7`: the vocabulary
+  of `runLCM env true` (`JNewLSR`, `LOKSFR`, `JNewLSFR` at that run).
 * `finishLUCM_contractTailP`, `finishLUCM_bellContractTailP`: both halves
   of the contract on the real whole-subject code.
 * `consTail_contract`: the instance `[2 [[0 a] [0 b']] [1 k] b]`.
@@ -469,6 +471,35 @@ theorem LOKS.toM {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun �
     (H : LOKS (S := S) (Map := Map) x lib N env P f nm) (hd : nm.noDirect = true) :
     LOKSM (S := S) (Map := Map) x lib N env P f nm :=
   H.toR (runLCM_true env hd)
+
+/-! ## The vocabulary of `runLCM env true`
+
+`JNewLSR`, `LOKSFR`, `JNewLSFR` (CompConsLSCall.lean) at `runLCM env true`,
+`LOKSR.toF` at its model `lcModM env true` (`LOKSM.toF`, read by dot
+notation), and the equation of `%7` that a proof rewrites with. -/
+
+/-- `JNewLSR` at `runLCM env true`. -/
+def JNewLSM (env : CallEnv) (nm : Nomm) : Prop :=
+  JNewLSR (S := S) (Map := Map) (runLCM env true) nm
+
+/-- `LOKSFR` at `runLCM env true`. -/
+abbrev LOKSFM (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
+  LOKSFR (S := S) (Map := Map) lib N (runLCM env true) P f nm
+
+/-- `JNewLSFR` at `runLCM env true`. -/
+def JNewLSFM (env : CallEnv) (nm : Nomm) : Prop :=
+  JNewLSFR (S := S) (Map := Map) (runLCM env true) nm
+
+/-- `LOKSR.toF` at `lcModM env true`. -/
+theorem LOKSM.toF {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    (H : LOKSM (S := S) (Map := Map) x lib N env P f nm) : LOKSFM (S := S) (Map := Map) lib N env P f nm :=
+  LOKSR.toF (Md := lcModM env true) H
+
+/-- `runMd_n7` at `lcModM env true`. -/
+theorem runLCM_n7 (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat) :
+    (runLCM env true sup (Nomm.n7 p q) goal region : CM Map (NextL S)) =
+      (runLCM env true (some p) q goal region >>= fun nx => runLCM env true sup p nx.goal region) :=
+  runMd_n7 (lcModM env true) sup p q goal region
 
 /-- **The direct call `[2 p q b]` under `%done` meets `DoneOK`** (so
 `RunOKGB`), from any state of a compile: `p` meets `LOKSFR` at `R`, `q` is skipped and returns the callee's formula (and nothing

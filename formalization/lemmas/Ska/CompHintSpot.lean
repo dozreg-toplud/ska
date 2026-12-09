@@ -434,9 +434,10 @@ theorem noBondH_n2_none {p q : Nomm} (hp : NoBondH (S := S) (Map := Map) snd env
     NoBondH (S := S) (Map := Map) snd env (Nomm.n2 p q Option.none) := by
   intro sup sur th region g0 g1 nex hr
   obtain ⟨nex0, ga, out, pro, gb, o, gc, nexF, gd, nexF', ge, nexS, gf, -, -, -, hF, hP, hS, hC⟩ :=
-    runLCH_n2_none hr
+    runMd_n2_none (Md := lcModMH (snd := snd) env) (goal := .next (ofSure sur) th) hr
   obtain ⟨fF, bF⟩ := hq hF
   have eP : nexF' = nexF := by
+    change pastL env.cod nexF p region gd = some (nexF', ge) at hP
     unfold pastL at hP
     split at hP
     · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP

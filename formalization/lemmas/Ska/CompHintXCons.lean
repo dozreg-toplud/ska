@@ -44,7 +44,7 @@ variable {snd : Nomm → NeedOrd → Bool}
 /-- **A cons under `%done` is the block `[don re]`, then the run under
 `%next (lazy-from-reg re)`.** -/
 theorem doneNext_cons (env : CallEnv) (p q : Nomm) : DoneNext (S := S) (Map := Map) env snd (Nomm.cons p q) :=
-  fun sup region g0 => runLCH_done_next env sup (Or.inl ⟨p, q, rfl⟩) region g0
+  fun sup region g0 => runMd_done_next (lcModMH (snd := snd) env) sup (Or.inl ⟨p, q, rfl⟩) region g0
 
 /-- **`DoneG` of a cons from its `RegGBT`.** -/
 theorem doneG_consOfReg {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {p q : Nomm}

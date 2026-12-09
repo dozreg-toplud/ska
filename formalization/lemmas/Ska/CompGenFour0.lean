@@ -15,8 +15,8 @@ goal asks nothing (`wutConv`).
 
 * **`incG`**: the `RunOKGen` form of `incLB`.  `incLB` cannot be its
   instance: `RunOKGen` is defined in `CompGen.lean`, which imports
-  `CompFourLS.lean` (and so do the users of `incLB`, `CompThreeLS.lean` and
-  `CompDirectMLS.lean`); the two share their `sem` and `nec` parts instead.
+  `CompFourLS.lean` (and so does the user of `incLB`, `CompThreeLS.lean`);
+  the two share their `sem` and `nec` parts instead.
 * **`collG`**: the `RunOKGen` form of `collLS` at a flag-free goal (any
   flag `x`; track B23: at a goal with entries whose sure part asks nothing
   too, where the collapse's ops at each entry read its fresh register).

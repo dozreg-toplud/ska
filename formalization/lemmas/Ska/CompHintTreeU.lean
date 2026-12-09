@@ -6,7 +6,7 @@ import lemmas.Ska.CompHintKind
 `CallTreeH` with the hints not kept (`n11s` with `hintStatic tag = false`,
 `n11d` with `hintDynamic tag = false` and a safe clue) around ANY member,
 pure ones included (`[11 %foo [4 [0 3]]]`).  The composites by the
-constructors over any model (`XMd`) at `lcModMH` (CompHintLS.lean), each
+constructors over any model (`XMd`) at `lcModMH` (CompHintLOKS.lean), each
 part's `KindU` (`CompHintKind.lean`) giving their weak kind (`kindWU`); the
 cons's index asks `+hinted` of the tail (a tail under a hint not kept is
 neither pure nor hinted).
