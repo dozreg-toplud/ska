@@ -1,5 +1,7 @@
 import lemmas.Ska.CompSixNext
 import lemmas.Ska.CompCond
+import lemmas.Ska.ForkWalk
+import lemmas.Ska.ArmWalk
 
 /-!
 # `%6` under a fork-free `%next`: no proxy register
@@ -147,77 +149,28 @@ theorem sect_lazy {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : M
 
 /-! ## `+fork-sure` and `+copy` -/
 
-theorem kc_forkNeedGo : ∀ (ned : Need), KC (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by simp only [forkNeedGo]; exact KC.pure' _
-  | Need.this _ => by simp only [forkNeedGo]; kc
-  | Need.pair p q => by
-    simp only [forkNeedGo]
-    refine KC.bind' (kc_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KC.bind' (kc_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KC.pure' _
-  | Need.both _ p q => by
-    simp only [forkNeedGo]
-    refine KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' (kc_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KC.bind' (kc_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KC.pure' _
+/-- `KC` is closed under the steps of `+fork-need` (`Ska/ForkWalk.lean`). -/
+theorem kc_needSteps : NeedSteps (Map := Map) (fun _ _ m => KC m) (fun _ => True) where
+  pure := fun a => KC.pure' a
+  bind := fun hm hf => KC.bind' hm hf
+  re := KC.re'
+  join := fun _ _ => KC.emit' _
+  kid := fun _ _ _ => KC.emir' _ _
 
-theorem kc_forkNeed (ned : Need) (o o0 o1 : Nat) : KC (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  unfold forkNeed
-  refine KC.bind' (kc_forkNeedGo ned) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  kc
+theorem kc_forkSure (sur : Sure S) (o o0 o1 : Nat) : KC (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) kc_needSteps sur trivial trivial trivial
 
-theorem kc_forkSure (sur : Sure S) (o o0 o1 : Nat) : KC (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  refine KC.bind' (kc_forkNeed _ _ _ _) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  exact KC.pure' _
+/-- `+emit` keeps `cond` (the shape of `EmitLaw`, `Ska/ArmWalk.lean`). -/
+theorem kc_emit {β : Type} {fin : Termin} {f : Nat → CM Map β} (hf : ∀ o, KC (f o)) :
+    KC (emit ⟨[], [], fin⟩ >>= f) :=
+  KC.bind' (KC.emit' _) hf
 
-mutual
-/-- **`+copy-lazy` keeps `cond`.** -/
-theorem kc_copyLazyL (o : Nat) : ∀ (a b : Lazy S), KC (copyLazyL o a b : CM Map (Lazy S))
-  | mk s1 f1 b1, second => by
-    rw [copyLazyL]
-    refine KC.bind' (kc_copyNeed _ _ _) fun a => ?_
-    rcases a with ⟨ned, ops⟩
-    refine KC.bind' (KC.addOps' _ _) fun _ => KC.bind' ?_ fun _ => KC.bind' ?_ fun _ => KC.pure' _
-    · split
-      · exact KC.pure' _
-      · split
-        · exact KC.pure' _
-        · exact KC.bind' (kc_mergeForks _ f1) fun _ => KC.pure' _
-    · split
-      · exact KC.pure' _
-      · split
-        · exact KC.pure' _
-        · exact KC.bind' (kc_mergeBonds _ b1) fun _ => KC.pure' _
+/-- **`+copy-lazy` keeps `cond`** (the walk `aw_copyLazyL`, `Ska/ArmWalk.lean`). -/
+theorem kc_copyLazyL (o : Nat) : ∀ (a b : Lazy S), KC (copyLazyL o a b : CM Map (Lazy S)) :=
+  fun a b => aw_copyLazyL (E := fun _ => True) kc_quietSteps o a b trivial fun _ _ => trivial
 
-theorem kc_mergeForks (idx : Map (ForkE S)) : ∀ (l : List (ForkE S)),
-    KC (mergeForks idx l : CM Map (List (ForkE S)))
-  | [] => by rw [mergeForks]; exact KC.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [mergeForks]
-    refine KC.bind' ?_ fun _ => KC.bind' (kc_mergeForks idx rest) fun _ => KC.pure' _
-    split
-    · exact KC.pure' _
-    · split
-      · exact KC.bind' (kc_copyLazyL oy y _) fun _ => KC.bind' (kc_copyLazyL on n _) fun _ => KC.pure' _
-      · exact KC.fail
-
-theorem kc_mergeBonds (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S)),
-    KC (mergeBonds idx l : CM Map (List (Nat × Lazy S)))
-  | [] => by rw [mergeBonds]; exact KC.pure' _
-  | (ob, l) :: rest => by
-    rw [mergeBonds]
-    refine KC.bind' ?_ fun _ => KC.bind' (kc_mergeBonds idx rest) fun _ => KC.pure' _
-    split
-    · exact KC.pure' _
-    · exact KC.bind' (kc_copyLazyL ob l _) fun _ => KC.pure' _
-end
-
-theorem kc_copyL (first : NextL S) (second : Lazy S) : KC (copyL first second : CM Map (NextL S)) := by
-  unfold copyL
-  exact KC.bind' (KC.emit' _) fun _ => KC.bind' (kc_copyLazyL _ _ _) fun _ => KC.pure' _
+theorem kc_copyL (first : NextL S) (second : Lazy S) : KC (copyL first second : CM Map (NextL S)) :=
+  aw_copyL (E := fun _ => True) kc_quietSteps (fun hf => kc_emit hf) fun _ _ => trivial
 
 /-! ## The case `%6` -/
 

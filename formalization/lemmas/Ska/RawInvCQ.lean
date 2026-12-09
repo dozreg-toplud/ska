@@ -1,5 +1,6 @@
 import lemmas.Ska.RawInvAT
 import lemmas.Ska.CompSimBody
+import lemmas.Ska.ArmWalk
 
 /-!
 # Steps that make no label: `QM`
@@ -8,11 +9,12 @@ README Gaps 14 (b), track D.  `QM m`: every run of `m` is `Quiet` (track C,
 `CompDown.lean`: it grows the state and makes no label, so the blocks keep
 their parameters and ends and no block is added).  Kept by `pure`, `bind`,
 `if`, `re`, `+add-ops`, `+set-tag`, `+copy-tag`, `+proxy`, `get`,
-`getCond`, `liftO`.  The arms are the text of `CompSimBody.lean` (`SimM`)
-with `QM` for `SimM`: the needs (`+must` .. `+kern-need`), the walks over
-lazy needs (`splitLoop`, `intoLoopL`, `copyLazyL` with the merge of forks
-and bonds, `walkLazy`), the gate of `+collapse-lazy-atom`, `+kern` and
-`+lazy-shut`.  None of them emits a block: the arms that do (`+split`,
+`getCond`, `liftO`.  The arms are instances (`qm_quietSteps`, track M16) of the
+walks of `Ska/ArmWalkNeed.lean` and `Ska/ArmWalk.lean`, as are those of
+`CompSimBody.lean` (`SimM`): the needs (`+split-sure`, `+sure-require-look`,
+`+crash-need`, the loops of `+mede` and `+kern-need`), the walks over lazy
+needs (`splitLoop`, `intoLoopL`, `copyLazyL`, `walkLazy`), the gate of
+`+collapse-lazy-atom`, `+kern` and `+lazy-shut`.  None of them emits a block: the arms that do (`+split`,
 `+copy`, `+kerf`, ...) are in `RawInvCAT.lean`.
 -/
 
@@ -136,291 +138,57 @@ macro "qmb_step" : tactic => `(tactic| first
 /-- Prove `QM` of a computation built from the primitives. -/
 macro "qmb" : tactic => `(tactic| repeat qmb_step)
 
-/-! ## The arms -/
+/-! ## The arms: instances of the walks of `Ska/ArmWalk.lean` (track M16) -/
 
-theorem qm_must (ned : Need) : QM (must ned : CM Map (Nat × Need)) := by unfold must; qmb
+/-- **`QM` has the laws of the need loops** (`QuietSteps`): the walks of `Ska/ArmWalkNeed.lean` and
+`Ska/ArmWalk.lean` give its arms. -/
+theorem qm_quietSteps : QuietSteps (Map := Map) (fun _ _ m => QM m) where
+  pure := fun a => QM.pure' a
+  bind := fun hm hf => QM.bind' hm hf
+  fail := QM.fail
+  re := QM.re'
+  addOps := fun ops _ => QM.addOps' _ ops
 
-theorem qm_splitNeed (ned : Need) (o : Nat) : QM (splitNeed ned o : CM Map (Need × Need)) := by
-  unfold splitNeed
-  split
-  · qmb
-  · qmb
-  · qmb
-  · exact QM.bind' (qm_must _) fun _ => QM.bind' (qm_must _) fun _ => by qmb
+theorem qm_splitSure (sur : Sure S) (o : Nat) : QM (splitSure sur o : CM Map (Sure S × Sure S)) :=
+  qs_splitSure (E := fun _ => True) qm_quietSteps sur trivial
 
-theorem qm_splitSure (sur : Sure S) (o : Nat) : QM (splitSure sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro g x g1 h
-  unfold splitSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact (qm_splitNeed sur.ned o).q g y g2 h1
+theorem qm_sureRequireLook (sur : Sure S) : QM (sureRequireLook sur : CM Map Need) :=
+  qs_sureRequireLook (E := fun _ => True) qm_quietSteps sur
 
-theorem qm_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
-    QM (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned tack ops
-    rw [intoLoop]
-    split
-    · qmb
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact ih _ hl _ _ _
-      · exact QM.bind' QM.re' fun _ => QM.bind' QM.re' fun _ => ih _ hl _ _ _
-      · exact ih _ hl _ _ _
-      · exact QM.bind' (qm_must _) fun _ => QM.bind' (qm_must _) fun _ => ih _ hl _ _ _
+theorem qm_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : QM (crashNeed o atom ned : CM Map Unit) :=
+  qs_crashNeed (E := fun _ => True) qm_quietSteps atom ned trivial
 
-theorem qm_intoNeed (axe : Nat) (ned : Need) (o : Nat) : QM (intoNeed axe ned o : CM Map (Need × Need)) := by
-  unfold intoNeed
-  exact QM.ite' _ QM.fail (QM.ite' _ (QM.pure' _) (qm_intoLoop _ _ _ _ _))
+theorem qm_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), QM (medeLoop o som ned : CM Map Unit) :=
+  qs_medeLoop (E := fun _ => True) qm_quietSteps trivial
 
-theorem qm_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : QM (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro g x g1 h
-  unfold intoSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact (qm_intoNeed axe sur.ned o).q g y g2 h1
+theorem qm_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), QM (kernLoop r ned ops : CM Map (List Pole)) :=
+  qs_kernLoop (E := fun _ => True) qm_quietSteps
 
-theorem qm_copyNeed : ∀ (a b : Need) (ops : List Pole), QM (copyNeed a b ops : CM Map (Need × List Pole))
-  | Need.none, _, _ => by rw [copyNeed]; qmb
-  | Need.this _, Need.none, _ => by rw [copyNeed] <;> first | exact QM.pure' _ | nofun
-  | Need.pair _ _, Need.none, _ => by rw [copyNeed] <;> first | exact QM.pure' _ | nofun
-  | Need.both _ _ _, Need.none, _ => by rw [copyNeed] <;> first | exact QM.pure' _ | nofun
-  | Need.this _, Need.this _, _ => by rw [copyNeed]; qmb
-  | Need.this _, Need.both _ _ _, _ => by rw [copyNeed]; qmb
-  | Need.this _, Need.pair _ _, _ => by rw [copyNeed]; qmb
-  | Need.both _ _ _, Need.this _, _ => by rw [copyNeed]; qmb
-  | Need.pair _ _, Need.this _, _ => by rw [copyNeed]; qmb
-  | Need.both _ hl tl, Need.both _ hr tr, _ => by
-    rw [copyNeed]
-    exact QM.bind' (qm_copyNeed hl hr _) fun _ => QM.bind' (qm_copyNeed tl tr _) fun _ => by qmb
-  | Need.both _ hl tl, Need.pair p q, _ => by
-    rw [copyNeed]
-    exact QM.bind' QM.re' fun _ =>
-      QM.bind' (qm_copyNeed hl p _) fun _ => QM.bind' (qm_copyNeed tl q _) fun _ => by qmb
-  | Need.pair pl ql, Need.pair pr qr, _ => by
-    rw [copyNeed]
-    exact QM.bind' (qm_copyNeed pl pr _) fun _ => QM.bind' (qm_copyNeed ql qr _) fun _ => by qmb
-  | Need.pair pl ql, Need.both _ h t, _ => by
-    rw [copyNeed]
-    exact QM.bind' (qm_copyNeed pl h _) fun _ => QM.bind' (qm_copyNeed ql t _) fun _ => by qmb
+theorem qm_splitLoop : ∀ (l : Lazy S) (o : Nat), QM (splitLoop l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_splitLoop (E := fun _ => True) qm_quietSteps.toBindSteps (fun s o _ => qm_splitSure s o) l o trivial
+    fun _ _ => trivial
 
-theorem qm_lookPath : ∀ (axe : Nat) (ned : Need), QM (lookPath ned axe : CM Map Need) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned
-    rw [lookPath.eq_def]
-    split
-    · split <;> qmb
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact QM.bind' (ih _ hl _) fun _ => by qmb
-      · exact QM.bind' (ih _ hl _) fun _ => by qmb
+theorem qm_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), QM (intoLoopL axe l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_intoLoopL (E := fun _ => True) qm_quietSteps.toBindSteps axe
+    (fun s _ _ => qs_intoSure (E := fun _ => True) qm_quietSteps axe s trivial) l o trivial fun _ _ => trivial
 
-theorem qm_sureRequireLook (sur : Sure S) : QM (sureRequireLook sur : CM Map Need) := by
-  unfold sureRequireLook
-  refine QM.foldl' _ (fun acc b h => QM.bind' h fun ned => ?_) _ _ (QM.pure' _)
-  exact QM.ite' _ (QM.pure' _) (QM.ite' _ QM.fail (qm_lookPath _ _))
+theorem qm_copyLazyL (o : Nat) : ∀ (a b : Lazy S), QM (copyLazyL o a b : CM Map (Lazy S)) :=
+  fun a b => aw_copyLazyL (E := fun _ => True) qm_quietSteps o a b trivial fun _ _ => trivial
 
-theorem qm_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : QM (crashNeed o atom ned : CM Map Unit) := by
-  unfold crashNeed; split <;> qmb
-
-theorem qm_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), QM (medeLoop o som ned : CM Map Unit)
-  | _, Need.none => by rw [medeLoop]; qmb
-  | _, Need.this _ => by rw [medeLoop]; qmb
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoop]; exact qm_crashNeed _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoop]; exact QM.bind' (qm_medeLoop o a p) fun _ => qm_medeLoop o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoop]; exact qm_crashNeed _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoop]
-    exact QM.bind' (QM.addOps' _ _) fun _ => QM.bind' (qm_medeLoop o a h) fun _ => qm_medeLoop o b t
-
-theorem qm_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, QM (kh x a)) (ht : ∀ x a, QM (kt x a)) (ops : List Pole) :
-    QM (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact QM.bind' QM.re' fun _ => QM.bind' (ht _ _) fun _ => QM.bind' QM.re' fun _ =>
-    QM.bind' (hh _ _) fun _ => by qmb
-
-theorem qm_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), QM (kernLoop r ned ops : CM Map (List Pole))
-  | _, Need.none, _ => by unfold kernLoop; qmb
-  | _, Need.this _, _ => by unfold kernLoop; qmb
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact QM.bind' QM.re' fun _ =>
-      qm_kernBoth _ _ (fun x a => qm_kernLoop x p a) (fun x a => qm_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact qm_kernBoth _ _ (fun x a => qm_kernLoop x h a) (fun x a => qm_kernLoop x t a) _
-
-mutual
-theorem qm_splitLoop : ∀ (l : Lazy S) (o : Nat), QM (splitLoop l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [splitLoop]
-    refine QM.bind' (qm_splitSure s o) fun a => ?_
-    rcases a with ⟨sh, st⟩
-    refine QM.ite' _ (QM.pure' _) (QM.bind' (qm_splitForks f) fun x => ?_)
-    rcases x with ⟨fh, ft⟩
-    refine QM.bind' (qm_splitBonds b) fun y => ?_
-    rcases y with ⟨bh, bt⟩
-    exact QM.pure' _
-
-theorem qm_splitForks : ∀ (l : List (ForkE S)), QM (splitForks l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [splitForks]; exact QM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [splitForks]
-    refine QM.bind' (qm_splitLoop y oy) fun a => ?_
-    rcases a with ⟨yh, yt⟩
-    refine QM.bind' (qm_splitLoop n on) fun b => ?_
-    rcases b with ⟨nh, nt⟩
-    refine QM.bind' (qm_splitForks rest) fun c => ?_
-    rcases c with ⟨rh, rt⟩
-    exact QM.pure' _
-
-theorem qm_splitBonds : ∀ (l : List (Nat × Lazy S)),
-    QM (splitBonds l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [splitBonds]; exact QM.pure' _
-  | (o, l) :: rest => by
-    rw [splitBonds]
-    refine QM.bind' (qm_splitLoop l o) fun a => ?_
-    rcases a with ⟨lh, lt⟩
-    refine QM.bind' (qm_splitBonds rest) fun c => ?_
-    rcases c with ⟨rh, rt⟩
-    exact QM.pure' _
-end
-
-mutual
-theorem qm_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), QM (intoLoopL axe l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [intoLoopL]
-    refine QM.bind' (qm_intoSure axe s o) fun a => ?_
-    rcases a with ⟨sd, sr⟩
-    refine QM.ite' _ (QM.pure' _) (QM.bind' (qm_intoForks axe f) fun x => ?_)
-    rcases x with ⟨fd, fr⟩
-    refine QM.bind' (qm_intoBonds axe b) fun y => ?_
-    rcases y with ⟨bd', br⟩
-    exact QM.pure' _
-
-theorem qm_intoForks (axe : Nat) : ∀ (l : List (ForkE S)),
-    QM (intoForks axe l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [intoForks]; exact QM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [intoForks]
-    refine QM.bind' (qm_intoLoopL axe y oy) fun a => ?_
-    rcases a with ⟨yd, yr⟩
-    refine QM.bind' (qm_intoLoopL axe n on) fun b => ?_
-    rcases b with ⟨nd, nr⟩
-    refine QM.bind' (qm_intoForks axe rest) fun c => ?_
-    rcases c with ⟨rd, rr⟩
-    exact QM.pure' _
-
-theorem qm_intoBonds (axe : Nat) : ∀ (l : List (Nat × Lazy S)),
-    QM (intoBonds axe l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [intoBonds]; exact QM.pure' _
-  | (o, l) :: rest => by
-    rw [intoBonds]
-    refine QM.bind' (qm_intoLoopL axe l o) fun a => ?_
-    rcases a with ⟨ld, lr⟩
-    refine QM.bind' (qm_intoBonds axe rest) fun c => ?_
-    rcases c with ⟨rd, rr⟩
-    exact QM.pure' _
-end
-
-mutual
-theorem qm_copyLazyL (o : Nat) : ∀ (a b : Lazy S), QM (copyLazyL o a b : CM Map (Lazy S))
-  | mk s1 f1 b1, second => by
-    rw [copyLazyL]
-    refine QM.bind' (qm_copyNeed _ _ _) fun a => ?_
-    rcases a with ⟨ned, ops⟩
-    refine QM.bind' (QM.addOps' _ _) fun _ => QM.bind' ?_ fun _ => QM.bind' ?_ fun _ => QM.pure' _
-    · split
-      · exact QM.pure' _
-      · split
-        · exact QM.pure' _
-        · exact QM.bind' (qm_mergeForks _ f1) fun _ => QM.pure' _
-    · split
-      · exact QM.pure' _
-      · split
-        · exact QM.pure' _
-        · exact QM.bind' (qm_mergeBonds _ b1) fun _ => QM.pure' _
-
-theorem qm_mergeForks (idx : Map (ForkE S)) : ∀ (l : List (ForkE S)),
-    QM (mergeForks idx l : CM Map (List (ForkE S)))
-  | [] => by rw [mergeForks]; exact QM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [mergeForks]
-    refine QM.bind' ?_ fun _ => QM.bind' (qm_mergeForks idx rest) fun _ => QM.pure' _
-    split
-    · exact QM.pure' _
-    · split
-      · exact QM.bind' (qm_copyLazyL oy y _) fun _ => QM.bind' (qm_copyLazyL on n _) fun _ => QM.pure' _
-      · exact QM.fail
-
-theorem qm_mergeBonds (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S)),
-    QM (mergeBonds idx l : CM Map (List (Nat × Lazy S)))
-  | [] => by rw [mergeBonds]; exact QM.pure' _
-  | (ob, l) :: rest => by
-    rw [mergeBonds]
-    refine QM.bind' ?_ fun _ => QM.bind' (qm_mergeBonds idx rest) fun _ => QM.pure' _
-    split
-    · exact QM.pure' _
-    · exact QM.bind' (qm_copyLazyL ob l _) fun _ => QM.pure' _
-end
-
-mutual
 theorem qm_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, QM (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), QM (walkLazy f o l : CM Map Unit)
-  | o, mk s fk bd => by
-    rw [walkLazy]
-    exact QM.bind' (hf o s) fun _ => QM.ite' _ (QM.pure' _)
-      (QM.bind' (qm_walkForks hf fk) fun _ => qm_walkBonds hf bd)
+    ∀ (o : Nat) (l : Lazy S), QM (walkLazy f o l : CM Map Unit) :=
+  fun o l => aw_walkLazy (E := fun _ => True) qm_quietSteps.toBindSteps o l fun _ _ => hf _ _
 
-theorem qm_walkForks {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, QM (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), QM (walkForks f l : CM Map Unit)
-  | [] => by rw [walkForks]; exact QM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForks]
-    exact QM.bind' (qm_walkLazy hf oy y) fun _ => QM.bind' (qm_walkLazy hf on n) fun _ =>
-      qm_walkForks hf rest
+theorem qm_collapseGate (r o oLaz : Nat) (sur : Sure S) : QM (collapseGate r o oLaz sur : CM Map Unit) :=
+  aw_collapseGate (E := fun _ => True) qm_quietSteps (fun r o => QM.proxy' r o) trivial
 
-theorem qm_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, QM (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), QM (walkBonds f l : CM Map Unit)
-  | [] => by rw [walkBonds]; exact QM.pure' _
-  | (o, l) :: rest => by
-    rw [walkBonds]
-    exact QM.bind' (qm_walkLazy hf o l) fun _ => qm_walkBonds hf rest
-end
+theorem qm_kern (o : Nat) (laz : Lazy S) : QM (kern o laz : CM Map Nat) :=
+  aw_kern (E := fun _ => True) qm_quietSteps (fun _ hs => QM.bind' QM.get' hs) (fun r o => QM.proxy' r o) trivial
+    fun _ _ => trivial
 
-theorem qm_collapseGate (r o oLaz : Nat) (sur : Sure S) : QM (collapseGate r o oLaz sur : CM Map Unit) := by
-  unfold collapseGate
-  refine QM.bind' (qm_sureRequireLook _) fun ned => ?_
-  split
-  · exact QM.pure' _
-  · exact QM.ite' _ (QM.pure' _) (QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun _ =>
-      QM.addOps' _ _)
-  · exact QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun _ => qm_crashNeed _ _ _
-
-theorem qm_kern (o : Nat) (laz : Lazy S) : QM (kern o laz : CM Map Nat) := by
-  unfold kern
-  refine QM.bind' QM.re' fun r => QM.bind' QM.get' fun g => ?_
-  refine QM.ite' _ (QM.pure' _) (QM.bind' (qm_walkLazy (fun oLaz sur => ?_) o laz) fun _ => QM.pure' _)
-  refine QM.bind' (qm_sureRequireLook _) fun ned => QM.ite' _ (QM.pure' _) ?_
-  refine QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun src => QM.ite' _ QM.fail ?_
-  exact QM.bind' (qm_kernLoop _ _ _) fun _ => QM.addOps' _ _
-
-theorem qm_lazyShut (o : Nat) (laz : Lazy S) : QM (lazyShut o laz : CM Map (Lazy S)) := by
-  unfold lazyShut
-  exact QM.ite' _ (QM.pure' _) (QM.bind' (qm_kern _ _) fun _ => QM.pure' _)
-
+theorem qm_lazyShut (o : Nat) (laz : Lazy S) : QM (lazyShut o laz : CM Map (Lazy S)) :=
+  aw_lazyShut (E := fun _ => True) qm_quietSteps (fun _ hs => QM.bind' QM.get' hs) (fun r o => QM.proxy' r o) trivial
+    fun _ _ => trivial
 
 end Comp
 end SkaModel

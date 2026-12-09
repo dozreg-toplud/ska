@@ -252,34 +252,8 @@ theorem dAx_keyDK (K : Nat → Bool) : DAx (Map := Map) (keyDK K) where
 
 /-! ## The local steps at `keyDK` -/
 
-mutual
-theorem kc_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KC (f o s)) :
-    ∀ (o : Nat) (laz : Lazy S), KC (walkLazy f o laz : CM Map Unit)
-  | o, mk s fk bd => by
-    rw [walkLazy]
-    exact KC.bind' (hf o s) fun _ => KC.ite' _ (KC.pure' _)
-      (KC.bind' (kc_walkForks hf fk) fun _ => kc_walkBonds hf bd)
-
-theorem kc_walkForks {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KC (f o s)) :
-    ∀ (fk : List (ForkE S)), KC (walkForks f fk : CM Map Unit)
-  | [] => by rw [walkForks]; exact KC.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForks]
-    exact KC.bind' (kc_walkLazy hf oy y) fun _ => KC.bind' (kc_walkLazy hf on n) fun _ => kc_walkForks hf rest
-
-theorem kc_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KC (f o s)) :
-    ∀ (bd : List (Nat × Lazy S)), KC (walkBonds f bd : CM Map Unit)
-  | [] => by rw [walkBonds]; exact KC.pure' _
-  | (o, l) :: rest => by
-    rw [walkBonds]
-    exact KC.bind' (kc_walkLazy hf o l) fun _ => kc_walkBonds hf rest
-end
-
-theorem kc_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KC (medeL th som laz : CM Map Nat) := by
-  unfold medeL
-  refine KC.bind' (KC.emit' _) fun o => KC.bind' KC.get' fun g => KC.ite' _ (KC.pure' _) ?_
-  exact KC.bind' (kc_walkLazy (fun o sur => KC.bind' (kc_sureRequireLook _) fun _ => kc_medeLoop _ _ _) _ _)
-    fun _ => KC.pure' _
+theorem kc_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KC (medeL th som laz : CM Map Nat) :=
+  aw_medeL (E := fun _ => True) kc_quietSteps (fun _ hs => KC.bind' KC.get' hs) (fun hf => kc_emit hf) fun _ _ => trivial
 
 omit [MapKeys Map] in
 /-- **A soft step at the empty soft map counts its `CM` twin** (`SimS`; track K1).  Track C9k: over any pre `P`

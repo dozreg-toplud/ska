@@ -3,6 +3,7 @@ import lemmas.Ska.CompForkNeed
 import lemmas.Ska.RawStFork
 import lemmas.Ska.RawInvCLKIMidU
 import lemmas.Compiler.CompRunGoalL
+import lemmas.Ska.ForkWalk
 
 /-!
 # `TotInv` along the generator: the per-block clauses (track O12)
@@ -22,9 +23,9 @@ generator, through the triple `Trip` (`RawInvCAT.lean`) of the emitters of `RawS
 * **`BTrip π PB m`**: `Trip` at the invariant `AllB PB` (no frame, no pre / post): a run of `m`
   keeps it.  `BTrip.bind'`, `pure'`, `fail`, `ite'`, `quiet` (every step that makes no label:
   `Quiet` keeps every block's parameters and end), `emit'`, `emir'` (a block with `PB`), `lift`;
-* the emitters of `RawStRun.lean` (`bt_splitL` .. `bt_forl`) and `+fork-need` (`bt_forkNeed`): every
-  block they make has no parameter, or one (`+forl`), or the registers of the need (`+fork-need`:
-  `PB` of them is asked).
+* the emitters of `RawStRun.lean` (`bt_splitL` .. `bt_forl`) and `+fork` (`bt_forkSteps`: `BTrip` has the laws
+  of the one walk of `+fork`'s loops, `Ska/ForkWalk.lean`, track M12): every block they make has no parameter,
+  or one (`+forl`), or the registers of the need (`+fork-need`: `PB` of them is asked).
 -/
 
 set_option linter.unusedSectionVars false
@@ -212,18 +213,6 @@ theorem bt_forl {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) (r o :
     BTrip.bind' (BTrip.emit' (h1 _)) fun barg => BTrip.bind' (BTrip.emit' (h0 _)) fun if0 =>
       BTrip.bind' (BTrip.emit' (h0 _)) fun if1 => BTrip.pure'
 
-/-- **`+fork-need`**: the join's parameters are the registers of the need (`PB` of them is asked:
-for `ParNodup`, `Distinct ned`, `distinct_iff_nodup`); the two sides it puts have none. -/
-theorem bt_forkNeed {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) {ned : Need} {o o0 o1 : Nat}
-    (hn : PB (flattenNeed ned) (Termin.hop (jmp0 o))) : BTrip id PB (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  have hg : BTrip id PB (forkNeedGo ned : CM Map (Need × Need)) := ⟨fun g x g' A _ e => by
-    obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec ned g g' x.1 x.2 e
-    exact ⟨A, trivial, trivial⟩⟩
-  unfold forkNeed
-  exact BTrip.bind' hg fun ⟨n0, n1⟩ =>
-    BTrip.bind' (BTrip.emit' hn) fun barg => BTrip.bind' (BTrip.emir' (h0 _)) fun _ =>
-      BTrip.bind' (BTrip.emir' (h0 _)) fun _ => BTrip.pure'
-
 /-! ## The fork recursion (track O19)
 
 `+fork` (`forkL`) walks the goal's lazy need: every sure need gets a join (`+fork-need`) whose
@@ -261,69 +250,39 @@ theorem bt_insertHop {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) (
       simp only [hd, if_true, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨-, rfl⟩ := e; exact A⟩
 
+/-- **`BTrip` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`), its tree clause `PB` of the
+registers of every sure need (`kimLz`). -/
+theorem bt_forkSteps {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) :
+    ForkSteps (Map := Map) (fun _ _ m => BTrip id PB m) (fun ned => ∀ f, PB (flattenNeed ned) f)
+      (kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f)) where
+  mono := fun h _ => h
+  pure := fun _ => BTrip.pure'
+  bind := fun hm hf => BTrip.bind' hm hf
+  ooF := fun hf => BTrip.bind' bt_oo hf
+  fail := BTrip.fail
+  re := BTrip.quiet (QuietOn.ofQM QM.re')
+  copyTag := fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.copyTag' _ _))
+  proxy := fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.proxy' _ _))
+  join := fun _ hQ => BTrip.emit' (hQ _)
+  kid := fun _ _ _ => BTrip.emir' (h0 _)
+  brz := fun _ _ _ => BTrip.emit' (h0 _)
+  insertHop := fun _ _ _ => bt_insertHop h0 _ _ _
+  tree := fun h => by cases h with | mk hs hfy hfn hb => exact ⟨hs, fun e he => ⟨hfy e he, hfn e he⟩, hb⟩
+
 /-- `+fork-sure`: `+fork-need` of the sure need. -/
 theorem bt_forkSure {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) {sur : Sure S}
-    {o o0 o1 : Nat} (hn : ∀ f, PB (flattenNeed sur.ned) f) : BTrip id PB (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  exact BTrip.bind' (bt_forkNeed h0 (hn _)) fun ⟨_, _⟩ => BTrip.pure'
+    {o o0 o1 : Nat} (hn : ∀ f, PB (flattenNeed sur.ned) f) : BTrip id PB (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) (bt_forkSteps (S := S) h0).toNeedSteps sur hn trivial trivial
 
 section Fork
 variable {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f)
 include h0
 
-mutual
-/-- **`+fork`'s loop** keeps a per-block clause that the registers of every sure need of the tree
-meet. -/
-theorem bt_forkLoop (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat), kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f) l →
-    BTrip id PB (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
-  | mk sur fk bd, o, o0, o1, hl => by
-    cases hl with
-    | mk hs hfy hfn hb =>
-    rw [forkLoop]
-    exact BTrip.bind' (bt_forkSure h0 hs) fun ⟨_, _⟩ =>
-      BTrip.bind' (bt_forkForks rc fk fun e he => ⟨hfy e he, hfn e he⟩) fun ⟨_, _⟩ =>
-        BTrip.bind' (bt_forkBonds rc bd hb) fun ⟨_, _⟩ => BTrip.pure'
-
-theorem bt_forkForks (rc : Nat) : ∀ (fk : List (ForkE S)),
-    (∀ e ∈ fk, kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f) e.1.2 ∧
-      kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f) e.2.2) →
-    BTrip id PB (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S)))
-  | [], _ => by rw [forkForks]; exact BTrip.pure'
-  | ((oy, y), (on, n)) :: rest, hf => by
-    rw [forkForks]
-    have h1 := hf _ List.mem_cons_self
-    exact BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ =>
-      BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.copyTag' _ _))) fun _ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.copyTag' _ _))) fun _ =>
-      BTrip.bind' (bt_forkLoop rc y _ _ _ h1.1) fun ⟨_, _⟩ =>
-      BTrip.bind' (bt_forkLoop rc n _ _ _ h1.2) fun ⟨_, _⟩ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.proxy' _ _))) fun _ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.proxy' _ _))) fun _ =>
-      BTrip.bind' (BTrip.emit' (h0 _)) fun _ => BTrip.bind' (BTrip.emit' (h0 _)) fun _ =>
-      BTrip.bind' (bt_insertHop h0 _ _ _) fun _ => BTrip.bind' (bt_insertHop h0 _ _ _) fun _ =>
-      BTrip.bind' (bt_forkForks rc rest fun e he => hf e (List.mem_cons_of_mem _ he)) fun ⟨_, _⟩ => BTrip.pure'
-
-theorem bt_forkBonds (rc : Nat) : ∀ (bd : List (Nat × Lazy S)),
-    (∀ e ∈ bd, kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f) e.2) →
-    BTrip id PB (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [], _ => by rw [forkBonds]; exact BTrip.pure'
-  | (ob, lb) :: rest, hb => by
-    rw [forkBonds]
-    exact BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.copyTag' _ _))) fun _ =>
-      BTrip.bind' (bt_forkLoop rc lb _ _ _ (hb _ List.mem_cons_self)) fun ⟨_, _⟩ =>
-      BTrip.bind' (BTrip.quiet (QuietOn.ofQM (QM.proxy' _ _))) fun _ =>
-      BTrip.bind' (BTrip.emit' (h0 _)) fun _ => BTrip.bind' (bt_insertHop h0 _ _ _) fun _ =>
-      BTrip.bind' (bt_forkBonds rc rest fun e he => hb e (List.mem_cons_of_mem _ he)) fun ⟨_, _⟩ => BTrip.pure'
-end
-
-/-- **`+fork`** of the goal's lazy need. -/
+/-- **`+fork`** of the goal's lazy need keeps a per-block clause that the registers of every sure need of the
+tree meet (the walk `fw_forkL`). -/
 theorem bt_forkL (nex : NextL S) (rc : Nat) (hl : kimLz (fun s : Sure S => ∀ f, PB (flattenNeed s.ned) f) nex.laz) :
-    BTrip id PB (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  exact BTrip.bind' bt_oo fun _ => BTrip.bind' bt_oo fun _ => BTrip.ite' _ BTrip.fail
-    (BTrip.bind' (bt_forkLoop h0 rc _ _ _ _ hl) fun ⟨_, _⟩ => BTrip.pure')
+    BTrip id PB (forkL nex rc : CM Map (NextL S × NextL S)) :=
+  fw_forkL (E := fun _ => True) (bt_forkSteps h0) (fun _ _ => trivial) hl
 
 end Fork
 
@@ -342,10 +301,8 @@ theorem kimLz_nodup_of_gxl {S : Type} [HoonSet S] {r : Nat} {l : Lazy S} (h : GX
 #check @BTrip.blk
 #check @bt_oo
 #check @bt_insertHop
+#check @bt_forkSteps
 #check @bt_forkSure
-#check @bt_forkLoop
-#check @bt_forkForks
-#check @bt_forkBonds
 #check @bt_forkL
 #check @kimLz_nodup_of_gxl
 

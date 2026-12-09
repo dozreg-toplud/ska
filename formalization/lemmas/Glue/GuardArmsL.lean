@@ -1,4 +1,5 @@
 import lemmas.Glue.GuardFrag
+import lemmas.Ska.ForkWalk
 
 /-!
 # `KP` of the lazy arms that `FragX` reaches (track G, step 3 of `GuardMonoX`)
@@ -89,32 +90,18 @@ theorem kp_copyL {first : NextL S} (hth : JOK first.th) (second : Lazy S) :
   refine KP.bind' (KP.emit' (blockOK_of (by simpa [getJmps] using hth) noSplit_nil)) fun o _ => ?_
   exact KP.bind' (kp_copyLazyL _ _ _) fun _ _ => KP.pure' (jok_jmp0 _)
 
-theorem kp_forkNeedGo : ∀ (ned : Need), KB (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by rw [forkNeedGo]; exact KP.pure' trivial
-  | Need.this _ => by rw [forkNeedGo]; kpb
-  | Need.pair p q => by
-    rw [forkNeedGo]
-    exact KP.bind' (kp_forkNeedGo p) fun x _ => by
-      obtain ⟨h0, h1⟩ := x
-      exact KP.bind' (kp_forkNeedGo q) fun y _ => by obtain ⟨t0, t1⟩ := y; exact KP.pure' trivial
-  | Need.both _ h t => by
-    rw [forkNeedGo]
-    refine KP.bind' KP.re' fun _ _ => KP.bind' KP.re' fun _ _ => ?_
-    exact KP.bind' (kp_forkNeedGo h) fun x _ => by
-      obtain ⟨h0, h1⟩ := x
-      exact KP.bind' (kp_forkNeedGo t) fun y _ => by obtain ⟨t0, t1⟩ := y; exact KP.pure' trivial
+/-- `KB` is closed under the steps of `+fork-need` (`Ska/ForkWalk.lean`). -/
+theorem kp_needSteps : NeedSteps (Map := Map) (fun _ _ m => KB m) (fun _ => True) where
+  pure := fun _ => KP.pure' trivial
+  bind := fun hm hf => KP.bind' hm fun a _ => hf a
+  re := KP.re'
+  join := fun _ _ => KP.emit' (blockOK_of (by simp [getJmps, JOK, jmp0]) noSplit_nil)
+  kid := fun _ _ _ => KP.emir' _ (blockOK_of (by simp [getJmps, JOK]) noSplit_nil)
 
 /-- **`+fork-sure`**: the join block hops with no argument, the two fork
 blocks pass registers. -/
-theorem kp_forkSure (sur : Sure S) (o o0 o1 : Nat) : KB (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure forkNeed
-  refine KP.bind' (P := fun _ => True) (KP.bind' (kp_forkNeedGo _) fun x _ => ?_) fun y _ => ?_
-  · obtain ⟨n0, n1⟩ := x
-    refine KP.bind' (KP.emit' (blockOK_of (by simp [getJmps, JOK, jmp0]) noSplit_nil)) fun barg _ => ?_
-    refine KP.bind' (KP.emir' _ (blockOK_of (by simp [getJmps, JOK]) noSplit_nil)) fun _ _ => ?_
-    exact KP.bind' (KP.emir' _ (blockOK_of (by simp [getJmps, JOK]) noSplit_nil)) fun _ _ => KP.pure' trivial
-  · obtain ⟨n0, n1⟩ := y
-    exact KP.pure' trivial
+theorem kp_forkSure (sur : Sure S) (o o0 o1 : Nat) : KB (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) kp_needSteps sur trivial trivial trivial
 
 end Glue
 end SkaModel

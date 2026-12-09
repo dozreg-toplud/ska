@@ -1,4 +1,5 @@
 import lemmas.Ska.CompRunOKLB
+import lemmas.Ska.ArmWalk
 
 /-!
 # Runs do not read the bodies of the blocks they are given: `SimM`
@@ -19,9 +20,11 @@ end is the run from the stripped state with the same bodies kept.
   Kept by `pure`, `bind`, `if`, `re`, `oo`, `+emit`, `+add-ops`, `+set-tag`,
   `+proxy`, `liftO`, and `get` followed by a test of `drop` only
   (`SimM.getDrop`, the pattern of `+mede`, `+collapse-lazy-atom`, `+kern`).
-* The arms: `+split`, `+into`, `+copy` (with the merge of forks and bonds),
-  `+walk-lazy`, `+mede`, `+collapse-lazy-atom`, `+kern`, `+kerf`, `+past`,
-  `+bomb`, `+simple-next`, `+forl`, `doneBlocks`, the indirect call.
+* The arms: `+split`, `+into`, `+copy`, `+mede`, `+collapse-lazy-atom`,
+  `+kern`, `+kerf` are instances (`simM_quietSteps`, `SimM.getDrop`,
+  `simM_emit`; track M16) of the walks of `Ska/ArmWalkNeed.lean` and
+  `Ska/ArmWalk.lean`; `+past`, `+bomb`, `+simple-next`, `+forl`,
+  `doneBlocks`, the indirect call.
 * `PlainN`: no `%6`, no direct call, no hint.  `simM_runLC`: `runLC` on a
   nomm of `PlainN` is `SimM` for every goal.
 
@@ -265,317 +268,61 @@ macro "simb_step" : tactic => `(tactic| first
 /-- Prove `SimM` of a computation built from the primitives. -/
 macro "simb" : tactic => `(tactic| repeat simb_step)
 
-/-! ## The arms of the needs -/
+/-! ## The arms: instances of the walks of `Ska/ArmWalkNeed.lean` and `Ska/ArmWalk.lean` (track M16) -/
 
-theorem simM_must (ned : Need) : SimM (must ned : CM Map (Nat × Need)) := by unfold must; simb
+/-- **`SimM` has the laws of the need loops** (`QuietSteps`). -/
+theorem simM_quietSteps : QuietSteps (Map := Map) (fun _ _ m => SimM m) where
+  pure := fun a => SimM.pure' a
+  bind := fun hm hf => SimM.bind' hm hf
+  fail := SimM.fail
+  re := SimM.re'
+  addOps := fun ops _ => SimM.addOps' _ ops
 
-theorem simM_splitNeed (ned : Need) (o : Nat) : SimM (splitNeed ned o : CM Map (Need × Need)) := by
-  unfold splitNeed
-  split
-  · simb
-  · simb
-  · simb
-  · exact SimM.bind' (simM_must _) fun _ => SimM.bind' (simM_must _) fun _ => by simb
+theorem simM_emit {β : Type} {fin : Termin} {f : Nat → CM Map β} (hf : ∀ o, SimM (f o)) :
+    SimM (emit ⟨[], [], fin⟩ >>= f) :=
+  SimM.bind' (SimM.emit' _) hf
 
-theorem simM_splitSure (sur : Sure S) (o : Nat) : SimM (splitSure sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro bd g g' x g1 hs h
-  unfold splitSure at h ⊢
-  obtain ⟨⟨lh, lt⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  obtain ⟨g2', e2, s2⟩ := (simM_splitNeed sur.ned o).sim bd g g' y g2 hs h1
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨g2', by simp [hl, e2], s2⟩
+theorem simM_splitSure (sur : Sure S) (o : Nat) : SimM (splitSure sur o : CM Map (Sure S × Sure S)) :=
+  qs_splitSure (E := fun _ => True) simM_quietSteps sur trivial
 
-theorem simM_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
-    SimM (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned tack ops
-    rw [intoLoop]
-    split
-    · simb
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact ih _ hl _ _ _
-      · exact SimM.bind' SimM.re' fun _ => SimM.bind' SimM.re' fun _ => ih _ hl _ _ _
-      · exact ih _ hl _ _ _
-      · exact SimM.bind' (simM_must _) fun _ => SimM.bind' (simM_must _) fun _ => ih _ hl _ _ _
+theorem simM_sureRequireLook (sur : Sure S) : SimM (sureRequireLook sur : CM Map Need) :=
+  qs_sureRequireLook (E := fun _ => True) simM_quietSteps sur
 
-theorem simM_intoNeed (axe : Nat) (ned : Need) (o : Nat) : SimM (intoNeed axe ned o : CM Map (Need × Need)) := by
-  unfold intoNeed
-  exact SimM.ite' _ SimM.fail (SimM.ite' _ (SimM.pure' _) (simM_intoLoop _ _ _ _ _))
-
-theorem simM_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : SimM (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro bd g g' x g1 hs h
-  unfold intoSure at h ⊢
-  obtain ⟨⟨ld, lr⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  obtain ⟨g2', e2, s2⟩ := (simM_intoNeed axe sur.ned o).sim bd g g' y g2 hs h1
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨g2', by simp [hl, e2], s2⟩
-
-theorem simM_copyNeed : ∀ (a b : Need) (ops : List Pole), SimM (copyNeed a b ops : CM Map (Need × List Pole))
-  | Need.none, _, _ => by rw [copyNeed]; simb
-  | Need.this _, Need.none, _ => by rw [copyNeed] <;> first | exact SimM.pure' _ | nofun
-  | Need.pair _ _, Need.none, _ => by rw [copyNeed] <;> first | exact SimM.pure' _ | nofun
-  | Need.both _ _ _, Need.none, _ => by rw [copyNeed] <;> first | exact SimM.pure' _ | nofun
-  | Need.this _, Need.this _, _ => by rw [copyNeed]; simb
-  | Need.this _, Need.both _ _ _, _ => by rw [copyNeed]; simb
-  | Need.this _, Need.pair _ _, _ => by rw [copyNeed]; simb
-  | Need.both _ _ _, Need.this _, _ => by rw [copyNeed]; simb
-  | Need.pair _ _, Need.this _, _ => by rw [copyNeed]; simb
-  | Need.both _ hl tl, Need.both _ hr tr, _ => by
-    rw [copyNeed]
-    exact SimM.bind' (simM_copyNeed hl hr _) fun _ => SimM.bind' (simM_copyNeed tl tr _) fun _ => by simb
-  | Need.both _ hl tl, Need.pair p q, _ => by
-    rw [copyNeed]
-    exact SimM.bind' SimM.re' fun _ =>
-      SimM.bind' (simM_copyNeed hl p _) fun _ => SimM.bind' (simM_copyNeed tl q _) fun _ => by simb
-  | Need.pair pl ql, Need.pair pr qr, _ => by
-    rw [copyNeed]
-    exact SimM.bind' (simM_copyNeed pl pr _) fun _ => SimM.bind' (simM_copyNeed ql qr _) fun _ => by simb
-  | Need.pair pl ql, Need.both _ h t, _ => by
-    rw [copyNeed]
-    exact SimM.bind' (simM_copyNeed pl h _) fun _ => SimM.bind' (simM_copyNeed ql t _) fun _ => by simb
-
-theorem simM_lookPath : ∀ (axe : Nat) (ned : Need), SimM (lookPath ned axe : CM Map Need) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned
-    rw [lookPath.eq_def]
-    split
-    · split <;> simb
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact SimM.bind' (ih _ hl _) fun _ => by simb
-      · exact SimM.bind' (ih _ hl _) fun _ => by simb
-
-theorem simM_sureRequireLook (sur : Sure S) : SimM (sureRequireLook sur : CM Map Need) := by
-  unfold sureRequireLook
-  refine SimM.foldl' _ (fun acc b h => SimM.bind' h fun ned => ?_) _ _ (SimM.pure' _)
-  exact SimM.ite' _ (SimM.pure' _) (SimM.ite' _ SimM.fail (simM_lookPath _ _))
-
-theorem simM_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : SimM (crashNeed o atom ned : CM Map Unit) := by
-  unfold crashNeed; split <;> simb
-
-theorem simM_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), SimM (medeLoop o som ned : CM Map Unit)
-  | _, Need.none => by rw [medeLoop]; simb
-  | _, Need.this _ => by rw [medeLoop]; simb
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoop]; exact simM_crashNeed _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoop]; exact SimM.bind' (simM_medeLoop o a p) fun _ => simM_medeLoop o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoop]; exact simM_crashNeed _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoop]
-    exact SimM.bind' (SimM.addOps' _ _) fun _ => SimM.bind' (simM_medeLoop o a h) fun _ => simM_medeLoop o b t
-
-theorem simM_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, SimM (kh x a)) (ht : ∀ x a, SimM (kt x a)) (ops : List Pole) :
-    SimM (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact SimM.bind' SimM.re' fun _ => SimM.bind' (ht _ _) fun _ => SimM.bind' SimM.re' fun _ =>
-    SimM.bind' (hh _ _) fun _ => by simb
-
-theorem simM_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), SimM (kernLoop r ned ops : CM Map (List Pole))
-  | _, Need.none, _ => by unfold kernLoop; simb
-  | _, Need.this _, _ => by unfold kernLoop; simb
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact SimM.bind' SimM.re' fun _ =>
-      simM_kernBoth _ _ (fun x a => simM_kernLoop x p a) (fun x a => simM_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact simM_kernBoth _ _ (fun x a => simM_kernLoop x h a) (fun x a => simM_kernLoop x t a) _
+theorem simM_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), SimM (kernLoop r ned ops : CM Map (List Pole)) :=
+  qs_kernLoop (E := fun _ => True) simM_quietSteps
 
 theorem simM_forl (r o : Nat) : SimM (forl r o : CM Map (Nat × Nat)) := by unfold forl; simb
 
 theorem simM_doneBlocks : SimM (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; simb
 
-/-! ## The arms of the lazy needs -/
+theorem simM_splitLoop : ∀ (l : Lazy S) (o : Nat), SimM (splitLoop l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_splitLoop (E := fun _ => True) simM_quietSteps.toBindSteps (fun s o _ => simM_splitSure s o) l o
+    trivial fun _ _ => trivial
 
-mutual
-theorem simM_splitLoop : ∀ (l : Lazy S) (o : Nat), SimM (splitLoop l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [splitLoop]
-    refine SimM.bind' (simM_splitSure s o) fun a => ?_
-    rcases a with ⟨sh, st⟩
-    refine SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_splitForks f) fun x => ?_)
-    rcases x with ⟨fh, ft⟩
-    refine SimM.bind' (simM_splitBonds b) fun y => ?_
-    rcases y with ⟨bh, bt⟩
-    exact SimM.pure' _
+theorem simM_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), SimM (intoLoopL axe l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_intoLoopL (E := fun _ => True) simM_quietSteps.toBindSteps axe
+    (fun s _ _ => qs_intoSure (E := fun _ => True) simM_quietSteps axe s trivial) l o trivial fun _ _ => trivial
 
-theorem simM_splitForks : ∀ (l : List (ForkE S)), SimM (splitForks l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [splitForks]; exact SimM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [splitForks]
-    refine SimM.bind' (simM_splitLoop y oy) fun a => ?_
-    rcases a with ⟨yh, yt⟩
-    refine SimM.bind' (simM_splitLoop n on) fun b => ?_
-    rcases b with ⟨nh, nt⟩
-    refine SimM.bind' (simM_splitForks rest) fun c => ?_
-    rcases c with ⟨rh, rt⟩
-    exact SimM.pure' _
+theorem simM_copyLazyL (o : Nat) : ∀ (a b : Lazy S), SimM (copyLazyL o a b : CM Map (Lazy S)) :=
+  fun a b => aw_copyLazyL (E := fun _ => True) simM_quietSteps o a b trivial fun _ _ => trivial
 
-theorem simM_splitBonds : ∀ (l : List (Nat × Lazy S)),
-    SimM (splitBonds l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [splitBonds]; exact SimM.pure' _
-  | (o, l) :: rest => by
-    rw [splitBonds]
-    refine SimM.bind' (simM_splitLoop l o) fun a => ?_
-    rcases a with ⟨lh, lt⟩
-    refine SimM.bind' (simM_splitBonds rest) fun c => ?_
-    rcases c with ⟨rh, rt⟩
-    exact SimM.pure' _
-end
+theorem simM_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : SimM (medeL th som laz : CM Map Nat) :=
+  aw_medeL (E := fun _ => True) simM_quietSteps (fun hf hs => SimM.getDrop hf hs) (fun hf => simM_emit hf)
+    fun _ _ => trivial
 
-mutual
-theorem simM_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), SimM (intoLoopL axe l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [intoLoopL]
-    refine SimM.bind' (simM_intoSure axe s o) fun a => ?_
-    rcases a with ⟨sd, sr⟩
-    refine SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_intoForks axe f) fun x => ?_)
-    rcases x with ⟨fd, fr⟩
-    refine SimM.bind' (simM_intoBonds axe b) fun y => ?_
-    rcases y with ⟨bd', br⟩
-    exact SimM.pure' _
+theorem simM_collapseLazyAtomL (nex : NextL S) : SimM (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) :=
+  aw_collapseLazyAtomL (E := fun _ => True) simM_quietSteps (fun hf hs => SimM.getDrop hf hs)
+    (fun r o => SimM.proxy' r o) (fun hf => simM_emit hf) fun _ => trivial
 
-theorem simM_intoForks (axe : Nat) : ∀ (l : List (ForkE S)),
-    SimM (intoForks axe l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [intoForks]; exact SimM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [intoForks]
-    refine SimM.bind' (simM_intoLoopL axe y oy) fun a => ?_
-    rcases a with ⟨yd, yr⟩
-    refine SimM.bind' (simM_intoLoopL axe n on) fun b => ?_
-    rcases b with ⟨nd, nr⟩
-    refine SimM.bind' (simM_intoForks axe rest) fun c => ?_
-    rcases c with ⟨rd, rr⟩
-    exact SimM.pure' _
+theorem simM_kern (o : Nat) (laz : Lazy S) : SimM (kern o laz : CM Map Nat) :=
+  aw_kern (E := fun _ => True) simM_quietSteps (fun hf hs => SimM.getDrop hf hs) (fun r o => SimM.proxy' r o) trivial
+    fun _ _ => trivial
 
-theorem simM_intoBonds (axe : Nat) : ∀ (l : List (Nat × Lazy S)),
-    SimM (intoBonds axe l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [intoBonds]; exact SimM.pure' _
-  | (o, l) :: rest => by
-    rw [intoBonds]
-    refine SimM.bind' (simM_intoLoopL axe l o) fun a => ?_
-    rcases a with ⟨ld, lr⟩
-    refine SimM.bind' (simM_intoBonds axe rest) fun c => ?_
-    rcases c with ⟨rd, rr⟩
-    exact SimM.pure' _
-end
+theorem simM_kerf (nex : NextL S) : SimM (kerf nex : CM Map (Nat × Nat)) :=
+  aw_kerf (E := fun _ => True) simM_quietSteps (fun hf hs => SimM.getDrop hf hs) (fun r o => SimM.proxy' r o)
+    (fun hf => simM_emit hf) fun _ _ => trivial
 
-mutual
-theorem simM_copyLazyL (o : Nat) : ∀ (a b : Lazy S), SimM (copyLazyL o a b : CM Map (Lazy S))
-  | mk s1 f1 b1, second => by
-    rw [copyLazyL]
-    refine SimM.bind' (simM_copyNeed _ _ _) fun a => ?_
-    rcases a with ⟨ned, ops⟩
-    refine SimM.bind' (SimM.addOps' _ _) fun _ => SimM.bind' ?_ fun _ => SimM.bind' ?_ fun _ => SimM.pure' _
-    · split
-      · exact SimM.pure' _
-      · split
-        · exact SimM.pure' _
-        · exact SimM.bind' (simM_mergeForks _ f1) fun _ => SimM.pure' _
-    · split
-      · exact SimM.pure' _
-      · split
-        · exact SimM.pure' _
-        · exact SimM.bind' (simM_mergeBonds _ b1) fun _ => SimM.pure' _
-
-theorem simM_mergeForks (idx : Map (ForkE S)) : ∀ (l : List (ForkE S)),
-    SimM (mergeForks idx l : CM Map (List (ForkE S)))
-  | [] => by rw [mergeForks]; exact SimM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [mergeForks]
-    refine SimM.bind' ?_ fun _ => SimM.bind' (simM_mergeForks idx rest) fun _ => SimM.pure' _
-    split
-    · exact SimM.pure' _
-    · split
-      · exact SimM.bind' (simM_copyLazyL oy y _) fun _ => SimM.bind' (simM_copyLazyL on n _) fun _ => SimM.pure' _
-      · exact SimM.fail
-
-theorem simM_mergeBonds (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S)),
-    SimM (mergeBonds idx l : CM Map (List (Nat × Lazy S)))
-  | [] => by rw [mergeBonds]; exact SimM.pure' _
-  | (ob, l) :: rest => by
-    rw [mergeBonds]
-    refine SimM.bind' ?_ fun _ => SimM.bind' (simM_mergeBonds idx rest) fun _ => SimM.pure' _
-    split
-    · exact SimM.pure' _
-    · exact SimM.bind' (simM_copyLazyL ob l _) fun _ => SimM.pure' _
-end
-
-mutual
-theorem simM_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, SimM (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), SimM (walkLazy f o l : CM Map Unit)
-  | o, mk s fk bd => by
-    rw [walkLazy]
-    exact SimM.bind' (hf o s) fun _ => SimM.ite' _ (SimM.pure' _)
-      (SimM.bind' (simM_walkForks hf fk) fun _ => simM_walkBonds hf bd)
-
-theorem simM_walkForks {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, SimM (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), SimM (walkForks f l : CM Map Unit)
-  | [] => by rw [walkForks]; exact SimM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForks]
-    exact SimM.bind' (simM_walkLazy hf oy y) fun _ => SimM.bind' (simM_walkLazy hf on n) fun _ =>
-      simM_walkForks hf rest
-
-theorem simM_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, SimM (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), SimM (walkBonds f l : CM Map Unit)
-  | [] => by rw [walkBonds]; exact SimM.pure' _
-  | (o, l) :: rest => by
-    rw [walkBonds]
-    exact SimM.bind' (simM_walkLazy hf o l) fun _ => simM_walkBonds hf rest
-end
-
-theorem simM_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : SimM (medeL th som laz : CM Map Nat) := by
-  unfold medeL
-  refine SimM.bind' (SimM.emit' _) fun o => SimM.getDrop (fun g g' e => by simp only [e]) fun g => ?_
-  refine SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_walkLazy (fun o' sur => ?_) o laz) fun _ => SimM.pure' _)
-  exact SimM.bind' (simM_sureRequireLook _) fun _ => simM_medeLoop _ _ _
-
-theorem simM_collapseGate (r o oLaz : Nat) (sur : Sure S) : SimM (collapseGate r o oLaz sur : CM Map Unit) := by
-  unfold collapseGate
-  refine SimM.bind' (simM_sureRequireLook _) fun ned => ?_
-  split
-  · exact SimM.pure' _
-  · exact SimM.ite' _ (SimM.pure' _) (SimM.bind' (SimM.ite' _ (SimM.pure' _) (SimM.proxy' _ _)) fun _ =>
-      SimM.addOps' _ _)
-  · exact SimM.bind' (SimM.ite' _ (SimM.pure' _) (SimM.proxy' _ _)) fun _ => simM_crashNeed _ _ _
-
-theorem simM_collapseLazyAtomL (nex : NextL S) : SimM (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) := by
-  unfold collapseLazyAtomL
-  refine SimM.ite' _ SimM.fail (SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_sureRequireLook _) fun ned => ?_))
-  refine SimM.bind' (by split <;> simb) fun p => ?_
-  rcases p with ⟨r, there⟩
-  refine SimM.getDrop (fun g g' e => by simp only [e]) fun g => ?_
-  exact SimM.ite' _ (SimM.pure' _)
-    (SimM.bind' (simM_walkLazy (fun o s => simM_collapseGate r there o s) _ _) fun _ => SimM.pure' _)
-
-theorem simM_kern (o : Nat) (laz : Lazy S) : SimM (kern o laz : CM Map Nat) := by
-  unfold kern
-  refine SimM.bind' SimM.re' fun r => SimM.getDrop (fun g g' e => by simp only [e]) fun g => ?_
-  refine SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_walkLazy (fun oLaz sur => ?_) o laz) fun _ => SimM.pure' _)
-  refine SimM.bind' (simM_sureRequireLook _) fun ned => SimM.ite' _ (SimM.pure' _) ?_
-  refine SimM.bind' (SimM.ite' _ (SimM.pure' _) (SimM.proxy' _ _)) fun src => SimM.ite' _ SimM.fail ?_
-  exact SimM.bind' (simM_kernLoop _ _ _) fun _ => SimM.addOps' _ _
-
-theorem simM_kerf (nex : NextL S) : SimM (kerf nex : CM Map (Nat × Nat)) := by
-  unfold kerf
-  exact SimM.bind' (SimM.emit' _) fun _ => SimM.bind' (simM_kern _ _) fun _ => SimM.pure' _
-
-theorem simM_lazyShut (o : Nat) (laz : Lazy S) : SimM (lazyShut o laz : CM Map (Lazy S)) := by
-  unfold lazyShut
-  exact SimM.ite' _ (SimM.pure' _) (SimM.bind' (simM_kern _ _) fun _ => SimM.pure' _)
+/-! ## The other arms -/
 
 theorem simM_pastL (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
     SimM (pastL cod nex nom region : CM Map (NextL S)) := by
@@ -586,21 +333,14 @@ theorem simM_simpleNextL (goal : CGoalL S) : SimM (simpleNextL goal : CM Map (Ne
 
 theorem simM_bombL (miss : Option Nat) : SimM (bombL miss : CM Map (NextL S)) := by unfold bombL; simb
 
-theorem simM_splitL (nex : NextL S) : SimM (splitL nex : CM Map (Lazy S × Lazy S × Nat)) := by
-  unfold splitL
-  refine SimM.bind' (SimM.emit' _) fun o => SimM.bind' (simM_splitLoop _ _) fun a => ?_
-  rcases a with ⟨h, t⟩
-  exact SimM.pure' _
+theorem simM_splitL (nex : NextL S) : SimM (splitL nex : CM Map (Lazy S × Lazy S × Nat)) :=
+  aw_splitL (E := fun _ => True) simM_quietSteps (fun hf => simM_emit hf) fun _ _ => trivial
 
-theorem simM_intoL (nex : NextL S) (axe : Nat) : SimM (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) := by
-  unfold intoL
-  refine SimM.bind' (SimM.emit' _) fun o => SimM.bind' (simM_intoLoopL _ _ _) fun a => ?_
-  rcases a with ⟨d, r⟩
-  exact SimM.pure' _
+theorem simM_intoL (nex : NextL S) (axe : Nat) : SimM (intoL nex axe : CM Map (Lazy S × Lazy S × Nat)) :=
+  aw_intoL (E := fun _ => True) simM_quietSteps (fun hf => simM_emit hf) fun _ _ => trivial
 
-theorem simM_copyL (first : NextL S) (second : Lazy S) : SimM (copyL first second : CM Map (NextL S)) := by
-  unfold copyL
-  exact SimM.bind' (SimM.emit' _) fun _ => SimM.bind' (simM_copyLazyL _ _ _) fun _ => SimM.pure' _
+theorem simM_copyL (first : NextL S) (second : Lazy S) : SimM (copyL first second : CM Map (NextL S)) :=
+  aw_copyL (E := fun _ => True) simM_quietSteps (fun hf => simM_emit hf) fun _ _ => trivial
 
 /-! ## `runLC` -/
 

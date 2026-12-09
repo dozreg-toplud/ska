@@ -88,7 +88,7 @@ theorem DAx.forkSure {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D
     Dx.same (kur_ku (kus_forkNeedGo sur.ned) fun _ _ _ _ _ _ => trivial) (fun g x g' e => by
       rcases x with ⟨n0, n1⟩
       obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec sur.ned g g' n0 n1 e
-      rfl) (kc_forkNeedGo sur.ned)
+      rfl) (fw_forkNeedGo (E := fun _ => True) kc_needSteps sur.ned)
   unfold Comp.forkSure forkNeed
   refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
     (kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (Q := fun _ _ => True)

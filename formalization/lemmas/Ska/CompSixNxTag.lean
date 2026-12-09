@@ -74,39 +74,11 @@ theorem TagOK.cs {R : List Nat} {g g' : Gen Map} {o : Nat} (s : TagCS R g g') (h
 
 /-! ## `+kern` and `+mede` -/
 
-theorem kt_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, KT (kh x a)) (ht : ∀ x a, KT (kt x a)) (ops : List Pole) :
-    KT (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact KT.bind' KT.re' fun _ => KT.bind' (ht _ _) fun _ => KT.bind' KT.re' fun _ =>
-    KT.bind' (hh _ _) fun _ => by kt
+theorem kt_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KT (kernLoop r ned ops : CM Map (List Pole)) :=
+  qs_kernLoop (E := fun _ => True) kt_quietSteps
 
-theorem kt_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KT (kernLoop r ned ops : CM Map (List Pole))
-  | _, Need.none, _ => by unfold kernLoop; kt
-  | _, Need.this _, _ => by unfold kernLoop; kt
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact KT.bind' KT.re' fun _ => kt_kernBoth _ _ (fun x a => kt_kernLoop x p a) (fun x a => kt_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact kt_kernBoth _ _ (fun x a => kt_kernLoop x h a) (fun x a => kt_kernLoop x t a) _
-
-theorem kd_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, KD (kh x a)) (ht : ∀ x a, KD (kt x a)) (ops : List Pole) :
-    KD (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact KD.bind' KD.re' fun _ => KD.bind' (ht _ _) fun _ => KD.bind' KD.re' fun _ =>
-    KD.bind' (hh _ _) fun _ => by kd
-
-theorem kd_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KD (kernLoop r ned ops : CM Map (List Pole))
-  | _, Need.none, _ => by unfold kernLoop; kd
-  | _, Need.this _, _ => by unfold kernLoop; kd
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact KD.bind' KD.re' fun _ => kd_kernBoth _ _ (fun x a => kd_kernLoop x p a) (fun x a => kd_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact kd_kernBoth _ _ (fun x a => kd_kernLoop x h a) (fun x a => kd_kernLoop x t a) _
+theorem kd_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KD (kernLoop r ned ops : CM Map (List Pole)) :=
+  qs_kernLoop (E := fun _ => True) kd_quietSteps
 
 /-- **The gate of `+kern` makes its proxies in the lazy block it is given**,
 with that block's tag. -/
