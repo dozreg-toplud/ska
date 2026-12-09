@@ -56,28 +56,12 @@ theorem sckf_both {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)}
     (Kt : ∀ x acc g g' ops, kt x acc g = some (ops, g') → sckfK (Map := Map) lt acc ops g g')
     {acc ops : List Pole} {g g' : Comp.Gen Map} (hk : kernBoth r d kh kt acc g = some (ops, g')) :
     sckfK (Map := Map) (d :: (lh ++ lt)) acc ops g g' := by
-  simp only [kernBoth] at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨ops1, g2, h2, hk⟩ := bind_some hk
+  obtain ⟨hrd, ops1, g2, ops3, h2, h4, rfl⟩ := kernBoth_open hk
   obtain ⟨At, rfl, e2, l2, t2, c2⟩ := Kt _ _ _ _ _ h2
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  rw [re_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; obtain ⟨rfl, rfl⟩ := h3
-  obtain ⟨ops3, g4, h4, hk⟩ := bind_some hk
-  obtain ⟨Ah, eAh, e4, l4, t4, c4⟩ := Kh _ _ _ _ _ h4
-  by_cases hrd : r = d
-  · simp [hrd] at hk; cases hk
-  simp only [hrd, if_false, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
+  rw [kGrow_app] at h4
+  obtain ⟨Ah, rfl, e4, l4, t4, c4⟩ := Kh _ _ _ _ _ h4
   simp only at l2 l4 c2 c4
-  have eT : (if At ++ acc ≠ acc then Pole.tal d g.re :: (At ++ acc) else At ++ acc) =
-      (if At = [] then [] else Pole.tal d g.re :: At) ++ acc := by
-    by_cases e : At = [] <;> simp [e]
-  rw [eT] at eAh
-  have eH : (if ops3 ≠ (if At = [] then [] else Pole.tal d g.re :: At) ++ acc then Pole.hed d g2.re :: ops3 else ops3)
-      = (if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc) := by
-    rw [eAh]; by_cases e : Ah = [] <;> simp [e]
-  rw [eT, eH]
+  rw [kGrow_app, kGrow_app]
   refine ⟨Pole.mov r d :: Pole.cel d :: ((if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++
     (if At = [] then [] else Pole.tal d g.re :: At)), by simp, ?_, by omega, ?_, fun y => ?_⟩
   · rw [e4, e2]
@@ -132,25 +116,17 @@ theorem sckf_loop : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp.Ge
   induction tgt with
   | none =>
     intro r acc g g' ops h
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ⟨[], rfl, rfl, Nat.le_refl _, fun _ h => absurd h List.not_mem_nil, fun y => by simp [defsOf]⟩
   | this d =>
     intro r acc g g' ops h
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     refine ⟨[Pole.mov r d], rfl, rfl, Nat.le_refl _, fun op hop => ?_, fun y => ?_⟩
     · simp at hop; subst hop; rfl
     · simp [defsOf, aliasDst, flattenNeed]
   | pair p q ihp ihq =>
     intro r acc g g' ops h
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
+    rw [kernLoop_pair] at h
     obtain ⟨A, eA, e1, l1, t1, c1⟩ := sckf_both (fun x acc g g' ops h => ihp x acc g g' ops h)
       (fun x acc g g' ops h => ihq x acc g g' ops h) h
     refine ⟨A, eA, e1, by simp only at l1; omega, t1, fun y => ?_⟩

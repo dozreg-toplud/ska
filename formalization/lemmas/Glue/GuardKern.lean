@@ -139,31 +139,15 @@ theorem kernBoth_guard {r d : Nat} {kh kt : Nat → List Pole → CM Map (List P
     (ndh : ¬ NMem h d) (bh : NB g.re h) (bt : NB g.re t) (hd : d < g.re)
     (hk : kernBoth r d kh kt acc g = some (ops, g')) :
     ∃ A, ops = A ++ acc ∧ GuardedBody A := by
-  simp only [kernBoth] at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨ops1, g2, h2, hk⟩ := bind_some hk
-  obtain ⟨At, eAt, Kt', Gt⟩ := Kt _ _ _ _ _ h2 (by simp) (fun e => by have := bt _ e; simp at this)
+  obtain ⟨hrd, ops1, g2, ops3, h2, h4, rfl⟩ := kernBoth_open hk
+  obtain ⟨At, rfl, Kt', Gt⟩ := Kt _ _ _ _ _ h2 (by simp) (fun e => by have := bt _ e; simp at this)
     (bt.mono (by simp))
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  rw [re_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; obtain ⟨rfl, rfl⟩ := h3
-  obtain ⟨ops3, g4, h4, hk⟩ := bind_some hk
+  rw [kGrow_app] at h4
   have l2 := Kt'.le
   simp only at l2
   have hrt' : ¬ NMem h g2.re := fun e => by have := bh _ e; omega
-  obtain ⟨Ah, eAh, Kh', Gh⟩ := Kh _ _ _ _ _ h4 (by simp) hrt' (bh.mono (by simp; omega))
-  by_cases hrd : r = d
-  · simp [hrd] at hk; cases hk
-  simp only [hrd, if_false, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
-  have eT : (if ops1 ≠ acc then Pole.tal d g.re :: ops1 else ops1) =
-      (if At = [] then [] else Pole.tal d g.re :: At) ++ acc := by
-    rw [eAt]; by_cases e : At = [] <;> simp [e, app_eq_self]
-  rw [eT] at eAh
-  have eH : (if ops3 ≠ (if At = [] then [] else Pole.tal d g.re :: At) ++ acc then Pole.hed d g2.re :: ops3 else ops3) =
-      (if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc) := by
-    rw [eAh]; by_cases e : Ah = [] <;> simp [e, app_eq_self]
-  rw [eT, eH]
+  obtain ⟨Ah, rfl, Kh', Gh⟩ := Kh _ _ _ _ _ h4 (by simp) hrt' (bh.mono (by simp; omega))
+  rw [kGrow_app, kGrow_app]
   refine ⟨Pole.mov r d :: Pole.cel d :: ((if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++
     (if At = [] then [] else Pole.tal d g.re :: At)), by simp, ?_⟩
   refine guardedBody_cons rfl (guardedBody_cel (guardedPre_append (guardedPre_part rfl Gh)
@@ -193,24 +177,16 @@ theorem kernLoop_guard : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Co
   induction tgt with
   | none =>
     intro r acc g g' ops h _ _ _ _
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ⟨[], rfl, guardedBody_nil⟩
   | this d =>
     intro r acc g g' ops h hr hn nb _
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     exact ⟨[Pole.mov r d], rfl, guardedBody_cons rfl guardedBody_nil⟩
   | pair p q ihp ihq =>
     intro r acc g g' ops h hr hn nb dn
     obtain ⟨dp, dq, ap⟩ := dn
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
+    rw [kernLoop_pair] at h
     exact kernBoth_guard (h := p) (t := q)
       (fun x acc g g' ops hk hx hnx bh =>
         kr_guard (kernLoop_raw p x acc g g' ops hk hx hnx bh dp) (ihp x acc g g' ops hk hx hnx bh dp))

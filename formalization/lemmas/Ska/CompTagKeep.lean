@@ -2,6 +2,7 @@ import lemmas.Ska.Trip
 import lemmas.Ska.CompSixNextCond
 import lemmas.Ska.ForkWalk
 import lemmas.Ska.ArmWalk
+import lemmas.Ska.RunWalk
 
 /-!
 # The fork-free arms keep `tags`
@@ -94,8 +95,6 @@ macro "kt" : tactic => `(tactic| repeat kt_step)
 theorem kt_simpleNext (goal : CGoal S) : KT (simpleNext goal : CM Map (Next S)) := by
   unfold simpleNext; kt
 
-theorem kt_bomb (miss : Option Nat) : KT (bomb miss : CM Map (Next S)) := by unfold bomb; kt
-
 /-- **`KT` has the laws of the need loops** (`QuietSteps`, `Ska/ArmWalkNeed.lean`): the need loops below are
 instances of its walks (track M16). -/
 theorem kt_quietSteps : QuietSteps (Map := Map) (fun _ _ m => KT m) where
@@ -110,9 +109,6 @@ theorem kt_splitSure (sur : Sure S) (o : Nat) : KT (splitSure sur o : CM Map (Su
 
 theorem kt_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : KT (intoSure axe sur o : CM Map (Sure S × Sure S)) :=
   qs_intoSure (E := fun _ => True) kt_quietSteps axe sur trivial
-
-theorem kt_copyNeed : ∀ (a b : Need) (ops : List Pole), KT (copyNeed a b ops : CM Map (Need × List Pole)) :=
-  qs_copyNeed (E := fun _ => True) kt_quietSteps
 
 theorem kt_sureRequireLook (sur : Sure S) : KT (sureRequireLook sur : CM Map Need) :=
   qs_sureRequireLook (E := fun _ => True) kt_quietSteps sur
@@ -131,16 +127,6 @@ theorem kt_into (nex : Next S) (axe : Nat) : KT (into nex axe : CM Map (Sure S �
   unfold into
   exact KT.bind' (KT.emit' _) fun _ => KT.bind' (kt_intoSure _ _ _) fun _ => by kt
 
-theorem kt_copy (first : Next S) (second : Sure S) : KT (copy first second : CM Map (Next S)) := by
-  unfold copy copyLazy
-  exact KT.bind' (KT.emit' _) fun _ =>
-    KT.bind' (KT.bind' (kt_copyNeed _ _ _) fun _ => by kt) fun _ => by kt
-
-theorem kt_mede (th : Jmp) (som : Noun) (laz : Sure S) : KT (mede th som laz : CM Map Nat) := by
-  unfold mede
-  exact KT.bind' (KT.emit' _) fun _ => KT.bind' KT.get' fun _ => KT.ite' _ (KT.pure' _)
-    (KT.bind' (kt_sureRequireLook _) fun _ => KT.bind' (kt_medeLoop _ _ _) fun _ => KT.pure' _)
-
 theorem kt_collapseLazyAtom (nex : Next S) : KT (collapseLazyAtom nex : CM Map (Option (Nat × Nat))) := by
   unfold collapseLazyAtom
   refine KT.ite' _ KT.fail (KT.ite' _ (KT.pure' _) (KT.bind' (kt_sureRequireLook _) fun ned => ?_))
@@ -155,78 +141,9 @@ theorem kt_forl (r o : Nat) : KT (forl r o : CM Map (Nat × Nat)) := by unfold f
 
 theorem kt_doneBlocks : KT (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; kt
 
-theorem kt_past (cod : Bell → Option Bool) (nex : Next S) (nom : Nomm) : KT (past cod nex nom : CM Map (Next S)) := by
-  unfold past; kt
-
-/-- **`run` keeps `tags`**, on every nomm and goal. -/
-theorem kt_run : ∀ (nm : Nomm) (goal : CGoal S), KT (run nm goal : CM Map (Next S)) := by
-  intro nm
-  induction nm with
-  | cons p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KT.bind' (by cases goal <;> kt) fun goal => ?_
-    cases goal
-    · exact KT.bind' (KT.emit' _) fun _ => KT.bind' (ihq _) fun _ => KT.bind' (kt_past _ _ _) fun _ =>
-        KT.bind' (ihp _) fun _ => kt_copy _ _
-    · exact KT.fail
-    · exact KT.bind' (kt_split _) fun _ => KT.bind' (kt_past _ _ _) fun _ => KT.bind' (ihq _) fun _ =>
-        KT.bind' (kt_past _ _ _) fun _ => KT.bind' (ihp _) fun _ => kt_copy _ _
-  | n0 ax =>
-    intro goal
-    unfold run
-    refine KT.ite' _ (kt_bomb _) (KT.bind' (kt_simpleNext _) fun _ => KT.ite' _ (KT.pure' _) ?_)
-    split <;> kt
-  | n1 k =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KT.ite' _ (KT.pure' _) (KT.ite' _ (KT.pure' _) (kt_bomb _))
-    · kt
-    · exact KT.bind' (kt_mede _ _ _) fun _ => KT.pure' _
-  | n3 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-    · exact KT.bind' kt_doneBlocks fun _ => KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-    · refine KT.ite' _ (ih _) (KT.bind' (kt_collapseLazyAtom _) fun a => ?_)
-      cases a
-      · exact KT.fail
-      · exact KT.bind' (kt_forl _ _) fun _ => KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-  | n4 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KT.bind' KT.re' fun _ => KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-    · exact KT.bind' KT.re' fun _ => KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-    · refine KT.bind' (kt_collapseLazyAtom _) fun a => KT.bind' (by cases a <;> kt) fun _ => ?_
-      exact KT.bind' KT.re' fun _ => KT.bind' (KT.emit' _) fun _ => ih _
-  | n5 p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KT.bind' KT.re' fun _ => KT.bind' KT.re' fun _ => KT.bind' ?_ fun _ =>
-      KT.bind' (ihq _) fun _ => KT.bind' (kt_past _ _ _) fun _ => KT.bind' (ihp _) fun _ => kt_copy _ _
-    cases goal
-    · kt
-    · exact KT.bind' kt_doneBlocks fun _ => KT.emit' _
-    · refine KT.bind' (kt_collapseLazyAtom _) fun a => ?_
-      cases a
-      · kt
-      · exact KT.bind' (kt_forl _ _) fun _ => KT.emit' _
-  | n7 p q ihp ihq =>
-    intro goal
-    unfold run
-    exact KT.bind' (ihq _) fun _ => ihp _
-  | n10 a v q ihv ihq =>
-    intro goal
-    unfold run
-    exact KT.bind' (kt_simpleNext _) fun _ => KT.bind' (kt_into _ _) fun _ => KT.bind' (kt_past _ _ _) fun _ =>
-      KT.bind' (ihv _) fun _ => KT.bind' (kt_past _ _ _) fun _ => KT.bind' (ihq _) fun _ => kt_copy _ _
-  | _ =>
-    intro goal
-    unfold run
-    exact KT.fail
+/-- **`run` keeps `tags`**, on every nomm and goal: the walk `walk_run` (`RunWalk.lean`, track M56). -/
+theorem kt_run : ∀ (nm : Nomm) (goal : CGoal S), KT (run nm goal : CM Map (Next S)) :=
+  walk_run kt_quietSteps (fun _ => KT.emit' _) KT.get'
 
 /-! ## `+fork-sure` and `+copy` -/
 

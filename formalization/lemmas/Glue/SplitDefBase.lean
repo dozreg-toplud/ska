@@ -434,23 +434,16 @@ theorem kernBoth_sdx {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pol
     (Kt : ∀ X x acc (g g' : Comp.Gen Map) ops, kt x acc g = some (ops, g') → SDx X acc → SDx X ops)
     {X : List Nat} {acc ops : List Pole} {g g' : Comp.Gen Map}
     (hk : kernBoth r d kh kt acc g = some (ops, g')) (ha : SDx X acc) : SDx X ops := by
-  simp only [kernBoth] at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  obtain ⟨ops1, g2, h2, hk⟩ := bind_some hk
+  obtain ⟨hrd, ops1, g2, ops3, h2, h4, rfl⟩ := kernBoth_open hk
+  unfold kGrow at h4 ⊢
   have s1 := Kt (d :: X) _ _ _ _ _ h2 (sdx_mono (fun x hx => List.mem_cons_of_mem d hx) ha)
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  obtain ⟨ops3, g4, h4, hk⟩ := bind_some hk
   have hsd : ∀ x, ∀ s, splitReg (Pole.tal d x) = some s ∨ splitReg (Pole.hed d x) = some s → s ∈ d :: X := by
     intro x s hs
     rcases hs with hs | hs <;> (simp only [splitReg, Option.some.injEq] at hs; subst hs; exact List.mem_cons_self)
-  have s2 := sdx_ite (ops1 ≠ acc) (fun s hs => hsd rt s (Or.inl hs)) s1
+  have s2 := sdx_ite (ops1 ≠ acc) (fun s hs => hsd g.re s (Or.inl hs)) s1
   have s3 := Kh (d :: X) _ _ _ _ _ h4 s2
   have s4 := sdx_cons_ns (p0 := Pole.cel d) rfl
-    (sdx_ite (ops3 ≠ (if ops1 ≠ acc then Pole.tal d rt :: ops1 else ops1)) (fun s hs => hsd rh s (Or.inr hs)) s3)
-  by_cases hrd : r = d
-  · simp [hrd] at hk; cases hk
-  simp only [hrd, if_false, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
+    (sdx_ite (ops3 ≠ (if ops1 ≠ acc then Pole.tal d g.re :: ops1 else ops1)) (fun s hs => hsd g2.re s (Or.inr hs)) s3)
   exact sdx_mov rfl rfl s4
 
 /-- **The loop of `+kern-need` keeps `SDx X`** of its accumulator. -/
@@ -460,22 +453,15 @@ theorem kernLoop_sdx : ∀ (tgt : Need) (X : List Nat) (r : Nat) (acc : List Pol
   induction tgt with
   | none =>
     intro X r acc g g' ops h ha
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ha
   | this d =>
     intro X r acc g g' ops h ha
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     exact sdx_cons_ns rfl ha
   | pair p q ihp ihq =>
     intro X r acc g g' ops h ha
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
+    rw [kernLoop_pair] at h
     exact kernBoth_sdx (fun X x acc g g' ops hk hx => ihp X x acc g g' ops hk hx)
       (fun X x acc g g' ops hk hx => ihq X x acc g g' ops hk hx) h ha
   | both d h t ihh iht =>
