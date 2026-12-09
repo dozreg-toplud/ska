@@ -112,6 +112,11 @@ structure PartM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) 
   res : ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
   past : PastAt ctx cd n
 
+/-- What the run function of a part returns from a goal with the invariant (`PartM.res`; moved here from
+`CompRunStCons.lean` by track M19). -/
+def ResM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) : Prop :=
+  ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
+
 /-- The tail of the cons case for a `%next` goal on `M`: `+past` of `[%next hed ~ o]` over `q`,
 `q` into `tel`, `+past` over `p`, `p` into the first `+past`'s need, `+copy`. -/
 noncomputable def consTailM (M : RunSt) (cd : Bell → Option Bool) (rp rq : CGoalL CSet → List Nat → M.M (NextL CSet)) (p q : Nomm)

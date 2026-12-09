@@ -1,6 +1,6 @@
 import lemmas.Compiler.CompRunDirectRingN
 import lemmas.Ska.CompRingRunEq
-import lemmas.Compiler.CompRunTNGRFive
+import lemmas.Compiler.CompRunTNGRRes
 
 /-!
 # `CompRunRNTen.lean` against `runLCMR env false` (track K, README Gaps 19 (h))

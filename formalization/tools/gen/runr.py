@@ -191,14 +191,30 @@ gen('CompRunRCons.lean',
 # `CompRunStFiveL.lean`); the copy swaps the bridge and the parts for the `CompRunAtX` ones
 FIVEX = [('crR_of_linkM <| linkT_five', 'crx_of_linkM <| linkT_five'),
          ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
+# Track M19: the indirect `%2` is ONE instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,
+# with `%12`, over `spy`); the copies of its tails (`cr2_tailLR`, `cr2KfMLR`, `cr2_kfLR`) are gone.
+# `comp_run_n2L` itself stays a proof: `kerf_inv` (`KerfRes` at `MT`) is below `CompRunFiveL.lean`.
+IND2R = """
+/-- **The case `%2` of `+run` for an indirect call on every goal with the invariant** against
+`runLCM env true msup`: the instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,
+track M19) at `spy = false`, its model equation by unfolding `runLCM`. -/
+theorem comp_run_n2LR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (P : PartR env msup ctx X p region) (Q : PartR env msup ctx X q region)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n2 p q Option.none) goal region g :=
+  crx_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      rfl)
+    (.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past) goal g hinv
+"""
 gen('CompRunRFive.lean',
-    head(['lemmas.Compiler.CompRunRCons'],
-         '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`)'),
-    [('CompRunFiveL.lean', ['comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL', 'comp_run_n2L'],
-      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')] + FIVEX)],
-    {'app': 2, 'auto': 2, 'comppast': 1, 'hpn': 1, 'intro': 1, 'linkR': 4, 'ndone': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 5,
-     'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1,
-     'runenv': 11, 'runsimp': 2})
+    head(['lemmas.Compiler.CompRunRCons', 'lemmas.Compiler.CompRunStInd'],
+         '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`; the\n'
+         'indirect `%2` is the instance of `linkT_ind` since track M19)'),
+    [('CompRunFiveL.lean', ['comp_run_n5L'], FIVEX)],
+    {'linkR': 1, 'partL': 2, 'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'runenv': 1,
+     'runsimp': 2}, IND2R)
 
 # --- %10 --------------------------------------------------------------------
 # Track M15: `comp_run_n10L` is an instance of `linkT_ten` (`CompRunStTen.lean`, the case stated once);

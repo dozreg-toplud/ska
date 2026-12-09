@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunSixAll
 import lemmas.Compiler.CompRunSixL
+import lemmas.Compiler.CompRunStInd
 
 /-! # `%6` under `%next` on a run state `M : RunSt` (track K42, 2026-12-05)
 
@@ -347,12 +348,6 @@ theorem cr6_head_kf (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy C
     simp [nock_exec, hD, lp6_arm, hLp, h7, compK_ne, ne_arm, hn, htk, loob]
 
 /-! ## The `+kerf` branch -/
-
-/-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
-def KerfAt (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) (ctx : Noun) : Prop :=
-  ∀ (x : GenRest) (s : M.σ) (n : NextL CSet), M.pre s x → LAll CrLok n.laz →
-    nock (C kerfBat (C (C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun)) (compCore (M.g s) x ctx))) kerfBat
-      = (kf n s).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun (M.g p.2) (M.out p.2 x))
 
 /-- **The `+kerf` branch** (`cr6K0`, `cr6K1`), on any run state: `+kerf` of the goal, the state put
 back, then `$` again on the goal `[%next (lazy-from-need this+pro) ~ out]`, given the link of that

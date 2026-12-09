@@ -47,7 +47,7 @@ FILES = [
     ('CompRunRRes', 'CompRunRNRes', set(), 37),
     ('CompRunRLeaf', 'CompRunRNLeaf', set(), 11),
     ('CompRunRCons', 'CompRunRNCons', set(), 2),
-    ('CompRunRFive', 'CompRunRNFive', set(), 15),
+    ('CompRunRFive', 'CompRunRNFive', set(), 5),
     ('CompRunRTen', 'CompRunRNTen', set(), 5),
     ('CompRunRSixS', 'CompRunRNSixS', set(), None),
     ('CompRunRSixN', 'CompRunRNSixN', set(), None),
@@ -57,7 +57,7 @@ FILES = [
     ('CompRunTBase', 'CompRunTNBase', set(), 2),
     ('CompRunTLeaf', 'CompRunTNLeaf', set(), 6),
     ('CompRunTCons', 'CompRunTNCons', set(), 2),
-    ('CompRunTFive', 'CompRunTNFive', set(), 13),
+    ('CompRunTFive', 'CompRunTNFive', set(), 5),
     ('CompRunTTen', 'CompRunTNTen', set(), 2),
     ('CompRunTSixAll', 'CompRunTNSixAll', set(), None),
 ]

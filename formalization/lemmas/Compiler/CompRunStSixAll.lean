@@ -283,12 +283,6 @@ theorem res_sixNextForkM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGo
 
 /-! ## The case -/
 
-/-- **What `+kerf` returns** for a model `kf` on `M` (`kerf_inv` at `MT`). -/
-def KerfRes (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) : Prop :=
-  ∀ (s s' : M.σ) (n : NextL CSet) (out pro : Nat), kf n s = some ((out, pro), s') →
-    out = (M.g s).bo ∧ (M.g s).re ≤ pro ∧ pro < (M.g s').re ∧ (M.g s).bo < (M.g s').bo ∧
-      (M.g s').drop = (M.g s).drop
-
 /-- **The link of the test of `+kerf`** (`cr6TK`) for a test `tst` that reads the state. -/
 def KerfTestAt (M : RunSt) (tst : Lazy CSet → M.σ → Bool) (ctx : Noun) (p q r : Nomm) : Prop :=
   ∀ (x : GenRest) (s : M.σ) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (mono sup LEP : Noun), M.pre s x →

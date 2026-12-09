@@ -12,8 +12,8 @@ under `%next`), the parts that read `soft.gen` as parameters; here those paramet
 `%6` is the text of the models (`hR`, the model equation):
 
 * the parts at `MT`: `sixTailT_at`, `sixTailT_res` (the tail `sixTail`: `cr6s_tail`, `six_tail_res`),
-  `kerfTestT_at` (the test `kerfTest`: `cr6tk_eq`), `kerfT_at`, `kerfT_res` (`+kerf`: `comp_kerf_all`,
-  `kerf_inv`), `lazyShutT_at`, `lazyShutT_res` (`+lazy-shut`: `comp_lazy_shut`, `lazyShut_inv`);
+  `kerfTestT_at` (the test `kerfTest`: `cr6tk_eq`), `lazyShutT_at`, `lazyShutT_res` (`+lazy-shut`:
+  `comp_lazy_shut`, `lazyShut_inv`); `+kerf` at `MT` (`kerfT_at`, `kerfT_res`) is in `CompRunStInd.lean`;
 * `sixNextSimpleC_eqT`, `sixNextForkC_eqT`, **`sixNextLC_eqT`**: the text `sixNextLC` of the models is
   `sixNextM` at `MT`;
 * `sixT`: the case of the models (`sixNextLC` under `%next`, `sixM` at `MT` under `%done` and `%pick`);
@@ -48,18 +48,6 @@ theorem sixTailT_res : SixTailRes MT sixTail :=
 theorem kerfTestT_at (h7 : slot? 7 ctx = some compK) (p q r : Nomm) :
     KerfTestAt MT (fun laz _ => kerfTest q r laz) ctx p q r :=
   fun x g laz th region mono sup LEP hx => cr6tk_eq h7 p q r laz th region x hx g mono sup LEP
-
-/-- **`+kerf` at a rest with no soft key is `kerf`** (`comp_kerf_all`). -/
-theorem kerfT_at (h7 : slot? 7 ctx = some compK) : KerfAt MT kerf ctx := by
-  intro x g n hx hl
-  obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
-  exact comp_kerf_all hc hl' hm x g n (walk_mdP hx g.bo hl)
-
-/-- **What `kerf` returns** (`kerf_inv`). -/
-theorem kerfT_res : KerfRes MT kerf := by
-  intro g g' n out pro h
-  obtain ⟨laz, th⟩ := n
-  exact kerf_inv h
 
 /-- **`+lazy-shut` at a rest with no soft key is `lazyShut`** (`comp_lazy_shut`). -/
 theorem lazyShutT_at (h7 : slot? 7 ctx = some compK) : LazyShutAt MT lazyShut ctx :=

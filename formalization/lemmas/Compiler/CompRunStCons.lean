@@ -35,10 +35,6 @@ variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
 
 /-! ## The result of the cons case on `M` -/
 
-/-- What the run function of a part returns from a goal with the invariant (`PartM.res`). -/
-def ResM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) : Prop :=
-  ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
-
 /-- **The result of the tail** (`consTailM`, shared by cons and `%10`): from needs `hed`, `tel`
 with the invariant and no register twice, a goal with the invariant whose registers are theirs or
 fresh. -/

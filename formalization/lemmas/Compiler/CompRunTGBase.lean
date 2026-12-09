@@ -404,19 +404,6 @@ theorem res_n10RG {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {r
     · exact Or.inl (by omega)
   · exact Or.inl (by omega)
 
-/-- The model of the indirect call from `+kerf` on, with `+past` on the
-empty code table. -/
-noncomputable def cr2KfMLRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (region : List Nat) (nex : NextL CSet) :
-    CM (TreapMap mugF) (NextL CSet) := do
-  let (out, pro) ← kerf nex
-  let rSub ← re
-  let rFol ← re
-  let o ← emit ⟨[], [Pole.nok rSub rFol pro], Termin.hop (jmp0 out)⟩
-  let nexF ← runLCMR env true msup q (CGoal.toL (CGoal.next (lazyReg rFol) (jmp0 o))) region
-  let nexF ← pastL env.cod nexF p region
-  let nexS ← runLCMR env true msup p (CGoal.toL (CGoal.next (lazyReg rSub) nexF.th)) region
-  copyL nexS nexF.laz
-
 theorem runLC_n10RG (env : CallEnv) (msup : Option Nomm) (a : Nat) (v q : Nomm) (goal : CGoalL CSet)
     (region : List Nat) :
     (runLCMR env true msup (Nomm.n10 a v q) goal region : CM (TreapMap mugF) (NextL CSet)) = (do
