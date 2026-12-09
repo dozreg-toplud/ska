@@ -1,5 +1,6 @@
 import lemmas.Ska.RunTotal
 import lemmas.Ska.RawInvCLPair
+import lemmas.Ska.ForkWalk
 
 /-!
 # The body frame of the composite steps (track W26; track W27b)
@@ -21,10 +22,11 @@ Here, as partial correctness (`FB`, no precondition; the written labels are in t
 * `frB_walkLazy`, `fb_walkLazy`: a walk whose gate has the frame at every node has it.
 * The need steps: `fb_must`, `fb_splitNeed` / `fb_splitSure` / `fb_intoLoop` / `fb_intoSure` /
   `fb_crashNeed` / `fb_medeLoop` (at their block), `fb_copyNeed`, `fb_needOrdAllocRegs`,
-  `fb_forkNeedGo` (no block), `fb_forkNeed`, `fb_forkSure` (at the two kids).
-* The walks (mutual, as `qm_copyLazyL`): `fb_splitLoop`, `fb_intoLoopL`, `fb_copyLazyL`, `fb_forkLoop`
-  and their fork / bond loops: at the root and at the tree's entries (`fb_forkLoop`: at the kids, the
-  tree's entries, and labels it makes).
+  `fb_forkSure` (at the two kids).
+* The walks (mutual, as `qm_copyLazyL`): `fb_splitLoop`, `fb_intoLoopL`, `fb_copyLazyL` and their fork /
+  bond loops: at the root and at the tree's entries.  `fb_forkLoop`, `fb_forkForks`, `fb_forkBonds`, `fb_forkSure`,
+  `fb_forkL` (at the kids, the tree's entries, and labels it makes) are instances (`fb_forkSteps`) of the one walk
+  of `+fork`'s loops, `Ska/ForkWalk.lean` (track M12; `fb_entries_mk` / `_fork` / `_bond` moved there).
 * The arms: `fb_splitL`, `fb_intoL`, `fb_copyL` (at the need's entries), `fb_kern` (at its block and
   the entries), `fb_kerf`, `fb_lazyShut`, `fb_medeL`, `fb_collapseGate` (at its node), `fb_forkL`
   (at the entries), and off ANY set: `fb_pastL`, `fb_pastIfL`, `fb_lazyBound`, `fb_simpleNextL`,
@@ -151,63 +153,32 @@ theorem fb_needOrdAllocRegs : ∀ (ord : NeedOrd), FB E (needOrdAllocRegs ord : 
     exact FB.bind' FB.re' fun _ => FB.bind' (fb_needOrdAllocRegs p) fun _ => FB.bind' (fb_needOrdAllocRegs q) fun _ =>
       FB.ite' _ FB.crash (FB.pure' _)
 
-theorem fb_forkNeedGo : ∀ (ned : Need), FB E (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by rw [forkNeedGo]; exact FB.pure' _
-  | Need.this _ => by rw [forkNeedGo]; exact FB.bind' FB.re' fun _ => FB.bind' FB.re' fun _ => FB.pure' _
-  | Need.pair p q => by
-    rw [forkNeedGo]
-    refine FB.bind' (fb_forkNeedGo p) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine FB.bind' (fb_forkNeedGo q) fun y => ?_
-    rcases y with ⟨t0, t1⟩
-    exact FB.pure' _
-  | Need.both _ h t => by
-    rw [forkNeedGo]
-    refine FB.bind' FB.re' fun _ => FB.bind' FB.re' fun _ => FB.bind' (fb_forkNeedGo h) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine FB.bind' (fb_forkNeedGo t) fun y => ?_
-    rcases y with ⟨t0, t1⟩
-    exact FB.pure' _
-
-/-- `+fork-need` writes its two kids `o0`, `o1` (labels of `+oo`, with no block) and a fresh join. -/
-theorem fb_forkNeed {o o0 o1 : Nat} (ned : Need) (h0 : E o0) (h1 : E o1) :
-    FB E (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  unfold forkNeed
-  refine FB.bind' (fb_forkNeedGo ned) fun x => ?_
-  rcases x with ⟨n0, n1⟩
-  exact FB.bind' (FB.emit' _) fun _ => FB.bind' (FB.emir' _ h0) fun _ => FB.bind' (FB.emir' _ h1) fun _ => FB.pure' _
+/-- **`FB` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`): its loops are instances of the
+one walk `fw_forkLoop`. -/
+theorem fb_forkSteps : ForkSteps (S := S) (Map := Map) (fun E _ m => FB E m) (fun _ => True) (fun _ => True) where
+  mono := fun h hE => h.mono hE
+  pure := fun a => FB.pure' a
+  bind := fun hm hf => FB.bind' hm hf
+  ooF := fun hf => FB.ooF hf
+  fail := FB.fail
+  re := FB.re'
+  copyTag := fun _ h => FB.copyTag' h
+  proxy := fun r o => FB.proxy' r o
+  join := fun _ _ => FB.emit' _
+  kid := fun _ _ h => FB.emir' _ h
+  brz := fun _ _ _ => FB.emit' _
+  insertHop := fun _ ha h2 => FB.insertHop' ha h2
+  tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
 theorem fb_forkSure {o o0 o1 : Nat} (sur : Sure S) (h0 : E o0) (h1 : E o1) :
-    FB E (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  refine FB.bind' (fb_forkNeed _ h0 h1) fun x => ?_
-  rcases x with ⟨n0, n1⟩
-  exact FB.pure' _
+    FB E (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (fb_forkSteps (S := S)).toNeedSteps sur trivial h0 h1
 
 end Need
 
 /-! ## The walks over lazy needs (track W27b): each writes at its root and at the tree's entries -/
 
 section Loops
-
-theorem fb_entries_mk {E : Nat → Prop} {s : Sure S} {f : List (ForkE S)} {b : List (Nat × Lazy S)}
-    (he : ∀ e ∈ entries (mk s f b), E e.1) :
-    (∀ e ∈ forkEntries f, E e.1) ∧ ∀ e ∈ bondEntries b, E e.1 :=
-  ⟨fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inr h),
-    fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inl h)⟩
-
-theorem fb_entries_fork {E : Nat → Prop} {oy on : Nat} {y n : Lazy S} {rest : List (ForkE S)}
-    (h : ∀ e ∈ forkEntries (((oy, y), (on, n)) :: rest), E e.1) :
-    (E oy ∧ ∀ e ∈ entries y, E e.1) ∧ (E on ∧ ∀ e ∈ entries n, E e.1) ∧ ∀ e ∈ forkEntries rest, E e.1 :=
-  ⟨⟨h (oy, y) (by simp [forkEntries]), fun e he => h e (by simp [forkEntries, he])⟩,
-    ⟨h (on, n) (by simp [forkEntries]), fun e he => h e (by simp [forkEntries, he])⟩,
-    fun e he => h e (by simp [forkEntries, he])⟩
-
-theorem fb_entries_bond {E : Nat → Prop} {o : Nat} {l : Lazy S} {rest : List (Nat × Lazy S)}
-    (h : ∀ e ∈ bondEntries ((o, l) :: rest), E e.1) :
-    (E o ∧ ∀ e ∈ entries l, E e.1) ∧ ∀ e ∈ bondEntries rest, E e.1 :=
-  ⟨⟨h (o, l) (by simp [bondEntries]), fun e he => h e (by simp [bondEntries, he])⟩,
-    fun e he => h e (by simp [bondEntries, he])⟩
 
 variable {E : Nat → Prop}
 
@@ -338,61 +309,19 @@ theorem fb_mergeBonds (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S
     · exact FB.bind' (fb_copyLazyL ob l _ ho hl) fun _ => FB.pure' _
 end
 
-mutual
 /-- `+fork`'s loop writes its kids `o0`, `o1`, re-points the tree's entries (`+insert-hop`), and
-writes and tags only labels it makes. -/
+writes and tags only labels it makes (the walk `fw_forkLoop`). -/
 theorem fb_forkLoop (rc : Nat) : ∀ (l : Lazy S) (E : Nat → Prop) (o o0 o1 : Nat), E o0 → E o1 →
-    (∀ e ∈ entries l, E e.1) → FB E (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
-  | mk sur fk bd, E, o, o0, o1, h0, h1, he => by
-    rw [forkLoop]
-    obtain ⟨hf, hb⟩ := fb_entries_mk he
-    refine FB.bind' (fb_forkSure sur h0 h1) fun x => ?_
-    rcases x with ⟨s0, s1⟩
-    refine FB.bind' (fb_forkForks rc fk E hf) fun x => ?_
-    rcases x with ⟨f0, f1⟩
-    refine FB.bind' (fb_forkBonds rc bd E hb) fun x => ?_
-    rcases x with ⟨b0, b1⟩
-    exact FB.pure' _
+    (∀ e ∈ entries l, E e.1) → FB E (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) :=
+  fun l E o o0 o1 h0 h1 he => fw_forkLoop fb_forkSteps rc l E o o0 o1 h0 h1 he trivial
 
 theorem fb_forkForks (rc : Nat) : ∀ (l : List (ForkE S)) (E : Nat → Prop), (∀ e ∈ forkEntries l, E e.1) →
-    FB E (forkForks rc l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [], E, _ => by rw [forkForks]; exact FB.pure' _
-  | ((oy, y), (on, n)) :: rest, E, h => by
-    rw [forkForks]
-    obtain ⟨⟨hy, hy'⟩, ⟨hn, hn'⟩, hr⟩ := fb_entries_fork h
-    refine FB.ooF fun o0ky => FB.ooF fun o1ky => FB.ooF fun o0kn => FB.ooF fun o1kn => FB.ooF fun oi2y =>
-      FB.ooF fun oi2n => ?_
-    refine FB.bind' (FB.copyTag' (by simp)) fun _ => FB.bind' (FB.copyTag' (by simp)) fun _ => ?_
-    refine FB.bind' (fb_forkLoop rc y _ oi2y o0ky o1ky (by simp) (by simp) fun e he => by simp [hy' e he])
-      fun x => ?_
-    rcases x with ⟨ly0, ly1⟩
-    refine FB.bind' (fb_forkLoop rc n _ oi2n o0kn o1kn (by simp) (by simp) fun e he => by simp [hn' e he])
-      fun x => ?_
-    rcases x with ⟨ln0, ln1⟩
-    refine FB.bind' (FB.proxy' _ _) fun _ => FB.bind' (FB.proxy' _ _) fun _ => FB.bind' (FB.emit' _) fun _ =>
-      FB.bind' (FB.emit' _) fun _ => ?_
-    refine FB.bind' (FB.insertHop' (by simp [hy]) (by simp)) fun _ =>
-      FB.bind' (FB.insertHop' (by simp [hn]) (by simp)) fun _ => ?_
-    refine FB.bind' ((fb_forkForks rc rest E hr).mono fun x hx => by simp [hx]) fun x => ?_
-    rcases x with ⟨r0, r1⟩
-    exact FB.pure' _
+    FB E (forkForks rc l : CM Map (List (ForkE S) × List (ForkE S))) :=
+  fun l E h => fw_forkForks fb_forkSteps rc l E h fun _ _ => ⟨trivial, trivial⟩
 
 theorem fb_forkBonds (rc : Nat) : ∀ (l : List (Nat × Lazy S)) (E : Nat → Prop), (∀ e ∈ bondEntries l, E e.1) →
-    FB E (forkBonds rc l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [], E, _ => by rw [forkBonds]; exact FB.pure' _
-  | (ob, lb) :: rest, E, h => by
-    rw [forkBonds]
-    obtain ⟨⟨ho, hl⟩, hr⟩ := fb_entries_bond h
-    refine FB.ooF fun o0k => FB.ooF fun o1k => FB.ooF fun oi2 => ?_
-    refine FB.bind' (FB.copyTag' (by simp)) fun _ => ?_
-    refine FB.bind' (fb_forkLoop rc lb _ oi2 o0k o1k (by simp) (by simp) fun e he => by simp [hl e he]) fun x => ?_
-    rcases x with ⟨l0, l1⟩
-    refine FB.bind' (FB.proxy' _ _) fun _ => FB.bind' (FB.emit' _) fun _ => ?_
-    refine FB.bind' (FB.insertHop' (by simp [ho]) (by simp)) fun _ => ?_
-    refine FB.bind' ((fb_forkBonds rc rest E hr).mono fun x hx => by simp [hx]) fun x => ?_
-    rcases x with ⟨r0, r1⟩
-    exact FB.pure' _
-end
+    FB E (forkBonds rc l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) :=
+  fun l E h => fw_forkBonds fb_forkSteps rc l E h fun _ _ => trivial
 
 end Loops
 
@@ -498,12 +427,7 @@ theorem fb_collapseGate {r o oLaz : Nat} {sur : Sure S} (ho : E oLaz) :
 
 /-- `+fork` writes its two fresh kids, re-points the need's entries, and makes the rest. -/
 theorem fb_forkL {nex : NextL S} {rc : Nat} (he : ∀ e ∈ entries nex.laz, E e.1) :
-    FB E (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  refine FB.ooF fun o0 => FB.ooF fun o1 => FB.ite' _ FB.fail ?_
-  refine FB.bind' (fb_forkLoop rc _ _ _ _ _ (by simp) (by simp) fun e h => by simp [he e h]) fun x => ?_
-  rcases x with ⟨l0, l1⟩
-  exact FB.pure' _
+    FB E (forkL nex rc : CM Map (NextL S × NextL S)) := fw_forkL fb_forkSteps he trivial
 
 theorem fb_sectStep {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} (acc : SectAcc Map) (k : Nat) :
     FB E (sectStep rid yes made acc k : CM Map (SectAcc Map)) :=
