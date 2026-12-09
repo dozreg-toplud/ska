@@ -25,8 +25,8 @@ with its thread.  Each returns, as a step of `Up`:
   block hopping to `o0`, `o1`) the chains still end.  `sixSimpleT` puts the pieces together
   (`Up.cond`).  Track M49: **`forkL_ret`**, the whole `+fork` as a step of `Up`, is read off the
   exact spec (`forkLoop_specX`, `Ska/ForkSpec.lean`) and a light walk: `TK` (the mode, the
-  counters, the tags and the good labels `Lab` kept) on `oo_tk`, `copyTag_tk`, `emit_tk`, `emir_tk`,
-  `proxy_tk`, `insertHop_tk`, `forkSure_tk`, and the mutual `forkLoop_tk` / `forkForks_tk` /
+  counters, the tags and the good labels `Lab` kept) on `oo_tk`, `copyTag_tk`, `emit_tk`,
+  `proxy_tk`, `insertHop_tk`, `forkSure_tk` (track M53: read off `forkNeedGo_run`), and the mutual `forkLoop_tk` / `forkForks_tk` /
   `forkBonds_tk` (the run returns, the good needs, new tags only at new labels).
   `gx_gen0`.
 * Track W15: `NoInto g x` (no block leads to `x`; in `RunTotal.lean` since the merge with L1), `StraightAt g o` (what `+to-straight` asks of a
@@ -718,18 +718,6 @@ theorem emit_tk (b : Blob) {g : Gen Map} (hd : g.drop = false) (π : Nat → Nat
     obtain ⟨c, e, hc⟩ := h.2.2.2
     exact ⟨c, by simp [Gen.emitted, hd, HoonMap.get_put, Nat.ne_of_lt h.2.2.1, e], hc⟩, fun _ _ => rfl⟩, rfl, rfl⟩
 
-theorem emir_tk {g : Gen Map} (hd : g.drop = false) (o : Nat) {b : Blob} (hb : b.par = [] ∧ ∃ t, b.fin = Termin.hop t)
-    (π : Nat → Nat) : Ret (emir o b : CM Map Unit) g fun _ g' =>
-      TK g π g' π ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ HopB g' o ∧
-        ∀ x, x ≠ o → HoonMap.get g'.blocks x = HoonMap.get g.blocks x := by
-  refine ⟨(), { g with blocks := HoonMap.put g.blocks o b }, by simp [emir, hd], ⟨rfl, Nat.le_refl _, Nat.le_refl _,
-    fun _ h => h, fun x h => ?_, fun _ _ => rfl⟩, rfl, rfl, ⟨b, by simp [HoonMap.get_put], hb⟩,
-    fun x hx => by simp [HoonMap.get_put, hx]⟩
-  by_cases hx : x = o
-  · subst hx; exact ⟨b, by simp [HoonMap.get_put], hb⟩
-  · obtain ⟨c, ec, hc⟩ := h.2.2.2
-    exact ⟨c, by simp [HoonMap.get_put, hx, ec], hc⟩
-
 theorem proxy_tk {g : Gen Map} (hd : g.drop = false) {o : Nat} (ht : HasT g o) (r : Nat) (π : Nat → Nat) :
     Ret (proxy r o : CM Map Nat) g fun _ g' => TK g π g' π ∧ g'.bo = g.bo ∧ g'.tags = g.tags := by
   obtain ⟨t, et⟩ := Option.isSome_iff_exists.mp ht
@@ -750,32 +738,22 @@ theorem insertHop_tk {g : Gen Map} (hd : g.drop = false) {a : Nat} (ha : HopB g 
     · exact ⟨_, rfl, rfl, _, hf⟩
     · exact h.2.2.2
 
+/-- **`+fork-sure` returns** and keeps the label facts (track M53: the end state read off `forkNeedGo_run`, the
+join at `g.bo` and the two kids put over it). -/
 theorem forkSure_tk {g : Gen Map} (hd : g.drop = false) {sur : Sure S} (hl : LokOK sur) (o o0 o1 : Nat)
     (π : Nat → Nat) : Ret (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g fun p g' =>
       TK g π g' π ∧ SOK g'.re p.1 ∧ SOK g'.re p.2 ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags ∧ HopB g' o0 ∧
         HopB g' o1 := by
-  unfold forkSure
-  refine Ret.bind (Q := fun p g' => TK g π g' π ∧ NB g'.re p.1 ∧ NB g'.re p.2 ∧ g'.bo = g.bo + 1 ∧
-    g'.tags = g.tags ∧ HopB g' o0 ∧ HopB g' o1) ?_ fun x g' h => ?_
-  · unfold forkNeed
-    refine Ret.bind (forkNeedGo_ret sur.ned g) fun x g1 h1 => ?_
-    obtain ⟨m0, m1⟩ := x
-    obtain ⟨⟨k, rfl, hk⟩, nb0, nb1, -, -⟩ := h1
-    refine Ret.bind (emit_tk (g := { g with re := k }) _ hd π) fun barg g2 h2 => ?_
-    obtain ⟨rfl, w2, bo2, t2⟩ := h2
-    refine Ret.bind (emir_tk (w2.drop.trans hd) o0 ⟨rfl, _, rfl⟩ π) fun _ g3 h3 => ?_
-    obtain ⟨w3, bo3, t3, hb3, -⟩ := h3
-    refine Ret.bind (emir_tk ((w2.trans w3).drop.trans hd) o1 ⟨rfl, _, rfl⟩ π) fun _ g4 h4 => ?_
-    obtain ⟨w4, bo4, t4, hb4, n4⟩ := h4
-    have w := ((TK.same (g := g) (g' := { g with re := k }) π rfl hk (Nat.le_refl _) rfl rfl).trans w2).trans (w3.trans w4)
-    have r24 := (w2.trans (w3.trans w4)).re
-    refine Ret.pure ⟨w, nb0.mono r24, nb1.mono r24, by rw [bo4, bo3, bo2], by rw [t4, t3, t2], ?_, hb4⟩
-    by_cases h : o0 = o1
-    · subst h; exact hb4
-    · obtain ⟨c, ec, hc⟩ := hb3
-      exact ⟨c, by rw [n4 o0 h]; exact ec, hc⟩
-  · obtain ⟨m0, m1⟩ := x
-    exact Ret.pure ⟨h.1, ⟨hl, h.2.1⟩, ⟨hl, h.2.2.1⟩, h.2.2.2⟩
+  obtain ⟨n0, n1, e, -, -, f⟩ := forkNeedGo_run sur.ned g
+  apply Ret.of_some
+  · simp only [forkSure, forkNeed, bind_apply, e, Option.bind_some]
+    simp only [emit_apply, emir, Gen.emitted, hd, if_false, Bool.false_eq_true, Option.bind_some, pure_apply]; rfl
+  refine ⟨⟨hd.symm, Nat.le_add_right _ _, Nat.le_succ _, fun _ h => h, fun x hx => ?_, fun _ _ => rfl⟩,
+    ⟨hl, fun r h => (f.2 r (List.mem_append_left _ ((mem_flatten _ _).2 h))).2⟩,
+    ⟨hl, fun r h => (f.2 r (List.mem_append_right _ ((mem_flatten _ _).2 h))).2⟩, rfl, rfl, ?_, ?_⟩
+  all_goals unfold HopB; simp only [HoonMap.get_put, ↓reduceIte]
+  all_goals repeat' split
+  all_goals first | exact ⟨_, rfl, rfl, _, rfl⟩ | omega | (have := hx.2.2.1; omega) | exact hx.2.2.2
 
 section Fork
 variable (rc : Nat)
