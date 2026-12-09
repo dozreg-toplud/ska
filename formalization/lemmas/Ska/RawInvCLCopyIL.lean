@@ -179,13 +179,9 @@ theorem cn_count : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x :
       simp only [flattenNeed, List.count_append, List.count_cons, List.count_nil] at this ⊢
       omega
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨n1, e1, l1, c1⟩ := ihp hr _ g g1 _ h1
-      obtain ⟨n2, e2, l2, c2⟩ := ihq tr _ g1 g2 _ h2
+      obtain ⟨n2, e2, l2, c2⟩ := ihq tr _ g1 g' _ h2
       dsimp only at e1 e2 c1 c2
       refine ⟨n2 ++ n1, by rw [e2, e1, List.append_assoc], Nat.le_trans l1 l2, fun y => ?_⟩
       have a1 := c1 y
@@ -194,13 +190,9 @@ theorem cn_count : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x :
       simp only [flattenNeed, defsOf_append, List.count_append, List.count_cons] at a1 a2 ⊢
       omega
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨n1, e1, l1, c1⟩ := ihp pr _ g g1 _ h1
-      obtain ⟨n2, e2, l2, c2⟩ := ihq qr _ g1 g2 _ h2
+      obtain ⟨n2, e2, l2, c2⟩ := ihq qr _ g1 g' _ h2
       dsimp only at e1 e2 c1 c2
       refine ⟨n2 ++ n1, by rw [e2, e1, List.append_assoc], Nat.le_trans l1 l2, fun y => ?_⟩
       have a1 := c1 y
@@ -226,13 +218,9 @@ theorem cn_count : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x :
       refine ⟨[Pole.mov rl rr], rfl, Nat.le_refl _, fun y => ?_⟩
       rw [defsOf_mov]; simp only [flattenNeed, List.count_append, List.count_cons, List.count_nil]; omega
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨n1, e1, l1, c1⟩ := ihh hr _ g g1 _ h1
-      obtain ⟨n2, e2, l2, c2⟩ := iht tr _ g1 g2 _ h2
+      obtain ⟨n2, e2, l2, c2⟩ := iht tr _ g1 g' _ h2
       dsimp only at e1 e2 c1 c2
       refine ⟨n2 ++ n1 ++ [Pole.mov x' rl], by rw [e2, e1]; simp, Nat.le_trans l1 l2, fun y => ?_⟩
       have a1 := c1 y
@@ -242,23 +230,15 @@ theorem cn_count : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x :
         List.count_nil] at a1 a2 ⊢
       omega
     | pair p q =>
-      simp only [copyNeed] at h
-      obtain ⟨x0, g0', h0, h⟩ := bind_some h
-      rw [re_apply] at h0
-      simp only [Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨n1, e1, l1, c1⟩ := ihh p _ _ g1 _ h1
-      obtain ⟨n2, e2, l2, c2⟩ := iht q _ g1 g2 _ h2
+      obtain ⟨n2, e2, l2, c2⟩ := iht q _ g1 g' _ h2
       dsimp only at e1 e2 c1 c2 l1
       refine ⟨n2 ++ n1 ++ [Pole.mov g.re rl], by rw [e2, e1]; simp, by omega, fun y => ?_⟩
       have a1 := c1 y
       have a2 := c2 y
       have f := fr_add l1 l2 y
-      have f0 := fr_add (a := g.re) (b := g.re + 1) (c := g2.re) (by omega) (by omega) y
+      have f0 := fr_add (a := g.re) (b := g.re + 1) (c := g'.re) (by omega) (by omega) y
       have s0 := fr_self g.re y
       simp only [flattenNeed, defsOf_append, defsOf_mov, List.count_append, List.count_cons,
         List.count_nil] at a1 a2 s0 ⊢

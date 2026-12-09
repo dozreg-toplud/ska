@@ -284,21 +284,13 @@ theorem copyNeed_regsA {P : Nat → Prop} : ∀ (a b : Need) (ops : List Pole) (
       obtain ⟨rfl, rfl⟩ := h
       exact regsIn_mov (hm _ (Nat.le_refl _)) (hb rr rfl) hA
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       exact ihq _ _ _ _ (a2, o2) h2 (ple_trans hm c1.le) (fun y hy => ha y (Or.inr hy))
         (fun y hy => hb y (Or.inr hy))
         (ihp _ _ _ _ _ h1 hm (fun y hy => ha y (Or.inl hy)) (fun y hy => hb y (Or.inl hy)) hA)
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       exact ihq _ _ _ _ (a2, o2) h2 (ple_trans hm c1.le) (fun y hy => ha y (Or.inr hy))
         (fun y hy => hb y (Or.inr (Or.inr hy)))
@@ -314,14 +306,7 @@ theorem copyNeed_regsA {P : Nat → Prop} : ∀ (a b : Need) (ops : List Pole) (
       simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h; exact regsIn_mov hrl (hb rr rfl) hA
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       have hm1 : Ple P (g.re + 1) := ple_trans hm (Nat.le_succ _)
       exact iht _ _ _ _ (a2, o2) h2 (ple_trans hm1 c1.le) (fun y hy => ha y (Or.inr (Or.inr hy)))
@@ -329,11 +314,7 @@ theorem copyNeed_regsA {P : Nat → Prop} : ∀ (a b : Need) (ops : List Pole) (
         (ihh _ _ _ _ _ h1 hm1 (fun y hy => ha y (Or.inr (Or.inl hy))) (fun y hy => hb y (Or.inl hy))
           (regsIn_mov (hm _ (Nat.le_refl _)) hrl hA))
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       exact iht _ _ _ _ (a2, o2) h2 (ple_trans hm c1.le) (fun y hy => ha y (Or.inr (Or.inr hy)))
         (fun y hy => hb y (Or.inr (Or.inr hy)))

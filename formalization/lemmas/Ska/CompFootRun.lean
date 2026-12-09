@@ -482,11 +482,7 @@ theorem wr_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
       · exact ab rr (Or.inr e) rfl
     | pair pr qr =>
       obtain ⟨dpr, dqr, apr⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨l1, m1⟩ := copyNeed_mem h1 (Nat.le_refl _)
       obtain ⟨_, m2⟩ := copyNeed_mem h2 l1
       obtain ⟨A1, e1, w1⟩ := ihp _ _ _ _ _ h1 ⟨dpl, dpr, fun y hy => ab y (Or.inl hy) ∘ Or.inl⟩
@@ -504,11 +500,7 @@ theorem wr_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
       · exact apr y e e'
     | both xr hr tr =>
       obtain ⟨dhr, dtr, aht, nh, nt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨l1, m1⟩ := copyNeed_mem h1 (Nat.le_refl _)
       obtain ⟨_, m2⟩ := copyNeed_mem h2 l1
       obtain ⟨A1, e1, w1⟩ := ihp _ _ _ _ _ h1 ⟨dpl, dhr, fun y hy => ab y (Or.inl hy) ∘ Or.inr ∘ Or.inl⟩
@@ -542,14 +534,7 @@ theorem wr_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
       exact ⟨[Pole.mov rl rr], rfl, opsWr_mov ⟨Or.inr rfl, fun e => ab rr e rfl⟩⟩
     | pair pr qr =>
       obtain ⟨dpr, dqr, apr⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       have s : ∀ y, y < g.re → y < g.re + 1 := fun _ e => Nat.lt_succ_of_lt e
       obtain ⟨l1, m1⟩ := copyNeed_mem h1 (lo := g.re) (Nat.le_succ _)
       obtain ⟨_, m2⟩ := copyNeed_mem h2 (lo := g.re) (Nat.le_trans (Nat.le_succ _) l1)
@@ -575,11 +560,7 @@ theorem wr_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
         · have := e.elim (fun e => ha _ (Or.inr (Or.inr e))) (fun e => hb _ (Or.inr e)); omega
     | both xr hr tr =>
       obtain ⟨dhr, dtr, aht, nh, nt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨l1, m1⟩ := copyNeed_mem h1 (Nat.le_refl _)
       obtain ⟨_, m2⟩ := copyNeed_mem h2 l1
       obtain ⟨A1, e1, w1⟩ := ihh _ _ _ _ _ h1 ⟨dhl, dhr, fun y hy => ab y (Or.inr (Or.inl hy)) ∘ Or.inr ∘ Or.inl⟩

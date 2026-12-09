@@ -225,22 +225,14 @@ theorem oa_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
         Prod.mk.injEq] at h
       rw [← h.1]; exact ⟨ha, by simp⟩
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.1]
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       have i1 := ihp _ _ _ _ _ h1 ha.1 hb.1
       have i2 := ihq _ _ _ _ _ h2 ha.2.1 hb.2.1
       refine ⟨oa_consNeed i1.1 i2.1, fun e => ?_⟩
       obtain ⟨e1, e2⟩ := consNeed_eq_none e
       exact absurd ⟨needToOrd_eq_none.2 (i1.2 e1).1, needToOrd_eq_none.2 (i2.2 e2).1⟩ ha.2.2
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.1]
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       have i1 := ihp _ _ _ _ _ h1 ha.1 hb.1
       have i2 := ihq _ _ _ _ _ h2 ha.2.1 hb.2.1
       exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩
@@ -254,23 +246,12 @@ theorem oa_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x : N
       simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       rw [← h.1]; exact ⟨ha, by simp⟩
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.1]
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       have i1 := ihh _ _ _ _ _ h1 ha.1 hb.1
       have i2 := iht _ _ _ _ _ h2 ha.2.1 hb.2.1
       exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.1]
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       have i1 := ihh _ _ _ _ _ h1 ha.1 hb.1
       have i2 := iht _ _ _ _ _ h2 ha.2.1 hb.2.1
       exact ⟨⟨i1.1, i2.1, oa_copy_ne ha.2.2 i1.2 i2.2⟩, by simp⟩

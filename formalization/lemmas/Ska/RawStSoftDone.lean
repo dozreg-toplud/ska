@@ -413,29 +413,11 @@ theorem monoTryLoop_bo (fail : Nat) : ∀ (ned : Need) (r o : Nat) {g g' : Comp.
     · cases e
     · obtain ⟨-, rfl⟩ := emit_lab e; exact Nat.le_succ _
   | pair hd tl ihh iht =>
-    intro r o g g' x e; simp only [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    obtain ⟨os, g5, e5, e⟩ := bind_some e
-    rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
-    obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    obtain ⟨-, rfl⟩ := emit_lab e5; obtain ⟨-, rfl⟩ := emit_lab e
+    intro r o g g' x e; obtain ⟨ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_pair e
     have := iht _ _ e3; have := ihh _ _ e4
     simp only [emitted_bo] at *; omega
   | both rn hd tl ihh iht =>
-    intro r o g g' x e; simp only [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    split at e
-    · cases e
-    obtain ⟨os, g5, e5, e⟩ := bind_some e
-    rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
-    obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    obtain ⟨-, rfl⟩ := emit_lab e5; obtain ⟨-, rfl⟩ := emit_lab e
+    intro r o g g' x e; obtain ⟨-, ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_both e
     have := iht _ _ e3; have := ihh _ _ e4
     simp only [emitted_bo] at *; omega
 
@@ -488,8 +470,7 @@ theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' :
   induction ned with
   | none =>
     intro r o g g' x B hc Jo Jf e hhi
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none e
     exact ⟨BMove.refl B, Jo⟩
   | this rn =>
     intro r o g g' x B hc Jo Jf e hhi
@@ -502,29 +483,14 @@ theorem bst_monoTryLoop (fail c hi : Nat) : ∀ (ned : Need) (r o : Nat) {g g' :
       exact ⟨M', J'⟩
   | pair hd tl ihh iht =>
     intro r o g g' x B hc Jo Jf e hhi
-    simp only [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    obtain ⟨os, g5, e5, e6⟩ := bind_some e
-    rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
-    obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh rh ot) (iht rt o) e3 e4 e5 e6
+    obtain ⟨ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_pair e
+    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh (g.re + 1) ot) (iht g.re o)
+      e3 e4 (emit_apply _ _) (emit_apply _ _)
   | both rn hd tl ihh iht =>
     intro r o g g' x B hc Jo Jf e hhi
-    simp only [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    by_cases hr : r = rn
-    · rw [if_pos hr] at e; cases e
-    rw [if_neg hr] at e
-    obtain ⟨os, g5, e5, e6⟩ := bind_some e
-    rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
-    obtain ⟨-, rfl⟩ := e1; obtain ⟨-, rfl⟩ := e2
-    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh rh ot) (iht rt o) e3 e4 e5 e6
+    obtain ⟨-, ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_both e
+    exact monoTryStep fail c hi B ((quiet_re _).trans (quiet_re _)) hc Jo Jf hhi (ihh (g.re + 1) ot) (iht g.re o)
+      e3 e4 (emit_apply _ _) (emit_apply _ _)
 
 #check @rg_batch
 #check @arTwo_put

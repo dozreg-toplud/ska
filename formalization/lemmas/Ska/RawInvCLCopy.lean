@@ -132,21 +132,17 @@ theorem copyNeed_dist : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map)
         fun e => by have := na _ (Or.inr e); omega⟩
     | both x' hr tr =>
       obtain ⟨dhr, dtr, aphtr, nxh, nxt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       have xlt := nb x' (Or.inl rfl)
       have D1 := ihp hr _ g g1 _ h1 ⟨dpl, dhr, fun y hy e => ap y (Or.inl hy) (Or.inr (Or.inl e))⟩
         (fun y hy => na y (Or.inl hy)) (fun y hy => nb y (Or.inr (Or.inl hy)))
-      have D2 := ihq tr _ g1 g2 _ h2 ⟨dql, dtr, fun y hy e => ap y (Or.inr hy) (Or.inr (Or.inr e))⟩
+      have D2 := ihq tr _ g1 g' _ h2 ⟨dql, dtr, fun y hy e => ap y (Or.inr hy) (Or.inr (Or.inr e))⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr hy)) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr (Or.inr hy))) l1)
       refine ⟨D1, D2, nmem_apart_parts m1 m2 ?_ ?_ ?_ l1, nmem_out_part m1 xlt
-        (fun e => ap x' (Or.inl e) (Or.inl rfl)) nxh, nmem_out_part (R0 := g.re) (R1 := g2.re) (fun y hy => ?_) xlt
+        (fun e => ap x' (Or.inl e) (Or.inl rfl)) nxh, nmem_out_part (R0 := g.re) (R1 := g'.re) (fun y hy => ?_) xlt
         (fun e => ap x' (Or.inr e) (Or.inl rfl)) nxt⟩
       · rintro y (e | e)
         · exact na y (Or.inl e)
@@ -164,16 +160,12 @@ theorem copyNeed_dist : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map)
         · exact Or.inr ⟨Nat.le_trans l1 h.1, h.2⟩
     | pair pr qr =>
       obtain ⟨dpr, dqr, apr⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       have D1 := ihp pr _ g g1 _ h1 ⟨dpl, dpr, fun y hy e => ap y (Or.inl hy) (Or.inl e)⟩
         (fun y hy => na y (Or.inl hy)) (fun y hy => nb y (Or.inl hy))
-      have D2 := ihq qr _ g1 g2 _ h2 ⟨dql, dqr, fun y hy e => ap y (Or.inr hy) (Or.inr e)⟩
+      have D2 := ihq qr _ g1 g' _ h2 ⟨dql, dqr, fun y hy e => ap y (Or.inr hy) (Or.inr e)⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr hy)) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr hy)) l1)
       refine distinct_consNeed ⟨D1, D2, nmem_apart_parts m1 m2 ?_ ?_ ?_ l1⟩
@@ -201,21 +193,17 @@ theorem copyNeed_dist : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map)
       obtain ⟨rfl, rfl⟩ := h; exact ⟨dhl, dtl, aphtl, nrh, nrt⟩
     | both x' hr tr =>
       obtain ⟨dhr, dtr, aphtr, nxh, nxt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       have xlt := nb x' (Or.inl rfl)
       have D1 := ihh hr _ g g1 _ h1 ⟨dhl, dhr, fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e))⟩
         (fun y hy => na y (Or.inr (Or.inl hy))) (fun y hy => nb y (Or.inr (Or.inl hy)))
-      have D2 := iht tr _ g1 g2 _ h2 ⟨dtl, dtr, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e))⟩
+      have D2 := iht tr _ g1 g' _ h2 ⟨dtl, dtr, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e))⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr (Or.inr hy))) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr (Or.inr hy))) l1)
       refine ⟨D1, D2, nmem_apart_parts m1 m2 ?_ ?_ ?_ l1, nmem_out_part m1 xlt
-        (fun e => ap x' (Or.inr (Or.inl e)) (Or.inl rfl)) nxh, nmem_out_part (R0 := g.re) (R1 := g2.re) (fun y hy => ?_) xlt
+        (fun e => ap x' (Or.inr (Or.inl e)) (Or.inl rfl)) nxh, nmem_out_part (R0 := g.re) (R1 := g'.re) (fun y hy => ?_) xlt
         (fun e => ap x' (Or.inr (Or.inr e)) (Or.inl rfl)) nxt⟩
       · rintro y (e | e)
         · exact na y (Or.inr (Or.inl e))
@@ -233,27 +221,19 @@ theorem copyNeed_dist : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map)
         · exact Or.inr ⟨Nat.le_trans l1 h.1, h.2⟩
     | pair p q =>
       obtain ⟨dp, dq, apq⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨x', g0, h0, h⟩ := bind_some h
-      rw [re_apply] at h0
-      simp only [Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       simp only at l1 m1
       have D1 := ihh p _ _ g1 _ h1 ⟨dhl, dp, fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e)⟩
         (fun y hy => Nat.lt_succ_of_lt (na y (Or.inr (Or.inl hy)))) (fun y hy => Nat.lt_succ_of_lt (nb y (Or.inl hy)))
-      have D2 := iht q _ g1 g2 _ h2 ⟨dtl, dq, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)⟩
+      have D2 := iht q _ g1 g' _ h2 ⟨dtl, dq, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)⟩
         (fun y hy => by have := na y (Or.inr (Or.inr hy)); omega)
         (fun y hy => by have := nb y (Or.inr hy); omega)
       refine ⟨D1, D2, nmem_apart_parts m1 m2 (R0 := g.re + 1) ?_ ?_ ?_ l1,
         nmem_out_part m1 (Nat.lt_succ_self _) (fun e => by have := na _ (Or.inr (Or.inl e)); omega)
           (fun e => by have := nb _ (Or.inl e); omega),
-        nmem_out_part (R0 := g.re + 1) (R1 := g2.re) (fun y hy => ?_) (Nat.lt_succ_self _)
+        nmem_out_part (R0 := g.re + 1) (R1 := g'.re) (fun y hy => ?_) (Nat.lt_succ_self _)
           (fun e => by have := na _ (Or.inr (Or.inr e)); omega) (fun e => by have := nb _ (Or.inr e); omega)⟩
       · rintro y (e | e)
         · have := na y (Or.inr (Or.inl e)); omega

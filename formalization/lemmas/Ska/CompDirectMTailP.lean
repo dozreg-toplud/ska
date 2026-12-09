@@ -191,44 +191,19 @@ theorem monoTryLoop_root {fail : Nat} (ned : Need) (r o : Nat) {g g' : Gen Map} 
     (o' = o ∧ g' = g) ∨ ∃ bk, HoonMap.get g'.blocks o' = some bk ∧ bk.par = [] := by
   cases ned with
   | none =>
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    exact Or.inl ⟨h.1.symm, h.2.symm⟩
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
+    exact Or.inl ⟨rfl, rfl⟩
   | this rn =>
-    simp only [monoTryLoop] at h
-    split at h
-    · exact absurd h (by simp [crashM])
-    rw [emit_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
     exact Or.inr ⟨_, emitted_get_self _ _ hd, rfl⟩
   | pair hn tn =>
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨d1, -, -, -⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, -, -, -⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 d2
     exact Or.inr ⟨_, emitted_get_self _ _ (by simp only [emitted_drop, d2, d1, hd]), rfl⟩
   | both rn hn tn =>
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    split at h
-    · exact absurd h (by simp [crashM])
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨d1, -, -, -⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, -, -, -⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 d2

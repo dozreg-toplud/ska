@@ -79,17 +79,11 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
   induction ned with
   | none =>
     intro r o g g' o' h hd f1 f2 o1 o2
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact ⟨Grow.refl g, rfl, o1, o2, fun _ _ _ _ k h1 h2 => by omega⟩
   | this rn =>
     intro r o g g' o' h hd f1 f2 o1 o2
-    simp only [monoTryLoop] at h
-    split at h
-    · exact absurd h (by simp [crashM])
-    rw [emit_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
     refine ⟨grow_emit (fun j hj => by simp [finJumps, jmp0] at hj; subst hj; exact ⟨o1, o2⟩), rfl,
       by omega, by simp only [emitted_bo]; omega, fun u ur un _ k h1 h2 => ?_⟩
     simp only [emitted_bo] at h2
@@ -99,16 +93,7 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
     simp [renBlob, renPole, renFin, renJmp, jmp0, ur, un rn rfl]
   | pair hn tn ihh iht =>
     intro r o g g' o' h hd f1 f2 o1 o2
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1
@@ -144,18 +129,7 @@ theorem monoTryLoop_ok {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen M
       exact U1 u (ua _ (by omega) (by omega)) ut (fun x a b => ua x (by omega) (by omega)) k h1 (by omega)
   | both rn hn tn ihh iht =>
     intro r o g g' o' h hd f1 f2 o1 o2
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    split at h
-    · exact absurd h (by simp [crashM])
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1

@@ -59,8 +59,7 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     ∃ b, HoonMap.get g'.blocks x = some b := by
   cases ned with
   | none =>
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none e
     exact hb
   | this rn =>
     simp only [monoTryLoop] at e
@@ -68,31 +67,13 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     · cases e
     · exact ⟨_, emit_blk hd e⟩
   | pair h t =>
-    unfold monoTryLoop at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    obtain ⟨os, g5, e5, e⟩ := bind_some e
-    have d5 : g5.drop = false := by
-      rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
-        ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
-      exact hd
-    exact ⟨_, emit_blk d5 e⟩
+    obtain ⟨ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_pair e
+    exact ⟨_, emit_blk (by rw [emitted_drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
+      ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop]; exact hd) (emit_apply _ _)⟩
   | both rn h t =>
-    unfold monoTryLoop at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    split at e
-    · cases e
-    · obtain ⟨os, g5, e5, e⟩ := bind_some e
-      have d5 : g5.drop = false := by
-        rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
-          ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
-        exact hd
-      exact ⟨_, emit_blk d5 e⟩
+    obtain ⟨-, ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_both e
+    exact ⟨_, emit_blk (by rw [emitted_drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
+      ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop]; exact hd) (emit_apply _ _)⟩
 
 /-- **The two call blocks and `+mono-try-call`** (the common end of `monoBlocks`' two cases): two blocks with no
 parameter whose jumps fit, then the loop: `RG`, the answer's `jmp0` fits, the answer is a new label that has a block,

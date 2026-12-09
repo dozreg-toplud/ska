@@ -377,8 +377,7 @@ theorem ds_monoTryLoop {V : Nat → List Nat} (fail : Nat) : ∀ (ned : Need) (r
     {x : Nat}, DS V g → (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') → o < g.bo → fail < g.bo →
     DS V g' ∧ Seg (fun t => t = o ∨ t = fail) (fun _ => False) g g' ∧ (x = o ∨ (g.bo ≤ x ∧ x < g'.bo))
   | Need.none, r, o, g, g', x, h, e, ho, hf => by
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none e
     exact ⟨h, Seg.onlyRe _ _ h.lab (OnlyRe.refl _), Or.inl rfl⟩
   | Need.this rn, r, o, g, g', x, h, e, ho, hf => by
     simp only [monoTryLoop] at e

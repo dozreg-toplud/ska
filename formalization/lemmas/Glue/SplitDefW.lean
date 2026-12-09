@@ -222,52 +222,29 @@ theorem sdwk_monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : Com
   induction ned with
   | none =>
     intro r o g g' x h hc hr e
-    rw [monoTryLoop] at e; cases e; exact ⟨h, rfl, Nat.le_refl _⟩
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none e; exact ⟨h, rfl, Nat.le_refl _⟩
   | this rn =>
     intro r o g g' x h hc hr e
-    rw [monoTryLoop] at e
-    split at e
-    · cases e
-    · rw [emit_apply] at e; cases e
-      exact ⟨sdwk_emit h (bodyW_of_sd (by ksblk)), rfl, Nat.le_refl _⟩
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this e
+    exact ⟨sdwk_emit h (bodyW_of_sd (by ksblk)), rfl, Nat.le_refl _⟩
   | pair hn tn ihh iht =>
     intro r o g g' x h hc hr e
-    rw [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    rw [re_apply] at e1; cases e1
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    rw [re_apply] at e2; cases e2
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_pair e
     obtain ⟨w3, c3, r3⟩ := iht _ _ _ _ _ (SDInv.re _ (SDInv.re _ h)) (condBelow_none h.2 (Nat.le_refl _))
       (by simp only; omega) e3
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    obtain ⟨w4, c4, r4⟩ := ihh _ _ _ _ _ w3 (by rw [c3]; exact condBelow_none h.2 (by simp only; omega))
+    obtain ⟨w4, c4, r4⟩ := ihh _ _ _ _ _ w3 (by rw [c3]; exact condBelow_none h.2 (by omega))
       (by simp only at r3 ⊢; omega) e4
-    obtain ⟨os, g5, e5, e⟩ := bind_some e
-    rw [emit_apply] at e5; cases e5
-    rw [emit_apply] at e; cases e
     refine ⟨sdwk_emit (sdwk_emit w4 (bodyW_one (r := r) (by simp [splitReg])
       ⟨by rw [c4, c3]; exact hc, by simp only at r3 r4 ⊢; omega⟩)) (bodyW_of_sd (by ksblk)), ?_, ?_⟩
     · simp only [Gen.emitted]; rw [c4, c3]
     · simp only [Gen.emitted] at r3 r4 ⊢; omega
   | both rn hn tn ihh iht =>
     intro r o g g' x h hc hr e
-    rw [monoTryLoop] at e
-    obtain ⟨rt, g1, e1, e⟩ := bind_some e
-    rw [re_apply] at e1; cases e1
-    obtain ⟨rh, g2, e2, e⟩ := bind_some e
-    rw [re_apply] at e2; cases e2
-    obtain ⟨ot, g3, e3, e⟩ := bind_some e
+    obtain ⟨-, ot, g3, oh, g4, e3, e4, rfl, rfl⟩ := monoTryLoop_both e
     obtain ⟨w3, c3, r3⟩ := iht _ _ _ _ _ (SDInv.re _ (SDInv.re _ h)) (condBelow_none h.2 (Nat.le_refl _))
       (by simp only; omega) e3
-    obtain ⟨oh, g4, e4, e⟩ := bind_some e
-    obtain ⟨w4, c4, r4⟩ := ihh _ _ _ _ _ w3 (by rw [c3]; exact condBelow_none h.2 (by simp only; omega))
+    obtain ⟨w4, c4, r4⟩ := ihh _ _ _ _ _ w3 (by rw [c3]; exact condBelow_none h.2 (by omega))
       (by simp only at r3 ⊢; omega) e4
-    split at e
-    · cases e
-    obtain ⟨os, g5, e5, e⟩ := bind_some e
-    rw [emit_apply] at e5; cases e5
-    rw [emit_apply] at e; cases e
     refine ⟨sdwk_emit (sdwk_emit w4 (bodyW_one (r := r) (by simp [splitReg])
       ⟨by rw [c4, c3]; exact hc, by simp only at r3 r4 ⊢; omega⟩)) (bodyW_of_sd (by ksblk)), ?_, ?_⟩
     · simp only [Gen.emitted]; rw [c4, c3]

@@ -44,8 +44,7 @@ registers of the callee's need.** -/
 theorem kdl_df_monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : Comp.Gen Map) (x : Nat),
     monoTryLoop fail ned r o g = some (x, g') → DF (fun y => g.re ≤ y ∨ NMem ned y) g g'
   | Need.none, r, o, g, g', x, h => by
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact DF.refl _ _
   | Need.this rn, r, o, g, g', x, h => by
     simp only [monoTryLoop] at h

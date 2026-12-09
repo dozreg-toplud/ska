@@ -62,46 +62,20 @@ theorem kml_keep_emit (g : Comp.Gen Map) (b : Blob) : KmlKeep g (g.emitted b) :=
 theorem kml_keep_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : Comp.Gen Map) (x : Nat),
     (monoTryLoop fail ned r o : CM Map Nat) g = some (x, g') → KmlKeep g g'
   | Need.none, r, o, g, g', x, h => by
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact kml_keep_refl _
   | Need.this rn, r, o, g, g', x, h => by
-    simp only [monoTryLoop] at h
-    split at h
-    · cases h
-    · rw [emit_apply] at h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact kml_keep_emit _ _
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
+    exact kml_keep_emit _ _
   | Need.pair hn tn, r, o, g, g', x, h => by
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, g1, h1, h⟩ := bind_some h
-    obtain ⟨rh, g2, h2, h⟩ := bind_some h
-    obtain ⟨ot, g3, h3, h⟩ := bind_some h
-    obtain ⟨oh, g4, h4, h⟩ := bind_some h
-    obtain ⟨os, g5, h5, h⟩ := bind_some h
-    rw [emit_apply] at h5 h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h5 h
-    obtain ⟨rfl, rfl⟩ := h5
-    obtain ⟨rfl, rfl⟩ := h
-    exact kml_keep_trans (kml_keep_re h1) (kml_keep_trans (kml_keep_re h2) (kml_keep_trans
-      (kml_keep_loop fail tn rt o g2 g3 ot h3) (kml_keep_trans (kml_keep_loop fail hn rh ot g3 g4 oh h4)
+    obtain ⟨ot, g3, oh, g4, h3, h4, rfl, rfl⟩ := monoTryLoop_pair h
+    exact kml_keep_trans (kml_keep_re (re_apply _)) (kml_keep_trans (kml_keep_re (re_apply _)) (kml_keep_trans
+      (kml_keep_loop fail tn _ o _ g3 ot h3) (kml_keep_trans (kml_keep_loop fail hn _ ot g3 g4 oh h4)
       (kml_keep_trans (kml_keep_emit _ _) (kml_keep_emit _ _)))))
   | Need.both rn hn tn, r, o, g, g', x, h => by
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, g1, h1, h⟩ := bind_some h
-    obtain ⟨rh, g2, h2, h⟩ := bind_some h
-    obtain ⟨ot, g3, h3, h⟩ := bind_some h
-    obtain ⟨oh, g4, h4, h⟩ := bind_some h
-    split at h
-    · cases h
-    obtain ⟨os, g5, h5, h⟩ := bind_some h
-    rw [emit_apply] at h5 h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h5 h
-    obtain ⟨rfl, rfl⟩ := h5
-    obtain ⟨rfl, rfl⟩ := h
-    exact kml_keep_trans (kml_keep_re h1) (kml_keep_trans (kml_keep_re h2) (kml_keep_trans
-      (kml_keep_loop fail tn rt o g2 g3 ot h3) (kml_keep_trans (kml_keep_loop fail hn rh ot g3 g4 oh h4)
+    obtain ⟨-, ot, g3, oh, g4, h3, h4, rfl, rfl⟩ := monoTryLoop_both h
+    exact kml_keep_trans (kml_keep_re (re_apply _)) (kml_keep_trans (kml_keep_re (re_apply _)) (kml_keep_trans
+      (kml_keep_loop fail tn _ o _ g3 ot h3) (kml_keep_trans (kml_keep_loop fail hn _ ot g3 g4 oh h4)
       (kml_keep_trans (kml_keep_emit _ _) (kml_keep_emit _ _)))))
 
 /-- **Liveness at an old label is unchanged** by a step that keeps the old
@@ -313,56 +287,36 @@ theorem kml_two {K : Nat → Nat → Prop} {fail : Nat} {hn tn : Need}
 theorem kml_loopN (K : Nat → Nat → Prop) (fail : Nat) : ∀ (ned : Need), KmlFor S Map K fail ned
   | Need.none => by
     intro r o g g' o' hI hD hN hr hdr hkr hnr h
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact ⟨hI, fun y hl => Or.inr (Or.inl ⟨hl, fun hm => hm⟩)⟩
   | Need.this rn => by
     intro r o g g' o' hI hD hN hr hdr hkr hnr h
-    simp only [monoTryLoop] at h
-    split at h
-    · cases h
-    · rename_i hne
-      rw [emit_apply] at h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      obtain ⟨hrn, -, hkn⟩ := hN rn rfl
-      have ur : unproxy g.cond r = r := Raw.unproxy_none hkr
-      have un : unproxy g.cond rn = rn := Raw.unproxy_none hkn
-      have hne' : rn ≠ r := fun e => hne e.symm
-      obtain ⟨I1, L1⟩ := kml_hop (r := r) hI (A := [Pole.mov r rn])
-        (fun p hp x hx => by
-          simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
-          subst hp
-          simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-          omega)
-        (fun y hy => by simp [defsOf, aliasDst] at hy; subst hy; exact hkn)
-        (by simp [renPole, ur, un])
-        (fun y hy => by
-          simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne, hne'] at hy
-          omega)
-      refine ⟨I1, fun y hl => ?_⟩
-      rcases L1 y hl with e | ⟨hl', hd'⟩
-      · exact Or.inl e
-      · refine Or.inr (Or.inl ⟨hl', fun e => hd' ?_⟩)
-        simp only [NMem] at e
-        subst e
-        simp [defsOf, aliasDst]
+    obtain ⟨hne, rfl, rfl⟩ := monoTryLoop_this h
+    obtain ⟨hrn, -, hkn⟩ := hN rn rfl
+    have ur : unproxy g.cond r = r := Raw.unproxy_none hkr
+    have un : unproxy g.cond rn = rn := Raw.unproxy_none hkn
+    have hne' : rn ≠ r := fun e => hne e.symm
+    obtain ⟨I1, L1⟩ := kml_hop (r := r) hI (A := [Pole.mov r rn])
+      (fun p hp x hx => by
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        subst hp
+        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+        omega)
+      (fun y hy => by simp [defsOf, aliasDst] at hy; subst hy; exact hkn)
+      (by simp [renPole, ur, un])
+      (fun y hy => by
+        simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs, List.erase_cons, hne, hne'] at hy
+        omega)
+    refine ⟨I1, fun y hl => ?_⟩
+    rcases L1 y hl with e | ⟨hl', hd'⟩
+    · exact Or.inl e
+    · refine Or.inr (Or.inl ⟨hl', fun e => hd' ?_⟩)
+      simp only [NMem] at e
+      subst e
+      simp [defsOf, aliasDst]
   | Need.pair hn tn => by
     intro r o g g' o' hI hD hN hr hdr hkr hnr h
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, g1, h1, h⟩ := bind_some h
-    obtain ⟨rh, g2, h2, h⟩ := bind_some h
-    obtain ⟨ot, g3, h3, h⟩ := bind_some h
-    obtain ⟨oh, g4, h4, h⟩ := bind_some h
-    obtain ⟨os, g5, h5, h⟩ := bind_some h
-    rw [emit_apply] at h5 h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h5 h
-    obtain ⟨rfl, rfl⟩ := h5
-    obtain ⟨rfl, rfl⟩ := h
-    obtain ⟨ert, r1, b1, c1, bo1, d1⟩ := re_state h1
-    obtain ⟨erh, r2, b2, c2, bo2, d2⟩ := re_state h2
-    subst ert erh
-    rw [r1] at h4 ⊢
+    obtain ⟨ot, g3, oh, g4, h3, h4, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨Dh, Dt, Dht⟩ := hD
     have hkt : HoonMap.get g.cond g.re = Option.none := hI.cond_ge (Nat.le_refl _)
     have hkh : HoonMap.get g.cond (g.re + 1) = Option.none := hI.cond_ge (by omega)
@@ -375,7 +329,7 @@ theorem kml_loopN (K : Nat → Nat → Prop) (fail : Nat) : ∀ (ned : Need), Km
     have n2' : g.re + 1 ≠ r := by omega
     obtain ⟨I, L⟩ := kml_two (A := [Pole.hed r (g.re + 1), Pole.tal r g.re]) (kml_loopN K fail hn)
       (kml_loopN K fail tn) hI Dh Dt Dht (fun y hy => hN y (Or.inl hy)) (fun y hy => hN y (Or.inr hy)) hr hkr
-      (by omega) (b2.trans b1) (c2.trans c1) (bo2.trans bo1) (d2.trans d1) h3 h4
+      (by rfl) (by rfl) (by rfl) (by rfl) (by rfl) h3 h4
       (fun p hp x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl <;> simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
@@ -393,23 +347,7 @@ theorem kml_loopN (K : Nat → Nat → Prop) (fail : Nat) : ∀ (ned : Need), Km
     · exact Or.inr (Or.inr e)
   | Need.both rn hn tn => by
     intro r o g g' o' hI hD hN hr hdr hkr hnr h
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, g1, h1, h⟩ := bind_some h
-    obtain ⟨rh, g2, h2, h⟩ := bind_some h
-    obtain ⟨ot, g3, h3, h⟩ := bind_some h
-    obtain ⟨oh, g4, h4, h⟩ := bind_some h
-    split at h
-    · cases h
-    rename_i hne
-    obtain ⟨os, g5, h5, h⟩ := bind_some h
-    rw [emit_apply] at h5 h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h5 h
-    obtain ⟨rfl, rfl⟩ := h5
-    obtain ⟨rfl, rfl⟩ := h
-    obtain ⟨ert, r1, b1, c1, bo1, d1⟩ := re_state h1
-    obtain ⟨erh, r2, b2, c2, bo2, d2⟩ := re_state h2
-    subst ert erh
-    rw [r1] at h4 ⊢
+    obtain ⟨hne, ot, g3, oh, g4, h3, h4, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨Dh, Dt, Dht, -, -⟩ := hD
     obtain ⟨hrn, -, hkn⟩ := hN rn (Or.inl rfl)
     have hkt : HoonMap.get g.cond g.re = Option.none := hI.cond_ge (Nat.le_refl _)
@@ -426,7 +364,7 @@ theorem kml_loopN (K : Nat → Nat → Prop) (fail : Nat) : ∀ (ned : Need), Km
     obtain ⟨I, L⟩ := kml_two (A := [Pole.hed r (g.re + 1), Pole.tal r g.re, Pole.mov r rn]) (kml_loopN K fail hn)
       (kml_loopN K fail tn) hI Dh Dt Dht (fun y hy => hN y (Or.inr (Or.inl hy)))
       (fun y hy => hN y (Or.inr (Or.inr hy))) hr hkr
-      (by omega) (b2.trans b1) (c2.trans c1) (bo2.trans bo1) (d2.trans d1) h3 h4
+      (by rfl) (by rfl) (by rfl) (by rfl) (by rfl) h3 h4
       (fun p hp x hx => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
         rcases hp with rfl | rfl | rfl <;> simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx <;>
