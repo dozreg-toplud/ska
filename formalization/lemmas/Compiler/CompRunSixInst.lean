@@ -15,6 +15,8 @@ reads are the generic ones at `MT` and `runLC`, with their names and statements 
   `res_n6_dp` (`res_sixM`);
 * the fork branch: `cr6f_p` (`linkM_sixForkCond`), `cr6f_lyn` (`linkM_sixForkSect`), `cr6f_mid`
   (`linkM_sixForkMid`);
+* the heads: `cr6s_s01_g` (`cr6_s01_step` at a continuation in `CM`), `cr6f_head` (`cr6_head_kf` at
+  the test's value `|`);
 * under `%next`: `comp_run_n6_next` (`linkM_sixNext`), `res_n6_next` (`res_sixNextM`), `res_n6_nl`
   (`resNext_nl`); the phases `comp_run_n6_ne`, `comp_run_n6_nl`, `comp_run_n6_l_f`,
   `comp_run_n6_l_ne`, `comp_run_n6_f` are `comp_run_n6_next` (their extra hypotheses unused), and
@@ -203,6 +205,49 @@ theorem cr6f_mid (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (rb : List 
   rfl
 
 /-! ## Under `%next` -/
+
+/-- **`cr6s_s01` on any lazy need**: `+oo` twice, `+fork-sure` of the goal's
+sure need (the forks and bonds are dropped), the goals, `+id`, the region,
+then a continuation `K` from `cr6S2` on: `cr6_s01_step` at the continuation `K`. -/
+theorem cr6s_s01_g (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
+    (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
+    (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
+    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
+      nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
+          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
+          (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+            (compCore (idG g3) x ctx))))) cr6S2
+        = (K s0 s1 g.bo (g.bo + 1) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
+    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
+        (listNoun A region) sup (compCore g x ctx))) cr6S0
+      = ((do
+          let o0 ← oo
+          let o1 ← oo
+          let (s0, s1) ← forkSure laz.sure th.there o0 o1
+          let rid ← idM
+          K s0 s1 o0 o1 rid : CM (TreapMap mugF) (NextL CSet)) g).map
+          fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
+  rw [cr6_s01_step hc p q r laz th region x g mono sup _ hK]
+  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo]
+  cases forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) with
+  | none => rfl
+  | some v => simp only [Option.bind_some, idM_ap]
+
+/-- **The head of `%6` on the way to phase F**: `lep` is `~` (given the
+Nock of `+leap`), `?^  lep` fails, `+none-equivalent` of the need with the
+bunt sure is `|`, and the test of `+kerf` fails (`cr6tk_eq`): `cr6F0` runs
+with `lep` pushed (`cr6_head_kf` at the test's value `|`). -/
+theorem cr6f_head (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat) (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF)) (mono sup : Noun)
+    (hLp : nock (C lp6Bat (C (C laz.toNoun (C q.toNoun r.toNoun)) (compCore g x ctx))) lp6Bat = some (A 0))
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false) (hkt : kerfTest q r laz = false) :
+    nock (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+      (compCore g x ctx)) crDol
+      = nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
+          (compCore g x ctx))) cr6F0 := by
+  have htk := cr6tk_eq h7 p q r laz th region x hx g mono sup (A 0)
+  rw [hkt] at htk
+  exact cr6_head_kf h7 p q r laz th region x g mono sup hLp hne false htk
 
 /-- **The case `%6` of `+run` under every `%next` goal with `GInv`**, given
 the parts (`SixParts`) and `Bake.NoAx0` of the branches: `linkM_sixNext` at

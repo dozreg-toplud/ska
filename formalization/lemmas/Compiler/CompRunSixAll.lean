@@ -12,8 +12,8 @@ of phase S on a goal whose forks and bonds ask nothing, with `+leap` in
 full: the Hoon then takes phase S, `+fork-sure` of `sure.laz.goal` dropping
 the forks and bonds as the model's `sixNextSimpleC` does with `forkSure
 laz.sure`, lines 4161 to 4180 of the Hoon, no departure), `cr6_head_crash`
-(`+leap` crashes: both crash), `cr6s_s01_g` (`cr6s_s01` on any lazy need),
-`ginv_sureOnly`.
+(`+leap` crashes: both crash), `ginv_sureOnly` (`cr6s_s01_g`, `cr6s_s01` on any lazy
+need, is the instance of `cr6_s01_step` in `CompRunSixInst.lean` since track M23).
 
 Since track M23 the case itself on every `%next` goal and on every goal is
 `linkM_sixNext` / `linkT_six` at `MT`, and the original lemmas
@@ -84,61 +84,6 @@ theorem cr6_head_crash (p q r : Nomm) (laz : Lazy CSet) (th : Jmp)
   generalize s.toNoun = SN at hLp ⊢
   unfold cr6Head cr6Lep
   simp [nock_exec, hD, lp6_arm, hLp]
-
-/-- **`cr6s_s01` on any lazy need**: `+oo` twice, `+fork-sure` of the goal's
-sure need (the forks and bonds are dropped), the goals, `+id`, the region,
-then a continuation `K` from `cr6S2` on. -/
-theorem cr6s_s01_g (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
-    (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
-    (K : Sure CSet → Sure CSet → Nat → Nat → Nat → CM (TreapMap mugF) (NextL CSet))
-    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
-      nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
-          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
-          (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
-            (compCore (idG g3) x ctx))))) cr6S2
-        = (K s0 s1 g.bo (g.bo + 1) g3.id (idG g3)).map fun p => C p.1.goal.toNoun (genNoun p.2 x)) :
-    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
-        (listNoun A region) sup (compCore g x ctx))) cr6S0
-      = ((do
-          let o0 ← oo
-          let o1 ← oo
-          let (s0, s1) ← forkSure laz.sure th.there o0 o1
-          let rid ← idM
-          K s0 s1 o0 o1 rid : CM (TreapMap mugF) (NextL CSet)) g).map
-          fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  obtain ⟨s, fk, bd⟩ := laz
-  obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
-  have hD1 := comp_oo_at
-  have hD2 := fks_at
-  have hD3 := comp_id_at
-  have ho1 := comp_oo' (ctx := ctx) x g
-  have ho2 := comp_oo' (ctx := ctx) x (ooG g)
-  rw [ooG_bo] at ho2
-  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo]
-  rw [next_mkg_noun] at hK ⊢
-  simp only [Lazy.sure] at hK ⊢
-  generalize listN (fk.map forkE) = FK at hK ⊢
-  generalize listN (bd.map bondE) = BD at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
-  | none =>
-    rw [ef] at hfs
-    simp only [Option.bind_none, Option.map_none]
-    simp only [crSubj, compCore] at hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs ho1 ho2 ⊢
-    unfold cr6S0 cr6SA0
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs]
-  | some v =>
-    obtain ⟨⟨s0, s1⟩, g3⟩ := v
-    rw [ef] at hfs
-    have hk := hK s0 s1 g3 ef
-    have hi := comp_id' (ctx := ctx) x g3
-    simp only [Option.bind_some, Option.map_some, idM_ap] at hfs ⊢
-    rw [next_jmp0_noun, next_jmp0_noun, Lazy.toNoun_ofSure, Lazy.toNoun_ofSure] at hk
-    simp only [listNoun, lazyNoun, crSubj, compCore] at hk hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs hk ho1 ho2 hi ⊢
-    unfold cr6S0 cr6SA0 cr6S1 cr6SA1
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs, hD3, hi, hk]
 
 /-- `GInv` of a goal gives `GInv` of the goal with its sure need only. -/
 theorem ginv_sureOnly {g : Gen (TreapMap mugF)} {laz : Lazy CSet} {th : Jmp} (h : GInv g (CGoalL.next laz th)) :
