@@ -190,10 +190,12 @@ theorem proxy_eq {r o p : Nat} {g g' : Gen Map} (h : (proxy r o : CM Map Nat) g 
     cases h
     exact ⟨rfl, ⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, (fun hd => by simp [hd] at hdr), fun _ => ⟨t, ht, rfl⟩⟩
 
+/-- `+insert-hop`; at `drop = false` it moves a block that ends in a hop and has no parameter (track M58: the hop end
+and `par = []`, so that `insertHop_hop` went and `Raw.insertHop_eq`, `insertHop_gen` are read off it). -/
 theorem insertHop_eq {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit}
     (h : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) :
     FkCnt 0 0 g g' ∧ g'.tags = g.tags ∧ g'.cond = g.cond ∧ SameIf g g' ∧
-      (g.drop = false → ∃ c, HoonMap.get g.blocks a = some c ∧ g'.blocks =
+      (g.drop = false → ∃ c jt, HoonMap.get g.blocks a = some c ∧ c.fin = Termin.hop jt ∧ c.par = [] ∧ g'.blocks =
         HoonMap.put (HoonMap.put g.blocks o2 ⟨[], c.body, c.fin⟩) a { c with body := [], fin := Termin.hop ⟨[], o1⟩ }) := by
   unfold insertHop at h
   split at h
@@ -202,26 +204,15 @@ theorem insertHop_eq {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit}
   · rename_i hdr
     obtain ⟨c, hc, h⟩ := Option.bind_eq_some_iff.mp h
     split at h
-    · split at h
+    · rename_i jt hf
+      split at h
       · cases h
-      · simp only [Option.some.injEq, Prod.mk.injEq] at h
+      · rename_i hp
+        simp only [Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨-, rfl⟩ := h
-        exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, fun hd => absurd hd hdr, fun _ => ⟨c, hc, rfl⟩⟩
+        exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, fun hd => absurd hd hdr,
+          fun _ => ⟨c, jt, hc, hf, Decidable.not_not.mp hp, rfl⟩⟩
     · cases h
-
-/-- `+insert-hop` moves a block that ends in a hop. -/
-theorem insertHop_hop {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit} {c : Blob}
-    (h : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) (hd : g.drop = false)
-    (hc : HoonMap.get g.blocks a = some c) : ∃ jt, c.fin = Termin.hop jt := by
-  unfold insertHop at h
-  rw [if_neg (by simp [hd])] at h
-  obtain ⟨b, eb, h⟩ := Option.bind_eq_some_iff.mp h
-  rw [hc] at eb
-  cases eb
-  dsimp only at h
-  split at h
-  · rename_i jt hf; exact ⟨jt, hf⟩
-  · cases h
 
 /-- **The loop of `+fork-need`**: two needs of the shape of `ned` from `2 |ned|` fresh registers (track M53: read off
 `forkNeedGo_run`). -/
@@ -1240,14 +1231,12 @@ theorem forkForks_specX : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Li
           B12, B11, K10.frame g5.bo (by omega) (by omega) (by simp; omega),
           K9.frame g5.bo (by omega) (by omega) (by simp; omega)]
         exact N8 _ (by omega)
-      obtain ⟨c15, hc15, BB15⟩ := X15 q14
-      obtain ⟨jt15, hj15⟩ := insertHop_hop e15 q14 hc15
+      obtain ⟨c15, jt15, hc15, hj15, -, BB15⟩ := X15 q14
       obtain ⟨X15', K15⟩ := X14.ins hc15 BB15 T15 C15 (by omega) (by omega) hoy Eoy (by omega) (by omega)
         (by rw [h14a g12.bo (by omega), h13b]) (by omega) (by omega) (by rw [R14 g4.bo (by omega), hy2]) E4
       have Y15 := Y14.ins X14.lab hc15 hj15 BB15 (by omega) hoy hF0 (by omega) (by omega)
         (by rw [h14a g12.bo (by omega), h13b]) (by omega) (by omega) (by rw [R14 g4.bo (by omega), hy2]) E4
-      obtain ⟨c16, hc16, BB16⟩ := X16 q15
-      obtain ⟨jt16, hj16⟩ := insertHop_hop e16 q15 hc16
+      obtain ⟨c16, jt16, hc16, hj16, -, BB16⟩ := X16 q15
       have E5' : HoonMap.get g15.blocks g5.bo = none := by
         rw [K15.frame g5.bo (by omega) (by omega) (by simp; omega)]; exact E5
       obtain ⟨X16', K16⟩ := X15'.ins hc16 BB16 T16 C16 (by omega) (by omega) hon Eon (by omega) (by omega)
@@ -1496,8 +1485,7 @@ theorem forkBonds_specX : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c
           rw [show u = g6.bo by omega, h7b]; exact ⟨hob, Eob⟩) (by omega) (X6'.empty (Nat.le_refl _))
         fun _ => Or.inr (Or.inr (Or.inl ⟨_, g.bo, g1.bo, rfl, by omega, by omega, by omega, by omega,
           by rw [R7 g.bo (by omega), h1b g.bo (by omega), h7b], by rw [R7 g1.bo (by omega), h1b g1.bo (by omega), h7b]⟩))
-      obtain ⟨c8, hc8, BB8⟩ := X8 q7
-      obtain ⟨jt8, hj8⟩ := insertHop_hop e8 q7 hc8
+      obtain ⟨c8, jt8, hc8, hj8, -, BB8⟩ := X8 q7
       have E2 : HoonMap.get g7.blocks g2.bo = none := by
         rw [K7.frame g2.bo (by omega) (by omega) (by simp; omega), B6, K5.frame g2.bo (by omega) (by omega) (by simp; omega)]
         exact N4 _ (by omega)
