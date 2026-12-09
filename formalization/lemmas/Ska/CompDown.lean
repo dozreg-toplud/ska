@@ -1,4 +1,5 @@
 import lemmas.Ska.CompTopOK
+import lemmas.Ska.CollapseSpec
 
 /-!
 # The blocks of `run` go down
@@ -510,99 +511,39 @@ theorem doneBlocks_down {g g' : Gen Map} {x : Nat × Nat} (h : (doneBlocks : CM 
     (grow_emit (jumpsBelow_nil rfl _)))), ⟨h1, by simp only [Gen.emitted]; omega⟩,
     ⟨by simp only [Gen.emitted]; omega, by simp only [Gen.emitted]; omega⟩⟩
 
-/-- The end of `+collapse-lazy-atom`, after the register and the block are
-chosen. -/
-theorem collapse_tail_quiet {lok : S} {r there : Nat} {g g' : Gen Map} {a : Option (Nat × Nat)}
-    (h : (do
-      let g ← get
-      if g.drop then pure (some (r, there)) else do
-        let ned' ← sureRequireLook (⟨Need.this r, lok⟩ : Sure S)
-        match ned' with
-        | Need.none => pure (some (r, there))
-        | Need.this r' =>
-            if r = r' then pure (some (r, there)) else do
-              addOps there [Pole.mov r r']
-              pure (some (r, there))
-        | _ => do
-            crashNeed there (Sum.inr r) ned'
-            pure (some (r, there)) : CM Map (Option (Nat × Nat))) g = some (a, g')) :
-    Quiet g g' ∧ a = some (r, there) := by
-  obtain ⟨g1, g1', h1, h⟩ := bind_some h
-  rw [get_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  by_cases hd : g.drop = true
-  · simp only [hd, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h; exact ⟨Quiet.refl _, rfl⟩
-  · simp only [hd, Bool.false_eq_true, if_false] at h
-    obtain ⟨ned', g2, h2, h⟩ := bind_some h
-    have q2 := quiet_sure h2
-    cases ned' with
-    | none =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h; exact ⟨q2, rfl⟩
-    | this r' =>
-      simp only at h
-      by_cases e : r = r'
-      · simp only [e, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h; exact ⟨q2, by rw [e]⟩
-      · simp only [e, if_false] at h
-        obtain ⟨_, g3, h3, h⟩ := bind_some h
-        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨rfl, rfl⟩ := h; exact ⟨q2.trans (quiet_addOps h3), rfl⟩
-    | pair p q =>
-      simp only at h
-      obtain ⟨_, g3, h3, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h; exact ⟨q2.trans (quiet_crashNeed h3), rfl⟩
-    | both x p q =>
-      simp only at h
-      obtain ⟨_, g3, h3, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h; exact ⟨q2.trans (quiet_crashNeed h3), rfl⟩
+/-- **The walk of the gate of `+collapse-lazy-atom` grows the state, quietly**
+(`CollapseSpec.lean`): ops in front keep parameters and terminators, and `bo` is kept. -/
+theorem ColWalk.quiet {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs) :
+    Quiet g g' := by
+  refine ⟨⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ hb => ⟨_, W.at_ hb, rfl, rfl⟩, fun k b' hb' => ?_⟩, W.bo⟩
+  obtain ⟨b, hb, rfl⟩ := W.back hb'
+  exact Or.inl ⟨b, hb, rfl, rfl⟩
 
+theorem ColWalk.grow {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs) :
+    Grow g g' := W.quiet.1
+
+/-- **`+collapse-lazy-atom` grows the state and returns a block below `bo`**, from
+`collapse_spec`. -/
 theorem collapse_down {nex : Next S} {g g' : Gen Map} {a : Option (Nat × Nat)}
     (h : collapseLazyAtom nex g = some (a, g')) (hl : 1 ≤ nex.th.there) (hh : nex.th.there < g.bo)
     (h1 : 1 ≤ g.bo) : Grow g g' ∧ ∀ r o, a = some (r, o) → 1 ≤ o ∧ o < g'.bo := by
-  unfold collapseLazyAtom at h
-  by_cases ea : nex.th.args ≠ []
-  · rw [if_pos ea] at h; cases h
-  rw [if_neg ea] at h
-  by_cases en : noneEquivalent nex.laz = true
-  · rw [if_pos en] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Grow.refl g, fun r o e => by cases e⟩
-  rw [if_neg en] at h
-  obtain ⟨ned, g1, h1', h⟩ := bind_some h
-  have q1 := quiet_sure h1'
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have T : Grow g1 g2 ∧ 1 ≤ there ∧ there < g2.bo := by
-    cases ned with
-    | this x =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨Grow.refl _, hl, by rw [q1.2]; exact hh⟩
-    | none =>
-      simp only [bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨grow_re _, hl, (by rw [q1.2]; exact hh : nex.th.there < g1.bo)⟩
+  rw [← collapseLazyAtomL_toL] at h
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, hs, HH, hD, hW⟩⟩ := collapse_spec h
+  · exact ⟨Grow.refl _, fun r o e => by cases e⟩
+  have q1 := quiet_sure hs
+  -- the head: `there` is the goal's, or a new block `[%bom ~]`
+  have T : Grow { g with re := k } gH ∧ 1 ≤ there ∧ there < gH.bo := by
+    cases nedS with
+    | this x => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨Grow.refl _, hl, hh⟩
+    | none => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨grow_re _, hl, hh⟩
     | pair p q =>
-      simp only [bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-        Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨(grow_re _).trans (grow_emit (jumpsBelow_nil rfl _)), (by rw [q1.2]; exact h1 : 1 ≤ g1.bo),
-        by simp [emitted_bo]⟩
-    | both x p q =>
-      simp only [bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-        Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨grow_emit (jumpsBelow_nil rfl _), (by rw [q1.2]; exact h1 : 1 ≤ g1.bo), by simp [emitted_bo]⟩
-  obtain ⟨q3, rfl⟩ := collapse_tail_quiet h
-  exact ⟨q1.1.trans (T.1.trans q3.1), fun r' o' e => by
-    simp only [Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨T.2.1, by rw [q3.2]; exact T.2.2⟩⟩
+      obtain ⟨-, rfl, rfl⟩ := HH
+      exact ⟨(grow_re _).trans (grow_emit (jumpsBelow_nil rfl _)), h1, by simp [emitted_bo]⟩
+    | both x p q => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨grow_emit (jumpsBelow_nil rfl _), h1, by simp [emitted_bo]⟩
+  by_cases dH : gH.drop = true
+  · rw [hD dH]; exact ⟨q1.1.trans T.1, fun _ _ e => by cases e; exact T.2⟩
+  obtain ⟨vs, -, W⟩ := hW (by simpa using dH)
+  exact ⟨q1.1.trans (T.1.trans W.grow), fun _ _ e => by cases e; exact ⟨T.2.1, by rw [W.bo]; exact T.2.2⟩⟩
 
 
 /-! ## The cases of `run` -/

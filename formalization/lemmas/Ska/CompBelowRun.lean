@@ -1,5 +1,5 @@
 import lemmas.Ska.CompUnproxyBelow
-import lemmas.Ska.CollapseSpec
+import lemmas.Ska.CollapseSpecU
 
 /-!
 # Fact (i5) for `run`

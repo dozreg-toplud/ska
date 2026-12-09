@@ -1,4 +1,4 @@
-import lemmas.Ska.CompWalkU
+import lemmas.Ska.CompLazyAgree
 
 /-!
 # The spec of `+collapse-lazy-atom` (track M33)
@@ -22,8 +22,11 @@ generic in `Map` and `S`, with no premise and no family.
   the proxies, the registers grew by the chained ranges of the records (`ColChain`), and `bo`,
   `id`, `drop` and `tags` are kept.
 
-The laws below the spec (`ColWalk.rng`, `.cond_lt`, `.proxyFor`, `.other`, `.at_one`,
-`ColVOK.sureOK`, `.src_cases`, `colOps_regs`, `ColHead.*`) are what the consumers read.
+The laws below the spec (`ColWalk.rng`, `.cond_lt`, `.cond_look`, `.other`, `.at_`, `.back`,
+`ColChain.apart`, `ColVOK.sureOK`, `.proxied`, `colOpsAt_of_mem`, `colOpsAt_nil`, `.nodup`, `.mem`) are what
+the consumers read.  The file imports `CompLazyAgree` only, so `CompDown` reads it (`collapse_down`,
+`ColWalk.quiet`, `ColWalk.grow`, track M39); the laws that need `entries`, `ProxyFor` or `unproxy`
+(`visits_perm`, `mem_visits`, `colRecs`, `ColWalk.proxyFor`, `ColWalk.src`) are in `CollapseSpecU.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -100,37 +103,6 @@ theorem walkBonds_seq (f : Nat → Sure S → CM Map Unit) : ∀ (bd : List (Nat
     rw [walkLazy_seq f o l, walkBonds_seq f rest]
     simp only [visitsB, walkSeq_append]
 end
-
-mutual
-/-- The visits are the root and the entries, in another order. -/
-theorem visits_perm : ∀ (o : Nat) (l : Lazy S),
-    (visits o l).Perm ((o, l.sure) :: (entries l).map fun e => (e.1, e.2.sure))
-  | o, mk s fk bd => by
-    simp only [visits, entries, sure_mk, List.map_append]
-    exact (((visitsF_perm fk).append (visitsB_perm bd)).trans List.perm_append_comm).cons _
-
-theorem visitsF_perm : ∀ (fk : List (ForkE S)),
-    (visitsF fk).Perm ((forkEntries fk).map fun e => (e.1, e.2.sure))
-  | [] => by simp [visitsF, forkEntries]
-  | ((oy, y), (on, n)) :: rest => by
-    simp only [visitsF, forkEntries, List.map_append, List.map_cons]
-    exact ((visits_perm oy y).append (visits_perm on n)).append (visitsF_perm rest)
-
-theorem visitsB_perm : ∀ (bd : List (Nat × Lazy S)),
-    (visitsB bd).Perm ((bondEntries bd).map fun e => (e.1, e.2.sure))
-  | [] => by simp [visitsB, bondEntries]
-  | (o, l) :: rest => by
-    simp only [visitsB, bondEntries, List.map_append, List.map_cons]
-    exact (visits_perm o l).append (visitsB_perm rest)
-end
-
-theorem mem_visits {o : Nat} {l : Lazy S} {v : Nat × Sure S} :
-    v ∈ visits o l ↔ v = (o, l.sure) ∨ ∃ e ∈ entries l, (e.1, e.2.sure) = v := by
-  rw [(visits_perm o l).mem_iff, List.mem_cons, List.mem_map]
-
-/-- The entries read the forks and the bonds only. -/
-theorem entries_reSure (s : Sure S) (laz : Lazy S) : entries (mk s laz.fork laz.bond) = entries laz := by
-  cases laz; rfl
 
 /-! ## The gate -/
 
@@ -258,6 +230,19 @@ theorem ColChain.rng : ∀ {a b : Nat} {vs : List (ColV S)}, ColChain a b vs →
     rcases List.mem_cons.mp hw with rfl | hw
     · omega
     · have := h2 w hw; omega
+
+/-- Two calls of a chain are one, or their ranges are apart. -/
+theorem ColChain.apart : ∀ {a b : Nat} {vs : List (ColV S)}, ColChain a b vs → (∀ v ∈ vs, v.lo ≤ v.hi) →
+    ∀ v ∈ vs, ∀ w ∈ vs, v = w ∨ v.hi ≤ w.lo ∨ w.hi ≤ v.lo
+  | _, _, [], _, _, v, hv, _, _ => absurd hv List.not_mem_nil
+  | _, _, u :: vs, h, hl, v, hv, w, hw => by
+    have hl' : ∀ x ∈ vs, x.lo ≤ x.hi := fun x hx => hl x (List.mem_cons_of_mem _ hx)
+    have R := (ColChain.rng h.2 hl').2
+    rcases List.mem_cons.mp hv with rfl | hv' <;> rcases List.mem_cons.mp hw with rfl | hw'
+    · exact Or.inl rfl
+    · exact Or.inr (Or.inl (R w hw').1)
+    · exact Or.inr (Or.inr (R v hv').1)
+    · exact ColChain.apart h.2 hl' v hv' w hw'
 
 section
 variable {r there : Nat} {g g' : Gen Map} {v : ColV S}
@@ -533,6 +518,15 @@ theorem colOpsAt_mem {r k : Nat} {p : Pole} : ∀ {vs : List (ColV S)}, p ∈ co
       · exact ⟨v, List.mem_cons_self, ‹_›, h⟩
       · exact absurd h List.not_mem_nil
 
+/-- A call's ops are among the ops at its block. -/
+theorem colOpsAt_of_mem {r : Nat} {p : Pole} : ∀ {vs : List (ColV S)} {v : ColV S}, v ∈ vs →
+    p ∈ colOps r v.src v.ned → p ∈ colOpsAt r v.o vs
+  | w :: vs, v, hv, hp => by
+    simp only [colOpsAt, List.mem_append]
+    rcases List.mem_cons.mp hv with rfl | hv
+    · exact Or.inr (by rw [if_pos rfl]; exact hp)
+    · exact Or.inl (colOpsAt_of_mem hv hp)
+
 /-- A fork-free need has one visit, its root. -/
 theorem visits_ofSure (o : Nat) (s : Sure S) : visits o (mk s [] []) = [(o, s)] := by
   simp [visits, visitsF, visitsB]
@@ -561,28 +555,16 @@ end
 section
 variable {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)}
 
-/-- **`cond` grew only by proxies for `r`.** -/
-theorem ColWalk.proxyFor (W : ColWalk r there g g' vs) : ProxyFor r g g' := by
-  refine ⟨⟨W.le, fun k => ?_⟩, fun k hk => ?_⟩
-  · rcases W.cond k with e | ⟨v, hv, h1, h2, rfl⟩
-    · exact Or.inl e
-    · have := W.rng.2 v hv
-      have := ((W.vis v hv).proxied h1 h2).2.1
-      exact Or.inr ⟨by omega, by omega⟩
-  · rcases W.cond k with e | ⟨v, hv, h1, h2, rfl⟩
-    · exact absurd e hk
-    · obtain ⟨-, -, tag, -, h6⟩ := (W.vis v hv).proxied h1 h2
-      exact ⟨tag, h6⟩
-
-/-- The source of a call that puts ops is `r`, or a proxy of `r` in the end's `cond`. -/
-theorem ColWalk.src (W : ColWalk r there g g' vs) {v : ColV S} (hv : v ∈ vs) (hp : colPut r v.ned = true) :
-    v.src = r ∨ (g.re ≤ v.src ∧ v.src < g'.re ∧ unproxy g'.cond v.src = r) := by
-  rcases (W.vis v hv).src with ⟨e, -, -⟩ | ⟨h1, -, -, -, -⟩
-  · exact Or.inl e
-  · obtain ⟨e1, e2, tag, -, h6⟩ := (W.vis v hv).proxied h1 hp
-    have := W.rng.2 v hv
-    refine Or.inr ⟨by omega, by omega, ?_⟩
-    rw [e1]; simp [unproxy, h6]
+/-- `cond` is kept at the registers a call's `+sure-require-look` took. -/
+theorem ColWalk.cond_look (W : ColWalk r there g g' vs) {v : ColV S} (hv : v ∈ vs) {y : Nat} (h1 : v.lo ≤ y)
+    (h2 : y < v.mid) : HoonMap.get g'.cond y = HoonMap.get g.cond y := by
+  rcases W.cond y with e | ⟨w, hw, h3, h4, rfl⟩
+  · exact e
+  have := ((W.vis w hw).proxied h3 h4).2.1
+  have := W.rng.2 w hw
+  have := W.rng.2 v hv
+  rcases W.chain.apart (fun u hu => Nat.le_trans (W.rng.2 u hu).2.1 (W.rng.2 u hu).2.2.1) v hv w hw
+    with rfl | h | h <;> omega
 
 theorem ColWalk.at_ (W : ColWalk r there g g' vs) {k : Nat} {b : Blob} (hb : HoonMap.get g.blocks k = some b) :
     HoonMap.get g'.blocks k = some (preOps (colOpsAt r k vs) b) := by
@@ -600,44 +582,7 @@ theorem ColWalk.back (W : ColWalk r there g g' vs) {k : Nat} {b' : Blob} (hb : H
   obtain ⟨b, h1, h2⟩ := Option.map_eq_some_iff.mp hb
   exact ⟨b, h1, h2.symm⟩
 
-/-- **The walk grows the state, quietly**: ops in front keep parameters and terminators, and
-`bo` is kept. -/
-theorem ColWalk.quiet (W : ColWalk r there g g' vs) : Quiet g g' := by
-  refine ⟨⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ hb => ⟨_, W.at_ hb, rfl, rfl⟩, fun k b' hb' => ?_⟩, W.bo⟩
-  obtain ⟨b, hb, rfl⟩ := W.back hb'
-  exact Or.inl ⟨b, hb, rfl, rfl⟩
-
-theorem ColWalk.grow (W : ColWalk r there g g' vs) : Grow g g' := W.quiet.1
 end
-
-/-- **The records of the walk of `collapse_spec`**: the root's at `there` with `%this r`, then one
-per entry (their blocks a permutation of the entries'). -/
-theorem colRecs {r there : Nat} {lok : S} {laz : Lazy S} {vs : List (ColV S)}
-    (h : vs.map (fun v => (v.o, v.s)) = visits there (mk ⟨Need.this r, lok⟩ laz.fork laz.bond)) :
-    ∃ v0 vs', vs = v0 :: vs' ∧ v0.o = there ∧ v0.s = ⟨Need.this r, lok⟩ ∧
-      (vs'.map ColV.o).Perm ((entries laz).map Prod.fst) ∧
-      (∀ e ∈ entries laz, ∃ w ∈ vs', w.o = e.1 ∧ w.s = e.2.sure) ∧
-      (∀ w ∈ vs', ∃ e ∈ entries laz, w.o = e.1 ∧ w.s = e.2.sure) := by
-  have P := visits_perm there (mk ⟨Need.this r, lok⟩ laz.fork laz.bond)
-  rw [entries_reSure] at P
-  rw [← h] at P
-  cases vs with
-  | nil => simp [visits] at h
-  | cons v0 vs' =>
-    simp only [visits, List.map_cons, List.cons.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨h1, h2⟩, -⟩ := h
-    simp only [List.map_cons, sure_mk] at P
-    rw [h1, h2] at P
-    have P' := P.cons_inv
-    refine ⟨v0, vs', rfl, h1, h2, ?_, fun e he => ?_, fun w hw => ?_⟩
-    · have := P'.map Prod.fst
-      simpa [List.map_map, Function.comp_def] using this
-    · obtain ⟨w, hw, hw'⟩ := List.mem_map.mp (P'.mem_iff.mpr (List.mem_map.mpr ⟨e, he, rfl⟩))
-      simp only [Prod.mk.injEq] at hw'
-      exact ⟨w, hw, hw'.1, hw'.2⟩
-    · obtain ⟨e, he, he'⟩ := List.mem_map.mp (P'.mem_iff.mp (List.mem_map.mpr ⟨w, hw, rfl⟩))
-      simp only [Prod.mk.injEq] at he'
-      exact ⟨e, he, he'.1.symm, he'.2.symm⟩
 
 end Comp
 end SkaModel

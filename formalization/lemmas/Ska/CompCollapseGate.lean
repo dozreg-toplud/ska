@@ -1,6 +1,6 @@
 import lemmas.Ska.CompWalkU
 import lemmas.Ska.CompMede
-import lemmas.Ska.CollapseSpec
+import lemmas.Ska.CollapseSpecU
 
 /-!
 # The gate of `+collapse-lazy-atom`

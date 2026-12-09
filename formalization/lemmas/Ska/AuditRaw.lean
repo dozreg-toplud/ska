@@ -184,8 +184,7 @@ open Formalization SkaModel Raw
 #print axioms liveRun_n7
 #print axioms walkLazy_inv
 #print axioms walkLazy_prepD
-#print axioms collapseGate_step
-#print axioms collapseWalk_prep
+#print axioms colWalk_kill
 #print axioms liveK_walkR
 #print axioms liveC_emitG
 #print axioms liveRun_n4_done
@@ -198,7 +197,7 @@ open Formalization SkaModel Raw
 #print axioms il_gen0
 #print axioms liveRun_plain_topOf
 #print axioms forlSpecL
-#print axioms collapseGate_cw
+#print axioms colWalk_cw
 #print axioms collapseSpecL
 #print axioms pastL_spec
 #print axioms pastL_frame

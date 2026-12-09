@@ -856,20 +856,9 @@ theorem collapseL_noneEq {L : Lazy S} {th : Jmp} (ea : th.args = []) (en : noneE
 /-- The collapse of a goal that asks something returns a register. -/
 theorem collapseL_isSome {L : Lazy S} {th : Jmp} {g g' : Gen Map} {a : Option (Nat × Nat)}
     (hc : collapseLazyAtomL ⟨L, th⟩ g = some (a, g')) (ne : noneEquivalentL L = false) : a.isSome = true := by
-  unfold collapseLazyAtomL at hc
-  dsimp only at hc
-  by_cases ea : th.args ≠ []
-  · rw [if_pos ea] at hc; cases hc
-  rw [if_neg ea, if_neg (by simp [ne])] at hc
-  obtain ⟨nedS, g1, h1, hc⟩ := bind_some hc
-  obtain ⟨⟨r, o⟩, g2, h2, hc⟩ := bind_some hc
-  simp only [bind_apply, get_apply, Option.bind_some] at hc
-  split at hc
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hc
-    rw [← hc.1]; rfl
-  · obtain ⟨u, g3, h3, hc⟩ := bind_some hc
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hc
-    rw [← hc.1]; rfl
+  obtain ⟨-, ⟨e, -⟩ | ⟨-, -, -, -, -, -, rfl, -⟩⟩ := collapse_spec hc
+  · rw [ne] at e; cases e
+  · rfl
 
 /-- **The `%5` case of `run` under `%next L th`.** -/
 theorem runMd_n5_next (Md : LCMod S Map) (sup : Option Nomm) (p q : Nomm) (L : Lazy S) (th : Jmp)
