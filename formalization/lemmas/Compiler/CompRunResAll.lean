@@ -41,7 +41,7 @@ theorem gres_bunt {g g' : Gen (TreapMap mugF)} {goal : CGoalL CSet} {j : Jmp} (h
 /-- `+simple-next` of a goal with the invariant. -/
 theorem simpleNextL_res {g g1 : Gen (TreapMap mugF)} {goal : CGoalL CSet} {nex : NextL CSet} (hi : GInv g goal)
     (e : simpleNextL goal g = some (nex, g1)) : GRes g goal g1 nex := by
-  obtain ⟨l, b, d⟩ := (km_simpleNextL _).keep g _ g1 e
+  obtain ⟨l, b, -, d⟩ := (up_simpleNextL _).up g _ g1 e
   cases goal with
   | next laz th =>
     simp only [simpleNextL, pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
@@ -56,7 +56,7 @@ theorem simpleNextL_res {g g1 : Gen (TreapMap mugF)} {goal : CGoalL CSet} {nex :
     obtain ⟨o, g6, h6, e⟩ := bind_some e
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    obtain ⟨l6, b6, d6⟩ := (KM.emit' _).keep _ _ g6 h6
+    obtain ⟨l6, b6, -, d6⟩ := (UpM.emit' _).up _ _ g6 h6
     refine ⟨l, b, ⟨linv_reg (show g.re < g6.re by simp at l6; omega), d.trans hi, jmpIn_jmp0 _ _⟩, fun x hx => ?_⟩
     simp [lregs_ofSure, flattenNeed] at hx
     exact Or.inl (by omega)
@@ -69,7 +69,7 @@ theorem simpleNextL_res {g g1 : Gen (TreapMap mugF)} {goal : CGoalL CSet} {nex :
     obtain ⟨o', g6, h6, e⟩ := bind_some e
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨rfl, rfl⟩ := e
-    obtain ⟨l6, b6, d6⟩ := (KM.emit' _).keep _ _ g6 h6
+    obtain ⟨l6, b6, -, d6⟩ := (UpM.emit' _).up _ _ g6 h6
     refine ⟨l, b, ⟨linv_reg (show g.re < g6.re by simp at l6; omega), d.trans hi.1, jmpIn_jmp0 _ _⟩, fun x hx => ?_⟩
     simp [lregs_ofSure, flattenNeed] at hx
     exact Or.inl (by omega)
@@ -83,10 +83,6 @@ theorem ginv_drop {g : Gen (TreapMap mugF)} {goal : CGoalL CSet} (h : GInv g goa
 
 /-! ## The cases -/
 
-theorem km_drop {α : Type} {m : CM (TreapMap mugF) α} (hm : KM m) {g g' : Gen (TreapMap mugF)} {x : α}
-    (h : m g = some (x, g')) (hd : g.drop = false) : g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = false :=
-  let k := hm.keep g x g' h; ⟨k.1, k.2.1, k.2.2.trans hd⟩
-
 theorem re_step {g g1 : Gen (TreapMap mugF)} {r : Nat} (h : (re : CM (TreapMap mugF) Nat) g = some (r, g1)) :
     r = g.re ∧ g1 = { g with re := g.re + 1 } := by
   rw [re_apply] at h; simp only [Option.some.injEq, Prod.mk.injEq] at h; exact ⟨h.1.symm, h.2.symm⟩
@@ -95,9 +91,9 @@ theorem res_n0 (env : CallEnv) (msup : Option Nomm) (ax : Nat) (region : List Na
     ResFor env msup (Nomm.n0 ax) region := by
   intro goal g g' nex hi h
   have hd := ginv_drop hi
-  simp only [runLC] at h
+  simp only [runLC, runLCG] at h
   split at h
-  · obtain ⟨l, b, d⟩ := km_drop (km_bombL _) h hd
+  · obtain ⟨l, b, d⟩ := UpM.off (up_bombL _) h hd
     simp only [bombL] at h
     obtain ⟨o, g1, e1, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
@@ -123,16 +119,16 @@ theorem res_n1 (env : CallEnv) (msup : Option Nomm) (k : Noun) (region : List Na
   have hd := ginv_drop hi
   cases goal with
   | done =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     obtain ⟨r, g1, e1, h⟩ := bind_some h
     obtain ⟨o, g2, e2, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    obtain ⟨l1, b1, d1⟩ := km_drop KM.re' e1 hd
-    obtain ⟨l2, b2, d2⟩ := km_drop (KM.emit' _) e2 d1
+    obtain ⟨l1, b1, d1⟩ := UpM.off UpM.re' e1 hd
+    obtain ⟨l2, b2, d2⟩ := UpM.off (UpM.emit' _) e2 d1
     exact gres_bunt (by omega) (by omega) d2 (jmpIn_jmp0 _ _)
   | pick z o =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     split at h
     · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -141,18 +137,18 @@ theorem res_n1 (env : CallEnv) (msup : Option Nomm) (k : Noun) (region : List Na
       · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         exact gres_bunt (Nat.le_refl _) (Nat.le_refl _) hd hi.2.2
-      · obtain ⟨l, b, d⟩ := km_drop (km_bombL _) h hd
+      · obtain ⟨l, b, d⟩ := UpM.off (up_bombL _) h hd
         simp only [bombL] at h
         obtain ⟨o', g1, e1, h⟩ := bind_some h
         simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         exact gres_bunt l b d (jmpIn_jmp0 _ _)
   | next laz th =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     obtain ⟨o, g1, e1, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    obtain ⟨l, b, d⟩ := km_drop (km_medeL _ _ _) e1 hd
+    obtain ⟨l, b, d⟩ := UpM.off (up_medeL _ _ _) e1 hd
     exact gres_bunt l b d (jmpIn_jmp0 _ _)
 
 /-- **What `%7` returns, against any two models in `CM`** (track M23): `q` against `R1`, then `p` against
@@ -169,7 +165,7 @@ theorem resT_seven (R0 R1 : Nomm → CGoalL CSet → List Nat → CM (TreapMap m
 /-- **What `%7` returns**: the instance of `resT_seven` at `runLC`. -/
 theorem res_n7 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihq : ResFor env (some p) q region) (ihp : ResFor env msup p region) : ResFor env msup (Nomm.n7 p q) region :=
-  resT_seven (runLC env msup) (runLC env (some p)) p q region (fun goal => by simp only [runLC]) ihq ihp
+  resT_seven (runLC env msup) (runLC env (some p)) p q region (fun goal => by simp only [runLC, runLCG]) ihq ihp
 
 /-- A run from a state reached from an earlier one, the goal's registers
 fresh or the earlier goal's. -/

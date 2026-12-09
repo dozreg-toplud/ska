@@ -22,26 +22,26 @@ variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop}
 /-- **What `%7` returns**: the instance of `resT_seven` at `runLCM`. -/
 theorem res_n7R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihq : ResForR (runLCM env true (some p)) q region) (ihp : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n7 p q) region :=
-  resT_seven (runLCM env true msup) (runLCM env true (some p)) p q region (fun goal => by simp only [runLCM]) ihq ihp
+  resT_seven (runLCM env true msup) (runLCM env true (some p)) p q region (fun goal => by simp only [runLCM, runLCG]) ihq ihp
 
 /-- **What `%3` returns** against `runLCM env true msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/
 theorem res_n3R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n3 p) region :=
   resT_three (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, threeM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, threeM, lift_T] <;> rfl) ih
 
 /-- **What `%4` returns** against `runLCM env true msup`: the instance of `resT_four`. -/
 theorem res_n4R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n4 p) region :=
   resT_four (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, fourM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, fourM, lift_T] <;> rfl) ih
 
 /-- **What `%5` returns** against `runLCM env true msup`: the instance of `resT_five`. -/
 theorem res_n5R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.n5 p q) region :=
   resT_five env.cod (runLCM env true msup) p q region
-    (fun goal => by cases goal <;> simp only [runLCM, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
 
 /-- **What the indirect `%2` returns** against `runLCM env true msup`: the instance of `resT_ind`
 (`CompRunStInd.lean`) at `spy = false`. -/
@@ -50,7 +50,7 @@ theorem res_n2R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List
     ResForR (runLCM env true msup) (Nomm.n2 p q Option.none) region :=
   resT_ind false env.cod (runLCM env true msup) p q region
     (fun goal => by
-      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      simp only [indNomm, runLCM, runLCG, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
       rfl) ihp ihq
 
 /-- **What the cons returns** against `runLCM env true msup`: the instance of `resT_cons`. -/
@@ -58,7 +58,7 @@ theorem res_consR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Li
     (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.cons p q) region :=
   resT_cons env.cod (runLCM env true msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLCM, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLCM, runLCG, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     ihp ihq
 
 /-- **What `%10` returns** against `runLCM env true msup`: the instance of `resT_ten`. -/
@@ -66,7 +66,7 @@ theorem res_n10R {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {re
     (ihv : ResForR (runLCM env true msup) v region) (ihq : ResForR (runLCM env true msup) q region) :
     ResForR (runLCM env true msup) (Nomm.n10 a v q) region :=
   resT_ten env.cod (runLCM env true msup) a v q region ha
-    (fun goal => by (conv => lhs; unfold runLCM); simp only [tenM, consTailM, lift_T]) ihv ihq
+    (fun goal => by (conv => lhs; unfold runLCM runLCG); simp only [tenM, consTailM, lift_T]) ihv ihq
 
 end Compiler
 end Formalization

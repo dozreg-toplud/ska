@@ -370,12 +370,6 @@ theorem sureNoneG_spec (H : SureLoopOK re leaf mov N I Q) (up : Option (Nat × N
       (distinct_fromPath tgt dt a) (fun y hy => nt y (nmem_fromPath tgt a y hy)) hr
       (fun e => hrt (nmem_fromPath tgt a r e)) hrN hs) (fun y => ⟨nmem_fromPath tgt a y, nmem_fromPath_of tgt a y⟩)
 
-theorem stateT_bind_some {α β : Type} {x : StateT σ Option α} {f : α → StateT σ Option β} {s : σ} {r : β × σ}
-    (h : (x >>= f) s = some r) : ∃ a s', x s = some (a, s') ∧ f a s' = some r := by
-  simp only [bind, StateT.bind] at h
-  obtain ⟨⟨a, s'⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ⟨a, s', h1, h2⟩
-
 /-- **`sure-loop` over any state** from `ned`, `.up` = `up`, into `tgt`, by `SureLoopOK`: one induction
 for `raw_sureLoopP` (plain, `SIP`) and `coR_sureLoopS` (soft). -/
 theorem sureLoopG_spec (H : SureLoopOK re leaf mov N I Q) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need) (s s' : σ)

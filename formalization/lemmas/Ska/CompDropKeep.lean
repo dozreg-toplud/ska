@@ -10,7 +10,10 @@ import lemmas.Ska.ArmWalk
 `KD m`: the computation `m` of `+comp` leaves the flag `drop` as it found
 it: `run` on every nomm and goal (`kd_run`), `+fork-sure` and `+copy` over
 full lazy needs (`kd_forkSure`, `kd_copyL`).  Generated from `CompCond.lean`
-and `CompSixNextCond.lean` (`KC` with `drop` in place of `cond`).
+and `CompSixNextCond.lean` (`KC` with `drop` in place of `cond`).  `KD` is the
+clause `drop` of the order `GUp` (`GenUp.lean`); its laws are the order's.  It
+stays because files of other tracks use it (`CompHintSixRegS2`, `CompHintWShape`,
+`CompNaryTopDone`, `CondFamMono`, track M46).
 -/
 
 set_option linter.unusedSectionVars false
@@ -47,43 +50,27 @@ theorem crash {α : Type} : KD (crashM : CM Map α) := fail
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KD a) (hb : KD b) :
     KD (if c then a else b) := Raw.Trip.ite' c ha hb
 
-theorem re' : KD (re : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
-theorem oo' : KD (oo : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
-theorem freshId' : KD (freshId : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; rfl
-theorem get' : KD (get : CM Map (Gen Map)) := Raw.Trip.ofSame (fun _ => rfl) fun g x g' h => by cases h; rfl
+omit [HoonMapKeys Map] in
+/-- **`KD` is the clause `drop` of the order** (`GUp`, `GenUp.lean`, track M41): its atomic laws are the order's
+(track M46), and so are its per-helper lemmas below. -/
+theorem ofUp {α : Type} {m : CM Map α} (h : UpM m) : KD m := Raw.Trip.monoK h fun _ _ u => u.drop
 
-theorem setTag' (o : Nat) (region : List Nat) : KD (setTag o region : CM Map Unit) :=
-  Raw.Trip.ofRel fun g x g' h => by cases h; split <;> rfl
-
-theorem emir' (o : Nat) (b : Blob) : KD (emir o b : CM Map Unit) :=
-  Raw.Trip.ofRel fun g x g' h => by cases h; split <;> rfl
-
-theorem emit' (b : Blob) : KD (emit b : CM Map Nat) :=
-  Raw.Trip.ofRel fun g x g' h => by rw [emit_apply] at h; cases h; rfl
-
-theorem addOps' (o : Nat) (ops : List Pole) : KD (addOps o ops : CM Map Unit) :=
-  Raw.Trip.ofRel fun g x g' h => by
-    unfold addOps at h
-    split at h
-    · cases h; rfl
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
-
-theorem liftO' {α : Type} (x : Option α) : KD (liftO x : CM Map α) :=
-  Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
-
-theorem lift' {α : Type} (x : Option α) : KD ((fun g => x.map fun a => (a, g)) : CM Map α) :=
-  Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem re' : KD (re : CM Map Nat) := ofUp UpM.re'
+theorem oo' : KD (oo : CM Map Nat) := ofUp UpM.oo'
+theorem freshId' : KD (freshId : CM Map Nat) := ofUp UpM.freshId'
+theorem get' : KD (get : CM Map (Gen Map)) := ofUp UpM.get'
+theorem setTag' (o : Nat) (region : List Nat) : KD (setTag o region : CM Map Unit) := ofUp (UpM.setTag' o region)
+theorem emir' (o : Nat) (b : Blob) : KD (emir o b : CM Map Unit) := ofUp (UpM.emir' o b)
+theorem emit' (b : Blob) : KD (emit b : CM Map Nat) := ofUp (UpM.emit' b)
+theorem addOps' (o : Nat) (ops : List Pole) : KD (addOps o ops : CM Map Unit) := ofUp (UpM.addOps' o ops)
+theorem liftO' {α : Type} (x : Option α) : KD (liftO x : CM Map α) := ofUp (UpM.liftO' x)
+theorem lift' {α : Type} (x : Option α) : KD ((fun g => x.map fun a => (a, g)) : CM Map α) := ofUp (UpM.liftO' x)
 
 /-- A fold of steps that keep `drop`. -/
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KD acc → KD (f acc b)) :
     ∀ (l : List β) (acc : CM Map α), KD acc → KD (l.foldl f acc) := Raw.Trip.foldl' f hf
 
 end KD
-
-omit [HoonMapKeys Map] in
-/-- **`KD` is the clause `drop` of the order** (`GUp`, `GenUp.lean`, track M41): its per-helper lemmas below are
-projections of the helpers' one walk at `UpM`. -/
-theorem KD.ofUp {α : Type} {m : CM Map α} (h : UpM m) : KD m := Raw.Trip.monoK h fun _ _ u => u.drop
 
 /-- One step of the tactic `kd`. -/
 macro "kd_step" : tactic => `(tactic| first

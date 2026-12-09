@@ -57,15 +57,15 @@ noncomputable def cr5BrML (rp rq : Nat) : CGoalL CSet → CM (TreapMap mugF) Nat
           let (z, o') ← forl r o
           emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩
 
-theorem km_cr5BrML (rp rq : Nat) (goal : CGoalL CSet) : KM (cr5BrML rp rq goal) := by
+theorem up_cr5BrML (rp rq : Nat) (goal : CGoalL CSet) : UpM (cr5BrML rp rq goal) := by
   cases goal with
-  | pick z o => exact KM.emit' _
-  | done => exact KM.bind' km_doneBlocks fun _ => KM.emit' _
+  | pick z o => exact UpM.emit' _
+  | done => exact UpM.bind' up_doneBlocks fun _ => UpM.emit' _
   | next laz th =>
-    refine KM.bind' (km_collapseLazyAtomL _) fun a => ?_
+    refine UpM.bind' (up_collapseLazyAtomL _) fun a => ?_
     rcases a with _ | ⟨r, o⟩
-    · exact KM.ite' _ (KM.emit' _) KM.fail
-    · exact KM.bind' (km_forl _ _) fun _ => KM.emit' _
+    · exact UpM.ite' _ (UpM.emit' _) UpM.fail
+    · exact UpM.bind' (up_forl _ _) fun _ => UpM.emit' _
 
 /-- The model of `%5` against `runLC` on a lazy goal. -/
 theorem cr5_modelL (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
@@ -76,7 +76,7 @@ theorem cr5_modelL (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGo
       let nexF ← pastL env.cod nexF p region
       let nexS ← runLC env msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) g.re) nexF.th)) region
       copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) { g with re := g.re + 1 + 1 } := by
-  cases goal <;> simp [runLC, CGoal.toL, cr5BrML, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
+  cases goal <;> simp [runLC, runLCG, CGoal.toL, cr5BrML, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
 
 /-- **The branch of `%5` on a lazy `%next` goal**: `+collapse-lazy-atom`
 of the lazy need (`comp_collapse_lazy_atom_all`), then the comparison
@@ -152,7 +152,7 @@ theorem cr5_brL (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoSoft) (g
 /-- **The case `%5` of `+run` on every goal with the invariant, against a model in `CM`** (track
 M15): any `R` whose case `%5` is `fiveM MT cd` of its runs of the parts with the head `cr5BrML`
 (`hR`, the model equation), from the parts as `PartM`; the head is linked by `cr5_brL` and kept by
-`km_cr5BrML`.  Every copy of the case is this lemma at its model. -/
+`up_cr5BrML`.  Every copy of the case is this lemma at its model. -/
 theorem linkT_five {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkM MT X Y)
     (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) (cd : Bell → Option Bool)
     (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)) (p q : Nomm) (region : List Nat)
@@ -161,7 +161,7 @@ theorem linkT_five {X : GenRest → Noun → Noun → Prop} {Y : GenRest → Gen
     (g : Gen (TreapMap mugF)) (hinv : GInv g goal) : LinkM MT R ctx X Y (Nomm.n5 p q) goal region g :=
   linkM_congr (by rw [hR]) (linkM_five MT hYk h7 hcode cd (R p) (R q) cr5BrML p q region P Q goal
     (fun x s g0 hx hi mono nomm region sup rp rq => cr5_brL h7 x hx goal g0 hi mono nomm region sup rp rq s)
-    (fun rp rq _ _ _ hd h => km_drop (km_cr5BrML rp rq goal) h hd) g hinv)
+    (fun rp rq _ _ _ hd h => UpM.off (up_cr5BrML rp rq goal) h hd) g hinv)
 
 /-- **The case `%5` of `+run` on every goal with the invariant**, `p` and
 `q` of the plain class (`PartL`): the instance of `linkT_five` at `runLC`. -/
@@ -170,7 +170,7 @@ theorem comp_run_n5L (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtR (runLC env msup) ctx (Nomm.n5 p q) goal region g :=
   crR_of_linkM <| linkT_five yOkM_eq h7 hcode env.cod (runLC env msup) p q region
-    (fun goal => by cases goal <;> simp only [runLC, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
 
 /-! ## The indirect call `%2` -/
@@ -185,7 +185,7 @@ theorem comp_run_n2L (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtR (runLC env msup) ctx (Nomm.n2 p q Option.none) goal region g :=
   crR_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLC env msup) p q region
-    (fun goal => by simp only [indNomm, runLC, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
+    (fun goal => by simp only [indNomm, runLC, runLCG, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
 
 end Compiler

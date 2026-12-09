@@ -117,10 +117,10 @@ theorem defsOf_colOps {r src y : Nat} {ned : Need} :
 
 /-- The ops of the walk of the gate read first only the source of a call that puts ops. -/
 theorem colOpsAt_reads {r k y : Nat} {vs : List (ColV S)} (h : OpsRF (colOpsAt r k vs) y) :
-    ∃ v ∈ vs, colPut r v.ned = true ∧ y = v.src := by
+    ∃ v ∈ vs, v.o = k ∧ colPut r v.ned = true ∧ y = v.src := by
   obtain ⟨op, hop, hy⟩ := opsRF_mem h
-  obtain ⟨v, hv, -, hp⟩ := colOpsAt_mem hop
-  refine ⟨v, hv, ?_⟩
+  obtain ⟨v, hv, hk, hp⟩ := colOpsAt_mem hop
+  refine ⟨v, hv, hk, ?_⟩
   unfold colOps at hp
   split at hp
   · refine ⟨‹_›, ?_⟩

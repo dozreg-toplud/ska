@@ -63,7 +63,7 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) sup
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCM, pure_bind]
+      simp only [runLCS2, runLCM, runLCG, pure_bind]
       refine liftsAt_bind (liftsAt_lift _ _) fun x => ?_
       rcases x with ⟨hed, tel, o⟩
       refine liftsAt_bind (liftsAt_lift _ _) fun nexh => ?_
@@ -71,13 +71,13 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
       refine liftsAt_bind (liftsAt_lift _ _) fun nex2' => ?_
       exact liftsAt_bind (ihp _ _) fun nex1 => liftsAt_lift _ _
     | pick z o =>
-      simp only [runLCS2, runLCM, pure_bind]
+      simp only [runLCS2, runLCM, runLCG, pure_bind]
       refine liftsAt_bind (liftsAt_lift _ _) fun o' => ?_
       refine liftsAt_bind (ihq _ _) fun nex2 => ?_
       refine liftsAt_bind (liftsAt_lift _ _) fun nex2' => ?_
       exact liftsAt_bind (ihp _ _) fun nex1 => liftsAt_lift _ _
     | done =>
-      simp only [runLCS2, runLCM, bind_assoc]
+      simp only [runLCS2, runLCM, runLCG, bind_assoc]
       refine liftsAt_bind (liftsAt_lift _ _) fun r => ?_
       refine liftsAt_bind (liftsAt_lift _ _) fun o => ?_
       simp only [pure_bind]
@@ -108,13 +108,13 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
     simp only [SoftFree, Bool.and_eq_true] at h
     have ihp := runLCS2_lift env snd p h.1 sm (medeAllAt_left hm) sup
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) (some p)
-    simp only [runLCS2, runLCM]
+    simp only [runLCS2, runLCM, runLCG]
     exact liftsAt_bind (ihq _ _) fun nex => ihp _ _
   | Nomm.n10 a v q, h, sm, hm, sup, goal, region => by
     simp only [SoftFree, Bool.and_eq_true] at h
     have ihv := runLCS2_lift env snd v h.1.2 sm (medeAllAt_left hm) sup
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) sup
-    simp only [runLCS2, runLCM]
+    simp only [runLCS2, runLCM, runLCG]
     refine liftsAt_bind (liftsAt_lift _ _) fun next => ?_
     refine liftsAt_bind (liftsAt_lift _ _) fun x => ?_
     rcases x with ⟨don, rec, o⟩
@@ -131,18 +131,6 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
   | Nomm.n11d _ _ _ _, h, _, _, _, _, _ => by simp [SoftFree] at h
   | Nomm.n12 _ _, h, _, _, _, _, _ => by simp [SoftFree] at h
   | Nomm.mean _ _ _ _ _, h, _, _, _, _, _ => by simp [SoftFree] at h
-
-mutual
-theorem lazyAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) : ∀ (o : Nat) (l : Lazy S), LazyAll P o l
-  | o, Lazy.mk s fk bd => by unfold LazyAll; exact ⟨h o s, forksAll_of h fk, bondsAll_of h bd⟩
-theorem forksAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) :
-    ∀ (fk : List ((Nat × Lazy S) × (Nat × Lazy S))), ForksAll P fk
-  | [] => by unfold ForksAll; trivial
-  | ((oy, y), (on, n)) :: rest => by unfold ForksAll; exact ⟨lazyAll_of h oy y, lazyAll_of h on n, forksAll_of h rest⟩
-theorem bondsAll_of {S : Type} [HoonSet S] {P : Nat → Sure S → Prop} (h : ∀ o s, P o s) : ∀ (bd : List (Nat × Lazy S)), BondsAll P bd
-  | [] => by unfold BondsAll; trivial
-  | (o, l) :: rest => by unfold BondsAll; exact ⟨lazyAll_of h o l, bondsAll_of h rest⟩
-end
 
 /-- `MedeAllAt` at a soft map with no entry: every node is not soft. -/
 theorem medeAllAt_empty {sm : TreapMap mugF SoftCall} (h0 : ∀ o, HoonMap.get sm o = Option.none) (n : Nomm) :

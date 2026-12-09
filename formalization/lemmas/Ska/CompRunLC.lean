@@ -1,7 +1,7 @@
 import lemmas.Ska.CompCall
 
 /-!
-# `run` with calls: `runLC` (generated)
+# `run` with calls: `runLCG` and `runLC` (generated)
 
 Written by `tools/gen/runlc.py` from the text of `runL`, `sixNextFork`,
 `sixNextSimple` and `sixNextL` of `CompLazyRun.lean`; do not edit by hand.
@@ -9,11 +9,16 @@ Written by `tools/gen/runlc.py` from the text of `runL`, `sixNextFork`,
 * `sixNextForkC`, `sixNextSimpleC`, `sixNextLC`: the arms of `%6` for a goal
   `%next` with the code table `cod` that `+hinted` reads (the originals
   pass `noCode`, which answers no callee).
-* `runLC env sup`: `runL` with the case `%2` as `callL` (README Gaps 12.9),
-  the code table `env.cod` for `+past` and `+past-fork`, and the parameter
-  `sup` of `+run`: `some p` when `q` of `[7 p q]` is compiled, inherited
-  everywhere else (the Hoon's `$(nomm q.nomm, sup `p.nomm)` and
-  `$(nomm ..., goal ...)`, which keeps the sample's `sup`).
+* `runLCG env call sup`: `runL` with the case `%2` as `call` applied to the
+  runs of `p` and `q` (the call law), the code table `env.cod` for `+past`
+  and `+past-fork`, and the parameter `sup` of `+run`: `some p` when `q` of
+  `[7 p q]` is compiled, inherited everywhere else (the Hoon's
+  `$(nomm q.nomm, sup `p.nomm)` and `$(nomm ..., goal ...)`, which keeps the
+  sample's `sup`).
+* `runLC env`: `runLCG` at `callL env` (README Gaps 12.9).  `runLCM`
+  (`CompRunLCM.lean`) and `runLCMR` (`CompRingRun.lean`) are the abbrevs at
+  `callLM env mono` and `callLMR env mono`.  A site that unfolds one of them
+  by name also names `runLCG` (`simp only [runLC, runLCG]`).
 
 On nomms without `%2` it is `runL` (`runLC_eq`, `CompRunLCEq.lean`).
 -/
@@ -83,7 +88,11 @@ def sixNextLC [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL 
         else sixNextForkC cod rp rq rr p laz th region
       else sixNextSimpleC cod rp rq rr p laz th region
 
-def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)
+/-- **The run over a call law**: `runLC` with the case `%2` as `call` applied to the runs of `p`
+and `q`.  Its abbrevs: `runLC`, `runLCM`, `runLCMR`. -/
+def runLCG [HoonMapKeys Map] (env : CallEnv)
+    (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
+      Option (Bell × Option Noun) → Option Nomm → CGoalL S → List Nat → CM Map (NextL S)) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)
   | sup, Nomm.cons p q, goal, region => do
       let goal ← (match goal with
         | CGoalL.done => do
@@ -94,16 +103,16 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
       match goal with
       | CGoalL.pick _ _ => do
           let o ← emit ⟨[], [], Termin.bom Option.none⟩
-          let nex2 ← runLC env sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← runLCG env call sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
           let nex2 ← pastL env.cod nex2 p region
-          let nex1 ← runLC env sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          let nex1 ← runLCG env call sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
           copyL nex1 nex2.laz
       | CGoalL.next laz th => do
           let (hed, tel, o) ← splitL ⟨laz, th⟩
           let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-          let nex2 ← runLC env sup q (CGoalL.next tel nexh.th) region
+          let nex2 ← runLCG env call sup q (CGoalL.next tel nexh.th) region
           let nex2 ← pastL env.cod nex2 p region
-          let nex1 ← runLC env sup p (CGoalL.next nexh.laz nex2.th) region
+          let nex1 ← runLCG env call sup p (CGoalL.next nexh.laz nex2.th) region
           copyL nex1 nex2.laz
       | CGoalL.done => fun _ => Option.none
   | _, Nomm.n0 ax, goal, _ =>
@@ -130,7 +139,7 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
   | sup, Nomm.n3 p, goal, region =>
       match goal with
       | CGoalL.next laz th =>
-          if noneEquivalentL laz then runLC env sup p (CGoalL.next laz th) region else do
+          if noneEquivalentL laz then runLCG env call sup p (CGoalL.next laz th) region else do
             let a ← collapseLazyAtomL ⟨laz, th⟩
             match a with
             | Option.none => fun _ => Option.none
@@ -138,28 +147,28 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
                 let (z, o') ← forl r o
                 let r' ← re
                 let oc ← emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩
-                runLC env sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+                runLCG env call sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
       | CGoalL.pick z o => do
           let r ← re
           let oc ← emit ⟨[], [], Termin.clq r z o⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+          runLCG env call sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
       | CGoalL.done => do
           let (o0, o1) ← doneBlocks
           let r ← re
           let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+          runLCG env call sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
   | sup, Nomm.n4 p, goal, region =>
       match goal with
       | CGoalL.done => do
           let pro ← re
           let arg ← re
           let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+          runLCG env call sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
       | CGoalL.pick z o => do
           let pro ← re
           let arg ← re
           let o' ← emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+          runLCG env call sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
       | CGoalL.next laz th => do
           let a ← collapseLazyAtomL ⟨laz, th⟩
           let (pro, th') ← (match a with
@@ -169,7 +178,7 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
                 if th.args = [] then pure (r, th.there) else fun _ => Option.none : CM Map (Nat × Nat))
           let arg ← re
           let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
-          runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+          runLCG env call sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
   | sup, Nomm.n5 p q, goal, region => do
       let rp ← re
       let rq ← re
@@ -187,16 +196,16 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
             | some (r, o) => do
                 let (z, o') ← forl r o
                 emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩ : CM Map Nat)
-      let nexq ← runLC env sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← runLCG env call sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← pastL env.cod nexq p region
-      let nexp ← runLC env sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      let nexp ← runLCG env call sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
       copyL nexp nexq.laz
   | sup, Nomm.n6 p q r, goal, region =>
       match goal with
-      | CGoalL.next laz th => sixNextLC env.cod (runLC env sup p) (runLC env sup q) (runLC env sup r) p q r 3 laz th region
+      | CGoalL.next laz th => sixNextLC env.cod (runLCG env call sup p) (runLCG env call sup q) (runLCG env call sup r) p q r 3 laz th region
       | _ => do
-          let nex1 ← runLC env sup r goal region
-          let nex0 ← runLC env sup q goal region
+          let nex1 ← runLCG env call sup r goal region
+          let nex0 ← runLCG env call sup q goal region
           let yes ← emit ⟨[], [], Termin.hop nex0.th⟩
           let nuh ← emit ⟨[], [], Termin.hop nex1.th⟩
           setTag yes region
@@ -204,25 +213,29 @@ def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S 
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
           let lazy ← liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p)
-          let nexCond ← runLC env sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          let nexCond ← runLCG env call sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
           if !(lazyBig (softLess noSoft lazy)) then copyL nexCond lazy else do
             let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
             let lazy ← lazyShut o lazy
             copyL ⟨nexCond.laz, jmp0 o⟩ lazy
   | sup, Nomm.n7 p q, goal, region => do
-      let nex ← runLC env (some p) q goal region
-      runLC env sup p nex.goal region
+      let nex ← runLCG env call (some p) q goal region
+      runLCG env call sup p nex.goal region
   | sup, Nomm.n10 a v q, goal, region => do
       let next ← simpleNextL goal
       let (don, rec, o) ← intoL next a
       let nexR ← pastL env.cod ⟨rec, jmp0 o⟩ v region
-      let nexDon ← runLC env sup v (CGoalL.next don nexR.th) region
+      let nexDon ← runLCG env call sup v (CGoalL.next don nexR.th) region
       let nexDon ← pastL env.cod nexDon q region
-      let nexRec ← runLC env sup q (CGoalL.next nexR.laz nexDon.th) region
+      let nexRec ← runLCG env call sup q (CGoalL.next nexR.laz nexDon.th) region
       copyL nexRec nexDon.laz
   | sup, Nomm.n2 p q info, goal, region =>
-      callL env (runLC env sup p) (runLC env sup q) p q info sup goal region
+      call (runLCG env call sup p) (runLCG env call sup q) p q info sup goal region
   | _, _, _, _ => fun _ => Option.none
+
+/-- **`runLC env`**: the run over a call law at `callL env` (`CompCall.lean`). -/
+abbrev runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
+  runLCG env (callL env)
 
 end Comp
 end SkaModel

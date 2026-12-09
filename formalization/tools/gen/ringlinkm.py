@@ -71,7 +71,7 @@ takes the tail blocks, and `call-op` emits `%cam` / `%csm` (`opt`) and `%csm` (`
 * **`comp_run_n2_callMonoTTG`**: the case `%2` on a direct call not dropped, against any run `R`
   with `CaseDMR` (`runLCMR env true msup`, or the hinted `runLCH` with no ring), with
   `env.ring b = rin`.
-* `km_crdBlockMMR`, `km_monoBlocksR`, `crdBlockMMR_sub`, `monoBlocksR_sub`, `crd_goalsMR`: the
+* `up_crdBlockMMR`, `up_monoBlocksR`, `crdBlockMMR_sub`, `monoBlocksR_sub`, `crd_goalsMR`: the
   blocks with a ring keep the counters, `sub-pes` fresh, the goals of `q` and `p`.
 * `PartRTR` (a threaded part against a run `R`, by default `runLCMR env true msup`), `crd_hpqMTR`,
   `crd_model_dropMR`, `comp_run_n2_dropMonoTR` (the dropped call, which never reads `rin`),
@@ -425,16 +425,16 @@ theorem crd_blkMR_next (h7 : slot? 7 ctx = some compK) (x : GenRest) (hx : x.NoS
         Functor.map, StateT.map, mtcReG]
 '''
 
-KM_TXT = r'''theorem km_crdBlockMMR (b : Bell) (rin key : Option Noun) (subV : List Nat) (goal : CGoalL CSet) :
-    KM (crdBlockMMR b rin key subV goal : CM (TreapMap mugF) (Nat × Nat × Nat)) := by
+KM_TXT = r'''theorem up_crdBlockMMR (b : Bell) (rin key : Option Noun) (subV : List Nat) (goal : CGoalL CSet) :
+    UpM (crdBlockMMR b rin key subV goal : CM (TreapMap mugF) (Nat × Nat × Nat)) := by
   rcases key with _ | k <;> cases goal
   all_goals first
-    | exact KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.emit' _) fun _ => KM.pure' _
-    | exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
+    | exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (UpM.emit' _) fun _ => UpM.pure' _
+    | exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
         obtain ⟨out, pro⟩ := r
-        exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-          KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-            KM.bind' (KM.emit' _) fun _ => KM.pure' _
+        exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+          UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+            UpM.bind' (UpM.emit' _) fun _ => UpM.pure' _
 
 theorem crdBlockMMR_sub {b : Bell} {rin key : Option Noun} {subV : List Nat} {goal : CGoalL CSet}
     {g g' : Gen (TreapMap mugF)} {opt s pes : Nat} (h : crdBlockMMR b rin key subV goal g = some ((opt, s, pes), g')) :
@@ -451,8 +451,8 @@ theorem crdBlockMMR_sub {b : Bell} {rin key : Option Noun} {subV : List Nat} {go
        simp only [bind_apply, re_apply, Option.bind_some, cf_emit_g, pure_apply, Option.some.injEq,
          Prod.mk.injEq] at h
        obtain ⟨⟨-, rfl, -⟩, rfl⟩ := h
-       have k1 := (km_simpleNextL _).keep _ _ _ e1
-       have k2 := (km_kerf _).keep _ _ _ e2
+       have k1 := ((up_simpleNextL _).up _ _ _ e1).re
+       have k2 := ((up_kerf _).up _ _ _ e2).re
        simp only [cf_emitG_re]
        omega)
 '''
@@ -550,7 +550,7 @@ theorem runLCMR_n2_directM (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b 
     (goal : CGoalL CSet) (region : List Nat) :
     (runLCMR env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = callDMR env (runLCMR env true msup p) (runLCMR env true msup q) p q b key goal region := by
-  rw [runLCMR]; rfl
+  rw [runLCMR, runLCG]; rfl
 
 /-- **The model of the case at `mono` `&` through a ring**: `crdCallMMR` with the runs `R`, any
 run whose case `%2` on the call is `callDMR` (`CaseDMR`). -/
@@ -751,14 +751,14 @@ w(TAIL_TXT.rstrip("\n") + "\n")
 
 # the counters of the blocks with a ring (copies of `CompRunDirectMonoP.lean`)
 MONOP = "lemmas/Compiler/CompRunDirectMonoP.lean"
-w("/-! ## The blocks with a ring keep the counters (copies of `km_crdBlockMM` .. `crd_goalsM`) -/\n")
+w("/-! ## The blocks with a ring keep the counters (copies of `up_crdBlockMM` .. `crd_goalsM`) -/\n")
 w(KM_TXT.rstrip("\n") + "\n")
-t = decl(MONOP, "km_monoBlocks")
-t = rep(t, [("theorem km_monoBlocks ", "theorem km_monoBlocksR ", 1),
+t = decl(MONOP, "up_monoBlocks")
+t = rep(t, [("theorem up_monoBlocks ", "theorem up_monoBlocksR ", 1),
             ("(b : Bell) (subNed : Need)", "(b : Bell) (rin key : Option Noun) (subNed : Need)", 1),
             ("monoBlocks b Option.none subNed goal", "monoBlocksR b rin key subNed goal", 1),
             ("rw [monoBlocks_eq]", "rw [monoBlocksR_eq]", 1),
-            ("km_crdBlockMM _ _ _", "km_crdBlockMMR _ _ _ _ _", 1)])
+            ("up_crdBlockMM _ _ _", "up_crdBlockMMR _ _ _ _ _", 1)])
 w(t + "\n")
 t = decl(MONOP, "monoBlocks_sub")
 t = rep(t, [("theorem monoBlocks_sub ", "theorem monoBlocksR_sub ", 1),
@@ -771,7 +771,7 @@ t = decl(MONOP, "crd_goalsM")
 t = rep(t, [("theorem crd_goalsM ", "theorem crd_goalsMR ", 1),
             ("{nb : NeedOrd} {b : Bell}", "{nb : NeedOrd} {b : Bell} {rin key : Option Noun}", 1),
             ("monoBlocks b Option.none subNed goal g1", "monoBlocksR b rin key subNed goal g1", 1),
-            ("km_monoBlocks _ _ _", "km_monoBlocksR _ _ _ _ _", 1),
+            ("up_monoBlocks _ _ _", "up_monoBlocksR _ _ _ _ _", 1),
             ("monoBlocks_sub eb", "monoBlocksR_sub eb", 1)])
 w(t + "\n")
 

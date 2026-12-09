@@ -38,9 +38,9 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCH env snd mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCH, runLCM, ep, eq] <;> rfl
-  | n0 _ => intro _ _ _ _; simp only [runLCH, runLCM] <;> rfl
-  | n1 _ => intro _ _ _ _; simp only [runLCH, runLCM] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep, eq] <;> rfl
+  | n0 _ => intro _ _ _ _; simp only [runLCH, runLCHG, runLCM, runLCG] <;> rfl
+  | n1 _ => intro _ _ _ _; simp only [runLCH, runLCHG, runLCM, runLCG] <;> rfl
   | n2 p q info ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
@@ -49,19 +49,19 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCH env snd mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCH, runLCM, ep, eq] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep, eq] <;> rfl
   | n3 p ihp =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
     have ep : (runLCH env snd mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCH, runLCM, ep] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep] <;> rfl
   | n4 p ihp =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
     have ep : (runLCH env snd mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCH, runLCM, ep] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep] <;> rfl
   | n5 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
@@ -70,7 +70,7 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCH env snd mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCH, runLCM, ep, eq] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep, eq] <;> rfl
   | n6 p q r ihp ihq ihr =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
@@ -82,7 +82,7 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
       funext fun g => funext fun rg => ihq h2 sup g rg
     have er : (runLCH env snd mono sup r : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup r :=
       funext fun g => funext fun rg => ihr h3 sup g rg
-    simp only [runLCH, runLCM, ep, eq, er] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep, eq, er] <;> rfl
   | n7 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
@@ -92,7 +92,7 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
     have eq : (runLCH env snd mono (some p) q : CGoalL S → List Nat → CM Map (NextL S)) =
         runLCM env mono (some p) q :=
       funext fun g => funext fun rg => ihq h2 (some p) g rg
-    simp only [runLCH, runLCM, ep, eq] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ep, eq] <;> rfl
   | n10 a v q ihv ihq =>
     intro h sup goal region
     simp only [Nomm.noHint] at h
@@ -101,7 +101,7 @@ theorem runLCH_eq [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → 
       funext fun g => funext fun rg => ihv h1 sup g rg
     have eq : (runLCH env snd mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCH, runLCM, ev, eq] <;> rfl
+    simp only [runLCH, runLCHG, runLCM, runLCG, ev, eq] <;> rfl
   | n11s _ _ _ _ => intro h; simp [Nomm.noHint] at h
   | n11d _ _ _ _ _ _ => intro h; simp [Nomm.noHint] at h
   | n12 _ _ _ _ => intro h; simp [Nomm.noHint] at h

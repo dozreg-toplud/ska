@@ -160,7 +160,7 @@ theorem linkM_sixSect (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some co
     rw [e] at hs
     simp only [Option.map_some, Option.bind_some] at hs ⊢
     have hl := sect_lazy e
-    obtain ⟨kr, -, kd⟩ := (km_sect nex0 nex1 o0 o1 rb cb cbw).keep _ _ _ e
+    obtain ⟨kr, -, -, kd⟩ := (up_sect nex0 nex1 o0 o1 rb cb cbw).up _ _ _ e
     subst hl
     have hlz : ∀ y ∈ lregs (Lazy.mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] [] : Lazy CSet),
         y < (M.g (M.up s g')).re := by

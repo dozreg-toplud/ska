@@ -22,7 +22,7 @@ phase S (`sixNextLC_fork_free`, the model's `sixNextSimpleC`):
 * the `%next` branch of `cr6S6`: the two asserts that the goals are `%next`
   and the call of `+sect` (`comp_sect`), then `cr6s_p` from `+past-fork` on
   (`cr6s_lyn_n`);
-* `km_sect`: `+sect` keeps the counters growing, the mode and the tags.
+* `up_sect` (`Ska/GenUp.lean`): `+sect` goes up the order.
 * `wh_gate`: `+whole` (arm `1372` of `ana`), the first part of the test of
   `+kerf`, is the model's `whole` on every nomm.
 
@@ -78,23 +78,6 @@ theorem lp6_nil (sN qn rn D : Noun) :
   conv => lhs; arg 2; unfold lp6Bat
   unfold lp6Test
   simp [nock_exec]
-
-/-! ## `+sect` keeps the counters, the mode and the tags -/
-
-section
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **`+sect`'s threading keeps the counters growing, the mode and the tags** (track M41: a projection of the
-order `GUp`, `Ska/GenUp.lean`). -/
-theorem km_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
-    KM (sectThread rid o0end o1end cb cw : CM Map Unit) := KM.ofUp (up_sectThread rid o0end o1end cb cw)
-
-/-- **`+sect` keeps the counters growing, the mode and the tags** (the order `GUp`, track M41). -/
-theorem km_sect (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    KM (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) :=
-  KM.ofUp (up_sect nex0 nex1 o0end o1end rb cb cw)
-
-end
 
 /-! ## The `%next` branch of `cr6S6`: the asserts and `+sect` -/
 
@@ -156,7 +139,7 @@ theorem cr6s_lyn_n (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 5
     rw [e] at hs
     simp only [Option.map_some, Option.bind_some] at hs ⊢
     have hl := sect_lazy e
-    obtain ⟨kr, -, kd⟩ := (km_sect nex0 nex1 o0 o1 rb cb cbw).keep _ _ _ e
+    obtain ⟨kr, -, -, kd⟩ := (up_sect nex0 nex1 o0 o1 rb cb cbw).up _ _ _ e
     subst hl
     have hlz : ∀ y ∈ lregs (Lazy.mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] [] : Lazy CSet), y < g'.re := by
       intro y hy
@@ -418,8 +401,8 @@ theorem sect_labels {nex0 nex1 : NextL CSet} {o0 o1 : Nat} {rb : List Nat}
     obtain ⟨g5, g5', h5, h⟩ := bind_some h
     simp only [get, Option.some.injEq, Prod.mk.injEq] at h5
     obtain ⟨rfl, rfl⟩ := h5
-    have b3 := ((KM.setTag' (Map := TreapMap mugF) _ _).keep _ _ _ h3).2.1
-    have b4 := ((KM.setTag' (Map := TreapMap mugF) _ _).keep _ _ _ h4).2.1
+    have b3 := ((UpM.setTag' (Map := TreapMap mugF) _ _).up _ _ _ h3).bo
+    have b4 := ((UpM.setTag' (Map := TreapMap mugF) _ _).up _ _ _ h4).bo
     simp only [emitted_bo] at b3
     dsimp only at h
     by_cases hd : g4.drop = true
@@ -434,7 +417,7 @@ theorem sect_labels {nex0 nex1 : NextL CSet} {o0 o1 : Nat} {rb : List Nat}
       obtain ⟨e, rfl⟩ := sect_tail h
       simp only [Prod.mk.injEq] at e
       obtain ⟨-, rfl, rfl⟩ := e
-      have b6 := ((km_sectThread (Map := TreapMap mugF) _ _ _ _ _).keep _ _ _ h6).2.1
+      have b6 := ((up_sectThread (Map := TreapMap mugF) _ _ _ _ _).up _ _ _ h6).bo
       simp only [emitted_bo]
       omega
 
@@ -488,7 +471,7 @@ theorem res_n6_nf {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : 
   unfold sixLynN at h
   obtain ⟨⟨lz, yes, nuh⟩, g4, e3, h⟩ := bind_some h
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).keep _ _ _ e3
+  obtain ⟨k4r, k4b, -, k4d⟩ := (up_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).up _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : g4.drop = false := k4d.trans d2

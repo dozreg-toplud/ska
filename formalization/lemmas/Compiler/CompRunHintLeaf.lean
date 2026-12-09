@@ -31,7 +31,7 @@ theorem comp_run_n4LRH (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : Ca
       CompRunAtXT (runLCHR env snd mo msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCHR env snd mo msup) ctx X Y (Nomm.n4 p) goal region g :=
   linkT_four (yOkM_T hYk) h7 (runLCHR env snd mo msup) p region
-    (fun goal => by cases goal <;> simp only [runLCHR, fourM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, fourM, lift_T] <;> rfl)
     hp goal g hi
 
 /-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
@@ -42,7 +42,7 @@ theorem comp_run_n3LRH (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : Ca
       CompRunAtXT (runLCHR env snd mo msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCHR env snd mo msup) ctx X Y (Nomm.n3 p) goal region g :=
   linkT_three (yOkM_T hYk) h7 (runLCHR env snd mo msup) p region
-    (fun goal => by cases goal <;> simp only [runLCHR, threeM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, threeM, lift_T] <;> rfl)
     hp goal g hi
 
 /-- **The case `%7` of `+run`, threaded**: `q` with `sup` set to `p` at the
@@ -56,7 +56,7 @@ theorem comp_run_n7CRH {X : GenRest → Noun → Noun → Prop} {Y : GenRest →
     (hp : ∀ nex g1, runLCHR env snd mo (some p) q goal region g = some (nex, g1) →
       CompRunAtXT (runLCHR env snd mo msup) ctx X Y p nex.goal region g1) :
     CompRunAtXT (runLCHR env snd mo msup) ctx X Y (Nomm.n7 p q) goal region g :=
-  linkT_seven (yOkM_T hYk) (runLCHR env snd mo msup) (runLCHR env snd mo (some p)) p q goal region g (by simp only [runLCHR]) hq hXq hp
+  linkT_seven (yOkM_T hYk) (runLCHR env snd mo msup) (runLCHR env snd mo (some p)) p q goal region g (by simp only [runLCHR, runLCHG]) hq hXq hp
 
 end Compiler
 end Formalization

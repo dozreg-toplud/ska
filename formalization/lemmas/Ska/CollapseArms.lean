@@ -170,13 +170,6 @@ theorem addOps_bo {g g' : Gen Map} {o : Nat} {ops : List Pole} {u : Unit} (h : a
   · obtain ⟨b, -, hb⟩ := Option.map_eq_some_iff.1 h
     cases hb; rfl
 
-theorem liftS_some {α : Type} {m : CM Map α} {s s' : GenSf Map} {a : α} (h : liftS m s = some (a, s')) :
-    ∃ g', m s.g = some (a, g') ∧ s' = ⟨g', s.soft⟩ := by
-  unfold liftS at h
-  obtain ⟨⟨a', g'⟩, e, h⟩ := Option.map_eq_some_iff.1 h
-  cases h
-  exact ⟨g', e, rfl⟩
-
 /-! ## The sure need -/
 
 /-- `+must` is `+laze-must` on the shape. -/

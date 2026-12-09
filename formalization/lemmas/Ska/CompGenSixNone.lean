@@ -132,7 +132,7 @@ theorem nextG7_sixNone (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   obtain ⟨hl, hne⟩ := hE
   have hr' : runLC env sup (Nomm.n6 c a b) (CGoalL.next (ofSure L.sure) th) region g0 = some (nex, g1) := by
     rw [runLC_six_nextE env sup c a b (entries_ofSure _) th region]
-    simp only [runLC, sixNextLC, hl, hne, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+    simp only [runLC, runLCG, sixNextLC, hl, hne, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
     exact hr
   obtain ⟨Q, R, GR, Res, T, E⟩ := closed0_n6_ent lib N env M Hc Ha Hb G.toSure (entries_ofSure _) hr'
   have hn : ∀ e ∈ entries L, noneEquivalentL e.2 = true := by

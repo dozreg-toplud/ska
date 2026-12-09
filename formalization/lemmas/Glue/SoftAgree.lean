@@ -121,7 +121,7 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   induction nm with
   | cons p q ihp ihq =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     refine simS_bind ?_ fun g' => ?_
     · cases goal with
       | done => exact simS_bind (simS_liftS _) fun r => simS_bind (simS_liftS _) fun o => simS_pure _
@@ -138,24 +138,24 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
       | done => exact simS_none
   | n0 _ =>
     intro sup goal region
-    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR] <;> first | rfl | (cases goal <;> rfl))
+    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR, runLCG] <;> first | rfl | (cases goal <;> rfl))
   | n1 k =>
     intro sup goal region
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCR, runLCMR]
+      simp only [runLCS2, runLCR, runLCMR, runLCG]
       exact simS_bind (medeLS_sim _ _ _).weak fun o => simS_pure _
-    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR] <;> rfl)
-    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR] <;> rfl)
+    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR, runLCG] <;> rfl)
+    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCR, runLCMR, runLCG] <;> rfl)
   | n2 p q info ihp ihq =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     rw [callLMR_false]
     exact callLS_sim env (fun g rg => ihp sup g rg) (fun g rg => ihq sup g rg) p q _ sup goal region
       fun _ _ _ _ => trivial
   | n3 p ihp =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     cases goal with
     | next laz th =>
       refine simS_ite _ (ihp _ _ _) (simS_bind (collapseLazyAtomLS_sim _).weak fun a => ?_)
@@ -169,7 +169,7 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
             simS_bind (simS_liftS _) fun oc => ihp _ _ _
   | n4 p ihp =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     cases goal with
     | done =>
       exact simS_bind (simS_liftS _) fun pro => simS_bind (simS_liftS _) fun arg =>
@@ -185,7 +185,7 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
       · exact simS_pure _
   | n5 p q ihp ihq =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     refine simS_bind (simS_liftS _) fun rp => simS_bind (simS_liftS _) fun rq => simS_bind ?_ fun o =>
       simS_bind (ihq _ _ _) fun nexq => simS_bind (simS_liftS _) fun nexq =>
       simS_bind (ihp _ _ _) fun nexp => simS_liftS _
@@ -201,18 +201,18 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
     intro sup goal region
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCR, runLCMR]
+      simp only [runLCS2, runLCR, runLCMR, runLCG]
       exact sixNextLCS_sim _ _ (fun g rg => ihp sup g rg) (fun g rg => ihq sup g rg)
             (fun g rg => ihr sup g rg) p q r 3 laz th region
     | done =>
-      simp only [runLCS2, runLCR, runLCMR]
+      simp only [runLCS2, runLCR, runLCMR, runLCG]
       exact simS_bind (ihr _ _ _) fun nex1 => simS_bind (ihq _ _ _) fun nex0 =>
         simS_bind (simS_liftS _) fun yes => simS_bind (simS_liftS _) fun nuh => simS_bind (simS_liftS _) fun _ =>
         simS_bind (simS_liftS _) fun _ => simS_ite _ simS_none (simS_ite _ simS_none (simS_bind (simS_liftS _) fun lazy =>
           simS_bind (ihp _ _ _) fun nexCond => simS_withSoft (simS_ite _ (simS_liftS _)
             (simS_bind (simS_liftS _) fun o => simS_bind (lazyShutS_sim _ _) fun lazy => simS_liftS _))))
     | pick z o =>
-      simp only [runLCS2, runLCR, runLCMR]
+      simp only [runLCS2, runLCR, runLCMR, runLCG]
       exact simS_bind (ihr _ _ _) fun nex1 => simS_bind (ihq _ _ _) fun nex0 =>
         simS_bind (simS_liftS _) fun yes => simS_bind (simS_liftS _) fun nuh => simS_bind (simS_liftS _) fun _ =>
         simS_bind (simS_liftS _) fun _ => simS_ite _ simS_none (simS_ite _ simS_none (simS_bind (simS_liftS _) fun lazy =>
@@ -220,11 +220,11 @@ theorem runLCS2_of_runLCR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
             (simS_bind (simS_liftS _) fun o => simS_bind (lazyShutS_sim _ _) fun lazy => simS_liftS _))))
   | n7 p q ihp ihq =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     exact simS_bind (ihq _ _ _) fun nex => ihp _ _ _
   | n10 a v q ihv ihq =>
     intro sup goal region
-    simp only [runLCS2, runLCR, runLCMR]
+    simp only [runLCS2, runLCR, runLCMR, runLCG]
     exact simS_bind (simS_liftS _) fun next => simS_bind3 (simS_liftS _) fun don rec o =>
       simS_bind (simS_liftS _) fun nexR => simS_bind (ihv _ _ _) fun nexDon =>
       simS_bind (simS_liftS _) fun nexDon => simS_bind (ihq _ _ _) fun nexRec => simS_liftS _

@@ -134,11 +134,7 @@ theorem kcs_liftS_rb {I : GenSf Map → Prop} (hI : ∀ (g g' : Comp.Gen Map) (s
 
 /-- The looks of `+coerce-lazy` leave the state as it is. -/
 theorem rb_coerceLok (lok : S) (less : Cape) (ned : Need) :
-    RB (Map := Map) (fun g => (coerceLok lok less ned).map fun l => (l, g) : CM Map S) := by
-  intro g x g' h
-  obtain ⟨l, -, e⟩ := Option.map_eq_some_iff.mp h
-  cases e
-  exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+    RB (Map := Map) (fun g => (coerceLok lok less ned).map fun l => (l, g) : CM Map S) := rb_ofUp (UpM.liftO' _)
 
 /-- **`re` grows** at every node of `+coerce-lazy`. -/
 theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :

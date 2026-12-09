@@ -41,15 +41,7 @@ theorem keepI_req {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : C
     rw [e2]; exact softReqLt_up i (h s.g x s'.g p e1)
 
 theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    RB (Map := Map) (sect nex0 nex1 o0 o1 rb cb cw) := by
-  unfold sect
-  split
-  · exact rb_fail
-  · refine rb_bind (rb_emit _) fun _ => rb_bind (rb_emit _) fun _ => rb_bind (rb_setTag _ _) fun _ =>
-      rb_bind (rb_setTag _ _) fun _ => rb_bind rb_get fun _ => ?_
-    dsimp only
-    refine rb_ite _ ?_ (rb_bind (rb_sectThread _ _ _ _ _) fun _ => ?_)
-    all_goals exact rb_ite _ rb_fail (rb_ite _ rb_fail (rb_pure _))
+    RB (Map := Map) (sect nex0 nex1 o0 o1 rb cb cw) := rb_ofUp (up_sect nex0 nex1 o0 o1 rb cb cw)
 
 /-- **The bundle at the req fact.** -/
 theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where

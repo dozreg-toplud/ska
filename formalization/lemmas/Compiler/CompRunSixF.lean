@@ -34,7 +34,7 @@ push by push: no departure.  Unlike phase S, the Hoon has no assert before
 `lazyShut_inv`, `ginv_rc`,
 `six_f_runs_res` (what the two runs return: the branch needs apart, every
 register above `r-cond`), and the model texts `sixPF`, `sixLynF`.  What `+fork`
-keeps is in `CompForkKeep.lean` (`km_forkL`, `forkL_spec`, `ginv_forkL`).
+keeps is in `CompForkKeep.lean` (`up_forkL`, `forkL_spec`, `ginv_forkL`).
 
 Since track M23 the rest of the phase is the case stated once on the run state
 (`CompRunStSixFork.lean`, `CompRunStSixAll.lean`), and the original lemmas are
@@ -78,7 +78,7 @@ theorem lazyShut_inv {o : Nat} {laz laz' : Lazy CSet} {g g' : Gen (TreapMap mugF
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     obtain ⟨er, lr⟩ := kern_reg e1
-    obtain ⟨kr, kb, kd⟩ := (km_kern (S := CSet) (Map := TreapMap mugF) _ _).keep _ _ _ e1
+    obtain ⟨kr, kb, -, kd⟩ := (up_kern (S := CSet) (Map := TreapMap mugF) _ _).up _ _ _ e1
     refine ⟨kr, kb, kd, linv_reg (r := r) (by omega), fun y hy => Or.inr ?_⟩
     change y ∈ lregs (Lazy.ofSure (lazyReg r : Sure CSet)) at hy
     rw [lregs_reg, List.mem_singleton] at hy
@@ -123,7 +123,7 @@ theorem six_f_runs_res {laz : Lazy CSet} {th : Jmp} {g g3 g1 g2 : Gen (TreapMap 
   obtain ⟨gi0, gi1⟩ := ginv_forkL hR ef
   have hl : LAll CrLok laz := lall_mono (fun _ h => h.1) hinv.1.1
   obtain ⟨-, -, F, -, -, -⟩ := forkL_spec hl ef
-  obtain ⟨k3r, k3b, -⟩ := (km_forkL (Map := TreapMap mugF) (S := CSet) _ _).keep _ _ _ ef
+  obtain ⟨k3r, k3b, -, -⟩ := (up_forkL (Map := TreapMap mugF) (S := CSet) _ _).up _ _ _ ef
   rw [reG_re] at F k3r
   rw [reG_bo] at k3b
   have gi1' : GInv (idG g3) n1.goal := gi1

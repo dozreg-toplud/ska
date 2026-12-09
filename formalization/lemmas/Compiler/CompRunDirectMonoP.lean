@@ -10,7 +10,7 @@ README Gaps 19.  `crd_callM` (`CompRunDirectMonoB.lean`) linked the call
 the `CopyH` of their results as hypotheses.  Here, as `CompRunDirectP.lean`
 does for `mono` `|`:
 
-* `km_monoTryLoop`, `km_crdBlockMM`, `km_monoBlocks`: `+mono-try-call` and
+* `up_monoTryLoop`, `up_crdBlockMM`, `up_monoBlocks`: `+mono-try-call` and
   the blocks of step `7` keep the counters' order, `drop` and the tags;
   `crdBlockMM_sub`, `monoBlocks_sub`: the register `sub-pes` is fresh (at or
   above the counter before, below the counter after).
@@ -37,50 +37,50 @@ variable {ctx : Noun}
 
 /-! ## What the blocks and `+mono-try-call` keep -/
 
-/-- **`+mono-try-call`** keeps the counters' order, `drop` and the tags. -/
-theorem km_monoTryLoop (fail : Nat) :
-    ∀ (ned : Need) (r o : Nat), KM (monoTryLoop fail ned r o : CM (TreapMap mugF) Nat)
-  | Need.none, _, o => by unfold monoTryLoop; exact KM.pure' _
+/-- **`+mono-try-call`** goes up the order (at any map: `+soft-try` reads it too, `RawStSoftEmit.lean`). -/
+theorem up_monoTryLoop {Map : Type → Type} [HoonMap Map] (fail : Nat) :
+    ∀ (ned : Need) (r o : Nat), UpM (monoTryLoop fail ned r o : CM Map Nat)
+  | Need.none, _, o => by unfold monoTryLoop; exact UpM.pure' _
   | Need.this rn, r, o => by
-      unfold monoTryLoop; exact KM.ite' _ KM.fail (KM.emit' _)
+      unfold monoTryLoop; exact UpM.ite' _ UpM.fail (UpM.emit' _)
   | Need.pair h t, r, o => by
       unfold monoTryLoop
-      exact KM.bind' KM.re' fun rt => KM.bind' KM.re' fun rh =>
-        KM.bind' (km_monoTryLoop fail t rt o) fun ot => KM.bind' (km_monoTryLoop fail h rh ot) fun _ =>
-          KM.bind' (KM.emit' _) fun _ => KM.emit' _
+      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
+        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
+          UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _
   | Need.both rn h t, r, o => by
       unfold monoTryLoop
-      exact KM.bind' KM.re' fun rt => KM.bind' KM.re' fun rh =>
-        KM.bind' (km_monoTryLoop fail t rt o) fun ot => KM.bind' (km_monoTryLoop fail h rh ot) fun _ =>
-          KM.ite' _ KM.fail (KM.bind' (KM.emit' _) fun _ => KM.emit' _)
+      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
+        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
+          UpM.ite' _ UpM.fail (UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _)
 
 /-- **The blocks of step `7` under `mono` `&`** keep the counters' order,
 `drop` and the tags. -/
-theorem km_crdBlockMM (b : Bell) (subV : List Nat) (goal : CGoalL CSet) :
-    KM (crdBlockMM b subV goal : CM (TreapMap mugF) (Nat × Nat × Nat)) := by
+theorem up_crdBlockMM (b : Bell) (subV : List Nat) (goal : CGoalL CSet) :
+    UpM (crdBlockMM b subV goal : CM (TreapMap mugF) (Nat × Nat × Nat)) := by
   cases goal with
   | done =>
-    exact KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.emit' _) fun _ => KM.pure' _
+    exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (UpM.emit' _) fun _ => UpM.pure' _
   | next laz th =>
-    exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
+    exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
       obtain ⟨out, pro⟩ := r
-      exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-        KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-          KM.bind' (KM.emit' _) fun _ => KM.pure' _
+      exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+        UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+          UpM.bind' (UpM.emit' _) fun _ => UpM.pure' _
   | pick z o =>
-    exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
+    exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
       obtain ⟨out, pro⟩ := r
-      exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-        KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
-          KM.bind' (KM.emit' _) fun _ => KM.pure' _
+      exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+        UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
+          UpM.bind' (UpM.emit' _) fun _ => UpM.pure' _
 
 /-- **`monoBlocks`** keeps the counters' order, `drop` and the tags. -/
-theorem km_monoBlocks (b : Bell) (subNed : Need) (goal : CGoalL CSet) :
-    KM (monoBlocks b Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) := by
+theorem up_monoBlocks (b : Bell) (subNed : Need) (goal : CGoalL CSet) :
+    UpM (monoBlocks b Option.none subNed goal : CM (TreapMap mugF) (Nat × Nat)) := by
   rw [monoBlocks_eq]
-  exact KM.bind' (km_crdBlockMM _ _ _) fun r => by
+  exact UpM.bind' (up_crdBlockMM _ _ _) fun r => by
     obtain ⟨opt, s, pes⟩ := r
-    exact KM.bind' (km_monoTryLoop _ _ _ _) fun _ => KM.pure' _
+    exact UpM.bind' (up_monoTryLoop _ _ _ _) fun _ => UpM.pure' _
 
 /-- **`sub-pes` is fresh** in the blocks of step `7`. -/
 theorem crdBlockMM_sub {b : Bell} {subV : List Nat} {goal : CGoalL CSet} {g g' : Gen (TreapMap mugF)}
@@ -98,8 +98,8 @@ theorem crdBlockMM_sub {b : Bell} {subV : List Nat} {goal : CGoalL CSet} {g g' :
     simp only [bind_apply, re_apply, Option.bind_some, cf_emit_g, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at h
     obtain ⟨⟨-, rfl, -⟩, rfl⟩ := h
-    have k1 := (km_simpleNextL _).keep _ _ _ e1
-    have k2 := (km_kerf _).keep _ _ _ e2
+    have k1 := ((up_simpleNextL _).up _ _ _ e1).re
+    have k2 := ((up_kerf _).up _ _ _ e2).re
     simp only [cf_emitG_re]
     omega
   | pick z o =>
@@ -109,8 +109,8 @@ theorem crdBlockMM_sub {b : Bell} {subV : List Nat} {goal : CGoalL CSet} {g g' :
     simp only [bind_apply, re_apply, Option.bind_some, cf_emit_g, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at h
     obtain ⟨⟨-, rfl, -⟩, rfl⟩ := h
-    have k1 := (km_simpleNextL _).keep _ _ _ e1
-    have k2 := (km_kerf _).keep _ _ _ e2
+    have k1 := ((up_simpleNextL _).up _ _ _ e1).re
+    have k2 := ((up_kerf _).up _ _ _ e2).re
     simp only [cf_emitG_re]
     omega
 
@@ -123,7 +123,7 @@ theorem monoBlocks_sub {b : Bell} {subNed : Need} {goal : CGoalL CSet} {g g' : G
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   have k1 := crdBlockMM_sub e1
-  have k2 := (km_monoTryLoop _ _ _ _).keep _ _ _ e2
+  have k2 := ((up_monoTryLoop _ _ _ _).up _ _ _ e2).re
   omega
 
 /-! ## The goals of the two runs -/
@@ -148,7 +148,7 @@ theorem crd_goalsM {nb : NeedOrd} {b : Bell} {goal : CGoalL CSet} {g g1 g2 : Gen
   have hd0 : g.drop = false := ginv_drop hinv
   have hd1 : g1.drop = false := by rw [hk]; exact hd0
   have hb1 : g1.bo = g.bo := by rw [hk]
-  obtain ⟨l2, b2, d2⟩ := km_drop (km_monoBlocks _ _ _) eb hd1
+  obtain ⟨l2, b2, d2⟩ := UpM.off (up_monoBlocks _ _ _) eb hd1
   obtain ⟨s1, s2⟩ := monoBlocks_sub eb
   exact ⟨ginv_bunt_j d2 (jmpIn_jmp0 _ _), linv_reg s2, by omega, by omega, by omega⟩
 
@@ -159,7 +159,7 @@ theorem runLCM_n2_direct (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : 
     (goal : CGoalL CSet) (region : List Nat) :
     (runLCM env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = callDM env (runLCM env true msup p) (runLCM env true msup q) p q b key goal region := by
-  rw [runLCM]; rfl
+  rw [runLCM, runLCG]; rfl
 
 /-- **The model of the case at `mono` `&`** on a direct call with no key, not
 dropped, no ring, `env.need b = some nb`: `+need-ord-alloc-regs`, then

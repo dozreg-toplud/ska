@@ -100,7 +100,7 @@ theorem res_consM {M : RunSt} {cd : Bell → Option Bool} {rp rq : CGoalL CSet �
     replace e2 := RunSt.lift_some e2
     replace e4 := RunSt.lift_some e4
     replace e6 := RunSt.lift_some e6
-    obtain ⟨l2, b2, d2⟩ := km_drop (KM.emit' _) e2 hi.1
+    obtain ⟨l2, b2, d2⟩ := UpM.off (UpM.emit' _) e2 hi.1
     have hq : GInv (M.g s2) (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o')) := ginv_bunt_j d2 (jmpIn_jmp0 _ _)
     have R2 := hQ _ _ _ _ hq e3
     have R1 := hP _ _ _ _ (tail_pgoal hq (linv_bunt _ _) R2 e4).1 e5
@@ -326,7 +326,7 @@ theorem resT_five (cd : Bell → Option Bool) (R : Nomm → CGoalL CSet → List
   rw [hR] at h
   exact res_fiveM (M := MT) (fun goal s nex s' hi h => hP goal s s' nex hi h)
     (fun goal s nex s' hi h => hQ goal s s' nex hi h) goal
-    (fun rp rq _ _ _ hd h => km_drop (km_cr5BrML rp rq goal) h hd) g g' nex hi h
+    (fun rp rq _ _ _ hd h => UpM.off (up_cr5BrML rp rq goal) h hd) g g' nex hi h
 
 /-- **What `%4` returns, against a model in `CM`** (`res_fourM` at `MT`, `+collapse-lazy-atom` by
 `claT_res`). -/
@@ -358,19 +358,19 @@ equation by unfolding `runLC`; then `res_all` and `runResL`, the induction over 
 theorem res_n3 {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResFor env msup p region) : ResFor env msup (Nomm.n3 p) region :=
   resT_three (runLC env msup) p region
-    (fun goal => by cases goal <;> simp only [runLC, threeM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, threeM, lift_T] <;> rfl) ih
 
 /-- **What `%4` returns** against `runLC env msup`: the instance of `resT_four`. -/
 theorem res_n4 {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResFor env msup p region) : ResFor env msup (Nomm.n4 p) region :=
   resT_four (runLC env msup) p region
-    (fun goal => by cases goal <;> simp only [runLC, fourM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, fourM, lift_T] <;> rfl) ih
 
 /-- **What `%5` returns** against `runLC env msup`: the instance of `resT_five`. -/
 theorem res_n5 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) : ResFor env msup (Nomm.n5 p q) region :=
   resT_five env.cod (runLC env msup) p q region
-    (fun goal => by cases goal <;> simp only [runLC, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
 
 /-- **What the indirect `%2` returns** against `runLC env msup`: the instance of `resT_ind` at
 `spy = false`. -/
@@ -378,7 +378,7 @@ theorem res_n2 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List 
     (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) :
     ResFor env msup (Nomm.n2 p q Option.none) region :=
   resT_ind false env.cod (runLC env msup) p q region
-    (fun goal => by simp only [indNomm, runLC, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
+    (fun goal => by simp only [indNomm, runLC, runLCG, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
     ihp ihq
 
 /-- **What the cons returns** against `runLC env msup`: the instance of `resT_cons`. -/
@@ -386,7 +386,7 @@ theorem res_cons {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Lis
     (ihp : ResFor env msup p region) (ihq : ResFor env msup q region) : ResFor env msup (Nomm.cons p q) region :=
   resT_cons env.cod (runLC env msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLC, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLC, runLCG, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     ihp ihq
 
 /-- **What `%10` returns** against `runLC env msup`: the instance of `resT_ten`. -/
@@ -394,7 +394,7 @@ theorem res_n10 {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {reg
     (ihv : ResFor env msup v region) (ihq : ResFor env msup q region) :
     ResFor env msup (Nomm.n10 a v q) region :=
   resT_ten env.cod (runLC env msup) a v q region ha
-    (fun goal => by (conv => lhs; unfold runLC); simp only [tenM, consTailM, lift_T]) ihv ihq
+    (fun goal => by (conv => lhs; unfold runLC runLCG); simp only [tenM, consTailM, lift_T]) ihv ihq
 
 /-- **What the runs of the plain class return** (`RunResL`). -/
 theorem res_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (region : List Nat),

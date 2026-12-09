@@ -85,9 +85,9 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCM env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCM, runLC, ep, eq] <;> rfl
-  | n0 _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
-  | n1 _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep, eq] <;> rfl
+  | n0 _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
+  | n1 _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
   | n2 p q info ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
@@ -97,20 +97,20 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihp h2 sup g rg
     have eq : (runLCM env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup q :=
       funext fun g => funext fun rg => ihq h3 sup g rg
-    simp only [runLCM, runLC, ep, eq]
+    simp only [runLCM, runLCG, runLC, ep, eq]
     exact callLM_eq env _ _ p q h1 sup goal region
   | n3 p ihp =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
     have ep : (runLCM env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCM, runLC, ep] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep] <;> rfl
   | n4 p ihp =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
     have ep : (runLCM env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCM, runLC, ep] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep] <;> rfl
   | n5 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
@@ -119,7 +119,7 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCM env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCM, runLC, ep, eq] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep, eq] <;> rfl
   | n6 p q r ihp ihq ihr =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
@@ -131,7 +131,7 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihq h2 sup g rg
     have er : (runLCM env mono sup r : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup r :=
       funext fun g => funext fun rg => ihr h3 sup g rg
-    simp only [runLCM, runLC, ep, eq, er] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep, eq, er] <;> rfl
   | n7 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
@@ -140,7 +140,7 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihp h1 sup g rg
     have eq : (runLCM env mono (some p) q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env (some p) q :=
       funext fun g => funext fun rg => ihq h2 (some p) g rg
-    simp only [runLCM, runLC, ep, eq] <;> rfl
+    simp only [runLCM, runLCG, runLC, ep, eq] <;> rfl
   | n10 a v q ihv ihq =>
     intro h sup goal region
     simp only [Nomm.noDirect] at h
@@ -149,11 +149,11 @@ theorem runLCM_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : No
       funext fun g => funext fun rg => ihv h1 sup g rg
     have eq : (runLCM env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLC env sup q :=
       funext fun g => funext fun rg => ihq h2 sup g rg
-    simp only [runLCM, runLC, ev, eq] <;> rfl
-  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
-  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
-  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
-  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLC] <;> rfl
+    simp only [runLCM, runLCG, runLC, ev, eq] <;> rfl
+  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
+  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
+  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
+  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCM, runLCG, runLC] <;> rfl
 
 /-- **With `mono` `|`, `runLCM` is `runLC`** on every nomm. -/
 theorem runLCM_false [HoonMapKeys Map] (env : CallEnv) (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S)
