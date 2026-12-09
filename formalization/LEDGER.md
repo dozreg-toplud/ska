@@ -1935,6 +1935,18 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE LARGEST LIVE NEAR-COPIES OUTSIDE `+run`'s LINK STATED ONCE OVER A MODEL OF THE RUN: -7,261 LINES (track M20,
+  2026-12-09 morning, Opus; `reports-2026-12-09b/track-M20.md`, ranked tables `scratch-2026-12-09b/track-m20/table0.md` /
+  `table1.md`; d5cab3ae and its two predecessors).  NO premise deleted, no statement used outside a family changed.  The
+  `LOKS` constructors and their `runLCM` / `runLCH` / `KindU` copies stated once over a model of the run `LCMod`
+  (`Compiler/CompLCMod.lean`, 196 lines; `CompLSR.lean` written by the new `tools/gen/lokr.py`; `loksm.py`, `lokh.py`,
+  `lokhu.py` write one-line instances): 9,679 -> 4,749 lines.  Track D's frame and liveness arms (`RawInvCL*`) over the
+  model in place, the inductions at `lcModC` / `lcModM env true/false`, 52 copies deleted, `kdl_labRun` / `kxf_labRun`
+  one induction over `mono` (`labRunMb`): 5,636 -> 3,286.  `ksd_run` / `kxs_run` one induction (`sarRunMb`): 870 -> 693.
+  Removable live lines by the census 9,345 -> 6,067.  Not merged (one example each in the report): copies with a stronger
+  invariant (`RunOKN` -> `RunOKNV`) or other hypotheses, generated definitions of different runs; family 4 (a copy up to
+  the sure need) needs two conversion lemmas and an inverted import order; track C's `runLC` files (1,736 live lines)
+  stay a near-copy of `CompLSR.lean` (generators read their text).
 - THE REST OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -11,079 LINES (track M19, 2026-12-09 morning, Opus,
   continues M15; `reports-2026-12-09b/track-M19.md`; 9eab975a, 6628b1af, 15b78ea3, cc27ebdd).  NO premise deleted, no
   statement used outside a family changed.  By M15's method (the generic statement on the run state above the first
