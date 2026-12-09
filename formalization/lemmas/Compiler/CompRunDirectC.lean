@@ -473,15 +473,15 @@ theorem crd_model_call (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : Be
   cases goal with
   | next laz th =>
     simp only [crdDrop] at hdr
-    simp only [runLC, runLCG, callL, hdr, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, runLCX, callL, hdr, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
     unfold crdCallM crdTailM crdFq crdArg crdBlockM
     rfl
   | done =>
-    simp only [runLC, runLCG, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, runLCX, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
     unfold crdCallM crdTailM crdFq crdArg crdBlockM
     rfl
   | pick z o =>
-    simp only [runLC, runLCG, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, runLCX, callL, hri, hnb, hsof, Bool.false_eq_true, if_false, pastL_cod hpc, callPathL, callBlockL, callOp]
     unfold crdCallM crdTailM crdFq crdArg crdBlockM
     rfl
 

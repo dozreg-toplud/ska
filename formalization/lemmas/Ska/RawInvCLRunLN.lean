@@ -128,12 +128,12 @@ theorem frameRunF_plainD (env : CallEnv) :
   | Nomm.n10 _ v q, h, sup =>
     frameRun_n10 (lcModM env false) sup (frameRunF_plainD env v h.1 sup) (frameRunF_plainD env q h.2 sup)
   | Nomm.n2 p q Option.none, h, sup => fun goal region g0 g1 nex e => by
-    simp only [runLCM, runLCG] at e
+    simp only [runLCM, runLCG, runLCX] at e
     rw [callLM_none] at e
     exact kdl_frame_callL env sup (frameRunF_plainD env p h.1 sup) (frameRunF_plainD env q h.2 sup) goal region
       g0 g1 nex e
   | Nomm.n2 p q (some (b, key)), h, sup => fun goal region g0 g1 nex e => by
-    simp only [runLCM, runLCG] at e
+    simp only [runLCM, runLCG, runLCX] at e
     rw [callLM_false] at e
     exact kxf_frame_callB env sup (frameRunF_plainD env p h.1 sup) (frameRunF_plainD env q h.2 sup) b key goal
       region g0 g1 nex e
@@ -150,7 +150,7 @@ direct calls included). -/
 theorem labRunF_plainD (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRL (Map := Map) (runLCM (S := S) env false sup nm) :=
   labRunMb env false labSteps fun sup _ _ b key hp hq goal region => by
-    unfold runLCM runLCG
+    unfold runLCM runLCG runLCX
     rw [callLM_false]
     exact kxf_htl_callB labSteps env sup b key hp hq goal region
 

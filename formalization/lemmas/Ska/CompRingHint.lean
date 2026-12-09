@@ -45,7 +45,7 @@ theorem runLCHR_sim (env : CallEnv) (hc : ∀ b, CallRel B b (env.ring b)) (snd 
     ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
       CMSim (Map := Map) B (runLCHR env snd mono sup nm goal region) (runLCHR env.noRing snd mono sup nm goal region) := by
   intro nm
-  induction nm <;> intro sup goal region <;> simp only [runLCHR, runLCHG, noRing_cod, meanKonst_noRing] <;> cmsim
+  induction nm <;> intro sup goal region <;> simp only [runLCHR, runLCHG, runLCX, noRing_cod, meanKonst_noRing] <;> cmsim
 
 /-- **The hinted run through rings and the hinted run with no ring**, over the rings. -/
 theorem runLCHR_rings (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) (nm : Nomm) (sup : Option Nomm)

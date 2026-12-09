@@ -44,7 +44,7 @@ theorem gcl_next {goal : CGoalL CSet} (hg : GCl goal) : ∀ laz th, goal = CGoal
 
 theorem cln_n0 (env : CallEnv) (ax : Nat) : ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n0 ax) := by
   intro msup goal region g g' nex h hg
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   split at h
   · exact lc_bombL h
   · obtain ⟨nex0, g1, e1, h⟩ := bind_some h
@@ -63,14 +63,14 @@ theorem cln_n1 (env : CallEnv) (k : Noun) : ClnFor (runLC (Map := TreapMap mugF)
   intro msup goal region g g' nex h hg
   cases goal with
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨r, g1, e1, h⟩ := bind_some h
     obtain ⟨o, g2, e2, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact lc_bunt 0
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     split at h
     · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h; exact lc_bunt 0
@@ -79,7 +79,7 @@ theorem cln_n1 (env : CallEnv) (k : Noun) : ClnFor (runLC (Map := TreapMap mugF)
         obtain ⟨rfl, rfl⟩ := h; exact lc_bunt 0
       · exact lc_bombL h
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨o, g1, e1, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -89,7 +89,7 @@ theorem cln_n3 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap m
   intro msup goal region g g' nex h hg
   cases goal with
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     split at h
     · exact ih _ _ _ _ _ _ h hg
     · obtain ⟨a, g1, e1, h⟩ := bind_some h
@@ -100,12 +100,12 @@ theorem cln_n3 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap m
         obtain ⟨oc, g4, e4, h⟩ := bind_some h
         exact ih _ _ _ _ _ _ h (lc_reg _ 0)
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨r, g1, e1, h⟩ := bind_some h
     obtain ⟨oc, g2, e2, h⟩ := bind_some h
     exact ih _ _ _ _ _ _ h (lc_reg _ 0)
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨⟨o0, o1⟩, g1, e1, h⟩ := bind_some h
     obtain ⟨r, g2, e2, h⟩ := bind_some h
     obtain ⟨oc, g3, e3, h⟩ := bind_some h
@@ -115,19 +115,19 @@ theorem cln_n4 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap m
   intro msup goal region g g' nex h hg
   cases goal with
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨pro, g1, e1, h⟩ := bind_some h
     obtain ⟨arg, g2, e2, h⟩ := bind_some h
     obtain ⟨o, g3, e3, h⟩ := bind_some h
     exact ih _ _ _ _ _ _ h (lc_reg _ 0)
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨pro, g1, e1, h⟩ := bind_some h
     obtain ⟨arg, g2, e2, h⟩ := bind_some h
     obtain ⟨o', g3, e3, h⟩ := bind_some h
     exact ih _ _ _ _ _ _ h (lc_reg _ 0)
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨a, g1, e1, h⟩ := bind_some h
     obtain ⟨⟨pro, th'⟩, g2, e2, h⟩ := bind_some h
     obtain ⟨arg, g3, e3, h⟩ := bind_some h
@@ -137,7 +137,7 @@ theorem cln_n4 {env : CallEnv} {p : Nomm} (ih : ClnFor (runLC (Map := TreapMap m
 theorem cln_n5 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
     ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n5 p q) := by
   intro msup goal region g g' nex h hg
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨rp, g1, e1, h⟩ := bind_some h
   obtain ⟨rq, g2, e2, h⟩ := bind_some h
   obtain ⟨o, g3, e3, h⟩ := bind_some h
@@ -156,14 +156,14 @@ theorem cln_n2 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMa
 theorem cln_n7 {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
     ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n7 p q) := by
   intro msup goal region g g' nex h hg
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨nex1, g1, e1, h⟩ := bind_some h
   exact ihp _ _ _ _ _ _ h (ihq _ _ _ _ _ _ e1 hg)
 
 theorem cln_n10 {env : CallEnv} {a : Nat} {v q : Nomm} (ihv : ClnFor (runLC (Map := TreapMap mugF) env) v) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
     ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.n10 a v q) := by
   intro msup goal region g g' nex h hg
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨nx, g1, e1, h⟩ := bind_some h
   have S := lc_simpleNext (gcl_next hg) e1
   obtain ⟨⟨don, rec, o⟩, g2, e2, h⟩ := bind_some h
@@ -178,7 +178,7 @@ theorem cln_n10 {env : CallEnv} {a : Nat} {v q : Nomm} (ihv : ClnFor (runLC (Map
 theorem cln_cons {env : CallEnv} {p q : Nomm} (ihp : ClnFor (runLC (Map := TreapMap mugF) env) p) (ihq : ClnFor (runLC (Map := TreapMap mugF) env) q) :
     ClnFor (runLC (Map := TreapMap mugF) env) (Nomm.cons p q) := by
   intro msup goal region g g' nex h hg
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨goal', g1, e1, h⟩ := bind_some h
   have G : GCl goal' := by
     cases goal with
@@ -314,10 +314,10 @@ theorem cln_n6 {env : CallEnv} {p q r : Nomm} (ihp : ClnFor (runLC (Map := Treap
   intro msup goal region g g' nex h hg
   cases goal with
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     exact cln_sixNext ihp ihq ihr 3 laz th region g g' nex h hg
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨nex1, g1, e1, h⟩ := bind_some h
     have c1 := ihr _ _ _ _ _ _ e1 hg
     obtain ⟨nex0, g2, e2, h⟩ := bind_some h
@@ -341,7 +341,7 @@ theorem cln_n6 {env : CallEnv} {p q r : Nomm} (ihp : ClnFor (runLC (Map := Treap
       obtain ⟨lz, g10, e10, h⟩ := bind_some h
       exact lc_copyL (first := ⟨nexC.laz, jmp0 o⟩) cC (lc_lazyShut cl e10) h
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨nex1, g1, e1, h⟩ := bind_some h
     have c1 := ihr _ _ _ _ _ _ e1 hg
     obtain ⟨nex0, g2, e2, h⟩ := bind_some h

@@ -214,7 +214,7 @@ theorem liveRun_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) :
     LiveRun (Map := Map) IL JL (runLC (S := S) env sup (Nomm.n0 ax)) := by
   intro K goal region g0 g1 nex hI h
   refine ⟨?_, liveC_n0 env sup hI h⟩
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   split at h
   · exact il_bombL hI h
   obtain ⟨nx, ga, ha, h⟩ := bind_some h
@@ -468,7 +468,7 @@ theorem liveRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
   have hd : g0.drop = false := hI.ats.1
   cases goal with
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨r, ga, ha, h⟩ := bind_some h
     rw [re_apply] at ha
     simp only [Option.some.injEq, Prod.mk.injEq] at ha
@@ -489,7 +489,7 @@ theorem liveRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
       (fun r hr => by simp [blockDefs, aliasDst] at hr; omega) (fun r hr => hr.elim) trivial
   | pick z o =>
     obtain ⟨hz, ho⟩ := (hI.goal : GoalL g0 (CGoalL.pick z o))
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     split at h
     · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -500,7 +500,7 @@ theorem liveRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
         exact il_bunt hI ho
       · exact il_bombL hI h
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨o, ga, ha, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h

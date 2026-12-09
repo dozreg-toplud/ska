@@ -86,7 +86,7 @@ theorem liveRun_n4_done (env : CallEnv) (sup : Option Nomm) {p : Nomm}
     (h : runLC env sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region g0 = some (nex, g1)) :
     JL K nex g1 ∧ LiveC K CGoalL.done g0 g1 nex := by
   have hd : g0.drop = false := hI.ats.1
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨pro, ga, ha, h⟩ := bind_some h
   rw [re_apply] at ha
   simp only [Option.some.injEq, Prod.mk.injEq] at ha
@@ -131,7 +131,7 @@ theorem liveRun_n4_pick (env : CallEnv) (sup : Option Nomm) {p : Nomm}
   obtain ⟨hz, ho⟩ := (hI.goal : GoalL g0 (CGoalL.pick z o))
   obtain ⟨bz, hbz, -, az⟩ := hz
   obtain ⟨bo', hbo, -, ao⟩ := ho
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨pro, ga, ha, h⟩ := bind_some h
   rw [re_apply] at ha
   simp only [Option.some.injEq, Prod.mk.injEq] at ha
@@ -339,7 +339,7 @@ theorem liveRun_n4_next (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hC : Col
     {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.next laz th) g0)
     (h : runLC env sup (Nomm.n4 p) (CGoalL.next laz th) region g0 = some (nex, g1)) :
     JL K nex g1 ∧ LiveC K (CGoalL.next laz th) g0 g1 nex := by
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨a, ga, ha, h⟩ := bind_some h
   obtain ⟨⟨pro, there⟩, gb, hb, h⟩ := bind_some h
   have T : IL K (CGoalL.next (ofSure (lazyReg (S := S) pro)) (jmp0 there)) gb ∧
@@ -542,16 +542,16 @@ theorem liveRun_n3 (env : CallEnv) (sup : Option Nomm) {p : Nomm} (hC : Collapse
   intro K goal region g0 g1 nex hI h
   cases goal with
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     exact liveRun_clq env sup ih hI h
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨⟨o0, o1⟩, ga, ha, h⟩ := bind_some h
     obtain ⟨I, D⟩ := doneBlocks_spec hI ha
     obtain ⟨J, L⟩ := liveRun_clq env sup ih I h
     exact ⟨J, fun r hl => (D r (L r hl)).elim⟩
   | next laz th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     by_cases hn : noneEquivalentL laz = true
     · rw [if_pos hn] at h; exact ih K _ region g0 g1 nex hI h
     · rw [if_neg hn] at h

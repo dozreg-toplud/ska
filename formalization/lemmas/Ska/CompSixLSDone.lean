@@ -169,7 +169,7 @@ theorem runLC_six_done_apart (env : CallEnv) (sup : Option Nomm) {c a b : Nomm} 
         some (xc, g3) ∧
       (lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) = false →
         copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, x0.laz), (g2.bo + 1, x1.laz))] []) g3 = some (nex, g4)) := by
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨x1, g1, h1, h⟩ := bind_some h
   obtain ⟨x0, g2, h2, h⟩ := bind_some h
   simp only [bind_apply, emit_apply, setTag_apply, Option.bind_some] at h

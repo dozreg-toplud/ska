@@ -73,34 +73,34 @@ theorem runLCMR_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : N
       funext fun g => funext fun rg => ihp h.1 sup g rg
     have eq : (runLCMR env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h.2 sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep, eq] <;> rfl
-  | n0 _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
-  | n1 _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep, eq] <;> rfl
+  | n0 _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
+  | n1 _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
   | n2 p q info ihp ihq =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h.2.1 sup g rg
     have eq : (runLCMR env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h.2.2 sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep, eq]
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep, eq]
     exact callLMR_eq env mono _ _ p q h.1 sup goal region
   | n3 p ihp =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep] <;> rfl
   | n4 p ihp =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep] <;> rfl
   | n5 p q ihp ihq =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h.1 sup g rg
     have eq : (runLCMR env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h.2 sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep, eq] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep, eq] <;> rfl
   | n6 p q r ihp ihq ihr =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
@@ -109,25 +109,25 @@ theorem runLCMR_eq [HoonMapKeys Map] (env : CallEnv) (mono : Bool) : ∀ (nm : N
       funext fun g => funext fun rg => ihq h.2.1 sup g rg
     have er : (runLCMR env mono sup r : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup r :=
       funext fun g => funext fun rg => ihr h.2.2 sup g rg
-    simp only [runLCMR, runLCG, runLCM, ep, eq, er] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep, eq, er] <;> rfl
   | n7 p q ihp ihq =>
     intro h sup goal region
     have ep : (runLCMR env mono sup p : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup p :=
       funext fun g => funext fun rg => ihp h.1 sup g rg
     have eq : (runLCMR env mono (some p) q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono (some p) q :=
       funext fun g => funext fun rg => ihq h.2 (some p) g rg
-    simp only [runLCMR, runLCG, runLCM, ep, eq] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ep, eq] <;> rfl
   | n10 a v q ihv ihq =>
     intro h sup goal region
     have ev : (runLCMR env mono sup v : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup v :=
       funext fun g => funext fun rg => ihv h.1 sup g rg
     have eq : (runLCMR env mono sup q : CGoalL S → List Nat → CM Map (NextL S)) = runLCM env mono sup q :=
       funext fun g => funext fun rg => ihq h.2 sup g rg
-    simp only [runLCMR, runLCG, runLCM, ev, eq] <;> rfl
-  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
-  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
-  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
-  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCM] <;> rfl
+    simp only [runLCMR, runLCG, runLCX, runLCM, ev, eq] <;> rfl
+  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
+  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
+  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
+  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLCMR, runLCG, runLCX, runLCM] <;> rfl
 
 /-- **The `mono` `|` run with rings** (the n-ary run). -/
 abbrev runLCR [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=

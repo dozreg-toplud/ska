@@ -26,7 +26,7 @@ theorem comp_run_n4LR (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Op
       CompRunAtX (runLCM env true msup) ctx X p goal' region g1) :
     CompRunAtX (runLCM env true msup) ctx X (Nomm.n4 p) goal region g :=
   crx_of_linkM <| linkT_four yOkM_eq h7 (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, runLCG, fourM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, runLCX, fourM, lift_T] <;> rfl)
     (fun goal g hi => linkM_of_crx (hp goal g hi)) goal g hi
 
 /-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
@@ -37,7 +37,7 @@ theorem comp_run_n3LR (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Op
       CompRunAtX (runLCM env true msup) ctx X p goal' region g1) :
     CompRunAtX (runLCM env true msup) ctx X (Nomm.n3 p) goal region g :=
   crx_of_linkM <| linkT_three yOkM_eq h7 (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, runLCG, threeM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, runLCX, threeM, lift_T] <;> rfl)
     (fun goal g hi => linkM_of_crx (hp goal g hi)) goal g hi
 
 /-- **The case `%7` of `+run` against `runLCM`**: `q` with the goal and `sup`
@@ -52,7 +52,7 @@ theorem comp_run_n7CR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : 
       CompRunAtX (runLCM env true msup) ctx X p nex.goal region g1) :
     CompRunAtX (runLCM env true msup) ctx X (Nomm.n7 p q) goal region g :=
   crx_of_linkM <| linkT_seven yOkM_eq (runLCM env true msup) (runLCM env true (some p)) p q goal region g
-    (by simp only [runLCM, runLCG]) (linkM_of_crx hq) hXq fun nex g1 e => linkM_of_crx (hp nex g1 e)
+    (by simp only [runLCM, runLCG, runLCX]) (linkM_of_crx hq) hXq fun nex g1 e => linkM_of_crx (hp nex g1 e)
 
 end Compiler
 end Formalization

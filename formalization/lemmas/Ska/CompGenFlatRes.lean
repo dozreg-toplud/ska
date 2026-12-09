@@ -139,7 +139,7 @@ theorem flat_simpleNextL {goal : CGoalL S} (hg : FlatGoal goal) {g g' : Gen Map}
 theorem flatAt_n0 (env : CallEnv) {a : Nat} (ha : 1 ≤ a) : FlatAt S Map env (Nomm.n0 a) := by
   intro sup goal region g0 g1 nex hg h
   have e : a ≠ 0 := by omega
-  simp only [runLC, runLCG, e, if_false] at h
+  simp only [runLC, runLCG, runLCX, e, if_false] at h
   obtain ⟨nx, g2, h1, h⟩ := bind_some h
   have F := flat_simpleNextL hg h1
   split at h
@@ -156,18 +156,18 @@ theorem flatAt_n1 (env : CallEnv) (k : Noun) : FlatAt S Map env (Nomm.n1 k) := b
   intro sup goal region g0 g1 nex hg h
   cases goal with
   | done =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨r, g2, -, h⟩ := bind_some h
     obtain ⟨o, g3, -, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.1]; exact flat_ofSure _
   | next L th =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨o, g2, -, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     rw [← h.1]; exact flat_ofSure _
   | pick z o =>
-    simp only [runLC, runLCG] at h
+    simp only [runLC, runLCG, runLCX] at h
     split at h
     · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       rw [← h.1]; exact flat_ofSure _

@@ -140,14 +140,7 @@ theorem kerf_ofSure {sur : Sure S} {th : Jmp} {g g' : Gen Map} {out pro : Nat}
       (∀ k, HoonMap.get g'.blocks k = if k = g.bo then some ⟨[], A, Termin.hop th⟩ else HoonMap.get g.blocks k) ∧
       (∀ p ∈ A, KOp p) ∧ RegsIn (fun x => x = g.re ∨ NMem sur.ned x ∨ (g.re + 1 ≤ x ∧ x < g'.re)) A ∧
       (Distinct sur.ned → (∀ x, NMem sur.ned x → x < g.re) → KernSemS (Map := Map) sur g.re (g.re + 1) A) := by
-  unfold kerf at h
-  obtain ⟨o', ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨r, g4, h3, h4⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
+  obtain ⟨r, g4, h3, ⟨rfl, rfl⟩, rfl⟩ := kerf_split h
   rw [kern_eq] at h3
   obtain ⟨r', g1, h1, h3⟩ := bind_some h3
   rw [re_apply] at h1
