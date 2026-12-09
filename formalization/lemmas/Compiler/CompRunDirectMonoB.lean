@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompRunDirectMonoL
 import lemmas.Compiler.CompRunDirectC
+import lemmas.Compiler.CompRunStTen
 
 /-!
 # The direct call of `%2` under `mono` `&`: the call blocks (step `7`)
@@ -517,12 +518,6 @@ noncomputable def crdFqR (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap
     (th : Jmp) (region : List Nat) : CM (TreapMap mugF) (NextL CSet) :=
   if safeFolFol q then pure ⟨Lazy.ofSure Sure.bunt, th⟩
   else R q (CGoalL.next (Lazy.ofSure Sure.bunt) th) region
-
-/-- **`+past` over `n` is `pastL cod`.** -/
-def PastAt (ctx : Noun) (cod : Bell → Option Bool) (n : Nomm) : Prop :=
-  ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (nex : NextL CSet) (region : List Nat),
-    nock (C paBat (C (C nex.goal.toNoun (C n.toNoun (listNoun A region))) (compCore g x ctx))) paBat
-      = (pastL cod nex n region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x)
 
 /-- With no direct call, `+past` is `pastL cod` for every `cod`. -/
 theorem pastAt_nd (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)

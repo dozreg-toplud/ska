@@ -192,11 +192,15 @@ gen('CompRunRFive.lean',
     {'app': 4, 'auto': 3, 'comppast': 2, 'hpn': 2, 'intro': 2, 'linkR': 6, 'ndone': 1, 'ndpair': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 9, 'pastcod': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1, 'runenv': 20, 'runsimp': 2})
 
 # --- %10 --------------------------------------------------------------------
+# Track M15: `comp_run_n10L` is an instance of `linkT_ten` (`CompRunStTen.lean`, the case stated once);
+# its copy here is the same instance at `CompRunAtX` (`crx_of_linkM`, `PartM.ofX`, `CompRunRBase.lean`).
+TENX = [('crR_of_linkM <| linkT_ten', 'crx_of_linkM <| linkT_ten'),
+        ('(V.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX V.link V.res V.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRTen.lean',
     head(['lemmas.Compiler.CompRunRFive'],
          '# `%10` of `+run` against `runLCM env true` (copies of `CompRunTenL.lean`)'),
-    [('CompRunTenL.lean', ['cr10_tailL', 'runLC_n10', 'comp_run_n10L'], [])],
-    {'app': 2, 'auto': 1, 'comppast': 2, 'hpn': 2, 'intro': 1, 'linkR': 3, 'ndpair': 2, 'partL': 2, 'pastL': 10, 'pastcod': 1, 'runenv': 10, 'runsimp': 1})
+    [('CompRunTenL.lean', ['runLC_n10', 'comp_run_n10L'], TENX)],
+    {'linkR': 1, 'partL': 2, 'pre:(V.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_ten': 1, 'runenv': 4, 'runsimp': 1})
 
 # --- +hinted and +past with the code table ----------------------------------------
 def hd_case(c):

@@ -242,11 +242,14 @@ gen('CompRunTFive.lean',
     [('CompRunRFive.lean', ['cr5_tailLR', 'comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], [])],
     {'exconcl': 3, 'hyk': 5, 'intro': 2, 'link': 6, 'obtain': 7, 'part': 6, 'refine': 14})
 
+# Track M15: `comp_run_n10LR` is an instance of `linkT_ten` (`CompRunStTen.lean`); threaded, the same
+# instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts by `PartM.ofT`.
+TENT = [('crx_of_linkM <| linkT_ten yOkM_eq', 'linkT_ten (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTTen.lean',
     head(['lemmas.Compiler.CompRunTFive', 'lemmas.Compiler.CompRunRTen'],
          '# `%10` of `+run` with the rest threaded (copies of `CompRunRTen.lean`)'),
-    [('CompRunRTen.lean', ['cr10_tailLR', 'comp_run_n10LR'], [])],
-    {'exconcl': 1, 'hyk': 2, 'intro': 1, 'link': 3, 'obtain': 3, 'part': 2, 'refine': 8})
+    [('CompRunRTen.lean', ['comp_run_n10LR'], TENT)],
+    {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_ten yOkM': 1, 'term': 1})
 
 # %6: the continuations of the pill's steps (`hK`, `hRe`) conclude `∃ x'`; the
 # continuation of `+cond-between` and the branches (`cr6s_midR`, `cr6f_midR`)
