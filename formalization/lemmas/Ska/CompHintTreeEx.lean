@@ -1,4 +1,4 @@
-import lemmas.Ska.CompHintTree
+import lemmas.Ska.CompHintTreeU
 import lemmas.Ska.CompHintFlat
 
 /-!

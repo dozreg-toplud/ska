@@ -12,7 +12,8 @@ form of `TAv st (UN bl N) (UN bl N)` (`OptAliasAvail.lean`), over the finite
 universe of registers the blocks mention and those below `N`, and the
 immediates of their `%imm` ops: every immediate's register (`imml`) and every
 register a fact names (`loc`) is in `UN`, and `old` maps every register of
-`UN` into `UN`.  At the start of a block this also checks `TInvU` (the facts
+`UN` into `UN`.  At the start of a block this also checks the `ends` of
+`TInvA` at `UN` (the facts
 `info`/`imms` of the walked predecessors, met by `aliasStart`, name only
 registers of `UN`, and so do the entry facts `entryInfo nargs`, which name
 none).  `roundsA` is `rounds` of `OptLinkTotalReadsCheck.lean` with the check
@@ -155,8 +156,6 @@ theorem optimize_total_sixSix {c' : Straight (TreapMap mugF)}
 
 end
 
-#print axioms tavU_pre
-#print axioms tavU_at
 #print axioms alias_readsIn
 #print axioms aliasReadsN
 #print axioms gateTotalN

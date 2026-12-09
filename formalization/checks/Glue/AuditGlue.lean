@@ -493,7 +493,7 @@ namespace Formalization
 #check @Compiler.cccMiss_of_loop
 #check @Compiler.PrintId
 #check @Compiler.cg_print
-#check @SkaModel.Comp.lokSH_callTreeH
+#check @SkaModel.Comp.lokSHU_callTreeHU
 #check @SkaModel.Comp.finishLUCH_contractCallTreeHU
 #check @SkaModel.Comp.n11sKept_done
 #check @SkaModel.Comp.finishLUCH_contractN11sKept

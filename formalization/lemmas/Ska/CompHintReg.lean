@@ -269,7 +269,8 @@ section Four
 variable {snd : Nomm → NeedOrd → Bool}
 
 /-- **`[4 p]` under `%done` with an operand in `RegGBT`** (the text of
-`four_doneBMH` with `RegGBT` for `LOKSFH`, `unaryGBT_ok`). -/
+`four_doneBMd` of `CompDirectMCalFour.lean` at `lcModMH`, with `RegGBT` for
+`LOKSFH`, `unaryGBT_ok`). -/
 theorem four_doneR (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f fb : Noun}
     (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC4 lib P f fb) {sup : Option Nomm}
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S} (b0 : 1 ≤ g0.bo)

@@ -3,7 +3,8 @@ import lemmas.Ska.OptAliasAvail
 /-!
 # `DefFirst` of the blocks `+alias` returns
 
-**`tav_walk`**: `TInvA` (`OptAliasAvail.lean`) holds along the whole walk.
+**`tav_walk`**: `TInvA` (`OptAliasAvail.lean`) holds along the whole walk,
+at every `Av` with the laws of `tav_step`.
 **`alias_defFirst`**: a read of a block after is a read before renamed by
 `old` at its op (`abody_at`, `aop_rename`, `areads_rename`); the register read
 before is done at that place (`awa_read_done`, from `DefFirst` before), so its
@@ -28,27 +29,37 @@ variable {pick : List Nat → Nat} {nargs : Nat} {bl : Map Blob} {topo : List Na
 
 /-- **`TInvA` along a part of the walk.** -/
 theorem tav_walk (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
+    {Av : List Nat → Nat → Prop} {E : Nat → Prop} (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y)
+    (hdef : ∀ q p b y, HoonMap.get gF.new q = some b → y ∈ blockDefs b → Av (q :: p) y)
+    (hsrc : ∀ o b k x, Reach bl o → (∃ pre l g, topo = pre ++ o :: l ∧ aliasWalk pick nargs bl pre (aliasInit rev) =
+      some g ∧ ¬ (g.rev o = [] ∧ o ≠ 0)) → HoonMap.get bl o = some b → ReadAt b k x → E x)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) :
     ∀ (l pre r : List Nat) (g g' : AGen Map), topo = pre ++ l ++ r →
-      aliasWalk pick nargs bl pre (aliasInit rev) = some g → TInvA bl gF.new pre g →
-      aliasWalk pick nargs bl l g = some g' → TInvA bl gF.new (pre ++ l) g'
+      aliasWalk pick nargs bl pre (aliasInit rev) = some g → TInvA Av bl gF.new pre g →
+      aliasWalk pick nargs bl l g = some g' → TInvA Av bl gF.new (pre ++ l) g'
   | [], pre, r, g, g', _, _, hA, hw => by
     simp only [aliasWalk, Option.some.injEq] at hw; subst hw; simpa using hA
   | o :: l, pre, r, g, g', hto, h1, hA, hw => by
     simp only [aliasWalk] at hw
     obtain ⟨g1, h2, hw⟩ := Option.bind_eq_some_iff.mp hw
-    have hA1 := tav_step hpick hD hT h (l := l ++ r) (by simpa using hto) h1 h2 hA
+    have hA1 := tav_step hpick hD hT hmono hund hdef hsrc h (l := l ++ r) (by simpa using hto) h1 h2 hA
     have h1' : aliasWalk pick nargs bl (pre ++ [o]) (aliasInit rev) = some g1 := by
       rw [awa_walk_append, h1, Option.bind_some]; simp only [aliasWalk, h2, Option.bind_some]
-    have := tav_walk hpick hD hT h l (pre ++ [o]) r g1 g' (by simpa using hto) h1' hA1 hw
+    have := tav_walk hpick hD hT hmono hund hdef hsrc h l (pre ++ [o]) r g1 g' (by simpa using hto) h1' hA1 hw
     simpa using this
 
 /-- **`TInvA` at the point a block is walked.** -/
 theorem tav_at (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
+    {Av : List Nat → Nat → Prop} {E : Nat → Prop} (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y)
+    (hdef : ∀ q p b y, HoonMap.get gF.new q = some b → y ∈ blockDefs b → Av (q :: p) y)
+    (hsrc : ∀ o b k x, Reach bl o → (∃ pre l g, topo = pre ++ o :: l ∧ aliasWalk pick nargs bl pre (aliasInit rev) =
+      some g ∧ ¬ (g.rev o = [] ∧ o ≠ 0)) → HoonMap.get bl o = some b → ReadAt b k x → E x)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g) :
-    TInvA bl gF.new pre g := by
-  have := tav_walk hpick hD hT h pre [] (o :: l) _ g (by simpa using hto) rfl tav_init h1
+    TInvA Av bl gF.new pre g := by
+  have := tav_walk hpick hD hT hmono hund hdef hsrc h pre [] (o :: l) _ g (by simpa using hto) rfl tav_init h1
   simpa using this
 
 /-- **`DefFirst` of the result.** -/
@@ -66,7 +77,10 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
   rw [hA0] at e0; cases e0
   subst hbe
   have hI := sst_pre hpick hD hT hto h1
-  have hA := tav_at hpick hD hT h hto h1
+  have hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → AvP bl gF.new p y → AvP bl gF.new p' y := fun _ _ _ h => AvP.mono h
+  have hund : ∀ p y, y ∉ allDefs bl → True → AvP bl gF.new p y := fun _ _ hy _ => Or.inl hy
+  have hA := tav_at hpick hD hT hmono hund (fun q _ _ _ hb hy => Or.inr ⟨q, List.mem_cons_self, _, hb, hy⟩)
+    (fun _ _ _ _ _ _ _ _ => trivial) h hto h1
   have ht' : TopoOK bl (pre ++ o :: l) := hto ▸ ht
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht'.1).2.2 o h' o List.mem_cons_self rfl
   have hGq : ∀ q ∈ pre, HoonMap.get gF.new q = HoonMap.get g1.new q := by
@@ -106,8 +120,10 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
         rw [List.getElem?_drop, show k' + (k - k') = k by omega]; exact hk
       obtain ⟨n, d, rfl⟩ := himm op (List.mem_of_getElem? hmem)
       simp [aliasReads, aliasDst, poleRegs] at hy
-    have hT0 := tav_pre hpick hD hGs ht' hI hA hGq hb hπG e1 e2 e4 e5 hm hba
-    have hdone := awa_read_done hS hπ hb hopre (k := k) (x := y) (Or.inl (by rw [List.head?_drop, hk]; exact hy))
+    have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm (fun _ _ _ => trivial) hba
+    have hdone := bodyDone_restrict (U := fun _ => True) _ _ (fun d => DoneS bl pre p b d ∧ True) y
+      (awa_read_done hS hπ hb hopre (k := k) (x := y) (Or.inl (by rw [List.head?_drop, hk]; exact hy)))
+      (fun _ h _ => ⟨h, trivial⟩) trivial
     have hsplit := hrb
     rw [← List.take_append_drop k b.body, aliasBody_append, hba, Option.bind_some] at hsplit
     obtain ⟨⟨outb, st'⟩, -, es⟩ := Option.map_eq_some_iff.mp hsplit
@@ -124,10 +140,11 @@ theorem alias_defFirst (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD
     · have hm : ∀ k r', k < b.body.length → ¬ DeadFill bl r' o k := fun k r' _ hdf => by
         obtain ⟨b5, hb5, hu, -⟩ := hdf
         rw [hb] at hb5; cases hb5; exact hbom hu
-      have hT0 := tav_pre hpick hD hGs ht' hI hA hGq hb hπG e1 e2 e4 e5 hm
+      have hT0 := tav_pre hpick hD hGs hmono hund ht' hI hA hGq hb hπG e1 e2 e4 e5 hm (fun _ _ _ => trivial)
         (by rw [List.take_length]; exact hrb)
       obtain ⟨y, hy, rfl⟩ := afin_regs hrf (hD.2.2 o b hb) r hrf'
-      have hdone := awa_read_done hS hπ hb hopre (k := b.body.length) (x := y) (Or.inr ⟨rfl, hy⟩)
+      have hdone := bodyDone_restrict (U := fun _ => True) _ _ (fun d => DoneS bl pre p b d ∧ True) y
+        (awa_read_done hS hπ hb hopre (k := b.body.length) (x := y) (Or.inr ⟨rfl, hy⟩)) (fun _ h _ => ⟨h, trivial⟩) trivial
       exact fin rb.1 (by rw [hi]; exact List.take_length) (hT0.old y hdone)
 
 end
