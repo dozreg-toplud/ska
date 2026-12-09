@@ -20,7 +20,7 @@ returned tree's, or the jump is the one of the owner's old block).  So
 
 * `FS` (the state fact: `DPV` at a fixed `V`, every parameter below `R`, `R ≤ re`), `FS.mono`; `TreeV`;
   `treeEs`, `TW`, `KW`; `PC` (the island of a fork entry, `Ska/DFEndIsland.lean`); `RPres`.
-* `forkNeed_post`, **`fs_forkSure`**; `two_le_count_flatMap`; **`fs_forkL`**, **`downParV_forkL`**:
+* **`fs_forkSure`** (track M49: the kids and the join exactly from `fkSureX`); `two_le_count_flatMap`; **`fs_forkL`**, **`downParV_forkL`**:
   `+fork` keeps `DPV` at every `V` below `re` with no virtual parameter at a new label whose entries'
   sure needs are virtual at their entries.
 
@@ -155,52 +155,7 @@ theorem rpres_of {bl bl' : Map Blob}
 theorem rpres_sameAt {bl bl' : Map Blob} (h : ∀ x b, HoonMap.get bl x = some b → SameAt x bl bl') : RPres bl bl' :=
   rpres_of fun x b hb => by obtain ⟨b', hb', -, hf⟩ := (h x b hb).1 b hb; exact ⟨b', hb', hf⟩
 
-/-! ## `+fork-need`, then the loop -/
-
-/-- **What `+fork-need` leaves**: the kids `o0`, `o1` hop to the join `bo` passing the new needs'
-registers (from `re` on), the join's parameters are the old need's and it hops to `o`. -/
-theorem forkNeed_post {ned : Need} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Need × Need}
-    (hd : g.drop = false) (h0 : o0 ≠ g.bo) (h1 : o1 ≠ g.bo) (h01 : o0 ≠ o1)
-    (e : (forkNeed ned o o0 o1 : CM Map (Need × Need)) g = some (p, g')) :
-    g.re ≤ g'.re ∧
-    HoonMap.get g'.blocks o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed p.1).map some, g.bo⟩⟩ ∧
-    HoonMap.get g'.blocks o1 = some ⟨[], [], Termin.hop ⟨(flattenNeed p.2).map some, g.bo⟩⟩ ∧
-    HoonMap.get g'.blocks g.bo = some ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩ ∧
-    (∀ x, x ∈ flattenNeed p.1 ∨ x ∈ flattenNeed p.2 → g.re ≤ x ∧ x < g'.re) ∧
-    ∀ x, x ∈ flattenNeed p.1 → x ∉ flattenNeed p.2 := by
-  unfold forkNeed at e
-  obtain ⟨⟨n0, n1⟩, ga, ea, e⟩ := bind_some e
-  obtain ⟨⟨k, rfl⟩, -, -, -, -, hdis, hfr⟩ := forkNeedGo_spec ned g ga n0 n1 ea
-  dsimp only at e
-  obtain ⟨barg, gb, eb, e⟩ := bind_some e
-  obtain ⟨u0, gc, ec, e⟩ := bind_some e
-  obtain ⟨u1, gd, ed, e⟩ := bind_some e
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at eb
-  obtain ⟨rfl, rfl⟩ := eb
-  have db : (Gen.emitted ({ g with re := g.re + k } : Comp.Gen Map) ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩).drop =
-    false := hd
-  obtain ⟨bc, -, dc⟩ := emir_eq db ec
-  obtain ⟨bd, -, -⟩ := emir_eq (dc.trans db) ed
-  have rc := ((UpM.emir' _ _).up _ _ _ ec).re
-  have rd := ((UpM.emir' _ _).up _ _ _ ed).re
-  have bb : (({ g with re := g.re + k } : Comp.Gen Map).emitted ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩).blocks =
-      HoonMap.put g.blocks g.bo ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩ := by simp [Gen.emitted, hd]
-  rw [bd, bc, bb]
-  have hk : g.re + k ≤ gd.re := by simp [Gen.emitted] at rc; omega
-  refine ⟨by omega, ?_, ?_, ?_, fun x hx => ?_,
-    fun x h0 h1 => hdis x ((mem_flatten n0 x).mp h0) ((mem_flatten n1 x).mp h1)⟩
-  · rw [HoonMap.get_put, HoonMap.get_put, if_neg h01, if_pos rfl]
-  · rw [HoonMap.get_put, if_pos rfl]
-  · rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, if_neg (Ne.symm h1), if_neg (Ne.symm h0), if_pos rfl]
-  · have hm : NMem n0 x ∨ NMem n1 x := by
-      rcases hx with hx | hx
-      · exact Or.inl ((mem_flatten n0 x).mp hx)
-      · exact Or.inr ((mem_flatten n1 x).mp hx)
-    have := hfr x hm
-    dsimp only at this
-    omega
+/-! ## `+fork-sure`, then the loop -/
 
 /-- **`+fork-sure` keeps `FS`, its two kids' registers joining `W`** (fresh, each at one label: `KW`):
 from `RG`, `FS`, `o0`, `o1` reserved (`FPre`) at labels from `B` on, `V` and the sure need below `R`.
@@ -216,11 +171,19 @@ theorem fs_forkSure {V : Nat → List Nat} {R B : Nat} {W : Nat → Nat → Prop
   have pb0 := P.b0
   have pb1 := P.b1
   obtain ⟨-, -, -, -, -, gets⟩ := rg_forkSure h P e
+  obtain ⟨⟨rn, -⟩, -, -, -, -, ⟨fnd, fre⟩, -, bl, -⟩ := fkSureX 0 (fun _ => True) 0 g e
+  replace rn : g.re ≤ g'.re := by omega
+  have fdis := (List.nodup_append.1 fnd).2.2
+  have g0e : HoonMap.get g'.blocks o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed p.1.ned).map some, g.bo⟩⟩ := by
+    rw [bl hd, HoonMap.get_put, if_neg P.ne, HoonMap.get_put, if_pos rfl]
+  have g1e : HoonMap.get g'.blocks o1 = some ⟨[], [], Termin.hop ⟨(flattenNeed p.2.ned).map some, g.bo⟩⟩ := by
+    rw [bl hd, HoonMap.get_put, if_pos rfl]
+  have gbe : HoonMap.get g'.blocks g.bo = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ := by
+    rw [bl hd, HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, if_neg (by omega), if_neg (by omega), if_pos rfl]
   unfold forkSure at e
   obtain ⟨⟨n0, n1⟩, gn, en, e⟩ := bind_some e
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨rn, g0e, g1e, gbe, fre, fdis⟩ := forkNeed_post hd (by omega) (by omega) P.ne en
   have Ds := downParV_forkNeed hf.dpv h.lab (fun k b j hb hj => h.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj))
     (fun k b hb q hq => Nat.lt_of_lt_of_le (hf.pl k b hb q hq) hf.re) (fun z q hq => Nat.lt_of_lt_of_le (hVR z q hq) hf.re)
     (fun q hq => Nat.lt_of_lt_of_le (hroot q hq) hf.re) ol P.b0 P.b1 P.ne0 P.ne1 P.n0 P.n1
@@ -254,15 +217,15 @@ theorem fs_forkSure {V : Nat → List Nat} {R B : Nat} {W : Nat → Nat → Prop
     · obtain ⟨e, he, rfl, hr⟩ := hz
       simp only [List.mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
-      · exact fre r (Or.inl hr)
-      · exact fre r (Or.inr hr)
+      · exact fre r (List.mem_append_left _ hr)
+      · exact fre r (List.mem_append_right _ hr)
     · obtain ⟨e, he, rfl, hr⟩ := hz
       obtain ⟨e', he', rfl, hr'⟩ := hz'
       simp only [List.mem_cons, List.not_mem_nil, or_false] at he he'
       rcases he with rfl | rfl <;> rcases he' with rfl | rfl
       · rfl
-      · exact absurd hr' (fdis r hr)
-      · exact absurd hr (fdis r hr')
+      · exact (fdis r hr r hr' rfl).elim
+      · exact (fdis r hr' r hr rfl).elim
       · rfl
     · obtain ⟨e, he, rfl, hr⟩ := hz
       simp only [List.mem_cons, List.not_mem_nil, or_false] at he
@@ -618,7 +581,6 @@ theorem downParV_forkStack {Vs : Nat → List Nat} {Gs : List (CGoalL S)} (nex :
 #check @KW.sub
 #check @FS.mono
 #check @FS.dpvW
-#check @forkNeed_post
 #check @two_le_count_flatMap
 #check @fs_forkL
 #check @RPres

@@ -73,7 +73,7 @@ theorem runLCH_n0_one {env : CallEnv} {sup : Option Nomm} {L : Lazy S} {th : Jmp
     {g0 g1 : Gen Map} {nex : NextL S}
     (h : runLCH (S := S) (Map := Map) env snd true sup (Nomm.n0 1) (CGoalL.next L th) region g0 = some (nex, g1)) :
     nex = ⟨L, th⟩ ∧ g1 = g0 := by
-  simp only [runLCH, simpleNextL, Nat.one_ne_zero, ↓reduceIte, bind_apply, pure_apply, Option.bind_some,
+  simp only [runLCH, runLCHG, simpleNextL, Nat.one_ne_zero, ↓reduceIte, bind_apply, pure_apply, Option.bind_some,
     Option.some.injEq, Prod.mk.injEq] at h
   exact ⟨h.1.symm, h.2.symm⟩
 

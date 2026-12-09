@@ -145,7 +145,7 @@ theorem runLCH_n0_ax {env : CallEnv} {sup : Option Nomm} {ax : Nat} (h2 : 2 ≤ 
     g1 = g0 ∧ entries nex.laz = [] := by
   have a0 : ax ≠ 0 := by omega
   have a1 : ax ≠ 1 := by omega
-  simp only [runLCH, a0, a1, ↓reduceIte, simpleNextL, bind_apply, pure_apply, Option.bind_some] at h
+  simp only [runLCH, runLCHG, a0, a1, ↓reduceIte, simpleNextL, bind_apply, pure_apply, Option.bind_some] at h
   cases hl : fromL ax L with
   | none => simp [hl] at h
   | some laz =>
@@ -181,7 +181,7 @@ theorem shapeH_n11dKept {env : CallEnv} {Ap : Sure S → Prop} {q : Nomm} {k : N
       (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
         ⟨[], [Pole.hdp tag g0.re body], Termin.hop (jmp0 gc.bo)⟩) := TagCS.of_eqs rfl rfl rfl
   -- the clue
-  simp only [runLCH] at h6
+  simp only [runLCH, runLCHG] at h6
   obtain ⟨o, gm, hm, h6⟩ := bind_some h6
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h6
   obtain ⟨rfl, rfl⟩ := h6
@@ -249,7 +249,7 @@ theorem spotS4_bond {env : CallEnv} (k4 : Noun) {sup : Option Nomm} {d : Sure S}
   obtain ⟨rfl, -⟩ := runLCH_n0_ax (by decide) (entries_ofSure _) h3
   have dc : (genN g0 tagSpot (C (A 0) (A 13)) th).drop = false := d0
   obtain ⟨SB, -⟩ := lazyBound_tagCS nq.th region dc
-  simp only [runLCH] at h6
+  simp only [runLCH, runLCHG] at h6
   obtain ⟨o, gm, hm, h6⟩ := bind_some h6
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h6
   obtain ⟨rfl, rfl⟩ := h6

@@ -87,7 +87,7 @@ theorem runLCM_cons_Q (Q : GenRest → Prop) (env : CallEnv) (msup : Option Nomm
     (region : List Nat) :
     (runLCM env false msup (Nomm.cons p q) goal region : CM (TreapMap mugF) (NextL CSet))
       = consM (MQ Q) env.cod (runLCM env false msup p) (runLCM env false msup q) p q goal region := by
-  cases goal <;> simp only [runLCM, consM, consNextM, consTailM, consPickM, lift_Q, bind_assoc, pure_bind]
+  cases goal <;> simp only [runLCM, runLCG, consM, consNextM, consTailM, consPickM, lift_Q, bind_assoc, pure_bind]
 
 /-- **The case `%10` of `runLCM` at `mono` `|` is `tenM` at `MQ Q`.** -/
 theorem runLCM_n10_Q (Q : GenRest → Prop) (env : CallEnv) (msup : Option Nomm) (a : Nat) (v q : Nomm)

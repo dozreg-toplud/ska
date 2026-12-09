@@ -20,7 +20,7 @@ section `The jump above the labels`).  It is carried here as a triple of its own
 * **`RunJO rp`**: from a goal whose labels lie below `bo`, a run ends with its labels below `bo`
   and, when the goal's labels lie below its jump, with the result's below the result's jump.
 * The steps: `boT_copyL` (the crux: `+copy` emits its jump at `bo`, above every label it keeps),
-  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (by `forkLoop_fresh`, from `forkLoop_spec`: every label of
+  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (from `forkL_spec`, track M49: every label of
   a forked tree is made by the fork, the two trees apart: `forkL_fresh`), `boT_sect`, `boT_lazyShut`, `boT_copyAll`, `boT_simpleNextL`;
   the composites `boT_bin` (a run, `+past`, a run, `+copy`), `runJO_sixNextForkC`,
   `runJO_sixNextSimpleC`, `runJO_sixNextLC` (by fuel), `runJO_sixOther` (`%6` under `%done` or
@@ -232,15 +232,6 @@ theorem boT_simpleNextL (goal : CGoalL S) :
 /-- Two lists of labels together apart, each label meeting `R` (the two trees `+fork` makes). -/
 def Fresh2 (l1 l2 : List Nat) (R : Nat → Prop) : Prop := (l1 ++ l2).Nodup ∧ ∀ x ∈ l1 ++ l2, R x
 
-/-- **`+fork` makes every label of the forked trees**, apart (the two trees together) and in `[g.bo, g'.bo)`
-(from the one spec of the loop, `forkLoop_spec`, `Ska/ForkSpec.lean`). -/
-theorem forkLoop_fresh (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S),
-    (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some (x, g') →
-    Fresh2 ((entries x.1).map Prod.fst) ((entries x.2).map Prod.fst) fun y => g.bo ≤ y ∧ y < g'.bo
-  | l, o, o0, o1, g, g', (l0, l1), e =>
-    (forkLoop_spec rc (fun _ => True) 0 g l o o0 o1 g g' l0 l1 e).1.labs.perm
-      ((llabs_perm l0).append (llabs_perm l1))
-
 /-- A copy of a tree without a root fork has none. -/
 theorem LCopy.fork_nil {l l' : Lazy S} (h : LCopy l l') (hf : l.fork = []) : l'.fork = [] := by
   obtain ⟨_, f, _⟩ := l
@@ -265,16 +256,9 @@ theorem forkL_fresh {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × 
 theorem boT_forkL {P : Gen Map → Prop} (nex : NextL S) (rc : Nat) :
     BoT P (forkL nex rc : CM Map (NextL S × NextL S)) (fun x g => LabsLt x.1.laz g.bo ∧ LabsLt x.2.laz g.bo) :=
   BoT.ofFB (fb_forkL fun _ _ => trivial) fun g x g' p e k => by
-    unfold forkL at e
-    obtain ⟨o0, g1, e1, e⟩ := bind_some e
-    obtain ⟨o1, g2, e2, e⟩ := bind_some e
-    split at e
-    · cases e
-    · obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-      have F := forkLoop_fresh rc nex.laz _ _ _ _ _ _ e3
-      exact ⟨fun e he => (F.2 e.1 (List.mem_append_left _ (List.mem_map_of_mem he))).2,
-        fun e he => (F.2 e.1 (List.mem_append_right _ (List.mem_map_of_mem he))).2⟩
+    have F := (forkL_spec e).2.2.2.1.labs.perm ((llabs_perm x.1.laz).append (llabs_perm x.2.laz))
+    exact ⟨fun e he => (F.2 e.1 (List.mem_append_left _ (List.mem_map_of_mem he))).2,
+      fun e he => (F.2 e.1 (List.mem_append_right _ (List.mem_map_of_mem he))).2⟩
 
 /-- `+sect`: the two new labels and the branches' trees. -/
 theorem boT_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
@@ -557,7 +541,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
   | Nomm.cons p q, sup, goal, region => by
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (R := fun (goal' : CGoalL S) (g : Gen Map) => GoalLabsLt goal' g.bo) ?_ fun goal' => ?_
     · cases goal with
       | done =>
@@ -579,7 +563,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         exact BoT.conseq (boT_bin env.cod (ihq.labs (CGoalL.next tel nexh.th) region) ihp p nexh.laz region)
           (fun g h => ⟨h.2, h.1⟩) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n0 ax, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.ite' _ (BoT.conseq (boT_bombL _) (fun g h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩))
       (BoT.bind' (boT_simpleNextL goal) fun nex => BoT.ite' _ (BoT.pure' fun g h => h) ?_)
     cases hf : Lazy.fromL ax nex.laz with
@@ -588,7 +572,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
       exact BoT.pure' fun g h => ⟨Raw.fromL_lab (Q := fun n => n < g.bo) hf h.1,
         fun hg => Raw.fromL_lab (Q := fun n => n < nex.th.there) hf (h.2 hg)⟩
   | Nomm.n1 k, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | done =>
       exact BoT.bind' (BoT.any FB.re') fun r => BoT.bind' (BoT.any (fbT_emit _)) fun o =>
@@ -604,7 +588,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         BoT P (runLC env sup p (CGoalL.next (ofSure s) j) region)
           (fun nex g => LabsLt nex.laz g.bo ∧ (GoalJumpOver goal → JumpOver nex)) := fun s j =>
       BoT.conseq (ih.sure s j region) (fun _ h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | pick z o =>
       exact BoT.bind' (BoT.any FB.re') fun r => BoT.bind' (BoT.any (fbT_emit _)) fun oc => tail _ _
@@ -625,7 +609,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         BoT P (runLC env sup p (CGoalL.next (ofSure s) j) region)
           (fun nex g => LabsLt nex.laz g.bo ∧ (GoalJumpOver goal → JumpOver nex)) := fun s j =>
       BoT.conseq (ih.sure s j region) (fun _ h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | done =>
       exact BoT.bind' (BoT.any FB.re') fun _ => BoT.bind' (BoT.any FB.re') fun arg =>
@@ -644,7 +628,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
   | Nomm.n5 p q, sup, goal, region => by
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (BoT.any FB.re') fun rp => BoT.bind' (BoT.any FB.re') fun rq =>
       BoT.bind' (R := fun _ _ => True) ?_ fun o => ?_
     · cases goal with
@@ -668,7 +652,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
     have ihr := runJO_runLC env r sup
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | next laz th => exact runJO_sixNextLC env.cod p q r ihp ihq ihr 3 laz th region
     | done =>
@@ -678,14 +662,14 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
       exact BoT.conseq (runJO_sixOther env.cod p ihp ihq ihr (CGoalL.pick z o) region) (fun g h => h)
         (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n7 p q, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     exact BoT.bind' (runJO_runLC env q (some p) goal region) fun nex =>
       BoT.conseq (BoT.frame (runJO_runLC env p sup nex.goal region) (stabB_const (GoalJumpOver goal → JumpOver nex)))
         (fun g h => ⟨h.1, h.2⟩) (fun r g h => ⟨h.1.1, fun hg => h.1.2 (h.2 hg)⟩)
   | Nomm.n10 a v q, sup, goal, region => by
     have ihv := runJO_runLC env v sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (boT_simpleNextL goal) fun next => ?_
     refine BoT.bind' (BoT.conseq (boT_intoL next a) (fun g h => h.1) (fun x g h => h)) fun x => ?_
     rcases x with ⟨don, rec, o⟩
@@ -694,12 +678,12 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
     exact BoT.conseq (boT_bin env.cod (ihv.labs (CGoalL.next don nexR.th) region) ihq q nexR.laz region)
       (fun g h => ⟨h.2, h.1⟩) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n2 p q info, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     exact runJO_callL env p q info sup (runJO_runLC env p sup) (runJO_runLC env q sup) goal region
-  | Nomm.n11s _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.n11d _ _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.n12 _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.mean _ _ _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
+  | Nomm.n11s _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.n11d _ _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.n12 _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.mean _ _ _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
 
 /-- **The run under `%done` ends with its jump above every label** (`DirFragLabs`' jump part). -/
 theorem jumpOver_done {env : CallEnv} {sup : Option Nomm} {nm : Nomm} {region : List Nat} {g g' : Gen Map}
@@ -717,5 +701,4 @@ theorem jump_not_label_done {env : CallEnv} {sup : Option Nomm} {nm : Nomm} {reg
 #check @runJO_runLC
 #check @jumpOver_done
 #check @jump_not_label_done
-#check @forkLoop_fresh
 #check @forkL_fresh

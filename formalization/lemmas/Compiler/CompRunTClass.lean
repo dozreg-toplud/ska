@@ -41,7 +41,7 @@ theorem comp_run_n7T {X : GenRest → Noun → Noun → Prop} {Y : GenRest → G
     (hp : ∀ nex g1, runLCM env true (some p) q goal region g = some (nex, g1) →
       CompRunAtXT (runLCM env true msup) ctx X Y p nex.goal region g1) :
     CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n7 p q) goal region g :=
-  linkT_seven (yOkM_T hYk) (runLCM env true msup) (runLCM env true (some p)) p q goal region g (by simp only [runLCM]) hq hXq hp
+  linkT_seven (yOkM_T hYk) (runLCM env true msup) (runLCM env true (some p)) p q goal region g (by simp only [runLCM, runLCG]) hq hXq hp
 
 /-- **What one direct call at the memo key `key` (default `~`) takes, threaded**: the code
 entry, no ring, `b-ned` by the key (`memoNeed key (env.need b) = some nb`), and at every rest

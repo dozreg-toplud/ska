@@ -568,7 +568,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
       exact ⟨o, ee, rfl⟩
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hng⟩
-  · unfold runLC at e1
+  · unfold runLC runLCG at e1
     by_cases h0 : ax = 0
     · rw [if_pos h0] at e1
       obtain ⟨o, ee, rfl⟩ := bomb _ _ _ _ e1
@@ -617,7 +617,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
           let r ← re
           let o ← emit ⟨[], [Pole.imm k r], Termin.don r⟩
           pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S) : CM Map (NextL S)) s.g = some (x, g') := by
-        unfold runLC at e1; exact e1
+        unfold runLC runLCG at e1; exact e1
       obtain ⟨r, g1, er, e3⟩ := bind_some e2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((re_apply s.g).symm.trans er))
       obtain ⟨o, g2, ee, e4⟩ := bind_some e3
@@ -629,7 +629,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
     | pick z t =>
       have e2 : (if k = A 0 then pure ⟨ofSure Sure.bunt, z⟩ else if k = A 1 then pure ⟨ofSure Sure.bunt, t⟩
           else bombL Option.none : CM Map (NextL S)) s.g = some (x, g') := by
-        unfold runLC at e1; exact e1
+        unfold runLC runLCG at e1; exact e1
       by_cases h0 : k = A 0
       · rw [if_pos h0] at e2
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)

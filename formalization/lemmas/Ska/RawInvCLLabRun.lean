@@ -202,7 +202,7 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
   | Nomm.cons p q, h, sup, goal, region => by
     have ihp := labRunMb env mono L hdm p h.1 sup
     have ihq := labRunMb env mono L hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG
     refine HT.bind' (Q := fun (nex : NextL S) (g : Comp.Gen Map) => Fresh g nex.th ∧ LG nex.goal g)
       (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => GFL goal' g ∧ LG goal' g) ?_ fun goal' => ?_
     · cases goal with
@@ -224,13 +224,13 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
           fun g h => ⟨⟨h.1, h.2.1⟩, h.2.2⟩) fun nexh => ?_
         exact HT.weak (htl_bin L env.cod p ihp ihq tel nexh.laz nexh.th region) fun g h => ⟨h.1.1, h.2, h.1.2⟩
   | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG
     refine HT.ite' _ (htl_bombL _) (HT.bind' (htl_simpleNextL _) fun nex => HT.ite' _ (HT.pure' fun g h => h) ?_)
     cases hf : Lazy.fromL ax nex.laz with
     | none => exact HT.fail
     | some laz => exact HT.pure' fun g h => ⟨h.1, L.fromL (Q := fun n => n < g.bo) hf h.2.1 h.2.2⟩
   | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG
     cases goal with
     | done =>
       refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -243,7 +243,7 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
       exact HT.bind' (HT.weak (ht_medeL _ _ _) fun _ h => h.1) fun o => HT.pure' fun g h => ⟨h, lg_ofSure _ _ _⟩
   | Nomm.n3 p, h, sup, goal, region => by
     have ih := labRunMb env mono L hdm p h sup
-    unfold runLCM
+    unfold runLCM runLCG
     cases goal with
     | pick z o =>
       refine HT.weak (P := GFL (Map := Map) (CGoalL.pick (S := S) z o)) ?_ (fun _ h => h.1)
@@ -264,7 +264,7 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
           htl_tail ih rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)) (fun _ => lazyReg r') _
   | Nomm.n4 p, h, sup, goal, region => by
     have ih := labRunMb env mono L hdm p h sup
-    unfold runLCM
+    unfold runLCM runLCG
     cases goal with
     | done =>
       refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -291,7 +291,7 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
   | Nomm.n5 p q, h, sup, goal, region => by
     have ihp := labRunMb env mono L hdm p h.1 sup
     have ihq := labRunMb env mono L hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG
     refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
     refine HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rp => HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rq =>
       HT.bind' (R := fun (o : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 o)) ?_ fun o =>
@@ -319,20 +319,20 @@ theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
         exact HT.conseq (ht_emitJ rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)))
           (fun _ h => h) (fun _ _ h => h.2)
   | Nomm.n7 p q, h, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG
     exact HT.bind' (labRunMb env mono L hdm q h.2 (some p) goal region) fun nex =>
       HT.weak (labRunMb env mono L hdm p h.1 sup nex.goal region) fun _ h => h
   | Nomm.n10 a v q, h, sup, goal, region => by
     have ihv := labRunMb env mono L hdm v h.1 sup
     have ihq := labRunMb env mono L hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG
     refine HT.bind' (htl_simpleNextL _) fun next => HT.bind' (HT.weak (htl_intoL L _ _) fun g h => h) fun x => ?_
     rcases x with ⟨don, rec, o⟩
     refine HT.bind' (HT.weak (HT.frame (htl_pastL L env.cod ⟨rec, jmp0 o⟩ v region) (stab_ll don))
       fun g h => ⟨⟨h.1, h.2.2⟩, h.2.1⟩) fun nexR => ?_
     exact HT.weak (htl_bin L env.cod q ihq ihv don nexR.laz nexR.th region) fun g h => ⟨h.1.1, h.2, h.1.2⟩
   | Nomm.n2 p q Option.none, h, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG
     rw [callLM_none]
     exact htl_callL L env p q sup (labRunMb env mono L hdm p h.1 sup) (labRunMb env mono L hdm q h.2 sup) goal region
   | Nomm.n2 p q (some (b, key)), h, sup, goal, region => by
@@ -397,7 +397,7 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
     funext fun goal => funext fun region => (runLCM_false env nm sup goal region).symm
   rw [e]
   exact labRunMb env false L (fun sup _ _ b key hp hq goal region => by
-    unfold runLCM
+    unfold runLCM runLCG
     rw [callLM_false]
     exact kxf_htl_callB L env sup b key hp hq goal region) nm (plainN_plainD nm h) sup
 

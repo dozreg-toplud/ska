@@ -205,7 +205,7 @@ theorem three_runD (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f
       let r ← re
       let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG
     rfl
   rw [e3] at h
   obtain ⟨⟨o0, o1⟩, g2, h2, h⟩ := bind_some h
@@ -306,7 +306,7 @@ theorem three_runN (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f
             let r' ← re
             let oc ← emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩
             runLC env sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG
     rfl
   rw [e3, noneEquivalentL_ofSure] at h
   by_cases en : noneEquivalent sur = true
@@ -403,7 +403,7 @@ theorem runLC_n3_last {env : CallEnv} {sup : Option Nomm} {p : Nomm} {goal : CGo
         let r ← re
         let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
         runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-      conv => lhs; unfold runLC
+      conv => lhs; unfold runLC runLCG
       rfl
     rw [e3] at h
     obtain ⟨⟨o0, o1⟩, g2, h2, h⟩ := bind_some h
@@ -420,7 +420,7 @@ theorem runLC_n3_last {env : CallEnv} {sup : Option Nomm} {p : Nomm} {goal : CGo
               let r' ← re
               let oc ← emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩
               runLC env sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region) := by
-      conv => lhs; unfold runLC
+      conv => lhs; unfold runLC runLCG
       rfl
     simp only [CGoal.toL] at h
     rw [e3] at h

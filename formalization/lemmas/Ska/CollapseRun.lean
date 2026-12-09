@@ -1930,7 +1930,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     clear hr
     have hr := hr1
     clear hr1
-    simp only [runLC] at hr
+    simp only [runLC, runLCG] at hr
     by_cases h0 : ax = 0
     · rw [if_pos h0] at hs
       cases st_pure hs
@@ -1972,7 +1972,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       clear hr
       have hr := hr1
       clear hr1
-      simp only [runLC] at hr
+      simp only [runLC, runLCG] at hr
       split at hr
       · cases st_pure hr
         exact ⟨ρ, RUp.refl, hi, lzRel_none⟩
@@ -1988,7 +1988,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       clear hr
       have hr := hr1
       clear hr1
-      simp only [runLC] at hr
+      simp only [runLC, runLCG] at hr
       obtain ⟨r, g2, e2, hr⟩ := st_bind hr
       obtain ⟨o, g3, e3, hr⟩ := st_bind hr
       cases st_pure hr

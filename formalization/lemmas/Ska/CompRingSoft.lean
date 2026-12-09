@@ -322,7 +322,7 @@ variable [HoonMapKeys Map]
 theorem runLC_leaf_sim (env : CallEnv) (sup : Option Nomm) (nm : Nomm)
     (h : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k) (goal : CGoalL S) (region : List Nat) :
     CMSim (Map := Map) B (runLC env sup nm goal region) (runLC env.noRing sup nm goal region) := by
-  rcases h with ⟨ax, rfl⟩ | ⟨k, rfl⟩ <;> (simp only [runLC]; cmsim)
+  rcases h with ⟨ax, rfl⟩ | ⟨k, rfl⟩ <;> (simp only [runLC, runLCG]; cmsim)
 
 /-- **The soft run through rings simulates the soft run with no ring**, the entries of
 `soft.gen` equal but for the ring. -/

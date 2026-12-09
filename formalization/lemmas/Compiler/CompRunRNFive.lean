@@ -29,7 +29,7 @@ theorem comp_run_n5LRN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtX (runLCM env false msup) ctx X (Nomm.n5 p q) goal region g :=
   crx_of_linkM <| linkT_five yOkM_eq h7 hcode env.cod (runLCM env false msup) p q region
-    (fun goal => by cases goal <;> simp only [runLCM, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
     (.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past) goal g hinv
 
 /-- **The case `%2` of `+run` for an indirect call on every goal with the invariant** against
@@ -41,7 +41,7 @@ theorem comp_run_n2LRN (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     CompRunAtX (runLCM env false msup) ctx X (Nomm.n2 p q Option.none) goal region g :=
   crx_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLCM env false msup) p q region
     (fun goal => by
-      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      simp only [indNomm, runLCM, runLCG, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
       rfl)
     (.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past) goal g hinv
 

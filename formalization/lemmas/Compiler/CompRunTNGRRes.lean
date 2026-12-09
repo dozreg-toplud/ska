@@ -72,26 +72,26 @@ theorem runLCMR_false_ndNG {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap
 /-- **What `%7` returns**: the instance of `resT_seven` at `runLCMR`. -/
 theorem res_n7RNG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihq : ResForR (runLCMR env false (some p)) q region) (ihp : ResForR (runLCMR env false msup) p region) : ResForR (runLCMR env false msup) (Nomm.n7 p q) region :=
-  resT_seven (runLCMR env false msup) (runLCMR env false (some p)) p q region (fun goal => by simp only [runLCMR]) ihq ihp
+  resT_seven (runLCMR env false msup) (runLCMR env false (some p)) p q region (fun goal => by simp only [runLCMR, runLCG]) ihq ihp
 
 /-- **What `%3` returns** against `runLCMR env false msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/
 theorem res_n3RNG {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCMR env false msup) p region) : ResForR (runLCMR env false msup) (Nomm.n3 p) region :=
   resT_three (runLCMR env false msup) p region
-    (fun goal => by cases goal <;> simp only [runLCMR, threeM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, threeM, lift_T] <;> rfl) ih
 
 /-- **What `%4` returns** against `runLCMR env false msup`: the instance of `resT_four`. -/
 theorem res_n4RNG {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCMR env false msup) p region) : ResForR (runLCMR env false msup) (Nomm.n4 p) region :=
   resT_four (runLCMR env false msup) p region
-    (fun goal => by cases goal <;> simp only [runLCMR, fourM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, fourM, lift_T] <;> rfl) ih
 
 /-- **What `%5` returns** against `runLCMR env false msup`: the instance of `resT_five`. -/
 theorem res_n5RNG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihp : ResForR (runLCMR env false msup) p region) (ihq : ResForR (runLCMR env false msup) q region) : ResForR (runLCMR env false msup) (Nomm.n5 p q) region :=
   resT_five env.cod (runLCMR env false msup) p q region
-    (fun goal => by cases goal <;> simp only [runLCMR, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
 
 /-- **What the indirect `%2` returns** against `runLCMR env false msup`: the instance of `resT_ind`
 (`CompRunStInd.lean`) at `spy = false`. -/
@@ -100,7 +100,7 @@ theorem res_n2RNG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Li
     ResForR (runLCMR env false msup) (Nomm.n2 p q Option.none) region :=
   resT_ind false env.cod (runLCMR env false msup) p q region
     (fun goal => by
-      simp only [indNomm, runLCMR, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      simp only [indNomm, runLCMR, runLCG, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
       rfl) ihp ihq
 
 /-- **What the cons returns** against `runLCMR env false msup`: the instance of `resT_cons`. -/
@@ -108,7 +108,7 @@ theorem res_consRNG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : 
     (ihp : ResForR (runLCMR env false msup) p region) (ihq : ResForR (runLCMR env false msup) q region) : ResForR (runLCMR env false msup) (Nomm.cons p q) region :=
   resT_cons env.cod (runLCMR env false msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLCMR, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLCMR, runLCG, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     ihp ihq
 
 /-- **What `%10` returns** against `runLCMR env false msup`: the instance of `resT_ten`. -/
@@ -116,7 +116,7 @@ theorem res_n10RNG {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {
     (ihv : ResForR (runLCMR env false msup) v region) (ihq : ResForR (runLCMR env false msup) q region) :
     ResForR (runLCMR env false msup) (Nomm.n10 a v q) region :=
   resT_ten env.cod (runLCMR env false msup) a v q region ha
-    (fun goal => by (conv => lhs; unfold runLCMR); simp only [tenM, consTailM, lift_T]) ihv ihq
+    (fun goal => by (conv => lhs; unfold runLCMR runLCG); simp only [tenM, consTailM, lift_T]) ihv ihq
 
 end Compiler
 end Formalization
