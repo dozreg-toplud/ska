@@ -364,8 +364,7 @@ theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S �
     (fun e he => ⟨List.mem_map.2 ⟨e, he, rfl⟩, by have := hE _ (List.mem_map.2 ⟨e, he, rfl⟩); omega⟩)
     (Or.inl (by omega)) (by omega) (by omega) (by omega) (by omega) (by omega) (n2 _ (Nat.le_refl _)) (n2 _ (by omega))
     (by rw [h1b _ (Nat.le_refl _), h1a _ htl]) (by rw [h1b _ (by omega), h1a _ htl]) (Or.inr (by omega)) (by omega)
-  obtain ⟨ψ, -, -, H, P⟩ := Q (fun _ => 0) fun a c v _ hc hf hv =>
-    absurd (hjb a c (by rw [← B2]; exact hc) (jmp0 v) (by rw [hf]; simp [finJumps])) (by show ¬ v < g.bo; omega)
+  obtain ⟨ψ, -, -, H, P⟩ := Q (fun _ => 0) fun a c v _ _ hne _ _ => absurd rfl hne
   -- an old label's block: its block in `g`, or re-pointed by an empty hop; the targets' parameters are kept
   have OP : ∀ t c, t < g.bo → HoonMap.get g3.blocks t = some c → ∃ c0, HoonMap.get g.blocks t = some c0 ∧
       c.par = c0.par := fun t c ht hc => by
@@ -410,8 +409,10 @@ theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S �
           fun hI ht => absurd (hI k b hb j hj ht) id⟩
       · rw [e2] at hb; cases hb
         simp only [finJumps, List.mem_singleton] at hj; subst hj
+        have hne : HoonMap.get g3.blocks k ≠ HoonMap.get g2.blocks k := fun h => absurd (hjb k _
+          (by rw [← B2, ← h]; exact e2) (jmp0 v) (by simp [finJumps])) (by show ¬ v < g.bo; omega)
         rw [B2] at e0
-        obtain ⟨s1, c', s2, s3⟩ := H k _ v (by omega) e2 rfl e3
+        obtain ⟨s1, c', s2, s3, -⟩ := H k _ v (by omega) e2 hne rfl e3
         exact ⟨by show 1 ≤ v; omega, e4, Or.inr ⟨by show K v = K k; rw [kc _ e3, ka _ k0, e5], by
           show T v < T k; rw [td _ e3, ta _ k0]; omega⟩, fun c (hc : HoonMap.get g3.blocks v = some c) => by rw [s2] at hc; cases hc; simp [jmp0, s3],
           fun h1 => absurd h1 (by show ¬ v < g.bo; omega), fun _ h2 => absurd h2 (by show ¬ v < g.bo + 3; omega),

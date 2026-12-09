@@ -10,9 +10,7 @@ with its thread.  Each returns, as a step of `Up`:
 
 * `Up.put`: one block replaced, by one with no parameter that ends in a `%hop` where it was a
   tagged one of that shape, and by one that hops to the same block where it was untagged.
-* `oo_ret`, `emir_ret` (a label with no block yet), `copyTag_ret` (two labels with no block yet),
-  `insertHop_ret` (a tagged block with no parameter that ends in a `%hop`; the body goes to a
-  label with no block yet), `forkNeedGo_ret`, `forkNeed_ret`, `forkSure_ret`.
+* `oo_ret`, `emir_ret` (a label with no block yet), `forkNeedGo_ret`, `forkNeed_ret`, `forkSure_ret`.
 * **`sectThread_ret`**: the thread of `+sect` returns when the two ends hop to one block, which is
   there and has no tag (track M45: read off `+sect`'s spec, `sectThread_total`, `SectThr.fin`).
 * **`sect_ret`**: `+sect` returns the fork of the two branches' needs at two new labels.
@@ -22,14 +20,14 @@ with its thread.  Each returns, as a step of `Up`:
   on what `+kerf` leaves of a run's result, from `BG`, the presence of every jump's block and the
   ending chains of passed blocks.
 * Since T5: `Up` keeps the complete graph `GX` (`RunTotal.lean`).  `+oo` does not, so `oo_ret`,
-  `emir_ret`, `copyTag_ret`, `insertHop_ret`, `forkNeed_ret`, `forkSure_ret` and the mutual
-  `forkLoop_ret` / `forkForks_ret` / `forkBonds_ret` are on `Up g g' NoG`, with conjuncts: the
-  labels they make and `o0`, `o1` have blocks at the end; under `BG g` and `ChainsEnd g.blocks`
-  (and no passed block hopping to `o0`, `o1`) the chains still end, and no label made before but
-  the join's target `o` gets a passed block hopping to it.  `insertHop_ret` asks that `o1` does not
-  end in a `%hop` and gives `ChainsEnd` when the old target of `a` does not reach `o2`
-  (`rch_frame`: it stays among the labels made before the six, or stops at a `%brz`).  `forkL_ret`
-  and `sixSimpleT` put the pieces together (`Up.cond`): **the whole `+fork` is a step of `Up`**.
+  `emir_ret`, `forkNeed_ret`, `forkSure_ret` are on `Up g g' NoG`, with conjuncts: the labels they
+  make and `o0`, `o1` have blocks at the end; under `BG g` and `ChainsEnd g.blocks` (and no passed
+  block hopping to `o0`, `o1`) the chains still end.  `sixSimpleT` puts the pieces together
+  (`Up.cond`).  Track M49: **`forkL_ret`**, the whole `+fork` as a step of `Up`, is read off the
+  exact spec (`forkLoop_specX`, `Ska/ForkSpec.lean`) and a light walk: `TK` (the mode, the
+  counters, the tags and the good labels `Lab` kept) on `oo_tk`, `copyTag_tk`, `emit_tk`, `emir_tk`,
+  `proxy_tk`, `insertHop_tk`, `forkSure_tk`, and the mutual `forkLoop_tk` / `forkForks_tk` /
+  `forkBonds_tk` (the run returns, the good needs, new tags only at new labels).
   `gx_gen0`.
 * Track W15: `NoInto g x` (no block leads to `x`; in `RunTotal.lean` since the merge with L1), `StraightAt g o` (what `+to-straight` asks of a
   state at the entry `o`: `BG`, every jump's block there, the chains end, the entry there, `NoInto`),
@@ -37,7 +35,7 @@ with its thread.  Each returns, as a step of `Up`:
   is generalized in place over the need and goes through `toStraightF_at`.
 * Track W19: the thread of `+sect` writes the join's parameters and the ends' arguments, three
   blocks its own `%6` made (the ends `o-0`, `o-1`; the join `+fork-need`'s `barg`, `g.bo ≤ t` in
-  `forkLoop_ret` / `forkL_ret`).  So `sectThread_ret`, `sect_ret` and `branchesT` take the `%6`'s
+  `forkL_ret`).  So `sectThread_ret`, `sect_ret` and `branchesT` take the `%6`'s
   start `g0` and give the growth from it, each write a step `Up.step` at `k := g0.bo`,
   never a growth of the state after the branches, whose old blocks the thread rewrites.
 -/
@@ -213,135 +211,6 @@ theorem emir_ret (o : Nat) (b : Blob) {g : Gen Map} (hd : g.drop = false) (hn : 
       (fun h => absurd h hn) (fun h => h.put_hole hn lo h1 (hb h)) (fun _ _ => trivial) (into_put_hole hn) (fun _ => ha)
       (reachK_put_hole hn) (fun _ _ => oldF_put_hole hn),
     rfl, rfl, rfl, by simp only [HoonMap.get_put, if_true], fun o' h => by simp only [HoonMap.get_put, if_neg h]⟩
-
-/-- **`+copy-tag` to two made labels with no block yet.** -/
-theorem copyTag_ret {g : Gen Map} (hd : g.drop = false) {frm a b : Nat} (hf : HasT g frm) (ha : ¬ HasB g a)
-    (la : a < g.bo) (hb : ¬ HasB g b) (lb : b < g.bo) :
-    Ret (copyTag frm [a, b] : CM Map Unit) g fun _ g' =>
-      Up g g' NoG ∧ g'.bo = g.bo ∧ g'.re = g.re ∧ g'.blocks = g.blocks ∧ HasT g' a ∧ HasT g' b ∧
-        ∀ o, HasT g' o → HasT g o ∨ o = a ∨ o = b := by
-  obtain ⟨region, er⟩ := Option.isSome_iff_exists.mp hf
-  refine ⟨(), { g with tags := HoonMap.put (HoonMap.put g.tags a region) b region },
-    by simp [copyTag, hd, er], ?_, rfl, rfl, rfl, ?_, ?_, ?_⟩
-  · refine ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun o h => ?_, fun _ h => Or.inl h, fun o h => ?_,
-      fun _ _ _ h => h, fun _ _ _ _ h => h, fun _ _ h => h, fun _ _ _ _ h => Or.inl h,
-      fun h => h.body (Nat.le_refl _) (fun _ b e => ⟨b, e, rfl, rfl⟩) (fun _ h => h), fun _ _ => trivial,
-      fun _ c _ _ e => ⟨c, [], e, rfl, rfl, rfl⟩, fun _ h => h,
-      fun h => h.step (Nat.le_refl _) (fun _ c e => Or.inl ⟨c, e, rfl⟩) (CondUp.of_eq rfl),
-      ReachK.of_below (Nat.le_refl _) fun _ _ => rfl, fun _ _ => OldF.of_below (Nat.le_refl _) fun _ _ => rfl⟩
-    · unfold HasT at h ⊢
-      simp only [HoonMap.get_put]
-      split
-      · rfl
-      · split
-        · rfl
-        · exact h
-    · unfold HasT at h ⊢
-      simp only [HoonMap.get_put] at h
-      split at h
-      · rename_i e; exact Or.inr ⟨by rw [e]; exact lb, Or.inr (by rw [e]; exact hb)⟩
-      · split at h
-        · rename_i e; exact Or.inr ⟨by rw [e]; exact la, Or.inr (by rw [e]; exact ha)⟩
-        · exact Or.inl h
-  · unfold HasT
-    simp only [HoonMap.get_put]
-    split <;> simp
-  · unfold HasT
-    simp only [HoonMap.get_put, if_true, Option.isSome_some]
-  · intro o h
-    unfold HasT at h ⊢
-    simp only [HoonMap.get_put] at h
-    split at h
-    · rename_i e; exact Or.inr (Or.inr e)
-    · split at h
-      · rename_i e; exact Or.inr (Or.inl e)
-      · exact Or.inl h
-
-/-- **`+insert-hop` at a tagged block with no parameter that ends in a `%hop`**, its body moved
-to a made label with no block yet; `o1` is a block that does not end in a `%hop`.  The chains of
-passed blocks still end when the old target of `a` does not reach `o2`. -/
-theorem insertHop_ret {g : Gen Map} (hd : g.drop = false) {a o1 o2 : Nat} (ha : HopB g a) (hta : HasT g a)
-    (la : a < g.bo) (hn : ¬ HasB g o2) (l2 : o2 < g.bo) (h1 : NotHop g.blocks o1) (l1 : o1 < g.bo) (p2 : 1 ≤ o2)
-    (a2 : a < o2) (hr1 : RSince g (a + 1) o1 o2) :
-    Ret (insertHop a o1 o2 : CM Map Unit) g fun _ g' =>
-      Up g g' NoF ∧ g'.bo = g.bo ∧ g'.re = g.re ∧ g'.tags = g.tags ∧
-        (∀ o', o' ≠ a → o' ≠ o2 → HoonMap.get g'.blocks o' = HoonMap.get g.blocks o') ∧ HasB g' o2 ∧
-        (ChainsEnd g.blocks → (∀ t, Byp g.blocks a t → ¬ Rch g.blocks t o2) → ChainsEnd g'.blocks) ∧
-        ∀ x, x ≠ o1 → NoIn g.blocks x → NoIn g'.blocks x := by
-  obtain ⟨b, e, hp, t, hfin⟩ := ha
-  have na : a ≠ o2 := fun e' => hn (by unfold HasB; rw [← e', e]; rfl)
-  have n1a : o1 ≠ a := fun e' => by
-    obtain ⟨b1, e1, nf⟩ := h1
-    rw [e', e] at e1
-    cases e1
-    exact nf t hfin
-  have n12 : o1 ≠ o2 := fun e' => hn (e' ▸ h1.hasB)
-  have u1 : Up g { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ } NoG :=
-    Up.put l2 (fun _ c ec => absurd (show HasB g o2 by unfold HasB; rw [ec]; rfl) hn) (fun _ h => absurd h.hasB hn)
-      (fun _ t h => absurd h.hasB hn) (fun h => absurd h.hasB hn)
-      (fun h => absurd h hn) (fun h => h.put_hole hn l2 p2 (h.blk a b e).2.2) (fun _ _ => trivial) (into_put_hole hn)
-      (fun h j hj r hr => h.1 a b j r e hj hr) (reachK_put_hole hn) (fun _ _ => oldF_put_hole hn)
-  have nh1 : NotHop (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) o1 :=
-    notHop_congr (by simp only [HoonMap.get_put, if_neg n1a, if_neg n12]) h1
-  have tgt : ∀ y, Byp (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) a y →
-      y = o1 := fun y hy =>
-    (byp_tgt (par := b.par) (body := []) (j := ⟨[], o1⟩) hy (by simp only [HoonMap.get_put, if_true])).symm
-  have u2 : Up { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ }
-      { g with blocks := HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩ } NoF :=
-    Up.put (g := { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ }) la (fun h => absurd hta h)
-      (fun _ _ => ⟨hp, _, rfl⟩) (fun h => absurd hta h)
-      (fun h => by
-        obtain ⟨b0, e0, nf⟩ := h
-        simp only [HoonMap.get_put, if_neg na] at e0
-        rw [e] at e0
-        cases e0
-        exact absurd hfin (nf t))
-      (fun _ y hy => Or.inr ⟨by rw [tgt y hy]; exact l1, by rw [tgt y hy]; exact nh1⟩)
-      (fun h => h.put_blk (b := b) (by simp only [HoonMap.get_put, if_neg na]; exact e) (fun x => x)
-        ⟨rfl, fun j hj => by
-          have ej : j = ⟨[], o1⟩ := by simpa [finTs, finJumps] using hj
-          subst ej
-          obtain ⟨b1, e1⟩ := Option.isSome_iff_exists.mp (u1.blocks _ h1.hasB)
-          exact ⟨(h.blk _ b1 e1).1, (h.blk _ b1 e1).2.1, fun hne => absurd rfl hne⟩⟩)
-      (fun _ h => h)
-      (into_put fun b0 e0 j hj => ⟨o2, ⟨[], b.body, b.fin⟩, l2, by simp [HoonMap.get_put, Ne.symm na], j, by
-        simp only [HoonMap.get_put, if_neg na] at e0; rw [e] at e0; cases e0; exact hj, rfl⟩)
-      (fun _ j hj r hr => by
-        have ej : j = ⟨[], o1⟩ := by simpa [finJumps] using hj
-        subst ej; cases hr)
-      (reachK_put fun b0 e0 j hj L hL => by
-        simp only [HoonMap.get_put, if_neg na] at e0; rw [e] at e0; cases e0
-        rw [hfin] at hj; simp only [finJumps, List.mem_singleton] at hj; subst hj
-        refine RSince.hop (b := ⟨b.par, [], Termin.hop ⟨[], o1⟩⟩) hL la (by simp only [HoonMap.get_put, if_true]) rfl ?_
-        refine (RSince.lift (L := a + 1) (fun x b1 hx1 hx hb1 j1 hj1 => ?_) hr1).trans ?_
-        · have xa : x ≠ a := by omega
-          have xo : x ≠ o2 := fun e' => hn (by unfold HasB; rw [← e', hb1]; rfl)
-          exact RSince.step (by omega) hx (by simp only [HoonMap.get_put, if_neg xa, if_neg xo]; exact hb1) hj1
-            (RSince.refl _)
-        · exact RSince.hop (b := ⟨[], b.body, b.fin⟩) (by omega) l2
-            (by simp only [HoonMap.get_put, if_neg (Ne.symm na), if_true]) hfin
-            (RSince.refl _))
-      (fun ⟨_, h⟩ => h.elim)
-  -- the block at `o2` is a passed one only where the block at `a` was, to the same block
-  have at2 : ∀ {bl' : Map Blob} {y : Nat}, HoonMap.get bl' o2 = some ⟨[], b.body, b.fin⟩ → Byp bl' o2 y →
-      Byp g.blocks a y := fun {bl' y} e2 hy => by
-    obtain ⟨-, hb, j, fj, hj⟩ := byp_get hy e2
-    exact hj ▸ byp_of e hp hb fj
-  refine ⟨(), _, ?_, u1.toF.trans u2, rfl, rfl, rfl, fun o' h1 h2 => by simp only [HoonMap.get_put, if_neg h1, if_neg h2],
-    ?_, fun he hr => ?_, fun x hx hn' => ?_⟩
-  · simp [insertHop, hd, e, hfin, hp]
-  · unfold HasB
-    simp only [HoonMap.get_put, if_neg na.symm, if_true, Option.isSome_some]
-  · have heA : ChainsEnd (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) :=
-      ends_put (a := o2) he (fun o ne => by rw [HoonMap.get_put, if_neg ne]) fun t ht =>
-        hr t (at2 (by simp only [HoonMap.get_put, if_true]) ht)
-    exact ends_put (a := a) heA (fun o ne => by rw [HoonMap.get_put, if_neg ne]) fun t ht => by
-      rw [tgt t ht]
-      exact rch_nothop (notHop_congr (by simp only [HoonMap.get_put, if_neg n12]) h1) n1a
-  · refine noin_put (a := a) (bl := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩)
-      (fun o ne => by simp only [HoonMap.get_put, if_neg ne]) ?_ (fun h => hx (tgt x h))
-    exact noin_put (a := o2) (fun o ne => by simp only [HoonMap.get_put, if_neg ne]) hn'
-      (fun h => hn' a (at2 (by simp only [HoonMap.get_put, if_true]) h))
 
 /-- The loop of `+fork-need` returns two needs with registers below the new counter. -/
 theorem forkNeedGo_ret : ∀ (ned : Need) (g : Gen Map), Ret (forkNeedGo ned : CM Map (Need × Need)) g fun p g' =>
@@ -838,488 +707,329 @@ theorem sixSimpleT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α 
   exact (sixTailT hlf hfin hp hhp d5 (W.1.below hf) (W.1.bgx hx) labY labN hπ M0 M1 (HasGen.ok_mono q5 fun _ => Or.inl)).mono
     fun nex g' h => Post.trans0 W h
 
-theorem hasB_congr {g g' : Gen Map} {o : Nat} (h : HoonMap.get g'.blocks o = HoonMap.get g.blocks o) :
-    HasB g' o ↔ HasB g o := by unfold HasB; rw [h]
-
 theorem hasT_congr {g g' : Gen Map} (h : g'.tags = g.tags) (o : Nat) : HasT g' o ↔ HasT g o := by
   unfold HasT; rw [h]
+
+/-- **A step of `+fork`'s walk** (track M49): the mode stays, the counters do not fall, a tag stays, a good label
+keeps a block with no parameter that ends in a `%hop`, and the pairs below the old label counter are kept. -/
+structure TK (g : Gen Map) (π : Nat → Nat) (g' : Gen Map) (π' : Nat → Nat) : Prop where
+  drop : g'.drop = g.drop
+  re : g.re ≤ g'.re
+  bo : g.bo ≤ g'.bo
+  tags : ∀ o, HasT g o → HasT g' o
+  hop : ∀ o, Lab g o → HopB g' o
+  agree : ∀ o, o < g.bo → π' o = π o
+
+section TKs
+variable {g g1 g2 g' : Gen Map} {π π1 π2 π' : Nat → Nat}
+
+theorem TK.lab (w : TK g π g' π') {o : Nat} (h : Lab g o) : Lab g' o :=
+  ⟨(w.hop o h).hasB, w.tags o h.2.1, Nat.lt_of_lt_of_le h.2.2.1 w.bo, w.hop o h⟩
+
+theorem TK.trans (a : TK g π g1 π1) (b : TK g1 π1 g2 π2) : TK g π g2 π2 :=
+  ⟨b.drop.trans a.drop, Nat.le_trans a.re b.re, Nat.le_trans a.bo b.bo, fun o h => b.tags o (a.tags o h),
+    fun o h => b.hop o (a.lab h), fun o h => (b.agree o (Nat.lt_of_lt_of_le h a.bo)).trans (a.agree o h)⟩
+
+/-- A step that writes no block and no tag. -/
+theorem TK.same (π : Nat → Nat) (hd : g'.drop = g.drop) (hr : g.re ≤ g'.re) (hb : g.bo ≤ g'.bo)
+    (bl : g'.blocks = g.blocks) (tg : g'.tags = g.tags) : TK g π g' π :=
+  ⟨hd, hr, hb, fun o h => by unfold HasT; rw [tg]; exact h, fun o h => by unfold HopB; rw [bl]; exact h.2.2.2,
+    fun _ _ => rfl⟩
+
+theorem LOK.tk {l : Lazy S} (h : LOK π g l) (w : TK g π g' π') : LOK π' g' l :=
+  LWf.mono (fun s hs => hs.mono w.re) (fun _ => w.lab) (fun o ho => w.agree o ho.2.2.1) l h
+
+theorem FWf.tk {f : List (ForkE S)} (h : FWf (SOK g.re) (Lab g) π f) (w : TK g π g' π') :
+    FWf (SOK g'.re) (Lab g') π' f :=
+  FWf.mono (fun s hs => hs.mono w.re) (fun _ => w.lab) (fun o ho => w.agree o ho.2.2.1) f h
+
+theorem BWf.tk {b : List (Nat × Lazy S)} (h : BWf (SOK g.re) (Lab g) π b) (w : TK g π g' π') :
+    BWf (SOK g'.re) (Lab g') π' b :=
+  BWf.mono (fun s hs => hs.mono w.re) (fun _ => w.lab) (fun o ho => w.agree o ho.2.2.1) b h
+
+end TKs
+
+theorem oo_tk (g : Gen Map) (π : Nat → Nat) : Ret (oo : CM Map Nat) g fun o g' =>
+    o = g.bo ∧ TK g π g' π ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags :=
+  ⟨_, _, rfl, rfl, TK.same π rfl (Nat.le_refl _) (Nat.le_succ _) rfl rfl, rfl, rfl⟩
+
+theorem copyTag_tk {g : Gen Map} (hd : g.drop = false) {frm : Nat} (hf : HasT g frm) (tos : List Nat)
+    (π : Nat → Nat) : Ret (copyTag frm tos : CM Map Unit) g fun _ g' =>
+      TK g π g' π ∧ g'.bo = g.bo ∧ ∀ o, HasT g' o ↔ HasT g o ∨ o ∈ tos := by
+  obtain ⟨t, et⟩ := Option.isSome_iff_exists.mp hf
+  have T : ∀ o, HasT { g with tags := tos.foldl (fun m o => HoonMap.put m o t) g.tags } o ↔ HasT g o ∨ o ∈ tos :=
+    fun o => by unfold HasT; rw [FkSp.get_foldl_put]; by_cases h : o ∈ tos <;> simp [h]
+  exact ⟨(), { g with tags := tos.foldl (fun m o => HoonMap.put m o t) g.tags }, by simp [copyTag, hd, et],
+    ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun o h => (T o).2 (Or.inl h), fun o h => h.2.2.2, fun _ _ => rfl⟩, rfl, T⟩
+
+theorem emit_tk (b : Blob) {g : Gen Map} (hd : g.drop = false) (π : Nat → Nat) :
+    Ret (emit b : CM Map Nat) g fun o g' => o = g.bo ∧ TK g π g' π ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags :=
+  ⟨_, _, emit_apply b g, rfl, ⟨rfl, Nat.le_refl _, Nat.le_succ _, fun _ h => h, fun o h => by
+    obtain ⟨c, e, hc⟩ := h.2.2.2
+    exact ⟨c, by simp [Gen.emitted, hd, HoonMap.get_put, Nat.ne_of_lt h.2.2.1, e], hc⟩, fun _ _ => rfl⟩, rfl, rfl⟩
+
+theorem emir_tk {g : Gen Map} (hd : g.drop = false) (o : Nat) {b : Blob} (hb : b.par = [] ∧ ∃ t, b.fin = Termin.hop t)
+    (π : Nat → Nat) : Ret (emir o b : CM Map Unit) g fun _ g' =>
+      TK g π g' π ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ HopB g' o ∧
+        ∀ x, x ≠ o → HoonMap.get g'.blocks x = HoonMap.get g.blocks x := by
+  refine ⟨(), { g with blocks := HoonMap.put g.blocks o b }, by simp [emir, hd], ⟨rfl, Nat.le_refl _, Nat.le_refl _,
+    fun _ h => h, fun x h => ?_, fun _ _ => rfl⟩, rfl, rfl, ⟨b, by simp [HoonMap.get_put], hb⟩,
+    fun x hx => by simp [HoonMap.get_put, hx]⟩
+  by_cases hx : x = o
+  · subst hx; exact ⟨b, by simp [HoonMap.get_put], hb⟩
+  · obtain ⟨c, ec, hc⟩ := h.2.2.2
+    exact ⟨c, by simp [HoonMap.get_put, hx, ec], hc⟩
+
+theorem proxy_tk {g : Gen Map} (hd : g.drop = false) {o : Nat} (ht : HasT g o) (r : Nat) (π : Nat → Nat) :
+    Ret (proxy r o : CM Map Nat) g fun _ g' => TK g π g' π ∧ g'.bo = g.bo ∧ g'.tags = g.tags := by
+  obtain ⟨t, et⟩ := Option.isSome_iff_exists.mp ht
+  exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) }, by simp [proxy, hd, et],
+    TK.same π rfl (Nat.le_succ _) (Nat.le_refl _) rfl rfl, rfl, rfl⟩
+
+theorem insertHop_tk {g : Gen Map} (hd : g.drop = false) {a : Nat} (ha : HopB g a) (o1 o2 : Nat) (π : Nat → Nat) :
+    Ret (insertHop a o1 o2 : CM Map Unit) g fun _ g' => TK g π g' π ∧ g'.bo = g.bo ∧ g'.tags = g.tags := by
+  obtain ⟨b, e, hp, t, hf⟩ := ha
+  refine ⟨(), { g with blocks := (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a
+    { b with body := [], fin := Termin.hop ⟨[], o1⟩ }) }, by simp [insertHop, hd, e, hf, hp],
+    ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ h => h, fun o h => ?_, fun _ _ => rfl⟩, rfl, rfl⟩
+  unfold HopB
+  simp only [HoonMap.get_put]
+  split
+  · exact ⟨_, rfl, hp, _, rfl⟩
+  · split
+    · exact ⟨_, rfl, rfl, _, hf⟩
+    · exact h.2.2.2
+
+theorem forkSure_tk {g : Gen Map} (hd : g.drop = false) {sur : Sure S} (hl : LokOK sur) (o o0 o1 : Nat)
+    (π : Nat → Nat) : Ret (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g fun p g' =>
+      TK g π g' π ∧ SOK g'.re p.1 ∧ SOK g'.re p.2 ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags ∧ HopB g' o0 ∧
+        HopB g' o1 := by
+  unfold forkSure
+  refine Ret.bind (Q := fun p g' => TK g π g' π ∧ NB g'.re p.1 ∧ NB g'.re p.2 ∧ g'.bo = g.bo + 1 ∧
+    g'.tags = g.tags ∧ HopB g' o0 ∧ HopB g' o1) ?_ fun x g' h => ?_
+  · unfold forkNeed
+    refine Ret.bind (forkNeedGo_ret sur.ned g) fun x g1 h1 => ?_
+    obtain ⟨m0, m1⟩ := x
+    obtain ⟨⟨k, rfl, hk⟩, nb0, nb1, -, -⟩ := h1
+    refine Ret.bind (emit_tk (g := { g with re := k }) _ hd π) fun barg g2 h2 => ?_
+    obtain ⟨rfl, w2, bo2, t2⟩ := h2
+    refine Ret.bind (emir_tk (w2.drop.trans hd) o0 ⟨rfl, _, rfl⟩ π) fun _ g3 h3 => ?_
+    obtain ⟨w3, bo3, t3, hb3, -⟩ := h3
+    refine Ret.bind (emir_tk ((w2.trans w3).drop.trans hd) o1 ⟨rfl, _, rfl⟩ π) fun _ g4 h4 => ?_
+    obtain ⟨w4, bo4, t4, hb4, n4⟩ := h4
+    have w := ((TK.same (g := g) (g' := { g with re := k }) π rfl hk (Nat.le_refl _) rfl rfl).trans w2).trans (w3.trans w4)
+    have r24 := (w2.trans (w3.trans w4)).re
+    refine Ret.pure ⟨w, nb0.mono r24, nb1.mono r24, by rw [bo4, bo3, bo2], by rw [t4, t3, t2], ?_, hb4⟩
+    by_cases h : o0 = o1
+    · subst h; exact hb4
+    · obtain ⟨c, ec, hc⟩ := hb3
+      exact ⟨c, by rw [n4 o0 h]; exact ec, hc⟩
+  · obtain ⟨m0, m1⟩ := x
+    exact Ret.pure ⟨h.1, ⟨hl, h.2.1⟩, ⟨hl, h.2.2.1⟩, h.2.2.2⟩
 
 section Fork
 variable (rc : Nat)
 
 set_option maxRecDepth 4096 in
 mutual
-/-- **The loop of `+fork` returns**: two good needs (the new labels in pairs by a `π'` that keeps
-`π` below the old counter); the blocks at `o0` and `o1` have no parameter and end in a `%hop` if
-they were tagged, and hop to one untagged block if they were not; of the labels made before, no
-other gets a block, and none gets a tag.  It runs on `Up .. NoF` (the join hops to `o`, which may
-have no block yet); `o0`, `o1` and every label it makes have a block at the end, and the chains of
-passed blocks still end when no passed block hopped to `o0` or `o1`; no label made before but `o`
-gets a passed block hopping to it. -/
-theorem forkLoop_ret : ∀ (l : Lazy S) (o o0 o1 : Nat) (π : Nat → Nat) (g : Gen Map), g.drop = false → Below g →
-    rc < g.re →
-    LOK π g l → ¬ HasB g o0 → o0 < g.bo → ¬ HasB g o1 → o1 < g.bo → o0 ≠ o1 →
-    (HasB g o ∨ (1 ≤ o ∧ o < g.bo)) → 1 ≤ o0 → 1 ≤ o1 → o ≠ o0 → o ≠ o1 →
+/-- **The loop of `+fork` returns** (track M49: the walk, on `TK`): two good needs (the new labels in pairs by a
+`π'` that keeps `π` below the old counter); new tags only past the join at `g.bo`; a tagged kid `o0`, `o1` keeps a
+block with no parameter that ends in a `%hop`.  What the run does to the blocks is read off its exact spec
+(`forkL_ret`). -/
+theorem forkLoop_tk : ∀ (l : Lazy S) (o o0 o1 : Nat) (π : Nat → Nat) (g : Gen Map), g.drop = false →
+    o0 < g.bo → o1 < g.bo → LOK π g l →
     Ret (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g fun p g' =>
-      ∃ π', UpW g π g' π' NoF ∧ g'.drop = false ∧ LOK π' g' p.1 ∧ LOK π' g' p.2 ∧
-        (HasT g o0 → HopB g' o0) ∧ (HasT g o1 → HopB g' o1) ∧
-        (¬ HasT g o0 → ¬ HasT g o1 → ∃ t, HopTo g' o0 t ∧ HopTo g' o1 t ∧ HasB g' t ∧ ¬ HasT g' t ∧ t < g'.bo ∧
-          g.bo ≤ t ∧ o0 ≠ t ∧ o1 ≠ t ∧ ¬ HasT g' o0 ∧ ¬ HasT g' o1) ∧
-        (∀ x, x < g.bo → x ≠ o0 → x ≠ o1 → ¬ HasB g x → ¬ HasB g' x) ∧ (∀ x, x < g.bo → HasT g' x → HasT g x) ∧
-        HasB g' o0 ∧ HasB g' o1 ∧ (∀ x, g.bo ≤ x → x < g'.bo → HasB g' x) ∧
-        (BG g → ChainsEnd g.blocks → NoIn g.blocks o0 → NoIn g.blocks o1 →
-          ChainsEnd g'.blocks ∧ ∀ x, x < g.bo → x ≠ o → NoIn g.blocks x → NoIn g'.blocks x) ∧
-        RSince g' o0 o0 o ∧ RSince g' o1 o1 o
-  | mk sur fk bd, o, o0, o1, π, g, hd, hf, hrc, hl, n0, l0, n1, l1, ne, ho, p0, p1, ne0, ne1 => by
+      ∃ π', TK g π g' π' ∧ LOK π' g' p.1 ∧ LOK π' g' p.2 ∧ (∀ x, HasT g' x → HasT g x ∨ g.bo < x) ∧
+        (HasT g o0 → HopB g' o0) ∧ (HasT g o1 → HopB g' o1)
+  | mk sur fk bd, o, o0, o1, π, g, hd, l0, l1, hl => by
     have hl' := (lwf_mk _ _ _).mp hl
     unfold forkLoop
-    refine Ret.bind (forkSure_ret hd hl'.1.1 o n0 l0 n1 l1 ne ho p0 p1 ne0 ne1) fun x g1 h1 => ?_
+    refine Ret.bind (forkSure_tk hd hl'.1.1 o o0 o1 π) fun x g1 h1 => ?_
     obtain ⟨s0, s1⟩ := x
-    obtain ⟨u1, d1, k0, k1, t1, bo1, hb0, hb1, ht0, ht1, hbt, hj1, fr1, hE1⟩ := h1
-    replace u1 := u1.toF
-    -- (track W28c) `o0` and `o1` reach `o` through the join
-    have R1 : ∀ {x}, x < g.bo → HopTo g1 x g.bo → RSince g1 x x o := fun {x} hx hx1 => by
-      obtain ⟨b, e, j, f, hj⟩ := hx1
-      obtain ⟨b', e', j', f', hj'⟩ := hj1
-      refine RSince.hop (Nat.le_refl _) (by omega) e f ?_
-      rw [hj]
-      exact RSince.hop (by omega) (by omega) e' f' (by rw [hj']; exact RSince.refl _)
-    have f1 := u1.below hf
-    have F1 : FWf (SOK g1.re) (Lab g1) π fk :=
-      FWf.mono (fun s hs => hs.mono u1.re) (fun o ho => ho.up u1) (fun _ _ => rfl) fk hl'.2.1
-    refine Ret.bind (forkForks_ret fk π g1 d1 f1 (Nat.lt_of_lt_of_le hrc u1.re) F1) fun x g2 h2 => ?_
-    obtain ⟨f0, f1'⟩ := x
-    obtain ⟨π2, w2, d2, W0, W1, fb2, ft2, fu2, hE2⟩ := h2
-    have B2 : BWf (SOK g2.re) (Lab g2) π2 bd :=
-      BWf.mono (fun s hs => hs.mono (Nat.le_trans u1.re w2.1.re)) (fun o ho => ho.up (u1.trans w2.1))
-        (fun o ho => w2.2 o (Nat.lt_of_lt_of_le ho.2.2.1 u1.bo)) bd hl'.2.2
-    refine Ret.bind (forkBonds_ret bd π2 g2 d2 (w2.1.below f1) (Nat.lt_of_lt_of_le hrc (u1.trans w2.1).re) B2)
+    obtain ⟨w1, k0, k1, bo1, t1, hb0, hb1⟩ := h1
+    refine Ret.bind (forkForks_tk fk π g1 (w1.drop.trans hd) (hl'.2.1.tk w1)) fun x g2 h2 => ?_
+    obtain ⟨f0, f1⟩ := x
+    obtain ⟨π2, w2, F0, F1, T2⟩ := h2
+    refine Ret.bind (forkBonds_tk bd π2 g2 ((w1.trans w2).drop.trans hd) (hl'.2.2.tk (w1.trans w2)))
       fun x g3 h3 => ?_
     obtain ⟨b0, b1⟩ := x
-    obtain ⟨π3, w3, d3, V0, V1, fb3, ft3, fu3, hE3⟩ := h3
-    have u13 := w2.1.trans w3.1
-    have nT : ∀ x, ¬ HasT g x → ¬ HasT g1 x := fun x h h' => h ((hasT_congr t1 x).mp h')
-    refine Ret.pure ⟨π3, (UpW.of_up u1 π).trans (w2.trans w3), d3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, u13.blocks _ hb0.hasB,
-      u13.blocks _ hb1.hasB, ?_, ?_, u13.reach _ _ _ (R1 l0 ht0), u13.reach _ _ _ (R1 l1 ht1)⟩
+    obtain ⟨π3, w3, V0, V1, T3⟩ := h3
+    have w13 := w2.trans w3
+    have tg : ∀ x, HasT g x → HasT g1 x := fun x h => by unfold HasT; rw [t1]; exact h
+    refine Ret.pure ⟨π3, w1.trans w13, ?_, ?_, fun x h => ?_, fun h => w13.hop _ ⟨hb0.hasB, tg _ h, by omega, hb0⟩,
+      fun h => w13.hop _ ⟨hb1.hasB, tg _ h, by omega, hb1⟩⟩
     · show LWf _ _ _ _
       rw [lwf_mk]
-      exact ⟨k0.mono u13.re, FWf.mono (fun s hs => hs.mono w3.1.re) (fun o ho => ho.up w3.1)
-        (fun o ho => w3.2 o ho.2.2.1) f0 W0, V0⟩
+      exact ⟨k0.mono w13.re, F0.tk w3, V0⟩
     · show LWf _ _ _ _
       rw [lwf_mk]
-      exact ⟨k1.mono u13.re, FWf.mono (fun s hs => hs.mono w3.1.re) (fun o ho => ho.up w3.1)
-        (fun o ho => w3.2 o ho.2.2.1) f1' W1, V1⟩
-    · exact fun h => u13.hop o0 (by omega) ((hasT_congr t1 o0).mpr h) hb0
-    · exact fun h => u13.hop o1 (by omega) ((hasT_congr t1 o1).mpr h) hb1
-    · intro h0 h1
-      have ntb : ¬ HasT g1 g.bo := nT _ fun h => by have := hf _ (Or.inr h); omega
-      exact ⟨g.bo, u13.same o0 (by omega) (nT _ h0) _ ht0, u13.same o1 (by omega) (nT _ h1) _ ht1, u13.blocks _ hbt,
-        u13.untag (by omega) hbt ntb, by have := u13.bo; omega, Nat.le_refl _, by omega, by omega,
-        u13.untag (by omega) hb0.hasB (nT _ h0), u13.untag (by omega) hb1.hasB (nT _ h1)⟩
-    · intro x hx h0 h1 hn
-      exact fb3 x (by have := w2.1.bo; omega) (fb2 x (by omega) (fun h => hn ((hasB_congr (fr1 x h0 h1 (by omega))).mp h)))
-    · intro x hx h
-      exact (hasT_congr t1 x).mp (ft2 x (by omega) (ft3 x (by have := w2.1.bo; omega) h))
-    · intro x h1' h2'
-      rcases Nat.lt_or_ge x g1.bo with h | h
-      · have ex : x = g.bo := by omega
-        rw [ex]; exact u13.blocks _ hbt
-      · rcases Nat.lt_or_ge x g2.bo with h' | h'
-        · exact w3.1.blocks _ (fu2 x h h')
-        · exact fu3 x h' h2'
-    · intro hbg he ni0 ni1
-      obtain ⟨e1, f1e⟩ := hE1 hbg he ni0 ni1
-      have bg1 := u1.gr hbg
-      obtain ⟨e2, f2e⟩ := hE2 bg1 e1
-      obtain ⟨e3, f3e⟩ := hE3 (w2.1.gr bg1) e2
-      exact ⟨e3, fun x hx hxo hn => f3e x (by have := w2.1.bo; omega) (f2e x (by omega) (f1e x hx hxo hn))⟩
+      exact ⟨k1.mono w13.re, F1.tk w3, V1⟩
+    · rcases T3 x h with h | h
+      · rcases T2 x h with h | h
+        · left; unfold HasT at h ⊢; rwa [t1] at h
+        · right; omega
+      · right; have := w2.bo; omega
 
-/-- Its `spin-split` over the forks returns. -/
-theorem forkForks_ret : ∀ (fk : List (ForkE S)) (π : Nat → Nat) (g : Gen Map), g.drop = false → Below g →
-    rc < g.re →
+/-- Its `spin-split` over the forks returns; new tags only from `g.bo` on. -/
+theorem forkForks_tk : ∀ (fk : List (ForkE S)) (π : Nat → Nat) (g : Gen Map), g.drop = false →
     FWf (SOK g.re) (Lab g) π fk →
     Ret (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S))) g fun p g' =>
-      ∃ π', UpW g π g' π' NoF ∧ g'.drop = false ∧ FWf (SOK g'.re) (Lab g') π' p.1 ∧ FWf (SOK g'.re) (Lab g') π' p.2 ∧
-        (∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g' x) ∧ (∀ x, x < g.bo → HasT g' x → HasT g x) ∧
-        (∀ x, g.bo ≤ x → x < g'.bo → HasB g' x) ∧
-        (BG g → ChainsEnd g.blocks → ChainsEnd g'.blocks ∧ ∀ x, x < g.bo → NoIn g.blocks x → NoIn g'.blocks x)
-  | [], π, g, hd, hf, _, _ => by
+      ∃ π', TK g π g' π' ∧ FWf (SOK g'.re) (Lab g') π' p.1 ∧ FWf (SOK g'.re) (Lab g') π' p.2 ∧
+        ∀ x, HasT g' x → HasT g x ∨ g.bo ≤ x
+  | [], π, g, hd, _ => by
     unfold forkForks
-    exact Ret.pure ⟨π, UpW.refl g π, hd, by rw [FWf]; trivial, by rw [FWf]; trivial, fun _ _ h => h, fun _ _ h => h,
-      fun x h1 h2 => absurd h1 (by omega), fun _ he => ⟨he, fun _ _ h => h⟩⟩
-  | ((oy, y), (on, n)) :: rest, π, g, hd, hf, hrc, hw => by
+    exact Ret.pure ⟨π, TK.same π rfl (Nat.le_refl _) (Nat.le_refl _) rfl rfl, by rw [FWf]; trivial,
+      by rw [FWf]; trivial, fun _ h => Or.inl h⟩
+  | ((oy, y), (on, n)) :: rest, π, g, hd, hw => by
     rw [FWf] at hw
     obtain ⟨⟨labY, labN, hπ⟩, Ly, Ln, Lr⟩ := hw
     unfold forkForks
-    refine Ret.bind (oo_ret g) fun a1 g1 h1 => ?_
-    obtain ⟨rfl, u1, bo1, r1, bl1, t1⟩ := h1
-    replace u1 := u1.toF
-    refine Ret.bind (oo_ret g1) fun a2 g2 h2 => ?_
-    obtain ⟨rfl, u2, bo2, r2, bl2, t2⟩ := h2
-    replace u2 := u2.toF
-    refine Ret.bind (oo_ret g2) fun a3 g3 h3 => ?_
-    obtain ⟨rfl, u3, bo3, r3, bl3, t3⟩ := h3
-    replace u3 := u3.toF
-    refine Ret.bind (oo_ret g3) fun a4 g4 h4 => ?_
-    obtain ⟨rfl, u4, bo4, r4, bl4, t4⟩ := h4
-    replace u4 := u4.toF
-    refine Ret.bind (oo_ret g4) fun a5 g5 h5 => ?_
-    obtain ⟨rfl, u5, bo5, r5, bl5, t5⟩ := h5
-    replace u5 := u5.toF
-    refine Ret.bind (oo_ret g5) fun a6 g6 h6 => ?_
-    obtain ⟨rfl, u6, bo6, r6, bl6, t6⟩ := h6
-    replace u6 := u6.toF
-    have u06 : Up g g6 NoF := ((((u1.trans u2).trans u3).trans u4).trans u5).trans u6
-    have B6 : g6.blocks = g.blocks := by rw [bl6, bl5, bl4, bl3, bl2, bl1]
-    have T6 : g6.tags = g.tags := by rw [t6, t5, t4, t3, t2, t1]
-    have d6 : g6.drop = false := u06.drop.trans hd
-    have nb : ∀ o, g.bo ≤ o → ¬ HasB g6 o ∧ ¬ HasT g6 o := fun o ho => below_fresh hf B6 T6 ho
-    have ly := labY.2.2.1
-    have ln := labN.2.2.1
-    refine Ret.bind (copyTag_ret d6 (u06.tags _ labY.2.1) (nb g.bo (Nat.le_refl _)).1 (by omega) (nb g1.bo (by omega)).1
-      (by omega)) fun _ g7 h7 => ?_
-    obtain ⟨u7, bo7, r7, bl7, ta7, tb7, tf7⟩ := h7
-    replace u7 := u7.toF
-    have d7 := u7.drop.trans d6
-    have nb7 : ∀ o, g.bo ≤ o → ¬ HasB g7 o := fun o ho h => (nb o ho).1 (by unfold HasB at h ⊢; rw [bl7] at h; exact h)
-    refine Ret.bind (copyTag_ret d7 ((u06.trans u7).tags _ labN.2.1) (nb7 g2.bo (by omega)) (by omega)
-      (nb7 g3.bo (by omega)) (by omega)) fun _ g8 h8 => ?_
-    obtain ⟨u8, bo8, r8, bl8, ta8, tb8, tf8⟩ := h8
-    replace u8 := u8.toF
-    have d8 := u8.drop.trans d7
-    have nb8 : ∀ o, g.bo ≤ o → ¬ HasB g8 o := fun o ho h => nb7 o ho (by unfold HasB at h ⊢; rw [bl8] at h; exact h)
-    have u08 : Up g g8 NoF := (u06.trans u7).trans u8
-    have f8 := u08.below hf
+    refine Ret.bind (oo_tk g π) fun a1 g1 h1 => ?_
+    obtain ⟨rfl, w1, bo1, t1⟩ := h1
+    refine Ret.bind (oo_tk g1 π) fun a2 g2 h2 => ?_
+    obtain ⟨rfl, w2, bo2, t2⟩ := h2
+    refine Ret.bind (oo_tk g2 π) fun a3 g3 h3 => ?_
+    obtain ⟨rfl, w3, bo3, t3⟩ := h3
+    refine Ret.bind (oo_tk g3 π) fun a4 g4 h4 => ?_
+    obtain ⟨rfl, w4, bo4, t4⟩ := h4
+    refine Ret.bind (oo_tk g4 π) fun a5 g5 h5 => ?_
+    obtain ⟨rfl, w5, bo5, t5⟩ := h5
+    refine Ret.bind (oo_tk g5 π) fun a6 g6 h6 => ?_
+    obtain ⟨rfl, w6, bo6, t6⟩ := h6
+    have w06 := ((((w1.trans w2).trans w3).trans w4).trans w5).trans w6
+    have d6 : g6.drop = false := w06.drop.trans hd
+    refine Ret.bind (copyTag_tk d6 (w06.tags _ labY.2.1) [g.bo, g1.bo] π) fun _ g7 h7 => ?_
+    obtain ⟨w7, bo7, T7⟩ := h7
+    refine Ret.bind (copyTag_tk (w7.drop.trans d6) ((w06.trans w7).tags _ labN.2.1) [g2.bo, g3.bo] π)
+      fun _ g8 h8 => ?_
+    obtain ⟨w8, bo8, T8⟩ := h8
     obtain ⟨π0, p0, p1, plt⟩ : ∃ π0 : Nat → Nat, π0 g.bo = g2.bo ∧ π0 g1.bo = g3.bo ∧ ∀ o, o < g.bo → π0 o = π o :=
       ⟨fun k => if k = g.bo then g2.bo else if k = g1.bo then g3.bo else π k, by simp,
         by simp [show g1.bo ≠ g.bo by omega], fun o ho => by simp [Nat.ne_of_lt ho, show o ≠ g1.bo by omega]⟩
-    have w08 : UpW g π g8 π0 NoF := ⟨u08, plt⟩
-    refine Ret.bind (forkLoop_ret y g4.bo g.bo g1.bo π0 g8 d8 f8 (Nat.lt_of_lt_of_le hrc u08.re) (LOK.upw Ly w08) (nb8 _ (Nat.le_refl _)) (by omega)
-      (nb8 _ (by omega)) (by omega) (by omega) (Or.inr ⟨by omega, by omega⟩) (by omega) (by omega) (by omega)
-      (by omega)) fun x g9 h9 => ?_
+    have w08 : TK g π g8 π0 := { (w06.trans w7).trans w8 with agree := plt }
+    refine Ret.bind (forkLoop_tk y g4.bo g.bo g1.bo π0 g8 (w08.drop.trans hd) (by omega) (by omega) (LOK.tk Ly w08))
+      fun x g9 h9 => ?_
     obtain ⟨ly0, ly1⟩ := x
-    obtain ⟨π1, w9, d9, Y0, Y1, hy0, hy1, -, fb9, ft9, hb9a, hb9b, fu9, hE9, Ry0, -⟩ := h9
-    have nb9 : ∀ o, g2.bo ≤ o → o < g8.bo → ¬ HasB g9 o := fun o h1 h2 =>
-      fb9 o h2 (by omega) (by omega) (nb8 o (by omega))
-    refine Ret.bind (forkLoop_ret n g5.bo g2.bo g3.bo π1 g9 d9 (w9.1.below f8) (Nat.lt_of_lt_of_le hrc (u08.trans w9.1).re)
-      (LOK.upw (LOK.upw Ln w08) w9)
-      (nb9 _ (Nat.le_refl _) (by omega)) (by have := w9.1.bo; omega) (nb9 _ (by omega) (by omega))
-      (by have := w9.1.bo; omega) (by omega) (Or.inr ⟨by omega, by have := w9.1.bo; omega⟩) (by omega) (by omega)
-      (by omega) (by omega)) fun x g10 h10 => ?_
+    obtain ⟨π1, w9, Y0, Y1, T9, hy0, hy1⟩ := h9
+    refine Ret.bind (forkLoop_tk n g5.bo g2.bo g3.bo π1 g9 ((w08.trans w9).drop.trans hd)
+      (by have := w9.bo; omega) (by have := w9.bo; omega) (LOK.tk Ln (w08.trans w9))) fun x g10 h10 => ?_
     obtain ⟨ln0, ln1⟩ := x
-    obtain ⟨π2, w10, d10, N0, N1, hn0, hn1, -, fb10, ft10, hb10a, hb10b, fu10, hE10, Rn0, -⟩ := h10
-    have nb10 : ∀ o, g4.bo ≤ o → o < g8.bo → ¬ HasB g10 o := fun o h1 h2 =>
-      fb10 o (by have := w9.1.bo; omega) (by omega) (by omega) (nb9 o (by omega) h2)
-    have u0_10 : Up g g10 NoF := (u08.trans w9.1).trans w10.1
-    refine Ret.bind ((proxy_ret (u0_10.tags _ labY.2.1) (Nat.lt_of_lt_of_le hrc u0_10.re)).spec fun _ _ e =>
-      proxy_same e) fun py g11 h11 => ?_
-    obtain ⟨⟨-, u11, r11⟩, bl11, t11, bo11⟩ := h11
-    replace u11 := u11.toF
-    refine Ret.bind ((proxy_ret ((u0_10.trans u11).tags _ labN.2.1) (Nat.lt_of_lt_of_le hrc (u0_10.trans u11).re)).spec
-      fun _ _ e => proxy_same e)
-      fun pn g12 h12 => ?_
-    obtain ⟨⟨-, u12, r12⟩, bl12, t12, bo12⟩ := h12
-    replace u12 := u12.toF
-    have d12 : g12.drop = false := u12.drop.trans (u11.drop.trans d10)
-    refine Ret.bind (emit_ret _ d12 (blkN_twoR rfl rfl rfl
-      (Or.inr (show 1 ≤ g.bo ∧ g.bo < g12.bo from ⟨by omega, by have := w9.1.bo; have := w10.1.bo; omega⟩)) rfl
-      (Or.inr (show 1 ≤ g1.bo ∧ g1.bo < g12.bo from ⟨by omega, by have := w9.1.bo; have := w10.1.bo; omega⟩))))
-      fun oi1y g13 h13 => ?_
-    obtain ⟨rfl, u13, b13, r13, bo13, t13, e13, ne13⟩ := h13
-    replace u13 := u13.toF
-    have d13 := u13.drop.trans d12
-    refine Ret.bind (emit_ret _ d13 (blkN_twoR rfl rfl rfl
-      (Or.inr (show 1 ≤ g2.bo ∧ g2.bo < g13.bo from ⟨by omega, by have := w9.1.bo; have := w10.1.bo; omega⟩)) rfl
-      (Or.inr (show 1 ≤ g3.bo ∧ g3.bo < g13.bo from ⟨by omega, by have := w9.1.bo; have := w10.1.bo; omega⟩))))
-      fun oi1n g14 h14 => ?_
-    obtain ⟨rfl, u14, b14, r14, bo14, t14, e14, ne14⟩ := h14
-    replace u14 := u14.toF
-    have d14 := u14.drop.trans d13
-    have u0_14 : Up g g14 NoF := (((u0_10.trans u11).trans u12).trans u13).trans u14
-    have le10 : g8.bo ≤ g10.bo := Nat.le_trans w9.1.bo w10.1.bo
-    have nb14 : ∀ o, g4.bo ≤ o → o < g8.bo → ¬ HasB g14 o := fun o h1 h2 h => by
-      refine nb10 o h1 h2 ?_
-      unfold HasB at h ⊢
-      rw [ne14 o (by omega), ne13 o (by omega), bl12, bl11] at h
-      exact h
-    have LY := labY.up u0_14
-    have nhY : NotHop g14.blocks g12.bo :=
-      ⟨_, by rw [ne14 _ (by omega)]; exact e13, fun t h => Termin.noConfusion h⟩
-    -- (track W28c) the `%brz` reaches `oi2y` through the kid `o0ky` and the join
-    have RY : RSince g14 (oy + 1) g12.bo g4.bo := RSince.mono (by omega)
-      (RSince.step (L := g.bo) (j := jmp0 g.bo) (by have := w9.1.bo; have := w10.1.bo; omega) (by omega)
-        (by rw [ne14 _ (by omega)]; exact e13) (by simp [finJumps])
-        (((((w10.1.trans u11).trans u12).trans u13).trans u14).reach _ _ _ Ry0))
-    refine Ret.bind (insertHop_ret d14 LY.2.2.2 LY.2.1 LY.2.2.1 (nb14 g4.bo (Nat.le_refl _) (by omega)) (by omega)
-      nhY (by omega) (by omega) (by omega) RY) fun _ g15 h15 => ?_
-    obtain ⟨u15, bo15, r15, t15, ne15, hb15, hE15, fn15⟩ := h15
-    have d15 := u15.drop.trans d14
-    have LN := labN.up (u0_14.trans u15)
-    have nb15 : ¬ HasB g15 g5.bo := fun h =>
-      nb14 g5.bo (by omega) (by omega) (by unfold HasB at h ⊢; rw [ne15 _ (by omega) (by omega)] at h; exact h)
-    have nhN : NotHop g15.blocks g13.bo :=
-      ⟨_, by rw [ne15 _ (by omega) (by omega)]; exact e14, fun t h => Termin.noConfusion h⟩
-    have RN : RSince g15 (on + 1) g13.bo g5.bo := RSince.mono (by omega)
-      (RSince.step (L := g2.bo) (j := jmp0 g2.bo) (by have := w9.1.bo; have := w10.1.bo; omega) (by omega)
-        (by rw [ne15 _ (by omega) (by omega)]; exact e14) (by simp [finJumps])
-        (((((u11.trans u12).trans u13).trans u14).trans u15).reach _ _ _ Rn0))
-    refine Ret.bind (insertHop_ret d15 LN.2.2.2 LN.2.1 LN.2.2.1 nb15 (by omega) nhN (by omega) (by omega)
-      (by omega) RN) fun _ g16 h16 => ?_
-    obtain ⟨u16, bo16, r16, t16, ne16, hb16, hE16, fn16⟩ := h16
-    have d16 := u16.drop.trans d15
-    have u10_16 : Up g10 g16 NoF := ((((u11.trans u12).trans u13).trans u14).trans u15).trans u16
-    have W8 : UpW g8 π0 g16 π2 NoF := w9.trans (w10.trans (UpW.of_up u10_16 π2))
-    have W16 : UpW g π g16 π2 NoF := w08.trans W8
-    have Lr16 : FWf (SOK g16.re) (Lab g16) π2 rest :=
-      FWf.mono (fun s hs => hs.mono W16.1.re) (fun o ho => ho.up W16.1) (fun o ho => W16.2 o ho.2.2.1) rest Lr
-    refine Ret.bind (forkForks_ret rest π2 g16 d16 (W16.1.below hf) (Nat.lt_of_lt_of_le hrc W16.1.re) Lr16)
-      fun x g17 h17 => ?_
-    obtain ⟨r0, r1'⟩ := x
-    obtain ⟨π3, w17, d17, R0, R1, fb17, ft17, fu17, hE17⟩ := h17
-    have W9 : UpW g9 π1 g17 π3 NoF := (w10.trans (UpW.of_up u10_16 π2)).trans w17
-    have W10 : UpW g10 π2 g17 π3 NoF := (UpW.of_up u10_16 π2).trans w17
-    -- no label made before the six gets a block up to the two `+insert-hop`
-    have holes14 : ∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g14 x := fun x hx hn h => by
-      have h8 : ¬ HasB g8 x := fun h => hn (by unfold HasB at h ⊢; rw [bl8, bl7, B6] at h; exact h)
-      refine fb10 x (by have := w9.1.bo; omega) (by omega) (by omega) (fb9 x (by omega) (by omega) (by omega) h8) ?_
-      unfold HasB at h ⊢
-      rw [ne14 x (by omega), ne13 x (by omega), bl12, bl11] at h
-      exact h
-    have holes15 : ∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g15 x := fun x hx hn h =>
-      holes14 x hx hn (by
-        unfold HasB at h ⊢
-        rw [ne15 x (fun e => hn (e ▸ labY.1)) (by omega)] at h
-        exact h)
-    have tg8 : ∀ o, HasT g7 o → HasT g8 o := u8.tags
-    have lab9 : ∀ o, HasT g8 o → (HasT g8 o → HopB g9 o) → o < g8.bo → Lab g9 o := fun o h1 h2 h3 =>
-      ⟨(h2 h1).hasB, w9.1.tags _ h1, Nat.lt_of_lt_of_le h3 w9.1.bo, h2 h1⟩
-    have lab10 : ∀ o, HasT g9 o → (HasT g9 o → HopB g10 o) → o < g9.bo → Lab g10 o := fun o h1 h2 h3 =>
-      ⟨(h2 h1).hasB, w10.1.tags _ h1, Nat.lt_of_lt_of_le h3 w10.1.bo, h2 h1⟩
-    have e3 : ∀ o, o < g8.bo → π3 o = π0 o := fun o ho => ((W8.trans w17).2 o ho)
-    refine Ret.pure ⟨π3, W16.trans w17, d17, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    obtain ⟨π2, w10, N0, N1, T10, hn0, hn1⟩ := h10
+    have w0_10 := (w08.trans w9).trans w10
+    refine Ret.bind (proxy_tk (w0_10.drop.trans hd) (w0_10.tags _ labY.2.1) rc π2) fun _ g11 h11 => ?_
+    obtain ⟨w11, bo11, t11⟩ := h11
+    refine Ret.bind (proxy_tk ((w0_10.trans w11).drop.trans hd) ((w0_10.trans w11).tags _ labN.2.1) rc π2)
+      fun _ g12 h12 => ?_
+    obtain ⟨w12, bo12, t12⟩ := h12
+    refine Ret.bind (emit_tk _ (((w0_10.trans w11).trans w12).drop.trans hd) π2) fun oi1y g13 h13 => ?_
+    obtain ⟨rfl, w13, bo13, t13⟩ := h13
+    refine Ret.bind (emit_tk _ ((((w0_10.trans w11).trans w12).trans w13).drop.trans hd) π2) fun oi1n g14 h14 => ?_
+    obtain ⟨rfl, w14, bo14, t14⟩ := h14
+    have w0_14 := (((w0_10.trans w11).trans w12).trans w13).trans w14
+    refine Ret.bind (insertHop_tk (w0_14.drop.trans hd) (w0_14.lab labY).2.2.2 g12.bo g4.bo π2) fun _ g15 h15 => ?_
+    obtain ⟨w15, bo15, t15⟩ := h15
+    refine Ret.bind (insertHop_tk ((w0_14.trans w15).drop.trans hd) ((w0_14.trans w15).lab labN).2.2.2 g13.bo g5.bo
+      π2) fun _ g16 h16 => ?_
+    obtain ⟨w16, bo16, t16⟩ := h16
+    have W16 := (w0_14.trans w15).trans w16
+    refine Ret.bind (forkForks_tk rest π2 g16 (W16.drop.trans hd) (Lr.tk W16)) fun x g17 h17 => ?_
+    obtain ⟨r0, r1⟩ := x
+    obtain ⟨π3, w17, R0, R1, T17⟩ := h17
+    have W10 : TK g10 π2 g17 π3 := ((((((w11.trans w12).trans w13).trans w14).trans w15).trans w16).trans w17)
+    have W9 := w10.trans W10
+    have e3 : ∀ o, o < g8.bo → π3 o = π0 o := (w9.trans W9).agree
+    have tY : ∀ x, x ∈ [g.bo, g1.bo] → HasT g8 x := fun x hx => (T8 x).2 (Or.inl ((T7 x).2 (Or.inr hx)))
+    have tN : ∀ x, x ∈ [g2.bo, g3.bo] → HasT g9 x := fun x hx => w9.tags x ((T8 x).2 (Or.inr hx))
+    have lY : ∀ x, x ∈ [g.bo, g1.bo] → (HasT g8 x → HopB g9 x) → Lab g17 x := fun x hx h =>
+      W9.lab ⟨(h (tY x hx)).hasB, w9.tags _ (tY x hx), by have := w9.bo; simp at hx; omega, h (tY x hx)⟩
+    have lN : ∀ x, x ∈ [g2.bo, g3.bo] → (HasT g9 x → HopB g10 x) → Lab g17 x := fun x hx h =>
+      W10.lab ⟨(h (tN x hx)).hasB, w10.tags _ (tN x hx), by have := w9.bo; have := w10.bo; simp at hx; omega,
+        h (tN x hx)⟩
+    refine Ret.pure ⟨π3, W16.trans w17, ?_, ?_, fun x h => ?_⟩
     · rw [FWf]
-      exact ⟨⟨(lab9 g.bo (tg8 _ ta7) hy0 (by omega)).up W9.1,
-          (lab10 g2.bo (w9.1.tags _ ta8) hn0 (by have := w9.1.bo; omega)).up W10.1,
-          by rw [e3 g.bo (by omega), p0]⟩, Y0.upw W9, N0.upw W10, R0⟩
+      exact ⟨⟨lY _ (by simp) hy0, lN _ (by simp) hn0, by rw [e3 g.bo (by omega), p0]⟩, Y0.tk W9, N0.tk W10, R0⟩
     · rw [FWf]
-      exact ⟨⟨(lab9 g1.bo (tg8 _ tb7) hy1 (by omega)).up W9.1,
-          (lab10 g3.bo (w9.1.tags _ tb8) hn1 (by have := w9.1.bo; omega)).up W10.1,
-          by rw [e3 g1.bo (by omega), p1]⟩, Y1.upw W9, N1.upw W10, R1⟩
-    · intro x hx hn
-      refine fb17 x (by have := W16.1.bo; omega) ?_
-      have h8 : ¬ HasB g8 x := fun h => hn (by unfold HasB at h ⊢; rw [bl8, bl7, B6] at h; exact h)
-      have h10 : ¬ HasB g10 x :=
-        fb10 x (by have := w9.1.bo; omega) (by omega) (by omega) (fb9 x (by omega) (by omega) (by omega) h8)
-      have hxy : x ≠ oy := fun e => hn (e ▸ labY.1)
-      have hxn : x ≠ on := fun e => hn (e ▸ labN.1)
-      intro h
-      refine h10 ?_
-      unfold HasB at h ⊢
-      rw [ne16 x hxn (by omega), ne15 x hxy (by omega), ne14 x (by omega), ne13 x (by omega), bl12, bl11] at h
-      exact h
-    · intro x hx h
-      have h16 := ft17 x (by have := W16.1.bo; omega) h
-      have h10 : HasT g10 x := by
-        unfold HasT at h16 ⊢
-        rw [t16, t15, t14, t13, t12, t11] at h16
-        exact h16
-      have h8 := ft9 x (by omega) (ft10 x (by have := w9.1.bo; omega) h10)
-      rcases tf8 x h8 with h7 | h7 | h7
-      · rcases tf7 x h7 with h6 | h6 | h6
-        · exact (hasT_congr T6 x).mp h6
-        · omega
-        · omega
-      · omega
-      · omega
-    · intro x h1' h2'
-      rcases Nat.lt_or_ge x g16.bo with h | h
-      · refine w17.1.blocks _ ?_
-        have up10 : ∀ o, HasB g10 o → HasB g16 o := u10_16.blocks
-        have := w9.1.bo
-        have := w10.1.bo
-        have cs : x = g.bo ∨ x = g1.bo ∨ x = g2.bo ∨ x = g3.bo ∨ x = g4.bo ∨ x = g5.bo ∨ (g8.bo ≤ x ∧ x < g9.bo) ∨
-            (g9.bo ≤ x ∧ x < g10.bo) ∨ x = g12.bo ∨ x = g13.bo := by omega
-        rcases cs with rfl | rfl | rfl | rfl | rfl | rfl | c | c | rfl | rfl
-        · exact up10 _ (w10.1.blocks _ hb9a)
-        · exact up10 _ (w10.1.blocks _ hb9b)
-        · exact up10 _ hb10a
-        · exact up10 _ hb10b
-        · exact u16.blocks _ hb15
-        · exact hb16
-        · exact up10 _ (w10.1.blocks _ (fu9 x c.1 c.2))
-        · exact up10 _ (fu10 x c.1 c.2)
-        · exact u16.blocks _ (u15.blocks _ (u14.blocks _ b13))
-        · exact u16.blocks _ (u15.blocks _ b14)
-      · exact fu17 x h h2'
-    · intro hbg he
-      have bl8' : g8.blocks = g.blocks := by rw [bl8, bl7, B6]
-      have bl12' : g12.blocks = g10.blocks := by rw [bl12, bl11]
-      have bg8 := u08.gr hbg
-      have fresh : ∀ k, g.bo ≤ k → NoIn g8.blocks k := fun k hk => by rw [bl8']; exact hbg.noin hk
-      obtain ⟨e9, f9⟩ := hE9 bg8 (by rw [bl8']; exact he) (fresh _ (Nat.le_refl _)) (fresh _ (by omega))
-      obtain ⟨e10, f10⟩ := hE10 (w9.1.gr bg8) e9 (f9 _ (by omega) (by omega) (fresh _ (by omega)))
-        (f9 _ (by omega) (by omega) (fresh _ (by omega)))
-      have nbz13 : ∀ y, ¬ Byp g13.blocks g12.bo y := fun y h =>
-        (byp_get h e13).2.2.elim fun j hj => Termin.noConfusion hj.1
-      have nbz14 : ∀ y, ¬ Byp g14.blocks g13.bo y := fun y h =>
-        (byp_get h e14).2.2.elim fun j hj => Termin.noConfusion hj.1
-      have e13' : ChainsEnd g13.blocks := ends_put (a := g12.bo) (by rw [bl12']; exact e10) ne13
-        fun t ht => absurd ht (nbz13 t)
-      have e14' : ChainsEnd g14.blocks := ends_put (a := g13.bo) e13' ne14 fun t ht => absurd ht (nbz14 t)
-      have e15' : ChainsEnd g15.blocks := hE15 e14' fun t ht =>
-        rch_frame u0_14 hbg holes14 labY.2.2.1 labY.1 ht (show g.bo ≤ g4.bo by omega) (nb14 g4.bo (Nat.le_refl _) (by omega))
-      have e16' : ChainsEnd g16.blocks := hE16 e15' fun t ht =>
-        rch_frame (u0_14.trans u15) hbg holes15 labN.2.2.1 labN.1 ht (show g.bo ≤ g5.bo by omega) nb15
-      obtain ⟨e17, f17⟩ := hE17 (W16.1.gr hbg) e16'
-      refine ⟨e17, fun x hx hn => f17 x (by have := W16.1.bo; omega) ?_⟩
-      have n10 : NoIn g10.blocks x := f10 x (by have := w9.1.bo; omega) (by omega)
-        (f9 x (by omega) (by omega) (by rw [bl8']; exact hn))
-      have n13 : NoIn g13.blocks x := noin_put ne13 (by rw [bl12']; exact n10) (nbz13 x)
-      exact fn16 x (by omega) (fn15 x (by omega) (noin_put ne14 n13 (nbz14 x)))
+      exact ⟨⟨lY _ (by simp) hy1, lN _ (by simp) hn1, by rw [e3 g1.bo (by omega), p1]⟩, Y1.tk W9, N1.tk W10, R1⟩
+    · rcases T17 x h with h | h
+      · have h10 : HasT g10 x := by unfold HasT at h ⊢; rwa [t16, t15, t14, t13, t12, t11] at h
+        rcases T10 x h10 with h | h
+        · rcases T9 x h with h | h
+          · rcases (T8 x).1 h with h | h
+            · rcases (T7 x).1 h with h | h
+              · left; unfold HasT at h ⊢; rwa [t6, t5, t4, t3, t2, t1] at h
+              · right; simp at h; omega
+            · right; simp at h; omega
+          · right; omega
+        · right; have := w9.bo; omega
+      · right; have := W16.bo; omega
 
-/-- Its `spin-split` over the bonds returns. -/
-theorem forkBonds_ret : ∀ (bd : List (Nat × Lazy S)) (π : Nat → Nat) (g : Gen Map), g.drop = false → Below g →
-    rc < g.re →
+/-- Its `spin-split` over the bonds returns; new tags only from `g.bo` on. -/
+theorem forkBonds_tk : ∀ (bd : List (Nat × Lazy S)) (π : Nat → Nat) (g : Gen Map), g.drop = false →
     BWf (SOK g.re) (Lab g) π bd →
     Ret (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g fun p g' =>
-      ∃ π', UpW g π g' π' NoF ∧ g'.drop = false ∧ BWf (SOK g'.re) (Lab g') π' p.1 ∧ BWf (SOK g'.re) (Lab g') π' p.2 ∧
-        (∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g' x) ∧ (∀ x, x < g.bo → HasT g' x → HasT g x) ∧
-        (∀ x, g.bo ≤ x → x < g'.bo → HasB g' x) ∧
-        (BG g → ChainsEnd g.blocks → ChainsEnd g'.blocks ∧ ∀ x, x < g.bo → NoIn g.blocks x → NoIn g'.blocks x)
-  | [], π, g, hd, hf, _, _ => by
+      ∃ π', TK g π g' π' ∧ BWf (SOK g'.re) (Lab g') π' p.1 ∧ BWf (SOK g'.re) (Lab g') π' p.2 ∧
+        ∀ x, HasT g' x → HasT g x ∨ g.bo ≤ x
+  | [], π, g, hd, _ => by
     unfold forkBonds
-    exact Ret.pure ⟨π, UpW.refl g π, hd, by rw [BWf]; trivial, by rw [BWf]; trivial, fun _ _ h => h, fun _ _ h => h,
-      fun x h1 h2 => absurd h1 (by omega), fun _ he => ⟨he, fun _ _ h => h⟩⟩
-  | (ob, lb) :: rest, π, g, hd, hf, hrc, hw => by
+    exact Ret.pure ⟨π, TK.same π rfl (Nat.le_refl _) (Nat.le_refl _) rfl rfl, by rw [BWf]; trivial,
+      by rw [BWf]; trivial, fun _ h => Or.inl h⟩
+  | (ob, lb) :: rest, π, g, hd, hw => by
     rw [BWf] at hw
     obtain ⟨labB, Lb, Lr⟩ := hw
     unfold forkBonds
-    refine Ret.bind (oo_ret g) fun a1 g1 h1 => ?_
-    obtain ⟨rfl, u1, bo1, r1, bl1, t1⟩ := h1
-    replace u1 := u1.toF
-    refine Ret.bind (oo_ret g1) fun a2 g2 h2 => ?_
-    obtain ⟨rfl, u2, bo2, r2, bl2, t2⟩ := h2
-    replace u2 := u2.toF
-    refine Ret.bind (oo_ret g2) fun a3 g3 h3 => ?_
-    obtain ⟨rfl, u3, bo3, r3, bl3, t3⟩ := h3
-    replace u3 := u3.toF
-    have u03 : Up g g3 NoF := (u1.trans u2).trans u3
-    have B3 : g3.blocks = g.blocks := by rw [bl3, bl2, bl1]
-    have T3 : g3.tags = g.tags := by rw [t3, t2, t1]
-    have d3 : g3.drop = false := u03.drop.trans hd
-    have nb : ∀ o, g.bo ≤ o → ¬ HasB g3 o ∧ ¬ HasT g3 o := fun o ho => below_fresh hf B3 T3 ho
-    have lb' := labB.2.2.1
-    refine Ret.bind (copyTag_ret d3 (u03.tags _ labB.2.1) (nb g.bo (Nat.le_refl _)).1 (by omega) (nb g1.bo (by omega)).1
-      (by omega)) fun _ g4 h4 => ?_
-    obtain ⟨u4, bo4, r4, bl4, ta4, tb4, tf4⟩ := h4
-    replace u4 := u4.toF
-    have d4 := u4.drop.trans d3
-    have nb4 : ∀ o, g.bo ≤ o → ¬ HasB g4 o := fun o ho h => (nb o ho).1 (by unfold HasB at h ⊢; rw [bl4] at h; exact h)
-    have u04 : Up g g4 NoF := u03.trans u4
-    have f4 := u04.below hf
-    refine Ret.bind (forkLoop_ret lb g2.bo g.bo g1.bo π g4 d4 f4 (Nat.lt_of_lt_of_le hrc u04.re) (LOK.up Lb u04) (nb4 _ (Nat.le_refl _)) (by omega)
-      (nb4 _ (by omega)) (by omega) (by omega) (Or.inr ⟨by omega, by omega⟩) (by omega) (by omega) (by omega)
-      (by omega)) fun x g5 h5 => ?_
+    refine Ret.bind (oo_tk g π) fun a1 g1 h1 => ?_
+    obtain ⟨rfl, w1, bo1, t1⟩ := h1
+    refine Ret.bind (oo_tk g1 π) fun a2 g2 h2 => ?_
+    obtain ⟨rfl, w2, bo2, t2⟩ := h2
+    refine Ret.bind (oo_tk g2 π) fun a3 g3 h3 => ?_
+    obtain ⟨rfl, w3, bo3, t3⟩ := h3
+    have w03 := (w1.trans w2).trans w3
+    refine Ret.bind (copyTag_tk (w03.drop.trans hd) (w03.tags _ labB.2.1) [g.bo, g1.bo] π) fun _ g4 h4 => ?_
+    obtain ⟨w4, bo4, T4⟩ := h4
+    have w04 := w03.trans w4
+    refine Ret.bind (forkLoop_tk lb g2.bo g.bo g1.bo π g4 (w04.drop.trans hd) (by omega) (by omega) (LOK.tk Lb w04))
+      fun x g5 h5 => ?_
     obtain ⟨l0, l1⟩ := x
-    obtain ⟨π1, w5, d5, Y0, Y1, hy0, hy1, -, fb5, ft5, hb5a, hb5b, fu5, hE5, Rb0, -⟩ := h5
-    have nb5 : ¬ HasB g5 g2.bo := fb5 _ (by omega) (by omega) (by omega) (nb4 _ (by omega))
-    have u05 : Up g g5 NoF := u04.trans w5.1
-    refine Ret.bind ((proxy_ret (u05.tags _ labB.2.1) (Nat.lt_of_lt_of_le hrc u05.re)).spec fun _ _ e => proxy_same e)
-      fun p g6 h6 => ?_
-    obtain ⟨⟨-, u6, r6⟩, bl6, t6, bo6⟩ := h6
-    replace u6 := u6.toF
-    have d6 : g6.drop = false := u6.drop.trans d5
-    refine Ret.bind (emit_ret _ d6 (blkN_twoR rfl rfl rfl
-      (Or.inr (show 1 ≤ g.bo ∧ g.bo < g6.bo from ⟨by omega, by have := w5.1.bo; omega⟩)) rfl
-      (Or.inr (show 1 ≤ g1.bo ∧ g1.bo < g6.bo from ⟨by omega, by have := w5.1.bo; omega⟩)))) fun oi1 g7 h7 => ?_
-    obtain ⟨rfl, u7, b7, r7, bo7, t7, e7, ne7⟩ := h7
-    replace u7 := u7.toF
-    have d7 := u7.drop.trans d6
-    have u07 : Up g g7 NoF := (u05.trans u6).trans u7
-    have le5 : g4.bo ≤ g5.bo := w5.1.bo
-    have nb7 : ¬ HasB g7 g2.bo := fun h => nb5 (by unfold HasB at h ⊢; rw [ne7 _ (by omega), bl6] at h; exact h)
-    have LB := labB.up u07
-    have RB : RSince g7 (ob + 1) g6.bo g2.bo := RSince.mono (by have := labB.2.2.1; omega)
-      (RSince.step (L := g.bo) (j := jmp0 g.bo) (by have := w5.1.bo; omega) (by omega) e7 (by simp [finJumps])
-        ((u6.trans u7).reach _ _ _ Rb0))
-    refine Ret.bind (insertHop_ret d7 LB.2.2.2 LB.2.1 LB.2.2.1 nb7 (by omega)
-      ⟨_, e7, fun t h => Termin.noConfusion h⟩ (by omega) (by omega) (by have := labB.2.2.1; omega) RB)
-      fun _ g8 h8 => ?_
-    obtain ⟨u8, bo8, r8, t8, ne8, hb8, hE8, fn8⟩ := h8
-    have d8 := u8.drop.trans d7
-    have u58 : Up g5 g8 NoF := (u6.trans u7).trans u8
-    have W8 : UpW g π g8 π1 NoF := (UpW.of_up u04 π).trans (w5.trans (UpW.of_up u58 π1))
-    have Lr8 : BWf (SOK g8.re) (Lab g8) π1 rest :=
-      BWf.mono (fun s hs => hs.mono W8.1.re) (fun o ho => ho.up W8.1) (fun o ho => W8.2 o ho.2.2.1) rest Lr
-    refine Ret.bind (forkBonds_ret rest π1 g8 d8 (W8.1.below hf) (Nat.lt_of_lt_of_le hrc W8.1.re) Lr8)
-      fun x g9 h9 => ?_
-    obtain ⟨r0, r1'⟩ := x
-    obtain ⟨π2, w9, d9, R0, R1, fb9, ft9, fu9, hE9⟩ := h9
-    have W5 : UpW g5 π1 g9 π2 NoF := (UpW.of_up u58 π1).trans w9
-    have holes7 : ∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g7 x := fun x hx hn h => by
-      have h4 : ¬ HasB g4 x := fun h => hn (by unfold HasB at h ⊢; rw [bl4, B3] at h; exact h)
-      refine fb5 x (by omega) (by omega) (by omega) h4 ?_
-      unfold HasB at h ⊢
-      rw [ne7 x (by omega), bl6] at h
-      exact h
-    have lab5 : ∀ o, HasT g4 o → (HasT g4 o → HopB g5 o) → o < g4.bo → Lab g5 o := fun o h1 h2 h3 =>
-      ⟨(h2 h1).hasB, w5.1.tags _ h1, Nat.lt_of_lt_of_le h3 w5.1.bo, h2 h1⟩
-    refine Ret.pure ⟨π2, W8.trans w9, d9, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    obtain ⟨π1, w5, Y0, Y1, T5, hy0, hy1⟩ := h5
+    have w05 := w04.trans w5
+    refine Ret.bind (proxy_tk (w05.drop.trans hd) (w05.tags _ labB.2.1) rc π1) fun _ g6 h6 => ?_
+    obtain ⟨w6, bo6, t6⟩ := h6
+    refine Ret.bind (emit_tk _ ((w05.trans w6).drop.trans hd) π1) fun oi1 g7 h7 => ?_
+    obtain ⟨rfl, w7, bo7, t7⟩ := h7
+    have w07 := (w05.trans w6).trans w7
+    refine Ret.bind (insertHop_tk (w07.drop.trans hd) (w07.lab labB).2.2.2 g6.bo g2.bo π1) fun _ g8 h8 => ?_
+    obtain ⟨w8, bo8, t8⟩ := h8
+    have W8 := w07.trans w8
+    refine Ret.bind (forkBonds_tk rest π1 g8 (W8.drop.trans hd) (Lr.tk W8)) fun x g9 h9 => ?_
+    obtain ⟨r0, r1⟩ := x
+    obtain ⟨π2, w9, R0, R1, T9⟩ := h9
+    have W5 : TK g5 π1 g9 π2 := ((w6.trans w7).trans w8).trans w9
+    have lB : ∀ x, x ∈ [g.bo, g1.bo] → (HasT g4 x → HopB g5 x) → Lab g9 x := fun x hx h =>
+      W5.lab ⟨(h ((T4 x).2 (Or.inr hx))).hasB, w5.tags _ ((T4 x).2 (Or.inr hx)),
+        by have := w5.bo; simp at hx; omega, h ((T4 x).2 (Or.inr hx))⟩
+    refine Ret.pure ⟨π2, W8.trans w9, ?_, ?_, fun x h => ?_⟩
     · rw [BWf]
-      exact ⟨(lab5 g.bo ta4 hy0 (by omega)).up W5.1, Y0.upw W5, R0⟩
+      exact ⟨lB _ (by simp) hy0, Y0.tk W5, R0⟩
     · rw [BWf]
-      exact ⟨(lab5 g1.bo tb4 hy1 (by omega)).up W5.1, Y1.upw W5, R1⟩
-    · intro x hx hn
-      refine fb9 x (by have := W8.1.bo; omega) ?_
-      have h4 : ¬ HasB g4 x := fun h => hn (by unfold HasB at h ⊢; rw [bl4, B3] at h; exact h)
-      have h5 : ¬ HasB g5 x := fb5 x (by omega) (by omega) (by omega) h4
-      have hxb : x ≠ ob := fun e => hn (e ▸ labB.1)
-      intro h
-      refine h5 ?_
-      unfold HasB at h ⊢
-      rw [ne8 x hxb (by omega), ne7 x (by omega), bl6] at h
-      exact h
-    · intro x hx h
-      have h8 := ft9 x (by have := W8.1.bo; omega) h
-      have h5 : HasT g5 x := by
-        unfold HasT at h8 ⊢
-        rw [t8, t7, t6] at h8
-        exact h8
-      rcases tf4 x (ft5 x (by omega) h5) with h3 | h3 | h3
-      · exact (hasT_congr T3 x).mp h3
-      · omega
-      · omega
-    · intro x h1' h2'
-      rcases Nat.lt_or_ge x g8.bo with h | h
-      · refine w9.1.blocks _ ?_
-        have cs : x = g.bo ∨ x = g1.bo ∨ x = g2.bo ∨ (g4.bo ≤ x ∧ x < g5.bo) ∨ x = g6.bo := by omega
-        rcases cs with rfl | rfl | rfl | c | rfl
-        · exact u58.blocks _ hb5a
-        · exact u58.blocks _ hb5b
-        · exact hb8
-        · exact u58.blocks _ (fu5 x c.1 c.2)
-        · exact u8.blocks _ b7
-      · exact fu9 x h h2'
-    · intro hbg he
-      have bl4' : g4.blocks = g.blocks := by rw [bl4, B3]
-      have fresh : ∀ k, g.bo ≤ k → NoIn g4.blocks k := fun k hk => by rw [bl4']; exact hbg.noin hk
-      obtain ⟨e5, f5⟩ := hE5 (u04.gr hbg) (by rw [bl4']; exact he) (fresh _ (Nat.le_refl _)) (fresh _ (by omega))
-      have nbz7 : ∀ y, ¬ Byp g7.blocks g6.bo y := fun y h =>
-        (byp_get h e7).2.2.elim fun j hj => Termin.noConfusion hj.1
-      have e7' : ChainsEnd g7.blocks := ends_put (a := g6.bo) (by rw [bl6]; exact e5) ne7 fun t ht => absurd ht (nbz7 t)
-      have e8' : ChainsEnd g8.blocks := hE8 e7' fun t ht =>
-        rch_frame u07 hbg holes7 labB.2.2.1 labB.1 ht (show g.bo ≤ g2.bo by omega) nb7
-      obtain ⟨e9, f9⟩ := hE9 (W8.1.gr hbg) e8'
-      refine ⟨e9, fun x hx hn => f9 x (by have := W8.1.bo; omega) ?_⟩
-      have n5 : NoIn g5.blocks x := f5 x (by omega) (by omega) (by rw [bl4']; exact hn)
-      exact fn8 x (by omega) (noin_put ne7 (by rw [bl6]; exact n5) (nbz7 x))
+      exact ⟨lB _ (by simp) hy1, Y1.tk W5, R1⟩
+    · rcases T9 x h with h | h
+      · have h5 : HasT g5 x := by unfold HasT at h ⊢; rwa [t8, t7, t6] at h
+        rcases T5 x h5 with h | h
+        · rcases (T4 x).1 h with h | h
+          · left; unfold HasT at h ⊢; rwa [t3, t2, t1] at h
+          · right; simp at h; omega
+        · right; omega
+      · right; have := W8.bo; omega
 end
 
 end Fork
 
 /-! ## Phase F -/
 
-/-- **`+fork` returns** two good goals: two untagged blocks that hop to one untagged block. -/
+/-- **`+fork` returns** two good goals: two untagged blocks that hop to one untagged block.  Track M49: the walk
+`forkLoop_tk` gives the run and the good needs; every field of `Up` is read off the exact spec `forkLoop_specX`: a
+label below `g.bo` keeps its block or, at an entry, is re-pointed by an empty hop to a `%brz` (`FkY.old`, `RkH`; so
+`OLD`), the root's kids and join are `NodeX`, every later label an exact put with its rank (`PutX`, `RkR`). -/
 theorem forkL_ret {π : Nat → Nat} {g : Gen Map} (hd : g.drop = false) (hf : Below g) {nex : NextL S}
     (hn : NOK π g nex) {rc : Nat} (hrc : rc < g.re) :
     Ret (forkL nex rc : CM Map (NextL S × NextL S)) g fun x g' =>
@@ -1335,47 +1045,282 @@ theorem forkL_ret {π : Nat → Nat} {g : Gen Map} (hd : g.drop = false) (hf : B
   rw [if_neg (not_not_intro hn.args)]
   have u02 := u1.trans u2
   have d2 : g2.drop = false := u02.drop.trans hd
-  have nb : ∀ o, g.bo ≤ o → ¬ HasB g2 o ∧ ¬ HasT g2 o := fun o ho =>
-    below_fresh hf (bl2.trans bl1) (t2.trans t1) ho
-  refine Ret.bind ((forkLoop_ret rc nex.laz nex.th.there g.bo g1.bo π g2 d2 (u02.below hf) (Nat.lt_of_lt_of_le hrc u02.re)
-    (LOK.up hn.laz u02) (nb _ (Nat.le_refl _)).1 (by omega) (nb _ (by omega)).1 (by omega) (by omega)
-    (Or.inl (u02.blocks _ hn.th)) (by have := hf _ (Or.inl hn.th); omega) (by omega)
-    (by have := hf _ (Or.inl hn.th); omega) (by have := hf _ (Or.inl hn.th); omega)).spec fun _ _ e => e)
-    fun y g3 h3 => ?_
+  have B2 : g2.blocks = g.blocks := bl2.trans bl1
+  have hth : nex.th.there < g.bo := hf _ (Or.inl hn.th)
+  have nT : ∀ o, g.bo ≤ o → ¬ HasT g2 o := fun o ho => (below_fresh hf B2 (t2.trans t1) ho).2
+  refine Ret.bind ((forkLoop_tk rc nex.laz nex.th.there g.bo g1.bo π g2 d2 (by omega) (by omega)
+    (LOK.up hn.laz u02)).spec fun _ _ e => e) fun y g3 h3 => ?_
   obtain ⟨l0, l1⟩ := y
-  obtain ⟨⟨π1, w3, d3, L0, L1, -, -, hj, -, -, hb0, hb1, fu3, hE3, -, -⟩, e3⟩ := h3
-  obtain ⟨t, j0, j1, bt, nt, lt, kt, n0t, n1t, nu0, nu1⟩ := hj (nb _ (Nat.le_refl _)).2 (nb _ (by omega)).2
-  have W : UpW g π g3 π1 NoF := (UpW.of_up u02.toF π).trans w3
-  -- (track W28e) the whole `+fork` is simulated off its kids and join, and every label it made has a block
-  have O : BG g → OldF g g3 := fun hbg => by
-    have hT := hbg.tb
-    rw [bo1] at e3
-    obtain ⟨T3, -, -, S⟩ := sr_forkL e3 (bl2.trans bl1) (by omega) hT d2
-      (fun e he => ((lwf_nodes _ hn.laz).2 e he).1.2.2.1) (hf _ (Or.inl hn.th))
-    refine oldF_of_simR S (fun u h => h.1) T3 (by have := w3.1.bo; omega) W.1.blocks fun o h1 h2 => ?_
-    rcases Nat.lt_or_ge o g2.bo with h' | h'
-    · have cs : o = g.bo ∨ o = g1.bo := by omega
-      rcases cs with rfl | rfl
-      · exact hb0
-      · exact hb1
-    · exact fu3 o h' h2
-  -- every label made since has its block and the chains end: the graph is complete again
-  have U : Up g g3 := W.1.cond (ho := fun _ hbg => O hbg) fun hbg hx => by
-    have bl2' : g2.blocks = g.blocks := bl2.trans bl1
-    refine ⟨fun o o1 lo => ?_, ?_⟩
-    · rcases Nat.lt_or_ge o g.bo with h | h
-      · exact W.1.blocks _ (hx.1 o o1 h)
-      · rcases Nat.lt_or_ge o g2.bo with h' | h'
-        · have cs : o = g.bo ∨ o = g1.bo := by omega
-          rcases cs with rfl | rfl
-          · exact hb0
-          · exact hb1
-        · exact fu3 o h' lo
-    · exact (hE3 (u02.gr hbg) (by rw [bl2']; exact hx.2) (by rw [bl2']; exact hbg.noin (Nat.le_refl _))
-        (by rw [bl2']; exact hbg.noin (by omega))).1
-  exact Ret.pure ⟨π1, l0, l1, g.bo, g1.bo, t, rfl, ⟨U, W.2⟩, d3, L0, L1, j0, j1, bt, nt, nu0, nu1,
-    by have := w3.1.bo; omega, by have := w3.1.bo; omega, lt, by omega, n0t, n1t, Nat.le_refl _, by omega,
-    by omega⟩
+  obtain ⟨⟨π1, w3, L0, L1, T3, -, -⟩, e3⟩ := h3
+  rw [bo1] at e3
+  -- the exact spec of the loop against `g2` with the `bo` of `g`, from `F = g.bo + 3` on (as `rg_forkL`)
+  have Lb : ∀ e ∈ entries nex.laz, Lab g e.1 := fun e he => ((lwf_nodes _ hn.laz).2 e he).1
+  obtain ⟨g0, q0, S0, s0⟩ : ∃ g0 : Gen Map, g0.bo = g.bo ∧ Comp.Same g0 g2 ∧ g0.re = g2.re :=
+    ⟨{ g2 with bo := g.bo }, rfl, ⟨rfl, rfl, rfl⟩, rfl⟩
+  obtain ⟨ρ1, h1a, h1b⟩ : ∃ ρ1 : Nat → Nat, (∀ u, u < g.bo → ρ1 u = u) ∧ ∀ u, g.bo ≤ u → ρ1 u = nex.th.there :=
+    ⟨fun u => if u < g.bo then u else nex.th.there, fun u hu => if_pos hu, fun u hu => if_neg (by omega)⟩
+  have X0 := FkX.init rc (fun a => ∃ e ∈ entries nex.laz, e.1 = a) nex.th.there (g0 := g0)
+    (fun u b e => by
+      have e' : HoonMap.get g.blocks u = some b := by rw [← B2, S0.bl]; exact e
+      rw [q0]; exact hf u (Or.inl (by unfold HasB; rw [e']; rfl))) fun u hu => h1a u (by omega)
+  have X2 := (X0.same (g' := g2) (ρ' := ρ1) S0 (by omega) (by omega) fun _ _ => rfl).1
+  obtain ⟨⟨⟨r3, b3, -, d3⟩, ⟨cp0, cp1⟩, -, -, -⟩, St⟩ := forkLoop_specX rc (fun a => ∃ e ∈ entries nex.laz, e.1 = a)
+    nex.th.there g0 nex.laz nex.th.there g.bo (g.bo + 1) g2 g3 l0 l1 e3
+  obtain ⟨ρ, X, Y, -, ⟨-, Q⟩, N⟩ := St d2 ρ1 (g.bo + 3) g2.blocks X2 (FkY.init X2.lab (by omega))
+    (fun e he => ⟨⟨e, he, rfl⟩, by rw [q0]; exact (Lb e he).2.2.1⟩) (Or.inl (by omega)) (by omega) (by omega)
+    (by omega) (by omega) (by omega) (nob_get (below_fresh hf B2 (t2.trans t1) (Nat.le_refl _)).1)
+    (nob_get (below_fresh hf B2 (t2.trans t1) (by omega)).1)
+    (by rw [h1b _ (Nat.le_refl _), h1a _ hth]) (by rw [h1b _ (by omega), h1a _ hth]) (Or.inr (by omega)) (by omega)
+  obtain ⟨ψ, -, -, H, P⟩ := Q (fun _ => 0) fun a c v _ _ hne _ _ => absurd rfl hne
+  rw [B2] at H P
+  -- an old label keeps its block, or (an entry, tagged) is re-pointed by an empty hop to a new `%brz`
+  have OLD : ∀ x, x < g.bo → HoonMap.get g3.blocks x = HoonMap.get g.blocks x ∨
+      ∃ b0 jt v, HoonMap.get g.blocks x = some b0 ∧ b0.fin = Termin.hop jt ∧
+        HoonMap.get g3.blocks x = some { b0 with body := [], fin := Termin.hop (jmp0 v) } ∧
+        HoonMap.get g3.blocks x ≠ HoonMap.get g.blocks x ∧ g2.bo + 1 ≤ v ∧ v < g3.bo ∧ ρ v = x ∧ HasT g x ∧
+        NotHop g3.blocks v := fun x hx => by
+    by_cases hne : HoonMap.get g3.blocks x = HoonMap.get g.blocks x
+    · exact Or.inl hne
+    rcases Y.old x (by omega) with e | ⟨b0, jt, v, e0, f0, e2, f1, f2, f3⟩
+    · rw [B2] at e; exact absurd e hne
+    rcases X.old x (by omega) with e' | ⟨⟨e, he, ex⟩, -⟩
+    · rw [← S0.bl, B2] at e'; exact absurd e' hne
+    obtain ⟨-, c', s2, -, s3⟩ := H x _ v (by omega) e2 hne rfl f1
+    rw [B2] at e0
+    exact Or.inr ⟨b0, jt, v, e0, f0, e2, hne, by omega, f2, f3, ex ▸ (Lb e he).2.1, c', s2, s3⟩
+  have FU : ∀ o, g.bo ≤ o → o < g3.bo → HasB g3 o := fun o h1 h2 => by
+    have : o = g.bo ∨ o = g.bo + 1 ∨ o = g2.bo ∨ g2.bo + 1 ≤ o := by omega
+    rcases this with rfl | rfl | rfl | h3
+    · unfold HasB; rw [N.kid0]; rfl
+    · unfold HasB; rw [N.kid1]; rfl
+    · unfold HasB; rw [N.join]; rfl
+    · obtain ⟨b, e, -⟩ := P o h3 h2; unfold HasB; rw [e]; rfl
+  have BL : ∀ o, HasB g o → HasB g3 o := fun o h => by
+    rcases OLD o (hf o (Or.inl h)) with e | ⟨b0, jt, v, -, -, e, -⟩
+    · unfold HasB at h ⊢; rw [e]; exact h
+    · unfold HasB; rw [e]; rfl
+  -- the parameters of an old target, and the jumps of an old block
+  have PO : BG g → ∀ t c, HoonMap.get g.blocks t = some c → ∃ c', HoonMap.get g3.blocks t = some c' ∧
+      c'.par = c.par := fun hbg t c e => by
+    rcases OLD t (hbg.blk t c e).2.1 with e' | ⟨b0, jt, v, e0, -, e2, -⟩
+    · exact ⟨c, by rw [e', e], rfl⟩
+    · rw [e] at e0; cases e0; exact ⟨_, e2, rfl⟩
+  have OJ : BG g → ∀ t c j, HoonMap.get g.blocks t = some c → j ∈ finTs c.fin →
+      1 ≤ j.there ∧ j.there < g3.bo ∧ (j.args ≠ [] → ∃ b', HoonMap.get g3.blocks j.there = some b' ∧ b'.par ≠ []) :=
+    fun hbg t c j e hj => by
+      obtain ⟨a1, a2, a3⟩ := (hbg.blk t c e).2.2.2 j hj
+      refine ⟨a1, by omega, fun ha => ?_⟩
+      obtain ⟨b', e', p'⟩ := a3 ha
+      obtain ⟨c', e'', p''⟩ := PO hbg _ _ e'
+      exact ⟨c', e'', by rw [p'']; exact p'⟩
+  have LJ : ∀ (j : Jmp) (c : Blob), HoonMap.get g3.blocks j.there = some c → j.args.length = c.par.length →
+      j.args ≠ [] → ∃ b', HoonMap.get g3.blocks j.there = some b' ∧ b'.par ≠ [] :=
+    fun j c e l ha => ⟨c, e, fun hp => ha (List.length_eq_zero_iff.mp (by rw [l, hp]; rfl))⟩
+  have GR : BG g → BG g3 := fun hbg => by
+    refine ⟨by omega, fun o b e => ?_⟩
+    have lo := X.lab o b e
+    rcases Nat.lt_or_ge o g.bo with h | h
+    · rcases OLD o h with e' | ⟨b0, jt, v, e0, -, e2, -, f1, f2, -⟩
+      · rw [e'] at e
+        exact ⟨(hbg.blk o b e).1, lo, (hbg.blk o b e).2.2.1, fun j hj => OJ hbg o b j e hj⟩
+      · rw [e2] at e; cases e
+        refine ⟨(hbg.blk o b0 e0).1, lo, rfl, fun j hj => ?_⟩
+        simp only [finTs, finJumps, List.mem_singleton] at hj; subst hj
+        exact ⟨by show 1 ≤ v; omega, f2, fun h => absurd rfl h⟩
+    refine ⟨by have := hbg.bo; omega, lo, ?_⟩
+    have KB : ∀ l : Lazy S, LCopy nex.laz l →
+        BlkG g3 ⟨[], [], Termin.hop ⟨(flattenNeed l.sure.ned).map some, g2.bo⟩⟩ := fun l cp => ⟨rfl, fun j hj => by
+      simp only [finTs, finJumps, List.mem_singleton] at hj; subst hj
+      exact ⟨by show 1 ≤ g2.bo; have := hbg.bo; omega, by show g2.bo < g3.bo; omega,
+        LJ _ _ N.join (by simp only [List.length_map]; exact (LCopy.ned cp).length)⟩⟩
+    have : o = g.bo ∨ o = g.bo + 1 ∨ o = g2.bo ∨ g2.bo + 1 ≤ o := by omega
+    rcases this with rfl | rfl | rfl | h3
+    · rw [N.kid0] at e; cases e; exact KB _ cp0
+    · rw [N.kid1] at e; cases e; exact KB _ cp1
+    · rw [N.join] at e; cases e
+      refine ⟨rfl, fun j hj => ?_⟩
+      simp only [finTs, finJumps, List.mem_singleton] at hj; subst hj
+      obtain ⟨c, ec⟩ := Option.isSome_iff_exists.mp hn.th
+      exact ⟨(hbg.blk _ c ec).1, by show nex.th.there < g3.bo; omega, fun h => absurd rfl h⟩
+    · obtain ⟨b', e', R⟩ := P o h3 lo
+      rw [e] at e'; cases e'
+      have fin : isLti b.fin = false ∧ ∀ j ∈ finTs b.fin, j ∈ finJumps b.fin := by
+        rcases Y.new o b (by omega) e with ⟨_, _, rfl, -⟩ | ⟨_, _, _, _, -, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ |
+          ⟨_, rfl, -⟩ | ⟨c, _, rfl, -, h2⟩
+        · exact ⟨rfl, fun j hj => hj⟩
+        · exact ⟨rfl, fun j hj => hj⟩
+        · exact ⟨rfl, fun j hj => hj⟩
+        · exact ⟨rfl, fun j hj => hj⟩
+        · exact ⟨by show isLti c.fin = false; rw [h2]; rfl, fun j hj => by
+            simpa [h2, finTs, finJumps] using hj⟩
+      refine ⟨fin.1, fun j hj => ?_⟩
+      rcases R j (fin.2 j hj) with ⟨h1, -, c, e'', l⟩ | ⟨c, hc, hcf⟩
+      · exact ⟨by omega, X.lab _ _ e'', LJ j c e'' l⟩
+      · exact OJ hbg _ c j hc (by rw [hcf]; simp [finTs, finJumps])
+  -- the chains of passed blocks end: the old by the old chains (a re-pointed one hops to a `%brz`), the
+  -- made ones by the rank, the join to an old label, the kids to the join
+  have CE : BG g → ChainsEnd g.blocks → ChainsEnd g3.blocks := fun hbg he => by
+    have A : ∀ x, x < g.bo → Acc (fun t o => Byp g3.blocks o t) x := fun x => by
+      induction (he x) with
+      | intro x _ ih =>
+        intro hx
+        refine Acc.intro x fun t ht => ?_
+        rcases OLD x hx with e | ⟨b0, jt, v, -, -, e2, -, -, -, -, -, ⟨c, ec, nc⟩⟩
+        · have hb := byp_congr e ht
+          exact ih t hb (Nat.lt_of_not_le fun h => hbg.noin h x hb)
+        · have ev := byp_tgt ht e2
+          change v = t at ev
+          subst ev
+          exact Acc.intro _ fun s hs => absurd hs (NotHop.not_byp ⟨c, ec, nc⟩)
+    have AN : ∀ n x, ψ x < n → g2.bo + 1 ≤ x → Acc (fun t o => Byp g3.blocks o t) x := by
+      intro n
+      induction n with
+      | zero => intro x h _; omega
+      | succ n ih =>
+        intro x hψ hx
+        refine Acc.intro x fun t ⟨j, ej, hj⟩ => ?_
+        obtain ⟨b, eb, R⟩ := P x hx (X.lab x _ ej)
+        rw [ej] at eb; cases eb
+        subst hj
+        rcases R j (by simp [finJumps]) with ⟨h1, h2, -⟩ | ⟨c, hc, hcf⟩
+        · exact ih _ (by omega) (by omega)
+        · exact A _ ((hbg.blk _ c hc).2.2.2 j (by rw [hcf]; simp [finTs, finJumps])).2.1
+    have AJ : Acc (fun t o => Byp g3.blocks o t) g2.bo := Acc.intro _ fun t ht => by
+      have e := byp_tgt ht N.join
+      change nex.th.there = t at e
+      subst e; exact A _ hth
+    intro x
+    by_cases h1 : x < g.bo
+    · exact A x h1
+    by_cases h2 : x = g2.bo
+    · subst h2; exact AJ
+    by_cases h3 : g2.bo + 1 ≤ x
+    · exact AN _ x (Nat.lt_succ_self _) h3
+    refine Acc.intro x fun t ht => ?_
+    have : x = g.bo ∨ x = g.bo + 1 := by omega
+    rcases this with rfl | rfl
+    · have e := byp_tgt ht N.kid0
+      change g2.bo = t at e
+      subst e; exact AJ
+    · have e := byp_tgt ht N.kid1
+      change g2.bo = t at e
+      subst e; exact AJ
+  -- the arguments: the kids pass their copies' registers, a made block those of a returned tree or an old hop
+  have ARG : ArgC g → ArgC g3 := fun hA => by
+    obtain ⟨A1, A2⟩ := u02.arg hA
+    have hr : g2.re ≤ g3.re := by omega
+    have NR : ∀ s : Sure S, SOK g3.re s → ∀ r ∈ flattenNeed s.ned, r < g3.re :=
+      fun s hs r h => hs.2 r ((mem_flatten _ r).mp h)
+    refine ⟨fun y b j r e hj hr' => ?_, fun k v e => ?_⟩
+    · rcases Nat.lt_or_ge y g.bo with h | h
+      · rcases OLD y h with e' | ⟨b0, jt, v, -, -, e2, -⟩
+        · rw [e', ← B2] at e; exact Nat.lt_of_lt_of_le (A1 y b j r e hj hr') hr
+        · rw [e2] at e; cases e
+          simp only [finJumps, List.mem_singleton] at hj; subst hj; cases hr'
+      have KA : ∀ l : Lazy S, LOK π1 g3 l → j ∈ finJumps (Termin.hop ⟨(flattenNeed l.sure.ned).map some, g2.bo⟩) →
+          r < g3.re := fun l L hj => by
+        simp only [finJumps, List.mem_singleton] at hj; subst hj
+        obtain ⟨a, ha, ea⟩ := List.mem_map.mp hr'; cases ea; exact NR _ (lwf_nodes _ L).1 _ ha
+      have : y = g.bo ∨ y = g.bo + 1 ∨ y = g2.bo ∨ g2.bo + 1 ≤ y := by have := X.lab y b e; omega
+      rcases this with rfl | rfl | rfl | h3
+      · rw [N.kid0] at e; cases e; exact KA _ L0 hj
+      · rw [N.kid1] at e; cases e; exact KA _ L1 hj
+      · rw [N.join] at e; cases e
+        simp only [finJumps, List.mem_singleton] at hj; subst hj; cases hr'
+      · obtain ⟨b', e', M⟩ := N.made y h3 (X.lab y b e)
+        rw [e] at e'; cases e'
+        rcases M.2 j hj r hr' with ⟨e1, he1, -, hm⟩ | ⟨c, hc, hcf⟩
+        · rcases List.mem_append.mp he1 with he1 | he1
+          · exact NR _ ((lwf_nodes _ L0).2 e1 he1).2 r hm
+          · exact NR _ ((lwf_nodes _ L1).2 e1 he1).2 r hm
+        · exact Nat.lt_of_lt_of_le (A1 _ c j r hc (by rw [hcf]; simp [finJumps]) hr') hr
+    · rcases X.cond k with e' | ⟨-, -, a, t, -, -, e'⟩
+      · rw [e', ← S0.cd] at e; exact Nat.lt_of_lt_of_le (A2 k v e) hr
+      · rw [e'] at e; cases e; exact Nat.lt_of_lt_of_le hrc (by have := u02.re; omega)
+  -- a made label owned by an old `x` reaches the targets of `x`'s old hop, through made labels
+  have RV : ∀ n v x b0 jt, ψ v < n → g2.bo + 1 ≤ v → v < g3.bo → ρ v = x → HoonMap.get g.blocks x = some b0 →
+      b0.fin = Termin.hop jt → ∀ L z, L ≤ g2.bo + 1 → RSince g3 L jt.there z → RSince g3 L v z := by
+    intro n
+    induction n with
+    | zero => intro v _ _ _ h; omega
+    | succ n ih =>
+      intro v x b0 jt hψ h1 h2 hρ e0 f0 L z hL p
+      obtain ⟨b, eb, R⟩ := P v h1 h2
+      obtain ⟨j, hj⟩ : ∃ j, j ∈ finJumps b.fin := by
+        rcases Y.new v b (by omega) eb with ⟨_, t, rfl, -⟩ | ⟨_, n', j', _, -, rfl, -⟩ | ⟨p, k0, k1, rfl, -⟩ |
+          ⟨w, rfl, -⟩ | ⟨c, jt', rfl, -, h⟩
+        · exact ⟨jmp0 t, by simp [finJumps]⟩
+        · exact ⟨⟨(flattenNeed n').map some, j'⟩, by simp [finJumps]⟩
+        · exact ⟨jmp0 k0, by simp [finJumps]⟩
+        · exact ⟨jmp0 w, by simp [finJumps]⟩
+        · exact ⟨jt', by simp [h, finJumps]⟩
+      have dir : (∃ c, HoonMap.get g.blocks (ρ v) = some c ∧ c.fin = Termin.hop j) → RSince g3 L v z :=
+        fun ⟨c, hc, hcf⟩ => by
+          rw [hρ, e0] at hc; cases hc; rw [f0] at hcf; cases hcf
+          exact RSince.step (by omega) h2 eb hj p
+      rcases R j hj with ⟨r1, r2, -⟩ | h
+      · rcases (Y.new v b (by omega) eb).jumps hj with ⟨-, r4, r5⟩ | h
+        · exact RSince.step (by omega) h2 eb hj (ih _ x b0 jt (by omega) (by omega) r4 (by rw [r5, hρ]) e0 f0 L z hL p)
+        · rw [B2] at h; exact dir h
+      · exact dir h
+  have RK : ReachK g g3 := fun L x z p => by
+    induction p with
+    | refl x => exact RSince.refl x
+    | step hL hx hb hj _ ih =>
+      rcases OLD _ hx with e | ⟨b0, jt, v, e0, f0, e2, -, f1, f2, f3, -⟩
+      · exact RSince.step hL (by omega) (by rw [e]; exact hb) hj ih
+      · rw [e0] at hb; cases hb
+        rw [f0] at hj; simp only [finJumps, List.mem_singleton] at hj; subst hj
+        exact RSince.step (j := jmp0 v) hL (by omega) e2 (by simp [finJumps])
+          (RV _ v _ _ _ (Nat.lt_succ_self _) f1 f2 f3 e0 f0 L _ (by omega) ih)
+  have U : Up g g3 := ⟨d3.trans u02.drop, by have := u02.re; omega, by omega, BL,
+    fun o h => w3.tags o (u02.tags o h),
+    fun o h => Or.inr (by obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp h; exact X.lab o b e),
+    fun o h => by
+      rcases X.tags o with e | ⟨h1, h2, -⟩
+      · left; unfold HasT at h ⊢; rwa [e, ← S0.tg, t2, t1] at h
+      · exact Or.inr ⟨h2, Or.inl (by omega)⟩,
+    fun o lo ht hb => w3.hop o (Lab.up (⟨hb.hasB, ht, lo, hb⟩ : Lab g o) u02),
+    fun o lo nt t ht => by
+      rcases OLD o lo with e | ⟨b0, jt, v, -, -, -, -, -, -, -, h, -⟩
+      · obtain ⟨b, eb, j, f, hj⟩ := ht; exact ⟨b, by rw [e]; exact eb, j, f, hj⟩
+      · exact absurd h nt,
+    fun o lo ⟨b, eb, nb⟩ => by
+      rcases OLD o lo with e | ⟨b0, jt, v, e0, f0, -⟩
+      · exact ⟨b, by rw [e]; exact eb, nb⟩
+      · rw [eb] at e0; cases e0; exact absurd f0 (nb jt),
+    fun x y lo _ hb => by
+      rcases OLD x lo with e | ⟨b0, jt, v, -, -, e2, -, -, f2, -, -, nh⟩
+      · exact Or.inl (byp_congr e hb)
+      · have ev := byp_tgt hb e2
+        change v = y at ev
+        subst ev; exact Or.inr ⟨f2, nh⟩,
+    GR,
+    fun hbg hx => ⟨fun o o1 lo => by
+      rcases Nat.lt_or_ge o g.bo with h | h
+      · exact BL o (hx.1 o o1 h)
+      · exact FU o h lo, CE hbg hx.2⟩,
+    fun x b lo nt e => by
+      rcases OLD x lo with e' | ⟨b0, jt, v, -, -, -, -, -, -, -, h, -⟩
+      · exact ⟨b, [], by rw [e']; exact e, rfl, rfl, rfl⟩
+      · exact absurd h nt,
+    fun x ⟨k, b, hk, e, j, hj, hx⟩ => by
+      rcases OLD k hk with e' | ⟨b0, jt, v, e0, -, e2, hne, -⟩
+      · exact ⟨k, b, by omega, by rw [e']; exact e, j, hj, hx⟩
+      · rw [e] at e0; cases e0
+        obtain ⟨w, -, w2, -, w4⟩ := X.site k b (by omega) (by rw [← S0.bl, B2]; exact e)
+          fun h => hne (by rw [h, e])
+        exact ⟨w, _, w2, w4, j, hj, hx⟩,
+    ARG, RK,
+    fun _ hbg => by
+      obtain ⟨T3', -, -, S⟩ := sr_forkL e3 B2 (by omega) hbg.tb d2 (fun e he => (Lb e he).2.2.1) hth
+      exact oldF_of_simR S (fun u h => h.1) T3' (by omega) BL FU⟩
+  have nT3 : ∀ o, g.bo ≤ o → o ≤ g2.bo → ¬ HasT g3 o := fun o h1 h2 h =>
+    (T3 o h).elim (nT o h1) (by omega)
+  exact Ret.pure ⟨π1, l0, l1, g.bo, g1.bo, g2.bo, rfl, ⟨U, fun o ho => w3.agree o (by omega)⟩, d3.trans d2, L0, L1,
+    ⟨_, N.kid0, _, rfl, rfl⟩, by rw [bo1]; exact ⟨_, N.kid1, _, rfl, rfl⟩, FU _ (by omega) (by omega),
+    nT3 _ (by omega) (Nat.le_refl _), nT3 _ (Nat.le_refl _) (by omega), nT3 _ (by omega) (by omega),
+    by omega, by omega, by omega, by omega, by omega, by omega, Nat.le_refl _, by omega, by omega⟩
 
 /-- **Phase F of `%6` under `%next`**: `+fork`, the branches, `+sect`, the test into the branch
 block.  Over a lift and `+lazy-shut` (track W11: `CM` and `CMS`). -/

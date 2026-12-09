@@ -32,8 +32,7 @@ the BLOCKS of its labels, stated here once for every `S` and `Map`:
   keeps it but `+oo`, so `+fork` runs on `Up g g' NoG` between `+oo` and the fill (`Up.weak`,
   `Up.cond`).  `Rch` (reached through passed blocks), `NoIn` (no passed block hops to a label),
   **`ends_put`** (one block written: the chains end when the new block's target does not reach
-  its label), `rch_noin`, `rch_nothop`, `ends_sub`, `noin_put`, `gx_sub`, **`gx_emit`**,
-  **`rch_frame`** (a re-pointed old block reaches no label made since that has no block).
+  its label), `rch_noin`, `ends_sub`, `noin_put`, `gx_sub`, **`gx_emit`**.
 * `lookPath_some` (no condition), `sureRequireLook_some` (no look at axis `0`).
 * `kernLoop_ret`: `+kern-need` returns when the source register is not in the need and both are
   below the counter (its asserts `?< =(r d)`).
@@ -952,11 +951,6 @@ theorem rch_noin {bl : Map Blob} {t h : Nat} (hn : NoIn bl h) (ne : t ≠ h) : �
       · exact ih e yh
   exact H t h r rfl ne
 
-theorem rch_nothop {bl : Map Blob} {t h : Nat} (hn : NotHop bl t) (ne : t ≠ h) : ¬ Rch bl t h := fun r => by
-  cases r with
-  | refl => exact ne rfl
-  | step hb _ => exact hn.not_byp hb
-
 /-- A graph with fewer passed hops ends. -/
 theorem ends_sub {bl bl' : Map Blob} (h : ∀ x y, Byp bl' x y → Byp bl x y) (he : ChainsEnd bl) : ChainsEnd bl' := fun x => by
   have hx := he x
@@ -1004,14 +998,6 @@ theorem byp_tgt {bl : Map Blob} {o t : Nat} {par : List Nat} {body : List Pole} 
   rw [e] at ej
   cases ej
   exact hj
-
-/-- What a passed block is. -/
-theorem byp_get {bl : Map Blob} {o t : Nat} {b : Blob} (h : Byp bl o t) (e : HoonMap.get bl o = some b) :
-    b.par = [] ∧ b.body = [] ∧ ∃ j, b.fin = Termin.hop j ∧ j.there = t := by
-  obtain ⟨j, ej, hj⟩ := h
-  rw [e] at ej
-  cases ej
-  exact ⟨rfl, rfl, j, rfl, hj⟩
 
 theorem byp_of {bl : Map Blob} {o : Nat} {b : Blob} {j : Jmp} (e : HoonMap.get bl o = some b) (hp : b.par = [])
     (hb : b.body = []) (hf : b.fin = Termin.hop j) : Byp bl o j.there := by
@@ -1387,31 +1373,6 @@ theorem Up.body {g g' : Gen Map} (hd : g'.drop = g.drop) (hre : g.re ≤ g'.re) 
     fun _ _ => OldF.of_fin hbo fun x b _ e => by
       obtain ⟨b', e', -, f', -⟩ := hs x b e
       exact ⟨b', e', f'⟩⟩
-
-/-- **What a re-pointed old block reaches**: in a later state, a passed block that was there hops
-to a label that reaches no label made since that has no block (the chain stays among the old labels
-or stops at a block that does not end in a `%hop`), when no old label got a block. -/
-theorem rch_frame {g g' : Gen Map} (u : Up g g' P) (hbg : BG g) (holes : ∀ x, x < g.bo → ¬ HasB g x → ¬ HasB g' x)
-    {a t h : Nat} (la : a < g.bo) (ha : HasB g a) (hat : Byp g'.blocks a t) (hh : g.bo ≤ h) (nh : ¬ HasB g' h) :
-    ¬ Rch g'.blocks t h := fun r => by
-  have old : ∀ x y, x < g.bo → HasB g x → Byp g'.blocks x y → y < g.bo ∨ NotHop g'.blocks y := fun x y lx hx hy => by
-    rcases u.byp x y lx hx hy with h' | h'
-    · obtain ⟨j, ej, hj⟩ := h'
-      have := ((hbg.blk x _ ej).2.2.2 j (by simp [finTs, finJumps])).2.1
-      exact Or.inl (by omega)
-    · exact Or.inr h'.2
-  have key : ∀ b z, Rch g'.blocks b z → (b < g.bo ∨ NotHop g'.blocks b) → (z < g.bo ∨ NotHop g'.blocks z) := by
-    intro b z r
-    induction r with
-    | refl x => exact fun h => h
-    | @step x y z hb _ ih =>
-      intro hx
-      rcases hx with hx | hx
-      · exact ih (old x y hx (Classical.byContradiction fun hn => holes x hx hn hb.hasB) hb)
-      · exact absurd hb hx.not_byp
-  rcases key t h r (old a t la ha hat) with h' | h'
-  · omega
-  · exact nh h'.hasB
 
 end UpGen
 
