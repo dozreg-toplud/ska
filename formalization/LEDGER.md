@@ -1935,6 +1935,27 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `kpa_forkL` FROM THE EXACT SPEC OF `+fork`'S LOOP; THE `QuietSteps` WALKS INSTANCES OF THE WALKS WITH A POST (track M30,
+  2026-12-09 afternoon, Opus, continues M27; `reports-2026-12-09b/track-M30.md`; 1a2717e9).  Changed statements: only
+  the spec's (`FkY` gains `ownE`, the owner of a moved body is an entry; `FkFront` carries `E (ρ o)`; `forkLoop_specX`,
+  `forkForks_specX`, `forkBonds_specX`, `fkSureX`); their other caller `sr_forkL` compiles unchanged; `kpa_forkL`,
+  `forkLoop_spec`, `forkL_spec`, the ten `qs_` walks unchanged.  `qs_goodSteps`: a `QuietSteps` predicate paired with
+  every run's post is a `GoodSteps` instance at `G = True` (no law changed: `QuietSteps.bind` covers every `a`); the
+  `qs_` walks are one-liners, the Quiet section of `ArmWalkNeed` deleted.  `invA_moved` (`KPA.same` for `+fork`):
+  `kpa_forkL` sorts the final blocks by `FkY.old`, `NodeX` and `PutX`; the mutual `kpa_forkLoop/Forks/Bonds`,
+  `KPA.insertHop'`, `KPA.copyTag'` deleted.  NOT done: `forkForks_ret` (629-line closure) needs eight more spec facts
+  (a role map, the island chain, exact tags, ...): about 680 new against 654 old alone; exact tags do not make `rg_`
+  or `fs_` projections (neither reads a tag).  `lemmas/` -124.
+- TWO MORE `CrInv` THEOREMS INSTANCES; A GUARDED SOFT BUNDLE; THE LAST `%6`/`%2` RESTATEMENTS GONE (track M31, 2026-12-09
+  afternoon, Opus, continues M28; `reports-2026-12-09b/track-M31.md`; 6e99efca).  `stmt_global`: 56,965 same, 3 changed
+  (`as_crashNeedS`, `as_sureNoneS`, `as_sureLoopS` gain the guard; used only in their family), 4 moved.  `comp_run_n4C`,
+  `comp_run_n3C` are `linkM_four`/`linkM_three` at `crInv_gInv` (232 -> 27).  `SoftStepsG A Q P` (the ask guarded by
+  `A ned`): `kcsOA_crashNeedS`, `kcsOA_medeLoopS`, `kcsT_sureNoneS`, `kcsT_sureLoopS` instances (whole files -4); the other
+  373 lines of guarded walks need a bind with a post on the step's result (`look`), a guard on the source register
+  (`src`) or a relation of two needs (`pair`).  `comp_run_n2` and the four R restatements removed with 5 audit rows,
+  `res_n6_nlR`'s row added (the audit prints the same facts).  `cr6s_s01` an instance of `cr6_s01_step`.  The five
+  `CrInv` theorems left stay for reasons: `CrCopyOk` is weaker than `CopyH`, `CrRes` stronger than `GRes`, `Cr2Parts`
+  covers fewer goals than `PartM`.  `lemmas/` -285.
 - ONE SPEC OF `+sect` WITH NO PREMISE; TWENTY `+sect` LEMMAS READ OFF IT (track M26, 2026-12-09 midday, Opus, M18's method;
   `reports-2026-12-09b/track-M26.md`; 92e1f744).  No statement changed (`stmt_cmp`: 21 rewritten theorems `same`).
   `Ska/SectSpec.lean`: `sectThread_spec` gives `SectThr`, every block exact (the join gets the fresh registers as new
