@@ -107,16 +107,6 @@ theorem runLCM_n2_noneNG {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {goal 
   obtain ⟨nexS, g6, h6, h⟩ := bind_some h
   exact ⟨nex0, g1, out, pro, g2, o, g3, nexF, g4, nexF', g5, nexS, g6, h1, h2, h3, h4, h5, h6, h⟩
 
-/-- `runLC_cons_done` (`CompConsCallTop.lean`) for `runLCMR env false`. -/
-theorem runLCM_cons_doneNG (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (region : List Nat) :
-    (runLCMR env false sup (Nomm.cons p q) CGoalL.done region : CM Map (NextL S)) = (do
-      let r ← re
-      let o ← emit ⟨[], [], Termin.don r⟩
-      runLCMR env false sup (Nomm.cons p q) (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLCMR
-  rfl
-
 end
-
 end Compiler
 end Formalization

@@ -39,6 +39,10 @@ structure YOk (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest 
   soft : ∀ {x y : GenRest}, x.NoSoft → Y x y → y.NoSoft
   pres : ∀ {x y : GenRest} {mono sup : Noun}, X x mono sup → Y x y → X y mono sup
 
+/-- `YOk` gives `YOkM` at `MT` (moved here from `CompRunSt.lean` by track M15). -/
+theorem yOkM_T {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOk X Y) : YOkM MT X Y :=
+  ⟨h.refl, h.trans, h.pres, fun _ hx hy => h.soft hx hy, fun _ hy => hy, fun _ hX => hX⟩
+
 /-- Every entry of the map noun `N` is an entry of `N'` with the same value. -/
 def MapSub (N N' : Noun) : Prop :=
   ∀ k u, getF mugF k N = some (C (A 0) u) → getF mugF k N' = some (C (A 0) u)

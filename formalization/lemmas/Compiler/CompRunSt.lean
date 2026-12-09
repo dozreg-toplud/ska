@@ -10,7 +10,9 @@ from a rest whose `soft` is the noun of the model's soft map.  A case of `+run` 
 itself read `soft.gen` (a hint, `%7`, the constant `%mean`) has the same proof in both.  So such
 a case is stated ONCE, against a `RunSt`:
 
-(`RunSt`, `RunSt.lift`, `MT`, `lift_T` are defined in `CompRunStDef.lean` since track K19.)
+(`RunSt`, `RunSt.lift`, `MT`, `lift_T` are defined in `CompRunStDef.lean` since track K19; `LinkM`,
+`linkM_congr`, `YOkM`, `YOkM.step` in `CompRunStTen.lean` and `yOkM_T` in `CompRunTBase.lean` since
+track M15, so that the case `%10` is stated once under its first copy.)
 
 * `RunSt`: the state type `σ` of a model with its `Gen` (`g`, `up`), what the link asks of the
   rest at a state (`pre`) and the rest it gives back at the final state (`out`);
@@ -26,46 +28,10 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
-/-- **The run link against a model with the state `M`.** -/
-def LinkM (M : RunSt) (R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)) (ctx : Noun)
-    (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) (n : Nomm) (goal : CGoalL CSet)
-    (region : List Nat) (s : M.σ) : Prop :=
-  ∀ (x : GenRest) (mono sup : Noun), M.pre s x → X x mono sup → ∃ x', Y x x' ∧
-    nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup (compCore (M.g s) x ctx)) crDol
-      = (R n goal region s).map fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x'))
-
 theorem linkM_T {ctx : Noun} {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
     {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
     {region : List Nat} {g : Gen (TreapMap mugF)} :
     LinkM MT R ctx X Y n goal region g ↔ CompRunAtXT R ctx X Y n goal region g := Iff.rfl
-
-/-- The link depends on the model only at its state. -/
-theorem linkM_congr {M : RunSt} {ctx : Noun} {R R' : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
-    {region : List Nat} {s : M.σ} (he : R n goal region s = R' n goal region s)
-    (h : LinkM M R ctx X Y n goal region s) : LinkM M R' ctx X Y n goal region s := by
-  intro x mono sup hs hX
-  obtain ⟨x', hy, hr⟩ := h x mono sup hs hX
-  exact ⟨x', hy, by rw [hr, he]⟩
-
-/-- **What the threading asks of `X` and `Y` at the state `M`**: `YOk` at `MT`, `YOkS` at `MS`. -/
-structure YOkM (M : RunSt) (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) : Prop where
-  refl : ∀ x, Y x x
-  trans : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z
-  pres : ∀ {x y : GenRest} {mono sup : Noun}, X x mono sup → Y x y → X y mono sup
-  keep : ∀ {s : M.σ} {x y : GenRest} (s' : M.σ), M.pre s x → Y x y → M.pre s' (M.out s' y)
-  outY : ∀ {x y : GenRest} (s : M.σ), Y x y → Y x (M.out s y)
-  outX : ∀ {x : GenRest} {mono sup : Noun} (s : M.σ), X x mono sup → X (M.out s x) mono sup
-
-theorem yOkM_T {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOk X Y) : YOkM MT X Y :=
-  ⟨h.refl, h.trans, h.pres, fun _ hx hy => h.soft hx hy, fun _ hy => hy, fun _ hX => hX⟩
-
-/-- After a sub-run that left the state `s'` and the rest `y`: the rest the next step starts from
-is `M.out s' y`, which `pre` and `X` admit and `Y` relates to the start. -/
-theorem YOkM.step {M : RunSt} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkM M X Y)
-    {s : M.σ} {x y : GenRest} {mono sup : Noun} (s' : M.σ) (hx : M.pre s x) (hX : X x mono sup) (hy : Y x y) :
-    M.pre s' (M.out s' y) ∧ X (M.out s' y) mono sup ∧ Y x (M.out s' y) :=
-  ⟨h.keep s' hx hy, h.outX s' (h.pres hX hy), h.outY s' hy⟩
 
 end Compiler
 end Formalization

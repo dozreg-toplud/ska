@@ -223,30 +223,39 @@ def head(imports, doc):
             'set_option linter.unusedVariables false\n\n'
             'variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}\n\n')
 
+LEAFT = [('crx_of_linkM <| linkT_four yOkM_eq', 'linkT_four (yOkM_T hYk)'),
+         ('crx_of_linkM <| linkT_three yOkM_eq', 'linkT_three (yOkM_T hYk)'),
+         ('(fun goal g hi => linkM_of_crx (hp goal g hi))', 'hp')]
 gen('CompRunTLeaf.lean',
     head(['lemmas.Compiler.CompRunTBase', 'lemmas.Compiler.CompRunRLeaf'],
          '# `%3`, `%4` of `+run` with the rest threaded (copies of `CompRunRLeaf.lean`)'),
-    [('CompRunRLeaf.lean', ['hp_toLR', 'comp_run_n4CR', 'comp_run_n3CR', 'comp_run_n4_nextR', 'comp_run_n4LR',
-                            'comp_run_n3_nextR', 'comp_run_n3LR'], [])],
-    {'hyk': 7, 'intro': 4, 'link': 16, 'obtain': 12, 'refine': 20, 'term': 1})
+    [('CompRunRLeaf.lean', ['comp_run_n4LR', 'comp_run_n3LR'], LEAFT)],
+    {'hyk': 2, 'link': 4, 'pre:(fun goal g hi => linkM_of_crx': 2, 'pre:crx_of_linkM <| linkT_four yOk': 1,
+     'pre:crx_of_linkM <| linkT_three yO': 1, 'term': 2})
 
+CONST = [('crx_of_linkM <| linkT_cons yOkM_eq', 'linkT_cons (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTCons.lean',
     head(['lemmas.Compiler.CompRunTLeaf', 'lemmas.Compiler.CompRunRCons'],
          '# The cons of `+run` with the rest threaded (copies of `CompRunRCons.lean`)'),
-    [('CompRunRCons.lean', ['crc_ntailLR', 'crc_nextLR', 'crc_pickLR', 'comp_run_consLR'], [])],
-    {'exact': 1, 'exconcl': 3, 'hyk': 4, 'intro': 1, 'link': 3, 'obtain': 6, 'part': 6, 'refine': 12})
+    [('CompRunRCons.lean', ['comp_run_consLR'], CONST)],
+    {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_cons yOk': 1, 'term': 1})
 
+FIVET = [('crx_of_linkM <| linkT_five yOkM_eq', 'linkT_five (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTFive.lean',
     head(['lemmas.Compiler.CompRunTCons', 'lemmas.Compiler.CompRunRFive'],
          '# `%5` and the indirect `%2` of `+run` with the rest threaded (copies of `CompRunRFive.lean`)'),
-    [('CompRunRFive.lean', ['cr5_tailLR', 'comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], [])],
-    {'exconcl': 3, 'hyk': 5, 'intro': 2, 'link': 6, 'obtain': 7, 'part': 6, 'refine': 14})
+    [('CompRunRFive.lean', ['comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], FIVET)],
+    {'exconcl': 2, 'hyk': 4, 'intro': 1, 'link': 4, 'obtain': 4, 'part': 6, 'pre:.ofX ': 2,
+     'pre:crx_of_linkM <| linkT_five yOk': 1, 'refine': 8, 'term': 1})
 
+# Track M15: `comp_run_n10LR` is an instance of `linkT_ten` (`CompRunStTen.lean`); threaded, the same
+# instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts by `PartM.ofT`.
+TENT = [('crx_of_linkM <| linkT_ten yOkM_eq', 'linkT_ten (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTTen.lean',
     head(['lemmas.Compiler.CompRunTFive', 'lemmas.Compiler.CompRunRTen'],
          '# `%10` of `+run` with the rest threaded (copies of `CompRunRTen.lean`)'),
-    [('CompRunRTen.lean', ['cr10_tailLR', 'comp_run_n10LR'], [])],
-    {'exconcl': 1, 'hyk': 2, 'intro': 1, 'link': 3, 'obtain': 3, 'part': 2, 'refine': 8})
+    [('CompRunRTen.lean', ['comp_run_n10LR'], TENT)],
+    {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_ten yOkM': 1, 'term': 1})
 
 # %6: the continuations of the pill's steps (`hK`, `hRe`) conclude `∃ x'`; the
 # continuation of `+cond-between` and the branches (`cr6s_midR`, `cr6f_midR`)

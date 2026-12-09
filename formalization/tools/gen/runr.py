@@ -165,38 +165,51 @@ N7 = [('(hq : CompRunAtR (runLC env (some p)) ctx q goal region g)',
        '{Xq : GenRest → Noun → Noun → Prop}\n    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)\n'
        '    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))'),
       ('hq x mono (C (A 0) p.toNoun) hx', 'hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)')]
+# `%3`, `%4` are ONE instance each of `linkT_three`, `linkT_four` (`CompRunStLeaf.lean`); the copy swaps
+# the bridges for the `CompRunAtX` ones (`crx_of_linkM`, `linkM_of_crx`)
+LEAFX = [('crR_of_linkM <| linkT_', 'crx_of_linkM <| linkT_'), ('linkM_of_crR (hp goal g hi)', 'linkM_of_crx (hp goal g hi)')]
 gen('CompRunRLeaf.lean',
     head(['lemmas.Compiler.CompRunRRes'],
          '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunCall.lean`, `CompRunLeafL.lean`)'),
-    [('CompRunLeafL.lean', ['hp_toL'], []),
-     ('CompRunCall.lean', ['comp_run_n4C', 'comp_run_n3C'], []),
-     ('CompRunCall.lean', ['comp_run_n7C'], N7),
-     ('CompRunLeafL.lean', ['comp_run_n4_next', 'comp_run_n4L', 'comp_run_n3_next', 'comp_run_n3L'], [])],
-    {'app': 13, 'intro': 5, 'linkR': 18, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'runenv': 8, 'runsimp': 23})
+    [('CompRunCall.lean', ['comp_run_n7C'], N7),
+     ('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
+    {'app': 1, 'intro': 1, 'linkR': 6, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:crR_of_linkM <| linkT_': 2, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 4, 'runsimp': 7})
 
 # --- cons -------------------------------------------------------------------
+# the cons is ONE instance of `linkT_cons` (`CompRunStTen.lean`); the copy swaps the
+# bridge and the parts for the `CompRunAtX` ones (`crx_of_linkM`, `PartM.ofX`)
+CONSX = [('crR_of_linkM <| linkT_cons', 'crx_of_linkM <| linkT_cons'),
+         ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRCons.lean',
     head(['lemmas.Compiler.CompRunRLeaf'],
          '# The cons of `+run` against `runLCM env true` (copies of `CompRunConsL.lean`)'),
-    [('CompRunConsL.lean', ['crc_ntailL', 'runLC_cons_next', 'runLC_cons_pick', 'crc_nextL', 'crc_pickL',
-                            'comp_run_consL'], [])],
-    {'app': 4, 'auto': 3, 'comppast': 3, 'consdone': 1, 'hpn': 2, 'intro': 1, 'linkR': 3, 'ndone': 1, 'ndpair': 3, 'partL': 6, 'pastL': 11, 'pastcod': 2, 'runenv': 18, 'runsimp': 2})
+    [('CompRunConsL.lean', ['comp_run_consL'], CONSX)],
+    {'linkR': 1, 'partL': 2, 'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_cons': 1, 'runenv': 1, 'runsimp': 1})
 
 # --- %5 and the indirect %2 ----------------------------------------------------
+# `%5` is ONE instance of `linkT_five` (`CompRunFiveL.lean`, the generic `linkM_five` in
+# `CompRunStFiveL.lean`); the copy swaps the bridge and the parts for the `CompRunAtX` ones
+FIVEX = [('crR_of_linkM <| linkT_five', 'crx_of_linkM <| linkT_five'),
+         ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRFive.lean',
     head(['lemmas.Compiler.CompRunRCons'],
          '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`)'),
-    [('CompRunFiveL.lean', ['cr5_tailL', 'cr5_modelL', 'comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL',
-                            'comp_run_n2L'],
-      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')])],
-    {'app': 4, 'auto': 3, 'comppast': 2, 'hpn': 2, 'intro': 2, 'linkR': 6, 'ndone': 1, 'ndpair': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 9, 'pastcod': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1, 'runenv': 20, 'runsimp': 2})
+    [('CompRunFiveL.lean', ['comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL', 'comp_run_n2L'],
+      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')] + FIVEX)],
+    {'app': 2, 'auto': 2, 'comppast': 1, 'hpn': 1, 'intro': 1, 'linkR': 4, 'ndone': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 5,
+     'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1,
+     'runenv': 11, 'runsimp': 2})
 
 # --- %10 --------------------------------------------------------------------
+# Track M15: `comp_run_n10L` is an instance of `linkT_ten` (`CompRunStTen.lean`, the case stated once);
+# its copy here is the same instance at `CompRunAtX` (`crx_of_linkM`, `PartM.ofX`, `CompRunRBase.lean`).
+TENX = [('crR_of_linkM <| linkT_ten', 'crx_of_linkM <| linkT_ten'),
+        ('(V.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX V.link V.res V.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRTen.lean',
     head(['lemmas.Compiler.CompRunRFive'],
          '# `%10` of `+run` against `runLCM env true` (copies of `CompRunTenL.lean`)'),
-    [('CompRunTenL.lean', ['cr10_tailL', 'runLC_n10', 'comp_run_n10L'], [])],
-    {'app': 2, 'auto': 1, 'comppast': 2, 'hpn': 2, 'intro': 1, 'linkR': 3, 'ndpair': 2, 'partL': 2, 'pastL': 10, 'pastcod': 1, 'runenv': 10, 'runsimp': 1})
+    [('CompRunTenL.lean', ['runLC_n10', 'comp_run_n10L'], TENX)],
+    {'linkR': 1, 'partL': 2, 'pre:(V.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_ten': 1, 'runenv': 4, 'runsimp': 1})
 
 # --- +hinted and +past with the code table ----------------------------------------
 def hd_case(c):

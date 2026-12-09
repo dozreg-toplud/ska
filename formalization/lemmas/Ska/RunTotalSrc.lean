@@ -347,41 +347,17 @@ variable {I : GenSf Map → Prop} {Q : Nat → Sure S → Prop} {ned : Need} {le
   (hf : ∀ o s, Q o s → KCS I (coerceLazyS ned o s less : CMS Map Unit))
 include hf
 
-mutual
 /-- **`+coerce-lazy` keeps an invariant its node step keeps at every node meeting `Q` at its label**
 (the root and every entry of the tree).  Track C9b: generalized from the body frame (`F o`, the
-instance in `frB_coerceLazyLS`) to any invariant and any labelled node predicate. -/
+instance in `frB_coerceLazyLS`) to any invariant and any labelled node predicate; since track M21 an instance of
+`as_coerceLazyLS` (`Ska/ArmWalkSoft.lean`). -/
 theorem kcsB_coerceLazyLS :
     ∀ (o : Nat) (l : Lazy S), Q o l.sure → (∀ e ∈ entries l, Q e.1 e.2.sure) →
-    KCS I (coerceLazyLS ned less o l : CMS Map Unit)
-  | o, mk s f b, ho, he => by
-    unfold coerceLazyLS
-    exact KCS.bind' (hf o s ho) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcsB_coerceBondsS b fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inl h))
-        fun _ => kcsB_coerceForksS f fun e h => he e (by simp only [entries, List.mem_append]; exact Or.inr h))
-
-theorem kcsB_coerceBondsS :
-    ∀ (b : List (Nat × Lazy S)), (∀ e ∈ bondEntries b, Q e.1 e.2.sure) →
-    KCS I (coerceBondsS ned less b : CMS Map Unit)
-  | [], _ => by unfold coerceBondsS; exact KCS.pure' _
-  | (o, l) :: rest, h => by
-    unfold coerceBondsS
-    exact KCS.bind' (kcsB_coerceLazyLS o l (h (o, l) (by simp [bondEntries]))
-      fun e he => h e (by simp [bondEntries, he])) fun _ =>
-      kcsB_coerceBondsS rest fun e he => h e (by simp [bondEntries, he])
-
-theorem kcsB_coerceForksS :
-    ∀ (f : List (ForkE S)), (∀ e ∈ forkEntries f, Q e.1 e.2.sure) →
-    KCS I (coerceForksS ned less f : CMS Map Unit)
-  | [], _ => by unfold coerceForksS; exact KCS.pure' _
-  | ((oy, y), (on, n)) :: rest, h => by
-    unfold coerceForksS
-    exact KCS.bind' (kcsB_coerceLazyLS oy y (h (oy, y) (by simp [forkEntries]))
-      fun e he => h e (by simp [forkEntries, he])) fun _ =>
-      KCS.bind' (kcsB_coerceLazyLS on n (h (on, n) (by simp [forkEntries]))
-        fun e he => h e (by simp [forkEntries, he])) fun _ =>
-        kcsB_coerceForksS rest fun e he => h e (by simp [forkEntries, he])
-end
+    KCS I (coerceLazyLS ned less o l : CMS Map Unit) := fun o l ho he =>
+  as_coerceLazyLS kcs_bindSteps o l fun e h => by
+    rcases List.mem_cons.mp h with rfl | h
+    · exact hf _ _ ho
+    · exact hf _ _ (he e h)
 
 end WalkAt
 
