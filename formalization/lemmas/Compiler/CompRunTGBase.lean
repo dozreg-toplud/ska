@@ -404,28 +404,6 @@ theorem res_n10RG {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {r
     · exact Or.inl (by omega)
   · exact Or.inl (by omega)
 
-theorem runLC_cons_nextRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (laz : Lazy CSet) (th : Jmp)
-    (region : List Nat) :
-    (runLCMR env true msup (Nomm.cons p q) (CGoalL.next laz th) region : CM (TreapMap mugF) (NextL CSet)) = (do
-      let (hed, tel, o) ← splitL ⟨laz, th⟩
-      let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-      let nex2 ← runLCMR env true msup q (CGoalL.next tel nexh.th) region
-      let nex2 ← pastL env.cod nex2 p region
-      let nex1 ← runLCMR env true msup p (CGoalL.next nexh.laz nex2.th) region
-      copyL nex1 nex2.laz) := by
-  conv => lhs; unfold runLCMR
-  rfl
-
-theorem runLC_cons_pickRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (z o : Jmp) (region : List Nat) :
-    (runLCMR env true msup (Nomm.cons p q) (CGoalL.pick z o) region : CM (TreapMap mugF) (NextL CSet)) = (do
-      let o ← emit ⟨[], [], Termin.bom Option.none⟩
-      let nex2 ← runLCMR env true msup q (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o)) region
-      let nex2 ← pastL env.cod nex2 p region
-      let nex1 ← runLCMR env true msup p (CGoalL.next (Lazy.ofSure Sure.bunt) nex2.th) region
-      copyL nex1 nex2.laz) := by
-  conv => lhs; unfold runLCMR
-  rfl
-
 /-- The model of `%5` against `runLCMR` on a lazy goal. -/
 theorem cr5_modelLRG (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) :

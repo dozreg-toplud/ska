@@ -230,11 +230,12 @@ gen('CompRunTLeaf.lean',
                             'comp_run_n3_nextR', 'comp_run_n3LR'], [])],
     {'hyk': 7, 'intro': 4, 'link': 16, 'obtain': 12, 'refine': 20, 'term': 1})
 
+CONST = [('crx_of_linkM <| linkT_cons yOkM_eq', 'linkT_cons (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTCons.lean',
     head(['lemmas.Compiler.CompRunTLeaf', 'lemmas.Compiler.CompRunRCons'],
          '# The cons of `+run` with the rest threaded (copies of `CompRunRCons.lean`)'),
-    [('CompRunRCons.lean', ['crc_ntailLR', 'crc_nextLR', 'crc_pickLR', 'comp_run_consLR'], [])],
-    {'exact': 1, 'exconcl': 3, 'hyk': 4, 'intro': 1, 'link': 3, 'obtain': 6, 'part': 6, 'refine': 12})
+    [('CompRunRCons.lean', ['comp_run_consLR'], CONST)],
+    {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_cons yOk': 1, 'term': 1})
 
 gen('CompRunTFive.lean',
     head(['lemmas.Compiler.CompRunTCons', 'lemmas.Compiler.CompRunRFive'],

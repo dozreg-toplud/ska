@@ -39,23 +39,6 @@ theorem runLC_n10 (env : CallEnv) (msup : Option Nomm) (a : Nat) (v q : Nomm) (g
       copyL nexQ nexD.laz) := by
   conv => lhs; unfold runLC
 
-/-- The link with `Y = (· = ·)` and the rest predicate `True` is `CompRunAtR`. -/
-theorem crR_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
-    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
-    (h : LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g) : CompRunAtR R ctx n goal region g := by
-  intro x mono sup hx
-  obtain ⟨_, rfl, e⟩ := h x mono sup hx trivial
-  exact e
-
-/-- **A part of the plain class is a part on `MT`** (the rest predicate `True`, `Y = (· = ·)`;
-`+past` over a nomm with no direct call is `pastL env.cod`). -/
-theorem PartL.partM (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod) {env : CallEnv}
-    {msup : Option Nomm} {n : Nomm} {region : List Nat} (P : PartL env msup ctx n region) :
-    PartM MT (runLC env msup n) ctx env.cod (fun _ _ _ => True) (· = ·) n region :=
-  .ofT (fun goal g hi x mono sup hx _ => ⟨x, rfl, P.link goal g hi x mono sup hx⟩) P.res fun x g nex region => by
-    rw [pastL_cod (hinted_nd env.cod P.nd).1]
-    exact comp_past h7 hcode x g nex n region (hinted_nd env.cod P.nd).2
-
 /-- **The case `%10` of `+run` on every goal with the invariant**, for an
 axis not `0`, `v` and `q` of the plain class (`PartL`): the instance of
 `linkT_ten` at the model and its equation `runLC_n10`. -/

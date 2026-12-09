@@ -175,12 +175,15 @@ gen('CompRunRLeaf.lean',
     {'app': 13, 'intro': 5, 'linkR': 18, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'runenv': 8, 'runsimp': 23})
 
 # --- cons -------------------------------------------------------------------
+# the cons is ONE instance of `linkT_cons` (`CompRunStTen.lean`); the copy swaps the
+# bridge and the parts for the `CompRunAtX` ones (`crx_of_linkM`, `PartM.ofX`)
+CONSX = [('crR_of_linkM <| linkT_cons', 'crx_of_linkM <| linkT_cons'),
+         ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
 gen('CompRunRCons.lean',
     head(['lemmas.Compiler.CompRunRLeaf'],
          '# The cons of `+run` against `runLCM env true` (copies of `CompRunConsL.lean`)'),
-    [('CompRunConsL.lean', ['crc_ntailL', 'runLC_cons_next', 'runLC_cons_pick', 'crc_nextL', 'crc_pickL',
-                            'comp_run_consL'], [])],
-    {'app': 4, 'auto': 3, 'comppast': 3, 'consdone': 1, 'hpn': 2, 'intro': 1, 'linkR': 3, 'ndone': 1, 'ndpair': 3, 'partL': 6, 'pastL': 11, 'pastcod': 2, 'runenv': 18, 'runsimp': 2})
+    [('CompRunConsL.lean', ['comp_run_consL'], CONSX)],
+    {'linkR': 1, 'partL': 2, 'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_cons': 1, 'runenv': 1, 'runsimp': 1})
 
 # --- %5 and the indirect %2 ----------------------------------------------------
 gen('CompRunRFive.lean',
