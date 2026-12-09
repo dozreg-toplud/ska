@@ -1935,6 +1935,19 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- ONE FULL FUNCTIONAL SPEC OF `+fork`'S LOOP (`Ska/ForkSpec.lean`); FOUR WALKS DERIVED FROM IT, 1,237 -> 165 LINES (track
+  M18, 2026-12-09 night, Opus; `reports-2026-12-09b/track-M18.md`; 6fc4a763).  NO premise deleted, no statement changed.
+  `forkLoop_spec` (`forkForks_spec`, `forkBonds_spec`) and `forkL_spec`, generic in `Map` and `S`, no family, no
+  premise: the counters grow by stated amounts (`re` by 2·regs + labels, `bo` by 1 + 5·labels), the returned trees are
+  copies (`LCopy`) with fresh, apart registers and labels (`FR`), nothing changes at `drop`; at `drop = false`, `FkX`
+  with an owner map `ρ`: every old block is the same or, at an entry, the old block with an empty hop to a new label it
+  owns; every new block is one of four puts (join, kid hop, `%brz`, moved body); new tags and `cond` keys come from the
+  owner; `JoinsAt` gives the join of every node.  Derived: `forkL_fkI` (542 -> 64), `forkL_tie` (336 -> 22),
+  `forkLoop_fresh` / `forkL_fresh` (172 -> 44), `fkl_spec` (162 -> 26), `Compiler.forkL_spec` (25 -> 9); the spec 850
+  lines; net on `lemmas/` -193.  NOT reached (2,262 lines): `rg_`, `fs_` (need the kid hop's arguments, exact labels, a
+  role per label), `sr_` (node identity), `ret` (totality: the spec assumes the run returned), `kpa_`, `fi_` (def-first,
+  not tried).  Verdict on PLAN-DESLOP 4.4: the families the spec reaches cost 0.07 to 0.26 of before (GO), but the spec
+  records new blocks by shape and owner only; M18's first recommendation: exact puts (node identity, kid arguments).
 - THE CONTRACTS `hK.rawMono` AND `hK.entryNary` EXECUTED ON REAL CODE: 0 DIFFERENCES; `inFragOnH_of_rest.hM` FALSE ON
   REAL CODE (track M13, 2026-12-09 night, Opus, test-only; `reports-2026-12-09b/track-M13.md`; harness: a copy of
   `tools/hoon/softrun.py` with modes `--raw`, `--raw-alt`, `--sum-raw` in `scratch-2026-12-09b/track-m13/`).  `RawMonoH`
