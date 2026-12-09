@@ -1975,6 +1975,17 @@ Hoon), each by an executed count.**
   not a projection.  Deslop pilot: the def-first `fork` field costs 0.98 of before (2,440 -> 2,389), floor 0.79 even
   with every walk line gone; M22's verdict stands.  `DFEndForkLoop` and `RawInvCLKURun` import `ForkSpec` now.
   `lemmas/` -70.
+- THE ORDER LEMMAS OF THE RUNS ARE INSTANCES OF ONE WALK PER RUN MODEL (track M56, 2026-12-09 noon, Opus, M50 rec 5,
+  deslop target 5 in small; `reports-2026-12-09b/track-M56.md`; 4e7fcbc5).  `walk_runLCX` (`Ska/RunWalkLC.lean`): one
+  induction over `runLCX env call hint` (the seven `CM` runs) for a predicate `P` on the computation closed under bind,
+  `pure` and a crash, with one obligation per helper (`re`, `emit`, `setTag`, `liftO`, `splitL`, `intoL`, `copyL`,
+  `medeL`, `collapseLazyAtomL`, `lazyShut`, the `%6` phases, the call law; `needOrdAllocRegs` and `kerf` at a `some`
+  hint).  `up_runLCAll` (every nomm, no class) is its instance; `up_runLC` and `up_runLC6` are one line each (their
+  `PlainOk` / `SixOk` premise was never needed).  `walk_run` (`Ska/RunWalk.lean`) does the same for the fork-free
+  `run` over `QuietSteps`: `up_run`, `kt_run`, `kc_run` one line each, 15 helpers only they used deleted, the tactic
+  `gen_upx` deleted.  Census of 113 whole-run inductions: only predicates on the computation (10 rows, 5 now
+  instances) fit a walk whose bind carries no middle fact; 65 rows are pre/post on the goal (`tag_all`, the `PartR*`
+  family: they need a Hoare walk), 17 two-run relations, 13 result posts, 8 on the soft run.  `lemmas/` -283.
 - `+fork-need`'S LOOP WALKED ONCE (track M53, 2026-12-09 morning, Opus, M49 recs 1 to 3;
   `reports-2026-12-09b/track-M53.md`; 560e1863 d53dbe2a).  `forkNeedGo_run` (`Ska/CompForkNeed.lean`, 30 lines, below
   `ForkSpec`): the run exists, its end state is EXACTLY `{ g with re := g.re + 2 * (flattenNeed ned).length }`, both
