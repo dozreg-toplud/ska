@@ -1935,6 +1935,46 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE HINT AND DIRECT TREES AT THE MODEL; `TInvA` OVER THE AVAILABILITY PREDICATE (track M40, 2026-12-09 evening, Opus,
+  M36's leftovers; `reports-2026-12-09b/track-M40.md`; 581a0419).  The H copies were not needed: track C's
+  constructors over any model (`XMd`) carry the hint inductions at `lcModMH env`, glued by the five-line `kindWU`;
+  `CompHintLSCons`, `CompDirectMLSCons`, `CompHintLSU` and `tools/gen/lokhu.py` gone, the H tree induction is the HU
+  one through `CallTreeH.toU` (`finishLUCH_contractCallTreeH` a one-line instance); `LOKSM.toF` stays (a dot-notation
+  user).  `coI_finish` shared by `finishLFX_prep` and `guardFinalF`.  `TInvA` takes `Av` (statements change only in the
+  `+alias` availability family; `TInvA (AvP bl G) bl G` is the old one): `alias_readsIn` reads one invariant at
+  `AvP ∧ UN`, `TInvU` and the six `tavU_*` gone (`OptLinkTotalAvail` 472 -> 199).  NOT done: `LoopRS` for `LoopR` (the
+  straight conjunct climbs into `Glue/`, gain at most 481).  `lemmas/` -1,039, generators -183.
+- `+collapse-lazy-atom`'S SPEC PAST BREAK-EVEN (track M39, 2026-12-09 evening, Opus, continues M33;
+  `reports-2026-12-09b/track-M39.md`; e9a7a823).  One statement weakened, by the brief: `collapseLazyAtomL_toL` drops
+  the unused `[HoonMapKeys Map]`; every other statement `same` (`stmt_cmp`).  `collapseSpecL`, `colWalk_cw` (was
+  `collapseGate_cw`), `colWalk_kill` with `defsOf_colOps`, `colOpsAt_reads` (were `collapseGate_step`,
+  `collapseWalk_prep`), `ga_collapse`, `collapseL_isSome`, `collapse_down` read off `collapse_spec` (509 -> 334 with
+  three new spec laws, `ColChain.apart` back).  The spec moved below `CompDown` (`CollapseSpec.lean` imports only
+  `CompLazyAgree`; six laws that need `entries`/`ProxyFor` in the new `Ska/CollapseSpecU.lean`).  The helper's net
+  from `3ac3a931` is now -44 (M33 +91, M39 -135).  Not projections: `raw_collapse` (an abstract `X` of the new map,
+  `HoonMap` has no extensionality), `collapseL_regLike`/`lazyReg` (state equality), `collapse_ok` (below the
+  definitions).  Soft records not done (a soft `ColWalk` ~150 lines against 200 of run facts).
+- ONE SPEC OF `+collapse-lazy-atom` WITH NO PREMISE; TEN LEMMAS READ OFF IT (track M33, 2026-12-09 afternoon, Opus, M26's
+  method; `reports-2026-12-09b/track-M33.md`; 41a329e0).  No statement changed (`stmt_cmp`: every replaced lemma
+  `same`).  `Ska/CollapseSpec.lean`: `collapse_spec` for `collapseLazyAtomL ⟨laz, th⟩ g = some (a, g')`, generic in
+  `Map` and `S`: `th.args = []`, and either the need is equivalent to `none` (`a = none`, `g' = g`) or
+  `+sure-require-look` made the need, `ColHead` gives `r`, `there` and the head state for each of the four shapes, and
+  unless dropping `ColWalk r there gH g' vs` holds with one exact record per visit (the look call, the source: `r` or a
+  proxy carrying the block's tag, the block exists; every block gets the exact `colOps` of its visits in front; `cond`
+  grows only by the proxies).  `collapsePre_spec`, `collapseL_this`, `keeps_`/`keepsA_collapseLazyAtom`,
+  `collapseL_none`, `wr_`, `frame_collapseL`, `collapseL_tag`, `cs_collapse` derived (1,061 -> 513).  Verdict: GO for
+  the shape (ratio 0.48), not yet for the lines: `lemmas/` +91 (the spec is 644 lines).  Lemmas proved by a combinator
+  calculus (`SC`, `GTrip`, `KP`) gain nothing; the soft version is not covered.
+- A RANK IN `+fork`'S SPEC; `rg_forkL` READ OFF THE END STATE (track M37, 2026-12-09 evening, Opus, continues M34;
+  `reports-2026-12-09b/track-M37.md`; 3a269d82).  Changed statements: only the spec's (`fkSureX` keeps the old blocks,
+  the three `_specX` gain a rank conjunct); `rg_forkL`, `rg_forkSure`, `rg_sect`, `forkLoop_spec`, `forkL_spec`,
+  `sr_forkL`, `kpa_forkL`, `fs_forkL`, `downParV_forkL`, `forkL_ret` unchanged.  `RkB`/`RkR`/`RkH`: every jump of a made
+  block falls in the rank ψ or is the owner's hop; in an entry's island the `%brz` at `z` has rank `4z + 3`, the kids
+  `4z + 2`, their join `4z + 1`, the moved label `4z` (label order is not a rank: a nested re-pointing allocates the
+  outer moved label first).  ψ is passed in and returned agreeing below the start.  One classification of the end
+  state's jumps (`JF`, four kinds of block) gives every fact of `rg_forkL`.  The walks `rg_forkLoop/Forks/Bonds`, the
+  island `Isl`, the `JReach` rank deleted (871 -> 205 lines, spec +240).  NOT done: `forkL_ret` (the 18-field `Up`
+  post; about 200 lines to gain at high risk).  `lemmas/` -440.
 - FOUR GENERATED FAMILIES STATED ONCE OVER THE RUN; THE STRONGER TEXT KEPT, THE WEAKER ITS INSTANCE (track M36, 2026-12-09
   afternoon, Opus, continues M32; `reports-2026-12-09b/track-M36.md`; 0ee8c20a).  No statement used outside its family
   changed.  The direct call's run lemmas over a run `R` whose `%2` is `callLM env true` (`hR` by `rfl` at `runLCM env

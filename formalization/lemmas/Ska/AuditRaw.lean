@@ -183,7 +183,6 @@ open Formalization SkaModel Raw
 #print axioms liveRun_n1
 #print axioms liveRun_n7
 #print axioms walkLazy_inv
-#print axioms walkLazy_prepD
 #print axioms colWalk_kill
 #print axioms liveK_walkR
 #print axioms liveC_emitG
