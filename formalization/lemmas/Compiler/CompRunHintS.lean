@@ -118,7 +118,7 @@ theorem runLCHR_n11s_ns (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
     (region : List Nat) :
     (runLCHR env snd mono sup (Nomm.n11s tag q body) goal region : CM (TreapMap mugF) (NextL CSet)) =
       runLCHR env snd mono sup q goal region := by
-  simp only [runLCHR, hs, Bool.not_false, if_true]
+  simp only [runLCHR, runLCHG, hs, Bool.not_false, if_true]
 
 /-- **The dropped static tag against `runLCHR env snd mo msup`**, on every
 goal, for every rest predicate. -/

@@ -439,7 +439,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | cons p q ihp ihq =>
     intro J _ hd sup goal region
     obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     refine KS.bind' (P := fun _ => True) (by cases goal <;> dsimp only <;> ksb) fun goal' _ => ?_
     cases goal' <;> dsimp only
     · exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>
@@ -451,21 +451,21 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
         KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
   | n0 ax =>
     intro J _ hd sup goal region
-    unfold runLCH
+    unfold runLCH runLCHG
     refine KS.ite' _ (ks_bombL _) (KS.bind' (ks_simpleNextL _) fun nex _ => KS.ite' _ (KS.pure' trivial) ?_)
     cases fromL ax nex.laz
     · exact KS.fail
     · exact KS.pure' trivial
   | n1 k =>
     intro J _ hd sup goal region
-    unfold runLCH
+    unfold runLCH runLCHG
     cases goal <;> dsimp only
     · exact KS.ite' _ (KS.pure' trivial) (KS.ite' _ (KS.pure' trivial) (ks_bombL _))
     · exact KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.pure' trivial
     · exact KS.bind' (ks_medeL _ _ _) fun _ _ => KS.pure' trivial
   | n2 p q info ihp ihq =>
     intro J _ hd sup goal region
-    unfold runLCH
+    unfold runLCH runLCHG
     cases info with
     | none =>
       obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
@@ -479,7 +479,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n3 p ih =>
     intro J _ hd sup goal region
     have ih := ih J hd
-    unfold runLCH
+    unfold runLCH runLCHG
     cases goal <;> dsimp only
     · exact KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
     · exact KS.bind' ks_doneBlocks fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
@@ -492,7 +492,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n4 p ih =>
     intro J _ hd sup goal region
     have ih := ih J hd
-    unfold runLCH
+    unfold runLCH runLCHG
     cases goal <;> dsimp only
     · exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
     · exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => ih _ _ _
@@ -504,7 +504,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n5 p q ihp ihq =>
     intro J _ hd sup goal region
     obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     refine KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (P := fun _ => True) ?_ fun _ _ =>
       KS.bind' (ihq J hq _ _ _) fun _ _ => KS.bind' (ks_pastL _ _ _ _) fun _ _ =>
         KS.bind' (ihp J hp _ _ _) fun _ _ => ks_copyL _ _
@@ -526,7 +526,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
       ihq (IK J c) (hq.imp id fun h => dirKS_ik h c) sup g rg
     have kr : ∀ c g rg, KSB (IK J c) (runLCH (Map := Map) env snd true sup r g rg) := fun c g rg =>
       ihr (IK J c) (hr.imp id fun h => dirKS_ik h c) sup g rg
-    unfold runLCH
+    unfold runLCH runLCHG
     cases goal with
     | next laz th => exact ks_sixNextLC kp kq kr env.cod p q r 3 laz th region
     | pick z o =>
@@ -550,12 +550,12 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n7 p q ihp ihq =>
     intro J _ hd sup goal region
     obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     exact KS.bind' (ihq J hq _ _ _) fun _ _ => ihp J hp _ _ _
   | n10 a v q ihv ihq =>
     intro J _ hd sup goal region
     obtain ⟨hv, hq⟩ := noDirect_and (show (v.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     refine KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_intoL _ _) fun x _ => ?_
     rcases x with ⟨don, rec, o⟩
     exact KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihv J hv _ _ _) fun _ _ =>
@@ -563,14 +563,14 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n11s tag q body ihq =>
     intro J _ hd sup goal region
     have iq := ihq J hd
-    unfold runLCH
+    unfold runLCH runLCHG
     exact KS.ite' _ (iq _ _ _) (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ =>
       KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (iq _ _ _) fun _ _ => KS.bind' (ks_lazyBound _ _) fun _ _ =>
       KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.pure' trivial)
   | n11d tag h q body ihh ihq =>
     intro J _ hd sup goal region
     obtain ⟨hh, hq⟩ := noDirect_and (show (h.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     exact KS.ite' _ (KS.bind' (ihq J hq _ _ _) fun _ _ => KS.ite' _ (KS.pure' trivial)
       (KS.bind' (ks_pastL _ _ _ _) fun _ _ => KS.bind' (ihh J hh _ _ _) fun _ _ => ks_copyL _ _))
       (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ => KS.bind' KS.re' fun _ _ =>
@@ -580,7 +580,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | n12 p q ihp ihq =>
     intro J _ hd sup goal region
     obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     refine KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_kerf _) fun x _ => ?_
     obtain ⟨_, _⟩ := x
     exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
@@ -589,7 +589,7 @@ theorem ks_runLCH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) 
   | mean p b q body k ihp ihq =>
     intro J _ hd sup goal region
     obtain ⟨hp, hq⟩ := noDirect_and (show (p.noDirect && q.noDirect) = true ∨ DirKS S J from hd)
-    unfold runLCH
+    unfold runLCH runLCHG
     split
     · exact KS.ite' _ (KS.bind' (ks_simpleNextL _) fun _ _ => KS.bind' (ks_pastIfL _ _ _ _) fun _ _ =>
         KS.bind' KS.re' fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (ihq J hq _ _ _) fun _ _ =>

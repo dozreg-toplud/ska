@@ -38,7 +38,7 @@ theorem runLCHR_mean_konst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mo
     (runLCHR env snd mo msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
       cmCase MT (runLCHR env snd mo msup) snd p q b body (some n) NeedOrd.none
         (fun ned _ _ prol => pure (cmArg0 ned prol)) goal region := by
-  simp only [runLCHR, hk, hsp, cmCase, cmOp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T,
+  simp only [runLCHR, runLCHG, hk, hsp, cmCase, cmOp, needOrdAllocRegs, Bool.not_true, Bool.false_eq_true, if_false, lift_T,
     pure_bind]
   refine congrArg (simpleNextL goal >>= ·) (funext fun nex => ?_)
   simp only [cmFrom, cmTail7, cmTail11, lift_T, cmEpil, cmProl, cmGoal, cmArg0, NextL.goal, pure_bind]
