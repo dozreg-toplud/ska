@@ -119,13 +119,6 @@ theorem collP_noneEq {r : Nat} {cond : Map (Nat × List Nat)} {lo hi o : Nat} {l
 
 /-! ## The walk, read off the spec (`CollapseSpec.lean`) -/
 
-/-- The walk of the gate grows the state: ops in front keep parameters and terminators. -/
-theorem ColWalk.grow {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs) :
-    Grow g g' := by
-  refine ⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ hb => ⟨_, W.at_ hb, rfl, rfl⟩, fun k b' hb' => ?_⟩
-  obtain ⟨b, hb, rfl⟩ := W.back hb'
-  exact Or.inl ⟨b, hb, rfl, rfl⟩
-
 /-- **The entries of the walk of `+collapse-lazy-atom`**, from its records (`colRecs`): a block
 that is no entry's is the head's, unless the root put ops there, and every entry gets the ops of
 its one record, which do what `CollP r` says. -/

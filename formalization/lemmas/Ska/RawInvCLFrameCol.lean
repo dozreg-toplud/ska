@@ -6,7 +6,8 @@ import lemmas.Ska.RawInvCLFrameSplit
 README Gaps 14 (b), track D.  The local steps of `%1`, `%3`, `%4`, `%5`
 write only fresh registers and registers of their goal's lazy tree.
 
-* `df_crashNeed`, `df_medeLoop` (no `NB` hypothesis), `df_collapseGate`;
+* `df_crashNeed`, `df_medeLoop` (no `NB` hypothesis), `colWalk_df` (the walk of
+  `+collapse-lazy-atom` from its records);
 * **`frame_collapseL`**: `+collapse-lazy-atom` writes fresh registers and
   registers of the goal's lazy tree, and the register it returns is one of
   those;
@@ -145,44 +146,14 @@ theorem frame_doneBlocks {g g' : Comp.Gen Map} {x : Nat × Nat}
 
 /-! ## `+collapse-lazy-atom` -/
 
-/-- **The gate of `+collapse-lazy-atom` writes registers of the entry's need
-and fresh ones** (the proxies are fresh keys). -/
-theorem df_collapseGate {Q : Nat → Prop} {r o oLaz : Nat} {sur : Sure S} {a b : Comp.Gen Map}
-    (hs : ∀ y, NMem sur.ned y → Q y) (hm : Ple Q a.re) (h : collapseGate r o oLaz sur a = some ((), b)) :
-    DF Q a b := by
-  unfold collapseGate at h
-  obtain ⟨ned, a1, ha1, h⟩ := bind_some h
-  obtain ⟨da1, hn⟩ := df_sureRequireLook (Q := Q) ha1
-  have hq : ∀ y, NMem ned y → Q y := fun y hy => by
-    rcases hn y hy with e | e
-    · exact hs y e
-    · exact hm y e
-  have hm1 : Ple Q a1.re := ple_trans hm da1.1
-  have src : ∀ {a2 : Comp.Gen Map} {s : Nat},
-      (if oLaz = o then pure r else proxy r oLaz : CM Map Nat) a1 = some (s, a2) → DF Q a1 a2 := by
-    intro a2 s hs2
-    split at hs2
-    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hs2
-      obtain ⟨-, rfl⟩ := hs2
-      exact DF.refl _ _
-    · exact (df_proxy hs2).1
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h
-    exact da1
-  · rename_i r'
-    split at h
-    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨-, rfl⟩ := h
-      exact da1
-    obtain ⟨s, a2, ha2, h⟩ := bind_some h
-    have d2 := src ha2
-    exact da1.trans (d2.trans (df_addOps (opsWr_one (p := Pole.mov s r') (fun x hx => by
-      simp only [poleWr, List.mem_singleton] at hx
-      exact hq x (by rw [hx]; rfl))) h))
-  · obtain ⟨s, a2, ha2, h⟩ := bind_some h
-    have d2 := src ha2
-    exact da1.trans (d2.trans (df_crashNeed hq (ple_trans hm1 d2.1) h))
+/-- **The walk of `+collapse-lazy-atom` writes registers of a visit's need and fresh ones**, and its
+new keys are fresh (`CollapseSpec.lean`). -/
+theorem colWalk_df {r there : Nat} {g g' : Comp.Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs) :
+    DF (fun y => (∃ v ∈ vs, NMem v.s.ned y) ∨ (g.re ≤ y ∧ y < g'.re)) g g' := by
+  refine ⟨W.le, fun k v hk => ?_, fun _ hy => defd_of_wroteIn W.wrote hy⟩
+  rcases W.cond k with e | ⟨w, hw, -, -, rfl⟩
+  · exact Or.inl (e ▸ hk)
+  · exact Or.inr (Nat.le_trans (W.rng.2 w hw).1 (W.rng.2 w hw).2.1)
 
 /-- **`+collapse-lazy-atom` writes fresh registers and registers of the
 goal's lazy tree, and returns one of those.** -/
@@ -190,65 +161,40 @@ theorem frame_collapseL {nex : NextL S} {g g' : Comp.Gen Map} {a : Option (Nat �
     (h : collapseLazyAtomL nex g = some (a, g')) :
     DF (fun y => g.re ≤ y ∨ LReg nex.laz y) g g' ∧
       ∀ r there, a = some (r, there) → (g.re ≤ r ∨ LReg nex.laz r) := by
-  unfold collapseLazyAtomL at h
-  split at h
-  · cases h
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨DF.refl _ _, fun r there e => by cases e⟩
-  obtain ⟨nedSure, g1, h1, h⟩ := bind_some h
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, hD, hW⟩⟩ := collapse_spec h
+  · exact ⟨DF.refl _ _, fun r there e => by cases e⟩
   obtain ⟨d1, hn⟩ := df_sureRequireLook (Q := fun y => g.re ≤ y ∨ LReg nex.laz y) h1
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have P : DF (fun y => g.re ≤ y ∨ LReg nex.laz y) g1 g2 ∧ (g.re ≤ r ∨ LReg nex.laz r) := by
-    split at h2
-    · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      refine ⟨DF.refl _ _, ?_⟩
-      rcases hn _ rfl with e | e
-      · exact Or.inr (Or.inl e)
-      · exact Or.inl e
-    · obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨d3, rfl, -⟩ := df_re (Q := fun y => g.re ≤ y ∨ LReg nex.laz y) h3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨d3, Or.inl d1.1⟩
-    · obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨d3, rfl, -⟩ := df_re (Q := fun y => g.re ≤ y ∨ LReg nex.laz y) h3
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨d4, -, -⟩ := df_emit (blobWr_nil (fun y => g.re ≤ y ∨ LReg nex.laz y) _) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨d3.trans d4, Or.inl d1.1⟩
-    · obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨d4, -, -⟩ := df_emit (blobWr_nil (fun y => g.re ≤ y ∨ LReg nex.laz y) _) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      refine ⟨d4, ?_⟩
-      rcases hn _ (Or.inl rfl) with e | e
-      · exact Or.inr (Or.inl e)
-      · exact Or.inl e
+  -- the head: `r` is the need's or fresh, and only a block `[%bom ~]` is new
+  have P : DF (fun y => g.re ≤ y ∨ LReg nex.laz y) { g with re := k } gH ∧ (g.re ≤ r ∨ LReg nex.laz r) := by
+    cases nedS with
+    | this d =>
+      obtain ⟨rfl, -, rfl⟩ := HH
+      exact ⟨DF.refl _ _, (hn _ rfl).elim (fun e => Or.inr (Or.inl e)) Or.inl⟩
+    | none =>
+      obtain ⟨rfl, -, rfl⟩ := HH
+      exact ⟨df_gen rfl (Nat.le_succ _), Or.inl d1.1⟩
+    | pair p q =>
+      obtain ⟨rfl, -, rfl⟩ := HH
+      exact ⟨(df_gen rfl (Nat.le_succ _)).trans (df_emitted (blobWr_nil _ _)), Or.inl d1.1⟩
+    | both x p q =>
+      obtain ⟨rfl, -, rfl⟩ := HH
+      exact ⟨df_emitted (blobWr_nil _ _), (hn _ (Or.inl rfl)).elim (fun e => Or.inr (Or.inl e)) Or.inl⟩
   obtain ⟨d2, hr⟩ := P
-  obtain ⟨g3, g4, h3, h⟩ := bind_some h
-  cases h3
   have d12 := d1.trans d2
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨d12, fun r' there' e => by cases e; exact hr⟩
-  obtain ⟨u, g5, h5, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  refine ⟨d12.trans (df_walkLazy (Q := fun y => g.re ≤ y ∨ LReg nex.laz y) (fun e he a b ha hb => ?_) h5),
-    fun r' there' e => by cases e; exact hr⟩
-  have hra : g2.re ≤ a.re := ha.1
-  have hg2 : g.re ≤ g2.re := d12.1
-  refine df_collapseGate (fun y hy => ?_) (fun y hy => Or.inl (by omega)) hb
-  rcases List.mem_cons.mp he with rfl | he'
-  · have e' : y = r := hy
-    subst e'; exact hr
-  · rw [entries_mkSure ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz] at he'
-    exact Or.inr (lReg_of_entry (List.mem_cons_of_mem (0, nex.laz) he') hy)
+  by_cases dH : gH.drop = true
+  · rw [hD dH]; exact ⟨d12, fun _ _ e => by cases e; exact hr⟩
+  obtain ⟨vs, hvs, W⟩ := hW (by simpa using dH)
+  refine ⟨d12.trans ((colWalk_df W).mono fun y hy => ?_), fun _ _ e => by cases e; exact hr⟩
+  rcases hy with ⟨v, hv, hm⟩ | hy
+  · have hm' : (v.o, v.s) ∈ visits there (mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond) :=
+      hvs ▸ List.mem_map_of_mem hv
+    rcases mem_visits.mp hm' with e | ⟨e, he, ee⟩
+    · simp only [Prod.mk.injEq] at e
+      rw [e.2] at hm; cases hm; exact hr
+    · simp only [Prod.mk.injEq] at ee
+      rw [← ee.2] at hm; rw [entries_reSure] at he
+      exact Or.inr (Or.inr ⟨e, he, hm⟩)
+  · exact Or.inl (Nat.le_trans d12.1 hy.1)
 
 end Raw
 end SkaModel

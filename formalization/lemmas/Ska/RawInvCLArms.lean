@@ -240,26 +240,9 @@ continuation takes no argument, the state is unchanged. -/
 theorem collapseL_none {laz : Lazy S} {th : Jmp} {g0 g1 : Comp.Gen Map}
     (h : (collapseLazyAtomL ⟨laz, th⟩ : CM Map (Option (Nat × Nat))) g0 = some (Option.none, g1)) :
     noneEquivalentL laz = true ∧ th.args = [] ∧ g1 = g0 := by
-  simp only [collapseLazyAtomL] at h
-  by_cases ha : th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  · rw [if_neg ha] at h
-    simp only [ne_eq, Decidable.not_not] at ha
-    by_cases hn : noneEquivalentL laz = true
-    · rw [if_pos hn] at h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      exact ⟨hn, ha, h.2.symm⟩
-    · exfalso
-      rw [if_neg hn] at h
-      obtain ⟨ned, ga, -, h⟩ := bind_some h
-      obtain ⟨⟨r, o⟩, gb, -, h⟩ := bind_some h
-      obtain ⟨g, gc, hc, h⟩ := bind_some h
-      simp only [get_apply, Option.some.injEq, Prod.mk.injEq] at hc
-      obtain ⟨rfl, rfl⟩ := hc
-      split at h
-      · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, false_and] at h
-      · obtain ⟨u, gd, -, h⟩ := bind_some h
-        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, false_and] at h
+  obtain ⟨ea, ⟨ne, -, rfl⟩ | ⟨-, _, _, _, _, _, ha, -⟩⟩ := collapse_spec h
+  · exact ⟨ne, ea, rfl⟩
+  · cases ha
 
 /-- **The `~` branch of `%4` under `%next`**: a fresh `pro` at the
 continuation, which the none-equivalent need does not kill. -/

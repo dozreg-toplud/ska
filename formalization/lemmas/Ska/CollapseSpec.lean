@@ -128,11 +128,6 @@ theorem mem_visits {o : Nat} {l : Lazy S} {v : Nat × Sure S} :
     v ∈ visits o l ↔ v = (o, l.sure) ∨ ∃ e ∈ entries l, (e.1, e.2.sure) = v := by
   rw [(visits_perm o l).mem_iff, List.mem_cons, List.mem_map]
 
-theorem visits_labels (o : Nat) (l : Lazy S) :
-    ((visits o l).map Prod.fst).Perm (o :: (entries l).map Prod.fst) := by
-  have := (visits_perm o l).map Prod.fst
-  simpa [List.map_map, Function.comp_def] using this
-
 /-- The entries read the forks and the bonds only. -/
 theorem entries_reSure (s : Sure S) (laz : Lazy S) : entries (mk s laz.fork laz.bond) = entries laz := by
   cases laz; rfl
@@ -238,8 +233,6 @@ structure ColWalk (r there : Nat) (g g' : Gen Map) (vs : List (ColV S)) : Prop w
     ∃ v ∈ vs, v.o ≠ there ∧ colPut r v.ned = true ∧ k = v.mid
 
 /-! ## Composing the records -/
-
-theorem preOps_nil (b : Blob) : preOps [] b = b := rfl
 
 theorem map_preOps_nil (x : Option Blob) : x.map (preOps []) = x := by cases x <;> rfl
 
@@ -614,6 +607,15 @@ theorem ColWalk.back (W : ColWalk r there g g' vs) {k : Nat} {b' : Blob} (hb : H
   rw [W.blocks k] at hb
   obtain ⟨b, h1, h2⟩ := Option.map_eq_some_iff.mp hb
   exact ⟨b, h1, h2.symm⟩
+
+/-- **The walk grows the state, quietly**: ops in front keep parameters and terminators, and
+`bo` is kept. -/
+theorem ColWalk.quiet (W : ColWalk r there g g' vs) : Quiet g g' := by
+  refine ⟨⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ hb => ⟨_, W.at_ hb, rfl, rfl⟩, fun k b' hb' => ?_⟩, W.bo⟩
+  obtain ⟨b, hb, rfl⟩ := W.back hb'
+  exact Or.inl ⟨b, hb, rfl, rfl⟩
+
+theorem ColWalk.grow (W : ColWalk r there g g' vs) : Grow g g' := W.quiet.1
 end
 
 /-- **The records of the walk of `collapse_spec`**: the root's at `there` with `%this r`, then one
