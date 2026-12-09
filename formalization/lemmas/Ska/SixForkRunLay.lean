@@ -401,11 +401,8 @@ theorem labUniq_pastSix {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0 
     fun e he => h1 e (List.mem_cons_of_mem _ he)
   have r0 := h0 (0, l0) List.mem_cons_self
   have r1 := h1 (0, l1) List.mem_cons_self
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h
-    intro e he
+  rcases pastFork_inv h with rfl | rfl
+  · intro e he
     simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
       List.mem_append] at he
     rcases he with rfl | (rfl | he) | (rfl | he)
@@ -414,10 +411,9 @@ theorem labUniq_pastSix {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0 
     · exact k0 e he
     · exact r1
     · exact k1 e he
-  · cases h
-    intro e he
-    simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
-      List.mem_append, List.map_cons, List.map_nil, fork_mk, bond_mk] at he
+  · intro e he
+    simp only [pastWrapL, entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
+      List.mem_append, List.map_cons, List.map_nil, fork_mk, bond_mk, sure_mk] at he
     rcases he with rfl | (rfl | rfl | he) | (rfl | rfl | he)
     · simp
     · simp

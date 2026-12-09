@@ -1,3 +1,4 @@
+import lemmas.Ska.SoftBondSpec
 import lemmas.Ska.BodyKeepStep
 import lemmas.Ska.DownParVSoftStep
 import lemmas.Ska.TieKeepFork
@@ -197,28 +198,12 @@ theorem sect_out [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : Lis
 /-- **`+forl` puts three blocks at fresh labels**: the labels below `bo`, every old block kept. -/
 theorem forl_bf {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (L : LabLt g)
     (e : (Comp.forl r o : CM Map (Nat × Nat)) g = some (x, g')) : LabLt g' ∧ g.bo ≤ g'.bo ∧ BodyKeep E g g' := by
-  rw [forl_apply] at e
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  have hk : ∀ k, k < g.bo → HoonMap.get (if g.drop then g.blocks else
-      HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo ⟨[r], [], Termin.hop (jmp0 o)⟩) (g.bo + 1)
-        ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩) (g.bo + 2)
-        ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩) k = HoonMap.get g.blocks k :=
-    fun k hk => by
-      split
-      · rfl
-      · simp [HoonMap.get_put, show k ≠ g.bo by omega, show k ≠ g.bo + 1 by omega, show k ≠ g.bo + 2 by omega]
-  refine ⟨fun k b hb => ?_, by dsimp only; omega, fun k b hk' _ hb => ⟨b, [], by dsimp only; rw [hk k hk']; exact hb, rfl⟩⟩
-  dsimp only at hb ⊢
-  split at hb
+  obtain ⟨-, rfl⟩ := forl_eq e
+  refine ⟨fun k b hb => ?_, by simp, fun k b hk' _ hb => ⟨b, [], by rw [forlEnd_lt hk']; exact hb, rfl⟩⟩
+  show k < g.bo + 3
+  rcases forlEnd_cases hb with hb | hb
   · have := L k b hb; omega
-  · simp only [HoonMap.get_put] at hb
-    split at hb
-    · omega
-    split at hb
-    · omega
-    split at hb
-    · omega
-    have := L k b hb; omega
+  · omega
 
 end Steps
 
@@ -352,21 +337,12 @@ theorem bks_meanBondS (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : O
 /-- **`+soft-bond`'s tree has one entry, fresh** (track U9): the middle hop, the second of its three emits. -/
 theorem softBond_ent {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
     (e : softBond (Map := Map) nex region s = some (x, s')) : ∀ p ∈ entries x.laz, s.g.bo ≤ p.1 := by
-  unfold softBond at e
-  obtain ⟨l, s1, e1, e⟩ := sbind_some e
-  obtain ⟨o, s2, e2, e⟩ := sbind_some e
-  obtain ⟨h, s3, e3, e⟩ := sbind_some e
-  obtain ⟨u, s4, e4, e⟩ := sbind_some e
-  obtain ⟨c, -, he⟩ := Option.map_eq_some_iff.mp e
-  obtain ⟨rfl, -⟩ := Prod.mk.inj he
-  have b1 := emit_bo'' (liftS_run e1).1
-  have o2 := (emit_lab (liftS_run e2).1).1
+  obtain ⟨c, -, rfl, -⟩ := softBond_inv e
   intro p hp
-  simp only [entries, bondEntries, forkEntries, entries_ofSure, List.append_nil, List.mem_cons,
+  simp only [softBondNex, entries, bondEntries, forkEntries, entries_ofSure, List.append_nil, List.mem_cons,
     List.not_mem_nil, or_false] at hp
   subst hp
-  show s.g.bo ≤ o
-  omega
+  exact Nat.le_succ _
 
 /-- **`%mean`'s prologue bond has one entry, fresh** (track U9): `+soft-new` keeps the `Gen`, then `softBond_ent`. -/
 theorem meanBondS_ent {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : Option (Nat × Noun)}

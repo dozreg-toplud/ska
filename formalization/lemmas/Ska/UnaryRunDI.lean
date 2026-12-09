@@ -111,13 +111,7 @@ theorem gFam_DISoftU {Γ : Type} : GFam (S := S) (Γ := Γ) (DISoftU (Map := Map
 /-- **`+soft-bond` leaves a soft map that is not empty** (it puts the moved entry). -/
 theorem softNE_softBond {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
     (e : Comp.softBond nex region s = some (x, s')) : SoftNE s' := by
-  unfold Comp.softBond at e
-  obtain ⟨_, _, _, e⟩ := sbind_some e
-  obtain ⟨_, _, _, e⟩ := sbind_some e
-  obtain ⟨_, _, _, e⟩ := sbind_some e
-  obtain ⟨_, _, _, e⟩ := sbind_some e
-  obtain ⟨c, -, he⟩ := Option.map_eq_some_iff.mp e
-  cases he
+  obtain ⟨c, -, -, rfl⟩ := Comp.softBond_inv e
   exact softNE_put _ _ _ _
 
 theorem softNE_meanBond {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : Option (Nat × Noun)}

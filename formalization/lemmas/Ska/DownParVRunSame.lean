@@ -149,31 +149,25 @@ theorem di_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Laz
   have hl := D.rg.lab
   have hj : JmpLt s.g := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
   have dpv := downParV_forl D.dpv hl hj (ab_iff.mp D.ab).2 (fun z p hp => D.vlt z p (List.mem_append.mp hp)) hr hjf.2.1 e'
-  rw [forl_apply] at e'
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e')
+  obtain ⟨-, rfl⟩ := forl_eq e'
   have hd : s.g.drop = false := D.rg.drop
   exact {
     dpv := dpv
     rg := hrg
     ab := hab
     arg := fun y b j q hb hjm hq => by
-      simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put] at hb
+      rw [forlEnd_blocks hd] at hb
       show q < s.g.re + 2
-      split at hb
-      · cases hb; simp [getJmps, jmp0] at hjm; subst hjm; simp at hq; omega
-      split at hb
-      · cases hb; simp [getJmps] at hjm; subst hjm; simp at hq; omega
-      split at hb
-      · cases hb; simp [getJmps] at hjm; subst hjm; simp [jmp0] at hq
+      rcases forlBlocks_cases hb with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, -, -, hb⟩
+      · simp [forlJoin, getJmps, jmp0] at hjm; subst hjm; simp [jmp0] at hq
+      · simp [forlSide, getJmps] at hjm; subst hjm; simp at hq; omega
+      · simp [forlSide, getJmps] at hjm; subst hjm; simp at hq; omega
       · exact Nat.lt_of_lt_of_le (D.arg y b j q hb hjm hq) (by omega)
     vlt := fun z q hq => Nat.lt_of_lt_of_le (D.vlt z q hq) (by show s.g.re ≤ s.g.re + 2; omega)
     vbo := fun z q hz => D.vbo z q (by have : s.g.bo + 3 ≤ z := hz; omega)
     fit := fun el hel laz' th' hg => (D.fit el hel laz' th' hg).fr hfr
     el := fun e he => (D.el e he).fit fun _ h => h.fr hfr
-    key := D.key.pres (rpres_of fun k b hb => ⟨b, by
-      have := hl k b hb
-      simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put]
-      rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]; exact hb, rfl⟩) }
+    key := D.key.pres (rpres_of fun k b hb => ⟨b, by rw [forlEnd_lt (hl k b hb)]; exact hb, rfl⟩) }
 
 #check @sameAt_back
 #check @jfit_sameAt
