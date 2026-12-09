@@ -515,6 +515,13 @@ theorem ColWalk.quiet {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W :
   obtain ⟨b, hb, rfl⟩ := W.back hb'
   exact Or.inl ⟨b, hb, rfl, rfl⟩
 
+theorem ColWalkS.quiet {r there : Nat} {s s' : GenSf Map} {vs : List (ColV S)} (W : ColWalkS r there s s' vs) :
+    Quiet s.g s'.g := by
+  refine ⟨⟨Nat.le_of_eq W.bo.symm, W.drop, fun k b _ hb => ⟨preOps _ b, by rw [W.blocks k, hb]; rfl, rfl, rfl⟩,
+    fun k b' hb' => ?_⟩, W.bo⟩
+  obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp ((W.blocks k).symm.trans hb')
+  exact Or.inl ⟨b, hb, rfl, rfl⟩
+
 theorem ColWalk.grow {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs) :
     Grow g g' := W.quiet.1
 

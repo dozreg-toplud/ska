@@ -605,245 +605,110 @@ theorem dfGS_lazyShut [MapKeys Map] {Γ : Type} [GMark Γ] (o : Nat) (laz l0 : L
     (D.apart.topGain (fun _ => D.top _ rfl) (fun _ h => h) fun hreg a ha hua t hta x hx => by
       rw [List.mem_singleton.mp hx]; exact hfr hreg a ha hua t hta)
 
-/-! ## `+collapse-lazy-atom` (track O51l) -/
+/-! ## `+collapse-lazy-atom` (tracks O51l, M47) -/
 
-/-- **`+collapse-gate` at a node** (track O51l): after `+sure-require-look`, a need `%this r'` other than `r`
-gets `[%mov src r']` in front of the node's block, a cell need `+crash-need`'s ops from the source (`%cel`, zeros
-into the need's other registers) or, at a soft key, the pair `[src ned]` asked; the source is `srcStep_spec`'s.
-The node's registers are those of `Src` at its label, or `r` at the root `o` when that is no soft key (`hsur`).
-No cover: a need `%this r` is skipped, and `+crash-need` does not zero its source. -/
-theorem coll_node (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : r < lo)
-    (hS : ∀ e, Src e → ∀ y, NMem e.2.sure.ned y → y < lo) {oL : Nat} {sur : Sure S} {s s' : GenSf Map}
-    (h : collapseGateS r o oL sur s = some ((), s')) (hd : s.g.drop = false) (hlo : lo ≤ s.g.re)
-    (hcl : CondLt s.g) (hSo : oL ≠ o → ∃ e, Src e ∧ e.1 = oL)
-    (hsur : ∀ y, NMem sur.ned y → (∃ e, Src e ∧ e.1 = oL ∧ NMem e.2.sure.ned y) ∨
-      (oL = o ∧ y = r ∧ HoonMap.get s.soft oL = Option.none)) :
-    ∃ P X, WalkR Src [] [] P X s.g s'.g (KernEx Src o r lo s'.g.cond) ∧
-      ReqGrow X P s.soft s'.soft (KernEx Src o r lo s'.g.cond) := by
-  unfold collapseGateS at h
-  obtain ⟨ned, s1, h1, h2⟩ := cms_bind_some h
-  obtain ⟨g1, h1', rfl⟩ := liftS_some h1
-  have L := sureRequireLook_spec h1'
-  obtain ⟨k, rfl⟩ := L.gen
-  have le1 : s.g.re ≤ k := L.le
-  have hnk : ∀ y, NMem ned y → (∃ e, Src e ∧ e.1 = oL ∧ NMem e.2.sure.ned y) ∨
-      (oL = o ∧ y = r ∧ HoonMap.get s.soft oL = Option.none) ∨ (s.g.re ≤ y ∧ y < k) := fun y hy =>
-    (L.mem y hy).elim (fun h => (hsur y h).imp_right Or.inl) fun h => Or.inr (Or.inr h)
-  have hlt : ∀ y, NMem ned y → y < k := fun y hy => by
-    rcases hnk y hy with ⟨e, he, -, h⟩ | ⟨-, rfl, -⟩ | h
-    · have := hS e he y h; omega
+/-- **The walk of `+collapse-lazy-atom` is a walk with no cover** (track M47, read off the records of
+`collapseLS_spec`): in front of a walked block the ops of its calls that do not ask, which read first `r` at the
+root `o` and a fresh proxy of `r` elsewhere (`KernEx`), and define registers of the block's entries or fresh ones;
+at a soft key the asked pairs `[src ned]`, whose source is such a proxy; the proxies are the new keys. -/
+theorem colWalkS_walkR {r o : Nat} {lok : S} {laz : Lazy S} {g1 : Comp.Gen Map} {sf : Map SoftCall}
+    {s' : GenSf Map} {vs : List (ColV S)} (W : ColWalkS r o ⟨g1, sf⟩ s' vs)
+    (hvs : vs.map (fun v => (v.o, v.s)) = visits o (mk ⟨Need.this r, lok⟩ laz.fork laz.bond))
+    (hr : r < g1.re) (hS : ∀ e ∈ entries laz, ∀ y, NMem e.2.sure.ned y → y < g1.re) (hcl : CondLt g1)
+    (hso : HoonMap.get sf o = Option.none) :
+    ∃ P X, WalkR (fun e => e ∈ entries laz) [] [] P X g1 s'.g (KernEx (fun e => e ∈ entries laz) o r g1.re s'.g.cond) ∧
+      ReqGrow X P sf s'.soft (KernEx (fun e => e ∈ entries laz) o r g1.re s'.g.cond) := by
+  obtain ⟨v0, vs', rfl, h0o, h0s, -, -, hent⟩ := colRecs hvs
+  have R : g1.re ≤ s'.g.re ∧ ∀ v ∈ v0 :: vs', g1.re ≤ v.lo ∧ v.lo ≤ v.mid ∧ v.mid ≤ v.hi ∧ v.hi ≤ s'.g.re :=
+    W.chain.vrng W.vis
+  -- a register of a call's need: `r` at the root, an entry's at the call's block, or fresh in the call's range
+  have hn : ∀ v ∈ v0 :: vs', ∀ y, NMem v.ned y →
+      (v = v0 ∧ y = r) ∨ (∃ e ∈ entries laz, e.1 = v.o ∧ NMem e.2.sure.ned y) ∨ (v.lo ≤ y ∧ y < v.mid) := by
+    intro v hv y hy
+    rcases ((W.vis v hv).sureOK ({ g1 with re := v.lo } : Comp.Gen Map) rfl).mem y hy with h | h
+    · rcases List.mem_cons.mp hv with rfl | hv
+      · rw [h0s] at h; exact Or.inl ⟨rfl, h⟩
+      · obtain ⟨e, he, h1, h2⟩ := hent v hv
+        exact Or.inr (Or.inl ⟨e, he, h1.symm, h2 ▸ h⟩)
+    · exact Or.inr (Or.inr h)
+  -- a proxy is no register of a call's need
+  have hpx : ∀ v ∈ v0 :: vs', v.hi = v.mid + 1 → ∀ w ∈ v0 :: vs', ∀ y, NMem w.ned y → y ≠ v.mid := by
+    intro v hv hh w hw y hy e; subst e
+    have Rv := R.2 v hv; have Rw := R.2 w hw
+    rcases hn w hw _ hy with ⟨-, h⟩ | ⟨e, he, -, h⟩ | h
     · omega
-    · exact h.2
-  have hd1 : ({ s.g with re := k } : Comp.Gen Map).drop = false := hd
-  -- a skipped node: only `re` grew
-  have hskip : ∃ P X, WalkR Src [] [] P X s.g ({ s.g with re := k } : Comp.Gen Map)
-      (KernEx Src o r lo s.g.cond) ∧ ReqGrow X P s.soft s.soft (KernEx Src o r lo s.g.cond) :=
-    ⟨fun _ => [], noAsk, ⟨le1, fun y hy => absurd rfl hy, rfl, rfl, prep_nil _,
-      fun k d hd => by simp [defsOf] at hd, fun k y hy => hy.elim, fun e he => absurd he List.not_mem_nil,
-      fun e he => absurd he List.not_mem_nil, fun _ _ _ hp => absurd hp List.not_mem_nil⟩, ReqGrow.refl _ s.soft⟩
-  -- the source, then ops in front of the node's block
-  have hops : ∀ (src k2 : Nat) (c2 : Map (Nat × List Nat)) (A : List Pole) (g3 : Comp.Gen Map),
-      k ≤ k2 → KernEx Src o r lo c2 oL src →
-      (∀ y, HoonMap.get c2 y ≠ HoonMap.get s.g.cond y → y = src ∧ k ≤ y ∧ y < k2 ∧ ∃ l, HoonMap.get c2 y = some (r, l)) →
-      addOps oL A ({ s.g with re := k2, cond := c2 } : Comp.Gen Map) = some ((), g3) →
-      (∀ y, OpsRF A y → y = src) →
-      (∀ d ∈ defsOf A, (∃ e, Src e ∧ e.1 = oL ∧ NMem e.2.sure.ned d) ∨ (s.g.re ≤ d ∧ d < k)) →
-      ∃ P X, WalkR Src [] [] P X s.g g3 (KernEx Src o r lo g3.cond) ∧
-        ReqGrow X P s.soft s.soft (KernEx Src o r lo g3.cond) := by
-    intro src k2 c2 A g3 hk2 hE hc2 ha hrd hwr
-    obtain ⟨⟨b4, d4, -, r4, -⟩, c4, p4⟩ := addOps_step (g := { s.g with re := k2, cond := c2 }) hd ha
-    simp only at b4 d4 r4 c4 p4
-    refine ⟨fun k' => if k' = oL then A else [], noAsk, ⟨by omega, fun y hy => ?_, b4, d4, p4,
-      fun k' d hd' => ?_, fun k' y hy => ?_, fun e he => absurd he List.not_mem_nil,
-      fun e he => absurd he List.not_mem_nil, fun _ _ _ hp => absurd hp List.not_mem_nil⟩, ReqGrow.refl _ s.soft⟩
-    · rw [c4] at hy
-      obtain ⟨rfl, hky, hyk, l0, hl0⟩ := hc2 y hy
-      refine ⟨by omega, by omega, hcl.none (by omega), fun w l hw => ?_, fun e he hn => ?_,
-        fun k' hk => ?_, fun e he => absurd he List.not_mem_nil, fun _ _ hp => absurd hp List.not_mem_nil⟩
-      · rw [c4, hl0] at hw; cases hw; omega
-      · have := hS e he _ hn; omega
-      · (try dsimp only at hk)
-        split at hk
-        · rcases hwr _ hk with ⟨e, he, -, hn⟩ | h
-          · have := hS e he _ hn; omega
-          · omega
-        · simp [defsOf] at hk
-    · (try dsimp only at hd')
-      split at hd'
-      · rename_i ek; subst ek
-        exact (hwr d hd').imp_right fun h => ⟨h.1, by omega⟩
-      · simp [defsOf] at hd'
-    · (try dsimp only at hy)
-      split at hy
-      · rename_i ek; subst ek
-        rw [hrd y hy]; exact Or.inr (by rw [c4]; exact hE)
-      · exact hy.elim
-  -- `+crash-need` from the source (any need)
-  have hcrash : ∀ s'', (do
-      let src ← liftS (if oL = o then pure r else proxy r oL : CM Map Nat)
-      crashNeedS oL (Sum.inr src) ned : CMS Map Unit) ⟨{ s.g with re := k }, s.soft⟩ = some ((), s'') →
-      ∃ P X, WalkR Src [] [] P X s.g s''.g (KernEx Src o r lo s''.g.cond) ∧
-        ReqGrow X P s.soft s''.soft (KernEx Src o r lo s''.g.cond) := by
-    intro s'' h3
-    obtain ⟨src, s4, h4, h5⟩ := cms_bind_some h3
-    obtain ⟨g4, h4', rfl⟩ := liftS_some h4
-    obtain ⟨k2, c2, rfl, hk2, hE, hc2⟩ := srcStep_spec (Src := Src) (lo := lo) (g := { s.g with re := k }) hd1 hSo (Nat.le_trans hlo le1) h4'
-    have hk2' : k ≤ k2 := hk2
-    have hc2' : ∀ y, HoonMap.get c2 y ≠ HoonMap.get s.g.cond y → y = src ∧ k ≤ y ∧ y < k2 ∧
-        ∃ l, HoonMap.get c2 y = some (r, l) := hc2
-    have hsrc : oL = o → src = r := fun e => by
-      rcases hE with ⟨-, h⟩ | ⟨⟨h, -⟩, -⟩
-      · exact h
-      · exact absurd e h
-    simp only [crashNeedS, withSoft] at h5
-    split at h5
-    · -- a soft key: the pair `[src ned]` asked there
-      rename_i hso0
-      have hso : (HoonMap.get s.soft oL).isSome = true := hso0
-      obtain ⟨c, hc⟩ := Option.isSome_iff_exists.mp hso
-      simp only [softAsk, hd, Bool.false_eq_true, if_false, hc, Option.map_some, Option.some.injEq,
-        Prod.mk.injEq] at h5
-      obtain ⟨-, rfl⟩ := h5
-      refine ⟨fun _ => [], fun k' => if k' = oL then [(src, ned)] else [], ⟨(show s.g.re ≤ k2 by omega), fun y hy => ?_,
-        rfl, (by simp [hd]), prep_nil _, fun k' d hd' => by simp [defsOf] at hd', fun k' y hy => hy.elim,
-        fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil, fun k' p y hp hy => ?_⟩,
-        ⟨fun k' => ?_, fun k' p hp => ?_, fun k' c0 p hc0 hp => ?_⟩⟩
-      · obtain ⟨rfl, hky, hyk, l0, hl0⟩ := hc2' y hy
-        refine ⟨by omega, (show _ < k2 by omega), hcl.none (by omega), fun w l hw => ?_, fun e he hn => ?_,
-          fun k' hk => by simp [defsOf] at hk, fun e he => absurd he List.not_mem_nil, fun k' p hp hn => ?_⟩
-        · simp only at hw; rw [hl0] at hw; cases hw; show r < k2; omega
-        · have := hS e he _ hn; omega
-        · (try dsimp only at hp)
-          split at hp
-          · rw [List.mem_singleton] at hp; subst hp; have := hlt _ hn; omega
-          · cases hp
-      · (try dsimp only at hp)
-        split at hp
-        · rename_i ek; subst ek
-          rw [List.mem_singleton] at hp; subst hp
-          rcases hnk y hy with h | ⟨-, -, h⟩ | h
-          · exact Or.inl h
-          · rw [h] at hc; cases hc
-          · exact Or.inr ⟨h.1, (show _ < k2 by omega)⟩
-        · cases hp
-      · try dsimp only
-        rw [HoonMap.get_put]
-        by_cases e : k' = oL
-        · subst e; rw [if_pos rfl, if_pos rfl, hc]; rfl
-        · rw [if_neg e, if_neg e]; cases HoonMap.get s.soft k' <;> rfl
-      · by_cases e : k' = oL
-        · subst e; exact hso
-        · (try dsimp only at hp); rw [if_neg e] at hp; cases hp
-      · by_cases e : k' = oL
-        · subst e
-          (try dsimp only at hp)
-          rw [if_pos rfl, List.mem_singleton] at hp
-          subst hp
-          exact Or.inr hE
-        · (try dsimp only at hp); rw [if_neg e] at hp; cases hp
-    · -- elsewhere: `%cel` of the source, zeros into the need's other registers
-      obtain ⟨g5, h5', rfl⟩ := liftS_some h5
-      simp only [crashNeed] at h5'
-      exact hops src k2 c2 _ g5 hk2 hE hc2 h5'
-        (fun y hy => by
-          rcases hy with hy | ⟨-, hy⟩
-          · exact reads_cel.mp hy
-          · obtain ⟨op, hop, hy⟩ := opsRF_mem hy
-            obtain ⟨x, -, rfl⟩ := List.mem_map.mp hop
-            exact absurd hy reads_imm)
-        (fun d hd' => by
-          rw [defsOf_cons] at hd'
-          simp only [aliasDst, Option.toList_none, List.nil_append] at hd'
-          obtain ⟨op, hop, hd2⟩ := mem_defsOf.mp hd'
-          obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hop
-          simp only [aliasDst, Option.some.injEq] at hd2
-          rw [← hd2]
-          obtain ⟨hx1, hx2⟩ := List.mem_filter.mp hx
-          rcases hnk x ((mem_flatten _ _).mp hx1) with h | ⟨e, rfl, -⟩ | h
-          · exact Or.inl h
-          · rw [hsrc e] at hx2; simp at hx2
-          · exact Or.inr h)
-  cases ned with
-  | pair p q => exact hcrash _ h2
-  | both rb p q => exact hcrash _ h2
-  | none =>
-    obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h2)
-    exact hskip
-  | this r' =>
-    simp only at h2
-    by_cases hrr : r = r'
-    · rw [if_pos hrr] at h2
-      obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h2)
-      exact hskip
-    · rw [if_neg hrr] at h2
-      obtain ⟨g3, h3, rfl⟩ := liftS_some h2
-      obtain ⟨src, g2, e2, e3⟩ := bind_some h3
-      obtain ⟨k2, c2, rfl, hk2, hE, hc2⟩ := srcStep_spec (Src := Src) (lo := lo) (g := { s.g with re := k }) hd1 hSo (Nat.le_trans hlo le1) e2
-      exact hops src k2 c2 _ g3 hk2 hE hc2 e3
-        (fun y hy => by
-          rcases hy with hy | ⟨-, hy⟩
-          · exact reads_mov.mp hy
-          · exact hy.elim)
-        (fun d hd' => by
-          simp only [defsOf, List.filterMap_cons, aliasDst, List.filterMap_nil, List.mem_singleton] at hd'
-          rcases hnk d hd' with h | ⟨-, e, -⟩ | h
-          · exact Or.inl h
-          · exact absurd (e.symm.trans hd') hrr
-          · exact Or.inr h)
-
-/-- **`+collapse-gate` is a node of a walk with no cover** (track O51l; `coll_node` off the root). -/
-theorem nodeW1_coll (o r : Nat) (Src : Nat × Lazy S → Prop) (lo : Nat) (hr : r < lo)
-    (hS : ∀ e, Src e → ∀ y, NMem e.2.sure.ned y → y < lo) :
-    NodeW1 (S := S) (Map := Map) (collapseGateS r o) Src (KernEx Src o r lo) lo false :=
-  fun oL l _ _ h hd hSo hlo hcl =>
-    coll_node o r Src lo hr hS h hd hlo hcl (fun _ => ⟨(oL, l), hSo, rfl⟩) fun y hy => Or.inl ⟨(oL, l), hSo, rfl, hy⟩
-
-/-- **`+collapse-lazy-atom`'s register and block** (lines 5901 to 5922): the register is one of the need's or
-fresh; the block is the target (`%this`, `%none`) or a fresh bomb block at `bo` (`%pair`, `%both`); else only `re`
-grows. -/
-theorem collapseHead_spec {ned : Need} {th r o : Nat} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (h : collapseHead ned th g = some ((r, o), g')) :
-    (NMem ned r ∨ (g.re ≤ r ∧ r < g'.re)) ∧ g.re ≤ g'.re ∧
-      ((o = th ∧ ∃ k1, g' = { g with re := k1 }) ∨ (o = g.bo ∧ ∃ k1,
-        g' = { g with re := k1, bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo ⟨[], [], Termin.bom Option.none⟩ })) := by
-  cases ned with
-  | this r0 =>
-    simp only [collapseHead, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨Or.inl rfl, Nat.le_refl _, Or.inl ⟨rfl, _, rfl⟩⟩
-  | none =>
-    simp only [collapseHead] at h
-    obtain ⟨r1, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩, Nat.le_succ _, Or.inl ⟨rfl, _, rfl⟩⟩
-  | pair p q =>
-    simp only [collapseHead] at h
-    obtain ⟨r1, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨o1, g2, h2, h⟩ := bind_some h
-    obtain ⟨rfl, rfl⟩ := emit_eq h2 hd
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _⟩, Nat.le_succ _, Or.inr ⟨rfl, _, rfl⟩⟩
-  | both rb p q =>
-    simp only [collapseHead] at h
-    obtain ⟨o1, g2, h2, h⟩ := bind_some h
-    obtain ⟨rfl, rfl⟩ := emit_eq h2 hd
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨Or.inl (Or.inl rfl), Nat.le_refl _, Or.inr ⟨rfl, _, rfl⟩⟩
+    · have := hS e he _ h; omega
+    · rcases W.chain.apart (fun u hu => Nat.le_trans (R.2 u hu).2.1 (R.2 u hu).2.2.1) v hv w hw with rfl | h' | h' <;>
+        omega
+  -- away from the root a call that puts ops reads a fresh proxy of `r` at an entry's block
+  have hpr : ∀ v ∈ v0 :: vs', v.o ≠ o → colPut r v.ned = true →
+      KernEx (fun e => e ∈ entries laz) o r g1.re s'.g.cond v.o v.src := by
+    intro v hv ho hp
+    obtain ⟨e1, -, tag, -, h6⟩ := (W.vis v hv).proxied ho hp
+    rcases List.mem_cons.mp hv with rfl | hv'
+    · exact absurd h0o ho
+    obtain ⟨e, he, h1, -⟩ := hent v hv'
+    have := R.2 v hv
+    exact Or.inr ⟨⟨ho, ⟨e, he, h1.symm⟩, tag, by rw [e1]; exact h6⟩, by omega⟩
+  have hdef : ∀ k d, d ∈ defsOf (colOpsAt r k ((v0 :: vs').filter fun v =>
+      !colAsk (⟨g1, sf⟩ : GenSf Map).isSoft v.o v.ned)) →
+      ∃ w ∈ v0 :: vs', w.o = k ∧ colPut r w.ned = true ∧ NMem w.ned d ∧ (d = w.src → w.ned = Need.this d) := by
+    intro k d hd
+    obtain ⟨op, hop, ed⟩ := mem_defsOf.mp hd
+    obtain ⟨w, hw, hwk, hpw⟩ := colOpsAt_mem hop
+    exact ⟨w, (List.mem_filter.mp hw).1, hwk, defsOf_colOps.mp (mem_defsOf.mpr ⟨op, hpw, ed⟩)⟩
+  have hroot : ∀ v : ColV S, colAsk (⟨g1, sf⟩ : GenSf Map).isSoft v.o v.ned = true → v.o ≠ o := fun v ha e => by
+    simp [colAsk, GenSf.isSoft, e, hso] at ha
+  refine ⟨_, _, ⟨R.1, fun y hy => ?_, W.bo, W.drop, W.blocks, fun k d hd => ?_, fun k y hy => ?_,
+    fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil, fun k p y hp hy => ?_⟩,
+    ⟨W.soft, fun k p hp => ?_, fun k c p hc hp => ?_⟩⟩
+  · -- a new key is a proxy
+    rcases W.cond y with e | ⟨v, hv, h1, h2, rfl⟩
+    · exact absurd e hy
+    obtain ⟨-, hh, tag, -, h6⟩ := (W.vis v hv).proxied h1 h2
+    have Rv := R.2 v hv
+    refine ⟨by omega, by omega, hcl.none (by omega), fun w l hw => ?_, fun e he hn' => ?_, fun k hk => ?_,
+      fun e he => absurd he List.not_mem_nil, fun k p hp hn' => ?_⟩
+    · rw [h6] at hw; cases hw; omega
+    · have := hS e he _ hn'; omega
+    · obtain ⟨w, hw, -, -, hn', -⟩ := hdef k _ hk
+      exact hpx v hv hh w hw _ hn' rfl
+    · obtain ⟨w, hw, -, -, rfl⟩ := colReq_mem hp
+      exact hpx v hv hh w hw _ hn' rfl
+  · -- what the ops define: an entry's register or a fresh one, not `r` at the root
+    obtain ⟨w, hw, rfl, hp, hn', hs⟩ := hdef k d hd
+    rcases hn w hw d hn' with ⟨rfl, rfl⟩ | h | h
+    · have e : w.src = d := by
+        rcases (W.vis _ hw).src with ⟨e, -⟩ | ⟨h1, -⟩
+        · exact e
+        · exact absurd h0o h1
+      rw [hs e.symm] at hp; simp [colPut] at hp
+    · exact Or.inl h
+    · have := R.2 w hw; exact Or.inr ⟨by omega, by omega⟩
+  · -- what they read first: `r` at the root, a proxy elsewhere
+    obtain ⟨w, hw, rfl, hp, rfl⟩ := colOpsAt_reads hy
+    replace hw := (List.mem_filter.mp hw).1
+    by_cases ho : w.o = o
+    · rcases (W.vis w hw).src with ⟨e, -⟩ | ⟨h1, -⟩
+      · exact Or.inr (Or.inl ⟨ho, e⟩)
+      · exact absurd ho h1
+    · exact Or.inr (hpr w hw ho hp)
+  · -- what they ask: an entry's register or a fresh one
+    obtain ⟨w, hw, rfl, ha, rfl⟩ := colReq_mem hp
+    rcases hn w hw y hy with ⟨rfl, -⟩ | h | h
+    · exact absurd h0o (hroot _ ha)
+    · exact Or.inl h
+    · have := R.2 w hw; exact Or.inr ⟨by omega, by omega⟩
+  · obtain ⟨w, -, rfl, ha, -⟩ := colReq_mem hp
+    simp only [colAsk, GenSf.isSoft, Bool.and_eq_true] at ha; exact ha.1
+  · obtain ⟨w, hw, rfl, ha, rfl⟩ := colReq_mem hp
+    exact Or.inr (hpr w hw (hroot w ha) (colAsk_put ha))
 
 theorem entries_mk (l : Lazy S) (sr : Sure S) : entries (mk sr l.fork l.bond) = entries l := by cases l; rfl
 
 /-- **`hcollapse` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51l): the stack is kept.  The register
 `r` is a register of the goal's root need (killed at the target) or fresh; the block is the target or a fresh bomb
-block (`collapseHead_spec`).  The walk (`coll_node` at the root, `nodeW1_coll` elsewhere, no cover) puts in front
+block (`ColHead.spec`).  The walk (`colWalkS_walkR`, from the records of `collapseLS_spec`; no cover) puts in front
 of walked blocks ops that read first `r` at the root and fresh proxies of `r` elsewhere, and define tree registers
 or fresh ones; at the bomb block they are a new block's.  `dfG_neutral` over the same stack: a read of `r` at the
 target is killed there or (`r` fresh) an orphan's (`OrphA`), every proxy read is exempt under `CandC`
@@ -859,29 +724,14 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
     (hC : ∀ r o, x = some (r, o) → NMem nex.laz.sure.ned r → CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft
       (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond)) :
     DFG ((nex.goal, R, γ) :: Gs) s' ∧ DFSide ((nex.goal, R, γ) :: Gs) s' := by
-  unfold collapseLazyAtomLS at e
-  split at e
-  · cases e
-  split at e
-  · obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ⟨D, St⟩
-  obtain ⟨ned0, s0, e0, e⟩ := cms_bind_some e
-  obtain ⟨g0, e0', rfl⟩ := liftS_some e0
-  obtain ⟨⟨r, o⟩, s1, e1, e⟩ := cms_bind_some e
-  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
-  obtain ⟨ss, s2, hg, e⟩ := cms_bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
+  obtain ⟨-, ⟨-, -, rfl⟩ | ⟨-, ned0, k0, r, o, g1, rfl, e0', HH, -, hW⟩⟩ := collapseLS_spec e
+  · exact ⟨D, St⟩
   have L0 := sureRequireLook_spec e0'
-  obtain ⟨k0, rfl⟩ := L0.gen
-  have hd0 : ({ s.g with re := k0 } : Comp.Gen Map).drop = false := St.drop
-  obtain ⟨hrm, hle1, hcase⟩ := collapseHead_spec hd0 e1'
+  obtain ⟨hrm, hle1, hcase⟩ := HH.spec (show ({ s.g with re := k0 } : Comp.Gen Map).drop = false from St.drop)
   have hk01 : s.g.re ≤ g1.re := Nat.le_trans L0.le hle1
   have hgc : g1.cond = s.g.cond := by rcases hcase with ⟨-, k1, rfl⟩ | ⟨-, k1, rfl⟩ <;> rfl
   have hd1 : g1.drop = false := by rcases hcase with ⟨-, k1, rfl⟩ | ⟨-, k1, rfl⟩ <;> exact St.drop
-  split at e
-  · rename_i hdd; exact absurd hdd (by simp [hd1])
-  obtain ⟨u, s3, e3, e⟩ := cms_bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  cases u
+  obtain ⟨vs, hvs, W⟩ := hW hd1
   -- the stack, its trees, and the state facts
   have hcl0 : CondLt s.g := condLt_of D.toDFSt St
   have hcl1 : CondLt g1 := fun y v hv => by rw [hgc] at hv; exact Nat.lt_of_lt_of_le (hcl0 y v hv) hk01
@@ -926,55 +776,33 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
   -- the walk: the root (`coll_node`), then the forks and the bonds (`nodeW1_coll`)
   have hS1 : ∀ e, e ∈ entries nex.laz → ∀ y, NMem e.2.sure.ned y → y < g1.re := fun e he y hy =>
     Nat.lt_of_lt_of_le (hSlt e he y hy) hk01
-  obtain ⟨P, X, M, A⟩ : ∃ P X, WalkR (fun e => e ∈ entries nex.laz) [] [] P X g1 s3.g
-      (KernEx (fun e => e ∈ entries nex.laz) o r g1.re s3.g.cond) ∧
-      ReqGrow X P s.soft s3.soft (KernEx (fun e => e ∈ entries nex.laz) o r g1.re s3.g.cond) := by
-    unfold walkLazyS at e3
-    obtain ⟨u0, s4, e4, e3⟩ := cms_bind_some e3
-    cases u0
-    obtain ⟨P0, X0, M0, A0⟩ := coll_node o r (fun e => e ∈ entries nex.laz) g1.re hr1 hS1 e4 hd1 (Nat.le_refl _)
-      hcl1 (fun h => absurd rfl h) (fun y hy => Or.inr ⟨rfl, hy, hso⟩)
-    split at e3
-    · obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
-      exact ⟨P0, X0, M0, A0⟩
-    obtain ⟨u2, s5, e5, e6⟩ := cms_bind_some e3
-    have hN := nodeW1_coll (S := S) (Map := Map) o r (fun e => e ∈ entries nex.laz) g1.re hr1 hS1
-    have hEn : ∀ e, e ∈ bondEntries nex.laz.bond ∨ e ∈ forkEntries nex.laz.fork → e ∈ entries nex.laz :=
-      fun e he => by rw [← entries_mk nex.laz nex.laz.sure, entries]; exact List.mem_append.mpr he
-    obtain ⟨P2, X2, M2, A2⟩ := wk_walkForks hN (kernEx_mono _ _ _ _) _ s4 s5 e5 (M0.drop.trans hd1)
-      (fun e he => hEn e (Or.inr he)) M0.le (M0.condLt hcl1)
-    obtain ⟨P3, X3, M3, A3⟩ := wk_walkBonds hN (kernEx_mono _ _ _ _) _ s5 s3 e6 (M2.drop.trans (M0.drop.trans hd1))
-      (fun e he => hEn e (Or.inl he)) (Nat.le_trans M0.le M2.le) (M2.condLt (M0.condLt hcl1))
-    obtain ⟨M0', A0'⟩ := walkR_lift (kernEx_mono _ _ _ _) (M2.ext.trans M3.ext) M0 A0
-    obtain ⟨M2', A2'⟩ := walkR_lift (kernEx_mono _ _ _ _) M3.ext M2 A2
-    exact ⟨_, _, ((M0'.seq M2').seq M3).congr (fun e he => absurd he List.not_mem_nil) (fun e => by simp),
-      (A0'.seq A2').seq A3⟩
-  have hkeep : ∀ y, y < g1.re → HoonMap.get s3.g.cond y = HoonMap.get s.g.cond y := fun y hy =>
+  obtain ⟨P, X, M, A⟩ := colWalkS_walkR W hvs hr1 hS1 hcl1 hso
+  have hkeep : ∀ y, y < g1.re → HoonMap.get s'.g.cond y = HoonMap.get s.g.cond y := fun y hy =>
     hgc ▸ Classical.byContradiction fun ne => absurd (M.cond y ne).1 (Nat.not_le.mpr hy)
-  have hdefk : ∀ k d, d ∈ defsOf (P k) → HoonMap.get s3.g.cond d = HoonMap.get s.g.cond d := fun k d hd =>
+  have hdefk : ∀ k d, d ∈ defsOf (P k) → HoonMap.get s'.g.cond d = HoonMap.get s.g.cond d := fun k d hd =>
     hgc ▸ Classical.byContradiction fun ne => (M.cond d ne).2.2.2.2.2.1 k hd
   have hwr : ∀ k d, d ∈ defsOf (P k) → (d ∈ elsV ((nex.goal, R, γ) :: Gs) k ∧ d < s.g.re ∧
-      unproxy s3.g.cond d = d) ∨ (g1.re ≤ d ∧ d < s3.g.re ∧ HoonMap.get s3.g.cond d = Option.none) := fun k d hd => by
+      unproxy s'.g.cond d = d) ∨ (g1.re ≤ d ∧ d < s'.g.re ∧ HoonMap.get s'.g.cond d = Option.none) := fun k d hd => by
     rcases M.wr k d hd with ⟨e, he, he1, hn⟩ | ⟨h1, h2⟩
     · have hl := hSlt e he d hn
       have hm : d ∈ elsV ((nex.goal, R, γ) :: Gs) k := he1 ▸ hSV e (List.mem_cons_of_mem _ he) d hn
       exact Or.inl ⟨hm, hl, by rw [unproxy_of_get (hdefk k d hd)]; exact D.unp d (Or.inr ⟨k, Or.inl hm⟩)⟩
     · exact Or.inr ⟨h1, h2, by rw [hdefk k d hd]; exact hcl0.none (by omega)⟩
   -- the bomb block, if any, is the only new one
-  have hnew3 : ∀ k b, s.g.bo ≤ k → HoonMap.get s3.g.blocks k = some b →
-      k = s.g.bo ∧ b = pre (P k) ⟨[], [], Termin.bom Option.none⟩ ∧ o = s.g.bo ∧ s3.g.bo = s.g.bo + 1 := fun k b hk hb => by
+  have hnew3 : ∀ k b, s.g.bo ≤ k → HoonMap.get s'.g.blocks k = some b →
+      k = s.g.bo ∧ b = pre (P k) ⟨[], [], Termin.bom Option.none⟩ ∧ o = s.g.bo ∧ s'.g.bo = s.g.bo + 1 := fun k b hk hb => by
     rw [M.prep k] at hb
     obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb
     obtain ⟨rfl, rfl, ho, hb1⟩ := hnewb k b0 hk hb0
     exact ⟨rfl, rfl, ho, by rw [M.bo, hb1]⟩
-  have hnodef : ∀ k d, s.g.bo ≤ k → d ∈ defsOf (P k) → g1.re ≤ d ∧ d < s3.g.re ∧ HoonMap.get s3.g.cond d = Option.none :=
+  have hnodef : ∀ k d, s.g.bo ≤ k → d ∈ defsOf (P k) → g1.re ≤ d ∧ d < s'.g.re ∧ HoonMap.get s'.g.cond d = Option.none :=
     fun k d hk hd => by
       rcases M.wr k d hd with ⟨e, he, he1, -⟩ | ⟨h1, h2⟩
       · exact absurd (he1 ▸ hL.2 e he) (Nat.not_lt.mpr hk)
       · exact ⟨h1, h2, by rw [hdefk k d hd]; exact hcl0.none (by omega)⟩
   -- an orphan `r`: fresh, never defined, of no tree, of no req need
-  have hOr : s.g.re ≤ r → OrphA ((nex.goal, R, γ) :: Gs) s3.g s3.soft r := fun hr0 => by
-    have hu : unproxy s3.g.cond r = r := unproxy_none (by rw [hkeep r hr1]; exact hcl0.none hr0)
+  have hOr : s.g.re ≤ r → OrphA ((nex.goal, R, γ) :: Gs) s'.g s'.soft r := fun hr0 => by
+    have hu : unproxy s'.g.cond r = r := unproxy_none (by rw [hkeep r hr1]; exact hcl0.none hr0)
     unfold OrphA; rw [hu]
     refine ⟨Nat.lt_of_lt_of_le hr1 M.le, fun hd => ?_, fun x0 => ⟨fun hm => ?_, fun hm => ?_⟩⟩
     · obtain ⟨y0, hy0, hd0⟩ := defd_unpM_back hd
@@ -984,7 +812,7 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
         obtain ⟨b0, hb0, rfl⟩ := Option.map_eq_some_iff.mp hb1
         rcases mem_blockDefs_pre.mp hm1 with hm | hm
         · have hlt : y0 < s.g.re := St.ment x1 b0 y0 hb0 (Or.inr (mem_blockDefs_post.mpr (Or.inl hm)))
-          have e1 : unproxy s3.g.cond y0 = unproxy s.g.cond y0 := unproxy_of_get (hkeep y0 (by omega))
+          have e1 : unproxy s'.g.cond y0 = unproxy s.g.cond y0 := unproxy_of_get (hkeep y0 (by omega))
           have h2 := D.defLt _ (defd_unpM_of (defd_iff.mpr ⟨x1, b0, hb0, hm⟩))
           omega
         · rcases hwr x1 y0 hm with ⟨-, h1, h2⟩ | ⟨h1, -, h3⟩
@@ -1005,10 +833,10 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
   obtain ⟨F, hF⟩ : ∃ F : Nat → List Pole, ∀ k, F k = if k < s.g.bo then P k else [] := ⟨_, fun _ => rfl⟩
   have hFk : ∀ k, k < s.g.bo → F k = P k := fun k hk => by rw [hF, if_pos hk]
   have hFn : ∀ k, ¬ k < s.g.bo → F k = [] := fun k hk => by rw [hF, if_neg hk]
-  have hbody : ∀ k, k < s.g.bo → HoonMap.get s3.g.blocks k = (HoonMap.get s.g.blocks k).map (pre (F k)) :=
+  have hbody : ∀ k, k < s.g.bo → HoonMap.get s'.g.blocks k = (HoonMap.get s.g.blocks k).map (pre (F k)) :=
     fun k hk => by rw [M.prep k, hbl k hk, hFk k hk]
-  have hrdP : ∀ k z, OpsRF (P k) z → (k = o ∧ z = r) ∨ (z < s3.g.re ∧ g1.re ≤ z ∧
-      ∃ l, HoonMap.get s3.g.cond z = some (r, l) ∧ KernPx (fun e => e ∈ entries nex.laz) o r s3.g.cond k z) :=
+  have hrdP : ∀ k z, OpsRF (P k) z → (k = o ∧ z = r) ∨ (z < s'.g.re ∧ g1.re ≤ z ∧
+      ∃ l, HoonMap.get s'.g.cond z = some (r, l) ∧ KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond k z) :=
     fun k z hz => by
       rcases M.rd k z hz with ⟨_, he, -⟩ | h | ⟨hp, hz1⟩
       · exact absurd he List.not_mem_nil
@@ -1016,9 +844,9 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
       · obtain ⟨-, -, l, hl⟩ := id hp
         exact Or.inr ⟨(M.condLt hcl1) z _ hl, hz1, l, hl, hp⟩
   let E : Nat → Nat → Prop := fun k z =>
-    (KernPx (fun e => e ∈ entries nex.laz) o r s3.g.cond k z ∧ g1.re ≤ z) ∨ (z = r ∧ OrphA ((nex.goal, R, γ) :: Gs) s3.g s3.soft r)
+    (KernPx (fun e => e ∈ entries nex.laz) o r s'.g.cond k z ∧ g1.re ≤ z) ∨ (z = r ∧ OrphA ((nex.goal, R, γ) :: Gs) s'.g s'.soft r)
   have N : DFNeu (elsV ((nex.goal, R, γ) :: Gs)) (elsV ((nex.goal, R, γ) :: Gs))
-      (fun t => ∃ e ∈ (nex.goal, R, γ) :: Gs, t ∈ gTgts e.1) F s.g s3.g E := {
+      (fun t => ∃ e ∈ (nex.goal, R, γ) :: Gs, t ∈ gTgts e.1) F s.g s'.g E := {
     bo := by rw [M.bo]; exact hbo1
     re := Nat.le_trans hk01 M.le
     body := hbody
@@ -1059,7 +887,7 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
     jmp := fun k b hk hb j hj => by
       obtain ⟨rfl, rfl, -, -⟩ := hnew3 k b hk hb
       simp [getJmps, pre] at hj }
-  have A' : ReqGrow X F s.soft s3.soft E :=
+  have A' : ReqGrow X F s.soft s'.soft E :=
     ⟨A.grow, A.key, fun k c p hc hp => by
       have hhd : c.head < s.g.bo := by obtain ⟨b0, hb0, -⟩ := St.head k c hc; exact St.lab _ b0 hb0
       rw [hFk _ hhd]
@@ -1068,29 +896,29 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
       · rw [hko, hso] at hc; cases hc
       · exact Or.inr (Or.inl h)⟩
   have hX : ∀ k p y, p ∈ X k → NMem p.2 y → y ∈ elsV ((nex.goal, R, γ) :: Gs) k ∨
-      (s.g.re ≤ y ∧ y < s3.g.re ∧ unproxy s3.g.cond y = y) := fun k p y hp hy => by
+      (s.g.re ≤ y ∧ y < s'.g.re ∧ unproxy s'.g.cond y = y) := fun k p y hp hy => by
     rcases M.ask k p y hp hy with ⟨e, he, he1, hn⟩ | ⟨h1, h2⟩
     · exact Or.inl (he1 ▸ hSV e (List.mem_cons_of_mem _ he) y hn)
     · refine Or.inr ⟨by omega, h2, unproxy_none ?_⟩
-      rw [show HoonMap.get s3.g.cond y = HoonMap.get g1.cond y from Classical.byContradiction fun ne =>
+      rw [show HoonMap.get s'.g.cond y = HoonMap.get g1.cond y from Classical.byContradiction fun ne =>
         (M.cond y ne).2.2.2.2.2.2.2 k p hp hy, hgc]
       exact hcl0.none (by omega)
-  have hEp : ∀ k z, E k z → OrphA ((nex.goal, R, γ) :: Gs) s3.g s3.soft z ∨ unproxy s3.g.cond z ≠ z :=
+  have hEp : ∀ k z, E k z → OrphA ((nex.goal, R, γ) :: Gs) s'.g s'.soft z ∨ unproxy s'.g.cond z ≠ z :=
     fun k z h => by
       rcases h with ⟨⟨-, -, l, hz⟩, hz1⟩ | ⟨rfl, h⟩
       · right
-        have : unproxy s3.g.cond z = r := by simp [unproxy, hz]
+        have : unproxy s'.g.cond z = r := by simp [unproxy, hz]
         omega
       · exact Or.inl h
-  have hC' : CandC ((nex.goal, R, γ) :: Gs) s3.g s3.soft E := by
+  have hC' : CandC ((nex.goal, R, γ) :: Gs) s'.g s'.soft E := by
     rcases hrc with hn | ⟨hr0, -⟩
     · exact (hC r o rfl hn).mono fun k z h => h.elim (fun h => Or.inl h.1) fun h => Or.inr (h.1 ▸ h.2)
     · -- a fresh `r` is an orphan, and so is every proxy of it: no exempt read is asked
-      have hu : unproxy s3.g.cond r = r := unproxy_none (by rw [hkeep r hr1]; exact hcl0.none hr0)
+      have hu : unproxy s'.g.cond r = r := unproxy_none (by rw [hkeep r hr1]; exact hcl0.none hr0)
       have hO := hOr hr0
       refine (candC_false _ _ _).mono fun k z h => Or.inr ?_
       rcases h with ⟨⟨-, -, l, hz⟩, -⟩ | ⟨rfl, h⟩
-      · have hzr : unproxy s3.g.cond z = r := by simp [unproxy, hz]
+      · have hzr : unproxy s'.g.cond z = r := by simp [unproxy, hz]
         unfold OrphA at hO ⊢
         rw [hzr]; rw [hu] at hO; exact hO
       · exact h
@@ -1111,7 +939,7 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
     · rcases mem_blockDefs_pre.mp hz with hz | hz
       · simp [blockDefs, defsOf] at hz
       · exact (hnodef _ z hk hz).2.1
-  · by_cases e : HoonMap.get s3.g.cond y = HoonMap.get s.g.cond y
+  · by_cases e : HoonMap.get s'.g.cond y = HoonMap.get s.g.cond y
     · exact Or.inl (e ▸ h)
     · rw [← hgc] at e; exact Or.inr ((M.cond y e).2.2.2.1 w l h)
   · rcases h with ⟨⟨-, -, l, hz⟩, -⟩ | ⟨rfl, -⟩
@@ -1142,12 +970,10 @@ theorem dfGS_collapse [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : 
 #print axioms dfGS_kerf
 #print axioms dfGS_lazyShut
 #check @srcStep_spec
-#check @coll_node
-#check @nodeW1_coll
-#check @collapseHead_spec
+#check @colWalkS_walkR
 #check @entries_mk
 #check @dfGS_collapse
-#print axioms coll_node
+#print axioms colWalkS_walkR
 #print axioms dfGS_collapse
 
 end Raw

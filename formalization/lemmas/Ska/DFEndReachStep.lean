@@ -574,21 +574,9 @@ make (`%bom`) has no jump. -/
 theorem rfr_collapse {nex : NextL S} {s s' : GenSf Map} {x : Option (Nat × Nat)}
     (e : collapseLazyAtomLS nex s = some (x, s')) (hl : LabLt s.g) (hd : s.g.drop = false) :
     RFr (fun _ => False) s.g s'.g := by
-  unfold collapseLazyAtomLS at e
-  split at e
-  · cases e
-  split at e
-  · obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact RFr.refl _ hl
-  obtain ⟨ned0, s0, e0, e⟩ := cms_bind_some e
-  obtain ⟨g0, e0', rfl⟩ := liftS_some e0
-  obtain ⟨⟨r, o⟩, s1, e1, e⟩ := cms_bind_some e
-  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
-  obtain ⟨ss, s2, hg, e⟩ := cms_bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
-  have L0 := sureRequireLook_spec e0'
-  obtain ⟨k0, rfl⟩ := L0.gen
-  have hd0 : ({ s.g with re := k0 } : Comp.Gen Map).drop = false := hd
-  obtain ⟨-, -, hcase⟩ := collapseHead_spec hd0 e1'
+  obtain ⟨-, ⟨-, -, rfl⟩ | ⟨-, ned0, k0, r, o, g1, -, e0, HH, -, hW⟩⟩ := collapseLS_spec e
+  · exact RFr.refl _ hl
+  obtain ⟨-, -, hcase⟩ := HH.spec (show ({ s.g with re := k0 } : Comp.Gen Map).drop = false from hd)
   have F1 : RFr (fun _ => False) s.g g1 ∧ LabLt g1 ∧ g1.drop = false := by
     rcases hcase with ⟨-, k1, rfl⟩ | ⟨-, k1, rfl⟩
     · exact ⟨RFr.ofEq _ hl rfl rfl, hl, hd⟩
@@ -599,11 +587,8 @@ theorem rfr_collapse {nex : NextL S} {s s' : GenSf Map} {x : Option (Nat × Nat)
       split at hb''
       · omega
       · exact Nat.lt_succ_of_lt (hl k b' hb'')
-  split at e
-  · rename_i hdd; exact absurd hdd (by simp [F1.2.2])
-  obtain ⟨u, s3, e3, e⟩ := cms_bind_some e
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  exact F1.1.quiet F1.2.1 ((qs_walkLazyS (fun o' sur => qs_collapseGateS r o o' sur) _ _).q _ _ _ e3)
+  obtain ⟨vs, -, W⟩ := hW F1.2.2
+  exact F1.1.quiet F1.2.1 W.quiet
 
 /-- **`+collapse-lazy-atom`: `CandC` at `KernPx` from the clause at the pre-state, when the proxy's original is a
 register of the root need, and the clause after** (track DF6; the field `collapse` of `DFStepOpen` before it; a fresh
