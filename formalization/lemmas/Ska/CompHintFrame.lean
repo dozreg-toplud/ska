@@ -213,7 +213,7 @@ theorem runLCH_n11d_kept_done {env : CallEnv} {tag : Nat} (hs : hintDynamic tag 
         (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
           ⟨[], [Pole.hdp tag (g0.re + 1) body], Termin.hop (jmp0 gc.bo)⟩) = some (nh, gh) ∧
       copyL nh (mk Sure.bunt [] [(gc.bo, nq.laz)]) gh = some (nex, g1) := by
-  simp only [runLCH, runLCHG, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
   obtain ⟨n0, ga, h0, hr⟩ := bind_some hr
   rw [simpleNextL_done] at h0
   simp only [Option.some.injEq, Prod.mk.injEq] at h0

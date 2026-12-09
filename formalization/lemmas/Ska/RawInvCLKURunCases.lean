@@ -223,13 +223,13 @@ theorem kin_ite {e : SoftCall} (sof : Bool) (h : e.kin ≠ 2) :
 
 theorem nc_runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S) (region : List Nat)
     (hgj : GoalJ NoA goal) : NC (Map := Map) (runLC env sup (Nomm.n0 ax) goal region) := by
-  unfold runLC runLCG
+  unfold runLC runLCG runLCX
   refine NC.ite' _ (nc_bombL _) (NC.bind' (nc_simpleNextL _ hgj) fun nex => NC.ite' _ (NC.pure' _) ?_)
   split <;> first | exact NC.pure' _ | exact NC.fail
 
 theorem nc_runLC_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat)
     (hg : ∀ laz th, goal ≠ CGoalL.next laz th) : NC (Map := Map) (runLC env sup (Nomm.n1 k) goal region) := by
-  unfold runLC runLCG
+  unfold runLC runLCG runLCX
   cases goal with
   | next laz th => exact absurd rfl (hg laz th)
   | done => exact NC.bind' NC.re' fun _ => NC.bind' (NC.emit' rfl (by nc_jmps)) fun _ => NC.pure' _

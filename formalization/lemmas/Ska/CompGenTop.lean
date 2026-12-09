@@ -473,14 +473,7 @@ theorem finishTop_genG (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSG g1 
       Φ σ O st t gul s (execEntry lib O st c' [s] t gul) := by
   have d1 : g1.drop = false := R.ext.2.2.1
   have cb1 : CondBelow g1 := R.cfr.below condBelow_gen0
-  unfold kerf at h2
-  obtain ⟨o', ge, he, h2⟩ := bind_some h2
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨r, g4, h3, h4⟩ := bind_some h2
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
+  obtain ⟨r, g4, h3, ⟨rfl, rfl⟩, rfl⟩ := kerf_split h2
   have lt0 : nex.th.there < g1.bo := R.hi
   have hlab : ∀ e ∈ entries nex.laz, e.1 < g1.bo := fun e he => (R.labs e he).2.1
   have cbe : CondBelow (g1.emitted ⟨[], [], Termin.hop nex.th⟩) := cb1

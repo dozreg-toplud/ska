@@ -1,4 +1,5 @@
 import lemmas.Ska.DFEndIsland
+import lemmas.Ska.ForkSpec
 
 /-! # `DFG` through the steps of `+fork`'s loop (track O51p)
 
@@ -32,16 +33,13 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-! ## `+proxy` -/
 
 /-- **`+proxy`'s state** (no drop): the key is the old `re`, `re` one more, `cond` gets the key with the
-original `r`, and nothing else changes. -/
+original `r`, and nothing else changes (read off `FkSp.proxy_eq`, track M54). -/
 theorem proxy_gen {g g' : Comp.Gen Map} {r o p : Nat} (hd : g.drop = false)
     (e : (proxy r o : CM Map Nat) g = some (p, g')) :
     ∃ tag, p = g.re ∧ g' = { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } := by
-  unfold proxy at e
-  simp only [hd, Bool.false_eq_true, if_false] at e
-  obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.mp e
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨tag, rfl, by rw [hd]⟩
+  obtain ⟨rfl, ⟨h1, h2, h3, h4⟩, h5, h6, -, h7⟩ := FkSp.proxy_eq e
+  obtain ⟨t, -, h8⟩ := h7 hd
+  cases g; cases g'; exact ⟨t, rfl, by simp_all⟩
 
 /-- `re` is no key of `cond` under `DFSt` and `DFSide` (the fresh registers are their own originals, every
 original is below `re`). -/
@@ -342,25 +340,16 @@ def fsBlocks (bl : Map Blob) (bo o o0 o1 : Nat) (P A0 A1 : List Nat) : Map Blob 
     ⟨[], [], Termin.hop ⟨A1.map some, bo⟩⟩
 
 /-- **`+fork-sure`'s whole state** (no drop) at any kids `o0`, `o1`: fresh registers for the two needs, the join at
-`bo` with the sure need's registers as parameters hopping to `o`, the kids hopping to it with their registers. -/
+`bo` with the sure need's registers as parameters hopping to `o`, the kids hopping to it with their registers.  Read
+off the spec `fkSureX` (track M54); `cond` from `forkSure_frame`. -/
 theorem forkSure_gen {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Sure S × Sure S} (hd : g.drop = false)
     (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
     (∀ x, x ∈ flattenNeed p.1.ned ∨ x ∈ flattenNeed p.2.ned → g.re ≤ x ∧ x < g'.re) ∧ g.re ≤ g'.re ∧
       g'.bo = g.bo + 1 ∧ g'.cond = g.cond ∧ g'.drop = g.drop ∧
       g'.blocks = fsBlocks g.blocks g.bo o o0 o1 (flattenNeed sur.ned) (flattenNeed p.1.ned) (flattenNeed p.2.ned) := by
-  unfold forkSure at e
-  obtain ⟨⟨n0, n1⟩, gK, hK, e⟩ := bind_some e
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  unfold forkNeed at hK
-  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
-  obtain ⟨⟨k, eN⟩, -, -, -, -, -, r01⟩ := forkNeedGo_spec _ _ _ _ _ hN
-  subst eN
-  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
-  simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, Option.bind_some, pure_apply,
-    Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  refine ⟨fun x hx => r01 x (hx.imp (mem_flatten _ x).mp (mem_flatten _ x).mp), by simp, rfl, rfl, by rw [hd], rfl⟩
+  obtain ⟨s0, s1⟩ := p
+  obtain ⟨⟨hr, hb, -, hdr⟩, -, -, -, -, R, -, hbl, -⟩ := fkSureX 0 (fun _ => True) 0 g e
+  exact ⟨fun x hx => R.2 x (List.mem_append.mpr hx), by omega, hb, (forkSure_frame e).2.1, hdr, hbl hd⟩
 
 /-- **`DFG` and `DFSide` through the nested `+fork-sure sur o o0 o1`** (track O51p) at labels `o`, `o0`, `o1`
 reserved below `bo` with no block, into which no block jumps, none a target or a soft label: the zone

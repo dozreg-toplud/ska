@@ -158,15 +158,7 @@ theorem kerfT_at (h7 : slot? 7 ctx = some compK) : KerfAt MT kerf ctx := by
 theorem kerfT_res : KerfRes MT kerf := by
   intro g g' n out pro h
   show out = g.bo ∧ g.re ≤ pro ∧ pro < g'.re ∧ g.bo < g'.bo ∧ g'.drop = g.drop
-  unfold kerf at h
-  obtain ⟨o, g1, h1, h⟩ := bind_some h
-  rw [emit_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨r, g2, h2, h⟩ := bind_some h
-  rw [pure_apply] at h
-  simp only [Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨r, g2, h2, ⟨rfl, rfl⟩, rfl⟩ := kerf_split h
   obtain ⟨er, lr⟩ := kern_reg h2
   obtain ⟨-, kb, -, kd⟩ := (up_kern (Map := TreapMap mugF) (S := CSet) _ _).up _ _ _ h2
   simp only [emitted_bo, emitted_re, emitted_drop] at er lr kb kd

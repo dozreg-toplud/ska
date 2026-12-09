@@ -186,7 +186,7 @@ theorem runLCH_n11d_safe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono
     (body : Noun) (goal : CGoalL S) (region : List Nat) :
     (runLCH env snd mono sup (Nomm.n11d tag h q body) goal region : CM Map (NextL S)) =
       runLCH env snd mono sup q goal region := by
-  simp only [runLCH, runLCHG, hs, hh, Bool.not_false, if_true]
+  simp only [runLCH, runLCHG, runLCX, hs, hh, Bool.not_false, if_true]
   exact bind_pure _
 
 section N11d

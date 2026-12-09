@@ -278,11 +278,11 @@ theorem runLC_n10_simple (env : CallEnv) (sup : Option Nomm) (a : Nat) (v q : No
   cases goal with
   | next _ _ => exact hg.elim
   | done =>
-    simp only [CGoal.toL, runLC, runLCG, bind_apply]
+    simp only [CGoal.toL, runLC, runLCG, runLCX, bind_apply]
     rw [simpleNextL_done]
     simp only [Option.bind_some, simpleNextL, pure_apply, simpleFin]
   | pick z o =>
-    simp only [CGoal.toL, runLC, runLCG, bind_apply]
+    simp only [CGoal.toL, runLC, runLCG, runLCX, bind_apply]
     rw [simpleNextL_pick]
     simp only [Option.bind_some, simpleNextL, pure_apply, simpleFin]
 

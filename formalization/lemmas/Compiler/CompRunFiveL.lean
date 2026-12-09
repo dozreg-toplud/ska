@@ -76,7 +76,7 @@ theorem cr5_modelL (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGo
       let nexF ← pastL env.cod nexF p region
       let nexS ← runLC env msup p (CGoal.toL (CGoal.next (lazyReg (S := CSet) g.re) nexF.th)) region
       copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) { g with re := g.re + 1 + 1 } := by
-  cases goal <;> simp [runLC, runLCG, CGoal.toL, cr5BrML, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
+  cases goal <;> simp [runLC, runLCG, runLCX, CGoal.toL, cr5BrML, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
 
 /-- **The branch of `%5` on a lazy `%next` goal**: `+collapse-lazy-atom`
 of the lazy need (`comp_collapse_lazy_atom_all`), then the comparison
@@ -170,7 +170,7 @@ theorem comp_run_n5L (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtR (runLC env msup) ctx (Nomm.n5 p q) goal region g :=
   crR_of_linkM <| linkT_five yOkM_eq h7 hcode env.cod (runLC env msup) p q region
-    (fun goal => by cases goal <;> simp only [runLC, runLCG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, runLCX, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
 
 /-! ## The indirect call `%2` -/
@@ -185,7 +185,7 @@ theorem comp_run_n2L (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot?
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtR (runLC env msup) ctx (Nomm.n2 p q Option.none) goal region g :=
   crR_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLC env msup) p q region
-    (fun goal => by simp only [indNomm, runLC, runLCG, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
+    (fun goal => by simp only [indNomm, runLC, runLCG, runLCX, callL, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T])
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
 
 end Compiler

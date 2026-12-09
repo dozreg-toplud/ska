@@ -86,7 +86,7 @@ variable (env : CallEnv) (sup : Option Nomm)
 
 theorem runG_n0 (ax : Nat) : RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n0 ax)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   refine KPA.ite' _ (fun _ => kpa_bombL _) fun _ => ?_
   refine KPA.bind' (kpa_simpleNextL hg) fun nex K1 b1 r1 X1 hn => ?_
   refine KPA.ite' _ (fun _ => KPA.pure' fun K b r X => ⟨hn.1.up X, hn.2.1, hn.2.2.up X⟩) fun _ => ?_
@@ -97,7 +97,7 @@ theorem runG_n0 (ax : Nat) : RunG nn (runLCM (S := S) (Map := Map) env true sup 
 
 theorem runG_n1 (k : Noun) : RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n1 k)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   cases goal with
   | done =>
     refine KPA.bind' KPA.re' fun r K1 b1 r1 X1 _ => ?_
@@ -114,7 +114,7 @@ theorem runG_n1 (k : Noun) : RunG nn (runLCM (S := S) (Map := Map) env true sup 
 theorem runG_n3 {p : Nomm} (ih : RunG nn (runLCM (S := S) (Map := Map) env true sup p)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n3 p)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   cases goal with
   | next laz th =>
     refine KPA.ite' _ (fun _ => ih _ _ _ _ _ hg hd) fun _ => ?_
@@ -144,7 +144,7 @@ theorem runG_n3 {p : Nomm} (ih : RunG nn (runLCM (S := S) (Map := Map) env true 
 theorem runG_n4 {p : Nomm} (ih : RunG nn (runLCM (S := S) (Map := Map) env true sup p)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n4 p)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   cases goal with
   | done =>
     refine KPA.bind' KPA.re' fun pro K1 b1 r1 X1 _ => ?_
@@ -192,7 +192,7 @@ theorem runG_n5 {p q : Nomm} (ihp : RunG nn (runLCM (S := S) (Map := Map) env tr
     (ihq : RunG nn (runLCM (S := S) (Map := Map) env true sup q)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n5 p q)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   refine KPA.bind' KPA.re' fun rp K1 b1 r1 X1 hrp => ?_
   refine KPA.bind' KPA.re' fun rq K2 b2 r2 X2 hrq => ?_
   have X12 := X1.trans X2
@@ -220,7 +220,7 @@ theorem runG_n7 {p q : Nomm} (ihp : RunG nn (runLCM (S := S) (Map := Map) env tr
     (dq : RunR (runLCM (S := S) (Map := Map) env true (some p) q)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n7 p q)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   refine KPA.bind' (KPA.andR (ihq _ _ _ _ _ hg hd) (dq _ _ _ hd)) fun nex K1 b1 r1 X1 hn => ?_
   exact ihp _ _ _ _ _ (gfl_next hn.1.1 hn.1.2.1 hn.1.2.2) hn.2
 
@@ -228,7 +228,7 @@ theorem runG_cons (hD : KIMid S Map env) {p q : Nomm} (ihp : RunG nn (runLCM (S 
     (ihq : RunG nn (runLCM (S := S) (Map := Map) env true sup q)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.cons p q)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   refine KPA.bind' (P := fun K b r (goal' : CGoalL S) => GFL K b goal' ∧ GD r goal') ?_ fun goal' K1 b1 r1 X1 hg1 => ?_
   · cases goal with
     | done =>
@@ -268,7 +268,7 @@ theorem runG_n10 (hD : KIMid S Map env) {a : Nat} {v q : Nomm} (ihv : RunG nn (r
     (ihq : RunG nn (runLCM (S := S) (Map := Map) env true sup q)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n10 a v q)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   refine KPA.bind' (kpa_simpleNextLG hg hd) fun nex K1 b1 r1 X1 hn => ?_
   refine KPA.bind' (KPA.andR (kpa_intoL (nex := nex) ⟨hn.1, hn.2.1, hn.2.2.1⟩ a) (rs_into hD hn.2.2.2 a))
     fun x K2 b2 r2 X2 hx => ?_
@@ -289,7 +289,7 @@ theorem runG_n2 {p q : Nomm} (info : Option (Bell × Option Noun))
     (ihq : RunG nn (runLCM (S := S) (Map := Map) env true sup q)) :
     RunG nn (runLCM (S := S) (Map := Map) env true sup (Nomm.n2 p q info)) := by
   intro K0 b0 r0 goal region hg hd
-  simp only [runLCM, runLCG]
+  simp only [runLCM, runLCG, runLCX]
   cases info with
   | none => exact kpa_callLI kerfG env ihp ihq p q sup hg hd region
   | some bk =>
@@ -316,10 +316,10 @@ theorem runG_lcm {env : CallEnv} (hD : KIMid S Map env) :
   | Nomm.n7 p q, h, sup => runG_n7 env sup (runG_lcm hD p h.1 sup) (runG_lcm hD q h.2 (some p))
       (rs_run hD h.2 (some p))
   | Nomm.n10 a v q, h, sup => runG_n10 env sup hD (runG_lcm hD v h.1 sup) (runG_lcm hD q h.2 sup)
-  | Nomm.n11s _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG]; exact KPA.fail
-  | Nomm.n11d _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG]; exact KPA.fail
-  | Nomm.n12 _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG]; exact KPA.fail
-  | Nomm.mean _ _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG]; exact KPA.fail
+  | Nomm.n11s _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.n11d _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.n12 _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.mean _ _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
 
 end Glue
 end SkaModel

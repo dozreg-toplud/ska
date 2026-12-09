@@ -55,7 +55,7 @@ theorem comp_run_n7TQ {Qs : GenRest → Prop} {X : GenRest → Noun → Noun →
       CompRunAtXQ Qs (runLCM env false msup) ctx X Y p nex.goal region g1) :
     CompRunAtXQ Qs (runLCM env false msup) ctx X Y (Nomm.n7 p q) goal region g :=
   linkM_seven (MQ Qs) (yOkM_Q hYk) (runLCM env false msup) (runLCM env false (some p)) p q goal region g
-    (by simp only [runLCM, runLCG]) hq hXq hp
+    (by simp only [runLCM, runLCG, runLCX]) hq hXq hp
 
 /-- **The two leaves at the rest predicate `Qs`**: `%0` and `%1` on every goal with `GInv`, at
 every `sup` (track K: `comp_run_n0_next` and `comp_run_n1_nextF` give the `%next` goals, the

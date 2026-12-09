@@ -372,7 +372,7 @@ theorem simM_callL (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (Ne
 theorem simM_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm) (goal : CGoalL S)
     (region : List Nat), SimM (runLC (Map := Map) env sup nm goal region)
   | Nomm.cons p q, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     refine SimM.bind' (by cases goal <;> dsimp only <;> simb) fun goal' => ?_
     cases goal' <;> dsimp only
     · exact SimM.bind' (SimM.emit' _) fun _ => SimM.bind' (simM_runLC env q h.2 _ _ _) fun _ =>
@@ -383,19 +383,19 @@ theorem simM_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : O
       exact SimM.bind' (simM_pastL _ _ _ _) fun _ => SimM.bind' (simM_runLC env q h.2 _ _ _) fun _ =>
         SimM.bind' (simM_pastL _ _ _ _) fun _ => SimM.bind' (simM_runLC env p h.1 _ _ _) fun _ => simM_copyL _ _
   | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     refine SimM.ite' _ (simM_bombL _) (SimM.bind' (simM_simpleNextL _) fun nex => SimM.ite' _ (SimM.pure' _) ?_)
     cases fromL ax nex.laz
     · exact SimM.fail
     · exact SimM.pure' _
   | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     cases goal <;> dsimp only
     · exact SimM.ite' _ (SimM.pure' _) (SimM.ite' _ (SimM.pure' _) (simM_bombL _))
     · exact SimM.bind' SimM.re' fun _ => SimM.bind' (SimM.emit' _) fun _ => SimM.pure' _
     · exact SimM.bind' (simM_medeL _ _ _) fun _ => SimM.pure' _
   | Nomm.n3 p, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     have ih := simM_runLC env p h
     cases goal <;> dsimp only
     · exact SimM.bind' SimM.re' fun _ => SimM.bind' (SimM.emit' _) fun _ => ih _ _ _
@@ -407,7 +407,7 @@ theorem simM_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : O
       · exact SimM.bind' (simM_forl _ _) fun _ => SimM.bind' SimM.re' fun _ => SimM.bind' (SimM.emit' _) fun _ =>
           ih _ _ _
   | Nomm.n4 p, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     have ih := simM_runLC env p h
     cases goal <;> dsimp only
     · exact SimM.bind' SimM.re' fun _ => SimM.bind' SimM.re' fun _ => SimM.bind' (SimM.emit' _) fun _ => ih _ _ _
@@ -418,7 +418,7 @@ theorem simM_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : O
         · exact SimM.pure' _
       · exact SimM.bind' SimM.re' fun _ => SimM.bind' (SimM.emit' _) fun _ => ih _ _ _
   | Nomm.n5 p q, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     refine SimM.bind' SimM.re' fun _ => SimM.bind' SimM.re' fun _ => SimM.bind' ?_ fun _ =>
       SimM.bind' (simM_runLC env q h.2 _ _ _) fun _ => SimM.bind' (simM_pastL _ _ _ _) fun _ =>
         SimM.bind' (simM_runLC env p h.1 _ _ _) fun _ => simM_copyL _ _
@@ -430,16 +430,16 @@ theorem simM_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : O
       · exact SimM.ite' _ (SimM.emit' _) SimM.fail
       · exact SimM.bind' (simM_forl _ _) fun _ => SimM.emit' _
   | Nomm.n7 p q, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     exact SimM.bind' (simM_runLC env q h.2 _ _ _) fun _ => simM_runLC env p h.1 _ _ _
   | Nomm.n10 a v q, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     refine SimM.bind' (simM_simpleNextL _) fun _ => SimM.bind' (simM_intoL _ _) fun x => ?_
     rcases x with ⟨don, rec, o⟩
     exact SimM.bind' (simM_pastL _ _ _ _) fun _ => SimM.bind' (simM_runLC env v h.1 _ _ _) fun _ =>
       SimM.bind' (simM_pastL _ _ _ _) fun _ => SimM.bind' (simM_runLC env q h.2 _ _ _) fun _ => simM_copyL _ _
   | Nomm.n2 p q Option.none, h, sup, goal, region => by
-    unfold runLC runLCG
+    unfold runLC runLCG runLCX
     exact simM_callL env p q sup (fun g r => simM_runLC env p h.1 _ _ _) (fun g r => simM_runLC env q h.2 _ _ _)
       goal region
 

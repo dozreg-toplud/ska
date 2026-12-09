@@ -77,7 +77,7 @@ theorem spotS4_bondShapeW {env : CallEnv} {tag a : Nat} (hs : hintDynamic tag = 
   obtain ⟨rfl, -⟩ := runLCH_n0_ax ha (entries_ofSure _) h3
   have dc : (genN g0 tag B th).drop = false := d0
   obtain ⟨SB, -⟩ := lazyBound_tagCS nq.th region dc
-  simp only [runLCH, runLCHG] at h6
+  simp only [runLCH, runLCHG, runLCX] at h6
   obtain ⟨o, gm, hm, h6⟩ := bind_some h6
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h6
   obtain ⟨rfl, rfl⟩ := h6

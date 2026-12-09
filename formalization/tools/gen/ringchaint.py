@@ -205,7 +205,7 @@ theorem runLCM_cons_doneG (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (regi
       let r ← re
       let o ← emit ⟨[], [], Termin.don r⟩
       runLCMR env true sup (Nomm.cons p q) (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLCMR runLCG
+  conv => lhs; unfold runLCMR runLCG runLCX
   rfl
 
 end

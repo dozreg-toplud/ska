@@ -61,13 +61,13 @@ theorem runLCS_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n :
     funext goal region
     cases goal with
     | next laz th =>
-      simp only [runLCS, runLCM, runLCG, ihp, ihq, liftS_bind, liftS_pure]
+      simp only [runLCS, runLCM, runLCG, runLCX, ihp, ihq, liftS_bind, liftS_pure]
       simp only [← liftS_bind, ← liftS_pure, bind_assoc, pure_bind]
     | pick z o =>
-      simp only [runLCS, runLCM, runLCG, ihp, ihq, liftS_bind, liftS_pure]
+      simp only [runLCS, runLCM, runLCG, runLCX, ihp, ihq, liftS_bind, liftS_pure]
       simp only [← liftS_bind, ← liftS_pure, bind_assoc, pure_bind]
     | done =>
-      simp only [runLCS, runLCM, runLCG, ihp, ihq, liftS_bind, liftS_pure]
+      simp only [runLCS, runLCM, runLCG, runLCX, ihp, ihq, liftS_bind, liftS_pure]
       simp only [← liftS_bind, ← liftS_pure, bind_assoc, pure_bind]
   | Nomm.n0 ax, _, sup => by
     funext goal region
@@ -82,13 +82,13 @@ theorem runLCS_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n :
     have ihp := runLCS_lift env snd p h.1 sup
     have ihq := runLCS_lift env snd q h.2 (some p)
     funext goal region
-    simp only [runLCS, runLCM, runLCG, ihp, ihq, liftS_bind]
+    simp only [runLCS, runLCM, runLCG, runLCX, ihp, ihq, liftS_bind]
   | Nomm.n10 a v q, h, sup => by
     simp only [SoftFree, Bool.and_eq_true] at h
     have ihv := runLCS_lift env snd v h.1.2 sup
     have ihq := runLCS_lift env snd q h.2 sup
     funext goal region
-    simp only [runLCS, runLCM, runLCG, ihv, ihq]
+    simp only [runLCS, runLCM, runLCG, runLCX, ihv, ihq]
     simp only [← liftS_bind, ← liftS_pure, bind_assoc, pure_bind]
   | Nomm.n2 _ _ _, h, _ => by simp [SoftFree] at h
   | Nomm.n3 _, h, _ => by simp [SoftFree] at h
