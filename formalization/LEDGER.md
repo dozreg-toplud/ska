@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- ONE SPEC OF `+sect` WITH NO PREMISE; TWENTY `+sect` LEMMAS READ OFF IT (track M26, 2026-12-09 midday, Opus, M18's method;
+  `reports-2026-12-09b/track-M26.md`; 92e1f744).  No statement changed (`stmt_cmp`: 21 rewritten theorems `same`).
+  `Ska/SectSpec.lean`: `sectThread_spec` gives `SectThr`, every block exact (the join gets the fresh registers as new
+  parameters in front, the two ends hop with the new arguments in front, no jump target changes; `re` up by `|ths|`; the
+  new parameters' definitions are distinct proxies a branch made whose tag does not name `rid`, and `cond` re-points
+  exactly those; `bo`, `id`, `drop`, `tags` kept; a `chain` clause gives the final state as one equation); `sect_specF`
+  covers `+sect` whole.  Derived: `sectThread_desc`, `downParV_sectThread`, `sect_frame`, `rg_sectThread`, `sectS_rel`,
+  `ks_sectThread` and 14 more, 1,720 -> 604 lines, 33 helpers deleted.  NOT derived: `k6s_sect` (needs the put blocks
+  exactly), `rg_sect` (the `RG` chain through emits and tags), the totality lemmas (a spec starts from a run that
+  returned).  CU9's fact ("no entry of `laz0` reaches `barg` before `+sect`") is NOT given: it is about the state the
+  branch runs leave; the spec carries "not reached" across `+sect` (no jump target changes).  `lemmas/` -486.
 - THE SECOND `+run` INDUCTION OVER `CrInv` IS AN INSTANCE; `comp_run_n2` TAKES THE `linkT_ind` FORM (track M28,
   2026-12-09 midday, Opus, continues M23; `reports-2026-12-09b/track-M28.md`; c300dcb6 on 620332c4 = 740bec44 + aadf98cb).
   ONE statement changed, by the coordinator's decision: `comp_run_n2` (read by nothing outside `Compiler/CompRun*`) is
