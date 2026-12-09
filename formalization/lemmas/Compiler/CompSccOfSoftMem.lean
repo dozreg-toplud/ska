@@ -182,7 +182,7 @@ theorem reqNB_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} 
     (h3 : coerceLazyLS nedF less nex.th.there nex.laz (⟨g2, g1.soft⟩ : GenSf (TreapMap mugF)) = some (u, g3)) :
     ∀ k s, HoonMap.get g3.soft k = some s → ∀ p ∈ s.req, NB g3.g.re p.2 := by
   have G1 := (Raw.gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
-  have r2 := ((Raw.nrk_needOrdAllocRegs ord).rb g1.g _ g2 h2).1
+  have r2 := ((Raw.nrk_needOrdAllocRegs ord).up.up g1.g _ g2 h2).re
   have G2 : Raw.GXL g2.re nex.laz := ⟨G1.1, fun y hy => Nat.lt_of_lt_of_le (G1.2 y hy) r2⟩
   have R1 : Raw.SoftReqLt g2 g1.soft := fun k e he p hp =>
     Raw.ndLt_mono (Raw.softReqEnd_of env snd nm nex g1 h1 k e he p hp) r2

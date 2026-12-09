@@ -335,7 +335,7 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
           GXl s.g.re (sarR nex.laz) → A s' := fun s0 s x s' a e0 l e gx =>
         Ka.fork nex rc R γ Gs s x s' l e
           ((Ka.same ((nex.goal, R, γ) :: Gs)).neutral (P := fun _ => True) (ri := []) ncrh_re
-            (fun g x g' _ e => rb_re g x g' e) s0 rc s trivial e0 a (gxd_of_gxl (l := [] ++ []) (by simp [GXl])))
+            (fun g x g' _ e => (UpM.re').reBo g x g' e) s0 rc s trivial e0 a (gxd_of_gxl (l := [] ++ []) (by simp [GXl])))
           (gxd_of_gxl (by simpa using gx))
       cases Ms with
       | none =>
@@ -454,7 +454,7 @@ theorem KUStepsGS.or {A : GenSf Map → Prop} (Ka : KUStepsGS (Γ := Γ) S Map (
         obtain ⟨o', s3, e3, e⟩ := stateT_bind_some e
         simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
         obtain ⟨rfl, rfl⟩ := e
-        have a2 := (Ka.same Gs).neutral (P := fun _ => True) ncrh_re (fun g x g' _ e => rb_re g x g' e) s1 arg s2
+        have a2 := (Ka.same Gs).neutral (P := fun _ => True) ncrh_re (fun g x g' _ e => (UpM.re').reBo g x g' e) s1 arg s2
           trivial e2 a1 (gxd_of_gxl (show GXl _ [] from ⟨List.nodup_nil, fun _ h => nomatch h⟩))
         exact Ka.hop ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 o)⟩ laz (jmp0 o) R γ Gs (hb arg)
           (by nc_jmps) rfl s2 o' s3 trivial e3 a2 (gxd_of_gxl (show GXl _ [] from ⟨List.nodup_nil, fun _ h => nomatch h⟩))

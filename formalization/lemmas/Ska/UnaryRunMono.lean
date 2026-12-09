@@ -331,7 +331,7 @@ theorem di_monoMerge {Γ : Type} {b : Bell} {key : Option Noun} {subNed : Need} 
   have pre : MJ g5.bo g6.bo g.bo g7 := ⟨(j6 rfl).fr F7, j7 rfl, by omega⟩
   obtain ⟨R8, ⟨F8, K8⟩, ⟨hfit, -, -⟩, ho⟩ :=
     (hr_monoTryLoop (A := fun _ => False) _ subNed _ _ g.bo).run g7 o g8 R7 pre e8
-  have hre8 := (kum_monoTryLoop _ _ _ _ g7 o g8 e8).1
+  have hre8 := ((up_monoTryLoop _ _ _ _).up g7 o g8 e8).re
   have hbo8 : g7.bo ≤ g8.bo := F8.bo
   have K8' : ∀ k, k < g7.bo → SameAt k g7.blocks g8.blocks := fun k hk => K8 k hk id
   obtain ⟨-, -, sF, nF⟩ := freshNJ_monoTryLoop (Map := Map) _ _ _ _ g7 o g8 R7.lab e8

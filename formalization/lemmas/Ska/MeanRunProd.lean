@@ -169,7 +169,7 @@ theorem kuStepsGS_DMO {Γ : Type} {D : List (GEl S Γ) → GenSf Map → Prop} {
     fun s x s' p e i gx _ => keepI_forlTest_tail (I := AndI (AndI (MI (Map := Map)) OS) BondAll)
       (kuLift_liftS (Rq := fun _ => [])) r o reg tst rs laz th R γ γ Gs ri (fun q y n => (ht q y n).2)
       (keepI_ofGXl fun s x s' p e i gx => ⟨⟨mi_forl hn p e i.1.1 gx, os_forl e i.1.1 i.1.2⟩, bondAll_lift e i.2⟩)
-      ((KUStepsIS.and (mo_same _) (bondAll_same _)).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+      ((KUStepsIS.and (mo_same _) (bondAll_same _)).neutral (P := fun _ => True) ncr_re fun g x g' _ e => (UpM.re').reBo g x g' e)
       (fun x r' ri' s o s' _ e i _ => ⟨mo_tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs s o s' e i.1.1 i.1.2,
         bondAll_lift e i.2⟩)
       s x s' p e i.2 gx

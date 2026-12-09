@@ -69,7 +69,7 @@ theorem abReq_softStart {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : 
   have A1 := ab_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial A0 h1
   have G1 := (gx_runLCS2 env snd nm Option.none CGoalL.done [] _ _ nex trivial trivial h1).1
   have A2 : AB g2 := ((abT_of (P := fun _ => True) (nrk_needOrdAllocRegs ord) fun _ _ _ _ _ => trivial).run g1.g _ g2 A1 trivial h2).1
-  have r2 := ((nrk_needOrdAllocRegs ord).rb g1.g _ g2 h2).1
+  have r2 := ((nrk_needOrdAllocRegs ord).up.up g1.g _ g2 h2).re
   have A3 : AB g3.g := ab_of_le ((hC.np nedFinal less nex.th.there nex.laz (PBR g2.re) (pbr_nil _)).run ⟨g2, g1.soft⟩ _ _ A2 trivial h3).1
     (hC.re _ _ _ _ _ _ _ h3)
   have G2 : GXL g2.re nex.laz := ⟨G1.1, fun y hy => Nat.lt_of_lt_of_le (G1.2 y hy) r2⟩
@@ -281,7 +281,7 @@ theorem kd_coerceSoftM [MapKeys Map] (Dx : DAx (Map := Map) D) (b : Bell) (rin :
   unfold coerceSoftM
   refine kur_bind (kd_out (kd_coerceSoftW Dx np ned []) (fun y => by simp [reqFlat])
     fun _ _ => Nat.le_refl _) fun ⟨nd, req⟩ => ?_
-  refine kur_bind (kd_frame (Dx.rb rb_get (fun g x g' e => by cases e; rfl) KC.get') (flattenNeed nd ++ reqFlat req)
+  refine kur_bind (kd_frame (Dx.rb UpM.get' (fun g x g' e => by cases e; rfl) KC.get') (flattenNeed nd ++ reqFlat req)
     fun y => by simp) fun g => ?_
   refine kur_ite _ (kur_pure (fun _ _ => trivial) fun y => by simp only [List.count_append]; omega) ?_
   refine kur_bind (kd_frame (kd_softConsM Dx [] nd 1 b.less) (flattenNeed nd ++ reqFlat req) fun y => by

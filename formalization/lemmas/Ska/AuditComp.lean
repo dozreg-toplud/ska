@@ -52,7 +52,6 @@ import lemmas.Ska.CompConsNV
 import lemmas.Ska.CompConsV
 import lemmas.Ska.CompSectSkip
 import lemmas.Ska.CompTagKeep
-import lemmas.Ska.CompDropKeep
 import lemmas.Ska.CompTagX
 import lemmas.Ska.CompTagU
 import lemmas.Ska.CompSixNextV
@@ -617,7 +616,7 @@ open Formalization.SkaModel.Comp
 #print axioms sect_specV
 #print axioms kt_run
 #print axioms kt_copyL
-#print axioms kd_run
+#print axioms up_run
 #print axioms runX_tags
 #print axioms tag_copyL
 #print axioms tagX_sixN

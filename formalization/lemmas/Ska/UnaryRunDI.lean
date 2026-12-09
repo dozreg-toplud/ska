@@ -152,7 +152,7 @@ theorem kuStepsGS_DI [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
     (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn' s x s' ho e D gx => D.imp (softNE_liftS e) fun D =>
         ⟨di_forl hn' ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
       (fun Gs => (kuStepsIS_orNE (Nw := false) (kuStepsIS_prod softPot_nil Gs)).neutral (P := fun _ => True) ncr_re
-        fun g x g' _ e => rb_re g x g' e)
+        fun g x g' _ e => (UpM.re').reBo g x g' e)
       (fun b sur rs G R γ Gs hb hj s o s' ht hr e D => D.imp (softNE_liftS e) fun D =>
         andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
           (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil)))

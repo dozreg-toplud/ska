@@ -17,8 +17,8 @@ README Gaps 14 (b), track D.  The fields `split`, `into`, `mede`, `forl`,
 * `kus_loop` (the loop of `+into-need`, the potential: the need and the
   registers on the tack), `kus_intoNeed`, `kus_intoSure`.
 * **`kus_loopL`** (mutual with `kus_forks`, `kus_bonds`), **`kus_into`**.
-* `RB`: `kus_sureRequireLook`, **`kus_mede`**, **`kus_forl`**,
-  **`kus_doneBlocks`**: projections of the order (`rb_ofUp`, track M41).
+* `re` and `bo` grow: the order's `up_sureRequireLook`, **`up_medeL`**, **`up_forl`**,
+  **`up_doneBlocks`** (`GenUp.lean`; their projections at `RB` deleted by track M50).
 -/
 
 set_option linter.unusedSectionVars false
@@ -372,25 +372,6 @@ theorem kus_into : ∀ (nex : NextL S) (axe : Nat),
   refine ku_bind (r1 := fun p => sarR p.1 ++ sarR p.2) (kus_loopL axe nex.laz o) fun p => ?_
   obtain ⟨d, r⟩ := p
   exact ku_pure fun z => Nat.le_refl _
-
-/-! ## Steps that grow `re` and `bo`
-
-Clauses `re` and `bo` of the order (`UpM`, `GenUp.lean`, track M41): the projections `rb_ofUp` of the helpers' walks
-at `UpM` and of `+forl`'s spec (`up_forl`), where each had its own walk at `RB` (`kus_crashNeed`, `kus_medeLoop`,
-`kus_walkLazy`, deleted with them). -/
-
-theorem kus_sureRequireLook (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) :=
-  rb_ofUp (up_sureRequireLook sur)
-
-/-- **`+mede` grows `re` and `bo`**: the field `mede` of `KUSteps`. -/
-theorem kus_mede (th : Jmp) (k : Noun) (laz : Lazy S) : RB (Map := Map) (medeL th k laz) := rb_ofUp (up_medeL th k laz)
-
-/-- **`+forl` grows `re` and `bo`**: the field `forl` of `KUSteps`. -/
-theorem kus_forl (r o : Nat) : RB (Map := Map) (forl r o) := rb_ofUp (up_forl r o)
-
-/-- **The two `%done` blocks grow `re` and `bo`**: the field `doneBlocks` of
-`KUSteps`. -/
-theorem kus_doneBlocks : RB (Map := Map) (doneBlocks : CM Map (Nat × Nat)) := rb_ofUp up_doneBlocks
 
 end Raw
 end SkaModel

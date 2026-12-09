@@ -20,7 +20,7 @@ section `The jump above the labels`).  It is carried here as a triple of its own
 * **`RunJO rp`**: from a goal whose labels lie below `bo`, a run ends with its labels below `bo`
   and, when the goal's labels lie below its jump, with the result's below the result's jump.
 * The steps: `boT_copyL` (the crux: `+copy` emits its jump at `bo`, above every label it keeps),
-  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (by `forkLoop_fresh`, from `forkLoop_spec`: every label of
+  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (from `forkL_spec`, track M49: every label of
   a forked tree is made by the fork, the two trees apart: `forkL_fresh`), `boT_sect`, `boT_lazyShut`, `boT_copyAll`, `boT_simpleNextL`;
   the composites `boT_bin` (a run, `+past`, a run, `+copy`), `runJO_sixNextForkC`,
   `runJO_sixNextSimpleC`, `runJO_sixNextLC` (by fuel), `runJO_sixOther` (`%6` under `%done` or
@@ -232,15 +232,6 @@ theorem boT_simpleNextL (goal : CGoalL S) :
 /-- Two lists of labels together apart, each label meeting `R` (the two trees `+fork` makes). -/
 def Fresh2 (l1 l2 : List Nat) (R : Nat → Prop) : Prop := (l1 ++ l2).Nodup ∧ ∀ x ∈ l1 ++ l2, R x
 
-/-- **`+fork` makes every label of the forked trees**, apart (the two trees together) and in `[g.bo, g'.bo)`
-(from the one spec of the loop, `forkLoop_spec`, `Ska/ForkSpec.lean`). -/
-theorem forkLoop_fresh (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S),
-    (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some (x, g') →
-    Fresh2 ((entries x.1).map Prod.fst) ((entries x.2).map Prod.fst) fun y => g.bo ≤ y ∧ y < g'.bo
-  | l, o, o0, o1, g, g', (l0, l1), e =>
-    (forkLoop_spec rc (fun _ => True) 0 g l o o0 o1 g g' l0 l1 e).1.labs.perm
-      ((llabs_perm l0).append (llabs_perm l1))
-
 /-- A copy of a tree without a root fork has none. -/
 theorem LCopy.fork_nil {l l' : Lazy S} (h : LCopy l l') (hf : l.fork = []) : l'.fork = [] := by
   obtain ⟨_, f, _⟩ := l
@@ -265,16 +256,9 @@ theorem forkL_fresh {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × 
 theorem boT_forkL {P : Gen Map → Prop} (nex : NextL S) (rc : Nat) :
     BoT P (forkL nex rc : CM Map (NextL S × NextL S)) (fun x g => LabsLt x.1.laz g.bo ∧ LabsLt x.2.laz g.bo) :=
   BoT.ofFB (fb_forkL fun _ _ => trivial) fun g x g' p e k => by
-    unfold forkL at e
-    obtain ⟨o0, g1, e1, e⟩ := bind_some e
-    obtain ⟨o1, g2, e2, e⟩ := bind_some e
-    split at e
-    · cases e
-    · obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-      have F := forkLoop_fresh rc nex.laz _ _ _ _ _ _ e3
-      exact ⟨fun e he => (F.2 e.1 (List.mem_append_left _ (List.mem_map_of_mem he))).2,
-        fun e he => (F.2 e.1 (List.mem_append_right _ (List.mem_map_of_mem he))).2⟩
+    have F := (forkL_spec e).2.2.2.1.labs.perm ((llabs_perm x.1.laz).append (llabs_perm x.2.laz))
+    exact ⟨fun e he => (F.2 e.1 (List.mem_append_left _ (List.mem_map_of_mem he))).2,
+      fun e he => (F.2 e.1 (List.mem_append_right _ (List.mem_map_of_mem he))).2⟩
 
 /-- `+sect`: the two new labels and the branches' trees. -/
 theorem boT_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
@@ -717,5 +701,4 @@ theorem jump_not_label_done {env : CallEnv} {sup : Option Nomm} {nm : Nomm} {reg
 #check @runJO_runLC
 #check @jumpOver_done
 #check @jump_not_label_done
-#check @forkLoop_fresh
 #check @forkL_fresh

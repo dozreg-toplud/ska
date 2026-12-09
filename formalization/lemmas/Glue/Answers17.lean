@@ -128,8 +128,8 @@ of the record holds.  So `MonoRunTotal` and `UnaryReturns` are to be asked at re
   keeps the complete graph `Comp.GX` (the field `gx`): every made label has a block (`Comp.Full`)
   and the chains of passed blocks end (`Comp.ChainsEnd`).  `+oo` is the one step that breaks it, so
   the arms of `+fork` between `+oo` and the fill of the label run on `Comp.Up g g' Comp.NoG` and
-  say what they fill and that the chains still end (`Comp.forkLoop_ret`, `Comp.forkL_ret`,
-  `Ska/RunTotalSix.lean`).
+  say what they fill and that the chains still end (`Comp.forkSure_ret`; `Comp.forkL_ret` reads it
+  off `+fork`'s exact spec since track M49, `Ska/RunTotalSix.lean`).
 * So `root` and `answers` ask of this file's leaves only `CalleeNeedsAlloc (UnaryRun Ar)` (and
   `NaryReturns` for `answers`): a caller passes `straightReturns` where `unaryReturnsOn_run` and
   `ReturnLeaves17.straight` take `StraightReturns`.

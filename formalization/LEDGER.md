@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `+collapse-lazy-atom`'S SPEC STATED ONCE, ON THE SOFT RUN (track M47, 2026-12-09 evening, Opus, M43 recs 1 to 3;
+  `reports-2026-12-09b/track-M47.md`; edf88ed4).  `collapseLS_spec` (`ColWalkS`: the plain records plus the growth of
+  the soft entries' `req`) is the one spec; `collapse_spec` keeps its statement and is its case at the empty soft map
+  through `collapseLazyAtomLS_lifts`.  The soft definitions and the lift moved unchanged into the low module
+  `Ska/CollapseSpecSoft.lean` (from `CompCall`, `SccLoopSoft*`, `CollapseArms`, `RawInvKern`, `CompRunSoftLift2`; no
+  import line changed, no cycle); the plain route (`walkSeq`, `collapseGate_eq`/`_rec`, `colSeq_spec`, `ColWalk.nil`
+  / `.trans`) deleted.  Read off the soft spec: `dfGS_collapse` (286 -> 249), `colWalkS_walkR` for `coll_node` +
+  `nodeW1_coll` (189 -> 96), `ColHead.spec`, `rfr_collapse`, `collapseLazyAtomLS_none`.  `ColVOK.blk` dropped
+  (`ColVOK.back` loses a hypothesis), `colOpsAt_reads` names the call.  The soft spec costs 286 against the plain
+  route's 151 and the derivations pay it back (568 -> 396).  `lemmas/` -24; the helper's net from `3ac3a931` -278.
 - THREE CALCULI DELETED ONTO THE ORDER `GUp` (track M46, 2026-12-09 evening, Opus, M41 recs 1, 3, 4;
   `reports-2026-12-09b/track-M46.md`; c10ae276).  `KM` (with `KMP`, `kmp_*`, `TagsUp`, the tactic `km`), `BoUp` and
   `BoM` are DELETED: their 87 users read `UpM` / `GUp` (`km_`/`boUp_`/`bom_X` became `up_X`, conclusion the stronger

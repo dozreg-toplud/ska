@@ -122,8 +122,7 @@ theorem kcs_coerceLazyLS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (l
 
 /-- `+soft-emit` without tries keeps `cond`. -/
 theorem kc_softEmitT (s : SoftCall) : KC (softEmitT s : CM Map Unit) := by
-  constructor
-  intro g u g' h
+  refine Raw.Trip.ofRel fun g u g' h => ?_
   unfold softEmitT at h
   by_cases hr : s.req = []
   · simp only [hr, if_true, Option.some.injEq, Prod.mk.injEq] at h

@@ -1,4 +1,5 @@
 import lemmas.Ska.CompCall
+import lemmas.Ska.GenUp
 
 /-!
 # The whole-subject version of a direct call: `+mono-try-call`
@@ -86,6 +87,27 @@ def monoTryLoop (fail : Nat) : Need → Nat → Nat → CM Map Nat
 /-- **`+mono-try-call`** of `[ned opt [sub pes]]`. -/
 def monoTryCall (ned : Need) (opt sub pes : Nat) : CM Map Nat :=
   monoTryLoop pes ned sub opt
+
+/-- **`+mono-try-call`** goes up the order (`GenUp.lean`; track M50 moved it here from
+`Compiler/CompRunDirectMonoP.lean`; its copies at `RB` in `RawInvCLKURunM.lean` and at `KD` in
+`CompHintSixRegS2.lean` are deleted). -/
+theorem up_monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat), UpM (monoTryLoop fail ned r o : CM Map Nat)
+  | Need.none, _, o => by unfold monoTryLoop; exact UpM.pure' _
+  | Need.this rn, r, o => by
+      unfold monoTryLoop; exact UpM.ite' _ UpM.fail (UpM.emit' _)
+  | Need.pair h t, r, o => by
+      unfold monoTryLoop
+      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
+        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
+          UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _
+  | Need.both rn h t, r, o => by
+      unfold monoTryLoop
+      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
+        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
+          UpM.ite' _ UpM.fail (UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _)
+
+theorem up_monoTryCall (ned : Need) (opt sub pes : Nat) : UpM (monoTryCall ned opt sub pes : CM Map Nat) :=
+  up_monoTryLoop pes ned sub opt
 
 /-- **The call blocks with `mono` `&`** (lines 4002 to 4038, no ring): the register
 `sub-pes` and the block that `+mono-try-call` returns; the tail blocks under `%done` with no memo
