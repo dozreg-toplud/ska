@@ -183,8 +183,8 @@ theorem forkNeed_post {ned : Need} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Ne
     false := hd
   obtain ⟨bc, -, dc⟩ := emir_eq db ec
   obtain ⟨bd, -, -⟩ := emir_eq (dc.trans db) ed
-  have rc := (rb_emir _ _ _ _ _ ec).1
-  have rd := (rb_emir _ _ _ _ _ ed).1
+  have rc := ((UpM.emir' _ _).up _ _ _ ec).re
+  have rd := ((UpM.emir' _ _).up _ _ _ ed).re
   have bb : (({ g with re := g.re + k } : Comp.Gen Map).emitted ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩).blocks =
       HoonMap.put g.blocks g.bo ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩ := by simp [Gen.emitted, hd]
   rw [bd, bc, bb]

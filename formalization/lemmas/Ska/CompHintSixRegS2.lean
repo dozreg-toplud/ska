@@ -85,18 +85,6 @@ theorem kt_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), KT (monoTry
     exact KT.bind' KT.re' fun rt => KT.bind' KT.re' fun rh => KT.bind' (kt_monoTryLoopH fail t rt o) fun ot =>
       KT.bind' (kt_monoTryLoopH fail h rh ot) fun _ => by kt
 
-theorem up_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), UpM (monoTryLoop fail ned r o : CM Map Nat)
-  | Need.none, _, _ => by unfold monoTryLoop; gen_up
-  | Need.this _, _, _ => by unfold monoTryLoop; gen_up
-  | Need.pair h t, r, o => by
-    unfold monoTryLoop
-    exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh => UpM.bind' (up_monoTryLoopH fail t rt o) fun ot =>
-      UpM.bind' (up_monoTryLoopH fail h rh ot) fun _ => by gen_up
-  | Need.both _ h t, r, o => by
-    unfold monoTryLoop
-    exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh => UpM.bind' (up_monoTryLoopH fail t rt o) fun ot =>
-      UpM.bind' (up_monoTryLoopH fail h rh ot) fun _ => by gen_up
-
 /-! ## `+into` of a register need -/
 
 /-- **`+into-need`'s loop on a need asking one register** gives the donor a
@@ -244,7 +232,7 @@ theorem call_tagCS {env : CallEnv} {sup : Option Nomm} {q : Nomm} {b : Bell} {bN
   have SK := kerf_tagCS (R := region) hk (noEntries_ofSure _)
   have SG : TagCS region g2 (callBlocksGen g2 b sub pro out) := TagCS.of_eqs rfl rfl rfl
   have SM :=
-    TagCS.of_k (R := region) (kt_monoTryLoopH _ _ _ _) (kc_monoTryLoopH _ _ _ _) (up_monoTryLoopH _ _ _ _) hm
+    TagCS.of_k (R := region) (kt_monoTryLoopH _ _ _ _) (kc_monoTryLoopH _ _ _ _) (up_monoTryLoop _ _ _ _) hm
   obtain ⟨SC, -⟩ := copyL_tagC hc (noEntries_ofSure _) (noEntries_ofSure _)
   refine ⟨SA.trans (SK.trans (SG.trans (SM.trans SC))), E, R, ?_⟩
   rw [copyL_th hc]; rfl

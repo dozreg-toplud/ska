@@ -16,7 +16,7 @@ need whose registers are distinct and below `re` (the field `ask`: the run hands
 registers counted in the goal's tree, `kurs_softAsk`); `+soft-new` puts an entry with no `req`;
 `+soft-bond` moves an entry with its `req`.
 
-* `keepI_req`, `rb_sect`, **`kuStepsIS_req`**;
+* `keepI_req`, `up_sect`, **`kuStepsIS_req`**;
 * **`softReqEnd_of`**: `SoftReqEnd` (the run fact `totInv_finishLFCS2_treap` asked) is a theorem
   (`RawStRunCheck` mode 2048 executed it).
 -/
@@ -40,13 +40,10 @@ theorem keepI_req {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m : C
     show SoftReqLt s'.g s'.soft
     rw [e2]; exact softReqLt_up i (h s.g x s'.g p e1)
 
-theorem rb_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    RB (Map := Map) (sect nex0 nex1 o0 o1 rb cb cw) := rb_ofUp (up_sect nex0 nex1 o0 o1 rb cb cw)
-
 /-- **The bundle at the req fact.** -/
 theorem kuStepsIS_req : KUStepsIS S Map (fun s => SoftReqLt s.g s.soft) where
   neutral := fun hb h => keepI_req fun g x g' p e => (h g x g' p e).1
-  forl := fun _ r o => keepI_req (P := fun _ => True) fun g x g' _ e => (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
+  forl := fun _ r o => keepI_req (P := fun _ => True) fun g x g' _ e => ((up_forl r o).up g x g' e).re
   ask := fun _ s o src ned c hc i gx k e he => by
     rw [HoonMap.get_put] at he
     by_cases hk : k = o
@@ -80,7 +77,7 @@ theorem kuForkI_req : KUForkI S Map GenSf.g (fun m => liftS m) (fun s => SoftReq
   forkSure := fun sur o o0 o1 => keepI_req (P := fun _ => True) (m := forkSure sur o o0 o1) fun g x g' _ e =>
     (kus_forkSure sur o o0 o1 g x g' e).1
   sect := fun nex0 nex1 o0 o1 rb cb cw => keepI_req (P := fun _ => True) fun g x g' _ e =>
-    (rb_sect nex0 nex1 o0 o1 rb cb cw g x g' e).1
+    ((up_sect nex0 nex1 o0 o1 rb cb cw).up g x g' e).re
 
 /-- **`SoftReqEnd` is a theorem**: from the empty soft map, `kurs_run` at `kuStepsIS_req`. -/
 theorem softReqEnd_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) :
@@ -95,18 +92,18 @@ every `St` with `SCSt St`; the soft run does not keep `SarSt`), read at `defD` b
 `re` and `bo` from the plain steps (`kuSteps`); `+past`, `+forl` and done's blocks from `dAx_defD`. -/
 theorem kuSteps_defD [MapKeys Map] : KUSteps S Map defD where
   split := fun nex => kurD_ofSCR (St := fun _ => True) (scsp_split nex fun _ _ _ _ _ => trivial)
-    (rb_ofKur (kuSteps.split nex))
+    (Compiler.up_splitL nex)
   into := fun nex axe => kurD_ofSCR (St := fun _ => True) (scit_into nex axe fun _ _ _ _ _ => trivial)
-    (rb_ofKur (kuSteps.into nex axe))
+    (Compiler.up_intoL nex axe)
   copy := fun first second h1 h2 => kurD_ofSCR (St := fun _ => True)
-    (sccp_copy first second (fun _ _ _ _ _ => trivial) h1 h2) (rb_ofKur (kuSteps.copy first second h1 h2))
+    (sccp_copy first second (fun _ _ _ _ _ => trivial) h1 h2) (up_copyL first second)
   past := fun cod nex nom region => dAx_defD.past cod nex nom region
   mede := fun th k laz => kurD_ofSCR (St := fun _ => True) (sar_mede th k laz fun _ _ _ _ _ => trivial)
-    (rb_ofKur (kuSteps.mede th k laz))
+    (up_medeL th k laz)
   collapse := fun nex => kur_conseq (kurD_ofSCR (St := fun _ => True) (sccl_collapse nex)
-    (rb_ofKur (kuSteps.collapse nex))) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
+    (up_collapseLazyAtomL nex)) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
   kerf := fun nex => kur_conseq (kurD_ofSCR (St := fun _ => True) (sckf_kerf nex fun _ _ _ _ _ => trivial)
-    (rb_ofKur (kuSteps.kerf nex))) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
+    (up_kerf nex)) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _) fun _ y => by simp
   forl := fun r o => dAx_defD.forl r o
   doneBlocks := dAx_defD.doneBlocks
 
@@ -127,7 +124,6 @@ theorem du_runLCS2 [MapKeys Map] (env : CallEnv)
 #print axioms kuSteps_defD
 #print axioms du_runLCS2
 #check @keepI_req
-#check @rb_sect
 #check @kuStepsIS_req
 #check @kuForkI_req
 #check @softReqEnd_of

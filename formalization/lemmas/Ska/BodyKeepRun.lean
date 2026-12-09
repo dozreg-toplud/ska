@@ -462,7 +462,7 @@ theorem kuStepsGS_bodyFam :
       obtain ⟨e1, -⟩ := liftS_run e
       obtain ⟨l, b, k⟩ := forl_bf (E := fun _ => False) i.lab e1
       exact i.step l b k (fun _ c => c.elim) i.same)
-    ((kuStepsIS_bodyFam _).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+    ((kuStepsIS_bodyFam _).neutral (P := fun _ => True) ncr_re fun g x g' _ e => (UpM.re').reBo g x g' e)
     (fun x r' ri' => bodyFam_tail _ (fun _ => lazyReg r') (fun _ => rs) _ R γ Gs rfl fun j hj => by
       rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hj

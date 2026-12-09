@@ -208,6 +208,10 @@ theorem sectStep' (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc :
         · cases h
           exact ⟨Nat.le_succ _, Nat.le_refl _, Nat.le_refl _, rfl, KeysUp.refl _, KeysUp.refl _, KeysUp.put _ _ _⟩
 
+/-- **The counters of the order**, `re` and `bo`: what the calculus `Raw.RB` stated (track M50 deleted it). -/
+theorem reBo {α : Type} {m : CM Map α} (h : UpM m) : ∀ g x g', m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo :=
+  fun g x g' e => let u := up h g x g' e; ⟨u.re, u.bo⟩
+
 /-- **The order off `drop`**: from a state that does not drop, the counters do not fall and `drop` stays off. -/
 theorem off {α : Type} {m : CM Map α} (h : UpM m) {g g' : Gen Map} {x : α} (e : m g = some (x, g'))
     (hd : g.drop = false) : g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = false :=
@@ -326,6 +330,9 @@ theorem up_simpleNextL (goal : CGoalL S) : UpM (simpleNextL goal : CM Map (NextL
 
 theorem up_needOrdAllocRegs : ∀ (ord : NeedOrd), UpM (needOrdAllocRegs ord : CM Map Need) :=
   qs_needOrdAllocRegs (E := fun _ => True) up_quietSteps
+
+theorem up_collapseHead (ned : Need) (there : Nat) : UpM (collapseHead ned there : CM Map (Nat × Nat)) := by
+  unfold collapseHead; gen_up
 
 theorem up_forkSure (sur : Sure S) (o o0 o1 : Nat) : UpM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
   fw_forkSure (E := fun _ => True) up_needSteps sur trivial trivial trivial

@@ -46,12 +46,12 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 theorem kuSteps : KUSteps S Map :=
   have k := fun {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} (h : KUC (Map := Map) ri m ro) =>
     kur_ku (P := fun _ => True) (Q := fun _ _ => True) h fun _ _ _ _ _ _ => trivial
-  have r := fun {α : Type} {ri : List Nat} {m : CM Map α} (h : RB (Map := Map) m) =>
+  have r := fun {α : Type} {ri : List Nat} {m : CM Map α} (h : UpM m) =>
     kur_rb (P := fun _ => True) (Q := fun _ _ => True) (ri := ri) (ro := fun _ => []) h (fun _ y => kur_cnt0 _ y)
       fun _ _ _ _ _ _ => trivial
   ⟨fun nex => k (kus_split nex), fun nex axe => k (kus_into nex axe), fun f s a b => k (kuc_copy f s a b),
-    fun cod nex nom region => dAx_noD.past cod nex nom region, fun th k laz => r (kus_mede th k laz),
-    fun nex => r (kuc_collapse nex), fun nex => r (kuc_kerf nex), fun r' o => dAx_noD.forl r' o, dAx_noD.doneBlocks⟩
+    fun cod nex nom region => dAx_noD.past cod nex nom region, fun th k laz => r (up_medeL th k laz),
+    fun nex => r (up_collapseLazyAtomL nex), fun nex => r (up_kerf nex), fun r' o => dAx_noD.forl r' o, dAx_noD.doneBlocks⟩
 
 /-- **Every run on `PlainN` has the state-free count and keeps `LG`.** -/
 theorem kuRun_plain (env : CallEnv) :

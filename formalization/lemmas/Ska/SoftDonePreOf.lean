@@ -67,7 +67,7 @@ theorem argLt_softDone {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : N
     CGoalL.done [] (GenSf.ofGen gen0) gen0_drop gen0_below bgx_gen0 trivial (softHeads_ofGen gen0)).at h1
   have A1 : ArgC g1.g := w.1.arg argC_gen0
   have q2 := (kdl_qm_needOrd ord).q _ _ _ h2
-  have r2 := ((nrk_needOrdAllocRegs ord).rb g1.g _ g2 h2).1
+  have r2 := ((nrk_needOrdAllocRegs ord).up.up g1.g _ g2 h2).re
   have hC' : CoerceOK S Map := coerceOK_holds
   exact argLt_quiet (argLt_quiet (ArgC.argLt A1) q2 r2) ((qs_coerceLazyLS nedFinal less _ _).q _ _ _ h3)
     (hC'.re _ _ _ _ _ _ _ h3)

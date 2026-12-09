@@ -93,18 +93,13 @@ theorem MW.weak {R' : Nat} {s : GenSf Map} (h : MW Gs R g0 sf0 s) (hR : R' ≤ R
   ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, Nat.le_trans hR h.2.2.2.2⟩
 
 /-- A lifted neutral step that grows `re` keeps the walk's invariant. -/
-theorem kcsMW_lift {α : Type} {m : CM Map α} (hn : NC m) (hr : RB (Map := Map) m) :
+theorem kcsMW_lift {α : Type} {m : CM Map α} (hn : NC m) (hr : UpM m) :
     KCS (MW Gs R g0 sf0) (liftS m) :=
   ⟨fun s x s' e hI => by
     obtain ⟨g', e', rfl⟩ := liftS_some e
     have T := hn.tg s.g x g' hI.1.lab e'
     exact ⟨mi_neutral hn.fnj hn.tg e' hI.1, allOneSide_grow hI.2.1 (.refl _) T.ops, hI.2.2.1, hI.2.2.2.1.trans T,
-      Nat.le_trans hI.2.2.2.2 (hr _ _ _ e').1⟩⟩
-
-theorem rb_sureRequireLook (sur : Sure S) : RB (Map := Map) (sureRequireLook sur) := fun g x g' e => by
-  have L := sureRequireLook_spec e
-  obtain ⟨k, rfl⟩ := L.gen
-  exact ⟨L.le, Nat.le_refl _⟩
+      Nat.le_trans hI.2.2.2.2 (hr.up _ _ _ e').re⟩⟩
 
 /-- **The root clause of an ask at the current state** (track W28t) from the one read at the start (`SoftMono`,
 `TieKeep`). -/
@@ -202,7 +197,7 @@ theorem kcsMW_kernGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ r) 
     obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e0
     clear e0
     have I1 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (nc_sureRequireLook sur)
-      (rb_sureRequireLook sur)).keep s ned s1 e1 hI
+      (up_sureRequireLook sur)).keep s ned s1 e1 hI
     obtain ⟨g1, e1', rfl⟩ := liftS_some e1
     have L := sureRequireLook_spec e1'
     -- the looked-at need's registers: the node's (below `R0`) or fresh (from `s.g.re` on)
@@ -211,8 +206,8 @@ theorem kcsMW_kernGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ r) 
     have hK : ∀ src, KCS (MW Gs R g0 sf0) (do
         let ops ← liftS (kernNeed src ned)
         liftS (addOps oL ops) : CMS Map Unit) := fun src =>
-      KCS.bind' (kcsMW_lift (nc_kernLoop _ _ _) fun g x g' e => kur_rbP (kur_kernNeed dAx_noD _ _) g x g' trivial e)
-        fun ops => kcsMW_lift (NC.addOps' _ _) (rb_addOps _ _)
+      KCS.bind' (kcsMW_lift (nc_kernLoop _ _ _) (up_kernLoop _ _ []))
+        fun ops => kcsMW_lift (NC.addOps' _ _) (UpM.addOps' _ _)
     dsimp only at e
     split at e
     · simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
@@ -232,7 +227,7 @@ theorem kcsMW_kernGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤ r) 
         exact absurd (ek.symm.trans hkin) (hq.2.2.2 rfl c0 h0)
     · rw [if_neg ho, bindS_apply] at e
       obtain ⟨⟨src, s2⟩, e2, e3⟩ := Option.bind_eq_some_iff.mp e
-      have I2 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (NC.proxy' r oL) (rb_proxy r oL)).keep
+      have I2 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (NC.proxy' r oL) (UpM.proxy' r oL)).keep
         _ src s2 e2 I1
       obtain ⟨g2, e2', rfl⟩ := liftS_some e2
       obtain ⟨rfl, hck⟩ := proxy_src e2'
@@ -261,7 +256,7 @@ theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤
     obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e0
     clear e0
     have I1 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (nc_sureRequireLook sur)
-      (rb_sureRequireLook sur)).keep s ned s1 e1 hI
+      (up_sureRequireLook sur)).keep s ned s1 e1 hI
     obtain ⟨g1, e1', rfl⟩ := liftS_some e1
     have L := sureRequireLook_spec e1'
     have hlt : ∀ p, NMem ned p → oL ≠ o → p < g1.re := fun p hp ho => by
@@ -276,7 +271,7 @@ theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤
       rw [bindS_apply] at e
       obtain ⟨⟨src, s2⟩, e2, e3⟩ := Option.bind_eq_some_iff.mp e
       have I2 := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (NC.ite' _ (NC.pure' _) (NC.proxy' _ _))
-        (rb_ite _ (rb_pure _) (rb_proxy _ _))).keep _ src s2 e2 I1
+        (UpM.ite' _ (UpM.pure' _) (UpM.proxy' _ _))).keep _ src s2 e2 I1
       obtain ⟨g2, e2', rfl⟩ := liftS_some e2
       unfold crashNeedS withSoft at e3
       dsimp only at e3
@@ -292,19 +287,19 @@ theorem kcsMW_collapseGate (r o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 : R0 ≤
           exact mw_softAsk I2 e3 (fun hm => Nat.lt_irrefl _ (hlt _ ((mem_flatten _ _).mp hm) ho))
             (fun _ => I2.root (hroot_of (hq.2 ho) L hne fun p hp => hlt p hp ho)) fun hd _ _ _ => Or.inr (hck hd)
       · exact (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (by unfold crashNeed; exact NC.addOps' _ _)
-          (by unfold crashNeed; exact rb_addOps _ _)).keep _ x s' e3 I2
+          (by unfold crashNeed; exact UpM.addOps' _ _)).keep _ x s' e3 I2
     cases ned with
     | none =>
       simp only [pureS_apply, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨-, rfl⟩ := e; exact I1
     | this r' =>
       exact (KCS.ite' _ (KCS.pure' _) (kcsMW_lift (NC.bind' (NC.ite' _ (NC.pure' _) (NC.proxy' _ _)) fun _ => NC.addOps' _ _)
-        (rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => rb_addOps _ _))).keep _ x s' e I1
+        (UpM.bind' (UpM.ite' _ (UpM.pure' _) (UpM.proxy' _ _)) fun _ => UpM.addOps' _ _))).keep _ x s' e I1
     | pair p q => exact hC (by simp) e
     | both r' p q => exact hC (by simp) e⟩
 
 /-- A lifted neutral step that grows `re` keeps the walk's invariant and the pending clause of `+mede`. -/
-theorem mwp_lift {α : Type} {m : CM Map α} (hn : NC m) (hr : RB (Map := Map) m) {oL : Nat} {N : Need}
+theorem mwp_lift {α : Type} {m : CM Map α} (hn : NC m) (hr : UpM m) {oL : Nat} {N : Need}
     {s s' : GenSf Map} {x : α} (e : liftS m s = some (x, s')) (hI : MW Gs R g0 sf0 s) (hP : MedeP oL s N) :
     MW Gs R g0 sf0 s' ∧ MedeP oL s' N ∧ ∃ g', m s.g = some (x, g') ∧ s' = ⟨g', s.soft⟩ := by
   have I' := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) hn hr).keep _ _ _ e hI
@@ -322,7 +317,7 @@ theorem mw_crashInl {oL n : Nat} {N : Need} {s s' : GenSf Map} {u : Unit}
   dsimp only at e
   rw [bindS_apply] at e
   obtain ⟨⟨r, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨I1, P1, g1, e1', rfl⟩ := mwp_lift NC.re' rb_re e1 hI hP
+  obtain ⟨I1, P1, g1, e1', rfl⟩ := mwp_lift NC.re' UpM.re' e1 hI hP
   obtain ⟨rfl, rfl⟩ := re_eq e1'
   have hne : ∀ p, NMem N p → p ≠ s.g.re := fun p hp h => by
     have := hb p hp; have := hI.2.2.2.2; omega
@@ -336,7 +331,7 @@ theorem mw_crashInl {oL n : Nat} {N : Need} {s s' : GenSf Map} {u : Unit}
     cases e2
     rw [bindS_apply] at e
     obtain ⟨⟨u2, s3⟩, e3, e4⟩ := Option.bind_eq_some_iff.mp e
-    obtain ⟨I3, P3, g3, e3', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e3 I1 P1
+    obtain ⟨I3, P3, g3, e3', rfl⟩ := mwp_lift (NC.addOps' _ _) (UpM.addOps' _ _) e3 I1 P1
     obtain ⟨b, -, hg⟩ := addOps_spec e3' hd
     have hd3 : g3.drop = false := by rw [hg]; exact hd
     have hdef : OpDefd g3.blocks s.g.re := by rw [hg]; exact opDefd_front _ rfl
@@ -358,7 +353,7 @@ theorem mw_crashInl {oL n : Nat} {N : Need} {s s' : GenSf Map} {u : Unit}
     · exact Or.inl (reqRegsC_mono (fun q hq => List.mem_cons_of_mem _ hq) h)
     · exact Or.inr (Or.inl h)
   · rename_i hs
-    obtain ⟨I2, -, g2, e2', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e I1 P1
+    obtain ⟨I2, -, g2, e2', rfl⟩ := mwp_lift (NC.addOps' _ _) (UpM.addOps' _ _) e I1 P1
     obtain ⟨b, -, hg⟩ := addOps_spec e2' hd
     refine ⟨I2, by rw [hg]; exact hd, fun c hc => ?_⟩
     simp [GenSf.isSoft, hc] at hs
@@ -373,7 +368,7 @@ theorem mw_medeLoop (oL : Nat) : ∀ (som : Noun) (N : Need) {s s' : GenSf Map} 
     obtain ⟨-, rfl⟩ := e; exact ⟨hI, hd, hP⟩
   | som, Need.this r, s, s', u, e, hI, hd, _, hP => by
     unfold medeLoopS at e
-    obtain ⟨I', P', g', e', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e hI hP
+    obtain ⟨I', P', g', e', rfl⟩ := mwp_lift (NC.addOps' _ _) (UpM.addOps' _ _) e hI hP
     obtain ⟨b, -, hg⟩ := addOps_spec e' hd
     have hdef : OpDefd g'.blocks r := by rw [hg]; exact opDefd_front _ rfl
     refine ⟨I', by rw [hg]; exact hd, fun c hc hkin r0 hr0 => ?_⟩
@@ -408,7 +403,7 @@ theorem mw_medeLoop (oL : Nat) : ∀ (som : Noun) (N : Need) {s s' : GenSf Map} 
     unfold medeLoopS at e
     rw [bindS_apply] at e
     obtain ⟨⟨u0, s0⟩, e0, e⟩ := Option.bind_eq_some_iff.mp e
-    obtain ⟨I0, P0, g0', e0', rfl⟩ := mwp_lift (NC.addOps' _ _) (rb_addOps _ _) e0 hI hP
+    obtain ⟨I0, P0, g0', e0', rfl⟩ := mwp_lift (NC.addOps' _ _) (UpM.addOps' _ _) e0 hI hP
     obtain ⟨bl, -, hg⟩ := addOps_spec e0' hd
     have hd0 : g0'.drop = false := by rw [hg]; exact hd
     have hdef : OpDefd g0'.blocks r := by rw [hg]; exact opDefd_front _ rfl
@@ -435,7 +430,7 @@ theorem kcsMW_medeGate (som : Noun) (o oL : Nat) (sur : Sure S) {R0 : Nat} (h0 :
     obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e0
     clear e0
     have I := (kcsMW_lift (Gs := Gs) (R := R) (g0 := g0) (sf0 := sf0) (nc_sureRequireLook sur)
-      (rb_sureRequireLook sur)).keep s ned s1 e1 hI
+      (up_sureRequireLook sur)).keep s ned s1 e1 hI
     obtain ⟨g1, e1', rfl⟩ := liftS_some e1
     have L := sureRequireLook_spec e1'
     obtain ⟨k, hk⟩ := L.gen
@@ -488,7 +483,7 @@ theorem mw_kernS {Γ : Type} {Gs : List (GEl S Γ)} {o : Nat} {laz : Lazy S} {s 
   rw [bindS_apply] at e
   obtain ⟨⟨r1, s1⟩, e1, e2⟩ := Option.bind_eq_some_iff.mp e
   clear e
-  have I1 := (kcsMW_lift (Gs := Gs) (R := s.g.re) (g0 := s.g) (sf0 := s.soft) NC.re' rb_re).keep s r1 s1 e1
+  have I1 := (kcsMW_lift (Gs := Gs) (R := s.g.re) (g0 := s.g) (sf0 := s.soft) NC.re' UpM.re').keep s r1 s1 e1
     ⟨D, O, .refl _, .refl _, Nat.le_refl _⟩
   obtain ⟨g1, e1', rfl⟩ := liftS_some e1
   obtain ⟨rfl, rfl⟩ := re_eq e1'
@@ -582,7 +577,6 @@ theorem mo_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : 
 #check @MQ
 #check @MW.weak
 #check @kcsMW_lift
-#check @rb_sureRequireLook
 #check @mw_ask
 #check @mw_softAsk
 #check @kcsMW_softAsk
@@ -662,11 +656,11 @@ theorem mo_collapse {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (G
   rw [if_neg hne, bindS_apply] at e
   have I0 : MW ((nex.goal, R, γ) :: Gs) s.g.re s.g s.soft s := ⟨M, O, .refl _, .refl _, Nat.le_refl _⟩
   obtain ⟨⟨ned, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
-  have I1 := (kcsMW_lift (nc_sureRequireLook _) (rb_sureRequireLook _)).keep _ _ _ e1 I0
+  have I1 := (kcsMW_lift (nc_sureRequireLook _) (up_sureRequireLook _)).keep _ _ _ e1 I0
   obtain ⟨g1, e1', rfl⟩ := liftS_some e1
   rw [bindS_apply] at e
   obtain ⟨⟨⟨r, there⟩, s2⟩, e2, e⟩ := Option.bind_eq_some_iff.mp e
-  have I2 := (kcsMW_lift (nc_collapseHead _ _) (rb_collapseHead _ _)).keep _ _ _ e2 I1
+  have I2 := (kcsMW_lift (nc_collapseHead _ _) (up_collapseHead _ _)).keep _ _ _ e2 I1
   obtain ⟨g2, e2', rfl⟩ := liftS_some e2
   have hbo1 : s.g.bo = g1.bo := by obtain ⟨k, rfl⟩ := (sureRequireLook_spec e1').gen; rfl
   have hthere : there = nex.th.there ∨ g1.bo ≤ there := by
