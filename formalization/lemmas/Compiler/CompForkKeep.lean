@@ -33,43 +33,11 @@ set_option linter.unusedSectionVars false
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-theorem tagsUp_foldl_put (region : List Nat) : ∀ (tos : List Nat) (m : Map (List Nat)) (o : Nat),
-    (HoonMap.get m o).isSome = true →
-      (HoonMap.get (tos.foldl (fun m o => HoonMap.put m o region) m) o).isSome = true
-  | [], _, _, h => h
-  | t :: ts, m, o, h => tagsUp_foldl_put region ts _ o (by
-      simp only [HoonMap.get_put]
-      split
-      · rfl
-      · exact h)
+/-- **`+copy-tag` keeps every tag**: it only puts (the order `GUp`, `Ska/GenUp.lean`, track M41). -/
+theorem km_copyTag (frm : Nat) (tos : List Nat) : KM (copyTag frm tos : CM Map Unit) := KM.ofUp (UpM.copyTag' frm tos)
 
-/-- **`+copy-tag` keeps every tag**: it only puts. -/
-theorem km_copyTag (frm : Nat) (tos : List Nat) : KM (copyTag frm tos : CM Map Unit) := by
-  constructor
-  · intro g x g' h
-    unfold copyTag at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-  · intro g x g' h
-    unfold copyTag at h
-    split at h
-    · cases h; exact TagsUp.refl _
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e
-      exact fun o ho => tagsUp_foldl_put _ tos _ o ho
-
-/-- **`+insert-hop` writes only `blocks`.** -/
-theorem km_insertHop (a o1 o2 : Nat) : KM (insertHop a o1 o2 : CM Map Unit) :=
-  KM.of_gen fun g x g' h => by
-    unfold insertHop at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-    · obtain ⟨b, _, h⟩ := Option.bind_eq_some_iff.mp h
-      split at h
-      · split at h
-        · cases h
-        · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-      · cases h
+/-- **`+insert-hop` writes only `blocks`** (the order `GUp`, track M41). -/
+theorem km_insertHop (a o1 o2 : Nat) : KM (insertHop a o1 o2 : CM Map Unit) := KM.ofUp (UpM.insertHop' a o1 o2)
 
 /-- **`KM` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`, track M12). -/
 theorem km_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => KM m) (fun _ => True) (fun _ => True) where
