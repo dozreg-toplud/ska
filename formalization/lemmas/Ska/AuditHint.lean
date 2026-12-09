@@ -86,7 +86,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms goJ_pop
 #print axioms minkF_n11d_any
 #print axioms RunOKGB.toT
-#print axioms finishTop_genBT
 #print axioms finishLUCH_contractGBT
 #print axioms runLCH_n11d_kept_done
 #print axioms copyL_bond1

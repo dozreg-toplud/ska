@@ -124,7 +124,7 @@ theorem SixD.toW {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f 
   fun b0 d0 hu hcl hcb hr =>
     ⟨⟨_, rfl, walkEq_refl _, (H b0 d0 hu hcl hcb hr).1⟩, (H b0 d0 hu hcl hcb hr).2⟩
 
-/-- **The contract from `RunOKGB` of an unwrapped result** (`finishLUC_contractGB`
+/-- **The contract from `RunOKGB` of an unwrapped result** (`contractGBQ`
 with `+kerf` of the run's result read as `+kerf` of `nexU`). -/
 theorem finishLUC_contractGBW (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
     (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
@@ -138,56 +138,7 @@ theorem finishLUC_contractGBW (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f
   simp only at hts
   obtain ⟨nex, hth, hW, R⟩ := hR hr
   rw [kerf_walkEq hth.symm hW] at hk
-  have T : TopSB gE nex :=
-    { ext := R.ext
-      grow := R.grow
-      cfr := R.cfr
-      lo := R.lo
-      hi := R.hi
-      args := by
-        rcases R.ent with ⟨b, _, _, ha⟩ | e
-        · exact ha
-        · exact e.elim
-      regs := fun r hr => by
-        rcases R.regs r hr with e | e
-        · exact e.elim
-        · exact e
-      dist := R.dist
-      eregs := fun e he => ⟨(R.eregs e he).1, fun r hr => ⟨by
-        rcases ((R.eregs e he).2 r hr).1 with a | a
-        · exact a.elim
-        · exact a, ((R.eregs e he).2 r hr).2⟩⟩
-      labs := R.labs
-      nodup := R.nodup
-      ncond := R.ncond
-      econd := R.econd }
-  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.done : CGoal S) tm r → r = Tone.two tm := fun hb => by
-    rcases hb with e | ⟨_, _, hp⟩
-    · exact e
-    · exact hp.elim
-  have F := finishTop_genB lib T (fwdPhi lib N P f)
-    (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs hN hS hF hm hI htr => by
-      obtain ⟨ton, st', -, -, he, hrel⟩ :=
-        R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
-      exact ⟨ton, st', he, hrel⟩)
-    (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
-      ⟨Tone.two t, st, rfl, by rw [bad ((R.nec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) hk hts
-  have B := finishTop_genB lib T (bwdPhi lib N P f)
-    (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν tm hs hN hS hB hI htr ton st'' hx => by
-      obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
-      obtain ⟨ton', st', -, -, he, hrel⟩ := G
-      rw [he] at hx
-      cases hx
-      exact ⟨r, hm, hrel⟩)
-    (fun σ O st t gul s hfs Inv ν tm hs _ _ _ _ htr ton st' hx => by
-      cases hx
-      obtain ⟨r, hm, hb⟩ := (R.nec s hs hfs).2 gul tm
-      rw [bad hb] at hm
-      exact ⟨_, hm, ToneRel.two htr⟩) hk hts
-  refine ⟨F.1, fun s hs => ⟨fun σ Inv ν O n gul ti tm r hN hS hF hm st hI htr => ?_,
-    fun σ Inv ν O gul ti tm hN hS hB st ton st' hI htr hx => ?_⟩⟩
-  · exact F.2 σ O st s ti gul Inv ν n tm r hs hN hS hF hm hI htr
-  · exact B.2 σ O st s ti gul Inv ν tm hs hN hS hB hI htr ton st' hx
+  exact contractGBQ lib N R hk hts
 
 /-- **The contract from `SixDW`.** -/
 theorem finishLUC_contractSixDW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f : Noun} {nm : Nomm}
@@ -271,28 +222,46 @@ theorem sixTail_small {xc : NextL S} {lw : Lazy S} {g3 g4 : Gen Map} {nex : Next
   rw [hb] at h
   simpa only [Bool.not_false, ↓reduceIte] using h
 
-/-- **`[6 c a b]` under `%done` with any test of `PickD` and branches of
-`SixDW`** (`six_doneGB` on the unwrapped need): the test may call, so
-`+past-fork` may wrap each branch's need in a bond at the fork's own label;
-the relation is stated for `nexU`, the result with the plain fork of the
-branches' unwrapped needs, which `+kern` walks as the real one
-(`walkEq_six`, `walkLazy_wrap`), and the proof is the text of
-`six_doneGB` on `nexU`.  Branches of `SixDW` may be `%6` again. -/
-theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fc fa fb : Noun} {c a b : Nomm}
-    {kc ka kb : Nat} (Hc : PickD (S := S) (Map := Map) lib N env P fc c kc)
-    (Ha : SixDW (S := S) (Map := Map) lib N env P fa a ka) (Hb : SixDW (S := S) (Map := Map) lib N env P fb b kb)
-    (hk : ka + kb + 5 ≤ lazyMax) :
-    SixDW (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) (kc + ka + kb + 4) := by
-  intro sup region g0 g4 nex b0 d0 hu hcl0 hcb0 h
-  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
-  obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩ := Hb b0 d0 hu hcl0 hcb0 h1
+/-- **`[6 c a b]` under `%done`, the run taken apart**, the branches in
+`RunOKGBQ every` (either trace): `b`'s result `x1U` from `g0` to `g1` and
+`a`'s `x0U` from `g1` to `g2`, with the jumps of the run's `x1` and `x0`;
+the test in `PickD` at the state `sixGenL` (`Hc`); the needs `l0`, `l1` the
+fork holds (each a branch's need, plain or wrapped by `+past-fork`), with
+bounds; `+copy` of the test with the fork when the fork is not big.  The
+result is the copy's (with at most `kc + ka + kb + 4` entries), and
+`RunOKGBQ every` holds of the result with the plain fork of `x0U` and
+`x1U`, whose labels miss the jump.  `six_doneGBW` (`runLC`, the unwrapped
+need), `sixTopD_six` (`runLCH`, every trace) and the generated copies are its
+instances. -/
+theorem six_doneQ (lib : Lib) {every : Bool} {N : Needs} {P : Noun → Prop} {fc fa fb : Noun} {kc ka kb : Nat}
+    {region : List Nat} {g0 g1 g2 g3 g4 : Gen Map} {x0 x1 x0U x1U xc nex : NextL S} {l0 l1 : Lazy S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl0 : Clear g0) (hcb0 : CondBelow g0)
+    (hx0a : x0.th.args = []) (hx1a : x1.th.args = [])
+    (Rb : RunOKGBQ every lib N P fb (CGoal.done : CGoal S) g0 g1 x1U) (h1th : x1U.th = x1.th)
+    (Ra : RunOKGBQ every lib N P fa (CGoal.done : CGoal S) g1 g2 x0U) (h0th : x0U.th = x0.th)
+    (Hc : GJ (sixGenL g2 x0.th x1.th region).bo (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) →
+      1 ≤ (sixGenL g2 x0.th x1.th region).bo → (sixGenL g2 x0.th x1.th region).drop = false →
+      UpBelow (sixGenL g2 x0.th x1.th region) → Clear (sixGenL g2 x0.th x1.th region) →
+      CondBelow (sixGenL g2 x0.th x1.th region) →
+      RunOKGB lib N P fc (CGoal.pick (jmp0 g2.bo) (jmp0 (g2.bo + 1)) : CGoal S) (sixGenL g2 x0.th x1.th region) g3 xc ∧
+        (entries xc.laz).length ≤ kc)
+    (e0 : (entries l0).length ≤ ka + 1) (e1 : (entries l1).length ≤ kb + 1) (hk : ka + kb + 5 ≤ lazyMax)
+    (hrest : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false →
+      copyL xc (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) g3 = some (nex, g4)) :
+    nex = ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
+        (xc.laz.fork ++ [((g2.bo, l0), (g2.bo + 1, l1))]) xc.laz.bond, jmp0 g3.bo⟩ ∧
+      (entries nex.laz).length ≤ kc + ka + kb + 4 ∧
+      g3.bo ∉ (entries (mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
+        (xc.laz.fork ++ [((g2.bo, x0U.laz), (g2.bo + 1, x1U.laz))]) xc.laz.bond)).map Prod.fst ∧
+      RunOKGBQ every lib N P (n4 (A 6) fc fa fb) (CGoal.done : CGoal S) g0 g4
+        ⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
+          (xc.laz.fork ++ [((g2.bo, x0U.laz), (g2.bo + 1, x1U.laz))]) xc.laz.bond, jmp0 g3.bo⟩ := by
   have u1 : UpBelow g1 := Rb.grow.up hu
   have d1 : g1.drop = false := Rb.ext.2.2.1.trans d0
   have b01 : g0.bo ≤ g1.bo := Rb.ext.2.1
   have b1 : 1 ≤ g1.bo := Nat.le_trans b0 b01
   have cl1 : Clear g1 := hcl0.growU Rb.grow
   have cb1 : CondBelow g1 := Rb.cfr.below hcb0
-  obtain ⟨⟨x0U, h0th, W0, Ra⟩, sa⟩ := Ha b1 d1 u1 cl1 cb1 h2
   have hx0a' : x0U.th.args = [] := by rw [h0th]; exact hx0a
   have hx1a' : x1U.th.args = [] := by rw [h1th]; exact hx1a
   have lo0 : 1 ≤ x0.th.there := by rw [← h0th]; exact Ra.lo
@@ -310,29 +279,21 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   have hbig : lazyBig (mk (Sure.bunt : Sure S) [((g2.bo, l0), (g2.bo + 1, l1))] []) = false := by
     apply lazyBig_entries
     rw [entries_six]; simp only [List.length_append, List.length_cons]
-    have e0 : (entries l0).length ≤ ka + 1 := by
-      rcases hl01 with ⟨rfl, -⟩ | ⟨rfl, -⟩
-      · omega
-      · rw [entries_wrap]; simp only [List.length_cons]; omega
-    have e1 : (entries l1).length ≤ kb + 1 := by
-      rcases hl01 with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · omega
-      · rw [entries_wrap]; simp only [List.length_cons]; omega
     omega
   -- the test
   have dG : (sixGenL g2 x0.th x1.th region).drop = false := by simp [d2]
-  obtain ⟨Rc, sc⟩ := Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl
+  obtain ⟨Rc, sc⟩ := Hc
     ⟨⟨by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩,
       by simp only [jmp0]; omega, by simp only [jmp0, sixGenL_bo]; omega⟩
     (by simp only [sixGenL_bo]; omega) dG uG (cl2.growU GU)
-    (fun k hk => by simp only [sixGenL_cond, sixGenL_re] at hk ⊢; exact cb2 k hk) h3
+    (fun k hk => by simp only [sixGenL_cond, sixGenL_re] at hk ⊢; exact cb2 k hk)
   have u3 : UpBelow g3 := Rc.grow.up uG
   have d3 : g3.drop = false := Rc.ext.2.2.1.trans dG
   have bG3 : g2.bo + 2 ≤ g3.bo := by have := Rc.ext.2.1; simpa using this
   have hap : ∀ e ∈ xc.laz.fork, e.1.1 ≠ g2.bo := fun e he => by
     have hm : e.1 ∈ entries xc.laz := by rw [entries_eq]; exact List.mem_append_right _ (fork_mem_entries he)
     have := (Rc.labs _ hm).1; simp only [sixGenL_bo] at this; omega
-  have hcp' := sixTail_small hrest hbig
+  have hcp' := hrest hbig
   rw [copyL_six_apart xc l0 l1 g2.bo (g2.bo + 1) g3 hap] at hcp'
   obtain ⟨⟨u, g4'⟩, hadd, e4⟩ := Option.map_eq_some_iff.mp hcp'
   simp only [Prod.mk.injEq] at e4
@@ -487,19 +448,22 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     · rw [notLab o (by omega) (by omega) (Or.inr (Or.inr (Or.inr ⟨h1, hnl⟩))), h41 o h1]
     · obtain ⟨A, B, th, hg, hcb, hF⟩ := (ag st').2 e ((memE e).mpr (Or.inr (Or.inr (Or.inr (Or.inr he)))))
       exact ⟨A, B, th, (h41 _ (lb e he).2).symm.trans hg, hcb, hF.mono (by omega)⟩
-  refine ⟨⟨⟨mk (⟨xc.laz.sure.ned, HoonSet.uni xc.laz.sure.lok HoonSet.empty⟩ : Sure S)
-      (xc.laz.fork ++ [((g2.bo, x0U.laz), (g2.bo + 1, x1U.laz))]) xc.laz.bond, jmp0 g3.bo⟩, rfl, ?_, E04, ?_,
+  refine ⟨rfl, ?_, ?_, E04, ?_,
     Rb.cfr.trans cf14, by simp only [jmp0]; omega, by simp only [jmp0]; omega,
     Or.inl ⟨⟨[], [], Termin.hop xc.th⟩, h4o, rfl, rfl⟩, fun r hr => ?_, Rc.dist, ?_, ?_, ?_, fun s hs hfs => ?_,
-    fun r hr => by rw [hc43]; exact Rc.ncond r hr, ?_, ?_, ?_⟩, ?_⟩
-  · -- the walks
-    refine walkEq_six _ xc.laz.fork xc.laz.bond (fun f hf => ?_) (fun f hf => ?_)
-    · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact W0 f hf g2.bo
-      · exact (walkLazy_wrap hf g2.bo x0.laz).trans (W0 f hf g2.bo)
-    · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact W1 f hf (g2.bo + 1)
-      · exact (walkLazy_wrap hf (g2.bo + 1) x1.laz).trans (W1 f hf (g2.bo + 1))
+    fun r hr => by rw [hc43]; exact Rc.ncond r hr, ?_, ?_, ?_⟩
+  · -- the bound
+    rw [entries_copy_six]; simp only [List.length_append, List.length_cons]
+    omega
+  · -- the jump at no entry
+    intro hm
+    obtain ⟨e, he, he1⟩ := List.mem_map.mp hm
+    rcases (memE e).mp he with h | rfl | h | rfl | h
+    · have := lc e h; omega
+    · simp only at he1; omega
+    · have := la e h; omega
+    · simp only at he1; omega
+    · have := lb e h; omega
   · -- grow
     have GE := growU_emit (b := ⟨[], [], Termin.hop xc.th⟩) (jumpsBelow_hop Rc.lo Rc.hi) u3
     exact Rb.grow.trans (Ra.grow.trans (GU.trans
@@ -588,7 +552,9 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     · rw [cf14.get_lt ((Rb.eregs e h).2 r hr).2]; exact Rb.econd e h r hr
   · -- forward
     intro cf hcf cc ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    obtain ⟨hc3, agC, yesB, agA, nuhB, agB⟩ := core cf cc ned σ O gul t s0 s st ag
+    obtain ⟨hc3, agC, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => (ag st').at)
+    have agA := atTr_map (fun t' h st' => (core cf cc ned σ O gul t' s0 s st' h).2.2.2.1 st') ag
+    have agB := atTr_map (fun t' h st' => (core cf cc ned σ O gul t' s0 s st' h).2.2.2.2.2 st') ag
     have hcf3 : ∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k := fun k hk =>
       (hcf k (by omega)).trans (by rw [hc43])
     have hcf2 : ∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k := fun k hk =>
@@ -621,7 +587,9 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
       exact returnsC_step (Needs.le_refl _) e0 (G2 h0 h1)
   · -- backward
     intro cf hcf cc ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨hc3, agC, yesB, agA, nuhB, agB⟩ := core cf cc ned σ O gul t s0 s st ag
+    obtain ⟨hc3, agC, yesB, -, nuhB, -⟩ := core cf cc ned σ O gul t s0 s st (fun st' => (ag st').at)
+    have agA := atTr_map (fun t' h st' => (core cf cc ned σ O gul t' s0 s st' h).2.2.2.1 st') ag
+    have agB := atTr_map (fun t' h st' => (core cf cc ned σ O gul t' s0 s st' h).2.2.2.2.2 st') ag
     have hcf3 : ∀ k, k < g3.re → HoonMap.get cf k = HoonMap.get g3.cond k := fun k hk =>
       (hcf k (by omega)).trans (by rw [hc43])
     have hcf2 : ∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k := fun k hk =>
@@ -655,17 +623,42 @@ theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
           exact ⟨_, MB.2.2.2 p rfl h0 h1, returnsC_step (Needs.le_refl _) e0 (G2 h0 h1)⟩
     | one q => exact ⟨_, MB.1 (fun _ e => by cases e), returnsC_step (Needs.le_refl _) e0 Gc⟩
     | two q => exact ⟨_, MB.1 (fun _ e => by cases e), returnsC_step (Needs.le_refl _) e0 Gc⟩
-  · -- the bound
-    rw [entries_copy_six]; simp only [List.length_append, List.length_cons]
-    have e0 : (entries l0).length ≤ ka + 1 := by
-      rcases hl01 with ⟨rfl, -⟩ | ⟨rfl, -⟩
-      · omega
-      · rw [entries_wrap]; simp only [List.length_cons]; omega
-    have e1 : (entries l1).length ≤ kb + 1 := by
-      rcases hl01 with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · omega
-      · rw [entries_wrap]; simp only [List.length_cons]; omega
-    omega
+
+/-- **`[6 c a b]` under `%done` with any test of `PickD` and branches of
+`SixDW`** (`six_doneQ` on the unwrapped need): the test may call, so
+`+past-fork` may wrap each branch's need in a bond at the fork's own label;
+the relation is stated for `nexU`, the result with the plain fork of the
+branches' unwrapped needs, which `+kern` walks as the real one
+(`walkEq_six`, `walkLazy_wrap`).  Branches of `SixDW` may be `%6` again. -/
+theorem six_doneGBW (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {fc fa fb : Noun} {c a b : Nomm}
+    {kc ka kb : Nat} (Hc : PickD (S := S) (Map := Map) lib N env P fc c kc)
+    (Ha : SixDW (S := S) (Map := Map) lib N env P fa a ka) (Hb : SixDW (S := S) (Map := Map) lib N env P fb b kb)
+    (hk : ka + kb + 5 ≤ lazyMax) :
+    SixDW (S := S) (Map := Map) lib N env P (n4 (A 6) fc fa fb) (Nomm.n6 c a b) (kc + ka + kb + 4) := by
+  intro sup region g0 g4 nex b0 d0 hu hcl0 hcb0 h
+  obtain ⟨x1, x0, xc, g1, g2, g3, l0, l1, h1, h2, hx0a, hx1a, h3, hl01, hrest⟩ := runLC_six_done_apartW env sup (Or.inl rfl) h
+  obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩ := Hb b0 d0 hu hcl0 hcb0 h1
+  obtain ⟨⟨x0U, h0th, W0, Ra⟩, sa⟩ := Ha (Nat.le_trans b0 Rb.ext.2.1) (Rb.ext.2.2.1.trans d0) (Rb.grow.up hu)
+    (hcl0.growU Rb.grow) (Rb.cfr.below hcb0) h2
+  have e0 : (entries l0).length ≤ ka + 1 := by
+    rcases hl01 with ⟨rfl, -⟩ | ⟨rfl, -⟩
+    · omega
+    · rw [entries_wrap]; simp only [List.length_cons]; omega
+  have e1 : (entries l1).length ≤ kb + 1 := by
+    rcases hl01 with ⟨-, rfl⟩ | ⟨-, rfl⟩
+    · omega
+    · rw [entries_wrap]; simp only [List.length_cons]; omega
+  obtain ⟨rfl, hn, -, R⟩ := six_doneQ lib b0 d0 hu hcl0 hcb0 hx0a hx1a Rb h1th Ra h0th
+    (fun a b c d e f => Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl a b c d e f h3) e0 e1 hk (sixTail_small hrest)
+  refine ⟨⟨_, ?_, ?_, R⟩, hn⟩
+  · rfl
+  refine walkEq_six _ xc.laz.fork xc.laz.bond (fun f hf => ?_) (fun f hf => ?_)
+  · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact W0 f hf g2.bo
+    · exact (walkLazy_wrap hf g2.bo x0.laz).trans (W0 f hf g2.bo)
+  · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+    · exact W1 f hf (g2.bo + 1)
+    · exact (walkLazy_wrap hf (g2.bo + 1) x1.laz).trans (W1 f hf (g2.bo + 1))
 
 end Comp
 end SkaModel

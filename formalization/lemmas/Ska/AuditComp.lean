@@ -1072,7 +1072,8 @@ open Formalization.SkaModel.Comp
 #print axioms AgreeUB.toU
 #print axioms RunOKGC.toB
 #print axioms runOKGB_sevenL
-#print axioms finishTop_genB
+#print axioms finishTop_genQ
+#print axioms contractGBQ
 #print axioms finishLUC_contractGB
 #print axioms holdsN_atom_mem
 #print axioms runOKLB_n4
@@ -1270,6 +1271,7 @@ open Formalization.SkaModel.Comp
 #print axioms finishLUC_contractGBW
 #print axioms finishLUC_contractSixDW
 #print axioms runLC_six_done_apartW
+#print axioms six_doneQ
 #print axioms six_doneGBW
 #print axioms pickTree_noEnt
 #print axioms pickD_of_pickTree

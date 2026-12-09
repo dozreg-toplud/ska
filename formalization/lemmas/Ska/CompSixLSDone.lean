@@ -200,9 +200,10 @@ theorem runLC_six_done_apart (env : CallEnv) (sup : Option Nomm) {c a b : Nomm} 
 /-- **A lazy block of the fork, forward**: the block `o` fills the branch's
 sure need from the input registers (`FillSem`) and hops to the branch's
 jump, so a tone of `+mink` on the branch's formula is returned there (or
-the fill crashes where the branch's `nec` says `+mink` crashes). -/
-theorem sixBlk_fwd {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} {x : NextL S}
-    (Rx : RunOKGB lib N P f (CGoal.done : CGoal S) gA gB x)
+the fill crashes where the branch's `nec` says `+mink` crashes).  The branch
+meets `RunOKGBQ` at either trace (`RunOKGB`, `RunOKGBT`). -/
+theorem sixBlk_fwd {lib : Lib} {every : Bool} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map}
+    {x : NextL S} (Rx : RunOKGBQ every lib N P f (CGoal.done : CGoal S) gA gB x)
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {n : Nat} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hF : OracleFwd lib Inv ν O n) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
@@ -210,7 +211,7 @@ theorem sixBlk_fwd {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB
     {o : Nat}
     (hblk : ∀ st' : σ, ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
       FillSem lib O cc gul st' t ned lo x.laz.sure A s0 s)
-    (ag : ∀ st' : σ, AgreeUB lib O cc gul st' t cf ned gA gB x.laz s0 s)
+    (ag : ∀ st' : σ, AtTr every (fun t' => AgreeUB lib O cc gul st' t' cf ned gA gB x.laz s0 s) t)
     {st : σ} {tm : Trace} (hI : Inv st) (htr : Forall2 (FrameRel lib (ν st)) t tm)
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {r : Tone} (hm : minkF lib gul n tm s f = some r) :
     ReturnsC lib O cc gul Inv ν st R2 t (jmp0 o) r := by
@@ -234,8 +235,8 @@ theorem sixBlk_fwd {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB
     exact ⟨Tone.two t, st, hI, Needs.le_refl _, e0.trans ((fillSem_runK hFl hR2 x.th).2 fi), ToneRel.two htr⟩
 
 /-- **A lazy block of the fork, backward.** -/
-theorem sixBlk_bwd {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map} {x : NextL S}
-    (Rx : RunOKGB lib N P f (CGoal.done : CGoal S) gA gB x)
+theorem sixBlk_bwd {lib : Lib} {every : Bool} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB : Gen Map}
+    {x : NextL S} (Rx : RunOKGBQ every lib N P f (CGoal.done : CGoal S) gA gB x)
     {cf : Map (Nat × List Nat)} {cc : Straight Map} {ned : Need} {σ : Type} {Inv : σ → Prop} {ν : σ → Needs}
     {O : Oracle σ} {gul : Noun} (hN : ∀ st, Inv st → N ≤ ν st) (hS : OracleSteps Inv ν O)
     (hB : OracleBwd lib Inv ν O) (hcf : ∀ k, k < gB.re → HoonMap.get cf k = HoonMap.get gB.cond k)
@@ -243,7 +244,7 @@ theorem sixBlk_bwd {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {gA gB
     {o : Nat}
     (hblk : ∀ st' : σ, ∃ A, HoonMap.get cc.blocks o = some ⟨[], A, Termin.hop x.th⟩ ∧
       FillSem lib O cc gul st' t ned lo x.laz.sure A s0 s)
-    (ag : ∀ st' : σ, AgreeUB lib O cc gul st' t cf ned gA gB x.laz s0 s)
+    (ag : ∀ st' : σ, AtTr every (fun t' => AgreeUB lib O cc gul st' t' cf ned gA gB x.laz s0 s) t)
     {st : σ} {tm : Trace} (hI : Inv st) (htr : Forall2 (FrameRel lib (ν st)) t tm)
     {R2 : Map (Option Noun)} (hR2 : HoldsN ned R2 s0) {res : Tone × σ}
     (hres : goJ lib O cc gul st R2 t (jmp0 o) = some res) :
