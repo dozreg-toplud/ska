@@ -26,7 +26,8 @@ Track M30: every `QuietSteps` predicate is an instance at `G = True` with the po
 its `bind` needs `P (f a)` only at results of `m`, and the other `f a` can be replaced by the crash), so the post-free
 walks of `Ska/ArmWalkNeed.lean` are gone and the used ones (`qs_splitNeed`, `qs_splitSure`, `qs_intoSure`,
 `qs_copyNeed`, `qs_sureRequireLook`, `qs_crashNeed`, `qs_medeLoop`, `qs_kernLoop`, `qs_kernNeed`,
-`qs_needOrdAllocRegs`) are one-liners here, with the same statements.
+`qs_needOrdAllocRegs`, and `qs_must`, `qs_intoLoop`, `qs_intoNeed`, `qs_lookPath`, `qs_kernBoth`, which
+`Compiler/CompRunKeep.lean` reads) are one-liners here, with the same statements.
 -/
 
 set_option linter.unusedSectionVars false
@@ -295,6 +296,24 @@ theorem qs_kernNeed (r : Nat) (ned : Need) : P E (List Pole) (kernNeed r ned) :=
 
 theorem qs_needOrdAllocRegs : ∀ (ord : NeedOrd), P E Need (needOrdAllocRegs ord) :=
   fun ord => (gs_needOrdAllocRegs (qs_goodSteps C) ord).1
+
+theorem qs_must (ned : Need) : P E (Nat × Need) (must ned) := (gs_must (qs_goodSteps C) ned).1
+
+theorem qs_intoLoop {o : Nat} (ho : E o) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
+    P E (Need × Need) (intoLoop o axe ned tack ops) :=
+  fun axe ned tack ops => (gs_intoLoop (qs_goodSteps C) ho axe ned tack ops trivial).1
+
+theorem qs_intoNeed {o : Nat} (axe : Nat) (ned : Need) (ho : E o) : P E (Need × Need) (intoNeed axe ned o) :=
+  (gs_intoNeed (qs_goodSteps C) axe ned ho).1
+
+theorem qs_lookPath : ∀ (axe : Nat) (ned : Need), P E Need (lookPath ned axe) :=
+  fun axe ned => (gs_lookPath (qs_goodSteps C) axe ned).1
+
+theorem qs_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
+    (hh : ∀ x a, P E (List Pole) (kh x a)) (ht : ∀ x a, P E (List Pole) (kt x a)) (ops : List Pole) :
+    P E (List Pole) (kernBoth r d kh kt ops) :=
+  (gs_kernBoth (qs_goodSteps C) r d (fun x a => ⟨hh x a, fun _ _ _ _ => trivial⟩)
+    (fun x a => ⟨ht x a, fun _ _ _ _ => trivial⟩) ops).1
 
 end Quiet
 
