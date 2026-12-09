@@ -231,7 +231,7 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
         (TagCS.of_eqs (by simp [Gen.emitted]) (by simp [Gen.emitted]) (by simp [Gen.emitted]))
     | pick z o =>
       obtain rfl : pk = true := hg.1
-      simp only [CGoal.toL, runLC, runLCG, callL, hring, hned, hsof, Bool.false_eq_true, if_false, hq, if_true,
+      simp only [CGoal.toL, runLC, runLCG, runLCX, callL, hring, hned, hsof, Bool.false_eq_true, if_false, hq, if_true,
         callPathL] at hr
       obtain ⟨sub, gA, ha, hr⟩ := bind_some hr
       obtain ⟨cb, g3, hcbl, hr⟩ := bind_some hr
@@ -297,7 +297,7 @@ theorem entries_dirN_any (env : CallEnv) {p q : Nomm} {b : Bell} (hp : p.pure = 
     {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (h : runLC env sup (Nomm.n2 p q (some (b, Option.none))) goal region g0 = some (nex, g1)) :
     entries nex.laz = [] := by
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th _ => by simp [hpb]) h
   simp only [callPathL, hq, if_true] at h
   obtain ⟨sub, gA, -, h⟩ := bind_some h

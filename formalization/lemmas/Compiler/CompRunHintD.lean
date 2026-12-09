@@ -62,7 +62,7 @@ theorem runLCHR_n11d_nd (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono 
         let nexFol ← pastL env.cod nexFol h region
         let nexToke ← runLCHR env snd mono sup h (CGoalL.next (Lazy.ofSure Sure.bunt) nexFol.th) region
         copyL nexToke nexFol.laz) := by
-  simp only [runLCHR, runLCHG, hd, Bool.not_false, if_true]
+  simp only [runLCHR, runLCHG, runLCX, hd, Bool.not_false, if_true]
 
 /-- **The dropped dynamic tag on every goal**, against any model that runs
 it as `runLCHR` does, at any state of the model (`RunSt`, track K14: one text for

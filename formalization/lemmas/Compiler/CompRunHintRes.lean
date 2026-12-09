@@ -46,7 +46,7 @@ theorem runLCHR_n2_none {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {goal :
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLCHR env snd mo sup p (CGoalL.next (Lazy.ofSure (lazyReg g2.re)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g') := by
-  simp only [runLCHR, runLCHG, callLM_none, callLMR_noneH, callL, callPathL, callBlockL, callOp] at h
+  simp only [runLCHR, runLCHG, runLCX, callLM_none, callLMR_noneH, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨rSub, ga, ha, h⟩ := bind_some h
@@ -69,7 +69,7 @@ theorem runLCHR_cons_done (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (regi
       let r ← re
       let o ← emit ⟨[], [], Termin.don r⟩
       runLCHR env snd mo sup (Nomm.cons p q) (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLCHR runLCHG
+  conv => lhs; unfold runLCHR runLCHG runLCX
   rfl
 
 end
@@ -79,26 +79,26 @@ variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {Y : GenRest
 /-- **What `%7` returns**: the instance of `resT_seven` at `runLCHR`. -/
 theorem res_n7RH {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihq : ResForR (runLCHR env snd mo (some p)) q region) (ihp : ResForR (runLCHR env snd mo msup) p region) : ResForR (runLCHR env snd mo msup) (Nomm.n7 p q) region :=
-  resT_seven (runLCHR env snd mo msup) (runLCHR env snd mo (some p)) p q region (fun goal => by simp only [runLCHR, runLCHG]) ihq ihp
+  resT_seven (runLCHR env snd mo msup) (runLCHR env snd mo (some p)) p q region (fun goal => by simp only [runLCHR, runLCHG, runLCX]) ihq ihp
 
 /-- **What `%3` returns** against `runLCHR env snd mo msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/
 theorem res_n3RH {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCHR env snd mo msup) p region) : ResForR (runLCHR env snd mo msup) (Nomm.n3 p) region :=
   resT_three (runLCHR env snd mo msup) p region
-    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, threeM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, runLCX, threeM, lift_T] <;> rfl) ih
 
 /-- **What `%4` returns** against `runLCHR env snd mo msup`: the instance of `resT_four`. -/
 theorem res_n4RH {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
     (ih : ResForR (runLCHR env snd mo msup) p region) : ResForR (runLCHR env snd mo msup) (Nomm.n4 p) region :=
   resT_four (runLCHR env snd mo msup) p region
-    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, fourM, lift_T] <;> rfl) ih
+    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, runLCX, fourM, lift_T] <;> rfl) ih
 
 /-- **What `%5` returns** against `runLCHR env snd mo msup`: the instance of `resT_five`. -/
 theorem res_n5RH {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihp : ResForR (runLCHR env snd mo msup) p region) (ihq : ResForR (runLCHR env snd mo msup) q region) : ResForR (runLCHR env snd mo msup) (Nomm.n5 p q) region :=
   resT_five env.cod (runLCHR env snd mo msup) p q region
-    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+    (fun goal => by cases goal <;> simp only [runLCHR, runLCHG, runLCX, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
 
 /-- **What the indirect `%2` returns** against `runLCHR env snd mo msup`: the instance of `resT_ind`
 (`CompRunStInd.lean`) at `spy = false`. -/
@@ -107,7 +107,7 @@ theorem res_n2RH {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : Lis
     ResForR (runLCHR env snd mo msup) (Nomm.n2 p q Option.none) region :=
   resT_ind false env.cod (runLCHR env snd mo msup) p q region
     (fun goal => by
-      simp only [indNomm, runLCHR, runLCHG, callLM_none, callLMR_noneH, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      simp only [indNomm, runLCHR, runLCHG, runLCX, callLM_none, callLMR_noneH, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
       rfl) ihp ihq
 
 /-- **What the cons returns** against `runLCHR env snd mo msup`: the instance of `resT_cons`. -/
@@ -115,7 +115,7 @@ theorem res_consRH {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : L
     (ihp : ResForR (runLCHR env snd mo msup) p region) (ihq : ResForR (runLCHR env snd mo msup) q region) : ResForR (runLCHR env snd mo msup) (Nomm.cons p q) region :=
   resT_cons env.cod (runLCHR env snd mo msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLCHR, runLCHG, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLCHR, runLCHG, runLCX, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     ihp ihq
 
 /-- **What `%10` returns** against `runLCHR env snd mo msup`: the instance of `resT_ten`. -/
@@ -123,7 +123,7 @@ theorem res_n10RH {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {r
     (ihv : ResForR (runLCHR env snd mo msup) v region) (ihq : ResForR (runLCHR env snd mo msup) q region) :
     ResForR (runLCHR env snd mo msup) (Nomm.n10 a v q) region :=
   resT_ten env.cod (runLCHR env snd mo msup) a v q region ha
-    (fun goal => by (conv => lhs; unfold runLCHR runLCHG); simp only [tenM, consTailM, lift_T]) ihv ihq
+    (fun goal => by (conv => lhs; unfold runLCHR runLCHG runLCX); simp only [tenM, consTailM, lift_T]) ihv ihq
 
 end Compiler
 end Formalization

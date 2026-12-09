@@ -49,12 +49,12 @@ theorem partRTR_of_partH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {msup
 (the run through rings `runLCHR`). -/
 theorem caseDMR_runLCHR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p q : Nomm)
     (b : Bell) (key : Option Noun) : CaseDMR env (runLCHR env snd true msup) p q b key := fun goal region => by
-  rw [runLCHR, runLCHG]; rfl
+  rw [runLCHR, runLCHG, runLCX]; rfl
 
 /-- **The hinted run's case `%2` on a direct call at `mono` `|` is `callLR`** (`CaseDNR`, K18). -/
 theorem caseDNR_runLCHR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p q : Nomm)
     (b : Bell) (key : Option Noun) : CaseDNR env msup (runLCHR env snd false msup) p q b key := fun goal region => by
-  rw [runLCHR, runLCHG]; rfl
+  rw [runLCHR, runLCHG, runLCX]; rfl
 
 /-- **The rest predicate of the link at `mono` `mo`** (K18): `XM E msup` at `&`, `XN E msup` at `|`. -/
 def XMo (mo : Bool) (E : GenRest → Prop) (msup : Option Nomm) : GenRest → Noun → Noun → Prop :=

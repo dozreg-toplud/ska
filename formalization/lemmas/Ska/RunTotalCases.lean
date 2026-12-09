@@ -953,7 +953,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
       π goal region g hd hf hx hg hok
   | n0 ax =>
     intro sup hpre Δ π goal region g hd hf hx hg hok
-    unfold runLCHR runLCHG
+    unfold runLCHR runLCHG runLCX
     by_cases h0 : ax = 0
     · rw [if_pos h0]
       refine (bombL_ret _ hd fun x e => ?_).mono fun nex g' h => Post.of_up ⟨h.1, h.2.1, h.2.2.1, trivial, h.2.2.2.ent⟩
@@ -973,7 +973,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
         exact Ret.pure (Post.of_up ⟨u1, d1, ⟨n1.args, n1.th, w, fromL_ntat (by omega) n1.laz e n1.nt⟩, trivial, e1⟩)
   | n1 k =>
     intro sup hpre Δ π goal region g hd hf hx hg hok
-    unfold runLCHR runLCHG
+    unfold runLCHR runLCHG runLCX
     cases goal with
     | done =>
       refine Ret.bind (ret_re' g) fun r g1 e => ?_
@@ -1002,7 +1002,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
   | n2 p q info ihp ihq =>
     intro sup hpre Δ π goal region g hd hf hx hg hok
     rw [RunPre] at hpre
-    unfold runLCHR runLCHG
+    unfold runLCHR runLCHG runLCX
     exact callLMR_ret (ihp sup hpre.2.1) (ihq sup hpre.2.2) (hinted_some p sup hpre.2.1) hpre.1 hd hf hx hg
   | n3 p ihp =>
     intro sup hpre Δ π goal region g hd hf hx hg hok
@@ -1067,7 +1067,7 @@ theorem runLCHR_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bo
     rw [RunPre] at hpre
     have hp : RunT _ := ihp sup hpre.2.1
     have hq : RunT _ := ihq sup hpre.2.2
-    unfold runLCHR runLCHG
+    unfold runLCHR runLCHG runLCX
     split
     · rename_i hk
       rw [if_pos (hpre.1.1 hk)]

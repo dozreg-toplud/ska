@@ -159,7 +159,7 @@ theorem runLCM_n2_direct (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : 
     (goal : CGoalL CSet) (region : List Nat) :
     (runLCM env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = callDM env (runLCM env true msup p) (runLCM env true msup q) p q b key goal region := by
-  rw [runLCM, runLCG]; rfl
+  rw [runLCM, runLCG, runLCX]; rfl
 
 /-- **The model of the case at `mono` `&`** on a direct call with no key, not
 dropped, no ring, `env.need b = some nb`: `+need-ord-alloc-regs`, then

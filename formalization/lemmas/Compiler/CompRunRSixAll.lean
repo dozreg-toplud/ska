@@ -88,7 +88,7 @@ theorem comp_run_n6_allR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : s
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) goal region g :=
   crx_of_linkM <| linkT_six yOkM_eq h7 env.cod (runLCM env true msup) p q r region
-    (fun goal => by cases goal <;> simp only [runLCM, runLCG, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, runLCX, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
     P.pf hq hr (fun goal g hi => linkM_of_crx (P.link goal g hi)) P.res
     (fun goal g hi => linkM_of_crx (Q0.link goal g hi)) Q0.res (fun goal g hi => linkM_of_crx (R0.link goal g hi)) R0.res
     (fun rid goal g hi => linkM_of_crx ((Q rid).link goal g hi)) (fun rid => (Q rid).res)
@@ -101,7 +101,7 @@ theorem res_n6_allR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region 
     (ihq : ∀ rid, ResForR (runLCM env true msup) q (rid :: region)) (ihr : ∀ rid, ResForR (runLCM env true msup) r (rid :: region))
     (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) : ResForR (runLCM env true msup) (Nomm.n6 p q r) region :=
   resT_six env.cod (runLCM env true msup) p q r region
-    (fun goal => by cases goal <;> simp only [runLCM, runLCG, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, runLCX, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
     hq hr ihp ihq0 ihr0 ihq ihr
 
 end Compiler

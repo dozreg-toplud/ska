@@ -15,17 +15,17 @@ Run from formalization/:  python3 tools/gen/lokr.py
   `JNewLSR`, `JNewLSFR` over a run, each original `X` the instance at
   `lcModC env`); `lcModM` needs CompRunLCM.lean and has its own file.
 """
-import re
+import re, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runtext
 
 MOD = 'lemmas/Ska/CompLCMod.lean'
 MODM = 'lemmas/Ska/CompLCModM.lean'
 RT = 'Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)'
 
-# ---- the laws: the cases of `runLCG` (CompRunLC.lean) with `run` for `runLCG env call`
-src = open('lemmas/Ska/CompRunLC.lean').read()
-a = src.index('def runLCG [HoonMapKeys Map] (env : CallEnv)')
-b = src.index('\n/-- **`runLC env`**', a)
-cases = re.split(r'\n(?=  \| )', src[a:b])[1:]
+# ---- the laws: the cases of `runLCG` (the one run `runLCX` of CompRunLC.lean at no hint case,
+# runtext.py) with `run` for `runLCG env call`
+cases = re.split(r'\n(?=  \| )', runtext.text('runLCG').rstrip('\n'))[1:]
 BIND = {'cons': '(p q : Nomm)', 'n0': '(ax : Nat)', 'n1': '(k : Noun)', 'n3': '(p : Nomm)', 'n4': '(p : Nomm)',
         'n5': '(p q : Nomm)', 'n7': '(p q : Nomm)', 'n10': '(a : Nat) (v q : Nomm)'}
 laws = []

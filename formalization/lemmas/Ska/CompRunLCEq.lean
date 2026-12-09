@@ -103,23 +103,23 @@ theorem runLC_eq [HoonMapKeys Map] (env : CallEnv) : ∀ (nm : Nomm), nm.noCall 
     simp only [Nomm.noCall, Bool.and_eq_true] at h
     have hp := hinted_noCall env.cod noCode p h.1
     have hq := hinted_noCall env.cod noCode q h.2
-    simp only [runLC, runLCG, runL, ihp h.1, ihq h.2, pastL_cod hp, pastL_cod hq] <;> rfl
-  | n0 _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
-  | n1 _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihp h.1, ihq h.2, pastL_cod hp, pastL_cod hq] <;> rfl
+  | n0 _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
+  | n1 _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
   | n2 _ _ _ => intro h; simp [Nomm.noCall] at h
   | n3 p ihp =>
     intro h sup goal region
     simp only [Nomm.noCall] at h
-    simp only [runLC, runLCG, runL, ihp h] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihp h] <;> rfl
   | n4 p ihp =>
     intro h sup goal region
     simp only [Nomm.noCall] at h
-    simp only [runLC, runLCG, runL, ihp h] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihp h] <;> rfl
   | n5 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noCall, Bool.and_eq_true] at h
     have hp := hinted_noCall env.cod noCode p h.1
-    simp only [runLC, runLCG, runL, ihp h.1, ihq h.2, pastL_cod hp] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihp h.1, ihq h.2, pastL_cod hp] <;> rfl
   | n6 p q r ihp ihq ihr =>
     intro h sup goal region
     simp only [Nomm.noCall, Bool.and_eq_true] at h
@@ -132,24 +132,24 @@ theorem runLC_eq [HoonMapKeys Map] (env : CallEnv) : ∀ (nm : Nomm), nm.noCall 
       funext fun g => funext fun rg => ihr h.2 sup g rg
     cases goal with
     | next laz th =>
-      simp only [runLC, runLCG, runL, ep, eq, er]
+      simp only [runLC, runLCG, runLCX, runL, ep, eq, er]
       exact sixNextLC_eq _ _ _ p q r hp 3 laz th region
-    | done => simp only [runLC, runLCG, runL, ihp h.1.1, ihq h.1.2, ihr h.2, pastFork_cod hp]
-    | pick z o => simp only [runLC, runLCG, runL, ihp h.1.1, ihq h.1.2, ihr h.2, pastFork_cod hp] <;> rfl
+    | done => simp only [runLC, runLCG, runLCX, runL, ihp h.1.1, ihq h.1.2, ihr h.2, pastFork_cod hp]
+    | pick z o => simp only [runLC, runLCG, runLCX, runL, ihp h.1.1, ihq h.1.2, ihr h.2, pastFork_cod hp] <;> rfl
   | n7 p q ihp ihq =>
     intro h sup goal region
     simp only [Nomm.noCall, Bool.and_eq_true] at h
-    simp only [runLC, runLCG, runL, ihp h.1, ihq h.2] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihp h.1, ihq h.2] <;> rfl
   | n10 a v q ihv ihq =>
     intro h sup goal region
     simp only [Nomm.noCall, Bool.and_eq_true] at h
     have hv := hinted_noCall env.cod noCode v h.1
     have hq := hinted_noCall env.cod noCode q h.2
-    simp only [runLC, runLCG, runL, ihv h.1, ihq h.2, pastL_cod hv, pastL_cod hq] <;> rfl
-  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
-  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
-  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
-  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runL] <;> rfl
+    simp only [runLC, runLCG, runLCX, runL, ihv h.1, ihq h.2, pastL_cod hv, pastL_cod hq] <;> rfl
+  | n11s _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
+  | n11d _ _ _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
+  | n12 _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
+  | mean _ _ _ _ _ _ _ => intro _ _ _ _; simp only [runLC, runLCG, runLCX, runL] <;> rfl
 
 /-- **The final pass of `+compile-scc-in` with calls**: `finishLF` with
 `runLC env ~` (line 3525: `(~(run comp gen) | nomm [%done ~] ~ ~)`). -/
