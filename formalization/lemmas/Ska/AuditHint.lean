@@ -29,6 +29,7 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms finishLUCH_eq
 #print axioms finishLFCH_eq
 #print axioms minkAs_n11s
+#print axioms RunOKGBQ.minkAs
 #print axioms RunOKGB.minkAs
 #print axioms DoneOK.minkAs
 #print axioms runLCH_n11s_LC
@@ -73,6 +74,8 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms contract_s03
 #print axioms contract_d06
 #print axioms lazyBound_apply
+#print axioms RunOKGBQ.quietFront
+#print axioms RunOKGBQ.quietGoal
 #print axioms RunOKGB.quietFront
 #print axioms RunOKGB.quietGoal
 #print axioms n11sKept_done

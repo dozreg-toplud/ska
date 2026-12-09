@@ -1,4 +1,4 @@
-import lemmas.Ska.CompKernW
+import lemmas.Ska.CompCallC
 
 /-!
 # The indirect call under a goal with entries: `kerfLC`

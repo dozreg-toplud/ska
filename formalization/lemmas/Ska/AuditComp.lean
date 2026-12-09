@@ -709,6 +709,7 @@ open Formalization.SkaModel.Comp
 #print axioms kernLoop_lt
 #print axioms kernLoop_ren
 #print axioms kernP_mono
+#print axioms WalkOKD.mono
 #print axioms kernGate_ok
 #print axioms walkLazy_okDI
 #print axioms kern_spec
@@ -1136,6 +1137,7 @@ open Formalization.SkaModel.Comp
 #print axioms CallTree.kind
 #print axioms lokS_callTree
 #print axioms RunOKLB.toGB
+#print axioms runOKGBQ_of_next
 #print axioms runOKGB_of_next
 #print axioms runOKGB_done
 #print axioms runLC_done_next
@@ -1178,6 +1180,7 @@ open Formalization.SkaModel.Comp
 #print axioms jNewLS_indirectF
 #print axioms lokS_sevenF
 #print axioms jNewLSF_seven
+#print axioms unaryGBQ_ok
 #print axioms unaryGB_ok
 #print axioms four_doneB
 #print axioms lokS_doneFMd
