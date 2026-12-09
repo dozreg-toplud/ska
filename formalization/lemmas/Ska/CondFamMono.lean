@@ -75,8 +75,8 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     obtain ⟨oh, g4, e4, e⟩ := bind_some e
     obtain ⟨os, g5, e5, e⟩ := bind_some e
     have d5 : g5.drop = false := by
-      rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
-        (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+      rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoopH _ _ _ _).up _ _ _ e4).drop,
+        ((up_monoTryLoopH _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
       exact hd
     exact ⟨_, emit_blk d5 e⟩
   | both rn h t =>
@@ -89,8 +89,8 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     · cases e
     · obtain ⟨os, g5, e5, e⟩ := bind_some e
       have d5 : g5.drop = false := by
-        rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
-          (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+        rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoopH _ _ _ _).up _ _ _ e4).drop,
+          ((up_monoTryLoopH _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
         exact hd
       exact ⟨_, emit_blk d5 e⟩
 

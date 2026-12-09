@@ -261,8 +261,7 @@ theorem copyTag_blocks (frm : Nat) (tos : List Nat) :
 
 /-- `+copy-tag` keeps `cond` (track K1). -/
 theorem kc_copyTag (frm : Nat) (tos : List Nat) : KC (copyTag frm tos : CM Map Unit) := by
-  constructor
-  intro g x g' e
+  refine Raw.Trip.ofRel fun g x g' e => ?_
   unfold copyTag at e
   split at e
   · cases e; rfl

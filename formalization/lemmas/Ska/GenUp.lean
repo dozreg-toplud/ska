@@ -20,9 +20,9 @@ the walk bundles of `ArmWalkNeed.lean`, `ArmWalk.lean` and `ForkWalk.lean` (`up_
 The users of the order read its fields (`UpM.up`, and `UpM.off` for a state that does not drop).
 Track M46 deleted the calculi that were clauses of it, `KM` (`re`, `bo`, `drop`, the keys of `tags`),
 `BoUp` (`bo`, `re`, `drop`) and `BoM` (`bo`): their helpers are `up_*` here, in
-`Compiler/CompRunKeep.lean`, `Compiler/CompForkKeep.lean` and `RawStSoftEmit.lean`.  Two are left as
-projections because files of other tracks use them: `KD` (`drop`, `CompDropKeep.lean`) and `Raw.RB`
-(`re`, `bo`, `RawInvCLKUBase.lean`).  The keeps (`KT`, `KC`, `QM`, `FB`, `CFM`, ...) are not clauses:
+`Compiler/CompRunKeep.lean`, `Compiler/CompForkKeep.lean` and `RawStSoftEmit.lean`.  Track M50 deleted
+`KD` (`drop`) and its file `CompDropKeep.lean`: its users read `(.up ..).drop`, and its arms of the
+fork-free model (`run` and the arms it calls, `up_run`) are here.  The keeps (`KT`, `KC`, `QM`, `FB`, `CFM`, ...) are not clauses:
 each fails at a primitive that writes what it keeps.  `+sect` and `+fork`
 are walked: their specs (`sect_spec`, `forkL_spec`) hold only off `drop` or give the counters alone.
 `+soft-bond` (on `CMS`) is in `GenUpSoft.lean`.
@@ -324,6 +324,9 @@ theorem up_copyL (first : NextL S) (second : Lazy S) : UpM (copyL first second :
 theorem up_simpleNextL (goal : CGoalL S) : UpM (simpleNextL goal : CM Map (NextL S)) := by
   unfold simpleNextL; gen_up
 
+theorem up_needOrdAllocRegs : ∀ (ord : NeedOrd), UpM (needOrdAllocRegs ord : CM Map Need) :=
+  qs_needOrdAllocRegs (E := fun _ => True) up_quietSteps
+
 theorem up_forkSure (sur : Sure S) (o o0 o1 : Nat) : UpM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
   fw_forkSure (E := fun _ => True) up_needSteps sur trivial trivial trivial
 
@@ -340,6 +343,114 @@ theorem up_sectThread [HoonMapKeys Map] (rid o0end o1end : Nat) (cb cw : Map (Na
 theorem up_sect [HoonMapKeys Map] (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
     UpM (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) :=
   aw_sect up_quietSteps.toBindSteps up_sectSteps (E := fun _ => True) (@up_emitLaw Map _)
+
+/-! ## The arms of the fork-free model (`CompModel.lean`): `run` on every nomm and goal (track M50, from `KD`) -/
+
+theorem up_simpleNext (goal : CGoal S) : UpM (simpleNext goal : CM Map (Next S)) := by
+  unfold simpleNext; gen_up
+
+theorem up_bomb (miss : Option Nat) : UpM (bomb miss : CM Map (Next S)) := by unfold bomb; gen_up
+
+theorem up_split (nex : Next S) : UpM (split nex : CM Map (Sure S × Sure S × Nat)) := by
+  unfold split
+  exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (up_splitSure _ _) fun _ => by gen_up
+
+theorem up_into (nex : Next S) (axe : Nat) : UpM (into nex axe : CM Map (Sure S × Sure S × Nat)) := by
+  unfold into
+  exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (up_intoSure _ _ _) fun _ => by gen_up
+
+theorem up_copy (first : Next S) (second : Sure S) : UpM (copy first second : CM Map (Next S)) := by
+  unfold copy copyLazy
+  exact UpM.bind' (UpM.emit' _) fun _ =>
+    UpM.bind' (UpM.bind' (up_copyNeed _ _ _) fun _ => by gen_up) fun _ => by gen_up
+
+theorem up_mede (th : Jmp) (som : Noun) (laz : Sure S) : UpM (mede th som laz : CM Map Nat) := by
+  unfold mede
+  exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' UpM.get' fun _ => UpM.ite' _ (UpM.pure' _)
+    (UpM.bind' (up_sureRequireLook _) fun _ => UpM.bind' (up_medeLoop _ _ _) fun _ => UpM.pure' _)
+
+theorem up_collapseLazyAtom (nex : Next S) : UpM (collapseLazyAtom nex : CM Map (Option (Nat × Nat))) := by
+  unfold collapseLazyAtom
+  refine UpM.ite' _ UpM.fail (UpM.ite' _ (UpM.pure' _) (UpM.bind' (up_sureRequireLook _) fun ned => ?_))
+  refine UpM.bind' (by split <;> gen_up) fun p => ?_
+  refine UpM.bind' UpM.get' fun _ => UpM.ite' _ (UpM.pure' _) (UpM.bind' (up_sureRequireLook _) fun ned' => ?_)
+  split
+  · gen_up
+  · gen_up
+  all_goals exact UpM.bind' (up_crashNeed _ _ _) fun _ => UpM.pure' _
+
+theorem up_past (cod : Bell → Option Bool) (nex : Next S) (nom : Nomm) : UpM (past cod nex nom : CM Map (Next S)) := by
+  unfold past; gen_up
+
+/-- **`run` goes up the order**, on every nomm and goal. -/
+theorem up_run : ∀ (nm : Nomm) (goal : CGoal S), UpM (run nm goal : CM Map (Next S)) := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq =>
+    intro goal
+    unfold run
+    refine UpM.bind' (by cases goal <;> gen_up) fun goal => ?_
+    cases goal
+    · exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (ihq _) fun _ => UpM.bind' (up_past _ _ _) fun _ =>
+        UpM.bind' (ihp _) fun _ => up_copy _ _
+    · exact UpM.fail
+    · exact UpM.bind' (up_split _) fun _ => UpM.bind' (up_past _ _ _) fun _ => UpM.bind' (ihq _) fun _ =>
+        UpM.bind' (up_past _ _ _) fun _ => UpM.bind' (ihp _) fun _ => up_copy _ _
+  | n0 ax =>
+    intro goal
+    unfold run
+    refine UpM.ite' _ (up_bomb _) (UpM.bind' (up_simpleNext _) fun _ => UpM.ite' _ (UpM.pure' _) ?_)
+    split <;> gen_up
+  | n1 k =>
+    intro goal
+    unfold run
+    cases goal
+    · exact UpM.ite' _ (UpM.pure' _) (UpM.ite' _ (UpM.pure' _) (up_bomb _))
+    · gen_up
+    · exact UpM.bind' (up_mede _ _ _) fun _ => UpM.pure' _
+  | n3 p ih =>
+    intro goal
+    unfold run
+    cases goal
+    · exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+    · exact UpM.bind' up_doneBlocks fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+    · refine UpM.ite' _ (ih _) (UpM.bind' (up_collapseLazyAtom _) fun a => ?_)
+      cases a
+      · exact UpM.fail
+      · exact UpM.bind' (up_forl _ _) fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+  | n4 p ih =>
+    intro goal
+    unfold run
+    cases goal
+    · exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+    · exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+    · refine UpM.bind' (up_collapseLazyAtom _) fun a => UpM.bind' (by cases a <;> gen_up) fun _ => ?_
+      exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _
+  | n5 p q ihp ihq =>
+    intro goal
+    unfold run
+    refine UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' ?_ fun _ =>
+      UpM.bind' (ihq _) fun _ => UpM.bind' (up_past _ _ _) fun _ => UpM.bind' (ihp _) fun _ => up_copy _ _
+    cases goal
+    · gen_up
+    · exact UpM.bind' up_doneBlocks fun _ => UpM.emit' _
+    · refine UpM.bind' (up_collapseLazyAtom _) fun a => ?_
+      cases a
+      · gen_up
+      · exact UpM.bind' (up_forl _ _) fun _ => UpM.emit' _
+  | n7 p q ihp ihq =>
+    intro goal
+    unfold run
+    exact UpM.bind' (ihq _) fun _ => ihp _
+  | n10 a v q ihv ihq =>
+    intro goal
+    unfold run
+    exact UpM.bind' (up_simpleNext _) fun _ => UpM.bind' (up_into _ _) fun _ => UpM.bind' (up_past _ _ _) fun _ =>
+      UpM.bind' (ihv _) fun _ => UpM.bind' (up_past _ _ _) fun _ => UpM.bind' (ihq _) fun _ => up_copy _ _
+  | _ =>
+    intro goal
+    unfold run
+    exact UpM.fail
 
 end Comp
 end SkaModel

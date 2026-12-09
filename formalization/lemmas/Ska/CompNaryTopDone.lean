@@ -227,7 +227,7 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
       refine ⟨sub, gA, gA.bo, _, nexS, g5, ha,
         (jmpN_run (S := S) (Map := Map) lib (P := Img lib P fb) hNf hfit (hnec.mono hfit) b0 d0 hu hcb ha).toGD
           (entries_ofSure _) (fun r h => h), ?_, hp, hc⟩
-      exact (TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (kd_needOrdAllocRegsH bNed) ha).trans
+      exact (TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (up_needOrdAllocRegs bNed) ha).trans
         (TagCS.of_eqs (by simp [Gen.emitted]) (by simp [Gen.emitted]) (by simp [Gen.emitted]))
     | pick z o =>
       obtain rfl : pk = true := hg.1
@@ -240,7 +240,7 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
       simp only [pure_apply, Option.bind_some] at hr
       obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp hr
       exact ⟨sub, gA, cb, g3, nexS, g5, ha, callBlockPick lib hNf hfit (hnec.mono hfit) hg b0 d0 hu hcb ha hcbl,
-        (TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (kd_needOrdAllocRegsH bNed) ha).trans
+        (TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (up_needOrdAllocRegs bNed) ha).trans
           (tagCS_callBlockPick hcbl), hp, hc⟩
   have cl := needOrdAllocRegs_clean bNed g0 gA sub ha
   have e3 : entries (ofSure ⟨sub, HoonSet.empty⟩ : Lazy S) = [] := entries_ofSure _
@@ -261,7 +261,7 @@ theorem doneGS_tailN (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
     | done => exact fun _ h => h.elim
     | pick z o => exact fun j h => h.elim (fun e => by subst e; exact hg.2.1) (fun e => by subst e; exact hg.2.2.1)
   have R2 := R1.copyBunt hga hu d5 hc
-  have TC : TagCS region g5 g2 := TagCS.of_k (kt_copyL _ _) (kc_copyL _ _) (kd_copyL _ _) hc
+  have TC : TagCS region g5 g2 := TagCS.of_k (kt_copyL _ _) (kc_copyL _ _) (up_copyL _ _) hc
   have tg : g2.tags = g5.tags := (kt_copyL _ _).keep _ _ _ hc
   obtain ⟨rfl, -, -, -, -, -⟩ := copyL_bunt d5 hc
   rcases nexS with ⟨⟨s1, f1, b1⟩, th1⟩
@@ -327,7 +327,7 @@ theorem tagCA_dirN {env : CallEnv} {p q : Nomm} {b : Bell} {bNed : NeedOrd}
   have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
   obtain ⟨sub, gA, out, pro, g2, nexS, g5, ha, hk, hp, hc⟩ := runLC_cal hring hned (hsof _) hq hp' hr
   have S1 : TagCS region g0 gA :=
-    TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (kd_needOrdAllocRegsH bNed) ha
+    TagCS.of_k (kt_needOrdAllocRegsH bNed) (kc_needOrdAllocRegs bNed) (up_needOrdAllocRegs bNed) ha
   have S2 := kerf_tagCS hk (fun e hm => (he e hm).cs S1)
   have S3 : TagCS region g2 (g2.emitted ⟨[], [Pole.cal b (flattenNeed sub) pro], Termin.hop (jmp0 out)⟩) :=
     TagCS.of_eqs (by simp [Gen.emitted]) (by simp [Gen.emitted]) (by simp [Gen.emitted])

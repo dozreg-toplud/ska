@@ -28,9 +28,6 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## The loops go up the order -/
 
-theorem up_needOrdAllocRegs : ∀ (ord : NeedOrd), UpM (needOrdAllocRegs ord : CM Map Need) :=
-  qs_needOrdAllocRegs (E := fun _ => True) up_quietSteps
-
 theorem up_reN : ∀ n : Nat, UpM (reN n : CM Map (List Nat))
   | 0 => by unfold reN; exact UpM.pure' _
   | n + 1 => by unfold reN; exact UpM.bind' UpM.re' fun _ => UpM.bind' (up_reN n) fun _ => UpM.pure' _

@@ -166,9 +166,9 @@ theorem rb_liftO {α : Type} (x : Option α) : RB (Map := Map) (liftO x : CM Map
   cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
 
 /-- `+id` and the read of `cond` keep `cond` (track K1). -/
-theorem kc_idM : KC (idM : CM Map Nat) := ⟨fun _ _ _ e => by cases e; rfl⟩
+theorem kc_idM : KC (idM : CM Map Nat) := Raw.Trip.ofRel fun _ _ _ e => by cases e; rfl
 
-theorem kc_getCond : KC (getCond : CM Map (Map (Nat × List Nat))) := ⟨fun _ _ _ e => by cases e; rfl⟩
+theorem kc_getCond : KC (getCond : CM Map (Map (Nat × List Nat))) := Raw.Trip.ofRel fun _ _ _ e => by cases e; rfl
 
 /-- **`cond` changes only at the registers a step allocates** (track C9z, U12's ask (i)): every run of `m` grows `re`
 and keeps the entry of `cond` at every register below the old `re` (`CondFresh`, `CompUnproxy.lean`).  So a key of the

@@ -61,9 +61,6 @@ abbrev ShapeH (snd : Nomm → NeedOrd → Bool) (env : CallEnv) (Ap : Sure S →
 theorem kt_needOrdAllocRegsH : ∀ (ord : NeedOrd), KT (needOrdAllocRegs ord : CM Map Need) :=
   qs_needOrdAllocRegs (E := fun _ => True) kt_quietSteps
 
-theorem kd_needOrdAllocRegsH : ∀ (ord : NeedOrd), KD (needOrdAllocRegs ord : CM Map Need) :=
-  qs_needOrdAllocRegs (E := fun _ => True) kd_quietSteps
-
 theorem kc_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), KC (monoTryLoop fail ned r o : CM Map Nat)
   | Need.none, _, _ => by unfold monoTryLoop; kc
   | Need.this _, _, _ => by unfold monoTryLoop; kc
@@ -88,17 +85,17 @@ theorem kt_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), KT (monoTry
     exact KT.bind' KT.re' fun rt => KT.bind' KT.re' fun rh => KT.bind' (kt_monoTryLoopH fail t rt o) fun ot =>
       KT.bind' (kt_monoTryLoopH fail h rh ot) fun _ => by kt
 
-theorem kd_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), KD (monoTryLoop fail ned r o : CM Map Nat)
-  | Need.none, _, _ => by unfold monoTryLoop; kd
-  | Need.this _, _, _ => by unfold monoTryLoop; kd
+theorem up_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), UpM (monoTryLoop fail ned r o : CM Map Nat)
+  | Need.none, _, _ => by unfold monoTryLoop; gen_up
+  | Need.this _, _, _ => by unfold monoTryLoop; gen_up
   | Need.pair h t, r, o => by
     unfold monoTryLoop
-    exact KD.bind' KD.re' fun rt => KD.bind' KD.re' fun rh => KD.bind' (kd_monoTryLoopH fail t rt o) fun ot =>
-      KD.bind' (kd_monoTryLoopH fail h rh ot) fun _ => by kd
+    exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh => UpM.bind' (up_monoTryLoopH fail t rt o) fun ot =>
+      UpM.bind' (up_monoTryLoopH fail h rh ot) fun _ => by gen_up
   | Need.both _ h t, r, o => by
     unfold monoTryLoop
-    exact KD.bind' KD.re' fun rt => KD.bind' KD.re' fun rh => KD.bind' (kd_monoTryLoopH fail t rt o) fun ot =>
-      KD.bind' (kd_monoTryLoopH fail h rh ot) fun _ => by kd
+    exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh => UpM.bind' (up_monoTryLoopH fail t rt o) fun ot =>
+      UpM.bind' (up_monoTryLoopH fail h rh ot) fun _ => by gen_up
 
 /-! ## `+into` of a register need -/
 
@@ -243,11 +240,11 @@ theorem call_tagCS {env : CallEnv} {sup : Option Nomm} {q : Nomm} {b : Bell} {bN
   obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, hm, hp, hc⟩ := runR_cal (fun _ _ _ _ _ _ => rfl) hring hned hq hp' h
   obtain ⟨rfl, rfl⟩ := runLCH_n0_one hp
   have SA : TagCS region g0 gA :=
-    TagCS.of_k (kt_needOrdAllocRegsH _) (kc_needOrdAllocRegs _) (kd_needOrdAllocRegsH _) ha
+    TagCS.of_k (kt_needOrdAllocRegsH _) (kc_needOrdAllocRegs _) (up_needOrdAllocRegs _) ha
   have SK := kerf_tagCS (R := region) hk (noEntries_ofSure _)
   have SG : TagCS region g2 (callBlocksGen g2 b sub pro out) := TagCS.of_eqs rfl rfl rfl
   have SM :=
-    TagCS.of_k (R := region) (kt_monoTryLoopH _ _ _ _) (kc_monoTryLoopH _ _ _ _) (kd_monoTryLoopH _ _ _ _) hm
+    TagCS.of_k (R := region) (kt_monoTryLoopH _ _ _ _) (kc_monoTryLoopH _ _ _ _) (up_monoTryLoopH _ _ _ _) hm
   obtain ⟨SC, -⟩ := copyL_tagC hc (noEntries_ofSure _) (noEntries_ofSure _)
   refine ⟨SA.trans (SK.trans (SG.trans (SM.trans SC))), E, R, ?_⟩
   rw [copyL_th hc]; rfl
@@ -289,7 +286,7 @@ theorem shapeH_ten {env : CallEnv} (k4 : Noun) (h13 : snd (Nomm.n0 13) NeedOrd.t
   rw [lazyBound_apply rfl] at hlb
   simp only [Option.some.injEq, Prod.mk.injEq] at hlb
   obtain ⟨rfl, rfl⟩ := hlb
-  have SI : TagCS region g0 g2 := TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
+  have SI : TagCS region g0 g2 := TagCS.of_k (kt_into _ _) (kc_into _ _) (up_into _ _) hi
   have d2 : g2.drop = false := SI.drop.trans d0
   obtain ⟨SB, TB⟩ := lazyBound_tagCS (jmp0 o) region d2
   have d3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 o)⟩).tagged g2.bo region).drop = false := SB.drop.trans d2

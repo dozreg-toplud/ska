@@ -9,9 +9,9 @@ meets `Q`.  Its laws are proved here once: `pure'`, `bind'`, `fail`, `ite'`, `co
 `frame`, `atStart`, `ofRuns`, `of_end` (track M38).  Moved here from `RawInvCAT.lean` by track
 M41, so that the calculi below that file can be its instances, and with the laws of its RELATION
 instances (no invariant, no pre, no post: "every run of `m` relates its ends by `K`"): `rel`,
-`ofRel`, `ofSame`, `foldl'`.  The relation calculi `KT`, `KD` (`CompTagKeep.lean`,
-`CompDropKeep.lean`) and `QM` (`RawInvCQ.lean`) are such instances, and so is the order `UpM`
-(`GenUp.lean`).
+`ofRel`, `ofSame`, `foldl'`.  The relation calculi `KT` (`CompTagKeep.lean`), `KC` (`CompCond.lean`)
+and `QM` (`RawInvCQ.lean`) are such instances, and so is the order `UpM` (`GenUp.lean`); `KD` was one
+until track M50 deleted it onto the order.
 -/
 
 set_option linter.unusedSectionVars false

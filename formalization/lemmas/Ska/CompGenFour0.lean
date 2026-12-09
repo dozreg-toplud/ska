@@ -303,9 +303,9 @@ theorem nextG7_n4 (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop} {f
   -- the tags of the steps before the operand's run
   have Sa := TagCS.of_st (R := region) (collapseL_tag hc2 hT)
   have Sb : TagCS region gA g2 := TagCS.of_k (by unfold collPick; kt) (by unfold collPick; kc)
-    (by unfold collPick; kd) hm
-  have Sc := TagCS.of_k (R := region) KT.re' KC.re' KD.re' (re_apply g2)
-  have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _)
+    (by unfold collPick; gen_up) hm
+  have Sc := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' (re_apply g2)
+  have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _)
     (emit_apply ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ { g2 with re := g2.re + 1 })
   rw [← hgE] at Sd
   have hre1 := Rp.re
@@ -631,9 +631,9 @@ theorem closed0_n3 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N3 S Map lib
   have RS := collG (x := false) CP H (Or.inr hL) (by rw [hL]; simp) (GU.toR.trans gup) rfl rfl rfl CP.le RA.re RA.cfr RA
   -- the tags of the steps before the operand's run
   have Sa := TagCS.of_st (R := region) (collapseL_tag hc2 (fun e he => by rw [hL] at he; cases he))
-  have Sb := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) h3
-  have Sc := TagCS.of_k (R := region) KT.re' KC.re' KD.re' (re_apply g3)
-  have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _)
+  have Sb := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (up_forl _ _) h3
+  have Sc := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' (re_apply g3)
+  have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _)
     (emit_apply ⟨[], [], Termin.clq g3.re (jmp0 z) (jmp0 o')⟩ { g3 with re := g3.re + 1 })
   rw [← hgE] at Sd
   have hre1 := Rp.re
@@ -662,7 +662,7 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
   obtain ⟨g0', hg0'⟩ : ∃ g : Gen Map, g = { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := ⟨_, rfl⟩
   have Sa : TagCS region g0 g0' := by
     rw [hg0']
-    exact (TagCS.of_k KT.re' KC.re' KD.re' (re_apply g0)).trans (TagCS.of_k KT.re' KC.re' KD.re' (re_apply _))
+    exact (TagCS.of_k KT.re' KC.re' UpM.re' (re_apply g0)).trans (TagCS.of_k KT.re' KC.re' UpM.re' (re_apply _))
   rw [← hg0'] at hE
   have r0' : g0'.re = g0.re + 2 := by rw [hg0']
   have b0' : g0'.bo = g0.bo := by rw [hg0']
@@ -684,7 +684,7 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
     obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [Pole.equ g0.re (g0.re + 1)], Termin.hop (jmp0 th.there)⟩ :=
       ⟨_, rfl⟩
     rw [← hblk, b0'] at k4
-    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply blk g0')
+    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _) (emit_apply blk g0')
     have reE : (g0'.emitted blk).re = g0.re + 2 := by rw [emitted_re, r0']
     have boE : (g0'.emitted blk).bo = g0.bo + 1 := by rw [emitted_bo, b0']
     have cnE : (g0'.emitted blk).cond = g0.cond := by rw [← c0']; rfl
@@ -725,12 +725,12 @@ theorem closed0_n5 (lib : Lib) (N : Needs) (env : CallEnv) : Closed0N5 S Map lib
     have c1 := CP0.le
     have c2 := CP.bo1
     obtain ⟨⟨z, o'⟩, g3, h3, hE⟩ := bind_some hE
-    have Sc := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) h3
+    have Sc := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (up_forl _ _) h3
     simp only [emit_apply, Option.some.injEq, Prod.mk.injEq] at hE
     obtain ⟨rfl, rfl⟩ := hE
     obtain ⟨blk, hblk⟩ : ∃ blk : Blob, blk = ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩ := ⟨_, rfl⟩
     rw [← hblk] at k4
-    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply blk g3)
+    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _) (emit_apply blk g3)
     have hth' : 1 ≤ o0 ∧ o0 < gA.bo := by
       rcases CP.shape with ⟨e, eb, -⟩ | ⟨e, eb, -⟩ <;> (rw [e]; omega)
     obtain ⟨E23, r3, b3, -⟩ := forl_ok h3 CP.rlt
@@ -1134,7 +1134,7 @@ theorem six_done_res (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Prop}
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hP
     obtain ⟨rfl, rfl⟩ := hP
     have TE : TagCS region g3 (g3.emitted ⟨[], [], Termin.hop xc.th⟩) :=
-      TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) (emit_apply _ g3)
+      TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) (emit_apply _ g3)
     have TK := kern_tagCS hK (by simp [Gen.emitted, dt3]) (fun e he => (Tf e he).cs TE)
     obtain ⟨T5, E5⟩ := copyL_tagC h13 (fun e he => ((E3 e he).cs TE).cs TK) (noEntries_ofSure _)
     have cl9 := clean_copyL h13 clc (by simp [ofSure, Clean])

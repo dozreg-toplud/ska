@@ -213,11 +213,7 @@ theorem nrk_coerceSoftW : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Ne
     cases ned <;> first | exact go _ _ _ | exact NRK.bind' NRK.re' fun r => go r _ _
 
 theorem nrk_addOps (o : Nat) (ops : List Pole) : NRK (addOps o ops : CM Map Unit) :=
-  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.addOps' _ _)), rb_addOps _ _, ⟨fun g x g' e => by
-    unfold addOps at e
-    split at e
-    · cases e; rfl
-    · obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e; cases e; rfl⟩⟩
+  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.addOps' _ _)), rb_addOps _ _, KC.addOps' _ _⟩
 
 /-- **`+coerce-soft`** makes no parameter, grows `re`, keeps `cond`. -/
 theorem nrk_coerceSoftM (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) :
