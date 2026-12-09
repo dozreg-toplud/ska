@@ -117,7 +117,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms RegGBT.of_loksf
 #print axioms runOKGBT_of_next
 #print axioms runOKGBT_done
-#print axioms runLCH_n11d_kept_next
 #print axioms runLCH_n11d_done_next
 #print axioms regGBT_n11dKept
 #print axioms n11dKept_doneR
