@@ -527,7 +527,7 @@ theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S �
 /-! ## `+sect`: the join's new parameters -/
 
 /-- **`+sect`'s threading keeps `RG`** when only the two ends (two labels) jump to the join: the
-join gets new parameters and the ends' hops as many new arguments (`k6s_fold`: the three lists
+join gets new parameters and the ends' hops as many new arguments (`SectThr.fin`: the three lists
 keep one length); no jump target changes, so the rank stays. -/
 theorem rg_sectThread {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} {g g' : Comp.Gen Map} {u : Unit}
     (h : RG g) (hne : o0end ≠ o1end)
@@ -629,36 +629,19 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
         (∀ b0 t0, HoonMap.get g.blocks o0end = some b0 → b0.fin = Termin.hop t0 → y ≠ t0.there) →
         SameAt y g.blocks g'.blocks := by
   have hd := h.drop
-  cases rb with
-  | nil => simp [sect] at e
-  | cons rid rest =>
-  simp only [sect] at e
-  obtain ⟨o0b, ga, ha, e⟩ := bind_some e
-  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, hga⟩ := ha
+  obtain ⟨rid, rest, rfl, rfl, a0, a1, -, hF⟩ := sect_specF e
+  have hthr := hF hd
+  unfold sixGenL at hthr
   obtain ⟨Ra, Fa, ba, boa, da⟩ := rg_emitS (T := fun _ => True) (b := ⟨[], [], Termin.hop nex0.th⟩) h
     (fun j hj => by rw [jmp_hop hj]; exact j0) (fun _ _ => trivial) (fun ht => by simp [Compiler.twoWay] at ht)
-  rw [hga] at Ra Fa ba boa da
-  obtain ⟨o1b, gb, hb, e⟩ := bind_some e
-  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, hgb⟩ := hb
+  generalize g.emitted ⟨[], [], Termin.hop nex0.th⟩ = ga at Ra Fa ba boa da hthr
   obtain ⟨Rb, Fb, bb, bob, db⟩ := rg_emitS (T := fun _ => True) (b := ⟨[], [], Termin.hop nex1.th⟩) Ra
     (fun j hj => by rw [jmp_hop hj]; exact j1.fr Fa) (fun _ _ => trivial) (fun ht => by simp [Compiler.twoWay] at ht)
-  rw [hgb] at Rb Fb bb bob db
-  obtain ⟨u1, gc, hc, e⟩ := bind_some e
-  obtain ⟨Rc, -, boc, Sc⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rb hc
-  obtain ⟨u2, gd, hgd, e⟩ := bind_some e
-  obtain ⟨Rd, -, bod, Sd⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rc hgd
-  obtain ⟨gq, gq', hq, e⟩ := bind_some e
-  rw [get_apply, Option.some.injEq, Prod.mk.injEq] at hq
-  obtain ⟨rfl, rfl⟩ := hq
+  generalize ga.emitted ⟨[], [], Termin.hop nex1.th⟩ = gb at Rb Fb bb bob db hthr
+  obtain ⟨Rc, -, boc, Sc⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rb (setTag_apply g.bo (rid :: rest) gb)
+  obtain ⟨Rd, -, bod, Sd⟩ := rg_qm (T := fun _ => True) (QM.setTag' _ _) Rc (setTag_apply (g.bo + 1) (rid :: rest) _)
+  generalize (gb.tagged g.bo (rid :: rest)).tagged (g.bo + 1) (rid :: rest) = gd at Rd bod Sd hthr
   have dd : gd.drop = false := Rd.drop
-  simp only [dd, Bool.false_eq_true, ↓reduceIte] at e
-  obtain ⟨u3, ge, hthr, e⟩ := bind_some e
-  have a0 : nex0.th.args = [] := Classical.byContradiction fun hn => by simp [hn] at e
-  have a1 : nex1.th.args = [] := Classical.byContradiction fun hn => by simp [a0, hn] at e
-  simp only [a0, a1, ne_eq, not_true_eq_false, ↓reduceIte, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
   -- the map before the threading
   have Sbd : ∀ k, SameAt k gb.blocks gd.blocks := fun k => (Sc k).trans (Sd k)
   have hl0 := j0.2.1
@@ -696,11 +679,11 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
   obtain ⟨c0, hc0, -, fc⟩ := back o0end b0 (by omega) (by omega) hb0
   obtain ⟨tl, -, -, -⟩ := hJ c0 t0 hc0 (fc ▸ hf0)
   have tlt : t0.there < g.bo := h.rk.2.2 o0end c0 hc0 t0 (by rw [← fc, hf0]; simp [finJumps])
-  have eqo : ∀ k, (k = g.bo ∨ k = g.bo + 1) → HoonMap.get ge.blocks k = HoonMap.get gd.blocks k := fun k hk =>
+  have eqo : ∀ k, (k = g.bo ∨ k = g.bo + 1) → HoonMap.get g'.blocks k = HoonMap.get gd.blocks k := fun k hk =>
     eqe k (by omega) (by omega) (by omega)
   have fbo := F.bo
   refine ⟨Re, ⟨by omega, by rw [de, dd, ← F.drop, hd], ?_, ?_, ?_⟩,
-    by rw [boe, bod'], by rw [boa], a0, a1, by
+    by rw [boe, bod'], rfl, a0, a1, by
       obtain ⟨b, hb, p, f⟩ := E0; exact ⟨b, by rw [eqo _ (Or.inl rfl)]; exact hb, p, f⟩, by
       obtain ⟨b, hb, p, f⟩ := E1; exact ⟨b, by rw [eqo _ (Or.inr rfl)]; exact hb, p, f⟩,
     fun y hy => (Sgd y (by omega) (by omega)).trans (SameAt.of_eq (eqe y (by omega) (by omega) (by omega))),

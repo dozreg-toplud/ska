@@ -43,7 +43,7 @@ theorem six_tail_res {g g' : Gen (TreapMap mugF)} {nexCond : NextL CSet} {lazy :
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e4
     obtain ⟨rfl, rfl⟩ := e4
     obtain ⟨er, lr⟩ := kern_reg e3
-    obtain ⟨-, b3, d3⟩ := (km_kern (S := CSet) (Map := TreapMap mugF) _ _).keep _ _ _ e3
+    obtain ⟨-, b3, -, d3⟩ := (up_kern (S := CSet) (Map := TreapMap mugF) _ _).up _ _ _ e3
     simp only [emitted_re] at er lr
     have hb1 : (g.emitted ⟨[], [], Termin.hop nexCond.th⟩).bo = g.bo + 1 := by
       rcases g with ⟨re, bo, id, drop, blocks, tags, cond⟩; cases drop <;> rfl

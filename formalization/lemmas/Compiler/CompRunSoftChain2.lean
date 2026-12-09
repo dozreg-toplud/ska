@@ -111,7 +111,7 @@ on the goal `q` returned (`GRes` of `q` gives its `GInv`): `crxts_softFree2`, `L
 of the MODEL ALONE are asked by the class where it uses them, and are not proved: the result
 `GRes` of the soft tail call under `%done` (at that call, as `SoftCallRes` of
 `CompRunSoftRes.lean` asked its `GInv`), and `MedeKeepS k` at a `%1` that may run under `%next`
-(`medeLS` at a soft map does not lower `re`, `bo` and keeps `drop` off; there is no `KM` class on
+(`medeLS` at a soft map does not lower `re`, `bo` and keeps `drop` off; there is no `UpM` class on
 `CMS` yet, `BoUpS` of `Ska/CollapseRun.lean` gives `bo` only).
 
 State after track K24 (2026-12-04).  Cons and `%10` are stated ONCE on `M : RunSt`

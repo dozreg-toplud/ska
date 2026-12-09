@@ -99,7 +99,7 @@ theorem splitL_inv {g g' : Gen (TreapMap mugF)} {laz h t : Lazy CSet} {th : Jmp}
     g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = false ∧ LInv g'.re g'.bo h ∧ LInv g'.re g'.bo t ∧
       (lregs h ++ lregs t).Nodup ∧ ∀ x ∈ lregs h ++ lregs t, x ∈ lregs laz ∨ g.re ≤ x := by
   obtain ⟨le, d, lh, lt⟩ := crInvL_split (crInvL_of_gInv hi) e
-  obtain ⟨-, bo, -⟩ := (km_splitL _).keep g _ g' e
+  obtain ⟨-, bo, -⟩ := (up_splitL _).up g _ g' e
   have hb := lnb_regs hi.1.1
   obtain ⟨⟨-, hn, hk, hl⟩, -, -⟩ := hi
   simp only [splitL] at e
@@ -127,7 +127,7 @@ theorem intoL_inv {g g' : Gen (TreapMap mugF)} {laz d r : Lazy CSet} {th : Jmp} 
     g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = false ∧ LInv g'.re g'.bo d ∧ LInv g'.re g'.bo r ∧
       (lregs d ++ lregs r).Nodup ∧ ∀ x ∈ lregs d ++ lregs r, x ∈ lregs laz ∨ g.re ≤ x := by
   obtain ⟨le, dr, ld, lr⟩ := crInvL_into ha (crInvL_of_gInv hi) e
-  obtain ⟨-, bo, -⟩ := (km_intoL _ _).keep g _ g' e
+  obtain ⟨-, bo, -⟩ := (up_intoL _ _).up g _ g' e
   have hb := lnb_regs hi.1.1
   obtain ⟨⟨-, hn, hk, hl⟩, -, -⟩ := hi
   simp only [intoL] at e
@@ -175,7 +175,7 @@ theorem copyL_inv {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapMa
     (hd : g.drop = false) (h : copyL first second g = some (nex, g')) :
     g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ GInv g' nex.goal ∧ ∀ x ∈ lregs nex.laz, x ∈ lregs first.laz ++ lregs second ∨ g.re ≤ x := by
   obtain ⟨le, lnb⟩ := crInvL_copy hf.1 hs.1 h
-  obtain ⟨-, bo, dr⟩ := (km_copyL _ _).keep g _ g' h
+  obtain ⟨-, bo, -, dr⟩ := (up_copyL _ _).up g _ g' h
   simp only [copyL] at h
   obtain ⟨o, g1, e1, h⟩ := bind_some h
   rw [emit_apply] at e1

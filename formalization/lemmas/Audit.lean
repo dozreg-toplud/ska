@@ -1105,7 +1105,7 @@ open Formalization
 #print axioms Compiler.runLinkL
 #print axioms Compiler.comp_run_entry_l
 #print axioms Compiler.plainOk_of_indOk
-#print axioms Compiler.km_runLC
+#print axioms Compiler.up_runLC
 #print axioms Compiler.past_tags
 #print axioms Compiler.tail_tags
 #print axioms Compiler.tag_all
@@ -1144,7 +1144,7 @@ open Formalization
 #print axioms Compiler.sc_rep0
 #print axioms Compiler.comp_run_n6_nf
 #print axioms Compiler.res_n6_nf
-#print axioms Compiler.km_sect
+#print axioms SkaModel.Comp.up_sect
 #print axioms Compiler.wh_gate
 #print axioms SkaModel.Comp.sixNextLC_fuel
 #print axioms Compiler.tho_all
@@ -1158,7 +1158,7 @@ open Formalization
 #print axioms Compiler.cfk_all
 #print axioms Compiler.comp_fork_all
 #print axioms Compiler.cr6f_s03
-#print axioms Compiler.km_forkL
+#print axioms SkaModel.Comp.up_forkL
 #print axioms Compiler.fkl_spec
 #print axioms Compiler.forkL_spec
 #print axioms Compiler.ginv_forkL
@@ -1189,8 +1189,8 @@ open Formalization
 #print axioms Compiler.cu_gate_scc_one_six
 #print axioms Compiler.folMade_noAx0
 #print axioms Compiler.cu_gate_scc_one_six_fol
-#print axioms Compiler.km_sixNextLC
-#print axioms Compiler.km_runLC6
+#print axioms Compiler.up_sixNextLC
+#print axioms Compiler.up_runLC6
 #print axioms SkaModel.Comp.shapeCol_ofSure
 #print axioms Compiler.uno_gate
 #print axioms Compiler.shapeCol_sccSur

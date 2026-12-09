@@ -96,7 +96,7 @@ theorem res_sixNextSimpleM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : C
   obtain ⟨⟨lz, yes, nuh⟩, s4, e3m, h⟩ := RunSt.bind_some h
   have e3 := RunSt.lift_some e3m
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 _ _ _ _ _).keep _ _ _ e3
+  obtain ⟨k4r, k4b, -, k4d⟩ := (up_sect nex0 nex1 _ _ _ _ _).up _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : (M.g s4).drop = false := k4d.trans d2
@@ -216,7 +216,7 @@ theorem res_sixNextForkM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGo
   obtain ⟨⟨lz, yes, nuh⟩, s4, e3m, h⟩ := RunSt.bind_some h
   have e3 := RunSt.lift_some e3m
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 _ _ _ _ _).keep _ _ _ e3
+  obtain ⟨k4r, k4b, -, k4d⟩ := (up_sect nex0 nex1 _ _ _ _ _).up _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : (M.g s4).drop = false := k4d.trans d2

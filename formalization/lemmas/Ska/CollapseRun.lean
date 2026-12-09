@@ -46,9 +46,11 @@ where `m.nm` is in `simFrag false`).
 
 The steps of `+run` that only emit code (`+mede`, `+collapse-lazy-atom`, `+forl`, the blocks of a
 `%done`, `+kern`) matter here only in that they do not lower `bo-gen` and keep the keys of
-`soft.gen`: `StUp`, `BoUp` / `BoUpS` and the tactic `bo_up`.  Since track S1 both classes also say
-that the step does not lower the register counter and keeps `drop` (the field `keep`), which
-gives **`medeLS_keep`**: `MedeKeepS k` of the soft class, for every `k`. -/
+`soft.gen`: `StUp`, the order `UpM` (`GenUp.lean`) on the `Gen` part, `BoUpS` and the tactic
+`bo_up`.  Since track S1 `BoUpS` also says that the step does not lower the register counter and
+keeps `drop` (the field `keep`), which gives **`medeLS_keep`**: `MedeKeepS k` of the soft class,
+for every `k`.  Track M46: the `Gen` part was the calculus `BoUp` (the order read at `bo`, `re` and
+`drop`); its users read the order now. -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -61,22 +63,6 @@ namespace Comp
 open Nock Compiler Hoon Pill
 
 /-! ## Steps that do not lower `bo-gen` -/
-
-/-- A step of `CM` that does not lower `bo-gen` (`le`), nor the register counter, and leaves
-`drop` as it found it (`keep`, track S1). -/
-structure BoUp {α : Type} (m : CM (TreapMap mugF) α) : Prop where
-  le : ∀ g a g', m g = some (a, g') → g.bo ≤ g'.bo
-  keep : ∀ g a g', m g = some (a, g') → g.re ≤ g'.re ∧ g'.drop = g.drop
-
-/-- A step given by all three facts at once. -/
-theorem BoUp.of_gen {α : Type} {m : CM (TreapMap mugF) α}
-    (h : ∀ g a g', m g = some (a, g') → g.bo ≤ g'.bo ∧ g.re ≤ g'.re ∧ g'.drop = g.drop) : BoUp m :=
-  ⟨fun g a g' e => (h g a g' e).1, fun g a g' e => (h g a g' e).2⟩
-
-/-- **`BoUp` is the order `GUp` (`GenUp.lean`) read at `bo`, `re` and `drop`**: its atomic laws are the
-order's (track M41). -/
-theorem BoUp.ofUp {α : Type} {m : CM (TreapMap mugF) α} (h : UpM m) : BoUp m :=
-  ⟨fun g a g' e => (UpM.up h g a g' e).bo, fun g a g' e => let u := UpM.up h g a g' e; ⟨u.re, u.drop⟩⟩
 
 /-- **`s'` comes after `s`**: `bo-gen` is not lower, and `soft.gen` has the same keys (track M4). -/
 structure StUp (s s' : GenSf (TreapMap mugF)) : Prop where
@@ -98,26 +84,6 @@ structure BoUpS {α : Type} (m : CMS (TreapMap mugF) α) : Prop where
   le : ∀ s a s', m s = some (a, s') → StUp s s'
   keep : ∀ s a s', m s = some (a, s') → s.g.re ≤ s'.g.re ∧ s'.g.drop = s.g.drop
 
-theorem BoUp.pure {α : Type} (a : α) : BoUp (pure a) := BoUp.ofUp (UpM.pure' a)
-
-theorem BoUp.crash {α : Type} : BoUp (fun _ => Option.none : CM (TreapMap mugF) α) := BoUp.ofUp UpM.fail
-
-theorem BoUp.bind {α β : Type} {m : CM (TreapMap mugF) α} {f : α → CM (TreapMap mugF) β} (hm : BoUp m)
-    (hf : ∀ a, BoUp (f a)) : BoUp (m >>= f) := BoUp.of_gen fun g b g' h => by
-  obtain ⟨a, g1, e1, e2⟩ := st_bind h
-  obtain ⟨r1, d1⟩ := hm.keep _ _ _ e1
-  obtain ⟨r2, d2⟩ := (hf a).keep _ _ _ e2
-  exact ⟨Nat.le_trans (hm.le _ _ _ e1) ((hf a).le _ _ _ e2), Nat.le_trans r1 r2, d2.trans d1⟩
-
-theorem boUp_re : BoUp (re : CM (TreapMap mugF) Nat) := BoUp.ofUp UpM.re'
-theorem boUp_oo : BoUp (oo : CM (TreapMap mugF) Nat) := BoUp.ofUp UpM.oo'
-theorem boUp_emit (b : Blob) : BoUp (emit b : CM (TreapMap mugF) Nat) := BoUp.ofUp (UpM.emit' b)
-theorem boUp_setTag (o : Nat) (r : List Nat) : BoUp (setTag o r : CM (TreapMap mugF) Unit) := BoUp.ofUp (UpM.setTag' o r)
-theorem boUp_addOps (o : Nat) (ops : List Pole) : BoUp (addOps o ops : CM (TreapMap mugF) Unit) :=
-  BoUp.ofUp (UpM.addOps' o ops)
-theorem boUp_get : BoUp (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) := BoUp.ofUp UpM.get'
-theorem boUp_proxy (r o : Nat) : BoUp (proxy r o : CM (TreapMap mugF) Nat) := BoUp.ofUp (UpM.proxy' r o)
-
 theorem BoUpS.pure {α : Type} (a : α) : BoUpS (pure a) :=
   ⟨fun s a' s' h => (by cases st_pure h; exact StUp.refl _), fun s a' s' h => by cases st_pure h; exact ⟨Nat.le_refl _, rfl⟩⟩
 
@@ -133,11 +99,11 @@ theorem BoUpS.bind {α β : Type} {m : CMS (TreapMap mugF) α} {f : α → CMS (
   obtain ⟨r2, d2⟩ := (hf a).keep _ _ _ e2
   exact ⟨Nat.le_trans r1 r2, d2.trans d1⟩⟩
 
-theorem BoUpS.liftS {α : Type} {m : CM (TreapMap mugF) α} (hm : BoUp m) : BoUpS (liftS m) := ⟨fun s a s' h => (by
+theorem BoUpS.liftS {α : Type} {m : CM (TreapMap mugF) α} (hm : UpM m) : BoUpS (liftS m) := ⟨fun s a s' h => (by
   obtain ⟨g', e, rfl⟩ := liftS_some h
-  exact StUp.gen (hm.le _ _ _ e)), fun s a s' h => by
+  exact StUp.gen (hm.up _ _ _ e).bo), fun s a s' h => by
   obtain ⟨g', e, rfl⟩ := liftS_some h
-  exact hm.keep _ _ _ e⟩
+  exact ⟨(hm.up _ _ _ e).re, (hm.up _ _ _ e).drop⟩⟩
 
 theorem BoUpS.withSoft {α : Type} {k : (Nat → Bool) → CMS (TreapMap mugF) α} (hk : ∀ sf, BoUpS (k sf)) :
     BoUpS (withSoft k) := ⟨fun s a s' h => (hk _).le _ _ _ h, fun s a s' h => (hk _).keep _ _ _ h⟩
@@ -178,28 +144,22 @@ theorem boUpS_softAsk (o src : Nat) (ned : Need) : BoUpS (softAsk o src ned : CM
       cases e
       exact ⟨Nat.le_refl _, rfl⟩⟩
 
-/-- Take a goal `BoUp m` / `BoUpS m` apart along the binds, the `if`s and the matches of `m`. -/
+/-- Take a goal `UpM m` / `BoUpS m` apart along the binds, the `if`s and the matches of `m`. -/
 macro "bo_up" : tactic => `(tactic| repeat' first
-  | exact BoUp.pure _ | exact BoUp.crash | exact boUp_re | exact boUp_oo | exact boUp_emit _
-  | exact boUp_setTag _ _ | exact boUp_addOps _ _ | exact boUp_get | exact boUp_proxy _ _
+  | exact UpM.pure' _ | exact UpM.fail | exact UpM.re' | exact UpM.oo' | exact UpM.emit' _
+  | exact UpM.setTag' _ _ | exact UpM.addOps' _ _ | exact UpM.get' | exact UpM.proxy' _ _
   | exact BoUpS.pure _ | exact BoUpS.crash | exact boUpS_get | exact boUpS_softAsk _ _ _
   | assumption
-  | apply BoUpS.liftS | apply BoUpS.withSoft | apply BoUp.bind | apply BoUpS.bind
+  | apply BoUpS.liftS | apply BoUpS.withSoft | apply UpM.bind' | apply BoUpS.bind
   | intro _ | split)
 
-/-- **`BoUp` has the laws of the need loops** (`QuietSteps`, track M21): its need loops are instances of the walks of
-`Ska/ArmWalkNeed.lean`, and with `BoUpS` (`boUpS_softSteps`) the soft loops are instances of `Ska/ArmWalkSoft.lean`. -/
-theorem boUp_quietSteps : QuietSteps (Map := TreapMap mugF) fun _ _ m => BoUp m :=
-  ⟨⟨fun a => BoUp.pure a, fun hm hf => BoUp.bind hm hf, BoUp.crash⟩, boUp_re, fun ops _ => boUp_addOps _ ops⟩
-
+/-- With the order on the `Gen` part (`up_quietSteps`, `GenUp.lean`), `BoUpS` meets the laws of the soft loops
+(`boUpS_softSteps`): they are instances of the walks of `Ska/ArmWalkSoft.lean`. -/
 theorem boUpS_bindSteps : BindSteps (σ := GenSf (TreapMap mugF)) fun _ _ m => BoUpS m :=
   ⟨fun a => BoUpS.pure a, fun hm hf => BoUpS.bind hm hf, BoUpS.crash⟩
 
-theorem boUpS_softSteps : SoftSteps (fun _ m => BoUp m) fun _ m => BoUpS m :=
+theorem boUpS_softSteps : SoftSteps (fun _ m => UpM m) fun _ m => BoUpS m :=
   ⟨boUpS_get, BoUpS.withSoft, boUpS_softAsk, boUpS_softHead, BoUpS.liftS⟩
-
-theorem boUp_sureRequireLook (sur : Sure CSet) : BoUp (sureRequireLook sur : CM (TreapMap mugF) Need) :=
-  qs_sureRequireLook (E := fun _ => True) boUp_quietSteps sur
 
 theorem boUpS_walkLazyS {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf : ∀ o s, BoUpS (f o s)) :
     ∀ (o : Nat) (l : Lazy CSet), BoUpS (walkLazyS f o l) :=
@@ -207,7 +167,7 @@ theorem boUpS_walkLazyS {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf
 
 theorem boUpS_medeLS (th : Jmp) (som : Noun) (laz : Lazy CSet) :
     BoUpS (medeLS th som laz : CMS (TreapMap mugF) Nat) :=
-  as_medeLS boUpS_bindSteps boUpS_softSteps boUp_quietSteps th som laz (boUp_emit _)
+  as_medeLS boUpS_bindSteps boUpS_softSteps up_quietSteps th som laz (UpM.emit' _)
 
 /-- **What `+mede` keeps at a soft map** (track S1): from a state with `drop` off the counters `re`
 and `bo` do not go down and `drop` stays off.  For every `k` this is the statement `MedeKeepS k`
@@ -218,27 +178,19 @@ theorem medeLS_keep (k : Noun) (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (Tre
   obtain ⟨r, d⟩ := (boUpS_medeLS th k laz).keep _ _ _ h
   exact ⟨r, ((boUpS_medeLS th k laz).le _ _ _ h).bo, d.trans hd⟩
 
-theorem boUp_collapseHead (ned : Need) (there : Nat) : BoUp (collapseHead ned there : CM (TreapMap mugF) (Nat × Nat)) := by
+theorem up_collapseHead (ned : Need) (there : Nat) : UpM (collapseHead ned there : CM (TreapMap mugF) (Nat × Nat)) := by
   unfold collapseHead
-  bo_up
+  gen_up
 
 theorem boUpS_collapseLazyAtomLS (nex : NextL CSet) :
     BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) :=
-  as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy boUp_collapseHead nex
-
-theorem boUp_forl (r o : Nat) : BoUp (forl r o : CM (TreapMap mugF) (Nat × Nat)) := BoUp.ofUp (up_forl r o)
-
-theorem boUp_doneBlocks : BoUp (doneBlocks : CM (TreapMap mugF) (Nat × Nat)) := BoUp.ofUp up_doneBlocks
-
-theorem boUp_kernLoop : ∀ (ned : Need) (r : Nat) (ops : List Pole),
-    BoUp (kernLoop r ned ops : CM (TreapMap mugF) (List Pole)) :=
-  fun ned r ops => qs_kernLoop (E := fun _ => True) boUp_quietSteps r ned ops
+  as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps up_quietSteps UpM.proxy' up_collapseHead nex
 
 theorem boUpS_kernS (o : Nat) (laz : Lazy CSet) : BoUpS (kernS o laz : CMS (TreapMap mugF) Nat) :=
-  as_kernS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy o laz
+  as_kernS boUpS_bindSteps boUpS_softSteps up_quietSteps UpM.proxy' o laz
 
 theorem boUpS_kerfS (nex : NextL CSet) : BoUpS (kerfS nex : CMS (TreapMap mugF) (Nat × Nat)) :=
-  as_kerfS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy nex (boUp_emit _)
+  as_kerfS boUpS_bindSteps boUpS_softSteps up_quietSteps UpM.proxy' nex (UpM.emit' _)
 
 /-! ## Goals -/
 
@@ -670,7 +622,7 @@ theorem six_tail {env : CallEnv} {x : SccLoop.ShapeX}
     simp only [Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr2
     obtain ⟨o, s9, e9, hr9⟩ := st_bind hr2
     obtain ⟨lazy', s10, e10, hr10⟩ := st_bind hr9
-    have u9 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e9
+    have u9 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e9
     obtain ⟨u10, rl'⟩ := lazyShutS_rel (fun o i h => by rw [u9.sf]; exact hss o i h) rpf e10
     obtain ⟨u, i, r⟩ := copyS_rel (first := ⟨nexCond.laz, jmp0 o⟩) ((i4.up u9).up u10) r4 (LzRel.mono le4.le _ _ rl')
       hr10 hs3
@@ -1075,9 +1027,6 @@ theorem needOrdAllocRegs_nn : ∀ (ord : NeedOrd) (g g' : Gen (TreapMap mugF)) (
 /-- `shLiftS` of a value, then a step. -/
 theorem shLift_bind {α β : Type} (a : α) (f : α → SM CSet β) : ((shLiftS (some a) : SM CSet α) >>= f) = f a := rfl
 
-theorem boUp_simpleNextL (gL : CGoalL CSet) : BoUp (simpleNextL gL : CM (TreapMap mugF) (NextL CSet)) :=
-  BoUp.ofUp (up_simpleNextL gL)
-
 /-- **The block of a direct call** (lines 3985 to 4006), made after `s` (`ho`, `ho'`), with
 `+soft-new` at it where `sof` (track M6): the correspondence is kept, the invariant holds, and the
 block is soft exactly when `sof`. -/
@@ -1383,7 +1332,7 @@ theorem forkForks_step {rc : Nat} {sft : TreapMap mugF SoftCall} {oy on : Nat} {
   obtain ⟨u3, i3⟩ := SInv.oo i2 a3 b3
   obtain ⟨u4, i4⟩ := SInv.oo i3 a4 b4
   have U8 : StUp ⟨g4, sft⟩ ⟨g8, sft⟩ := StUp.gen (by
-    have := boUp_oo.le _ _ _ a5; have := boUp_oo.le _ _ _ a6
+    have := (UpM.up UpM.oo' _ _ _ a5).bo; have := (UpM.up UpM.oo' _ _ _ a6).bo
     have := copyTag_bo a7; have := copyTag_bo a8; simp only at *; omega)
   have U4 := ((u1.trans u2).trans u3).trans u4
   obtain ⟨ρ5, u5, i5, ry0, ry1⟩ := hY y' oi2y o0ky o1ky g8 g9 st4 st5 _ ly0 ly1 y0 y1 (i4.up U8)
@@ -1391,7 +1340,7 @@ theorem forkForks_step {rc : Nat} {sft : TreapMap mugF SoftCall} {oy on : Nat} {
   have hn5 : LzRel ρ5 n n' := LzRel.mono (fun o i h => u5.le o i (U4.le o i h)) n n' hn
   obtain ⟨ρ6, u6, i6, rn0, rn1⟩ := hN n' oi2n o0kn o1kn g9 g10 st5 st6 _ ln0 ln1 n0 n1 i5 hn5 a10 b6
   have U16 : StUp ⟨g10, sft⟩ ⟨g16, sft⟩ := StUp.gen (by
-    have := (boUp_proxy _ _).le _ _ _ a11; have := (boUp_proxy _ _).le _ _ _ a12
+    have := (UpM.up (UpM.proxy' _ _) _ _ _ a11).bo; have := (UpM.up (UpM.proxy' _ _) _ _ _ a12).bo
     have := (emit_bo a13).2; have := (emit_bo a14).2
     have := insertHop_bo a15; have := insertHop_bo a16; simp only at *; omega)
   obtain ⟨ρ7, u7, i7, rf0, rf1⟩ := hR r' g16 _ st6 _ ρ6 r0 r1 rr (i6.up U16)
@@ -1436,12 +1385,12 @@ theorem forkBonds_step {rc : Nat} {sft : TreapMap mugF SoftCall} {ob : Nat} {lb 
   obtain ⟨u1, i1⟩ := SInv.oo hi a1 b1
   obtain ⟨u2, i2⟩ := SInv.oo i1 a2 b2
   have U4 : StUp ⟨g2, sft⟩ ⟨g4, sft⟩ := StUp.gen (by
-    have := boUp_oo.le _ _ _ a3; have := copyTag_bo a4; simp only at *; omega)
+    have := (UpM.up UpM.oo' _ _ _ a3).bo; have := copyTag_bo a4; simp only at *; omega)
   have U2 := u1.trans u2
   obtain ⟨ρ5, u5, i5, rl0, rl1⟩ := hL l' oi2 o0k o1k g4 g5 st2 st3 _ l0 l1 m0 m1 (i2.up U4)
     (LzRel.mono U2.le _ _ hl) a5 b3
   have U8 : StUp ⟨g5, sft⟩ ⟨g8, sft⟩ := StUp.gen (by
-    have := (boUp_proxy _ _).le _ _ _ a6; have := (emit_bo a7).2; have := insertHop_bo a8
+    have := (UpM.up (UpM.proxy' _ _) _ _ _ a6).bo; have := (emit_bo a7).2; have := insertHop_bo a8
     simp only at *; omega)
   obtain ⟨ρ9, u9, i9, rb0, rb1⟩ := hR r' g8 _ st3 _ ρ5 r0 r1 rr (i5.up U8)
     (BdRel.mono (fun o i h => u5.le _ _ (U2.le _ _ h)) _ _ hrest) a9 b4
@@ -1501,7 +1450,7 @@ theorem forkL_rel {ρ : Nat → Nat → Prop} {laz : Lazy CSet} {th : Jmp} {rc :
   obtain ⟨⟨c0, c1⟩, g3, a3, e⟩ := st_bind e
   cases st_pure e
   have U : StUp s ⟨g2, s.soft⟩ := StUp.gen (by
-    have := boUp_oo.le _ _ _ a1; have := boUp_oo.le _ _ _ a2; omega)
+    have := (UpM.up UpM.oo' _ _ _ a1).bo; have := (UpM.up UpM.oo' _ _ _ a2).bo; omega)
   obtain ⟨ρ', u, i, r0, r1⟩ := forkLoop_rel laz lz _ _ _ g2 _ st st' ρ c0 c1 l0 l1 (hi.up U) h a3 hs
   exact ⟨ρ', (RUp.of_up U).trans u, i, r0, r1⟩
 
@@ -1553,8 +1502,8 @@ theorem six_simple {env : CallEnv} {x : SccLoop.ShapeX}
   obtain ⟨l0, st2, f2, hs2⟩ := st_bind hs1
   obtain ⟨lz3, st3, f3, hs3⟩ := st_bind hs2
   clear hs hs1 hs2
-  have u1 := (BoUpS.liftS boUp_oo).le _ _ _ a1
-  have u2 := (BoUpS.liftS boUp_oo).le _ _ _ a2
+  have u1 := (BoUpS.liftS UpM.oo').le _ _ _ a1
+  have u2 := (BoUpS.liftS UpM.oo').le _ _ _ a2
   obtain ⟨r0, r1, b3⟩ := forkSure_rel (ρ := ρ) hn e1 e2 a3'
   have U5 : StUp s s5 := ((u1.trans u2).trans (StUp.gen b3)).trans ((idM_up a4).trans (getCond_up a5))
   obtain ⟨ρ1, v1, i1, q1⟩ := hrr (CGoalL.next (Lazy.ofSure c1) (jmp0 o1)) (GoalS.next (Laze.mk lz.sure [] []))
@@ -1614,7 +1563,7 @@ theorem six_fork {env : CallEnv} {x : SccLoop.ShapeX}
   cases f6
   obtain ⟨lc, st7, f7, hs7⟩ := st_bind hs6
   clear hs6
-  have u1 := (BoUpS.liftS boUp_re).le _ _ _ a1
+  have u1 := (BoUpS.liftS UpM.re').le _ _ _ a1
   obtain ⟨ρ1, v1, i1, rk0, rk1⟩ := forkL_rel (hi.up u1) h a2 f1
   have U4 := (idM_up a3).trans (getCond_up a4)
   obtain ⟨ρ2, v2, i2, q1⟩ := hrr (CGoalL.next n1.laz n1.th) (GoalS.next k1) _ _ _ _ _ _ _ _ (goOK_true _) rk1
@@ -1628,7 +1577,7 @@ theorem six_fork {env : CallEnv} {x : SccLoop.ShapeX}
   cases f5'
   -- the `brn` block, `+lazy-shut` on the state before the test
   have U9 : StUp s8 ⟨s8.g, s8.soft⟩ := StUp.gen (Nat.le_refl _)
-  have u10 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a10
+  have u10 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ a10
   have hss : ∀ o i, ρ4 o i → s10.isSoft o = sofsHas st5.sofs i :=
     fun o i h => by rw [u10.sf, U9.sf]; exact i4.sf.eq o i h
   obtain ⟨u11, rl3⟩ := lazyShutS_rel hss rpf a11
@@ -1739,9 +1688,9 @@ theorem keyBlock_up {ρ : Nat → Nat → Prop} {s t s2 : GenSf (TreapMap mugF)}
   unfold keyBlockS at h
   obtain ⟨nx, t1, a1, h⟩ := st_bind h
   obtain ⟨⟨out, pro⟩, t2, a2, h⟩ := st_bind h
-  have u1 := (BoUpS.liftS (boUp_simpleNextL _)).le _ _ _ a1
+  have u1 := (BoUpS.liftS (up_simpleNextL _)).le _ _ _ a1
   have u2 := (boUpS_kerfS _).le _ _ _ a2
-  have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ h
+  have u3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ h
   obtain ⟨ho1, -⟩ := emitS_fresh h
   have U := (u.trans (u1.trans u2)).trans u3
   have hb := (u.trans (u1.trans u2)).bo
@@ -1935,15 +1884,15 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨gl, s0, e0, hr⟩ := st_bind hr
       cases st_pure e0
       obtain ⟨o1, s1, e1, hr⟩ := st_bind hr
-      have b1 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e1
+      have b1 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e1
       exact pair_tail ihq ihp p lzRel_none lzRel_none hi b1 hr hs
     · -- `%done`
       obtain ⟨gl, s0, e0, hr⟩ := st_bind hr
       obtain ⟨r, s1, e1, e0⟩ := st_bind e0
       obtain ⟨o1, s2, e2, e0⟩ := st_bind e0
       cases st_pure e0
-      have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-      have b2 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e2
+      have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+      have b2 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e2
       obtain ⟨⟨hed, tel, o⟩, s3, e3, hr1⟩ := st_bind hr
       obtain ⟨nexh, s4, e4, hr2⟩ := st_bind hr1
       unfold consNext at hs
@@ -1993,7 +1942,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       unfold bombL at hr
       obtain ⟨o, g2, e2, hr⟩ := st_bind hr
       cases st_pure hr
-      exact ⟨ρ, RUp.of_up (StUp.gen ((boUp_emit _).le _ _ _ e2)), hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
+      exact ⟨ρ, RUp.of_up (StUp.gen ((UpM.up (UpM.emit' _) _ _ _ e2).bo)), hi.up (StUp.gen ((UpM.up (UpM.emit' _) _ _ _ e2).bo)), lzRel_none⟩
     · rw [if_neg h0] at hs
       simp only [h0, if_false] at hr
       obtain ⟨nx, g2, e2, hr⟩ := st_bind hr
@@ -2037,7 +1986,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         · unfold bombL at hr
           obtain ⟨o, g2, e2, hr⟩ := st_bind hr
           cases st_pure hr
-          exact ⟨ρ, RUp.of_up (StUp.gen ((boUp_emit _).le _ _ _ e2)), hi.up (StUp.gen ((boUp_emit _).le _ _ _ e2)), lzRel_none⟩
+          exact ⟨ρ, RUp.of_up (StUp.gen ((UpM.up (UpM.emit' _) _ _ _ e2).bo)), hi.up (StUp.gen ((UpM.up (UpM.emit' _) _ _ _ e2).bo)), lzRel_none⟩
     · simp only [runLCS2] at hr
       obtain ⟨g1, hr1, rfl⟩ := liftS_some hr
       clear hr
@@ -2047,7 +1996,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨r, g2, e2, hr⟩ := st_bind hr
       obtain ⟨o, g3, e3, hr⟩ := st_bind hr
       cases st_pure hr
-      exact ⟨ρ, RUp.of_up (StUp.gen (Nat.le_trans (boUp_re.le _ _ _ e2) ((boUp_emit _).le _ _ _ e3))), hi.up (StUp.gen (Nat.le_trans (boUp_re.le _ _ _ e2) ((boUp_emit _).le _ _ _ e3))),
+      exact ⟨ρ, RUp.of_up (StUp.gen (Nat.le_trans ((UpM.up UpM.re' _ _ _ e2).bo) ((UpM.up (UpM.emit' _) _ _ _ e3).bo))), hi.up (StUp.gen (Nat.le_trans ((UpM.up UpM.re' _ _ _ e2).bo) ((UpM.up (UpM.emit' _) _ _ _ e3).bo))),
         lzRel_none⟩
     · simp only [runLCS2] at hr
       obtain ⟨o, s1, e1, hr⟩ := st_bind hr
@@ -2063,15 +2012,15 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> rcases gS with _ | _ | l0 <;> try (exact False.elim hg)
     · obtain ⟨r, s1, e1, hr⟩ := st_bind hr
       obtain ⟨oc, s2, e2, hr⟩ := st_bind hr
-      have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-      have b2 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e2
+      have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+      have b2 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e2
       exact ihp.this hi (b1.trans b2) hr hs
     · obtain ⟨⟨o0, o1⟩, s0, e0, hr⟩ := st_bind hr
       obtain ⟨r, s1, e1, hr⟩ := st_bind hr
       obtain ⟨oc, s2, e2, hr⟩ := st_bind hr
-      have b0 := (BoUpS.liftS boUp_doneBlocks).le _ _ _ e0
-      have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-      have b2 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e2
+      have b0 := (BoUpS.liftS up_doneBlocks).le _ _ _ e0
+      have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+      have b2 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e2
       exact ihp.this hi (b0.trans (b1.trans b2)) hr hs
     · have hne := noneEq_rel _ _ hg
       dsimp only at hr hs
@@ -2090,9 +2039,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           obtain ⟨⟨z, o'⟩, s1, e1, hr⟩ := st_bind hr
           obtain ⟨r', s2, e2, hr⟩ := st_bind hr
           obtain ⟨oc, s3, e3, hr⟩ := st_bind hr
-          have b1 := (BoUpS.liftS (boUp_forl _ _)).le _ _ _ e1
-          have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
-          have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
+          have b1 := (BoUpS.liftS (up_forl _ _)).le _ _ _ e1
+          have b2 := (BoUpS.liftS UpM.re').le _ _ _ e2
+          have b3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e3
           exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
   | Nomm.n4 p, nxt, hf, sup, hc => by
     simp only [simFrag] at hf
@@ -2105,16 +2054,16 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     · obtain ⟨pro, s1, e1, hr⟩ := st_bind hr
       obtain ⟨arg, s2, e2, hr⟩ := st_bind hr
       obtain ⟨o', s3, e3, hr⟩ := st_bind hr
-      have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-      have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
-      have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
+      have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+      have b2 := (BoUpS.liftS UpM.re').le _ _ _ e2
+      have b3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e3
       exact ihp.this hi (b1.trans (b2.trans b3)) hr hs
     · obtain ⟨pro, s1, e1, hr⟩ := st_bind hr
       obtain ⟨arg, s2, e2, hr⟩ := st_bind hr
       obtain ⟨o', s3, e3, hr⟩ := st_bind hr
-      have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-      have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
-      have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
+      have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+      have b2 := (BoUpS.liftS UpM.re').le _ _ _ e2
+      have b3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e3
       exact ihp.this hi (b1.trans (b2.trans b3)) hr hs
     · obtain ⟨a, s0, e0, hr⟩ := st_bind hr
       have b0 := (boUpS_collapseLazyAtomLS _).le _ _ _ e0
@@ -2122,8 +2071,8 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       have b1 := (boUpS_n4pre a th).le _ _ _ e1
       obtain ⟨arg, s2, e2, hr⟩ := st_bind hr
       obtain ⟨o', s3, e3, hr⟩ := st_bind hr
-      have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
-      have b3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e3
+      have b2 := (BoUpS.liftS UpM.re').le _ _ _ e2
+      have b3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e3
       exact ihp.this hi (b0.trans (b1.trans (b2.trans b3))) hr hs
   | Nomm.n5 p q, nxt, hf, sup, hc => by
     simp only [simFrag, Bool.and_eq_true] at hf
@@ -2136,12 +2085,12 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨rp, s1, e1, hr⟩ := st_bind hr
     obtain ⟨rq, s2, e2, hr⟩ := st_bind hr
     obtain ⟨o, s3, e3, hr⟩ := st_bind hr
-    have b1 := (BoUpS.liftS boUp_re).le _ _ _ e1
-    have b2 := (BoUpS.liftS boUp_re).le _ _ _ e2
+    have b1 := (BoUpS.liftS UpM.re').le _ _ _ e1
+    have b2 := (BoUpS.liftS UpM.re').le _ _ _ e2
     have b3 : StUp s2 s3 := BoUpS.le (by
       have hc := boUpS_collapseLazyAtomLS
-      have hfl := boUp_forl
-      have hd := boUp_doneBlocks
+      have hfl := up_forl (Map := TreapMap mugF)
+      have hd := up_doneBlocks (Map := TreapMap mugF)
       bo_up
       all_goals first | exact hc _ | exact hfl _ _ | skip) _ _ _ e3
     exact pair_tail ihq ihp p (lzRel_this rq) (lzRel_this rp) hi (b1.trans (b2.trans b3)) hr hs
@@ -2173,9 +2122,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨o, s5, e5, hr5⟩ := st_bind hr4
     have b1 := (simpleNextS_rel hg e1).2
     have b2 := (boUpS_kerfS _).le _ _ _ e2
-    have b3 := (BoUpS.liftS boUp_re).le _ _ _ e3
-    have b4 := (BoUpS.liftS boUp_re).le _ _ _ e4
-    have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
+    have b3 := (BoUpS.liftS UpM.re').le _ _ _ e3
+    have b4 := (BoUpS.liftS UpM.re').le _ _ _ e4
+    have b5 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e5
     exact pair_tail ihq ihp p (lzRel_this rb) (lzRel_this ra) hi
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
   | Nomm.n2 p q (some (b, Option.none)), nxt, hf, sup, hc => by
@@ -2304,9 +2253,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         obtain ⟨nx, t1, a1, e2⟩ := st_bind e2
         obtain ⟨⟨out, pro⟩, t2, a2, e2⟩ := st_bind e2
         obtain ⟨o', t3, a3, e2⟩ := st_bind e2
-        have u1 := (BoUpS.liftS (boUp_simpleNextL _)).le _ _ _ a1
+        have u1 := (BoUpS.liftS (up_simpleNextL _)).le _ _ _ a1
         have u2 := (boUpS_kerfS _).le _ _ _ a2
-        have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
+        have u3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ a3
         have U2 := (StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans u2)
         obtain ⟨ho1, ho2⟩ := emitS_fresh a3
         obtain ⟨rfl, R, I, hb⟩ := callBlock_up hi (U2.trans u3) (by have := U2.bo; omega) (by omega) e2
@@ -2327,7 +2276,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
         obtain ⟨hnn, bo1⟩ := needOrdAllocRegs_nn _ _ _ _ e1'
         have hord := needOrdAllocRegs_ord _ _ _ _ e1'
         obtain ⟨o', t3, a3, e2⟩ := st_bind e2
-        have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
+        have u3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ a3
         have U2 := StUp.gen (s := s) (Nat.le_of_eq bo1.symm)
         obtain ⟨ho1, ho2⟩ := emitS_fresh a3
         obtain ⟨rfl, R, I, hb⟩ := callBlock_up hi (U2.trans u3) (by have := U2.bo; omega) (by omega) e2
@@ -2362,9 +2311,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
           obtain ⟨nx, t1, a1, e2⟩ := st_bind e2
           obtain ⟨⟨out, pro⟩, t2, a2, e2⟩ := st_bind e2
           obtain ⟨o', t3, a3, e2⟩ := st_bind e2
-          have u1 := (BoUpS.liftS (boUp_simpleNextL _)).le _ _ _ a1
+          have u1 := (BoUpS.liftS (up_simpleNextL _)).le _ _ _ a1
           have u2 := (boUpS_kerfS _).le _ _ _ a2
-          have u3 := (BoUpS.liftS (boUp_emit _)).le _ _ _ a3
+          have u3 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ a3
           have U2 := (StUp.gen (Nat.le_of_eq bo1.symm)).trans (u1.trans u2)
           obtain ⟨ho1, ho2⟩ := emitS_fresh a3
           obtain ⟨rfl, R, I, hb⟩ := callBlock_up hi (U2.trans u3) (by have := U2.bo; omega) (by omega) e2
@@ -2447,11 +2396,11 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       cases st_pure hr
       obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
       obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up u2) e3 f1
-      have u4 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4
+      have u4 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e4
       obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
         (goOK_true _) r3 (I3.up u4) e5 f2
       obtain ⟨R6, I6, r6, -⟩ := lazyBoundS_rel r5 I5 e6
-      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      have u7 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e7
       exact ⟨_, ((RUp.of_up u2).trans (R3.trans ((RUp.of_up u4).trans (R5.trans R6)))).trans (RUp.of_up u7),
         I6.up u7, r6⟩
   | Nomm.n11d t h q body, nxt, hf, sup, hc => by
@@ -2501,12 +2450,12 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       obtain ⟨nt, s8, e8, hr⟩ := st_bind hr
       obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
       obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up u2) e3 f1
-      have u4 := (BoUpS.liftS boUp_re).le _ _ _ e4
-      have u4' := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4'
+      have u4 := (BoUpS.liftS UpM.re').le _ _ _ e4
+      have u4' := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e4'
       obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
         (goOK_true _) r3 (I3.up (u4.trans u4')) e5 f2
       obtain ⟨R6, I6, r6, -⟩ := lazyBoundS_rel r5 I5 e6
-      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      have u7 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e7
       obtain ⟨ρ4, R8, I8, r8⟩ := SimAt.this ihh I6 u7 e8 f4
       obtain ⟨u9, I9, r9⟩ := copyS_rel I8 r8 (LzRel.mono (fun o i h => R8.le _ _ h) _ _ r6) hr hs
       exact ⟨ρ4, (((RUp.of_up u2).trans (R3.trans ((RUp.of_up (u4.trans u4')).trans (R5.trans R6)))).trans R8).trans
@@ -2526,9 +2475,9 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     obtain ⟨o, s5, e5, hr5⟩ := st_bind hr4
     have b1 := (simpleNextS_rel hg e1).2
     have b2 := (boUpS_kerfS _).le _ _ _ e2
-    have b3 := (BoUpS.liftS boUp_re).le _ _ _ e3
-    have b4 := (BoUpS.liftS boUp_re).le _ _ _ e4
-    have b5 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e5
+    have b3 := (BoUpS.liftS UpM.re').le _ _ _ e3
+    have b4 := (BoUpS.liftS UpM.re').le _ _ _ e4
+    have b5 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e5
     exact pair_tail ihq ihp p (lzRel_this ra) (lzRel_this rb) hi
       (b1.trans (b2.trans (b3.trans (b4.trans b5)))) hr5 hs
   | Nomm.mean p b q body k, nxt, hf, sup, hc => by
@@ -2590,13 +2539,13 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       have U1 : StUp s ⟨g1, s.soft⟩ := StUp.gen (Nat.le_of_eq bo1.symm)
       obtain ⟨rn, u2⟩ := simpleNextS_rel hg e2
       obtain ⟨ρ1, R3, I3, r3⟩ := pastIfS_rel (hm.sound q) rn (hi.up (U1.trans u2)) e3 f1
-      have u4 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e4
+      have u4 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e4
       obtain ⟨ρ2, R5, I5, r5⟩ := ihq (CGoalL.next nx2.laz (jmp0 epil)) (GoalS.next gol) region _ _ _ _ _ _ _
         (goOK_true _) r3 (I3.up u4) e5 f2
       obtain ⟨R6, I6, r6, bo6⟩ := lazyBoundS_rel r5 I5 e6
       rw [hst3] at I6
       obtain ⟨ho7, bo7⟩ := emitS_fresh e7
-      have u7 := (BoUpS.liftS (boUp_emit _)).le _ _ _ e7
+      have u7 := (BoUpS.liftS (UpM.emit' _)).le _ _ _ e7
       have R06 : RUp ρ (ext1 ρ2 s5.g.bo st2.idg) s s6 :=
         (RUp.of_up (U1.trans u2)).trans (R3.trans ((RUp.of_up u4).trans (R5.trans R6)))
       -- the trap under the need of the arm, `+copy`
