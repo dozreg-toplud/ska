@@ -82,64 +82,19 @@ theorem softAsk' (o src : Nat) (ned : Need) : SE (softAsk o src ned : CMS Map Un
 
 end SE
 
-theorem se_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : SE (sureNoneS o up tgt : CMS Map Unit) := by
-  unfold sureNoneS
-  refine SE.ite' _ (SE.pure' _) ?_
-  split
-  · exact SE.liftS' _
-  · exact SE.withSoft' fun _ => SE.ite' _ (SE.softAsk' _ _ _) (SE.liftS' _)
+/-- **`SE` has the laws of the soft loops** over any step (track M21): `+coerce-lazy` is an instance of the walks of
+`Ska/ArmWalkSoft.lean`. -/
+theorem se_bindSteps : BindSteps (σ := GenSf Map) fun _ _ m => SE m :=
+  ⟨fun a => SE.pure' a, fun hm hf => SE.bind' hm hf, ⟨fun _ _ _ _ h => by cases h⟩⟩
 
-theorem se_sureLoopS (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), SE (sureLoopS o up ned tgt : CMS Map Unit)
-  | up, Need.none, _ => by
-    unfold sureLoopS
-    exact se_sureNoneS o up _
-  | _, Need.this _, _ => by
-    unfold sureLoopS
-    exact SE.withSoft' fun _ => SE.ite' _ (SE.softAsk' _ _ _) (SE.liftS' _)
-  | up, Need.pair p q, tgt => by
-    unfold sureLoopS
-    cases tgt
-    · exact SE.bind' (se_sureLoopS o _ p _) fun _ => se_sureLoopS o _ q _
-    · exact se_sureNoneS o up _
-    · exact se_sureNoneS o up _
-    · exact SE.pure' _
-  | _, Need.both _ h t, tgt => by
-    unfold sureLoopS
-    cases tgt
-    · exact SE.bind' (se_sureLoopS o _ h _) fun _ => se_sureLoopS o _ t _
-    · exact SE.ite' _ (SE.liftS' _) (SE.bind' (SE.liftS' _) fun _ =>
-        SE.bind' (se_sureLoopS o _ h _) fun _ => se_sureLoopS o _ t _)
-    · exact SE.ite' _ (SE.liftS' _) (SE.liftS' _)
-    · exact SE.pure' _
+theorem se_softSteps : SoftSteps (fun _ _ => True) fun _ m => SE (Map := Map) m :=
+  ⟨⟨fun _ _ _ _ h => by cases h; rfl⟩, SE.withSoft', SE.softAsk',
+    fun _ => ⟨fun _ _ _ _ h => by obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl⟩,
+    fun {_ m} _ => SE.liftS' m⟩
 
-theorem se_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
-    SE (coerceLazyS ned o laz less : CMS Map Unit) := by
-  unfold coerceLazyS
-  exact SE.bind' (SE.liftS' _) fun _ => SE.bind' (SE.liftS' _) fun _ => se_sureLoopS _ _ _ _
-
-mutual
 theorem se_coerceLazyLS (ned : Need) (less : Cape) : ∀ (o : Nat) (l : Lazy S),
-    SE (coerceLazyLS ned less o l : CMS Map Unit)
-  | o, mk s f b => by
-    unfold coerceLazyLS
-    exact SE.bind' (se_coerceLazyS _ _ _ _) fun _ => SE.ite' _ (SE.pure' _)
-      (SE.bind' (se_coerceBondsS ned less b) fun _ => se_coerceForksS ned less f)
-
-theorem se_coerceBondsS (ned : Need) (less : Cape) : ∀ (l : List (Nat × Lazy S)),
-    SE (coerceBondsS ned less l : CMS Map Unit)
-  | [] => by unfold coerceBondsS; exact SE.pure' _
-  | (o, l) :: rest => by
-    unfold coerceBondsS
-    exact SE.bind' (se_coerceLazyLS ned less o l) fun _ => se_coerceBondsS ned less rest
-
-theorem se_coerceForksS (ned : Need) (less : Cape) : ∀ (l : List (ForkE S)),
-    SE (coerceForksS ned less l : CMS Map Unit)
-  | [] => by unfold coerceForksS; exact SE.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    unfold coerceForksS
-    exact SE.bind' (se_coerceLazyLS ned less oy y) fun _ =>
-      SE.bind' (se_coerceLazyLS ned less on n) fun _ => se_coerceForksS ned less rest
-end
+    SE (coerceLazyLS ned less o l : CMS Map Unit) :=
+  fun o l => as_coerceLazyLS se_bindSteps o l fun _ _ => as_coerceLazyS se_bindSteps se_softSteps true_quietSteps _ _ _ _
 
 /-! ## When `+soft-ask` records a try -/
 

@@ -168,7 +168,7 @@ theorem ks_doneBlocks : KSB I (doneBlocks : CM Map (Nat × Nat)) := by
 
 /-- **`KSB I` has the laws of the walks** (`BindSteps`, `Ska/ArmWalkNeed.lean`): the loops of `+split` and
 `+into` and the walk over a lazy need are instances of the walks of `Ska/ArmWalk.lean` (track M16). -/
-theorem ks_bindSteps : BindSteps (Map := Map) (fun _ _ m => KSB I m) where
+theorem ks_bindSteps : BindSteps (σ := Comp.Gen Map) (fun _ _ m => KSB I m) where
   pure := fun _ => KS.pure' trivial
   bind := fun hm hf => KS.bind' hm fun a _ => hf a
   fail := KS.fail
