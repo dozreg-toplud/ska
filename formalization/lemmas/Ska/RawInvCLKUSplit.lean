@@ -417,10 +417,8 @@ theorem kus_mede (th : Jmp) (k : Noun) (laz : Lazy S) : RB (Map := Map) (medeL t
     fun _ => rb_pure _
 
 /-- **`+forl` grows `re` and `bo`**: the field `forl` of `KUSteps`. -/
-theorem kus_forl (r o : Nat) : RB (Map := Map) (forl r o) := by
-  unfold forl
-  exact rb_bind rb_re fun _ => rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ =>
-    rb_bind (rb_emit _) fun _ => rb_bind (rb_emit _) fun _ => rb_pure _
+theorem kus_forl (r o : Nat) : RB (Map := Map) (forl r o) := fun g _ _ e => by
+  obtain ⟨-, rfl⟩ := forl_eq e; exact ⟨Nat.le_add_right _ _, Nat.le_add_right _ _⟩
 
 /-- **The two `%done` blocks grow `re` and `bo`**: the field `doneBlocks` of
 `KUSteps`. -/

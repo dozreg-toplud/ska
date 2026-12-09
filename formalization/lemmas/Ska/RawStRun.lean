@@ -248,6 +248,13 @@ theorem rg_emit {T : Nat → Prop} {g : Comp.Gen Map} {b : Blob} (h : RG g) (hj 
       · cases hc; exact Or.inl (hT j hjm)
       · exact Or.inr ⟨c, hc, hjm⟩
 
+/-- `rg_emit` of a `%hop` (track M38: the state-level law for the steps of a spec). -/
+theorem rg_hop {T : Nat → Prop} {g : Comp.Gen Map} {par : List Nat} {body : List Pole} {th : Jmp} (h : RG g)
+    (hj : JFit g th) (hT : T th.there) :
+    RG (g.emitted ⟨par, body, Termin.hop th⟩) ∧ Fr T g (g.emitted ⟨par, body, Termin.hop th⟩) := by
+  have e : ∀ j ∈ finJumps (Termin.hop th), j = th := fun j hj => by simpa [finJumps] using hj
+  exact rg_emit h (fun j h' => e j h' ▸ hj) (fun j h' => e j h' ▸ hT) (fun h2 => by cases h2)
+
 /-- `+emit` makes a label whose `jmp0` is `JFit` when the block has no parameter. -/
 theorem jfit_emitted {g : Comp.Gen Map} {b : Blob} (h : RG g) (hp : b.par = []) : JFit (g.emitted b) (jmp0 g.bo) := by
   refine ⟨h.rk.1, Nat.lt_succ_self _, fun b' hb' => ?_, fun hn => rfl⟩
@@ -544,27 +551,22 @@ theorem hr_medeL {T : Nat → Prop} (th : Jmp) (som : Noun) (laz : Lazy S) :
 /-- **`+forl`**: the join with one parameter, the two branches passing it one argument. -/
 theorem hr_forl {T : Nat → Prop} (r o : Nat) :
     GTrip id T A (PreJ T (jmp0 o)) (forl r o : CM Map (Nat × Nat)) (fun x g => JFit g (jmp0 x.1) ∧ JFit g (jmp0 x.2)) := by
-  refine GTrip.local fun B => ?_
-  have st0 : ∀ g g' : Comp.Gen Map, Fr (fun t => T t ∨ B ≤ t) g g' → (PreJ T (jmp0 o) g ∧ B ≤ g.bo) →
-      (PreJ T (jmp0 o) g' ∧ B ≤ g'.bo) := fun g g' F h => ⟨⟨h.1.1.fr F, h.1.2⟩, Nat.le_trans h.2 F.bo⟩
-  unfold forl
-  refine GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r0 => GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') st0) fun r1 => ?_
-  refine GTrip.bind' (GTrip.emit' (b := ⟨[r], [], Termin.hop (jmp0 o)⟩) (fun g _ h j hj => ?_)
-    (fun _ _ _ h => by simp [Compiler.twoWay] at h) st0) fun barg => ?_
-  · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj
-    exact ⟨h.1.1, Or.inl h.1.2⟩
-  refine GTrip.conseq (P := fun g => HasPar barg [r] g ∧ B ≤ barg) ?_
-    (fun g h => ⟨⟨_, h.2.1, rfl⟩, h.2.2.2 B fun g h => h.2⟩) (fun _ _ h => h)
-  have st1 : ∀ g g' : Comp.Gen Map, Fr (fun t => T t ∨ B ≤ t) g g' → HasPar barg [r] g ∧ B ≤ barg →
-      HasPar barg [r] g' ∧ B ≤ barg := fun g g' F h => ⟨hasPar_stab _ _ g g' F h.1, h.2⟩
-  refine GTrip.bind' (hr_emitHop _ ⟨[some r0], barg⟩ (fun g A h => ⟨jfit_hasPar A h.1 rfl, Or.inr h.2⟩) st1) fun if0 => ?_
-  have st2 : ∀ g g' : Comp.Gen Map, Fr (fun t => T t ∨ B ≤ t) g g' →
-      (HasPar barg [r] g ∧ B ≤ barg) ∧ JFit g (jmp0 if0) → (HasPar barg [r] g' ∧ B ≤ barg) ∧ JFit g' (jmp0 if0) :=
-    fun g g' F h => ⟨st1 g g' F h.1, h.2.fr F⟩
-  refine GTrip.conseq (P := fun g => (HasPar barg [r] g ∧ B ≤ barg) ∧ JFit g (jmp0 if0)) ?_ (fun g h => ⟨h.1, h.2.1⟩)
-    (fun _ _ h => h)
-  exact GTrip.bind' (hr_emitHop _ ⟨[some r1], barg⟩ (fun g A h => ⟨jfit_hasPar A h.1.1 rfl, Or.inr h.1.2⟩) st2) fun if1 =>
-    GTrip.pure' fun g h => ⟨h.1.2, h.2.1⟩
+  refine Trip.of_end (fun g x g' e => forl_eq e) fun g R h => ?_
+  have e0 := forlEnd_blocks (r := r) (o := o) (g := g) R.drop
+  suffices R3 : RG (forlEnd r o g) ∧ Fr (fun t => T t ∨ g.bo ≤ t) g (forlEnd r o g) from
+    ⟨R3.1, ⟨R3.2.cut, Keep.ofSame fun y hy => SameAt.of_eq (forlEnd_lt hy)⟩,
+      jfit_of_get R3.1 (by rw [e0]; exact forlBlocks_side0 r o g) rfl, jfit_of_get R3.1 (by rw [e0]; exact forlBlocks_side1 r o g) rfl⟩
+  have F0 := Fr.refl (fun t => T t ∨ g.bo ≤ t) g
+  rw [forlEnd_emitted]
+  obtain ⟨R1, F1⟩ := rg_hop (T := fun t => T t ∨ g.bo ≤ t) (g := { g with re := g.re + 2 }) (par := [r]) (body := [])
+    ⟨R.drop, R.rk, R.lab, R.ar, R.two⟩ h.1 (Or.inl h.2)
+  have P1 : HasPar g.bo [r] _ := ⟨_, emitted_get { g with re := g.re + 2 } (forlJoin r o) R.drop, rfl⟩
+  obtain ⟨R2, F2⟩ := rg_hop (T := fun t => T t ∨ g.bo ≤ t) (par := []) (body := [Pole.imm (Nock.A 0) g.re])
+    (th := ⟨[some g.re], g.bo⟩) R1 (jfit_hasPar R1 P1 rfl) (Or.inr (Nat.le_refl g.bo))
+  obtain ⟨R3, F3⟩ := rg_hop (T := fun t => T t ∨ g.bo ≤ t) (par := []) (body := [Pole.imm (Nock.A 1) (g.re + 1)])
+    (th := ⟨[some (g.re + 1)], g.bo⟩) R2 (jfit_hasPar R2 (hasPar_stab _ _ _ _ F2 P1) rfl) (Or.inr (Nat.le_refl g.bo))
+  exact ⟨R3, (show Fr _ g { g with re := g.re + 2 } from ⟨F0.bo, F0.drop, F0.par, F0.put, F0.pred⟩).trans
+    (F1.trans (F2.trans F3))⟩
 
 /-! ## `+insert-hop`: an old block re-pointed, the rank raised above the new blocks -/
 
