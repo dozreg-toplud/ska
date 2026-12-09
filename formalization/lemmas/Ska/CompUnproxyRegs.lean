@@ -113,25 +113,11 @@ theorem kernBoth_regs (P : Nat → Prop) {r d : Nat} {kh kt : Nat → List Pole 
       (P r' → (∀ x, g.re ≤ x → P x) → RegsIn P acc → RegsIn P ops))
     {acc : List Pole} {g g' : Gen Map} {ops : List Pole} (hk : kernBoth r d kh kt acc g = some (ops, g')) :
     g.re ≤ g'.re ∧ (P r → P d → (∀ x, g.re ≤ x → P x) → RegsIn P acc → RegsIn P ops) := by
-  unfold kernBoth at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  rw [re_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨o1, g2, h2, hk⟩ := bind_some hk
+  obtain ⟨e, o1, g2, o2, h2, h4, rfl⟩ := kernBoth_open hk
+  unfold kGrow at h4 ⊢
   obtain ⟨le2, R2⟩ := st _ _ _ _ _ h2
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  rw [re_apply] at h3
-  simp only [Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  obtain ⟨o2, g4, h4, hk⟩ := bind_some hk
   obtain ⟨le4, R4⟩ := sh _ _ _ _ _ h4
   simp only at le2 le4
-  by_cases e : r = d
-  · rw [if_pos e] at hk; cases hk
-  rw [if_neg e] at hk
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
   refine ⟨by omega, fun hr hd hg ha => ?_⟩
   have hg1 : ∀ x, g.re + 1 ≤ x → P x := fun x hx => hg x (by omega)
   have hg3 : ∀ x, g2.re + 1 ≤ x → P x := fun x hx => hg x (by omega)
@@ -171,17 +157,11 @@ theorem kernLoop_regs (P : Nat → Prop) : ∀ (tgt : Need) (r : Nat) (acc : Lis
   induction tgt with
   | none =>
     intro r acc g g' ops h _ _ _ ha
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ha
   | this d =>
     intro r acc g g' ops h hr ht _ ha
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     refine RegsIn.cons (p := Pole.mov r d) (fun x hx => ?_) ha
     simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
     rcases hx with hx | hx
@@ -189,11 +169,7 @@ theorem kernLoop_regs (P : Nat → Prop) : ∀ (tgt : Need) (r : Nat) (acc : Lis
     · rw [hx]; exact ht _ rfl
   | pair p q ihp ihq =>
     intro r acc g g' ops h hr ht hg ha
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
+    rw [kernLoop_pair] at h
     exact (kernBoth_regs P
       (fun r' acc g g' ops h => ⟨(kernLoop_spec p r' acc g g' ops h).choose_spec.2.le,
         fun a b c => ihp r' acc g g' ops h a (fun x hx => ht x (Or.inl hx)) b c⟩)

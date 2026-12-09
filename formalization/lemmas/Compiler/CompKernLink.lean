@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompMedeLink
 import lemmas.Compiler.CompCopyLink
+import lemmas.Ska.CompCoerce
 
 /-!
 # `+kern-need`, `+kern` and `+kerf` of the door of `+comp`
@@ -65,62 +66,11 @@ theorem kn_suf_eq {α : Type} (f : α → Noun) (e ops : List α) :
     subst he; rfl
   · intro h; rw [h]
 
-theorem kernBoth_suf (r d : Nat) (kh kt : Nat → List Pole → CM (TreapMap mugF) (List Pole))
-    (hh : ∀ x ops g p, kh x ops g = some p → ∃ e, p.1 = e ++ ops)
-    (ht : ∀ x ops g p, kt x ops g = some p → ∃ e, p.1 = e ++ ops) :
-    ∀ ops g p, kernBoth r d kh kt ops g = some p → ∃ e, p.1 = e ++ ops := by
-  intro ops g p h
-  simp only [kernBoth, bind, StateT.bind, re, crashM, pure, StateT.pure, Option.bind_some] at h
-  cases e1 : kt g.re ops { g with re := g.re + 1 } with
-  | none => simp [e1] at h
-  | some q1 =>
-    obtain ⟨o1, g1⟩ := q1
-    obtain ⟨e1', he1⟩ := ht _ _ _ _ e1
-    simp only at he1
-    subst he1
-    simp only [e1, Option.bind_some] at h
-    generalize hops : (if e1' ++ ops ≠ ops then Pole.tal d g.re :: (e1' ++ ops) else e1' ++ ops) = ops2 at h
-    have hs2 : ∃ e, ops2 = e ++ ops := by
-      rw [← hops]; split
-      · exact ⟨Pole.tal d g.re :: e1', rfl⟩
-      · exact ⟨e1', rfl⟩
-    obtain ⟨e2, rfl⟩ := hs2
-    cases e3 : kh g1.re (e2 ++ ops) { g1 with re := g1.re + 1 } with
-    | none => simp [e3] at h
-    | some q3 =>
-      obtain ⟨o3, g3⟩ := q3
-      obtain ⟨e3', he3⟩ := hh _ _ _ _ e3
-      simp only at he3
-      subst he3
-      simp only [e3, Option.bind_some] at h
-      by_cases hrd : r = d
-      · simp [hrd, crashM] at h
-      · simp only [hrd, if_false, StateT.pure, pure, Option.some.injEq] at h
-        subst h
-        by_cases hc : e3' ++ (e2 ++ ops) ≠ e2 ++ ops
-        · exact ⟨Pole.mov r d :: Pole.cel d :: Pole.hed d g1.re :: (e3' ++ e2), by simp [hc]⟩
-        · exact ⟨Pole.mov r d :: Pole.cel d :: (e3' ++ e2), by simp [hc]⟩
-
-/-- **`kernLoop` puts its ops in front of the accumulator.** -/
+/-- **`kernLoop` puts its ops in front of the accumulator** (`kernLoop_spec`). -/
 theorem kernLoop_suf : ∀ (ned : Need) (r : Nat) (ops : List Pole) (g : Gen (TreapMap mugF)) p,
-    kernLoop r ned ops g = some p → ∃ e, p.1 = e ++ ops
-  | Need.none, r, ops, g, p, h => by
-    simp only [kernLoop, pure, StateT.pure, Option.some.injEq] at h
-    subst h; exact ⟨[], rfl⟩
-  | Need.this d, r, ops, g, p, h => by
-    simp only [kernLoop] at h
-    split at h
-    · simp [crashM] at h
-    · simp only [pure, StateT.pure, Option.some.injEq] at h
-      subst h; exact ⟨[Pole.mov r d], rfl⟩
-  | Need.pair a b, r, ops, g, p, h => by
-    simp only [kernLoop, bind, StateT.bind, re, Option.bind_some] at h
-    exact kernBoth_suf r g.re _ _ (fun x o g p h => kernLoop_suf a x o g p h)
-      (fun x o g p h => kernLoop_suf b x o g p h) ops _ p h
-  | Need.both d a b, r, ops, g, p, h => by
-    simp only [kernLoop] at h
-    exact kernBoth_suf r d _ _ (fun x o g p h => kernLoop_suf a x o g p h)
-      (fun x o g p h => kernLoop_suf b x o g p h) ops g p h
+    kernLoop r ned ops g = some p → ∃ e, p.1 = e ++ ops := fun ned r ops g p h => by
+  obtain ⟨A, hA, -⟩ := kernLoop_spec ned r ops g p.2 p.1 h
+  exact ⟨A, hA⟩
 
 /-! ## The loop of `+kern-need` -/
 

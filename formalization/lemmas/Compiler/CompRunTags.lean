@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunAllL
+import lemmas.Ska.RunWalkLC
 
 /-!
 # The tags of the fork and bond blocks
@@ -137,113 +138,97 @@ theorem copyL_labs {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapM
     · exact lnb_regs hs.1 x hx
   exact (copy_regs first.laz g.bo second _ g2 laz hf.2.2.1 hs.2.2.1 ap (by simpa only [emitted_re] using hb) e2).labs
 
-/-! ## A run keeps every tag -/
+/-! ## A run keeps every tag
 
-/-- One step of `gen_upx`: `gen_up` with the helpers on lazy needs. -/
-macro "gen_upx_step" : tactic => `(tactic| first
-  | exact UpM.pure' _ | exact UpM.re' | exact UpM.oo' | exact UpM.get'
-  | exact UpM.emit' _ | exact UpM.addOps' _ _ | exact UpM.setTag' _ _
-  | exact UpM.fail | exact UpM.liftO' _ | exact UpM.proxy' _ _
-  | exact up_splitL _ | exact up_intoL _ _ | exact up_pastL _ _ _ _ | exact up_copyL _ _
-  | exact up_simpleNextL _ | exact up_kerf _ | exact up_medeL _ _ _ | exact up_collapseLazyAtomL _
-  | exact up_forl _ _ | exact up_doneBlocks | exact up_bombL _
-  | apply UpM.bind' | apply UpM.ite' | split | intro _)
+Every run goes up the order by the one walk `walk_runLCX` (`Ska/RunWalkLC.lean`, track M56): `up_runLCAll` is its
+instance at `UpM` on every nomm, with the four phases of `%6` (`up_sixNextLC`) and the direct calls (`up_callL`)
+as its obligations.  `up_runLC` (the plain class) and `up_runLC6` (`CompRunTagsSix.lean`) read it off. -/
 
-macro "gen_upx" : tactic => `(tactic| repeat gen_upx_step)
+theorem up_lazyShut (o : Nat) (laz : Lazy CSet) : UpM (lazyShut o laz : CM (TreapMap mugF) (Lazy CSet)) := by
+  unfold lazyShut
+  exact UpM.ite' _ (UpM.pure' _) (UpM.bind' (up_kern _ _) fun _ => UpM.pure' _)
+
+theorem up_copyAll : ∀ (nex : NextL CSet) (bys : List (Lazy CSet)),
+    UpM (copyAll nex bys : CM (TreapMap mugF) (NextL CSet))
+  | nex, [] => by simp only [copyAll]; exact UpM.pure' _
+  | nex, b :: rest => by simp only [copyAll]; exact UpM.bind' (up_copyL _ _) fun n => up_copyAll n rest
+
+section
+variable {rp rq rr : CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+  (hp : ∀ g r, UpM (rp g r)) (hq : ∀ g r, UpM (rq g r)) (hr : ∀ g r, UpM (rr g r))
+include hp hq hr
+
+/-- Phase S under `%next`. -/
+theorem up_sixNextSimpleC (cod : Bell → Option Bool) (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
+    UpM (sixNextSimpleC cod rp rq rr p laz th region) := by
+  unfold sixNextSimpleC
+  refine UpM.bind' UpM.oo' fun o0 => UpM.bind' UpM.oo' fun o1 => UpM.bind' (up_forkSure _ _ _ _) fun x => ?_
+  obtain ⟨s0, s1⟩ := x
+  refine UpM.bind' UpM.idM' fun rid => UpM.bind' UpM.getCond' fun cb => UpM.bind' (hr _ _) fun nex1 =>
+    UpM.bind' UpM.getCond' fun cw => UpM.bind' (hq _ _) fun nex0 => UpM.bind' (up_sect _ _ _ _ _ _ _) fun y => ?_
+  obtain ⟨lazy, yes, nuh⟩ := y
+  exact UpM.bind' (UpM.liftO' _) fun lazy => UpM.bind' (hp _ _) fun nexCond => UpM.ite' _ (up_copyL _ _)
+    (UpM.bind' (UpM.emit' _) fun o => UpM.bind' (up_lazyShut _ _) fun lz => up_copyL _ _)
+
+/-- Phase F. -/
+theorem up_sixNextForkC (cod : Bell → Option Bool) (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
+    UpM (sixNextForkC cod rp rq rr p laz th region) := by
+  unfold sixNextForkC
+  refine UpM.bind' UpM.re' fun rc => UpM.bind' (up_forkL _ _) fun x => ?_
+  obtain ⟨g0, g1⟩ := x
+  refine UpM.bind' UpM.idM' fun rid => UpM.bind' UpM.getCond' fun cb => UpM.bind' (hr _ _) fun nex1 =>
+    UpM.bind' UpM.getCond' fun cw => UpM.bind' (hq _ _) fun nex0 => UpM.bind' (up_sect _ _ _ _ _ _ _) fun y => ?_
+  obtain ⟨lazy, yes, nuh⟩ := y
+  exact UpM.bind' (UpM.liftO' _) fun lazy => UpM.bind' (UpM.emit' _) fun o => UpM.bind' (up_lazyShut _ _) fun lz =>
+    UpM.bind' (hp _ _) fun nexCond => up_copyL _ _
+
+/-- The case `%6` under `%next`, at every fuel: phases L, K, F, S. -/
+theorem up_sixNextLC (cod : Bell → Option Bool) (p q r : Nomm) : ∀ (fuel : Nat) (laz : Lazy CSet) (th : Jmp)
+    (region : List Nat), UpM (sixNextLC cod rp rq rr p q r fuel laz th region)
+  | 0, _, _, _ => by simp only [sixNextLC]; exact UpM.fail
+  | fuel + 1, laz, th, region => by
+    simp only [sixNextLC]
+    split
+    · exact UpM.fail
+    · exact UpM.bind' (up_sixNextLC cod p q r fuel _ _ _) fun nex => up_copyAll nex _
+    · split
+      · split
+        · refine UpM.bind' (up_kerf _) fun x => ?_
+          obtain ⟨out, pro⟩ := x
+          exact up_sixNextLC cod p q r fuel _ _ _
+        · exact up_sixNextForkC hp hq hr cod p laz th region
+      · exact up_sixNextSimpleC hp hq hr cod p laz th region
+
+end
+
+/-- The direct calls (`callL`) go up the order when both runs they call do. -/
+theorem up_callL (env : CallEnv) {rp rq : CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    (hp : ∀ g r, UpM (rp g r)) (hq : ∀ g r, UpM (rq g r)) (p q : Nomm) (info : Option (Bell × Option Noun))
+    (sup : Option Nomm) (goal : CGoalL CSet) (region : List Nat) : UpM (callL env rp rq p q info sup goal region) := by
+  unfold callL callPathL callBlockL
+  repeat
+    first
+    | with_reducible_and_instances
+        first
+        | exact hp _ _ | exact hq _ _ | exact up_needOrdAllocRegs _ | exact UpM.pure' _ | exact UpM.re'
+        | exact UpM.emit' _ | exact UpM.fail | exact up_simpleNextL _ | exact up_kerf _ | exact up_pastL _ _ _ _
+        | exact up_copyL _ _ | apply UpM.bind'
+    | split
+    | intro _
+
+/-- **Every run goes up the order** (the counters grow, the mode and the tags stay), on every nomm: the walk
+`walk_runLCX` at `UpM`. -/
+theorem up_runLCAll (env : CallEnv) : ∀ (n : Nomm) (msup : Option Nomm) (goal : CGoalL CSet) (region : List Nat),
+    UpM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet)) :=
+  walk_runLCX env (callL env) none UpM.pure' UpM.bind' UpM.fail UpM.re' UpM.emit' UpM.setTag' UpM.liftO' up_splitL
+    up_intoL up_copyL up_medeL up_collapseLazyAtomL up_lazyShut (fun cod _ _ _ hp hq hr => up_sixNextLC hp hq hr cod)
+    (fun _ _ => up_callL env) fun _ _ h => nomatch h
 
 /-- **Every run of the plain class keeps the counters growing, the mode and
 the tags.** -/
 theorem up_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup : Option Nomm) (goal : CGoalL CSet)
-    (region : List Nat), UpM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet))
-  | Nomm.cons p q, h, msup, goal, region => by
-    simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := up_runLC env p h.1
-    have ihq := up_runLC env q h.2
-    simp only [runLC, runLCG, runLCX]
-    refine UpM.bind' (by cases goal <;> gen_upx) fun goal' => ?_
-    cases goal' with
-    | pick z o =>
-      exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
-        UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
-    | done => exact UpM.fail
-    | next laz th =>
-      refine UpM.bind' (up_splitL _) fun x => ?_
-      obtain ⟨hed, tel, o⟩ := x
-      exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
-        UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
-  | Nomm.n0 ax, _, msup, goal, region => by
-    simp only [runLC, runLCG, runLCX]
-    refine UpM.ite' _ (up_bombL _) (UpM.bind' (up_simpleNextL _) fun nex => UpM.ite' _ (UpM.pure' _) ?_)
-    split <;> gen_upx
-  | Nomm.n1 k, _, msup, goal, region => by
-    simp only [runLC, runLCG, runLCX]
-    cases goal <;> gen_upx
-  | Nomm.n2 p q Option.none, h, msup, goal, region => by
-    simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := up_runLC env p h.1
-    have ihq := up_runLC env q h.2
-    simp only [runLC, runLCG, runLCX, callL, callPathL, callBlockL, callOp]
-    refine UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf _) fun x => ?_
-    obtain ⟨out, pro⟩ := x
-    exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
-      UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
-  | Nomm.n3 p, h, msup, goal, region => by
-    simp only [PlainOk] at h
-    have ih := up_runLC env p h
-    simp only [runLC, runLCG, runLCX]
-    cases goal with
-    | next laz th =>
-      refine UpM.ite' _ (ih _ _ _) (UpM.bind' (up_collapseLazyAtomL _) fun a => ?_)
-      rcases a with _ | ⟨r, o⟩
-      · exact UpM.fail
-      · exact UpM.bind' (up_forl _ _) fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-    | pick z o => exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-    | done =>
-      exact UpM.bind' up_doneBlocks fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-  | Nomm.n4 p, h, msup, goal, region => by
-    simp only [PlainOk] at h
-    have ih := up_runLC env p h
-    simp only [runLC, runLCG, runLCX]
-    cases goal with
-    | next laz th =>
-      refine UpM.bind' (up_collapseLazyAtomL _) fun a => UpM.bind' (by cases a <;> gen_upx) fun _ => ?_
-      exact UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-    | pick z o => exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-    | done => exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ => ih _ _ _
-  | Nomm.n5 p q, h, msup, goal, region => by
-    simp only [PlainOk, Bool.and_eq_true] at h
-    have ihp := up_runLC env p h.1
-    have ihq := up_runLC env q h.2
-    simp only [runLC, runLCG, runLCX]
-    refine UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' ?_ fun _ =>
-      UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
-    cases goal with
-    | pick z o => exact UpM.emit' _
-    | done => exact UpM.bind' up_doneBlocks fun _ => UpM.emit' _
-    | next laz th =>
-      refine UpM.bind' (up_collapseLazyAtomL _) fun a => ?_
-      rcases a with _ | ⟨r, o⟩
-      · exact UpM.ite' _ (UpM.emit' _) UpM.fail
-      · exact UpM.bind' (up_forl _ _) fun _ => UpM.emit' _
-  | Nomm.n7 p q, h, msup, goal, region => by
-    simp only [PlainOk, Bool.and_eq_true] at h
-    simp only [runLC, runLCG, runLCX]
-    exact UpM.bind' (up_runLC env q h.2 _ _ _) fun _ => up_runLC env p h.1 _ _ _
-  | Nomm.n10 a v q, h, msup, goal, region => by
-    simp only [PlainOk, Bool.and_eq_true] at h
-    have ihv := up_runLC env v h.1.2
-    have ihq := up_runLC env q h.2
-    simp only [runLC, runLCG, runLCX]
-    refine UpM.bind' (up_simpleNextL _) fun nx => UpM.bind' (up_intoL _ _) fun x => ?_
-    obtain ⟨don, rec, o⟩ := x
-    exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihv _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
-      UpM.bind' (ihq _ _ _) fun _ => up_copyL _ _
-  | Nomm.n2 _ _ (some _), h, _, _, _ => by simp [PlainOk] at h
-  | Nomm.n6 _ _ _, h, _, _, _ => by simp [PlainOk] at h
-  | Nomm.n11s _ _ _, h, _, _, _ => by simp [PlainOk] at h
-  | Nomm.n11d _ _ _ _, h, _, _, _ => by simp [PlainOk] at h
-  | Nomm.n12 _ _, h, _, _, _ => by simp [PlainOk] at h
-  | Nomm.mean _ _ _ _ _, h, _, _, _ => by simp [PlainOk] at h
+    (region : List Nat), UpM (runLC env msup n goal region : CM (TreapMap mugF) (NextL CSet)) :=
+  fun n _ => up_runLCAll env n
 
 /-! ## The tail -/
 

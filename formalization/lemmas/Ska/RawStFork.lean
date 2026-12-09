@@ -68,24 +68,15 @@ theorem EndAt.same {bl bl' : Map Blob} {x : Nat} {p : List Nat} {f : Termin} (h 
 
 /-! ## The steps, raw -/
 
-/-- `+insert-hop`, unfolded. -/
+/-- `+insert-hop` at `drop = false` (track M58: read off `FkSp.insertHop_eq`). -/
 theorem insertHop_eq {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (hd : g.drop = false)
     (e : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) :
     ∃ b t, HoonMap.get g.blocks a = some b ∧ b.fin = Termin.hop t ∧ b.par = [] ∧ g'.bo = g.bo ∧ g'.drop = g.drop ∧
       g'.blocks = HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a
         { b with body := [], fin := Termin.hop ⟨[], o1⟩ } := by
-  unfold insertHop at e
-  simp only [hd, Bool.false_eq_true, if_false] at e
-  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · rename_i t hf
-    split at e
-    · cases e
-    · rename_i hp
-      simp only [Option.some.injEq, Prod.mk.injEq] at e
-      obtain ⟨-, rfl⟩ := e
-      exact ⟨b, t, hb, hf, Decidable.not_not.mp hp, rfl, hd.symm ▸ rfl, rfl⟩
-  · cases e
+  obtain ⟨⟨-, bo, -, dr⟩, -, -, -, h⟩ := FkSp.insertHop_eq e
+  obtain ⟨b, t, hb, hf, hp, hbl⟩ := h hd
+  exact ⟨b, t, hb, hf, hp, bo, dr, hbl⟩
 
 theorem emir_eq {g g' : Comp.Gen Map} {o : Nat} {b : Blob} {u : Unit} (hd : g.drop = false)
     (e : (emir o b : CM Map Unit) g = some (u, g')) :

@@ -1,5 +1,6 @@
 import lemmas.Ska.CompLazyFinal
 import lemmas.Ska.ArmWalkPost
+import lemmas.Ska.RunWalk
 import lemmas.Ska.Trip
 
 /-!
@@ -95,8 +96,6 @@ macro "kc" : tactic => `(tactic| repeat kc_step)
 theorem kc_simpleNext (goal : CGoal S) : KC (simpleNext goal : CM Map (Next S)) := by
   unfold simpleNext; kc
 
-theorem kc_bomb (miss : Option Nat) : KC (bomb miss : CM Map (Next S)) := by unfold bomb; kc
-
 /-- **`KC` has the laws of the need loops** (`QuietSteps`, `Ska/ArmWalkNeed.lean`): the need loops below are
 instances of its walks (track M16). -/
 theorem kc_quietSteps : QuietSteps (Map := Map) (fun _ _ m => KC m) where
@@ -140,11 +139,6 @@ theorem kc_copy (first : Next S) (second : Sure S) : KC (copy first second : CM 
   exact KC.bind' (KC.emit' _) fun _ =>
     KC.bind' (KC.bind' (kc_copyNeed _ _ _) fun _ => by kc) fun _ => by kc
 
-theorem kc_mede (th : Jmp) (som : Noun) (laz : Sure S) : KC (mede th som laz : CM Map Nat) := by
-  unfold mede
-  exact KC.bind' (KC.emit' _) fun _ => KC.bind' KC.get' fun _ => KC.ite' _ (KC.pure' _)
-    (KC.bind' (kc_sureRequireLook _) fun _ => KC.bind' (kc_medeLoop _ _ _) fun _ => KC.pure' _)
-
 theorem kc_collapseLazyAtom (nex : Next S) : KC (collapseLazyAtom nex : CM Map (Option (Nat × Nat))) := by
   unfold collapseLazyAtom
   refine KC.ite' _ KC.fail (KC.ite' _ (KC.pure' _) (KC.bind' (kc_sureRequireLook _) fun ned => ?_))
@@ -159,78 +153,9 @@ theorem kc_forl (r o : Nat) : KC (forl r o : CM Map (Nat × Nat)) := by unfold f
 
 theorem kc_doneBlocks : KC (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; kc
 
-theorem kc_past (cod : Bell → Option Bool) (nex : Next S) (nom : Nomm) : KC (past cod nex nom : CM Map (Next S)) := by
-  unfold past; kc
-
-/-- **`run` keeps `cond`**, on every nomm and goal. -/
-theorem kc_run : ∀ (nm : Nomm) (goal : CGoal S), KC (run nm goal : CM Map (Next S)) := by
-  intro nm
-  induction nm with
-  | cons p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KC.bind' (by cases goal <;> kc) fun goal => ?_
-    cases goal
-    · exact KC.bind' (KC.emit' _) fun _ => KC.bind' (ihq _) fun _ => KC.bind' (kc_past _ _ _) fun _ =>
-        KC.bind' (ihp _) fun _ => kc_copy _ _
-    · exact KC.fail
-    · exact KC.bind' (kc_split _) fun _ => KC.bind' (kc_past _ _ _) fun _ => KC.bind' (ihq _) fun _ =>
-        KC.bind' (kc_past _ _ _) fun _ => KC.bind' (ihp _) fun _ => kc_copy _ _
-  | n0 ax =>
-    intro goal
-    unfold run
-    refine KC.ite' _ (kc_bomb _) (KC.bind' (kc_simpleNext _) fun _ => KC.ite' _ (KC.pure' _) ?_)
-    split <;> kc
-  | n1 k =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KC.ite' _ (KC.pure' _) (KC.ite' _ (KC.pure' _) (kc_bomb _))
-    · kc
-    · exact KC.bind' (kc_mede _ _ _) fun _ => KC.pure' _
-  | n3 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-    · exact KC.bind' kc_doneBlocks fun _ => KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-    · refine KC.ite' _ (ih _) (KC.bind' (kc_collapseLazyAtom _) fun a => ?_)
-      cases a
-      · exact KC.fail
-      · exact KC.bind' (kc_forl _ _) fun _ => KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-  | n4 p ih =>
-    intro goal
-    unfold run
-    cases goal
-    · exact KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-    · exact KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-    · refine KC.bind' (kc_collapseLazyAtom _) fun a => KC.bind' (by cases a <;> kc) fun _ => ?_
-      exact KC.bind' KC.re' fun _ => KC.bind' (KC.emit' _) fun _ => ih _
-  | n5 p q ihp ihq =>
-    intro goal
-    unfold run
-    refine KC.bind' KC.re' fun _ => KC.bind' KC.re' fun _ => KC.bind' ?_ fun _ =>
-      KC.bind' (ihq _) fun _ => KC.bind' (kc_past _ _ _) fun _ => KC.bind' (ihp _) fun _ => kc_copy _ _
-    cases goal
-    · kc
-    · exact KC.bind' kc_doneBlocks fun _ => KC.emit' _
-    · refine KC.bind' (kc_collapseLazyAtom _) fun a => ?_
-      cases a
-      · kc
-      · exact KC.bind' (kc_forl _ _) fun _ => KC.emit' _
-  | n7 p q ihp ihq =>
-    intro goal
-    unfold run
-    exact KC.bind' (ihq _) fun _ => ihp _
-  | n10 a v q ihv ihq =>
-    intro goal
-    unfold run
-    exact KC.bind' (kc_simpleNext _) fun _ => KC.bind' (kc_into _ _) fun _ => KC.bind' (kc_past _ _ _) fun _ =>
-      KC.bind' (ihv _) fun _ => KC.bind' (kc_past _ _ _) fun _ => KC.bind' (ihq _) fun _ => kc_copy _ _
-  | _ =>
-    intro goal
-    unfold run
-    exact KC.fail
+/-- **`run` keeps `cond`**, on every nomm and goal: the walk `walk_run` (`RunWalk.lean`, track M56). -/
+theorem kc_run : ∀ (nm : Nomm) (goal : CGoal S), KC (run nm goal : CM Map (Next S)) :=
+  walk_run kc_quietSteps (fun _ => KC.emit' _) KC.get'
 
 /-! ## The end of `+comp` -/
 

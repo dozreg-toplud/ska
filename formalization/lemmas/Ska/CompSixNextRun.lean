@@ -71,24 +71,14 @@ theorem runOKN_frag (lib : Lib) {sur : Sure S} {th : Jmp} {nm : Nomm} (hf : Frag
   · exact Or.inl e
   · exact Or.inr (hned r e)
 
-/-- `+fork-sure` changes no block above the join. -/
+/-- `+fork-sure` changes no block above the join (track M58: read off `forkSure_run`). -/
 theorem forkSure_other {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
     (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
     ∀ k, g.bo + 3 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
-  unfold forkSure at h
-  obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  unfold forkNeed at hK
-  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
-  obtain ⟨⟨kk, eN⟩, -⟩ := forkNeedGo_spec _ _ _ _ _ hN
-  subst eN
-  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
-  simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, Option.bind_some, pure_apply,
-    Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  intro k' hk'
-  simp [HoonMap.get_put, show k' ≠ g.bo + 1 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 2 by omega]
+  obtain ⟨n0, n1, e, -⟩ := forkSure_run sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 }
+  rw [e] at h; cases h
+  intro k hk
+  simp [hd, HoonMap.get_put, show k ≠ g.bo + 1 by omega, show k ≠ g.bo by omega, show k ≠ g.bo + 2 by omega]
 
 /-- **`+fork-sure` grows the state with hops up**: the fork blocks hop up to
 the join, which hops down to the goal's block. -/

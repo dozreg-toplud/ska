@@ -22,7 +22,7 @@ both = rep(both, "(P r → P d → (∀ x, g.re ≤ x → P x) → RegsIn P acc 
 both = rep(both, "have hg1 : ∀ x, g.re + 1 ≤ x → P x := fun x hx => hg x (by omega)",
            "have hg1 : ∀ x, g.re + 1 ≤ x → x < g2.re → P x := fun x hx hx' => hg x (by omega) (by omega)", 1)
 both = rep(both, "have hg3 : ∀ x, g2.re + 1 ≤ x → P x := fun x hx => hg x (by omega)",
-           "have hg3 : ∀ x, g2.re + 1 ≤ x → x < g4.re → P x := fun x hx hx' => hg x (by omega) hx'", 1)
+           "have hg3 : ∀ x, g2.re + 1 ≤ x → x < g'.re → P x := fun x hx hx' => hg x (by omega) hx'", 1)
 both = rep(both, "R2 (hg g.re (Nat.le_refl _)) hg1 ha", "R2 (hg g.re (Nat.le_refl _) (by omega)) hg1 ha", 1)
 both = rep(both, "exact hg _ (Nat.le_refl _)) A2", "exact hg _ (Nat.le_refl _) (by omega)) A2", 1)
 both = rep(both, "R4 (hg g2.re (by omega)) hg3 A2'", "R4 (hg g2.re (by omega) (by omega)) hg3 A2'", 1)
