@@ -182,6 +182,7 @@ open Formalization.Compiler
 #print axioms Formalization.Compiler.res_n6_lR
 #print axioms Formalization.Compiler.comp_run_n6_l_twR
 #print axioms Formalization.Compiler.res_n6_l_twR
+#print axioms Formalization.Compiler.res_n6_nlR
 #print axioms Formalization.Compiler.comp_run_n6_nextR
 #print axioms Formalization.Compiler.res_n6_nextR
 #print axioms Formalization.Compiler.comp_run_n6_allR

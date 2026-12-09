@@ -431,7 +431,8 @@ gen('CompRunRSixL.lean',
 # Track M28: the originals of the four copies `comp_run_n6_neR`, `comp_run_n6_nlR`, `comp_run_n6_fR`,
 # `res_n6_fR` (restatements of `comp_run_n6_next` and `res_n6_nl` at the same arguments) went with their
 # rows of `Audit.lean`, and the copies were written here as text (`SIX4R`).  Track M31: the four rows of
-# `AuditRunDirect.lean` went too, and with them `SIX4R`: the audit prints `comp_run_n6_nextR`.
+# `AuditRunDirect.lean` went too, and with them `SIX4R`: the audit prints the theorems they restated,
+# `comp_run_n6_nextR` and `res_n6_nlR`.
 SIXALLR = """
 /-- **The case `%6` of `+run` on every goal with `GInv`** against `runLCM env true msup`: the
 instance of `linkT_six` (`CompRunStSixT.lean`, the case stated once), its model equation by
