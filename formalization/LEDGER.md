@@ -1935,6 +1935,36 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE "EVERY TRACE" COPIES ABSORBED BY ONE BOOLEAN INDEX; FOUR CENSUS FAMILIES AND THE DOC-NAMED COPIES STATED ONCE (track
+  M32, 2026-12-09 afternoon, Opus, continues M29; `reports-2026-12-09b/track-M32.md`; 0574616a).  No statement used
+  outside its family changed.  `AtTr every A t` (`A t`, or `∀ t', A t'`): `RunOKGBQ every`, with `RunOKGB` and `RunOKGBT`
+  its abbreviations; `SemGBT`, `SemGBBT`, the copied structure and `finishTop_genBT` deleted; `runOKGBQ_sevenL`,
+  `unaryGBQ_ok`, `runOKGBQ_of_next` and the `RunOKGBQ` projections give the trace copies as one-line instances.
+  `six_doneQ` takes the bounds of the needs the fork holds: `six_doneGB`, `six_doneGBW`, `sixTopD_six` and the generated
+  `six_doneGBN`, `six_doneGBWM`, `six_doneGBWN` its instances (`CompSixLSR` 492 -> 141).  A stronger copy downstream
+  moved up, the weaker one its instance (`monoTry_goW`, `n5Pre_okK`, `kernGate_okW`, `kern_specW`; `CompKernW.lean`
+  merged into `CompWholeKern.lean`).  NOT done: `RunOKN`/`RunOKNV` (different fields and `sem`; one structure breaks the
+  anonymous constructors in 21 to 28 files), the generated families (need the source stated over the run).  `lemmas/`
+  -3,113; census removable live lines 3,311 -> 2,382.
+- `fs_forkL` FROM THE EXACT SPEC OF `+fork`'S LOOP (track M34, 2026-12-09 afternoon, Opus, continues M30;
+  `reports-2026-12-09b/track-M34.md`; b01a020f).  Changed statements: only the spec's three `_specX` (a last conjunct
+  `Made ...`); `fs_forkL`, `downParV_forkL`, `downParV_forkStack`, `fs_forkSure`, `forkLoop_spec`, `forkL_spec`,
+  `kpa_forkL`, `sr_forkL`, `rfrom_agree`, `downParV_agree` unchanged.  `MadeB B ρ es ks u b`: a block the run made has
+  as parameters a sure need of the input tree at its owner, and every register a jump passes is a returned tree's
+  register at `u` or the jump is the owner's hop; `Made` over `[lo, hi)`; `NodeX` gains `own` and `made`.  `DPV` needs
+  no rank: a path of the end state projects by owners onto a path of `g` (`proj`).  The mutual `fs_forkLoop/Forks/Bonds`
+  and the `+insert-hop` splice chain deleted (1,340 -> 757 lines, spec +151).  What still needs the rank: `RPres`
+  (`reach`, by `rg_forkL`'s rank) and `NoCyc` in `downParV_forkL`/`downParV_forkSureW`.  NOT done: `fk_` (a bound on an
+  abstract `D`) and `CollapseRun`'s `+fork` walks (two runs in lock step) are not per block.  `lemmas/` -626.
+- EXACT SPECS OF `+forl`, `+soft-bond`, `+past-fork`; NO-GO FOR SMALL HELPERS (track M35, 2026-12-09 afternoon, Opus;
+  `reports-2026-12-09b/track-M35.md`; ccc7244f).  No statement changed.  `forl_spec`: `forl r o` at `g` returns
+  `(g.bo + 1, g.bo + 2)` and `forlEnd r o g` (`re` +2, `bo` +3, the join and the two side blocks unless dropping), by
+  `rcases g; cases drop <;> rfl`; `softBond_eq` over the call's entry in the soft map; `pastFork_eq`.  32 effect
+  lemmas rewritten over them (2,124 -> 1,884 lines, spec declarations included).  Verdict (PLAN-DESLOP 4.4): NO-GO
+  for all three (`+forl` 88% of today, `+soft-bond` 98%, `+past-fork` slightly worse).  What did not move: the
+  statements, and the six STEP CALCULI (HT, GTrip, Ret/Up, SCR, BTrip, KUS), each proved step by step over the same
+  steps, which an end-state equation does not shorten.  `+lazy-shut` skipped (its effect is `+kern`'s); `+soft-new`
+  already its own spec.  `lemmas/` -93.
 - `kpa_forkL` FROM THE EXACT SPEC OF `+fork`'S LOOP; THE `QuietSteps` WALKS INSTANCES OF THE WALKS WITH A POST (track M30,
   2026-12-09 afternoon, Opus, continues M27; `reports-2026-12-09b/track-M30.md`; 1a2717e9).  Changed statements: only
   the spec's (`FkY` gains `ownE`, the owner of a moved body is an entry; `FkFront` carries `E (ρ o)`; `forkLoop_specX`,
