@@ -182,14 +182,11 @@ theorem RegFT.of_loksf {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pro
   exact ⟨(RS.toRunOKLB.toGB (fun x hx => by simp only [lazyReg, NMem] at hx; omega)).toT, ne, fl,
     H.clean (L := ofSure (lazyReg rg)) trivial hr, ec⟩
 
-/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**: `q` in `RegFT` (its
-result may have bonds, flat ones), `p` a member of `CallTreeHU` with `x =
-true` (no kept hint: `runOKGBT_sevenL` takes `p`'s run as `RunOKLB` under
-`q`'s result, the agreement at one trace, from `LOKSH.run` on that flat
-lazy goal).  The text of `doneAllT_seven` for this goal. -/
-theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**, for any `MinkC7` (`regFT_seven` at `[7 b c]`). -/
+theorem regFT_sevenM (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f b c : Noun} {p q : Nomm}
+    (M : MinkC7 lib P f b c)
     (hp : CallTreeHU lib env N P true b p) (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q) :
-    RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) := by
+    RegFT (S := S) (Map := Map) snd lib N env P f (Nomm.n7 p q) := by
   intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
   rw [runLCH_n7] at hr
   obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
@@ -210,8 +207,18 @@ theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
     (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
     D.flat D.clean D.eclean h2
-  exact ⟨runOKGBT_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB
+  exact ⟨runOKGBT_sevenL M Rq RS.toRunOKLB
     (fun r hr => by simp only [GMem, lazyReg, NMem] at hr; omega), hne, hfl, Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**: `q` in `RegFT` (its
+result may have bonds, flat ones), `p` a member of `CallTreeHU` with `x =
+true` (no kept hint: `runOKGBT_sevenL` takes `p`'s run as `RunOKLB` under
+`q`'s result, the agreement at one trace, from `LOKSH.run` on that flat
+lazy goal).  The text of `doneAllT_seven` for this goal. -/
+theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    (hp : CallTreeHU lib env N P true b p) (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q) :
+    RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) :=
+  regFT_sevenM lib env (minkC7_seven lib P b c) hp Hq
 
 end Seven
 

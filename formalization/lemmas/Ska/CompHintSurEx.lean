@@ -105,18 +105,16 @@ theorem contract_d13 (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Boo
     · simp only [ofSure, fromPath_two, Fits]; exact ⟨trivial, trivial⟩) hc
   exact ⟨H.1, fun s => H.2 s trivial⟩
 
-/-- **`[7 p q]` under `%next (lazy-from-reg r) th` with `p` in `SurGBT Ap`**
-(a kept hint, nested in any way `surGBT_n11dKept` allows): `q` in `RegFT`,
-its result without entries and with `Ap` of its sure need (`hq`).  So a
-kept spot whose formula is such a `%7` is in `RegGBT` (`regGBT_n11dKept`):
-the shape `[spot [7 [spot k] q]]` of a `!:` arm's step. -/
-theorem regGBT_sevenS (lib : Lib) {snd : Nomm → NeedOrd → Bool} {N : Needs} {env : CallEnv} {P : Noun → Prop}
-    {b c : Noun} {p q : Nomm} {Ap : Sure S → Prop} (Hp : SurGBT (S := S) (Map := Map) snd lib N env P Ap b p)
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th` with `p` in `SurGBT Ap`**, for any `MinkC7`
+(`regGBT_sevenS` at `[7 b c]`). -/
+theorem regGBT_sevenSM (lib : Lib) {snd : Nomm → NeedOrd → Bool} {N : Needs} {env : CallEnv} {P : Noun → Prop}
+    {f b c : Noun} {p q : Nomm} {Ap : Sure S → Prop} (M : MinkC7 lib P f b c)
+    (Hp : SurGBT (S := S) (Map := Map) snd lib N env P Ap b p)
     (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q)
     (hq : ∀ {sup : Option Nomm} {rg : Nat} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nx : NextL S},
       runLCH (S := S) (Map := Map) env snd true sup q (CGoalL.next (ofSure (lazyReg rg)) th) region g0 =
         some (nx, g1) → entries nx.laz = [] ∧ Ap nx.laz.sure) :
-    RegGBT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) := by
+    RegGBT (S := S) (Map := Map) snd lib N env P f (Nomm.n7 p q) := by
   intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
   rw [runLCH_n7] at hr
   obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
@@ -136,8 +134,21 @@ theorem regGBT_sevenS (lib : Lib) {snd : Nomm → NeedOrd → Bool} {N : Needs} 
       rcases Rq.regs x hx with e | e
       · have := Rq.ext.1; simp only [GMem, lazyReg, NMem] at e; omega
       · exact e.2, Rq.ncond x hx⟩) h2'
-  exact runOKGBT_sevenG (minkC7_seven lib P b c) Rq hne Rp
-    (fun r hr => by simp only [GMem, lazyReg, NMem] at hr; omega)
+  exact runOKGBT_sevenG M Rq hne Rp (fun r hr => by simp only [GMem, lazyReg, NMem] at hr; omega)
+
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th` with `p` in `SurGBT Ap`**
+(a kept hint, nested in any way `surGBT_n11dKept` allows): `q` in `RegFT`,
+its result without entries and with `Ap` of its sure need (`hq`).  So a
+kept spot whose formula is such a `%7` is in `RegGBT` (`regGBT_n11dKept`):
+the shape `[spot [7 [spot k] q]]` of a `!:` arm's step. -/
+theorem regGBT_sevenS (lib : Lib) {snd : Nomm → NeedOrd → Bool} {N : Needs} {env : CallEnv} {P : Noun → Prop}
+    {b c : Noun} {p q : Nomm} {Ap : Sure S → Prop} (Hp : SurGBT (S := S) (Map := Map) snd lib N env P Ap b p)
+    (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q)
+    (hq : ∀ {sup : Option Nomm} {rg : Nat} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nx : NextL S},
+      runLCH (S := S) (Map := Map) env snd true sup q (CGoalL.next (ofSure (lazyReg rg)) th) region g0 =
+        some (nx, g1) → entries nx.laz = [] ∧ Ap nx.laz.sure) :
+    RegGBT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) :=
+  regGBT_sevenSM lib (minkC7_seven lib P b c) Hp Hq hq
 
 /-! ## The table of the 39 at the top -/
 

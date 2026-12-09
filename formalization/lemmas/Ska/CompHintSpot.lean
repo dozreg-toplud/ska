@@ -378,13 +378,11 @@ theorem doneAllT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
     DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 11) (C (A tag) fh) fq) (Nomm.n11d tag h q body) :=
   fun b0 d0 hu hcl hcb hr => n11dKept_doneOK Hq hcq hnq hsnd Hh hch hnh hs hst body b0 d0 hu hcl hcb hr
 
-/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`** (the `%7` case of
-`callTreeHU_done`, `runOKGBT_sevenL`): `p` a member of `CallTreeHU`,
-`q` anything whose run under `%done` gives `DoneOKT` (a kept spot,
-another sequence). -/
-theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`**, for any `MinkC7` (`doneAllT_seven` at `[7 b c]`). -/
+theorem doneAllT_sevenM (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f b c : Noun} {p q : Nomm}
+    (M : MinkC7 lib P f b c)
     (hp : CallTreeHU lib env N P true b p) (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q) :
-    DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 7) b c) (Nomm.n7 p q) := by
+    DoneAllT (S := S) (Map := Map) lib N env snd P f (Nomm.n7 p q) := by
   intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
   rw [runLCH_n7] at hr
   obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
@@ -405,8 +403,17 @@ theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
     (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
     (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
     D.flat D.clean D.eclean h2
-  exact ⟨runOKGBT_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
+  exact ⟨runOKGBT_sevenL M Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
     Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`** (the `%7` case of
+`callTreeHU_done`, `runOKGBT_sevenL`): `p` a member of `CallTreeHU`,
+`q` anything whose run under `%done` gives `DoneOKT` (a kept spot,
+another sequence). -/
+theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    (hp : CallTreeHU lib env N P true b p) (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q) :
+    DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 7) b c) (Nomm.n7 p q) :=
+  doneAllT_sevenM lib env (minkC7_seven lib P b c) hp Hq
 
 /-- **The contract at the top of anything with `DoneAllT`**, traces included. -/
 theorem finishLUCH_contractDoneAllT (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {f : Noun} {nm : Nomm}

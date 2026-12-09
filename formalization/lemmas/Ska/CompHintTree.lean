@@ -88,12 +88,6 @@ end N11s
 
 /-! ## A dynamic hint not kept, with a safe clue -/
 
-/-- **`+mink` runs `f'` as `f` on the subjects of `P`.** -/
-structure MinkAsP (lib : Lib) (P : Noun → Prop) (f' f : Noun) : Prop where
-  fwd : ∀ {gul : Noun} {n : Nat} {tm : Trace} {s : Noun} {r : Tone}, P s → minkF lib gul n tm s f' = some r →
-    ∃ n', n' ≤ n ∧ minkF lib gul n' tm s f = some r
-  bwd : ∀ {gul : Noun} {tm : Trace} {s : Noun} {r : Tone}, P s → Mink lib gul tm s f r → Mink lib gul tm s f' r
-
 /-- **A clue that never crashes** on the subjects of `P` and always
 returns (what `+safe-nomm` says of a clue's nomm, for its formula). -/
 structure ClueSafe (lib : Lib) (P : Noun → Prop) (fh : Noun) : Prop where
@@ -177,33 +171,8 @@ theorem RunOKLS.minkAsP {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun
 
 theorem RunOKGB.minkAsP {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
     {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAsP lib P f' f) (R : RunOKGB lib N P f goal g0 g1 nex) :
-    RunOKGB lib N P f' goal g0 g1 nex where
-  ext := R.ext
-  grow := R.grow
-  cfr := R.cfr
-  lo := R.lo
-  hi := R.hi
-  ent := R.ent
-  regs := R.regs
-  dist := R.dist
-  eregs := R.eregs
-  labs := R.labs
-  nodup := R.nodup
-  nec := fun s hs hfit => by
-    obtain ⟨h1, h2⟩ := R.nec s hs hfit
-    refine ⟨fun gul n tm r h => ?_, fun gul tm => ?_⟩
-    · obtain ⟨n', -, h'⟩ := M.fwd hs h
-      exact h1 gul n' tm r h'
-    · obtain ⟨r, hm, hb⟩ := h2 gul tm
-      exact ⟨r, M.bwd hs hm, hb⟩
-  ncond := R.ncond
-  econd := R.econd
-  sem := fun cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI ht hP hm => by
-    obtain ⟨n', hn, h'⟩ := M.fwd hP hm
-    exact R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn) st t tm s0 s r hI ht hP h'
-  semB := fun cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg => by
-    obtain ⟨r, hm, hg'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg
-    exact ⟨r, M.bwd hP hm, hg'⟩
+    RunOKGB lib N P f' goal g0 g1 nex :=
+  RunOKGBQ.minkAsP M R
 
 theorem DoneOK.minkAsP {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {g0 g1 : Gen Map} {nex : NextL S}
     (M : MinkAsP lib P f' f) (D : DoneOK lib N P f g0 g1 nex) : DoneOK lib N P f' g0 g1 nex :=

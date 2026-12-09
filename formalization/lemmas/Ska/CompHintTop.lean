@@ -10,10 +10,11 @@ A static hint whose tag is not `hint-static` (every tag but `%bout` and
 formula with one more level of fuel (`minkAs_n11s`).  So:
 
 * `MinkAs lib f' f`: `+mink` on `f'` returns what it returns on `f` with no
-  more fuel, and every result of `f` is one of `f'`;
-* `RunOKGB.minkAs`, `DoneOK.minkAs`: the relations of a run for `f` hold
-  for `f'` (the fields `nec`, `sem`, `semB` read the formula; `sem` with
-  `oracleFwd_le`);
+  more fuel, and every result of `f` is one of `f'`; `MinkAsP lib P f' f`
+  the same on the subjects of `P` (`MinkAs.toP`);
+* `RunOKGBQ.minkAsP` (the relation of a run for `f` holds for `f'`, at
+  either trace: the fields `nec`, `sem`, `semB` read the formula, `sem` with
+  `oracleFwd_le`), `RunOKGBQ.minkAs`, `RunOKGB.minkAs`, `DoneOK.minkAs`;
 * `n11s_doneA`: `DoneOK` of `[11 tag f]` for `n11s tag q body` with `q` in
   `CallTreeA` under `%done`, with `runLCH` and `mono` `&`;
 * `finishLUCH_contractN11s`: the contract at the top, both halves, of the
@@ -40,6 +41,15 @@ structure MinkAs (lib : Lib) (f' f : Noun) : Prop where
     ∃ n', n' ≤ n ∧ minkF lib gul n' tm s f = some r
   bwd : ∀ {gul : Noun} {tm : Trace} {s : Noun} {r : Tone}, Mink lib gul tm s f r → Mink lib gul tm s f' r
 
+/-- **`+mink` runs `f'` as `f` on the subjects of `P`.** -/
+structure MinkAsP (lib : Lib) (P : Noun → Prop) (f' f : Noun) : Prop where
+  fwd : ∀ {gul : Noun} {n : Nat} {tm : Trace} {s : Noun} {r : Tone}, P s → minkF lib gul n tm s f' = some r →
+    ∃ n', n' ≤ n ∧ minkF lib gul n' tm s f = some r
+  bwd : ∀ {gul : Noun} {tm : Trace} {s : Noun} {r : Tone}, P s → Mink lib gul tm s f r → Mink lib gul tm s f' r
+
+theorem MinkAs.toP {lib : Lib} {P : Noun → Prop} {f c : Noun} (M : MinkAs lib f c) : MinkAsP lib P f c :=
+  ⟨fun _ h => M.fwd h, fun _ h => M.bwd h⟩
+
 theorem tbind_zero (x : Option Tone) : tbind x (fun p => some (Tone.zero p)) = x := by
   rcases x with _ | ⟨_ | _ | _⟩ <;> rfl
 
@@ -58,10 +68,11 @@ theorem minkAs_n11s (lib : Lib) (tag : Nat) (f : Noun) : MinkAs lib (n3 (A 11) (
       exact ⟨n, Nat.le_succ n, h⟩
   bwd := fun {gul tm s r} ⟨n, h⟩ => ⟨n + 1, by rw [minkF_n11s]; exact h⟩
 
-/-- **`RunOKGBQ` for `f` holds for a formula `+mink` runs as `f`**, at either
-trace.  `RunOKGB.minkAs` and `RunOKGBT.minkAs` are its instances. -/
-theorem RunOKGBQ.minkAs {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
-    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGBQ every lib N P f goal g0 g1 nex) :
+/-- **`RunOKGBQ` for `f` holds for a formula `+mink` runs as `f` on the
+subjects of `P`**, at either trace.  `RunOKGBQ.minkAs` (on every subject),
+`RunOKGB.minkAsP` and `RunOKGBT.minkAsP` are its instances. -/
+theorem RunOKGBQ.minkAsP {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
+    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAsP lib P f' f) (R : RunOKGBQ every lib N P f goal g0 g1 nex) :
     RunOKGBQ every lib N P f' goal g0 g1 nex where
   ext := R.ext
   grow := R.grow
@@ -77,18 +88,25 @@ theorem RunOKGBQ.minkAs {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Pro
   nec := fun s hs hfit => by
     obtain ⟨h1, h2⟩ := R.nec s hs hfit
     refine ⟨fun gul n tm r h => ?_, fun gul tm => ?_⟩
-    · obtain ⟨n', -, h'⟩ := M.fwd h
+    · obtain ⟨n', -, h'⟩ := M.fwd hs h
       exact h1 gul n' tm r h'
     · obtain ⟨r, hm, hb⟩ := h2 gul tm
-      exact ⟨r, M.bwd hm, hb⟩
+      exact ⟨r, M.bwd hs hm, hb⟩
   ncond := R.ncond
   econd := R.econd
   sem := fun cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI ht hP hm => by
-    obtain ⟨n', hn, h'⟩ := M.fwd hm
+    obtain ⟨n', hn, h'⟩ := M.fwd hP hm
     exact R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn) st t tm s0 s r hI ht hP h'
   semB := fun cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg => by
     obtain ⟨r, hm, hg'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg
-    exact ⟨r, M.bwd hm, hg'⟩
+    exact ⟨r, M.bwd hP hm, hg'⟩
+
+/-- **`RunOKGBQ` for `f` holds for a formula `+mink` runs as `f`**, at either
+trace.  `RunOKGB.minkAs` and `RunOKGBT.minkAs` are its instances. -/
+theorem RunOKGBQ.minkAs {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
+    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGBQ every lib N P f goal g0 g1 nex) :
+    RunOKGBQ every lib N P f' goal g0 g1 nex :=
+  RunOKGBQ.minkAsP M.toP R
 
 /-- **`RunOKGB` for `f` holds for a formula `+mink` runs as `f`.** -/
 theorem RunOKGB.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
