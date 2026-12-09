@@ -1,4 +1,5 @@
 import lemmas.Glue.ProxPlain
+import lemmas.Ska.ArmWalkPost
 
 /-!
 # Every split register is defined earlier in its body: the frame (track G)
@@ -25,6 +26,8 @@ clause).
 * **`kernLoop_sdx`**, **`kernNeed_sd`**: the output of `+kern-need` meets
   `SDBody` (every split register is the `%mov` destination in front of its
   `%cel`), with no hypothesis on the need.
+* `ks_goodSteps` (track M27): `KS I` with a post has the laws of the need loops of `Ska/ArmWalkPost.lean` at
+  `G = NoSplit`; `ks_kernNeed` is the walk `gs_kernNeed` with `kernNeed_sd`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -328,11 +331,6 @@ theorem emit' {b : Blob} (h : SDBody b.body) : KSB I (emit b : CM Map Nat) := by
   · exact h1
   · exact SDInv.put _ g.bo b h1 h
 
-theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KSB I acc → KSB I (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), KSB I acc → KSB I (l.foldl f acc)
-  | [], _, h => h
-  | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
-
 /-- `get` followed by a step chosen from the state. -/
 theorem getThen {α : Type} {P : α → Prop} {f : Comp.Gen Map → CM Map α} (hf : ∀ g, KS I P (f g)) :
     KS I P (get >>= f) :=
@@ -491,28 +489,15 @@ theorem kernNeed_sd {tgt : Need} {r : Nat} {g g' : Comp.Gen Map} {ops : List Pol
     (h : kernNeed r tgt g = some (ops, g')) : SDBody ops :=
   sdBody_of_sdx (kernLoop_sdx tgt [] r [] g g' ops h (sdx_nil []))
 
-theorem ks_kernBoth {I : Comp.Gen Map → Prop} [SDInv I] {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, KSB I (kh x a)) (ht : ∀ x a, KSB I (kt x a)) (ops : List Pole) :
-    KSB I (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact KS.bind' KS.re' fun _ _ => KS.bind' (ht _ _) fun _ _ => KS.bind' KS.re' fun _ _ =>
-    KS.bind' (hh _ _) fun _ _ => KS.ite' _ KS.crash (KS.pure' trivial)
+/-- **`KS I` has the laws of the need loops with a post** at `G = NoSplit` (`Ska/ArmWalkPost.lean`, track M27). -/
+theorem ks_goodSteps {I : Comp.Gen Map → Prop} [SDInv I] : GoodSteps (Map := Map) (fun _ _ m R => KS I R m) NoSplit :=
+  ⟨fun _ => KS.pure', KS.bind', KS.fail, KS.re', fun _ h _ => KS.addOpsN _ h, noSplit_nil, noSplit_cons rfl,
+    noSplit_cons rfl, noSplit_cons rfl, noSplit_cons rfl⟩
 
-theorem ks_kernLoop {I : Comp.Gen Map → Prop} [SDInv I] :
-    ∀ (tgt : Need) (r : Nat) (acc : List Pole), KSB I (kernLoop r tgt acc : CM Map (List Pole))
-  | Need.none, r, acc => by rw [kernLoop]; exact KS.pure' trivial
-  | Need.this d, r, acc => by rw [kernLoop]; exact KS.ite' _ KS.crash (KS.pure' trivial)
-  | Need.pair p q, r, acc => by
-    rw [kernLoop]
-    exact KS.bind' KS.re' fun _ _ => ks_kernBoth (fun x a => ks_kernLoop p x a) (fun x a => ks_kernLoop q x a) acc
-  | Need.both d h t, r, acc => by
-    rw [kernLoop]
-    exact ks_kernBoth (fun x a => ks_kernLoop h x a) (fun x a => ks_kernLoop t x a) acc
-
-/-- `+kern-need` as a `KS` step with its result. -/
+/-- `+kern-need` as a `KS` step with its result: the walk (`gs_kernNeed`) and the fact of its run (`kernNeed_sd`). -/
 theorem ks_kernNeed {I : Comp.Gen Map → Prop} [SDInv I] (r : Nat) (tgt : Need) :
     KS I (fun ops => SDBody ops) (kernNeed r tgt : CM Map (List Pole)) :=
-  KS.and' (ks_kernLoop tgt r []) fun _ _ _ e => kernNeed_sd e
+  KS.and' (gs_kernNeed ks_goodSteps (E := fun _ => True) r tgt) fun _ _ _ e => kernNeed_sd e
 
 end Glue
 end SkaModel

@@ -230,26 +230,10 @@ end KPA
 /-! ## `+fork` -/
 
 theorem kpa_forkNeedGo : ∀ {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (ned : Need),
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (forkNeedGo ned : CM Map (Need × Need))
-  | _, _, _, Need.none => by rw [forkNeedGo]; exact KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.this _ => by
-    rw [forkNeedGo]
-    exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.pair p q => by
-    rw [forkNeedGo]
-    refine KPA.bind' (kpa_forkNeedGo p) fun x _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KPA.bind' (kpa_forkNeedGo q) fun y _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.both _ h t => by
-    rw [forkNeedGo]
-    refine KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.bind' KPA.re' fun _ _ _ _ _ _ =>
-      KPA.bind' (kpa_forkNeedGo h) fun x _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KPA.bind' (kpa_forkNeedGo t) fun y _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KPA.pure' fun _ _ _ _ => trivial
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (forkNeedGo ned : CM Map (Need × Need)) := fun ned =>
+  KPA.same fun g x g' e => by
+    obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec ned g g' x.1 x.2 e
+    exact ⟨rfl, rfl, rfl, Nat.le_add_right _ _⟩
 
 theorem fl_jmps_hop {K : Nat → Nat → Prop} {b : Nat} {t : Jmp} (h : FL K b t.there) :
     ∀ j ∈ getJmps (Termin.hop t), FL K b j.there := by
