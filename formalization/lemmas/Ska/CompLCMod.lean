@@ -1,4 +1,4 @@
-import lemmas.Ska.CompRunLCM
+import lemmas.Ska.CompRunLC
 
 /-!
 # A model of the run (generated)
@@ -7,12 +7,13 @@ Written by `tools/gen/lokr.py`; do not edit by hand.  `LCMod S Map`: a call
 environment, a run, and the equations of the cases of the run that the
 generic lemmas over it unfold (`cons`, `%0`, `%1`, `%2` without a bell, `%3`,
 `%4`, `%5`, `%7`, `%10`), each the text of the case of `runLC`
-(CompRunLC.lean) with `run` for `runLC env`.  `lcModC env` (`runLC env`) and
-`lcModM env mono` (`runLCM env mono`, whose `%2` without a bell is `callL`:
-`callLM_none`) meet them.  The generic lemmas over it: track C's constructors
-of `LOKS` (CompLSR.lean) and track D's frame and liveness arms
-(RawInvCLFrameRun.lean, RawInvCLFrameCons.lean, RawInvCLRunL.lean,
-RawInvCLConsArm.lean, RawInvCLTen.lean).
+(CompRunLC.lean) with `run` for `runLC env`.  `lcModC env` (`runLC env`)
+meets them; `lcModM env mono` (`runLCM env mono`) is in CompLCModM.lean.  The
+generic lemmas over it: track C's constructors of `LOKS` (`XMd`, from
+CompSevenG.lean to CompFourTop.lean, each original `X` its instance at
+`lcModC env`) and track D's frame and liveness arms (RawInvCLFrameRun.lean,
+RawInvCLFrameCons.lean, RawInvCLRunL.lean, RawInvCLConsArm.lean,
+RawInvCLTen.lean).
 -/
 
 set_option linter.unusedSectionVars false
@@ -171,20 +172,6 @@ def lcModC (env : CallEnv) : LCMod S Map where
   n0 _ _ _ _ := rfl
   n1 _ _ _ _ := rfl
   n2 sup p q goal region := rfl
-  n3 _ _ _ _ := rfl
-  n4 _ _ _ _ := rfl
-  n5 _ _ _ _ _ := rfl
-  n7 _ _ _ _ _ := rfl
-  n10 _ _ _ _ _ _ := rfl
-
-/-- **`runLCM env mono` is a model of the run** (`%2` without a bell: `callLM_none`). -/
-def lcModM (env : CallEnv) (mono : Bool) : LCMod S Map where
-  env := env
-  run := runLCM env mono
-  cons _ _ _ _ _ := rfl
-  n0 _ _ _ _ := rfl
-  n1 _ _ _ _ := rfl
-  n2 sup p q goal region := callLM_none env mono _ _ p q sup goal region
   n3 _ _ _ _ := rfl
   n4 _ _ _ _ := rfl
   n5 _ _ _ _ _ := rfl

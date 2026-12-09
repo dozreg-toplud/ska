@@ -224,10 +224,16 @@ theorem runOKGC_sevenG {lib : Lib} {P : Noun → Prop} {f fb fc : Noun} (M : Min
 
 /-! ## Runs whose need has no entries -/
 
+theorem runMd_n7 (Md : LCMod S Map) (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat) :
+    (Md.run sup (Nomm.n7 p q) goal region : CM Map (NextL S)) =
+      (Md.run (some p) q goal region >>= fun nx => Md.run sup p nx.goal region) := by
+  exact Md.n7 sup p q goal region
+
+/-- `runMd_n7` at `runLC env`. -/
 theorem runLC_n7 (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat) :
     (runLC env sup (Nomm.n7 p q) goal region : CM Map (NextL S)) =
-      (runLC env (some p) q goal region >>= fun nx => runLC env sup p nx.goal region) := by
-  cases goal <;> simp only [runLC]
+      (runLC env (some p) q goal region >>= fun nx => runLC env sup p nx.goal region) :=
+  runMd_n7 (lcModC env) sup p q goal region
 
 /-- A lazy need without entries has no fork and no bond. -/
 theorem eq_ofSure_of_entries {l : Lazy S} (h : entries l = []) : l = ofSure l.sure := by

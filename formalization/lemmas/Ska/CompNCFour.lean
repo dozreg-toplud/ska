@@ -376,23 +376,23 @@ theorem four_runN (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f 
 
 /-- **The last step of a run of `[4 p]`** (not for `%pick`): the run of `p`
 under `%next (lazy-from-reg arg)`. -/
-theorem runLC_n4_last {env : CallEnv} {sup : Option Nomm} {p : Nomm} {goal : CGoalL S} {region : List Nat}
+theorem runMd_n4_last {Md : LCMod S Map} {sup : Option Nomm} {p : Nomm} {goal : CGoalL S} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} (hnp : ∀ z o, goal ≠ CGoalL.pick z o)
-    (h : runLC env sup (Nomm.n4 p) goal region g0 = some (nex, g1)) :
-    ∃ arg o gX, runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region gX = some (nex, g1) := by
+    (h : Md.run sup (Nomm.n4 p) goal region g0 = some (nex, g1)) :
+    ∃ arg o gX, Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region gX = some (nex, g1) := by
   cases goal with
   | done =>
-    have e4 : (runLC env sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
+    have e4 : (Md.run sup (Nomm.n4 p) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) = (do
         let pro ← re
         let arg ← re
         let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
-        runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-      conv => lhs; unfold runLC
+        Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
+      exact (Md.n4 _ _ _ _).trans rfl
     rw [e4] at h
     simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
     exact ⟨_, _, _, h⟩
   | next laz th =>
-    have e4 : (runLC env sup (Nomm.n4 p) (CGoalL.next laz th) region : CM Map (NextL S)) = (do
+    have e4 : (Md.run sup (Nomm.n4 p) (CGoalL.next laz th) region : CM Map (NextL S)) = (do
         let a ← collapseLazyAtomL ⟨laz, th⟩
         let (pro, th') ← (match a with
           | some x => pure x
@@ -401,15 +401,21 @@ theorem runLC_n4_last {env : CallEnv} {sup : Option Nomm} {p : Nomm} {goal : CGo
               if th.args = [] then pure (r, th.there) else fun _ => Option.none : CM Map (Nat × Nat))
         let arg ← re
         let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
-        runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-      conv => lhs; unfold runLC
-      rfl
+        Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
+      exact (Md.n4 _ _ _ _).trans rfl
     rw [e4] at h
     obtain ⟨a, g2, _, h⟩ := bind_some h
     obtain ⟨_, g3, _, h⟩ := bind_some h
     simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
     exact ⟨_, _, _, h⟩
   | pick z o => exact absurd rfl (hnp z o)
+
+/-- `runMd_n4_last` at `runLC env`. -/
+theorem runLC_n4_last {env : CallEnv} {sup : Option Nomm} {p : Nomm} {goal : CGoalL S} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} (hnp : ∀ z o, goal ≠ CGoalL.pick z o)
+    (h : runLC env sup (Nomm.n4 p) goal region g0 = some (nex, g1)) :
+    ∃ arg o gX, runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region gX = some (nex, g1) :=
+  runMd_n4_last (Md := lcModC env) hnp h
 
 /-- **`[4 p]` with an operand meeting `UOKC` meets `OKCN`** for a formula
 with `MinkC4`. -/

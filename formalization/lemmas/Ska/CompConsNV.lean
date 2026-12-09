@@ -7,11 +7,13 @@ import lemmas.Ska.CompConsN
 README Gaps 12.2 (seventh session).
 
 * `AgreeU.part`: `AgreeP.part` with the blocks unproxied.
-* `binaryNV_ok`: `binaryN_ok` with `RunOKNV` parts and `AgreeU`, for a
-  fork-free `%next`.  The copy block mentions only the two sure needs'
-  registers (no keys of `cond`, `ncond`) and fresh ones, so unproxying
-  leaves it alone (`keepsA_copy` with the predicate "no key of `cond`",
-  `keeps_copy`); the blocks before the two runs by hypothesis (`hfix`).
+* `SemGV`, `RunOKGV` (`RunOKNV` for any goal), `RunOKGV.toNV`.
+* `binaryGV_ok`: `binaryN_ok` with `RunOKNV` parts and `AgreeU`, for any
+  goal; `binaryNV_ok` is it at a fork-free `%next`.  The copy block
+  mentions only the two sure needs' registers (no keys of `cond`, `ncond`)
+  and fresh ones, so unproxying leaves it alone (`keepsA_copy` with the
+  predicate "no key of `cond`", `keeps_copy`); the blocks before the two
+  runs by hypothesis (`hfix`).
 * `consNV_body`, `okNV_cons`: cons under a fork-free `%next` with parts
   that meet `OKNV` (`consN_body` with `OKNV` parts).  The `%con` block of
   `+split` meets `hfix` (`keepsA_split`, `keeps_split`).
@@ -43,34 +45,72 @@ theorem AgreeU.part {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {
   obtain ⟨A, th, h1, h2, h3⟩ := ag.2 e (hmem e he)
   exact ⟨A, th, by rw [← eb.2.2.2 _ (hlab e he)]; exact h1, h2, h3.mono eb.1⟩
 
-/-- **Two operands whose runs may make proxies, under a fork-free `%next`**
-(`binaryN_ok` with `RunOKNV` parts).  The parts' `sem` are taken at the
-whole run's later `cond` through `CondFresh.get_lt`; the copy block mentions
+/-! ## Two operands for any goal -/
+
+/-- **The `sem` of `RunOKG` against every later `cond`.** -/
+def SemGV (lib : Lib) (nm : Nomm) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) : Prop :=
+  ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
+    ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s0 s : Noun),
+    AgreeU lib O c gul st t cf ned g0 g1 nex.laz s0 s → (∀ r, NMem ned r → g1.re ≤ r) →
+    ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
+    GoalSem lib O c gul st (fun r => (r < g0.re ∨ NMem ned r) ∧ ¬ GMem goal r) regs t nex.th goal (pureEval nm s)
+
+/-- **`RunOKG` for a run that may make proxies and composes** (`RunOKNV`
+for any goal): `cond` grows by fresh proxies, the result's needs are no keys
+of the final `cond`, and the `sem` is taken against every later `cond`. -/
+structure RunOKGV (lib : Lib) (nm : Nomm) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) : Prop where
+  ext : Ext g0 g1
+  grow : GrowU g0 g1
+  cfr : CondFresh g0 g1
+  lo : 1 ≤ nex.th.there
+  hi : nex.th.there < g1.bo
+  ent : Entry g1 goal nex.th
+  regs : ∀ r, NMem nex.laz.sure.ned r → GMem goal r ∨ (g0.re ≤ r ∧ r < g1.re)
+  dist : Distinct nex.laz.sure.ned
+  eregs : ∀ e ∈ entries nex.laz, Distinct e.2.sure.ned ∧ ∀ r, NMem e.2.sure.ned r → g0.re ≤ r ∧ r < g1.re
+  labs : ∀ e ∈ entries nex.laz, g0.bo ≤ e.1 ∧ e.1 < nex.th.there ∧
+    ∃ th, HoonMap.get g1.blocks e.1 = some ⟨[], [], Termin.hop th⟩
+  nodup : ((entries nex.laz).map Prod.fst).Nodup
+  size : (entries nex.laz).length ≤ 2 * sixCount nm
+  nec : ∀ s, ¬ FitsS nex.laz.sure s → pureEval nm s = none ∨ ∃ p, pureEval nm s = some p ∧ GNot goal p
+  ncond : ∀ r, NMem nex.laz.sure.ned r → HoonMap.get g1.cond r = Option.none
+  econd : ∀ e ∈ entries nex.laz, ∀ r, NMem e.2.sure.ned r → HoonMap.get g1.cond r = Option.none
+  sem : SemGV lib nm goal g0 g1 nex
+
+theorem RunOKGV.toNV {lib : Lib} {nm : Nomm} {sur : Sure S} {th : Jmp} {g0 g1 : Gen Map} {nex : NextL S}
+    (h : RunOKGV (Map := Map) lib nm (CGoal.next sur th) g0 g1 nex) : RunOKNV (Map := Map) lib nm sur th g0 g1 nex :=
+  ⟨h.ext, h.grow, h.cfr, h.lo, h.hi, h.ent, h.regs, h.dist, h.eregs, h.labs, h.nodup, h.size, h.nec, h.ncond,
+    h.econd, h.sem⟩
+
+/-- **Two operands whose runs may make proxies, for any goal**
+(`binaryN_ok` with `RunOKNV` parts, for any goal, as `binaryN_ok` is).  The
+parts' `sem` are taken at the whole run's later `cond` through
+`CondFresh.get_lt`; the copy block mentions
 only the two sure needs' registers (no keys, `ncond`) and fresh ones
 (`keepsA_copy` with the predicate "no key of `cond`", `keeps_copy`), so
 unproxying leaves it alone; the blocks before the two runs are left alone by
 hypothesis (`hfix`), which `+split` meets. -/
-theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g' g1 g2 g3 : Gen Map}
+theorem binaryGV_ok {lib : Lib} {nm p q : Nomm} {goal : CGoal S} {g0 g' g1 g2 g3 : Gen Map}
     {lp lq : Sure S} {o : Nat} {nexq nexp nex : NextL S} {f : Noun → Noun → Option Noun}
     (hev : ∀ s, pureEval nm s = (pureEval p s).bind fun x => (pureEval q s).bind fun y => f x y)
-    (hg : GoalOK g0 (CGoal.next sur th)) (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond)
+    (hg : GoalOK g0 goal) (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond)
     (hcb : CondBelow g0)
-    (hlp : ∀ r, NMem lp.ned r → GMem (CGoal.next sur th) r ∨ (g0.re ≤ r ∧ r < g'.re))
-    (hlq : ∀ r, NMem lq.ned r → GMem (CGoal.next sur th) r ∨ (g0.re ≤ r ∧ r < g'.re))
+    (hlp : ∀ r, NMem lp.ned r → GMem goal r ∨ (g0.re ≤ r ∧ r < g'.re))
+    (hlq : ∀ r, NMem lq.ned r → GMem goal r ∨ (g0.re ≤ r ∧ r < g'.re))
     (hpq : ∀ r, NMem lp.ned r → ¬ NMem lq.ned r)
     (hq : RunOKNV (Map := Map) lib q lq (jmp0 o) g' g1 nexq)
     (hp : RunOKNV (Map := Map) lib p lp nexq.th g1 g2 nexp)
     (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
     (hc : copyL nexp nexq.laz g2 = some (nex, g3))
     (hu : UpBelow g0) (d0 : g0.drop = false) (hsz : sixCount p + sixCount q ≤ sixCount nm)
-    (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → f x y = none ∨ ∃ v, f x y = some v ∧ GNot (CGoal.next sur th) v)
+    (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → f x y = none ∨ ∃ v, f x y = some v ∧ GNot goal v)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
     (hblk : ∀ (c : Straight Map), Agree c g0 g' →
       ∀ (σ : Type) (O : Oracle σ) st regs t gul x y, FitsS lp x → FitsS lq y → HoldsN lp.ned regs x →
         HoldsN lq.ned regs y →
-          GoalSem lib O c gul st (Keep g0 g' (CGoal.next sur th)) regs t (jmp0 o) (CGoal.next sur th) (f x y)) :
-    RunOKNV (Map := Map) lib nm sur th g0 g3 nex := by
+          GoalSem lib O c gul st (Keep g0 g' goal) regs t (jmp0 o) goal (f x y)) :
+    RunOKGV (Map := Map) lib nm goal g0 g3 nex := by
   -- the labels of the two runs are apart
   have lq' : ∀ e ∈ entries nexq.laz, g'.bo ≤ e.1 ∧ e.1 < g1.bo := fun e he =>
     ⟨(hq.labs e he).1, Nat.lt_trans (hq.labs e he).2.1 hq.hi⟩
@@ -87,7 +127,10 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
   have kc3 := (kc_copyL _ _).keep _ _ _ hc
   obtain ⟨n, hcp, rfl⟩ := copyL_apart_some apF apB hc
   obtain ⟨EC, eth, bo3, CM, CS⟩ := copy_ok hcp
-  have gm : ∀ r, GMem (CGoal.next sur th) r → r < g0.re := fun r hr => hg.2 r hr
+  have gm : ∀ r, GMem goal r → r < g0.re := fun r hr => by
+    cases goal with
+    | next laz th => exact hg.2 r hr
+    | _ => exact hr.elim
   have lpl : ∀ r, NMem lp.ned r → r < g'.re := fun r hr => by
     rcases hlp r hr with h | ⟨_, h⟩
     · exact Nat.lt_of_lt_of_le (gm r h) hpre.1
@@ -122,7 +165,7 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
       · have := lowQ r h; omega
   obtain ⟨CD, CF, CB⟩ := CS P
   have d2 : g2.drop = false := hp.ext.2.2.1.trans (hq.ext.2.2.1.trans (hpre.2.2.1.trans d0))
-  have Dc := copy_down (goal := CGoal.next sur th) hcp hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
+  have Dc := copy_down (goal := goal) hcp hp.lo hp.hi d2 (Nat.le_trans hp.lo (Nat.le_of_lt hp.hi))
   have u2 : UpBelow g2 := (hgr.trans (hq.grow.trans hp.grow)).up hu
   have Eq3 : Ext g1 g3 := hp.ext.trans EC
   have E'3 : Ext g' g3 := hq.ext.trans Eq3
@@ -269,7 +312,7 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
       rw [ag.1 k h0 (by omega) (fun hm => by have := labN k hm; omega), E'3.2.2.2 k h1]
       exact hfix cf hcf0 k h0 h1
     -- the kept registers
-    have keep1 : ∀ r, (r < g0.re ∨ NMem ned r) → ¬ GMem (CGoal.next sur th) r →
+    have keep1 : ∀ r, (r < g0.re ∨ NMem ned r) → ¬ GMem goal r →
         SkaModel.read r R1 = SkaModel.read r regs := by
       intro r k1 k2
       refine u1 r (fun hm => ?_) (fun hm => ?_)
@@ -295,7 +338,7 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
     cases ep : pureEval p s with
     | none =>
       rw [ep] at Hp
-      exact goalSem_crash (CGoal.next sur th) (by rw [eth] at e1 ⊢; exact e1.trans Hp)
+      exact goalSem_crash goal (by rw [eth] at e1 ⊢; exact e1.trans Hp)
     | some x =>
       rw [ep] at Hp
       simp only [Option.bind_some]
@@ -321,7 +364,7 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
         cases eq : pureEval q s with
         | none =>
           rw [eq] at Hq
-          exact goalSem_crash (CGoal.next sur th) (by rw [eth] at e1 ⊢; exact e1.trans (e2.trans Hq))
+          exact goalSem_crash goal (by rw [eth] at e1 ⊢; exact e1.trans (e2.trans Hq))
         | some y =>
           rw [eq] at Hq
           simp only [Option.bind_some]
@@ -351,10 +394,36 @@ theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g'
               (by rw [eth] at e1 ⊢; exact e1.trans (e2.trans (Hq.2 fy)))
       · have hc2 := Hp.2 fx
         cases eq : pureEval q s with
-        | none => exact goalSem_crash (CGoal.next sur th) (by rw [eth] at e1 ⊢; exact e1.trans hc2)
+        | none => exact goalSem_crash goal (by rw [eth] at e1 ⊢; exact e1.trans hc2)
         | some y =>
           simp only [Option.bind_some]
           exact goalSem_crash_or (hnot x y (Or.inl fx)) (by rw [eth] at e1 ⊢; exact e1.trans hc2)
+
+/-- **Two operands whose runs may make proxies, under a fork-free `%next`**
+(`binaryN_ok` with `RunOKNV` parts): `binaryGV_ok` at that goal. -/
+theorem binaryNV_ok {lib : Lib} {nm p q : Nomm} {sur : Sure S} {th : Jmp} {g0 g' g1 g2 g3 : Gen Map}
+    {lp lq : Sure S} {o : Nat} {nexq nexp nex : NextL S} {f : Noun → Noun → Option Noun}
+    (hev : ∀ s, pureEval nm s = (pureEval p s).bind fun x => (pureEval q s).bind fun y => f x y)
+    (hg : GoalOK g0 (CGoal.next sur th)) (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond)
+    (hcb : CondBelow g0)
+    (hlp : ∀ r, NMem lp.ned r → GMem (CGoal.next sur th) r ∨ (g0.re ≤ r ∧ r < g'.re))
+    (hlq : ∀ r, NMem lq.ned r → GMem (CGoal.next sur th) r ∨ (g0.re ≤ r ∧ r < g'.re))
+    (hpq : ∀ r, NMem lp.ned r → ¬ NMem lq.ned r)
+    (hq : RunOKNV (Map := Map) lib q lq (jmp0 o) g' g1 nexq)
+    (hp : RunOKNV (Map := Map) lib p lp nexq.th g1 g2 nexp)
+    (cq : Clean nexq.laz.sure.ned) (cp : Clean nexp.laz.sure.ned)
+    (hc : copyL nexp nexq.laz g2 = some (nex, g3))
+    (hu : UpBelow g0) (d0 : g0.drop = false) (hsz : sixCount p + sixCount q ≤ sixCount nm)
+    (hnot : ∀ x y, ¬ FitsS lp x ∨ ¬ FitsS lq y → f x y = none ∨ ∃ v, f x y = some v ∧ GNot (CGoal.next sur th) v)
+    (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+      ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
+    (hblk : ∀ (c : Straight Map), Agree c g0 g' →
+      ∀ (σ : Type) (O : Oracle σ) st regs t gul x y, FitsS lp x → FitsS lq y → HoldsN lp.ned regs x →
+        HoldsN lq.ned regs y →
+          GoalSem lib O c gul st (Keep g0 g' (CGoal.next sur th)) regs t (jmp0 o) (CGoal.next sur th) (f x y)) :
+    RunOKNV (Map := Map) lib nm sur th g0 g3 nex :=
+  (binaryGV_ok hev hg hpre hgr hcnd hcb hlp hlq hpq hq
+    hp cq cp hc hu d0 hsz hnot hfix hblk).toNV
 
 /-- **Cons for a fork-free `%next` with parts that may make proxies**, the
 body after the goal is `%next` (`consN_body` with `OKNV` parts).  The tail

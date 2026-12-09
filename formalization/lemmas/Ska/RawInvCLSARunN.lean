@@ -18,6 +18,11 @@ at `mono` false.
   `mono` false).
 * **`topSAR_plainDF`**: `TopSAR` (the `runLC` form of `RawInvCLTopN.lean`) on
   `PlainD`.
+* **`sarRun_plainOf`**: `HRS (runLC env sup nm)` on `PlainN` (`sarRunMb` at
+  `mono` false, `runLCM_false`); **`topSAR_plain_of`** (`topSAR_plainDF`),
+  **`topSAU_plain_of`**, **`topSAR_plainW`**, **`topSAU_plainW`**: the open
+  facts `TopSAR` (`RawInvCLTopN.lean`) and `TopSAU` (`RawInvCLTopU.lean`) on
+  `PlainN`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -114,14 +119,29 @@ theorem kxs_callL (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Li
 
 /-! ## The induction -/
 
+/-- **The direct call with `mono` `|`, for `runLCM env false`** (`kxs_callL`
+through `callLM_false`): the hypothesis `hdm` of `sarRunMb` at `mono` false. -/
+theorem kxs_hdm (St : SarSteps S Map) (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (hp : HRS (Map := Map) (runLCM (S := S) env false sup p)) (hq : HRS (Map := Map) (runLCM (S := S) env false sup q)) :
+    HRS (Map := Map) (runLCM (S := S) env false sup (Nomm.n2 p q (some (b, key)))) := fun goal region => by
+  unfold runLCM
+  rw [callLM_false]
+  exact kxs_callL St env p q sup b key hp hq goal region
+
 /-- **Single assignment at run level with direct calls, `mono` `|`**: `HRS`
 of every run of `runLCM env false` on `PlainD`. -/
 theorem sarRunF_plainD (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRS (Map := Map) (runLCM (S := S) env false sup nm) :=
-  sarRunMb env false ksd_steps fun sup p q b key hp hq goal region => by
-    unfold runLCM
-    rw [callLM_false]
-    exact kxs_callL ksd_steps env p q sup b key hp hq goal region
+  sarRunMb env false ksd_steps (kxs_hdm ksd_steps env)
+
+/-- **Single assignment at run level on `PlainN`** (`runLC env`): `sarRunMb`
+at `mono` false (`runLCM_false`, `plainN_plainD`). -/
+theorem sarRun_plainOf (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm),
+    HRS (Map := Map) (runLC (S := S) env sup nm) := fun nm h sup => by
+  have e : runLC (S := S) (Map := Map) env sup nm = runLCM env false sup nm :=
+    funext fun goal => funext fun region => (runLCM_false env nm sup goal region).symm
+  rw [e]
+  exact sarRunMb env false St (kxs_hdm St env) nm (plainN_plainD nm h) sup
 
 /-- **`TopSAR` on `PlainD`** (the n-ary top run, `runLC`). -/
 theorem topSAR_plainDF {env : CallEnv} {nm : Nomm} (hp : PlainD nm) : TopSAR S Map env nm := by
@@ -136,6 +156,39 @@ theorem topSAR_plainDF {env : CallEnv} {nm : Nomm} (hp : PlainD nm) : TopSAR S M
   rw [sarDc_gen0] at h1
   simp only [sarG, List.count_nil] at h1
   omega
+
+/-! ## The top on `PlainN` -/
+
+/-- **`TopSAR` on `PlainN`** (`topSAR_plainDF`, `plainN_plainD`). -/
+theorem topSAR_plain_of (St : SarSteps S Map) {env : CallEnv} {nm : Nomm} (hp : PlainN nm) :
+    TopSAR S Map env nm :=
+  topSAR_plainDF (plainN_plainD nm hp)
+
+/-- **`TopSAU` on `PlainN`**, from the walks' counts. -/
+theorem topSAU_plain_of (St : SarSteps S Map) {env : CallEnv} {nm : Nomm} (hp : PlainN nm) :
+    TopSAU S Map env nm := by
+  unfold TopSAU
+  intro nex g1 g2 o sub h hk
+  have R := sarRun_plainOf env St nm hp Option.none CGoalL.done []
+  obtain ⟨-, -, F1, -⟩ := R.ht.run gen0 nex g1 ats_gen0 ⟨trivial, trivial⟩ h
+  obtain ⟨s1, l1, c1⟩ := R.sc gen0 nex g1 ats_gen0 ⟨trivial, trivial⟩ sarSt_gen0 h
+  obtain ⟨s2, l2, c2⟩ := St.kerf nex (fresh_args F1) g1 (o, sub) g2 s1 hk
+  refine sar_sab s2 fun y => ?_
+  have := c1 y
+  have := c2 y
+  have := fr_add l1 l2 y
+  have := fr_le_one (gen0 : Comp.Gen Map).re g2.re y
+  rw [sarDc_gen0] at *
+  simp only [sarG, List.count_nil] at *
+  omega
+
+/-- **`TopSAR` on `PlainN`** from the five open walk counts. -/
+theorem topSAR_plainW (W : SarStepsW S Map) {env : CallEnv} {nm : Nomm} (hp : PlainN nm) : TopSAR S Map env nm :=
+  topSAR_plain_of (sarSteps_of W) hp
+
+/-- **`TopSAU` on `PlainN`** from the five open walk counts. -/
+theorem topSAU_plainW (W : SarStepsW S Map) {env : CallEnv} {nm : Nomm} (hp : PlainN nm) : TopSAU S Map env nm :=
+  topSAU_plain_of (sarSteps_of W) hp
 
 end Raw
 end SkaModel

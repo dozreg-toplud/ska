@@ -5,7 +5,7 @@ import lemmas.Ska.CompHintLOKS
 
 Written by `tools/gen/lokh.py` from `CompDirectMLS.lean` (the instances by
 `tools/gen/loksm.py`, for `runLCM env true`, of track C's lemmas over any
-model, CompLSR.lean); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
+model, `XMd`); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
 `lcModMH` (the run as a model, `LCMod`) and the instances, at it, of `LOKSF`, `JNewLS`, `JNewLSF`, the equations of the cases of the run they unfold, and the constructors of `[7 p q]`, `[4 p]`, `[3 p]`, `[5 p q]`, the indirect call and the `DoneOK` lemmas at the top.
 -/
 

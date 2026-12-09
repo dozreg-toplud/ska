@@ -3,7 +3,7 @@
 instances, for the run with hints (`runLCH env snd true`, CompRunLCH.lean),
 of the generated `LOKSM` constructors (CompDirectMLS.lean,
 CompDirectMLSCons.lean, themselves instances by tools/gen/loksm.py of the
-constructors over any model, CompLSR.lean), from their text.  README Gaps
+constructors over any model, `XMd`), from their text.  README Gaps
 24.12.
 
 Run from formalization/:  python3 tools/gen/lokh.py
@@ -127,7 +127,7 @@ for k, t in enumerate(texts):
 
 Written by `tools/gen/lokh.py` from `{SRC[k].split('/')[-1]}` (the instances by
 `tools/gen/loksm.py`, for `runLCM env true`, of track C's lemmas over any
-model, CompLSR.lean); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
+model, `XMd`); do not edit by hand.  For the run with hints `runLCH env snd true` (README Gaps 24.12):
 {doc}.
 -/
 

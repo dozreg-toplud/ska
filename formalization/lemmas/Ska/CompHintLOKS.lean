@@ -26,7 +26,7 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`LOKSM` for the run with hints** (`runLCH env snd true`): `LOKSR` (CompLSR.lean) at that run. -/
+/-- **`LOKSM` for the run with hints** (`runLCH env snd true`): `LOKSR` (CompConsLS.lean) at that run. -/
 abbrev LOKSH (snd : Nomm → NeedOrd → Bool) (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop)
     (f : Noun) (nm : Nomm) : Prop :=
   LOKSR (S := S) (Map := Map) x lib N (runLCH env snd true) P f nm
