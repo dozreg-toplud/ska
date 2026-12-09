@@ -1,3 +1,4 @@
+import lemmas.Ska.CompLCMod
 import lemmas.Ska.RawInvCLFrameCons
 import lemmas.Ska.RawInvCLFrameCol
 
@@ -12,7 +13,9 @@ with no precondition: **`frameRun_plain`**.  The arms: `frameRun_n0`
 `frame_tail`), `frameRun_n5` (its `o` block, then `frame_chain`),
 `frameRun_n7` (`frX_sub`), and those of `RawInvCLFrameCons.lean`
 (`frameRun_cons`, `frameRun_n10`) and `RawInvCLFrameCall.lean`
-(`frameRun_n2`).
+(`frameRun_n2`).  The arms other than `frameRun_n2` are over any model of the
+run (`LCMod`, `CompLCMod.lean`): `frameRun_plain` takes them at `lcModC env`,
+`frameRunM_plainD` and `frameRunF_plainD` at `lcModM env true` / `false`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -45,10 +48,10 @@ theorem DF.none {Q : Nat → Prop} {g g' : Comp.Gen Map} (h : DF (fun _ => False
 /-! ## `%0` and `%1` -/
 
 /-- **The frame of `%0`.** -/
-theorem frameRun_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n0 ax)) := by
+theorem frameRun_n0 (Md : LCMod S Map) (sup : Option Nomm) (ax : Nat) :
+    FrameRun (Md.run sup (Nomm.n0 ax)) := by
   intro goal region g0 g1 nex h
-  simp only [runLC] at h
+  simp only [Md.n0] at h
   split at h
   · obtain ⟨d, n⟩ := frame_bombL h
     exact ⟨d.none, fun y hy => (n y hy).elim⟩
@@ -71,12 +74,12 @@ theorem frameRun_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) :
       exact (⟨e, he, hn y hm⟩ : GRegL (CGoalL.next nx.laz nx.th) y)
 
 /-- **The frame of `%1`.** -/
-theorem frameRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n1 k)) := by
+theorem frameRun_n1 (Md : LCMod S Map) (sup : Option Nomm) (k : Noun) :
+    FrameRun (Md.run sup (Nomm.n1 k)) := by
   intro goal region g0 g1 nex h
   cases goal with
   | done =>
-    simp only [runLC] at h
+    simp only [Md.n1] at h
     obtain ⟨r, ga, ha, h⟩ := bind_some h
     obtain ⟨da, rfl, -⟩ := df_re (Q := FG g0 (CGoalL.done : CGoalL S)) ha
     obtain ⟨o, gb, hb, h⟩ := bind_some h
@@ -86,7 +89,7 @@ theorem frameRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
     obtain ⟨rfl, rfl⟩ := h
     exact frX_of (da.trans db) fun y hy => (lReg_bunt hy).elim
   | pick z o =>
-    simp only [runLC] at h
+    simp only [Md.n1] at h
     split at h
     · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -98,7 +101,7 @@ theorem frameRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
       · obtain ⟨d, n⟩ := frame_bombL h
         exact ⟨d.none, fun y hy => (n y hy).elim⟩
   | next laz th =>
-    simp only [runLC] at h
+    simp only [Md.n1] at h
     obtain ⟨o, ga, ha, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -110,24 +113,24 @@ theorem frameRun_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) :
 /-! ## `%3` and `%4` -/
 
 /-- **The frame of `%3`.** -/
-theorem frameRun_n3 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (hp : FrameRun (runLC (S := S) (Map := Map) env sup p)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n3 p)) := by
+theorem frameRun_n3 (Md : LCMod S Map) (sup : Option Nomm) {p : Nomm}
+    (hp : FrameRun (Md.run sup p)) :
+    FrameRun (Md.run sup (Nomm.n3 p)) := by
   intro goal region g0 g1 nex h
   cases goal with
   | pick z o =>
-    simp only [runLC] at h
+    simp only [Md.n3] at h
     obtain ⟨r, ga, ha, h⟩ := bind_some h
     obtain ⟨oc, gb, hb, h⟩ := bind_some h
     exact frame_tail hp (DF.refl _ _) ha (fun _ => blobWr_nil _ _) hb h
   | done =>
-    simp only [runLC] at h
+    simp only [Md.n3] at h
     obtain ⟨⟨o0, o1⟩, ga, ha, h⟩ := bind_some h
     obtain ⟨r, gb, hb, h⟩ := bind_some h
     obtain ⟨oc, gc, hc, h⟩ := bind_some h
     exact frame_tail hp ((frame_doneBlocks ha).mono fun _ e => Or.inl e) hb (fun _ => blobWr_nil _ _) hc h
   | next laz th =>
-    simp only [runLC] at h
+    simp only [Md.n3] at h
     by_cases hn : noneEquivalentL laz = true
     · rw [if_pos hn] at h; exact hp _ _ _ _ _ h
     · rw [if_neg hn] at h
@@ -153,13 +156,13 @@ theorem frameRun_n3 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
         · exact Or.inl (by omega)
 
 /-- **The frame of `%4`.** -/
-theorem frameRun_n4 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
-    (hp : FrameRun (runLC (S := S) (Map := Map) env sup p)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n4 p)) := by
+theorem frameRun_n4 (Md : LCMod S Map) (sup : Option Nomm) {p : Nomm}
+    (hp : FrameRun (Md.run sup p)) :
+    FrameRun (Md.run sup (Nomm.n4 p)) := by
   intro goal region g0 g1 nex h
   cases goal with
   | done =>
-    simp only [runLC] at h
+    simp only [Md.n4] at h
     obtain ⟨pro, ga, ha, h⟩ := bind_some h
     obtain ⟨da, rfl, ea⟩ := df_re (Q := FG g0 (CGoalL.done : CGoalL S)) ha
     obtain ⟨arg, gb, hb, h⟩ := bind_some h
@@ -167,7 +170,7 @@ theorem frameRun_n4 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
     exact frame_tail hp da hb (fun _ => Raw.blobWr_one (fun x hx => by
       simp only [poleWr, List.mem_singleton] at hx; exact Or.inl (Nat.le_of_eq hx.symm)) _) hc h
   | pick z o =>
-    simp only [runLC] at h
+    simp only [Md.n4] at h
     obtain ⟨pro, ga, ha, h⟩ := bind_some h
     obtain ⟨da, rfl, ea⟩ := df_re (Q := FG g0 (CGoalL.pick z o : CGoalL S)) ha
     obtain ⟨arg, gb, hb, h⟩ := bind_some h
@@ -175,7 +178,7 @@ theorem frameRun_n4 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
     exact frame_tail hp da hb (fun _ => Raw.blobWr_one (fun x hx => by
       simp only [poleWr, List.mem_singleton] at hx; exact Or.inl (Nat.le_of_eq hx.symm)) _) hc h
   | next laz th =>
-    simp only [runLC] at h
+    simp only [Md.n4] at h
     obtain ⟨a, ga, ha, h⟩ := bind_some h
     obtain ⟨dA, rA⟩ := frame_collapseL ha
     have hS : ∀ y, (g0.re ≤ y ∨ LReg laz y) → FG g0 (CGoalL.next laz th) y := fun y hy => by
@@ -206,11 +209,11 @@ theorem frameRun_n4 (env : CallEnv) (sup : Option Nomm) {p : Nomm}
 /-! ## `%5` and `%7` -/
 
 /-- **The frame of `%5`.** -/
-theorem frameRun_n5 (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hp : FrameRun (runLC (S := S) (Map := Map) env sup p)) (hq : FrameRun (runLC (S := S) (Map := Map) env sup q)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n5 p q)) := by
+theorem frameRun_n5 (Md : LCMod S Map) (sup : Option Nomm) {p q : Nomm}
+    (hp : FrameRun (Md.run sup p)) (hq : FrameRun (Md.run sup q)) :
+    FrameRun (Md.run sup (Nomm.n5 p q)) := by
   intro goal region g0 g1 nex h
-  simp only [runLC] at h
+  simp only [Md.n5] at h
   obtain ⟨rp, ga, ha, h⟩ := bind_some h
   obtain ⟨da, rfl, ea⟩ := df_re (Q := FG g0 goal) ha
   obtain ⟨rq, gb, hb, h⟩ := bind_some h
@@ -259,11 +262,11 @@ theorem frameRun_n5 (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
   exact frX_of ((da.trans db).trans (P.trans dC)) lC
 
 /-- **The frame of `%7`.** -/
-theorem frameRun_n7 (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hq : FrameRun (runLC (S := S) (Map := Map) env (some p) q)) (hp : FrameRun (runLC (S := S) (Map := Map) env sup p)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n7 p q)) := by
+theorem frameRun_n7 (Md : LCMod S Map) (sup : Option Nomm) {p q : Nomm}
+    (hq : FrameRun (Md.run (some p) q)) (hp : FrameRun (Md.run sup p)) :
+    FrameRun (Md.run sup (Nomm.n7 p q)) := by
   intro goal region g0 g1 nex h
-  rw [runLC_n7] at h
+  rw [Md.n7] at h
   obtain ⟨nexq, gq, hrq, hrp⟩ := bind_some h
   have F1 := hq _ _ _ _ _ hrq
   exact frX_sub (frL_iff.mp F1.1) F1.2 (hp _ _ _ _ _ hrp)
@@ -274,18 +277,18 @@ theorem frameRun_n7 (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
 precondition. -/
 theorem frameRun_plain (env : CallEnv) :
     ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm), FrameRun (runLC (S := S) (Map := Map) env sup nm)
-  | Nomm.n0 ax, _, sup => frameRun_n0 env sup ax
-  | Nomm.n1 k, _, sup => frameRun_n1 env sup k
-  | Nomm.n3 p, h, sup => frameRun_n3 env sup (frameRun_plain env p h sup)
-  | Nomm.n4 p, h, sup => frameRun_n4 env sup (frameRun_plain env p h sup)
+  | Nomm.n0 ax, _, sup => frameRun_n0 (lcModC env) sup ax
+  | Nomm.n1 k, _, sup => frameRun_n1 (lcModC env) sup k
+  | Nomm.n3 p, h, sup => frameRun_n3 (lcModC env) sup (frameRun_plain env p h sup)
+  | Nomm.n4 p, h, sup => frameRun_n4 (lcModC env) sup (frameRun_plain env p h sup)
   | Nomm.n5 p q, h, sup =>
-    frameRun_n5 env sup (frameRun_plain env p h.1 sup) (frameRun_plain env q h.2 sup)
+    frameRun_n5 (lcModC env) sup (frameRun_plain env p h.1 sup) (frameRun_plain env q h.2 sup)
   | Nomm.cons p q, h, sup =>
-    frameRun_cons env sup (frameRun_plain env p h.1 sup) (frameRun_plain env q h.2 sup)
+    frameRun_cons (lcModC env) sup (frameRun_plain env p h.1 sup) (frameRun_plain env q h.2 sup)
   | Nomm.n7 p q, h, sup =>
-    frameRun_n7 env sup (frameRun_plain env q h.2 (some p)) (frameRun_plain env p h.1 sup)
+    frameRun_n7 (lcModC env) sup (frameRun_plain env q h.2 (some p)) (frameRun_plain env p h.1 sup)
   | Nomm.n10 _ v q, h, sup =>
-    frameRun_n10 env sup (frameRun_plain env v h.1 sup) (frameRun_plain env q h.2 sup)
+    frameRun_n10 (lcModC env) sup (frameRun_plain env v h.1 sup) (frameRun_plain env q h.2 sup)
   | Nomm.n2 p q Option.none, h, sup =>
     frameRun_n2 env sup (frameRun_plain env p h.1 sup) (frameRun_plain env q h.2 sup)
   | Nomm.n2 _ _ (some _), h, _ => h.elim

@@ -29,7 +29,8 @@ runs of `runLCM env true` on `PlainD` (`PlainN` with direct calls), whose
   `pes` with `csl` and `proPes`), then the loop.
 * `ksd_fol`, `ksd_bin` (a producer, `+past`, run p, `+copy`),
   **`ksd_callDM`**.
-* **`sarRunM_plainD`**: `HRS (runLCM env true sup nm)` on `PlainD`.
+* `sarRunMb`: the induction for `runLCM env mono`, the direct call a hypothesis;
+  **`sarRunM_plainD`**: `HRS (runLCM env true sup nm)` on `PlainD` (at `mono` true).
 * `TopSARM`, `TopSAUM`: `TopSAR`, `TopSAU` with `runLCM env true`;
   **`topSAR_plainD`**, **`topSAU_plainD`**.
 -/
@@ -295,12 +296,16 @@ theorem ksd_callDM (St : SarSteps S Map) (env : CallEnv) {rp rq : CGoalL S → L
 
 /-! ## The induction -/
 
-/-- **Single assignment at run level on `PlainD`** (`runLCM env true`), from the walks' counts. -/
-theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
-    HRS (Map := Map) (runLCM (S := S) env true sup nm)
+/-- **Single assignment at run level on `PlainD`** for `runLCM env mono`, from the walks' counts and
+that of the direct call (`hdm`: `ksd_callDM` for `mono` true, `kxs_callL` for `mono` false). -/
+theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
+    (hdm : ∀ (sup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun),
+      HRS (Map := Map) (runLCM (S := S) env mono sup p) → HRS (Map := Map) (runLCM (S := S) env mono sup q) →
+      HRS (Map := Map) (runLCM (S := S) env mono sup (Nomm.n2 p q (some (b, key))))) :
+    ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm), HRS (Map := Map) (runLCM (S := S) env mono sup nm)
   | Nomm.cons p q, h, sup, goal, region => by
-    have ihp := ksd_run env St p h.1 sup
-    have ihq := ksd_run env St q h.2 sup
+    have ihp := sarRunMb env mono St hdm p h.1 sup
+    have ihq := sarRunMb env mono St hdm q h.2 sup
     unfold runLCM
     refine HC.bind' (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => GFL goal' g ∧ LG goal' g)
       (r1 := sarG) ?_ fun goal' => ?_
@@ -355,7 +360,7 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
       exact HC.bind' (HC.ofC (HT.weak (ht_medeL _ _ _) fun _ h => h.1) (fun _ h => fresh_args h.1) (St.mede _ _ _))
         fun o => HC.pure' (fun g h => ⟨h, lg_ofSure _ _ _⟩) (fun y => by simp [sarR_ofSure, Sure.bunt, flattenNeed])
   | Nomm.n3 p, h, sup, goal, region => by
-    have ih := ksd_run env St p h sup
+    have ih := sarRunMb env mono St hdm p h sup
     unfold runLCM
     cases goal with
     | pick z o =>
@@ -382,7 +387,7 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
           hcl_tail ih rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)) (by simp) (lazyReg r') _
             (cnt_app_le (by simp [blockDefs, lazyReg, flattenNeed]))
   | Nomm.n4 p, h, sup, goal, region => by
-    have ih := ksd_run env St p h sup
+    have ih := sarRunMb env mono St hdm p h sup
     unfold runLCM
     cases goal with
     | done =>
@@ -412,8 +417,8 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
           hcl_tail ih rfl (js_hop fun g h => h) (stab_fresh _) (by simp [trOp]) (lazyReg arg) _
             (cnt_app_le (by simp [blockDefs, aliasDst, lazyReg, flattenNeed]))
   | Nomm.n5 p q, h, sup, goal, region => by
-    have ihp := ksd_run env St p h.1 sup
-    have ihq := ksd_run env St q h.2 sup
+    have ihp := sarRunMb env mono St hdm p h.1 sup
+    have ihq := sarRunMb env mono St hdm q h.2 sup
     unfold runLCM
     refine HC.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
     refine HC.bind' (hc_re (stab_gfl goal) _) fun rp => HC.bind' (hc_re (stab_gfl goal) _) fun rq =>
@@ -455,11 +460,11 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
           (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
   | Nomm.n7 p q, h, sup, goal, region => by
     unfold runLCM
-    exact HC.bind' (ksd_run env St q h.2 (some p) goal region) fun nex =>
-      HC.weak (ksd_run env St p h.1 sup nex.goal region) fun _ h => h
+    exact HC.bind' (sarRunMb env mono St hdm q h.2 (some p) goal region) fun nex =>
+      HC.weak (sarRunMb env mono St hdm p h.1 sup nex.goal region) fun _ h => h
   | Nomm.n10 a v q, h, sup, goal, region => by
-    have ihv := ksd_run env St v h.1 sup
-    have ihq := ksd_run env St q h.2 sup
+    have ihv := sarRunMb env mono St hdm v h.1 sup
+    have ihq := sarRunMb env mono St hdm q h.2 sup
     unfold runLCM
     refine HC.bind' (hcl_simpleNextL _) fun next => HC.bind' (HC.weak (hcl_intoL St _ _) fun g h => h) fun x => ?_
     rcases x with ⟨don, rec, o⟩
@@ -468,14 +473,14 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
     exact HC.conseq (hcl_bin St env.cod q ihq ihv don nexR.laz nexR.th region) (fun g h => ⟨h.1.1, h.2, h.1.2⟩)
       (fun _ _ h => h) (sar_comm _ _) (fun _ _ => Nat.le_refl _)
   | Nomm.n2 p q info, h, sup, goal, region => by
-    unfold runLCM
     cases info with
     | none =>
+      unfold runLCM
       rw [callLM_none]
-      exact hcl_callL St env p q sup (ksd_run env St p h.1 sup) (ksd_run env St q h.2 sup) goal region
+      exact hcl_callL St env p q sup (sarRunMb env mono St hdm p h.1 sup) (sarRunMb env mono St hdm q h.2 sup) goal region
     | some bk =>
       obtain ⟨b, key⟩ := bk
-      exact ksd_callDM St env p q b key (ksd_run env St p h.1 sup) (ksd_run env St q h.2 sup) goal region
+      exact hdm sup p q b key (sarRunMb env mono St hdm p h.1 sup) (sarRunMb env mono St hdm q h.2 sup) goal region
   | Nomm.n6 _ _ _, h, _, _, _ => h.elim
   | Nomm.n11s _ _ _, h, _, _, _ => h.elim
   | Nomm.n11d _ _ _ _, h, _, _, _ => h.elim
@@ -487,7 +492,9 @@ theorem ksd_run (env : CallEnv) (St : SarSteps S Map) : ∀ (nm : Nomm), PlainD 
 of `runLCM env true` on `PlainD`. -/
 theorem sarRunM_plainD (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRS (Map := Map) (runLCM (S := S) env true sup nm) :=
-  ksd_run env ksd_steps
+  sarRunMb env true ksd_steps fun sup p q b key hp hq goal region => by
+    unfold runLCM
+    exact ksd_callDM ksd_steps env p q b key hp hq goal region
 
 /-! ## The top -/
 

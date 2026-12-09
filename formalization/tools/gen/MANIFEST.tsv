@@ -32,6 +32,7 @@ leap	python3 tools/gen/leap.py lemmas/Compiler/CompLeapN.lean	lemmas/Compiler/Co
 lokh	python3 tools/gen/lokh.py	lemmas/Ska/CompHintLS.lean,lemmas/Ska/CompHintLSCons.lean,lemmas/Ska/CompHintLSDirect.lean	
 lokhu	python3 tools/gen/lokhu.py	lemmas/Ska/CompHintLSU.lean	
 loks1	python3 tools/gen/loks1.py	lemmas/Ska/CompSixNxGoal.lean	
+lokr	python3 tools/gen/lokr.py	lemmas/Ska/CompLCMod.lean,lemmas/Ska/CompLSR.lean	
 loksm	python3 tools/gen/loksm.py	lemmas/Ska/CompDirectMLS.lean,lemmas/Ska/CompDirectMLSCons.lean,lemmas/Ska/CompNaryTopDN.lean,lemmas/Ska/CompNaryTopSixE.lean,lemmas/Ska/CompNaryTopSixM.lean,lemmas/Ska/CompNaryTopSixN.lean	
 loopcut	python3 tools/gen/loopcut.py lemmas/Compiler/PokeLinkLoopCut.lean	lemmas/Compiler/PokeLinkLoopCut.lean	
 meetsure	python3 tools/gen/meetsure.py $OUT		meetsure.lean=>lemmas/Compiler/CompMeetSure.lean
