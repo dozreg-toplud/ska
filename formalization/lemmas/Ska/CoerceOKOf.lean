@@ -37,6 +37,10 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonS
 
 /-! ## `sure-loop` -/
 
+/-- The steps that grow `re` and `bo` have the laws of the need loops (track M31). -/
+theorem rb_quietSteps : QuietSteps (Map := Map) fun _ _ m => RB m :=
+  ⟨⟨fun a => rb_pure a, fun hm hf => rb_bind hm hf, kum_crashM⟩, rb_re, fun ops _ => rb_addOps _ ops⟩
+
 section Sure
 variable {I : GenSf Map → Prop} {T : Need → Prop}
   (hlift : ∀ {α : Type} (m : CM Map α), RB (Map := Map) m → KCS I (liftS m))
@@ -46,46 +50,14 @@ variable {I : GenSf Map → Prop} {T : Need → Prop}
 include hlift hask hsub hpath
 
 theorem kcsT_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) (ht : T tgt) :
-    KCS I (sureNoneS o up tgt : CMS Map Unit) := by
-  unfold sureNoneS
-  refine KCS.ite' _ (KCS.pure' _) ?_
-  split
-  · exact hlift _ kum_crashM
-  · exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ (hpath _ _ ht))
-      (hlift _ (rb_bind (kuc_kernLoop _ _ _) fun _ => rb_addOps _ _))
+    KCS I (sureNoneS o up tgt : CMS Map Unit) :=
+  as_sureNoneS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ rb_quietSteps hpath o up ht
 
 /-- **`sure-loop` keeps an invariant** that lifted steps growing `re` keep and `+soft-ask` keeps at
-a need meeting `T`, from a target meeting `T`. -/
+a need meeting `T`, from a target meeting `T`: `as_sureLoopS` at the guard `T` (track M31). -/
 theorem kcsT_sureLoopS (o : Nat) :
-    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), T tgt → KCS I (sureLoopS o up ned tgt : CMS Map Unit)
-  | up, Need.none, tgt, ht => by
-    unfold sureLoopS
-    exact kcsT_sureNoneS hlift hask hsub hpath o up _ ht
-  | _, Need.this _, tgt, ht => by
-    unfold sureLoopS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ _ ht)
-      (hlift _ (rb_bind (kuc_kernLoop _ _ _) fun _ => rb_addOps _ _))
-  | up, Need.pair p q, tgt, ht => by
-    unfold sureLoopS
-    cases tgt with
-    | pair tp tq =>
-      have h2 := hsub _ ht tp tq (Or.inl rfl)
-      exact KCS.bind' (kcsT_sureLoopS o _ p _ h2.1) fun _ => kcsT_sureLoopS o _ q _ h2.2
-    | none => exact KCS.pure' _
-    | this _ => exact kcsT_sureNoneS hlift hask hsub hpath o up _ ht
-    | both _ _ _ => exact kcsT_sureNoneS hlift hask hsub hpath o up _ ht
-  | _, Need.both _ h t, tgt, ht => by
-    unfold sureLoopS
-    cases tgt with
-    | pair tp tq =>
-      have h2 := hsub _ ht tp tq (Or.inl rfl)
-      exact KCS.bind' (kcsT_sureLoopS o _ h _ h2.1) fun _ => kcsT_sureLoopS o _ t _ h2.2
-    | both d th tt =>
-      have h2 := hsub _ ht th tt (Or.inr ⟨d, rfl⟩)
-      exact KCS.ite' _ (hlift _ kum_crashM) (KCS.bind' (hlift _ (rb_addOps _ _)) fun _ =>
-        KCS.bind' (kcsT_sureLoopS o _ h _ h2.1) fun _ => kcsT_sureLoopS o _ t _ h2.2)
-    | this _ => exact KCS.ite' _ (hlift _ kum_crashM) (hlift _ (rb_addOps _ _))
-    | none => exact KCS.pure' _
+    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), T tgt → KCS I (sureLoopS o up ned tgt : CMS Map Unit) :=
+  as_sureLoopS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ rb_quietSteps hsub hpath o
 
 end Sure
 

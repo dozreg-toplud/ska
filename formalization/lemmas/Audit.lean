@@ -1002,7 +1002,6 @@ open Formalization
 #print axioms Compiler.cr2_ind
 #print axioms Compiler.cr2_tail
 #print axioms Compiler.cr2_kf
-#print axioms Compiler.comp_run_n2
 #print axioms Compiler.comp_run_n4C
 #print axioms Compiler.comp_run_n3C
 #print axioms Compiler.comp_run_n7C

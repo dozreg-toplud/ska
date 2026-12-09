@@ -206,5 +206,38 @@ theorem comp_run_n3L (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
     (fun goal => by cases goal <;> simp only [runLC, threeM, lift_T] <;> rfl)
     (fun goal g hi => linkM_of_crR (hp goal g hi)) goal g hi
 
+/-! ## `%4` and `%3` on fork-free goals with `CrInv` (track M31: instances of `linkM_four`, `linkM_three`)
+
+`linkM_four` and `linkM_three` ask the link of `p` only at the goals `[%next (lazy-from-reg r) ~ o]`,
+which are fork-free, so the hypotheses on `CrInv` goals are enough (`gInv_crInv`).  The two proofs
+of their own (in `CompRunCall.lean`, 232 lines) went. -/
+
+/-- **The case `%4` of `+run`** on a fork-free goal with `CrInv`: `%done` and `%pick` take two
+registers and emit the increment, `%next` runs `+collapse-lazy-atom`, then `p` into the argument
+register.  The instance of `linkM_four` at `runLC`. -/
+theorem comp_run_n4C (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm) (gl : CGoal CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) (hinv : CrInv g gl)
+    (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
+    CompRunAtR (runLC env msup) ctx (Nomm.n4 p) (CGoal.toL gl) region g :=
+  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, fourM, lift_T, CGoal.toL] <;> rfl)
+    (linkM_four MT yOkM_eq h7 collapseLazyAtomL (runLC env msup p) p region (CGoal.toL gl)
+      (fun laz th _ => ⟨claT_at h7 laz th, claT_res laz th⟩)
+      (fun r o g1 hi => linkM_of_crR (hp _ _ g1 (gInv_crInv (gl := CGoal.next (lazyReg r) (jmp0 o)) hi)))
+      g (crInv_gInv hinv))
+
+/-- **The case `%3` of `+run`** on a fork-free goal with `CrInv`: on a `%next` goal whose need is
+`+none-equivalent`, `p` with the same goal (`hg`); otherwise a `%clq` block on a fresh register is
+the goal of `p`.  The instance of `linkM_three` at `runLC`. -/
+theorem comp_run_n3C (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Option Nomm) (p : Nomm) (gl : CGoal CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF)) (hinv : CrInv g gl)
+    (hg : CompRunAtR (runLC env msup) ctx p (CGoal.toL gl) region g)
+    (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
+    CompRunAtR (runLC env msup) ctx (Nomm.n3 p) (CGoal.toL gl) region g :=
+  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, threeM, lift_T, CGoal.toL] <;> rfl)
+    (linkM_three MT yOkM_eq h7 collapseLazyAtomL (runLC env msup p) p region (CGoal.toL gl)
+      (fun laz th _ => ⟨claT_at h7 laz th, claT_res laz th⟩)
+      (fun r o g1 hi => linkM_of_crR (hp _ _ g1 (gInv_crInv (gl := CGoal.next (lazyReg r) (jmp0 o)) hi)))
+      g (crInv_gInv hinv) fun _ _ _ _ => linkM_of_crR hg)
+
 end Compiler
 end Formalization
