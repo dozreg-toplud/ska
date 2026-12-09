@@ -75,7 +75,7 @@ theorem consHow_tagC {spl : ConsWay} {L : Lazy S} {th : Jmp} {region : List Nat}
   | edit a =>
     obtain ⟨u, rfl⟩ : ∃ u, L = ofSure u := ⟨_, eq_ofSure_of_entries hL⟩
     obtain ⟨hu, tu, -, -, hi⟩ := wayRun_sure (show ConsSplitAt (ConsWay.edit a) (ofSure u) th g0 hed tel gS from h).hs
-    exact TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
+    exact TagCS.of_k (kt_into _ _) (kc_into _ _) (up_into _ _) hi
 
 /-- **A parked half's goal `[bunt ~ [o hs]]` is flat and flag-free** (its sure part `bunt`). -/
 theorem flatFree_park (u : Sure S) (o : Nat) :
@@ -430,9 +430,9 @@ theorem intoL_tagC {R : List Nat} {nex : NextL S} {axe : Nat} {g g' : Gen Map} {
   obtain ⟨⟨d', r'⟩, g2, h2, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) h1
+  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) h1
   have k := walkLoop_keep3 (intoSure axe) (fun s o g g' x h => ⟨(kt_intoSure _ _ _).keep _ _ _ h,
-    (kc_intoSure _ _ _).keep _ _ _ h, (kd_intoSure _ _ _).keep _ _ _ h⟩) nex.laz o' g1 g2 _
+    (kc_intoSure _ _ _).keep _ _ _ h, ((up_intoSure _ _ _).up _ _ _ h).drop⟩) nex.laz o' g1 g2 _
     (by rw [← intoLoopL_walk]; exact h2)
   have s2 : TagCS R g1 g2 := TagCS.of_eqs k.1 k.2.1 k.2.2
   obtain ⟨Hd, Hr⟩ := Raw.intoLoopL_lab (Q := fun x => TagOK R g1 x) axe nex.laz o' g1 g2 _ h2

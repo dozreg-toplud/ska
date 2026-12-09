@@ -103,7 +103,7 @@ theorem shapeH_tenShapeW {env : CallEnv} {a10 tag a : Nat} (hs : hintDynamic tag
   rw [lazyBound_apply rfl] at hlb
   simp only [Option.some.injEq, Prod.mk.injEq] at hlb
   obtain ⟨rfl, rfl⟩ := hlb
-  have SI : TagCS region g0 g2 := TagCS.of_k (kt_into _ _) (kc_into _ _) (kd_into _ _) hi
+  have SI : TagCS region g0 g2 := TagCS.of_k (kt_into _ _) (kc_into _ _) (up_into _ _) hi
   have d2 : g2.drop = false := SI.drop.trans d0
   obtain ⟨SB, TB⟩ := lazyBound_tagCS (jmp0 o) region d2
   have d3 : ((g2.emitted ⟨[], [], Termin.hop (jmp0 o)⟩).tagged g2.bo region).drop = false := SB.drop.trans d2

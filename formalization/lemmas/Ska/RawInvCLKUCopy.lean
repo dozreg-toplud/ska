@@ -13,9 +13,8 @@ without the definitions of the map.
 * **`kuc_copyLazyL`** (mutual with `kuc_mergeForks`, `kuc_mergeBonds`):
   both trees `LabUniq`, the induction of `sccp_copyLazyL`.
 * **`kuc_copy`**: the field `copy`; **`kuc_past`**: the field `past`.
-* `RB` of the gates and walks: `kuc_sure`, `kuc_kernLoop`; **`kuc_collapse`**,
-  **`kuc_kerf`**: the fields `collapse` and `kerf`; projections of the order
-  (`rb_ofUp`, track M41).
+* The fields `collapse` and `kerf` are the order's **`up_collapseLazyAtomL`** and **`up_kerf`**
+  (`GenUp.lean`; their projections at `RB` deleted by track M50).
 -/
 
 set_option linter.unusedSectionVars false
@@ -66,7 +65,7 @@ theorem kuc_root {t : Nat} {a b c : Lazy S} {ned : Need} {ops : List Pole} {g g1
   obtain ⟨new, enew, -, cn⟩ := cn_count _ _ _ _ _ _ h1
   dsimp only at cn
   have hb1 : g1.bo = g.bo := by rw [C.gen]
-  obtain ⟨l2, b2⟩ := rb_addOps (Map := Map) t ops g1 () g2 h2
+  obtain ⟨l2, b2⟩ := (UpM.addOps' (Map := Map) t ops).reBo g1 () g2 h2
   refine ⟨Nat.le_trans C.le l2, by omega, fun y => ?_⟩
   have h3 := cn y
   have f := fr_add C.le l2 y
@@ -321,25 +320,6 @@ theorem kuc_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (regi
   · exact ku_pure fun _ => Nat.le_refl _
   · exact ku_bind (ku_emit (sarR nex.laz) _) fun o => ku_bind (ku_setTag _ _ _) fun _ => ku_pure fun y =>
       sarR_pastL_le o nex.laz y
-
-/-! ## `re` and `bo` of the gates and walks
-
-Clauses `re` and `bo` of the order (`UpM`, `GenUp.lean`, track M41): each is the projection `rb_ofUp` of the
-helper's one walk at `UpM`, where it had its own walk at `RB` (`kuc_crashNeed`, `kuc_kernBoth`, the walks over a
-lazy need, `kuc_collapseGate`, `kuc_kern`, deleted with them). -/
-
-theorem kuc_sure (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) := rb_ofUp (up_sureRequireLook sur)
-
-theorem kuc_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), RB (Map := Map) (kernLoop r ned ops) :=
-  fun r ned ops => rb_ofUp (up_kernLoop r ned ops)
-
-/-! ## The fields `collapse` and `kerf` -/
-
-/-- **The field `kerf`.** -/
-theorem kuc_kerf (nex : NextL S) : RB (Map := Map) (kerf nex) := rb_ofUp (up_kerf nex)
-
-/-- **The field `collapse`.** -/
-theorem kuc_collapse (nex : NextL S) : RB (Map := Map) (collapseLazyAtomL nex) := rb_ofUp (up_collapseLazyAtomL nex)
 
 #check @sarR_pastL_le
 

@@ -106,7 +106,7 @@ open Formalization.Compiler
 #print axioms crd_model_callM
 #print axioms crd_callM
 #print axioms callLM_true_direct
-#print axioms up_monoTryLoop
+#print axioms Formalization.SkaModel.Comp.up_monoTryLoop
 #print axioms up_crdBlockMM
 #print axioms up_monoBlocks
 #print axioms crdBlockMM_sub

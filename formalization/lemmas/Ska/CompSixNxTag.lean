@@ -61,9 +61,9 @@ theorem TagCS.of_eqs {R : List Nat} {g g' : Gen Map} (t : g'.tags = g.tags) (c :
     (d : g'.drop = g.drop) : TagCS R g g' :=
   ⟨TagStep.of_eq t, CondTag.of_eq c, d⟩
 
-theorem TagCS.of_k {R : List Nat} {α : Type} {m : CM Map α} (ht : KT m) (hc : KC m) (hd : KD m)
+theorem TagCS.of_k {R : List Nat} {α : Type} {m : CM Map α} (ht : KT m) (hc : KC m) (hd : UpM m)
     {g g' : Gen Map} {x : α} (h : m g = some (x, g')) : TagCS R g g' :=
-  TagCS.of_eqs (ht.keep _ _ _ h) (hc.keep _ _ _ h) (hd.keep _ _ _ h)
+  TagCS.of_eqs (ht.keep _ _ _ h) (hc.keep _ _ _ h) (hd.up _ _ _ h).drop
 
 theorem TagCS.of_st {R : List Nat} {g g' : Gen Map} (s : StepTag R g g') : TagCS R g g' :=
   ⟨TagStep.of_eq s.1, s.2.2, s.2.1⟩
@@ -77,16 +77,13 @@ theorem TagOK.cs {R : List Nat} {g g' : Gen Map} {o : Nat} (s : TagCS R g g') (h
 theorem kt_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KT (kernLoop r ned ops : CM Map (List Pole)) :=
   qs_kernLoop (E := fun _ => True) kt_quietSteps
 
-theorem kd_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), KD (kernLoop r ned ops : CM Map (List Pole)) :=
-  qs_kernLoop (E := fun _ => True) kd_quietSteps
-
 /-- **The gate of `+kern` makes its proxies in the lazy block it is given**,
 with that block's tag. -/
 theorem kernGate_tag (R : List Nat) (r o : Nat) : GateTag (S := S) (Map := Map) R o (kernGate r o) := by
   intro oL s g g' h hL
   unfold kernGate at h
   obtain ⟨ned, g1, h1, h⟩ := bind_some h
-  have s1 : StepTag R g g1 := StepTag.of_k (kc_sureRequireLook _) (kt_sureRequireLook _) (kd_sureRequireLook _) h1
+  have s1 : StepTag R g g1 := StepTag.of_k (kc_sureRequireLook _) (kt_sureRequireLook _) (up_sureRequireLook _) h1
   have hL1 : oL = o ∨ TagOK R g1 oL := hL.imp id (fun ht => ht.st s1)
   split at h
   · cases h; exact s1
@@ -99,8 +96,8 @@ theorem kernGate_tag (R : List Nat) (r o : Nat) : GateTag (S := S) (Map := Map) 
     · cases h
     · obtain ⟨ops, g3, h3, h4⟩ := bind_some h
       unfold kernNeed at h3
-      exact s1.trans (s2.trans ((StepTag.of_k (kc_kernLoop _ _ _) (kt_kernLoop _ _ _) (kd_kernLoop _ _ _) h3).trans
-        (StepTag.of_k (KC.addOps' _ _) (KT.addOps' _ _) (KD.addOps' _ _) h4)))
+      exact s1.trans (s2.trans ((StepTag.of_k (kc_kernLoop _ _ _) (kt_kernLoop _ _ _) (up_kernLoop _ _ _) h3).trans
+        (StepTag.of_k (KC.addOps' _ _) (KT.addOps' _ _) (UpM.addOps' _ _) h4)))
 
 /-- **`+kerf` adds keys with the tags of the lazy blocks of the need.** -/
 theorem kerf_tagCS {R : List Nat} {nex : NextL S} {g g' : Gen Map} {out pro : Nat}
@@ -110,10 +107,10 @@ theorem kerf_tagCS {R : List Nat} {nex : NextL S} {g g' : Gen Map} {out pro : Na
   obtain ⟨r, g2, h2, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨_, rfl⟩ := h
-  have s1 : StepTag R g g1 := StepTag.of_k (KC.emit' _) (KT.emit' _) (KD.emit' _) h1
+  have s1 : StepTag R g g1 := StepTag.of_k (KC.emit' _) (KT.emit' _) (UpM.emit' _) h1
   rw [kern_eq] at h2
   obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-  have s3 : StepTag R g1 g3 := StepTag.of_k KC.re' KT.re' KD.re' h3
+  have s3 : StepTag R g1 g3 := StepTag.of_k KC.re' KT.re' UpM.re' h3
   obtain ⟨g4, g4', h4, h2⟩ := bind_some h2
   rw [get_apply] at h4
   simp only [Option.some.injEq, Prod.mk.injEq] at h4
@@ -132,7 +129,7 @@ theorem medeL_tagCS {R : List Nat} {th : Jmp} {som : Noun} {laz : Lazy S} {g g' 
     (h : medeL th som laz g = some (o, g')) (he : ∀ e ∈ entries laz, TagOK R g e.1) : TagCS R g g' := by
   rw [medeL_eq] at h
   obtain ⟨o1, g1, h1, h⟩ := bind_some h
-  have s1 : StepTag R g g1 := StepTag.of_k (KC.emit' _) (KT.emit' _) (KD.emit' _) h1
+  have s1 : StepTag R g g1 := StepTag.of_k (KC.emit' _) (KT.emit' _) (UpM.emit' _) h1
   obtain ⟨g4, g4', h4, h⟩ := bind_some h
   rw [get_apply] at h4
   simp only [Option.some.injEq, Prod.mk.injEq] at h4
@@ -146,7 +143,7 @@ theorem medeL_tagCS {R : List Nat} {th : Jmp} {som : Noun} {laz : Lazy S} {g g' 
       unfold medeGate at hg
       exact StepTag.of_k (KC.bind' (kc_sureRequireLook _) fun _ => kc_medeLoop _ _ _)
         (KT.bind' (kt_sureRequireLook _) fun _ => kt_medeLoop _ _ _)
-        (KD.bind' (kd_sureRequireLook _) fun _ => kd_medeLoop _ _ _) hg
+        (UpM.bind' (up_sureRequireLook _) fun _ => up_medeLoop _ _ _) hg
     exact TagCS.of_st (s1.trans (walkLazy_tag G o1 laz _ g5 h5 (Or.inl rfl) (fun e hm => (he e hm).st s1)))
 
 /-! ## The labels of `+split` and `+copy-lazy` -/
@@ -219,7 +216,7 @@ theorem splitLoop_lab {Q : Nat → Prop} : ∀ (l : Lazy S) (o : Nat) (g g' : Ge
     rw [splitLoop] at h
     obtain ⟨⟨sh, st⟩, g1, h1, h⟩ := bind_some h
     have k1 : Keep3 g g1 :=
-      ⟨(kt_splitSure s o).keep _ _ _ h1, (kc_splitSure s o).keep _ _ _ h1, (kd_splitSure s o).keep _ _ _ h1⟩
+      ⟨(kt_splitSure s o).keep _ _ _ h1, (kc_splitSure s o).keep _ _ _ h1, ((up_splitSure s o).up _ _ _ h1).drop⟩
     cases hfb : (f.isEmpty && b.isEmpty)
     · simp only [fork_mk, bond_mk, hfb, Bool.false_eq_true, if_false] at h
       obtain ⟨⟨fh, ft⟩, g2, h2, h⟩ := bind_some h
@@ -484,7 +481,7 @@ theorem splitL_tagC {R : List Nat} {nex : NextL S} {g g' : Gen Map} {hed tel : L
   obtain ⟨⟨hd', tl'⟩, g2, h2, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) h1
+  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) h1
   obtain ⟨k, Hh, Ht⟩ := splitLoop_lab (Q := fun x => TagOK R g1 x) nex.laz o' g1 g2 _ h2
     (fun e hm => (he e hm).cs s1)
   have s2 : TagCS R g1 g2 := TagCS.of_eqs k.1 k.2.1 k.2.2
@@ -495,18 +492,18 @@ at labels of its two inputs' entries. -/
 theorem copyL_tagC {R : List Nat} {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex : NextL S}
     (h : copyL first second g = some (nex, g')) (h1 : ∀ e ∈ entries first.laz, TagOK R g e.1)
     (h2 : ∀ e ∈ entries second, TagOK R g e.1) : TagCS R g g' ∧ ∀ e ∈ entries nex.laz, TagOK R g' e.1 := by
-  have s : TagCS R g g' := TagCS.of_k (kt_copyL _ _) (kc_copyL _ _) (kd_copyL _ _) h
+  have s : TagCS R g g' := TagCS.of_k (kt_copyL _ _) (kc_copyL _ _) (up_copyL _ _) h
   refine ⟨s, ?_⟩
   unfold copyL at h
   obtain ⟨o, g1, e1, h⟩ := bind_some h
   obtain ⟨laz, g2, e2, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) e1
+  have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) e1
   intro e hm
   exact ((copyLazyL_lab (Q := fun x => TagOK R g1 x) o _ _ g1 g2 laz e2 (fun e hm => (h1 e hm).cs s1)
     (fun e hm => (h2 e hm).cs s1)) e hm).cs (TagCS.of_k (kt_copyLazyL _ _ _) (kc_copyLazyL _ _ _)
-      (kd_copyLazyL _ _ _) e2)
+      (up_copyLazyL _ _ _) e2)
 
 /-- **`+past`** sets the tag of its new block to the region, and its
 result's entries are that block and the input's entries. -/
@@ -534,7 +531,7 @@ theorem pastL_tagC {cod : Bell → Option Bool} {nex : NextL S} {nom : Nomm} {R 
       obtain ⟨u, g2, h2, h⟩ := bind_some h
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) h1
+      have s1 : TagCS R g g1 := TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) h1
       have d1 : g1.drop = false := s1.drop.trans hd
       rw [setTag_apply] at h2
       simp only [d1, Bool.false_eq_true, ↓reduceIte, Option.some.injEq, Prod.mk.injEq] at h2
@@ -624,7 +621,7 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
       obtain ⟨o, g', h1, h2⟩ := bind_some hr
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
       obtain ⟨rfl, rfl⟩ := h2
-      exact ⟨TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) h1, noEntries_ofSure _⟩
+      exact ⟨TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) h1, noEntries_ofSure _⟩
     · rw [if_neg a0] at hr
       obtain ⟨n0, g', h1, h2⟩ := bind_some hr
       simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
@@ -677,7 +674,7 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
     simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
     obtain ⟨rfl, rfl⟩ := h1
     have S2 := kerf_tagCS h2 he
-    have S3' := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) h3
+    have S3' := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _) h3
     have S0 : TagCS region g2 { { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 } := TagCS.of_eqs rfl rfl rfl
     have S3 : TagCS region g2 g3 := S0.trans S3'
     have d3 : g3.drop = false := S3.drop.trans (S2.drop.trans d0)
@@ -705,9 +702,9 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
     obtain ⟨o, gd, hd, hr⟩ := bind_some hr
     have Sa := TagCS.of_st (collapseL_tag ha he)
     have Sb : TagCS region ga gb := TagCS.of_k (by unfold collPick; kt) (by unfold collPick; kc)
-      (by unfold collPick; kd) hb
-    have Sc := TagCS.of_k (R := region) KT.re' KC.re' KD.re' hc
-    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) hd
+      (by unfold collPick; gen_up) hb
+    have Sc := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' hc
+    have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _) hd
     have dd : gd.drop = false := Sd.drop.trans (Sc.drop.trans (Sb.drop.trans (Sa.drop.trans d0)))
     obtain ⟨Sp, Ep⟩ := ihp dd (noEntries_ofSure _) hr
     exact ⟨Sa.trans (Sb.trans (Sc.trans (Sd.trans Sp))), Ep⟩
@@ -727,9 +724,9 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
         obtain ⟨⟨z, o'⟩, gb, hb, hr⟩ := bind_some hr
         obtain ⟨r', gc, hc, hr⟩ := bind_some hr
         obtain ⟨oc, gd, hd, hr⟩ := bind_some hr
-        have Sb := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) hb
-        have Sc := TagCS.of_k (R := region) KT.re' KC.re' KD.re' hc
-        have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (KD.emit' _) hd
+        have Sb := TagCS.of_k (R := region) (kt_forl _ _) (kc_forl _ _) (up_forl _ _) hb
+        have Sc := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' hc
+        have Sd := TagCS.of_k (R := region) (KT.emit' _) (KC.emit' _) (UpM.emit' _) hd
         have dd : gd.drop = false := Sd.drop.trans (Sc.drop.trans (Sb.drop.trans (Sa.drop.trans d0)))
         obtain ⟨Sp, Ep⟩ := ihp dd (noEntries_ofSure _) hr
         exact ⟨Sa.trans (Sb.trans (Sc.trans (Sd.trans Sp))), Ep⟩
@@ -742,8 +739,8 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
     obtain ⟨nexq, gd, hd, hr⟩ := bind_some hr
     obtain ⟨nexq', ge, hpe, hr⟩ := bind_some hr
     obtain ⟨nexp, gf, hf, hcp⟩ := bind_some hr
-    have Sa := TagCS.of_k (R := region) KT.re' KC.re' KD.re' ha
-    have Sb := TagCS.of_k (R := region) KT.re' KC.re' KD.re' hb
+    have Sa := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' ha
+    have Sb := TagCS.of_k (R := region) KT.re' KC.re' UpM.re' hb
     have Sc : TagCS region gb gc := by
       obtain ⟨a, gx, hx, hc⟩ := bind_some hc
       have Sx := TagCS.of_st (collapseL_tag hx (fun e hm => ((he e hm).cs Sa).cs Sb))
@@ -752,14 +749,14 @@ theorem tagCA_callTreeA (env : CallEnv) {b : Bool} {f : Noun} {nm : Nomm} (h : C
         simp only at hc
         by_cases ta : th.args = []
         · rw [if_pos ta] at hc
-          exact Sx.trans (TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) hc)
+          exact Sx.trans (TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) hc)
         · rw [if_neg ta] at hc; cases hc
       | some x =>
         rcases x with ⟨r, o1⟩
         simp only at hc
         obtain ⟨⟨z, o'⟩, gy, hy, hc⟩ := bind_some hc
-        exact Sx.trans ((TagCS.of_k (kt_forl _ _) (kc_forl _ _) (kd_forl _ _) hy).trans
-          (TagCS.of_k (KT.emit' _) (KC.emit' _) (KD.emit' _) hc))
+        exact Sx.trans ((TagCS.of_k (kt_forl _ _) (kc_forl _ _) (up_forl _ _) hy).trans
+          (TagCS.of_k (KT.emit' _) (KC.emit' _) (UpM.emit' _) hc))
     have dc : gc.drop = false := Sc.drop.trans (Sb.drop.trans (Sa.drop.trans d0))
     obtain ⟨Sd, Eq⟩ := ihq dc (noEntries_ofSure _) hd
     have dd : gd.drop = false := Sd.drop.trans dc

@@ -33,9 +33,9 @@ open Nock Opt Comp Lazy
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-- **A step that keeps the per-block clause at every bound and grows `re` keeps `AB`.** -/
-theorem trip_ab_of_bt {α : Type} {m : CM Map α} (hb : ∀ R, BTrip id (PBR R) m) (hr : RB m) :
+theorem trip_ab_of_bt {α : Type} {m : CM Map α} (hb : ∀ R, BTrip id (PBR R) m) (hr : UpM m) :
     Trip (Map := Map) id AB (fun _ _ => True) (fun _ => True) m (fun _ _ => True) :=
-  ⟨fun g x g' A _ e => ⟨ab_of_le ((hb g.re).run g x g' A trivial e).1 (hr g x g' e).1, trivial, trivial⟩⟩
+  ⟨fun g x g' A _ e => ⟨ab_of_le ((hb g.re).run g x g' A trivial e).1 (hr.up g x g' e).re, trivial, trivial⟩⟩
 
 /-- **`+fork`** keeps `AB` from `GXL` of the tree at `re`. -/
 theorem trip_ab_forkL {S : Type} [HoonSet S] (nex : NextL S) (rc : Nat) :
@@ -52,15 +52,15 @@ theorem trip_ab_sect {S : Type} [HoonSet S] (nex0 nex1 : NextL S) (o0 o1 : Nat) 
   have K : ∀ g0 g1 g2 : Comp.Gen Map, True → True → True := fun _ _ _ _ _ => trivial
   have E : ∀ b : Blob, b.par = [] →
       Trip (Map := Map) id AB (fun _ _ => True) (fun _ => True) (emit b) (fun _ _ => True) :=
-    fun b hb => trip_ab_of_bt (fun R => BTrip.emit' (by rw [hb]; exact pbr_nil R _)) (rb_emit b)
+    fun b hb => trip_ab_of_bt (fun R => BTrip.emit' (by rw [hb]; exact pbr_nil R _)) (UpM.emit' b)
   have T : ∀ o r, Trip (Map := Map) id AB (fun _ _ => True) (fun _ => True) (setTag o r) (fun _ _ => True) :=
     fun o r => trip_ab_of_bt (fun R => BTrip.blk fun g x g' e => by
       simp only [setTag, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨-, rfl⟩ := e
-      split <;> rfl) (rb_setTag o r)
+      split <;> rfl) (UpM.setTag' o r)
   have G : Trip (Map := Map) id AB (fun _ _ => True) (fun _ => True) (get : CM Map (Comp.Gen Map))
       (fun _ _ => True) :=
-    trip_ab_of_bt (fun R => BTrip.blk fun g x g' e => by rw [get_apply] at e; cases e; rfl) rb_get
+    trip_ab_of_bt (fun R => BTrip.blk fun g x g' e => by rw [get_apply] at e; cases e; rfl) UpM.get'
   unfold sect
   split
   · exact Trip.fail
@@ -92,7 +92,7 @@ theorem kuStepsIS_ab {S : Type} [HoonSet S] : KUStepsIS S Map (fun s => AB s.g) 
   forl := fun _ r o => keepI_liftS (P := fun _ => True) fun g x g' _ e A gx =>
     ab_of_le ((bt_forl (pbr_nil g.re) r o fun _ => ⟨by simp, fun y hy => by
       rw [List.mem_singleton.mp hy]; exact (gxl_of_gxd gx).2 r (List.mem_singleton_self r)⟩).run g x g' A trivial e).1
-      (rb_ofKur ((kuSteps (S := S)).forl r o) g x g' e).1
+      ((up_forl r o).up g x g' e).re
   ask := fun _ _ _ _ _ _ _ A _ => A
   new := fun _ _ _ _ _ A => A
   move := fun _ _ _ _ _ _ _ _ A => A

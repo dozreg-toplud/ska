@@ -95,8 +95,7 @@ theorem kur_keyOfKC {α : Type} {P : Comp.Gen Map → Prop} {ri : List Nat} {m :
 /-! ## The primitives at `keyDK` -/
 
 theorem kc_insertHop (a o1 o2 : Nat) : KC (insertHop a o1 o2 : CM Map Unit) := by
-  constructor
-  intro g x g' e
+  refine Raw.Trip.ofRel fun g x g' e => ?_
   unfold insertHop at e
   split at e
   · cases e; rfl
@@ -301,9 +300,9 @@ theorem keyDefFree_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm
 /-! ## `+soft-emit` keeps `cond` (for `+soft-done` at `keyDK`) -/
 
 theorem kc_hopOf (o : Nat) (bd : Bool) : KC (hopOf o bd : CM Map (Blob × Jmp)) :=
-  ⟨fun g x g' e => by obtain ⟨b, t⟩ := x; rw [(hopOf_eq e).1]⟩
+  Raw.Trip.ofRel fun g x g' e => by obtain ⟨b, t⟩ := x; rw [(hopOf_eq e).1]
 
-theorem kc_blobAt (o : Nat) : KC (blobAt o : CM Map Blob) := ⟨fun g x g' e => by rw [(blobAt_eq e).1]⟩
+theorem kc_blobAt (o : Nat) : KC (blobAt o : CM Map Blob) := Raw.Trip.ofRel fun g x g' e => by rw [(blobAt_eq e).1]
 
 theorem kc_softTry (src : Nat) (ned : Need) (pre f nxt : Nat) : KC (softTry src ned pre f nxt : CM Map Nat) := by
   unfold softTry

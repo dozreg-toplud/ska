@@ -11,7 +11,7 @@ import lemmas.Ska.SoftCutTops
 `AB g` (`ParNodup ∧ ParLt`, `ab_iff`) holds through every run of `runLCS2` (`ab_runLCS2`, track O28).
 Here it goes on through the steps after the run, as a triple `Trip id AB KRe` (`re` grows):
 
-* `NRK m`: a step that makes no parameter (`NP`), grows `re` and `bo` (`RB`) and keeps `cond` (`KC`);
+* `NRK m`: a step that makes no parameter (`NP`), grows `re` and `bo` (`UpM`) and keeps `cond` (`KC`);
   its calculus, and `NRK` of `+soft-cut`, `+soft-cons`, `reN`, `+mono-try-loop`, `+coerce-soft`;
 * the blocks of `+soft-emit` that have parameters: the join of `%mean` (`[rum]`, fresh), the merge
   of the call (`[merged]`, fresh) and the merge of each `+soft-try` (`out ++ [f]`: the registers of
@@ -46,21 +46,21 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 /-- **A step that makes no parameter, grows `re` and `bo`, and keeps `cond`.** -/
 structure NRK {α : Type} (m : CM Map α) : Prop where
   np : NP m
-  rb : RB m
+  up : UpM m
   kc : KC m
 
 namespace NRK
 
 theorem pure' {α : Type} (a : α) : NRK (pure a : CM Map α) :=
-  ⟨fun _ _ => BTrip.pure', rb_pure a, KC.pure' a⟩
+  ⟨fun _ _ => BTrip.pure', UpM.pure' a, KC.pure' a⟩
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : NRK m) (hf : ∀ a, NRK (f a)) :
     NRK (m >>= f) :=
-  ⟨fun PB h0 => BTrip.bind' (hm.np PB h0) fun a => (hf a).np PB h0, rb_bind hm.rb fun a => (hf a).rb,
+  ⟨fun PB h0 => BTrip.bind' (hm.np PB h0) fun a => (hf a).np PB h0, UpM.bind' hm.up fun a => (hf a).up,
     KC.bind' hm.kc fun a => (hf a).kc⟩
 
 theorem crash {α : Type} : NRK (crashM : CM Map α) :=
-  ⟨fun _ _ => BTrip.fail, kum_crashM, KC.crash⟩
+  ⟨fun _ _ => BTrip.fail, UpM.crash, KC.crash⟩
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : NRK a) (hb : NRK b) :
     NRK (if c then a else b) := by
@@ -68,15 +68,15 @@ theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : NRK a)
   · exact ha
   · exact hb
 
-theorem re' : NRK (re : CM Map Nat) := ⟨np_qm QM.re', rb_re, KC.re'⟩
+theorem re' : NRK (re : CM Map Nat) := ⟨np_qm QM.re', UpM.re', KC.re'⟩
 
 theorem get' : NRK (get : CM Map (Comp.Gen Map)) :=
-  ⟨fun _ _ => BTrip.blk fun g x g' e => by rw [get_apply] at e; cases e; rfl, rb_get, KC.get'⟩
+  ⟨fun _ _ => BTrip.blk fun g x g' e => by rw [get_apply] at e; cases e; rfl, UpM.get', KC.get'⟩
 
-theorem emit' {b : Blob} (hb : b.par = []) : NRK (emit b : CM Map Nat) := ⟨np_emit hb, rb_emit b, KC.emit' b⟩
+theorem emit' {b : Blob} (hb : b.par = []) : NRK (emit b : CM Map Nat) := ⟨np_emit hb, UpM.emit' b, KC.emit' b⟩
 
 theorem emir' {o : Nat} {b : Blob} (hb : b.par = []) : NRK (emir o b : CM Map Unit) :=
-  ⟨fun PB h0 => BTrip.emir' (by rw [hb]; exact h0 _), rb_emir o b, KC.emir' o b⟩
+  ⟨fun PB h0 => BTrip.emir' (by rw [hb]; exact h0 _), UpM.emir' o b, KC.emir' o b⟩
 
 /-- A `+foldlM` of such steps. -/
 theorem foldlM' {α β : Type} {F : α → β → CM Map α} (hF : ∀ a b, NRK (F a b)) :
@@ -107,7 +107,7 @@ theorem nrk_monoTryCall (ned : Need) (opt sub pes : Nat) : NRK (monoTryCall ned 
   nrk_monoTryLoop pes ned sub opt
 
 theorem nrk_needOrdAllocRegs (bNed : NeedOrd) : NRK (needOrdAllocRegs bNed : CM Map Need) :=
-  ⟨np_qm (qm_needOrdAllocRegs bNed), kum_needOrdAllocRegs bNed, by
+  ⟨np_qm (qm_needOrdAllocRegs bNed), up_needOrdAllocRegs bNed, by
     induction bNed with
     | none => unfold needOrdAllocRegs; exact KC.pure' _
     | this => unfold needOrdAllocRegs; exact KC.bind' KC.re' fun _ => KC.pure' _
@@ -213,11 +213,7 @@ theorem nrk_coerceSoftW : ∀ (np : NeedOrd) (ned : Need) (req : List (Nat × Ne
     cases ned <;> first | exact go _ _ _ | exact NRK.bind' NRK.re' fun r => go r _ _
 
 theorem nrk_addOps (o : Nat) (ops : List Pole) : NRK (addOps o ops : CM Map Unit) :=
-  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.addOps' _ _)), rb_addOps _ _, ⟨fun g x g' e => by
-    unfold addOps at e
-    split at e
-    · cases e; rfl
-    · obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.mp e; cases e; rfl⟩⟩
+  ⟨fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.addOps' _ _)), UpM.addOps' _ _, KC.addOps' _ _⟩
 
 /-- **`+coerce-soft`** makes no parameter, grows `re`, keeps `cond`. -/
 theorem nrk_coerceSoftM (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) :
@@ -270,8 +266,8 @@ theorem abq_of_le {C : Nat → Prop} {g : Comp.Gen Map} {R : Nat} (A : AllB (PBQ
 /-- **A step of `NRK` keeps `ABQ C`**; its post from its runs. -/
 theorem abqT_of {C : Nat → Prop} {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map → Prop} {m : CM Map α}
     (h : NRK m) (hq : ∀ g x g', m g = some (x, g') → P g → Q x g') : Trip id (ABQ C) KRe P m Q :=
-  ⟨fun g x g' A p e => ⟨abq_of_le ((h.np (PBQ C g.re) (pbq_nil C g.re)).run g x g' A trivial e).1 (h.rb g x g' e).1,
-    (h.rb g x g' e).1, hq g x g' e p⟩⟩
+  ⟨fun g x g' A p e => ⟨abq_of_le ((h.np (PBQ C g.re) (pbq_nil C g.re)).run g x g' A trivial e).1 (h.up.up g x g' e).re,
+    (h.up.up g x g' e).re, hq g x g' e p⟩⟩
 
 /-- **A step of `NRK` keeps `AB`**: `abqT_of` at `C = fun _ => True` (kept for its callers in
 `DownParVEmit.lean` and `TotInvFinish.lean`, which hold `AB`). -/
@@ -283,15 +279,15 @@ theorem abT_of {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Map 
 /-- The same, a pre that `re`'s growth keeps riding along. -/
 theorem abT_np {C : Nat → Prop} {α : Type} {P : Comp.Gen Map → Prop} {m : CM Map α} (h : NRK m)
     (hP : ∀ g g', g.re ≤ g'.re → P g → P g') : Trip id (ABQ C) KRe P m (fun _ => P) :=
-  abqT_of h fun g x g' e p => hP g g' (h.rb g x g' e).1 p
+  abqT_of h fun g x g' e p => hP g g' (h.up.up g x g' e).re p
 
 /-- **`+emit` of a block whose parameters are distinct, below `re`, and meet `C`.** -/
 theorem abT_emit {C : Nat → Prop} {P : Comp.Gen Map → Prop} {Q : Nat → Comp.Gen Map → Prop} (b : Blob)
     (hb : ∀ g, P g → PBQ C g.re b.par b.fin)
     (hq : ∀ g x g', (emit b : CM Map Nat) g = some (x, g') → P g → Q x g') :
     Trip id (ABQ C) KRe P (emit b : CM Map Nat) Q :=
-  ⟨fun g x g' A p e => ⟨abq_of_le ((BTrip.emit' (hb g p)).run g x g' A trivial e).1 (rb_emit b g x g' e).1,
-    (rb_emit b g x g' e).1, hq g x g' e p⟩⟩
+  ⟨fun g x g' A p e => ⟨abq_of_le ((BTrip.emit' (hb g p)).run g x g' A trivial e).1 ((UpM.emit' b).up g x g' e).re,
+    ((UpM.emit' b).up g x g' e).re, hq g x g' e p⟩⟩
 
 /-- **`re`**: the register is below the new `re`. -/
 theorem abT_re {C : Nat → Prop} {P : Comp.Gen Map → Prop} {Q : Nat → Comp.Gen Map → Prop}
@@ -491,7 +487,7 @@ theorem abT_softEmitMean {C : Nat → Prop} {P : Comp.Gen Map → Prop} (hP : �
     refine Trip.bind' kr_trans (abT_emit (Q := fun _ g => P g) _
       (fun g p => ⟨⟨List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩,
         fun y hy => by rw [List.mem_singleton.mp hy]; exact p.1⟩, fun y hy => by rw [List.mem_singleton.mp hy]; exact p.2.1⟩)
-      fun g x g' e p => hP g g' (rb_emit _ g x g' e).1 p.2.2) fun join => ?_
+      fun g x g' e p => hP g g' ((UpM.emit' _).up g x g' e).re p.2.2) fun join => ?_
     refine Trip.bind' kr_trans (abT_np (NRK.emit' rfl) hP) fun fail => ?_
     refine Trip.bind' kr_trans (abT_same (Q := fun _ => P) (fun g x g' e => (blobAt_eq e).1) fun _ _ _ p => p)
       fun pla => ?_
@@ -519,7 +515,7 @@ theorem abT_softEmit {C : Nat → Prop} {R : Nat} (hC : ∀ r, R ≤ r → C r) 
   refine Trip.bind' kr_trans (abqT_of (Q := fun x g => (∀ t ∈ x.2, NdLt R t.2.2 ∧ ∀ y ∈ flattenNeed t.2.2, C y) ∧ R ≤ g.re)
     (nrk_softCutsM _ _ _ _ _) fun g x g' e p =>
       ⟨softCutsM_nd hN _ _ _ _ _ g x g' e (fun p hp => ⟨hs p hp, hsc p hp⟩) fun t ht => absurd ht List.not_mem_nil,
-      hP g g' ((nrk_softCutsM _ _ _ _ _).rb g x g' e).1 p⟩) fun ⟨opsC, topsC⟩ => abT_pre fun hT => ?_
+      hP g g' ((nrk_softCutsM _ _ _ _ _).up.up g x g' e).re p⟩) fun ⟨opsC, topsC⟩ => abT_pre fun hT => ?_
   have hTr := softTriesP_nd hN hT
   dsimp only
   refine Trip.bind' kr_trans (abT_same (Q := fun _ g => R ≤ g.re)
@@ -548,7 +544,7 @@ theorem abT_softEmit {C : Nat → Prop} {R : Nat} (hC : ∀ r, R ≤ r → C r) 
       Trip.bind' kr_trans (abT_emit (Q := fun _ g => R ≤ g.re) _
         (fun g p => ⟨⟨List.nodup_cons.mpr ⟨List.not_mem_nil, List.nodup_nil⟩,
           fun y hy => by rw [List.mem_singleton.mp hy]; exact p.1⟩, fun y hy => by rw [List.mem_singleton.mp hy]; exact hC _ p.2.1⟩)
-        fun g x g' e p => hP g g' (rb_emit _ g x g' e).1 p.2.2) fun merge =>
+        fun g x g' e p => hP g g' ((UpM.emit' _).up g x g' e).re p.2.2) fun merge =>
       Trip.bind' kr_trans (abT_np (NRK.emir' rfl) hP) fun _ => abT_np (NRK.emit' rfl) hP
   refine Trip.bind' kr_trans (Trip.ite' _ (abT_np (NRK.emit' rfl) hP) (Trip.ite' _ kin0 Trip.fail)) fun pes => ?_
   refine Trip.bind' kr_trans (abT_np (NRK.emit' rfl) hP) fun fail => ?_

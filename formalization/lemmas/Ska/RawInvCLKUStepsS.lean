@@ -30,9 +30,6 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## `+fork-sure` -/
-
-theorem rb_emir (o : Nat) (b : Blob) : RB (Map := Map) (emir o b) := rb_ofUp (UpM.emir' o b)
-
 /-- **The loop of `+fork-need`**: every register of both halves is fresh. -/
 theorem kus_forkNeedGo : ∀ (ned : Need),
     KUC (Map := Map) [] (forkNeedGo ned) (fun x => flattenNeed x.1 ++ flattenNeed x.2)
@@ -68,8 +65,8 @@ theorem kus_forkSure (sur : Sure S) (o o0 o1 : Nat) :
   refine ku_bind (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
     (ku_bind (kus_forkNeedGo sur.ned) fun x => ?_) fun x => ?_
   · rcases x with ⟨n0, n1⟩
-    refine ku_bind (ku_ofRB (rb_emit _) _) fun barg => ku_bind (ku_ofRB (rb_emir _ _) _) fun _ =>
-      ku_bind (ku_ofRB (rb_emir _ _) _) fun _ => ku_pure (ro := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
+    refine ku_bind (ku_ofUp (UpM.emit' _) _) fun barg => ku_bind (ku_ofUp (UpM.emir' _ _) _) fun _ =>
+      ku_bind (ku_ofUp (UpM.emir' _ _) _) fun _ => ku_pure (ro := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
         fun y => Nat.le_refl _
   · rcases x with ⟨n0, n1⟩
     exact ku_pure fun y => Nat.le_refl _
@@ -122,7 +119,7 @@ theorem kur_sect {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (n
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S)) (NC.setTag' _ _) (Dx.setTag _ _)) _) fun _ => ?_
     refine kur_bind (kurs_rbF F3 (rbs_liftS kuLift_id (kuStepsI_true (S := S) (C := fun _ _ => True)) trivial
-      (Dx.rb rb_get (fun g x g' e => by cases e; rfl) KC.get')) _) fun g => ?_
+      (Dx.rb UpM.get' (fun g x g' e => by cases e; rfl) KC.get')) _) fun g => ?_
     dsimp only
     refine kur_ite _ ?_ (kur_bind (kurs_rbF F3 (Dx.sectThread _ _ _ _ _ hk) _) fun _ => ?_)
     all_goals
@@ -204,10 +201,6 @@ theorem oo_spec {g g' : Comp.Gen Map} {a : Nat} (e : (oo : CM Map Nat) g = some 
     a = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re := by
   cases e; exact ⟨rfl, rfl, rfl⟩
 
-theorem rb_copyTag (frm : Nat) (tos : List Nat) : RB (Map := Map) (copyTag frm tos) := rb_ofUp (UpM.copyTag' frm tos)
-
-theorem rb_insertHop (a o1 o2 : Nat) : RB (Map := Map) (insertHop a o1 o2) := rb_ofUp (UpM.insertHop' a o1 o2)
-
 /-- At one node: bonds at distinct labels, forks at distinct `yes` labels. -/
 def NCn (l : Lazy S) : Prop := (l.bond.map (·.1)).Nodup ∧ (l.fork.map (·.1.1)).Nodup
 
@@ -261,8 +254,7 @@ theorem copyTag_blocks (frm : Nat) (tos : List Nat) :
 
 /-- `+copy-tag` keeps `cond` (track K1). -/
 theorem kc_copyTag (frm : Nat) (tos : List Nat) : KC (copyTag frm tos : CM Map Unit) := by
-  constructor
-  intro g x g' e
+  refine Raw.Trip.ofRel fun g x g' e => ?_
   unfold copyTag at e
   split at e
   · cases e; rfl
@@ -333,31 +325,31 @@ theorem fk_forks : ∀ (fk : List (ForkE S)) (b : Nat) (g g' : Comp.Gen Map) (x 
     obtain ⟨a6, g6, e6, e⟩ := bind_some e
     obtain ⟨rfl, o6, r6⟩ := oo_spec e6
     obtain ⟨u7, g7, e7, e⟩ := bind_some e
-    obtain ⟨l7, k7⟩ := rb_copyTag _ _ _ _ _ e7
+    obtain ⟨l7, k7⟩ := (UpM.copyTag' _ _).reBo _ _ _ e7
     obtain ⟨u8, g8, e8, e⟩ := bind_some e
-    obtain ⟨l8, k8⟩ := rb_copyTag _ _ _ _ _ e8
+    obtain ⟨l8, k8⟩ := (UpM.copyTag' _ _).reBo _ _ _ e8
     obtain ⟨⟨ly0, ly1⟩, g9, e9, e⟩ := bind_some e
     obtain ⟨l9, k9, c9, ny0, ny1, Y0, Y1⟩ := fk_loop y _ _ _ b g8 g9 _ (by omega) e9
     obtain ⟨⟨ln0, ln1⟩, g10, e10, e⟩ := bind_some e
     obtain ⟨l10, k10, c10, nn0, nn1, N0, N1⟩ := fk_loop n _ _ _ b g9 g10 _ (by omega) e10
     obtain ⟨py, g11, e11, e⟩ := bind_some e
-    obtain ⟨l11, k11⟩ := rb_proxy _ _ _ _ _ e11
+    obtain ⟨l11, k11⟩ := (UpM.proxy' _ _).reBo _ _ _ e11
     obtain ⟨pn, g12, e12, e⟩ := bind_some e
-    obtain ⟨l12, k12⟩ := rb_proxy _ _ _ _ _ e12
+    obtain ⟨l12, k12⟩ := (UpM.proxy' _ _).reBo _ _ _ e12
     obtain ⟨oi1y, g13, e13, e⟩ := bind_some e
-    obtain ⟨l13, k13⟩ := rb_emit _ _ _ _ e13
+    obtain ⟨l13, k13⟩ := (UpM.emit' _).reBo _ _ _ e13
     obtain ⟨oi1n, g14, e14, e⟩ := bind_some e
-    obtain ⟨l14, k14⟩ := rb_emit _ _ _ _ e14
+    obtain ⟨l14, k14⟩ := (UpM.emit' _).reBo _ _ _ e14
     obtain ⟨u15, g15, e15, e⟩ := bind_some e
-    obtain ⟨l15, k15⟩ := rb_insertHop _ _ _ _ _ _ e15
+    obtain ⟨l15, k15⟩ := (UpM.insertHop' _ _ _).reBo _ _ _ e15
     obtain ⟨u16, g16, e16, e⟩ := bind_some e
-    obtain ⟨l16, k16⟩ := rb_insertHop _ _ _ _ _ _ e16
+    obtain ⟨l16, k16⟩ := (UpM.insertHop' _ _ _).reBo _ _ _ e16
     obtain ⟨⟨r0, r1⟩, g17, e17, e⟩ := bind_some e
     obtain ⟨l17, k17, c17, nr0, nr1, R0, R1⟩ := fk_forks rest (g.bo + 2) g16 g17 _ (by omega) e17
     have d8 : DLe D g g8 := (((((((kur_dle (Dx.oo []) e1).trans (kur_dle (Dx.oo []) e2)).trans
       (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.oo []) e4)).trans (kur_dle (Dx.oo []) e5)).trans
-      (kur_dle (Dx.oo []) e6)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e7)).trans
-      (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e8)
+      (kur_dle (Dx.oo []) e6)).trans (kur_dle (Dx.same (kur_rbN (UpM.copyTag' _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e7)).trans
+      (kur_dle (Dx.same (kur_rbN (UpM.copyTag' _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e8)
     have d16 : DLe D g10 g16 := (((((kur_dle (Dx.proxy _ _ []) e11).trans
       (kur_dle (Dx.proxy _ _ []) e12)).trans
       (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e13)).trans (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e14)).trans
@@ -424,19 +416,19 @@ theorem fk_bonds : ∀ (bd : List (Nat × Lazy S)) (b : Nat) (g g' : Comp.Gen Ma
     obtain ⟨a3, g3, e3, e⟩ := bind_some e
     obtain ⟨rfl, o3, r3⟩ := oo_spec e3
     obtain ⟨u4, g4, e4, e⟩ := bind_some e
-    obtain ⟨l4, k4⟩ := rb_copyTag _ _ _ _ _ e4
+    obtain ⟨l4, k4⟩ := (UpM.copyTag' _ _).reBo _ _ _ e4
     obtain ⟨⟨l0', l1'⟩, g5, e5, e⟩ := bind_some e
     obtain ⟨l5, k5, c5, n0, n1, L0, L1⟩ := fk_loop lb _ _ _ b g4 g5 _ (by omega) e5
     obtain ⟨p, g6, e6, e⟩ := bind_some e
-    obtain ⟨l6, k6⟩ := rb_proxy _ _ _ _ _ e6
+    obtain ⟨l6, k6⟩ := (UpM.proxy' _ _).reBo _ _ _ e6
     obtain ⟨oi1, g7, e7, e⟩ := bind_some e
-    obtain ⟨l7, k7⟩ := rb_emit _ _ _ _ e7
+    obtain ⟨l7, k7⟩ := (UpM.emit' _).reBo _ _ _ e7
     obtain ⟨u8, g8, e8, e⟩ := bind_some e
-    obtain ⟨l8, k8⟩ := rb_insertHop _ _ _ _ _ _ e8
+    obtain ⟨l8, k8⟩ := (UpM.insertHop' _ _ _).reBo _ _ _ e8
     obtain ⟨⟨r0, r1⟩, g9, e9, e⟩ := bind_some e
     obtain ⟨l9, k9, c9, nr0, nr1, R0, R1⟩ := fk_bonds rest (g.bo + 2) g8 g9 _ (by omega) e9
     have d4 : DLe D g g4 := (((kur_dle (Dx.oo []) e1).trans (kur_dle (Dx.oo []) e2)).trans
-      (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.same (kur_rbN (rb_copyTag _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e4)
+      (kur_dle (Dx.oo []) e3)).trans (kur_dle (Dx.same (kur_rbN (UpM.copyTag' _ _)) (copyTag_blocks _ _) (kc_copyTag _ _)) e4)
     have d8 : DLe D g5 g8 := ((kur_dle (Dx.proxy _ _ []) e6).trans
       (kur_dle (Dx.emit0 _ (by simp [blockDefs]) []) e7)).trans (kur_dle (Dx.insertHop _ _ _ []) e8)
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
@@ -608,22 +600,15 @@ theorem gx_runLCS2 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
   have G := gx_sarG hx
   exact ⟨gx_of_count G.1 G.2 le (cnt_ofNoD c), lg⟩
 
-#check @rb_emir
 #check @kus_forkNeedGo
 #check @kus_forkSure
 #check @DAx.forkSure
-#check @rb_sectStep
-#check @rb_foldlM_sectStep
-#check @rb_jabBlock
-#check @rb_sectThread
 #check @kur_sect
 #check @pastWrap
 #check @regsL_pastWrap
 #check @mem_pastWrap
 #check @pastFork_count_ll
 #check @oo_spec
-#check @rb_copyTag
-#check @rb_insertHop
 #check @NCn
 #check @FE
 #check @lregs_count

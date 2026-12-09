@@ -66,7 +66,7 @@ theorem FW.weak {o : Option Nat} {P P' : Nat → Prop} {s : GenSf Map} (W : FW f
 
 /-- **A lifted step** that keeps the soft map, `drop`, what `MeanTie` reads (`NC`) and grows `re`, with the
 pending roots it defines (`hP`). -/
-theorem FW.lift {o : Option Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map α} (hn : NC m) (hr : RB (Map := Map) m)
+theorem FW.lift {o : Option Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map α} (hn : NC m) (hr : UpM m)
     {s s' : GenSf Map} {x : α} (W : FW fin H g0 sf0 o P s) (e : liftS m s = some (x, s'))
     (hd : s'.g.drop = s.g.drop) (hP : ∀ r, P r → OpDefd s'.g.blocks r ∨ P' r) : FW fin H g0 sf0 o P' s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
@@ -75,7 +75,7 @@ theorem FW.lift {o : Option Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map �
   exact
     { drop := hd.trans W.drop
       lab := F.2.1
-      hre := Nat.le_trans W.hre (hr _ _ _ e').1
+      hre := Nat.le_trans W.hre (hr.up _ _ _ e').re
       mono := W.mono
       keep := W.keep.trans T
       src := fun k c hc hk p hp => (W.src k c hc hk p hp).imp (T.ops p.1) (Or.imp (T.cond p.1) id)
@@ -94,7 +94,7 @@ theorem FW.lift {o : Option Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map �
           · exact hP r p⟩ }
 
 /-- **A lifted step at a node with no entry** (the branches of `sure-loop` that write ops): any pending clause. -/
-theorem FW.liftNo {o : Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map α} (hn : NC m) (hr : RB (Map := Map) m)
+theorem FW.liftNo {o : Nat} {P P' : Nat → Prop} {α : Type} {m : CM Map α} (hn : NC m) (hr : UpM m)
     {s s' : GenSf Map} {x : α} (W : FW fin H g0 sf0 (some o) P s) (hno : HoonMap.get s.soft o = Option.none)
     (e : liftS m s = some (x, s')) (hd : s'.g.drop = s.g.drop) : FW fin H g0 sf0 (some o) P' s' := by
   have W' : FW fin H g0 sf0 (some o) (fun _ => False) s :=
@@ -186,7 +186,7 @@ theorem fw_askOr {o src : Nat} {N : Need} {Q Pr : Nat → Prop} {s s' : GenSf Ma
     have hq := (QM.bind' (qm_kernLoop src N []) fun ops => QM.addOps' (Map := Map) o ops).q
     obtain ⟨g', e', hs'⟩ := liftS_some e
     exact W.liftNo (NC.bind' (nc_kernLoop src N []) fun _ => NC.addOps' _ _)
-      (rb_bind (kuc_kernLoop _ _ _) fun _ => rb_addOps _ _) hno e (by rw [hs']; exact (hq _ _ _ e').1.drop)
+      (UpM.bind' (up_kernLoop _ _ _) fun _ => UpM.addOps' _ _) hno e (by rw [hs']; exact (hq _ _ _ e').1.drop)
 
 /-- `mov r d` written at `o` defines `d`. -/
 theorem opDefd_addOps_mov {o r d : Nat} {g g' : Comp.Gen Map} {u : Unit} (hd : g.drop = false)
@@ -203,7 +203,7 @@ theorem fw_mov {o r d : Nat} {P Pr : Nat → Prop} {s s' : GenSf Map} {u : Unit}
     (W : FW fin H g0 sf0 (some o) P s) (hP : ∀ x, P x → x = d ∨ Pr x) : FW fin H g0 sf0 (some o) Pr s' := by
   obtain ⟨g', e', hs'⟩ := liftS_some e
   have hdef := opDefd_addOps_mov W.drop e'
-  refine W.lift (NC.addOps' _ _) (rb_addOps _ _) e (by rw [hs']; exact ((QM.addOps' (Map := Map) o _).q _ _ _ e').1.drop)
+  refine W.lift (NC.addOps' _ _) (UpM.addOps' _ _) e (by rw [hs']; exact ((QM.addOps' (Map := Map) o _).q _ _ _ e').1.drop)
     fun x h => (hP x h).imp_left fun ex => ?_
   rw [hs', ex]; exact hdef
 
@@ -353,7 +353,7 @@ theorem fw_node {L : Nat} {ned : Need} (hN : ∀ x, NMem ned x → x ∈ fin ∧
     have Lk := sureRequireLook_spec e2'
     obtain ⟨k, hk⟩ := Lk.gen
     have W2 : FW fin H g0 sf0 Option.none (fun _ => False) s2 :=
-      W.lift (nc_sureRequireLook _) (rb_sureRequireLook _) e2 (by rw [hs2, hk]) fun _ h => h.elim
+      W.lift (nc_sureRequireLook _) (up_sureRequireLook _) e2 (by rw [hs2, hk]) fun _ h => h.elim
     have hsoft : s2.soft = s1.soft := by rw [hs2]
     have W3 : FW fin H g0 sf0 (some o) (fun r => PRoot tgt r ∨ False) s2 := W2.openAt fun c hc hkin hq0 r hr => by
       rw [hsoft] at hc

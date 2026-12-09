@@ -178,10 +178,6 @@ theorem medeLS_keep (k : Noun) (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (Tre
   obtain ⟨r, d⟩ := (boUpS_medeLS th k laz).keep _ _ _ h
   exact ⟨r, ((boUpS_medeLS th k laz).le _ _ _ h).bo, d.trans hd⟩
 
-theorem up_collapseHead (ned : Need) (there : Nat) : UpM (collapseHead ned there : CM (TreapMap mugF) (Nat × Nat)) := by
-  unfold collapseHead
-  gen_up
-
 theorem boUpS_collapseLazyAtomLS (nex : NextL CSet) :
     BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) :=
   as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps up_quietSteps UpM.proxy' up_collapseHead nex

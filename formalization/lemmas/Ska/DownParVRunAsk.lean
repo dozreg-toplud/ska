@@ -183,11 +183,11 @@ theorem DIW.step {s : GenSf Map} {g' : Comp.Gen Map} (h : DIW Gs R0 R2 g0 s) (q 
   ⟨h.1.quiet q hre, h.2.1.trans q, Nat.le_trans h.2.2.1 hre, h.2.2.2.1.quiet q, h.2.2.2.2⟩
 
 /-- A lifted quiet step that grows `re` keeps the walk's invariant. -/
-theorem kcsDIW_lift {α : Type} {m : CM Map α} (hq : QM m) (hr : RB (Map := Map) m) :
+theorem kcsDIW_lift {α : Type} {m : CM Map α} (hq : QM m) (hr : UpM m) :
     KCS (DIW Gs R0 R2 g0) (liftS m) :=
   ⟨fun s x s' e hI => by
     obtain ⟨g', e', rfl⟩ := liftS_some e
-    exact hI.step (hq.q _ _ _ e') (hr _ _ _ e').1⟩
+    exact hI.step (hq.q _ _ _ e') (hr.up _ _ _ e').re⟩
 
 /-- **`+sure-require-look` first**: the rest runs from `re` at least the look's end, its need's registers
 the node's or fresh (`SureOK.mem`). -/
@@ -240,8 +240,8 @@ is below `bo`), then the ask. -/
 theorem kcsDIW_crashInl {o n : Nat} {N : Need} (hN : ∀ p, NMem N p → p < R2 ∧ AskV Gs R0 g0.blocks o p) :
     KCS (DIW Gs R0 R2 g0) (crashNeedS o (Sum.inl n) N : CMS Map Unit) := by
   unfold crashNeedS
-  refine KCS.bind' (kcsDIW_lift QM.re' rb_re) fun r => KCS.withSoft' fun sf => KCS.ite' _ ?_
-    (kcsDIW_lift (QM.addOps' _ _) (rb_addOps _ _))
+  refine KCS.bind' (kcsDIW_lift QM.re' UpM.re') fun r => KCS.withSoft' fun sf => KCS.ite' _ ?_
+    (kcsDIW_lift (QM.addOps' _ _) (UpM.addOps' _ _))
   refine ⟨fun s x s' e hI => ?_⟩
   rw [bindS_apply] at e
   obtain ⟨⟨h, s1⟩, e1, e⟩ := Option.bind_eq_some_iff.mp e
@@ -253,7 +253,7 @@ theorem kcsDIW_crashInl {o n : Nat} {N : Need} (hN : ∀ p, NMem N p → p < R2 
   obtain ⟨g2, e2', rfl⟩ := liftS_some e2
   obtain ⟨b, hb, -⟩ := addOps_spec e2' hI.1.rg.drop
   have q := quiet_addOps e2'
-  have I2 := hI.step q (rb_addOps _ _ _ _ _ e2').1
+  have I2 := hI.step q ((UpM.addOps' _ _).up _ _ _ e2').re
   dsimp only at e3
   unfold softAsk at e3
   split at e3
@@ -272,7 +272,7 @@ theorem kcsDIW_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need),
     (∀ p, NMem ned p → p < R2 ∧ AskV Gs R0 g0.blocks o p) →
     KCS (DIW Gs R0 R2 g0) (medeLoopS o som ned : CMS Map Unit)
   | _, Need.none, _ => by unfold medeLoopS; exact KCS.pure' _
-  | som, Need.this r, _ => by unfold medeLoopS; exact kcsDIW_lift (QM.addOps' _ _) (rb_addOps _ _)
+  | som, Need.this r, _ => by unfold medeLoopS; exact kcsDIW_lift (QM.addOps' _ _) (UpM.addOps' _ _)
   | Noun.atom n, Need.pair p q, h => by unfold medeLoopS; exact kcsDIW_crashInl h
   | Noun.cell a b, Need.pair p q, h => by
     unfold medeLoopS
@@ -281,7 +281,7 @@ theorem kcsDIW_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need),
   | Noun.atom n, Need.both r p q, h => by unfold medeLoopS; exact kcsDIW_crashInl h
   | Noun.cell a b, Need.both r p q, h => by
     unfold medeLoopS
-    exact KCS.bind' (kcsDIW_lift (QM.addOps' _ _) (rb_addOps _ _)) fun _ =>
+    exact KCS.bind' (kcsDIW_lift (QM.addOps' _ _) (UpM.addOps' _ _)) fun _ =>
       KCS.bind' (kcsDIW_medeLoopS o a p fun x hx => h x (Or.inr (Or.inl hx))) fun _ =>
       kcsDIW_medeLoopS o b q fun x hx => h x (Or.inr (Or.inr hx))
 
@@ -302,10 +302,10 @@ theorem kcsDIW_kernGate (r o oLaz : Nat) (sur : Sure S) (ho : oLaz < g0.bo) (h02
       let ops ← liftS (kernNeed src ned)
       liftS (addOps oLaz ops) : CMS Map Unit) :=
   kcsDIW_look sur fun ned _ h23 hned => KCS.ite' _ (KCS.pure' _)
-    (KCS.bind' (KCS.ite' _ (KCS.pure' _) (kcsDIW_lift (QM.proxy' _ _) (rb_proxy _ _))) fun src =>
+    (KCS.bind' (KCS.ite' _ (KCS.pure' _) (kcsDIW_lift (QM.proxy' _ _) (UpM.proxy' _ _))) fun src =>
       KCS.withSoft' fun sf => KCS.ite' _ (kcsDIW_ask ho (askV_look h02 hs hned h23))
-        (KCS.bind' (kcsDIW_lift (qm_kernLoop _ _ _) fun g x g' e => kur_rbP (kur_kernNeed dAx_noD _ _) g x g' trivial e)
-          fun ops => kcsDIW_lift (QM.addOps' _ _) (rb_addOps _ _)))
+        (KCS.bind' (kcsDIW_lift (qm_kernLoop _ _ _) (up_kernLoop _ _ []))
+          fun ops => kcsDIW_lift (QM.addOps' _ _) (UpM.addOps' _ _)))
 
 /-- **`+collapse-lazy-atom`'s gate** at a node below `bo` whose registers meet `AskV`. -/
 theorem kcsDIW_collapseGate (r o oLaz : Nat) (sur : Sure S) (ho : oLaz < g0.bo) (h02 : R0 ≤ R2)
@@ -317,12 +317,12 @@ theorem kcsDIW_collapseGate (r o oLaz : Nat) (sur : Sure S) (ho : oLaz < g0.bo) 
   split
   · exact KCS.pure' _
   · exact KCS.ite' _ (KCS.pure' _) (kcsDIW_lift (QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun _ => QM.addOps' _ _)
-      (rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => rb_addOps _ _))
-  · refine KCS.bind' (kcsDIW_lift (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) (rb_ite _ (rb_pure _) (rb_proxy _ _)))
+      (UpM.bind' (UpM.ite' _ (UpM.pure' _) (UpM.proxy' _ _)) fun _ => UpM.addOps' _ _))
+  · refine KCS.bind' (kcsDIW_lift (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) (UpM.ite' _ (UpM.pure' _) (UpM.proxy' _ _)))
       fun src => ?_
     unfold crashNeedS
     exact KCS.withSoft' fun sf => KCS.ite' _ (kcsDIW_ask ho hN)
-      (kcsDIW_lift (qm_crashNeed _ _ _) (by unfold crashNeed; exact rb_addOps _ _))
+      (kcsDIW_lift (qm_crashNeed _ _ _) (by unfold crashNeed; exact UpM.addOps' _ _))
 
 end W
 
@@ -419,7 +419,7 @@ theorem di_kerf {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : 
   have D1 := di_hop _ nex.laz nex.th R γ Gs rfl (fun j hj => by simp [getJmps] at hj; subst hj; exact hth) rfl s o s1 e1 D
   have hb1 : s.g.bo ≤ s1.g.bo := by
     obtain ⟨g1, e1', rfl⟩ := liftS_some e1
-    exact (rb_emit _ _ _ _ e1').2
+    exact ((UpM.emit' _).up _ _ _ e1').bo
   have hoB : o < s1.g.bo := (D1.fit _ (List.mem_cons_self ..) _ _ rfl).2.1
   have NT := nodes_tree D1 (List.mem_cons_self ..) (t := o) (laz := nex.laz)
     (fun x hx => by simp only [elEs, gTree_next, List.mem_append]; exact Or.inl hx)

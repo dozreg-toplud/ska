@@ -1,5 +1,6 @@
 import lemmas.Ska.CompTagX
-import lemmas.Ska.CompDropKeep
+import lemmas.Ska.GenUp
+import lemmas.Ska.CompSixNextCond
 import lemmas.Ska.CompSectSkip
 
 /-!
@@ -68,9 +69,9 @@ theorem StepTag.refl {R : List Nat} (g : Gen Map) : StepTag R g g := ⟨rfl, rfl
 theorem StepTag.trans {R : List Nat} {a b c : Gen Map} (x : StepTag R a b) (y : StepTag R b c) : StepTag R a c :=
   ⟨y.1.trans x.1, y.2.1.trans x.2.1, x.2.2.trans y.2.2⟩
 
-theorem StepTag.of_k {R : List Nat} {α : Type} {m : CM Map α} (hc : KC m) (ht : KT m) (hd : KD m)
+theorem StepTag.of_k {R : List Nat} {α : Type} {m : CM Map α} (hc : KC m) (ht : KT m) (hd : UpM m)
     {g g' : Gen Map} {x : α} (h : m g = some (x, g')) : StepTag R g g' :=
-  ⟨ht.keep _ _ _ h, hd.keep _ _ _ h, CondTag.of_eq (hc.keep _ _ _ h)⟩
+  ⟨ht.keep _ _ _ h, (hd.up _ _ _ h).drop, CondTag.of_eq (hc.keep _ _ _ h)⟩
 
 theorem TagOK.st {R : List Nat} {g g' : Gen Map} {o : Nat} (s : StepTag R g g') (h : TagOK R g o) :
     TagOK R g' o := fun t e => h t (by rw [s.1] at e; exact e)
@@ -215,7 +216,7 @@ theorem condTag_seven4 {p q : Nomm} (hp : FragX (S := S) p) (hq : FragX (S := S)
     | none =>
       simp only at hb
       obtain ⟨r, g3, h3, hb⟩ := bind_some hb
-      have s3 : StepTag region ga g3 := StepTag.of_k KC.re' KT.re' KD.re' h3
+      have s3 : StepTag region ga g3 := StepTag.of_k KC.re' KT.re' UpM.re' h3
       split at hb
       · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hb
         obtain ⟨_, rfl⟩ := hb
@@ -223,8 +224,8 @@ theorem condTag_seven4 {p q : Nomm} (hp : FragX (S := S) p) (hq : FragX (S := S)
       · cases hb
   obtain ⟨arg, gc, hc3, h⟩ := bind_some h
   obtain ⟨o, gd, hd4, h⟩ := bind_some h
-  have sc : StepTag region gb gc := StepTag.of_k KC.re' KT.re' KD.re' hc3
-  have sd : StepTag region gc gd := StepTag.of_k (KC.emit' _) (KT.emit' _) (KD.emit' _) hd4
+  have sc : StepTag region gb gc := StepTag.of_k KC.re' KT.re' UpM.re' hc3
+  have sd : StepTag region gc gd := StepTag.of_k (KC.emit' _) (KT.emit' _) (UpM.emit' _) hd4
   have dd : gd.drop = false := by rw [sd.2.1, sc.2.1, sb.2.1, sa.2.1]; exact d1
   obtain ⟨e3, q3, _⟩ := keeps_re hc3
   have red : gd.re = gc.re := by
