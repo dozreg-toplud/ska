@@ -145,8 +145,8 @@ theorem sixTopD_six (lib : Lib) {N : Needs} {env : CallEnv} {snd : Nomm → Need
   obtain ⟨Ra, sa⟩ := Ha (Nat.le_trans b0 Rb.ext.2.1) (Rb.ext.2.2.1.trans d0) (Rb.grow.up hu)
     (hcl0.growU Rb.grow) (Rb.cfr.below hcb0) h2
   obtain ⟨rfl, hn, -, R⟩ := six_doneQ lib b0 d0 hu hcl0 hcb0 hx0a hx1a Rb rfl Ra rfl
-    (fun a b c d e f => Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl a b c d e f h3) (by omega) (by omega) hk hrest
-  exact ⟨R, hn⟩
+    (fun a b c d e f => Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl a b c d e f h3) sa sb (by omega) hrest
+  exact ⟨R, by omega⟩
 
 /-- **`[6 c a b]` under `%done` in `DoneG`** (`sixTopD_six`). -/
 theorem doneG_sixTop (lib : Lib) {N : Needs} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {P : Noun → Prop}

@@ -405,8 +405,8 @@ SIXN = {  # (old, new, count) on the source text
     'six_doneGBW': [('obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩', 'obtain ⟨⟨x1U, h1th, W1, -, Rb⟩, sb⟩', 1),
                     ('obtain ⟨⟨x0U, h0th, W0, Ra⟩, sa⟩', 'obtain ⟨⟨x0U, h0th, W0, -, Ra⟩, sa⟩', 1),
                     ('obtain ⟨rfl, hn, -, R⟩ := six_doneQ', 'obtain ⟨rfl, hn, hj, R⟩ := six_doneQ', 1),
-                    ('refine ⟨⟨_, ?_, ?_, R⟩, hn⟩\n  · rfl\n',
-                     'refine ⟨⟨_, ?_, ?_, ?_, R⟩, hn⟩\n  · rfl\n  rotate_left\n  · exact hj\n', 1),
+                    ('refine ⟨⟨_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n',
+                     'refine ⟨⟨_, ?_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n  rotate_left\n  · exact hj\n', 1),
                     ('refine walkEq_six _', 'refine walkEqB_six _', 1),
                     ('walkLazy_wrap hf', 'walkLazyB_wrap hf', 2)],
 }

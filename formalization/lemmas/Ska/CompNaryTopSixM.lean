@@ -131,8 +131,9 @@ theorem six_doneGBWM (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     · omega
     · rw [entries_wrap]; simp only [List.length_cons]; omega
   obtain ⟨rfl, hn, -, R⟩ := six_doneQ lib b0 d0 hu hcl0 hcb0 hx0a hx1a Rb h1th Ra h0th
-    (fun a b c d e f => Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl a b c d e f h3) e0 e1 hk (sixTail_small hrest)
-  refine ⟨⟨_, ?_, ?_, R⟩, hn⟩
+    (fun a b c d e f => Hc (jmp0 g2.bo) (jmp0 (g2.bo + 1)) rfl rfl a b c d e f h3) e0 e1 (by omega)
+    (sixTail_small hrest)
+  refine ⟨⟨_, ?_, ?_, R⟩, by omega⟩
   · rfl
   refine walkEq_six _ xc.laz.fork xc.laz.bond (fun f hf => ?_) (fun f hf => ?_)
   · rcases hl01 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
