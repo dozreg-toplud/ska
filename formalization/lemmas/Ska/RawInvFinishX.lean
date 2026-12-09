@@ -22,6 +22,9 @@ invariant (`runX_rawIHX` for `Xup`), the prologues of `+coerce-lazy` and
   tree are pairwise disjoint (`NeedsApart`) and the blocks `bl` define none
   of their registers.  Checked on the 4,080 nomms of `enumX` (and under
   `%next`), not yet proved of the run.
+* `finishLFX_prep`: `finishLF` on `FragX` up to `+to-straight`, with the
+  facts that `optIn_toStraight_prep` and `stIn_toStraight_prep` read
+  (`stIn_finishLFX_of` of `RawInvStX.lean` uses it too).
 * **`optIn_finishLFX_of`**: `OptIn` of the raw blocks of `finishLF` for
   every nomm of `FragX` with at most 255 `%6`, nothing baked, given `LazOK`
   of the top run's result; **`optimize_keeps_finishLFX_of`**.
@@ -195,13 +198,23 @@ theorem sip_gen0X : SIP (Xup (Map := Map)) (upRk (gen0 : Comp.Gen Map).blocks) (
 
 variable [MapKeys Map]
 
-/-- **`OptIn` of the n-ary final pass on `FragX`**, given `LazOK` of the top
-run's result. -/
-theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+/-- **The n-ary final pass on `FragX` up to `+to-straight`**, given `LazOK`
+of the top run's result: the blocks `g1` of the top run, the blocks `g4`
+handed to `+to-straight` (`g1`'s with the ops `P` of `+coerce-lazy` in
+front, `Prep`) and the facts that `optIn_toStraight_prep` and
+`stIn_toStraight_prep` read. -/
+theorem finishLFX_prep {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
     (hlz : ∀ nex g1, runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
       LazOK g1.blocks nex.th.there nex.laz)
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
-    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') : OptIn c'.blocks := by
+    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') :
+    ∃ (nex : NextL S) (g1 g4 : Comp.Gen Map) (P : Nat → List Pole) (nedF : Need),
+      runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) ∧
+      Prep P g1.blocks g4.blocks ∧ DownRk (upRk g1.blocks) g1.blocks ∧ ArgsAboveR (upRk g1.blocks) g1.blocks ∧
+      (∀ k r, lazK nex.th.there nex.laz k r → r ∈ defsOf (P k)) ∧
+      (∀ r, ¬ LiveK g1.blocks (lazK nex.th.there nex.laz) nex.th.there r) ∧
+      BlkNodup g4.blocks ∧ Cross g4.blocks ∧ NoTr g4.blocks ∧ (∀ k r, OpsRF (P k) r → NMem nedF r) ∧
+      (∀ r, NMem nedF r → ¬ Defd g4.blocks r) ∧ toStraight g4.blocks nedF nex.th.there = some c' := by
   have O : ∀ {nex : NextL S} {g1 : Comp.Gen Map},
       runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
       RunOKP (Map := Map) lib0 nm (CGoal.done : CGoal S) gen0 g1 nex :=
@@ -262,11 +275,20 @@ theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount n
     · subst e; rw [get_put_self, hb4, pre_nil]
     · rw [get_put_ne e]
   have pP4 : Prep P g1.blocks g4.blocks := fun k => by rw [get4 k]; exact pP k
-  exact optIn_toStraight_prep (K := lazK nex.th.there nex.laz) pP4 hrk haa
-    (fun k r hk => by obtain ⟨e, he, rfl, hr⟩ := hk; exact kP e he r hr) hl S4.nd S4.cr S4.tr rP
-    (fun r hr d => (I3.2.2.1 r hr).2 (by
+  exact ⟨nex, g1, g4, P, nedF, h1, pP4, hrk, haa, fun k r hk => by obtain ⟨e, he, rfl, hr⟩ := hk; exact kP e he r hr,
+    hl, S4.nd, S4.cr, S4.tr, rP, fun r hr d => (I3.2.2.1 r hr).2 (by
       obtain ⟨o, b, hb, m⟩ := defd_iff.mp d
-      exact defd_iff.mpr ⟨o, b, by rw [← get4]; exact hb, m⟩)) hT
+      exact defd_iff.mpr ⟨o, b, by rw [← get4]; exact hb, m⟩), hT⟩
+
+/-- **`OptIn` of the n-ary final pass on `FragX`**, given `LazOK` of the top
+run's result. -/
+theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+    (hlz : ∀ nex g1, runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
+      LazOK g1.blocks nex.th.there nex.laz)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') : OptIn c'.blocks := by
+  obtain ⟨_, _, _, _, _, -, pP, hrk, haa, hK, hl, hn, hx, ht, rP, hin, hT⟩ := finishLFX_prep hf hc hlz hbake h
+  exact optIn_toStraight_prep pP hrk haa hK hl hn hx ht rP hin hT
 
 /-- **`+optimize` keeps the n-ary code of `FragX`**, given `LazOK` of the
 top run's result. -/

@@ -26,10 +26,17 @@ under `%next (lazy-from-reg pro) (jmp0 out)`, then lifts it through `+kerf`:
 * `treeN_run`: the merge block, the two call blocks and the tree meet
   `RunOKGB` under that goal from the state after `+kerf` with its registers
   lowered to `g0.re` (the tree writes `sub`, which lies below `+kerf`).
-* `runLCM_cal`: the run, step by step.
-* `callLBM_run`: `RunOKLS` of the whole case under `%next L th` from `g0`
+* `runR_cal`: the run, step by step, over any run `R` whose `%2` is
+  `callLM env true` of the runs of its parts (`runLCM env true`, `runLCH env
+  snd true`); `runLCM_cal` its instance.
+* `callLBR_runF`: `RunOKLS` of the whole case under `%next L th` from `g0`
   (`runOKGB_sevenLW`, `kerfLBM`), and the facts `LOKS.run` asks of a
-  result.
+  result, for a `p` that meets `LOKSFR` at `R`; `lokSR_directF`: the call
+  meets `LOKSR false` at `R`.  `callLBM_run`, `lokSM_direct` are their
+  instances at `runLCM env true` for a `p` with no direct call (`LOKS.toM`,
+  CompDirectMTailP.lean); the generated `callLBM_runM`, `lokSM_directF`
+  (`tools/gen/loksm.py`) and `callLBM_runMH`, `lokSH_directF`
+  (`tools/gen/lokh.py`) too.
 -/
 
 set_option linter.unusedSectionVars false
@@ -218,18 +225,24 @@ theorem treeN_run (lib : Lib) {N : Needs} {P : Noun → Prop} {b : Bell} {bNed n
 skipped, not dropped**: the callee's registers, `+kerf`, the merge block and
 the two call blocks (`callBlocksGen`), the tree, `p` under `%next
 (lazy-from-reg sub-pes) (jmp0 tree)`, `+copy` into the need that asks
-nothing. -/
-theorem runLCM_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} {L : Lazy S}
+nothing.  Stated over any run `R` whose `%2` is `callLM env true` of the runs
+of its parts (`hR`, by `rfl` for `runLCM env true` and `runLCH env snd true`). -/
+theorem runR_cal {env : CallEnv}
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (hR : ∀ sup p q info goal region,
+      R sup (Nomm.n2 p q info) goal region = callLM env true (R sup p) (R sup q) p q info sup goal region)
+    {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} {L : Lazy S}
     {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
     (hpure : (env.pure b && noneEquivalentL L) = false)
-    (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (h : R sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ sub gA out pro g2 o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
       kerf (⟨L, th⟩ : NextL S) gA = some ((out, pro), g2) ∧
       monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
-      runLCM env true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
+      R sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
       copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) := by
-  simp only [runLCM, callLM, callDM, hring, hned, hq, hpure, if_true, callPathDM] at h
+  rw [hR] at h
+  simp only [callLM, callDM, hring, hned, hq, hpure, if_true, callPathDM] at h
   obtain ⟨sub, gA, ha, h⟩ := bind_some h
   obtain ⟨⟨subPes, cb⟩, gB, hm, h⟩ := bind_some h
   simp only [monoBlocks, monoTryCall, simpleNextL, bind_apply, re_apply, emit_apply, pure_apply, Option.bind_some, callOp] at hm
@@ -244,20 +257,38 @@ theorem runLCM_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {
   obtain ⟨⟨nexS, g5⟩, hp, hc⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, ht, hp, hc⟩
 
+/-- `runR_cal` at `runLCM env true`. -/
+theorem runLCM_cal {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} {L : Lazy S}
+    {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hring : env.ring b = Option.none) (hned : env.need b = some bNed) (hq : safeFolFol q = true)
+    (hpure : (env.pure b && noneEquivalentL L) = false)
+    (h : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    ∃ sub gA out pro g2 o' gT nexS g5, needOrdAllocRegs bNed g0 = some (sub, gA) ∧
+      kerf (⟨L, th⟩ : NextL S) gA = some ((out, pro), g2) ∧
+      monoTryLoop (g2.bo + 2) sub (g2.re + 1) (g2.bo + 1) (callBlocksGen g2 b sub pro out) = some (o', gT) ∧
+      runLCM env true sup p (CGoalL.next (ofSure (lazyReg (g2.re + 1))) (jmp0 o')) region gT = some (nexS, g5) ∧
+      copyL nexS (ofSure Sure.bunt) g5 = some (nex, g1) :=
+  runR_cal (fun _ _ _ _ _ _ => rfl) hring hned hq hpure h
+
 /-! ## `callLBM` -/
 
 /-- **The direct call `[2 p q b]` under a flat lazy goal with `mono` `&`**
 (the `%cal` form, `callLBM`), from a state as `LOKS.run` asks: `RunOKLS`
 with the witness `kernWit re` of `+kerf`, the jump a new block at none of the
-result's entries, the result flat with clean entries.  `p` meets `LOKS
-false` with no direct call, `q` is skipped and returns the callee's formula
+result's entries, the result flat with clean entries.  `p` meets `LOKSFR` at
+`R` (so may itself hold a direct call), `q` is skipped and returns the callee's formula
 (and nothing else) on the subjects, the products of `p` fit the bell
 (`Annot.direct`), the needs as in `tail_done`, and the call is not dropped
-(the drop of a pure callee whose product is not needed is another case). -/
-theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+(the drop of a pure callee whose product is not needed is another case).  Stated over any run `R` whose `%2` is `callLM env true` of
+its parts (`hR`). -/
+theorem callLBR_runF (lib : Lib) {N : Needs} (env : CallEnv)
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (hR : ∀ sup p q info goal region,
+      R sup (Nomm.n2 p q info) goal region = callLM env true (R sup p) (R sup q) p q info sup goal region)
+    {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
     (hNf : N b false = some bNed) (hNt : N b true = some ndT)
-    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N R P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
     (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
@@ -274,12 +305,11 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
     (hfl : Flat L) (hcs : Clean L.sure.ned) (hce : ∀ e ∈ entries L, Clean e.2.sure.ned)
-    (hr : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (hr : R sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
     (∃ Q, RunOKLS (Map := Map) lib N P (n3 (A 2) fb fq) L th Q false g0 g1 nex) ∧
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
       (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
-  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, htr, hp, hc⟩ := runLCM_cal hring hned hq hpure hr
-  rw [runLCM_true env hpd] at hp
+  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, htr, hp, hc⟩ := runR_cal hR hring hned hq hpure hr
   obtain ⟨⟨kA, rfl⟩, la, dA, ma⟩ := needOrdAllocRegs_spec bNed _ _ _ ha
   simp only at la ma
   have hcbk : CondBelow ({ g0 with re := kA } : Gen Map) := fun x hx => by
@@ -305,7 +335,7 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
   have hclT : Clear gT := Clear.growU (Clear.growU hcl0 G2') GqU
   have hcbT : CondBelow gT := fun x hx => by rw [cT] at hx; have := hcb2 x hx; omega
   obtain ⟨⟨Qh, Rp⟩, hne, -, hfl', hec⟩ := Sp.run (sup := sup) (region := region)
-    (L := ofSure (lazyReg (g2.re + 1))) (th := jmp0 o') hcount (by have := Rq.lo; omega) dT huT
+    (L := ofSure (lazyReg (g2.re + 1))) (th := jmp0 o') (Or.inr e3) hcount (by have := Rq.lo; omega) dT huT
     hclT hcbT Rq.lo Rq.hi rfl (by rw [e3]; simp) trivial
     (fun x hx => by
       simp only [ofSure, sure_mk, lazyReg, NMem] at hx; subst hx
@@ -335,27 +365,76 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
 
 /-! ## The class relation of the whole-subject code -/
 
-/-- **`LOKS` of the whole-subject code**: the fields of `LOKS` for the run
-with `mono` `&` (`runLCM env true`, what `+compile-unary` runs), in place of
-`runLC env`: `LOKSR` (CompConsLS.lean) at that run.  On a nomm with no direct call the two runs are the same
-(`LOKS.toM`); a direct call meets it (`lokSM_direct`), not `LOKS`, whose run
-`runLC` is the n-ary version's. -/
-abbrev LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
-    Prop :=
-  LOKSR (S := S) (Map := Map) x lib N (runLCM env true) P f nm
+/-- **The direct call `[2 p q b]` meets `LOKSR false` at `R`** (`callLBR_runF`),
+for a callee that is not pure (so the call is never dropped), `p` meeting
+`LOKSFR` at `R`, `q` skipped and returning the callee's formula, the products
+of `p` fitting the bell, and the needs of `tail_done`; `R` any run whose `%2`
+is `callLM env true` of its parts (`hR`). -/
+theorem lokSR_directF (lib : Lib) {N : Needs} (env : CallEnv)
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (hR : ∀ sup p q info goal region,
+      R sup (Nomm.n2 p q info) goal region = callLM env true (R sup p) (R sup q) p q info sup goal region)
+    {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N R P fb p)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
+    LOKSR (S := S) (Map := Map) false lib N R P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) := by
+  refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun {sup L th region g0 g1 nex} hcount b0 d0 hu hcl0 hcb h1
+    h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr => ?_⟩
+  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+    obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, -, -, -, hp, hc'⟩ := runR_cal hR hring hned hq hp' hr
+    exact clean_copyL hc' (Sp.clean (L := ofSure (lazyReg (g2.re + 1))) trivial hp) trivial
+  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
+    have hc6 : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
+    obtain ⟨A, B, C', D, E⟩ := callLBR_runF lib env hR hring hned hNf hNt Sp hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
+      hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
+    exact ⟨A, B, Or.inr C', D, E⟩
 
-/-- **`LOKS` of a nomm with no direct call is `LOKSM`** (`runLCM_true`). -/
-theorem LOKS.toM {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : LOKS (S := S) (Map := Map) x lib N env P f nm) (hd : nm.noDirect = true) :
-    LOKSM (S := S) (Map := Map) x lib N env P f nm :=
-  ⟨fun hc hr => H.clean hc (by rwa [runLCM_true env hd] at hr),
-   fun hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    H.run hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce (by rwa [runLCM_true env hd] at hr)⟩
+/-- **The direct call `[2 p q b]` under a flat lazy goal with `mono` `&`**
+(the `%cal` form, `callLBM`), from a state as `LOKS.run` asks: `RunOKLS`
+with the witness `kernWit re` of `+kerf`, the jump a new block at none of the
+result's entries, the result flat with clean entries.  `p` meets `LOKS
+false` with no direct call, `q` is skipped and returns the callee's formula
+(and nothing else) on the subjects, the products of `p` fit the bell
+(`Annot.direct`), the needs as in `tail_done`, and the call is not dropped
+(the drop of a pure callee whose product is not needed is another case): `callLBR_runF` at `runLCM env true`. -/
+theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hNf : N b false = some bNed) (hNt : N b true = some ndT)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hpd : p.noDirect = true) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (hpure : (env.pure b && noneEquivalentL L) = false)
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
+    (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
+    (ht : th.there ∉ (entries L).map Prod.fst) (hsd : Distinct L.sure.ned)
+    (hsl : ∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
+    (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩)
+    (hnd : ((entries L).map Prod.fst).Nodup)
+    (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
+      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
+    (hfl : Flat L) (hcs : Clean L.sure.ned) (hce : ∀ e ∈ entries L, Clean e.2.sure.ned)
+    (hr : runLCM env true sup (Nomm.n2 p q (some (b, Option.none))) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (∃ Q, RunOKLS (Map := Map) lib N P (n3 (A 2) fb fq) L th Q false g0 g1 nex) ∧
+      nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
+      (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) :=
+  callLBR_runF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt
+    (LOKSR.toF (Md := lcModM env true) (Sp.toM hpd)) hcount hq hAp hq1 hq2 hpure b0 d0 hu hcl0 hcb h1 h2 hta ht hsd
+    hsl hlab hnd hed hfl hcs hce hr
 
 /-- **The direct call `[2 p q b]` meets `LOKSM false`** (`callLBM_run`), for a
 callee that is not pure (so the call is never dropped), `p` meeting `LOKS
 false` with no direct call, `q` skipped and returning the callee's formula,
-the products of `p` fitting the bell, and the needs of `tail_done`. -/
+the products of `p` fitting the bell, and the needs of `tail_done`: `lokSR_directF` at `runLCM env true`. -/
 theorem lokSM_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
     (hNf : N b false = some bNed) (hNt : N b true = some ndT) (hpure : env.pure b = false)
@@ -365,18 +444,9 @@ theorem lokSM_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop}
     (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
       rc = Tone.zero b.fol)
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
-    LOKSM (S := S) (Map := Map) false lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) := by
-  refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun {sup L th region g0 g1 nex} hcount b0 d0 hu hcl0 hcb h1
-    h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr => ?_⟩
-  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
-    obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, -, -, -, hp, hc'⟩ := runLCM_cal hring hned hq hp' hr
-    rw [runLCM_true env hpd] at hp
-    exact clean_copyL hc' (Sp.clean (L := ofSure (lazyReg (g2.re + 1))) trivial hp) trivial
-  · have hp' : (env.pure b && noneEquivalentL L) = false := by rw [hpure]; rfl
-    have hc6 : sixCount p ≤ 255 := by simp only [sixCount] at hcount; omega
-    obtain ⟨A, B, C', D, E⟩ := callLBM_run lib env hring hned hNf hNt Sp hpd hc6 hq hAp hq1 hq2 hp' b0 d0 hu hcl0
-      hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
-    exact ⟨A, B, Or.inr C', D, E⟩
+    LOKSM (S := S) (Map := Map) false lib N env P (n3 (A 2) fb fq) (Nomm.n2 p q (some (b, Option.none))) :=
+  lokSR_directF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt hpure
+    (LOKSR.toF (Md := lcModM env true) (Sp.toM hpd)) hq hAp hq1 hq2
 
 end Comp
 end SkaModel
