@@ -133,7 +133,7 @@ theorem runLCH_n11s [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     (region : List Nat) :
     (runLCH env snd mono sup (Nomm.n11s tag q body) goal region : CM Map (NextL S)) =
       runLCH env snd mono sup q goal region := by
-  simp only [runLCH, hs, Bool.not_false, if_true]
+  simp only [runLCH, runLCHG, hs, Bool.not_false, if_true]
 
 /-- The same with `mono` `&` on `q` without hints and direct calls: `runLC`. -/
 theorem runLCH_n11s_LC [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)

@@ -97,7 +97,7 @@ theorem three_pickB (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun
       let r ← re
       let oc ← emit ⟨[], [], Termin.clq r z o⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG
   rw [e3] at h
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
   have e0 : entries (ofSure (lazyReg g0.re : Sure S)) = [] := entries_ofSure _
@@ -151,7 +151,7 @@ theorem pickD_three (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
       let r ← re
       let oc ← emit ⟨[], [], Termin.clq r z o⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG
   rw [e3] at hr
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at hr
   rw [noEnt_of_noEntF (S := S) (Map := Map) env hn (goal := CGoal.next (lazyReg g0.re) (jmp0 g0.bo)) trivial hr]

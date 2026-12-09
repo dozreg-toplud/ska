@@ -193,7 +193,7 @@ theorem cr6s_midR (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (rb : List
 theorem runLC_sixR (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat) (goal : CGoalL CSet) :
     (runLCM env true msup (Nomm.n6 p q r) goal region : CM (TreapMap mugF) (NextL CSet))
       = sixT env.cod (runLCM env true msup p) (runLCM env true msup q) (runLCM env true msup r) p q r goal region := by
-  cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T]
+  cases goal <;> simp only [runLCM, runLCG, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T]
 
 /-- **The pair of `%hop` blocks under `%done` and `%pick`** (`cr6S6`, its
 non-`%next` branch, then `cr6S7`): `linkM_sixHops` at `MT`. -/

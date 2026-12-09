@@ -643,7 +643,7 @@ theorem runLCMR_n2_directM (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b 
     (goal : CGoalL CSet) (region : List Nat) :
     (runLCMR env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = callDMR env (runLCMR env true msup p) (runLCMR env true msup q) p q b key goal region := by
-  rw [runLCMR]; rfl
+  rw [runLCMR, runLCG]; rfl
 
 /-- **The model of the case at `mono` `&` through a ring**: `crdCallMMR` with the runs `R`, any
 run whose case `%2` on the call is `callDMR` (`CaseDMR`). -/

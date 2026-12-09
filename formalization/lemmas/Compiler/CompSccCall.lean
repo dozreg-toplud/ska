@@ -138,7 +138,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
     cases gl with
     | next laz th =>
       have h0 := h
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       split at h
       · exact crx_run env p hok msup region (CGoal.next laz th) g g' nex hi h
       · obtain ⟨a, g1, h1, h⟩ := bind_some h
@@ -163,7 +163,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
             (cri_reg oc (by omega) d4) h
           exact ⟨m, e, crx_tail X (by rw [c4, c2, c1])⟩
     | pick z o =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       obtain ⟨r, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -176,7 +176,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
         (cri_reg oc (by omega) d2) h
       exact ⟨m, e, crx_tail X (by rw [c2])⟩
     | done =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       obtain ⟨⟨o0, o1⟩, g1, h1, h⟩ := bind_some h
       have k1 := keepsA_doneBlocks (P := fun _ => True) hi.2.1 (fun _ _ => trivial) h1
       have c1 := (kc_doneBlocks (Map := TreapMap mugF)).keep g _ g1 h1
@@ -196,7 +196,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
     simp only [indOk] at hok
     cases gl with
     | done =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       obtain ⟨pro, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -213,7 +213,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
         (cri_reg o (by omega) d3) h
       exact ⟨m, e, crx_tail X (by rw [c3])⟩
     | pick z o =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       obtain ⟨pro, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -230,7 +230,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
         (cri_reg o' (by omega) d3) h
       exact ⟨m, e, crx_tail X (by rw [c3])⟩
     | next laz th =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG] at h
       obtain ⟨a, g1, h1, h⟩ := bind_some h
       obtain ⟨l1, d1⟩ := cri_cla hi.2.1 h1
       have c1 := (kc_collapseLazyAtom (S := CSet) (Map := TreapMap mugF) ⟨laz, th⟩).keep g a g1
@@ -264,7 +264,7 @@ theorem crx_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
       exact ⟨m, e, crx_tail X (by rw [c4, k2.2.2, c1])⟩
   | Nomm.n7 p q, hok, msup, region, gl, g, g', nex, hi, h => by
     simp only [indOk, Bool.and_eq_true] at hok
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     obtain ⟨nex1, g1, h1, h⟩ := bind_some h
     obtain ⟨n1, rfl, O1⟩ := crf_run env q hok.2 (some p) region gl g g1 nex1 hi h1
     obtain ⟨n1', e1, X1⟩ := crx_run env q hok.2 (some p) region gl g g1 _ hi h1

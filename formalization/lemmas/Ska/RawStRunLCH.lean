@@ -303,7 +303,7 @@ theorem post_meanH {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {mono : Boo
     (h : RG g) (pre : RunPre goal g softNil)
     (e : runLCH env snd mono sup (Nomm.mean p b q body k) goal region g = some (nex, g')) : OPost goal g g' nex softNil softNil := by
   have O0 : OSt goal g g softNil softNil := OSt.start h pre
-  simp only [runLCH] at e
+  simp only [runLCH, runLCHG] at e
   rcases hk : meanKonst env b k with _ | n <;> simp only [hk] at e
   · split at e
     · obtain ⟨nx, g1, e1, e⟩ := bind_some e

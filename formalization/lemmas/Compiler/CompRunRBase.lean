@@ -153,7 +153,7 @@ theorem runLCM_n2_none {env : CallEnv} {sup : Option Nomm} {p q : Nomm} {goal : 
       pastL env.cod nexF p region g4 = some (nexF', g5) ∧
       runLCM env true sup p (CGoalL.next (Lazy.ofSure (lazyReg g2.re)) nexF'.th) region g5 = some (nexS, g6) ∧
       copyL nexS nexF'.laz g6 = some (nex, g') := by
-  simp only [runLCM, callLM_none, callL, callPathL, callBlockL, callOp] at h
+  simp only [runLCM, runLCG, callLM_none, callL, callPathL, callBlockL, callOp] at h
   obtain ⟨nex0, g1, h1, h⟩ := bind_some h
   obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
   obtain ⟨rSub, ga, ha, h⟩ := bind_some h
@@ -176,7 +176,7 @@ theorem runLCM_cons_done (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (regio
       let r ← re
       let o ← emit ⟨[], [], Termin.don r⟩
       runLCM env true sup (Nomm.cons p q) (CGoalL.next (Lazy.ofSure (lazyReg r)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLCM
+  conv => lhs; unfold runLCM runLCG
   rfl
 
 end
