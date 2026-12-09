@@ -372,9 +372,9 @@ theorem frameRunM_plainD (env : CallEnv) :
 /-! ## Labels and `Fresh` with direct calls -/
 
 theorem kdl_qm_needOrd (bNed : NeedOrd) : QM (Map := Map) (needOrdAllocRegs bNed) :=
-  ⟨fun g x g' h => by
+  Raw.Trip.ofRel fun g x g' h => by
     obtain ⟨⟨k, e⟩, -⟩ := needOrdAllocRegs_spec bNed g g' x h
-    subst e; exact quiet_reg g k⟩
+    subst e; exact quiet_reg g k
 
 theorem kdl_batc1 {g : Comp.Gen Map} {p : Pole} {x m : Nat} {y : Nat} (h : HasPar m [y] g) :
     BATC g.blocks ⟨[], [p], Termin.hop ⟨[some x], m⟩⟩ := by

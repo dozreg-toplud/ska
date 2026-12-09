@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunCopyRegs
+import lemmas.Ska.GenUp
 
 /-!
 # The counters only grow and the mode stays
@@ -39,85 +40,42 @@ structure KM {α : Type} (m : CM Map α) : Prop where
 
 namespace KM
 
-theorem pure' {α : Type} (a : α) : KM (pure a : CM Map α) := by
-  constructor
-  · intro g x g' h; cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-  · intro g x g' h; cases h; exact TagsUp.refl _
+/-- `KM` is the relation instance of `Raw.Trip` (`Ska/Trip.lean`) at the counters, the mode and the
+tags, so its combinator laws are Trip's (track M41). -/
+theorem iff_trip {α : Type} {m : CM Map α} : KM m ↔ Raw.Trip id (fun _ => True)
+    (fun g g' : Gen Map => (g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = g.drop) ∧ TagsUp g g') (fun _ => True) m
+    (fun _ _ => True) :=
+  ⟨fun h => Raw.Trip.ofRel fun g x g' e => ⟨h.keep g x g' e, h.tags g x g' e⟩,
+   fun h => ⟨fun g x g' e => (Raw.Trip.rel h g x g' e).1, fun g x g' e => (Raw.Trip.rel h g x g' e).2⟩⟩
+
+/-- **`KM` is the order `GUp` (`Ska/GenUp.lean`) read at the counters, the mode and the tags**: every
+atomic law below is the order's (track M41). -/
+theorem ofUp {α : Type} {m : CM Map α} (h : UpM m) : KM m :=
+  ⟨fun g x g' e => let u := UpM.up h g x g' e; ⟨u.re, u.bo, u.drop⟩, fun g x g' e => (UpM.up h g x g' e).tags⟩
+
+theorem pure' {α : Type} (a : α) : KM (pure a : CM Map α) := ofUp (UpM.pure' a)
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KM m) (hf : ∀ a, KM (f a)) :
-    KM (m >>= f) := by
-  constructor
-  · intro g x g' h
-    rw [bind_apply] at h
-    obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨a1, b1, c1⟩ := hm.keep g a g1 h1
-    obtain ⟨a2, b2, c2⟩ := (hf a).keep g1 x g' h2
-    exact ⟨Nat.le_trans a1 a2, Nat.le_trans b1 b2, c2.trans c1⟩
-  · intro g x g' h
-    rw [bind_apply] at h
-    obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-    exact (hm.tags g a g1 h1).trans ((hf a).tags g1 x g' h2)
+    KM (m >>= f) :=
+  iff_trip.2 (Raw.Trip.bind' (fun _ _ _ a b => ⟨⟨Nat.le_trans a.1.1 b.1.1, Nat.le_trans a.1.2.1 b.1.2.1,
+    b.1.2.2.trans a.1.2.2⟩, a.2.trans b.2⟩) (iff_trip.1 hm) fun a => iff_trip.1 (hf a))
 
-theorem fail {α : Type} : KM (fun _ => Option.none : CM Map α) := by
-  constructor <;> (intro g x g' h; cases h)
+theorem fail {α : Type} : KM (fun _ => Option.none : CM Map α) := ofUp UpM.fail
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KM a) (hb : KM b) :
-    KM (if c then a else b) := by
-  split
-  · exact ha
-  · exact hb
+    KM (if c then a else b) := iff_trip.2 (Raw.Trip.ite' c (iff_trip.1 ha) (iff_trip.1 hb))
 
-/-- A step that keeps the tags and the mode and moves the counters up. -/
-theorem of_gen {α : Type} {m : CM Map α}
-    (h : ∀ g x g', m g = some (x, g') → g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = g.drop ∧ g'.tags = g.tags) :
-    KM m :=
-  ⟨fun g x g' e => let k := h g x g' e; ⟨k.1, k.2.1, k.2.2.1⟩,
-   fun g x g' e o ho => by rw [(h g x g' e).2.2.2]; exact ho⟩
-
-theorem re' : KM (re : CM Map Nat) := of_gen fun g x g' h => by cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl, rfl⟩
-theorem oo' : KM (oo : CM Map Nat) := of_gen fun g x g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl, rfl⟩
-theorem freshId' : KM (freshId : CM Map Nat) :=
-  of_gen fun g x g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-theorem idM' : KM (idM : CM Map Nat) := of_gen fun g x g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-theorem get' : KM (get : CM Map (Gen Map)) :=
-  of_gen fun g x g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-
-theorem setTag' (o : Nat) (region : List Nat) : KM (setTag o region : CM Map Unit) := by
-  constructor
-  · intro g x g' h; cases h; split <;> exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-  · intro g x g' h; cases h
-    split
-    · exact TagsUp.refl _
-    · intro o' h'
-      simp only [HoonMap.get_put]
-      split
-      · rfl
-      · exact h'
-
-theorem emir' (o : Nat) (b : Blob) : KM (emir o b : CM Map Unit) :=
-  of_gen fun g x g' h => by cases h; split <;> exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-
-theorem emit' (b : Blob) : KM (emit b : CM Map Nat) :=
-  of_gen fun g x g' h => by rw [emit_apply] at h; cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl, rfl⟩
-
-theorem addOps' (o : Nat) (ops : List Pole) : KM (addOps o ops : CM Map Unit) :=
-  of_gen fun g x g' h => by
-    unfold addOps at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-
-theorem liftO' {α : Type} (x : Option α) : KM (liftO x : CM Map α) :=
-  of_gen fun g a g' h => by
-    obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-
-theorem proxy' (r o : Nat) : KM (proxy r o : CM Map Nat) :=
-  of_gen fun g x g' h => by
-    unfold proxy at h
-    simp only at h
-    split at h
-    · cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl, rfl⟩
-    · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl, rfl⟩
+theorem re' : KM (re : CM Map Nat) := ofUp UpM.re'
+theorem oo' : KM (oo : CM Map Nat) := ofUp UpM.oo'
+theorem freshId' : KM (freshId : CM Map Nat) := ofUp UpM.freshId'
+theorem idM' : KM (idM : CM Map Nat) := ofUp UpM.idM'
+theorem get' : KM (get : CM Map (Gen Map)) := ofUp UpM.get'
+theorem setTag' (o : Nat) (region : List Nat) : KM (setTag o region : CM Map Unit) := ofUp (UpM.setTag' o region)
+theorem emir' (o : Nat) (b : Blob) : KM (emir o b : CM Map Unit) := ofUp (UpM.emir' o b)
+theorem emit' (b : Blob) : KM (emit b : CM Map Nat) := ofUp (UpM.emit' b)
+theorem addOps' (o : Nat) (ops : List Pole) : KM (addOps o ops : CM Map Unit) := ofUp (UpM.addOps' o ops)
+theorem liftO' {α : Type} (x : Option α) : KM (liftO x : CM Map α) := ofUp (UpM.liftO' x)
+theorem proxy' (r o : Nat) : KM (proxy r o : CM Map Nat) := ofUp (UpM.proxy' r o)
 
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KM acc → KM (f acc b)) :
     ∀ (l : List β) (acc : CM Map α), KM acc → KM (l.foldl f acc)
@@ -140,8 +98,9 @@ macro "km" : tactic => `(tactic| repeat km_step)
 
 `KM` read as a step predicate with no label set (`KMP`: it lets a step write anywhere) meets `QuietSteps`,
 `GetDropLaw`, `ProxyLaw` and `EmitLaw`, so every walk on sure and lazy needs is the one walk of
-`Ska/ArmWalkNeed.lean` / `Ska/ArmWalk.lean` at `E := fun _ => True`.  `+forl`, `+done-blocks`, `+past`,
-`+simple-next` and `+bomb` have no walk there: the tactic `km`. -/
+`Ska/ArmWalkNeed.lean` / `Ska/ArmWalk.lean` at `E := fun _ => True`.  `+past`, `+simple-next` and
+`+bomb` have no walk there: the tactic `km`.  `+forl` (from its spec) and `+done-blocks` are the
+order's (`KM.ofUp`, track M41). -/
 
 /-- `KM` as a step predicate of `Ska/ArmWalk*.lean`. -/
 abbrev KMP (_ : Nat → Prop) (α : Type) (m : CM Map α) : Prop := KM m
@@ -192,9 +151,9 @@ theorem km_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : KM (crashNeed
 theorem km_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), KM (medeLoop o som ned : CM Map Unit) :=
   qs_medeLoop kmp_quiet (E := fun _ => True) (o := o) trivial
 
-theorem km_forl (r o : Nat) : KM (forl r o : CM Map (Nat × Nat)) := by unfold forl; km
+theorem km_forl (r o : Nat) : KM (forl r o : CM Map (Nat × Nat)) := KM.ofUp (up_forl r o)
 
-theorem km_doneBlocks : KM (doneBlocks : CM Map (Nat × Nat)) := by unfold doneBlocks; km
+theorem km_doneBlocks : KM (doneBlocks : CM Map (Nat × Nat)) := KM.ofUp up_doneBlocks
 
 theorem km_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
     (hh : ∀ x a, KM (kh x a)) (ht : ∀ x a, KM (kt x a)) (ops : List Pole) :

@@ -1,3 +1,4 @@
+import lemmas.Ska.Trip
 import lemmas.Ska.RawInvAT
 import lemmas.Ska.CompSimBody
 import lemmas.Ska.ArmWalk
@@ -30,10 +31,14 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **Every run of `m` makes no label.**  A structure, so that `intro` does
-not open it. -/
-structure QM {α : Type} (m : CM Map α) : Prop where
-  q : ∀ g x g', m g = some (x, g') → Quiet g g'
+omit [HoonMapKeys Map] in
+/-- **Every run of `m` makes no label**: a relation instance of `Raw.Trip` at `Quiet` (track M41; a structure
+before, so that `intro` does not open it, which `Trip` is), so its combinator laws are `Trip`'s. -/
+abbrev QM {α : Type} (m : CM Map α) : Prop :=
+  Raw.Trip id (fun _ => True) (fun g g' : Gen Map => Quiet g g') (fun _ => True) m (fun _ _ => True)
+
+omit [HoonMapKeys Map] in
+theorem QM.q {α : Type} {m : CM Map α} (h : QM m) : ∀ g x g', m g = some (x, g') → Quiet g g' := Raw.Trip.rel h
 
 /-- A step that changes neither the blocks nor `bo` nor `drop`. -/
 theorem quiet_same {g g' : Gen Map} (hb : g'.blocks = g.blocks) (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop) :
@@ -43,87 +48,62 @@ theorem quiet_same {g g' : Gen Map} (hb : g'.blocks = g.blocks) (hbo : g'.bo = g
 
 namespace QM
 
-theorem pure' {α : Type} (a : α) : QM (pure a : CM Map α) := by
-  constructor; intro g x g' h; cases h; exact Quiet.refl g
+theorem pure' {α : Type} (a : α) : QM (pure a : CM Map α) := Raw.Trip.pure' Quiet.refl fun _ _ => trivial
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : QM m) (hf : ∀ a, QM (f a)) :
-    QM (m >>= f) := by
-  constructor
-  intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact (hm.q g a g1 h1).trans ((hf a).q g1 x g' h2)
+    QM (m >>= f) := Raw.Trip.bind' (fun _ _ _ a b => a.trans b) hm hf
 
-theorem fail {α : Type} : QM (fun _ => Option.none : CM Map α) := by
-  constructor; intro g x g' h; cases h
+theorem fail {α : Type} : QM (fun _ => Option.none : CM Map α) := Raw.Trip.fail
 
 theorem crash {α : Type} : QM (crashM : CM Map α) := fail
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : QM a) (hb : QM b) :
-    QM (if c then a else b) := by
-  split
-  · exact ha
-  · exact hb
+    QM (if c then a else b) := Raw.Trip.ite' c ha hb
 
-theorem re' : QM (re : CM Map Nat) := by
-  constructor; intro g x g' h; rw [re_apply] at h; cases h; exact quiet_re g
+theorem re' : QM (re : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by rw [re_apply] at h; cases h; exact quiet_re g
 
-theorem freshId' : QM (freshId : CM Map Nat) := by
-  constructor; intro g x g' h; cases h; exact quiet_same rfl rfl rfl
+theorem freshId' : QM (freshId : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; exact quiet_same rfl rfl rfl
 
-theorem idM' : QM (idM : CM Map Nat) := by
-  constructor; intro g x g' h; cases h; exact quiet_same rfl rfl rfl
+theorem idM' : QM (idM : CM Map Nat) := Raw.Trip.ofRel fun g x g' h => by cases h; exact quiet_same rfl rfl rfl
 
-theorem get' : QM (get : CM Map (Gen Map)) := by
-  constructor; intro g x g' h; rw [get_apply] at h; cases h; exact Quiet.refl g
+theorem get' : QM (get : CM Map (Gen Map)) := Raw.Trip.ofSame Quiet.refl fun g x g' h => by rw [get_apply] at h; cases h; rfl
 
-theorem getCond' : QM (getCond : CM Map (Map (Nat × List Nat))) := by
-  constructor; intro g x g' h; cases h; exact Quiet.refl g
+theorem getCond' : QM (getCond : CM Map (Map (Nat × List Nat))) := Raw.Trip.ofSame Quiet.refl fun g x g' h => by cases h; rfl
 
-theorem addOps' (o : Nat) (ops : List Pole) : QM (addOps o ops : CM Map Unit) := by
-  constructor; intro g x g' h; exact quiet_addOps h
+theorem addOps' (o : Nat) (ops : List Pole) : QM (addOps o ops : CM Map Unit) := Raw.Trip.ofRel fun _ _ _ h => quiet_addOps h
 
-theorem setTag' (o : Nat) (region : List Nat) : QM (setTag o region : CM Map Unit) := by
-  constructor; intro g x g' h; cases h
-  split
-  · exact Quiet.refl g
-  · exact quiet_same rfl rfl rfl
+theorem setTag' (o : Nat) (region : List Nat) : QM (setTag o region : CM Map Unit) :=
+  Raw.Trip.ofRel fun g x g' h => by
+    cases h
+    split
+    · exact Quiet.refl g
+    · exact quiet_same rfl rfl rfl
 
-theorem copyTag' (frm : Nat) (tos : List Nat) : QM (copyTag frm tos : CM Map Unit) := by
-  constructor
-  intro g x g' h
-  unfold copyTag at h
-  split at h
-  · cases h; exact Quiet.refl g
-  · obtain ⟨rg, _, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; exact quiet_same rfl rfl rfl
+theorem copyTag' (frm : Nat) (tos : List Nat) : QM (copyTag frm tos : CM Map Unit) :=
+  Raw.Trip.ofRel fun g x g' h => by
+    unfold copyTag at h
+    split at h
+    · cases h; exact Quiet.refl g
+    · obtain ⟨rg, _, e⟩ := Option.map_eq_some_iff.mp h
+      cases e; exact quiet_same rfl rfl rfl
 
-theorem proxy' (r o : Nat) : QM (proxy r o : CM Map Nat) := by
-  constructor
-  intro g x g' h
-  unfold proxy at h
-  simp only at h
-  split at h
-  · cases h; exact quiet_same rfl rfl rfl
-  · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; exact quiet_same rfl rfl rfl
+theorem proxy' (r o : Nat) : QM (proxy r o : CM Map Nat) :=
+  Raw.Trip.ofRel fun g x g' h => by
+    unfold proxy at h
+    simp only at h
+    split at h
+    · cases h; exact quiet_same rfl rfl rfl
+    · obtain ⟨tag, _, e⟩ := Option.map_eq_some_iff.mp h
+      cases e; exact quiet_same rfl rfl rfl
 
-theorem liftO' {α : Type} (x : Option α) : QM (liftO x : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h
-  cases e; exact Quiet.refl g
+theorem liftO' {α : Type} (x : Option α) : QM (liftO x : CM Map α) :=
+  Raw.Trip.ofSame Quiet.refl fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
-theorem lift' {α : Type} (x : Option α) : QM ((fun g => x.map fun a => (a, g)) : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h
-  cases e; exact Quiet.refl g
+theorem lift' {α : Type} (x : Option α) : QM ((fun g => x.map fun a => (a, g)) : CM Map α) :=
+  Raw.Trip.ofSame Quiet.refl fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, QM acc → QM (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), QM acc → QM (l.foldl f acc)
-  | [], _, h => h
-  | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
+    ∀ (l : List β) (acc : CM Map α), QM acc → QM (l.foldl f acc) := Raw.Trip.foldl' f hf
 
 end QM
 

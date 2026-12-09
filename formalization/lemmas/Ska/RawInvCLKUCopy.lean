@@ -13,10 +13,9 @@ without the definitions of the map.
 * **`kuc_copyLazyL`** (mutual with `kuc_mergeForks`, `kuc_mergeBonds`):
   both trees `LabUniq`, the induction of `sccp_copyLazyL`.
 * **`kuc_copy`**: the field `copy`; **`kuc_past`**: the field `past`.
-* `RB` of the gates and walks: `kuc_sure`, `kuc_crashNeed`, `kuc_kernBoth`,
-  `kuc_kernLoop`, `kuc_walkLazy` (mutual with `kuc_walkForks`,
-  `kuc_walkBonds`), `kuc_collapseGate`, `kuc_kern`; **`kuc_collapse`**,
-  **`kuc_kerf`**: the fields `collapse` and `kerf`.
+* `RB` of the gates and walks: `kuc_sure`, `kuc_kernLoop`; **`kuc_collapse`**,
+  **`kuc_kerf`**: the fields `collapse` and `kerf`; projections of the order
+  (`rb_ofUp`, track M41).
 -/
 
 set_option linter.unusedSectionVars false
@@ -323,102 +322,24 @@ theorem kuc_past (cod : Bell → Option Bool) (nex : NextL S) (nom : Nomm) (regi
   · exact ku_bind (ku_emit (sarR nex.laz) _) fun o => ku_bind (ku_setTag _ _ _) fun _ => ku_pure fun y =>
       sarR_pastL_le o nex.laz y
 
-/-! ## `re` and `bo` of the gates and walks -/
+/-! ## `re` and `bo` of the gates and walks
 
-theorem kuc_sure (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) := by
-  intro g x g' h
-  have L := sureRequireLook_spec h
-  obtain ⟨k, e⟩ := L.gen
-  refine ⟨L.le, ?_⟩
-  subst e
-  exact Nat.le_refl _
+Clauses `re` and `bo` of the order (`UpM`, `GenUp.lean`, track M41): each is the projection `rb_ofUp` of the
+helper's one walk at `UpM`, where it had its own walk at `RB` (`kuc_crashNeed`, `kuc_kernBoth`, the walks over a
+lazy need, `kuc_collapseGate`, `kuc_kern`, deleted with them). -/
 
-theorem kuc_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : RB (Map := Map) (crashNeed o atom ned) := by
-  unfold crashNeed
-  split
-  · exact rb_addOps _ _
-  · exact rb_bind rb_re fun _ => rb_addOps _ _
+theorem kuc_sure (sur : Sure S) : RB (Map := Map) (sureRequireLook sur : CM Map Need) := rb_ofUp (up_sureRequireLook sur)
 
-theorem kuc_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, RB (Map := Map) (kh x a)) (ht : ∀ x a, RB (Map := Map) (kt x a)) (ops : List Pole) :
-    RB (Map := Map) (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact rb_bind rb_re fun _ => rb_bind (ht _ _) fun _ => rb_bind rb_re fun _ =>
-    rb_bind (hh _ _) fun _ => rb_ite _ rb_fail (rb_pure _)
-
-theorem kuc_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), RB (Map := Map) (kernLoop r ned ops)
-  | _, Need.none, _ => by unfold kernLoop; exact rb_pure _
-  | _, Need.this _, _ => by unfold kernLoop; exact rb_ite _ rb_fail (rb_pure _)
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact rb_bind rb_re fun _ =>
-      kuc_kernBoth _ _ (fun x a => kuc_kernLoop x p a) (fun x a => kuc_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact kuc_kernBoth _ _ (fun x a => kuc_kernLoop x h a) (fun x a => kuc_kernLoop x t a) _
-
-mutual
-theorem kuc_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, RB (Map := Map) (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), RB (Map := Map) (walkLazy f o l)
-  | o, mk s fk bd => by
-    rw [walkLazy]
-    exact rb_bind (hf o s) fun _ => rb_ite _ (rb_pure _)
-      (rb_bind (kuc_walkForks hf fk) fun _ => kuc_walkBonds hf bd)
-
-theorem kuc_walkForks {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, RB (Map := Map) (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), RB (Map := Map) (walkForks f l)
-  | [] => by rw [walkForks]; exact rb_pure _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForks]
-    exact rb_bind (kuc_walkLazy hf oy y) fun _ => rb_bind (kuc_walkLazy hf on n) fun _ =>
-      kuc_walkForks hf rest
-
-theorem kuc_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, RB (Map := Map) (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), RB (Map := Map) (walkBonds f l)
-  | [] => by rw [walkBonds]; exact rb_pure _
-  | (o, l) :: rest => by
-    rw [walkBonds]
-    exact rb_bind (kuc_walkLazy hf o l) fun _ => kuc_walkBonds hf rest
-end
-
-theorem kuc_collapseGate (r o oLaz : Nat) (sur : Sure S) : RB (Map := Map) (collapseGate r o oLaz sur) := by
-  unfold collapseGate
-  refine rb_bind (kuc_sure _) fun ned => ?_
-  split
-  · exact rb_pure _
-  · exact rb_ite _ (rb_pure _) (rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => rb_addOps _ _)
-  · exact rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun _ => kuc_crashNeed _ _ _
-
-theorem kuc_kern (o : Nat) (laz : Lazy S) : RB (Map := Map) (kern o laz) := by
-  unfold kern
-  refine rb_bind rb_re fun r => rb_bind rb_get fun g => ?_
-  refine rb_ite _ (rb_pure _) (rb_bind (kuc_walkLazy (fun oLaz sur => ?_) o laz) fun _ => rb_pure _)
-  refine rb_bind (kuc_sure _) fun ned => rb_ite _ (rb_pure _) ?_
-  refine rb_bind (rb_ite _ (rb_pure _) (rb_proxy _ _)) fun src => rb_ite _ rb_fail ?_
-  exact rb_bind (kuc_kernLoop _ _ _) fun _ => rb_addOps _ _
+theorem kuc_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), RB (Map := Map) (kernLoop r ned ops) :=
+  fun r ned ops => rb_ofUp (up_kernLoop r ned ops)
 
 /-! ## The fields `collapse` and `kerf` -/
 
 /-- **The field `kerf`.** -/
-theorem kuc_kerf (nex : NextL S) : RB (Map := Map) (kerf nex) := by
-  unfold kerf
-  exact rb_bind (rb_emit _) fun _ => rb_bind (kuc_kern _ _) fun _ => rb_pure _
+theorem kuc_kerf (nex : NextL S) : RB (Map := Map) (kerf nex) := rb_ofUp (up_kerf nex)
 
 /-- **The field `collapse`.** -/
-theorem kuc_collapse (nex : NextL S) : RB (Map := Map) (collapseLazyAtomL nex) := by
-  unfold collapseLazyAtomL
-  refine rb_ite _ rb_fail ?_
-  refine rb_ite _ (rb_pure _) ?_
-  refine rb_bind (kuc_sure _) fun nedSure => ?_
-  refine rb_bind ?_ fun p => ?_
-  · split
-    · exact rb_pure _
-    · exact rb_bind rb_re fun _ => rb_pure _
-    · exact rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ => rb_pure _
-    · exact rb_bind (rb_emit _) fun _ => rb_pure _
-  · obtain ⟨r, there⟩ := p
-    exact rb_bind rb_get fun _ => rb_ite _ (rb_pure _)
-      (rb_bind (kuc_walkLazy (fun _ _ => kuc_collapseGate _ _ _ _) _ _) fun _ => rb_pure _)
+theorem kuc_collapse (nex : NextL S) : RB (Map := Map) (collapseLazyAtomL nex) := rb_ofUp (up_collapseLazyAtomL nex)
 
 #check @sarR_pastL_le
 
