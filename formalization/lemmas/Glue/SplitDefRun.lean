@@ -9,7 +9,8 @@ import lemmas.Ska.ForkWalk
 LEDGER 2.c.  The arms of `runLC` on `PlainN` in the frame `KS` of
 `Glue/SplitDefBase.lean`, in the order and shape of `Ska/CompSimBody.lean`
 (`SimM`): the needs (as `Glue/GuardArms.lean`: `+copy-need-make-ops`
-returns a list with no split), the lazy walks, `+mede`, `+collapse-lazy-atom`,
+returns a list with no split; since track M27 instances of
+`Ska/ArmWalkPost.lean`, `ks_goodSteps`), the lazy walks, `+mede`, `+collapse-lazy-atom`,
 `+kern` (its ops are `+kern-need`'s, `kernNeed_sd`), `+kerf`, `+past`, the
 indirect call and every arm of `runLC`.  Every emitted body and every other
 added list has no split.
@@ -38,123 +39,25 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] {I : Comp.Ge
 
 /-! ## The needs -/
 
-theorem ks_must (ned : Need) : KSB I (must ned : CM Map (Nat × Need)) := by unfold must; ksb
+theorem ks_splitSure (sur : Sure S) (o : Nat) : KSB I (splitSure sur o : CM Map (Sure S × Sure S)) :=
+  gs_splitSure ks_goodSteps (E := fun _ => True) sur trivial
 
-theorem ks_splitNeed (ned : Need) (o : Nat) : KSB I (splitNeed ned o : CM Map (Need × Need)) := by
-  unfold splitNeed
-  split
-  · ksb
-  · ksb
-  · ksb
-  · exact KS.bind' (ks_must _) fun _ _ => KS.bind' (ks_must _) fun _ _ => by ksb
-
-theorem ks_splitSure (sur : Sure S) (o : Nat) : KSB I (splitSure sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro g x g1 hb h
-  unfold splitSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨((ks_splitNeed sur.ned o).k g y g2 hb h1).1, trivial⟩
-
-theorem ks_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
-    NoSplit ops → KSB I (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned tack ops hops
-    rw [intoLoop]
-    split
-    · exact KS.bind' (KS.addOpsN _ hops) fun _ _ => KS.pure' trivial
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact ih _ hl _ _ _ hops
-      · exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => ih _ hl _ _ _ (noSplit_cons rfl hops)
-      · exact ih _ hl _ _ _ hops
-      · exact KS.bind' (ks_must _) fun _ _ => KS.bind' (ks_must _) fun _ _ => ih _ hl _ _ _ (noSplit_cons rfl hops)
-
-theorem ks_intoNeed (axe : Nat) (ned : Need) (o : Nat) : KSB I (intoNeed axe ned o : CM Map (Need × Need)) := by
-  unfold intoNeed
-  exact KS.ite' _ KS.fail (KS.ite' _ (KS.pure' trivial) (ks_intoLoop _ _ _ _ _ noSplit_nil))
-
-theorem ks_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : KSB I (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro g x g1 hb h
-  unfold intoSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨((ks_intoNeed axe sur.ned o).k g y g2 hb h1).1, trivial⟩
+theorem ks_intoSure (axe : Nat) (sur : Sure S) (o : Nat) : KSB I (intoSure axe sur o : CM Map (Sure S × Sure S)) :=
+  gs_intoSure ks_goodSteps (E := fun _ => True) axe sur trivial
 
 /-- **The ops of `+copy-need-make-ops` have no split** (moves only). -/
 theorem ks_copyNeed : ∀ (a b : Need) (ops : List Pole), NoSplit ops →
-    KS I (fun x : Need × List Pole => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole))
-  | Need.none, _, _, h => by rw [copyNeed]; exact KS.pure' h
-  | Need.this _, Need.none, _, h => by rw [copyNeed] <;> first | exact KS.pure' h | nofun
-  | Need.pair _ _, Need.none, _, h => by rw [copyNeed] <;> first | exact KS.pure' h | nofun
-  | Need.both _ _ _, Need.none, _, h => by rw [copyNeed] <;> first | exact KS.pure' h | nofun
-  | Need.this _, Need.this _, _, h => by rw [copyNeed]; exact KS.pure' (noSplit_cons rfl h)
-  | Need.this _, Need.both _ _ _, _, h => by rw [copyNeed]; exact KS.pure' (noSplit_cons rfl h)
-  | Need.this _, Need.pair _ _, _, h => by
-    rw [copyNeed]; exact KS.bind' KS.re' fun _ _ => KS.pure' (noSplit_cons rfl h)
-  | Need.both _ _ _, Need.this _, _, h => by rw [copyNeed]; exact KS.pure' (noSplit_cons rfl h)
-  | Need.pair _ _, Need.this _, _, h => by
-    rw [copyNeed]; exact KS.bind' KS.re' fun _ _ => KS.pure' (noSplit_cons rfl h)
-  | Need.both _ hl tl, Need.both _ hr tr, _, h => by
-    rw [copyNeed]
-    exact KS.bind' (ks_copyNeed hl hr _ (noSplit_cons rfl h)) fun x hx =>
-      KS.bind' (ks_copyNeed tl tr _ hx) fun y hy => KS.pure' hy
-  | Need.both _ hl tl, Need.pair p q, _, h => by
-    rw [copyNeed]
-    exact KS.bind' KS.re' fun _ _ => KS.bind' (ks_copyNeed hl p _ (noSplit_cons rfl h)) fun x hx =>
-      KS.bind' (ks_copyNeed tl q _ hx) fun y hy => KS.pure' hy
-  | Need.pair pl ql, Need.pair pr qr, _, h => by
-    rw [copyNeed]
-    exact KS.bind' (ks_copyNeed pl pr _ h) fun x hx => KS.bind' (ks_copyNeed ql qr _ hx) fun y hy => KS.pure' hy
-  | Need.pair pl ql, Need.both _ h' t, _, h => by
-    rw [copyNeed]
-    exact KS.bind' (ks_copyNeed pl h' _ h) fun x hx => KS.bind' (ks_copyNeed ql t _ hx) fun y hy => KS.pure' hy
+    KS I (fun x : Need × List Pole => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole)) :=
+  gs_copyNeed ks_goodSteps (E := fun _ => True)
 
-theorem ks_lookPath : ∀ (axe : Nat) (ned : Need), KSB I (lookPath ned axe : CM Map Need) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned
-    rw [lookPath.eq_def]
-    split
-    · split <;> ksb
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact KS.bind' (ih _ hl _) fun _ _ => by ksb
-      · exact KS.bind' (ih _ hl _) fun _ _ => by ksb
+theorem ks_sureRequireLook (sur : Sure S) : KSB I (sureRequireLook sur : CM Map Need) :=
+  gs_sureRequireLook ks_goodSteps (E := fun _ => True) sur
 
-theorem ks_sureRequireLook (sur : Sure S) : KSB I (sureRequireLook sur : CM Map Need) := by
-  unfold sureRequireLook
-  refine KS.foldl' _ (fun acc b h => KS.bind' h fun ned _ => ?_) _ _ (KS.pure' trivial)
-  exact KS.ite' _ (KS.pure' trivial) (KS.ite' _ KS.fail (ks_lookPath _ _))
+theorem ks_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : KSB I (crashNeed o atom ned : CM Map Unit) :=
+  gs_crashNeed ks_goodSteps (E := fun _ => True) atom ned trivial
 
-theorem noSplit_immsS (v : Noun) (l : List Nat) : NoSplit (l.map fun x => Pole.imm v x) := by
-  intro p hp; obtain ⟨x, -, rfl⟩ := List.mem_map.mp hp; rfl
-
-theorem ks_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : KSB I (crashNeed o atom ned : CM Map Unit) := by
-  unfold crashNeed
-  split
-  · exact KS.addOpsN _ (noSplit_cons rfl (noSplit_immsS _ _))
-  · exact KS.bind' KS.re' fun _ _ => KS.addOpsN _ (noSplit_cons rfl (noSplit_cons rfl (noSplit_immsS _ _)))
-
-theorem ks_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), KSB I (medeLoop o som ned : CM Map Unit)
-  | _, Need.none => by rw [medeLoop]; ksb
-  | _, Need.this _ => by rw [medeLoop]; ksb
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoop]; exact ks_crashNeed _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoop]; exact KS.bind' (ks_medeLoop o a p) fun _ _ => ks_medeLoop o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoop]; exact ks_crashNeed _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoop]
-    exact KS.bind' (KS.addOpsN _ (noSplit_cons rfl noSplit_nil)) fun _ _ =>
-      KS.bind' (ks_medeLoop o a h) fun _ _ => ks_medeLoop o b t
+theorem ks_medeLoop (o : Nat) : ∀ (som : Noun) (ned : Need), KSB I (medeLoop o som ned : CM Map Unit) :=
+  gs_medeLoop ks_goodSteps (E := fun _ => True) trivial
 
 theorem ks_forl (r o : Nat) : KSB I (forl r o : CM Map (Nat × Nat)) := by
   unfold forl; ksb
@@ -304,17 +207,8 @@ theorem ks_callL (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (Next
 
 variable [HoonMapKeys Map]
 
-theorem ks_needOrdAllocRegs : ∀ (bNed : NeedOrd), KSB I (needOrdAllocRegs bNed : CM Map Need)
-  | NeedOrd.none => by rw [needOrdAllocRegs]; exact KS.pure' trivial
-  | NeedOrd.this => by rw [needOrdAllocRegs]; exact KS.bind' KS.re' fun _ _ => KS.pure' trivial
-  | NeedOrd.pair p q => by
-    rw [needOrdAllocRegs]
-    exact KS.bind' (ks_needOrdAllocRegs p) fun _ _ => KS.bind' (ks_needOrdAllocRegs q) fun _ _ =>
-      KS.ite' _ KS.crash (KS.pure' trivial)
-  | NeedOrd.both p q => by
-    rw [needOrdAllocRegs]
-    exact KS.bind' KS.re' fun _ _ => KS.bind' (ks_needOrdAllocRegs p) fun _ _ =>
-      KS.bind' (ks_needOrdAllocRegs q) fun _ _ => KS.ite' _ KS.crash (KS.pure' trivial)
+theorem ks_needOrdAllocRegs : ∀ (bNed : NeedOrd), KSB I (needOrdAllocRegs bNed : CM Map Need) :=
+  gs_needOrdAllocRegs ks_goodSteps (E := fun _ => True)
 
 /-- **The blocks of a direct call keep `I`** (`+mono-try-call`'s split block splits a register defined in
 no block): true at `SDWK` (`Glue/SplitDefW.lean`), not at `SDS`. -/
