@@ -21,6 +21,12 @@ Instances: `kp_goodSteps` (`KB`, `Glue/GuardArms.lean`), `ks_goodSteps` (`KSB`, 
 `kpa_goodSteps` (`KPA`, `Glue/GuardCallsD.lean`: `E` the labels `FL` at the base).  `+kern-need`'s list meets
 `SDBody` only after `+kern-both` puts its `%mov` in front: that post stays a fact of the run (`kernNeed_sd`), joined to
 the walk by `KS.and'`.
+
+Track M30: every `QuietSteps` predicate is an instance at `G = True` with the post read off its runs (`qs_goodSteps`:
+its `bind` needs `P (f a)` only at results of `m`, and the other `f a` can be replaced by the crash), so the post-free
+walks of `Ska/ArmWalkNeed.lean` are gone and the used ones (`qs_splitNeed`, `qs_splitSure`, `qs_intoSure`,
+`qs_copyNeed`, `qs_sureRequireLook`, `qs_crashNeed`, `qs_medeLoop`, `qs_kernLoop`, `qs_kernNeed`,
+`qs_needOrdAllocRegs`) are one-liners here, with the same statements.
 -/
 
 set_option linter.unusedSectionVars false
@@ -222,6 +228,75 @@ theorem gs_needOrdAllocRegs : ∀ (ord : NeedOrd), P E Need (needOrdAllocRegs or
       C.bind (gs_needOrdAllocRegs q) fun _ _ => C.ite _ C.fail (C.pure _ trivial)
 
 end Good
+
+/-! ## The walks of `QuietSteps` as instances (track M30) -/
+
+section Quiet
+variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} (C : QuietSteps P)
+include C
+
+/-- **Every `QuietSteps` predicate, with the post read off its runs, has the laws of `GoodSteps` at `G = True`.**  Its
+`bind` needs `P (f a)` only at a result `a` that `m` returns: the other `f a` are replaced by the crash, which leaves
+`m >>= f` unchanged. -/
+theorem qs_goodSteps : GoodSteps (fun E α m R => P E α m ∧ ∀ g x g', m g = some (x, g') → R x) fun _ => True where
+  pure a h := ⟨C.pure a, fun _ _ _ e => by cases e; exact h⟩
+  bind {α β E m f Q R} hm hf := by
+    classical
+    refine ⟨?_, fun g x g' e => ?_⟩
+    · have e : (m >>= f) = (m >>= fun a => if ∃ g g1, m g = some (a, g1) then f a else fun _ => Option.none) := by
+        funext g
+        rw [bind_apply, bind_apply]
+        cases h : m g with
+        | none => rfl
+        | some p => exact (congrFun (if_pos ⟨g, p.2, h⟩) p.2).symm
+      rw [e]
+      refine C.bind hm.1 fun a => ?_
+      split
+      · obtain ⟨g, g1, h⟩ := ‹∃ g g1, m g = some (a, g1)›
+        exact (hf a (hm.2 g a g1 h)).1
+      · exact C.fail
+    · obtain ⟨a, g1, e1, e2⟩ := bind_some e
+      exact (hf a (hm.2 g a g1 e1)).2 g1 x g' e2
+  fail := ⟨C.fail, fun _ _ _ e => by cases e⟩
+  re := ⟨C.re, fun _ _ _ _ => trivial⟩
+  addOps ops _ ho := ⟨C.addOps ops ho, fun _ _ _ _ => trivial⟩
+  nil := trivial
+  con _ := trivial
+  mov _ := trivial
+  imm _ := trivial
+  cel _ := trivial
+
+variable {E : Nat → Prop}
+
+theorem qs_splitNeed {o : Nat} (ned : Need) (ho : E o) : P E (Need × Need) (splitNeed ned o) :=
+  (gs_splitNeed (qs_goodSteps C) ned ho).1
+
+theorem qs_splitSure {o : Nat} (sur : Sure S) (ho : E o) : P E (Sure S × Sure S) (splitSure sur o) :=
+  (gs_splitSure (qs_goodSteps C) sur ho).1
+
+theorem qs_intoSure {o : Nat} (axe : Nat) (sur : Sure S) (ho : E o) : P E (Sure S × Sure S) (intoSure axe sur o) :=
+  (gs_intoSure (qs_goodSteps C) axe sur ho).1
+
+theorem qs_copyNeed : ∀ (a b : Need) (ops : List Pole), P E (Need × List Pole) (copyNeed a b ops) :=
+  fun a b ops => (gs_copyNeed (qs_goodSteps C) a b ops trivial).1
+
+theorem qs_sureRequireLook (sur : Sure S) : P E Need (sureRequireLook sur) := (gs_sureRequireLook (qs_goodSteps C) sur).1
+
+theorem qs_crashNeed {o : Nat} (atom : Sum Nat Nat) (ned : Need) (ho : E o) : P E Unit (crashNeed o atom ned) :=
+  (gs_crashNeed (qs_goodSteps C) atom ned ho).1
+
+theorem qs_medeLoop {o : Nat} (ho : E o) : ∀ (som : Noun) (ned : Need), P E Unit (medeLoop o som ned) :=
+  fun som ned => (gs_medeLoop (qs_goodSteps C) ho som ned).1
+
+theorem qs_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), P E (List Pole) (kernLoop r ned ops) :=
+  fun r ned ops => (gs_kernLoop (qs_goodSteps C) r ned ops).1
+
+theorem qs_kernNeed (r : Nat) (ned : Need) : P E (List Pole) (kernNeed r ned) := (gs_kernNeed (qs_goodSteps C) r ned).1
+
+theorem qs_needOrdAllocRegs : ∀ (ord : NeedOrd), P E Need (needOrdAllocRegs ord) :=
+  fun ord => (gs_needOrdAllocRegs (qs_goodSteps C) ord).1
+
+end Quiet
 
 end Comp
 end SkaModel
