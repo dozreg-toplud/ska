@@ -921,21 +921,13 @@ theorem runLCHR_eq_n12G (p q : Nomm) (goal : CGoalL S) :
 end EqsR
 
 /-- **`+mede` returns a fresh label** (track W21): the block it emits, then only ops in front of
-bodies. -/
+bodies (`medeL_spec`). -/
 theorem medeL_newE {th : Jmp} {som : Noun} {laz : Lazy S} {g g' : Gen Map} {o : Nat} (hd : g.drop = false)
     (hb : BlkN g ⟨[], [], Termin.hop th⟩) (e : (medeL th som laz : CM Map Nat) g = some (o, g')) : NewE g o g' := by
-  unfold medeL at e
-  obtain ⟨o1, g1, e1, e⟩ := bind_some e
-  obtain ⟨rfl, -, -, -, -, -, b1, n1⟩ := (emit_ret _ hd hb).at e1
-  obtain ⟨t, g2, e2, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (e2 : some (g1, g1) = some (t, g2)))
-  split at e
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact newE_emitted hb b1 n1
-  · obtain ⟨u, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact (newE_emitted hb b1 n1).quiet ((qm_walkLazy (fun o s => QM.bind' (qm_sureRequireLook s)
-      fun ned => qm_medeLoop o som ned) _ _).q _ _ _ e3)
+  obtain ⟨rfl, -, W⟩ := medeL_spec e
+  obtain ⟨-, -, -, -, -, -, b1, n1⟩ := (emit_ret _ hd hb).at (emit_apply _ g)
+  obtain ⟨vs, -, -, W⟩ := W hd
+  exact (newE_emitted hb b1 n1).quiet W.eff.quiet
 
 /-- **The run returns and keeps the invariant**, at every `env`, `snd`, `mono`, `sup`, on a nomm
 with `RunPre`, given the case `%6` under `%next` (`SixT`): from a state in `%run` mode and a good

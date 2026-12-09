@@ -13,9 +13,15 @@ nothing: entering `o0` with `n0` holding a noun enters the goal's block with
 
 Track M53: the loop of `+fork-need` is walked once, by `forkNeedGo_run` (the run exists, the state after it is
 `{ g with re := g.re + 2 |ned| }`, the two copies, their registers apart in that range); `forkNeedGo_spec`,
-`forkSure_spec` here, `needGo` (`Ska/ForkSpec.lean`), `forkNeedGo_ret` (`Ska/RunTotalSix.lean`) and `kus_forkNeedGo`
+`needGo` (`Ska/ForkSpec.lean`), `forkNeedGo_ret` (`Ska/RunTotalSix.lean`) and `kus_forkNeedGo`
 (`Ska/RawInvCLKUStepsS.lean`) are read off it.  The fresh ranges `FR` moved here from `Ska/ForkSpec.lean`, and
 `distinct_of_nodup` from `Ska/RawInvCLCopyIL.lean`.
+
+Track M58: `+fork-sure` by its exact end state, `forkSure_run` (the run exists; the copies, `FR`; one label taken and,
+unless dropping, the join at `g.bo` and the two kids put); `forkSure_spec` here, `fkSureX` (`Ska/ForkSpec.lean`),
+`forkSure_other` (`Ska/CompSixNextRun.lean`), `forkSure_tk` (`Ska/RunTotalSix.lean`), `forkSure_frame`
+(`Ska/RawInvCLKURunS.lean`), `forkSure_gen` (`Ska/DFEndForkLoop.lean`), `forkSure_rel` (`Ska/CollapseRun.lean`),
+`forkSure_inv` (`Compiler/CompSixFork.lean`) and `cs_forkSure` (`Compiler/CompRunAllNormArms.lean`) are read off it.
 -/
 
 set_option linter.unusedSectionVars false
@@ -165,6 +171,14 @@ theorem forkNeedGo_run : ∀ (ned : Need) (g : Gen Map), ∃ n0 n1 : Need,
         (perm6 [g.re] _ _ [g.re + 1] _ _).symm).mono (Nat.le_refl _)
         (by simp only [flattenNeed, List.length_append, List.length_cons]; omega)
 
+/-- **The registers of two copies apart in `[lo, hi)`** (track M58): each copy `Distinct`, the two apart, all in the
+range. -/
+theorem needs_of_FR {lo hi : Nat} {n0 n1 : Need} (f : Compiler.FR lo hi (flattenNeed n0 ++ flattenNeed n1)) :
+    Distinct n0 ∧ Distinct n1 ∧ (∀ x, NMem n0 x → ¬ NMem n1 x) ∧ (∀ x, NMem n0 x ∨ NMem n1 x → lo ≤ x ∧ x < hi) := by
+  obtain ⟨d0, d1, j⟩ := List.nodup_append.1 f.1
+  exact ⟨distinct_of_nodup d0, distinct_of_nodup d1, fun x a b => j x ((mem_flatten _ _).2 a) x ((mem_flatten _ _).2 b) rfl,
+    fun x a => f.2 x (List.mem_append.2 (a.imp (mem_flatten _ _).2 (mem_flatten _ _).2))⟩
+
 omit [HoonMapKeys Map] in
 /-- **The loop of `+fork-need`**: two needs of the shape of `ned`, from distinct fresh registers (track M53: read off
 `forkNeedGo_run`). -/
@@ -175,10 +189,7 @@ theorem forkNeedGo_spec : ∀ (ned : Need) (g g' : Gen Map) (n0 n1 : Need),
     (∀ x, NMem n0 x ∨ NMem n1 x → g.re ≤ x ∧ x < g'.re) := fun ned g g' n0 n1 h => by
   obtain ⟨m0, m1, e, c0, c1, f⟩ := forkNeedGo_run ned g
   rw [e] at h; cases h
-  obtain ⟨d0, d1, j⟩ := List.nodup_append.1 f.1
-  exact ⟨⟨_, rfl⟩, c0, c1, distinct_of_nodup d0, distinct_of_nodup d1,
-    fun x a b => j x ((mem_flatten _ _).2 a) x ((mem_flatten _ _).2 b) rfl,
-    fun x a => f.2 x (List.mem_append.2 (a.imp (mem_flatten _ _).2 (mem_flatten _ _).2))⟩
+  exact ⟨⟨_, rfl⟩, c0, c1, needs_of_FR f⟩
 
 /-! ## `+eval-pass` of a copy -/
 
@@ -238,8 +249,26 @@ theorem evalPassLoop_copy : ∀ (ned n : Need), NCopy ned n → ∀ (R : Map (Op
 
 /-! ## `+fork-sure` -/
 
+omit [HoonMapKeys Map] in
+open Compiler in
+/-- **`+fork-sure` runs** (track M58: its exact end state, read off `forkNeedGo_run`): from any state, two copies of
+the sure need with its looks, on the `2 |ned|` registers from `g.re` on, apart (`FR`); one label taken, and unless
+dropping the join at `g.bo` (the need's registers as parameters, a hop to `o`) and the kids at `o0`, `o1` hopping to
+it with the copies' registers.  Nothing else changes. -/
+theorem forkSure_run (sur : Sure S) (o o0 o1 : Nat) (g : Gen Map) : ∃ n0 n1 : Need,
+    (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some ((⟨n0, sur.lok⟩, ⟨n1, sur.lok⟩),
+      { g with re := g.re + 2 * (flattenNeed sur.ned).length, bo := g.bo + 1, blocks := if g.drop then g.blocks else
+        HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩) o0
+          ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, g.bo⟩⟩) o1 ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, g.bo⟩⟩ }) ∧
+    NCopy sur.ned n0 ∧ NCopy sur.ned n1 ∧
+    FR g.re (g.re + 2 * (flattenNeed sur.ned).length) (flattenNeed n0 ++ flattenNeed n1) := by
+  obtain ⟨n0, n1, e, c0, c1, f⟩ := forkNeedGo_run sur.ned g
+  refine ⟨n0, n1, ?_, c0, c1, f⟩
+  simp only [forkSure, forkNeed, bind_apply, e, Option.bind_some]
+  cases g.drop <;> simp [emit_apply, emir, Gen.emitted, pure_apply]
+
 /-- **`+fork-sure` with three fresh labels**: `o0` and `o1` taken before,
-the join at the next label. -/
+the join at the next label (track M58: read off `forkSure_run`). -/
 theorem forkSure_spec {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
     (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
     s0.lok = sur.lok ∧ s1.lok = sur.lok ∧ NCopy sur.ned s0.ned ∧ NCopy sur.ned s1.ned ∧
@@ -250,17 +279,12 @@ theorem forkSure_spec {sur : Sure S} {o : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
     HoonMap.get g'.blocks (g.bo + 1) = some ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g.bo + 2⟩⟩ ∧
     HoonMap.get g'.blocks (g.bo + 2) = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ ∧
     ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
-  obtain ⟨m0, m1, e, -⟩ := forkNeedGo_run sur.ned { g with bo := g.bo + 2 }
-  obtain ⟨-, c0, c1, d0, d1, j01, r01⟩ := forkNeedGo_spec _ _ _ _ _ e
-  simp only [forkSure, forkNeed, bind_apply, e, Option.bind_some] at h
-  simp only [emit_apply, emir, Gen.emitted, hd, if_false, Bool.false_eq_true, Option.bind_some, pure_apply,
-    Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  refine ⟨rfl, rfl, c0, c1, d0, d1, j01, r01, by simp, by simp, hd.symm, rfl, rfl, ?_, ?_, ?_, fun k' hk' => ?_⟩
-  · simp [HoonMap.get_put]
-  · simp [HoonMap.get_put]
-  · simp [HoonMap.get_put]
-  · simp [HoonMap.get_put, show k' ≠ g.bo + 1 by omega, show k' ≠ g.bo by omega, show k' ≠ g.bo + 2 by omega]
+  obtain ⟨n0, n1, e, c0, c1, f⟩ := forkSure_run sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 }
+  rw [e] at h; cases h
+  obtain ⟨d0, d1, j01, r01⟩ := needs_of_FR f
+  refine ⟨rfl, rfl, c0, c1, d0, d1, j01, r01, by simp, by simp, rfl, rfl, rfl, ?_, ?_, ?_, fun k hk => ?_⟩
+  all_goals simp [hd, HoonMap.get_put]
+  simp [show k ≠ g.bo + 1 by omega, show k ≠ g.bo by omega, show k ≠ g.bo + 2 by omega]
 
 /-! ## The join -/
 

@@ -20,7 +20,7 @@ its steps and the arms of `run`.
   The steps: `WroteIn.refl`, `WroteIn.trans`, `WroteIn.mono`, `wroteIn_reg`,
   `wroteIn_re`, `wroteIn_emit`, `wroteIn_addOps`.
 * The arms, each with the registers it writes: `wr_splitNeed` (the need
-  split), `wr_crashNeed`, `wr_medeLoop`, `wr_mede`, `wr_forl`,
+  split), `wr_mede`, `wr_forl`,
   `wr_doneBlocks`, `wr_simpleNext`, `wr_bomb`, `wr_copyNeed` (registers of
   the two needs copied and none of the copy, when the two needs are distinct
   and apart), `wr_intoLoop`, `wr_collapseLazyAtom`.
@@ -90,14 +90,6 @@ theorem blobWr_fin (Q : Nat → Prop) (f : Termin) : BlobWr Q ⟨[], [], f⟩ :=
 
 theorem blobWr_one {Q : Nat → Prop} {p : Pole} (f : Termin) (hp : ∀ x ∈ poleWr p, Q x) : BlobWr Q ⟨[], [p], f⟩ :=
   ⟨fun _ hx => absurd hx (List.not_mem_nil), opsWr_one hp⟩
-
-/-- The ops that fill a need with `0` write its registers. -/
-theorem opsWr_fill {Q : Nat → Prop} {ned : Need} (h : ∀ x, NMem ned x → Q x) :
-    OpsWr Q ((flattenNeed ned).map fun x => Pole.imm (A 0) x) := by
-  intro q hq x hx
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hq
-  simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rw [hx]; exact h y ((mem_flatten ned y).mp hy)
 
 /-! ## The footprint of a run -/
 
@@ -183,11 +175,6 @@ theorem newOr_mono {ned : Need} {g g' g2 : Gen Map} (hl : g'.re ≤ g2.re) {x : 
 theorem wr_must {ned n : Need} {r : Nat} {g g' : Gen Map} (Q : Nat → Prop) (h : must ned g = some ((r, n), g')) :
     WroteIn Q g g' := wroteIn_of_gen (must_spec h).1
 
-theorem wr_sureRequireLook {sur : Sure S} {ned : Need} {g g' : Gen Map} (Q : Nat → Prop)
-    (h : sureRequireLook sur g = some (ned, g')) : WroteIn Q g g' := by
-  obtain ⟨k, e⟩ := (sureRequireLook_spec h).gen
-  rw [e]; exact wroteIn_reg Q g k
-
 /-- **`+split-need` writes only registers of the need it splits.** -/
 theorem wr_splitNeed {ned : Need} {o : Nat} {g g' : Gen Map} {x : Need × Need}
     (h : splitNeed ned o g = some (x, g')) : WroteIn (NMem ned) g g' := by
@@ -217,98 +204,28 @@ theorem wr_splitNeed {ned : Need} {o : Nat} {g g' : Gen Map} {x : Need × Need}
     exact (wr_must _ h1).trans ((wr_must _ h2).trans (wroteIn_addOps (opsWr_one (p := Pole.con r1 r2 r)
       (fun x hx => by simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact Or.inl rfl)) h3))
 
-/-- **`+crash-need` writes the registers of its need and the register of its
-atom.** -/
-theorem wr_crashNeed {o : Nat} {atom : Sum Nat Nat} {ned : Need} {g g' : Gen Map} {u : Unit}
-    (h : crashNeed o atom ned g = some (u, g')) : WroteIn (NewOr ned g g') g g' := by
-  cases atom with
-  | inr p =>
-    simp only [crashNeed] at h
-    exact wroteIn_addOps (opsWr_cons (p := Pole.cel p) (fun x hx => by simp [poleWr] at hx)
-      (fun q hq => opsWr_fill (fun x hx => Or.inl hx) q (crashFill_sub p ned hq))) h
-  | inl n =>
-    simp only [crashNeed, bind_apply, re_apply, Option.bind_some] at h
-    have e := (addOps_re h).1
-    exact (wroteIn_reg _ g _).trans (wroteIn_addOps (opsWr_cons (p := Pole.imm (A n) g.re) (fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact Or.inr ⟨Nat.le_refl _, by rw [e]; exact Nat.lt_succ_self _⟩)
-      (opsWr_cons (p := Pole.cel g.re) (fun x hx => by simp [poleWr] at hx)
-        (opsWr_fill fun x hx => Or.inl hx))) h)
-
-/-- **The loop of `+mede` writes the registers of its need and fresh ones.** -/
-theorem wr_medeLoop {o : Nat} : ∀ (som : Noun) (ned : Need) (g g' : Gen Map) (u : Unit),
-    NB g.re ned → medeLoop o som ned g = some (u, g') → WroteIn (NewOr ned g g') g g'
-  | _, Need.none, g, g', u, _, h => by
-    simp only [medeLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact WroteIn.refl _ g
-  | som, Need.this r, g, g', u, hn, h => by
-    simp only [medeLoop] at h
-    exact wroteIn_addOps (opsWr_one (p := Pole.imm som r) (fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; exact Or.inl hx)) h
-  | Noun.atom n, Need.pair p q, g, g', u, hn, h => by
-    simp only [medeLoop] at h
-    exact wr_crashNeed h
-  | Noun.cell a b, Need.pair p q, g, g', u, hn, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have k1 := keeps_medeLoop a p g g1 u1 (fun y hy => hn y (Or.inl hy)) h1
-    have k2 := keeps_medeLoop b q g1 g' u (NB.mono (n := g.re) (fun y hy => hn y (Or.inr hy)) k1.le) h2
-    exact ((wr_medeLoop a p g g1 u1 (fun y hy => hn y (Or.inl hy)) h1).mono fun x hx =>
-        hx.imp Or.inl fun e => ⟨e.1, Nat.lt_of_lt_of_le e.2 k2.le⟩).trans
-      ((wr_medeLoop b q g1 g' u (NB.mono (n := g.re) (fun y hy => hn y (Or.inr hy)) k1.le) h2).mono fun x hx =>
-        hx.imp Or.inr fun e => ⟨Nat.le_trans k1.le e.1, e.2⟩)
-  | Noun.atom n, Need.both r hh t, g, g', u, hn, h => by
-    simp only [medeLoop] at h
-    exact wr_crashNeed h
-  | Noun.cell a b, Need.both r hh t, g, g', u, hn, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u0, g0, h0, h⟩ := bind_some h
-    obtain ⟨k0, _⟩ := keeps_addOps (regsIn_single (p := Pole.imm (C a b) r) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact hn r (Or.inl rfl)) _ (RegsIn.nil _)) h0
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have n1 : NB g0.re hh := NB.mono (n := g.re) (fun y hy => hn y (Or.inr (Or.inl hy))) k0.le
-    have k1 := keeps_medeLoop a hh g0 g1 u1 n1 h1
-    have n2 : NB g1.re t := NB.mono (n := g.re) (fun y hy => hn y (Or.inr (Or.inr hy))) (Nat.le_trans k0.le k1.le)
-    have k2 := keeps_medeLoop b t g1 g' u n2 h2
-    refine (wroteIn_addOps (Q := NewOr (Need.both r hh t) g g') (opsWr_one (p := Pole.imm (C a b) r) (fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; exact Or.inl (Or.inl hx))) h0).trans
-      (((wr_medeLoop a hh g0 g1 u1 n1 h1).mono fun x hx => ?_).trans
-        ((wr_medeLoop b t g1 g' u n2 h2).mono fun x hx => ?_))
-    · rcases hx with e | e
-      · exact Or.inl (Or.inr (Or.inl e))
-      · exact Or.inr ⟨Nat.le_trans k0.le e.1, Nat.lt_of_lt_of_le e.2 k2.le⟩
-    · rcases hx with e | e
-      · exact Or.inl (Or.inr (Or.inr e))
-      · exact Or.inr ⟨Nat.le_trans (Nat.le_trans k0.le k1.le) e.1, e.2⟩
-
 /-- **`+mede` writes registers of the goal's need and fresh ones.** -/
 theorem wr_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Gen Map} {o : Nat} (hd : g.drop = false)
     (hn : NB g.re laz.ned) (hj : JmpIn (· < g.re) th) (h : mede th som laz g = some (o, g')) :
     WroteIn (NewOr laz.ned g g') g g' := by
-  have K := keeps_mede hd hn hj h
-  unfold mede at h
-  obtain ⟨o1, g1, h1, h⟩ := bind_some h
-  obtain ⟨k1, _⟩ := keeps_emit hd (blobIn_fin (f := Termin.hop th) hj) h1
-  obtain ⟨g2, g2', h2, h⟩ := bind_some h
-  rw [get_apply] at h2
-  simp only [Option.some.injEq, Prod.mk.injEq] at h2
-  obtain ⟨rfl, rfl⟩ := h2
-  rw [k1.dropF hd] at h
-  simp only [Bool.false_eq_true, if_false] at h
-  obtain ⟨ned, g3, h3, h⟩ := bind_some h
-  obtain ⟨k3, n3⟩ := keeps_sureRequireLook (hn.mono k1.le) h3
-  have L := sureRequireLook_spec h3
-  obtain ⟨u4, g4, h4, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨_, rfl⟩ := h
-  refine (wroteIn_emit (blobWr_fin _ _) h1).trans ((wr_sureRequireLook _ h3).trans
-    ((wr_medeLoop _ _ _ _ _ n3 h4).mono fun x hx => ?_))
-  rcases hx with e | e
-  · rcases L.mem x e with e' | e'
-    · exact Or.inl e'
-    · exact Or.inr ⟨Nat.le_trans k1.le e'.1, Nat.lt_of_lt_of_le e'.2 (keeps_medeLoop _ _ _ _ _ n3 h4).le⟩
-  · exact Or.inr ⟨Nat.le_trans (Nat.le_trans k1.le k3.le) e.1, e.2⟩
+  obtain ⟨rfl, G, k, ned, hG, hl, hre, -, -, -, -, -, hb, hx⟩ := mede_plain h hd
+  have L := sureRequireLook_spec hl
+  have lk : g.re ≤ k := by have := L.le; simp only [hG] at this; exact this
+  have le : k ≤ g'.re := by rw [hre]; exact medeOut_le _ _ _
+  intro x b' hb'
+  by_cases e : x = g.bo
+  · subst e; rw [hb] at hb'; cases hb'
+    refine Or.inr ⟨fun _ h => absurd h List.not_mem_nil, fun p hp y hy => ?_⟩
+    rcases medeOps_ops p hp with ⟨n, z, rfl, hz⟩ | ⟨z, rfl, -⟩
+    · simp only [poleWr, List.mem_singleton] at hy
+      subst hy
+      rcases hz with hz | hz
+      · rcases L.mem _ hz with h1 | ⟨h1, h2⟩
+        · exact Or.inl h1
+        · exact Or.inr ⟨by rw [← hG]; exact h1, Nat.lt_of_lt_of_le h2 le⟩
+      · exact Or.inr ⟨by omega, by rw [hre]; exact hz.2⟩
+    · simp [poleWr] at hy
+  · exact Or.inl ⟨b', [], by rw [← hx x e]; exact hb', by simp, opsWr_nil _⟩
 
 /-- **`+forl` writes its register (the parameter of the join) and two fresh
 ones.** -/

@@ -293,22 +293,8 @@ theorem ga_into {nex : Next S} {axe : Nat} {g g' : Comp.Gen Map} {x : Sure S × 
 
 theorem ga_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Comp.Gen Map} {o : Nat}
     (h : mede th som laz g = some (o, g')) (hf : Fresh g th) (hh : th.there < g.bo) (hd : g.drop = false) :
-    GA g g' := by
-  simp only [mede] at h
-  obtain ⟨o', g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨g1, g1', h1', h⟩ := bind_some h
-  rw [get_apply] at h1'
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1'
-  obtain ⟨rfl, rfl⟩ := h1'
-  simp only [emitted_drop, hd, Bool.false_eq_true, if_false] at h
-  obtain ⟨ned, g2, h2, h⟩ := bind_some h
-  obtain ⟨_, g3, h3, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ga_hopQ hd hf hh ((quiet_sure h2).trans (quiet_medeLoop _ _ _ _ _ h3))
+    GA g g' :=
+  ga_hopQ hd hf hh (quiet_mede h hd)
 
 theorem forl_tail {g2 g3 g4 g5 : Comp.Gen Map} {r o r0 r1 : Nat} (hd2 : g2.drop = false)
     (hf : Fresh g2 (jmp0 o)) (hh : o < g2.bo)

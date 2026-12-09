@@ -14,7 +14,8 @@ the class `placeOK` (`shapeOK` and cold `%6` tests at every depth, inside call s
 * **`placed_extend`**: a tree whose labels are apart, with its labels in `K` where a ghost `P` puts
   them, is placed by a ghost equal to `P` on `K`.  The run invariant needs no ghost in its result:
   the caller extends its ghost over each tree it meets.
-* **`labUniq_of_nodup`**: labels apart give track D's `LabUniq`.
+* **`labUniq_of_nodup`** (labels apart give track D's `LabUniq`) and `labsOf` moved to `Ska/RawInvCLLab.lean` (track
+  M58), below the `+fork` walk of `Ska/RawInvCLKUStepsS.lean`, which reads `LL` off `+fork`'s spec with it.
 * `rf_fresh`: a result of a run from a goal without a root fork has its root forks' labels fresh
   (from the places: a goal label sits at its goal place, under a bond).
 * The steps: `pastL_place` (parking keeps the places of the labels below a bound when the root
@@ -100,15 +101,8 @@ theorem shapeDeep_of_pure : ∀ {nm : Nomm}, nm.pure = true → shapeOK nm = tru
 
 /-! ## Labels and ghosts -/
 
-/-- The labels of a tree's entries. -/
-abbrev labsOf (l : Lazy S) : List Nat := (entries l).map Prod.fst
-
 /-- The labels under the root's forks (the forks' labels included). -/
 abbrev rfLabs (l : Lazy S) : List Nat := (forkEntries l.fork).map Prod.fst
-
-theorem labsOf_mk (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)) :
-    labsOf (mk s f b) = (bondEntries b).map Prod.fst ++ (forkEntries f).map Prod.fst := by
-  simp [labsOf, entries]
 
 theorem lookup_of_mem {β : Type} : ∀ {L : List (Nat × β)} {z : Nat × β}, (L.map Prod.fst).Nodup → z ∈ L →
     L.lookup z.1 = some z.2
@@ -143,52 +137,6 @@ theorem mem_labsOf_of_places {π : List Nat} {l : Lazy S} {z : Nat × Place} (h 
 theorem exists_places_of_mem {π : List Nat} {l : Lazy S} {x : Nat} (h : x ∈ labsOf l) :
     ∃ z ∈ placesL π l, z.1 = x := by
   rw [labsOf, ← placesL_fst π l] at h; exact List.mem_map.mp h
-
-/-! ## Labels apart give `LabUniq` -/
-
-theorem bondLabs_sub : ∀ (b : List (Nat × Lazy S)), (b.map Prod.fst).Sublist ((bondEntries b).map Prod.fst)
-  | [] => List.Sublist.slnil
-  | (o, l) :: r => by
-    simp only [bondEntries, List.map_cons, List.map_append, List.cons_append]
-    exact (List.Sublist.append (List.nil_sublist _) (bondLabs_sub r)).cons_cons o
-
-theorem forkLabs_sub : ∀ (f : List (ForkE S)), (f.map (·.1.1)).Sublist ((forkEntries f).map Prod.fst)
-  | [] => List.Sublist.slnil
-  | ((oy, y), (on, n)) :: r => by
-    simp only [forkEntries, List.map_cons, List.map_append, List.cons_append, List.append_assoc]
-    exact ((forkLabs_sub r).trans ((List.sublist_append_right _ _).trans ((List.sublist_cons_self _ _).trans
-      (List.sublist_append_right _ _)))).cons_cons oy
-
-mutual
-/-- **Labels apart give `LabUniq`.** -/
-theorem labUniq_of_nodup : ∀ (l : Lazy S), (labsOf l).Nodup → Raw.LabUniq l
-  | mk s f b, h => by
-    rw [labsOf_mk, List.nodup_append] at h
-    rw [Raw.labUniq_mk]
-    exact ⟨(bondLabs_sub b).nodup h.1, (forkLabs_sub f).nodup h.2.1, labUniq_of_nodupB b h.1,
-      labUniq_of_nodupF f h.2.1⟩
-
-theorem labUniq_of_nodupB : ∀ (b : List (Nat × Lazy S)), ((bondEntries b).map Prod.fst).Nodup →
-    ∀ e ∈ b, Raw.LabUniq e.2
-  | [], _, e, he => absurd he List.not_mem_nil
-  | (o, l) :: r, h, e, he => by
-    simp only [bondEntries, List.map_append, List.map_cons, List.cons_append] at h
-    rcases List.mem_cons.mp he with rfl | he
-    · exact labUniq_of_nodup l (h.sublist ((List.sublist_append_left _ _).cons o))
-    · exact labUniq_of_nodupB r (h.sublist ((List.sublist_append_right _ _).cons o)) e he
-
-theorem labUniq_of_nodupF : ∀ (f : List (ForkE S)), ((forkEntries f).map Prod.fst).Nodup →
-    ∀ x ∈ f, Raw.LabUniq x.1.2 ∧ Raw.LabUniq x.2.2
-  | [], _, x, hx => absurd hx List.not_mem_nil
-  | ((oy, y), (on, n)) :: r, h, x, hx => by
-    simp only [forkEntries, List.map_append, List.map_cons, List.cons_append, List.append_assoc] at h
-    rcases List.mem_cons.mp hx with rfl | hx
-    · exact ⟨labUniq_of_nodup y (h.sublist ((List.sublist_append_left _ _).cons oy)),
-        labUniq_of_nodup n (h.sublist ((((List.sublist_append_left _ _).cons on).trans
-          (List.sublist_append_right _ _)).cons oy))⟩
-    · exact labUniq_of_nodupF r (h.sublist ((((List.sublist_append_right _ _).cons on).trans
-          (List.sublist_append_right _ _)).cons oy)) x hx
-end
 
 /-! ## The heads of places -/
 

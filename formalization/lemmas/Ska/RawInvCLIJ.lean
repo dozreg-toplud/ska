@@ -29,8 +29,8 @@ and the parts every arm that walks a goal's lazy need uses.
   unproxied ones with the ops, unproxied by the NEW `cond`, in front (old
   blocks mention only registers below the old `re`, under which `cond` did
   not change).
-* `medeLoop_step`, `medeGate_step`, `medeL_walk`: `+mede` as such a walk
-  with ops that read nothing; **`liveC_medeL`**: the case `%1` under
+* `medeOps_rf`, `medeGate_step`, `medeL_walk`: `+mede` as such a walk
+  with ops that read nothing (from `MedeSpec`); **`liveC_medeL`**: the case `%1` under
   `%next` of the liveness spec.
 -/
 
@@ -240,102 +240,57 @@ theorem addOps_step {o : Nat} {A : List Pole} {g g' : Comp.Gen Map} (hd : g.drop
   obtain ⟨-, rfl⟩ := e
   exact ⟨⟨rfl, hd.symm, rfl, Nat.le_refl _, fun _ _ h => h, fun _ _ h => Or.inl h⟩, rfl, prep_put hb⟩
 
-/-- What the loop of `+mede` does at `o`: ops in front that define the need
-and read nothing first. -/
-def MedeS (o : Nat) (ned : Need) (g g' : Comp.Gen Map) : Prop :=
-  AddSt g g' ∧ g'.cond = g.cond ∧ ∃ A, Prep (fun k => if k = o then A else []) g.blocks g'.blocks ∧
-    (∀ r, NMem ned r → r ∈ defsOf A) ∧ ∀ y, ¬ OpsRF A y
-
-theorem medeS_trans {o : Nat} {n1 n2 n : Need} {a b c : Comp.Gen Map} (h1 : MedeS o n1 a b) (h2 : MedeS o n2 b c)
-    (hn : ∀ r, NMem n r → NMem n1 r ∨ NMem n2 r) : MedeS o n a c := by
-  obtain ⟨s1, c1, A, pA, kA, rA⟩ := h1
-  obtain ⟨s2, c2, B, pB, kB, rB⟩ := h2
-  refine ⟨s1.trans s2, c2.trans c1, B ++ A, fun k => ?_, fun r hr => ?_, fun y hy => ?_⟩
-  · rw [pB k, pA k]
-    by_cases e : k = o
-    · subst e; cases HoonMap.get a.blocks k <;> simp [pre, List.append_assoc]
-    · cases HoonMap.get a.blocks k <;> simp [pre, e]
-  · rw [defsOf_append, List.mem_append]
-    rcases hn r hr with h | h
-    · exact Or.inr (kA r h)
-    · exact Or.inl (kB r h)
-  · rcases opsRF_append.mp hy with h | ⟨-, h⟩
-    · exact rB y h
-    · exact rA y h
-
-theorem medeS_imm {o : Nat} {som : Noun} {r : Nat} {ned : Need} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (hn : ∀ y, NMem ned y → y = r) (h : addOps o [Pole.imm som r] g = some ((), g')) : MedeS o ned g g' := by
-  obtain ⟨s, c, p⟩ := addOps_step hd h
-  refine ⟨s, c, _, p, fun y hy => ?_, fun y hy => ?_⟩
-  · rw [hn y hy]; simp [defsOf, aliasDst]
-  · rcases hy with hy | ⟨-, hy⟩
+/-- **The ops of the plain loop of `+mede` read nothing first**: `imm`s, and the `%cel` of the register the `imm`
+just before it wrote. -/
+theorem medeOps_rf {o : Nat} : ∀ (r : Nat) (som : Noun) (ned : Need) (y : Nat), ¬ OpsRF (medeOps o r som ned) y
+  | r, som, Need.none, y, hy => by cases som <;> simp [medeOps, medeOut, OpsRF] at hy
+  | r, som, Need.this x, y, hy => by
+    cases som <;> simp [medeOps, medeOut, OpsRF, aliasReads, aliasDst, Opt.poleRegs] at hy
+  | r, Noun.atom n, Need.pair p q, y, hy => by simp only [medeOps, medeOut] at hy; exact crash_rf hy
+  | r, Noun.atom n, Need.both x p q, y, hy => by simp only [medeOps, medeOut] at hy; exact crash_rf hy
+  | r, Noun.cell a b, Need.pair p q, y, hy => by
+    rw [medeOps_pair] at hy
+    rcases opsRF_append.mp hy with h | ⟨-, h⟩
+    · exact medeOps_rf _ b q y h
+    · exact medeOps_rf r a p y h
+  | r, Noun.cell a b, Need.both x p q, y, hy => by
+    rw [medeOps_both] at hy
+    rcases opsRF_append.mp hy with h | ⟨-, h⟩
+    · exact medeOps_rf _ b q y h
+    · rcases opsRF_append.mp h with h | ⟨-, h⟩
+      · exact medeOps_rf r a p y h
+      · simp [OpsRF, aliasReads, aliasDst, Opt.poleRegs] at h
+where
+  crash_rf {o n r : Nat} {ned : Need} {y : Nat} : ¬ OpsRF ((medeCrash o none n r ned).ops.map Prod.snd) y := by
+    rw [medeOps_crash]
+    rintro (hy | ⟨hne, hy | ⟨-, hy⟩⟩)
     · simp [aliasReads, aliasDst, Opt.poleRegs] at hy
-    · exact hy
+    · rw [reads_cel] at hy; subst hy; exact hne rfl
+    · exact opsRF_fill _ hy
 
-theorem medeS_crash {o n : Nat} {ned : Need} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (h : crashNeed o (Sum.inl n) ned g = some ((), g')) : MedeS o ned g g' := by
-  simp only [crashNeed] at h
-  obtain ⟨r, g1, h1, h2⟩ := bind_some h
-  rw [re_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨⟨b1, d1, t1, r1, c1, n1⟩, c, p⟩ := addOps_step (by simpa using hd) h2
-  refine ⟨⟨b1, d1, t1, Nat.le_trans (Nat.le_succ _) r1, c1, fun k v hv => (n1 k v hv).imp id
-      fun h => Nat.le_trans (Nat.le_succ _) h⟩, c, _, p, fun y hy => ?_, fun y hy => ?_⟩
-  · simp only [defsOf_cons, aliasDst, Option.toList_some, Option.toList_none, List.nil_append, defsOf_fill]
-    exact List.mem_cons_of_mem _ ((mem_flatten ned y).mpr hy)
-  · rcases hy with hy | ⟨hne, hy⟩
-    · simp [aliasReads, aliasDst, Opt.poleRegs] at hy
-    · rcases hy with hy | ⟨-, hy⟩
-      · rw [reads_cel] at hy; subst hy; exact hne rfl
-      · exact opsRF_fill _ hy
-
-/-- **The loop of `+mede`.** -/
-theorem medeLoop_step {o : Nat} : ∀ (ned : Need) (som : Noun) (g g' : Comp.Gen Map),
-    g.drop = false → medeLoop o som ned g = some ((), g') → MedeS o ned g g'
-  | Need.none, som, g, g', _, h => by
-    have e : g' = g := by cases som <;> simp_all [medeLoop, pure_apply]
-    subst e
-    exact ⟨AddSt.refl _, rfl, [], prep_same, fun r hr => hr.elim, fun y hy => hy⟩
-  | Need.this r, som, g, g', hd, h => by
-    unfold medeLoop at h; exact medeS_imm hd (fun y hy => hy) h
-  | Need.pair p q, Noun.atom n, g, g', hd, h => by unfold medeLoop at h; exact medeS_crash hd h
-  | Need.both r p q, Noun.atom n, g, g', hd, h => by unfold medeLoop at h; exact medeS_crash hd h
-  | Need.pair p q, Noun.cell a b, g, g', hd, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    have s1 := medeLoop_step p a g g1 hd h1
-    have s2 := medeLoop_step q b g1 g' (s1.1.2.1.trans hd) h2
-    exact medeS_trans s1 s2 fun r hr => hr
-  | Need.both r p q, Noun.cell a b, g, g', hd, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    obtain ⟨u', g2, h2, h3⟩ := bind_some h2
-    have s1 : MedeS o (Need.this r) g g1 := medeS_imm hd (fun y hy => hy) h1
-    have s2 := medeLoop_step p a g1 g2 (s1.1.2.1.trans hd) h2
-    have s3 := medeLoop_step q b g2 g' (s2.1.2.1.trans (s1.1.2.1.trans hd)) h3
-    exact medeS_trans (medeS_trans s1 s2 (n := Need.pair (Need.this r) p) fun y hy => hy) s3
-      fun y hy => by
-        rcases hy with hy | hy | hy
-        · exact Or.inl (Or.inl hy)
-        · exact Or.inl (Or.inr hy)
-        · exact Or.inr hy
+/-- The registers the plain loop of `+mede` writes: those of its need and fresh ones. -/
+theorem defsOf_medeOps {o k : Nat} {som : Noun} {ned : Need} {y : Nat} (h : y ∈ defsOf (medeOps o k som ned)) :
+    NMem ned y ∨ (k ≤ y ∧ y < (medeOut o none k som ned).re) := by
+  obtain ⟨op, hop, hd⟩ := mem_defsOf.mp h
+  rcases medeOps_ops op hop with ⟨n, z, rfl, hz⟩ | ⟨z, rfl, -⟩
+  · simp only [aliasDst, Option.some.injEq] at hd; subst hd; exact hz
+  · simp [aliasDst] at hd
 
 /-- The step of the walk of `+mede`: same `cond`. -/
 def MSt (a b : Comp.Gen Map) : Prop := AddSt a b ∧ b.cond = a.cond
 
-/-- **The gate of `+mede` only puts ops in front**, reading nothing first. -/
+/-- **The gate of `+mede` only puts ops in front**, reading nothing first (`medeGate_plain`). -/
 theorem medeGate_step {som : Noun} {g0 : Comp.Gen Map} (hd : g0.drop = false) (x : Nat) (s : Sure S)
     (g g' : Comp.Gen Map) (h0 : MSt g0 g)
     (h : (do let ned ← sureRequireLook s; medeLoop x som ned : CM Map Unit) g = some ((), g')) :
     MSt g g' ∧ GStep (fun _ _ => False) x s g g' := by
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
-  have L := sureRequireLook_spec h1
-  obtain ⟨k, rfl⟩ := L.gen
-  have hd1 : ({ g with re := k } : Comp.Gen Map).drop = false := h0.1.2.1.trans hd
-  obtain ⟨⟨b2, d2, t2, r2, c2, n2⟩, c, A, pA, kA, rA⟩ := medeLoop_step ned som _ g' hd1 h2
-  refine ⟨⟨⟨b2, d2, t2, Nat.le_trans L.le r2, c2, fun k v hv => (n2 k v hv).imp id
-      fun h => Nat.le_trans L.le h⟩, c⟩, A, pA, fun r hr => kA r (sureRequireLook_keeps h1 hr), fun y hy => rA y hy⟩
+  obtain ⟨k, ned, h1, hre, hdr, hbo, -, htg, hc, hb⟩ := medeGate_plain h (h0.1.2.1.trans hd)
+  have L := (sureRequireLook_spec h1).le
+  refine ⟨⟨⟨hbo, hdr, htg, ?_, fun _ _ h => by rw [hc]; exact h, fun _ _ h => Or.inl (by rw [← hc]; exact h)⟩,
+    hc⟩, medeOps x k som ned, fun j => by rw [hb j]; rfl, fun r hr => ?_, fun y hy => (medeOps_rf k som ned y hy).elim⟩
+  · rw [hre]; exact Nat.le_trans L (medeOut_le _ _ _)
+  · obtain ⟨n, hn⟩ := medeOps_cover (o := x) (r := k) (som := som) (sureRequireLook_keeps h1 hr)
+    exact mem_defsOf.mpr ⟨_, hn, rfl⟩
 
 /-- **`+mede` is a hop block and a walk that only puts ops in front.** -/
 theorem medeL_walk {th : Jmp} {som : Noun} {laz : Lazy S} {g0 g1 : Comp.Gen Map} {o : Nat}

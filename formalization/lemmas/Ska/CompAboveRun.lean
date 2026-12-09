@@ -360,83 +360,24 @@ theorem keepsA_sureRequireLook {P : Nat → Prop} {sur : Sure S} {ned : Need} {g
   · exact hn y e'
   · exact ple_get hm e'.1
 
-theorem fillA_regs {P : Nat → Prop} {ned : Need} (hn : NA P ned) :
-    RegsIn P ((flattenNeed ned).map fun x => Pole.imm (A 0) x) := by
-  intro q hq x hx
-  obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hq
-  simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-  rw [hx]; exact hn y ((mem_flatten ned y).mp hy)
-
 /-! ## Constants and crashes -/
-
-theorem keepsA_crashNeed {P : Nat → Prop} {o : Nat} {atom : Sum Nat Nat} {ned : Need} {g g' : Gen Map} {u : Unit}
-    (hn : NA P ned) (hm : Ple P g.re) (ha : ∀ p, atom = Sum.inr p → P p) (h : crashNeed o atom ned g = some (u, g')) :
-    KeepsA P g g' := by
-  cases atom with
-  | inr p =>
-    simp only [crashNeed] at h
-    exact (keepsA_addOps (regsIn_single (p := Pole.cel p) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact ha p rfl) _ (fun q hq => fillA_regs hn q (crashFill_sub p ned hq))) h).1
-  | inl n =>
-    simp only [crashNeed, bind_apply, re_apply, Option.bind_some] at h
-    refine (keepsA_reg P g _ (Nat.le_succ _)).trans (keepsA_addOps (regsIn_single (p := Pole.imm (A n) g.re) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact hm _ (Nat.le_refl _)) _ (regsIn_single (p := Pole.cel g.re) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact hm _ (Nat.le_refl _)) _ (fillA_regs hn))) h).1
-
-theorem keepsA_medeLoop {P : Nat → Prop} {o : Nat} : ∀ (som : Noun) (ned : Need) (g g' : Gen Map) (u : Unit),
-    NA P ned → Ple P g.re → medeLoop o som ned g = some (u, g') → KeepsA P g g'
-  | _, Need.none, g, g', u, _, _, h => by
-    simp only [medeLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact KeepsA.refl P g
-  | som, Need.this r, g, g', u, hn, _, h => by
-    simp only [medeLoop] at h
-    exact (keepsA_addOps (regsIn_single (p := Pole.imm som r) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact hn r rfl) _ (RegsIn.nil _)) h).1
-  | Noun.atom n, Need.pair p q, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    exact keepsA_crashNeed hn hm (fun _ e => by cases e) h
-  | Noun.cell a b, Need.pair p q, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have k1 := keepsA_medeLoop a p g g1 u1 (fun y hy => hn y (Or.inl hy)) hm h1
-    exact k1.trans (keepsA_medeLoop b q g1 g' u (fun y hy => hn y (Or.inr hy)) (ple_trans hm k1.le) h2)
-  | Noun.atom n, Need.both r hh t, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    exact keepsA_crashNeed hn hm (fun _ e => by cases e) h
-  | Noun.cell a b, Need.both r hh t, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u0, g0, h0, h⟩ := bind_some h
-    obtain ⟨k0, _⟩ := keepsA_addOps (P := P) (regsIn_single (p := Pole.imm (C a b) r) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rw [hx]; exact hn r (Or.inl rfl)) _ (RegsIn.nil _)) h0
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have k1 := keepsA_medeLoop a hh g0 g1 u1 (fun y hy => hn y (Or.inr (Or.inl hy))) (ple_trans hm k0.le) h1
-    exact k0.trans (k1.trans (keepsA_medeLoop b t g1 g' u
-      (fun y hy => hn y (Or.inr (Or.inr hy))) (ple_trans hm (Nat.le_trans k0.le k1.le)) h2))
 
 theorem keepsA_mede {P : Nat → Prop} {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Gen Map} {o : Nat}
     (hd : g.drop = false) (hn : NA P laz.ned) (hj : JmpIn P th) (hm : Ple P g.re)
     (h : mede th som laz g = some (o, g')) : KeepsA P g g' := by
-  unfold mede at h
-  obtain ⟨o1, g1, h1, h⟩ := bind_some h
-  obtain ⟨k1, _⟩ := keepsA_emit hd (blobIn_fin (f := Termin.hop th) hj) h1
-  obtain ⟨g2, g2', h2, h⟩ := bind_some h
-  rw [get_apply] at h2
-  simp only [Option.some.injEq, Prod.mk.injEq] at h2
-  obtain ⟨rfl, rfl⟩ := h2
-  rw [k1.dropF hd] at h
-  simp only [Bool.false_eq_true, if_false] at h
-  obtain ⟨ned, g3, h3, h⟩ := bind_some h
-  obtain ⟨k3, n3⟩ := keepsA_sureRequireLook hn (ple_trans hm k1.le) h3
-  obtain ⟨u4, g4, h4, h⟩ := bind_some h
-  have k4 := keepsA_medeLoop _ _ _ _ _ n3 (ple_trans hm (Nat.le_trans k1.le k3.le)) h4
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  rw [← h.2]
-  exact k1.trans (k3.trans k4)
+  obtain ⟨rfl, G, k, ned, hG, hl, hre, hdr, hbo, -, -, -, hb, hx⟩ := mede_plain h hd
+  have L := sureRequireLook_spec hl
+  have lk : g.re ≤ k := by have := L.le; simp only [hG] at this; exact this
+  have le : k ≤ g'.re := by rw [hre]; exact medeOut_le _ _ _
+  refine ⟨fun lo hB x b hx1 hx2 hb' => ?_, Nat.le_trans lk le, hdr, by omega⟩
+  by_cases e : x = g.bo
+  · subst e; rw [hb] at hb'; cases hb'
+    refine ⟨fun _ h => absurd h List.not_mem_nil, medeOps_regs (fun y hy => ?_) fun y hy _ => hm y (by omega), hj⟩
+    rcases L.mem y hy with h1 | ⟨h1, -⟩
+    · exact hn y h1
+    · exact hm y (by rw [← hG]; exact h1)
+  · rw [hx x e] at hb'
+    exact hB x b hx1 (by omega) hb'
 
 /-! ## The blocks of `%3`, `%5` and `+simple-next` -/
 
