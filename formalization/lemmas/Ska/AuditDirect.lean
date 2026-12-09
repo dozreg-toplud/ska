@@ -88,9 +88,11 @@ open Formalization.SkaModel.Comp
 #print axioms lokS_fiveMd
 #print axioms five_doneBMd
 #print axioms done_of_lokSFMd
-#print axioms callLBM_runM
-#print axioms lokSM_directF
-#print axioms tailP_doneM
+#print axioms runR_cal
+#print axioms runR_tailP
+#print axioms callLBR_runF
+#print axioms lokSR_directF
+#print axioms tailR_doneF
 #print axioms jNewLSM_direct
 #print axioms lokSM_callTreeD
 #print axioms callTreeD_done

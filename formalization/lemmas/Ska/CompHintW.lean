@@ -19,7 +19,7 @@ top asks), and these rules more:
   `(%mean, trap)` by the hypothesis `FitHW` gives at the `%mean` (the
   `konst` field of `MeanOK`: `+mack` of every trap is `n`), so `HintTabW`
   no longer asks the trap impure;
-* **the direct call at the top** (`dall`, `top`: `tailP_doneMH`, a tail call);
+* **the direct call at the top** (`dall`, `top`: `tailR_doneF`, a tail call);
 * **`%6` at the top** (`st`, `top`: `sixTopD_six`), the test a pure
   fragment (`sixTopLeafB true`), each branch with `st`: a pure fragment
   (`sixTopD_leaf`), a member of `reg` with `sh` whose `%done` run is the

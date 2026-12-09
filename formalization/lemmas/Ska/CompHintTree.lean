@@ -1,4 +1,4 @@
-import lemmas.Ska.CompHintLS
+import lemmas.Ska.CompHintLOKS
 
 /-!
 # The class with hints `CallTreeH` and its contract at the top (README Gaps 24.12)

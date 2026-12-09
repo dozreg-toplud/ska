@@ -114,7 +114,7 @@ def main():
                                  ' '.join(changed) if changed else cmd[len('python3 tools/gen/'):][:90]),
               flush=True)
     print('manifest: %d rows, %d failed' % (nrow, bad), flush=True)
-    # a generator may read another generator's output (lokh reads what loksm writes): run
+    # a generator may read another generator's output: run
     # again until nothing changes, at most four passes
     npass = int(os.environ.get('MANIFEST_PASS', '1'))
     if nnew and npass < 4:
