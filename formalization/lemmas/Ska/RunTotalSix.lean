@@ -212,64 +212,14 @@ theorem emir_ret (o : Nat) (b : Blob) {g : Gen Map} (hd : g.drop = false) (hn : 
       (reachK_put_hole hn) (fun _ _ => oldF_put_hole hn),
     rfl, rfl, rfl, by simp only [HoonMap.get_put, if_true], fun o' h => by simp only [HoonMap.get_put, if_neg h]⟩
 
-/-- The loop of `+fork-need` returns two needs with registers below the new counter. -/
+/-- The loop of `+fork-need` returns two needs with registers below the new counter (track M53: read off
+`forkNeedGo_run`). -/
 theorem forkNeedGo_ret : ∀ (ned : Need) (g : Gen Map), Ret (forkNeedGo ned : CM Map (Need × Need)) g fun p g' =>
     OnlyRe g g' ∧ NB g'.re p.1 ∧ NB g'.re p.2 ∧ (flattenNeed p.1).length = (flattenNeed ned).length ∧
-      (flattenNeed p.2).length = (flattenNeed ned).length := by
-  intro ned
-  induction ned with
-  | none => intro g; unfold forkNeedGo; exact Ret.pure ⟨OnlyRe.refl g, nb_none _, nb_none _, rfl, rfl⟩
-  | this r =>
-    intro g
-    unfold forkNeedGo
-    refine Ret.bind (ret_re g) fun r0 g1 h1 => ?_
-    obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (ret_re _) fun r1 g2 h2 => ?_
-    obtain ⟨rfl, rfl⟩ := h2
-    exact Ret.pure ⟨(OnlyRe.succ g).trans (OnlyRe.succ _), nb_this (show g.re < g.re + 1 + 1 by omega),
-      nb_this (show g.re + 1 < g.re + 1 + 1 by omega), rfl, rfl⟩
-  | pair p q ihp ihq =>
-    intro g
-    unfold forkNeedGo
-    refine Ret.bind (ihp g) fun x g1 h1 => ?_
-    obtain ⟨a0, a1⟩ := x
-    refine Ret.bind (ihq g1) fun y g2 h2 => ?_
-    obtain ⟨c0, c1⟩ := y
-    refine Ret.pure ⟨h1.1.trans h2.1, fun r hr => ?_, fun r hr => ?_,
-      by simp only [flattenNeed, List.length_append, h1.2.2.2.1, h2.2.2.2.1],
-      by simp only [flattenNeed, List.length_append, h1.2.2.2.2, h2.2.2.2.2]⟩
-    · rcases hr with hr | hr
-      · exact Nat.lt_of_lt_of_le (h1.2.1 r hr) h2.1.le
-      · exact h2.2.1 r hr
-    · rcases hr with hr | hr
-      · exact Nat.lt_of_lt_of_le (h1.2.2.1 r hr) h2.1.le
-      · exact h2.2.2.1 r hr
-  | both d h t ihh iht =>
-    intro g
-    unfold forkNeedGo
-    refine Ret.bind (ret_re g) fun r0 g1 h1 => ?_
-    obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (ret_re _) fun r1 g2 h2 => ?_
-    obtain ⟨rfl, rfl⟩ := h2
-    refine Ret.bind (ihh _) fun x g3 h3 => ?_
-    obtain ⟨a0, a1⟩ := x
-    refine Ret.bind (iht g3) fun y g4 h4 => ?_
-    obtain ⟨c0, c1⟩ := y
-    have l3 : g.re + 1 + 1 ≤ g3.re := h3.1.le
-    have l4 := h4.1.le
-    refine Ret.pure ⟨((OnlyRe.succ g).trans (OnlyRe.succ _)).trans (h3.1.trans h4.1), fun r hr => ?_, fun r hr => ?_,
-      by simp only [flattenNeed, List.length_cons, List.length_append, h3.2.2.2.1, h4.2.2.2.1],
-      by simp only [flattenNeed, List.length_cons, List.length_append, h3.2.2.2.2, h4.2.2.2.2]⟩
-    · rcases hr with hr | hr | hr
-      · have : r = g.re := hr
-        show r < g4.re; omega
-      · exact Nat.lt_of_lt_of_le (h3.2.1 r hr) l4
-      · exact h4.2.1 r hr
-    · rcases hr with hr | hr | hr
-      · have : r = g.re + 1 := hr
-        show r < g4.re; omega
-      · exact Nat.lt_of_lt_of_le (h3.2.2.1 r hr) l4
-      · exact h4.2.2.1 r hr
+      (flattenNeed p.2).length = (flattenNeed ned).length := fun ned g => by
+  obtain ⟨n0, n1, e, c0, c1, f⟩ := forkNeedGo_run ned g
+  exact ⟨_, _, e, ⟨_, rfl, Nat.le_add_right _ _⟩, fun r h => (f.2 r (List.mem_append_left _ ((mem_flatten _ _).2 h))).2,
+    fun r h => (f.2 r (List.mem_append_right _ ((mem_flatten _ _).2 h))).2, c0.length, c1.length⟩
 
 /-- **`+fork-need` returns**: two needs with registers below the counter, two blocks with no
 parameter at `o0` and `o1` that hop to one new block (the join).  The chains of passed blocks
