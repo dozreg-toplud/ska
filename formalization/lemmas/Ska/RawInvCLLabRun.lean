@@ -1,4 +1,6 @@
 import lemmas.Ska.RawInvCLLab
+import lemmas.Ska.CompDirectMEq
+import lemmas.Ska.RawInvCLPlainD
 
 /-!
 # `LabUniq` at run level: the induction on `PlainN`
@@ -19,8 +21,12 @@ clause added at each step.
 * The steps with labels: `htl_simpleNextL`, `htl_bombL`, `htl_splitL`,
   `htl_intoL`, `htl_pastL`, `htl_copyL`, `htl_tail`, `htl_bin` (run q,
   `+past`, run p, `+copy`), `htl_callL`.
+* **`labRunMb`**: `HRL (runLCM env mono sup nm)` on `PlainD`, one induction
+  over `mono` with the direct call a hypothesis (`kdl_htl_callDM` for `&`,
+  `RawInvCLRunLD.lean`; `kxf_htl_callB` for `|`, here with `kdlFol`,
+  `kdl_hrl_fol`, `kdl_qm_needOrd`, `kxf_htl_calBlock`, `kxf_htl_calPath`).
 * **`labRun_plainOf`**: `HRL (runLC env sup nm)` on all of `PlainN`, from
-  `LabSteps`.
+  `LabSteps`: `labRunMb` at `mono` false.
 -/
 
 set_option linter.unusedSectionVars false
@@ -164,15 +170,39 @@ theorem htl_callL (L : LabSteps S Map) (env : CallEnv) {rp rq : CGoalL S → Lis
 
 /-! ## The induction -/
 
-/-- **`LabUniq` at run level on `PlainN`**, from `LabSteps`: a `Fresh` goal
-whose tree is `LabUniq` with its entries below `bo` gives a `Fresh` result
-with the same clause. -/
-theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm),
-    HRL (Map := Map) (runLC (S := S) env sup nm)
+/-- The first run of a direct call's chain: `q`, or nothing when its
+formula is safe (`safeFolFol`). -/
+def kdlFol (q : Nomm) (rq : CGoalL S → List Nat → CM Map (NextL S)) : CGoalL S → List Nat → CM Map (NextL S)
+  | CGoalL.next l th, region => if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩ else rq (CGoalL.next l th) region
+  | goal, region => rq goal region
+
+theorem kdl_qm_needOrd (bNed : NeedOrd) : QM (Map := Map) (needOrdAllocRegs bNed) :=
+  ⟨fun g x g' h => by
+    obtain ⟨⟨k, e⟩, -⟩ := needOrdAllocRegs_spec bNed g g' x h
+    subst e; exact quiet_reg g k⟩
+
+/-- `kdlFol` keeps `HRL`. -/
+theorem kdl_hrl_fol (q : Nomm) {rq : CGoalL S → List Nat → CM Map (NextL S)} (hq : HRL (Map := Map) rq) :
+    HRL (Map := Map) (kdlFol q rq) := by
+  intro goal region
+  cases goal with
+  | next l th =>
+    simp only [kdlFol]
+    exact HT.ite' _ (HT.pure' fun g h => ⟨h.1, lg_ofSure _ _ _⟩) (hq _ _)
+  | pick z o => exact hq _ _
+  | done => exact hq _ _
+
+/-- **`LabUniq` and `Fresh` at run level on `PlainD`** for `runLCM env mono`, from those of
+the direct call (`hdm`: `kdl_htl_callDM` for `mono` true, `kxf_htl_callB` for `mono` false). -/
+theorem labRunMb (env : CallEnv) (mono : Bool) (L : LabSteps S Map)
+    (hdm : ∀ (sup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun),
+      HRL (Map := Map) (runLCM (S := S) env mono sup p) → HRL (Map := Map) (runLCM (S := S) env mono sup q) →
+      HRL (Map := Map) (runLCM (S := S) env mono sup (Nomm.n2 p q (some (b, key))))) :
+    ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm), HRL (Map := Map) (runLCM (S := S) env mono sup nm)
   | Nomm.cons p q, h, sup, goal, region => by
-    have ihp := labRun_plainOf env L p h.1 sup
-    have ihq := labRun_plainOf env L q h.2 sup
-    unfold runLC
+    have ihp := labRunMb env mono L hdm p h.1 sup
+    have ihq := labRunMb env mono L hdm q h.2 sup
+    unfold runLCM
     refine HT.bind' (Q := fun (nex : NextL S) (g : Comp.Gen Map) => Fresh g nex.th ∧ LG nex.goal g)
       (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => GFL goal' g ∧ LG goal' g) ?_ fun goal' => ?_
     · cases goal with
@@ -194,13 +224,13 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
           fun g h => ⟨⟨h.1, h.2.1⟩, h.2.2⟩) fun nexh => ?_
         exact HT.weak (htl_bin L env.cod p ihp ihq tel nexh.laz nexh.th region) fun g h => ⟨h.1.1, h.2, h.1.2⟩
   | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLC
+    unfold runLCM
     refine HT.ite' _ (htl_bombL _) (HT.bind' (htl_simpleNextL _) fun nex => HT.ite' _ (HT.pure' fun g h => h) ?_)
     cases hf : Lazy.fromL ax nex.laz with
     | none => exact HT.fail
     | some laz => exact HT.pure' fun g h => ⟨h.1, L.fromL (Q := fun n => n < g.bo) hf h.2.1 h.2.2⟩
   | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLC
+    unfold runLCM
     cases goal with
     | done =>
       refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -212,8 +242,8 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
     | next laz th =>
       exact HT.bind' (HT.weak (ht_medeL _ _ _) fun _ h => h.1) fun o => HT.pure' fun g h => ⟨h, lg_ofSure _ _ _⟩
   | Nomm.n3 p, h, sup, goal, region => by
-    have ih := labRun_plainOf env L p h sup
-    unfold runLC
+    have ih := labRunMb env mono L hdm p h sup
+    unfold runLCM
     cases goal with
     | pick z o =>
       refine HT.weak (P := GFL (Map := Map) (CGoalL.pick (S := S) z o)) ?_ (fun _ h => h.1)
@@ -233,8 +263,8 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
         exact HT.bind' (HT.quiet QM.re' (stab_and (stab_fresh _) (stab_fresh _))) fun r' =>
           htl_tail ih rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)) (fun _ => lazyReg r') _
   | Nomm.n4 p, h, sup, goal, region => by
-    have ih := labRun_plainOf env L p h sup
-    unfold runLC
+    have ih := labRunMb env mono L hdm p h sup
+    unfold runLCM
     cases goal with
     | done =>
       refine HT.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -259,9 +289,9 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
         exact HT.bind' (ht_qf QM.re' _) fun arg =>
           htl_tail ih rfl (js_hop fun g h => h) (stab_fresh _) (fun _ => lazyReg arg) _
   | Nomm.n5 p q, h, sup, goal, region => by
-    have ihp := labRun_plainOf env L p h.1 sup
-    have ihq := labRun_plainOf env L q h.2 sup
-    unfold runLC
+    have ihp := labRunMb env mono L hdm p h.1 sup
+    have ihq := labRunMb env mono L hdm q h.2 sup
+    unfold runLCM
     refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
     refine HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rp => HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rq =>
       HT.bind' (R := fun (o : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 o)) ?_ fun o =>
@@ -289,21 +319,87 @@ theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), P
         exact HT.conseq (ht_emitJ rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)))
           (fun _ h => h) (fun _ _ h => h.2)
   | Nomm.n7 p q, h, sup, goal, region => by
-    unfold runLC
-    exact HT.bind' (labRun_plainOf env L q h.2 (some p) goal region) fun nex =>
-      HT.weak (labRun_plainOf env L p h.1 sup nex.goal region) fun _ h => h
+    unfold runLCM
+    exact HT.bind' (labRunMb env mono L hdm q h.2 (some p) goal region) fun nex =>
+      HT.weak (labRunMb env mono L hdm p h.1 sup nex.goal region) fun _ h => h
   | Nomm.n10 a v q, h, sup, goal, region => by
-    have ihv := labRun_plainOf env L v h.1 sup
-    have ihq := labRun_plainOf env L q h.2 sup
-    unfold runLC
+    have ihv := labRunMb env mono L hdm v h.1 sup
+    have ihq := labRunMb env mono L hdm q h.2 sup
+    unfold runLCM
     refine HT.bind' (htl_simpleNextL _) fun next => HT.bind' (HT.weak (htl_intoL L _ _) fun g h => h) fun x => ?_
     rcases x with ⟨don, rec, o⟩
     refine HT.bind' (HT.weak (HT.frame (htl_pastL L env.cod ⟨rec, jmp0 o⟩ v region) (stab_ll don))
       fun g h => ⟨⟨h.1, h.2.2⟩, h.2.1⟩) fun nexR => ?_
     exact HT.weak (htl_bin L env.cod q ihq ihv don nexR.laz nexR.th region) fun g h => ⟨h.1.1, h.2, h.1.2⟩
   | Nomm.n2 p q Option.none, h, sup, goal, region => by
-    unfold runLC
-    exact htl_callL L env p q sup (labRun_plainOf env L p h.1 sup) (labRun_plainOf env L q h.2 sup) goal region
+    unfold runLCM
+    rw [callLM_none]
+    exact htl_callL L env p q sup (labRunMb env mono L hdm p h.1 sup) (labRunMb env mono L hdm q h.2 sup) goal region
+  | Nomm.n2 p q (some (b, key)), h, sup, goal, region => by
+    exact hdm sup p q b key (labRunMb env mono L hdm p h.1 sup) (labRunMb env mono L hdm q h.2 sup) goal region
+
+/-- **The call block with labels** (`callBlockL`, any memo key). -/
+theorem kxf_htl_calBlock (b : Bell) (key : Option Noun) (v : List Nat) (goal : CGoalL S) :
+    HT (GFL (Map := Map) goal) (callBlockL b key v goal : CM Map Nat) (fun cb g => Fresh g (jmp0 cb)) := by
+  have hk : ∀ g' : CGoalL S, HT (GFL (Map := Map) g') (do
+      let nex ← simpleNextL g'
+      let (out, pro) ← kerf nex
+      emit ⟨[], [callOp b key Option.none v pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
+      (fun cb g => Fresh g (jmp0 cb)) := fun g' => by
+    refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
+    rcases a with ⟨out, pro⟩
+    exact HT.conseq (ht_emitJ rfl (js_hop fun g h => h) (stab_fresh _)) (fun _ h => h) (fun _ _ h => h.2)
+  rcases key with _ | k <;> cases goal
+  all_goals first
+    | exact HT.conseq (ht_emitJ (P := fun _ => True) rfl (js_nil rfl) stab_true) (fun _ _ => trivial)
+        (fun _ _ h => h.2)
+    | exact hk _
+
+/-- **The path of a direct call with labels** (`callPathL`, any memo key). -/
+theorem kxf_htl_calPath (L : LabSteps S Map) (env : CallEnv) {p q : Nomm}
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
+    (goal : CGoalL S) (region : List Nat) :
+    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callPathL env rp rq p q b key bNed goal region)
+      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
+  unfold callPathL
+  refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
+  refine HT.bind' (HT.quiet (kdl_qm_needOrd bNed) (stab_gfl goal)) fun subNed => ?_
+  refine HT.bind' (R := fun (cb : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 cb))
+    (kxf_htl_calBlock b key _ goal) fun cb => ?_
+  exact HT.weak (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt)
+    (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 cb) region) fun g h => ⟨h, ll_ofSure _ _, ll_ofSure _ _⟩
+
+/-- **The direct call with `mono` `|` with labels.** -/
+theorem kxf_htl_callB (L : LabSteps S Map) (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
+    {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
+    (b : Bell) (key : Option Noun) (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (goal : CGoalL S)
+    (region : List Nat) :
+    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))
+      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
+  constructor
+  intro g0 nex g' A hP h
+  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hd
+    simp only [callL, hd, if_true] at h
+    exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
+      region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
+  · obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
+    exact (kxf_htl_calPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
+
+/-- **`LabUniq` at run level on `PlainN`**, from `LabSteps`: a `Fresh` goal
+whose tree is `LabUniq` with its entries below `bo` gives a `Fresh` result
+with the same clause.  `labRunMb` at `mono` false (`runLCM_false`,
+`plainN_plainD`). -/
+theorem labRun_plainOf (env : CallEnv) (L : LabSteps S Map) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Option Nomm),
+    HRL (Map := Map) (runLC (S := S) env sup nm) := fun nm h sup => by
+  have e : runLC (S := S) (Map := Map) env sup nm = runLCM env false sup nm :=
+    funext fun goal => funext fun region => (runLCM_false env nm sup goal region).symm
+  rw [e]
+  exact labRunMb env false L (fun sup _ _ b key hp hq goal region => by
+    unfold runLCM
+    rw [callLM_false]
+    exact kxf_htl_callB L env sup b key hp hq goal region) nm (plainN_plainD nm h) sup
 
 end Raw
 end SkaModel
