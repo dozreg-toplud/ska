@@ -22,9 +22,8 @@ ends only.  Here, the step facts a whole-run proof of `BodyKeepAt` takes:
   `ooF`, `emitF`, `foldlM'`; primitives `re'`, `oo'`, `idM'`, `getCond'`, `get'`, `liftO'`, `proxy'`,
   `setTag'`, `copyTag'`, `emir'` (at a label of the set), `emit'`, `addOps'` (any label), `insertHop'`
   (at labels of the set), `jabBlock'` (a gate that keeps the body).
-* The fork's walk, as `fb_forkLoop`: `bk_forkNeedGo`, `bk_forkNeed` / `bk_forkSure` (at the two kids),
-  `bk_forkLoop`, `bk_forkForks`, `bk_forkBonds`; **`bk_forkL`**: `+fork` off the entries of its tree
-  (`bk_forkL_labs` at `Labs`).
+* `+fork`: `bk_forkSteps` (`BK` has the laws of the one walk of `+fork`'s loops, `Ska/ForkWalk.lean`, track
+  M12); **`bk_forkL`**: `+fork` off the entries of its tree (`bk_forkL_labs` at `Labs`).
 * **`bk_sect`**: `+sect` keeps every body (`bk_sectStep`, `bk_sectThread`).
 * **`bodyKeep_ofSim`**: a step that does not read the bodies (`SimM`, `CompSimBody.lean`) and keeps the
   old blocks (`FreshNJ`) keeps every old body up to ops in front, from a state whose blocks are below
@@ -243,102 +242,25 @@ end BK
 section Fork
 variable {E : Nat → Prop}
 
-theorem bk_forkNeedGo : ∀ (ned : Need), BK E (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by rw [forkNeedGo]; exact BK.pure' _
-  | Need.this _ => by rw [forkNeedGo]; exact BK.bind' BK.re' fun _ => BK.bind' BK.re' fun _ => BK.pure' _
-  | Need.pair p q => by
-    rw [forkNeedGo]
-    refine BK.bind' (bk_forkNeedGo p) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine BK.bind' (bk_forkNeedGo q) fun y => ?_
-    rcases y with ⟨t0, t1⟩
-    exact BK.pure' _
-  | Need.both _ h t => by
-    rw [forkNeedGo]
-    refine BK.bind' BK.re' fun _ => BK.bind' BK.re' fun _ => BK.bind' (bk_forkNeedGo h) fun x => ?_
-    rcases x with ⟨h0, h1⟩
-    refine BK.bind' (bk_forkNeedGo t) fun y => ?_
-    rcases y with ⟨t0, t1⟩
-    exact BK.pure' _
-
-/-- `+fork-need` writes its two kids `o0`, `o1` and a fresh join. -/
-theorem bk_forkNeed {o o0 o1 : Nat} (ned : Need) (h0 : E o0) (h1 : E o1) :
-    BK E (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  unfold forkNeed
-  refine BK.bind' (bk_forkNeedGo ned) fun x => ?_
-  rcases x with ⟨n0, n1⟩
-  exact BK.bind' (BK.emit' _) fun _ => BK.bind' (BK.emir' _ h0) fun _ => BK.bind' (BK.emir' _ h1) fun _ => BK.pure' _
-
-theorem bk_forkSure {o o0 o1 : Nat} (sur : Sure S) (h0 : E o0) (h1 : E o1) :
-    BK E (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  refine BK.bind' (bk_forkNeed _ h0 h1) fun x => ?_
-  rcases x with ⟨n0, n1⟩
-  exact BK.pure' _
-
-mutual
-/-- **The walk of `+fork`**: at its two kids, the tree's entries, and labels it makes (`fb_forkLoop`). -/
-theorem bk_forkLoop (rc : Nat) : ∀ (l : Lazy S) (E : Nat → Prop) (o o0 o1 : Nat), E o0 → E o1 →
-    (∀ e ∈ entries l, E e.1) → BK E (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
-  | mk sur fk bd, E, o, o0, o1, h0, h1, he => by
-    rw [forkLoop]
-    obtain ⟨hf, hb⟩ := fb_entries_mk he
-    refine BK.bind' (bk_forkSure sur h0 h1) fun x => ?_
-    rcases x with ⟨s0, s1⟩
-    refine BK.bind' (bk_forkForks rc fk E hf) fun x => ?_
-    rcases x with ⟨f0, f1⟩
-    refine BK.bind' (bk_forkBonds rc bd E hb) fun x => ?_
-    rcases x with ⟨b0, b1⟩
-    exact BK.pure' _
-
-theorem bk_forkForks (rc : Nat) : ∀ (l : List (ForkE S)) (E : Nat → Prop), (∀ e ∈ forkEntries l, E e.1) →
-    BK E (forkForks rc l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [], E, _ => by rw [forkForks]; exact BK.pure' _
-  | ((oy, y), (on, n)) :: rest, E, h => by
-    rw [forkForks]
-    obtain ⟨⟨hy, hy'⟩, ⟨hn, hn'⟩, hr⟩ := fb_entries_fork h
-    refine BK.ooF fun o0ky => BK.ooF fun o1ky => BK.ooF fun o0kn => BK.ooF fun o1kn => BK.ooF fun oi2y =>
-      BK.ooF fun oi2n => ?_
-    refine BK.bind' (BK.copyTag' _ _) fun _ => BK.bind' (BK.copyTag' _ _) fun _ => ?_
-    refine BK.bind' (bk_forkLoop rc y _ oi2y o0ky o1ky (by simp) (by simp) fun e he => by simp [hy' e he])
-      fun x => ?_
-    rcases x with ⟨ly0, ly1⟩
-    refine BK.bind' (bk_forkLoop rc n _ oi2n o0kn o1kn (by simp) (by simp) fun e he => by simp [hn' e he])
-      fun x => ?_
-    rcases x with ⟨ln0, ln1⟩
-    refine BK.bind' (BK.proxy' _ _) fun _ => BK.bind' (BK.proxy' _ _) fun _ => BK.bind' (BK.emit' _) fun _ =>
-      BK.bind' (BK.emit' _) fun _ => ?_
-    refine BK.bind' (BK.insertHop' (by simp [hy]) (by simp)) fun _ =>
-      BK.bind' (BK.insertHop' (by simp [hn]) (by simp)) fun _ => ?_
-    refine BK.bind' ((bk_forkForks rc rest E hr).mono fun x hx => by simp [hx]) fun x => ?_
-    rcases x with ⟨r0, r1⟩
-    exact BK.pure' _
-
-theorem bk_forkBonds (rc : Nat) : ∀ (l : List (Nat × Lazy S)) (E : Nat → Prop), (∀ e ∈ bondEntries l, E e.1) →
-    BK E (forkBonds rc l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [], E, _ => by rw [forkBonds]; exact BK.pure' _
-  | (ob, lb) :: rest, E, h => by
-    rw [forkBonds]
-    obtain ⟨⟨ho, hl⟩, hr⟩ := fb_entries_bond h
-    refine BK.ooF fun o0k => BK.ooF fun o1k => BK.ooF fun oi2 => ?_
-    refine BK.bind' (BK.copyTag' _ _) fun _ => ?_
-    refine BK.bind' (bk_forkLoop rc lb _ oi2 o0k o1k (by simp) (by simp) fun e he => by simp [hl e he]) fun x => ?_
-    rcases x with ⟨l0, l1⟩
-    refine BK.bind' (BK.proxy' _ _) fun _ => BK.bind' (BK.emit' _) fun _ => ?_
-    refine BK.bind' (BK.insertHop' (by simp [ho]) (by simp)) fun _ => ?_
-    refine BK.bind' ((bk_forkBonds rc rest E hr).mono fun x hx => by simp [hx]) fun x => ?_
-    rcases x with ⟨r0, r1⟩
-    exact BK.pure' _
-end
+/-- **`BK` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`). -/
+theorem bk_forkSteps : ForkSteps (S := S) (Map := Map) (fun E _ m => BK E m) (fun _ => True) (fun _ => True) where
+  mono := fun h hE => h.mono hE
+  pure := fun a => BK.pure' a
+  bind := fun hm hf => BK.bind' hm hf
+  ooF := fun hf => BK.ooF hf
+  fail := BK.fail
+  re := BK.re'
+  copyTag := fun frm _ => BK.copyTag' frm _
+  proxy := fun r o => BK.proxy' r o
+  join := fun _ _ => BK.emit' _
+  kid := fun _ h => BK.emir' _ h
+  brz := fun _ _ _ => BK.emit' _
+  insertHop := fun _ ha h2 => BK.insertHop' ha h2
+  tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
 /-- **`+fork` keeps every old body off the entries of its tree** (its `+insert-hop`s move those). -/
 theorem bk_forkL {nex : NextL S} {rc : Nat} (he : ∀ e ∈ entries nex.laz, E e.1) :
-    BK E (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  refine BK.ooF fun o0 => BK.ooF fun o1 => BK.ite' _ BK.fail ?_
-  refine BK.bind' (bk_forkLoop rc _ _ _ _ _ (by simp) (by simp) fun e h => by simp [he e h]) fun x => ?_
-  rcases x with ⟨l0, l1⟩
-  exact BK.pure' _
+    BK E (forkL nex rc : CM Map (NextL S × NextL S)) := fw_forkL bk_forkSteps he trivial
 
 /-- `bk_forkL` at the frame of `BodyKeepAt` (the labels of the tree's entries). -/
 theorem bk_forkL_labs (nex : NextL S) (rc : Nat) :
@@ -466,9 +388,7 @@ theorem simM_copyAll : ∀ (nex : NextL S) (bys : List (Lazy S)), SimM (copyAll 
 #check @BK.addOps'
 #check @BK.insertHop'
 #check @BK.jabBlock'
-#check @bk_forkNeed
-#check @bk_forkSure
-#check @bk_forkLoop
+#check @bk_forkSteps
 #check @bk_forkL
 #check @bk_forkL_labs
 #check @bk_sect

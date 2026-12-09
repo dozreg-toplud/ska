@@ -1,10 +1,12 @@
 import lemmas.Compiler.CompSixFork
+import lemmas.Ska.ForkWalk
 
 /-!
 # What `+fork` keeps
 
-`KM` of `+fork` (`km_forkL`): the counters grow, the mode stays, every tag
-stays.  `+copy-tag` puts a tag under each new kid label; `TagsUp` only asks
+`KM` of `+fork` (`km_forkL`; with `km_forkSure` and the loops, instances
+`km_forkSteps` of the one walk of `+fork`'s loops, `Ska/ForkWalk.lean`, track
+M12): the counters grow, the mode stays, every tag stays.  `+copy-tag` puts a tag under each new kid label; `TagsUp` only asks
 that a block with a tag keep one, and `put` never removes a key, so no
 freshness fact about the tags is needed (`km_copyTag`).  `+insert-hop`
 writes only `blocks` (`km_insertHop`).
@@ -69,87 +71,41 @@ theorem km_insertHop (a o1 o2 : Nat) : KM (insertHop a o1 o2 : CM Map Unit) :=
         · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
       · cases h
 
-theorem km_forkNeedGo : ∀ ned : Need, KM (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by rw [forkNeedGo]; exact KM.pure' _
-  | Need.this _ => by rw [forkNeedGo]; exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.pure' _
-  | Need.pair p q => by
-    rw [forkNeedGo]
-    refine KM.bind' (km_forkNeedGo p) fun x => ?_
-    obtain ⟨a, b⟩ := x
-    refine KM.bind' (km_forkNeedGo q) fun y => ?_
-    obtain ⟨c, d⟩ := y
-    exact KM.pure' _
-  | Need.both _ h t => by
-    rw [forkNeedGo]
-    refine KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (km_forkNeedGo h) fun x => ?_
-    obtain ⟨a, b⟩ := x
-    refine KM.bind' (km_forkNeedGo t) fun y => ?_
-    obtain ⟨c, d⟩ := y
-    exact KM.pure' _
+/-- **`KM` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`, track M12). -/
+theorem km_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => KM m) (fun _ => True) (fun _ => True) where
+  mono := fun h _ => h
+  pure := fun a => KM.pure' a
+  bind := fun hm hf => KM.bind' hm hf
+  ooF := fun hf => KM.bind' KM.oo' hf
+  fail := KM.fail
+  re := KM.re'
+  copyTag := fun _ _ => km_copyTag _ _
+  proxy := fun r o => KM.proxy' r o
+  join := fun _ _ => KM.emit' _
+  kid := fun _ _ => KM.emir' _ _
+  brz := fun _ _ _ => KM.emit' _
+  insertHop := fun _ _ _ => km_insertHop _ _ _
+  tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
-theorem km_forkSure (sur : Sure S) (o o0 o1 : Nat) : KM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure forkNeed
-  refine KM.bind' (KM.bind' (km_forkNeedGo _) fun x => ?_) fun y => ?_
-  · obtain ⟨n0, n1⟩ := x
-    exact KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.emir' _ _) fun _ => KM.bind' (KM.emir' _ _) fun _ => KM.pure' _
-  · obtain ⟨n0, n1⟩ := y
-    exact KM.pure' _
+theorem km_forkSure (sur : Sure S) (o o0 o1 : Nat) : KM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) km_forkSteps sur trivial trivial trivial
 
-mutual
 /-- **The loop of `+fork` keeps the counters growing, the mode and the tags.** -/
 theorem km_forkLoop (rc : Nat) : ∀ (laz : Lazy S) (o o0 o1 : Nat),
-    KM (forkLoop rc laz o o0 o1 : CM Map (Lazy S × Lazy S))
-  | Lazy.mk s fk bd, o, o0, o1 => by
-    rw [forkLoop]
-    refine KM.bind' (km_forkSure _ _ _ _) fun x => ?_
-    obtain ⟨s0, s1⟩ := x
-    refine KM.bind' (km_forkForks rc fk) fun y => ?_
-    obtain ⟨f0, f1⟩ := y
-    refine KM.bind' (km_forkBonds rc bd) fun z => ?_
-    obtain ⟨b0, b1⟩ := z
-    exact KM.pure' _
+    KM (forkLoop rc laz o o0 o1 : CM Map (Lazy S × Lazy S)) :=
+  fun laz o o0 o1 => fw_forkLoop km_forkSteps rc laz (fun _ => True) o o0 o1 trivial trivial (fun _ _ => trivial) trivial
 
 theorem km_forkForks (rc : Nat) : ∀ fk : List ((Nat × Lazy S) × (Nat × Lazy S)),
-    KM (forkForks rc fk : CM Map (List ((Nat × Lazy S) × (Nat × Lazy S)) × List ((Nat × Lazy S) × (Nat × Lazy S))))
-  | [] => by rw [forkForks]; exact KM.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [forkForks]
-    refine KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ =>
-      KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ =>
-      KM.bind' (km_copyTag _ _) fun _ => KM.bind' (km_copyTag _ _) fun _ => ?_
-    refine KM.bind' (km_forkLoop rc y _ _ _) fun a => ?_
-    obtain ⟨ly0, ly1⟩ := a
-    refine KM.bind' (km_forkLoop rc n _ _ _) fun b => ?_
-    obtain ⟨ln0, ln1⟩ := b
-    refine KM.bind' (KM.proxy' _ _) fun _ => KM.bind' (KM.proxy' _ _) fun _ => KM.bind' (KM.emit' _) fun _ =>
-      KM.bind' (KM.emit' _) fun _ => KM.bind' (km_insertHop _ _ _) fun _ => KM.bind' (km_insertHop _ _ _) fun _ => ?_
-    refine KM.bind' (km_forkForks rc rest) fun c => ?_
-    obtain ⟨r0, r1⟩ := c
-    exact KM.pure' _
+    KM (forkForks rc fk : CM Map (List ((Nat × Lazy S) × (Nat × Lazy S)) × List ((Nat × Lazy S) × (Nat × Lazy S)))) :=
+  fun fk => fw_forkForks km_forkSteps rc fk (fun _ => True) (fun _ _ => trivial) fun _ _ => ⟨trivial, trivial⟩
 
 theorem km_forkBonds (rc : Nat) : ∀ bd : List (Nat × Lazy S),
-    KM (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [forkBonds]; exact KM.pure' _
-  | (ob, lb) :: rest => by
-    rw [forkBonds]
-    refine KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ => KM.bind' KM.oo' fun _ =>
-      KM.bind' (km_copyTag _ _) fun _ => ?_
-    refine KM.bind' (km_forkLoop rc lb _ _ _) fun a => ?_
-    obtain ⟨l0, l1⟩ := a
-    refine KM.bind' (KM.proxy' _ _) fun _ => KM.bind' (KM.emit' _) fun _ =>
-      KM.bind' (km_insertHop _ _ _) fun _ => ?_
-    refine KM.bind' (km_forkBonds rc rest) fun c => ?_
-    obtain ⟨r0, r1⟩ := c
-    exact KM.pure' _
-end
+    KM (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) :=
+  fun bd => fw_forkBonds km_forkSteps rc bd (fun _ => True) (fun _ _ => trivial) fun _ _ => trivial
 
 /-- **`+fork` keeps the counters growing, the mode and the tags.** -/
-theorem km_forkL (nex : NextL S) (rc : Nat) : KM (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  refine KM.bind' KM.oo' fun o0 => KM.bind' KM.oo' fun o1 => KM.ite' _ KM.fail ?_
-  refine KM.bind' (km_forkLoop _ _ _ _ _) fun x => ?_
-  obtain ⟨l0, l1⟩ := x
-  exact KM.pure' _
+theorem km_forkL (nex : NextL S) (rc : Nat) : KM (forkL nex rc : CM Map (NextL S × NextL S)) :=
+  fw_forkL (E := fun _ => True) km_forkSteps (fun _ _ => trivial) trivial
 
 end
 

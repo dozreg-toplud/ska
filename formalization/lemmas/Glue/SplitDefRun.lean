@@ -1,6 +1,7 @@
 import lemmas.Glue.SplitDefBase
 import lemmas.Ska.RawInvCLPlainD
 import lemmas.Ska.CompHintEq
+import lemmas.Ska.ForkWalk
 
 /-!
 # Every split register is defined earlier in its body: the runs (track G)
@@ -422,84 +423,28 @@ theorem ks_callDM (env : CallEnv) {rp rq : CGoalL S → List Nat → CM Map (Nex
 
 /-! ## `+fork`, `+sect` and the case `%6` (track H4) -/
 
-theorem ks_forkNeedGo : ∀ (ned : Need), KSB I (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by rw [forkNeedGo]; exact KS.pure' trivial
-  | Need.this _ => by rw [forkNeedGo]; exact KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.pure' trivial
-  | Need.pair p q => by
-    rw [forkNeedGo]
-    refine KS.bind' (ks_forkNeedGo p) fun x _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KS.bind' (ks_forkNeedGo q) fun y _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KS.pure' trivial
-  | Need.both _ h t => by
-    rw [forkNeedGo]
-    refine KS.bind' KS.re' fun _ _ => KS.bind' KS.re' fun _ _ => KS.bind' (ks_forkNeedGo h) fun x _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KS.bind' (ks_forkNeedGo t) fun y _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KS.pure' trivial
+/-- **`KSB I` has the laws of `+fork`'s steps** (`ForkSteps`, `Ska/ForkWalk.lean`, track M12): every block they put
+has an empty body. -/
+theorem ks_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => KSB I m) (fun _ => True) (fun _ => True) where
+  mono := fun h _ => h
+  pure := fun _ => KS.pure' trivial
+  bind := fun hm hf => KS.bind' hm fun a _ => hf a
+  ooF := fun hf => KS.bind' KS.oo' fun a _ => hf a
+  fail := KS.fail
+  re := KS.re'
+  copyTag := fun _ _ => KS.copyTag' _ _
+  proxy := fun _ _ => KS.proxy' _ _
+  join := fun _ _ => KS.emit' (by ksblk)
+  kid := fun _ _ => KS.emir' _ (by ksblk)
+  brz := fun _ _ _ => KS.emit' (by ksblk)
+  insertHop := fun _ _ _ => KS.insertHop' _ _ _
+  tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
-theorem ks_forkSure (sur : Sure S) (o o0 o1 : Nat) : KSB I (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure forkNeed
-  refine KS.bind' (P := fun _ => True) (KS.bind' (ks_forkNeedGo _) fun x _ => ?_) fun y _ => ?_
-  · obtain ⟨n0, n1⟩ := x
-    exact KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emir' _ (by ksblk)) fun _ _ =>
-      KS.bind' (KS.emir' _ (by ksblk)) fun _ _ => KS.pure' trivial
-  · obtain ⟨n0, n1⟩ := y
-    exact KS.pure' trivial
+theorem ks_forkSure (sur : Sure S) (o o0 o1 : Nat) : KSB I (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) ks_forkSteps sur trivial trivial trivial
 
-mutual
-theorem ks_forkLoop (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat), KSB I (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
-  | mk sur fk bd, o, o0, o1 => by
-    rw [forkLoop]
-    refine KS.bind' (ks_forkSure _ _ _ _) fun x _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KS.bind' (ks_forkForks rc fk) fun y _ => ?_
-    obtain ⟨_, _⟩ := y
-    refine KS.bind' (ks_forkBonds rc bd) fun z _ => ?_
-    obtain ⟨_, _⟩ := z
-    exact KS.pure' trivial
-
-theorem ks_forkForks (rc : Nat) : ∀ (fk : List (ForkE S)),
-    KSB I (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [forkForks]; exact KS.pure' trivial
-  | ((oy, y), (on, n)) :: rest => by
-    rw [forkForks]
-    refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
-      KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
-      KS.bind' (KS.copyTag' _ _) fun _ _ => KS.bind' (KS.copyTag' _ _) fun _ _ =>
-      KS.bind' (ks_forkLoop rc y _ _ _) fun a _ => ?_
-    obtain ⟨_, _⟩ := a
-    refine KS.bind' (ks_forkLoop rc n _ _ _) fun b _ => ?_
-    obtain ⟨_, _⟩ := b
-    refine KS.bind' (KS.proxy' _ _) fun _ _ => KS.bind' (KS.proxy' _ _) fun _ _ =>
-      KS.bind' (KS.emit' (by ksblk)) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
-      KS.bind' (KS.insertHop' _ _ _) fun _ _ => KS.bind' (KS.insertHop' _ _ _) fun _ _ =>
-      KS.bind' (ks_forkForks rc rest) fun c _ => ?_
-    obtain ⟨_, _⟩ := c
-    exact KS.pure' trivial
-
-theorem ks_forkBonds (rc : Nat) : ∀ (bd : List (Nat × Lazy S)),
-    KSB I (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [forkBonds]; exact KS.pure' trivial
-  | (ob, lb) :: rest => by
-    rw [forkBonds]
-    refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ =>
-      KS.bind' (KS.copyTag' _ _) fun _ _ => KS.bind' (ks_forkLoop rc lb _ _ _) fun a _ => ?_
-    obtain ⟨_, _⟩ := a
-    refine KS.bind' (KS.proxy' _ _) fun _ _ => KS.bind' (KS.emit' (by ksblk)) fun _ _ =>
-      KS.bind' (KS.insertHop' _ _ _) fun _ _ => KS.bind' (ks_forkBonds rc rest) fun c _ => ?_
-    obtain ⟨_, _⟩ := c
-    exact KS.pure' trivial
-end
-
-theorem ks_forkL (nex : NextL S) (rc : Nat) : KSB I (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  refine KS.bind' KS.oo' fun _ _ => KS.bind' KS.oo' fun _ _ => KS.ite' _ KS.fail ?_
-  refine KS.bind' (ks_forkLoop _ _ _ _ _) fun x _ => ?_
-  obtain ⟨_, _⟩ := x
-  exact KS.pure' trivial
+theorem ks_forkL (nex : NextL S) (rc : Nat) : KSB I (forkL nex rc : CM Map (NextL S × NextL S)) :=
+  fw_forkL (E := fun _ => True) ks_forkSteps (fun _ _ => trivial) trivial
 
 /-- **A step of `+sect`'s threading keeps `IK I c0`** when every key of `made` is a key of `c0`: it gives a new
 value at a key of `made` (`SDInv.recond`). -/
