@@ -6,7 +6,7 @@ import lemmas.Ska.CompGenPlaceInd
 `PlaceSteps` (`CompGenPlaceInd.lean`) named the two node-level facts the induction `runPL_runLC` takes at
 `%6`'s `%next` goal; both are proved here, so **`placeSteps : PlaceSteps S Map`** holds outright:
 
-* `+fork`: `forkL_fresh` (`CompGenJump.lean`, mutual `forkLoop_fresh`): the two trees' labels together
+* `+fork`: `forkL_fresh` (`CompGenJump.lean`, from `forkL_spec`): the two trees' labels together
   apart, made by the fork (in `[g.bo, g'.bo)`), and a goal without a root fork forks into trees
   without one.
 * `+leap`: every tree it gives (`rest` and each `by`) has its places a SUBLIST of the goal's

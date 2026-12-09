@@ -57,6 +57,7 @@ theorem NCopy.clean : ∀ {ned n : Need}, NCopy ned n → Clean ned → Clean n
 
 /-! ## The loop of `+fork-need` -/
 
+omit [HoonMapKeys Map] in
 /-- **The loop of `+fork-need`**: two needs of the shape of `ned`, from
 distinct fresh registers. -/
 theorem forkNeedGo_spec : ∀ (ned : Need) (g g' : Gen Map) (n0 n1 : Need),
