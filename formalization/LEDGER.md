@@ -1975,6 +1975,40 @@ Hoon), each by an executed count.**
   not a projection.  Deslop pilot: the def-first `fork` field costs 0.98 of before (2,440 -> 2,389), floor 0.79 even
   with every walk line gone; M22's verdict stands.  `DFEndForkLoop` and `RawInvCLKURun` import `ForkSpec` now.
   `lemmas/` -70.
+- `+kern-need` OPENED ONCE BY A STEP SPEC (track M55, 2026-12-09 noon, Opus, M51 recs 1 to 4;
+  `reports-2026-12-09b/track-M55.md`; 4b91d8cd).  Seven declarations in `Ska/CompCoerce.lean` (47 lines, below every
+  opener): `kGrow` / `kGrow_app` (the accumulator's shape), `kernLoop_none` / `_this` / `_pair`, `kernBoth_open` (the
+  inversion of a returned `%both` run) and `kernBoth_close` (its converse).  22 openers in seven files read them
+  (1,129 -> 840: each 14-to-18-line `bind_some` opening is one `obtain`); `kernPre`, `kernBoth_split`, `kernBoth_suf`
+  deleted; `tools/gen/kernlt.py` fixed (`g'.re`).  Census of `+kern-need` openers 41 -> 19 rows left, each with a
+  reason (totality, linking, two-run, step calculus).  NOT kept: one model of `+kern`'s walk (M51's spec re-applied,
+  `kern_walkR` deleted, W derived, a `SoftWalk` record shared with `ColWalkS`): +114, because the spec describes the
+  whole walk in its own terms and needs a bridge to each kept statement; patch
+  `scratch-2026-12-09b/track-m55/m55-item1-kernspec-softwalk.diff`.  `lemmas/` -239.
+- `+fork-sure` BY ITS EXACT END STATE (track M58, 2026-12-09 afternoon, Opus, M53 rec 2, M54 candidates, M53 rec 1;
+  `reports-2026-12-09b/track-M58.md`; 379ae2fc 0e818c11 e6b46cca 6e809caf).  `forkSure_run` (`Ska/CompForkNeed.lean`,
+  4 lines over `forkNeedGo_run`): the run exists and its end state is given exactly (`re` by twice the need's
+  registers, `bo + 1`, the join and the two kid hops put unless `drop`), with the two copies and `FR`.  Read off it:
+  `fkSureX` (89 -> 75, the three puts at explicit states), `forkSure_inv` 33 -> 12, `forkSure_frame` 19 -> 10 (M54's
+  `cond` candidate is `rfl` on the end state), `forkSure_rel`, `cs_forkSure`, `forkSure_spec`, `forkSure_other`,
+  `forkSure_tk`, `kus_forkSure`, `forkL_park`'s second `+fork-sure`.  `FkSp.insertHop_eq` gives the hop end and
+  `par = []`: `insertHop_hop` deleted, `insertHop_gen` and `Raw.insertHop_eq` projections.  The `fk_` walks read their
+  labels off `FkOut.labs` (`ll_of_FR`) and give registers only (statements narrowed, the caller `kur_forkL` same):
+  190 -> 130, `NCn`, `FE`, `FE.mono`, `fork_yes_mem`, `ll_of_FE` deleted; `labsOf` .. `labUniq_of_nodup*` moved
+  verbatim from `CompGenPlaceRun` to `RawInvCLLab`.  NOT done: `FkOut.labs` from `g.bo + 1` (about 0 to +4, on
+  paper).  `+fork-sure` openers 37 -> 29 rows.  `lemmas/` -151.
+- `+mede` STATED ONCE ON THE SOFT RUN (track M57, 2026-12-09 afternoon, Opus, M47 rec 2;
+  `reports-2026-12-09b/track-M57.md`; 494ff5ed).  `Ska/MedeSpec.lean` (imports only `CollapseSpec`): the loop in
+  closed form (`medeOut`: its ops with their blocks, its asks, the next register; `MedeEff` pointwise),
+  `crashNeedS_spec` and `medeLoopS_spec` at `drop = false`; the walk (`MedeV`, `MedeWalkS`, `medeLS_spec`, with
+  `medeL_spec` its empty-soft-map case and `mede_spec` read off it); the register level (`medeOps`, `medeOps_sem`,
+  `medeLoop_plain`, `medeGate_plain`, `mede_plain`).  `medeLoopS`, `medeLS`, `medeOk`, `medeLoopS_lifts`, `medeAt`,
+  `medeLS_lifts` moved in unchanged (`SccLoopSoft2Eq` a stub).  NINE separate walks of the loop DELETED with their
+  `+crash-need` helpers (`MedeW` 184, `medeLoop_specR` 109, `RInv` 90, `MedeS` 76, the `quiet_` / `keeps_` /
+  `keepsA_` / `wr_` / `df_` pairs; orphans `crashFill_sub`, `opsWr_fill`, `wr_sureRequireLook`): every gate-level
+  reader proves its predicate from `medeGate_plain`.  19 consumers re-proved, statements same.  Stop rule 1,120 ->
+  998; the walk layer alone (163 lines, 7 readers) is about +100 and stays.  `+crash-need` spec of its own NOT done (no
+  reader left).  `+mede` openers 72 -> 53.  `lemmas/` -57.
 - THE ORDER LEMMAS OF THE RUNS ARE INSTANCES OF ONE WALK PER RUN MODEL (track M56, 2026-12-09 noon, Opus, M50 rec 5,
   deslop target 5 in small; `reports-2026-12-09b/track-M56.md`; 4e7fcbc5).  `walk_runLCX` (`Ska/RunWalkLC.lean`): one
   induction over `runLCX env call hint` (the seven `CM` runs) for a predicate `P` on the computation closed under bind,
