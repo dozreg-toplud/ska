@@ -84,7 +84,7 @@ theorem tw_sub {es es' : List (Nat × Lazy S)} (h : ∀ x ∈ es', x ∈ es ∨ 
 
 /-- **The key clause of the soft map** (track C9d): the head of every soft entry reaches its key
 (`+soft-new` makes the head the key, `+soft-bond` a fresh hop into it; every step keeps paths, `RPres`,
-`+fork` by `rpres_pendHop`).  EXECUTED at every sub-run by `checks/Ska/SoftKeyRunCheck.lean`. -/
+`+fork` by `fs_forkL`).  EXECUTED at every sub-run by `checks/Ska/SoftKeyRunCheck.lean`. -/
 def SoftKey (bl : Map Blob) (sf : Map SoftCall) : Prop := ∀ k c, HoonMap.get sf k = some c → RFrom bl c.head k
 
 theorem SoftKey.pres {bl bl' : Map Blob} {sf : Map SoftCall} (h : SoftKey bl sf) (hp : RPres bl bl') : SoftKey bl' sf :=
