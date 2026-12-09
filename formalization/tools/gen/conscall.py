@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Generate `consNC_ok` of lemmas/Ska/CompConsCall.lean from the structural
-part of `binaryGV_ok` (lemmas/Ska/CompConsV.lean): the head is a run that
+part of `binaryGV_ok` (lemmas/Ska/CompConsNV.lean): the head is a run that
 calls (`RunOKNC`), the tail a `TailNV`, the goal a fork-free `%next`, and
 the `sem` is new (written below).  Exact-match replacements with asserted
 counts.  Usage: conscall.py > body.lean (the text between the markers
 `-- BEGIN consNC_ok` and `-- END consNC_ok` of CompConsCall.lean)."""
 import sys, os
 here = os.path.dirname(os.path.abspath(__file__))
-src = open(os.path.join(here, '../../lemmas/Ska/CompConsV.lean')).read().split('\n')
-# lines 230..402 (1-based) of CompConsV.lean: from the labels to the econd bullet
+src = open(os.path.join(here, '../../lemmas/Ska/CompConsNV.lean')).read().split('\n')
+# the proof of binaryGV_ok (CompConsNV.lean): from the labels to the econd bullet
 start = src.index('  -- the labels of the two runs are apart')
 end = src.index('  · -- the copy block')
 body = '\n'.join(src[start:end])
