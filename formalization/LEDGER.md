@@ -1935,6 +1935,24 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THREE CALCULI DELETED ONTO THE ORDER `GUp` (track M46, 2026-12-09 evening, Opus, M41 recs 1, 3, 4;
+  `reports-2026-12-09b/track-M46.md`; c10ae276).  `KM` (with `KMP`, `kmp_*`, `TagsUp`, the tactic `km`), `BoUp` and
+  `BoM` are DELETED: their 87 users read `UpM` / `GUp` (`km_`/`boUp_`/`bom_X` became `up_X`, conclusion the stronger
+  `UpM`; `up_monoTryLoop` generic in the map).  Changed statements: `ltag_up` takes `KeysUp g.tags g'.tags` (the
+  deleted `TagsUp` unfolded), `BoUpS.liftS` and `boUpS_softSteps` take `UpM m` (stronger, every caller had it); 746
+  same.  `KD` and `RB` stay as projections of the order (users in other tracks' files: `KD` 42, `RB` 117), their
+  atomic laws now `KD.ofUp` / `rb_ofUp`.  `KC.iff_trip`, `KC`'s laws from `Trip`'s.  The other keeps and carried
+  premises not converted (blocked by other tracks' files, no laws, or not shorter: `bind'` still proves transitivity).
+  At the merge with M45 `km_sectThread` / `km_sect` went (their users read `up_sect`).  `lemmas/` -297.
+- `+sect`'S SPEC GIVES THE SPLIT'S THREE BLOCKS EXACTLY AND A TOTALITY COMPANION (track M45, 2026-12-09 evening,
+  Opus, continues M26; `reports-2026-12-09b/track-M45.md`; 3784e23f).  Changed statements: only the spec's
+  (`SectThr.chain` gives the join's put with `thTns ths ++ bt.par` and each end's new hop); new `sectThread_total` (the
+  threading returns when both ends hop to one join that has a block).  Read off it: `k6s_sect` (445 -> 167; it needed
+  only the pointwise `blocks` clause, the exact puts matter only for sums over the map, `HoonMap` has no
+  extensionality), `sectThread_ret` (453 -> 124, one `Up.step`), `kurD_sectThread`, `sectThread_keys` (78 -> 11),
+  `km_sectThread`, `rg_sect`.  Census: 44 openers left, none a projection (the spec, M41's combinators, linking,
+  `CMSim`, `sect_ret` a totality).  At the merge `km_sectThread` took M41's form (`KM.ofUp (up_sectThread ..)`).
+  `lemmas/` -730; the helper's net from `22be7dfa` -1,216 (M26 -486).
 - THE MODEL VOCABULARY BY HAND; THREE MORE COPIES STATED ONCE (track M44, 2026-12-09 evening, Opus, M40 recs 1, 3;
   `reports-2026-12-09b/track-M44.md`; 4ab0767b).  No kept statement changed.  The vocabulary of `runLCM env true` and
   `runLCH env snd true` is one-line instances over the generic lemmas (`LOKSM.toF := LOKSR.toF (Md := lcModM env
