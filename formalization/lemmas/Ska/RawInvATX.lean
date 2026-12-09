@@ -473,24 +473,6 @@ theorem ga_sixGenL {g2 : Comp.Gen Map} {t0 t1 : Jmp} (region : List Nat) (hd : g
   · exact fresh_ga (fresh_emitted hd rfl rfl) (show g2.bo < g2.bo + 1 by omega) (A2.trans T)
   · exact fresh_ga (fresh_emitted hd1 rfl rfl) (show g2.bo + 1 < g2.bo + 1 + 1 by omega) T
 
-theorem forkSure_out {sur : Sure S} {o : Nat} {g g' : Comp.Gen Map} {s0 s1 : Sure S}
-    (h : forkSure sur o g.bo (g.bo + 1) { g with bo := g.bo + 2 } = some ((s0, s1), g')) (hd : g.drop = false) :
-    ∀ k, g.bo + 3 ≤ k → HoonMap.get g'.blocks k = HoonMap.get g.blocks k := by
-  unfold forkSure at h
-  obtain ⟨⟨n0, n1⟩, gK, hK, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  unfold forkNeed at hK
-  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
-  obtain ⟨⟨kk, eN⟩, -⟩ := forkNeedGo_spec _ _ _ _ _ hN
-  subst eN
-  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
-  simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, Option.bind_some, pure_apply,
-    Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  intro k hk
-  simp [HoonMap.get_put, show k ≠ g.bo by omega, show k ≠ g.bo + 1 by omega, show k ≠ g.bo + 2 by omega]
-
 /-- **`+fork-sure`**: the fork blocks pass the registers of `s0`, `s1` to
 the join, whose parameters are those of `sur` (as many, by `NCopy.length`),
 and the join hops to the goal's `Fresh` block. -/
@@ -499,7 +481,7 @@ theorem ga_forkSure {sur : Sure S} {th : Jmp} {g gF : Comp.Gen Map} {s0 s1 : Sur
     (hd : g.drop = false) (hf : Fresh g th) (hh : th.there < g.bo) :
     GA g gF ∧ Fresh gF (jmp0 g.bo) ∧ Fresh gF (jmp0 (g.bo + 1)) := by
   obtain ⟨_, _, c0, c1, _, _, _, _, _, hbo, hdrop, _, _, hb0, hb1, hb2, hold⟩ := forkSure_spec h hd
-  have hout := forkSure_out h hd
+  have hout := forkSure_other h hd
   have batF : ∀ (s : Sure S), NCopy sur.ned s.ned →
       BAT gF.blocks ⟨[], [], Termin.hop ⟨(flattenNeed s.ned).map some, g.bo + 2⟩⟩ := fun s c => by
     refine ⟨fun j hj b2 hbx => ?_, fun ht => by simp [Compiler.twoWay] at ht⟩

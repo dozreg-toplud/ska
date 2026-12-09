@@ -1,5 +1,6 @@
 import lemmas.Ska.RawInvCLKUBase
 import lemmas.Ska.RawInvCLKUCopy
+import lemmas.Ska.ForkSpec
 
 /-!
 # The mid-run count with no state: the induction on `PlainN`
@@ -1096,17 +1097,8 @@ theorem dAx_noD : DAx (Map := Map) noD where
     fun _ _ _ _ _ _ => trivial) (fun _ h => h) (fun _ _ h => h) (fun _ => Nat.le_refl _)
     fun _ y => by have := hc y; omega
   insertHop := fun a o1 o2 ri g x g' _ e => by
-    have hg : g'.re = g.re ∧ g.bo ≤ g'.bo := by
-      unfold insertHop at e
-      split at e
-      · cases e; exact ⟨rfl, Nat.le_refl _⟩
-      · obtain ⟨b, -, e⟩ := Option.bind_eq_some_iff.mp e
-        split at e
-        · split at e
-          · cases e
-          · cases e; exact ⟨rfl, Nat.le_refl _⟩
-        · cases e
-    refine ⟨Nat.le_of_eq hg.1.symm, hg.2, fun y => ?_, trivial, fun _ _ => trivial⟩
+    obtain ⟨⟨hr, hb, -, -⟩, -⟩ := FkSp.insertHop_eq e
+    refine ⟨by simp only [id]; omega, by simp only [id]; omega, fun y => ?_, trivial, fun _ _ => trivial⟩
     simp only [noD_apply, List.count_nil]; omega
   sectThread := fun rid o0end o1end cB cW _ => kur_rbN (up_sectThread rid o0end o1end cB cW)
   proxy := fun r o ri => kur_ku (ku_proxy ri r o) fun _ _ _ _ _ _ => trivial

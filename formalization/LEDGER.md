@@ -1935,6 +1935,77 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `KD` AND `RB` DELETED ONTO THE ORDER; `KC` AN ABBREVIATION OF `Trip` (track M50, 2026-12-09 evening, Opus, M46 recs 1
+  to 4; `reports-2026-12-09b/track-M50.md`; 1e3ff9f8).  `KD` (with `Ska/CompDropKeep.lean`) and `RB` are DELETED: all 158
+  users read the order (`(h.up g x g' e).re` / `.bo` / `.drop`, `h.reBo`).  Changed statements: a premise `RB m` / `KD m`
+  replaced by `UpM m` that every caller had (`TagCS.of_k`, `StepTag.of_k`, `kur_rb`, `kur_rbN`, `DAx.rb`, `kumB`,
+  `CFM.ofKC`, the `kcs_liftS_*` / `kcsMW_lift` / `kcsDIW_lift` / `FW.lift*` family, `trip_ab_of_bt`, `kurD_ofSCR`, the
+  `hlift` of three `kcsP_` lemmas, `NRK.rb` -> `NRK.up`; renames `ku_ofUp`, `up_pastIfL`, `up_coerceLok`); `KC` is an
+  `abbrev` of `Trip`'s relation instance.  The deletion exposed copies: `+mono-try-loop`'s order lemma existed three
+  times (one `up_monoTryLoop` / `up_monoTryCall` now), `up_collapseHead` generic, the fork-free arms `up_simpleNext` ..
+  `up_run` in `GenUp.lean`.  `WO` stays (its `bind'` reads `bo`).  Of the six clause calculi of M41 none is left.
+  `lemmas/` -372.
+- `forkL_ret` READ OFF `+fork`'S SPEC; THE OPENERS OF `+fork` COUNTED (track M49, 2026-12-09 evening, Opus, M37 rec 1;
+  `reports-2026-12-09b/track-M49.md`; 3550136c).  Changed statements: only the spec's (`RkH` also says the block at a
+  moved label's rank has no parameters and does not hop; `fkSureX` states the final blocks exactly at `drop = false`,
+  no premise; `forkNeedGo_spec` loses an unused instance argument).  `forkL_ret`'s 18 `Up` fields come from
+  `forkLoop_specX` and `rg_forkL`'s classification of the end state; the existence walk keeps only the run, `drop`,
+  the tags and `HopB` (`TK`, `forkLoop_tk` mutual); the old `_ret` walk deleted (683 -> 590; `ChainsEnd` and `ReachK`
+  cost most, no spec field states them).  `fs_forkSure`, `needGo`, `boT_forkL` read off the spec (`forkNeed_post`,
+  `forkLoop_fresh` deleted).  Census: 95 openers left (4,450 lines), each with a reason (spec 817, totality 712, keeps
+  508, step calculus 379, two runs 298; `forkL_park` an exact instance).  `lemmas/` -154.
+- THE TWO GENERIC RUNS OF `+run` ARE ABBREVIATIONS OF ONE RUN `runLCX` (track M52, 2026-12-09 morning, Opus, M48
+  recs; `reports-2026-12-09b/track-M52.md`; 1d36fd09).  `runLCX env call hint` covers all seven `CM` runs with calls:
+  the hint law `hint : Option ((Nomm -> NeedOrd -> Bool) x Bool)` is its FIRST PATTERN COLUMN (an inner `match` would
+  leave a stuck match at every `unfold` that reaches a hint nomm), `runLCG := runLCX .. none`, `runLCHG snd mono :=
+  runLCX .. (some (snd, mono))`.  636 unfold sites in 162 files got `runLCX` added next to the abbrev by M48's script,
+  0 proof changes; `pastIfL` and `meanKonst` moved into `CompRunLC.lean`; `tools/runtext.py` rebuilds the run texts
+  for the code-emission readers (outputs byte-identical).  NOT done: `runLCS2` as an instance over the monad (only 4 of
+  14 cases equal after erasing `liftS`; the rest would need seven parameters, four of them lambdas); one `lcModX` for
+  `lcModC`/`lcModM`/`lcModMH` works by `rfl` but costs +21, reverted.  Live run texts left: `runLCX` (`CM`) and
+  `runLCS2` (`CMS`).  `lemmas/` + `tools/` -50.
+- THE DEF-FIRST FAMILY'S `+fork` WALK READS ITS LEAVES OFF `+fork`'S SPEC; THE WALK ITSELF DOES NOT MOVE (track M54,
+  2026-12-09 morning, Opus, M49 rec 4, M22 revisited; `reports-2026-12-09b/track-M54.md`; cb1989d0 5d6b03df 55a63d72).
+  The leaves (`+oo`, `+copy-tag`, `+proxy`, `+fork-sure`, the counters of `+insert-hop`, the kid jumps) and the fresh
+  labels of the returned entries are read off the spec (`FkSp.oo_eq` / `copyTag_eq` / `proxy_eq` / `insertHop_eq`,
+  `fkSureX`, `forkForks_specX` / `forkBonds_specX`); `oo_full`, `copyTag_full`, `mem_forkCons`, `mem_bondCons` deleted;
+  `forkSure_gen` 20 -> 11, `forkL_noA` 11 -> 4, `dAx_noD` 28 -> 19.  NO-GO for the rest: `FI` holds at INTERMEDIATE
+  states of `+fork` (`fi_island` at `g14`, after both loops and `%brz`, before both `+insert-hop`), and the spec states
+  only the ends of whole runs; the per-island content (`DFEndIsland`, `DFEndForkLoop`) is reach and liveness transport,
+  not a projection.  Deslop pilot: the def-first `fork` field costs 0.98 of before (2,440 -> 2,389), floor 0.79 even
+  with every walk line gone; M22's verdict stands.  `DFEndForkLoop` and `RawInvCLKURun` import `ForkSpec` now.
+  `lemmas/` -70.
+- `+fork-need`'S LOOP WALKED ONCE (track M53, 2026-12-09 morning, Opus, M49 recs 1 to 3;
+  `reports-2026-12-09b/track-M53.md`; 560e1863 d53dbe2a).  `forkNeedGo_run` (`Ska/CompForkNeed.lean`, 30 lines, below
+  `ForkSpec`): the run exists, its end state is EXACTLY `{ g with re := g.re + 2 * (flattenNeed ned).length }`, both
+  outputs copy the need (`NCopy`) from fresh registers (`FR`).  Read off it, same statements: `forkNeedGo_spec` 87 ->
+  13, `forkNeedGo_ret` 58 -> 8, `kus_forkNeedGo` 25 -> 11 (a fourth walk of the same four cases), `needGo`,
+  `forkSure_spec`, `forkSure_other`, `forkSure_tk` 26 -> 16; deleted `needGo_re`, `emir_tk`, and `forkSure_out` (a
+  word-for-word copy of `forkSure_other`).  `FR` with `perm4`/`perm6`/`perm10` and `distinct_of_nodup` moved verbatim
+  into `CompForkNeed`.  NOT done, by the stop rule: a totality companion of `+fork`'s spec (the spec assumes the run,
+  has no tags or block kind at the output entries and no fork pairing for them: about 50 saved against about 600);
+  the `fk_` walks as `ForkWalk` instances (the `join` law fails: `D` grows by the need's registers; the count bound is
+  about outputs).  `+fork` census 95 -> 91 rows.  `lemmas/` -181.
+- `+kerf`'S SPLIT READ OFF ONE LEMMA (track M51, 2026-12-09 morning, Opus, one spec of `+kern`;
+  `reports-2026-12-09b/track-M51.md`; f3a70f2d).  `kerf_split` (11 lines, `CompWholeKern.lean`) replaces the
+  eight-line hand split of `+kerf` at 12 openers (`finishTop_genQ/A/G`, `finishTop_gen`, `indirect_prefix`,
+  `finishLU_compDone`, `kerf_specL`, `kerf_ofSure`, `kerfSAB`, `kerfSpecL`, `kerfT_res`, `kerf_out`); no statement
+  changed.  The family-free spec of `+kern` (`KernSpec.lean`: `KernWalkS`, `kernS_spec`, `kern_specP`, the KernPW and
+  WalkR facts derived) was BUILT AND REVERTED by the stop rule: 795 old lines against 970 (+175), because the spec
+  must restate the per-call content of BOTH models (KernPW and WalkR) and the derivations save only about 225 against
+  a 411-line spec; saved as `scratch-2026-12-09b/track-m51/patch/m51-kernspec-full.diff`.  Census: 120 openers of
+  `+kerf`/`+kern` at the base, 113 left, each with a reason (largest: `+kern-need` 39 rows / 1474 lines, the walk's
+  step invariants 16 / 1132).  `lemmas/` -69.
+- FIVE RUNS OF `+run` ARE ABBREVIATIONS OF TWO GENERIC RUNS (track M48, 2026-12-09 evening, Opus, M44 rec 1, M8,
+  M29 rec 5; `reports-2026-12-09b/track-M48.md`; eab45a6b).  `runLCG env call` (`CompRunLC.lean`: the case `%2` is
+  `call` applied to the runs of `p` and `q`) and `runLCHG env snd mono call` (`CompRunLCH.lean`: the same run plus the
+  hint cases `n11s`, `n11d`, `mean`, `n12`); `runLC`, `runLCM`, `runLCMR` are `abbrev`s of the first at `callL`,
+  `callLM`, `callLMR`, `runLCH`, `runLCHR` of the second.  No statement changed.  All 707 unfold sites took a
+  MECHANICAL edit (the generic ADDED next to the abbreviation in `simp` / `unfold` / `rw`: replacing it fails where the
+  goal is a variable, smart unfolding is keyed on the head constant), 0 proof changes; the generator templates that
+  write unfold sites edited, `runlcm.py`, `runlcmr.py` deleted, `CompRingRunH.lean` no longer generated.  M29's "375
+  unfold sites" is not a blocker.  Per-model case lemmas used by `rw` stay (`rw` keys on the head).  `lemmas/` +
+  `tools/` -601.
 - `+collapse-lazy-atom`'S SPEC STATED ONCE, ON THE SOFT RUN (track M47, 2026-12-09 evening, Opus, M43 recs 1 to 3;
   `reports-2026-12-09b/track-M47.md`; edf88ed4).  `collapseLS_spec` (`ColWalkS`: the plain records plus the growth of
   the soft entries' `req`) is the one spec; `collapse_spec` keeps its statement and is its case at the empty soft map

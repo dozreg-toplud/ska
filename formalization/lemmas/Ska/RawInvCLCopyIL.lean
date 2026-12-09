@@ -93,24 +93,6 @@ theorem nodup_of_count : ∀ {l : List Nat}, (∀ y, List.count y l ≤ 1) → l
       have := List.count_le_count_cons (a := y) (b := x) (l := l)
       omega
 
-/-- A need whose flattening has no repetition is `Distinct`. -/
-theorem distinct_of_nodup : ∀ {n : Need}, (flattenNeed n).Nodup → Distinct n
-  | Need.none, _ => trivial
-  | Need.this _, _ => trivial
-  | Need.pair p q, h => by
-    simp only [flattenNeed] at h
-    obtain ⟨hp, hq, hd⟩ := List.nodup_append.mp h
-    exact ⟨distinct_of_nodup hp, distinct_of_nodup hq, fun x hx hx' =>
-      hd x ((mem_flatten p x).mpr hx) x ((mem_flatten q x).mpr hx') rfl⟩
-  | Need.both r p q, h => by
-    simp only [flattenNeed] at h
-    obtain ⟨hr, h⟩ := List.nodup_cons.mp h
-    obtain ⟨hp, hq, hd⟩ := List.nodup_append.mp h
-    exact ⟨distinct_of_nodup hp, distinct_of_nodup hq, fun x hx hx' =>
-      hd x ((mem_flatten p x).mpr hx) x ((mem_flatten q x).mpr hx') rfl,
-      fun hm => hr (List.mem_append_left _ ((mem_flatten p r).mpr hm)),
-      fun hm => hr (List.mem_append_right _ ((mem_flatten q r).mpr hm))⟩
-
 /-- The registers of entries pairwise apart and each distinct have no
 repetition, and conversely. -/
 theorem nodup_regsL_iff : ∀ {L : List (Nat × Lazy S)},
