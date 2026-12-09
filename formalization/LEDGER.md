@@ -1935,6 +1935,25 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE SECOND `+run` INDUCTION OVER `CrInv` IS AN INSTANCE; `comp_run_n2` TAKES THE `linkT_ind` FORM (track M28,
+  2026-12-09 midday, Opus, continues M23; `reports-2026-12-09b/track-M28.md`; c300dcb6 on 620332c4 = 740bec44 + aadf98cb).
+  ONE statement changed, by the coordinator's decision: `comp_run_n2` (read by nothing outside `Compiler/CompRun*`) is
+  now `comp_run_n2L`'s statement, an alias; `comp_run_all_c` (a 69-line second proof of the whole `+run` induction over
+  `CrInv`) is `comp_run_all_l` at `crInv_gInv`, 15 lines, and `cr2_model` went.  `kcsW_walkLazyS/Forks/Bonds` were a
+  second copy of `kcsN_walkLazyS` and went; the `kcsOA_*` walks did NOT become `SoftSteps` instances (`ask` is
+  unconditional, the OA fact holds only at a clean need).  `cr6f_s03` an instance of `cr6_f03_step`, `runt.py`'s
+  `cr6s_s01T`/`cr6f_s03T` from the step generics' proofs; `kerf_inv` reads `kerfT_res`; the seven printed `%6`
+  restatements and their 7 `Audit.lean` rows went (`runr.py` writes the four R ones `AuditRunDirect` prints as text).
+  `stmt_global.py`: 56,972 same, 1 changed, 7 moved.  `lemmas/` -261, `tools/gen` +80.
+- THE THREE CONS RUNS ARE ONE TEXT; THE KEPT DYNAMIC TAGS ONE THEOREM; THE REG VERSIONS INSTANCES (track M29, 2026-12-09
+  midday, Opus, continues M24; `reports-2026-12-09b/track-M29.md`; 483698f4).  No statement used outside its family
+  changed; no field, switch, family or premise added.  `lokS_cons_runMd` covers the three cons runs (each part the
+  strict fact or the flag-free fact), `lokS_cons_runFMd`/`HMd` deleted (3,162 -> 2,234).  `surGBT_n11dKeptB` covers both
+  kinds of kept dynamic tag; `surGBT_n11dKept`, `surGBT_n11dQuiet` and `regGBT_n11dKept` are instances; `hintsur.py` 317
+  -> 266 (1,993 -> 1,512).  `regGBT_four`/`three`, `collapseL_lazyReg` through `SurGBT.toReg`, `CompHintSurOps.lean`
+  deleted (1,940 -> 1,814); three copies of `doneG_of_next` its instances.  NOT done: M20's ring `%2` premise is false
+  (`callLMR`'s bell-free case is `callL`: `LCMod` needs no new field), and one parametrized run definition would break
+  375 unfold sites (134 in `Compiler/CompRun*`).  `lemmas/` -1,567; census removable live lines 4,886 -> 3,311.
 - THE NEED WALKS WITH A POST ON THE RETURNED LIST, PROVED ONCE; NO OUTPUT BUNDLE FOR `+fork` (track M27, 2026-12-09
   midday, Opus, continues M12 and M21; `reports-2026-12-09b/track-M27.md`; 8c3874a6).  No statement changed
   (`stmt_cmp.py`: 20 kept statements `same`).  A new bundle `GoodSteps P G` (`Ska/ArmWalkPost.lean`): the laws of
