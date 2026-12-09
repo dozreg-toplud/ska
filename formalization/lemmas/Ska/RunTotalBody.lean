@@ -165,13 +165,14 @@ theorem fb_forkSteps : ForkSteps (S := S) (Map := Map) (fun E _ m => FB E m) (fu
   copyTag := fun _ h => FB.copyTag' h
   proxy := fun r o => FB.proxy' r o
   join := fun _ _ => FB.emit' _
-  kid := fun _ h => FB.emir' _ h
+  kid := fun _ _ h => FB.emir' _ h
   brz := fun _ _ _ => FB.emit' _
   insertHop := fun _ ha h2 => FB.insertHop' ha h2
   tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
 theorem fb_forkSure {o o0 o1 : Nat} (sur : Sure S) (h0 : E o0) (h1 : E o1) :
-    FB E (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := fw_forkSure fb_forkSteps sur trivial h0 h1
+    FB E (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (fb_forkSteps (S := S)).toNeedSteps sur trivial h0 h1
 
 end Need
 

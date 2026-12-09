@@ -10,8 +10,9 @@ block, the `+emir` of a kid's hop, and `+insert-hop`.  A predicate `P E` on step
 write) that binds and holds of those steps holds of the loops, by ONE walk.  Five tracks walked the loops for their
 own predicate, line for line the same (track M7, `pairs-fork-kerf.txt`); each is now an instance:
 
-* `ForkSteps P Q T`: the laws.  `Q` is a clause on the need of a node (the parameters of its join), `T` a clause on
-  a tree that hands `Q` to the root's need and `T` to the subtrees.
+* `NeedSteps P Q`, `ForkSteps P Q T`: the laws, of `+fork-need` and of the loops.  `Q` is a clause on the need of a
+  node (the parameters of its join), `T` a clause on a tree that hands `Q` to the root's need and `T` to the
+  subtrees.
 * `fb_entries_mk`, `fb_entries_fork`, `fb_entries_bond`: the entries of a node, a fork, a bond (moved here from
   `Ska/RunTotalBody.lean`).
 * `fw_forkNeedGo`, `fw_forkNeed`, `fw_forkSure`; `fw_forkLoop`, `fw_forkForks`, `fw_forkBonds` (one mutual
@@ -19,7 +20,8 @@ own predicate, line for line the same (track M7, `pairs-fork-kerf.txt`); each is
 
 The instances: `BK` (`bk_forkSteps`, `Ska/BodyKeepStep.lean`), `FB` (`fb_forkSteps`, `Ska/RunTotalBody.lean`),
 `BTrip` (`bt_forkSteps`, `Ska/TotInvGen.lean`), `KSB` (`ks_forkSteps`, `Glue/SplitDefRun.lean`), `KM`
-(`km_forkSteps`, `Compiler/CompForkKeep.lean`).
+(`km_forkSteps`, `Compiler/CompForkKeep.lean`).  Four more walked `+fork-sure` alone: `KD`, `KT`, `KC`, `KB`
+(`kd_needSteps`, `kt_needSteps`, `kc_needSteps`, `kp_needSteps`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -32,24 +34,29 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **The laws of a step predicate `P E` that `+fork`'s loops need** (`E`: the labels where the step may write;
-`+oo` hands its label to the rest, `+copy-tag`, a kid's `+emir` and `+insert-hop` write at labels of `E`).  `Q`: a
-clause on the need whose registers are a join's parameters; `T`: a clause on a tree, giving `Q` at its root's need
-and `T` at its subtrees. -/
-structure ForkSteps (P : (Nat → Prop) → (α : Type) → CM Map α → Prop) (Q : Need → Prop) (T : Lazy S → Prop) :
-    Prop where
-  mono : ∀ {α : Type} {E E' : Nat → Prop} {m : CM Map α}, P E α m → (∀ x, E x → E' x) → P E' α m
+/-- **The laws of a step predicate `P E` that `+fork-need` and `+fork-sure` need** (`E`: the labels where the step
+may write; a kid's `+emir` writes at a label of `E`).  `Q`: a clause on the need whose registers are a join's
+parameters. -/
+structure NeedSteps (P : (Nat → Prop) → (α : Type) → CM Map α → Prop) (Q : Need → Prop) : Prop where
   pure : ∀ {α : Type} {E : Nat → Prop} (a : α), P E α (pure a)
   bind : ∀ {α β : Type} {E : Nat → Prop} {m : CM Map α} {f : α → CM Map β}, P E α m → (∀ a, P E β (f a)) →
     P E β (m >>= f)
+  re : ∀ {E : Nat → Prop}, P E Nat re
+  join : ∀ {E : Nat → Prop} {ned : Need} (o : Nat), Q ned → P E Nat (emit ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩)
+  kid : ∀ {E : Nat → Prop} {o : Nat} (l : List Nat) (b : Nat), E o →
+    P E Unit (emir o ⟨[], [], Termin.hop ⟨l.map some, b⟩⟩)
+
+/-- **The laws of a step predicate `P E` that `+fork`'s loops need**: those of `NeedSteps`, and `+oo` hands its
+label to the rest, `+copy-tag` and `+insert-hop` write at labels of `E`.  `T`: a clause on a tree, giving `Q` at its
+root's need and `T` at its subtrees. -/
+structure ForkSteps (P : (Nat → Prop) → (α : Type) → CM Map α → Prop) (Q : Need → Prop) (T : Lazy S → Prop) :
+    Prop extends NeedSteps P Q where
+  mono : ∀ {α : Type} {E E' : Nat → Prop} {m : CM Map α}, P E α m → (∀ x, E x → E' x) → P E' α m
   ooF : ∀ {β : Type} {E : Nat → Prop} {f : Nat → CM Map β}, (∀ o, P (fun y => E y ∨ y = o) β (f o)) →
     P E β (oo >>= f)
   fail : ∀ {α : Type} {E : Nat → Prop}, P E α (fun _ => Option.none)
-  re : ∀ {E : Nat → Prop}, P E Nat re
   copyTag : ∀ {E : Nat → Prop} {tos : List Nat} (frm : Nat), (∀ t ∈ tos, E t) → P E Unit (copyTag frm tos)
   proxy : ∀ {E : Nat → Prop} (r o : Nat), P E Nat (proxy r o)
-  join : ∀ {E : Nat → Prop} {ned : Need} (j : Jmp), Q ned → P E Nat (emit ⟨flattenNeed ned, [], Termin.hop j⟩)
-  kid : ∀ {E : Nat → Prop} {o : Nat} (j : Jmp), E o → P E Unit (emir o ⟨[], [], Termin.hop j⟩)
   brz : ∀ {E : Nat → Prop} (p : Nat) (j0 j1 : Jmp), P E Nat (emit ⟨[], [], Termin.brz p j0 j1⟩)
   insertHop : ∀ {E : Nat → Prop} {a o2 : Nat} (o1 : Nat), E a → E o2 → P E Unit (insertHop a o1 o2)
   tree : ∀ {s : Sure S} {fk : List (ForkE S)} {bd : List (Nat × Lazy S)}, T (mk s fk bd) →
@@ -78,9 +85,8 @@ theorem fb_entries_bond {E : Nat → Prop} {o : Nat} {l : Lazy S} {rest : List (
 
 /-! ## The walk -/
 
-section Walk
-variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} {Q : Need → Prop} {T : Lazy S → Prop}
-  (C : ForkSteps P Q T)
+section Need
+variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} {Q : Need → Prop} (C : NeedSteps P Q)
 include C
 
 /-- The loop of `+fork-need`: fresh registers only. -/
@@ -108,7 +114,7 @@ theorem fw_forkNeed {E : Nat → Prop} {o o0 o1 : Nat} (ned : Need) (hQ : Q ned)
   unfold forkNeed
   refine C.bind (fw_forkNeedGo C ned) fun x => ?_
   rcases x with ⟨n0, n1⟩
-  exact C.bind (C.join _ hQ) fun _ => C.bind (C.kid _ h0) fun _ => C.bind (C.kid _ h1) fun _ => C.pure _
+  exact C.bind (C.join _ hQ) fun _ => C.bind (C.kid _ _ h0) fun _ => C.bind (C.kid _ _ h1) fun _ => C.pure _
 
 /-- `+fork-sure`. -/
 theorem fw_forkSure {E : Nat → Prop} {o o0 o1 : Nat} (sur : Sure S) (hQ : Q sur.ned) (h0 : E o0) (h1 : E o1) :
@@ -118,6 +124,13 @@ theorem fw_forkSure {E : Nat → Prop} {o o0 o1 : Nat} (sur : Sure S) (hQ : Q su
   rcases x with ⟨n0, n1⟩
   exact C.pure _
 
+end Need
+
+section Walk
+variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} {Q : Need → Prop} {T : Lazy S → Prop}
+  (C : ForkSteps P Q T)
+include C
+
 mutual
 /-- **The walk of `+fork`'s loop**: at its two kids, the tree's entries, and labels it makes. -/
 theorem fw_forkLoop (rc : Nat) : ∀ (l : Lazy S) (E : Nat → Prop) (o o0 o1 : Nat), E o0 → E o1 →
@@ -126,7 +139,7 @@ theorem fw_forkLoop (rc : Nat) : ∀ (l : Lazy S) (E : Nat → Prop) (o o0 o1 : 
     rw [forkLoop]
     obtain ⟨hf, hb⟩ := fb_entries_mk he
     obtain ⟨hs, tf, tb⟩ := C.tree hT
-    refine C.bind (fw_forkSure C sur hs h0 h1) fun x => ?_
+    refine C.bind (fw_forkSure C.toNeedSteps sur hs h0 h1) fun x => ?_
     rcases x with ⟨s0, s1⟩
     refine C.bind (fw_forkForks rc fk E hf tf) fun x => ?_
     rcases x with ⟨f0, f1⟩

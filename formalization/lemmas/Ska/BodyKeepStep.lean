@@ -253,7 +253,7 @@ theorem bk_forkSteps : ForkSteps (S := S) (Map := Map) (fun E _ m => BK E m) (fu
   copyTag := fun frm _ => BK.copyTag' frm _
   proxy := fun r o => BK.proxy' r o
   join := fun _ _ => BK.emit' _
-  kid := fun _ h => BK.emir' _ h
+  kid := fun _ _ h => BK.emir' _ h
   brz := fun _ _ _ => BK.emit' _
   insertHop := fun _ ha h2 => BK.insertHop' ha h2
   tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩

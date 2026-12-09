@@ -1,4 +1,5 @@
 import lemmas.Ska.CompSixNextCond
+import lemmas.Ska.ForkWalk
 
 /-!
 # The arms keep `drop`
@@ -317,31 +318,16 @@ theorem kd_run : ∀ (nm : Nomm) (goal : CGoal S), KD (run nm goal : CM Map (Nex
 
 /-! ## `+fork-sure` and `+copy` -/
 
-theorem kd_forkNeedGo : ∀ (ned : Need), KD (forkNeedGo ned : CM Map (Need × Need))
-  | Need.none => by simp only [forkNeedGo]; exact KD.pure' _
-  | Need.this _ => by simp only [forkNeedGo]; kd
-  | Need.pair p q => by
-    simp only [forkNeedGo]
-    refine KD.bind' (kd_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KD.bind' (kd_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KD.pure' _
-  | Need.both _ p q => by
-    simp only [forkNeedGo]
-    refine KD.bind' KD.re' fun _ => KD.bind' KD.re' fun _ => KD.bind' (kd_forkNeedGo p) fun a => ?_
-    rcases a with ⟨h0, h1⟩
-    exact KD.bind' (kd_forkNeedGo q) fun b => by rcases b with ⟨t0, t1⟩; exact KD.pure' _
+/-- `KD` is closed under the steps of `+fork-need` (`Ska/ForkWalk.lean`). -/
+theorem kd_needSteps : NeedSteps (Map := Map) (fun _ _ m => KD m) (fun _ => True) where
+  pure := fun a => KD.pure' a
+  bind := fun hm hf => KD.bind' hm hf
+  re := KD.re'
+  join := fun _ _ => KD.emit' _
+  kid := fun _ _ _ => KD.emir' _ _
 
-theorem kd_forkNeed (ned : Need) (o o0 o1 : Nat) : KD (forkNeed ned o o0 o1 : CM Map (Need × Need)) := by
-  unfold forkNeed
-  refine KD.bind' (kd_forkNeedGo ned) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  kd
-
-theorem kd_forkSure (sur : Sure S) (o o0 o1 : Nat) : KD (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) := by
-  unfold forkSure
-  refine KD.bind' (kd_forkNeed _ _ _ _) fun a => ?_
-  rcases a with ⟨n0, n1⟩
-  exact KD.pure' _
+theorem kd_forkSure (sur : Sure S) (o o0 o1 : Nat) : KD (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
+  fw_forkSure (E := fun _ => True) kd_needSteps sur trivial trivial trivial
 
 mutual
 /-- **`+copy-lazy` keeps `drop`.** -/

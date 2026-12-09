@@ -82,13 +82,13 @@ theorem km_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => KM m) (fun 
   copyTag := fun _ _ => km_copyTag _ _
   proxy := fun r o => KM.proxy' r o
   join := fun _ _ => KM.emit' _
-  kid := fun _ _ => KM.emir' _ _
+  kid := fun _ _ _ => KM.emir' _ _
   brz := fun _ _ _ => KM.emit' _
   insertHop := fun _ _ _ => km_insertHop _ _ _
   tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
 
 theorem km_forkSure (sur : Sure S) (o o0 o1 : Nat) : KM (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
-  fw_forkSure (E := fun _ => True) km_forkSteps sur trivial trivial trivial
+  fw_forkSure (E := fun _ => True) (km_forkSteps (S := S)).toNeedSteps sur trivial trivial trivial
 
 /-- **The loop of `+fork` keeps the counters growing, the mode and the tags.** -/
 theorem km_forkLoop (rc : Nat) : ∀ (laz : Lazy S) (o o0 o1 : Nat),

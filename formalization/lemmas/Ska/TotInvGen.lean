@@ -264,7 +264,7 @@ theorem bt_forkSteps {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} 
   copyTag := fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.copyTag' _ _))
   proxy := fun _ _ => BTrip.quiet (QuietOn.ofQM (QM.proxy' _ _))
   join := fun _ hQ => BTrip.emit' (hQ _)
-  kid := fun _ _ => BTrip.emir' (h0 _)
+  kid := fun _ _ _ => BTrip.emir' (h0 _)
   brz := fun _ _ _ => BTrip.emit' (h0 _)
   insertHop := fun _ _ _ => bt_insertHop h0 _ _ _
   tree := fun h => by cases h with | mk hs hfy hfn hb => exact ⟨hs, fun e he => ⟨hfy e he, hfn e he⟩, hb⟩
@@ -272,7 +272,7 @@ theorem bt_forkSteps {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} 
 /-- `+fork-sure`: `+fork-need` of the sure need. -/
 theorem bt_forkSure {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f) {sur : Sure S}
     {o o0 o1 : Nat} (hn : ∀ f, PB (flattenNeed sur.ned) f) : BTrip id PB (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) :=
-  fw_forkSure (E := fun _ => True) (bt_forkSteps h0) sur hn trivial trivial
+  fw_forkSure (E := fun _ => True) (bt_forkSteps (S := S) h0).toNeedSteps sur hn trivial trivial
 
 section Fork
 variable {S : Type} [HoonSet S] {PB : List Nat → Termin → Prop} (h0 : ∀ f, PB [] f)
