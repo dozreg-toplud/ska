@@ -1997,6 +1997,25 @@ Hoon), each by an executed count.**
   190 -> 130, `NCn`, `FE`, `FE.mono`, `fork_yes_mem`, `ll_of_FE` deleted; `labsOf` .. `labUniq_of_nodup*` moved
   verbatim from `CompGenPlaceRun` to `RawInvCLLab`.  NOT done: `FkOut.labs` from `g.bo + 1` (about 0 to +4, on
   paper).  `+fork-sure` openers 37 -> 29 rows.  `lemmas/` -151.
+- A HOARE WALK OVER THE RUN DOES NOT PAY; `up_runLC` / `up_runLC6` DELETED (track M59, 2026-12-09 afternoon, Opus,
+  M56 recs 1 and 2, deslop target 5; `reports-2026-12-09b/track-M59.md`; 32997c22).  Kept: `up_runLC` and
+  `up_runLC6` (with `Compiler/CompRunTagsSix.lean`) deleted, their class premise never used; `tail_tags` and `Audit`
+  read `up_runLCAll`.  NOT kept (patch `scratch-2026-12-09b/track-m59/m59-hoare-walk.patch`): `hoare_runLCX`, a Hoare
+  walk over `runLCX` (`Raw.Trip` with a frame `F` of the lazy needs held above, one triple per helper, the class as a
+  parameter closed under the kids), 488 lines, and `tag_all` as its instance (204 against 307): +385 on its best
+  instance, about -300 over all 7 unary rows.  Of the 45 goal rows over `runLCX`, 7 are unary; 15 are RELATIONAL
+  (the post names the goal at entry: `GRes`, `FrX`, `LiveC`, sar counts, `RunPost`; 1,639 lines), 16 are two-model
+  (`PartR*`'s `link` against the Nock, `RunOKGen`; 1,440), 3 inductions over a pass's verdict, 1 total correctness.
+  `lemmas/` -36.
+- STEP SPECS FOR THE COMBINATORS MOST OPENED BY HAND (track M60, 2026-12-09 afternoon, Opus, M55 recs 3 and 5;
+  `reports-2026-12-09b/track-M60.md`; 1c701916 964e9bc2 c3f320e9).  A census of hand openings (an unfold followed by
+  a chain of `bind_some`-like steps): 2,329 openings over 10,085 lines in 203 of 353 `CM` / `CMS` definitions; a third
+  of the lines open the run models.  Step specs in M55's form, each in the lowest module every opener imports:
+  `monoTryLoop_none/_this/_pair/_both` (`CompDirectM`; 13 openers, -218), `copyNeed_pp/_pb/_bb/_bp` (`CompRun`; 14
+  openers, -222), `copyL_open` (`CompLazyAgree`, the exact end state; 31 openers, -161; the older `copyL_apart` sat in
+  a module only 2 of 39 opener files import, and is now read off it).  Openers that reason on intermediate states
+  (`tryLoop_live`) or read the emit's names were left.  `tools/gen/kernlt.py` is a MANIFEST row now (`kernlt`, with
+  BEGIN/END markers in `CompWholeKern`).  No statement changed, nothing deleted.  `lemmas/` -570.
 - `+mede` STATED ONCE ON THE SOFT RUN (track M57, 2026-12-09 afternoon, Opus, M47 rec 2;
   `reports-2026-12-09b/track-M57.md`; 494ff5ed).  `Ska/MedeSpec.lean` (imports only `CollapseSpec`): the loop in
   closed form (`medeOut`: its ops with their blocks, its asks, the next register; `MedeEff` pointwise),
