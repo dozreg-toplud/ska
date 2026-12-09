@@ -272,7 +272,10 @@ theorem ks_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
   intro g x g' hb e
   refine ⟨?_, trivial⟩
   obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec e
-  obtain ⟨Lc, c, c0, c1, rfl, hLc, bc, bc0, bc1⟩ := d.chain
+  obtain ⟨Lc, c, c0, c1, rfl, hLc, hc, hc0, hc1⟩ := d.chain
+  have bc : c.body = bt.body := by rw [hc]
+  have bc0 : c0.body = b0.body := by rw [hc0]
+  have bc1 : c1.body = b1.body := by rw [hc1]
   have R : ∀ n, IK I cw { g with re := g.re + n } := fun n => by
     induction n with
     | zero => exact SDInv.frame g _ rfl rfl rfl hb

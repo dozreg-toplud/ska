@@ -159,11 +159,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms fitP_cons23
 #print axioms contract_d13
 #print axioms regGBT_sevenS
-#print axioms runLCH_cal
-#print axioms runLCH_tailP
-#print axioms callLBM_runMH
-#print axioms lokSH_directF
-#print axioms tailP_doneMH
 #print axioms regFT_direct
 #print axioms runLCH_n0_one
 #print axioms directZ_shape

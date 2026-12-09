@@ -16,7 +16,8 @@ the flag `mono` and DIRECT calls:
 * The arms with no call: those of `frameRun_plain` (`RawInvCLFrameRun.lean`,
   `RawInvCLFrameCons.lean`), over any model of the run, at `lcModM env true`
   (`CompLCModM.lean`).
-* `kdl_frame_callL`: the indirect call for any sub-runs with the frame.
+* The indirect call: `kdl_frame_callL` (`RawInvCLFrameCall.lean`), for any
+  sub-runs with the frame.
 * `kdl_df_monoTryLoop`, `kdl_frame_monoBlocks`: the blocks of
   `+mono-try-call` write only fresh registers (and `+kerf`'s `pro`).
 * `kdl_frame_callDM`: the direct call (the drop path and the
@@ -37,56 +38,6 @@ open Nock Opt Comp Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## The calls -/
-
-/-- **The frame of the indirect call**, for any sub-runs with the frame. -/
-theorem kdl_frame_callL (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)} (hp : FrameRun rp) (hq : FrameRun rq) :
-    FrameRun (fun goal region => (callL env rp rq p q Option.none sup goal region : CM Map (NextL S))) := by
-  intro goal region g0 g' nex h
-  simp only [callL, callPathL, callBlockL, callOp] at h
-  obtain ⟨nex0, g1, h1, h⟩ := bind_some h
-  obtain ⟨⟨out, pro⟩, g2, h2, h⟩ := bind_some h
-  obtain ⟨rSub, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨rFol, gb, hb, h⟩ := bind_some h
-  rw [re_apply] at hb
-  simp only [Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, rfl⟩ := hb
-  obtain ⟨o, g3, h3, h⟩ := bind_some h
-  obtain ⟨nexF, g4, h4, h⟩ := bind_some h
-  obtain ⟨nexF', g5, h5, h⟩ := bind_some h
-  obtain ⟨nexS, g6, h6, h7⟩ := bind_some h
-  obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
-  obtain ⟨d2, hpro⟩ := frame_kerf h2
-  have r1 : g0.re ≤ g1.re := d1.1
-  have r2 : g1.re ≤ g2.re := d2.1
-  have hL : ∀ y, LReg nex0.laz y → FG g0 goal y := fun y hy => by
-    rcases gr1 y (gregL_goal.mpr hy) with e | e
-    · exact Or.inr e
-    · exact Or.inl e
-  have dR : DF (FG g0 goal) g2 { { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 } :=
-    df_gen rfl (by show g2.re ≤ g2.re + 1 + 1; omega)
-  have hQp : FG g0 goal pro := by
-    rcases hpro with e | e
-    · exact Or.inl (by omega)
-    · exact hL pro e
-  obtain ⟨d3, -, e3⟩ := df_emit (blobWr_one (Q := FG g0 goal) (p := Pole.nok g2.re (g2.re + 1) pro) (fun x hx => by
-    simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact hQp) _) h3
-  have e3' : g3.re = g2.re + 1 + 1 := e3
-  obtain ⟨dC, lC⟩ := frame_chain (G := FG g0 goal) hq hp
-    (fun y hy => Or.inl (by have := lReg_ofSure.mp hy; simp only [lazyReg, NMem] at this; omega))
-    (fun y hy => Or.inl (by have := lReg_ofSure.mp hy; simp only [lazyReg, NMem] at this; omega))
-    (fun y hy => Or.inl (by omega)) h4 h5 h6 h7
-  refine ⟨(d1.mono fun _ h => h.elim).trans ((d2.mono fun y hy => ?_).trans (dR.trans (d3.trans dC))),
-    fun y hy => ?_⟩
-  · rcases hy with e | e
-    · exact Or.inl (by omega)
-    · exact hL y e
-  · rcases lC y (gregL_goal.mp hy) with e | e
-    · exact Or.inr e
-    · exact Or.inl e
 
 /-- **The blocks of `+mono-try-call` write only fresh registers and the
 registers of the callee's need.** -/

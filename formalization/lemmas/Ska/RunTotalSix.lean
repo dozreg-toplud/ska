@@ -13,12 +13,12 @@ with its thread.  Each returns, as a step of `Up`:
 * `oo_ret`, `emir_ret` (a label with no block yet), `copyTag_ret` (two labels with no block yet),
   `insertHop_ret` (a tagged block with no parameter that ends in a `%hop`; the body goes to a
   label with no block yet), `forkNeedGo_ret`, `forkNeed_ret`, `forkSure_ret`.
-* `sectStep_ret`, `sectFold_ret`, `jabBlock_ret`, **`sectThread_ret`**: the thread of `+sect`
-  returns when the two ends hop to one block, which is there and has no tag.
+* **`sectThread_ret`**: the thread of `+sect` returns when the two ends hop to one block, which is
+  there and has no tag (track M45: read off `+sect`'s spec, `sectThread_total`, `SectThr.fin`).
 * **`sect_ret`**: `+sect` returns the fork of the two branches' needs at two new labels.
 * **`sixSimpleT`**: phase S (`SixSimpleT`).
-* Since T4: every step here keeps the block graph `BG` (`Up.put` takes its step; `BG.put_args`,
-  `sectFold_grow` for the thread of `+sect`), and **`toStraight_of_run`**: `+to-straight` returns
+* Since T4: every step here keeps the block graph `BG` (`Up.put` takes its step; `BG.step` at
+  every block for the thread of `+sect`), and **`toStraight_of_run`**: `+to-straight` returns
   on what `+kerf` leaves of a run's result, from `BG`, the presence of every jump's block and the
   ending chains of passed blocks.
 * Since T5: `Up` keeps the complete graph `GX` (`RunTotal.lean`).  `+oo` does not, so `oo_ret`,
@@ -30,7 +30,7 @@ with its thread.  Each returns, as a step of `Up`:
   end in a `%hop` and gives `ChainsEnd` when the old target of `a` does not reach `o2`
   (`rch_frame`: it stays among the labels made before the six, or stops at a `%brz`).  `forkL_ret`
   and `sixSimpleT` put the pieces together (`Up.cond`): **the whole `+fork` is a step of `Up`**.
-  `gx_put`, `gx_gen0`.
+  `gx_gen0`.
 * Track W15: `NoInto g x` (no block leads to `x`; in `RunTotal.lean` since the merge with L1), `StraightAt g o` (what `+to-straight` asks of a
   state at the entry `o`: `BG`, every jump's block there, the chains end, the entry there, `NoInto`),
   `StraightAt.of_gx`, **`toStraightF_at`** (`+to-straight` answers at every need); `toStraight_of_run`
@@ -38,7 +38,7 @@ with its thread.  Each returns, as a step of `Up`:
 * Track W19: the thread of `+sect` writes the join's parameters and the ends' arguments, three
   blocks its own `%6` made (the ends `o-0`, `o-1`; the join `+fork-need`'s `barg`, `g.bo ≤ t` in
   `forkLoop_ret` / `forkL_ret`).  So `sectThread_ret`, `sect_ret` and `branchesT` take the `%6`'s
-  start `g0` and give the growth from it, each write a step `Up.putSince` (`Up.step` at `k := g0.bo`),
+  start `g0` and give the growth from it, each write a step `Up.step` at `k := g0.bo`,
   never a growth of the state after the branches, whose old blocks the thread rewrites.
 -/
 
@@ -80,15 +80,6 @@ theorem into_put {g : Gen Map} {o : Nat} {b' : Blob}
   · subst ek; exact hx ▸ h b e j hj
   · exact ⟨k, b, hk, by simp only [HoonMap.get_put, if_neg ek]; exact e, j, hj, hx⟩
 
-/-- **The new block at a made label leads where the old one did** (track W27: `+sect` writes the
-join's parameters and the ends' arguments, the targets stay). -/
-theorem into_put_same {g : Gen Map} {o : Nat} {b' : Blob} (lo : o < g.bo)
-    (h : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finTs b.fin, ∃ j' ∈ finTs b'.fin, j'.there = j.there) :
-    ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x :=
-  into_put fun b e j hj => by
-    obtain ⟨j', hj', ht⟩ := h b e j hj
-    exact ⟨o, b', lo, by simp only [HoonMap.get_put, if_true], j', hj', ht⟩
-
 /-- At a label with no block, a written block keeps `Into`. -/
 theorem into_put_hole {g : Gen Map} {o : Nat} {b' : Blob} (hn : ¬ HasB g o) :
     ∀ x, Into g x → Into { g with blocks := HoonMap.put g.blocks o b' } x :=
@@ -121,14 +112,6 @@ theorem reachK_put {g : Gen Map} {o : Nat} {b' : Blob}
 theorem reachK_put_hole {g : Gen Map} {o : Nat} {b' : Blob} (hn : ¬ HasB g o) :
     ReachK g { g with blocks := HoonMap.put g.blocks o b' } :=
   reachK_put fun b e => absurd (show HasB g o by unfold HasB; rw [e]; rfl) hn
-
-/-- A written block at a made label that keeps the targets of the old one keeps reach. -/
-theorem reachK_put_same {g : Gen Map} {o : Nat} {b' : Blob} (lo : o < g.bo)
-    (h : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finJumps b.fin, ∃ j' ∈ finJumps b'.fin, j'.there = j.there) :
-    ReachK g { g with blocks := HoonMap.put g.blocks o b' } :=
-  reachK_put fun b e j hj L hL => by
-    obtain ⟨j', m', t'⟩ := h b e j hj
-    exact t' ▸ RSince.step hL lo (by simp only [HoonMap.get_put, if_true]) m' (RSince.refl _)
 
 /-- **One block written keeps hole-free reach** (track W28e) where the new block jumps only where the
 old one did, or the label had no block. -/
@@ -197,51 +180,6 @@ theorem Up.put {P : Gen Map → Prop} {g : Gen Map} {o : Nat} {b' : Blob} (lo : 
       obtain ⟨p, f, ops, n⟩ := hfr ht b e
       exact ⟨b', ops, by simp only [HoonMap.get_put, if_true], p, f, n⟩
     · exact ⟨b, [], by simp only [HoonMap.get_put, if_neg ex]; exact e, rfl, rfl, rfl⟩
-
-/-- **One block written at a label made since `g0`** (track W19: the thread of `+sect` writes only
-the blocks its own `%6` made, so it is composed from the `%6`'s start): the growth from `g0` goes on
-when the block keeps not ending in a `%hop` where it did not, and the graph and the condition stay. -/
-theorem Up.putSince {P : Gen Map → Prop} {g0 g : Gen Map} (u : Up g0 g P) {o : Nat} {b' : Blob} (hk : g0.bo ≤ o)
-    (lo : o < g.bo) (hnh : NotHop g.blocks o → ∀ t, b'.fin ≠ Termin.hop t)
-    (hg : BG g → BG { g with blocks := HoonMap.put g.blocks o b' })
-    (hx : BG g → P g → P { g with blocks := HoonMap.put g.blocks o b' })
-    (hT : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finTs b.fin, ∃ j' ∈ finTs b'.fin, j'.there = j.there)
-    (harg : ArgC g0 → ∀ j ∈ finJumps b'.fin, ∀ r, some r ∈ j.args → r < g.re)
-    (hJ : ∀ b, HoonMap.get g.blocks o = some b → ∀ j ∈ finJumps b.fin, ∃ j' ∈ finJumps b'.fin, j'.there = j.there)
-    (hS : ∀ b, HoonMap.get g.blocks o = some b → ∀ j' ∈ finJumps b'.fin, ∃ j ∈ finJumps b.fin, j.there = j'.there) :
-    Up g0 { g with blocks := HoonMap.put g.blocks o b' } P :=
-  Up.step u hk rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ h => hasB_put h)
-    (fun o' h => by simp only [HoonMap.get_put, if_neg (Nat.ne_of_lt h)])
-    (fun o' h => by
-      unfold HasB at h ⊢
-      simp only [HoonMap.get_put] at h
-      split at h
-      · rename_i e; exact Or.inr (by rw [e]; exact lo)
-      · exact Or.inl h)
-    (fun _ h => h) (fun _ h => Or.inl h)
-    (fun o' _ h => by
-      by_cases e : o' = o
-      · subst e
-        exact ⟨b', by simp only [HoonMap.get_put, if_true], hnh h⟩
-      · exact notHop_congr (by simp only [HoonMap.get_put, if_neg e]) h) hg hx (into_put_same lo hT)
-    (fun h0 => (u.arg h0).step (Nat.le_refl _) (argC_put (harg h0)) (CondUp.of_eq rfl)) (reachK_put_same lo hJ)
-    (fun _ _ => oldF_put hS)
-
-/-- `GX` after one block is written that is a passed block only where the old one was, to the same
-block. -/
-theorem gx_put {g : Gen Map} {o : Nat} {b' : Blob}
-    (hsub : ∀ y, Byp (HoonMap.put g.blocks o b') o y → Byp g.blocks o y) (h : GX g) :
-    GX { g with blocks := HoonMap.put g.blocks o b' } :=
-  gx_sub (g := g) rfl (fun x y hy => by
-      by_cases e : x = o
-      · subst e; exact hsub y hy
-      · exact byp_congr (by simp only [HoonMap.get_put, if_neg e]) hy)
-    (fun o' h' => by
-      unfold HasB at h' ⊢
-      simp only [HoonMap.get_put]
-      split
-      · rfl
-      · exact h') h
 
 theorem OnlyRe.same {g g' : Gen Map} (h : OnlyRe g g') :
     g'.bo = g.bo ∧ g'.blocks = g.blocks ∧ g'.tags = g.tags ∧ g'.drop = g.drop := by
@@ -567,200 +505,12 @@ theorem forkSure_ret {g : Gen Map} (hd : g.drop = false) {sur : Sure S} (hl : Lo
 
 /-! ## `+sect` -/
 
-/-- Only the register counter and `cond` changed. -/
-def OnlyRC (g g' : Gen Map) : Prop :=
-  g'.blocks = g.blocks ∧ g'.tags = g.tags ∧ g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re
-
-theorem OnlyRC.refl (g : Gen Map) : OnlyRC g g := ⟨rfl, rfl, rfl, rfl, Nat.le_refl _⟩
-
-theorem OnlyRC.trans {a b c : Gen Map} (h1 : OnlyRC a b) (h2 : OnlyRC b c) : OnlyRC a c :=
-  ⟨h2.1.trans h1.1, h2.2.1.trans h1.2.1, h2.2.2.1.trans h1.2.2.1, h2.2.2.2.1.trans h1.2.2.2.1,
-    Nat.le_trans h1.2.2.2.2 h2.2.2.2.2⟩
-
-/-- (track W28) Only `re` and `cond` changed, after a growth from `g0`, with `cond`'s new sources
-below `re` when `ArgC` held at `g0`. -/
-theorem OnlyRC.upSince {g0 g g' : Gen Map} (u0 : Up g0 g) (h : OnlyRC g g') (hc : ArgC g0 → CondUp g g') :
-    Up g0 g' :=
-  Up.step u0 (k := g.bo) u0.bo h.2.2.2.1 h.2.2.2.2 (Nat.le_of_eq h.2.2.1.symm)
-    (fun o hb => by unfold HasB at hb ⊢; rw [h.1]; exact hb) (fun o _ => by rw [h.1])
-    (fun o hb => Or.inl (by unfold HasB at hb ⊢; rw [h.1] at hb; exact hb))
-    (fun o ht => by unfold HasT at ht ⊢; rw [h.2.1]; exact ht)
-    (fun o ht => Or.inl (by unfold HasT at ht ⊢; rw [h.2.1] at ht; exact ht))
-    (fun o _ hn => by rw [h.1]; exact hn)
-    (fun hb => hb.body (Nat.le_of_eq h.2.2.1.symm) (fun o b e => ⟨b, by rw [h.1]; exact e, rfl, rfl⟩)
-      (fun o hb => by unfold HasB at hb ⊢; rw [h.1] at hb; exact hb))
-    (fun _ hx => gx_sub h.2.2.1 (fun x y hy => by rw [h.1] at hy; exact hy)
-      (fun o hb => by unfold HasB at hb ⊢; rw [h.1]; exact hb) hx)
-    (fun x ⟨k, b, hk, e, j, hj, hx⟩ => ⟨k, b, by rw [h.2.2.1]; exact hk, by rw [h.1]; exact e, j, hj, hx⟩)
-    (fun a0 => (u0.arg a0).step h.2.2.2.2 (fun y b e => Or.inl ⟨b, by rw [← h.1]; exact e, rfl⟩) (hc a0))
-    (ReachK.of_below (Nat.le_of_eq h.2.2.1.symm) fun x _ => by rw [h.1])
-    (fun _ _ => OldF.of_below (Nat.le_of_eq h.2.2.1.symm) fun x _ => by rw [h.1])
-
-theorem CondUp.trans {a b c : Gen Map} (h1 : CondUp a b) (h2 : CondUp b c) (hr : b.re ≤ c.re) : CondUp a c :=
-  fun k v e => (h2 k v e).elim (fun e1 => (h1 k v e1).elim Or.inl fun l => Or.inr (Nat.lt_of_lt_of_le l hr)) Or.inr
-
-/-- (track W28) A difference of maps is part of the first. -/
-theorem difM_sub {ν : Type} (a b : Map ν) {k : Nat} {v : ν} (h : HoonMap.get (difM a b) k = some v) :
-    HoonMap.get a k = some v := by
-  unfold difM at h
-  generalize HoonMapKeys.keys b = l at h
-  induction l generalizing a with
-  | nil => exact h
-  | cons x xs ih =>
-    rw [List.foldl_cons] at h
-    have := ih _ h
-    rw [HoonMap.get_del] at this
-    split at this
-    · cases this
-    · exact this
-
-/-- (track W28) The registers the accumulator of `+sect` holds are below `R`: the targets of its
-map and the arguments of the two ends. -/
-def AccLt (R : Nat) (acc : SectAcc Map) : Prop :=
-  (∀ df t, HoonMap.get acc.1 df = some t → t < R) ∧ (∀ x, some x ∈ acc.2.1 → x < R) ∧
-    ∀ x, some x ∈ acc.2.2.1 → x < R
-
-/-- (track W28) One step of a `rep` of `+sect` keeps the accumulator below `re`, and `cond`'s new
-sources are fresh or targets of the accumulator, when the sources of `made` are below `re`. -/
-theorem sectStep_lt {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} {acc acc' : SectAcc Map} {k : Nat}
-    {g g' : Gen Map} (e : sectStep rid yes made acc k g = some (acc', g'))
-    (hm : ∀ k v, HoonMap.get made k = some v → v.1 < g.re) (ha : AccLt g.re acc) :
-    AccLt g'.re acc' ∧ CondUp g g' ∧ g.re ≤ g'.re := by
-  unfold sectStep at e
-  dsimp only at e
-  split at e
-  · cases e; exact ⟨ha, CondUp.of_eq rfl, Nat.le_refl _⟩
-  · rename_i df tag hk
-    split at e
-    · cases e; exact ⟨ha, CondUp.of_eq rfl, Nat.le_refl _⟩
-    · split at e
-      · rename_i t ht
-        cases e
-        refine ⟨ha, fun k' v ek => ?_, Nat.le_refl _⟩
-        simp only [HoonMap.get_put] at ek
-        split at ek
-        · cases ek; exact Or.inr (ha.1 df t ht)
-        · exact Or.inl ek
-      · cases e
-        have hdf : df < g.re := hm k (df, tag) hk
-        refine ⟨?_, fun k' v ek => ?_, Nat.le_succ _⟩
-        · cases yes
-          · simp only [Bool.false_eq_true, ↓reduceIte]
-            refine ⟨fun d t et => ?_, fun x hx => ?_, fun x hx => ?_⟩
-            · simp only [HoonMap.get_put] at et
-              split at et
-              · cases et; exact Nat.lt_succ_self _
-              · exact Nat.lt_succ_of_lt (ha.1 d t et)
-            · simp only [List.mem_cons, reduceCtorEq, false_or] at hx; exact Nat.lt_succ_of_lt (ha.2.1 x hx)
-            · simp only [List.mem_cons, Option.some.injEq] at hx
-              rcases hx with rfl | hx
-              · exact Nat.lt_succ_of_lt hdf
-              · exact Nat.lt_succ_of_lt (ha.2.2 x hx)
-          · simp only [↓reduceIte]
-            refine ⟨fun d t et => ?_, fun x hx => ?_, fun x hx => ?_⟩
-            · simp only [HoonMap.get_put] at et
-              split at et
-              · cases et; exact Nat.lt_succ_self _
-              · exact Nat.lt_succ_of_lt (ha.1 d t et)
-            · simp only [List.mem_cons, Option.some.injEq] at hx
-              rcases hx with rfl | hx
-              · exact Nat.lt_succ_of_lt hdf
-              · exact Nat.lt_succ_of_lt (ha.2.1 x hx)
-            · simp only [List.mem_cons, reduceCtorEq, false_or] at hx; exact Nat.lt_succ_of_lt (ha.2.2 x hx)
-        · simp only [HoonMap.get_put] at ek
-          split at ek
-          · cases ek; exact Or.inr (Nat.lt_succ_self _)
-          · exact Or.inl ek
-
-/-- (track W28) A `rep` of `+sect`: `sectStep_lt` along the fold. -/
-theorem sectFold_lt {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} : ∀ (ks : List Nat)
-    (acc acc' : SectAcc Map) (g g' : Gen Map),
-    (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') →
-    (∀ k v, HoonMap.get made k = some v → v.1 < g.re) → AccLt g.re acc →
-    AccLt g'.re acc' ∧ CondUp g g' ∧ g.re ≤ g'.re
-  | [], acc, acc', g, g', e, _, ha => by
-    rw [List.foldlM_nil] at e; cases e; exact ⟨ha, CondUp.of_eq rfl, Nat.le_refl _⟩
-  | k :: ks, acc, acc', g, g', e, hm, ha => by
-    rw [List.foldlM_cons] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    obtain ⟨h1, c1, l1⟩ := sectStep_lt e1 hm ha
-    obtain ⟨h2, c2, l2⟩ := sectFold_lt ks a1 acc' g1 g' e2 (fun k v e => Nat.lt_of_lt_of_le (hm k v e) l1) h1
-    exact ⟨h2, c1.trans c2 l2, Nat.le_trans l1 l2⟩
-
-/-- One step of a `rep` of `+sect` returns. -/
-theorem sectStep_ret (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat)
-    (g : Gen Map) : Ret (sectStep rid yes made acc k : CM Map (SectAcc Map)) g fun _ g' => OnlyRC g g' := by
-  unfold Ret sectStep
-  dsimp only
-  split
-  · exact ⟨_, _, rfl, OnlyRC.refl g⟩
-  · split
-    · exact ⟨_, _, rfl, OnlyRC.refl g⟩
-    · split
-      · exact ⟨_, _, rfl, rfl, rfl, rfl, rfl, Nat.le_refl _⟩
-      · exact ⟨_, _, rfl, rfl, rfl, rfl, rfl, Nat.le_succ _⟩
-
-/-- A `rep` of `+sect` returns. -/
-theorem sectFold_ret (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) : ∀ (ks : List Nat) (acc : SectAcc Map)
-    (g : Gen Map), Ret (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g fun _ g' => OnlyRC g g'
-  | [], acc, g => by rw [List.foldlM_nil]; exact Ret.pure (OnlyRC.refl g)
-  | k :: ks, acc, g => by
-    rw [List.foldlM_cons]
-    exact Ret.bind (sectStep_ret rid yes made acc k g) fun acc' g1 h1 =>
-      (sectFold_ret rid yes made ks acc' g1).mono fun _ _ h => h1.trans h
-
-/-- The three lists of the accumulator of `+sect` (the arguments of the two ends, the parameters of
-the join) grew by the same count. -/
-def AccGrow (a a' : SectAcc Map) : Prop :=
-  ∃ k, a'.2.1.length = a.2.1.length + k ∧ a'.2.2.1.length = a.2.2.1.length + k ∧
-    a'.2.2.2.length = a.2.2.2.length + k
-
-theorem sectStep_grow {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} {acc acc' : SectAcc Map} {k : Nat}
-    {g g' : Gen Map} (e : sectStep rid yes made acc k g = some (acc', g')) : AccGrow acc acc' := by
-  unfold sectStep at e
-  dsimp only at e
-  split at e
-  · cases e; exact ⟨0, rfl, rfl, rfl⟩
-  · split at e
-    · cases e; exact ⟨0, rfl, rfl, rfl⟩
-    · split at e
-      · cases e; exact ⟨0, rfl, rfl, rfl⟩
-      · cases e
-        cases yes <;> exact ⟨1, rfl, rfl, rfl⟩
-
-theorem sectFold_grow {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} : ∀ (ks : List Nat)
-    (acc acc' : SectAcc Map) (g g' : Gen Map),
-    (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') → AccGrow acc acc'
-  | [], acc, acc', g, g', e => by rw [List.foldlM_nil] at e; cases e; exact ⟨0, rfl, rfl, rfl⟩
-  | k :: ks, acc, acc', g, g', e => by
-    rw [List.foldlM_cons] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    obtain ⟨k1, x1, y1, z1⟩ := sectStep_grow e1
-    obtain ⟨k2, x2, y2, z2⟩ := sectFold_grow ks a1 acc' g1 g' e2
-    exact ⟨k1 + k2, by omega, by omega, by omega⟩
-
-/-- The end of a block re-pointed with new arguments to the same block, which has parameters if the
-new arguments are not none. -/
-theorem BG.put_args {g : Gen Map} (h : BG g) {o : Nat} {b : Blob} {t : Jmp} {args : List (Option Nat)}
-    (e : HoonMap.get g.blocks o = some b) (f : b.fin = Termin.hop t)
-    (ha : args ≠ [] → ∃ b', HoonMap.get g.blocks t.there = some b' ∧ b'.par ≠ []) :
-    BG { g with blocks := HoonMap.put g.blocks o { b with fin := Termin.hop { t with args := args } } } :=
-  h.put_blk e (fun x => x) ⟨rfl, fun j hj => by
-    have ej : j = { t with args := args } := by simpa [finTs, finJumps] using hj
-    subst ej
-    obtain ⟨j1, j2, -⟩ := (h.blk o b e).2.2.2 t (by rw [f]; simp [finTs, finJumps])
-    exact ⟨j1, j2, ha⟩⟩
-
-theorem jabBlock_ret {g : Gen Map} {o : Nat} {b b' : Blob} {f : Blob → Option Blob}
-    (e : HoonMap.get g.blocks o = some b) (ef : f b = some b') :
-    Ret (jabBlock o f : CM Map Unit) g fun _ g' => g' = { g with blocks := HoonMap.put g.blocks o b' } :=
-  ⟨(), _, by simp [jabBlock, e, ef], rfl⟩
-
 /-- **The thread of `+sect` returns** when the two ends hop to one block, which is there and has
 no tag: only those three blocks change, each keeping where it hops.  Track W19: the three are made
 since `g0` (the `%6`'s start: the ends are its `o-0`, `o-1`, the join `+fork-need`'s `barg`), and
-the step is composed from `g0` (`Up.putSince`): it writes the join's parameters and the ends'
-arguments, which no growth of old blocks allows. -/
+the step is composed from `g0` (`Up.step` at `k := g0.bo`): it writes the join's parameters and the
+ends' arguments, which no growth of old blocks allows.  Track M45: read off `+sect`'s spec
+(`sectThread_total`, `SectThr.fin`). -/
 theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB cW : Map (Nat × List Nat)}
     {b0 b1 : Blob} {t0 t1 : Jmp} (e0 : HoonMap.get g.blocks o0 = some b0) (f0 : b0.fin = Termin.hop t0)
     (e1 : HoonMap.get g.blocks o1 = some b1) (f1 : b1.fin = Termin.hop t1) (h0 : t0.there = tgt)
@@ -771,213 +521,114 @@ theorem sectThread_ret {g0 g : Gen Map} (u0 : Up g0 g) {rid o0 o1 tgt : Nat} {cB
       Up g0 g' ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ g.re ≤ g'.re ∧ (∀ o, HasB g o → HasB g' o) ∧
         (∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
         (∀ x, Into g x → Into g' x) ∧ ReachK g g' ∧ OldF g g' ∧ (BG g → BG g') := by
+  subst h0
   obtain ⟨bt, et⟩ := Option.isSome_iff_exists.mp ht
-  have key : ∀ (m0 m1 : Map (Nat × List Nat)), (ArgC g0 → ∀ k v, HoonMap.get m0 k = some v → v.1 < g.re) →
-      (ArgC g0 → ∀ k v, HoonMap.get m1 k = some v → v.1 < g.re) → Ret (do
-      let acc ← (HoonMapKeys.keys m0).foldlM (sectStep rid true m0)
-        ((HoonMap.empty, t0.args, t1.args, bt.par) : SectAcc Map)
-      let acc ← (HoonMapKeys.keys m1).foldlM (sectStep rid false m1) acc
-      jabBlock tgt (fun b => some { b with par := acc.2.2.2 })
-      jabBlock o0 (lensHop acc.2.1)
-      jabBlock o1 (lensHop acc.2.2.1) : CM Map Unit) g fun _ g' =>
-        Up g0 g' ∧ g'.bo = g.bo ∧ g'.tags = g.tags ∧ g.re ≤ g'.re ∧ (∀ o, HasB g o → HasB g' o) ∧
-          (∀ o, o ≠ o0 → o ≠ o1 → o ≠ tgt → HoonMap.get g'.blocks o = HoonMap.get g.blocks o) ∧
-          (∀ x, Into g x → Into g' x) ∧ ReachK g g' ∧ OldF g g' ∧ (BG g → BG g') := by
-    intro m0 m1 hm0 hm1
-    refine Ret.bind ((sectFold_ret rid true m0 _ _ g).spec fun _ _ e =>
-      And.intro (sectFold_grow _ _ _ _ _ e) (sectFold_lt _ _ _ _ _ e)) fun acc1 g1 r1 => ?_
-    refine Ret.bind ((sectFold_ret rid false m1 _ acc1 g1).spec fun _ _ e =>
-      And.intro (sectFold_grow _ _ _ _ _ e) (sectFold_lt _ _ _ _ _ e)) fun acc2 g2 r2 => ?_
-    have r := r1.1.trans r2.1
-    obtain ⟨k1, x1, y1, z1⟩ := r1.2.1
-    obtain ⟨k2, x2, y2, z2⟩ := r2.2.1
-    -- (track W28) the accumulator's registers and `cond`'s new sources are below `re`
-    have A2 : ArgC g0 → AccLt g2.re acc2 ∧ CondUp g g2 := fun a0 => by
-      have hg := u0.arg a0
-      obtain ⟨a1, c1, l1⟩ := r1.2.2 (hm0 a0) ⟨fun _ _ e => by simp [HoonMap.get_empty] at e,
-        fun x hx => hg.1 o0 b0 t0 x e0 (by rw [f0]; simp [finJumps]) hx,
-        fun x hx => hg.1 o1 b1 t1 x e1 (by rw [f1]; simp [finJumps]) hx⟩
-      obtain ⟨a2, c2, l2⟩ := r2.2.2 (fun k v e => Nat.lt_of_lt_of_le (hm1 a0 k v e) l1) a1
-      exact ⟨a2, c1.trans c2 l2⟩
-    have x1' : acc1.2.1.length = t0.args.length + k1 := x1
-    have y1' : acc1.2.2.1.length = t1.args.length + k1 := y1
-    have z1' : acc1.2.2.2.length = bt.par.length + k1 := z1
-    have ga0 : acc2.2.1.length = t0.args.length + (k1 + k2) := by omega
-    have ga1 : acc2.2.2.1.length = t1.args.length + (k1 + k2) := by omega
-    have gp : acc2.2.2.2.length = bt.par.length + (k1 + k2) := by omega
-    -- the join has parameters after the thread if it had, or if an end has new arguments
-    have parK : bt.par ≠ [] → acc2.2.2.2 ≠ [] := fun hp en => hp (List.eq_nil_of_length_eq_zero (by
-      rw [en, List.length_nil] at gp; omega))
-    have argK : ∀ (t : Jmp) (args : List (Option Nat)), args.length = t.args.length + (k1 + k2) → args ≠ [] →
-        (t.args ≠ [] → bt.par ≠ []) → acc2.2.2.2 ≠ [] := fun t args la hne hold en => by
-      by_cases ht : t.args = []
-      · rw [ht, List.length_nil] at la
-        rw [en, List.length_nil] at gp
-        exact hne (List.eq_nil_of_length_eq_zero (by omega))
-      · exact parK (hold ht) en
-    have et2 : HoonMap.get g2.blocks tgt = some bt := by rw [r.1]; exact et
-    have nt2 : ¬ HasT g2 tgt := by unfold HasT at nt ⊢; rw [r.2.1]; exact nt
-    refine Ret.bind (jabBlock_ret et2 rfl) fun _ g3 e3 => ?_
-    have T3 : ∀ b, HoonMap.get g2.blocks tgt = some b → ∀ j ∈ finTs b.fin,
-        ∃ j' ∈ finTs ({ bt with par := acc2.2.2.2 } : Blob).fin, j'.there = j.there := fun b eb j hj => by
-      rw [et2] at eb; cases eb; exact ⟨j, hj, rfl⟩
-    have J3 : ∀ b, HoonMap.get g2.blocks tgt = some b → ∀ j ∈ finJumps b.fin,
-        ∃ j' ∈ finJumps ({ bt with par := acc2.2.2.2 } : Blob).fin, j'.there = j.there := fun b eb j hj => by
-      rw [et2] at eb; cases eb; exact ⟨j, hj, rfl⟩
-    have S3 : ∀ b, HoonMap.get g2.blocks tgt = some b → ∀ j' ∈ finJumps ({ bt with par := acc2.2.2.2 } : Blob).fin,
-        ∃ j ∈ finJumps b.fin, j.there = j'.there := fun b eb j hj => by
-      rw [et2] at eb; cases eb; exact ⟨j, hj, rfl⟩
-    have hg3 : BG g2 → BG { g2 with blocks := HoonMap.put g2.blocks tgt { bt with par := acc2.2.2.2 } } :=
-      fun h => h.put_blk et2 parK (h.blk _ _ et2).2.2
-    have u3 : Up g0 g3 := by
-      rw [e3]
-      have sub : ∀ y, Byp (HoonMap.put g2.blocks tgt { bt with par := acc2.2.2.2 }) tgt y → Byp g2.blocks tgt y :=
-        fun y hy => by
-          obtain ⟨hp, hb, j, fj, hj⟩ := byp_get (b := { bt with par := acc2.2.2.2 }) hy
-            (by simp only [HoonMap.get_put, if_true])
-          exact hj ▸ byp_of et2 (Classical.byContradiction fun hn => parK hn hp) hb fj
-      exact Up.putSince (OnlyRC.upSince u0 r fun a0 => (A2 a0).2) ct (by rw [r.2.2.1]; exact lt)
-        (fun ⟨b, eb, nf⟩ => by rw [et2] at eb; cases eb; exact nf)
-        hg3 (fun _ => gx_put sub) T3
-        (fun a0 j hj x hx => Nat.lt_of_lt_of_le ((u0.arg a0).1 tgt bt j x et hj hx) r.2.2.2.2) J3 S3
-    have k3 : ReachK g g3 := by
-      rw [e3]
-      exact (ReachK.of_below (Nat.le_of_eq r.2.2.1.symm) fun x _ => by rw [r.1]).trans
-        (reachK_put_same (by rw [r.2.2.1]; exact lt) J3)
-    have i3 : ∀ x, Into g x → Into g3 x := fun x h => by
-      rw [e3]
-      refine into_put_same (by rw [r.2.2.1]; exact lt) T3 x ?_
-      obtain ⟨k, b, hk, eb, rest⟩ := h
-      exact ⟨k, b, by rw [r.2.2.1]; exact hk, by rw [r.1]; exact eb, rest⟩
-    have et3 : HoonMap.get g3.blocks tgt = some { bt with par := acc2.2.2.2 } := by
-      rw [e3]; simp only [HoonMap.get_put, if_true]
-    -- an end with arguments met the join with parameters before the thread
-    have old : ∀ {gx : Gen Map} {o : Nat} {b : Blob} {t : Jmp}, BG gx → HoonMap.get gx.blocks o = some b →
-        b.fin = Termin.hop t → t.there = tgt → (∀ p, HoonMap.get gx.blocks tgt = some p → p.par ≠ [] → acc2.2.2.2 ≠ []) →
-        t.args ≠ [] → acc2.2.2.2 ≠ [] := fun {gx o b t} h eb fb ht hp hne => by
-      obtain ⟨-, -, ja⟩ := (h.blk o b eb).2.2.2 t (by rw [fb]; simp [finTs, finJumps])
-      obtain ⟨p, ep, pp⟩ := ja hne
-      rw [ht] at ep
-      exact hp p ep pp
-    have e03 : HoonMap.get g3.blocks o0 = some b0 := by
-      rw [e3]; simp only [HoonMap.get_put, if_neg n0t]; rw [r.1]; exact e0
-    have e13 : HoonMap.get g3.blocks o1 = some b1 := by
-      rw [e3]; simp only [HoonMap.get_put, if_neg n1t]; rw [r.1]; exact e1
-    have bo3 : g3.bo = g.bo := by rw [e3]; exact r.2.2.1
-    refine Ret.bind (jabBlock_ret (b' := { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) e03
-      (by unfold lensHop; rw [f0])) fun _ g4 e4 => ?_
-    have T4 : ∀ b, HoonMap.get g3.blocks o0 = some b → ∀ j ∈ finTs b.fin,
-        ∃ j' ∈ finTs ({ b0 with fin := Termin.hop { t0 with args := acc2.2.1 } } : Blob).fin, j'.there = j.there :=
-      fun b eb j hj => by
-        rw [e03] at eb; cases eb; rw [f0] at hj
-        simp only [finTs, finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
-    have J4 : ∀ b, HoonMap.get g3.blocks o0 = some b → ∀ j ∈ finJumps b.fin,
-        ∃ j' ∈ finJumps ({ b0 with fin := Termin.hop { t0 with args := acc2.2.1 } } : Blob).fin, j'.there = j.there :=
-      fun b eb j hj => by
-        rw [e03] at eb; cases eb; rw [f0] at hj
-        simp only [finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
-    have S4 : ∀ b, HoonMap.get g3.blocks o0 = some b →
-        ∀ j' ∈ finJumps ({ b0 with fin := Termin.hop { t0 with args := acc2.2.1 } } : Blob).fin,
-        ∃ j ∈ finJumps b.fin, j.there = j'.there := fun b eb j hj => by
-      rw [e03] at eb; cases eb
-      simp only [finJumps, List.mem_singleton] at hj; subst hj
-      exact ⟨t0, by rw [f0]; simp [finJumps], rfl⟩
-    have hg4 : BG g3 → BG { g3 with blocks := HoonMap.put g3.blocks o0 { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } } } :=
-      fun h => h.put_args e03 f0 fun hne => by
-          rw [h0]
-          refine ⟨_, et3, ?_⟩
-          by_cases ht : t0.args = []
-          · exact argK t0 _ ga0 hne (fun x => absurd ht x)
-          · exact old h e03 f0 h0 (fun p ep pp => by rw [et3] at ep; cases ep; exact pp) ht
-    have u4 : Up g0 g4 := by
-      rw [e4]
-      have sub : ∀ y, Byp (HoonMap.put g3.blocks o0 { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) o0 y →
-          Byp g3.blocks o0 y := fun y hy => by
-        obtain ⟨hp, hb, j, fj, hj⟩ := byp_get (b := { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) hy
-          (by simp only [HoonMap.get_put, if_true])
-        cases fj
-        exact hj ▸ (byp_of e03 hp hb f0 : Byp g3.blocks o0 t0.there)
-      exact Up.putSince u3 c0 (by rw [bo3]; exact l0)
-        (fun ⟨b, eb, nf⟩ => by rw [e03] at eb; cases eb; exact absurd f0 (nf t0))
-        hg4 (fun _ => gx_put sub) T4
-        (fun a0 j hj x hx => by
-          have ej : j = { t0 with args := acc2.2.1 } := by simpa [finJumps] using hj
-          subst ej; rw [e3]; exact (A2 a0).1.2.1 x hx) J4 S4
-    have et4 : HoonMap.get g4.blocks tgt = some { bt with par := acc2.2.2.2 } := by
-      rw [e4]; simp only [HoonMap.get_put, if_neg (Ne.symm n0t)]; exact et3
-    have e14 : HoonMap.get g4.blocks o1 = some b1 := by
-      rw [e4]; simp only [HoonMap.get_put, if_neg n01.symm]; exact e13
-    have bo4 : g4.bo = g.bo := by rw [e4]; exact bo3
-    refine (jabBlock_ret (b' := { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) e14
-      (by unfold lensHop; rw [f1])).mono fun _ g5 e5 => ?_
-    have T5 : ∀ b, HoonMap.get g4.blocks o1 = some b → ∀ j ∈ finTs b.fin,
-        ∃ j' ∈ finTs ({ b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } } : Blob).fin, j'.there = j.there :=
-      fun b eb j hj => by
-        rw [e14] at eb; cases eb; rw [f1] at hj
-        simp only [finTs, finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
-    have J5 : ∀ b, HoonMap.get g4.blocks o1 = some b → ∀ j ∈ finJumps b.fin,
-        ∃ j' ∈ finJumps ({ b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } } : Blob).fin, j'.there = j.there :=
-      fun b eb j hj => by
-        rw [e14] at eb; cases eb; rw [f1] at hj
-        simp only [finJumps, List.mem_singleton] at hj ⊢; subst hj; exact ⟨_, rfl, rfl⟩
-    have S5 : ∀ b, HoonMap.get g4.blocks o1 = some b →
-        ∀ j' ∈ finJumps ({ b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } } : Blob).fin,
-        ∃ j ∈ finJumps b.fin, j.there = j'.there := fun b eb j hj => by
-      rw [e14] at eb; cases eb
-      simp only [finJumps, List.mem_singleton] at hj; subst hj
-      exact ⟨t1, by rw [f1]; simp [finJumps], rfl⟩
-    have hg5 : BG g4 → BG { g4 with blocks := HoonMap.put g4.blocks o1 { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } } } :=
-      fun h => h.put_args e14 f1 fun hne => by
-          rw [h1]
-          refine ⟨_, et4, ?_⟩
-          by_cases ht : t1.args = []
-          · exact argK t1 _ ga1 hne (fun x => absurd ht x)
-          · exact old h e14 f1 h1 (fun p ep pp => by rw [et4] at ep; cases ep; exact pp) ht
-    have u5 : Up g0 g5 := by
-      rw [e5]
-      have sub : ∀ y, Byp (HoonMap.put g4.blocks o1 { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) o1 y →
-          Byp g4.blocks o1 y := fun y hy => by
-        obtain ⟨hp, hb, j, fj, hj⟩ := byp_get (b := { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) hy
-          (by simp only [HoonMap.get_put, if_true])
-        cases fj
-        exact hj ▸ (byp_of e14 hp hb f1 : Byp g4.blocks o1 t1.there)
-      exact Up.putSince u4 c1 (by rw [bo4]; exact l1)
-        (fun ⟨b, eb, nf⟩ => by rw [e14] at eb; cases eb; exact absurd f1 (nf t1))
-        hg5 (fun _ => gx_put sub) T5
-        (fun a0 j hj x hx => by
-          have ej : j = { t1 with args := acc2.2.2.1 } := by simpa [finJumps] using hj
-          subst ej; rw [e4, e3]; exact (A2 a0).1.2.2 x hx) J5 S5
-    have i5 : ∀ x, Into g x → Into g5 x := fun x h => by
-      rw [e5]; refine into_put_same (by rw [bo4]; exact l1) T5 x ?_
-      rw [e4]; exact into_put_same (by rw [bo3]; exact l0) T4 x (i3 x h)
-    refine ⟨u5, by rw [e5]; exact bo4, by rw [e5, e4, e3]; exact r.2.1, by rw [e5, e4, e3]; exact r.2.2.2.2,
-      fun o h => ?_, fun o k0 k1 kt => ?_, i5, ?_, ?_, fun hb => ?_⟩
-    · rw [e5]; refine hasB_put ?_
-      rw [e4]; refine hasB_put ?_
-      rw [e3]; refine hasB_put ?_
-      unfold HasB at h ⊢; rw [r.1]; exact h
-    · rw [e5]; simp only [HoonMap.get_put, if_neg k1]
-      rw [e4]; simp only [HoonMap.get_put, if_neg k0]
-      rw [e3]; simp only [HoonMap.get_put, if_neg kt]
-      rw [r.1]
-    · have k4 : ReachK g g4 := by rw [e4]; exact k3.trans (reachK_put_same (by rw [bo3]; exact l0) J4)
-      rw [e5]; exact k4.trans (reachK_put_same (by rw [bo4]; exact l1) J5)
-    · have o3 : OldF g g3 := by
-        rw [e3]
-        exact (OldF.of_below (Nat.le_of_eq r.2.2.1.symm) fun x _ => by rw [r.1]).trans (oldF_put S3)
-          (Nat.le_of_eq r.2.2.1.symm)
-      have o4 : OldF g g4 := by
-        rw [e4]; exact o3.trans (oldF_put S4) (by rw [e3]; exact Nat.le_of_eq r.2.2.1.symm)
-      rw [e5]; exact o4.trans (oldF_put S5) (by rw [e4, e3]; exact Nat.le_of_eq r.2.2.1.symm)
-    · have b3 : BG g3 := by rw [e3]; exact hg3 (BG.congr r.1 r.2.2.1 hb)
-      have b4 : BG g4 := by rw [e4]; exact hg4 b3
-      rw [e5]; exact hg5 b4
-  obtain ⟨x, g', ek, hk⟩ := key (difM g.cond cW) (difM cW cB) (fun a0 k v e => (u0.arg a0).2 k v (difM_sub _ _ e))
-    (fun a0 k v e => hW a0 k v (difM_sub _ _ e))
-  refine ⟨x, g', ?_, hk⟩
-  unfold sectThread
-  simp only [e0, e1, Option.bind_some, f0, f1, h0, h1, ne_eq, not_true_eq_false, if_false, et]
-  exact ek
+  obtain ⟨g', ths, ee, d⟩ := sectThread_total (rid := rid) (cB := cB) (cW := cW) e0 f0 e1 f1 h1 et
+  refine ⟨(), g', ee, ?_⟩
+  have hre : g.re ≤ g'.re := by rw [d.re]; omega
+  have hbo : g'.bo = g.bo := d.bo
+  have hasB : ∀ o, HasB g o → HasB g' o := fun o h => by
+    obtain ⟨b, e⟩ := Option.isSome_iff_exists.mp h
+    obtain ⟨b', e'⟩ := d.fwd e
+    unfold HasB; rw [e']; rfl
+  -- every block keeps its jump targets
+  have J : ∀ k b b', HoonMap.get g.blocks k = some b → HoonMap.get g'.blocks k = some b' →
+      (∀ j ∈ finJumps b.fin, ∃ j' ∈ finJumps b'.fin, j'.there = j.there) ∧
+      (∀ j' ∈ finJumps b'.fin, ∃ j ∈ finJumps b.fin, j.there = j'.there) ∧
+      ∀ j ∈ finTs b.fin, ∃ j' ∈ finTs b'.fin, j'.there = j.there := fun k b b' e e' => by
+    rcases (d.fin e e').2.2 with ⟨-, -, f⟩ | ⟨y, t, -, ft, tt, f⟩
+    · rw [f]; exact ⟨fun j hj => ⟨j, hj, rfl⟩, fun j hj => ⟨j, hj, rfl⟩, fun j hj => ⟨j, hj, rfl⟩⟩
+    · rw [f, ft]; simp [finJumps, finTs, tt]
+  have hin : ∀ x, Into g x → Into g' x := fun x ⟨k, b, hk, e, j, hj, hx⟩ => by
+    obtain ⟨b', e'⟩ := d.fwd e
+    obtain ⟨j', hj', t'⟩ := (J k b b' e e').2.2 j hj
+    exact ⟨k, b', by rw [hbo]; exact hk, e', j', hj', t'.trans hx⟩
+  have hrk : ReachK g g' := ReachK.of_tgt (Nat.le_of_eq hbo.symm) fun x b _ e => by
+    obtain ⟨b', e'⟩ := d.fwd e
+    exact ⟨b', e', (J x b b' e e').1⟩
+  have hof : OldF g g' := OldF.of_tgt (Nat.le_of_eq hbo.symm) fun x b _ e => by
+    obtain ⟨b', e'⟩ := d.fwd e
+    exact ⟨b', e', (J x b b' e e').2.1⟩
+  -- the block graph: an end's new arguments go to the join, which has parameters then
+  have hg : BG g → BG g' := fun hb => hb.step (Nat.le_of_eq hbo.symm)
+    (fun t b e p => by
+      obtain ⟨b', e'⟩ := d.fwd e
+      refine ⟨b', e', ?_⟩
+      rw [(d.fin e e').2.1]
+      exact fun h => p (List.append_eq_nil_iff.mp h).2)
+    (fun o b' e' => by
+      obtain ⟨b, e⟩ := d.bwd e'
+      rcases (d.fin e e').2.2 with ⟨-, -, f⟩ | ⟨y, t, -, ft, tt, f⟩
+      · exact Or.inl ⟨b, e, f⟩
+      · obtain ⟨o1', o2', -, hj⟩ := hb.blk o b e
+        obtain ⟨j1, j2, ja⟩ := hj t (by rw [ft]; simp [finTs, finJumps])
+        refine Or.inr ⟨o1', by rw [hbo]; exact o2', by rw [f]; rfl, fun j hj' => ?_⟩
+        rw [f] at hj'
+        simp only [finTs, finJumps, List.mem_singleton] at hj'
+        subst hj'
+        refine ⟨by rw [← tt]; exact j1, by rw [hbo, ← tt]; exact j2, fun hne => ?_⟩
+        obtain ⟨bt', ebt⟩ := d.fwd et
+        refine ⟨bt', ebt, ?_⟩
+        rw [(d.fin et ebt).2.1, if_pos rfl]
+        intro hn
+        obtain ⟨n1, n2⟩ := List.append_eq_nil_iff.mp hn
+        have e0 : ths = [] := by simpa [thTns] using n1
+        subst e0
+        obtain ⟨b2, e2, p2⟩ := ja (by simpa [thX] using hne)
+        rw [tt, et] at e2
+        cases e2
+        exact p2 n2)
+  -- every argument and every source of `cond` below `re`
+  have harg : ArgC g0 → ArgC g' := fun a0 => by
+    have src : ∀ y df, SectSrc g.cond rid cB cW y df → df < g.re := fun y df ⟨k, tag, ek, _⟩ => by
+      cases y
+      · exact hW a0 k _ (difM_some (by simpa using ek)).1
+      · exact (u0.arg a0).2 k _ (difM_some (by simpa using ek)).1
+    refine (u0.arg a0).step hre (fun y b' e' => ?_) fun k v e => ?_
+    · obtain ⟨b, e⟩ := d.bwd e'
+      rcases (d.fin e e').2.2 with ⟨-, -, f⟩ | ⟨z, t, -, ft, -, f⟩
+      · exact Or.inl ⟨b, e, f⟩
+      · refine Or.inr fun j hj r hr => ?_
+        rw [f] at hj
+        simp only [finJumps, List.mem_singleton] at hj
+        subst hj
+        rcases List.mem_append.mp hr with hr | hr
+        · obtain ⟨t', ht', e1, e2⟩ := mem_thX hr
+          exact Nat.lt_of_lt_of_le (e1 ▸ src _ _ (e2 ▸ d.src t' ht')) hre
+        · exact Nat.lt_of_lt_of_le ((u0.arg a0).1 y b t r e (by rw [ft]; simp [finJumps]) hr) hre
+    · rcases d.cond k with h | ⟨tag, t, ht, -, h⟩
+      · exact Or.inl (h ▸ e)
+      · rw [h] at e
+        cases e
+        exact Or.inr (d.tn_rng ht).2
+  have hx : BG g → GX g → GX g' := fun _ hx => gx_sub hbo (fun x y ⟨j, ej, hj⟩ => by
+      obtain ⟨b, e⟩ := d.bwd ej
+      obtain ⟨bd, pa, f⟩ := d.fin e ej
+      rcases b with ⟨p, bd', fn⟩
+      simp only [List.nil_eq_append_iff] at pa
+      subst bd
+      rw [pa.2] at e
+      rcases f with ⟨-, -, f⟩ | ⟨z, t, -, ft, tt, f⟩
+      · exact ⟨j, by rw [e]; simp only at f; rw [← f], hj⟩
+      · simp only at ft f
+        subst ft
+        cases f
+        exact ⟨t, e, tt.trans hj⟩) hasB hx
+  refine ⟨Up.step u0 (Nat.le_refl _) d.drop hre (Nat.le_of_eq hbo.symm) hasB
+    (fun o ho => d.get_other (by omega) (by omega) (by omega))
+    (fun o h => Or.inl (by
+      obtain ⟨b', e'⟩ := Option.isSome_iff_exists.mp h
+      obtain ⟨b, e⟩ := d.bwd e'
+      unfold HasB; rw [e]; rfl))
+    (fun o h => by unfold HasT at h ⊢; rw [d.tags]; exact h)
+    (fun o h => Or.inl (by unfold HasT at h ⊢; rw [d.tags] at h; exact h))
+    (fun o _ ⟨b, e, nh⟩ => by
+      obtain ⟨b', e'⟩ := d.fwd e
+      rcases (d.fin e e').2.2 with ⟨-, -, f⟩ | ⟨y, t, -, ft, -⟩
+      · exact ⟨b', e', by rw [f]; exact nh⟩
+      · exact absurd ft (nh t))
+    hg hx hin harg hrk (fun _ _ => hof), hbo, d.tags, hre, hasB, fun o a b c => d.get_other c a b, hin, hrk, hof,
+    hg⟩
 
 /-- **`+sect` returns** the fork of the two branches' needs at two new labels, when the two ends
 are untagged blocks that hop to one untagged block.  Track W19: the ends and the join are made since
