@@ -30,7 +30,8 @@ the copy meets `RunOKLB` under the tree's result (`LOKS.run` and
 * `treeX_run`, `runR_tailP`, `tailR_doneF`: `DoneOK` of the run over any run `R` whose `%2` is
   `callLM env true` of its parts (`runLCH env snd true` too), `p` meeting `LOKSFR`;
   `runLCM_tailP`, `tailP_done` their instances at `runLCM env true` (through `LOKSM`,
-  `LOKS.toM`: `LOKS` of a nomm with no direct call is `LOKSM`).
+  `LOKS.toM`: `LOKS` of a nomm with no direct call is `LOKSM`, an instance of
+  `LOKS.toR` at any run that is `runLC env` on the nomm).
 * `finishLUCM_contractTailP`, `finishLUCM_bellContractTailP`: both halves
   of the contract on the real whole-subject code.
 * `consTail_contract`: the instance `[2 [[0 a] [0 b']] [1 k] b]`.
@@ -453,13 +454,21 @@ abbrev LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Pr
     Prop :=
   LOKSR (S := S) (Map := Map) x lib N (runLCM env true) P f nm
 
+/-- **`LOKS` is `LOKSR` at any run that is `runLC env` on the nomm.** -/
+theorem LOKS.toR {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
+    {R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)}
+    (H : LOKS (S := S) (Map := Map) x lib N env P f nm)
+    (hR : ∀ sup goal region, R sup nm goal region = runLC env sup nm goal region) :
+    LOKSR (S := S) (Map := Map) x lib N R P f nm :=
+  ⟨fun hc hr => H.clean hc (by rwa [hR] at hr),
+   fun hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
+    H.run hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce (by rwa [hR] at hr)⟩
+
 /-- **`LOKS` of a nomm with no direct call is `LOKSM`** (`runLCM_true`). -/
 theorem LOKS.toM {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
     (H : LOKS (S := S) (Map := Map) x lib N env P f nm) (hd : nm.noDirect = true) :
     LOKSM (S := S) (Map := Map) x lib N env P f nm :=
-  ⟨fun hc hr => H.clean hc (by rwa [runLCM_true env hd] at hr),
-   fun hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    H.run hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce (by rwa [runLCM_true env hd] at hr)⟩
+  H.toR (runLCM_true env hd)
 
 /-- **The direct call `[2 p q b]` under `%done` meets `DoneOK`** (so
 `RunOKGB`), from any state of a compile: `p` meets `LOKSFR` at `R`, `q` is skipped and returns the callee's formula (and nothing
