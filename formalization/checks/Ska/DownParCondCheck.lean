@@ -30,7 +30,7 @@ a goal `%next` through `sixH`, a copy of `sixNextLCS` / `sixNextForkCS` / `sixNe
   definition defined in a block the sub-run made that no target of the goal reaches; `512` nor any
   entry of the goal's tree;
 * `8192` .. `8388608` (aim 3, at every `+insert-hop`, through `forkLH`): the region facts of
-  `Raw.downParV_insertHop` (`Ska/DownParVHop.lean`), see `ihB`.
+  C4's `downParV_insertHop` (deleted by track M34: `fs_forkL` reads `+fork`'s exact spec), see `ihB`.
 `hm = 0` is the guard that the copy computes what `runLCS2` computes.
 
 **Result** (the guards at the end): `CondSite`, `SectCondOK`, the coordinator's reading and the

@@ -210,7 +210,7 @@ theorem di_softBondAt {Γ : Type} (nex : NextL S) (R : List (Lazy S)) (γ : Γ) 
 /-- **`hsoftBond` of `kuStepsGS_of` at `DI`**: `+soft-bond`'s three fresh hops pass nothing; the old top's
 root (its sure need) moves to the bond entry `o`, which reaches the old target through `l`; the riders'
 roots and the moved entry's req needs move to `h`, which no jump reaches yet; the moved entry's head `h`
-hops to its key `o`; old entries keep their paths (`rpres_put`). -/
+hops to its key `o`; old entries keep their paths (`rpres_of`). -/
 theorem di_softBond {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (hn : NoA nex.th) (s : GenSf Map) (x : NextL S) (s' : GenSf Map)
     (e : Comp.softBond nex region s = some (x, s')) (D : DI ((nex.goal, R, γ) :: Gs) s) :
