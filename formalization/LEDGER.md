@@ -1935,6 +1935,15 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- `+collapse-lazy-atom`'S SPEC IN THE COND FAMILY; THE SOFT SPEC MEASURED (track M43, 2026-12-09 evening, Opus,
+  continues M39; `reports-2026-12-09b/track-M43.md`; 2fe047b3).  No statement changed (`collapseL_open` `same`).
+  `collapseL_open` (`CondFamCol`) read off `collapse_spec` (68 -> 53); its helpers `colSrc_spec`, `colOps_spec`,
+  `colGate_spec`, `colWalk_spec` and their last users' helpers `walkList_prepD`, `walkLazy_prepD` deleted (252 -> 53,
+  ratio 0.21, under the deslop bar of a third); no `CondFam*` opener of the helper is left.  The soft spec of
+  `collapseLazyAtomLS` (`ColWalkS`: the plain records plus the growth of `req`, `colReq`) is proved with no premise in
+  scratch (330 lines) but NOT landed: beside the plain spec it does not pay (def-first ratio 0.42 to 0.46); the
+  `DFNeu` tail of `dfGS_collapse` and the `kcs` run facts do not move.  `raw_collapse` cannot read blocks pointwise
+  (`XOK` has no extensionality law).  Helper net from `3ac3a931`: -254 (M33 +91, M39 -135, M43 -210).
 - THE HINT AND DIRECT TREES AT THE MODEL; `TInvA` OVER THE AVAILABILITY PREDICATE (track M40, 2026-12-09 evening, Opus,
   M36's leftovers; `reports-2026-12-09b/track-M40.md`; 581a0419).  The H copies were not needed: track C's
   constructors over any model (`XMd`) carry the hint inductions at `lcModMH env`, glued by the five-line `kindWU`;
