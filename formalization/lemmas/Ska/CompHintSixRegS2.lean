@@ -240,7 +240,7 @@ theorem call_tagCS {env : CallEnv} {sup : Option Nomm} {q : Nomm} {b : Bell} {bN
     TagCS region g0 g1 ∧ entries nx.laz = [] ∧ RegLike nx.laz.sure ∧ nx.th.args = [] := by
   have hp' : (env.pure b && noneEquivalentL (ofSure (lazyReg rg) : Lazy S)) = false := by rw [hpure]; rfl
   obtain ⟨E, R⟩ := directZ_shape hring hned hq hpure h
-  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, hm, hp, hc⟩ := runLCH_cal hring hned hq hp' h
+  obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, ha, hk, hm, hp, hc⟩ := runR_cal (fun _ _ _ _ _ _ => rfl) hring hned hq hp' h
   obtain ⟨rfl, rfl⟩ := runLCH_n0_one hp
   have SA : TagCS region g0 gA :=
     TagCS.of_k (kt_needOrdAllocRegsH _) (kc_needOrdAllocRegs _) (kd_needOrdAllocRegsH _) ha

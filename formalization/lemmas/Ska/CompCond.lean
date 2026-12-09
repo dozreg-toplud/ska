@@ -1,5 +1,6 @@
 import lemmas.Ska.CompLazyFinal
 import lemmas.Ska.ArmWalkPost
+import lemmas.Ska.Trip
 
 /-!
 # No proxy register in the fork-free model
@@ -28,27 +29,23 @@ structure KC {α : Type} (m : CM Map α) : Prop where
 
 namespace KC
 
-theorem pure' {α : Type} (a : α) : KC (pure a : CM Map α) := by
-  constructor; intro g x g' h; cases h; rfl
+/-- **`KC` is the relation instance of `Raw.Trip` at `cond` kept** (track M46), so its combinator laws are
+`Trip`'s.  It stays a structure: files of other tracks build it with `⟨..⟩` and `constructor`. -/
+theorem iff_trip {α : Type} {m : CM Map α} : KC m ↔
+    Raw.Trip id (fun _ => True) (fun g g' : Gen Map => g'.cond = g.cond) (fun _ => True) m (fun _ _ => True) :=
+  ⟨fun h => Raw.Trip.ofRel h.keep, fun h => ⟨Raw.Trip.rel h⟩⟩
+
+theorem pure' {α : Type} (a : α) : KC (pure a : CM Map α) := iff_trip.2 (Raw.Trip.pure' (fun _ => rfl) fun _ _ => trivial)
 
 theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KC m) (hf : ∀ a, KC (f a)) :
-    KC (m >>= f) := by
-  constructor
-  intro g x g' h
-  rw [bind_apply] at h
-  obtain ⟨⟨a, g1⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ((hf a).keep g1 x g' h2).trans (hm.keep g a g1 h1)
+    KC (m >>= f) := iff_trip.2 (Raw.Trip.bind' (fun _ _ _ a b => b.trans a) (iff_trip.1 hm) fun a => iff_trip.1 (hf a))
 
-theorem fail {α : Type} : KC (fun _ => Option.none : CM Map α) := by
-  constructor; intro g x g' h; cases h
+theorem fail {α : Type} : KC (fun _ => Option.none : CM Map α) := iff_trip.2 Raw.Trip.fail
 
 theorem crash {α : Type} : KC (crashM : CM Map α) := fail
 
 theorem ite' {α : Type} (c : Prop) [Decidable c] {a b : CM Map α} (ha : KC a) (hb : KC b) :
-    KC (if c then a else b) := by
-  split
-  · exact ha
-  · exact hb
+    KC (if c then a else b) := iff_trip.2 (Raw.Trip.ite' c (iff_trip.1 ha) (iff_trip.1 hb))
 
 theorem re' : KC (re : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
 theorem oo' : KC (oo : CM Map Nat) := by constructor; intro g x g' h; cases h; rfl
@@ -72,15 +69,11 @@ theorem addOps' (o : Nat) (ops : List Pole) : KC (addOps o ops : CM Map Unit) :=
   · cases h; rfl
   · obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
 
-theorem liftO' {α : Type} (x : Option α) : KC (liftO x : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem liftO' {α : Type} (x : Option α) : KC (liftO x : CM Map α) :=
+  iff_trip.2 (Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl)
 
-theorem lift' {α : Type} (x : Option α) : KC ((fun g => x.map fun a => (a, g)) : CM Map α) := by
-  constructor
-  intro g a g' h
-  obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl
+theorem lift' {α : Type} (x : Option α) : KC ((fun g => x.map fun a => (a, g)) : CM Map α) :=
+  iff_trip.2 (Raw.Trip.ofSame (fun _ => rfl) fun g a g' h => by obtain ⟨b, _, e⟩ := Option.map_eq_some_iff.mp h; cases e; rfl)
 
 /-- A fold of steps that keep `cond`. -/
 theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KC acc → KC (f acc b)) :

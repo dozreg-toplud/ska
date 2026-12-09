@@ -25,9 +25,10 @@ are handed the agreement at every trace, as the top gives it
 * `FrameOK`: the frame part as a relation of its own (the code from the
   prologue, `toke` holding `v`, to the goal, against `+mink` of `q` at the
   trace `(tag, v) :: tm`), `frameOK_done` from `q`'s `RunOKGB` with the bond.
-* `n11dKept_done`: **`RunOKGBT` of a kept dynamic `stopTag` hint under
-  `%done`**, the clue with `LOKSFH` and `NoBondH`, the formula with
-  `LOKSFH`, `NoBondH` and `+sound` of `%this`.
+* `DoneOKT` (`DoneOK` with `RunOKGBT`); `n11dKept_doneOK`: **`DoneOKT` of
+  a kept dynamic `stopTag` hint under `%done`**, the clue with `LOKSFH` and
+  `NoBondH`, the formula with `LOKSFH`, `NoBondH` and `+sound` of `%this`;
+  `n11dKept_done` its `run` (`RunOKGBT`).
 * `finishLUCH_contractN11dKept`, `finishLUCH_contractN11dKeptHU`: both
   halves of the contract at the top, traces included.
 -/
@@ -263,7 +264,17 @@ theorem badC_lazyReg {r : Nat} {th : Jmp} {tm : Trace} {x : Tone} (h : BadC (CGo
 theorem growU_re (g : Gen Map) (r : Nat) : GrowU g { g with re := r } :=
   ⟨Nat.le_refl _, rfl, fun _ b _ hb => ⟨b, hb, rfl, rfl⟩, fun _ b hb => Or.inl ⟨b, hb, rfl, rfl⟩⟩
 
-/-- **`RunOKGBT` of a kept dynamic `stopTag` hint under `%done`** (`%spot`,
+/-- **`DoneOK` with `RunOKGBT`**: what a run under `%done` gives a later
+run under its result (`CompCallTreeTop.lean`), the run handed the
+agreement at every trace. -/
+structure DoneOKT (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (g0 g1 : Gen Map) (nex : NextL S) : Prop where
+  run : RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex
+  nent : nex.th.there ∉ (entries nex.laz).map Prod.fst
+  flat : Flat nex.laz
+  clean : Clean nex.laz.sure.ned
+  eclean : ∀ e ∈ entries nex.laz, Clean e.2.sure.ned
+
+/-- **`DoneOKT` of a kept dynamic `stopTag` hint under `%done`** (`%spot`,
 `%hunk`, `%hand`, `%lose`, `%mean` with a safe clue): the clue `h` and the
 formula `q` with `LOKSFH` (every member of `CallTreeHU`) and `NoBondH`, and
 `+sound` of `%this` for `q` (so `+past-if` emits nothing).  The trace: the
@@ -271,7 +282,7 @@ clue's code runs at the entry trace (a crash there carries no frame, as
 `+mink`'s clue); the prologue pushes `(tag, v)` and the formula's code, the
 fill of its bond first, runs at `(tag, v) :: t` against `+mink`'s formula
 at `(tag, v) :: tm` (`FrameRel.same`); the epilogue pops (`frameOK_goes`). -/
-theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fh fq : Noun} {h q : Nomm}
+theorem n11dKept_doneOK {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fh fq : Noun} {h q : Nomm}
     (Hq : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fq q) (hcq : sixCount q ≤ 255)
     (hnq : NoBondH (S := S) (Map := Map) snd env q) (hsnd : snd q NeedOrd.this = true)
     (Hh : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fh h) (hch : sixCount h ≤ 255)
@@ -280,7 +291,7 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
     (hr : runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 = some (nex, g1)) :
-    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex := by
+    DoneOKT lib N P (n3 (A 11) (C (A tag) fh) fq) g0 g1 nex := by
   obtain ⟨nq, gc, nh, gh, h3, hta, h6, h7⟩ := runLCH_n11d_kept_done hs hsnd hr
   have e0 : ∀ r, entries (ofSure (lazyReg r : Sure S)) = [] := fun r => entries_ofSure _
   -- the state after `don`, `toke` and the epilogue
@@ -439,6 +450,11 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
       obtain ⟨A, B, th', a1, a2, a3⟩ := ag.2 e (by rw [hent']; rw [hent] at he; exact he)
       have l2 := (RG.labs e he).2.1
       exact ⟨A, B, th', by rw [← ED1.2.2.2 e.1 l2]; exact a1, a2, a3.mono (by have := ED1.1; omega)⟩⟩
+  refine ⟨?_, by rw [hent']; simp only [jmp0, List.map_cons, List.map_nil, List.mem_singleton]; omega,
+    ⟨by simp only [fork_mk], fun e he => by simp only [bond_mk, List.mem_singleton] at he; subst he; exact hq⟩,
+    by have hc := Hh.clean (L := ofSure (lazyReg (g0.re + 1))) trivial h6; exact hc,
+    fun e he => by
+      rw [hent', List.mem_singleton] at he; subst he; exact Hq.clean (L := ofSure (lazyReg g0.re)) trivial h3⟩
   refine ⟨extA.trans EA1, GA.trans (RG.grow.trans (GE.trans (RGh.grow.trans (GG.toU (RGh.grow.up uE))))),
     (condFresh_of_eq (g0 := g0) (g1 := genA g0 tag body) (by rw [reA]; omega) rfl).trans CFA1,
     by simp only [jmp0]; omega, by simp only [jmp0]; omega,
@@ -540,6 +556,19 @@ theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop
       obtain ⟨ton, st2, hI2, hle2, e2, hrel⟩ := Gh
       exact ⟨_, mink_n11d_clue hst hmh (fun q => by simp), ton, st2, hI2, hle2, by rw [ecopy]; exact e2, hrel⟩
 
+/-- **`RunOKGBT` of a kept dynamic `stopTag` hint under `%done`**: the
+`run` of `n11dKept_doneOK`. -/
+theorem n11dKept_done {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {fh fq : Noun} {h q : Nomm}
+    (Hq : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fq q) (hcq : sixCount q ≤ 255)
+    (hnq : NoBondH (S := S) (Map := Map) snd env q) (hsnd : snd q NeedOrd.this = true)
+    (Hh : LOKSFH (S := S) (Map := Map) (snd := snd) lib N env P fh h) (hch : sixCount h ≤ 255)
+    (hnh : NoBondH (S := S) (Map := Map) snd env h)
+    {tag : Nat} (hs : hintDynamic tag = true) (hst : stopTag tag = true) (body : Noun)
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 = some (nex, g1)) :
+    RunOKGBT lib N P (n3 (A 11) (C (A tag) fh) fq) (CGoal.done : CGoal S) g0 g1 nex :=
+  (n11dKept_doneOK Hq hcq hnq hsnd Hh hch hnh hs hst body b0 d0 hu hcl hcb hr).run
 /-- **The contract of a kept dynamic `stopTag` hint at the top**: both
 halves for `[11 [tag fh] fq]`, traces included, on every subject of `P`. -/
 theorem finishLUCH_contractN11dKept (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {fh fq : Noun}

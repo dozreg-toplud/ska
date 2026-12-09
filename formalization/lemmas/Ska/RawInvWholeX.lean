@@ -28,8 +28,10 @@ unproxied blocks `mapVals (renBlob u) g.blocks`:
   hop block reads nothing, and below `o` the blocks are the run's
   (`liveK_frame`, from `RawIHX` of the run).
 
-**`optIn_finishLUX`**, **`optimize_keeps_finishLUX`**, and the instances
-for a `%6` under a cons and nested `%6`s.
+**`finishLUX_prep`** (the pass up to the renaming path, with the facts
+that `optIn_prepN` and `stIn_prepN` read), **`optIn_finishLUX`**,
+**`optimize_keeps_finishLUX`**, and the instances for a `%6` under a cons
+and nested `%6`s.
 -/
 
 set_option linter.unusedSectionVars false
@@ -100,10 +102,28 @@ theorem liveK_frame {bl1 bl5 : Map Blob} {bo there : Nat} {laz : Lazy S} {r : Na
 
 variable [MapKeys Map]
 
-/-- **`OptIn` of the whole-subject final pass on `FragX`**, for every nomm
-with at most 255 `%6`. -/
-theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255) {c' : Straight Map}
-    (h : finishLU (S := S) (Map := Map) nm = some c') : OptIn c'.blocks := by
+/-- **The whole-subject final pass on `FragX` up to the renaming path**: the
+raw blocks `bl` of the top run with the hop block of `+kerf`, the unproxied blocks `bl'` (`bl`'s with the walk's
+ops `P` unproxied in front, `Prep`), the blocks `bs` that the renaming path
+reads (`bl'` with the entry moved to `0`) and its output `new`, with the
+facts that `optIn_prepN` and `stIn_prepN` read: `K` the lazy entries of the
+run's result at the hop block `g1.bo`, `ned` the one register `sub`, the
+renaming `renReg sub 1`.  `optIn_finishLUX` and `stIn_finishLUX` read it. -/
+theorem finishLUX_prep {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255) {c' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) nm = some c') :
+    ∃ (nex : NextL S) (g1 : Comp.Gen Map) (bl bl' bs new : Map Blob) (P : Nat → List Pole) (start : Blob) (sub : Nat),
+      runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) ∧
+      (∀ k, HoonMap.get bl k = HoonMap.get (HoonMap.put g1.blocks g1.bo ⟨[], [], Termin.hop nex.th⟩) k) ∧
+      Prep P bl bl' ∧ DownRk (upRk bl) bl ∧ ArgsAboveR (upRk bl) bl ∧
+      (∀ k r, lazK g1.bo nex.laz k r → r ∈ defsOf (P k)) ∧ (∀ r, ¬ LiveK bl (lazK g1.bo nex.laz) g1.bo r) ∧
+      BlkNodup bl' ∧ Cross bl' ∧ NoTr bl' ∧ (∀ k r, OpsRF (P k) r → NMem (Need.this sub) r) ∧
+      (∀ r, NMem (Need.this sub) r → ¬ Defd bl' r) ∧
+      HoonMap.get bl' g1.bo = some start ∧ HoonMap.get bs 0 = some start ∧ HoonMap.get bs g1.bo = Option.none ∧
+      (∀ k, k ≠ 0 → k ≠ g1.bo → HoonMap.get bs k = HoonMap.get bl' k) ∧
+      (∀ k b', HoonMap.get new k = some b' →
+        ∃ b, HoonMap.get bs k = some b ∧ keepBlock bs (renReg sub 1) k b = some (some b')) ∧
+      (∀ k b, HoonMap.get bs k = some b → ∃ kb, keepBlock bs (renReg sub 1) k b = some kb ∧ HoonMap.get new k = kb) ∧
+      c'.blocks = new ∧ ∀ r, NMem (Need.this sub) r → renReg sub 1 r < c'.nargs := by
   unfold finishLU at h
   obtain ⟨⟨nex, g1⟩, h1, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨⟨⟨o, sub⟩, g7⟩, h2, h⟩ := Option.bind_eq_some_iff.mp h
@@ -254,13 +274,12 @@ theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm �
     obtain ⟨op0, h0, rfl⟩ := hop
     rw [tr_ren]; exact S7.tr k b hb op0 h0
   have g10 : g1.bo ≠ 0 := by have := S1.bo1; omega
-  refine optIn_prepN (K := lazK g1.bo nex.laz) (ned := Need.this ge.re) P8 rk5 (argsAboveR_upRk_of_xup S5.x)
-    (fun k y hk => ?_) (fun y hlv => ?_) bn8 bx8 nt8 (fun k y hy => ?_) (fun y hy d => ?_)
-    (by rw [g8, hst]; rfl) (by rw [gs8]; simp [HoonMap.get_put])
-    (by rw [gs8]; simp [HoonMap.get_put, HoonMap.get_del, g10])
-    (fun k k0 ko => by rw [gs8, g8]; simp [HoonMap.get_put, HoonMap.get_del, k0, ko])
-    (renReg_inj _ _) (renReg_surj _ _) hnew8
-  · obtain ⟨e, he, rfl, hy⟩ := hk
+  -- the hop block of `+kerf` goes to the entry
+  have get5 : ∀ k, HoonMap.get g5.blocks k = HoonMap.get (HoonMap.put g1.blocks g1.bo ⟨[], [], Termin.hop nex.th⟩) k :=
+    fun k => by rw [b5, ee]
+  have hK8 : ∀ k y, lazK g1.bo nex.laz k y → y ∈ defsOf ((P k).map (renPole u)) := by
+    intro k y hk
+    obtain ⟨e, he, rfl, hy⟩ := hk
     have he' : e ∈ (g1.bo, nex.laz) :: wentries nex.laz := by
       rcases List.mem_cons.mp he with rfl | he
       · exact List.mem_cons_self
@@ -271,7 +290,9 @@ theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm �
       · exact ((R.eregs e he).2 y hy).2
     rw [defsOf_ren, ← uLow y (by omega)]
     exact List.mem_map_of_mem (kP e he' y hy)
-  · rcases hlv with ⟨hb, hrf, -⟩ | ⟨hb, hj, hl', -, hk⟩
+  have hl8 : ∀ y, ¬ LiveK g5.blocks (lazK g1.bo nex.laz) g1.bo y := by
+    intro y hlv
+    rcases hlv with ⟨hb, hrf, -⟩ | ⟨hb, hj, hl', -, hk⟩
     · rw [hbo5] at hb; cases hb
       simp [BlockRF, OpsRF, finRegs, jmpRegs, a1] at hrf
     · rw [hbo5] at hb; cases hb
@@ -279,14 +300,32 @@ theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm �
       subst hj
       exact hl1 y (liveK_frame below5 (fun k b hb j hj => S1.jlt hb hj)
         (fun hm => hk ⟨(g1.bo, nex.laz), List.mem_cons_self, rfl, hm⟩) hl' hi1)
-  · obtain ⟨x, rfl, hx⟩ := opsRF_ren_back _ hy
+  have hX8 : ∀ k y, OpsRF ((P k).map (renPole u)) y → NMem (Need.this ge.re) y := by
+    intro k y hy
+    obtain ⟨x, rfl, hx⟩ := opsRF_ren_back _ hy
     simp only [NMem]
     rcases rP k x hx with rfl | ⟨t, ht⟩
     · exact uLow _ (Nat.le_refl _)
     · exact uK x _ ht
-  · simp only [NMem] at hy
-    subst hy
-    exact ns7 (dd8 _ d)
+  exact ⟨nex, g1, g5.blocks, mapVals (renBlob u) g3.blocks,
+    mapVals (renBlob u) (HoonMap.put (HoonMap.del g3.blocks g1.bo) 0 start), new, fun k => (P k).map (renPole u),
+    renBlob u start, ge.re, h1, get5, P8, rk5, argsAboveR_upRk_of_xup S5.x, hK8, hl8, bn8, bx8, nt8, hX8,
+    fun y hy d => by simp only [NMem] at hy; subst hy; exact ns7 (dd8 _ d),
+    by rw [g8, hst]; rfl, by rw [gs8]; simp [HoonMap.get_put], by rw [gs8]; simp [HoonMap.get_put, HoonMap.get_del, g10],
+    fun k k0 ko => by rw [gs8, g8]; simp [HoonMap.get_put, HoonMap.get_del, k0, ko], hnew8,
+    renameBlocks_ren RD gs8 hnew, rfl, fun r hr => by
+      simp only [NMem] at hr
+      subst hr
+      simp [renReg, needToOrd, countArgs]⟩
+
+/-- **`OptIn` of the whole-subject final pass on `FragX`**, for every nomm
+with at most 255 `%6`: `finishLUX_prep`, then `optIn_prepN`. -/
+theorem optIn_finishLUX {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255) {c' : Straight Map}
+    (h : finishLU (S := S) (Map := Map) nm = some c') : OptIn c'.blocks := by
+  obtain ⟨_, _, _, _, _, _, _, _, _, _, _, hP, hrk, haa, hK, hl, hn, hx, ht, hX, hin, hst, hbs0, hbso, hbsk, hnew, _,
+    hcb, _⟩ := finishLUX_prep hf hc h
+  rw [hcb]
+  exact optIn_prepN hP hrk haa hK hl hn hx ht hX hin hst hbs0 hbso hbsk (renReg_inj _ _) (renReg_surj _ _) hnew
 
 /-- **`+optimize` keeps the whole-subject code of `FragX`.** -/
 theorem optimize_keeps_finishLUX (M : Type → Type → Type) [Ana.Treap M] {fuel sfuel : Nat}

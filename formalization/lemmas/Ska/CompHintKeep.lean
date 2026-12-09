@@ -296,7 +296,8 @@ theorem noBondH_n1 (k : Noun) : NoBondH (S := S) (Map := Map) snd env (Nomm.n1 k
 theorem noBondH_n4 {p : Nomm} (hp : NoBondH (S := S) (Map := Map) snd env p) :
     NoBondH (S := S) (Map := Map) snd env (Nomm.n4 p) := by
   intro sup sur th region g0 g1 nex hr
-  obtain ⟨arg, o, gX, h⟩ := runLCH_n4_last (fun z o => by simp) hr
+  obtain ⟨arg, o, gX, h⟩ :=
+    runMd_n4_last (Md := lcModMH (snd := snd) env) (goal := .next (ofSure sur) th) (fun z o => by simp) hr
   exact hp h
 
 theorem noBondH_n7 {p q : Nomm} (hp : NoBondH (S := S) (Map := Map) snd env p)

@@ -9,7 +9,7 @@ import lemmas.Ska.CompHintClsSound
 * `hwKeptD_ok` (kept dynamic hints, `ShapeH` with an `hcNB` clue),
   `hwMean_ok` (the `%mean`, split on `+mean-konst`: no constant as before,
   a constant by `regGBT_meanK`, `surGBT_meanK`, `doneNext_meanK`,
-  `shapeH_meanK`), `hwDirect_ok` (the tail call, `tailP_doneMH`),
+  `shapeH_meanK`), `hwDirect_ok` (the tail call, `tailR_doneF`),
   `hw7G_ok`, `hwSix_ok` (`%6` at the top, `sixTopD_six`).
 * **`hcW_sound`**: one structural recursion over all nomm constructors.
 * **`hintClsW_contract`**: a member of `hcW`'s `top`, under `HintTabW` and
@@ -332,7 +332,8 @@ theorem hcW_sound (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           first
           | (intro sup rg th region g0 g1 nex; exact regFT_direct lib env hring hned hNf hNt hpure Lp hsf hAp
               (fun _ h => by rw [← hF]; exact quote_hq1 h) (fun _ => by rw [← hF]; exact quote_hq2) h6)
-          | intro sup region g0 g1 nex b0 d0 hu hcl hcb hr; exact (tailP_doneMH lib hring hned hNf hNt Lp hcp hsf hAp
+          | intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
+            exact (tailR_doneF lib (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt Lp hcp hsf hAp
               (fun _ h => by rw [← hF]; exact quote_hq1 h) (fun _ => by rw [← hF]; exact quote_hq2)
               b0 d0 hu hcl hcb hr).toT
         · simp only [decide_eq_true_eq] at hm
@@ -340,7 +341,8 @@ theorem hcW_sound (lib : Lib) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           first
           | (intro sup rg th region g0 g1 nex; exact regFT_direct lib env hring hned hNf hNt hpure Lp hsf hAp
               (fun hs h => slot_hq1 (hsl _ hs) h) (fun hs => slot_hq2 (hsl _ hs)) h6)
-          | intro sup region g0 g1 nex b0 d0 hu hcl hcb hr; exact (tailP_doneMH lib hring hned hNf hNt Lp hcp hsf hAp
+          | intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
+            exact (tailR_doneF lib (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt Lp hcp hsf hAp
               (fun hs h => slot_hq1 (hsl _ hs) h) (fun hs => slot_hq2 (hsl _ hs)) b0 d0 hu hcl hcb hr).toT
         · cases hm
     · exact hwNone_ok

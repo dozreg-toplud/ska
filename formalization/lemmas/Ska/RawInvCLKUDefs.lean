@@ -261,110 +261,71 @@ theorem kurD_insertHop (a o1 o2 : Nat) (ri : List Nat) :
 
 /-! ### The threading of `+sect` at `defD` (track O39) -/
 
-/-- **One step of a `rep` of `+sect`**: the blocks stay, and the join's parameter list grows by the
-fresh register it takes, if any. -/
-theorem sectStep_dc (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat)
-    {g g' : Comp.Gen Map} {acc' : SectAcc Map} (e : sectStep rid yes made acc k g = some (acc', g')) :
-    g.re ≤ g'.re ∧ g'.blocks = g.blocks ∧ ∀ y, acc'.2.2.2.count y ≤ acc.2.2.2.count y + fr g.re g'.re y := by
-  unfold sectStep at e
-  dsimp only at e
-  split at e
-  · cases e; exact ⟨Nat.le_refl _, rfl, fun y => Nat.le_add_right _ _⟩
-  · split at e
-    · cases e; exact ⟨Nat.le_refl _, rfl, fun y => Nat.le_add_right _ _⟩
-    · split at e
-      · cases e; exact ⟨Nat.le_refl _, rfl, fun y => Nat.le_add_right _ _⟩
-      · cases e
-        refine ⟨Nat.le_succ _, rfl, fun y => ?_⟩
-        have h : ∀ L : List Nat, (g.re :: L).count y ≤ L.count y + fr g.re (g.re + 1) y := fun L => by
-          rw [List.count_cons]; unfold fr; split <;> split <;> simp_all <;> omega
-        split <;> exact h _
-
-theorem foldlM_sectStep_dc (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) :
-    ∀ (ks : List Nat) (acc : SectAcc Map) {g g' : Comp.Gen Map} {acc' : SectAcc Map},
-      (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') →
-      g.re ≤ g'.re ∧ g'.blocks = g.blocks ∧ ∀ y, acc'.2.2.2.count y ≤ acc.2.2.2.count y + fr g.re g'.re y
-  | [], acc, g, g', acc', e => by
-    simp only [List.foldlM, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨Nat.le_refl _, rfl, fun y => Nat.le_add_right _ _⟩
-  | k :: ks, acc, g, g', acc', e => by
-    simp only [List.foldlM] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    obtain ⟨l1, b1, c1⟩ := sectStep_dc rid yes made acc k e1
-    obtain ⟨l2, b2, c2⟩ := foldlM_sectStep_dc rid yes made ks a1 e2
-    refine ⟨Nat.le_trans l1 l2, b2.trans b1, fun y => ?_⟩
-    have := c1 y; have := c2 y; have := fr_add l1 l2 y; omega
-
-/-- **`~(jab by blocks)`** puts `f` of the block at `o`. -/
-theorem jabBlock_spec {o : Nat} {f : Blob → Option Blob} {g g' : Comp.Gen Map} {u : Unit}
-    (e : jabBlock o f g = some (u, g')) :
-    ∃ b b', HoonMap.get g.blocks o = some b ∧ f b = some b' ∧ g' = { g with blocks := HoonMap.put g.blocks o b' } := by
-  unfold jabBlock at e
-  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
-  cases e
-  exact ⟨b, b', hb, hb', rfl⟩
-
-theorem lensHop_defs {args : List (Option Nat)} {b b' : Blob} (h : lensHop args b = some b') :
-    blockDefs b' = blockDefs b := by
-  unfold lensHop at h
-  split at h
-  · cases h; rfl
-  · cases h
-
-/-- **The threading of `+sect` at `defD`**: the folds keep the blocks and take fresh registers, the
-join block's parameters become the old ones and those fresh registers, `+lens-hop` keeps every
-definition. -/
+/-- **The threading of `+sect` at `defD`** (track M45: the clause `chain` of `+sect`'s spec): three puts of
+blocks, the join's with the fresh registers in front of its parameters, each end's with the definitions it had
+(an end that is the join, or the other end, is put with what the put before left there). -/
 theorem kurD_sectThread (rid o0end o1end : Nat) (cB cW : Map (Nat × List Nat)) :
     kurT id (fun _ => True) (fun _ => True) [] (sectThread rid o0end o1end cB cW : CM Map Unit) (fun _ _ => True)
       (fun _ => []) defD := by
   intro g x g' _ e
-  unfold sectThread at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · rename_i t0 t1 _ _
-    split at e
-    · cases e
-    obtain ⟨bt, hbt, e⟩ := Option.bind_eq_some_iff.mp e
-    obtain ⟨acc1, g1, e1, e⟩ := bind_some e
-    obtain ⟨acc2, g2, e2, e⟩ := bind_some e
-    obtain ⟨u3, g3, e3, e⟩ := bind_some e
-    obtain ⟨u4, g4, e4, e5⟩ := bind_some e
-    obtain ⟨l1, k1, c1⟩ := foldlM_sectStep_dc rid true _ _ _ e1
-    obtain ⟨l2, k2, c2⟩ := foldlM_sectStep_dc rid false _ _ _ e2
-    have o1 := (rb_foldlM_sectStep (Map := Map) rid true _ _ _ g acc1 g1 e1).2
-    have o2 := (rb_foldlM_sectStep (Map := Map) rid false _ _ _ g1 acc2 g2 e2).2
-    obtain ⟨bA, bA', hA, fA, rfl⟩ := jabBlock_spec e3
-    obtain ⟨bB, bB', hB, fB, rfl⟩ := jabBlock_spec e4
-    obtain ⟨bC, bC', hC, fC, rfl⟩ := jabBlock_spec e5
-    have hg : g2.blocks = g.blocks := k2.trans k1
-    rw [hg, hbt] at hA
-    cases hA
-    obtain rfl : bA' = { bt with par := acc2.2.2.2 } := (Option.some.inj fA).symm
-    refine ⟨Nat.le_trans l1 l2, Nat.le_trans o1 o2, fun y => ?_, trivial, fun _ _ => trivial⟩
-    have pA := sar_dc_put g2.blocks t0.there { bt with par := acc2.2.2.2 } y
-    have pB := sar_dc_put (HoonMap.put g2.blocks t0.there { bt with par := acc2.2.2.2 }) o0end bB' y
-    have pC := sar_dc_put (HoonMap.put (HoonMap.put g2.blocks t0.there { bt with par := acc2.2.2.2 }) o0end bB')
-      o1end bC' y
-    have eB : (sarF (HoonMap.put g2.blocks t0.there { bt with par := acc2.2.2.2 }) o0end).count y =
-        (blockDefs bB').count y := by
-      simp [sarF, hB, lensHop_defs fB]
-    have eC : (sarF (HoonMap.put (HoonMap.put g2.blocks t0.there { bt with par := acc2.2.2.2 }) o0end bB') o1end).count y =
-        (blockDefs bC').count y := by
-      simp [sarF, hC, lensHop_defs fC]
-    have eA : (sarF g2.blocks t0.there).count y = (blockDefs bt).count y := by simp [sarF, hg, hbt]
-    have dA : (blockDefs { bt with par := acc2.2.2.2 }).count y + bt.par.count y =
-        acc2.2.2.2.count y + (blockDefs bt).count y := by
-      simp only [blockDefs, List.count_append]; omega
-    have := c1 y; have := c2 y; have := fr_add l1 l2 y
-    show sarDc (HoonMap.put (HoonMap.put (HoonMap.put g2.blocks t0.there { bt with par := acc2.2.2.2 }) o0end bB')
-      o1end bC') y + List.count y [] ≤ sarDc g.blocks y + List.count y [] + fr g.re g2.re y
-    rw [← hg]
-    simp only [List.count_nil] at *
-    omega
-  · cases e
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec e
+  obtain ⟨Lc, c, c0, c1, eg, -, rfl, rfl, rfl⟩ := d.chain
+  refine ⟨(by rw [d.re]; omega : g.re ≤ g'.re), (Nat.le_of_eq d.bo.symm : g.bo ≤ g'.bo), fun y => ?_, trivial,
+    fun _ _ => trivial⟩
+  have hT : (thTns ths).count y ≤ fr g.re g'.re y := by
+    unfold fr
+    split
+    · exact count_le_one_of_nodup d.tns_nodup y
+    · rename_i hn
+      refine Nat.le_of_eq (List.count_eq_zero.mpr fun hm => ?_)
+      obtain ⟨t, ht, rfl⟩ := List.mem_map.mp hm
+      exact hn (d.tn_rng ht)
+  have pA := sar_dc_put g.blocks t0.there ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩ y
+  have pB := sar_dc_put (HoonMap.put g.blocks t0.there ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩) o0end
+    ⟨(if o0end = t0.there then thTns ths else []) ++ b0.par, b0.body, Termin.hop ⟨thX true ths ++ t0.args, t0.there⟩⟩ y
+  have pC := sar_dc_put (HoonMap.put (HoonMap.put g.blocks t0.there ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩) o0end
+    ⟨(if o0end = t0.there then thTns ths else []) ++ b0.par, b0.body, Termin.hop ⟨thX true ths ++ t0.args, t0.there⟩⟩)
+    o1end ⟨(if o1end = t0.there then thTns ths else []) ++ b1.par, b1.body,
+      Termin.hop ⟨thX false ths ++ t1.args, t0.there⟩⟩ y
+  have eA : (sarF g.blocks t0.there).count y = (blockDefs bt).count y := by simp [sarF, d.hbt]
+  have eB : (sarF (HoonMap.put g.blocks t0.there ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩) o0end).count y =
+      (blockDefs ⟨(if o0end = t0.there then thTns ths else []) ++ b0.par, b0.body,
+        Termin.hop ⟨thX true ths ++ t0.args, t0.there⟩⟩).count y := by
+    rw [sarF, HoonMap.get_put]
+    split
+    · rename_i e0
+      have := d.hb0
+      rw [e0, d.hbt] at this
+      cases this
+      simp [blockDefs]
+    · simp [blockDefs, d.hb0]
+  have eC : (sarF (HoonMap.put (HoonMap.put g.blocks t0.there ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩) o0end
+      ⟨(if o0end = t0.there then thTns ths else []) ++ b0.par, b0.body,
+        Termin.hop ⟨thX true ths ++ t0.args, t0.there⟩⟩) o1end).count y =
+      (blockDefs ⟨(if o1end = t0.there then thTns ths else []) ++ b1.par, b1.body,
+        Termin.hop ⟨thX false ths ++ t1.args, t0.there⟩⟩).count y := by
+    rw [sarF, HoonMap.get_put]
+    split
+    · rename_i e1
+      have := d.hb1
+      rw [e1, d.hb0] at this
+      cases this
+      simp [blockDefs, e1]
+    · rename_i e1
+      rw [HoonMap.get_put]
+      split
+      · rename_i e2
+        have := d.hb1
+        rw [e2, d.hbt] at this
+        cases this
+        simp [blockDefs]
+      · simp [blockDefs, d.hb1]
+  have dA : (blockDefs ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩).count y =
+      (thTns ths).count y + (blockDefs bt).count y := by
+    simp only [blockDefs, List.count_append]; omega
+  subst eg
+  simp only [id, defD, List.count_nil, Nat.add_zero] at hT ⊢
+  omega
 
 #check @defD
 #check @defSite_two

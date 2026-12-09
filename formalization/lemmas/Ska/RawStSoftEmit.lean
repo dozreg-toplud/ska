@@ -6,7 +6,8 @@ import lemmas.Compiler.CompSccLoopSoftFinGate
 
 The loops of `+soft-emit` in a batch (`BSt`, `RawStSoftDone.lean`): `+soft-try` (`bst_softTry`), the
 loop of `flag` (`bst_softFlagLoop`) and `flag` itself (`bst_softFlag`: the tries in a segment of `cap`
-`ρ0 head`, then `head` and `last` re-pointed); `bo` never falls along them (`BoM`).
+`ρ0 head`, then `head` and `last` re-pointed); they go up the order (`UpM`, `GenUp.lean`), so `bo`
+never falls along them (track M46: the calculus `BoM` before, the order read at `bo`).
 
 At the end (track O18): **`softEndSt`** (the soft clause after the run is the `soft` field of
 `runOK_runLCS2`'s post), so **`softDoneSt_of_end`** needs only the two facts of `tapS`, and on treaps
@@ -25,55 +26,28 @@ open Nock Opt Comp Lazy
 
 variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-! ## `bo` never falls -/
+/-! ## The loops go up the order -/
 
-/-- **Every run of `m` keeps or raises `bo`.**  A structure, so that `intro` does not open it. -/
-structure BoM {α : Type} (m : CM Map α) : Prop where
-  le : ∀ g x g', m g = some (x, g') → g.bo ≤ g'.bo
+theorem up_needOrdAllocRegs : ∀ (ord : NeedOrd), UpM (needOrdAllocRegs ord : CM Map Need) :=
+  qs_needOrdAllocRegs (E := fun _ => True) up_quietSteps
 
-namespace BoM
+theorem up_reN : ∀ n : Nat, UpM (reN n : CM Map (List Nat))
+  | 0 => by unfold reN; exact UpM.pure' _
+  | n + 1 => by unfold reN; exact UpM.bind' UpM.re' fun _ => UpM.bind' (up_reN n) fun _ => UpM.pure' _
 
-theorem pure' {α : Type} (a : α) : BoM (pure a : CM Map α) :=
-  ⟨fun g x g' h => by cases h; exact Nat.le_refl _⟩
-
-theorem bind' {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : BoM m) (hf : ∀ a, BoM (f a)) :
-    BoM (m >>= f) :=
-  ⟨fun g x g' h => by
-    obtain ⟨a, g1, h1, h2⟩ := bind_some h
-    exact Nat.le_trans (hm.le _ _ _ h1) ((hf a).le _ _ _ h2)⟩
-
-theorem ofQM {α : Type} {m : CM Map α} (h : QM m) : BoM m :=
-  ⟨fun g x g' e => Nat.le_of_eq (h.q g x g' e).2.symm⟩
-
-theorem crash {α : Type} : BoM (crashM : CM Map α) := ⟨fun _ _ _ h => by cases h⟩
-
-theorem emit' (b : Blob) : BoM (Comp.emit b : CM Map Nat) :=
-  ⟨fun g x g' h => by obtain ⟨-, rfl⟩ := emit_lab h; exact Nat.le_succ _⟩
-
-theorem emir' (a : Nat) (b : Blob) : BoM (Comp.emir a b : CM Map Unit) :=
-  ⟨fun g x g' h => by
-    simp only [Comp.emir, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨-, rfl⟩ := h
-    split <;> exact Nat.le_refl _⟩
-
-end BoM
-
-theorem bom_monoTryLoop (fail : Nat) (ned : Need) (r o : Nat) : BoM (monoTryLoop fail ned r o : CM Map Nat) :=
-  ⟨fun _ _ _ e => monoTryLoop_bo fail ned r o e⟩
-
-theorem bom_softTry (src : Nat) (ned : Need) (pre f nxt : Nat) : BoM (softTry src ned pre f nxt : CM Map Nat) := by
+theorem up_softTry (src : Nat) (ned : Need) (pre f nxt : Nat) : UpM (softTry src ned pre f nxt : CM Map Nat) := by
   unfold softTry
-  exact BoM.bind' (BoM.emit' _) fun _ => BoM.bind' (BoM.ofQM (kdl_qm_needOrd _)) fun _ =>
-    BoM.bind' (BoM.emit' _) fun _ => BoM.bind' (BoM.ofQM QM.re') fun _ => BoM.bind' (BoM.ofQM QM.re') fun _ =>
-    BoM.bind' (BoM.emit' _) fun _ => bom_monoTryLoop _ _ _ _
+  exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (up_needOrdAllocRegs _) fun _ =>
+    UpM.bind' (UpM.emit' _) fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ =>
+    UpM.bind' (UpM.emit' _) fun _ => Compiler.up_monoTryLoop _ _ _ _
 
-theorem bom_softFlagLoop (f0 : Nat) :
-    ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat), BoM (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat))
-  | [], _, _ => by unfold softFlagLoop; exact BoM.pure' _
+theorem up_softFlagLoop (f0 : Nat) :
+    ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat), UpM (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat))
+  | [], _, _ => by unfold softFlagLoop; exact UpM.pure' _
   | (_, r, ned) :: tops, fl :: fla, nxt => by
     unfold softFlagLoop
-    exact BoM.bind' (bom_softTry _ _ _ _ _) fun n => BoM.bind' (bom_softFlagLoop f0 tops fla n) fun _ => BoM.pure' _
-  | _ :: _, [], _ => by unfold softFlagLoop; exact BoM.crash
+    exact UpM.bind' (up_softTry _ _ _ _ _) fun n => UpM.bind' (up_softFlagLoop f0 tops fla n) fun _ => UpM.pure' _
+  | _ :: _, [], _ => by unfold softFlagLoop; exact UpM.crash
 
 /-! ## The quiet parts -/
 
@@ -281,8 +255,8 @@ theorem bst_softFlagLoop (c hi f0 : Nat) :
     obtain ⟨⟨fir', x⟩, g2, e2, e⟩ := bind_some e
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, -⟩, rfl⟩ := e
-    have l2 := (bom_softFlagLoop f0 tops fla n).le _ _ _ e2
-    have l1 := (bom_softTry _ _ _ _ _).le _ _ _ e1
+    have l2 := ((up_softFlagLoop f0 tops fla n).up _ _ _ e2).bo
+    have l1 := ((up_softTry _ _ _ _ _).up _ _ _ e1).bo
     obtain ⟨M1, J1⟩ := bst_softTry c hi B hc Jn e1 (by omega)
     obtain ⟨M2, J2⟩ := bst_softFlagLoop c hi f0 tops fla n M1.1 (fun k l u => hc k (by omega) u) J1 e2 hhi
     exact ⟨M1.trans M2, J2⟩
@@ -312,9 +286,9 @@ theorem bst_softFlag {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat 
   have q1 := QM.re'.q _ _ _ e1
   have q2 := (qm_reN _).q _ _ _ e2
   have M2 := (B.quietM q1).trans ((B.quiet q1).quietM q2)
-  have l3 := (bom_softFlagLoop _ _ _ _).le _ _ _ e3
-  have r4 := (BoM.emir' _ _).le _ _ _ e4
-  have r5 := (BoM.emir' _ _).le _ _ _ e5
+  have l3 := ((up_softFlagLoop _ _ _ _).up _ _ _ e3).bo
+  have r4 := ((UpM.emir' _ _).up _ _ _ e4).bo
+  have r5 := ((UpM.emir' _ _).up _ _ _ e5).bo
   have r1 := q1.2; have r2 := q2.2
   have ht' : ht = jmp0 ht.there := by cases ht; simp only [jmp0] at hta ⊢; rw [hta]
   obtain ⟨M3, J3⟩ := bst_softFlagLoop (ρ0 s.head) hi f0 tries.reverse fla.reverse ht.there M2.1
@@ -336,12 +310,11 @@ theorem bst_softFlag {s : SoftCall} {ops : List Pole} {tries : List (Nat × Nat 
       · rfl)
   exact M2.trans (M3.trans (M4.trans M5))
 
-theorem bom_softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat) :
-    BoM (softFlag s ops tries ht lt fail : CM Map Nat) := by
+theorem up_softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat) :
+    UpM (softFlag s ops tries ht lt fail : CM Map Nat) := by
   unfold softFlag
-  exact BoM.bind' (BoM.ofQM QM.re') fun _ => BoM.bind' (BoM.ofQM (qm_reN _)) fun _ =>
-    BoM.bind' (bom_softFlagLoop _ _ _ _) fun _ => BoM.bind' (BoM.emir' _ _) fun _ => BoM.bind' (BoM.emir' _ _) fun _ =>
-    BoM.pure' _
+  exact UpM.bind' UpM.re' fun _ => UpM.bind' (up_reN _) fun _ => UpM.bind' (up_softFlagLoop _ _ _ _) fun _ =>
+    UpM.bind' (UpM.emir' _ _) fun _ => UpM.bind' (UpM.emir' _ _) fun _ => UpM.pure' _
 
 /-! ## `+soft-emit` of one entry -/
 
@@ -410,11 +383,11 @@ theorem BSt.bexRep {g : Comp.Gen Map} (B : BSt g0 ρ0 cap R g) {a : Nat} {b : Bl
   ⟨((B.rep a b hR hb).2 j hj).1, ((B.rep a b hR hb).2 j hj).2,
     fun b2 hb2 => B.ar a b j b2 hb (by rw [getJmps_eq]; exact hj) hb2⟩
 
-theorem bom_tryFold (F : Nat → Nat × Nat × Need → CM Map Nat) (hF : ∀ nxt p, BoM (F nxt p)) :
-    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat), BoM (tries.foldlM F nxt : CM Map Nat)
-  | [], nxt => by rw [List.foldlM_nil]; exact BoM.pure' _
+theorem up_tryFold (F : Nat → Nat × Nat × Need → CM Map Nat) (hF : ∀ nxt p, UpM (F nxt p)) :
+    ∀ (tries : List (Nat × Nat × Need)) (nxt : Nat), UpM (tries.foldlM F nxt : CM Map Nat)
+  | [], nxt => by rw [List.foldlM_nil]; exact UpM.pure' _
   | p :: rest, nxt => by
-    rw [List.foldlM_cons]; exact BoM.bind' (hF _ _) fun y => bom_tryFold F hF rest y
+    rw [List.foldlM_cons]; exact UpM.bind' (hF _ _) fun y => up_tryFold F hF rest y
 
 /-- **The fold of `+mono-try-call` over the tries** (the `+soft-free` branch) in a segment of `cap`
 `c`, from `nxt`, failing to `fail`: the jump into the block it returns is `BEx`. -/
@@ -432,7 +405,7 @@ theorem bst_tryFold (fail c hi : Nat) (F : Nat → Nat × Nat × Need → CM Map
     rw [List.foldlM_cons] at e
     obtain ⟨y, g1, e1, e2⟩ := bind_some e
     rw [hF] at e1
-    have l2 := (bom_tryFold F (fun nxt ⟨q, r, n⟩ => by rw [hF]; exact bom_monoTryLoop _ _ _ _) rest y).le _ _ _ e2
+    have l2 := ((up_tryFold F (fun nxt ⟨q, r, n⟩ => by rw [hF]; exact Compiler.up_monoTryLoop _ _ _ _) rest y).up _ _ _ e2).bo
     obtain ⟨M1, J1⟩ := bst_monoTryLoop fail c hi n r nxt B hc Jn Jf e1 (by omega)
     have l1 := monoTryLoop_bo fail n r nxt e1
     obtain ⟨M2, J2⟩ := bst_tryFold fail c hi F hF rest y M1.1 (fun k l u => hc k (by omega) u) J1 (M1.2 _ _ Jf) e2 hhi
@@ -547,7 +520,7 @@ theorem bst_softEmit {g g' : Comp.Gen Map} {o : Nat} {s : SoftCall} {u : Unit} (
     have hRe : epil < g.bo ∧ SoftLab s epil := ⟨E.epil hk2 _ _ haux, Or.inr (Or.inr (Or.inr ⟨body, haux⟩))⟩
     have hRp : s.plain < g.bo ∧ SoftLab s s.plain := ⟨hPl, Or.inr (Or.inr (Or.inl rfl))⟩
     have r8 := emir_bo' e8
-    have l9 := (bom_softFlag _ _ _ _ _ _).le _ _ _ e9
+    have l9 := ((up_softFlag _ _ _ _ _ _).up _ _ _ e9).bo
     have b10 := emit_bo'' e10; have b11 := emit_bo'' e11
     have kE : ρ0 epil ≤ K := hK _ (Or.inr (Or.inr (Or.inr ⟨body, haux⟩)))
     refine ⟨fun n => if n < g7.bo then ρ0 s.plain else if n < g9.bo then ρ0 s.head else ρ0 epil,
@@ -803,9 +776,8 @@ theorem stInv_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool
     ∃ ρ, Compiler.StInv ρ (HoonMapKeys.keys c.blocks) c.blocks :=
   stInv_finishLFCS2 h softDoneSt_treap
 
-#check @BoM
-#check @bom_softTry
-#check @bom_softFlagLoop
+#check @up_softTry
+#check @up_softFlagLoop
 #check @qm_reN
 #check @qm_softCutM
 #check @qm_softCutsM
@@ -816,7 +788,7 @@ theorem stInv_finishLFCS2_treap {env : CallEnv} {snd : Nomm → NeedOrd → Bool
 #check @bst_softTry
 #check @bst_softFlagLoop
 #check @bst_softFlag
-#check @bom_softFlag
+#check @up_softFlag
 #check @hopOf_eq
 #check @blobAt_eq
 #check @quiet_back

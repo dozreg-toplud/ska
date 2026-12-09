@@ -31,10 +31,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `+fork-sure` -/
 
-theorem rb_emir (o : Nat) (b : Blob) : RB (Map := Map) (emir o b) := fun g x g' e => by
-  unfold emir at e
-  cases e
-  split <;> exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+theorem rb_emir (o : Nat) (b : Blob) : RB (Map := Map) (emir o b) := rb_ofUp (UpM.emir' o b)
 
 /-- **The loop of `+fork-need`**: every register of both halves is fresh. -/
 theorem kus_forkNeedGo : ∀ (ned : Need),
@@ -207,23 +204,9 @@ theorem oo_spec {g g' : Comp.Gen Map} {a : Nat} (e : (oo : CM Map Nat) g = some 
     a = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re := by
   cases e; exact ⟨rfl, rfl, rfl⟩
 
-theorem rb_copyTag (frm : Nat) (tos : List Nat) : RB (Map := Map) (copyTag frm tos) := fun g x g' e => by
-  unfold copyTag at e
-  split at e
-  · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-  · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.mp e
-    cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
+theorem rb_copyTag (frm : Nat) (tos : List Nat) : RB (Map := Map) (copyTag frm tos) := rb_ofUp (UpM.copyTag' frm tos)
 
-theorem rb_insertHop (a o1 o2 : Nat) : RB (Map := Map) (insertHop a o1 o2) := fun g x g' e => by
-  unfold insertHop at e
-  split at e
-  · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-  · obtain ⟨b, -, e⟩ := Option.bind_eq_some_iff.mp e
-    split at e
-    · split at e
-      · cases e
-      · cases e; exact ⟨Nat.le_refl _, Nat.le_refl _⟩
-    · cases e
+theorem rb_insertHop (a o1 o2 : Nat) : RB (Map := Map) (insertHop a o1 o2) := rb_ofUp (UpM.insertHop' a o1 o2)
 
 /-- At one node: bonds at distinct labels, forks at distinct `yes` labels. -/
 def NCn (l : Lazy S) : Prop := (l.bond.map (·.1)).Nodup ∧ (l.fork.map (·.1.1)).Nodup

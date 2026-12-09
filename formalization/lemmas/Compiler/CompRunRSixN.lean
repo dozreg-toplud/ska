@@ -69,7 +69,7 @@ theorem cr6s_lyn_nR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 
     rw [e] at hs
     simp only [Option.map_some, Option.bind_some] at hs ⊢
     have hl := sect_lazy e
-    obtain ⟨kr, -, kd⟩ := (km_sect nex0 nex1 o0 o1 rb cb cbw).keep _ _ _ e
+    obtain ⟨kr, -, -, kd⟩ := (up_sect nex0 nex1 o0 o1 rb cb cbw).up _ _ _ e
     subst hl
     have hlz : ∀ y ∈ lregs (Lazy.mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] [] : Lazy CSet), y < g'.re := by
       intro y hy
@@ -210,7 +210,7 @@ theorem res_n6_nfR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region :
   unfold sixLynNR at h
   obtain ⟨⟨lz, yes, nuh⟩, g4, e3, h⟩ := bind_some h
   have hlz := sect_lazy e3
-  obtain ⟨k4r, k4b, k4d⟩ := (km_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).keep _ _ _ e3
+  obtain ⟨k4r, k4b, -, k4d⟩ := (up_sect nex0 nex1 g.bo (g.bo + 1) (g3.id :: region) c0 c1).up _ _ _ e3
   obtain ⟨hy, hn⟩ := sect_labels e3
   subst hlz
   have d4 : g4.drop = false := k4d.trans d2

@@ -1935,6 +1935,66 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE MODEL VOCABULARY BY HAND; THREE MORE COPIES STATED ONCE (track M44, 2026-12-09 evening, Opus, M40 recs 1, 3;
+  `reports-2026-12-09b/track-M44.md`; 4ab0767b).  No kept statement changed.  The vocabulary of `runLCM env true` and
+  `runLCH env snd true` is one-line instances over the generic lemmas (`LOKSM.toF := LOKSR.toF (Md := lcModM env
+  true) H`) in `CompDirectMTailP` and `CompHintLOKS`; `CompDirectMLS`, `CompHintLS`, `CompHintLSDirect`, `lokh.py`,
+  `runinst.py` gone, `loksm.py` and `lokclosure.py` shrink; the direct-call instances need no text at the model.
+  Names that must stay per model: `rw` with a generic equation fails on the head `LCMod.run`, dot notation looks up the
+  head constant.  `alias_readAv`: the body of `alias_defFirst` and `alias_readsIn` once over `Av` and a cut `E`.
+  `finishLUX_prep` (the shared 150-line prefix of `optIn_`/`stIn_finishLUX`), `frameRun_n2` from `kdl_frame_callL`,
+  `n11dKept_done` the `.run` of `n11dKept_doneOK`.  Stopped: `RunOKN`/`RunOKNV`, M36's hypothesis swaps, the run
+  definitions that differ in `%2` (one run over the call law is a rewrite).  `lemmas/` -745, generators -415.
+- ONE FORM AND ONE ORDER FOR THE RELATION CALCULI, PILOTED (track M41, 2026-12-09 evening, Opus, M38 recs 1, 2;
+  `reports-2026-12-09b/track-M41.md`; f14871e7).  Changed statements: only the definitions `KD`, `KT`, `QM`
+  (`structure` -> `abbrev` of `Raw.Trip`'s relation instance); 547 theorem statements `same`.  `Ska/Trip.lean` (the
+  section `Trip` moved from `RawInvCAT`, names kept, plus `Trip.rel`, `ofRel`, `ofSame`, `foldl'`); `RB`, `KM` get one-line
+  equivalences (`rb_iff`, `KM.iff_trip`).  THE ORDER `GUp` (`Ska/GenUp.lean`): `re`, `bo`, `id` up, `drop` kept, the keys of
+  `blocks`, `tags`, `cond` kept (a census of the state writers finds no primitive that lowers them), with `UpM` its
+  calculus, 21 atomic laws and the four walk bundles; `up_forl`, `up_softBond` from the specs alone, `up_sect`,
+  `up_forkL` from the walks (the specs' conditions are real).  Of 48 relation calculi 6 are clauses of the order
+  (`BoUp`, `KM`, `KMP`, `KD`, `BoM`, `RB`), 10 are keeps, 32 neither.  `RB` 188 -> 31, `KM` 144 -> 30 (projections
+  `rb_ofUp`, `KM.ofUp`), `KD`, `BoUp` little.  Verdict: the form is uniformity (-19), the order breaks even at four
+  projections (+15) and pays where helpers were walked by hand.  `lemmas/` +88 (file headers).
+- `+collapse-lazy-atom`'S SPEC IN THE COND FAMILY; THE SOFT SPEC MEASURED (track M43, 2026-12-09 evening, Opus,
+  continues M39; `reports-2026-12-09b/track-M43.md`; 2fe047b3).  No statement changed (`collapseL_open` `same`).
+  `collapseL_open` (`CondFamCol`) read off `collapse_spec` (68 -> 53); its helpers `colSrc_spec`, `colOps_spec`,
+  `colGate_spec`, `colWalk_spec` and their last users' helpers `walkList_prepD`, `walkLazy_prepD` deleted (252 -> 53,
+  ratio 0.21, under the deslop bar of a third); no `CondFam*` opener of the helper is left.  The soft spec of
+  `collapseLazyAtomLS` (`ColWalkS`: the plain records plus the growth of `req`, `colReq`) is proved with no premise in
+  scratch (330 lines) but NOT landed: beside the plain spec it does not pay (def-first ratio 0.42 to 0.46); the
+  `DFNeu` tail of `dfGS_collapse` and the `kcs` run facts do not move.  `raw_collapse` cannot read blocks pointwise
+  (`XOK` has no extensionality law).  Helper net from `3ac3a931`: -254 (M33 +91, M39 -135, M43 -210).
+- THE HINT AND DIRECT TREES AT THE MODEL; `TInvA` OVER THE AVAILABILITY PREDICATE (track M40, 2026-12-09 evening, Opus,
+  M36's leftovers; `reports-2026-12-09b/track-M40.md`; 581a0419).  The H copies were not needed: track C's
+  constructors over any model (`XMd`) carry the hint inductions at `lcModMH env`, glued by the five-line `kindWU`;
+  `CompHintLSCons`, `CompDirectMLSCons`, `CompHintLSU` and `tools/gen/lokhu.py` gone, the H tree induction is the HU
+  one through `CallTreeH.toU` (`finishLUCH_contractCallTreeH` a one-line instance); `LOKSM.toF` stays (a dot-notation
+  user).  `coI_finish` shared by `finishLFX_prep` and `guardFinalF`.  `TInvA` takes `Av` (statements change only in the
+  `+alias` availability family; `TInvA (AvP bl G) bl G` is the old one): `alias_readsIn` reads one invariant at
+  `AvP ∧ UN`, `TInvU` and the six `tavU_*` gone (`OptLinkTotalAvail` 472 -> 199).  NOT done: `LoopRS` for `LoopR` (the
+  straight conjunct climbs into `Glue/`, gain at most 481).  `lemmas/` -1,039, generators -183.
+- `+collapse-lazy-atom`'S SPEC PAST BREAK-EVEN (track M39, 2026-12-09 evening, Opus, continues M33;
+  `reports-2026-12-09b/track-M39.md`; e9a7a823).  One statement weakened, by the brief: `collapseLazyAtomL_toL` drops
+  the unused `[HoonMapKeys Map]`; every other statement `same` (`stmt_cmp`).  `collapseSpecL`, `colWalk_cw` (was
+  `collapseGate_cw`), `colWalk_kill` with `defsOf_colOps`, `colOpsAt_reads` (were `collapseGate_step`,
+  `collapseWalk_prep`), `ga_collapse`, `collapseL_isSome`, `collapse_down` read off `collapse_spec` (509 -> 334 with
+  three new spec laws, `ColChain.apart` back).  The spec moved below `CompDown` (`CollapseSpec.lean` imports only
+  `CompLazyAgree`; six laws that need `entries`/`ProxyFor` in the new `Ska/CollapseSpecU.lean`).  The helper's net
+  from `3ac3a931` is now -44 (M33 +91, M39 -135).  Not projections: `raw_collapse` (an abstract `X` of the new map,
+  `HoonMap` has no extensionality), `collapseL_regLike`/`lazyReg` (state equality), `collapse_ok` (below the
+  definitions).  Soft records not done (a soft `ColWalk` ~150 lines against 200 of run facts).
+- ONE SPEC OF `+collapse-lazy-atom` WITH NO PREMISE; TEN LEMMAS READ OFF IT (track M33, 2026-12-09 afternoon, Opus, M26's
+  method; `reports-2026-12-09b/track-M33.md`; 41a329e0).  No statement changed (`stmt_cmp`: every replaced lemma
+  `same`).  `Ska/CollapseSpec.lean`: `collapse_spec` for `collapseLazyAtomL ⟨laz, th⟩ g = some (a, g')`, generic in
+  `Map` and `S`: `th.args = []`, and either the need is equivalent to `none` (`a = none`, `g' = g`) or
+  `+sure-require-look` made the need, `ColHead` gives `r`, `there` and the head state for each of the four shapes, and
+  unless dropping `ColWalk r there gH g' vs` holds with one exact record per visit (the look call, the source: `r` or a
+  proxy carrying the block's tag, the block exists; every block gets the exact `colOps` of its visits in front; `cond`
+  grows only by the proxies).  `collapsePre_spec`, `collapseL_this`, `keeps_`/`keepsA_collapseLazyAtom`,
+  `collapseL_none`, `wr_`, `frame_collapseL`, `collapseL_tag`, `cs_collapse` derived (1,061 -> 513).  Verdict: GO for
+  the shape (ratio 0.48), not yet for the lines: `lemmas/` +91 (the spec is 644 lines).  Lemmas proved by a combinator
+  calculus (`SC`, `GTrip`, `KP`) gain nothing; the soft version is not covered.
 - A RANK IN `+fork`'S SPEC; `rg_forkL` READ OFF THE END STATE (track M37, 2026-12-09 evening, Opus, continues M34;
   `reports-2026-12-09b/track-M37.md`; 3a269d82).  Changed statements: only the spec's (`fkSureX` keeps the old blocks,
   the three `_specX` gain a rank conjunct); `rg_forkL`, `rg_forkSure`, `rg_sect`, `forkLoop_spec`, `forkL_spec`,

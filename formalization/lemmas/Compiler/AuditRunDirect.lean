@@ -42,7 +42,7 @@ open Formalization.Compiler
 #print axioms crd_model_call
 #print axioms crd_call_body
 #print axioms comp_run_n2_call
-#print axioms km_crdBlockM
+#print axioms up_crdBlockM
 #print axioms linv_need
 #print axioms crd_goals
 #print axioms crd_hpq
@@ -106,9 +106,9 @@ open Formalization.Compiler
 #print axioms crd_model_callM
 #print axioms crd_callM
 #print axioms callLM_true_direct
-#print axioms km_monoTryLoop
-#print axioms km_crdBlockMM
-#print axioms km_monoBlocks
+#print axioms up_monoTryLoop
+#print axioms up_crdBlockMM
+#print axioms up_monoBlocks
 #print axioms crdBlockMM_sub
 #print axioms monoBlocks_sub
 #print axioms ginv_noar

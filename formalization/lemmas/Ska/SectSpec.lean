@@ -185,14 +185,19 @@ structure SectThr (g g' : Gen Map) (rid o0 o1 : Nat) (cB cW : Map (Nat × List N
   id : g'.id = g.id
   drop : g'.drop = g.drop
   tags : g'.tags = g.tags
-  /-- The state as steps: `+re`s, puts on `cond` at threaded keys, three puts of blocks keeping the bodies. -/
+  /-- The state as steps: `+re`s, puts on `cond` at threaded keys, the three puts of blocks exactly (the join
+  with the new parameters, then each end with its new hop; an end that is the join keeps them). -/
   chain : ∃ (Lc : List (Nat × (Nat × List Nat))) (c c0 c1 : Blob),
     g' = { g with
       re := g.re + ths.length
       cond := putAll g.cond Lc
       blocks := HoonMap.put (HoonMap.put (HoonMap.put g.blocks t0.there c) o0 c0) o1 c1 } ∧
     (∀ p ∈ Lc, ∃ df tag, SectSel g.cond rid cB cW p.1 df tag) ∧
-    c.body = bt.body ∧ c0.body = b0.body ∧ c1.body = b1.body
+    c = ⟨thTns ths ++ bt.par, bt.body, bt.fin⟩ ∧
+    c0 = ⟨(if o0 = t0.there then thTns ths else []) ++ b0.par, b0.body,
+      Termin.hop ⟨thX true ths ++ t0.args, t0.there⟩⟩ ∧
+    c1 = ⟨(if o1 = t0.there then thTns ths else []) ++ b1.par, b1.body,
+      Termin.hop ⟨thX false ths ++ t1.args, t0.there⟩⟩
 
 /-! ## The `rep`s -/
 
@@ -506,7 +511,7 @@ theorem sectThread_spec {rid o0 o1 : Nat} {cB cW : Map (Nat × List Nat)} {g g' 
     cond := fun k => ?_
     done := fun k df tag hs => ?_
     bo := rfl, id := rfl, drop := rfl, tags := rfl
-    chain := ⟨Lc, _, _, _, rfl, fun p hp => ?_, rfl, by rw [D0.2.1], by rw [D1.2.1]⟩ }⟩
+    chain := ⟨Lc, _, _, _, rfl, fun p hp => ?_, rfl, by rw [D0.1, D0.2.1, D0.2.2], by rw [D1.1, D1.2.1, D1.2.2]⟩ }⟩
   · simp only [HoonMap.get_put]
     split
     · rename_i e1
@@ -547,6 +552,76 @@ theorem sectThread_spec {rid o0 o1 : Nat} {cB cW : Map (Nat × List Nat)} {g g' 
     exact I2.done y k df tag hd e r
   · obtain ⟨t, -, s, -⟩ := I2.lc p hp
     exact ⟨_, _, s⟩
+
+/-! ## The threading returns -/
+
+theorem sectFold_some (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) : ∀ (ks : List Nat) (acc : SectAcc Map)
+    (g : Gen Map), ∃ acc' g', (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') ∧
+      g'.blocks = g.blocks
+  | [], acc, g => ⟨acc, g, rfl, rfl⟩
+  | k :: ks, acc, g => by
+    obtain ⟨a1, g1, e1, b1⟩ : ∃ a1 g1, sectStep rid yes made acc k g = some (a1, g1) ∧ g1.blocks = g.blocks := by
+      unfold sectStep
+      split
+      · exact ⟨_, _, rfl, rfl⟩
+      · split
+        · exact ⟨_, _, rfl, rfl⟩
+        · split <;> exact ⟨_, _, rfl, rfl⟩
+    obtain ⟨a2, g2, e2, b2⟩ := sectFold_some rid yes made ks a1 g1
+    exact ⟨a2, g2, by rw [List.foldlM_cons, bind_apply, e1]; exact e2, b2.trans b1⟩
+
+theorem jabBlock_of {o : Nat} {f : Blob → Option Blob} {g : Gen Map} {b b' : Blob}
+    (e : HoonMap.get g.blocks o = some b) (ef : f b = some b') :
+    (jabBlock o f : CM Map Unit) g = some ((), { g with blocks := HoonMap.put g.blocks o b' }) := by
+  simp [jabBlock, e, ef]
+
+/-- **`+sect`'s threading returns** when both ends hop to one join that has a block, and its spec holds at
+those reads. -/
+theorem sectThread_total {rid o0 o1 : Nat} {cB cW : Map (Nat × List Nat)} {g : Gen Map} {b0 b1 bt : Blob}
+    {t0 t1 : Jmp} (hb0 : HoonMap.get g.blocks o0 = some b0) (hf0 : b0.fin = Termin.hop t0)
+    (hb1 : HoonMap.get g.blocks o1 = some b1) (hf1 : b1.fin = Termin.hop t1) (there : t1.there = t0.there)
+    (hbt : HoonMap.get g.blocks t0.there = some bt) :
+    ∃ g' ths, sectThread rid o0 o1 cB cW g = some ((), g') ∧ SectThr g g' rid o0 o1 cB cW b0 b1 bt t0 t1 ths := by
+  obtain ⟨a1, g1, e1, k1⟩ := sectFold_some rid true (difM g.cond cW) (HoonMapKeys.keys (difM g.cond cW))
+    ((HoonMap.empty, t0.args, t1.args, bt.par) : SectAcc Map) g
+  obtain ⟨a2, g2, e2, k2⟩ := sectFold_some rid false (difM cW cB) (HoonMapKeys.keys (difM cW cB)) a1 g1
+  -- a put keeps a hopping block at `o` when what it puts at `o` hops
+  have hop : ∀ {m : Map Blob} {k o : Nat} {c : Blob}, (∃ b s, HoonMap.get m o = some b ∧ b.fin = Termin.hop s) →
+      (k = o → ∃ s, c.fin = Termin.hop s) → ∃ b s, HoonMap.get (HoonMap.put m k c) o = some b ∧ b.fin = Termin.hop s :=
+    fun {m k o c} h hc => by
+      rw [HoonMap.get_put]
+      split
+      · rename_i e; obtain ⟨s, hs⟩ := hc e.symm; exact ⟨c, s, rfl, hs⟩
+      · exact h
+  have J1 := jabBlock_of (f := fun b => some { b with par := a2.2.2.2 }) (show HoonMap.get g2.blocks t0.there = _ by
+    rw [k2, k1]; exact hbt) rfl
+  obtain ⟨d0, s0, hd0, hs0⟩ := hop (m := g2.blocks) (k := t0.there) (o := o0)
+    (c := { bt with par := a2.2.2.2 }) ⟨b0, t0, by rw [k2, k1]; exact hb0, hf0⟩
+    fun e => ⟨t0, by rw [e, hb0] at hbt; cases hbt; exact hf0⟩
+  have J2 := jabBlock_of (g := { g2 with blocks := HoonMap.put g2.blocks t0.there { bt with par := a2.2.2.2 } })
+    (f := lensHop a2.2.1) (b' := { d0 with fin := Termin.hop { s0 with args := a2.2.1 } }) hd0
+    (by unfold lensHop; rw [hs0])
+  obtain ⟨d1, s1, hd1, hs1⟩ := hop (o := o1) (k := o0) (c := { d0 with fin := Termin.hop { s0 with args := a2.2.1 } })
+    (hop (m := g2.blocks) (k := t0.there) (o := o1) (c := { bt with par := a2.2.2.2 })
+      ⟨b1, t1, by rw [k2, k1]; exact hb1, hf1⟩
+      fun e => ⟨t1, by rw [e, hb1] at hbt; cases hbt; exact hf1⟩) fun _ => ⟨_, rfl⟩
+  have J3 := jabBlock_of (g := { { g2 with blocks := HoonMap.put g2.blocks t0.there { bt with par := a2.2.2.2 } } with
+      blocks := HoonMap.put (HoonMap.put g2.blocks t0.there { bt with par := a2.2.2.2 }) o0
+        { d0 with fin := Termin.hop { s0 with args := a2.2.1 } } })
+    (f := lensHop a2.2.2.1) (b' := { d1 with fin := Termin.hop { s1 with args := a2.2.2.1 } }) hd1
+    (by unfold lensHop; rw [hs1])
+  obtain ⟨g', E⟩ : ∃ g', sectThread rid o0 o1 cB cW g = some ((), g') := ⟨_, by
+    unfold sectThread
+    simp only [hb0, hb1, Option.bind_some, hf0, hf1, there, ne_eq, not_true_eq_false, if_false, hbt]
+    rw [bind_apply, e1, Option.bind_some, bind_apply, e2, Option.bind_some, bind_apply, J1, Option.bind_some,
+      bind_apply, J2, Option.bind_some, J3]⟩
+  obtain ⟨b0', b1', bt', t0', t1', ths, d⟩ := sectThread_spec E
+  obtain rfl : b0' = b0 := Option.some.inj (d.hb0.symm.trans hb0)
+  obtain rfl : t0' = t0 := Termin.hop.inj (d.hf0.symm.trans hf0)
+  obtain rfl : b1' = b1 := Option.some.inj (d.hb1.symm.trans hb1)
+  obtain rfl : t1' = t1 := Termin.hop.inj (d.hf1.symm.trans hf1)
+  obtain rfl : bt' = bt := Option.some.inj (d.hbt.symm.trans hbt)
+  exact ⟨_, ths, E, d⟩
 
 /-! ## `+sect` -/
 
