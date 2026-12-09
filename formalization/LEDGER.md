@@ -1935,6 +1935,32 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE CONTRACTS `hK.rawMono` AND `hK.entryNary` EXECUTED ON REAL CODE: 0 DIFFERENCES; `inFragOnH_of_rest.hM` FALSE ON
+  REAL CODE (track M13, 2026-12-09 night, Opus, test-only; `reports-2026-12-09b/track-M13.md`; harness: a copy of
+  `tools/hoon/softrun.py` with modes `--raw`, `--raw-alt`, `--sum-raw` in `scratch-2026-12-09b/track-m13/`).  `RawMonoH`
+  (A4): the raw whole-subject straight of `+compile-unary` (`finishLUCH`, before `+optimize`) on any fitting subject gives
+  what `+mink` gives when every call is answered as `+mink` would; `EntryNary` (A9): the raw n-ary straight of
+  `finishLFC` on the split of a fitting subject satisfies `Opt.EntryOK` on every path and oracle.  Classes: `FM` / `FN`
+  are implicit and `FM15 × FN15` fails `inFrag`, so every new bell of the registered corpus (25 cases) was taken, by kind
+  and hint flag.  Raw callees against `+mink`: 430 bells, 6,970 whole-subject and 4,478 n-ary runs, 0 differences, 0
+  `EntryOK` reports; a six-noun oracle: 1,379 bells, 88,256 + 72,357 runs, 0 reports; controls fire on broken subjects.
+  B32 FALSE: of 92 real whole-subject keys that answer, 82 fail every necessary condition of `FM15` (the smallest is
+  `dec`'s loop `[6 [5 [0 30] [4 0 6]] [0 6] [9 2 10 [6 4 0 6] 0 1]]`: a `%6` and a call, and neither `PlainN` nor `PlainD`
+  allows a `%6`): `FM15` holds no hint-free loop, a second blocker of the implicit classes beside `inFrag`.  B29 (the four
+  finish facts) holds on 105 + 241 tables; B23 holds where tested, its call part is never reached (no real `PlainN` key
+  has a call), and the model optimizer equals the pill's `+optimize` on 471 of 471 ring-free n-ary straights up to 1,500
+  bytes.  M13 recommends: retire the `FM15` route, state A9 at every finish of `+compile-scc-in`, restate B23 at
+  ring-free straights.
+- THE THREE FALSE PREMISES OF THE MIDDLE PASS'S KEY STEP NARROWED TO THEIR USE, 0 FAILURES (track M17, 2026-12-09 night,
+  Opus, after M14; `reports-2026-12-09b/track-M17.md`; 7e3ae511).  Statements of premises of `Opt.midKey_ExU_of` changed
+  (each narrowed form implies the old): `hopen`'s third disjunct is `KidOrphan bl (ExN bl true cp ge k) K ∧ SskByp bl K`
+  (was `SskByp bl K`); `MidCoreRes` (c): `SskByp bl D → ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D
+  E` (was `¬ SskByp bl D`: a relay knower dominates the kept sources after, all `mid_core_sig` used); `MidCopyRes` takes
+  `MidSrcCopy`'s three COPY-decision hypotheses and its JOINED clause holds at that `v` only (was `∀ v`).  Consumers changed
+  only at the narrowed case (`mid_kid_of_open`, `midKey_ExU_open`, `mid_core_sig`, `midCoreAfter_of`, `midSrcCopy_of`).
+  Re-executed with M14's harness: G10 0 failures (loop all vacuous, corpus 14 COPY checks), G9 2,384 loop checks 0
+  failures (all 476 relay knowers dominate after), G3 2,316 loop checks 0 failures; the corpus has no COPY decision.  The
+  narrowed G3 is still false on the control map `relayPar`, which fails `RelayLive`, so not against the key step.
 - FOUR CASES OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -7,413 LINES (track M15, 2026-12-09 night, Opus,
   whack-a-mole session; `reports-2026-12-09b/track-M15.md`; 0ffbccf8, 119c32f3, 2c66924f, 80b152f8).  NO premise deleted,
   no statement used outside a family changed.  The generic statements already existed on the run state but sat BELOW
