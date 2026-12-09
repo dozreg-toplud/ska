@@ -1935,6 +1935,15 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE SOFT TWINS OF THE LOOP WALKS PROVED ONCE OVER THE STATE OF THE MONAD (track M21, 2026-12-09 morning, Opus,
+  continues M16; `reports-2026-12-09b/track-M21.md`; 9e520252).  NO premise deleted; the 8 changed statements are inside
+  the `BindSteps` family, their types unchanged.  `BindSteps` takes the state `σ` of `StateT σ Option` as a parameter (no
+  new field); a new bundle `SoftSteps Q P`; the soft walks proved once in `Ska/ArmWalkSoft.lean` (`walkLazyS`, `kern`,
+  `mede`, collapse, coerce, the BoUp need loops): 602 -> 343 lines; net on `lemmas/` -225.  NOT done: KB and KSB's walks
+  with side conditions: `NoSplit` / `SDBody` of the lists passed to `+add-ops` hold only as invariants carried through the
+  walk (the accumulator of `+into-loop`, the lists `+copy-need` and `+kern-need` return), not as a fact of the lists, so
+  a `Good` bundle needs walks with a postcondition on the returned list (a different bundle shape); the `kcsOA` / `kcsW`
+  walks in `Compiler/CompRunAllReqOA.lean` (119 lines) could be instances too.
 - THE LARGEST LIVE NEAR-COPIES OUTSIDE `+run`'s LINK STATED ONCE OVER A MODEL OF THE RUN: -7,261 LINES (track M20,
   2026-12-09 morning, Opus; `reports-2026-12-09b/track-M20.md`, ranked tables `scratch-2026-12-09b/track-m20/table0.md` /
   `table1.md`; d5cab3ae and its two predecessors).  NO premise deleted, no statement used outside a family changed.  The
