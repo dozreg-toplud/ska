@@ -1,3 +1,4 @@
+import lemmas.Ska.SoftBondSpec
 import lemmas.Ska.RawStSixNext
 import lemmas.Ska.RawInvCLRunLD
 
@@ -140,39 +141,11 @@ theorem softBond_spec {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x 
       (∃ b, HoonMap.get s'.g.blocks s.g.bo = some b ∧ b.fin = Termin.hop nex.th) ∧
       (∀ y, y < s.g.bo → SameAt y s.g.blocks s'.g.blocks) ∧
       x = ⟨mk Sure.bunt [] [(s.g.bo + 1, ofSure nex.laz.sure)], jmp0 (s.g.bo + 2)⟩ := by
-  unfold softBond at e
-  obtain ⟨l, s1, e1, e⟩ := sbind_some e
-  obtain ⟨o, s2, e2, e⟩ := sbind_some e
-  obtain ⟨hb, s3, e3, e⟩ := sbind_some e
-  obtain ⟨u, s4, e4, e⟩ := sbind_some e
-  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
-  obtain ⟨f1, m1⟩ := liftS_run e1
-  obtain ⟨f2, m2⟩ := liftS_run e2
-  obtain ⟨f3, m3⟩ := liftS_run e3
-  obtain ⟨f4, m4⟩ := liftS_run e4
-  have q4 := (QM.setTag' _ _).q _ _ _ f4
-  obtain ⟨rfl, g1⟩ := emit_lab f1
-  obtain ⟨rfl, g2⟩ := emit_lab f2
-  obtain ⟨rfl, g3⟩ := emit_lab f3
-  have b1 : s1.g.bo = s.g.bo + 1 := by rw [g1, emitted_bo]
-  have b2 : s2.g.bo = s.g.bo + 2 := by rw [g2, emitted_bo, b1]
-  have b3 : s3.g.bo = s.g.bo + 3 := by rw [g3, emitted_bo, b2]
-  have k1 : HoonMap.get s1.g.blocks s.g.bo = some ⟨[], [], Termin.hop nex.th⟩ := by
-    rw [g1]; simp [Gen.emitted, h, HoonMap.get_put]
-  have k3 : HoonMap.get s3.g.blocks s.g.bo = some ⟨[], [], Termin.hop nex.th⟩ := by
-    rw [emit_get f3 (by omega), emit_get f2 (by omega), k1]
-  obtain ⟨b', hb', -, hf'⟩ := (sameAt_quiet q4 (by omega : s.g.bo < s3.g.bo)).1 _ k3
-  have old : ∀ y, y < s.g.bo → SameAt y s.g.blocks s4.g.blocks := fun y hy => by
-    have : HoonMap.get s3.g.blocks y = HoonMap.get s.g.blocks y := by
-      rw [emit_get f3 (by omega), emit_get f2 (by omega), emit_get f1 hy]
-    exact SameAt.trans (⟨fun b hb => ⟨b, by rw [this]; exact hb, rfl, rfl⟩, fun hn => by rw [this]; exact hn⟩ :
-      SameAt y s.g.blocks s3.g.blocks) (sameAt_quiet q4 (by omega))
-  rw [m4, m3, m2, m1] at hc
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj e
-  refine ⟨c, hc, ?_, by show s4.g.bo = _; rw [q4.2, b3], ⟨b', hb', hf'⟩, old, ?_⟩
-  · show HoonMap.put (HoonMap.del s4.soft _) s1.g.bo _ = _
-    rw [m4, m3, m2, m1, b1, b2]
-  · rw [b1, b2]
+  obtain ⟨c, hc, rfl, rfl⟩ := softBond_inv e
+  refine ⟨c, hc, rfl, rfl, ⟨⟨[], [], Termin.hop nex.th⟩, by rw [softBondG_blocks h]; exact softBondBlocks_l .., rfl⟩,
+    fun y hy => ?_, rfl⟩
+  have hy' := softBondG_lt (th := nex.th) (region := region) hy
+  exact ⟨fun b hb => ⟨b, by rw [hy']; exact hb, rfl, rfl⟩, fun hn => by rw [hy']; exact hn⟩
 
 /-- **The soft map after the block `cb` of a call** (track O18): the frame's map `smB` (its keys and
 labels below `cb`), or `smB` with the entry `c` that `+soft-new` puts at `cb`: `plain` is `cb`, its

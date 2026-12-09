@@ -613,8 +613,6 @@ open Formalization.SkaModel.Comp
 #print axioms RunOKGV.toV
 #print axioms binaryGV_ok
 #print axioms runOKV_consP
-#print axioms sectStep_skip
-#print axioms foldlM_sectStep_skip
 #print axioms sectThread_skip
 #print axioms sect_specV
 #print axioms kt_run
@@ -709,6 +707,7 @@ open Formalization.SkaModel.Comp
 #print axioms kernLoop_lt
 #print axioms kernLoop_ren
 #print axioms kernP_mono
+#print axioms WalkOKD.mono
 #print axioms kernGate_ok
 #print axioms walkLazy_okDI
 #print axioms kern_spec
@@ -1071,8 +1070,10 @@ open Formalization.SkaModel.Comp
 #print axioms runOKLB_seven
 #print axioms AgreeUB.toU
 #print axioms RunOKGC.toB
+#print axioms runOKGBQ_sevenL
 #print axioms runOKGB_sevenL
-#print axioms finishTop_genB
+#print axioms finishTop_genQ
+#print axioms contractGBQ
 #print axioms finishLUC_contractGB
 #print axioms holdsN_atom_mem
 #print axioms runOKLB_n4
@@ -1119,7 +1120,8 @@ open Formalization.SkaModel.Comp
 #print axioms pairLS_semB
 #print axioms pairLS_fronts
 #print axioms RunOKLS.past
-#print axioms lokS_cons_run
+#print axioms lokS_cons_runMd
+#print axioms lokS_cons_cleanMd
 #print axioms lokS_cons
 #print axioms lokS_n00
 #print axioms JNewL.toS
@@ -1133,6 +1135,7 @@ open Formalization.SkaModel.Comp
 #print axioms CallTree.kind
 #print axioms lokS_callTree
 #print axioms RunOKLB.toGB
+#print axioms runOKGBQ_of_next
 #print axioms runOKGB_of_next
 #print axioms runOKGB_done
 #print axioms runLC_done_next
@@ -1164,21 +1167,21 @@ open Formalization.SkaModel.Comp
 #print axioms RunOKLS.unflag
 #print axioms LOKS.toF
 #print axioms JNewLS.toF
-#print axioms lokS_four_run
+#print axioms lokS_four_runMd
 #print axioms lokS_four
 #print axioms jNewLS_four
 #print axioms split_none
-#print axioms lokS_cons_runF
 #print axioms lokS_consF
 #print axioms jNewLSF_cons
-#print axioms lokS_indirect_runF
+#print axioms lokS_indirect_runFMd
 #print axioms lokS_indirectF
 #print axioms jNewLS_indirectF
 #print axioms lokS_sevenF
 #print axioms jNewLSF_seven
+#print axioms unaryGBQ_ok
 #print axioms unaryGB_ok
 #print axioms four_doneB
-#print axioms lokS_doneF
+#print axioms lokS_doneFMd
 #print axioms done_of_lokSF
 #print axioms CallTreeA.annot
 #print axioms CallTreeA.kind
@@ -1192,7 +1195,7 @@ open Formalization.SkaModel.Comp
 #print axioms forl_fix
 #print axioms clqLB
 #print axioms RunOKLS.wutNone
-#print axioms lokS_three_run
+#print axioms lokS_three_runMd
 #print axioms lokS_three
 #print axioms jNewLS_three
 #print axioms unaryGTB_ok
@@ -1205,7 +1208,7 @@ open Formalization.SkaModel.Comp
 #print axioms CollPre.lower
 #print axioms pairRun_ok
 #print axioms equLS
-#print axioms lokS_five_run
+#print axioms lokS_five_runMd
 #print axioms lokS_five
 #print axioms jNewLS_five
 #print axioms pairGTB_ok
@@ -1220,7 +1223,6 @@ open Formalization.SkaModel.Comp
 #print axioms oneCons_contract
 #print axioms finishLUC_contractCallTreeA
 #print axioms finishLUC_bellContractCallTreeA
-#print axioms lokS_cons_runH
 #print axioms lokS_consH
 #print axioms jNewLS_consH
 #print axioms lokS_callTreeA
@@ -1271,6 +1273,7 @@ open Formalization.SkaModel.Comp
 #print axioms finishLUC_contractGBW
 #print axioms finishLUC_contractSixDW
 #print axioms runLC_six_done_apartW
+#print axioms six_doneQ
 #print axioms six_doneGBW
 #print axioms pickTree_noEnt
 #print axioms pickD_of_pickTree

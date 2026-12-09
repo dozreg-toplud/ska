@@ -1,4 +1,6 @@
 import lemmas.Ska.CompDirectMCalK
+import lemmas.Ska.CompFourTop
+import lemmas.Ska.CompLCModM
 import lemmas.Ska.CompDirectMTailP
 
 /-!
@@ -335,26 +337,12 @@ theorem callLBM_run (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
 
 /-- **`LOKS` of the whole-subject code**: the fields of `LOKS` for the run
 with `mono` `&` (`runLCM env true`, what `+compile-unary` runs), in place of
-`runLC env`.  On a nomm with no direct call the two runs are the same
+`runLC env`: `LOKSR` (CompConsLS.lean) at that run.  On a nomm with no direct call the two runs are the same
 (`LOKS.toM`); a direct call meets it (`lokSM_direct`), not `LOKS`, whose run
 `runLC` is the n-ary version's. -/
-structure LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
-    Prop where
-  clean : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    Clean L.sure.ned → runLCM env true sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    Clean nex.laz.sure.ned
-  run : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    1 ≤ th.there → th.there < g0.bo → th.args = [] → th.there ∉ (entries L).map Prod.fst → Distinct L.sure.ned →
-    (∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    (∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩) →
-    ((entries L).map Prod.fst).Nodup →
-    (∀ e ∈ entries L, Distinct e.2.sure.ned ∧
-      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
-    runLCM env true sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    (∃ Q, RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex) ∧ nex.th.there ∉ (entries nex.laz).map Prod.fst ∧
-      (nex.th = th ∨ g0.bo ≤ nex.th.there) ∧ Flat nex.laz ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned)
+abbrev LOKSM (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) :
+    Prop :=
+  LOKSR (S := S) (Map := Map) x lib N (runLCM env true) P f nm
 
 /-- **`LOKS` of a nomm with no direct call is `LOKSM`** (`runLCM_true`). -/
 theorem LOKS.toM {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}

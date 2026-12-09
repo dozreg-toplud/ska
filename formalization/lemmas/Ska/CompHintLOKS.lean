@@ -26,24 +26,10 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`LOKSM` for the run with hints** (`runLCH env snd true`). -/
-structure LOKSH (snd : Nomm → NeedOrd → Bool) (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop)
-    (f : Noun) (nm : Nomm) : Prop where
-  clean : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    Clean L.sure.ned → runLCH env snd true sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    Clean nex.laz.sure.ned
-  run : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    1 ≤ th.there → th.there < g0.bo → th.args = [] → th.there ∉ (entries L).map Prod.fst → Distinct L.sure.ned →
-    (∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    (∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩) →
-    ((entries L).map Prod.fst).Nodup →
-    (∀ e ∈ entries L, Distinct e.2.sure.ned ∧
-      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
-    runLCH env snd true sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    (∃ Q, RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex) ∧ nex.th.there ∉ (entries nex.laz).map Prod.fst ∧
-      (nex.th = th ∨ g0.bo ≤ nex.th.there) ∧ Flat nex.laz ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned)
+/-- **`LOKSM` for the run with hints** (`runLCH env snd true`): `LOKSR` (CompConsLS.lean) at that run. -/
+abbrev LOKSH (snd : Nomm → NeedOrd → Bool) (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop)
+    (f : Noun) (nm : Nomm) : Prop :=
+  LOKSR (S := S) (Map := Map) x lib N (runLCH env snd true) P f nm
 
 /-- **`LOKSM` of a nomm without hints is `LOKSH`** (`runLCH_eq`). -/
 theorem LOKSM.toH {snd : Nomm → NeedOrd → Bool} {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv}

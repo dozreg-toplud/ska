@@ -65,11 +65,10 @@ theorem RunOKLB.toGB {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {sur
       (fun st' => ⟨(ag st').1, fun e he _ => (ag st').2 e he⟩) hned regs hh hn res hres
     exact ⟨r, hm, goalSemCMD_toCM G⟩
 
-/-- **`runOKGC_of_next` for `RunOKGB`**: a run for `%done` or `%pick` that
-begins with the block `bk` of `+simple-next` at `bo`, the rest a run under
-`%next (lazy-from-reg re)` into it meeting `RunOKGB`, meets `RunOKGB` for
-the goal.  The text of `runOKGC_of_next`, with `AgreeUB` for `AgreeU`. -/
-theorem runOKGB_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} (hg : NotNext goal)
+/-- **`runOKGB_of_next` at either trace** (`RunOKGBQ every`): its text, the
+agreement carried through `AtTr`.  `runOKGB_of_next` and `runOKGBT_of_next`
+are its instances. -/
+theorem runOKGBQ_of_next {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} (hg : NotNext goal)
     {g0 g' : Gen Map} {nex : NextL S} {bk : Blob} (hu : UpBelow g0) (hcb : CondBelow g0)
     (hjb : JumpsBelow bk.fin g0.bo) (hpar : bk.par = [])
     (hb : HoonMap.get g'.blocks g0.bo = some bk)
@@ -79,9 +78,9 @@ theorem runOKGB_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {
       (∀ x, K x → K' x) → Forall2 (FrameRel lib (ν st)) t tm → HoonMap.get c.blocks g0.bo = some bk →
       GoalSemCM lib O c gul Inv ν K' st regs t tm je (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo)) r →
       GoalSemCM lib O c gul Inv ν K st regs t tm je goal r)
-    (R : RunOKGB lib N P f (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo))
+    (R : RunOKGBQ every lib N P f (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo))
       ({ g0 with re := g0.re + 1 }.emitted bk) g' nex) :
-    RunOKGB lib N P f goal g0 g' nex := by
+    RunOKGBQ every lib N P f goal g0 g' nex := by
   have l1 := R.ext.1
   have l2 := R.ext.2.1
   simp only [Gen.emitted] at l1 l2
@@ -142,14 +141,33 @@ theorem runOKGB_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {
     · have := gl r a; omega
     · simp only [Gen.emitted] at a; omega
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact hconv c σ O gul Inv ν _ _ st regs t tm nex.th r (hK ned hned) htr (blk cf c σ O gul st t ned s0 s hcf (ag st))
+    exact hconv c σ O gul Inv ν _ _ st regs t tm nex.th r (hK ned hned) htr (blk cf c σ O gul st t ned s0 s hcf (ag st).at)
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-        (fun st' => agp cf c σ O gul st' t ned s0 s (ag st')) hned regs hh hn)
+        (fun st' => (ag st').map fun t' a => agp cf c σ O gul st' t' ned s0 s a) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' => agp cf c σ O gul st' t ned s0 s (ag st')) hned regs hh hn res hres
+      (fun st' => (ag st').map fun t' a => agp cf c σ O gul st' t' ned s0 s a) hned regs hh hn res hres
     exact ⟨r, hm, hconv c σ O gul Inv ν _ _ st regs t tm nex.th r (hK ned hned) htr
-      (blk cf c σ O gul st t ned s0 s hcf (ag st)) G⟩
+      (blk cf c σ O gul st t ned s0 s hcf (ag st).at) G⟩
+
+/-- **`runOKGC_of_next` for `RunOKGB`**: a run for `%done` or `%pick` that
+begins with the block `bk` of `+simple-next` at `bo`, the rest a run under
+`%next (lazy-from-reg re)` into it meeting `RunOKGB`, meets `RunOKGB` for
+the goal.  The text of `runOKGC_of_next`, with `AgreeUB` for `AgreeU`. -/
+theorem runOKGB_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} (hg : NotNext goal)
+    {g0 g' : Gen Map} {nex : NextL S} {bk : Blob} (hu : UpBelow g0) (hcb : CondBelow g0)
+    (hjb : JumpsBelow bk.fin g0.bo) (hpar : bk.par = [])
+    (hb : HoonMap.get g'.blocks g0.bo = some bk)
+    (hbc : ∀ cf : Map (Nat × List Nat), HoonMap.get cf g0.re = Option.none → unproxyBlob cf bk = bk)
+    (hconv : ∀ (c : Straight Map) (σ : Type) (O : Oracle σ) (gul : Noun) (Inv : σ → Prop) (ν : σ → Needs)
+      (K K' : Nat → Prop) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (je : Jmp) (r : Tone),
+      (∀ x, K x → K' x) → Forall2 (FrameRel lib (ν st)) t tm → HoonMap.get c.blocks g0.bo = some bk →
+      GoalSemCM lib O c gul Inv ν K' st regs t tm je (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo)) r →
+      GoalSemCM lib O c gul Inv ν K st regs t tm je goal r)
+    (R : RunOKGB lib N P f (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo))
+      ({ g0 with re := g0.re + 1 }.emitted bk) g' nex) :
+    RunOKGB lib N P f goal g0 g' nex :=
+  runOKGBQ_of_next hg hu hcb hjb hpar hb hbc hconv R
 
 /-- **`RunOKGB` under `%done`** from the block `[don re]` and the run
 under `%next (lazy-from-reg re)` into it. -/
@@ -167,22 +185,31 @@ theorem runOKGB_done {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {g0 
 /-- **Under `%done`, the cons, the indirect call and `[0 axe]` (`axe ≥ 1`)
 begin with the block `[don re]`**: the rest of the run is the run under
 `%next (lazy-from-reg re)` into it. -/
+theorem runMd_done_next (Md : LCMod S Map) (sup : Option Nomm) {nm : Nomm}
+    (h : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
+    (region : List Nat) (g0 : Gen Map) :
+    (Md.run sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
+      Md.run sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
+  rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
+  · rw [runMd_cons_done]
+    simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
+  · simp only [Md.n2, callL, bind_apply, callPathL, callBlockL, callOp]
+    rw [simpleNextL_done]
+    simp only [Option.bind_some, simpleNextL, pure_apply]
+  · have e : ax ≠ 0 := by omega
+    simp only [Md.n0, e, if_false, bind_apply]
+    rw [simpleNextL_done]
+    simp only [Option.bind_some, simpleNextL, pure_apply]
+
+/-- `runMd_done_next` at `runLC env`. -/
 theorem runLC_done_next (env : CallEnv) (sup : Option Nomm) {nm : Nomm}
     (h : (∃ p q, nm = Nomm.cons p q) ∨ (∃ p q, nm = Nomm.n2 p q Option.none) ∨ (∃ ax, 1 ≤ ax ∧ nm = Nomm.n0 ax))
     (region : List Nat) (g0 : Gen Map) :
     (runLC env sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
       runLC env sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
-        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
-  rcases h with ⟨p, q, rfl⟩ | ⟨p, q, rfl⟩ | ⟨ax, ha, rfl⟩
-  · rw [runLC_cons_done]
-    simp only [bind_apply, re_apply, emit_apply, Option.bind_some]
-  · simp only [runLC, callL, bind_apply, callPathL, callBlockL, callOp]
-    rw [simpleNextL_done]
-    simp only [Option.bind_some, simpleNextL, pure_apply]
-  · have e : ax ≠ 0 := by omega
-    simp only [runLC, e, if_false, bind_apply]
-    rw [simpleNextL_done]
-    simp only [Option.bind_some, simpleNextL, pure_apply]
+        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
+  runMd_done_next (lcModC env) sup h region g0
 
 /-- **What a run under `%done` gives a later run under its result**:
 `RunOKGB`, the jump at no entry, the result flat with clean entries. -/

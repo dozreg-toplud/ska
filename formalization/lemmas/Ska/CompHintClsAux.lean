@@ -1,19 +1,16 @@
 import lemmas.Ska.CompHintTenEx
-import lemmas.Ska.CompHintSurOps
 
 /-!
 # Helpers of the hinted class `HintCls` (README Gaps 24.22)
 
-* `DoneG` (every run under `%done` gives `RunOKGBT`), `DoneNext` (the run
-  under `%done` is the block `[don re]`, then the run under `%next
-  (lazy-from-reg re)`), **`doneG_of_next`** (`RegGBT` and `DoneNext` give
-  `DoneG`), `doneNext_n10`, `doneNext_n11s`, `doneNext_n11d`,
-  `doneNext_mean` (the cases of `+run` that begin with `+simple-next`),
+* `doneNext_n10`, `doneNext_n11s`, `doneNext_mean` (the cases of `+run`
+  that begin with `+simple-next`; `DoneG`, `DoneNext`, `doneG_of_next`,
+  `doneNext_n11d` are in CompHintSurKeep.lean),
   `doneG_four` (`[4 p]` has its own `%done` case: `four_doneR`),
   `DoneAllT.toG`, **`finishLUCH_contractDoneG`**.
-* `SurGBT.mono`, `regLike_soundFit` (a `RegLike` need meets what `+past-if`
-  asks of a kept hint), `into_regLike_reg` (the donor of `+into` under a
-  `RegLike` need is `RegLike`), `SurGBT.toReg`.
+* `regLike_soundFit` (a `RegLike` need meets what `+past-if` asks of a kept
+  hint), `into_regLike_reg` (the donor of `+into` under a `RegLike` need is
+  `RegLike`); `SurGBT.mono`, `SurGBT.toReg` are in CompHintSurKeep.lean.
 * `orB_mono`, **`hinted_crash`** (`+hinted` decided with every callee
   crashing is `+hinted` under any table).
 * `splitL_ofSure`, `pastL_notHinted`, **`noBondH_cons`** (a cons of unhinted
@@ -33,42 +30,8 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `%done` -/
 
-/-- **Every run under `%done`** from a state as the top gives, gives `RunOKGBT`. -/
-def DoneG (lib : Lib) (N : Needs) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (P : Noun → Prop) (f : Noun)
-    (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLCH env snd true sup nm CGoalL.done region g0 = some (nex, g1) →
-    RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex
-
-/-- **The run under `%done` is the block `[don re]`, then the run under
-`%next (lazy-from-reg re)` into it** (the cases that begin with
-`+simple-next`). -/
-def DoneNext (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
-  ∀ (sup : Option Nomm) (region : List Nat) (g0 : Gen Map),
-    (runLCH env snd true sup nm CGoalL.done region g0 : Option (NextL S × Gen Map)) =
-      runLCH env snd true sup nm (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
-        ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩)
-
 section
 variable {snd : Nomm → NeedOrd → Bool}
-
-/-- **`RegGBT` and `DoneNext` give `DoneG`** (the proof of `ten_doneS`). -/
-theorem doneG_of_next {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : RegGBT (S := S) (Map := Map) snd lib N env P f nm) (hD : DoneNext (S := S) (Map := Map) env snd nm) :
-    DoneG (S := S) (Map := Map) lib N env snd P f nm := by
-  intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-  rw [hD] at hr
-  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
-  have GA := (growU_re g0 _).trans G1
-  have R := H (by simp [Gen.emitted]) (by simpa [Gen.emitted] using d0) (GA.up hu)
-    (hcl.growU GA) (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted]; omega) rfl (by simp [Gen.emitted])
-    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
-  exact runOKGBT_done hu hcb (by rw [R.ext.2.2.2 _ (by simp [Gen.emitted])]; exact hk_emitted_self d0 _) R
 
 theorem doneNext_n10 (env : CallEnv) (a : Nat) (v q : Nomm) :
     DoneNext (S := S) (Map := Map) env snd (Nomm.n10 a v q) :=
@@ -80,10 +43,6 @@ theorem doneNext_n11s (env : CallEnv) {tag : Nat} (hs : hintStatic tag = true) (
   simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bind_apply, simpleNextL_done,
     Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
-
-theorem doneNext_n11d (env : CallEnv) {tag : Nat} (hs : hintDynamic tag = true) (h q : Nomm) (body : Noun) :
-    DoneNext (S := S) (Map := Map) env snd (Nomm.n11d tag h q body) :=
-  fun sup region g0 => runLCH_n11d_done_next hs sup region g0
 
 theorem doneNext_mean {env : CallEnv} {p : Nomm} {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun}
     (hk : meanKonst env b k = Option.none) : DoneNext (S := S) (Map := Map) env snd (Nomm.mean p b q body k) := by
@@ -109,12 +68,6 @@ theorem finishLUCH_contractDoneG (lib : Lib) {env : CallEnv} {N : Needs} {P : No
   finishLUCH_contractGBT lib N (fun hr => H (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr) hc
 
 /-! ## The needs of the sure class -/
-
-theorem SurGBT.mono {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    {Ap Ap' : Sure S → Prop} (hA : ∀ s, Ap s → Ap' s) (H : SurGBT (S := S) (Map := Map) snd lib N env P Ap' f nm) :
-    SurGBT (S := S) (Map := Map) snd lib N env P Ap f nm := by
-  intro sup sur th region g0 g1 nex hap
-  exact H (hA _ hap)
 
 /-- **A `RegLike` need meets what `+past-if` asks of a kept hint** over a
 formula with `+sound` of `%this`. -/
@@ -147,12 +100,6 @@ theorem into_regLike_reg {sur : Sure S} {th : Jmp} {a : Nat} (ha : 2 ≤ a) {g g
   simp only [intoNeed, show a ≠ 0 by omega, show a ≠ 1 by omega, ↓reduceIte] at h3
   obtain ⟨k', rfl⟩ := intoLoop_this o' a k [] [] g0 g2 nd nr h3
   exact ⟨k', rfl, List.eq_nil_iff_forall_not_mem.mpr fun x hx => HoonSet.mem_empty x hx⟩
-
-/-- **`SurGBT RegLike` is in `RegGBT`** (`lazy-from-reg` is `RegLike`). -/
-theorem SurGBT.toReg {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : SurGBT (S := S) (Map := Map) snd lib N env P RegLike f nm) :
-    RegGBT (S := S) (Map := Map) snd lib N env P f nm :=
-  RegGBT.ofSur (SurGBT.mono (fun s hs => by obtain ⟨r, rfl⟩ := hs; exact regLike_lazyReg r) H)
 
 end
 

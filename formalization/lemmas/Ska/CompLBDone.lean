@@ -12,12 +12,16 @@ is false for that nomm.  `RunOKGB` is `RunOKGC` with bodies (`labs` with
 it replaces `RunOKGC` under `%done`, and the top-level contract follows
 from it as from `RunOKGC` (`finishLUC_contractGB`).
 
-* `AgreeUB`, `SemGB`, `SemGBB`, `RunOKGB`; `RunOKGC.toB`.
+* `AgreeUB`; `AtTr` (the traces at which a `sem` clause is handed the
+  agreement: the run's own, or every trace) with `atTr_intro`, `AtTr.at`,
+  `atTr_map`; `SemGBQ`, `SemGBBQ`, `RunOKGBQ every`, and `RunOKGB` its
+  instance at the run's own trace (`RunOKGBT`, every trace, is in
+  `CompHintFrame.lean`); `RunOKGC.toB`.
 * `runOKGB_sevenL`: `[7 p q]` for any goal, `q` with `RunOKGB`, `p` with
   `RunOKLB` (`x = false`) under `q`'s result (`runOKGC_sevenL` with bodies).
-* `TopSB`, `finishTop_genB`, `finishLUC_contractGB`: the whole-subject code
-  of a nomm whose run under `%done` meets `RunOKGB` meets both halves of the
-  contract.
+* `TopSB`, `finishTop_genQ`, `contractGBQ` (from the run's result, either
+  trace), `finishLUC_contractGB`: the whole-subject code of a nomm whose run
+  under `%done` meets `RunOKGB` meets both halves of the contract.
 -/
 
 set_option linter.unusedSectionVars false
@@ -56,34 +60,69 @@ theorem AgreeUB.toU {lib : Lib} {σ : Type} {O : Oracle σ} {c : Straight Map} {
   obtain ⟨rfl, rfl⟩ := h1
   exact ⟨A, th', h1', by simpa using h2, h3⟩
 
-/-- **The forward `sem` of `RunOKGB`** (`SemGC` with `AgreeUB`). -/
-def SemGB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
-    Prop :=
+/-- **The traces at which a `sem` clause is handed the agreement**: the
+run's own trace (`every` false, `RunOKGB`) or every trace (`every` true,
+`RunOKGBT`, a run whose code runs a part at a trace of its own). -/
+abbrev AtTr : Bool → (Trace → Prop) → Trace → Prop
+  | false, A, t => A t
+  | true, A, _ => ∀ t', A t'
+
+theorem atTr_intro {every : Bool} {A : Trace → Prop} (h : ∀ t', A t') (t : Trace) : AtTr every A t := by
+  cases every
+  · exact h t
+  · exact h
+
+theorem AtTr.map {every : Bool} {A B : Trace → Prop} {t : Trace} (h : ∀ t', A t' → B t')
+    (ha : AtTr every A t) : AtTr every B t := by
+  cases every
+  · exact h t ha
+  · exact fun t' => h t' (ha t')
+theorem AtTr.at {every : Bool} {A : Trace → Prop} {t : Trace} (h : AtTr every A t) : A t := by
+  cases every
+  · exact h
+  · exact h t
+
+/-- What holds of the agreement at each trace holds at the traces `AtTr` hands over. -/
+theorem atTr_map {every : Bool} {σ : Type} {A B : σ → Trace → Prop} {t : Trace}
+    (h : ∀ t', (∀ st, A st t') → ∀ st, B st t') (ha : ∀ st, AtTr every (A st) t) : ∀ st, AtTr every (B st) t := by
+  cases every
+  · exact h t ha
+  · exact fun st t' => h t' (fun st => ha st t') st
+
+/-- **The forward `sem` of `RunOKGBQ every`** (`SemGC` with `AgreeUB` at the
+traces of `AtTr every`). -/
+def SemGBQ (every : Bool) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map)
+    (nex : NextL S) : Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (n : Nat)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleFwd lib Inv ν O n →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun) (r : Tone), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
     minkF lib gul n tm s f = some r →
-    (∀ st' : σ, AgreeUB lib O c gul st' t cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ st' : σ, AtTr every (fun t' => AgreeUB lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) t) →
+    (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
 
-/-- **The backward `sem` of `RunOKGB`** (`SemGCB` with `AgreeUB`). -/
-def SemGBB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
-    Prop :=
+/-- **The backward `sem` of `RunOKGBQ every`** (`SemGCB` with `AgreeUB` at
+the traces of `AtTr every`). -/
+def SemGBBQ (every : Bool) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map)
+    (nex : NextL S) : Prop :=
   ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
     ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun), (∀ st, Inv st → N ≤ ν st) → OracleSteps Inv ν O → OracleBwd lib Inv ν O →
     ∀ (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm → P s →
-    (∀ st' : σ, AgreeUB lib O c gul st' t cf ned g0 g1 nex.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+    (∀ st' : σ, AtTr every (fun t' => AgreeUB lib O c gul st' t' cf ned g0 g1 nex.laz s0 s) t) →
+    (∀ x, NMem ned x → g1.re ≤ x) →
     ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s0 →
     ∀ res, goJ lib O c gul st regs t nex.th = some res →
     ∃ r, Mink lib gul tm s f r ∧
       GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nex.th goal r
 
-/-- **`RunOKGC` with bodies at the result entries.** -/
-structure RunOKGB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
-    Prop where
+/-- **`RunOKGC` with bodies at the result entries**, its `sem` clauses
+handed the agreement at the traces of `AtTr every`: `RunOKGB` (`every`
+false) and `RunOKGBT` (`every` true, `CompHintFrame.lean`). -/
+structure RunOKGBQ (every : Bool) (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S)
+    (g0 g1 : Gen Map) (nex : NextL S) : Prop where
   ext : Ext g0 g1
   grow : GrowU g0 g1
   cfr : CondFresh g0 g1
@@ -100,8 +139,14 @@ structure RunOKGB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal :
   nec : ∀ s, P s → ¬ FitsS nex.laz.sure s → NecC lib f goal s
   ncond : ∀ r, NMem nex.laz.sure.ned r → HoonMap.get g1.cond r = Option.none
   econd : ∀ e ∈ entries nex.laz, ∀ r, NMem e.2.sure.ned r → HoonMap.get g1.cond r = Option.none
-  sem : SemGB lib N P f goal g0 g1 nex
-  semB : SemGBB lib N P f goal g0 g1 nex
+  sem : SemGBQ every lib N P f goal g0 g1 nex
+  semB : SemGBBQ every lib N P f goal g0 g1 nex
+
+/-- **`RunOKGC` with bodies at the result entries**, the agreement at the
+run's own trace. -/
+abbrev RunOKGB (lib : Lib) (N : Needs) (P : Noun → Prop) (f : Noun) (goal : CGoal S) (g0 g1 : Gen Map) (nex : NextL S) :
+    Prop :=
+  RunOKGBQ false lib N P f goal g0 g1 nex
 
 /-- **`RunOKGC` is `RunOKGB` with empty bodies.** -/
 theorem RunOKGC.toB {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
@@ -121,14 +166,17 @@ theorem RunOKGC.toB {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal
 
 /-! ## `[7 p q]`, `q`'s result with entries -/
 
-/-- **`[7 p q]` for any goal with bodies** (`runOKGC_sevenL` for `RunOKGB`
-and `RunOKLB`): `p` reads no goal register (`x = false`). -/
-theorem runOKGB_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+/-- **`[7 p q]` for any goal with bodies, at either trace** (`runOKGC_sevenL`
+for `RunOKGBQ every` and `RunOKLB`): `p` reads no goal register
+(`x = false`), the goal's registers lie below `g1` (the state between `q`'s
+part and `p`'s).  `runOKGB_sevenL`, `runOKGB_sevenLW` and
+`runOKGBT_sevenL` are its instances. -/
+theorem runOKGBQ_sevenL {lib : Lib} {every : Bool} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
     {goal : CGoal S} {Qp : Wit} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
-    (Rq : RunOKGB (Map := Map) lib N (Img lib P fb) fc goal g0 g1 nx)
+    (Rq : RunOKGBQ (Map := Map) every lib N (Img lib P fb) fc goal g0 g1 nx)
     (Rp : RunOKLB (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
-    (hg : ∀ r, GMem goal r → r < g0.re) :
-    RunOKGB lib N P f goal g0 g2 nex := by
+    (hg : ∀ r, GMem goal r → r < g1.re) :
+    RunOKGBQ every lib N P f goal g0 g2 nex := by
   have q1 := Rq.ext.1
   have q2 := Rq.ext.2.1
   have p1 := Rp.re
@@ -146,21 +194,22 @@ theorem runOKGB_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
       · exact Or.inr h.1
   have nxL : ∀ r, NMem nx.laz.sure.ned r → r < g1.re := fun r hr => by
     rcases Rq.regs r hr with h | h
-    · have := hg r h; omega
+    · exact hg r h
     · exact h.2
   have hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r ∧ r < g2.re := Rp.dreg
   -- the shared part of the two `sem` clauses
   have core : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
         (st : σ) (t tm : Trace) (s0 s : Noun),
-      (∀ st' : σ, AgreeUB lib O c gul st' t cf ned g0 g2 nex.laz s0 s) → (∀ x, NMem ned x → g2.re ≤ x) →
+      (∀ st' : σ, AtTr every (fun t' => AgreeUB lib O c gul st' t' cf ned g0 g2 nex.laz s0 s) t) → (∀ x, NMem ned x → g2.re ≤ x) →
       ∀ regs, HoldsN ned regs s0 →
       (∀ st' : σ, AgreeLB lib O c gul st' t cf ned g1 g2 nex.laz s0 s) ∧
       ∀ (u : Noun) (st' : σ) (R1 : Map (Option Noun)) (dp : Need) (wp : Noun), Qp s u dp wp → Inv st' →
         ν st ≤ ν st' → FitsS nx.laz.sure u → HoldsN nx.laz.sure.ned R1 u → HoldsN dp R1 wp →
         (∀ x, ((x < g1.re ∨ NMem ned x) ∧ ¬ NMem nx.laz.sure.ned x) →
           SkaModel.read x R1 = SkaModel.read x regs) →
-        (∀ st'' : σ, AgreeUB lib O c gul st'' t cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u) ∧
+        (∀ st'' : σ, AtTr every (fun t'' => AgreeUB lib O c gul st'' t'' cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u)
+          t) ∧
         (∀ x, NMem (Need.pair ned dp) x → g1.re ≤ x) ∧ HoldsS nx.laz.sure R1 u ∧
         HoldsN (Need.pair ned dp) R1 (C s0 wp) ∧
         ∀ r, GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem (Need.pair ned dp) x) ∧ ¬ GMem goal x)
@@ -169,34 +218,34 @@ theorem runOKGB_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
           GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm
             nex.th goal r := by
     intro cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    refine ⟨fun st' => ⟨fun o l u hnl => (ag st').1 o (by omega) u hnl, fun e he _ => (ag st').2 e he⟩,
+    refine ⟨fun st' => ⟨fun o l u hnl => (ag st').at.1 o (by omega) u hnl, fun e he _ => (ag st').at.2 e he⟩,
       fun u st' R1 dp wp hqp hI' hν fit h1 hD1 k1 => ?_⟩
     have hn1 : HoldsN ned R1 s0 := HoldsN.agree ned (fun x hx => k1 x ⟨Or.inr hx, fun hm => by
       have := nxL x hm; have := hned x hx; omega⟩) hn
-    refine ⟨fun st'' => ⟨fun o l u' hnl => ?_, fun e he => ?_⟩,
+    refine ⟨fun st'' => (ag st'').map fun t'' a => ⟨fun o l u' hnl => ?_, fun e he => ?_⟩,
       fun r hr => hr.elim (fun h => by have := hned r h; omega) (fun h => (hdp s u dp wp r hqp h).1),
       ⟨h1, fit.2⟩, ⟨hn1, hD1⟩, fun r G e1 => ?_⟩
     · have hn2 : o ∉ (entries nex.laz).map Prod.fst := fun hm => by
         rcases plab o hm with h | h
         · exact hnl h
         · omega
-      rw [(ag st'').1 o l (by omega) hn2, Rp.keep o u' hnl]
+      rw [a.1 o l (by omega) hn2, Rp.keep o u' hnl]
     · obtain ⟨hge, _, Bq, th', hb1⟩ := Rq.labs e he
       have hlt : e.1 < g1.bo := by have := (Rq.labs e he).2.1; omega
       obtain ⟨Fp, hFp, Sp'⟩ := Rp.front e he
       have hb2 := hFp Bq (Termin.hop th') hb1
       rcases Sp' cf hcf with ⟨L', hL', FP⟩ | ⟨hn2, FP⟩
-      · obtain ⟨A0, B2, th'', hb3, hc3, hf3⟩ := (ag st'').2 (e.1, L') hL'
+      · obtain ⟨A0, B2, th'', hb3, hc3, hf3⟩ := a.2 (e.1, L') hL'
         rw [hb2] at hb3
         simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hb3
         obtain ⟨rfl, rfl⟩ := hb3
         refine ⟨A0 ++ Fp.map (renPole (unproxy cf)), Bq, th', hb1, by rw [hc3]; simp, ?_⟩
-        exact ((FP lib σ O c gul st'' t ned A0 s0 s u dp wp hned hqp hf3).conv (N1 := Need.pair ned dp)
+        exact ((FP lib σ O c gul st'' t'' ned A0 s0 s u dp wp hned hqp hf3).conv (N1 := Need.pair ned dp)
           (x1 := C s0 wp) (fun R hR => ⟨hR, trivial⟩) (fun z hz => Or.inl (Or.inl hz))).mono (Nat.le_refl _)
       · refine ⟨[] ++ Fp.map (renPole (unproxy cf)), Bq, th', hb1, ?_, ?_⟩
-        · rw [(ag st'').1 e.1 hge (by omega) hn2, hb2]
+        · rw [a.1 e.1 hge (by omega) hn2, hb2]
           simp [unproxyBlob, renBlob, renFin]
-        · exact (FP lib σ O c gul st'' t ned [] s0 s u dp wp hned hqp fillSem_bunt_nil).conv
+        · exact (FP lib σ O c gul st'' t'' ned [] s0 s u dp wp hned hqp fillSem_bunt_nil).conv
             (N1 := Need.pair ned dp) (x1 := C s0 wp) (fun R hR => ⟨hR, trivial⟩) (fun z hz => Or.inl (Or.inl hz))
     · refine goalSemCM_step hν (fun x hx => k1 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun hm => ?_⟩) e1
         goal r (goalSemCM_monoK (fun x hx => ⟨hx.1.elim Or.inl (fun h => Or.inr (Or.inl h)), hx.2⟩) goal r G)
@@ -305,6 +354,16 @@ theorem runOKGB_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : No
       · obtain ⟨r, hr, hbad⟩ := (Rq.nec u hu fit).2 gul tm
         exact ⟨r, (M.bwd hs hb).2 u r rfl hr, goalSemCM_of_badC hbad (Gp.2 fit)⟩
 
+/-- **`[7 p q]` for any goal with bodies** (`runOKGC_sevenL` for `RunOKGB`
+and `RunOKLB`): `p` reads no goal register (`x = false`). -/
+theorem runOKGB_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
+    {goal : CGoal S} {Qp : Wit} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
+    (Rq : RunOKGB (Map := Map) lib N (Img lib P fb) fc goal g0 g1 nx)
+    (Rp : RunOKLB (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
+    (hg : ∀ r, GMem goal r → r < g0.re) :
+    RunOKGB lib N P f goal g0 g2 nex :=
+  runOKGBQ_sevenL M Rq Rp fun r h => by have := hg r h; have := Rq.ext.1; omega
+
 /-! ## Runs under any lazy goal -/
 
 
@@ -329,13 +388,15 @@ structure TopSB (g1 : Gen Map) (nex : NextL S) : Prop where
   econd : ∀ e ∈ entries nex.laz, ∀ r, NMem e.2.sure.ned r → HoonMap.get g1.cond r = Option.none
 
 /-- **`finishTop_gen` with the program agreeing at every state**: the
-`AgreeU` handed to `hsem` holds at every state of the oracle, as a run that
-calls asks (`SemNC`).  Generated by `tools/gen/topall.py`. -/
-theorem finishTop_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 nex)
+`AgreeUB` handed to `hsem` holds at every state of the oracle, as a run that
+calls asks (`SemNC`), and at the traces of `AtTr every` (it holds at every
+trace: the ops of `+kern` do not read the trace). -/
+theorem finishTop_genQ (lib : Lib) {every : Bool} {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 nex)
     (Φ : (σ : Type) → Oracle σ → σ → Trace → Noun → Noun → Option (Tone × σ) → Prop)
     (hsem : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
-      (∀ st' : σ, AgreeUB lib O c gul st' t cf ned gen0 g1 nex.laz s s) → (∀ r, NMem ned r → g1.re ≤ r) →
+      (∀ st' : σ, AtTr every (fun t' => AgreeUB lib O c gul st' t' cf ned gen0 g1 nex.laz s s) t) →
+      (∀ r, NMem ned r → g1.re ≤ r) →
       ∀ regs, HoldsS nex.laz.sure regs s → HoldsN ned regs s →
       Φ σ O st t gul s (goJ lib O c gul st regs t nex.th))
     (hnec : ∀ (σ : Type) (O : Oracle σ) (st : σ) (t : Trace) (gul : Noun) (s : Noun),
@@ -421,7 +482,8 @@ theorem finishTop_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 
   have hrj : renJmp (unproxy g4.cond) nex.th = nex.th := by
     rcases hth : nex.th with ⟨args', there⟩; rw [hth] at hj; simp only at hj; subst hj; rfl
   -- the agreement of the program with the run's blocks
-  have ag : ∀ st' : σ, AgreeUB lib O c1 gul st' t g4.cond (Need.this g1.re) gen0 g1 nex.laz s s := fun st' => by
+  have ag : ∀ (st' : σ) (t' : Trace), AgreeUB lib O c1 gul st' t' g4.cond (Need.this g1.re) gen0 g1 nex.laz s s :=
+      fun st' t' => by
     refine ⟨fun o' _ u hnl => ?_, fun e he => ?_⟩
     · rw [hag o', hO o' (by omega) hnl]
     · obtain ⟨A, B, th, h1', h4', P⟩ := hE e he
@@ -434,7 +496,7 @@ theorem finishTop_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 
           (fun x hx => unproxy_none (by rw [ag4 x (by have := regsE x hx; omega)]; exact R.econd e he x hx))
           (fun _ _ => rfl)
         intro R hR
-        obtain ⟨S1, S2⟩ := KS lib σ O c1 gul st' t R s hR
+        obtain ⟨S1, S2⟩ := KS lib σ O c1 gul st' t' R s hR
         refine ⟨fun f => ?_, S2⟩
         obtain ⟨R', a, b, k⟩ := S1 f
         exact ⟨R', a, b, fun x hx hn => k x (by
@@ -457,26 +519,23 @@ theorem finishTop_genB (lib : Lib) {g1 : Gen Map} {nex : NextL S} (R : TopSB g1 
     have hn1 : HoldsN (Need.this g1.re) R1 s := by
       show SkaModel.read g1.re R1 = some s
       rw [kr1 g1.re (by omega) (fun hm => by have := regs1 _ hm; omega)]; exact hR0
-    exact hsem g4.cond (fun k hk => ag4 k (by omega)) c1 (Need.this g1.re) σ O st t gul s ag
-      (fun x hx => by simp only [NMem] at hx; omega) R1 hh1 hn1
+    exact hsem g4.cond (fun k hk => ag4 k (by omega)) c1 (Need.this g1.re) σ O st t gul s
+      (fun st' => atTr_intro (ag st') t) (fun x hx => by simp only [NMem] at hx; omega) R1 hh1 hn1
   · have e2 := S2 fo [] (Termin.hop nex.th)
     simp only [List.append_nil] at e2
     rw [e2]; exact hnec σ O st t gul s fo
 
-/-- **The contract from `RunOKGB` under `%done`** (`finishLUC_contractG`
-with bodies): the whole-subject code of a nomm whose run for `%done` from
-`gen0` meets `RunOKGB` at the needs `N` has the need `this` and meets both
-halves of the contract for `N` on the subjects of `P`. -/
-theorem finishLUC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
-    (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
-      some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex)
-    {c : Straight Map} (h : finishLUC (S := S) env nm = some c) :
+/-- **The contract from `RunOKGBQ` under `%done`, from the run's result**
+(`finishLUC_contractG` with bodies): the code that `+kerf` and
+`+to-straight` make of a result that meets `RunOKGBQ every` from `gen0` at
+the needs `N` has the need `this` and meets both halves of the contract for
+`N` on the subjects of `P`.  `finishLUC_contractGB` and its copies for the
+other runs are its instances. -/
+theorem contractGBQ (lib : Lib) {every : Bool} {P : Noun → Prop} {f : Noun} (N : Needs) {nex : NextL S}
+    {gE g8 : Gen Map} {o' sub : Nat} (R : RunOKGBQ every lib N P f (CGoal.done : CGoal S) gen0 gE nex)
+    (hk : kerf nex gE = some ((o', sub), g8)) {c : Straight Map}
+    (hts : toStraightF g8.cond g8.blocks (Need.this sub) o' = some c) :
     c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c := by
-  unfold finishLUC at h
-  obtain ⟨⟨nex, gE⟩, hr, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨⟨o', sub⟩, g8⟩, hk, hts⟩ := Option.bind_eq_some_iff.mp h
-  simp only at hts
-  have R : RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex := hR hr
   have T : TopSB gE nex :=
     { ext := R.ext
       grow := R.grow
@@ -504,14 +563,14 @@ theorem finishLUC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f 
     rcases hb with e | ⟨_, _, hp⟩
     · exact e
     · exact hp.elim
-  have F := finishTop_genB lib T (fwdPhi lib N P f)
+  have F := finishTop_genQ (every := every) lib T (fwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν n tm r hs hN hS hF hm hI htr => by
       obtain ⟨ton, st', -, -, he, hrel⟩ :=
         R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s s r hI htr hs hm ag hned regs hh hn
       exact ⟨ton, st', he, hrel⟩)
     (fun σ O st t gul s hfs Inv ν n tm r hs _ _ _ hm _ htr =>
       ⟨Tone.two t, st, rfl, by rw [bad ((R.nec s hs hfs).1 gul n tm r hm)]; exact ToneRel.two htr⟩) hk hts
-  have B := finishTop_genB lib T (bwdPhi lib N P f)
+  have B := finishTop_genQ (every := every) lib T (bwdPhi lib N P f)
     (fun cf hcf c ned σ O st t gul s ag hned regs hh hn Inv ν tm hs hN hS hB hI htr ton st'' hx => by
       obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s s hI htr hs ag hned regs hh hn _ hx
       obtain ⟨ton', st', -, -, he, hrel⟩ := G
@@ -527,6 +586,20 @@ theorem finishLUC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f 
     fun σ Inv ν O gul ti tm hN hS hB st ton st' hI htr hx => ?_⟩⟩
   · exact F.2 σ O st s ti gul Inv ν n tm r hs hN hS hF hm hI htr
   · exact B.2 σ O st s ti gul Inv ν tm hs hN hS hB hI htr ton st' hx
+
+/-- **The contract from `RunOKGB` under `%done`** (`finishLUC_contractG`
+with bodies): the whole-subject code of a nomm whose run for `%done` from
+`gen0` meets `RunOKGB` at the needs `N` has the need `this` and meets both
+halves of the contract for `N` on the subjects of `P`. -/
+theorem finishLUC_contractGB (lib : Lib) {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm} (N : Needs)
+    (hR : ∀ {nex : NextL S} {gE : Gen Map}, runLC env Option.none nm (CGoalL.done : CGoalL S) [] (gen0 : Gen Map) =
+      some (nex, gE) → RunOKGB lib N P f (CGoal.done : CGoal S) gen0 gE nex)
+    {c : Straight Map} (h : finishLUC (S := S) env nm = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c := by
+  unfold finishLUC at h
+  obtain ⟨⟨nex, gE⟩, hr, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨⟨⟨o', sub⟩, g8⟩, hk, hts⟩ := Option.bind_eq_some_iff.mp h
+  exact contractGBQ lib N (hR hr) hk hts
 
 end Comp
 end SkaModel

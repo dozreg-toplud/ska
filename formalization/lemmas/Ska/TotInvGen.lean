@@ -329,105 +329,35 @@ theorem ab_iff {g : Comp.Gen Map} : AB g ↔ ParNodup g.blocks ∧ ParLt g :=
 theorem ab_of_le {g : Comp.Gen Map} {R : Nat} (A : AllB (PBR R) g) (hr : R ≤ g.re) : AB g :=
   allB_mono (fun _ _ h => ⟨h.1, fun r hr' => Nat.lt_of_lt_of_le (h.2 r hr') hr⟩) A
 
-/-- One step of `+sect`'s `rep`: the blocks stay, `re` grows, and the join's parameter list stays
-distinct and below `re`. -/
-theorem sectStep_par {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} {acc : SectAcc Map} {k : Nat}
-    {g g' : Comp.Gen Map} {acc' : SectAcc Map} (e : sectStep rid yes made acc k g = some (acc', g'))
-    (hn : acc.2.2.2.Nodup) (hl : ∀ r ∈ acc.2.2.2, r < g.re) :
-    acc'.2.2.2.Nodup ∧ (∀ r ∈ acc'.2.2.2, r < g'.re) ∧ g'.blocks = g.blocks ∧ g.re ≤ g'.re := by
-  unfold sectStep at e
-  split at e
-  · simp only [Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
-  · split at e
-    · simp only [Option.some.injEq, Prod.mk.injEq] at e
-      obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
-    · split at e
-      · simp only [Option.some.injEq, Prod.mk.injEq] at e
-        obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
-      · simp only [Option.some.injEq, Prod.mk.injEq] at e
-        obtain ⟨rfl, rfl⟩ := e
-        have key : (g.re :: acc.2.2.2).Nodup ∧ ∀ r ∈ g.re :: acc.2.2.2, r < g.re + 1 := by
-          refine ⟨List.nodup_cons.mpr ⟨fun hm => Nat.lt_irrefl _ (hl _ hm), hn⟩, fun r hr => ?_⟩
-          rcases List.mem_cons.mp hr with rfl | hr
-          · exact Nat.lt_succ_self _
-          · exact Nat.lt_succ_of_lt (hl r hr)
-        cases yes <;> exact ⟨key.1, key.2, rfl, Nat.le_succ _⟩
-
-/-- The `rep` of `+sect` over keys. -/
-theorem sectFold_par {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} :
-    ∀ (ks : List Nat) (acc : SectAcc Map) (g : Comp.Gen Map) (acc' : SectAcc Map) (g' : Comp.Gen Map),
-      (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') →
-      acc.2.2.2.Nodup → (∀ r ∈ acc.2.2.2, r < g.re) →
-      acc'.2.2.2.Nodup ∧ (∀ r ∈ acc'.2.2.2, r < g'.re) ∧ g'.blocks = g.blocks ∧ g.re ≤ g'.re
-  | [], acc, g, acc', g', e, hn, hl => by
-    simp only [List.foldlM_nil, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e; exact ⟨hn, hl, rfl, Nat.le_refl _⟩
-  | k :: ks, acc, g, acc', g', e, hn, hl => by
-    rw [List.foldlM_cons] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    obtain ⟨n1, l1, b1, r1⟩ := sectStep_par e1 hn hl
-    obtain ⟨n2, l2, b2, r2⟩ := sectFold_par ks a1 g1 acc' g' e2 n1 l1
-    exact ⟨n2, l2, b2.trans b1, Nat.le_trans r1 r2⟩
-
-/-- `jabBlock` with a gate whose block meets the per-block clause keeps it; `re` stays. -/
-theorem jabBlock_allB {PB : List Nat → Termin → Prop} {o : Nat} {f : Blob → Option Blob} {g g' : Comp.Gen Map}
-    {u : Unit} (hf : ∀ b b', HoonMap.get g.blocks o = some b → f b = some b' → PB b'.par b'.fin)
-    (A : AllB PB g) (e : jabBlock o f g = some (u, g')) : AllB PB g' ∧ g'.re = g.re := by
-  unfold jabBlock at e
-  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨-, rfl⟩ := e
-  refine ⟨fun k c hc => ?_, rfl⟩
-  simp only [HoonMap.get_put] at hc
-  split at hc
-  · cases hc; exact hf b b' hb hb'
-  · exact A k c hc
-
 /-- **`+sect`'s threading keeps `ParNodup` and `ParLt`** (`AB`): the join's new parameters are
-fresh from `re` in front of its old ones, which are below `re`. -/
+fresh from `re` in front of its old ones, which are below `re` (track M26: from `+sect`'s spec, `sectThread_spec`). -/
 theorem sectThread_parNodup {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)}
     {g g' : Comp.Gen Map} {u : Unit} (A : AB g) (e : sectThread rid o0end o1end cB cW g = some (u, g')) : AB g' := by
-  unfold sectThread at e
-  obtain ⟨b0, hb0, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, hb1, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    · obtain ⟨bt, hbt, e⟩ := Option.bind_eq_some_iff.mp e
-      obtain ⟨a1, g1, e1, e⟩ := bind_some e
-      obtain ⟨a2, g2, e2, e⟩ := bind_some e
-      obtain ⟨n1, l1, k1, r1⟩ := sectFold_par _ _ g a1 g1 e1 (A _ _ hbt).1 (A _ _ hbt).2
-      obtain ⟨n2, l2, k2, r2⟩ := sectFold_par _ _ g1 a2 g2 e2 n1 l1
-      have A2 : AllB (PBR g2.re) g2 := fun k c hc => by
-        have h := A k c (by rw [← k1, ← k2]; exact hc)
-        exact ⟨h.1, fun r hr => Nat.lt_of_lt_of_le (h.2 r hr) (Nat.le_trans r1 r2)⟩
-      obtain ⟨⟨⟩, g3, e3, e⟩ := bind_some e
-      obtain ⟨A3, q3⟩ := jabBlock_allB (fun b b' _ hb' => by cases hb'; exact ⟨n2, l2⟩) A2 e3
-      obtain ⟨⟨⟩, g4, e4, e5⟩ := bind_some e
-      have lens : ∀ (args : List (Option Nat)) (gg : Comp.Gen Map) (o : Nat) (b b' : Blob),
-          HoonMap.get gg.blocks o = some b → lensHop args b = some b' → AllB (PBR g2.re) gg →
-          PBR g2.re b'.par b'.fin := fun args gg o b b' hb hl AA => by
-        unfold lensHop at hl
-        split at hl
-        · cases hl; exact AA o b hb
-        · cases hl
-      obtain ⟨A4, q4⟩ := jabBlock_allB (fun b b' hb hb' => lens _ g3 _ b b' hb hb' A3) A3 e4
-      obtain ⟨A5, q5⟩ := jabBlock_allB (fun b b' hb hb' => lens _ g4 _ b b' hb hb' A4) A4 e5
-      exact ab_of_le A5 (by rw [q5, q4, q3]; exact Nat.le_refl _)
-  · cases e
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec e
+  intro k b' hb'
+  obtain ⟨b, hb⟩ := d.bwd hb'
+  obtain ⟨n, l⟩ := A k b hb
+  have hr : ∀ r ∈ (if k = t0.there then thTns ths else []), g.re ≤ r ∧ r < g'.re := fun r hr => by
+    split at hr
+    · obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hr; exact d.tn_rng ht
+    · cases hr
+  rw [(d.fin hb hb').2.1]
+  refine ⟨List.nodup_append.2 ⟨?_, n, fun a ha c hc => ?_⟩, fun r hr' => ?_⟩
+  · split
+    · exact d.tns_nodup
+    · exact List.nodup_nil
+  · have := (hr a ha).1; have := l c hc; omega
+  · rcases List.mem_append.1 hr' with h | h
+    · exact (hr r h).2
+    · have := l r h; rw [d.re]; omega
 
 #check @ParLt
-#check @sectStep_par
-#check @sectFold_par
 #check @PBR
 #check @pbr_nil
 #check @allB_mono
 #check @AB
 #check @ab_iff
 #check @ab_of_le
-#check @jabBlock_allB
 #check @sectThread_parNodup
 
 #check @pb_hop

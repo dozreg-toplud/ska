@@ -390,74 +390,20 @@ theorem collLS {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy 
       hned regs hh hn res hres
     exact ⟨rt, hm, collConv CP Re R.cfr lab' hcf (ag st).1 (collKeep CP CP.le Re.1 hned) htr G⟩
 
-/-! ## Goals where the flag does not matter -/
-
-/-- **A goal at which the flag `x` of `RunOKLS` does not matter**: its sure
-part asks nothing (the fronts read no goal register either way) or it has no
-entry (there is no front). -/
-def FlagFree (L : Lazy S) : Prop := L.sure.ned = Need.none ∨ entries L = []
-
-/-- **At a flag-free goal `RunOKLS` holds with `x = false`.** -/
-theorem RunOKLS.unflag {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {L : Lazy S} {th : Jmp} {Q : Wit} {x : Bool}
-    {g0 g1 : Gen Map} {nex : NextL S} (hF : FlagFree L) (R : RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex) :
-    RunOKLS (Map := Map) lib N P f L th Q false g0 g1 nex := by
-  rcases hF with h | h
-  · have e : gsE x L = gsE false L := by cases x <;> simp [gsE, h]
-    have F1 := R.front
-    have F2 := R.fs
-    unfold FrontsS at F2
-    rw [e] at F1 F2
-    exact { toRunOKLB := { R.toRunOKLB with front := F1 }, fs := F2 }
-  · refine { toRunOKLB := { R.toRunOKLB with front := ?_ }, fs := ?_ }
-    all_goals (intro e he; rw [h] at he; cases he)
-
-/-- **`LOKS false` at flag-free goals only**: the hypothesis of a part that
-is run only at such goals (the operand of `[4 p]`, the parts of an indirect
-call, and the parts of a cons at a flag-free goal). -/
-structure LOKSF (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop where
-  clean : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    Clean L.sure.ned → runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → Clean nex.laz.sure.ned
-  run : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    FlagFree L → sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    1 ≤ th.there → th.there < g0.bo → th.args = [] → th.there ∉ (entries L).map Prod.fst → Distinct L.sure.ned →
-    (∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    (∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩) →
-    ((entries L).map Prod.fst).Nodup →
-    (∀ e ∈ entries L, Distinct e.2.sure.ned ∧
-      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
-    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
-    (∃ Q, RunOKLS (Map := Map) lib N P f L th Q false g0 g1 nex) ∧ nex.th.there ∉ (entries nex.laz).map Prod.fst ∧
-      (nex.th = th ∨ g0.bo ≤ nex.th.there) ∧ Flat nex.laz ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned)
-
-/-- **`LOKS` (any flag) gives `LOKSF`** (`RunOKLS.unflag`). -/
-theorem LOKS.toF {x : Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {nm : Nomm}
-    (H : LOKS (S := S) (Map := Map) x lib N env P f nm) : LOKSF (S := S) (Map := Map) lib N env P f nm :=
-  ⟨H.clean, fun hF hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    (fun ⟨⟨Q, R⟩, a, b, c, d⟩ => ⟨⟨Q, R.unflag hF⟩, a, b, c, d⟩)
-      (H.run hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr)⟩
-
-/-- **`JNewLS` at flag-free goals only.** -/
-def JNewLSF (env : CallEnv) (nm : Nomm) : Prop :=
-  ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    FlagFree L → sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    1 ≤ th.there → th.there < g0.bo → th.args = [] → th.there ∉ (entries L).map Prod.fst → Distinct L.sure.ned →
-    (∀ x, NMem L.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    (∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B th', HoonMap.get g0.blocks e.1 = some ⟨[], B, Termin.hop th'⟩) →
-    ((entries L).map Prod.fst).Nodup →
-    (∀ e ∈ entries L, Distinct e.2.sure.ned ∧
-      ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
-    Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
-    runLC (Map := Map) env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → g0.bo ≤ nex.th.there
-
-theorem JNewLS.toF {env : CallEnv} {nm : Nomm} (h : JNewLS (S := S) (Map := Map) env nm) :
-    JNewLSF (S := S) (Map := Map) env nm :=
-  fun _ hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    h hc b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
-
 /-! ## `[4 p]` under a flat lazy goal -/
 
 /-- **The `%4` case of `run` under `%next L th`**, with `collPick`. -/
+theorem runMd_n4_next (Md : LCMod S Map) (sup : Option Nomm) (p : Nomm) (L : Lazy S) (th : Jmp)
+    (region : List Nat) :
+    (Md.run sup (Nomm.n4 p) (CGoalL.next L th) region : CM Map (NextL S)) = (do
+      let a ← collapseLazyAtomL ⟨L, th⟩
+      let (pro, th') ← collPick th a
+      let arg ← re
+      let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
+      Md.run sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
+  exact (Md.n4 _ _ _ _).trans rfl
+
+/-- `runMd_n4_next` at `runLC env`. -/
 theorem runLC_n4_next (env : CallEnv) (sup : Option Nomm) (p : Nomm) (L : Lazy S) (th : Jmp)
     (region : List Nat) :
     (runLC env sup (Nomm.n4 p) (CGoalL.next L th) region : CM Map (NextL S)) = (do
@@ -465,9 +411,8 @@ theorem runLC_n4_next (env : CallEnv) (sup : Option Nomm) (p : Nomm) (L : Lazy S
       let (pro, th') ← collPick th a
       let arg ← re
       let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
-      runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-  conv => lhs; unfold runLC
-  rfl
+      runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) :=
+  runMd_n4_next (lcModC env) sup p L th region
 
 /-- **The steps of `[4 p]` under `%next L th` before the operand's run**
 (`collapsePre_spec`, the registers and the block of the increment; shared
@@ -475,21 +420,21 @@ by `lokS_four_run` and `closed0_n4`): the collapse `CollPre` from `g0` to
 `g2` with the register `d` and the label `th'`, then the state `gE` with the
 block `[inc g2.re d] hop th'` at `g2.bo`, from which the operand runs under
 `%next (lazy-from-reg g2.re) (jmp0 g2.bo)`. -/
-theorem four_pre {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
+theorem four_preMd {Md : LCMod S Map} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
     {g0 g1 : Gen Map} {nex : NextL S} (d0 : g0.drop = false) (hcb : CondBelow g0)
     (hnr : ∀ x, NMem L.sure.ned x → x < g0.re) (hnc : ∀ x, NMem L.sure.ned x → HoonMap.get g0.cond x = Option.none)
     (hn : ((entries L).map Prod.fst).Nodup)
     (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
     (hen : ∀ e ∈ entries L, NB g0.re e.2.sure.ned) (b0 : 1 ≤ g0.bo) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
-    (hr : runLC env sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (hr : Md.run sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
     ∃ (a : Option (Nat × Nat)) (gA : Gen Map) (d th' : Nat) (g2 gE : Gen Map),
       collapseLazyAtomL ⟨L, th⟩ g0 = some (a, gA) ∧ collPick th a gA = some ((d, th'), g2) ∧
       gE = ({ g2 with re := g2.re + 1 } : Gen Map).emitted ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ ∧
       CollPre L th g0 g2 d th' ∧ 1 ≤ th' ∧ th' < g2.bo ∧
       gE.re = g2.re + 1 ∧ gE.bo = g2.bo + 1 ∧ gE.cond = g2.cond ∧ gE.drop = false ∧ Ext g2 gE ∧ Grow g2 gE ∧
       HoonMap.get gE.blocks g2.bo = some ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ ∧
-      runLC env sup p (CGoalL.next (ofSure (lazyReg g2.re)) (jmp0 g2.bo)) region gE = some (nex, g1) := by
-  rw [runLC_n4_next] at hr
+      Md.run sup p (CGoalL.next (ofSure (lazyReg g2.re)) (jmp0 g2.bo)) region gE = some (nex, g1) := by
+  rw [runMd_n4_next] at hr
   obtain ⟨a, gA, hc2, h⟩ := bind_some hr
   obtain ⟨⟨d, th'⟩, g2, hm, h⟩ := bind_some h
   have CP := collapsePre_spec hc2 hm d0 hcb hnr hnc hn hlab hen
@@ -517,13 +462,30 @@ theorem four_pre {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {th
     by rw [hgE, hg3]; exact (ext_re _).trans (ext_emit _ _), G2E,
     by rw [hgE, ← hbo3, emitted_get g3 blk hdr3, hblk], h⟩
 
+/-- `four_preMd` at `runLC env`. -/
+theorem four_pre {env : CallEnv} {sup : Option Nomm} {p : Nomm} {L : Lazy S} {th : Jmp} {region : List Nat}
+    {g0 g1 : Gen Map} {nex : NextL S} (d0 : g0.drop = false) (hcb : CondBelow g0)
+    (hnr : ∀ x, NMem L.sure.ned x → x < g0.re) (hnc : ∀ x, NMem L.sure.ned x → HoonMap.get g0.cond x = Option.none)
+    (hn : ((entries L).map Prod.fst).Nodup)
+    (hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩)
+    (hen : ∀ e ∈ entries L, NB g0.re e.2.sure.ned) (b0 : 1 ≤ g0.bo) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo)
+    (hr : runLC env sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    ∃ (a : Option (Nat × Nat)) (gA : Gen Map) (d th' : Nat) (g2 gE : Gen Map),
+      collapseLazyAtomL ⟨L, th⟩ g0 = some (a, gA) ∧ collPick th a gA = some ((d, th'), g2) ∧
+      gE = ({ g2 with re := g2.re + 1 } : Gen Map).emitted ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ ∧
+      CollPre L th g0 g2 d th' ∧ 1 ≤ th' ∧ th' < g2.bo ∧
+      gE.re = g2.re + 1 ∧ gE.bo = g2.bo + 1 ∧ gE.cond = g2.cond ∧ gE.drop = false ∧ Ext g2 gE ∧ Grow g2 gE ∧
+      HoonMap.get gE.blocks g2.bo = some ⟨[], [Pole.inc g2.re d], Termin.hop (jmp0 th')⟩ ∧
+      runLC env sup p (CGoalL.next (ofSure (lazyReg g2.re)) (jmp0 g2.bo)) region gE = some (nex, g1) :=
+  four_preMd (Md := lcModC env) d0 hcb hnr hnc hn hlab hen b0 h1 h2 hr
+
 /-- **`[4 p]` whose operand meets `LOKSF`, under a flat lazy goal**, from a state as `LOKS.run` asks: `RunOKLS` with `x = true` and the
 witness `fourWit L d`, the jump a new block at none of the result's
 entries, the result flat with clean entries.  `collapsePre_spec`, the block
 of the increment, the operand's `LOKS` under `%next (lazy-from-reg arg)
 (jmp0 o)` (a flat goal with no entry), `incLB`, `collLS`. -/
-theorem lokS_four_run (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
-    (M : MinkC4 lib P f fb) (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p)
+theorem lokS_four_runMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
+    (M : MinkC4 lib P f fb) (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p)
     {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hcount : sixCount (Nomm.n4 p) ≤ 255) (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
     (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
@@ -533,11 +495,11 @@ theorem lokS_four_run (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : No
     (hnd : ((entries L).map Prod.fst).Nodup)
     (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
-    (hr : runLC env sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (hr : Md.run sup (Nomm.n4 p) (CGoalL.next L th) region g0 = some (nex, g1)) :
     (∃ Q, RunOKLS (Map := Map) lib N P f L th Q true g0 g1 nex) ∧
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
       (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
-  obtain ⟨-, -, d, th', g2, gE, -, -, -, CP, -, -, hreE, hboE, hcnE, hdE, E2E, G2E, hbE, h⟩ := four_pre d0 hcb
+  obtain ⟨-, -, d, th', g2, gE, -, -, -, CP, -, -, hreE, hboE, hcnE, hdE, E2E, G2E, hbE, h⟩ := four_preMd d0 hcb
     (fun x hx => (hsl x hx).1) (fun x hx => (hsl x hx).2) hnd
     (fun e he => ⟨(hlab e he).1, by obtain ⟨B, th'', hb⟩ := (hlab e he).2; exact ⟨B, _, hb⟩⟩)
     (fun e he x hx => ((hed e he).2 x hx).1) b0 h1 h2 hr
@@ -574,23 +536,35 @@ theorem lokS_four_run (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : No
 
 /-- **`[4 p]` meets `LOKS true`** when its operand meets `LOKSF`, for a
 formula `f` whose `+mink` is the increment of the operand's. -/
-theorem lokS_four (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
-    (M : MinkC4 lib P f fb) (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) :
-    LOKS (S := S) (Map := Map) true lib N env P f (Nomm.n4 p) := by
+theorem lokS_fourMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
+    (M : MinkC4 lib P f fb) (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) :
+    LOKSR (S := S) (Map := Map) true lib N Md.run P f (Nomm.n4 p) := by
   refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun {sup L th region g0 g1 nex} hcount b0 d0 hu hcl hcb
     h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hr => ?_⟩
-  · obtain ⟨arg, o, gX, h⟩ := runLC_n4_last (fun z o h => by cases h) hr
+  · obtain ⟨arg, o, gX, h⟩ := runMd_n4_last (fun z o h => by cases h) hr
     exact Sp.clean (L := ofSure (lazyReg arg)) trivial h
-  · obtain ⟨H, ne, j, fl, ec⟩ := lokS_four_run lib env M Sp hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd
+  · obtain ⟨H, ne, j, fl, ec⟩ := lokS_four_runMd lib Md M Sp hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd
       hed hr
     exact ⟨H, ne, Or.inr j, fl, ec⟩
 
+/-- `lokS_fourMd` at `runLC env`. -/
+theorem lokS_four (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
+    (M : MinkC4 lib P f fb) (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) :
+    LOKS (S := S) (Map := Map) true lib N env P f (Nomm.n4 p) :=
+  lokS_fourMd lib (lcModC env) M Sp
+
 /-- **The jump of `[4 p]` is always a block it made.** -/
+theorem jNewLS_fourMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
+    (M : MinkC4 lib P f fb) (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fb p) :
+    JNewLSR (S := S) (Map := Map) Md.run (Nomm.n4 p) := by
+  intro sup L th region g0 g1 nex hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hr
+  exact (lokS_four_runMd lib Md M Sp hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hr).2.2.1
+
+/-- `jNewLS_fourMd` at `runLC env`. -/
 theorem jNewLS_four (lib : Lib) {N : Needs} (env : CallEnv) {p : Nomm} {P : Noun → Prop} {f fb : Noun}
     (M : MinkC4 lib P f fb) (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) :
-    JNewLS (S := S) (Map := Map) env (Nomm.n4 p) := by
-  intro sup L th region g0 g1 nex hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcl' hce hr
-  exact (lokS_four_run lib env M Sp hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hr).2.2.1
+    JNewLS (S := S) (Map := Map) env (Nomm.n4 p) :=
+  jNewLS_fourMd lib (lcModC env) M Sp
 
 end Comp
 end SkaModel

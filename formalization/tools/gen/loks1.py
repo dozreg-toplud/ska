@@ -6,15 +6,20 @@ of constructor lemmas with `LOKS1` for the part that runs under the goal.
 Argument `--with-n0` also copies `lokS_n0` (it does not build: see Gaps)."""
 import os, sys
 root = os.path.join(os.path.dirname(__file__), '..', '..')
+os.chdir(root)
+sys.path.insert(0, 'tools/gen')
+from lokclosure import original_text  # `LOKS` and `lokS_seven` as stated over a model, mapped back to `runLC env`
 def grab(path, start, stop):
     s = open(os.path.join(root, path)).read()
     a = s.index(start); b = s.index(stop, a)
     return s[a:b].rstrip() + '\n'
-loks = grab('lemmas/Ska/CompConsLS.lean', '/-- **The hypothesis under a flat lazy goal**', '/-! ## `+from`')
+loks = original_text('LOKS').rstrip() + '\n'
+assert loks.startswith('/-- **The hypothesis under a flat lazy goal**')
 assert loks.count('structure LOKS (') == 1 and loks.count('    Flat L → Clean') == 1
 loks = loks.replace('structure LOKS (', 'structure LOKS1 (').replace('    Flat L → Clean', '    Tree1 L → Clean')
 loks = loks.replace('/-- **The hypothesis under a flat lazy goal**', '/-- **`LOKS` at one-level tree goals** (generated)')
-seven = grab('lemmas/Ska/CompSevenLS.lean', 'theorem lokS_seven {', '/-- **The jump of a hinted')
+seven = original_text('lokS_seven')
+seven = seven[seven.index('theorem lokS_seven {'):].rstrip() + '\n'
 assert seven.count('LOKS (S := S)') == 3
 seven = seven.replace('theorem lokS_seven {', 'theorem lokS1_seven {')
 # q runs under the goal: LOKS1; p under q's flat result: LOKS; the whole: LOKS1

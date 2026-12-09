@@ -2,12 +2,17 @@
 `lemmas/Ska/CompLOKSXUnary.lean`, from the openings of `lokS_four_run`
 (`CompFourLS.lean`) and `lokS_three_run` (`CompThreeLS.lean`): the text up to
 the operand's run, then the labels of the operand's result (`Rp.labs`), all
-new.  Run from `formalization/`."""
+new.  The text is that of the declarations over a model of the run
+(`lokS_four_runMd`, ...) mapped back to `runLC env`
+(`tools/gen/lokclosure.py`, `original_text`).  Run from `formalization/`."""
+import sys
+sys.path.insert(0, 'tools/gen')
+from lokclosure import original_text
 D = 'lemmas/Ska/'
 
 
-def cut(path, name, end, k=1):
-    src = open(D + path).read()
+def cut(name, end, k=1):
+    src = original_text(name)
     i = src.index('theorem ' + name + ' ')
     j = src.index(':= by\n', i) + len(':= by\n')
     assert src.count(end, j) >= k, (name, end)
@@ -27,7 +32,7 @@ NEW = '''
   · have := (hlab e he).1; have := CP.bo1; omega
 '''
 
-_, four = cut('CompFourLS.lean', 'lokS_four_run',
+_, four = cut('lokS_four_run',
               '(flat_ofSure _) trivial (fun e he => by rw [eR] at he; cases he) h\n')
 four_thm = '''/-- **`[4 p]` meets `ApartS`**: the operand runs under a goal with no entry,
 so no result entry is at a goal label. -/
@@ -35,7 +40,7 @@ theorem apartS_four (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Noun
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) : ApartS (S := S) (Map := Map) env (Nomm.n4 p) := by
 ''' + INTRO + four + NEW
 
-src3 = open(D + 'CompThreeLS.lean').read()
+src3 = original_text('lokS_three_run')
 i3 = src3.index('theorem lokS_three_run ')
 j3 = src3.index(':= by\n', i3) + len(':= by\n')
 b1 = src3.index('  · rw [runLC_n3_next, if_pos en] at hr\n', j3)
@@ -51,7 +56,12 @@ theorem apartS_three (env : CallEnv) {p : Nomm} {lib : Lib} {N : Needs} {P : Nou
     exact Ap hc b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr
 ''' + src3[b2:e3] + NEW
 
-srcI = open(D + 'CompConsLSF.lean').read()
+srcI = original_text('lokS_indirect_runF')
+# the operand's kind is read in the old form here (`Kp` as `lokS_indirect_runF` stated it)
+for o, nw in [('rw [(pp _), pure_apply] at k5', 'rw [pastL_pure _ _ pp, pure_apply] at k5'),
+              ('Or.inr (Mp)⟩', 'Or.inr (totalC_of_minkEq Mp)⟩')]:
+    assert srcI.count(o) == 1, o
+    srcI = srcI.replace(o, nw)
 iI = srcI.index('theorem lokS_indirect_runF ')
 jI = srcI.index(':= by\n', iI) + len(':= by\n')
 eI = srcI.index('  -- the `%nok` block and `+kerf`\n', jI)
@@ -70,7 +80,7 @@ theorem apartS_indirect (env : CallEnv) {p q : Nomm} {lib : Lib} {N : Needs} {P 
   · have := (hlab e he).1; omega
 '''
 
-src5 = open(D + 'CompFiveLS.lean').read()
+src5 = original_text('lokS_five_run')
 i5 = src5.index('theorem lokS_five_run ')
 j5 = src5.index(':= by\n', i5) + len(':= by\n')
 endp = 'k4 k5 k6 k7\n'

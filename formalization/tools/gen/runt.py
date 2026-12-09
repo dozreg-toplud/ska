@@ -199,11 +199,15 @@ def transform(block, pre, cnt):
     return hdr + concl + proof
 
 def gen(out, header, parts, expect):
+    """parts: list of (source file, names, pre-replacements[, proof]); with `proof`, the copy of the one
+    name keeps the statement (the rules apply to it) and gets `proof` for its tactic proof."""
     total = {}
     body = []
-    for path, names, pre in parts:
+    for path, names, pre, *proof in parts:
         RENAMED.extend(names)
         for blk in extract(D + path, names):
+            if proof:
+                blk = blk[:blk.index(':= by\n') + len(':= by\n')] + proof[0]
             body.append(transform(blk, pre, total))
     body = [rename(b) for b in body]
     if COUNTS:
@@ -240,13 +244,15 @@ gen('CompRunTCons.lean',
     [('CompRunRCons.lean', ['comp_run_consLR'], CONST)],
     {'hyk': 1, 'link': 1, 'part': 2, 'pre:.ofX ': 2, 'pre:crx_of_linkM <| linkT_cons yOk': 1, 'term': 1})
 
-FIVET = [('crx_of_linkM <| linkT_five yOkM_eq', 'linkT_five (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
+# Track M19: the indirect `%2` is an instance of `linkT_ind` (`CompRunStInd.lean`) in the same way.
+FIVET = [('crx_of_linkM <| linkT_five yOkM_eq', 'linkT_five (yOkM_T hYk)'),
+         ('crx_of_linkM <| linkT_ind false yOkM_eq', 'linkT_ind false (yOkM_T hYk)'), ('.ofX ', '.ofT ')]
 gen('CompRunTFive.lean',
     head(['lemmas.Compiler.CompRunTCons', 'lemmas.Compiler.CompRunRFive'],
          '# `%5` and the indirect `%2` of `+run` with the rest threaded (copies of `CompRunRFive.lean`)'),
-    [('CompRunRFive.lean', ['comp_run_n5LR', 'cr2_tailLR', 'cr2_kfLR', 'comp_run_n2LR'], FIVET)],
-    {'exconcl': 2, 'hyk': 4, 'intro': 1, 'link': 4, 'obtain': 4, 'part': 6, 'pre:.ofX ': 2,
-     'pre:crx_of_linkM <| linkT_five yOk': 1, 'refine': 8, 'term': 1})
+    [('CompRunRFive.lean', ['comp_run_n5LR', 'comp_run_n2LR'], FIVET)],
+    {'hyk': 2, 'link': 2, 'part': 4, 'pre:.ofX ': 4, 'pre:crx_of_linkM <| linkT_five yOk': 1,
+     'pre:crx_of_linkM <| linkT_ind fals': 1, 'term': 2})
 
 # Track M15: `comp_run_n10LR` is an instance of `linkT_ten` (`CompRunStTen.lean`); threaded, the same
 # instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts by `PartM.ofT`.
@@ -274,40 +280,47 @@ LRE = [('(hRe : nock (crSubj', "(hRe : ∃ x', Y x x' ∧ nock (crSubj"),
        ('  rw [bind_apply]\n  cases eR : R g with', '  obtain ⟨x, hy0, hRe⟩ := hRe\n  replace hY0 := hYk.trans hY0 hy0\n  rw [bind_apply]\n  cases eR : R g with')]
 SIXPS = [('(X : GenRest → Noun → Noun → Prop) (n : Nomm)', '(X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) (n : Nomm)')]
 
-gen('CompRunTSixS.lean',
-    head(['lemmas.Compiler.CompRunTTen', 'lemmas.Compiler.CompRunRSixAll'],
-         '# Phase S of `%6` with the rest threaded (copies of `CompRunRSixS.lean`, `cr6s_s01`, `cr6s_s01_g`)'),
-    [('CompRunRSixS.lean', ['SixPartsR'], SIXPS),
-     ('CompRunSixNext.lean', ['cr6s_s01'], [KFORK, KEXT]),
-     ('CompRunSixAll.lean', ['cr6s_s01_g'], [KFORK, KEXT]),
-     ('CompRunRSixS.lean', ['cr6s_pR', 'cr6s_lyn_dpR', 'cr6s_midR', 'comp_run_n6_dpR'], [MIDK, MIDX, MIDA, MIDF])],
-    {'cont': 3, 'exconcl': 5, 'hyk': 6, 'intro': 1, 'link': 6, 'obtain': 5, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:      runLCM env true msup q g': 1, 'pre:(X : GenRest → Noun → Noun → P': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, 'pre:(genNoun p.2 x)) :\n': 2, 'pre:have hk := hK nex1 g1 nex0 g2 ': 1, 'refine': 14, 'six': 3})
-
-gen('CompRunTSixN.lean',
-    head(['lemmas.Compiler.CompRunTSixS'],
-         '# Phases S (fork-free) and K of `%6` with the rest threaded (copies of `CompRunRSixN.lean`)'),
-    [('CompRunRSixN.lean', ['cr6s_lyn_nR', 'comp_run_n6_nfR', 'cr6k_eqR', 'comp_run_n6_kR'], [MIDF, KK, MIDX])],
-    {'cont': 1, 'exact': 2, 'exconcl': 2, 'hyk': 4, 'intro': 2, 'link': 3, 'obtain': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, "pre:(hK : ∀ out pro g', kerf ⟨laz,": 1, 'refine': 4, 'six': 6})
-
-gen('CompRunTSixF.lean',
-    head(['lemmas.Compiler.CompRunTSixN'],
-         '# Phase F of `%6` with the rest threaded (copies of `CompRunRSixF.lean`, `cr6f_s03`)'),
-    [('CompRunSixF.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")]),
-     ('CompRunRSixF.lean', ['cr6f_pR', 'cr6f_lynR', 'cr6f_midR', 'comp_run_n6_fR'], [MIDK, MIDX, MIDA, MIDF])],
-    {'cont': 2, 'exact': 1, 'exconcl': 4, 'hyk': 5, 'intro': 1, 'link': 5, 'obtain': 4, 'pre:      nock (C (listNoun A (g3.': 1, 'pre:      runLCM env true msup q g': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, 'pre:(genNoun p.2 x)) :\n': 1, 'pre:have hk := hK nex1 g1 nex0 g2 ': 1, 'refine': 11, 'six': 3})
-
-gen('CompRunTSixL.lean',
-    head(['lemmas.Compiler.CompRunTSixF'],
-         '# Phase L of `%6` with the rest threaded (copies of `CompRunRSixL.lean`, `cr6l_eq`)'),
-    [('CompRunSixL.lean', ['cr6l_eq'], LRE + [KEXT]),
-     ('CompRunRSixL.lean', ['comp_run_n6_lR', 'comp_run_n6_l_nfR', 'comp_run_n6_l_kR', 'comp_run_n6_l_twR',
-                            'comp_run_n6_l_nf_twR', 'comp_run_n6_l_k_twR'], [])],
-    {'exact': 1, 'exconcl': 1, 'hyk': 7, 'intro': 1, 'link': 8, 'pre:  rw [bind_apply]\n  cases eR :': 1, 'pre:(hRe : nock (crSubj': 1, 'pre:= (R g).map fun p => C p.1.goa': 1, 'refine': 2, 'six': 12, 'term': 4})
-
+# Track M19: `%6` is stated once (`linkT_six`, `CompRunStSixT.lean`); `comp_run_n6_allRT` is its
+# instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts' links as they
+# are.  The copies of the phases (`cr6s_pRT` ... `comp_run_n6_nextRT`) are gone; the run-free
+# threaded steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` stay (`AuditRunDirect.lean` prints them).
+# Track M28: `cr6s_s01T` and `cr6f_s03T` keep the copied statements of `cr6s_s01`, `cr6f_s03`; their
+# proofs are the instances of the steps of Nock stated once (`cr6_s01_step`, `CompRunSixNext.lean` since M31;
+# `cr6_f03_step`, `CompRunStSixFork.lean`) at the continuation the pill's code gives (`S01T`, `S03T`),
+# no longer the copied proofs.
+# the proofs of the two copies: the step of Nock at the code of the continuation (`fun _ _ _ _ => rfl`),
+# then the continuation's `∃ x'` at the one result of `+fork-sure` / `+fork`
+S01T = """  rw [cr6_s01_step hc p q r (Lazy.mk s [] []) th region x g mono sup _ fun _ _ _ _ => rfl]
+  simp only [bind_apply, oo_ap, Option.bind_some, ooG_bo, Lazy.sure]
+  cases ef : forkSure s th.there g.bo (g.bo + 1) (ooG (ooG g)) with
+  | none => exact ⟨x, hY0, rfl⟩
+  | some v =>
+    obtain ⟨⟨s0, s1⟩, g3⟩ := v
+    obtain ⟨xK, hy, hk⟩ := hK s0 s1 g3 ef
+    exact ⟨xK, hy, by simpa only [Option.bind_some, idM_ap] using hk⟩
+"""
+S03T = """  rw [cr6_f03_step h7 p q r laz th region x g mono sup _ fun _ _ _ _ => rfl]
+  simp only [bind_apply, re_ap, Option.bind_some]
+  cases ef : forkL ⟨laz, th⟩ g.re (reG g) with
+  | none => exact ⟨x, hY0, rfl⟩
+  | some v =>
+    obtain ⟨⟨n0, n1⟩, g3⟩ := v
+    obtain ⟨xK, hy, hk⟩ := hK n0 n1 g3 ef
+    exact ⟨xK, hy, by simpa only [Option.bind_some, idM_ap] using hk⟩
+"""
+SIXT = [('crx_of_linkM <| linkT_six yOkM_eq', 'linkT_six (yOkM_T hYk)'), ('linkM_of_crx ', '')]
 gen('CompRunTSixAll.lean',
-    head(['lemmas.Compiler.CompRunTSixL'],
-         '# `%6` on every goal with the rest threaded (copies of `CompRunRSixAll.lean`)'),
-    [('CompRunRSixAll.lean', ['comp_run_n6_neR', 'comp_run_n6_nlR', 'comp_run_n6_l_fR', 'comp_run_n6_l_neR',
-                              'comp_run_n6_nextR', 'comp_run_n6_allR'],
-      [MIDF, ('region hlp g]\n    rfl\n', 'region hlp g]\n    exact ⟨x, hY0, rfl⟩\n')])],
-    {'exact': 1, 'hyk': 6, 'intro': 2, 'link': 6, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:region hlp g]\n    rfl\n': 1, 'six': 20})
+    head(['lemmas.Compiler.CompRunTTen', 'lemmas.Compiler.CompRunRSixAll'],
+         '# `%6` with the rest threaded: `SixPartsRT`, the instance `comp_run_n6_allRT` of `linkT_six`\n'
+         '(track M19), and the threaded run-free steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` (copies of\n'
+         '`cr6s_s01`, `cr6f_s03`, `cr6l_eq`; since track M28 the first two with the proofs of the instances of\n'
+         '`cr6_s01_step`, `cr6_f03_step`)'),
+    [('CompRunRSixS.lean', ['SixPartsR'], SIXPS),
+     ('CompRunSixNext.lean', ['cr6s_s01'], [KFORK, KEXT], S01T),
+     ('CompRunSixInst.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")], S03T),
+     ('CompRunSixL.lean', ['cr6l_eq'], LRE + [KEXT]),
+     ('CompRunRSixAll.lean', ['comp_run_n6_allR'], SIXT)],
+    {'exconcl': 3, 'hyk': 4, 'link': 2, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:  rw [bind_apply]\n  cases eR :': 1,
+     'pre:(X : GenRest → Noun → Noun → P': 1, 'pre:(genNoun p.2 x)) :\n': 2, 'pre:(hRe : nock (crSubj': 1,
+     'pre:= (R g).map fun p => C p.1.goa': 1, 'pre:crx_of_linkM <| linkT_six yOkM': 1, 'pre:linkM_of_crx ': 5, 'refine': 2,
+     'six': 5, 'term': 1})

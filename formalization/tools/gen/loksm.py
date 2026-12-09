@@ -1,108 +1,38 @@
 #!/usr/bin/env python3
 """Write lemmas/Ska/CompDirectMLS.lean and lemmas/Ska/CompDirectMLSCons.lean:
-the copies, for the run with `mono` `&` (`runLCM env true`), of track C's
+the instances, for the run with `mono` `&` (`runLCM env true`), of track C's
 constructors of `LOKS` / `LOKSF` / `JNewLS` / `JNewLSF` and the `DoneOK`
-lemmas at the top, generated from their source text (no source is changed).
+lemmas at the top, stated over any model of the run where they stand
+(`XMd`, CompSevenG.lean to CompFourTop.lean); their statements are generated
+from the source text (no source is changed).
 
 Run from formalization/:  python3 tools/gen/loksm.py
 (`--counts` prints the table COUNTS from the current sources instead.)
 
-* The declarations copied are the closure of ROOTS: every declaration of
-  FILES that a copied one names (outside comments) and whose text names
-  `runLC` or a copied declaration.  References are followed only into FILES.  `LOKS` and `runLC` themselves are
-  not copied: their copies `LOKSM` (CompDirectMCal.lean) and `runLCM`
-  (CompRunLCM.lean, tools/gen/runlcm.py) exist.
-* Substitutions, each counted per declaration against COUNTS:
+* The declarations are `copy` of tools/gen/lokclosure.py.  `LOKS` and
+  `runLC` themselves are not copied: `LOKSM` (CompDirectMCal.lean) is `LOKSR`
+  at `runLCM env true`, and `runLCM` is CompRunLCM.lean (tools/gen/runlcm.py).
+* `lcModM env true` (CompLCModM.lean): `runLCM env true` as a model of the run (`LCMod`), every
+  equation by `rfl`.
+* The statement of each copy is the source's with these substitutions, each
+  counted per declaration (over the statement) against COUNTS:
   - `runLC env` / `runLC (Map := Map) env` -> `runLCM ... env true`;
   - `unfold runLC` -> `unfold runLCM`, `simp only [runLC ...` ->
-    `simp only [runLCM, callLM ...` (the case `%2` of `runLCM` is
-    `callLM env true`, which is `callL` when the call has no bell);
+    `simp only [runLCM, callLM ...`;
   - every copied name `X` -> its copy: `runLC_x` -> `runLCM_x`, `LOKS` ->
     `LOKSM`, any other `X` -> `XM` (`LOKS.toF` -> `LOKSM.toF`).
   After them no `runLC` token is left (asserted).
-* A copy is sound as text when the source unfolds `runLC` only on the parent
-  (the equations `runLC_n7`, `runLC_n4_next`, ...): `runLCM env true` unfolds
-  to the same case bodies with `runLCM env true` on the parts, except `%2`
-  with a bell, which no copied lemma unfolds.
+* The proof of each copy is the declaration over the model (`XMd`, `runLC_x`
+  as `runMd_x`) at `lcModM env true`, the kind of a part through `kindW`; a
+  relation is `LOKSFR` / `JNewLSR` / `JNewLSFR` at `runLCM env true`.
+* The runs and steps of DROP are read only by the constructors, so no
+  instance of them is written (nor, through tools/gen/lokh.py, for
+  `runLCH`).
 """
-import re, glob, sys, os
-
-ROOTS = ['LOKS.toF', 'JNewLS.toF',
-         'lokS_consF', 'jNewLSF_cons', 'lokS_consS', 'jNewLS_cons', 'lokS_consH', 'jNewLS_consH',
-         'lokS_indirectF', 'jNewLS_indirectF', 'lokS_sevenF', 'jNewLSF_seven', 'lokS_seven', 'jNewLS_seven',
-         'lokS_four', 'jNewLS_four', 'lokS_three', 'jNewLS_three', 'lokS_five', 'jNewLS_five',
-         'lokS_doneF', 'done_of_lokSF', 'four_doneB', 'three_doneB', 'five_doneB']
-EXISTING = {'LOKS': 'LOKSM', 'runLC': 'runLCM'}
-TYPES = ['LOKS', 'LOKSF', 'JNewLS', 'JNewLSF', 'JNewL']
-# the source files in import order (a copy is emitted in this order)
-FILES = ['CompRunLC', 'CompRunLCEq', 'CompSevenG', 'CompIndirect', 'CompNCFour', 'CompConsCallTop',
-         'CompCallTreeTop', 'CompConsLS', 'CompConsLSCall', 'CompSevenLS', 'CompFourLS', 'CompConsLSF',
-         'CompThreeLS', 'CompFiveLS', 'CompOneLS', 'CompFourTop']
-CONS_OUT = lambda n, fn: ('cons' in n and n.startswith(('lokS_', 'jNewLS')))
-
-DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:private\s+|protected\s+|noncomputable\s+)*'
-                  r'(theorem|def|structure|lemma|abbrev|inductive)\s+([^\s(:{\[]+)')
-STOP = re.compile(r'^(/-!|end |section|namespace|variable|open |set_option|macro|local macro|syntax|attribute|'
-                  r'/--|theorem|def|structure|lemma|abbrev|inductive|@\[|private|noncomputable|example|#)')
-
-decls, order = {}, []
-for fn in sorted(glob.glob('lemmas/Ska/*.lean')):
-    base = os.path.basename(fn)[:-5]
-    lines = open(fn).read().split('\n')
-    i = 0
-    while i < len(lines):
-        m = DECL.match(lines[i])
-        if not m:
-            i += 1
-            continue
-        s = i
-        if s > 0 and lines[s - 1].rstrip().endswith('-/'):
-            k = s - 1
-            while k >= 0 and not lines[k].startswith('/--'):
-                k -= 1
-            if k >= 0:
-                s = k
-        j = i + 1
-        while j < len(lines) and not STOP.match(lines[j]):
-            j += 1
-        name = m.group(2)
-        if base in FILES:
-            assert name not in decls or decls[name][0] not in FILES, ('duplicate', name)
-        if name not in decls or base in FILES:
-            decls[name] = (base, s, '\n'.join(lines[s:j]).rstrip() + '\n')
-        i = j
-
-def strip(text):
-    text = re.sub(r'/-.*?-/', '', text, flags=re.S)
-    return re.sub(r'--[^\n]*', '', text)
-
-IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_.']*")
-def refs(text):
-    return {t for t in IDENT.findall(strip(text)) if t in decls}
-
-# Follow references only into declarations of FILES: a bare identifier (a
-# local name, a field such as `holds`) can match a declaration of an unrelated
-# file, whose own closure is not ours (a copy must come from FILES anyway).
-reach, stack = set(), list(ROOTS)
-while stack:
-    n = stack.pop()
-    if n in reach or n not in decls or decls[n][0] not in FILES:
-        continue
-    reach.add(n)
-    stack.extend(refs(decls[n][2]))
-need = set(TYPES)
-changed = True
-while changed:
-    changed = False
-    for n in reach:
-        if n not in need and (re.search(r'\brunLC\b', strip(decls[n][2])) or
-                              any(r in need for r in refs(decls[n][2]) if r != n)):
-            need.add(n)
-            changed = True
-copy = [n for n in need if n in reach and n not in EXISTING]
-for n in copy:
-    assert decls[n][0] in FILES, ('source file not in FILES', n, decls[n][0])
-copy.sort(key=lambda n: (FILES.index(decls[n][0]), decls[n][1]))
+import re, sys
+sys.path.insert(0, 'tools/gen')
+from lokclosure import (decls, copy, strip, refs, kind_of, split_decl, binders, gname, KIND, EXISTING,
+                        CONS_OUT)
 
 def newname(n):
     if n in EXISTING:
@@ -122,7 +52,8 @@ SUBS = [  # (key, regex, replacement)
 ]
 
 def convert(n):
-    text = decls[n][2]
+    doc, stmt, proof = split_decl(decls[n][2])
+    text = stmt + proof  # the proof is the instance at `lcModC env`; only the statement is read
     counts = {}
     for key, rx, rp in SUBS:
         text, c = rx.subn(rp, text)
@@ -135,73 +66,98 @@ def convert(n):
         text, c = re.subn(r"(?<![A-Za-z0-9_.'])" + re.escape(r) + r"(?![A-Za-z0-9_'])", newname(r), text)
         tot += c
     counts['names'] = tot
-    note = f'(Generated by `tools/gen/loksm.py`: `{n}` for `runLCM env true`.)'
-    if text.startswith('/--'):
-        text = '/-- ' + note + '\n' + text[3:].lstrip(' ')
-    else:
-        text = f'/-- {note} -/\n' + text
-    return text, counts
+    return instance(n, text, 'loksm', 'runLCM env true', 'lcModM env true'), counts
+
+def wrap(head, args, ind='    ', width=118):
+    """`head a1 a2 ...`, broken into lines of at most `width` characters"""
+    lines, cur = [], head
+    for a in args:
+        if len(cur) + 1 + len(a) > width:
+            lines.append(cur)
+            cur = ind + a
+        else:
+            cur += ' ' + a
+    return '\n'.join(lines + [cur])
+
+def instance(n, text, gen, run, mod):
+    """the copy `text` (statement and proof) of `n` with the proof replaced by the declaration over the model at
+    `mod` (a relation: the relation over a run at `run`)"""
+    doc, stmt, proof = split_decl(text)
+    note = f'/-- (Generated by `tools/gen/{gen}.py`: `{n}` for `{run}`, an instance of `{gname(n)}`.) -/\n'
+    bs = binders(stmt)
+    k = kind_of(n)
+    if k == 'thm':
+        named, args = [], []
+        for br, names, ty in bs:
+            if br == '(':
+                for x in names:
+                    args.append(f'({mod})' if x == 'env' else f'(kindW {x})' if KIND.fullmatch(ty) else x)
+            elif br == '{' and 'env' in names:
+                named.append(f'(Md := {mod})')
+        return note + stmt + ':=\n' + wrap('  ' + gname(n), named + args) + '\n'
+    args = [f'({run})' if 'env' in names else x for br, names, ty in bs for x in (names or ['?'])]
+    assert '?' not in args, n
+    if k == 'structure':
+        assert stmt.startswith('structure '), n
+        stmt = 'abbrev ' + stmt[len('structure '):]
+    return note + stmt.rstrip() + ' :=\n' + wrap(f'  {gname(n)} (S := S) (Map := Map)', args) + '\n'
 
 COUNTS = {
-    'runLC_n7': {'env': 3, 'simp': 1, 'names': 1},
-    'runLC_n2_none': {'env': 3, 'simp': 1, 'names': 1},
-    'runLC_n4_last': {'env': 6, 'unfold': 2, 'names': 1},
-    'runLC_cons_done': {'env': 2, 'unfold': 1, 'names': 1},
-    'runLC_done_next': {'env': 2, 'simp': 2, 'names': 2},
-    'JNewLS': {'env': 1, 'names': 3},
-    'lokS_cons_run': {'env': 4, 'names': 4},
-    'lokS_consS': {'env': 3, 'names': 9},
-    'jNewLS_cons': {'names': 8},
-    'lokS_seven': {'names': 10},
-    'jNewLS_seven': {'names': 7},
-    'LOKSF': {'env': 2, 'names': 2},
-    'LOKS.toF': {'names': 5},
-    'JNewLSF': {'env': 1, 'names': 2},
+    'runLC_n7': {'env': 3, 'names': 1},
+    'runLC_n2_none': {'env': 3, 'names': 1},
+    'runLC_n4_last': {'env': 2, 'names': 1},
+    'runLC_cons_done': {'env': 2, 'names': 1},
+    'runLC_done_next': {'env': 2, 'names': 1},
+    'JNewLS': {'env': 1, 'names': 1},
+    'lokS_consS': {'names': 5},
+    'jNewLS_cons': {'names': 5},
+    'lokS_seven': {'names': 4},
+    'jNewLS_seven': {'names': 6},
+    'LOKSF': {'env': 1, 'names': 1},
+    'LOKS.toF': {'names': 3},
+    'JNewLSF': {'env': 1, 'names': 1},
     'JNewLS.toF': {'names': 3},
-    'runLC_n4_next': {'env': 2, 'unfold': 1, 'names': 1},
-    'four_pre': {'env': 2, 'names': 3},
-    'lokS_four_run': {'env': 1, 'names': 6},
-    'lokS_four': {'names': 7},
-    'jNewLS_four': {'names': 4},
-    'lokS_cons_runF': {'env': 4, 'names': 8},
-    'lokS_consF': {'env': 3, 'names': 9},
-    'jNewLSF_cons': {'names': 8},
-    'lokS_indirect_runF': {'env': 1, 'names': 6},
-    'lokS_indirectF': {'names': 8},
-    'jNewLS_indirectF': {'names': 5},
-    'lokS_sevenF': {'names': 12},
-    'jNewLSF_seven': {'names': 7},
-    'runLC_n3_next': {'env': 3, 'unfold': 1, 'names': 1},
-    'three_pre': {'env': 2, 'names': 4},
-    'lokS_three_run': {'env': 1, 'names': 7},
-    'lokS_three': {'names': 7},
-    'jNewLS_three': {'names': 7},
-    'pairRun_ok': {'env': 2, 'names': 4},
-    'runLC_n5_next': {'env': 3, 'unfold': 1, 'names': 1},
-    'runLC_n5_split': {'env': 3, 'names': 2},
-    'lokS_five_run': {'env': 1, 'names': 9},
-    'lokS_five': {'names': 8},
-    'jNewLS_five': {'names': 5},
-    'runLC_n5_done_split': {'env': 6, 'unfold': 1, 'names': 1},
-    'five_done_pre': {'env': 3, 'names': 3},
-    'five_doneB': {'env': 1, 'names': 9},
-    'lokS_cons_runH': {'env': 4, 'names': 7},
-    'lokS_consH': {'env': 3, 'names': 10},
-    'jNewLS_consH': {'names': 6},
-    'four_done_pre': {'env': 7, 'unfold': 2, 'names': 2},
-    'four_doneB': {'env': 1, 'names': 6},
-    'three_done_pre': {'env': 6, 'unfold': 2, 'names': 2},
-    'three_doneB': {'env': 1, 'names': 6},
-    'lokS_doneF': {'env': 1, 'names': 4},
-    'done_of_lokSF': {'env': 1, 'names': 6},
+    'runLC_n4_next': {'env': 2, 'names': 1},
+    'four_pre': {'env': 2, 'names': 1},
+    'lokS_four': {'names': 3},
+    'jNewLS_four': {'names': 3},
+    'lokS_consF': {'names': 5},
+    'jNewLSF_cons': {'names': 5},
+    'lokS_indirectF': {'names': 4},
+    'jNewLS_indirectF': {'names': 4},
+    'lokS_sevenF': {'names': 4},
+    'jNewLSF_seven': {'names': 6},
+    'runLC_n3_next': {'env': 3, 'names': 1},
+    'three_pre': {'env': 2, 'names': 1},
+    'lokS_three': {'names': 3},
+    'jNewLS_three': {'names': 4},
+    'pairRun_ok': {'env': 2, 'names': 3},
+    'runLC_n5_next': {'env': 3, 'names': 1},
+    'runLC_n5_split': {'env': 3, 'names': 1},
+    'lokS_five': {'names': 4},
+    'jNewLS_five': {'names': 4},
+    'five_done_pre': {'env': 3, 'names': 1},
+    'five_doneB': {'env': 1, 'names': 3},
+    'lokS_consH': {'names': 5},
+    'jNewLS_consH': {'names': 5},
+    'four_done_pre': {'env': 2, 'names': 1},
+    'four_doneB': {'env': 1, 'names': 2},
+    'three_done_pre': {'env': 2, 'names': 1},
+    'three_doneB': {'env': 1, 'names': 2},
+    'done_of_lokSF': {'env': 1, 'names': 2},
 }
 
 out = {False: [], True: []}
 observed = {}
+# the runs and steps that only the constructors read: their instances would be unused, none is written
+DROP = {'four_pre', 'three_pre', 'pairRun_ok', 'runLC_n5_next', 'runLC_n5_split', 'five_done_pre', 'four_done_pre',
+        'three_done_pre'}
+assert DROP <= set(copy), DROP - set(copy)
 for n in copy:
     text, counts = convert(n)
     observed[n] = counts
-    out[CONS_OUT(n, decls[n][0])].append(text)
+    if n not in DROP:
+        out[CONS_OUT(n, decls[n][0])].append(text)
 if '--counts' in sys.argv:
     print('COUNTS = {')
     for n in copy:
@@ -403,7 +359,7 @@ print('wrote lemmas/Ska/CompNaryTopDN.lean', len(NT.splitlines()), 'lines')
 # * For the n-ary entry (`finishLFC`, `runLC env`): `SixDW` and `six_doneGBW`
 #   with `WalkEqB` (the walk in the order of `+coerce-lazy`,
 #   CompNaryTopSixW.lean) in place of `WalkEq`, and the clause that the
-#   jump is no lazy entry (`DoneOK.nent`), with its proof
+#   jump is no lazy entry (`DoneOK.nent`), which `six_doneQ` gives
 #   (lemmas/Ska/CompNaryTopSixN.lean).
 SIXFILES = ('CompSixLSDone', 'CompSixLSWrap')
 SIXM = {'PickD': 'PickDM', 'SixDW': 'SixDWM', 'runLC_six_done_apartW': 'runLCM_six_done_apartW',
@@ -441,18 +397,6 @@ MT = (head(['lemmas.Ska.CompNaryTopSixW', 'lemmas.Ska.CompDirectMEq'], 'The `%6`
 open('lemmas/Ska/CompNaryTopSixM.lean', 'w').write(MT)
 print('wrote lemmas/Ska/CompNaryTopSixM.lean', len(MT.splitlines()), 'lines')
 
-NENT = '''  · -- the jump at no entry
-    intro hm
-    obtain ⟨e, he, he1⟩ := List.mem_map.mp hm
-    simp only [jmp0] at he1
-    rcases (memE e).mp he with h | rfl | h | rfl | h
-    · have := lc e h; omega
-    · simp only at he1; omega
-    · have := la e h; omega
-    · simp only at he1; omega
-    · have := lb e h; omega
-  · -- grow
-'''
 SIXN = {  # (old, new, count) on the source text
     'SixDW': [('`SixD` read on the unwrapped need', '`SixD` read on the unwrapped need for the n-ary top', 1),
               ('walked alike, that meets `RunOKGB`.', 'walked alike in the order of `+coerce-lazy` (`WalkEqB`), whose jump\nis no lazy entry, that meets `RunOKGB`.', 1),
@@ -460,10 +404,11 @@ SIXN = {  # (old, new, count) on the source text
                'WalkEqB (Map := Map) nex.laz nexU.laz ∧\n      nexU.th.there ∉ (entries nexU.laz).map Prod.fst ∧', 1)],
     'six_doneGBW': [('obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩', 'obtain ⟨⟨x1U, h1th, W1, -, Rb⟩, sb⟩', 1),
                     ('obtain ⟨⟨x0U, h0th, W0, Ra⟩, sa⟩', 'obtain ⟨⟨x0U, h0th, W0, -, Ra⟩, sa⟩', 1),
-                    ('jmp0 g3.bo⟩, rfl, ?_, E04, ?_,', 'jmp0 g3.bo⟩, rfl, ?_, ?_, E04, ?_,', 1),
+                    ('obtain ⟨rfl, hn, -, R⟩ := six_doneQ', 'obtain ⟨rfl, hn, hj, R⟩ := six_doneQ', 1),
+                    ('refine ⟨⟨_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n',
+                     'refine ⟨⟨_, ?_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n  rotate_left\n  · exact hj\n', 1),
                     ('refine walkEq_six _', 'refine walkEqB_six _', 1),
-                    ('walkLazy_wrap hf', 'walkLazyB_wrap hf', 2),
-                    ('  · -- grow\n', NENT, 1)],
+                    ('walkLazy_wrap hf', 'walkLazyB_wrap hf', 2)],
 }
 SIXN_REN = {'SixDW': 'SixDWN', 'six_doneGBW': 'six_doneGBWN'}
 ntexts6 = []

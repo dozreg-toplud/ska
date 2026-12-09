@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.CompSixNxS
 
 /-!
@@ -36,11 +37,9 @@ theorem forall2_wrap (F : List (ForkE S)) :
 /-- **`+past-fork` only wraps fork sides.** -/
 theorem pastFork_unwraps {cod : Bell → Option Bool} {lz lw : Lazy S} {p : Nomm} (h : pastFork cod lz p = some lw) :
     Unwraps lw lz := by
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h; exact unwraps_refl _
-  · cases h; exact ⟨rfl, rfl, forall2_wrap _⟩
+  rcases pastFork_inv h with rfl | rfl
+  · exact unwraps_refl _
+  · exact ⟨rfl, rfl, forall2_wrap _⟩
 
 /-- **`+copy` of a fork-free need with a need without bonds** keeps the
 second need's forks as they are. -/

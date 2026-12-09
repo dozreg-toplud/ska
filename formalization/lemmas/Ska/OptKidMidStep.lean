@@ -22,7 +22,7 @@ every level, and `midKey_zero` is level `0`.  This file is the STEP from level `
   kept path reaches (an ORPHAN above it), so a kept after-edge out of a reachable block has a kept lift
   (`mid_lastEdge`), and an ORPHAN that is not bypassable goes over (`mid_orphan`, `mid_kid_orphan`).
 * **The top** (`midKey_ExU_open`): `MidKey` over the unions before and after from the OPEN cases at each level: the
-  kid transport at a DIRECT, COPY or bypassable kid (it needs the `Src` transport), and `MidTestSide`.
+  kid transport at a DIRECT or COPY kid or a bypassable ORPHAN (it needs the `Src` transport), and `MidTestSide`.
 -/
 
 namespace Formalization
@@ -453,11 +453,12 @@ theorem midKey_ExU_side (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp =
 
 /-- **The kid transport from its open cases** (track O50h): at a level `ex`, given the key step there, a block a
 kept path reaches after with a kid before has a kid after over the union, when the open cases hold: a DIRECT or
-COPY kid, or any kid that is bypassable (`hopen`).  The ORPHAN that is not bypassable is proved (`mid_kid_orphan`). -/
+COPY kid, or an ORPHAN that is bypassable (`hopen`; track M17: narrowed from any bypassable kid, the only case used
+here).  The ORPHAN that is not bypassable is proved (`mid_kid_orphan`). -/
 theorem mid_kid_of_open (hM : MidBlocks fuel bl bl') {ex : Nat → Nat → Prop} {one cp : Bool} (ha : Acyclic bl')
     (hkey : MidKey bl bl' ex (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp))
     (hopen : ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp ge) (G :: π)) → KeptDom bl ex K G →
-      (KidDirect bl ex one false cp K ∨ KidCopy bl ex one false cp K G ∨ SskByp bl K) →
+      (KidDirect bl ex one false cp K ∨ KidCopy bl ex one false cp K G ∨ (KidOrphan bl ex K ∧ SskByp bl K)) →
       KidAt bl' (ExU bl' one cp ge) one false cp G)
     {G : Nat} (hG : ∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp ge) (G :: π)) (h : KidAt bl ex one false cp G) :
     KidAt bl' (ExU bl' one cp ge) one false cp G := by
@@ -465,18 +466,18 @@ theorem mid_kid_of_open (hM : MidBlocks fuel bl bl') {ex : Nat → Nat → Prop}
   · exact hopen G K hG hKG (Or.inl hk)
   · exact hopen G K hG hKG (Or.inr (Or.inl hk))
   · by_cases hb : SskByp bl K
-    · exact hopen G K hG hKG (Or.inr (Or.inr hb))
+    · exact hopen G K hG hKG (Or.inr (Or.inr ⟨hk, hb⟩))
     · exact mid_kid_orphan hM ha hkey hKG hk hb hG
 
 /-- **`MidKey` over the unions before and after, `dead` a kid after** (track O50h; COPY decisions on, acyclic
 after), from the OPEN cases at each level `k`, given the key step there: the kid transport at a DIRECT or COPY kid
-or a bypassable one (`hopen`), and the test residual's two cases (`MidTestSide`: a decided side, a COPY guard on a
-relay). -/
+or a bypassable ORPHAN (`hopen`; track M17: narrowed from any bypassable kid), and the test residual's two cases
+(`MidTestSide`: a decided side, a COPY guard on a relay). -/
 theorem midKey_ExU_open (hM : MidBlocks fuel bl bl') {one cp : Bool} (hcp : cp = true) (ha : Acyclic bl')
     (hopen : ∀ k, MidKey bl bl' (ExN bl one cp ge k) (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp) →
       ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' one cp ge) (G :: π)) → KeptDom bl (ExN bl one cp ge k) K G →
         (KidDirect bl (ExN bl one cp ge k) one false cp K ∨ KidCopy bl (ExN bl one cp ge k) one false cp K G ∨
-          SskByp bl K) → KidAt bl' (ExU bl' one cp ge) one false cp G)
+          (KidOrphan bl (ExN bl one cp ge k) K ∧ SskByp bl K)) → KidAt bl' (ExU bl' one cp ge) one false cp G)
     (hS : ∀ k, MidKey bl bl' (ExN bl one cp ge k) (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp) →
       MidTestSide bl bl' one cp ge k (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp)) :
     MidKey bl bl' (ExU bl one cp ge) (ExU bl' one cp ge) (KidAt bl' (ExU bl' one cp ge) one false cp) :=

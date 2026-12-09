@@ -21,43 +21,6 @@ namespace Compiler
 
 open Nock Pill Hoon SkaModel SkaModel.Comp
 
-mutual
-/-- What `WalkP` asks at every node, at the root and at every entry. -/
-theorem walkP_entries {Q : Sure CSet → Prop} : ∀ (o : Nat) (laz : Lazy CSet), WalkP (fun _ s => Q s) o laz →
-    Q laz.sure ∧ ∀ e ∈ entries laz, Q e.2.sure
-  | o, Lazy.mk s f b, h => by
-    rw [WalkP] at h
-    refine ⟨h.1, fun e he => ?_⟩
-    rw [entries, List.mem_append] at he
-    rcases he with he | he
-    · exact walkPB_entries b h.2.2 e he
-    · exact walkPF_entries f h.2.1 e he
-theorem walkPF_entries {Q : Sure CSet → Prop} : ∀ f : List (Lazy.ForkE CSet), WalkPF (fun _ s => Q s) f →
-    ∀ e ∈ forkEntries f, Q e.2.sure
-  | [], _, e, he => by simp [forkEntries] at he
-  | ((oy, y), (on, n)) :: r, h, e, he => by
-    rw [WalkPF] at h
-    rw [forkEntries] at he
-    simp only [List.mem_append, List.mem_cons] at he
-    rcases he with ((rfl | he) | (rfl | he)) | he
-    · exact (walkP_entries oy y h.1).1
-    · exact (walkP_entries oy y h.1).2 e he
-    · exact (walkP_entries on n h.2.1).1
-    · exact (walkP_entries on n h.2.1).2 e he
-    · exact walkPF_entries r h.2.2 e he
-theorem walkPB_entries {Q : Sure CSet → Prop} : ∀ b : List (Nat × Lazy CSet), WalkPB (fun _ s => Q s) b →
-    ∀ e ∈ bondEntries b, Q e.2.sure
-  | [], _, e, he => by simp [bondEntries] at he
-  | (ob, l) :: r, h, e, he => by
-    rw [WalkPB] at h
-    rw [bondEntries] at he
-    simp only [List.mem_append, List.mem_cons] at he
-    rcases he with (rfl | he) | he
-    · exact (walkP_entries ob l h.1).1
-    · exact (walkP_entries ob l h.1).2 e he
-    · exact walkPB_entries r h.2 e he
-end
-
 /-- **`CovNode` at every node of the `%done` run** (track C1): at every `ord` of `+shape-collapse`
 and every answer `nedF` of `+need-ord-alloc-regs`, `+coerce-lazy`'s `sure-loop` is covered at
 every node (`Comp.covNode_of_collapse`; the nodes' needs are normal by `normRun_s2`, the shapes of

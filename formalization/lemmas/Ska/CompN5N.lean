@@ -14,7 +14,10 @@ side by side with `+copy`.
 
 `n5Pre_ok` is the block part of `run_n5_ok` (`CompN5.lean`) with what
 `binaryN_ok` asks besides: the block grows the state (`Grow`), keeps `cond`,
-and its label is in `[1, bo)`.
+and its label is in `[1, bo)`.  `n5Pre_okK` is the same with the keep set
+`KeepB` (the operand registers kept too: under `%pick` the block returns
+the registers unchanged, under `%next` it stores only into the collapse
+register and a fresh one), and `n5Pre_ok` its instance.
 -/
 
 set_option linter.unusedSectionVars false
@@ -77,15 +80,22 @@ theorem kc_n5Pre (rp rq : Nat) (goal : CGoal S) : KC (n5Pre rp rq goal : CM Map 
     · exact KC.ite' _ (KC.emit' _) KC.fail
     · exact KC.bind' (kc_forl _ _) fun _ => KC.emit' _
 
-/-- **The block of `%5`**: the block part of `run_n5_ok`, with `Grow`, and
-the label of the block in `[1, bo)`. -/
-theorem n5Pre_ok {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
+/-- **The keep set of the block of a binary case**: `Keep` and the
+registers of the two operands' needs. -/
+def KeepB (g0 g' : Gen Map) (goal : CGoal S) (lp lq : Need) (r : Nat) : Prop :=
+  Keep g0 g' goal r ∨ NMem lp r ∨ NMem lq r
+
+/-- **The block of `%5`**: the block part of `run_n5_ok`, with `Grow`, the
+label of the block in `[1, bo)`, and the keep set `KeepB` (the operand
+registers kept too). -/
+theorem n5Pre_okK {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
     (h2 : n5Pre g0.re (g0.re + 1) goal { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } = some (o, g2))
     (hg : GoalOK g0 goal) (hj : GJ g0.bo goal) (b0 : 1 ≤ g0.bo) :
     Ext g0 g2 ∧ Grow g0 g2 ∧ g0.re + 2 ≤ g2.re ∧ 1 ≤ o ∧ o < g2.bo ∧
     ∀ (c : Straight Map), Agree c g0 g2 → g0.drop = false → ∀ (σ : Type) (O : Oracle σ) st regs t gul x y,
       SkaModel.read g0.re regs = some x → SkaModel.read (g0.re + 1) regs = some y →
-      GoalSem lib O c gul st (Keep g0 g2 goal) regs t (jmp0 o) goal (some (eqCode x y)) := by
+      GoalSem lib O c gul st (KeepB g0 g2 goal (Need.this g0.re) (Need.this (g0.re + 1))) regs t (jmp0 o) goal
+        (some (eqCode x y)) := by
   have G0 : Ext g0 { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := (ext_re _).trans (ext_re _)
   have G0g : Grow g0 { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := (grow_re _).trans (grow_re _)
   cases goal with
@@ -181,16 +191,26 @@ theorem n5Pre_ok {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
       have F' := F hd5 c ((hc.right (G0.trans E5)).left E6 Ep) lib σ O st regs t gul
       have hagX := (hc.right G0).left E5 (E6.trans Ep)
       have keep : ∀ (v : Noun) (k rr : Nat), g5.re ≤ k → k < g5.re + 2 →
-          Keep g0 (g6.emitted ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩) (CGoal.next laz th) rr →
+          KeepB g0 (g6.emitted ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩) (CGoal.next laz th)
+            (Need.this g0.re) (Need.this (g0.re + 1)) rr →
           SkaModel.read rr (store r v (store k v regs)) = SkaModel.read rr regs := by
-        intro v k rr hk hk' ⟨k1, k2⟩
-        simp only [emitted_re, er6] at k1
-        have hne : rr ≠ r := fun e => by
-          subst e
-          rcases hmr with hm | ⟨hm, _⟩
-          · exact k2 hm
-          · simp at hm; omega
-        rw [read_store_ne hne, read_store_ne (show rr ≠ k by omega)]
+        intro v k rr hk hk' hK
+        rcases hK with ⟨k1, k2⟩ | hK
+        · simp only [emitted_re, er6] at k1
+          have hne : rr ≠ r := fun e => by
+            subst e
+            rcases hmr with hm | ⟨hm, _⟩
+            · exact k2 hm
+            · simp at hm; omega
+          rw [read_store_ne hne, read_store_ne (show rr ≠ k by omega)]
+        · have hrr : rr = g0.re ∨ rr = g0.re + 1 := by
+            simp only [NMem] at hK; exact hK
+          have hne : rr ≠ r := fun e => by
+            subst e
+            rcases hmr with hm | ⟨hm, _⟩
+            · have := hg.2 rr hm; omega
+            · simp at hm; omega
+          rw [read_store_ne hne, read_store_ne (show rr ≠ k by omega)]
       by_cases e : x = y
       · rw [if_pos e] at hj
         simp only [eqCode, if_pos e]
@@ -200,6 +220,20 @@ theorem n5Pre_ok {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
         simp only [eqCode, if_neg e]
         exact GoalSem.transfer (hj.trans F'.2) (keep (A 1) (g5.re + 1) · (Nat.le_succ _) (by omega))
           (hs hd c hagX lib σ O st _ t gul 1 (read_store_eq _ _ _))
+
+
+/-- **The block of `%5`**: the block part of `run_n5_ok`, with `Grow`, and
+the label of the block in `[1, bo)`. -/
+theorem n5Pre_ok {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
+    (h2 : n5Pre g0.re (g0.re + 1) goal { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } = some (o, g2))
+    (hg : GoalOK g0 goal) (hj : GJ g0.bo goal) (b0 : 1 ≤ g0.bo) :
+    Ext g0 g2 ∧ Grow g0 g2 ∧ g0.re + 2 ≤ g2.re ∧ 1 ≤ o ∧ o < g2.bo ∧
+    ∀ (c : Straight Map), Agree c g0 g2 → g0.drop = false → ∀ (σ : Type) (O : Oracle σ) st regs t gul x y,
+      SkaModel.read g0.re regs = some x → SkaModel.read (g0.re + 1) regs = some y →
+      GoalSem lib O c gul st (Keep g0 g2 goal) regs t (jmp0 o) goal (some (eqCode x y)) := by
+  obtain ⟨e, g, r, o1, o2, B⟩ := n5Pre_okK (lib := lib) h2 hg hj b0
+  exact ⟨e, g, r, o1, o2, fun c ha hd σ O st regs t gul x y hx hy =>
+    (B c ha hd σ O st regs t gul x y hx hy).mono fun _ h => Or.inl h⟩
 
 theorem sixCount_n5 (p q : Nomm) : sixCount (Nomm.n5 p q) = sixCount p + sixCount q := rfl
 

@@ -1016,22 +1016,13 @@ theorem tieKeep_emit_lab {b : Blob} {g g' : Comp.Gen Map} {o : Nat} (e : (emit b
 theorem forl_keep {r o : Nat} {g : Comp.Gen Map} {x : Nat × Nat} {g' : Comp.Gen Map}
     (e' : (Comp.forl r o : CM Map (Nat × Nat)) g = some (x, g')) (L : LabLt g) :
     TieKeep g g' ∧ LabLt g' ∧ g.bo ≤ g'.bo := by
-  unfold Comp.forl at e'
-  obtain ⟨r0, g1, e1, e'⟩ := bind_some e'
-  obtain ⟨r1, g2, e2, e'⟩ := bind_some e'
-  obtain ⟨a, g3, e3, e'⟩ := bind_some e'
-  obtain ⟨b0, g4, e4, e'⟩ := bind_some e'
-  obtain ⟨b1, g5, e5, e'⟩ := bind_some e'
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
-  obtain ⟨-, rfl⟩ := e'
-  rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1 e2
-  obtain ⟨-, rfl⟩ := e1
-  obtain ⟨-, rfl⟩ := e2
-  obtain ⟨k3, l3, b3⟩ := tieKeep_emit_lab e3 (fun k b hb => L k b hb)
-  obtain ⟨k4, l4, b4⟩ := tieKeep_emit_lab e4 l3
-  obtain ⟨k5, l5, b5⟩ := tieKeep_emit_lab e5 l4
-  have k0 : TieKeep g { g with re := g.re + 1 + 1 } := ⟨fun _ h => h, fun _ h => h⟩
-  exact ⟨k0.trans (k3.trans (k4.trans k5)), l5, Nat.le_trans b3 (Nat.le_trans b4 b5)⟩
+  obtain ⟨-, rfl⟩ := forl_eq e'
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
+  obtain ⟨k3, l3, b3⟩ := tieKeep_emit_lab h3 (fun k b hb => L k b hb)
+  obtain ⟨k4, l4, b4⟩ := tieKeep_emit_lab h4 l3
+  obtain ⟨k5, l5, b5⟩ := tieKeep_emit_lab h5 l4
+  exact ⟨(⟨fun _ h => h, fun _ h => h⟩ : TieKeep g { g with re := g.re + 2 }).trans (k3.trans (k4.trans k5)), l5,
+    Nat.le_trans b3 (Nat.le_trans b4 b5)⟩
 
 /-- **`hforl` of `kuStepsGS_of` at `MI`**: `+forl` emits three blocks and keeps the stack. -/
 theorem mi_forl {Γ : Type} {r o : Nat} {laz : Lazy S} {th : Jmp} {R : List (Lazy S)} {γ : Γ} {Gs : List (GEl S Γ)}

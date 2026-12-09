@@ -32,10 +32,11 @@ def chunks(src):
             out.append(cs[i]); i += 1
     return out
 
+# track M19: of the `%6` files runn.py writes CompRunRNSixS, CompRunRNSixAll, CompRunTNSixAll
 SRC = ['CompRunRNBase', 'CompRunRNRes', 'CompRunRNLeaf', 'CompRunRNCons', 'CompRunRNFive', 'CompRunRNTen',
-       'CompRunRNSixS', 'CompRunRNSixN', 'CompRunRNSixF', 'CompRunRNSixL', 'CompRunRNSixAll',
+       'CompRunRNSixS', 'CompRunRNSixAll',
        'CompRunTNBase', 'CompRunTNLeaf', 'CompRunTNCons', 'CompRunTNFive', 'CompRunTNTen',
-       'CompRunTNSixS', 'CompRunTNSixN', 'CompRunTNSixF', 'CompRunTNSixL', 'CompRunTNSixAll',
+       'CompRunTNSixAll',
        'CompRunTNClass']
 
 def tgt(s):

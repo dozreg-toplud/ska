@@ -58,10 +58,11 @@ theorem minkAs_n11s (lib : Lib) (tag : Nat) (f : Noun) : MinkAs lib (n3 (A 11) (
       exact ⟨n, Nat.le_succ n, h⟩
   bwd := fun {gul tm s r} ⟨n, h⟩ => ⟨n + 1, by rw [minkF_n11s]; exact h⟩
 
-/-- **`RunOKGB` for `f` holds for a formula `+mink` runs as `f`.** -/
-theorem RunOKGB.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
-    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGB lib N P f goal g0 g1 nex) :
-    RunOKGB lib N P f' goal g0 g1 nex where
+/-- **`RunOKGBQ` for `f` holds for a formula `+mink` runs as `f`**, at either
+trace.  `RunOKGB.minkAs` and `RunOKGBT.minkAs` are its instances. -/
+theorem RunOKGBQ.minkAs {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
+    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGBQ every lib N P f goal g0 g1 nex) :
+    RunOKGBQ every lib N P f' goal g0 g1 nex where
   ext := R.ext
   grow := R.grow
   cfr := R.cfr
@@ -88,6 +89,12 @@ theorem RunOKGB.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun}
   semB := fun cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg => by
     obtain ⟨r, hm, hg'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg
     exact ⟨r, M.bwd hm, hg'⟩
+
+/-- **`RunOKGB` for `f` holds for a formula `+mink` runs as `f`.** -/
+theorem RunOKGB.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
+    {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGB lib N P f goal g0 g1 nex) :
+    RunOKGB lib N P f' goal g0 g1 nex :=
+  RunOKGBQ.minkAs M R
 
 /-- **`DoneOK` for `f` holds for a formula `+mink` runs as `f`.** -/
 theorem DoneOK.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {g0 g1 : Gen Map} {nex : NextL S}

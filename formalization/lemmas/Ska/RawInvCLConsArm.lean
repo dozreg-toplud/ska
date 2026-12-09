@@ -1,3 +1,4 @@
+import lemmas.Ska.CompLCModM
 import lemmas.Ska.RawInvCLTen
 
 /-!
@@ -122,26 +123,28 @@ theorem il_killsOf {K K2 : Nat → Nat → Prop} {goal : CGoalL S} {l : Lazy S} 
 /-- **The tail of the cons** from the goals "`tel` at `thq`" (with `hT`'s
 tree as outer kills) and "`hT` at `thq`": `JL` of the result, and a register
 live at its entry is live for the first goal. -/
-theorem cons_tail (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
-    (ihp : LRL S Map env sup p) (ihq : LRL S Map env sup q) {K : Nat → Nat → Prop} {region : List Nat}
+theorem cons_tail (Md : LCMod S Map) {Pl : Nomm → Prop}
+    (fr : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), FrameRun (Md.run sup nm))
+    (lb : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), HRL (Map := Map) (Md.run sup nm)) (sup : Option Nomm) {p q : Nomm} (hp : Pl p) (hq : Pl q)
+    (ihp : LRLR S Map Md.run sup p) (ihq : LRLR S Map Md.run sup q) {K : Nat → Nat → Prop} {region : List Nat}
     {hT tel : Lazy S} {thq : Jmp} {g2 g3 g4 g5 g6 : Comp.Gen Map} {nq nq' np nex : NextL S}
     (hIq : IL (fun x y => K x y ∨ lazK thq.there hT x y) (CGoalL.next tel thq) g2)
     (hIh : IL K (CGoalL.next hT thq) g2) (hap : ∀ y, LReg hT y → ¬ LReg tel y)
     (lh : LabUniq hT) (lt : LabUniq tel) (lhb : ∀ e ∈ entries hT, e.1 < g2.bo)
     (ltb : ∀ e ∈ entries tel, e.1 < g2.bo)
-    (h1 : runLC env sup q (CGoalL.next tel thq) region g2 = some (nq, g3))
-    (h2 : pastL env.cod nq p region g3 = some (nq', g4))
-    (h3 : runLC env sup p (CGoalL.next hT nq'.th) region g4 = some (np, g5))
+    (h1 : Md.run sup q (CGoalL.next tel thq) region g2 = some (nq, g3))
+    (h2 : pastL Md.env.cod nq p region g3 = some (nq', g4))
+    (h3 : Md.run sup p (CGoalL.next hT nq'.th) region g4 = some (np, g5))
     (h4 : copyL np nq'.laz g5 = some (nex, g6)) :
     JL K nex g6 ∧ ∀ r, LiveK (unpM g6) (fun x y => K x y ∨ lazK nex.th.there nex.laz x y) nex.th.there r →
       GLiveKL (unpM g2) (fun x y => K x y ∨ lazK thq.there hT x y) (CGoalL.next tel thq) r := by
   obtain ⟨Jq, Lq⟩ := ihq _ _ region g2 g3 nq hIq ⟨lt, ltb⟩ h1
   obtain ⟨Ip, Lpast⟩ := pastL_spec Jq h2
-  have Fq := frameRun_plain env q hq sup _ region g2 g3 nq h1
+  have Fq := fr q hq sup _ region g2 g3 nq h1
   have Dpast := frame_pastL h2
-  obtain ⟨-, KP23, -, lq1, lq2⟩ := (labRun_plain (S := S) (Map := Map) env q hq sup
+  obtain ⟨-, KP23, -, lq1, lq2⟩ := (lb q hq sup
     (CGoalL.next tel thq) region).run g2 nq g3 hIq.ats ⟨hIq.goal.1, lt, ltb⟩ h1
-  obtain ⟨-, KP34, -⟩ := (ht_pastL env.cod nq p region).run g3 nq' g4 Jq.ats Jq.goal.1 h2
+  obtain ⟨-, KP34, -⟩ := (ht_pastL Md.env.cod nq p region).run g3 nq' g4 Jq.ats Jq.goal.1 h2
   obtain ⟨LU2, -⟩ := lab_pastL h2 lq1 lq2
   rcases nq' with ⟨second, ⟨a2, s2⟩⟩
   obtain ⟨_, _, _, ha2⟩ := (Ip.goal : GoalL g4 (CGoalL.next second ⟨a2, s2⟩)).1
@@ -164,8 +167,8 @@ theorem cons_tail (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN 
       Ip.goal.1
   have lhb' : ∀ e ∈ entries hT, e.1 < g4.bo := fun e he => Nat.lt_of_lt_of_le (lhb e he) KP24.2.1
   obtain ⟨Jp, Lp⟩ := ihp _ _ region g4 g5 np Ip' ⟨lh, lhb'⟩ h3
-  have Fp := frameRun_plain env p hp sup _ region g4 g5 np h3
-  obtain ⟨-, KP45, -, LU1, -⟩ := (labRun_plain (S := S) (Map := Map) env p hp sup
+  have Fp := fr p hp sup _ region g4 g5 np h3
+  obtain ⟨-, KP45, -, LU1, -⟩ := (lb p hp sup
     (CGoalL.next hT (⟨[], s2⟩ : Jmp)) region).run g4 np g5 Ip'.ats ⟨Ip'.goal.1, lh, lhb'⟩ h3
   have hslt : ∀ y, LReg second y → y < g4.re := fun y hy => (Ip.greg_lt (gregL_next.mpr hy)).1
   have Ig : IL K (CGoalL.next second (jmp0 s2)) g5 :=
@@ -198,14 +201,16 @@ theorem cons_tail (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN 
 
 /-- **The cons under `%pick`**: a `bom` block, then the tail for `bunt`
 goals; nothing is live at the `bom` block. -/
-theorem liveRun_cons_pick (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
-    (ihp : LRL S Map env sup p) (ihq : LRL S Map env sup q) {K : Nat → Nat → Prop} {region : List Nat}
+theorem liveRun_cons_pick (Md : LCMod S Map) {Pl : Nomm → Prop}
+    (fr : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), FrameRun (Md.run sup nm))
+    (lb : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), HRL (Map := Map) (Md.run sup nm)) (sup : Option Nomm) {p q : Nomm} (hp : Pl p) (hq : Pl q)
+    (ihp : LRLR S Map Md.run sup p) (ihq : LRLR S Map Md.run sup q) {K : Nat → Nat → Prop} {region : List Nat}
     {z o0 : Jmp} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K (CGoalL.pick z o0 : CGoalL S) g0)
     (h : (do
       let o ← emit ⟨[], [], Termin.bom Option.none⟩
-      let nex2 ← runLC env sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
-      let nex2 ← pastL env.cod nex2 p region
-      let nex1 ← runLC env sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+      let nex2 ← Md.run sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+      let nex2 ← pastL Md.env.cod nex2 p region
+      let nex1 ← Md.run sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
       copyL nex1 nex2.laz : CM Map (NextL S)) g0 = some (nex, g1)) :
     JL K nex g1 ∧ LiveC K (CGoalL.pick z o0) g0 g1 nex := by
   obtain ⟨o, ga, ha, h⟩ := bind_some h
@@ -226,7 +231,7 @@ theorem liveRun_cons_pick (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
   have hnb : ∀ y, ¬ LReg (ofSure (Sure.bunt : Sure S)) y := fun y hy => (lReg_ofSure.mp hy).elim
   have hent : ∀ e ∈ entries (ofSure (Sure.bunt : Sure S)), e.1 < (g0.emitted ⟨[], [], Termin.bom Option.none⟩).bo :=
     fun e he => by rw [entries_ofSure] at he; exact absurd he List.not_mem_nil
-  obtain ⟨J, L⟩ := cons_tail env sup hp hq ihp ihq I1 I0 (fun y hy _ => hnb y hy) (labUniq_ofSure _)
+  obtain ⟨J, L⟩ := cons_tail Md fr lb sup hp hq ihp ihq I1 I0 (fun y hy _ => hnb y hy) (labUniq_ofSure _)
     (labUniq_ofSure _) hent hent h1 h2 h3 h4
   refine ⟨J, fun r hl => ?_⟩
   have A := L r hl
@@ -245,16 +250,18 @@ theorem liveRun_cons_pick (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
     simp [renBlob, renFin, getJmps] at hj
 
 /-- **The cons under `%next`**, from the spec of `+split`. -/
-theorem liveRun_cons_next (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
-    (ihp : LRL S Map env sup p) (ihq : LRL S Map env sup q) (hS : SplitSpecL S Map) {K : Nat → Nat → Prop}
+theorem liveRun_cons_next (Md : LCMod S Map) {Pl : Nomm → Prop}
+    (fr : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), FrameRun (Md.run sup nm))
+    (lb : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), HRL (Map := Map) (Md.run sup nm)) (sup : Option Nomm) {p q : Nomm} (hp : Pl p) (hq : Pl q)
+    (ihp : LRLR S Map Md.run sup p) (ihq : LRLR S Map Md.run sup q) (hS : SplitSpecL S Map) {K : Nat → Nat → Prop}
     {region : List Nat} {laz : Lazy S} {th : Jmp} {g0 g1 : Comp.Gen Map} {nex : NextL S}
     (hI : IL K (CGoalL.next laz th) g0) (hL : LG (CGoalL.next laz th) g0)
     (h : (do
       let (hed, tel, o) ← splitL ⟨laz, th⟩
-      let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-      let nex2 ← runLC env sup q (CGoalL.next tel nexh.th) region
-      let nex2 ← pastL env.cod nex2 p region
-      let nex1 ← runLC env sup p (CGoalL.next nexh.laz nex2.th) region
+      let nexh ← pastL Md.env.cod ⟨hed, jmp0 o⟩ q region
+      let nex2 ← Md.run sup q (CGoalL.next tel nexh.th) region
+      let nex2 ← pastL Md.env.cod nex2 p region
+      let nex1 ← Md.run sup p (CGoalL.next nexh.laz nex2.th) region
       copyL nex1 nex2.laz : CM Map (NextL S)) g0 = some (nex, g1)) :
     JL K nex g1 ∧ LiveC K (CGoalL.next laz th) g0 g1 nex := by
   obtain ⟨⟨hed, tel, o⟩, ga, hsp, h⟩ := bind_some h
@@ -267,7 +274,7 @@ theorem liveRun_cons_next (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
   obtain ⟨-, KP0a, -⟩ := (ht_splitL ⟨laz, th⟩).run g0 _ ga hI.ats hI.goal.1 hsp
   have Ih' : IL (fun x y => K x y ∨ lazK (jmp0 o).there tel x y) (CGoalL.next hed (jmp0 o)) ga := il_killsOf Ih It
   obtain ⟨Ih2, Lh⟩ := pastL_spec (nex := ⟨hed, jmp0 o⟩) Ih' hph
-  obtain ⟨-, KPab, -⟩ := (ht_pastL env.cod ⟨hed, jmp0 o⟩ q region).run ga nexh gb Ih.ats Ih.goal.1 hph
+  obtain ⟨-, KPab, -⟩ := (ht_pastL Md.env.cod ⟨hed, jmp0 o⟩ q region).run ga nexh gb Ih.ats Ih.goal.1 hph
   have Dh := frame_pastL hph
   have IhK : IL K (CGoalL.next nexh.laz nexh.th) gb := Ih2.monoK fun x y h => Or.inl h
   have hIq : IL (fun x y => K x y ∨ lazK nexh.th.there nexh.laz x y) (CGoalL.next tel nexh.th) gb :=
@@ -278,7 +285,7 @@ theorem liveRun_cons_next (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
     exact TA e he e' he' y hm hm'
   obtain ⟨LUH, LBH⟩ := lab_pastL hph LUh (fun e he => Nat.lt_of_lt_of_le (Bh e he) KP0a.2.1)
   have ltb : ∀ e ∈ entries tel, e.1 < gb.bo := fun e he => Nat.lt_of_lt_of_le (Bt e he) (KP0a.trans KPab).2.1
-  obtain ⟨J, L⟩ := cons_tail env sup hp hq ihp ihq hIq IhK hap LUH LUt LBH ltb h1 h2 h3 h4
+  obtain ⟨J, L⟩ := cons_tail Md fr lb sup hp hq ihp ihq hIq IhK hap LUH LUt LBH ltb h1 h2 h3 h4
   refine ⟨J, fun r hl => ?_⟩
   have A := L r hl
   have hnt : ¬ NMem tel.sure.ned r := fun hm => A.nk (Or.inr ⟨(nexh.th.there, tel), List.mem_cons_self, rfl, hm⟩)
@@ -300,21 +307,23 @@ theorem liveRun_cons_next (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp :
 
 /-- **The cons, every goal**, from `LRL` of its parts and the spec of
 `+split`. -/
-theorem liveRun_consL (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
-    (ihp : LRL S Map env sup p) (ihq : LRL S Map env sup q) (hS : SplitSpecL S Map) :
-    LRL S Map env sup (Nomm.cons p q) := by
+theorem liveRun_consL (Md : LCMod S Map) {Pl : Nomm → Prop}
+    (fr : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), FrameRun (Md.run sup nm))
+    (lb : ∀ (nm : Nomm), Pl nm → ∀ (sup : Option Nomm), HRL (Map := Map) (Md.run sup nm)) (sup : Option Nomm) {p q : Nomm} (hp : Pl p) (hq : Pl q)
+    (ihp : LRLR S Map Md.run sup p) (ihq : LRLR S Map Md.run sup q) (hS : SplitSpecL S Map) :
+    LRLR S Map Md.run sup (Nomm.cons p q) := by
   intro K goal region g0 g1 nex hI hL h
-  simp only [runLC] at h
+  simp only [Md.cons] at h
   obtain ⟨goal', ga, hga, h⟩ := bind_some h
   cases goal with
   | pick z o0 =>
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hga
     obtain ⟨rfl, rfl⟩ := hga
-    exact liveRun_cons_pick env sup hp hq ihp ihq hI h
+    exact liveRun_cons_pick Md fr lb sup hp hq ihp ihq hI h
   | next laz th =>
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hga
     obtain ⟨rfl, rfl⟩ := hga
-    exact liveRun_cons_next env sup hp hq ihp ihq hS hI hL h
+    exact liveRun_cons_next Md fr lb sup hp hq ihp ihq hS hI hL h
   | done =>
     obtain ⟨r, gx, hx, hga⟩ := bind_some hga
     obtain ⟨o, gy, hy, hga⟩ := bind_some hga
@@ -325,7 +334,7 @@ theorem liveRun_consL (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : Pla
       simp only [simpleNextL, bind_apply, hx, Option.bind_some, hy, pure_apply]
       rfl
     have I1 : IL K (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 o)) gy := il_simpleNextL hI hsn
-    obtain ⟨J, L⟩ := liveRun_cons_next env sup hp hq ihp ihq hS I1 (lg_ofSure _ _ _) h
+    obtain ⟨J, L⟩ := liveRun_cons_next Md fr lb sup hp hq ihp ihq hS I1 (lg_ofSure _ _ _) h
     exact ⟨J, LiveC.trans (liveC_simpleNextL_done hI.ats.1 (hI.cond_ge (Nat.le_refl _)) hsn) L⟩
 
 end Raw

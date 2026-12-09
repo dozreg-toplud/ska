@@ -1,4 +1,5 @@
 import lemmas.Ska.CompCollapse
+import lemmas.Ska.ForlSpec
 
 /-!
 # `+forl` and `[3 p]` for `%next`
@@ -47,38 +48,19 @@ theorem forl_ok {r o : Nat} {g g' : Gen Map} {z o' : Nat}
       goJ lib O c gul st regs t (jmp0 z) = goJ lib O c gul st (store r (A 0) (store g.re (A 0) regs)) t (jmp0 o) ∧
       goJ lib O c gul st regs t (jmp0 o') =
         goJ lib O c gul st (store r (A 1) (store (g.re + 1) (A 1) regs)) t (jmp0 o)) := by
-  simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  refine ⟨?_, by simp [emitted_re], by simp [emitted_bo], ?_⟩
-  · exact (ext_re _).trans ((ext_re _).trans ((ext_emit _ _).trans ((ext_emit _ _).trans (ext_emit _ _))))
-  intro hd c hc lib σ O st regs t gul
-  have E1 := ext_emit ({ { g with re := g.re + 1 } with re := g.re + 1 + 1 }.emitted
-    ⟨[r], [], Termin.hop (jmp0 o)⟩) ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩
-  have E2 := ext_emit (({ { g with re := g.re + 1 } with re := g.re + 1 + 1 }.emitted
-    ⟨[r], [], Termin.hop (jmp0 o)⟩).emitted ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩)
-    ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩
-  have hbarg : HoonMap.get c.blocks g.bo = some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
-    rw [hc g.bo (Nat.le_refl _) (by simp only [Gen.emitted]; omega),
-      E2.2.2.2 g.bo (by simp only [Gen.emitted]; omega), E1.2.2.2 g.bo (by simp only [Gen.emitted]; omega)]
-    exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  have hb0 : HoonMap.get c.blocks (g.bo + 1) =
-      some ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩ := by
-    rw [hc (g.bo + 1) (by omega) (by simp only [Gen.emitted]; omega),
-      E2.2.2.2 (g.bo + 1) (by simp only [Gen.emitted]; omega)]
-    exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  have hb1 : HoonMap.get c.blocks (g.bo + 1 + 1) =
-      some ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩ := by
-    rw [hc (g.bo + 1 + 1) (by omega) (by simp only [Gen.emitted]; omega)]
-    exact emitted_get _ _ (by simp only [Gen.emitted]; exact hd)
-  simp only [emitted_bo]
+  obtain ⟨hx, rfl⟩ := forl_eq h
+  cases hx
+  refine ⟨⟨by simp, by simp, rfl, fun k hk => forlEnd_lt hk⟩, rfl, rfl, fun hd c hc lib σ O st regs t gul => ?_⟩
+  have hb : ∀ k, g.bo ≤ k → k < g.bo + 3 → HoonMap.get c.blocks k = HoonMap.get (forlBlocks r o g) k :=
+    fun k h0 h1 => by rw [hc k h0 h1, forlEnd_blocks hd]
+  have hbarg := (hb g.bo (by omega) (by omega)).trans (forlBlocks_join r o g)
   constructor
-  · rw [goJ_jmp0 _ _ _ _ hb0, show [Pole.imm (A 0) g.re] = [Pole.imm (A 0) g.re] ++ [] from rfl, runs_imm,
-      execBlob_hop]
+  · rw [goJ_jmp0 _ _ _ _ ((hb _ (by omega) (by omega)).trans (forlBlocks_side0 r o g)), forlSide,
+      show [Pole.imm (A 0) g.re] = [Pole.imm (A 0) g.re] ++ [] from rfl, runs_imm, execBlob_hop]
     simp only [goJ, hbarg, Option.bind_some]
     exact execBlob_par1 _ _ _ (read_store_eq _ _ _) (by omega)
-  · rw [goJ_jmp0 _ _ _ _ hb1, show [Pole.imm (A 1) (g.re + 1)] = [Pole.imm (A 1) (g.re + 1)] ++ [] from rfl,
-      runs_imm, execBlob_hop]
+  · rw [goJ_jmp0 _ _ _ _ ((hb _ (by omega) (by omega)).trans (forlBlocks_side1 r o g)), forlSide,
+      show [Pole.imm (A 1) (g.re + 1)] = [Pole.imm (A 1) (g.re + 1)] ++ [] from rfl, runs_imm, execBlob_hop]
     simp only [goJ, hbarg, Option.bind_some]
     exact execBlob_par1 _ _ _ (read_store_eq _ _ _) (by omega)
 

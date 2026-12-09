@@ -18,7 +18,8 @@ import re
 import sys
 
 C = "lemmas/Compiler/"
-TPARTS = "Leaf Cons Five Ten SixS SixN SixF SixL SixAll Class".split()
+# track M19: the threaded `%6` is the one file CompRunTSixAll.lean
+TPARTS = "Leaf Cons Five Ten SixAll Class".split()
 RFILES = ["CompRunRBase", "CompRunRRes", "CompRunRLeaf", "CompRunRCons", "CompRunRFive", "CompRunRTen",
           "CompRunRSixS", "CompRunRSixN", "CompRunRSixF", "CompRunRSixL", "CompRunRSixAll", "CompRunRClass",
           "CompRunDirectMonoP"]
@@ -259,7 +260,7 @@ OUT = [
      "the declarations of the R chain the T chain uses, against `runLCMR`"),
     ("CompRunTGCase", ["lemmas.Compiler.CompRunTGBase"], ["CompRunT" + p for p in "Leaf Cons Five Ten".split()], "", "",
      "the cases `%3`, `%4`, cons, `%5`, `%2` (indirect), `%10`, threaded, against `runLCMR`"),
-    ("CompRunTGSix", ["lemmas.Compiler.CompRunTGCase"], ["CompRunT" + p for p in "SixS SixN SixF SixL SixAll".split()], "", "",
+    ("CompRunTGSix", ["lemmas.Compiler.CompRunTGCase"], ["CompRunTSixAll"], "", "",
      "the case `%6`, threaded, against `runLCMR`"),
     ("CompRunTGClass", ["lemmas.Compiler.CompRunTGSix"], ["CompRunTClass"], CLASS_HAND, CLASS_TAIL,
      "the induction over the nomm, threaded, against `runLCMR env true` (the call through a ring included)"),

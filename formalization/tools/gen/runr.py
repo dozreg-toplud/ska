@@ -70,6 +70,14 @@ def rename(s):
     return s
 
 RULES = [
+    # track M23: the instances of `CompRunSixInst.lean` (the bridges of `CompRunAtX`, `+past-fork` from the
+    # parts, the rest predicate `X` with its `hX`)
+    ('crR', r'\bcrR_of_linkM\b', 'crx_of_linkM'),
+    ('lofcrR', r'\blinkM_of_crR\b', 'linkM_of_crx'),
+    ('pfhinP', r'pastForkAt_hin h7 hcode (\w+)\.cod \1\.hin', r'\1.pf'),
+    ('pfhin', r'\(pastForkAt_hin h7 hcode hpc hpn\)', 'hpn'),
+    ('xtrue', r'\(X := fun _ _ _ => True\) ', ''),
+    ('triv', r' trivial\n', ' hX\n'),
     # (first: before 'hpn') +past-fork over the test of %6
     ('hpf', r'\(hpc : hinted env\.cod (\w+) = hinted noCode \1\) \(hpn : hinted noCode \1 ≠ Option\.none\)',
      r'(hpn : PastForkAt ctx env.cod \1)'),
@@ -121,8 +129,8 @@ def transform(block, pre):
         cnt['auto'] = 0
     return block, cnt
 
-def gen(out, header, parts, expect):
-    """parts: list of (source file, names, pre-replacements)."""
+def gen(out, header, parts, expect, tail=''):
+    """parts: list of (source file, names, pre-replacements); `tail`: text written after the copies."""
     total = {}
     body = []
     for path, names, pre in parts:
@@ -141,7 +149,7 @@ def gen(out, header, parts, expect):
     for b in body:
         assert 'runLC ' not in b and 'runLC]' not in b and 'pastL noCode' not in b, (out, b[:200])
         assert 'noCode' not in b and 'SixParts ' not in b, (out, b[:60], [l for l in b.split('\n') if 'noCode' in l or 'SixParts ' in l])
-    txt = header + '\n'.join(body) + '\nend Compiler\nend Formalization\n'
+    txt = header + '\n'.join(body) + tail + '\nend Compiler\nend Formalization\n'
     open(D + out, 'w').write(txt)
 
 def head(imports, doc):
@@ -153,27 +161,91 @@ def head(imports, doc):
             'variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop}\n\n')
 
 # --- results ---------------------------------------------------------------
+# Track M19: the results of `%3`, `%4`, `%5`, the indirect `%2`, cons and `%10` are the instances of
+# `resT_three`, `resT_four`, `resT_five`, `resT_ind`, `resT_cons`, `resT_ten` (`CompRunStRes.lean`,
+# `CompRunStInd.lean`: the results stated once on the run state), their model equations by unfolding
+# `runLCM` (statements unchanged); the copies of the tails (`tail_allR`, ...) are gone.  Track M23: `%7`'s
+# result is stated once too (`resT_seven`, `CompRunResAll.lean`), and `res_n7R` is the copy of its instance `res_n7`.
+RESR = """
+/-- **What `%3` returns** against `runLCM env true msup`: the instance of `resT_three`
+(`CompRunStRes.lean`, track M19). -/
+theorem res_n3R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n3 p) region :=
+  resT_three (runLCM env true msup) p region
+    (fun goal => by cases goal <;> simp only [runLCM, threeM, lift_T] <;> rfl) ih
+
+/-- **What `%4` returns** against `runLCM env true msup`: the instance of `resT_four`. -/
+theorem res_n4R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n4 p) region :=
+  resT_four (runLCM env true msup) p region
+    (fun goal => by cases goal <;> simp only [runLCM, fourM, lift_T] <;> rfl) ih
+
+/-- **What `%5` returns** against `runLCM env true msup`: the instance of `resT_five`. -/
+theorem res_n5R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.n5 p q) region :=
+  resT_five env.cod (runLCM env true msup) p q region
+    (fun goal => by cases goal <;> simp only [runLCM, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+
+/-- **What the indirect `%2` returns** against `runLCM env true msup`: the instance of `resT_ind`
+(`CompRunStInd.lean`) at `spy = false`. -/
+theorem res_n2R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) :
+    ResForR (runLCM env true msup) (Nomm.n2 p q Option.none) region :=
+  resT_ind false env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      rfl) ihp ihq
+
+/-- **What the cons returns** against `runLCM env true msup`: the instance of `resT_cons`. -/
+theorem res_consR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.cons p q) region :=
+  resT_cons env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      cases goal <;> simp only [runLCM, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+    ihp ihq
+
+/-- **What `%10` returns** against `runLCM env true msup`: the instance of `resT_ten`. -/
+theorem res_n10R {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {region : List Nat} (ha : a ≠ 0)
+    (ihv : ResForR (runLCM env true msup) v region) (ihq : ResForR (runLCM env true msup) q region) :
+    ResForR (runLCM env true msup) (Nomm.n10 a v q) region :=
+  resT_ten env.cod (runLCM env true msup) a v q region ha
+    (fun goal => by (conv => lhs; unfold runLCM); simp only [tenM, consTailM, lift_T]) ihv ihq
+"""
 gen('CompRunRRes.lean',
-    head(['lemmas.Compiler.CompRunRBase'],
-         '# What a run against `runLCM env true` returns (copies of `CompRunResAll.lean`)'),
-    [('CompRunResAll.lean', ['tail_all', 'tail_fresh', 'tail_bunt', 'res_last', 'res_n3', 'res_n4', 'res_n7',
-                             'res_n5', 'res_n2', 'res_cons_next', 'res_cons', 'res_n10'], [])],
-    {'n2none': 1, 'resfor': 28, 'runenv': 9, 'runsimp': 10})
+    head(['lemmas.Compiler.CompRunRBase', 'lemmas.Compiler.CompRunStRes'],
+         '# What a run against `runLCM env true` returns (copies of `CompRunResAll.lean`; since track M19 the\n'
+         'results of `%3`, `%4`, `%5`, `%2`, cons, `%10` are instances of `CompRunStRes.lean`)'),
+    [('CompRunResAll.lean', ['res_n7'], [])],
+    {'resfor': 3, 'runenv': 2, 'runsimp': 2}, RESR)
 
 # --- %3, %4, %7 -------------------------------------------------------------
-N7 = [('(hq : CompRunAtR (runLC env (some p)) ctx q goal region g)',
-       '{Xq : GenRest → Noun → Noun → Prop}\n    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)\n'
-       '    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))'),
-      ('hq x mono (C (A 0) p.toNoun) hx', 'hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)')]
 # `%3`, `%4` are ONE instance each of `linkT_three`, `linkT_four` (`CompRunStLeaf.lean`); the copy swaps
 # the bridges for the `CompRunAtX` ones (`crx_of_linkM`, `linkM_of_crx`)
 LEAFX = [('crR_of_linkM <| linkT_', 'crx_of_linkM <| linkT_'), ('linkM_of_crR (hp goal g hi)', 'linkM_of_crx (hp goal g hi)')]
+# Track M19: `%7` is ONE instance of `linkT_seven` (`CompRunLinkM.lean` since track M23: `linkM_seven` at `MT`, the
+# case stated once against any two models), as are its copies (`CompRunRNLeaf`, `CompRunHintLeaf` through `comp_run_n7T`,
+# `CompRunTClass`, `CompRunTNClass`, `CompRunTGClass`, `CompRunTNGClass`); the copy of `comp_run_n7C` is gone.
+SEVENR = """
+/-- **The case `%7` of `+run` against `runLCM`**: `q` with the goal and `sup`
+set to `p` (the Hoon's `$(nomm q.nomm, sup `p.nomm)`), then `p` with the
+goal that `q` returns: the instance of `linkT_seven` (`CompRunLinkM.lean`, track M19). -/
+theorem comp_run_n7CR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
+    (g : Gen (TreapMap mugF))
+    {Xq : GenRest → Noun → Noun → Prop}
+    (hq : CompRunAtX (runLCM env true (some p)) ctx Xq q goal region g)
+    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
+    (hp : ∀ nex g1, runLCM env true (some p) q goal region g = some (nex, g1) →
+      CompRunAtX (runLCM env true msup) ctx X p nex.goal region g1) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n7 p q) goal region g :=
+  crx_of_linkM <| linkT_seven yOkM_eq (runLCM env true msup) (runLCM env true (some p)) p q goal region g
+    (by simp only [runLCM]) (linkM_of_crx hq) hXq fun nex g1 e => linkM_of_crx (hp nex g1 e)
+"""
 gen('CompRunRLeaf.lean',
     head(['lemmas.Compiler.CompRunRRes'],
-         '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunCall.lean`, `CompRunLeafL.lean`)'),
-    [('CompRunCall.lean', ['comp_run_n7C'], N7),
-     ('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
-    {'app': 1, 'intro': 1, 'linkR': 6, 'pre:(hq : CompRunAtR (runLC env (s': 1, 'pre:crR_of_linkM <| linkT_': 2, 'pre:hq x mono (C (A 0) p.toNoun) h': 1, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 4, 'runsimp': 7})
+         '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunLeafL.lean`; `%7` the instance of\n'
+         '`linkT_seven`, `CompRunLinkM.lean`, track M19)'),
+    [('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
+    {'linkR': 4, 'pre:crR_of_linkM <| linkT_': 2, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 2, 'runsimp': 4}, SEVENR)
 
 # --- cons -------------------------------------------------------------------
 # the cons is ONE instance of `linkT_cons` (`CompRunStTen.lean`); the copy swaps the
@@ -191,14 +263,30 @@ gen('CompRunRCons.lean',
 # `CompRunStFiveL.lean`); the copy swaps the bridge and the parts for the `CompRunAtX` ones
 FIVEX = [('crR_of_linkM <| linkT_five', 'crx_of_linkM <| linkT_five'),
          ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
+# Track M19: the indirect `%2` is ONE instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,
+# with `%12`, over `spy`); the copies of its tails (`cr2_tailLR`, `cr2KfMLR`, `cr2_kfLR`) are gone.
+# Since track M23 `comp_run_n2L` itself is the instance (`CompRunStInd.lean` sits under `CompRunFiveL.lean`).
+IND2R = """
+/-- **The case `%2` of `+run` for an indirect call on every goal with the invariant** against
+`runLCM env true msup`: the instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,
+track M19) at `spy = false`, its model equation by unfolding `runLCM`. -/
+theorem comp_run_n2LR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (P : PartR env msup ctx X p region) (Q : PartR env msup ctx X q region)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n2 p q Option.none) goal region g :=
+  crx_of_linkM <| linkT_ind false yOkM_eq h7 hcode env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      rfl)
+    (.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past) goal g hinv
+"""
 gen('CompRunRFive.lean',
-    head(['lemmas.Compiler.CompRunRCons'],
-         '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`)'),
-    [('CompRunFiveL.lean', ['comp_run_n5L', 'cr2_tailL', 'cr2KfML', 'cr2_kfL', 'comp_run_n2L'],
-      [('rw [cr2_model]; unfold cr2KfM cr2KfML; simp only [pastL_cod hpc]', 'rfl')] + FIVEX)],
-    {'app': 2, 'auto': 2, 'comppast': 1, 'hpn': 1, 'intro': 1, 'linkR': 4, 'ndone': 1, 'ndsnd': 1, 'partL': 6, 'pastL': 5,
-     'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'pre:rw [cr2_model]; unfold cr2KfM ': 1,
-     'runenv': 11, 'runsimp': 2})
+    head(['lemmas.Compiler.CompRunRCons', 'lemmas.Compiler.CompRunStInd'],
+         '# `%5` and the indirect `%2` of `+run` against `runLCM env true` (copies of `CompRunFiveL.lean`; the\n'
+         'indirect `%2` is the instance of `linkT_ind` since track M19)'),
+    [('CompRunFiveL.lean', ['comp_run_n5L'], FIVEX)],
+    {'linkR': 1, 'partL': 2, 'pre:(P.partM h7 hcode) (Q.partM h7': 1, 'pre:crR_of_linkM <| linkT_five': 1, 'runenv': 1,
+     'runsimp': 2}, IND2R)
 
 # --- %10 --------------------------------------------------------------------
 # Track M15: `comp_run_n10L` is an instance of `linkT_ten` (`CompRunStTen.lean`, the case stated once);
@@ -279,13 +367,7 @@ def gen_past():
 
 
 # --- %6 ------------------------------------------------------------------------
-SIXBASE = """/-- **`+past-fork` over `n` is `Lazy.pastFork cod`**, on every lazy need
-and state noun. -/
-def PastForkAt (ctx : Noun) (cod : Bell → Option Bool) (n : Nomm) : Prop :=
-  ∀ (G : Noun) (laz : Lazy CSet), nock (C pfBat (C (C laz.toNoun n.toNoun) (C comp.door (C G ctx)))) pfBat
-    = (Lazy.pastFork cod laz n).map Lazy.toNoun
-
-/-- The parts of `%6` against `runLCM env true msup` (`SixParts` with the
+SIXBASE = """/-- The parts of `%6` against `runLCM env true msup` (`SixParts` with the
 link `CompRunAtX`, the result `ResForR`, and `+past-fork` as `PastForkAt`). -/
 structure SixPartsR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest → Noun → Noun → Prop) (n : Nomm)
     (region : List Nat) : Prop where
@@ -308,14 +390,16 @@ def gen_pf():
     blk = rep1(blk, '(`hinted noCode nom ≠ none`)', '(`hinted env.cod nom ≠ none`, every callee with its code entry)', 1)
     return blk
 
-hs = head(['lemmas.Compiler.CompRunRPast', 'lemmas.Compiler.CompRunSixRes'],
-          '# Phase S of `%6` against `runLCM env true` (copies of `CompRunSixS.lean`, `CompRunSixRes.lean`)\n\n'
-          '`PastForkAt`, `SixPartsR`, `comp_past_forkR` (`+past-fork` reading the code table).')
+hs = head(['lemmas.Compiler.CompRunRPast', 'lemmas.Compiler.CompRunSixInst'],
+          '# Phase S of `%6` against `runLCM env true` (copies of `CompRunSixS.lean` and, since track M23, of the\n'
+          'instances in `CompRunSixInst.lean`: `runLC_six`, `cr6s_lyn_dp`, `comp_run_n6_dp`, `res_n6_dp`)\n\n'
+          '`SixPartsR`, `comp_past_forkR` (`+past-fork` reading the code table; `PastForkAt` is in\n'
+          '`CompRunStSix.lean` since track M19).')
 gen('CompRunRSixS.lean', hs + SIXBASE + gen_pf() + '\n',
-    [('CompRunSixS.lean', ['sixPM', 'cr6s_p', 'sixLynDP', 'cr6s_lyn_dp', 'cr6s_mid', 'runLC_n6_dp',
-                           'comp_run_n6_dp'], []),
-     ('CompRunSixRes.lean', ['res_n6_dp'], [])],
-    {'app': 3, 'auto': 3, 'codhin': 1, 'cpf': 1, 'hpcapp': 1, 'hpf': 2, 'intro': 1, 'linkR': 5, 'pfcod': 1, 'pfnc': 1, 'resfor': 5, 'runenv': 13, 'sixparts': 3})
+    [('CompRunSixS.lean', ['sixPM', 'cr6s_p', 'sixLynDP', 'cr6s_mid'], []),
+     ('CompRunSixInst.lean', ['runLC_six', 'cr6s_lyn_dp', 'comp_run_n6_dp', 'res_n6_dp'], [])],
+    {'app': 3, 'auto': 3, 'cpf': 1, 'crR': 1, 'hpf': 2, 'linkR': 5, 'lofcrR': 4, 'pfcod': 1, 'pfhin': 1, 'pfhinP': 1,
+     'pfnc': 1, 'resfor': 5, 'runenv': 18, 'runsimp': 2, 'sixparts': 3, 'triv': 1, 'xtrue': 1})
 gen('CompRunRSixN.lean',
     head(['lemmas.Compiler.CompRunRSixS', 'lemmas.Compiler.CompSixKerf'],
          '# Phases S on `%next` and K of `%6` against `runLCM env true` (copies of `CompRunSixNext.lean`, `CompSixKerf.lean`)'),
@@ -324,10 +408,10 @@ gen('CompRunRSixN.lean',
     {'app': 1, 'auto': 2, 'codhin': 1, 'hpcapp': 1, 'hpf': 1, 'intro': 2, 'linkR': 3, 'resfor': 7, 'runenv': 13, 'sixparts': 6})
 gen('CompRunRSixF.lean',
     head(['lemmas.Compiler.CompRunRSixN', 'lemmas.Compiler.CompRunSixF'],
-         '# Phase F of `%6` against `runLCM env true` (copies of `CompRunSixF.lean`)'),
-    [('CompRunSixF.lean', ['sixPF', 'cr6f_p', 'sixLynF', 'cr6f_lyn', 'cr6f_mid', 'runLC_n6_f', 'six_f_runs', 'sixFK',
-                           'sixNextForkC_eq', 'comp_run_n6_f', 'res_n6_f'], [])],
-    {'app': 3, 'auto': 3, 'codhin': 1, 'cpf': 1, 'hpcapp': 1, 'hpf': 2, 'intro': 1, 'linkR': 5, 'pfcod': 1, 'pfnc': 1, 'resfor': 7, 'runenv': 21, 'sixparts': 3})
+         '# Phase F of `%6` against `runLCM env true` (copies of `CompRunSixF.lean` and, since track M23, of the\n'
+         'instance `cr6f_p` in `CompRunSixInst.lean`)'),
+    [('CompRunSixF.lean', ['sixPF'], []), ('CompRunSixInst.lean', ['cr6f_p'], [])],
+    {'auto': 1, 'hpf': 1, 'linkR': 1, 'lofcrR': 1, 'pfhin': 1, 'resfor': 1, 'runenv': 2, 'triv': 1, 'xtrue': 1})
 gen('CompRunRSixL.lean',
     head(['lemmas.Compiler.CompRunRSixN', 'lemmas.Ska.CompLeapTwiceRun'],
          '# Phase L of `%6` against `runLCM env true` (copies of `CompRunSixL.lean`, `Ska/CompLeapTwiceRun.lean`)'),
@@ -335,13 +419,54 @@ gen('CompRunRSixL.lean',
      ('../Ska/CompLeapTwiceRun.lean', ['comp_run_n6_l_tw', 'res_n6_l_tw', 'comp_run_n6_l_nf_tw', 'comp_run_n6_l_k_tw'],
       [])],
     {'app': 1, 'intro': 1, 'linkR': 8, 'runenv': 12, 'sixparts': 12})
+# Track M19: `comp_run_n6_allR` and `res_n6_allR` are the instances of `linkT_six` and `resT_six`
+# (`CompRunStSixT.lean`, the case stated once) at `runLCM env true` (`CompRunAtX` by the bridges
+# `crx_of_linkM`, `linkM_of_crx`); their statements are those of the copies of `comp_run_n6_all`,
+# `res_n6_all` they replace.  The copies of the phases above stay: `AuditRunDirect.lean` prints them.
+# Track M23: the originals of the phases are the instances in `CompRunSixInst.lean` (of `linkM_six`,
+# `linkM_sixHops`, `linkM_sixForkCond`, `linkM_sixNext`, `res_sixM`, `res_sixNextM`, `resNext_nl`), and
+# the copies are copies of those instances; only the copies `AuditRunDirect.lean` prints, and what they
+# use, are written.  `comp_run_n6_allR`, `res_n6_allR` stay as written here (their text has the model
+# equation inline, which `runn.py`, `runhintr.py`, `runt.py` copy).
+# Track M28: the originals of the four copies `comp_run_n6_neR`, `comp_run_n6_nlR`, `comp_run_n6_fR`,
+# `res_n6_fR` (restatements of `comp_run_n6_next` and `res_n6_nl` at the same arguments) went with their
+# rows of `Audit.lean`, and the copies were written here as text (`SIX4R`).  Track M31: the four rows of
+# `AuditRunDirect.lean` went too, and with them `SIX4R`: the audit prints the theorems they restated,
+# `comp_run_n6_nextR` and `res_n6_nlR`.
+SIXALLR = """
+/-- **The case `%6` of `+run` on every goal with `GInv`** against `runLCM env true msup`: the
+instance of `linkT_six` (`CompRunStSixT.lean`, the case stated once), its model equation by
+unfolding `runLCM`. -/
+theorem comp_run_n6_allR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q0 : SixPartsR env msup ctx X q region)
+    (R0 : SixPartsR env msup ctx X r region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) goal region g :=
+  crx_of_linkM <| linkT_six yOkM_eq h7 env.cod (runLCM env true msup) p q r region
+    (fun goal => by cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    P.pf hq hr (fun goal g hi => linkM_of_crx (P.link goal g hi)) P.res
+    (fun goal g hi => linkM_of_crx (Q0.link goal g hi)) Q0.res (fun goal g hi => linkM_of_crx (R0.link goal g hi)) R0.res
+    (fun rid goal g hi => linkM_of_crx ((Q rid).link goal g hi)) (fun rid => (Q rid).res)
+    (fun rid goal g hi => linkM_of_crx ((R rid).link goal g hi)) (fun rid => (R rid).res) goal g hinv
+
+/-- **What `%6` returns on every goal with `GInv`** against `runLCM env true msup`: the instance of
+`resT_six` (`CompRunStSixT.lean`). -/
+theorem res_n6_allR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq0 : ResForR (runLCM env true msup) q region) (ihr0 : ResForR (runLCM env true msup) r region)
+    (ihq : ∀ rid, ResForR (runLCM env true msup) q (rid :: region)) (ihr : ∀ rid, ResForR (runLCM env true msup) r (rid :: region))
+    (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) : ResForR (runLCM env true msup) (Nomm.n6 p q r) region :=
+  resT_six env.cod (runLCM env true msup) p q r region
+    (fun goal => by cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    hq hr ihp ihq0 ihr0 ihq ihr
+"""
 gen('CompRunRSixAll.lean',
-    head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunSixAll'],
-         '# `%6` on every goal against `runLCM env true` (copies of `CompRunSixAll.lean`)'),
-    [('CompRunSixAll.lean', ['runLC_n6_ne', 'runLC_n6_ne_eq', 'comp_run_n6_ne', 'res_n6_ne', 'comp_run_n6_nl',
-                             'res_n6_nl', 'comp_run_n6_l_f', 'comp_run_n6_l_ne', 'runLC_n6_crash', 'comp_run_n6_next',
-                             'res_n6_next', 'comp_run_n6_all', 'res_n6_all'], [])],
-    {'codhin': 1, 'intro': 2, 'linkR': 6, 'resfor': 15, 'runenv': 7, 'sixparts': 20})
+    head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunStSixT'],
+         '# `%6` on every goal against `runLCM env true` (copies of the instances in `CompRunSixInst.lean`\n'
+         'since track M23; the case on every goal is the instance of `linkT_six`, `resT_six` since track M19)'),
+    [('CompRunSixInst.lean', ['comp_run_n6_next', 'res_n6_next', 'res_n6_nl'], [])],
+    {'crR': 1, 'linkR': 1, 'lofcrR': 3, 'pfhinP': 1, 'resfor': 6, 'runenv': 5, 'sixparts': 3}, SIXALLR)
 
 txt = head(['lemmas.Compiler.CompRunRBase'],
            '# `+hinted` and `+past` reading the code table (copies of `hd_gate`, `comp_past` of `CompPastLink.lean`)')

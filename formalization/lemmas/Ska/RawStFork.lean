@@ -541,134 +541,67 @@ theorem rg_sectThread {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} {g
         ((k = o0end ∨ k = o1end) ∧ ∀ j ∈ finJumps b'.fin, j.there = tgt)) := by
   have hd := h.drop
   obtain ⟨ρ, hρ⟩ := h.rk.2.1
-  unfold sectThread at e
-  obtain ⟨b0, hb0, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, hb1, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  rotate_left
-  · cases e
-  rename_i t0 t1 hf0 hf1
-  split at e
-  · cases e
-  rename_i htt
-  have htt' : t0.there = t1.there := Decidable.not_not.mp htt
-  obtain ⟨bt, hbt, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨acc1, gf1, hf1', e⟩ := bind_some e
-  obtain ⟨acc2, gf2, hf2', e⟩ := bind_some e
-  obtain ⟨u4, gh1, hj1, e⟩ := bind_some e
-  obtain ⟨u5, gh2, hj2, hj3⟩ := bind_some e
-  have m0 : t0 ∈ finJumps b0.fin := by rw [hf0]; simp [finJumps]
-  have m1 : t1 ∈ finJumps b1.fin := by rw [hf1]; simp [finJumps]
-  have hl0 : t0.args.length = bt.par.length := h.ar o0end b0 t0 bt hb0 (by rw [getJmps_eq]; exact m0) hbt
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec e
+  have m0 : t0 ∈ finJumps b0.fin := by rw [d.hf0]; simp [finJumps]
+  have m1 : t1 ∈ finJumps b1.fin := by rw [d.hf1]; simp [finJumps]
+  have hl0 : t0.args.length = bt.par.length := h.ar o0end b0 t0 bt d.hb0 (by rw [getJmps_eq]; exact m0) d.hbt
   have hl1 : t1.args.length = bt.par.length :=
-    h.ar o1end b1 t1 bt hb1 (by rw [getJmps_eq]; exact m1) (by rw [← htt']; exact hbt)
-  have nt0 : t0.there ≠ o0end := fun e => by have := ((hρ o0end b0 hb0).2 t0 m0).2; rw [e] at this; omega
-  have nt1 : t0.there ≠ o1end := fun e => by
-    have := ((hρ o1end b1 hb1).2 t1 m1).2; rw [← htt', e] at this; omega
-  obtain ⟨f1b, f1o, f1d, L1⟩ := k6s_fold _ _ _ _ _ hf1' ⟨hl0, hl1⟩
-  obtain ⟨f2b, f2o, f2d, L2⟩ := k6s_fold _ _ _ _ _ hf2' L1
-  obtain ⟨c, c', hc0, hcc, rfl⟩ := k6s_jab hj1
-  simp only [Option.some.injEq] at hcc
-  subst hcc
-  rw [f2b, f1b, hbt] at hc0
-  cases hc0
-  obtain ⟨d0, d0', hd0, hdd0, rfl⟩ := k6s_jab hj2
-  obtain ⟨d1, d1', hd1, hdd1, rfl⟩ := k6s_jab hj3
-  obtain ⟨s0, hs0, rfl⟩ := k6s_lensHop hdd0
-  obtain ⟨s1, hs1, rfl⟩ := k6s_lensHop hdd1
-  simp only [HoonMap.get_put, if_neg (Ne.symm nt0), f2b, f1b, hb0, Option.some.injEq] at hd0
-  subst hd0
-  simp only [HoonMap.get_put, if_neg (Ne.symm nt1), if_neg (Ne.symm hne), f2b, f1b, hb1, Option.some.injEq] at hd1
-  subst hd1
-  rw [hf0] at hs0; cases hs0
-  rw [hf1] at hs1; cases hs1
-  -- the final map
-  have gget : ∀ k, HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put gf2.blocks t0.there { bt with par := acc2.2.2.2 })
-      o0end { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) o1end
-      { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) k =
-      if k = o1end then some { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }
-      else if k = o0end then some { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }
-      else if k = t0.there then some { bt with par := acc2.2.2.2 } else HoonMap.get g.blocks k := by
-    intro k; simp only [HoonMap.get_put, f2b, f1b]
+    h.ar o1end b1 t1 bt d.hb1 (by rw [getJmps_eq]; exact m1) (by rw [d.there]; exact d.hbt)
   -- every block of the end, against the start
-  have shape : ∀ k b', HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put gf2.blocks t0.there
-      { bt with par := acc2.2.2.2 }) o0end { b0 with fin := Termin.hop { t0 with args := acc2.2.1 } }) o1end
-      { b1 with fin := Termin.hop { t1 with args := acc2.2.2.1 } }) k = some b' →
-      ∃ b, HoonMap.get g.blocks k = some b ∧ (finJumps b'.fin).map (·.there) = (finJumps b.fin).map (·.there) ∧
-        (b'.fin = b.fin ∨ ((k = o0end ∨ k = o1end) ∧ ∀ j ∈ finJumps b'.fin, j.there = t0.there)) ∧
-        (k ≠ t0.there → b'.par = b.par) := by
+  have shape : ∀ k b', HoonMap.get g'.blocks k = some b' → ∃ b, HoonMap.get g.blocks k = some b ∧
+      (∀ j ∈ finJumps b'.fin, ∃ j0 ∈ finJumps b.fin, j0.there = j.there) ∧
+      (b'.fin = b.fin ∨ ((k = o0end ∨ k = o1end) ∧ ∀ j ∈ finJumps b'.fin, j.there = t0.there)) ∧
+      (k ≠ t0.there → b'.par = b.par) := by
     intro k b' hk
-    rw [gget] at hk
-    split at hk
-    · rename_i e1; cases hk; subst e1
-      refine ⟨b1, hb1, by rw [hf1]; simp [finJumps], Or.inr ⟨Or.inr rfl, fun j hj => ?_⟩, fun _ => rfl⟩
-      rw [jmp_hop hj]; exact htt'.symm
-    · split at hk
-      · rename_i e1 e2; cases hk; subst e2
-        refine ⟨b0, hb0, by rw [hf0]; simp [finJumps], Or.inr ⟨Or.inl rfl, fun j hj => ?_⟩, fun _ => rfl⟩
-        rw [jmp_hop hj]
-      · split at hk
-        · rename_i e1 e2 e3; cases hk; subst e3
-          exact ⟨bt, hbt, rfl, Or.inl rfl, fun h => absurd rfl h⟩
-        · exact ⟨b', hk, rfl, Or.inl rfl, fun _ => rfl⟩
-  have tmap : ∀ {b' b : Blob}, (finJumps b'.fin).map (·.there) = (finJumps b.fin).map (·.there) →
-      ∀ j ∈ finJumps b'.fin, ∃ j0 ∈ finJumps b.fin, j0.there = j.there := fun hm j hj => by
-    have : j.there ∈ (finJumps _).map (·.there) := List.mem_map_of_mem hj
-    rw [hm] at this
-    obtain ⟨j0, hj0, e0⟩ := List.mem_map.mp this
-    exact ⟨j0, hj0, e0⟩
-  refine ⟨⟨by simp only; rw [f2d, f1d]; exact hd, ⟨by simp only; rw [f2o, f1o]; exact h.rk.1, ⟨ρ, fun k b' hk => ?_⟩,
+    obtain ⟨b, hb⟩ := d.bwd hk
+    obtain ⟨-, bp, bf⟩ := d.fin hb hk
+    refine ⟨b, hb, ?_, ?_, fun hn => by rw [bp, if_neg hn, List.nil_append]⟩
+    · rcases bf with ⟨-, -, bf⟩ | ⟨y, t, -, hf, ht, bf⟩
+      · rw [bf]; exact fun j hj => ⟨j, hj, rfl⟩
+      · intro j hj; rw [bf] at hj; rw [jmp_hop hj, hf]; exact ⟨t, by simp [finJumps], ht⟩
+    · rcases bf with ⟨-, -, bf⟩ | ⟨y, t, hk', -, -, bf⟩
+      · exact Or.inl bf
+      · exact Or.inr ⟨hk', fun j hj => by rw [bf] at hj; rw [jmp_hop hj]⟩
+  refine ⟨⟨by rw [d.drop]; exact hd, ⟨by rw [d.bo]; exact h.rk.1, ⟨ρ, fun k b' hk => ?_⟩,
     fun k b' hk j hj => ?_⟩, fun k b' hk => ?_, fun o b j b2 hb hj hb2 => ?_, fun o b j hb ht hj => ?_⟩,
-    by simp only; rw [f2o, f1o], by simp only; rw [f2d, f1d],
-    t0.there, b0, t0, hb0, hf0, rfl, fun k h1 h2 h3 => by rw [gget, if_neg h3, if_neg h2, if_neg h1],
-    fun k b' hk => ?_⟩
+    d.bo, d.drop, t0.there, b0, t0, d.hb0, d.hf0, rfl, fun k h1 h2 h3 => d.get_other h1 h2 h3, fun k b' hk => ?_⟩
   · obtain ⟨b, hb, hm, -, -⟩ := shape k b' hk
     refine ⟨(hρ k b hb).1, fun j hj => ?_⟩
-    obtain ⟨j0, hj0, e0⟩ := tmap hm j hj
+    obtain ⟨j0, hj0, e0⟩ := hm j hj
     rw [← e0]; exact (hρ k b hb).2 j0 hj0
   · obtain ⟨b, hb, hm, -, -⟩ := shape k b' hk
-    obtain ⟨j0, hj0, e0⟩ := tmap hm j hj
-    simp only; rw [f2o, f1o, ← e0]; exact h.rk.2.2 k b hb j0 hj0
-  · obtain ⟨b, hb, -, -, -⟩ := shape k b' hk
-    simp only; rw [f2o, f1o]; exact h.lab k b hb
+    obtain ⟨j0, hj0, e0⟩ := hm j hj
+    rw [d.bo, ← e0]; exact h.rk.2.2 k b hb j0 hj0
+  · obtain ⟨b, hb, -⟩ := shape k b' hk
+    rw [d.bo]; exact h.lab k b hb
   · rw [getJmps_eq] at hj
-    have tp : j.there = t0.there → b2.par = acc2.2.2.2 := fun et => by
-      rw [gget, if_neg (by rw [et]; exact nt1), if_neg (by rw [et]; exact nt0), if_pos et] at hb2
-      cases hb2; rfl
-    obtain ⟨b2o, hb2o, -, -, hp2⟩ := shape _ b2 hb2
-    rw [gget] at hb
-    by_cases e1 : o = o1end
-    · rw [if_pos e1] at hb; cases hb
-      rw [jmp_hop hj] at tp ⊢
-      rw [tp htt'.symm]; exact L2.2
-    by_cases e2 : o = o0end
-    · rw [if_neg e1, if_pos e2] at hb; cases hb
-      rw [jmp_hop hj] at tp ⊢
-      rw [tp rfl]; exact L2.1
-    by_cases e3 : o = t0.there
-    · rw [if_neg e1, if_neg e2, if_pos e3] at hb; cases hb
+    obtain ⟨c, hc⟩ := d.bwd hb
+    obtain ⟨c2, hc2⟩ := d.bwd hb2
+    rcases (d.fin hc hb).2.2 with ⟨n0, n1, bf⟩ | ⟨y, t, hk, hf, ht, bf⟩
+    · rw [bf] at hj
       have ne : j.there ≠ t0.there := fun et => by
-        have := ((hρ _ bt hbt).2 j hj).2; rw [et] at this; omega
-      rw [hp2 ne]
-      exact h.ar _ bt j b2o hbt (by rw [getJmps_eq]; exact hj) hb2o
-    · rw [if_neg e1, if_neg e2, if_neg e3] at hb
-      have ne : j.there ≠ t0.there := fun et => by
-        rcases hJ b0 t0 hb0 hf0 o b hb j hj et with h' | h'
-        · exact e2 h'
-        · exact e1 h'
-      rw [hp2 ne]
-      exact h.ar o b j b2o hb (by rw [getJmps_eq]; exact hj) hb2o
+        by_cases eo : o = t0.there
+        · have := ((hρ o c hc).2 j hj).2; rw [et, ← eo] at this; omega
+        · rcases hJ b0 t0 d.hb0 d.hf0 o c hc j hj et with h' | h'
+          · exact n0 h'
+          · exact n1 h'
+      rw [(d.fin hc2 hb2).2.1, if_neg ne, List.nil_append]
+      exact h.ar o c j c2 hc (by rw [getJmps_eq]; exact hj) hc2
+    · rw [bf] at hj
+      obtain rfl := jmp_hop hj
+      cases hc2.symm.trans d.hbt
+      rw [(d.fin hc2 hb2).2.1, if_pos (rfl : t0.there = t0.there)]
+      simp only [List.length_append, thX_length]
+      have : t.args.length = bt.par.length := by
+        rcases hk with rfl | rfl
+        · cases hc.symm.trans d.hb0; rw [d.hf0] at hf; cases hf; exact hl0
+        · cases hc.symm.trans d.hb1; rw [d.hf1] at hf; cases hf; exact hl1
+      omega
   · rw [getJmps_eq] at hj
-    rw [gget] at hb
-    by_cases e1 : o = o1end
-    · rw [if_pos e1] at hb; cases hb; simp [Compiler.twoWay] at ht
-    by_cases e2 : o = o0end
-    · rw [if_neg e1, if_pos e2] at hb; cases hb; simp [Compiler.twoWay] at ht
-    by_cases e3 : o = t0.there
-    · rw [if_neg e1, if_neg e2, if_pos e3] at hb; cases hb
-      exact h.two _ bt j hbt ht (by rw [getJmps_eq]; exact hj)
-    · rw [if_neg e1, if_neg e2, if_neg e3] at hb
-      exact h.two o b j hb ht (by rw [getJmps_eq]; exact hj)
+    obtain ⟨c, hc⟩ := d.bwd hb
+    rcases (d.fin hc hb).2.2 with ⟨-, -, bf⟩ | ⟨y, t, -, -, -, bf⟩
+    · rw [bf] at ht hj; exact h.two o c j hc ht (by rw [getJmps_eq]; exact hj)
+    · rw [bf] at ht; simp [Compiler.twoWay] at ht
   · obtain ⟨b, hb, -, hf, -⟩ := shape k b' hk
     exact hf.elim (fun e => Or.inl ⟨b, hb, e⟩) Or.inr
 
