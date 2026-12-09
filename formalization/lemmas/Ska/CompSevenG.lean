@@ -382,7 +382,7 @@ theorem jNew_of_entNew {env : CallEnv} {nm : Nomm} (h : EntNew (S := S) (Map := 
 `+bomb` for `[0 0]`. -/
 theorem jNew_n0 (env : CallEnv) (axe : Nat) : JNew (S := S) (Map := Map) env (Nomm.n0 axe) := by
   intro sup sur th region g0 g1 nex _ _ _ _ _ _ _ _ _ _ _ h
-  simp only [runLC] at h
+  simp only [runLC, runLCG, runLCX] at h
   by_cases h0 : axe = 0
   · rw [if_pos h0] at h
     simp only [bombL, bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
@@ -411,7 +411,7 @@ theorem jNew_n0 (env : CallEnv) (axe : Nat) : JNew (S := S) (Map := Map) env (No
 /-- **`[1 k]` meets `JNew`**: its jump is the block of `+mede`. -/
 theorem jNew_n1 (env : CallEnv) (k : Noun) : JNew (S := S) (Map := Map) env (Nomm.n1 k) := by
   intro sup sur th region g0 g1 nex _ _ _ _ _ _ _ _ _ _ _ h
-  simp only [runLC] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨o, g', h1, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h

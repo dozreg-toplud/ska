@@ -36,7 +36,7 @@ theorem runLCH_mean_eq {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : 
     (runLCH (S := S) (Map := Map) env snd true sup (Nomm.mean p b q body k) goal region) =
       runLCH env snd true sup (Nomm.n11d Tag.mean p q body) goal region := by
   have hs : hintDynamic Tag.mean = true := by decide
-  simp only [runLCH, hk, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
+  simp only [runLCH, runLCHG, runLCX, hk, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte]
 
 section
 variable {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun}
@@ -74,7 +74,7 @@ variable {snd : Nomm → NeedOrd → Bool} {env : CallEnv}
 theorem runLCH_n0one (sup : Option Nomm) (nx : NextL S) (region : List Nat) :
     (runLCH (S := S) (Map := Map) env snd true sup (Nomm.n0 1) nx.goal region : CM Map (NextL S)) = pure nx := by
   funext g
-  simp [runLCH, NextL.goal, simpleNextL, bind_apply, pure_apply]
+  simp [runLCH, runLCHG, runLCX, NextL.goal, simpleNextL, bind_apply, pure_apply]
 
 /-- **`[7 [0 1] q]` runs as `q`**, with `[0 1]` as `q`'s `sup`. -/
 theorem runLCH_seven01 (sup : Option Nomm) (q : Nomm) (goal : CGoalL S) (region : List Nat) :

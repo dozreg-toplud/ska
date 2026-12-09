@@ -224,7 +224,7 @@ theorem kern_tagCS {R : List Nat} {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r :
     (h : kern o laz g = some (r, g')) (hd : g.drop = false) (he : ∀ e ∈ entries laz, TagOK R g e.1) :
     TagCS R g g' := by
   obtain ⟨rfl, h3⟩ := kern_walk h hd
-  have s3 : StepTag R g { g with re := g.re + 1 } := StepTag.of_k KC.re' KT.re' KD.re' (re_apply g)
+  have s3 : StepTag R g { g with re := g.re + 1 } := StepTag.of_k KC.re' KT.re' UpM.re' (re_apply g)
   exact TagCS.of_st (s3.trans (walkLazy_tag (kernGate_tag R g.re o) o laz _ g' h3 (Or.inl rfl)
     (fun e hm => (he e hm).st s3)))
 

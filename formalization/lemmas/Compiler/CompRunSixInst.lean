@@ -50,7 +50,7 @@ theorem pastForkAt_hin (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
 theorem runLC_six (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat) (goal : CGoalL CSet) :
     (runLC env msup (Nomm.n6 p q r) goal region : CM (TreapMap mugF) (NextL CSet))
       = sixT env.cod (runLC env msup p) (runLC env msup q) (runLC env msup r) p q r goal region := by
-  cases goal <;> simp only [runLC, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T]
+  cases goal <;> simp only [runLC, runLCG, runLCX, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T]
 
 /-- Under `%done` and `%pick`, `sixT` is `sixM` at `MT` with the tail `sixTail`. -/
 theorem sixT_dp {cd : Bell → Option Bool} {rp rq rr : CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}

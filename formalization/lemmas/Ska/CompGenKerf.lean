@@ -210,7 +210,7 @@ theorem nextG7_sixKerf (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
     rw [entries_flat hF]; exact (G.lu (0, L) (List.mem_cons_self ..)).1
   have hlab : ∀ e ∈ entries L, e.1 < g0.bo ∧ ∃ B fin, HoonMap.get g0.blocks e.1 = some ⟨[], B, fin⟩ :=
     fun e he => ⟨(G.goal.lab e he).2.1, let ⟨B, _, hb⟩ := (G.goal.lab e he).2.2; ⟨B, _, hb⟩⟩
-  simp only [runLC, sixNextLC, hl, hne, hkc, Bool.not_false, if_true] at hr
+  simp only [runLC, runLCG, runLCX, sixNextLC, hl, hne, hkc, Bool.not_false, if_true] at hr
   obtain ⟨⟨out, pro⟩, g2, hk, hr2⟩ := bind_some hr
   have hr3 : runLC env sup (Nomm.n6 c a b) (CGoalL.next (ofSure (lazyReg pro : Sure S)) (jmp0 out)) region g2 =
       some (nex, g1) := by

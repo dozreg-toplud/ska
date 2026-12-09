@@ -5,10 +5,14 @@ unwrapped need (`unwrapL`), and `finishLUCU`.  For the semantic check of
 `RunOKLT` in CompSixNxCheck.lean (README Gaps 12.36)."""
 import re, sys, os
 root = os.path.join(os.path.dirname(__file__), '..', '..')
-src = open(os.path.join(root, 'lemmas/Ska/CompRunLC.lean')).read()
-a = src.index('def runLC [HoonMapKeys Map]')
-b = src.index('end Comp', a)
-body = src[a:b].rstrip() + '\n'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runtext
+body = runtext.text('runLCG', root)
+# runLC's text: runLCG's (runtext.py: the one run at no hint case) at the law callL env
+gh = body[:body.index('\n  | ')]
+body = body.replace(gh, 'def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)', 1)
+assert body.count('call (runLCG env call sup p)') == 1
+body = body.replace('call (runLCG env call sup p)', 'callL env (runLCG env call sup p)').replace('runLCG env call ', 'runLC env ')
 n = body.count('runLC env')
 assert n == 25, n
 body = body.replace('def runLC [HoonMapKeys Map]', 'def runLCU [HoonMapKeys Map]')

@@ -88,7 +88,7 @@ theorem kuStepsGS_prod [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (
     (hsame := kuStepsIS_prod softPot_req)
     (hforl := forlTest_of_parts (fun r o laz th R γ Gs hn s x s' ho e D gx =>
         ⟨di_forl hn ho e D.1 gx, softSt_forl r o laz th R γ Gs s x s' e D⟩)
-      (fun Gs => (kuStepsIS_prod softPot_req Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e)
+      (fun Gs => (kuStepsIS_prod softPot_req Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => (UpM.re').reBo g x g' e)
       (fun b sur rs G R γ Gs hb hj s o s' ht hr e D =>
         andI_then (di_tail b sur rs G R γ Gs hb hj s o s' ht hr e D.1)
           (softSt_tail b sur rs G R γ Gs [] (P := fun _ => True) hj s o s' trivial e D gxd_nil)))

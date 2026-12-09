@@ -61,7 +61,7 @@ theorem comp_run_n7C (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : C
       CompRunAtR (runLC env msup) ctx p nex.goal region g1) :
     CompRunAtR (runLC env msup) ctx (Nomm.n7 p q) goal region g :=
   crR_of_linkM <| linkT_seven yOkM_eq (runLC env msup) (runLC env (some p)) p q goal region g
-    (by simp only [runLC]) (linkM_of_crR hq) (fun _ _ _ _ => trivial) fun nex g1 e => linkM_of_crR (hp nex g1 e)
+    (by simp only [runLC, runLCG, runLCX]) (linkM_of_crR hq) (fun _ _ _ _ => trivial) fun nex g1 e => linkM_of_crR (hp nex g1 e)
 
 /-! ## `%5` against `runLC`, with `q` that may call -/
 
@@ -75,7 +75,7 @@ theorem cr5_modelC (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (gl : CGoal
       let nexF ← pastL env.cod nexF p region
       let nexS ← runLC env msup p (CGoal.toL (CGoal.next (lazyReg g.re) nexF.th)) region
       copyL nexS nexF.laz : CM (TreapMap mugF) (NextL CSet)) { g with re := g.re + 1 + 1 } := by
-  cases gl <;> simp [runLC, CGoal.toL, cr5BrM, collapseLazyAtomL_mk, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
+  cases gl <;> simp [runLC, runLCG, runLCX, CGoal.toL, cr5BrM, collapseLazyAtomL_mk, re, bind, StateT.bind, pure, StateT.pure] <;> rfl
 
 /-- **The case `%5` of `+run` against `runLC`**, on a fork-free goal with
 the invariant, for `p` pure with no `%6` and `q` given as for `%2`
@@ -284,7 +284,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
     have ih := crf_run env p hok msup region
     cases gl with
     | next laz th =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       split at h
       · exact ih (CGoal.next laz th) g g' nex hi h
       · obtain ⟨a, g1, h1, h⟩ := bind_some h
@@ -303,7 +303,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
           simp only at r4
           exact crf_tail ih (by omega) (by omega) d4 h
     | pick z o =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       obtain ⟨r, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -313,7 +313,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
       simp only at r2
       exact crf_tail ih (Nat.le_refl _) (by omega) d2 h
     | done =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       obtain ⟨⟨o0, o1⟩, g1, h1, h⟩ := bind_some h
       have k1 := keepsA_doneBlocks (P := fun _ => True) hi.2.1 (fun _ _ => trivial) h1
       have l1 := k1.le
@@ -330,7 +330,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
     have ih := crf_run env p hok msup region
     cases gl with
     | done =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       obtain ⟨pro, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -344,7 +344,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
       simp only at r3
       exact crf_tail ih (by simp) (by omega) d3 h
     | pick z o =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       obtain ⟨pro, g1, h1, h⟩ := bind_some h
       rw [re_apply] at h1
       simp only [Option.some.injEq, Prod.mk.injEq] at h1
@@ -358,7 +358,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
       simp only at r3
       exact crf_tail ih (by simp) (by omega) d3 h
     | next laz th =>
-      simp only [CGoal.toL, runLC] at h
+      simp only [CGoal.toL, runLC, runLCG, runLCX] at h
       obtain ⟨a, g1, h1, h⟩ := bind_some h
       obtain ⟨l1, d1⟩ := cri_cla hi.2.1 h1
       obtain ⟨⟨pro, th'⟩, g2, h2, h⟩ := bind_some h
@@ -417,7 +417,7 @@ theorem crf_run (env : CallEnv) : ∀ (n : Nomm), indOk n = true → ∀ (msup :
     · simp only [lazyReg, NMem] at e; exact Or.inl (by omega)
   | Nomm.n7 p q, hok, msup, region, gl, g, g', nex, hi, h => by
     simp only [indOk, Bool.and_eq_true] at hok
-    simp only [runLC] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨nex1, g1, h1, h⟩ := bind_some h
     obtain ⟨n1, rfl, O1⟩ := crf_run env q hok.2 (some p) region gl g g1 nex1 hi h1
     rw [Next.goal_toL] at h

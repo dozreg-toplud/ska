@@ -99,7 +99,7 @@ theorem runLCS2_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     intro sup goal region hg
     unfold runLCS2
     refine Ends.liftS ?_
-    unfold runLC
+    unfold runLC runLCG runLCX
     split
     · exact bombL_ends _
     · refine Ends.bindP (simpleNextL_ends hg) fun nex h => ?_
@@ -114,7 +114,7 @@ theorem runLCS2_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     split
     · ends
     · refine Ends.liftS ?_
-      unfold runLC
+      unfold runLC runLCG runLCX
       split
       · ends
       · split

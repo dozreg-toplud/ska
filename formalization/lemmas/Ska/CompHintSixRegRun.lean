@@ -53,7 +53,7 @@ theorem runLCH_six_nextE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono
     | nil => rfl
     | cons e B => cases e; simp [entries, bondEntries] at he
   rw [eL]
-  simp only [runLCH]
+  simp only [runLCH, runLCHG, runLCX]
   exact sixNextLC_fork_free env.cod _ _ _ c a b 2 L.sure th region
 
 /-- **`+fork-sure` of `lazy-from-reg rg`** is `lazy-from-reg` of two registers. -/

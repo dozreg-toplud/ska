@@ -536,7 +536,7 @@ theorem liveC_n0 (env : CallEnv) (sup : Option Nomm) {ax : Nat} {K : Nat → Nat
     {region : List Nat} {g0 g1 : Comp.Gen Map} {nex : NextL S} (hI : IL K goal g0)
     (h : runLC env sup (Nomm.n0 ax) goal region g0 = some (nex, g1)) : LiveC K goal g0 g1 nex := by
   have hd : g0.drop = false := hI.ats.1
-  simp only [runLC] at h
+  simp only [runLC, runLCG, runLCX] at h
   split at h
   · exact liveC_bombL hd h
   obtain ⟨nx, ga, ha, h⟩ := bind_some h
@@ -566,7 +566,7 @@ theorem liveC_n1 (env : CallEnv) (sup : Option Nomm) {k : Noun} {K : Nat → Nat
   have hd : g0.drop = false := hI.ats.1
   cases goal with
   | done =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨r, ga, ha, h⟩ := bind_some h
     rw [re_apply] at ha
     simp only [Option.some.injEq, Prod.mk.injEq] at ha
@@ -584,7 +584,7 @@ theorem liveC_n1 (env : CallEnv) (sup : Option Nomm) {k : Noun} {K : Nat → Nat
     · have e1 : r = g0.re := by simpa [renBlob, renFin, finRegs, hu] using hr
       exact hnd (by simp [renBlob, renPole, defsOf, aliasDst, hu, e1])
   | pick z o =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG, runLCX] at h
     split at h
     · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -595,7 +595,7 @@ theorem liveC_n1 (env : CallEnv) (sup : Option Nomm) {k : Noun} {K : Nat → Nat
         exact liveC_pick_o
       · exact liveC_bombL hd h
   | next laz th =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG, runLCX] at h
     obtain ⟨o, ga, ha, h⟩ := bind_some h
     simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h

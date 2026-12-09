@@ -10,7 +10,7 @@ README Gaps 19.  `crd_callM` (`CompRunDirectMonoB.lean`) linked the call
 the `CopyH` of their results as hypotheses.  Here, as `CompRunDirectP.lean`
 does for `mono` `|`:
 
-* `up_monoTryLoop`, `up_crdBlockMM`, `up_monoBlocks`: `+mono-try-call` and
+* `up_crdBlockMM`, `up_monoBlocks` (`up_monoTryLoop` is in `CompDirectM.lean`): `+mono-try-call` and
   the blocks of step `7` keep the counters' order, `drop` and the tags;
   `crdBlockMM_sub`, `monoBlocks_sub`: the register `sub-pes` is fresh (at or
   above the counter before, below the counter after).
@@ -36,23 +36,6 @@ set_option linter.unusedSimpArgs false
 variable {ctx : Noun}
 
 /-! ## What the blocks and `+mono-try-call` keep -/
-
-/-- **`+mono-try-call`** goes up the order (at any map: `+soft-try` reads it too, `RawStSoftEmit.lean`). -/
-theorem up_monoTryLoop {Map : Type → Type} [HoonMap Map] (fail : Nat) :
-    ∀ (ned : Need) (r o : Nat), UpM (monoTryLoop fail ned r o : CM Map Nat)
-  | Need.none, _, o => by unfold monoTryLoop; exact UpM.pure' _
-  | Need.this rn, r, o => by
-      unfold monoTryLoop; exact UpM.ite' _ UpM.fail (UpM.emit' _)
-  | Need.pair h t, r, o => by
-      unfold monoTryLoop
-      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
-        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
-          UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _
-  | Need.both rn h t, r, o => by
-      unfold monoTryLoop
-      exact UpM.bind' UpM.re' fun rt => UpM.bind' UpM.re' fun rh =>
-        UpM.bind' (up_monoTryLoop fail t rt o) fun ot => UpM.bind' (up_monoTryLoop fail h rh ot) fun _ =>
-          UpM.ite' _ UpM.fail (UpM.bind' (UpM.emit' _) fun _ => UpM.emit' _)
 
 /-- **The blocks of step `7` under `mono` `&`** keep the counters' order,
 `drop` and the tags. -/
@@ -159,7 +142,7 @@ theorem runLCM_n2_direct (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (b : 
     (goal : CGoalL CSet) (region : List Nat) :
     (runLCM env true msup (Nomm.n2 p q (some (b, key))) goal region : CM (TreapMap mugF) (NextL CSet))
       = callDM env (runLCM env true msup p) (runLCM env true msup q) p q b key goal region := by
-  rw [runLCM]; rfl
+  rw [runLCM, runLCG, runLCX]; rfl
 
 /-- **The model of the case at `mono` `&`** on a direct call with no key, not
 dropped, no ring, `env.need b = some nb`: `+need-ord-alloc-regs`, then

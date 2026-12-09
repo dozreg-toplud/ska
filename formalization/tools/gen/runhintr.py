@@ -17,7 +17,8 @@ uses).  The rules are textual and each asserts its count per file
 
 * model: `runLCM (S := ..) (Map := ..) env true` and `runLCM env true` ->
   the same with `runLCHR .. env snd true`; `runLCM` in simp sets and
-  `unfold` -> `runLCHR`; the two model equations of `CompRunRBase.lean`
+  `unfold` -> `runLCHR`, the generic run `runLCG` named next to it ->
+  `runLCHG` (track M48); the two model equations of `CompRunRBase.lean`
   (`runLCM_n2_none`, `runLCM_cons_done`) are copied as `runLCHR_n2_none`,
   `runLCHR_cons_done` at the head of the first file;
 * parts: `PartR env msup` -> `PartH env snd msup` (`CompRunHintS.lean`),
@@ -144,6 +145,7 @@ RULES = [
     ('model', r'\brunLCM env true\b', 'runLCHR env snd mo'),
     ('modelM', r'\brunLCM env mono\b', 'runLCHR env snd mono'),
     ('bare', r'\brunLCM\b', 'runLCHR'),
+    ('gen', r'\brunLCG\b', 'runLCHG'),
     ('callnone', r'\bcallLM_none\b', 'callLM_none, callLMR_noneH'),
     ('monorfl', r':= by\n    rfl\n  rw \[hmod, cr2_noun', ':= by\n    cases mo <;> rfl\n  rw [hmod, cr2_noun'),
     ('n2none', r'\brunLCM_n2_none\b', 'runLCHR_n2_none'),
@@ -155,13 +157,13 @@ RULES = [
     ('var', r'^variable \{ctx : Noun\}', 'variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {Y : GenRest → GenRest → Prop}'),
 ]
 EXPECT = {
-    'Res': {'modelS': 0, 'model': 41, 'modelM': 0, 'bare': 10, 'callnone': 2, 'monorfl': 0, 'n2none': 1, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
-    'Leaf': {'modelS': 0, 'model': 13, 'modelM': 0, 'bare': 5, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 3},
-    'Cons': {'modelS': 0, 'model': 3, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
-    'Five': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 4, 'callnone': 1, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 4, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
-    'Ten': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
-    'SixS': {'modelS': 0, 'model': 4, 'modelM': 0, 'bare': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 1, 'var': 1, 'snddefs': 0, 'threaded': 1},
-    'SixAll': {'modelS': 0, 'model': 12, 'modelM': 0, 'bare': 3, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 5, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
+    'Res': {'modelS': 0, 'model': 41, 'modelM': 0, 'bare': 10, 'gen': 9, 'callnone': 2, 'monorfl': 0, 'n2none': 1, 'consdone': 1, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 0},
+    'Leaf': {'modelS': 0, 'model': 13, 'modelM': 0, 'bare': 5, 'gen': 3, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 3},
+    'Cons': {'modelS': 0, 'model': 3, 'modelM': 0, 'bare': 1, 'gen': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
+    'Five': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 4, 'gen': 2, 'callnone': 1, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 4, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 2},
+    'Ten': {'modelS': 0, 'model': 6, 'modelM': 0, 'bare': 1, 'gen': 1, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 2, 'six': 0, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
+    'SixS': {'modelS': 0, 'model': 4, 'modelM': 0, 'bare': 0, 'gen': 0, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 0, 'sixdef': 1, 'var': 1, 'snddefs': 0, 'threaded': 1},
+    'SixAll': {'modelS': 0, 'model': 12, 'modelM': 0, 'bare': 3, 'gen': 2, 'callnone': 0, 'monorfl': 0, 'n2none': 0, 'consdone': 0, 'part': 0, 'partT': 0, 'six': 5, 'sixdef': 0, 'var': 1, 'snddefs': 0, 'threaded': 1},
 }
 IMPORT = {
     'Res': ['lemmas.Compiler.CompRunHintS', 'lemmas.Compiler.CompRunTSixAll'],

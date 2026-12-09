@@ -243,7 +243,7 @@ theorem runLCH_n11d_done_next {env : CallEnv} {tag : Nat} (hs : hintDynamic tag 
     (runLCH env snd true sup (Nomm.n11d tag h q body) CGoalL.done region g0 : Option (NextL S × Gen Map)) =
       runLCH env snd true sup (Nomm.n11d tag h q body) (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
         ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
-  simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bind_apply, simpleNextL_done, Option.bind_some]
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bind_apply, simpleNextL_done, Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
 end Reg
@@ -282,7 +282,7 @@ theorem four_doneR (lib : Lib) {N : Needs} {p : Nomm} {env : CallEnv} {P : Noun 
       let arg ← re
       let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
       runLCH env snd true sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-    conv => lhs; unfold runLCH
+    conv => lhs; unfold runLCH runLCHG runLCX
   rw [e4] at h
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
   have e0 : ∀ a : Nat, entries (ofSure (lazyReg a : Sure S)) = [] := fun a => entries_ofSure _

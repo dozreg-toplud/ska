@@ -159,10 +159,10 @@ theorem gxd_gen0 : GXD defD (gen0 : Comp.Gen Map) [] := fun y => by
 /-- **`SCR` is the count at `defD`** with its state clause `St` before and after (`SarSt`, or `True`
 since track O39), for a step that grows `bo`. -/
 theorem kurD_ofSCR {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat} {St : Comp.Gen Map → Prop}
-    (h : SCR (Map := Map) ri m ro St) (hb : RB (Map := Map) m) : kurT id (fun _ => True) St ri m (fun _ => St) ro defD := by
+    (h : SCR (Map := Map) ri m ro St) (hb : UpM m) : kurT id (fun _ => True) St ri m (fun _ => St) ro defD := by
   intro g x g' p e
   obtain ⟨s, l, c⟩ := h g x g' p e
-  exact ⟨l, (hb g x g' e).2, c, s, fun _ _ => trivial⟩
+  exact ⟨l, (hb.up g x g' e).bo, c, s, fun _ _ => trivial⟩
 
 theorem scr_ofKurD {α : Type} {ri : List Nat} {m : CM Map α} {ro : α → List Nat}
     (h : kurT id (fun _ => True) SarSt ri m (fun _ => SarSt) ro defD) : SCR (Map := Map) ri m ro := by

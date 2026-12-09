@@ -398,7 +398,7 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
   | Nomm.cons p q, h, sup, goal, region => by
     have ihp := ht_runLC env p h.1 sup
     have ihq := ht_runLC env q h.2 sup
-    unfold runLC
+    unfold runLC runLCG runLCX
     refine HT.bind' (Q := fun (nex : NextL S) (g : Comp.Gen Map) => Fresh g nex.th)
       (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => GFL goal' g ∧ GFL goal g) ?_
       fun goal' => ?_
@@ -420,13 +420,13 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
         exact HT.bind' (HT.weak (ht_pastL _ _ _ _) fun _ h => h) fun nexh =>
           ht_bin env sup ihp ihq _ (fun _ => nexh.laz) _ _
   | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG runLCX
     refine HT.ite' _ (ht_bombL _) (HT.bind' (ht_simpleNextL _) fun nex => HT.ite' _ (HT.pure' fun g h => h) ?_)
     cases fromL ax nex.laz
     · exact HT.fail
     · exact HT.pure' fun g h => h
   | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG runLCX
     cases goal with
     | done =>
       exact HT.bind' (HT.quiet QM.re' stab_true) fun r =>
@@ -436,7 +436,7 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
     | next laz th => exact HT.bind' (ht_medeL _ _ _) fun o => HT.pure' fun g h => h
   | Nomm.n3 p, h, sup, goal, region => by
     have ih := ht_runLC env p h sup
-    unfold runLC
+    unfold runLC runLCG runLCX
     cases goal with
     | pick z o =>
       exact HT.bind' (HT.quiet QM.re' (stab_gfl (CGoalL.pick (S := S) z o))) fun r =>
@@ -458,7 +458,7 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
             (fun _ => ofSure (S := S) (lazyReg r')) _
   | Nomm.n4 p, h, sup, goal, region => by
     have ih := ht_runLC env p h sup
-    unfold runLC
+    unfold runLC runLCG runLCX
     cases goal with
     | done =>
       exact HT.bind' (HT.quiet QM.re' stab_true) fun _ => HT.bind' (HT.quiet QM.re' stab_true) fun arg =>
@@ -482,7 +482,7 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
   | Nomm.n5 p q, h, sup, goal, region => by
     have ihp := ht_runLC env p h.1 sup
     have ihq := ht_runLC env q h.2 sup
-    unfold runLC
+    unfold runLC runLCG runLCX
     refine HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rp => HT.bind' (HT.quiet QM.re' (stab_gfl goal)) fun rq =>
       HT.bind' (R := fun (o : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 o)) ?_ fun o =>
         ht_bin env sup ihp ihq _ (fun _ => _) _ _
@@ -509,19 +509,19 @@ theorem ht_runLC (env : CallEnv) : ∀ (nm : Nomm), PlainN nm → ∀ (sup : Opt
         exact HT.conseq (ht_emitJ rfl (js_two rfl fun g h => h) (stab_and (stab_fresh _) (stab_fresh _)))
           (fun _ h => h) (fun _ _ h => h.2)
   | Nomm.n7 p q, h, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG runLCX
     exact HT.bind' (ht_runLC env q h.2 (some p) goal region) fun nex =>
       HT.weak (ht_runLC env p h.1 sup nex.goal region) fun _ h => h
   | Nomm.n10 a v q, h, sup, goal, region => by
     have ihv := ht_runLC env v h.1 sup
     have ihq := ht_runLC env q h.2 sup
-    unfold runLC
+    unfold runLC runLCG runLCX
     refine HT.bind' (ht_simpleNextL _) fun next => HT.bind' (ht_intoL _ _) fun x => ?_
     rcases x with ⟨don, rec, o⟩
     exact HT.bind' (HT.weak (ht_pastL _ _ _ _) fun _ h => h) fun nexR =>
       ht_bin env sup ihq ihv _ (fun _ => nexR.laz) _ _
   | Nomm.n2 p q Option.none, h, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG runLCX
     exact ht_callL env p q sup (ht_runLC env p h.1 sup) (ht_runLC env q h.2 sup) goal region
 
 /-! ## The top run -/

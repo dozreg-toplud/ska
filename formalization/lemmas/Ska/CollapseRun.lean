@@ -178,10 +178,6 @@ theorem medeLS_keep (k : Noun) (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (Tre
   obtain ⟨r, d⟩ := (boUpS_medeLS th k laz).keep _ _ _ h
   exact ⟨r, ((boUpS_medeLS th k laz).le _ _ _ h).bo, d.trans hd⟩
 
-theorem up_collapseHead (ned : Need) (there : Nat) : UpM (collapseHead ned there : CM (TreapMap mugF) (Nat × Nat)) := by
-  unfold collapseHead
-  gen_up
-
 theorem boUpS_collapseLazyAtomLS (nex : NextL CSet) :
     BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) :=
   as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps up_quietSteps UpM.proxy' up_collapseHead nex
@@ -1934,7 +1930,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
     clear hr
     have hr := hr1
     clear hr1
-    simp only [runLC] at hr
+    simp only [runLC, runLCG, runLCX] at hr
     by_cases h0 : ax = 0
     · rw [if_pos h0] at hs
       cases st_pure hs
@@ -1976,7 +1972,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       clear hr
       have hr := hr1
       clear hr1
-      simp only [runLC] at hr
+      simp only [runLC, runLCG, runLCX] at hr
       split at hr
       · cases st_pure hr
         exact ⟨ρ, RUp.refl, hi, lzRel_none⟩
@@ -1992,7 +1988,7 @@ theorem sim_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (x : SccLoop.S
       clear hr
       have hr := hr1
       clear hr1
-      simp only [runLC] at hr
+      simp only [runLC, runLCG, runLCX] at hr
       obtain ⟨r, g2, e2, hr⟩ := st_bind hr
       obtain ⟨o, g3, e3, hr⟩ := st_bind hr
       cases st_pure hr

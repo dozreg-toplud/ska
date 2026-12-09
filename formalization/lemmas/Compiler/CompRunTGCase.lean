@@ -25,7 +25,7 @@ theorem comp_run_n4LRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : C
       CompRunAtXT (runLCMR env true msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.n4 p) goal region g :=
   linkT_four (yOkM_T hYk) h7 (runLCMR env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCMR, fourM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, runLCX, fourM, lift_T] <;> rfl)
     hp goal g hi
 
 /-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
@@ -36,7 +36,7 @@ theorem comp_run_n3LRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : C
       CompRunAtXT (runLCMR env true msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.n3 p) goal region g :=
   linkT_three (yOkM_T hYk) h7 (runLCMR env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCMR, threeM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, runLCX, threeM, lift_T] <;> rfl)
     hp goal g hi
 
 /-- **The cons case of `+run` on every goal with the invariant**, for `p`
@@ -48,7 +48,7 @@ theorem comp_run_consLRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.cons p q) goal region g :=
   linkT_cons (yOkM_T hYk) h7 hcode env.cod (runLCMR env true msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLCMR, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLCMR, runLCG, runLCX, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     (.ofT P.link P.res P.past) (.ofT Q.link Q.res Q.past) goal g hinv
 
 /-- **The case `%5` of `+run` on every goal with the invariant**, `p` and
@@ -58,7 +58,7 @@ theorem comp_run_n5LRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : N
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.n5 p q) goal region g :=
   linkT_five (yOkM_T hYk) h7 hcode env.cod (runLCMR env true msup) p q region
-    (fun goal => by cases goal <;> simp only [runLCMR, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, runLCX, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl)
     (.ofT P.link P.res P.past) (.ofT Q.link Q.res Q.past) goal g hinv
 
 /-- **The case `%2` of `+run` for an indirect call on every goal with the invariant** against
@@ -70,7 +70,7 @@ theorem comp_run_n2LRTG (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod : N
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.n2 p q Option.none) goal region g :=
   linkT_ind false (yOkM_T hYk) h7 hcode env.cod (runLCMR env true msup) p q region
     (fun goal => by
-      simp only [indNomm, runLCMR, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      simp only [indNomm, runLCMR, runLCG, runLCX, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
       rfl)
     (.ofT P.link P.res P.past) (.ofT Q.link Q.res Q.past) goal g hinv
 

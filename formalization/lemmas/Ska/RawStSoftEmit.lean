@@ -28,9 +28,6 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
 /-! ## The loops go up the order -/
 
-theorem up_needOrdAllocRegs : ∀ (ord : NeedOrd), UpM (needOrdAllocRegs ord : CM Map Need) :=
-  qs_needOrdAllocRegs (E := fun _ => True) up_quietSteps
-
 theorem up_reN : ∀ n : Nat, UpM (reN n : CM Map (List Nat))
   | 0 => by unfold reN; exact UpM.pure' _
   | n + 1 => by unfold reN; exact UpM.bind' UpM.re' fun _ => UpM.bind' (up_reN n) fun _ => UpM.pure' _
@@ -39,7 +36,7 @@ theorem up_softTry (src : Nat) (ned : Need) (pre f nxt : Nat) : UpM (softTry src
   unfold softTry
   exact UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (up_needOrdAllocRegs _) fun _ =>
     UpM.bind' (UpM.emit' _) fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ =>
-    UpM.bind' (UpM.emit' _) fun _ => Compiler.up_monoTryLoop _ _ _ _
+    UpM.bind' (UpM.emit' _) fun _ => up_monoTryLoop _ _ _ _
 
 theorem up_softFlagLoop (f0 : Nat) :
     ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat), UpM (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat))
@@ -405,7 +402,7 @@ theorem bst_tryFold (fail c hi : Nat) (F : Nat → Nat × Nat × Need → CM Map
     rw [List.foldlM_cons] at e
     obtain ⟨y, g1, e1, e2⟩ := bind_some e
     rw [hF] at e1
-    have l2 := ((up_tryFold F (fun nxt ⟨q, r, n⟩ => by rw [hF]; exact Compiler.up_monoTryLoop _ _ _ _) rest y).up _ _ _ e2).bo
+    have l2 := ((up_tryFold F (fun nxt ⟨q, r, n⟩ => by rw [hF]; exact up_monoTryLoop _ _ _ _) rest y).up _ _ _ e2).bo
     obtain ⟨M1, J1⟩ := bst_monoTryLoop fail c hi n r nxt B hc Jn Jf e1 (by omega)
     have l1 := monoTryLoop_bo fail n r nxt e1
     obtain ⟨M2, J2⟩ := bst_tryFold fail c hi F hF rest y M1.1 (fun k l u => hc k (by omega) u) J1 (M1.2 _ _ Jf) e2 hhi

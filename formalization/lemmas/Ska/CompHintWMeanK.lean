@@ -44,7 +44,7 @@ theorem doneNext_meanK {env : CallEnv} {p : Nomm} {b : Bell} {q : Nomm} {body : 
     {n : Noun} (hk : meanKonst env b k = some n) :
     DoneNext (S := S) (Map := Map) env snd (Nomm.mean p b q body k) := by
   intro sup region g0
-  simp only [runLCH, hk, needOrdAllocRegs, bind_apply, pure_apply, Option.bind_some, simpleNextL_done]
+  simp only [runLCH, runLCHG, runLCX, hk, needOrdAllocRegs, bind_apply, pure_apply, Option.bind_some, simpleNextL_done]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
 /-- The state after the epilogue of a constant `%mean` under `%next`. -/
@@ -66,7 +66,7 @@ theorem runLCH_meanK_sur {env : CallEnv} {p q : Nomm} {b : Bell} {body : Noun} {
         (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
           ⟨[], [Pole.hcp n body], Termin.hop (jmp0 gc.bo)⟩) = some (nh, gh) ∧
       copyL nh (mk Sure.bunt [] [(gc.bo, nq.laz)]) gh = some (nex, g1) := by
-  simp only [runLCH, hk] at hr
+  simp only [runLCH, runLCHG, runLCX, hk] at hr
   obtain ⟨n0, ga, h0, hr⟩ := bind_some hr
   simp only [needOrdAllocRegs, pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
   obtain ⟨rfl, rfl⟩ := h0

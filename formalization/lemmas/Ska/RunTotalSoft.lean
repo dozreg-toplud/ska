@@ -1291,15 +1291,15 @@ theorem fb_runLCHR_leaf {E : Nat → Prop} (env : CallEnv) (snd : Nomm → NeedO
     (h : (∃ ax, nm = Nomm.n0 ax) ∨ ∃ k, nm = Nomm.n1 k ∧ ∀ laz th, goal ≠ CGoalL.next laz th) :
     FB E (runLCHR (Map := Map) env snd true sup nm goal region) := by
   rcases h with ⟨ax, rfl⟩ | ⟨k, rfl, hg⟩
-  · simp only [runLCHR]
+  · simp only [runLCHR, runLCHG, runLCX]
     refine FB.ite' _ (fb_bombL _) (FB.bind' (fb_simpleNextL _) fun nex => FB.ite' _ (FB.pure' _) ?_)
     split
     · exact FB.pure' _
     · exact FB.fail
   · cases goal with
     | next laz th => exact absurd rfl (hg laz th)
-    | pick z o => simp only [runLCHR]; exact FB.ite' _ (FB.pure' _) (FB.ite' _ (FB.pure' _) (fb_bombL _))
-    | done => simp only [runLCHR]; fbb
+    | pick z o => simp only [runLCHR, runLCHG, runLCX]; exact FB.ite' _ (FB.pure' _) (FB.ite' _ (FB.pure' _) (fb_bombL _))
+    | done => simp only [runLCHR, runLCHG, runLCX]; fbb
 
 /-- A run of `CM` lifted to the soft run keeps its `Post`, and `SoftHeads` (`soft.gen` kept). -/
 theorem post_liftS {m : CM Map (NextL S)} {π : Nat → Nat} {T : Nat → Prop} {g : GenSf Map}

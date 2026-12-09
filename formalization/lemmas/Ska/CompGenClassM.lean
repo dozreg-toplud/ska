@@ -276,11 +276,11 @@ theorem cm2_done_n1 (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) 
   have R := U.run (sup := sup) (goal := CGoal.done) (region := region) trivial trivial trivial trivial trivial
     (by simp [Comp.sixCount]) b0 d0 hu hcl hcb (fun r hr => hr.elim) hr
   have hl : nex.laz = ofSure Sure.bunt := by
-    simp only [runLC, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
+    simp only [runLC, runLCG, runLCX, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at hr
     rw [← hr.1]
   have T2 : TagCS region g0 g2 := by
-    simp only [runLC, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
+    simp only [runLC, runLCG, runLCX, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at hr
     rw [← hr.2]; exact TagCS.of_eqs rfl rfl rfl
   have e0 : entries nex.laz = [] := by rw [hl]; exact entries_ofSure _

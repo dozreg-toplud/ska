@@ -192,7 +192,7 @@ theorem comp_run_n4L (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
       CompRunAtR (runLC env msup) ctx p goal' region g1) :
     CompRunAtR (runLC env msup) ctx (Nomm.n4 p) goal region g :=
   crR_of_linkM <| linkT_four yOkM_eq h7 (runLC env msup) p region
-    (fun goal => by cases goal <;> simp only [runLC, fourM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, runLCX, fourM, lift_T] <;> rfl)
     (fun goal g hi => linkM_of_crR (hp goal g hi)) goal g hi
 
 /-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
@@ -203,7 +203,7 @@ theorem comp_run_n3L (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
       CompRunAtR (runLC env msup) ctx p goal' region g1) :
     CompRunAtR (runLC env msup) ctx (Nomm.n3 p) goal region g :=
   crR_of_linkM <| linkT_three yOkM_eq h7 (runLC env msup) p region
-    (fun goal => by cases goal <;> simp only [runLC, threeM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLC, runLCG, runLCX, threeM, lift_T] <;> rfl)
     (fun goal g hi => linkM_of_crR (hp goal g hi)) goal g hi
 
 /-! ## `%4` and `%3` on fork-free goals with `CrInv` (track M31: instances of `linkM_four`, `linkM_three`)
@@ -219,7 +219,7 @@ theorem comp_run_n4C (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
     (g : Gen (TreapMap mugF)) (hinv : CrInv g gl)
     (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
     CompRunAtR (runLC env msup) ctx (Nomm.n4 p) (CGoal.toL gl) region g :=
-  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, fourM, lift_T, CGoal.toL] <;> rfl)
+  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, runLCG, runLCX, fourM, lift_T, CGoal.toL] <;> rfl)
     (linkM_four MT yOkM_eq h7 collapseLazyAtomL (runLC env msup p) p region (CGoal.toL gl)
       (fun laz th _ => ⟨claT_at h7 laz th, claT_res laz th⟩)
       (fun r o g1 hi => linkM_of_crR (hp _ _ g1 (gInv_crInv (gl := CGoal.next (lazyReg r) (jmp0 o)) hi)))
@@ -233,7 +233,7 @@ theorem comp_run_n3C (h7 : slot? 7 ctx = some compK) (env : CallEnv) (msup : Opt
     (hg : CompRunAtR (runLC env msup) ctx p (CGoal.toL gl) region g)
     (hp : ∀ s th g1, CrInv g1 (CGoal.next s th) → CompRunAtR (runLC env msup) ctx p (CGoal.toL (CGoal.next s th)) region g1) :
     CompRunAtR (runLC env msup) ctx (Nomm.n3 p) (CGoal.toL gl) region g :=
-  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, threeM, lift_T, CGoal.toL] <;> rfl)
+  crR_of_linkM <| linkM_congr (by cases gl <;> simp only [runLC, runLCG, runLCX, threeM, lift_T, CGoal.toL] <;> rfl)
     (linkM_three MT yOkM_eq h7 collapseLazyAtomL (runLC env msup p) p region (CGoal.toL gl)
       (fun laz th _ => ⟨claT_at h7 laz th, claT_res laz th⟩)
       (fun r o g1 hi => linkM_of_crR (hp _ _ g1 (gInv_crInv (gl := CGoal.next (lazyReg r) (jmp0 o)) hi)))

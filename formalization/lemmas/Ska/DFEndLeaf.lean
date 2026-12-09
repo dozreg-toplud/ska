@@ -29,7 +29,7 @@ theorem dfGS_leafAxis [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup 
     (hss : goal = CGoalL.done → ∀ p c, HoonMap.get s.soft p = some c → ∃ t, SoftSese s.g.blocks t p c) :
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
-  simp only [runLC, hax, if_false] at e'
+  simp only [runLC, runLCG, runLCX, hax, if_false] at e'
   obtain ⟨nex, g1, e1, e2⟩ := bind_some e'
   have e1' : liftS (simpleNextL goal : CM Map (NextL S)) s = some (nex, ⟨g1, s.soft⟩) := by
     unfold liftS; rw [e1]; rfl
@@ -84,7 +84,7 @@ theorem dfGS_leafBomb [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup 
     (e : liftS (runLC env sup (Nomm.n0 0) goal region : CM Map (NextL S)) s = some (x, s'))
     (D : DFG ((goal, R, γ) :: Gs) s) (St : DFSide ((goal, R, γ) :: Gs) s) (B : DFBare ((goal, R, γ) :: Gs) s) :
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
-  simp only [runLC, ↓reduceIte] at e
+  simp only [runLC, runLCG, runLCX, ↓reduceIte] at e
   cases goal <;> exact dfGS_bomb _ _ R γ Gs s x s' e D St B T
 
 /-- **`TailRun` of a bomb block, from the family and the fact `drop`** (track DF3): the block `⟨[], [], %bom miss⟩`
@@ -219,7 +219,7 @@ theorem dfGS_leafImm [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup :
       ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ ⟨[], [Pole.imm k s.g.re], Termin.don s.g.re⟩) :
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
-  simp only [runLC] at e'
+  simp only [runLC, runLCG, runLCX] at e'
   obtain ⟨r, g1, e1, e2⟩ := bind_some e'
   obtain ⟨rfl, rfl⟩ := re_eq e1
   obtain ⟨o, g2, e3, e4⟩ := bind_some e2
@@ -361,15 +361,15 @@ theorem dfGS_leafPick [MapKeys Map] {Γ : Type} [GMark Γ] (env : CallEnv) (sup 
     DFG ((x.goal, R, γ) :: Gs) s' ∧ DFSide ((x.goal, R, γ) :: Gs) s' := by
   by_cases hk0 : k = A 0
   · obtain ⟨g', e', rfl⟩ := liftS_some e
-    simp only [runLC, hk0, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+    simp only [runLC, runLCG, runLCX, hk0, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
     obtain ⟨rfl, rfl⟩ := e'
     exact dfGS_pickKeep y n y n R γ Gs s (Or.inl ⟨rfl, rfl⟩) D St
   · by_cases hk1 : k = A 1
     · obtain ⟨g', e', rfl⟩ := liftS_some e
-      simp only [runLC, hk0, hk1, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+      simp only [runLC, runLCG, runLCX, hk0, hk1, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
       obtain ⟨rfl, rfl⟩ := e'
       exact dfGS_pickKeep y n n y R γ Gs s (Or.inr ⟨rfl, rfl⟩) D St
-    · simp only [runLC, hk0, hk1, ↓reduceIte] at e
+    · simp only [runLC, runLCG, runLCX, hk0, hk1, ↓reduceIte] at e
       exact dfGS_bomb Option.none _ R γ Gs s x s' e D St B (T hk0 hk1)
 
 #check @dfGS_bomb

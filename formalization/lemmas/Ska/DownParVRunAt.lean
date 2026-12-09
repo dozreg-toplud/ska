@@ -736,7 +736,7 @@ theorem runEndDPV_at [MapKeys Map] {Γ : Type} {Ck : Γ → CGoalL S → Map (Na
   runEndDPV_of (Dl := Option.none) (diFam_DI γ) (kuStepsGS_of (DI := DI) (Rq := fun _ => []) (Ck := Ck) (Sm := false)
     di_same
     (forlTest_of_parts (fun _ _ _ _ _ _ _ hn _ _ _ ho e D gx => di_forl hn ho e D gx)
-      (fun Gs => (di_same Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => rb_re g x g' e) di_tail)
+      (fun Gs => (di_same Gs).neutral (P := fun _ => True) ncr_re fun g x g' _ e => (UpM.re').reBo g x g' e) di_tail)
     (fun nex R γ Gs s x s' hll e D _ => di_collapse nex R γ Gs s x s' hll e D)
     di_past di_copy di_tail di_split di_into di_simpleNext di_pastIf di_lazyBound di_copyAll di_leaf
     di_hop di_fork

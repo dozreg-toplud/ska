@@ -218,7 +218,7 @@ theorem four_runD (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f 
       let arg ← re
       let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG runLCX
     rfl
   rw [e4] at h
   simp only [bind_apply, re_apply, emit_apply, Option.bind_some] at h
@@ -278,7 +278,7 @@ theorem four_runN (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} {f 
       let arg ← re
       let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG runLCX
     rfl
   rw [e4, collapseLazyAtomL_mk] at h
   obtain ⟨a, g2, h2, h⟩ := bind_some h

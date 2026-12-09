@@ -86,7 +86,7 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := up_runLC6 env p h.1
     have ihq := up_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     refine UpM.bind' (by cases goal <;> gen_upx) fun goal' => ?_
     cases goal' with
     | pick z o =>
@@ -99,17 +99,17 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
       exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
         UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
   | Nomm.n0 ax, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     refine UpM.ite' _ (up_bombL _) (UpM.bind' (up_simpleNextL _) fun nex => UpM.ite' _ (UpM.pure' _) ?_)
     split <;> gen_upx
   | Nomm.n1 k, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     cases goal <;> gen_upx
   | Nomm.n2 p q Option.none, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := up_runLC6 env p h.1
     have ihq := up_runLC6 env q h.2
-    simp only [runLC, callL, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, runLCX, callL, callPathL, callBlockL, callOp]
     refine UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' (UpM.emit' _) fun _ =>
@@ -117,7 +117,7 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
   | Nomm.n3 p, h, msup, goal, region => by
     simp only [SixOk] at h
     have ih := up_runLC6 env p h
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     cases goal with
     | next laz th =>
       refine UpM.ite' _ (ih _ _ _) (UpM.bind' (up_collapseLazyAtomL _) fun a => ?_)
@@ -130,7 +130,7 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
   | Nomm.n4 p, h, msup, goal, region => by
     simp only [SixOk] at h
     have ih := up_runLC6 env p h
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     cases goal with
     | next laz th =>
       refine UpM.bind' (up_collapseLazyAtomL _) fun a => UpM.bind' (by cases a <;> gen_upx) fun _ => ?_
@@ -141,7 +141,7 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := up_runLC6 env p h.1
     have ihq := up_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     refine UpM.bind' UpM.re' fun _ => UpM.bind' UpM.re' fun _ => UpM.bind' ?_ fun _ =>
       UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihp _ _ _) fun _ => up_copyL _ _
     cases goal with
@@ -154,13 +154,13 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
       · exact UpM.bind' (up_forl _ _) fun _ => UpM.emit' _
   | Nomm.n7 p q, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     exact UpM.bind' (up_runLC6 env q h.2 _ _ _) fun _ => up_runLC6 env p h.1 _ _ _
   | Nomm.n10 a v q, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
     have ihv := up_runLC6 env v h.1.2
     have ihq := up_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG, runLCX]
     refine UpM.bind' (up_simpleNextL _) fun nx => UpM.bind' (up_intoL _ _) fun x => ?_
     obtain ⟨don, rec, o⟩ := x
     exact UpM.bind' (up_pastL _ _ _ _) fun _ => UpM.bind' (ihv _ _ _) fun _ => UpM.bind' (up_pastL _ _ _ _) fun _ =>
@@ -172,16 +172,16 @@ theorem up_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     have ihr := up_runLC6 env r h.2
     cases goal with
     | next laz th =>
-      simp only [runLC]
+      simp only [runLC, runLCG, runLCX]
       exact up_sixNextLC (fun _ _ => ihp _ _ _) (fun _ _ => ihq _ _ _) (fun _ _ => ihr _ _ _) _ _ _ _ 3 laz th region
     | done =>
-      simp only [runLC]
+      simp only [runLC, runLCG, runLCX]
       exact UpM.bind' (ihr _ _ _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (UpM.emit' _) fun _ =>
         UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (UpM.setTag' _ _) fun _ => UpM.bind' (UpM.setTag' _ _) fun _ =>
         UpM.ite' _ UpM.fail (UpM.ite' _ UpM.fail (UpM.bind' (UpM.liftO' _) fun _ => UpM.bind' (ihp _ _ _) fun _ =>
         UpM.ite' _ (up_copyL _ _) (UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (up_lazyShut _ _) fun _ => up_copyL _ _)))
     | pick z o =>
-      simp only [runLC]
+      simp only [runLC, runLCG, runLCX]
       exact UpM.bind' (ihr _ _ _) fun _ => UpM.bind' (ihq _ _ _) fun _ => UpM.bind' (UpM.emit' _) fun _ =>
         UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (UpM.setTag' _ _) fun _ => UpM.bind' (UpM.setTag' _ _) fun _ =>
         UpM.ite' _ UpM.fail (UpM.ite' _ UpM.fail (UpM.bind' (UpM.liftO' _) fun _ => UpM.bind' (ihp _ _ _) fun _ =>

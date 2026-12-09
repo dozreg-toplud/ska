@@ -306,7 +306,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
   | Nomm.cons p q, h, sup, goal, region => by
     have ihp := sarRunMb env mono St hdm p h.1 sup
     have ihq := sarRunMb env mono St hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     refine HC.bind' (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => GFL goal' g ∧ LG goal' g)
       (r1 := sarG) ?_ fun goal' => ?_
     · cases goal with
@@ -334,7 +334,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
         exact HC.conseq (hcl_bin St env.cod p ihp ihq tel nexh.laz nexh.th region) (fun g h => ⟨h.1.1, h.2, h.1.2⟩)
           (fun _ _ h => h) (sar_comm _ _) (fun _ _ => Nat.le_refl _)
   | Nomm.n0 ax, _, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     refine HC.ite' _ (hcl_bombL _ _) (HC.bind' (hcl_simpleNextL _) fun nex =>
       HC.ite' _ (HC.pure' (fun g h => h) (fun _ => Nat.le_refl _)) ?_)
     cases hf : Lazy.fromL ax nex.laz with
@@ -343,7 +343,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
       exact HC.pure' (fun g h => ⟨h.1, (labSteps (S := S) (Map := Map)).fromL (Q := fun n => n < g.bo) hf h.2.1 h.2.2⟩)
         (St.fromL ax _ _ hf)
   | Nomm.n1 k, _, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     cases goal with
     | done =>
       refine HC.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -361,7 +361,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
         fun o => HC.pure' (fun g h => ⟨h, lg_ofSure _ _ _⟩) (fun y => by simp [sarR_ofSure, Sure.bunt, flattenNeed])
   | Nomm.n3 p, h, sup, goal, region => by
     have ih := sarRunMb env mono St hdm p h sup
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     cases goal with
     | pick z o =>
       refine HC.weak (P := GFL (Map := Map) (CGoalL.pick (S := S) z o)) ?_ (fun _ h => h.1)
@@ -388,7 +388,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
             (cnt_app_le (by simp [blockDefs, lazyReg, flattenNeed]))
   | Nomm.n4 p, h, sup, goal, region => by
     have ih := sarRunMb env mono St hdm p h sup
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     cases goal with
     | done =>
       refine HC.weak (P := fun _ => True) ?_ (fun _ _ => trivial)
@@ -419,7 +419,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
   | Nomm.n5 p q, h, sup, goal, region => by
     have ihp := sarRunMb env mono St hdm p h.1 sup
     have ihq := sarRunMb env mono St hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     refine HC.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
     refine HC.bind' (hc_re (stab_gfl goal) _) fun rp => HC.bind' (hc_re (stab_gfl goal) _) fun rq =>
       HC.bind' (R := fun (o : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 o)) (r1 := fun _ => [rq, rp]) ?_ fun o =>
@@ -459,13 +459,13 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
           (cnt_perm_le (List.Perm.swap _ _ _))) (fun _ h => h) (fun _ _ h => h.2)
           (fun _ => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
   | Nomm.n7 p q, h, sup, goal, region => by
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     exact HC.bind' (sarRunMb env mono St hdm q h.2 (some p) goal region) fun nex =>
       HC.weak (sarRunMb env mono St hdm p h.1 sup nex.goal region) fun _ h => h
   | Nomm.n10 a v q, h, sup, goal, region => by
     have ihv := sarRunMb env mono St hdm v h.1 sup
     have ihq := sarRunMb env mono St hdm q h.2 sup
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     refine HC.bind' (hcl_simpleNextL _) fun next => HC.bind' (HC.weak (hcl_intoL St _ _) fun g h => h) fun x => ?_
     rcases x with ⟨don, rec, o⟩
     refine HC.bind' (HC.conseq (HC.frame (hcl_pastL env.cod ⟨rec, jmp0 o⟩ v region) (stab_ll don) (sarR don))
@@ -475,7 +475,7 @@ theorem sarRunMb (env : CallEnv) (mono : Bool) (St : SarSteps S Map)
   | Nomm.n2 p q info, h, sup, goal, region => by
     cases info with
     | none =>
-      unfold runLCM
+      unfold runLCM runLCG runLCX
       rw [callLM_none]
       exact hcl_callL St env p q sup (sarRunMb env mono St hdm p h.1 sup) (sarRunMb env mono St hdm q h.2 sup) goal region
     | some bk =>
@@ -493,7 +493,7 @@ of `runLCM env true` on `PlainD`. -/
 theorem sarRunM_plainD (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRS (Map := Map) (runLCM (S := S) env true sup nm) :=
   sarRunMb env true ksd_steps fun sup p q b key hp hq goal region => by
-    unfold runLCM
+    unfold runLCM runLCG runLCX
     exact ksd_callDM ksd_steps env p q b key hp hq goal region
 
 /-! ## The top -/

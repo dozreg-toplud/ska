@@ -124,7 +124,7 @@ through `callLM_false`): the hypothesis `hdm` of `sarRunMb` at `mono` false. -/
 theorem kxs_hdm (St : SarSteps S Map) (env : CallEnv) (sup : Option Nomm) (p q : Nomm) (b : Bell) (key : Option Noun)
     (hp : HRS (Map := Map) (runLCM (S := S) env false sup p)) (hq : HRS (Map := Map) (runLCM (S := S) env false sup q)) :
     HRS (Map := Map) (runLCM (S := S) env false sup (Nomm.n2 p q (some (b, key)))) := fun goal region => by
-  unfold runLCM
+  unfold runLCM runLCG runLCX
   rw [callLM_false]
   exact kxs_callL St env p q sup b key hp hq goal region
 

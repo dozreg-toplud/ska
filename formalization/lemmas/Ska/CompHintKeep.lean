@@ -267,11 +267,11 @@ theorem noBondH_n0 (ax : Nat) : NoBondH (S := S) (Map := Map) snd env (Nomm.n0 a
   intro sup sur th region g0 g1 nex hr
   by_cases h0 : ax = 0
   · subst h0
-    simp only [runLCH, if_true, bombL, bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
+    simp only [runLCH, runLCHG, runLCX, if_true, bombL, bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at hr
     obtain ⟨rfl, rfl⟩ := hr
     exact ⟨rfl, rfl⟩
-  · simp only [runLCH, h0, if_false, simpleNextL, bind_apply, pure_apply, Option.bind_some] at hr
+  · simp only [runLCH, runLCHG, runLCX, h0, if_false, simpleNextL, bind_apply, pure_apply, Option.bind_some] at hr
     by_cases h1 : ax = 1
     · simp only [h1, if_true, pure_apply, Option.some.injEq, Prod.mk.injEq] at hr
       obtain ⟨rfl, rfl⟩ := hr
@@ -287,7 +287,7 @@ theorem noBondH_n0 (ax : Nat) : NoBondH (S := S) (Map := Map) snd env (Nomm.n0 a
 
 theorem noBondH_n1 (k : Noun) : NoBondH (S := S) (Map := Map) snd env (Nomm.n1 k) := by
   intro sup sur th region g0 g1 nex hr
-  simp only [runLCH] at hr
+  simp only [runLCH, runLCHG, runLCX] at hr
   obtain ⟨o, g', -, h2⟩ := bind_some hr
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
   obtain ⟨rfl, rfl⟩ := h2
@@ -342,7 +342,7 @@ theorem runLCH_n11s_kept_done {env : CallEnv} {tag : Nat} (hs : hintStatic tag =
       nex = ⟨mk Sure.bunt [] [(gc.bo, nq.laz)], jmp0 (gc.bo + 1)⟩ ∧
       g1 = ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
         ⟨[], [Pole.hsp tag body], Termin.hop (jmp0 gc.bo)⟩ := by
-  simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
   obtain ⟨n0, ga, h0, hr⟩ := bind_some hr
   rw [simpleNextL_done] at h0
   simp only [Option.some.injEq, Prod.mk.injEq] at h0

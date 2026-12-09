@@ -27,7 +27,7 @@ theorem res_n6_allRNG {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {regio
     (ihq : ∀ rid, ResForR (runLCMR env false msup) q (rid :: region)) (ihr : ∀ rid, ResForR (runLCMR env false msup) r (rid :: region))
     (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) : ResForR (runLCMR env false msup) (Nomm.n6 p q r) region :=
   resT_six env.cod (runLCMR env false msup) p q r region
-    (fun goal => by cases goal <;> simp only [runLCMR, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    (fun goal => by cases goal <;> simp only [runLCMR, runLCG, runLCX, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
     hq hr ihp ihq0 ihr0 ihq ihr
 
 end Compiler

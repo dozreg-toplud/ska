@@ -26,7 +26,7 @@ theorem comp_run_consLR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : sl
     CompRunAtX (runLCM env true msup) ctx X (Nomm.cons p q) goal region g :=
   crx_of_linkM <| linkT_cons yOkM_eq h7 hcode env.cod (runLCM env true msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLCM, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLCM, runLCG, runLCX, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     (.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past) goal g hinv
 
 end Compiler

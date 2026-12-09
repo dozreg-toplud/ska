@@ -176,7 +176,7 @@ theorem meanS_simH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opti
     SimS (meanS env snd region (fun goal region => liftS (runLCH (Map := Map) env snd true sup p goal region))
       (fun goal region => liftS (runLCH env snd true sup q goal region)) p b q body k goal)
       (runLCH env snd true sup (Nomm.mean p b q body k) goal region) true := by
-  simp only [meanS, meanBNed, runLCH, hk]
+  simp only [meanS, meanBNed, runLCH, runLCHG, runLCX, hk]
   refine simS_bind (simS_liftS _) fun subNed => simS_bind (simS_liftS _) fun nex => simS_bind (simS_liftS _) fun nex =>
     simS_bind (simS_liftS _) fun epil => simS_bind (simS_liftS _) fun nexFol1 => simS_bind (simS_liftS _) fun nexFol2 =>
     simS_bind (simS_liftS _) fun prol => ?_
@@ -302,7 +302,7 @@ theorem kur_runHAdd {Γ : Type} {IG : List (GEl S Γ) → GenSf Map → Prop} {C
           n11dG (fun m => m) env.cod snd (runLCH env snd true sup p) (runLCH env snd true sup q) Tag.mean p q body goal
             region := by
         have hd : hintDynamic Tag.mean = true := by decide
-        simp only [runLCH, hk, n11dG, hd, if_true, Bool.not_true, Bool.false_eq_true, if_false]
+        simp only [runLCH, runLCHG, runLCX, hk, n11dG, hd, if_true, Bool.not_true, Bool.false_eq_true, if_false]
       rw [e]
       exact kur_n11dG ((Dx K).addD F) kuLift_id Fg.ofGen Kg.toKUStepsG.ofLiftS ((St K).addD F) env.cod snd (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K p sup) F) (kurRG_sub Fg.ofGen (kur_runHAdd Fg Kg Mk Fm Dx St Ss env hr snd K q sup) F)
         (runJ_runLCH env hr snd true p sup) (runJ_runLCH env hr snd true q sup) Tag.mean p q body goal region hgj R γ Gs hT

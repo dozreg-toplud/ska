@@ -75,7 +75,7 @@ theorem runLC_six_nextE (env : CallEnv) (sup : Option Nomm) (c a b : Nomm) {L : 
     | nil => rfl
     | cons e B => cases e; simp [entries, bondEntries] at he
   rw [eL]
-  simp only [runLC]
+  simp only [runLC, runLCG, runLCX]
   exact sixNextLC_fork_free env.cod _ _ _ c a b 2 L.sure th region
 
 /-- **The tag clause of a run under a goal with no entry**: every key it adds

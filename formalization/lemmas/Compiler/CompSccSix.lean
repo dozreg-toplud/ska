@@ -73,7 +73,7 @@ def FinSure (env : CallEnv) (nm : Nomm) : Prop :=
 fork-free for every `c`. -/
 theorem finSure_n7_n1 (env : CallEnv) (k : Noun) (c : Nomm) : FinSure env (Nomm.n7 (Nomm.n1 k) c) := by
   intro nex g1 h
-  simp only [runLC] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨n1, g2, -, h⟩ := bind_some h
   simp only [NextL.goal] at h
   obtain ⟨o, g3, -, h⟩ := bind_some h

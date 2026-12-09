@@ -40,14 +40,14 @@ theorem doneNext_n10 (env : CallEnv) (a : Nat) (v q : Nomm) :
 theorem doneNext_n11s (env : CallEnv) {tag : Nat} (hs : hintStatic tag = true) (q : Nomm) (body : Noun) :
     DoneNext (S := S) (Map := Map) env snd (Nomm.n11s tag q body) := by
   intro sup region g0
-  simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bind_apply, simpleNextL_done,
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte, bind_apply, simpleNextL_done,
     Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
 theorem doneNext_mean {env : CallEnv} {p : Nomm} {b : Bell} {q : Nomm} {body : Noun} {k : Option Noun}
     (hk : meanKonst env b k = Option.none) : DoneNext (S := S) (Map := Map) env snd (Nomm.mean p b q body k) := by
   intro sup region g0
-  simp only [runLCH, hk, ↓reduceIte, bind_apply, simpleNextL_done, Option.bind_some]
+  simp only [runLCH, runLCHG, runLCX, hk, ↓reduceIte, bind_apply, simpleNextL_done, Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
 /-- `[4 p]` under `%done` (its own case of `+run`, `four_doneR`). -/

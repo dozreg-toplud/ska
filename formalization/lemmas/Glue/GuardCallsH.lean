@@ -199,11 +199,11 @@ theorem runGX_meanH (hJ : ∀ o, Jx (jmp0 o)) (snd : Nomm → NeedOrd → Bool) 
         Raw.n11dG (fun m => m) env.cod snd (runLCH env snd true sup p) (runLCH env snd true sup q) Tag.mean p q body
           goal region := by
       have hdy : hintDynamic Tag.mean = true := by decide
-      simp only [runLCH, hk, Raw.n11dG, hdy, if_true, Bool.not_true, Bool.false_eq_true, if_false]
+      simp only [runLCH, runLCHG, runLCX, hk, Raw.n11dG, hdy, if_true, Bool.not_true, Bool.false_eq_true, if_false]
     rw [e]
     exact runGX_n11dG env hJ ihp ihq jq snd Tag.mean p q body K0 b0 r0 goal region hg hd hj
   | some n =>
-    simp only [runLCH, hk]
+    simp only [runLCH, runLCHG, runLCX, hk]
     refine KPA.bind' (P := fun _ _ _ (x : Need) => x = Need.none) (by rw [needOrdAllocRegs]; exact KPA.pure' fun _ _ _ _ => rfl)
       fun subNed K1 b1 r1 X1 hs => ?_
     subst hs

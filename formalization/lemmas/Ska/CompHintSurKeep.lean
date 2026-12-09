@@ -174,7 +174,7 @@ theorem runLCH_n11s_kept_sur {env : CallEnv} {tag : Nat} (hs : hintStatic tag = 
       nex = ⟨mk Sure.bunt [] [(gc.bo, nq.laz)], jmp0 (gc.bo + 1)⟩ ∧
       g1 = ((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
         ⟨[], [Pole.hsp tag body], Termin.hop (jmp0 gc.bo)⟩ := by
-  simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
   obtain ⟨n0, ga, h0, hr⟩ := bind_some hr
   simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
   obtain ⟨rfl, rfl⟩ := h0
@@ -254,7 +254,7 @@ theorem runLCH_n11d_kept_sur {env : CallEnv} {tag : Nat} (hs : hintDynamic tag =
         (((gc.emitted ⟨[], [], Termin.hop nq.th⟩).tagged gc.bo region).emitted
           ⟨[], [Pole.hdp tag g0.re body], Termin.hop (jmp0 gc.bo)⟩) = some (nh, gh) ∧
       copyL nh (mk Sure.bunt [] [(gc.bo, nq.laz)]) gh = some (nex, g1) := by
-  simp only [runLCH, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
+  simp only [runLCH, runLCHG, runLCX, hs, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at hr
   obtain ⟨n0, ga, h0, hr⟩ := bind_some hr
   simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
   obtain ⟨rfl, rfl⟩ := h0

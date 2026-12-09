@@ -106,7 +106,7 @@ theorem comp_run_consL (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slo
     CompRunAtR (runLC env msup) ctx (Nomm.cons p q) goal region g :=
   crR_of_linkM <| linkT_cons yOkM_eq h7 hcode env.cod (runLC env msup) p q region
     (fun goal => by
-      cases goal <;> simp only [runLC, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+      cases goal <;> simp only [runLC, runLCG, runLCX, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
     (P.partM h7 hcode) (Q.partM h7 hcode) goal g hinv
 
 end Compiler

@@ -64,7 +64,7 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | cons p q ihp ihq =>
     intro sup hs goal region
     obtain ⟨hsp, hsq⟩ := hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     refine simS_bind ?_ fun g' => ?_
     · cases goal with
       | done => exact simS_bind (simS_liftS _) fun r => simS_bind (simS_liftS _) fun o => simS_pure (Map := Map) _
@@ -84,13 +84,13 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | n2 p q info ihp ihq =>
     intro sup hs goal region
     obtain ⟨hsp, hsq, hsb, hrb⟩ := sofOff_n2 hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     rw [← callLR_eq env _ _ p q hrb sup goal region]
     exact callLS_sim env (fun g rg => ihp sup hsp g rg) (fun g rg => ihq sup hsq g rg) p q info sup goal region
       hsb
   | n3 p ihp =>
     intro sup hs goal region
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     cases goal with
     | next laz th =>
       refine simS_ite _ (ihp _ hs _ _) (simS_bind (simS_liftS _) fun a => ?_)
@@ -104,7 +104,7 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
             simS_bind (simS_liftS _) fun oc => ihp _ hs _ _
   | n4 p ihp =>
     intro sup hs goal region
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     cases goal with
     | done =>
       exact simS_bind (simS_liftS _) fun pro => simS_bind (simS_liftS _) fun arg =>
@@ -121,7 +121,7 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | n5 p q ihp ihq =>
     intro sup hs goal region
     obtain ⟨hsp, hsq⟩ := hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     refine simS_bind (simS_liftS _) fun rp => simS_bind (simS_liftS _) fun rq => simS_bind ?_ fun o =>
       simS_bind (ihq _ hsq _ _) fun nexq => simS_bind (simS_liftS _) fun nexq =>
       simS_bind (ihp _ hsp _ _) fun nexp => simS_liftS _
@@ -136,7 +136,7 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | n6 p q r ihp ihq ihr =>
     intro sup hs goal region
     obtain ⟨hsp, hsq, hsr⟩ := hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     have h6 : ∀ g : CGoalL S, SimS (Map := Map) (do
         let nex1 ← runLCS env snd sup r g region
         let nex0 ← runLCS env snd sup q g region
@@ -180,12 +180,12 @@ theorem runLCS_simD (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   | n7 p q ihp ihq =>
     intro sup hs goal region
     obtain ⟨hsp, hsq⟩ := hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     exact simS_bind (ihq _ hsq _ _) fun nex => ihp _ hsp _ _
   | n10 a v q ihv ihq =>
     intro sup hs goal region
     obtain ⟨hsv, hsq⟩ := hs
-    simp only [runLCS, runLC]
+    simp only [runLCS, runLC, runLCG, runLCX]
     exact simS_bind (simS_liftS _) fun next => simS_bind3 (simS_liftS _) fun don rec o =>
       simS_bind (simS_liftS _) fun nexR => simS_bind (ihv _ hsv _ _) fun nexDon =>
       simS_bind (simS_liftS _) fun nexDon => simS_bind (ihq _ hsq _ _) fun nexRec => simS_liftS _

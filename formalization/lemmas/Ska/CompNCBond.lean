@@ -167,7 +167,7 @@ theorem four_runBond (lib : Lib) {p : Nomm} {env : CallEnv} {P : Noun → Prop} 
       let arg ← re
       let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
       runLC env sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region) := by
-    conv => lhs; unfold runLC
+    conv => lhs; unfold runLC runLCG runLCX
     rfl
   have nR : ∀ x, NMem L.sure.ned x → False := fun x hx => by rw [hL] at hx; exact hx
   rw [e4] at h

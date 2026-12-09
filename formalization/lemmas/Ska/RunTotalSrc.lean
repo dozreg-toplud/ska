@@ -112,7 +112,7 @@ theorem bodyAt_sure {o : Nat} (sur : Sure S) : BodyAt o (sureRequireLook sur : C
 
 section Sure
 variable {I : GenSf Map → Prop} (o : Nat) {A : Nat → Prop} {T : Need → Prop}
-  (hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → BodyAt o m → KCS I (liftS m))
+  (hlift : ∀ {α : Type} (m : CM Map α), UpM m → BodyAt o m → KCS I (liftS m))
   (hask : ∀ src N, A src → T N → KCS I (softAsk o src N : CMS Map Unit))
   (hsub : ∀ N, T N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → T a ∧ T b)
   (hpath : ∀ N a, T N → N ≠ Need.none → T (fromPath N a))
@@ -125,10 +125,10 @@ theorem kcsP_sureNoneS (up : Option (Nat × Nat)) (tgt : Need) (hu : ∀ r a, up
   · exact KCS.pure' _
   · rename_i hne
     match up, hu with
-    | Option.none, _ => exact hlift _ Raw.kum_crashM bodyAt_crashM
+    | Option.none, _ => exact hlift _ UpM.crash bodyAt_crashM
     | some (r, a), hu =>
       exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ (hu r a rfl) (hpath _ _ ht hne))
-        (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _) bodyAt_kernAdd)
+        (hlift _ (UpM.bind' (up_kernLoop _ _ _) fun _ => UpM.addOps' _ _) bodyAt_kernAdd)
 
 /-- **`sure-loop` asks from a register of its input need or of `.up`, for a part of its target.** -/
 theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r a, up = some (r, a) → A r) →
@@ -139,7 +139,7 @@ theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r
   | _, Need.this r, tgt, _, hn, ht => by
     unfold sureLoopS
     exact KCS.withSoft' fun _ => KCS.ite' _ (hask _ _ (hn r rfl) ht)
-      (hlift _ (Raw.rb_bind (Raw.kuc_kernLoop _ _ _) fun _ => Raw.rb_addOps _ _) bodyAt_kernAdd)
+      (hlift _ (UpM.bind' (up_kernLoop _ _ _) fun _ => UpM.addOps' _ _) bodyAt_kernAdd)
   | up, Need.pair p q, tgt, hu, hn, ht => by
     have hu' : ∀ i r a, upDown up i = some (r, a) → A r := fun i r a e => by
       obtain ⟨a', e'⟩ := upDown_reg e; exact hu r a' e'
@@ -163,10 +163,10 @@ theorem kcsP_sureLoopS : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), (∀ r
         kcsP_sureLoopS _ t tq (hr 3) (fun x hx => hn x (Or.inr (Or.inr hx))) h2.2
     | both d th tt =>
       have h2 := hsub _ ht th tt (Or.inr ⟨d, rfl⟩)
-      exact KCS.ite' _ (hlift _ Raw.kum_crashM bodyAt_crashM) (KCS.bind' (hlift _ (Raw.rb_addOps _ _) bodyAt_addOps) fun _ =>
+      exact KCS.ite' _ (hlift _ UpM.crash bodyAt_crashM) (KCS.bind' (hlift _ (UpM.addOps' _ _) bodyAt_addOps) fun _ =>
         KCS.bind' (kcsP_sureLoopS _ h th (hr 2) (fun x hx => hn x (Or.inr (Or.inl hx))) h2.1) fun _ =>
           kcsP_sureLoopS _ t tt (hr 3) (fun x hx => hn x (Or.inr (Or.inr hx))) h2.2)
-    | this _ => exact KCS.ite' _ (hlift _ Raw.kum_crashM bodyAt_crashM) (hlift _ (Raw.rb_addOps _ _) bodyAt_addOps)
+    | this _ => exact KCS.ite' _ (hlift _ UpM.crash bodyAt_crashM) (hlift _ (UpM.addOps' _ _) bodyAt_addOps)
     | none => exact KCS.pure' _
 
 end Sure
@@ -176,7 +176,7 @@ end Sure
 of every node's sure need (with any looks) meets `T`.  Track W26: the lifted steps keep it at every
 node `o` with the body frame off `{o}` (`BodyAt`). -/
 theorem kcsP_coerceLazyLS {I : GenSf Map → Prop} {A : Nat → Prop} {T : Need → Prop} (o : Nat)
-    (hlift : ∀ (o : Nat) {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → BodyAt o m → KCS I (liftS m))
+    (hlift : ∀ (o : Nat) {α : Type} (m : CM Map α), UpM m → BodyAt o m → KCS I (liftS m))
     (hask : ∀ o src N, A src → T N → KCS I (softAsk o src N : CMS Map Unit))
     (hsub : ∀ N, T N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → T a ∧ T b)
     (hpath : ∀ N a, T N → N ≠ Need.none → T (fromPath N a))
@@ -187,8 +187,8 @@ theorem kcsP_coerceLazyLS {I : GenSf Map → Prop} {A : Nat → Prop} {T : Need 
     KCS I (coerceLazyLS ned less o l : CMS Map Unit) :=
   Raw.kcsQ_coerceLazyLS (Q := Q) (fun o s hs => by
     unfold coerceLazyS
-    exact KCS.bind' (hlift o _ (Raw.rb_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
-      kcs_bindR T (hlift o _ (Raw.kuc_sure _) (bodyAt_sure _))
+    exact KCS.bind' (hlift o _ (Raw.up_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
+      kcs_bindR T (hlift o _ (up_sureRequireLook _) (bodyAt_sure _))
       (fun st tgt st' e => hQ s lok _ tgt _ hs (Raw.liftS_run e).1) fun tgt ht =>
       kcsP_sureLoopS o (hlift o) (hask o) hsub hpath Option.none ned tgt (fun _ _ e => by cases e) hn ht) o l hl
 
@@ -274,7 +274,7 @@ theorem top_coerceLazyS {L H : Nat} {ned : Need} (hn : ∀ x, NMem ned x → L �
   have L' := sureRequireLook_spec h2'
   have ht : ∀ y, NMem t y → y < L ∨ H ≤ y := fun y hy =>
     (L'.mem y hy).imp (fun h => hl.2 y h) fun h => Nat.le_trans hs.1 h.1
-  have hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → KCS (TopAt (Map := Map) H) (liftS m) :=
+  have hlift : ∀ {α : Type} (m : CM Map α), UpM m → KCS (TopAt (Map := Map) H) (liftS m) :=
     fun m hm => Raw.kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, h2.2⟩) m hm
   exact (kcsP_sureLoopS (I := TopAt (Map := Map) H) (A := fun x => L ≤ x ∧ x < H)
     (T := fun N => ∀ y, NMem N y → y < L ∨ H ≤ y) o (fun m hm _ => hlift m hm)
@@ -323,7 +323,7 @@ label; the body frame is kept at the nodes only, so its walk takes the node labe
 /-- **One node of `+coerce-lazy` has the frame off a set holding its label.** -/
 theorem kcsB_node {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {o : Nat} (hF : F o) (s : Sure S) (less : Cape) :
     KCS (fun st : GenSf Map => FrB F g0 st.g) (coerceLazyS ned o s less : CMS Map Unit) := by
-  have hlift : ∀ {α : Type} (m : CM Map α), Raw.RB (Map := Map) m → BodyAt o m →
+  have hlift : ∀ {α : Type} (m : CM Map α), UpM m → BodyAt o m →
       KCS (fun st : GenSf Map => FrB F g0 st.g) (liftS m) :=
     fun m _ hb => ⟨fun st x st' e h => by
       obtain ⟨e1, -⟩ := Raw.liftS_run e
@@ -337,8 +337,8 @@ theorem kcsB_node {F : Nat → Prop} {g0 : Gen Map} {ned : Need} {o : Nat} (hF :
       · obtain ⟨c, -, e'⟩ := Option.map_eq_some_iff.mp e
         cases e'; exact h⟩
   unfold coerceLazyS
-  exact KCS.bind' (hlift _ (Raw.rb_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
-    KCS.bind' (hlift _ (Raw.kuc_sure _) (bodyAt_sure _)) fun tgt =>
+  exact KCS.bind' (hlift _ (Raw.up_coerceLok _ _ _) (bodyAt_lok _ _ _)) fun lok =>
+    KCS.bind' (hlift _ (up_sureRequireLook _) (bodyAt_sure _)) fun tgt =>
     kcsP_sureLoopS (A := fun _ => True) (T := fun _ => True) o hlift (hask o) (fun _ _ _ _ _ => ⟨trivial, trivial⟩)
       (fun _ _ _ _ => trivial) Option.none ned tgt (fun _ _ _ => trivial) (fun _ _ => trivial) trivial
 

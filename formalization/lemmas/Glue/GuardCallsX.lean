@@ -540,10 +540,10 @@ theorem runGX_lcm (env : CallEnv) :
       (rs_runX (Raw.kimidX_noSix env) h.2 (some p)) (Raw.runJ_true _)).congr fun _ _ => rfl
   | Nomm.n10 a v q, h, sup => (runGX_n10G env (fun _ => trivial) (runGX_lcm env v h.1 sup) (runGX_lcm env q h.2 sup)
       (Raw.runJ_true _) a v q).congr fun _ _ => rfl
-  | Nomm.n11s _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM]; exact KPA.fail
-  | Nomm.n11d _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM]; exact KPA.fail
-  | Nomm.n12 _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM]; exact KPA.fail
-  | Nomm.mean _ _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM]; exact KPA.fail
+  | Nomm.n11s _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.n11d _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.n12 _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
+  | Nomm.mean _ _ _ _ _, _, sup => fun K0 b0 r0 goal region _ _ _ => by simp only [runLCM, runLCG, runLCX]; exact KPA.fail
 
 /-! ## The top `+kerf` -/
 

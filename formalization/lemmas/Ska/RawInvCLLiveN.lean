@@ -469,7 +469,7 @@ theorem kxl_liveRun_callL (env : CallEnv) [KxlFL S Map env] :
     ∀ sup p q b key, PlainD p → PlainD q → kxlLRLF S Map env sup p → kxlLRLF S Map env sup q →
       kxlLRLF S Map env sup (Nomm.n2 p q (some (b, key))) := by
   intro sup p q b key hp hq ihp ihq K goal region g0 g1 nex hI hG h
-  simp only [runLCM, callLM] at h
+  simp only [runLCM, runLCG, runLCX, callLM] at h
   by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
   · obtain ⟨laz, th, rfl, hd⟩ := hd
     simp only [callL, hd, if_true] at h

@@ -207,10 +207,10 @@ theorem di_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
   · by_cases h0 : ax = 0
     · subst h0
-      simp only [runLC, ↓reduceIte] at e
+      simp only [runLC, runLCG, runLCX, ↓reduceIte] at e
       exact di_bomb _ goal R γ Gs s x s' e D
     obtain ⟨g', e', rfl⟩ := liftS_some e
-    simp only [runLC, if_neg h0] at e'
+    simp only [runLC, runLCG, runLCX, if_neg h0] at e'
     obtain ⟨nex, g1, e1, e2⟩ := bind_some e'
     have D1 := di_simpleNext goal R γ Gs hg s nex ⟨g1, s.soft⟩ hL (by simp [liftS, e1]) D hx
     by_cases h1 : ax = 1
@@ -232,13 +232,13 @@ theorem di_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
       obtain ⟨g', e', rfl⟩ := liftS_some e
       have T : GTrip id (fun _ => True) (fun _ => False) (fun _ => True)
           (runLC env sup (Nomm.n1 k) (CGoalL.done : CGoalL S) region : CM Map (NextL S)) (fun x g => JFit g x.th) := by
-        simp only [runLC]
+        simp only [runLC, runLCG, runLCX]
         exact GTrip.bind' (GTrip.quiet (QuietOn.ofQM QM.re') (fun _ _ _ h => h)) fun r =>
           GTrip.bind' (hr_emitEnd rfl rfl (fun _ _ _ h => h)) fun o => GTrip.pure' fun g h => h.2
       obtain ⟨hrg, -, hfit⟩ := T.run s.g x g' D.rg trivial e'
       have hnc := nc_runLC_n1 (Map := Map) env sup k (CGoalL.done : CGoalL S) region hk
       have e0 := e'
-      simp only [runLC] at e0
+      simp only [runLC, runLCG, runLCX] at e0
       obtain ⟨r, g1, e1, e0⟩ := bind_some e0
       rw [re_apply, Option.some.injEq, Prod.mk.injEq] at e1
       obtain ⟨rfl, rfl⟩ := e1
@@ -259,15 +259,15 @@ theorem di_leaf {Γ : Type} (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goa
     | pick y n =>
       by_cases hk0 : k = A 0
       · obtain ⟨g', e', rfl⟩ := liftS_some e
-        simp only [runLC, if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+        simp only [runLC, runLCG, runLCX, if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
         obtain ⟨rfl, rfl⟩ := e'
         exact di_pickOne (Or.inl rfl) D
       by_cases hk1 : k = A 1
       · obtain ⟨g', e', rfl⟩ := liftS_some e
-        simp only [runLC, if_neg hk0, if_pos hk1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
+        simp only [runLC, runLCG, runLCX, if_neg hk0, if_pos hk1, pure_apply, Option.some.injEq, Prod.mk.injEq] at e'
         obtain ⟨rfl, rfl⟩ := e'
         exact di_pickOne (Or.inr rfl) D
-      · simp only [runLC, if_neg hk0, if_neg hk1] at e
+      · simp only [runLC, runLCG, runLCX, if_neg hk0, if_neg hk1] at e
         exact di_bomb _ _ R γ Gs s x s' e D
 
 #check @tw_lazyReg

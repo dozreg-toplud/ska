@@ -33,10 +33,10 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## `+past-if` and `+lazy-bound` -/
 
-theorem rb_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
-    RB (Map := Map) (pastIfL snd nex nom region) := by
+theorem up_pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
+    UpM (pastIfL snd nex nom region : CM Map (NextL S)) := by
   unfold pastIfL
-  exact rb_ite _ (rb_pure _) (rb_bind (rb_emit _) fun _ => rb_bind (rb_setTag _ _) fun _ => rb_pure _)
+  exact UpM.ite' _ (UpM.pure' _) (UpM.bind' (UpM.emit' _) fun _ => UpM.bind' (UpM.setTag' _ _) fun _ => UpM.pure' _)
 
 theorem sarR_pastIf (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)) (o : Nat) :
     sarR (mk Sure.bunt f ((o, mk s [] []) :: b)) = sarR (mk s f b) := by
@@ -77,7 +77,7 @@ theorem kur_pastIfL {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D)
     show (sarR (mk Sure.bunt f ((o, mk s [] []) :: b))).count y ≤ _
     rw [sarR_pastIf]; exact Nat.le_refl _
   intro g x g' p e
-  obtain ⟨l, k⟩ := rb_pastIfL snd nex nom region g x g' e
+  obtain ⟨l, k⟩ := (up_pastIfL snd nex nom region).reBo g x g' e
   have hq := pastIfL_lab (Q := (· < g'.bo)) e (fun e he => Nat.lt_of_lt_of_le (p.2 e he) k) (fun h => h)
   unfold pastIfL at e
   split at e
@@ -126,7 +126,7 @@ theorem sarR_fork1 (y n : Nat) (l0 l1 : Lazy S) :
 theorem KUStepsI.emitK {σ : Type} {π : σ → Comp.Gen Map} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
     {J : σ → Prop} (Ki : KUStepsI S Map π lf J) (b : Blob) (hb : b.par = []) (hj : ∀ j ∈ getJmps b.fin, NoA j) :
     KeepI π J (fun _ => True) [] (lf (emit (Map := Map) b)) :=
-  Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e
+  Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => (UpM.emit' b).reBo g x g' e
 
 /-- **`+forl`** with `I`: its join's parameter `r` is counted in. -/
 theorem KUStepsI.forlK {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {lf : ∀ {α : Type}, CM Map α → StateT σ Option α}
@@ -223,13 +223,13 @@ theorem kin_ite {e : SoftCall} (sof : Bool) (h : e.kin ≠ 2) :
 
 theorem nc_runLC_n0 (env : CallEnv) (sup : Option Nomm) (ax : Nat) (goal : CGoalL S) (region : List Nat)
     (hgj : GoalJ NoA goal) : NC (Map := Map) (runLC env sup (Nomm.n0 ax) goal region) := by
-  unfold runLC
+  unfold runLC runLCG runLCX
   refine NC.ite' _ (nc_bombL _) (NC.bind' (nc_simpleNextL _ hgj) fun nex => NC.ite' _ (NC.pure' _) ?_)
   split <;> first | exact NC.pure' _ | exact NC.fail
 
 theorem nc_runLC_n1 (env : CallEnv) (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat)
     (hg : ∀ laz th, goal ≠ CGoalL.next laz th) : NC (Map := Map) (runLC env sup (Nomm.n1 k) goal region) := by
-  unfold runLC
+  unfold runLC runLCG runLCX
   cases goal with
   | next laz th => exact absurd rfl (hg laz th)
   | done => exact NC.bind' NC.re' fun _ => NC.bind' (NC.emit' rfl (by nc_jmps)) fun _ => NC.pure' _
@@ -459,7 +459,7 @@ theorem needOrdAllocRegs_lt : ∀ (ord : NeedOrd) {g g' : Comp.Gen Map} {n : Nee
     split at e
     · cases e
     · cases e
-      have l2 := (kum_needOrdAllocRegs q _ _ _ e2).1
+      have l2 := ((up_needOrdAllocRegs q).up _ _ _ e2).re
       intro x hx; simp only [flattenNeed, List.mem_append] at hx
       rcases hx with hx | hx
       · exact Nat.lt_of_lt_of_le (needOrdAllocRegs_lt p e1 x hx) l2
@@ -473,8 +473,8 @@ theorem needOrdAllocRegs_lt : ∀ (ord : NeedOrd) {g g' : Comp.Gen Map} {n : Nee
     split at e
     · cases e
     · cases e
-      have l1 := (kum_needOrdAllocRegs p _ h g1 e1).1
-      have l2 := (kum_needOrdAllocRegs q _ _ _ e2).1
+      have l1 := ((up_needOrdAllocRegs p).up _ h g1 e1).re
+      have l2 := ((up_needOrdAllocRegs q).up _ _ _ e2).re
       intro x hx; simp only [flattenNeed, List.mem_cons, List.mem_append] at hx
       rcases hx with rfl | hx | hx
       · have : g.re + 1 ≤ g1.re := l1; omega
@@ -1197,14 +1197,6 @@ theorem kur_n12G [OpBase Hh Op] (Dx : DAx (Map := Map) D) (hl : KULift π lf D X
 end G
 
 /-! ## The soft run's own cases -/
-
-theorem rb_simpleNextL (goal : CGoalL S) : RB (Map := Map) (simpleNextL goal) := by
-  unfold simpleNextL
-  cases goal with
-  | next laz th => exact rb_pure _
-  | done => exact rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ => rb_pure _
-  | pick z o => exact rb_bind rb_re fun _ => rb_bind (rb_emit _) fun _ => rb_pure _
-
 /-- **The steps over a stack at a constant family** (track G1; G1c: every field): each field of
 `KUStepsGS` at `fun _ => I` is a field of `KUStepsIS` (the steps that change the top are neutral at a
 constant family), of `KUForkI` (`+fork`, `+fork-sure`, `+sect`), or the soft step's own lemma
@@ -1216,11 +1208,11 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
   sameS _ := Ki.weak (fun _ _ h => (NCRh.ncr h).1) False.elim
   forl r o reg tst rs laz th _ _ _ ri hn ht := keepI_forlTestO (S := S) (kuLift_liftS (Rq := fun _ => [])) r o reg tst ri
     (fun s x s' _ e i gx => Ki.forl trivial r o s x s' trivial e i gx)
-    (fun _ => Ki.neutral (P := fun _ => True) NC.re' fun g x g' _ e => rb_re g x g' e)
+    (fun _ => Ki.neutral (P := fun _ => True) NC.re' fun g x g' _ e => (UpM.re').reBo g x g' e)
     (fun x r' _ => Ki.neutral (P := fun g => LabNil x.1 g ∧ LabNil x.2 g) (NC.emit' rfl (fun j hj => by
       rw [show getJmps (Blob.fin ⟨[], [], tst r' (jmp0 x.1) (jmp0 x.2)⟩) = _ from (ht _ _ _).2] at hj
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hj
-      rcases hj with rfl | rfl <;> rfl)) fun g x g' _ e => rb_emit _ g x g' e)
+      rcases hj with rfl | rfl <;> rfl)) fun g x g' _ e => (UpM.emit' _).reBo g x g' e)
   collapse nex _ _ _ := keepI_pre (kur_keepI (kurs_collapseLazyAtomLS0 Ki nex)) fun _ _ => trivial
   split nex _ _ _ hj := Ki.neutral (nc_splitL nex hj) (kur_rbP (kur_splitL kuSteps nex))
   into nex axe _ _ _ hj := Ki.neutral (nc_intoL nex axe hj) (kur_rbP (kur_intoL kuSteps nex axe))
@@ -1233,7 +1225,7 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
     rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
     · exact Ki.neutral (nc_runLC_n0 env sup ax goal region hg) (kur_rbP (kur_runN0 dAx_noD env sup ax goal region))
     · exact Ki.neutral (nc_runLC_n1 env sup k goal region hk) (kur_rbP (kur_runN1 dAx_noD kuSteps env sup k goal region))
-  hop b _ _ _ _ _ hb hj _ := Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => rb_emit b g x g' e
+  hop b _ _ _ _ _ hb hj _ := Ki.neutral (P := fun _ => True) (NC.emit' hb hj) fun g x g' _ e => (UpM.emit' b).reBo g x g' e
   fork nex rc _ _ _ := Kf.fork nex rc
   forkSure laz th _ _ _ _ _ := fun s x s' _ e i gx => by
     unfold forkSureO at e
@@ -1247,19 +1239,19 @@ theorem KUStepsIS.toG {Γ : Type} (Ki : KUStepsIS S Map I Rq) (Kf : KUForkI S Ma
       obtain ⟨⟨a, g'⟩, e', h'⟩ := Option.map_eq_some_iff.mp e
       cases h'; cases e'; rfl
     have gl := gxl_of_gxd gx
-    have i1 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s o0 s1 trivial e1 i
+    have i1 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => (UpM.oo').reBo g x g' e) s o0 s1 trivial e1 i
       (gxd_of_gxl (by simp [GXl]))
-    have i2 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => rb_oo g x g' e) s1 o1 s2 trivial e2 i1
+    have i2 := Ki.neutral (P := fun _ => True) (ri := []) NC.oo' (fun g x g' _ e => (UpM.oo').reBo g x g' e) s1 o1 s2 trivial e2 i1
       (gxd_of_gxl (by simp [GXl]))
     exact Kf.forkSure laz.sure th.there o0 o1 s2 p s3 trivial e3 i2 (gxd_of_gxl (by rw [ro e2, ro e1]; exact gl))
   sect _ _ nex0 nex1 _ _ th0 th1 rb cb cw _ _ _ _ _ _ _ _ _ := fun s x s' _ e i gx =>
     Kf.sect nex0 nex1 th0.there th1.there rb cb cw s x s' trivial e i gx
   hopJoin b0 b _ _ _ _ _ _ _ _ _ _ hb0 hj0 _ hb hj _ _ _ _ _ s y s1 n s' e0 e _ i :=
-    Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb hj) (fun g x g' _ e => rb_emit b g x g' e) s1 n s' trivial e
-      (Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb0 hj0) (fun g x g' _ e => rb_emit b0 g x g' e) s y s1 trivial e0 i
+    Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb hj) (fun g x g' _ e => (UpM.emit' b).reBo g x g' e) s1 n s' trivial e
+      (Ki.neutral (P := fun _ => True) (ri := []) (NC.emit' hb0 hj0) (fun g x g' _ e => (UpM.emit' b0).reBo g x g' e) s y s1 trivial e0 i
         (gxd_of_gxl (by simp [GXl]))) (gxd_of_gxl (by simp [GXl]))
   pastFork cod laz nom _ _ _ _ := Ki.neutral (P := fun _ => True) (ri := []) (NC.liftO' (pastFork cod laz nom))
-    fun g x g' _ e => rb_liftO _ g x g' e
+    fun g x g' _ e => (UpM.liftO' _).reBo g x g' e
   lazyShut o laz _ _ _ _ := keepI_pre (kur_keepI (kurs_lazyShutS Ki dAx_noD o laz)) fun _ h => h.1
   kerf nex _ _ _ hj := kur_keepI (kurs_kerfS Ki dAx_noD nex hj)
   softBond nex region _ _ _ hj := keepI_pre (kur_keepI (kurs_softBond Ki dAx_noD nex region hj)) fun _ _ => trivial
@@ -1891,7 +1883,7 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
       kurRG (Map := Map) GenSf.g IG R γ Gs (runLCS2 (S := S) env snd sup nm) (Df K) NoA (softX Rq) :=
   fun K nm sup R γ Gs => kurs_runCn Fm Dx St Ss Fg cnOK_true Kg env snd K nm sup trivial [] R γ Gs trivial
 
-#check @rb_pastIfL
+#check @up_pastIfL
 #check @sarR_pastIf
 #check @labUniq_pastIf
 #check @kur_pastIfL
@@ -1907,7 +1899,6 @@ theorem kurs_run {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map → Nat → N
 #check @kur_n11sG
 #check @kur_n11dG
 #check @kur_n12G
-#check @rb_simpleNextL
 #check @kurs_callArg
 #check @kurs_keyBlockS
 #check @kurs_kerfBlockS

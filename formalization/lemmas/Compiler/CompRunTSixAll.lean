@@ -145,7 +145,7 @@ theorem comp_run_n6_allRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) {cod :
     (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
     CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n6 p q r) goal region g :=
   linkT_six (yOkM_T hYk) h7 env.cod (runLCM env true msup) p q r region
-    (fun goal => by cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, runLCX, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
     P.pf hq hr (fun goal g hi => (P.link goal g hi)) P.res
     (fun goal g hi => (Q0.link goal g hi)) Q0.res (fun goal g hi => (R0.link goal g hi)) R0.res
     (fun rid goal g hi => ((Q rid).link goal g hi)) (fun rid => (Q rid).res)

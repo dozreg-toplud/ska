@@ -169,9 +169,9 @@ theorem runLC_leafEnt (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CG
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
   · by_cases h0 : ax = 0
     · subst h0
-      simp only [runLC, ↓reduceIte] at e
+      simp only [runLC, runLCG, runLCX, ↓reduceIte] at e
       exact bomb e
-    simp only [runLC, if_neg h0] at e
+    simp only [runLC, runLCG, runLCX, if_neg h0] at e
     obtain ⟨nex, g1, e1, e2⟩ := bind_some e
     have h1 := simpleNextL_ent e1
     by_cases hx1 : ax = 1
@@ -190,14 +190,14 @@ theorem runLC_leafEnt (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CG
   · cases goal with
     | next laz th => exact absurd rfl (hk laz th)
     | done =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG, runLCX] at e
       obtain ⟨r, g1, -, e⟩ := bind_some e
       obtain ⟨o, g2, -, e⟩ := bind_some e
       simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, -⟩ := e
       intro p hp; simp [entries_ofSure] at hp
     | pick y n =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG, runLCX] at e
       by_cases hk0 : k = A 0
       · rw [if_pos hk0, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
         obtain ⟨rfl, -⟩ := e

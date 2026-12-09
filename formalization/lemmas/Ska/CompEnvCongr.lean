@@ -499,7 +499,7 @@ local macro "snd% " hs:term:max p:term:max : term =>
 the context, as equations of functions), `+hinted` of the parts, `+sound` of the parts (through
 `+past-if`, unfolded), then both sides are the same text. -/
 local macro "env_case" : tactic =>
-  `(tactic| (simp only [runLCMR, runLCHR, runLCH, runLCS2, runLC, pastL, pastFork, pastIfL, *] <;> rfl))
+  `(tactic| (simp only [runLCMR, runLCG, runLCX, runLCHR, runLCH, runLCHG, runLCS2, runLC, pastL, pastFork, pastIfL, *] <;> rfl))
 
 /-- A case with one part `p` (induction hypothesis `ihp`); in the runs that take `+sound`
 (`runLCHR`, `runLCS2`) the hypothesis `SndOn` comes after `EnvOn`. -/
@@ -560,9 +560,9 @@ theorem runLCMR_congr [HoonMapKeys Map] {env env' : CallEnv} (mono : Bool) : ∀
     intro h sup
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
-    simp only [runLCMR, ep, eq]
+    simp only [runLCMR, runLCG, runLCX, ep, eq]
     exact callLMR_congr (fun b k e => h (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
-  | _ => intro _ sup; funext goal region; simp only [runLCMR] <;> rfl
+  | _ => intro _ sup; funext goal region; simp only [runLCMR, runLCG, runLCX] <;> rfl
 
 /-- **THE CONGRUENCE of the hinted run through rings** (`runLCH` is its instance without
 rings, `runLCHR_noRing`), in the environment and in `+sound` (`SndOn`, track V1). -/
@@ -590,7 +590,7 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm �
     intro h hs sup
     have ep := ihp (sub% h) (subs% hs); have eq := ihq (sub% h) (subs% hs)
     funext goal region
-    simp only [runLCHR, ep, eq]
+    simp only [runLCHR, runLCHG, runLCX, ep, eq]
     exact callLMR_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | mean p b q body k ihp ihq =>
     intro h hs sup
@@ -601,7 +601,7 @@ theorem runLCHR_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm �
       · rfl
       · simp only [meanKonst, h.2.1 b (by simp [meanBells])]
     funext goal region; env_case
-  | _ => intro _ _ sup; funext goal region; simp only [runLCHR] <;> rfl
+  | _ => intro _ _ sup; funext goal region; simp only [runLCHR, runLCHG, runLCX] <;> rfl
 
 /-- **THE CONGRUENCE of the hinted run with no ring** (`runLCH`, the run of `finishLUCH`), the
 same; at a call it reads the ring too (`callLM_congr`: a ring with no key gives no run), so it is
@@ -630,7 +630,7 @@ theorem runLCH_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm →
     intro h hs sup
     have ep := ihp (sub% h) (subs% hs); have eq := ihq (sub% h) (subs% hs)
     funext goal region
-    simp only [runLCH, ep, eq]
+    simp only [runLCH, runLCHG, runLCX, ep, eq]
     exact callLM_congr (fun b k e => h.1 (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
   | mean p b q body k ihp ihq =>
     intro h hs sup
@@ -641,7 +641,7 @@ theorem runLCH_congr [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nomm →
       · rfl
       · simp only [meanKonst, h.2.1 b (by simp [meanBells])]
     funext goal region; env_case
-  | _ => intro _ _ sup; funext goal region; simp only [runLCH] <;> rfl
+  | _ => intro _ _ sup; funext goal region; simp only [runLCH, runLCHG, runLCX] <;> rfl
 
 /-- **THE CONGRUENCE of the soft run, with `sof` compared where the run reads it** (track L2): two
 environments that agree but for `sof` as `EnvOn` asks (`EnvOn false env { env' with sof := env.sof }`)
@@ -694,7 +694,7 @@ theorem runLCS2_congr_sof [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nom
         simp only [meanKonst, hp]
     have nb : env.need b = env'.need b := h.2.2 rfl b (by simp [trapBells])
     funext goal region; env_case
-  | _ => intro _ _ sup _; funext goal region; simp only [runLCS2, runLC] <;> rfl
+  | _ => intro _ _ sup _; funext goal region; simp only [runLCS2, runLC, runLCG, runLCX] <;> rfl
 
 /-- **THE CONGRUENCE of the soft run** (`mono` `|`), under `EnvOn` and `SndOn`: since track I8
 `runLCS2` has the hint cases of `+run`, so it reads the purity at the traps of the constant

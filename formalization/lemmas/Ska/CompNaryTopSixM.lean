@@ -71,7 +71,7 @@ theorem runLCM_six_done_apartW (env : CallEnv) (sup : Option Nomm) {c a b : Nomm
           copyL ⟨xc.laz, jmp0 o⟩ lazy : CM Map (NextL S))) g3 = some (nex, g4) := by
   rcases hg with rfl | ⟨z, o, rfl⟩
   all_goals
-    simp only [runLCM, callLM] at h
+    simp only [runLCM, callLM, runLCG, runLCX] at h
     obtain ⟨x1, g1, h1, h⟩ := bind_some h
     obtain ⟨x0, g2, h2, h⟩ := bind_some h
     simp only [bind_apply, emit_apply, setTag_apply, Option.bind_some] at h

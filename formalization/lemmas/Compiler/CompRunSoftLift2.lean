@@ -63,7 +63,7 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) sup
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCM, pure_bind]
+      simp only [runLCS2, runLCM, runLCG, runLCX, pure_bind]
       refine liftsAt_bind (liftsAt_lift _ _) fun x => ?_
       rcases x with ⟨hed, tel, o⟩
       refine liftsAt_bind (liftsAt_lift _ _) fun nexh => ?_
@@ -71,13 +71,13 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
       refine liftsAt_bind (liftsAt_lift _ _) fun nex2' => ?_
       exact liftsAt_bind (ihp _ _) fun nex1 => liftsAt_lift _ _
     | pick z o =>
-      simp only [runLCS2, runLCM, pure_bind]
+      simp only [runLCS2, runLCM, runLCG, runLCX, pure_bind]
       refine liftsAt_bind (liftsAt_lift _ _) fun o' => ?_
       refine liftsAt_bind (ihq _ _) fun nex2 => ?_
       refine liftsAt_bind (liftsAt_lift _ _) fun nex2' => ?_
       exact liftsAt_bind (ihp _ _) fun nex1 => liftsAt_lift _ _
     | done =>
-      simp only [runLCS2, runLCM, bind_assoc]
+      simp only [runLCS2, runLCM, runLCG, runLCX, bind_assoc]
       refine liftsAt_bind (liftsAt_lift _ _) fun r => ?_
       refine liftsAt_bind (liftsAt_lift _ _) fun o => ?_
       simp only [pure_bind]
@@ -108,13 +108,13 @@ theorem runLCS2_lift (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : ∀ (n 
     simp only [SoftFree, Bool.and_eq_true] at h
     have ihp := runLCS2_lift env snd p h.1 sm (medeAllAt_left hm) sup
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) (some p)
-    simp only [runLCS2, runLCM]
+    simp only [runLCS2, runLCM, runLCG, runLCX]
     exact liftsAt_bind (ihq _ _) fun nex => ihp _ _
   | Nomm.n10 a v q, h, sm, hm, sup, goal, region => by
     simp only [SoftFree, Bool.and_eq_true] at h
     have ihv := runLCS2_lift env snd v h.1.2 sm (medeAllAt_left hm) sup
     have ihq := runLCS2_lift env snd q h.2 sm (medeAllAt_right hm) sup
-    simp only [runLCS2, runLCM]
+    simp only [runLCS2, runLCM, runLCG, runLCX]
     refine liftsAt_bind (liftsAt_lift _ _) fun next => ?_
     refine liftsAt_bind (liftsAt_lift _ _) fun x => ?_
     rcases x with ⟨don, rec, o⟩

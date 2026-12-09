@@ -227,11 +227,11 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
   induction nm with
   | cons p q ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     ends
   | n0 ax =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · exact bombL_ends _
     · refine Ends.bindP (simpleNextL_ends hg) fun nex h => ?_
@@ -242,7 +242,7 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
         · exact Ends.fail
   | n1 k =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · ends
     · split
@@ -253,11 +253,11 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     · ends
   | n2 p q info ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     exact callLMR_ends env mono _ _ p q info sup goal region
   | n3 p ihp =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · split
       · exact ihp sup _ region hg
@@ -272,7 +272,7 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
       exact ihp sup _ region rfl
   | n4 p ihp =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · refine Ends.bind' fun pro => Ends.bind' fun arg => Ends.bind' fun o => ?_
       exact ihp sup _ region rfl
@@ -282,31 +282,31 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
       exact ihp sup _ region rfl
   | n5 p q ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     ends
   | n6 p q r ihp ihq ihr =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · exact sixNextLC_ends _ _ _ _ p q r 3 _ _ region
     · ends
   | n7 p q ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     exact Ends.bindP (ihq (some p) goal region hg) fun nex h => ihp sup _ region h
   | n10 a v q ihv ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     ends
   | n11s tag q body ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · exact ihq sup goal region hg
     · ends
   | n11d tag h q body ihh ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     split
     · refine Ends.bindP (ihq sup goal region hg) fun nexFol hf => ?_
       split
@@ -315,11 +315,11 @@ theorem runLCHR_args [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     · ends
   | n12 p q ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     ends
   | mean p b q body k ihp ihq =>
     intro sup goal region hg
-    unfold runLCHR
+    unfold runLCHR runLCHG runLCX
     ends
 
 /-! ## Step 2: `+collapse-lazy-atom` is not `~` where the need asks something -/
@@ -386,7 +386,7 @@ own there: `+bomb` at axis `0`, `+simple-next`, and `+from` at an axis of at lea
 theorem run_n0_some [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool)
     (sup : Option Nomm) (ax : Nat) (goal : CGoalL S) (region : List Nat) (g : Gen Map) :
     ∃ nex g', runLCHR (S := S) env snd mono sup (Nomm.n0 ax) goal region g = some (nex, g') := by
-  unfold runLCHR
+  unfold runLCHR runLCHG runLCX
   by_cases h0 : ax = 0
   · rw [if_pos h0]; exact ⟨_, _, rfl⟩
   · rw [if_neg h0]
@@ -412,7 +412,7 @@ theorem call_unalloc [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd �
     (hn : env.need b = some (NeedOrd.pair NeedOrd.none NeedOrd.none))
     (hs : env.sof (made p sup) p q b (NeedOrd.pair NeedOrd.none NeedOrd.none) = false) :
     runLCHR (S := S) env snd mono sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g = Option.none := by
-  unfold runLCHR
+  unfold runLCHR runLCHG runLCX
   cases mono with
   | true => simp only [callLMR, callDMR, memoNeed_none, hn, bind_apply, needOrdAllocRegs_bad, Option.bind_none]
   | false =>

@@ -46,7 +46,7 @@ theorem runLCH_n4n0_done {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup 
     ∃ r, nx.laz = ofSure ⟨fromPath (Need.this r) a, HoonSet.empty⟩ := by
   have a0 : a ≠ 0 := by omega
   have a1 : a ≠ 1 := by omega
-  simp only [runLCH, a0, a1, if_false, bind_apply, Option.bind_some, re_apply, emit_apply, simpleNextL, pure_apply, fromL, ofSure,
+  simp only [runLCH, runLCHG, runLCX, a0, a1, if_false, bind_apply, Option.bind_some, re_apply, emit_apply, simpleNextL, pure_apply, fromL, ofSure,
     lazyReg, List.isEmpty_nil, Bool.and_self, if_true, fromSure] at hr
   simp only [reduceCtorEq, if_false, Option.map_some, pure_apply, Option.some.injEq, Prod.mk.injEq] at hr
   obtain ⟨rfl, -⟩ := hr

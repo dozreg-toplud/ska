@@ -58,7 +58,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     obtain ⟨hdp, hdq⟩ := hd; obtain ⟨hsp, hsq⟩ := hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     refine simS_bind ?_ fun g' => ?_
     · cases goal with
       | done => exact simS_bind (simS_liftS _) fun r => simS_bind (simS_liftS _) fun o => simS_pure _
@@ -75,18 +75,18 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
       | done => exact simS_none
   | n0 _ =>
     intro sup hd hs goal region
-    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR] <;> first | rfl | (cases goal <;> rfl))
+    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCX, runLCHR, runLCHG] <;> first | rfl | (cases goal <;> rfl))
   | n1 k =>
     intro sup hd hs goal region
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCHR]
+      simp only [runLCS2, runLCHR, runLCHG, runLCX]
       exact simS_bind (medeLS_sim _ _ _) fun o => simS_pure _
-    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR] <;> rfl)
-    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR] <;> rfl)
+    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCX, runLCHR, runLCHG] <;> rfl)
+    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCX, runLCHR, runLCHG] <;> rfl)
   | n2 p q info ihp ihq =>
     intro sup hd hs goal region
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     rw [callLMR_false]
     rcases info with _ | ⟨b, k⟩
     · simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
@@ -104,7 +104,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
   | n3 p ihp =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     cases goal with
     | next laz th =>
       refine simS_ite _ (ihp _ hd hs _ _) (simS_bind (collapseLazyAtomLS_sim _) fun a => ?_)
@@ -119,7 +119,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
   | n4 p ihp =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     cases goal with
     | done =>
       exact simS_bind (simS_liftS _) fun pro => simS_bind (simS_liftS _) fun arg =>
@@ -137,7 +137,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     obtain ⟨hdp, hdq⟩ := hd; obtain ⟨hsp, hsq⟩ := hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     refine simS_bind (simS_liftS _) fun rp => simS_bind (simS_liftS _) fun rq => simS_bind ?_ fun o =>
       simS_bind (ihq _ hdq hsq _ _) fun nexq => simS_bind (simS_liftS _) fun nexq =>
       simS_bind (ihp _ hdp hsp _ _) fun nexp => simS_liftS _
@@ -155,18 +155,18 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
     obtain ⟨hdp, hdq, hdr⟩ := hd; obtain ⟨hsp, hsq, hsr⟩ := hs
     cases goal with
     | next laz th =>
-      simp only [runLCS2, runLCHR]
+      simp only [runLCS2, runLCHR, runLCHG, runLCX]
       exact sixNextLCS_sim _ _ (fun g rg => ihp sup hdp hsp g rg) (fun g rg => ihq sup hdq hsq g rg)
             (fun g rg => ihr sup hdr hsr g rg) p q r 3 laz th region
     | done =>
-      simp only [runLCS2, runLCHR]
+      simp only [runLCS2, runLCHR, runLCHG, runLCX]
       exact simS_bind (ihr _ hdr hsr _ _) fun nex1 => simS_bind (ihq _ hdq hsq _ _) fun nex0 =>
         simS_bind (simS_liftS _) fun yes => simS_bind (simS_liftS _) fun nuh => simS_bind (simS_liftS _) fun _ =>
         simS_bind (simS_liftS _) fun _ => simS_ite _ simS_none (simS_ite _ simS_none (simS_bind (simS_liftS _) fun lazy =>
           simS_bind (ihp _ hdp hsp _ _) fun nexCond => simS_withSoft (simS_ite _ (simS_liftS _)
             (simS_bind (simS_liftS _) fun o => simS_bind (lazyShutS_sim _ _) fun lazy => simS_liftS _))))
     | pick z o =>
-      simp only [runLCS2, runLCHR]
+      simp only [runLCS2, runLCHR, runLCHG, runLCX]
       exact simS_bind (ihr _ hdr hsr _ _) fun nex1 => simS_bind (ihq _ hdq hsq _ _) fun nex0 =>
         simS_bind (simS_liftS _) fun yes => simS_bind (simS_liftS _) fun nuh => simS_bind (simS_liftS _) fun _ =>
         simS_bind (simS_liftS _) fun _ => simS_ite _ simS_none (simS_ite _ simS_none (simS_bind (simS_liftS _) fun lazy =>
@@ -175,19 +175,19 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
   | n7 p q ihp ihq =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     exact simS_bind (ihq _ hd.2 hs.2 _ _) fun nex => ihp _ hd.1 hs.1 _ _
   | n10 a v q ihv ihq =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     exact simS_bind (simS_liftS _) fun next => simS_bind3 (simS_liftS _) fun don rec o =>
       simS_bind (simS_liftS _) fun nexR => simS_bind (ihv _ hd.1 hs.1 _ _) fun nexDon =>
       simS_bind (simS_liftS _) fun nexDon => simS_bind (ihq _ hd.2 hs.2 _ _) fun nexRec => simS_liftS _
   | n11s tag q body ihq =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     refine simS_ite _ (ihq _ hd hs.2 _ _) ?_
     exact simS_bind (simS_liftS _) fun nex => simS_bind (simS_liftS _) fun nex => simS_bind (simS_liftS _) fun epil =>
       simS_bind (ihq _ hd hs.2 _ _) fun nexFol => simS_bind (simS_liftS _) fun nexFol =>
@@ -196,7 +196,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
     obtain ⟨hdh, hdq⟩ := hd; obtain ⟨-, hsh, hsq⟩ := hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     refine simS_ite _ ?_ ?_
     · exact simS_bind (ihq _ hdq hsq _ _) fun nexFol => simS_ite _ (simS_pure _)
         (simS_bind (simS_liftS _) fun nexFol => simS_bind (ihh _ hdh hsh _ _) fun nexToke => simS_liftS _)
@@ -207,7 +207,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
   | n12 p q ihp ihq =>
     intro sup hd hs goal region
     simp only [HintCallsM] at hd; simp only [HintSoundM] at hs
-    simp only [runLCS2, runLCHR]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX]
     exact simS_bind (simS_liftS _) fun nex => simS_bind2 (kerfS_sim _) fun out pro =>
       simS_bind (simS_liftS _) fun rPath => simS_bind (simS_liftS _) fun rRef => simS_bind (simS_liftS _) fun oSpy =>
       simS_bind (ihq _ hd.2 hs.2 _ _) fun nexPath => simS_bind (simS_liftS _) fun nexPath =>
@@ -219,7 +219,7 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
     obtain ⟨-, -, hsn, hsp, hsq⟩ := hs
     obtain ⟨n, hk⟩ := Option.isSome_iff_exists.1 (hkon trivial)
     have hsn' : snd p NeedOrd.none = true := hsn (by rw [hk]; rfl)
-    simp only [runLCS2, runLCHR, hk, hsn', if_true, Bool.not_true, Bool.false_eq_true, if_false]
+    simp only [runLCS2, runLCHR, runLCHG, runLCX, hk, hsn', if_true, Bool.not_true, Bool.false_eq_true, if_false]
     exact simS_bind (simS_liftS _) fun subNed => simS_bind (simS_liftS _) fun nex => simS_bind (simS_liftS _) fun nex =>
       simS_bind (simS_liftS _) fun epil => simS_bind (ihq _ hdq hsq _ _) fun nexFol1 =>
       simS_bind (simS_liftS _) fun nexFol2 => simS_bind (simS_liftS _) fun prol =>

@@ -75,8 +75,8 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     obtain ⟨oh, g4, e4, e⟩ := bind_some e
     obtain ⟨os, g5, e5, e⟩ := bind_some e
     have d5 : g5.drop = false := by
-      rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
-        (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+      rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
+        ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
       exact hd
     exact ⟨_, emit_blk d5 e⟩
   | both rn h t =>
@@ -89,8 +89,8 @@ theorem monoTryLoop_blk (fail : Nat) (ned : Need) (r o : Nat) {g g' : Comp.Gen M
     · cases e
     · obtain ⟨os, g5, e5, e⟩ := bind_some e
       have d5 : g5.drop = false := by
-        rw [(KD.emit' _).keep _ _ _ e5, (kd_monoTryLoopH _ _ _ _).keep _ _ _ e4,
-          (kd_monoTryLoopH _ _ _ _).keep _ _ _ e3, KD.re'.keep _ _ _ e2, KD.re'.keep _ _ _ e1]
+        rw [((UpM.emit' _).up _ _ _ e5).drop, ((up_monoTryLoop _ _ _ _).up _ _ _ e4).drop,
+          ((up_monoTryLoop _ _ _ _).up _ _ _ e3).drop, (UpM.re'.up _ _ _ e2).drop, (UpM.re'.up _ _ _ e1).drop]
         exact hd
       exact ⟨_, emit_blk d5 e⟩
 
@@ -127,7 +127,7 @@ theorem monoTail_run {bO bP : Blob} {ned : Need} {sp : Nat} {g g' : Comp.Gen Map
   unfold monoTryCall at e3
   obtain ⟨R3, ⟨F3, K3⟩, ⟨hfit, -, -⟩, ho⟩ :=
     (hr_monoTryLoop (A := fun _ => False) _ ned _ _ g.bo).run _ o g3 R2 pre e3
-  have hre : ((g.emitted bO).emitted bP).re ≤ g3.re := (kum_monoTryLoop _ _ _ _ _ o g3 e3).1
+  have hre : ((g.emitted bO).emitted bP).re ≤ g3.re := ((up_monoTryLoop _ _ _ _).up _ o g3 e3).re
   have hcd : g3.cond = ((g.emitted bO).emitted bP).cond := (kc_monoTryLoopH _ _ _ _).keep _ _ _ e3
   have hwo := ((wo_monoTryLoop (W := fun _ => False) _ _ _ _).wo _ _ _ e3).2
   have hb3 : g.bo ≤ g3.bo := Nat.le_trans (show g.bo ≤ ((g.emitted bO).emitted bP).bo by omega) F3.bo
@@ -568,7 +568,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
       exact ⟨o, ee, rfl⟩
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hng⟩
-  · unfold runLC at e1
+  · unfold runLC runLCG runLCX at e1
     by_cases h0 : ax = 0
     · rw [if_pos h0] at e1
       obtain ⟨o, ee, rfl⟩ := bomb _ _ _ _ e1
@@ -617,7 +617,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
           let r ← re
           let o ← emit ⟨[], [Pole.imm k r], Termin.don r⟩
           pure (⟨ofSure Sure.bunt, jmp0 o⟩ : NextL S) : CM Map (NextL S)) s.g = some (x, g') := by
-        unfold runLC at e1; exact e1
+        unfold runLC runLCG runLCX at e1; exact e1
       obtain ⟨r, g1, er, e3⟩ := bind_some e2
       obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj ((re_apply s.g).symm.trans er))
       obtain ⟨o, g2, ee, e4⟩ := bind_some e3
@@ -629,7 +629,7 @@ theorem condFam_leaf (env : CallEnv) (sup : Option Nomm) (nm : Nomm) (goal : CGo
     | pick z t =>
       have e2 : (if k = A 0 then pure ⟨ofSure Sure.bunt, z⟩ else if k = A 1 then pure ⟨ofSure Sure.bunt, t⟩
           else bombL Option.none : CM Map (NextL S)) s.g = some (x, g') := by
-        unfold runLC at e1; exact e1
+        unfold runLC runLCG runLCX at e1; exact e1
       by_cases h0 : k = A 0
       · rw [if_pos h0] at e2
         obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)

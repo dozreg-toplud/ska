@@ -10,7 +10,7 @@ the patched `+coerce-lazy`, `sure-loop` with `.up`) at every input.  Here it is 
 
 * `np` (no block parameter is made): `+coerce-lazy` makes no label at all (`qs_coerceLazyLS`), and
   a quiet step keeps every per-block clause (`BTrip.quiet`);
-* `re` (`re` grows): every step is a lifted step that grows `re` (`RB`: `+sure-require-look`,
+* `re` (`re` grows): every step is a lifted step that grows `re` (`UpM`: `+sure-require-look`,
   `+kern-need`, `+add-ops`, the crash) or `+soft-ask`, which leaves `gen` as it is;
 * `req` (the req fact is kept): `+soft-ask` records a part of the node's target (`sure-loop`'s
   target or a part of it, or `fromPath` of one: the same registers), and the target's registers are
@@ -37,13 +37,9 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonS
 
 /-! ## `sure-loop` -/
 
-/-- The steps that grow `re` and `bo` have the laws of the need loops (track M31). -/
-theorem rb_quietSteps : QuietSteps (Map := Map) fun _ _ m => RB m :=
-  ⟨⟨fun a => rb_pure a, fun hm hf => rb_bind hm hf, kum_crashM⟩, rb_re, fun ops _ => rb_addOps _ ops⟩
-
 section Sure
 variable {I : GenSf Map → Prop} {T : Need → Prop}
-  (hlift : ∀ {α : Type} (m : CM Map α), RB (Map := Map) m → KCS I (liftS m))
+  (hlift : ∀ {α : Type} (m : CM Map α), UpM m → KCS I (liftS m))
   (hask : ∀ o src N, T N → KCS I (softAsk o src N : CMS Map Unit))
   (hsub : ∀ N, T N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → T a ∧ T b)
   (hpath : ∀ N a, T N → T (fromPath N a))
@@ -51,13 +47,13 @@ include hlift hask hsub hpath
 
 theorem kcsT_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) (ht : T tgt) :
     KCS I (sureNoneS o up tgt : CMS Map Unit) :=
-  as_sureNoneS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ rb_quietSteps hpath o up ht
+  as_sureNoneS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ up_quietSteps hpath o up ht
 
 /-- **`sure-loop` keeps an invariant** that lifted steps growing `re` keep and `+soft-ask` keeps at
 a need meeting `T`, from a target meeting `T`: `as_sureLoopS` at the guard `T` (track M31). -/
 theorem kcsT_sureLoopS (o : Nat) :
     ∀ (up : Option (Nat × Nat)) (ned tgt : Need), T tgt → KCS I (sureLoopS o up ned tgt : CMS Map Unit) :=
-  as_sureLoopS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ rb_quietSteps hsub hpath o
+  as_sureLoopS kcs_bindSteps ⟨KCS.get', KCS.withSoft', hask, KCS.softHead', fun {_ m} h => hlift m h⟩ up_quietSteps hsub hpath o
 
 end Sure
 
@@ -124,25 +120,25 @@ end
 
 /-- A lifted step that grows `re` keeps an invariant that only grows with `re`. -/
 theorem kcs_liftS_rb {I : GenSf Map → Prop} (hI : ∀ (g g' : Comp.Gen Map) (sm : Map SoftCall), g.re ≤ g'.re →
-    I ⟨g, sm⟩ → I ⟨g', sm⟩) {α : Type} (m : CM Map α) (hm : RB (Map := Map) m) : KCS I (liftS m) := by
+    I ⟨g, sm⟩ → I ⟨g', sm⟩) {α : Type} (m : CM Map α) (hm : UpM m) : KCS I (liftS m) := by
   constructor
   intro s x s' h hs
   unfold liftS at h
   obtain ⟨⟨a, g1⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
   cases e
-  exact hI s.g g1 s.soft (hm _ _ _ h1).1 hs
+  exact hI s.g g1 s.soft (hm.up _ _ _ h1).re hs
 
 /-- The looks of `+coerce-lazy` leave the state as it is. -/
-theorem rb_coerceLok (lok : S) (less : Cape) (ned : Need) :
-    RB (Map := Map) (fun g => (coerceLok lok less ned).map fun l => (l, g) : CM Map S) := rb_ofUp (UpM.liftO' _)
+theorem up_coerceLok (lok : S) (less : Cape) (ned : Need) :
+    UpM (fun g => (coerceLok lok less ned).map fun l => (l, g) : CM Map S) := (UpM.liftO' _)
 
 /-- **`re` grows** at every node of `+coerce-lazy`. -/
 theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
     KCS (fun s : GenSf Map => R ≤ s.g.re) (coerceLazyS ned o laz less : CMS Map Unit) := by
-  have hl : ∀ {α : Type} (m : CM Map α), RB (Map := Map) m → KCS (fun s : GenSf Map => R ≤ s.g.re) (liftS m) :=
+  have hl : ∀ {α : Type} (m : CM Map α), UpM m → KCS (fun s : GenSf Map => R ≤ s.g.re) (liftS m) :=
     fun m hm => kcs_liftS_rb (fun _ _ _ h1 h2 => Nat.le_trans h2 h1) m hm
   unfold coerceLazyS
-  refine KCS.bind' (hl _ (rb_coerceLok _ _ _)) fun _ => KCS.bind' (hl _ (kuc_sure _)) fun _ =>
+  refine KCS.bind' (hl _ (up_coerceLok _ _ _)) fun _ => KCS.bind' (hl _ (up_sureRequireLook _)) fun _ =>
     kcsT_sureLoopS (T := fun _ => True) hl (fun o src N _ => ⟨fun s x s' h hs => ?_⟩)
       (fun _ _ _ _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) _ _ _ _ trivial
   rw [softAsk_g h]; exact hs
@@ -150,7 +146,7 @@ theorem re_coerceLazyS (R : Nat) (ned : Need) (o : Nat) (laz : Sure S) (less : C
 /-- The req fact at a bound of `re`. -/
 def ReqAt (R : Nat) (s : GenSf Map) : Prop := R ≤ s.g.re ∧ SoftReqLt s.g s.soft
 
-theorem kcs_liftS_req (R : Nat) {α : Type} (m : CM Map α) (hm : RB (Map := Map) m) : KCS (ReqAt (Map := Map) R) (liftS m) :=
+theorem kcs_liftS_req (R : Nat) {α : Type} (m : CM Map α) (hm : UpM m) : KCS (ReqAt (Map := Map) R) (liftS m) :=
   kcs_liftS_rb (fun _ _ _ h1 h2 => ⟨Nat.le_trans h2.1 h1, softReqLt_up h2.2 h1⟩) m hm
 
 /-- **`+soft-ask` keeps the req fact** when the need it records has distinct registers below the

@@ -5,7 +5,9 @@ Gaps 14 (b)): runLC / runLCH and the helpers that hold a `copyL`
 with every copyL replaced by `copyK M`, the parameter M threaded through.
 Usage: copyk.py FORMALIZATION_DIR OUT; the text goes between the markers
 `-- BEGIN copyk.py` and `-- END copyk.py` of the check file."""
-import re, sys
+import re, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import runtext
 root = sys.argv[1]
 out = sys.argv[2]
 
@@ -29,8 +31,19 @@ src = {}
 src.update(defs('lemmas/Ska/CompLazyRun.lean', ['copyAll']))
 src.update(defs('lemmas/Ska/CompCall.lean', ['callL']))
 src.update(defs('lemmas/Ska/CompDirectM.lean', ['callDM', 'callLM']))
-src.update(defs('lemmas/Ska/CompRunLC.lean', ['sixNextForkC', 'sixNextSimpleC', 'sixNextLC', 'runLC']))
-src.update(defs('lemmas/Ska/CompRunLCH.lean', ['runLCH']))
+src.update(defs('lemmas/Ska/CompRunLC.lean', ['sixNextForkC', 'sixNextSimpleC', 'sixNextLC']))
+# the texts of runLCG and runLCHG: the one run `runLCX` at its two hint laws (runtext.py, track M52)
+src['runLCG'] = runtext.text('runLCG', root).rstrip('\n')
+src['runLCHG'] = runtext.text('runLCHG', root).rstrip('\n')
+# runLC and runLCH are abbrevs at a call law (track M48): their texts are the generic runs' at that law
+def atLaw(t, head, gen, law, inst):
+    t = head + t[t.index('\n  | '):]
+    assert t.count('call (%s sup p)' % gen) == 1
+    return t.replace('call (%s sup p)' % gen, '%s (%s sup p)' % (law, gen)).replace(gen + ' ', inst + ' ')
+src['runLC'] = atLaw(src.pop('runLCG'), 'def runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)',
+                     'runLCG env call', 'callL env', 'runLC env')
+src['runLCH'] = atLaw(src.pop('runLCHG'), 'def runLCH [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)',
+                      'runLCHG env snd mono call', 'callLM env mono', 'runLCH env snd mono')
 order = ['copyAll', 'callL', 'callDM', 'callLM', 'sixNextForkC', 'sixNextSimpleC', 'sixNextLC', 'runLC', 'runLCH']
 ren = order + ['copyL']
 def tr(t):

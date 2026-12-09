@@ -102,7 +102,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     obtain ⟨goal', g1, e1, f1⟩ := bind_some e
     have nxt : ∀ (laz : Lazy S) (th : Jmp) (Q : Nat → Place) (b : Nat) (ga : Gen Map), b ≤ ga.bo →
         (labsOf laz).Nodup → LabsLt laz b → PlacedL Q [] laz → (laz.fork ≠ [] → consShape (Nomm.cons p q) = true) →
@@ -164,7 +164,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
         (sureRun_hm ihq jq (fun h => by simp only [sixCount]; omega)) fa
   | Nomm.n0 ax, sup, hs, hc => by
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     split at e
     · exact bombL_post e
     · obtain ⟨nx, g1, e1, f1⟩ := bind_some e
@@ -185,7 +185,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
           exact Raw.fromL_lab (Q := fun n => n ∈ goalLabs goal) hL (fun e he => hl _ (List.mem_map_of_mem he)) e' he'
   | Nomm.n1 k, sup, hs, hc => by
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     cases goal with
     | done =>
       obtain ⟨r, ga, ea, fa⟩ := bind_some e
@@ -213,7 +213,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     simp only [shapeDeep, sixCold] at hs hc
     have ihp := runPL_runLC env p sup hs hc
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     have s3 : sixCount p ≠ 0 → sixCount (Nomm.n3 p) ≠ 0 := id
     cases goal with
     | next laz th =>
@@ -246,7 +246,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     simp only [shapeDeep, sixCold] at hs hc
     have ihp := runPL_runLC env p sup hs hc
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     have s4 : sixCount p ≠ 0 → sixCount (Nomm.n4 p) ≠ 0 := id
     cases goal with
     | done =>
@@ -288,7 +288,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have jp := runJO_runLC (S := S) (Map := Map) env p sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     obtain ⟨rp', ga, ea, fa⟩ := bind_some e
     obtain ⟨rq', gb, eb, fb⟩ := bind_some fa
     obtain ⟨o, gc, ec, fc⟩ := bind_some fb
@@ -323,7 +323,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     have jr := runJO_runLC (S := S) (Map := Map) env r sup
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     have hnm : sixCount (Nomm.n6 p q r) ≠ 0 := by simp [sixCount]
     cases goal with
     | next laz th =>
@@ -342,7 +342,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have ihq := runPL_runLC env q (some p) hs.1.2 hc.2
     have jq := runJO_runLC (S := S) (Map := Map) env q (some p)
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     obtain ⟨nx, g1, e1, f1⟩ := bind_some e
     have cq : goalRF goal = true → consShape q = true := fun h => by
       have := hcls h; simp only [consShape, Bool.and_eq_true] at this; exact this.2
@@ -370,7 +370,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have jv := runJO_runLC (S := S) (Map := Map) env v sup
     have jq := runJO_runLC (S := S) (Map := Map) env q sup
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     have hnr : goalRF goal = false := by
       cases h : goalRF goal
       · rfl
@@ -404,7 +404,7 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
     have sp : sixCount p ≠ 0 → sixCount (Nomm.n2 p q info) ≠ 0 := fun h => by simp only [sixCount]; omega
     have sq : sixCount q ≠ 0 → sixCount (Nomm.n2 p q info) ≠ 0 := fun h => by simp only [sixCount]; omega
     intro goal region P g g' nex hcls hG e
-    unfold runLC at e
+    unfold runLC runLCG runLCX at e
     have path : ∀ (b : Bell) (key : Option Noun) (bNed : NeedOrd) (g0 : Gen Map), g.bo ≤ g0.bo →
         callPathL env (runLC env sup p) (runLC env sup q) p q b key bNed goal region g0 = some (nex, g') →
         PostPL P g.bo goal (Nomm.n2 p q info) nex.laz := by
@@ -433,10 +433,10 @@ theorem runPL_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm),
           · rfl
           · exact absurd ⟨laz, th, h, hx⟩ hdrop) e
         exact path _ _ _ g (Nat.le_refl _) f
-  | Nomm.n11s _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
-  | Nomm.n11d _ _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
-  | Nomm.n12 _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
-  | Nomm.mean _ _ _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC at e; cases e
+  | Nomm.n11s _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC runLCG runLCX at e; cases e
+  | Nomm.n11d _ _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC runLCG runLCX at e; cases e
+  | Nomm.n12 _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC runLCG runLCX at e; cases e
+  | Nomm.mean _ _ _ _ _, sup, hs, hc => by intro goal region P g g' nex _ _ e; unfold runLC runLCG runLCX at e; cases e
 
 /-- **The run under `%done` has its labels apart** (`DirFragLabs`). -/
 theorem nodup_done {env : CallEnv} {nm : Nomm} (hs : shapeDeep nm = true)
