@@ -123,7 +123,7 @@ theorem KW.sub {B lo hi : Nat} {es es' : List (Nat × Lazy S)} (h : KW B lo hi e
 
 /-! ## The island of a fork entry -/
 
-/-- The island of a pending entry (as `Isl.ofFJ` and `Isl.grow` build it). -/
+/-- The island of a pending entry: the kids `k0`, `k1`, their join `bj`, the moved label `o2` and the `%brz` `i1`. -/
 abbrev PC (i1 k0 k1 bj o2 : Nat) (x : Nat) : Prop := (x = k0 ∨ x = k1 ∨ x = bj ∨ x = o2) ∨ x = i1
 
 /-! ## Kept paths (track C9d) -/

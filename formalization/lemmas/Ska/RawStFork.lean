@@ -1,4 +1,5 @@
 import lemmas.Ska.RawStRun
+import lemmas.Ska.ForkSpec
 import lemmas.Ska.CompForkNeed
 import lemmas.Ska.CompNestCoerce
 import lemmas.Ska.RawInvSix6Sect
@@ -9,12 +10,9 @@ import lemmas.Ska.RawInvSix6Sect
 The run invariant `RG` and the frame `Fr` (`RawStRun.lean`, track O6) through the arms of `%6`
 that fork a need:
 * **`JIn x R bl`**: every jump into `x` meets `R` (the label of the block that holds it, the
-  jump); `JIn.fr` (a frame keeps it at an old label outside `T`), `JIn.put`, `JIn.insertHop`.
-* **`Isl C bl bo`**: an island: labels below `bo`, closed under jumps (forward) and under
-  predecessors (backward).  `Isl.reach`: an island holding `o1` and `o2` and not `a` gives the
-  two reach premises of `rg_insertHop` (the one lemma "a closed set not containing `a`", proved
-  once and used at every fork entry).  It is kept by frames (`Isl.fr`), by puts off it
-  (`Isl.put`, `Isl.insertHop`) and grows by a put into it (`Isl.grow`).
+  jump); `JIn.fr` (a frame keeps it at an old label outside `T`), `JIn.put`.
+* **`rg_forkL`** (track M37): `+fork` keeps `RG`, from the exact spec of its loop
+  (`forkLoop_specX`, `Ska/ForkSpec.lean`) and the spec's rank (`RkR`, `RkH`), not by a walk.
 * **`rg_forkNeed`**, **`rg_forkSure`**: `+fork-need` keeps `RG`; the join `barg` (the old `bo`)
   hops to `o`, `o0` and `o1` hop to it with its arity, and only they do (`FJ`).
 -/
@@ -68,81 +66,6 @@ theorem EndAt.same {bl bl' : Map Blob} {x : Nat} {p : List Nat} {f : Termin} (h 
   obtain ⟨b', hb', p', f'⟩ := s.1 b hb
   exact ⟨b', hb', p'.trans hp, f'.trans hf⟩
 
-/-- **An island**: labels below `bo`, closed under jumps and under predecessors. -/
-structure Isl (C : Nat → Prop) (bl : Map Blob) (bo : Nat) : Prop where
-  lt : ∀ x, C x → x < bo
-  fwd : ∀ k b, C k → HoonMap.get bl k = some b → ∀ j ∈ finJumps b.fin, C j.there
-  bwd : ∀ x, C x → JIn x (fun k _ => C k) bl
-
-/-- **A set closed under jumps keeps every path that starts in it.** -/
-theorem jreach_fwd {bl : Map Blob} {C : Nat → Prop}
-    (hf : ∀ k b, C k → HoonMap.get bl k = some b → ∀ j ∈ finJumps b.fin, C j.there) {x y : Nat}
-    (h : JReach bl x y) : C x → C y := by
-  induction h with
-  | refl => exact id
-  | step e _ ih =>
-    intro hx
-    obtain ⟨b, hb, j, hj, rfl⟩ := e
-    exact ih (hf _ b hx hb j hj)
-
-/-- **A set closed under predecessors holds every path that ends in it.** -/
-theorem jreach_bwd {bl : Map Blob} {C : Nat → Prop} (hb : ∀ x, C x → JIn x (fun k _ => C k) bl) {x y : Nat}
-    (h : JReach bl x y) : C y → C x := by
-  induction h with
-  | refl => exact id
-  | step e _ ih =>
-    intro hy
-    obtain ⟨b, hb', j, hj, e'⟩ := e
-    exact hb _ (ih hy) _ b hb' j hj e'
-
-/-- **An island holding `o1` and `o2` and not `a`** gives the two reach premises of
-`rg_insertHop`: `o1` does not reach `a`, and `a`'s target does not reach `o2`. -/
-theorem Isl.reach {C : Nat → Prop} {bl : Map Blob} {bo : Nat} (I : Isl C bl bo) {a o1 o2 : Nat} (ha : ¬ C a)
-    (h1 : C o1) (h2 : C o2) :
-    ¬ JReach bl o1 a ∧ ∀ b t, HoonMap.get bl a = some b → b.fin = Termin.hop t → ¬ JReach bl t.there o2 :=
-  ⟨fun r => ha (jreach_fwd I.fwd r h1), fun b t hb hf r =>
-    ha (I.bwd _ (jreach_bwd I.bwd r h2) a b hb t (by rw [hf]; simp [finJumps]) rfl)⟩
-
-theorem Isl.fr {C : Nat → Prop} {T : Nat → Prop} {g g' : Comp.Gen Map} (I : Isl C g.blocks g.bo) (F : Fr T g g')
-    (hs : ∀ x, C x → SameAt x g.blocks g'.blocks) (hT : ∀ x, C x → ¬ T x) : Isl C g'.blocks g'.bo where
-  lt x hx := Nat.lt_of_lt_of_le (I.lt x hx) F.bo
-  fwd k b hk hb j hj := by
-    cases e : HoonMap.get g.blocks k with
-    | none => rw [(hs k hk).2 e] at hb; cases hb
-    | some b0 =>
-      obtain ⟨b', hb', -, hf⟩ := (hs k hk).1 b0 e
-      rw [hb] at hb'; cases hb'
-      exact I.fwd k b0 hk e j (hf ▸ hj)
-  bwd x hx := (I.bwd x hx).fr F (I.lt x hx) (hT x hx)
-
-theorem Isl.put {C : Nat → Prop} {bl : Map Blob} {bo bo' p : Nat} {b : Blob} (I : Isl C bl bo) (hbo : bo ≤ bo')
-    (hp : ¬ C p) (hj : ∀ j ∈ finJumps b.fin, ¬ C j.there) : Isl C (HoonMap.put bl p b) bo' where
-  lt x hx := Nat.lt_of_lt_of_le (I.lt x hx) hbo
-  fwd k c hk hc j hjm := by
-    rw [HoonMap.get_put] at hc
-    split at hc
-    · rename_i e; exact absurd (e ▸ hk) hp
-    · exact I.fwd k c hk hc j hjm
-  bwd x hx := (I.bwd x hx).put fun j hjm e => absurd (e ▸ hx) (hj j hjm)
-
-/-- **An island grows by a fresh label whose jumps go into it.** -/
-theorem Isl.grow {C : Nat → Prop} {bl : Map Blob} {bo bo' p : Nat} {b : Blob} (I : Isl C bl bo) (hbo : bo ≤ bo')
-    (hpl : p < bo') (hpn : JIn p (fun _ _ => False) bl) (hj : ∀ j ∈ finJumps b.fin, C j.there) :
-    Isl (fun x => C x ∨ x = p) (HoonMap.put bl p b) bo' where
-  lt x hx := hx.elim (fun h => Nat.lt_of_lt_of_le (I.lt x h) hbo) (fun e => e ▸ hpl)
-  fwd k c hk hc j hjm := by
-    rw [HoonMap.get_put] at hc
-    split at hc
-    · cases hc; exact Or.inl (hj j hjm)
-    · rename_i ne; exact Or.inl (I.fwd k c (hk.resolve_right ne) hc j hjm)
-  bwd x hx := fun k c hc j hjm e => by
-    rw [HoonMap.get_put] at hc
-    split at hc
-    · rename_i hk; exact Or.inr hk
-    · rcases hx with hx | rfl
-      · exact Or.inl (I.bwd x hx k c hc j hjm e)
-      · exact (hpn k c hc j hjm e).elim
-
 /-! ## The steps, raw -/
 
 /-- `+insert-hop`, unfolded. -/
@@ -163,33 +86,6 @@ theorem insertHop_eq {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (hd : g.dr
       obtain ⟨-, rfl⟩ := e
       exact ⟨b, t, hb, hf, Decidable.not_not.mp hp, rfl, hd.symm ▸ rfl, rfl⟩
   · cases e
-
-theorem Isl.insertHop {C : Nat → Prop} {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (I : Isl C g.blocks g.bo)
-    (hd : g.drop = false) (e : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) (ha : ¬ C a) (h1 : ¬ C o1)
-    (h2 : ¬ C o2) : Isl C g'.blocks g'.bo := by
-  obtain ⟨b, t, hb, hf, hp, hbo, -, hbl⟩ := insertHop_eq hd e
-  rw [hbl, hbo]
-  refine (I.put (Nat.le_refl _) h2 fun j hj hc => ha ?_).put (Nat.le_refl _) ha ?_
-  · exact I.bwd _ hc a b hb j hj rfl
-  · intro j hj
-    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-    subst hj; exact h1
-
-theorem JIn.insertHop {x : Nat} {R : Nat → Jmp → Prop} {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit}
-    (h : JIn x R g.blocks) (hd : g.drop = false) (e : (insertHop a o1 o2 : CM Map Unit) g = some (u, g'))
-    (hx : x ≠ o1) (hR : ∀ j, R a j → R o2 j) : JIn x R g'.blocks := by
-  obtain ⟨b, t, hb, hf, hp, hbo, -, hbl⟩ := insertHop_eq hd e
-  rw [hbl]
-  refine (h.put (b := ⟨[], b.body, b.fin⟩) fun j hj ex => hR j (h a b hb j hj ex)).put fun j hj ex => ?_
-  simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-  subst hj; exact absurd ex.symm hx
-
-theorem SameAt.insertHop {x : Nat} {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (hd : g.drop = false)
-    (e : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) (ha : x ≠ a) (h2 : x ≠ o2) :
-    SameAt x g.blocks g'.blocks := by
-  obtain ⟨b, t, hb, hf, hp, hbo, -, hbl⟩ := insertHop_eq hd e
-  rw [hbl]
-  exact (SameAt.put h2).trans (SameAt.put ha)
 
 theorem emir_eq {g g' : Comp.Gen Map} {o : Nat} {b : Blob} {u : Unit} (hd : g.drop = false)
     (e : (emir o b : CM Map Unit) g = some (u, g')) :
@@ -252,22 +148,6 @@ structure FJ (o o0 o1 barg : Nat) (g g' : Comp.Gen Map) : Prop where
   p0 : JIn o0 (fun _ _ => False) g'.blocks
   p1 : JIn o1 (fun _ _ => False) g'.blocks
   po : JIn o (fun _ _ => False) g.blocks → JIn o (fun k _ => k = barg) g'.blocks
-
-/-- `FJ` along a step that keeps the three blocks and whose frame keeps the jumps into them. -/
-theorem FJ.step {o o0 o1 barg : Nat} {T : Nat → Prop} {g g1 g2 : Comp.Gen Map} (J : FJ o o0 o1 barg g g1)
-    (F : Fr T g1 g2) (s0 : SameAt o0 g1.blocks g2.blocks) (s1 : SameAt o1 g1.blocks g2.blocks)
-    (sj : SameAt barg g1.blocks g2.blocks) (l0 : o0 < g1.bo) (l1 : o1 < g1.bo) (lo : o < g1.bo)
-    (tj : ¬ T barg) (t0 : ¬ T o0) (t1 : ¬ T o1) (to : JIn o (fun _ _ => False) g.blocks → ¬ T o) :
-    FJ o o0 o1 barg g g2 where
-  lo := J.lo
-  hi := Nat.lt_of_lt_of_le J.hi F.bo
-  b0 := by obtain ⟨a, h⟩ := J.b0; exact ⟨a, h.same s0⟩
-  b1 := by obtain ⟨a, h⟩ := J.b1; exact ⟨a, h.same s1⟩
-  bj := by obtain ⟨a, h⟩ := J.bj; exact ⟨a, h.same sj⟩
-  pj := J.pj.fr F J.hi tj
-  p0 := J.p0.fr F l0 t0
-  p1 := J.p1.fr F l1 t1
-  po := fun h => (J.po h).fr F lo (to h)
 
 /-- **`+fork-need`** keeps `RG`: the join is the old `bo`, its jumps go to `o`, the new blocks at
 `o0` and `o1` pass it as many arguments as it has parameters (`NCopy`). -/
@@ -382,20 +262,6 @@ theorem rg_forkSure {S : Type} [HoonSet S] {sur : Sure S} {o o0 o1 : Nat} {g g' 
 
 /-! ## `+fork`: the loop over forks and bonds -/
 
-/-- A step that keeps every label: `RG` and every frame. -/
-theorem fr_of_same {T : Nat → Prop} {g g' : Comp.Gen Map} (h : RG g) (hd : g'.drop = g.drop) (hbo : g.bo ≤ g'.bo)
-    (hs : ∀ y, SameAt y g.blocks g'.blocks) : RG g' ∧ Fr T g g' := by
-  have hf : ∀ k b', HoonMap.get g'.blocks k = some b' → ∃ b, HoonMap.get g.blocks k = some b ∧ b'.par = b.par ∧ b'.fin = b.fin :=
-    fun k b' hk => by
-      cases e : HoonMap.get g.blocks k with
-      | none => rw [(hs k).2 e] at hk; cases hk
-      | some b =>
-        obtain ⟨b'', h'', p, f⟩ := (hs k).1 b e
-        rw [hk] at h''; cases h''
-        exact ⟨b, rfl, p, f⟩
-  exact ⟨rg_of_fins h hd hbo hf, fr_of_fins h hd hbo (fun k b hb => by
-    obtain ⟨b', hb', p, -⟩ := (hs k).1 b hb; exact ⟨b', hb', p⟩) hf⟩
-
 theorem JIn.same {x : Nat} {R : Nat → Jmp → Prop} {bl bl' : Map Blob} (h : JIn x R bl) (hs : ∀ y, SameAt y bl bl') :
     JIn x R bl' := fun k b hb j hj e => by
   cases e' : HoonMap.get bl k with
@@ -404,43 +270,6 @@ theorem JIn.same {x : Nat} {R : Nat → Jmp → Prop} {bl bl' : Map Blob} (h : J
     obtain ⟨b1, h1, -, f1⟩ := (hs k).1 b0 e'
     rw [hb] at h1; cases h1
     exact h k b0 e' j (f1 ▸ hj) e
-
-theorem Isl.same {C : Nat → Prop} {bl bl' : Map Blob} {bo bo' : Nat} (I : Isl C bl bo) (hbo : bo ≤ bo')
-    (hs : ∀ y, SameAt y bl bl') : Isl C bl' bo' where
-  lt x hx := Nat.lt_of_lt_of_le (I.lt x hx) hbo
-  fwd k b hk hb j hj := by
-    cases e' : HoonMap.get bl k with
-    | none => rw [(hs k).2 e'] at hb; cases hb
-    | some b0 =>
-      obtain ⟨b1, h1, -, f1⟩ := (hs k).1 b0 e'
-      rw [hb] at h1; cases h1
-      exact I.fwd k b0 hk e' j (f1 ▸ hj)
-  bwd x hx := (I.bwd x hx).same hs
-
-/-- **The island of a fork entry before its `%brz`**: `o0`, `o1`, the join and `o` (reserved). -/
-theorem Isl.ofFJ {o o0 o1 barg : Nat} {g g' : Comp.Gen Map} (J : FJ o o0 o1 barg g g')
-    (hn : HoonMap.get g'.blocks o = Option.none) (hi : JIn o (fun _ _ => False) g.blocks)
-    (l0 : o0 < g'.bo) (l1 : o1 < g'.bo) (lo : o < g'.bo) :
-    Isl (fun x => x = o0 ∨ x = o1 ∨ x = barg ∨ x = o) g'.blocks g'.bo where
-  lt x hx := by rcases hx with rfl | rfl | rfl | rfl <;> first | assumption | exact J.hi
-  fwd k b hk hb j hj := by
-    rcases hk with rfl | rfl | rfl | rfl
-    · obtain ⟨a, b', hb', -, hf⟩ := J.b0
-      rw [hb] at hb'; cases hb'; rw [hf] at hj
-      simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact Or.inr (Or.inr (Or.inl rfl))
-    · obtain ⟨a, b', hb', -, hf⟩ := J.b1
-      rw [hb] at hb'; cases hb'; rw [hf] at hj
-      simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact Or.inr (Or.inr (Or.inl rfl))
-    · obtain ⟨a, b', hb', -, hf⟩ := J.bj
-      rw [hb] at hb'; cases hb'; rw [hf] at hj
-      simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact Or.inr (Or.inr (Or.inr rfl))
-    · rw [hn] at hb; cases hb
-  bwd x hx := by
-    rcases hx with rfl | rfl | rfl | rfl
-    · exact J.p0.mono fun _ _ f => f.elim
-    · exact J.p1.mono fun _ _ f => f.elim
-    · exact J.pj.mono fun k _ h => h.elim Or.inl fun h => Or.inr (Or.inl h)
-    · exact (J.po hi).mono fun k _ h => Or.inr (Or.inr (Or.inl h))
 
 variable {S : Type} [HoonSet S]
 
@@ -480,528 +309,22 @@ theorem labs_forkCons (oy on : Nat) (y n : Lazy S) (rest : List (ForkE S)) (x : 
       x = oy ∨ x ∈ Labs (entries y) ∨ x = on ∨ x ∈ Labs (entries n) ∨ x ∈ Labs (forkEntries rest) := by
   simp only [Labs, forkEntries, List.map_append, List.map_cons, List.mem_append, List.mem_cons, or_assoc]
 
-theorem labs_bondCons (ob : Nat) (lb : Lazy S) (rest : List (Nat × Lazy S)) (x : Nat) :
-    x ∈ Labs (bondEntries ((ob, lb) :: rest)) ↔ x = ob ∨ x ∈ Labs (entries lb) ∨ x ∈ Labs (bondEntries rest) := by
-  simp only [Labs, bondEntries, List.map_append, List.map_cons, List.mem_append, List.mem_cons, or_assoc]
 
-/-- The post of `+fork`'s loop on `l` (target `o`, kids `o0`, `o1`) from `g` to `g'`. -/
-structure LPost (l : Lazy S) (o o0 o1 : Nat) (g g' : Comp.Gen Map) (p : Lazy S × Lazy S) : Prop where
-  rg : RG g'
-  fr : Fr (fun t => t = o ∨ TE g (entries l) t) g g'
-  fj : ∃ barg, FJ o o0 o1 barg g g'
-  keep : Keep (fun x => x = o0 ∨ x = o1 ∨ x ∈ Labs (entries l)) g g'
-  ent : ∀ e, e ∈ Labs (entries p.1) ∨ e ∈ Labs (entries p.2) → g.bo ≤ e ∧ e < g'.bo
-
-/-- The post of `+fork`'s loop over a list of forks or bonds (entries `es`, results `es0`, `es1`). -/
-structure EPost (es es0 es1 : List (Nat × Lazy S)) (g g' : Comp.Gen Map) : Prop where
-  rg : RG g'
-  fr : Fr (TE g es) g g'
-  keep : Keep (fun x => x ∈ Labs es) g g'
-  ent : ∀ e, e ∈ Labs es0 ∨ e ∈ Labs es1 → g.bo ≤ e ∧ e < g'.bo
-
-theorem jfit0 {g : Comp.Gen Map} {x : Nat} (h1 : 1 ≤ x) (hl : x < g.bo)
-    (hp : ∀ b, HoonMap.get g.blocks x = some b → b.par = []) : JFit g (jmp0 x) :=
-  ⟨h1, hl, fun b hb => by rw [hp b hb]; rfl, fun _ => rfl⟩
 
 theorem jmp_hop {t j : Jmp} (h : j ∈ finJumps (Termin.hop t)) : j = t := by
   simpa [finJumps] using h
 
-theorem jmp_brz {r : Nat} {z o j : Jmp} (h : j ∈ finJumps (Termin.brz r z o)) : j = z ∨ j = o := by
-  simpa [finJumps] using h
+/-- `M a + x < M b + y` lexicographically, for `x < M`. -/
+theorem lex_lt {M a b x y : Nat} (h : a < b ∧ x < M ∨ a = b ∧ x < y) : M * a + x < M * b + y := by
+  rcases h with ⟨h, hx⟩ | ⟨rfl, h⟩
+  · have := Nat.mul_le_mul_left M (Nat.succ_le_of_lt h); rw [Nat.mul_succ] at this; omega
+  · omega
 
-theorem EndAt.hasPar {bl : Map Blob} {x : Nat} {p : List Nat} {f : Termin} (h : EndAt bl x p f) :
-    ∃ b, HoonMap.get bl x = some b ∧ b.par = p := by
-  obtain ⟨b, hb, hp, -⟩ := h; exact ⟨b, hb, hp⟩
-
-/-- The jumps into the reserved `o2` of a fork entry come from its join and pass nothing. -/
-theorem jin_join {o o0 o1 barg : Nat} {g g' : Comp.Gen Map} (J : FJ o o0 o1 barg g g')
-    (hi : JIn o (fun _ _ => False) g.blocks) : JIn o (fun k j => k = barg ∧ j.args = []) g'.blocks := by
-  intro k b hb j hj ex
-  have hk := J.po hi k b hb j hj ex
-  subst hk
-  obtain ⟨p, b', hb', -, hf⟩ := J.bj
-  rw [hb] at hb'; cases hb'
-  rw [hf] at hj
-  rw [jmp_hop hj]
-  exact ⟨rfl, rfl⟩
-
-section Fork
-variable (rc : Nat)
-
-set_option maxRecDepth 4096 in
-mutual
-/-- **`+fork`'s loop keeps `RG`** (and `FJ` at its kids and join, the blocks off its entries, the
-frame of the old targets of its entries; the entries it returns are new labels). -/
-theorem rg_forkLoop : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Comp.Gen Map) (p : Lazy S × Lazy S), RG g →
-    FPre o o0 o1 g → (∀ e, e ∈ Labs (entries l) → e < g.bo ∧ e ≠ o0 ∧ e ≠ o1) →
-    (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some (p, g') → LPost l o o0 o1 g g' p
-  | mk sur fk bd, o, o0, o1, g, g', p, h, P, E, e => by
-    have hd := h.drop
-    have pb0 := P.b0
-    have pb1 := P.b1
-    have ol : o < g.bo := P.jo.2.1
-    rw [forkLoop] at e
-    obtain ⟨⟨s0, s1⟩, gs, es, e⟩ := bind_some e
-    obtain ⟨Rs, Fs, Js, bos, ds, gets⟩ := rg_forkSure h P es
-    dsimp only at e
-    obtain ⟨⟨f0, f1⟩, g2, e2, e⟩ := bind_some e
-    dsimp only at e
-    obtain ⟨⟨b0, b1⟩, g3, e3, e⟩ := bind_some e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    have EF : ∀ x, x ∈ Labs (forkEntries fk) → x ∈ Labs (entries (mk sur fk bd)) :=
-      fun x hx => (labs_entries sur fk bd x).2 (Or.inr hx)
-    have EB : ∀ x, x ∈ Labs (bondEntries bd) → x ∈ Labs (entries (mk sur fk bd)) :=
-      fun x hx => (labs_entries sur fk bd x).2 (Or.inl hx)
-    have F2P := rg_forkForks fk gs g2 _ Rs (fun x hx => by have := (E x (EF x hx)).1; omega) e2
-    have bo2 := F2P.fr.bo
-    have F3P := rg_forkBonds bd g2 g3 _ F2P.rg (fun x hx => by have := (E x (EB x hx)).1; omega) e3
-    have bo3 := F3P.fr.bo
-    have nE : ∀ x, x ∈ Labs (entries (mk sur fk bd)) → ¬ (g.bo ≤ x) := fun x hx => by have := (E x hx).1; omega
-    -- the frame
-    have Fs' : Fr (fun t => (t = o ∨ TE g (entries (mk sur fk bd)) t) ∨ g.bo ≤ t) g gs :=
-      Fs.mono fun t ht => ht.elim (fun h => Or.inl (Or.inl h)) Or.inr
-    have F2' := Fr.te Fs' (fun t ht => Or.inl (Or.inr ht)) (fun e h => Or.inl (EF e h)) (fun t ht => Or.inr ht) F2P.fr (fun t ht => Or.inr ht)
-    have F3' := Fr.te (Fs'.trans F2') (fun t ht => Or.inl (Or.inr ht)) (fun e h => Or.inl (EB e h)) (fun t ht => Or.inr ht) F3P.fr
-      (fun t ht => Or.inr ht)
-    -- `FJ` along the forks and the bonds
-    have stepJ : ∀ (es' : List (Nat × Lazy S)) (g1 g2 : Comp.Gen Map),
-        (∀ x, x ∈ Labs es' → x ∈ Labs (entries (mk sur fk bd))) → FJ o o0 o1 g.bo g g1 → g.bo < g1.bo →
-        Fr (TE g1 es') g1 g2 → Keep (fun x => x ∈ Labs es') g1 g2 → FJ o o0 o1 g.bo g g2 := by
-      intro es' g1 g2 hs J hb F K
-      refine J.step F (K o0 (by omega) fun hx => (E o0 (hs o0 hx)).2.1 rfl)
-        (K o1 (by omega) fun hx => (E o1 (hs o1 hx)).2.2 rfl) (K g.bo hb fun hx => nE _ (hs _ hx) (Nat.le_refl _))
-        (by omega) (by omega) (by omega) ?_ ?_ ?_ ?_
-      · intro ht
-        obtain ⟨e, he, j, hj⟩ := ht.jin J.pj
-        rcases hj with rfl | rfl
-        · exact (E _ (hs _ he)).2.1 rfl
-        · exact (E _ (hs _ he)).2.2 rfl
-      · intro ht; obtain ⟨e, he, j, f⟩ := ht.jin J.p0; exact f
-      · intro ht; obtain ⟨e, he, j, f⟩ := ht.jin J.p1; exact f
-      · intro hi ht
-        obtain ⟨e, he, j, hj⟩ := ht.jin (J.po hi)
-        exact nE e (hs e he) (by omega)
-    have J2 := stepJ _ gs g2 EF Js (by omega) F2P.fr F2P.keep
-    have J3 := stepJ _ g2 g3 EB J2 (by omega) F3P.fr F3P.keep
-    refine ⟨F3P.rg, Fr.cut ((Fs'.trans F2').trans F3'), ⟨g.bo, J3⟩, fun x hx hA => ?_, fun x hx => ?_⟩
-    · have h0 : x ≠ o0 := fun e => hA (Or.inl e)
-      have h1 : x ≠ o1 := fun e => hA (Or.inr (Or.inl e))
-      have hE : x ∉ Labs (entries (mk sur fk bd)) := fun e => hA (Or.inr (Or.inr e))
-      exact (SameAt.of_eq (gets x h0 h1 (by omega))).trans
-        ((F2P.keep x (by omega) fun h => hE (EF x h)).trans (F3P.keep x (by omega) fun h => hE (EB x h)))
-    · dsimp only at hx
-      rw [labs_entries, labs_entries] at hx
-      rcases hx with (hx | hx) | (hx | hx)
-      · have := F3P.ent x (Or.inl hx); omega
-      · have := F2P.ent x (Or.inl hx); omega
-      · have := F3P.ent x (Or.inr hx); omega
-      · have := F2P.ent x (Or.inr hx); omega
-
-/-- **`+fork`'s loop over the forks**: each entry gets a `%brz` on a proxy of `rc` to two kids
-joining at a reserved label, and `+insert-hop` moves its end there. -/
-theorem rg_forkForks : ∀ (fk : List (ForkE S)) (g g' : Comp.Gen Map) (p : List (ForkE S) × List (ForkE S)), RG g →
-    (∀ e, e ∈ Labs (forkEntries fk) → e < g.bo) →
-    (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S))) g = some (p, g') →
-    EPost (forkEntries fk) (forkEntries p.1) (forkEntries p.2) g g'
-  | [], g, g', p, h, E, e => by
-    rw [forkForks] at e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨h, Fr.refl _ _, fun x _ _ => SameAt.refl _ _, fun x hx => by simp [forkEntries, Labs] at hx⟩
-  | ((oy, y), (on, n)) :: rest, g, g', p, h, E, e => by
-    have hd := h.drop
-    have hb1 := h.rk.1
-    have EL := labs_forkCons oy on y n rest
-    have Eoy : oy < g.bo := E oy ((EL oy).2 (Or.inl rfl))
-    have Eon : on < g.bo := E on ((EL on).2 (Or.inr (Or.inr (Or.inl rfl))))
-    have Ey : ∀ x, x ∈ Labs (entries y) → x < g.bo := fun x hx => E x ((EL x).2 (Or.inr (Or.inl hx)))
-    have En : ∀ x, x ∈ Labs (entries n) → x < g.bo := fun x hx =>
-      E x ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inl hx)))))
-    have Er : ∀ x, x ∈ Labs (forkEntries rest) → x < g.bo := fun x hx =>
-      E x ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inr hx)))))
-    let TI : Nat → Prop := fun t => TE g (forkEntries (((oy, y), (on, n)) :: rest)) t ∨ g.bo ≤ t
-    have hTI : ∀ t, g.bo ≤ t → TI t := fun t ht => Or.inr ht
-    rw [forkForks] at e
-    -- six `+oo`
-    obtain ⟨a1, g1, e1, e⟩ := bind_some e
-    obtain ⟨R1, -, rfl, bo1, bl1, d1⟩ := rg_oo (T := TI) h e1
-    obtain ⟨a2, g2, e2, e⟩ := bind_some e
-    obtain ⟨R2, -, rfl, bo2, bl2, d2⟩ := rg_oo (T := TI) R1 e2
-    obtain ⟨a3, g3, e3, e⟩ := bind_some e
-    obtain ⟨R3, -, rfl, bo3, bl3, d3⟩ := rg_oo (T := TI) R2 e3
-    obtain ⟨a4, g4, e4, e⟩ := bind_some e
-    obtain ⟨R4, -, rfl, bo4, bl4, d4⟩ := rg_oo (T := TI) R3 e4
-    obtain ⟨a5, g5, e5, e⟩ := bind_some e
-    obtain ⟨R5, -, rfl, bo5, bl5, d5⟩ := rg_oo (T := TI) R4 e5
-    obtain ⟨a6, g6, e6, e⟩ := bind_some e
-    obtain ⟨R6, -, rfl, bo6, bl6, d6⟩ := rg_oo (T := TI) R5 e6
-    -- two `+copy-tag`
-    obtain ⟨u7, g7, e7, e⟩ := bind_some e
-    obtain ⟨R7, -, bo7, S7⟩ := rg_qm (T := TI) (QM.copyTag' _ _) R6 e7
-    obtain ⟨u8, g8, e8, e⟩ := bind_some e
-    obtain ⟨R8, -, bo8, S8⟩ := rg_qm (T := TI) (QM.copyTag' _ _) R7 e8
-    have B6 : g6.blocks = g.blocks := by rw [bl6, bl5, bl4, bl3, bl2, bl1]
-    have S08 : ∀ x, SameAt x g.blocks g8.blocks := fun x => by rw [← B6]; exact (S7 x).trans (S8 x)
-    have d8 : g8.drop = g.drop := R8.drop.trans hd.symm
-    have FA8 : Fr TI g g8 := (fr_of_same h d8 (by omega) S08).2
-    have n8 : ∀ x, g.bo ≤ x → HoonMap.get g8.blocks x = Option.none := fun x hx => (S08 x).2 (h.none hx)
-    have i8 : ∀ x (R : Nat → Jmp → Prop), g.bo ≤ x → JIn x R g8.blocks := fun x R hx => (jin_fresh h hx R).same S08
-    -- the yes kid
-    obtain ⟨⟨ly0, ly1⟩, g9, e9, e⟩ := bind_some e
-    dsimp only at e
-    have PY : FPre g4.bo g.bo g1.bo g8 :=
-      ⟨by omega, by omega, n8 _ (by omega), i8 _ _ (by omega), by omega, by omega, n8 _ (by omega), i8 _ _ (by omega),
-        by omega, jfit0 (by omega) (by omega) (fun b hb => by rw [n8 _ (by omega)] at hb; cases hb), by omega, by omega⟩
-    have LY := rg_forkLoop y g4.bo g.bo g1.bo g8 g9 (ly0, ly1) R8 PY
-      (fun x hx => by have := Ey x hx; omega) e9
-    obtain ⟨bY, JY⟩ := LY.fj
-    have bo9 := LY.fr.bo
-    have lY := JY.lo
-    have hY := JY.hi
-    have FA9 : Fr TI g g9 := FA8.trans (Fr.te FA8 (fun t ht => Or.inl ht) (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inl hx))))
-      hTI LY.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
-    have notY : ∀ x, g.bo ≤ x → x < g8.bo → x ≠ g.bo → x ≠ g1.bo → SameAt x g8.blocks g9.blocks := fun x h1 h2 h3 h4 =>
-      LY.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := Ey x hA; omega
-    have tY : ∀ x, g.bo ≤ x → x < g8.bo → x ≠ g4.bo → JIn x (fun _ _ => False) g9.blocks := fun x h1 h2 h3 =>
-      (i8 x _ h1).fr LY.fr h2 fun ht => ht.elim h3 fun ht => by obtain ⟨e, -, j, f⟩ := ht.jin (i8 x _ h1); exact f
-    -- the no kid
-    obtain ⟨⟨ln0, ln1⟩, g10, e10, e⟩ := bind_some e
-    dsimp only at e
-    have n9 : ∀ x, g.bo ≤ x → x < g8.bo → x ≠ g.bo → x ≠ g1.bo → HoonMap.get g9.blocks x = Option.none :=
-      fun x h1 h2 h3 h4 => (notY x h1 h2 h3 h4).2 (n8 x h1)
-    have PN : FPre g5.bo g2.bo g3.bo g9 :=
-      ⟨by omega, by omega, n9 _ (by omega) (by omega) (by omega) (by omega), tY _ (by omega) (by omega) (by omega),
-        by omega, by omega, n9 _ (by omega) (by omega) (by omega) (by omega), tY _ (by omega) (by omega) (by omega),
-        by omega, (jfit0 (g := g8) (by omega) (by omega) (fun b hb => by rw [n8 _ (by omega)] at hb; cases hb)).fr LY.fr,
-        by omega, by omega⟩
-    have LN := rg_forkLoop n g5.bo g2.bo g3.bo g9 g10 (ln0, ln1) LY.rg PN
-      (fun x hx => by have := En x hx; omega) e10
-    obtain ⟨bN, JN⟩ := LN.fj
-    have bo10 := LN.fr.bo
-    have lN := JN.lo
-    have hN := JN.hi
-    have FA10 : Fr TI g g10 := FA9.trans (Fr.te FA9 (fun t ht => Or.inl ht)
-      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inl hx)))))) hTI LN.fr
-      (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
-    have notN : ∀ x, g.bo ≤ x → x < g9.bo → x ≠ g2.bo → x ≠ g3.bo → SameAt x g9.blocks g10.blocks :=
-      fun x h1 h2 h3 h4 => LN.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := En x hA; omega
-    -- the two proxies
-    obtain ⟨py, g11, e11, e⟩ := bind_some e
-    obtain ⟨R11, F11, bo11, S11⟩ := rg_qm (T := TI) (QM.proxy' _ _) LN.rg e11
-    obtain ⟨pn, g12, e12, e⟩ := bind_some e
-    obtain ⟨R12, F12, bo12, S12⟩ := rg_qm (T := TI) (QM.proxy' _ _) R11 e12
-    have S1012 : ∀ x, SameAt x g10.blocks g12.blocks := fun x => (S11 x).trans (S12 x)
-    -- the blocks of the kids at `g12`
-    have ky0 : ∃ args, EndAt g12.blocks g.bo [] (Termin.hop ⟨args, bY⟩) := by
-      obtain ⟨a, ha⟩ := JY.b0; exact ⟨a, (ha.same (notN _ (by omega) (by omega) (by omega) (by omega))).same (S1012 _)⟩
-    have ky1 : ∃ args, EndAt g12.blocks g1.bo [] (Termin.hop ⟨args, bY⟩) := by
-      obtain ⟨a, ha⟩ := JY.b1; exact ⟨a, (ha.same (notN _ (by omega) (by omega) (by omega) (by omega))).same (S1012 _)⟩
-    have kn0 : ∃ args, EndAt g12.blocks g2.bo [] (Termin.hop ⟨args, bN⟩) := by
-      obtain ⟨a, ha⟩ := JN.b0; exact ⟨a, ha.same (S1012 _)⟩
-    have kn1 : ∃ args, EndAt g12.blocks g3.bo [] (Termin.hop ⟨args, bN⟩) := by
-      obtain ⟨a, ha⟩ := JN.b1; exact ⟨a, ha.same (S1012 _)⟩
-    have jk : ∀ x, (∃ args p f, EndAt g12.blocks x p f ∧ p = [] ∧ f = Termin.hop ⟨args, x⟩ ∨ False) → True := fun _ _ => trivial
-    have jfk : ∀ x a t, EndAt g12.blocks x [] (Termin.hop ⟨a, t⟩) → JFit g12 (jmp0 x) := fun x a t ha => by
-      obtain ⟨b, hb, hp, -⟩ := ha; exact jfit_of_get R12 hb (by rw [hp]; rfl)
-    -- the two `%brz`
-    obtain ⟨oi1y, g13, e13, e⟩ := bind_some e
-    rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e13
-    obtain ⟨rfl, hg13⟩ := e13
-    obtain ⟨R13, F13, bl13, bo13, d13⟩ := rg_emitS (T := TI) (b := ⟨[], [], Termin.brz py (jmp0 g.bo) (jmp0 g1.bo)⟩) R12
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · obtain ⟨a, ha⟩ := ky0; exact jfk _ _ _ ha
-        · obtain ⟨a, ha⟩ := ky1; exact jfk _ _ _ ha)
-      (fun j hj => by rcases jmp_brz hj with rfl | rfl <;> exact hTI _ (by (try simp only [jmp0]); omega))
-      (fun _ j hj => by rcases jmp_brz hj with rfl | rfl <;> rfl)
-    rw [hg13] at R13 F13 bl13 bo13 d13
-    obtain ⟨oi1n, g14, e14, e⟩ := bind_some e
-    rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e14
-    obtain ⟨rfl, hg14⟩ := e14
-    have S1213 : ∀ x, x ≠ g12.bo → SameAt x g12.blocks g13.blocks := fun x hx => by rw [bl13]; exact SameAt.put hx
-    obtain ⟨R14, F14, bl14, bo14, d14⟩ := rg_emitS (T := TI) (b := ⟨[], [], Termin.brz pn (jmp0 g2.bo) (jmp0 g3.bo)⟩) R13
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · obtain ⟨a, ha⟩ := kn0; exact (jfk _ _ _ ha).fr F13
-        · obtain ⟨a, ha⟩ := kn1; exact (jfk _ _ _ ha).fr F13)
-      (fun j hj => by rcases jmp_brz hj with rfl | rfl <;> exact hTI _ (by (try simp only [jmp0]); omega))
-      (fun _ j hj => by rcases jmp_brz hj with rfl | rfl <;> rfl)
-    rw [hg14] at R14 F14 bl14 bo14 d14
-    have S1314 : ∀ x, x ≠ g13.bo → SameAt x g13.blocks g14.blocks := fun x hx => by rw [bl14]; exact SameAt.put hx
-    have FA14 : Fr TI g g14 := ((FA10.trans F11).trans F12).trans (F13.trans F14)
-    have dd14 : g14.drop = false := R14.drop
-    -- the yes island
-    have IY9 := Isl.ofFJ JY (n9 _ (by omega) (by omega) (by omega) (by omega)) (i8 _ _ (by omega))
-      (by omega) (by omega) (by omega)
-    have cY : ∀ x, (x = g.bo ∨ x = g1.bo ∨ x = bY ∨ x = g4.bo) → g.bo ≤ x ∧ x ≠ g2.bo ∧ x ≠ g3.bo ∧ x ≠ g5.bo := by
-      intro x hx; rcases hx with rfl | rfl | rfl | rfl <;> omega
-    have IY10 := IY9.fr LN.fr (fun x hx => notN x (cY x hx).1 (IY9.lt x hx) (cY x hx).2.1 (cY x hx).2.2.1)
-      (fun x hx ht => ht.elim (cY x hx).2.2.2 fun ht => by
-        obtain ⟨e, he, j, hj⟩ := ht.jin (IY9.bwd x hx)
-        have := En e he; have := (cY e hj).1; omega)
-    have IY13 := (IY10.same (bo' := g12.bo) (by omega) S1012).grow (bo' := g13.bo) (p := g12.bo)
-      (b := ⟨[], [], Termin.brz py (jmp0 g.bo) (jmp0 g1.bo)⟩)
-      (by omega) (by omega) (jin_fresh R12 (Nat.le_refl _) _)
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl))
-    rw [← bl13] at IY13
-    have IY14 := IY13.put (bl := g13.blocks) (bo' := g14.bo) (p := g13.bo)
-      (b := ⟨[], [], Termin.brz pn (jmp0 g2.bo) (jmp0 g3.bo)⟩) (by omega)
-      (fun hx => by have := IY13.lt _ hx; omega)
-      (fun j hj hx => by
-        rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at hx); rcases hx with (hx | hx | hx | hx) | hx <;> omega))
-    rw [← bl14] at IY14
-    -- the no island
-    have IN10 := Isl.ofFJ JN ((notN _ (by omega) (by omega) (by omega) (by omega)).2
-        (n9 _ (by omega) (by omega) (by omega) (by omega))) (tY _ (by omega) (by omega) (by omega))
-      (by omega) (by omega) (by omega)
-    have IN13 := (IN10.same (bo' := g12.bo) (by omega) S1012).put (bo' := g13.bo) (p := g12.bo)
-      (b := ⟨[], [], Termin.brz py (jmp0 g.bo) (jmp0 g1.bo)⟩) (by omega)
-      (fun hx => by rcases hx with hx | hx | hx | hx <;> omega)
-      (fun j hj hx => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at hx); rcases hx with hx | hx | hx | hx <;> omega))
-    rw [← bl13] at IN13
-    have IN14 := IN13.grow (bo' := g14.bo) (p := g13.bo) (b := ⟨[], [], Termin.brz pn (jmp0 g2.bo) (jmp0 g3.bo)⟩)
-      (by omega) (by omega) (jin_fresh R13 (Nat.le_refl _) _)
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl))
-    rw [← bl14] at IN14
-    -- the jumps into the reserved labels
-    have JY14 : JIn g4.bo (fun k j => k = bY ∧ j.args = []) g14.blocks := by
-      have J9 := jin_join JY (i8 _ _ (by omega))
-      have J10 := J9.fr LN.fr (by omega) fun ht => ht.elim (by omega) fun ht => by
-        obtain ⟨e, he, j, hj, -⟩ := ht.jin J9; have := En e he; omega
-      have J12 := J10.same S1012
-      rw [bl14, bl13]
-      exact (J12.put fun j hj ex => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at ex); omega)).put
-        fun j hj ex => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at ex); omega)
-    have JN14 : JIn g5.bo (fun k j => k = bN ∧ j.args = []) g14.blocks := by
-      have J10 := jin_join JN (tY _ (by omega) (by omega) (by omega))
-      have J12 := J10.same S1012
-      rw [bl14, bl13]
-      exact (J12.put fun j hj ex => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at ex); omega)).put
-        fun j hj ex => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at ex); omega)
-    have nY14 : HoonMap.get g14.blocks g4.bo = Option.none :=
-      (S1314 _ (by omega)).2 ((S1213 _ (by omega)).2 ((S1012 _).2
-        ((notN _ (by omega) (by omega) (by omega) (by omega)).2 (n9 _ (by omega) (by omega) (by omega) (by omega)))))
-    have nN14 : HoonMap.get g14.blocks g5.bo = Option.none :=
-      (S1314 _ (by omega)).2 ((S1213 _ (by omega)).2 ((S1012 _).2
-        ((notN _ (by omega) (by omega) (by omega) (by omega)).2 (n9 _ (by omega) (by omega) (by omega) (by omega)))))
-    -- the old target of an entry is in `TI`
-    have tOld : ∀ (gk : Comp.Gen Map) (a : Nat), Fr TI g gk → a ∈ Labs (forkEntries (((oy, y), (on, n)) :: rest)) →
-        ∀ b t, HoonMap.get gk.blocks a = some b → b.fin = Termin.hop t → TI t.there := by
-      intro gk a F ha b t hb hf
-      by_cases hl : t.there < g.bo
-      · rcases F.pred a b hb t (by rw [hf]; simp [finJumps]) hl with x | ⟨b0, hb0, hj0⟩
-        · exact x
-        · exact Or.inl ⟨a, ha, b0, hb0, t, hj0, rfl⟩
-      · exact Or.inr (Nat.not_lt.mp hl)
-    -- `+insert-hop` at the yes entry
-    obtain ⟨u15, g15, e15, e⟩ := bind_some e
-    have rY := IY14.reach (a := oy) (o1 := g12.bo) (o2 := g4.bo) (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-      (Or.inr rfl) (Or.inl (Or.inr (Or.inr (Or.inr rfl))))
-    obtain ⟨R15, F15⟩ := rg_insertHop (T := TI) R14 e15 (by omega)
-      ⟨_, by rw [bl14, HoonMap.get_put, if_neg (by omega), bl13, HoonMap.get_put, if_pos rfl], rfl⟩
-      (by omega) (by omega) nY14 (fun k c j hc hj ex => (JY14 k c hc j hj ex).2) rY.1
-      (fun b t hb hf => ⟨rY.2 b t hb hf, tOld g14 oy FA14 ((EL oy).2 (Or.inl rfl)) b t hb hf⟩) (hTI _ (by omega))
-    have bo15 := F15.bo
-    -- `+insert-hop` at the no entry
-    obtain ⟨u16, g16, e16, e⟩ := bind_some e
-    have IN15 := IN14.insertHop dd14 e15 (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-      (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-      (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-    have rN := IN15.reach (a := on) (o1 := g13.bo) (o2 := g5.bo) (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-      (Or.inr rfl) (Or.inl (Or.inr (Or.inr (Or.inr rfl))))
-    have FA15 : Fr TI g g15 := FA14.trans F15
-    obtain ⟨b14, hb14⟩ : ∃ b, HoonMap.get g14.blocks g13.bo = some b ∧ b.par = [] :=
-      ⟨_, by rw [bl14, HoonMap.get_put, if_pos rfl], rfl⟩
-    obtain ⟨R16, F16⟩ := rg_insertHop (T := TI) R15 e16 (by omega)
-      (EndAt.hasPar (EndAt.same ⟨b14, hb14.1, hb14.2, rfl⟩ (SameAt.insertHop dd14 e15 (by omega) (by omega))))
-      (by omega) (by omega) ((SameAt.insertHop dd14 e15 (by omega) (by omega)).2 nN14)
-      (fun k c j hc hj ex => ((JN14.insertHop dd14 e15 (by omega) fun j h => absurd h.1 (by omega)) k c hc j hj ex).2)
-      rN.1 (fun b t hb hf => ⟨rN.2 b t hb hf, tOld g15 on FA15 ((EL on).2 (Or.inr (Or.inr (Or.inl rfl)))) b t hb hf⟩)
-      (hTI _ (by omega))
-    have bo16 := F16.bo
-    have FA16 : Fr TI g g16 := FA15.trans F16
-    have dd15 : g15.drop = false := R15.drop
-    -- the rest
-    obtain ⟨⟨r0, r1⟩, g17, e17, e⟩ := bind_some e
-    dsimp only at e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    have ER := rg_forkForks rest g16 g17 (r0, r1) R16 (fun x hx => by have := Er x hx; omega) e17
-    have bo17 := ER.fr.bo
-    have FA17 : Fr TI g g17 := FA16.trans (Fr.te FA16 (fun t ht => Or.inl ht)
-      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr (Or.inr (Or.inr hx)))))) hTI ER.fr (fun t ht => Or.inr ht))
-    refine ⟨ER.rg, Fr.cut FA17, fun x hx hA => ?_, fun x hx => ?_⟩
-    · have nx := fun e => hA ((EL x).2 e)
-      have n1 : x ≠ oy := fun e => nx (Or.inl e)
-      have n2 : x ≠ on := fun e => nx (Or.inr (Or.inr (Or.inl e)))
-      have n3 : x ∉ Labs (entries y) := fun e => nx (Or.inr (Or.inl e))
-      have n4 : x ∉ Labs (entries n) := fun e => nx (Or.inr (Or.inr (Or.inr (Or.inl e))))
-      have n5 : x ∉ Labs (forkEntries rest) := fun e => nx (Or.inr (Or.inr (Or.inr (Or.inr e))))
-      exact (S08 x).trans <| (LY.keep x (by omega) fun hA => by rcases hA with h | h | h <;> first | omega | exact n3 h).trans <|
-        (LN.keep x (by omega) fun hA => by rcases hA with h | h | h <;> first | omega | exact n4 h).trans <|
-        (S1012 x).trans <| (S1213 x (by omega)).trans <| (S1314 x (by omega)).trans <|
-        (SameAt.insertHop dd14 e15 n1 (by omega)).trans <| (SameAt.insertHop dd15 e16 n2 (by omega)).trans <|
-        ER.keep x (by omega) n5
-    · simp only [labs_forkCons] at hx
-      rcases hx with (rfl | hx | rfl | hx | hx) | (rfl | hx | rfl | hx | hx)
-      all_goals first
-        | omega
-        | (have := LY.ent x (Or.inl hx); omega)
-        | (have := LY.ent x (Or.inr hx); omega)
-        | (have := LN.ent x (Or.inl hx); omega)
-        | (have := LN.ent x (Or.inr hx); omega)
-        | (have := ER.ent x (Or.inl hx); omega)
-        | (have := ER.ent x (Or.inr hx); omega)
-
-/-- **`+fork`'s loop over the bonds**: the same with one kid pair per entry. -/
-theorem rg_forkBonds : ∀ (bd : List (Nat × Lazy S)) (g g' : Comp.Gen Map) (p : List (Nat × Lazy S) × List (Nat × Lazy S)),
-    RG g → (∀ e, e ∈ Labs (bondEntries bd) → e < g.bo) →
-    (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g = some (p, g') →
-    EPost (bondEntries bd) (bondEntries p.1) (bondEntries p.2) g g'
-  | [], g, g', p, h, E, e => by
-    rw [forkBonds] at e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨h, Fr.refl _ _, fun x _ _ => SameAt.refl _ _, fun x hx => by simp [bondEntries, Labs] at hx⟩
-  | (ob, lb) :: rest, g, g', p, h, E, e => by
-    have hd := h.drop
-    have hb1 := h.rk.1
-    have EL := labs_bondCons ob lb rest
-    have Eob : ob < g.bo := E ob ((EL ob).2 (Or.inl rfl))
-    have El : ∀ x, x ∈ Labs (entries lb) → x < g.bo := fun x hx => E x ((EL x).2 (Or.inr (Or.inl hx)))
-    have Er : ∀ x, x ∈ Labs (bondEntries rest) → x < g.bo := fun x hx => E x ((EL x).2 (Or.inr (Or.inr hx)))
-    let TI : Nat → Prop := fun t => TE g (bondEntries ((ob, lb) :: rest)) t ∨ g.bo ≤ t
-    have hTI : ∀ t, g.bo ≤ t → TI t := fun t ht => Or.inr ht
-    rw [forkBonds] at e
-    -- three `+oo`
-    obtain ⟨a1, g1, e1, e⟩ := bind_some e
-    obtain ⟨R1, -, rfl, bo1, bl1, d1⟩ := rg_oo (T := TI) h e1
-    obtain ⟨a2, g2, e2, e⟩ := bind_some e
-    obtain ⟨R2, -, rfl, bo2, bl2, d2⟩ := rg_oo (T := TI) R1 e2
-    obtain ⟨a3, g3, e3, e⟩ := bind_some e
-    obtain ⟨R3, -, rfl, bo3, bl3, d3⟩ := rg_oo (T := TI) R2 e3
-    -- `+copy-tag`
-    obtain ⟨u4, g4, e4, e⟩ := bind_some e
-    obtain ⟨R4, -, bo4, S4⟩ := rg_qm (T := TI) (QM.copyTag' _ _) R3 e4
-    have B3 : g3.blocks = g.blocks := by rw [bl3, bl2, bl1]
-    have S04 : ∀ x, SameAt x g.blocks g4.blocks := fun x => by rw [← B3]; exact S4 x
-    have d4 : g4.drop = g.drop := R4.drop.trans hd.symm
-    have FA4 : Fr TI g g4 := (fr_of_same h d4 (by omega) S04).2
-    have n4 : ∀ x, g.bo ≤ x → HoonMap.get g4.blocks x = Option.none := fun x hx => (S04 x).2 (h.none hx)
-    have i4 : ∀ x (R : Nat → Jmp → Prop), g.bo ≤ x → JIn x R g4.blocks := fun x R hx => (jin_fresh h hx R).same S04
-    -- the kid
-    obtain ⟨⟨l0, l1⟩, g5, e5, e⟩ := bind_some e
-    dsimp only at e
-    have PB : FPre g2.bo g.bo g1.bo g4 :=
-      ⟨by omega, by omega, n4 _ (by omega), i4 _ _ (by omega), by omega, by omega, n4 _ (by omega), i4 _ _ (by omega),
-        by omega, jfit0 (by omega) (by omega) (fun b hb => by rw [n4 _ (by omega)] at hb; cases hb), by omega, by omega⟩
-    have LB := rg_forkLoop lb g2.bo g.bo g1.bo g4 g5 (l0, l1) R4 PB (fun x hx => by have := El x hx; omega) e5
-    obtain ⟨bB, JB⟩ := LB.fj
-    have bo5 := LB.fr.bo
-    have lB := JB.lo
-    have hB := JB.hi
-    have FA5 : Fr TI g g5 := FA4.trans (Fr.te FA4 (fun t ht => Or.inl ht) (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inl hx))))
-      hTI LB.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inr (by omega))) Or.inr))
-    have notB : ∀ x, g.bo ≤ x → x < g4.bo → x ≠ g.bo → x ≠ g1.bo → SameAt x g4.blocks g5.blocks := fun x h1 h2 h3 h4 =>
-      LB.keep x h2 fun hA => hA.elim h3 fun hA => hA.elim h4 fun hA => by have := El x hA; omega
-    -- the proxy
-    obtain ⟨pb, g6, e6, e⟩ := bind_some e
-    obtain ⟨R6, F6, bo6, S6⟩ := rg_qm (T := TI) (QM.proxy' _ _) LB.rg e6
-    have kb0 : ∃ args, EndAt g6.blocks g.bo [] (Termin.hop ⟨args, bB⟩) := by
-      obtain ⟨a, ha⟩ := JB.b0; exact ⟨a, ha.same (S6 _)⟩
-    have kb1 : ∃ args, EndAt g6.blocks g1.bo [] (Termin.hop ⟨args, bB⟩) := by
-      obtain ⟨a, ha⟩ := JB.b1; exact ⟨a, ha.same (S6 _)⟩
-    have jfk : ∀ x a t, EndAt g6.blocks x [] (Termin.hop ⟨a, t⟩) → JFit g6 (jmp0 x) := fun x a t ha => by
-      obtain ⟨b, hb, hp, -⟩ := ha; exact jfit_of_get R6 hb (by rw [hp]; rfl)
-    -- the `%brz`
-    obtain ⟨oi1, g7, e7, e⟩ := bind_some e
-    rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e7
-    obtain ⟨rfl, hg7⟩ := e7
-    obtain ⟨R7, F7, bl7, bo7, d7⟩ := rg_emitS (T := TI) (b := ⟨[], [], Termin.brz pb (jmp0 g.bo) (jmp0 g1.bo)⟩) R6
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · obtain ⟨a, ha⟩ := kb0; exact jfk _ _ _ ha
-        · obtain ⟨a, ha⟩ := kb1; exact jfk _ _ _ ha)
-      (fun j hj => by rcases jmp_brz hj with rfl | rfl <;> exact hTI _ (by (try simp only [jmp0]); omega))
-      (fun _ j hj => by rcases jmp_brz hj with rfl | rfl <;> rfl)
-    rw [hg7] at R7 F7 bl7 bo7 d7
-    have S67 : ∀ x, x ≠ g6.bo → SameAt x g6.blocks g7.blocks := fun x hx => by rw [bl7]; exact SameAt.put hx
-    have FA7 : Fr TI g g7 := (FA5.trans F6).trans F7
-    have dd7 : g7.drop = false := R7.drop
-    -- the island
-    have IB5 := Isl.ofFJ JB ((notB _ (by omega) (by omega) (by omega) (by omega)).2 (n4 _ (by omega)))
-      (i4 _ _ (by omega)) (by omega) (by omega) (by omega)
-    have IB7 := (IB5.same (bo' := g6.bo) (by omega) S6).grow (bo' := g7.bo) (p := g6.bo)
-      (b := ⟨[], [], Termin.brz pb (jmp0 g.bo) (jmp0 g1.bo)⟩)
-      (by omega) (by omega) (jin_fresh R6 (Nat.le_refl _) _)
-      (fun j hj => by
-        rcases jmp_brz hj with rfl | rfl
-        · exact Or.inl rfl
-        · exact Or.inr (Or.inl rfl))
-    rw [← bl7] at IB7
-    have JB7 : JIn g2.bo (fun k j => k = bB ∧ j.args = []) g7.blocks := by
-      have J6 := (jin_join JB (i4 _ _ (by omega))).same S6
-      rw [bl7]
-      exact J6.put fun j hj ex => by rcases jmp_brz hj with rfl | rfl <;> ((try simp only [jmp0] at ex); omega)
-    have nB7 : HoonMap.get g7.blocks g2.bo = Option.none :=
-      (S67 _ (by omega)).2 ((S6 _).2 ((notB _ (by omega) (by omega) (by omega) (by omega)).2 (n4 _ (by omega))))
-    -- `+insert-hop` at the entry
-    obtain ⟨u8, g8, e8, e⟩ := bind_some e
-    have rB := IB7.reach (a := ob) (o1 := g6.bo) (o2 := g2.bo) (fun hx => by rcases hx with (hx | hx | hx | hx) | hx <;> omega)
-      (Or.inr rfl) (Or.inl (Or.inr (Or.inr (Or.inr rfl))))
-    have tOld : ∀ b t, HoonMap.get g7.blocks ob = some b → b.fin = Termin.hop t → TI t.there := by
-      intro b t hb hf
-      by_cases hl : t.there < g.bo
-      · rcases FA7.pred ob b hb t (by rw [hf]; simp [finJumps]) hl with x | ⟨b0, hb0, hj0⟩
-        · exact x
-        · exact Or.inl ⟨ob, (EL ob).2 (Or.inl rfl), b0, hb0, t, hj0, rfl⟩
-      · exact Or.inr (Nat.not_lt.mp hl)
-    obtain ⟨R8, F8⟩ := rg_insertHop (T := TI) R7 e8 (by omega)
-      ⟨_, by rw [bl7, HoonMap.get_put, if_pos rfl], rfl⟩
-      (by omega) (by omega) nB7 (fun k c j hc hj ex => (JB7 k c hc j hj ex).2) rB.1
-      (fun b t hb hf => ⟨rB.2 b t hb hf, tOld b t hb hf⟩) (hTI _ (by omega))
-    have bo8 := F8.bo
-    have FA8 : Fr TI g g8 := FA7.trans F8
-    -- the rest
-    obtain ⟨⟨r0, r1⟩, g9, e9, e⟩ := bind_some e
-    dsimp only at e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    have ER := rg_forkBonds rest g8 g9 (r0, r1) R8 (fun x hx => by have := Er x hx; omega) e9
-    have bo9 := ER.fr.bo
-    have FA9 : Fr TI g g9 := FA8.trans (Fr.te FA8 (fun t ht => Or.inl ht)
-      (fun x hx => Or.inl ((EL x).2 (Or.inr (Or.inr hx)))) hTI ER.fr (fun t ht => Or.inr ht))
-    refine ⟨ER.rg, Fr.cut FA9, fun x hx hA => ?_, fun x hx => ?_⟩
-    · have nx := fun e => hA ((EL x).2 e)
-      have n1 : x ≠ ob := fun e => nx (Or.inl e)
-      have n3 : x ∉ Labs (entries lb) := fun e => nx (Or.inr (Or.inl e))
-      have n5 : x ∉ Labs (bondEntries rest) := fun e => nx (Or.inr (Or.inr e))
-      exact (S04 x).trans <| (LB.keep x (by omega) fun hA => by rcases hA with h | h | h <;> first | omega | exact n3 h).trans <|
-        (S6 x).trans <| (S67 x (by omega)).trans <| (SameAt.insertHop dd7 e8 n1 (by omega)).trans <|
-        ER.keep x (by omega) n5
-    · simp only [labs_bondCons] at hx
-      rcases hx with (rfl | hx | hx) | (rfl | hx | hx)
-      all_goals first
-        | omega
-        | (have := LB.ent x (Or.inl hx); omega)
-        | (have := LB.ent x (Or.inr hx); omega)
-        | (have := ER.ent x (Or.inl hx); omega)
-        | (have := ER.ent x (Or.inr hx); omega)
-end
-
-end Fork
-
-
-/-- **`+fork`** keeps `RG`: the two branch goals hop from the new `o0 = bo`, `o1 = bo + 1` (no
-parameter), which hop to the join and are the only labels that do; the entries of the branch
-needs are new labels; the frame is the goal's target and the old targets of its entries. -/
+/-- **`+fork`** keeps `RG` (track M37: from the exact spec of its loop, `forkLoop_specX`, with its rank): the two
+branch goals hop from the new `o0 = bo`, `o1 = bo + 1` (no parameter), which hop to the join and are the only labels
+that do; the entries of the branch needs are new labels; the frame is the goal's target and the old targets of its
+entries. The rank: an old label's `M ρ0 + M - 1` (`ρ0` the rank of `g`), the root's join and kids just above the
+target's, a label from `bo + 3` on its owner's `M ρ0` plus the spec's rank. -/
 theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S × NextL S} (h : RG g)
     (hj : JFit g nex.th) (hE : ∀ e, e ∈ Labs (entries nex.laz) → e < g.bo)
     (e : (forkL nex rc : CM Map (NextL S × NextL S)) g = some (p, g')) :
@@ -1011,43 +334,192 @@ theorem rg_forkL (nex : NextL S) (rc : Nat) {g g' : Comp.Gen Map} {p : NextL S �
       Keep (fun x => x ∈ Labs (entries nex.laz)) g g' ∧
       (∀ x, x ∈ Labs (entries p.1.laz) ∨ x ∈ Labs (entries p.2.laz) → g.bo + 2 ≤ x ∧ x < g'.bo) := by
   have hd := h.drop
+  have htl : nex.th.there < g.bo := hj.2.1
+  obtain ⟨hb1, ⟨ρ0, hρ0⟩, hjb⟩ := h.rk
   unfold forkL at e
-  obtain ⟨a1, g1, e1, e⟩ := bind_some e
-  obtain ⟨R1, F1, rfl, bo1, bl1, d1⟩ := rg_oo (T := fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) h e1
-  obtain ⟨a2, g2, e2, e⟩ := bind_some e
-  obtain ⟨R2, F2, rfl, bo2, bl2, d2⟩ := rg_oo (T := fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) R1 e2
-  have B2 : g2.blocks = g.blocks := by rw [bl2, bl1]
+  obtain ⟨o0, g1, e1, e⟩ := bind_some e
+  obtain ⟨rfl, ⟨-, bo1, -, d1⟩, S1⟩ := FkSp.oo_eq e1
+  obtain ⟨o1, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, ⟨-, bo2, -, d2⟩, S2⟩ := FkSp.oo_eq e2
   have ha : nex.th.args = [] := Classical.byContradiction fun hn => by
     simp only [ne_eq, hn, not_false_eq_true, if_true] at e; cases e
   simp only [ne_eq, ha, not_true_eq_false, if_false] at e
   obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
   obtain ⟨rfl, rfl⟩ := e
-  have hb1 := h.rk.1
-  have jl := hj.2.1
-  have n2 : ∀ x, g.bo ≤ x → HoonMap.get g2.blocks x = Option.none := fun x hx => by rw [B2]; exact h.none hx
-  have i2 : ∀ x (R : Nat → Jmp → Prop), g.bo ≤ x → JIn x R g2.blocks := fun x R hx => by
-    rw [B2]; exact jin_fresh h hx R
-  have th0 : nex.th = jmp0 nex.th.there := by
-    cases h' : nex.th with
-    | mk args there => rw [h'] at ha; simp only at ha; subst ha; rfl
-  have P : FPre nex.th.there g.bo g1.bo g2 :=
-    ⟨by omega, by omega, n2 _ (by omega), i2 _ _ (by omega), by omega, by omega, n2 _ (by omega), i2 _ _ (by omega),
-      by omega, by
-        have := (hj.fr (F1.trans F2)); rw [th0] at this; exact this, by omega, by omega⟩
-  have L := rg_forkLoop rc nex.laz nex.th.there g.bo g1.bo g2 g3 (l0, l1) R2 P
-    (fun x hx => by have := hE x hx; omega) e3
-  have FA2 : Fr (fun t => (t = nex.th.there ∨ TE g (entries nex.laz) t) ∨ g.bo ≤ t) g g2 :=
-    (F1.trans F2).mono fun t ht => Or.inl ht
-  have F3 := Fr.te FA2 (fun t ht => Or.inl (Or.inr ht)) (fun x hx => Or.inl hx) (fun t ht => Or.inr ht)
-      L.fr (fun t ht => ht.elim (fun e => Or.inl (Or.inl (Or.inl e))) Or.inr)
-  obtain ⟨barg, J⟩ := L.fj
-  rw [bo1] at J
-  refine ⟨L.rg, Fr.cut (FA2.trans F3), rfl, by rw [bo1], ha, ⟨g2, by omega, B2, barg, J⟩, fun x hx hA => ?_,
-    fun x hx => ?_⟩
-  · rw [← B2]
-    exact L.keep x (by omega) fun h' => by rcases h' with h' | h' | h' <;> first | omega | exact hA h'
-  · have := L.ent x hx; omega
+  rw [bo1] at e3
+  -- the exact spec of the loop, against `g2` with the `bo` of `g`, from `F = g.bo + 3` on (as `fs_forkL`)
+  have B2 : g2.blocks = g.blocks := by rw [S2.bl, S1.bl]
+  have n2 : ∀ u, g.bo ≤ u → HoonMap.get g2.blocks u = none := fun u hu => by rw [B2]; exact h.none hu
+  obtain ⟨g0, q0, S0, s0⟩ : ∃ g0 : Comp.Gen Map, g0.bo = g.bo ∧ Comp.Same g0 g2 ∧ g0.re = g2.re :=
+    ⟨{ g2 with bo := g.bo }, rfl, ⟨rfl, rfl, rfl⟩, rfl⟩
+  obtain ⟨ρ1, h1a, h1b⟩ : ∃ ρ1 : Nat → Nat, (∀ u, u < g.bo → ρ1 u = u) ∧ ∀ u, g.bo ≤ u → ρ1 u = nex.th.there :=
+    ⟨fun u => if u < g.bo then u else nex.th.there, fun u hu => if_pos hu, fun u hu => if_neg (by omega)⟩
+  have X0 := FkX.init rc (fun a => a ∈ Labs (entries nex.laz)) nex.th.there (g0 := g0)
+    (fun u b e => by rw [q0]; exact h.lab u b (by rw [← B2, S0.bl]; exact e)) fun u hu => h1a u (by omega)
+  have X2 := (X0.same (g' := g2) (ρ' := ρ1) S0 (by omega) (by omega) fun _ _ => rfl).1
+  obtain ⟨⟨⟨-, b3, -, d3⟩, ⟨cp0, cp1⟩, -, Lb3, -⟩, St⟩ := forkLoop_specX rc (fun a => a ∈ Labs (entries nex.laz))
+    nex.th.there g0 nex.laz nex.th.there g.bo (g.bo + 1) g2 g3 l0 l1 e3
+  obtain ⟨ρ, X, Y, -, ⟨-, Q⟩, N⟩ := St (by rw [d2, d1, hd]) ρ1 (g.bo + 3) g2.blocks X2 (FkY.init X2.lab (by omega))
+    (fun e he => ⟨List.mem_map.2 ⟨e, he, rfl⟩, by have := hE _ (List.mem_map.2 ⟨e, he, rfl⟩); omega⟩)
+    (Or.inl (by omega)) (by omega) (by omega) (by omega) (by omega) (by omega) (n2 _ (Nat.le_refl _)) (n2 _ (by omega))
+    (by rw [h1b _ (Nat.le_refl _), h1a _ htl]) (by rw [h1b _ (by omega), h1a _ htl]) (Or.inr (by omega)) (by omega)
+  obtain ⟨ψ, -, -, H, P⟩ := Q (fun _ => 0) fun a c v _ hc hf hv =>
+    absurd (hjb a c (by rw [← B2]; exact hc) (jmp0 v) (by rw [hf]; simp [finJumps])) (by show ¬ v < g.bo; omega)
+  -- an old label's block: its block in `g`, or re-pointed by an empty hop; the targets' parameters are kept
+  have OP : ∀ t c, t < g.bo → HoonMap.get g3.blocks t = some c → ∃ c0, HoonMap.get g.blocks t = some c0 ∧
+      c.par = c0.par := fun t c ht hc => by
+    rcases Y.old t (by omega) with e' | ⟨b0, jt, v, e0, -, e2, -⟩
+    · rw [e', B2] at hc; exact ⟨c, hc, rfl⟩
+    · rw [e2] at hc; cases hc; rw [B2] at e0; exact ⟨b0, e0, rfl⟩
+  have AO : ∀ k0 b0 j c, HoonMap.get g.blocks k0 = some b0 → j ∈ finJumps b0.fin →
+      HoonMap.get g3.blocks j.there = some c → j.args.length = c.par.length := fun k0 b0 j c h0 hj hc => by
+    obtain ⟨c0, e0, p0⟩ := OP _ c (hjb k0 b0 h0 j hj) hc
+    rw [p0]; exact h.ar k0 b0 j c0 h0 (by rw [getJmps_eq]; exact hj) e0
+  -- the rank: the key `K` (`ρ0` of the owner) and the place `T` in it
+  obtain ⟨K, ka, kb, kc⟩ : ∃ K : Nat → Nat, (∀ u, u < g.bo → K u = ρ0 u) ∧
+      (∀ u, g.bo ≤ u → u < g.bo + 3 → K u = ρ0 nex.th.there + 1) ∧ ∀ u, g.bo + 3 ≤ u → K u = ρ0 (ρ u) :=
+    ⟨fun u => if u < g.bo then ρ0 u else if u < g.bo + 3 then ρ0 nex.th.there + 1 else ρ0 (ρ u),
+      fun u hu => if_pos hu, fun u h1 h2 => (if_neg (by omega)).trans (if_pos h2),
+      fun u hu => (if_neg (by omega)).trans (if_neg (by omega))⟩
+  obtain ⟨T, ta, tb, tc, td⟩ : ∃ T : Nat → Nat, (∀ u, u < g.bo → T u = 4 * g3.bo + 1) ∧ T (g.bo + 2) = 0 ∧
+      (∀ u, g.bo ≤ u → u < g.bo + 2 → T u = 1) ∧ ∀ u, g.bo + 3 ≤ u → T u = ψ u :=
+    ⟨fun u => if u < g.bo then 4 * g3.bo + 1 else if u = g.bo + 2 then 0 else if u < g.bo + 2 then 1 else ψ u,
+      fun u hu => if_pos hu, (if_neg (by omega)).trans (if_pos rfl),
+      fun u h1 h2 => (if_neg (by omega)).trans ((if_neg (by omega)).trans (if_pos h2)),
+      fun u hu => (if_neg (by omega)).trans ((if_neg (by omega)).trans (if_neg (by omega)))⟩
+  -- every jump at the end, by the kind of its block
+  have JF : ∀ k b, HoonMap.get g3.blocks k = some b → ∀ j ∈ finJumps b.fin,
+      1 ≤ j.there ∧ j.there < g3.bo ∧
+      (K j.there < K k ∧ T j.there < 4 * g3.bo + 2 ∨ K j.there = K k ∧ T j.there < T k) ∧
+      (∀ c, HoonMap.get g3.blocks j.there = some c → j.args.length = c.par.length) ∧
+      (j.there < g.bo → (j.there = nex.th.there ∨ TE g (entries nex.laz) j.there) ∨
+        ∃ b0, HoonMap.get g.blocks k = some b0 ∧ j ∈ finJumps b0.fin) ∧
+      (g.bo ≤ j.there → j.there < g.bo + 3 → j.there = g.bo + 2 ∧ (k = g.bo ∨ k = g.bo + 1)) ∧
+      (JIn nex.th.there (fun _ _ => False) g.blocks → j.there = nex.th.there → k = g.bo + 2) := by
+    intro k b hb j hj
+    have hk3 := X.lab k b hb
+    by_cases k0 : k < g.bo
+    · rcases Y.old k (by omega) with e' | ⟨b0, jt, v, e0, -, e2, e3, e4, e5⟩
+      · rw [e', B2] at hb
+        have t := hjb k b hb j hj
+        obtain ⟨r1, r2⟩ := hρ0 k b hb
+        obtain ⟨r3, r4⟩ := r2 j hj
+        exact ⟨r3, by omega, Or.inl ⟨by rw [ka _ t, ka _ k0]; exact r4, by rw [ta _ t]; omega⟩,
+          fun c hc => AO k b j c hb hj hc, fun _ => Or.inr ⟨b, hb, hj⟩, fun h1 => absurd h1 (by omega),
+          fun hI ht => absurd (hI k b hb j hj ht) id⟩
+      · rw [e2] at hb; cases hb
+        simp only [finJumps, List.mem_singleton] at hj; subst hj
+        rw [B2] at e0
+        obtain ⟨s1, c', s2, s3⟩ := H k _ v (by omega) e2 rfl e3
+        exact ⟨by show 1 ≤ v; omega, e4, Or.inr ⟨by show K v = K k; rw [kc _ e3, ka _ k0, e5], by
+          show T v < T k; rw [td _ e3, ta _ k0]; omega⟩, fun c (hc : HoonMap.get g3.blocks v = some c) => by rw [s2] at hc; cases hc; simp [jmp0, s3],
+          fun h1 => absurd h1 (by show ¬ v < g.bo; omega), fun _ h2 => absurd h2 (by show ¬ v < g.bo + 3; omega),
+          fun _ h1 => absurd h1 (by show v ≠ nex.th.there; omega)⟩
+    by_cases k3 : k < g.bo + 3
+    · have : k = g.bo ∨ k = g.bo + 1 ∨ k = g.bo + 2 := by omega
+      rcases this with rfl | rfl | rfl
+      · rw [N.kid0] at hb; cases hb
+        simp only [finJumps, List.mem_singleton] at hj; subst hj
+        exact ⟨by show 1 ≤ g2.bo; omega, by show g2.bo < g3.bo; omega,
+          Or.inr ⟨by show K g2.bo = K g.bo; rw [kb g2.bo (by omega) (by omega), kb g.bo (by omega) (by omega)], by
+            show T g2.bo < T g.bo; rw [show g2.bo = g.bo + 2 by omega, tb, tc _ (Nat.le_refl _) (by omega)]; omega⟩,
+          fun c hc => by
+            rw [N.join] at hc; cases hc; simp only [List.length_map]; exact (LCopy.ned cp0).length,
+          fun h1 => absurd h1 (by show ¬ g2.bo < g.bo; omega), fun _ _ => ⟨by show g2.bo = g.bo + 2; omega, Or.inl rfl⟩,
+          fun _ h1 => absurd h1 (by show g2.bo ≠ nex.th.there; omega)⟩
+      · rw [N.kid1] at hb; cases hb
+        simp only [finJumps, List.mem_singleton] at hj; subst hj
+        exact ⟨by show 1 ≤ g2.bo; omega, by show g2.bo < g3.bo; omega,
+          Or.inr ⟨by
+            show K g2.bo = K (g.bo + 1); rw [kb g2.bo (by omega) (by omega), kb (g.bo + 1) (by omega) (by omega)], by
+            show T g2.bo < T (g.bo + 1); rw [show g2.bo = g.bo + 2 by omega, tb, tc _ (by omega) (by omega)]; omega⟩,
+          fun c hc => by
+            rw [N.join] at hc; cases hc; simp only [List.length_map]; exact (LCopy.ned cp1).length,
+          fun h1 => absurd h1 (by show ¬ g2.bo < g.bo; omega), fun _ _ => ⟨by show g2.bo = g.bo + 2; omega, Or.inr rfl⟩,
+          fun _ h1 => absurd h1 (by show g2.bo ≠ nex.th.there; omega)⟩
+      · rw [show g.bo + 2 = g2.bo by omega, N.join] at hb; cases hb
+        simp only [finJumps, List.mem_singleton] at hj; subst hj
+        exact ⟨hj.1, by show nex.th.there < g3.bo; omega,
+          Or.inl ⟨by show K nex.th.there < K (g.bo + 2); rw [ka _ htl, kb (g.bo + 2) (by omega) (by omega)]; omega,
+            by show T nex.th.there < _; rw [ta _ htl]; omega⟩,
+          fun c hc => by
+            obtain ⟨c0, e0, p0⟩ := OP _ c htl hc
+            have := hj.2.2.1 c0 e0
+            rw [ha] at this; rw [p0]; exact this,
+          fun _ => Or.inl (Or.inl rfl), fun h1 => absurd h1 (by show ¬ g.bo ≤ nex.th.there; omega),
+          fun _ _ => by omega⟩
+    · obtain ⟨b', hb', R⟩ := P k (by omega) hk3
+      rw [hb] at hb'; cases hb'
+      have ow := Y.own k (by omega) hk3
+      have oE := Y.ownE k (by omega) hk3
+      rcases (Y.new k b (by omega) hb).jumps hj with ⟨f1, f2, f3⟩ | ⟨c, hc, hcf⟩
+      · rcases R j hj with ⟨-, r1, c, r2, r3⟩ | ⟨c, hc, hcf⟩
+        · exact ⟨by omega, f2, Or.inr ⟨by rw [kc _ f1, kc _ (by omega), f3], by
+            rw [td _ f1, td _ (by omega)]; exact r1⟩, fun c' hc' => by rw [r2] at hc'; cases hc'; exact r3,
+            fun h1 => absurd h1 (by omega), fun _ h2 => absurd h2 (by omega), fun _ h1 => absurd h1 (by omega)⟩
+        · rw [B2] at hc
+          exact absurd (hjb _ c hc j (by rw [hcf]; simp [finJumps])) (by omega)
+      · rw [B2] at hc
+        have hjf : j ∈ finJumps c.fin := by rw [hcf]; simp [finJumps]
+        have t := hjb _ c hc j hjf
+        obtain ⟨-, r2⟩ := hρ0 _ c hc
+        obtain ⟨r3, r4⟩ := r2 j hjf
+        exact ⟨r3, by omega, Or.inl ⟨by rw [ka _ t, kc _ (by omega)]; exact r4, by rw [ta _ t]; omega⟩,
+          fun c' hc' => AO _ c j c' hc hjf hc', fun _ => Or.inl (Or.inr ⟨ρ k, oE, c, hc, j, hjf, rfl⟩),
+          fun h1 => absurd h1 (by omega), fun hI ht => absurd (hI _ c hc j hjf ht) id⟩
+  -- the frame, the join, the kept blocks
+  have FR : Fr (fun t => t = nex.th.there ∨ TE g (entries nex.laz) t) g g3 := by
+    refine ⟨by omega, by rw [d3, d2, d1], fun k b hb => ?_, fun k b' h0 h3 hk => ?_,
+      fun k b' hb' j hj hl => (JF k b' hb' j hj).2.2.2.2.1 hl⟩
+    · rcases Y.old k (by have := h.lab k b hb; omega) with e' | ⟨b0, jt, v, e0, -, e2, -⟩
+      · exact ⟨b, by rw [e', B2]; exact hb, rfl⟩
+      · rw [B2, hb] at e0; cases e0; exact ⟨_, e2, rfl⟩
+    · rcases Y.old k (by omega) with e' | ⟨b0, jt, v, e0, -, e2, -⟩
+      · rw [e', B2, h0] at h3; cases h3
+      · rw [B2, h0] at e0; cases e0
+  have K1 : ∀ k b, HoonMap.get g3.blocks k = some b → 1 ≤ k := fun k b hb => by
+    by_cases k0 : k < g.bo
+    · obtain ⟨c0, e0, -⟩ := OP k b k0 hb; exact (hρ0 k c0 e0).1
+    · omega
+  have TW : Compiler.TwoNA g3.blocks := fun o b j hb ht hj => by
+    rw [getJmps_eq] at hj
+    by_cases k0 : o < g.bo
+    · rcases Y.old o (by omega) with e' | ⟨b0, jt, v, -, -, e2, -⟩
+      · rw [e', B2] at hb; exact h.two o b j hb ht (by rw [getJmps_eq]; exact hj)
+      · rw [e2] at hb; cases hb; simp [Compiler.twoWay] at ht
+    by_cases k3 : o < g.bo + 3
+    · have : o = g.bo ∨ o = g.bo + 1 ∨ o = g2.bo := by omega
+      rcases this with rfl | rfl | rfl
+      · rw [N.kid0] at hb; cases hb; simp [Compiler.twoWay] at ht
+      · rw [N.kid1] at hb; cases hb; simp [Compiler.twoWay] at ht
+      · rw [N.join] at hb; cases hb; simp [Compiler.twoWay] at ht
+    · rcases Y.new o b (by omega) hb with ⟨_, _, rfl, -⟩ | ⟨_, _, _, _, -, rfl, -⟩ | ⟨_, _, _, rfl, -⟩ |
+        ⟨_, rfl, -⟩ | ⟨c, _, rfl, -, h2⟩
+      · simp [Compiler.twoWay] at ht
+      · simp [Compiler.twoWay] at ht
+      · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; rcases hj with rfl | rfl <;> rfl
+      · simp [Compiler.twoWay] at ht
+      · simp [h2, Compiler.twoWay] at ht
+  refine ⟨⟨by rw [d3, d2, d1, hd], ⟨by omega, ⟨fun u => (4 * g3.bo + 2) * K u + T u, fun k b hb => ⟨K1 k b hb,
+    fun j hj => ⟨(JF k b hb j hj).1, lex_lt (JF k b hb j hj).2.2.1⟩⟩⟩, fun k b hb j hj => (JF k b hb j hj).2.1⟩,
+    X.lab, fun o b j b2 hb hj hb2 => (JF o b hb j (by rw [← getJmps_eq]; exact hj)).2.2.2.1 b2 hb2, TW⟩,
+    FR, rfl, by rw [bo1], ha, ⟨g2, by omega, B2, g2.bo, ⟨Nat.le_refl _, by omega, ⟨_, _, N.kid0, rfl, rfl⟩,
+      ⟨_, _, N.kid1, rfl, rfl⟩, ⟨_, _, N.join, rfl, rfl⟩,
+      fun k b hb j hj ht => ((JF k b hb j hj).2.2.2.2.2.1 (by omega) (by omega)).2,
+      fun k b hb j hj ht => by have := ((JF k b hb j hj).2.2.2.2.2.1 (by omega) (by omega)).1; omega,
+      fun k b hb j hj ht => by have := ((JF k b hb j hj).2.2.2.2.2.1 (by omega) (by omega)).1; omega,
+      fun hI k b hb j hj ht => by
+        have := (JF k b hb j hj).2.2.2.2.2.2 (by rw [← B2]; exact hI) ht; show k = g2.bo; omega⟩⟩,
+    fun x hx hA => ?_, fun x hx => ?_⟩
+  · rcases X.old x (by omega) with e' | ⟨hE', -⟩
+    · exact SameAt.of_eq (by rw [e', ← S0.bl, B2])
+    · exact absurd hE' hA
+  · have L : x ∈ Compiler.llabs l0 ++ Compiler.llabs l1 := by
+      rcases hx with hx | hx
+      · exact List.mem_append_left _ ((llabs_perm l0).mem_iff.mpr hx)
+      · exact List.mem_append_right _ ((llabs_perm l1).mem_iff.mpr hx)
+    have := Lb3.2 x L; omega
 
 #check @rg_forkL
 
@@ -1264,10 +736,6 @@ theorem rg_sect {S : Type} [HoonSet S] {nex0 nex1 : NextL S} {o0end o1end : Nat}
 
 #check @rg_forkNeed
 #check @rg_forkSure
-#check @Isl.reach
-#check @rg_forkLoop
-#check @rg_forkForks
-#check @rg_forkBonds
 
 end Raw
 end SkaModel
