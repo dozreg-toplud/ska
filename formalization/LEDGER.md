@@ -1935,6 +1935,27 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- FOUR GENERATED FAMILIES STATED ONCE OVER THE RUN; THE STRONGER TEXT KEPT, THE WEAKER ITS INSTANCE (track M36, 2026-12-09
+  afternoon, Opus, continues M32; `reports-2026-12-09b/track-M36.md`; 0ee8c20a).  No statement used outside its family
+  changed.  The direct call's run lemmas over a run `R` whose `%2` is `callLM env true` (`hR` by `rfl` at `runLCM env
+  true` and `runLCH env snd true`; new generator `runinst.py` writes the instances).  `CallTreeG lib env N Dh`: the
+  direct constructor's premise a parameter, `CallTreeD`/`CallTreeDN` its abbreviations, their lemmas stated once over
+  `LCMod`.  The bake chain with `TsAny` (`tsAny_holds`), the `_B` chain its instances, `bakeany.py` deleted.  The `%7`
+  texts with any `MinkC7` and `RunOKGBQ.minkAsP` moved up.  `RawInvOutR.lean` (a copy with `DownRk ρ` for `Down`)
+  deleted: the rank texts stand, the `Down` ones are instances at `ρ := id`.  `finishLFX_prep` once.  NOT done, with
+  reasons: ranks 3, 7, 12, 13 of table32 differ by hypotheses no theorem discharges.  `lemmas/` -1,170, `tools/gen`
+  -293; census removable live lines 2,382 -> 1,758.
+- THE STEP CALCULI MEASURED: ONE FORM WITH DIFFERENT CONTENT; `Trip.of_end` PILOTED ON `+forl` (track M38, 2026-12-09
+  afternoon, Opus, continues M35; `reports-2026-12-09b/track-M38.md`; b3ba0642).  No statement changed (246 same).  Census
+  (`Calc.lean` over the compiled environment, `scratch-2026-12-09b/track-m38/`): 79 calculi on a run, 75 state-level by
+  definition (70 relate start, answer and end; 5 two-run simulations); 64 have per-helper lemmas, 1,102 lemmas and
+  15,889 lines over 176 helpers, plus 995 laws (7,208 lines: 531 combinator laws in 3,826 lines that each calculus
+  proves again, 464 atomic-step laws).  By shape: totality `Ret` 3,513, pre/post 4,041, count 4,731, relation or kept
+  clause (48 calculi) 2,253, simulation 1,351.  Skeleton 29% of the per-helper lines, statements 25%, content 46%.
+  Pilot: `Trip.of_end` (one end-state rule for `HT`, `GTrip`, `BTrip`, `BoT`, `Trip`) and `rg_hop`; `ht_forl`,
+  `hr_forl`, `forl_ret`, `kus_forl` read off `forl_spec` (75 -> 51 lines).  Verdict: merge the FORM (every calculus an
+  instance of `Trip`: the 531 combinator laws become `Trip`'s 10) and the 48 relation calculi into the one order; the
+  pre/post, count, totality and simulation content stays.  `lemmas/` -10.
 - THE "EVERY TRACE" COPIES ABSORBED BY ONE BOOLEAN INDEX; FOUR CENSUS FAMILIES AND THE DOC-NAMED COPIES STATED ONCE (track
   M32, 2026-12-09 afternoon, Opus, continues M29; `reports-2026-12-09b/track-M32.md`; 0574616a).  No statement used
   outside its family changed.  `AtTr every A t` (`A t`, or `∀ t', A t'`): `RunOKGBQ every`, with `RunOKGB` and `RunOKGBT`
