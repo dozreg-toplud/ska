@@ -1,3 +1,4 @@
+import lemmas.Ska.SoftBondSpec
 import lemmas.Ska.CollapseArms
 import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.RunShapeSofs
@@ -1234,42 +1235,21 @@ theorem softBond_up {ρ : Nat → Nat → Prop} {s s2 s3 : GenSf (TreapMap mugF)
     nexArg = ⟨Lazy.mk Sure.bunt [] [(s2.g.bo + 1, Lazy.ofSure lz.sure)], jmp0 (s2.g.bo + 2)⟩ ∧
       s3.g.bo = s2.g.bo + 3 ∧ s3.isSoft (s2.g.bo + 1) = true ∧ RUp ρ ρ s s3 ∧ SInv ρ s3 st := by
   have hcb2 : cb < s2.g.bo := hi2.sf.blk cb hb
-  unfold softBond at e3
-  obtain ⟨lb, t1, a1, e3⟩ := st_bind e3
-  obtain ⟨om, t2, a2, e3⟩ := st_bind e3
-  obtain ⟨hh, t3, a3, e3⟩ := st_bind e3
-  obtain ⟨u4, t4, a4, e3⟩ := st_bind e3
-  obtain ⟨bl1, bo1⟩ := emitS_fresh a1
-  obtain ⟨bl2, bo2⟩ := emitS_fresh a2
-  obtain ⟨bl3, bo3⟩ := emitS_fresh a3
-  obtain ⟨g4, a4', rfl⟩ := liftS_some a4
-  have bo4 := setTag_bo a4'
-  obtain ⟨g1, -, rfl⟩ := liftS_some a1
-  obtain ⟨g2, -, rfl⟩ := liftS_some a2
-  obtain ⟨g3, -, rfl⟩ := liftS_some a3
-  obtain ⟨c, hc, hce⟩ := Option.map_eq_some_iff.1 e3
-  simp only at bl1 bl2 bl3 bo1 bo2 bo3 bo4
-  have hS3 : ∀ o', s3.isSoft o' = (decide (o' = om) || (!decide (o' = cb) && s2.isSoft o')) := by
+  obtain ⟨c, -, rfl, hs3⟩ := softBond_inv e3
+  have hS3 : ∀ o', s3.isSoft o' = (decide (o' = s2.g.bo + 1) || (!decide (o' = cb) && s2.isSoft o')) := by
     intro o'
-    rw [← (Prod.mk.inj hce).2]
-    simp only [GenSf.isSoft, HoonMap.get_put, HoonMap.get_del, jmp0]
-    by_cases e1 : o' = om
+    rw [hs3]
+    simp only [GenSf.isSoft, softBondSoft, HoonMap.get_put, HoonMap.get_del, jmp0]
+    by_cases e1 : o' = s2.g.bo + 1
     · simp [e1]
     · by_cases e2 : o' = cb
       · subst e2
         simp [e1]
       · simp [e1, e2]
-  have hg3 : s3.g.bo = s2.g.bo + 3 := by
-    rw [← (Prod.mk.inj hce).2]
-    show g4.bo = s2.g.bo + 3
-    omega
-  have hom : om = s2.g.bo + 1 := by omega
-  have hhh : hh = s2.g.bo + 2 := by omega
+  have hg3 : s3.g.bo = s2.g.bo + 3 := by rw [hs3]; rfl
   have hsb := hu.bo
-  refine ⟨?_, hg3, ?_, ?_, ?_⟩
-  · rw [← hom, ← hhh]
-    exact (Prod.mk.inj hce).1.symm
-  · rw [hS3, hom]; simp
+  refine ⟨rfl, hg3, ?_, ?_, ?_⟩
+  · rw [hS3]; simp
   · exact ⟨fun _ _ h => h, fun _ _ h => Or.inl h, by omega, fun o' ho' => by
       rw [hS3, decide_eq_false (by omega), decide_eq_false (by omega), Bool.false_or, Bool.not_false,
         Bool.true_and]
@@ -1281,7 +1261,7 @@ theorem softBond_up {ρ : Nat → Nat → Prop} {s s2 s3 : GenSf (TreapMap mugF)
         Bool.true_and]
       exact hi2.sf.eq o' i hr
     · rw [hS3] at ho'
-      by_cases e : o' = om
+      by_cases e : o' = s2.g.bo + 1
       · omega
       · rw [decide_eq_false e, Bool.false_or, Bool.and_eq_true] at ho'
         have := hi2.sf.blk o' ho'.2

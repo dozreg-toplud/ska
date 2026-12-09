@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.RunTotalTree
 import lemmas.Ska.ShapeColAlgN
 import lemmas.Ska.RawInvCQ
@@ -551,14 +552,11 @@ theorem lazyShut_ret {o : Nat} {laz : Lazy S} (hd : g.drop = false) (hb : HasB g
 /-- **`+past-fork` keeps a good need** (each branch's need bound at the branch's own label). -/
 theorem pastFork_wf {cod : Bell → Option Bool} {laz l' : Lazy S} {nom : Nomm} (hn : LOK π g laz)
     (h : pastFork cod laz nom = some l') : LOK π g l' := by
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h; exact hn
-  · cases h
-    have hl := (lwf_iff _).mp hn
+  rcases pastFork_inv h with rfl | rfl
+  · exact hn
+  · have hl := (lwf_iff _).mp hn
     show LWf _ _ _ _
-    rw [lwf_mk, fwf_iff]
+    rw [pastWrapL, lwf_mk, fwf_iff]
     refine ⟨hl.1, fun e he => ?_, hl.2.2⟩
     obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
     have f0 := (fwf_iff _).mp hl.2.1 e0 he0

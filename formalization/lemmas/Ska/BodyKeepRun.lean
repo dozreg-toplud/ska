@@ -1,3 +1,4 @@
+import lemmas.Ska.SoftBondSpec
 import lemmas.Ska.BodyKeepStep
 import lemmas.Ska.DownParVSoftStep
 import lemmas.Ska.TieKeepFork
@@ -362,21 +363,12 @@ theorem bks_meanBondS (prol : Nat) (b : Bell) (subNed : Need) (t : Nat) (aux : O
 /-- **`+soft-bond`'s tree has one entry, fresh** (track U9): the middle hop, the second of its three emits. -/
 theorem softBond_ent {nex : NextL S} {region : List Nat} {s s' : GenSf Map} {x : NextL S}
     (e : softBond (Map := Map) nex region s = some (x, s')) : ∀ p ∈ entries x.laz, s.g.bo ≤ p.1 := by
-  unfold softBond at e
-  obtain ⟨l, s1, e1, e⟩ := sbind_some e
-  obtain ⟨o, s2, e2, e⟩ := sbind_some e
-  obtain ⟨h, s3, e3, e⟩ := sbind_some e
-  obtain ⟨u, s4, e4, e⟩ := sbind_some e
-  obtain ⟨c, -, he⟩ := Option.map_eq_some_iff.mp e
-  obtain ⟨rfl, -⟩ := Prod.mk.inj he
-  have b1 := emit_bo'' (liftS_run e1).1
-  have o2 := (emit_lab (liftS_run e2).1).1
+  obtain ⟨c, -, rfl, -⟩ := softBond_inv e
   intro p hp
-  simp only [entries, bondEntries, forkEntries, entries_ofSure, List.append_nil, List.mem_cons,
+  simp only [softBondNex, entries, bondEntries, forkEntries, entries_ofSure, List.append_nil, List.mem_cons,
     List.not_mem_nil, or_false] at hp
   subst hp
-  show s.g.bo ≤ o
-  omega
+  exact Nat.le_succ _
 
 /-- **`%mean`'s prologue bond has one entry, fresh** (track U9): `+soft-new` keeps the `Gen`, then `softBond_ent`. -/
 theorem meanBondS_ent {prol : Nat} {b : Bell} {subNed : Need} {t : Nat} {aux : Option (Nat × Noun)}

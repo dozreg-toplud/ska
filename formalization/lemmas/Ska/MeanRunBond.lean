@@ -1,3 +1,4 @@
+import lemmas.Ska.SoftBondSpec
 import lemmas.Ska.MeanRunStep
 import lemmas.Ska.MeanRunAsk
 
@@ -170,34 +171,18 @@ theorem mo_softBond {Γ : Type} (nex : NextL S) (region : List Nat) (R : List (L
     (hroot : ∀ c, HoonMap.get s.soft nex.th.there = some c → c.kin = 2 → ∀ r, NRoot c.ned r →
       SureRoot nex.laz.sure r ∨ r ∈ reqRegsC c ∨ OpDefd s.g.blocks r) :
     MI ((x.goal, R, γ) :: Gs) s' ∧ OS ((x.goal, R, γ) :: Gs) s' := by
-  unfold Comp.softBond at e
-  obtain ⟨l, s1, e1, e⟩ := sbind_some e
-  obtain ⟨o, s2, e2, e⟩ := sbind_some e
-  obtain ⟨h, s3, e3, e⟩ := sbind_some e
-  obtain ⟨u, s4, e4, e⟩ := sbind_some e
-  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
-  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
-  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
-  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
-  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
-  dsimp only at f2 f3 f4 hc
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨T1, L1, B1⟩ := tieKeep_emit_lab f1 D.lab
-  obtain ⟨T2, L2, B2⟩ := tieKeep_emit_lab f2 L1
-  obtain ⟨T3, L3, B3⟩ := tieKeep_emit_lab f3 L2
-  have T4 := (NC.setTag' o region).tg g3 u g4 L3 f4
-  have F4 := (NC.setTag' o region).fnj g3 u g4 L3 f4
-  have lo := emit_lt f2
-  have lh := emit_lt f3
-  obtain ⟨rfl, -⟩ := emit_lab f1
-  obtain ⟨rfl, -⟩ := emit_lab f2
-  obtain ⟨rfl, -⟩ := emit_lab f3
-  have T : TieKeep s.g g4 := T1.trans (T2.trans (T3.trans T4))
-  have hb4 : g3.bo ≤ g4.bo := F4.1
-  exact ⟨mi_bondMove (laz := nex.laz) (th := nex.th) D T F4.2.1 (by omega) B1 (by omega) (by omega) (by omega)
+  obtain ⟨c, hc, rfl, rfl⟩ := Comp.softBond_inv e
+  obtain ⟨g1, g2, g3, f1, f2, f3, f4⟩ := softBond_steps nex.th region s.g
+  obtain ⟨T1, L1, -⟩ := tieKeep_emit_lab f1 D.lab
+  obtain ⟨T2, L2, -⟩ := tieKeep_emit_lab f2 L1
+  obtain ⟨T3, L3, -⟩ := tieKeep_emit_lab f3 L2
+  have T : TieKeep s.g (softBondG nex.th region s.g) := T1.trans (T2.trans (T3.trans
+    ((NC.setTag' (s.g.bo + 1) region).tg g3 () _ L3 f4)))
+  have hb : (softBondG nex.th region s.g).bo = s.g.bo + 3 := rfl
+  exact ⟨mi_bondMove (laz := nex.laz) (th := nex.th) (o := s.g.bo + 1) (h := s.g.bo + 2) (l := s.g.bo) D T
+    ((NC.setTag' (s.g.bo + 1) region).fnj g3 () _ L3 f4).2.1 (by omega) (by omega) (by omega) (by omega) (by omega)
     (by omega) hc (fun hkin r hr => (hroot c hc hkin r hr).imp_right (Or.imp_right (T.ops r))),
-    os_bondMove (laz := nex.laz) (th := nex.th) D O T B1 _⟩
+    os_bondMove (laz := nex.laz) (th := nex.th) D O T (by omega) _⟩
 
 /-- **`hsoftBond` of `kuStepsGS_DMO`** (its relative form), from `hbond`: a `%mean` entry at the target is
 bonded (its head is not its key), so the old tree clause at `(call, laz)` gives the moved entry's root. -/
@@ -259,31 +244,14 @@ target. -/
 theorem headNext_softBond {nex : NextL S} {region : List Nat} {s : GenSf Map} {x : NextL S} {s' : GenSf Map}
     (e : Comp.softBond nex region s = some (x, s'))
     (hB : ∀ k c, k ≠ nex.th.there → HoonMap.get s.soft k = some c → c.head = k + 1) : HeadNext s'.soft := by
-  unfold Comp.softBond at e
-  obtain ⟨l, s1, e1, e⟩ := sbind_some e
-  obtain ⟨o, s2, e2, e⟩ := sbind_some e
-  obtain ⟨h, s3, e3, e⟩ := sbind_some e
-  obtain ⟨u, s4, e4, e⟩ := sbind_some e
-  obtain ⟨c, hc, e⟩ := Option.map_eq_some_iff.mp e
-  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
-  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
-  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
-  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
-  dsimp only at f2 f3 f4 hc
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨rfl, hg2⟩ := emit_lab f2
-  obtain ⟨rfl, -⟩ := emit_lab f3
+  obtain ⟨c, -, -, rfl⟩ := Comp.softBond_inv e
   intro k c0 hc0
-  dsimp only at hc0 ⊢
-  by_cases hko : k = g1.bo
-  · subst hko
-    rw [HoonMap.get_put, if_pos rfl] at hc0
-    cases hc0
-    show g2.bo = g1.bo + 1
-    rw [hg2, emitted_bo]
-  · rw [HoonMap.get_put, if_neg hko, HoonMap.get_del] at hc0
-    split at hc0
+  simp only [softBondSoft, HoonMap.get_put, HoonMap.get_del] at hc0
+  split at hc0
+  · cases hc0
+    dsimp only
+    omega
+  · split at hc0
     · cases hc0
     · rename_i hne
       exact hB k c0 (fun h' => hne (by first | exact h' | exact h'.symm)) hc0

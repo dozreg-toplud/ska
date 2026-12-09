@@ -262,12 +262,9 @@ theorem pastFork_six_big {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0
     (h : pastFork cod (mk Sure.bunt [((y, l0), (n, l1))] []) p = some lw)
     (hk : 5 + (entries l0).length + (entries l1).length ≤ lazyMax) : lazyBig lw = false := by
   apply lazyBig_entries
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h; rw [entries_six]; simp only [List.length_append, List.length_cons]; omega
-  · cases h
-    simp [entries, forkEntries, bondEntries]
+  rcases pastFork_inv h with rfl | rfl
+  · rw [entries_six]; simp only [List.length_append, List.length_cons]; omega
+  · simp [pastWrapL, entries, forkEntries, bondEntries]
     omega
 
 /-! ## Phase S -/
