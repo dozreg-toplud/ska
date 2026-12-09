@@ -557,7 +557,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
   | Nomm.cons p q, sup, goal, region => by
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (R := fun (goal' : CGoalL S) (g : Gen Map) => GoalLabsLt goal' g.bo) ?_ fun goal' => ?_
     · cases goal with
       | done =>
@@ -579,7 +579,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         exact BoT.conseq (boT_bin env.cod (ihq.labs (CGoalL.next tel nexh.th) region) ihp p nexh.laz region)
           (fun g h => ⟨h.2, h.1⟩) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n0 ax, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.ite' _ (BoT.conseq (boT_bombL _) (fun g h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩))
       (BoT.bind' (boT_simpleNextL goal) fun nex => BoT.ite' _ (BoT.pure' fun g h => h) ?_)
     cases hf : Lazy.fromL ax nex.laz with
@@ -588,7 +588,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
       exact BoT.pure' fun g h => ⟨Raw.fromL_lab (Q := fun n => n < g.bo) hf h.1,
         fun hg => Raw.fromL_lab (Q := fun n => n < nex.th.there) hf (h.2 hg)⟩
   | Nomm.n1 k, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | done =>
       exact BoT.bind' (BoT.any FB.re') fun r => BoT.bind' (BoT.any (fbT_emit _)) fun o =>
@@ -604,7 +604,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         BoT P (runLC env sup p (CGoalL.next (ofSure s) j) region)
           (fun nex g => LabsLt nex.laz g.bo ∧ (GoalJumpOver goal → JumpOver nex)) := fun s j =>
       BoT.conseq (ih.sure s j region) (fun _ h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | pick z o =>
       exact BoT.bind' (BoT.any FB.re') fun r => BoT.bind' (BoT.any (fbT_emit _)) fun oc => tail _ _
@@ -625,7 +625,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
         BoT P (runLC env sup p (CGoalL.next (ofSure s) j) region)
           (fun nex g => LabsLt nex.laz g.bo ∧ (GoalJumpOver goal → JumpOver nex)) := fun s j =>
       BoT.conseq (ih.sure s j region) (fun _ h => h) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | done =>
       exact BoT.bind' (BoT.any FB.re') fun _ => BoT.bind' (BoT.any FB.re') fun arg =>
@@ -644,7 +644,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
   | Nomm.n5 p q, sup, goal, region => by
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (BoT.any FB.re') fun rp => BoT.bind' (BoT.any FB.re') fun rq =>
       BoT.bind' (R := fun _ _ => True) ?_ fun o => ?_
     · cases goal with
@@ -668,7 +668,7 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
     have ihp := runJO_runLC env p sup
     have ihq := runJO_runLC env q sup
     have ihr := runJO_runLC env r sup
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | next laz th => exact runJO_sixNextLC env.cod p q r ihp ihq ihr 3 laz th region
     | done =>
@@ -678,14 +678,14 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
       exact BoT.conseq (runJO_sixOther env.cod p ihp ihq ihr (CGoalL.pick z o) region) (fun g h => h)
         (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n7 p q, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     exact BoT.bind' (runJO_runLC env q (some p) goal region) fun nex =>
       BoT.conseq (BoT.frame (runJO_runLC env p sup nex.goal region) (stabB_const (GoalJumpOver goal → JumpOver nex)))
         (fun g h => ⟨h.1, h.2⟩) (fun r g h => ⟨h.1.1, fun hg => h.1.2 (h.2 hg)⟩)
   | Nomm.n10 a v q, sup, goal, region => by
     have ihv := runJO_runLC env v sup
     have ihq := runJO_runLC env q sup
-    unfold runLC
+    unfold runLC runLCG
     refine BoT.bind' (boT_simpleNextL goal) fun next => ?_
     refine BoT.bind' (BoT.conseq (boT_intoL next a) (fun g h => h.1) (fun x g h => h)) fun x => ?_
     rcases x with ⟨don, rec, o⟩
@@ -694,12 +694,12 @@ theorem runJO_runLC (env : CallEnv) : ∀ (nm : Nomm) (sup : Option Nomm), RunJO
     exact BoT.conseq (boT_bin env.cod (ihv.labs (CGoalL.next don nexR.th) region) ihq q nexR.laz region)
       (fun g h => ⟨h.2, h.1⟩) (fun nex g h => ⟨h.1, fun _ => h.2⟩)
   | Nomm.n2 p q info, sup, goal, region => by
-    unfold runLC
+    unfold runLC runLCG
     exact runJO_callL env p q info sup (runJO_runLC env p sup) (runJO_runLC env q sup) goal region
-  | Nomm.n11s _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.n11d _ _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.n12 _ _, sup, goal, region => by unfold runLC; exact BoT.fail
-  | Nomm.mean _ _ _ _ _, sup, goal, region => by unfold runLC; exact BoT.fail
+  | Nomm.n11s _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.n11d _ _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.n12 _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
+  | Nomm.mean _ _ _ _ _, sup, goal, region => by unfold runLC runLCG; exact BoT.fail
 
 /-- **The run under `%done` ends with its jump above every label** (`DirFragLabs`' jump part). -/
 theorem jumpOver_done {env : CallEnv} {sup : Option Nomm} {nm : Nomm} {region : List Nat} {g g' : Gen Map}

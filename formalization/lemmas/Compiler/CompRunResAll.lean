@@ -95,7 +95,7 @@ theorem res_n0 (env : CallEnv) (msup : Option Nomm) (ax : Nat) (region : List Na
     ResFor env msup (Nomm.n0 ax) region := by
   intro goal g g' nex hi h
   have hd := ginv_drop hi
-  simp only [runLC] at h
+  simp only [runLC, runLCG] at h
   split at h
   · obtain ⟨l, b, d⟩ := km_drop (km_bombL _) h hd
     simp only [bombL] at h
@@ -123,7 +123,7 @@ theorem res_n1 (env : CallEnv) (msup : Option Nomm) (k : Noun) (region : List Na
   have hd := ginv_drop hi
   cases goal with
   | done =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     obtain ⟨r, g1, e1, h⟩ := bind_some h
     obtain ⟨o, g2, e2, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
@@ -132,7 +132,7 @@ theorem res_n1 (env : CallEnv) (msup : Option Nomm) (k : Noun) (region : List Na
     obtain ⟨l2, b2, d2⟩ := km_drop (KM.emit' _) e2 d1
     exact gres_bunt (by omega) (by omega) d2 (jmpIn_jmp0 _ _)
   | pick z o =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     split at h
     · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
@@ -148,7 +148,7 @@ theorem res_n1 (env : CallEnv) (msup : Option Nomm) (k : Noun) (region : List Na
         obtain ⟨rfl, rfl⟩ := h
         exact gres_bunt l b d (jmpIn_jmp0 _ _)
   | next laz th =>
-    simp only [runLC] at h
+    simp only [runLC, runLCG] at h
     obtain ⟨o, g1, e1, h⟩ := bind_some h
     simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
@@ -169,7 +169,7 @@ theorem resT_seven (R0 R1 : Nomm → CGoalL CSet → List Nat → CM (TreapMap m
 /-- **What `%7` returns**: the instance of `resT_seven` at `runLC`. -/
 theorem res_n7 {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
     (ihq : ResFor env (some p) q region) (ihp : ResFor env msup p region) : ResFor env msup (Nomm.n7 p q) region :=
-  resT_seven (runLC env msup) (runLC env (some p)) p q region (fun goal => by simp only [runLC]) ihq ihp
+  resT_seven (runLC env msup) (runLC env (some p)) p q region (fun goal => by simp only [runLC, runLCG]) ihq ihp
 
 /-- A run from a state reached from an earlier one, the goal's registers
 fresh or the earlier goal's. -/

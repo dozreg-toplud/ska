@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Write lemmas/Ska/CompRunLC.lean: runLC, the model of +run with the case %2
-(callL of CompCall.lean), generated from the text of runL and of the %6 arms
-sixNextFork, sixNextSimple, sixNextL of CompLazyRun.lean.
+"""Write lemmas/Ska/CompRunLC.lean: runLCG, the model of +run over a call law
+(the case %2), and runLC, its abbrev at callL (CompCall.lean), generated from
+the text of runL and of the %6 arms sixNextFork, sixNextSimple, sixNextL of
+CompLazyRun.lean.
 
 Run from formalization/.  Every extraction and replacement asserts its count.
 
 * sixNextForkC, sixNextSimpleC, sixNextLC: the %6 arms with the code table
   `cod` that +hinted reads (`noCode` in the originals), recursion to the copies.
-* runLC env: the parameter `sup` of +run (the head of the composition the
-  nomm is the tail of: `some p` for q of [7 p q], inherited elsewhere, as the
-  Hoon's `$(nomm q.nomm, sup `p.nomm)` and `$(nomm ..., goal ...)` do), the
-  code table `env.cod` in place of `noCode`, recursion to itself, and the case
-  %2 as callL with the runs of p and q.
+* runLCG env call: the parameter `sup` of +run (the head of the composition
+  the nomm is the tail of: `some p` for q of [7 p q], inherited elsewhere, as
+  the Hoon's `$(nomm q.nomm, sup `p.nomm)` and `$(nomm ..., goal ...)` do),
+  the code table `env.cod` in place of `noCode`, recursion to itself, and the
+  case %2 as `call` with the runs of p and q.  runLC env is runLCG env
+  (callL env); runLCM and runLCMR are the abbrevs at callLM and callLMR.
 """
 import re, sys
 
@@ -61,10 +63,10 @@ run = rep(run, '  | _, _, _ => fun _ => Option.none',
           '  | _, _, _, _ => fun _ => Option.none', 1)
 assert 'runL ' not in run and 'noCode' not in run
 
-# the run over a call law: the same text with the case %2 as `call`
+# the run over a call law: the text of runLC with the case %2 as `call`
 gen = rep(run, 'def runLC [HoonMapKeys Map] (env : CallEnv) :',
           '/-- **The run over a call law**: `runLC` with the case `%2` as `call` applied to the runs of `p`\n'
-          'and `q`. -/\n'
+          'and `q`.  Its abbrevs: `runLC`, `runLCM`, `runLCMR`. -/\n'
           'def runLCG [HoonMapKeys Map] (env : CallEnv)\n'
           '    (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →\n'
           '      Option (Bell × Option Noun) → Option Nomm → CGoalL S → List Nat → CM Map (NextL S)) :', 1)
@@ -74,7 +76,7 @@ gen = rep(gen, 'runLC env ', 'runLCG env call ', 25)
 head = '''import lemmas.Ska.CompCall
 
 /-!
-# `run` with calls: `runLC` (generated)
+# `run` with calls: `runLCG` and `runLC` (generated)
 
 Written by `tools/gen/runlc.py` from the text of `runL`, `sixNextFork`,
 `sixNextSimple` and `sixNextL` of `CompLazyRun.lean`; do not edit by hand.
@@ -82,11 +84,16 @@ Written by `tools/gen/runlc.py` from the text of `runL`, `sixNextFork`,
 * `sixNextForkC`, `sixNextSimpleC`, `sixNextLC`: the arms of `%6` for a goal
   `%next` with the code table `cod` that `+hinted` reads (the originals
   pass `noCode`, which answers no callee).
-* `runLC env sup`: `runL` with the case `%2` as `callL` (README Gaps 12.9),
-  the code table `env.cod` for `+past` and `+past-fork`, and the parameter
-  `sup` of `+run`: `some p` when `q` of `[7 p q]` is compiled, inherited
-  everywhere else (the Hoon's `$(nomm q.nomm, sup `p.nomm)` and
-  `$(nomm ..., goal ...)`, which keeps the sample's `sup`).
+* `runLCG env call sup`: `runL` with the case `%2` as `call` applied to the
+  runs of `p` and `q` (the call law), the code table `env.cod` for `+past`
+  and `+past-fork`, and the parameter `sup` of `+run`: `some p` when `q` of
+  `[7 p q]` is compiled, inherited everywhere else (the Hoon's
+  `$(nomm q.nomm, sup `p.nomm)` and `$(nomm ..., goal ...)`, which keeps the
+  sample's `sup`).
+* `runLC env`: `runLCG` at `callL env` (README Gaps 12.9).  `runLCM`
+  (`CompRunLCM.lean`) and `runLCMR` (`CompRingRun.lean`) are the abbrevs at
+  `callLM env mono` and `callLMR env mono`.  A site that unfolds one of them
+  by name also names `runLCG` (`simp only [runLC, runLCG]`).
 
 On nomms without `%2` it is `runL` (`runLC_eq`, `CompRunLCEq.lean`).
 -/
@@ -103,37 +110,15 @@ open Nock Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 '''
+ABBREV = '''/-- **`runLC env`**: the run over a call law at `callL env` (`CompCall.lean`). -/
+abbrev runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
+  runLCG env (callL env)
+
+'''
 tail = '''end Comp
 end SkaModel
 end Formalization
 '''
-out = head + fork + simple + six + run + tail
+out = head + fork + simple + six + gen + ABBREV + tail
 open('lemmas/Ska/CompRunLC.lean', 'w').write(out)
 print('wrote lemmas/Ska/CompRunLC.lean', len(out.splitlines()), 'lines')
-
-headG = '''import lemmas.Ska.CompRunLC
-
-/-!
-# The run over a call law: `runLCG` (generated)
-
-Written by `tools/gen/runlc.py` from the same text as `runLC` (`CompRunLC.lean`); do not edit
-by hand.  `runLCG env call` is `runLC env` with the case `%2` as `call` applied to the runs of `p`
-and `q`; `runLCM` (`CompRunLCM.lean`) and `runLCMR` (`CompRingRun.lean`) are its abbrevs at
-`callLM env mono` and `callLMR env mono`.
--/
-
-set_option linter.unusedSectionVars false
-set_option linter.unusedVariables false
-
-namespace Formalization
-namespace SkaModel
-namespace Comp
-
-open Nock Lazy
-
-variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
-
-'''
-outG = headG + gen + tail
-open('lemmas/Ska/CompRunLCG.lean', 'w').write(outG)
-print('wrote lemmas/Ska/CompRunLCG.lean', len(outG.splitlines()), 'lines')

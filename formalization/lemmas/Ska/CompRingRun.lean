@@ -1,11 +1,10 @@
 import lemmas.Ska.CompRunLCM
-import lemmas.Ska.CompRunLCG
 import lemmas.Ska.CompRingCall
 
 /-!
 # `run` with the flag `mono` and calls through rings: `runLCMR`
 
-* `runLCMR env mono sup`: the run over a call law `runLCG` (`CompRunLCG.lean`) at the law
+* `runLCMR env mono sup`: the run over a call law `runLCG` (`CompRunLC.lean`) at the law
   `callLMR env mono` (`CompRingCall.lean`): `runLCM env mono sup` with the case `%2` as `callLMR`,
   where a direct call to a callee with a ring emits `%caf` / `%csf` / `%jmf` / `%jsf` where
   `callLM` fails.  Its cases unfold by `runLCG`'s equations (`simp only [runLCMR, runLCG]`).

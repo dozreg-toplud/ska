@@ -37,7 +37,7 @@ theorem runLC_n10 (env : CallEnv) (msup : Option Nomm) (a : Nat) (v q : Nomm) (g
       let nexD ← pastL env.cod nexD q region
       let nexQ ← runLC env msup q (CGoalL.next nexR.laz nexD.th) region
       copyL nexQ nexD.laz) := by
-  conv => lhs; unfold runLC
+  conv => lhs; unfold runLC runLCG
 
 /-- **The case `%10` of `+run` on every goal with the invariant**, for an
 axis not `0`, `v` and `q` of the plain class (`PartL`): the instance of

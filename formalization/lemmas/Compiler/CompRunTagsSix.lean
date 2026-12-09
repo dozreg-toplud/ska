@@ -92,7 +92,7 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := km_runLC6 env p h.1
     have ihq := km_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' (by cases goal <;> kmx) fun goal' => ?_
     cases goal' with
     | pick z o =>
@@ -105,17 +105,17 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
       exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
         KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
   | Nomm.n0 ax, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.ite' _ (km_bombL _) (KM.bind' (km_simpleNextL _) fun nex => KM.ite' _ (KM.pure' _) ?_)
     split <;> kmx
   | Nomm.n1 k, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal <;> kmx
   | Nomm.n2 p q Option.none, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := km_runLC6 env p h.1
     have ihq := km_runLC6 env q h.2
-    simp only [runLC, callL, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, callL, callPathL, callBlockL, callOp]
     refine KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
@@ -123,7 +123,7 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
   | Nomm.n3 p, h, msup, goal, region => by
     simp only [SixOk] at h
     have ih := km_runLC6 env p h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
       refine KM.ite' _ (ih _ _ _) (KM.bind' (km_collapseLazyAtomL _) fun a => ?_)
@@ -136,7 +136,7 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
   | Nomm.n4 p, h, msup, goal, region => by
     simp only [SixOk] at h
     have ih := km_runLC6 env p h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
       refine KM.bind' (km_collapseLazyAtomL _) fun a => KM.bind' (by cases a <;> kmx) fun _ => ?_
@@ -147,7 +147,7 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     simp only [SixOk, Bool.and_eq_true] at h
     have ihp := km_runLC6 env p h.1
     have ihq := km_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' ?_ fun _ =>
       KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
     cases goal with
@@ -160,13 +160,13 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
       · exact KM.bind' (km_forl _ _) fun _ => KM.emit' _
   | Nomm.n7 p q, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     exact KM.bind' (km_runLC6 env q h.2 _ _ _) fun _ => km_runLC6 env p h.1 _ _ _
   | Nomm.n10 a v q, h, msup, goal, region => by
     simp only [SixOk, Bool.and_eq_true] at h
     have ihv := km_runLC6 env v h.1.2
     have ihq := km_runLC6 env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' (km_simpleNextL _) fun nx => KM.bind' (km_intoL _ _) fun x => ?_
     obtain ⟨don, rec, o⟩ := x
     exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihv _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
@@ -178,16 +178,16 @@ theorem km_runLC6 (env : CallEnv) : ∀ (n : Nomm), SixOk n = true → ∀ (msup
     have ihr := km_runLC6 env r h.2
     cases goal with
     | next laz th =>
-      simp only [runLC]
+      simp only [runLC, runLCG]
       exact km_sixNextLC (fun _ _ => ihp _ _ _) (fun _ _ => ihq _ _ _) (fun _ _ => ihr _ _ _) _ _ _ _ 3 laz th region
     | done =>
-      simp only [runLC]
+      simp only [runLC, runLCG]
       exact KM.bind' (ihr _ _ _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (KM.emit' _) fun _ =>
         KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.setTag' _ _) fun _ => KM.bind' (KM.setTag' _ _) fun _ =>
         KM.ite' _ KM.fail (KM.ite' _ KM.fail (KM.bind' (KM.liftO' _) fun _ => KM.bind' (ihp _ _ _) fun _ =>
         KM.ite' _ (km_copyL _ _) (KM.bind' (KM.emit' _) fun _ => KM.bind' (km_lazyShut _ _) fun _ => km_copyL _ _)))
     | pick z o =>
-      simp only [runLC]
+      simp only [runLC, runLCG]
       exact KM.bind' (ihr _ _ _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (KM.emit' _) fun _ =>
         KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.setTag' _ _) fun _ => KM.bind' (KM.setTag' _ _) fun _ =>
         KM.ite' _ KM.fail (KM.ite' _ KM.fail (KM.bind' (KM.liftO' _) fun _ => KM.bind' (ihp _ _ _) fun _ =>

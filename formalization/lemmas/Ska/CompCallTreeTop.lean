@@ -278,7 +278,7 @@ theorem callTree_done (lib : Lib) {N : Needs} (env : CallEnv) (P : Noun → Prop
     have R := U.run (sup := sup) (goal := CGoal.done) (region := region) trivial trivial trivial trivial trivial
       (by simp [Comp.sixCount]) b0 d0 hu hcl hcb (fun r hr => hr.elim) hr
     have e : (runLC env sup (Nomm.n0 0) CGoalL.done region g0 : Option (NextL S × Gen Map)) =
-        bombL Option.none g0 := by simp only [runLC, if_true]
+        bombL Option.none g0 := by simp only [runLC, runLCG, if_true]
     rw [e] at hr
     simp only [bombL, bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
       Prod.mk.injEq] at hr

@@ -49,7 +49,7 @@ runhint12	python3 tools/gen/runhint12.py $OUT		k12.lean=>lemmas/Compiler/CompRun
 runhintm	python3 tools/gen/runhintm.py $OUT		kmean.lean=>lemmas/Compiler/CompRunHintMean.lean
 runhintmclass	python3 tools/gen/runhintmclass.py	lemmas/Compiler/CompRunHintMeanClass.lean	
 runhintr	python3 tools/gen/runhintr.py	lemmas/Compiler/CompRunHintCons.lean,lemmas/Compiler/CompRunHintFive.lean,lemmas/Compiler/CompRunHintLeaf.lean,lemmas/Compiler/CompRunHintRes.lean,lemmas/Compiler/CompRunHintSixAll.lean,lemmas/Compiler/CompRunHintSixS.lean,lemmas/Compiler/CompRunHintTen.lean	
-runlc	python3 tools/gen/runlc.py	lemmas/Ska/CompRunLC.lean,lemmas/Ska/CompRunLCG.lean	
+runlc	python3 tools/gen/runlc.py	lemmas/Ska/CompRunLC.lean	
 runlch	python3 tools/gen/runlch.py $OUT	lemmas/Ska/CompRunLCH.lean	s2hint.lean=>lemmas/Ska/SccLoopSoft2.lean
 runn	python3 tools/gen/runn.py	lemmas/Compiler/CompRunRNCons.lean,lemmas/Compiler/CompRunRNFive.lean,lemmas/Compiler/CompRunRNLeaf.lean,lemmas/Compiler/CompRunRNRes.lean,lemmas/Compiler/CompRunRNSixAll.lean,lemmas/Compiler/CompRunRNSixS.lean,lemmas/Compiler/CompRunRNTen.lean,lemmas/Compiler/CompRunTNBase.lean,lemmas/Compiler/CompRunTNCons.lean,lemmas/Compiler/CompRunTNFive.lean,lemmas/Compiler/CompRunTNLeaf.lean,lemmas/Compiler/CompRunTNSixAll.lean,lemmas/Compiler/CompRunTNTen.lean	
 runr	python3 tools/gen/runr.py	lemmas/Compiler/CompRunRCons.lean,lemmas/Compiler/CompRunRFive.lean,lemmas/Compiler/CompRunRLeaf.lean,lemmas/Compiler/CompRunRPast.lean,lemmas/Compiler/CompRunRRes.lean,lemmas/Compiler/CompRunRSixAll.lean,lemmas/Compiler/CompRunRSixF.lean,lemmas/Compiler/CompRunRSixL.lean,lemmas/Compiler/CompRunRSixN.lean,lemmas/Compiler/CompRunRSixS.lean,lemmas/Compiler/CompRunRTen.lean	

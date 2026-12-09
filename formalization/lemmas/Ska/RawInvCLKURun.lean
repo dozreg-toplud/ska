@@ -1668,7 +1668,7 @@ theorem kur_runN0 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
     (goal : CGoalL S) (region : List Nat) :
     kurT (Map := Map) id (fun _ => True) (fun g => LG goal g) (sarG goal) (runLC (S := S) env sup (Nomm.n0 ax) goal region)
       (fun x g => LG x.goal g) (fun x => sarR x.laz) D := by
-  unfold runLC
+  unfold runLC runLCG
   refine kur_ite _ (kur_bombL Dx _ _) (kur_bind (kur_simpleNextL Dx _) fun nex => kur_ite _
     (kur_pure (fun g h => h) (fun y => Nat.le_refl _)) ?_)
   cases hf : Lazy.fromL ax nex.laz with
@@ -1682,7 +1682,7 @@ theorem kur_runN1 {D : Comp.Gen Map → Nat → Nat} (Dx : DAx (Map := Map) D) (
     (sup : Option Nomm) (k : Noun) (goal : CGoalL S) (region : List Nat) :
     kurT (Map := Map) id (fun _ => True) (fun g => LG goal g) (sarG goal) (runLC (S := S) env sup (Nomm.n1 k) goal region)
       (fun x g => LG x.goal g) (fun x => sarR x.laz) D := by
-  unfold runLC
+  unfold runLC runLCG
   cases goal with
   | done =>
     refine kur_bind (kur_conseq (Dx.re' _) (fun _ _ => trivial) (fun _ _ h => h) (fun _ => Nat.le_refl _)
@@ -1726,7 +1726,7 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
   | Nomm.cons p q, h, sup, goal, region, _ => by
     have ihp := kur_run env St p h.1 sup
     have ihq := kur_run env St q h.2 sup
-    unfold runLC
+    unfold runLC runLCG
     refine kur_bind (J₁ := fun _ _ => True) (R := fun (goal' : CGoalL S) (g : Comp.Gen Map) => LG goal' g) (r1 := fun goal' => sarG goal')
       ?_ fun goal' => ?_
     · cases goal with
@@ -1755,7 +1755,7 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
   | Nomm.n1 k, _, sup, goal, region, _ => kur_runN1 dAx_noD St env sup k goal region
   | Nomm.n3 p, h, sup, goal, region, _ => by
     have ih := kur_run env St p h sup
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | pick z o =>
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun r => ?_
@@ -1779,7 +1779,7 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
           (fun _ y => by simp only [lazyReg, flattenNeed, List.count_append]; omega) keepI_true
   | Nomm.n4 p, h, sup, goal, region, _ => by
     have ih := kur_run env St p h sup
-    unfold runLC
+    unfold runLC runLCG
     cases goal with
     | done =>
       refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun _ => ?_
@@ -1805,7 +1805,7 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
   | Nomm.n5 p q, h, sup, goal, region, _ => by
     have ihp := kur_run env St p h.1 sup
     have ihq := kur_run env St q h.2 sup
-    unfold runLC
+    unfold runLC runLCG
     refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun rp => ?_
     refine kur_bind (kur_ku (Q := fun _ _ => True) (ku_re _) fun _ _ _ _ _ _ => trivial) fun rq => ?_
     refine kur_bind (J₁ := fun _ _ => True) (R := fun _ _ => True) (r1 := fun _ => [rq] ++ [rp]) ?_ fun o => ?_
@@ -1827,14 +1827,14 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
         (fun _ _ h => h) (fun y => ?_) (fun _ _ => Nat.le_refl _)
       rw [kur_sarR_reg, kur_sarR_reg]; exact Nat.le_refl _
   | Nomm.n7 p q, h, sup, goal, region, _ => by
-    unfold runLC
+    unfold runLC runLCG
     exact kur_bind (kur_run env St q h.2 (some p) goal region (goalJ_true _)) fun nex =>
       kur_conseq (kur_run env St p h.1 sup nex.goal region (goalJ_true _)) (fun _ h => h) (fun _ _ h => h)
         (fun y => Nat.le_refl _) (fun _ _ => Nat.le_refl _)
   | Nomm.n10 a v q, h, sup, goal, region, _ => by
     have ihv := kur_run env St v h.1 sup
     have ihq := kur_run env St q h.2 sup
-    unfold runLC
+    unfold runLC runLCG
     refine kur_bind (kur_simpleNextL dAx_noD _) fun next => ?_
     refine kur_bind (kur_conseq (kur_intoL St next a) (fun _ h => h) (fun _ _ h => h) (fun y => Nat.le_refl _)
       (fun _ _ => Nat.le_refl _)) fun x => ?_
@@ -1845,7 +1845,7 @@ theorem kur_run (env : CallEnv) (St : KUSteps S Map) : ∀ (nm : Nomm), PlainN n
     exact kur_conseq (kur_bin (γ := ()) (Gs := []) kuLift_id St (gFam_const _) kuBinI_true (fun _ => trivial) env.cod q (fun F R' => kurRG_const (kurRG_addD ihq F) R' () []) (fun F R' => kurRG_const (kurRG_addD ihv F) R' () []) (runJ_true _) (runJ_true _) don nexR.laz nexR.th trivial region) (fun g h => ⟨h.2, h.1⟩)
       (fun _ _ h => h) (fun y => by simp only [List.count_append]; omega) (fun _ _ => Nat.le_refl _)
   | Nomm.n2 p q Option.none, h, sup, goal, region, _ => by
-    unfold runLC
+    unfold runLC runLCG
     exact kur_callL St env p q sup (kur_run env St p h.1 sup) (kur_run env St q h.2 sup) goal region
   | Nomm.n2 _ _ (some _), h, _, _, _, _ => h.elim
   | Nomm.n6 _ _ _, h, _, _, _, _ => h.elim

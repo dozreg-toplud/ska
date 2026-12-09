@@ -1,10 +1,10 @@
-import lemmas.Ska.CompRunLCG
+import lemmas.Ska.CompRunLC
 import lemmas.Ska.CompDirectM
 
 /-!
 # `run` with the flag `mono`: `runLCM`
 
-* `runLCM env mono sup`: the run over a call law `runLCG` (`CompRunLCG.lean`) at the law
+* `runLCM env mono sup`: the run over a call law `runLCG` (`CompRunLC.lean`) at the law
   `callLM env mono` (`CompDirectM.lean`): `runLC env sup` with the flag `mono` of `+run` (the
   Hoon's `$(...)` keeps it) and the case `%2` as `callLM env mono`: with `mono` `&` a direct call
   goes through `+mono-try-call` (`callDM`), otherwise it is `callL`.  Its cases unfold by

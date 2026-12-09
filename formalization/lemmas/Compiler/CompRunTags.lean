@@ -162,7 +162,7 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
     simp only [PlainOk, Bool.and_eq_true] at h
     have ihp := km_runLC env p h.1
     have ihq := km_runLC env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' (by cases goal <;> kmx) fun goal' => ?_
     cases goal' with
     | pick z o =>
@@ -175,17 +175,17 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
       exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
         KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
   | Nomm.n0 ax, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.ite' _ (km_bombL _) (KM.bind' (km_simpleNextL _) fun nex => KM.ite' _ (KM.pure' _) ?_)
     split <;> kmx
   | Nomm.n1 k, _, msup, goal, region => by
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal <;> kmx
   | Nomm.n2 p q Option.none, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
     have ihp := km_runLC env p h.1
     have ihq := km_runLC env q h.2
-    simp only [runLC, callL, callPathL, callBlockL, callOp]
+    simp only [runLC, runLCG, callL, callPathL, callBlockL, callOp]
     refine KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf _) fun x => ?_
     obtain ⟨out, pro⟩ := x
     exact KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' (KM.emit' _) fun _ =>
@@ -193,7 +193,7 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
   | Nomm.n3 p, h, msup, goal, region => by
     simp only [PlainOk] at h
     have ih := km_runLC env p h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
       refine KM.ite' _ (ih _ _ _) (KM.bind' (km_collapseLazyAtomL _) fun a => ?_)
@@ -206,7 +206,7 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
   | Nomm.n4 p, h, msup, goal, region => by
     simp only [PlainOk] at h
     have ih := km_runLC env p h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     cases goal with
     | next laz th =>
       refine KM.bind' (km_collapseLazyAtomL _) fun a => KM.bind' (by cases a <;> kmx) fun _ => ?_
@@ -217,7 +217,7 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
     simp only [PlainOk, Bool.and_eq_true] at h
     have ihp := km_runLC env p h.1
     have ihq := km_runLC env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' KM.re' fun _ => KM.bind' KM.re' fun _ => KM.bind' ?_ fun _ =>
       KM.bind' (ihq _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihp _ _ _) fun _ => km_copyL _ _
     cases goal with
@@ -230,13 +230,13 @@ theorem km_runLC (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msu
       · exact KM.bind' (km_forl _ _) fun _ => KM.emit' _
   | Nomm.n7 p q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
-    simp only [runLC]
+    simp only [runLC, runLCG]
     exact KM.bind' (km_runLC env q h.2 _ _ _) fun _ => km_runLC env p h.1 _ _ _
   | Nomm.n10 a v q, h, msup, goal, region => by
     simp only [PlainOk, Bool.and_eq_true] at h
     have ihv := km_runLC env v h.1.2
     have ihq := km_runLC env q h.2
-    simp only [runLC]
+    simp only [runLC, runLCG]
     refine KM.bind' (km_simpleNextL _) fun nx => KM.bind' (km_intoL _ _) fun x => ?_
     obtain ⟨don, rec, o⟩ := x
     exact KM.bind' (km_pastL _ _ _ _) fun _ => KM.bind' (ihv _ _ _) fun _ => KM.bind' (km_pastL _ _ _ _) fun _ =>
@@ -319,7 +319,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have tq := tag_all env q h'.2 msup region
     intro goal g g' nex hi ht e
     have hd := ginv_drop hi
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     obtain ⟨goal', g1, e1, e⟩ := bind_some e
     have G : GInv g1 goal' ∧ GTag g1 goal' := by
       cases goal with
@@ -367,7 +367,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
         (past_tags (show g2.drop = false from d2) (ltag_sub (ltag_up gt u2) sh) e3) e4 e5 e6 e7
   | Nomm.n0 ax, _, msup, region => by
     intro goal g g' nex hi ht e
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     split at e
     · simp only [bombL] at e
       obtain ⟨o, g1, e1, e⟩ := bind_some e
@@ -389,13 +389,13 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     intro goal g g' nex hi ht e
     cases goal with
     | done =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨r, g1, e1, e⟩ := bind_some e
       obtain ⟨o, g2, e2, e⟩ := bind_some e
       simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e; exact ltag_ofSure _ _
     | pick z o =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       split at e
       · simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
         obtain ⟨rfl, rfl⟩ := e; exact ltag_ofSure _ _
@@ -407,7 +407,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
           simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
           obtain ⟨rfl, rfl⟩ := e; exact ltag_ofSure _ _
     | next laz th =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨o, g1, e1, e⟩ := bind_some e
       simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e
       obtain ⟨rfl, rfl⟩ := e; exact ltag_ofSure _ _
@@ -433,7 +433,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have hd := ginv_drop hi
     cases goal with
     | next laz th =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       split at e
       · exact ih _ _ _ _ hi ht e
       · obtain ⟨a, g1, e1, e⟩ := bind_some e
@@ -449,14 +449,14 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
           exact ih _ _ _ _ (ginv_reg oc (by have := (KM.emit' _).keep _ _ _ e4; simp at this; omega) d4)
             (ltag_ofSure _ _) e
     | pick z o =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨r, g1, e1, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e1
       obtain ⟨oc, g2, e2, e⟩ := bind_some e
       obtain ⟨l2, -, d2⟩ := km_drop (KM.emit' _) e2 hd
       exact ih _ _ _ _ (ginv_reg oc (by simp at l2; omega) d2) (ltag_ofSure _ _) e
     | done =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨⟨o0, o1⟩, g1, e1, e⟩ := bind_some e
       obtain ⟨l1, b1, d1⟩ := km_drop km_doneBlocks e1 hd
       obtain ⟨r, g2, e2, e⟩ := bind_some e
@@ -471,7 +471,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have hd := ginv_drop hi
     cases goal with
     | done =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨pro, g1, e1, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e1
       obtain ⟨arg, g2, e2, e⟩ := bind_some e
@@ -480,7 +480,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨l3, -, d3⟩ := km_drop (KM.emit' _) e3 hd
       exact ih _ _ _ _ (ginv_reg o (by simp at l3 ⊢; omega) d3) (ltag_ofSure _ _) e
     | pick z o =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨pro, g1, e1, e⟩ := bind_some e
       obtain ⟨rfl, rfl⟩ := re_step e1
       obtain ⟨arg, g2, e2, e⟩ := bind_some e
@@ -489,7 +489,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
       obtain ⟨l3, -, d3⟩ := km_drop (KM.emit' _) e3 hd
       exact ih _ _ _ _ (ginv_reg o' (by simp at l3 ⊢; omega) d3) (ltag_ofSure _ _) e
     | next laz th =>
-      simp only [runLC] at e
+      simp only [runLC, runLCG] at e
       obtain ⟨a, g1, e1, e⟩ := bind_some e
       obtain ⟨l1, b1, d1⟩ := km_drop (km_collapseLazyAtomL _) e1 hd
       obtain ⟨⟨pro, th'⟩, g2, e2, e⟩ := bind_some e
@@ -530,7 +530,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have tp := tag_all env p h.1 msup region
     have tq := tag_all env q h.2 (some p) region
     intro goal g g' nex hi ht e
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     obtain ⟨nex1, g1, e1, e⟩ := bind_some e
     have R1 := res_all env q h.2 (some p) region _ _ _ _ hi e1
     exact tp _ _ _ _ R1.2.2.1 (tq _ _ _ _ hi ht e1) e
@@ -540,7 +540,7 @@ theorem tag_all (env : CallEnv) : ∀ (n : Nomm), PlainOk n = true → ∀ (msup
     have tv := tag_all env v h'.1.2 msup region
     have tq := tag_all env q h'.2 msup region
     intro goal g g' nex hi ht e
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     obtain ⟨nx, g1, e1, e⟩ := bind_some e
     have S := simpleNextL_res hi e1
     have T := simpleNextL_tags ht e1

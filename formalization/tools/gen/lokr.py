@@ -21,10 +21,10 @@ MOD = 'lemmas/Ska/CompLCMod.lean'
 MODM = 'lemmas/Ska/CompLCModM.lean'
 RT = 'Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)'
 
-# ---- the laws: the cases of `runLC` (CompRunLC.lean) with `run` for `runLC env`
+# ---- the laws: the cases of `runLCG` (CompRunLC.lean) with `run` for `runLCG env call`
 src = open('lemmas/Ska/CompRunLC.lean').read()
-a = src.index('def runLC [HoonMapKeys Map] (env : CallEnv)')
-b = src.index('\nend Comp', a)
+a = src.index('def runLCG [HoonMapKeys Map] (env : CallEnv)')
+b = src.index('\n/-- **`runLC env`**', a)
 cases = re.split(r'\n(?=  \| )', src[a:b])[1:]
 BIND = {'cons': '(p q : Nomm)', 'n0': '(ax : Nat)', 'n1': '(k : Noun)', 'n3': '(p : Nomm)', 'n4': '(p : Nomm)',
         'n5': '(p q : Nomm)', 'n7': '(p q : Nomm)', 'n10': '(a : Nat) (v q : Nomm)'}
@@ -34,7 +34,7 @@ for c in cases:
     if not m or m.group(2) not in BIND:
         continue
     k, args, body = m.group(2), m.group(3), m.group(6)
-    body = re.sub(r'\brunLC env\b', 'run', body).rstrip()
+    body = re.sub(r'\brunLCG env call\b', 'run', body).rstrip()
     assert 'runLC' not in body, k
     head = body.split('\n', 1)
     body = head[0].strip() + ('\n' + head[1] if len(head) > 1 else '')

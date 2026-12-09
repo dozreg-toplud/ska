@@ -4,7 +4,7 @@ import lemmas.Ska.CompHintArms
 # `run` with hints: `runLCHG` and `runLCH` (generated)
 
 Written by `tools/gen/runlch.py` from the text of `runLCG`
-(`CompRunLCG.lean`); do not edit by hand.  README Gaps 24.
+(`CompRunLC.lean`); do not edit by hand.  README Gaps 24.
 
 * `runLCHG env snd mono call sup`: `runLCG env call sup` with `snd` (`+sound`,
   read by `+past-if` and by the case `%mean`) and `mono` passed to every

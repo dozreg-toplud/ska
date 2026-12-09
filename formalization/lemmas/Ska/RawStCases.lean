@@ -1073,7 +1073,7 @@ theorem post_runLC0 {env : CallEnv} {sup : Option Nomm} {ax : Nat} {goal : CGoal
     {g g' : Comp.Gen Map} {nex : NextL S} (h : RG g) (pre : RunPre goal g sm)
     (e : (runLC env sup (Nomm.n0 ax) goal region : CM Map (NextL S)) g = some (nex, g')) : OPost goal g g' nex sm sm := by
   have O0 : OSt goal g g sm sm := OSt.start h pre
-  simp only [runLC] at e
+  simp only [runLC, runLCG] at e
   split at e
   · exact post_bombL O0 e
   · obtain ⟨nx, g1, e1, e⟩ := bind_some e
@@ -1093,7 +1093,7 @@ theorem post_runLC1 {env : CallEnv} {sup : Option Nomm} {k : Noun} {goal : CGoal
   have G0 := oGoal_self h pre (OSt.start h pre)
   cases goal with
   | done =>
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     obtain ⟨r, g1, e1, e⟩ := bind_some e
     obtain ⟨o, g2, e2, e⟩ := bind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
@@ -1101,14 +1101,14 @@ theorem post_runLC1 {env : CallEnv} {sup : Option Nomm} {k : Noun} {goal : CGoal
     obtain ⟨O2, -, J2, h2⟩ := O1.emit rfl (fun j hj => by simp [finJumps] at hj) e2
     exact ⟨O2, oJ_new J2 h2, oLz_ofSure _⟩
   | pick z o =>
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     split at e
     · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ⟨O0, G0.1, oLz_ofSure _⟩
     · split at e
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ⟨O0, G0.2, oLz_ofSure _⟩
       · exact post_bombL O0 e
   | next laz th =>
-    simp only [runLC] at e
+    simp only [runLC, runLCG] at e
     obtain ⟨o, g1, e1, e⟩ := bind_some e
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
     obtain ⟨O1, -, J1⟩ := O0.trip (π := id) (hr_medeL (T := OT g _) (A := GEnt _) th k laz) ⟨G0.1.1, G0.1.2.2⟩ e1

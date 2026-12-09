@@ -694,10 +694,10 @@ theorem dfR_hleaf {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (nm
   rcases hn with ⟨ax, rfl⟩ | ⟨k, rfl, hk⟩
   · by_cases hax : ax = 0
     · subst hax
-      simp only [runLC, ↓reduceIte] at e
+      simp only [runLC, runLCG, ↓reduceIte] at e
       cases goal <;> exact dfR_bomb _ _ R γ Gs s x s' e Rr Sd hγ
     · obtain ⟨g', e', rfl⟩ := liftS_some e
-      simp only [runLC, hax, if_false] at e'
+      simp only [runLC, runLCG, hax, if_false] at e'
       obtain ⟨nex, g1, e1, e2⟩ := bind_some e'
       have e1' : liftS (simpleNextL goal : CM Map (NextL S)) s = some (nex, ⟨g1, s.soft⟩) := by
         unfold liftS; rw [e1]; rfl
@@ -724,7 +724,7 @@ theorem dfR_hleaf {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (nm
     | next laz th => exact absurd rfl (hk laz th)
     | done =>
       obtain ⟨g', e', rfl⟩ := liftS_some e
-      simp only [runLC] at e'
+      simp only [runLC, runLCG] at e'
       obtain ⟨r, g1, e1, e2⟩ := bind_some e'
       obtain ⟨rfl, rfl⟩ := re_eq e1
       obtain ⟨o, g2, e3, e4⟩ := bind_some e2
@@ -747,15 +747,15 @@ theorem dfR_hleaf {Γ : Type} [GMark Γ] (env : CallEnv) (sup : Option Nomm) (nm
           exact hp
       by_cases hk0 : k = A 0
       · obtain ⟨g', e', rfl⟩ := liftS_some e
-        simp only [runLC, hk0, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+        simp only [runLC, runLCG, hk0, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
         obtain ⟨rfl, rfl⟩ := e'
         exact keep y (by simp [gTgts])
       · by_cases hk1 : k = A 1
         · obtain ⟨g', e', rfl⟩ := liftS_some e
-          simp only [runLC, hk0, hk1, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
+          simp only [runLC, runLCG, hk0, hk1, ↓reduceIte, pure, Option.some.injEq, Prod.mk.injEq] at e'
           obtain ⟨rfl, rfl⟩ := e'
           exact keep n (by simp [gTgts])
-        · simp only [runLC, hk0, hk1, ↓reduceIte] at e
+        · simp only [runLC, runLCG, hk0, hk1, ↓reduceIte] at e
           exact dfR_bomb Option.none _ R γ Gs s x s' e Rr Sd hγ
 
 /-! ## `+fork-sure` -/

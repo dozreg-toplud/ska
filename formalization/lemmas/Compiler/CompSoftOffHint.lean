@@ -75,15 +75,15 @@ theorem runLCS2_simH {cod ctx : Noun} {E : GenRest → Prop} {Y : GenRest → Ge
       | done => exact simS_none
   | n0 _ =>
     intro sup hd hs goal region
-    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR, runLCHG] <;> first | rfl | (cases goal <;> rfl))
+    rw [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCHR, runLCHG] <;> first | rfl | (cases goal <;> rfl))
   | n1 k =>
     intro sup hd hs goal region
     cases goal with
     | next laz th =>
       simp only [runLCS2, runLCHR, runLCHG]
       exact simS_bind (medeLS_sim _ _ _) fun o => simS_pure _
-    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR, runLCHG] <;> rfl)
-    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCHR, runLCHG] <;> rfl)
+    | done => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCHR, runLCHG] <;> rfl)
+    | pick z o => simp only [runLCS2]; exact simS_liftS_eq (by simp only [runLC, runLCG, runLCHR, runLCHG] <;> rfl)
   | n2 p q info ihp ihq =>
     intro sup hd hs goal region
     simp only [runLCS2, runLCHR, runLCHG]

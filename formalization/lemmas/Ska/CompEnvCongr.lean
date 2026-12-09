@@ -694,7 +694,7 @@ theorem runLCS2_congr_sof [HoonMapKeys Map] {env env' : CallEnv} (snd snd' : Nom
         simp only [meanKonst, hp]
     have nb : env.need b = env'.need b := h.2.2 rfl b (by simp [trapBells])
     funext goal region; env_case
-  | _ => intro _ _ sup _; funext goal region; simp only [runLCS2, runLC] <;> rfl
+  | _ => intro _ _ sup _; funext goal region; simp only [runLCS2, runLC, runLCG] <;> rfl
 
 /-- **THE CONGRUENCE of the soft run** (`mono` `|`), under `EnvOn` and `SndOn`: since track I8
 `runLCS2` has the hint cases of `+run`, so it reads the purity at the traps of the constant
