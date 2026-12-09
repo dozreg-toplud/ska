@@ -17,12 +17,13 @@ the walk bundles of `ArmWalkNeed.lean`, `ArmWalk.lean` and `ForkWalk.lean` (`up_
 `up_needSteps`, `up_forkSteps`, `up_sectSteps`, and `get`, `+proxy`, `+emit` for `GetDropLaw`, `ProxyLaw`,
 `EmitLaw`) give the walked helpers in one line each, and `+forl` is read off its spec (`up_forl`, `forl_eq`).
 
-The relation calculi whose content is a clause of `GUp` are its projections (`X.ofUp`, and the atomic
-laws and the walked or spec'd helpers of `X` read off `UpM`): `KD` (`drop`, `CompDropKeep.lean`),
-`Raw.RB` (`re`, `bo`, `RawInvCLKUBase.lean`), `BoUp` (`bo`, `re`, `drop`, `CollapseRun.lean`),
-`Compiler.KM` (`re`, `bo`, `drop`, the keys of `tags`, `CompRunKeep.lean`).  `Raw.BoM` (`bo`) is one
-too but left as it is (its helpers are soft ones it reaches through `QM`).  The keeps (`KT`, `KC`, `QM`,
-`FB`, `CFM`, ...) are not: each fails at a primitive that writes what it keeps.  `+sect` and `+fork`
+The users of the order read its fields (`UpM.up`, and `UpM.off` for a state that does not drop).
+Track M46 deleted the calculi that were clauses of it, `KM` (`re`, `bo`, `drop`, the keys of `tags`),
+`BoUp` (`bo`, `re`, `drop`) and `BoM` (`bo`): their helpers are `up_*` here, in
+`Compiler/CompRunKeep.lean`, `Compiler/CompForkKeep.lean` and `RawStSoftEmit.lean`.  Two are left as
+projections because files of other tracks use them: `KD` (`drop`, `CompDropKeep.lean`) and `Raw.RB`
+(`re`, `bo`, `RawInvCLKUBase.lean`).  The keeps (`KT`, `KC`, `QM`, `FB`, `CFM`, ...) are not clauses:
+each fails at a primitive that writes what it keeps.  `+sect` and `+fork`
 are walked: their specs (`sect_spec`, `forkL_spec`) hold only off `drop` or give the counters alone.
 `+soft-bond` (on `CMS`) is in `GenUpSoft.lean`.
 -/
@@ -207,6 +208,11 @@ theorem sectStep' (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc :
         · cases h
           exact ⟨Nat.le_succ _, Nat.le_refl _, Nat.le_refl _, rfl, KeysUp.refl _, KeysUp.refl _, KeysUp.put _ _ _⟩
 
+/-- **The order off `drop`**: from a state that does not drop, the counters do not fall and `drop` stays off. -/
+theorem off {α : Type} {m : CM Map α} (h : UpM m) {g g' : Gen Map} {x : α} (e : m g = some (x, g'))
+    (hd : g.drop = false) : g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ g'.drop = false :=
+  let u := up h g x g' e; ⟨u.re, u.bo, u.drop.trans hd⟩
+
 end UpM
 
 /-- One step of the tactic `up`. -/
@@ -249,6 +255,12 @@ theorem up_forkSteps : ForkSteps (S := S) (Map := Map) (fun _ _ m => UpM m) (fun
   brz := fun _ _ _ => UpM.emit' _
   insertHop := fun _ _ _ => UpM.insertHop' _ _ _
   tree := fun _ => ⟨trivial, fun _ _ => ⟨trivial, trivial⟩, fun _ _ => trivial⟩
+
+theorem up_getLaw : GetDropLaw (Map := Map) fun _ _ m => UpM m := fun _ hf => UpM.bind' UpM.get' hf
+
+theorem up_proxyLaw : ProxyLaw (Map := Map) fun _ _ m => UpM m := fun r o => UpM.proxy' r o
+
+theorem up_emitLaw : EmitLaw (Map := Map) fun _ _ m => UpM m := fun hf => UpM.bind' (UpM.emit' _) hf
 
 theorem up_sectSteps [HoonMapKeys Map] : SectSteps (Map := Map) (fun _ _ m => UpM m) where
   get := UpM.get'
@@ -295,19 +307,19 @@ theorem up_kernLoop : ∀ (r : Nat) (ned : Need) (ops : List Pole), UpM (kernLoo
   qs_kernLoop (E := fun _ => True) up_quietSteps
 
 theorem up_kerf (nex : NextL S) : UpM (kerf nex : CM Map (Nat × Nat)) :=
-  aw_kerf up_quietSteps (E := fun _ => True) (fun _ hf => UpM.bind' UpM.get' hf) (fun r o => UpM.proxy' r o) (fun hf => UpM.bind' (UpM.emit' _) hf) fun _ _ => trivial
+  aw_kerf up_quietSteps (E := fun _ => True) (@up_getLaw Map _) (@up_proxyLaw Map _) (@up_emitLaw Map _) fun _ _ => trivial
 
 theorem up_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : UpM (medeL th som laz : CM Map Nat) :=
-  aw_medeL up_quietSteps (E := fun _ => True) (fun _ hf => UpM.bind' UpM.get' hf) (fun hf => UpM.bind' (UpM.emit' _) hf) fun _ _ => trivial
+  aw_medeL up_quietSteps (E := fun _ => True) (@up_getLaw Map _) (@up_emitLaw Map _) fun _ _ => trivial
 
 theorem up_collapseLazyAtomL (nex : NextL S) : UpM (collapseLazyAtomL nex : CM Map (Option (Nat × Nat))) :=
-  aw_collapseLazyAtomL up_quietSteps (E := fun _ => True) (fun _ hf => UpM.bind' UpM.get' hf) (fun r o => UpM.proxy' r o) (fun hf => UpM.bind' (UpM.emit' _) hf) fun _ => trivial
+  aw_collapseLazyAtomL up_quietSteps (E := fun _ => True) (@up_getLaw Map _) (@up_proxyLaw Map _) (@up_emitLaw Map _) fun _ => trivial
 
 theorem up_copyLazyL (o : Nat) : ∀ (a b : Lazy S), UpM (copyLazyL (Map := Map) o a b : CM Map (Lazy S)) :=
   fun a b => aw_copyLazyL up_quietSteps (E := fun _ => True) o a b trivial fun _ _ => trivial
 
 theorem up_copyL (first : NextL S) (second : Lazy S) : UpM (copyL first second : CM Map (NextL S)) :=
-  aw_copyL up_quietSteps (E := fun _ => True) (fun hf => UpM.bind' (UpM.emit' _) hf) fun _ _ => trivial
+  aw_copyL up_quietSteps (E := fun _ => True) (@up_emitLaw Map _) fun _ _ => trivial
 
 theorem up_simpleNextL (goal : CGoalL S) : UpM (simpleNextL goal : CM Map (NextL S)) := by
   unfold simpleNextL; gen_up
@@ -327,7 +339,7 @@ theorem up_sectThread [HoonMapKeys Map] (rid o0end o1end : Nat) (cb cw : Map (Na
 /-- **`+sect`** by the walk: its spec (`sect_spec`) holds only when the branches made no proxy and not dropping. -/
 theorem up_sect [HoonMapKeys Map] (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
     UpM (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) :=
-  aw_sect up_quietSteps.toBindSteps up_sectSteps (E := fun _ => True) (fun hf => UpM.bind' (UpM.emit' _) hf)
+  aw_sect up_quietSteps.toBindSteps up_sectSteps (E := fun _ => True) (@up_emitLaw Map _)
 
 end Comp
 end SkaModel

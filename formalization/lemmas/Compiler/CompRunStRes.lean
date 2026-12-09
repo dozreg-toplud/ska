@@ -100,7 +100,7 @@ theorem res_consM {M : RunSt} {cd : Bell → Option Bool} {rp rq : CGoalL CSet �
     replace e2 := RunSt.lift_some e2
     replace e4 := RunSt.lift_some e4
     replace e6 := RunSt.lift_some e6
-    obtain ⟨l2, b2, d2⟩ := km_drop (KM.emit' _) e2 hi.1
+    obtain ⟨l2, b2, d2⟩ := UpM.off (UpM.emit' _) e2 hi.1
     have hq : GInv (M.g s2) (CGoalL.next (Lazy.ofSure Sure.bunt) (jmp0 o')) := ginv_bunt_j d2 (jmpIn_jmp0 _ _)
     have R2 := hQ _ _ _ _ hq e3
     have R1 := hP _ _ _ _ (tail_pgoal hq (linv_bunt _ _) R2 e4).1 e5
@@ -326,7 +326,7 @@ theorem resT_five (cd : Bell → Option Bool) (R : Nomm → CGoalL CSet → List
   rw [hR] at h
   exact res_fiveM (M := MT) (fun goal s nex s' hi h => hP goal s s' nex hi h)
     (fun goal s nex s' hi h => hQ goal s s' nex hi h) goal
-    (fun rp rq _ _ _ hd h => km_drop (km_cr5BrML rp rq goal) h hd) g g' nex hi h
+    (fun rp rq _ _ _ hd h => UpM.off (up_cr5BrML rp rq goal) h hd) g g' nex hi h
 
 /-- **What `%4` returns, against a model in `CM`** (`res_fourM` at `MT`, `+collapse-lazy-atom` by
 `claT_res`). -/

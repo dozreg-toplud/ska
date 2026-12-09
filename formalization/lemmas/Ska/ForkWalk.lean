@@ -19,8 +19,8 @@ own predicate, line for line the same (track M7, `pairs-fork-kerf.txt`); each is
   induction); `fw_forkL`.
 
 The instances: `BK` (`bk_forkSteps`, `Ska/BodyKeepStep.lean`), `FB` (`fb_forkSteps`, `Ska/RunTotalBody.lean`),
-`BTrip` (`bt_forkSteps`, `Ska/TotInvGen.lean`), `KSB` (`ks_forkSteps`, `Glue/SplitDefRun.lean`), `KM`
-(`km_forkSteps`, `Compiler/CompForkKeep.lean`).  Four more walked `+fork-sure` alone: `KD`, `KT`, `KC`, `KB`
+`BTrip` (`bt_forkSteps`, `Ska/TotInvGen.lean`), `KSB` (`ks_forkSteps`, `Glue/SplitDefRun.lean`), `UpM`
+(`up_forkSteps`, `Ska/GenUp.lean`).  Four more walked `+fork-sure` alone: `KD`, `KT`, `KC`, `KB`
 (`kd_needSteps`, `kt_needSteps`, `kc_needSteps`, `kp_needSteps`).
 -/
 

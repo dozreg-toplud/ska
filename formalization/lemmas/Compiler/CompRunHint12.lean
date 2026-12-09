@@ -176,7 +176,7 @@ theorem c12_kf (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ct
     obtain ⟨⟨out, pro⟩, g2⟩ := r
     rw [ek] at hk
     simp only [Option.map_some] at hk
-    obtain ⟨-, -, d2⟩ := km_drop (km_kerf _) ek hd
+    obtain ⟨-, -, d2⟩ := UpM.off (up_kerf _) ek hd
     have hre0 := comp_re' ctx x g2
     have hre1 := comp_re' ctx x { g2 with re := g2.re + 1 }
     have he := cf_emit (x := x) hc { { g2 with re := g2.re + 1 } with re := g2.re + 1 + 1 }

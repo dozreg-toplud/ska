@@ -16,7 +16,7 @@ too (K6): `b-ned` is `this+~` on a cell key (`KeyNeed`), `sof` is `|` on a key, 
 `[%cam b sub-v pro k]` / `[%csm b -.sub-v pro k]` (`callOpR` at `some k`, `CellKeyArgs`).
 
 * `crdBlockMR b rin key`: `crdBlockM` (step `7`) with the ops `jumpOpR` / `callOpR` of `rin` and `key`;
-  `crdBlockMR_none`, `km_crdBlockMR`.
+  `crdBlockMR_none`, `up_crdBlockMR`.
 * `crd_blk_doneR`, `crd_blk_nextR`: the pill's step `7` at the subject with `rin` is `crdBlockMR`.
 * `crdCallMNR`, `crd_from7NTR`, **`crd_callNTG`**: steps `7` to `14`, and `0` to `14` from the
   rest `x` (the need step moves it to `x'`, `crd_head6MTG`), against any run model `R`.
@@ -70,13 +70,13 @@ theorem crdBlockMR_none (b : Bell) (subV : List Nat) :
   funext goal
   cases goal <;> rfl
 
-theorem km_crdBlockMR (b : Bell) (rin key : Option Noun) (subV : List Nat) (goal : CGoalL CSet) :
-    KM (crdBlockMR b rin key subV goal : CM (TreapMap mugF) Nat) := by
+theorem up_crdBlockMR (b : Bell) (rin key : Option Noun) (subV : List Nat) (goal : CGoalL CSet) :
+    UpM (crdBlockMR b rin key subV goal : CM (TreapMap mugF) Nat) := by
   rcases key with _ | k <;> cases goal
   all_goals first
-    | exact KM.emit' _
-    | exact KM.bind' (km_simpleNextL _) fun nex => KM.bind' (km_kerf nex) fun r => by
-        obtain ⟨out, pro⟩ := r; exact KM.emit' _
+    | exact UpM.emit' _
+    | exact UpM.bind' (up_simpleNextL _) fun nex => UpM.bind' (up_kerf nex) fun r => by
+        obtain ⟨out, pro⟩ := r; exact UpM.emit' _
 
 /-- **Step `7` under `%done` through a ring**: one `+emit` of `[~ ~ (jump-op ~)]`, which is
 `[%jmf b sub-v u]` for `rin = [~ u]`. -/
@@ -531,7 +531,7 @@ theorem crd_goalsR {nb : NeedOrd} {b : Bell} {rin key : Option Noun} {goal : CGo
   obtain ⟨⟨k, hk⟩, hre, hdist, hmem⟩ := needOrdAllocRegs_spec nb g g1 subNed e
   have hd0 : g.drop = false := ginv_drop hinv
   subst hk
-  obtain ⟨l2, b2, d2⟩ := km_drop (km_crdBlockMR _ _ _ _ _) eb hd0
+  obtain ⟨l2, b2, d2⟩ := UpM.off (up_crdBlockMR _ _ _ _ _) eb hd0
   refine ⟨ginv_bunt_j d2 (jmpIn_jmp0 _ _), linv_need (fun r hr => ?_) hdist, by simp at l2 hre ⊢; omega,
     by simpa using b2, fun r hr => (hmem r hr).1⟩
   have := (hmem r hr).2
