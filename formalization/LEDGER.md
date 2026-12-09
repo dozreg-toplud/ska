@@ -1935,6 +1935,17 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE REST OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -11,079 LINES (track M19, 2026-12-09 morning, Opus,
+  continues M15; `reports-2026-12-09b/track-M19.md`; 9eab975a, 6628b1af, 15b78ea3, cc27ebdd).  NO premise deleted, no
+  statement used outside a family changed.  By M15's method (the generic statement on the run state above the first
+  copy, a wrapper taking the model's equation, every copy an instance, the generators writing instances): `%6` 9,206 ->
+  1,834 lines (279 declarations), the indirect `%2` with `%12` 1,660 -> 421, the results `res_*` 1,826 -> 612, `%7` 229 ->
+  86, and KM's 33 walks instances of `Ska/ArmWalk*` (240 -> 72).  `CompRunTNGRBase.lean`, `CompRunTNGRFive.lean` (no
+  longer written by their generators, imported by nothing) removed with their manifest entries.  Build time of the
+  changed files 97.5 s -> 64.1 s.  Left by import order (a generic cannot sit above an original below its own
+  dependencies): the `%2` originals in `CompRunFiveL` / `CompRunTwo` (330 lines), `CompRunResAll` (345), `comp_run_n7` /
+  `comp_run_n7C`, the `runLC` tower of `%6` (2,815, printed by `Audit.lean`); no generic yet for the `%7` copies at other
+  run states and `res_n7` (about 135).
 - ONE FULL FUNCTIONAL SPEC OF `+fork`'S LOOP (`Ska/ForkSpec.lean`); FOUR WALKS DERIVED FROM IT, 1,237 -> 165 LINES (track
   M18, 2026-12-09 night, Opus; `reports-2026-12-09b/track-M18.md`; 6fc4a763).  NO premise deleted, no statement changed.
   `forkLoop_spec` (`forkForks_spec`, `forkBonds_spec`) and `forkL_spec`, generic in `Map` and `S`, no family, no
