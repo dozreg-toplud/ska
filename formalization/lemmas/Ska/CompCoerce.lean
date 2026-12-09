@@ -37,6 +37,68 @@ theorem app_eq_self {A acc : List Pole} : A ++ acc = acc ↔ A = [] := by
     exact List.eq_nil_of_length_eq_zero (by omega)
   · rintro rfl; rfl
 
+/-! ## `+kern-need`, opened once (track M55)
+
+Every opener of `+kern-need` reads its steps off these: the cases `%none` and `%this` (`kernLoop_none`,
+`kernLoop_this`), `%pair` as `kernBoth` at the fresh register `re` (`kernLoop_pair`), and `kernBoth` itself
+(`kernBoth_open`, backwards `kernBoth_close`): the tail's loop at the fresh register `re`, then the head's at the
+next one, each half's select op in front of its ops where they grew the accumulator (`kGrow`; `kGrow_app` where a
+half put `A` in front of it), then `[%cel d]` and `[%mov r d]`, crashing where `r = d`. -/
+
+/-- After a half of `kernBoth`: the select op `mk d x` in front of the half's ops `o`, where they grew `acc`. -/
+def kGrow (mk : Nat → Nat → Pole) (d x : Nat) (acc o : List Pole) : List Pole :=
+  if o ≠ acc then mk d x :: o else o
+
+theorem kGrow_app (mk : Nat → Nat → Pole) (d x : Nat) (A acc : List Pole) :
+    kGrow mk d x acc (A ++ acc) = (if A = [] then [] else mk d x :: A) ++ acc := by
+  by_cases e : A = [] <;> simp [kGrow, e, app_eq_self]
+
+theorem kernLoop_none {r : Nat} {acc ops : List Pole} {g g' : Gen Map}
+    (h : kernLoop r Need.none acc g = some (ops, g')) : acc = ops ∧ g = g' := by
+  simpa only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] using h
+
+theorem kernLoop_this {r d : Nat} {acc ops : List Pole} {g g' : Gen Map}
+    (h : kernLoop r (Need.this d) acc g = some (ops, g')) : r ≠ d ∧ Pole.mov r d :: acc = ops ∧ g = g' := by
+  simp only [kernLoop] at h
+  by_cases e : r = d
+  · rw [if_pos e] at h; cases h
+  rw [if_neg e] at h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  exact ⟨e, h⟩
+
+theorem kernLoop_pair (r : Nat) (p q : Need) (acc : List Pole) (g : Gen Map) :
+    kernLoop r (Need.pair p q) acc g =
+      kernBoth r g.re (fun x a => kernLoop x p a) (fun x a => kernLoop x q a) acc { g with re := g.re + 1 } := by
+  simp only [kernLoop]; rfl
+
+theorem kernBoth_open {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)} {acc ops : List Pole}
+    {g g' : Gen Map} (hk : kernBoth r d kh kt acc g = some (ops, g')) :
+    r ≠ d ∧ ∃ o1 g2 o2, kt g.re acc { g with re := g.re + 1 } = some (o1, g2) ∧
+      kh g2.re (kGrow Pole.tal d g.re acc o1) { g2 with re := g2.re + 1 } = some (o2, g') ∧
+      ops = Pole.mov r d :: Pole.cel d :: kGrow Pole.hed d g2.re (kGrow Pole.tal d g.re acc o1) o2 := by
+  unfold kernBoth at hk
+  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
+  rw [re_apply] at h1; obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h1)
+  obtain ⟨o1, g2, h2, hk⟩ := bind_some hk
+  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
+  rw [re_apply] at h3; obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h3)
+  obtain ⟨o2, g4, h4, hk⟩ := bind_some hk
+  by_cases e : r = d
+  · rw [if_pos e] at hk; cases hk
+  rw [if_neg e] at hk
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
+  obtain ⟨rfl, rfl⟩ := hk
+  exact ⟨e, o1, g2, o2, h2, h4, rfl⟩
+
+/-- `kernBoth_open` backwards: the two halves' runs make the run of `kernBoth`. -/
+theorem kernBoth_close {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)} {acc o1 o2 : List Pole}
+    {g g2 g' : Gen Map} (hrd : r ≠ d) (h2 : kt g.re acc { g with re := g.re + 1 } = some (o1, g2))
+    (h4 : kh g2.re (kGrow Pole.tal d g.re acc o1) { g2 with re := g2.re + 1 } = some (o2, g')) :
+    kernBoth r d kh kt acc g =
+      some (Pole.mov r d :: Pole.cel d :: kGrow Pole.hed d g2.re (kGrow Pole.tal d g.re acc o1) o2, g') := by
+  simp only [kernBoth, bind_apply, re_apply, Option.bind_some, h2]
+  exact (congrArg (Option.bind · _) h4).trans (by simp only [Option.bind_some, if_neg hrd]; rfl)
+
 /-! ## `+kern-need` -/
 
 /-- What the ops `A` of `+kern-need` from register `r` into `tgt` do: from
@@ -97,34 +159,11 @@ theorem kernBoth_spec {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Po
             SkaModel.read d R' = some v ∧ HoldsN h R' a ∧ HoldsN t R' b ∧
             ∀ x, x < g.re → x ≠ d → ¬ NMem h x → ¬ NMem t x → SkaModel.read x R' = SkaModel.read x R) ∧
           ((∀ a b, v = C a b → ¬ (Comp.Fits h a ∧ Comp.Fits t b)) → Crashes lib O c gul stt tr A R)) := by
-  unfold kernBoth at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  rw [re_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨o1, g2, h2, hk⟩ := bind_some hk
+  obtain ⟨erd, o1, g2, o2, h2, h4, rfl⟩ := kernBoth_open hk
   obtain ⟨At, rfl, Kt⟩ := st _ _ _ _ _ h2
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  rw [re_apply] at h3
-  simp only [Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  obtain ⟨o2, g4, h4, hk⟩ := bind_some hk
-  have eT : (if At ++ acc ≠ acc then Pole.tal d g.re :: (At ++ acc) else At ++ acc) =
-      (if At = [] then [] else Pole.tal d g.re :: At) ++ acc := by
-    by_cases e : At = [] <;> simp [e, app_eq_self]
-  rw [eT] at h4 hk
+  rw [kGrow_app] at h4
   obtain ⟨Ah, rfl, Kh⟩ := sh _ _ _ _ _ h4
-  have eH : (if Ah ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc) ≠
-        (if At = [] then [] else Pole.tal d g.re :: At) ++ acc
-      then Pole.hed d g2.re :: (Ah ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc))
-      else Ah ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc)) =
-      ((if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++ (if At = [] then [] else Pole.tal d g.re :: At)) ++ acc := by
-    by_cases e : Ah = [] <;> simp [e, app_eq_self]
-  rw [eH] at hk
-  by_cases erd : r = d
-  · simp only [erd, if_true] at hk; cases hk
-  simp only [erd, if_false, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
+  rw [kGrow_app, kGrow_app]
   obtain ⟨n2, rfl⟩ := Kt.gen
   obtain ⟨n4, rfl⟩ := Kh.gen
   have l2 : g.re + 1 ≤ n2 := Kt.le
@@ -195,28 +234,18 @@ theorem kernLoop_spec : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Gen
   induction tgt with
   | none =>
     intro r acc g g' ops h
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ⟨[], rfl, ⟨⟨g.re, rfl⟩, Nat.le_refl _, fun _ => rfl, fun _ _ lib σ O c gul st t R v _ =>
       ⟨fun _ => ⟨R, Runs.nil R, trivial, fun _ _ _ => rfl⟩, fun h => absurd trivial h⟩⟩⟩
   | this d =>
     intro r acc g g' ops h
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     refine ⟨[Pole.mov r d], rfl, ⟨⟨g.re, rfl⟩, Nat.le_refl _, (fun h => by cases h), fun _ _ lib σ O c gul st t R v hr =>
       ⟨fun _ => ⟨store d v R, runs_mov hr, read_store_eq _ _ _, fun x _ hx => read_store_ne hx _ _⟩,
         fun h => absurd trivial h⟩⟩⟩
   | pair p q ihp ihq =>
     intro r acc g g' ops h
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
+    rw [kernLoop_pair] at h
     obtain ⟨A, hA, ⟨n, rfl⟩, hle, hne, hsem⟩ := kernBoth_spec (fun r' acc g g' ops h => ihp r' acc g g' ops h)
       (fun r' acc g g' ops h => ihq r' acc g g' ops h) h
     refine ⟨A, hA, ⟨⟨n, rfl⟩, Nat.le_trans (Nat.le_succ _) hle, fun e => absurd e hne, fun hd hlt => ?_⟩⟩
