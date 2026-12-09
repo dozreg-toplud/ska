@@ -29,7 +29,7 @@ and as the `p` of another direct call.
   `JNewLSFR` when hinted), one of index `true` `LOKSR false` (and `JNewLSR`),
   and every member under `%done` meets `DoneOK`.
 * `lokSM_callTreeD`, `callTreeD_done`: their instances at `runLCM env true`
-  (the direct call by `lokSM_directF`, `jNewLSM_direct`, `tailP_doneM`).
+  (the direct call by `lokSR_directF`, `jNewLSM_direct`, `tailR_doneF`).
 * `finishLUCM_contractCallTreeD`, `finishLUCM_bellContractCallTreeD`: both
   halves of the contract at the top on the real whole-subject code.
 -/
@@ -208,7 +208,7 @@ end
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The jump of a direct call's run is a new block** (`callLBM_runM`), for
+/-- **The jump of a direct call's run is a new block** (`callLBR_runF`), for
 a callee that is not pure, under the premises of `LOKS.run`. -/
 theorem jNewLSM_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed ndT : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
@@ -220,8 +220,8 @@ theorem jNewLSM_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
     (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol)) :
     JNewLSM (S := S) (Map := Map) env (Nomm.n2 p q (some (b, Option.none))) :=
   fun hcount b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    (callLBM_runM lib env hring hned hNf hNt Sp (by simp only [sixCount] at hcount; omega) hq hAp hq1 hq2
-      (by rw [hpure]; rfl) b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1
+    (callLBR_runF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt Sp (by simp only [sixCount] at hcount; omega)
+      hq hAp hq1 hq2 (by rw [hpure]; rfl) b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1
 
 /-- **Every member of `CallTreeG` meets `LOKSFR`** (a hinted one
 `JNewLSFR`), and one of index `true` `LOKSR false` (a hinted one
@@ -390,7 +390,7 @@ theorem callTreeG_done (lib : Lib) {N : Needs} (Md : LCMod S Map) {Dh : Bell →
 /-- **Every member of `CallTreeD` meets `LOKSFM`** (a hinted one
 `JNewLSFM`), and one of index `true` `LOKSM false` (a hinted one
 `JNewLSM`): `lokS_callTreeG` at `runLCM env true`, the direct call by
-`lokSM_directF`. -/
+`lokSR_directF`. -/
 theorem lokSM_callTreeD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
     (h : CallTreeD lib env N P x f nm) :
     (LOKSFM (S := S) (Map := Map) lib N env P f nm ∧
@@ -399,13 +399,13 @@ theorem lokSM_callTreeD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
         (hinted env.cod nm = some true → JNewLSM (S := S) (Map := Map) env nm)) :=
   lokS_callTreeG lib (lcModM env true) (fun sup _ goal region hd => runLCM_true env hd sup goal region)
     (fun hring hned hNf ⟨_, hNt⟩ hpure hk hAp Sp hc =>
-      ⟨lokSM_directF lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+      ⟨lokSR_directF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
        jNewLSM_direct lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
-       tailP_doneM lib hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
+       tailR_doneF lib (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
 
 /-- **Every member of `CallTreeD` under `%done` meets `DoneOK`**:
 `callTreeG_done` at `runLCM env true`, the direct call at the top (a tail
-call) by `tailP_doneM`. -/
+call) by `tailR_doneF`. -/
 theorem callTreeD_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
     (h : CallTreeD lib env N P x f nm) :
     ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
@@ -414,9 +414,9 @@ theorem callTreeD_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
       DoneOK (S := S) (Map := Map) lib N P f g0 g1 nex :=
   callTreeG_done lib (lcModM env true) (fun sup _ goal region hd => runLCM_true env hd sup goal region)
     (fun hring hned hNf ⟨_, hNt⟩ hpure hk hAp Sp hc =>
-      ⟨lokSM_directF lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+      ⟨lokSR_directF lib env (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
        jNewLSM_direct lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
-       tailP_doneM lib hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
+       tailR_doneF lib (fun _ _ _ _ _ _ => rfl) hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
 
 /-- **The contract of `CallTreeD` at the top**: the whole-subject code
 (`finishLUCM`) of every member meets both halves of the contract for its

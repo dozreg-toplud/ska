@@ -4,6 +4,7 @@ import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.RunShapeSofs
 import lemmas.Compiler.CompRunAllNormArms
 import lemmas.Ska.ArmWalkSoft
+import lemmas.Ska.GenUp
 
 /-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3 to M6)
 
@@ -72,6 +73,11 @@ theorem BoUp.of_gen {α : Type} {m : CM (TreapMap mugF) α}
     (h : ∀ g a g', m g = some (a, g') → g.bo ≤ g'.bo ∧ g.re ≤ g'.re ∧ g'.drop = g.drop) : BoUp m :=
   ⟨fun g a g' e => (h g a g' e).1, fun g a g' e => (h g a g' e).2⟩
 
+/-- **`BoUp` is the order `GUp` (`GenUp.lean`) read at `bo`, `re` and `drop`**: its atomic laws are the
+order's (track M41). -/
+theorem BoUp.ofUp {α : Type} {m : CM (TreapMap mugF) α} (h : UpM m) : BoUp m :=
+  ⟨fun g a g' e => (UpM.up h g a g' e).bo, fun g a g' e => let u := UpM.up h g a g' e; ⟨u.re, u.drop⟩⟩
+
 /-- **`s'` comes after `s`**: `bo-gen` is not lower, and `soft.gen` has the same keys (track M4). -/
 structure StUp (s s' : GenSf (TreapMap mugF)) : Prop where
   bo : s.g.bo ≤ s'.g.bo
@@ -92,10 +98,9 @@ structure BoUpS {α : Type} (m : CMS (TreapMap mugF) α) : Prop where
   le : ∀ s a s', m s = some (a, s') → StUp s s'
   keep : ∀ s a s', m s = some (a, s') → s.g.re ≤ s'.g.re ∧ s'.g.drop = s.g.drop
 
-theorem BoUp.pure {α : Type} (a : α) : BoUp (pure a) :=
-  BoUp.of_gen fun g a' g' h => by cases st_pure h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
+theorem BoUp.pure {α : Type} (a : α) : BoUp (pure a) := BoUp.ofUp (UpM.pure' a)
 
-theorem BoUp.crash {α : Type} : BoUp (fun _ => Option.none : CM (TreapMap mugF) α) := BoUp.of_gen fun g a g' h => by cases h
+theorem BoUp.crash {α : Type} : BoUp (fun _ => Option.none : CM (TreapMap mugF) α) := BoUp.ofUp UpM.fail
 
 theorem BoUp.bind {α β : Type} {m : CM (TreapMap mugF) α} {f : α → CM (TreapMap mugF) β} (hm : BoUp m)
     (hf : ∀ a, BoUp (f a)) : BoUp (m >>= f) := BoUp.of_gen fun g b g' h => by
@@ -104,30 +109,14 @@ theorem BoUp.bind {α β : Type} {m : CM (TreapMap mugF) α} {f : α → CM (Tre
   obtain ⟨r2, d2⟩ := (hf a).keep _ _ _ e2
   exact ⟨Nat.le_trans (hm.le _ _ _ e1) ((hf a).le _ _ _ e2), Nat.le_trans r1 r2, d2.trans d1⟩
 
-theorem boUp_re : BoUp (re : CM (TreapMap mugF) Nat) :=
-  BoUp.of_gen fun g a g' h => by cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
-theorem boUp_oo : BoUp (oo : CM (TreapMap mugF) Nat) :=
-  BoUp.of_gen fun g a g' h => by cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl⟩
-theorem boUp_emit (b : Blob) : BoUp (emit b : CM (TreapMap mugF) Nat) :=
-  BoUp.of_gen fun g a g' h => by rw [emit_apply] at h; cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl⟩
-theorem boUp_setTag (o : Nat) (r : List Nat) : BoUp (setTag o r : CM (TreapMap mugF) Unit) :=
-  BoUp.of_gen fun g a g' h => by cases h; split <;> exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
+theorem boUp_re : BoUp (re : CM (TreapMap mugF) Nat) := BoUp.ofUp UpM.re'
+theorem boUp_oo : BoUp (oo : CM (TreapMap mugF) Nat) := BoUp.ofUp UpM.oo'
+theorem boUp_emit (b : Blob) : BoUp (emit b : CM (TreapMap mugF) Nat) := BoUp.ofUp (UpM.emit' b)
+theorem boUp_setTag (o : Nat) (r : List Nat) : BoUp (setTag o r : CM (TreapMap mugF) Unit) := BoUp.ofUp (UpM.setTag' o r)
 theorem boUp_addOps (o : Nat) (ops : List Pole) : BoUp (addOps o ops : CM (TreapMap mugF) Unit) :=
-  BoUp.of_gen fun g a g' h => by
-    unfold addOps at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-    · obtain ⟨b, -, e⟩ := Option.map_eq_some_iff.1 h
-      cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-theorem boUp_get : BoUp (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) := BoUp.of_gen fun g a g' h => by
-  cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl⟩
-theorem boUp_proxy (r o : Nat) : BoUp (proxy r o : CM (TreapMap mugF) Nat) := BoUp.of_gen fun g a g' h => by
-  unfold proxy at h
-  dsimp only at h
-  split at h
-  · cases h; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
-  · obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.1 h
-    cases e; exact ⟨Nat.le_refl _, Nat.le_succ _, rfl⟩
+  BoUp.ofUp (UpM.addOps' o ops)
+theorem boUp_get : BoUp (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) := BoUp.ofUp UpM.get'
+theorem boUp_proxy (r o : Nat) : BoUp (proxy r o : CM (TreapMap mugF) Nat) := BoUp.ofUp (UpM.proxy' r o)
 
 theorem BoUpS.pure {α : Type} (a : α) : BoUpS (pure a) :=
   ⟨fun s a' s' h => (by cases st_pure h; exact StUp.refl _), fun s a' s' h => by cases st_pure h; exact ⟨Nat.le_refl _, rfl⟩⟩
@@ -237,13 +226,9 @@ theorem boUpS_collapseLazyAtomLS (nex : NextL CSet) :
     BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) :=
   as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy boUp_collapseHead nex
 
-theorem boUp_forl (r o : Nat) : BoUp (forl r o : CM (TreapMap mugF) (Nat × Nat)) := by
-  unfold forl
-  bo_up
+theorem boUp_forl (r o : Nat) : BoUp (forl r o : CM (TreapMap mugF) (Nat × Nat)) := BoUp.ofUp (up_forl r o)
 
-theorem boUp_doneBlocks : BoUp (doneBlocks : CM (TreapMap mugF) (Nat × Nat)) := by
-  unfold doneBlocks
-  bo_up
+theorem boUp_doneBlocks : BoUp (doneBlocks : CM (TreapMap mugF) (Nat × Nat)) := BoUp.ofUp up_doneBlocks
 
 theorem boUp_kernLoop : ∀ (ned : Need) (r : Nat) (ops : List Pole),
     BoUp (kernLoop r ned ops : CM (TreapMap mugF) (List Pole)) :=
@@ -1090,8 +1075,8 @@ theorem needOrdAllocRegs_nn : ∀ (ord : NeedOrd) (g g' : Gen (TreapMap mugF)) (
 /-- `shLiftS` of a value, then a step. -/
 theorem shLift_bind {α β : Type} (a : α) (f : α → SM CSet β) : ((shLiftS (some a) : SM CSet α) >>= f) = f a := rfl
 
-theorem boUp_simpleNextL (gL : CGoalL CSet) : BoUp (simpleNextL gL : CM (TreapMap mugF) (NextL CSet)) := by
-  rcases gL with ⟨z, o⟩ | _ | ⟨laz, th⟩ <;> simp only [simpleNextL] <;> bo_up
+theorem boUp_simpleNextL (gL : CGoalL CSet) : BoUp (simpleNextL gL : CM (TreapMap mugF) (NextL CSet)) :=
+  BoUp.ofUp (up_simpleNextL gL)
 
 /-- **The block of a direct call** (lines 3985 to 4006), made after `s` (`ho`, `ho'`), with
 `+soft-new` at it where `sof` (track M6): the correspondence is kept, the invariant holds, and the

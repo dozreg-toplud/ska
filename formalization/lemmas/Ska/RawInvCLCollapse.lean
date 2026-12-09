@@ -7,8 +7,8 @@ README Gaps 14 (b), track D.  The arms `%3`, `%4`, `%5` under `%next` walk
 the goal's lazy tree with `collapseGate r there`; its ops read first only
 `r` or a proxy of `r`, and define the entry's need except `r` itself and
 registers made during the walk.  So the walk lemma is needed with an
-exception set `D` for the definitions (`GStepD`, `WalkPD`,
-`walkList_prepD`, `walkLazy_prepD`; `walkLazy_prepG` is the case `D := ⊥`).
+exception set `D` for the definitions (`GStepD`, `WalkPD`; the walk lemmas
+`walkList_prepE`, `walkLazy_prepE` are in `RawInvCLCall.lean`; `walkLazy_prepG` is the case `D := ⊥`).
 
 * `CSt a b`: `AddSt` and "every key of `cond` is below `re`" carried.
 * `srcStep`: the source `r` or `+proxy r oLaz` (a fresh key standing for `r`).
@@ -39,60 +39,6 @@ def WalkPD (R : Comp.Gen Map → Nat → Prop) (D : Nat → Prop) (es : List (Na
     Prop :=
   ∃ P, Prep P g.blocks g'.blocks ∧ (∀ e ∈ es, ∀ r, NMem e.2.sure.ned r → D r ∨ r ∈ defsOf (P e.1)) ∧
     (∀ k y, OpsRF (P k) y → R g' y) ∧ ∀ k, P k ≠ [] → ∃ e ∈ es, e.1 = k
-
-theorem walkList_prepD {f : Nat → Sure S → CM Map Unit} {St : Comp.Gen Map → Comp.Gen Map → Prop}
-    (hrf : ∀ a, St a a) (htr : ∀ a b c, St a b → St b c → St a c) {R : Comp.Gen Map → Nat → Prop}
-    (hR : ∀ a b y, St a b → R a y → R b y) {D : Nat → Prop} {g0 : Comp.Gen Map}
-    (hf : ∀ x s g g', St g0 g → f x s g = some ((), g') → St g g' ∧ GStepD R D x s g g') :
-    ∀ (es : List (Nat × Lazy S)) (g g' : Comp.Gen Map), St g0 g → walkList f es g = some ((), g') →
-      St g g' ∧ WalkPD R D es g g'
-  | [], g, g', _, h => by
-    simp only [walkList, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨_, rfl⟩ := h
-    exact ⟨hrf g, fun _ => [], prep_nil _, fun e he => absurd he List.not_mem_nil, fun _ _ h => h.elim,
-      fun _ h => absurd rfl h⟩
-  | (x, l) :: rest, g, g', h0, h => by
-    simp only [walkList] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    obtain ⟨s1, A, pA, kA, rA⟩ := hf x l.sure g g1 h0 h1
-    obtain ⟨s2, Q, pQ, kQ, rQ, eQ⟩ := walkList_prepD hrf htr hR hf rest g1 g' (htr _ _ _ h0 s1) h2
-    refine ⟨htr _ _ _ s1 s2, _, prep_trans pA pQ, fun e he r hr => ?_, fun k y hy => ?_, fun k hk => ?_⟩
-    · rw [defsOf_append, List.mem_append]
-      rcases List.mem_cons.mp he with rfl | he
-      · rcases kA r hr with h | h
-        · exact Or.inl h
-        · exact Or.inr (Or.inr (by simp only [if_pos rfl]; exact h))
-      · rcases kQ e he r hr with h | h
-        · exact Or.inl h
-        · exact Or.inr (Or.inl h)
-    · rcases opsRF_append.mp hy with h | ⟨-, h⟩
-      · exact rQ k y h
-      · by_cases e : k = x
-        · rw [if_pos e] at h
-          exact hR _ _ _ s2 (rA y h)
-        · rw [if_neg e] at h; exact h.elim
-    · by_cases e : k = x
-      · exact ⟨(x, l), List.mem_cons_self, e.symm⟩
-      · have : Q k ≠ [] := by
-          intro hq; apply hk; simp [hq, e]
-        obtain ⟨e', he', ee⟩ := eQ k this
-        exact ⟨e', List.mem_cons_of_mem _ he', ee⟩
-
-theorem walkLazy_prepD {f : Nat → Sure S → CM Map Unit} {St : Comp.Gen Map → Comp.Gen Map → Prop}
-    (hrf : ∀ a, St a a) (htr : ∀ a b c, St a b → St b c → St a c) {R : Comp.Gen Map → Nat → Prop}
-    (hR : ∀ a b y, St a b → R a y → R b y) {D : Nat → Prop} {g0 : Comp.Gen Map}
-    (hf : ∀ x s g g', St g0 g → f x s g = some ((), g') → St g g' ∧ GStepD R D x s g g')
-    {o : Nat} {l : Lazy S} {g' : Comp.Gen Map} (h : walkLazy f o l g0 = some ((), g')) :
-    St g0 g' ∧ WalkPD R D ((o, l) :: entries l) g0 g' := by
-  have e : (walkLazy f o l : CM Map Unit) = walkList f ((o, l) :: wentries l) := by
-    rw [walkLazy_flat]; rfl
-  rw [e] at h
-  obtain ⟨s, P, pP, kP, rP, eP⟩ := walkList_prepD hrf htr hR hf _ g0 g' (hrf g0) h
-  have hm : ∀ e, e ∈ (o, l) :: entries l ↔ e ∈ (o, l) :: wentries l := fun e =>
-    ((wentries_perm l).cons (o, l)).mem_iff.symm
-  refine ⟨s, P, pP, fun e he => kP e ((hm e).mp he), rP, fun k hk => ?_⟩
-  obtain ⟨e, he, ee⟩ := eP k hk
-  exact ⟨e, (hm e).mpr he, ee⟩
 
 /-! ## The steps of the gate -/
 

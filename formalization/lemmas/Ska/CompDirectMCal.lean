@@ -34,9 +34,8 @@ under `%next (lazy-from-reg pro) (jmp0 out)`, then lifts it through `+kerf`:
   result, for a `p` that meets `LOKSFR` at `R`; `lokSR_directF`: the call
   meets `LOKSR false` at `R`.  `callLBM_run`, `lokSM_direct` are their
   instances at `runLCM env true` for a `p` with no direct call (`LOKS.toM`,
-  CompDirectMTailP.lean); the generated `callLBM_runM`, `lokSM_directF`
-  (`tools/gen/loksm.py`) and `callLBM_runMH`, `lokSH_directF`
-  (`tools/gen/lokh.py`) too.
+  CompDirectMTailP.lean).  The class lemmas read them at `runLCM env true`
+  and at `runLCH env snd true` directly, `hR` by `rfl`.
 -/
 
 set_option linter.unusedSectionVars false

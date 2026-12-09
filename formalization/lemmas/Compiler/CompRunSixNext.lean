@@ -84,25 +84,15 @@ theorem lp6_nil (sN qn rn D : Noun) :
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`+sect`'s threading keeps the counters growing, the mode and the tags** (track M45: read off `+sect`'s
-spec). -/
+/-- **`+sect`'s threading keeps the counters growing, the mode and the tags** (track M41: a projection of the
+order `GUp`, `Ska/GenUp.lean`). -/
 theorem km_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
-    KM (sectThread rid o0end o1end cb cw : CM Map Unit) :=
-  KM.of_gen fun g y g' h => by
-    obtain ⟨_, _, _, _, _, _, d⟩ := sectThread_spec h
-    exact ⟨by rw [d.re]; omega, Nat.le_of_eq d.bo.symm, d.drop, d.tags⟩
+    KM (sectThread rid o0end o1end cb cw : CM Map Unit) := KM.ofUp (up_sectThread rid o0end o1end cb cw)
 
-/-- **`+sect` keeps the counters growing, the mode and the tags.** -/
+/-- **`+sect` keeps the counters growing, the mode and the tags** (the order `GUp`, track M41). -/
 theorem km_sect (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    KM (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) := by
-  unfold sect
-  split
-  · exact KM.fail
-  · refine KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.emit' _) fun _ => KM.bind' (KM.setTag' _ _) fun _ =>
-      KM.bind' (KM.setTag' _ _) fun _ => KM.bind' KM.get' fun _ => ?_
-    dsimp only
-    refine KM.ite' _ ?_ (KM.bind' (km_sectThread _ _ _ _ _) fun _ => ?_) <;>
-      exact KM.ite' _ KM.fail (KM.ite' _ KM.fail (KM.pure' _))
+    KM (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) :=
+  KM.ofUp (up_sect nex0 nex1 o0end o1end rb cb cw)
 
 end
 

@@ -1,4 +1,4 @@
-import lemmas.Ska.CompDirectMLS
+import lemmas.Ska.CompDirectMCal
 import lemmas.Ska.CompDirectMTailEx
 
 /-!

@@ -6,9 +6,9 @@ import lemmas.Ska.CondFamMono
 The calculus' composite fields `colForl` and `colInc` (`ColForlAt`, `ColIncAt`, at the switch `Cs = true`) at the
 family `CondFam`, where the soft map is empty (the unary run):
 
-* `colGate_spec`, `colWalk_spec`, `collapseL_open`: what `+collapse-lazy-atom` does to the state, on `CM`: ops in
-  front of the walked blocks (and one new bomb block), which define every register of the tree's entries but the atom
-  register `r` (the cover) and define only those and fresh ones; every `cond` entry it changes is a proxy of `r`
+* `collapseL_open`: what `+collapse-lazy-atom` does to the state, on `CM`, read off `collapse_spec` (track M43): ops
+  in front of the walked blocks (and one new bomb block), which define every register of the tree's entries but the
+  atom register `r` (the cover) and define only those and fresh ones; every `cond` entry it changes is a proxy of `r`
   (`ProxyFor`).
 * `condFam_colStep`: the family after such a walk and new blocks, one of which defines `r`, from the family at a
   stack whose top tree has no root register: a register of the top tree's entries is defined at its label after, or
@@ -28,149 +28,13 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] [MapKeys Map]
 
-/-! ## `+collapse-lazy-atom` on `CM` -/
+/-! ## `+collapse-lazy-atom` on `CM`, from `collapse_spec` -/
 
-/-- **The source of `+collapse-gate`'s ops** (track CU9): `r` itself, or a fresh proxy of `r`. -/
-theorem colSrc_spec {r o oL src : Nat} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (h : (if oL = o then pure r else proxy r oL : CM Map Nat) g = some (src, g')) :
-    ProxyFor r g g' ∧ g'.blocks = g.blocks ∧ g'.drop = false ∧ g'.bo = g.bo ∧ g.re ≤ g'.re ∧
-      (src = r ∨ g.re ≤ src) := by
-  obtain ⟨PF, hb, hd', hbo, hre, -⟩ := collSrc_spec h hd
-  refine ⟨PF, hb, hd'.trans hd, hbo, hre, ?_⟩
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    exact Or.inl h.1.symm
-  · unfold proxy at h
-    dsimp only at h
-    simp only [hd, Bool.false_eq_true, if_false] at h
-    obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.mp h
-    simp only [Prod.mk.injEq] at e
-    exact Or.inr (Nat.le_of_eq e.1)
-
-/-- The source, then ops in front of the node's block. -/
-theorem colOps_spec {r o x : Nat} {F : Nat → List Pole} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (h : ((if x = o then pure r else proxy r x : CM Map Nat) >>= fun src => addOps x (F src)) g = some ((), g')) :
-    ∃ src, (src = r ∨ g.re ≤ src) ∧ Prep (fun k => if k = x then F src else []) g.blocks g'.blocks ∧ g'.bo = g.bo ∧
-      g'.drop = false ∧ g.re ≤ g'.re ∧ ProxyFor r g g' := by
-  obtain ⟨src, g2, h3, h4⟩ := bind_some h
-  obtain ⟨PF, hb, hd2, hbo, hre, hsrc⟩ := colSrc_spec hd h3
-  obtain ⟨⟨a1, a2, -, a4, -, -⟩, hc, hP⟩ := addOps_step hd2 h4
-  exact ⟨src, hsrc, by rw [← hb]; exact hP, a1.trans hbo, a2.trans hd2, Nat.le_trans hre a4,
-    PF.trans (ProxyFor.of_eq a4 hc)⟩
-
-/-- **`+collapse-gate` at a node** (track CU9; on `CM`): ops `A` in front of the node's block; `cond` grows by proxies
-of `r` only; the ops define every register of the node's need but `r` and the fresh ones (the cover), and only
-registers of the need or fresh ones. -/
-theorem colGate_spec {r o x : Nat} {s : Sure S} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (h : collapseGate r o x s g = some ((), g')) :
-    ∃ A, Prep (fun k => if k = x then A else []) g.blocks g'.blocks ∧ g'.bo = g.bo ∧ g'.drop = false ∧ g.re ≤ g'.re ∧
-      ProxyFor r g g' ∧ (∀ y, NMem s.ned y → y = r ∨ g.re ≤ y ∨ y ∈ defsOf A) ∧
-      ∀ y ∈ defsOf A, NMem s.ned y ∨ g.re ≤ y := by
-  unfold collapseGate at h
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
-  have L := sureRequireLook_spec h1
-  obtain ⟨k, rfl⟩ := L.gen
-  have hgk : g.re ≤ k := L.le
-  have hd1 : ({ g with re := k } : Comp.Gen Map).drop = false := hd
-  have pf1 : ProxyFor r g ({ g with re := k } : Comp.Gen Map) := ProxyFor.of_eq hgk rfl
-  have hmem : ∀ y, NMem ned y → NMem s.ned y ∨ g.re ≤ y := fun y hy => (L.mem y hy).imp_right fun h => h.1
-  have ops : ∀ F : Nat → List Pole,
-      ((if x = o then pure r else proxy r x : CM Map Nat) >>= fun src => addOps x (F src))
-        ({ g with re := k } : Comp.Gen Map) = some ((), g') →
-      (∀ src, (∀ y, NMem s.ned y → y = src ∨ y ∈ defsOf (F src)) ∧ ∀ y ∈ defsOf (F src), NMem ned y) →
-      ∃ A, Prep (fun k => if k = x then A else []) g.blocks g'.blocks ∧ g'.bo = g.bo ∧ g'.drop = false ∧
-        g.re ≤ g'.re ∧ ProxyFor r g g' ∧ (∀ y, NMem s.ned y → y = r ∨ g.re ≤ y ∨ y ∈ defsOf A) ∧
-        ∀ y ∈ defsOf A, NMem s.ned y ∨ g.re ≤ y := by
-    intro F h3 hF
-    obtain ⟨src, hsrc, hP, hbo, hdr, hre, PF⟩ := colOps_spec hd1 h3
-    refine ⟨F src, hP, hbo, hdr, Nat.le_trans hgk hre, pf1.trans PF, fun y hy => ?_,
-      fun y hy => hmem y ((hF src).2 y hy)⟩
-    rcases (hF src).1 y hy with e | e
-    · rcases hsrc with e' | e'
-      · exact Or.inl (e.trans e')
-      · exact Or.inr (Or.inl (by rw [e]; exact Nat.le_trans hgk e'))
-    · exact Or.inr (Or.inr e)
-  have skip : (∀ y, NMem s.ned y → y = r) →
-      ∃ A, Prep (fun k' => if k' = x then A else []) g.blocks ({ g with re := k } : Comp.Gen Map).blocks ∧
-        ({ g with re := k } : Comp.Gen Map).bo = g.bo ∧ ({ g with re := k } : Comp.Gen Map).drop = false ∧
-        g.re ≤ ({ g with re := k } : Comp.Gen Map).re ∧ ProxyFor r g ({ g with re := k } : Comp.Gen Map) ∧
-        (∀ y, NMem s.ned y → y = r ∨ g.re ≤ y ∨ y ∈ defsOf A) ∧ ∀ y ∈ defsOf A, NMem s.ned y ∨ g.re ≤ y :=
-    fun hr => ⟨[], prep_same, rfl, hd, hgk, pf1, fun y hy => Or.inl (hr y hy), fun y hy => by simp [defsOf] at hy⟩
-  have crash : ∀ ned' : Need, (∀ y, NMem s.ned y → NMem ned' y) → ∀ src : Nat,
-      (∀ y, NMem s.ned y → y = src ∨
-        y ∈ defsOf (Pole.cel src :: ((flattenNeed ned').filter (· != src)).map fun x => Pole.imm (A 0) x)) ∧
-      ∀ y ∈ defsOf (Pole.cel src :: ((flattenNeed ned').filter (· != src)).map fun x => Pole.imm (A 0) x),
-        NMem ned' y := by
-    intro ned' hk src
-    refine ⟨fun y hy => ?_, fun y hy => ?_⟩
-    · by_cases e : y = src
-      · exact Or.inl e
-      · refine Or.inr ?_
-        simp only [defsOf_cons, aliasDst, Option.toList_none, List.nil_append, defsOf_fill]
-        exact List.mem_filter.mpr ⟨(mem_flatten ned' y).mpr (hk y hy), by simp [e]⟩
-    · simp only [defsOf_cons, aliasDst, Option.toList_none, List.nil_append, defsOf_fill] at hy
-      exact (mem_flatten ned' y).mp (List.mem_filter.mp hy).1
-  cases ned with
-  | none =>
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, true_and] at h2
-    subst h2
-    exact skip fun y hy => (L.old y hy).elim
-  | this r' =>
-    dsimp only at h2
-    split at h2
-    · rename_i e
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, true_and] at h2
-      subst h2
-      exact skip fun y hy => (show y = r' from L.old y hy).trans e.symm
-    · refine ops (fun src => [Pole.mov src r']) h2 fun src => ⟨fun y hy => Or.inr ?_, fun y hy => ?_⟩
-      · have e : y = r' := L.old y hy
-        subst e; simp [defsOf, aliasDst]
-      · simp only [defsOf, List.filterMap_cons, aliasDst, List.filterMap_nil, List.mem_singleton] at hy
-        exact hy
-  | pair p q => exact ops _ h2 (crash _ fun y hy => L.old y hy)
-  | both r0 p q => exact ops _ h2 (crash _ fun y hy => L.old y hy)
-
-/-- **The walk of `+collapse-lazy-atom`** (track CU9; on `CM`): ops in front of the walked blocks; `cond` grows by
-proxies of `r` only; every register of a walked node is `r`, fresh, or defined by the ops at its label (the cover);
-a register defined after is defined before, fresh, or a walked node's. -/
-theorem colWalk_spec {r o : Nat} {l : Lazy S} {g g1 : Comp.Gen Map} (hd : g.drop = false)
-    (h : walkLazy (collapseGate r o) o l g = some ((), g1)) :
-    ∃ P, Prep P g.blocks g1.blocks ∧ g1.bo = g.bo ∧ g1.drop = false ∧ g.re ≤ g1.re ∧ ProxyFor r g g1 ∧
-      (∀ e ∈ (o, l) :: entries l, ∀ y, NMem e.2.sure.ned y → y = r ∨ g.re ≤ y ∨ y ∈ defsOf (P e.1)) ∧
-      ∀ y, Defd g1.blocks y → Defd g.blocks y ∨ g.re ≤ y ∨ ∃ e ∈ (o, l) :: entries l, NMem e.2.sure.ned y := by
-  obtain ⟨⟨hbo, hdr, hre, PF⟩, P, hP, hcov, -, -⟩ := walkLazy_prepD
-    (St := fun a b : Comp.Gen Map => b.bo = a.bo ∧ (a.drop = false → b.drop = false) ∧ a.re ≤ b.re ∧ ProxyFor r a b)
-    (R := fun _ _ => True) (D := fun y => y = r ∨ g.re ≤ y)
-    (fun a => ⟨rfl, id, Nat.le_refl _, ProxyFor.refl r a⟩)
-    (fun a b c h1 h2 => ⟨h2.1.trans h1.1, fun h => h2.2.1 (h1.2.1 h), Nat.le_trans h1.2.2.1 h2.2.2.1,
-      h1.2.2.2.trans h2.2.2.2⟩)
-    (fun _ _ _ _ _ => trivial)
-    (fun x s a b h0 h => by
-      obtain ⟨A, hP, hbo, hdr, hre, PF, hcov, -⟩ := colGate_spec (h0.2.1 hd) h
-      exact ⟨⟨hbo, fun _ => hdr, hre, PF⟩, A, hP, fun y hy => (hcov y hy).elim (fun e => Or.inl (Or.inl e))
-        (fun e => e.elim (fun e => Or.inl (Or.inr (Nat.le_trans h0.2.2.1 e))) Or.inr), fun _ _ => trivial⟩) h
-  have W := walkLazy_inv (W := fun a : Comp.Gen Map => a.drop = false ∧ g.re ≤ a.re ∧
-      ∀ y, Defd a.blocks y → Defd g.blocks y ∨ g.re ≤ y ∨ ∃ e ∈ (o, l) :: entries l, NMem e.2.sure.ned y)
-    (fun e he a b ha h => by
-      obtain ⟨A, hP, hbo, hdr, hre, PF, -, hwr⟩ := colGate_spec ha.1 h
-      refine ⟨hdr, Nat.le_trans ha.2.1 hre, fun y hy => ?_⟩
-      obtain ⟨k, b0, hb0, hm⟩ := (defd_prep hP).mp hy
-      rcases hm with hm | hm
-      · exact ha.2.2 y (defd_iff.mpr ⟨k, b0, hb0, hm⟩)
-      · split at hm
-        · rcases hwr y hm with h1 | h1
-          · exact Or.inr (Or.inr ⟨e, he, h1⟩)
-          · exact Or.inr (Or.inl (Nat.le_trans ha.2.1 h1))
-        · simp [defsOf] at hm)
-    ⟨hd, Nat.le_refl _, fun y hy => Or.inl hy⟩ h
-  exact ⟨P, hP, hbo, hdr hd, hre, PF, fun e he y hy => (hcov e he y hy).elim (fun h => h.elim Or.inl fun h => Or.inr (Or.inl h))
-    fun h => Or.inr (Or.inr h), W.2.2⟩
-
-/-- **`+collapse-lazy-atom` that answers the register `r`** (track CU9; on `CM`): the old blocks get ops in front
-(`P`; a new bomb block may be emitted at the old `bo`); `cond` grows by proxies of `r` only; every register of an
-entry of the goal's tree is `r`, fresh, or defined by the ops at the entry's label (the cover; the root's registers
-are not: they are the atom register, or dropped at the bomb block); a register defined after is defined before,
-fresh, `r`, or an entry's. -/
+/-- **`+collapse-lazy-atom` that answers the register `r`** (track CU9; on `CM`; track M43: read off `collapse_spec`):
+the old blocks get ops in front (`P`; a new bomb block may be emitted at the old `bo`); `cond` grows by proxies of
+`r` only (`ColWalk.proxyFor`); every register of an entry of the goal's tree is `r`, fresh, or defined by the ops at
+the entry's label (the cover, `colWalk_kill`; the root's registers are not: they are the atom register, or dropped at
+the bomb block); a register defined after is defined before, fresh, `r`, or an entry's (`ColWalk.wrote`). -/
 theorem collapseL_open {laz : Lazy S} {th : Jmp} {g g1 : Comp.Gen Map} {r o : Nat} (hd : g.drop = false)
     (hfree : HoonMap.get g.blocks g.bo = Option.none)
     (h : collapseLazyAtomL ⟨laz, th⟩ g = some (some (r, o), g1)) :
@@ -179,61 +43,46 @@ theorem collapseL_open {laz : Lazy S} {th : Jmp} {g g1 : Comp.Gen Map} {r o : Na
       ProxyFor r g g1 ∧
       (∀ e ∈ entries laz, ∀ y, NMem e.2.sure.ned y → y = r ∨ g.re ≤ y ∨ y ∈ defsOf (P e.1)) ∧
       ∀ y, Defd g1.blocks y → Defd g.blocks y ∨ g.re ≤ y ∨ y = r ∨ ∃ e ∈ entries laz, NMem e.2.sure.ned y := by
-  unfold collapseLazyAtomL at h
-  dsimp only at h
-  split at h
-  · cases h
-  split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, false_and] at h
-  obtain ⟨nedS, ga, h1, h⟩ := bind_some h
-  have L := sureRequireLook_spec h1
-  obtain ⟨k1, rfl⟩ := L.gen
-  have L1 : g.re ≤ k1 := L.le
-  have hd0 : ({ g with re := k1 } : Comp.Gen Map).drop = false := hd
-  obtain ⟨⟨r', o'⟩, gh, hh, h⟩ := bind_some h
-  have hh' : collapseHead nedS th.there ({ g with re := k1 } : Comp.Gen Map) = some ((r', o'), gh) := by
-    cases nedS <;> exact hh
-  obtain ⟨-, hre, hcase⟩ := collapseHead_spec hd0 hh'
-  have hre' : g.re ≤ gh.re := Nat.le_trans L1 hre
-  have hgc : gh.cond = g.cond := by rcases hcase with ⟨-, k, rfl⟩ | ⟨-, k, rfl⟩ <;> rfl
-  have hdh : gh.drop = false := by rcases hcase with ⟨-, k, rfl⟩ | ⟨-, k, rfl⟩ <;> exact hd
-  have hbh : g.bo ≤ gh.bo := by
-    rcases hcase with ⟨-, k, rfl⟩ | ⟨-, k, rfl⟩
-    · exact Nat.le_refl _
-    · exact Nat.le_succ _
-  have hgb : ∀ k, k < g.bo → HoonMap.get gh.blocks k = HoonMap.get g.blocks k := fun k hk => by
-    rcases hcase with ⟨-, k', rfl⟩ | ⟨-, k', rfl⟩
-    · rfl
-    · show HoonMap.get (HoonMap.put g.blocks g.bo _) k = _
-      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]
-  have hgd : ∀ y, Defd gh.blocks y → Defd g.blocks y := fun y hy => by
-    rcases hcase with ⟨-, k', rfl⟩ | ⟨-, k', rfl⟩
-    · exact hy
-    · rcases (defd_put (b := (⟨[], [], Termin.bom Option.none⟩ : Blob)) hfree).mp hy with h | h
-      · exact h
-      · simp [blockDefs] at h
-  obtain ⟨gq, gc, hc, h⟩ := bind_some h
-  simp only [get_apply, Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  split at h
-  · rename_i hdd; exact absurd hdd (by simp [hdh])
-  obtain ⟨u, gw, hw, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  obtain ⟨P, hP, hbo, hdr, hre2, PF, hcov, hdef⟩ := colWalk_spec hdh hw
-  rw [entries_mk] at hcov hdef
-  refine ⟨P, by rw [hbo]; exact hbh, Nat.le_trans hre' hre2, hdr, fun k hk => by rw [hP k, hgb k hk],
-    (ProxyFor.of_eq hre' hgc).trans PF, fun e he y hy => ?_, fun y hy => ?_⟩
-  · rcases hcov e (List.mem_cons_of_mem _ he) y hy with h | h | h
+  obtain ⟨-, ⟨-, he, -⟩ | ⟨-, ned, k, r', o', gb, ha, hga, HH, -, hW⟩⟩ := collapse_spec h
+  · cases he
+  cases ha
+  have hk : g.re ≤ k := (sureRequireLook_spec hga).le
+  -- the head: `re` grew; `drop` and `cond` kept; at most the block `[%bom ~]` new, at `bo`
+  obtain ⟨R, hR, HB⟩ : ∃ R, g.re ≤ R ∧ (gb = { g with re := R } ∨
+      gb = ({ g with re := R } : Comp.Gen Map).emitted ⟨[], [], Termin.bom Option.none⟩) := by
+    cases ned with
+    | this d => obtain ⟨-, -, rfl⟩ := HH; exact ⟨k, hk, Or.inl rfl⟩
+    | none => obtain ⟨-, -, rfl⟩ := HH; exact ⟨k + 1, by omega, Or.inl rfl⟩
+    | pair p q => obtain ⟨-, -, rfl⟩ := HH; exact ⟨k + 1, by omega, Or.inr rfl⟩
+    | both x p q => obtain ⟨-, -, rfl⟩ := HH; exact ⟨k, hk, Or.inr rfl⟩
+  obtain ⟨hdb, hcb, hbo, hblk, hdef⟩ : gb.drop = false ∧ gb.cond = g.cond ∧ g.bo ≤ gb.bo ∧
+      (∀ k, k < g.bo → HoonMap.get gb.blocks k = HoonMap.get g.blocks k) ∧ ∀ y, Defd gb.blocks y → Defd g.blocks y := by
+    rcases HB with rfl | rfl
+    · exact ⟨hd, rfl, Nat.le_refl _, fun _ _ => rfl, fun _ h => h⟩
+    refine ⟨hd, rfl, Nat.le_succ _, fun k hk => emitted_get_ne _ _ (Nat.ne_of_lt hk), fun y hy => ?_⟩
+    rcases (defd_put (b := (⟨[], [], Termin.bom Option.none⟩ : Blob)) hfree).mp (by simpa [Gen.emitted, hd] using hy)
+      with h | h
+    · exact h
+    · simp [blockDefs] at h
+  have hre : g.re ≤ gb.re := by rcases HB with rfl | rfl <;> exact hR
+  -- the walk: the root's record at `o` with `%this r`, then one per entry
+  obtain ⟨vs, hvs, W⟩ := hW hdb
+  obtain ⟨v0, vs, rfl, -, hs0, -, hall, hback⟩ := colRecs hvs
+  refine ⟨fun k => colOpsAt r k (v0 :: vs), by rw [W.bo]; exact hbo, Nat.le_trans hre W.le, W.drop.trans hdb,
+    fun k hk => by rw [W.blocks k, hblk k hk]; rfl, (ProxyFor.of_eq hre hcb).trans W.proxyFor,
+    fun e he y hy => ?_, fun y hy => ?_⟩
+  · obtain ⟨w, hw, h1, h2⟩ := hall e he
+    rcases colWalk_kill W (List.mem_cons_of_mem _ hw) (y := y) (by rw [h2]; exact hy) with (h | h) | h
     · exact Or.inl h
-    · exact Or.inr (Or.inl (Nat.le_trans hre' h))
-    · exact Or.inr (Or.inr h)
-  · rcases hdef y hy with h | h | ⟨e, he, h⟩
-    · exact Or.inl (hgd y h)
-    · exact Or.inr (Or.inl (Nat.le_trans hre' h))
-    · rcases List.mem_cons.mp he with rfl | he
-      · exact Or.inr (Or.inr (Or.inl h))
-      · exact Or.inr (Or.inr (Or.inr ⟨e, he, h⟩))
+    · exact Or.inr (Or.inl (Nat.le_trans hre h))
+    · exact Or.inr (Or.inr (h1 ▸ h))
+  · rcases defd_of_wroteIn W.wrote hy with h | ⟨w, hw, hn⟩ | ⟨h, -⟩
+    · exact Or.inl (hdef y h)
+    · rcases List.mem_cons.mp hw with rfl | hw
+      · rw [hs0] at hn; exact Or.inr (Or.inr (Or.inl hn))
+      · obtain ⟨e, he, -, es⟩ := hback w hw
+        exact Or.inr (Or.inr (Or.inr ⟨e, he, es ▸ hn⟩))
+    · exact Or.inr (Or.inl (Nat.le_trans hre h))
 
 /-! ## The family through the walk and the defining block -/
 
@@ -605,10 +454,6 @@ end Col
 #check @condFam_colIncE
 #check @condFam_colForlE
 #check @collapseL_open
-#check @colSrc_spec
-#check @colOps_spec
-#check @colGate_spec
-#check @colWalk_spec
 
 end Raw
 end SkaModel

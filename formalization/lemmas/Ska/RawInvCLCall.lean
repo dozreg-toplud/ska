@@ -11,7 +11,7 @@ goal, then `+kern` from a fresh register `pro`), `re` (`rSub`), `re`
 of `five_tail` (`q` for "`rFol` at the `%nok` block", `+past`, `p` for
 "`rSub` at the continuation", `+copy`).
 
-* `walkList_prepE`, `walkLazy_prepE`: `walkLazy_prepD` with a state
+* `walkList_prepE`, `walkLazy_prepE`: the walk with the exception set `D` (`GStepD`, `WalkPD`), a state
   invariant `W` and the gate's hypothesis at the entries walked only.
 * **`kernGate_stepW`**: the gate of `+kern` keeps `CW` (the invariant of
   `RawInvCLColSpec.lean`), only puts ops in front, reads first `r` or a

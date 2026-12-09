@@ -21,11 +21,7 @@ set_option linter.unusedSimpArgs false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
-theorem km_getCond : KM (getCond : CM (TreapMap mugF) (TreapMap mugF (Nat × List Nat))) :=
-  KM.of_gen fun g x g' h => by
-    simp only [getCond, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
+theorem km_getCond : KM (getCond : CM (TreapMap mugF) (TreapMap mugF (Nat × List Nat))) := KM.ofUp UpM.getCond'
 
 theorem km_lazyShut (o : Nat) (laz : Lazy CSet) : KM (lazyShut o laz : CM (TreapMap mugF) (Lazy CSet)) := by
   unfold lazyShut
