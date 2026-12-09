@@ -199,14 +199,7 @@ theorem kerfSpecL : KerfSpecL S Map := by
   obtain ⟨A1, KP1, hfr⟩ := (ht_kerf (⟨laz, th⟩ : NextL S)).run g0 _ g1 hI.ats ⟨bt, hbt, hpt, targs⟩ h
   have hER := hI.entry_regs (o := g0.bo)
   have hthere : th.there < g0.bo := hI.lab hbt
-  simp only [kerf] at h
-  obtain ⟨o, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨r, gk, hk, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨r, gk, hk, ⟨rfl, rfl⟩, rfl⟩ := kerf_split h
   rw [kern_eq] at hk
   obtain ⟨r', gr, hr, hk⟩ := bind_some hk
   rw [re_apply] at hr

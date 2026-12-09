@@ -180,14 +180,7 @@ theorem kerfSAB : KerfSAB S Map := by
   obtain ⟨hth, hap, hent⟩ := (hI.goal : GoalL g0 (CGoalL.next laz th))
   obtain ⟨bt, hbt, hpt, targs⟩ := hth
   have hER := hI.entry_regs (o := g0.bo)
-  simp only [kerf] at h
-  obtain ⟨o, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨r, gk, hk, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨r, gk, hk, ⟨rfl, rfl⟩, rfl⟩ := kerf_split h
   rw [kern_eq] at hk
   obtain ⟨r', gr, hr, hk⟩ := bind_some hk
   rw [re_apply] at hr

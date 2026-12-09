@@ -212,14 +212,7 @@ theorem kerf_specL {L : Lazy S} {th : Jmp} {g0 g2 : Gen Map} {out pro : Nat}
     (∀ k, k < g0.bo → k ∉ (entries L).map Prod.fst → HoonMap.get g2.blocks k = HoonMap.get g0.blocks k) ∧
     HoonMap.get g2.cond g0.re = Option.none ∧
     (∀ k, g0.re ≤ k → HoonMap.get g2.cond k = Option.none ∨ ∃ tag, HoonMap.get g2.cond k = some (g0.re, tag)) := by
-  unfold kerf at hk
-  obtain ⟨o', ge, he, hk⟩ := bind_some hk
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨r, g4, h3, h4⟩ := bind_some hk
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h4
+  obtain ⟨r, g4, h3, ⟨rfl, rfl⟩, rfl⟩ := kerf_split hk
   have eblk : ∀ k, HoonMap.get (g0.emitted ⟨[], [], Termin.hop th⟩).blocks k =
       if k = g0.bo then some ⟨[], [], Termin.hop th⟩ else HoonMap.get g0.blocks k := fun k => by
     simp only [Gen.emitted, d0, Bool.false_eq_true, ↓reduceIte, HoonMap.get_put]

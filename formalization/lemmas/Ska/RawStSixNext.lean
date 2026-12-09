@@ -259,11 +259,8 @@ theorem post_sixSimpleC {cod : Bell → Option Bool} {rp rq rr : CGoalL S → Li
 /-- `+kerf`'s hop is the start's `bo`. -/
 theorem kerf_out {nex : NextL S} {g g' : Comp.Gen Map} {x : Nat × Nat} (e : (kerf nex : CM Map (Nat × Nat)) g = some (x, g')) :
     x.1 = g.bo := by
-  unfold kerf at e
-  obtain ⟨o, g1, e1, e⟩ := bind_some e
-  obtain ⟨r, g2, e2, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  exact (emit_lab e1).1
+  obtain ⟨-, -, -, ⟨h, -⟩, -⟩ := kerf_split e
+  exact h.symm
 
 /-- **`%6` for `%next` over `CM`, the fuel loop** (`sixNextLC`): `+leap`'s rest and `copyAll`,
 `+kerf`, the two arms. -/
