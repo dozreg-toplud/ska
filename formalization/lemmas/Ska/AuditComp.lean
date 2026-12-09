@@ -1071,6 +1071,7 @@ open Formalization.SkaModel.Comp
 #print axioms runOKLB_seven
 #print axioms AgreeUB.toU
 #print axioms RunOKGC.toB
+#print axioms runOKGBQ_sevenL
 #print axioms runOKGB_sevenL
 #print axioms finishTop_genQ
 #print axioms contractGBQ
