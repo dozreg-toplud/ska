@@ -398,55 +398,29 @@ theorem sect_fresh {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : 
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj h2
   simp only [pastFork, hc, Option.some.injEq] at hl
   subst hl
-  unfold sect at e
-  split at e
-  · cases e
-  · obtain ⟨o0b, g2, e2', e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e2'
-    obtain ⟨o1b, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e3
-    obtain ⟨_, g4, e4, e⟩ := bind_some e
-    obtain ⟨_, g5, e5, e⟩ := bind_some e
-    obtain ⟨g6, g6', e6, e⟩ := bind_some e
-    simp only [get] at e6
-    obtain ⟨rfl, rfl⟩ := e6
-    have k4 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e4).bo
-    have k5 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e5).bo
-    simp only [emitted_bo] at k4 k5
-    dsimp only at e
-    have fin : ∀ {g7 : Gen Map}, g5.bo ≤ g7.bo → FreshIn (mk Sure.bunt [((g.bo, nex0.laz),
-        ((g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo, nex1.laz))] []) c g7.bo := by
-      intro g7 k7
-      simp only [emitted_bo] at *
-      refine ⟨?_, ?_⟩
-      · simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
-          List.map_cons, List.append_nil, List.cons_append, List.nodup_cons, List.mem_append, List.mem_cons,
-          List.nodup_append]
-        refine ⟨fun h => ?_, ⟨h0.1, ⟨fun h => ?_, h1.1⟩, fun a ha b hb => ?_⟩⟩
-        · rcases h with h | h | h
-          · have := (h0.2 _ h).2; omega
-          · omega
-          · have := (h1.2 _ h).2; omega
-        · have := (h1.2 _ h).2; omega
-        · rcases hb with rfl | hb
-          · have := (h0.2 _ ha).2; omega
-          · exact fun hab => hd a ha (hab ▸ hb)
-      · intro y hy
-        simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
-          List.map_cons, List.append_nil, List.cons_append, List.mem_cons, List.mem_append] at hy
-        rcases hy with rfl | hy | rfl | hy
-        · omega
-        · have := h0.2 _ hy; omega
-        · omega
-        · have := h1.2 _ hy; omega
-    by_cases hdr : g5.drop = true
-    · rw [if_pos hdr] at e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin (Nat.le_refl _)
-    · rw [if_neg hdr] at e
-      obtain ⟨u, g7, e7, e⟩ := bind_some e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin ((fb_sectThread (E := fun _ => True)) _ _ _ e7).bo
+  have k7 := sect_bo e
+  obtain ⟨rid, rest, rfl, rfl, -⟩ := sect_specF e
+  refine ⟨?_, ?_⟩
+  · simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+      List.map_cons, List.append_nil, List.cons_append, List.nodup_cons, List.mem_append, List.mem_cons,
+      List.nodup_append]
+    refine ⟨fun h => ?_, ⟨h0.1, ⟨fun h => ?_, h1.1⟩, fun a ha b hb => ?_⟩⟩
+    · rcases h with h | h | h
+      · have := (h0.2 _ h).2; omega
+      · omega
+      · have := (h1.2 _ h).2; omega
+    · have := (h1.2 _ h).2; omega
+    · rcases hb with rfl | hb
+      · have := (h0.2 _ ha).2; omega
+      · exact fun hab => hd a ha (hab ▸ hb)
+  · intro y hy
+    simp only [labsOf_mk, bondEntries, forkEntries, List.map_nil, List.nil_append, List.map_append,
+      List.map_cons, List.append_nil, List.cons_append, List.mem_cons, List.mem_append] at hy
+    rcases hy with rfl | hy | rfl | hy
+    · omega
+    · have := h0.2 _ hy; omega
+    · omega
+    · have := h1.2 _ hy; omega
 
 /-- **A run from a fresh goal** (labels apart in `[c, bo)`, no root fork): its labels apart, at or
 above `c`; those below its start, the goal's. -/

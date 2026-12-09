@@ -44,7 +44,8 @@ theorem softFree_nd : ∀ (n : Nomm), SoftFree n = true → NoDirect n
   | Nomm.n12 _ _, h => by simp [SoftFree] at h
   | Nomm.mean _ _ _ _ _, h => by simp [SoftFree] at h
 
-/-- **The case `%7` at the rest predicate `Qs`** (`comp_run_n7TN` with `YOkQ`). -/
+/-- **The case `%7` at the rest predicate `Qs`**: the instance of `linkM_seven` at `MQ Qs`
+(`CompRunLinkM.lean`, track M23). -/
 theorem comp_run_n7TQ {Qs : GenRest → Prop} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}
     (hYk : YOkQ Qs X Y) (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}
@@ -52,30 +53,9 @@ theorem comp_run_n7TQ {Qs : GenRest → Prop} {X : GenRest → Noun → Noun →
     (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
     (hp : ∀ nex g1, runLCM env false (some p) q goal region g = some (nex, g1) →
       CompRunAtXQ Qs (runLCM env false msup) ctx X Y p nex.goal region g1) :
-    CompRunAtXQ Qs (runLCM env false msup) ctx X Y (Nomm.n7 p q) goal region g := by
-  intro x mono sup hx hX
-  obtain ⟨x1, hy1, h1⟩ := hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)
-  simp only [crSubj, compCore] at h1
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n7]
-  cases e : runLCM (S := CSet) (Map := TreapMap mugF) env false (some p) q goal region g with
-  | none =>
-    rw [e] at h1
-    refine ⟨x1, hy1, ?_⟩
-    simp only [compCore]
-    generalize comp.door = Dr at h1 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, runLCM, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨nex, g1⟩ := r
-    rw [e] at h1
-    obtain ⟨x2, hy2, h2⟩ := hp nex g1 e x1 mono sup (hYk.soft hx hy1) (hYk.pres hX hy1)
-    refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
-    simp only [crSubj, compCore] at h2 h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 h2 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLCM, e, bind, StateT.bind]
+    CompRunAtXQ Qs (runLCM env false msup) ctx X Y (Nomm.n7 p q) goal region g :=
+  linkM_seven (MQ Qs) (yOkM_Q hYk) (runLCM env false msup) (runLCM env false (some p)) p q goal region g
+    (by simp only [runLCM]) hq hXq hp
 
 /-- **The two leaves at the rest predicate `Qs`**: `%0` and `%1` on every goal with `GInv`, at
 every `sup` (track K: `comp_run_n0_next` and `comp_run_n1_nextF` give the `%next` goals, the

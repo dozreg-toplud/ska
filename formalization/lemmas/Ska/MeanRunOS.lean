@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.RunFamProd
 import lemmas.Ska.MeanRunCopy
 
@@ -498,19 +499,9 @@ theorem ins_forkWrap : ∀ F : List (ForkE S),
 bunt ones, up to order. -/
 theorem pastFork_ins {cod : Bell → Option Bool} {laz y : Lazy S} {nom : Nomm} (hy : pastFork cod laz nom = some y) :
     Ins (fun e : Nat × Lazy S => e.2.sure = Sure.bunt) (entries laz) (entries y) := by
-  unfold pastFork at hy
-  cases hh : hinted cod nom with
-  | none => simp [hh] at hy
-  | some b =>
-  cases b with
-  | false =>
-    simp only [hh, Option.some.injEq] at hy
-    subst hy
-    exact Ins.refl _ _
-  | true =>
-    simp only [hh, Option.some.injEq] at hy
-    subst hy
-    rw [entries_parts laz, entries_parts]
+  rcases pastFork_inv hy with rfl | rfl
+  · exact Ins.refl _ _
+  · rw [entries_parts laz, entries_parts]
     exact (Ins.refl _ (bondEntries laz.bond)).append (ins_forkWrap laz.fork)
 
 /-- **`hpastFork` at `OS`**: the first rider's entries become old or bunt ones (`pastFork_ins`). -/

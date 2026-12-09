@@ -23,7 +23,8 @@ that forks at the parked goal `[bunt ~ [o ofSure u]]`.  Here it is read off the 
   `o`, `o2`, `barg`, `o1`, `cond` below its start, and no entry of its result is at one of them; then
   `ForkLay` holds in the final state.
 * **`sect_frame`** (track BF3): `+sect` with no tag premise (it may thread a branch's proxy); track BF4:
-  **`HopKeep`** (the threading keeps every block's label and hop target, and its parameters off the join).
+  **`HopKeep`** (the threading keeps every block's label and hop target, and its parameters off the join);
+  track M26: read off `+sect`'s spec (`sect_specF`, `sectThread_spec`, `Ska/SectSpec.lean`).
 * **`tailKeep_of`**: `TailKeep` from the tail's steps: the branches' `FrameG` and `LabUniq` (what
   `KidG7` gives at the kids' goals), `+sect` (`sect_frame`), `+past-fork`, `+lazy-shut`, the test's
   `FrameG` and `LabUniq` at `%next [this rc]` (track BF4: asked at its `PremG`, which the lemma builds), `+copy`.
@@ -252,50 +253,6 @@ theorem sixNextForkC_apart {cod : Bell → Option Bool} {rp rq rr : CGoalL S →
 puts nothing).  At a fork run a branch may add such a key (a call's `+kern` proxies the kid's block, which
 carries the parked block's tag): `+sect` then threads it.  The frame below holds either way. -/
 
-/-- One step of a `rep` of `+sect` writes only `cond`, at a key of `made`, and `re`, up. -/
-theorem sectStep_frame {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} {acc acc' : SectAcc Map} {k : Nat}
-    {g g' : Gen Map} (e : sectStep rid yes made acc k g = some (acc', g')) :
-    g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re ∧
-      ∀ y, HoonMap.get g'.cond y = HoonMap.get g.cond y ∨ (HoonMap.get made y).isSome = true := by
-  unfold sectStep at e
-  dsimp only at e
-  cases hm : HoonMap.get made k with
-  | none => rw [hm] at e; cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _, fun _ => Or.inl rfl⟩
-  | some p =>
-    obtain ⟨df, tag⟩ := p
-    rw [hm] at e
-    dsimp only at e
-    have hk : ∀ (c : Map (Nat × List Nat)) v y,
-        HoonMap.get (HoonMap.put c k v) y = HoonMap.get c y ∨ (HoonMap.get made y).isSome = true := fun c v y => by
-      rw [HoonMap.get_put]
-      by_cases hyk : y = k
-      · subst hyk; right; rw [hm]; rfl
-      · rw [if_neg hyk]; exact Or.inl rfl
-    split at e
-    · cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _, fun _ => Or.inl rfl⟩
-    · split at e
-      · cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _, hk _ _⟩
-      · cases e; exact ⟨rfl, rfl, rfl, Nat.le_succ _, hk _ _⟩
-
-theorem foldlM_sectStep_frame (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) :
-    ∀ (ks : List Nat) (acc : SectAcc Map) {g g' : Gen Map} {acc' : SectAcc Map},
-      (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') →
-      g'.blocks = g.blocks ∧ g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re ∧
-        ∀ y, HoonMap.get g'.cond y = HoonMap.get g.cond y ∨ (HoonMap.get made y).isSome = true
-  | [], acc, g, g', acc', e => by
-    simp only [List.foldlM, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨rfl, rfl, rfl, Nat.le_refl _, fun _ => Or.inl rfl⟩
-  | k :: ks, acc, g, g', acc', e => by
-    simp only [List.foldlM] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    obtain ⟨b1, o1, d1, r1, c1⟩ := sectStep_frame e1
-    obtain ⟨b2, o2, d2, r2, c2⟩ := foldlM_sectStep_frame rid yes made ks a1 e2
-    refine ⟨b2.trans b1, o2.trans o1, d2.trans d1, Nat.le_trans r1 r2, fun y => ?_⟩
-    rcases c2 y with h | h
-    · rw [h]; exact c1 y
-    · exact Or.inr h
-
 /-- **The blocks keep their labels, their hops' targets, and off `T` their parameters** (track BF4): a
 block of `bl'` stands where a block of `bl` stood and conversely, with the same parameters unless at a label
 of `T`, and a hop of it goes where the old block hopped (`+sect`'s threading: the join's parameters, the
@@ -304,32 +261,6 @@ def HopKeep (T : Nat → Prop) (bl bl' : Map Blob) : Prop :=
   ∀ k, (HoonMap.get bl' k).isSome = (HoonMap.get bl k).isSome ∧ ∀ b', HoonMap.get bl' k = some b' →
     ∃ b, HoonMap.get bl k = some b ∧ (¬ T k → b'.par = b.par) ∧
       ∀ j', b'.fin = Termin.hop j' → ∃ j, b.fin = Termin.hop j ∧ j.there = j'.there
-
-theorem HopKeep.refl (T : Nat → Prop) (bl : Map Blob) : HopKeep T bl bl :=
-  fun _ => ⟨rfl, fun b' h => ⟨b', h, fun _ => rfl, fun j' e => ⟨j', e, rfl⟩⟩⟩
-
-theorem HopKeep.trans {T : Nat → Prop} {a b c : Map Blob} (x : HopKeep T a b) (y : HopKeep T b c) :
-    HopKeep T a c := fun k => ⟨(y k).1.trans (x k).1, fun b2 h2 => by
-  obtain ⟨b1, h1, p1, f1⟩ := (y k).2 b2 h2
-  obtain ⟨b0, h0, p0, f0⟩ := (x k).2 b1 h1
-  refine ⟨b0, h0, fun hT => (p1 hT).trans (p0 hT), fun j2 e2 => ?_⟩
-  obtain ⟨j1, e1, t1⟩ := f1 j2 e2
-  obtain ⟨j0, e0, t0⟩ := f0 j1 e1
-  exact ⟨j0, e0, t0.trans t1⟩⟩
-
-theorem HopKeep.mono {T T' : Nat → Prop} {bl bl' : Map Blob} (h : HopKeep T bl bl') (hT : ∀ k, T k → T' k) :
-    HopKeep T' bl bl' := fun k => ⟨(h k).1, fun b' hb => by
-  obtain ⟨b, e, p, f⟩ := (h k).2 b' hb
-  exact ⟨b, e, fun hn => p fun t => hn (hT k t), f⟩⟩
-
-theorem HopKeep.put {T : Nat → Prop} {bl : Map Blob} {o : Nat} {b b' : Blob} (hb : HoonMap.get bl o = some b)
-    (hp : ¬ T o → b'.par = b.par)
-    (hf : ∀ j', b'.fin = Termin.hop j' → ∃ j, b.fin = Termin.hop j ∧ j.there = j'.there) :
-    HopKeep T bl (HoonMap.put bl o b') := fun k => by
-  rw [HoonMap.get_put]
-  by_cases hk : k = o
-  · subst hk; rw [if_pos rfl, hb]; exact ⟨rfl, fun b2 h2 => by cases h2; exact ⟨b, rfl, hp, hf⟩⟩
-  · rw [if_neg hk]; exact (HopKeep.refl T bl) k
 
 /-- **`HopKeep` keeps `UpBelow`** (the hops up go where they went). -/
 theorem HopKeep.up {T : Nat → Prop} {g g' : Gen Map} (h : HopKeep T g.blocks g'.blocks) (hb : g.bo ≤ g'.bo)
@@ -349,70 +280,6 @@ theorem HopKeep.clear {T : Nat → Prop} {g g' : Gen Map} (h : HopKeep T g.block
   | none => rfl
   | some _ => rw [h'] at e; cases e
 
-theorem lensHop_keep {args : List (Option Nat)} {b b' : Blob} (h : lensHop args b = some b') :
-    b'.par = b.par ∧ ∀ j', b'.fin = Termin.hop j' → ∃ j, b.fin = Termin.hop j ∧ j.there = j'.there := by
-  unfold lensHop at h
-  split at h
-  · rename_i t ht
-    cases h
-    refine ⟨rfl, fun j' e => ?_⟩
-    simp only [Termin.hop.injEq] at e
-    exact ⟨t, ht, by rw [← e]⟩
-  · cases h
-
-/-- **The threading of `+sect`** writes the blocks only at the two ends and the block they hop to, and
-`cond` only at the keys the branches made (`made0`, `made1`); `re` up, `bo` and `drop` kept.  Track BF4: every
-block keeps its label and its hop's target, and its parameters but at the block the first end hops to. -/
-theorem sectThread_frame {rid o0 o1 : Nat} {cb cw : Map (Nat × List Nat)} {g g' : Gen Map} {u : Unit}
-    (e : sectThread rid o0 o1 cb cw g = some (u, g')) :
-    g'.bo = g.bo ∧ g'.drop = g.drop ∧ g.re ≤ g'.re ∧
-      (∀ k, k ≠ o0 → k ≠ o1 → (∀ b t, HoonMap.get g.blocks o0 = some b → b.fin = Termin.hop t → k ≠ t.there) →
-        HoonMap.get g'.blocks k = HoonMap.get g.blocks k) ∧
-      (∀ y, HoonMap.get g'.cond y = HoonMap.get g.cond y ∨ (HoonMap.get (difM g.cond cw) y).isSome = true ∨
-        (HoonMap.get (difM cw cb) y).isSome = true) ∧
-      HopKeep (fun k => ∃ b t, HoonMap.get g.blocks o0 = some b ∧ b.fin = Termin.hop t ∧ k = t.there)
-        g.blocks g'.blocks := by
-  unfold sectThread at e
-  obtain ⟨b0, h0, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, h1, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · rename_i t0 t1 f0 f1
-    split at e
-    · cases e
-    · obtain ⟨bt, ht, e⟩ := Option.bind_eq_some_iff.mp e
-      obtain ⟨acc, gA, eA, e⟩ := bind_some e
-      obtain ⟨acc', gB, eB, e⟩ := bind_some e
-      obtain ⟨_, gC, eC, e⟩ := bind_some e
-      obtain ⟨_, gD, eD, eE⟩ := bind_some e
-      obtain ⟨bA, oA, dA, rA, cA⟩ := foldlM_sectStep_frame _ _ _ _ _ eA
-      obtain ⟨bB, oB, dB, rB, cB⟩ := foldlM_sectStep_frame _ _ _ _ _ eB
-      have jab : ∀ {o : Nat} {f : Blob → Option Blob} {g g' : Gen Map} {u : Unit}, jabBlock o f g = some (u, g') →
-          ∃ b b', HoonMap.get g.blocks o = some b ∧ f b = some b' ∧
-            g' = { g with blocks := HoonMap.put g.blocks o b' } := fun {o f g g' u} e => by
-        unfold jabBlock at e
-        obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-        obtain ⟨b', hb', e⟩ := Option.map_eq_some_iff.mp e
-        cases e; exact ⟨b, b', hb, hb', rfl⟩
-      obtain ⟨xt, _, et, ft, rfl⟩ := jab eC
-      obtain ⟨x0, _, e0, f0', rfl⟩ := jab eD
-      obtain ⟨x1, _, e1, f1', rfl⟩ := jab eE
-      refine ⟨oB.trans oA, dB.trans dA, Nat.le_trans rA rB, fun k k0 k1 kt => ?_, fun y => ?_, ?_⟩
-      · have kt' := kt b0 t0 h0 f0
-        simp only [HoonMap.get_put, if_neg k0, if_neg k1, if_neg kt', bB, bA]
-      · rcases cB y with h | h
-        · rcases cA y with h' | h'
-          · exact Or.inl (h.trans h')
-          · exact Or.inr (Or.inl h')
-        · exact Or.inr (Or.inr h)
-      · simp only [Option.some.injEq] at ft e0 e1 ⊢
-        simp only [bB, bA] at et e0 e1 ⊢
-        have l0 := lensHop_keep f0'
-        have l1 := lensHop_keep f1'
-        refine ((HopKeep.put et (fun hn => absurd ⟨b0, t0, h0, f0, rfl⟩ hn) (fun j' e => ?_)).trans
-          (HopKeep.put e0 (fun _ => l0.1) l0.2)).trans (HopKeep.put e1 (fun _ => l1.1) l1.2)
-        rw [← ft] at e; exact ⟨j', e, rfl⟩
-  · cases e
-
 /-- **`+sect`'s frame** (track BF3; with no tag premise, unlike `sect_specS`): the two hops at `bo`,
 `bo + 1`, the fork of the branches there, every block below `bo` kept but the two ends and the block the
 first hops to, `cond` written only at the keys the branches made.  Track BF4: from the state with the two
@@ -431,44 +298,30 @@ theorem sect_frame {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : 
       HopKeep (fun k => ∃ b t, HoonMap.get g.blocks o0 = some b ∧ b.fin = Termin.hop t ∧ k = t.there)
         (HoonMap.put (HoonMap.put g.blocks g.bo ⟨[], [], Termin.hop nex0.th⟩) (g.bo + 1)
           ⟨[], [], Termin.hop nex1.th⟩) g'.blocks := by
-  unfold sect at h
-  split at h
-  · cases h
-  · rename_i rid rest
-    obtain ⟨o0b, g1, h1, h⟩ := bind_some h
-    obtain ⟨o1b, g2, h2, h⟩ := bind_some h
-    obtain ⟨_, g3, h3, h⟩ := bind_some h
-    obtain ⟨_, g4, h4, h⟩ := bind_some h
-    obtain ⟨g5, g5', h5, h⟩ := bind_some h
-    simp only [get, Option.some.injEq, Prod.mk.injEq] at h5
-    obtain ⟨rfl, rfl⟩ := h5
-    rw [emit_apply] at h1 h2
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1 h2
-    obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rfl, rfl⟩ := h2
-    rw [setTag_apply] at h3 h4
-    simp only [Option.some.injEq, Prod.mk.injEq] at h3 h4
-    obtain ⟨_, rfl⟩ := h3
-    obtain ⟨_, rfl⟩ := h4
-    dsimp only at h
-    simp only [Gen.tagged, Gen.emitted, hd, Bool.false_eq_true, if_false] at h
-    obtain ⟨_, g6, h6, h⟩ := bind_some h
-    obtain ⟨oT, dT, rT, kT, cT, hT⟩ := sectThread_frame h6
-    simp only at oT dT rT kT cT hT
-    split at h
-    · cases h
-    split at h
-    · cases h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-    have n0 : o0 ≠ g.bo := by omega
-    have n1 : o0 ≠ g.bo + 1 := by omega
-    refine ⟨rfl, rfl, rfl, by rw [oT], by simp [dT, hd], rT, fun k hk k0 k1 kt => ?_, cT,
-      hT.mono fun k ⟨b, t, hb, hf, hk⟩ => ⟨b, t, by simpa [HoonMap.get_put, n0, n1] using hb, hf, hk⟩⟩
-    have m0 : k ≠ g.bo := by omega
-    have m1 : k ≠ g.bo + 1 := by omega
-    rw [kT k k0 k1 (fun b t hb hf => kt b t (by simpa [HoonMap.get_put, n0, n1] using hb) hf)]
-    simp [HoonMap.get_put, m0, m1]
+  obtain ⟨rid, rest, rfl, ex, -, -, -, hF⟩ := sect_specF h
+  simp only [Prod.mk.injEq] at ex
+  obtain ⟨rfl, rfl, rfl⟩ := ex
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec (hF hd)
+  have Gb := sixGenL_get nex0.th nex1.th (rid :: rest) hd
+  have hb0 := d.hb0
+  rw [Gb, if_neg (by omega), if_neg (by omega)] at hb0
+  refine ⟨rfl, rfl, rfl, by rw [d.bo, sixGenL_bo], by rw [d.drop, sixGenL_drop, hd],
+    by rw [d.re, sixGenL_re]; omega, fun k hk k0 k1 kt => ?_, fun y => ?_, fun k => ?_⟩
+  · rw [d.get_other (kt b0 t0 hb0 d.hf0) k0 k1, Gb, if_neg (by omega), if_neg (by omega)]
+  · rcases d.cond y with e | ⟨tag, t, -, s, -⟩
+    · exact Or.inl (by rw [e, sixGenL_cond])
+    · rw [sixGenL_cond] at s
+      rcases s.1 with e | e
+      · exact Or.inr (Or.inl (by rw [e]; rfl))
+      · exact Or.inr (Or.inr (by rw [e]; rfl))
+  · rw [HoonMap.get_put, HoonMap.get_put, ← Gb]
+    refine ⟨by simp only [d.blocks, Option.isSome_map], fun b' hb' => ?_⟩
+    obtain ⟨b, hb⟩ := d.bwd hb'
+    obtain ⟨-, bp, bf⟩ := d.fin hb hb'
+    refine ⟨b, hb, fun hT => by rw [bp, if_neg fun e => hT ⟨b0, t0, hb0, d.hf0, e⟩, List.nil_append], fun j' e => ?_⟩
+    rcases bf with ⟨-, -, bf⟩ | ⟨y, t, -, hf, ht, bf⟩
+    · rw [← bf]; exact ⟨j', e, rfl⟩
+    · rw [bf] at e; cases e; exact ⟨t, hf, ht⟩
 
 /-! ## The tail keeps the fork's blocks -/
 
@@ -548,11 +401,8 @@ theorem labUniq_pastSix {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0 
     fun e he => h1 e (List.mem_cons_of_mem _ he)
   have r0 := h0 (0, l0) List.mem_cons_self
   have r1 := h1 (0, l1) List.mem_cons_self
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h
-    intro e he
+  rcases pastFork_inv h with rfl | rfl
+  · intro e he
     simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
       List.mem_append] at he
     rcases he with rfl | (rfl | he) | (rfl | he)
@@ -561,10 +411,9 @@ theorem labUniq_pastSix {cod : Bell → Option Bool} {p : Nomm} {y n : Nat} {l0 
     · exact k0 e he
     · exact r1
     · exact k1 e he
-  · cases h
-    intro e he
-    simp only [entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
-      List.mem_append, List.map_cons, List.map_nil, fork_mk, bond_mk] at he
+  · intro e he
+    simp only [pastWrapL, entries, bondEntries, forkEntries, List.nil_append, List.append_nil, List.mem_cons,
+      List.mem_append, List.map_cons, List.map_nil, fork_mk, bond_mk, sure_mk] at he
     rcases he with rfl | (rfl | rfl | he) | (rfl | rfl | he)
     · simp
     · simp
@@ -865,15 +714,11 @@ theorem runLC_six_fork (env : CallEnv) (sup : Option Nomm) (c a b : Nomm) {L : L
 #check @ForkLabs
 #check @forkLay_of_tail
 #check @labUniq_pastSix
-#check @sectStep_frame
-#check @foldlM_sectStep_frame
-#check @sectThread_frame
 #check @sect_frame
 #check @tailKeep_of
 #check @HopKeep
 #check @HopKeep.up
 #check @HopKeep.clear
-#check @lensHop_keep
 #check @runLC_six_fork
 
 end Comp

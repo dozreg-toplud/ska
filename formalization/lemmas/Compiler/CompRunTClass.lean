@@ -31,7 +31,8 @@ set_option linter.unusedSectionVars false
 variable {ctx : Noun}
 
 /-- **The case `%7` of `+run`, threaded**: `q` with `sup` set to `p` at the
-rest `x`, giving `x1`, then `p` at `x1` with the goal `q` returned. -/
+rest `x`, giving `x1`, then `p` at `x1` with the goal `q` returned: the instance of
+`linkT_seven` (`CompRunLinkM.lean`, track M19). -/
 theorem comp_run_n7T {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}
@@ -39,30 +40,8 @@ theorem comp_run_n7T {X : GenRest → Noun → Noun → Prop} {Y : GenRest → G
     (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
     (hp : ∀ nex g1, runLCM env true (some p) q goal region g = some (nex, g1) →
       CompRunAtXT (runLCM env true msup) ctx X Y p nex.goal region g1) :
-    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n7 p q) goal region g := by
-  intro x mono sup hx hX
-  obtain ⟨x1, hy1, h1⟩ := hq x mono (C (A 0) p.toNoun) hx (hXq x mono sup hX)
-  simp only [crSubj, compCore] at h1
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n7]
-  cases e : runLCM (S := CSet) (Map := TreapMap mugF) env true (some p) q goal region g with
-  | none =>
-    rw [e] at h1
-    refine ⟨x1, hy1, ?_⟩
-    simp only [compCore]
-    generalize comp.door = Dr at h1 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, runLCM, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨nex, g1⟩ := r
-    rw [e] at h1
-    obtain ⟨x2, hy2, h2⟩ := hp nex g1 e x1 mono sup (hYk.soft hx hy1) (hYk.pres hX hy1)
-    refine ⟨x2, hYk.trans hy1 hy2, ?_⟩
-    simp only [crSubj, compCore] at h2 h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 h2 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLCM, e, bind, StateT.bind]
+    CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n7 p q) goal region g :=
+  linkT_seven (yOkM_T hYk) (runLCM env true msup) (runLCM env true (some p)) p q goal region g (by simp only [runLCM]) hq hXq hp
 
 /-- **What one direct call at the memo key `key` (default `~`) takes, threaded**: the code
 entry, no ring, `b-ned` by the key (`memoNeed key (env.need b) = some nb`), and at every rest

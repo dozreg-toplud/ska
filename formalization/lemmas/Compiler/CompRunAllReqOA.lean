@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompRunAllNormSoft
 import lemmas.Compiler.CompSccLoopSoftOk
 import lemmas.Ska.RunTotalSrc
+import lemmas.Ska.SoftWalkNodes
 
 /-!
 # The needs of `req` are in the author's normal form (track W23)
@@ -161,67 +162,62 @@ theorem kcsOA_bond (nex : NextL S) (region : List Nat) : KCS IOA (softBond nex r
   · cases e'
   · exact hI o' c' e'
 
-/-- `+crash-need` at a clean need. -/
-theorem kcsOA_crashNeedS (o : Nat) (atom : Sum Nat Nat) {ned : Need} (h : OrdAlloc (needToOrd ned)) :
-    KCS IOA (crashNeedS o atom ned : CMS Map Unit) := by
-  cases atom with
-  | inr p =>
-    unfold crashNeedS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (kcsOA_ask _ _ h) (Compiler.kcs_liftS_soft _ _)
-  | inl n =>
-    unfold crashNeedS
-    exact KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => KCS.withSoft' fun _ => KCS.ite' _
-      (KCS.bind' (KCS.softHead' _) fun _ => KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => kcsOA_ask _ _ h)
-      (Compiler.kcs_liftS_soft _ _)
+/-- **The laws of the soft loops for `SoftAll ReqOA`**, `+soft-ask` at a clean need (`SoftStepsG`, track M31). -/
+theorem kcsOA_softStepsG : SoftStepsG (Map := Map) (fun N => OrdAlloc (needToOrd N)) (fun _ _ => True) fun _ m => KCS IOA m :=
+  ⟨KCS.get', KCS.withSoft', fun o src _ h => kcsOA_ask o src h, KCS.softHead', fun {_ m} _ => Compiler.kcs_liftS_soft _ m⟩
 
-/-- The loop of `+mede` at a clean need. -/
+/-- `+crash-need` at a clean need: `as_crashNeedS` at `kcsOA_softStepsG`. -/
+theorem kcsOA_crashNeedS (o : Nat) (atom : Sum Nat Nat) {ned : Need} (h : OrdAlloc (needToOrd ned)) :
+    KCS IOA (crashNeedS o atom ned : CMS Map Unit) :=
+  as_crashNeedS kcs_bindSteps kcsOA_softStepsG true_quietSteps o atom h
+
+/-- The loop of `+mede` at a clean need: `as_medeLoopSG` at `kcsOA_softStepsG`. -/
 theorem kcsOA_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), OrdAlloc (needToOrd ned) →
-    KCS IOA (medeLoopS o som ned : CMS Map Unit)
-  | _, Need.none, _ => by unfold medeLoopS; exact KCS.pure' _
-  | som, Need.this r, _ => by unfold medeLoopS; exact Compiler.kcs_liftS_soft _ _
-  | Noun.atom n, Need.pair p q, h => by unfold medeLoopS; exact kcsOA_crashNeedS _ _ h
-  | Noun.cell a b, Need.pair p q, h => by
-    unfold medeLoopS
-    exact KCS.bind' (kcsOA_medeLoopS o a p h.1) fun _ => kcsOA_medeLoopS o b q h.2.1
-  | Noun.atom n, Need.both r h t, hc => by unfold medeLoopS; exact kcsOA_crashNeedS _ _ hc
-  | Noun.cell a b, Need.both r h t, hc => by
-    unfold medeLoopS
-    exact KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => KCS.bind' (kcsOA_medeLoopS o a h hc.1) fun _ =>
-      kcsOA_medeLoopS o b t hc.2.1
+    KCS IOA (medeLoopS o som ned : CMS Map Unit) :=
+  as_medeLoopSG kcs_bindSteps kcsOA_softStepsG true_quietSteps
+    (fun _ h _ _ e => by rcases e with rfl | ⟨_, rfl⟩ <;> exact ⟨h.1, h.2.1⟩) o
 
 end steps
 
-/-! ## The walks of the soft run over a clean lazy need -/
-
-section walk
-variable {I : GenSf (TreapMap mugF) → Prop} {P : Nat → Sure CSet → Prop}
-  {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf : ∀ o s, P o s → KCS I (f o s))
-include hf
+/-! ## What `WalkP` asks at every node (track M28: moved here from `CompCovNode.lean`, for the walks
+below, which call `kcsN_walkLazyS` of `Ska/SoftWalkNodes.lean`) -/
 
 mutual
-/-- **`walkLazyS` keeps an invariant its gate keeps at every node meeting `P`** (`kcs_walkLazyS` is
-the case `P := True`). -/
-theorem kcsW_walkLazyS : ∀ (o : Nat) (l : Lazy CSet), WalkP P o l → KCS I (walkLazyS f o l)
-  | o, mk s fk bd, h => by
-    unfold walkLazyS
-    exact KCS.bind' (hf o s h.1) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcsW_walkForksS fk h.2.1) fun _ => kcsW_walkBondsS bd h.2.2)
-
-theorem kcsW_walkForksS : ∀ (l : List ((Nat × Lazy CSet) × (Nat × Lazy CSet))), WalkPF P l → KCS I (walkForksS f l)
-  | [], _ => by unfold walkForksS; exact KCS.pure' _
-  | ((oy, y), (on, n)) :: rest, h => by
-    unfold walkForksS
-    exact KCS.bind' (kcsW_walkLazyS oy y h.1) fun _ => KCS.bind' (kcsW_walkLazyS on n h.2.1) fun _ =>
-      kcsW_walkForksS rest h.2.2
-
-theorem kcsW_walkBondsS : ∀ (l : List (Nat × Lazy CSet)), WalkPB P l → KCS I (walkBondsS f l)
-  | [], _ => by unfold walkBondsS; exact KCS.pure' _
-  | (o, l) :: rest, h => by
-    unfold walkBondsS
-    exact KCS.bind' (kcsW_walkLazyS o l h.1) fun _ => kcsW_walkBondsS rest h.2
+/-- What `WalkP` asks at every node, at the root and at every entry. -/
+theorem walkP_entries {Q : Sure CSet → Prop} : ∀ (o : Nat) (laz : Lazy CSet), WalkP (fun _ s => Q s) o laz →
+    Q laz.sure ∧ ∀ e ∈ entries laz, Q e.2.sure
+  | o, Lazy.mk s f b, h => by
+    rw [WalkP] at h
+    refine ⟨h.1, fun e he => ?_⟩
+    rw [entries, List.mem_append] at he
+    rcases he with he | he
+    · exact walkPB_entries b h.2.2 e he
+    · exact walkPF_entries f h.2.1 e he
+theorem walkPF_entries {Q : Sure CSet → Prop} : ∀ f : List (Lazy.ForkE CSet), WalkPF (fun _ s => Q s) f →
+    ∀ e ∈ forkEntries f, Q e.2.sure
+  | [], _, e, he => by simp [forkEntries] at he
+  | ((oy, y), (on, n)) :: r, h, e, he => by
+    rw [WalkPF] at h
+    rw [forkEntries] at he
+    simp only [List.mem_append, List.mem_cons] at he
+    rcases he with ((rfl | he) | (rfl | he)) | he
+    · exact (walkP_entries oy y h.1).1
+    · exact (walkP_entries oy y h.1).2 e he
+    · exact (walkP_entries on n h.2.1).1
+    · exact (walkP_entries on n h.2.1).2 e he
+    · exact walkPF_entries r h.2.2 e he
+theorem walkPB_entries {Q : Sure CSet → Prop} : ∀ b : List (Nat × Lazy CSet), WalkPB (fun _ s => Q s) b →
+    ∀ e ∈ bondEntries b, Q e.2.sure
+  | [], _, e, he => by simp [bondEntries] at he
+  | (ob, l) :: r, h, e, he => by
+    rw [WalkPB] at h
+    rw [bondEntries] at he
+    simp only [List.mem_append, List.mem_cons] at he
+    rcases he with (rfl | he) | he
+    · exact (walkP_entries ob l h.1).1
+    · exact (walkP_entries ob l h.1).2 e he
+    · exact walkPB_entries r h.2 e he
 end
-
-end walk
 
 mutual
 /-- A clean lazy need read as `Glue.LzS` (the form `Raw.kcsQ_coerceLazyLS` takes). -/
@@ -258,7 +254,8 @@ theorem kcsOA_kernS (o : Nat) {laz : Lazy CSet} (hc : LAll CleanS laz) :
   unfold kernS
   refine KCS.bind' (Compiler.kcs_liftS_soft _ _) fun r => KCS.bind' KCS.get' fun s =>
     KCS.ite' _ (KCS.pure' _) (KCS.bind' ?_ fun _ => KCS.pure' _)
-  refine kcsW_walkLazyS (P := fun _ s => CleanS s) (fun oL sur hs => ?_) o laz (walkP_of_lall o hc)
+  refine kcsN_walkLazyS (Q := fun _ s => CleanS s) (fun oL sur hs => ?_) o laz
+    (walkP_entries o laz (walkP_of_lall o hc))
   refine kcs_bindR (fun n => OrdAlloc (needToOrd n)) (Compiler.kcs_liftS_soft _ _)
     (fun s a s' e => oa_sureRequireLook hs (lstep e)) fun ned hn => ?_
   exact KCS.ite' _ (KCS.pure' _) (KCS.bind' (KCS.ite' _ (KCS.pure' _) (Compiler.kcs_liftS_soft _ _)) fun _ =>
@@ -280,7 +277,8 @@ theorem kcsOA_medeLS (th : Jmp) (som : Noun) {laz : Lazy CSet} (hc : LAll CleanS
   unfold medeLS
   refine KCS.bind' (Compiler.kcs_liftS_soft _ _) fun o => KCS.bind' KCS.get' fun s =>
     KCS.ite' _ (KCS.pure' _) (KCS.bind' ?_ fun _ => KCS.pure' _)
-  refine kcsW_walkLazyS (P := fun _ s => CleanS s) (fun oL sur hs => ?_) o laz (walkP_of_lall o hc)
+  refine kcsN_walkLazyS (Q := fun _ s => CleanS s) (fun oL sur hs => ?_) o laz
+    (walkP_entries o laz (walkP_of_lall o hc))
   exact kcs_bindR (fun n => OrdAlloc (needToOrd n)) (Compiler.kcs_liftS_soft _ _)
     (fun s a s' e => oa_sureRequireLook hs (lstep e)) fun ned hn => kcsOA_medeLoopS _ _ _ hn
 
@@ -302,9 +300,8 @@ theorem kcsOA_collapseLazyAtomLS {nex : NextL CSet} (hc : LAll CleanS nex.laz) :
   refine KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => KCS.bind' (Compiler.kcs_liftS_soft _ _) fun x => ?_
   obtain ⟨r, there⟩ := x
   refine KCS.bind' KCS.get' fun _ => KCS.ite' _ (KCS.pure' _) (KCS.bind' ?_ fun _ => KCS.pure' _)
-  refine kcsW_walkLazyS (P := fun _ s => CleanS s) (fun oL sur hs => kcsOA_collapseGateS _ _ _ hs) _ _ ?_
-  have hw := walkP_of_lall there hc
-  exact ⟨(trivial : OrdAlloc NeedOrd.this), hw.2.1, hw.2.2⟩
+  exact kcsN_walkLazyS (Q := fun _ s => CleanS s) (fun oL sur hs => kcsOA_collapseGateS _ _ _ hs) _ _
+    ⟨(trivial : OrdAlloc NeedOrd.this), (walkP_entries there _ (walkP_of_lall there hc)).2⟩
 
 end kern
 
@@ -711,7 +708,6 @@ theorem reqOA_fin {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} 
 #check @kcsOA_bond
 #check @kcsOA_crashNeedS
 #check @kcsOA_medeLoopS
-#check @kcsW_walkLazyS
 #check @kcsOA_lazyShutS
 #check @kcsOA_kerfS
 #check @kcsOA_collapseGateS

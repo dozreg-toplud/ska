@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.DownParVRunSoft
 import lemmas.Ska.DownParVRunEnd
 
@@ -428,19 +429,9 @@ theorem mem_forkEntries_wrap (F : List (ForkE S)) (e : Nat × Lazy S) (he : e �
 /-- **`+past-fork`'s rider** (track W28l, shared by `DI` and `MI`): the sure need kept, every entry old or bunt. -/
 theorem pastFork_entries {cod : Bell → Option Bool} {laz y : Lazy S} {nom : Nomm} (hy : pastFork cod laz nom = some y) :
     y.sure = laz.sure ∧ ∀ e ∈ entries y, e ∈ entries laz ∨ e.2.sure = Sure.bunt := by
-  unfold pastFork at hy
-  cases hh : hinted cod nom with
-  | none => simp [hh] at hy
-  | some b =>
-  cases b with
-  | false =>
-    simp only [hh, Option.some.injEq] at hy
-    subst hy
-    exact ⟨rfl, fun e he => Or.inl he⟩
-  | true =>
-    simp only [hh, Option.some.injEq] at hy
-    subst hy
-    refine ⟨rfl, fun e he => ?_⟩
+  rcases pastFork_inv hy with rfl | rfl
+  · exact ⟨rfl, fun e he => Or.inl he⟩
+  · refine ⟨rfl, fun e he => ?_⟩
     rw [entries_parts laz]
     rw [entries_parts] at he
     rcases List.mem_append.mp he with he | he

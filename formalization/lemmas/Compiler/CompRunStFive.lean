@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompRunStCons
+import lemmas.Compiler.CompRunStRes
 import lemmas.Compiler.CompRunHintFive
 import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunSoftLift
@@ -46,40 +47,6 @@ set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 
 variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop}
-
-/-- **The result of the case `%5` on `M`** (the proof of `res_n5`): from the results of the parts
-and what the head keeps, `GRes` at every goal with the invariant; every register of the need
-returned is fresh. -/
-theorem res_fiveM {M : RunSt} {cd : Bell → Option Bool} {rp rq : CGoalL CSet → List Nat → M.M (NextL CSet)}
-    {hd : Nat → Nat → CGoalL CSet → M.M Nat} {p : Nomm} {region : List Nat} (hP : ResM M rp region)
-    (hQ : ResM M rq region) (goal : CGoalL CSet) (hR : FiveHeadRes M hd goal) (s s' : M.σ) (nex : NextL CSet)
-    (hi : GInv (M.g s) goal) (h : fiveM M cd rp rq hd p goal region s = some (nex, s')) :
-    GRes (M.g s) goal (M.g s') nex := by
-  have hd0 := ginv_drop hi
-  rw [fiveM_eq] at h
-  obtain ⟨o, s3, e3, h⟩ := RunSt.bind_some h
-  obtain ⟨l1, b1, d1⟩ := hR _ _ _ _ _ (by rw [M.g_up]; exact hd0) e3
-  simp only [M.g_up] at l1 b1
-  simp only [fiveTailM] at h
-  obtain ⟨n2, s4, e4, h⟩ := RunSt.bind_some h
-  obtain ⟨n2', s5, e5, h⟩ := RunSt.bind_some h
-  obtain ⟨n1, s6, e6, e7⟩ := RunSt.bind_some h
-  replace e5 := RunSt.lift_some e5
-  replace e7 := RunSt.lift_some e7
-  have iq : GInv (M.g s3) (CGoalL.next (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1))) (jmp0 o)) :=
-    ginv_reg o (by omega) d1
-  have lp : LInv (M.g s3).re (M.g s3).bo (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re)) := linv_reg (by omega)
-  have ap : (lregs (Lazy.ofSure (lazyReg (S := CSet) (M.g s).re))
-      ++ lregs (Lazy.ofSure (lazyReg (S := CSet) ((M.g s).re + 1)))).Nodup := by
-    simp [lregs_reg]
-  have R2 := hQ _ _ _ _ iq e4
-  have R1 := hP _ _ _ _ (tail_pgoal iq lp R2 e5).1 e6
-  obtain ⟨l, b, i, sr⟩ := tail_res iq lp ap R2 e5 R1 e7
-  refine ⟨by omega, by omega, i, fun x hx => Or.inl ?_⟩
-  rcases sr x hx with e | e
-  · simp only [lregs_reg, List.mem_append, List.mem_singleton] at e
-    omega
-  · omega
 
 /-! ## The head that reads no `soft.gen`: under `%pick` and `%done` -/
 

@@ -14,6 +14,11 @@ after the run of the test `p`, with the test `(lazy-big (soft-less lazy))`
 registers of `nex-cond` and of `lazy` are below the counter and apart (the
 side condition of `+copy`) and that no sure need of `lazy` looks at axis `0`
 (the walk of `+kern` in `+lazy-shut`).
+
+Since track M23 the case under `%done` and `%pick` is `linkM_six` at `MT`, and
+the original lemmas `cr6s_lyn_dp` (`cr6S6`) and **`comp_run_n6_dp`** are its
+instances in `CompRunSixInst.lean` (the model texts `sixPM`, `sixLynDP` and the
+parts `SixParts` stay here).
 -/
 
 namespace Formalization
@@ -32,31 +37,6 @@ noncomputable def sixTail (nexCond : NextL CSet) (lazy : Lazy CSet) : CM (TreapM
     let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
     let lazy ← lazyShut o lazy
     copyL ⟨nexCond.laz, jmp0 o⟩ lazy
-
-theorem km_kernG (r o oLaz : Nat) (sur : Sure CSet) : KM (kernG r o oLaz sur) := by
-  unfold kernG
-  refine KM.bind' (km_sureRequireLook _) fun ned => KM.ite' _ (KM.pure' _) ?_
-  refine KM.bind' (KM.ite' _ (KM.pure' _) (KM.proxy' _ _)) fun src => KM.ite' _ KM.fail ?_
-  exact KM.bind' (km_kernLoop _ _ _) fun _ => KM.addOps' _ _
-
-theorem get_apply' (g : Gen (TreapMap mugF)) : (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) g = some (g, g) := rfl
-
-/-- `+kern` takes the counter as its register and moves the counter past it. -/
-theorem kern_reg {o : Nat} {laz : Lazy CSet} {g g' : Gen (TreapMap mugF)} {r : Nat}
-    (h : kern o laz g = some (r, g')) : r = g.re ∧ g.re < g'.re := by
-  rw [kern_eq, bind_apply, re_apply, Option.bind_some, bind_apply, get_apply', Option.bind_some] at h
-  by_cases hd : g.drop = true
-  · rw [if_pos hd, pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, by simp⟩
-  · rw [if_neg hd, bind_apply] at h
-    obtain ⟨⟨u, g2⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-    rw [pure_apply] at h2
-    simp only [Option.some.injEq, Prod.mk.injEq] at h2
-    obtain ⟨rfl, rfl⟩ := h2
-    have := ((km_walkLazy (fun o' s => km_kernG g.re o o' s) o laz).keep _ u _ h1).1
-    exact ⟨rfl, by simp at this; omega⟩
 
 theorem pf_noun (n : NextL CSet) (o : Nat) :
     (⟨n.laz, jmp0 o⟩ : NextL CSet).goal.toNoun = C (A 0x7478656e) (C n.laz.toNoun (C (A 0) (A o))) := by
@@ -366,83 +346,6 @@ theorem lyn_lazy_noun (yes nuh : Nat) (l0 l1 : Lazy CSet) :
   rw [lazy_toNoun_mk]
   simp [forkE, Sure.toNoun, Sure.bunt, Need.toNoun, Tag.none, HoonSet.toNoun_empty, listN]
 
-/-- **The pair of `%hop` blocks under `%done` and `%pick`** (`cr6S6`, its
-non-`%next` branch, then `cr6S7`). -/
-theorem cr6s_lyn_dp (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (hpc : hinted env.cod p = hinted noCode p) (hpn : hinted noCode p ≠ Option.none)
-    (hP : ∀ (yes nuh : Nat) (g' : Gen (TreapMap mugF)), g'.drop = false →
-      CompRunAtR (runLC env msup) ctx p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region g')
-    (hR : ResFor env msup p region)
-    (x : GenRest) (hx : x.NoSoft) (g : Gen (TreapMap mugF)) (hd : g.drop = false)
-    (nex0 nex1 : NextL CSet) (h0 : LAll (LNB g.re) nex0.laz) (h1 : LAll (LNB g.re) nex1.laz)
-    (mono grest sup cbw cb RB GG LEP : Noun) (tag : Nat) (htag : tag ≠ 0x7478656e) :
-    nock (C nex0.goal.toNoun (C cbw (C nex1.goal.toNoun (C cb (C RB (C GG (C LEP
-      (crSubj mono (Nomm.n6 p q r).toNoun (C (A tag) grest) (listNoun A region) sup (compCore g x ctx))))))))) cr6S6
-      = (sixLynDP env msup p region nex0 nex1 g).map fun p => C p.1.goal.toNoun (genNoun p.2 x) := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  have htag' : ¬ ((0x7478656e : Nat) = tag) := fun h => htag h.symm
-  obtain ⟨l0, ⟨a0, t0⟩⟩ := nex0
-  obtain ⟨l1, ⟨a1, t1⟩⟩ := nex1
-  simp only [NextL.goal, cgl_next_noun6]
-  have he1 := cf_emit (x := x) hc g ⟨[], [], Termin.hop ⟨a0, t0⟩⟩
-  generalize hg1 : cfEmitG ⟨[], [], Termin.hop ⟨a0, t0⟩⟩ g = g1 at he1
-  have he2 := cf_emit (x := x) hc g1 ⟨[], [], Termin.hop ⟨a1, t1⟩⟩
-  generalize hg2 : cfEmitG ⟨[], [], Termin.hop ⟨a1, t1⟩⟩ g1 = g2 at he2
-  have hst1 := comp_set_tag x hc g2 g.bo region
-  have hst2 := comp_set_tag x hc (stG g.bo region g2) g1.bo region
-  have r1 : g1.re = g.re := by rw [← hg1, cf_emitG_re]
-  have r2 : g2.re = g.re := by rw [← hg2, cf_emitG_re, r1]
-  have d1 : g1.drop = false := by rw [← hg1, cf_emitG_drop]; exact hd
-  have d2 : g2.drop = false := by rw [← hg2, cf_emitG_drop]; exact d1
-  simp only [Blob.toNoun, listNoun, Termin.toNoun, Tag.hop, Jmp.toNoun] at he1 he2
-  simp only [st_apply, Option.map_some] at hst1 hst2
-  have hD1 := comp_emit_at
-  have hD2 := comp_set_tag_at
-  unfold sixLynDP
-  simp only [bind_apply, cf_emit_g, hg1, hg2, Option.bind_some, st_apply]
-  generalize hg4 : stG g1.bo region (stG g.bo region g2) = g4 at hst2 ⊢
-  have d4 : g4.drop = false := by rw [← hg4, stG_drop, stG_drop]; exact d2
-  have r4 : g4.re = g.re := by rw [← hg4, stG_re, stG_re]; exact r2
-  rcases a0 with _ | ⟨a0h, a0t⟩
-  · rcases a1 with _ | ⟨a1h, a1t⟩
-    · simp only [listNoun] at he1 he2
-      have hlz : ∀ y ∈ lregs (Lazy.mk Sure.bunt [((g.bo, l0), (g1.bo, l1))] [] : Lazy CSet), y < g4.re := by
-        intro y hy
-        simp only [lregs, fregs, bregs, flattenNeed, Sure.bunt, List.nil_append, List.append_nil,
-          List.mem_append] at hy
-        rw [r4]
-        rcases hy with hy | hy
-        · exact lnb_regs h0 y hy
-        · exact lnb_regs h1 y hy
-      have hlok : LAll CrLok (Lazy.mk Sure.bunt [((g.bo, l0), (g1.bo, l1))] [] : Lazy CSet) :=
-        ⟨fun y hy => by simp [Sure.bunt] at hy; exact absurd hy (HoonSet.mem_empty y),
-          ⟨by rw [walkP_irrel]; exact lall_mono (fun _ h => h.1) h0,
-           by rw [walkP_irrel]; exact lall_mono (fun _ h => h.1) h1, trivial⟩, trivial⟩
-      have hpm := cr6s_p h7 hcode env msup p q r region hpc hpn g.bo g1.bo (hP g.bo g1.bo) hR x hx g4 d4
-        _ hlz hlok mono (C (A tag) grest) sup
-        (C (A 0x7478656e) (C l0.toNoun (C (A 0) (A t0)))) cbw
-        (C (A 0x7478656e) (C l1.toNoun (C (A 0) (A t1)))) cb RB GG LEP
-      rw [lyn_lazy_noun] at hpm
-      simp only [crSubj, compCore] at hpm hst1 hst2 ⊢
-      generalize comp.door = Dr at he1 he2 hst1 hst2 hD1 hD2 hpm ⊢
-      unfold cr6S6 cr6SA6
-      simp only [Nomm.toNoun, NextL.goal] at hpm
-      simp [nock_exec, htag, htag', hD1, comp_emit_arm, he1, he2, hD2, comp_set_tag_arm, hst1, hst2, hpm,
-        listNoun, Nomm.toNoun, NextL.goal]
-    · simp only [listNoun] at he1 he2
-      simp only [crSubj, compCore] at hst1 hst2 ⊢
-      generalize comp.door = Dr at he1 he2 hst1 hst2 hD1 hD2 ⊢
-      unfold cr6S6 cr6SA6
-      simp [nock_exec, htag, htag', hD1, comp_emit_arm, he1, he2, hD2, comp_set_tag_arm, hst1, hst2, listNoun,
-        Nomm.toNoun]
-  · simp only [listNoun] at he1 he2
-    simp only [crSubj, compCore] at hst1 hst2 ⊢
-    generalize comp.door = Dr at he1 he2 hst1 hst2 hD1 hD2 ⊢
-    unfold cr6S6 cr6SA6
-    simp [nock_exec, htag, htag', hD1, comp_emit_arm, he1, he2, hD2, comp_set_tag_arm, hst1, hst2, listNoun,
-      Nomm.toNoun]
-
 /-! ## The two runs of the branches -/
 
 /-- The noun of `cond`. -/
@@ -510,22 +413,6 @@ theorem cr_disp_n6 (t mono goal region sup D : Noun) :
   nock_open crDol
   simp [nock_exec, crSubj, crTc, crT]
 
-/-- The model of `%6` under `%done` and `%pick`, with the reads of `cond`
-that phase S makes for `+sect` (they change nothing here). -/
-theorem runLC_n6_dp (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (goal : CGoalL CSet)
-    (hg : ∀ laz th, goal ≠ CGoalL.next laz th) (region : List Nat) :
-    (runLC env msup (Nomm.n6 p q r) goal region : CM (TreapMap mugF) (NextL CSet)) = (do
-      let _ ← getCond
-      let nex1 ← runLC env msup r goal region
-      let _ ← getCond
-      let nex0 ← runLC env msup q goal region
-      sixLynDP env msup p region nex0 nex1) := by
-  funext g0
-  cases goal with
-  | next laz th => exact absurd rfl (hg laz th)
-  | done => rfl
-  | pick z o => rfl
-
 /-- The parts of `%6` as the case takes them: the link and the results of
 each part on every goal with the invariant, and `+hinted` of the test. -/
 structure SixParts (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (n : Nomm) (region : List Nat) : Prop where
@@ -533,46 +420,6 @@ structure SixParts (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (n : Nomm) 
   res : ResFor env msup n region
   cod : hinted env.cod n = hinted noCode n
   hin : hinted noCode n ≠ Option.none
-
-/-- **The case `%6` of `+run` under `%done` and `%pick`**, on every state with
-the invariant, given the links and results of the parts (`SixParts`) in the
-region of the case (under `%done` and `%pick` the branches are compiled in
-the case's own region). -/
-theorem comp_run_n6_dp (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (P : SixParts env msup ctx p region) (Q : SixParts env msup ctx q region) (R : SixParts env msup ctx r region)
-    (goal : CGoalL CSet) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n6 p q r) goal region g := by
-  intro x mono sup hx
-  have hd : g.drop = false := ginv_drop hinv
-  obtain ⟨tag, grest, hgn, htag⟩ : ∃ (tag : Nat) (grest : Noun), goal.toNoun = C (A tag) grest ∧ tag ≠ 0x7478656e := by
-    cases goal with
-    | next laz th => exact absurd rfl (hg laz th)
-    | done => exact ⟨_, _, rfl, by decide⟩
-    | pick z o => exact ⟨_, _, rfl, by decide⟩
-  have htag' : ¬ ((0x7478656e : Nat) = tag) := fun h => htag h.symm
-  rw [runLC_n6_dp env msup p q r goal hg region]
-  have hm := cr6s_mid (ctx := ctx) env msup p q r region goal goal x hx g mono goal.toNoun (listNoun A region) sup
-    (A 0) (fun _ _ nex0 nex1 => sixLynDP env msup p region nex0 nex1) (R.link goal g hinv)
-    (fun nex1 g1 e1 => Q.link goal g1 (by
-      obtain ⟨l1, b1, gi1, -⟩ := R.res goal g g1 nex1 hinv e1
-      exact ginv_mono hinv l1 b1 ((ginv_drop gi1).trans hd.symm)))
-    (fun nex1 g1 nex0 g2 e1 e2 => by
-      obtain ⟨l1, b1, gi1, -⟩ := R.res goal g g1 nex1 hinv e1
-      have hi1 : GInv g1 goal := ginv_mono hinv l1 b1 ((ginv_drop gi1).trans hd.symm)
-      obtain ⟨l2, b2, gi2, -⟩ := Q.res goal g1 g2 nex0 hi1 e2
-      have d2 : g2.drop = false := ginv_drop gi2
-      rw [hgn]
-      exact cr6s_lyn_dp h7 hcode env msup p q r region P.cod P.hin
-        (fun yes nuh g' hd' => P.link _ g' ⟨hd', jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩) P.res x hx g2 d2 nex0 nex1
-        gi2.1.1 (lnb_mono l2 0 gi1.1.1) mono grest sup (condN g1) (condN g) (listNoun A region)
-        (C (C (A tag) grest) (C (A tag) grest)) (A 0) tag htag)
-  rw [hgn] at hm
-  rw [Nomm.toNoun, cr_disp_n6, cr6_eq, hgn]
-  simp only [crSubj, compCore, Nomm.toNoun] at hm ⊢
-  generalize comp.door = Dr at hm ⊢
-  unfold cr6Head cr6NoLep cr6S0 cr6S1 cr6Lep cr6T2 cr6SA0 cr6SA1
-  simp [nock_exec, htag', hm]
 
 end Compiler
 end Formalization

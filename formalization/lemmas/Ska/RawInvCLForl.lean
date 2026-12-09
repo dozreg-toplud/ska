@@ -1,4 +1,5 @@
 import lemmas.Ska.RawInvCLArms
+import lemmas.Ska.ForlSpec
 
 /-!
 # The run-level liveness with calls: `+forl`
@@ -57,172 +58,102 @@ theorem unpM_emitted_lt {g : Comp.Gen Map} (hd : g.drop = false) (b : Blob) {x :
     HoonMap.get (unpM (g.emitted b)) x = HoonMap.get (unpM g) x :=
   unpM_emitted_ne hd b (Nat.ne_of_lt hx)
 
-/-- **The spec of `+forl`.** -/
+/-- **The spec of `+forl`** (read off `forl_spec`). -/
 theorem forlSpecL : ForlSpecL S Map := by
   intro K r there g1 g2 z o hI h
   have hd : g1.drop = false := hI.ats.1
-  obtain ⟨hF, -, hE⟩ := (hI.goal : GoalL g1 (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 there)))
-  obtain ⟨bt, hbt, hpt, -⟩ := hF
-  have hr : r < g1.re ∧ ¬ Defd g1.blocks r := (hE _ (List.mem_cons_self ..)).2.2 r (show r = r from rfl)
+  obtain ⟨⟨bt, hbt, hpt, -⟩, -, hE⟩ := (hI.goal : GoalL g1 (CGoalL.next (ofSure (lazyReg (S := S) r)) (jmp0 there)))
+  have hr : r < g1.re := (hE _ (List.mem_cons_self ..)).2.2 r (show r = r from rfl) |>.1
   have hkey : HoonMap.get g1.cond r = Option.none := by
     cases e : HoonMap.get g1.cond r with
     | none => rfl
     | some v => exact ((hI.cond _ v e).2.2.1 (gregL_ofSure.mpr rfl)).elim
   have hthere : there < g1.bo := hI.lab hbt
-  simp only [forl] at h
-  obtain ⟨r0, ga, ha, h⟩ := bind_some h
-  rw [re_apply] at ha
-  simp only [Option.some.injEq, Prod.mk.injEq] at ha
-  obtain ⟨rfl, rfl⟩ := ha
-  obtain ⟨r1, gb, hb, h⟩ := bind_some h
-  rw [re_apply] at hb
-  simp only [Option.some.injEq, Prod.mk.injEq] at hb
-  obtain ⟨rfl, rfl⟩ := hb
-  obtain ⟨barg, gc, hc, h⟩ := bind_some h
-  rw [emit_apply] at hc
-  simp only [Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
-  obtain ⟨if0, gd, hd', h⟩ := bind_some h
-  rw [emit_apply] at hd'
-  simp only [Option.some.injEq, Prod.mk.injEq] at hd'
-  obtain ⟨rfl, rfl⟩ := hd'
-  obtain ⟨if1, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  -- the three states
+  obtain ⟨hx, rfl⟩ := forl_eq h
+  cases hx
   have u0 : unproxy g1.cond g1.re = g1.re := unproxy_none (hI.cond_ge (Nat.le_refl _))
   have u1 : unproxy g1.cond (g1.re + 1) = g1.re + 1 := unproxy_none (hI.cond_ge (Nat.le_succ _))
   have ur : unproxy g1.cond r = r := unproxy_none hkey
-  have hbB : ∀ (k : Nat) (x : Nat), x < g1.re + 1 + 1 → BlobIn (· < g1.re + 1 + 1)
-      (⟨[], [Pole.imm (A k) x], Termin.hop ⟨[some x], g1.bo⟩⟩ : Blob) := fun k x hx =>
-    ⟨fun y hy => by simp at hy, by
-      intro q hq y hy
-      simp only [List.mem_singleton] at hq
-      subst hq
-      simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
-      subst hy; exact hx, fun y hy => by
-      simp only [List.mem_singleton, Option.some.injEq] at hy
-      subst hy; exact hx⟩
-  have I1 := il_emitDone (R := g1.re + 1 + 1) hI (by omega) (b := ⟨[r], [], Termin.hop (jmp0 there)⟩)
+  -- `IL` under `%done` through the three emits, then the goal `%pick`
+  have hside : ∀ (k x : Nat) (bl : Map Blob), x < g1.re + 2 → HoonMap.get g1.cond x = Option.none →
+      HoonMap.get bl g1.bo = some (forlJoin r there) →
+      BATC bl (forlSide k x g1.bo) ∧ BlobIn (· < g1.re + 2) (forlSide k x g1.bo) ∧
+        ∀ y ∈ blockDefs (forlSide k x g1.bo), HoonMap.get g1.cond y = Option.none := fun k x bl hx hc hb =>
+    ⟨⟨fun j hj => by simp only [forlSide, finJumps, List.mem_singleton] at hj; subst hj; exact ⟨_, hb, rfl⟩,
+      fun ht => by cases ht⟩,
+     ⟨fun y hy => by simp [forlSide] at hy, fun q hq y hy => by
+        simp only [forlSide, List.mem_singleton] at hq; subst hq
+        simp only [Comp.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy; subst hy; exact hx,
+      fun y hy => by simp only [List.mem_singleton, Option.some.injEq] at hy; subst hy; exact hx⟩,
+     fun y hy => by
+       simp only [forlSide, blockDefs, aliasDst, List.nil_append, List.filterMap_cons, List.filterMap_nil,
+         List.mem_singleton] at hy
+       subst hy; exact hc⟩
+  have I1 := il_emitDone (R := g1.re + 2) hI (by omega) (b := forlJoin r there)
     (batc_fresh fun j hj => by
-      simp only [finJumps, List.mem_singleton] at hj
-      subst hj; exact ⟨bt, hbt, hpt, rfl⟩)
-    ⟨fun x hx => by
-      simp only [List.mem_singleton] at hx
-      show x < g1.re + 1 + 1; omega, RegsIn.nil _, jmpIn_nil rfl⟩
+      simp only [forlJoin, finJumps, List.mem_singleton] at hj; subst hj; exact ⟨bt, hbt, hpt, rfl⟩)
+    ⟨fun x hx => by simp only [forlJoin, List.mem_singleton] at hx; show x < g1.re + 2; omega, RegsIn.nil _,
+      jmpIn_nil rfl⟩
     (fun x hx => by
-      simp only [blockDefs, List.filterMap_nil, List.append_nil, List.mem_singleton] at hx
+      simp only [forlJoin, blockDefs, List.filterMap_nil, List.append_nil, List.mem_singleton] at hx
       subst hx; exact hkey)
-  have hd1 : (({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).drop = false := hd
-  have hbatI : ∀ (x : Nat), BATC (({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).blocks (⟨[], [Pole.imm (A 0) x], Termin.hop ⟨[some x], g1.bo⟩⟩ : Blob) := by
-    intro x
-    refine ⟨fun j hj => ?_, fun ht => by cases ht⟩
-    simp only [finJumps, List.mem_singleton] at hj
-    subst hj
-    exact ⟨⟨[r], [], Termin.hop (jmp0 there)⟩, by
-      rw [em_get (g := ({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map)) hd, if_pos rfl], rfl⟩
-  have I2 := il_emitDone (R := g1.re + 1 + 1) I1 (Nat.le_refl _)
-    (hbatI g1.re) (hbB 0 g1.re (by omega))
-    (fun x hx => by
-      simp only [blockDefs, aliasDst, List.nil_append, List.filterMap_cons, List.filterMap_nil,
-        List.mem_singleton] at hx
-      subst hx; exact hI.cond_ge (Nat.le_refl _))
-  have hbatI2 : BATC ((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).blocks
-      (⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩ : Blob) := by
-    refine ⟨fun j hj => ?_, fun ht => by cases ht⟩
-    simp only [finJumps, List.mem_singleton] at hj
-    subst hj
-    refine ⟨⟨[r], [], Termin.hop (jmp0 there)⟩, ?_, rfl⟩
-    rw [em_get hd1, if_neg (by simp [emitted_bo]),
-      em_get (g := ({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map)) hd, if_pos rfl]
-  have I3 := il_emitDone (R := g1.re + 1 + 1) I2 (Nat.le_refl _) hbatI2 (hbB 1 (g1.re + 1) (by omega))
-    (fun x hx => by
-      simp only [blockDefs, aliasDst, List.nil_append, List.filterMap_cons, List.filterMap_nil,
-        List.mem_singleton] at hx
-      subst hx; exact hI.cond_ge (Nat.le_succ _))
-  have hd2 : ((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).drop = false := hd
-  refine ⟨il_regoal I3 ⟨⟨⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩, ?_, rfl, rfl⟩,
-    ⟨⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩, ?_, rfl, rfl⟩⟩ fun _ h => h, ?_⟩
-  · rw [em_get hd2, if_neg (by simp [emitted_bo, jmp0]), em_get hd1, if_pos (by simp [emitted_bo, jmp0])]
-  · rw [em_get hd2, if_pos (by simp [emitted_bo, jmp0])]
+  have hb3 := emitted_get ({ g1 with re := g1.re + 2 } : Comp.Gen Map) (forlJoin r there) hd
+  obtain ⟨c0, b0, d0⟩ := hside 0 g1.re _ (by omega) (hI.cond_ge (Nat.le_refl _)) hb3
+  obtain ⟨c1, b1, d1⟩ := hside 1 (g1.re + 1) _ (by omega) (hI.cond_ge (Nat.le_succ _))
+    (by rw [em_get (g := ({ g1 with re := g1.re + 2 } : Comp.Gen Map).emitted (forlJoin r there))
+      (b := forlSide 0 g1.re g1.bo) hd, if_neg (by simp [Gen.emitted])]; exact hb3)
+  have I3 : IL K (CGoalL.done : CGoalL S) (forlEnd r there g1) := by
+    rw [forlEnd_emitted]
+    exact il_emitDone (R := g1.re + 2) (il_emitDone (R := g1.re + 2) I1 (Nat.le_refl _) c0 b0 d0) (Nat.le_refl _) c1 b1 d1
+  refine ⟨il_regoal I3 ⟨⟨forlSide 0 g1.re g1.bo, by rw [forlEnd_blocks hd]; exact forlBlocks_side0 .., rfl, rfl⟩,
+    ⟨forlSide 1 (g1.re + 1) g1.bo, by rw [forlEnd_blocks hd]; exact forlBlocks_side1 .., rfl, rfl⟩⟩ fun _ h => h, ?_⟩
   -- the liveness: `if0` / `if1` → `barg` → `there`
-  have hbarg : HoonMap.get (unpM ((((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩))) g1.bo =
-      some (renBlob (unproxy g1.cond) ⟨[r], [], Termin.hop (jmp0 there)⟩) := by
-    rw [unpM_emitted_lt hd2 _ (by simp [emitted_bo]; omega), unpM_emitted_lt hd1 _ (by simp [emitted_bo])]
-    exact unpM_emitted_self (g := { g1 with re := g1.re + 1 + 1 }) hd _
-  have hframe : ∀ x, x < g1.bo → HoonMap.get (unpM ((((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩))) x = HoonMap.get (unpM g1) x := by
-    intro x hx
-    rw [unpM_emitted_lt hd2 _ (by simp [emitted_bo]; omega), unpM_emitted_lt hd1 _ (by simp [emitted_bo]; omega),
-      unpM_emitted_lt (g := { g1 with re := g1.re + 1 + 1 }) hd _ hx]
-    rfl
-  -- from `barg`
-  have hB : ∀ y, LiveK (unpM ((((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩))) K g1.bo y →
+  have gU : ∀ k, HoonMap.get (unpM (forlEnd r there g1)) k =
+      (HoonMap.get (forlBlocks r there g1) k).map (renBlob (unproxy g1.cond)) := fun k => by
+    unfold unpM; rw [get_mapVals, forlEnd_blocks hd]; rfl
+  have hframe : ∀ x, x < g1.bo → HoonMap.get (unpM (forlEnd r there g1)) x = HoonMap.get (unpM g1) x :=
+    fun x hx => by rw [gU, forlBlocks_lt hx]; unfold unpM; rw [get_mapVals]
+  have hB : ∀ y, LiveK (unpM (forlEnd r there g1)) K g1.bo y →
       LiveK (unpM g1) (fun x y => K x y ∨ lazK there (ofSure (lazyReg (S := S) r)) x y) there y := by
     intro y hl
+    have hbarg : HoonMap.get (unpM (forlEnd r there g1)) g1.bo = some (renBlob (unproxy g1.cond) (forlJoin r there)) := by
+      rw [gU, forlBlocks_join]; rfl
     cases hl with
     | here hb' hr' _ =>
       rw [hbarg] at hb'; cases hb'
       obtain ⟨-, hr' | ⟨-, hr'⟩⟩ := hr'
-      · simp [renBlob, OpsRF] at hr'
-      · simp [renBlob, renFin, finRegs, jmpRegs, jmp0, renJmp] at hr'
+      · simp [forlJoin, renBlob, OpsRF] at hr'
+      · simp [forlJoin, renBlob, renFin, finRegs, jmpRegs, jmp0, renJmp] at hr'
     | next hb' hj hl' hdf _ =>
       rw [hbarg] at hb'; cases hb'
-      simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj
+      simp only [forlJoin, renBlob, renFin, getJmps, List.mem_singleton] at hj
       subst hj
-      have hyr : y ≠ r := fun e => hdf (by subst e; simp [blockDefs, renBlob, ur])
+      have hyr : y ≠ r := fun e => hdf (by subst e; simp [forlJoin, blockDefs, renBlob, ur])
       have hl2 := (liveK_frameP hI.downU hframe hthere).mp hl'
       exact hl2.mono_r fun x hk => hk.elim id fun hz => (hyr ((lazK_ofSure.mp hz).2)).elim
-  -- from `if0` / `if1`
-  have hI01 : ∀ (k x : Nat), x = g1.re ∨ x = g1.re + 1 → ∀ (lab : Nat) y,
-      HoonMap.get (unpM ((((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩))) lab =
-        some (renBlob (unproxy g1.cond) ⟨[], [Pole.imm (A k) x], Termin.hop ⟨[some x], g1.bo⟩⟩) →
-      LiveK (unpM ((((({ g1 with re := g1.re + 1 + 1 } : Comp.Gen Map).emitted
-      ⟨[r], [], Termin.hop (jmp0 there)⟩).emitted
-      ⟨[], [Pole.imm (A 0) g1.re], Termin.hop ⟨[some g1.re], g1.bo⟩⟩).emitted
-      ⟨[], [Pole.imm (A 1) (g1.re + 1)], Termin.hop ⟨[some (g1.re + 1)], g1.bo⟩⟩))) K lab y →
+  have hI01 : ∀ (k x lab : Nat), x = g1.re ∨ x = g1.re + 1 →
+      HoonMap.get (forlBlocks r there g1) lab = some (forlSide k x g1.bo) → ∀ y,
+      LiveK (unpM (forlEnd r there g1)) K lab y →
       LiveK (unpM g1) (fun x y => K x y ∨ lazK there (ofSure (lazyReg (S := S) r)) x y) there y := by
-    intro k x hx lab y hget hl
+    intro k x lab hx hget y hl
+    replace hget : HoonMap.get (unpM (forlEnd r there g1)) lab =
+        some (renBlob (unproxy g1.cond) (forlSide k x g1.bo)) := by rw [gU, hget]; rfl
     have ux : unproxy g1.cond x = x := by rcases hx with rfl | rfl <;> assumption
     cases hl with
     | here hb' hr' _ =>
       rw [hget] at hb'; cases hb'
       obtain ⟨-, hr' | ⟨hnd, hr'⟩⟩ := hr'
-      · simp [renBlob, renPole, OpsRF, aliasReads, aliasDst, Opt.poleRegs, ux] at hr'
-      · have e : y = x := by simpa [renBlob, renFin, finRegs, jmpRegs, renJmp, ux] using hr'
-        exact (hnd (by simp [renBlob, renPole, defsOf, aliasDst, ux, e])).elim
+      · simp [forlSide, renBlob, renPole, OpsRF, aliasReads, aliasDst, Opt.poleRegs, ux] at hr'
+      · have e : y = x := by simpa [forlSide, renBlob, renFin, finRegs, jmpRegs, renJmp, ux] using hr'
+        exact (hnd (by simp [forlSide, renBlob, renPole, defsOf, aliasDst, ux, e])).elim
     | next hb' hj hl' _ _ =>
       rw [hget] at hb'; cases hb'
-      simp only [renBlob, renFin, getJmps, List.mem_singleton] at hj
+      simp only [forlSide, renBlob, renFin, getJmps, List.mem_singleton] at hj
       subst hj
       exact hB y hl'
-  intro y hl
-  rcases hl with hl | hl
-  · refine hI01 0 g1.re (Or.inl rfl) _ y ?_ hl
-    show HoonMap.get _ (g1.bo + 1) = _
-    rw [unpM_emitted_lt hd2 _ (by simp [emitted_bo])]
-    exact unpM_emitted_self hd1 _
-  · refine hI01 1 (g1.re + 1) (Or.inr rfl) _ y ?_ hl
-    exact unpM_emitted_self hd2 _
+  rintro y (hl | hl)
+  · exact hI01 0 g1.re _ (Or.inl rfl) (forlBlocks_side0 ..) y hl
+  · exact hI01 1 (g1.re + 1) _ (Or.inr rfl) (forlBlocks_side1 ..) y hl
 
 end Raw
 end SkaModel

@@ -618,11 +618,9 @@ theorem closed0_n6_ent (lib : Lib) (N : Needs) (env : CallEnv) {P : Noun → Pro
   obtain ⟨y0, y1, rfl, w0, w1⟩ : ∃ y0 y1 : Lazy S,
       lw = mk (Sure.bunt : Sure S) [((gQ.bo, y0), (gQ.bo + 1, y1))] [] ∧
         WrapL gQ.bo x0.laz y0 ∧ WrapL (gQ.bo + 1) x1.laz y1 := by
-    unfold pastFork at hw
-    split at hw
-    · cases hw
-    · cases hw; exact ⟨_, _, rfl, Or.inl rfl, Or.inl rfl⟩
-    · cases hw; exact ⟨_, _, by simp [fork_mk, sure_mk, bond_mk], Or.inr rfl, Or.inr rfl⟩
+    rcases pastFork_inv hw with rfl | rfl
+    · exact ⟨_, _, rfl, Or.inl rfl, Or.inl rfl⟩
+    · exact ⟨_, _, by simp [pastWrapL, fork_mk, sure_mk, bond_mk], Or.inr rfl, Or.inr rfl⟩
   have dS : gS.drop = false := SB.2.2.2.1.trans (by simp [dQ])
   have boS : gS.bo = gQ.bo + 2 := SB.2.1.trans (sixGenL_bo _ _ _ _)
   have reS : gS.re = gQ.re := SB.1.trans (sixGenL_re _ _ _ _)

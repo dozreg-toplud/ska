@@ -8,7 +8,8 @@ then `+need-ord-alloc-regs` (quiet), `+coerce-lazy` (`coerceLazyLS`: quiet on th
 `qs_coerceLazyLS`), `+soft-done` (`softDone softEmit`), the baked immediates (`addOps`, quiet) and
 `finPes`: `+coerce-soft` (`coerceSoftM`, `o_coerceSoftM`: fresh blocks only) at a pessimized need.
 
-* `qs_sureLoopS`, **`qs_coerceLazyLS`**: `+coerce-lazy` with soft calls makes no label.
+* **`qs_coerceLazyLS`**: `+coerce-lazy` with soft calls makes no label (an instance of `as_coerceLazyLS`,
+  `Ska/ArmWalkSoft.lean`).
 * `qm_coerceSoftW`, `qm_softConsM`, **`o_coerceSoftM`** (the outer frame of O11 at a goal whose
   frame holds the start label), **`finPesSt_of_rg`**: `RG` and a fitting start give `FinPesSt`.
 * **`SoftDoneSt`**: what `+soft-done` owes (from the state after `+coerce-lazy`: `RG` again and a
@@ -31,69 +32,11 @@ variable {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] {S : Type} [HoonS
 
 /-! ## `+coerce-lazy` with soft calls makes no label -/
 
-theorem qs_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
-    QuietOn (fun s : GenSf Map => s.g) (sureNoneS o up tgt : CMS Map Unit) := by
-  unfold sureNoneS
-  refine QuietOn.ite' _ (QuietOn.pure' _) ?_
-  split
-  · exact QuietOn.liftS QM.crash
-  · exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _)
-      (QuietOn.liftS (QM.bind' (by unfold kernNeed; exact qm_kernLoop _ _ _) fun _ => QM.addOps' _ _))
-
-theorem qs_sureLoopS (o : Nat) :
-    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), QuietOn (fun s : GenSf Map => s.g) (sureLoopS o up ned tgt : CMS Map Unit)
-  | up, Need.none, tgt => by
-    simp only [sureLoopS]; exact qs_sureNoneS o up tgt
-  | _, Need.this r, tgt => by
-    simp only [sureLoopS]
-    exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _)
-      (QuietOn.liftS (QM.bind' (by unfold kernNeed; exact qm_kernLoop _ _ _) fun _ => QM.addOps' _ _))
-  | up, Need.pair p q, tgt => by
-    cases tgt with
-    | none => simp only [sureLoopS]; exact QuietOn.pure' _
-    | this d => simp only [sureLoopS]; exact qs_sureNoneS o up _
-    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o _ p tp) fun _ => qs_sureLoopS o _ q tq
-    | both d th tt => simp only [sureLoopS]; exact qs_sureNoneS o up _
-  | _, Need.both r h t, tgt => by
-    cases tgt with
-    | none => simp only [sureLoopS]; exact QuietOn.pure' _
-    | this d => simp only [sureLoopS]; exact QuietOn.ite' _ (QuietOn.liftS QM.crash) (QuietOn.liftS (QM.addOps' _ _))
-    | pair tp tq => simp only [sureLoopS]; exact QuietOn.bind' (qs_sureLoopS o _ h tp) fun _ => qs_sureLoopS o _ t tq
-    | both d th tt =>
-      simp only [sureLoopS]
-      exact QuietOn.ite' _ (QuietOn.liftS QM.crash) (QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ =>
-        QuietOn.bind' (qs_sureLoopS o _ h th) fun _ => qs_sureLoopS o _ t tt)
-
-theorem qs_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) :
-    QuietOn (fun s : GenSf Map => s.g) (coerceLazyS ned o laz less : CMS Map Unit) := by
-  unfold coerceLazyS
-  exact QuietOn.bind' (QuietOn.liftS (QM.lift' _)) fun _ =>
-    QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun tgt => qs_sureLoopS o Option.none ned tgt
-
-mutual
-/-- **`+coerce-lazy` with soft calls makes no label.** -/
+/-- **`+coerce-lazy` with soft calls makes no label** (an instance of `as_coerceLazyLS`, track M21). -/
 theorem qs_coerceLazyLS (ned : Need) (less : Cape) :
-    ∀ (o : Nat) (l : Lazy S), QuietOn (fun s : GenSf Map => s.g) (coerceLazyLS ned less o l : CMS Map Unit)
-  | o, mk s fk bd => by
-    rw [coerceLazyLS]
-    exact QuietOn.bind' (qs_coerceLazyS ned o s less) fun _ => QuietOn.ite' _ (QuietOn.pure' _)
-      (QuietOn.bind' (qs_coerceBondsS ned less bd) fun _ => qs_coerceForksS ned less fk)
-
-theorem qs_coerceBondsS (ned : Need) (less : Cape) :
-    ∀ (l : List (Nat × Lazy S)), QuietOn (fun s : GenSf Map => s.g) (coerceBondsS ned less l : CMS Map Unit)
-  | [] => by rw [coerceBondsS]; exact QuietOn.pure' _
-  | (o, l) :: rest => by
-    rw [coerceBondsS]
-    exact QuietOn.bind' (qs_coerceLazyLS ned less o l) fun _ => qs_coerceBondsS ned less rest
-
-theorem qs_coerceForksS (ned : Need) (less : Cape) :
-    ∀ (l : List (ForkE S)), QuietOn (fun s : GenSf Map => s.g) (coerceForksS ned less l : CMS Map Unit)
-  | [] => by rw [coerceForksS]; exact QuietOn.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [coerceForksS]
-    exact QuietOn.bind' (qs_coerceLazyLS ned less oy y) fun _ => QuietOn.bind' (qs_coerceLazyLS ned less on n) fun _ =>
-      qs_coerceForksS ned less rest
-end
+    ∀ (o : Nat) (l : Lazy S), QuietOn (fun s : GenSf Map => s.g) (coerceLazyLS ned less o l : CMS Map Unit) :=
+  fun o l => as_coerceLazyLS qso_bindSteps o l fun _ _ =>
+    as_coerceLazyS qso_bindSteps qso_softSteps qm_quietSteps _ _ _ _
 
 /-! ## `+coerce-soft`: fresh blocks only -/
 
@@ -219,8 +162,6 @@ theorem stInv_finishLFCS2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
     ∃ ρ, Compiler.StInv ρ (HoonMapKeys.keys c.blocks) c.blocks :=
   finishLFCS2_stInv h (runLFSt_of_softDone hS)
 
-#check @qs_sureLoopS
-#check @qs_coerceLazyS
 #check @qs_coerceLazyLS
 #check @qm_coerceSoftW
 #check @qm_softConsM

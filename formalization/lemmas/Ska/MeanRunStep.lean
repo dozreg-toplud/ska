@@ -560,37 +560,9 @@ theorem mo_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
     MI ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' ∧
       OS ((CGoalL.pick (jmp0 t.2.1) (jmp0 t.2.2), t.1 :: R, γ) :: Gs) s' := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
-  unfold sect at e'
-  split at e'
-  · exact absurd e' (by simp)
-  obtain ⟨o0b, g1, h1, e'⟩ := bind_some e'
-  obtain ⟨o1b, g2, h2, e'⟩ := bind_some e'
-  obtain ⟨_, g3, -, e'⟩ := bind_some e'
-  obtain ⟨_, g4, -, e'⟩ := bind_some e'
-  obtain ⟨_, g5, -, e'⟩ := bind_some e'
-  have key : ∀ g6 : Comp.Gen Map, (if nex0.th.args ≠ [] then (fun _ => Option.none) else
-      if nex1.th.args ≠ [] then (fun _ => Option.none) else
-        (pure (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) : CM Map (Lazy S × Nat × Nat))) g6 =
-        some (t, g') → t = (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) := by
-    intro g6 h
-    split at h
-    · cases h
-    split at h
-    · cases h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    exact h.1.symm
-  have ht : t = (mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b) := by
-    dsimp only at e'
-    split at e'
-    · exact key _ e'
-    · obtain ⟨_, g6, -, e'⟩ := bind_some e'
-      exact key _ e'
-  subst ht
-  obtain ⟨-, -, B1⟩ := tieKeep_emit_lab h1 D.lab
-  obtain ⟨rfl, -⟩ := emit_lab h1
-  obtain ⟨rfl, -⟩ := emit_lab h2
+  obtain ⟨rid, rest, rfl, rfl, -⟩ := Comp.sect_specF e'
   exact mo_joinTop (l0 := nex0.laz) (th0 := nex0.th) (l1 := nex1.laz) (th1 := nex1.th) D O hK.1 hK.2.1 hK.2.2
-    (Nat.le_refl _) B1 hyn.1 hyn.2
+    (Nat.le_refl _) (Nat.le_succ _) hyn.1 hyn.2
 
 /-! ## `+split` and `+leap` at `OS` (track W28q) -/
 

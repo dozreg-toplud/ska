@@ -240,99 +240,36 @@ theorem cs_simpleNext {lo : Nat} {goal : CGoal S} {g g' : Comp.Gen Map} {nex : N
 theorem cs_forl {lo : Nat} {T : Nat → Prop} {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (h : CS lo T g)
     (ht : lo ≤ o ∨ T o) (hf : forl r o g = some (x, g')) : CS lo T g' ∧ lo ≤ x.1 ∧ lo ≤ x.2 ∧ x.1 < g'.bo ∧
       x.2 < g'.bo := by
-  simp only [forl] at hf
-  obtain ⟨r0, g1, h1, hf⟩ := bind_some hf
-  obtain ⟨q1, b1, -, -⟩ := quiet_of_re h1
-  have C1 := cs_quiet h q1
-  obtain ⟨r1, g2, h2, hf⟩ := bind_some hf
-  obtain ⟨q2, b2, -, -⟩ := quiet_of_re h2
-  have C2 := cs_quiet C1 q2
-  obtain ⟨barg, g3, h3, hf⟩ := bind_some hf
-  obtain ⟨C3, rfl, b3, -⟩ := cs_emit C2 (hop_ok (t := jmp0 o) (by simpa [jmp0] using ht)) h3
-  obtain ⟨if0, g4, h4, hf⟩ := bind_some hf
-  obtain ⟨C4, rfl, b4, -⟩ := cs_emit C3 (hop_ok (Or.inl (by simp; have := h.le; omega))) h4
-  obtain ⟨if1, g5, h5, hf⟩ := bind_some hf
-  obtain ⟨C5, rfl, b5, -⟩ := cs_emit C4 (hop_ok (Or.inl (by simp; have := h.le; omega))) h5
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hf
-  obtain ⟨rfl, rfl⟩ := hf
+  obtain ⟨rfl, rfl⟩ := forl_eq hf
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
   have := h.le
-  exact ⟨C5, by simp; omega, by simp; omega, by simp; omega, by simp; omega⟩
+  obtain ⟨C3, -⟩ := cs_emit (cs_quiet h (quiet_reg g _)) (hop_ok (t := jmp0 o) (by simpa [jmp0] using ht)) h3
+  obtain ⟨C4, -⟩ := cs_emit C3 (hop_ok (Or.inl (by simp; omega))) h4
+  exact ⟨(cs_emit C4 (hop_ok (Or.inl (by simp; omega))) h5).1, by simp; omega, by simp; omega, by simp, by simp⟩
 
 theorem cs_collapse {lo : Nat} {T : Nat → Prop} {laz : Sure S} {th : Jmp} {g g' : Comp.Gen Map}
     {a : Option (Nat × Nat)} (h : CS lo T g) (ht : lo ≤ th.there ∨ T th.there)
     (hc : collapseLazyAtom ⟨laz, th⟩ g = some (a, g')) :
     CS lo T g' ∧ ∀ r o, a = some (r, o) → lo ≤ o ∨ T o := by
-  unfold collapseLazyAtom at hc
-  by_cases ha : th.args ≠ []
-  · rw [if_pos ha] at hc; cases hc
-  rw [if_neg ha] at hc
-  by_cases hne : noneEquivalent laz = true
-  · rw [if_pos hne] at hc
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hc
-    obtain ⟨rfl, rfl⟩ := hc
-    exact ⟨h, fun r o e => by cases e⟩
-  rw [if_neg hne] at hc
-  obtain ⟨ns, g1, h1, hc⟩ := bind_some hc
+  rw [← collapseLazyAtomL_toL] at hc
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, -, hW⟩⟩ := collapse_spec hc
+  · exact ⟨h, fun r o e => by cases e⟩
   have C1 := cs_quiet h (quiet_sure h1)
-  obtain ⟨⟨r, there⟩, g2, h2, hc⟩ := bind_some hc
-  have P : CS lo T g2 ∧ (lo ≤ there ∨ T there) := by
-    cases ns with
-    | this r0 =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨C1, ht⟩
-    | none =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨q3, -, -, -⟩ := quiet_of_re h3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨cs_quiet C1 q3, ht⟩
+  -- the head: `there` is the goal's, or a new block `[%bom ~]`
+  have P : CS lo T gH ∧ (lo ≤ there ∨ T there) := by
+    cases nedS with
+    | this d => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨C1, ht⟩
+    | none => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨cs_quiet C1 (quiet_re _), ht⟩
     | pair p q =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨q3, b3, -, -⟩ := quiet_of_re h3
-      have C3 := cs_quiet C1 q3
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨C4, rfl, -, -⟩ := cs_emit C3 (none_ok rfl) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨C4, Or.inl C3.le⟩
-    | both r0 p q =>
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨C4, rfl, -, -⟩ := cs_emit C1 (none_ok rfl) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨C4, Or.inl C1.le⟩
+      obtain ⟨-, rfl, rfl⟩ := HH
+      have C3 := cs_quiet C1 (quiet_re _)
+      exact ⟨(cs_emit C3 (none_ok rfl) (emit_apply _ _)).1, Or.inl C3.le⟩
+    | both x p q =>
+      obtain ⟨-, rfl, rfl⟩ := HH
+      exact ⟨(cs_emit C1 (none_ok rfl) (emit_apply _ _)).1, Or.inl C1.le⟩
   obtain ⟨C2, tl⟩ := P
-  obtain ⟨g3, g3', h3, hc⟩ := bind_some hc
-  rw [get_apply] at h3
-  simp only [Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  rw [C2.drop] at hc
-  simp only [Bool.false_eq_true, if_false] at hc
-  obtain ⟨ned', g4, h4, hc⟩ := bind_some hc
-  have C4 := cs_quiet C2 (quiet_sure h4)
-  have fin : ∀ g5 : Comp.Gen Map, CS lo T g5 → (pure (some (r, there)) : CM Map (Option (Nat × Nat))) g5 = some (a, g') →
-      CS lo T g' ∧ ∀ r o, a = some (r, o) → lo ≤ o ∨ T o := fun g5 C5 e5 => by
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e5
-    obtain ⟨rfl, rfl⟩ := e5
-    exact ⟨C5, fun r' o' e => by simp only [Option.some.injEq, Prod.mk.injEq] at e; rw [← e.2]; exact tl⟩
-  cases ned' with
-  | none => exact fin g4 C4 hc
-  | this r' =>
-    simp only at hc
-    by_cases e : r = r'
-    · rw [if_pos e] at hc; exact fin g4 C4 hc
-    · rw [if_neg e] at hc
-      obtain ⟨u, g5, h5, hc⟩ := bind_some hc
-      exact fin g5 (cs_quiet C4 (quiet_addOps h5)) hc
-  | pair p q =>
-    simp only at hc
-    obtain ⟨u, g5, h5, hc⟩ := bind_some hc
-    exact fin g5 (cs_quiet C4 (quiet_crashNeed h5)) hc
-  | both r0 p q =>
-    simp only at hc
-    obtain ⟨u, g5, h5, hc⟩ := bind_some hc
-    exact fin g5 (cs_quiet C4 (quiet_crashNeed h5)) hc
+  obtain ⟨vs, -, W⟩ := hW C2.drop
+  exact ⟨cs_quiet C2 W.quiet, fun _ _ e => by cases e; exact tl⟩
 
 /-! ## The run -/
 

@@ -50,44 +50,26 @@ theorem cr_next_nounL (n : NextL CSet) : n.goal.toNoun = C (A 0x7478656e) (C n.l
 theorem cgl_next_noun (laz : Lazy CSet) (th : Jmp) :
     (CGoalL.next laz th).toNoun = C (A 0x7478656e) (C laz.toNoun th.toNoun) := rfl
 
+/-- A bind that succeeds, at a state (moved here from `CompRunStCons.lean` by track M19). -/
+theorem RunSt.bind_some {M : RunSt} {α β : Type} {m : M.M α} {f : α → M.M β} {s : M.σ} {r : β × M.σ}
+    (h : (m >>= f) s = some r) : ∃ a s', m s = some (a, s') ∧ f a s' = some r := by
+  obtain ⟨⟨a, s'⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+  exact ⟨a, s', h1, h2⟩
+
+/-- A lifted step that succeeds, on the `Gen`s of its two states. -/
+theorem RunSt.lift_some {M : RunSt} {α : Type} {n : CM (TreapMap mugF) α} {s s' : M.σ} {a : α}
+    (h : M.lift n s = some (a, s')) : n (M.g s) = some (a, M.g s') := by
+  rw [RunSt.lift_apply] at h
+  obtain ⟨⟨a', g⟩, e2, e3⟩ := Option.map_eq_some_iff.1 h
+  cases e3
+  rw [M.g_up]
+  exact e2
+
 /-- **`+past` over `n` is `pastL cod`.** -/
 def PastAt (ctx : Noun) (cod : Bell → Option Bool) (n : Nomm) : Prop :=
   ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (nex : NextL CSet) (region : List Nat),
     nock (C paBat (C (C nex.goal.toNoun (C n.toNoun (listNoun A region))) (compCore g x ctx))) paBat
       = (pastL cod nex n region g).map fun p => C p.1.goal.toNoun (genNoun p.2 x)
-
-/-- **The run link against a model with the state `M`.** -/
-def LinkM (M : RunSt) (R : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)) (ctx : Noun)
-    (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) (n : Nomm) (goal : CGoalL CSet)
-    (region : List Nat) (s : M.σ) : Prop :=
-  ∀ (x : GenRest) (mono sup : Noun), M.pre s x → X x mono sup → ∃ x', Y x x' ∧
-    nock (crSubj mono n.toNoun goal.toNoun (listNoun A region) sup (compCore (M.g s) x ctx)) crDol
-      = (R n goal region s).map fun p => C p.1.goal.toNoun (genNoun (M.g p.2) (M.out p.2 x'))
-
-/-- The link depends on the model only at its state. -/
-theorem linkM_congr {M : RunSt} {ctx : Noun} {R R' : Nomm → CGoalL CSet → List Nat → M.M (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
-    {region : List Nat} {s : M.σ} (he : R n goal region s = R' n goal region s)
-    (h : LinkM M R ctx X Y n goal region s) : LinkM M R' ctx X Y n goal region s := by
-  intro x mono sup hs hX
-  obtain ⟨x', hy, hr⟩ := h x mono sup hs hX
-  exact ⟨x', hy, by rw [hr, he]⟩
-
-/-- **What the threading asks of `X` and `Y` at the state `M`**: `YOk` at `MT`, `YOkS` at `MS`. -/
-structure YOkM (M : RunSt) (X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) : Prop where
-  refl : ∀ x, Y x x
-  trans : ∀ {x y z : GenRest}, Y x y → Y y z → Y x z
-  pres : ∀ {x y : GenRest} {mono sup : Noun}, X x mono sup → Y x y → X y mono sup
-  keep : ∀ {s : M.σ} {x y : GenRest} (s' : M.σ), M.pre s x → Y x y → M.pre s' (M.out s' y)
-  outY : ∀ {x y : GenRest} (s : M.σ), Y x y → Y x (M.out s y)
-  outX : ∀ {x : GenRest} {mono sup : Noun} (s : M.σ), X x mono sup → X (M.out s x) mono sup
-
-/-- After a sub-run that left the state `s'` and the rest `y`: the rest the next step starts from
-is `M.out s' y`, which `pre` and `X` admit and `Y` relates to the start. -/
-theorem YOkM.step {M : RunSt} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkM M X Y)
-    {s : M.σ} {x y : GenRest} {mono sup : Noun} (s' : M.σ) (hx : M.pre s x) (hX : X x mono sup) (hy : Y x y) :
-    M.pre s' (M.out s' y) ∧ X (M.out s' y) mono sup ∧ Y x (M.out s' y) :=
-  ⟨h.keep s' hx hy, h.outX s' (h.pres hX hy), h.outY s' hy⟩
 
 /-- **A part on a run state**: the link of the run function `r` of `n` on every goal with the
 invariant, what it returns (`GRes`), and `+past` over `n`. -/
@@ -96,6 +78,11 @@ structure PartM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) 
   link : ∀ goal s, GInv (M.g s) goal → LinkM M (fun _ => r) ctx X Y n goal region s
   res : ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
   past : PastAt ctx cd n
+
+/-- What the run function of a part returns from a goal with the invariant (`PartM.res`; moved here from
+`CompRunStCons.lean` by track M19). -/
+def ResM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) : Prop :=
+  ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex
 
 /-- The tail of the cons case for a `%next` goal on `M`: `+past` of `[%next hed ~ o]` over `q`,
 `q` into `tel`, `+past` over `p`, `p` into the first `+past`'s need, `+copy`. -/
@@ -612,13 +599,6 @@ theorem PartM.ofT {r : CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CS
     (res : ∀ goal g g' nex, GInv g goal → r goal region g = some (nex, g') → GRes g goal g' nex)
     (past : PastAt ctx cd n) : PartM MT r ctx cd X Y n region :=
   ⟨link, fun goal g nex g' hi h => res goal g g' nex hi h, past⟩
-
-/-- With the rest unchanged (`Y` is `=`) the threading asks nothing at `MT`. -/
-theorem yOkM_eq : YOkM MT X (· = ·) := by
-  refine ⟨fun _ => rfl, fun h h' => h.trans h', fun hX h => h ▸ hX, ?_, fun _ h => h, fun _ hX => hX⟩
-  intro _ _ _ _ hx h
-  subst h
-  exact hx
 
 /-- **The case `%10` of `+run` on every goal with the invariant, against a model in `CM`**, for an
 axis not `0`: any `R` whose case `%10` is `tenM MT cd` of its runs of `v` and `q` (`hR`, the model

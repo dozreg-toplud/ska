@@ -2,7 +2,7 @@ import lemmas.Ska.RunAsserts
 import lemmas.Ska.CompWholeKern
 import lemmas.Ska.CompNestCoerce
 import lemmas.Ska.StraightTotal
-import lemmas.Ska.ArmWalkNeed
+import lemmas.Ska.ArmWalkPost
 
 /-!
 # The walks of `+run` return: `+kerf`, `+mede`, `+collapse-lazy-atom` (track T, README Gaps 34)

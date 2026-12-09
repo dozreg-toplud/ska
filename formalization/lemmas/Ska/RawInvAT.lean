@@ -345,13 +345,10 @@ one argument to `barg`, whose parameter is one register. -/
 theorem ga_forl {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g'))
     (hf : Fresh g (jmp0 o)) (hh : o < g.bo) (hd : g.drop = false) :
     GA g g' ∧ Fresh g' (jmp0 x.1) ∧ Fresh g' (jmp0 x.2) ∧ x.1 < g'.bo ∧ x.2 < g'.bo := by
-  simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  have q := (quiet_re g).trans (quiet_re { g with re := g.re + 1 })
-  have T := forl_tail (g2 := { { g with re := g.re + 1 } with re := g.re + 1 + 1 }) (r := r) (o := o)
-    (r0 := g.re) (r1 := g.re + 1) hd hf hh rfl rfl rfl
-  exact ⟨(ga_quiet q).trans T.1, T.2.1, T.2.2.1, T.2.2.2.1, T.2.2.2.2⟩
+  obtain ⟨rfl, rfl⟩ := forl_eq h
+  have T := forl_tail (g2 := { g with re := g.re + 2 }) (r := r) (o := o) (r0 := g.re) (r1 := g.re + 1) hd hf hh rfl rfl
+    (forlEnd_emitted r o g)
+  exact ⟨(ga_quiet (quiet_reg g _)).trans T.1, T.2.1, T.2.2.1, T.2.2.2.1, T.2.2.2.2⟩
 
 theorem done_tail {g2 g3 g4 : Comp.Gen Map} {b1 b2 : Blob} (hd2 : g2.drop = false) (h1 : finJumps b1.fin = [])
     (h2 : finJumps b2.fin = []) (hp1 : b1.par = []) (hp2 : b2.par = []) (e3 : g3 = g2.emitted b1)
@@ -381,48 +378,26 @@ theorem ga_doneBlocks {g g' : Comp.Gen Map} {x : Nat × Nat} (h : (doneBlocks : 
 theorem ga_collapse {nex : Next S} {g g' : Comp.Gen Map} {a : Option (Nat × Nat)}
     (h : collapseLazyAtom nex g = some (a, g')) (hf : Fresh g nex.th) (hh : nex.th.there < g.bo)
     (hd : g.drop = false) : GA g g' ∧ ∀ r o, a = some (r, o) → Fresh g' (jmp0 o) ∧ o < g'.bo := by
-  unfold collapseLazyAtom at h
-  by_cases ea : nex.th.args ≠ []
-  · rw [if_pos ea] at h; cases h
-  rw [if_neg ea] at h
-  by_cases en : noneEquivalent nex.laz = true
-  · rw [if_pos en] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨GA.refl g, fun r o e => by cases e⟩
-  rw [if_neg en] at h
-  obtain ⟨ned, g1, h1', h⟩ := bind_some h
-  have q1 := quiet_sure h1'
-  have hd1 : g1.drop = false := q1.1.drop.trans hd
-  have f1 : Fresh g1 (jmp0 nex.th.there) := fresh_ga (fresh_jmp0 hf) hh (ga_quiet q1)
-  have hh1 : nex.th.there < g1.bo := by rw [q1.2]; exact hh
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have T : GA g1 g2 ∧ Fresh g2 (jmp0 there) ∧ there < g2.bo := by
-    cases ned with
-    | this x =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨GA.refl _, f1, hh1⟩
-    | none =>
-      simp only [bind_apply, re_apply, Option.bind_some, pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨ga_quiet (quiet_re _), f1, hh1⟩
+  rw [← collapseLazyAtomL_toL] at h
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, -, hW⟩⟩ := collapse_spec h
+  · exact ⟨GA.refl _, fun r o e => by cases e⟩
+  have q1 := quiet_sure h1
+  have hd1 : ({ g with re := k } : Comp.Gen Map).drop = false := hd
+  have f1 : Fresh { g with re := k } (jmp0 nex.th.there) := fresh_ga (fresh_jmp0 hf) hh (ga_quiet q1)
+  -- the head: `there` is the goal's, or a new block `[%bom ~]`
+  have T : GA { g with re := k } gH ∧ Fresh gH (jmp0 there) ∧ there < gH.bo := by
+    cases nedS with
+    | this x => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨GA.refl _, f1, hh⟩
+    | none => obtain ⟨-, rfl, rfl⟩ := HH; exact ⟨ga_quiet (quiet_re _), f1, hh⟩
     | pair p q =>
-      simp only [bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-        Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨(ga_quiet (quiet_re _)).trans (ga_emitN hd1 rfl), fresh_emitted hd1 rfl rfl,
-        by simp [emitted_bo]⟩
+      obtain ⟨-, rfl, rfl⟩ := HH
+      exact ⟨(ga_quiet (quiet_re _)).trans (ga_emitN hd1 rfl), fresh_emitted hd1 rfl rfl, by simp [emitted_bo]⟩
     | both x p q =>
-      simp only [bind_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-        Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
+      obtain ⟨-, rfl, rfl⟩ := HH
       exact ⟨ga_emitN hd1 rfl, fresh_emitted hd1 rfl rfl, by simp [emitted_bo]⟩
-  obtain ⟨q3, rfl⟩ := collapse_tail_quiet h
-  exact ⟨(ga_quiet q1).trans (T.1.trans (ga_quiet q3)), fun r' o' e => by
-    simp only [Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact ⟨fresh_ga T.2.1 T.2.2 (ga_quiet q3), by rw [q3.2]; exact T.2.2⟩⟩
+  obtain ⟨vs, -, W⟩ := hW (T.1.drop.trans hd1)
+  exact ⟨(ga_quiet q1).trans (T.1.trans (ga_quiet W.quiet)), fun _ _ e => by
+    cases e; exact ⟨fresh_ga T.2.1 T.2.2 (ga_quiet W.quiet), by rw [W.bo]; exact T.2.2⟩⟩
 
 end Helpers
 

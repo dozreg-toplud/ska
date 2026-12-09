@@ -2,6 +2,7 @@ import lemmas.Ska.RawStCases
 import lemmas.Ska.RunTotalBody
 import lemmas.Ska.CompSixNxTag
 import lemmas.Ska.CompSixNextCond
+import lemmas.Ska.ForkSpec
 
 /-!
 # The jump above the labels: a run invariant beside `RunOKGen` (track B16)
@@ -19,7 +20,7 @@ section `The jump above the labels`).  It is carried here as a triple of its own
 * **`RunJO rp`**: from a goal whose labels lie below `bo`, a run ends with its labels below `bo`
   and, when the goal's labels lie below its jump, with the result's below the result's jump.
 * The steps: `boT_copyL` (the crux: `+copy` emits its jump at `bo`, above every label it keeps),
-  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (by `forkLoop_fresh`, mutual: every label of
+  `boT_pastL`, `boT_splitL`, `boT_intoL`, `boT_forkL` (by `forkLoop_fresh`, from `forkLoop_spec`: every label of
   a forked tree is made by the fork, the two trees apart: `forkL_fresh`), `boT_sect`, `boT_lazyShut`, `boT_copyAll`, `boT_simpleNextL`;
   the composites `boT_bin` (a run, `+past`, a run, `+copy`), `runJO_sixNextForkC`,
   `runJO_sixNextSimpleC`, `runJO_sixNextLC` (by fuel), `runJO_sixOther` (`%6` under `%done` or
@@ -231,152 +232,24 @@ theorem boT_simpleNextL (goal : CGoalL S) :
 /-- Two lists of labels together apart, each label meeting `R` (the two trees `+fork` makes). -/
 def Fresh2 (l1 l2 : List Nat) (R : Nat → Prop) : Prop := (l1 ++ l2).Nodup ∧ ∀ x ∈ l1 ++ l2, R x
 
-theorem fresh2_nil (R : Nat → Prop) : Fresh2 [] [] R := ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-
-theorem Fresh2.mono {l1 l2 : List Nat} {R R' : Nat → Prop} (h : Fresh2 l1 l2 R) (hR : ∀ x, R x → R' x) :
-    Fresh2 l1 l2 R' := ⟨h.1, fun x hx => hR x (h.2 x hx)⟩
-
-/-- Two pairs apart, side by side. -/
-theorem Fresh2.app {A0 A1 B0 B1 : List Nat} {R1 R2 : Nat → Prop} (hA : Fresh2 A0 A1 R1) (hB : Fresh2 B0 B1 R2)
-    (hd : ∀ x, R1 x → R2 x → False) : Fresh2 (A0 ++ B0) (A1 ++ B1) fun x => R1 x ∨ R2 x := by
-  have p : List.Perm ((A0 ++ B0) ++ (A1 ++ B1)) ((A0 ++ A1) ++ (B0 ++ B1)) := by
-    have := ((@List.perm_append_comm _ B0 A1).append_right B1).append_left A0
-    simpa only [List.append_assoc] using this
-  refine ⟨p.nodup_iff.mpr (List.nodup_append.mpr ⟨hA.1, hB.1, fun x hx y hy hxy => ?_⟩), fun x hx => ?_⟩
-  · subst hxy; exact hd x (hA.2 x hx) (hB.2 x hy)
-  · rcases List.mem_append.mp (p.subset hx) with h | h
-    · exact Or.inl (hA.2 x h)
-    · exact Or.inr (hB.2 x h)
-
-/-- Two new labels in front. -/
-theorem Fresh2.cons {l0 l1 : List Nat} {R : Nat → Prop} {u v : Nat} (h : Fresh2 l0 l1 R) (hu : ¬ R u)
-    (hv : ¬ R v) (huv : u ≠ v) : Fresh2 (u :: l0) (v :: l1) fun x => x = u ∨ x = v ∨ R x := by
-  have p : List.Perm ((u :: l0) ++ (v :: l1)) (u :: v :: (l0 ++ l1)) := (List.perm_middle).cons u
-  refine ⟨p.nodup_iff.mpr ?_, fun x hx => ?_⟩
-  · refine List.nodup_cons.mpr ⟨fun hm => ?_, List.nodup_cons.mpr ⟨fun hm => hv (h.2 _ hm), h.1⟩⟩
-    rcases List.mem_cons.mp hm with hm | hm
-    · exact huv hm
-    · exact hu (h.2 _ hm)
-  · rcases List.mem_cons.mp (p.subset hx) with rfl | hx
-    · exact Or.inl rfl
-    · rcases List.mem_cons.mp hx with rfl | hx
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr (h.2 x hx))
-
-mutual
-/-- **`+fork` makes every label of the forked trees**, apart (the two trees together) and in `[g.bo, g'.bo)`. -/
+/-- **`+fork` makes every label of the forked trees**, apart (the two trees together) and in `[g.bo, g'.bo)`
+(from the one spec of the loop, `forkLoop_spec`, `Ska/ForkSpec.lean`). -/
 theorem forkLoop_fresh (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S),
     (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some (x, g') →
     Fresh2 ((entries x.1).map Prod.fst) ((entries x.2).map Prod.fst) fun y => g.bo ≤ y ∧ y < g'.bo
-  | mk sur fk bd, o, o0, o1, g, g', x, e => by
-    rw [forkLoop] at e
-    obtain ⟨⟨s0, s1⟩, g1, e1, e⟩ := bind_some e
-    obtain ⟨⟨f0, f1⟩, g2, e2, e⟩ := bind_some e
-    obtain ⟨⟨b0, b1⟩, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    have F := forkForks_fresh rc fk g1 g2 _ e2
-    have B := forkBonds_fresh rc bd g2 g3 _ e3
-    have k1 := (fb_forkSure (Map := Map) (E := fun _ => True) sur trivial trivial _ _ _ e1).bo
-    have k2 := (fb_forkForks (S := S) (Map := Map) rc fk (fun _ => True) (fun _ _ => trivial) _ _ _ e2).bo
-    have k3 := (fb_forkBonds (S := S) (Map := Map) rc bd (fun _ => True) (fun _ _ => trivial) _ _ _ e3).bo
-    simp only [entries, List.map_append]
-    refine (Fresh2.app B F fun y h1 h2 => by (try simp only at h1 h2); omega).mono fun y h => by (try simp only at h ⊢); omega
+  | l, o, o0, o1, g, g', (l0, l1), e =>
+    (forkLoop_spec rc (fun _ => True) 0 g l o o0 o1 g g' l0 l1 e).1.labs.perm
+      ((llabs_perm l0).append (llabs_perm l1))
 
-theorem forkForks_fresh (rc : Nat) : ∀ (l : List (ForkE S)) (g g' : Gen Map) (x : List (ForkE S) × List (ForkE S)),
-    (forkForks rc l : CM Map (List (ForkE S) × List (ForkE S))) g = some (x, g') →
-    Fresh2 ((forkEntries x.1).map Prod.fst) ((forkEntries x.2).map Prod.fst) fun y => g.bo ≤ y ∧ y < g'.bo
-  | [], g, g', x, e => by
-    rw [forkForks] at e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact fresh2_nil _
-  | ((oy, y), (on, n)) :: rest, g, g', x, e => by
-    rw [forkForks] at e
-    have fbT : ∀ {α : Type} {m : CM Map α} {a : α} {ga gb : Gen Map}, FB (fun _ => True) m →
-        m ga = some (a, gb) → ga.bo ≤ gb.bo := fun h e => (h _ _ _ e).bo
-    obtain ⟨o0ky, h1, e1, e⟩ := bind_some e
-    obtain ⟨o1ky, h2, e2, e⟩ := bind_some e
-    obtain ⟨o0kn, h3, e3, e⟩ := bind_some e
-    obtain ⟨o1kn, h4, e4, e⟩ := bind_some e
-    obtain ⟨oi2y, h5, e5, e⟩ := bind_some e
-    obtain ⟨oi2n, h6, e6, e⟩ := bind_some e
-    simp only [oo] at e1 e2 e3 e4 e5 e6
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e4)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e5)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e6)
-    obtain ⟨_, h7, e7, e⟩ := bind_some e
-    obtain ⟨_, h8, e8, e⟩ := bind_some e
-    obtain ⟨⟨ly0, ly1⟩, h9, e9, e⟩ := bind_some e
-    obtain ⟨⟨ln0, ln1⟩, h10, e10, e⟩ := bind_some e
-    obtain ⟨py, h11, e11, e⟩ := bind_some e
-    obtain ⟨pn, h12, e12, e⟩ := bind_some e
-    obtain ⟨oi1y, h13, e13, e⟩ := bind_some e
-    obtain ⟨oi1n, h14, e14, e⟩ := bind_some e
-    obtain ⟨_, h15, e15, e⟩ := bind_some e
-    obtain ⟨_, h16, e16, e⟩ := bind_some e
-    obtain ⟨⟨r0, r1⟩, h17, e17, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    have k7 := fbT (FB.copyTag' (E := fun _ => True) fun _ _ => trivial) e7
-    have k8 := fbT (FB.copyTag' (E := fun _ => True) fun _ _ => trivial) e8
-    have k9 := fbT (fb_forkLoop rc y (fun _ => True) _ _ _ trivial trivial fun _ _ => trivial) e9
-    have k10 := fbT (fb_forkLoop rc n (fun _ => True) _ _ _ trivial trivial fun _ _ => trivial) e10
-    have k11 := fbT (FB.proxy' (E := fun _ => True) _ _) e11
-    have k12 := fbT (FB.proxy' (E := fun _ => True) _ _) e12
-    have k13 := fbT (fbT_emit _) e13
-    have k14 := fbT (fbT_emit _) e14
-    have k15 := fbT (FB.insertHop' (E := fun _ => True) trivial trivial) e15
-    have k16 := fbT (FB.insertHop' (E := fun _ => True) trivial trivial) e16
-    have k17 := fbT (fb_forkForks rc rest (fun _ => True) fun _ _ => trivial) e17
-    have Y := forkLoop_fresh rc y _ _ _ _ _ _ e9
-    have N := forkLoop_fresh rc n _ _ _ _ _ _ e10
-    have R := forkForks_fresh rc rest _ _ _ e17
-    simp only at k7 k8 k9 k10 k11 k12 k13 k14 k15 k16 k17 Y N R ⊢
-    simp only [forkEntries, List.map_append, List.map_cons]
-    have Y' := Y.cons (u := g.bo) (v := g.bo + 1) (by omega) (by omega) (by omega)
-    have N' := N.cons (u := g.bo + 1 + 1) (v := g.bo + 1 + 1 + 1) (by omega) (by omega) (by omega)
-    exact ((Y'.app N' fun z h1 h2 => by (try simp only at h1 h2); omega).app R fun z h1 h2 => by (try simp only at h1 h2); omega).mono fun z h => by (try simp only at h ⊢); omega
-
-theorem forkBonds_fresh (rc : Nat) : ∀ (l : List (Nat × Lazy S)) (g g' : Gen Map)
-    (x : List (Nat × Lazy S) × List (Nat × Lazy S)),
-    (forkBonds rc l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g = some (x, g') →
-    Fresh2 ((bondEntries x.1).map Prod.fst) ((bondEntries x.2).map Prod.fst) fun y => g.bo ≤ y ∧ y < g'.bo
-  | [], g, g', x, e => by
-    rw [forkBonds] at e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact fresh2_nil _
-  | (ob, lb) :: rest, g, g', x, e => by
-    rw [forkBonds] at e
-    have fbT : ∀ {α : Type} {m : CM Map α} {a : α} {ga gb : Gen Map}, FB (fun _ => True) m →
-        m ga = some (a, gb) → ga.bo ≤ gb.bo := fun h e => (h _ _ _ e).bo
-    obtain ⟨o0k, h1, e1, e⟩ := bind_some e
-    obtain ⟨o1k, h2, e2, e⟩ := bind_some e
-    obtain ⟨oi2, h3, e3, e⟩ := bind_some e
-    simp only [oo] at e1 e2 e3
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3)
-    obtain ⟨_, h4, e4, e⟩ := bind_some e
-    obtain ⟨⟨l0, l1⟩, h5, e5, e⟩ := bind_some e
-    obtain ⟨p, h6, e6, e⟩ := bind_some e
-    obtain ⟨oi1, h7, e7, e⟩ := bind_some e
-    obtain ⟨_, h8, e8, e⟩ := bind_some e
-    obtain ⟨⟨r0, r1⟩, h9, e9, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    have k4 := fbT (FB.copyTag' (E := fun _ => True) fun _ _ => trivial) e4
-    have k5 := fbT (fb_forkLoop rc lb (fun _ => True) _ _ _ trivial trivial fun _ _ => trivial) e5
-    have k6 := fbT (FB.proxy' (E := fun _ => True) _ _) e6
-    have k7 := fbT (fbT_emit _) e7
-    have k8 := fbT (FB.insertHop' (E := fun _ => True) trivial trivial) e8
-    have k9 := fbT (fb_forkBonds rc rest (fun _ => True) fun _ _ => trivial) e9
-    have L := forkLoop_fresh rc lb _ _ _ _ _ _ e5
-    have R := forkBonds_fresh rc rest _ _ _ e9
-    simp only at k4 k5 k6 k7 k8 k9 L R ⊢
-    simp only [bondEntries, List.map_append, List.map_cons]
-    have L' := L.cons (u := g.bo) (v := g.bo + 1) (by omega) (by omega) (by omega)
-    exact (L'.app R fun z h1 h2 => by (try simp only at h1 h2); omega).mono fun z h => by (try simp only at h ⊢); omega
-end
+/-- A copy of a tree without a root fork has none. -/
+theorem LCopy.fork_nil {l l' : Lazy S} (h : LCopy l l') (hf : l.fork = []) : l'.fork = [] := by
+  obtain ⟨_, f, _⟩ := l
+  obtain ⟨_, f', _⟩ := l'
+  simp only [Lazy.fork] at hf ⊢
+  subst hf
+  cases f' with
+  | nil => rfl
+  | cons _ _ => simp [LCopy, FCopy] at h
 
 /-- **`+fork`'s trees**: labels apart (both together), at or above the start; a goal without a root fork
 gives trees without one. -/
@@ -385,33 +258,9 @@ theorem forkL_fresh {nex : NextL S} {rc : Nat} {g g' : Gen Map} {x : NextL S × 
     ((entries x.1.laz).map Prod.fst ++ (entries x.2.laz).map Prod.fst).Nodup ∧
       (∀ y ∈ (entries x.1.laz).map Prod.fst ++ (entries x.2.laz).map Prod.fst, g.bo ≤ y) ∧
       (nex.laz.fork = [] → x.1.laz.fork = [] ∧ x.2.laz.fork = []) := by
-  unfold forkL at e
-  obtain ⟨o0, g1, e1, e⟩ := bind_some e
-  obtain ⟨o1, g2, e2, e⟩ := bind_some e
-  simp only [oo] at e1 e2
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
-  split at e
-  · cases e
-  · obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    have F := forkLoop_fresh rc nex.laz _ _ _ _ _ _ e3
-    refine ⟨F.1, fun y hy => ?_, fun hf => ?_⟩
-    · have := (F.2 y hy).1; simp only at this; omega
-    · rcases hl : nex.laz with ⟨s, fk, bd⟩
-      rw [hl] at e3 hf
-      simp only [Lazy.fork] at hf
-      subst hf
-      rw [forkLoop] at e3
-      obtain ⟨⟨s0, s1⟩, ga, ea, e3⟩ := bind_some e3
-      obtain ⟨⟨f0, f1⟩, gb, eb, e3⟩ := bind_some e3
-      obtain ⟨⟨b0, b1⟩, gc, ec, e3⟩ := bind_some e3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e3
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e3
-      rw [forkForks] at eb
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at eb
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := eb
-      exact ⟨rfl, rfl⟩
+  obtain ⟨-, -, -, O, -⟩ := forkL_spec e
+  have F := O.labs.perm ((llabs_perm x.1.laz).append (llabs_perm x.2.laz))
+  exact ⟨F.1, fun y hy => (F.2 y hy).1, fun hf => ⟨O.cp.1.fork_nil hf, O.cp.2.fork_nil hf⟩⟩
 
 theorem boT_forkL {P : Gen Map → Prop} (nex : NextL S) (rc : Nat) :
     BoT P (forkL nex rc : CM Map (NextL S × NextL S)) (fun x g => LabsLt x.1.laz g.bo ∧ LabsLt x.2.laz g.bo) :=
@@ -435,34 +284,9 @@ theorem boT_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Ma
   intro g x g' _ p e
   have k := (fb_sect (E := fun _ => True) g x g' e).bo
   refine ⟨trivial, k, ?_⟩
-  unfold sect at e
-  split at e
-  · cases e
-  · obtain ⟨o0b, g1, e1, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e1
-    obtain ⟨o1b, g2, e2, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e2
-    obtain ⟨_, g3, e3, e⟩ := bind_some e
-    obtain ⟨_, g4, e4, e⟩ := bind_some e
-    obtain ⟨g5, g5', e5, e⟩ := bind_some e
-    simp only [get] at e5
-    obtain ⟨rfl, rfl⟩ := e5
-    have k3 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e3).bo
-    have k4 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e4).bo
-    simp only [emitted_bo] at k3
-    dsimp only at e
-    have fin : ∀ {g6 : Gen Map}, g4.bo ≤ g6.bo →
-        LabsLt (mk Sure.bunt [((g.bo, nex0.laz), ((g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo, nex1.laz))] []) g6.bo :=
-      fun k6 => labsLt_fork1 (by omega) (by simp only [emitted_bo]; omega)
-        (p.1.mono (by omega)) (p.2.mono (by omega))
-    by_cases hd : g4.drop = true
-    · rw [if_pos hd] at e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin (Nat.le_refl _)
-    · rw [if_neg hd] at e
-      obtain ⟨u, g6, e6, e⟩ := bind_some e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin ((fb_sectThread (E := fun _ => True)) _ _ _ e6).bo
+  have k2 := sect_bo e
+  obtain ⟨rid, rest, rfl, rfl, -⟩ := sect_specF e
+  exact labsLt_fork1 (by omega) (by omega) (p.1.mono (by omega)) (p.2.mono (by omega))
 
 /-- `+copy` of each `by` in turn: the labels kept, the jump above them once one is copied. -/
 theorem boT_copyAll : ∀ (nex : NextL S) (bys : List (Lazy S)),
@@ -893,7 +717,5 @@ theorem jump_not_label_done {env : CallEnv} {sup : Option Nomm} {nm : Nomm} {reg
 #check @runJO_runLC
 #check @jumpOver_done
 #check @jump_not_label_done
-#check @Fresh2.app
-#check @Fresh2.cons
 #check @forkLoop_fresh
 #check @forkL_fresh

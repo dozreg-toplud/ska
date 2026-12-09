@@ -48,31 +48,10 @@ theorem softBond_res {nex nex' : NextL CSet} {region : List Nat} {s s' : GenSf (
     (hp : LInv s.g.re s.g.bo (Lazy.ofSure nex.laz.sure)) (h : softBond nex region s = some (nex', s')) :
     s.g.re ≤ s'.g.re ∧ s.g.bo ≤ s'.g.bo ∧ s'.g.drop = s.g.drop ∧ JmpIn (· < s'.g.re) nex'.th ∧
       LInv s'.g.re s'.g.bo nex'.laz ∧ lregs nex'.laz = lregs (Lazy.ofSure nex.laz.sure) := by
-  unfold softBond at h
-  obtain ⟨l, s1, e1, h⟩ := st_bind h
-  obtain ⟨o, s2, e2, h⟩ := st_bind h
-  obtain ⟨hh, s3, e3, h⟩ := st_bind h
-  obtain ⟨u, s4, e4, h⟩ := st_bind h
-  obtain ⟨g1, f1, rfl⟩ := liftS_some e1
-  obtain ⟨g2, f2, rfl⟩ := liftS_some e2
-  obtain ⟨g3, f3, rfl⟩ := liftS_some e3
-  obtain ⟨g4, f4, rfl⟩ := liftS_some e4
-  obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.1 h
-  have b1 : g1.bo = s.g.bo + 1 := (emit_bo f1).2
-  have ho2 : o = g1.bo := (emit_bo f2).1
-  have b2 : g2.bo = g1.bo + 1 := (emit_bo f2).2
-  have b3 : g3.bo = g2.bo + 1 := (emit_bo f3).2
-  have b4 : g4.bo = g3.bo := setTag_bo f4
-  obtain ⟨r1, d1⟩ := (boUp_emit _).keep _ _ _ f1
-  obtain ⟨r2, d2⟩ := (boUp_emit _).keep _ _ _ f2
-  obtain ⟨r3, d3⟩ := (boUp_emit _).keep _ _ _ f3
-  obtain ⟨r4, d4⟩ := (boUp_setTag _ _).keep _ _ _ f4
-  have hre : s.g.re ≤ g4.re := Nat.le_trans r1 (Nat.le_trans r2 (Nat.le_trans r3 r4))
-  have hbo : s.g.bo ≤ g4.bo := by omega
-  have hb := linv_bound (linv_mono hp hre (show s.g.bo ≤ o by omega))
-  have hi := linv_mono hb.1 (Nat.le_refl _) (show o + 1 ≤ g4.bo by omega)
-  cases e
-  exact ⟨hre, hbo, d4.trans (d3.trans (d2.trans d1)), jmpIn_jmp0 _ _, hi, hb.2⟩
+  obtain ⟨c, -, rfl, rfl⟩ := softBond_inv h
+  have hb := linv_bound (linv_mono hp (Nat.le_refl _) (show s.g.bo ≤ s.g.bo + 1 by omega))
+  exact ⟨Nat.le_refl _, Nat.le_add_right _ _, rfl, jmpIn_jmp0 _ _,
+    linv_mono hb.1 (Nat.le_refl _) (show s.g.bo + 1 + 1 ≤ s.g.bo + 3 by omega), hb.2⟩
 
 /-- **The tail of a direct call in `CMS`** (the last four steps of every branch of `callLS`): from
 a goal `[%next ~ th]` with `GInv` and a need of the call with `LInv`, the counters do not go

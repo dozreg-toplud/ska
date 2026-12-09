@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunSixAll
 import lemmas.Compiler.CompRunSixL
+import lemmas.Compiler.CompRunStInd
 
 /-! # `%6` under `%next` on a run state `M : RunSt` (track K42, 2026-12-05)
 
@@ -11,12 +12,12 @@ by branch, each stated ONCE on `M : RunSt` (`CompRunStSix.lean` has the case und
 The simple branch (`+leap` gave `~`, the need with the bunt sure is `+none-equivalent`):
 * `RunSt.lift_bind`: a lifted step followed by a continuation, at a state;
 * `cr6_s01_step`: `+oo` twice, `+fork-sure`, the goals, `+id` (`cr6S0`, `cr6S1`) as a step of Nock
-  to ANY continuation from `cr6S2` (`cr6s_s01_g` is the instance at a `CM` continuation);
+  to ANY continuation from `cr6S2` (`cr6s_s01_g` is the instance at a `CM` continuation); since track
+  M31 it sits in `CompRunSixNext.lean`, under `cr6s_s01`, its instance at a fork-free goal;
 * `sixRunsM`, `linkM_sixMid`: the two runs in the region of the fork, with `cond` read before each;
 * `sixSectM`, `linkM_sixSect`: `+sect`, then `sixCondM` (`linkM_sixCond`);
-* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0`;
-* `sixNextSimpleCS_eq`: the soft model's `sixNextSimpleCS` is `sixNextSimpleM` at `MS` with the
-  tail `sixTailS`. -/
+* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0` (`sixNextSimpleCS_eq`, the
+  soft model's branch as this at `MS`, moved by track M19 to `CompRunStSixSoft.lean`). -/
 
 namespace Formalization
 namespace Compiler
@@ -36,54 +37,6 @@ theorem RunSt.lift_bind (M : RunSt) {α β : Type} (n : CM (TreapMap mugF) α) (
   cases n (M.g s) <;> rfl
 
 /-! ## The simple branch -/
-
-/-- **The goals of the branches under `%next`, as a step of Nock** (`cr6S0` and `cr6S1`, their
-`%next` branches): `+oo` twice, `+fork-sure` of the goal's sure need at `there.then.goal`, the goals
-`[%next [sur-i ~ ~] ~ o-i]`, `+id` and the region `[region-id region]`, then whatever `cr6S2` gives
-on that subject. -/
-theorem cr6_s01_step (hc : CompIn ctx) (p q r : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat)
-    (x : GenRest) (g : Gen (TreapMap mugF)) (mono sup : Noun)
-    (Kn : Sure CSet → Sure CSet → Gen (TreapMap mugF) → Option Noun)
-    (hK : ∀ s0 s1 g3, forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g)) = some ((s0, s1), g3) →
-      nock (C (listNoun A (g3.id :: region)) (C (C (CGoalL.next (Lazy.ofSure s0) (jmp0 g.bo)).toNoun
-          (CGoalL.next (Lazy.ofSure s1) (jmp0 (g.bo + 1))).toNoun) (C (A 0)
-          (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun (listNoun A region) sup
-            (compCore (idG g3) x ctx))))) cr6S2 = Kn s0 s1 g3) :
-    nock (C (A 0) (crSubj mono (Nomm.n6 p q r).toNoun (CGoalL.next laz th).toNoun
-        (listNoun A region) sup (compCore g x ctx))) cr6S0
-      = (forkSure laz.sure th.there g.bo (g.bo + 1) (ooG (ooG g))).bind fun v => Kn v.1.1 v.1.2 v.2 := by
-  obtain ⟨s, fk, bd⟩ := laz
-  obtain ⟨args, there⟩ := th
-  have hfs := comp_fork_sure hc x (ooG (ooG g)) s there g.bo (g.bo + 1)
-  have hD1 := comp_oo_at
-  have hD2 := fks_at
-  have hD3 := comp_id_at
-  have ho1 := comp_oo' (ctx := ctx) x g
-  have ho2 := comp_oo' (ctx := ctx) x (ooG g)
-  rw [ooG_bo] at ho2
-  rw [next_mkg_noun] at hK ⊢
-  simp only [Lazy.sure] at hK ⊢
-  generalize listN (fk.map forkE) = FK at hK ⊢
-  generalize listN (bd.map bondE) = BD at hK ⊢
-  cases ef : forkSure s there g.bo (g.bo + 1) (ooG (ooG g)) with
-  | none =>
-    rw [ef] at hfs
-    simp only [Option.bind_none, Option.map_none]
-    simp only [crSubj, compCore] at hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs ho1 ho2 ⊢
-    unfold cr6S0 cr6SA0
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs]
-  | some v =>
-    obtain ⟨⟨s0, s1⟩, g3⟩ := v
-    rw [ef] at hfs
-    have hk := hK s0 s1 g3 ef
-    have hi := comp_id' (ctx := ctx) x g3
-    simp only [Option.bind_some, Option.map_some] at hfs ⊢
-    rw [next_jmp0_noun, next_jmp0_noun, Lazy.toNoun_ofSure, Lazy.toNoun_ofSure] at hk
-    simp only [listNoun, lazyNoun, crSubj, compCore] at hk hfs ⊢
-    generalize comp.door = Dr at hD1 hD2 hD3 hfs hk ho1 ho2 hi ⊢
-    unfold cr6S0 cr6SA0 cr6S1 cr6SA1
-    simp [nock_exec, hD1, ho1, ho2, hD2, fks_arm, hfs, hD3, hi, hk]
 
 /-- The two runs of the branches of a `%6` under `%next`, `cond.gen` read before each, then a
 continuation `K` (`+sect` and the rest: it differs between the simple branch and the fork branch). -/
@@ -314,11 +267,6 @@ theorem linkM_sixNextSimple (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = s
     simp only [M.g_up, M.up_up] at key
     exact key
 
-/-- **The simple branch of the soft model is `sixNextSimpleM` at `MS`** with the tail `sixTailS`. -/
-theorem sixNextSimpleCS_eq (cod : Bell → Option Bool) (rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
-    (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
-    sixNextSimpleCS cod rp rq rr p laz th region = sixNextSimpleM MS cod rp rq rr sixTailS p laz th region := rfl
-
 /-! ## The head on the way to `+kerf` or to the fork branch -/
 
 /-- **The head of `%6` when `+leap` gave `~` and the need with the bunt sure is not
@@ -353,12 +301,6 @@ theorem cr6_head_kf (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy C
     simp [nock_exec, hD, lp6_arm, hLp, h7, compK_ne, ne_arm, hn, htk, loob]
 
 /-! ## The `+kerf` branch -/
-
-/-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
-def KerfAt (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) (ctx : Noun) : Prop :=
-  ∀ (x : GenRest) (s : M.σ) (n : NextL CSet), M.pre s x → LAll CrLok n.laz →
-    nock (C kerfBat (C (C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun)) (compCore (M.g s) x ctx))) kerfBat
-      = (kf n s).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun (M.g p.2) (M.out p.2 x))
 
 /-- **The `+kerf` branch** (`cr6K0`, `cr6K1`), on any run state: `+kerf` of the goal, the state put
 back, then `$` again on the goal `[%next (lazy-from-need this+pro) ~ out]`, given the link of that
@@ -456,7 +398,6 @@ end Formalization
 #check @Formalization.Compiler.linkM_sixMid
 #check @Formalization.Compiler.linkM_sixSect
 #check @Formalization.Compiler.linkM_sixNextSimple
-#check @Formalization.Compiler.sixNextSimpleCS_eq
 #print axioms Formalization.Compiler.linkM_sixNextSimple
 #check @Formalization.Compiler.cr6_head_kf
 #check @Formalization.Compiler.linkM_sixKerf

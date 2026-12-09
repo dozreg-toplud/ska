@@ -14,8 +14,8 @@ result (`LazyShutRes`), as the tail `tl` is in `sixM`.
 * `linkM_sixForkMid`: the two runs (`cr6F4` ... `cr6F7`), `sixRunsM`;
 * `sixForkCondM`, `linkM_sixForkCond`: from `+past-fork` on (`cr6F9` ... `cr6F14`);
 * `sixForkSectM`, `linkM_sixForkSect`: `+sect` (`cr6F8`);
-* `sixNextForkM`, **`linkM_sixNextFork`**: the branch from `cr6F0`;
-* `sixNextForkCS_eq`: the soft model's `sixNextForkCS` is `sixNextForkM` at `MS` with `lazyShutS`. -/
+* `sixNextForkM`, **`linkM_sixNextFork`**: the branch from `cr6F0` (`sixNextForkCS_eq`, the soft
+  model's branch as this at `MS`, moved by track M19 to `CompRunStSixSoft.lean`). -/
 
 namespace Formalization
 namespace Compiler
@@ -421,11 +421,6 @@ theorem linkM_sixNextFork (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = som
     simp only [M.g_up, M.up_up] at key
     exact key
 
-/-- **The fork branch of the soft model is `sixNextForkM` at `MS`** with `lazyShutS`. -/
-theorem sixNextForkCS_eq (cod : Bell → Option Bool) (rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
-    (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
-    sixNextForkCS cod rp rq rr p laz th region = sixNextForkM MS cod rp rq rr lazyShutS p laz th region := rfl
-
 end Compiler
 end Formalization
 
@@ -434,5 +429,4 @@ end Formalization
 #check @Formalization.Compiler.linkM_sixForkCond
 #check @Formalization.Compiler.linkM_sixForkSect
 #check @Formalization.Compiler.linkM_sixNextFork
-#check @Formalization.Compiler.sixNextForkCS_eq
 #print axioms Formalization.Compiler.linkM_sixNextFork

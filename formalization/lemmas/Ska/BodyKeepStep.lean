@@ -289,7 +289,7 @@ theorem bk_sectStep {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} (acc
 
 /-- **`BK` has the laws of `+sect`** (`BindSteps`, `SectSteps`, `Ska/ArmWalk.lean`): `bk_sect` is an instance
 of its walk (track M16). -/
-theorem bk_bindSteps : BindSteps (Map := Map) (fun E _ m => BK E m) where
+theorem bk_bindSteps : BindSteps (σ := Comp.Gen Map) (fun E _ m => BK E m) where
   pure := fun a => BK.pure' a
   bind := fun hm hf => BK.bind' hm hf
   fail := BK.fail

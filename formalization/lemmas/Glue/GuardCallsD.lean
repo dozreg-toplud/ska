@@ -1,14 +1,14 @@
 import lemmas.Glue.GuardCallsA
 import lemmas.Ska.RawInvCLFrameCopy
+import lemmas.Ska.ArmWalkPost
 
 /-!
 # The direct call keeps `InvA` (track G, ninth pass)
 
 LEDGER 2.c, toward `GuardMonoC`, over `KPA` (`Glue/GuardCallsA.lean`).
 
-* `kpa_copyNeed`: the old `kp_copyNeed` (`Glue/GuardArms.lean`) ported by
-  script with asserted replacements (`KP` to `KPA`, the continuations take
-  the stage).
+* `kpa_goodSteps` (track M27): `KPA` with a post has the laws of the need loops of `Ska/ArmWalkPost.lean`
+  (`E`: labels `FL` at the base); `kpa_copyNeed` is its instance.
 * `kpa_copyLazyL`, `kpa_mergeForks`, `kpa_mergeBonds`, `kpa_copyL`:
   `+copy` of lazy needs whose labels are `FL`; the `+add-ops` of the
   moves goes to the copy block or to a fork or bond label of the first
@@ -34,33 +34,19 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [Opt.MapKeys Map] [HoonMapKeys Map] {nn : Bool}
 
+/-- **`KPA` has the laws of the need loops with a post** at `G = NoSplit` (`Ska/ArmWalkPost.lean`, track M27): `E`
+is a set of labels `FL` at the base. -/
+theorem kpa_goodSteps : GoodSteps (Map := Map) (fun E _ m R => ∀ K0 b0 r0, (∀ x, E x → FL K0 b0 x) →
+    KPA nn K0 b0 r0 (fun _ _ _ a => R a) m) NoSplit :=
+  ⟨fun _ h _ _ _ _ => KPA.pure' fun _ _ _ _ => h,
+    fun hm hf _ _ _ hE => KPA.bind' (hm _ _ _ hE) fun a _ _ _ X ha => hf a ha _ _ _ fun x hx => (hE x hx).up X,
+    fun _ _ _ _ => KPA.fail, fun _ _ _ _ => KPA.mono KPA.re' fun _ _ _ _ _ => trivial,
+    fun _ h ho _ _ _ hE => KPA.addOps' (guardedBody_of_noSplit h) (hE _ ho), noSplit_nil, noSplit_cons rfl,
+    noSplit_cons rfl, noSplit_cons rfl, noSplit_cons rfl⟩
+
 theorem kpa_copyNeed {K0 : Nat → Nat → Prop} {b0 r0 : Nat} : ∀ (a b : Need) (ops : List Pole), NoSplit ops →
-    KPA nn K0 b0 r0 (fun _ _ _ (x : Need × List Pole) => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole))
-  | Need.none, _, _, h => by rw [copyNeed]; exact KPA.pure' fun _ _ _ _ => h
-  | Need.this _, Need.none, _, h => by rw [copyNeed] <;> first | exact KPA.pure' fun _ _ _ _ => h | nofun
-  | Need.pair _ _, Need.none, _, h => by rw [copyNeed] <;> first | exact KPA.pure' fun _ _ _ _ => h | nofun
-  | Need.both _ _ _, Need.none, _, h => by rw [copyNeed] <;> first | exact KPA.pure' fun _ _ _ _ => h | nofun
-  | Need.this _, Need.this _, _, h => by rw [copyNeed]; exact KPA.pure' fun _ _ _ _ => noSplit_cons rfl h
-  | Need.this _, Need.both _ _ _, _, h => by rw [copyNeed]; exact KPA.pure' fun _ _ _ _ => noSplit_cons rfl h
-  | Need.this _, Need.pair _ _, _, h => by
-    rw [copyNeed]; exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => noSplit_cons rfl h
-  | Need.both _ _ _, Need.this _, _, h => by rw [copyNeed]; exact KPA.pure' fun _ _ _ _ => noSplit_cons rfl h
-  | Need.pair _ _, Need.this _, _, h => by
-    rw [copyNeed]; exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => noSplit_cons rfl h
-  | Need.both _ hl tl, Need.both _ hr tr, _, h => by
-    rw [copyNeed]
-    exact KPA.bind' (kpa_copyNeed hl hr _ (noSplit_cons rfl h)) fun x _ _ _ _ hx =>
-      KPA.bind' (kpa_copyNeed tl tr _ hx) fun y _ _ _ _ hy => KPA.pure' fun _ _ _ _ => hy
-  | Need.both _ hl tl, Need.pair p q, _, h => by
-    rw [copyNeed]
-    exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.bind' (kpa_copyNeed hl p _ (noSplit_cons rfl h)) fun x _ _ _ _ hx =>
-      KPA.bind' (kpa_copyNeed tl q _ hx) fun y _ _ _ _ hy => KPA.pure' fun _ _ _ _ => hy
-  | Need.pair pl ql, Need.pair pr qr, _, h => by
-    rw [copyNeed]
-    exact KPA.bind' (kpa_copyNeed pl pr _ h) fun x _ _ _ _ hx => KPA.bind' (kpa_copyNeed ql qr _ hx) fun y _ _ _ _ hy => KPA.pure' fun _ _ _ _ => hy
-  | Need.pair pl ql, Need.both _ h' t, _, h => by
-    rw [copyNeed]
-    exact KPA.bind' (kpa_copyNeed pl h' _ h) fun x _ _ _ _ hx => KPA.bind' (kpa_copyNeed ql t _ hx) fun y _ _ _ _ hy => KPA.pure' fun _ _ _ _ => hy
+    KPA nn K0 b0 r0 (fun _ _ _ (x : Need × List Pole) => NoSplit x.2) (copyNeed a b ops : CM Map (Need × List Pole)) :=
+  fun a b ops h => gs_copyNeed kpa_goodSteps (E := FL K0 b0) a b ops h K0 b0 r0 fun _ h => h
 
 /-! ## Lazy labels -/
 

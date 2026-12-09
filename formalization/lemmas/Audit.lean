@@ -1002,7 +1002,6 @@ open Formalization
 #print axioms Compiler.cr2_ind
 #print axioms Compiler.cr2_tail
 #print axioms Compiler.cr2_kf
-#print axioms Compiler.comp_run_n2
 #print axioms Compiler.comp_run_n4C
 #print axioms Compiler.comp_run_n3C
 #print axioms Compiler.comp_run_n7C
@@ -1167,17 +1166,10 @@ open Formalization
 #print axioms Compiler.cr6f_lyn
 #print axioms Compiler.cr6f_mid
 #print axioms Compiler.cr6f_head
-#print axioms Compiler.comp_run_n6_f
-#print axioms Compiler.res_n6_f
 #print axioms Compiler.cr6s_head_ne
 #print axioms Compiler.cr6_head_crash
 #print axioms Compiler.cr6s_s01_g
-#print axioms Compiler.comp_run_n6_ne
-#print axioms Compiler.res_n6_ne
-#print axioms Compiler.comp_run_n6_nl
 #print axioms Compiler.res_n6_nl
-#print axioms Compiler.comp_run_n6_l_f
-#print axioms Compiler.comp_run_n6_l_ne
 #print axioms Compiler.comp_run_n6_next
 #print axioms Compiler.res_n6_next
 #print axioms Compiler.comp_run_n6_all

@@ -38,62 +38,22 @@ theorem collapseL_this {laz : Lazy S} {th : Jmp} {d : Nat} {g0 g2 : Gen Map} {a 
     (d0 : g0.drop = false)
     (hn : (th.there :: (entries laz).map Prod.fst).Nodup) :
     th.args = [] ∧ a = some (d, th.there) ∧ WalkOKD (ProxyFor d) (CollP (S := S) (Map := Map) d) g0 g2 (entries laz) := by
-  unfold collapseLazyAtomL at h
-  dsimp only at h
-  by_cases ea : th.args ≠ []
-  · rw [if_pos ea] at h; cases h
-  rw [if_neg ea] at h
-  have ea' : th.args = [] := by simpa using ea
-  rcases laz with ⟨s, fk, bd⟩
-  simp only [sure_mk] at hs hl
-  have hne : noneEquivalentL (mk s fk bd) = false := by
-    simp [noneEquivalentL, hs]
-  rw [if_neg (by simp [hne])] at h
-  obtain ⟨nedS, g1, h1, h⟩ := bind_some h
+  obtain ⟨ea, ⟨ne, -, -⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, -, hW⟩⟩ := collapse_spec h
+  · exact nomatch (noneEq_sure ne).1.symm.trans hs
   have L := sureRequireLook_spec h1
-  have eS : nedS = Need.this d := (L.same hl).trans hs
-  subst eS
-  obtain ⟨k1, hk1⟩ := L.gen
-  have d1 : g1.drop = false := by rw [hk1]; exact d0
-  simp only [sure_mk, fork_mk, bond_mk, bind_apply, pure_apply, Option.bind_some, get_apply, d1,
-    Bool.false_eq_true, if_false] at h
-  obtain ⟨⟨u, gW⟩, hW, hP⟩ := Option.bind_eq_some_iff.mp h
-  simp only [Option.some.injEq, Prod.mk.injEq] at hP
-  obtain ⟨rfl, rfl⟩ := hP
-  refine ⟨ea', rfl, ?_⟩
-  -- the walk: nothing at `th.there`, then the forks and the bonds
-  unfold walkLazy at hW
-  obtain ⟨u1, gA, hA, hr⟩ := bind_some hW
-  obtain ⟨k2, hk2, hgA⟩ := collapseGate_self hl hA
-  have W0 : WalkOKD (ProxyFor d) (CollP (S := S) (Map := Map) d) g0 gA [] := by
-    have := WalkOKD.of_re (P := CollP (S := S) (Map := Map) d) (r := d) g0 k2 (Nat.le_trans L.le hk2)
-    rw [hgA, hk1]; exact this
-  have dA : gA.drop = false := by rw [hgA]; exact d1
-  have ct : ∀ a b c : Gen Map, ProxyFor d a b → ProxyFor d b c → ProxyFor d a c := fun _ _ _ x y => ProxyFor.trans x y
-  have cb : ∀ a b : Gen Map, ProxyFor d a b → ∀ k, k < a.re → HoonMap.get b.cond k = HoonMap.get a.cond k :=
-    fun _ _ x _ hk => ProxyFor.get_lt x hk
-  have hn' := (List.nodup_cons.mp hn).2
-  simp only [entries, List.map_append] at hn' ⊢
-  split at hr
-  · rename_i hfb
-    simp only [Bool.and_eq_true, List.isEmpty_iff] at hfb
-    obtain ⟨rfl, rfl⟩ := hfb
-    have h' : some ((), _) = some ((), gW) := hr
-    cases h'
-    simpa [bondEntries, forkEntries] using W0
-  · obtain ⟨u2, gB, h2, h3⟩ := bind_some hr
-    have WF := walkForks_okD (ProxyFor.refl d) ct cb (collP_mono d) (collapseGate_ok d th.there) fk _ gB h2 dA
-      (List.nodup_append.mp hn').2.1
-    have WB := walkBonds_okD (ProxyFor.refl d) ct cb (collP_mono d) (collapseGate_ok d th.there) bd gB gW h3
-      (WF.drop.trans dA) (List.nodup_append.mp hn').1
-    have W := (W0.trans ct cb (collP_mono d) WF (fun x hx => absurd hx List.not_mem_nil)).trans ct cb
-      (collP_mono d) WB (by
-        intro x hx hm
-        simp only [List.nil_append] at hx
-        exact nodup_disj hn' x hm hx)
-    exact W.congr fun e => by
-      simp only [List.nil_append, List.mem_append]
-      exact Or.comm
+  obtain rfl : nedS = Need.this d := (L.same hl).trans hs
+  obtain ⟨hd, rfl, rfl⟩ := HH
+  subst d
+  obtain ⟨vs, hvs, W⟩ := hW d0
+  obtain ⟨v0, vs, rfl, -, hs0, hperm, hall, hback⟩ := colRecs hvs
+  have h0 : colPut r v0.ned = false := by
+    have L0 := (W.vis v0 List.mem_cons_self).sureOK ({ g0 with re := v0.lo } : Gen Map) rfl
+    rw [hs0] at L0
+    rw [L0.same hl]; simp [colPut]
+  obtain ⟨E1, E2⟩ := colWalk_entries (g0 := g0) W hperm hall hback (List.nodup_cons.mp hn).2 (fun _ _ _ => h0)
+    (fun _ _ => rfl) L.le
+  exact ⟨ea, rfl, W.bo, W.drop, Nat.le_trans L.le W.le, (ProxyFor.of_eq (g := g0) (g' := { g0 with re := k }) L.le rfl).trans W.proxyFor,
+    fun o hno => E1 o hno fun _ => h0, E2⟩
 
 section Run
 variable [HoonMapKeys Map]

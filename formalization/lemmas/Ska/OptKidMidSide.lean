@@ -299,8 +299,14 @@ def RelayInto (bl : Map Blob) (E J : Nat) : Prop :=
 /-- **OPEN (track O50n; aim 2), kind SIMULATION LEMMA: the residuals at the core's sources.**  At a core in use,
 a value source `E` of `J` after (kept) has no JOINED residual (`MidJoined`) and does not reach `J` through a relay,
 a kept `~` source after does not reach `J` through a relay, and the `~` knower before, when a `~` edge is kept after,
-is no relay and has no JOINED residual.  These are the alternatives `mid_core_val` and `mid_core_sig` leave (the
-rest of the knowledge goes over by `mid_src`).  Not executed apart (inside `jgStep`'s guard edges after). -/
+survives the pass when it is a relay (it dominates every kept `~` source after) and has no JOINED residual.  These are
+the alternatives `mid_core_val` and `mid_core_sig` leave (the rest of the knowledge goes over by `mid_src`).  Track
+M17: the knower's clause was `¬ SskByp bl D`, which `mid_core_sig` uses only for the domination after (`mid_dom`);
+track M14 executed it as stated and it was false at a relay knower the pass keeps (476 failures on O50j's loop steps,
+`MidKey` over the unions true there: `0: brn 0 -> 20, 21`, `20: hop [none] -> 30`, ..., `D = 20`, whose jump passes
+an argument, so `+remove-empty-middle` does not bypass it).  Executed narrowed (`scratch-2026-12-09b/track-m17/
+M17.lean`): 0 failures in 2,384 checks on O50j's loop middle steps (the knower's clause: 508 knowers, 476 of them
+relays, every one dominating the kept `~` sources after); the registered corpus has no guard core in use (vacuous). -/
 def MidCoreRes (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
   ∀ K q bq s v J bJ kp r w T, GuardCore bl (ExN bl true cp ge k) cp K q bq s v J bJ kp r w →
     CoreUsed bl bl' cp ge k K J T →
@@ -310,7 +316,9 @@ def MidCoreRes (bl bl' : Map Blob) (cp ge : Bool) (k : Nat) : Prop :=
     (∀ E, EdgeIn bl' J kp E none → ¬ ExU bl' true cp ge E J → ¬ RelayInto bl E J) ∧
     (∀ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) →
       Src bl (ExN bl true cp ge k) true false cp D r w →
-      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) → ¬ SskByp bl D ∧ ¬ MidJoined bl true cp ge k D r w)
+      (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) →
+      (SskByp bl D → ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D E) ∧
+        ¬ MidJoined bl true cp ge k D r w)
 
 /-- **An edge into a join that is not bypassable lifts** (track O50n): an edge `E → J` after that `ex'` keeps, out of
 a block a kept path reaches after, into `J` not `dead`, is the same edge before (the same arguments: `rj_stop`,
@@ -343,17 +351,25 @@ theorem mid_edgeIn_kept (hM : MidBlocks fuel bl bl') {ex ex' : Nat → Nat → P
 
 /-- **OPEN (track O50n; aim 3), kind SIMULATION LEMMA: the residuals of `Src.copy` through the pass.**  At a COPY
 decision at level `m` (its join `J ≠ 0` dominating a block `q` a kept path reaches after, every `~` edge into `J`
-excluded before): `J` is no relay, a source of an edge into `J` kept after does not reach `J` through a relay, and a
-value source kept after has no JOINED residual.  The alternatives `midSrcCopy_of` leaves; narrower than
-`MidSrcCopy`.  Not executed apart (inside O50i's plain transport). -/
+excluded before, a value edge `E0 → J` whose source knows its register `= v`, every kept value edge's source knows
+its register `= v`): `J` is no relay, a source of an edge into `J` kept after does not reach `J` through a relay, and a
+value source kept after has no JOINED residual for `= v`.  The alternatives `midSrcCopy_of` leaves; narrower than
+`MidSrcCopy`.  Track M17: narrowed to the COPY decision (`MidSrcCopy`'s hypotheses, what its only user
+`midSrcCopy_of` has; the JOINED clause at the decision's `v`): track M14 executed the old form (without the decision)
+and it was false on real code (the registered corpus: 779 failures at 62 of 73 middle steps, all at a join with no
+COPY decision).  Executed narrowed (`scratch-2026-12-09b/track-m17/M17.lean`): 0 failures in 2,316 checks on O50j's
+1,817 loop middle steps; the registered corpus has no COPY decision (87 of 87 instances vacuous).  Still false at a
+COPY decision whose join is a relay with a parameter (the control `relayPar`, a map without `RelayLive`). -/
 def MidCopyRes (bl bl' : Map Blob) (cp ge : Bool) (m : Nat) : Prop :=
-  ∀ q s J k bJ, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 → Dom bl J q →
+  ∀ q s v J k E0 u0 bJ, (∃ π, BPath bl' (q :: π) ∧ KeptPath (ExU bl' true cp ge) (q :: π)) → J ≠ 0 → Dom bl J q →
     HoonMap.get bl J = some bJ → bJ.par[k]? = some s → (∀ E, EdgeIn bl J k E none → ExN bl true cp ge m E J) →
+    EdgeIn bl J k E0 (some u0) → Src bl (ExN bl true cp ge m) true false cp E0 u0 v →
+    (∀ E u, EdgeIn bl J k E (some u) → ¬ ExN bl true cp ge m E J → Src bl (ExN bl true cp ge m) true false cp E u v) →
     ¬ SskByp bl J ∧
     (∀ E a, EdgeIn bl' J k E a → ¬ ExU bl' true cp ge E J →
       (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ RelayInto bl E J) ∧
     (∀ E u, EdgeIn bl' J k E (some u) → ¬ ExU bl' true cp ge E J →
-      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ∀ v, ¬ MidJoined bl true cp ge m E u v)
+      (∃ π, BPath bl' (E :: π) ∧ KeptPath (ExU bl' true cp ge) (E :: π)) → ¬ MidJoined bl true cp ge m E u v)
 
 /-- **`MidSrcCopy` from its residuals** (track O50n, aim 3): `Src.copy` goes over at a join that is no relay.  `J`
 dominates `q` after (`mid_dom`; if `J` is dead after, so is `q`); every edge into `J` kept after lifts to one kept
@@ -363,8 +379,8 @@ the value sources, `MidSrcCopy`'s own hypothesis); and the kept path to `q` afte
 theorem midSrcCopy_of (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {cp ge : Bool} (hcp : cp = true) {m : Nat}
     (hkey : MidKey bl bl' (ExN bl true cp ge m) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp))
     (hR : MidCopyRes bl bl' cp ge m) : MidSrcCopy bl bl' cp ge m := by
-  intro q s v J k _ _ bJ hq hJ0 hJq hbJ hpar hnone _ _ _ _ ihall
-  obtain ⟨hJb, hrel, hjn⟩ := hR q s J k bJ hq hJ0 hJq hbJ hpar hnone
+  intro q s v J k E0 u0 bJ hq hJ0 hJq hbJ hpar hnone hE0 hs0 hval _ ihall
+  obtain ⟨hJb, hrel, hjn⟩ := hR q s v J k E0 u0 bJ hq hJ0 hJq hbJ hpar hnone hE0 hs0 hval
   have hJq' : Dom bl' J q := mid_dom hM hJq hJb
   by_cases hdJ : KidAt bl' (ExU bl' true cp ge) true false cp J
   · exact Or.inr (Or.inl (kidAt_dom hdJ (dom_kept hJq')))
@@ -384,7 +400,7 @@ theorem midSrcCopy_of (hM : MidBlocks fuel bl bl') (ha : Acyclic bl') {cp ge : B
     rcases ihall E u h0 hk0 (hkE E _ h hn) with h1 | h1 | h1
     · exact h1
     · exact absurd (exU_kid h1) hn
-    · exact absurd h1 (hjn E u h hn (hkE E _ h hn) v)
+    · exact absurd h1 (hjn E u h hn (hkE E _ h hn))
   obtain ⟨-, hJ⟩ := hM J
   obtain ⟨fJ, -, hbJ'⟩ := hJ bJ hbJ
   obtain ⟨π, hπ, hkπ⟩ := hq
@@ -435,9 +451,10 @@ theorem mid_core_val (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
 
 /-- **The `~` knower of the core goes over** (track O50n, aim 2): when a `~` edge into `J` is kept after, the knower
 `D` before (it dominates every kept `~` source) knows `r = w` after and dominates the kept `~` sources after; or a
-kept `~` source after reaches `J` through a relay; or `D` is a relay, or has the JOINED residual.  Each kept `~`
-source after lifts (`mid_edgeIn_kept`), so `D` dominates it before and after (`mid_dom`); a kept path reaches `D`
-after, so `mid_src` at `D` (a kid after at `D` would kill the kept source). -/
+kept `~` source after reaches `J` through a relay; or `D` is a relay that does not dominate the kept `~` sources
+after (track M17: was any relay), or has the JOINED residual.  Each kept `~` source after lifts (`mid_edgeIn_kept`),
+so `D` dominates it before, and after when `D` is no relay (`mid_dom`); a kept path reaches `D` after, so `mid_src` at
+`D` (a kid after at `D` would kill the kept source). -/
 theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hcp : cp = true) {k : Nat}
     (hkey : ∀ j ≤ k, MidKey bl bl' (ExN bl true cp ge j) (ExU bl' true cp ge)
@@ -453,7 +470,9 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
     Knows bl' (ExU bl' true cp ge) true false cp (fun E => EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J) r w ∨
       (∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J) ∨
       ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
-        Src bl (ExN bl true cp ge k) true false cp D r w ∧ (SskByp bl D ∨ MidJoined bl true cp ge k D r w) := by
+        Src bl (ExN bl true cp ge k) true false cp D r w ∧
+        ((SskByp bl D ∧ ¬ ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D E) ∨
+          MidJoined bl true cp ge k D r w) := by
   obtain ⟨D, hDE, hD⟩ : ∃ D, (∀ E, EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J → Dom bl D E) ∧
       Src bl (ExN bl true cp ge k) true false cp D r w := hsig
   by_cases hr : ∃ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J ∧ RelayInto bl E J
@@ -467,10 +486,10 @@ theorem mid_core_sig (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acycli
       EdgeIn bl J kp E none ∧ ¬ ExN bl true cp ge k E J := fun E h hn =>
     (mid_edgeIn_kept hM (hkey k (Nat.le_refl k)) hJ hdJ (hkE E h hn) h hn).resolve_right
       fun hr' => hr ⟨E, h, hn, hr'⟩
-  by_cases hDb : SskByp bl D
-  · exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inl hDb⟩)
-  have hDom : ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D E :=
-    fun E ⟨h, hn⟩ => mid_dom hM (hDE E (hlift E h hn)) hDb
+  by_cases hDom : ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D E
+  case neg =>
+    exact Or.inr (Or.inr ⟨D, hDE, hD, Or.inl ⟨Classical.byContradiction fun hDb =>
+      hDom fun E ⟨h, hn⟩ => mid_dom hM (hDE E (hlift E h hn)) hDb, hDom⟩⟩)
   obtain ⟨E0, h0, hn0⟩ := hs
   obtain ⟨π, hπ, hkπ⟩ := hkE E0 h0 hn0
   have hDk := keptPath_at hπ hkπ D (hDom E0 ⟨h0, hn0⟩ π hπ)
@@ -507,7 +526,7 @@ theorem midCoreAfter_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acy
   · rcases mid_core_sig hM hA ha hcp hkey hKT hB hC hNA hRS hJb hdJ hsig hs with h1 | ⟨E, h, hn, h1⟩ | ⟨D, hDE, hD, h1 | h1⟩
     · exact h1
     · exact absurd h1 (hr2 E h hn)
-    · exact absurd h1 (hr3 D hDE hD hs).1
+    · exact absurd ((hr3 D hDE hD hs).1 h1.1) h1.2
     · exact absurd h1 (hr3 D hDE hD hs).2
 
 /-- **PROVED from `MidRelayStop` (track O50s, `midGuardRelay_of`; OPEN in tracks O50p-O50r, narrowed), kind SIMULATION
@@ -862,16 +881,23 @@ theorem midCorePass_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) {cp ge : B
 cases are discharged by `midJoinedTest_of` (from `MidGuardTest`, `MidGuardDom`, `MidJoinedRest`), `midGuardTest_of`
 (from `midCoreAfter_of`: `MidCorePass`, `MidCoreRes`; the relay kid by `MidRelayStop`, `midGuardRelay_of`) and the
 named premises.  Hypotheses left (the map of `Compiler.MidKeeps`' key step, report `track-O50s.md`): the kid transport
-at a DIRECT, COPY or bypassable kid (`hopen`), `NoLti`, the arity, test sides without arguments (`TwoNA`), and the
-OPEN `RelayLive` (track O50t: gives `MidRelayStop`, `midRelayStop_of`), `MidSrcByp`, `MidCopyRes`, `MidJoinedRest`,
-`MidGuardDom`, `MidTwinTest`, `MidRelayTest`, `MidCoreSeg` (track O50t: gives `MidCorePass`, `midCorePass_of`),
-`MidCoreRes`. -/
+at a DIRECT or COPY kid or a bypassable ORPHAN (`hopen`), `NoLti`, the arity, test sides without arguments (`TwoNA`),
+and the OPEN `RelayLive` (track O50t: gives `MidRelayStop`, `midRelayStop_of`), `MidSrcByp`, `MidCopyRes`,
+`MidJoinedRest`, `MidGuardDom`, `MidTwinTest`, `MidRelayTest`, `MidCoreSeg` (track O50t: gives `MidCorePass`,
+`midCorePass_of`), `MidCoreRes`.  Track M17 narrowed three of them to their use (track M14 executed them as stated:
+each failed where the proof does not use it, with `MidKey` over the unions true at every failing step): `hopen`'s
+third disjunct asks an ORPHAN (as stated it was false at every kept relay: 7,191 of 7,191 checks on O50j's loop
+steps); `MidCoreRes` asks a relay knower only to survive the pass (dominate the kept `~` sources after);
+`MidCopyRes` takes `MidSrcCopy`'s COPY-decision hypotheses.  The narrowed `hopen` executed (`scratch-2026-12-09b/
+track-m17/M17.lean`): vacuous on O50j's 1,817 loop middle steps (3,422 of 3,422 instances: no DIRECT or COPY kid and
+no bypassable ORPHAN kept-dominates a block on a kept path after), 14 checks (all COPY) and 0 failures on the
+registered corpus's 73 middle steps. -/
 theorem midKey_ExU_of (hM : MidBlocks fuel bl bl') (hA : Acyclic bl) (ha : Acyclic bl') {cp ge : Bool}
     (hcp : cp = true) (hge : ge = true)
     (hopen : ∀ k, MidKey bl bl' (ExN bl true cp ge k) (ExU bl' true cp ge) (KidAt bl' (ExU bl' true cp ge) true false cp) →
       ∀ G K, (∃ π, BPath bl' (G :: π) ∧ KeptPath (ExU bl' true cp ge) (G :: π)) → KeptDom bl (ExN bl true cp ge k) K G →
         (KidDirect bl (ExN bl true cp ge k) true false cp K ∨ KidCopy bl (ExN bl true cp ge k) true false cp K G ∨
-          SskByp bl K) → KidAt bl' (ExU bl' true cp ge) true false cp G)
+          (KidOrphan bl (ExN bl true cp ge k) K ∧ SskByp bl K)) → KidAt bl' (ExU bl' true cp ge) true false cp G)
     (hNA : NoLti bl ∧ Compiler.ArityOK bl)
     (hTw : ∀ X bX j, HoonMap.get bl X = some bX → j ∈ getJmps bX.fin → ∀ s v L, TestSide true s v L bX.fin →
       j.args = [])
