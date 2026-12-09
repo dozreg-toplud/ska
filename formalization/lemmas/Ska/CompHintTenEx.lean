@@ -135,7 +135,7 @@ theorem runLCH_n10_done_next {a : Nat} {v q : Nomm} (env : CallEnv) (sup : Optio
     (runLCH env snd true sup (Nomm.n10 a v q) CGoalL.done region g0 : Option (NextL S × Gen Map)) =
       runLCH env snd true sup (Nomm.n10 a v q) (CGoalL.next (ofSure (lazyReg g0.re)) (jmp0 g0.bo)) region
         ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) := by
-  simp only [runLCH, runLCHG, bind_apply, simpleNextL_done, Option.bind_some]
+  simp only [runLCH, runLCHG, runLCX, bind_apply, simpleNextL_done, Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
 /-- **A `%10` in `SurGBT RegLike`, under `%done`** (`doneG_of_next` over

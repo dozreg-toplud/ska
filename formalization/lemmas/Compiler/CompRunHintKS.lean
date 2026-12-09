@@ -169,7 +169,7 @@ theorem runLCHR_n11s_kept (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mon
     (hst : hintStatic tag = true) (q : Nomm) (body : Noun) (goal : CGoalL CSet) (region : List Nat) :
     (runLCHR env snd mono msup (Nomm.n11s tag q body) goal region : CM (TreapMap mugF) (NextL CSet)) =
       MT.lift (simpleNextL goal) >>= ckFrom MT (runLCHR env snd mono msup) snd q tag body region := by
-  simp only [runLCHR, runLCHG, hst, Bool.not_true, Bool.false_eq_true, if_false, lift_T]
+  simp only [runLCHR, runLCHG, runLCX, hst, Bool.not_true, Bool.false_eq_true, if_false, lift_T]
   refine congrArg (simpleNextL goal >>= ·) (funext fun nex => ?_)
   simp only [ckFrom, ckTail, lift_T]
 

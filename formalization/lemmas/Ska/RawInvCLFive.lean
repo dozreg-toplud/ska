@@ -347,7 +347,7 @@ theorem re_state {g g' : Comp.Gen Map} {r : Nat} (h : (re : CM Map Nat) g = some
 theorem liveRun_n5 (env : CallEnv) (sup : Option Nomm) {p q : Nomm} (hp : PlainN p) (hq : PlainN q)
     (ihp : LR S Map env sup p) (ihq : LR S Map env sup q) : LR S Map env sup (Nomm.n5 p q) := by
   intro K goal region g0 g1 nex hI h
-  simp only [runLC, runLCG] at h
+  simp only [runLC, runLCG, runLCX] at h
   obtain ⟨rp, ga, ha, h⟩ := bind_some h
   obtain ⟨erp, ar, abl, acd, abo, adr⟩ := re_state ha
   obtain ⟨rq, gb, hb, h⟩ := bind_some h

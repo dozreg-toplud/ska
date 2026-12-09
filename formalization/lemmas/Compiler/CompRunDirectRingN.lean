@@ -375,7 +375,7 @@ theorem runLCMR_n2_directN (env : CallEnv) (mono : Bool) (msup : Option Nomm) (p
     (info : Option (Bell × Option Noun)) (goal : CGoalL CSet) (region : List Nat) :
     (runLCMR env mono msup (Nomm.n2 p q info) goal region : CM (TreapMap mugF) (NextL CSet))
       = callLMR env mono (runLCMR env mono msup p) (runLCMR env mono msup q) p q info msup goal region := by
-  simp only [runLCMR, runLCG]
+  simp only [runLCMR, runLCG, runLCX]
 
 /-- **The case `%2` of the run `R` on a direct call at `mono` `|` is `callLR`**, the runs of `p`
 and `q` by `R` (the twin of `CaseDMR`): `runLCMR env false msup` (`caseDNR_runLCMR`), or the hinted

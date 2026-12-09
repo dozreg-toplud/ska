@@ -344,6 +344,18 @@ theorem kern_eq (o : Nat) (laz : Lazy S) :
         walkLazy (kernGate r o) o laz
         pure r) := rfl
 
+/-- **`+kerf` is the hop block at `bo`, then `+kern` from it** (track M51: the split the openers of `kerf` did by
+hand, eight lines each). -/
+theorem kerf_split {laz : Lazy S} {th : Jmp} {g g' : Gen Map} {o sub : Nat} (h : kerf ⟨laz, th⟩ g = some ((o, sub), g')) :
+    ∃ r g4, kern g.bo laz (g.emitted ⟨[], [], Termin.hop th⟩) = some (r, g4) ∧ (g.bo = o ∧ r = sub) ∧ g4 = g' := by
+  unfold kerf at h
+  obtain ⟨o', ge, he, h⟩ := bind_some h
+  rw [emit_apply] at he
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj he)
+  obtain ⟨r, g4, h3, h4⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h4
+  exact ⟨r, g4, h3, h4⟩
+
 /-- What ops do that fill the need of `sur` from `r`. -/
 def KernSemS (sur : Sure S) (r lo : Nat) (A : List Pole) : Prop :=
   ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)

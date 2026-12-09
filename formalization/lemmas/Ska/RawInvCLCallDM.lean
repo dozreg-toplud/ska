@@ -252,7 +252,7 @@ theorem kdm_liveRun_callDM_of (hM : KdmMonoSpec S Map) (env : CallEnv) :
     ∀ sup p q b key, PlainD p → PlainD q → kdlLRLM S Map env sup p → kdlLRLM S Map env sup q →
       kdlLRLM S Map env sup (Nomm.n2 p q (some (b, key))) := by
   intro sup p q b key hp hq ihp ihq K goal region g0 g1 nex hI hG h
-  simp only [runLCM, runLCG, callLM] at h
+  simp only [runLCM, runLCG, runLCX, callLM] at h
   by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
   · obtain ⟨laz, th, rfl, hd⟩ := hd
     simp only [callDM, hd, if_true] at h

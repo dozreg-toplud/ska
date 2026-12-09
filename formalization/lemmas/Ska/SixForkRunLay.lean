@@ -706,7 +706,7 @@ theorem runLC_six_fork (env : CallEnv) (sup : Option Nomm) (c a b : Nomm) {L : L
     (runLC env sup (Nomm.n6 c a b) (CGoalL.next L th) region : CM Map (NextL S)) =
       sixNextForkC env.cod (runLC env sup c) (runLC env sup a) (runLC env sup b) c L th region := by
   obtain ⟨hl, hne, hk⟩ := hF
-  simp only [runLC, runLCG, sixNextLC, hl, hne, hk, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
+  simp only [runLC, runLCG, runLCX, sixNextLC, hl, hne, hk, Bool.not_false, ↓reduceIte, Bool.false_eq_true]
 
 #check @forkL_park
 #check @sixNextForkC_apart

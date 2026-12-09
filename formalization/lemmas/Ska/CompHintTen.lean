@@ -49,7 +49,7 @@ theorem runLCH_n10_next {env : CallEnv} {sup : Option Nomm} {a : Nat} {v q : Nom
       runLCH (S := S) (Map := Map) env snd true sup q (CGoalL.next nexR.laz nexDon'.th) region g5 =
         some (nexRec, g6) ∧
       copyL nexRec nexDon'.laz g6 = some (nex, g1) := by
-  simp only [runLCH, runLCHG] at h
+  simp only [runLCH, runLCHG, runLCX] at h
   obtain ⟨n0, ga, h0, h⟩ := bind_some h
   simp only [simpleNextL, pure_apply, Option.some.injEq, Prod.mk.injEq] at h0
   obtain ⟨rfl, rfl⟩ := h0

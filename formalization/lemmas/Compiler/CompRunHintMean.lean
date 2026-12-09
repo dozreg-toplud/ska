@@ -122,7 +122,7 @@ theorem runLCHR_mean_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msu
     (runLCHR env snd true msup (Nomm.mean p b q body k) goal region : CM (TreapMap mugF) (NextL CSet)) =
       runLCHR env snd true msup (Nomm.n11d Tag.mean p q body) goal region := by
   have hd : hintDynamic Tag.mean = true := by decide
-  simp only [runLCHR, runLCHG, hk, hd, Bool.not_true, Bool.false_eq_true, if_false, if_true]
+  simp only [runLCHR, runLCHG, runLCX, hk, hd, Bool.not_true, Bool.false_eq_true, if_false, if_true]
 
 /-! ## The branch `YES` -/
 
