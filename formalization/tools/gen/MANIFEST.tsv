@@ -5,7 +5,6 @@
 # text replaces the lines between `-- BEGIN gen NAME` and `-- END gen NAME` of TARGET, NAME
 # `GEN:SRC` without the extension, or GEN for the standard output).
 apartsx	python3 tools/gen/apartsx.py	lemmas/Ska/CompLOKSXUnary.lean	
-bakeany	python3 tools/gen/bakeany.py	lemmas/Compiler/CompShapeColBake.lean	
 conscall	python3 tools/gen/conscall.py		-=>lemmas/Ska/CompConsCall.lean
 conscallb	python3 tools/gen/conscallb.py		-=>lemmas/Ska/CompConsCallB.lean
 coercelazy	python3 tools/gen/coercelazy.py		-=>lemmas/Compiler/CompCoerceLazy.lean
