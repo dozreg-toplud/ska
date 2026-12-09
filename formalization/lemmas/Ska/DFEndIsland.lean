@@ -367,24 +367,17 @@ theorem softSese_isl {A A' : Map Blob} {a i1 k0 k1 bj o2 py : Nat} {A0 A1 P : Li
         exact absurd r (hp' _ (by simp [PC]))
       · rw [hsame k hka hkC] at hb'; exact hpl k b' j' hb' hj' r
 
-/-- `+insert-hop`'s whole state (`insertHop_eq` with the other fields). -/
+/-- `+insert-hop`'s whole state (track M58: read off `FkSp.insertHop_eq`). -/
 theorem insertHop_gen {g g' : Comp.Gen Map} {a o1 o2 : Nat} {u : Unit} (hd : g.drop = false)
     (e : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) :
     ∃ b t, HoonMap.get g.blocks a = some b ∧ b.fin = Termin.hop t ∧ b.par = [] ∧
       g' = { g with blocks := (HoonMap.put (HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩) a
         ({ b with body := [], fin := Termin.hop ⟨[], o1⟩ })) } := by
-  unfold insertHop at e
-  simp only [hd, Bool.false_eq_true, if_false] at e
-  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · rename_i t hf
-    split at e
-    · cases e
-    · rename_i hp
-      simp only [Option.some.injEq, Prod.mk.injEq] at e
-      obtain ⟨-, rfl⟩ := e
-      exact ⟨b, t, hb, hf, Decidable.not_not.mp hp, by rw [hd]⟩
-  · cases e
+  obtain ⟨⟨r, b, i, d⟩, T, C, -, h⟩ := FkSp.insertHop_eq e
+  obtain ⟨c, t, hc, hf, hp, hbl⟩ := h hd
+  refine ⟨c, t, hc, hf, hp, ?_⟩
+  obtain ⟨_, _, _, _, _, _, _⟩ := g'
+  dsimp only at r b i d T C hbl; subst r b i d T C hbl; rfl
 
 /-- No virtual op at a label that is no soft head. -/
 theorem vOpsL_nohead [MapKeys Map] {sf : Map SoftCall} {k : Nat}

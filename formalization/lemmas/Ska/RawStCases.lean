@@ -1047,26 +1047,12 @@ theorem post_bombL {goal : CGoalL S} {g0 g g' : Comp.Gen Map} {miss : Option Nat
   exact ⟨O1, oJ_new J1 h1, oLz_ofSure _⟩
 
 theorem medeL_o {th : Jmp} {som : Noun} {laz : Lazy S} {g g' : Comp.Gen Map} {o : Nat}
-    (e : (medeL th som laz : CM Map Nat) g = some (o, g')) : o = g.bo := by
-  unfold medeL at e
-  obtain ⟨o1, g1, e1, e⟩ := bind_some e
-  obtain ⟨g2, g3, e2, e⟩ := bind_some e
-  have ho := (emit_lab e1).1
-  split at e
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ho
-  · obtain ⟨u, g4, e4, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ho
+    (e : (medeL th som laz : CM Map Nat) g = some (o, g')) : o = g.bo :=
+  (medeL_spec e).1
 
 theorem medeLS_o {th : Jmp} {som : Noun} {laz : Lazy S} {s s' : GenSf Map} {o : Nat}
-    (e : (medeLS th som laz : CMS Map Nat) s = some (o, s')) : o = s.g.bo := by
-  unfold medeLS at e
-  obtain ⟨o1, s1, e1, e⟩ := sbind_some e
-  obtain ⟨t, s2, e2, e⟩ := sbind_some e
-  have ho := (emit_lab (liftS_run e1).1).1
-  split at e
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ho
-  · obtain ⟨u, s4, e4, e⟩ := sbind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e); exact ho
+    (e : (medeLS th som laz : CMS Map Nat) s = some (o, s')) : o = s.g.bo :=
+  (medeLS_spec e).1
 
 /-- **`%0`** (`+run`'s text in `runLC`, for both runs). -/
 theorem post_runLC0 {env : CallEnv} {sup : Option Nomm} {ax : Nat} {goal : CGoalL S} {region : List Nat}

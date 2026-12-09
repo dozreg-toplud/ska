@@ -1,5 +1,6 @@
 import lemmas.Ska.CompTopOK
 import lemmas.Ska.CollapseSpec
+import lemmas.Ska.MedeSpec
 
 /-!
 # The blocks of `run` go down
@@ -135,33 +136,6 @@ theorem quiet_sure {sur : Sure S} {ned : Need} {g g' : Gen Map} (h : sureRequire
     Quiet g g' := by
   obtain ⟨k, rfl⟩ := (sureRequireLook_spec h).gen
   exact quiet_reg g k
-
-theorem quiet_crashNeed {o : Nat} {atom : Sum Nat Nat} {ned : Need} {g g' : Gen Map} {u : Unit}
-    (h : crashNeed o atom ned g = some (u, g')) : Quiet g g' := by
-  cases atom with
-  | inr p => exact quiet_addOps h
-  | inl n =>
-    simp only [crashNeed, bind_apply, re_apply, Option.bind_some] at h
-    exact (quiet_re g).trans (quiet_addOps h)
-
-theorem quiet_medeLoop {o : Nat} : ∀ (som : Noun) (ned : Need) (g g' : Gen Map) (u : Unit),
-    medeLoop o som ned g = some (u, g') → Quiet g g'
-  | _, Need.none, g, g', u, h => by
-    simp only [medeLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact Quiet.refl g
-  | _, Need.this r, g, g', u, h => by simp only [medeLoop] at h; exact quiet_addOps h
-  | Noun.atom n, Need.pair p q, g, g', u, h => by simp only [medeLoop] at h; exact quiet_crashNeed h
-  | Noun.cell a b, Need.pair p q, g, g', u, h => by
-    simp only [medeLoop] at h
-    obtain ⟨_, g1, h1, h2⟩ := bind_some h
-    exact (quiet_medeLoop a p g g1 _ h1).trans (quiet_medeLoop b q g1 g' u h2)
-  | Noun.atom n, Need.both r hh t, g, g', u, h => by simp only [medeLoop] at h; exact quiet_crashNeed h
-  | Noun.cell a b, Need.both r hh t, g, g', u, h => by
-    simp only [medeLoop] at h
-    obtain ⟨_, g1, h1, h⟩ := bind_some h
-    obtain ⟨_, g2, h2, h3⟩ := bind_some h
-    exact (quiet_addOps h1).trans ((quiet_medeLoop a hh g1 g2 _ h2).trans (quiet_medeLoop b t g2 g' u h3))
-
 
 /-! ## Fresh blocks and the jump `run` returns -/
 
@@ -446,26 +420,28 @@ theorem into_down {nex : Next S} {axe : Nat} {g g' : Gen Map} {x : Sure S × Sur
   refine ⟨ge.trans q.1, rfl, by simp [q.2, emitted_bo], ?_⟩
   exact (fresh_emitted hd rfl rfl).grow (by simp [jmp0, emitted_bo]) q.1
 
+/-- **The loops of `+mede` are quiet** (`MedeEff`): ops in front of bodies, `bo` and `drop` kept. -/
+theorem MedeEff.quiet {s s' : GenSf Map} {ops : List (Nat × Pole)} {ask : List (Nat × Nat × Need)}
+    (E : MedeEff s s' ops ask) : Quiet s.g s'.g := by
+  refine ⟨⟨Nat.le_of_eq E.bo.symm, E.drop, fun x b _ hb => ?_, fun x b' hb' => Or.inl ?_⟩, E.bo⟩
+  · rw [E.blocks x, hb]; exact ⟨_, rfl, rfl, rfl⟩
+  · rw [E.blocks x] at hb'
+    obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.mp hb'
+    exact ⟨b, hb, rfl, rfl⟩
+
+/-- **`+mede` on a sure need, not dropping, is quiet after its block** (`mede_spec`). -/
+theorem quiet_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Gen Map} {o : Nat}
+    (h : mede th som laz g = some (o, g')) (hd : g.drop = false) : Quiet (g.emitted ⟨[], [], Termin.hop th⟩) g' := by
+  obtain ⟨v, -, -, -, W⟩ := (mede_spec h).2.2 hd
+  exact W.eff.quiet
+
 theorem mede_down {th : Jmp} {som : Noun} {laz : Sure S} {goal : CGoal S} {g g' : Gen Map} {o : Nat}
     (h : mede th som laz g = some (o, g')) (hl : 1 ≤ th.there) (hh : th.there < g.bo)
     (hd : g.drop = false) (h1 : 1 ≤ g.bo) (x : Sure S) : DownR goal g g' ⟨x, jmp0 o⟩ := by
-  simp only [mede] at h
-  obtain ⟨o', g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨g1, g1', h1', h⟩ := bind_some h
-  rw [get_apply] at h1'
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1'
-  obtain ⟨rfl, rfl⟩ := h1'
-  simp only [emitted_drop, hd, Bool.false_eq_true, if_false] at h
-  obtain ⟨ned, g2, h2, h⟩ := bind_some h
-  obtain ⟨_, g3, h3, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  have q := quiet_mede h hd
+  obtain ⟨rfl, -⟩ := mede_plain h hd
   have ge : Grow g (g.emitted ⟨[], [], Termin.hop th⟩) := grow_emit (by
     intro j hj; simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj; subst hj; exact ⟨hl, hh⟩)
-  have q := (quiet_sure h2).trans (quiet_medeLoop _ _ _ _ _ h3)
   refine ⟨ge.trans q.1, h1, by simp [jmp0, q.2, emitted_bo], Or.inl ?_⟩
   exact (fresh_emitted hd rfl rfl).grow (by simp [jmp0, emitted_bo]) q.1
 

@@ -45,27 +45,30 @@ def medeGate (som : Noun) : Nat → Sure S → CM Map Unit := fun o sur => do
   let ned ← sureRequireLook sur
   medeLoop o som ned
 
-theorem medeGate_ok (som : Noun) : GateOK (MedeP (S := S) (Map := Map) som) (medeGate (S := S) (Map := Map) som) := by
-  intro o l g g' h hd
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
+/-- **`MedeP` of the plain loop's ops** after `+sure-require-look` (`medeOps_sem`). -/
+theorem medeP_ops {som : Noun} {sur : Sure S} {g : Gen Map} {k hi o : Nat} {ned : Need}
+    (h1 : sureRequireLook sur g = some (ned, { g with re := k })) (hk : k ≤ hi) :
+    MedeP (S := S) (Map := Map) som g.re hi o sur (medeOps o k som ned) := by
+  intro lib σ O c gul st t regs hdis hlt
   have L := sureRequireLook_spec h1
-  obtain ⟨kk, e1⟩ := L.gen
-  subst e1
-  obtain ⟨A, F, SP⟩ := medeLoop_spec som ned _ _ () h2 hd
-  have kc := (kc_medeLoop o som ned).keep _ _ _ h2
-  refine ⟨F.bo, F.drop, Nat.le_trans L.le F.le, kc, fun o' ho => F.other o' (fun e => ho (by simp [e])),
-    fun e he => ?_⟩
-  simp only [List.mem_singleton] at he; subst he
-  refine ⟨A, fun B fin hb => F.blk B fin hb, fun lib σ O c gul st t regs hdis hlt => ?_⟩
-  have dn := L.dist hdis hlt
-  obtain ⟨S1, S2⟩ := SP lib σ O c gul st t regs dn
-  have fit : ∀ n, Fits ned n ↔ FitsS l.sure n := fun n => (L.fits n).trans Iff.rfl
+  obtain ⟨S1, S2⟩ := medeOps_sem (lib := lib) (O := O) (c := c) (gul := gul) (st := st) (t := t) (o := o) k som ned regs
+    (L.dist hdis hlt)
+  have fit : ∀ n, Fits ned n ↔ FitsS sur n := fun n => (L.fits n).trans Iff.rfl
   refine ⟨fun f => ?_, fun nf => S2 fun f' => nf ((fit som).mp f')⟩
   obtain ⟨R, r1, r2, r3⟩ := S1 ((fit som).mpr f)
   refine ⟨R, r1, holdsS_of_sure L r2, fun r hn hl => r3 r fun hm => ?_⟩
   rcases L.mem r hm with h' | h'
   · exact hn h'
-  · exact hl ⟨h'.1, Nat.lt_of_lt_of_le h'.2 F.le⟩
+  · exact hl ⟨h'.1, Nat.lt_of_lt_of_le h'.2 hk⟩
+
+theorem medeGate_ok (som : Noun) : GateOK (MedeP (S := S) (Map := Map) som) (medeGate (S := S) (Map := Map) som) := by
+  intro o l g g' h hd
+  obtain ⟨k, ned, h1, hre, hdr, hbo, -, -, hc, hb⟩ := medeGate_plain h hd
+  have le : k ≤ g'.re := by rw [hre]; exact medeOut_le _ _ _
+  refine ⟨hbo, hdr, Nat.le_trans (sureRequireLook_spec h1).le le, hc, fun o' ho => ?_, fun e he => ?_⟩
+  · rw [hb, if_neg (fun e => ho (by simp [e]))]; exact map_preOps_nil _
+  simp only [List.mem_singleton] at he; subst he
+  exact ⟨medeOps o k som ned, fun B fin hB => by rw [hb, if_pos rfl, hB]; rfl, medeP_ops h1 le⟩
 
 theorem medeL_eq (th : Jmp) (som : Noun) (laz : Lazy S) :
     (medeL th som laz : CM Map Nat) = (do

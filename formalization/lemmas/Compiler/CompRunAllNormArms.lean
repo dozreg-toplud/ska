@@ -694,18 +694,8 @@ theorem lc_copyAll : ∀ (bys : List (Lazy CSet)) (nex : NextL CSet) (g g' : Gen
 
 theorem cs_forkSure {sur s0 s1 : Sure CSet} {o o0 o1 : Nat} {g g' : Gen (TreapMap mugF)}
     (h : forkSure sur o o0 o1 g = some ((s0, s1), g')) (hc : CleanS sur) : CleanS s0 ∧ CleanS s1 := by
-  unfold forkSure at h
-  obtain ⟨⟨n0, n1⟩, g1, e1, h⟩ := bind_some h
-  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  unfold forkNeed at e1
-  obtain ⟨⟨m0, m1⟩, g2, e2, e1⟩ := bind_some e1
-  obtain ⟨_, g3, _, e1⟩ := bind_some e1
-  obtain ⟨_, g4, _, e1⟩ := bind_some e1
-  obtain ⟨_, g5, _, e1⟩ := bind_some e1
-  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at e1
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e1
-  obtain ⟨-, c0, c1, -⟩ := forkNeedGo_spec sur.ned g g2 m0 m1 e2
+  obtain ⟨n0, n1, e, c0, c1, -⟩ := forkSure_run sur o o0 o1 g
+  rw [e] at h; cases h
   exact ⟨by rw [CleanS, c0.ord]; exact hc, by rw [CleanS, c1.ord]; exact hc⟩
 
 mutual

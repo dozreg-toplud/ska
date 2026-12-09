@@ -829,24 +829,15 @@ theorem forlTestO_bind5 {σ : Type} (lf : ∀ {α : Type}, CM Map α → StateT 
   simp only [forlTestO, bind_assoc, pure_bind, bind_pure]
 
 /-- **`+fork-sure` changes the blocks only at `o0`, `o1` and the label it takes** (track C9k), keeps `cond`
-and takes one label. -/
+and takes one label (track M58: read off `forkSure_run`). -/
 theorem forkSure_frame {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Sure S × Sure S}
     (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
     g'.bo = g.bo + 1 ∧ g'.cond = g.cond ∧
       ∀ x, x ≠ o0 → x ≠ o1 → x ≠ g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x := by
-  unfold forkSure at e
-  obtain ⟨⟨n0, n1⟩, gK, hK, e⟩ := bind_some e
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨-, rfl⟩ := e
-  unfold forkNeed at hK
-  obtain ⟨⟨m0, m1⟩, gN, hN, h⟩ := bind_some hK
-  obtain ⟨⟨kk, rfl⟩, -⟩ := forkNeedGo_spec _ _ _ _ _ hN
-  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply] at h
-  cases hd : g.drop <;>
-    simp only [emir, Gen.emitted, hd, Bool.false_eq_true, if_false, if_true, Option.bind_some,
-      Option.some.injEq, Prod.mk.injEq] at h <;> obtain ⟨-, rfl⟩ := h
-  · exact ⟨rfl, rfl, fun x h0 h1 h2 => by simp [HoonMap.get_put, h0, h1, h2]⟩
-  · exact ⟨rfl, rfl, fun _ _ _ _ => rfl⟩
+  obtain ⟨n0, n1, e', -⟩ := forkSure_run sur o o0 o1 g
+  rw [e'] at e; cases e
+  refine ⟨rfl, rfl, fun x h0 h1 h2 => ?_⟩
+  cases g.drop <;> simp [HoonMap.get_put, h0, h1, h2]
 
 /-- **`forkSureO` keeps what `MeanTie` reads** (track C9k; W28p's `hforkSureK`): from a state whose blocks are
 below `bo` (`LabLt`), the two `oo` take fresh labels and `+fork-sure` puts blocks only there and at the label

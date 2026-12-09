@@ -146,7 +146,6 @@ import lemmas.Compiler.CompRunSixF
 import lemmas.Compiler.CompRunSixAll
 import lemmas.Compiler.CompRunAllSix
 import lemmas.Compiler.CompSccSix
-import lemmas.Compiler.CompRunTagsSix
 import lemmas.Ska.ShapeColCheck
 import lemmas.Compiler.CompShapeColUni
 import lemmas.Compiler.CompShapeColSur
@@ -1105,7 +1104,7 @@ open Formalization
 #print axioms Compiler.runLinkL
 #print axioms Compiler.comp_run_entry_l
 #print axioms Compiler.plainOk_of_indOk
-#print axioms Compiler.up_runLC
+#print axioms Compiler.up_runLCAll
 #print axioms Compiler.past_tags
 #print axioms Compiler.tail_tags
 #print axioms Compiler.tag_all
@@ -1190,7 +1189,6 @@ open Formalization
 #print axioms Compiler.folMade_noAx0
 #print axioms Compiler.cu_gate_scc_one_six_fol
 #print axioms Compiler.up_sixNextLC
-#print axioms Compiler.up_runLC6
 #print axioms SkaModel.Comp.shapeCol_ofSure
 #print axioms Compiler.uno_gate
 #print axioms Compiler.shapeCol_sccSur

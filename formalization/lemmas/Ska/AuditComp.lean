@@ -412,7 +412,6 @@ open Formalization.SkaModel.Comp
 #print axioms runX_okU
 #print axioms WroteIn.trans
 #print axioms wr_splitNeed
-#print axioms wr_medeLoop
 #print axioms wr_mede
 #print axioms wr_forl
 #print axioms wr_copyNeed
@@ -1213,7 +1212,6 @@ open Formalization.SkaModel.Comp
 #print axioms pairGTB_ok
 #print axioms five_doneB
 #print axioms fiveInd_contract
-#print axioms medeLoop_specR
 #print axioms medeGateR_ok
 #print axioms runOKL_n1
 #print axioms lokS_n1
