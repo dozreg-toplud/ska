@@ -1964,6 +1964,28 @@ Hoon), each by an executed count.**
   14 cases equal after erasing `liftS`; the rest would need seven parameters, four of them lambdas); one `lcModX` for
   `lcModC`/`lcModM`/`lcModMH` works by `rfl` but costs +21, reverted.  Live run texts left: `runLCX` (`CM`) and
   `runLCS2` (`CMS`).  `lemmas/` + `tools/` -50.
+- THE DEF-FIRST FAMILY'S `+fork` WALK READS ITS LEAVES OFF `+fork`'S SPEC; THE WALK ITSELF DOES NOT MOVE (track M54,
+  2026-12-09 morning, Opus, M49 rec 4, M22 revisited; `reports-2026-12-09b/track-M54.md`; cb1989d0 5d6b03df 55a63d72).
+  The leaves (`+oo`, `+copy-tag`, `+proxy`, `+fork-sure`, the counters of `+insert-hop`, the kid jumps) and the fresh
+  labels of the returned entries are read off the spec (`FkSp.oo_eq` / `copyTag_eq` / `proxy_eq` / `insertHop_eq`,
+  `fkSureX`, `forkForks_specX` / `forkBonds_specX`); `oo_full`, `copyTag_full`, `mem_forkCons`, `mem_bondCons` deleted;
+  `forkSure_gen` 20 -> 11, `forkL_noA` 11 -> 4, `dAx_noD` 28 -> 19.  NO-GO for the rest: `FI` holds at INTERMEDIATE
+  states of `+fork` (`fi_island` at `g14`, after both loops and `%brz`, before both `+insert-hop`), and the spec states
+  only the ends of whole runs; the per-island content (`DFEndIsland`, `DFEndForkLoop`) is reach and liveness transport,
+  not a projection.  Deslop pilot: the def-first `fork` field costs 0.98 of before (2,440 -> 2,389), floor 0.79 even
+  with every walk line gone; M22's verdict stands.  `DFEndForkLoop` and `RawInvCLKURun` import `ForkSpec` now.
+  `lemmas/` -70.
+- `+fork-need`'S LOOP WALKED ONCE (track M53, 2026-12-09 morning, Opus, M49 recs 1 to 3;
+  `reports-2026-12-09b/track-M53.md`; 560e1863 d53dbe2a).  `forkNeedGo_run` (`Ska/CompForkNeed.lean`, 30 lines, below
+  `ForkSpec`): the run exists, its end state is EXACTLY `{ g with re := g.re + 2 * (flattenNeed ned).length }`, both
+  outputs copy the need (`NCopy`) from fresh registers (`FR`).  Read off it, same statements: `forkNeedGo_spec` 87 ->
+  13, `forkNeedGo_ret` 58 -> 8, `kus_forkNeedGo` 25 -> 11 (a fourth walk of the same four cases), `needGo`,
+  `forkSure_spec`, `forkSure_other`, `forkSure_tk` 26 -> 16; deleted `needGo_re`, `emir_tk`, and `forkSure_out` (a
+  word-for-word copy of `forkSure_other`).  `FR` with `perm4`/`perm6`/`perm10` and `distinct_of_nodup` moved verbatim
+  into `CompForkNeed`.  NOT done, by the stop rule: a totality companion of `+fork`'s spec (the spec assumes the run,
+  has no tags or block kind at the output entries and no fork pairing for them: about 50 saved against about 600);
+  the `fk_` walks as `ForkWalk` instances (the `join` law fails: `D` grows by the need's registers; the count bound is
+  about outputs).  `+fork` census 95 -> 91 rows.  `lemmas/` -181.
 - `+kerf`'S SPLIT READ OFF ONE LEMMA (track M51, 2026-12-09 morning, Opus, one spec of `+kern`;
   `reports-2026-12-09b/track-M51.md`; f3a70f2d).  `kerf_split` (11 lines, `CompWholeKern.lean`) replaces the
   eight-line hand split of `+kerf` at 12 openers (`finishTop_genQ/A/G`, `finishTop_gen`, `indirect_prefix`,
