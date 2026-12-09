@@ -1,4 +1,7 @@
 import lemmas.Compiler.CompRunStInd
+import lemmas.Compiler.CompRunStFive
+import lemmas.Compiler.CompRunStSixSoft
+import lemmas.Compiler.CompRunHint12
 import lemmas.Compiler.CompRunDirectRingN
 import lemmas.Compiler.CompKernSoft
 

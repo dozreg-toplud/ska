@@ -12,8 +12,10 @@ import lemmas.Compiler.CompRunStSixFork
   on a fork-free goal, the fork branch);
 * **`linkM_sixNext`**: the case at the fuel `n + 3` on every `%next` goal with the invariant: the
   link AND `GRes` (`comp_run_n6_next`, `res_n6_next` with the state threaded);
-* at `MS`: `kerfS_at`, `kerfS_res`, `lazyShutS_at`, `lazyShutS_res`, `kerfTestS`, and
-  **`sixNextLCS_eq`**: the soft model's `sixNextLCS` is `sixNextM` at `MS`. -/
+* `resNext_nl`, **`res_sixNextM`** (track M19): the result half of `sixNext_nl` and `linkM_sixNext`,
+  from the results of the parts alone (`res_n6_next` with the state threaded);
+* the instance at `MS` (`kerfS_at`, ..., `sixNextLCS_eq`, `linkS_sixNext`) moved, unchanged, to
+  `CompRunStSixSoft.lean` (track M19). -/
 
 namespace Formalization
 namespace Compiler
@@ -281,12 +283,6 @@ theorem res_sixNextForkM {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGo
 
 /-! ## The case -/
 
-/-- **What `+kerf` returns** for a model `kf` on `M` (`kerf_inv` at `MT`). -/
-def KerfRes (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) : Prop :=
-  ∀ (s s' : M.σ) (n : NextL CSet) (out pro : Nat), kf n s = some ((out, pro), s') →
-    out = (M.g s).bo ∧ (M.g s).re ≤ pro ∧ pro < (M.g s').re ∧ (M.g s).bo < (M.g s').bo ∧
-      (M.g s').drop = (M.g s).drop
-
 /-- **The link of the test of `+kerf`** (`cr6TK`) for a test `tst` that reads the state. -/
 def KerfTestAt (M : RunSt) (tst : Lazy CSet → M.σ → Bool) (ctx : Noun) (p q r : Nomm) : Prop :=
   ∀ (x : GenRest) (s : M.σ) (laz : Lazy CSet) (th : Jmp) (region : List Nat) (mono sup LEP : Noun), M.pre s x →
@@ -486,138 +482,109 @@ theorem linkM_sixNext (H : SixNextH M ctx X Y cd rp rq rr tl tst kf ls p q r reg
 
 end
 
-/-! ## The instance at the soft state `MS` -/
+/-! ## What the case returns, from the results of the parts alone (track M19) -/
 
-/-- **`+kerf` at the noun of ANY model soft map is `kerfS`** (`comp_kerfS`). -/
-theorem kerfS_at (h7 : slot? 7 ctx = some compK) : KerfAt MS kerfS ctx := by
-  intro x gs n hx hl
-  obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
-  have hxe : czSx x gs.soft = x := by unfold czSx; rw [← (show x.soft = softMapNoun gs.soft from hx)]
-  have h := comp_kerfS hc hl' hm x gs n ((walkP_lok0_lall _ _).2 hl)
-  rw [hxe] at h
-  exact h
+section
+variable {M : RunSt} {cd : Bell → Option Bool} {rp rq rr : CGoalL CSet → List Nat → M.M (NextL CSet)}
+  {tl : NextL CSet → Lazy CSet → M.M (NextL CSet)} {tst : Lazy CSet → M.σ → Bool}
+  {kf : NextL CSet → M.M (Nat × Nat)} {ls : Nat → Lazy CSet → M.M (Lazy CSet)} {p q r : Nomm} {region : List Nat}
 
-/-- **What `kerfS` returns.** -/
-theorem kerfS_res : KerfRes MS kerfS := by
-  intro s s' n out pro h
-  change out = s.g.bo ∧ s.g.re ≤ pro ∧ pro < s'.g.re ∧ s.g.bo < s'.g.bo ∧ s'.g.drop = s.g.drop
-  unfold kerfS at h
-  obtain ⟨o, s1, e1, h⟩ := st_bind h
-  obtain ⟨g1, e1', rfl⟩ := liftS_some e1
-  rw [emit_apply] at e1'
-  simp only [Option.some.injEq, Prod.mk.injEq] at e1'
-  obtain ⟨rfl, rfl⟩ := e1'
-  obtain ⟨rk, s2, e2, h⟩ := st_bind h
-  cases st_pure h
-  obtain ⟨er, lr⟩ := kernS_reg e2
-  obtain ⟨-, d2⟩ := (boUpS_kernS _ _).keep _ _ _ e2
-  have b2 := ((boUpS_kernS _ _).le _ _ _ e2).bo
-  simp only [emitted_re, emitted_bo, emitted_drop] at er lr b2 d2
-  exact ⟨rfl, by omega, by omega, by omega, d2⟩
+local notation "SN" => sixNextM M cd rp rq rr tl tst kf ls p q r
 
-/-- **`+lazy-shut` at the noun of ANY model soft map is `lazyShutS`** (`comp_lazy_shutS`). -/
-theorem lazyShutS_at (h7 : slot? 7 ctx = some compK) : LazyShutAt MS lazyShutS ctx := by
-  intro x gs o laz hx hl
-  have hxe : czSx x gs.soft = x := by unfold czSx; rw [← (show x.soft = softMapNoun gs.soft from hx)]
-  have h := comp_lazy_shutS h7 x gs o laz ((walkP_lok0_lall _ _).2 hl)
-  rw [hxe] at h
-  exact h
+/-- **What the case returns where `+leap` gave `~`** (the result half of `sixNext_nl`): the simple
+branch, the `+kerf` branch (then the case again on the goal of the register, `hA`), or the fork
+branch. -/
+theorem resNext_nl (hTr : SixTailRes M tl) (hKr : KerfRes M kf) (hLr : LazyShutRes M ls)
+    (hPr : ∀ goal : CGoalL CSet, ResAt M rp region goal)
+    (hQr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt M rq (rid :: region) goal)
+    (hRr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt M rr (rid :: region) goal)
+    (n : Nat) (laz : Lazy CSet) (th : Jmp) (s : M.σ) (hinv : GInv (M.g s) (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none)
+    (hA : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false → ∀ (pro out : Nat) (s1 : M.σ),
+      GInv (M.g s1) (CGoalL.next (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) →
+      ∀ nex s2, SN n (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region s1 = some (nex, s2) →
+        GRes (M.g s1) (CGoalL.next (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) (M.g s2) nex)
+    (nex : NextL CSet) (s' : M.σ) (h : SN (n + 1) laz th region s = some (nex, s')) :
+    GRes (M.g s) (CGoalL.next laz th) (M.g s') nex := by
+  have hd := ginv_drop hinv
+  cases hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) with
+  | true =>
+    have hm : SN (n + 1) laz th region s = sixNextSimpleM M cd rp rq rr tl p laz th region s := by
+      simp only [sixNextM, hlp, hne, Bool.not_true, Bool.false_eq_true, if_false]
+    rw [hm] at h
+    exact res_sixNextSimpleM (fun yes nuh => hPr _) hTr hQr hRr laz th s s' nex hinv h
+  | false =>
+    cases htk : tst laz s with
+    | true =>
+      have hm : SN (n + 1) laz th region s
+          = (do let (out, pro) ← kf ⟨laz, th⟩
+                SN n (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region : M.M (NextL CSet)) s := by
+        simp only [sixNextM, hlp, hne, Bool.not_false, if_true, htk]
+      rw [hm] at h
+      obtain ⟨⟨out, pro⟩, s1, ek, h⟩ := RunSt.bind_some h
+      obtain ⟨-, hp1, hp2, hb, kd⟩ := hKr s s1 ⟨laz, th⟩ out pro ek
+      have gK : GInv (M.g s1) (CGoalL.next (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) :=
+        ginv_ofSure (fun y hy => absurd hy (HoonSet.mem_empty y))
+          (fun y hy => by simp only [NMem] at hy; omega) trivial (kd.trans hd)
+      obtain ⟨l1, b1, gi1, f1⟩ := hA hne pro out s1 gK nex s' h
+      refine ⟨by omega, by omega, gi1, fun y hy => Or.inl ?_⟩
+      rcases f1 y hy with e | e
+      · omega
+      · change y ∈ lregs (Lazy.ofSure (lazyReg pro : Sure CSet)) at e
+        rw [lregs_reg, List.mem_singleton] at e
+        omega
+    | false =>
+      have hm : SN (n + 1) laz th region s = sixNextForkM M cd rp rq rr ls p laz th region s := by
+        simp only [sixNextM, hlp, hne, Bool.not_false, if_true, htk, Bool.false_eq_true, if_false]
+      rw [hm] at h
+      exact res_sixNextForkM (fun rc o => hPr _) hLr hQr hRr laz th s s' nex hinv h
 
-/-- **What `lazyShutS` returns** (`lazyShut_inv` at a soft map). -/
-theorem lazyShutS_res : LazyShutRes MS lazyShutS := by
-  intro s s' o laz laz' hl h
-  change LInv s.g.re s.g.bo laz at hl
-  change s.g.re ≤ s'.g.re ∧ s.g.bo ≤ s'.g.bo ∧ s'.g.drop = s.g.drop ∧ LInv s'.g.re s'.g.bo laz' ∧
-    ∀ y ∈ lregs laz', y ∈ lregs laz ∨ s.g.re ≤ y
-  unfold lazyShutS withSoft at h
-  cases eb : Lazy.lazyBig (Lazy.softLess s.isSoft laz)
-  · simp only [eb, Bool.not_false, if_true] at h
-    cases st_pure h
-    exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, hl, fun y hy => Or.inl hy⟩
-  · simp only [eb, Bool.not_true, Bool.false_eq_true, if_false] at h
-    obtain ⟨rk, s3, e3, e4⟩ := st_bind h
-    cases st_pure e4
-    obtain ⟨er, lr⟩ := kernS_reg e3
-    obtain ⟨-, d3⟩ := (boUpS_kernS _ _).keep _ _ _ e3
-    have b3 := ((boUpS_kernS _ _).le _ _ _ e3).bo
-    refine ⟨by omega, b3, d3, linv_reg (by omega), fun y hy => Or.inr ?_⟩
-    change y ∈ lregs (Lazy.ofSure (lazyReg rk : Sure CSet)) at hy
-    rw [lregs_reg, List.mem_singleton] at hy
-    omega
+/-- **What the case `%6` of `+run` under `%next` returns, on any run state**, at the fuel `n + 3`,
+on every `%next` goal with the invariant, from the results of the parts alone (the result half of
+`linkM_sixNext`; `res_n6_next` with the state threaded). -/
+theorem res_sixNextM (hTr : SixTailRes M tl) (hKr : KerfRes M kf) (hLr : LazyShutRes M ls)
+    (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) (hPr : ∀ goal : CGoalL CSet, ResAt M rp region goal)
+    (hQr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt M rq (rid :: region) goal)
+    (hRr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt M rr (rid :: region) goal)
+    (n : Nat) (laz : Lazy CSet) (th : Jmp) (s : M.σ) (hinv : GInv (M.g s) (CGoalL.next laz th))
+    (nex : NextL CSet) (s' : M.σ) (h : SN (n + 3) laz th region s = some (nex, s')) :
+    GRes (M.g s) (CGoalL.next laz th) (M.g s') nex := by
+  have hA : ∀ (m pro out : Nat) (s1 : M.σ),
+      GInv (M.g s1) (CGoalL.next (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) →
+      ∀ nex s2, SN (m + 1) (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region s1 = some (nex, s2) →
+        GRes (M.g s1) (CGoalL.next (Lazy.ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) (M.g s2) nex :=
+    fun m pro out s1 hi => resNext_nl hTr hKr hLr hPr hQr hRr m _ _ s1 hi (by simp [leap, Lazy.ofSure])
+      (fun hne => by
+        rw [show Lazy.noneEquivalentL (Lazy.mk Sure.bunt
+          (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).fork
+          (Lazy.ofSure (⟨Need.this pro, HoonSet.empty⟩ : Sure CSet)).bond) = true from noneEquivalentL_bunt] at hne
+        cases hne)
+  have hB : ∀ (m : Nat) (laz' : Lazy CSet) (s1 : M.σ), GInv (M.g s1) (CGoalL.next laz' th) →
+      leap laz' q r = some Option.none → ∀ nex s2, SN (m + 2) laz' th region s1 = some (nex, s2) →
+        GRes (M.g s1) (CGoalL.next laz' th) (M.g s2) nex :=
+    fun m laz' s1 hi hlp => resNext_nl hTr hKr hLr hPr hQr hRr (m + 1) laz' th s1 hi hlp (fun _ => hA m)
+  cases hlp : leap laz q r with
+  | none =>
+    have hm : SN (n + 3) laz th region s = Option.none := by simp only [sixNextM, hlp]
+    rw [hm] at h
+    cases h
+  | some l =>
+    cases l with
+    | none => exact hB (n + 1) laz s hinv hlp nex s' h
+    | some v =>
+      obtain ⟨rest, bys⟩ := v
+      have hli := leapInv hinv.1 hq hr
+      have hi := ginv_rest hinv hli hlp
+      have h2 := leapTwice_noAx0 (laz := laz) hq hr rest bys hlp
+      have hm : SN (n + 3) laz th region s
+          = (do let nex ← SN (n + 2) rest th region
+                M.lift (copyAll nex bys) : M.M (NextL CSet)) s := by
+        simp only [sixNextM, hlp]
+      rw [hm] at h
+      obtain ⟨n1, s1, e1, e2⟩ := RunSt.bind_some h
+      exact (chain_l hli hlp (hB n rest s hi h2 n1 s1 e1)).2 nex _ (RunSt.lift_some e2)
 
-/-- The test of `+kerf` in the soft model: it reads `soft.gen` of the state. -/
-noncomputable def kerfTestS (snd : Nomm → NeedOrd → Bool) (q r : Nomm) (laz : Lazy CSet) (gs : GenSf (TreapMap mugF)) : Bool :=
-  (whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess gs.isSoft laz) ||
-    softFork gs.isSoft (unsoundQR snd q r) laz
-
-/-- **The test of `+kerf` at the noun of ANY model soft map is `kerfTestS`** (`cr6tkS`), where
-`+sound` on the two branches is `snd`. -/
-theorem kerfTestS_at (h7 : slot? 7 ctx = some compK) (snd : Nomm → NeedOrd → Bool) (p q r : Nomm)
-    (hq : SoundAt ctx snd q) (hr : SoundAt ctx snd r) : KerfTestAt MS (kerfTestS snd q r) ctx p q r := by
-  intro x gs laz th region mono sup LEP hx
-  have hxe : czSx x gs.soft = x := by unfold czSx; rw [← (show x.soft = softMapNoun gs.soft from hx)]
-  have h := cr6tkS h7 snd p q r hq hr laz th region x gs mono sup LEP
-  rw [hxe] at h
-  exact h
-
-/-- **The case `%6` under `%next` of the soft model is `sixNextM` at `MS`**, with the tail
-`sixTailS`, the test `kerfTestS`, `kerfS` and `lazyShutS`. -/
-theorem sixNextLCS_eq (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
-    (rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)) (p q r : Nomm) :
-    ∀ (fuel : Nat) (laz : Lazy CSet) (th : Jmp) (region : List Nat),
-      sixNextLCS cod snd rp rq rr p q r fuel laz th region
-        = sixNextM MS cod rp rq rr sixTailS (kerfTestS snd q r) kerfS lazyShutS p q r fuel laz th region := by
-  intro fuel
-  induction fuel with
-  | zero => intro laz th region; rfl
-  | succ n ih =>
-    intro laz th region
-    simp only [sixNextLCS, sixNextM, ih, sixNextSimpleCS_eq, sixNextForkCS_eq]
-    cases leap laz q r with
-    | none => rfl
-    | some l =>
-      cases l with
-      | some v => rfl
-      | none =>
-        dsimp only
-        split
-        · funext gs
-          simp only [withSoft, kerfTestS]
-          by_cases hT : ((whole q && whole r) || thisOnly laz || Lazy.lazyBig (Lazy.softLess gs.isSoft laz) ||
-              softFork gs.isSoft (unsoundQR snd q r) laz) = true
-          · simp only [hT, if_true]
-          · simp only [hT, Bool.false_eq_true, if_false]
-        · rfl
-
-/-- **The case `%6` of `runLCS2` under `%next`, at a soft map**: the link and `GRes` on every
-`%next` goal with the invariant, from the links and results of the three parts (the test at every
-goal in the region of the case, the branches at every goal in the regions `rid :: region`),
-`+sound` on the two branches (`SoundAt`: the test of `+kerf` runs `+soft-fork`), no `%10` at axis
-`0` in the branches (`+leap`) and `+past-fork` over the test.  This is `linkM_sixNext` at `MS`, the
-statement the case `%6` of the soft class calls at the flag `false`. -/
-theorem linkS_sixNext (hYk : YOkM MS X Y) (h7 : slot? 7 ctx = some compK) (env : CallEnv)
-    (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm) (region : List Nat)
-    (hpn : PastForkAt ctx env.cod p) (hsq : SoundAt ctx snd q) (hsr : SoundAt ctx snd r)
-    (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
-    (hP : ∀ (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
-      LinkM MS (fun _ => runLCS2 env snd sup p) ctx X Y p goal region s')
-    (hPr : ∀ goal : CGoalL CSet, ResAt MS (runLCS2 env snd sup p) region goal)
-    (hQ : ∀ (rid : Nat) (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
-      LinkM MS (fun _ => runLCS2 env snd sup q) ctx X Y q goal (rid :: region) s')
-    (hQr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt MS (runLCS2 env snd sup q) (rid :: region) goal)
-    (hR : ∀ (rid : Nat) (goal : CGoalL CSet) (s' : MS.σ), GInv (MS.g s') goal →
-      LinkM MS (fun _ => runLCS2 env snd sup r) ctx X Y r goal (rid :: region) s')
-    (hRr : ∀ (rid : Nat) (goal : CGoalL CSet), ResAt MS (runLCS2 env snd sup r) (rid :: region) goal)
-    (laz : Lazy CSet) (th : Jmp) (gs : GenSf (TreapMap mugF)) (hinv : GInv gs.g (CGoalL.next laz th)) :
-    SixNextOk MS ctx X Y p q r laz th region gs
-      (runLCS2 env snd sup (Nomm.n6 p q r) (CGoalL.next laz th) region gs) := by
-  have e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd sup (Nomm.n6 p q r) (CGoalL.next laz th) region
-      = sixNextM MS env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) sixTailS
-          (kerfTestS snd q r) kerfS lazyShutS p q r 3 laz th region := by
-    rw [← sixNextLCS_eq]; simp only [runLCS2]
-  rw [e]
-  exact linkM_sixNext ⟨hYk, h7, linkS_sixTail h7, sixTailS_res, kerfTestS_at h7 snd p q r hsq hsr, kerfS_at h7,
-    kerfS_res, lazyShutS_at h7, lazyShutS_res, hpn, hq, hr, hP, hPr, hQ, hQr, hR, hRr⟩ 0 laz th gs hinv
+end
 
 end Compiler
 end Formalization
@@ -626,13 +593,6 @@ end Formalization
 #check @Formalization.Compiler.res_sixNextForkM
 #check @Formalization.Compiler.sixNext_nl
 #check @Formalization.Compiler.linkM_sixNext
-#check @Formalization.Compiler.kerfS_at
-#check @Formalization.Compiler.kerfS_res
-#check @Formalization.Compiler.lazyShutS_at
-#check @Formalization.Compiler.lazyShutS_res
-#check @Formalization.Compiler.kerfTestS_at
-#check @Formalization.Compiler.sixNextLCS_eq
 #print axioms Formalization.Compiler.linkM_sixNext
-#print axioms Formalization.Compiler.sixNextLCS_eq
-#check @Formalization.Compiler.linkS_sixNext
-#print axioms Formalization.Compiler.linkS_sixNext
+#check @Formalization.Compiler.res_sixNextM
+#print axioms Formalization.Compiler.res_sixNextM

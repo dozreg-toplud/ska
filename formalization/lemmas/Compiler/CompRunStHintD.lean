@@ -1,6 +1,6 @@
 import lemmas.Compiler.CompRunHintD
 import lemmas.Compiler.CompRunHintMeanP
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunStSixSoft
 
 /-! # Hints on a run state, from their parts (track K43): the dropped cell-tag hint, the constant `%mean`
 

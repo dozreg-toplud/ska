@@ -6,13 +6,13 @@ import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunStCons
 import lemmas.Ska.SoftRunRes
 import lemmas.Compiler.CompSofValue
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunStSixSoft
 import lemmas.Compiler.CompRunStFive
 import lemmas.Compiler.CompRunStUnary
-import lemmas.Compiler.CompRunStSixAll
 import lemmas.Compiler.CompRunSoftMean
 import lemmas.Compiler.CompRunStHintD
 import lemmas.Compiler.CompRunStInd
+import lemmas.Compiler.CompRunHint12
 
 /-! # THE TABLE (track K14, 2026-12-04): every case of the pill's n-ary `+run` against its link to `runLCS2`
 

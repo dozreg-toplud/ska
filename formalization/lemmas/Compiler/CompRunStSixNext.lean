@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompRunStSix
 import lemmas.Compiler.CompRunSixAll
 import lemmas.Compiler.CompRunSixL
+import lemmas.Compiler.CompRunStInd
 
 /-! # `%6` under `%next` on a run state `M : RunSt` (track K42, 2026-12-05)
 
@@ -14,9 +15,8 @@ The simple branch (`+leap` gave `~`, the need with the bunt sure is `+none-equiv
   to ANY continuation from `cr6S2` (`cr6s_s01_g` is the instance at a `CM` continuation);
 * `sixRunsM`, `linkM_sixMid`: the two runs in the region of the fork, with `cond` read before each;
 * `sixSectM`, `linkM_sixSect`: `+sect`, then `sixCondM` (`linkM_sixCond`);
-* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0`;
-* `sixNextSimpleCS_eq`: the soft model's `sixNextSimpleCS` is `sixNextSimpleM` at `MS` with the
-  tail `sixTailS`. -/
+* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0` (`sixNextSimpleCS_eq`, the
+  soft model's branch as this at `MS`, moved by track M19 to `CompRunStSixSoft.lean`). -/
 
 namespace Formalization
 namespace Compiler
@@ -314,11 +314,6 @@ theorem linkM_sixNextSimple (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = s
     simp only [M.g_up, M.up_up] at key
     exact key
 
-/-- **The simple branch of the soft model is `sixNextSimpleM` at `MS`** with the tail `sixTailS`. -/
-theorem sixNextSimpleCS_eq (cod : Bell → Option Bool) (rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
-    (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
-    sixNextSimpleCS cod rp rq rr p laz th region = sixNextSimpleM MS cod rp rq rr sixTailS p laz th region := rfl
-
 /-! ## The head on the way to `+kerf` or to the fork branch -/
 
 /-- **The head of `%6` when `+leap` gave `~` and the need with the bunt sure is not
@@ -353,12 +348,6 @@ theorem cr6_head_kf (h7 : slot? 7 ctx = some compK) (p q r : Nomm) (laz : Lazy C
     simp [nock_exec, hD, lp6_arm, hLp, h7, compK_ne, ne_arm, hn, htk, loob]
 
 /-! ## The `+kerf` branch -/
-
-/-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
-def KerfAt (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) (ctx : Noun) : Prop :=
-  ∀ (x : GenRest) (s : M.σ) (n : NextL CSet), M.pre s x → LAll CrLok n.laz →
-    nock (C kerfBat (C (C (A 0x7478656e) (C n.laz.toNoun n.th.toNoun)) (compCore (M.g s) x ctx))) kerfBat
-      = (kf n s).map fun p => C (C (A p.1.1) (A p.1.2)) (genNoun (M.g p.2) (M.out p.2 x))
 
 /-- **The `+kerf` branch** (`cr6K0`, `cr6K1`), on any run state: `+kerf` of the goal, the state put
 back, then `$` again on the goal `[%next (lazy-from-need this+pro) ~ out]`, given the link of that
@@ -456,7 +445,6 @@ end Formalization
 #check @Formalization.Compiler.linkM_sixMid
 #check @Formalization.Compiler.linkM_sixSect
 #check @Formalization.Compiler.linkM_sixNextSimple
-#check @Formalization.Compiler.sixNextSimpleCS_eq
 #print axioms Formalization.Compiler.linkM_sixNextSimple
 #check @Formalization.Compiler.cr6_head_kf
 #check @Formalization.Compiler.linkM_sixKerf
