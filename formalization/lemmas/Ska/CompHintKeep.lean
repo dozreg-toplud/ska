@@ -144,12 +144,13 @@ theorem hk_emitted_ne {g : Gen Map} (b : Blob) {k : Nat} (hk : k ≠ g.bo) :
     HoonMap.get (g.emitted b).blocks k = HoonMap.get g.blocks k := by
   simp only [Gen.emitted]; cases g.drop <;> simp [HoonMap.get_put, hk]
 
-/-- **A quiet block in front of a run's result** (the prologue `[hsp tag f]
-hop th`): the result's jump becomes the new block, nothing else changes. -/
-theorem RunOKGB.quietFront {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
-    (R : RunOKGB lib N P f goal g0 g1 nex) {p : Pole} (hp : QuietP p) (hta : nex.th.args = [])
+/-- **`RunOKGB.quietFront` at either trace** (`RunOKGBQ every`): its text, the
+agreement carried through `AtTr`.  `RunOKGB.quietFront` and
+`RunOKGBT.quietFront` are its instances. -/
+theorem RunOKGBQ.quietFront {every : Bool} {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
+    (R : RunOKGBQ every lib N P f goal g0 g1 nex) {p : Pole} (hp : QuietP p) (hta : nex.th.args = [])
     (d1 : g1.drop = false) (u1 : UpBelow g1) :
-    RunOKGB lib N P f goal g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) ⟨nex.laz, jmp0 g1.bo⟩ := by
+    RunOKGBQ every lib N P f goal g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) ⟨nex.laz, jmp0 g1.bo⟩ := by
   have hb := hk_emitted_self d1 (⟨[], [p], Termin.hop nex.th⟩ : Blob)
   have lt1 : ∀ e ∈ entries nex.laz, e.1 < g1.bo := fun e he => (R.labs e he).2.1
   have agr : ∀ {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
@@ -175,23 +176,31 @@ theorem RunOKGB.quietFront {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
       rw [hk_emitted_ne _ (Nat.ne_of_lt (lt1 e he))]; exact (R.labs e he).2.2⟩,
     R.nodup, R.nec, R.ncond, R.econd, ?_, ?_⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    have A := fun st' => agr O c gul st' t cf ned s0 s (ag st')
+    have A := fun st' => agr O c gul st' t cf ned s0 s (ag st').at
     exact goalSemCM_of_goJ (goJ_quiet hp (A st).2 st regs t)
-      (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => (A st').1) hned regs hh hn)
+      (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' => (ag st').map fun t' a => (agr O c gul st' t' cf ned s0 s a).1) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    have A := fun st' => agr O c gul st' t cf ned s0 s (ag st')
+    have A := fun st' => agr O c gul st' t cf ned s0 s (ag st').at
     rw [goJ_quiet hp (A st).2 st regs t] at hres
-    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => (A st').1)
+    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' => (ag st').map fun t' a => (agr O c gul st' t' cf ned s0 s a).1)
       hned regs hh hn res hres
     exact ⟨r, hm, goalSemCM_of_goJ (goJ_quiet hp (A st).2 st regs t) G⟩
 
-/-- **A quiet block between a run and its goal's jump** (the epilogue
-`[hse tag f] hop th`): a run under `%next sur` to the new block is a run
-under `%next sur th`. -/
-theorem RunOKGB.quietGoal {sur : Sure S} {th : Jmp} {g g' : Gen Map} {nex : NextL S} {p : Pole} (hp : QuietP p)
+/-- **A quiet block in front of a run's result** (the prologue `[hsp tag f]
+hop th`): the result's jump becomes the new block, nothing else changes. -/
+theorem RunOKGB.quietFront {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
+    (R : RunOKGB lib N P f goal g0 g1 nex) {p : Pole} (hp : QuietP p) (hta : nex.th.args = [])
+    (d1 : g1.drop = false) (u1 : UpBelow g1) :
+    RunOKGB lib N P f goal g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) ⟨nex.laz, jmp0 g1.bo⟩ :=
+  RunOKGBQ.quietFront R hp hta d1 u1
+
+/-- **`RunOKGB.quietGoal` at either trace** (`RunOKGBQ every`): its text, the
+agreement carried through `AtTr`.  `RunOKGB.quietGoal` and
+`RunOKGBT.quietGoal` are its instances. -/
+theorem RunOKGBQ.quietGoal {every : Bool} {sur : Sure S} {th : Jmp} {g g' : Gen Map} {nex : NextL S} {p : Pole} (hp : QuietP p)
     (hu : UpBelow g) (d : g.drop = false) (h1 : 1 ≤ th.there) (h2 : th.there < g.bo) (hta : th.args = [])
-    (R : RunOKGB lib N P f (CGoal.next sur (jmp0 g.bo)) (g.emitted ⟨[], [p], Termin.hop th⟩) g' nex) :
-    RunOKGB lib N P f (CGoal.next sur th) g g' nex := by
+    (R : RunOKGBQ every lib N P f (CGoal.next sur (jmp0 g.bo)) (g.emitted ⟨[], [p], Termin.hop th⟩) g' nex) :
+    RunOKGBQ every lib N P f (CGoal.next sur th) g g' nex := by
   have hb' : HoonMap.get g'.blocks g.bo = some ⟨[], [p], Termin.hop th⟩ := by
     rw [R.ext.2.2.2 g.bo (by simp only [Gen.emitted]; omega)]; exact hk_emitted_self d _
   have nlab : ∀ e ∈ entries nex.laz, g.bo < e.1 := fun e he => by
@@ -220,14 +229,23 @@ theorem RunOKGB.quietGoal {sur : Sure S} {th : Jmp} {g g' : Gen Map} {nex : Next
       rw [e]
       exact Or.inl ⟨_, hb', rfl, rfl⟩
   · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact goalSemCM_next_hop (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st)) st' regs' t)
+    exact goalSemCM_next_hop (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st).at) st' regs' t)
       (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-        (fun st' => agp O c gul st' t cf ned s0 s (ag st')) hned regs hh hn)
+        (fun st' => (ag st').map fun t' a => agp O c gul st' t' cf ned s0 s a) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' => agp O c gul st' t cf ned s0 s (ag st')) hned regs hh hn res hres
+      (fun st' => (ag st').map fun t' a => agp O c gul st' t' cf ned s0 s a) hned regs hh hn res hres
     exact ⟨r, hm, goalSemCM_next_hop
-      (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st)) st' regs' t) G⟩
+      (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st).at) st' regs' t) G⟩
+
+/-- **A quiet block between a run and its goal's jump** (the epilogue
+`[hse tag f] hop th`): a run under `%next sur` to the new block is a run
+under `%next sur th`. -/
+theorem RunOKGB.quietGoal {sur : Sure S} {th : Jmp} {g g' : Gen Map} {nex : NextL S} {p : Pole} (hp : QuietP p)
+    (hu : UpBelow g) (d : g.drop = false) (h1 : 1 ≤ th.there) (h2 : th.there < g.bo) (hta : th.args = [])
+    (R : RunOKGB lib N P f (CGoal.next sur (jmp0 g.bo)) (g.emitted ⟨[], [p], Termin.hop th⟩) g' nex) :
+    RunOKGB lib N P f (CGoal.next sur th) g g' nex :=
+  RunOKGBQ.quietGoal hp hu d h1 h2 hta R
 
 end Blocks
 

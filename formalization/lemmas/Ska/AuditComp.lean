@@ -707,6 +707,7 @@ open Formalization.SkaModel.Comp
 #print axioms kernLoop_lt
 #print axioms kernLoop_ren
 #print axioms kernP_mono
+#print axioms WalkOKD.mono
 #print axioms kernGate_ok
 #print axioms walkLazy_okDI
 #print axioms kern_spec
@@ -1069,8 +1070,10 @@ open Formalization.SkaModel.Comp
 #print axioms runOKLB_seven
 #print axioms AgreeUB.toU
 #print axioms RunOKGC.toB
+#print axioms runOKGBQ_sevenL
 #print axioms runOKGB_sevenL
-#print axioms finishTop_genB
+#print axioms finishTop_genQ
+#print axioms contractGBQ
 #print axioms finishLUC_contractGB
 #print axioms holdsN_atom_mem
 #print axioms runOKLB_n4
@@ -1132,6 +1135,7 @@ open Formalization.SkaModel.Comp
 #print axioms CallTree.kind
 #print axioms lokS_callTree
 #print axioms RunOKLB.toGB
+#print axioms runOKGBQ_of_next
 #print axioms runOKGB_of_next
 #print axioms runOKGB_done
 #print axioms runLC_done_next
@@ -1174,6 +1178,7 @@ open Formalization.SkaModel.Comp
 #print axioms jNewLS_indirectF
 #print axioms lokS_sevenF
 #print axioms jNewLSF_seven
+#print axioms unaryGBQ_ok
 #print axioms unaryGB_ok
 #print axioms four_doneB
 #print axioms lokS_doneFMd
@@ -1268,6 +1273,7 @@ open Formalization.SkaModel.Comp
 #print axioms finishLUC_contractGBW
 #print axioms finishLUC_contractSixDW
 #print axioms runLC_six_done_apartW
+#print axioms six_doneQ
 #print axioms six_doneGBW
 #print axioms pickTree_noEnt
 #print axioms pickD_of_pickTree

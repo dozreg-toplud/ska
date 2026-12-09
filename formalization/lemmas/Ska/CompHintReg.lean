@@ -9,7 +9,7 @@ import lemmas.Ska.CompHintSpot
   `(o, L) :: entries L` (`entries_bound1`), and the relation reads an entry
   through its label and its sure need only, so no congruence with `+past`'s
   shape is needed.
-* `runOKGBT_of_next`, `runOKGBT_done`: the texts of `runOKGB_of_next`,
+* `runOKGBT_of_next`, `runOKGBT_done`: `runOKGBQ_of_next` and the text of
   `runOKGB_done` (`CompCallTreeTop.lean`) for `RunOKGBT`.
 -/
 
@@ -164,7 +164,7 @@ theorem RunOKGBT.bound {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {s
 /-- **`runOKGB_of_next` for `RunOKGBT`**: a run for `%done` or `%pick` that
 begins with the block `bk` of `+simple-next` at `bo`, the rest a run under
 `%next (lazy-from-reg re)` into it meeting `RunOKGB`, meets `RunOKGB` for
-the goal.  The text of `runOKGC_of_next`, with `AgreeUB` for `AgreeU`. -/
+the goal: `runOKGBQ_of_next` (`CompCallTreeTop.lean`). -/
 theorem runOKGBT_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} {goal : CGoal S} (hg : NotNext goal)
     {g0 g' : Gen Map} {nex : NextL S} {bk : Blob} (hu : UpBelow g0) (hcb : CondBelow g0)
     (hjb : JumpsBelow bk.fin g0.bo) (hpar : bk.par = [])
@@ -177,75 +177,8 @@ theorem runOKGBT_of_next {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun} 
       GoalSemCM lib O c gul Inv ν K st regs t tm je goal r)
     (R : RunOKGBT lib N P f (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo))
       ({ g0 with re := g0.re + 1 }.emitted bk) g' nex) :
-    RunOKGBT lib N P f goal g0 g' nex := by
-  have l1 := R.ext.1
-  have l2 := R.ext.2.1
-  simp only [Gen.emitted] at l1 l2
-  have E0 : Ext g0 ({ g0 with re := g0.re + 1 }.emitted bk) := (ext_re _).trans (ext_emit _ _)
-  have G0 : GrowU g0 ({ g0 with re := g0.re + 1 }.emitted bk) :=
-    ((grow_re g0).trans (grow_emit (g := { g0 with re := g0.re + 1 }) hjb)).toU hu
-  have C0 : CondFresh g0 ({ g0 with re := g0.re + 1 }.emitted bk) :=
-    condFresh_of_eq (by simp [Gen.emitted]) rfl
-  have gm : ∀ r, ¬ GMem goal r := notNext_gmem hg
-  have gl : ∀ r, GMem (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo)) r → r = g0.re := fun r h => h
-  have bad : ∀ tm r, BadC (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo)) tm r → BadC goal tm r :=
-    fun tm r h => by
-      rcases h with e | ⟨p, _, hp⟩
-      · exact Or.inl e
-      · exact absurd (fitsS_lazyReg g0.re p) hp
-  have nlab : ∀ e ∈ entries nex.laz, g0.bo < e.1 := fun e he => by
-    have := (R.labs e he).1; simp only [Gen.emitted] at this; omega
-  -- the program's block at `bo` and the parts of `AgreeU`
-  have blk : ∀ (cf : Map (Nat × List Nat)) (c : Straight Map) (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ)
-      (t : Trace) (ned : Need) (s0 s : Noun), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g'.cond k) →
-      AgreeUB lib O c gul st t cf ned g0 g' nex.laz s0 s → HoonMap.get c.blocks g0.bo = some bk := by
-    intro cf c σ O gul st t ned s0 s hcf ag
-    have c0 : HoonMap.get cf g0.re = Option.none := by
-      rw [hcf _ (by omega), R.cfr.get_lt (by simp [Gen.emitted])]
-      exact condBelow_none hcb (Nat.le_refl _)
-    rw [ag.1 _ (Nat.le_refl _) (by omega) (fun hm => by
-      obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
-      have := nlab e he; omega), hb]
-    simp only [Option.map_some, hbc cf c0]
-  have agp : ∀ (cf : Map (Nat × List Nat)) (c : Straight Map) (σ : Type) (O : Oracle σ) (gul : Noun) (st : σ)
-      (t : Trace) (ned : Need) (s0 s : Noun), AgreeUB lib O c gul st t cf ned g0 g' nex.laz s0 s →
-      AgreeUB lib O c gul st t cf ned ({ g0 with re := g0.re + 1 }.emitted bk) g' nex.laz s0 s :=
-    fun cf c σ O gul st t ned s0 s ag =>
-      ⟨fun o h0' h1 hn => ag.1 o (by simp only [Gen.emitted] at h0'; omega) h1 hn, ag.2⟩
-  have hK : ∀ (ned : Need), (∀ x, NMem ned x → g'.re ≤ x) → ∀ x,
-      ((x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) →
-      ((x < ({ g0 with re := g0.re + 1 }.emitted bk).re ∨ NMem ned x) ∧
-        ¬ GMem (CGoal.next (lazyReg g0.re : Sure S) (jmp0 g0.bo)) x) := fun ned hned x hx => by
-    simp only [Gen.emitted]
-    rcases hx.1 with e | e
-    · exact ⟨Or.inl (by omega), fun h => by have := gl x h; omega⟩
-    · exact ⟨Or.inr e, fun h => by have := gl x h; have := hned x e; omega⟩
-  refine ⟨E0.trans R.ext, G0.trans R.grow, C0.trans R.cfr, R.lo, R.hi, ?_, fun r hr => ?_, R.dist,
-    fun e he => ⟨(R.eregs e he).1, fun r hr => ⟨Or.inr ?_, ((R.eregs e he).2 r hr).2⟩⟩,
-    fun e he => ⟨by have := nlab e he; omega, (R.labs e he).2⟩, R.nodup,
-    fun s hs hf => ⟨fun gul n tm r hm => bad tm r ((R.nec s hs hf).1 gul n tm r hm), fun gul tm => by
-      obtain ⟨r, hm, hb'⟩ := (R.nec s hs hf).2 gul tm
-      exact ⟨r, hm, bad tm r hb'⟩⟩, R.ncond, R.econd, ?_, ?_⟩
-  · rcases R.ent with fr | e
-    · exact Or.inl fr
-    · simp only [GoalJ] at e
-      rw [e]
-      exact Or.inl ⟨bk, hb, hpar, rfl⟩
-  · rcases R.regs r hr with e | ⟨a, b⟩
-    · have := gl r e; subst this; exact Or.inr ⟨Nat.le_refl _, by omega⟩
-    · simp only [Gen.emitted] at a; exact Or.inr ⟨by omega, b⟩
-  · rcases ((R.eregs e he).2 r hr).1 with a | a
-    · have := gl r a; omega
-    · simp only [Gen.emitted] at a; omega
-  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact hconv c σ O gul Inv ν _ _ st regs t tm nex.th r (hK ned hned) htr (blk cf c σ O gul st t ned s0 s hcf (ag st t))
-      (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-        (fun st' t' => agp cf c σ O gul st' t' ned s0 s (ag st' t')) hned regs hh hn)
-  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => agp cf c σ O gul st' t' ned s0 s (ag st' t')) hned regs hh hn res hres
-    exact ⟨r, hm, hconv c σ O gul Inv ν _ _ st regs t tm nex.th r (hK ned hned) htr
-      (blk cf c σ O gul st t ned s0 s hcf (ag st t)) G⟩
+    RunOKGBT lib N P f goal g0 g' nex :=
+  runOKGBQ_of_next hg hu hcb hjb hpar hb hbc hconv R
 
 /-- **`RunOKGBT` under `%done`** from the block `[don re]` and the run
 under `%next (lazy-from-reg re)` into it. -/
@@ -317,7 +250,7 @@ end Reg
 
 /-! ## `[4 p]` over a member of `RegGBT` -/
 
-/-- (The text of `unaryGB_ok`, `CompFourTop.lean`, for `RunOKGBT`.) -/
+/-- (`unaryGBQ_ok`, `CompFourTop.lean`, for `RunOKGBT`.) -/
 theorem unaryGBT_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb) {goal : CGoal S}
     {g0 g' g1 : Gen Map} {a o : Nat} {nexp : NextL S}
     (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond) (ha : g0.re ≤ a ∧ a < g'.re)
@@ -329,94 +262,8 @@ theorem unaryGBT_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M
       (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
       Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some x →
       GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal (incTone tm (Tone.zero x))) :
-    RunOKGBT lib N P f goal g0 g1 nexp := by
-  have l1 := hp.ext.1
-  have b1 := hp.ext.2.1
-  have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next (lazyReg a : Sure S) (jmp0 o)) tm r → r = Tone.two tm :=
-    fun hb => by
-      rcases hb with e | ⟨q, _, hq⟩
-      · exact e
-      · exact absurd (fitsS_lazyReg a q) hq
-  -- the shared conversion of the operand's `GoalSemCM`
-  have conv : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
-      ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
-        (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm →
-      (∀ (st' : σ) (t' : Trace), AgreeUB lib O c gul st' t' cf ned g0 g1 nexp.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
-      ∀ regs (rb : Tone),
-      GoalSemCM lib O c gul Inv ν (fun x => (x < g'.re ∨ NMem ned x) ∧ ¬ GMem (CGoal.next (lazyReg a : Sure S) (jmp0 o)) x)
-        st regs t tm nexp.th (CGoal.next (lazyReg a : Sure S) (jmp0 o)) rb →
-      GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm nexp.th goal
-        (incTone tm rb) := by
-    intro cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb G
-    have hcf0 : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k := fun k hk =>
-      (hcf k (Nat.lt_of_lt_of_le hk l1)).trans ((hp.cfr.get_lt hk).trans (by rw [hcnd]))
-    have agQ : Agree c g0 g' := fun o' h0 h1 => by
-      rw [(ag st t).1 o' h0 (Nat.lt_of_lt_of_le h1 b1) (fun hm => ?_)]
-      · rw [hp.ext.2.2.2 o' h1]; exact hfix cf hcf0 o' h0 h1
-      · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
-        have := (hp.labs e he).1; omega
-    cases rb with
-    | zero x =>
-      obtain ⟨st', R, hI', hle, hR, hk, e1⟩ := G.1 (fitsS_lazyReg a x)
-      have hR' : SkaModel.read a R = some x := hR
-      have H := hblk c agQ σ Inv ν O gul st' R t tm x hI' (frames_mono hle htr) hR'
-      refine goalSemCM_step hle (fun r hr => hk r ⟨?_, ?_⟩) e1 goal _
-        (goalSemCM_monoK (fun r hr => ?_) goal _ H)
-      · rcases hr.1 with h | h
-        · exact Or.inl (by omega)
-        · exact Or.inr h
-      · intro ea
-        have ea' : r = a := ea
-        subst ea'
-        rcases hr.1 with h | h
-        · omega
-        · have := hned _ h; omega
-      · refine ⟨?_, hr.2⟩
-        rcases hr.1 with h | h
-        · exact Or.inl h
-        · have := hned r h; exact Or.inr (by omega)
-    | one q =>
-      exact goalSemCM_of_returnsC goal _ (fun _ e => by cases e)
-        (returnsC_of_goalSemCM _ (Tone.one q) (fun _ e => by cases e) G)
-    | two tr =>
-      exact goalSemCM_of_returnsC goal _ (fun _ e => by cases e)
-        (returnsC_of_goalSemCM _ (Tone.two tr) (fun _ e => by cases e) G)
-  have agP : ∀ (cf : Map (Nat × List Nat)) (c : Straight Map) (ned : Need) (σ : Type) (O : Oracle σ) (gul : Noun)
-      (st : σ) (t : Trace) (s0 s : Noun), AgreeUB lib O c gul st t cf ned g0 g1 nexp.laz s0 s →
-      AgreeUB lib O c gul st t cf ned g' g1 nexp.laz s0 s :=
-    fun cf c ned σ O gul st t s0 s ag => ⟨fun o' h0 h1 hnl => ag.1 o' (Nat.le_trans hpre.2.1 h0) h1 hnl, ag.2⟩
-  refine ⟨hpre.trans hp.ext, hgr.trans hp.grow, (condFresh_of_eq hpre.1 hcnd).trans hp.cfr, hp.lo, hp.hi, ?_,
-    fun r hr => ?_, hp.dist, fun e he => ⟨(hp.eregs e he).1, fun r hr => ⟨Or.inr ?_, ((hp.eregs e he).2 r hr).2⟩⟩,
-    fun e he => ⟨by have := (hp.labs e he).1; have := hpre.2.1; omega, (hp.labs e he).2⟩, hp.nodup,
-    fun s hs hf => ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩, hp.ncond, hp.econd, ?_, ?_⟩
-  · rcases hp.ent with fr | e
-    · exact Or.inl fr
-    · simp only [GoalJ] at e
-      rw [e]; exact Or.inl (hfr.growU ho hp.grow)
-  · rcases hp.regs r hr with h | h
-    · have h' : r = a := h
-      subst h'; exact Or.inr ⟨ha.1, by omega⟩
-    · exact Or.inr ⟨by have := hpre.1; omega, h.2⟩
-  · rcases ((hp.eregs e he).2 r hr).1 with h | h
-    · have h' : r = a := h
-      subst h'; exact ha.1
-    · have := hpre.1; omega
-  · obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
-    rw [bad ((hp.nec s hs hf).1 gul n' tm rb hb)]
-    exact Or.inl rfl
-  · obtain ⟨rb, hmb, hbad⟩ := (hp.nec s hs hf).2 gul tm
-    refine ⟨_, M.bwd hs hmb, ?_⟩
-    rw [bad hbad]
-    exact Or.inl rfl
-  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
-    exact conv cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb
-      (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' t' => agP cf c ned σ O gul st' t' s0 s (ag st' t')) hned regs hh hn)
-  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => agP cf c ned σ O gul st' t' s0 s (ag st' t')) hned regs hh hn res hres
-    exact ⟨_, M.bwd hs hmb, conv cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb G⟩
+    RunOKGBT lib N P f goal g0 g1 nexp :=
+  unaryGBQ_ok M hpre hgr hcnd ha ho hfr hp hfix hblk
 
 section Four
 variable {snd : Nomm → NeedOrd → Bool}

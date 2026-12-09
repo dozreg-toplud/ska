@@ -359,7 +359,7 @@ print('wrote lemmas/Ska/CompNaryTopDN.lean', len(NT.splitlines()), 'lines')
 # * For the n-ary entry (`finishLFC`, `runLC env`): `SixDW` and `six_doneGBW`
 #   with `WalkEqB` (the walk in the order of `+coerce-lazy`,
 #   CompNaryTopSixW.lean) in place of `WalkEq`, and the clause that the
-#   jump is no lazy entry (`DoneOK.nent`), with its proof
+#   jump is no lazy entry (`DoneOK.nent`), which `six_doneQ` gives
 #   (lemmas/Ska/CompNaryTopSixN.lean).
 SIXFILES = ('CompSixLSDone', 'CompSixLSWrap')
 SIXM = {'PickD': 'PickDM', 'SixDW': 'SixDWM', 'runLC_six_done_apartW': 'runLCM_six_done_apartW',
@@ -397,18 +397,6 @@ MT = (head(['lemmas.Ska.CompNaryTopSixW', 'lemmas.Ska.CompDirectMEq'], 'The `%6`
 open('lemmas/Ska/CompNaryTopSixM.lean', 'w').write(MT)
 print('wrote lemmas/Ska/CompNaryTopSixM.lean', len(MT.splitlines()), 'lines')
 
-NENT = '''  · -- the jump at no entry
-    intro hm
-    obtain ⟨e, he, he1⟩ := List.mem_map.mp hm
-    simp only [jmp0] at he1
-    rcases (memE e).mp he with h | rfl | h | rfl | h
-    · have := lc e h; omega
-    · simp only at he1; omega
-    · have := la e h; omega
-    · simp only at he1; omega
-    · have := lb e h; omega
-  · -- grow
-'''
 SIXN = {  # (old, new, count) on the source text
     'SixDW': [('`SixD` read on the unwrapped need', '`SixD` read on the unwrapped need for the n-ary top', 1),
               ('walked alike, that meets `RunOKGB`.', 'walked alike in the order of `+coerce-lazy` (`WalkEqB`), whose jump\nis no lazy entry, that meets `RunOKGB`.', 1),
@@ -416,10 +404,11 @@ SIXN = {  # (old, new, count) on the source text
                'WalkEqB (Map := Map) nex.laz nexU.laz ∧\n      nexU.th.there ∉ (entries nexU.laz).map Prod.fst ∧', 1)],
     'six_doneGBW': [('obtain ⟨⟨x1U, h1th, W1, Rb⟩, sb⟩', 'obtain ⟨⟨x1U, h1th, W1, -, Rb⟩, sb⟩', 1),
                     ('obtain ⟨⟨x0U, h0th, W0, Ra⟩, sa⟩', 'obtain ⟨⟨x0U, h0th, W0, -, Ra⟩, sa⟩', 1),
-                    ('jmp0 g3.bo⟩, rfl, ?_, E04, ?_,', 'jmp0 g3.bo⟩, rfl, ?_, ?_, E04, ?_,', 1),
+                    ('obtain ⟨rfl, hn, -, R⟩ := six_doneQ', 'obtain ⟨rfl, hn, hj, R⟩ := six_doneQ', 1),
+                    ('refine ⟨⟨_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n',
+                     'refine ⟨⟨_, ?_, ?_, ?_, R⟩, by omega⟩\n  · rfl\n  rotate_left\n  · exact hj\n', 1),
                     ('refine walkEq_six _', 'refine walkEqB_six _', 1),
-                    ('walkLazy_wrap hf', 'walkLazyB_wrap hf', 2),
-                    ('  · -- grow\n', NENT, 1)],
+                    ('walkLazy_wrap hf', 'walkLazyB_wrap hf', 2)],
 }
 SIXN_REN = {'SixDW': 'SixDWN', 'six_doneGBW': 'six_doneGBWN'}
 ntexts6 = []

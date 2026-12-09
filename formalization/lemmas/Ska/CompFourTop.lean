@@ -36,24 +36,21 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 local macro "romega" : tactic =>
   `(tactic| first | omega | (simp only [emitted_re, emitted_bo] at *; omega) | (dsimp only at *; omega))
 
-/-- **`unaryGC_ok` for `RunOKGB`** (the text of `unaryGC_ok`, with
-`AgreeUB` for `AgreeU`).  A unary case whose operand may call: the operand's `RunOKGB` under
-`%next (lazy-from-reg a) (jmp0 o)` and the blocks before it give `RunOKGB`
-of the whole for the goal, the formula's `+mink` the increment of the
-operand's (`MinkC4`), the block at `o` turning the operand's product `x`
-held at `a` into `GoalSemCM` of `incTone tm (zero x)` (`hblk`). -/
-theorem unaryGB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb) {goal : CGoal S}
+/-- **`unaryGB_ok` at either trace** (`RunOKGBQ every`): its text, the operand's
+agreement carried through `AtTr`.  `unaryGB_ok` and `unaryGBT_ok` are its
+instances. -/
+theorem unaryGBQ_ok {every : Bool} {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb) {goal : CGoal S}
     {g0 g' g1 : Gen Map} {a o : Nat} {nexp : NextL S}
     (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond) (ha : g0.re ≤ a ∧ a < g'.re)
     (ho : o < g'.bo) (hfr : Fresh g' (jmp0 o))
-    (hp : RunOKGB (Map := Map) lib N P fb (CGoal.next (lazyReg a) (jmp0 o)) g' g1 nexp)
+    (hp : RunOKGBQ (Map := Map) every lib N P fb (CGoal.next (lazyReg a) (jmp0 o)) g' g1 nexp)
     (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
       ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
     (hblk : ∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
       (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
       Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some x →
       GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal (incTone tm (Tone.zero x))) :
-    RunOKGB lib N P f goal g0 g1 nexp := by
+    RunOKGBQ every lib N P f goal g0 g1 nexp := by
   have l1 := hp.ext.1
   have b1 := hp.ext.2.1
   have bad : ∀ {tm : Trace} {r : Tone}, BadC (CGoal.next (lazyReg a : Sure S) (jmp0 o)) tm r → r = Tone.two tm :=
@@ -65,7 +62,7 @@ theorem unaryGB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M 
   have conv : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k) →
       ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
         (st : σ) (t tm : Trace) (s0 s : Noun), Inv st → Forall2 (FrameRel lib (ν st)) t tm →
-      (∀ st' : σ, AgreeUB lib O c gul st' t cf ned g0 g1 nexp.laz s0 s) → (∀ x, NMem ned x → g1.re ≤ x) →
+      (∀ st' : σ, AtTr every (fun t' => AgreeUB lib O c gul st' t' cf ned g0 g1 nexp.laz s0 s) t) → (∀ x, NMem ned x → g1.re ≤ x) →
       ∀ regs (rb : Tone),
       GoalSemCM lib O c gul Inv ν (fun x => (x < g'.re ∨ NMem ned x) ∧ ¬ GMem (CGoal.next (lazyReg a : Sure S) (jmp0 o)) x)
         st regs t tm nexp.th (CGoal.next (lazyReg a : Sure S) (jmp0 o)) rb →
@@ -75,7 +72,7 @@ theorem unaryGB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M 
     have hcf0 : ∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k := fun k hk =>
       (hcf k (Nat.lt_of_lt_of_le hk l1)).trans ((hp.cfr.get_lt hk).trans (by rw [hcnd]))
     have agQ : Agree c g0 g' := fun o' h0 h1 => by
-      rw [(ag st).1 o' h0 (Nat.lt_of_lt_of_le h1 b1) (fun hm => ?_)]
+      rw [(ag st).at.1 o' h0 (Nat.lt_of_lt_of_le h1 b1) (fun hm => ?_)]
       · rw [hp.ext.2.2.2 o' h1]; exact hfix cf hcf0 o' h0 h1
       · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hm
         have := (hp.labs e he).1; omega
@@ -136,11 +133,31 @@ theorem unaryGB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M 
     obtain ⟨n', hn', rb, hb, rfl⟩ := M.fwd hs hm
     exact conv cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb
       (hp.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn') st t tm s0 s rb hI htr hs hb
-        (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn)
+        (fun st' => (ag st').map fun t' a => agP cf c ned σ O gul st' t' s0 s a) hned regs hh hn)
   · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
     obtain ⟨rb, hmb, G⟩ := hp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' => agP cf c ned σ O gul st' t s0 s (ag st')) hned regs hh hn res hres
+      (fun st' => (ag st').map fun t' a => agP cf c ned σ O gul st' t' s0 s a) hned regs hh hn res hres
     exact ⟨_, M.bwd hs hmb, conv cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb G⟩
+
+/-- **`unaryGC_ok` for `RunOKGB`** (the text of `unaryGC_ok`, with
+`AgreeUB` for `AgreeU`).  A unary case whose operand may call: the operand's `RunOKGB` under
+`%next (lazy-from-reg a) (jmp0 o)` and the blocks before it give `RunOKGB`
+of the whole for the goal, the formula's `+mink` the increment of the
+operand's (`MinkC4`), the block at `o` turning the operand's product `x`
+held at `a` into `GoalSemCM` of `incTone tm (zero x)` (`hblk`). -/
+theorem unaryGB_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} (M : MinkC4 lib P f fb) {goal : CGoal S}
+    {g0 g' g1 : Gen Map} {a o : Nat} {nexp : NextL S}
+    (hpre : Ext g0 g') (hgr : GrowU g0 g') (hcnd : g'.cond = g0.cond) (ha : g0.re ≤ a ∧ a < g'.re)
+    (ho : o < g'.bo) (hfr : Fresh g' (jmp0 o))
+    (hp : RunOKGB (Map := Map) lib N P fb (CGoal.next (lazyReg a) (jmp0 o)) g' g1 nexp)
+    (hfix : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g'.re → HoonMap.get cf k = HoonMap.get g0.cond k) →
+      ∀ k, g0.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k)
+    (hblk : ∀ (c : Straight Map), Agree c g0 g' → ∀ (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ)
+      (gul : Noun) (st : σ) (regs : Map (Option Noun)) (t tm : Trace) (x : Noun), Inv st →
+      Forall2 (FrameRel lib (ν st)) t tm → SkaModel.read a regs = some x →
+      GoalSemCM lib O c gul Inv ν (Keep g0 g' goal) st regs t tm (jmp0 o) goal (incTone tm (Tone.zero x))) :
+    RunOKGB lib N P f goal g0 g1 nexp :=
+  unaryGBQ_ok M hpre hgr hcnd ha ho hfr hp hfix hblk
 
 /-- **The steps of `[4 p]` under `%done` or `%pick` before the operand's run**
 (shared by `four_doneB` and `cm2_done_n4`; the goals of `SixGoal`): the
