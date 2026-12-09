@@ -134,14 +134,7 @@ theorem copyL_bondFront {th : Jmp} {o' : Nat} {R second : Lazy S} {g g' : Gen Ma
       jmp0 g.bo⟩ ∧
       g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop th⟩).blocks k := by
-  unfold copyL at h
-  obtain ⟨oc, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨laz, gf, hc, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, hc, rfl⟩ := copyL_open h
   rw [copyLazyL_apart g.bo Sure.bunt [] [(o', R)] second (fun e he => by cases he)
     (fun e he e' he' => by rw [List.mem_singleton] at he; subst he; exact hb e' he')] at hc
   simp only [Sure.bunt, copyNeed, bind_apply, pure_apply, Option.bind_some] at hc

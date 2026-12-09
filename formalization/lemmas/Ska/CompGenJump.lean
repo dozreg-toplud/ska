@@ -169,11 +169,7 @@ theorem boT_copyL (first : NextL S) (second : Lazy S) :
       (fun nex g => LabsLt nex.laz g.bo ∧ JumpOver nex) := by
   constructor
   intro g x g' _ p e
-  unfold copyL at e
-  obtain ⟨o, g1, e1, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := Raw.emit_lab e1
-  obtain ⟨laz, g2, e2, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  obtain ⟨laz, e2, rfl⟩ := copyL_open e
   have k := (fb_copyLazyL (E := fun _ => True) g.bo first.laz second trivial (fun _ _ => trivial) _ laz _ e2).bo
   have hl := copyLazyL_lab (Q := fun n => n < g.bo) g.bo first.laz second _ _ laz e2 p.1 p.2
   simp only [emitted_bo] at k

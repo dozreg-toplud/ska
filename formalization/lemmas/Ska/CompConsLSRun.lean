@@ -473,11 +473,7 @@ theorem lokS_consP (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
   have CS := clean_splitLoop h6 hc
   have cq := Sq.clean CS.2 h3
   have cp := Sp.clean CS.1 h4
-  unfold copyL at hcp
-  obtain ⟨oc, g7, h7, hcp⟩ := bind_some hcp
-  obtain ⟨laz, g8, h8, hcp⟩ := bind_some hcp
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hcp
-  obtain ⟨rfl, rfl⟩ := hcp
+  obtain ⟨laz, h8, rfl⟩ := copyL_open hcp
   exact clean_copyLazyL h8 cp cq
 
 end Comp

@@ -676,11 +676,7 @@ end
 theorem lc_copyL {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapMap mugF)} {nex : NextL CSet}
     (hf : LAll CleanS first.laz) (hs : LAll CleanS second) (h : copyL first second g = some (nex, g')) :
     LAll CleanS nex.laz := by
-  simp only [copyL] at h
-  obtain ⟨o, g1, e1, h⟩ := bind_some h
-  obtain ⟨laz, g2, e2, h⟩ := bind_some h
-  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, e2, rfl⟩ := copyL_open h
   exact lc_copy _ _ _ _ _ _ hf hs e2
 
 theorem lc_copyAll : ∀ (bys : List (Lazy CSet)) (nex : NextL CSet) (g g' : Gen (TreapMap mugF)) (nex' : NextL CSet),

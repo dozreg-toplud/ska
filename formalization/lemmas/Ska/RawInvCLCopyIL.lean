@@ -639,21 +639,14 @@ theorem copyL_il {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S} 
   obtain ⟨-, hap2, hent2⟩ := hG2
   obtain ⟨A', KP', Fr'⟩ := (ht_copyL first second).run g nex g' hI.ats hF1 h
   obtain ⟨bt, hbt, -, targs⟩ := hF1
-  unfold copyL at h
-  obtain ⟨o, g1, h1, h⟩ := bind_some h
-  rw [emit_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨laz, g2, h2, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h2, rfl⟩ := copyL_open h
   have hd1 : (g.emitted ⟨[], [], Termin.hop first.th⟩).drop = false := hd
   let Src : Nat × Lazy S → Prop := fun e => e ∈ ((g.bo, first.laz) :: entries first.laz) ++
     ((g.bo, second) :: entries second)
-  obtain ⟨P, M⟩ := mr_copyLazyL Src g.bo first.laz second _ g2 laz h2 hd1
+  obtain ⟨P, M⟩ := mr_copyLazyL Src g.bo first.laz second _ g' laz h2 hd1
     (fun e he => List.mem_append_left _ he) (fun e he => List.mem_append_right _ he) hUb
-  obtain ⟨-, -, D, hD, hc⟩ := cr_copyLazyL g.bo first.laz second _ g2 laz h2 hd1 hUa hUb
-  have Mle : g.re ≤ g2.re := M.le
+  obtain ⟨-, -, D, hD, hc⟩ := cr_copyLazyL g.bo first.laz second _ g' laz h2 hd1 hUa hUb
+  have Mle : g.re ≤ g'.re := M.le
   -- the registers of the two trees
   have eLa : regsL (((g.bo, first.laz) :: entries first.laz) ++ ((g.bo, second) :: entries second)) =
       regsL (((first.th.there, first.laz) :: entries first.laz) ++ ((s2, second) :: entries second)) := by
@@ -686,25 +679,25 @@ theorem copyL_il {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S} 
     intro y
     have h1 := hc y
     rw [eLa] at h1
-    have hfr : fr (g.emitted ⟨[], [], Termin.hop first.th⟩).re g2.re y = fr g.re g2.re y := rfl
+    have hfr : fr (g.emitted ⟨[], [], Termin.hop first.th⟩).re g'.re y = fr g.re g'.re y := rfl
     rw [hfr] at h1
     by_cases hy : g.re ≤ y
     · have h0 : List.count y (regsL (((first.th.there, first.laz) :: entries first.laz) ++
           ((s2, second) :: entries second))) = 0 :=
         List.count_eq_zero.mpr fun hm => by have := (hsrc y hm).1; omega
-      have := fr_le_one g.re g2.re y
+      have := fr_le_one g.re g'.re y
       omega
-    · have h0 : fr g.re g2.re y = 0 := by unfold fr; rw [if_neg (by omega)]
+    · have h0 : fr g.re g'.re y = 0 := by unfold fr; rw [if_neg (by omega)]
       have := count_le_one_of_nodup hn y
       omega
   have hN : (regsL ((g.bo, laz) :: entries laz) ++ D).Nodup := nodup_of_count hc'
   have hsf : ∀ y ∈ regsL ((g.bo, laz) :: entries laz) ++ D,
       y ∈ regsL (((first.th.there, first.laz) :: entries first.laz) ++ ((s2, second) :: entries second)) ∨
-        (g.re ≤ y ∧ y < g2.re) := by
+        (g.re ≤ y ∧ y < g'.re) := by
     intro y hy
     have h1 := hc y
     rw [eLa] at h1
-    have hfr : fr (g.emitted ⟨[], [], Termin.hop first.th⟩).re g2.re y = fr g.re g2.re y := rfl
+    have hfr : fr (g.emitted ⟨[], [], Termin.hop first.th⟩).re g'.re y = fr g.re g'.re y := rfl
     rw [hfr] at h1
     have hp : 0 < List.count y (regsL ((g.bo, laz) :: entries laz) ++ D) := List.count_pos_iff.mpr hy
     by_cases hm : y ∈ regsL (((first.th.there, first.laz) :: entries first.laz) ++ ((s2, second) :: entries second))
@@ -718,7 +711,7 @@ theorem copyL_il {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S} 
     rcases e with e | e
     · exact e
     · simp [blockDefs] at e
-  have hndef : ∀ y ∈ regsL ((g.bo, laz) :: entries laz), ¬ Defd g2.blocks y := by
+  have hndef : ∀ y ∈ regsL ((g.bo, laz) :: entries laz), ¬ Defd g'.blocks y := by
     intro y hy hdy
     rcases hD y hdy with hdy | hdy
     · have hdg := hDe y hdy
@@ -733,12 +726,12 @@ theorem copyL_il {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S} 
     · cases ec : HoonMap.get g.cond y with
       | none => rfl
       | some v => have := (hI.cond y v ec).1; omega
-  have hcond : g2.cond = g.cond := M.cond
-  have hbo : g2.bo = g.bo + 1 := M.bo
+  have hcond : g'.cond = g.cond := M.cond
+  have hbo : g'.bo = g.bo + 1 := M.bo
   refine ⟨A', fun k b hb => ?_, fun k v hk => ?_, by rw [hbo]; exact hI.kvan.mono (Nat.le_succ _), ?_⟩
   · -- registers below `re`
     obtain ⟨b0, hb0, rfl⟩ := get_prep M.prep hb
-    have hB0 : BlobIn (· < g2.re) b0 := by
+    have hB0 : BlobIn (· < g'.re) b0 := by
       rw [em_get hd] at hb0
       split at hb0
       · cases hb0; exact blobIn_nil_fin (jmpIn_nil targs)

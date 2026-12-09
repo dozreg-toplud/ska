@@ -375,16 +375,7 @@ theorem oneSideIn_copy {Γ : Type} {first : NextL S} {second : Lazy S} {R : List
     (hU : LabUniq first.laz ∧ LabUniq second) : OneSideIn s' (entries x.laz) := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have T := (nc_copyL first second hn).tg s.g x g' D.lab e'
-  have e2 := e'
-  unfold copyL at e2
-  obtain ⟨o, g1, ho, e2⟩ := bind_some e2
-  obtain ⟨laz, g2, hc, e2⟩ := bind_some e2
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
-  obtain ⟨rfl, hg⟩ := e2
-  rw [hg] at hc
-  rw [emit_apply] at ho
-  simp only [Option.some.injEq, Prod.mk.injEq] at ho
-  obtain ⟨rfl, rfl⟩ := ho
+  obtain ⟨laz, hc, rfl⟩ := copyL_open e'
   have J := trace_copyLazyL s.g.bo first.laz second _ _ _ hU.1 hU.2 hc
   intro k c hc' hkin hh r hr hnd hnq
   have hk : k ≠ s.g.bo := fun h => absurd (D.klt k c hc' hh) (by rw [h]; exact Nat.lt_irrefl _)
@@ -454,12 +445,8 @@ theorem mo_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
     have D1 := mi_copy nex b (rest ++ R) γ Gs hn s nex1 _ l1 D hC hU2
     have O1 := os_copy nex b (rest ++ R) γ Gs hn hU2 s nex1 _ l1 D O
     have hn1 : NoA nex1.th := by
-      unfold copyL at e1
-      obtain ⟨o, g3, -, e1⟩ := bind_some e1
-      obtain ⟨laz, g4, -, e1⟩ := bind_some e1
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e1
-      obtain ⟨rfl, -⟩ := e1
-      exact noA_jmp0 o
+      obtain ⟨-, -, rfl⟩ := copyL_open e1
+      exact noA_jmp0 _
     exact mo_copyAll R γ Gs rest nex1 ⟨g1, s.soft⟩ x ⟨g', s.soft⟩ hn1 (liftS_of_some e2) D1 O1
       ⟨labUniq_copyL e1 hU2.1 hU2.2, fun b' hb' => hU.2 b' (List.mem_cons_of_mem _ hb')⟩
 

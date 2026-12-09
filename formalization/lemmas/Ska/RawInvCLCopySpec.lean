@@ -58,18 +58,11 @@ theorem copyL_live {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S
   have hd : g.drop = false := hI.ats.1
   have hG : GoalL g (CGoalL.next first.laz first.th) := hI.goal
   obtain ⟨⟨bt, hbt, -, targs⟩, -, -⟩ := hG
-  unfold copyL at h
-  obtain ⟨o, g1, h1, h⟩ := bind_some h
-  rw [emit_apply] at h1
-  simp only [Option.some.injEq, Prod.mk.injEq] at h1
-  obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨laz, g2, h2, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h2, rfl⟩ := copyL_open h
   have hd1 : (g.emitted ⟨[], [], Termin.hop first.th⟩).drop = false := hd
   let Src : Nat × Lazy S → Prop := fun e => e ∈ ((g.bo, first.laz) :: entries first.laz) ++
     ((g.bo, second) :: entries second)
-  obtain ⟨P, M⟩ := mr_copyLazyL Src g.bo first.laz second _ g2 laz h2 hd1
+  obtain ⟨P, M⟩ := mr_copyLazyL Src g.bo first.laz second _ g' laz h2 hd1
     (fun e he => List.mem_append_left _ he) (fun e he => List.mem_append_right _ he) hU
   -- registers of the sources and fresh ones are no keys
   have hnk : ∀ y, ((∃ e, Src e ∧ NMem e.2.sure.ned y) ∨ g.re ≤ y) → HoonMap.get g.cond y = Option.none := by
@@ -90,9 +83,9 @@ theorem copyL_live {K : Nat → Nat → Prop} {first : NextL S} {second : Lazy S
           · exact hm
           · exact absurd ⟨e', List.mem_cons_of_mem _ he', hm⟩ (hII.cond y v e).2.2.1
       · have := (hI.cond y v e).1; omega
-  have hcond : g2.cond = g.cond := M.cond
+  have hcond : g'.cond = g.cond := M.cond
   let u := unproxy g.cond
-  have hP' : Prep (fun k => (P k).map (renPole u)) (unpM (g.emitted ⟨[], [], Termin.hop first.th⟩)) (unpM g2) := by
+  have hP' : Prep (fun k => (P k).map (renPole u)) (unpM (g.emitted ⟨[], [], Termin.hop first.th⟩)) (unpM g') := by
     have := prep_mapVals M.prep u
     unfold unpM; rw [hcond]; exact this
   -- the ops read only registers of the merged tree, killed at their block

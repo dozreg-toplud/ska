@@ -26,11 +26,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 theorem copyL_noBond {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex : NextL S}
     (hf : first.laz.fork = []) (hb : first.laz.bond = []) (hf2 : second.fork = []) (hb2 : second.bond = [])
     (h : copyL first second g = some (nex, g')) : nex.laz.fork = [] ∧ nex.laz.bond = [] := by
-  unfold copyL at h
-  obtain ⟨oc, ge, he, h⟩ := bind_some h
-  obtain ⟨laz, gf, hc, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, hc, rfl⟩ := copyL_open h
   rcases first with ⟨⟨s1, f1, b1⟩, th1⟩
   simp only [fork_mk, bond_mk] at hf hb
   subst hf hb

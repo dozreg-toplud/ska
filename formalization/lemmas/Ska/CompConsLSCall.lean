@@ -691,11 +691,7 @@ theorem lokS_cons_cleanMd (lib : Lib) (Md : LCMod S Map) {p q : Nomm} {P : Noun 
       · rw [x1]; exact cq
       · rw [x1]; trivial
   have cp := cp ch h4
-  unfold copyL at hcp
-  obtain ⟨oc, g7, h7, hcp⟩ := bind_some hcp
-  obtain ⟨laz, g8, h8, hcp⟩ := bind_some hcp
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hcp
-  obtain ⟨rfl, rfl⟩ := hcp
+  obtain ⟨laz, h8, rfl⟩ := copyL_open hcp
   exact clean_copyLazyL h8 cp cq'
 
 /-- **The cons whose parts may call meets `LOKS`**: each part call-free with

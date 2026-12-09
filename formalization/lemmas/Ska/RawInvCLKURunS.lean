@@ -3137,10 +3137,8 @@ theorem kurs_sixNextSimple {Γ : Type} {Df : (Nat → Bool) → Comp.Gen Map →
 /-- **`+copy` of each lazy of `bys`, in order.** -/
 theorem copyL_noA {first : NextL S} {second : Lazy S} {g g' : Comp.Gen Map} {x : NextL S}
     (e : (copyL first second : CM Map (NextL S)) g = some (x, g')) : NoA x.th := by
-  unfold copyL at e
-  obtain ⟨o, g1, -, e⟩ := bind_some e
-  obtain ⟨_, g2, -, e⟩ := bind_some e
-  cases e; rfl
+  obtain ⟨-, -, rfl⟩ := copyL_open e
+  rfl
 
 theorem nc_copyAll : ∀ (bys : List (Lazy S)) (nex : NextL S), NoA nex.th → NC (Map := Map) (copyAll nex bys)
   | [], nex, _ => by unfold copyAll; exact NC.pure' _

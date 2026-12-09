@@ -71,14 +71,7 @@ theorem copyL_bond1 {first : NextL S} {o : Nat} {L : Lazy S} {g g' : Gen Map} {n
     nex = ⟨mk ⟨first.laz.sure.ned, HoonSet.uni first.laz.sure.lok HoonSet.empty⟩ [] [(o, L)], jmp0 g.bo⟩ ∧
       g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop first.th⟩).blocks k := by
-  unfold copyL at h
-  obtain ⟨oc, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨laz, gf, hc, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, hc, rfl⟩ := copyL_open h
   rcases first with ⟨⟨s1, f1, b1⟩, th1⟩
   simp only [fork_mk, bond_mk] at hf hb
   subst hf hb

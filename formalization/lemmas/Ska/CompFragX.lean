@@ -49,11 +49,7 @@ theorem clean_copyL {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex : 
     (h : copyL first second g = some (nex, g')) (ha : Clean first.laz.sure.ned) (hb : Clean second.sure.ned) :
     Clean nex.laz.sure.ned := by
   rcases first with ⟨⟨s1, f1, b1⟩, th⟩
-  unfold copyL at h
-  obtain ⟨o, g0, _, h⟩ := bind_some h
-  obtain ⟨laz, g1, h1, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h1, rfl⟩ := copyL_open h
   rw [copyLazyL] at h1
   obtain ⟨⟨ned, ops⟩, g2, h2, h1⟩ := bind_some h1
   obtain ⟨_, g3, _, h1⟩ := bind_some h1

@@ -66,14 +66,7 @@ theorem copyL_bunt {first : NextL S} {g g' : Gen Map} {nex : NextL S} (hd : g.dr
       jmp0 g.bo⟩ ∧
       g'.re = g.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = false ∧ g'.cond = g.cond ∧
       ∀ k, HoonMap.get g'.blocks k = HoonMap.get (g.emitted ⟨[], [], Termin.hop first.th⟩).blocks k := by
-  unfold copyL at h
-  obtain ⟨oc, ge, he, h⟩ := bind_some h
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨laz, gf, hc, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, hc, rfl⟩ := copyL_open h
   rcases first with ⟨⟨s1, f1, b1⟩, th1⟩
   have e : (copyLazyL (S := S) (Map := Map) g.bo (mk s1 f1 b1) (ofSure Sure.bunt) : CM Map (Lazy S)) =
       fun g2 => (addOps g.bo [] g2).bind fun x => some (mk ⟨s1.ned, HoonSet.uni s1.lok HoonSet.empty⟩ f1 b1, x.2) := by
