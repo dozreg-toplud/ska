@@ -33,16 +33,13 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-! ## `+proxy` -/
 
 /-- **`+proxy`'s state** (no drop): the key is the old `re`, `re` one more, `cond` gets the key with the
-original `r`, and nothing else changes. -/
+original `r`, and nothing else changes (read off `FkSp.proxy_eq`, track M54). -/
 theorem proxy_gen {g g' : Comp.Gen Map} {r o p : Nat} (hd : g.drop = false)
     (e : (proxy r o : CM Map Nat) g = some (p, g')) :
     ∃ tag, p = g.re ∧ g' = { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } := by
-  unfold proxy at e
-  simp only [hd, Bool.false_eq_true, if_false] at e
-  obtain ⟨tag, -, e⟩ := Option.map_eq_some_iff.mp e
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  exact ⟨tag, rfl, by rw [hd]⟩
+  obtain ⟨rfl, ⟨h1, h2, h3, h4⟩, h5, h6, -, h7⟩ := FkSp.proxy_eq e
+  obtain ⟨t, -, h8⟩ := h7 hd
+  cases g; cases g'; exact ⟨t, rfl, by simp_all⟩
 
 /-- `re` is no key of `cond` under `DFSt` and `DFSide` (the fresh registers are their own originals, every
 original is below `re`). -/
