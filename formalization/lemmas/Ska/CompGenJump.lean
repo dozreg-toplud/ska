@@ -306,34 +306,9 @@ theorem boT_sect (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) (cb cw : Ma
   intro g x g' _ p e
   have k := (fb_sect (E := fun _ => True) g x g' e).bo
   refine ⟨trivial, k, ?_⟩
-  unfold sect at e
-  split at e
-  · cases e
-  · obtain ⟨o0b, g1, e1, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e1
-    obtain ⟨o1b, g2, e2, e⟩ := bind_some e
-    obtain ⟨rfl, rfl⟩ := Raw.emit_lab e2
-    obtain ⟨_, g3, e3, e⟩ := bind_some e
-    obtain ⟨_, g4, e4, e⟩ := bind_some e
-    obtain ⟨g5, g5', e5, e⟩ := bind_some e
-    simp only [get] at e5
-    obtain ⟨rfl, rfl⟩ := e5
-    have k3 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e3).bo
-    have k4 := ((FB.setTag' (E := fun _ => True) _ trivial) _ _ _ e4).bo
-    simp only [emitted_bo] at k3
-    dsimp only at e
-    have fin : ∀ {g6 : Gen Map}, g4.bo ≤ g6.bo →
-        LabsLt (mk Sure.bunt [((g.bo, nex0.laz), ((g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo, nex1.laz))] []) g6.bo :=
-      fun k6 => labsLt_fork1 (by omega) (by simp only [emitted_bo]; omega)
-        (p.1.mono (by omega)) (p.2.mono (by omega))
-    by_cases hd : g4.drop = true
-    · rw [if_pos hd] at e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin (Nat.le_refl _)
-    · rw [if_neg hd] at e
-      obtain ⟨u, g6, e6, e⟩ := bind_some e
-      obtain ⟨ex, rfl⟩ := sect_tail e
-      rw [ex]; exact fin ((fb_sectThread (E := fun _ => True)) _ _ _ e6).bo
+  have k2 := sect_bo e
+  obtain ⟨rid, rest, rfl, rfl, -⟩ := sect_specF e
+  exact labsLt_fork1 (by omega) (by omega) (p.1.mono (by omega)) (p.2.mono (by omega))
 
 /-- `+copy` of each `by` in turn: the labels kept, the jump above them once one is copied. -/
 theorem boT_copyAll : ∀ (nex : NextL S) (bys : List (Lazy S)),
