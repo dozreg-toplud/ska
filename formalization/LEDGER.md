@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- FIVE RUNS OF `+run` ARE ABBREVIATIONS OF TWO GENERIC RUNS (track M48, 2026-12-09 evening, Opus, M44 rec 1, M8,
+  M29 rec 5; `reports-2026-12-09b/track-M48.md`; eab45a6b).  `runLCG env call` (`CompRunLC.lean`: the case `%2` is
+  `call` applied to the runs of `p` and `q`) and `runLCHG env snd mono call` (`CompRunLCH.lean`: the same run plus the
+  hint cases `n11s`, `n11d`, `mean`, `n12`); `runLC`, `runLCM`, `runLCMR` are `abbrev`s of the first at `callL`,
+  `callLM`, `callLMR`, `runLCH`, `runLCHR` of the second.  No statement changed.  All 707 unfold sites took a
+  MECHANICAL edit (the generic ADDED next to the abbreviation in `simp` / `unfold` / `rw`: replacing it fails where the
+  goal is a variable, smart unfolding is keyed on the head constant), 0 proof changes; the generator templates that
+  write unfold sites edited, `runlcm.py`, `runlcmr.py` deleted, `CompRingRunH.lean` no longer generated.  M29's "375
+  unfold sites" is not a blocker.  Per-model case lemmas used by `rw` stay (`rw` keys on the head).  `lemmas/` +
+  `tools/` -601.
 - `+collapse-lazy-atom`'S SPEC STATED ONCE, ON THE SOFT RUN (track M47, 2026-12-09 evening, Opus, M43 recs 1 to 3;
   `reports-2026-12-09b/track-M47.md`; edf88ed4).  `collapseLS_spec` (`ColWalkS`: the plain records plus the growth of
   the soft entries' `req`) is the one spec; `collapse_spec` keeps its statement and is its case at the empty soft map
