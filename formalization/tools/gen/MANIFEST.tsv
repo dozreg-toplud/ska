@@ -44,7 +44,7 @@ pairlsx_fronts	python3 tools/gen/pairlsx_fronts.py	lemmas/Ska/CompPairLSXFronts.
 pairlsx_ok	python3 tools/gen/pairlsx_ok.py	lemmas/Ska/CompPairLSX.lean	
 pairlsx_x	python3 tools/gen/pairlsx_x.py	lemmas/Ska/CompPairLSXCore.lean,lemmas/Ska/CompPairLSXSem.lean	
 ringchaint	python3 tools/gen/ringchaint.py	lemmas/Compiler/CompRunTGBase.lean,lemmas/Compiler/CompRunTGCase.lean,lemmas/Compiler/CompRunTGClass.lean,lemmas/Compiler/CompRunTGSix.lean	
-ringchaintn	python3 tools/gen/ringchaintn.py	lemmas/Compiler/CompRunTNGClass.lean,lemmas/Compiler/CompRunTNGCons.lean,lemmas/Compiler/CompRunTNGFive.lean,lemmas/Compiler/CompRunTNGLeaf.lean,lemmas/Compiler/CompRunTNGRBase.lean,lemmas/Compiler/CompRunTNGRRes.lean,lemmas/Compiler/CompRunTNGRSixAll.lean,lemmas/Compiler/CompRunTNGRTen.lean,lemmas/Compiler/CompRunTNGSixAll.lean,lemmas/Compiler/CompRunTNGTen.lean	
+ringchaintn	python3 tools/gen/ringchaintn.py	lemmas/Compiler/CompRunTNGClass.lean,lemmas/Compiler/CompRunTNGCons.lean,lemmas/Compiler/CompRunTNGFive.lean,lemmas/Compiler/CompRunTNGLeaf.lean,lemmas/Compiler/CompRunTNGRRes.lean,lemmas/Compiler/CompRunTNGRSixAll.lean,lemmas/Compiler/CompRunTNGRTen.lean,lemmas/Compiler/CompRunTNGSixAll.lean,lemmas/Compiler/CompRunTNGTen.lean	
 ringlinkm	python3 tools/gen/ringlinkm.py  > lemmas/Compiler/CompRunDirectRingM.lean	lemmas/Compiler/CompRunDirectRingM.lean	
 rfcut	python3 tools/gen/rfcut.py		-=>lemmas/Compiler/RegisterFastCut.lean
 rtcut	python3 tools/gen/rtcut.py		-=>lemmas/Compiler/PokeLinkRegTem.lean

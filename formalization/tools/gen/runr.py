@@ -153,12 +153,62 @@ def head(imports, doc):
             'variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop}\n\n')
 
 # --- results ---------------------------------------------------------------
+# Track M19: the results of `%3`, `%4`, `%5`, the indirect `%2`, cons and `%10` are the instances of
+# `resT_three`, `resT_four`, `resT_five`, `resT_ind`, `resT_cons`, `resT_ten` (`CompRunStRes.lean`,
+# `CompRunStInd.lean`: the results stated once on the run state), their model equations by unfolding
+# `runLCM` (statements unchanged); the copies of the tails (`tail_allR`, ...) are gone.  `%7` has no
+# generic: `res_n7R` stays a copy.
+RESR = """
+/-- **What `%3` returns** against `runLCM env true msup`: the instance of `resT_three`
+(`CompRunStRes.lean`, track M19). -/
+theorem res_n3R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n3 p) region :=
+  resT_three (runLCM env true msup) p region
+    (fun goal => by cases goal <;> simp only [runLCM, threeM, lift_T] <;> rfl) ih
+
+/-- **What `%4` returns** against `runLCM env true msup`: the instance of `resT_four`. -/
+theorem res_n4R {env : CallEnv} {msup : Option Nomm} {p : Nomm} {region : List Nat}
+    (ih : ResForR (runLCM env true msup) p region) : ResForR (runLCM env true msup) (Nomm.n4 p) region :=
+  resT_four (runLCM env true msup) p region
+    (fun goal => by cases goal <;> simp only [runLCM, fourM, lift_T] <;> rfl) ih
+
+/-- **What `%5` returns** against `runLCM env true msup`: the instance of `resT_five`. -/
+theorem res_n5R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.n5 p q) region :=
+  resT_five env.cod (runLCM env true msup) p q region
+    (fun goal => by cases goal <;> simp only [runLCM, fiveM, fiveTailM, cr5BrML, lift_T, bind_assoc] <;> rfl) ihp ihq
+
+/-- **What the indirect `%2` returns** against `runLCM env true msup`: the instance of `resT_ind`
+(`CompRunStInd.lean`) at `spy = false`. -/
+theorem res_n2R {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) :
+    ResForR (runLCM env true msup) (Nomm.n2 p q Option.none) region :=
+  resT_ind false env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      simp only [indNomm, runLCM, callLM_none, indM, indKfM, indCallM, fiveTailM, indPole, indRp, indRq, lift_T]
+      rfl) ihp ihq
+
+/-- **What the cons returns** against `runLCM env true msup`: the instance of `resT_cons`. -/
+theorem res_consR {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ResForR (runLCM env true msup) q region) : ResForR (runLCM env true msup) (Nomm.cons p q) region :=
+  resT_cons env.cod (runLCM env true msup) p q region
+    (fun goal => by
+      cases goal <;> simp only [runLCM, consM, consNextM, consTailM, consPickM, lift_T, bind_assoc, pure_bind])
+    ihp ihq
+
+/-- **What `%10` returns** against `runLCM env true msup`: the instance of `resT_ten`. -/
+theorem res_n10R {env : CallEnv} {msup : Option Nomm} {a : Nat} {v q : Nomm} {region : List Nat} (ha : a ≠ 0)
+    (ihv : ResForR (runLCM env true msup) v region) (ihq : ResForR (runLCM env true msup) q region) :
+    ResForR (runLCM env true msup) (Nomm.n10 a v q) region :=
+  resT_ten env.cod (runLCM env true msup) a v q region ha
+    (fun goal => by (conv => lhs; unfold runLCM); simp only [tenM, consTailM, lift_T]) ihv ihq
+"""
 gen('CompRunRRes.lean',
-    head(['lemmas.Compiler.CompRunRBase'],
-         '# What a run against `runLCM env true` returns (copies of `CompRunResAll.lean`)'),
-    [('CompRunResAll.lean', ['tail_all', 'tail_fresh', 'tail_bunt', 'res_last', 'res_n3', 'res_n4', 'res_n7',
-                             'res_n5', 'res_n2', 'res_cons_next', 'res_cons', 'res_n10'], [])],
-    {'n2none': 1, 'resfor': 28, 'runenv': 9, 'runsimp': 10})
+    head(['lemmas.Compiler.CompRunRBase', 'lemmas.Compiler.CompRunStRes'],
+         '# What a run against `runLCM env true` returns (copies of `CompRunResAll.lean`; since track M19 the\n'
+         'results of `%3`, `%4`, `%5`, `%2`, cons, `%10` are instances of `CompRunStRes.lean`)'),
+    [('CompRunResAll.lean', ['res_n7'], [])],
+    {'resfor': 3, 'runsimp': 1}, RESR)
 
 # --- %3, %4, %7 -------------------------------------------------------------
 N7 = [('(hq : CompRunAtR (runLC env (some p)) ctx q goal region g)',
