@@ -17,10 +17,10 @@ need, is the instance of `cr6_s01_step` in `CompRunSixInst.lean` since track M23
 
 Since track M23 the case itself on every `%next` goal and on every goal is
 `linkM_sixNext` / `linkT_six` at `MT`, and the original lemmas
-(`comp_run_n6_ne`, `res_n6_ne`, `comp_run_n6_nl`, `res_n6_nl`,
-`comp_run_n6_l_f`, `comp_run_n6_l_ne`, **`comp_run_n6_next`**,
-`res_n6_next`, **`comp_run_n6_all`**, `res_n6_all`) are its instances in
-`CompRunSixInst.lean`.
+(`res_n6_nl`, **`comp_run_n6_next`**, `res_n6_next`, **`comp_run_n6_all`**,
+`res_n6_all`) are its instances in `CompRunSixInst.lean`; the restatements of
+`comp_run_n6_next` and `res_n6_nl` (`comp_run_n6_ne`, `res_n6_ne`, `comp_run_n6_nl`,
+`comp_run_n6_l_f`, `comp_run_n6_l_ne`) are gone since track M28.
 -/
 
 namespace Formalization

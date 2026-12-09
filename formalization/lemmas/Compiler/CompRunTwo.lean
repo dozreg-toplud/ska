@@ -41,7 +41,7 @@ so the link is stated against `runLC` (`CompRunAtR`, `CompRunAtC` below).
 The two agree step by step: `simpleNextL`, `kerf`, `re`, `re`, `emit` of
 `⟨[], [Pole.nok rSub rFol pro], Termin.hop (jmp0 out)⟩`, the run of `q` for
 `CGoalL.next (ofSure (lazyReg rFol)) (jmp0 o)`, `pastL env.cod`, the run of
-`p`, `copyL` (`cr2_model`).  No departure.
+`p`, `copyL` (`cr2KfM` from `+kerf` on).  No departure.
 
 What the indirect branch reads of the state that the pure cases never read:
 * `soft`, through `+kern` (the test `(~(has by soft.gen) o-laz)`, then
@@ -84,9 +84,15 @@ that run first are pure (`indOk`).
   at `0`), and the copy facts `crf_copy_ok`, `crf_copy_out`.
 * The Nock of the case (`tools/gen/runtwo.py`): `cr2_eq`, the dispatch
   `cr_disp_n2`, the test `cr2_ind`.
-* `cr2_tail`: from the call block on, and `comp_run_n2`: **the case `%2`
-  for an indirect call, on every fork-free goal, `p` pure** (with no `%6`),
-  given the link of `q` and its result's shape for the goals of the parts.
+* `cr2_tail`: from the call block on, and `cr2_kf`: from `+kerf` on, on a
+  fork-free `next`, `p` pure (with no `%6`), given the link of `q` and its
+  result's shape for the goals of the parts (`Cr2Parts`).
+
+Track M28: `comp_run_n2`, the case on every fork-free goal from `cr2_kf`, is
+gone from here with `cr2_model`: `comp_run_n2` is now stated in the form of
+`linkT_ind` (`CompRunFiveL.lean`, on every goal with `GInv`, the parts as
+`PartL`), and its one user, `comp_run_all_c`, is an instance of
+`comp_run_all_l` (`CompRunAllL.lean`).
 -/
 
 namespace Formalization
@@ -488,12 +494,6 @@ noncomputable def cr2KfM (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (regi
   let nexS ← runLC env msup p (CGoal.toL (CGoal.next (lazyReg rSub) nexF.th)) region
   copyL nexS nexF.laz
 
-/-- **The model of the indirect call** (`callL` with `info = none`):
-`+simple-next`, then `cr2KfM`. -/
-theorem cr2_model (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat) :
-    (runLC env msup (Nomm.n2 p q Option.none) goal region : CM (TreapMap mugF) (NextL CSet)) =
-      simpleNextL goal >>= cr2KfM env msup p q region := rfl
-
 /-- The hypotheses on the parts, as the case takes them: the link of `q`
 and the shape of its result on every goal with the invariant, and the link
 of `p` on every such goal. -/
@@ -562,46 +562,6 @@ theorem cr2_kf (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ct
     nock_open cr2Kf
     simp [nock_exec, crSubj, hD1, comp_kerf_arm, hk, hD2, hre0, hre1, hD3, comp_emit_arm, he, ht, cr2KfM, bind,
       StateT.bind, ek, re, cf_emit_g, hg5]
-
-/-- **The case `%2` of `+run` for an indirect call** (`info` `~`), on every
-fork-free goal with the invariant, for `p` pure with no `%6`: `+simple-next`,
-`+kerf`, two registers, the block `[%nok r-sub r-fol pro]` hopping to
-`out`, `q` for the whole formula in `r-fol`, `+past` (the identity on `p`),
-`p` for the whole subject in `r-sub`, and `+copy`.  Against `runLC env
-msup`, given the links of the parts on the goals with the invariant and the
-shape of `q`'s results (`Cr2Parts`). -/
-theorem comp_run_n2 (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
-    (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (hpp : p.pure = true) (hp6 : noSix p = true)
-    (gl : CGoal CSet) (region : List Nat) (g : Gen (TreapMap mugF)) (hinv : CrInv g gl)
-    (P : Cr2Parts env msup ctx p q region) :
-    CompRunAtR (runLC env msup) ctx (Nomm.n2 p q Option.none) (CGoal.toL gl) region g := by
-  obtain ⟨hc, -, -⟩ := comp_ctx_pill ctx h7
-  intro x mono sup hx
-  rw [cr2_model, cr2_noun, cr_disp_n2, cr2_ind]
-  have hsn := comp_simple_next hc x g (CGoal.toL gl) mono (C (A 2) (C p.toNoun (C q.toNoun (A 0))))
-    (listNoun A region) sup
-  rw [simpleNextL_toL, map_apply] at hsn
-  rw [simpleNextL_toL, bind_apply, map_apply]
-  cases e : simpleNext (S := CSet) (Map := TreapMap mugF) gl g with
-  | none =>
-    rw [e] at hsn
-    simp only [Option.map_none] at hsn
-    simp only [crSubj, compCore] at hsn ⊢
-    generalize comp.door = Dr at hsn ⊢
-    nock_open cr2Ind
-    simp [nock_exec, crSubj, hsn, cr_bat_sn]
-  | some r =>
-    obtain ⟨nex0, g1⟩ := r
-    rw [e] at hsn
-    simp only [Option.map_some, cr_next_noun] at hsn
-    obtain ⟨d1, -, -⟩ := cri_simple_next hinv e
-    have hk := cr2_kf h7 hcode env msup p q hpp hp6 region x hx mono (CGoal.toL gl).toNoun sup nex0 g1 d1
-      (cr_sn_lok gl hinv.1 g nex0 g1 e) P
-    rw [cr2_noun] at hk
-    simp only [crSubj, compCore] at hsn hk ⊢
-    generalize comp.door = Dr at hsn hk ⊢
-    nock_open cr2Ind
-    simp [nock_exec, crSubj, hsn, cr_bat_sn, hk]
 
 end Compiler
 end Formalization

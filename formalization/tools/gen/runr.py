@@ -428,6 +428,58 @@ gen('CompRunRSixL.lean',
 # the copies are copies of those instances; only the copies `AuditRunDirect.lean` prints, and what they
 # use, are written.  `comp_run_n6_allR`, `res_n6_allR` stay as written here (their text has the model
 # equation inline, which `runn.py`, `runhintr.py`, `runt.py` copy).
+# Track M28: the originals of the four copies below (`comp_run_n6_ne`, `comp_run_n6_nl`, `comp_run_n6_f`,
+# `res_n6_f`, restatements of `comp_run_n6_next` and `res_n6_nl` at the same arguments) are gone with their
+# rows of `Audit.lean`; `AuditRunDirect.lean` prints the copies, so they are written as they are.
+SIX4R = """
+/-- **The case `%6` of `+run` in phase S on a goal whose forks and bonds ask
+nothing** (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_neR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = true) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
+
+/-- **The case `%6` under a `%next` goal whose `+leap` is `~`** (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_nlR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
+
+/-- **The case `%6` of `+run` in phase F**: under a `%next` goal with
+`GInv` whose `+leap` is `~`, whose need with the bunt sure is not
+`+none-equivalent` and whose `+kerf` test fails (`comp_run_n6_nextR`). -/
+theorem comp_run_n6_fR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region))
+    (laz : Lazy CSet) (th : Jmp) (g : Gen (TreapMap mugF)) (hinv : GInv g (CGoalL.next laz th))
+    (hlp : leap laz q r = some Option.none) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
+    (hkt : kerfTest q r laz = false) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) (CGoalL.next laz th) region g :=
+  comp_run_n6_nextR h7 hcode env msup p q r region P Q R hq hr laz th g hinv
+
+/-- **What `%6` returns in phase F** (`res_n6_nlR`). -/
+theorem res_n6_fR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq : ∀ rid, ResForR (runLCM env true msup) q (rid :: region))
+    (ihr : ∀ rid, ResForR (runLCM env true msup) r (rid :: region))
+    (laz : Lazy CSet) (th : Jmp) (g g' : Gen (TreapMap mugF)) (nex : NextL CSet)
+    (hi : GInv g (CGoalL.next laz th)) (hlp : leap laz q r = some Option.none)
+    (hne : Lazy.noneEquivalentL (Lazy.mk Sure.bunt laz.fork laz.bond) = false)
+    (hkt : kerfTest q r laz = false)
+    (h : runLCM env true msup (Nomm.n6 p q r) (CGoalL.next laz th) region g = some (nex, g')) :
+    GRes g (CGoalL.next laz th) g' nex :=
+  res_n6_nlR ihp ihq ihr laz th g g' nex hi hlp h
+"""
 SIXALLR = """
 /-- **The case `%6` of `+run` on every goal with `GInv`** against `runLCM env true msup`: the
 instance of `linkT_six` (`CompRunStSixT.lean`, the case stated once), its model equation by
@@ -460,9 +512,8 @@ gen('CompRunRSixAll.lean',
     head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunStSixT'],
          '# `%6` on every goal against `runLCM env true` (copies of the instances in `CompRunSixInst.lean`\n'
          'since track M23; the case on every goal is the instance of `linkT_six`, `resT_six` since track M19)'),
-    [('CompRunSixInst.lean', ['comp_run_n6_next', 'comp_run_n6_ne', 'comp_run_n6_nl', 'comp_run_n6_f', 'res_n6_next',
-                              'res_n6_nl', 'res_n6_f'], [])],
-    {'crR': 1, 'linkR': 4, 'lofcrR': 3, 'pfhinP': 1, 'resfor': 9, 'runenv': 6, 'sixparts': 12}, SIXALLR)
+    [('CompRunSixInst.lean', ['comp_run_n6_next', 'res_n6_next', 'res_n6_nl'], [])],
+    {'crR': 1, 'linkR': 1, 'lofcrR': 3, 'pfhinP': 1, 'resfor': 6, 'runenv': 5, 'sixparts': 3}, SIX4R + SIXALLR)
 
 txt = head(['lemmas.Compiler.CompRunRBase'],
            '# `+hinted` and `+past` reading the code table (copies of `hd_gate`, `comp_past` of `CompPastLink.lean`)')
