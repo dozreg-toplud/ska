@@ -6,8 +6,7 @@ import lemmas.Ska.RawInvCLFrameSplit
 README Gaps 14 (b), track D.  The local steps of `%1`, `%3`, `%4`, `%5`
 write only fresh registers and registers of their goal's lazy tree.
 
-* `df_crashNeed`, `df_medeLoop` (no `NB` hypothesis), `colWalk_df` (the walk of
-  `+collapse-lazy-atom` from its records);
+* `colWalk_df` (the walk of `+collapse-lazy-atom` from its records);
 * **`frame_collapseL`**: `+collapse-lazy-atom` writes fresh registers and
   registers of the goal's lazy tree, and the register it returns is one of
   those;
@@ -25,60 +24,9 @@ open Nock Opt Comp Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-! ## `+crash-need` and the loop of `+mede` -/
-
-/-- **`+crash-need` writes registers of its need and fresh ones.** -/
-theorem df_crashNeed {Q : Nat → Prop} {o : Nat} {atom : Sum Nat Nat} {ned : Need} {g g' : Comp.Gen Map} {u : Unit}
-    (hn : ∀ y, NMem ned y → Q y) (hm : Ple Q g.re) (h : crashNeed o atom ned g = some (u, g')) : DF Q g g' := by
-  cases atom with
-  | inr p =>
-    simp only [crashNeed] at h
-    exact df_addOps (opsWr_cons (p := Pole.cel p) (fun x hx => by simp [poleWr] at hx)
-      (fun q hq => opsWr_fill (fun x hx => hn x hx) q (crashFill_sub p ned hq))) h
-  | inl n =>
-    simp only [crashNeed] at h
-    obtain ⟨r, g1, h1, h⟩ := bind_some h
-    obtain ⟨d1, rfl, -⟩ := df_re (Q := Q) h1
-    refine d1.trans (df_addOps (opsWr_cons (p := Pole.imm (A n) g.re) (fun x hx => ?_)
-      (opsWr_cons (p := Pole.cel g.re) (fun x hx => by simp [poleWr] at hx)
-        (opsWr_fill fun x hx => hn x hx))) h)
-    simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx
-    rw [hx]; exact hm _ (Nat.le_refl _)
-
-/-- **The loop of `+mede` writes registers of its need and fresh ones.** -/
-theorem df_medeLoop {Q : Nat → Prop} {o : Nat} : ∀ (som : Noun) (ned : Need) (g g' : Comp.Gen Map) (u : Unit),
-    (∀ y, NMem ned y → Q y) → Ple Q g.re → medeLoop o som ned g = some (u, g') → DF Q g g'
-  | _, Need.none, g, g', u, _, _, h => by
-    simp only [medeLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    rw [← h.2]; exact DF.refl _ g
-  | som, Need.this r, g, g', u, hn, _, h => by
-    simp only [medeLoop] at h
-    exact df_addOps (opsWr_one (p := Pole.imm som r) (fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; exact hn x hx)) h
-  | Noun.atom n, Need.pair p q, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    exact df_crashNeed hn hm h
-  | Noun.cell a b, Need.pair p q, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have d1 := df_medeLoop a p g g1 u1 (fun y hy => hn y (Or.inl hy)) hm h1
-    exact d1.trans (df_medeLoop b q g1 g' u (fun y hy => hn y (Or.inr hy)) (ple_trans hm d1.1) h2)
-  | Noun.atom n, Need.both r hh t, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    exact df_crashNeed hn hm h
-  | Noun.cell a b, Need.both r hh t, g, g', u, hn, hm, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u0, g0, h0, h⟩ := bind_some h
-    have d0 : DF Q g g0 := df_addOps (opsWr_one (p := Pole.imm (C a b) r) (fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; exact hn x (Or.inl hx))) h0
-    obtain ⟨u1, g1, h1, h2⟩ := bind_some h
-    have d1 := df_medeLoop a hh g0 g1 u1 (fun y hy => hn y (Or.inr (Or.inl hy))) (ple_trans hm d0.1) h1
-    exact d0.trans (d1.trans (df_medeLoop b t g1 g' u (fun y hy => hn y (Or.inr (Or.inr hy)))
-      (ple_trans hm (Nat.le_trans d0.1 d1.1)) h2))
-
 /-! ## `+mede` -/
 
-/-- **`+mede` writes fresh registers and registers of its lazy tree.** -/
+/-- **`+mede` writes fresh registers and registers of its lazy tree** (`medeGate_plain`). -/
 theorem frame_medeL {th : Jmp} {som : Noun} {laz : Lazy S} {g g' : Comp.Gen Map} {o : Nat}
     (h : medeL th som laz g = some (o, g')) : DF (fun y => g.re ≤ y ∨ LReg laz y) g g' := by
   unfold medeL at h
@@ -87,21 +35,33 @@ theorem frame_medeL {th : Jmp} {som : Noun} {laz : Lazy S} {g g' : Comp.Gen Map}
   obtain ⟨g2, g3, h2, h⟩ := bind_some h
   cases h2
   split at h
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  next =>
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨-, rfl⟩ := h
     exact d1
+  next hd =>
   obtain ⟨u, g4, h4, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨-, rfl⟩ := h
-  refine d1.trans (df_walkLazy (Q := fun y => g.re ≤ y ∨ LReg laz y) (fun e he a b ha hb => ?_) h4)
+  refine d1.trans (walkLazy_inv (W := fun a : Comp.Gen Map => a.drop = false ∧ DF (fun y => g.re ≤ y ∨ LReg laz y) g1 a)
+    (fun e he a b hab hb => ?_) ⟨Bool.eq_false_iff.mpr hd, DF.refl _ g1⟩ h4).2
+  obtain ⟨hda, ha⟩ := hab
   have hra : g1.re ≤ a.re := ha.1
-  obtain ⟨ned, a1, ha1, hb⟩ := bind_some hb
-  obtain ⟨da1, hn⟩ := df_sureRequireLook (Q := fun y => g.re ≤ y ∨ LReg laz y) ha1
-  refine da1.trans (df_medeLoop som ned a1 b () (fun y hy => ?_) (fun y hy => Or.inl ?_) hb)
-  · rcases hn y hy with e' | e'
-    · exact Or.inr (lReg_of_entry he e')
-    · exact Or.inl (by omega)
-  · have := da1.1; omega
+  obtain ⟨k, ned, hl, hre, hdr, -, -, -, hc, hbl⟩ := medeGate_plain hb hda
+  have L := sureRequireLook_spec hl
+  have lk : a.re ≤ k := L.le
+  have le : k ≤ b.re := by rw [hre]; exact medeOut_le _ _ _
+  refine ⟨hdr.trans hda, ha.trans ⟨Nat.le_trans lk le, fun j v hj => Or.inl (by rw [← hc]; exact hj), fun y hy => ?_⟩⟩
+  obtain ⟨j, b0, hb0, hm⟩ := (defd_prep (bl := a.blocks) (bl' := b.blocks) (fun j => by rw [hbl j]; rfl)).mp hy
+  rcases hm with hm | hm
+  · exact Or.inl (defd_iff.mpr ⟨j, b0, hb0, hm⟩)
+  split at hm
+  · rcases defsOf_medeOps hm with hn | ⟨hk, -⟩
+    · rcases L.mem y hn with e' | ⟨e', -⟩
+      · exact Or.inr (Or.inr (lReg_of_entry he e'))
+      · exact Or.inr (Or.inl (by omega))
+    · exact Or.inr (Or.inl (by omega))
+  · simp [defsOf] at hm
 
 /-! ## `+forl` and `+done-blocks` -/
 

@@ -123,16 +123,10 @@ theorem forkL_park {u : Sure S} {o rc : Nat} {th : Jmp} {g gF : Gen Map} {x0 x1 
   simp only [forkBonds, pure_apply, Option.some.injEq, Prod.mk.injEq] at hK h5
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hK
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h5
-  unfold forkSure forkNeed at h6
-  obtain ⟨⟨q0, q1⟩, g7, h7, h6⟩ := bind_some h6
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h6
+  obtain ⟨m0, m1, e6, cp0, cp1, f⟩ := forkSure_run (Map := Map) u _ _ _ _
+  obtain ⟨d0, d1, j01, r01⟩ := needs_of_FR f
+  rw [e6] at h6; simp only [hd, Bool.false_eq_true, if_false, Option.some.injEq, Prod.mk.injEq] at h6
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h6
-  obtain ⟨⟨m0, m1⟩, g8, h8, h7⟩ := bind_some h7
-  obtain ⟨⟨k, eN⟩, cp0, cp1, d0, d1, j01, r01⟩ := forkNeedGo_spec _ _ _ _ _ h8
-  subst eN
-  simp only [bind_apply, emit_apply, Option.bind_some, pure_apply, emir, Gen.emitted, hd, Bool.false_eq_true,
-    if_false, Option.some.injEq, Prod.mk.injEq] at h7
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h7
   obtain ⟨p, g9, h9, hD⟩ := bind_some hD
   have n3 : o ≠ g.bo + 1 + 1 + 1 := by omega
   have n4 : o ≠ g.bo + 1 + 1 + 1 + 1 := by omega
@@ -178,7 +172,7 @@ theorem forkL_park {u : Sure S} {o rc : Nat} {th : Jmp} {g gF : Gen Map} {x0 x1 
   have r5 : g.bo + 5 ≠ o := by omega
   have r6 : g.bo + 6 ≠ o := by omega
   have r7 : g.bo + 7 ≠ o := by omega
-  refine ⟨m0, m1, b, tag, g.re + k, hth, rfl, rfl, cp0, cp1, d0, d1, j01, fun y hy => ?_, Nat.le_add_right _ _,
+  refine ⟨m0, m1, b, tag, g.re + 2 * (flattenNeed u.ned).length, hth, rfl, rfl, cp0, cp1, d0, d1, j01, fun y hy => ?_, Nat.le_add_right _ _,
     rfl, rfl, hd.symm, rfl, hb, hp, ⟨j, hj⟩, htag, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     fun k' hk' hko => ?_⟩
   · simpa using r01 y hy

@@ -162,20 +162,9 @@ theorem cs_copy {lo : Nat} {T : Nat → Prop} {first : Next S} {second : Sure S}
 theorem cs_mede {lo : Nat} {T : Nat → Prop} {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Comp.Gen Map} {o : Nat}
     (h : CS lo T g) (ht : lo ≤ th.there ∨ T th.there) (hs : mede th som laz g = some (o, g')) :
     CS lo T g' ∧ lo ≤ o := by
-  simp only [mede] at hs
-  obtain ⟨o', g1, h1, hs⟩ := bind_some hs
-  obtain ⟨C1, rfl, -, -⟩ := cs_emit h (hop_ok ht) h1
-  obtain ⟨g2, g2', h2, hs⟩ := bind_some hs
-  rw [get_apply] at h2
-  simp only [Option.some.injEq, Prod.mk.injEq] at h2
-  obtain ⟨rfl, rfl⟩ := h2
-  rw [C1.drop] at hs
-  simp only [Bool.false_eq_true, if_false] at hs
-  obtain ⟨ned, g3, h3, hs⟩ := bind_some hs
-  obtain ⟨u, g4, h4, hs⟩ := bind_some hs
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hs
-  obtain ⟨rfl, rfl⟩ := hs
-  exact ⟨cs_quiet (cs_quiet C1 (quiet_sure h3)) (quiet_medeLoop _ _ _ _ _ h4), h.le⟩
+  have hd : g.drop = false := h.drop
+  obtain ⟨C1, -, -, -⟩ := cs_emit (b := ⟨[], [], Termin.hop th⟩) h (hop_ok ht) (emit_apply _ g)
+  exact ⟨cs_quiet C1 (quiet_mede hs hd), by rw [(mede_plain hs hd).1]; exact h.le⟩
 
 theorem cs_bomb {lo : Nat} {T : Nat → Prop} {miss : Option Nat} {g g' : Comp.Gen Map} {nex : Next S}
     (h : CS lo T g) (hs : (bomb miss : CM Map (Next S)) g = some (nex, g')) : CS lo T g' ∧ lo ≤ nex.th.there := by

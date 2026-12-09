@@ -12,7 +12,7 @@ precondition `IL` of a run for the result) and the liveness spec `LiveC`.
 * `il_fromL`: `+from` keeps `IL` (`fromEnt_back`, `needsApart_fromEnt`).
 * `RInv C g`: every block's registers below `re`, no key of `C` defined;
   `walkList_inv`, `walkLazy_inv` (any walk whose gate keeps a state
-  invariant keeps it), `rinv_addOps`, `medeLoop_rinv`, `medeGate_rinv`.
+  invariant keeps it), `medeGate_rinv`.
 * **`liveRun_n0`**, **`liveRun_n1`**: the cases `%0` and `%1`, both halves;
   **`liveRun_n7`**: `%7` from its parts.
 -/
@@ -262,116 +262,43 @@ theorem walkLazy_inv {f : Nat → Sure S → CM Map Unit} {W : Comp.Gen Map → 
   rw [e] at h
   exact walkList_inv _ g g' (fun e he => hf e (((wentries_perm l).cons (o, l)).mem_iff.mp he)) h0 h
 
-theorem rinv_addOps {C : Map (Nat × List Nat)} {o : Nat} {A : List Pole} {g g' : Comp.Gen Map} (hd : g.drop = false)
-    (hI : RInv C g) (hA : ∀ p ∈ A, ∀ x ∈ Comp.poleRegs p, x < g.re ∧ HoonMap.get C x = Option.none)
-    (h : addOps o A g = some ((), g')) : RInv C g' := by
-  obtain ⟨⟨-, -, -, hre, -, -⟩, -, hP⟩ := addOps_step hd h
-  refine ⟨fun k b hb => ?_, fun y hy => ?_⟩
-  · rw [hP k] at hb
-    obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hb
-    have B := (hI.1 k b0 h0).mono fun x hx => Nat.lt_of_lt_of_le hx hre
-    refine ⟨B.1, ?_, B.2.2⟩
-    show RegsIn _ ((if k = o then A else []) ++ b0.body)
-    refine RegsIn.append ?_ B.2.1
-    split
-    · exact fun p hp x hx => Nat.lt_of_lt_of_le (hA p hp x hx).1 hre
-    · exact RegsIn.nil _
-  · obtain ⟨k, b, hb, hm⟩ := (defd_prep hP).mp hy
-    rcases hm with hm | hm
-    · exact hI.2 y (defd_iff.mpr ⟨k, b, hb, hm⟩)
-    · split at hm
-      · obtain ⟨op, hop, hd'⟩ := mem_defsOf.mp hm
-        exact (hA op hop y (dst_mem_regs hd')).2
-      · simp [defsOf] at hm
-
-theorem RInv.re_up {C : Map (Nat × List Nat)} {g : Comp.Gen Map} (h : RInv C g) {R : Nat} (hR : g.re ≤ R) :
-    RInv C ({ g with re := R } : Comp.Gen Map) :=
-  ⟨fun k b hb => (h.1 k b hb).mono fun _ hx => Nat.lt_of_lt_of_le hx hR, h.2⟩
-
-/-- **The loop of `+mede` keeps `RInv`**: its ops mention the need's
-registers and fresh ones. -/
-theorem medeLoop_rinv {C : Map (Nat × List Nat)} {L o : Nat} (hC : ∀ k v, HoonMap.get C k = some v → k < L) :
-    ∀ (ned : Need) (som : Noun) (g g' : Comp.Gen Map), g.drop = false → L ≤ g.re → RInv C g →
-      (∀ x, NMem ned x → x < g.re ∧ HoonMap.get C x = Option.none) → medeLoop o som ned g = some ((), g') →
-      RInv C g'
-  | Need.none, som, g, g', _, _, hI, _, h => by
-    have e : g' = g := by cases som <;> simp_all [medeLoop, pure_apply]
-    subst e; exact hI
-  | Need.this r, som, g, g', hd, _, hI, hn, h => by
-    unfold medeLoop at h
-    refine rinv_addOps hd hI (fun p hp x hx => ?_) h
-    rw [List.mem_singleton] at hp; subst hp
-    simp only [Comp.poleRegs, List.mem_singleton] at hx; subst hx
-    exact hn x rfl
-  | Need.pair p q, Noun.atom n, g, g', hd, hL, hI, hn, h => by
-    unfold medeLoop at h; exact crash_rinv hC hd hL hI hn h
-  | Need.both r p q, Noun.atom n, g, g', hd, hL, hI, hn, h => by
-    unfold medeLoop at h; exact crash_rinv hC hd hL hI hn h
-  | Need.pair p q, Noun.cell a b, g, g', hd, hL, hI, hn, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    have s1 := (medeLoop_step p a g g1 hd h1).1
-    have r1 := medeLoop_rinv hC p a g g1 hd hL hI (fun x hx => hn x (Or.inl hx)) h1
-    exact medeLoop_rinv hC q b g1 g' (s1.2.1.trans hd) (Nat.le_trans hL s1.2.2.2.1) r1
-      (fun x hx => ⟨Nat.lt_of_lt_of_le (hn x (Or.inr hx)).1 s1.2.2.2.1, (hn x (Or.inr hx)).2⟩) h2
-  | Need.both r p q, Noun.cell a b, g, g', hd, hL, hI, hn, h => by
-    simp only [medeLoop] at h
-    obtain ⟨u, g1, h1, h2⟩ := bind_some h
-    obtain ⟨u', g2, h2, h3⟩ := bind_some h2
-    have s1 := (medeS_imm (ned := Need.this r) hd (fun y hy => hy) h1).1
-    have r1 := rinv_addOps hd hI (fun p hp x hx => by
-      rw [List.mem_singleton] at hp; subst hp
-      simp only [Comp.poleRegs, List.mem_singleton] at hx; subst hx
-      exact hn x (Or.inl rfl)) h1
-    have hd1 : g1.drop = false := s1.2.1.trans hd
-    have s2 := (medeLoop_step p a g1 g2 hd1 h2).1
-    have r2 := medeLoop_rinv hC p a g1 g2 hd1 (Nat.le_trans hL s1.2.2.2.1) r1
-      (fun x hx => ⟨Nat.lt_of_lt_of_le (hn x (Or.inr (Or.inl hx))).1 s1.2.2.2.1, (hn x (Or.inr (Or.inl hx))).2⟩) h2
-    exact medeLoop_rinv hC q b g2 g' (s2.2.1.trans hd1) (Nat.le_trans (Nat.le_trans hL s1.2.2.2.1) s2.2.2.2.1) r2
-      (fun x hx => ⟨Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (hn x (Or.inr (Or.inr hx))).1 s1.2.2.2.1)
-        s2.2.2.2.1, (hn x (Or.inr (Or.inr hx))).2⟩) h3
-where
-  crash_rinv {C : Map (Nat × List Nat)} {L o n : Nat} {ned : Need} {g g' : Comp.Gen Map}
-      (hC : ∀ k v, HoonMap.get C k = some v → k < L) (hd : g.drop = false) (hL : L ≤ g.re) (hI : RInv C g)
-      (hn : ∀ x, NMem ned x → x < g.re ∧ HoonMap.get C x = Option.none)
-      (h : crashNeed o (Sum.inl n) ned g = some ((), g')) : RInv C g' := by
-    simp only [crashNeed] at h
-    obtain ⟨r, g1, h1, h2⟩ := bind_some h
-    rw [re_apply] at h1
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
-    have hfr : HoonMap.get C g.re = Option.none := by
-      cases e : HoonMap.get C g.re with
-      | none => rfl
-      | some v => have := hC _ v e; omega
-    refine rinv_addOps (g := ({ g with re := g.re + 1 } : Comp.Gen Map)) hd (hI.re_up (Nat.le_succ _))
-      (fun p hp x hx => ?_) h2
-    simp only [List.mem_cons, List.mem_map] at hp
-    show x < g.re + 1 ∧ _
-    rcases hp with rfl | rfl | ⟨y, hy, rfl⟩
-    · simp only [Comp.poleRegs, List.mem_singleton] at hx; subst hx; exact ⟨Nat.lt_succ_self _, hfr⟩
-    · simp only [Comp.poleRegs, List.mem_singleton] at hx; subst hx; exact ⟨Nat.lt_succ_self _, hfr⟩
-    · simp only [Comp.poleRegs, List.mem_singleton] at hx; subst hx
-      have := hn x ((mem_flatten ned x).mp hy)
-      exact ⟨Nat.lt_succ_of_lt this.1, this.2⟩
-
 /-- **The gate of `+mede` keeps `RInv`** when the entry's need is old and
-names no key. -/
+names no key: its ops mention the need's registers and fresh ones (`medeGate_plain`). -/
 theorem medeGate_rinv {C : Map (Nat × List Nat)} {L : Nat} (hC : ∀ k v, HoonMap.get C k = some v → k < L)
     {som : Noun} {x : Nat} {s : Sure S} (hs : ∀ y, NMem s.ned y → y < L ∧ HoonMap.get C y = Option.none)
     {g g' : Comp.Gen Map} (hd : g.drop = false) (hL : L ≤ g.re) (hI : RInv C g)
     (h : (do let ned ← sureRequireLook s; medeLoop x som ned : CM Map Unit) g = some ((), g')) : RInv C g' := by
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
+  obtain ⟨k, ned, h1, hre, -, -, -, -, -, hb⟩ := medeGate_plain h hd
   have Lk := sureRequireLook_spec h1
-  obtain ⟨k, rfl⟩ := Lk.gen
-  refine medeLoop_rinv hC ned som ({ g with re := k } : Comp.Gen Map) g' hd (Nat.le_trans hL Lk.le) (hI.re_up Lk.le)
-    (fun y hy => ?_) h2
-  rcases Lk.mem y hy with h | ⟨h1, h2⟩
-  · exact ⟨Nat.lt_of_lt_of_le (hs y h).1 (Nat.le_trans hL Lk.le), (hs y h).2⟩
-  · refine ⟨h2, ?_⟩
+  have lk : g.re ≤ k := Lk.le
+  have le : k ≤ g'.re := by rw [hre]; exact medeOut_le _ _ _
+  have hfr : ∀ y, g.re ≤ y → HoonMap.get C y = Option.none := fun y hy => by
     cases e : HoonMap.get C y with
     | none => rfl
     | some v => have := hC _ v e; omega
+  have hA : RegsIn (fun y => y < g'.re ∧ HoonMap.get C y = Option.none) (medeOps x k som ned) := by
+    refine medeOps_regs (fun y hy => ?_) (fun y h1 h2 => ⟨by omega, hfr y (by omega)⟩)
+    rcases Lk.mem y hy with h | ⟨h1, h2⟩
+    · exact ⟨by have := (hs y h).1; omega, (hs y h).2⟩
+    · exact ⟨Nat.lt_of_lt_of_le h2 le, hfr y h1⟩
+  refine ⟨fun j b hj => ?_, fun y hy => ?_⟩
+  · rw [hb j] at hj
+    obtain ⟨b0, h0, rfl⟩ := Option.map_eq_some_iff.mp hj
+    have B := (hI.1 j b0 h0).mono fun x hx => Nat.lt_of_lt_of_le hx (Nat.le_trans lk le)
+    refine ⟨B.1, ?_, B.2.2⟩
+    show RegsIn _ ((if j = x then medeOps x k som ned else []) ++ b0.body)
+    refine RegsIn.append ?_ B.2.1
+    split
+    · exact fun p hp y hy => (hA p hp y hy).1
+    · exact RegsIn.nil _
+  · obtain ⟨j, b, hb', hm⟩ := (defd_prep (P := fun j => if j = x then medeOps x k som ned else [])
+      (bl := g.blocks) (bl' := g'.blocks) (fun j => by rw [hb j]; rfl)).mp hy
+    rcases hm with hm | hm
+    · exact hI.2 y (defd_iff.mpr ⟨j, b, hb', hm⟩)
+    · split at hm
+      · obtain ⟨op, hop, hd'⟩ := mem_defsOf.mp hm
+        exact (hA op hop y (dst_mem_regs hd')).2
+      · simp [defsOf] at hm
 
 /-- What the goal's lazy entries offer a walk: old registers, no key. -/
 theorem IL.entry_regs {K : Nat → Nat → Prop} {laz : Lazy S} {th : Jmp} {g : Comp.Gen Map}

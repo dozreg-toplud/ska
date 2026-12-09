@@ -408,27 +408,15 @@ theorem jNew_n0 (env : CallEnv) (axe : Nat) : JNew (S := S) (Map := Map) env (No
         obtain ⟨rfl, rfl⟩ := h
         exact Or.inl rfl
 
-/-- **`[1 k]` meets `JNew`**: its jump is the block of `+mede`. -/
+/-- **`[1 k]` meets `JNew`**: its jump is the block of `+mede` (`medeL_spec`). -/
 theorem jNew_n1 (env : CallEnv) (k : Noun) : JNew (S := S) (Map := Map) env (Nomm.n1 k) := by
   intro sup sur th region g0 g1 nex _ _ _ _ _ _ _ _ _ _ _ h
   simp only [runLC, runLCG, runLCX] at h
   obtain ⟨o, g', h1, h⟩ := bind_some h
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  unfold medeL at h1
-  obtain ⟨o', ge, he, h1⟩ := bind_some h1
-  rw [emit_apply] at he
-  simp only [Option.some.injEq, Prod.mk.injEq] at he
-  obtain ⟨rfl, rfl⟩ := he
-  obtain ⟨gg, gx, hg, h1⟩ := bind_some h1
-  split at h1
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
-    exact Or.inr (Nat.le_refl _)
-  · obtain ⟨u, gy, _, h1⟩ := bind_some h1
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h1
-    obtain ⟨rfl, rfl⟩ := h1
-    exact Or.inr (Nat.le_refl _)
+  obtain ⟨rfl, -⟩ := medeL_spec h1
+  exact Or.inr (Nat.le_refl _)
 
 /-- **`[7 p q]` meets `EntNew`** when `p` does, or when `p`'s jump is its
 goal's or new (`JNew`) and `q` meets `EntNew`. -/

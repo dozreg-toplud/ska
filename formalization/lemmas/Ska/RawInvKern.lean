@@ -71,36 +71,20 @@ theorem kernBoth_raw {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pol
     (hd : d < g.re) (hr : r < g.re) (hrh : ¬ NMem h r) (hrt : ¬ NMem t r)
     (hk : kernBoth r d kh kt acc g = some (ops, g')) :
     ∃ A, ops = A ++ acc ∧ KR (Need.both d h t) r g g' A := by
-  simp only [kernBoth] at hk
-  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
-  rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-  obtain ⟨ops1, g2, h2, hk⟩ := bind_some hk
-  obtain ⟨At, eAt, Kt'⟩ := Kt _ _ _ _ _ h2 (by simp) (fun e => by have := bt _ e; simp at this) (bt.mono (by simp))
-  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
-  rw [re_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; obtain ⟨rfl, rfl⟩ := h3
-  obtain ⟨ops3, g4, h4, hk⟩ := bind_some hk
+  obtain ⟨hrd, ops1, g2, ops3, h2, h4, rfl⟩ := kernBoth_open hk
+  obtain ⟨At, rfl, Kt'⟩ := Kt _ _ _ _ _ h2 (by simp) (fun e => by have := bt _ e; simp at this) (bt.mono (by simp))
+  rw [kGrow_app] at h4
   have l2 := Kt'.le
   simp only at l2
   have hrt' : ¬ NMem h g2.re := fun e => by have := bh _ e; omega
-  obtain ⟨Ah, eAh, Kh'⟩ := Kh _ _ _ _ _ h4 (by simp) hrt' (bh.mono (by simp; omega))
+  obtain ⟨Ah, rfl, Kh'⟩ := Kh _ _ _ _ _ h4 (by simp) hrt' (bh.mono (by simp; omega))
   have l4 := Kh'.le
   simp only at l4
-  by_cases hrd : r = d
-  · simp [hrd] at hk; cases hk
-  simp only [hrd, if_false, pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
-  obtain ⟨rfl, rfl⟩ := hk
   -- the shape
-  have eT : (if ops1 ≠ acc then Pole.tal d g.re :: ops1 else ops1) =
-      (if At = [] then [] else Pole.tal d g.re :: At) ++ acc := by
-    rw [eAt]; by_cases e : At = [] <;> simp [e, app_eq_self]
-  rw [eT] at eAh
-  have eH : (if ops3 ≠ (if At = [] then [] else Pole.tal d g.re :: At) ++ acc then Pole.hed d g2.re :: ops3 else ops3) =
-      (if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++ ((if At = [] then [] else Pole.tal d g.re :: At) ++ acc) := by
-    rw [eAh]; by_cases e : Ah = [] <;> simp [e, app_eq_self]
-  rw [eT, eH]
+  rw [kGrow_app, kGrow_app]
   refine ⟨Pole.mov r d :: Pole.cel d :: ((if Ah = [] then [] else Pole.hed d g2.re :: Ah) ++
     (if At = [] then [] else Pole.tal d g.re :: At)), by simp, ?_⟩
-  have g4e : g4 = { g with re := g4.re } := by
+  have g4e : g' = { g with re := g'.re } := by
     rw [Kh'.gen, Kt'.gen]
   have dT : ∀ y, y ∈ defsOf (if At = [] then [] else Pole.tal d g.re :: At) →
       NMem t y ∨ (g.re ≤ y ∧ y < g2.re) := fun y hy => by
@@ -110,7 +94,7 @@ theorem kernBoth_raw {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pol
       · exact Or.inl e'
       · exact Or.inr ⟨by simp at e'; omega, e'.2⟩
   have dH : ∀ y, y ∈ defsOf (if Ah = [] then [] else Pole.hed d g2.re :: Ah) →
-      NMem h y ∨ (g2.re ≤ y ∧ y < g4.re) := fun y hy => by
+      NMem h y ∨ (g2.re ≤ y ∧ y < g'.re) := fun y hy => by
     rcases (defsOf_part (mk := Pole.hed) rfl).mp hy with ⟨-, e | e⟩
     · exact Or.inr ⟨by omega, by omega⟩
     · rcases Kh'.defs y e with e' | e'
@@ -213,18 +197,12 @@ theorem kernLoop_raw : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp
   induction tgt with
   | none =>
     intro r acc g g' ops h _ _ _ _
-    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := kernLoop_none h
     exact ⟨[], rfl, ⟨rfl, Nat.le_refl _, by simp [defsOf], fun y hy => by simp [defsOf] at hy, fun y hy => hy.elim,
       fun y hy => hy.elim, fun _ h => absurd h List.not_mem_nil, RegsIn.nil _, by simp [defsOf]⟩⟩
   | this d =>
     intro r acc g g' ops h hr hn nb _
-    simp only [kernLoop] at h
-    by_cases e : r = d
-    · rw [if_pos e] at h; cases h
-    rw [if_neg e] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨e, rfl, rfl⟩ := kernLoop_this h
     have hd := nb d rfl
     refine ⟨[Pole.mov r d], rfl, ⟨rfl, Nat.le_refl _, by simp [defsOf_mov], fun y hy => ?_, fun y hy => ?_,
       fun y hy => ?_, fun op hop => ?_, regsIn_one (fun y hy => by simp [Comp.poleRegs] at hy; omega), ?_⟩⟩
@@ -238,9 +216,7 @@ theorem kernLoop_raw : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Comp
   | pair p q ihp ihq =>
     intro r acc g g' ops h hr hn nb dn
     obtain ⟨dp, dq, ap⟩ := dn
-    simp only [kernLoop] at h
-    obtain ⟨rn, g1, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
+    rw [kernLoop_pair] at h
     obtain ⟨A, eA, K⟩ := kernBoth_raw (h := p) (t := q)
       (fun x acc g g' ops hk hx hnx bh => ihp x acc g g' ops hk hx hnx bh dp)
       (fun x acc g g' ops hk hx hnx bt => ihq x acc g g' ops hk hx hnx bt dq) ap

@@ -738,20 +738,17 @@ theorem insertHop_tk {g : Gen Map} (hd : g.drop = false) {a : Nat} (ha : HopB g 
     · exact ⟨_, rfl, rfl, _, hf⟩
     · exact h.2.2.2
 
-/-- **`+fork-sure` returns** and keeps the label facts (track M53: the end state read off `forkNeedGo_run`, the
-join at `g.bo` and the two kids put over it). -/
+/-- **`+fork-sure` returns** and keeps the label facts (track M58: read off `forkSure_run`, the join at `g.bo` and the
+two kids put over it). -/
 theorem forkSure_tk {g : Gen Map} (hd : g.drop = false) {sur : Sure S} (hl : LokOK sur) (o o0 o1 : Nat)
     (π : Nat → Nat) : Ret (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g fun p g' =>
       TK g π g' π ∧ SOK g'.re p.1 ∧ SOK g'.re p.2 ∧ g'.bo = g.bo + 1 ∧ g'.tags = g.tags ∧ HopB g' o0 ∧
         HopB g' o1 := by
-  obtain ⟨n0, n1, e, -, -, f⟩ := forkNeedGo_run sur.ned g
-  apply Ret.of_some
-  · simp only [forkSure, forkNeed, bind_apply, e, Option.bind_some]
-    simp only [emit_apply, emir, Gen.emitted, hd, if_false, Bool.false_eq_true, Option.bind_some, pure_apply]; rfl
-  refine ⟨⟨hd.symm, Nat.le_add_right _ _, Nat.le_succ _, fun _ h => h, fun x hx => ?_, fun _ _ => rfl⟩,
+  obtain ⟨n0, n1, e, -, -, f⟩ := forkSure_run sur o o0 o1 g
+  refine Ret.of_some e ⟨⟨rfl, Nat.le_add_right _ _, Nat.le_succ _, fun _ h => h, fun x hx => ?_, fun _ _ => rfl⟩,
     ⟨hl, fun r h => (f.2 r (List.mem_append_left _ ((mem_flatten _ _).2 h))).2⟩,
     ⟨hl, fun r h => (f.2 r (List.mem_append_right _ ((mem_flatten _ _).2 h))).2⟩, rfl, rfl, ?_, ?_⟩
-  all_goals unfold HopB; simp only [HoonMap.get_put, ↓reduceIte]
+  all_goals unfold HopB; simp only [hd, Bool.false_eq_true, if_false, HoonMap.get_put, ↓reduceIte]
   all_goals repeat' split
   all_goals first | exact ⟨_, rfl, rfl, _, rfl⟩ | omega | (have := hx.2.2.1; omega) | exact hx.2.2.2
 

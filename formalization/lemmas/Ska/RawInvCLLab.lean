@@ -17,6 +17,8 @@ has it, carried through the triple `HT` of `RawInvCAT.lean`:
 * `HRL rp`: every run of `rp` from a `Fresh`, `LG` goal ends `Fresh` with an
   `LG` result (`HR` of `ht_runLC` with the label clause).
 * `HT.pureR`: an `HT` with a fact about the product read off the run.
+* `labsOf`, `labUniq_of_nodup` (moved here from `Ska/CompGenPlaceRun.lean`, track M58, in namespace `Comp`):
+  labels apart give `LabUniq`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -168,5 +170,67 @@ theorem HT.pureR {α : Type} {P : Comp.Gen Map → Prop} {Q : α → Comp.Gen Ma
   exact ⟨A1, K1, q1, g, hr g x g' A p e, K1.2.1, p⟩
 
 end Raw
+
+/-! ## Labels apart give `LabUniq` (moved here from `Ska/CompGenPlaceRun.lean`, track M58) -/
+
+namespace Comp
+
+open Lazy
+
+variable {S : Type} [HoonSet S]
+
+/-- The labels of a tree's entries. -/
+abbrev labsOf (l : Lazy S) : List Nat := (entries l).map Prod.fst
+
+theorem labsOf_mk (s : Sure S) (f : List (ForkE S)) (b : List (Nat × Lazy S)) :
+    labsOf (mk s f b) = (bondEntries b).map Prod.fst ++ (forkEntries f).map Prod.fst := by
+  simp [labsOf, entries]
+
+theorem bondLabs_sub : ∀ (b : List (Nat × Lazy S)), (b.map Prod.fst).Sublist ((bondEntries b).map Prod.fst)
+  | [] => List.Sublist.slnil
+  | (o, l) :: r => by
+    simp only [bondEntries, List.map_cons, List.map_append, List.cons_append]
+    exact (List.Sublist.append (List.nil_sublist _) (bondLabs_sub r)).cons_cons o
+
+theorem forkLabs_sub : ∀ (f : List (ForkE S)), (f.map (·.1.1)).Sublist ((forkEntries f).map Prod.fst)
+  | [] => List.Sublist.slnil
+  | ((oy, y), (on, n)) :: r => by
+    simp only [forkEntries, List.map_cons, List.map_append, List.cons_append, List.append_assoc]
+    exact ((forkLabs_sub r).trans ((List.sublist_append_right _ _).trans ((List.sublist_cons_self _ _).trans
+      (List.sublist_append_right _ _)))).cons_cons oy
+
+mutual
+/-- **Labels apart give `LabUniq`.** -/
+theorem labUniq_of_nodup : ∀ (l : Lazy S), (labsOf l).Nodup → Raw.LabUniq l
+  | mk s f b, h => by
+    rw [labsOf_mk, List.nodup_append] at h
+    rw [Raw.labUniq_mk]
+    exact ⟨(bondLabs_sub b).nodup h.1, (forkLabs_sub f).nodup h.2.1, labUniq_of_nodupB b h.1,
+      labUniq_of_nodupF f h.2.1⟩
+
+theorem labUniq_of_nodupB : ∀ (b : List (Nat × Lazy S)), ((bondEntries b).map Prod.fst).Nodup →
+    ∀ e ∈ b, Raw.LabUniq e.2
+  | [], _, e, he => absurd he List.not_mem_nil
+  | (o, l) :: r, h, e, he => by
+    simp only [bondEntries, List.map_append, List.map_cons, List.cons_append] at h
+    rcases List.mem_cons.mp he with rfl | he
+    · exact labUniq_of_nodup l (h.sublist ((List.sublist_append_left _ _).cons o))
+    · exact labUniq_of_nodupB r (h.sublist ((List.sublist_append_right _ _).cons o)) e he
+
+theorem labUniq_of_nodupF : ∀ (f : List (ForkE S)), ((forkEntries f).map Prod.fst).Nodup →
+    ∀ x ∈ f, Raw.LabUniq x.1.2 ∧ Raw.LabUniq x.2.2
+  | [], _, x, hx => absurd hx List.not_mem_nil
+  | ((oy, y), (on, n)) :: r, h, x, hx => by
+    simp only [forkEntries, List.map_append, List.map_cons, List.cons_append, List.append_assoc] at h
+    rcases List.mem_cons.mp hx with rfl | hx
+    · exact ⟨labUniq_of_nodup y (h.sublist ((List.sublist_append_left _ _).cons oy)),
+        labUniq_of_nodup n (h.sublist ((((List.sublist_append_left _ _).cons on).trans
+          (List.sublist_append_right _ _)).cons oy))⟩
+    · exact labUniq_of_nodupF r (h.sublist ((((List.sublist_append_right _ _).cons on).trans
+          (List.sublist_append_right _ _)).cons oy)) x hx
+end
+
+
+end Comp
 end SkaModel
 end Formalization

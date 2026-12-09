@@ -694,23 +694,14 @@ theorem colRet_S : ColRet (σ := GenSf Map) (collapseLazyAtomLS (S := S) (Map :=
   exact fun π nex g hd hn hok => collapseN_ret liftRet_liftS walkRet_lazyS crashNeedS_ret hd hn hok
 
 /-- **`+mede` of the soft run returns a fresh label** (track W21): the block it emits, then only
-ops in front of bodies and soft asks. -/
+ops in front of bodies and soft asks (`medeLS_spec`). -/
 theorem medeLS_newE {th : Jmp} {som : Noun} {laz : Lazy S} {s s' : GenSf Map} {o : Nat} (hd : s.g.drop = false)
     (hb : BlkN s.g ⟨[], [], Termin.hop th⟩) (e : (medeLS th som laz : CMS Map Nat) s = some (o, s')) :
     NewE s.g o s'.g := by
-  unfold medeLS at e
-  obtain ⟨o1, s1, e1, e⟩ := sbind_some e
-  obtain ⟨e1, -⟩ := liftS_run e1
-  obtain ⟨rfl, -, -, -, -, -, b1, n1⟩ := (emit_ret _ hd hb).at e1
-  obtain ⟨t, s2, e2, e⟩ := sbind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (e2 : some (s1, s1) = some (t, s2)))
-  split at e
-  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact newE_emitted hb b1 n1
-  · obtain ⟨u, s3, e3, e⟩ := sbind_some e
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-    exact (newE_emitted hb b1 n1).quiet ((Raw.qs_walkLazyS (fun o s => Raw.QuietOn.bind'
-      (Raw.QuietOn.liftS (qm_sureRequireLook s)) fun ned => Raw.qs_medeLoopS o som ned) _ _).q _ _ _ e3)
+  obtain ⟨rfl, -, W⟩ := medeLS_spec e
+  obtain ⟨-, -, -, -, -, -, b1, n1⟩ := (emit_ret _ hd hb).at (emit_apply _ s.g)
+  obtain ⟨vs, -, W⟩ := W hd
+  exact (newE_emitted hb b1 n1).quiet W.eff.quiet
 
 /-- **`+mede` of the soft run at the invariant** (was the field `mede` of `SoftCases`); its label is
 fresh (track W21). -/
