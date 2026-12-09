@@ -40,7 +40,7 @@ theorem callOkTG_of_T {env : CallEnv} {cod : Noun} {E : GenRest → Prop} {Y : G
 
 /-- **The case `%7` of `+run`, threaded**: `q` with `sup` set to `p` at the
 rest `x`, giving `x1`, then `p` at `x1` with the goal `q` returned: the instance of
-`linkT_seven` (`CompRunStSeven.lean`, track M19). -/
+`linkT_seven` (`CompRunLinkM.lean`, track M19). -/
 theorem comp_run_n7TG {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOk X Y)
     (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}

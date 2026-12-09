@@ -16,8 +16,8 @@ model's map on the way out), and the rest predicates say nothing of `soft`.  New
 * `YOkS X Y`: `YOk` without the `NoSoft` clause, and with `X` and `Y` blind to `soft` (the
   shape overwrites the soft field of the rest it returns); `yOkS_ext`.
 * `AgreeIPC`: the cache clauses of `AgreeIP` (`agreeIP_iff`), `agreeIPC_soft`.
-* **`comp_run_n7TS`**: the case `%7` in the shape: the carried-over form of `comp_run_n7TN`,
-  the pattern of a case that does not read `soft`.
+* (the case `%7` in the shape, `comp_run_n7TS`, is in `CompRunSoftChain.lean` since track M23:
+  the instance of `linkM_seven` at `MS`.)
 
 Where `+run` reads `soft.gen` (the cases whose copies are not a change of rest predicate):
 `+kern` through `+soft-ask` (line 5084, `kernS`: every case that kerns a lazy need, through
@@ -86,42 +86,6 @@ theorem agreeIP_iff (env : CallEnv) (P : Noun → Prop) (x : GenRest) :
 /-- `AgreeIPC` does not read `soft`. -/
 theorem agreeIPC_soft {env : CallEnv} {P : Noun → Prop} {x : GenRest} (s : Noun) (h : AgreeIPC env P x) :
     AgreeIPC env P { x with soft := s } := h
-
-/-- **The case `%7` of `+run` with soft calls**: `q` with `sup` set to `p` from the rest `x`
-(whose soft map is the model's), giving `x1` and the model's map `gs1.soft`, then `p` from
-`{x1 with soft := softMapNoun gs1.soft}` with the goal `q` returned. -/
-theorem comp_run_n7TS {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkS X Y)
-    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet)
-    (region : List Nat) (gs : GenSf (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}
-    (hq : CompRunAtXTS (runLCS env snd (some p)) ctx Xq Y q goal region gs)
-    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
-    (hp : ∀ nex gs1, runLCS env snd (some p) q goal region gs = some (nex, gs1) →
-      CompRunAtXTS (runLCS env snd msup) ctx X Y p nex.goal region gs1) :
-    CompRunAtXTS (runLCS env snd msup) ctx X Y (Nomm.n7 p q) goal region gs := by
-  intro x mono sup hs hX
-  obtain ⟨x1, hy1, h1⟩ := hq x mono (C (A 0) p.toNoun) hs (hXq x mono sup hX)
-  simp only [crSubj, compCore] at h1
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n7]
-  cases e : runLCS (S := CSet) (Map := TreapMap mugF) env snd (some p) q goal region gs with
-  | none =>
-    rw [e] at h1
-    refine ⟨x1, hy1, ?_⟩
-    simp only [compCore]
-    generalize comp.door = Dr at h1 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, runLCS, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨nex, gs1⟩ := r
-    rw [e] at h1
-    obtain ⟨x2, hy2, h2⟩ := hp nex gs1 e { x1 with soft := softMapNoun gs1.soft } mono sup rfl
-      (hYk.softX _ (hYk.pres hX hy1))
-    refine ⟨x2, hYk.trans (hYk.softY _ hy1) hy2, ?_⟩
-    simp only [crSubj, compCore] at h2 h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 h2 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLCS, e, bind, StateT.bind]
 
 /-- **The model on a soft tail call** (`callLS` at `%done`, no key, `sof` true), at the callee's
 ring `env.ring b` (the block's end `jumpOpR` of it: `%jmp` or `%jmf`, and the entry's `rin`): the

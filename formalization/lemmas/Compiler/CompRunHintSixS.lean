@@ -6,7 +6,8 @@ track K14: one text serves `mono` `&` and `|`, no case of these files reads it),
 forms (`CompRunT*.lean`): `CompRunAtXT .. X Y`, `hYk : YOk X Y`. -/
 
 /-!
-# Phase S of `%6` against `runLCHR env snd mo` (copies of `CompRunSixS.lean`, `CompRunSixRes.lean`)
+# Phase S of `%6` against `runLCHR env snd mo` (copies of `CompRunSixS.lean` and, since track M23, of the
+instances in `CompRunSixInst.lean`: `runLC_six`, `cr6s_lyn_dp`, `comp_run_n6_dp`, `res_n6_dp`)
 
 `SixPartsRH`, `comp_past_forkRH` (`+past-fork` reading the code table; `PastForkAt` is in
 `CompRunStSix.lean` since track M19).

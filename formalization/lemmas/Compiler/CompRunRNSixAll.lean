@@ -1,6 +1,5 @@
 import lemmas.Compiler.CompRunRSixF
 import lemmas.Compiler.CompRunRSixL
-import lemmas.Compiler.CompRunSixAll
 import lemmas.Compiler.CompRunStSixT
 import lemmas.Compiler.CompRunRSixAll
 import lemmas.Compiler.CompRunRNSixS

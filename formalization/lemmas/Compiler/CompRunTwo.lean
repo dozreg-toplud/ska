@@ -112,6 +112,20 @@ def CompRunAtR (R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (Ne
 theorem cra_runL {n : Nomm} {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)} :
     CompRunAtR runL ctx n goal region g ↔ CompRunAt ctx n goal region g := Iff.rfl
 
+/-- The link with `Y = (· = ·)` and the rest predicate `True` is `CompRunAtR`. -/
+theorem crR_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
+    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
+    (h : LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g) : CompRunAtR R ctx n goal region g := by
+  intro x mono sup hx
+  obtain ⟨_, rfl, e⟩ := h x mono sup hx trivial
+  exact e
+
+/-- **`CompRunAtR` is the link at `MT`** with the rest predicate `True` and `Y = (· = ·)`. -/
+theorem linkM_of_crR {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
+    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)} (h : CompRunAtR R ctx n goal region g) :
+    LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g :=
+  fun x mono sup hx _ => ⟨x, rfl, h x mono sup hx⟩
+
 /-- **The run link with calls**: against `runLC env msup`, for every `msup`
 (the model's `sup`; the Hoon's `sup` noun is quantified in `CompRunAtR`). -/
 def CompRunAtC (env : CallEnv) (ctx : Noun) (n : Nomm) (goal : CGoalL CSet) (region : List Nat)

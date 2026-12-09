@@ -13,7 +13,8 @@ now instances (`QM`, `SimM`, `KC`, `KD`, `KT`, `FB`; `Ska/ArmWalk.lean` has the 
 arms).  `KB` (`Glue/GuardArms.lean`) and `KSB` (`Glue/SplitDefRun.lean`) ask of `+add-ops` a fact of its ops
 (`NoSplit`, `SDBody`) that `QuietSteps.addOps` does not carry, so their need loops stay their own.
 
-* `BindSteps P` (`pure`, `bind`, a crash) and `QuietSteps P`, which extends it with `+re` and `+add-ops`.
+* `BindSteps P` (`pure`, `bind`, a crash; in `StateT σ Option` for any `σ`, so the soft loops in `CMS` use it too,
+  `Ska/ArmWalkSoft.lean`, track M21) and `QuietSteps P`, which extends it with `+re` and `+add-ops`.
 * `bs_ite`, `bs_liftO`, `bs_foldl`, `bs_foldlM`: `if`, `liftO`, the folds.
 * `splitSure_bind`, `intoSure_bind`: `+split-sure` and `+into-sure` as binds.
 * `qs_must`, `qs_splitNeed`, `qs_splitSure`, `qs_intoLoop`, `qs_intoNeed`, `qs_intoSure`, `qs_copyNeed`,
@@ -32,11 +33,11 @@ open Nock Lazy
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-- **The laws of a step predicate `P E` that every walk needs**: `pure`, `bind` and a crash (`E`: the labels where
-a step may write). -/
-structure BindSteps (P : (Nat → Prop) → (α : Type) → CM Map α → Prop) : Prop where
+a step may write), in the monad `StateT σ Option` (`CM` at `σ = Gen`, `CMS` at `σ = GenSf`, track M21). -/
+structure BindSteps {σ : Type} (P : (Nat → Prop) → (α : Type) → StateT σ Option α → Prop) : Prop where
   pure : ∀ {α : Type} {E : Nat → Prop} (a : α), P E α (pure a)
-  bind : ∀ {α β : Type} {E : Nat → Prop} {m : CM Map α} {f : α → CM Map β}, P E α m → (∀ a, P E β (f a)) →
-    P E β (m >>= f)
+  bind : ∀ {α β : Type} {E : Nat → Prop} {m : StateT σ Option α} {f : α → StateT σ Option β}, P E α m →
+    (∀ a, P E β (f a)) → P E β (m >>= f)
   fail : ∀ {α : Type} {E : Nat → Prop}, P E α (fun _ => Option.none)
 
 /-- **The laws of a step predicate `P E` that the need loops need**: those of `BindSteps`, `+re`, and `+add-ops`
@@ -72,33 +73,35 @@ theorem intoSure_bind (axe : Nat) (sur : Sure S) (o : Nat) : (intoSure axe sur o
     cases intoNeed axe sur.ned o g <;> rfl
 
 section Bind
-variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} (C : BindSteps P)
+variable {σ : Type} {P : (Nat → Prop) → (α : Type) → StateT σ Option α → Prop} (C : BindSteps P)
 include C
 
-theorem bs_ite {α : Type} {E : Nat → Prop} (c : Prop) [Decidable c] {a b : CM Map α} (ha : P E α a)
+theorem bs_ite {α : Type} {E : Nat → Prop} (c : Prop) [Decidable c] {a b : StateT σ Option α} (ha : P E α a)
     (hb : P E α b) : P E α (if c then a else b) := by
   split
   · exact ha
   · exact hb
 
-theorem bs_liftO {α : Type} {E : Nat → Prop} (x : Option α) : P E α (liftO x) := by
-  cases x with
-  | none => exact C.fail
-  | some a => exact C.pure a
-
 /-- A `foldl` of steps that keep `P`. -/
-theorem bs_foldl {α β : Type} {E : Nat → Prop} (f : CM Map α → β → CM Map α)
-    (hf : ∀ acc b, P E α acc → P E α (f acc b)) : ∀ (l : List β) (acc : CM Map α), P E α acc → P E α (l.foldl f acc)
+theorem bs_foldl {α β : Type} {E : Nat → Prop} (f : StateT σ Option α → β → StateT σ Option α)
+    (hf : ∀ acc b, P E α acc → P E α (f acc b)) :
+    ∀ (l : List β) (acc : StateT σ Option α), P E α acc → P E α (l.foldl f acc)
   | [], _, h => h
   | b :: l, acc, h => bs_foldl f hf l (f acc b) (hf acc b h)
 
 /-- A `foldlM` of steps that keep `P`. -/
-theorem bs_foldlM {α β : Type} {E : Nat → Prop} {f : α → β → CM Map α} (hf : ∀ a b, P E α (f a b)) :
-    ∀ (l : List β) (a : α), P E α (l.foldlM f a : CM Map α)
+theorem bs_foldlM {α β : Type} {E : Nat → Prop} {f : α → β → StateT σ Option α} (hf : ∀ a b, P E α (f a b)) :
+    ∀ (l : List β) (a : α), P E α (l.foldlM f a : StateT σ Option α)
   | [], a => by rw [List.foldlM_nil]; exact C.pure a
   | b :: l, a => by rw [List.foldlM_cons]; exact C.bind (hf a b) fun a' => bs_foldlM hf l a'
 
 end Bind
+
+theorem bs_liftO {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} (C : BindSteps P) {α : Type} {E : Nat → Prop}
+    (x : Option α) : P E α (liftO x) := by
+  cases x with
+  | none => exact C.fail
+  | some a => exact C.pure a
 
 section Quiet
 variable {P : (Nat → Prop) → (α : Type) → CM Map α → Prop} (C : QuietSteps P)

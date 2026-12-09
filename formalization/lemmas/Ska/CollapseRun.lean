@@ -2,6 +2,7 @@ import lemmas.Ska.CollapseArms
 import lemmas.Ska.CompEnvCongr
 import lemmas.Ska.RunShapeSofs
 import lemmas.Compiler.CompRunAllNormArms
+import lemmas.Ska.ArmWalkSoft
 
 /-! # `+run` against `+run-shape`: the simulation, and `CollapseAgree` on a fragment (tracks M3 to M6)
 
@@ -196,103 +197,27 @@ macro "bo_up" : tactic => `(tactic| repeat' first
   | apply BoUpS.liftS | apply BoUpS.withSoft | apply BoUp.bind | apply BoUpS.bind
   | intro _ | split)
 
-theorem boUp_lookPath : ∀ (axe : Nat) (ned : Need), BoUp (lookPath ned axe : CM (TreapMap mugF) Need) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | ind axe ih =>
-    intro ned
-    rw [lookPath.eq_def]
-    split
-    · bo_up
-    · rename_i h1
-      have hm := mas_lt axe (by omega)
-      split
-      · exact BoUp.bind (ih _ hm _) (fun _ => BoUp.pure _)
-      · exact BoUp.bind (ih _ hm _) (fun _ => BoUp.pure _)
+/-- **`BoUp` has the laws of the need loops** (`QuietSteps`, track M21): its need loops are instances of the walks of
+`Ska/ArmWalkNeed.lean`, and with `BoUpS` (`boUpS_softSteps`) the soft loops are instances of `Ska/ArmWalkSoft.lean`. -/
+theorem boUp_quietSteps : QuietSteps (Map := TreapMap mugF) fun _ _ m => BoUp m :=
+  ⟨⟨fun a => BoUp.pure a, fun hm hf => BoUp.bind hm hf, BoUp.crash⟩, boUp_re, fun ops _ => boUp_addOps _ ops⟩
 
-theorem boUp_sureRequireLook (sur : Sure CSet) : BoUp (sureRequireLook sur : CM (TreapMap mugF) Need) := by
-  unfold sureRequireLook
-  suffices h : ∀ (l : List Nat) (acc : CM (TreapMap mugF) Need), BoUp acc →
-      BoUp (l.foldl (fun acc axe => do
-        let ned ← acc
-        if axe = 1 then pure ned else
-        if axe = 0 then fun _ => Option.none else
-        lookPath ned axe) acc) from h _ _ (BoUp.pure _)
-  intro l
-  induction l with
-  | nil => intro acc h; exact h
-  | cons a r ih =>
-    intro acc h
-    rw [List.foldl_cons]
-    apply ih
-    apply BoUp.bind h
-    intro ned
-    split
-    · exact BoUp.pure _
-    · split
-      · exact BoUp.crash
-      · exact boUp_lookPath _ _
+theorem boUpS_bindSteps : BindSteps (σ := GenSf (TreapMap mugF)) fun _ _ m => BoUpS m :=
+  ⟨fun a => BoUpS.pure a, fun hm hf => BoUpS.bind hm hf, BoUpS.crash⟩
 
-theorem boUp_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
-    BoUp (crashNeed o atom ned : CM (TreapMap mugF) Unit) := by
-  unfold crashNeed
-  bo_up
+theorem boUpS_softSteps : SoftSteps (fun _ m => BoUp m) fun _ m => BoUpS m :=
+  ⟨boUpS_get, BoUpS.withSoft, boUpS_softAsk, boUpS_softHead, BoUpS.liftS⟩
 
-theorem boUpS_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
-    BoUpS (crashNeedS o atom ned : CMS (TreapMap mugF) Unit) := by
-  unfold crashNeedS
-  have := boUp_crashNeed (o := o) (ned := ned)
-  have := boUpS_softHead (o := o)
-  bo_up
-  all_goals first | exact boUp_crashNeed _ _ _ | skip
+theorem boUp_sureRequireLook (sur : Sure CSet) : BoUp (sureRequireLook sur : CM (TreapMap mugF) Need) :=
+  qs_sureRequireLook (E := fun _ => True) boUp_quietSteps sur
 
-theorem boUpS_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), BoUpS (medeLoopS o som ned : CMS (TreapMap mugF) Unit)
-  | _, Need.none => by simp only [medeLoopS]; exact BoUpS.pure _
-  | som, Need.this r => by simp only [medeLoopS]; exact BoUpS.liftS (boUp_addOps _ _)
-  | Noun.atom n, Need.pair p q => by simp only [medeLoopS]; exact boUpS_crashNeedS _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    simp only [medeLoopS]
-    exact BoUpS.bind (boUpS_medeLoopS o a p) (fun _ => boUpS_medeLoopS o b q)
-  | Noun.atom n, Need.both r h t => by simp only [medeLoopS]; exact boUpS_crashNeedS _ _ _
-  | Noun.cell a b, Need.both r h t => by
-    simp only [medeLoopS]
-    exact BoUpS.bind (BoUpS.liftS (boUp_addOps _ _))
-      (fun _ => BoUpS.bind (boUpS_medeLoopS o a h) (fun _ => boUpS_medeLoopS o b t))
-
-mutual
 theorem boUpS_walkLazyS {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf : ∀ o s, BoUpS (f o s)) :
-    ∀ (o : Nat) (l : Lazy CSet), BoUpS (walkLazyS f o l)
-  | o, Lazy.mk s fk bd => by
-    simp only [walkLazyS]
-    apply BoUpS.bind (hf o s)
-    intro _
-    split
-    · exact BoUpS.pure _
-    · exact BoUpS.bind (boUpS_walkForksS hf fk) (fun _ => boUpS_walkBondsS hf bd)
-theorem boUpS_walkForksS {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf : ∀ o s, BoUpS (f o s)) :
-    ∀ (fk : List ((Nat × Lazy CSet) × (Nat × Lazy CSet))), BoUpS (walkForksS f fk)
-  | [] => by simp only [walkForksS]; exact BoUpS.pure _
-  | ((oy, y), (on, n)) :: rest => by
-    simp only [walkForksS]
-    exact BoUpS.bind (boUpS_walkLazyS hf oy y)
-      (fun _ => BoUpS.bind (boUpS_walkLazyS hf on n) (fun _ => boUpS_walkForksS hf rest))
-theorem boUpS_walkBondsS {f : Nat → Sure CSet → CMS (TreapMap mugF) Unit} (hf : ∀ o s, BoUpS (f o s)) :
-    ∀ (bd : List (Nat × Lazy CSet)), BoUpS (walkBondsS f bd)
-  | [] => by simp only [walkBondsS]; exact BoUpS.pure _
-  | (o, l) :: rest => by
-    simp only [walkBondsS]
-    exact BoUpS.bind (boUpS_walkLazyS hf o l) (fun _ => boUpS_walkBondsS hf rest)
-end
+    ∀ (o : Nat) (l : Lazy CSet), BoUpS (walkLazyS f o l) :=
+  fun o l => as_walkLazyS boUpS_bindSteps o l fun _ _ => hf _ _
 
 theorem boUpS_medeLS (th : Jmp) (som : Noun) (laz : Lazy CSet) :
-    BoUpS (medeLS th som laz : CMS (TreapMap mugF) Nat) := by
-  unfold medeLS
-  have hw : ∀ o, BoUpS (walkLazyS (Map := TreapMap mugF) (fun o sur => do
-      let ned ← liftS (sureRequireLook sur)
-      medeLoopS o som ned) o laz) := fun o =>
-    boUpS_walkLazyS (fun o s => BoUpS.bind (BoUpS.liftS (boUp_sureRequireLook s)) (fun _ => boUpS_medeLoopS _ _ _)) o laz
-  bo_up
-  all_goals first | exact hw _ | skip
+    BoUpS (medeLS th som laz : CMS (TreapMap mugF) Nat) :=
+  as_medeLS boUpS_bindSteps boUpS_softSteps boUp_quietSteps th som laz (boUp_emit _)
 
 /-- **What `+mede` keeps at a soft map** (track S1): from a state with `drop` off the counters `re`
 and `bo` do not go down and `drop` stays off.  For every `k` this is the statement `MedeKeepS k`
@@ -303,26 +228,13 @@ theorem medeLS_keep (k : Noun) (th : Jmp) (laz : Lazy CSet) (gs gs' : GenSf (Tre
   obtain ⟨r, d⟩ := (boUpS_medeLS th k laz).keep _ _ _ h
   exact ⟨r, ((boUpS_medeLS th k laz).le _ _ _ h).bo, d.trans hd⟩
 
-theorem boUpS_collapseGateS (r o oLaz : Nat) (sur : Sure CSet) :
-    BoUpS (collapseGateS r o oLaz sur : CMS (TreapMap mugF) Unit) := by
-  unfold collapseGateS
-  have h1 := boUp_sureRequireLook sur
-  bo_up
-  all_goals first | exact boUpS_crashNeedS _ _ _ | skip
-
 theorem boUp_collapseHead (ned : Need) (there : Nat) : BoUp (collapseHead ned there : CM (TreapMap mugF) (Nat × Nat)) := by
   unfold collapseHead
   bo_up
 
-attribute [local irreducible] walkLazyS in
 theorem boUpS_collapseLazyAtomLS (nex : NextL CSet) :
-    BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) := by
-  unfold collapseLazyAtomLS
-  have h1 := boUp_sureRequireLook nex.laz.sure
-  have hw : ∀ r there l, BoUpS (walkLazyS (Map := TreapMap mugF) (collapseGateS r there) there l) := fun r there l =>
-    boUpS_walkLazyS (fun o s => boUpS_collapseGateS _ _ _ _) _ _
-  bo_up
-  all_goals first | exact boUp_collapseHead _ _ | exact hw _ _ _ | skip
+    BoUpS (collapseLazyAtomLS nex : CMS (TreapMap mugF) (Option (Nat × Nat))) :=
+  as_collapseLazyAtomLS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy boUp_collapseHead nex
 
 theorem boUp_forl (r o : Nat) : BoUp (forl r o : CM (TreapMap mugF) (Nat × Nat)) := by
   unfold forl
@@ -332,47 +244,15 @@ theorem boUp_doneBlocks : BoUp (doneBlocks : CM (TreapMap mugF) (Nat × Nat)) :=
   unfold doneBlocks
   bo_up
 
-theorem boUp_kernBoth (r d : Nat) {kh kt : Nat → List Pole → CM (TreapMap mugF) (List Pole)}
-    (hh : ∀ x a, BoUp (kh x a)) (ht : ∀ x a, BoUp (kt x a)) (ops : List Pole) : BoUp (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  dsimp only
-  have hc : BoUp (crashM : CM (TreapMap mugF) (List Pole)) := BoUp.crash
-  bo_up
-  all_goals first | exact hh _ _ | exact ht _ _ | exact hc | skip
-
 theorem boUp_kernLoop : ∀ (ned : Need) (r : Nat) (ops : List Pole),
-    BoUp (kernLoop r ned ops : CM (TreapMap mugF) (List Pole))
-  | Need.none, r, ops => by simp only [kernLoop]; exact BoUp.pure _
-  | Need.this d, r, ops => by
-    simp only [kernLoop]
-    split
-    · exact BoUp.crash
-    · exact BoUp.pure _
-  | Need.pair p q, r, ops => by
-    simp only [kernLoop]
-    exact BoUp.bind boUp_re (fun rn => boUp_kernBoth r rn (fun x a => boUp_kernLoop p x a)
-      (fun x a => boUp_kernLoop q x a) ops)
-  | Need.both d h t, r, ops => by
-    simp only [kernLoop]
-    exact boUp_kernBoth r d (fun x a => boUp_kernLoop h x a) (fun x a => boUp_kernLoop t x a) ops
+    BoUp (kernLoop r ned ops : CM (TreapMap mugF) (List Pole)) :=
+  fun ned r ops => qs_kernLoop (E := fun _ => True) boUp_quietSteps r ned ops
 
-attribute [local irreducible] walkLazyS in
-theorem boUpS_kernS (o : Nat) (laz : Lazy CSet) : BoUpS (kernS o laz : CMS (TreapMap mugF) Nat) := by
-  unfold kernS
-  have hw : ∀ (f : Nat → Sure CSet → CMS (TreapMap mugF) Unit), (∀ o s, BoUpS (f o s)) → BoUpS (walkLazyS f o laz) :=
-    fun f hf => boUpS_walkLazyS hf o laz
-  bo_up
-  all_goals first
-    | (apply hw
-       intro oLaz sur
-       have h1 := boUp_sureRequireLook sur
-       bo_up
-       all_goals first | exact boUp_kernLoop _ _ _ | skip)
-    | skip
+theorem boUpS_kernS (o : Nat) (laz : Lazy CSet) : BoUpS (kernS o laz : CMS (TreapMap mugF) Nat) :=
+  as_kernS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy o laz
 
-theorem boUpS_kerfS (nex : NextL CSet) : BoUpS (kerfS nex : CMS (TreapMap mugF) (Nat × Nat)) := by
-  unfold kerfS
-  exact BoUpS.bind (BoUpS.liftS (boUp_emit _)) (fun o => BoUpS.bind (boUpS_kernS o _) (fun r => BoUpS.pure _))
+theorem boUpS_kerfS (nex : NextL CSet) : BoUpS (kerfS nex : CMS (TreapMap mugF) (Nat × Nat)) :=
+  as_kerfS boUpS_bindSteps boUpS_softSteps boUp_quietSteps boUp_proxy nex (boUp_emit _)
 
 /-! ## Goals -/
 

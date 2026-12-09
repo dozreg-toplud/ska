@@ -242,11 +242,6 @@ theorem insertHop' (a o1 o2 : Nat) : KB (insertHop a o1 o2 : CM Map Unit) := by
         · cases e; exact hb.2
       · cases e
 
-theorem foldl' {α β : Type} (f : CM Map α → β → CM Map α) (hf : ∀ acc b, KB acc → KB (f acc b)) :
-    ∀ (l : List β) (acc : CM Map α), KB acc → KB (l.foldl f acc)
-  | [], _, h => h
-  | b :: l, acc, h => foldl' f hf l (f acc b) (hf acc b h)
-
 end KP
 
 /-- The side goal of an `+emit`: the block passes no `~` and has no split. -/

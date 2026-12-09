@@ -259,8 +259,8 @@ asked needs the pill link of that branch, not done).
 * **`comp_run_softChain2`** (K23): the class on every goal with `GInv`, link `CompRunAtXTS
   (runLCS2 env snd msup)` and result `GRes`, `%7` with the induction hypothesis for its subject,
   cons and `%10` (K24) by `linkM_cons` / `linkM_ten` at `MS` with the induction hypotheses as `PartM`;
-* (K14) `linkM_S`, `yOkM_S`: the soft shape as a run state of `CompRunSt.lean` (`MS` itself is
-  in `CompKernSoft.lean` since K19);
+* (K14) `linkM_S`, `yOkM_S`: the soft shape as a run state (in `CompRunSoftChain.lean` since
+  track M23; `MS` itself is in `CompKernSoft.lean` since K19);
 * (K19) `crxts_of_any`, **`crxts_n0`**, **`crxts_n1`**: the leaves at every goal and soft map;
   **`crxts_n11s_drop`**, **`crxts_n11s_kept`**, **`crxts_n11d_drop`**: three hint cases on
   `runLCS2`, each the instance at `MS` of the lemma that also gives the `CompRunAtXT` case. -/
@@ -277,14 +277,6 @@ set_option linter.unusedVariables false
 variable {ctx : Noun}
 
 /-! ## The soft shape as a run state (`CompRunSt.lean`), and the hint cases on `runLCS2` -/
-
-theorem linkM_S {R : Nomm → CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
-    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
-    {region : List Nat} {gs : GenSf (TreapMap mugF)} :
-    LinkM MS R ctx X Y n goal region gs ↔ CompRunAtXTS R ctx X Y n goal region gs := Iff.rfl
-
-theorem yOkM_S {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkS X Y) : YOkM MS X Y :=
-  ⟨h.refl, h.trans, h.pres, fun _ _ _ => rfl, fun _ hy => h.softY _ hy, fun _ hX => h.softX _ hX⟩
 
 /-- **`%11` with an atom tag that is not `hint-static`, on `runLCS2`**, every goal, every soft
 map: the link of `q` (`comp_run_n11s_ns` at `MS`). -/
@@ -407,7 +399,7 @@ theorem crxts_congr {R R' : Nomm → CGoalL CSet → List Nat → CMS (TreapMap 
   obtain ⟨x', hy, hr⟩ := h x mono sup hs hX
   exact ⟨x', hy, by rw [hr, he]⟩
 
-/-- **The `%7` link on `runLCS2`** (the proof of `comp_run_n7TS`). -/
+/-- **The `%7` link on `runLCS2`**: the instance of `linkM_seven` at `MS` (`CompRunLinkM.lean`, track M23). -/
 theorem comp_run_n7TS2 {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkS X Y)
     (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet)
     (region : List Nat) (gs : GenSf (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}
@@ -415,31 +407,9 @@ theorem comp_run_n7TS2 {X : GenRest → Noun → Noun → Prop} {Y : GenRest →
     (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
     (hp : ∀ nex gs1, runLCS2 env snd (some p) q goal region gs = some (nex, gs1) →
       CompRunAtXTS (runLCS2 env snd msup) ctx X Y p nex.goal region gs1) :
-    CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.n7 p q) goal region gs := by
-  intro x mono sup hs hX
-  obtain ⟨x1, hy1, h1⟩ := hq x mono (C (A 0) p.toNoun) hs (hXq x mono sup hX)
-  simp only [crSubj, compCore] at h1
-  simp only [Nomm.toNoun]
-  rw [cr_disp_n7]
-  cases e : runLCS2 (S := CSet) (Map := TreapMap mugF) env snd (some p) q goal region gs with
-  | none =>
-    rw [e] at h1
-    refine ⟨x1, hy1, ?_⟩
-    simp only [compCore]
-    generalize comp.door = Dr at h1 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, runLCS2, e, bind, StateT.bind]
-  | some r =>
-    obtain ⟨nex, gs1⟩ := r
-    rw [e] at h1
-    obtain ⟨x2, hy2, h2⟩ := hp nex gs1 e { x1 with soft := softMapNoun gs1.soft } mono sup rfl
-      (hYk.softX _ (hYk.pres hX hy1))
-    refine ⟨x2, hYk.trans (hYk.softY _ hy1) hy2, ?_⟩
-    simp only [crSubj, compCore] at h2 h1
-    simp only [compCore]
-    generalize comp.door = Dr at h1 h2 ⊢
-    nock_open crK7
-    simp [nock_exec, crSubj, cr_bat_dol, h1, h2, runLCS2, e, bind, StateT.bind]
+    CompRunAtXTS (runLCS2 env snd msup) ctx X Y (Nomm.n7 p q) goal region gs :=
+  linkM_S.1 (linkM_seven MS (yOkM_S hYk) (runLCS2 env snd msup) (runLCS2 env snd (some p)) p q goal region gs
+    (by simp only [runLCS2]) (linkM_S.2 hq) hXq fun nex gs1 e => linkM_S.2 (hp nex gs1 e))
 
 /-- **The cons case of `runLCS2` is `consM` at `MS`** (the case stated once on `M : RunSt`). -/
 theorem runLCS2_cons (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q : Nomm)

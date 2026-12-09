@@ -10,7 +10,10 @@ fronts at the state level, `CompFrontS.lean`), its jump is the goal's or a
 block it made and at none of its entries, and its result is flat with clean
 entries.
 
-* `LOKS`, `LOKS.toB` (`LOKB` on flat goals).
+* `LOKSR`, over a run `R`; `LOKS` is `LOKSR` at `runLC env` (track C's
+  constructors are stated over any model of the run, `XMd`, CompLCMod.lean,
+  each original its instance at `lcModC env`); `kindW` (the kind of a part
+  gives the weak kind of those lemmas).
 * `fromBonds_flat`, `fromL_flat`: `+from` of a flat need is flat, entry by
   entry.
 * `lokS_n0`: `[0 axe]` for every `axe ≥ 1` (`[0 1]` keeps the goal, the
@@ -33,9 +36,9 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 /-- **The hypothesis under a flat lazy goal**: `LOKB` with `RunOKLS`, flat
 goals and results with clean entries, and the run's jump the goal's or a
 block it made. -/
-structure LOKS (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop where
+structure LOKSR (x : Bool) (lib : Lib) (N : Needs) (R : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop where
   clean : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
-    Clean L.sure.ned → runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) → Clean nex.laz.sure.ned
+    Clean L.sure.ned → R sup nm (CGoalL.next L th) region g0 = some (nex, g1) → Clean nex.laz.sure.ned
   run : ∀ {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
     sixCount nm ≤ 255 → 1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
     1 ≤ th.there → th.there < g0.bo → th.args = [] → th.there ∉ (entries L).map Prod.fst → Distinct L.sure.ned →
@@ -45,9 +48,20 @@ structure LOKS (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → 
     (∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none) →
     Flat L → Clean L.sure.ned → (∀ e ∈ entries L, Clean e.2.sure.ned) →
-    runLC env sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
+    R sup nm (CGoalL.next L th) region g0 = some (nex, g1) →
     (∃ Q, RunOKLS (Map := Map) lib N P f L th Q x g0 g1 nex) ∧ nex.th.there ∉ (entries nex.laz).map Prod.fst ∧
       (nex.th = th ∨ g0.bo ≤ nex.th.there) ∧ Flat nex.laz ∧ (∀ e ∈ entries nex.laz, Clean e.2.sure.ned)
+
+/-- `LOKSR` at `runLC env`. -/
+abbrev LOKS (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop) (f : Noun) (nm : Nomm) : Prop :=
+  LOKSR (S := S) (Map := Map) x lib N (runLC env) P f nm
+
+/-- **The kind of a part gives the weak kind** (`pastL_pure`, `totalC_of_minkEq`). -/
+theorem kindW {cod : Bell → Option Bool} {lib : Lib} {P : Noun → Prop} {f : Noun} {p : Nomm}
+    (h : (p.pure = true ∧ MinkEq lib P f p) ∨ hinted cod p = some true) :
+    ((∀ (nex : NextL S) (region : List Nat), (pastL cod nex p region : CM Map (NextL S)) = pure nex) ∧
+      TotalC lib P f) ∨ hinted cod p = some true :=
+  h.imp_left fun ⟨pp, M⟩ => ⟨fun nex region => pastL_pure _ _ pp region, totalC_of_minkEq M⟩
 
 /-! ## `+from` of a flat need -/
 

@@ -24,10 +24,15 @@ import lemmas.Compiler.CompRunGoalL
   (`+copy-tag`); a new key of `cond` is a proxy of `rc` with the tag of an entry.  `JoinsAt`: per node
   of the tree, a join with the node's registers as parameters, owned by the node's label.
 * **`forkL_spec`**: `+fork` itself, from a state whose blocks are below `bo`.
+* **The exact layer** (track M22; the induction is `forkLoop_specX`, `forkLoop_spec` its projection): past a
+  frontier `F` (the labels after the root's kids and join), `FkY`: each label has an owner among the entries, a
+  re-pointed entry's old block ends in a hop, and each block is an exact put (`PutX`: a join to a label of its owner
+  past `F`, a kid whose arguments are the parameters of a copy of its join's need, a `%brz` to two labels past `F`,
+  an empty hop, the owner's old block); `NodeX`: each node's join at the counter `g.bo` and its kids' hops.
 
 The derived lemmas: `forkL_fkI` (`Ska/CondFamFork.lean`), `forkL_tie` (`Ska/TieKeepFork.lean`),
 `forkLoop_fresh`, `forkL_fresh` (`Ska/CompGenJump.lean`), `fkl_spec`, `Compiler.forkL_spec`
-(`Compiler/CompForkKeep.lean`).
+(`Compiler/CompForkKeep.lean`); from the exact layer `sr_forkL` (`Ska/RunTotalReach.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -218,6 +223,20 @@ theorem insertHop_eq {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit}
         obtain ⟨-, rfl⟩ := h
         exact ⟨⟨rfl, rfl, rfl, rfl⟩, rfl, rfl, fun hd => absurd hd hdr, fun _ => ⟨c, hc, rfl⟩⟩
     · cases h
+
+/-- `+insert-hop` moves a block that ends in a hop. -/
+theorem insertHop_hop {a o1 o2 : Nat} {g g' : Gen Map} {u : Unit} {c : Blob}
+    (h : (insertHop a o1 o2 : CM Map Unit) g = some (u, g')) (hd : g.drop = false)
+    (hc : HoonMap.get g.blocks a = some c) : ∃ jt, c.fin = Termin.hop jt := by
+  unfold insertHop at h
+  rw [if_neg (by simp [hd])] at h
+  obtain ⟨b, eb, h⟩ := Option.bind_eq_some_iff.mp h
+  rw [hc] at eb
+  cases eb
+  dsimp only at h
+  split at h
+  · rename_i jt hf; exact ⟨jt, hf⟩
+  · cases h
 
 /-- **The loop of `+fork-need`**: two needs of the shape of `ned` from `2 |ned|` fresh registers. -/
 theorem needGo : ∀ (ned : Need) (g g' : Gen Map) (n0 n1 : Need),
@@ -560,6 +579,159 @@ theorem FkX.ins {a o1 o2 : Nat} {c : Blob} (h : FkX rc E top g0 ρ g) (hc0 : Hoo
 
 end State
 
+/-! ## The exact layer (track M22) -/
+
+/-- **An exact put at a label `u` from the frontier `F` on** (past the root's kids and join), against the blocks `B`
+at the frontier, with owners `ρ`: a join of `+fork-need` (to a label from `F` on with the owner of `u`), a kid (its
+arguments the parameters of a copy `n` of its join's need, to that join), a `%brz` to two labels from `F` on with the
+owner of `u`, an empty hop to one (what a second `+insert-hop` moves off the owner), or the owner's block in `B`, which
+ends in a hop (what the first `+insert-hop` moves off it). -/
+def PutX (B : Map Blob) (F bo : Nat) (ρ : Nat → Nat) (bl : Map Blob) (u : Nat) (b : Blob) : Prop :=
+  (∃ ned t, b = ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩ ∧ F ≤ t ∧ t < bo ∧ ρ t = ρ u) ∨
+  (∃ ned n j t, NCopy ned n ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed n).map some, j⟩⟩ ∧ F ≤ j ∧ j < bo ∧ ρ j = ρ u ∧
+    HoonMap.get bl j = some ⟨flattenNeed ned, [], Termin.hop (jmp0 t)⟩) ∨
+  (∃ p k0 k1, b = ⟨[], [], Termin.brz p (jmp0 k0) (jmp0 k1)⟩ ∧ F ≤ k0 ∧ k0 < bo ∧ F ≤ k1 ∧ k1 < bo ∧
+    ρ k0 = ρ u ∧ ρ k1 = ρ u) ∨
+  (∃ v, b = ⟨[], [], Termin.hop (jmp0 v)⟩ ∧ F ≤ v ∧ v < bo ∧ ρ v = ρ u) ∨
+  (∃ c jt, b = ⟨[], c.body, c.fin⟩ ∧ HoonMap.get B (ρ u) = some c ∧ c.fin = Termin.hop jt)
+
+theorem PutX.mono {B bl bl' : Map Blob} {F bo bo' u : Nat} {ρ ρ' : Nat → Nat} {b : Blob} (h : PutX B F bo ρ bl u b)
+    (hbo : bo ≤ bo') (ha : ∀ x, x < bo → ρ' x = ρ x) (hu : u < bo)
+    (hk : ∀ x c, F ≤ x → HoonMap.get bl x = some c → HoonMap.get bl' x = some c) : PutX B F bo' ρ' bl' u b := by
+  rcases h with ⟨ned, t, rfl, h1, h2, h3⟩ | ⟨ned, n, j, t, hn, rfl, h1, h2, h3, h4⟩ |
+    ⟨p, k0, k1, rfl, h1, h2, h3, h4, h5, h6⟩ | ⟨v, rfl, h1, h2, h3⟩ | ⟨c, jt, rfl, h1, h2⟩
+  · exact Or.inl ⟨ned, t, rfl, h1, by omega, by rw [ha t h2, ha u hu, h3]⟩
+  · exact Or.inr (Or.inl ⟨ned, n, j, t, hn, rfl, h1, by omega, by rw [ha j h2, ha u hu, h3], hk j _ h1 h4⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨p, k0, k1, rfl, h1, by omega, h3, by omega, by rw [ha k0 h2, ha u hu, h5],
+      by rw [ha k1 h4, ha u hu, h6]⟩))
+  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨v, rfl, h1, by omega, by rw [ha v h2, ha u hu, h3]⟩)))
+  · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c, jt, rfl, by rw [ha u hu]; exact h1, h2⟩)))
+
+/-- **Where an exact put jumps**: to a label from `F` on with the same owner, or along the hop of the owner's block in
+`B`. -/
+theorem PutX.jumps {B bl : Map Blob} {F bo u : Nat} {ρ : Nat → Nat} {b : Blob} (h : PutX B F bo ρ bl u b) {j : Jmp}
+    (hj : j ∈ finJumps b.fin) :
+    (F ≤ j.there ∧ j.there < bo ∧ ρ j.there = ρ u) ∨ ∃ c, HoonMap.get B (ρ u) = some c ∧ c.fin = Termin.hop j := by
+  rcases h with ⟨ned, t, rfl, h1, h2, h3⟩ | ⟨ned, n, k, t, -, rfl, h1, h2, h3, -⟩ |
+    ⟨p, k0, k1, rfl, h1, h2, h3, h4, h5, h6⟩ | ⟨v, rfl, h1, h2, h3⟩ | ⟨c, jt, rfl, h1, h2⟩
+  · simp only [finJumps, List.mem_singleton] at hj; subst hj; exact Or.inl ⟨h1, h2, h3⟩
+  · simp only [finJumps, List.mem_singleton] at hj; subst hj; exact Or.inl ⟨h1, h2, h3⟩
+  · simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+    rcases hj with rfl | rfl
+    · exact Or.inl ⟨h1, h2, h5⟩
+    · exact Or.inl ⟨h3, h4, h6⟩
+  · simp only [finJumps, List.mem_singleton] at hj; subst hj; exact Or.inl ⟨h1, h2, h3⟩
+  · simp only [h2, finJumps, List.mem_singleton] at hj; subst hj; exact Or.inr ⟨c, h1, h2⟩
+
+/-- **The exact layer of `+fork`'s state** (track M22), from a frontier `F` on, against the blocks `B` at the frontier
+and the bound `O` of the entries: each label from `F` on has an owner below `O`; a block below `O` is the one of `B`,
+or the one of `B` (which ends in a hop) with an empty hop to a label from `F` on that it owns (`+insert-hop`); each
+block from `F` on is an exact put (`PutX`). -/
+structure FkY (F : Nat) (B : Map Blob) (O : Nat) (ρ : Nat → Nat) (g : Gen Map) : Prop where
+  own : ∀ u, F ≤ u → u < g.bo → ρ u < O
+  old : ∀ u, u < O → HoonMap.get g.blocks u = HoonMap.get B u ∨
+    ∃ b0 jt v, HoonMap.get B u = some b0 ∧ b0.fin = Termin.hop jt ∧
+      HoonMap.get g.blocks u = some { b0 with body := [], fin := Termin.hop (jmp0 v) } ∧ F ≤ v ∧ v < g.bo ∧ ρ v = u
+  new : ∀ u b, F ≤ u → HoonMap.get g.blocks u = some b → PutX B F g.bo ρ g.blocks u b
+
+/-- **The node's three blocks** (track M22): the join at `J` (the parameters of the node's sure need, a hop to `o`)
+and the kids `o0`, `o1`, which hop to it with the parameters of the copies' sure needs. -/
+structure NodeX (bl : Map Blob) (o o0 o1 J : Nat) (l l0 l1 : Lazy S) : Prop where
+  join : HoonMap.get bl J = some ⟨flattenNeed l.sure.ned, [], Termin.hop (jmp0 o)⟩
+  kid0 : HoonMap.get bl o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed l0.sure.ned).map some, J⟩⟩
+  kid1 : HoonMap.get bl o1 = some ⟨[], [], Termin.hop ⟨(flattenNeed l1.sure.ned).map some, J⟩⟩
+
+section Exact
+variable {F O : Nat} {B : Map Blob} {ρ ρ' : Nat → Nat} {g g' : Gen Map}
+
+/-- **The start**: no block from the frontier on. -/
+theorem FkY.init (hl : ∀ u b, HoonMap.get g.blocks u = some b → u < g.bo) (hF : g.bo ≤ F) : FkY F g.blocks O ρ g :=
+  ⟨fun u h1 h2 => absurd h2 (by omega), fun _ _ => Or.inl rfl, fun u b hu e => absurd (hl u b e) (by omega)⟩
+
+theorem FkY.grow (h : FkY F B O ρ g) (hl : ∀ u b, HoonMap.get g.blocks u = some b → u < g.bo)
+    (hb : g'.blocks = g.blocks) (hbo : g.bo ≤ g'.bo) (ha : ∀ u, u < g.bo → ρ' u = ρ u)
+    (hown : ∀ u, F ≤ u → g.bo ≤ u → u < g'.bo → ρ' u < O) : FkY F B O ρ' g' := by
+  refine ⟨fun u h1 h2 => ?_, fun u hu => ?_, fun u b hu e => ?_⟩
+  · by_cases h3 : u < g.bo
+    · rw [ha u h3]; exact h.own u h1 h3
+    · exact hown u h1 (by omega) h2
+  · rw [hb]
+    rcases h.old u hu with e | ⟨b0, jt, v, e0, e1, e2, e3, e4, e5⟩
+    · exact Or.inl e
+    · exact Or.inr ⟨b0, jt, v, e0, e1, e2, e3, by omega, by rw [ha v e4]; exact e5⟩
+  · rw [hb] at e ⊢
+    exact (h.new u b hu e).mono hbo ha (hl u b e) fun _ _ _ e => e
+
+theorem FkY.same (h : FkY F B O ρ g) (hl : ∀ u b, HoonMap.get g.blocks u = some b → u < g.bo)
+    (hb : g'.blocks = g.blocks) (hbo : g'.bo = g.bo) : FkY F B O ρ g' :=
+  h.grow hl hb (by omega) (fun _ _ => rfl) fun u _ h1 h2 => absurd h2 (by omega)
+
+/-- **A put at a label without a block.** -/
+theorem FkY.put {k : Nat} {b : Blob} (h : FkY F B O ρ g) (hl : ∀ u b, HoonMap.get g.blocks u = some b → u < g.bo)
+    (hb : g'.blocks = HoonMap.put g.blocks k b) (hbo : g.bo ≤ g'.bo) (ha : ∀ u, u < g.bo → ρ' u = ρ u)
+    (hown : ∀ u, F ≤ u → g.bo ≤ u → u < g'.bo → ρ' u < O) (hk0 : O ≤ k) (hn : HoonMap.get g.blocks k = none)
+    (hB : F ≤ k → PutX B F g'.bo ρ' g'.blocks k b) : FkY F B O ρ' g' := by
+  have G : ∀ u, HoonMap.get g'.blocks u = if u = k then some b else HoonMap.get g.blocks u := fun u => by
+    rw [hb, HoonMap.get_put]
+  have K : ∀ x c, F ≤ x → HoonMap.get g.blocks x = some c → HoonMap.get g'.blocks x = some c := fun x c _ e => by
+    rw [G, if_neg (fun p => by rw [p, hn] at e; cases e)]; exact e
+  refine ⟨fun u h1 h2 => ?_, fun u hu => ?_, fun u b' hu e => ?_⟩
+  · by_cases h3 : u < g.bo
+    · rw [ha u h3]; exact h.own u h1 h3
+    · exact hown u h1 (by omega) h2
+  · rw [G, if_neg (by omega)]
+    rcases h.old u hu with e | ⟨b0, jt, v, e0, e1, e2, e3, e4, e5⟩
+    · exact Or.inl e
+    · exact Or.inr ⟨b0, jt, v, e0, e1, e2, e3, by omega, by rw [ha v e4]; exact e5⟩
+  · rw [G] at e
+    by_cases p : u = k
+    · rw [if_pos p] at e; cases e; subst p; exact hB hu
+    · rw [if_neg p] at e; exact (h.new u b' hu e).mono hbo ha (hl u b' e) K
+
+/-- **`+insert-hop` at an entry `a`** (its block ends in a hop): its body to the new label `o2` without a block, an
+empty hop to the new label `o1`; both from `F` on, owned by `a`. -/
+theorem FkY.ins {a o1 o2 : Nat} {c : Blob} {jt : Jmp} (h : FkY F B O ρ g)
+    (hl : ∀ u b, HoonMap.get g.blocks u = some b → u < g.bo)
+    (hc0 : HoonMap.get g.blocks a = some c) (hcf : c.fin = Termin.hop jt)
+    (hb : g'.blocks = HoonMap.put (HoonMap.put g.blocks o2 ⟨[], c.body, c.fin⟩) a
+      { c with body := [], fin := Termin.hop ⟨[], o1⟩ }) (hbo : g'.bo = g.bo)
+    (ha : a < O) (hO : O ≤ F) (h1 : F ≤ o1) (h1' : o1 < g.bo) (r1 : ρ o1 = a)
+    (h2 : F ≤ o2) (h2' : o2 < g.bo) (r2 : ρ o2 = a) (hn : HoonMap.get g.blocks o2 = none) : FkY F B O ρ g' := by
+  have G : ∀ u, HoonMap.get g'.blocks u = if u = a then some { c with body := [], fin := Termin.hop ⟨[], o1⟩ }
+      else if u = o2 then some ⟨[], c.body, c.fin⟩ else HoonMap.get g.blocks u := fun u => by
+    rw [hb, HoonMap.get_put, HoonMap.get_put]
+  have K : ∀ x d, F ≤ x → HoonMap.get g.blocks x = some d → HoonMap.get g'.blocks x = some d := fun x d hx e => by
+    rw [G, if_neg (by omega), if_neg (fun p => by rw [p, hn] at e; cases e)]; exact e
+  have OA : HoonMap.get B a = some c ∨ ∃ b0 jt0 v, HoonMap.get B a = some b0 ∧ b0.fin = Termin.hop jt0 ∧
+      c = { b0 with body := [], fin := Termin.hop (jmp0 v) } ∧ F ≤ v ∧ v < g.bo ∧ ρ v = a := by
+    rcases h.old a ha with e | ⟨b0, jt0, v, e0, e1, e2, e3, e4, e5⟩
+    · exact Or.inl (by rw [← e, hc0])
+    · rw [hc0] at e2; exact Or.inr ⟨b0, jt0, v, e0, e1, Option.some.inj e2, e3, e4, e5⟩
+  refine ⟨fun u hu1 hu2 => h.own u hu1 (by omega), fun u hu => ?_, fun u b hu e => ?_⟩
+  · rw [G]
+    by_cases p : u = a
+    · subst p
+      rw [if_pos rfl]
+      rcases OA with e0 | ⟨b0, jt0, v, e0, e1, rfl, -, -, -⟩
+      · exact Or.inr ⟨c, jt, o1, e0, hcf, rfl, h1, by omega, r1⟩
+      · exact Or.inr ⟨b0, jt0, o1, e0, e1, rfl, h1, by omega, r1⟩
+    · rw [if_neg p, if_neg (by omega)]
+      rcases h.old u hu with e | ⟨b0, jt0, v, e0, e1, e2, e3, e4, e5⟩
+      · exact Or.inl e
+      · exact Or.inr ⟨b0, jt0, v, e0, e1, e2, e3, by omega, e5⟩
+  · rw [G, if_neg (by omega)] at e
+    by_cases q : u = o2
+    · subst q
+      rw [if_pos rfl] at e
+      cases e
+      rcases OA with e0 | ⟨b0, jt0, v, e0, e1, rfl, hv, hv', rv⟩
+      · exact Or.inr (Or.inr (Or.inr (Or.inr ⟨c, jt, rfl, by rw [r2]; exact e0, hcf⟩)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨v, rfl, hv, by omega, by rw [rv, r2]⟩)))
+    · rw [if_neg q] at e
+      exact (h.new u b hu e).mono (by omega) (fun _ _ => rfl) (hl u b e) K
+
+end Exact
+
 /-! ## The loop -/
 
 /-- **What a run does at any mode**: the counters, the copies `C`, fresh registers `rs` and labels `ls`, and at
@@ -574,15 +746,25 @@ structure FkOut (dr db : Nat) (C : Prop) (rs ls : List Nat) (g g' : Gen Map) : P
 section Loop
 variable (rc : Nat) (E : Nat → Prop) (top : Nat) (g0 : Gen Map)
 
+/-- **The frontier at a node** (track M22): the kids, the target and the owner of the target from the frontier `F` on
+(a node below the root), or `F` just past the join (the root). -/
+def FkFront (F O o o0 o1 bo : Nat) (ρ : Nat → Nat) : Prop :=
+  (F ≤ o0 ∧ F ≤ o1 ∧ F ≤ o ∧ o < bo ∧ ρ o < O) ∨ bo + 1 = F
+
 /-- **`+fork-sure`**: two copies of the sure need on fresh registers; at `drop = false` the join at `g.bo`, owned by
-the owner of `o`, and the two kids. -/
-theorem fkSure {sur : Sure S} {o o0 o1 : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
+the owner of `o`, and the two kids, exactly. -/
+theorem fkSureX {sur : Sure S} {o o0 o1 : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
     (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some ((s0, s1), g')) :
     FkCnt (2 * (flattenNeed sur.ned).length) 1 g g' ∧ NCopy sur.ned s0.ned ∧ NCopy sur.ned s1.ned ∧
       s0.lok = sur.lok ∧ s1.lok = sur.lok ∧ FR g.re g'.re (flattenNeed s0.ned ++ flattenNeed s1.ned) ∧ SameIf g g' ∧
-      (g.drop = false → ∀ ρ, FkX rc E top g0 ρ g → (o < g.bo ∨ o = top ∧ ρ o = top) → g0.bo ≤ o0 → o0 < g.bo → g0.bo ≤ o1 → o1 < g.bo →
+      (g.drop = false → ∀ ρ F B, FkX rc E top g0 ρ g → FkY F B g0.bo ρ g → (o < g.bo ∨ o = top ∧ ρ o = top) →
+        g0.bo ≤ o0 → o0 < g.bo → g0.bo ≤ o1 → o1 < g.bo →
         o0 ≠ o1 → HoonMap.get g.blocks o0 = none → HoonMap.get g.blocks o1 = none → ρ o0 = ρ o → ρ o1 = ρ o →
-        ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkK g0.bo [o0, o1] g ρ g' ρ' ∧ JoinAt g0.bo ρ' g'.blocks (ρ o) sur.ned) := by
+        FkFront F g0.bo o o0 o1 g.bo ρ → g0.bo ≤ F →
+        ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkY F B g0.bo ρ' g' ∧ FkK g0.bo [o0, o1] g ρ g' ρ' ∧ ρ' g.bo = ρ o ∧
+          HoonMap.get g'.blocks g.bo = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ ∧
+          HoonMap.get g'.blocks o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed s0.ned).map some, g.bo⟩⟩ ∧
+          HoonMap.get g'.blocks o1 = some ⟨[], [], Termin.hop ⟨(flattenNeed s1.ned).map some, g.bo⟩⟩) := by
   unfold forkSure at e
   obtain ⟨⟨n0, n1⟩, g4, e4, e⟩ := bind_some e
   dsimp only at e
@@ -604,49 +786,73 @@ theorem fkSure {sur : Sure S} {o o0 o1 : Nat} {g g' : Gen Map} {s0 s1 : Sure S}
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e4
   refine ⟨⟨by omega, by omega, by omega, by rw [d5, d3, d2, d1]⟩, c0, c1, rfl, rfl,
     F1.mono (Nat.le_refl _) (by omega), S1.si.tr d1 (I2.tr d2 (I3.tr d3 I5)), ?_⟩
-  intro hd ρ X ho h00 h01 h10 h11 hne n0 n1 r0 r1
+  intro hd ρ F B X Y ho h00 h01 h10 h11 hne n0 n1 r0 r1 hR hF0
   have q1 : g1.drop = false := by rw [d1, hd]
   have q2 : g2.drop = false := by rw [d2, q1]
   have q3 : g3.drop = false := by rw [d3, q2]
   have hb0 := X.bo
   obtain ⟨Xa, Ka⟩ := X.same (ρ' := ρ) S1 (by omega) (by omega) (fun _ _ => rfl)
+  have Ya := Y.same X.lab S1.bl (by omega)
   obtain ⟨ρ', ha', hb'⟩ : ∃ ρ' : Nat → Nat, (∀ u, u ≠ g1.bo → ρ' u = ρ u) ∧ ρ' g1.bo = ρ o :=
     ⟨fun u => if u = g1.bo then ρ o else ρ u, fun u hu => if_neg hu, if_pos rfl⟩
   have ρo : ρ' o = ρ o := by
     by_cases h : o = g1.bo
     · subst h; exact hb'
     · exact ha' o h
+  have G2 : HoonMap.get g2.blocks g1.bo = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ := by
+    rw [B2 q1, HoonMap.get_put, if_pos rfl]
   obtain ⟨X2, K2⟩ := Xa.put (B2 q1) T2 C2 (by omega) (by omega) (fun u hu => ha' u (by omega)) (by omega)
     (by omega) (Xa.empty (Nat.le_refl _)) (Or.inl ⟨sur.ned, o, rfl, ho.elim (fun ho => Or.inl ⟨by omega,
       by rw [ρo, hb']⟩) fun ho => Or.inr ⟨ho.1, by rw [hb', ho.2]⟩⟩)
-  obtain ⟨X3, K3⟩ := X2.put (B3 q2) T3 C3 (by omega) (by omega) (fun _ _ => rfl) h00 (by omega)
-    (by rw [B2 q1, HoonMap.get_put, if_neg (by omega), S1.bl]; exact n0)
+  have Y2 := Ya.put Xa.lab (B2 q1) (by omega) (fun u hu => ha' u (by omega)) (fun u h1 h2 h3 => by
+      rw [show u = g1.bo by omega, hb']; rcases hR with ⟨-, -, -, -, h⟩ | h
+      · exact h
+      · omega) (by omega) (Xa.empty (Nat.le_refl _)) fun hk => by
+    rcases hR with ⟨-, -, h1, h2, -⟩ | h
+    · exact Or.inl ⟨sur.ned, o, rfl, h1, by omega, by rw [ρo, hb']⟩
+    · omega
+  have N3 : HoonMap.get g2.blocks o0 = none := by rw [B2 q1, HoonMap.get_put, if_neg (by omega), S1.bl]; exact n0
+  obtain ⟨X3, K3⟩ := X2.put (B3 q2) T3 C3 (by omega) (by omega) (fun _ _ => rfl) h00 (by omega) N3
     (Or.inr (Or.inl ⟨_, g1.bo, rfl, by omega, by rw [hb', ha' o0 (by omega), r0]⟩))
-  obtain ⟨X5, K5⟩ := X3.put (B5 q3) T5 C5 (by omega) (by omega) (fun _ _ => rfl) h10 (by omega)
-    (by rw [B3 q2, HoonMap.get_put, if_neg hne.symm, B2 q1, HoonMap.get_put, if_neg (by omega), S1.bl]; exact n1)
+  have G3 : HoonMap.get g3.blocks g1.bo = some ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩ := by
+    rw [B3 q2, HoonMap.get_put, if_neg (by omega)]; exact G2
+  have Y3 := Y2.put X2.lab (B3 q2) (by omega) (fun _ _ => rfl) (fun u _ h2 h3 => absurd h3 (by omega)) h00 N3
+    fun hk => Or.inr (Or.inl ⟨sur.ned, m0, g1.bo, o, c0, rfl, by omega, by omega,
+      by rw [hb', ha' o0 (by omega), r0], G3⟩)
+  have N5 : HoonMap.get g3.blocks o1 = none := by
+    rw [B3 q2, HoonMap.get_put, if_neg hne.symm, B2 q1, HoonMap.get_put, if_neg (by omega), S1.bl]; exact n1
+  obtain ⟨X5, K5⟩ := X3.put (B5 q3) T5 C5 (by omega) (by omega) (fun _ _ => rfl) h10 (by omega) N5
     (Or.inr (Or.inl ⟨_, g1.bo, rfl, by omega, by rw [hb', ha' o1 (by omega), r1]⟩))
-  refine ⟨ρ', X5, (((Ka.trans K2).trans K3).trans K5).wk fun u hu hlt => by
+  have Y5 := Y3.put X3.lab (B5 q3) (by omega) (fun _ _ => rfl) (fun u _ h2 h3 => absurd h3 (by omega)) h10 N5
+    fun hk => Or.inr (Or.inl ⟨sur.ned, m1, g1.bo, o, c1, rfl, by omega, by omega,
+      by rw [hb', ha' o1 (by omega), r1], by rw [B5 q3, HoonMap.get_put, if_neg (by omega)]; exact G3⟩)
+  have eb1 : g1.bo = g.bo := by omega
+  refine ⟨ρ', X5, Y5, (((Ka.trans K2).trans K3).trans K5).wk fun u hu hlt => by
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, false_or] at hu ⊢ <;> omega,
-    g1.bo, by omega, hb', o, ?_⟩
-  rw [B5 q3, HoonMap.get_put, if_neg (by omega), B3 q2, HoonMap.get_put, if_neg (by omega), B2 q1,
-    HoonMap.get_put, if_pos rfl]
+    by rw [← eb1]; exact hb', ?_, ?_, ?_⟩
+  · rw [← eb1, B5 q3, HoonMap.get_put, if_neg (by omega)]; exact G3
+  · rw [← eb1, B5 q3, HoonMap.get_put, if_neg hne, B3 q2, HoonMap.get_put, if_pos rfl]
+  · rw [← eb1, B5 q3, HoonMap.get_put, if_pos rfl]
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 2000000 in
 mutual
-/-- **`+fork`'s loop on a node** (track M18), at any mode (`FkOut`: the counters, the copies, fresh registers and
-labels), and at `drop = false` from a state with the invariant (`FkX`), the kids `o0`, `o1` new, apart, without a
-block and owned by the owner of `o`: the invariant at the end, the run (`FkK`, only the kids changed below `g.bo`),
-and a join for every node, owned by the owner of `o` at the root and by the entry's label below. -/
-theorem forkLoop_spec : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1 : Lazy S),
+/-- **`+fork`'s loop on a node** (tracks M18, M22), at any mode (`FkOut`: the counters, the copies, fresh registers
+and labels), and at `drop = false` from a state with the invariant (`FkX`, `FkY`), the kids `o0`, `o1` new, apart,
+without a block and owned by the owner of `o`: the invariant at the end, the run (`FkK`, only the kids changed below
+`g.bo`), a join for every node, owned by the owner of `o` at the root and by the entry's label below, and the node's
+three blocks exactly (`NodeX`: the join at `g.bo`). -/
+theorem forkLoop_specX : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1 : Lazy S),
     (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some ((l0, l1), g') →
     FkOut (2 * (lregs l).length + (llabs l).length) (1 + 5 * (llabs l).length) (LCopy l l0 ∧ LCopy l l1)
       (lregs l0 ++ lregs l1) (llabs l0 ++ llabs l1) g g' ∧
-    (g.drop = false → ∀ ρ, FkX rc E top g0 ρ g → (∀ e ∈ entries l, E e.1 ∧ e.1 < g0.bo) →
+    (g.drop = false → ∀ ρ F B, FkX rc E top g0 ρ g → FkY F B g0.bo ρ g → (∀ e ∈ entries l, E e.1 ∧ e.1 < g0.bo) →
       (o < g.bo ∨ o = top ∧ ρ o = top) →
       g0.bo ≤ o0 → o0 < g.bo → g0.bo ≤ o1 → o1 < g.bo → o0 ≠ o1 →
       HoonMap.get g.blocks o0 = none → HoonMap.get g.blocks o1 = none → ρ o0 = ρ o → ρ o1 = ρ o →
-      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkK g0.bo [o0, o1] g ρ g' ρ' ∧ JoinsAt g0.bo ρ' g'.blocks ((ρ o, l) :: entries l))
+      FkFront F g0.bo o o0 o1 g.bo ρ → g0.bo ≤ F →
+      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkY F B g0.bo ρ' g' ∧ FkK g0.bo [o0, o1] g ρ g' ρ' ∧
+        JoinsAt g0.bo ρ' g'.blocks ((ρ o, l) :: entries l) ∧ NodeX g'.blocks o o0 o1 g.bo l l0 l1)
   | mk sur fk bd, o, o0, o1, g, g', l0, l1, e => by
     rw [forkLoop] at e
     obtain ⟨⟨s0, s1⟩, ga, ea, e⟩ := bind_some e
@@ -658,9 +864,9 @@ theorem forkLoop_spec : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1
     rw [pure_apply] at e
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
-    obtain ⟨⟨ra, ba, ia, da⟩, na0, na1, la0, la1, Ra, Da, Sa⟩ := fkSure rc E top g0 ea
-    obtain ⟨⟨⟨rb, bb, ib, db⟩, ⟨fc0, fc1⟩, Rb, Lb, Db⟩, Sb⟩ := forkForks_spec fk ga gb f0 f1 eb
-    obtain ⟨⟨⟨rc', bc, ic, dc⟩, ⟨bc0, bc1⟩, Rc, Lc, Dc⟩, Sc⟩ := forkBonds_spec bd gb gc c0 c1 ec
+    obtain ⟨⟨ra, ba, ia, da⟩, na0, na1, la0, la1, Ra, Da, Sa⟩ := fkSureX rc E top g0 ea
+    obtain ⟨⟨⟨rb, bb, ib, db⟩, ⟨fc0, fc1⟩, Rb, Lb, Db⟩, Sb⟩ := forkForks_specX fk ga gb f0 f1 eb
+    obtain ⟨⟨⟨rc', bc, ic, dc⟩, ⟨bc0, bc1⟩, Rc, Lc, Dc⟩, Sc⟩ := forkBonds_specX bd gb gc c0 c1 ec
     refine ⟨⟨⟨?_, ?_, by omega, by rw [dc, db, da]⟩, ⟨?_, ?_⟩, ?_, ?_, Da.tr da (Db.tr db Dc)⟩, ?_⟩
     · simp only [lregs, llabs, List.length_append]; omega
     · simp only [llabs, List.length_append]; omega
@@ -670,13 +876,17 @@ theorem forkLoop_spec : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1
       exact (Ra.app (Rb.app Rc (by omega) (by omega)) (by omega) (by omega)).perm (perm6 _ _ _ _ _ _).symm
     · simp only [llabs]
       exact ((Lb.app Lc (by omega) (by omega)).mono (by omega) (Nat.le_refl _)).perm (perm4 _ _ _ _).symm
-    · intro hd ρ X he ho h00 h01 h10 h11 hne n0 n1 r0 r1
+    · intro hd ρ F B X Y he ho h00 h01 h10 h11 hne n0 n1 r0 r1 hR hF0
       obtain ⟨hf, hb⟩ := fb_entries_mk (E := fun a => E a ∧ a < g0.bo) he
-      obtain ⟨ρa, Xa, Ka, Ja⟩ := Sa hd ρ X ho h00 h01 h10 h11 hne n0 n1 r0 r1
-      obtain ⟨ρb, Xb, Kb, Jb⟩ := Sb (by rw [da, hd]) ρa Xa hf
-      obtain ⟨ρc, Xc, Kc, Jc⟩ := Sc (by rw [db, da, hd]) ρb Xb hb
-      refine ⟨ρc, Xc, ((Ka.trans Kb).trans Kc).wk fun u hu hlt => by
-        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hu ⊢ <;> omega, ?_⟩
+      obtain ⟨ρa, Xa, Ya, Ka, ra, Ga, G0, G1⟩ := Sa hd ρ F B X Y ho h00 h01 h10 h11 hne n0 n1 r0 r1 hR hF0
+      have hFa : F ≤ ga.bo := by rcases hR with ⟨h, -⟩ | h <;> omega
+      obtain ⟨ρb, Xb, Yb, Kb, Jb⟩ := Sb (by rw [da, hd]) ρa F B Xa Ya hf hFa hF0
+      obtain ⟨ρc, Xc, Yc, Kc, Jc⟩ := Sc (by rw [db, da, hd]) ρb F B Xb Yb hb (by omega) hF0
+      have Ja : JoinAt g0.bo ρa ga.blocks (ρ o) sur.ned := ⟨g.bo, X.bo, ra, o, Ga⟩
+      have KK := Kb.trans Kc
+      refine ⟨ρc, Xc, Yc, ((Ka.trans Kb).trans Kc).wk fun u hu hlt => by
+        simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at hu ⊢ <;> omega, ?_,
+        KK.keep _ _ X.bo Ga, KK.keep _ _ h00 G0, KK.keep _ _ h10 G1⟩
       intro z hz
       simp only [entries, List.mem_cons, List.mem_append] at hz
       rcases hz with rfl | hz | hz
@@ -684,20 +894,22 @@ theorem forkLoop_spec : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1
       · exact Jc z hz
       · exact (Jb z hz).up Xb Kc
 
-/-- **Its `spin-split` over the forks** (track M18). -/
-theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : List (ForkE S)),
+/-- **Its `spin-split` over the forks** (tracks M18, M22). -/
+theorem forkForks_specX : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : List (ForkE S)),
     (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S))) g = some ((f0, f1), g') →
     FkOut (2 * (fregs fk).length + (flabs fk).length) (5 * (flabs fk).length) (FCopy fk f0 ∧ FCopy fk f1)
       (fregs f0 ++ fregs f1) (flabs f0 ++ flabs f1) g g' ∧
-    (g.drop = false → ∀ ρ, FkX rc E top g0 ρ g → (∀ e ∈ forkEntries fk, E e.1 ∧ e.1 < g0.bo) →
-      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkK g0.bo [] g ρ g' ρ' ∧ JoinsAt g0.bo ρ' g'.blocks (forkEntries fk))
+    (g.drop = false → ∀ ρ F B, FkX rc E top g0 ρ g → FkY F B g0.bo ρ g → (∀ e ∈ forkEntries fk, E e.1 ∧ e.1 < g0.bo) →
+      F ≤ g.bo → g0.bo ≤ F →
+      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkY F B g0.bo ρ' g' ∧ FkK g0.bo [] g ρ g' ρ' ∧
+        JoinsAt g0.bo ρ' g'.blocks (forkEntries fk))
   | [], g, g', f0, f1, e => by
     rw [forkForks, pure_apply] at e
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
     exact ⟨⟨⟨by simp [fregs, flabs], by simp [flabs], rfl, rfl⟩, ⟨by simp [FCopy], by simp [FCopy]⟩,
       by simp only [fregs]; exact FR.nil _ _, by simp only [flabs]; exact FR.nil _ _, fun _ => ⟨rfl, rfl, rfl⟩⟩,
-      fun _ ρ X _ => ⟨ρ, X, ⟨Nat.le_refl _, fun _ _ => rfl, fun _ _ _ e => e, fun _ _ _ _ => rfl⟩,
+      fun _ ρ _ _ X Y _ _ _ => ⟨ρ, X, Y, ⟨Nat.le_refl _, fun _ _ => rfl, fun _ _ _ e => e, fun _ _ _ _ => rfl⟩,
         fun e hm => by simp [forkEntries] at hm⟩⟩
   | ((oy, y), (on, n)) :: rest, g, g', f0, f1, e => by
     rw [forkForks] at e
@@ -719,10 +931,10 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
     obtain ⟨⟨r8, b8, i8, d8⟩, B8, C8, I8, X8⟩ := copyTag_eq e8
     obtain ⟨⟨ly0, ly1⟩, g9, e9, e⟩ := bind_some e
     dsimp only at e
-    obtain ⟨⟨⟨r9, b9, i9, d9⟩, ⟨cy0, cy1⟩, R9, L9, D9⟩, St9⟩ := forkLoop_spec y _ _ _ g8 g9 ly0 ly1 e9
+    obtain ⟨⟨⟨r9, b9, i9, d9⟩, ⟨cy0, cy1⟩, R9, L9, D9⟩, St9⟩ := forkLoop_specX y _ _ _ g8 g9 ly0 ly1 e9
     obtain ⟨⟨ln0, ln1⟩, g10, e10, e⟩ := bind_some e
     dsimp only at e
-    obtain ⟨⟨⟨r10, b10, i10, d10⟩, ⟨cn0, cn1⟩, R10, L10, D10⟩, St10⟩ := forkLoop_spec n _ _ _ g9 g10 ln0 ln1 e10
+    obtain ⟨⟨⟨r10, b10, i10, d10⟩, ⟨cn0, cn1⟩, R10, L10, D10⟩, St10⟩ := forkLoop_specX n _ _ _ g9 g10 ln0 ln1 e10
     obtain ⟨py, g11, e11, e⟩ := bind_some e
     obtain ⟨rfl, ⟨r11, b11, i11, d11⟩, B11, T11, I11, X11⟩ := proxy_eq e11
     obtain ⟨pn, g12, e12, e⟩ := bind_some e
@@ -737,7 +949,7 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
     obtain ⟨⟨r16, b16, i16, d16⟩, T16, C16, I16, X16⟩ := insertHop_eq e16
     obtain ⟨⟨q0, q1⟩, g17, e17, e⟩ := bind_some e
     dsimp only at e
-    obtain ⟨⟨⟨r17, b17, i17, d17⟩, ⟨cr0, cr1⟩, R17, L17, D17⟩, St17⟩ := forkForks_spec rest g16 g17 q0 q1 e17
+    obtain ⟨⟨⟨r17, b17, i17, d17⟩, ⟨cr0, cr1⟩, R17, L17, D17⟩, St17⟩ := forkForks_specX rest g16 g17 q0 q1 e17
     rw [pure_apply] at e
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
@@ -756,7 +968,7 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
         (by omega)) (by omega) (by omega)).perm (perm10 [g.bo] [g2.bo] _ _ _ [g1.bo] [g3.bo] _ _ _).symm
     · exact S1.si.tr d1 (S2.si.tr d2 (S3.si.tr d3 (S4.si.tr d4 (S5.si.tr d5 (S6.si.tr d6 (I7.tr d7 (I8.tr d8
         (D9.tr d9 (D10.tr d10 (I11.tr d11 (I12.tr d12 (I13.tr d13 (I14.tr d14 (I15.tr d15 (I16.tr d16 D17)))))))))))))))
-    · intro hd ρ X he
+    · intro hd ρ F B X Y he hF hF0
       obtain ⟨⟨⟨Eoy, hoy⟩, hy⟩, ⟨⟨Eon, hon⟩, hn⟩, hr⟩ := fb_entries_fork (E := fun a => E a ∧ a < g0.bo) he
       have q6 : g6.drop = false := by rw [d6, d5, d4, d3, d2, d1, hd]
       have q7 : g7.drop = false := by rw [d7, q6]
@@ -769,18 +981,21 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
       have q14 : g14.drop = false := by rw [d14, q13]
       have q15 : g15.drop = false := by rw [d15, q14]
       have hb0 := X.bo
-      obtain ⟨ρ1, h1a, hy0, hy1, hy2, hn0, hn1, hn2⟩ : ∃ ρ1 : Nat → Nat, (∀ u, u < g.bo → ρ1 u = ρ u) ∧
-          ρ1 g.bo = oy ∧ ρ1 g1.bo = oy ∧ ρ1 g4.bo = oy ∧ ρ1 g2.bo = on ∧ ρ1 g3.bo = on ∧ ρ1 g5.bo = on := by
+      obtain ⟨ρ1, h1a, hy0, hy1, hy2, hn0, hn1, hn2, h1o⟩ : ∃ ρ1 : Nat → Nat, (∀ u, u < g.bo → ρ1 u = ρ u) ∧
+          ρ1 g.bo = oy ∧ ρ1 g1.bo = oy ∧ ρ1 g4.bo = oy ∧ ρ1 g2.bo = on ∧ ρ1 g3.bo = on ∧ ρ1 g5.bo = on ∧
+          ∀ u, g.bo ≤ u → ρ1 u < g0.bo := by
         refine ⟨fun u => if u < g.bo then ρ u else if u = g.bo ∨ u = g.bo + 1 ∨ u = g.bo + 4 then oy else on,
-          fun u hu => if_pos hu, ?_, ?_, ?_, ?_, ?_, ?_⟩
+          fun u hu => if_pos hu, ?_, ?_, ?_, ?_, ?_, ?_, fun u hu => ?_⟩
         · exact (if_neg (by omega)).trans (if_pos (by omega))
         · exact (if_neg (by omega)).trans (if_pos (by omega))
         · exact (if_neg (by omega)).trans (if_pos (by omega))
         · exact (if_neg (by omega)).trans (if_neg (by omega))
         · exact (if_neg (by omega)).trans (if_neg (by omega))
         · exact (if_neg (by omega)).trans (if_neg (by omega))
+        · dsimp only; rw [if_neg (by omega)]; split <;> assumption
       have SS : Same g g6 := ((((S1.trans S2).trans S3).trans S4).trans S5).trans S6
       obtain ⟨X6, K6⟩ := X.same SS (by omega) (by omega) h1a
+      have Y6 := Y.grow X.lab SS.bl (by omega) h1a fun u _ h1 _ => h1o u h1
       obtain ⟨ty, ty0, Ty⟩ := X7 q6
       obtain ⟨X7', K7⟩ := X6.tag Ty ty0 B7 C7 (by omega) (by omega) hoy (fun u hu => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
@@ -793,19 +1008,22 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
         rcases hu with rfl | rfl
         · exact ⟨by omega, by omega, hn0⟩
         · exact ⟨by omega, by omega, hn1⟩)
+      have Y8 := (Y6.same X6.lab B7 (by omega)).same X7'.lab B8 (by omega)
       have BL8 : g8.blocks = g.blocks := by rw [B8, B7, SS.bl]
       have N8 : ∀ u, g.bo ≤ u → HoonMap.get g8.blocks u = none := fun u hu => by rw [BL8]; exact X.empty hu
       -- the loop at the yes kid
-      obtain ⟨ρ9, X9, K9, J9⟩ := St9 q8 ρ1 X8' hy (Or.inl (by omega)) (by omega) (by omega) (by omega) (by omega)
-        (by omega) (N8 _ (by omega)) (N8 _ (by omega)) (by rw [hy0, hy2]) (by rw [hy1, hy2])
+      obtain ⟨ρ9, X9, Y9, K9, J9, -⟩ := St9 q8 ρ1 F B X8' Y8 hy (Or.inl (by omega)) (by omega) (by omega) (by omega)
+        (by omega) (by omega) (N8 _ (by omega)) (N8 _ (by omega)) (by rw [hy0, hy2]) (by rw [hy1, hy2])
+        (Or.inl ⟨by omega, by omega, by omega, by omega, by rw [hy2]; exact hoy⟩) hF0
       rw [hy2] at J9
       -- the loop at the no kid
-      obtain ⟨ρ10, X10, K10, J10⟩ := St10 q9 ρ9 X9 hn (Or.inl (by omega)) (by omega) (by omega) (by omega) (by omega)
-        (by omega)
+      obtain ⟨ρ10, X10, Y10, K10, J10, -⟩ := St10 q9 ρ9 F B X9 Y9 hn (Or.inl (by omega)) (by omega) (by omega)
+        (by omega) (by omega) (by omega)
         (by rw [K9.frame g2.bo (by omega) (by omega) (by simp; omega)]; exact N8 _ (by omega))
         (by rw [K9.frame g3.bo (by omega) (by omega) (by simp; omega)]; exact N8 _ (by omega))
         (by rw [K9.agree g2.bo (by omega), K9.agree g5.bo (by omega), hn0, hn2])
         (by rw [K9.agree g3.bo (by omega), K9.agree g5.bo (by omega), hn1, hn2])
+        (Or.inl ⟨by omega, by omega, by omega, by omega, by rw [K9.agree g5.bo (by omega), hn2]; exact hon⟩) hF0
       rw [K9.agree g5.bo (by omega), hn2] at J10
       have R12 : ∀ u, u < g8.bo → ρ10 u = ρ1 u := fun u hu => by rw [K10.agree u (by omega), K9.agree u hu]
       -- the two proxies
@@ -813,6 +1031,7 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
       obtain ⟨X11', K11⟩ := X10.cnd Cy tpy0 Eoy hoy B11 T11 (by omega) (by omega)
       obtain ⟨tpn, tpn0, Cn⟩ := X12 q11
       obtain ⟨X12', K12⟩ := X11'.cnd Cn tpn0 Eon hon B12 T12 (by omega) (by omega)
+      have Y12 := (Y10.same X10.lab B11 (by omega)).same X11'.lab B12 (by omega)
       -- the two `%brz` blocks
       obtain ⟨ρ13, h13a, h13b⟩ : ∃ ρ13 : Nat → Nat, (∀ u, u < g12.bo → ρ13 u = ρ10 u) ∧ ρ13 g12.bo = oy :=
         ⟨fun u => if u = g12.bo then oy else ρ10 u, fun u hu => if_neg (by omega), if_pos rfl⟩
@@ -820,12 +1039,22 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
         (X12'.empty (Nat.le_refl _)) (Or.inr (Or.inr (Or.inl ⟨_, g.bo, g1.bo, rfl, by omega, by omega,
           by rw [h13a g.bo (by omega), R12 g.bo (by omega), hy0, h13b],
           by rw [h13a g1.bo (by omega), R12 g1.bo (by omega), hy1, h13b]⟩)))
+      have Y13 := Y12.put X12'.lab (B13 q12) (by omega) h13a (fun u _ h1 h2 => by
+          rw [show u = g12.bo by omega, h13b]; exact hoy) (by omega) (X12'.empty (Nat.le_refl _))
+        fun _ => Or.inr (Or.inr (Or.inl ⟨_, g.bo, g1.bo, rfl, by omega, by omega, by omega, by omega,
+          by rw [h13a g.bo (by omega), R12 g.bo (by omega), hy0, h13b],
+          by rw [h13a g1.bo (by omega), R12 g1.bo (by omega), hy1, h13b]⟩))
       obtain ⟨ρ14, h14a, h14b⟩ : ∃ ρ14 : Nat → Nat, (∀ u, u < g13.bo → ρ14 u = ρ13 u) ∧ ρ14 g13.bo = on :=
         ⟨fun u => if u = g13.bo then on else ρ13 u, fun u hu => if_neg (by omega), if_pos rfl⟩
       obtain ⟨X14, K14⟩ := X13.put (B14 q13) T14 C14 (by omega) (by omega) h14a (by omega) (by omega)
         (X13.empty (Nat.le_refl _)) (Or.inr (Or.inr (Or.inl ⟨_, g2.bo, g3.bo, rfl, by omega, by omega,
           by rw [h14a g2.bo (by omega), h13a g2.bo (by omega), R12 g2.bo (by omega), hn0, h14b],
           by rw [h14a g3.bo (by omega), h13a g3.bo (by omega), R12 g3.bo (by omega), hn1, h14b]⟩)))
+      have Y14 := Y13.put X13.lab (B14 q13) (by omega) h14a (fun u _ h1 h2 => by
+          rw [show u = g13.bo by omega, h14b]; exact hon) (by omega) (X13.empty (Nat.le_refl _))
+        fun _ => Or.inr (Or.inr (Or.inl ⟨_, g2.bo, g3.bo, rfl, by omega, by omega, by omega, by omega,
+          by rw [h14a g2.bo (by omega), h13a g2.bo (by omega), R12 g2.bo (by omega), hn0, h14b],
+          by rw [h14a g3.bo (by omega), h13a g3.bo (by omega), R12 g3.bo (by omega), hn1, h14b]⟩))
       have R14 : ∀ u, u < g8.bo → ρ14 u = ρ1 u := fun u hu => by
         rw [h14a u (by omega), h13a u (by omega), R12 u hu]
       -- the two `+insert-hop`
@@ -840,17 +1069,24 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
           K9.frame g5.bo (by omega) (by omega) (by simp; omega)]
         exact N8 _ (by omega)
       obtain ⟨c15, hc15, BB15⟩ := X15 q14
+      obtain ⟨jt15, hj15⟩ := insertHop_hop e15 q14 hc15
       obtain ⟨X15', K15⟩ := X14.ins hc15 BB15 T15 C15 (by omega) (by omega) hoy Eoy (by omega) (by omega)
         (by rw [h14a g12.bo (by omega), h13b]) (by omega) (by omega) (by rw [R14 g4.bo (by omega), hy2]) E4
+      have Y15 := Y14.ins X14.lab hc15 hj15 BB15 (by omega) hoy hF0 (by omega) (by omega)
+        (by rw [h14a g12.bo (by omega), h13b]) (by omega) (by omega) (by rw [R14 g4.bo (by omega), hy2]) E4
       obtain ⟨c16, hc16, BB16⟩ := X16 q15
+      obtain ⟨jt16, hj16⟩ := insertHop_hop e16 q15 hc16
+      have E5' : HoonMap.get g15.blocks g5.bo = none := by
+        rw [K15.frame g5.bo (by omega) (by omega) (by simp; omega)]; exact E5
       obtain ⟨X16', K16⟩ := X15'.ins hc16 BB16 T16 C16 (by omega) (by omega) hon Eon (by omega) (by omega)
-        h14b (by omega) (by omega) (by rw [R14 g5.bo (by omega), hn2])
-        (by rw [K15.frame g5.bo (by omega) (by omega) (by simp; omega)]; exact E5)
+        h14b (by omega) (by omega) (by rw [R14 g5.bo (by omega), hn2]) E5'
+      have Y16 := Y15.ins X15'.lab hc16 hj16 BB16 (by omega) hon hF0 (by omega) (by omega)
+        h14b (by omega) (by omega) (by rw [R14 g5.bo (by omega), hn2]) E5'
       -- the rest
-      obtain ⟨ρ17, X17, K17, J17⟩ := St17 (by rw [d16, q15]) ρ14 X16' hr
+      obtain ⟨ρ17, X17, Y17, K17, J17⟩ := St17 (by rw [d16, q15]) ρ14 F B X16' Y16 hr (by omega) hF0
       have KA' := K11.trans (K12.trans (K13.trans (K14.trans (K15.trans (K16.trans K17)))))
       have KA := K10.trans KA'
-      refine ⟨ρ17, X17, (((K6.trans K7).trans K8).trans (K9.trans KA)).wk fun u hu hlt => by
+      refine ⟨ρ17, X17, Y17, (((K6.trans K7).trans K8).trans (K9.trans KA)).wk fun u hu hlt => by
         simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, false_or] at hu ⊢ <;> omega, ?_⟩
       intro z hz
       simp only [forkEntries, List.mem_append] at hz
@@ -859,20 +1095,22 @@ theorem forkForks_spec : ∀ (fk : List (ForkE S)) (g g' : Gen Map) (f0 f1 : Lis
       · exact J10.up X10 KA' z hz
       · exact J17 z hz
 
-/-- **Its `spin-split` over the bonds** (track M18). -/
-theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1 : List (Nat × Lazy S)),
+/-- **Its `spin-split` over the bonds** (tracks M18, M22). -/
+theorem forkBonds_specX : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1 : List (Nat × Lazy S)),
     (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))) g = some ((c0, c1), g') →
     FkOut (2 * (bregs bd).length + (blabs bd).length) (5 * (blabs bd).length) (BCopy bd c0 ∧ BCopy bd c1)
       (bregs c0 ++ bregs c1) (blabs c0 ++ blabs c1) g g' ∧
-    (g.drop = false → ∀ ρ, FkX rc E top g0 ρ g → (∀ e ∈ bondEntries bd, E e.1 ∧ e.1 < g0.bo) →
-      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkK g0.bo [] g ρ g' ρ' ∧ JoinsAt g0.bo ρ' g'.blocks (bondEntries bd))
+    (g.drop = false → ∀ ρ F B, FkX rc E top g0 ρ g → FkY F B g0.bo ρ g → (∀ e ∈ bondEntries bd, E e.1 ∧ e.1 < g0.bo) →
+      F ≤ g.bo → g0.bo ≤ F →
+      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkY F B g0.bo ρ' g' ∧ FkK g0.bo [] g ρ g' ρ' ∧
+        JoinsAt g0.bo ρ' g'.blocks (bondEntries bd))
   | [], g, g', c0, c1, e => by
     rw [forkBonds, pure_apply] at e
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
     exact ⟨⟨⟨by simp [bregs, blabs], by simp [blabs], rfl, rfl⟩, ⟨by simp [BCopy], by simp [BCopy]⟩,
       by simp only [bregs]; exact FR.nil _ _, by simp only [blabs]; exact FR.nil _ _, fun _ => ⟨rfl, rfl, rfl⟩⟩,
-      fun _ ρ X _ => ⟨ρ, X, ⟨Nat.le_refl _, fun _ _ => rfl, fun _ _ _ e => e, fun _ _ _ _ => rfl⟩,
+      fun _ ρ _ _ X Y _ _ _ => ⟨ρ, X, Y, ⟨Nat.le_refl _, fun _ _ => rfl, fun _ _ _ e => e, fun _ _ _ _ => rfl⟩,
         fun e hm => by simp [bondEntries] at hm⟩⟩
   | (ob, lb) :: rest, g, g', c0, c1, e => by
     rw [forkBonds] at e
@@ -886,7 +1124,7 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
     obtain ⟨⟨r4, b4, i4, d4⟩, B4, C4, I4, X4⟩ := copyTag_eq e4
     obtain ⟨⟨l0, l1⟩, g5, e5, e⟩ := bind_some e
     dsimp only at e
-    obtain ⟨⟨⟨r5, b5, i5, d5⟩, ⟨cl0, cl1⟩, R5, L5, D5⟩, St5⟩ := forkLoop_spec lb _ _ _ g4 g5 l0 l1 e5
+    obtain ⟨⟨⟨r5, b5, i5, d5⟩, ⟨cl0, cl1⟩, R5, L5, D5⟩, St5⟩ := forkLoop_specX lb _ _ _ g4 g5 l0 l1 e5
     obtain ⟨p, g6, e6, e⟩ := bind_some e
     obtain ⟨rfl, ⟨r6, b6, i6, d6⟩, B6, T6, I6, X6⟩ := proxy_eq e6
     obtain ⟨oi1, g7, e7, e⟩ := bind_some e
@@ -895,7 +1133,7 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
     obtain ⟨⟨r8, b8, i8, d8⟩, T8, C8, I8, X8⟩ := insertHop_eq e8
     obtain ⟨⟨q0, q1⟩, g9, e9, e⟩ := bind_some e
     dsimp only at e
-    obtain ⟨⟨⟨r9, b9, i9, d9⟩, ⟨cr0, cr1⟩, R9, L9, D9⟩, St9⟩ := forkBonds_spec rest g8 g9 q0 q1 e9
+    obtain ⟨⟨⟨r9, b9, i9, d9⟩, ⟨cr0, cr1⟩, R9, L9, D9⟩, St9⟩ := forkBonds_specX rest g8 g9 q0 q1 e9
     rw [pure_apply] at e
     simp only [Option.some.injEq, Prod.mk.injEq] at e
     obtain ⟨⟨rfl, rfl⟩, rfl⟩ := e
@@ -912,7 +1150,7 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
       have K2 : FR g.bo g4.bo [g.bo, g1.bo] := ⟨by simp; omega, fun x hx => by simp at hx; omega⟩
       exact (K2.app (L5.app (L9.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega)).perm
         (perm6 [g.bo] _ _ [g1.bo] _ _).symm
-    · intro hd ρ X he
+    · intro hd ρ F B X Y he hF hF0
       obtain ⟨⟨⟨Eob, hob⟩, hl⟩, hr⟩ := fb_entries_bond (E := fun a => E a ∧ a < g0.bo) he
       have q3 : g3.drop = false := by rw [d3, d2, d1, hd]
       have q4 : g4.drop = false := by rw [d4, q3]
@@ -924,15 +1162,18 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
         ⟨fun u => if u < g.bo then ρ u else ob, fun u hu => if_pos hu, fun u hu => if_neg (by omega)⟩
       have SS : Same g g3 := (S1.trans S2).trans S3
       obtain ⟨X3, K3⟩ := X.same SS (by omega) (by omega) h1a
+      have Y3 := Y.grow X.lab SS.bl (by omega) h1a fun u _ h1 _ => by rw [h1b u h1]; exact hob
       obtain ⟨t, t0, Tt⟩ := X4 q3
       obtain ⟨X4', K4⟩ := X3.tag Tt t0 B4 C4 (by omega) (by omega) hob (fun u hu => by
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hu
         exact ⟨by omega, by omega, h1b u (by omega)⟩)
       have BL4 : g4.blocks = g.blocks := by rw [B4, SS.bl]
       have N4 : ∀ u, g.bo ≤ u → HoonMap.get g4.blocks u = none := fun u hu => by rw [BL4]; exact X.empty hu
-      obtain ⟨ρ5, X5, K5, J5⟩ := St5 q4 ρ1 X4' hl (Or.inl (by omega)) (by omega) (by omega) (by omega) (by omega)
+      obtain ⟨ρ5, X5, Y5, K5, J5, -⟩ := St5 q4 ρ1 F B X4' (Y3.same X3.lab B4 (by omega)) hl (Or.inl (by omega))
+        (by omega) (by omega) (by omega) (by omega)
         (by omega) (N4 _ (by omega)) (N4 _ (by omega)) (by rw [h1b g.bo (by omega), h1b g2.bo (by omega)])
         (by rw [h1b g1.bo (by omega), h1b g2.bo (by omega)])
+        (Or.inl ⟨by omega, by omega, by omega, by omega, by rw [h1b g2.bo (by omega)]; exact hob⟩) hF0
       rw [h1b g2.bo (by omega)] at J5
       obtain ⟨tp, tp0, Cp⟩ := X6 q5
       obtain ⟨X6', K6⟩ := X5.cnd Cp tp0 Eob hob B6 T6 (by omega) (by omega)
@@ -944,15 +1185,22 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
         (X6'.empty (Nat.le_refl _)) (Or.inr (Or.inr (Or.inl ⟨_, g.bo, g1.bo, rfl, by omega, by omega,
           by rw [R7 g.bo (by omega), h1b g.bo (by omega), h7b],
           by rw [R7 g1.bo (by omega), h1b g1.bo (by omega), h7b]⟩)))
+      have Y7 := (Y5.same X5.lab B6 (by omega)).put X6'.lab (B7 q6) (by omega) h7a (fun u _ h1 h2 => by
+          rw [show u = g6.bo by omega, h7b]; exact hob) (by omega) (X6'.empty (Nat.le_refl _))
+        fun _ => Or.inr (Or.inr (Or.inl ⟨_, g.bo, g1.bo, rfl, by omega, by omega, by omega, by omega,
+          by rw [R7 g.bo (by omega), h1b g.bo (by omega), h7b], by rw [R7 g1.bo (by omega), h1b g1.bo (by omega), h7b]⟩))
       obtain ⟨c8, hc8, BB8⟩ := X8 q7
+      obtain ⟨jt8, hj8⟩ := insertHop_hop e8 q7 hc8
+      have E2 : HoonMap.get g7.blocks g2.bo = none := by
+        rw [K7.frame g2.bo (by omega) (by omega) (by simp; omega), B6, K5.frame g2.bo (by omega) (by omega) (by simp; omega)]
+        exact N4 _ (by omega)
       obtain ⟨X8', K8⟩ := X7'.ins hc8 BB8 T8 C8 (by omega) (by omega) hob Eob (by omega) (by omega) h7b (by omega)
-        (by omega) (by rw [R7 g2.bo (by omega), h1b g2.bo (by omega)])
-        (by rw [K7.frame g2.bo (by omega) (by omega) (by simp; omega), B6,
-              K5.frame g2.bo (by omega) (by omega) (by simp; omega)]
-            exact N4 _ (by omega))
-      obtain ⟨ρ9, X9, K9, J9⟩ := St9 (by rw [d8, q7]) ρ7 X8' hr
+        (by omega) (by rw [R7 g2.bo (by omega), h1b g2.bo (by omega)]) E2
+      have Y8 := Y7.ins X7'.lab hc8 hj8 BB8 (by omega) hob hF0 (by omega) (by omega) h7b (by omega) (by omega)
+        (by rw [R7 g2.bo (by omega), h1b g2.bo (by omega)]) E2
+      obtain ⟨ρ9, X9, Y9, K9, J9⟩ := St9 (by rw [d8, q7]) ρ7 F B X8' Y8 hr (by omega) hF0
       have KA' := K6.trans (K7.trans (K8.trans K9))
-      refine ⟨ρ9, X9, ((K3.trans K4).trans (K5.trans KA')).wk fun u hu hlt => by
+      refine ⟨ρ9, X9, Y9, ((K3.trans K4).trans (K5.trans KA')).wk fun u hu hlt => by
         simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false, false_or] at hu ⊢ <;> omega, ?_⟩
       intro z hz
       simp only [bondEntries, List.mem_append] at hz
@@ -960,6 +1208,26 @@ theorem forkBonds_spec : ∀ (bd : List (Nat × Lazy S)) (g g' : Gen Map) (c0 c1
       · exact J5.up X5 KA' z hz
       · exact J9 z hz
 end
+
+/-- **`+fork`'s loop on a node** (track M18; from `forkLoop_specX`, track M22), at any mode (`FkOut`: the counters, the
+copies, fresh registers and labels), and at `drop = false` from a state with the invariant (`FkX`), the kids `o0`,
+`o1` new, apart, without a block and owned by the owner of `o`: the invariant at the end, the run (`FkK`, only the
+kids changed below `g.bo`), and a join for every node, owned by the owner of `o` at the root and by the entry's label
+below. -/
+theorem forkLoop_spec : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (l0 l1 : Lazy S),
+    (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S)) g = some ((l0, l1), g') →
+    FkOut (2 * (lregs l).length + (llabs l).length) (1 + 5 * (llabs l).length) (LCopy l l0 ∧ LCopy l l1)
+      (lregs l0 ++ lregs l1) (llabs l0 ++ llabs l1) g g' ∧
+    (g.drop = false → ∀ ρ, FkX rc E top g0 ρ g → (∀ e ∈ entries l, E e.1 ∧ e.1 < g0.bo) →
+      (o < g.bo ∨ o = top ∧ ρ o = top) →
+      g0.bo ≤ o0 → o0 < g.bo → g0.bo ≤ o1 → o1 < g.bo → o0 ≠ o1 →
+      HoonMap.get g.blocks o0 = none → HoonMap.get g.blocks o1 = none → ρ o0 = ρ o → ρ o1 = ρ o →
+      ∃ ρ', FkX rc E top g0 ρ' g' ∧ FkK g0.bo [o0, o1] g ρ g' ρ' ∧ JoinsAt g0.bo ρ' g'.blocks ((ρ o, l) :: entries l)) := by
+  intro l o o0 o1 g g' l0 l1 e
+  refine ⟨(forkLoop_specX rc E top g0 l o o0 o1 g g' l0 l1 e).1, fun hd ρ X he ho h00 h01 h10 h11 hne n0 n1 r0 r1 => ?_⟩
+  obtain ⟨ρ', X', -, K, J, -⟩ := (forkLoop_specX rc E top g0 l o o0 o1 g g' l0 l1 e).2 hd ρ (g.bo + 1) g.blocks X
+    (FkY.init X.lab (by omega)) he ho h00 h01 h10 h11 hne n0 n1 r0 r1 (Or.inr rfl) (by have := X.bo; omega)
+  exact ⟨ρ', X', K, J⟩
 
 end Loop
 

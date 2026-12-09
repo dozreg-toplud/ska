@@ -69,13 +69,10 @@ theorem runLCMR_false_ndNG {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap
   funext goal region
   rw [runLCMR_eq env false nm (ringFreeN_of_noDirectNG env nm h) sup goal region, runLCM_false]
 
+/-- **What `%7` returns**: the instance of `resT_seven` at `runLCMR`. -/
 theorem res_n7RNG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihq : ResForR (runLCMR env false (some p)) q region) (ihp : ResForR (runLCMR env false msup) p region) : ResForR (runLCMR env false msup) (Nomm.n7 p q) region := by
-  intro goal g g' nex hi h
-  simp only [runLCMR] at h
-  obtain ⟨nex1, g1, e1, h⟩ := bind_some h
-  have R1 := ihq _ _ _ _ hi e1
-  exact gres_comp R1 (ihp _ _ _ _ R1.2.2.1 h)
+    (ihq : ResForR (runLCMR env false (some p)) q region) (ihp : ResForR (runLCMR env false msup) p region) : ResForR (runLCMR env false msup) (Nomm.n7 p q) region :=
+  resT_seven (runLCMR env false msup) (runLCMR env false (some p)) p q region (fun goal => by simp only [runLCMR]) ihq ihp
 
 /-- **What `%3` returns** against `runLCMR env false msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/

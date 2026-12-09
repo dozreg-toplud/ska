@@ -179,6 +179,35 @@ def SoftChainOk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod ctx : Nou
         = some (nex, gs1) → GInv gs1.g nex.goal
   | _, _ => False
 
+/-! ## `%7` with soft calls: the instance of `linkM_seven` at `MS` (track M23)
+
+`linkM_S`, `yOkM_S`: the soft shape as a run state (moved here from `CompRunSoftChain2.lean`);
+`comp_run_n7TS`: moved here from `CompRunSoftDefs.lean`, now the instance of `linkM_seven`
+(`CompRunLinkM.lean`) at `MS`. -/
+
+theorem linkM_S {R : Nomm → CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} {n : Nomm} {goal : CGoalL CSet}
+    {region : List Nat} {gs : GenSf (TreapMap mugF)} :
+    LinkM MS R ctx X Y n goal region gs ↔ CompRunAtXTS R ctx X Y n goal region gs := Iff.rfl
+
+theorem yOkM_S {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkS X Y) : YOkM MS X Y :=
+  ⟨h.refl, h.trans, h.pres, fun _ _ _ => rfl, fun _ hy => h.softY _ hy, fun _ hX => h.softX _ hX⟩
+
+/-- **The case `%7` of `+run` with soft calls**: `q` with `sup` set to `p` from the rest `x`
+(whose soft map is the model's), giving `x1` and the model's map `gs1.soft`, then `p` from
+`{x1 with soft := softMapNoun gs1.soft}` with the goal `q` returned: the instance of `linkM_seven`
+at `MS`. -/
+theorem comp_run_n7TS {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (hYk : YOkS X Y)
+    (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet)
+    (region : List Nat) (gs : GenSf (TreapMap mugF)) {Xq : GenRest → Noun → Noun → Prop}
+    (hq : CompRunAtXTS (runLCS env snd (some p)) ctx Xq Y q goal region gs)
+    (hXq : ∀ x mono sup, X x mono sup → Xq x mono (C (A 0) p.toNoun))
+    (hp : ∀ nex gs1, runLCS env snd (some p) q goal region gs = some (nex, gs1) →
+      CompRunAtXTS (runLCS env snd msup) ctx X Y p nex.goal region gs1) :
+    CompRunAtXTS (runLCS env snd msup) ctx X Y (Nomm.n7 p q) goal region gs :=
+  linkM_S.1 (linkM_seven MS (yOkM_S hYk) (runLCS env snd msup) (runLCS env snd (some p)) p q goal region gs
+    (by simp only [runLCS]) (linkM_S.2 hq) hXq fun nex gs1 e => linkM_S.2 (hp nex gs1 e))
+
 /-- `YOkS` gives `YOkQ` at a fixed soft map, for `Y` with `soft` kept. -/
 theorem yOkQ_of_S {X : GenRest → Noun → Noun → Prop} {Y : GenRest → GenRest → Prop} (h : YOkS X Y) (M : Noun) :
     YOkQ (fun x => x.soft = M) X (fun a c => Y a c ∧ c.soft = a.soft) :=

@@ -383,13 +383,13 @@ theorem n1_doneB (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f 
 (`lokS_cons_run` with the head's run patched): the head runs under the
 parked goal, or under the tail's goal half when it asks nothing, both
 flag-free. -/
-theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
+theorem lokS_cons_runHMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
     (hfh : ∃ x y, fh = C x y)
-    (Kp : (p.pure = true ∧ MinkEq lib P fh p) ∨ hinted env.cod p = some true)
-    (Kq : (q.pure = true ∧ MinkEq lib P ft q) ∨ hinted env.cod q = some true)
-    (Jq : hinted env.cod q = some true → JNewLS (S := S) (Map := Map) env q)
-    (hqh : hinted env.cod q = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fh p) (Sq : LOKS (S := S) (Map := Map) false lib N env P ft q)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fh) ∨ hinted Md.env.cod p = some true)
+    (Kq : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex q region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P ft) ∨ hinted Md.env.cod q = some true)
+    (Jq : hinted Md.env.cod q = some true → JNewLSR (S := S) (Map := Map) Md.run q)
+    (hqh : hinted Md.env.cod q = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fh p) (Sq : LOKSR (S := S) (Map := Map) false lib N Md.run P ft q)
     {sup : Option Nomm} {L : Lazy S} {th : Jmp} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (hcount : sixCount (Nomm.cons p q) ≤ 255) (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0)
     (hcl0 : Clear g0) (hcb : CondBelow g0) (h1 : 1 ≤ th.there) (h2 : th.there < g0.bo) (hta : th.args = [])
@@ -400,17 +400,17 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
     (hed : ∀ e ∈ entries L, Distinct e.2.sure.ned ∧
       ∀ x, NMem e.2.sure.ned x → x < g0.re ∧ HoonMap.get g0.cond x = Option.none)
     (hfl : Flat L) (hcs : Clean L.sure.ned) (hce : ∀ e ∈ entries L, Clean e.2.sure.ned)
-    (hr : runLC env sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
+    (hr : Md.run sup (Nomm.cons p q) (CGoalL.next L th) region g0 = some (nex, g1)) :
     (∃ Q, RunOKLS (Map := Map) lib N P (C fh ft) L th Q false g0 g1 nex) ∧
       nex.th.there ∉ (entries nex.laz).map Prod.fst ∧ g0.bo ≤ nex.th.there ∧ Flat nex.laz ∧
       (∀ e ∈ entries nex.laz, Clean e.2.sure.ned) := by
-  have e : (runLC env sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
+  have e : (Md.run sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
         let (hed, tel, o) ← splitL ⟨L, th⟩
-        let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-        let nex2 ← runLC env sup q (CGoalL.next tel nexh.th) region
-        let nex2 ← pastL env.cod nex2 p region
-        let nex1 ← runLC env sup p (CGoalL.next nexh.laz nex2.th) region
-        copyL nex1 nex2.laz) := rfl
+        let nexh ← pastL Md.env.cod ⟨hed, jmp0 o⟩ q region
+        let nex2 ← Md.run sup q (CGoalL.next tel nexh.th) region
+        let nex2 ← pastL Md.env.cod nex2 p region
+        let nex1 ← Md.run sup p (CGoalL.next nexh.laz nex2.th) region
+        copyL nex1 nex2.laz) := (Md.cons _ _ _ _ _).trans rfl
   rw [e] at hr
   obtain ⟨⟨hed, tel, o⟩, g'', hs, hr⟩ := bind_some hr
   simp only at hr
@@ -420,13 +420,13 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
   obtain ⟨nexp, g2, h4, hcp⟩ := bind_some hr
   -- the two `+past`s
   have pcase : (nexh = ⟨hed, jmp0 o⟩ ∧ gb = g'' ∧ ((∀ x, FitsS hed.sure x) ∨ TotalC lib P ft)) ∨
-      (hinted env.cod q = some true ∧
+      (hinted Md.env.cod q = some true ∧
         nexh = ⟨Lazy.mk Sure.bunt [] ((g''.bo, Lazy.mk hed.sure hed.fork []) :: hed.bond), jmp0 g''.bo⟩ ∧
         gb = (g''.emitted ⟨[], [], Termin.hop (jmp0 o)⟩).tagged g''.bo region) := by
     rcases Kq with ⟨qp, Mq⟩ | hq
-    · rw [pastL_pure _ _ qp, pure_apply] at hph
+    · rw [(qp _), pure_apply] at hph
       simp only [Option.some.injEq, Prod.mk.injEq] at hph
-      exact Or.inl ⟨hph.1.symm, hph.2.symm, Or.inr (totalC_of_minkEq Mq)⟩
+      exact Or.inl ⟨hph.1.symm, hph.2.symm, Or.inr (Mq)⟩
     · rcases pastL_hinted hq hph with ⟨x1, x2, en, es, _⟩ | ⟨x1, x2⟩
       · exact Or.inl ⟨x1, x2, Or.inl (fun x => fitsS_trivial en es x)⟩
       · exact Or.inr ⟨hq, x1, x2⟩
@@ -439,9 +439,9 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
           jmp0 g1'.bo⟩ ∧
         g1'' = (g1'.emitted ⟨[], [], Termin.hop nexq.th⟩).tagged g1'.bo region) := by
     rcases Kp with ⟨pp, Mp⟩ | hp
-    · rw [pastL_pure _ _ pp, pure_apply] at hp2
+    · rw [(pp _), pure_apply] at hp2
       simp only [Option.some.injEq, Prod.mk.injEq] at hp2
-      exact Or.inl ⟨hp2.1.symm, hp2.2.symm, Or.inr (totalC_of_minkEq Mp)⟩
+      exact Or.inl ⟨hp2.1.symm, hp2.2.symm, Or.inr (Mp)⟩
     · rcases pastL_hinted hp hp2 with ⟨x1, x2, en, es, _⟩ | ⟨x1, x2⟩
       · exact Or.inl ⟨x1, x2, Or.inl (fun x => fitsS_trivial en es x)⟩
       · exact Or.inr ⟨x1, x2⟩
@@ -585,7 +585,7 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
       (nexh.th = jmp0 g''.bo ∧
         nexh.laz = Lazy.mk Sure.bunt [] ((g''.bo, ofSure (mk sH [] (bh.filter fun e => !(lazyEmpty e.2))).sure) :: (mk sH [] (bh.filter fun e => !(lazyEmpty e.2))).bond) ∧
         g''.bo < gb.bo ∧ HoonMap.get gb.blocks g''.bo = some ⟨[], [], Termin.hop (jmp0 g0.bo)⟩ ∧
-        hinted env.cod q = some true) := by
+        hinted Md.env.cod q = some true) := by
     rcases pcase with ⟨rfl, rfl, hf⟩ | ⟨hq, rfl, rfl⟩
     · exact Or.inl ⟨rfl, rfl, hf⟩
     · refine Or.inr ⟨rfl, rfl, by simp [Gen.emitted], ?_, hq⟩
@@ -622,7 +622,7 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
       rw [eT] at he
       obtain ⟨eb, heb, sh, st, SA, rfl⟩ := halfE false e he
       exact SA.ct) h3
-  have JQ : hinted env.cod q = some true → gb.bo ≤ nexq.th.there := fun hq => Jq hq (sup := sup) (region := region) (L := (mk sT [] (bt.filter fun e => !(lazyEmpty e.2))))
+  have JQ : hinted Md.env.cod q = some true → gb.bo ≤ nexq.th.there := fun hq => Jq hq (sup := sup) (region := region) (L := (mk sT [] (bt.filter fun e => !(lazyEmpty e.2))))
     (th := nexh.th) hcq (by omega) dgb ugb clgb cbgb j1 j2 ja
     (fun hm => by
       rw [eT] at hm
@@ -675,7 +675,7 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
       · exact cqE e (by rw [entries_flat fq]; exact he)
   have JT : nexq'.th.there ∉ (entries nexh.laz).map Prod.fst ∧ g0.bo ≤ nexq'.th.there := by
     have tq : g0.bo ≤ nexq'.th.there ∧
-        (hinted env.cod q = some true → gb.bo ≤ nexq'.th.there) := by
+        (hinted Md.env.cod q = some true → gb.bo ≤ nexq'.th.there) := by
       rcases tcase with ⟨rfl, rfl, -⟩ | ⟨rfl, rfl⟩
       · refine ⟨?_, fun hq => JQ hq⟩
         rcases jq2 with a | a
@@ -826,25 +826,25 @@ theorem lokS_cons_runH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P :
 
 /-- **The cons with a hinted tail meets `LOKS false`** when the tail does
 and the head meets `LOKSF` (`lokS_consS` with `lokS_cons_runH`). -/
-theorem lokS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
+theorem lokS_consHMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
     (hfh : ∃ x y, fh = C x y)
-    (Kp : (p.pure = true ∧ MinkEq lib P fh p) ∨ hinted env.cod p = some true)
-    (Kq : (q.pure = true ∧ MinkEq lib P ft q) ∨ hinted env.cod q = some true)
-    (Jq : hinted env.cod q = some true → JNewLS (S := S) (Map := Map) env q)
-    (hqh : hinted env.cod q = some true)
-    (Sp : LOKSF (S := S) (Map := Map) lib N env P fh p) (Sq : LOKS (S := S) (Map := Map) false lib N env P ft q) :
-    LOKS (S := S) (Map := Map) false lib N env P (C fh ft) (Nomm.cons p q) := by
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fh) ∨ hinted Md.env.cod p = some true)
+    (Kq : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex q region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P ft) ∨ hinted Md.env.cod q = some true)
+    (Jq : hinted Md.env.cod q = some true → JNewLSR (S := S) (Map := Map) Md.run q)
+    (hqh : hinted Md.env.cod q = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fh p) (Sq : LOKSR (S := S) (Map := Map) false lib N Md.run P ft q) :
+    LOKSR (S := S) (Map := Map) false lib N Md.run P (C fh ft) (Nomm.cons p q) := by
   refine ⟨fun {sup L th region g0 g1 nex} hc hr => ?_, fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed
     hfl hcs hce hr => (fun ⟨a, b, c, d, e⟩ => ⟨a, b, Or.inr c, d, e⟩)
-      (lokS_cons_runH lib env hfh Kp Kq Jq hqh Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl
+      (lokS_cons_runHMd lib Md hfh Kp Kq Jq hqh Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl
         hlab hnd hed hfl hcs hce hr)⟩
-  have e : (runLC env sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
+  have e : (Md.run sup (Nomm.cons p q) (CGoalL.next L th) region : CM Map (NextL S)) = (do
         let (hed, tel, o) ← splitL ⟨L, th⟩
-        let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-        let nex2 ← runLC env sup q (CGoalL.next tel nexh.th) region
-        let nex2 ← pastL env.cod nex2 p region
-        let nex1 ← runLC env sup p (CGoalL.next nexh.laz nex2.th) region
-        copyL nex1 nex2.laz) := rfl
+        let nexh ← pastL Md.env.cod ⟨hed, jmp0 o⟩ q region
+        let nex2 ← Md.run sup q (CGoalL.next tel nexh.th) region
+        let nex2 ← pastL Md.env.cod nex2 p region
+        let nex1 ← Md.run sup p (CGoalL.next nexh.laz nex2.th) region
+        copyL nex1 nex2.laz) := (Md.cons _ _ _ _ _).trans rfl
   rw [e] at hr
   obtain ⟨⟨hed, tel, o⟩, g'', hs, hr⟩ := bind_some hr
   simp only at hr
@@ -861,7 +861,7 @@ theorem lokS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
   -- the head's goal: `hed` or the bunt of `+past`
   have ch : Clean nexh.laz.sure.ned := by
     rcases Kq with ⟨qp, -⟩ | hq
-    · rw [pastL_pure _ _ qp, pure_apply] at hph
+    · rw [(qp _), pure_apply] at hph
       simp only [Option.some.injEq, Prod.mk.injEq] at hph
       rw [← hph.1]; exact CS.1
     · rcases pastL_hinted hq hph with ⟨x1, -⟩ | ⟨x1, -⟩
@@ -870,7 +870,7 @@ theorem lokS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
   have cq := Sq.clean CS.2 h3
   have cq' : Clean nexq'.laz.sure.ned := by
     rcases Kp with ⟨pp, -⟩ | hp
-    · rw [pastL_pure _ _ pp, pure_apply] at hp2
+    · rw [(pp _), pure_apply] at hp2
       simp only [Option.some.injEq, Prod.mk.injEq] at hp2
       rw [← hp2.1]; exact cq
     · rcases pastL_hinted hp hp2 with ⟨x1, -⟩ | ⟨x1, -⟩
@@ -884,8 +884,32 @@ theorem lokS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Nou
   obtain ⟨rfl, rfl⟩ := hcp
   exact clean_copyLazyL h8 cp cq'
 
+/-- `lokS_consHMd` at `runLC env`. -/
+theorem lokS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
+    (hfh : ∃ x y, fh = C x y)
+    (Kp : (p.pure = true ∧ MinkEq lib P fh p) ∨ hinted env.cod p = some true)
+    (Kq : (q.pure = true ∧ MinkEq lib P ft q) ∨ hinted env.cod q = some true)
+    (Jq : hinted env.cod q = some true → JNewLS (S := S) (Map := Map) env q)
+    (hqh : hinted env.cod q = some true)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fh p) (Sq : LOKS (S := S) (Map := Map) false lib N env P ft q) :
+    LOKS (S := S) (Map := Map) false lib N env P (C fh ft) (Nomm.cons p q) :=
+  lokS_consHMd lib (lcModC env) hfh (kindW Kp) (kindW Kq) Jq hqh Sp Sq
+
 
 /-- **The jump of the cons with a hinted tail is a block it made.** -/
+theorem jNewLS_consHMd (lib : Lib) {N : Needs} (Md : LCMod S Map) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
+    (hfh : ∃ x y, fh = C x y)
+    (Kp : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex p region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P fh) ∨ hinted Md.env.cod p = some true)
+    (Kq : ((∀ (nex : NextL S) (region : List Nat), (pastL Md.env.cod nex q region : CM Map (NextL S)) = pure nex) ∧ TotalC lib P ft) ∨ hinted Md.env.cod q = some true)
+    (Jq : hinted Md.env.cod q = some true → JNewLSR (S := S) (Map := Map) Md.run q)
+    (hqh : hinted Md.env.cod q = some true)
+    (Sp : LOKSFR (S := S) (Map := Map) lib N Md.run P fh p) (Sq : LOKSR (S := S) (Map := Map) false lib N Md.run P ft q) :
+    JNewLSR (S := S) (Map := Map) Md.run (Nomm.cons p q) :=
+  fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
+    (lokS_cons_runHMd lib Md hfh Kp Kq Jq hqh Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs
+      hce hr).2.2.1
+
+/-- `jNewLS_consHMd` at `runLC env`. -/
 theorem jNewLS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : Noun → Prop} {fh ft : Noun}
     (hfh : ∃ x y, fh = C x y)
     (Kp : (p.pure = true ∧ MinkEq lib P fh p) ∨ hinted env.cod p = some true)
@@ -894,9 +918,7 @@ theorem jNewLS_consH (lib : Lib) {N : Needs} (env : CallEnv) {p q : Nomm} {P : N
     (hqh : hinted env.cod q = some true)
     (Sp : LOKSF (S := S) (Map := Map) lib N env P fh p) (Sq : LOKS (S := S) (Map := Map) false lib N env P ft q) :
     JNewLS (S := S) (Map := Map) env (Nomm.cons p q) :=
-  fun hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr =>
-    (lokS_cons_runH lib env hfh Kp Kq Jq hqh Sp Sq hcount b0 d0 hu hcl0 hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs
-      hce hr).2.2.1
+  jNewLS_consHMd lib (lcModC env) hfh (kindW Kp) (kindW Kq) Jq hqh Sp Sq
 
 end Comp
 end SkaModel

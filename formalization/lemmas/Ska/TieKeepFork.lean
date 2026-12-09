@@ -127,7 +127,7 @@ theorem sectStep' (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc :
 
 /-- **`TKS` has the laws of `+sect`** (`BindSteps`, `SectSteps`, `Ska/ArmWalk.lean`): `sect'` is an instance of
 its walk (track M16). -/
-theorem bindSteps : BindSteps (Map := Map) (fun _ _ m => TKS m) where
+theorem bindSteps : BindSteps (σ := Comp.Gen Map) (fun _ _ m => TKS m) where
   pure := fun a => TKS.pure' a
   bind := fun hm hf => TKS.bind hm hf
   fail := TKS.fail
