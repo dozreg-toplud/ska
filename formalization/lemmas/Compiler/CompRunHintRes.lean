@@ -76,13 +76,10 @@ end
 
 variable {ctx : Noun} {snd : Nomm → NeedOrd → Bool} {mo : Bool} {Y : GenRest → GenRest → Prop} {X : GenRest → Noun → Noun → Prop}
 
+/-- **What `%7` returns**: the instance of `resT_seven` at `runLCHR`. -/
 theorem res_n7RH {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihq : ResForR (runLCHR env snd mo (some p)) q region) (ihp : ResForR (runLCHR env snd mo msup) p region) : ResForR (runLCHR env snd mo msup) (Nomm.n7 p q) region := by
-  intro goal g g' nex hi h
-  simp only [runLCHR] at h
-  obtain ⟨nex1, g1, e1, h⟩ := bind_some h
-  have R1 := ihq _ _ _ _ hi e1
-  exact gres_comp R1 (ihp _ _ _ _ R1.2.2.1 h)
+    (ihq : ResForR (runLCHR env snd mo (some p)) q region) (ihp : ResForR (runLCHR env snd mo msup) p region) : ResForR (runLCHR env snd mo msup) (Nomm.n7 p q) region :=
+  resT_seven (runLCHR env snd mo msup) (runLCHR env snd mo (some p)) p q region (fun goal => by simp only [runLCHR]) ihq ihp
 
 /-- **What `%3` returns** against `runLCHR env snd mo msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/

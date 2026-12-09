@@ -1,5 +1,4 @@
-import lemmas.Compiler.CompSixKerf
-import lemmas.Compiler.CompRunDirectMonoP
+import lemmas.Compiler.CompRunStFiveL
 
 /-! # The indirect call `[%2 p q ~]` and `[%12 p q]` of `+run` on any run state `M : RunSt` (tracks K47, K51)
 
@@ -38,7 +37,12 @@ for `kerf_inv` and `CompRunDirectMonoP.lean` for `ResForR` only).  Moved here un
 `CompRunStSixAll.lean`), `kerfT_at`, `kerfT_res` (from `CompRunStSixT.lean`).  New: **`linkT_ind`**,
 **`resT_ind`**, the case against ANY model `R` in `CM` whose case is `indM MT spy kerf cd (R p) (R q) p`
 (the model equation is its one hypothesis on `R`); its instances are `comp_run_n2LR` (and its copies
-`*RN`, `*RT`, `*RTN`, `*RTG`, `*RTNG`, `*RH`) and `comp_run_n12H`, `res_n12H`. -/
+`*RN`, `*RT`, `*RTN`, `*RTG`, `*RTNG`, `*RH`) and `comp_run_n12H`, `res_n12H`.
+
+**Track M23**: the file sits BELOW `CompRunFiveL.lean` (it imports only `CompRunStFiveL.lean`), so
+that the original `comp_run_n2L` is an instance of `linkT_ind` too.  Moved here unchanged from
+`CompRunSixS.lean`: `km_kernG`, `get_apply'`, `kern_reg` (what `kerfT_at` needs); `kerfT_res` proves
+`KerfRes` with the proof of `kerf_inv` (`CompSixKerf.lean`, which sits above). -/
 
 namespace Formalization
 namespace Compiler
@@ -105,6 +109,32 @@ theorem cr_blob_spy_hop (e p d t : Nat) : Blob.toNoun ⟨[], [Pole.spy e p d], T
 /-! ### `KerfAt` (from `CompRunStSixNext.lean`), `KerfRes` (from `CompRunStSixAll.lean`), and `kerf`
 at `MT` (from `CompRunStSixT.lean`) -/
 
+/-- What `+kern` keeps (moved here from `CompRunSixS.lean` by track M23, with `get_apply'` and `kern_reg`). -/
+theorem km_kernG (r o oLaz : Nat) (sur : Sure CSet) : KM (kernG r o oLaz sur) := by
+  unfold kernG
+  refine KM.bind' (km_sureRequireLook _) fun ned => KM.ite' _ (KM.pure' _) ?_
+  refine KM.bind' (KM.ite' _ (KM.pure' _) (KM.proxy' _ _)) fun src => KM.ite' _ KM.fail ?_
+  exact KM.bind' (km_kernLoop _ _ _) fun _ => KM.addOps' _ _
+
+theorem get_apply' (g : Gen (TreapMap mugF)) : (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) g = some (g, g) := rfl
+
+/-- `+kern` takes the counter as its register and moves the counter past it. -/
+theorem kern_reg {o : Nat} {laz : Lazy CSet} {g g' : Gen (TreapMap mugF)} {r : Nat}
+    (h : kern o laz g = some (r, g')) : r = g.re ∧ g.re < g'.re := by
+  rw [kern_eq, bind_apply, re_apply, Option.bind_some, bind_apply, get_apply', Option.bind_some] at h
+  by_cases hd : g.drop = true
+  · rw [if_pos hd, pure_apply] at h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨rfl, by simp⟩
+  · rw [if_neg hd, bind_apply] at h
+    obtain ⟨⟨u, g2⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+    rw [pure_apply] at h2
+    simp only [Option.some.injEq, Prod.mk.injEq] at h2
+    obtain ⟨rfl, rfl⟩ := h2
+    have := ((km_walkLazy (fun o' s => km_kernG g.re o o' s) o laz).keep _ u _ h1).1
+    exact ⟨rfl, by simp at this; omega⟩
+
 /-- **The link of `+kerf`** for a model `kf` on `M` (`comp_kerf_all` at `MT`, `comp_kerfS` at `MS`). -/
 def KerfAt (M : RunSt) (kf : NextL CSet → M.M (Nat × Nat)) (ctx : Noun) : Prop :=
   ∀ (x : GenRest) (s : M.σ) (n : NextL CSet), M.pre s x → LAll CrLok n.laz →
@@ -123,11 +153,23 @@ theorem kerfT_at (h7 : slot? 7 ctx = some compK) : KerfAt MT kerf ctx := by
   obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
   exact comp_kerf_all hc hl' hm x g n (walk_mdP hx g.bo hl)
 
-/-- **What `kerf` returns** (`kerf_inv`). -/
+/-- **What `kerf` returns** (the proof of `kerf_inv`, `CompSixKerf.lean`, which sits above this file). -/
 theorem kerfT_res : KerfRes MT kerf := by
   intro g g' n out pro h
-  obtain ⟨laz, th⟩ := n
-  exact kerf_inv h
+  show out = g.bo ∧ g.re ≤ pro ∧ pro < g'.re ∧ g.bo < g'.bo ∧ g'.drop = g.drop
+  unfold kerf at h
+  obtain ⟨o, g1, h1, h⟩ := bind_some h
+  rw [emit_apply] at h1
+  simp only [Option.some.injEq, Prod.mk.injEq] at h1
+  obtain ⟨rfl, rfl⟩ := h1
+  obtain ⟨r, g2, h2, h⟩ := bind_some h
+  rw [pure_apply] at h
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨er, lr⟩ := kern_reg h2
+  obtain ⟨-, kb, kd⟩ := (km_kern (Map := TreapMap mugF) (S := CSet) _ _).keep _ _ _ h2
+  simp only [emitted_bo, emitted_re, emitted_drop] at er lr kb kd
+  exact ⟨rfl, er ▸ Nat.le_refl _, er ▸ lr, by omega, kd⟩
 
 /-! ## The case on `M` -/
 

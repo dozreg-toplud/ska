@@ -515,14 +515,6 @@ theorem linkM_three (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = some comp
     simp [nock_exec, crSubj, CGoalL.toNoun, hre0, hre1, hre2, hD1, hD2, comp_emit_arm, he0, he1,
       he2, cr_bat_dol, h15, ct_lfn_at, ct_lfn_arm, ct_lfn_gate, hr, cf_emitG_bo]
 
-/-- The link with `Y = (· = ·)` and the rest predicate `True` is `CompRunAtR`. -/
-theorem crR_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
-    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)}
-    (h : LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g) : CompRunAtR R ctx n goal region g := by
-  intro x mono sup hx
-  obtain ⟨_, rfl, e⟩ := h x mono sup hx trivial
-  exact e
-
 /-! ## The instances in `CM` (track M15) -/
 
 /-- **`+collapse-lazy-atom` is linked at `MT`** (`comp_collapse_lazy_atom_all`): the goal's sure
@@ -538,12 +530,6 @@ theorem claT_at (h7 : slot? 7 ctx = some compK) (laz : Lazy CSet) (th : Jmp) :
 /-- What `+collapse-lazy-atom` keeps at `MT` (`km_collapseLazyAtomL`). -/
 theorem claT_res (laz : Lazy CSet) (th : Jmp) : ClaRes MT collapseLazyAtomL laz th :=
   fun _ _ _ hd h => km_drop (km_collapseLazyAtomL _) h hd
-
-/-- **`CompRunAtR` is the link at `MT`** with the rest predicate `True` and `Y = (· = ·)`. -/
-theorem linkM_of_crR {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)} {n : Nomm}
-    {goal : CGoalL CSet} {region : List Nat} {g : Gen (TreapMap mugF)} (h : CompRunAtR R ctx n goal region g) :
-    LinkM MT R ctx (fun _ _ _ => True) (· = ·) n goal region g :=
-  fun x mono sup hx _ => ⟨x, rfl, h x mono sup hx⟩
 
 /-- **The case `%4` of `+run` on every goal with the invariant, against a model in `CM`**: any `R`
 whose case `%4` is `fourM MT collapseLazyAtomL` of its run of `p` (`hR`, the model equation), from

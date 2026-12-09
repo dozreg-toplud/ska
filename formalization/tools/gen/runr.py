@@ -156,8 +156,8 @@ def head(imports, doc):
 # Track M19: the results of `%3`, `%4`, `%5`, the indirect `%2`, cons and `%10` are the instances of
 # `resT_three`, `resT_four`, `resT_five`, `resT_ind`, `resT_cons`, `resT_ten` (`CompRunStRes.lean`,
 # `CompRunStInd.lean`: the results stated once on the run state), their model equations by unfolding
-# `runLCM` (statements unchanged); the copies of the tails (`tail_allR`, ...) are gone.  `%7` has no
-# generic: `res_n7R` stays a copy.
+# `runLCM` (statements unchanged); the copies of the tails (`tail_allR`, ...) are gone.  Track M23: `%7`'s
+# result is stated once too (`resT_seven`, `CompRunResAll.lean`), and `res_n7R` is the copy of its instance `res_n7`.
 RESR = """
 /-- **What `%3` returns** against `runLCM env true msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/
@@ -208,19 +208,19 @@ gen('CompRunRRes.lean',
          '# What a run against `runLCM env true` returns (copies of `CompRunResAll.lean`; since track M19 the\n'
          'results of `%3`, `%4`, `%5`, `%2`, cons, `%10` are instances of `CompRunStRes.lean`)'),
     [('CompRunResAll.lean', ['res_n7'], [])],
-    {'resfor': 3, 'runsimp': 1}, RESR)
+    {'resfor': 3, 'runenv': 2, 'runsimp': 2}, RESR)
 
 # --- %3, %4, %7 -------------------------------------------------------------
 # `%3`, `%4` are ONE instance each of `linkT_three`, `linkT_four` (`CompRunStLeaf.lean`); the copy swaps
 # the bridges for the `CompRunAtX` ones (`crx_of_linkM`, `linkM_of_crx`)
 LEAFX = [('crR_of_linkM <| linkT_', 'crx_of_linkM <| linkT_'), ('linkM_of_crR (hp goal g hi)', 'linkM_of_crx (hp goal g hi)')]
-# Track M19: `%7` is ONE instance of `linkT_seven` (`CompRunStSeven.lean`, the case stated once against any
-# two models in `CM`), as are its copies (`CompRunRNLeaf`, `CompRunHintLeaf` through `comp_run_n7T`,
+# Track M19: `%7` is ONE instance of `linkT_seven` (`CompRunLinkM.lean` since track M23: `linkM_seven` at `MT`, the
+# case stated once against any two models), as are its copies (`CompRunRNLeaf`, `CompRunHintLeaf` through `comp_run_n7T`,
 # `CompRunTClass`, `CompRunTNClass`, `CompRunTGClass`, `CompRunTNGClass`); the copy of `comp_run_n7C` is gone.
 SEVENR = """
 /-- **The case `%7` of `+run` against `runLCM`**: `q` with the goal and `sup`
 set to `p` (the Hoon's `$(nomm q.nomm, sup `p.nomm)`), then `p` with the
-goal that `q` returns: the instance of `linkT_seven` (`CompRunStSeven.lean`, track M19). -/
+goal that `q` returns: the instance of `linkT_seven` (`CompRunLinkM.lean`, track M19). -/
 theorem comp_run_n7CR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : CGoalL CSet) (region : List Nat)
     (g : Gen (TreapMap mugF))
     {Xq : GenRest → Noun → Noun → Prop}
@@ -233,9 +233,9 @@ theorem comp_run_n7CR (env : CallEnv) (msup : Option Nomm) (p q : Nomm) (goal : 
     (by simp only [runLCM]) (linkM_of_crx hq) hXq fun nex g1 e => linkM_of_crx (hp nex g1 e)
 """
 gen('CompRunRLeaf.lean',
-    head(['lemmas.Compiler.CompRunRRes', 'lemmas.Compiler.CompRunStSeven'],
+    head(['lemmas.Compiler.CompRunRRes'],
          '# `%3`, `%4`, `%7` of `+run` against `runLCM env true` (copies of `CompRunLeafL.lean`; `%7` the instance of\n'
-         '`linkT_seven`, `CompRunStSeven.lean`, track M19)'),
+         '`linkT_seven`, `CompRunLinkM.lean`, track M19)'),
     [('CompRunLeafL.lean', ['comp_run_n4L', 'comp_run_n3L'], LEAFX)],
     {'linkR': 4, 'pre:crR_of_linkM <| linkT_': 2, 'pre:linkM_of_crR (hp goal g hi)': 2, 'runenv': 2, 'runsimp': 4}, SEVENR)
 
@@ -257,7 +257,7 @@ FIVEX = [('crR_of_linkM <| linkT_five', 'crx_of_linkM <| linkT_five'),
          ('(P.partM h7 hcode) (Q.partM h7 hcode)', '(.ofX P.link P.res P.past) (.ofX Q.link Q.res Q.past)')]
 # Track M19: the indirect `%2` is ONE instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,
 # with `%12`, over `spy`); the copies of its tails (`cr2_tailLR`, `cr2KfMLR`, `cr2_kfLR`) are gone.
-# `comp_run_n2L` itself stays a proof: `kerf_inv` (`KerfRes` at `MT`) is below `CompRunFiveL.lean`.
+# Since track M23 `comp_run_n2L` itself is the instance (`CompRunStInd.lean` sits under `CompRunFiveL.lean`).
 IND2R = """
 /-- **The case `%2` of `+run` for an indirect call on every goal with the invariant** against
 `runLCM env true msup`: the instance of `linkT_ind` (`CompRunStInd.lean`, the case stated once,

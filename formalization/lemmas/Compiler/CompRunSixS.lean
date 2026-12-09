@@ -33,31 +33,6 @@ noncomputable def sixTail (nexCond : NextL CSet) (lazy : Lazy CSet) : CM (TreapM
     let lazy ← lazyShut o lazy
     copyL ⟨nexCond.laz, jmp0 o⟩ lazy
 
-theorem km_kernG (r o oLaz : Nat) (sur : Sure CSet) : KM (kernG r o oLaz sur) := by
-  unfold kernG
-  refine KM.bind' (km_sureRequireLook _) fun ned => KM.ite' _ (KM.pure' _) ?_
-  refine KM.bind' (KM.ite' _ (KM.pure' _) (KM.proxy' _ _)) fun src => KM.ite' _ KM.fail ?_
-  exact KM.bind' (km_kernLoop _ _ _) fun _ => KM.addOps' _ _
-
-theorem get_apply' (g : Gen (TreapMap mugF)) : (get : CM (TreapMap mugF) (Gen (TreapMap mugF))) g = some (g, g) := rfl
-
-/-- `+kern` takes the counter as its register and moves the counter past it. -/
-theorem kern_reg {o : Nat} {laz : Lazy CSet} {g g' : Gen (TreapMap mugF)} {r : Nat}
-    (h : kern o laz g = some (r, g')) : r = g.re ∧ g.re < g'.re := by
-  rw [kern_eq, bind_apply, re_apply, Option.bind_some, bind_apply, get_apply', Option.bind_some] at h
-  by_cases hd : g.drop = true
-  · rw [if_pos hd, pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, by simp⟩
-  · rw [if_neg hd, bind_apply] at h
-    obtain ⟨⟨u, g2⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-    rw [pure_apply] at h2
-    simp only [Option.some.injEq, Prod.mk.injEq] at h2
-    obtain ⟨rfl, rfl⟩ := h2
-    have := ((km_walkLazy (fun o' s => km_kernG g.re o o' s) o laz).keep _ u _ h1).1
-    exact ⟨rfl, by simp at this; omega⟩
-
 theorem pf_noun (n : NextL CSet) (o : Nat) :
     (⟨n.laz, jmp0 o⟩ : NextL CSet).goal.toNoun = C (A 0x7478656e) (C n.laz.toNoun (C (A 0) (A o))) := by
   simp [NextL.goal, CGoalL.toNoun, Jmp.toNoun, jmp0, listNoun]

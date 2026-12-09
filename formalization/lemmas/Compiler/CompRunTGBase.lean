@@ -74,13 +74,10 @@ theorem crx_of_runLCG {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun
   rw [runLCM_trueG env hn msup]
   exact h x mono sup hx
 
+/-- **What `%7` returns**: the instance of `resT_seven` at `runLCMR`. -/
 theorem res_n7RG {env : CallEnv} {msup : Option Nomm} {p q : Nomm} {region : List Nat}
-    (ihq : ResForR (runLCMR env true (some p)) q region) (ihp : ResForR (runLCMR env true msup) p region) : ResForR (runLCMR env true msup) (Nomm.n7 p q) region := by
-  intro goal g g' nex hi h
-  simp only [runLCMR] at h
-  obtain ⟨nex1, g1, e1, h⟩ := bind_some h
-  have R1 := ihq _ _ _ _ hi e1
-  exact gres_comp R1 (ihp _ _ _ _ R1.2.2.1 h)
+    (ihq : ResForR (runLCMR env true (some p)) q region) (ihp : ResForR (runLCMR env true msup) p region) : ResForR (runLCMR env true msup) (Nomm.n7 p q) region :=
+  resT_seven (runLCMR env true msup) (runLCMR env true (some p)) p q region (fun goal => by simp only [runLCMR]) ihq ihp
 
 /-- **What `%3` returns** against `runLCMR env true msup`: the instance of `resT_three`
 (`CompRunStRes.lean`, track M19). -/
