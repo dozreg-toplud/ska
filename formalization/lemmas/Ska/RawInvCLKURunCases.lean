@@ -134,17 +134,8 @@ theorem KUStepsI.forlK {σ : Type} {π : σ → Comp.Gen Map} {Xq : σ → List 
     kurT π J (fun _ => True) [r] (lf (Comp.forl r o)) (fun _ _ => True) (fun _ => []) D Xq :=
   kur_addI (hl (St.forl r o)) (keepI_ofNoD (Ki.forl trivial r o))
 
-theorem qm_needOrdAllocRegs : ∀ (bNed : NeedOrd), QM (Map := Map) (needOrdAllocRegs bNed)
-  | NeedOrd.none => by unfold needOrdAllocRegs; exact QM.pure' _
-  | NeedOrd.this => by unfold needOrdAllocRegs; exact QM.bind' QM.re' fun _ => QM.pure' _
-  | NeedOrd.pair p q => by
-    unfold needOrdAllocRegs
-    exact QM.bind' (qm_needOrdAllocRegs p) fun _ => QM.bind' (qm_needOrdAllocRegs q) fun _ =>
-      QM.ite' _ QM.crash (QM.pure' _)
-  | NeedOrd.both p q => by
-    unfold needOrdAllocRegs
-    exact QM.bind' QM.re' fun _ => QM.bind' (qm_needOrdAllocRegs p) fun _ => QM.bind' (qm_needOrdAllocRegs q) fun _ =>
-      QM.ite' _ QM.crash (QM.pure' _)
+theorem qm_needOrdAllocRegs : ∀ (bNed : NeedOrd), QM (Map := Map) (needOrdAllocRegs bNed) :=
+  qs_needOrdAllocRegs (E := fun _ => True) qm_quietSteps
 
 /-- `+need-ord-alloc-regs` keeps what `MeanTie` reads (track C9f): it only allocates registers. -/
 theorem tieGrow_needOrdAllocRegs : ∀ (bNed : NeedOrd), TieGrow (Map := Map) (needOrdAllocRegs bNed)

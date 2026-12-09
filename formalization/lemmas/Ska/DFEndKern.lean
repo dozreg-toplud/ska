@@ -13,6 +13,10 @@ map; the source is the walk root's fresh register `r` at the root `o` and a fres
 * `KernPx`, `KernEx`: the exempt reads: a key of the final `cond` with original `r` at a walked label `≠ o`
   (`KernPx`), and `r` itself at `o` (moved into the new tree by `WalkR.rdMove`).
 * `nodeW1_kern`: `+kern`'s gate is a `NodeW1` node.
+* **`KerfSpec`**, **`kerf_spec`** (track M11): the family-free spec of `+kerf` (the hop at the fresh label, the
+  fresh register, `Quiet`, the soft entries but their `req`, the keys of `cond` it writes proxies of `r` (`kernS_cnd`),
+  and at a sane state the walk `WalkR` / `ReqGrow` of `kern_walkR`); `tw_nextTop`, `tw_nextTopS`: the trees of the top
+  before and after.  `dfGS_kerf`, `candC_kerf`, `condFam_kerfU` read it.
 * `dfGS_kerf`: `hkerf` of `kuStepsGS_of` at `DFG` under `CandC` at `KernPx`.
 -/
 
@@ -428,9 +432,117 @@ theorem kern_walkR [MapKeys Map] {o r : Nat} {laz : Lazy S} {s s' : GenSf Map} (
   have h1 : HoonMap.get s.g.cond s.g.re = Option.none := hcl.none (Nat.le_refl _)
   rw [← h0] at h1; cases h1
 
+/-! ## The spec of `+kerf` (track M11) -/
+
+/-- **`+kern`'s register is the old `re`, and every key of `cond` it changes holds a proxy of it** (track M11), at
+any soft map: the gate's `+proxy` is the one step that writes `cond`. -/
+theorem kernS_cnd {o r : Nat} {laz : Lazy S} {s s' : GenSf Map} (e : kernS o laz s = some (r, s')) :
+    r = s.g.re ∧
+      ∀ y, HoonMap.get s'.g.cond y ≠ HoonMap.get s.g.cond y → ∃ tag, HoonMap.get s'.g.cond y = some (r, tag) := by
+  let I : GenSf Map → Prop := fun t => ∀ y, HoonMap.get t.g.cond y ≠ HoonMap.get s.g.cond y →
+    ∃ tag, HoonMap.get t.g.cond y = some (s.g.re, tag)
+  have hl : ∀ {α : Type} {m : CM Map α}, (∀ g x g', m g = some (x, g') → g'.cond = g.cond) → KCS I (liftS m) :=
+    fun hm => ⟨fun t x t' et hI y hy => by
+      obtain ⟨g', em, rfl⟩ := liftS_some et
+      have hc : g'.cond = t.g.cond := hm _ _ _ em
+      simp only [hc] at hy ⊢; exact hI y hy⟩
+  unfold kernS at e
+  obtain ⟨r0, s3, e3, e2⟩ := cms_bind_some e
+  obtain ⟨g3, e3', rfl⟩ := liftS_some e3
+  rw [re_apply] at e3'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e3')
+  obtain ⟨ss, s4, hg, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
+  have I0 : I ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ := fun y hy => absurd rfl hy
+  split at e2
+  · obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2); exact ⟨rfl, I0⟩
+  obtain ⟨u, s5, e4, e2⟩ := cms_bind_some e2
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e2)
+  refine ⟨rfl, (kcsN_walkLazyS (I := I) (Q := fun _ _ => True) (fun oL sur _ => ?_) o laz
+    ⟨trivial, fun _ _ => trivial⟩).keep _ _ _ e4 I0⟩
+  refine KCS.bind' (hl fun g x g' h => by obtain ⟨k, rfl⟩ := (sureRequireLook_spec h).gen; rfl) fun ned =>
+    KCS.ite' _ (KCS.pure' _) (KCS.bind' (KCS.ite' _ (KCS.pure' _) ⟨fun t x t' et hI y hy => ?_⟩) fun src =>
+      KCS.withSoft' fun sf => KCS.ite' _ ⟨fun t x t' et hI => ?_⟩
+        (KCS.bind' (hl fun g x g' h => by obtain ⟨A, -, hg, -⟩ := kernLoop_w _ _ _ _ _ _ h; rw [hg])
+          fun ops => hl fun g x g' h => ?_))
+  · obtain ⟨g', em, rfl⟩ := liftS_some et
+    simp only [proxy] at em
+    split at em
+    · obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj em); exact hI y hy
+    · obtain ⟨tag, -, he⟩ := Option.map_eq_some_iff.mp em
+      obtain ⟨-, rfl⟩ := Prod.mk.inj he
+      by_cases hp : y = t.g.re
+      · subst hp; exact ⟨tag, by simp [HoonMap.get_put]⟩
+      · simp only [HoonMap.get_put, hp, if_false] at hy ⊢; exact hI y hy
+  · unfold softAsk at et
+    split at et
+    · cases et; exact hI
+    · obtain ⟨c, -, hc⟩ := Option.map_eq_some_iff.mp et
+      cases hc; exact hI
+  · unfold addOps at h
+    split at h
+    · cases h; rfl
+    · obtain ⟨b, -, hb⟩ := Option.map_eq_some_iff.mp h
+      cases hb; rfl
+
+/-- **The spec of `+kerf`** (track M11; family-free: a relation of the state before, the goal, the answer `(o, r)`
+and the state after).  The fresh label `o = bo` gets the hop to the goal's jump (`hop`: the state `g.emitted`); `r`
+is the fresh register `re`; from the hop's state the run makes no label and keeps every block's parameters and end
+(`quiet`), keeps the soft entries but their `req` (`bare`), and every key of `cond` it changes holds a proxy of `r`
+(`cnd`).  At a state with no `drop`, every key of `cond` below `re`, the goal's registers below `re` and no soft
+entry at `o` (`walk`): the run is a walk of ops in front (`WalkR`) from the goal's tree at `o` to the tree `%this r`
+at `o`, whose exempt reads are the proxies of `r` at the other walked labels (`KernPx`), each a key of the final
+`cond` other than itself and below the final `re`; the soft map grows by asks (`ReqGrow`). -/
+structure KerfSpec (nex : NextL S) (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) : Prop where
+  lab : x.1 = s.g.bo
+  reg : x.2 = s.g.re
+  hop : (emit ⟨[], [], Termin.hop nex.th⟩ : CM Map Nat) s.g = some (x.1, s.g.emitted ⟨[], [], Termin.hop nex.th⟩)
+  quiet : Comp.Quiet (s.g.emitted ⟨[], [], Termin.hop nex.th⟩) s'.g
+  bare : ∀ k, (HoonMap.get s'.soft k).map softBare = (HoonMap.get s.soft k).map softBare
+  cnd : ∀ y, HoonMap.get s'.g.cond y ≠ HoonMap.get s.g.cond y → ∃ tag, HoonMap.get s'.g.cond y = some (x.2, tag)
+  walk : ∀ [MapKeys Map], s.g.drop = false → CondLt s.g →
+    (∀ e ∈ (s.g.bo, nex.laz) :: entries nex.laz, ∀ y, NMem e.2.sure.ned y → y < s.g.re) →
+    HoonMap.get s.soft s.g.bo = Option.none →
+    ∃ P X, WalkR (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) ((x.1, nex.laz) :: entries nex.laz)
+      [(x.1, ofSure ⟨Need.this x.2, HoonSet.empty⟩)] P X (s.g.emitted ⟨[], [], Termin.hop nex.th⟩) s'.g
+      (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond) ∧
+    ReqGrow X P s.soft s'.soft (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond) ∧
+    ∀ k z, KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond k z →
+      unproxy s'.g.cond z ≠ z ∧ z < s'.g.re
+
+/-- **`+kerf` meets its spec** (track M11). -/
+theorem kerf_spec {nex : NextL S} {s s' : GenSf Map} {x : Nat × Nat} (e : kerfS nex s = some (x, s')) :
+    KerfSpec nex s x s' := by
+  unfold kerfS at e
+  obtain ⟨o1, s1, e1', e⟩ := cms_bind_some e
+  obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
+  obtain ⟨r1, s2, e2, e⟩ := cms_bind_some e
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
+  rw [emit_apply] at e1
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
+  obtain ⟨hr, hc⟩ := kernS_cnd e2
+  refine ⟨rfl, hr, emit_apply _ _, (qs_kernS _ _).q _ _ _ e2,
+    softAs_step (s := ⟨s.g.emitted _, s.soft⟩) (fun M0 => Compiler.kcs_kernS (keptAsk_softAs M0) _ _) e2, hc,
+    fun hd hcl hlt hso => ?_⟩
+  obtain ⟨-, P, X, M, A, hEp⟩ := kern_walkR (s := ⟨s.g.emitted _, s.soft⟩) e2 hd hcl hlt hso
+  exact ⟨P, X, M, A, hEp⟩
+
+/-- The trees of the top `%next laz (jmp0 o)` with riders `R`: the tree at `o`, then the riders' (track M11). -/
+theorem tw_nextTop {Γ : Type} (laz : Lazy S) (o : Nat) (R : List (Lazy S)) (γ : Γ) (z q : Nat) :
+    TW (elEs ((CGoalL.next laz (jmp0 o), R, γ) : GEl S Γ)) z q ↔ TW ((o, laz) :: entries laz) z q ∨ TW (fEs R o) z q := by
+  rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
+  simp only [treeEs]
+  exact Iff.rfl
+
+/-- `tw_nextTop` at the sure tree `%this r` (track M11). -/
+theorem tw_nextTopS {Γ : Type} (r o : Nat) (R : List (Lazy S)) (γ : Γ) (z q : Nat) :
+    TW (elEs ((CGoalL.next (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o), R, γ) : GEl S Γ)) z q ↔
+      TW [(o, (ofSure ⟨Need.this r, HoonSet.empty⟩ : Lazy S))] z q ∨ TW (fEs R o) z q := by
+  rw [tw_nextTop, entries_ofSure]
+
 /-- **`hkerf` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51k):
-`+kerf` is `dfG_hop` to the fresh `o`, then `+kern` at `o`
-(`kern_walkR`); `dfGS_hopWalk` over them.  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact; EXECUTED as
+`+kerf` is `dfG_hop` to the fresh `o`, then `+kern` at `o`; `dfGS_hopWalk` over the spec's hop and walk (track M11:
+`kerf_spec`).  ONE premise `hC`: `CandC` at `KernPx` (KIND: run fact; EXECUTED as
 `candL`, track O51j, 646 of 646 walked calls).  Track DF2: no `hent`, and no entry in the conclusion. -/
 theorem dfGS_kerf [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ))
     (hn : NoA nex.th) (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : kerfS nex s = some (x, s'))
@@ -439,35 +551,13 @@ theorem dfGS_kerf [MapKeys Map] {Γ : Type} [GMark Γ] (nex : NextL S) (R : List
       (KernPx (fun e => e ∈ (x.1, nex.laz) :: entries nex.laz) x.1 x.2 s'.g.cond)) :
     DFG ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' ∧
       DFSide ((CGoalL.next (ofSure ⟨Need.this x.2, HoonSet.empty⟩) (jmp0 x.1), R, γ) :: Gs) s' := by
-  unfold kerfS at e
-  obtain ⟨o1, s1, e1', e⟩ := cms_bind_some e
-  obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
-  obtain ⟨r1, s2, e2, e⟩ := cms_bind_some e
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  have hg1 := (emit_eq e1 St.drop).2
-  have ho1 : o1 = s.g.bo := (emit_eq e1 St.drop).1
-  have hbo1 : g1.bo = s.g.bo + 1 := by rw [hg1]
-  have hcl0 : CondLt s.g := condLt_of D.toDFSt St
-  obtain ⟨-, P, X, M, A, hEp⟩ := kern_walkR (s := ⟨g1, s.soft⟩) e2 (by rw [hg1]; exact St.drop)
-    (by show CondLt g1; rw [hg1]; exact hcl0)
-    (fun e he y hy => by
-      have := lazRegs_lt (laz := nex.laz) (th := nex.th) St o1 e he y hy
-      show y < g1.re
-      rw [hg1]; exact this)
-    (by
-      cases hc : HoonMap.get s.soft o1 with
+  have K := kerf_spec e
+  obtain ⟨P, X, M, A, hEp⟩ := K.walk St.drop (condLt_of D.toDFSt St) (lazRegs_lt (laz := nex.laz) (th := nex.th) St _)
+    (by cases hc : HoonMap.get s.soft s.g.bo with
       | none => rfl
-      | some c => exact absurd (St.soft o1 c hc).1 (by rw [ho1]; exact Nat.lt_irrefl _))
-  exact dfGS_hopWalk nex R R γ Gs hn s (Rest := fEs R o1) e1 M A
-    (fun z q => by
-      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
-      simp only [treeEs]
-      exact Iff.rfl)
-    (fun z q => by
-      rw [elEs_nextF, fEs, List.flatMap_cons, tw_append, ← fEs]
-      simp only [treeEs, entries_ofSure]
-      exact Iff.rfl)
-    (fun e he => by rw [List.mem_singleton] at he; subst he; rw [hbo1, ho1]; exact Nat.lt_succ_self _)
+      | some c => exact absurd (St.soft _ c hc).1 (Nat.lt_irrefl _))
+  exact dfGS_hopWalk nex R R γ Gs hn s K.hop M A (tw_nextTop _ _ _ _) (tw_nextTopS _ _ _ _)
+    (fun e he => by rw [List.mem_singleton.mp he]; show x.1 < s.g.bo + 1; rw [K.lab]; exact Nat.lt_succ_self _)
     D St hEp hC
 
 /-- **`hlazyShut` of `kuStepsGS_of` at `DFG`, with `DFSide` kept** (track O51k): a small rider stays; a big

@@ -2,6 +2,7 @@ import lemmas.Ska.RunAsserts
 import lemmas.Ska.CompWholeKern
 import lemmas.Ska.CompNestCoerce
 import lemmas.Ska.StraightTotal
+import lemmas.Ska.ArmWalkNeed
 
 /-!
 # The walks of `+run` return: `+kerf`, `+mede`, `+collapse-lazy-atom` (track T, README Gaps 34)
@@ -1632,22 +1633,18 @@ theorem kernLoop_ret : ∀ (ned : Need) (r : Nat) (ops : List Pole) (g : Gen Map
     exact kernBoth_ret (fun e => hn (by simp [NMem, e])) ihh iht ops g (fun x hx => hb x (by simp [NMem, hx]))
       (fun x hx => hb x (by simp [NMem, hx]))
 
-theorem fb_kernBoth {E : Nat → Prop} (r d : Nat) {kh kt : Nat → List Pole → CM Map (List Pole)}
-    (hh : ∀ x a, FB E (kh x a)) (ht : ∀ x a, FB E (kt x a)) (ops : List Pole) : FB E (kernBoth r d kh kt ops) := by
-  unfold kernBoth
-  exact FB.bind' FB.re' fun _ => FB.bind' (ht _ _) fun _ => FB.bind' FB.re' fun _ =>
-    FB.bind' (hh _ _) fun _ => by fbb
+/-- **`FB` has the laws of the quiet steps** (`QuietSteps`, `Ska/ArmWalkNeed.lean`): the walks of the need
+helpers and of the lazy trees are instances (track M16). -/
+theorem fb_quietSteps : QuietSteps (Map := Map) (fun E _ m => FB E m) where
+  pure := fun a => FB.pure' a
+  bind := fun hm hf => FB.bind' hm hf
+  fail := FB.fail
+  re := FB.re'
+  addOps := fun ops h => FB.addOps' ops h
 
 /-- `+kern-need` writes no block (track W27b). -/
-theorem fb_kernLoop {E : Nat → Prop} : ∀ (r : Nat) (ned : Need) (ops : List Pole), FB E (kernLoop r ned ops : CM Map (List Pole))
-  | _, Need.none, _ => by unfold kernLoop; fbb
-  | _, Need.this _, _ => by unfold kernLoop; fbb
-  | _, Need.pair p q, _ => by
-    unfold kernLoop
-    exact FB.bind' FB.re' fun _ => fb_kernBoth _ _ (fun x a => fb_kernLoop x p a) (fun x a => fb_kernLoop x q a) _
-  | _, Need.both _ h t, _ => by
-    unfold kernLoop
-    exact fb_kernBoth _ _ (fun x a => fb_kernLoop x h a) (fun x a => fb_kernLoop x t a) _
+theorem fb_kernLoop {E : Nat → Prop} : ∀ (r : Nat) (ned : Need) (ops : List Pole), FB E (kernLoop r ned ops : CM Map (List Pole)) :=
+  qs_kernLoop fb_quietSteps
 
 /-! ## `+add-ops`, `+proxy`, `+emit` -/
 
