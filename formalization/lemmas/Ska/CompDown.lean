@@ -264,17 +264,11 @@ theorem quiet_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x 
         Prod.mk.injEq] at h
       rw [← h.2]; exact quiet_re g
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]; exact (ihp _ _ _ _ _ h1).trans (ihq _ _ _ _ _ h2)
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
+      exact (ihp _ _ _ _ _ h1).trans (ihq _ _ _ _ _ h2)
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]; exact (ihp _ _ _ _ _ h1).trans (ihq _ _ _ _ _ h2)
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
+      exact (ihp _ _ _ _ _ h1).trans (ihq _ _ _ _ _ h2)
   | both rl hl tl ihh iht =>
     intro b ops g g' x h
     cases b with
@@ -285,20 +279,11 @@ theorem quiet_copyNeed : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x 
       simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       rw [← h.2]; exact Quiet.refl g
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]; exact (quiet_re g).trans ((ihh _ _ _ _ _ h1).trans (iht _ _ _ _ _ h2))
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
+      exact (quiet_re g).trans ((ihh _ _ _ _ _ h1).trans (iht _ _ _ _ _ h2))
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      rw [← h.2]; exact (ihh _ _ _ _ _ h1).trans (iht _ _ _ _ _ h2)
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
+      exact (ihh _ _ _ _ _ h1).trans (iht _ _ _ _ _ h2)
 
 theorem copy_down {first : Next S} {second : Sure S} {goal : CGoal S} {g g' : Gen Map} {nex : Next S}
     (h : copy first second g = some (nex, g')) (hl : 1 ≤ first.th.there) (hh : first.th.there < g.bo)

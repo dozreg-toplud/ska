@@ -51,30 +51,15 @@ theorem monoTryLoop_mono {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen
   induction ned with
   | none =>
     intro r o g g' o' h
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact ⟨rfl, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl⟩
   | this rn =>
     intro r o g g' o' h
-    simp only [monoTryLoop] at h
-    split at h
-    · exact absurd h (by simp [crashM])
-    · rw [emit_apply] at h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact ⟨rfl, Nat.le_refl _, Nat.le_succ _, fun k hk => emitted_get_ne g _ (by omega)⟩
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
+    exact ⟨rfl, Nat.le_refl _, Nat.le_succ _, fun k hk => emitted_get_ne g _ (by omega)⟩
   | pair hn tn ihh iht =>
     intro r o g g' o' h
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨d1, r1, b1, k1⟩ := iht _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := ihh _ _ _ _ _ hh
     simp only at d1 r1 b1 k1
@@ -84,18 +69,7 @@ theorem monoTryLoop_mono {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen
       k2 k (by omega), k1 k (by omega)]
   | both rn hn tn ihh iht =>
     intro r o g g' o' h
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    split at h
-    · exact absurd h (by simp [crashM])
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨d1, r1, b1, k1⟩ := iht _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := ihh _ _ _ _ _ hh
     simp only at d1 r1 b1 k1
@@ -173,17 +147,11 @@ theorem monoTry_goW {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map)
   induction ned with
   | none =>
     intro r o g g' o' h _ _ _ _ _ _ regs t v _
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact ⟨regs, fun _ _ _ => rfl, Or.inl ⟨trivial, trivial, rfl⟩⟩
   | this rn =>
     intro r o g g' o' h hd hc _ _ _ hr regs t v hv
-    simp only [monoTryLoop] at h
-    split at h
-    · exact absurd h (by simp [crashM])
-    rw [emit_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
     have hb : HoonMap.get c.blocks g.bo = some ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩ := by
       rw [hc g.bo (Nat.le_refl _) (by simp only [emitted_bo]; omega), emitted_get_self _ _ hd]
     obtain ⟨regs', hm⟩ := move_of_read hv rn
@@ -193,16 +161,7 @@ theorem monoTry_goW {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map)
     · rw [goJ_jmp0 _ _ _ _ hb, execBlob_mov_cons hm, execBlob_hop]
   | pair hn tn ihh iht =>
     intro r o g g' o' h hd hc hdist hlt hrlt hr regs t v hv
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1
@@ -269,19 +228,7 @@ theorem monoTry_goW {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map)
         exact keep3 x hx hnm.1 (by rcases hx with h | h <;> omega)
   | both rn hn tn ihh iht =>
     intro r o g g' o' h hd hc hdist hlt hrlt hr regs t v hv
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    split at h
-    · exact absurd h (by simp [crashM])
-    rename_i hrn
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hrn, ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1

@@ -434,19 +434,13 @@ theorem post_copyL {goal : CGoalL S} {g gm g' : Comp.Gen Map} {first : NextL S} 
   obtain ⟨O', F', J'⟩ := O.trip (π := id) (hr_copyL (T := OT g goal) (A := GEnt goal) first second) ⟨J.1, J.2.2⟩ e
   have fbo := O.fr.bo
   have fbo' : gm.bo ≤ g'.bo := F'.bo
-  unfold copyL at e
-  obtain ⟨o, g1, e1, e⟩ := bind_some e
-  rw [emit_apply] at e1
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e1)
-  obtain ⟨l, g2, e2, e⟩ := bind_some e
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
+  obtain ⟨l, e2, rfl⟩ := copyL_open e
   have bo1 : (gm.emitted ⟨[], [], Termin.hop first.th⟩).bo = gm.bo + 1 := rfl
-  have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y) _ first.laz second
+  have Q := copyLazyL_lab (Q := fun y => 1 ≤ y ∧ y < g'.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y) _ first.laz second
     _ _ l e2
-    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g'.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
       have := L1 y hy; exact ⟨this.1, by omega, this.2.2⟩)
-    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g2.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
+    ((labs_iff (Q := fun y => 1 ≤ y ∧ y < g'.bo ∧ (g.bo ≤ y ∨ GEnt goal y) ∧ ¬ PL sm y)).mp fun y hy => by
       have := L2 y hy; exact ⟨this.1, by omega, this.2.2⟩)
   exact ⟨O', ⟨J', rfl, Or.inr fbo⟩, labs_iff.mpr Q⟩
 

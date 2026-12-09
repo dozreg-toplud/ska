@@ -60,11 +60,7 @@ theorem doneEM_tailP (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop}
   rw [runLCM_true env hpd] at hp
   have eS : entries nexS.laz = [] := Np (goal := CGoal.next (lazyReg gA.re) (jmp0 o')) trivial hp
   have eL := eq_ofSure_of_entries eS
-  unfold copyL at hc
-  obtain ⟨o, g6, -, hc⟩ := bind_some hc
-  obtain ⟨laz, g7, h7, hc⟩ := bind_some hc
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
+  obtain ⟨laz, h7, rfl⟩ := copyL_open hc
   rw [eL, copyLazyL_ofSure] at h7
   obtain ⟨s, g8, -, h7⟩ := bind_some h7
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h7

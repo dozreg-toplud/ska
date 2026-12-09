@@ -125,33 +125,18 @@ theorem monoTryLoop_in {fail : Nat} {P : Nat → Prop} : ∀ (n : Need) (r o : N
     monoTryLoop fail n r o g = some (o', g') → g.drop = false → P r → (∀ y, NMem n y → P y) →
     (∀ y, g.re ≤ y → P y) → g'.cond = g.cond ∧ NewIn P g g'
   | Need.none, r, o, g, g', o', h, _, _, _, _ => by
-    simp only [monoTryLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨rfl, rfl⟩ := monoTryLoop_none h
     exact ⟨rfl, newIn_of_bo rfl⟩
   | Need.this rn, r, o, g, g', o', h, hd, hr, hn, _ => by
-    simp only [monoTryLoop] at h
-    split at h
-    · simp [crashM] at h
-    · rw [emit_apply] at h
-      simp only [Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      refine ⟨rfl, newIn_emit hd ⟨by simp, fun p hp x hx => ?_, jmpIn_jmp0 P o⟩⟩
-      simp only [List.mem_singleton] at hp; subst hp
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rcases hx with rfl | rfl
-      · exact hr
-      · exact hn _ rfl
+    obtain ⟨-, rfl, rfl⟩ := monoTryLoop_this h
+    refine ⟨rfl, newIn_emit hd ⟨by simp, fun p hp x hx => ?_, jmpIn_jmp0 P o⟩⟩
+    simp only [List.mem_singleton] at hp; subst hp
+    simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
+    rcases hx with rfl | rfl
+    · exact hr
+    · exact hn _ rfl
   | Need.pair hn' tn, r, o, g, g', o', h, hd, hr, hn, hf => by
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_pair h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1
@@ -177,18 +162,7 @@ theorem monoTryLoop_in {fail : Nat} {P : Nat → Prop} : ∀ (n : Need) (r o : N
          · exact hr
          · exact hf _ (by omega))
   | Need.both rn hn' tn, r, o, g, g', o', h, hd, hr, hn, hf => by
-    simp only [monoTryLoop] at h
-    obtain ⟨rt, ga, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rh, gb, h1, h⟩ := bind_some h
-    rw [re_apply] at h1; simp only [Option.some.injEq, Prod.mk.injEq] at h1; obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨ot, g1, ht, h⟩ := bind_some h
-    obtain ⟨oh, g2, hh, h⟩ := bind_some h
-    split at h
-    · simp [crashM] at h
-    obtain ⟨os, g3, he, h⟩ := bind_some h
-    rw [emit_apply] at he h; simp only [Option.some.injEq, Prod.mk.injEq] at he h
-    obtain ⟨rfl, rfl⟩ := he; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨-, ot, g1, oh, g2, ht, hh, rfl, rfl⟩ := monoTryLoop_both h
     obtain ⟨d1, r1, b1, k1⟩ := monoTryLoop_mono _ _ _ _ _ _ ht
     obtain ⟨d2, r2, b2, k2⟩ := monoTryLoop_mono _ _ _ _ _ _ hh
     simp only at d1 r1 b1 k1

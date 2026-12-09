@@ -89,11 +89,7 @@ theorem directZ_shape {env : CallEnv} {q : Nomm} {b : Bell} {bNed : NeedOrd} (hr
   have hp' : (env.pure b && noneEquivalentL (ofSure (lazyReg rg) : Lazy S)) = false := by rw [hpure]; rfl
   obtain ⟨sub, gA, out, pro, g2, o', gT, nexS, g5, -, -, -, hp, hc⟩ := runR_cal (fun _ _ _ _ _ _ => rfl) hring hned hq hp' h
   obtain ⟨rfl, rfl⟩ := runLCH_n0_one hp
-  unfold copyL at hc
-  obtain ⟨oc, ge, -, hc⟩ := bind_some hc
-  obtain ⟨laz, gl, hl, hc⟩ := bind_some hc
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hc
-  obtain ⟨rfl, rfl⟩ := hc
+  obtain ⟨laz, hl, rfl⟩ := copyL_open hc
   rw [copyLazyL_ofSure] at hl
   obtain ⟨s, gs, hs, hl⟩ := bind_some hl
   simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hl

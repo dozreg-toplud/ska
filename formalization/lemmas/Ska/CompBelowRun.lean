@@ -236,22 +236,14 @@ theorem copyNeed_regs : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x :
       obtain ⟨rfl, rfl⟩ := h
       exact regsIn_mov (Nat.lt_succ_self _) (Nat.lt_succ_of_lt (hb rr rfl)) (hA.mono fun _ e => Nat.lt_succ_of_lt e)
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       have l1 := c1.le
       exact ihq _ _ _ _ (a2, o2) h2 (fun y hy => Nat.lt_of_lt_of_le (ha y (Or.inr hy)) l1)
         (fun y hy => Nat.lt_of_lt_of_le (hb y (Or.inr hy)) l1)
         (ihp _ _ _ _ _ h1 (fun y hy => ha y (Or.inl hy)) (fun y hy => hb y (Or.inl hy)) hA)
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       have l1 := c1.le
       exact ihq _ _ _ _ (a2, o2) h2 (fun y hy => Nat.lt_of_lt_of_le (ha y (Or.inr hy)) l1)
@@ -268,14 +260,7 @@ theorem copyNeed_regs : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x :
       simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h; exact regsIn_mov hrl (hb rr rfl) hA
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       have l1 := c1.le
       have s : ∀ y, y < g.re → y < g.re + 1 := fun _ e => Nat.lt_succ_of_lt e
@@ -284,11 +269,7 @@ theorem copyNeed_regs : ∀ (a b : Need) (ops : List Pole) (g g' : Gen Map) (x :
         (ihh _ _ _ _ _ h1 (fun y hy => s _ (ha y (Or.inr (Or.inl hy)))) (fun y hy => s _ (hb y (Or.inl hy)))
           (regsIn_mov (Nat.lt_succ_self _) (s _ hrl) (hA.mono s)))
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨_, _, c1⟩ := copyNeed_spec _ _ _ _ _ _ h1
       have l1 := c1.le
       exact iht _ _ _ _ (a2, o2) h2 (fun y hy => Nat.lt_of_lt_of_le (ha y (Or.inr (Or.inr hy))) l1)

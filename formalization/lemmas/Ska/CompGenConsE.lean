@@ -71,14 +71,7 @@ then `copyLazyL` at it. -/
 theorem copyL_apart {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex : NextL S}
     (h : copyL first second g = some (nex, g')) :
     nex.th = jmp0 g.bo ∧ copyLazyL g.bo first.laz second (g.emitted ⟨[], [], Termin.hop first.th⟩) = some (nex.laz, g') := by
-  unfold copyL at h
-  obtain ⟨o, g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨laz, g1, h1, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h1, rfl⟩ := copyL_open h
   exact ⟨rfl, h1⟩
 
 /-- **The states of the cons of two leaves**: `gE` (the split's block

@@ -104,14 +104,7 @@ theorem copyL_apart_some {first : NextL S} {second : Lazy S} {g g' : Gen Map} {n
       nex = ⟨mk n.laz (first.laz.fork ++ second.fork) (first.laz.bond ++ second.bond), n.th⟩ := by
   rcases first with ⟨⟨s1, f1, b1⟩, th⟩
   simp only [fork_mk, bond_mk, sure_mk] at hf hb ⊢
-  unfold copyL at h
-  obtain ⟨o, g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨laz, g1, h1, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h1, rfl⟩ := copyL_open h
   rw [copyLazyL_apart _ s1 f1 b1 _ hf hb] at h1
   obtain ⟨⟨ned, ops⟩, g2, h2, h1⟩ := bind_some h1
   obtain ⟨u, g3, h3, h1⟩ := bind_some h1

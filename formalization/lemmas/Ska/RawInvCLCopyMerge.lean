@@ -116,13 +116,9 @@ theorem copyNeed_mv : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (
       · have e : y = rr := hy
         subst e; exact Or.inl cm_dst
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨R1, C1⟩ := ihp hr _ g g1 _ h1
-      obtain ⟨R2, C2⟩ := ihq tr _ g1 g2 _ h2
+      obtain ⟨R2, C2⟩ := ihq tr _ g1 g' _ h2
       refine ⟨fun op hop => ?_, fun y hy => ?_⟩
       · rcases R2 op hop with h | h
         · rcases R1 op h with h | h
@@ -144,13 +140,9 @@ theorem copyNeed_mv : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (
           · exact Or.inl h
           · exact Or.inr (Or.inr (Or.inr h))
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨R1, C1⟩ := ihp pr _ g g1 _ h1
-      obtain ⟨R2, C2⟩ := ihq qr _ g1 g2 _ h2
+      obtain ⟨R2, C2⟩ := ihq qr _ g1 g' _ h2
       refine ⟨fun op hop => ?_, fun y hy => ?_⟩
       · rcases R2 op hop with h | h
         · rcases R1 op h with h | h
@@ -186,13 +178,9 @@ theorem copyNeed_mv : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (
       · have e : y = rr := hy
         subst e; exact Or.inl cm_dst
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨R1, C1⟩ := ihh hr _ g g1 _ h1
-      obtain ⟨R2, C2⟩ := iht tr _ g1 g2 _ h2
+      obtain ⟨R2, C2⟩ := iht tr _ g1 g' _ h2
       refine ⟨fun op hop => ?_, fun y hy => ?_⟩
       · rcases R2 op hop with h | h
         · rcases R1 op h with h | h
@@ -219,16 +207,9 @@ theorem copyNeed_mv : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (
           · exact Or.inl h
           · exact Or.inr (Or.inr (Or.inr h))
     | pair p q =>
-      simp only [copyNeed] at h
-      obtain ⟨x0, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨R1, C1⟩ := ihh p _ _ g1 _ h1
-      obtain ⟨R2, C2⟩ := iht q _ g1 g2 _ h2
+      obtain ⟨R2, C2⟩ := iht q _ g1 g' _ h2
       refine ⟨fun op hop => ?_, fun y hy => ?_⟩
       · rcases R2 op hop with h | h
         · rcases R1 op h with h | h

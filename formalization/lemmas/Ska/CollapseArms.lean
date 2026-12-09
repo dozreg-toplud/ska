@@ -873,12 +873,9 @@ theorem copyL_rel {ρ : Nat → Nat → Prop} {B I : Nat} (hi : Inv ρ B I) {fir
     {a' b' : Laze CSet} {g g' : Gen (TreapMap mugF)} (ha : LzRel ρ first.laz a') (hb : LzRel ρ second b')
     (hc : copyL first second g = some (nex, g')) :
     ∃ c', lazeCopy a' b' = some c' ∧ LzRel ρ nex.laz c' ∧ g.bo ≤ g'.bo := by
-  unfold copyL at hc
-  obtain ⟨o, g1, eo, hc⟩ := st_bind hc
-  obtain ⟨laz, g2, el, hc⟩ := st_bind hc
-  cases st_pure hc
+  obtain ⟨laz, el, rfl⟩ := copyL_open hc
   obtain ⟨c', ec, rc, bo⟩ := copyLazyL_rel hi _ _ _ _ _ _ _ _ ha hb el
-  exact ⟨c', ec, rc, by rw [bo, (emit_bo eo).2]; omega⟩
+  exact ⟨c', ec, rc, by rw [bo, emitted_bo]; omega⟩
 
 /-! ## `+into` -/
 

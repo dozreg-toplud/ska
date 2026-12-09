@@ -369,17 +369,13 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
       · exact Or.inl e
     | both x' hr tr =>
       obtain ⟨dhr, dtr, aphtr, nxh, nxt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       have xlt := nb x' (Or.inl rfl)
       obtain ⟨A1, e1, C1⟩ := ihh hr _ g g1 _ h1 ⟨dhl, dhr, fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inr (Or.inl e))⟩
         (fun y hy => na y (Or.inr (Or.inl hy))) (fun y hy => nb y (Or.inr (Or.inl hy)))
-      obtain ⟨A2, e2, C2⟩ := iht tr _ g1 g2 _ h2 ⟨dtl, dtr, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e))⟩
+      obtain ⟨A2, e2, C2⟩ := iht tr _ g1 g' _ h2 ⟨dtl, dtr, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr (Or.inr e))⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr (Or.inr hy))) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr (Or.inr hy))) l1)
       simp only at e1 e2
@@ -389,7 +385,7 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
       have nbl : ∀ y, NMem hr y → y < g.re := fun y hy => nb y (Or.inr (Or.inl hy))
       have nbt : ∀ y, NMem tr y → y < g.re := fun y hy => nb y (Or.inr (Or.inr hy))
       refine copyR_join (U1 := fun y => NMem hl y ∨ NMem hr y ∨ (g.re ≤ y ∧ y < g1.re))
-        (U2 := fun y => NMem tl y ∨ NMem tr y ∨ (g1.re ≤ y ∧ y < g2.re)) (T := (· = x')) C1 C2 ?_ ?_ ?_ ?_ ?_
+        (U2 := fun y => NMem tl y ∨ NMem tr y ∨ (g1.re ≤ y ∧ y < g'.re)) (T := (· = x')) C1 C2 ?_ ?_ ?_ ?_ ?_
         (fun y => Iff.rfl) ?_ ?_ ?_ ?_ (by simp [defsOf_mov])
       · rintro y (e | e | e)
         · exact Or.inl e
@@ -448,21 +444,13 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
           · omega
     | pair p q =>
       obtain ⟨dp, dq, apq⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨x', g0, h0, h⟩ := bind_some h
-      rw [re_apply] at h0
-      simp only [Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       simp only at l1 m1
       obtain ⟨A1, e1, C1⟩ := ihh p _ _ g1 _ h1 ⟨dhl, dp, fun y hy e => ap y (Or.inr (Or.inl hy)) (Or.inl e)⟩
         (fun y hy => Nat.lt_succ_of_lt (na y (Or.inr (Or.inl hy)))) (fun y hy => Nat.lt_succ_of_lt (nb y (Or.inl hy)))
-      obtain ⟨A2, e2, C2⟩ := iht q _ g1 g2 _ h2 ⟨dtl, dq, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)⟩
+      obtain ⟨A2, e2, C2⟩ := iht q _ g1 g' _ h2 ⟨dtl, dq, fun y hy e => ap y (Or.inr (Or.inr hy)) (Or.inr e)⟩
         (fun y hy => by have := na y (Or.inr (Or.inr hy)); omega)
         (fun y hy => by have := nb y (Or.inr hy); omega)
       simp only at e1 e2
@@ -472,7 +460,7 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
       have nbl : ∀ y, NMem p y → y < g.re := fun y hy => nb y (Or.inl hy)
       have nbt : ∀ y, NMem q y → y < g.re := fun y hy => nb y (Or.inr hy)
       refine copyR_join (U1 := fun y => NMem hl y ∨ NMem p y ∨ (g.re + 1 ≤ y ∧ y < g1.re))
-        (U2 := fun y => NMem tl y ∨ NMem q y ∨ (g1.re ≤ y ∧ y < g2.re)) (T := (· = g.re)) C1 C2 ?_ ?_ ?_ ?_ ?_
+        (U2 := fun y => NMem tl y ∨ NMem q y ∨ (g1.re ≤ y ∧ y < g'.re)) (T := (· = g.re)) C1 C2 ?_ ?_ ?_ ?_ ?_
         (fun y => Iff.rfl) ?_ ?_ ?_ ?_ (by simp [defsOf_mov])
       · rintro y (e | e | e)
         · exact Or.inl e
@@ -551,21 +539,17 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
         · exact Or.inl e
     | pair pr qr =>
       obtain ⟨dpr, dqr, apr⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       obtain ⟨A1, e1, C1⟩ := ihp pr _ g g1 _ h1 ⟨dpl, dpr, fun y hy e => ap y (Or.inl hy) (Or.inl e)⟩
         (fun y hy => na y (Or.inl hy)) (fun y hy => nb y (Or.inl hy))
-      obtain ⟨A2, e2, C2⟩ := ihq qr _ g1 g2 _ h2 ⟨dql, dqr, fun y hy e => ap y (Or.inr hy) (Or.inr e)⟩
+      obtain ⟨A2, e2, C2⟩ := ihq qr _ g1 g' _ h2 ⟨dql, dqr, fun y hy e => ap y (Or.inr hy) (Or.inr e)⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr hy)) l1) (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr hy)) l1)
       simp only at e1 e2
       refine ⟨A2 ++ A1 ++ [], by rw [e2, e1]; simp, ?_⟩
       refine copyR_join (U1 := fun y => NMem pl y ∨ NMem pr y ∨ (g.re ≤ y ∧ y < g1.re))
-        (U2 := fun y => NMem ql y ∨ NMem qr y ∨ (g1.re ≤ y ∧ y < g2.re)) (T := fun _ => False) C1 C2 ?_ ?_ ?_
+        (U2 := fun y => NMem ql y ∨ NMem qr y ∨ (g1.re ≤ y ∧ y < g'.re)) (T := fun _ => False) C1 C2 ?_ ?_ ?_
         (fun _ e => e.elim) (fun _ e => e.elim) (fun y => by rw [nmem_consNeed_iff]; simp) ?_ ?_ ?_
         (fun _ h => absurd h List.not_mem_nil) (by simp [defsOf])
       · rintro y (e | e | e)
@@ -605,23 +589,19 @@ theorem copyNeed_raw [HoonMapKeys Map] : ∀ (a b : Need) (ops : List Pole) (g g
         · exact Or.inr (Or.inr e)
     | both x' hh tt =>
       obtain ⟨dhh, dtt, aph, nxh, nxt⟩ := db
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨l1, m1⟩ := copy_mem h1
       obtain ⟨l2, m2⟩ := copy_mem h2
       have xlt := nb x' (Or.inl rfl)
       obtain ⟨A1, e1, C1⟩ := ihp hh _ g g1 _ h1 ⟨dpl, dhh, fun y hy e => ap y (Or.inl hy) (Or.inr (Or.inl e))⟩
         (fun y hy => na y (Or.inl hy)) (fun y hy => nb y (Or.inr (Or.inl hy)))
-      obtain ⟨A2, e2, C2⟩ := ihq tt _ g1 g2 _ h2 ⟨dql, dtt, fun y hy e => ap y (Or.inr hy) (Or.inr (Or.inr e))⟩
+      obtain ⟨A2, e2, C2⟩ := ihq tt _ g1 g' _ h2 ⟨dql, dtt, fun y hy e => ap y (Or.inr hy) (Or.inr (Or.inr e))⟩
         (fun y hy => Nat.lt_of_lt_of_le (na y (Or.inr hy)) l1)
         (fun y hy => Nat.lt_of_lt_of_le (nb y (Or.inr (Or.inr hy))) l1)
       simp only at e1 e2
       refine ⟨A2 ++ A1 ++ [], by rw [e2, e1]; simp, ?_⟩
       refine copyR_join (U1 := fun y => NMem pl y ∨ NMem hh y ∨ (g.re ≤ y ∧ y < g1.re))
-        (U2 := fun y => NMem ql y ∨ NMem tt y ∨ (g1.re ≤ y ∧ y < g2.re)) (T := (· = x')) C1 C2 ?_ ?_ ?_ ?_ ?_
+        (U2 := fun y => NMem ql y ∨ NMem tt y ∨ (g1.re ≤ y ∧ y < g'.re)) (T := (· = x')) C1 C2 ?_ ?_ ?_ ?_ ?_
         (fun y => Iff.rfl) ?_ ?_ ?_ (fun _ h => absurd h List.not_mem_nil) (by simp [defsOf])
       · rintro y (e | e | e)
         · exact Or.inl e

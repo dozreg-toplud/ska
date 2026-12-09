@@ -111,16 +111,7 @@ theorem mi_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
   have F := (nc_copyL first second hn).fnj s.g x g' D.lab e'
   have D' : MI ((first.goal, second :: R, γ) :: Gs) ⟨g', s.soft⟩ :=
     D.frame T F.2.1 F.1 fun e1 he1 p hp => Or.inl ⟨e1, he1, hp⟩
-  have e2 := e'
-  unfold copyL at e2
-  obtain ⟨o, g1, ho, e2⟩ := bind_some e2
-  obtain ⟨laz, g2, hc, e2⟩ := bind_some e2
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
-  obtain ⟨rfl, hg⟩ := e2
-  rw [hg] at hc
-  rw [emit_apply] at ho
-  simp only [Option.some.injEq, Prod.mk.injEq] at ho
-  obtain ⟨rfl, rfl⟩ := ho
+  obtain ⟨laz, hc, rfl⟩ := copyL_open e'
   have hent : ∀ l ∈ first.laz :: second :: R, ∀ p ∈ entries l, MeanSureAt g' s.soft p.1 p.2.sure := fun l hl p hp =>
     D'.tree _ (List.mem_cons_self ..) p (by
       rw [show first.goal = CGoalL.next first.laz first.th from rfl, elEs_nextF, fEs]
@@ -179,16 +170,7 @@ theorem copyOneSide_copy {Γ : Type} {first : NextL S} {second : Lazy S} {rest R
     CopyOneSide s' (x.laz :: rest) := by
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have T := (nc_copyL first second hn).tg s.g x g' D.lab e'
-  have e2 := e'
-  unfold copyL at e2
-  obtain ⟨o, g1, ho, e2⟩ := bind_some e2
-  obtain ⟨laz, g2, hc, e2⟩ := bind_some e2
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e2
-  obtain ⟨rfl, hg⟩ := e2
-  rw [hg] at hc
-  rw [emit_apply] at ho
-  simp only [Option.some.injEq, Prod.mk.injEq] at ho
-  obtain ⟨rfl, rfl⟩ := ho
+  obtain ⟨laz, hc, rfl⟩ := copyL_open e'
   have J := joins_copyLazyL s.g.bo first.laz second _ _ _ hU.1 hU.2 hc
   intro k c hc' hkin hh r hr hnd hnq
   have P := hC k c hc' hkin hh r hr (fun h => hnd (T.ops r h)) hnq
@@ -250,12 +232,8 @@ theorem mi_copyAll {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S �
     have D1 := mi_copy nex b (rest ++ R) γ Gs hn s nex1 _ l1 D hC2 hU2
     have C1 := copyOneSide_copy (rest := rest) hn l1 D hC hU2
     have hn1 : NoA nex1.th := by
-      unfold copyL at e1
-      obtain ⟨o, g3, -, e1⟩ := bind_some e1
-      obtain ⟨laz, g4, -, e1⟩ := bind_some e1
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e1
-      obtain ⟨rfl, -⟩ := e1
-      exact noA_jmp0 o
+      obtain ⟨-, -, rfl⟩ := copyL_open e1
+      exact noA_jmp0 _
     exact mi_copyAll R γ Gs rest nex1 ⟨g1, s.soft⟩ x ⟨g', s.soft⟩ hn1 (liftS_of_some e2) D1 C1
       ⟨labUniq_copyL e1 hU2.1 hU2.2, fun b' hb' => hU.2 b' (List.mem_cons_of_mem _ hb')⟩
 

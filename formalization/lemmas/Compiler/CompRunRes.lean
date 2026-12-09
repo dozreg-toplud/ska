@@ -176,19 +176,12 @@ theorem copyL_inv {first : NextL CSet} {second : Lazy CSet} {g g' : Gen (TreapMa
     g.re ≤ g'.re ∧ g.bo ≤ g'.bo ∧ GInv g' nex.goal ∧ ∀ x ∈ lregs nex.laz, x ∈ lregs first.laz ++ lregs second ∨ g.re ≤ x := by
   obtain ⟨le, lnb⟩ := crInvL_copy hf.1 hs.1 h
   obtain ⟨-, bo, -, dr⟩ := (up_copyL _ _).up g _ g' h
-  simp only [copyL] at h
-  obtain ⟨o, g1, e1, h⟩ := bind_some h
-  rw [emit_apply] at e1
-  simp only [Option.some.injEq, Prod.mk.injEq] at e1
-  obtain ⟨rfl, rfl⟩ := e1
-  obtain ⟨laz, g2, e2, h⟩ := bind_some h
-  simp only [pure, StateT.pure, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, e2, rfl⟩ := copyL_open h
   have hb : ∀ x ∈ lregs first.laz ++ lregs second, x < g.re := fun x hx => by
     rcases List.mem_append.1 hx with hx | hx
     · exact lnb_regs hf.1 x hx
     · exact lnb_regs hs.1 x hx
-  have C := copy_regs first.laz g.bo second _ g2 laz hf.2.2.1 hs.2.2.1 ap (by simpa only [emitted_re] using hb) e2
+  have C := copy_regs first.laz g.bo second _ g' laz hf.2.2.1 hs.2.2.1 ap (by simpa only [emitted_re] using hb) e2
   simp only [emitted_re, emitted_bo] at C
   refine ⟨le, bo, ⟨⟨lnb, nodup_of_sub C.sub ap hb, C.keys, fun o ho => ?_⟩, dr.trans hd, jmpIn_jmp0 _ _⟩,
     fun x hx => ?_⟩

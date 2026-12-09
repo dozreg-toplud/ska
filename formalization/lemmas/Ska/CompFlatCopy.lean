@@ -316,14 +316,7 @@ theorem copyL_flat {first : NextL S} {second : Lazy S} (hf1 : Flat first.laz) (h
     nex.th = jmp0 g.bo ∧
     copyLazyL g.bo (mk first.laz.sure [] first.laz.bond) (mk second.sure [] second.bond)
       (g.emitted ⟨[], [], Termin.hop first.th⟩) = some (nex.laz, g') := by
-  unfold copyL at h
-  obtain ⟨o, g0, h0, h⟩ := bind_some h
-  rw [emit_apply] at h0
-  simp only [Option.some.injEq, Prod.mk.injEq] at h0
-  obtain ⟨rfl, rfl⟩ := h0
-  obtain ⟨laz, g1, h1, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, h1, rfl⟩ := copyL_open h
   refine ⟨rfl, ?_⟩
   have e1 : first.laz = mk first.laz.sure [] first.laz.bond := by
     rw [← hf1.1]; exact (eta _).symm

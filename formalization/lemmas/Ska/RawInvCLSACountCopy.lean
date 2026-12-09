@@ -83,19 +83,11 @@ theorem sccp_tr : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x : 
       obtain ⟨rfl, rfl⟩ := h
       exact sccp_mov_tr ht
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact ihq tr _ g1 g2 (b', ops2) h2 (ihp hr _ g g1 (a', ops1) h1 ht)
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pb h
+      exact ihq tr _ g1 g' (b', ops2) h2 (ihp hr _ g g1 (a', ops1) h1 ht)
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact ihq qr _ g1 g2 (b', ops2) h2 (ihp pr _ g g1 (a', ops1) h1 ht)
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_pp h
+      exact ihq qr _ g1 g' (b', ops2) h2 (ihp pr _ g g1 (a', ops1) h1 ht)
   | both rl hl tl ihh iht =>
     intro b ops g g' x h ht
     cases b with
@@ -108,23 +100,11 @@ theorem sccp_tr : ∀ (a b : Need) (ops : List Pole) (g g' : Comp.Gen Map) (x : 
       obtain ⟨rfl, rfl⟩ := h
       exact sccp_mov_tr ht
     | both x' hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact iht tr _ g1 g2 (b', ops2) h2 (ihh hr _ g g1 (a', ops1) h1 (sccp_mov_tr ht))
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bb h
+      exact iht tr _ g1 g' (b', ops2) h2 (ihh hr _ g g1 (a', ops1) h1 (sccp_mov_tr ht))
     | pair p q =>
-      simp only [copyNeed] at h
-      obtain ⟨x0, g0', h0, h⟩ := bind_some h
-      rw [re_apply] at h0
-      simp only [Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a', ops1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨b', ops2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
-      exact iht q _ g1 g2 (b', ops2) h2 (ihh p _ _ g1 (a', ops1) h1 (sccp_mov_tr ht))
+      obtain ⟨a', ops1, g1, b', ops2, h1, h2, rfl⟩ := copyNeed_bp h
+      exact iht q _ g1 g' (b', ops2) h2 (ihh p _ _ g1 (a', ops1) h1 (sccp_mov_tr ht))
 
 /-! ## The count of a merge -/
 

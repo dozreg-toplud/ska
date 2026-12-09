@@ -385,13 +385,7 @@ theorem di_copyL {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy
     (hr_copyL (T := fun _ => True) (A := fun _ => False) first second).run s.g x g' D.rg ⟨hj0, trivial⟩ e'
   obtain ⟨-, hlab⟩ := lab_copyL (Q := fun k => k < s.g.bo) e' hL.1.1 hL.2.1 hL.1.2 hL.2.2
   have e0 := e'
-  unfold copyL at e0
-  obtain ⟨o1, g1, e1, e0⟩ := bind_some e0
-  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at e1
-  obtain ⟨rfl, rfl⟩ := e1
-  obtain ⟨laz, g2, e2, e0⟩ := bind_some e0
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e0
-  obtain ⟨rfl, rfl⟩ := e0
+  obtain ⟨laz, e2, rfl⟩ := copyL_open e0
   obtain ⟨le, M⟩ := esub_copyLazyL e2 D.rg.drop hL.2.1
   have hbo := hfit.2.1
   refine di_nextStep (laz := first.laz) (th := first.th) (R := second :: R) (nc_copyL first second hn) e' le D hrg
@@ -420,11 +414,7 @@ theorem di_copy {Γ : Type} (first : NextL S) (second : Lazy S) (R : List (Lazy 
 /-- `+copy` returns a `jmp0`. -/
 theorem noA_copyL {first : NextL S} {second : Lazy S} {g g' : Comp.Gen Map} {x : NextL S}
     (h : copyL first second g = some (x, g')) : NoA x.th := by
-  unfold copyL at h
-  obtain ⟨o, g1, -, h⟩ := bind_some h
-  obtain ⟨laz, g2, -, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
+  obtain ⟨laz, -, rfl⟩ := copyL_open h
   rfl
 
 theorem di_copyAllAux {Γ : Type} (R : List (Lazy S)) (γ : Γ) (Gs : List (GEl S Γ)) :

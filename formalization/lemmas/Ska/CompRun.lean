@@ -24,6 +24,59 @@ theorem bind_some {α β : Type} {x : CM Map α} {f : α → CM Map β} {g : Gen
   obtain ⟨⟨a, g'⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
   exact ⟨a, g', h1, h2⟩
 
+/-! ## `+copy-need` on two cells, opened once (track M60)
+
+Every opener of `copyNeed` where both needs are cells reads these: the heads' copy, then the tails' copy from its ops,
+then the copy of the two (`consNeed` of two pairs, else a `%both` at the right need's register; `copyNeed_bp`
+takes a fresh register `re` for a pair on the right, `copyNeed_bb` / `copyNeed_bp` put the move from the left need's
+register in front of the ops first). -/
+
+theorem copyNeed_pp {pl ql pr qr : Need} {ops : List Pole} {g g' : Gen Map} {x : Need × List Pole}
+    (h : copyNeed (Need.pair pl ql) (Need.pair pr qr) ops g = some (x, g')) :
+    ∃ a1 o1 g1 a2 o2, copyNeed pl pr ops g = some ((a1, o1), g1) ∧ copyNeed ql qr o1 g1 = some ((a2, o2), g') ∧
+      (consNeed a1 a2, o2) = x := by
+  simp only [copyNeed] at h
+  obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩
+
+theorem copyNeed_pb {pl ql : Need} {xr : Nat} {hr tr : Need} {ops : List Pole} {g g' : Gen Map}
+    {x : Need × List Pole} (h : copyNeed (Need.pair pl ql) (Need.both xr hr tr) ops g = some (x, g')) :
+    ∃ a1 o1 g1 a2 o2, copyNeed pl hr ops g = some ((a1, o1), g1) ∧ copyNeed ql tr o1 g1 = some ((a2, o2), g') ∧
+      (Need.both xr a1 a2, o2) = x := by
+  simp only [copyNeed] at h
+  obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩
+
+theorem copyNeed_bb {rl : Nat} {hl tl : Need} {xr : Nat} {hr tr : Need} {ops : List Pole} {g g' : Gen Map}
+    {x : Need × List Pole} (h : copyNeed (Need.both rl hl tl) (Need.both xr hr tr) ops g = some (x, g')) :
+    ∃ a1 o1 g1 a2 o2, copyNeed hl hr (Pole.mov xr rl :: ops) g = some ((a1, o1), g1) ∧
+      copyNeed tl tr o1 g1 = some ((a2, o2), g') ∧ (Need.both xr a1 a2, o2) = x := by
+  simp only [copyNeed] at h
+  obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩
+
+theorem copyNeed_bp {rl : Nat} {hl tl pr qr : Need} {ops : List Pole} {g g' : Gen Map}
+    {x : Need × List Pole} (h : copyNeed (Need.both rl hl tl) (Need.pair pr qr) ops g = some (x, g')) :
+    ∃ a1 o1 g1 a2 o2, copyNeed hl pr (Pole.mov g.re rl :: ops) { g with re := g.re + 1 } = some ((a1, o1), g1) ∧
+      copyNeed tl qr o1 g1 = some ((a2, o2), g') ∧ (Need.both g.re a1 a2, o2) = x := by
+  simp only [copyNeed] at h
+  obtain ⟨_, _, h0, h⟩ := bind_some h
+  rw [re_apply] at h0; obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h0)
+  obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
+  obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩
+
 theorem emitted_get (g : Gen Map) (b : Blob) (hd : g.drop = false) :
     HoonMap.get (g.emitted b).blocks g.bo = some b := by
   simp [Gen.emitted, hd, HoonMap.get_put]

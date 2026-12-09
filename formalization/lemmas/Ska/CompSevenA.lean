@@ -132,14 +132,11 @@ theorem entries_copyL {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex 
     entries nex.laz = [] := by
   have e1 := eq_ofSure_of_entries h1
   have e2 := eq_ofSure_of_entries h2
-  unfold copyL at h
-  obtain ⟨o, g0, _, h⟩ := bind_some h
-  obtain ⟨laz, g1, hl, h⟩ := bind_some h
+  obtain ⟨laz, hl, rfl⟩ := copyL_open h
   rw [e1, e2, copyLazyL_ofSure] at hl
   obtain ⟨s, g2, _, hl⟩ := bind_some hl
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hl h
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hl
   obtain ⟨rfl, rfl⟩ := hl
-  obtain ⟨rfl, rfl⟩ := h
   exact entries_ofSure _
 
 /-- **The indirect call whose subject part is call-free without `%6` and

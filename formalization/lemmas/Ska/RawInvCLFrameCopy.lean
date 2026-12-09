@@ -166,19 +166,11 @@ theorem fc_copyNeed_wr {Q : Nat → Prop} : ∀ (a b : Need) (ops : List Pole) (
         Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h; exact opsWr_cons (fc_mov_wr (hb rr rfl)) hw
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       have w1 := ihp _ _ _ _ _ h1 (fun y hy => ha y (Or.inl hy)) (fun y hy => hb y (Or.inl hy)) hw
       exact ihq _ _ _ _ (a2, o2) h2 (fun y hy => ha y (Or.inr hy)) (fun y hy => hb y (Or.inr hy)) w1
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       have w1 := ihp _ _ _ _ _ h1 (fun y hy => ha y (Or.inl hy)) (fun y hy => hb y (Or.inr (Or.inl hy))) hw
       exact ihq _ _ _ _ (a2, o2) h2 (fun y hy => ha y (Or.inr hy)) (fun y hy => hb y (Or.inr (Or.inr hy))) w1
   | both rl hl tl ihh iht =>
@@ -191,21 +183,12 @@ theorem fc_copyNeed_wr {Q : Nat → Prop} : ∀ (a b : Need) (ops : List Pole) (
       simp only [copyNeed, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h; exact opsWr_cons (fc_mov_wr (hb rr rfl)) hw
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       have w1 := ihh _ _ _ _ _ h1 (fun y hy => ha y (Or.inr (Or.inl hy))) (fun y hy => hb y (Or.inr (Or.inl hy)))
         (opsWr_cons (fc_mov_wr (ha rl (Or.inl rfl))) hw)
       exact iht _ _ _ _ (a2, o2) h2 (fun y hy => ha y (Or.inr (Or.inr hy))) (fun y hy => hb y (Or.inr (Or.inr hy))) w1
     | pair p q =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       have w1 := ihh _ _ _ _ _ h1 (fun y hy => ha y (Or.inr (Or.inl hy))) (fun y hy => hb y (Or.inl hy))
         (opsWr_cons (fc_mov_wr (ha rl (Or.inl rfl))) hw)
       exact iht _ _ _ _ (a2, o2) h2 (fun y hy => ha y (Or.inr (Or.inr hy))) (fun y hy => hb y (Or.inr hy)) w1

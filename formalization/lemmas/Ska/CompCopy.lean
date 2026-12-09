@@ -231,11 +231,7 @@ theorem copyNeed_spec : ∀ (l r : Need) (ops : List Pole) (g g' : Gen Map) (x :
           (fun s => by rw [fits_both_pair]; simp [Comp.Fits]),
           copySem_swap (copySem_mov (fun R s hs => holds_both_pair hs) (fun e => P.d.2.2 rr e rfl))⟩
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pp h
       obtain ⟨Ah, eh, Oh⟩ := ihp _ _ _ _ _ h1
       obtain ⟨At, et, Ot⟩ := ihq _ _ _ _ _ h2
       simp only at eh et Oh Ot
@@ -292,11 +288,7 @@ theorem copyNeed_spec : ∀ (l r : Need) (ops : List Pole) (g g' : Gen Map) (x :
         · exact fun hm => hy (hm.elim (fun h => Or.inl (Or.inl h)) (fun h => Or.inr (Or.inl h)))
         · exact fun hm => hy (hm.elim (fun h => Or.inl (Or.inr h)) (fun h => Or.inr (Or.inr h)))
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_pb h
       obtain ⟨Ah, eh, Oh⟩ := ihp _ _ _ _ _ h1
       obtain ⟨At, et, Ot⟩ := ihq _ _ _ _ _ h2
       simp only at eh et Oh Ot
@@ -365,14 +357,7 @@ theorem copyNeed_spec : ∀ (l r : Need) (ops : List Pole) (g g' : Gen Map) (x :
       exact ⟨P.d.1, (fun e => by simp at e), (fun s => by simp [Comp.Fits]),
         copySem_swap (copySem_mov (fun R s hs => holds_both_top hs) (fun e => P.d.2.2 rr e rfl))⟩
     | pair pr qr =>
-      simp only [copyNeed] at h
-      obtain ⟨xr, g0', h0, h⟩ := bind_some h
-      simp only [re_apply, Option.some.injEq, Prod.mk.injEq] at h0
-      obtain ⟨rfl, rfl⟩ := h0
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bp h
       obtain ⟨Ah, eh, Oh⟩ := ihh _ _ _ _ _ h1
       obtain ⟨At, et, Ot⟩ := iht _ _ _ _ _ h2
       simp only at eh et Oh Ot
@@ -442,11 +427,7 @@ theorem copyNeed_spec : ∀ (l r : Need) (ops : List Pole) (g g' : Gen Map) (x :
         · exact fun hm => hy (hm.elim (fun h => Or.inl (Or.inr (Or.inl h))) (fun h => Or.inr (Or.inl h)))
         · exact fun hm => hy (hm.elim (fun h => Or.inl (Or.inr (Or.inr h))) (fun h => Or.inr (Or.inr h)))
     | both xr hr tr =>
-      simp only [copyNeed] at h
-      obtain ⟨⟨a1, o1⟩, g1, h1, h⟩ := bind_some h
-      obtain ⟨⟨a2, o2⟩, g2, h2, h⟩ := bind_some h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨rfl, rfl⟩ := h
+      obtain ⟨a1, o1, g1, a2, o2, h1, h2, rfl⟩ := copyNeed_bb h
       obtain ⟨Ah, eh, Oh⟩ := ihh _ _ _ _ _ h1
       obtain ⟨At, et, Ot⟩ := iht _ _ _ _ _ h2
       simp only at eh et Oh Ot

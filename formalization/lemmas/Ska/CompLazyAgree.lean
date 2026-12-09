@@ -43,6 +43,24 @@ theorem copyL_toL (first : Next S) (second : Sure S) :
     (copyL (Next.toL first) (ofSure second) : CM Map (NextL S)) = Next.toL <$> copy first second := by
   simp [copyL, copy, Next.toL, copyLazyL_ofSure]
 
+/-! ## `+copy` opened once (track M60)
+
+Every opener of `copyL` reads it off `copyL_open`: the hop block into `first`'s jump at the next label `bo`, then
+`copyLazyL` from `bo` in the state that emitted it, and the copy is that lazy need with the jump into `bo`. -/
+
+omit [HoonMapKeys Map] in
+theorem copyL_open {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex : NextL S}
+    (h : copyL first second g = some (nex, g')) :
+    ∃ laz, copyLazyL g.bo first.laz second (g.emitted ⟨[], [], Termin.hop first.th⟩) = some (laz, g') ∧
+      ⟨laz, jmp0 g.bo⟩ = nex := by
+  unfold copyL at h
+  obtain ⟨_, _, h0, h⟩ := bind_some h
+  rw [emit_apply] at h0
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h0)
+  obtain ⟨laz, _, h1, h⟩ := bind_some h
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj h)
+  exact ⟨laz, h1, rfl⟩
+
 theorem pastL_pure (cod : Bell → Option Bool) (nex : NextL S) {nom : Nomm} (h : nom.pure = true)
     (region : List Nat) : (pastL cod nex nom region : CM Map (NextL S)) = pure nex := by
   unfold pastL
