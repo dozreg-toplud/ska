@@ -26,7 +26,7 @@ theorem comp_run_n4LRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : Ca
       CompRunAtXT (runLCM env true msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n4 p) goal region g :=
   linkT_four (yOkM_T hYk) h7 (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, fourM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, fourM, lift_T] <;> rfl)
     hp goal g hi
 
 /-- **The case `%3` on every goal with the invariant**: the instance of `linkT_three`
@@ -37,7 +37,7 @@ theorem comp_run_n3LRT (hYk : YOk X Y) (h7 : slot? 7 ctx = some compK) (env : Ca
       CompRunAtXT (runLCM env true msup) ctx X Y p goal' region g1) :
     CompRunAtXT (runLCM env true msup) ctx X Y (Nomm.n3 p) goal region g :=
   linkT_three (yOkM_T hYk) h7 (runLCM env true msup) p region
-    (fun goal => by cases goal <;> simp only [runLCM, threeM, lift_T] <;> rfl)
+    (fun goal => by cases goal <;> simp only [runLCM, runLCG, threeM, lift_T] <;> rfl)
     hp goal g hi
 
 end Compiler

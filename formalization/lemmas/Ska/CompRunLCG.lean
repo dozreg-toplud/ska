@@ -5,7 +5,8 @@ import lemmas.Ska.CompRunLC
 
 Written by `tools/gen/runlc.py` from the same text as `runLC` (`CompRunLC.lean`); do not edit
 by hand.  `runLCG env call` is `runLC env` with the case `%2` as `call` applied to the runs of `p`
-and `q`; `runLCMR` (`CompRingRun.lean`) is its instance at `callLMR env mono`.
+and `q`; `runLCM` (`CompRunLCM.lean`) and `runLCMR` (`CompRingRun.lean`) are its abbrevs at
+`callLM env mono` and `callLMR env mono`.
 -/
 
 set_option linter.unusedSectionVars false

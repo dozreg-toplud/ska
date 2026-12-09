@@ -300,12 +300,12 @@ theorem frameRunM_plainD (env : CallEnv) :
   | Nomm.n10 _ v q, h, sup =>
     frameRun_n10 (lcModM env true) sup (frameRunM_plainD env v h.1 sup) (frameRunM_plainD env q h.2 sup)
   | Nomm.n2 p q Option.none, h, sup => fun goal region g0 g1 nex e => by
-    simp only [runLCM] at e
+    simp only [runLCM, runLCG] at e
     rw [callLM_none] at e
     exact kdl_frame_callL env sup (frameRunM_plainD env p h.1 sup) (frameRunM_plainD env q h.2 sup) goal region
       g0 g1 nex e
   | Nomm.n2 p q (some (b, key)), h, sup => fun goal region g0 g1 nex e => by
-    simp only [runLCM, callLM] at e
+    simp only [runLCM, runLCG, callLM] at e
     exact kdl_frame_callDM env (frameRunM_plainD env p h.1 sup) (frameRunM_plainD env q h.2 sup) b key goal
       region g0 g1 nex e
   | Nomm.n6 _ _ _, h, _ => h.elim
@@ -419,7 +419,7 @@ direct calls included). -/
 theorem labRunM_plainD (env : CallEnv) : ∀ (nm : Nomm), PlainD nm → ∀ (sup : Option Nomm),
     HRL (Map := Map) (runLCM (S := S) env true sup nm) :=
   labRunMb env true labSteps fun _ _ _ b key hp hq goal region => by
-    unfold runLCM
+    unfold runLCM runLCG
     exact kdl_htl_callDM labSteps env b key hp hq goal region
 
 /-! ## The liveness with direct calls -/

@@ -59,7 +59,7 @@ theorem comp_run_n7TN {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
     (hp : ∀ nex g1, runLCM env false (some p) q goal region g = some (nex, g1) →
       CompRunAtXT (runLCM env false msup) ctx X Y p nex.goal region g1) :
     CompRunAtXT (runLCM env false msup) ctx X Y (Nomm.n7 p q) goal region g :=
-  linkT_seven (yOkM_T hYk) (runLCM env false msup) (runLCM env false (some p)) p q goal region g (by simp only [runLCM]) hq hXq hp
+  linkT_seven (yOkM_T hYk) (runLCM env false msup) (runLCM env false (some p)) p q goal region g (by simp only [runLCM, runLCG]) hq hXq hp
 
 /-- **What one direct call takes, threaded**: the code entry, no ring,
 `env.need b = some nb`, and at every rest `x` with `E` the need step to a rest
