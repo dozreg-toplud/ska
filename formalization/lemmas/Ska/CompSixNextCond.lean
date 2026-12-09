@@ -2,6 +2,7 @@ import lemmas.Ska.CompSixNext
 import lemmas.Ska.CompCond
 import lemmas.Ska.ForkWalk
 import lemmas.Ska.ArmWalk
+import lemmas.Ska.SectSpec
 
 /-!
 # `%6` under a fork-free `%next`: no proxy register
@@ -32,23 +33,7 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-! ## `~(dif by c) c` -/
-
-theorem get_foldl_del {ν : Type} : ∀ (l : List Nat) (a : Map ν) (k : Nat),
-    HoonMap.get (l.foldl HoonMap.del a) k = if k ∈ l then Option.none else HoonMap.get a k
-  | [], a, k => by simp
-  | x :: l, a, k => by
-    rw [List.foldl_cons, get_foldl_del l, HoonMap.get_del]
-    by_cases h1 : k ∈ l <;> by_cases h2 : k = x <;> simp [h1, h2]
-
-/-- **`~(dif by c) c` has no keys.** -/
-theorem keys_difM_self {ν : Type} (m : Map ν) : HoonMapKeys.keys (difM m m) = [] := by
-  apply List.eq_nil_iff_forall_not_mem.mpr
-  intro k hk
-  rw [HoonMapKeys.mem_keys, difM, get_foldl_del] at hk
-  split at hk
-  · simp at hk
-  · rename_i h; exact h ((HoonMapKeys.mem_keys m k).mpr hk)
+/-! `get_foldl_del`, `keys_difM_self`: moved to `Ska/SectSpec.lean` (track M26). -/
 
 /-! ## `+sect` without new proxies -/
 
@@ -65,18 +50,8 @@ proxy: both `made` maps are empty. -/
 theorem sectThread_self {rid o0 o1 : Nat} {c : Map (Nat × List Nat)} {g g' : Gen Map} {u : Unit}
     (hc : g.cond = c) (h : sectThread rid o0 o1 c c g = some (u, g')) : g'.cond = g.cond := by
   subst hc
-  unfold sectThread at h
-  simp only [keys_difM_self, List.foldlM_nil] at h
-  obtain ⟨b0, _, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨b1, _, h⟩ := Option.bind_eq_some_iff.mp h
-  split at h
-  · split at h
-    · cases h
-    · obtain ⟨bt, _, h⟩ := Option.bind_eq_some_iff.mp h
-      refine (?_ : KC _).keep _ _ _ h
-      exact KC.bind' (KC.pure' _) fun _ => KC.bind' (KC.pure' _) fun _ =>
-        KC.bind' (kc_jabBlock _ _) fun _ => KC.bind' (kc_jabBlock _ _) fun _ => kc_jabBlock _ _
-  · cases h
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec h
+  exact (d.nil fun _ _ _ => not_sectSel_self).2.2.1
 
 /-- The end of `+sect`: the two checks of the arguments and the result. -/
 theorem sect_tail {α : Type} {a b : Prop} [Decidable a] [Decidable b] {v : α} {g g' : Gen Map} {x : α}
@@ -99,34 +74,11 @@ theorem sect_apart {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : 
       lz = mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] [] ∧
       (g4.drop = true → g' = g4) ∧
       (g4.drop = false → sectThread rid o0 o1 cb cw g4 = some ((), g')) := by
-  unfold sect at h
-  split at h
-  · cases h
-  · rename_i rid rest
-    obtain ⟨_, g1, h1, h⟩ := bind_some h
-    obtain ⟨_, g2, h2, h⟩ := bind_some h
-    obtain ⟨_, g3, h3, h⟩ := bind_some h
-    obtain ⟨_, g4, h4, h⟩ := bind_some h
-    obtain ⟨g5, g5', h5, h⟩ := bind_some h
-    simp only [get, Option.some.injEq, Prod.mk.injEq] at h5
-    obtain ⟨rfl, rfl⟩ := h5
-    have c4 : g4.cond = g.cond := by
-      rw [(KC.setTag' _ _).keep _ _ _ h4, (KC.setTag' _ _).keep _ _ _ h3, (KC.emit' _).keep _ _ _ h2,
-        (KC.emit' _).keep _ _ _ h1]
-    dsimp only at h
-    refine ⟨rid, g4, ⟨rest, rfl⟩, c4, ?_⟩
-    by_cases hd : g4.drop = true
-    · rw [if_pos hd] at h
-      obtain ⟨e, rfl⟩ := sect_tail h
-      simp only [Prod.mk.injEq] at e
-      obtain ⟨rfl, rfl, rfl⟩ := e
-      exact ⟨rfl, fun _ => rfl, fun h' => by rw [hd] at h'; cases h'⟩
-    · rw [if_neg hd] at h
-      obtain ⟨u, g6, h6, h⟩ := bind_some h
-      obtain ⟨e, rfl⟩ := sect_tail h
-      simp only [Prod.mk.injEq] at e
-      obtain ⟨rfl, rfl, rfl⟩ := e
-      exact ⟨rfl, fun h' => absurd h' hd, fun _ => h6⟩
+  obtain ⟨rid, rest, rfl, ex, -, -, hT, hF⟩ := sect_specF h
+  simp only [Prod.mk.injEq] at ex
+  obtain ⟨rfl, rfl, rfl⟩ := ex
+  exact ⟨rid, _, ⟨rest, rfl⟩, sixGenL_cond _ _ _ _, rfl, fun e => hT (by rwa [sixGenL_drop] at e),
+    fun e => hF (by rwa [sixGenL_drop] at e)⟩
 
 /-- **`+sect` keeps `cond`** when `cond` did not change since before the
 branches. -/

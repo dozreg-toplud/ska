@@ -55,10 +55,6 @@ theorem into_regLike_fit {sur : Sure S} {th : Jmp} {a : Nat} (ha : 2 ≤ a) {g g
   obtain ⟨k', rfl⟩ := intoLoop_this o' a k [] [] g0 g2 nd nr h3
   exact ⟨trivial, looks_empty _⟩
 
-/-- `lazy-from-reg r` is `RegLike`. -/
-theorem regLike_lazyReg (r : Nat) : RegLike (lazyReg r : Sure S) :=
-  ⟨r, rfl, List.eq_nil_iff_forall_not_mem.mpr fun x hx => HoonSet.mem_empty x hx⟩
-
 section
 variable {snd : Nomm → NeedOrd → Bool}
 
@@ -142,28 +138,16 @@ theorem runLCH_n10_done_next {a : Nat} {v q : Nomm} (env : CallEnv) (sup : Optio
   simp only [runLCH, bind_apply, simpleNextL_done, Option.bind_some]
   simp only [simpleNextL, pure_apply, Option.bind_some]
 
-/-- **A `%10` in `SurGBT RegLike`, under `%done`** (`runLCH_n10_done_next`,
-`runOKGBT_done`). -/
+/-- **A `%10` in `SurGBT RegLike`, under `%done`** (`doneG_of_next` over
+`SurGBT.toReg`, `runLCH_n10_done_next`). -/
 theorem ten_doneS {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f : Noun} {a : Nat} {v q : Nomm}
     (H : SurGBT (S := S) (Map := Map) snd lib N env P RegLike f (Nomm.n10 a v q))
     {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
     (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
     (hr : runLCH env snd true sup (Nomm.n10 a v q) CGoalL.done region g0 = some (nex, g1)) :
-    RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex := by
-  rw [runLCH_n10_done_next] at hr
-  have G1 : GrowU ({ g0 with re := g0.re + 1 } : Gen Map)
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [], Termin.don g0.re⟩) :=
-    growU_emit (g := { g0 with re := g0.re + 1 }) (b := ⟨[], [], Termin.don g0.re⟩)
-      (fun j hj => by simp [finJumps] at hj) hu
-  have GA := (growU_re g0 _).trans G1
-  have R := H (regLike_lazyReg g0.re) (by simp [Gen.emitted]) (by simpa [Gen.emitted] using d0) (GA.up hu)
-    (hcl.growU GA) (fun k hk => by have := hcb k hk; simp only [Gen.emitted] at this ⊢; omega)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, Gen.emitted]; omega) rfl
-    (by simp [lazyReg, Distinct]) (by simp [lazyReg, Clean])
-    (fun x hx => by
-      simp only [lazyReg, NMem] at hx; subst hx
-      exact ⟨by simp [Gen.emitted], by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)⟩) hr
-  exact runOKGBT_done hu hcb (by rw [R.ext.2.2.2 _ (by simp [Gen.emitted])]; exact hk_emitted_self d0 _) R
+    RunOKGBT lib N P f (CGoal.done : CGoal S) g0 g1 nex :=
+  doneG_of_next (SurGBT.toReg H) (fun sup region g0 => runLCH_n10_done_next env sup region g0)
+    b0 d0 hu hcl hcb hr
 
 end
 

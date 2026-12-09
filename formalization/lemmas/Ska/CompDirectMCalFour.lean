@@ -7,8 +7,8 @@ import lemmas.Ska.CompDirectMTailEx
 README Gaps 18.13 (track J, 2026-11-27).  The first contract theorem with a
 direct call under `%next` (the `%cal` form of `callLBM`):
 
-* `four_doneBM` (generated, `CompDirectMLS.lean`): `four_doneB` for the
-  whole-subject run (`runLCM env true`), the operand meeting `LOKSFM`.
+* `four_doneBMd` (CompFourTop.lean) at `lcModM env true`: `four_doneB` for
+  the whole-subject run (`runLCM env true`), the operand meeting `LOKSFM`.
 * `finishLUCM_contractFourDirect`: both halves of the contract of
   `[4 [2 p [1 k] b]]` on the real whole-subject code, `p` meeting `LOKS
   false` with no direct call (track C's class), hypotheses only on the needs
@@ -49,7 +49,7 @@ theorem finishLUCM_contractFourDirect (lib : Lib) {env : CallEnv} {P : Noun → 
   subst hk
   have Sc := lokSM_direct (S := S) (Map := Map) lib env (q := Nomm.n1 b.fol) (fq := C (A 1) b.fol) hring hned hNf hNt
     hpure Sp hpd rfl hAp (fun _ h => quote_hq1 h) (fun _ => quote_hq2)
-  exact finishLUCM_contractGB lib N (fun hr => (four_doneBM lib Sc.toF (minkC4_four lib P _)
+  exact finishLUCM_contractGB lib N (fun hr => (four_doneBMd (Md := lcModM env true) lib Sc.toF (minkC4_four lib P _)
     (by simp only [sixCount]; omega) (by simp [gen0]) rfl upBelow_gen0 clear_gen0 condBelow_gen0 hr).run) hc
 
 end

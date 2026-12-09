@@ -6,9 +6,10 @@ import lemmas.Glue.GuardCallsH
 The one open arm of `runGX_lch` (`Glue/GuardCallsH.lean`), proved at `nn = false`:
 
 * puts at a label with no annotation (`invA_put`), and the steps of `+fork`: `KPA.oo'`, `KPA.emir'`,
-  `KPA.insertHop'` (the body moves to `o2`: its edges into annotated labels were `CellOut` by the body,
-  since `a` has no annotation), `KPA.copyTag'`, `KPA.idM'`, `KPA.getCond'`, `KPA.proxy'`, `kpa_forkNeedGo`,
-  `kpa_forkSure`, the mutual `kpa_forkLoop` / `kpa_forkForks` / `kpa_forkBonds`, `kpa_forkL`;
+  `KPA.idM'`, `KPA.getCond'`, `kpa_forkNeedGo`, `kpa_forkSure`; `kpa_forkL` from the exact spec of the loop
+  (`forkLoop_specX`, track M30) by `invA_moved`: a block at the end is old, or new with no annotation and
+  jumps to labels with none, or carries the body of an entry (its edges into annotated labels were
+  `CellOut` by the body, since the entry has no annotation);
 * `+sect`: the folds of `sectStep` touch `cond` and `re` only and give the join fresh parameters; the
   `jabBlock` of the join's parameters keeps `par` since every annotated register is below `re`
   (`InvA.kre`, track H8) and no old parameter is annotated; the `lens-hop`s of the fork ends keep the
@@ -125,50 +126,6 @@ theorem emir' {o : Nat} {b : Blob} (ho : FL K0 b0 o) (hb : BlockOK b) (hj : ∀ 
     (fun j hm s hk => absurd hk (((hj j hm).up hX).2 s)) hb.2, ⟨Nat.le_refl _, Nat.le_refl _, fun _ _ _ => Iff.rfl⟩,
     trivial⟩
 
-/-- **`+insert-hop` at labels with no annotation**: the body of `a` moves to `o2` with its end; `a` hops to
-`o1`. -/
-theorem insertHop' {a o1 o2 : Nat} (ha : FL K0 b0 a) (h1 : FL K0 b0 o1) (h2 : FL K0 b0 o2) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (insertHop a o1 o2 : CM Map Unit) := by
-  constructor
-  intro K g x g' hI h0 hX e
-  have ha' := ha.up hX
-  have h1' := h1.up hX
-  have h2' := h2.up hX
-  unfold insertHop at e
-  rw [if_neg (by rw [hI.drop]; exact Bool.false_ne_true)] at e
-  obtain ⟨b, hb, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    · simp only [Option.some.injEq, Prod.mk.injEq] at e
-      obtain ⟨-, rfl⟩ := e
-      have hI1 : InvA nn K { g with blocks := HoonMap.put g.blocks o2 ⟨[], b.body, b.fin⟩ } := by
-        refine invA_put hI h2' (fun hn j hj => hI.ok.noNone hn a b hb j hj) (fun j hj => (hI.below a b hb).2 j hj)
-          (fun j hj s hk => ?_) (fun i p s hp hs => ?_)
-        · rcases hI.ok.edge a b j s hb hj hk with h | h
-          · exact Or.inl h
-          · rcases h with ⟨hk', -⟩ | h
-            · exact absurd hk' (ha'.2 s)
-            · exact Or.inr (Or.inr h)
-        · rcases hI.ok.split a b hb i p s hp hs with h | ⟨hk', -⟩
-          · exact h
-          · exact absurd hk' (ha'.2 s)
-      refine ⟨K, invA_put hI1 ha' (fun _ j hj => ?_) (fun j hj => ?_) (fun j hj s hk => ?_) ?_,
-        ⟨Nat.le_refl _, Nat.le_refl _, fun _ _ _ => Iff.rfl⟩, trivial⟩
-      · simp only [getJmps, List.mem_singleton] at hj; subst hj; simp
-      · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact h1'.1
-      · simp only [getJmps, List.mem_singleton] at hj; subst hj; exact absurd hk (h1'.2 s)
-      · intro i p s hp; simp at hp
-  · cases e
-
-theorem copyTag' (frm : Nat) (tos : List Nat) : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (copyTag frm tos : CM Map Unit) :=
-  KPA.same fun g x g' e => by
-    unfold copyTag at e
-    split at e
-    · cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _⟩
-    · obtain ⟨r, -, e⟩ := Option.map_eq_some_iff.mp e
-      cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _⟩
-
 theorem idM' : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (idM : CM Map Nat) :=
   KPA.same fun g x g' e => by cases e; exact ⟨rfl, rfl, rfl, Nat.le_refl _⟩
 
@@ -230,26 +187,10 @@ end KPA
 /-! ## `+fork` -/
 
 theorem kpa_forkNeedGo : ∀ {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (ned : Need),
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (forkNeedGo ned : CM Map (Need × Need))
-  | _, _, _, Need.none => by rw [forkNeedGo]; exact KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.this _ => by
-    rw [forkNeedGo]
-    exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.pair p q => by
-    rw [forkNeedGo]
-    refine KPA.bind' (kpa_forkNeedGo p) fun x _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KPA.bind' (kpa_forkNeedGo q) fun y _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KPA.pure' fun _ _ _ _ => trivial
-  | _, _, _, Need.both _ h t => by
-    rw [forkNeedGo]
-    refine KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.bind' KPA.re' fun _ _ _ _ _ _ =>
-      KPA.bind' (kpa_forkNeedGo h) fun x _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := x
-    refine KPA.bind' (kpa_forkNeedGo t) fun y _ _ _ _ _ => ?_
-    obtain ⟨_, _⟩ := y
-    exact KPA.pure' fun _ _ _ _ => trivial
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (forkNeedGo ned : CM Map (Need × Need)) := fun ned =>
+  KPA.same fun g x g' e => by
+    obtain ⟨⟨k, rfl⟩, -⟩ := forkNeedGo_spec ned g g' x.1 x.2 e
+    exact ⟨rfl, rfl, rfl, Nat.le_add_right _ _⟩
 
 theorem fl_jmps_hop {K : Nat → Nat → Prop} {b : Nat} {t : Jmp} (h : FL K b t.there) :
     ∀ j ∈ getJmps (Termin.hop t), FL K b j.there := by
@@ -279,144 +220,6 @@ theorem kpa_forkSure (sur : Sure S) {o o0 o1 : Nat} {K0 : Nat → Nat → Prop} 
       (fl_jmps_hop (hbarg.up X3))) fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
   · obtain ⟨n0, n1⟩ := y
     exact KPA.pure' fun _ _ _ _ => trivial
-
-mutual
-/-- **The loop of `+fork`** at `FL` labels: both halves' labels are `FL`. -/
-theorem kpa_forkLoop (rc : Nat) : ∀ {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (l : Lazy S) (o o0 o1 : Nat),
-    LzL (FL K0 b0) l → FL K0 b0 o → FL K0 b0 o0 → FL K0 b0 o1 →
-    KPA nn K0 b0 r0 (fun K b _ (x : Lazy S × Lazy S) => LzL (FL K b) x.1 ∧ LzL (FL K b) x.2)
-      (forkLoop rc l o o0 o1 : CM Map (Lazy S × Lazy S))
-  | K0, b0, r0, mk sur fk bd, o, o0, o1, hl, ho, h0, h1 => by
-    rw [forkLoop]
-    obtain ⟨hf, hb⟩ := lzL_parts hl
-    refine KPA.bind' (kpa_forkSure sur ho h0 h1) fun x K1 b1 r1 X1 _ => ?_
-    obtain ⟨s0, s1⟩ := x
-    refine KPA.bind' (kpa_forkForks rc fk fun e he => (hf e he).up X1) fun y K2 b2 r2 X2 hy => ?_
-    obtain ⟨f0, f1⟩ := y
-    refine KPA.bind' (kpa_forkBonds rc bd fun e he => ((hb e he).up X1).up X2) fun z K3 b3 r3 X3 hz => ?_
-    obtain ⟨c0, c1⟩ := z
-    exact KPA.pure' fun K b r X =>
-      ⟨lzL_of_parts (fun e he => ((hy.1 e he).up X3).up X) (fun e he => (hz.1 e he).up X),
-       lzL_of_parts (fun e he => ((hy.2 e he).up X3).up X) (fun e he => (hz.2 e he).up X)⟩
-
-/-- Its `spin-split` over the forks. -/
-theorem kpa_forkForks (rc : Nat) : ∀ {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (fk : List (ForkE S)),
-    (∀ e ∈ fk, FkL K0 b0 e) →
-    KPA nn K0 b0 r0 (fun K b _ (x : List (ForkE S) × List (ForkE S)) => (∀ e ∈ x.1, FkL K b e) ∧ ∀ e ∈ x.2, FkL K b e)
-      (forkForks rc fk : CM Map (List (ForkE S) × List (ForkE S)))
-  | K0, b0, r0, [], _ => by
-    rw [forkForks]
-    exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
-  | K0, b0, r0, ((oy, y), (on, n)) :: rest, hf => by
-    rw [forkForks]
-    have he := hf _ List.mem_cons_self
-    have hr : ∀ e ∈ rest, FkL K0 b0 e := fun e h => hf e (List.mem_cons_of_mem _ h)
-    refine KPA.bind' KPA.oo' fun o0ky K1 b1 r1 X1 f1 => ?_
-    refine KPA.bind' KPA.oo' fun o1ky K2 b2 r2 X2 f2 => ?_
-    refine KPA.bind' KPA.oo' fun o0kn K3 b3 r3 X3 f3 => ?_
-    refine KPA.bind' KPA.oo' fun o1kn K4 b4 r4 X4 f4 => ?_
-    refine KPA.bind' KPA.oo' fun oi2y K5 b5 r5 X5 f5 => ?_
-    refine KPA.bind' KPA.oo' fun oi2n K6 b6 r6 X6 f6 => ?_
-    refine KPA.bind' (KPA.copyTag' _ _) fun _ K7 b7 r7 X7 _ => ?_
-    refine KPA.bind' (KPA.copyTag' _ _) fun _ K8 b8 r8 X8 _ => ?_
-    have X78 := X7.trans X8
-    have X68 := X6.trans X78
-    have X58 := X5.trans X68
-    have X48 := X4.trans X58
-    have X38 := X3.trans X48
-    have X28 := X2.trans X38
-    have X08 := X1.trans X28
-    refine KPA.bind' (kpa_forkLoop rc y oi2y o0ky o1ky (he.2.1.up X08) (f5.up X68) (f1.up X28) (f2.up X38))
-      fun ly K9 b9 r9 X9 hly => ?_
-    obtain ⟨ly0, ly1⟩ := ly
-    refine KPA.bind' (kpa_forkLoop rc n oi2n o0kn o1kn ((he.2.2.2.up X08).up X9) ((f6.up X78).up X9)
-      ((f3.up X48).up X9) ((f4.up X58).up X9)) fun ln K10 b10 r10 X10 hln => ?_
-    obtain ⟨ln0, ln1⟩ := ln
-    refine KPA.bind' (KPA.proxy' _ _) fun py K11 b11 r11 X11 _ => ?_
-    refine KPA.bind' (KPA.proxy' _ _) fun pn K12 b12 r12 X12 _ => ?_
-    have X9c := X9.trans (X10.trans (X11.trans X12))
-    have Y := X08.trans X9c
-    refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps, jok_jmp0]))
-      (fl_jmps_two rfl ((f1.up X28).up X9c) ((f2.up X38).up X9c))) fun oi1y K13 b13 r13 X13 g13 => ?_
-    refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps, jok_jmp0]))
-      (fl_jmps_two rfl (((f3.up X48).up X9c).up X13) (((f4.up X58).up X9c).up X13))) fun oi1n K14 b14 r14 X14 g14 => ?_
-    have Z := X13.trans X14
-    refine KPA.bind' (KPA.insertHop' ((he.1.up Y).up Z) (g13.up X14) (((f5.up X68).up X9c).up Z))
-      fun _ K15 b15 r15 X15 _ => ?_
-    refine KPA.bind' (KPA.insertHop' (((he.2.2.1.up Y).up Z).up X15) (g14.up X15) ((((f6.up X78).up X9c).up Z).up X15))
-      fun _ K16 b16 r16 X16 _ => ?_
-    have W := Z.trans (X15.trans X16)
-    refine KPA.bind' (kpa_forkForks rc rest fun e h => (((hr e h).up Y).up W)) fun rr K17 b17 r17 X17 hrr => ?_
-    obtain ⟨r0', r1'⟩ := rr
-    have V := W.trans X17
-    have W10 := (X11.trans X12).trans V
-    exact KPA.pure' fun K b r X => by
-      refine ⟨fun e he' => ?_, fun e he' => ?_⟩
-      · rcases List.mem_cons.mp he' with rfl | he'
-        · exact ⟨(((f1.up X28).up X9c).up V).up X, ((hly.1.up X10).up W10).up X,
-            (((f3.up X48).up X9c).up V).up X, (hln.1.up W10).up X⟩
-        · exact (hrr.1 e he').up X
-      · rcases List.mem_cons.mp he' with rfl | he'
-        · exact ⟨(((f2.up X38).up X9c).up V).up X, ((hly.2.up X10).up W10).up X,
-            (((f4.up X58).up X9c).up V).up X, (hln.2.up W10).up X⟩
-        · exact (hrr.2 e he').up X
-
-/-- Its `spin-split` over the bonds. -/
-theorem kpa_forkBonds (rc : Nat) : ∀ {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (bd : List (Nat × Lazy S)),
-    (∀ e ∈ bd, BdL K0 b0 e) →
-    KPA nn K0 b0 r0 (fun K b _ (x : List (Nat × Lazy S) × List (Nat × Lazy S)) => (∀ e ∈ x.1, BdL K b e) ∧
-      ∀ e ∈ x.2, BdL K b e) (forkBonds rc bd : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | K0, b0, r0, [], _ => by
-    rw [forkBonds]
-    exact KPA.pure' fun _ _ _ _ => ⟨fun e he => absurd he List.not_mem_nil, fun e he => absurd he List.not_mem_nil⟩
-  | K0, b0, r0, (ob, lb) :: rest, hb => by
-    rw [forkBonds]
-    have he := hb _ List.mem_cons_self
-    have hr : ∀ e ∈ rest, BdL K0 b0 e := fun e h => hb e (List.mem_cons_of_mem _ h)
-    refine KPA.bind' KPA.oo' fun o0k K1 b1 r1 X1 f1 => ?_
-    refine KPA.bind' KPA.oo' fun o1k K2 b2 r2 X2 f2 => ?_
-    refine KPA.bind' KPA.oo' fun oi2 K3 b3 r3 X3 f3 => ?_
-    refine KPA.bind' (KPA.copyTag' _ _) fun _ K4 b4 r4 X4 _ => ?_
-    have X34 := X3.trans X4
-    have X24 := X2.trans X34
-    have X04 := X1.trans X24
-    refine KPA.bind' (kpa_forkLoop rc lb oi2 o0k o1k (he.2.up X04) (f3.up X4) (f1.up X24) (f2.up X34))
-      fun l K5 b5 r5 X5 hl => ?_
-    obtain ⟨l0, l1⟩ := l
-    refine KPA.bind' (KPA.proxy' _ _) fun p K6 b6 r6 X6 _ => ?_
-    have X56 := X5.trans X6
-    refine KPA.bind' (KPA.emit' (blockOK_nil _ _ (by simp [getJmps, jok_jmp0]))
-      (fl_jmps_two rfl ((f1.up X24).up X56) ((f2.up X34).up X56))) fun oi1 K7 b7 r7 X7 g7 => ?_
-    have Y := X04.trans (X56.trans X7)
-    refine KPA.bind' (KPA.insertHop' (he.1.up Y) g7 (((f3.up X4).up X56).up X7)) fun _ K8 b8 r8 X8 _ => ?_
-    refine KPA.bind' (kpa_forkBonds rc rest fun e h => ((hr e h).up Y).up X8) fun rr K9 b9 r9 X9 hrr => ?_
-    obtain ⟨r0', r1'⟩ := rr
-    have V := X6.trans (X7.trans (X8.trans X9))
-    exact KPA.pure' fun K b r X => by
-      refine ⟨fun e he' => ?_, fun e he' => ?_⟩
-      · rcases List.mem_cons.mp he' with rfl | he'
-        · exact ⟨(((f1.up X24).up X5).up V).up X, (hl.1.up V).up X⟩
-        · exact (hrr.1 e he').up X
-      · rcases List.mem_cons.mp he' with rfl | he'
-        · exact ⟨(((f2.up X34).up X5).up V).up X, (hl.2.up V).up X⟩
-        · exact (hrr.2 e he').up X
-end
-
-/-- **`+fork`** at `FL` labels: both branch goals jump to new labels with no annotation, passing nothing,
-and their lazy needs' labels are `FL`. -/
-theorem kpa_forkL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {nex : NextL S} (hl : LzL (FL K0 b0) nex.laz)
-    (ht : FL K0 b0 nex.th.there) (rc : Nat) :
-    KPA nn K0 b0 r0 (fun K b _ (x : NextL S × NextL S) => (RN K b 0 x.1 ∧ Raw.NoA x.1.th) ∧
-      (RN K b 0 x.2 ∧ Raw.NoA x.2.th)) (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  unfold forkL
-  refine KPA.bind' KPA.oo' fun o0 K1 b1 r1 X1 f1 => KPA.bind' KPA.oo' fun o1 K2 b2 r2 X2 f2 => ?_
-  refine KPA.ite' _ (fun _ => KPA.fail) fun _ => ?_
-  refine KPA.bind' (kpa_forkLoop rc _ _ _ _ ((hl.up X1).up X2) ((ht.up X1).up X2) (f1.up X2) f2)
-    fun x K3 b3 r3 X3 hx => ?_
-  obtain ⟨l0, l1⟩ := x
-  exact KPA.pure' fun K b r X =>
-    ⟨⟨⟨((f1.up X2).up X3).up X, jok_jmp0 _, (hx.1.up X)⟩, noA_jmp0 _⟩,
-    ⟨⟨(f2.up X3).up X, jok_jmp0 _, (hx.2.up X)⟩, noA_jmp0 _⟩⟩
 
 /-! ## `+sect` -/
 
@@ -582,6 +385,122 @@ theorem lzL_of_entF {P : Nat → Prop} : ∀ (f : List (ForkE S)), (∀ e ∈ fo
       fun e he => (List.mem_cons.mp he).elim (fun h => by subst h; exact h3) (r3 e),
       fun e he => (List.mem_cons.mp he).elim (fun h => by subst h; exact h4) (r4 e)⟩
 end
+
+/-! ## `+fork` from its exact spec (track M30) -/
+
+/-- **A run that keeps the annotation** (the form of `KPA.same` for `+fork`): every block at the end is an old
+one, or one with no annotated parameter that meets `BlockOK` and jumps to labels with no annotation, or the body
+and end of an old block at a label with no annotation (what `+insert-hop` moves). -/
+theorem invA_moved {K : Nat → Nat → Prop} {g g' : Comp.Gen Map} (hI : InvA nn K g) (hd : g'.drop = false)
+    (hbo : g.bo ≤ g'.bo) (hre : g.re ≤ g'.re)
+    (hb : ∀ u b, HoonMap.get g'.blocks u = some b → u < g'.bo ∧ (HoonMap.get g.blocks u = some b ∨
+      (∀ s, K u s → s ∉ b.par) ∧ ((BlockOK b ∧ ∀ j ∈ getJmps b.fin, FL K g'.bo j.there) ∨
+        ∃ a c p, FL K g.bo a ∧ HoonMap.get g.blocks a = some c ∧ b = ⟨p, c.body, c.fin⟩))) :
+    InvA nn K g' := by
+  refine ⟨⟨fun hn u b e j hj => ?_, fun u b s e hk => ?_, hI.ok.zero, fun u b j s e hj hk => ?_,
+    fun u b e i p s hp hs => ?_⟩, hd, fun u b e => ⟨(hb u b e).1, fun j hj => ?_⟩,
+    fun o s hk => Nat.lt_of_lt_of_le (hI.kin o s hk) hbo, fun o s hk => Nat.lt_of_lt_of_le (hI.kre o s hk) hre⟩
+  all_goals rcases (hb u b e).2 with e' | ⟨hP, ⟨hB, hJ⟩ | ⟨a, c, q, ha, ec, rfl⟩⟩
+  · exact hI.ok.noNone hn u b e' j hj
+  · exact hB.1 j hj
+  · exact hI.ok.noNone hn a c ec j hj
+  · exact hI.ok.par u b s e' hk
+  · exact hP s hk
+  · exact hP s hk
+  · exact hI.ok.edge u b j s e' hj hk
+  · exact absurd hk ((hJ j hj).2 s)
+  · rcases hI.ok.edge a c j s ec hj hk with h | ⟨hk', -⟩ | h
+    · exact Or.inl h
+    · exact absurd hk' (ha.2 s)
+    · exact Or.inr (Or.inr h)
+  · exact hI.ok.split u b e' i p s hp hs
+  · exact Or.inl (hB.2 i p s hp hs)
+  · rcases hI.ok.split a c ec i p s hp hs with h | ⟨hk', -⟩
+    · exact Or.inl h
+    · exact absurd hk' (ha.2 s)
+  · exact Nat.lt_of_lt_of_le ((hI.below u b e').2 j hj) hbo
+  · exact (hJ j hj).1
+  · exact Nat.lt_of_lt_of_le ((hI.below a c ec).2 j hj) hbo
+
+/-- **`+fork`** at `FL` labels: both branch goals jump to new labels with no annotation, passing nothing,
+and their lazy needs' labels are `FL`. From the exact spec of the loop (`forkLoop_specX`, the entries `E` the
+`FL` labels, as `sr_forkL` sets it up): every block at the end is old, a re-pointed entry, the node's three
+blocks, or an exact put (`PutX`), so `invA_moved` gives `InvA` with the same annotation. -/
+theorem kpa_forkL {K0 : Nat → Nat → Prop} {b0 r0 : Nat} {nex : NextL S} (hl : LzL (FL K0 b0) nex.laz)
+    (ht : FL K0 b0 nex.th.there) (rc : Nat) :
+    KPA nn K0 b0 r0 (fun K b _ (x : NextL S × NextL S) => (RN K b 0 x.1 ∧ Raw.NoA x.1.th) ∧
+      (RN K b 0 x.2 ∧ Raw.NoA x.2.th)) (forkL nex rc : CM Map (NextL S × NextL S)) := by
+  constructor
+  intro K g x g' hI h0 hX e
+  unfold forkL at e
+  obtain ⟨o0, g1, e1, e⟩ := bind_some e
+  obtain ⟨rfl, ⟨r1, bo1, -, d1⟩, S1⟩ := FkSp.oo_eq e1
+  obtain ⟨o1, g2, e2, e⟩ := bind_some e
+  obtain ⟨rfl, ⟨r2, bo2, -, d2⟩, S2⟩ := FkSp.oo_eq e2
+  split at e
+  · cases e
+  obtain ⟨⟨l0, l1⟩, g3, e3, e⟩ := bind_some e
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
+  obtain ⟨rfl, rfl⟩ := e
+  rw [bo1] at e3
+  obtain ⟨htl, htK⟩ := ht.up hX
+  have S := S1.trans S2
+  have hE : ∀ e ∈ entries nex.laz, FL K g.bo e.1 := fun e he => (lzL_ent _ hl e he).up hX
+  have hl2 : ∀ u b, HoonMap.get g2.blocks u = some b → u < g.bo := fun u b e =>
+    (hI.below u b (by rw [← S.bl]; exact e)).1
+  have n2 : ∀ u, g.bo ≤ u → HoonMap.get g2.blocks u = none := fun u hu => by
+    cases e : HoonMap.get g2.blocks u with
+    | none => rfl
+    | some b => exact absurd (hl2 u b e) (by omega)
+  obtain ⟨g0, q0, S0, s0⟩ : ∃ g0 : Comp.Gen Map, g0.bo = g.bo ∧ Comp.Same g0 g2 ∧ g0.re = g2.re :=
+    ⟨{ g2 with bo := g.bo }, rfl, ⟨rfl, rfl, rfl⟩, rfl⟩
+  obtain ⟨ρ1, h1a, h1b⟩ : ∃ ρ1 : Nat → Nat, (∀ u, u < g.bo → ρ1 u = u) ∧ ∀ u, g.bo ≤ u → ρ1 u = nex.th.there :=
+    ⟨fun u => if u < g.bo then u else nex.th.there, fun u hu => if_pos hu, fun u hu => if_neg (by omega)⟩
+  have X0 := FkX.init rc (FL K g.bo) nex.th.there (g0 := g0)
+    (fun u b e => by rw [q0]; exact hl2 u b (by rw [S0.bl]; exact e)) fun u hu => h1a u (by omega)
+  have X2 := (X0.same (g' := g2) (ρ' := ρ1) S0 (by omega) (by omega) fun _ _ => rfl).1
+  obtain ⟨⟨⟨r3, b3, -, d3⟩, -, -, L3, -⟩, St⟩ := forkLoop_specX rc (FL K g.bo) nex.th.there g0
+    nex.laz nex.th.there g.bo (g.bo + 1) g2 g3 l0 l1 e3
+  obtain ⟨ρ, X, Y, -, -, N⟩ := St (by rw [d2, d1, hI.drop]) ρ1 (g.bo + 3) g2.blocks X2 (FkY.init X2.lab (by omega))
+    (fun e he => ⟨hE e he, by rw [q0]; exact (hE e he).1⟩) (Or.inl (by omega)) (by omega) (by omega)
+    (by omega) (by omega) (by omega) (n2 _ (Nat.le_refl _)) (n2 _ (by omega))
+    (by rw [h1b _ (Nat.le_refl _), h1a _ htl]) (by rw [h1b _ (by omega), h1a _ htl]) (Or.inr (by omega)) (by omega)
+  have hF : ∀ v, g.bo ≤ v → v < g3.bo → FL K g3.bo v := fun v h1 h2 =>
+    ⟨h2, fun s hk => absurd (hI.kin v s hk) (by omega)⟩
+  have hL : ∀ y ∈ Compiler.llabs l0 ++ Compiler.llabs l1, FL K g3.bo y := fun y hy =>
+    hF y (by have := (L3.2 y hy).1; omega) (L3.2 y hy).2
+  refine ⟨K, invA_moved hI (by rw [d3, d2, d1, hI.drop]) (by omega) (by omega) fun u b e => ⟨X.lab u b e, ?_⟩,
+    ⟨by omega, by omega, fun _ _ _ => Iff.rfl⟩,
+    ⟨⟨hF g.bo (Nat.le_refl _) (by omega), jok_jmp0 _, lzL_of_ent l0 fun e he =>
+      hL _ (List.mem_append_left _ ((llabs_perm l0).mem_iff.2 (List.mem_map.2 ⟨e, he, rfl⟩)))⟩, noA_jmp0 _⟩,
+    ⟨⟨hF g1.bo (by omega) (by omega), jok_jmp0 _, lzL_of_ent l1 fun e he =>
+      hL _ (List.mem_append_right _ ((llabs_perm l1).mem_iff.2 (List.mem_map.2 ⟨e, he, rfl⟩)))⟩, noA_jmp0 _⟩⟩
+  -- the blocks at the end: old, a re-pointed entry, the node's three, or an exact put
+  have hu3 := X.lab u b e
+  rcases Nat.lt_or_ge u g.bo with hu | hu
+  · rcases Y.old u (by omega) with e' | ⟨c, jt, v, ec, -, e2, h1, h2, -⟩
+    · exact Or.inl (by rw [← S.bl, ← e']; exact e)
+    · rw [e2] at e; cases e
+      exact Or.inr ⟨fun s hk => hI.ok.par u c s (by rw [← S.bl]; exact ec) hk,
+        Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, jok_jmp0]), fl_jmps_hop (hF v (by omega) h2)⟩⟩
+  refine Or.inr ⟨fun s hk => absurd (hI.kin u s hk) (by omega), ?_⟩
+  rcases Nat.lt_or_ge u (g.bo + 3) with hu' | hu'
+  · have : u = g.bo ∨ u = g.bo + 1 ∨ u = g2.bo := by omega
+    rcases this with rfl | rfl | rfl
+    · rw [N.kid0] at e; cases e
+      exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, JOK]), fl_jmps_hop (hF g2.bo (by omega) (by omega))⟩
+    · rw [N.kid1] at e; cases e
+      exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, JOK]), fl_jmps_hop (hF g2.bo (by omega) (by omega))⟩
+    · rw [N.join] at e; cases e
+      exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, jok_jmp0]), fl_jmps_hop (show FL K g3.bo nex.th.there from ⟨by omega, htK⟩)⟩
+  rcases Y.new u b hu' e with ⟨ned, t, rfl, h1, h2, -⟩ | ⟨ned, n, j, t, -, rfl, h1, h2, -, -⟩ |
+    ⟨p, k0, k1, rfl, h1, h2, h3, h4, -, -⟩ | ⟨v, rfl, h1, h2, -⟩ | ⟨c, jt, rfl, h1, -⟩
+  · exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, jok_jmp0]), fl_jmps_hop (hF t (by omega) h2)⟩
+  · exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, JOK]), fl_jmps_hop (hF j (by omega) h2)⟩
+  · exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, jok_jmp0]),
+      fl_jmps_two rfl (hF k0 (by omega) h2) (hF k1 (by omega) h4)⟩
+  · exact Or.inl ⟨blockOK_nil _ _ (by simp [getJmps, jok_jmp0]), fl_jmps_hop (hF v (by omega) h2)⟩
+  · exact Or.inr ⟨ρ u, c, [], Y.ownE u hu' hu3, by rw [← S.bl]; exact h1, rfl⟩
 
 include Map in
 /-- **`+leap`'s rest and `by`s**: the rest meets `GXL` and `LabUniq`, every label of the rest and of the

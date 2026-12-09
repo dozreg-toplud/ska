@@ -472,22 +472,52 @@ theorem bpath_suffix {G : Map Blob} : ∀ {L : List Nat}, BPath G L → ∀ {o p
     · obtain ⟨p', hp', hsub⟩ := bpath_suffix hp rfl o' h
       exact ⟨p', hp', fun x hx => List.mem_cons_of_mem _ (hsub x hx)⟩
 
+theorem asSrc_reads {op : Pole} {x : Nat} (h : x ∈ asSrc op) : x ∈ aliasReads op := by
+  cases op <;> simp only [asSrc, List.mem_cons, List.not_mem_nil, or_false] at h
+  all_goals simp only [aliasReads, aliasDst, poleRegs]
+  case mov s d => exact av_erase2.mpr h
+  case inc s d => exact av_erase2.mpr h
+  case con a b d => exact av_erase3.mpr h
+  case hed s d => exact av_erase2.mpr h
+  case tal s d => exact av_erase2.mpr h
+  case cel p => exact List.mem_singleton.mpr h
+  case lob p => exact List.mem_singleton.mpr h
+
+/-- `BodyOK` with `Done` cut to the registers of `U`, when every source is in
+`U`. -/
+theorem bodyOK_restrict {Cl : Nat → Prop} (U : Nat → Prop) : ∀ (ops : List Pole) (Def Done Done' : Nat → Prop),
+    BodyOK Cl ops Def Done → (∀ op ∈ ops, ∀ x ∈ asSrc op, U x) → (∀ x, Done x → U x → Done' x) →
+    BodyOK Cl ops Def Done'
+  | [], _, _, _, _, _, _ => trivial
+  | op :: l, Def, Done, Done', ⟨hs, hd, hb⟩, hU, hD => by
+    refine ⟨fun x hx => hD x (hs x hx) (hU op List.mem_cons_self x hx), hd, ?_⟩
+    exact bodyOK_restrict U l _ _ _ hb (fun op' h' => hU op' (List.mem_cons_of_mem _ h'))
+      (fun x hx hu => hx.imp_left (fun h => hD x h hu))
+
+theorem bodyDone_restrict {Cl U : Nat → Prop} : ∀ (ops : List Pole) (D D' : Nat → Prop) (x : Nat),
+    bodyDone Cl ops D x → (∀ y, D y → U y → D' y) → U x → bodyDone Cl ops D' x
+  | [], _, _, x, h, hD, hu => hD x h hu
+  | _ :: l, _, _, x, h, hD, hu => bodyDone_restrict l _ _ x h (fun y hy hu' => hy.imp_left (fun h => hD y h hu')) hu
+
 /-- **The availability invariant** at the point `pre` of the walk with state
-`g`, relative to the blocks `G` the walk returns: every edge of a walked block
-after to a block not walked yet is listed; at the end of every walked jumping
-block, along every path of `G` to it, the immediates and the registers facts
-name are available; and the `old` of every register a walked jumping block
-defines is available along every path of `G` to that block. -/
-structure TInvA (bl G : Map Blob) (pre : List Nat) (g : AGen Map) : Prop where
+`g`, relative to the blocks `G` the walk returns and to `Av p`, the registers
+available along a path `p` of `G` (`AvP bl G` here, with `UN` of
+`OptLinkTotalAvail.lean` there): every edge of a walked block after to a block
+not walked yet is listed; at the end of every walked jumping block, along every
+path of `G` to it, the immediates and the registers facts name are available;
+and the `old` of every register a walked jumping block defines is available
+along every path of `G` to that block. -/
+structure TInvA (Av : List Nat → Nat → Prop) (bl G : Map Blob) (pre : List Nat) (g : AGen Map) : Prop where
   lst : ∀ q pb j, q ∈ pre → HoonMap.get g.new q = some pb → j ∈ getJmps pb.fin → j.there ∉ pre →
     q ∈ g.rev j.there
   ends : ∀ q b j lq mq p, q ∈ pre → HoonMap.get bl q = some b → j ∈ getJmps b.fin →
     g.info q = some lq → g.imms q = some mq → BPath G (q :: p) →
-    (∀ n r, r ∈ mq n → AvP bl G (q :: p) r) ∧ (∀ r i x, lq r = some i → ANames i x → AvP bl G (q :: p) x)
+    (∀ n r, r ∈ mq n → Av (q :: p) r) ∧ (∀ r i x, lq r = some i → ANames i x → Av (q :: p) x)
   glob : ∀ d q b j p, q ∈ pre → HoonMap.get bl q = some b → j ∈ getJmps b.fin → d ∈ blockDefs b →
-    ClR bl d → (∀ o' i, DeadFill bl d o' i → o' ∉ pre) → BPath G (q :: p) → AvP bl G (q :: p) (g.old d)
+    ClR bl d → (∀ o' i, DeadFill bl d o' i → o' ∉ pre) → BPath G (q :: p) → Av (q :: p) (g.old d)
 
-theorem tav_init {bl G : Map Blob} {rev : Map (List Nat)} : TInvA bl G [] (aliasInit (Map := Map) rev) where
+theorem tav_init {Av : List Nat → Nat → Prop} {bl G : Map Blob} {rev : Map (List Nat)} :
+    TInvA Av bl G [] (aliasInit (Map := Map) rev) where
   lst := fun _ _ _ hq => absurd hq List.not_mem_nil
   ends := fun _ _ _ _ _ _ hq => absurd hq List.not_mem_nil
   glob := fun _ _ _ _ _ hq => absurd hq List.not_mem_nil
@@ -499,32 +529,36 @@ theorem tav_undef {bl : Map Blob} {pre : List Nat} {g : AGen Map} (hw : OldW bl 
     obtain ⟨o, -, -, b, hb, hm⟩ := hw d hne
     exact hd (bdef_allDefs hb (List.mem_append_right _ hm))
 
-/-- **`TAv` at the start of a walked block** along a path of `G` to it. -/
-theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) {nargs : Nat} {pre l : List Nat}
+/-- **`TAv` at the start of a walked block** along a path of `G` to it, for
+the registers done that are in `E`: `Av` grows along a path (`hmono`) and holds
+of a register of `E` with no definition (`hund`). -/
+theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) {Av : List Nat → Nat → Prop}
+    {E : Nat → Prop} (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y) {nargs : Nat} {pre l : List Nat}
     {o : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
-    (hA : TInvA bl G pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q) {b : Blob}
+    (hA : TInvA Av bl G pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q) {b : Blob}
     (hb : HoonMap.get bl o = some b) {p : List Nat} (hπG : BPath G (o :: p))
     {info : AInfo} {imms : AImms} {edges : List (Nat × List (Option Nat))} {loc0 : AInfo}
     (hst : (if g.rev o = [] then some (entryInfo nargs) else aliasStart g o (g.rev o)) = some info)
     (him : aliasStartImms g (g.rev o) = some imms) (hed : aliasEdges g o (g.rev o) = some edges)
     (hpa : aliasPars g b.par edges info = some loc0) :
-    TAv ⟨g.old, loc0, imms⟩ (fun y => AvP bl G p y ∨ y ∈ b.par) (DoneS bl pre p b) := by
+    TAv ⟨g.old, loc0, imms⟩ (fun y => Av p y ∨ y ∈ b.par) (fun d => DoneS bl pre p b d ∧ E d) := by
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht.1).2.2 o h' o List.mem_cons_self rfl
   have hπ : BPath bl (o :: p) := bpath_sub hGs hπG
   have hR : Reach bl o := ssk_bpath_reach hπ o List.mem_cons_self
   have hparold : ∀ x ∈ b.par, ClR bl x → g.old x = x := fun x hx hc =>
     awi_self hS ht hI.oldw hc (awi_par_notDefW hS.1 hR hb hx hopre)
   -- the `old` of a register done along the path
-  have hold : ∀ d, DoneS bl pre p b d → AvP bl G p (g.old d) ∨ g.old d ∈ b.par := by
-    intro d ⟨hd, hc, hf⟩
+  have hold : ∀ d, DoneS bl pre p b d ∧ E d → Av p (g.old d) ∨ g.old d ∈ b.par := by
+    intro d ⟨⟨hd, hc, hf⟩, he⟩
     rcases hd with hd | hd | ⟨o'', ho'', b'', hb'', hd⟩
-    · rw [tav_undef hI.oldw hd]; exact Or.inl (Or.inl hd)
+    · rw [tav_undef hI.oldw hd]; exact Or.inl (hund p d hd he)
     · rw [hparold d hd hc]; exact Or.inr hd
     · left
       obtain ⟨b3, j3, hb3, hj3⟩ := bdef_jumps hπ rfl o'' ho''
       rw [hb''] at hb3; cases hb3
       obtain ⟨p'', hp'', hsub⟩ := bpath_suffix hπG rfl o'' ho''
-      exact AvP.mono hsub (hA.glob d o'' b'' j3 p'' (sst_path_pre ht hopre hπ o'' ho'') hb'' hj3 hd hc hf hp'')
+      exact hmono _ _ _ hsub (hA.glob d o'' b'' j3 p'' (sst_path_pre ht hopre hπ o'' ho'') hb'' hj3 hd hc hf hp'')
   cases p with
   | nil =>
     have ho0 : o = 0 := by cases hπG; rfl
@@ -565,7 +599,7 @@ theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) 
     obtain ⟨himq, hnq⟩ := hA.ends q bq jq lq mq p' hqpre hbq hjq hlq hmq hπq
     refine ⟨fun n r hr => Or.inl (himq n r (ast_imms_sub him hq hmq n r hr)), ?_, hold⟩
     have hN := ast_start_names hst hq hlq
-    exact (ast_pars_names (D := fun y => AvP bl G (q :: p') y ∨ y ∈ b.par) hlq
+    exact (ast_pars_names (D := fun y => Av (q :: p') y ∨ y ∈ b.par) hlq
       (fun r i y hr hy => Or.inl (hnq r i y hr hy)) b.par edges info loc0 jg.args hpa
       (aedge_mem hed hq hpbq' hjg hjgo) (fun r i y hr hy => by
         obtain ⟨i', hi', hy'⟩ := hN r i y hr hy
@@ -573,28 +607,39 @@ theorem tav_start {bl G : Map Blob} (hS : AliasSSAB bl) (hGs : TargetsSub bl G) 
 
 /-- **`TAv` at a place of a walked block** before every dead fill, along a
 path of `G` to it: the targets are available along the path, as parameters, or
-as destinations of the ops kept so far. -/
+as destinations of the ops kept so far.  The registers the block reads are in
+`E` (`hsrc`). -/
 theorem tav_pre {pick : List Nat → Nat} (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) {bl G : Map Blob}
-    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {nargs : Nat} {pre l : List Nat}
+    (hD : DInvS bl Br) (hGs : TargetsSub bl G) {Av : List Nat → Nat → Prop} {E : Nat → Prop}
+    (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y) {nargs : Nat} {pre l : List Nat}
     {o : Nat} {g : AGen Map} (ht : TopoOK bl (pre ++ o :: l)) (hI : SInv bl (pre ++ o :: l) pre g)
-    (hA : TInvA bl G pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q) {b : Blob}
+    (hA : TInvA Av bl G pre g) (hGq : ∀ q ∈ pre, HoonMap.get G q = HoonMap.get g.new q) {b : Blob}
     (hb : HoonMap.get bl o = some b) {p : List Nat} (hπG : BPath G (o :: p))
     {info : AInfo} {imms : AImms} {edges : List (Nat × List (Option Nat))} {loc0 : AInfo}
     (hst : (if g.rev o = [] then some (entryInfo nargs) else aliasStart g o (g.rev o)) = some info)
     (him : aliasStartImms g (g.rev o) = some imms) (hed : aliasEdges g o (g.rev o) = some edges)
     (hpa : aliasPars g b.par edges info = some loc0) {m : Nat} (hm : ∀ k r, k < m → ¬ DeadFill bl r o k)
-    {outa : List Pole} {sta : ABody}
+    (hsrc : ∀ k x, ReadAt b k x → E x) {outa : List Pole} {sta : ABody}
     (hba : aliasBody pick (b.body.take m) ⟨g.old, loc0, imms⟩ = some (outa, sta)) :
-    TAv sta (fun y => AvP bl G p y ∨ y ∈ b.par ∨ y ∈ outa.filterMap aliasDst)
-      (bodyDone (ClR bl) (b.body.take m) (DoneS bl pre p b)) := by
+    TAv sta (fun y => Av p y ∨ y ∈ b.par ∨ y ∈ outa.filterMap aliasDst)
+      (bodyDone (ClR bl) (b.body.take m) (fun d => DoneS bl pre p b d ∧ E d)) := by
   have hS : AliasSSAB bl := hD.2.1
   have hopre : o ∉ pre := fun h' => (List.nodup_append.mp ht.1).2.2 o h' o List.mem_cons_self rfl
   have hπ : BPath bl (o :: p) := bpath_sub hGs hπG
   have hR : Reach bl o := ssk_bpath_reach hπ o List.mem_cons_self
   have hab0 := awa_abinv_mono (sst_start hS ht hI hb hR hst him hed hpa) (fun _ h => h)
-    (fun x hx => sst_doneS ht hopre hπ hx)
-  have hBO := awi_bodyOK hS hD.1.1.2.1 hπ hb hm hopre (Done := DoneS bl pre p b) (awi_doneS_body hopre)
-  have hT0 := tav_start hS hGs ht hI hA hGq hb hπG hst him hed hpa
+    (Done' := fun d => DoneS bl pre p b d ∧ E d) (fun x hx => sst_doneS ht hopre hπ hx.1)
+  have hBO := bodyOK_restrict E _ _ _ (fun d => DoneS bl pre p b d ∧ E d)
+    (awi_bodyOK hS hD.1.1.2.1 hπ hb hm hopre (Done := DoneS bl pre p b) (awi_doneS_body hopre))
+    (fun op hop x hx => by
+      obtain ⟨k, hk⟩ := List.getElem?_of_mem hop
+      rw [List.getElem?_take] at hk
+      split at hk
+      · exact hsrc k x (Or.inl (by rw [List.head?_drop, hk]; exact asSrc_reads hx))
+      · cases hk)
+    (fun x hx hu => ⟨hx, hu⟩)
+  have hT0 := tav_start hS hGs hmono hund ht hI hA hGq hb hπG hst him hed hpa
   refine tav_mono (tav_body hpick _ _ _ _ _ outa sta hba hab0 hBO hT0) (fun y hy => ?_) (fun _ h => h)
   rcases hy with (hy | hy) | hy
   · exact Or.inl hy
@@ -642,12 +687,19 @@ theorem alias_allDefs (hT : TopoInvR bl topo rev) (h : aliasWalk pick nargs bl t
   · exact bdef_allDefs hb (List.mem_append_left _ hm)
   · exact bdef_allDefs hb (List.mem_append_right _ (abody_dsts hrb hm))
 
-/-- **One block of the walk keeps `TInvA`.** -/
+/-- **One block of the walk keeps `TInvA`**, when `Av` holds along a path of
+a register a block of the path defines (`hdef`) and the registers a kept block
+reads are in `E` (`hsrc`). -/
 theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DInvS bl Br) (hT : TopoInvR bl topo rev)
+    {Av : List Nat → Nat → Prop} {E : Nat → Prop} (hmono : ∀ p p' y, (∀ x ∈ p, x ∈ p') → Av p y → Av p' y)
+    (hund : ∀ p y, y ∉ allDefs bl → E y → Av p y)
+    (hdef : ∀ q p b y, HoonMap.get gF.new q = some b → y ∈ blockDefs b → Av (q :: p) y)
+    (hsrc : ∀ o b k x, Reach bl o → (∃ pre l g, topo = pre ++ o :: l ∧ aliasWalk pick nargs bl pre (aliasInit rev) =
+      some g ∧ ¬ (g.rev o = [] ∧ o ≠ 0)) → HoonMap.get bl o = some b → ReadAt b k x → E x)
     (h : aliasWalk pick nargs bl topo (aliasInit rev) = some gF) {pre l : List Nat} {o : Nat} {g g' : AGen Map}
     (hto : topo = pre ++ o :: l) (h1 : aliasWalk pick nargs bl pre (aliasInit rev) = some g)
-    (h2 : aliasBlock pick nargs bl g o = some g') (hA : TInvA bl gF.new pre g) :
-    TInvA bl gF.new (pre ++ [o]) g' := by
+    (h2 : aliasBlock pick nargs bl g o = some g') (hA : TInvA Av bl gF.new pre g) :
+    TInvA Av bl gF.new (pre ++ [o]) g' := by
   have hS : AliasSSAB bl := hD.2.1
   have ht : TopoOK bl (pre ++ o :: l) := hto ▸ hT.1.1
   have hI := sst_pre hpick hD hT hto h1
@@ -679,6 +731,10 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
     have := bpathG_some hT h hπ rfl
     rw [hGo, sst_drop_new h2 hd, hnew0] at this
     cases this
+  have lift : ∀ {p y} {nb : Blob}, HoonMap.get gF.new o = some nb →
+      (Av p y ∨ y ∈ nb.par ∨ y ∈ nb.body.filterMap aliasDst) → Av (o :: p) y := fun hGo' hy =>
+    hy.elim (hmono _ _ _ fun x hx => List.mem_cons_of_mem _ hx) fun hy =>
+      hdef o _ _ _ hGo' (hy.elim (List.mem_append_left _) (List.mem_append_right _))
   refine ⟨fun q pb j hq hpb hj hjn => ?_, fun q b j lq mq p hq hb hj hlq hmq hπ => ?_,
     fun d q b j p hq hb hj hdd hc hf hπ => ?_⟩
   · -- the edges of the walked blocks stay listed
@@ -712,16 +768,12 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
       have hnf : ∀ k r, k < b.body.length → ¬ DeadFill bl r q k := fun k r _ hdf => by
         obtain ⟨b3, hb3, ⟨u, hu⟩, -⟩ := hdf
         rw [hb] at hb3; cases hb3; rw [hu] at hj; simp [getJmps] at hj
-      have hT0 := tav_pre hpick hD hGs ht hI hA hGq hb hπ e1 e2 e4 e5 hnf (by rw [List.take_length]; exact e6)
+      have hT0 := tav_pre hpick hD hGs hmono hund ht hI hA hGq hb hπ e1 e2 e4 e5 hnf
+        (fun k x => hsrc q b k x (ssk_bpath_reach (bpath_sub hGs hπ) q List.mem_cons_self) ⟨pre, l, g, hto, h1, hd⟩ hb)
+        (by rw [List.take_length]; exact e6)
       have hGo' : HoonMap.get gF.new q = some { par := b.par, body := rb.1, fin := rf.1 } := by
         rw [hGo]; simp only [HoonMap.get_put, if_true]
-      have lift : ∀ y, (AvP bl gF.new p y ∨ y ∈ b.par ∨ y ∈ rb.1.filterMap aliasDst) → AvP bl gF.new (q :: p) y := by
-        intro y hy
-        rcases hy with hy | hy | hy
-        · exact AvP.mono (fun x hx => List.mem_cons_of_mem _ hx) hy
-        · exact Or.inr ⟨q, List.mem_cons_self, _, hGo', List.mem_append_left _ hy⟩
-        · exact Or.inr ⟨q, List.mem_cons_self, _, hGo', List.mem_append_right _ hy⟩
-      exact ⟨fun n r hr => lift r (hT0.imm n r hr), fun r i x hr hx => lift x (hT0.names r i x hr hx)⟩
+      exact ⟨fun n r hr => lift hGo' (hT0.imm n r hr), fun r i x hr hx => lift hGo' (hT0.names r i x hr hx)⟩
   · -- the `old` of the definitions of a walked jumping block
     have hπb : BPath bl (q :: p) := bpath_sub hGs hπ
     have hRq : Reach bl q := ssk_bpath_reach hπb q List.mem_cons_self
@@ -749,7 +801,7 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
       subst e8
       have hGo' : HoonMap.get gF.new q = some { par := b.par, body := rb.1, fin := rf.1 } := by
         rw [hGo]; simp only [HoonMap.get_put, if_true]
-      show AvP bl gF.new (q :: p) (rb.2.old d)
+      show Av (q :: p) (rb.2.old d)
       rcases List.mem_append.mp hdd with hm | hm
       · -- a parameter keeps its own name
         have hnd : d ∉ b.body.filterMap aliasDst := fun hm2 => by
@@ -762,16 +814,14 @@ theorem tav_step (hpick : ∀ l : List Nat, l ≠ [] → pick l ∈ l) (hD : DIn
         rw [awk_body_old b.body _ rb.1 rb.2 e6 d hnd]
         dsimp only
         rw [awi_self hS ht hI.oldw hc (awi_par_notDefW hS.1 hRq hb hm hopre)]
-        exact Or.inr ⟨q, List.mem_cons_self, _, hGo', List.mem_append_left _ hm⟩
+        exact hdef q p _ _ hGo' (List.mem_append_left _ hm)
       · have hnf : ∀ k r, k < b.body.length → ¬ DeadFill bl r q k := fun k r _ hdf => by
           obtain ⟨b3, hb3, ⟨u, hu⟩, -⟩ := hdf
           rw [hb] at hb3; cases hb3; rw [hu] at hj; simp [getJmps] at hj
-        have hT0 := tav_pre hpick hD hGs ht hI hA hGq hb hπ e1 e2 e4 e5 hnf (by rw [List.take_length]; exact e6)
+        have hT0 := tav_pre hpick hD hGs hmono hund ht hI hA hGq hb hπ e1 e2 e4 e5 hnf
+          (fun k x => hsrc q b k x hRq ⟨pre, l, g, hto, h1, hd⟩ hb) (by rw [List.take_length]; exact e6)
         rw [List.take_length] at hT0
-        rcases hT0.old d (awa_bodyDone_dst _ _ _ hm hc) with hy | hy | hy
-        · exact AvP.mono (fun x hx => List.mem_cons_of_mem _ hx) hy
-        · exact Or.inr ⟨q, List.mem_cons_self, _, hGo', List.mem_append_left _ hy⟩
-        · exact Or.inr ⟨q, List.mem_cons_self, _, hGo', List.mem_append_right _ hy⟩
+        exact lift hGo' (hT0.old d (awa_bodyDone_dst _ _ _ hm hc))
 end
 
 end Opt

@@ -90,32 +90,10 @@ theorem clean_sixTail {xc : NextL S} {lz : Lazy S} {g g' : Gen Map} {nex : NextL
 theorem sect_sure {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {c0 c1 : Map (Nat × List Nat)}
     {g g' : Gen Map} {lz : Lazy S} {yes nuh : Nat} (h : sect nex0 nex1 o0 o1 rb c0 c1 g = some ((lz, yes, nuh), g')) :
     lz.sure = Sure.bunt := by
-  unfold sect at h
-  split at h
-  · cases h
-  · obtain ⟨_, _, _, h⟩ := bind_some h
-    obtain ⟨_, _, _, h⟩ := bind_some h
-    obtain ⟨_, _, _, h⟩ := bind_some h
-    obtain ⟨_, _, _, h⟩ := bind_some h
-    obtain ⟨_, _, _, h⟩ := bind_some h
-    dsimp only at h
-    have tail : ∀ {x : Gen Map} {a b : Prop} [Decidable a] [Decidable b] {F : List (ForkE S)} {y n : Nat},
-        (if a then (fun _ => Option.none : CM Map (Lazy S × Nat × Nat)) else
-          if b then (fun _ => Option.none) else (pure (mk Sure.bunt F [], y, n) : CM Map (Lazy S × Nat × Nat))) x = some ((lz, yes, nuh), g') →
-        lz.sure = Sure.bunt := by
-      intro x a b _ _ F y n h
-      revert h; split
-      · intro h; cases h
-      split
-      · intro h; cases h
-      intro h
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-      rfl
-    split at h
-    · exact tail h
-    · obtain ⟨_, _, _, h⟩ := bind_some h
-      exact tail h
+  obtain ⟨_, _, -, ex, -⟩ := sect_specF h
+  simp only [Prod.mk.injEq] at ex
+  rw [ex.1]
+  rfl
 
 /-- The case `%6` for `%done` and `%pick` keeps clean needs. -/
 theorem clean_sixBody {c a b : Nomm} (hcp : c.pure = true)

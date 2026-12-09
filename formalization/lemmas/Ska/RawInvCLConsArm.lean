@@ -1,4 +1,4 @@
-import lemmas.Ska.CompLCMod
+import lemmas.Ska.CompLCModM
 import lemmas.Ska.RawInvCLTen
 
 /-!

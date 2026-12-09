@@ -10,7 +10,8 @@ theorem; this header and the tail are `tools/gen/sixr_head.lean`,
 
 * `SixDN`: `SixD` with the jump at no entry, which the n-ary top reads
   (`DoneOK.nent`); `six_doneGBN`: the text of `six_doneGB` with that clause
-  (the jump is the block of `+copy`, above every label of the result).  Its
+  (an instance of `six_doneQ`, which gives the clause: the jump is the block
+  of `+copy`, above every label of the result).  Its
   branches are hypotheses (`SixD`: `RunOKGB` under `%done` and a bound on the
   result's entries, from every state a compile has), so any run that meets
   `DoneE` is a branch (`sixD_of_doneE`).

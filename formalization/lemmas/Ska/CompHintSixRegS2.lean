@@ -334,12 +334,6 @@ theorem shapeH_s3body {env : CallEnv} (k4 F : Noun) {b : Bell} {bNed : NeedOrd} 
   obtain ⟨S2, E2, L2⟩ := shapeH_ten k4 h13 R (SC.drop.trans d0) ha h2
   exact ⟨SC.trans S2, E2, L2⟩
 
-/-- `+sound` of `%this` at `lazy-from-reg`. -/
-theorem isReg_sound {q : Nomm} (h : snd q NeedOrd.this = true) :
-    ∀ sur : Sure S, IsReg sur → HoonSet.small sur.lok = true ∧ snd q (needToOrd sur.ned) = true := by
-  rintro sur ⟨r, rfl⟩
-  exact ⟨small_empty, h⟩
-
 /-- **`ShapeH IsReg S2 4`**: `S2 = [spot [4 S3]]`,
 `S3 = [spot [7 [10 6 S4 [0 1]] [2 [0 1] [1 F] b]]]`, `S4 = [spot [0 13]]`:
 the bonds of `S2`, `S3`, the parked recipient of the `%10` and `S4`. -/

@@ -13,13 +13,13 @@ callee's need `sub-ned` at the continuation, `+copy`).
 
 * The arms with no call: those of `frameRun_plain` (`RawInvCLFrameRun.lean`,
   `RawInvCLFrameCons.lean`), over any model of the run, at `lcModM env false`
-  (`CompLCMod.lean`).
+  (`CompLCModM.lean`).
 * `kxf_df_calBlock`, `kxf_frame_calPath`, `kxf_frame_callB`: the frame of
   the direct call with `mono` `|` (the drop path and the `%cal` path).
 * **`frameRunF_plainD`**: every run of `runLCM env false` on `PlainD` has the
   frame, with no precondition.
-* `kxf_htl_calPath`, `kxf_htl_callB`: **`labRunF_plainD`**, `LabUniq` and
-  `Fresh` at run level (`labRunMb` of `RawInvCLRunLD.lean` at `mono` false).
+* **`labRunF_plainD`**: `LabUniq` and `Fresh` at run level (`labRunMb` at
+  `mono` false, with `kxf_htl_callB`, both in `RawInvCLLabRun.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -144,55 +144,6 @@ theorem frameRunF_plainD (env : CallEnv) :
   | Nomm.mean _ _ _ _ _, h, _ => h.elim
 
 /-! ## Labels and `Fresh` -/
-
-/-- **The call block with labels** (`callBlockL`, any memo key). -/
-theorem kxf_htl_calBlock (b : Bell) (key : Option Noun) (v : List Nat) (goal : CGoalL S) :
-    HT (GFL (Map := Map) goal) (callBlockL b key v goal : CM Map Nat) (fun cb g => Fresh g (jmp0 cb)) := by
-  have hk : ∀ g' : CGoalL S, HT (GFL (Map := Map) g') (do
-      let nex ← simpleNextL g'
-      let (out, pro) ← kerf nex
-      emit ⟨[], [callOp b key Option.none v pro], Termin.hop (jmp0 out)⟩ : CM Map Nat)
-      (fun cb g => Fresh g (jmp0 cb)) := fun g' => by
-    refine HT.bind' (ht_simpleNextL _) fun nex => HT.bind' (ht_kerf _) fun a => ?_
-    rcases a with ⟨out, pro⟩
-    exact HT.conseq (ht_emitJ rfl (js_hop fun g h => h) (stab_fresh _)) (fun _ h => h) (fun _ _ h => h.2)
-  rcases key with _ | k <;> cases goal
-  all_goals first
-    | exact HT.conseq (ht_emitJ (P := fun _ => True) rfl (js_nil rfl) stab_true) (fun _ _ => trivial)
-        (fun _ _ h => h.2)
-    | exact hk _
-
-/-- **The path of a direct call with labels** (`callPathL`, any memo key). -/
-theorem kxf_htl_calPath (L : LabSteps S Map) (env : CallEnv) {p q : Nomm}
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (b : Bell) (key : Option Noun) (bNed : NeedOrd)
-    (goal : CGoalL S) (region : List Nat) :
-    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callPathL env rp rq p q b key bNed goal region)
-      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
-  unfold callPathL
-  refine HT.weak (P := GFL (Map := Map) goal) ?_ (fun _ h => h.1)
-  refine HT.bind' (HT.quiet (kdl_qm_needOrd bNed) (stab_gfl goal)) fun subNed => ?_
-  refine HT.bind' (R := fun (cb : Nat) (g : Comp.Gen Map) => Fresh g (jmp0 cb))
-    (kxf_htl_calBlock b key _ goal) fun cb => ?_
-  exact HT.weak (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt)
-    (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 cb) region) fun g h => ⟨h, ll_ofSure _ _, ll_ofSure _ _⟩
-
-/-- **The direct call with `mono` `|` with labels.** -/
-theorem kxf_htl_callB (L : LabSteps S Map) (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    {rp rq : CGoalL S → List Nat → CM Map (NextL S)}
-    (b : Bell) (key : Option Noun) (hp : HRL (Map := Map) rp) (hq : HRL (Map := Map) rq) (goal : CGoalL S)
-    (region : List Nat) :
-    HT (fun g => GFL (Map := Map) goal g ∧ LG goal g) (callL env rp rq p q (some (b, key)) sup goal region : CM Map (NextL S))
-      (fun nex g => Fresh g nex.th ∧ LG nex.goal g) := by
-  constructor
-  intro g0 nex g' A hP h
-  by_cases hd : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
-  · obtain ⟨laz, th, rfl, hd⟩ := hd
-    simp only [callL, hd, if_true] at h
-    exact (htl_bin L env.cod (rq := kdlFol q rq) p hp (kdl_hrl_fol q hq) (ofSure Sure.bunt) (ofSure Sure.bunt) th
-      region).run g0 nex g' A ⟨hP.1, ll_ofSure _ _, ll_ofSure _ _⟩ h
-  · obtain ⟨bNed, -, h⟩ := callL_direct (fun laz th e => Bool.eq_false_iff.mpr fun h' => hd ⟨laz, th, e, h'⟩) h
-    exact (kxf_htl_calPath L env hp hq b key bNed goal region).run g0 nex g' A hP h
 
 /-- **`LabUniq` and `Fresh` at run level on `PlainD`** (`runLCM env false`,
 direct calls included). -/

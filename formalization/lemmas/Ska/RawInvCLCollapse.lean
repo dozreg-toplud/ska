@@ -12,9 +12,9 @@ exception set `D` for the definitions (`GStepD`, `WalkPD`,
 
 * `CSt a b`: `AddSt` and "every key of `cond` is below `re`" carried.
 * `srcStep`: the source `r` or `+proxy r oLaz` (a fresh key standing for `r`).
-* **`collapseGate_step`**: the gate is a `GStepD` with
-  `R g y := y = r ∨ ∃ t, cond y = (r, t)` and `D y := y = r ∨ g0.re ≤ y`.
-* **`collapseWalk_prep`**: the walk of `+collapse-lazy-atom` as `WalkPD`.
+* From the records of the walk of `+collapse-lazy-atom` (`CollapseSpec.lean`, track M39):
+  `defsOf_colOps` (what a call's ops define), `colOpsAt_reads` (they read first only a call's
+  source), **`colWalk_kill`** (they define the call's need but `r` and fresh registers).
 -/
 
 set_option linter.unusedSectionVars false
@@ -149,89 +149,58 @@ theorem srcStep {r o oLaz src : Nat} {g g' : Comp.Gen Map} (hd : g.drop = false)
       · rename_i e; omega
       · exact Nat.lt_succ_of_lt (hc k v hk)
 
-/-- **The gate of `+collapse-lazy-atom` only puts ops in front**: they read
-first `r` or a proxy of `r`, and define the entry's need but `r` and the
-registers made during the walk. -/
-theorem collapseGate_step {r o : Nat} {g0 : Comp.Gen Map} (hd : g0.drop = false) (hc0 : CondLt g0) (x : Nat)
-    (s : Sure S) (g g' : Comp.Gen Map) (h0 : CSt g0 g) (h : collapseGate r o x s g = some ((), g')) :
-    CSt g g' ∧ GStepD (RCol r) (fun y => y = r ∨ g0.re ≤ y) x s g g' := by
-  have hdg : g.drop = false := h0.1.2.1.trans hd
-  have hcg : CondLt g := h0.2 hc0
-  have hg0 : g0.re ≤ g.re := h0.1.2.2.2.1
-  unfold collapseGate at h
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
-  have L := sureRequireLook_spec h1
-  obtain ⟨k, rfl⟩ := L.gen
-  have S1 : CSt g ({ g with re := k } : Comp.Gen Map) :=
-    ⟨⟨rfl, rfl, rfl, L.le, fun _ _ h => h, fun _ _ h => Or.inl h⟩, fun hc k' v hk => Nat.lt_of_lt_of_le (hc k' v hk) L.le⟩
-  have hkeep : ∀ y, NMem s.ned y → NMem ned y := fun y hy => sureRequireLook_keeps h1 hy
-  have hdk : ({ g with re := k } : Comp.Gen Map).drop = false := hdg
-  have hck : CondLt ({ g with re := k } : Comp.Gen Map) := S1.2 hcg
-  have hgk : g.re ≤ k := L.le
-  -- the ops after the source, from the state after it
-  have tail : ∀ (src : Nat) (A : List Pole) (g2 : Comp.Gen Map), CSt ({ g with re := k } : Comp.Gen Map) g2 →
-      g2.blocks = g.blocks → RCol r g2 src → addOps x A g2 = some ((), g') →
-      CSt g g' ∧ Prep (fun k => if k = x then A else []) g.blocks g'.blocks ∧ ∀ y, RCol r g2 y → RCol r g' y := by
-    intro src A g2 S2 hb2 _ h4
-    obtain ⟨A3, c3, P3⟩ := addOps_step (S2.1.2.1.trans hdk) h4
-    refine ⟨S1.trans (S2.trans ⟨A3, fun hc k' v hk => ?_⟩), hb2 ▸ P3, fun y hy => rCol_mono ⟨A3, fun hc k' v hk => ?_⟩ hy⟩
-    · rw [c3] at hk; exact Nat.lt_of_lt_of_le (hc k' v hk) A3.2.2.2.1
-    · rw [c3] at hk; exact Nat.lt_of_lt_of_le (hc k' v hk) A3.2.2.2.1
-  have crashC : ∀ ned' : Need, (∀ y, NMem s.ned y → NMem ned' y) →
-      (do let src ← (if x = o then pure r else proxy r x : CM Map Nat); crashNeed x (Sum.inr src) ned' : CM Map Unit)
-        ({ g with re := k } : Comp.Gen Map) = some ((), g') →
-      CSt g g' ∧ GStepD (RCol r) (fun y => y = r ∨ g0.re ≤ y) x s g g' := by
-    intro ned' hkeep' h2
-    obtain ⟨src, g2, h3, h4⟩ := bind_some h2
-    obtain ⟨S2, R2, F2, B2⟩ := srcStep hdk hck h3
-    simp only [crashNeed] at h4
-    obtain ⟨St, Pr, Rm⟩ := tail src _ g2 S2 B2 R2 h4
-    refine ⟨St, _, Pr, fun y hy => ?_, fun y hy => ?_⟩
-    · have hf := (mem_flatten ned' y).mpr (hkeep' y hy)
-      by_cases e : y = src
-      · subst e
-        rcases F2 with F2 | F2
-        · exact Or.inl (Or.inl F2)
-        · exact Or.inl (Or.inr (Nat.le_trans hg0 (Nat.le_trans hgk F2)))
-      · refine Or.inr ?_
-        simp only [defsOf_cons, aliasDst, Option.toList_none, List.nil_append, defsOf_fill]
-        exact List.mem_filter.mpr ⟨hf, by simp [e]⟩
-    · rcases hy with hy | ⟨-, hy⟩
-      · rw [reads_cel] at hy; subst hy; exact Rm _ R2
-      · exact (opsRF_fill _ hy).elim
-  cases ned with
-  | none =>
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, true_and] at h2
-    subst h2
-    exact ⟨S1, [], prep_same, fun y hy => (hkeep y hy).elim, fun y hy => hy.elim⟩
-  | this r' =>
-    dsimp only at h2
-    split at h2
-    · rename_i e
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq, true_and] at h2
-      subst h2
-      refine ⟨S1, [], prep_same, fun y hy => Or.inl (Or.inl ?_), fun y hy => hy.elim⟩
-      have e' : y = r' := hkeep y hy
-      exact e'.trans e.symm
-    · obtain ⟨src, g2, h3, h4⟩ := bind_some h2
-      obtain ⟨S2, R2, -, B2⟩ := srcStep hdk hck h3
-      obtain ⟨St, Pr, Rm⟩ := tail src _ g2 S2 B2 R2 h4
-      refine ⟨St, [Pole.mov src r'], Pr, fun y hy => Or.inr ?_, fun y hy => ?_⟩
-      · have e : y = r' := hkeep y hy
-        subst e; simp [defsOf, aliasDst]
-      · rcases hy with hy | ⟨-, hy⟩
-        · rw [reads_mov] at hy; subst hy; exact Rm _ R2
-        · exact hy.elim
-  | pair p q => exact crashC _ hkeep h2
-  | both r0 p q => exact crashC _ hkeep h2
+/-- What the ops of one call of the gate define (`CollapseSpec.lean`): registers of the need, the
+source only by a `%mov`. -/
+theorem defsOf_colOps {r src y : Nat} {ned : Need} :
+    y ∈ defsOf (colOps r src ned) ↔ colPut r ned = true ∧ NMem ned y ∧ (y = src → ned = Need.this y) := by
+  unfold colOps
+  split
+  · rename_i hp
+    cases ned with
+    | none => simp [colPut] at hp
+    | this r' => simp [defsOf, aliasDst, hp, NMem]; exact fun e _ => e.symm
+    | pair p q =>
+      simp only [defsOf_cons, aliasDst, Option.toList_none, List.nil_append, defsOf_fill, List.mem_filter,
+        mem_flatten, bne_iff_ne, ne_eq, hp, true_and]
+      exact ⟨fun h => ⟨h.1, fun e => absurd e h.2⟩, fun h => ⟨h.1, fun e => nomatch h.2 e⟩⟩
+    | both x p q =>
+      simp only [defsOf_cons, aliasDst, Option.toList_none, List.nil_append, defsOf_fill, List.mem_filter,
+        mem_flatten, bne_iff_ne, ne_eq, hp, true_and]
+      exact ⟨fun h => ⟨h.1, fun e => absurd e h.2⟩, fun h => ⟨h.1, fun e => nomatch h.2 e⟩⟩
+  · simp [defsOf, *]
 
-/-- **The walk of `+collapse-lazy-atom`** as a walk that only puts ops in
-front, under any `cond` whose keys are below `re`. -/
-theorem collapseWalk_prep {r o : Nat} {l : Lazy S} {g0 g1 : Comp.Gen Map} (hd : g0.drop = false)
-    (hc0 : CondLt g0) (h : walkLazy (collapseGate r o) o l g0 = some ((), g1)) :
-    CSt g0 g1 ∧ WalkPD (RCol r) (fun y => y = r ∨ g0.re ≤ y) ((o, l) :: entries l) g0 g1 :=
-  walkLazy_prepD (R := RCol r) (D := fun y => y = r ∨ g0.re ≤ y) CSt.refl (fun _ _ _ h1 h2 => h1.trans h2) (fun _ _ _ h hy => rCol_mono h hy)
-    (fun x s g g' h0 h => collapseGate_step hd hc0 x s g g' h0 h) h
+/-- The ops of the walk of the gate read first only the source of a call that puts ops. -/
+theorem colOpsAt_reads {r k y : Nat} {vs : List (ColV S)} (h : OpsRF (colOpsAt r k vs) y) :
+    ∃ v ∈ vs, colPut r v.ned = true ∧ y = v.src := by
+  obtain ⟨op, hop, hy⟩ := opsRF_mem h
+  obtain ⟨v, hv, -, hp⟩ := colOpsAt_mem hop
+  refine ⟨v, hv, ?_⟩
+  unfold colOps at hp
+  split at hp
+  · refine ⟨‹_›, ?_⟩
+    split at hp
+    · rw [List.mem_singleton] at hp; subst hp; exact reads_mov.mp hy
+    · rcases List.mem_cons.mp hp with rfl | hp
+      · exact reads_cel.mp hy
+      · obtain ⟨z, -, rfl⟩ := List.mem_map.mp hp; simp [aliasReads, aliasDst, Opt.poleRegs] at hy
+  · exact absurd hp List.not_mem_nil
+
+/-- **The ops of the walk of `+collapse-lazy-atom` at a call's block define the call's need** but
+`r` and the registers from the walk's start on (from its records, `CollapseSpec.lean`). -/
+theorem colWalk_kill {r there : Nat} {g g' : Comp.Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs)
+    {v : ColV S} (hv : v ∈ vs) {y : Nat} (hy : NMem v.s.ned y) :
+    (y = r ∨ g.re ≤ y) ∨ y ∈ defsOf (colOpsAt r v.o vs) := by
+  have hy' := ((W.vis v hv).sureOK ({ g with re := v.lo } : Comp.Gen Map) rfl).old y hy
+  cases hp : colPut r v.ned
+  · rcases colPut_false hp with e | e <;> rw [e] at hy'
+    · exact hy'.elim
+    · exact Or.inl (Or.inl hy')
+  by_cases ys : y = v.src
+  · rcases W.src hv hp with e | ⟨e, -⟩
+    · exact Or.inl (Or.inl (ys.trans e))
+    · exact Or.inl (Or.inr (ys ▸ e))
+  · obtain ⟨op, hop, ed⟩ := mem_defsOf.mp (defsOf_colOps.mpr ⟨hp, hy', fun e => absurd e ys⟩)
+    exact Or.inr (mem_defsOf.mpr ⟨op, colOpsAt_of_mem hv hop, ed⟩)
 
 /-! ## Liveness through such a walk -/
 

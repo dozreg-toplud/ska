@@ -4,7 +4,7 @@ import lemmas.Ska.CompLBDone
 /-!
 # The top of `RunOKGen`: `+kern` per label, and the contract under `%done`
 
-README Gaps 12.39, item 5.  `finishTop_genB` reads `nodup` only for the
+README Gaps 12.39, item 5.  `finishTop_genQ` reads `nodup` only for the
 list of entries `+kerf` fills (`kern_spec`).  With repeated labels `+kern`
 puts the fill of each entry at its label in front of the block, so the spec
 is stated per label (`WalkOKL`: at every label the ops in front are the
@@ -454,7 +454,7 @@ structure TopSG (g1 : Gen Map) (nex : NextL S) : Prop where
   ncond : ∀ r, NMem nex.laz.sure.ned r → HoonMap.get g1.cond r = Option.none
   econd : ∀ e ∈ entries nex.laz, ∀ r, NMem e.2.sure.ned r → HoonMap.get g1.cond r = Option.none
 
-/-- **`finishTop_genB` per label**: the program `+kerf` and `+to-straight`
+/-- **`finishTop_genQ` per label**: the program `+kerf` and `+to-straight`
 make agrees with the run's blocks in the form `AgreeG` (the fill of the
 conjunction of the needs at each label, at every state and trace), with no
 `Nodup` of the result's labels. -/

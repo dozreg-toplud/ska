@@ -192,34 +192,8 @@ theorem copyAll_lab {Q : Nat → Prop} : ∀ (bys : List (Lazy S)) (nex : NextL 
 theorem sect_out [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cb cw : Map (Nat × List Nat)}
     {g g' : Comp.Gen Map} {x : Lazy S × Nat × Nat}
     (e : (sect nex0 nex1 o0 o1 rb cb cw : CM Map (Lazy S × Nat × Nat)) g = some (x, g')) :
-    x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) := by
-  unfold sect at e
-  split at e
-  · cases e
-  obtain ⟨a0, g1, e1, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := emit_lab e1
-  obtain ⟨a1, g2, e2, e⟩ := bind_some e
-  obtain ⟨rfl, rfl⟩ := emit_lab e2
-  obtain ⟨u, g3, -, e⟩ := bind_some e
-  obtain ⟨u, g4, -, e⟩ := bind_some e
-  obtain ⟨gg, g5, -, e⟩ := bind_some e
-  have fin : ∀ g6 : Comp.Gen Map, ((if nex0.th.args ≠ [] then fun _ => Option.none else
-      if nex1.th.args ≠ [] then fun _ => Option.none else
-      pure (mk Sure.bunt [((g.bo, nex0.laz), ((g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo, nex1.laz))] [], g.bo,
-        (g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo)) : CM Map (Lazy S × Nat × Nat)) g6 = some (x, g') →
-      x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) := fun g6 e => by
-    split at e
-    · cases e
-    split at e
-    · cases e
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, -⟩ := e
-    rfl
-  dsimp only at e
-  split at e
-  · exact fin _ e
-  · obtain ⟨u, g6, -, e⟩ := bind_some e
-    exact fin _ e
+    x = (mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [], g.bo, g.bo + 1) :=
+  (sect_specF e).choose_spec.choose_spec.2.1
 
 /-- **`+forl` puts three blocks at fresh labels**: the labels below `bo`, every old block kept. -/
 theorem forl_bf {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (L : LabLt g)

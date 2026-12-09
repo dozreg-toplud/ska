@@ -294,48 +294,14 @@ theorem SameBlocks.trans {g0 g1 g2 : Gen Map} (a : SameBlocks g0 g1) (b : SameBl
     b.2.2.2.2.1.trans a.2.2.2.2.1, b.2.2.2.2.2.1.trans a.2.2.2.2.2.1,
     fun k => (b.2.2.2.2.2.2 k).trans (a.2.2.2.2.2.2 k)⟩
 
-theorem lensHop_self {b : Blob} {t : Jmp} (h : b.fin = Termin.hop t) : lensHop t.args b = some b := by
-  rcases b with ⟨p, bd, f⟩
-  simp only at h; subst h; simp [lensHop]
-
-theorem jabBlock_same {o : Nat} {f : Blob → Option Blob} {g g' : Gen Map}
-    (hf : ∀ b, HoonMap.get g.blocks o = some b → f b = some b) (h : jabBlock o f g = some ((), g')) :
-    SameBlocks g g' := by
-  unfold jabBlock at h
-  obtain ⟨b, hb, h⟩ := Option.bind_eq_some_iff.mp h
-  rw [hf b hb] at h
-  simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨_, rfl⟩ := h
-  refine ⟨rfl, rfl, rfl, rfl, rfl, rfl, fun k => ?_⟩
-  by_cases e : k = o
-  · subst e; simp [HoonMap.get_put, hb]
-  · simp [HoonMap.get_put, e]
-
 /-- **The threading of `+sect` puts every block back** when the branches
-made no proxy. -/
+made no proxy (track M26: from `+sect`'s spec, `SectThr.nil`). -/
 theorem sectThread_same {rid o0 o1 : Nat} {cnd : Map (Nat × List Nat)} {g g' : Gen Map} {u : Unit}
     (hc : g.cond = cnd) (h : sectThread rid o0 o1 cnd cnd g = some (u, g')) : SameBlocks g g' := by
   subst hc
-  unfold sectThread at h
-  simp only [keys_difM_self, List.foldlM_nil] at h
-  obtain ⟨b0, hb0, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨b1, hb1, h⟩ := Option.bind_eq_some_iff.mp h
-  split at h
-  · rename_i t0 t1 e0 e1
-    split at h
-    · cases h
-    · obtain ⟨bt, hbt, h⟩ := Option.bind_eq_some_iff.mp h
-      simp only [bind_apply, pure_apply, Option.bind_some] at h
-      obtain ⟨⟨_, gA⟩, hA, h⟩ := Option.bind_eq_some_iff.mp h
-      obtain ⟨⟨_, gB⟩, hB, hC⟩ := Option.bind_eq_some_iff.mp h
-      have kA := jabBlock_same (fun b hb => by rw [hbt] at hb; cases hb; rfl) hA
-      have kB := jabBlock_same (fun b hb => by
-        rw [kA.2.2.2.2.2.2, hb0] at hb; cases hb; exact lensHop_self e0) hB
-      have kC := jabBlock_same (fun b hb => by
-        rw [kB.2.2.2.2.2.2, kA.2.2.2.2.2.2, hb1] at hb; cases hb; exact lensHop_self e1) hC
-      cases u
-      exact kA.trans (kB.trans kC)
-  · cases h
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec h
+  obtain ⟨-, r, c, B⟩ := d.nil fun _ _ _ => not_sectSel_self
+  exact ⟨r, d.bo, d.id, d.drop, d.tags, c, B⟩
 
 end Comp
 end SkaModel

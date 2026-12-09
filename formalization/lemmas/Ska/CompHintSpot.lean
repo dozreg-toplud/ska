@@ -6,7 +6,7 @@ import lemmas.Ska.CompHintFrame
 * `copyL_noBond`: `+copy` of two lazies with no fork and no bond has none.
 * `noBondH_n2_none`: **`NoBondH` of the indirect call** `[2 p q]`, the
   subject `p` not hinted (else `+past` parks the formula's need in a bond).
-* `runOKGBT_sevenL`: the text of `runOKGB_sevenL` (`CompLBDone.lean`) for
+* `runOKGBT_sevenL`: `runOKGBQ_sevenL` (`CompLBDone.lean`) for
   `RunOKGBT` (`q`'s run handed the agreement at every trace; `p`'s
   `RunOKLB` at the entry trace).
 -/
@@ -43,189 +43,15 @@ theorem copyL_noBond {first : NextL S} {second : Lazy S} {g g' : Gen Map} {nex :
 
 /-! ## `[7 p q]` for `RunOKGBT` -/
 
-/-- **`[7 p q]` with the agreement at every trace** (the text of
-`runOKGB_sevenL` for `RunOKGBT`): `p` reads no goal register (`x = false`). -/
+/-- **`[7 p q]` with the agreement at every trace** (`runOKGBQ_sevenL`
+for `RunOKGBT`): `p` reads no goal register (`x = false`). -/
 theorem runOKGBT_sevenL {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb fc : Noun} (M : MinkC7 lib P f fb fc)
     {goal : CGoal S} {Qp : Wit} {g0 g1 g2 : Gen Map} {nx nex : NextL S}
     (Rq : RunOKGBT (Map := Map) lib N (Img lib P fb) fc goal g0 g1 nx)
     (Rp : RunOKLB (Map := Map) lib N P fb nx.laz nx.th Qp false g1 g2 nex)
     (hg : ∀ r, GMem goal r → r < g0.re) :
-    RunOKGBT lib N P f goal g0 g2 nex := by
-  have q1 := Rq.ext.1
-  have q2 := Rq.ext.2.1
-  have p1 := Rp.re
-  have p2 := Rp.bo
-  have qhi := Rq.hi
-  have qlab : ∀ o, o ∈ (entries nx.laz).map Prod.fst → g0.bo ≤ o ∧ o < g1.bo := fun o ho => by
-    obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
-    have := (Rq.labs e he).2.1
-    exact ⟨(Rq.labs e he).1, by omega⟩
-  have plab : ∀ o, o ∈ (entries nex.laz).map Prod.fst → o ∈ (entries nx.laz).map Prod.fst ∨ g1.bo ≤ o :=
-    fun o ho => by
-      obtain ⟨e, he, rfl⟩ := List.mem_map.mp ho
-      rcases (Rp.labs e he).1 with h | h
-      · exact Or.inl h
-      · exact Or.inr h.1
-  have nxL : ∀ r, NMem nx.laz.sure.ned r → r < g1.re := fun r hr => by
-    rcases Rq.regs r hr with h | h
-    · have := hg r h; omega
-    · exact h.2
-  have hdp : ∀ s v d w r, Qp s v d w → NMem d r → g1.re ≤ r ∧ r < g2.re := Rp.dreg
-  -- the shared part of the two `sem` clauses
-  have core : ∀ (cf : Map (Nat × List Nat)), (∀ k, k < g2.re → HoonMap.get cf k = HoonMap.get g2.cond k) →
-      ∀ (c : Straight Map) (ned : Need) (σ : Type) (Inv : σ → Prop) (ν : σ → Needs) (O : Oracle σ) (gul : Noun)
-        (st : σ) (t tm : Trace) (s0 s : Noun),
-      (∀ (st' : σ) (t' : Trace), AgreeUB lib O c gul st' t' cf ned g0 g2 nex.laz s0 s) → (∀ x, NMem ned x → g2.re ≤ x) →
-      ∀ regs, HoldsN ned regs s0 →
-      (∀ st' : σ, AgreeLB lib O c gul st' t cf ned g1 g2 nex.laz s0 s) ∧
-      ∀ (u : Noun) (st' : σ) (R1 : Map (Option Noun)) (dp : Need) (wp : Noun), Qp s u dp wp → Inv st' →
-        ν st ≤ ν st' → FitsS nx.laz.sure u → HoldsN nx.laz.sure.ned R1 u → HoldsN dp R1 wp →
-        (∀ x, ((x < g1.re ∨ NMem ned x) ∧ ¬ NMem nx.laz.sure.ned x) →
-          SkaModel.read x R1 = SkaModel.read x regs) →
-        (∀ (st'' : σ) (t'' : Trace), AgreeUB lib O c gul st'' t'' cf (Need.pair ned dp) g0 g1 nx.laz (C s0 wp) u) ∧
-        (∀ x, NMem (Need.pair ned dp) x → g1.re ≤ x) ∧ HoldsS nx.laz.sure R1 u ∧
-        HoldsN (Need.pair ned dp) R1 (C s0 wp) ∧
-        ∀ r, GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem (Need.pair ned dp) x) ∧ ¬ GMem goal x)
-            st' R1 t tm nx.th goal r →
-          goJ lib O c gul st regs t nex.th = goJ lib O c gul st' R1 t nx.th →
-          GoalSemCM lib O c gul Inv ν (fun x => (x < g0.re ∨ NMem ned x) ∧ ¬ GMem goal x) st regs t tm
-            nex.th goal r := by
-    intro cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    refine ⟨fun st' => ⟨fun o l u hnl => (ag st' t).1 o (by omega) u hnl, fun e he _ => (ag st' t).2 e he⟩,
-      fun u st' R1 dp wp hqp hI' hν fit h1 hD1 k1 => ?_⟩
-    have hn1 : HoldsN ned R1 s0 := HoldsN.agree ned (fun x hx => k1 x ⟨Or.inr hx, fun hm => by
-      have := nxL x hm; have := hned x hx; omega⟩) hn
-    refine ⟨fun st'' t'' => ⟨fun o l u' hnl => ?_, fun e he => ?_⟩,
-      fun r hr => hr.elim (fun h => by have := hned r h; omega) (fun h => (hdp s u dp wp r hqp h).1),
-      ⟨h1, fit.2⟩, ⟨hn1, hD1⟩, fun r G e1 => ?_⟩
-    · have hn2 : o ∉ (entries nex.laz).map Prod.fst := fun hm => by
-        rcases plab o hm with h | h
-        · exact hnl h
-        · omega
-      rw [(ag st'' t'').1 o l (by omega) hn2, Rp.keep o u' hnl]
-    · obtain ⟨hge, _, Bq, th', hb1⟩ := Rq.labs e he
-      have hlt : e.1 < g1.bo := by have := (Rq.labs e he).2.1; omega
-      obtain ⟨Fp, hFp, Sp'⟩ := Rp.front e he
-      have hb2 := hFp Bq (Termin.hop th') hb1
-      rcases Sp' cf hcf with ⟨L', hL', FP⟩ | ⟨hn2, FP⟩
-      · obtain ⟨A0, B2, th'', hb3, hc3, hf3⟩ := (ag st'' t'').2 (e.1, L') hL'
-        rw [hb2] at hb3
-        simp only [Option.some.injEq, Blob.mk.injEq, Termin.hop.injEq, true_and] at hb3
-        obtain ⟨rfl, rfl⟩ := hb3
-        refine ⟨A0 ++ Fp.map (renPole (unproxy cf)), Bq, th', hb1, by rw [hc3]; simp, ?_⟩
-        exact ((FP lib σ O c gul st'' t'' ned A0 s0 s u dp wp hned hqp hf3).conv (N1 := Need.pair ned dp)
-          (x1 := C s0 wp) (fun R hR => ⟨hR, trivial⟩) (fun z hz => Or.inl (Or.inl hz))).mono (Nat.le_refl _)
-      · refine ⟨[] ++ Fp.map (renPole (unproxy cf)), Bq, th', hb1, ?_, ?_⟩
-        · rw [(ag st'' t'').1 e.1 hge (by omega) hn2, hb2]
-          simp [unproxyBlob, renBlob, renFin]
-        · exact (FP lib σ O c gul st'' t'' ned [] s0 s u dp wp hned hqp fillSem_bunt_nil).conv
-            (N1 := Need.pair ned dp) (x1 := C s0 wp) (fun R hR => ⟨hR, trivial⟩) (fun z hz => Or.inl (Or.inl hz))
-    · refine goalSemCM_step hν (fun x hx => k1 x ⟨hx.1.elim (fun h => Or.inl (by omega)) Or.inr, fun hm => ?_⟩) e1
-        goal r (goalSemCM_monoK (fun x hx => ⟨hx.1.elim Or.inl (fun h => Or.inr (Or.inl h)), hx.2⟩) goal r G)
-      rcases Rq.regs x hm with h | h
-      · exact hx.2 h
-      · rcases hx.1 with h' | h'
-        · omega
-        · have := hned x h'; omega
-  refine ⟨⟨by omega, by omega, Rp.drop.trans Rq.ext.2.2.1, fun o ho => ?_⟩, Rq.grow.trans Rp.grow,
-    Rq.cfr.trans Rp.cfr, Rp.lo, Rp.hi, ?_, fun r hr => ?_, Rp.dist, fun e he => ⟨(Rp.eregs e he).1, fun r hr => ?_⟩,
-    fun e he => ?_, Rp.nodup, fun s hs hf => ?_, Rp.ncond, Rp.econd, ?_, ?_⟩
-  · -- ext
-    have hn' : o ∉ (entries nx.laz).map Prod.fst := fun hm => by have := (qlab o hm).1; omega
-    exact (Rp.keep o (by omega) hn').trans (Rq.ext.2.2.2 o ho)
-  · -- ent
-    rcases Rp.ent with f | e
-    · exact Or.inl f
-    · have e' : nex.th = nx.th := e
-      rw [e']
-      rcases Rq.ent with f | e2
-      · exact Or.inl (f.growU Rq.hi Rp.grow)
-      · exact Or.inr e2
-  · -- regs
-    rcases Rp.regs r hr with h | h
-    · rcases Rq.regs r h with h' | h'
-      · exact Or.inl h'
-      · exact Or.inr ⟨h'.1, by omega⟩
-    · exact Or.inr ⟨by omega, h.2⟩
-  · -- eregs
-    rcases (Rp.eregs e he).2 r hr with ⟨e0, he0, h0⟩ | h | h
-    · have := (Rq.eregs e0 he0).2 r h0
-      exact ⟨this.1, by omega⟩
-    · rcases Rq.regs r h with h' | h'
-      · exact ⟨Or.inl h', by have := nxL r h; omega⟩
-      · exact ⟨Or.inr h'.1, by omega⟩
-    · exact ⟨Or.inr (by omega), h.2⟩
-  · -- labs
-    obtain ⟨h, blk⟩ := Rp.labs e he
-    refine ⟨?_, ?_, blk⟩
-    · rcases h with h | h
-      · exact (qlab e.1 h).1
-      · omega
-    · rcases h with h | h
-      · obtain ⟨e0, he0, e1⟩ := List.mem_map.mp h
-        have := (Rq.labs e0 he0).2.1
-        rw [← e1]; omega
-      · exact h.2
-  · -- nec
-    obtain ⟨N1, N2⟩ := Rp.nec s hs hf
-    refine ⟨fun gul n tm r hm => ?_, fun gul tm => ?_⟩
-    · obtain ⟨n1, _, rb, hb, h | ⟨u, rfl, n2, _, hc⟩⟩ := M.fwd hs hm
-      · obtain ⟨hn, hr⟩ := h
-        rw [hr]
-        rcases N1 gul n1 tm rb hb with e | ⟨q, e, _⟩
-        · exact Or.inl e
-        · exact absurd e (hn q)
-      · rcases N1 gul n1 tm _ hb with e | ⟨q, e, hq⟩
-        · cases e
-        · cases e
-          exact (Rq.nec u (img_of hs hb) hq).1 gul n2 tm r hc
-    · obtain ⟨rb, hb, hbad⟩ := N2 gul tm
-      rcases hbad with e | ⟨u, rfl, hq⟩
-      · subst e
-        exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e), Or.inl rfl⟩
-      · obtain ⟨r, hr, hbr⟩ := (Rq.nec u ⟨s, gul, hs, mink_nil_of_mink_zero hb⟩ hq).2 gul tm
-        exact ⟨r, (M.bwd hs hb).2 u r rfl hr, hbr⟩
-  · -- forward
-    intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk' =>
-      (hcf k (by omega)).trans (Rp.cfr.get_lt hk')
-    obtain ⟨agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    obtain ⟨n1, h1n, rb, hb, hr⟩ := M.fwd hs hm
-    have Gp := Rp.sem cf hcf c ned σ Inv ν O n1 gul hN hS (oracleFwd_le hF h1n) st t tm s0 s rb hI htr hs hb agP
-      hned regs hh hn
-    rcases hr with ⟨hnz, hr⟩ | ⟨u, rfl, n2, h2n, hc⟩
-    · rw [hr]
-      exact goalSemCM_ret goal _ hnz (returnsC_of_goalSemCMD hnz Gp)
-    by_cases fit : FitsS nx.laz.sure u
-    · obtain ⟨st', R1, dp, wp, hI', hν, hqp, h1, hD1, k1, e1⟩ := Gp.1 fit
-      obtain ⟨agQ, hnQ, hsQ, hnQ', fin⟩ := K u st' R1 dp wp hqp hI' hν fit h1 hD1 k1
-      exact fin r (Rq.sem cf hcf1 c (Need.pair ned dp) σ Inv ν O n2 gul hN hS (oracleFwd_le hF h2n)
-        st' t tm (C s0 wp) u r hI' (frames_mono hν htr) (img_of hs hb) hc agQ hnQ R1 hsQ hnQ') e1
-    · exact goalSemCM_of_badC ((Rq.nec u (img_of hs hb) fit).1 gul n2 tm r hc) (Gp.2 fit)
-  · -- backward
-    intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    have hcf1 : ∀ k, k < g1.re → HoonMap.get cf k = HoonMap.get g1.cond k := fun k hk' =>
-      (hcf k (by omega)).trans (Rp.cfr.get_lt hk')
-    obtain ⟨agP, K⟩ := core cf hcf c ned σ Inv ν O gul st t tm s0 s ag hned regs hn
-    obtain ⟨rb, hb, Gp⟩ := Rp.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs agP hned regs hh hn
-      res hres
-    cases rb with
-    | one q =>
-      exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e),
-        goalSemCM_ret goal _ (fun _ e => by cases e) (returnsC_of_goalSemCMD (fun _ e => by cases e) Gp)⟩
-    | two t' =>
-      exact ⟨_, (M.bwd hs hb).1 (fun _ e => by cases e),
-        goalSemCM_ret goal _ (fun _ e => by cases e) (returnsC_of_goalSemCMD (fun _ e => by cases e) Gp)⟩
-    | zero u =>
-      have hu : Img lib P fb u := ⟨s, gul, hs, mink_nil_of_mink_zero hb⟩
-      by_cases fit : FitsS nx.laz.sure u
-      · obtain ⟨st', R1, dp, wp, hI', hν, hqp, h1, hD1, k1, e1⟩ := Gp.1 fit
-        obtain ⟨agQ, hnQ, hsQ, hnQ', fin⟩ := K u st' R1 dp wp hqp hI' hν fit h1 hD1 k1
-        obtain ⟨r, hr, Gq⟩ := Rq.semB cf hcf1 c (Need.pair ned dp) σ Inv ν O gul hN hS hB st' t tm (C s0 wp) u hI'
-          (frames_mono hν htr) hu agQ hnQ R1 hsQ hnQ' res (by rw [← e1]; exact hres)
-        exact ⟨r, (M.bwd hs hb).2 u r rfl hr, fin r Gq e1⟩
-      · obtain ⟨r, hr, hbad⟩ := (Rq.nec u hu fit).2 gul tm
-        exact ⟨r, (M.bwd hs hb).2 u r rfl hr, goalSemCM_of_badC hbad (Gp.2 fit)⟩
+    RunOKGBT lib N P f goal g0 g2 nex :=
+  runOKGBQ_sevenL M Rq Rp fun r h => by have := hg r h; have := Rq.ext.1; omega
 
 /-! ## `DoneOK` with the agreement at every trace -/
 
@@ -552,13 +378,11 @@ theorem doneAllT_n11dKept {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → 
     DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 11) (C (A tag) fh) fq) (Nomm.n11d tag h q body) :=
   fun b0 d0 hu hcl hcb hr => n11dKept_doneOK Hq hcq hnq hsnd Hh hch hnh hs hst body b0 d0 hu hcl hcb hr
 
-/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`** (the `%7` case of
-`callTreeHU_done`, `runOKGBT_sevenL`): `p` a member of `CallTreeHU`,
-`q` anything whose run under `%done` gives `DoneOKT` (a kept spot,
-another sequence). -/
-theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`**, for any `MinkC7` (`doneAllT_seven` at `[7 b c]`). -/
+theorem doneAllT_sevenM (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f b c : Noun} {p q : Nomm}
+    (M : MinkC7 lib P f b c)
     (hp : CallTreeHU lib env N P true b p) (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q) :
-    DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 7) b c) (Nomm.n7 p q) := by
+    DoneAllT (S := S) (Map := Map) lib N env snd P f (Nomm.n7 p q) := by
   intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
   rw [runLCH_n7] at hr
   obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
@@ -579,8 +403,17 @@ theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
     (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
     (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
     D.flat D.clean D.eclean h2
-  exact ⟨runOKGBT_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
+  exact ⟨runOKGBT_sevenL M Rq RS.toRunOKLB (fun r hr => hr.elim), hne, hfl,
     Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **`[7 p q]` under `%done`, `q` with `DoneAllT`** (the `%7` case of
+`callTreeHU_done`, `runOKGBT_sevenL`): `p` a member of `CallTreeHU`,
+`q` anything whose run under `%done` gives `DoneOKT` (a kept spot,
+another sequence). -/
+theorem doneAllT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    (hp : CallTreeHU lib env N P true b p) (Hq : DoneAllT (S := S) (Map := Map) lib N env snd (Img lib P b) c q) :
+    DoneAllT (S := S) (Map := Map) lib N env snd P (n3 (A 7) b c) (Nomm.n7 p q) :=
+  doneAllT_sevenM lib env (minkC7_seven lib P b c) hp Hq
 
 /-- **The contract at the top of anything with `DoneAllT`**, traces included. -/
 theorem finishLUCH_contractDoneAllT (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {f : Noun} {nm : Nomm}

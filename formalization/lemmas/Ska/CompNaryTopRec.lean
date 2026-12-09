@@ -5,7 +5,7 @@ import lemmas.Ska.CompNaryTopSelf
 # Tables of bells that call each other directly
 
 README Gaps 18.15 (d) and step 4.  With the n-ary class `CallTreeDN`
-(`CompNaryTopDN.lean`, generated) and the whole-subject class `CallTreeD`,
+(`CompNaryTopDN.lean`) and the whole-subject class `CallTreeD`,
 both with a direct call anywhere a member of track C's class may sit:
 
 * `finishLFC_contractCallTreeDN`, `finishLFC_bellContractCallTreeDN`: the
@@ -199,7 +199,7 @@ theorem callTreeDN_walk (lib : Lib) {env : CallEnv} {N : Needs} {hd : Noun} {bl 
     (hned : env.need bl' = some walkNeed) (hNf : N bl' false = some walkNeed) :
     CallTreeDN lib env N (SkaModel.Fits bl.less) true (walkF axe) (walkNomm axe bl') := by
   rw [hl]
-  exact CallTreeDN.cons (CallTreeDN.n0 3) (CallTreeDN.direct (CallTreeDN.cons (CallTreeDN.n0 2) (CallTreeDN.n0 7))
+  exact CallTreeG.cons (CallTreeG.n0 3) (CallTreeG.direct (CallTreeG.cons (CallTreeG.n0 2) (CallTreeG.n0 7))
     hring hned hNf ⟨splitsLess_walk hl', hsof⟩ hpure hcod (qDirect_walk hslot) (walk_hAp hl'))
 
 /-- **The walker is in `CallTreeD`** (the whole-subject class), likewise,

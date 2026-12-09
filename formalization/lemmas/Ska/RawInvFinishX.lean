@@ -22,6 +22,11 @@ invariant (`runX_rawIHX` for `Xup`), the prologues of `+coerce-lazy` and
   tree are pairwise disjoint (`NeedsApart`) and the blocks `bl` define none
   of their registers.  Checked on the 4,080 nomms of `enumX` (and under
   `%next`), not yet proved of the run.
+* `coI_finish`: after the top run and `+need-ord-alloc-regs`, the entries
+  meet `CoI` (`finishLFX_prep` and `guardFinalF` of `GuardFinalTop.lean`).
+* `finishLFX_prep`: `finishLF` on `FragX` up to `+to-straight`, with the
+  facts that `optIn_toStraight_prep` and `stIn_toStraight_prep` read
+  (`stIn_finishLFX_of` of `RawInvStX.lean` uses it too).
 * **`optIn_finishLFX_of`**: `OptIn` of the raw blocks of `finishLF` for
   every nomm of `FragX` with at most 255 `%6`, nothing baked, given `LazOK`
   of the top run's result; **`optimize_keeps_finishLFX_of`**.
@@ -193,15 +198,59 @@ theorem sip_gen0X : SIP (Xup (Map := Map)) (upRk (gen0 : Comp.Gen Map).blocks) (
     | skip
   rw [r]; omega
 
+/-- **`+coerce-lazy` starts from `CoI`** in the final pass: after a top run
+that meets `RunOKP` with `SIP` of its blocks and `LazOK` of its result,
+`+need-ord-alloc-regs` only moves the register counter to some `k2`, and the
+entries of the result with the input need meet `CoI` there. -/
+theorem coI_finish {nm : Nomm} {nex : NextL S} {g1 g2 : Comp.Gen Map} {ord : NeedOrd} {nedF : Need}
+    (R : RunOKP (Map := Map) lib0 nm (CGoal.done : CGoal S) gen0 g1 nex)
+    (S1 : SIP (Xup (Map := Map)) (upRk g1.blocks) g1.bo g1) (hL : LazOK g1.blocks nex.th.there nex.laz)
+    (h2 : needOrdAllocRegs ord g1 = some (nedF, g2)) :
+    ∃ k2, g2 = { g1 with re := k2 } ∧
+      CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2 ((nex.th.there, nex.laz) :: entries nex.laz)
+        { g1 with re := k2 } := by
+  obtain ⟨LA, LD⟩ := hL
+  obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
+  subst e2
+  refine ⟨k2, rfl, ?_⟩
+  have l2' : g1.re ≤ k2 := l2
+  refine ⟨sip_reg S1 l2, Nat.le_refl _, fun r hr => ⟨(mF r hr).2, fun d => ?_⟩, LA, fun e he => ?_⟩
+  · have := S1.defd_lt d; have := (mF r hr).1; omega
+  · have rg : ∀ r, NMem e.2.sure.ned r → r < g1.re := fun r hr => by
+      rcases List.mem_cons.mp he with rfl | he'
+      · exact (R.regs r hr).2
+      · exact ((R.eregs e he').2 r hr).2
+    refine ⟨?_, ?_, fun r hr => ⟨by have := rg r hr; omega, fun m => ?_, LD e he r hr⟩⟩
+    · rcases List.mem_cons.mp he with rfl | he'
+      · rcases R.ent with ⟨b, hb, -, -⟩ | hj
+        · exact ⟨b, hb⟩
+        · exact hj.elim
+      · obtain ⟨-, -, th, hb⟩ := R.labs e he'
+        exact ⟨_, hb⟩
+    · rcases List.mem_cons.mp he with rfl | he'
+      · exact R.dist
+      · exact (R.eregs e he').1
+    · have := rg r hr; have := (mF r m).1; omega
+
 variable [MapKeys Map]
 
-/-- **`OptIn` of the n-ary final pass on `FragX`**, given `LazOK` of the top
-run's result. -/
-theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+/-- **The n-ary final pass on `FragX` up to `+to-straight`**, given `LazOK`
+of the top run's result: the blocks `g1` of the top run, the blocks `g4`
+handed to `+to-straight` (`g1`'s with the ops `P` of `+coerce-lazy` in
+front, `Prep`) and the facts that `optIn_toStraight_prep` and
+`stIn_toStraight_prep` read. -/
+theorem finishLFX_prep {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
     (hlz : ∀ nex g1, runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
       LazOK g1.blocks nex.th.there nex.laz)
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
-    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') : OptIn c'.blocks := by
+    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') :
+    ∃ (nex : NextL S) (g1 g4 : Comp.Gen Map) (P : Nat → List Pole) (nedF : Need),
+      runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) ∧
+      Prep P g1.blocks g4.blocks ∧ DownRk (upRk g1.blocks) g1.blocks ∧ ArgsAboveR (upRk g1.blocks) g1.blocks ∧
+      (∀ k r, lazK nex.th.there nex.laz k r → r ∈ defsOf (P k)) ∧
+      (∀ r, ¬ LiveK g1.blocks (lazK nex.th.there nex.laz) nex.th.there r) ∧
+      BlkNodup g4.blocks ∧ Cross g4.blocks ∧ NoTr g4.blocks ∧ (∀ k r, OpsRF (P k) r → NMem nedF r) ∧
+      (∀ r, NMem nedF r → ¬ Defd g4.blocks r) ∧ toStraight g4.blocks nedF nex.th.there = some c' := by
   have O : ∀ {nex : NextL S} {g1 : Comp.Gen Map},
       runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
       RunOKP (Map := Map) lib0 nm (CGoal.done : CGoal S) gen0 g1 nex :=
@@ -218,7 +267,6 @@ theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount n
   obtain ⟨⟨u3, g3⟩, h3, hC⟩ := Option.bind_eq_some_iff.mp hB
   obtain ⟨⟨u4, g4⟩, h4, hT⟩ := Option.bind_eq_some_iff.mp hC
   have R := O h1
-  obtain ⟨LA, LD⟩ := hlz nex g1 h1
   -- the run
   obtain ⟨S1, -, -, -, L1⟩ := runX_rawIHX_up (S := S) (Map := Map) hf CGoal.done [] gen0 g1 nex (fun _ _ => False)
     (KVan.none _) sip_gen0X trivial trivial trivial trivial (fun _ _ e => e) hc trivial h1
@@ -227,30 +275,8 @@ theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount n
   have haa : ArgsAboveR (upRk g1.blocks) g1.blocks := argsAboveR_upRk_of_xup S1.x
   have hrk : DownRk (upRk g1.blocks) g1.blocks :=
     downRk_of_growU R.grow (fun k => by simp [gen0, HoonMap.get_empty]) (by simp [gen0])
-  -- the input need
-  obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
-  subst e2
-  have l2' : g1.re ≤ k2 := l2
   -- `+coerce-lazy`
-  have I0 : CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2 ((nex.th.there, nex.laz) :: entries nex.laz)
-      { g1 with re := k2 } := by
-    refine ⟨sip_reg S1 l2, Nat.le_refl _, fun r hr => ⟨(mF r hr).2, fun d => ?_⟩, LA, fun e he => ?_⟩
-    · have := S1.defd_lt d; have := (mF r hr).1; omega
-    · have rg : ∀ r, NMem e.2.sure.ned r → r < g1.re := fun r hr => by
-        rcases List.mem_cons.mp he with rfl | he'
-        · exact (R.regs r hr).2
-        · exact ((R.eregs e he').2 r hr).2
-      refine ⟨?_, ?_, fun r hr => ⟨by have := rg r hr; omega, fun m => ?_, LD e he r hr⟩⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · rcases R.ent with ⟨b, hb, -, -⟩ | hj
-          · exact ⟨b, hb⟩
-          · exact hj.elim
-        · obtain ⟨-, -, th, hb⟩ := R.labs e he'
-          exact ⟨_, hb⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · exact R.dist
-        · exact (R.eregs e he').1
-      · have := rg r hr; have := (mF r m).1; omega
+  obtain ⟨k2, rfl, I0⟩ := coI_finish R S1 (hlz nex g1 h1) h2
   obtain ⟨I3, P, pP, kP, rP, -⟩ := coerceLazyL_prepI (S := S) (Map := Map)
     (CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2)
     (fun _ _ _ _ _ _ hI hs => coI_step hI hs) I0 h3
@@ -262,11 +288,20 @@ theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount n
     · subst e; rw [get_put_self, hb4, pre_nil]
     · rw [get_put_ne e]
   have pP4 : Prep P g1.blocks g4.blocks := fun k => by rw [get4 k]; exact pP k
-  exact optIn_toStraight_prep (K := lazK nex.th.there nex.laz) pP4 hrk haa
-    (fun k r hk => by obtain ⟨e, he, rfl, hr⟩ := hk; exact kP e he r hr) hl S4.nd S4.cr S4.tr rP
-    (fun r hr d => (I3.2.2.1 r hr).2 (by
+  exact ⟨nex, g1, g4, P, nedF, h1, pP4, hrk, haa, fun k r hk => by obtain ⟨e, he, rfl, hr⟩ := hk; exact kP e he r hr,
+    hl, S4.nd, S4.cr, S4.tr, rP, fun r hr d => (I3.2.2.1 r hr).2 (by
       obtain ⟨o, b, hb, m⟩ := defd_iff.mp d
-      exact defd_iff.mpr ⟨o, b, by rw [← get4]; exact hb, m⟩)) hT
+      exact defd_iff.mpr ⟨o, b, by rw [← get4]; exact hb, m⟩), hT⟩
+
+/-- **`OptIn` of the n-ary final pass on `FragX`**, given `LazOK` of the top
+run's result. -/
+theorem optIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255)
+    (hlz : ∀ nex g1, runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
+      LazOK g1.blocks nex.th.there nex.laz)
+    {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
+    {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') : OptIn c'.blocks := by
+  obtain ⟨_, _, _, _, _, -, pP, hrk, haa, hK, hl, hn, hx, ht, rP, hin, hT⟩ := finishLFX_prep hf hc hlz hbake h
+  exact optIn_toStraight_prep pP hrk haa hK hl hn hx ht rP hin hT
 
 /-- **`+optimize` keeps the n-ary code of `FragX`**, given `LazOK` of the
 top run's result. -/

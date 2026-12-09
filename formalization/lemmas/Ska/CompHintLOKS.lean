@@ -5,10 +5,10 @@ import lemmas.Ska.CompDirectMTree
 # `LOKSH`: the class relation of the run with hints (README Gaps 24.12)
 
 `LOKSH snd x` is `LOKSM x` (`CompDirectMCal.lean`) for the run with hints
-`runLCH env snd true` in place of `runLCM env true`.  The copies of the
-constructors for it are generated (`tools/gen/lokh.py`,
-`CompHintLS.lean`, `CompHintLSCons.lean`); the bridges from the old
-relations on nomms without hints are in `CompHintLSBridge.lean`.
+`runLCH env snd true` in place of `runLCM env true`.  Its constructors are
+track C's over any model (`XMd`) at `lcModMH` (`CompHintLS.lean`, by
+`tools/gen/lokh.py`); the bridges from the old relations on nomms without
+hints are in `CompHintTree.lean`.
 
 * `LOKSH`, `LOKSM.toH` (`runLCH_eq`).
 * `RunOKLB.minkAs`, `RunOKLS.minkAs`: the relation of a run for `f` holds
@@ -26,7 +26,7 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **`LOKSM` for the run with hints** (`runLCH env snd true`): `LOKSR` (CompLSR.lean) at that run. -/
+/-- **`LOKSM` for the run with hints** (`runLCH env snd true`): `LOKSR` (CompConsLS.lean) at that run. -/
 abbrev LOKSH (snd : Nomm → NeedOrd → Bool) (x : Bool) (lib : Lib) (N : Needs) (env : CallEnv) (P : Noun → Prop)
     (f : Noun) (nm : Nomm) : Prop :=
   LOKSR (S := S) (Map := Map) x lib N (runLCH env snd true) P f nm

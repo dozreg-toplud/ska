@@ -18,10 +18,18 @@ from a fresh proxy for `r`.
   the walk: their source unproxies to `r`, the other registers allocated at
   that block are no keys of `cond`, and the ops renamed by any `u` that
   agrees with `unproxy cond` below the end fill the block's need from `r`.
-* `kernGate_ok`: the gate meets it, from a state whose keys of `cond` lie
-  below `re` (`CondBelow`).  `walkLazy_okDI`: `walkLazy_okD` with an
-  invariant of the states (here `CondBelow`), which the gate needs.
-* `kern_spec`: `+kern` over the whole tree.
+* `KOp`, `kernBoth_kop`, `kernLoop_kop`: the ops of `+kern-need` are moves,
+  `cel`, `hed`, `tal`.
+* `KernPW`, `kernPW_mono`: `KernP` with the ops' registers (`r`, the
+  need's, or the range the walk allocated) and `KOp`, which a goal with
+  entries under a call needs (`+kerf` of the indirect call: the ops keep the
+  parent's registers, `runs_keep`).
+* `kernGate_okW`: the gate meets `KernPW`, from a state whose keys of
+  `cond` lie below `re` (`CondBelow`); `kernGate_ok` (`KernP`) is its
+  instance.  `walkLazy_okDI`: `walkLazy_okD` with an invariant of the states
+  (here `CondBelow`), which the gate needs.  `WalkOKD.mono`.
+* `kern_specW`: `+kern` over the whole tree, with `KernPW`; `kern_spec`
+  (`KernP`) its instance.
 -/
 
 set_option linter.unusedSectionVars false
@@ -237,6 +245,85 @@ theorem kernLoop_ren {tgt : Need} {src r : Nat} {g g' : Gen Map} {A : List Pole}
     rw [e]
     simp only [List.map_cons, renPole, us, hd, hrest]
 
+/-! ## The ops of `+kern-need` are `KOp` -/
+
+/-- The ops of `+kern-need`. -/
+def KOp : Pole → Prop
+  | Pole.mov _ _ => True
+  | Pole.hed _ _ => True
+  | Pole.tal _ _ => True
+  | Pole.cel _ => True
+  | _ => False
+
+theorem kernBoth_kop {r d : Nat} {kh kt : Nat → List Pole → CM Map (List Pole)}
+    (sh : ∀ r' acc (g g' : Gen Map) ops, kh r' acc g = some (ops, g') → (∀ p ∈ acc, KOp p) → ∀ p ∈ ops, KOp p)
+    (st : ∀ r' acc (g g' : Gen Map) ops, kt r' acc g = some (ops, g') → (∀ p ∈ acc, KOp p) → ∀ p ∈ ops, KOp p)
+    {acc : List Pole} {g g' : Gen Map} {ops : List Pole} (hk : kernBoth r d kh kt acc g = some (ops, g'))
+    (ha : ∀ p ∈ acc, KOp p) : ∀ p ∈ ops, KOp p := by
+  unfold kernBoth at hk
+  obtain ⟨rt, g1, h1, hk⟩ := bind_some hk
+  obtain ⟨o1, g2, h2, hk⟩ := bind_some hk
+  have A2 := st _ _ _ _ _ h2 ha
+  obtain ⟨rh, g3, h3, hk⟩ := bind_some hk
+  obtain ⟨o2, g4, h4, hk⟩ := bind_some hk
+  have A2' : ∀ p ∈ (if o1 ≠ acc then Pole.tal d rt :: o1 else o1), KOp p := by
+    split
+    · intro p hp
+      rcases List.mem_cons.mp hp with rfl | hp
+      · trivial
+      · exact A2 p hp
+    · exact A2
+  have A4 := sh _ _ _ _ _ h4 A2'
+  by_cases e : r = d
+  · rw [if_pos e] at hk; cases hk
+  rw [if_neg e] at hk
+  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hk
+  obtain ⟨rfl, rfl⟩ := hk
+  intro p hp
+  simp only [List.mem_cons] at hp
+  rcases hp with rfl | rfl | hp
+  · trivial
+  · trivial
+  · by_cases e2 : o2 ≠ (if o1 ≠ acc then Pole.tal d rt :: o1 else o1)
+    · rw [if_pos e2] at hp
+      rcases List.mem_cons.mp hp with rfl | hp
+      · trivial
+      · exact A4 p hp
+    · rw [if_neg e2] at hp; exact A4 p hp
+
+theorem kernLoop_kop : ∀ (tgt : Need) (r : Nat) (acc : List Pole) (g g' : Gen Map) (ops : List Pole),
+    kernLoop r tgt acc g = some (ops, g') → (∀ p ∈ acc, KOp p) → ∀ p ∈ ops, KOp p := by
+  intro tgt
+  induction tgt with
+  | none =>
+    intro r acc g g' ops h ha
+    simp only [kernLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ha
+  | this d =>
+    intro r acc g g' ops h ha
+    simp only [kernLoop] at h
+    by_cases e : r = d
+    · rw [if_pos e] at h; cases h
+    rw [if_neg e] at h
+    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    intro p hp
+    rcases List.mem_cons.mp hp with rfl | hp
+    · trivial
+    · exact ha p hp
+  | pair p q ihp ihq =>
+    intro r acc g g' ops h ha
+    simp only [kernLoop] at h
+    obtain ⟨rn, g1, _, h⟩ := bind_some h
+    exact kernBoth_kop (fun r' acc g g' ops h => ihp r' acc g g' ops h)
+      (fun r' acc g g' ops h => ihq r' acc g g' ops h) h ha
+  | both d h t ihh iht =>
+    intro r acc g g' ops hk ha
+    simp only [kernLoop] at hk
+    exact kernBoth_kop (fun r' acc g g' ops h' => ihh r' acc g g' ops h')
+      (fun r' acc g g' ops h' => iht r' acc g g' ops h') hk ha
+
 /-! ## The gate of `+kern` -/
 
 /-- The gate that `+kern` walks the lazy need with (`kern` of
@@ -302,11 +389,33 @@ def GateOKDI (C : Gen Map → Gen Map → Prop) (I : Gen Map → Prop)
   ∀ (o : Nat) (l : Lazy S) (g g' : Gen Map), f o l.sure g = some ((), g') → g.drop = false → I g →
     WalkOKD C P g g' [(o, l)]
 
-/-- **The gate of `+kern`**: from a state whose keys of `cond` lie below
-`re`, it puts the ops of `KernP r` at the one block it is given and makes
-proxies for `r` only. -/
-theorem kernGate_ok (r o : Nat) :
-    GateOKDI (ProxyFor r) CondBelow (KernP (S := S) (Map := Map) r) (kernGate (S := S) (Map := Map) r o) := by
+/-- A walk whose property implies another's meets the other. -/
+theorem WalkOKD.mono {C : Gen Map → Gen Map → Prop}
+    {P Q : Map (Nat × List Nat) → Nat → Nat → Nat → Sure S → List Pole → Prop} {g g' : Gen Map}
+    {es : List (Nat × Lazy S)} (h : WalkOKD C P g g' es) (hPQ : ∀ c lo hi o s A, P c lo hi o s A → Q c lo hi o s A) :
+    WalkOKD C Q g g' es :=
+  ⟨h.bo, h.drop, h.le, h.cnd, h.other, fun e he => by
+    obtain ⟨A, h1, h2⟩ := h.at_ e he
+    exact ⟨A, h1, hPQ _ _ _ _ _ _ h2⟩⟩
+
+/-- **`KernP` with the registers of the ops**: ops of `+kern-need` whose
+registers are `r`, the need's, or in the range `[lo, hi)`. -/
+def KernPW (r : Nat) (cond : Map (Nat × List Nat)) (lo hi : Nat) (o : Nat) (sur : Sure S) (ops : List Pole) :
+    Prop :=
+  KernP r cond lo hi o sur ops ∧ (∀ p ∈ ops, KOp p) ∧
+    RegsIn (fun x => x = r ∨ NMem sur.ned x ∨ (lo ≤ x ∧ x < hi)) ops
+
+theorem kernPW_mono (r : Nat) : PMonoD (KernPW (S := S) (Map := Map) r) := by
+  intro c c' lo hi lo' hi' o s A h hc hl hh
+  obtain ⟨h1, h2, h3⟩ := h
+  refine ⟨kernP_mono r c c' lo hi lo' hi' o s A h1 hc hl hh, h2, fun p hp x hx => ?_⟩
+  rcases h3 p hp x hx with e | e | ⟨a, b⟩
+  · exact Or.inl e
+  · exact Or.inr (Or.inl e)
+  · exact Or.inr (Or.inr ⟨by omega, by omega⟩)
+
+theorem kernGate_okW (r o : Nat) :
+    GateOKDI (ProxyFor r) CondBelow (KernPW (S := S) (Map := Map) r) (kernGate (S := S) (Map := Map) r o) := by
   intro oL l g g' h hd hI
   unfold kernGate at h
   obtain ⟨ned, g1, h1, h2⟩ := bind_some h
@@ -327,8 +436,8 @@ theorem kernGate_ok (r o : Nat) :
     refine ⟨rfl, rfl, L.le, pf1, fun _ _ => rfl, fun e he => ?_⟩
     simp only [List.mem_singleton] at he
     subst he
-    refine ⟨[], fun B fin hb => by simpa using hb, g.re, kk, Nat.le_refl _, Nat.le_refl _, r, Or.inl rfl,
-      fun x hx _ _ => nk x hx, ?_⟩
+    refine ⟨[], fun B fin hb => by simpa using hb, ⟨g.re, kk, Nat.le_refl _, Nat.le_refl _, r, Or.inl rfl,
+      fun x hx _ _ => nk x hx, ?_⟩, fun p hp => absurd hp List.not_mem_nil, RegsIn.nil _⟩
     intro _ _ _ u _ _ _ lib σ O c gul st t R v _
     exact ⟨fun _ => ⟨R, Runs.nil R, holdsS_of_sure L trivial, fun _ _ _ => rfl⟩,
       fun nf => absurd ((fits_sure L v).mp trivial) nf⟩
@@ -370,7 +479,18 @@ theorem kernGate_ok (r o : Nat) :
   simp only [List.mem_singleton] at he
   subst he
   rw [hb2] at hb
-  refine ⟨ops, fun B fin hb' => ?_, g.re, n, Nat.le_refl _, Nat.le_refl _, src, ?_, ?_, ?_⟩
+  have kop : ∀ p ∈ ops, KOp p := kernLoop_kop ned src [] g2 _ ops h4 (fun p hp => absurd hp List.not_mem_nil)
+  have rin : RegsIn (fun x => x = r ∨ NMem l.sure.ned x ∨ (g.re ≤ x ∧ x < n)) ops :=
+    kernLoop_lt _ ned src [] g2 _ ops h4
+      (by rcases hsrc with e | ⟨e, e', _⟩
+          · exact Or.inl e
+          · exact Or.inr (Or.inr ⟨by omega, by omega⟩))
+      (fun x hx => by
+        rcases L.mem x hx with h' | ⟨a, b⟩
+        · exact Or.inr (Or.inl h')
+        · exact Or.inr (Or.inr ⟨a, by simp only at b; omega⟩))
+      (fun x a b => Or.inr (Or.inr ⟨by omega, b⟩)) (RegsIn.nil _)
+  refine ⟨ops, fun B fin hb' => ?_, ⟨g.re, n, Nat.le_refl _, Nat.le_refl _, src, ?_, ?_, ?_⟩, kop, rin⟩
   · rw [hb] at hb'
     cases hb'
     simp [HoonMap.get_put]
@@ -420,6 +540,13 @@ theorem kernGate_ok (r o : Nat) :
     rcases L.mem x hm with h' | ⟨a, _⟩
     · exact hn h'
     · omega⟩
+
+/-- **The gate of `+kern`**: from a state whose keys of `cond` lie below
+`re`, it puts the ops of `KernP r` at the one block it is given and makes
+proxies for `r` only. -/
+theorem kernGate_ok (r o : Nat) :
+    GateOKDI (ProxyFor r) CondBelow (KernP (S := S) (Map := Map) r) (kernGate (S := S) (Map := Map) r o) :=
+  fun oL l g g' h hd hI => (kernGate_okW r o oL l g g' h hd hI).mono fun _ _ _ _ _ _ h => h.1
 
 /-! ## The walk with an invariant (generated by `tools/gen/walkdi.py`) -/
 
@@ -509,14 +636,12 @@ theorem walkBonds_okDI {C : Gen Map → Gen Map → Prop} (cr : ∀ g, C g g)
     exact Wl.trans ct cb pm Wr (nodup_disj hn)
 end
 
-/-- **`+kern` over the whole tree**: from a state with `CondBelow`, the
-register is the start's `re`, every block of the tree gets ops in front that
-do what `KernP r` says for the final `cond`, no other block changes, and
-`cond` grew by proxies for `r` only. -/
-theorem kern_spec {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
+/-- **`+kern` over the whole tree, with the ops' registers** (`kern_spec`
+with `kernGate_okW`). -/
+theorem kern_specW {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
     (h : kern o laz g = some (r, g')) (hd : g.drop = false) (hI : CondBelow g)
     (hn : (((o, laz) :: entries laz).map Prod.fst).Nodup) :
-    r = g.re ∧ WalkOKD (ProxyFor r) (KernP (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
+    r = g.re ∧ WalkOKD (ProxyFor r) (KernPW (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
       ((o, laz) :: entries laz) := by
   rw [kern_eq] at h
   obtain ⟨r', g1, h1, h⟩ := bind_some h
@@ -536,8 +661,19 @@ theorem kern_spec {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
   have hI1 : CondBelow ({ g with re := g.re + 1 } : Gen Map) := fun k hk => by
     have := hI k hk; simp only; omega
   exact ⟨rfl, walkLazy_okDI (ProxyFor.refl g.re) (fun _ _ _ a b => ProxyFor.trans a b)
-    (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernP_mono g.re)
-    (kernGate_ok g.re o) o laz _ g3 h3 hd hI1 hn⟩
+    (fun _ _ h _ hk => ProxyFor.get_lt h hk) (fun _ _ h hb => h.1.below hb) (kernPW_mono g.re)
+    (kernGate_okW g.re o) o laz _ g3 h3 hd hI1 hn⟩
+
+/-- **`+kern` over the whole tree**: from a state with `CondBelow`, the
+register is the start's `re`, every block of the tree gets ops in front that
+do what `KernP r` says for the final `cond`, no other block changes, and
+`cond` grew by proxies for `r` only. -/
+theorem kern_spec {o : Nat} {laz : Lazy S} {g g' : Gen Map} {r : Nat}
+    (h : kern o laz g = some (r, g')) (hd : g.drop = false) (hI : CondBelow g)
+    (hn : (((o, laz) :: entries laz).map Prod.fst).Nodup) :
+    r = g.re ∧ WalkOKD (ProxyFor r) (KernP (S := S) (Map := Map) r) { g with re := g.re + 1 } g'
+      ((o, laz) :: entries laz) :=
+  ⟨(kern_specW h hd hI hn).1, (kern_specW h hd hI hn).2.mono fun _ _ _ _ _ _ h => h.1⟩
 
 end Comp
 end SkaModel

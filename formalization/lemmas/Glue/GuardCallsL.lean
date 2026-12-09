@@ -66,102 +66,23 @@ theorem kpa_bombL (miss : Option Nat) : KPA nn K0 b0 r0 RN (bombL miss : CM Map 
 
 /-! ## The needs -/
 
-theorem kpa_must (ned : Need) : KPA nn K0 b0 r0 (fun _ _ _ _ => True) (must ned : CM Map (Nat × Need)) := by
-  unfold must
-  split <;> first
-    | exact KPA.pure' fun _ _ _ _ => trivial
-    | exact KPA.bind' KPA.re' fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-
-theorem kpa_splitNeed (ned : Need) (o : Nat) (ho : FL K0 b0 o) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (splitNeed ned o : CM Map (Need × Need)) := by
-  unfold splitNeed
-  split
-  · exact KPA.pure' fun _ _ _ _ => trivial
-  · exact KPA.pure' fun _ _ _ _ => trivial
-  · exact KPA.bind' KPA.re' fun _ K1 b1 r1 X1 _ => KPA.bind' KPA.re' fun _ K2 b2 r2 X2 _ =>
-      KPA.bind' (KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl noSplit_nil)) ((ho.up X1).up X2))
-        fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-  · exact KPA.bind' (kpa_must _) fun _ K1 b1 r1 X1 _ => KPA.bind' (kpa_must _) fun _ K2 b2 r2 X2 _ =>
-      KPA.bind' (KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl noSplit_nil)) ((ho.up X1).up X2))
-        fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-
 theorem kpa_splitSure (sur : Sure S) (o : Nat) (ho : FL K0 b0 o) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (splitSure sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro K g x g1 hI h0 hX h
-  unfold splitSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨K', hI', X', -⟩ := (kpa_splitNeed sur.ned o ho).k K g y g2 hI h0 hX h1
-  exact ⟨K', hI', X', trivial⟩
-
-end
-
-theorem kpa_intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
-    (K0 : Nat → Nat → Prop) (b0 r0 : Nat), FL K0 b0 o → NoSplit ops →
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoLoop o axe ned tack ops : CM Map (Need × Need)) := by
-  intro axe
-  induction axe using Nat.strongRecOn with
-  | _ axe ih =>
-    intro ned tack ops K0 b0 r0 ho hops
-    rw [intoLoop]
-    split
-    · exact KPA.bind' (KPA.addOps' (guardedBody_of_noSplit hops) ho) fun _ _ _ _ _ _ => KPA.pure' fun _ _ _ _ => trivial
-    · have hl : mas axe < axe := mas_lt axe (by omega)
-      split
-      · exact ih _ hl _ _ _ _ _ _ ho hops
-      · exact KPA.bind' KPA.re' fun _ K1 b1 r1 X1 _ => KPA.bind' KPA.re' fun _ K2 b2 r2 X2 _ =>
-          ih _ hl _ _ _ _ _ _ ((ho.up X1).up X2) (noSplit_cons rfl hops)
-      · exact ih _ hl _ _ _ _ _ _ ho hops
-      · exact KPA.bind' (kpa_must _) fun _ K1 b1 r1 X1 _ => KPA.bind' (kpa_must _) fun _ K2 b2 r2 X2 _ =>
-          ih _ hl _ _ _ _ _ _ ((ho.up X1).up X2) (noSplit_cons rfl hops)
-
-section
-variable {K0 : Nat → Nat → Prop} {b0 r0 : Nat}
-
-theorem kpa_intoNeed (axe : Nat) (ned : Need) (o : Nat) (ho : FL K0 b0 o) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoNeed axe ned o : CM Map (Need × Need)) := by
-  unfold intoNeed
-  exact KPA.ite' _ (fun _ => KPA.fail) fun _ => KPA.ite' _ (fun _ => KPA.pure' fun _ _ _ _ => trivial)
-    fun _ => kpa_intoLoop _ _ _ _ _ _ _ _ ho noSplit_nil
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (splitSure sur o : CM Map (Sure S × Sure S)) :=
+  gs_splitSure kpa_goodSteps (E := FL K0 b0) sur ho K0 b0 r0 fun _ h => h
 
 theorem kpa_intoSure (axe : Nat) (sur : Sure S) (o : Nat) (ho : FL K0 b0 o) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoSure axe sur o : CM Map (Sure S × Sure S)) := by
-  constructor
-  intro K g x g1 hI h0 hX h
-  unfold intoSure at h
-  obtain ⟨⟨l1, l2⟩, hl, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨⟨y, g2⟩, h1, e⟩ := Option.map_eq_some_iff.mp h
-  simp only [Prod.mk.injEq] at e
-  obtain ⟨rfl, rfl⟩ := e
-  obtain ⟨K', hI', X', -⟩ := (kpa_intoNeed axe sur.ned o ho).k K g y g2 hI h0 hX h1
-  exact ⟨K', hI', X', trivial⟩
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (intoSure axe sur o : CM Map (Sure S × Sure S)) :=
+  gs_intoSure kpa_goodSteps (E := FL K0 b0) axe sur ho K0 b0 r0 fun _ h => h
 
 theorem kpa_crashNeed (o : Nat) (ho : FL K0 b0 o) (atom : Sum Nat Nat) (ned : Need) :
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (crashNeed o atom ned : CM Map Unit) := by
-  unfold crashNeed
-  split
-  · exact KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl (noSplit_imms _ _))) ho
-  · exact KPA.bind' KPA.re' fun _ K1 b1 r1 X1 _ =>
-      KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl (noSplit_cons rfl (noSplit_imms _ _)))) (ho.up X1)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (crashNeed o atom ned : CM Map Unit) :=
+  gs_crashNeed kpa_goodSteps (E := FL K0 b0) atom ned ho K0 b0 r0 fun _ h => h
 
 end
 
 theorem kpa_medeLoop {K0 : Nat → Nat → Prop} {b0 r0 : Nat} (o : Nat) : ∀ (som : Noun) (ned : Need), FL K0 b0 o →
-    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (medeLoop o som ned : CM Map Unit)
-  | _, Need.none, ho => by rw [medeLoop]; exact KPA.pure' fun _ _ _ _ => trivial
-  | _, Need.this _, ho => by
-    rw [medeLoop]; exact KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl noSplit_nil)) ho
-  | Noun.atom _, Need.pair _ _, ho => by rw [medeLoop]; exact kpa_crashNeed _ ho _ _
-  | Noun.cell a b, Need.pair p q, ho => by
-    rw [medeLoop]; exact KPA.bind' (kpa_medeLoop o a p ho) fun _ K1 b1 r1 X1 _ => kpa_medeLoop o b q (ho.up X1)
-  | Noun.atom _, Need.both _ _ _, ho => by rw [medeLoop]; exact kpa_crashNeed _ ho _ _
-  | Noun.cell a b, Need.both _ h t, ho => by
-    rw [medeLoop]
-    exact KPA.bind' (KPA.addOps' (guardedBody_of_noSplit (noSplit_cons rfl noSplit_nil)) ho) fun _ K1 b1 r1 X1 _ =>
-      KPA.bind' (kpa_medeLoop o a h (ho.up X1)) fun _ K2 b2 r2 X2 _ => kpa_medeLoop o b t ((ho.up X1).up X2)
+    KPA nn K0 b0 r0 (fun _ _ _ _ => True) (medeLoop o som ned : CM Map Unit) :=
+  fun som ned ho => gs_medeLoop kpa_goodSteps (E := FL K0 b0) ho som ned K0 b0 r0 fun _ h => h
 
 /-! ## `+mede`, `+collapse-lazy-atom` -/
 
