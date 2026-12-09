@@ -1,6 +1,5 @@
 import lemmas.Compiler.CompRunRPast
-import lemmas.Compiler.CompRunSixRes
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunSixInst
 import lemmas.Compiler.CompRunRSixS
 import lemmas.Compiler.CompRunRNBase
 

@@ -1,5 +1,5 @@
 import lemmas.Compiler.CompRunAllL
-import lemmas.Compiler.CompRunSixAll
+import lemmas.Compiler.CompRunSixInst
 
 /-!
 # The run link and its result for the plain class with `%6`
