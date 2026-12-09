@@ -7,7 +7,8 @@ import lemmas.Compiler.CompSccLoopSoftOk
 `QuietOn (·.g)`: every run is quiet on the `Gen` part (`QuietOn` of `RawStRun.lean`, the
 generalization of `QM` to a projection).  Kept by `pure`, `bind`, `if`, `fail`, `get`, a lifted
 `QM` step (`QuietOn.liftS`), `withSoft`, `+soft-ask`, `+soft-new`, `+walk-lazy` in `CMS`; hence
-`kernS` (`+kern` with `+soft-ask`) and `lazyShutS`.  With `GTrip.quiet` they have every triple.
+`kernS` (`+kern` with `+soft-ask`) and `lazyShutS`; since track M21 the soft loops are instances (`qso_bindSteps`,
+`qso_softSteps`) of the walks of `Ska/ArmWalkSoft.lean`.  With `GTrip.quiet` they have every triple.
 The steps that emit: `hr_kerfS` (`+kerf` in `CMS`) and `hr_softBond` (`+soft-bond`: three hops
 before the call, the soft entry moved; the new lazy entry is the middle hop, a new label).
 -/
@@ -102,43 +103,24 @@ theorem qs_softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (su
     QuietOn (fun s : GenSf Map => s.g) (softNew o kin b rin ned sur pro out aux : CMS Map Unit) :=
   QuietOn.same fun s x s' e => by unfold softNew at e; cases e; rfl
 
-mutual
+/-- **`QuietOn (·.g)` has the laws of the soft loops** over `QM` (track M21): the walks of `Ska/ArmWalkSoft.lean`
+give the soft loops below. -/
+theorem qso_bindSteps : BindSteps (σ := GenSf Map) fun _ _ m => QuietOn (fun s : GenSf Map => s.g) m :=
+  ⟨fun a => QuietOn.pure' a, fun hm hf => QuietOn.bind' hm hf, QuietOn.fail⟩
+
+theorem qso_softSteps : SoftSteps (fun _ m => QM m) fun _ m => QuietOn (fun s : GenSf Map => s.g) m :=
+  ⟨QuietOn.get', qs_withSoft, qs_softAsk, qs_softHead, QuietOn.liftS⟩
+
 theorem qs_walkLazyS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, QuietOn (fun s : GenSf Map => s.g) (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), QuietOn (fun s : GenSf Map => s.g) (walkLazyS f o l)
-  | o, mk s fk bd => by
-    rw [walkLazyS]
-    exact QuietOn.bind' (hf o s) fun _ => QuietOn.ite' _ (QuietOn.pure' _)
-      (QuietOn.bind' (qs_walkForksS hf fk) fun _ => qs_walkBondsS hf bd)
-
-theorem qs_walkForksS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, QuietOn (fun s : GenSf Map => s.g) (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), QuietOn (fun s : GenSf Map => s.g) (walkForksS f l)
-  | [] => by rw [walkForksS]; exact QuietOn.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForksS]
-    exact QuietOn.bind' (qs_walkLazyS hf oy y) fun _ => QuietOn.bind' (qs_walkLazyS hf on n) fun _ =>
-      qs_walkForksS hf rest
-
-theorem qs_walkBondsS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, QuietOn (fun s : GenSf Map => s.g) (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), QuietOn (fun s : GenSf Map => s.g) (walkBondsS f l)
-  | [] => by rw [walkBondsS]; exact QuietOn.pure' _
-  | (o, l) :: rest => by
-    rw [walkBondsS]
-    exact QuietOn.bind' (qs_walkLazyS hf o l) fun _ => qs_walkBondsS hf rest
-end
+    ∀ (o : Nat) (l : Lazy S), QuietOn (fun s : GenSf Map => s.g) (walkLazyS f o l) :=
+  fun o l => as_walkLazyS qso_bindSteps o l fun _ _ => hf _ _
 
 /-- **`+kern` with `+soft-ask`** makes no label. -/
-theorem qs_kernS (o : Nat) (laz : Lazy S) : QuietOn (fun s : GenSf Map => s.g) (kernS o laz : CMS Map Nat) := by
-  unfold kernS
-  refine QuietOn.bind' (QuietOn.liftS QM.re') fun r => QuietOn.bind' QuietOn.get' fun s => ?_
-  refine QuietOn.ite' _ (QuietOn.pure' _) (QuietOn.bind' (qs_walkLazyS (fun oLaz sur => ?_) o laz) fun _ => QuietOn.pure' _)
-  refine QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun ned => QuietOn.ite' _ (QuietOn.pure' _) ?_
-  refine QuietOn.bind' (QuietOn.ite' _ (QuietOn.pure' _) (QuietOn.liftS (QM.proxy' _ _))) fun src =>
-    qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _) ?_
-  exact QuietOn.bind' (QuietOn.liftS (qm_kernLoop _ _ _)) fun ops => QuietOn.liftS (QM.addOps' _ _)
+theorem qs_kernS (o : Nat) (laz : Lazy S) : QuietOn (fun s : GenSf Map => s.g) (kernS o laz : CMS Map Nat) :=
+  as_kernS qso_bindSteps qso_softSteps qm_quietSteps QM.proxy' o laz
 
-theorem qs_lazyShutS (o : Nat) (laz : Lazy S) : QuietOn (fun s : GenSf Map => s.g) (lazyShutS o laz : CMS Map (Lazy S)) := by
-  unfold lazyShutS
-  exact qs_withSoft fun sf => QuietOn.ite' _ (QuietOn.pure' _) (QuietOn.bind' (qs_kernS o laz) fun _ => QuietOn.pure' _)
+theorem qs_lazyShutS (o : Nat) (laz : Lazy S) : QuietOn (fun s : GenSf Map => s.g) (lazyShutS o laz : CMS Map (Lazy S)) :=
+  as_lazyShutS qso_bindSteps qso_softSteps qm_quietSteps QM.proxy' o laz
 
 /-- **`+kerf` in `CMS`**: the hop to the goal, then `kernS`. -/
 theorem hr_kerfS {T : Nat → Prop} (nex : NextL S) :
@@ -187,40 +169,12 @@ theorem hr_softBond {T : Nat → Prop} (B : Nat) (nex : NextL S) (region : List 
   subst hy
   exact ⟨p.1.1.1, p.1.1.2.1, p.1.2.1⟩
 
-theorem qs_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) :
-    QuietOn (fun s : GenSf Map => s.g) (crashNeedS o atom ned : CMS Map Unit) := by
-  cases atom with
-  | inr p =>
-    rw [crashNeedS]
-    exact qs_withSoft fun sf => QuietOn.ite' _ (qs_softAsk _ _ _) (QuietOn.liftS (qm_crashNeed _ _ _))
-  | inl n =>
-    rw [crashNeedS]
-    exact QuietOn.bind' (QuietOn.liftS QM.re') fun r => qs_withSoft fun sf =>
-      QuietOn.ite' _ (QuietOn.bind' (qs_softHead _) fun _ =>
-          QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => qs_softAsk _ _ _)
-        (QuietOn.liftS (QM.addOps' _ _))
-
-theorem qs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), QuietOn (fun s : GenSf Map => s.g) (medeLoopS o som ned : CMS Map Unit)
-  | _, Need.none => by rw [medeLoopS]; exact QuietOn.pure' _
-  | _, Need.this _ => by rw [medeLoopS]; exact QuietOn.liftS (QM.addOps' _ _)
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoopS]; exact qs_crashNeedS _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoopS]; exact QuietOn.bind' (qs_medeLoopS o a p) fun _ => qs_medeLoopS o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoopS]; exact qs_crashNeedS _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoopS]
-    exact QuietOn.bind' (QuietOn.liftS (QM.addOps' _ _)) fun _ => QuietOn.bind' (qs_medeLoopS o a h) fun _ =>
-      qs_medeLoopS o b t
+theorem qs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), QuietOn (fun s : GenSf Map => s.g) (medeLoopS o som ned : CMS Map Unit) :=
+  as_medeLoopS qso_bindSteps qso_softSteps qm_quietSteps o
 
 theorem qs_collapseGateS (r o oLaz : Nat) (sur : Sure S) :
-    QuietOn (fun s : GenSf Map => s.g) (collapseGateS r o oLaz sur : CMS Map Unit) := by
-  unfold collapseGateS
-  refine QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _)) fun ned => ?_
-  split
-  · exact QuietOn.pure' _
-  · exact QuietOn.ite' _ (QuietOn.pure' _)
-      (QuietOn.liftS (QM.bind' (QM.ite' _ (QM.pure' _) (QM.proxy' _ _)) fun _ => QM.addOps' _ _))
-  · exact QuietOn.bind' (QuietOn.liftS (QM.ite' _ (QM.pure' _) (QM.proxy' _ _))) fun _ => qs_crashNeedS _ _ _
+    QuietOn (fun s : GenSf Map => s.g) (collapseGateS r o oLaz sur : CMS Map Unit) :=
+  as_collapseGateS qso_bindSteps qso_softSteps qm_quietSteps QM.proxy' r o oLaz sur
 
 /-- **`+mede` reading `soft.gen`**: the hop to the goal, then quiet steps. -/
 theorem hr_medeLS {T : Nat → Prop} (th : Jmp) (som : Noun) (laz : Lazy S) :

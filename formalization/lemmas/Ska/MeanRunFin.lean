@@ -383,34 +383,13 @@ variable {I : GenSf Map → Prop} {Q : Nat → Sure S → Prop} {ned : Need} {le
   (hf : ∀ o s, Q o s → KCS I (coerceLazyS ned o s less : CMS Map Unit))
 include hf
 
-mutual
-/-- **`+coerce-lazy` keeps `I`** when its node step does at every node meeting `Q` (track W28v; `kcsN_walkLazyS`
-for `+coerce-lazy`, whose order is the node, the bonds, the forks; `kcsQ_coerceLazyLS` reads no label). -/
-theorem kcsN_coerceLazyLS : ∀ (o : Nat) (l : Lazy S), Nodes Q o l → KCS I (coerceLazyLS ned less o l : CMS Map Unit)
-  | o, mk s fk bd, hn => by
-    unfold coerceLazyLS
-    exact KCS.bind' (hf o s hn.1) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcsN_coerceBondsS bd fun e he => hn.2 e (by simp only [entries, List.mem_append]; exact Or.inl he))
-        fun _ => kcsN_coerceForksS fk fun e he => hn.2 e (by simp only [entries, List.mem_append]; exact Or.inr he))
-
-theorem kcsN_coerceBondsS : ∀ (bd : List (Nat × Lazy S)), (∀ e ∈ bondEntries bd, Q e.1 e.2.sure) →
-    KCS I (coerceBondsS ned less bd : CMS Map Unit)
-  | [], _ => by unfold coerceBondsS; exact KCS.pure' _
-  | (o, l) :: rest, hn => by
-    unfold coerceBondsS
-    exact KCS.bind' (kcsN_coerceLazyLS o l ⟨hn (o, l) (by simp [bondEntries]), fun e he => hn e (by simp [bondEntries, he])⟩)
-      fun _ => kcsN_coerceBondsS rest fun e he => hn e (by simp [bondEntries, he])
-
-theorem kcsN_coerceForksS : ∀ (fk : List (ForkE S)), (∀ e ∈ forkEntries fk, Q e.1 e.2.sure) →
-    KCS I (coerceForksS ned less fk : CMS Map Unit)
-  | [], _ => by unfold coerceForksS; exact KCS.pure' _
-  | ((oy, y), (on, n)) :: rest, hn => by
-    unfold coerceForksS
-    exact KCS.bind' (kcsN_coerceLazyLS oy y ⟨hn (oy, y) (by simp [forkEntries]), fun e he => hn e (by simp [forkEntries, he])⟩)
-      fun _ => KCS.bind' (kcsN_coerceLazyLS on n ⟨hn (on, n) (by simp [forkEntries]),
-        fun e he => hn e (by simp [forkEntries, he])⟩)
-      fun _ => kcsN_coerceForksS rest fun e he => hn e (by simp [forkEntries, he])
-end
+/-- **`+coerce-lazy` keeps `I`** when its node step does at every node meeting `Q` (track W28v; since track M21 an
+instance of `as_coerceLazyLS`, `Ska/ArmWalkSoft.lean`, whose order is the node, the bonds, the forks). -/
+theorem kcsN_coerceLazyLS : ∀ (o : Nat) (l : Lazy S), Nodes Q o l → KCS I (coerceLazyLS ned less o l : CMS Map Unit) :=
+  fun o l hn => as_coerceLazyLS kcs_bindSteps o l fun e he => by
+    rcases List.mem_cons.mp he with rfl | h
+    · exact hf _ _ hn.1
+    · exact hf _ _ (hn.2 e h)
 
 end Walk
 

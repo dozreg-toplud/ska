@@ -3,6 +3,7 @@ import lemmas.Compiler.CompSccSixBake
 import lemmas.Compiler.TreapList
 import lemmas.Compiler.CompCoerceSoft
 import lemmas.Compiler.CompStraightRunIn
+import lemmas.Ska.ArmWalkSoft
 
 /-! # The gate `finish` with soft calls (README Gaps 21.17)
 
@@ -106,69 +107,18 @@ theorem keptI_cond (c : Map (Nat × List Nat)) : KeptI (CondIs c) where
     · obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp h
       cases e; exact hI
 
-theorem kcs_sureNoneS {I : GenSf Map → Prop} (hI : KeptI I) (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) :
-    KCS I (sureNoneS o up tgt : CMS Map Unit) := by
-  unfold sureNoneS
-  refine KCS.ite' _ (KCS.pure' _) ?_
-  split
-  · exact hI.lift KC.crash
-  · exact KCS.withSoft' fun _ => KCS.ite' _ (hI.ask _ _ _)
-      (hI.lift (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
+/-- **`KCS I` has the laws of `pure`, `bind`, a crash** (`BindSteps` at `CMS`, track M21). -/
+theorem kcs_bindSteps {I : GenSf Map → Prop} : BindSteps (σ := GenSf Map) fun _ _ m => KCS I m :=
+  ⟨fun a => KCS.pure' a, fun hm hf => KCS.bind' hm hf, KCS.none'⟩
 
-theorem kcs_sureLoopS {I : GenSf Map → Prop} (hI : KeptI I) (o : Nat) :
-    ∀ (up : Option (Nat × Nat)) (ned tgt : Need), KCS I (sureLoopS o up ned tgt : CMS Map Unit)
-  | up, Need.none, _ => by
-    unfold sureLoopS
-    exact kcs_sureNoneS hI o up _
-  | _, Need.this _, _ => by
-    unfold sureLoopS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (hI.ask _ _ _)
-      (hI.lift (KC.bind' (kc_kernLoop _ _ _) fun _ => KC.addOps' _ _))
-  | up, Need.pair p q, tgt => by
-    unfold sureLoopS
-    cases tgt
-    · exact KCS.bind' (kcs_sureLoopS hI o _ p _) fun _ => kcs_sureLoopS hI o _ q _
-    · exact kcs_sureNoneS hI o up _
-    · exact kcs_sureNoneS hI o up _
-    · exact KCS.pure' _
-  | _, Need.both _ h t, tgt => by
-    unfold sureLoopS
-    cases tgt
-    · exact KCS.bind' (kcs_sureLoopS hI o _ h _) fun _ => kcs_sureLoopS hI o _ t _
-    · exact KCS.ite' _ (hI.lift KC.crash) (KCS.bind' (hI.lift (KC.addOps' _ _)) fun _ =>
-        KCS.bind' (kcs_sureLoopS hI o _ h _) fun _ => kcs_sureLoopS hI o _ t _)
-    · exact KCS.ite' _ (hI.lift KC.crash) (hI.lift (KC.addOps' _ _))
-    · exact KCS.pure' _
+/-- **A `KeptI` has the laws of the soft loops** over `KC` (`SoftSteps`, track M21). -/
+theorem KeptI.softSteps {I : GenSf Map → Prop} (hI : KeptI I) : SoftSteps (fun _ m => KC m) fun _ m => KCS I m :=
+  ⟨KCS.get', KCS.withSoft', hI.ask, KCS.softHead', hI.lift⟩
 
-theorem kcs_coerceLazyS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (o : Nat) (laz : Sure S)
-    (less : Cape) : KCS I (coerceLazyS ned o laz less : CMS Map Unit) := by
-  unfold coerceLazyS
-  exact KCS.bind' (hI.lift (KC.lift' _)) fun _ =>
-    KCS.bind' (hI.lift (kc_sureRequireLook _)) fun _ => kcs_sureLoopS hI _ _ _ _
-
-mutual
+/-- **`+coerce-lazy` with soft calls keeps a `KeptI`** (an instance of `as_coerceLazyLS`). -/
 theorem kcs_coerceLazyLS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
-    ∀ (o : Nat) (l : Lazy S), KCS I (coerceLazyLS ned less o l : CMS Map Unit)
-  | o, mk s f b => by
-    unfold coerceLazyLS
-    exact KCS.bind' (kcs_coerceLazyS hI _ _ _ _) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcs_coerceBondsS hI ned less b) fun _ => kcs_coerceForksS hI ned less f)
-
-theorem kcs_coerceBondsS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
-    ∀ (l : List (Nat × Lazy S)), KCS I (coerceBondsS ned less l : CMS Map Unit)
-  | [] => by unfold coerceBondsS; exact KCS.pure' _
-  | (o, l) :: rest => by
-    unfold coerceBondsS
-    exact KCS.bind' (kcs_coerceLazyLS hI ned less o l) fun _ => kcs_coerceBondsS hI ned less rest
-
-theorem kcs_coerceForksS {I : GenSf Map → Prop} (hI : KeptI I) (ned : Need) (less : Cape) :
-    ∀ (l : List (ForkE S)), KCS I (coerceForksS ned less l : CMS Map Unit)
-  | [] => by unfold coerceForksS; exact KCS.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    unfold coerceForksS
-    exact KCS.bind' (kcs_coerceLazyLS hI ned less oy y) fun _ =>
-      KCS.bind' (kcs_coerceLazyLS hI ned less on n) fun _ => kcs_coerceForksS hI ned less rest
-end
+    ∀ (o : Nat) (l : Lazy S), KCS I (coerceLazyLS ned less o l : CMS Map Unit) :=
+  fun o l => as_coerceLazyLS kcs_bindSteps o l fun _ _ => as_coerceLazyS kcs_bindSteps hI.softSteps kc_quietSteps _ _ _ _
 
 /-- `+soft-emit` without tries keeps `cond`. -/
 theorem kc_softEmitT (s : SoftCall) : KC (softEmitT s : CM Map Unit) := by
