@@ -120,6 +120,13 @@ theorem ofRuns {α ι : Type} {P : σ → Prop} {Q : α → σ → Prop} {m : St
     obtain ⟨i, e'⟩ := hr s x s' e
     exact (h i).run s x s' A hP e'⟩
 
+/-- **A step given by its end state** (track M38): when every run of `m` from `s` returns `f s` in
+`F s` (a helper's spec, e.g. `forl_eq`), the triple is a fact of `s` and `F s` alone. -/
+theorem of_end {α : Type} {P : σ → Prop} {Q : α → σ → Prop} {m : StateT σ Option α} {f : σ → α} {F : σ → σ}
+    (hm : ∀ s x s', m s = some (x, s') → x = f s ∧ s' = F s)
+    (h : ∀ s, I (π s) → P s → I (π (F s)) ∧ K (π s) (π (F s)) ∧ Q (f s) (F s)) : Trip π I K P m Q :=
+  ⟨fun s x s' A p e => by obtain ⟨rfl, rfl⟩ := hm s x s' e; exact h s A p⟩
+
 end Trip
 
 end Trip
@@ -401,28 +408,17 @@ theorem ht_collapse (nex : NextL S) :
 theorem ht_forl (r o : Nat) :
     HT (fun g => Fresh g (jmp0 o)) (forl r o : CM Map (Nat × Nat))
       (fun x g => Fresh g (jmp0 x.1) ∧ Fresh g (jmp0 x.2)) := by
-  unfold forl
-  refine HT.bind' (ht_qf QM.re' (jmp0 o)) fun r0 => HT.bind' (ht_qf QM.re' (jmp0 o)) fun r1 => ?_
-  refine HT.bind' (HT.emit' (fun g h => batc_fresh (js_hop (fun g h => h) g h)) (stab_fresh _)) fun barg => ?_
-  have hb : ∀ (rr : Nat) (g : Comp.Gen Map), HasPar barg [r] g →
-      BATC g.blocks ⟨[], [Pole.imm (A 0) rr], Termin.hop ⟨[some rr], barg⟩⟩ := by
-    intro rr g ⟨b, hb, hp⟩
-    refine ⟨fun j hj => ?_, fun ht => by cases ht⟩
-    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-    subst hj
-    exact ⟨b, hb, by rw [hp]; rfl⟩
-  have hb1 : ∀ (rr : Nat) (g : Comp.Gen Map), HasPar barg [r] g →
-      BATC g.blocks ⟨[], [Pole.imm (A 1) rr], Termin.hop ⟨[some rr], barg⟩⟩ := by
-    intro rr g ⟨b, hb, hp⟩
-    refine ⟨fun j hj => ?_, fun ht => by cases ht⟩
-    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
-    subst hj
-    exact ⟨b, hb, by rw [hp]; rfl⟩
-  refine HT.bind' (HT.conseq (HT.emit' (P := HasPar barg [r]) (hb r0) (stab_hasPar _ _)) (fun _ h => h.2)
-    (fun _ _ h => h)) fun if0 => ?_
-  refine HT.bind' (HT.conseq (HT.frame (HT.emit' (P := HasPar barg [r]) (hb1 r1) (stab_hasPar _ _))
-    (stab_hasPar if0 [])) (fun _ h => ⟨h.1, h.2⟩) (fun _ _ h => h)) fun if1 => ?_
-  exact HT.pure' fun g h => ⟨fresh_of_hasPar h.2, fresh_of_hasPar h.1.2⟩
+  refine Trip.of_end (fun g x g' e => forl_eq e) fun g A h => ?_
+  have hs : ∀ (v x : Nat) (g' : Comp.Gen Map), HasPar g.bo [r] g' → BATC g'.blocks (forlSide v x g.bo) :=
+    fun v x g' ⟨b, hb, hp⟩ => ⟨fun j hj => by
+      simp only [forlSide, finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+      subst hj; exact ⟨b, hb, by rw [hp]; rfl⟩, fun ht => by cases ht⟩
+  rw [forlEnd_emitted]
+  obtain ⟨A1, K1, e1⟩ := ats_emit (g := { g with re := g.re + 2 }) (b := forlJoin r o) A
+    (batc_fresh (js_hop (P := fun g' => Fresh g' (jmp0 o)) (fun _ h => h) _ h))
+  obtain ⟨A2, K2, e2⟩ := ats_emit A1 (hs 0 g.re _ ⟨_, e1, rfl⟩)
+  obtain ⟨A3, K3, e3⟩ := ats_emit A2 (hs 1 (g.re + 1) _ (stab_hasPar _ _ _ _ K2 ⟨_, e1, rfl⟩))
+  exact ⟨A3, K1.trans (K2.trans K3), fresh_kp ⟨_, e2, rfl, rfl⟩ K3, _, e3, rfl, rfl⟩
 
 theorem ht_doneBlocks : HT (fun _ => True) (doneBlocks : CM Map (Nat × Nat))
     (fun x g => Fresh g (jmp0 x.1) ∧ Fresh g (jmp0 x.2)) := by
