@@ -15,11 +15,14 @@ hypothesis `X x mono sup` on the rest, `mono` and `sup`.
 
 * `CompRunAtX` and `XM E msup` (`E x`, `mono = A 0`, `sup` the noun of
   `msup`): `CompRunAtX … (XM E msup)` is `CompRunAtMM` (`crx_iff_mm`).
-* `PastAt ctx cod n` (`CompRunDirectMonoB.lean`): the pill's `+past` over
-  `n` is `pastL cod`; `pastAt_nd`: with no direct call it is `PastAt ctx cod`
-  for every `cod`.
+* `PastAt ctx cod n` (`CompRunStTen.lean`): the pill's `+past` over
+  `n` is `pastL cod`; `pastAt_nd` (`CompRunDirectMonoB.lean`): with no direct
+  call it is `PastAt ctx cod` for every `cod`.
 * `PartR`: what the copied cases take of a part (the link `CompRunAtX`, the
   result `ResForR`, and `PastAt ctx env.cod`).
+* `crx_of_linkM`, `PartM.ofX` (track M15): `CompRunAtX` is `LinkM MT` at
+  `Y = (· = ·)`, so a case stated once on a run state (`linkT_ten`) has its
+  copy here as an instance.
 -/
 
 namespace Formalization
@@ -66,6 +69,27 @@ theorem crx_of_runLC {env : CallEnv} {msup : Option Nomm} {X : GenRest → Noun 
   intro x mono sup hx _
   rw [runLCM_true env hn msup]
   exact h x mono sup hx
+
+/-- **`LinkM MT` at `Y = (· = ·)` is `CompRunAtX`.** -/
+theorem crx_of_linkM {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {n : Nomm} {goal : CGoalL CSet} {region : List Nat}
+    {g : Gen (TreapMap mugF)} (h : LinkM MT R ctx X (· = ·) n goal region g) : CompRunAtX R ctx X n goal region g := by
+  intro x mono sup hx hX
+  obtain ⟨_, rfl, e⟩ := h x mono sup hx hX
+  exact e
+
+/-- **`CompRunAtX` is the link at `MT`** with `Y = (· = ·)` (track M15). -/
+theorem linkM_of_crx {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {n : Nomm} {goal : CGoalL CSet} {region : List Nat}
+    {g : Gen (TreapMap mugF)} (h : CompRunAtX R ctx X n goal region g) : LinkM MT R ctx X (· = ·) n goal region g :=
+  fun x mono sup hx hX => ⟨x, rfl, h x mono sup hx hX⟩
+
+/-- **A part with the link `CompRunAtX` is a part on `MT`** at `Y = (· = ·)`. -/
+theorem PartM.ofX {R : Nomm → CGoalL CSet → List Nat → CM (TreapMap mugF) (NextL CSet)}
+    {X : GenRest → Noun → Noun → Prop} {cd : Bell → Option Bool} {n : Nomm} {region : List Nat}
+    (link : ∀ goal g, GInv g goal → CompRunAtX R ctx X n goal region g) (res : ResForR R n region)
+    (past : PastAt ctx cd n) : PartM MT (R n) ctx cd X (· = ·) n region :=
+  .ofT (fun goal g hi x mono sup hx hX => ⟨x, rfl, link goal g hi x mono sup hx hX⟩) res past
 
 /-- What the copied cases take of a part. -/
 structure PartR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest → Noun → Noun → Prop) (n : Nomm)
