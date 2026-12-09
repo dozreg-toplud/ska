@@ -22,6 +22,7 @@ The model half of the `%6` constructor of the hinted classes (checked in
 * `SixNH`: what a branch gives (`SixN` for `runLCH` and `RunOKGBT`, the goal's
   sure need in a class `Ap`, the result not asked to be flat);
   `sixNH_of`: from `SurGBT`, a bound on the entries and the tag clause.
+* `IsReg`, `RegGBT.toSur`, `RegGBT.ofSur` are in `CompHintSurKeep.lean`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -144,26 +145,6 @@ theorem sixNH_of {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs} {env 
     SixNH (S := S) (Map := Map) snd lib N env P Ap f nm k :=
   fun _ b0 d0 hu hcl hcb h1 h2 hta hsd hsl hcs hA hr =>
     ⟨H hA b0 d0 hu hcl hcb h1 h2 hta hsd hcs hsl hr, K hA hr, T hA hr⟩
-
-/-- The class of the sure needs `lazy-from-reg r`. -/
-def IsReg (sur : Sure S) : Prop := ∃ r, sur = lazyReg r
-
-/-- **A member of `RegGBT` is in `SurGBT IsReg`.** -/
-theorem RegGBT.toSur {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
-    {f : Noun} {nm : Nomm} (H : RegGBT (S := S) (Map := Map) snd lib N env P f nm) :
-    SurGBT (S := S) (Map := Map) snd lib N env P IsReg f nm := by
-  intro sup sur th region g0 g1 nex hA b0 d0 hu hcl hcb th1 th2 hta hsd hcs hsl hr
-  obtain ⟨r, rfl⟩ := hA
-  have hm : NMem (lazyReg r : Sure S).ned r := by simp [lazyReg, NMem]
-  exact H b0 d0 hu hcl hcb th1 th2 hta (hsl r hm).1 (hsl r hm).2 hr
-
-/-- **A member of `SurGBT IsReg` is in `RegGBT`.** -/
-theorem RegGBT.ofSur {snd : Nomm → NeedOrd → Bool} {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop}
-    {f : Noun} {nm : Nomm} (H : SurGBT (S := S) (Map := Map) snd lib N env P IsReg f nm) :
-    RegGBT (S := S) (Map := Map) snd lib N env P f nm := by
-  intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
-  exact H ⟨rg, rfl⟩ b0 d0 hu hcl hcb th1 th2 hta trivial (by simp [lazyReg, Clean])
-    (fun x hx => by simp only [lazyReg, NMem] at hx; subst hx; exact ⟨hr0, hc0⟩) hr
 
 end Comp
 end SkaModel

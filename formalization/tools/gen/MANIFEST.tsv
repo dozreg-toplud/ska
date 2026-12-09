@@ -23,7 +23,6 @@ fourv	python3 tools/gen/fourv.py	lemmas/Ska/CompFourV.lean
 fraguj	python3 tools/gen/fraguj.py	lemmas/Ska/CompFragUJGen.lean	
 hintsix	python3 tools/gen/hintsix.py	lemmas/Ska/CompHintSixReg.lean	
 hintsur	python3 tools/gen/hintsur.py	lemmas/Ska/CompHintSur.lean	
-hintsurops	python3 tools/gen/hintsurops.py	lemmas/Ska/CompHintSurOps.lean	
 indirectwrap	python3 tools/gen/indirectwrap.py	lemmas/Ska/CompIndirectGen.lean	
 inlined	python3 tools/gen/inlined.py $OUT		inlbody.lean=>lemmas/Compiler/CompInlined.lean
 inlinedsize	python3 tools/gen/inlinedsize.py $OUT		nsize.lean=>lemmas/Compiler/CompInlinedL.lean

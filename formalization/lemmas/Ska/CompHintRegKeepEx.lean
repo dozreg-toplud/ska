@@ -1,4 +1,5 @@
 import lemmas.Ska.CompHintRegKeep
+import lemmas.Ska.CompHintSurKeep
 import lemmas.Ska.CompHintRegEx
 
 /-!
