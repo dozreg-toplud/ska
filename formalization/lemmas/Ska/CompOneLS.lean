@@ -14,11 +14,10 @@ asks nothing and has no entry, and its jump is the new block.
 The ops read no register, so the run meets `RunOKLS` with `x = false` and
 `[1 k]` meets `LOKS false` at every goal (`lokS_n1`).  The one fact beyond
 `medeGate_ok` is that those ops mention only the registers of the need and
-registers allocated in the walk (`medeLoop_specR`, `MedePR`,
-`medeGateR_ok`), which are no keys of the final `cond`: unproxying leaves
+registers allocated in the walk (`MedePR`, `medeGateR_ok`, from `medeGate_plain`
+and `medeOps_regs`), which are no keys of the final `cond`: unproxying leaves
 them alone (`unproxy_ops`).
 
-* `medeLoop_specR`: `medeLoop_spec` with `RegsIn` of the ops.
 * `MedePR`, `medePR_mono`, `medeGateR_ok`: the walk's property with the
   registers.
 * `runOKL_n1`: `RunOKL` of `[1 k]` under `%next L th`, any lazy `L` whose
@@ -40,116 +39,6 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## The registers of the ops of `+mede` -/
 
-/-- **The loop of `+mede`, with the registers of its ops**: those of the
-need and those allocated in the loop. -/
-theorem medeLoop_specR {o : Nat} (P : Nat → Prop) : ∀ (som : Noun) (ned : Need) (g0 g1 : Gen Map) (u : Unit),
-    medeLoop o som ned g0 = some (u, g1) → g0.drop = false →
-    (∀ x, NMem ned x → P x) → (∀ x, g0.re ≤ x → x < g1.re → P x) →
-    ∃ A, Front o g0 g1 A ∧ RegsIn P A ∧ ∀ (lib : Lib) (σ : Type) (O : Oracle σ) (c : Straight Map) gul st t regs,
-      Distinct ned →
-      (Fits ned som → ∃ regs', Runs lib O c gul st t A regs regs' ∧ HoldsN ned regs' som ∧
-        ∀ r, ¬ NMem ned r → SkaModel.read r regs' = SkaModel.read r regs) ∧
-      (¬ Fits ned som → Crashes lib O c gul st t A regs)
-  | som, Need.none, g0, g1, u, h, _, _, _ => by
-    simp only [medeLoop, pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨_, rfl⟩ := h
-    exact ⟨[], ⟨fun B fin h => h, fun _ _ => rfl, rfl, rfl, Nat.le_refl _⟩, RegsIn.nil P,
-      fun _ _ _ _ _ _ _ regs _ =>
-      ⟨fun _ => ⟨regs, Runs.nil regs, trivial, fun _ _ => rfl⟩, fun hn => absurd trivial hn⟩⟩
-  | som, Need.this r, g0, g1, u, h, hd, hn, _ => by
-    simp only [medeLoop] at h
-    refine ⟨_, front_addOps h hd, RegsIn.cons (fun x hx => by
-      simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hn _ rfl) (RegsIn.nil P),
-      fun _ _ _ _ _ _ _ regs _ => ⟨fun _ => ⟨_, runs_imm som r regs,
-      read_store_eq r som regs, fun r' hr' => read_store_ne (by simpa [NMem] using hr') _ _⟩,
-      fun hn => absurd trivial hn⟩⟩
-  | Noun.atom n, Need.pair p q, g0, g1, u, h, hd, hn, hr => by
-    simp only [medeLoop] at h
-    have h' := h
-    simp only [crashNeed, bind_apply, re_apply, Option.bind_some] at h'
-    have F := front_re (front_addOps h' hd)
-    have hre : g1.re = g0.re + 1 := (addOps_spec h' hd).elim fun b ⟨_, e⟩ => by rw [e]
-    refine ⟨_, F, ?_, fun lib σ O c gul st t regs _ => ⟨fun hf => by simp [Fits] at hf,
-      fun _ => crashes_imm_cel _ _ _ regs⟩⟩
-    refine RegsIn.cons (fun x hx => ?_) (RegsIn.cons (fun x hx => ?_) (fun p' hp' x hx => ?_))
-    · simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hr _ (Nat.le_refl _) (by omega)
-    · simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hr _ (Nat.le_refl _) (by omega)
-    · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hp'
-      simp only [poleRegs, List.mem_singleton] at hx; subst hx
-      exact hn _ ((mem_flatten _ _).mp hy)
-  | Noun.atom n, Need.both r p q, g0, g1, u, h, hd, hn, hr => by
-    simp only [medeLoop] at h
-    have h' := h
-    simp only [crashNeed, bind_apply, re_apply, Option.bind_some] at h'
-    have F := front_re (front_addOps h' hd)
-    have hre : g1.re = g0.re + 1 := (addOps_spec h' hd).elim fun b ⟨_, e⟩ => by rw [e]
-    refine ⟨_, F, ?_, fun lib σ O c gul st t regs _ => ⟨fun hf => by simp [Fits] at hf,
-      fun _ => crashes_imm_cel _ _ _ regs⟩⟩
-    refine RegsIn.cons (fun x hx => ?_) (RegsIn.cons (fun x hx => ?_) (fun p' hp' x hx => ?_))
-    · simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hr _ (Nat.le_refl _) (by omega)
-    · simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hr _ (Nat.le_refl _) (by omega)
-    · obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hp'
-      simp only [poleRegs, List.mem_singleton] at hx; subst hx
-      exact hn _ ((mem_flatten _ _).mp hy)
-  | Noun.cell a b, Need.pair p q, g0, g1, u, h, hd, hn, hr => by
-    simp only [medeLoop] at h
-    obtain ⟨u1, g', h1, h2⟩ := bind_some h
-    have le2 : g'.re ≤ g1.re := by
-      obtain ⟨A2, F2, _⟩ := medeLoop_spec (o := o) b q g' g1 u h2 (by
-        obtain ⟨A1, F1, _⟩ := medeLoop_spec (o := o) a p g0 g' u1 h1 hd
-        exact F1.drop.trans hd)
-      exact F2.le
-    obtain ⟨A1, F1, R1, S1⟩ := medeLoop_specR P a p g0 g' u1 h1 hd (fun x hx => hn x (Or.inl hx))
-      (fun x hx hx' => hr x hx (Nat.lt_of_lt_of_le hx' le2))
-    obtain ⟨A2, F2, R2, S2⟩ := medeLoop_specR P b q g' g1 u h2 (F1.drop.trans hd) (fun x hx => hn x (Or.inr hx))
-      (fun x hx hx' => hr x (Nat.le_trans F1.le hx) hx')
-    refine ⟨A2 ++ A1, F1.trans F2, R2.append R1, fun lib σ O c gul st t regs hdist => ?_⟩
-    obtain ⟨dp, dq, dpq⟩ := hdist
-    refine ⟨fun hf => ?_, fun hn => ?_⟩
-    · obtain ⟨regs2, R2, H2, K2⟩ := (S2 lib σ O c gul st t regs dq).1 hf.2
-      obtain ⟨regs1, R1, H1, K1⟩ := (S1 lib σ O c gul st t regs2 dp).1 hf.1
-      refine ⟨regs1, R2.append R1, ⟨H1, HoldsN.agree q (fun x hx => K1 x fun hp => dpq x hp hx) H2⟩,
-        fun r hr => (K1 r fun h => hr (Or.inl h)).trans (K2 r fun h => hr (Or.inr h))⟩
-    · by_cases hq : Fits q b
-      · obtain ⟨regs2, R2, _, _⟩ := (S2 lib σ O c gul st t regs dq).1 hq
-        exact Crashes.append_right R2 ((S1 lib σ O c gul st t regs2 dp).2 fun hp => hn ⟨hp, hq⟩)
-      · exact Crashes.append_left ((S2 lib σ O c gul st t regs dq).2 hq)
-  | Noun.cell a b, Need.both r p q, g0, g1, u, h, hd, hn, hr => by
-    simp only [medeLoop] at h
-    obtain ⟨u0, g', h0, h'⟩ := bind_some h
-    have F0 := front_addOps h0 hd
-    obtain ⟨u1, g'', h1, h2⟩ := bind_some h'
-    have le2 : g''.re ≤ g1.re := by
-      obtain ⟨A2, F2, _⟩ := medeLoop_spec (o := o) b q g'' g1 u h2 (by
-        obtain ⟨A1, F1, _⟩ := medeLoop_spec (o := o) a p g' g'' u1 h1 (F0.drop.trans hd)
-        exact F1.drop.trans (F0.drop.trans hd))
-      exact F2.le
-    obtain ⟨A1, F1, R1, S1⟩ := medeLoop_specR P a p g' g'' u1 h1 (F0.drop.trans hd)
-      (fun x hx => hn x (Or.inr (Or.inl hx)))
-      (fun x hx hx' => hr x (Nat.le_trans F0.le hx) (Nat.lt_of_lt_of_le hx' le2))
-    obtain ⟨A2, F2, R2, S2⟩ := medeLoop_specR P b q g'' g1 u h2 (F1.drop.trans (F0.drop.trans hd))
-      (fun x hx => hn x (Or.inr (Or.inr hx))) (fun x hx hx' => hr x (Nat.le_trans F0.le (Nat.le_trans F1.le hx)) hx')
-    refine ⟨A2 ++ (A1 ++ [Pole.imm (C a b) r]), (F0.trans F1).trans F2,
-      R2.append (R1.append (RegsIn.cons (fun x hx => by
-        simp only [poleRegs, List.mem_singleton] at hx; subst hx; exact hn _ (Or.inl rfl)) (RegsIn.nil P))),
-      fun lib σ O c gul st t regs hdist => ?_⟩
-    obtain ⟨dp, dq, dpq, rp, rq⟩ := hdist
-    refine ⟨fun hf => ?_, fun hn => ?_⟩
-    · obtain ⟨regs2, R2, H2, K2⟩ := (S2 lib σ O c gul st t regs dq).1 hf.2
-      obtain ⟨regs1, R1, H1, K1⟩ := (S1 lib σ O c gul st t regs2 dp).1 hf.1
-      refine ⟨_, R2.append (R1.append (runs_imm _ r regs1)), ⟨read_store_eq _ _ _, ?_, ?_⟩, ?_⟩
-      · exact HoldsN.agree p (fun x hx => read_store_ne (fun e => rp (by rw [← e]; exact hx)) _ _) H1
-      · exact HoldsN.agree q (fun x hx => (read_store_ne (fun e => rq (by rw [← e]; exact hx)) _ _).trans
-          (K1 x fun hp => dpq x hp hx)) H2
-      · intro r' hr'
-        rw [read_store_ne (fun e => hr' (Or.inl e))]
-        exact (K1 r' fun h => hr' (Or.inr (Or.inl h))).trans (K2 r' fun h => hr' (Or.inr (Or.inr h)))
-    · by_cases hq : Fits q b
-      · obtain ⟨regs2, R2, _, _⟩ := (S2 lib σ O c gul st t regs dq).1 hq
-        exact Crashes.append_right R2
-          (Crashes.append_left ((S1 lib σ O c gul st t regs2 dp).2 fun hp => hn ⟨hp, hq⟩))
-      · exact Crashes.append_left ((S2 lib σ O c gul st t regs dq).2 hq)
-
 /-- **The walk's property of `+mede` with the registers of the ops**: those
 of the sure need and those allocated in the walk. -/
 def MedePR (som : Noun) (lo hi : Nat) (o : Nat) (sur : Sure S) (A : List Pole) : Prop :=
@@ -162,30 +51,15 @@ theorem medePR_mono (som : Noun) : PMono (MedePR (S := S) (Map := Map) som) := b
 
 theorem medeGateR_ok (som : Noun) : GateOK (MedePR (S := S) (Map := Map) som) (medeGate (S := S) (Map := Map) som) := by
   intro o l g g' h hd
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
+  obtain ⟨k, ned, h1, hre, hdr, hbo, -, -, hc, hb⟩ := medeGate_plain h hd
   have L := sureRequireLook_spec h1
-  obtain ⟨kk, e1⟩ := L.gen
-  subst e1
-  have F0 := (medeLoop_spec som ned _ _ () h2 hd)
-  obtain ⟨A, F, RA, SP⟩ := medeLoop_specR (o := o) (fun x => NMem l.sure.ned x ∨ (g.re ≤ x ∧ x < g'.re))
-    som ned _ _ () h2 hd
-    (fun x hx => (L.mem x hx).imp_right fun ⟨a, b⟩ => ⟨a, by
-      obtain ⟨_, F', _⟩ := F0; exact Nat.lt_of_lt_of_le b F'.le⟩)
-    (fun x hx hx' => Or.inr ⟨Nat.le_trans L.le hx, hx'⟩)
-  have kc := (kc_medeLoop o som ned).keep _ _ _ h2
-  refine ⟨F.bo, F.drop, Nat.le_trans L.le F.le, kc, fun o' ho => F.other o' (fun e => ho (by simp [e])),
-    fun e he => ?_⟩
+  have le : k ≤ g'.re := by rw [hre]; exact medeOut_le _ _ _
+  refine ⟨hbo, hdr, Nat.le_trans L.le le, hc, fun o' ho => ?_, fun e he => ?_⟩
+  · rw [hb, if_neg (fun e => ho (by simp [e]))]; exact map_preOps_nil _
   simp only [List.mem_singleton] at he; subst he
-  refine ⟨A, fun B fin hb => F.blk B fin hb, fun lib σ O c gul st t regs hdis hlt => ?_, RA⟩
-  have dn := L.dist hdis hlt
-  obtain ⟨S1, S2⟩ := SP lib σ O c gul st t regs dn
-  have fit : ∀ n, Fits ned n ↔ FitsS l.sure n := fun n => (L.fits n).trans Iff.rfl
-  refine ⟨fun f => ?_, fun nf => S2 fun f' => nf ((fit som).mp f')⟩
-  obtain ⟨R, r1, r2, r3⟩ := S1 ((fit som).mpr f)
-  refine ⟨R, r1, holdsS_of_sure L r2, fun r hn hl => r3 r fun hm => ?_⟩
-  rcases L.mem r hm with h' | h'
-  · exact hn h'
-  · exact hl ⟨h'.1, Nat.lt_of_lt_of_le h'.2 F.le⟩
+  refine ⟨medeOps o k som ned, fun B fin hB => by rw [hb, if_pos rfl, hB]; rfl, medeP_ops h1 le,
+    medeOps_regs (fun x hx => (L.mem x hx).imp_right fun ⟨a, b⟩ => ⟨a, Nat.lt_of_lt_of_le b le⟩)
+      fun x h1 h2 => Or.inr ⟨Nat.le_trans L.le h1, by rw [hre]; exact h2⟩⟩
 
 
 /-! ## `[1 k]` under a lazy goal -/

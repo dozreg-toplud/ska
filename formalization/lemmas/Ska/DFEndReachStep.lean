@@ -616,27 +616,19 @@ theorem candC_collapse {Γ : Type} [GMark Γ] (nex : NextL S) (R : List (Lazy S)
     rw [elEs_nextF, fEs, List.flatMap_cons, tw_append]
     exact Or.inl ⟨(nex.th.there, nex.laz), List.mem_cons_self .., rfl, (mem_flatten _ _).mpr hn⟩
 
-/-- **`+mede`**: the hop, then a quiet walk that keeps the soft entries' heads; the goal's tree is dropped. -/
+/-- **`+mede`**: the hop, then a quiet walk that keeps the soft entries' heads (`medeLS_spec`); the goal's tree is
+dropped. -/
 theorem dfR_mede {Γ : Type} [GMark Γ] (th : Jmp) (som : Noun) (laz : Lazy S) (R : List (Lazy S)) (γ : Γ)
     (Gs : List (GEl S Γ)) (s : GenSf Map) (o : Nat) (s' : GenSf Map) (e : medeLS th som laz s = some (o, s'))
     (Rr : DFReach ((CGoalL.next laz th, R, γ) :: Gs) s) (Sd : RSide ((CGoalL.next laz th, R, γ) :: Gs) s)
     (hd : s.g.drop = false) (hγ : GMark.mark γ = false) :
     DFReach ((CGoalL.next (ofSure Sure.bunt) (jmp0 o), R, γ) :: Gs) s' := by
   have hsf := softAs_head (softAs_step (fun M0 => Compiler.kcs_medeLS (keptAsk_softAs M0) th som laz) e)
-  unfold medeLS at e
-  obtain ⟨o1, s1, e1', e0⟩ := cms_bind_some e
-  obtain ⟨g1, e1, rfl⟩ := liftS_some e1'
-  obtain ⟨ss, s2, hg, e0⟩ := cms_bind_some e0
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hg)
-  have hd1 : g1.drop = false := by rw [(emit_eq e1 hd).2]; exact hd
-  simp only [hd1, Bool.false_eq_true, if_false] at e0
-  obtain ⟨u, s3, e2, e0⟩ := cms_bind_some e0
-  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj e0)
-  have Q : Comp.Quiet g1 s3.g := (qs_walkLazyS (fun o s => QuietOn.bind' (QuietOn.liftS (qm_sureRequireLook _))
-    fun _ => qs_medeLoopS _ _ _) _ _).q _ _ _ e2
-  have hs3 : s3 = ⟨s3.g, s3.soft⟩ := rfl
+  obtain ⟨rfl, -, W⟩ := medeLS_spec e
+  obtain ⟨vs, -, W⟩ := W hd
+  have hs3 : s' = ⟨s'.g, s'.soft⟩ := rfl
   rw [hs3]
-  exact Rr.hopTop Sd e1 Q hsf hγ hγ fun p hp => by
+  exact Rr.hopTop Sd (emit_apply _ s.g) W.eff.quiet hsf hγ hγ fun p hp => by
     simp only [entries_ofSure, List.nil_append] at hp
     exact Or.inl ⟨p, List.mem_append_right _ hp, rfl⟩
 

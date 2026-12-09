@@ -494,13 +494,6 @@ def crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : CM Map Unit :=
       let r ← re
       addOps o (Pole.imm (A n) r :: Pole.cel r :: (flattenNeed ned).map fun x => Pole.imm (A 0) x)
 
-/-- The fill of `+crash-need` on a register is part of the fill of every
-register of the need. -/
-theorem crashFill_sub (p : Nat) (ned : Need) :
-    ((flattenNeed ned).filter (· != p)).map (fun x => Pole.imm (A 0) x)
-      ⊆ (flattenNeed ned).map fun x => Pole.imm (A 0) x :=
-  List.map_subset _ fun _ hx => (List.mem_filter.mp hx).1
-
 /-- The loop of `+mede`: the constant `som` into the registers of `ned`. -/
 def medeLoop (o : Nat) : Noun → Need → CM Map Unit
   | _, Need.none => pure ()
