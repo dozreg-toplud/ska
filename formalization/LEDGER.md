@@ -1935,6 +1935,16 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- A RANK IN `+fork`'S SPEC; `rg_forkL` READ OFF THE END STATE (track M37, 2026-12-09 evening, Opus, continues M34;
+  `reports-2026-12-09b/track-M37.md`; 3a269d82).  Changed statements: only the spec's (`fkSureX` keeps the old blocks,
+  the three `_specX` gain a rank conjunct); `rg_forkL`, `rg_forkSure`, `rg_sect`, `forkLoop_spec`, `forkL_spec`,
+  `sr_forkL`, `kpa_forkL`, `fs_forkL`, `downParV_forkL`, `forkL_ret` unchanged.  `RkB`/`RkR`/`RkH`: every jump of a made
+  block falls in the rank ψ or is the owner's hop; in an entry's island the `%brz` at `z` has rank `4z + 3`, the kids
+  `4z + 2`, their join `4z + 1`, the moved label `4z` (label order is not a rank: a nested re-pointing allocates the
+  outer moved label first).  ψ is passed in and returned agreeing below the start.  One classification of the end
+  state's jumps (`JF`, four kinds of block) gives every fact of `rg_forkL`.  The walks `rg_forkLoop/Forks/Bonds`, the
+  island `Isl`, the `JReach` rank deleted (871 -> 205 lines, spec +240).  NOT done: `forkL_ret` (the 18-field `Up`
+  post; about 200 lines to gain at high risk).  `lemmas/` -440.
 - FOUR GENERATED FAMILIES STATED ONCE OVER THE RUN; THE STRONGER TEXT KEPT, THE WEAKER ITS INSTANCE (track M36, 2026-12-09
   afternoon, Opus, continues M32; `reports-2026-12-09b/track-M36.md`; 0ee8c20a).  No statement used outside its family
   changed.  The direct call's run lemmas over a run `R` whose `%2` is `callLM env true` (`hR` by `rfl` at `runLCM env
