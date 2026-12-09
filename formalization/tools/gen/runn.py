@@ -14,6 +14,11 @@ the name `n` -> `nN`, and so is every declaration that names a copied one
 (closure); the others are not copied (the originals are imported).  The
 direct call at `mono` `|` differs in substance and is by hand
 (CompRunTNCall.lean).
+
+Track M19: of the `%6` files of the R chain only `SixPartsR` and the instances
+`comp_run_n6_allR`, `res_n6_allR` (of `linkT_six`, `resT_six`, CompRunStSixT.lean) are copied:
+the copies of the phases (`cr6s_pR` ... `res_n6_nextR`) are not needed at `mono` `|`
+(`SIXKEEP`).  The threaded `%6` is the one file CompRunTSixAll.lean.
 """
 import re, sys
 
@@ -44,22 +49,26 @@ FILES = [
     ('CompRunRCons', 'CompRunRNCons', set(), 2),
     ('CompRunRFive', 'CompRunRNFive', set(), 15),
     ('CompRunRTen', 'CompRunRNTen', set(), 5),
-    ('CompRunRSixS', 'CompRunRNSixS', set(), 26),
-    ('CompRunRSixN', 'CompRunRNSixN', set(), 23),
-    ('CompRunRSixF', 'CompRunRNSixF', set(), 33),
-    ('CompRunRSixL', 'CompRunRNSixL', set(), 20),
-    ('CompRunRSixAll', 'CompRunRNSixAll', set(), 28),
+    ('CompRunRSixS', 'CompRunRNSixS', set(), None),
+    ('CompRunRSixN', 'CompRunRNSixN', set(), None),
+    ('CompRunRSixF', 'CompRunRNSixF', set(), None),
+    ('CompRunRSixL', 'CompRunRNSixL', set(), None),
+    ('CompRunRSixAll', 'CompRunRNSixAll', set(), None),
     ('CompRunTBase', 'CompRunTNBase', set(), 2),
     ('CompRunTLeaf', 'CompRunTNLeaf', set(), 6),
     ('CompRunTCons', 'CompRunTNCons', set(), 2),
     ('CompRunTFive', 'CompRunTNFive', set(), 13),
     ('CompRunTTen', 'CompRunTNTen', set(), 2),
-    ('CompRunTSixS', 'CompRunTNSixS', set(), 18),
-    ('CompRunTSixN', 'CompRunTNSixN', set(), 6),
-    ('CompRunTSixF', 'CompRunTNSixF', set(), 15),
-    ('CompRunTSixL', 'CompRunTNSixL', set(), 10),
-    ('CompRunTSixAll', 'CompRunTNSixAll', set(), 6),
+    ('CompRunTSixAll', 'CompRunTNSixAll', set(), None),
 ]
+# the `%6` files of the R chain: only these are copied (the others are never copied); expected
+# counts of the flag rule for the files whose count depends on that
+SIXKEEP = {'SixPartsR', 'comp_run_n6_allR', 'res_n6_allR'}
+SIXEXP = {'CompRunRSixS': 3, 'CompRunRSixN': 0, 'CompRunRSixF': 0, 'CompRunRSixL': 0, 'CompRunRSixAll': 11,
+          'CompRunTSixAll': 6}
+FILES = [(s, t, e, SIXEXP[s] if x is None else x) for s, t, e, x in FILES]
+# extra imports of a target (a declaration it copies lives in a file its source does not import)
+EXTRA = {'CompRunRNSixAll': ['lemmas.Compiler.CompRunRNSixS']}
 TGT = {s: t for s, t, _, _ in FILES}
 
 def newname(n):
@@ -71,6 +80,8 @@ data = []
 names = {}
 for src, tgt, excl, _ in FILES:
     pre, cs = chunks(open(D + src + '.lean').read())
+    if src.startswith('CompRunRSix'):
+        excl = {m.group(1) for c in cs for m in [DECL.match(c)] if m and m.group(1) not in SIXKEEP}
     data.append((src, tgt, excl, pre, cs))
     for c in cs:
         m = DECL.match(c)
@@ -90,6 +101,9 @@ while True:
     if not more:
         break
     copied |= more
+
+# the targets with a copy (the others are not written)
+WRITTEN = {TGT[names[n][0]] for n in copied}
 
 ren = sorted(copied, key=len, reverse=True)
 def rename(c):
@@ -119,14 +133,17 @@ for (src, tgt, excl, pre, cs), (_, _, _, exp) in zip(data, FILES):
         print(src, cnt)
         continue
     assert cnt == exp, (src, cnt, exp)
+    if tgt not in WRITTEN:
+        continue
     imps = re.findall(r'^import (\S+)$', pre, re.M)
     new = []
     for i in imps:
         new.append(i)
         b = i.split('.')[-1]
-        if b in TGT:
+        if b in TGT and TGT[b] in WRITTEN:
             new.append('lemmas.Compiler.' + TGT[b])
     new.append('lemmas.Compiler.' + src)
+    new += EXTRA.get(tgt, [])
     if src.startswith('CompRunR') and src != 'CompRunRBase':
         new.append('lemmas.Compiler.CompRunRNBase')
     if src.startswith('CompRunT') and src != 'CompRunTBase':

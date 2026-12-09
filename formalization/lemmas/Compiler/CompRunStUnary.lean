@@ -1,4 +1,4 @@
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunStSixSoft
 import lemmas.Compiler.CompRunStFive
 
 /-! # `%3` and `%4` of `+run` on any run state `M : RunSt` (track K39)

@@ -35,20 +35,6 @@ variable {ctx : Noun} {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
 
 /-! ## The result of the cons case on `M` -/
 
-theorem RunSt.bind_some {M : RunSt} {α β : Type} {m : M.M α} {f : α → M.M β} {s : M.σ} {r : β × M.σ}
-    (h : (m >>= f) s = some r) : ∃ a s', m s = some (a, s') ∧ f a s' = some r := by
-  obtain ⟨⟨a, s'⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
-  exact ⟨a, s', h1, h2⟩
-
-/-- A lifted step that succeeds, on the `Gen`s of its two states. -/
-theorem RunSt.lift_some {M : RunSt} {α : Type} {n : CM (TreapMap mugF) α} {s s' : M.σ} {a : α}
-    (h : M.lift n s = some (a, s')) : n (M.g s) = some (a, M.g s') := by
-  rw [RunSt.lift_apply] at h
-  obtain ⟨⟨a', g⟩, e2, e3⟩ := Option.map_eq_some_iff.1 h
-  cases e3
-  rw [M.g_up]
-  exact e2
-
 /-- What the run function of a part returns from a goal with the invariant (`PartM.res`). -/
 def ResM (M : RunSt) (r : CGoalL CSet → List Nat → M.M (NextL CSet)) (region : List Nat) : Prop :=
   ∀ goal s nex s', GInv (M.g s) goal → r goal region s = some (nex, s') → GRes (M.g s) goal (M.g s') nex

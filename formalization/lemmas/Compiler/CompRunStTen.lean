@@ -50,6 +50,21 @@ theorem cr_next_nounL (n : NextL CSet) : n.goal.toNoun = C (A 0x7478656e) (C n.l
 theorem cgl_next_noun (laz : Lazy CSet) (th : Jmp) :
     (CGoalL.next laz th).toNoun = C (A 0x7478656e) (C laz.toNoun th.toNoun) := rfl
 
+/-- A bind that succeeds, at a state (moved here from `CompRunStCons.lean` by track M19). -/
+theorem RunSt.bind_some {M : RunSt} {α β : Type} {m : M.M α} {f : α → M.M β} {s : M.σ} {r : β × M.σ}
+    (h : (m >>= f) s = some r) : ∃ a s', m s = some (a, s') ∧ f a s' = some r := by
+  obtain ⟨⟨a, s'⟩, h1, h2⟩ := Option.bind_eq_some_iff.mp h
+  exact ⟨a, s', h1, h2⟩
+
+/-- A lifted step that succeeds, on the `Gen`s of its two states. -/
+theorem RunSt.lift_some {M : RunSt} {α : Type} {n : CM (TreapMap mugF) α} {s s' : M.σ} {a : α}
+    (h : M.lift n s = some (a, s')) : n (M.g s) = some (a, M.g s') := by
+  rw [RunSt.lift_apply] at h
+  obtain ⟨⟨a', g⟩, e2, e3⟩ := Option.map_eq_some_iff.1 h
+  cases e3
+  rw [M.g_up]
+  exact e2
+
 /-- **`+past` over `n` is `pastL cod`.** -/
 def PastAt (ctx : Noun) (cod : Bell → Option Bool) (n : Nomm) : Prop :=
   ∀ (x : GenRest) (g : Gen (TreapMap mugF)) (nex : NextL CSet) (region : List Nat),

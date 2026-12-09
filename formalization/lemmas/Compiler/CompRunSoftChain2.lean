@@ -6,10 +6,9 @@ import lemmas.Compiler.CompKernSoft
 import lemmas.Compiler.CompRunStCons
 import lemmas.Ska.SoftRunRes
 import lemmas.Compiler.CompSofValue
-import lemmas.Compiler.CompRunStSix
+import lemmas.Compiler.CompRunStSixSoft
 import lemmas.Compiler.CompRunStFive
 import lemmas.Compiler.CompRunStUnary
-import lemmas.Compiler.CompRunStSixAll
 import lemmas.Compiler.CompRunSoftMean
 import lemmas.Compiler.CompRunStHintD
 import lemmas.Compiler.CompRunStInd

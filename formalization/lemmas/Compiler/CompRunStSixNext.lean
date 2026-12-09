@@ -14,9 +14,8 @@ The simple branch (`+leap` gave `~`, the need with the bunt sure is `+none-equiv
   to ANY continuation from `cr6S2` (`cr6s_s01_g` is the instance at a `CM` continuation);
 * `sixRunsM`, `linkM_sixMid`: the two runs in the region of the fork, with `cond` read before each;
 * `sixSectM`, `linkM_sixSect`: `+sect`, then `sixCondM` (`linkM_sixCond`);
-* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0`;
-* `sixNextSimpleCS_eq`: the soft model's `sixNextSimpleCS` is `sixNextSimpleM` at `MS` with the
-  tail `sixTailS`. -/
+* `sixNextSimpleM`, **`linkM_sixNextSimple`**: the branch from `cr6S0` (`sixNextSimpleCS_eq`, the
+  soft model's branch as this at `MS`, moved by track M19 to `CompRunStSixSoft.lean`). -/
 
 namespace Formalization
 namespace Compiler
@@ -314,11 +313,6 @@ theorem linkM_sixNextSimple (M : RunSt) (hYk : YOkM M X Y) (h7 : slot? 7 ctx = s
     simp only [M.g_up, M.up_up] at key
     exact key
 
-/-- **The simple branch of the soft model is `sixNextSimpleM` at `MS`** with the tail `sixTailS`. -/
-theorem sixNextSimpleCS_eq (cod : Bell → Option Bool) (rp rq rr : CGoalL CSet → List Nat → CMS (TreapMap mugF) (NextL CSet))
-    (p : Nomm) (laz : Lazy CSet) (th : Jmp) (region : List Nat) :
-    sixNextSimpleCS cod rp rq rr p laz th region = sixNextSimpleM MS cod rp rq rr sixTailS p laz th region := rfl
-
 /-! ## The head on the way to `+kerf` or to the fork branch -/
 
 /-- **The head of `%6` when `+leap` gave `~` and the need with the bunt sure is not
@@ -456,7 +450,6 @@ end Formalization
 #check @Formalization.Compiler.linkM_sixMid
 #check @Formalization.Compiler.linkM_sixSect
 #check @Formalization.Compiler.linkM_sixNextSimple
-#check @Formalization.Compiler.sixNextSimpleCS_eq
 #print axioms Formalization.Compiler.linkM_sixNextSimple
 #check @Formalization.Compiler.cr6_head_kf
 #check @Formalization.Compiler.linkM_sixKerf

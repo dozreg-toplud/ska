@@ -274,40 +274,22 @@ LRE = [('(hRe : nock (crSubj', "(hRe : ∃ x', Y x x' ∧ nock (crSubj"),
        ('  rw [bind_apply]\n  cases eR : R g with', '  obtain ⟨x, hy0, hRe⟩ := hRe\n  replace hY0 := hYk.trans hY0 hy0\n  rw [bind_apply]\n  cases eR : R g with')]
 SIXPS = [('(X : GenRest → Noun → Noun → Prop) (n : Nomm)', '(X : GenRest → Noun → Noun → Prop) (Y : GenRest → GenRest → Prop) (n : Nomm)')]
 
-gen('CompRunTSixS.lean',
+# Track M19: `%6` is stated once (`linkT_six`, `CompRunStSixT.lean`); `comp_run_n6_allRT` is its
+# instance at `CompRunAtXT` (`LinkM MT` by definition) with `yOkM_T hYk` and the parts' links as they
+# are.  The copies of the phases (`cr6s_pRT` ... `comp_run_n6_nextRT`) are gone; the run-free
+# threaded steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` stay (`AuditRunDirect.lean` prints them).
+SIXT = [('crx_of_linkM <| linkT_six yOkM_eq', 'linkT_six (yOkM_T hYk)'), ('linkM_of_crx ', '')]
+gen('CompRunTSixAll.lean',
     head(['lemmas.Compiler.CompRunTTen', 'lemmas.Compiler.CompRunRSixAll'],
-         '# Phase S of `%6` with the rest threaded (copies of `CompRunRSixS.lean`, `cr6s_s01`, `cr6s_s01_g`)'),
+         '# `%6` with the rest threaded: `SixPartsRT`, the instance `comp_run_n6_allRT` of `linkT_six`\n'
+         '(track M19), and the threaded run-free steps `cr6s_s01T`, `cr6f_s03T`, `cr6l_eqT` (copies of\n'
+         '`cr6s_s01`, `cr6f_s03`, `cr6l_eq`)'),
     [('CompRunRSixS.lean', ['SixPartsR'], SIXPS),
      ('CompRunSixNext.lean', ['cr6s_s01'], [KFORK, KEXT]),
-     ('CompRunSixAll.lean', ['cr6s_s01_g'], [KFORK, KEXT]),
-     ('CompRunRSixS.lean', ['cr6s_pR', 'cr6s_lyn_dpR', 'cr6s_midR', 'comp_run_n6_dpR'], [MIDK, MIDX, MIDA, MIDF])],
-    {'cont': 3, 'exconcl': 5, 'hyk': 6, 'intro': 1, 'link': 6, 'obtain': 5, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:      runLCM env true msup q g': 1, 'pre:(X : GenRest → Noun → Noun → P': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, 'pre:(genNoun p.2 x)) :\n': 2, 'pre:have hk := hK nex1 g1 nex0 g2 ': 1, 'refine': 14, 'six': 3})
-
-gen('CompRunTSixN.lean',
-    head(['lemmas.Compiler.CompRunTSixS'],
-         '# Phases S (fork-free) and K of `%6` with the rest threaded (copies of `CompRunRSixN.lean`)'),
-    [('CompRunRSixN.lean', ['cr6s_lyn_nR', 'comp_run_n6_nfR', 'cr6k_eqR', 'comp_run_n6_kR'], [MIDF, KK, MIDX])],
-    {'cont': 1, 'exact': 2, 'exconcl': 2, 'hyk': 4, 'intro': 2, 'link': 3, 'obtain': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, "pre:(hK : ∀ out pro g', kerf ⟨laz,": 1, 'refine': 4, 'six': 6})
-
-gen('CompRunTSixF.lean',
-    head(['lemmas.Compiler.CompRunTSixN'],
-         '# Phase F of `%6` with the rest threaded (copies of `CompRunRSixF.lean`, `cr6f_s03`)'),
-    [('CompRunSixF.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")]),
-     ('CompRunRSixF.lean', ['cr6f_pR', 'cr6f_lynR', 'cr6f_midR', 'comp_run_n6_fR'], [MIDK, MIDX, MIDA, MIDF])],
-    {'cont': 2, 'exact': 1, 'exconcl': 4, 'hyk': 5, 'intro': 1, 'link': 5, 'obtain': 4, 'pre:      nock (C (listNoun A (g3.': 1, 'pre:      runLCM env true msup q g': 1, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:(genNoun p.2 x)) (hX : X x mon': 1, 'pre:(genNoun p.2 x)) :\n': 1, 'pre:have hk := hK nex1 g1 nex0 g2 ': 1, 'refine': 11, 'six': 3})
-
-gen('CompRunTSixL.lean',
-    head(['lemmas.Compiler.CompRunTSixF'],
-         '# Phase L of `%6` with the rest threaded (copies of `CompRunRSixL.lean`, `cr6l_eq`)'),
-    [('CompRunSixL.lean', ['cr6l_eq'], LRE + [KEXT]),
-     ('CompRunRSixL.lean', ['comp_run_n6_lR', 'comp_run_n6_l_nfR', 'comp_run_n6_l_kR', 'comp_run_n6_l_twR',
-                            'comp_run_n6_l_nf_twR', 'comp_run_n6_l_k_twR'], [])],
-    {'exact': 1, 'exconcl': 1, 'hyk': 7, 'intro': 1, 'link': 8, 'pre:  rw [bind_apply]\n  cases eR :': 1, 'pre:(hRe : nock (crSubj': 1, 'pre:= (R g).map fun p => C p.1.goa': 1, 'refine': 2, 'six': 12, 'term': 4})
-
-gen('CompRunTSixAll.lean',
-    head(['lemmas.Compiler.CompRunTSixL'],
-         '# `%6` on every goal with the rest threaded (copies of `CompRunRSixAll.lean`)'),
-    [('CompRunRSixAll.lean', ['comp_run_n6_neR', 'comp_run_n6_nlR', 'comp_run_n6_l_fR', 'comp_run_n6_l_neR',
-                              'comp_run_n6_nextR', 'comp_run_n6_allR'],
-      [MIDF, ('region hlp g]\n    rfl\n', 'region hlp g]\n    exact ⟨x, hY0, rfl⟩\n')])],
-    {'exact': 1, 'hyk': 6, 'intro': 2, 'link': 6, 'pre:(fun nex1 g1 nex0 g2 e1 e2 => ': 1, 'pre:region hlp g]\n    rfl\n': 1, 'six': 20})
+     ('CompRunSixF.lean', ['cr6f_s03'], [KEXT, ('      nock (C (listNoun A (g3.id :: region)) (C (A g3.id)', "      ∃ x', Y x x' ∧ nock (C (listNoun A (g3.id :: region)) (C (A g3.id)")]),
+     ('CompRunSixL.lean', ['cr6l_eq'], LRE + [KEXT]),
+     ('CompRunRSixAll.lean', ['comp_run_n6_allR'], SIXT)],
+    {'cont': 2, 'exconcl': 3, 'hyk': 4, 'link': 2, 'pre:      nock (C (listNoun A (g3.': 2, 'pre:  rw [bind_apply]\n  cases eR :': 1,
+     'pre:(X : GenRest → Noun → Noun → P': 1, 'pre:(genNoun p.2 x)) :\n': 2, 'pre:(hRe : nock (crSubj': 1,
+     'pre:= (R g).map fun p => C p.1.goa': 1, 'pre:crx_of_linkM <| linkT_six yOkM': 1, 'pre:linkM_of_crx ': 5, 'refine': 6,
+     'six': 5, 'term': 1})

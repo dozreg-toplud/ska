@@ -7,19 +7,12 @@ import lemmas.Compiler.CompRunRNCons
 import lemmas.Compiler.CompRunRNFive
 import lemmas.Compiler.CompRunRNTen
 import lemmas.Compiler.CompRunRNSixS
-import lemmas.Compiler.CompRunRNSixN
-import lemmas.Compiler.CompRunRNSixF
-import lemmas.Compiler.CompRunRNSixL
 import lemmas.Compiler.CompRunRNSixAll
 import lemmas.Compiler.CompRunTNBase
 import lemmas.Compiler.CompRunTNLeaf
 import lemmas.Compiler.CompRunTNCons
 import lemmas.Compiler.CompRunTNFive
 import lemmas.Compiler.CompRunTNTen
-import lemmas.Compiler.CompRunTNSixS
-import lemmas.Compiler.CompRunTNSixN
-import lemmas.Compiler.CompRunTNSixF
-import lemmas.Compiler.CompRunTNSixL
 import lemmas.Compiler.CompRunTNSixAll
 
 /-!

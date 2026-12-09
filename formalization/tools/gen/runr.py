@@ -121,8 +121,8 @@ def transform(block, pre):
         cnt['auto'] = 0
     return block, cnt
 
-def gen(out, header, parts, expect):
-    """parts: list of (source file, names, pre-replacements)."""
+def gen(out, header, parts, expect, tail=''):
+    """parts: list of (source file, names, pre-replacements); `tail`: text written after the copies."""
     total = {}
     body = []
     for path, names, pre in parts:
@@ -141,7 +141,7 @@ def gen(out, header, parts, expect):
     for b in body:
         assert 'runLC ' not in b and 'runLC]' not in b and 'pastL noCode' not in b, (out, b[:200])
         assert 'noCode' not in b and 'SixParts ' not in b, (out, b[:60], [l for l in b.split('\n') if 'noCode' in l or 'SixParts ' in l])
-    txt = header + '\n'.join(body) + '\nend Compiler\nend Formalization\n'
+    txt = header + '\n'.join(body) + tail + '\nend Compiler\nend Formalization\n'
     open(D + out, 'w').write(txt)
 
 def head(imports, doc):
@@ -279,13 +279,7 @@ def gen_past():
 
 
 # --- %6 ------------------------------------------------------------------------
-SIXBASE = """/-- **`+past-fork` over `n` is `Lazy.pastFork cod`**, on every lazy need
-and state noun. -/
-def PastForkAt (ctx : Noun) (cod : Bell → Option Bool) (n : Nomm) : Prop :=
-  ∀ (G : Noun) (laz : Lazy CSet), nock (C pfBat (C (C laz.toNoun n.toNoun) (C comp.door (C G ctx)))) pfBat
-    = (Lazy.pastFork cod laz n).map Lazy.toNoun
-
-/-- The parts of `%6` against `runLCM env true msup` (`SixParts` with the
+SIXBASE = """/-- The parts of `%6` against `runLCM env true msup` (`SixParts` with the
 link `CompRunAtX`, the result `ResForR`, and `+past-fork` as `PastForkAt`). -/
 structure SixPartsR (env : CallEnv) (msup : Option Nomm) (ctx : Noun) (X : GenRest → Noun → Noun → Prop) (n : Nomm)
     (region : List Nat) : Prop where
@@ -308,9 +302,10 @@ def gen_pf():
     blk = rep1(blk, '(`hinted noCode nom ≠ none`)', '(`hinted env.cod nom ≠ none`, every callee with its code entry)', 1)
     return blk
 
-hs = head(['lemmas.Compiler.CompRunRPast', 'lemmas.Compiler.CompRunSixRes'],
+hs = head(['lemmas.Compiler.CompRunRPast', 'lemmas.Compiler.CompRunSixRes', 'lemmas.Compiler.CompRunStSix'],
           '# Phase S of `%6` against `runLCM env true` (copies of `CompRunSixS.lean`, `CompRunSixRes.lean`)\n\n'
-          '`PastForkAt`, `SixPartsR`, `comp_past_forkR` (`+past-fork` reading the code table).')
+          '`SixPartsR`, `comp_past_forkR` (`+past-fork` reading the code table; `PastForkAt` is in\n'
+          '`CompRunStSix.lean` since track M19).')
 gen('CompRunRSixS.lean', hs + SIXBASE + gen_pf() + '\n',
     [('CompRunSixS.lean', ['sixPM', 'cr6s_p', 'sixLynDP', 'cr6s_lyn_dp', 'cr6s_mid', 'runLC_n6_dp',
                            'comp_run_n6_dp'], []),
@@ -335,13 +330,47 @@ gen('CompRunRSixL.lean',
      ('../Ska/CompLeapTwiceRun.lean', ['comp_run_n6_l_tw', 'res_n6_l_tw', 'comp_run_n6_l_nf_tw', 'comp_run_n6_l_k_tw'],
       [])],
     {'app': 1, 'intro': 1, 'linkR': 8, 'runenv': 12, 'sixparts': 12})
+# Track M19: `comp_run_n6_allR` and `res_n6_allR` are the instances of `linkT_six` and `resT_six`
+# (`CompRunStSixT.lean`, the case stated once) at `runLCM env true` (`CompRunAtX` by the bridges
+# `crx_of_linkM`, `linkM_of_crx`); their statements are those of the copies of `comp_run_n6_all`,
+# `res_n6_all` they replace.  The copies of the phases above stay: `AuditRunDirect.lean` prints them.
+SIXALLR = """
+/-- **The case `%6` of `+run` on every goal with `GInv`** against `runLCM env true msup`: the
+instance of `linkT_six` (`CompRunStSixT.lean`, the case stated once), its model equation by
+unfolding `runLCM`. -/
+theorem comp_run_n6_allR (h7 : slot? 7 ctx = some compK) {cod : Noun} (hcode : slot? 52 ctx = some cod)
+    (env : CallEnv) (msup : Option Nomm) (p q r : Nomm) (region : List Nat)
+    (P : SixPartsR env msup ctx X p region) (Q0 : SixPartsR env msup ctx X q region)
+    (R0 : SixPartsR env msup ctx X r region) (Q : ∀ rid, SixPartsR env msup ctx X q (rid :: region))
+    (R : ∀ rid, SixPartsR env msup ctx X r (rid :: region)) (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r)
+    (goal : CGoalL CSet) (g : Gen (TreapMap mugF)) (hinv : GInv g goal) :
+    CompRunAtX (runLCM env true msup) ctx X (Nomm.n6 p q r) goal region g :=
+  crx_of_linkM <| linkT_six yOkM_eq h7 env.cod (runLCM env true msup) p q r region
+    (fun goal => by cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    P.pf hq hr (fun goal g hi => linkM_of_crx (P.link goal g hi)) P.res
+    (fun goal g hi => linkM_of_crx (Q0.link goal g hi)) Q0.res (fun goal g hi => linkM_of_crx (R0.link goal g hi)) R0.res
+    (fun rid goal g hi => linkM_of_crx ((Q rid).link goal g hi)) (fun rid => (Q rid).res)
+    (fun rid goal g hi => linkM_of_crx ((R rid).link goal g hi)) (fun rid => (R rid).res) goal g hinv
+
+/-- **What `%6` returns on every goal with `GInv`** against `runLCM env true msup`: the instance of
+`resT_six` (`CompRunStSixT.lean`). -/
+theorem res_n6_allR {env : CallEnv} {msup : Option Nomm} {p q r : Nomm} {region : List Nat}
+    (ihp : ResForR (runLCM env true msup) p region) (ihq0 : ResForR (runLCM env true msup) q region) (ihr0 : ResForR (runLCM env true msup) r region)
+    (ihq : ∀ rid, ResForR (runLCM env true msup) q (rid :: region)) (ihr : ∀ rid, ResForR (runLCM env true msup) r (rid :: region))
+    (hq : Bake.NoAx0 q) (hr : Bake.NoAx0 r) : ResForR (runLCM env true msup) (Nomm.n6 p q r) region :=
+  resT_six env.cod (runLCM env true msup) p q r region
+    (fun goal => by cases goal <;> simp only [runLCM, sixT, sixM, sixHopsM, sixCondM, sixTail, lift_T])
+    hq hr ihp ihq0 ihr0 ihq ihr
+"""
 gen('CompRunRSixAll.lean',
-    head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunSixAll'],
-         '# `%6` on every goal against `runLCM env true` (copies of `CompRunSixAll.lean`)'),
+    head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunSixAll',
+          'lemmas.Compiler.CompRunStSixT'],
+         '# `%6` on every goal against `runLCM env true` (copies of `CompRunSixAll.lean`; the case on every\n'
+         'goal is the instance of `linkT_six`, `resT_six` since track M19)'),
     [('CompRunSixAll.lean', ['runLC_n6_ne', 'runLC_n6_ne_eq', 'comp_run_n6_ne', 'res_n6_ne', 'comp_run_n6_nl',
                              'res_n6_nl', 'comp_run_n6_l_f', 'comp_run_n6_l_ne', 'runLC_n6_crash', 'comp_run_n6_next',
-                             'res_n6_next', 'comp_run_n6_all', 'res_n6_all'], [])],
-    {'codhin': 1, 'intro': 2, 'linkR': 6, 'resfor': 15, 'runenv': 7, 'sixparts': 20})
+                             'res_n6_next'], [])],
+    {'codhin': 1, 'intro': 2, 'linkR': 5, 'resfor': 9, 'runenv': 7, 'sixparts': 15}, SIXALLR)
 
 txt = head(['lemmas.Compiler.CompRunRBase'],
            '# `+hinted` and `+past` reading the code table (copies of `hd_gate`, `comp_past` of `CompPastLink.lean`)')

@@ -1,5 +1,5 @@
 import lemmas.Compiler.CompRunStFive
-import lemmas.Compiler.CompRunStSixAll
+import lemmas.Compiler.CompRunStSixSoft
 import lemmas.Compiler.CompRunHint12
 
 /-! # The indirect call `[%2 p q ~]` and `[%12 p q]` of `+run` on any run state `M : RunSt` (tracks K47, K51)
