@@ -237,36 +237,15 @@ theorem comp_fork_sure (hc : CompIn ctx) (x : GenRest) (g : Gen (TreapMap mugF))
 /-- **What `+fork-sure` makes**: the counter grows, one block label is taken
 (the join), the mode stays; the two new sure needs keep the looks, have no
 register twice, share none, and are made of registers taken from the
-counter. -/
+counter (track M58: read off `forkSure_run`). -/
 theorem forkSure_inv {sur s0 s1 : Sure CSet} {o o0 o1 : Nat} {g g' : Gen (TreapMap mugF)}
     (h : forkSure sur o o0 o1 g = some ((s0, s1), g')) :
     g.re ≤ g'.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ s0.lok = sur.lok ∧ s1.lok = sur.lok ∧
       Distinct s0.ned ∧ Distinct s1.ned ∧ (∀ y, NMem s0.ned y → ¬ NMem s1.ned y) ∧
       (∀ y, NMem s0.ned y ∨ NMem s1.ned y → g.re ≤ y ∧ y < g'.re) := by
-  unfold forkSure at h
-  obtain ⟨⟨m0, m1⟩, gf, ef, h⟩ := bind_some h
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  unfold forkNeed at ef
-  obtain ⟨⟨n0, n1⟩, g1, e1, h⟩ := bind_some ef
-  obtain ⟨⟨k, rfl⟩, -, -, D0, D1, ap, fr⟩ := forkNeedGo_spec sur.ned g g1 n0 n1 e1
-  obtain ⟨barg, g2, e2, h⟩ := bind_some h
-  rw [emit_apply] at e2
-  simp only [Option.some.injEq, Prod.mk.injEq] at e2
-  obtain ⟨rfl, rfl⟩ := e2
-  obtain ⟨u3, g3, e3, h⟩ := bind_some h
-  obtain ⟨u4, g4, e4, h⟩ := bind_some h
-  simp only [emir, Option.some.injEq, Prod.mk.injEq] at e3 e4
-  obtain ⟨-, rfl⟩ := e3
-  obtain ⟨-, rfl⟩ := e4
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-  refine ⟨?_, ?_, ?_, rfl, rfl, D0, D1, ap, fun y hy => ?_⟩
-  · (repeat' split) <;> simp [emitted_re]
-  · (repeat' split) <;> simp [emitted_bo]
-  · (repeat' split) <;> simp [emitted_drop]
-  · have := fr y hy
-    (repeat' split) <;> simp [emitted_re] <;> omega
+  obtain ⟨n0, n1, e, -, -, f⟩ := forkSure_run sur o o0 o1 g
+  rw [e] at h; cases h
+  exact ⟨Nat.le_add_right _ _, rfl, rfl, rfl, rfl, needs_of_FR f⟩
 
 end Compiler
 end Formalization

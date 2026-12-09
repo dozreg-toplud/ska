@@ -783,28 +783,15 @@ theorem NCopy.nn : ∀ {ned n : Need}, NCopy ned n → NN ned → NN n
 
 /-- **`+fork-sure`** against the halves of `+run-shape`'s `%6` with no fork (track M7): each half
 is the sure need of the goal on fresh registers, related to the goal's `laze` with its forks and
-bonds dropped (`[%next [sure ~ ~]]` of `sixBranch`). -/
+bonds dropped (`[%next [sure ~ ~]]` of `sixBranch`).  Track M58: read off `forkSure_run`. -/
 theorem forkSure_rel {ρ : Nat → Nat → Prop} {sur : Sure CSet} {s' : SureO CSet} {o o0 o1 : Nat}
     {g g' : Gen (TreapMap mugF)} {s0 s1 : Sure CSet} (hn : NN sur.ned) (e1 : s'.ned = needToOrd sur.ned)
     (e2 : s'.lok = sur.lok) (h : forkSure sur o o0 o1 g = some ((s0, s1), g')) :
     LzRel ρ (Lazy.ofSure s0) (Laze.mk s' [] []) ∧ LzRel ρ (Lazy.ofSure s1) (Laze.mk s' [] []) ∧
       g.bo ≤ g'.bo := by
-  unfold forkSure at h
-  obtain ⟨⟨n0, n1⟩, g1, hf, h⟩ := st_bind h
-  cases st_pure h
-  unfold forkNeed at hf
-  obtain ⟨⟨m0, m1⟩, ga, hga, hf⟩ := st_bind hf
-  obtain ⟨barg, gb, hgb, hf⟩ := st_bind hf
-  obtain ⟨u1, gc, hgc, hf⟩ := st_bind hf
-  obtain ⟨u2, gd, hgd, hf⟩ := st_bind hf
-  cases st_pure hf
-  obtain ⟨⟨k, rfl⟩, c0, c1, -⟩ := forkNeedGo_spec _ _ _ _ _ hga
-  have b1 := (emit_bo hgb).2
-  have b2 := emir_bo hgc
-  have b3 := emir_bo hgd
-  refine ⟨lzRel_ofSure (c0.nn hn) (by rw [e1, c0.ord]) e2, lzRel_ofSure (c1.nn hn) (by rw [e1, c1.ord]) e2, ?_⟩
-  simp only at b1
-  omega
+  obtain ⟨n0, n1, e, c0, c1, -⟩ := forkSure_run sur o o0 o1 g
+  rw [e] at h; cases h
+  exact ⟨lzRel_ofSure (c0.nn hn) (by rw [e1, c0.ord]) e2, lzRel_ofSure (c1.nn hn) (by rw [e1, c1.ord]) e2, Nat.le_succ _⟩
 
 /-! ## The direct call -/
 

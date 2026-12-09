@@ -341,15 +341,15 @@ def fsBlocks (bl : Map Blob) (bo o o0 o1 : Nat) (P A0 A1 : List Nat) : Map Blob 
 
 /-- **`+fork-sure`'s whole state** (no drop) at any kids `o0`, `o1`: fresh registers for the two needs, the join at
 `bo` with the sure need's registers as parameters hopping to `o`, the kids hopping to it with their registers.  Read
-off the spec `fkSureX` (track M54); `cond` from `forkSure_frame`. -/
+off `forkSure_run` (track M58). -/
 theorem forkSure_gen {sur : Sure S} {o o0 o1 : Nat} {g g' : Comp.Gen Map} {p : Sure S × Sure S} (hd : g.drop = false)
     (e : (forkSure sur o o0 o1 : CM Map (Sure S × Sure S)) g = some (p, g')) :
     (∀ x, x ∈ flattenNeed p.1.ned ∨ x ∈ flattenNeed p.2.ned → g.re ≤ x ∧ x < g'.re) ∧ g.re ≤ g'.re ∧
       g'.bo = g.bo + 1 ∧ g'.cond = g.cond ∧ g'.drop = g.drop ∧
       g'.blocks = fsBlocks g.blocks g.bo o o0 o1 (flattenNeed sur.ned) (flattenNeed p.1.ned) (flattenNeed p.2.ned) := by
-  obtain ⟨s0, s1⟩ := p
-  obtain ⟨⟨hr, hb, -, hdr⟩, -, -, -, -, R, -, hbl, -⟩ := fkSureX 0 (fun _ => True) 0 g e
-  exact ⟨fun x hx => R.2 x (List.mem_append.mpr hx), by omega, hb, (forkSure_frame e).2.1, hdr, hbl hd⟩
+  obtain ⟨n0, n1, e', -, -, R⟩ := forkSure_run sur o o0 o1 g
+  rw [e'] at e; cases e
+  exact ⟨fun x hx => R.2 x (List.mem_append.mpr hx), Nat.le_add_right _ _, rfl, rfl, rfl, by simp [hd, fsBlocks]⟩
 
 /-- **`DFG` and `DFSide` through the nested `+fork-sure sur o o0 o1`** (track O51p) at labels `o`, `o0`, `o1`
 reserved below `bo` with no block, into which no block jumps, none a target or a soft label: the zone
