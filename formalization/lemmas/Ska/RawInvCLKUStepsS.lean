@@ -43,19 +43,18 @@ theorem kus_forkNeedGo : ∀ (ned : Need),
   · rename_i h; exact Nat.le_of_eq (List.count_eq_zero.2 fun hy => h (f.2 y hy))
 
 /-- **`+fork-sure`**: both halves from fresh registers (the field `forkSure` of `KUStepsS` is it
-from the sure need's registers). -/
+from the sure need's registers; track M58: read off `forkSure_run`). -/
 theorem kus_forkSure (sur : Sure S) (o o0 o1 : Nat) :
     KUC (Map := Map) [] (forkSure sur o o0 o1)
       (fun x => flattenNeed x.1.ned ++ flattenNeed x.2.ned) := by
-  unfold forkSure forkNeed
-  refine ku_bind (r1 := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
-    (ku_bind (kus_forkNeedGo sur.ned) fun x => ?_) fun x => ?_
-  · rcases x with ⟨n0, n1⟩
-    refine ku_bind (ku_ofUp (UpM.emit' _) _) fun barg => ku_bind (ku_ofUp (UpM.emir' _ _) _) fun _ =>
-      ku_bind (ku_ofUp (UpM.emir' _ _) _) fun _ => ku_pure (ro := fun x : Need × Need => flattenNeed x.1 ++ flattenNeed x.2)
-        fun y => Nat.le_refl _
-  · rcases x with ⟨n0, n1⟩
-    exact ku_pure fun y => Nat.le_refl _
+  intro g x g' e
+  obtain ⟨n0, n1, e', -, -, f⟩ := forkSure_run sur o o0 o1 g
+  rw [e'] at e; cases e
+  refine ⟨Nat.le_add_right _ _, Nat.le_succ _, fun y => ?_⟩
+  simp only [List.count_nil, Nat.zero_add]
+  unfold fr; split
+  · exact count_le_one_of_nodup f.1 y
+  · rename_i h; exact Nat.le_of_eq (List.count_eq_zero.2 fun hy => h (f.2 y hy))
 
 /-- **`+fork-sure` at every measure** (the field `forkSure` of `KUStepsS`, track O39): the loop takes
 fresh registers and keeps the blocks; the join block `barg` defines the sure need's registers (its
