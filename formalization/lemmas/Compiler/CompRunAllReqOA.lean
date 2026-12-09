@@ -162,33 +162,20 @@ theorem kcsOA_bond (nex : NextL S) (region : List Nat) : KCS IOA (softBond nex r
   · cases e'
   · exact hI o' c' e'
 
-/-- `+crash-need` at a clean need. -/
-theorem kcsOA_crashNeedS (o : Nat) (atom : Sum Nat Nat) {ned : Need} (h : OrdAlloc (needToOrd ned)) :
-    KCS IOA (crashNeedS o atom ned : CMS Map Unit) := by
-  cases atom with
-  | inr p =>
-    unfold crashNeedS
-    exact KCS.withSoft' fun _ => KCS.ite' _ (kcsOA_ask _ _ h) (Compiler.kcs_liftS_soft _ _)
-  | inl n =>
-    unfold crashNeedS
-    exact KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => KCS.withSoft' fun _ => KCS.ite' _
-      (KCS.bind' (KCS.softHead' _) fun _ => KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => kcsOA_ask _ _ h)
-      (Compiler.kcs_liftS_soft _ _)
+/-- **The laws of the soft loops for `SoftAll ReqOA`**, `+soft-ask` at a clean need (`SoftStepsG`, track M31). -/
+theorem kcsOA_softStepsG : SoftStepsG (Map := Map) (fun N => OrdAlloc (needToOrd N)) (fun _ _ => True) fun _ m => KCS IOA m :=
+  ⟨KCS.get', KCS.withSoft', fun o src _ h => kcsOA_ask o src h, KCS.softHead', fun {_ m} _ => Compiler.kcs_liftS_soft _ m⟩
 
-/-- The loop of `+mede` at a clean need. -/
+/-- `+crash-need` at a clean need: `as_crashNeedS` at `kcsOA_softStepsG`. -/
+theorem kcsOA_crashNeedS (o : Nat) (atom : Sum Nat Nat) {ned : Need} (h : OrdAlloc (needToOrd ned)) :
+    KCS IOA (crashNeedS o atom ned : CMS Map Unit) :=
+  as_crashNeedS kcs_bindSteps kcsOA_softStepsG true_quietSteps o atom h
+
+/-- The loop of `+mede` at a clean need: `as_medeLoopSG` at `kcsOA_softStepsG`. -/
 theorem kcsOA_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), OrdAlloc (needToOrd ned) →
-    KCS IOA (medeLoopS o som ned : CMS Map Unit)
-  | _, Need.none, _ => by unfold medeLoopS; exact KCS.pure' _
-  | som, Need.this r, _ => by unfold medeLoopS; exact Compiler.kcs_liftS_soft _ _
-  | Noun.atom n, Need.pair p q, h => by unfold medeLoopS; exact kcsOA_crashNeedS _ _ h
-  | Noun.cell a b, Need.pair p q, h => by
-    unfold medeLoopS
-    exact KCS.bind' (kcsOA_medeLoopS o a p h.1) fun _ => kcsOA_medeLoopS o b q h.2.1
-  | Noun.atom n, Need.both r h t, hc => by unfold medeLoopS; exact kcsOA_crashNeedS _ _ hc
-  | Noun.cell a b, Need.both r h t, hc => by
-    unfold medeLoopS
-    exact KCS.bind' (Compiler.kcs_liftS_soft _ _) fun _ => KCS.bind' (kcsOA_medeLoopS o a h hc.1) fun _ =>
-      kcsOA_medeLoopS o b t hc.2.1
+    KCS IOA (medeLoopS o som ned : CMS Map Unit) :=
+  as_medeLoopSG kcs_bindSteps kcsOA_softStepsG true_quietSteps
+    (fun _ h _ _ e => by rcases e with rfl | ⟨_, rfl⟩ <;> exact ⟨h.1, h.2.1⟩) o
 
 end steps
 
