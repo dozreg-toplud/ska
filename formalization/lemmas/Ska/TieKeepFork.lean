@@ -9,7 +9,8 @@ reads (`TieKeep`), keeps `LabLt`, and takes `bo` up.
 
 * `TKS m`: that triple for every run of `m` from a `LabLt` state, with the laws `bind`, `pure'`, `fail`,
   `ite'`, `ofSame`, `foldlM'` and the leaves `emit'`, `get'`, `setTag'`, `jab` (a `jabBlock` whose gate keeps
-  the body), `sectStep'`, `sectThread'`, `sect'`.  **`sect_tie`**: `hsectK`.
+  the body), `sectStep'`, and `sect'`, an instance (`sectSteps`) of the walk of `Ska/ArmWalk.lean` (track
+  M16).  **`sect_tie`**: `hsectK`.
 * `TKF A g g'`: the same triple from `g` to `g'` with a frame (every block below `g.bo` off `A` unchanged),
   so that a label reserved by `oo` stays empty until `+fork` writes it.  The steps: `tkf_same`, `tkf_emit`,
   `tkf_insertHop` (its new label empty), `tkf_forkSure` (its two labels empty); `+fork`'s loop
@@ -126,40 +127,24 @@ theorem sectStep' (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc :
         · cases e; exact ⟨rfl, Nat.le_refl _, fun _ h => isSome_get_put h⟩
         · cases e; exact ⟨rfl, Nat.le_refl _, fun _ h => isSome_get_put h⟩
 
-/-- The threading of `+sect`: `cond` keys, then the join's parameters and the two ends' arguments. -/
-theorem sectThread' (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
-    TKS (sectThread rid o0end o1end cb cw : CM Map Unit) := fun g x g' L e => by
-  unfold sectThread at e
-  dsimp only at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    · obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
-      refine (?_ : TKS _) g x g' L e
-      have hl : ∀ (a : List (Option Nat)) (b b' : Blob), lensHop a b = some b' → b'.body = b.body := by
-        intro a b b' h
-        unfold lensHop at h
-        split at h
-        · cases h; rfl
-        · cases h
-      exact bind (foldlM' (sectStep' rid true _) _ _) fun acc => bind (foldlM' (sectStep' rid false _) _ _) fun acc' =>
-        bind (jab fun b b' h => by cases h; rfl) fun _ => bind (jab (hl _)) fun _ => jab (hl _)
-  · cases e
+/-- **`TKS` has the laws of `+sect`** (`BindSteps`, `SectSteps`, `Ska/ArmWalk.lean`): `sect'` is an instance of
+its walk (track M16). -/
+theorem bindSteps : BindSteps (Map := Map) (fun _ _ m => TKS m) where
+  pure := fun a => TKS.pure' a
+  bind := fun hm hf => TKS.bind hm hf
+  fail := TKS.fail
+
+theorem sectSteps : SectSteps (Map := Map) (fun _ _ m => TKS m) where
+  get := TKS.get'
+  setTag := fun r _ => TKS.setTag' _ r
+  sectStep := fun rid yes made a k => TKS.sectStep' rid yes made a k
+  jabPar := fun _ _ => TKS.jab fun b b' h => by cases h; rfl
+  jabLens := fun _ _ => TKS.jab fun _ _ h => lensHop_body h
 
 /-- **`+sect`** (any branch ends, any `cond` snapshots). -/
 theorem sect' (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :
-    TKS (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) := by
-  unfold sect
-  split
-  · exact fail
-  · refine bind (emit' _) fun _ => bind (emit' _) fun _ => bind (setTag' _ _) fun _ => bind (setTag' _ _) fun _ =>
-      bind get' fun _ => ?_
-    dsimp only
-    split
-    · exact ite' _ fail (ite' _ fail (pure' _))
-    · exact bind (sectThread' _ _ _ _ _) fun _ => ite' _ fail (ite' _ fail (pure' _))
+    TKS (sect nex0 nex1 o0end o1end rb cb cw : CM Map (Lazy S × Nat × Nat)) :=
+  aw_sect (E := fun _ => True) bindSteps sectSteps (fun hf => TKS.bind (TKS.emit' _) hf)
 
 end TKS
 

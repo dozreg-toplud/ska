@@ -166,78 +166,20 @@ theorem ks_doneBlocks : KSB I (doneBlocks : CM Map (Nat × Nat)) := by
 
 /-! ## The arms of the lazy needs -/
 
-mutual
-theorem ks_splitLoop : ∀ (l : Lazy S) (o : Nat), KSB I (splitLoop l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [splitLoop]
-    refine KS.bind' (ks_splitSure s o) fun a _ => ?_
-    rcases a with ⟨sh, st⟩
-    refine KS.ite' _ (KS.pure' trivial) (KS.bind' (ks_splitForks f) fun x _ => ?_)
-    rcases x with ⟨fh, ft⟩
-    refine KS.bind' (ks_splitBonds b) fun y _ => ?_
-    rcases y with ⟨bh, bt⟩
-    exact KS.pure' trivial
+/-- **`KSB I` has the laws of the walks** (`BindSteps`, `Ska/ArmWalkNeed.lean`): the loops of `+split` and
+`+into` and the walk over a lazy need are instances of the walks of `Ska/ArmWalk.lean` (track M16). -/
+theorem ks_bindSteps : BindSteps (Map := Map) (fun _ _ m => KSB I m) where
+  pure := fun _ => KS.pure' trivial
+  bind := fun hm hf => KS.bind' hm fun a _ => hf a
+  fail := KS.fail
 
-theorem ks_splitForks : ∀ (l : List (ForkE S)), KSB I (splitForks l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [splitForks]; exact KS.pure' trivial
-  | ((oy, y), (on, n)) :: rest => by
-    rw [splitForks]
-    refine KS.bind' (ks_splitLoop y oy) fun a _ => ?_
-    rcases a with ⟨yh, yt⟩
-    refine KS.bind' (ks_splitLoop n on) fun b _ => ?_
-    rcases b with ⟨nh, nt⟩
-    refine KS.bind' (ks_splitForks rest) fun c _ => ?_
-    rcases c with ⟨rh, rt⟩
-    exact KS.pure' trivial
+theorem ks_splitLoop : ∀ (l : Lazy S) (o : Nat), KSB I (splitLoop l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_splitLoop (E := fun _ => True) ks_bindSteps (fun s o _ => ks_splitSure s o) l o trivial
+    fun _ _ => trivial
 
-theorem ks_splitBonds : ∀ (l : List (Nat × Lazy S)),
-    KSB I (splitBonds l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [splitBonds]; exact KS.pure' trivial
-  | (o, l) :: rest => by
-    rw [splitBonds]
-    refine KS.bind' (ks_splitLoop l o) fun a _ => ?_
-    rcases a with ⟨lh, lt⟩
-    refine KS.bind' (ks_splitBonds rest) fun c _ => ?_
-    rcases c with ⟨rh, rt⟩
-    exact KS.pure' trivial
-end
-
-mutual
-theorem ks_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), KSB I (intoLoopL axe l o : CM Map (Lazy S × Lazy S))
-  | mk s f b, o => by
-    rw [intoLoopL]
-    refine KS.bind' (ks_intoSure axe s o) fun a _ => ?_
-    rcases a with ⟨sd, sr⟩
-    refine KS.ite' _ (KS.pure' trivial) (KS.bind' (ks_intoForks axe f) fun x _ => ?_)
-    rcases x with ⟨fd, fr⟩
-    refine KS.bind' (ks_intoBonds axe b) fun y _ => ?_
-    rcases y with ⟨bd', br⟩
-    exact KS.pure' trivial
-
-theorem ks_intoForks (axe : Nat) : ∀ (l : List (ForkE S)),
-    KSB I (intoForks axe l : CM Map (List (ForkE S) × List (ForkE S)))
-  | [] => by rw [intoForks]; exact KS.pure' trivial
-  | ((oy, y), (on, n)) :: rest => by
-    rw [intoForks]
-    refine KS.bind' (ks_intoLoopL axe y oy) fun a _ => ?_
-    rcases a with ⟨yd, yr⟩
-    refine KS.bind' (ks_intoLoopL axe n on) fun b _ => ?_
-    rcases b with ⟨nd, nr⟩
-    refine KS.bind' (ks_intoForks axe rest) fun c _ => ?_
-    rcases c with ⟨rd, rr⟩
-    exact KS.pure' trivial
-
-theorem ks_intoBonds (axe : Nat) : ∀ (l : List (Nat × Lazy S)),
-    KSB I (intoBonds axe l : CM Map (List (Nat × Lazy S) × List (Nat × Lazy S)))
-  | [] => by rw [intoBonds]; exact KS.pure' trivial
-  | (o, l) :: rest => by
-    rw [intoBonds]
-    refine KS.bind' (ks_intoLoopL axe l o) fun a _ => ?_
-    rcases a with ⟨ld, lr⟩
-    refine KS.bind' (ks_intoBonds axe rest) fun c _ => ?_
-    rcases c with ⟨rd, rr⟩
-    exact KS.pure' trivial
-end
+theorem ks_intoLoopL (axe : Nat) : ∀ (l : Lazy S) (o : Nat), KSB I (intoLoopL axe l o : CM Map (Lazy S × Lazy S)) :=
+  fun l o => aw_intoLoopL (E := fun _ => True) ks_bindSteps axe (fun s o _ => ks_intoSure axe s o) l o trivial
+    fun _ _ => trivial
 
 mutual
 theorem ks_copyLazyL (o : Nat) : ∀ (a b : Lazy S), KSB I (copyLazyL o a b : CM Map (Lazy S))
@@ -280,29 +222,10 @@ theorem ks_mergeBonds (idx : Map (Nat × Lazy S)) : ∀ (l : List (Nat × Lazy S
     · exact KS.bind' (ks_copyLazyL ob l _) fun _ _ => KS.pure' trivial
 end
 
-mutual
 theorem ks_walkLazy {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KSB I (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), KSB I (walkLazy f o l : CM Map Unit)
-  | o, mk s fk bd => by
-    rw [walkLazy]
-    exact KS.bind' (hf o s) fun _ _ => KS.ite' _ (KS.pure' trivial)
-      (KS.bind' (ks_walkForks hf fk) fun _ _ => ks_walkBonds hf bd)
+    ∀ (o : Nat) (l : Lazy S), KSB I (walkLazy f o l : CM Map Unit) :=
+  fun o l => aw_walkLazy (E := fun _ => True) ks_bindSteps o l fun e _ => hf e.1 e.2.sure
 
-theorem ks_walkForks {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KSB I (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), KSB I (walkForks f l : CM Map Unit)
-  | [] => by rw [walkForks]; exact KS.pure' trivial
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForks]
-    exact KS.bind' (ks_walkLazy hf oy y) fun _ _ => KS.bind' (ks_walkLazy hf on n) fun _ _ =>
-      ks_walkForks hf rest
-
-theorem ks_walkBonds {f : Nat → Sure S → CM Map Unit} (hf : ∀ o s, KSB I (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), KSB I (walkBonds f l : CM Map Unit)
-  | [] => by rw [walkBonds]; exact KS.pure' trivial
-  | (o, l) :: rest => by
-    rw [walkBonds]
-    exact KS.bind' (ks_walkLazy hf o l) fun _ _ => ks_walkBonds hf rest
-end
 
 theorem ks_medeL (th : Jmp) (som : Noun) (laz : Lazy S) : KSB I (medeL th som laz : CM Map Nat) := by
   unfold medeL

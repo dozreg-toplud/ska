@@ -24,7 +24,8 @@ ends only.  Here, the step facts a whole-run proof of `BodyKeepAt` takes:
   (at labels of the set), `jabBlock'` (a gate that keeps the body).
 * `+fork`: `bk_forkSteps` (`BK` has the laws of the one walk of `+fork`'s loops, `Ska/ForkWalk.lean`, track
   M12); **`bk_forkL`**: `+fork` off the entries of its tree (`bk_forkL_labs` at `Labs`).
-* **`bk_sect`**: `+sect` keeps every body (`bk_sectStep`, `bk_sectThread`).
+* **`bk_sect`**: `+sect` keeps every body (`bk_sectStep`; an instance, `bk_sectSteps`, of the walk of
+  `Ska/ArmWalk.lean`, track M16).
 * **`bodyKeep_ofSim`**: a step that does not read the bodies (`SimM`, `CompSimBody.lean`) and keeps the
   old blocks (`FreshNJ`) keeps every old body up to ops in front, from a state whose blocks are below
   `bo` (the pattern of `tieGrow_ofSim`): the neutral steps of the run calculus (class `NC`), once `NC`
@@ -286,41 +287,24 @@ theorem bk_sectStep {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)} (acc
         · cases e; exact ⟨Nat.le_refl _, rfl⟩
         · cases e; exact ⟨Nat.le_refl _, rfl⟩
 
-/-- **The thread of `+sect` keeps every body**: it changes the join's parameters and the ends' arguments
-only. -/
-theorem bk_sectThread {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} :
-    BK E (sectThread rid o0end o1end cB cW : CM Map Unit) := fun g x g' e => by
-  unfold sectThread at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    · obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
-      have hl : ∀ args b b', lensHop args b = some b' → b'.body = b.body := fun args b b' h => by
-        unfold lensHop at h
-        split at h
-        · cases h; rfl
-        · cases h
-      exact (BK.bind' (BK.foldlM' (fun a k => bk_sectStep a k) _ _) fun _ =>
-        BK.bind' (BK.foldlM' (fun a k => bk_sectStep a k) _ _) fun _ =>
-        BK.bind' (BK.jabBlock' fun b b' h => by cases h; rfl) fun _ =>
-        BK.bind' (BK.jabBlock' (hl _)) fun _ => BK.jabBlock' (hl _)) g x g' e
-  · cases e
+/-- **`BK` has the laws of `+sect`** (`BindSteps`, `SectSteps`, `Ska/ArmWalk.lean`): `bk_sect` is an instance
+of its walk (track M16). -/
+theorem bk_bindSteps : BindSteps (Map := Map) (fun E _ m => BK E m) where
+  pure := fun a => BK.pure' a
+  bind := fun hm hf => BK.bind' hm hf
+  fail := BK.fail
+
+theorem bk_sectSteps : SectSteps (Map := Map) (fun E _ m => BK E m) where
+  get := BK.get'
+  setTag := fun r _ => BK.setTag' _ r
+  sectStep := fun _ _ _ a k => bk_sectStep a k
+  jabPar := fun _ _ => BK.jabBlock' fun b b' h => by cases h; rfl
+  jabLens := fun _ _ => BK.jabBlock' fun _ _ h => lensHop_body h
 
 /-- **`+sect` keeps every old body**: it writes only its two fresh blocks. -/
 theorem bk_sect {nex0 nex1 : NextL S} {o0end o1end : Nat} {rb : List Nat} {cB cW : Map (Nat × List Nat)} :
-    BK E (sect nex0 nex1 o0end o1end rb cB cW : CM Map (Lazy S × Nat × Nat)) := by
-  unfold sect
-  split
-  · exact BK.fail
-  · refine BK.emitF fun o0b => BK.emitF fun o1b => ?_
-    refine BK.bind' (BK.setTag' _ _) fun _ => BK.bind' (BK.setTag' _ _) fun _ => ?_
-    refine BK.bind' BK.get' fun g => ?_
-    dsimp only
-    split
-    · exact BK.ite' _ BK.fail (BK.ite' _ BK.fail (BK.pure' _))
-    · exact BK.bind' bk_sectThread fun _ => BK.ite' _ BK.fail (BK.ite' _ BK.fail (BK.pure' _))
+    BK E (sect nex0 nex1 o0end o1end rb cB cW : CM Map (Lazy S × Nat × Nat)) :=
+  aw_sect bk_bindSteps bk_sectSteps (fun hf => BK.emitF hf)
 
 end Sect
 

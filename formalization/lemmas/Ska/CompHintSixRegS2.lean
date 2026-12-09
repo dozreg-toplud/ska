@@ -58,27 +58,11 @@ abbrev ShapeH (snd : Nomm → NeedOrd → Bool) (env : CallEnv) (Ap : Sure S →
 
 /-! ## The steps -/
 
-theorem kt_needOrdAllocRegsH : ∀ (ord : NeedOrd), KT (needOrdAllocRegs ord : CM Map Need)
-  | NeedOrd.none => by unfold needOrdAllocRegs; kt
-  | NeedOrd.this => by unfold needOrdAllocRegs; kt
-  | NeedOrd.pair p q => by
-    unfold needOrdAllocRegs
-    exact KT.bind' (kt_needOrdAllocRegsH p) fun _ => KT.bind' (kt_needOrdAllocRegsH q) fun _ => by kt
-  | NeedOrd.both p q => by
-    unfold needOrdAllocRegs
-    exact KT.bind' KT.re' fun _ =>
-      KT.bind' (kt_needOrdAllocRegsH p) fun _ => KT.bind' (kt_needOrdAllocRegsH q) fun _ => by kt
+theorem kt_needOrdAllocRegsH : ∀ (ord : NeedOrd), KT (needOrdAllocRegs ord : CM Map Need) :=
+  qs_needOrdAllocRegs (E := fun _ => True) kt_quietSteps
 
-theorem kd_needOrdAllocRegsH : ∀ (ord : NeedOrd), KD (needOrdAllocRegs ord : CM Map Need)
-  | NeedOrd.none => by unfold needOrdAllocRegs; kd
-  | NeedOrd.this => by unfold needOrdAllocRegs; kd
-  | NeedOrd.pair p q => by
-    unfold needOrdAllocRegs
-    exact KD.bind' (kd_needOrdAllocRegsH p) fun _ => KD.bind' (kd_needOrdAllocRegsH q) fun _ => by kd
-  | NeedOrd.both p q => by
-    unfold needOrdAllocRegs
-    exact KD.bind' KD.re' fun _ =>
-      KD.bind' (kd_needOrdAllocRegsH p) fun _ => KD.bind' (kd_needOrdAllocRegsH q) fun _ => by kd
+theorem kd_needOrdAllocRegsH : ∀ (ord : NeedOrd), KD (needOrdAllocRegs ord : CM Map Need) :=
+  qs_needOrdAllocRegs (E := fun _ => True) kd_quietSteps
 
 theorem kc_monoTryLoopH (fail : Nat) : ∀ (ned : Need) (r o : Nat), KC (monoTryLoop fail ned r o : CM Map Nat)
   | Need.none, _, _ => by unfold monoTryLoop; kc
