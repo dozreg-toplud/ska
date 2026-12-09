@@ -499,7 +499,7 @@ local macro "snd% " hs:term:max p:term:max : term =>
 the context, as equations of functions), `+hinted` of the parts, `+sound` of the parts (through
 `+past-if`, unfolded), then both sides are the same text. -/
 local macro "env_case" : tactic =>
-  `(tactic| (simp only [runLCMR, runLCHR, runLCH, runLCS2, runLC, pastL, pastFork, pastIfL, *] <;> rfl))
+  `(tactic| (simp only [runLCMR, runLCG, runLCHR, runLCH, runLCS2, runLC, pastL, pastFork, pastIfL, *] <;> rfl))
 
 /-- A case with one part `p` (induction hypothesis `ihp`); in the runs that take `+sound`
 (`runLCHR`, `runLCS2`) the hypothesis `SndOn` comes after `EnvOn`. -/
@@ -560,9 +560,9 @@ theorem runLCMR_congr [HoonMapKeys Map] {env env' : CallEnv} (mono : Bool) : ∀
     intro h sup
     have ep := ihp (sub% h); have eq := ihq (sub% h)
     funext goal region
-    simp only [runLCMR, ep, eq]
+    simp only [runLCMR, runLCG, ep, eq]
     exact callLMR_congr (fun b k e => h (b, k) (by simp [callInfos, e])) (EnvOnC.hinted (nm := p) (subc% h)) _ _ sup goal region
-  | _ => intro _ sup; funext goal region; simp only [runLCMR] <;> rfl
+  | _ => intro _ sup; funext goal region; simp only [runLCMR, runLCG] <;> rfl
 
 /-- **THE CONGRUENCE of the hinted run through rings** (`runLCH` is its instance without
 rings, `runLCHR_noRing`), in the environment and in `+sound` (`SndOn`, track V1). -/

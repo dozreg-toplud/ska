@@ -30,7 +30,7 @@ theorem runLC_n10RNG (env : CallEnv) (msup : Option Nomm) (a : Nat) (v q : Nomm)
       let nexD ← pastL env.cod nexD q region
       let nexQ ← runLCMR env false msup q (CGoalL.next nexR.laz nexD.th) region
       copyL nexQ nexD.laz) := by
-  conv => lhs; unfold runLCMR
+  conv => lhs; unfold runLCMR runLCG
 
 end Compiler
 end Formalization

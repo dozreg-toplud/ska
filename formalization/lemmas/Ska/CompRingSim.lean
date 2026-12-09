@@ -969,7 +969,7 @@ theorem runLCMR_sim [HoonMapKeys Map] (env : CallEnv) (hc : ∀ b, CallRel B b (
     ∀ (nm : Nomm) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat),
       CMSim (Map := Map) B (runLCMR env mono sup nm goal region) (runLCMR env.noRing mono sup nm goal region) := by
   intro nm
-  induction nm <;> intro sup goal region <;> simp only [runLCMR, noRing_cod] <;> cmsim
+  induction nm <;> intro sup goal region <;> simp only [runLCMR, runLCG, noRing_cod] <;> cmsim
 
 /-! ## `+coerce-lazy` -/
 

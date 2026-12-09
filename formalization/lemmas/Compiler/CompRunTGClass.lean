@@ -49,7 +49,7 @@ theorem comp_run_n7TG {X : GenRest → Noun → Noun → Prop} {Y : GenRest → 
     (hp : ∀ nex g1, runLCMR env true (some p) q goal region g = some (nex, g1) →
       CompRunAtXT (runLCMR env true msup) ctx X Y p nex.goal region g1) :
     CompRunAtXT (runLCMR env true msup) ctx X Y (Nomm.n7 p q) goal region g :=
-  linkT_seven (yOkM_T hYk) (runLCMR env true msup) (runLCMR env true (some p)) p q goal region g (by simp only [runLCMR]) hq hXq hp
+  linkT_seven (yOkM_T hYk) (runLCMR env true msup) (runLCMR env true (some p)) p q goal region g (by simp only [runLCMR, runLCG]) hq hXq hp
 
 /-- **`CallOkTG` of every direct call**, each at the `msup` its run gets,
 the subject and formula of a direct call included (a call there may miss

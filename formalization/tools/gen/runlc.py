@@ -61,6 +61,16 @@ run = rep(run, '  | _, _, _ => fun _ => Option.none',
           '  | _, _, _, _ => fun _ => Option.none', 1)
 assert 'runL ' not in run and 'noCode' not in run
 
+# the run over a call law: the same text with the case %2 as `call`
+gen = rep(run, 'def runLC [HoonMapKeys Map] (env : CallEnv) :',
+          '/-- **The run over a call law**: `runLC` with the case `%2` as `call` applied to the runs of `p`\n'
+          'and `q`. -/\n'
+          'def runLCG [HoonMapKeys Map] (env : CallEnv)\n'
+          '    (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →\n'
+          '      Option (Bell × Option Noun) → Option Nomm → CGoalL S → List Nat → CM Map (NextL S)) :', 1)
+gen = rep(gen, 'callL env (runLC env sup p) (runLC env sup q)', 'call (runLC env sup p) (runLC env sup q)', 1)
+gen = rep(gen, 'runLC env ', 'runLCG env call ', 25)
+
 head = '''import lemmas.Ska.CompCall
 
 /-!
@@ -100,3 +110,29 @@ end Formalization
 out = head + fork + simple + six + run + tail
 open('lemmas/Ska/CompRunLC.lean', 'w').write(out)
 print('wrote lemmas/Ska/CompRunLC.lean', len(out.splitlines()), 'lines')
+
+headG = '''import lemmas.Ska.CompRunLC
+
+/-!
+# The run over a call law: `runLCG` (generated)
+
+Written by `tools/gen/runlc.py` from the same text as `runLC` (`CompRunLC.lean`); do not edit
+by hand.  `runLCG env call` is `runLC env` with the case `%2` as `call` applied to the runs of `p`
+and `q`; `runLCMR` (`CompRingRun.lean`) is its instance at `callLMR env mono`.
+-/
+
+set_option linter.unusedSectionVars false
+set_option linter.unusedVariables false
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Lazy
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
+
+'''
+outG = headG + gen + tail
+open('lemmas/Ska/CompRunLCG.lean', 'w').write(outG)
+print('wrote lemmas/Ska/CompRunLCG.lean', len(outG.splitlines()), 'lines')
