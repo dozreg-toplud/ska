@@ -84,50 +84,13 @@ theorem lp6_nil (sN qn rn D : Noun) :
 section
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-theorem km_sectStep (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat) :
-    KM (sectStep rid yes made acc k) :=
-  KM.of_gen fun g y g' h => by
-    unfold sectStep at h
-    split at h
-    · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-    · split at h
-      · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-      · split at h
-        · cases h; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-        · cases h; exact ⟨Nat.le_succ _, Nat.le_refl _, rfl, rfl⟩
-
-theorem km_foldlM_sectStep (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) :
-    ∀ (ks : List Nat) (acc : SectAcc Map), KM (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map))
-  | [], acc => KM.pure' acc
-  | k :: ks, acc => by
-    rw [List.foldlM_cons]
-    exact KM.bind' (km_sectStep rid yes made acc k) fun a => km_foldlM_sectStep rid yes made ks a
-
-theorem km_jabBlock (o : Nat) (f : Blob → Option Blob) : KM (jabBlock o f : CM Map Unit) :=
-  KM.of_gen fun g y g' h => by
-    unfold jabBlock at h
-    obtain ⟨b, -, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨b', -, e⟩ := Option.map_eq_some_iff.mp h
-    cases e; exact ⟨Nat.le_refl _, Nat.le_refl _, rfl, rfl⟩
-
+/-- **`+sect`'s threading keeps the counters growing, the mode and the tags** (track M45: read off `+sect`'s
+spec). -/
 theorem km_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
-    KM (sectThread rid o0end o1end cb cw : CM Map Unit) := by
-  have key : ∀ g y g', sectThread rid o0end o1end cb cw g = some (y, g') →
-      ∃ m : CM Map Unit, KM m ∧ m g = some (y, g') := by
-    intro g y g' h
-    unfold sectThread at h
-    obtain ⟨b0, -, h⟩ := Option.bind_eq_some_iff.mp h
-    obtain ⟨b1, -, h⟩ := Option.bind_eq_some_iff.mp h
-    split at h
-    · split at h
-      · cases h
-      · obtain ⟨bt, -, h⟩ := Option.bind_eq_some_iff.mp h
-        refine ⟨_, ?_, h⟩
-        exact KM.bind' (km_foldlM_sectStep _ _ _ _ _) fun _ => KM.bind' (km_foldlM_sectStep _ _ _ _ _) fun _ =>
-          KM.bind' (km_jabBlock _ _) fun _ => KM.bind' (km_jabBlock _ _) fun _ => km_jabBlock _ _
-    · cases h
-  exact ⟨fun g y g' h => by obtain ⟨m, hm, e⟩ := key g y g' h; exact hm.keep g y g' e,
-    fun g y g' h => by obtain ⟨m, hm, e⟩ := key g y g' h; exact hm.tags g y g' e⟩
+    KM (sectThread rid o0end o1end cb cw : CM Map Unit) :=
+  KM.of_gen fun g y g' h => by
+    obtain ⟨_, _, _, _, _, _, d⟩ := sectThread_spec h
+    exact ⟨by rw [d.re]; omega, Nat.le_of_eq d.bo.symm, d.drop, d.tags⟩
 
 /-- **`+sect` keeps the counters growing, the mode and the tags.** -/
 theorem km_sect (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :

@@ -107,79 +107,17 @@ theorem kc_insertHop (a o1 o2 : Nat) : KC (insertHop a o1 o2 : CM Map Unit) := b
       · cases e; rfl
     · cases e
 
-/-- One step of a `rep` of `+sect` puts into `cond` at a key of `made` only. -/
-theorem sectStep_keys (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) (acc : SectAcc Map) (k : Nat)
-    {g g' : Comp.Gen Map} {acc' : SectAcc Map} (e : sectStep rid yes made acc k g = some (acc', g')) (y : Nat)
-    (hy : (HoonMap.get g'.cond y).isSome = true) :
-    (HoonMap.get g.cond y).isSome = true ∨ (HoonMap.get made y).isSome = true := by
-  unfold sectStep at e
-  dsimp only at e
-  cases hm : HoonMap.get made k with
-  | none => rw [hm] at e; cases e; exact Or.inl hy
-  | some p =>
-    obtain ⟨df, tag⟩ := p
-    rw [hm] at e
-    dsimp only at e
-    have hk : ∀ v, (HoonMap.get (HoonMap.put g.cond k v) y).isSome = true →
-        (HoonMap.get g.cond y).isSome = true ∨ (HoonMap.get made y).isSome = true := fun v h => by
-      rw [HoonMap.get_put] at h
-      by_cases hyk : y = k
-      · subst hyk; right; rw [hm]; rfl
-      · rw [if_neg hyk] at h; exact Or.inl h
-    split at e
-    · cases e; exact Or.inl hy
-    · split at e
-      · cases e; exact hk _ hy
-      · cases e; exact hk _ hy
-
-theorem foldlM_sectStep_keys (rid : Nat) (yes : Bool) (made : Map (Nat × List Nat)) :
-    ∀ (ks : List Nat) (acc : SectAcc Map) {g g' : Comp.Gen Map} {acc' : SectAcc Map},
-      (ks.foldlM (sectStep rid yes made) acc : CM Map (SectAcc Map)) g = some (acc', g') → ∀ y,
-      (HoonMap.get g'.cond y).isSome = true →
-      (HoonMap.get g.cond y).isSome = true ∨ (HoonMap.get made y).isSome = true
-  | [], acc, g, g', acc', e, y, hy => by
-    simp only [List.foldlM, pure_apply, Option.some.injEq, Prod.mk.injEq] at e
-    obtain ⟨rfl, rfl⟩ := e
-    exact Or.inl hy
-  | k :: ks, acc, g, g', acc', e, y, hy => by
-    simp only [List.foldlM] at e
-    obtain ⟨a1, g1, e1, e2⟩ := bind_some e
-    rcases foldlM_sectStep_keys rid yes made ks a1 e2 y hy with h | h
-    · exact sectStep_keys rid yes made acc k e1 y h
-    · exact Or.inr h
-
 /-- **Every key after the threading of `+sect` is a key before or a key of `cW`**: it puts at the keys
-of `made0 = ~(dif by cond) cW` (keys of `cond`) and of `made1 = ~(dif by cW) cB` (keys of `cW`). -/
+of `made0 = ~(dif by cond) cW` (keys of `cond`) and of `made1 = ~(dif by cW) cB` (keys of `cW`) (track M45:
+the clause `cond` of `+sect`'s spec). -/
 theorem sectThread_keys {rid o0end o1end : Nat} {cB cW : Map (Nat × List Nat)} {g g' : Comp.Gen Map} {u : Unit}
     (e : sectThread rid o0end o1end cB cW g = some (u, g')) (y : Nat) (hy : (HoonMap.get g'.cond y).isSome = true) :
     (HoonMap.get g.cond y).isSome = true ∨ (HoonMap.get cW y).isSome = true := by
-  have hd : ∀ (a b : Map (Nat × List Nat)), (HoonMap.get (difM a b) y).isSome = true →
-      (HoonMap.get a y).isSome = true := fun a b h => by
-    rw [difM, Comp.get_foldl_del] at h
-    split at h
-    · simp at h
-    · exact h
-  unfold sectThread at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
-    obtain ⟨acc1, g1, e1, e⟩ := bind_some e
-    obtain ⟨acc2, g2, e2, e⟩ := bind_some e
-    obtain ⟨u3, g3, e3, e⟩ := bind_some e
-    obtain ⟨u4, g4, e4, e5⟩ := bind_some e
-    have c3 := (kc_jabBlock _ _).keep _ _ _ e3
-    have c4 := (kc_jabBlock _ _).keep _ _ _ e4
-    have c5 := (kc_jabBlock _ _).keep _ _ _ e5
-    rw [c5, c4, c3] at hy
-    rcases foldlM_sectStep_keys rid false _ _ _ e2 y hy with h | h
-    · rcases foldlM_sectStep_keys rid true _ _ _ e1 y h with h | h
-      · exact Or.inl h
-      · exact Or.inl (hd _ _ h)
-    · exact Or.inr (hd _ _ h)
-  · cases e
+  obtain ⟨_, _, _, _, _, _, d⟩ := sectThread_spec e
+  rcases d.cond y with h | ⟨tag, t, -, ⟨h | h, -⟩, -⟩
+  · exact Or.inl (h ▸ hy)
+  · exact Or.inl (by rw [(difM_some h).1]; rfl)
+  · exact Or.inr (by rw [(difM_some h).1]; rfl)
 
 /-- **The primitives of `CM` at `keyDK`** (track K1): the steps that keep `cond` from `dAx_defD`;
 `+proxy` makes its fresh register a key; the threading of `+sect` puts at keys that are present or
