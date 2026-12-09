@@ -662,17 +662,10 @@ theorem softBond_noA (nex : NextL S) (region : List Nat) :
   obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
   cases e; rfl
 
-/-- `+fork`'s halves end in fresh hops. -/
+/-- `+fork`'s halves end in fresh hops (read off `forkL_spec`, track M54). -/
 theorem forkL_noA (nex : NextL S) (rc : Nat) :
-    Ends (fun gg : NextL S × NextL S => NoA gg.1.th ∧ NoA gg.2.th) (forkL nex rc : CM Map (NextL S × NextL S)) := by
-  intro g x g' e
-  unfold forkL at e
-  obtain ⟨o0, g1, -, e⟩ := bind_some e
-  obtain ⟨o1, g2, -, e⟩ := bind_some e
-  split at e
-  · cases e
-  · obtain ⟨⟨l0, l1⟩, g3, -, e⟩ := bind_some e
-    cases e; exact ⟨rfl, rfl⟩
+    Ends (fun gg : NextL S × NextL S => NoA gg.1.th ∧ NoA gg.2.th) (forkL nex rc : CM Map (NextL S × NextL S)) :=
+  fun _ _ _ e => by obtain ⟨-, h1, h2, -⟩ := forkL_spec e; rw [h1, h2]; exact ⟨rfl, rfl⟩
 
 /-- **A bind with a fact of the first step's product** (`Ends`), given to the continuation. -/
 theorem kur_bindE {σ α β : Type} {π : σ → Comp.Gen Map} {Xq : σ → List Nat} {J : σ → Prop} {D : Comp.Gen Map → Nat → Nat} {P : σ → Prop}
