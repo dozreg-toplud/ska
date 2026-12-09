@@ -1,3 +1,4 @@
+import lemmas.Ska.CompLCMod
 import lemmas.Ska.RawInvCLFrameCall
 
 /-!
@@ -8,7 +9,8 @@ from the frames of `p` and `q` (under `%done` a fresh `%don` block first;
 under `%pick` a `%bom` block and the chain with empty needs; under `%next`
 `+split`, `+past` of the head, then the chain `q`, `+past`, `p`, `+copy`,
 `frame_chain`).  **`frameRun_n10`**: the same for `[10 [a v] q]` with
-`+simple-next` and `+into` in front.
+`+simple-next` and `+into` in front.  Both over any model of the run
+(`LCMod`, `CompLCMod.lean`).
 -/
 
 set_option linter.unusedSectionVars false
@@ -32,11 +34,11 @@ theorem lReg_bunt {y : Nat} : ¬ LReg (ofSure (Sure.bunt : Sure S)) y := fun hy 
   simp [Sure.bunt, NMem] at this
 
 /-- **The frame of a cons.** -/
-theorem frameRun_cons (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
-    (hp : FrameRun (runLC (S := S) (Map := Map) env sup p)) (hq : FrameRun (runLC (S := S) (Map := Map) env sup q)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.cons p q)) := by
+theorem frameRun_cons (Md : LCMod S Map) (sup : Option Nomm) {p q : Nomm}
+    (hp : FrameRun (Md.run sup p)) (hq : FrameRun (Md.run sup q)) :
+    FrameRun (Md.run sup (Nomm.cons p q)) := by
   intro goal region g0 g' nex h
-  simp only [runLC] at h
+  simp only [Md.cons] at h
   obtain ⟨goal', g1, hg, h⟩ := bind_some h
   have P : DF (FG g0 goal) g0 g1 ∧ ∀ y, GRegL goal' y → FG g0 goal y := by
     cases goal with
@@ -93,11 +95,11 @@ theorem frameRun_cons (env : CallEnv) (sup : Option Nomm) {p q : Nomm}
     exact frX_of (d1.trans ((d2.mono hS).trans ((d3.mono fun _ h => h.elim).trans dC))) lC
 
 /-- **The frame of `%10`.** -/
-theorem frameRun_n10 (env : CallEnv) (sup : Option Nomm) {a : Nat} {v q : Nomm}
-    (hv : FrameRun (runLC (S := S) (Map := Map) env sup v)) (hq : FrameRun (runLC (S := S) (Map := Map) env sup q)) :
-    FrameRun (runLC (S := S) (Map := Map) env sup (Nomm.n10 a v q)) := by
+theorem frameRun_n10 (Md : LCMod S Map) (sup : Option Nomm) {a : Nat} {v q : Nomm}
+    (hv : FrameRun (Md.run sup v)) (hq : FrameRun (Md.run sup q)) :
+    FrameRun (Md.run sup (Nomm.n10 a v q)) := by
   intro goal region g0 g' nex h
-  simp only [runLC] at h
+  simp only [Md.n10] at h
   obtain ⟨next, g1, h1, h⟩ := bind_some h
   obtain ⟨d1, gr1⟩ := frame_simpleNextL h1
   obtain ⟨⟨don, rec, o⟩, g2, h2, h⟩ := bind_some h

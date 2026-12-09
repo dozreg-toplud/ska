@@ -12,7 +12,7 @@ Run from formalization/:  python3 tools/gen/loksm.py
 * The declarations are the closure of tools/gen/lokclosure.py.  `LOKS` and
   `runLC` themselves are not copied: `LOKSM` (CompDirectMCal.lean) is `LOKSR`
   at `runLCM env true`, and `runLCM` is CompRunLCM.lean (tools/gen/runlcm.py).
-* `lcModM env`: `runLCM env true` as a model of the run (`LCMod`), every
+* `lcModM env true` (CompLCMod.lean): `runLCM env true` as a model of the run (`LCMod`), every
   equation by `rfl`.
 * The statement of each copy is the source's with these substitutions, each
   counted per declaration (over the whole source text) against COUNTS:
@@ -23,7 +23,7 @@ Run from formalization/:  python3 tools/gen/loksm.py
     `LOKSM`, any other `X` -> `XM` (`LOKS.toF` -> `LOKSM.toF`).
   After them no `runLC` token is left (asserted).
 * The proof of each copy is the declaration over the model (`XMd`, `runLC_x`
-  as `runMd_x`) at `lcModM env`, the kind of a part through `kindW`; a
+  as `runMd_x`) at `lcModM env true`, the kind of a part through `kindW`; a
   relation is `LOKSFR` / `JNewLSR` / `JNewLSFR` at `runLCM env true`.
 * The runs and steps of DROP are read only by the constructors, so no
   instance of them is written (nor, through tools/gen/lokh.py, for
@@ -65,7 +65,7 @@ def convert(n):
         text, c = re.subn(r"(?<![A-Za-z0-9_.'])" + re.escape(r) + r"(?![A-Za-z0-9_'])", newname(r), text)
         tot += c
     counts['names'] = tot
-    return instance(n, text, 'loksm', 'runLCM env true', 'lcModM env'), counts
+    return instance(n, text, 'loksm', 'runLCM env true', 'lcModM env true'), counts
 
 def wrap(head, args, ind='    ', width=118):
     """`head a1 a2 ...`, broken into lines of at most `width` characters"""
@@ -155,19 +155,7 @@ COUNTS = {
     'done_of_lokSF': {'env': 1, 'names': 6},
 }
 
-out = {False: ['''/-- **`runLCM env true` is a model of the run** (`LCMod`, CompLSR.lean): the cases the
-constructors unfold are those of `runLC`, with `runLCM env true` on the parts (`%2` without a bell is `callL`). -/
-def lcModM (env : CallEnv) : LCMod S Map where
-  env := env
-  run := runLCM env true
-  cons _ _ _ _ _ := rfl
-  n0 _ _ _ _ := rfl
-  n2 _ _ _ _ _ := rfl
-  n3 _ _ _ _ := rfl
-  n4 _ _ _ _ := rfl
-  n5 _ _ _ _ _ := rfl
-  n7 _ _ _ _ _ := rfl
-'''], True: []}
+out = {False: [], True: []}
 observed = {}
 # the runs and steps that only the constructors read: their instances would be unused, none is written
 DROP = {'four_pre', 'lokS_four_run', 'lokS_indirect_runF', 'three_pre', 'lokS_three_run', 'pairRun_ok', 'runLC_n5_next',

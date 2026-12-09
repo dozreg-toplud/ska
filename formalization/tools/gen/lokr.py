@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Write lemmas/Ska/CompLSR.lean: track C's constructors of `LOKS` / `LOKSF`
+"""Write lemmas/Ska/CompLCMod.lean (the model of the run `LCMod`, `lcModC`,
+`lcModM`) and lemmas/Ska/CompLSR.lean: track C's constructors of `LOKS` / `LOKSF`
 / `JNewLS` / `JNewLSF` and the `DoneOK` lemmas at the top (the closure of
 tools/gen/lokclosure.py), stated once over ANY model of the run, from their
 source text (no source is changed).  The copies for `runLCM env true`
@@ -33,6 +34,7 @@ sys.path.insert(0, 'tools/gen')
 from lokclosure import decls, copy, strip, kind_of, split_decl, gname, KIND
 
 OUT = 'lemmas/Ska/CompLSR.lean'
+MOD = 'lemmas/Ska/CompLCMod.lean'
 RT = 'Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)'
 
 NAMES = sorted(set(copy) | {'LOKS'}, key=len, reverse=True)
@@ -101,8 +103,8 @@ src = open('lemmas/Ska/CompRunLC.lean').read()
 a = src.index('def runLC [HoonMapKeys Map] (env : CallEnv)')
 b = src.index('\nend Comp', a)
 cases = re.split(r'\n(?=  \| )', src[a:b])[1:]
-BIND = {'cons': '(p q : Nomm)', 'n0': '(ax : Nat)', 'n3': '(p : Nomm)', 'n4': '(p : Nomm)', 'n5': '(p q : Nomm)',
-        'n7': '(p q : Nomm)'}
+BIND = {'cons': '(p q : Nomm)', 'n0': '(ax : Nat)', 'n1': '(k : Noun)', 'n3': '(p : Nomm)', 'n4': '(p : Nomm)',
+        'n5': '(p q : Nomm)', 'n7': '(p q : Nomm)', 'n10': '(a : Nat) (v q : Nomm)'}
 laws = []
 for c in cases:
     m = re.match(r'  \| (\w+), Nomm\.(\w+)((?: \w+)*), (\w+), (\w+) =>(.*)', c, re.S)
@@ -115,8 +117,8 @@ for c in cases:
     body = head[0].strip() + ('\n' + head[1] if len(head) > 1 else '')
     laws.append(f'  {k} : ∀ (sup : Option Nomm) {BIND[k]} (goal : CGoalL S) (region : List Nat),\n'
                 f'    run sup (Nomm.{k}{args}) goal region = ({body})')
-assert [l.split(' :')[0].strip() for l in laws] == ['cons', 'n0', 'n3', 'n4', 'n5', 'n7'], laws
-laws.insert(2, '  n2 : ∀ (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat),\n'
+assert [l.split(' :')[0].strip() for l in laws] == ['cons', 'n0', 'n1', 'n3', 'n4', 'n5', 'n7', 'n10'], laws
+laws.insert(3, '  n2 : ∀ (sup : Option Nomm) (p q : Nomm) (goal : CGoalL S) (region : List Nat),\n'
                '    run sup (Nomm.n2 p q Option.none) goal region =\n'
                '      callL env (run sup p) (run sup q) p q Option.none sup goal region')
 
@@ -133,23 +135,7 @@ for n in copy:
     out.append(generic(n, decls[n][2], kind_of(n) == 'thm'))
 
 macro = re.search(r'/-- `omega` after reducing.*?\n\n', open('lemmas/Ska/CompFourTop.lean').read(), re.S).group(0)
-head = f'''import lemmas.Ska.CompFourTop
-
-/-!
-# Track C's constructors of `LOKS` over any model of the run (generated)
-
-Written by `tools/gen/lokr.py` from the text of track C's lemmas (the closure
-of `tools/gen/lokclosure.py`); do not edit by hand.  `LCMod S Map` is a model
-of the run: a call environment, a run, and the equations of the cases the
-closure unfolds (those of `runLC env`).  `LOKSR`, `LOKSFR`, `JNewLSR`,
-`JNewLSFR` are `LOKS`, `LOKSF`, `JNewLS`, `JNewLSF` over a run `R`; every
-theorem `X` of the closure is `XMd` (`runLC_x` is `runMd_x`) over a model `Md`,
-with the weak kind of a part (`kindW` gives it from the old one).  The copies
-for `runLCM env true`, `runLCH env snd true` and the kind `KindU` are
-instances of these.
--/
-
-set_option linter.unusedSectionVars false
+PRE = '''set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
 
@@ -159,16 +145,68 @@ namespace Comp
 
 open Nock Lazy
 
-variable {{S : Type}} [HoonSet S] {{Map : Type → Type}} [HoonMap Map] [HoonMapKeys Map]
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-''' + macro + '''/-- **A model of the run**: a call environment, a run, and the equations of
-the cases of the run that the constructors of `LOKS` unfold (the text of the
-cases of `runLC`, with `run` for `runLC env`). -/
+'''
+tail = '''end Comp
+end SkaModel
+end Formalization
+'''
+
+# ---- CompLCMod.lean: the model and its instances `runLC env`, `runLCM env mono`
+ARITY = {'cons': 5, 'n0': 4, 'n1': 4, 'n2': 5, 'n3': 4, 'n4': 4, 'n5': 5, 'n7': 5, 'n10': 6}
+def model(name, args, run, doc, n2):
+    fields = '\n'.join(f'  {k} {"_ " * c}:= rfl' if k != 'n2' else f'  n2 sup p q goal region := {n2}'
+                       for k, c in ARITY.items())
+    return f'/-- {doc} -/\ndef {name} {args} : LCMod S Map where\n  env := env\n  run := {run}\n{fields}\n'
+MODDOC = '''import lemmas.Ska.CompRunLCM
+
+/-!
+# A model of the run (generated)
+
+Written by `tools/gen/lokr.py`; do not edit by hand.  `LCMod S Map`: a call
+environment, a run, and the equations of the cases of the run that the
+generic lemmas over it unfold (`cons`, `%0`, `%1`, `%2` without a bell, `%3`,
+`%4`, `%5`, `%7`, `%10`), each the text of the case of `runLC`
+(CompRunLC.lean) with `run` for `runLC env`.  `lcModC env` (`runLC env`) and
+`lcModM env mono` (`runLCM env mono`, whose `%2` without a bell is `callL`:
+`callLM_none`) meet them.  The generic lemmas over it: track C's constructors
+of `LOKS` (CompLSR.lean) and track D's frame and liveness arms
+(RawInvCLFrameRun.lean, RawInvCLFrameCons.lean, RawInvCLRunL.lean,
+RawInvCLConsArm.lean, RawInvCLTen.lean).
+-/
+
+'''
+mod = (MODDOC + PRE + '''/-- **A model of the run**: a call environment, a run, and the equations of
+the cases of the run that the generic lemmas unfold (the text of the cases of
+`runLC`, with `run` for `runLC env`). -/
 structure LCMod (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKeys Map] where
   env : CallEnv
-  run : ''' + RT + '\n' + '\n'.join(laws) + '''
+  run : ''' + RT + '\n' + '\n'.join(laws) + '\n\n'
+       + model('lcModC', '(env : CallEnv)', 'runLC env', '**`runLC env` is a model of the run.**', 'rfl') + '\n'
+       + model('lcModM', '(env : CallEnv) (mono : Bool)', 'runLCM env mono',
+               '**`runLCM env mono` is a model of the run** (`%2` without a bell: `callLM_none`).',
+               'callLM_none env mono _ _ p q sup goal region') + '\n' + tail)
+open(MOD, 'w').write(mod)
+print('wrote', MOD, len(mod.splitlines()), 'lines')
 
-/-- **The kind of a part gives the weak kind** (`pastL_pure`, `totalC_of_minkEq`). -/
+# ---- CompLSR.lean
+head = '''import lemmas.Ska.CompFourTop
+import lemmas.Ska.CompLCMod
+
+/-!
+# Track C's constructors of `LOKS` over any model of the run (generated)
+
+Written by `tools/gen/lokr.py` from the text of track C's lemmas (the closure
+of `tools/gen/lokclosure.py`); do not edit by hand.  Over a model of the run
+`LCMod S Map` (CompLCMod.lean): `LOKSR`, `LOKSFR`, `JNewLSR`, `JNewLSFR` are
+`LOKS`, `LOKSF`, `JNewLS`, `JNewLSF` over a run `R`; every theorem `X` of the
+closure is `XMd` (`runLC_x` is `runMd_x`) over a model `Md`, with the weak
+kind of a part (`kindW` gives it from the old one).  The copies for `runLCM
+env true`, `runLCH env snd true` and the kind `KindU` are instances of these.
+-/
+
+''' + PRE + macro + '''/-- **The kind of a part gives the weak kind** (`pastL_pure`, `totalC_of_minkEq`). -/
 theorem kindW {cod : Bell → Option Bool} {lib : Lib} {P : Noun → Prop} {f : Noun} {p : Nomm}
     (h : (p.pure = true ∧ MinkEq lib P f p) ∨ hinted cod p = some true) :
     ((∀ (nex : NextL S) (region : List Nat), (pastL cod nex p region : CM Map (NextL S)) = pure nex) ∧
@@ -176,10 +214,6 @@ theorem kindW {cod : Bell → Option Bool} {lib : Lib} {P : Noun → Prop} {f : 
   h.imp_left fun ⟨pp, M⟩ => ⟨fun nex region => pastL_pure _ _ pp region, totalC_of_minkEq M⟩
 
 ''' + loks + '\n'
-tail = '''end Comp
-end SkaModel
-end Formalization
-'''
 text = head + '\n'.join(out) + '\n' + tail
 open(OUT, 'w').write(text)
 print('wrote', OUT, len(text.splitlines()), 'lines,', len(copy), 'declarations')
