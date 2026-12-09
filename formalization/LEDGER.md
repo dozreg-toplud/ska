@@ -1935,6 +1935,117 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- THE LARGEST LIVE NEAR-COPIES OUTSIDE `+run`'s LINK STATED ONCE OVER A MODEL OF THE RUN: -7,261 LINES (track M20,
+  2026-12-09 morning, Opus; `reports-2026-12-09b/track-M20.md`, ranked tables `scratch-2026-12-09b/track-m20/table0.md` /
+  `table1.md`; d5cab3ae and its two predecessors).  NO premise deleted, no statement used outside a family changed.  The
+  `LOKS` constructors and their `runLCM` / `runLCH` / `KindU` copies stated once over a model of the run `LCMod`
+  (`Compiler/CompLCMod.lean`, 196 lines; `CompLSR.lean` written by the new `tools/gen/lokr.py`; `loksm.py`, `lokh.py`,
+  `lokhu.py` write one-line instances): 9,679 -> 4,749 lines.  Track D's frame and liveness arms (`RawInvCL*`) over the
+  model in place, the inductions at `lcModC` / `lcModM env true/false`, 52 copies deleted, `kdl_labRun` / `kxf_labRun`
+  one induction over `mono` (`labRunMb`): 5,636 -> 3,286.  `ksd_run` / `kxs_run` one induction (`sarRunMb`): 870 -> 693.
+  Removable live lines by the census 9,345 -> 6,067.  Not merged (one example each in the report): copies with a stronger
+  invariant (`RunOKN` -> `RunOKNV`) or other hypotheses, generated definitions of different runs; family 4 (a copy up to
+  the sure need) needs two conversion lemmas and an inverted import order; track C's `runLC` files (1,736 live lines)
+  stay a near-copy of `CompLSR.lean` (generators read their text).
+- THE REST OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -11,079 LINES (track M19, 2026-12-09 morning, Opus,
+  continues M15; `reports-2026-12-09b/track-M19.md`; 9eab975a, 6628b1af, 15b78ea3, cc27ebdd).  NO premise deleted, no
+  statement used outside a family changed.  By M15's method (the generic statement on the run state above the first
+  copy, a wrapper taking the model's equation, every copy an instance, the generators writing instances): `%6` 9,206 ->
+  1,834 lines (279 declarations), the indirect `%2` with `%12` 1,660 -> 421, the results `res_*` 1,826 -> 612, `%7` 229 ->
+  86, and KM's 33 walks instances of `Ska/ArmWalk*` (240 -> 72).  `CompRunTNGRBase.lean`, `CompRunTNGRFive.lean` (no
+  longer written by their generators, imported by nothing) removed with their manifest entries.  Build time of the
+  changed files 97.5 s -> 64.1 s.  Left by import order (a generic cannot sit above an original below its own
+  dependencies): the `%2` originals in `CompRunFiveL` / `CompRunTwo` (330 lines), `CompRunResAll` (345), `comp_run_n7` /
+  `comp_run_n7C`, the `runLC` tower of `%6` (2,815, printed by `Audit.lean`); no generic yet for the `%7` copies at other
+  run states and `res_n7` (about 135).
+- ONE FULL FUNCTIONAL SPEC OF `+fork`'S LOOP (`Ska/ForkSpec.lean`); FOUR WALKS DERIVED FROM IT, 1,237 -> 165 LINES (track
+  M18, 2026-12-09 night, Opus; `reports-2026-12-09b/track-M18.md`; 6fc4a763).  NO premise deleted, no statement changed.
+  `forkLoop_spec` (`forkForks_spec`, `forkBonds_spec`) and `forkL_spec`, generic in `Map` and `S`, no family, no
+  premise: the counters grow by stated amounts (`re` by 2·regs + labels, `bo` by 1 + 5·labels), the returned trees are
+  copies (`LCopy`) with fresh, apart registers and labels (`FR`), nothing changes at `drop`; at `drop = false`, `FkX`
+  with an owner map `ρ`: every old block is the same or, at an entry, the old block with an empty hop to a new label it
+  owns; every new block is one of four puts (join, kid hop, `%brz`, moved body); new tags and `cond` keys come from the
+  owner; `JoinsAt` gives the join of every node.  Derived: `forkL_fkI` (542 -> 64), `forkL_tie` (336 -> 22),
+  `forkLoop_fresh` / `forkL_fresh` (172 -> 44), `fkl_spec` (162 -> 26), `Compiler.forkL_spec` (25 -> 9); the spec 850
+  lines; net on `lemmas/` -193.  NOT reached (2,262 lines): `rg_`, `fs_` (need the kid hop's arguments, exact labels, a
+  role per label), `sr_` (node identity), `ret` (totality: the spec assumes the run returned), `kpa_`, `fi_` (def-first,
+  not tried).  Verdict on PLAN-DESLOP 4.4: the families the spec reaches cost 0.07 to 0.26 of before (GO), but the spec
+  records new blocks by shape and owner only; M18's first recommendation: exact puts (node identity, kid arguments).
+- THE CONTRACTS `hK.rawMono` AND `hK.entryNary` EXECUTED ON REAL CODE: 0 DIFFERENCES; `inFragOnH_of_rest.hM` FALSE ON
+  REAL CODE (track M13, 2026-12-09 night, Opus, test-only; `reports-2026-12-09b/track-M13.md`; harness: a copy of
+  `tools/hoon/softrun.py` with modes `--raw`, `--raw-alt`, `--sum-raw` in `scratch-2026-12-09b/track-m13/`).  `RawMonoH`
+  (A4): the raw whole-subject straight of `+compile-unary` (`finishLUCH`, before `+optimize`) on any fitting subject gives
+  what `+mink` gives when every call is answered as `+mink` would; `EntryNary` (A9): the raw n-ary straight of
+  `finishLFC` on the split of a fitting subject satisfies `Opt.EntryOK` on every path and oracle.  Classes: `FM` / `FN`
+  are implicit and `FM15 × FN15` fails `inFrag`, so every new bell of the registered corpus (25 cases) was taken, by kind
+  and hint flag.  Raw callees against `+mink`: 430 bells, 6,970 whole-subject and 4,478 n-ary runs, 0 differences, 0
+  `EntryOK` reports; a six-noun oracle: 1,379 bells, 88,256 + 72,357 runs, 0 reports; controls fire on broken subjects.
+  B32 FALSE: of 92 real whole-subject keys that answer, 82 fail every necessary condition of `FM15` (the smallest is
+  `dec`'s loop `[6 [5 [0 30] [4 0 6]] [0 6] [9 2 10 [6 4 0 6] 0 1]]`: a `%6` and a call, and neither `PlainN` nor `PlainD`
+  allows a `%6`): `FM15` holds no hint-free loop, a second blocker of the implicit classes beside `inFrag`.  B29 (the four
+  finish facts) holds on 105 + 241 tables; B23 holds where tested, its call part is never reached (no real `PlainN` key
+  has a call), and the model optimizer equals the pill's `+optimize` on 471 of 471 ring-free n-ary straights up to 1,500
+  bytes.  M13 recommends: retire the `FM15` route, state A9 at every finish of `+compile-scc-in`, restate B23 at
+  ring-free straights.
+- THE THREE FALSE PREMISES OF THE MIDDLE PASS'S KEY STEP NARROWED TO THEIR USE, 0 FAILURES (track M17, 2026-12-09 night,
+  Opus, after M14; `reports-2026-12-09b/track-M17.md`; 7e3ae511).  Statements of premises of `Opt.midKey_ExU_of` changed
+  (each narrowed form implies the old): `hopen`'s third disjunct is `KidOrphan bl (ExN bl true cp ge k) K ∧ SskByp bl K`
+  (was `SskByp bl K`); `MidCoreRes` (c): `SskByp bl D → ∀ E, EdgeIn bl' J kp E none ∧ ¬ ExU bl' true cp ge E J → Dom bl' D
+  E` (was `¬ SskByp bl D`: a relay knower dominates the kept sources after, all `mid_core_sig` used); `MidCopyRes` takes
+  `MidSrcCopy`'s three COPY-decision hypotheses and its JOINED clause holds at that `v` only (was `∀ v`).  Consumers changed
+  only at the narrowed case (`mid_kid_of_open`, `midKey_ExU_open`, `mid_core_sig`, `midCoreAfter_of`, `midSrcCopy_of`).
+  Re-executed with M14's harness: G10 0 failures (loop all vacuous, corpus 14 COPY checks), G9 2,384 loop checks 0
+  failures (all 476 relay knowers dominate after), G3 2,316 loop checks 0 failures; the corpus has no COPY decision.  The
+  narrowed G3 is still false on the control map `relayPar`, which fails `RelayLive`, so not against the key step.
+- FOUR CASES OF `+run`'s PILL LINK PROVED ONCE OVER THE RUN MODEL: -7,413 LINES (track M15, 2026-12-09 night, Opus,
+  whack-a-mole session; `reports-2026-12-09b/track-M15.md`; 0ffbccf8, 119c32f3, 2c66924f, 80b152f8).  NO premise deleted,
+  no statement used outside a family changed.  The generic statements already existed on the run state but sat BELOW
+  the copies; moved unchanged into `Compiler/CompRunStTen.lean`, `CompRunStLeaf.lean`, `CompRunStFiveL.lean`, above the
+  first copy of each case; a 12-line `linkT_*` wrapper per case takes the model's equation as its only hypothesis; every
+  copy is a 9 to 11 line instance.  `%10` 1,352 -> 88 lines, cons 2,195 -> 94, `%3`/`%4` 3,334 -> 160, `%5` 1,120 -> 72
+  (8 files each); with the generic lemmas 9,119 -> 1,651.  The generators write the instances (`runr.py`, `runt.py`;
+  counts of `runn.py`, `runhintr.py`); `CompRunTNGRCons.lean` deleted with its manifest entry.  Build time of the changed
+  files 303 s -> 69 s.  Left: `%6` (251 declarations, 8,208 lines; its generic runs through the fork and kerf lemmas),
+  the indirect `%2` (1,660), the results `res_*` (1,826), `%7` (97, no generic).
+- ONE FAMILY-FREE SPEC OF `+kerf`; THE PILOT'S MEASUREMENT ON ONE HELPER IS NO-GO (track M11, 2026-12-09 night, Opus,
+  whack-a-mole session; `reports-2026-12-09b/track-M11.md`; fbab4e8b).  NO premise deleted, no statement changed.
+  `KerfSpec` / `kerf_spec` (`Ska/DFEndKern.lean`): every run of `kerfS`, no hypothesis: the hop at the fresh label, the
+  fresh register, `Quiet`, the soft entries kept but their `req`, every changed `cond` key a proxy of `r` (`kernS_cnd`),
+  and at a sane state the `WalkR` / `ReqGrow` walk.  Read off it: the cond family's `condFam_kerfU` (76 -> 44 lines) and
+  the def-first family's `dfGS_kerf` + `candC_kerf` (76 -> 48); `softSt_kerf` NOT (7 lines, 16 by the spec).  Net on
+  `lemmas/` +64 (the spec 101 lines, saved 60).  Why it did not move further: the families' clauses are NOT monotone in
+  the state order, so each keeps its own glue (for example a reason per new `cond` key); `di_kerf` / `mo_kerf` sit before
+  the spec in the import order; the combinator families are already 4 to 11 lines.  Input to `PLAN-DESLOP-2026-12-09.md`.
+- `+fork`'S LOOPS WALKED ONCE OVER A BUNDLE OF CLOSURE LAWS; NINE TRACKS ARE INSTANCES (track M12, 2026-12-09 night,
+  Opus, whack-a-mole session; `reports-2026-12-09b/track-M12.md`; 2ff9a9bb, e8c3cdac).  NO premise deleted, no statement
+  changed.  New `Ska/ForkWalk.lean`: `NeedSteps` (the laws `+fork-need` and `+fork-sure` need: `pure`, `bind`, `re`,
+  `emit`, ...) and `ForkSteps` (with the laws of the loops); the walk proved once (`fw_forkNeedGo` .. `fw_forkL`).  The
+  loop walks of BK, FB, BTrip, KSB, KM and the `+fork-sure` walks of KD, KT, KC, KB are one-line instances (496 -> 307
+  lines); net on `lemmas/` -142.  Theorems that open a fork loop: 138 (5,753 lines) -> 102 (5,382).  NOT merged: the
+  walks that prove their own clause about the returned trees or need facts of the start state (`rg_`, `ret`, `fs_`,
+  `kpa_`, `lc_`, `tkf_`, `forkLoop_fresh`, `fkl_spec`); `FkI` / `forkL_fkI` describe blocks by edges and definition
+  sites only and assume `drop = false`, so they cannot give BK / FB's "old body unchanged".
+- THREE PREMISES OF THE MIDDLE PASS'S KEY STEP ARE FALSE AS STATED, TWO VACUOUS; THE KEY STEP HOLDS (track M14,
+  2026-12-09 night, Opus, test-only; `reports-2026-12-09b/track-M14.md`, harness `scratch-2026-12-09b/track-m14/M14.lean`
+  with each statement beside its mirror).  Executed on O50j's 1,817 loop middle steps (3,422 step-level instances) and
+  the 73 corpus middle steps (87 instances): `hopen` (G10) fails 7,191 of 7,191 loop checks, all in its third disjunct
+  `SskByp K` at a K that is no orphan (smallest: 4 blocks, level 0, a pass that changes nothing); `mid_kid_of_open` uses
+  that disjunct only at an orphan, which had 0 checks.  `MidCoreRes` (G9) fails 476 of 2,384 in `¬ SskByp D` of clause
+  (c) (440 of 448 at its use site `midGuardTest_of`: the only knower is an empty `hop [none]` block the pass keeps).
+  `MidCopyRes` (G3) fails 4 loop and 779 corpus checks in clauses (i) and `RelayInto` (ii), 0 of 3,208 where a COPY
+  decision exists, the only case its user `midSrcCopy_of` applies it in.  `MidTwinTest` (G6), `MidRelayTest` (G7): vacuous
+  everywhere.  `MidKey` over the unions holds at every step where a premise fails: each premise is wider than its use.
+  Also: O50's harness levels omit the orphan case of `KidAt` from `ExN` (they differ from the Lean definition on 655 of
+  1,817 loop maps and 11 of 68 corpus maps), so the O50 tracks' vacuous and pass counts were on slightly other sets.
+- THE NEED LOOPS, THE LAZY LOOPS, THE ARMS AND `+sect` WALKED ONCE OVER CLOSURE LAWS (track M16, 2026-12-09 night, Opus,
+  whack-a-mole session, M12's pattern; `reports-2026-12-09b/track-M16.md`; 40bd6457).  NO premise deleted, no statement
+  changed (804 kept declarations in 18 files checked by script).  New `Ska/ArmWalkNeed.lean` (`BindSteps`, `QuietSteps`,
+  15 need-loop walks) and `Ska/ArmWalk.lean` (`GetDropLaw`, `ProxyLaw`, `EmitLaw`, `SectSteps`; the lazy-loop walks, the
+  arms and `+sect`).  QM, SimM, KC, KD, KT, FB instances throughout; BK, TKS for `+sect`; KSB for `+split`, `+into`,
+  `+walk-lazy`.  Need loops 683 -> 244 lines, lazy loops 603 -> 203, `+sect` 100 -> 79; the arm composites were already 3
+  to 20 lines per track and only break even.  Total 1,527 -> 799; net on `lemmas/` -664.  Not merged: KB and KSB (laws
+  with side conditions `NoSplit`, `BlockOK`, `SDBody`), KSB's `+sect` (frame read from the state), KM (in
+  `Compiler/CompRun*`), the soft twins of `RawStSoft.lean` (another monad).
 - AT THE UNARY RUN `CondStepOpen` ASKS ONE FIELD, `sect` (track CU9, 2026-12-09 night, Fable, stopped early by the
   account's limit; no report file, the hand-over is `scratch-2026-12-09/track-cu9/NEXT.md`; 56a1f193, 0ac30ac6).  NO
   premise deleted: `UnaryDIOpen` stands because `runCondAt_runKH` still asks `sect`.  `leaf` asks nothing by the new

@@ -151,29 +151,14 @@ section ask
 variable {I : GenSf Map → Prop} (hI : KeptAsk I)
 include hI
 
-mutual
+/-- **A `KeptAsk` has the laws of the soft loops** over any step (`SoftSteps`, track M21): the soft loops below are
+instances of the walks of `Ska/ArmWalkSoft.lean`. -/
+theorem KeptAsk.softSteps : SoftSteps (fun _ _ => True) fun _ m => KCS (Map := Map) I m :=
+  ⟨KCS.get', KCS.withSoft', hI.ask, KCS.softHead', fun {_ m} _ => hI.lift m⟩
+
 theorem kcs_walkLazyS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, KCS I (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), KCS I (walkLazyS f o l)
-  | o, mk s fk bd => by
-    unfold walkLazyS
-    exact KCS.bind' (hf o s) fun _ => KCS.ite' _ (KCS.pure' _)
-      (KCS.bind' (kcs_walkForksS hf fk) fun _ => kcs_walkBondsS hf bd)
-
-theorem kcs_walkForksS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, KCS I (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), KCS I (walkForksS f l)
-  | [] => by unfold walkForksS; exact KCS.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    unfold walkForksS
-    exact KCS.bind' (kcs_walkLazyS hf oy y) fun _ => KCS.bind' (kcs_walkLazyS hf on n) fun _ =>
-      kcs_walkForksS hf rest
-
-theorem kcs_walkBondsS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, KCS I (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), KCS I (walkBondsS f l)
-  | [] => by unfold walkBondsS; exact KCS.pure' _
-  | (o, l) :: rest => by
-    unfold walkBondsS
-    exact KCS.bind' (kcs_walkLazyS hf o l) fun _ => kcs_walkBondsS hf rest
-end
+    ∀ (o : Nat) (l : Lazy S), KCS I (walkLazyS f o l) :=
+  fun o l => as_walkLazyS kcs_bindSteps o l fun _ _ => hf _ _
 
 theorem kcs_kernS (o : Nat) (laz : Lazy S) : KCS I (kernS o laz : CMS Map Nat) := by
   unfold kernS; kcs_run
@@ -187,29 +172,15 @@ theorem kcs_kerfS (nex : NextL S) : KCS I (kerfS nex : CMS Map (Nat × Nat)) := 
 theorem kcs_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) : KCS I (crashNeedS o atom ned : CMS Map Unit) := by
   unfold crashNeedS; kcs_run
 
-theorem kcs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), KCS I (medeLoopS o som ned : CMS Map Unit)
-  | _, Need.none => by unfold medeLoopS; kcs_run
-  | som, Need.this r => by unfold medeLoopS; kcs_run
-  | Noun.atom n, Need.pair p q => by unfold medeLoopS; kcs_run
-  | Noun.cell a b, Need.pair p q => by
-    unfold medeLoopS
-    exact KCS.bind' (kcs_medeLoopS o a p) fun _ => kcs_medeLoopS o b q
-  | Noun.atom n, Need.both r h t => by unfold medeLoopS; kcs_run
-  | Noun.cell a b, Need.both r h t => by
-    unfold medeLoopS
-    exact KCS.bind' (hI.lift _) fun _ => KCS.bind' (kcs_medeLoopS o a h) fun _ => kcs_medeLoopS o b t
+theorem kcs_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), KCS I (medeLoopS o som ned : CMS Map Unit) :=
+  as_medeLoopS kcs_bindSteps hI.softSteps true_quietSteps o
 
 theorem kcs_medeLS (th : Jmp) (som : Noun) (laz : Lazy S) : KCS I (medeLS th som laz : CMS Map Nat) := by
   unfold medeLS; kcs_run
 
-theorem kcs_collapseGateS (r o oLaz : Nat) (sur : Sure S) : KCS I (collapseGateS r o oLaz sur : CMS Map Unit) := by
-  unfold collapseGateS; kcs_run
-
 theorem kcs_collapseLazyAtomLS (nex : NextL S) :
-    KCS I (collapseLazyAtomLS nex : CMS Map (Option (Nat × Nat))) := by
-  unfold collapseLazyAtomLS
-  kcs_run
-  all_goals exact kcs_walkLazyS hI (fun _ _ => kcs_collapseGateS hI _ _ _ _) _ _
+    KCS I (collapseLazyAtomLS nex : CMS Map (Option (Nat × Nat))) :=
+  as_collapseLazyAtomLS kcs_bindSteps hI.softSteps true_quietSteps (fun _ _ => trivial) (fun _ _ => trivial) nex
 
 end ask
 

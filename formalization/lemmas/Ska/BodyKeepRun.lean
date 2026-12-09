@@ -27,8 +27,9 @@ of the neutral class `NC`, `TKS` / `forkL_tie` / `forkSureO_tie` of the others),
   (`forl_apply`); `+fork-sure` (`forkSureO_keep`, `forkSureO_tie`); `+sect` (`bk_sect`, `TKS.sect'`, `sect_out`);
   the join of two hops.  The rest was U8's ONE premise `BodyStepOpen`; track U9 proved its fields and removed it:
   `+fork`'s branch trees' entries fresh (`forkL_fresh`), the bonds' trees (`softBond_ent`, `meanBondS_ent`), the soft
-  steps' frame (`BKOn`, the class over a `Gen` part, with `bks_*` for `+kern`, `+lazy-shut`, `+kerf`, `+mede`,
-  `+collapse-lazy-atom`, `+soft-bond`, `%mean`'s prologue bond), the call blocks of `mono` `&` (`bks_monoBlocks`).
+  steps' frame (`BKOn`, the class over a `Gen` part, with `bks_*` for `+lazy-shut`, `+kerf`, `+mede`,
+  `+collapse-lazy-atom` (since track M21 instances, `bks_softSteps`, of `Ska/ArmWalkSoft.lean`), `+soft-bond`,
+  `%mean`'s prologue bond), the call blocks of `mono` `&` (`bks_monoBlocks`).
 * **`kuStepsGS_bodyFam`**, **`bodyKeep_runLCS2`**, **`bodyKeep_runKH`**: every `runLCS2` / `runKH` run from a state
   whose labels are below `bo`, at a tree with `LabUniq` and its registers distinct and below `re` (the calculus' pre:
   `LG`, `GXD`), keeps every old body off the tree's entries.  Track U9: `bodyKeepAt_runLCS2`, `bodyKeepAt_runKH`
@@ -329,102 +330,31 @@ theorem bks_softHead (o : Nat) : BKS (softHead (Map := Map) o) :=
     obtain ⟨c, -, e⟩ := Option.map_eq_some_iff.mp e
     cases e; rfl
 
-mutual
-theorem bks_walkLazyS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, BKS (f o s)) :
-    ∀ (o : Nat) (l : Lazy S), BKS (walkLazyS f o l)
-  | o, mk s fk bd => by
-    rw [walkLazyS]
-    exact BKOn.bind' (hf o s) fun _ => BKOn.ite' _ (BKOn.pure' _)
-      (BKOn.bind' (bks_walkForksS hf fk) fun _ => bks_walkBondsS hf bd)
+/-- **`NC` has the laws of the need loops** (`QuietSteps`, `Ska/ArmWalkNeed.lean`; track M21). -/
+theorem nc_quietSteps : QuietSteps (Map := Map) fun _ _ m => NC m :=
+  ⟨⟨fun a => NC.pure' a, fun hm hf => NC.bind' hm hf, NC.fail⟩, NC.re', fun ops _ => NC.addOps' _ ops⟩
 
-theorem bks_walkForksS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, BKS (f o s)) :
-    ∀ (l : List ((Nat × Lazy S) × (Nat × Lazy S))), BKS (walkForksS f l)
-  | [] => by rw [walkForksS]; exact BKOn.pure' _
-  | ((oy, y), (on, n)) :: rest => by
-    rw [walkForksS]
-    exact BKOn.bind' (bks_walkLazyS hf oy y) fun _ => BKOn.bind' (bks_walkLazyS hf on n) fun _ =>
-      bks_walkForksS hf rest
+/-- **`BKS` has the laws of the soft loops** over `NC` (track M21): the soft loops below are instances of the walks of
+`Ska/ArmWalkSoft.lean`. -/
+theorem bks_bindSteps : BindSteps (σ := GenSf Map) fun _ _ m => BKS (Map := Map) m :=
+  ⟨fun a => BKOn.pure' a, fun hm hf => BKOn.bind' hm hf, BKOn.fail⟩
 
-theorem bks_walkBondsS {f : Nat → Sure S → CMS Map Unit} (hf : ∀ o s, BKS (f o s)) :
-    ∀ (l : List (Nat × Lazy S)), BKS (walkBondsS f l)
-  | [] => by rw [walkBondsS]; exact BKOn.pure' _
-  | (o, l) :: rest => by
-    rw [walkBondsS]
-    exact BKOn.bind' (bks_walkLazyS hf o l) fun _ => bks_walkBondsS hf rest
-end
+theorem bks_softSteps : SoftSteps (fun _ m => NC m) fun _ m => BKS (Map := Map) m :=
+  ⟨BKOn.get', bks_withSoft, bks_softAsk, bks_softHead, bks_liftS⟩
 
-/-- **`+kern` with `+soft-ask`** keeps every old body up to ops in front (its `CM` parts are neutral). -/
-theorem bks_kernS (o : Nat) (laz : Lazy S) : BKS (kernS (Map := Map) o laz) := by
-  unfold kernS
-  refine BKOn.bind' (bks_liftS NC.re') fun r => BKOn.bind' BKOn.get' fun s => ?_
-  refine BKOn.ite' _ (BKOn.pure' _) (BKOn.bind' (bks_walkLazyS (fun oLaz sur => ?_) o laz) fun _ => BKOn.pure' _)
-  refine BKOn.bind' (bks_liftS (nc_sureRequireLook _)) fun ned => BKOn.ite' _ (BKOn.pure' _) ?_
-  refine BKOn.bind' (BKOn.ite' _ (BKOn.pure' _) (bks_liftS (NC.proxy' _ _))) fun src =>
-    bks_withSoft fun sf => BKOn.ite' _ (bks_softAsk _ _ _) ?_
-  exact BKOn.bind' (bks_liftS (nc_kernLoop _ _ _)) fun ops => bks_liftS (NC.addOps' _ _)
+/-- **`+lazy-shut`, `+kerf`, `+mede`, `+collapse-lazy-atom` with soft calls** keep every old body up to ops in front
+(their `CM` parts are neutral). -/
+theorem bks_lazyShutS (o : Nat) (laz : Lazy S) : BKS (lazyShutS (Map := Map) o laz) :=
+  as_lazyShutS bks_bindSteps bks_softSteps nc_quietSteps NC.proxy' o laz
 
-theorem bks_lazyShutS (o : Nat) (laz : Lazy S) : BKS (lazyShutS (Map := Map) o laz) := by
-  unfold lazyShutS
-  exact bks_withSoft fun sf => BKOn.ite' _ (BKOn.pure' _) (BKOn.bind' (bks_kernS o laz) fun _ => BKOn.pure' _)
+theorem bks_kerfS (nex : NextL S) (hj : NoA nex.th) : BKS (kerfS (Map := Map) nex) :=
+  as_kerfS bks_bindSteps bks_softSteps nc_quietSteps NC.proxy' nex (NC.emit' rfl (by nc_jmps))
 
-theorem bks_kerfS (nex : NextL S) (hj : NoA nex.th) : BKS (kerfS (Map := Map) nex) := by
-  unfold kerfS
-  exact BKOn.bind' (bks_liftS (NC.emit' rfl (by nc_jmps))) fun o =>
-    BKOn.bind' (bks_kernS o nex.laz) fun _ => BKOn.pure' _
+theorem bks_medeLS (th : Jmp) (som : Noun) (laz : Lazy S) (hj : NoA th) : BKS (medeLS (Map := Map) th som laz) :=
+  as_medeLS bks_bindSteps bks_softSteps nc_quietSteps th som laz (NC.emit' rfl (by nc_jmps))
 
-theorem nc_crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : NC (crashNeed (Map := Map) o atom ned) := by
-  cases atom with
-  | inr p => exact NC.addOps' _ _
-  | inl n => exact NC.bind' NC.re' fun r => NC.addOps' _ _
-
-theorem bks_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) : BKS (crashNeedS (Map := Map) o atom ned) := by
-  cases atom with
-  | inr p =>
-    rw [crashNeedS]
-    exact bks_withSoft fun sf => BKOn.ite' _ (bks_softAsk _ _ _) (bks_liftS (nc_crashNeed _ _ _))
-  | inl n =>
-    rw [crashNeedS]
-    exact BKOn.bind' (bks_liftS NC.re') fun r => bks_withSoft fun sf =>
-      BKOn.ite' _ (BKOn.bind' (bks_softHead _) fun _ =>
-          BKOn.bind' (bks_liftS (NC.addOps' _ _)) fun _ => bks_softAsk _ _ _)
-        (bks_liftS (NC.addOps' _ _))
-
-theorem bks_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), BKS (medeLoopS (Map := Map) o som ned)
-  | _, Need.none => by rw [medeLoopS]; exact BKOn.pure' _
-  | _, Need.this _ => by rw [medeLoopS]; exact bks_liftS (NC.addOps' _ _)
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoopS]; exact bks_crashNeedS _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoopS]; exact BKOn.bind' (bks_medeLoopS o a p) fun _ => bks_medeLoopS o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoopS]; exact bks_crashNeedS _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoopS]
-    exact BKOn.bind' (bks_liftS (NC.addOps' _ _)) fun _ => BKOn.bind' (bks_medeLoopS o a h) fun _ =>
-      bks_medeLoopS o b t
-
-theorem bks_medeLS (th : Jmp) (som : Noun) (laz : Lazy S) (hj : NoA th) : BKS (medeLS (Map := Map) th som laz) := by
-  unfold medeLS
-  refine BKOn.bind' (bks_liftS (NC.emit' rfl (by nc_jmps))) fun o => BKOn.bind' BKOn.get' fun s => ?_
-  refine BKOn.ite' _ (BKOn.pure' _) ?_
-  exact BKOn.bind' (bks_walkLazyS (fun o s => BKOn.bind' (bks_liftS (nc_sureRequireLook _)) fun _ =>
-    bks_medeLoopS _ _ _) _ _) fun _ => BKOn.pure' _
-
-theorem bks_collapseGateS (r o oLaz : Nat) (sur : Sure S) : BKS (collapseGateS (Map := Map) r o oLaz sur) := by
-  unfold collapseGateS
-  refine BKOn.bind' (bks_liftS (nc_sureRequireLook _)) fun ned => ?_
-  split
-  · exact BKOn.pure' _
-  · exact BKOn.ite' _ (BKOn.pure' _)
-      (bks_liftS (NC.bind' (NC.ite' _ (NC.pure' _) (NC.proxy' _ _)) fun _ => NC.addOps' _ _))
-  · exact BKOn.bind' (bks_liftS (NC.ite' _ (NC.pure' _) (NC.proxy' _ _))) fun _ => bks_crashNeedS _ _ _
-
-theorem bks_collapseLazyAtomLS (nex : NextL S) : BKS (collapseLazyAtomLS (Map := Map) nex) := by
-  unfold collapseLazyAtomLS
-  refine BKOn.ite' _ BKOn.fail (BKOn.ite' _ (BKOn.pure' _) ?_)
-  refine BKOn.bind' (bks_liftS (nc_sureRequireLook _)) fun nedSure => ?_
-  refine BKOn.bind' (bks_liftS (nc_collapseHead _ _)) fun x => ?_
-  rcases x with ⟨r, there⟩
-  refine BKOn.bind' BKOn.get' fun s => BKOn.ite' _ (BKOn.pure' _) ?_
-  exact BKOn.bind' (bks_walkLazyS (fun o s => bks_collapseGateS _ _ _ _) _ _) fun _ => BKOn.pure' _
+theorem bks_collapseLazyAtomLS (nex : NextL S) : BKS (collapseLazyAtomLS (Map := Map) nex) :=
+  as_collapseLazyAtomLS bks_bindSteps bks_softSteps nc_quietSteps NC.proxy' nc_collapseHead nex
 
 /-- **`+soft-bond`**: three hops (neutral emits: the goal's jump passes nothing), a tag, the entry moved. -/
 theorem bks_softBond (nex : NextL S) (region : List Nat) (hj : NoA nex.th) :
@@ -828,15 +758,9 @@ theorem bodyKeepAt_runKH : BodyKeepAt (S := S) (Map := Map) runKH :=
 #print axioms bks_monoBlocks
 #check @BKOn
 #check @bks_liftS
-#check @bks_walkLazyS
-#check @bks_kernS
 #check @bks_lazyShutS
 #check @bks_kerfS
-#check @nc_crashNeed
-#check @bks_crashNeedS
-#check @bks_medeLoopS
 #check @bks_medeLS
-#check @bks_collapseGateS
 #check @bks_collapseLazyAtomLS
 #check @bks_softBond
 #check @bks_meanBondS

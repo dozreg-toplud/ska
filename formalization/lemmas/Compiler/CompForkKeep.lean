@@ -1,5 +1,6 @@
 import lemmas.Compiler.CompSixFork
 import lemmas.Ska.ForkWalk
+import lemmas.Ska.ForkSpec
 
 /-!
 # What `+fork` keeps
@@ -11,12 +12,11 @@ that a block with a tag keep one, and `put` never removes a key, so no
 freshness fact about the tags is needed (`km_copyTag`).  `+insert-hop`
 writes only `blocks` (`km_insertHop`).
 
-What the loop returns (`fkl_spec`, mutual with `fkf_spec`, `fkb_spec`): the
-registers of the two new lazy needs together have no duplicate and lie in
-`[g.re, g'.re)` (each sure part is forked by `+fork-sure`, whose registers
-are fresh, and the parts are made one after the other); their labels
-together have no duplicate and lie in `[g.bo, g'.bo)` (every kid label is
-an `+oo`); the looks are kept.  `ginv_forkL`: the two goals that `+fork`
+What the loop returns (`fkl_spec`, from the one spec of the loop
+`Comp.forkLoop_spec`, `Ska/ForkSpec.lean`, track M18): the registers of the
+two new lazy needs together have no duplicate and lie in `[g.re, g'.re)`;
+their labels together have no duplicate and lie in `[g.bo, g'.bo)`; the
+looks are kept (`lall_copy`: the trees are copies).  `ginv_forkL`: the two goals that `+fork`
 returns meet `GInv`.
 -/
 
@@ -109,224 +109,39 @@ theorem km_forkL (nex : NextL S) (rc : Nat) : KM (forkL nex rc : CM Map (NextL S
 
 end
 
-/-! ## Fresh ranges -/
-
-/-- No duplicate, every member in `[lo, hi)`. -/
-def FR (lo hi : Nat) (L : List Nat) : Prop := L.Nodup ∧ ∀ y ∈ L, lo ≤ y ∧ y < hi
-
-theorem FR.nil (lo hi : Nat) : FR lo hi [] := ⟨List.nodup_nil, fun _ h => absurd h List.not_mem_nil⟩
-
-theorem FR.app {a b c : Nat} {L M : List Nat} (h1 : FR a b L) (h2 : FR b c M) (hab : a ≤ b) (hbc : b ≤ c) :
-    FR a c (L ++ M) := by
-  refine ⟨List.nodup_append.2 ⟨h1.1, h2.1, fun x hx y hy e => ?_⟩, fun y hy => ?_⟩
-  · have := (h1.2 x hx).2; have := (h2.2 y hy).1; omega
-  · rcases List.mem_append.1 hy with hy | hy
-    · have := h1.2 y hy; constructor <;> omega
-    · have := h2.2 y hy; constructor <;> omega
-
-theorem FR.mono {lo hi lo' hi' : Nat} {L : List Nat} (h : FR lo hi L) (h1 : lo' ≤ lo) (h2 : hi ≤ hi') :
-    FR lo' hi' L :=
-  ⟨h.1, fun y hy => by have := h.2 y hy; constructor <;> omega⟩
-
-theorem FR.perm {lo hi : Nat} {L M : List Nat} (h : FR lo hi L) (p : L.Perm M) : FR lo hi M :=
-  ⟨p.nodup_iff.1 h.1, fun y hy => h.2 y (p.mem_iff.2 hy)⟩
-
-theorem FR.left {lo hi : Nat} {L M : List Nat} (h : FR lo hi (L ++ M)) : FR lo hi L :=
-  ⟨(List.nodup_append.1 h.1).1, fun y hy => h.2 y (List.mem_append_left _ hy)⟩
-
-theorem FR.right {lo hi : Nat} {L M : List Nat} (h : FR lo hi (L ++ M)) : FR lo hi M :=
-  ⟨(List.nodup_append.1 h.1).2.1, fun y hy => h.2 y (List.mem_append_right _ hy)⟩
-
-theorem perm4 (a b c d : List Nat) : ((a ++ b) ++ (c ++ d)).Perm ((a ++ c) ++ (b ++ d)) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
-theorem perm6 (a b c d e f : List Nat) :
-    ((a ++ (b ++ c)) ++ (d ++ (e ++ f))).Perm ((a ++ d) ++ ((b ++ e) ++ (c ++ f))) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
-theorem perm10 (a b c d e f g h i j : List Nat) :
-    ((a ++ (b ++ (c ++ (d ++ e)))) ++ (f ++ (g ++ (h ++ (i ++ j))))).Perm
-      ((a ++ (f ++ (b ++ g))) ++ ((c ++ h) ++ ((d ++ i) ++ (e ++ j)))) :=
-  List.perm_iff_count.2 fun x => by simp only [List.count_append]; omega
-
 /-! ## What the loop returns -/
 
-section
-variable (rc : Nat)
-
-theorem fk_oo (g : Gen (TreapMap mugF)) : (oo : CM (TreapMap mugF) Nat) g = some (g.bo, { g with bo := g.bo + 1 }) := rfl
-
-/-- One `+oo` in a chain of binds. -/
-macro "fk_oo_step" h:ident e:ident : tactic => `(tactic|
-  (rw [fk_oo] at $e:ident; simp only [Option.some.injEq, Prod.mk.injEq] at $e:ident))
-
 mutual
+/-- **A copy keeps the looks**: `CrLok` at every sure need of `l` holds at every sure need of a copy. -/
+theorem lall_copy : ∀ (l l' : Lazy CSet) (o o' : Nat), LCopy l l' → WalkP (fun _ s => CrLok s) o l →
+    WalkP (fun _ s => CrLok s) o' l'
+  | Lazy.mk _ f b, Lazy.mk _ f' b', _, _, ⟨_, hk, hf, hb⟩, ⟨hs, wf, wb⟩ =>
+    ⟨fun y hy => hs y (by rw [← hk]; exact hy), fall_copy f f' hf wf, ball_copy b b' hb wb⟩
+
+theorem fall_copy : ∀ (f f' : List (Lazy.ForkE CSet)), FCopy f f' → WalkPF (fun _ s => CrLok s) f →
+    WalkPF (fun _ s => CrLok s) f'
+  | [], [], _, _ => trivial
+  | ((_, y), (_, n)) :: r, ((_, y'), (_, n')) :: r', ⟨hy, hn, hr⟩, ⟨wy, wn, wr⟩ =>
+    ⟨lall_copy y y' _ _ hy wy, lall_copy n n' _ _ hn wn, fall_copy r r' hr wr⟩
+  | [], _ :: _, h, _ => h.elim
+  | _ :: _, [], h, _ => h.elim
+
+theorem ball_copy : ∀ (b b' : List (Nat × Lazy CSet)), BCopy b b' → WalkPB (fun _ s => CrLok s) b →
+    WalkPB (fun _ s => CrLok s) b'
+  | [], [], _, _ => trivial
+  | (_, l) :: r, (_, l') :: r', ⟨hl, hr⟩, ⟨wl, wr⟩ => ⟨lall_copy l l' _ _ hl wl, ball_copy r r' hr wr⟩
+  | [], _ :: _, h, _ => h.elim
+  | _ :: _, [], h, _ => h.elim
+end
+
 /-- **What the loop of `+fork` returns**: fresh registers, fresh labels, the
-looks kept. -/
-theorem fkl_spec : ∀ (laz : Lazy CSet) (o o0 o1 : Nat) (g g' : Gen (TreapMap mugF)) (l0 l1 : Lazy CSet),
+looks kept (from `Comp.forkLoop_spec`, `Ska/ForkSpec.lean`). -/
+theorem fkl_spec (rc : Nat) : ∀ (laz : Lazy CSet) (o o0 o1 : Nat) (g g' : Gen (TreapMap mugF)) (l0 l1 : Lazy CSet),
     LAll CrLok laz → forkLoop rc laz o o0 o1 g = some ((l0, l1), g') →
-    FR g.re g'.re (lregs l0 ++ lregs l1) ∧ FR g.bo g'.bo (llabs l0 ++ llabs l1) ∧ LAll CrLok l0 ∧ LAll CrLok l1
-  | Lazy.mk s fk bd, o, o0, o1, g, g', l0, l1, ⟨hs, hf, hb⟩, h => by
-    rw [forkLoop] at h
-    obtain ⟨⟨s0, s1⟩, g1, e1, h⟩ := bind_some h
-    obtain ⟨⟨f0, f1⟩, g2, e2, h⟩ := bind_some h
-    obtain ⟨⟨b0, b1⟩, g3, e3, h⟩ := bind_some h
-    dsimp only at h
-    rw [pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    obtain ⟨r1, b1', -, lk0, lk1, D0, D1, ap, fr⟩ := forkSure_inv e1
-    obtain ⟨F, FL, W0, W1⟩ := fkf_spec fk g1 g2 f0 f1 hf e2
-    obtain ⟨B, BL, V0, V1⟩ := fkb_spec bd g2 g3 b0 b1 hb e3
-    obtain ⟨k2, c2, -⟩ := (km_forkForks (Map := TreapMap mugF) rc fk).keep _ _ _ e2
-    obtain ⟨k3, c3, -⟩ := (km_forkBonds (Map := TreapMap mugF) rc bd).keep _ _ _ e3
-    have S : FR g.re g1.re (flattenNeed s0.ned ++ flattenNeed s1.ned) := by
-      refine ⟨List.nodup_append.2 ⟨(distinct_iff_nodup _).1 D0, (distinct_iff_nodup _).1 D1,
-        fun a ha b hb e => ?_⟩, fun y hy => ?_⟩
-      · subst e; exact ap a ((mem_flat _ _).1 ha) ((mem_flat _ _).1 hb)
-      · rcases List.mem_append.1 hy with hy | hy
-        · exact fr y (Or.inl ((mem_flat _ _).1 hy))
-        · exact fr y (Or.inr ((mem_flat _ _).1 hy))
-    refine ⟨?_, ?_, ⟨fun y hy => hs y (lk0 ▸ hy), W0, V0⟩, ⟨fun y hy => hs y (lk1 ▸ hy), W1, V1⟩⟩
-    · simp only [lregs]
-      exact FR.perm (S.app (F.app B k2 k3) r1 (by omega)) (perm6 _ _ _ _ _ _).symm
-    · simp only [llabs]
-      exact FR.perm ((FL.app BL c2 c3).mono (by omega) (Nat.le_refl _)) (perm4 _ _ _ _).symm
-
-theorem fkf_spec : ∀ (fk : List (Lazy.ForkE CSet)) (g g' : Gen (TreapMap mugF)) (f0 f1 : List (Lazy.ForkE CSet)),
-    WalkPF (fun _ s => CrLok s) fk → forkForks rc fk g = some ((f0, f1), g') →
-    FR g.re g'.re (fregs f0 ++ fregs f1) ∧ FR g.bo g'.bo (flabs f0 ++ flabs f1) ∧
-      WalkPF (fun _ s => CrLok s) f0 ∧ WalkPF (fun _ s => CrLok s) f1
-  | [], g, g', f0, f1, _, h => by
-    rw [forkForks, pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨FR.nil _ _, FR.nil _ _, trivial, trivial⟩
-  | ((oy, y), (on, n)) :: rest, g, g', f0, f1, ⟨wy, wn, wr⟩, h => by
-    rw [forkForks] at h
-    obtain ⟨a1, gA, eA, h⟩ := bind_some h
-    fk_oo_step h eA
-    obtain ⟨rfl, rfl⟩ := eA
-    obtain ⟨a2, gB, eB, h⟩ := bind_some h
-    fk_oo_step h eB
-    obtain ⟨rfl, rfl⟩ := eB
-    obtain ⟨a3, gC, eC, h⟩ := bind_some h
-    fk_oo_step h eC
-    obtain ⟨rfl, rfl⟩ := eC
-    obtain ⟨a4, gD, eD, h⟩ := bind_some h
-    fk_oo_step h eD
-    obtain ⟨rfl, rfl⟩ := eD
-    obtain ⟨a5, gE, eE, h⟩ := bind_some h
-    fk_oo_step h eE
-    obtain ⟨rfl, rfl⟩ := eE
-    obtain ⟨a6, gF, eF, h⟩ := bind_some h
-    fk_oo_step h eF
-    obtain ⟨rfl, rfl⟩ := eF
-    obtain ⟨_, gG, eG, h⟩ := bind_some h
-    obtain ⟨_, gH, eH, h⟩ := bind_some h
-    obtain ⟨⟨ly0, ly1⟩, gI, eI, h⟩ := bind_some h
-    obtain ⟨⟨ln0, ln1⟩, gJ, eJ, h⟩ := bind_some h
-    obtain ⟨_, gK, eK, h⟩ := bind_some h
-    obtain ⟨_, gL, eL, h⟩ := bind_some h
-    obtain ⟨_, gM, eM, h⟩ := bind_some h
-    obtain ⟨_, gN, eN, h⟩ := bind_some h
-    obtain ⟨_, gO, eO, h⟩ := bind_some h
-    obtain ⟨_, gP, eP, h⟩ := bind_some h
-    obtain ⟨⟨r0, r1⟩, gQ, eQ, h⟩ := bind_some h
-    dsimp only at h
-    rw [pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    obtain ⟨kG, bG, -⟩ := (km_copyTag (Map := TreapMap mugF) _ _).keep _ _ _ eG
-    obtain ⟨kH, bH, -⟩ := (km_copyTag (Map := TreapMap mugF) _ _).keep _ _ _ eH
-    obtain ⟨kK, bK, -⟩ := (KM.proxy' (Map := TreapMap mugF) _ _).keep _ _ _ eK
-    obtain ⟨kL, bL, -⟩ := (KM.proxy' (Map := TreapMap mugF) _ _).keep _ _ _ eL
-    obtain ⟨kM, bM, -⟩ := (KM.emit' (Map := TreapMap mugF) _).keep _ _ _ eM
-    obtain ⟨kN, bN, -⟩ := (KM.emit' (Map := TreapMap mugF) _).keep _ _ _ eN
-    obtain ⟨kO, bO, -⟩ := (km_insertHop (Map := TreapMap mugF) _ _ _).keep _ _ _ eO
-    obtain ⟨kP, bP, -⟩ := (km_insertHop (Map := TreapMap mugF) _ _ _).keep _ _ _ eP
-    rw [walkP_irrel] at wy wn
-    obtain ⟨Y, YL, Y0, Y1⟩ := fkl_spec y _ _ _ gH gI ly0 ly1 wy eI
-    obtain ⟨N, NL, N0, N1⟩ := fkl_spec n _ _ _ gI gJ ln0 ln1 wn eJ
-    obtain ⟨R, RL, R0, R1⟩ := fkf_spec rest gP gQ r0 r1 wr eQ
-    obtain ⟨kI, bI, -⟩ := (km_forkLoop (Map := TreapMap mugF) rc y _ _ _).keep _ _ _ eI
-    obtain ⟨kJ, bJ, -⟩ := (km_forkLoop (Map := TreapMap mugF) rc n _ _ _).keep _ _ _ eJ
-    obtain ⟨kQ, bQ, -⟩ := (km_forkForks (Map := TreapMap mugF) rc rest).keep _ _ _ eQ
-    simp only at kG bG
-    refine ⟨?_, ?_, ⟨by rw [walkP_irrel]; exact Y0, by rw [walkP_irrel]; exact N0, R0⟩,
-      ⟨by rw [walkP_irrel]; exact Y1, by rw [walkP_irrel]; exact N1, R1⟩⟩
-    · simp only [fregs]
-      refine FR.perm ((Y.mono (by omega) (Nat.le_refl _)).app
-        (N.app (R.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega))
-        (perm6 _ _ _ _ _ _).symm
-    · simp only [flabs]
-      have H4 : FR g.bo (g.bo + 4) ([g.bo] ++ ([g.bo + 1] ++ ([g.bo + 2] ++ [g.bo + 3]))) := by
-        refine ⟨by simp [List.nodup_cons], fun z hz => ?_⟩
-        simp only [List.singleton_append, List.mem_cons, List.not_mem_nil, or_false] at hz
-        rcases hz with rfl | rfl | rfl | rfl <;> omega
-      exact FR.perm ((H4.app ((YL.mono (by omega) (Nat.le_refl _)).app
-        (NL.app (RL.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega))
-        (by omega) (by omega)).mono
-        (Nat.le_refl _) (Nat.le_refl _))
-        (perm10 [g.bo] [g.bo + 2] _ _ _ [g.bo + 1] [g.bo + 3] _ _ _).symm
-
-theorem fkb_spec : ∀ (bd : List (Nat × Lazy CSet)) (g g' : Gen (TreapMap mugF)) (b0 b1 : List (Nat × Lazy CSet)),
-    WalkPB (fun _ s => CrLok s) bd → forkBonds rc bd g = some ((b0, b1), g') →
-    FR g.re g'.re (bregs b0 ++ bregs b1) ∧ FR g.bo g'.bo (blabs b0 ++ blabs b1) ∧
-      WalkPB (fun _ s => CrLok s) b0 ∧ WalkPB (fun _ s => CrLok s) b1
-  | [], g, g', b0, b1, _, h => by
-    rw [forkBonds, pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    exact ⟨FR.nil _ _, FR.nil _ _, trivial, trivial⟩
-  | (ob, lb) :: rest, g, g', b0, b1, ⟨wl, wr⟩, h => by
-    rw [forkBonds] at h
-    obtain ⟨a1, gA, eA, h⟩ := bind_some h
-    fk_oo_step h eA
-    obtain ⟨rfl, rfl⟩ := eA
-    obtain ⟨a2, gB, eB, h⟩ := bind_some h
-    fk_oo_step h eB
-    obtain ⟨rfl, rfl⟩ := eB
-    obtain ⟨a3, gC, eC, h⟩ := bind_some h
-    fk_oo_step h eC
-    obtain ⟨rfl, rfl⟩ := eC
-    obtain ⟨_, gD, eD, h⟩ := bind_some h
-    obtain ⟨⟨l0, l1⟩, gE, eE, h⟩ := bind_some h
-    obtain ⟨_, gF, eF, h⟩ := bind_some h
-    obtain ⟨_, gG, eG, h⟩ := bind_some h
-    obtain ⟨_, gH, eH, h⟩ := bind_some h
-    obtain ⟨⟨r0, r1⟩, gI, eI, h⟩ := bind_some h
-    dsimp only at h
-    rw [pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    obtain ⟨kD, bD, -⟩ := (km_copyTag (Map := TreapMap mugF) _ _).keep _ _ _ eD
-    obtain ⟨kF, bF, -⟩ := (KM.proxy' (Map := TreapMap mugF) _ _).keep _ _ _ eF
-    obtain ⟨kG, bG, -⟩ := (KM.emit' (Map := TreapMap mugF) _).keep _ _ _ eG
-    obtain ⟨kH, bH, -⟩ := (km_insertHop (Map := TreapMap mugF) _ _ _).keep _ _ _ eH
-    rw [walkP_irrel] at wl
-    obtain ⟨L, LL, L0, L1⟩ := fkl_spec lb _ _ _ gD gE l0 l1 wl eE
-    obtain ⟨R, RL, R0, R1⟩ := fkb_spec rest gH gI r0 r1 wr eI
-    obtain ⟨kE, bE, -⟩ := (km_forkLoop (Map := TreapMap mugF) rc lb _ _ _).keep _ _ _ eE
-    obtain ⟨kI, bI, -⟩ := (km_forkBonds (Map := TreapMap mugF) rc rest).keep _ _ _ eI
-    simp only at kD bD
-    refine ⟨?_, ?_, ⟨by rw [walkP_irrel]; exact L0, R0⟩, ⟨by rw [walkP_irrel]; exact L1, R1⟩⟩
-    · simp only [bregs]
-      exact FR.perm ((L.mono (by omega) (Nat.le_refl _)).app (R.mono (by omega) (Nat.le_refl _))
-        (by omega) (by omega))
-        (perm4 _ _ _ _).symm
-    · simp only [blabs]
-      have H2 : FR g.bo (g.bo + 2) ([g.bo] ++ [g.bo + 1]) := by
-        refine ⟨by simp [List.nodup_cons], fun z hz => ?_⟩
-        simp only [List.singleton_append, List.mem_cons, List.not_mem_nil, or_false] at hz
-        rcases hz with rfl | rfl <;> omega
-      exact FR.perm ((H2.app ((LL.mono (by omega) (Nat.le_refl _)).app
-        (RL.mono (by omega) (Nat.le_refl _)) (by omega) (by omega)) (by omega) (by omega)).mono
-        (Nat.le_refl _) (Nat.le_refl _))
-        (perm6 [g.bo] _ _ [g.bo + 1] _ _).symm
-end
-
-end
+    FR g.re g'.re (lregs l0 ++ lregs l1) ∧ FR g.bo g'.bo (llabs l0 ++ llabs l1) ∧ LAll CrLok l0 ∧ LAll CrLok l1 :=
+  fun laz o o0 o1 g g' l0 l1 hl h =>
+    have O := (Comp.forkLoop_spec rc (fun _ => True) 0 g laz o o0 o1 g g' l0 l1 h).1
+    ⟨O.regs, O.labs, lall_copy _ _ _ _ O.cp.1 hl, lall_copy _ _ _ _ O.cp.2 hl⟩
 
 /-! ## The goals of `+fork` -/
 
@@ -407,24 +222,8 @@ theorem forkL_spec {laz : Lazy CSet} {th : Jmp} {rc : Nat} {g g' : Gen (TreapMap
     (hl : LAll CrLok laz) (h : forkL ⟨laz, th⟩ rc g = some ((n0, n1), g')) :
     n0.th = jmp0 g.bo ∧ n1.th = jmp0 (g.bo + 1) ∧ FR g.re g'.re (lregs n0.laz ++ lregs n1.laz) ∧
       FR g.bo g'.bo (llabs n0.laz ++ llabs n1.laz) ∧ LAll CrLok n0.laz ∧ LAll CrLok n1.laz := by
-  unfold forkL at h
-  obtain ⟨a1, gA, eA, h⟩ := bind_some h
-  rw [fk_oo] at eA
-  simp only [Option.some.injEq, Prod.mk.injEq] at eA
-  obtain ⟨rfl, rfl⟩ := eA
-  obtain ⟨a2, gB, eB, h⟩ := bind_some h
-  rw [fk_oo] at eB
-  simp only [Option.some.injEq, Prod.mk.injEq] at eB
-  obtain ⟨rfl, rfl⟩ := eB
-  split at h
-  · cases h
-  · obtain ⟨⟨l0, l1⟩, gC, eC, h⟩ := bind_some h
-    dsimp only at h
-    rw [pure_apply] at h
-    simp only [Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
-    obtain ⟨R, L, W0, W1⟩ := fkl_spec rc laz _ _ _ _ _ l0 l1 hl eC
-    exact ⟨rfl, rfl, R, L.mono (by simp only; omega) (Nat.le_refl _), W0, W1⟩
+  obtain ⟨-, t0, t1, O, -⟩ := Comp.forkL_spec h
+  exact ⟨t0, t1, O.regs, O.labs, lall_copy _ _ _ _ O.cp.1 hl, lall_copy _ _ _ _ O.cp.2 hl⟩
 
 /-- **The two goals that `+fork` returns meet `GInv`.** -/
 theorem ginv_forkL {laz : Lazy CSet} {th : Jmp} {rc : Nat} {g g' : Gen (TreapMap mugF)} {n0 n1 : NextL CSet}
