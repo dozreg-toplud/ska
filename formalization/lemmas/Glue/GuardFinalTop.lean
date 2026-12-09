@@ -162,35 +162,12 @@ theorem guardFinalF : GuardFinalF S Map := by
   intro nm ord less bake nex g1 g2 g3 g4 nedF c hf hc hbake h1 hI hJ hargs h2 h3 h4 h
   have R : RunOKP (Map := Map) lib0 nm (CGoal.done : CGoal S) gen0 g1 nex :=
     (runX_ok lib0 hf).1 trivial trivial hc (by simp [gen0]) rfl upBelow_gen0 h1
-  obtain ⟨LA, LD⟩ := lazOK_run hf hc h1
   obtain ⟨S1, -, -, -, -⟩ := runX_rawIHX_up (S := S) (Map := Map) hf CGoal.done [] gen0 g1 nex (fun _ _ => False)
     (KVan.none _) sip_gen0X trivial trivial trivial trivial (fun _ _ e => e) hc trivial h1
   have hr := isRun_needOrdAllocRegs h2
   have c2 := (kc_needOrdAllocRegs ord).keep g1 nedF g2 h2
   have c3 := (kc_coerceLazyL nedF less _ _).keep g2 () g3 h3
-  -- the input need (as in `optIn_finishLFX_of`)
-  obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
-  subst e2
-  have l2' : g1.re ≤ k2 := l2
-  have I0 : CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2 ((nex.th.there, nex.laz) :: entries nex.laz)
-      { g1 with re := k2 } := by
-    refine ⟨sip_reg S1 l2, Nat.le_refl _, fun r hr => ⟨(mF r hr).2, fun d => ?_⟩, LA, fun e he => ?_⟩
-    · have := S1.defd_lt d; have := (mF r hr).1; omega
-    · have rg : ∀ r, NMem e.2.sure.ned r → r < g1.re := fun r hr => by
-        rcases List.mem_cons.mp he with rfl | he'
-        · exact (R.regs r hr).2
-        · exact ((R.eregs e he').2 r hr).2
-      refine ⟨?_, ?_, fun r hr => ⟨by have := rg r hr; omega, fun m => ?_, LD e he r hr⟩⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · rcases R.ent with ⟨b, hb, -, -⟩ | hj
-          · exact ⟨b, hb⟩
-          · exact hj.elim
-        · obtain ⟨-, -, th, hb⟩ := R.labs e he'
-          exact ⟨_, hb⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · exact R.dist
-        · exact (R.eregs e he').1
-      · have := rg r hr; have := (mF r m).1; omega
+  obtain ⟨k2, rfl, I0⟩ := coI_finish R S1 (lazOK_run hf hc h1) h2
   -- `+coerce-lazy`
   have B3 := coerceLazyLG I0 hI.1 h3
   -- the empty bake

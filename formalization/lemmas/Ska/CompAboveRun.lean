@@ -652,89 +652,46 @@ theorem keepsA_into {P : Nat → Prop} {nex : Next S} {axe : Nat} {g g' : Gen Ma
 
 /-! ## `+collapse-lazy-atom` -/
 
-theorem collapseA_end {P : Nat → Prop} {g g5 g' : Gen Map} {r there : Nat} {a : Option (Nat × Nat)} (k : KeepsA P g g5)
-    (r5 : P r) (h : (pure (some (r, there)) : CM Map (Option (Nat × Nat))) g5 = some (a, g')) :
-    KeepsA P g g' ∧ ∀ r' o', a = some (r', o') → P r' := by
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ⟨k, fun r' o' e => by simp only [Option.some.injEq, Prod.mk.injEq] at e; rw [← e.1]; exact r5⟩
+/-- **The walk of the gate keeps the bound** when `r` and the visits' needs meet `P`. -/
+theorem ColWalk.keepsA {P : Nat → Prop} {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)}
+    (W : ColWalk r there g g' vs) (hr : P r) (hs : ∀ v ∈ vs, NA P v.s.ned) (hm : Ple P g.re) : KeepsA P g g' := by
+  refine ⟨fun lo hl o b h1 h2 hb => ?_, W.le, W.drop, Nat.le_of_eq W.bo.symm⟩
+  obtain ⟨b0, hb0, rfl⟩ := W.back hb
+  have B := hl o b0 h1 (by rw [← W.bo]; exact h2) hb0
+  exact ⟨B.1, (W.regsP hr hs (fun x hx _ => hm x hx) o).append B.2.1, B.2.2⟩
+
+/-- **The head of `+collapse-lazy-atom` keeps the bound**, and its register meets `P`. -/
+theorem ColHead.keepsA {P : Nat → Prop} {g1 gH : Gen Map} {t r there : Nat} {nedS : Need}
+    (H : ColHead g1 t nedS r there gH) (hd : g1.drop = false) (hn : NA P nedS) (hm : Ple P g1.re) :
+    KeepsA P g1 gH ∧ P r := by
+  cases nedS with
+  | this d => obtain ⟨rfl, -, rfl⟩ := H; exact ⟨KeepsA.refl _ _, hn _ rfl⟩
+  | none => obtain ⟨rfl, -, rfl⟩ := H; exact ⟨keepsA_reg P _ _ (Nat.le_succ _), hm _ (Nat.le_refl _)⟩
+  | pair p q =>
+    obtain ⟨rfl, -, rfl⟩ := H
+    exact ⟨(keepsA_reg P _ _ (Nat.le_succ _)).trans (keepsA_emit (g := { g1 with re := g1.re + 1 }) hd
+      (blobIn_fin (f := Termin.bom Option.none) trivial) (emit_apply _ _)).1, hm _ (Nat.le_refl _)⟩
+  | both x p q =>
+    obtain ⟨rfl, -, rfl⟩ := H
+    exact ⟨(keepsA_emit hd (blobIn_fin (f := Termin.bom Option.none) trivial) (emit_apply _ _)).1, hn _ (Or.inl rfl)⟩
 
 theorem keepsA_collapseLazyAtom {P : Nat → Prop} {nex : Next S} {g g' : Gen Map} {a : Option (Nat × Nat)}
     (hd : g.drop = false) (hn : NA P nex.laz.ned) (hm : Ple P g.re) (h : collapseLazyAtom nex g = some (a, g')) :
     KeepsA P g g' ∧ ∀ r o, a = some (r, o) → P r := by
-  unfold collapseLazyAtom at h
-  by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  rw [if_neg ha] at h
-  by_cases hne : noneEquivalent nex.laz = true
-  · rw [if_pos hne] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨KeepsA.refl _ _, fun _ _ e => by cases e⟩
-  rw [if_neg hne] at h
-  obtain ⟨ns, g1, h1, h⟩ := bind_some h
+  rw [← collapseLazyAtomL_toL] at h
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, hD, hW⟩⟩ := collapse_spec h
+  · exact ⟨KeepsA.refl _ _, fun _ _ e => by cases e⟩
   obtain ⟨k1, n1⟩ := keepsA_sureRequireLook hn hm h1
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have hr : KeepsA P g1 g2 ∧ P r := by
-    cases ns with
-    | this r0 =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨KeepsA.refl _ _, n1 _ rfl⟩
-    | none =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨e3, q3, k3⟩ := keepsA_re (P := P) h3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k3, by have := k1.le; pomega⟩
-    | pair p q =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨e3, q3, k3⟩ := keepsA_re (P := P) h3
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨k4, q4⟩ := keepsA_emit (P := P) ((k1.trans k3).dropF hd)
-        (blobIn_fin (f := Termin.bom Option.none) trivial) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k3.trans k4, by have := k1.le; pomega⟩
-    | both r0 p q =>
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨k4, q4⟩ := keepsA_emit (P := P) (k1.dropF hd) (blobIn_fin (f := Termin.bom Option.none) trivial) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k4, n1 _ (Or.inl rfl)⟩
-  obtain ⟨k2, r2⟩ := hr
-  have d2 := (k1.trans k2).dropF hd
-  obtain ⟨g3, g3', h3, h⟩ := bind_some h
-  rw [get_apply] at h3
-  simp only [Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  rw [d2] at h
-  simp only [Bool.false_eq_true, if_false] at h
-  obtain ⟨ned', g4, h4, h⟩ := bind_some h
-  obtain ⟨k4, n4⟩ := keepsA_sureRequireLook (sur := ⟨Need.this r, nex.laz.lok⟩) (na_this r2)
-    (ple_trans hm (Nat.le_trans k1.le k2.le)) h4
-  have k14 := k1.trans (k2.trans k4)
-  have hm4 : Ple P g4.re := ple_trans hm k14.le
-  cases ned' with
-  | none => exact collapseA_end k14 r2 h
-  | this r' =>
-    simp only at h
-    by_cases e : r = r'
-    · rw [if_pos e] at h; exact collapseA_end k14 r2 h
-    · rw [if_neg e] at h
-      obtain ⟨u, g5, h5, h⟩ := bind_some h
-      obtain ⟨k5, _⟩ := keepsA_addOps (P := P) (regsIn_mov r2 (n4 r' rfl) (RegsIn.nil _)) h5
-      exact collapseA_end (k14.trans k5) r2 h
-  | pair p q =>
-    simp only at h
-    obtain ⟨u, g5, h5, h⟩ := bind_some h
-    have k5 := keepsA_crashNeed n4 hm4 (fun p e => by cases e; exact r2) h5
-    exact collapseA_end (k14.trans k5) r2 h
-  | both r0 p q =>
-    simp only at h
-    obtain ⟨u, g5, h5, h⟩ := bind_some h
-    have k5 := keepsA_crashNeed n4 hm4 (fun p e => by cases e; exact r2) h5
-    exact collapseA_end (k14.trans k5) r2 h
+  obtain ⟨kH, rH⟩ := HH.keepsA hd n1 (ple_trans hm k1.le)
+  have KH := k1.trans kH
+  by_cases dH : gH.drop = true
+  · rw [hD dH]; exact ⟨KH, fun _ _ e => by cases e; exact rH⟩
+  obtain ⟨vs, hvs, W⟩ := hW (by simpa using dH)
+  have hs : ∀ v ∈ vs, NA P v.s.ned := fun v hv => by
+    have hm : (v.o, v.s) ∈ visits there (ofSure ⟨Need.this r, nex.laz.lok⟩) := hvs ▸ List.mem_map_of_mem hv
+    rw [ofSure, visits_ofSure, List.mem_singleton, Prod.mk.injEq] at hm
+    rw [hm.2]; exact na_this rH
+  exact ⟨KH.trans (W.keepsA rH hs (ple_trans hm KH.le)), fun _ _ e => by cases e; exact rH⟩
 
 /-! ## `run` -/
 

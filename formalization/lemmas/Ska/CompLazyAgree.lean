@@ -53,6 +53,7 @@ theorem medeL_toL (th : Jmp) (som : Noun) (s : Sure S) :
     (medeL th som (ofSure s) : CM Map Nat) = mede th som s := by
   simp [medeL, mede, walkLazy_ofSure]
 
+omit [HoonMapKeys Map] in
 theorem collapseLazyAtomL_toL (nex : Next S) :
     (collapseLazyAtomL (Next.toL nex) : CM Map (Option (Nat × Nat))) = collapseLazyAtom nex := by
   simp only [collapseLazyAtomL, collapseLazyAtom, Next.toL, noneEquivalentL_ofSure]

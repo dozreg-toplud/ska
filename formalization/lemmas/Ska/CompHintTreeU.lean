@@ -1,20 +1,21 @@
-import lemmas.Ska.CompHintLSU
+import lemmas.Ska.CompHintKind
 
 /-!
 # `CallTreeHU`: hints not kept around any member (README Gaps 24.13)
 
 `CallTreeH` with the hints not kept (`n11s` with `hintStatic tag = false`,
 `n11d` with `hintDynamic tag = false` and a safe clue) around ANY member,
-pure ones included (`[11 %foo [4 [0 3]]]`).  The composition lemmas take of
-each part `KindU` (`CompHintKind.lean`), the copies of `tools/gen/lokhu.py`
-(`CompHintLSU.lean`); the cons's index asks `+hinted` of the tail (a tail
-under a hint not kept is neither pure nor hinted).
+pure ones included (`[11 %foo [4 [0 3]]]`).  The composites by the
+constructors over any model (`XMd`) at `lcModMH` (CompHintLS.lean), each
+part's `KindU` (`CompHintKind.lean`) giving their weak kind (`kindWU`); the
+cons's index asks `+hinted` of the tail (a tail under a hint not kept is
+neither pure nor hinted).
 
 * `CallTreeHU.kindU`: every member has `KindU` (the `TotalC` of composites).
 * `lokSHU_callTreeHU`, `callTreeHU_done`, **`finishLUCH_contractCallTreeHU`**
   (both halves of the contract at the top, traces included),
   `finishLUCH_bellContractCallTreeHU`, `CallTreeH.toU` (the old class is in
-  the new one).
+  the new one), and so `finishLUCH_contractCallTreeH`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -148,7 +149,9 @@ end
 
 /-- **Every member of `CallTreeHU` meets `LOKSFH`** (a hinted one
 `JNewLSFH`), and one of index `true` `LOKSH false` (a hinted one
-`JNewLSH`): the text of `lokSH_callTreeH` with the copies for `KindU`. -/
+`JNewLSH`): the members without hints by `lokSM_callTreeD` and the bridges,
+the composites by the constructors over any model (`XMd`) at `lcModMH`, the
+kind of a part through `kindWU`, the hints by `LOKSH.n11s`/`n11d`. -/
 theorem lokSHU_callTreeHU (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun}
     {nm : Nomm} (h : CallTreeHU lib env N P x f nm) :
     (LOKSFH (S := S) (Map := Map) snd lib N env P f nm ∧
@@ -162,43 +165,45 @@ theorem lokSHU_callTreeHU (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → 
     obtain ⟨L, J⟩ := LT hx
     exact ⟨L.toH hh, fun hc => JNewLSM.toH (J hc) hh⟩
   | @cons P b1 b2 a1 a2 b p q hp hq ihp ihq =>
-    have Kp := hp.kindU
-    have Kq := hq.kindU
-    refine ⟨⟨lokS_consFMHU lib env ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1,
-      fun _ => jNewLSF_consMHU lib env ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1⟩, fun hb => ?_⟩
+    have Kp := kindWU (S := S) (Map := Map) hp.kindU
+    have Kq := kindWU (S := S) (Map := Map) hq.kindU
+    refine ⟨⟨lokS_consFMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1,
+      fun _ => jNewLSF_consMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1⟩, fun hb => ?_⟩
     simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at hb
     obtain ⟨Lq, Jq⟩ := ihq.2 hb.1
     rcases hb.2 with h1 | hqh
     · obtain ⟨Lp, -⟩ := ihp.2 h1
-      exact ⟨lokS_consSMHU lib env ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq,
-        fun _ => jNewLS_consMHU lib env ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq⟩
-    · exact ⟨lokS_consHMHU lib env ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq,
-        fun _ => jNewLS_consHMHU lib env ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq⟩
+      exact ⟨lokS_consSMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq,
+        fun _ => jNewLS_consMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq⟩
+    · exact ⟨lokS_consHMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq,
+        fun _ => jNewLS_consHMd lib (lcModMH env) ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq⟩
   | @ind P b1 b2 b c p q hp hq ihp ihq =>
-    have Kp := hp.kindU
-    have L := lokS_indirectFMHU lib env (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have Kp := kindWU (S := S) (Map := Map) hp.kindU
+    have L := lokS_indirectFMd lib (lcModMH env) (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     have J : JNewLSH (S := S) (Map := Map) snd env (Nomm.n2 p q Option.none) :=
-      jNewLS_indirectFMHU lib env (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+      jNewLS_indirectFMd lib (lcModMH env) (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun _ => ⟨L, fun _ => J⟩⟩
   | @seven P b2 b c p q hp hq ihp ihq =>
     obtain ⟨Lp, Jp⟩ := ihp.2 rfl
-    refine ⟨⟨lokS_sevenFMH ihq.1.1 Lp, jNewLSF_sevenMH ihq.1.1 Lp ihq.1.2 Jp⟩, fun hb => ?_⟩
+    refine ⟨⟨lokS_sevenFMd (Md := lcModMH env) ihq.1.1 Lp,
+      jNewLSF_sevenMd (Md := lcModMH env) ihq.1.1 Lp ihq.1.2 Jp⟩, fun hb => ?_⟩
     obtain ⟨Lq, Jq⟩ := ihq.2 hb
-    exact ⟨lokS_sevenMH Lq Lp, jNewLS_sevenMH Lq Lp Jq Jp⟩
+    exact ⟨lokS_sevenMd (Md := lcModMH env) Lq Lp, jNewLS_sevenMd (Md := lcModMH env) Lq Lp Jq Jp⟩
   | @four P b1 b p hp ihp =>
-    have L := lokS_fourMH lib env (minkC4_four lib P b) ihp.1.1
-    have J : JNewLSH (S := S) (Map := Map) snd env (Nomm.n4 p) := jNewLS_fourMH lib env (minkC4_four lib P b) ihp.1.1
+    have L := lokS_fourMd lib (lcModMH env) (minkC4_four lib P b) ihp.1.1
+    have J : JNewLSH (S := S) (Map := Map) snd env (Nomm.n4 p) :=
+      jNewLS_fourMd lib (lcModMH env) (minkC4_four lib P b) ihp.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun h => by cases h⟩
   | @three P b1 b p hp ihp =>
-    have L := lokS_threeMH lib env (minkC3_three lib P b) ihp.1.1
+    have L := lokS_threeMd lib (lcModMH env) (minkC3_three lib P b) ihp.1.1
     have J : hinted env.cod (Nomm.n3 p) = some true → JNewLSH (S := S) (Map := Map) snd env (Nomm.n3 p) :=
-      jNewLS_threeMH lib env (minkC3_three lib P b) ihp.1.1 ihp.1.2
+      jNewLS_threeMd lib (lcModMH env) (minkC3_three lib P b) ihp.1.1 ihp.1.2
     exact ⟨⟨L.toF, fun hh => JNewLSH.toF (J hh)⟩, fun h => by cases h⟩
   | @five P b1 b2 b c p q hp hq ihp ihq =>
-    have Kp := hp.kindU
-    have L := lokS_fiveMHU lib env (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have Kp := kindWU (S := S) (Map := Map) hp.kindU
+    have L := lokS_fiveMd lib (lcModMH env) (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     have J : JNewLSH (S := S) (Map := Map) snd env (Nomm.n5 p q) :=
-      jNewLS_fiveMHU (N := N) lib env (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+      jNewLS_fiveMd (N := N) lib (lcModMH env) (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun h => by cases h⟩
   | @n11s P x f q tag body hq hs ih =>
     rw [hinted_n11s hs]
@@ -215,8 +220,9 @@ theorem lokSHU_callTreeHU (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → 
     obtain ⟨L, J⟩ := ih.2 hx
     exact ⟨L.n11d hs hsafe hc body h6, fun hc' => JNewLSH.n11d hs hsafe body (J hc') h6⟩
 
-/-- **Every member of `CallTreeHU` under `%done` meets `DoneOK`**: the text
-of `callTreeH_done` with the copies for `KindU`. -/
+/-- **Every member of `CallTreeHU` under `%done` meets `DoneOK`**, by the
+model lemmas at `lcModMH` (`done_of_lokSFMd`, `four_doneBMd`, `three_doneBMd`,
+`five_doneBMd`). -/
 theorem callTreeHU_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
     (h : CallTreeHU lib env N P x f nm) :
     ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
@@ -231,12 +237,12 @@ theorem callTreeHU_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
   | @cons P b1 b2 a1 a2 b p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
     have hc := CallTreeHU.cons hp hq
-    exact done_of_lokSFMH (lokSHU_callTreeHU lib env hc).1.1 (by rw [hc.sixCount]; omega) (Or.inl ⟨_, _, rfl⟩)
-      b0 d0 hu hcl hcb hr
+    exact done_of_lokSFMd (Md := lcModMH env) (lokSHU_callTreeHU lib env hc).1.1 (by rw [hc.sixCount]; omega)
+      (Or.inl ⟨_, _, rfl⟩) b0 d0 hu hcl hcb hr
   | @ind P b1 b2 b c p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
     have hc := CallTreeHU.ind hp hq
-    exact done_of_lokSFMH (lokSHU_callTreeHU lib env hc).1.1 (by rw [hc.sixCount]; omega)
+    exact done_of_lokSFMd (Md := lcModMH env) (lokSHU_callTreeHU lib env hc).1.1 (by rw [hc.sixCount]; omega)
       (Or.inr (Or.inl ⟨_, _, rfl⟩)) b0 d0 hu hcl hcb hr
   | @seven P b2 b c p q hp hq _ ihq =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
@@ -263,16 +269,17 @@ theorem callTreeHU_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pr
       Lp.clean (L := nx.laz) D.clean h2, hec⟩
   | @four P b1 b p hp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact four_doneBMH lib (lokSHU_callTreeHU lib env hp).1.1 (minkC4_four lib P b) (by rw [hp.sixCount]; omega)
-      b0 d0 hu hcl hcb hr
+    exact four_doneBMd (Md := lcModMH env) lib (lokSHU_callTreeHU lib env hp).1.1 (minkC4_four lib P b)
+      (by rw [hp.sixCount]; omega) b0 d0 hu hcl hcb hr
   | @three P b1 b p hp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact three_doneBMH lib (lokSHU_callTreeHU lib env hp).1.1 (minkC3_three lib P b) (by rw [hp.sixCount]; omega)
-      b0 d0 hu hcl hcb hr
+    exact three_doneBMd (Md := lcModMH env) lib (lokSHU_callTreeHU lib env hp).1.1 (minkC3_three lib P b)
+      (by rw [hp.sixCount]; omega) b0 d0 hu hcl hcb hr
   | @five P b1 b2 b c p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact five_doneBMHU lib (minkC5_five lib P b c) hp.cell hp.kindU (lokSHU_callTreeHU lib env hp).1.1
-      (lokSHU_callTreeHU lib env hq).1.1 (by rw [(CallTreeHU.five hp hq).sixCount]; omega) b0 d0 hu hcl hcb hr
+    exact five_doneBMd (Md := lcModMH env) lib (minkC5_five lib P b c) hp.cell (kindWU hp.kindU)
+      (lokSHU_callTreeHU lib env hp).1.1 (lokSHU_callTreeHU lib env hq).1.1
+      (by rw [(CallTreeHU.five hp hq).sixCount]; omega) b0 d0 hu hcl hcb hr
   | @n11s P x f q tag body hq hs ih =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
     rw [runLCH_n11s env snd true hs] at hr
@@ -302,6 +309,13 @@ theorem finishLUCH_bellContractCallTreeHU {lib : Lib} {env : CallEnv} {N : Needs
   simp only [if_true, Option.some.injEq] at hargs
   subst hargs
   exact H.2 s hs
+
+/-- **The contract of `CallTreeH` at the top** (README Gaps 24.12):
+`finishLUCH_contractCallTreeHU` at `CallTreeH.toU`. -/
+theorem finishLUCH_contractCallTreeH (lib : Lib) {env : CallEnv} {N : Needs} {P : Noun → Prop} {x : Bool} {f : Noun}
+    {nm : Nomm} (h : CallTreeH lib env N P x f nm) {c : Straight Map} (hc : finishLUCH (S := S) env snd nm = some c) :
+    c.need = NeedOrd.this ∧ ∀ s, P s → ContractFwd lib N s f [s] c ∧ ContractBwd lib N s f [s] c :=
+  finishLUCH_contractCallTreeHU lib h.toU hc
 
 end Comp
 end SkaModel

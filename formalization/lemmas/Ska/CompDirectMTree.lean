@@ -1,4 +1,3 @@
-import lemmas.Ska.CompDirectMLSCons
 import lemmas.Ska.CompDirectMCalFour
 
 /-!

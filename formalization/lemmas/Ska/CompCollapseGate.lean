@@ -1,5 +1,6 @@
 import lemmas.Ska.CompWalkU
 import lemmas.Ska.CompMede
+import lemmas.Ska.CollapseSpecU
 
 /-!
 # The gate of `+collapse-lazy-atom`
@@ -23,8 +24,8 @@ step (`ProxyFor r` does, by `CondFresh.get_lt`).
   block's need for `v` and keep every register outside it, or crash when the
   need does not fit `v`.  The consumer takes `u := unproxy cf` for the final
   `cond` `cf`.
-* `collapseGate_ok`: `GateOKD (ProxyFor r) (CollP r) (collapseGate r o)`.
-* `walkLazy_okColl`: the walk of `+collapse-lazy-atom` with it.
+* `collP_colOps`: the ops of one call of the gate (`colOps`, `CollapseSpec.lean`) do what
+  `CollP r` says; `ColWalk.collP` reads it off the spec's records.
 
 On the real compiler (`tools/hoon/proxy-dump.hoon`, case `%h`, rerun
 2026-11-24) the walk of `[7 [4 [0 3]] [6 [5 [0 1] [1 6]] [0 1] [1 5]]]` puts
@@ -252,111 +253,56 @@ theorem collSrc_spec {r o oL src : Nat} {g1 g2 : Gen Map}
       rw [← ht.2]
     exact ⟨PF, e3, e4, hbo, by omega, Or.inr ⟨by omega, hu⟩⟩
 
-/-- The crash case: the need wants parts of the atom. -/
-theorem collapseGate_crash {r o oL : Nat} {l : Lazy S} {g g' : Gen Map} {kk : Nat} {ned : Need}
-    (L : SureOK l.sure.ned (HoonSet.toList l.sure.lok) g { g with re := kk } ned)
-    (hn : ∀ v, ¬ Fits ned (A v)) (hd : g.drop = false)
-    (h2 : ((if oL = o then pure r else proxy r oL : CM Map Nat) >>= fun src =>
-      crashNeed oL (Sum.inr src) ned) { g with re := kk } = some ((), g')) :
-    WalkOKD (ProxyFor r) (CollP (S := S) (Map := Map) r) g g' [(oL, l)] := by
-  obtain ⟨src, g2, hs, ha⟩ := bind_some h2
-  obtain ⟨PF, hb2, hd2, hbo2, hre2, hsrc⟩ := collSrc_spec hs hd
-  simp only [crashNeed] at ha
-  obtain ⟨b, hb, rfl⟩ := addOps_spec ha (hd2.trans hd)
-  have pf1 : ProxyFor r g { g with re := kk } := ProxyFor.of_eq L.le rfl
-  refine ⟨hbo2, hd2, Nat.le_trans L.le hre2, pf1.trans (PF.trans (ProxyFor.of_eq (Nat.le_refl _) rfl)),
-    fun o' ho' => ?_, fun e he => ?_⟩
-  · simp only [List.map_cons, List.map_nil, List.mem_singleton] at ho'
-    rw [HoonMap.get_put, if_neg ho', hb2]
-  · simp only [List.mem_singleton] at he
-    subst he
-    refine ⟨Pole.cel src :: ((flattenNeed ned).filter (· != src)).map (fun x => Pole.imm (A 0) x),
-      fun B fin hb' => ?_, ?_⟩
-    · rw [hb2] at hb
-      rw [hb] at hb'
-      simp only [Option.some.injEq] at hb'
-      subst hb'
-      simp [HoonMap.get_put]
-    · intro u hur _ huc lib σ O c gul st t R v hR
-      have us : u src = r := by
-        rcases hsrc with e' | ⟨lt, up⟩
-        · rw [e']; exact hur
-        · rw [huc src lt]; exact up
-      refine ⟨fun f => absurd ((fits_sure L _).mpr f) (hn v), fun _ => ?_⟩
+/-- **What the ops of one call of the gate do** (`colOps`, `CollapseSpec.lean`): `CollP r` for
+any `cond` in which the source stands for `r` below `hi`, from the call's `SureOK`. -/
+theorem collP_colOps {r src lo hi o : Nat} {s : Sure S} {ned : Need} {cond : Map (Nat × List Nat)}
+    {G G' : Gen Map} (L : SureOK s.ned (HoonSet.toList s.lok) G G' ned)
+    (hsrc : colPut r ned = true → src = r ∨ (src < hi ∧ unproxy cond src = r)) :
+    CollP (Map := Map) r cond lo hi o s (colOps r src ned) := by
+  intro u hur hus huc lib σ O c gul st t R v hR
+  by_cases hp : colPut r ned = true
+  · have us : u src = r := by
+      rcases hsrc hp with e | ⟨lt, up⟩
+      · rw [e]; exact hur
+      · rw [huc src lt]; exact up
+    have crash : ∀ p q, (ned = Need.pair p q ∨ ∃ x, ned = Need.both x p q) →
+        (FitsS s (A v) → ∃ R', Runs lib O c gul st t ((colOps r src ned).map (renPole u)) R R' ∧
+          HoldsS s R' (A v) ∧ ∀ x, ¬ NMem s.ned x → SkaModel.read x R' = SkaModel.read x R) ∧
+        (¬ FitsS s (A v) → Crashes lib O c gul st t ((colOps r src ned).map (renPole u)) R) := by
+      intro p q e
+      have hc : colOps r src ned = Pole.cel src :: ((flattenNeed ned).filter (· != src)).map
+          fun x => Pole.imm (A 0) x := by rcases e with rfl | ⟨x, rfl⟩ <;> rfl
+      have nf : ¬ Fits ned (A v) := by rcases e with rfl | ⟨x, rfl⟩ <;> exact fun h => h
+      refine ⟨fun f => absurd ((fits_sure L _).mpr f) nf, fun _ => ?_⟩
+      rw [hc]
       simp only [List.map_cons, renPole, us]
       exact Crashes.append_left (B := List.map (renPole u) _) (crashes_cel hR)
+    cases ned with
+    | none => simp [colPut] at hp
+    | this r' =>
+      have hr' : NMem s.ned r' := sureOK_this_mem L
+      rw [colOps_this (by simpa [colPut] using hp)]
+      simp only [List.map_cons, List.map_nil, renPole, us, hus r' hr']
+      exact ⟨fun _ => ⟨_, runs_mov hR, holdsS_of_sure L (read_store_eq r' _ R),
+        fun x hx => read_store_ne (fun e => hx (by rw [e]; exact hr')) _ _⟩,
+        fun nf => absurd ((fits_sure L _).mp trivial) nf⟩
+    | pair p q => exact crash p q (Or.inl rfl)
+    | both x p q => exact crash p q (Or.inr ⟨x, rfl⟩)
+  · have hp' : colPut r ned = false := by simpa using hp
+    rw [colOps_nil hp']
+    have hh : HoldsN ned R (A v) := by
+      rcases colPut_false hp' with rfl | rfl
+      · trivial
+      · exact hR
+    exact ⟨fun _ => ⟨R, Runs.nil R, holdsS_of_sure L hh, fun _ _ => rfl⟩,
+      fun nf => absurd ((fits_sure L _).mp (fits_of_holds _ hh)) nf⟩
 
-/-- **The gate of `+collapse-lazy-atom`**: it puts ops at the one block it
-is given, makes proxies for `r` only, and the ops do what `CollP r` says. -/
-theorem collapseGate_ok (r o : Nat) :
-    GateOKD (ProxyFor r) (CollP (S := S) (Map := Map) r) (collapseGate (S := S) (Map := Map) r o) := by
-  intro oL l g g' h hd
-  unfold collapseGate at h
-  obtain ⟨ned, g1, h1, h2⟩ := bind_some h
-  have L := sureRequireLook_spec h1
-  obtain ⟨kk, e1⟩ := L.gen
-  subst e1
-  have pf1 : ProxyFor r g { g with re := kk } := ProxyFor.of_eq L.le rfl
-  have done0 : (∀ (R : Map (Option Noun)) (v : Nat), SkaModel.read r R = some (A v) → HoldsN ned R (A v)) →
-      WalkOKD (ProxyFor r) (CollP (S := S) (Map := Map) r) g { g with re := kk } [(oL, l)] := by
-    intro hh
-    refine ⟨rfl, rfl, L.le, pf1, fun _ _ => rfl, fun e he => ?_⟩
-    simp only [List.mem_singleton] at he
-    subst he
-    refine ⟨[], fun B fin hb => by simpa using hb, ?_⟩
-    intro u _ _ _ lib σ O c gul st t R v hR
-    exact ⟨fun _ => ⟨R, Runs.nil R, holdsS_of_sure L (hh R v hR), fun _ _ => rfl⟩,
-      fun nf => absurd ((fits_sure L _).mp (fits_of_holds _ (hh R v hR))) nf⟩
-  rcases ned with ⟨p, q⟩ | ⟨x, p, q⟩ | r' | _
-  · exact collapseGate_crash L (fun v hf => hf) hd h2
-  · exact collapseGate_crash L (fun v hf => hf) hd h2
-  · simp only at h2
-    by_cases e : r = r'
-    · rw [if_pos e] at h2
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨-, rfl⟩ := h2
-      subst e
-      exact done0 fun R v hR => hR
-    · rw [if_neg e] at h2
-      obtain ⟨src, g2, hs, ha⟩ := bind_some h2
-      obtain ⟨PF, hb2, hd2, hbo2, hre2, hsrc⟩ := collSrc_spec hs hd
-      obtain ⟨b, hb, rfl⟩ := addOps_spec ha (hd2.trans hd)
-      have hr' : NMem l.sure.ned r' := sureOK_this_mem L
-      refine ⟨hbo2, hd2, Nat.le_trans L.le hre2, pf1.trans (PF.trans (ProxyFor.of_eq (Nat.le_refl _) rfl)),
-        fun o' ho' => ?_, fun e he => ?_⟩
-      · simp only [List.map_cons, List.map_nil, List.mem_singleton] at ho'
-        rw [HoonMap.get_put, if_neg ho', hb2]
-      · simp only [List.mem_singleton] at he
-        subst he
-        refine ⟨[Pole.mov src r'], fun B fin hb' => ?_, ?_⟩
-        · rw [hb2] at hb
-          rw [hb] at hb'
-          simp only [Option.some.injEq] at hb'
-          subst hb'
-          simp [HoonMap.get_put]
-        · intro u hur hus huc lib σ O c gul st t R v hR
-          have us : u src = r := by
-            rcases hsrc with e' | ⟨lt, up⟩
-            · rw [e']; exact hur
-            · rw [huc src lt]; exact up
-          have ur : u r' = r' := hus r' hr'
-          simp only [List.map_cons, List.map_nil, renPole, us, ur]
-          refine ⟨fun _ => ⟨_, runs_mov hR, holdsS_of_sure L (read_store_eq r' _ R),
-            fun x hx => read_store_ne (fun e => hx (by rw [e]; exact hr')) _ _⟩,
-            fun nf => absurd ((fits_sure L _).mp trivial) nf⟩
-  · simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-    obtain ⟨-, rfl⟩ := h2
-    exact done0 fun _ _ _ => trivial
-
-/-- **The walk of `+collapse-lazy-atom`**: every block of the walk gets ops
-that do what `CollP r` says for the `cond` the walk ends with, and `cond`
-grew only by proxies for `r`. -/
-theorem walkLazy_okColl {r o : Nat} (oL : Nat) (l : Lazy S) (g g' : Gen Map)
-    (h : walkLazy (collapseGate r o) oL l g = some ((), g')) (hd : g.drop = false)
-    (hn : (((oL, l) :: entries l).map Prod.fst).Nodup) :
-    WalkOKD (ProxyFor r) (CollP (S := S) (Map := Map) r) g g' ((oL, l) :: entries l) :=
-  walkLazy_okD (ProxyFor.refl r) (fun _ _ _ a b => ProxyFor.trans a b) (fun _ _ h _ hk => ProxyFor.get_lt h hk)
-    (collP_mono r) (collapseGate_ok r o) oL l g g' h hd hn
+/-- **The calls of a walk of the gate**: at a block where only the call `v` puts ops, the
+block's body grew by `colOps` in front, and they do what `CollP r` says for the end's `cond`. -/
+theorem ColWalk.collP {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs)
+    {v : ColV S} (hv : v ∈ vs) : CollP (Map := Map) r g'.cond g.re g'.re v.o v.s (colOps r v.src v.ned) :=
+  collP_colOps ((W.vis v hv).sureOK ({ g with re := v.lo } : Gen Map) rfl) fun hp =>
+    (W.src hv hp).imp (fun e => e) fun h => ⟨h.2.1, h.2.2⟩
 
 /-- **The ops of the gate, unproxied by the final `cond`, fill the block's
 need from the widened input need** `pair ned (this r)` holding `[s0 v]`:

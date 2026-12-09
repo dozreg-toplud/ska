@@ -1,4 +1,5 @@
 import lemmas.Ska.CompUnproxyBelow
+import lemmas.Ska.CollapseSpecU
 
 /-!
 # Fact (i5) for `run`
@@ -611,87 +612,82 @@ theorem keeps_into {nex : Next S} {axe : Nat} {g g' : Gen Map} {x : Sure S × Su
 
 /-! ## `+collapse-lazy-atom` -/
 
-theorem collapse_end {g g5 g' : Gen Map} {r there : Nat} {a : Option (Nat × Nat)} (k : Keeps g g5) (r5 : r < g5.re)
-    (h : (pure (some (r, there)) : CM Map (Option (Nat × Nat))) g5 = some (a, g')) :
-    Keeps g g' ∧ ∀ r' o', a = some (r', o') → r' < g'.re := by
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  exact ⟨k, fun r' o' e => by simp only [Option.some.injEq, Prod.mk.injEq] at e; rw [← e.1]; exact r5⟩
+/-- The registers of the ops of one call of the gate: the source and the need's. -/
+theorem colOps_regsIn {P : Nat → Prop} {r src : Nat} {ned : Need} (hs : colPut r ned = true → P src)
+    (hn : ∀ x, NMem ned x → P x) : RegsIn P (colOps r src ned) := by
+  by_cases hp : colPut r ned = true
+  · have fill : RegsIn P (((flattenNeed ned).filter (· != src)).map fun x => Pole.imm (A 0) x) := by
+      intro q hq x hx
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hq
+      simp only [poleRegs, List.mem_singleton] at hx
+      subst hx
+      exact hn _ ((mem_flatten ned _).mp (List.mem_filter.mp hy).1)
+    have cel : ∀ x ∈ poleRegs (Pole.cel src), P x := fun x hx => by
+      simp only [poleRegs, List.mem_singleton] at hx; rw [hx]; exact hs hp
+    cases ned with
+    | none => simp [colPut] at hp
+    | this r' => rw [colOps_this (by simpa [colPut] using hp)]; exact regsIn_mov (hs hp) (hn r' rfl) (RegsIn.nil P)
+    | pair p q => rw [colOps_pair]; exact RegsIn.cons cel fill
+    | both x p q => rw [colOps_both]; exact RegsIn.cons cel fill
+  · rw [colOps_nil (by simpa using hp)]; exact RegsIn.nil P
+
+/-- **The registers the walk of the gate puts at a block** satisfy any `P` that holds of `r`,
+of the visits' needs and of the walk's fresh registers. -/
+theorem ColWalk.regsP {P : Nat → Prop} {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)}
+    (W : ColWalk r there g g' vs) (hr : P r) (hs : ∀ v ∈ vs, ∀ x, NMem v.s.ned x → P x)
+    (hf : ∀ x, g.re ≤ x → x < g'.re → P x) (k : Nat) : RegsIn P (colOpsAt r k vs) := by
+  intro p hp x hx
+  obtain ⟨v, hv, -, hpv⟩ := colOpsAt_mem hp
+  have R := W.rng.2 v hv
+  refine colOps_regsIn (P := P) (fun hp' => ?_) (fun y hy => ?_) p hpv x hx
+  · rcases W.src hv hp' with e | ⟨h1, h2, -⟩
+    · rw [e]; exact hr
+    · exact hf _ h1 h2
+  · rcases ((W.vis v hv).sureOK ({ g with re := v.lo } : Gen Map) rfl).mem y hy with h | ⟨h1, h2⟩
+    · exact hs v hv y h
+    · simp only at h1 h2; exact hf _ (by omega) (by omega)
+
+/-- **The walk of the gate keeps (i5)** when `r` and the visits' needs are below `re`. -/
+theorem ColWalk.keeps {r there : Nat} {g g' : Gen Map} {vs : List (ColV S)} (W : ColWalk r there g g' vs)
+    (hr : r < g.re) (hs : ∀ v ∈ vs, NB g.re v.s.ned) : Keeps g g' := by
+  have k : ∀ x, x < g.re → x < g'.re := fun x hx => Nat.lt_of_lt_of_le hx W.le
+  refine ⟨fun lo hl o b h1 h2 hb => ?_, W.le, W.drop, Nat.le_of_eq W.bo.symm⟩
+  obtain ⟨b0, hb0, rfl⟩ := W.back hb
+  have B := hl o b0 h1 (by rw [← W.bo]; exact h2) hb0
+  exact ⟨fun x hx => k x (B.1 x hx), (W.regsP (k r hr) (fun v hv x hx => k x (hs v hv x hx))
+    (fun x _ h => h) o).append (B.2.1.mono k), B.2.2.mono k⟩
+
+/-- **The head of `+collapse-lazy-atom` keeps (i5)**, and its register is below `re`. -/
+theorem ColHead.keeps {g1 gH : Gen Map} {t r there : Nat} {nedS : Need} (H : ColHead g1 t nedS r there gH)
+    (hd : g1.drop = false) (hn : NB g1.re nedS) : Keeps g1 gH ∧ r < gH.re := by
+  cases nedS with
+  | this d => obtain ⟨rfl, -, rfl⟩ := H; exact ⟨Keeps.refl _, hn _ rfl⟩
+  | none => obtain ⟨rfl, -, rfl⟩ := H; exact ⟨keeps_reg _ _ (Nat.le_succ _), Nat.lt_succ_self _⟩
+  | pair p q =>
+    obtain ⟨rfl, -, rfl⟩ := H
+    exact ⟨(keeps_reg _ _ (Nat.le_succ _)).trans (keeps_emit (g := { g1 with re := g1.re + 1 }) hd
+      (blobIn_fin (f := Termin.bom Option.none) trivial) (emit_apply _ _)).1, Nat.lt_succ_self _⟩
+  | both x p q =>
+    obtain ⟨rfl, -, rfl⟩ := H
+    exact ⟨(keeps_emit hd (blobIn_fin (f := Termin.bom Option.none) trivial) (emit_apply _ _)).1, hn _ (Or.inl rfl)⟩
 
 theorem keeps_collapseLazyAtom {nex : Next S} {g g' : Gen Map} {a : Option (Nat × Nat)} (hd : g.drop = false)
     (hn : NB g.re nex.laz.ned) (h : collapseLazyAtom nex g = some (a, g')) :
     Keeps g g' ∧ ∀ r o, a = some (r, o) → r < g'.re := by
-  unfold collapseLazyAtom at h
-  by_cases ha : nex.th.args ≠ []
-  · rw [if_pos ha] at h; cases h
-  rw [if_neg ha] at h
-  by_cases hne : noneEquivalent nex.laz = true
-  · rw [if_pos hne] at h
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨Keeps.refl _, fun _ _ e => by cases e⟩
-  rw [if_neg hne] at h
-  obtain ⟨ns, g1, h1, h⟩ := bind_some h
+  rw [← collapseLazyAtomL_toL] at h
+  obtain ⟨-, ⟨-, rfl, rfl⟩ | ⟨-, nedS, k, r, there, gH, rfl, h1, HH, hD, hW⟩⟩ := collapse_spec h
+  · exact ⟨Keeps.refl _, fun _ _ e => by cases e⟩
   obtain ⟨k1, n1⟩ := keeps_sureRequireLook hn h1
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have hr : Keeps g1 g2 ∧ r < g2.re := by
-    cases ns with
-    | this r0 =>
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨Keeps.refl _, n1 _ rfl⟩
-    | none =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨e3, q3, k3⟩ := keeps_re h3
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k3, by omega⟩
-    | pair p q =>
-      obtain ⟨r0, g3, h3, h2⟩ := bind_some h2
-      obtain ⟨e3, q3, k3⟩ := keeps_re h3
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨k4, q4⟩ := keeps_emit ((k1.trans k3).dropF hd) (blobIn_fin (f := Termin.bom Option.none) trivial) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k3.trans k4, by omega⟩
-    | both r0 p q =>
-      obtain ⟨o, g4, h4, h2⟩ := bind_some h2
-      obtain ⟨k4, q4⟩ := keeps_emit (k1.dropF hd) (blobIn_fin (f := Termin.bom Option.none) trivial) h4
-      simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h2
-      exact ⟨k4, by rw [q4]; exact n1 _ (Or.inl rfl)⟩
-  obtain ⟨k2, r2⟩ := hr
-  have d2 := (k1.trans k2).dropF hd
-  obtain ⟨g3, g3', h3, h⟩ := bind_some h
-  rw [get_apply] at h3
-  simp only [Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  rw [d2] at h
-  simp only [Bool.false_eq_true, if_false] at h
-  obtain ⟨ned', g4, h4, h⟩ := bind_some h
-  obtain ⟨k4, n4⟩ := keeps_sureRequireLook (sur := ⟨Need.this r, nex.laz.lok⟩) (nb_this r2) h4
-  have r4 : r < g4.re := Nat.lt_of_lt_of_le r2 k4.le
-  have k14 := k1.trans (k2.trans k4)
-  cases ned' with
-  | none => exact collapse_end k14 r4 h
-  | this r' =>
-    simp only at h
-    by_cases e : r = r'
-    · rw [if_pos e] at h; exact collapse_end k14 r4 h
-    · rw [if_neg e] at h
-      obtain ⟨u, g5, h5, h⟩ := bind_some h
-      obtain ⟨k5, _⟩ := keeps_addOps (regsIn_mov r4 (n4 r' rfl) (RegsIn.nil _)) h5
-      exact collapse_end (k14.trans k5) (Nat.lt_of_lt_of_le r4 k5.le) h
-  | pair p q =>
-    simp only at h
-    obtain ⟨u, g5, h5, h⟩ := bind_some h
-    have k5 := keeps_crashNeed n4 (fun p e => by cases e; exact r4) h5
-    exact collapse_end (k14.trans k5) (Nat.lt_of_lt_of_le r4 k5.le) h
-  | both r0 p q =>
-    simp only at h
-    obtain ⟨u, g5, h5, h⟩ := bind_some h
-    have k5 := keeps_crashNeed n4 (fun p e => by cases e; exact r4) h5
-    exact collapse_end (k14.trans k5) (Nat.lt_of_lt_of_le r4 k5.le) h
+  obtain ⟨kH, rH⟩ := HH.keeps hd n1
+  have KH := k1.trans kH
+  by_cases dH : gH.drop = true
+  · rw [hD dH]; exact ⟨KH, fun _ _ e => by cases e; exact rH⟩
+  obtain ⟨vs, hvs, W⟩ := hW (by simpa using dH)
+  have hs : ∀ v ∈ vs, NB gH.re v.s.ned := fun v hv => by
+    have hm : (v.o, v.s) ∈ visits there (ofSure ⟨Need.this r, nex.laz.lok⟩) := hvs ▸ List.mem_map_of_mem hv
+    rw [ofSure, visits_ofSure, List.mem_singleton, Prod.mk.injEq] at hm
+    rw [hm.2]; intro y hy; cases hy; exact rH
+  exact ⟨KH.trans (W.keeps rH hs), fun _ _ e => by cases e; exact Nat.lt_of_lt_of_le rH W.le⟩
 
 /-! ## `run` -/
 

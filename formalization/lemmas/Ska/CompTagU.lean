@@ -11,7 +11,7 @@ lets `+sect` skip every proxy the branches of a `%6` under a fork-free
 
 * `CondTag R c0 c1`: every key of `c1` has the tag it had in `c0`, or a tag
   with the region `R` as a suffix.
-* `proxy_tag`, `collapseGate_tag`, `walkLazy_tag`, `collapseL_tag`: a proxy
+* `proxy_tag`, `walkLazy_tag`, `collapseL_tag` (from `collapse_spec`): a proxy
   of `+collapse-lazy-atom` takes the tag of the lazy block it is read in, so
   when every lazy block of the need has a tag with `R` as a suffix, so has
   every key the collapse adds (`tags` and `drop` kept).
@@ -97,28 +97,6 @@ theorem proxy_tag {R : List Nat} {r o p : Nat} {g g' : Gen Map} (h : (proxy r o 
 def GateTag (R : List Nat) (o : Nat) (f : Nat → Sure S → CM Map Unit) : Prop :=
   ∀ oL s (g g' : Gen Map), f oL s g = some ((), g') → (oL = o ∨ TagOK R g oL) → StepTag R g g'
 
-theorem collapseGate_tag (R : List Nat) (r o : Nat) : GateTag (S := S) (Map := Map) R o (collapseGate r o) := by
-  intro oL s g g' h hL
-  unfold collapseGate at h
-  obtain ⟨ned, g1, h1, h⟩ := bind_some h
-  have s1 : StepTag R g g1 := StepTag.of_k (kc_sureRequireLook _) (kt_sureRequireLook _) (kd_sureRequireLook _) h1
-  have hL1 : oL = o ∨ TagOK R g1 oL := hL.imp id (fun ht => ht.st s1)
-  have src : ∀ (gA : Gen Map) (x : Nat) (gB : Gen Map), (oL = o ∨ TagOK R gA oL) →
-      (if oL = o then pure r else proxy r oL : CM Map Nat) gA = some (x, gB) → StepTag R gA gB := by
-    intro gA x gB hA hs
-    by_cases e : oL = o
-    · rw [if_pos e] at hs; cases hs; exact StepTag.refl _
-    · rw [if_neg e] at hs; exact proxy_tag hs (hA.resolve_left e)
-  split at h
-  · cases h; exact s1
-  · split at h
-    · cases h; exact s1
-    · obtain ⟨x, g2, h2, h3⟩ := bind_some h
-      exact s1.trans ((src g1 x g2 hL1 h2).trans (StepTag.of_k (KC.addOps' _ _) (KT.addOps' _ _) (KD.addOps' _ _) h3))
-  · obtain ⟨x, g2, h2, h3⟩ := bind_some h
-    exact s1.trans ((src g1 x g2 hL1 h2).trans
-      (StepTag.of_k (kc_crashNeed _ _ _) (kt_crashNeed _ _ _) (kd_crashNeed _ _ _) h3))
-
 mutual
 /-- **A walk whose gate meets `GateTag`** meets `StepTag` when its root is
 `o` or has a good tag and every lazy block below it has one. -/
@@ -177,28 +155,29 @@ the need** (and keeps `tags` and `drop`). -/
 theorem collapseL_tag {R : List Nat} {nex : NextL S} {g g' : Gen Map} {a : Option (Nat × Nat)}
     (h : collapseLazyAtomL nex g = some (a, g')) (he : ∀ e ∈ entries nex.laz, TagOK R g e.1) :
     StepTag R g g' := by
-  rcases nex with ⟨⟨s0, f0, b0⟩, th⟩
-  unfold collapseLazyAtomL at h
-  dsimp only at h
-  split at h
-  · cases h
-  split at h
-  · cases h; exact StepTag.refl _
-  obtain ⟨ned, g1, h1, h⟩ := bind_some h
-  have s1 : StepTag R g g1 := StepTag.of_k (kc_sureRequireLook _) (kt_sureRequireLook _) (kd_sureRequireLook _) h1
-  obtain ⟨⟨r, there⟩, g2, h2, h⟩ := bind_some h
-  have s2 : StepTag R g1 g2 := StepTag.of_k (by split <;> kc) (by split <;> kt) (by split <;> kd) h2
-  obtain ⟨g3, g3', h3, h⟩ := bind_some h
-  simp only [get, Option.some.injEq, Prod.mk.injEq] at h3
-  obtain ⟨rfl, rfl⟩ := h3
-  split at h
-  · cases h; exact s1.trans s2
-  · obtain ⟨u, g4, h4, h⟩ := bind_some h
-    have W : StepTag R g2 g4 := walkLazy_tag (collapseGate_tag R r there) there _ g2 g4 h4 (Or.inl rfl)
-      (by intro e hm; exact ((he e (by simpa [entries] using hm)).st s1).st s2)
-    simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨_, rfl⟩ := h
-    exact (s1.trans s2).trans W
+  obtain ⟨-, ⟨-, -, rfl⟩ | ⟨-, nedS, k, r, there, gH, -, -, HH, hD, hW⟩⟩ := collapse_spec h
+  · exact StepTag.refl _
+  -- the head changes `re`, `bo` and the blocks only
+  have hH : gH.tags = g.tags ∧ gH.drop = g.drop ∧ gH.cond = g.cond := by
+    cases nedS <;> obtain ⟨-, -, rfl⟩ := HH <;> exact ⟨rfl, rfl, rfl⟩
+  by_cases dH : gH.drop = true
+  · rw [hD dH]; exact ⟨hH.1, hH.2.1, by rw [hH.2.2]; exact CondTag.refl _⟩
+  obtain ⟨vs, hvs, W⟩ := hW (by simpa using dH)
+  refine ⟨W.tags.trans hH.1, W.drop.trans hH.2.1, fun k d t hk => ?_⟩
+  rcases W.cond k with e | ⟨v, hv, h1, hp, rfl⟩
+  · rw [e, hH.2.2] at hk; exact Or.inl ⟨d, hk⟩
+  -- a proxy takes the tag of the entry it is made at
+  obtain ⟨-, -, tag, htag, hc⟩ := (W.vis v hv).proxied h1 hp
+  rw [hc] at hk
+  simp only [Option.some.injEq, Prod.mk.injEq] at hk
+  obtain ⟨-, rfl⟩ := hk
+  have hm : (v.o, v.s) ∈ visits there (mk ⟨Need.this r, nex.laz.sure.lok⟩ nex.laz.fork nex.laz.bond) :=
+    hvs ▸ List.mem_map_of_mem hv
+  rcases mem_visits.mp hm with e | ⟨e, he', ee⟩
+  · exact absurd (Prod.mk.inj e).1 h1
+  · rw [entries_reSure] at he'
+    simp only [Prod.mk.injEq] at ee
+    exact Or.inr (he e he' tag (by rw [ee.1, ← hH.1]; exact htag))
 
 /-! ## The runs -/
 
