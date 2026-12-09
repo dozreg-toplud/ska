@@ -428,76 +428,16 @@ def RunAT (S : Type) [HoonSet S] (Map : Type → Type) [HoonMap Map] [HoonMapKey
 variable [MapKeys Map]
 
 /-- **The facts of `StInv` and the liveness at `0` of the n-ary code of
-`FragX`**, given `RunAT`.  Generated from the text of `optIn_finishLFX_of`
-with `lazOK_run` for its hypothesis and `stIn_toStraight_prep` for the
-final call. -/
+`FragX`**, given `RunAT`: `finishLFX_prep` at `lazOK_run`, then
+`stIn_toStraight_prep`. -/
 theorem stIn_finishLFX_of {nm : Nomm} (hf : FragX (S := S) nm) (hc : sixCount nm ≤ 255) (hat : RunAT S Map nm)
     {ord : NeedOrd} {less : Cape} {bake : Need → Need × List (Nat × Noun)} (hbake : ∀ ned, bake ned = (ned, []))
     {c' : Straight Map} (h : finishLF (S := S) (Map := Map) nm ord less bake = some c') :
     Compiler.Closed c'.blocks ∧ Compiler.ArityOK c'.blocks ∧ (HoonMap.get c'.blocks 0).isSome ∧
       Compiler.TwoNA c'.blocks ∧ ∀ r', Live c'.blocks 0 r' → r' < c'.nargs := by
-  have O : ∀ {nex : NextL S} {g1 : Comp.Gen Map},
-      runL nm (CGoalL.done : CGoalL S) [] (gen0 : Comp.Gen Map) = some (nex, g1) →
-      RunOKP (Map := Map) lib0 nm (CGoal.done : CGoal S) gen0 g1 nex :=
-    fun h1 => (runX_ok lib0 hf).1 trivial trivial hc (by simp [gen0]) rfl upBelow_gen0 h1
-  rw [finishLF_eq hbake (fun _ _ h1 => (O h1).cnd)] at h
-  unfold finishL at h
-  obtain ⟨⟨nex, g1⟩, h1, hA⟩ := Option.bind_eq_some_iff.mp h
-  simp only at hA
-  split at hA
-  · cases hA
-  obtain ⟨⟨nedF, g2⟩, h2, hB⟩ := Option.bind_eq_some_iff.mp hA
-  rw [hbake] at hB
-  simp only [List.map_nil] at hB
-  obtain ⟨⟨u3, g3⟩, h3, hC⟩ := Option.bind_eq_some_iff.mp hB
-  obtain ⟨⟨u4, g4⟩, h4, hT⟩ := Option.bind_eq_some_iff.mp hC
-  have R := O h1
-  obtain ⟨LA, LD⟩ := lazOK_run hf hc h1
-  -- the run
-  obtain ⟨S1, -, -, -, L1⟩ := runX_rawIHX_up (S := S) (Map := Map) hf CGoal.done [] gen0 g1 nex (fun _ _ => False)
-    (KVan.none _) sip_gen0X trivial trivial trivial trivial (fun _ _ e => e) hc trivial h1
-  have hl : ∀ r, ¬ LiveK g1.blocks (lazK nex.th.there nex.laz) nex.th.there r := fun r hl' =>
-    L1 r (hl'.mono fun x y h => h.elim False.elim id)
-  have haa : ArgsAboveR (upRk g1.blocks) g1.blocks := argsAboveR_upRk_of_xup S1.x
-  have hrk : DownRk (upRk g1.blocks) g1.blocks :=
-    downRk_of_growU R.grow (fun k => by simp [gen0, HoonMap.get_empty]) (by simp [gen0])
-  -- the input need
-  obtain ⟨⟨k2, e2⟩, l2, -, mF⟩ := needOrdAllocRegs_spec ord g1 g2 nedF h2
-  subst e2
-  have l2' : g1.re ≤ k2 := l2
-  -- `+coerce-lazy`
-  have I0 : CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2 ((nex.th.there, nex.laz) :: entries nex.laz)
-      { g1 with re := k2 } := by
-    refine ⟨sip_reg S1 l2, Nat.le_refl _, fun r hr => ⟨(mF r hr).2, fun d => ?_⟩, LA, fun e he => ?_⟩
-    · have := S1.defd_lt d; have := (mF r hr).1; omega
-    · have rg : ∀ r, NMem e.2.sure.ned r → r < g1.re := fun r hr => by
-        rcases List.mem_cons.mp he with rfl | he'
-        · exact (R.regs r hr).2
-        · exact ((R.eregs e he').2 r hr).2
-      refine ⟨?_, ?_, fun r hr => ⟨by have := rg r hr; omega, fun m => ?_, LD e he r hr⟩⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · rcases R.ent with ⟨b, hb, -, -⟩ | hj
-          · exact ⟨b, hb⟩
-          · exact hj.elim
-        · obtain ⟨-, -, th, hb⟩ := R.labs e he'
-          exact ⟨_, hb⟩
-      · rcases List.mem_cons.mp he with rfl | he'
-        · exact R.dist
-        · exact (R.eregs e he').1
-      · have := rg r hr; have := (mF r m).1; omega
-  obtain ⟨I3, P, pP, kP, rP, -⟩ := coerceLazyL_prepI (S := S) (Map := Map)
-    (CoI (Xup (Map := Map)) (upRk g1.blocks) g1.bo nedF k2)
-    (fun _ _ _ _ _ _ hI hs => coI_step hI hs) I0 h3
-  -- the empty bake
-  obtain ⟨S4, b4, hb4, e4, -, -⟩ := sip_addOps I3.1 (opsOK_nil g3) h4
-  have get4 : ∀ k, HoonMap.get g4.blocks k = HoonMap.get g3.blocks k := fun k => by
-    rw [e4]
-    by_cases e : k = nex.th.there
-    · subst e; rw [get_put_self, hb4, pre_nil]
-    · rw [get_put_ne e]
-  have pP4 : Prep P g1.blocks g4.blocks := fun k => by rw [get4 k]; exact pP k
-  exact stIn_toStraight_prep (K := lazK nex.th.there nex.laz) pP4 hrk (hat nex g1 h1).1 (hat nex g1 h1).2
-    (fun k r hk => by obtain ⟨e, he, rfl, hr⟩ := hk; exact kP e he r hr) hl rP hT
+  obtain ⟨nex, g1, _, _, _, h1, pP, hrk, -, hK, hl, -, -, -, rP, -, hT⟩ :=
+    finishLFX_prep hf hc (fun _ _ h1 => lazOK_run hf hc h1) hbake h
+  exact stIn_toStraight_prep pP hrk (hat nex g1 h1).1 (hat nex g1 h1).2 hK hl rP hT
 
 /-- **The same for the whole-subject code of `FragX`.**  Generated from the
 text of `optIn_finishLUX`: the hop block of `+kerf` goes to the entry, which

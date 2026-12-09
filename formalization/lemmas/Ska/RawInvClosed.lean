@@ -240,23 +240,12 @@ theorem cs_simpleNext {lo : Nat} {goal : CGoal S} {g g' : Comp.Gen Map} {nex : N
 theorem cs_forl {lo : Nat} {T : Nat → Prop} {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (h : CS lo T g)
     (ht : lo ≤ o ∨ T o) (hf : forl r o g = some (x, g')) : CS lo T g' ∧ lo ≤ x.1 ∧ lo ≤ x.2 ∧ x.1 < g'.bo ∧
       x.2 < g'.bo := by
-  simp only [forl] at hf
-  obtain ⟨r0, g1, h1, hf⟩ := bind_some hf
-  obtain ⟨q1, b1, -, -⟩ := quiet_of_re h1
-  have C1 := cs_quiet h q1
-  obtain ⟨r1, g2, h2, hf⟩ := bind_some hf
-  obtain ⟨q2, b2, -, -⟩ := quiet_of_re h2
-  have C2 := cs_quiet C1 q2
-  obtain ⟨barg, g3, h3, hf⟩ := bind_some hf
-  obtain ⟨C3, rfl, b3, -⟩ := cs_emit C2 (hop_ok (t := jmp0 o) (by simpa [jmp0] using ht)) h3
-  obtain ⟨if0, g4, h4, hf⟩ := bind_some hf
-  obtain ⟨C4, rfl, b4, -⟩ := cs_emit C3 (hop_ok (Or.inl (by simp; have := h.le; omega))) h4
-  obtain ⟨if1, g5, h5, hf⟩ := bind_some hf
-  obtain ⟨C5, rfl, b5, -⟩ := cs_emit C4 (hop_ok (Or.inl (by simp; have := h.le; omega))) h5
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hf
-  obtain ⟨rfl, rfl⟩ := hf
+  obtain ⟨rfl, rfl⟩ := forl_eq hf
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
   have := h.le
-  exact ⟨C5, by simp; omega, by simp; omega, by simp; omega, by simp; omega⟩
+  obtain ⟨C3, -⟩ := cs_emit (cs_quiet h (quiet_reg g _)) (hop_ok (t := jmp0 o) (by simpa [jmp0] using ht)) h3
+  obtain ⟨C4, -⟩ := cs_emit C3 (hop_ok (Or.inl (by simp; omega))) h4
+  exact ⟨(cs_emit C4 (hop_ok (Or.inl (by simp; omega))) h5).1, by simp; omega, by simp; omega, by simp, by simp⟩
 
 theorem cs_collapse {lo : Nat} {T : Nat → Prop} {laz : Sure S} {th : Jmp} {g g' : Comp.Gen Map}
     {a : Option (Nat × Nat)} (h : CS lo T g) (ht : lo ≤ th.there ∨ T th.there)

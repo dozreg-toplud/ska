@@ -345,13 +345,10 @@ one argument to `barg`, whose parameter is one register. -/
 theorem ga_forl {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g'))
     (hf : Fresh g (jmp0 o)) (hh : o < g.bo) (hd : g.drop = false) :
     GA g g' ∧ Fresh g' (jmp0 x.1) ∧ Fresh g' (jmp0 x.2) ∧ x.1 < g'.bo ∧ x.2 < g'.bo := by
-  simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  have q := (quiet_re g).trans (quiet_re { g with re := g.re + 1 })
-  have T := forl_tail (g2 := { { g with re := g.re + 1 } with re := g.re + 1 + 1 }) (r := r) (o := o)
-    (r0 := g.re) (r1 := g.re + 1) hd hf hh rfl rfl rfl
-  exact ⟨(ga_quiet q).trans T.1, T.2.1, T.2.2.1, T.2.2.2.1, T.2.2.2.2⟩
+  obtain ⟨rfl, rfl⟩ := forl_eq h
+  have T := forl_tail (g2 := { g with re := g.re + 2 }) (r := r) (o := o) (r0 := g.re) (r1 := g.re + 1) hd hf hh rfl rfl
+    (forlEnd_emitted r o g)
+  exact ⟨(ga_quiet (quiet_reg g _)).trans T.1, T.2.1, T.2.2.1, T.2.2.2.1, T.2.2.2.2⟩
 
 theorem done_tail {g2 g3 g4 : Comp.Gen Map} {b1 b2 : Blob} (hd2 : g2.drop = false) (h1 : finJumps b1.fin = [])
     (h2 : finJumps b2.fin = []) (hp1 : b1.par = []) (hp2 : b2.par = []) (e3 : g3 = g2.emitted b1)

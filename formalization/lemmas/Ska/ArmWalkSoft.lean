@@ -17,10 +17,12 @@ steps of `CMS` with those laws, whose lifted steps have a predicate `Q` with the
 `Ska/RunTotalSrc.lean`), `BKS` over `NC` (`Ska/BodyKeepRun.lean`), `BoUpS` over `BoUp` (`Ska/CollapseRun.lean`).
 
 * `SoftSteps Q P`, `true_quietSteps`; `BindSteps.pure0`, `bind0`, `fail0`, `ite0` (the laws at no label).
+* `SoftStepsG A Q P`, `SoftSteps.toG` (`A := True`); at it `as_crashNeedS`, `as_medeLoopSG`, `as_sureNoneS`,
+  `as_sureLoopS`, whose asked need is their argument (track M31).
 * `as_walkLazyS` / `as_walkForksS` / `as_walkBondsS`, `as_coerceLazyLS` / `as_coerceBondsS` / `as_coerceForksS`:
   a node step with `P` at every entry.
-* `as_kernS`, `as_lazyShutS`, `as_kerfS`, `as_crashNeedS`, `as_medeLoopS`, `as_medeLS`, `as_collapseGateS`,
-  `as_collapseLazyAtomLS`, `as_sureNoneS`, `as_sureLoopS`, `as_coerceLazyS`.
+* `as_kernS`, `as_lazyShutS`, `as_kerfS`, `as_medeLoopS`, `as_medeLS`, `as_collapseGateS`, `as_collapseLazyAtomLS`,
+  `as_coerceLazyS`.
 -/
 
 set_option linter.unusedSectionVars false
@@ -41,6 +43,19 @@ structure SoftSteps (Q : (α : Type) → CM Map α → Prop) (P : (α : Type) �
   ask : ∀ (o src : Nat) (ned : Need), P Unit (softAsk o src ned)
   head : ∀ (o : Nat), P Nat (softHead o)
   lift : ∀ {α : Type} {m : CM Map α}, Q α m → P α (liftS m)
+
+/-- **`SoftSteps` with `+soft-ask` only at a need meeting `A`** (track M31). -/
+structure SoftStepsG (A : Need → Prop) (Q : (α : Type) → CM Map α → Prop) (P : (α : Type) → CMS Map α → Prop) :
+    Prop where
+  get : P (GenSf Map) get
+  withSoft : ∀ {α : Type} {k : (Nat → Bool) → CMS Map α}, (∀ f, P α (k f)) → P α (withSoft k)
+  ask : ∀ (o src : Nat) (ned : Need), A ned → P Unit (softAsk o src ned)
+  head : ∀ (o : Nat), P Nat (softHead o)
+  lift : ∀ {α : Type} {m : CM Map α}, Q α m → P α (liftS m)
+
+theorem SoftSteps.toG {Q : (α : Type) → CM Map α → Prop} {P : (α : Type) → CMS Map α → Prop} (D : SoftSteps Q P) :
+    SoftStepsG (fun _ => True) Q P :=
+  ⟨D.get, D.withSoft, fun o src ned _ => D.ask o src ned, D.head, D.lift⟩
 
 /-- Every step has the laws of the need loops at the predicate `True`. -/
 theorem true_quietSteps : QuietSteps (Map := Map) fun _ _ _ => True :=
@@ -132,6 +147,82 @@ end
 
 end Lazy
 
+section Guarded
+variable {A : Need → Prop} {Q : (α : Type) → CM Map α → Prop} {P : (α : Type) → CMS Map α → Prop}
+  (C : BindSteps (σ := GenSf Map) fun _ => P) (D : SoftStepsG A Q P) (CQ : QuietSteps fun _ => Q)
+  (hsub : ∀ N, A N → ∀ a b, (N = Need.pair a b ∨ ∃ r, N = Need.both r a b) → A a ∧ A b)
+  (hpath : ∀ N a, A N → A (fromPath N a))
+include C D CQ
+
+/-- **`+crash-need`** with `+soft-ask`, at a need meeting `A`. -/
+theorem as_crashNeedS (o : Nat) (atom : Sum Nat Nat) {ned : Need} (h : A ned) : P Unit (crashNeedS o atom ned) := by
+  cases atom with
+  | inr p =>
+    rw [crashNeedS]
+    exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _ h) (D.lift (qs_crashNeed (E := fun _ => True) CQ _ _ trivial))
+  | inl n =>
+    rw [crashNeedS]
+    exact C.bind0 (D.lift (CQ.re (E := fun _ => True))) fun _ => D.withSoft fun _ =>
+      C.ite0 _ (C.bind0 (D.head _) fun _ => C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial)) fun _ =>
+        D.ask _ _ _ h) (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
+
+include hsub in
+/-- **The loop of `+mede`** with `crashNeedS`, at a need meeting `A` (`A` passes to the parts, `hsub`). -/
+theorem as_medeLoopSG (o : Nat) : ∀ (som : Noun) (ned : Need), A ned → P Unit (medeLoopS o som ned)
+  | _, Need.none, _ => by rw [medeLoopS]; exact C.pure0 _
+  | _, Need.this _, _ => by rw [medeLoopS]; exact D.lift (CQ.addOps (E := fun _ => True) _ trivial)
+  | Noun.atom _, Need.pair _ _, h => by rw [medeLoopS]; exact as_crashNeedS C D CQ _ _ h
+  | Noun.cell a b, Need.pair p q, h => by
+    rw [medeLoopS]; exact C.bind0 (as_medeLoopSG o a p (hsub _ h _ _ (.inl rfl)).1) fun _ =>
+      as_medeLoopSG o b q (hsub _ h _ _ (.inl rfl)).2
+  | Noun.atom _, Need.both _ _ _, h => by rw [medeLoopS]; exact as_crashNeedS C D CQ _ _ h
+  | Noun.cell a b, Need.both r h t, hA => by
+    rw [medeLoopS]
+    exact C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial)) fun _ =>
+      C.bind0 (as_medeLoopSG o a h (hsub _ hA h t (Or.inr ⟨r, rfl⟩)).1) fun _ =>
+        as_medeLoopSG o b t (hsub _ hA h t (Or.inr ⟨r, rfl⟩)).2
+
+include hpath in
+/-- `sureNone` with `+soft-ask`, at a target meeting `A` (`A` passes to `fromPath`, `hpath`). -/
+theorem as_sureNoneS (o : Nat) (up : Option (Nat × Nat)) {tgt : Need} (ht : A tgt) : P Unit (sureNoneS o up tgt) := by
+  unfold sureNoneS
+  refine C.ite0 _ (C.pure0 _) ?_
+  split
+  · exact D.lift CQ.toBindSteps.fail0
+  · exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _ (hpath _ _ ht)) (D.lift (CQ.toBindSteps.bind0
+      (qs_kernNeed (E := fun _ => True) CQ _ _) fun _ => CQ.addOps (E := fun _ => True) _ trivial))
+
+include hsub hpath in
+/-- **`sure-loop` of `+coerce-lazy`** with `+soft-ask`, from a target meeting `A`. -/
+theorem as_sureLoopS (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), A tgt → P Unit (sureLoopS o up ned tgt)
+  | up, Need.none, tgt, ht => by simp only [sureLoopS]; exact as_sureNoneS C D CQ hpath o up ht
+  | _, Need.this _, _, ht => by
+    simp only [sureLoopS]
+    exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _ ht) (D.lift (CQ.toBindSteps.bind0
+      (qs_kernNeed (E := fun _ => True) CQ _ _) fun _ => CQ.addOps (E := fun _ => True) _ trivial))
+  | up, Need.pair p q, tgt, ht => by
+    cases tgt with
+    | none => simp only [sureLoopS]; exact C.pure0 _
+    | this _ => simp only [sureLoopS]; exact as_sureNoneS C D CQ hpath o up ht
+    | pair tp tq => simp only [sureLoopS]; exact C.bind0 (as_sureLoopS o _ p tp (hsub _ ht _ _ (.inl rfl)).1) fun _ =>
+        as_sureLoopS o _ q tq (hsub _ ht _ _ (.inl rfl)).2
+    | both _ _ _ => simp only [sureLoopS]; exact as_sureNoneS C D CQ hpath o up ht
+  | _, Need.both _ h t, tgt, ht => by
+    cases tgt with
+    | none => simp only [sureLoopS]; exact C.pure0 _
+    | this _ =>
+      simp only [sureLoopS]
+      exact C.ite0 _ (D.lift CQ.toBindSteps.fail0) (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
+    | pair tp tq => simp only [sureLoopS]; exact C.bind0 (as_sureLoopS o _ h tp (hsub _ ht _ _ (.inl rfl)).1) fun _ =>
+        as_sureLoopS o _ t tq (hsub _ ht _ _ (.inl rfl)).2
+    | both d th tt =>
+      have h2 := hsub _ ht th tt (Or.inr ⟨d, rfl⟩)
+      simp only [sureLoopS]
+      exact C.ite0 _ (D.lift CQ.toBindSteps.fail0) (C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
+        fun _ => C.bind0 (as_sureLoopS o _ h th h2.1) fun _ => as_sureLoopS o _ t tt h2.2)
+
+end Guarded
+
 section Arms
 variable {Q : (α : Type) → CM Map α → Prop} {P : (α : Type) → CMS Map α → Prop}
   (C : BindSteps (σ := GenSf Map) fun _ => P) (D : SoftSteps Q P) (CQ : QuietSteps fun _ => Q)
@@ -158,30 +249,9 @@ theorem as_kerfS (hp : ∀ r o, Q Nat (proxy r o)) (nex : NextL S) (hem : Q Nat 
   unfold kerfS
   exact C.bind0 (D.lift hem) fun o => C.bind0 (as_kernS C D CQ hp o nex.laz) fun _ => C.pure0 _
 
-/-- **`+crash-need`** with `+soft-ask`. -/
-theorem as_crashNeedS (o : Nat) (atom : Sum Nat Nat) (ned : Need) : P Unit (crashNeedS o atom ned) := by
-  cases atom with
-  | inr p =>
-    rw [crashNeedS]
-    exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _) (D.lift (qs_crashNeed (E := fun _ => True) CQ _ _ trivial))
-  | inl n =>
-    rw [crashNeedS]
-    exact C.bind0 (D.lift (CQ.re (E := fun _ => True))) fun _ => D.withSoft fun _ =>
-      C.ite0 _ (C.bind0 (D.head _) fun _ => C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial)) fun _ =>
-        D.ask _ _ _) (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
-
-/-- **The loop of `+mede`** with `crashNeedS`. -/
-theorem as_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), P Unit (medeLoopS o som ned)
-  | _, Need.none => by rw [medeLoopS]; exact C.pure0 _
-  | _, Need.this _ => by rw [medeLoopS]; exact D.lift (CQ.addOps (E := fun _ => True) _ trivial)
-  | Noun.atom _, Need.pair _ _ => by rw [medeLoopS]; exact as_crashNeedS C D CQ _ _ _
-  | Noun.cell a b, Need.pair p q => by
-    rw [medeLoopS]; exact C.bind0 (as_medeLoopS o a p) fun _ => as_medeLoopS o b q
-  | Noun.atom _, Need.both _ _ _ => by rw [medeLoopS]; exact as_crashNeedS C D CQ _ _ _
-  | Noun.cell a b, Need.both _ h t => by
-    rw [medeLoopS]
-    exact C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial)) fun _ =>
-      C.bind0 (as_medeLoopS o a h) fun _ => as_medeLoopS o b t
+/-- **The loop of `+mede`** with `crashNeedS` (`as_medeLoopSG` at `A := True`). -/
+theorem as_medeLoopS (o : Nat) : ∀ (som : Noun) (ned : Need), P Unit (medeLoopS o som ned) :=
+  fun som ned => as_medeLoopSG C D.toG CQ (fun _ _ _ _ _ => ⟨trivial, trivial⟩) o som ned trivial
 
 /-- **`+mede`** reading `soft.gen`: the hop to the goal (`hem`), then the loop at every entry. -/
 theorem as_medeLS (th : Jmp) (som : Noun) (laz : Lazy S) (hem : Q Nat (emit ⟨[], [], Termin.hop th⟩)) :
@@ -201,7 +271,7 @@ theorem as_collapseGateS (hp : ∀ r o, Q Nat (proxy r o)) (r o oLaz : Nat) (sur
   split
   · exact C.pure0 _
   · exact C.ite0 _ (C.pure0 _) (D.lift (CQ.toBindSteps.bind0 hs fun _ => CQ.addOps (E := fun _ => True) _ trivial))
-  · exact C.bind0 (D.lift hs) fun _ => as_crashNeedS C D CQ _ _ _
+  · exact C.bind0 (D.lift hs) fun _ => as_crashNeedS C D.toG CQ _ _ trivial
 
 /-- **`+collapse-lazy-atom`** reading `soft.gen`: its head (`hch`), then the gate at every entry. -/
 theorem as_collapseLazyAtomLS (hp : ∀ r o, Q Nat (proxy r o))
@@ -215,45 +285,12 @@ theorem as_collapseLazyAtomLS (hp : ∀ r o, Q Nat (proxy r o))
   refine C.bind0 D.get fun _ => C.ite0 _ (C.pure0 _) ?_
   exact C.bind0 (as_walkLazyS C _ _ fun _ _ => as_collapseGateS C D CQ hp _ _ _ _) fun _ => C.pure0 _
 
-/-- `sureNone` with `+soft-ask`. -/
-theorem as_sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : P Unit (sureNoneS o up tgt) := by
-  unfold sureNoneS
-  refine C.ite0 _ (C.pure0 _) ?_
-  split
-  · exact D.lift CQ.toBindSteps.fail0
-  · exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _) (D.lift (CQ.toBindSteps.bind0
-      (qs_kernNeed (E := fun _ => True) CQ _ _) fun _ => CQ.addOps (E := fun _ => True) _ trivial))
-
-/-- **`sure-loop` of `+coerce-lazy`** with `+soft-ask`. -/
-theorem as_sureLoopS (o : Nat) : ∀ (up : Option (Nat × Nat)) (ned tgt : Need), P Unit (sureLoopS o up ned tgt)
-  | up, Need.none, tgt => by simp only [sureLoopS]; exact as_sureNoneS C D CQ o up tgt
-  | _, Need.this _, _ => by
-    simp only [sureLoopS]
-    exact D.withSoft fun _ => C.ite0 _ (D.ask _ _ _) (D.lift (CQ.toBindSteps.bind0
-      (qs_kernNeed (E := fun _ => True) CQ _ _) fun _ => CQ.addOps (E := fun _ => True) _ trivial))
-  | up, Need.pair p q, tgt => by
-    cases tgt with
-    | none => simp only [sureLoopS]; exact C.pure0 _
-    | this _ => simp only [sureLoopS]; exact as_sureNoneS C D CQ o up _
-    | pair tp tq => simp only [sureLoopS]; exact C.bind0 (as_sureLoopS o _ p tp) fun _ => as_sureLoopS o _ q tq
-    | both _ _ _ => simp only [sureLoopS]; exact as_sureNoneS C D CQ o up _
-  | _, Need.both _ h t, tgt => by
-    cases tgt with
-    | none => simp only [sureLoopS]; exact C.pure0 _
-    | this _ =>
-      simp only [sureLoopS]
-      exact C.ite0 _ (D.lift CQ.toBindSteps.fail0) (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
-    | pair tp tq => simp only [sureLoopS]; exact C.bind0 (as_sureLoopS o _ h tp) fun _ => as_sureLoopS o _ t tq
-    | both _ th tt =>
-      simp only [sureLoopS]
-      exact C.ite0 _ (D.lift CQ.toBindSteps.fail0) (C.bind0 (D.lift (CQ.addOps (E := fun _ => True) _ trivial))
-        fun _ => C.bind0 (as_sureLoopS o _ h th) fun _ => as_sureLoopS o _ t tt)
-
 /-- **One node of `+coerce-lazy`**: the looks, the target, `sure-loop`. -/
 theorem as_coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) : P Unit (coerceLazyS ned o laz less) := by
   unfold coerceLazyS
   exact C.bind0 (D.lift (bs_liftO CQ.toBindSteps (E := fun _ => True) _)) fun _ =>
-    C.bind0 (D.lift (qs_sureRequireLook (E := fun _ => True) CQ _)) fun _ => as_sureLoopS C D CQ o _ _ _
+    C.bind0 (D.lift (qs_sureRequireLook (E := fun _ => True) CQ _)) fun _ =>
+      as_sureLoopS C D.toG CQ (fun _ _ _ _ _ => ⟨trivial, trivial⟩) (fun _ _ _ => trivial) o _ _ _ trivial
 
 end Arms
 

@@ -232,28 +232,6 @@ theorem boT_simpleNextL (goal : CGoalL S) :
 /-- Two lists of labels together apart, each label meeting `R` (the two trees `+fork` makes). -/
 def Fresh2 (l1 l2 : List Nat) (R : Nat → Prop) : Prop := (l1 ++ l2).Nodup ∧ ∀ x ∈ l1 ++ l2, R x
 
-mutual
-/-- The labels of a tree are the labels of its entries, up to order. -/
-theorem llabs_perm : ∀ l : Lazy S, (Compiler.llabs l).Perm ((entries l).map Prod.fst)
-  | mk _ f b => List.perm_iff_count.2 fun x => by
-    simp only [Compiler.llabs, entries, List.map_append, List.count_append, (flabs_perm f).count_eq, (blabs_perm b).count_eq]
-    omega
-
-theorem flabs_perm : ∀ f : List (ForkE S), (Compiler.flabs f).Perm ((forkEntries f).map Prod.fst)
-  | [] => by simp [Compiler.flabs, forkEntries]
-  | ((_, y), (_, n)) :: r => List.perm_iff_count.2 fun x => by
-    simp only [Compiler.flabs, forkEntries, List.map_append, List.map_cons, List.count_cons, List.count_append,
-      (llabs_perm y).count_eq, (llabs_perm n).count_eq, (flabs_perm r).count_eq]
-    omega
-
-theorem blabs_perm : ∀ b : List (Nat × Lazy S), (Compiler.blabs b).Perm ((bondEntries b).map Prod.fst)
-  | [] => by simp [Compiler.blabs, bondEntries]
-  | (_, l) :: r => List.perm_iff_count.2 fun x => by
-    simp only [Compiler.blabs, bondEntries, List.map_append, List.map_cons, List.count_cons, List.count_append,
-      (llabs_perm l).count_eq, (blabs_perm r).count_eq]
-    omega
-end
-
 /-- **`+fork` makes every label of the forked trees**, apart (the two trees together) and in `[g.bo, g'.bo)`
 (from the one spec of the loop, `forkLoop_spec`, `Ska/ForkSpec.lean`). -/
 theorem forkLoop_fresh (rc : Nat) : ∀ (l : Lazy S) (o o0 o1 : Nat) (g g' : Gen Map) (x : Lazy S × Lazy S),

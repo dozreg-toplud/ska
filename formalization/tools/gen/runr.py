@@ -428,6 +428,11 @@ gen('CompRunRSixL.lean',
 # the copies are copies of those instances; only the copies `AuditRunDirect.lean` prints, and what they
 # use, are written.  `comp_run_n6_allR`, `res_n6_allR` stay as written here (their text has the model
 # equation inline, which `runn.py`, `runhintr.py`, `runt.py` copy).
+# Track M28: the originals of the four copies `comp_run_n6_neR`, `comp_run_n6_nlR`, `comp_run_n6_fR`,
+# `res_n6_fR` (restatements of `comp_run_n6_next` and `res_n6_nl` at the same arguments) went with their
+# rows of `Audit.lean`, and the copies were written here as text (`SIX4R`).  Track M31: the four rows of
+# `AuditRunDirect.lean` went too, and with them `SIX4R`: the audit prints the theorems they restated,
+# `comp_run_n6_nextR` and `res_n6_nlR`.
 SIXALLR = """
 /-- **The case `%6` of `+run` on every goal with `GInv`** against `runLCM env true msup`: the
 instance of `linkT_six` (`CompRunStSixT.lean`, the case stated once), its model equation by
@@ -460,9 +465,8 @@ gen('CompRunRSixAll.lean',
     head(['lemmas.Compiler.CompRunRSixF', 'lemmas.Compiler.CompRunRSixL', 'lemmas.Compiler.CompRunStSixT'],
          '# `%6` on every goal against `runLCM env true` (copies of the instances in `CompRunSixInst.lean`\n'
          'since track M23; the case on every goal is the instance of `linkT_six`, `resT_six` since track M19)'),
-    [('CompRunSixInst.lean', ['comp_run_n6_next', 'comp_run_n6_ne', 'comp_run_n6_nl', 'comp_run_n6_f', 'res_n6_next',
-                              'res_n6_nl', 'res_n6_f'], [])],
-    {'crR': 1, 'linkR': 4, 'lofcrR': 3, 'pfhinP': 1, 'resfor': 9, 'runenv': 6, 'sixparts': 12}, SIXALLR)
+    [('CompRunSixInst.lean', ['comp_run_n6_next', 'res_n6_next', 'res_n6_nl'], [])],
+    {'crR': 1, 'linkR': 1, 'lofcrR': 3, 'pfhinP': 1, 'resfor': 6, 'runenv': 5, 'sixparts': 3}, SIXALLR)
 
 txt = head(['lemmas.Compiler.CompRunRBase'],
            '# `+hinted` and `+past` reading the code table (copies of `hd_gate`, `comp_past` of `CompPastLink.lean`)')

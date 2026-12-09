@@ -2,35 +2,38 @@ import lemmas.Ska.CompDirectMLSCons
 import lemmas.Ska.CompDirectMCalFour
 
 /-!
-# The class with the direct call: `CallTreeD`
+# The class with the direct call: `CallTreeG`, `CallTreeD`
 
 README Gaps 18.14 (track J, 2026-11-27).  Track C's class `CallTreeA`
-(`CompFourTop.lean`) plus the direct call `[2 p [1 k] b]`, for the run with
-`mono` `&` (`runLCM env true`, what `+compile-unary` runs), so that a direct
+(`CompFourTop.lean`) plus the direct call `[2 p [1 k] b]`, so that a direct
 call may sit anywhere a member of the class may: below a cons, in either part
 of a `%7`, in an indirect call's operands, under `%4`, `%3`, `%5`, at the top,
 and as the `p` of another direct call.
 
-* `CallTreeD lib env N P x f nm`: the class, indexed by the subjects `P` (a
+* `CallTreeG lib env N Dh P x f nm`: the class, indexed by the subjects `P` (a
   direct call reads that the products of its `p` fit the callee's bell) and,
-  as `CallTreeA`, by whether the nomm meets `LOKSM false` at every goal.  The
+  as `CallTreeA`, by whether the nomm meets `LOKSR false` at every goal.  The
   constructor `direct` takes the needs hypotheses of README Gaps 18.9 (on
-  `env` and the needs `N` of the contract) and a callee that is not pure
-  (`env.pure b = false`, so the call is never dropped, and `env.cod b = some
-  false`, so `+hinted` says the call is hinted).
-* `CallTreeD.toA` (a member with no direct call is in `CallTreeA`),
+  `env` and the needs `N` of the contract), the run's own condition `Dh` on
+  the callee, and a callee that is not pure (`env.pure b = false`, so the
+  call is never dropped, and `env.cod b = some false`, so `+hinted` says the
+  call is hinted).
+* `CallTreeD`: `CallTreeG` for the run with `mono` `&` (`runLCM env true`,
+  what `+compile-unary` runs), `Dh` some `N b true`; its constructors under
+  their old names.  `CallTreeDN` (`CompNaryTopDN.lean`) is the n-ary one.
+* `CallTreeG.toA` (a member with no direct call is in `CallTreeA`),
   `.sixCount`, `.cell`, `.hinted_of`, `.kind`.
 * `jNewLSM_direct`: the jump of a direct call's run is a new block.
-* `lokSM_callTreeD`: every member meets `LOKSFM` (and `JNewLSFM` when
-  hinted), one of index `true` `LOKSM false` (and `JNewLSM`); the text of
-  `lokS_callTreeA` with the generated copies (`CompDirectMLS*.lean`) and
-  `lokSM_directF` for the new case.
-* `callTreeD_done`: every member under `%done` meets `DoneOK` (the text of
-  `callTreeA_done`; the direct call at the top by `tailP_doneM`).
+* `lokS_callTreeG`, `callTreeG_done`: over a model `Md` of the run
+  (`CompLCMod.lean`) that is `runLC` on a nomm with no direct call, given
+  what the direct call meets at `Md.run`, every member meets `LOKSFR` (and
+  `JNewLSFR` when hinted), one of index `true` `LOKSR false` (and `JNewLSR`),
+  and every member under `%done` meets `DoneOK`.
+* `lokSM_callTreeD`, `callTreeD_done`: their instances at `runLCM env true`
+  (the direct call by `lokSM_directF`, `jNewLSM_direct`, `tailP_doneM`).
 * `finishLUCM_contractCallTreeD`, `finishLUCM_bellContractCallTreeD`: both
   halves of the contract at the top on the real whole-subject code.
 -/
-
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 set_option linter.unusedSimpArgs false
@@ -59,47 +62,66 @@ theorem QDirect.quote (lib : Lib) (P : Noun → Prop) (bl : Bell) :
     QDirect lib P (Nomm.n1 bl.fol) (C (A 1) bl.fol) bl :=
   ⟨rfl, rfl, fun _ h => quote_hq1 h, fun _ => quote_hq2⟩
 
-/-- **`CallTreeA` with the direct call**, for the run with `mono` `&`.  The
-index `P` is the set of subjects (the `q` of `[7 p q]` is in the class at the
-products of `p`, `Img lib P b`); the index `x` says, as in `CallTreeA`,
-whether the nomm meets `LOKSM false` at every goal.  A direct call
-`[2 p q b]` has `p` of any index (it runs under `%next (lazy-from-reg
-sub-pes)`, a flag-free goal), `q` skipped with a formula `fq` returning the
-callee's formula (`QDirect`), the callee's needs as
-in `tail_done` (`env.ring b = none`, `env.need b = some bNed` with `N b false
-= some bNed`, some `N b true`), the callee not pure, and the products of `p`
-on `P` fitting the callee's subject. -/
-inductive CallTreeD (lib : Lib) (env : CallEnv) (N : Needs) : (Noun → Prop) → Bool → Noun → Nomm → Prop
-  | n0 {P : Noun → Prop} (axe : Nat) : CallTreeD lib env N P true (slot axe) (Nomm.n0 axe)
+/-- **`CallTreeA` with the direct call**.  The index `P` is the set of
+subjects (the `q` of `[7 p q]` is in the class at the products of `p`, `Img
+lib P b`); the index `x` says, as in `CallTreeA`, whether the nomm meets
+`LOKSR false` at every goal.  A direct call `[2 p q b]` has `p` of any index
+(it runs under a flag-free `%next` goal), `q` skipped with a formula `fq`
+returning the callee's formula (`QDirect`), the callee's needs as in
+`tail_done` (`env.ring b = none`, `env.need b = some bNed` with `N b false =
+some bNed`), the run's condition `Dh b bNed p q`, the callee not pure, and
+the products of `p` on `P` fitting the callee's subject. -/
+inductive CallTreeG (lib : Lib) (env : CallEnv) (N : Needs) (Dh : Bell → NeedOrd → Nomm → Nomm → Prop) :
+    (Noun → Prop) → Bool → Noun → Nomm → Prop
+  | n0 {P : Noun → Prop} (axe : Nat) : CallTreeG lib env N Dh P true (slot axe) (Nomm.n0 axe)
   | cons {P : Noun → Prop} {b1 b2 : Bool} {a1 a2 b : Noun} {p q : Nomm} :
-      CallTreeD lib env N P b1 (C a1 a2) p → CallTreeD lib env N P b2 b q →
-      CallTreeD lib env N P (b2 && (b1 || !q.pure)) (C (C a1 a2) b) (Nomm.cons p q)
+      CallTreeG lib env N Dh P b1 (C a1 a2) p → CallTreeG lib env N Dh P b2 b q →
+      CallTreeG lib env N Dh P (b2 && (b1 || !q.pure)) (C (C a1 a2) b) (Nomm.cons p q)
   | ind {P : Noun → Prop} {b1 b2 : Bool} {b c : Noun} {p q : Nomm} :
-      CallTreeD lib env N P b1 b p → CallTreeD lib env N P b2 c q →
-      CallTreeD lib env N P true (n3 (A 2) b c) (Nomm.n2 p q Option.none)
+      CallTreeG lib env N Dh P b1 b p → CallTreeG lib env N Dh P b2 c q →
+      CallTreeG lib env N Dh P true (n3 (A 2) b c) (Nomm.n2 p q Option.none)
   | seven {P : Noun → Prop} {b2 : Bool} {b c : Noun} {p q : Nomm} :
-      CallTreeD lib env N P true b p → CallTreeD lib env N (Img lib P b) b2 c q →
-      CallTreeD lib env N P b2 (n3 (A 7) b c) (Nomm.n7 p q)
+      CallTreeG lib env N Dh P true b p → CallTreeG lib env N Dh (Img lib P b) b2 c q →
+      CallTreeG lib env N Dh P b2 (n3 (A 7) b c) (Nomm.n7 p q)
   | four {P : Noun → Prop} {b1 : Bool} {b : Noun} {p : Nomm} :
-      CallTreeD lib env N P b1 b p → CallTreeD lib env N P false (n2 (A 4) b) (Nomm.n4 p)
+      CallTreeG lib env N Dh P b1 b p → CallTreeG lib env N Dh P false (n2 (A 4) b) (Nomm.n4 p)
   | three {P : Noun → Prop} {b1 : Bool} {b : Noun} {p : Nomm} :
-      CallTreeD lib env N P b1 b p → CallTreeD lib env N P false (n2 (A 3) b) (Nomm.n3 p)
+      CallTreeG lib env N Dh P b1 b p → CallTreeG lib env N Dh P false (n2 (A 3) b) (Nomm.n3 p)
   | five {P : Noun → Prop} {b1 b2 : Bool} {b c : Noun} {p q : Nomm} :
-      CallTreeD lib env N P b1 b p → CallTreeD lib env N P b2 c q →
-      CallTreeD lib env N P false (n3 (A 5) b c) (Nomm.n5 p q)
-  | n1 {P : Noun → Prop} (k : Noun) : CallTreeD lib env N P true (quote k) (Nomm.n1 k)
-  | direct {P : Noun → Prop} {b1 : Bool} {fb fq : Noun} {p q : Nomm} {bl : Bell} {bNed ndT : NeedOrd} :
-      CallTreeD lib env N P b1 fb p →
-      env.ring bl = Option.none → env.need bl = some bNed → N bl false = some bNed → N bl true = some ndT →
+      CallTreeG lib env N Dh P b1 b p → CallTreeG lib env N Dh P b2 c q →
+      CallTreeG lib env N Dh P false (n3 (A 5) b c) (Nomm.n5 p q)
+  | n1 {P : Noun → Prop} (k : Noun) : CallTreeG lib env N Dh P true (quote k) (Nomm.n1 k)
+  | direct {P : Noun → Prop} {b1 : Bool} {fb fq : Noun} {p q : Nomm} {bl : Bell} {bNed : NeedOrd} :
+      CallTreeG lib env N Dh P b1 fb p →
+      env.ring bl = Option.none → env.need bl = some bNed → N bl false = some bNed → Dh bl bNed p q →
       env.pure bl = false → env.cod bl = some false → QDirect lib P q fq bl →
       (∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits bl.less y) →
-      CallTreeD lib env N P true (n3 (A 2) fb fq) (Nomm.n2 p q (some (bl, Option.none)))
+      CallTreeG lib env N Dh P true (n3 (A 2) fb fq) (Nomm.n2 p q (some (bl, Option.none)))
+
+/-- **`CallTreeG` for the run with `mono` `&`** (`runLCM env true`): the
+callee has a whole-subject entry (`N b true`). -/
+abbrev CallTreeD (lib : Lib) (env : CallEnv) (N : Needs) : (Noun → Prop) → Bool → Noun → Nomm → Prop :=
+  CallTreeG lib env N fun bl _ _ _ => ∃ ndT, N bl true = some ndT
+
+namespace CallTreeD
+export CallTreeG (n0 cons ind seven four three five n1)
+
+/-- **The direct call of `CallTreeD`**, with the entry `N bl true`. -/
+theorem direct {lib : Lib} {env : CallEnv} {N : Needs} {P : Noun → Prop} {b1 : Bool} {fb fq : Noun} {p q : Nomm}
+    {bl : Bell} {bNed ndT : NeedOrd} (hp : CallTreeD lib env N P b1 fb p) (hring : env.ring bl = Option.none)
+    (hned : env.need bl = some bNed) (hNf : N bl false = some bNed) (hNt : N bl true = some ndT)
+    (hpure : env.pure bl = false) (hcod : env.cod bl = some false) (hk : QDirect lib P q fq bl)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits bl.less y) :
+    CallTreeD lib env N P true (n3 (A 2) fb fq) (Nomm.n2 p q (some (bl, Option.none))) :=
+  CallTreeG.direct hp hring hned hNf ⟨_, hNt⟩ hpure hcod hk hAp
+
+end CallTreeD
 
 section
-variable {lib : Lib} {env : CallEnv} {N : Needs}
+variable {lib : Lib} {env : CallEnv} {N : Needs} {Dh : Bell → NeedOrd → Nomm → Nomm → Prop}
 
 /-- **A member with no direct call is in `CallTreeA`** (same index). -/
-theorem CallTreeD.toA {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env N P x f nm) :
+theorem CallTreeG.toA {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeG lib env N Dh P x f nm) :
     nm.noDirect = true → CallTreeA x f nm := by
   induction h with
   | n0 axe => exact fun _ => CallTreeA.n0 axe
@@ -117,7 +139,8 @@ theorem CallTreeD.toA {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h :
   | n1 k => exact fun _ => CallTreeA.n1 k
   | direct => intro hd; simp [Nomm.noDirect] at hd
 
-theorem CallTreeD.sixCount {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env N P x f nm) :
+theorem CallTreeG.sixCount {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
+    (h : CallTreeG lib env N Dh P x f nm) :
     sixCount nm = 0 := by
   induction h with
   | n0 axe => rfl
@@ -130,11 +153,12 @@ theorem CallTreeD.sixCount {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
   | n1 k => rfl
   | direct _ _ _ _ _ _ _ hk _ ihp => simp only [Comp.sixCount, ihp, hk.six]
 
-theorem CallTreeD.cell {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env N P x f nm) :
+theorem CallTreeG.cell {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeG lib env N Dh P x f nm) :
     ∃ a b, f = C a b := by
   cases h <;> exact ⟨_, _, rfl⟩
 
-theorem CallTreeD.hinted_of {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env N P x f nm) :
+theorem CallTreeG.hinted_of {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
+    (h : CallTreeG lib env N Dh P x f nm) :
     nm.pure = false → hinted env.cod nm = some true := by
   induction h with
   | n0 axe => intro e; cases e
@@ -173,7 +197,7 @@ theorem CallTreeD.hinted_of {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm
 
 /-- **Each member is call-free with `MinkEq`, or hinted** (`CallTreeA.kind`
 for a pure one, which has no direct call). -/
-theorem CallTreeD.kind {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeD lib env N P x f nm) :
+theorem CallTreeG.kind {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeG lib env N Dh P x f nm) :
     (nm.pure = true ∧ MinkEq lib P f nm) ∨ hinted env.cod nm = some true := by
   cases hp : nm.pure
   · exact Or.inr (h.hinted_of hp)
@@ -200,107 +224,132 @@ theorem jNewLSM_direct (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
     (callLBM_runM lib env hring hned hNf hNt Sp (by simp only [sixCount] at hcount; omega) hq hAp hq1 hq2
       (by rw [hpure]; rfl) b0 d0 hu hcl hcb h1 h2 hta ht hsd hsl hlab hnd hed hfl hcs hce hr).2.2.1
 
-/-- **Every member of `CallTreeD` meets `LOKSFM`** (a hinted one
-`JNewLSFM`), and one of index `true` `LOKSM false` (a hinted one
-`JNewLSM`), with only the premises of `LOKS.run` on the starting goal and
-state: the text of `lokS_callTreeA` with the copies for `runLCM env true`,
-the leaves by `LOKS.toM`, the direct call by `lokSM_directF`. -/
-theorem lokSM_callTreeD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
-    (h : CallTreeD lib env N P x f nm) :
-    (LOKSFM (S := S) (Map := Map) lib N env P f nm ∧
-        (hinted env.cod nm = some true → JNewLSFM (S := S) (Map := Map) env nm)) ∧
-      (x = true → LOKSM (S := S) (Map := Map) false lib N env P f nm ∧
-        (hinted env.cod nm = some true → JNewLSM (S := S) (Map := Map) env nm)) := by
+/-- **Every member of `CallTreeG` meets `LOKSFR`** (a hinted one
+`JNewLSFR`), and one of index `true` `LOKSR false` (a hinted one
+`JNewLSR`), at the run of any model `Md` that is `runLC` on a nomm with no
+direct call (`hrun`), given what the direct call meets at `Md.run` (`hdir`):
+the text of `lokS_callTreeA` with the constructors over `Md`, the leaves by
+`LOKS.toR`. -/
+theorem lokS_callTreeG (lib : Lib) {N : Needs} (Md : LCMod S Map) {Dh : Bell → NeedOrd → Nomm → Nomm → Prop}
+    (hrun : ∀ sup nm goal region, nm.noDirect = true →
+      Md.run sup nm goal region = runLC Md.env sup nm goal region)
+    (hdir : ∀ {P : Noun → Prop} {fb fq : Noun} {p q : Nomm} {bl : Bell} {bNed : NeedOrd},
+      Md.env.ring bl = Option.none → Md.env.need bl = some bNed → N bl false = some bNed → Dh bl bNed p q →
+      Md.env.pure bl = false → QDirect lib P q fq bl →
+      (∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits bl.less y) →
+      LOKSFR (S := S) (Map := Map) lib N Md.run P fb p → sixCount p ≤ 255 →
+      LOKSR (S := S) (Map := Map) false lib N Md.run P (n3 (A 2) fb fq) (Nomm.n2 p q (some (bl, Option.none))) ∧
+        JNewLSR (S := S) (Map := Map) Md.run (Nomm.n2 p q (some (bl, Option.none))) ∧
+        ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+          1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+          Md.run sup (Nomm.n2 p q (some (bl, Option.none))) CGoalL.done region g0 = some (nex, g1) →
+          DoneOK (S := S) (Map := Map) lib N P (n3 (A 2) fb fq) g0 g1 nex)
+    {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeG lib Md.env N Dh P x f nm) :
+    (LOKSFR (S := S) (Map := Map) lib N Md.run P f nm ∧
+        (hinted Md.env.cod nm = some true → JNewLSFR (S := S) (Map := Map) Md.run nm)) ∧
+      (x = true → LOKSR (S := S) (Map := Map) false lib N Md.run P f nm ∧
+        (hinted Md.env.cod nm = some true → JNewLSR (S := S) (Map := Map) Md.run nm)) := by
   induction h with
   | @n0 P axe =>
-    have M := ((CallTreeA.n0 axe).kind lib env.cod P).elim (fun h => h.2) (fun h => by cases h)
-    have H : LOKS (S := S) (Map := Map) false lib N env P (slot axe) (Nomm.n0 axe) := by
+    have M := ((CallTreeA.n0 axe).kind lib Md.env.cod P).elim (fun h => h.2) (fun h => by cases h)
+    have H : LOKS (S := S) (Map := Map) false lib N Md.env P (slot axe) (Nomm.n0 axe) := by
       rcases Nat.eq_zero_or_pos axe with rfl | ha
-      · exact lokS_n00 lib env M
-      · exact lokS_n0 lib env ha M
-    have HM := H.toM rfl
+      · exact lokS_n00 lib Md.env M
+      · exact lokS_n0 lib Md.env ha M
+    have HM := H.toR (R := Md.run) fun sup goal region => hrun sup _ goal region rfl
     exact ⟨⟨HM.toF, fun h => by cases h⟩, fun _ => ⟨HM, fun h => by cases h⟩⟩
   | @cons P b1 b2 a1 a2 b p q hp hq ihp ihq =>
-    have Kp := hp.kind
-    have Kq := hq.kind
-    refine ⟨⟨lokS_consFM lib env ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1,
-      fun _ => jNewLSF_consM lib env ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1⟩, fun hb => ?_⟩
+    have Kp := kindW (S := S) (Map := Map) hp.kind
+    have Kq := kindW (S := S) (Map := Map) hq.kind
+    refine ⟨⟨lokS_consFMd lib Md ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1,
+      fun _ => jNewLSF_consMd lib Md ⟨_, _, rfl⟩ Kp Kq ihq.1.2 ihp.1.1 ihq.1.1⟩, fun hb => ?_⟩
     simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at hb
     obtain ⟨Lq, Jq⟩ := ihq.2 hb.1
     rcases hb.2 with h1 | h1
     · obtain ⟨Lp, -⟩ := ihp.2 h1
-      exact ⟨lokS_consSM lib env ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq, fun _ => jNewLS_consM lib env ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq⟩
+      exact ⟨lokS_consSMd lib Md ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq,
+        fun _ => jNewLS_consMd lib Md ⟨_, _, rfl⟩ Kp Kq Jq Lp Lq⟩
     · have hqh := hq.hinted_of h1
-      exact ⟨lokS_consHM lib env ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq,
-        fun _ => jNewLS_consHM lib env ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq⟩
+      exact ⟨lokS_consHMd lib Md ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq,
+        fun _ => jNewLS_consHMd lib Md ⟨_, _, rfl⟩ Kp Kq Jq hqh ihp.1.1 Lq⟩
   | @ind P b1 b2 b c p q hp hq ihp ihq =>
-    have Kp := hp.kind
-    have L := lokS_indirectFM lib env (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
-    have J : JNewLSM (S := S) (Map := Map) env (Nomm.n2 p q Option.none) :=
-      jNewLS_indirectFM lib env (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have Kp := kindW (S := S) (Map := Map) hp.kind
+    have L := lokS_indirectFMd lib Md (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have J : JNewLSR (S := S) (Map := Map) Md.run (Nomm.n2 p q Option.none) :=
+      jNewLS_indirectFMd lib Md (minkC2_indirect lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun _ => ⟨L, fun _ => J⟩⟩
   | @seven P b2 b c p q hp hq ihp ihq =>
     obtain ⟨Lp, Jp⟩ := ihp.2 rfl
-    refine ⟨⟨lokS_sevenFM ihq.1.1 Lp, jNewLSF_sevenM ihq.1.1 Lp ihq.1.2 Jp⟩, fun hb => ?_⟩
+    refine ⟨⟨lokS_sevenFMd ihq.1.1 Lp, jNewLSF_sevenMd ihq.1.1 Lp ihq.1.2 Jp⟩, fun hb => ?_⟩
     obtain ⟨Lq, Jq⟩ := ihq.2 hb
-    exact ⟨lokS_sevenM Lq Lp, jNewLS_sevenM Lq Lp Jq Jp⟩
+    exact ⟨lokS_sevenMd Lq Lp, jNewLS_sevenMd Lq Lp Jq Jp⟩
   | @four P b1 b p hp ihp =>
-    have L := lokS_fourM lib env (minkC4_four lib P b) ihp.1.1
-    have J : JNewLSM (S := S) (Map := Map) env (Nomm.n4 p) := jNewLS_fourM lib env (minkC4_four lib P b) ihp.1.1
+    have L := lokS_fourMd lib Md (minkC4_four lib P b) ihp.1.1
+    have J : JNewLSR (S := S) (Map := Map) Md.run (Nomm.n4 p) := jNewLS_fourMd lib Md (minkC4_four lib P b) ihp.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun h => by cases h⟩
   | @three P b1 b p hp ihp =>
-    have L := lokS_threeM lib env (minkC3_three lib P b) ihp.1.1
-    have J : hinted env.cod (Nomm.n3 p) = some true → JNewLSM (S := S) (Map := Map) env (Nomm.n3 p) :=
-      jNewLS_threeM lib env (minkC3_three lib P b) ihp.1.1 ihp.1.2
-    exact ⟨⟨L.toF, fun hh => JNewLSM.toF (J hh)⟩, fun h => by cases h⟩
+    have L := lokS_threeMd lib Md (minkC3_three lib P b) ihp.1.1
+    exact ⟨⟨L.toF, fun hh => JNewLSR.toF (jNewLS_threeMd lib Md (minkC3_three lib P b) ihp.1.1 ihp.1.2 hh)⟩,
+      fun h => by cases h⟩
   | @five P b1 b2 b c p q hp hq ihp ihq =>
-    have Kp := hp.kind
-    have L := lokS_fiveM lib env (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
-    have J : JNewLSM (S := S) (Map := Map) env (Nomm.n5 p q) :=
-      jNewLS_fiveM (N := N) lib env (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have Kp := kindW (S := S) (Map := Map) hp.kind
+    have L := lokS_fiveMd lib Md (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
+    have J : JNewLSR (S := S) (Map := Map) Md.run (Nomm.n5 p q) :=
+      jNewLS_fiveMd (N := N) lib Md (minkC5_five lib P b c) hp.cell Kp ihp.1.1 ihq.1.1
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun h => by cases h⟩
   | @n1 P k =>
-    have M := ((CallTreeA.n1 k).kind lib env.cod P).elim (fun h => h.2) (fun h => by cases h)
-    have HM := (lokS_n1 (S := S) (Map := Map) (N := N) lib env M).toM rfl
+    have M := ((CallTreeA.n1 k).kind lib Md.env.cod P).elim (fun h => h.2) (fun h => by cases h)
+    have HM := (lokS_n1 (S := S) (Map := Map) (N := N) lib Md.env M).toR (R := Md.run)
+      fun sup goal region => hrun sup _ goal region rfl
     exact ⟨⟨HM.toF, fun h => by cases h⟩, fun _ => ⟨HM, fun h => by cases h⟩⟩
-  | @direct P b1 fb fq p q bl bNed ndT hp hring hned hNf hNt hpure hcod hk hAp ihp =>
-    have L := lokSM_directF (S := S) (Map := Map) lib env hring hned
-      hNf hNt hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
-    have J : JNewLSM (S := S) (Map := Map) env (Nomm.n2 p q (some (bl, Option.none))) :=
-      jNewLSM_direct (S := S) (Map := Map) lib env hring hned
-      hNf hNt hpure ihp.1.1 hk.safe hAp hk.ret hk.mink
+  | @direct P b1 fb fq p q bl bNed hp hring hned hNf hD hpure hcod hk hAp ihp =>
+    obtain ⟨L, J, -⟩ := hdir hring hned hNf hD hpure hk hAp ihp.1.1 (by rw [hp.sixCount]; omega)
     exact ⟨⟨L.toF, fun _ => J.toF⟩, fun _ => ⟨L, fun _ => J⟩⟩
 
-/-- **Every member of `CallTreeD` under `%done` meets `DoneOK`**: the text
-of `callTreeA_done` with the copies for `runLCM env true`; the leaves by
-`runLCM_true`, the direct call at the top (a tail call) by `tailP_doneM`. -/
-theorem callTreeD_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
-    (h : CallTreeD lib env N P x f nm) :
+/-- **Every member of `CallTreeG` under `%done` meets `DoneOK`**, at the
+run of a model as in `lokS_callTreeG`: the text of `callTreeA_done` with the
+constructors over `Md`; the leaves by `hrun`, the direct call at the top (a
+tail call) by `hdir`. -/
+theorem callTreeG_done (lib : Lib) {N : Needs} (Md : LCMod S Map) {Dh : Bell → NeedOrd → Nomm → Nomm → Prop}
+    (hrun : ∀ sup nm goal region, nm.noDirect = true →
+      Md.run sup nm goal region = runLC Md.env sup nm goal region)
+    (hdir : ∀ {P : Noun → Prop} {fb fq : Noun} {p q : Nomm} {bl : Bell} {bNed : NeedOrd},
+      Md.env.ring bl = Option.none → Md.env.need bl = some bNed → N bl false = some bNed → Dh bl bNed p q →
+      Md.env.pure bl = false → QDirect lib P q fq bl →
+      (∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits bl.less y) →
+      LOKSFR (S := S) (Map := Map) lib N Md.run P fb p → sixCount p ≤ 255 →
+      LOKSR (S := S) (Map := Map) false lib N Md.run P (n3 (A 2) fb fq) (Nomm.n2 p q (some (bl, Option.none))) ∧
+        JNewLSR (S := S) (Map := Map) Md.run (Nomm.n2 p q (some (bl, Option.none))) ∧
+        ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+          1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+          Md.run sup (Nomm.n2 p q (some (bl, Option.none))) CGoalL.done region g0 = some (nex, g1) →
+          DoneOK (S := S) (Map := Map) lib N P (n3 (A 2) fb fq) g0 g1 nex)
+    {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm} (h : CallTreeG lib Md.env N Dh P x f nm) :
     ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
     1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
-    runLCM env true sup nm CGoalL.done region g0 = some (nex, g1) → DoneOK (S := S) (Map := Map) lib N P f g0 g1 nex := by
+    Md.run sup nm CGoalL.done region g0 = some (nex, g1) → DoneOK (S := S) (Map := Map) lib N P f g0 g1 nex := by
   induction h with
   | @n0 P axe =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    rw [runLCM_true env rfl] at hr
-    exact callTree_done lib env P (CallTree.n0 axe) b0 d0 hu hcl hcb hr
+    rw [hrun _ _ _ _ rfl] at hr
+    exact callTree_done lib Md.env P (CallTree.n0 axe) b0 d0 hu hcl hcb hr
   | @cons P b1 b2 a1 a2 b p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    have hc := CallTreeD.cons hp hq
-    exact done_of_lokSFM (lokSM_callTreeD lib env hc).1.1 (by rw [hc.sixCount]; omega) (Or.inl ⟨_, _, rfl⟩)
-      b0 d0 hu hcl hcb hr
+    have hc := CallTreeG.cons hp hq
+    exact done_of_lokSFMd (lokS_callTreeG lib Md hrun hdir hc).1.1 (by rw [hc.sixCount]; omega)
+      (Or.inl ⟨_, _, rfl⟩) b0 d0 hu hcl hcb hr
   | @ind P b1 b2 b c p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    have hc := CallTreeD.ind hp hq
-    exact done_of_lokSFM (lokSM_callTreeD lib env hc).1.1 (by rw [hc.sixCount]; omega)
+    have hc := CallTreeG.ind hp hq
+    exact done_of_lokSFMd (lokS_callTreeG lib Md hrun hdir hc).1.1 (by rw [hc.sixCount]; omega)
       (Or.inr (Or.inl ⟨_, _, rfl⟩)) b0 d0 hu hcl hcb hr
   | @seven P b2 b c p q hp hq _ ihq =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    rw [runLCM_n7] at hr
+    rw [runMd_n7] at hr
     obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
     have D := ihq b0 d0 hu hcl hcb h1
     have Rq := D.run
-    have Lp := ((lokSM_callTreeD (S := S) (Map := Map) lib (N := N) env hp).2 rfl).1
+    have Lp := ((lokS_callTreeG lib Md hrun hdir hp).2 rfl).1
     have hj : nx.th.args = [] := by
       rcases Rq.ent with ⟨_, _, _, ha⟩ | e
       · exact ha
@@ -319,25 +368,56 @@ theorem callTreeD_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Pro
       Lp.clean (L := nx.laz) D.clean h2, hec⟩
   | @four P b1 b p hp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact four_doneBM lib (lokSM_callTreeD lib env hp).1.1 (minkC4_four lib P b) (by rw [hp.sixCount]; omega)
-      b0 d0 hu hcl hcb hr
+    exact four_doneBMd lib (lokS_callTreeG lib Md hrun hdir hp).1.1 (minkC4_four lib P b)
+      (by rw [hp.sixCount]; omega) b0 d0 hu hcl hcb hr
   | @three P b1 b p hp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact three_doneBM lib (lokSM_callTreeD lib env hp).1.1 (minkC3_three lib P b) (by rw [hp.sixCount]; omega)
-      b0 d0 hu hcl hcb hr
+    exact three_doneBMd lib (lokS_callTreeG lib Md hrun hdir hp).1.1 (minkC3_three lib P b)
+      (by rw [hp.sixCount]; omega) b0 d0 hu hcl hcb hr
   | @five P b1 b2 b c p q hp hq _ _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact five_doneBM lib (minkC5_five lib P b c) hp.cell hp.kind (lokSM_callTreeD lib env hp).1.1
-      (lokSM_callTreeD lib env hq).1.1 (by rw [(CallTreeD.five hp hq).sixCount]; omega) b0 d0 hu hcl hcb hr
+    exact five_doneBMd lib (minkC5_five lib P b c) hp.cell (kindW hp.kind) (lokS_callTreeG lib Md hrun hdir hp).1.1
+      (lokS_callTreeG lib Md hrun hdir hq).1.1 (by rw [(CallTreeG.five hp hq).sixCount]; omega) b0 d0 hu hcl hcb hr
   | @n1 P k =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    rw [runLCM_true env rfl] at hr
-    exact n1_doneB lib env (((CallTreeA.n1 k).kind lib env.cod P).elim (fun h => h.2) (fun h => by cases h))
+    rw [hrun _ _ _ _ rfl] at hr
+    exact n1_doneB lib Md.env (((CallTreeA.n1 k).kind lib Md.env.cod P).elim (fun h => h.2) (fun h => by cases h))
       b0 d0 hu hcl hcb hr
-  | @direct P b1 fb fq p q bl bNed ndT hp hring hned hNf hNt hpure hcod hk hAp _ =>
+  | @direct P b1 fb fq p q bl bNed hp hring hned hNf hD hpure hcod hk hAp _ =>
     intro sup region g0 g1 nex b0 d0 hu hcl hcb hr
-    exact tailP_doneM lib hring hned hNf hNt (lokSM_callTreeD lib env hp).1.1 (by rw [hp.sixCount]; omega) hk.safe
-      hAp hk.ret hk.mink b0 d0 hu hcl hcb hr
+    exact (hdir hring hned hNf hD hpure hk hAp (lokS_callTreeG lib Md hrun hdir hp).1.1
+      (by rw [hp.sixCount]; omega)).2.2 b0 d0 hu hcl hcb hr
+
+/-- **Every member of `CallTreeD` meets `LOKSFM`** (a hinted one
+`JNewLSFM`), and one of index `true` `LOKSM false` (a hinted one
+`JNewLSM`): `lokS_callTreeG` at `runLCM env true`, the direct call by
+`lokSM_directF`. -/
+theorem lokSM_callTreeD (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
+    (h : CallTreeD lib env N P x f nm) :
+    (LOKSFM (S := S) (Map := Map) lib N env P f nm ∧
+        (hinted env.cod nm = some true → JNewLSFM (S := S) (Map := Map) env nm)) ∧
+      (x = true → LOKSM (S := S) (Map := Map) false lib N env P f nm ∧
+        (hinted env.cod nm = some true → JNewLSM (S := S) (Map := Map) env nm)) :=
+  lokS_callTreeG lib (lcModM env true) (fun sup _ goal region hd => runLCM_true env hd sup goal region)
+    (fun hring hned hNf ⟨_, hNt⟩ hpure hk hAp Sp hc =>
+      ⟨lokSM_directF lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+       jNewLSM_direct lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+       tailP_doneM lib hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
+
+/-- **Every member of `CallTreeD` under `%done` meets `DoneOK`**:
+`callTreeG_done` at `runLCM env true`, the direct call at the top (a tail
+call) by `tailP_doneM`. -/
+theorem callTreeD_done (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {x : Bool} {f : Noun} {nm : Nomm}
+    (h : CallTreeD lib env N P x f nm) :
+    ∀ {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S},
+    1 ≤ g0.bo → g0.drop = false → UpBelow g0 → Clear g0 → CondBelow g0 →
+    runLCM env true sup nm CGoalL.done region g0 = some (nex, g1) →
+      DoneOK (S := S) (Map := Map) lib N P f g0 g1 nex :=
+  callTreeG_done lib (lcModM env true) (fun sup _ goal region hd => runLCM_true env hd sup goal region)
+    (fun hring hned hNf ⟨_, hNt⟩ hpure hk hAp Sp hc =>
+      ⟨lokSM_directF lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+       jNewLSM_direct lib env hring hned hNf hNt hpure Sp hk.safe hAp hk.ret hk.mink,
+       tailP_doneM lib hring hned hNf hNt Sp hc hk.safe hAp hk.ret hk.mink⟩) h
 
 /-- **The contract of `CallTreeD` at the top**: the whole-subject code
 (`finishLUCM`) of every member meets both halves of the contract for its

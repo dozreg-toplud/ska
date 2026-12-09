@@ -1935,6 +1935,108 @@ Hoon), each by an executed count.**
   OPEN; itself false at the two witnesses: needs "every `%mean` clue read whole" and "every dropped computation of one depth";
   no `%mean` at the dumped falls or in the 109 sweep compiles, EXECUTED `Glue/NeedCoverLazeCheck.lean` 1.3 s).  Next blocker:
   `KeysNodup` along the run.  Axioms [propext, Classical.choice, Quot.sound].
+- FOUR GENERATED FAMILIES STATED ONCE OVER THE RUN; THE STRONGER TEXT KEPT, THE WEAKER ITS INSTANCE (track M36, 2026-12-09
+  afternoon, Opus, continues M32; `reports-2026-12-09b/track-M36.md`; 0ee8c20a).  No statement used outside its family
+  changed.  The direct call's run lemmas over a run `R` whose `%2` is `callLM env true` (`hR` by `rfl` at `runLCM env
+  true` and `runLCH env snd true`; new generator `runinst.py` writes the instances).  `CallTreeG lib env N Dh`: the
+  direct constructor's premise a parameter, `CallTreeD`/`CallTreeDN` its abbreviations, their lemmas stated once over
+  `LCMod`.  The bake chain with `TsAny` (`tsAny_holds`), the `_B` chain its instances, `bakeany.py` deleted.  The `%7`
+  texts with any `MinkC7` and `RunOKGBQ.minkAsP` moved up.  `RawInvOutR.lean` (a copy with `DownRk ρ` for `Down`)
+  deleted: the rank texts stand, the `Down` ones are instances at `ρ := id`.  `finishLFX_prep` once.  NOT done, with
+  reasons: ranks 3, 7, 12, 13 of table32 differ by hypotheses no theorem discharges.  `lemmas/` -1,170, `tools/gen`
+  -293; census removable live lines 2,382 -> 1,758.
+- THE STEP CALCULI MEASURED: ONE FORM WITH DIFFERENT CONTENT; `Trip.of_end` PILOTED ON `+forl` (track M38, 2026-12-09
+  afternoon, Opus, continues M35; `reports-2026-12-09b/track-M38.md`; b3ba0642).  No statement changed (246 same).  Census
+  (`Calc.lean` over the compiled environment, `scratch-2026-12-09b/track-m38/`): 79 calculi on a run, 75 state-level by
+  definition (70 relate start, answer and end; 5 two-run simulations); 64 have per-helper lemmas, 1,102 lemmas and
+  15,889 lines over 176 helpers, plus 995 laws (7,208 lines: 531 combinator laws in 3,826 lines that each calculus
+  proves again, 464 atomic-step laws).  By shape: totality `Ret` 3,513, pre/post 4,041, count 4,731, relation or kept
+  clause (48 calculi) 2,253, simulation 1,351.  Skeleton 29% of the per-helper lines, statements 25%, content 46%.
+  Pilot: `Trip.of_end` (one end-state rule for `HT`, `GTrip`, `BTrip`, `BoT`, `Trip`) and `rg_hop`; `ht_forl`,
+  `hr_forl`, `forl_ret`, `kus_forl` read off `forl_spec` (75 -> 51 lines).  Verdict: merge the FORM (every calculus an
+  instance of `Trip`: the 531 combinator laws become `Trip`'s 10) and the 48 relation calculi into the one order; the
+  pre/post, count, totality and simulation content stays.  `lemmas/` -10.
+- THE "EVERY TRACE" COPIES ABSORBED BY ONE BOOLEAN INDEX; FOUR CENSUS FAMILIES AND THE DOC-NAMED COPIES STATED ONCE (track
+  M32, 2026-12-09 afternoon, Opus, continues M29; `reports-2026-12-09b/track-M32.md`; 0574616a).  No statement used
+  outside its family changed.  `AtTr every A t` (`A t`, or `∀ t', A t'`): `RunOKGBQ every`, with `RunOKGB` and `RunOKGBT`
+  its abbreviations; `SemGBT`, `SemGBBT`, the copied structure and `finishTop_genBT` deleted; `runOKGBQ_sevenL`,
+  `unaryGBQ_ok`, `runOKGBQ_of_next` and the `RunOKGBQ` projections give the trace copies as one-line instances.
+  `six_doneQ` takes the bounds of the needs the fork holds: `six_doneGB`, `six_doneGBW`, `sixTopD_six` and the generated
+  `six_doneGBN`, `six_doneGBWM`, `six_doneGBWN` its instances (`CompSixLSR` 492 -> 141).  A stronger copy downstream
+  moved up, the weaker one its instance (`monoTry_goW`, `n5Pre_okK`, `kernGate_okW`, `kern_specW`; `CompKernW.lean`
+  merged into `CompWholeKern.lean`).  NOT done: `RunOKN`/`RunOKNV` (different fields and `sem`; one structure breaks the
+  anonymous constructors in 21 to 28 files), the generated families (need the source stated over the run).  `lemmas/`
+  -3,113; census removable live lines 3,311 -> 2,382.
+- `fs_forkL` FROM THE EXACT SPEC OF `+fork`'S LOOP (track M34, 2026-12-09 afternoon, Opus, continues M30;
+  `reports-2026-12-09b/track-M34.md`; b01a020f).  Changed statements: only the spec's three `_specX` (a last conjunct
+  `Made ...`); `fs_forkL`, `downParV_forkL`, `downParV_forkStack`, `fs_forkSure`, `forkLoop_spec`, `forkL_spec`,
+  `kpa_forkL`, `sr_forkL`, `rfrom_agree`, `downParV_agree` unchanged.  `MadeB B ρ es ks u b`: a block the run made has
+  as parameters a sure need of the input tree at its owner, and every register a jump passes is a returned tree's
+  register at `u` or the jump is the owner's hop; `Made` over `[lo, hi)`; `NodeX` gains `own` and `made`.  `DPV` needs
+  no rank: a path of the end state projects by owners onto a path of `g` (`proj`).  The mutual `fs_forkLoop/Forks/Bonds`
+  and the `+insert-hop` splice chain deleted (1,340 -> 757 lines, spec +151).  What still needs the rank: `RPres`
+  (`reach`, by `rg_forkL`'s rank) and `NoCyc` in `downParV_forkL`/`downParV_forkSureW`.  NOT done: `fk_` (a bound on an
+  abstract `D`) and `CollapseRun`'s `+fork` walks (two runs in lock step) are not per block.  `lemmas/` -626.
+- EXACT SPECS OF `+forl`, `+soft-bond`, `+past-fork`; NO-GO FOR SMALL HELPERS (track M35, 2026-12-09 afternoon, Opus;
+  `reports-2026-12-09b/track-M35.md`; ccc7244f).  No statement changed.  `forl_spec`: `forl r o` at `g` returns
+  `(g.bo + 1, g.bo + 2)` and `forlEnd r o g` (`re` +2, `bo` +3, the join and the two side blocks unless dropping), by
+  `rcases g; cases drop <;> rfl`; `softBond_eq` over the call's entry in the soft map; `pastFork_eq`.  32 effect
+  lemmas rewritten over them (2,124 -> 1,884 lines, spec declarations included).  Verdict (PLAN-DESLOP 4.4): NO-GO
+  for all three (`+forl` 88% of today, `+soft-bond` 98%, `+past-fork` slightly worse).  What did not move: the
+  statements, and the six STEP CALCULI (HT, GTrip, Ret/Up, SCR, BTrip, KUS), each proved step by step over the same
+  steps, which an end-state equation does not shorten.  `+lazy-shut` skipped (its effect is `+kern`'s); `+soft-new`
+  already its own spec.  `lemmas/` -93.
+- `kpa_forkL` FROM THE EXACT SPEC OF `+fork`'S LOOP; THE `QuietSteps` WALKS INSTANCES OF THE WALKS WITH A POST (track M30,
+  2026-12-09 afternoon, Opus, continues M27; `reports-2026-12-09b/track-M30.md`; 1a2717e9).  Changed statements: only
+  the spec's (`FkY` gains `ownE`, the owner of a moved body is an entry; `FkFront` carries `E (ρ o)`; `forkLoop_specX`,
+  `forkForks_specX`, `forkBonds_specX`, `fkSureX`); their other caller `sr_forkL` compiles unchanged; `kpa_forkL`,
+  `forkLoop_spec`, `forkL_spec`, the ten `qs_` walks unchanged.  `qs_goodSteps`: a `QuietSteps` predicate paired with
+  every run's post is a `GoodSteps` instance at `G = True` (no law changed: `QuietSteps.bind` covers every `a`); the
+  `qs_` walks are one-liners, the Quiet section of `ArmWalkNeed` deleted.  `invA_moved` (`KPA.same` for `+fork`):
+  `kpa_forkL` sorts the final blocks by `FkY.old`, `NodeX` and `PutX`; the mutual `kpa_forkLoop/Forks/Bonds`,
+  `KPA.insertHop'`, `KPA.copyTag'` deleted.  NOT done: `forkForks_ret` (629-line closure) needs eight more spec facts
+  (a role map, the island chain, exact tags, ...): about 680 new against 654 old alone; exact tags do not make `rg_`
+  or `fs_` projections (neither reads a tag).  `lemmas/` -124.
+- TWO MORE `CrInv` THEOREMS INSTANCES; A GUARDED SOFT BUNDLE; THE LAST `%6`/`%2` RESTATEMENTS GONE (track M31, 2026-12-09
+  afternoon, Opus, continues M28; `reports-2026-12-09b/track-M31.md`; 6e99efca).  `stmt_global`: 56,965 same, 3 changed
+  (`as_crashNeedS`, `as_sureNoneS`, `as_sureLoopS` gain the guard; used only in their family), 4 moved.  `comp_run_n4C`,
+  `comp_run_n3C` are `linkM_four`/`linkM_three` at `crInv_gInv` (232 -> 27).  `SoftStepsG A Q P` (the ask guarded by
+  `A ned`): `kcsOA_crashNeedS`, `kcsOA_medeLoopS`, `kcsT_sureNoneS`, `kcsT_sureLoopS` instances (whole files -4); the other
+  373 lines of guarded walks need a bind with a post on the step's result (`look`), a guard on the source register
+  (`src`) or a relation of two needs (`pair`).  `comp_run_n2` and the four R restatements removed with 5 audit rows,
+  `res_n6_nlR`'s row added (the audit prints the same facts).  `cr6s_s01` an instance of `cr6_s01_step`.  The five
+  `CrInv` theorems left stay for reasons: `CrCopyOk` is weaker than `CopyH`, `CrRes` stronger than `GRes`, `Cr2Parts`
+  covers fewer goals than `PartM`.  `lemmas/` -285.
+- ONE SPEC OF `+sect` WITH NO PREMISE; TWENTY `+sect` LEMMAS READ OFF IT (track M26, 2026-12-09 midday, Opus, M18's method;
+  `reports-2026-12-09b/track-M26.md`; 92e1f744).  No statement changed (`stmt_cmp`: 21 rewritten theorems `same`).
+  `Ska/SectSpec.lean`: `sectThread_spec` gives `SectThr`, every block exact (the join gets the fresh registers as new
+  parameters in front, the two ends hop with the new arguments in front, no jump target changes; `re` up by `|ths|`; the
+  new parameters' definitions are distinct proxies a branch made whose tag does not name `rid`, and `cond` re-points
+  exactly those; `bo`, `id`, `drop`, `tags` kept; a `chain` clause gives the final state as one equation); `sect_specF`
+  covers `+sect` whole.  Derived: `sectThread_desc`, `downParV_sectThread`, `sect_frame`, `rg_sectThread`, `sectS_rel`,
+  `ks_sectThread` and 14 more, 1,720 -> 604 lines, 33 helpers deleted.  NOT derived: `k6s_sect` (needs the put blocks
+  exactly), `rg_sect` (the `RG` chain through emits and tags), the totality lemmas (a spec starts from a run that
+  returned).  CU9's fact ("no entry of `laz0` reaches `barg` before `+sect`") is NOT given: it is about the state the
+  branch runs leave; the spec carries "not reached" across `+sect` (no jump target changes).  `lemmas/` -486.
+- THE SECOND `+run` INDUCTION OVER `CrInv` IS AN INSTANCE; `comp_run_n2` TAKES THE `linkT_ind` FORM (track M28,
+  2026-12-09 midday, Opus, continues M23; `reports-2026-12-09b/track-M28.md`; c300dcb6 on 620332c4 = 740bec44 + aadf98cb).
+  ONE statement changed, by the coordinator's decision: `comp_run_n2` (read by nothing outside `Compiler/CompRun*`) is
+  now `comp_run_n2L`'s statement, an alias; `comp_run_all_c` (a 69-line second proof of the whole `+run` induction over
+  `CrInv`) is `comp_run_all_l` at `crInv_gInv`, 15 lines, and `cr2_model` went.  `kcsW_walkLazyS/Forks/Bonds` were a
+  second copy of `kcsN_walkLazyS` and went; the `kcsOA_*` walks did NOT become `SoftSteps` instances (`ask` is
+  unconditional, the OA fact holds only at a clean need).  `cr6f_s03` an instance of `cr6_f03_step`, `runt.py`'s
+  `cr6s_s01T`/`cr6f_s03T` from the step generics' proofs; `kerf_inv` reads `kerfT_res`; the seven printed `%6`
+  restatements and their 7 `Audit.lean` rows went (`runr.py` writes the four R ones `AuditRunDirect` prints as text).
+  `stmt_global.py`: 56,972 same, 1 changed, 7 moved.  `lemmas/` -261, `tools/gen` +80.
+- THE THREE CONS RUNS ARE ONE TEXT; THE KEPT DYNAMIC TAGS ONE THEOREM; THE REG VERSIONS INSTANCES (track M29, 2026-12-09
+  midday, Opus, continues M24; `reports-2026-12-09b/track-M29.md`; 483698f4).  No statement used outside its family
+  changed; no field, switch, family or premise added.  `lokS_cons_runMd` covers the three cons runs (each part the
+  strict fact or the flag-free fact), `lokS_cons_runFMd`/`HMd` deleted (3,162 -> 2,234).  `surGBT_n11dKeptB` covers both
+  kinds of kept dynamic tag; `surGBT_n11dKept`, `surGBT_n11dQuiet` and `regGBT_n11dKept` are instances; `hintsur.py` 317
+  -> 266 (1,993 -> 1,512).  `regGBT_four`/`three`, `collapseL_lazyReg` through `SurGBT.toReg`, `CompHintSurOps.lean`
+  deleted (1,940 -> 1,814); three copies of `doneG_of_next` its instances.  NOT done: M20's ring `%2` premise is false
+  (`callLMR`'s bell-free case is `callL`: `LCMod` needs no new field), and one parametrized run definition would break
+  375 unfold sites (134 in `Compiler/CompRun*`).  `lemmas/` -1,567; census removable live lines 4,886 -> 3,311.
 - THE NEED WALKS WITH A POST ON THE RETURNED LIST, PROVED ONCE; NO OUTPUT BUNDLE FOR `+fork` (track M27, 2026-12-09
   midday, Opus, continues M12 and M21; `reports-2026-12-09b/track-M27.md`; 8c3874a6).  No statement changed
   (`stmt_cmp.py`: 20 kept statements `same`).  A new bundle `GoodSteps P G` (`Ska/ArmWalkPost.lean`): the laws of

@@ -1,6 +1,7 @@
 import lemmas.Ska.DownParV
 import lemmas.Ska.TotInvGen
 import lemmas.Ska.CompForkNeed
+import lemmas.Ska.ForlSpec
 
 /-!
 # `DPV` through the steps of the run that make parameters or pass registers (track C2)
@@ -69,14 +70,13 @@ theorem downParV_qm {α : Type} {m : CM Map α} {g g' : Comp.Gen Map} {x : α} {
     (hv : ∀ z, ∀ r ∈ V' z, r ∈ V z) : DownParV g'.blocks V' :=
   downParV_quiet hd (hm.q g x g' h) hl hv
 
-/-- The blocks after `+forl`. -/
+/-- The blocks after `+forl` (`forl_spec`). -/
 theorem forl_apply (r o : Nat) (g : Comp.Gen Map) : (forl r o : CM Map (Nat × Nat)) g =
     some ((g.bo + 1, g.bo + 2), { g with re := g.re + 2, bo := g.bo + 3, blocks := (if g.drop then g.blocks else
       HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo ⟨[r], [], Termin.hop (jmp0 o)⟩) (g.bo + 1)
         ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩) (g.bo + 2)
-        ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩) }) := by
-  rcases g with ⟨re, bo, id, drop, blocks, tags, cond⟩
-  cases drop <;> rfl
+        ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩) }) :=
+  forl_spec r o g
 
 /-- **A step that only puts blocks at fresh labels keeps `DPV`** when the jumps of the new blocks
 are safe: every old label and jump target is below `B`, and below `B` the blocks are the old ones. -/
@@ -95,47 +95,23 @@ registers. -/
 theorem downParV_forl {g g' : Comp.Gen Map} {V : Nat → List Nat} {r o : Nat} {x : Nat × Nat}
     (hd : DownParV g.blocks V) (hl : LabLt g) (hj : JmpLt g) (hp : ParLt g) (hv : ∀ z, ∀ p ∈ V z, p < g.re)
     (hr : r < g.re) (ho : o < g.bo) (h : forl r o g = some (x, g')) : DownParV g'.blocks V := by
-  rw [forl_apply] at h
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj h)
-  dsimp only
+  obtain ⟨-, rfl⟩ := forl_eq h
   cases hdr : g.drop
-  case true => exact hd
+  case true => rw [forlEnd_blocks_drop hdr]; exact hd
   case false =>
-  simp only [Bool.false_eq_true, if_false]
-  have hget : ∀ x, x < g.bo → HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo
-      (⟨[r], [], Termin.hop (jmp0 o)⟩ : Blob)) (g.bo + 1)
-      (⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩ : Blob)) (g.bo + 2)
-      (⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩ : Blob)) x = HoonMap.get g.blocks x := by
-    intro x hx
-    rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
-  have hn : ∀ y b j, HoonMap.get g.blocks y = some b → j ∈ getJmps b.fin → SameAt j.there g.blocks _ :=
-    fun y b j hb hj' => sameAt_of_get (hget _ (hj y b j hb hj'))
-  have hb0 : HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo
-      (⟨[r], [], Termin.hop (jmp0 o)⟩ : Blob)) (g.bo + 1)
-      (⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩ : Blob)) (g.bo + 2)
-      (⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩ : Blob)) g.bo =
-      some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
-    rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, if_neg (by omega), if_neg (by omega), if_pos rfl]
-  have hlt := lt_of_hop (R := g.re) hn hp hv hb0 (by simpa using hr) (sameAt_of_get (hget o ho))
+  rw [forlEnd_blocks hdr]
+  have hget : ∀ x, x < g.bo → HoonMap.get (forlBlocks r o g) x = HoonMap.get g.blocks x := fun x hx => forlBlocks_lt hx
+  have hlt := lt_of_hop (R := g.re) (fun y b j hb hj' => sameAt_of_get (hget _ (hj y b j hb hj'))) hp hv
+    (forlBlocks_join r o g) (by simpa using hr) (sameAt_of_get (hget o ho))
   refine downParV_fresh hd hl hj hget fun y b' j hb' hy hj' => ?_
-  rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put] at hb'
-  split at hb'
-  · cases hb'
-    simp only [getJmps, List.mem_singleton] at hj'; subst hj'
-    exact safeV_fresh (R := g.re) (fun r' hr' => by simp at hr'; omega) hlt
-  split at hb'
-  · cases hb'
-    simp only [getJmps, List.mem_singleton] at hj'; subst hj'
-    exact safeV_fresh (R := g.re) (fun r' hr' => by simp at hr'; omega) hlt
-  split at hb'
-  · cases hb'
-    simp only [getJmps, List.mem_singleton] at hj'; subst hj'
+  rcases forlBlocks_cases hb' with ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, rfl⟩ | ⟨-, -, -, hb⟩
+  · simp only [forlJoin, getJmps, List.mem_singleton] at hj'; subst hj'
     exact safeV_nil fun r' hr' => by simp [jmp0] at hr'
-  · exact absurd (hl y b' hb') (by omega)
-
-#check @downParV_qm
-#check @downParV_fresh
-#check @downParV_forl
+  · simp only [forlSide, getJmps, List.mem_singleton] at hj'; subst hj'
+    exact safeV_fresh (R := g.re) (fun r' hr' => by simp at hr'; omega) hlt
+  · simp only [forlSide, getJmps, List.mem_singleton] at hj'; subst hj'
+    exact safeV_fresh (R := g.re) (fun r' hr' => by simp at hr'; omega) hlt
+  · exact absurd (hl y b' hb) (by omega)
 
 /-- **`+fork-need` keeps `DPV`**: at two labels `o0`, `o1` that hold no block and no jump targets,
 blocks that pass fresh registers (of the two new needs) into a new join whose parameters are the

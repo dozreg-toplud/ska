@@ -1,6 +1,7 @@
 import lemmas.Compiler.CompShapeColRet
 import lemmas.Compiler.CompBakeGate
 import lemmas.Ska.BakeNeedRun
+import lemmas.Compiler.CompStraightRunIn
 
 /-!
 # The top on `SixOk` with the real bake
@@ -11,18 +12,22 @@ The chain of `CompSccSixSc.lean` (`cu_gate_scc_one_six_q_L`) without
 the `%imm` ops of `imm.bak` and `+to-straight` of the residual `ned.bak`
 (README Gaps 9, plan (a), (b), (d)).
 
+Each step of the chain is stated twice.  `X_any` takes `TsAny`
+(`+to-straight` on every input need, `tsAny_holds` in
+`CompStraightRunIn.lean`) and nothing on the residual of the bake; `X`, its
+instance at `tsAny_holds`, keeps the statement of track N (`TsOn Q` and the
+residual a run, `hrun` or `BakeRunO`, neither read).
+
 1. `fin_turn_imm`: the `+turn` of `|=([r v] [%imm v r])` over `imm.bak`;
-   `fin_gate_ts_B`, `fin_gate_finishLF_six_B`: the gate `finish` on the
-   tuple with `ned.bak` and `imm.bak` returns `finTail` with the bake
-   `fun n => bakeNeed n know`, given that the residual's registers are a run
-   (what `TsOn` needs; the map path of `+to-straight` with `run` false is not
-   linked);
+   `fin_gate_ts_B_any`, `fin_gate_finishLF_six_B_any`: the gate `finish` on
+   the tuple with `ned.bak` and `imm.bak` returns `finTail` with the bake
+   `fun n => bakeNeed n know`;
 2. `mem_final_B`: the final pass of `member` with any `bak` (`hbn`) and
    `need-new` the `+need-to-ordered` of `ned.bak`; `mem_to_finish_six_B`,
-   `mem_gate_six_B` (the product's `chg` reads `needToOrd` of the residual);
-3. `BakeRunO` (the one hypothesis in place of `NoBakeOneO`: the residual of
-   every final pass is a run), `csi_gate_scc_one_m_six_B`,
-   `csi_gate_scc_one_f_six_B`, **`cu_gate_scc_one_six_q_B`** (any `ordOf`
+   `mem_gate_six_B_any` (the product's `chg` reads `needToOrd` of the residual);
+3. `BakeRunO` (the hypothesis of track N in place of `NoBakeOneO`: the residual of
+   every final pass is a run), `csi_gate_scc_one_m_six_B_any`,
+   `csi_gate_scc_one_f_six_B_any`, **`cu_gate_scc_one_six_q_B_any`** (any `ordOf`
    that `+shape-collapse` returns);
 4. **`cu_gate_scc_one_six_bake`**: with `ordOf := scOrd fuel · cape` and
    `FixRet`, the n-ary entry is `finishLFB env nm (scOrd fuel p.1 cape)
@@ -87,13 +92,16 @@ theorem fin_turn_imm (bc : Noun) (imm : List (Nat × Noun)) :
 
 /-! ## The gate `finish` with the real bake -/
 
-theorem fin_gate_ts_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
+/-- `TsAny` gives `TsOn Q` for every `Q`. -/
+theorem tsOn_of_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (h : TsAny) : TsOn Q :=
+  fun ctx h7 g x o ned _ _ => h ctx h7 g x o ned
+
+theorem fin_gate_ts_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) {ctx : Noun}
     (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
     (less : Cape) (hcomp : slot? 6 REST = some (C comp.door (C G0 ctx))) (hdone : slot? 14 REST = some (A 0))
     (hless : slot? 496 REST = some less.toNoun) (hl2 : slot? 0x3ffffff REST = some layer2)
     (g : Gen (TreapMap mugF)) (x : GenRest) (hs0 : x.soft = A 0) (hQ : Q g.cond)
     (nedF : Need) (know : Sock)
-    (hrun : isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true)
     (o : Nat) (laz : Lazy CSet) :
     nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
         (immNoun (bakeNeed nedF know).2) o SUR (genNoun g x) REST))) finBody
@@ -106,9 +114,9 @@ theorem fin_gate_ts_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn 
   have htsat := comp_ts_at
   unfold finTail
   dsimp only
-  generalize bakeNeed nedF know = bak at hrun ⊢
+  generalize bakeNeed nedF know = bak
   obtain ⟨nedB, imm⟩ := bak
-  simp only at hrun ⊢
+  try simp only
   cases e1 : coerceLazyL nedF less o laz g with
   | none =>
     rw [e1] at hcz
@@ -137,7 +145,7 @@ theorem fin_gate_ts_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn 
       obtain ⟨u2, g4⟩ := r2
       rw [e2] at hao
       have kc4 := (KC.addOps' o (imm.map fun (r, v) => Pole.imm v r)).keep g3 u2 g4 e2
-      have hts := hT ctx h7 g4 x o nedB (by rw [kc4, kc3]; exact hQ) hrun
+      have hts := hT ctx h7 g4 x o nedB
       simp only [compCore, Option.map_some, tsSampleN] at hcz hsd hao hts
       conv => { lhs; arg 2; unfold finBody }
       simp only [finCtx, Option.bind_some]
@@ -147,6 +155,41 @@ theorem fin_gate_ts_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn 
         turn.arm_at, turn_arm, fin_turn_imm, hao, htsat, comp_ts_arm, hts, e2]
       all_goals exact hts
 
+/-- (`fin_gate_ts_B_any` at `tsAny_holds`: `hT` and `hrun` not read.) -/
+theorem fin_gate_ts_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
+    (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
+    (less : Cape) (hcomp : slot? 6 REST = some (C comp.door (C G0 ctx))) (hdone : slot? 14 REST = some (A 0))
+    (hless : slot? 496 REST = some less.toNoun) (hl2 : slot? 0x3ffffff REST = some layer2)
+    (g : Gen (TreapMap mugF)) (x : GenRest) (hs0 : x.soft = A 0) (hQ : Q g.cond)
+    (nedF : Need) (know : Sock)
+    (hrun : isRun (flattenNeed (bakeNeed nedF know).1) ((flattenNeed (bakeNeed nedF know).1).headD 0) 0 = true)
+    (o : Nat) (laz : Lazy CSet) :
+    nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
+        (immNoun (bakeNeed nedF know).2) o SUR (genNoun g x) REST))) finBody
+      = (finTail nedF less o laz (fun n => bakeNeed n know) g).map Straight.toNoun :=
+  fin_gate_ts_B_any Q tsAny_holds h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g x hs0 hQ nedF know o laz
+
+theorem fin_gate_finishLF_six_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) {ctx : Noun}
+    (env : CallEnv) (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
+    (less : Cape) (hcomp : slot? 6 REST = some (C comp.door (C G0 ctx))) (hdone : slot? 14 REST = some (A 0))
+    (hless : slot? 496 REST = some less.toNoun) (hl2 : slot? 0x3ffffff REST = some layer2)
+    (x : GenRest) (hs0 : x.soft = A 0)
+    (nm : Nomm) (ord : NeedOrd) (nex : NextL CSet) (g1 g2 : Gen (TreapMap mugF)) (nedF : Need) (know : Sock)
+    (hrunL : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
+    (hargs : nex.th.args = [])
+    (hQ : Q g1.cond)
+    (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2)) :
+    nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN nex.laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
+        (immNoun (bakeNeed nedF know).2) nex.th.there SUR (genNoun g2 x) REST))) finBody
+      = (finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord less (fun n => bakeNeed n know)).map
+          Straight.toNoun := by
+  have kc2 := (kc_needOrdAllocRegs (Map := TreapMap mugF) ord).keep g1 nedF g2 hnoar
+  rw [finishLFC_tail, hrunL]
+  simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
+  exact fin_gate_ts_B_any Q hT h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g2 x hs0
+    (by rw [kc2]; exact hQ) nedF know nex.th.there nex.laz
+
+/-- (`fin_gate_finishLF_six_B_any` at `tsAny_holds`: `hT` and `hrun` not read.) -/
 theorem fin_gate_finishLF_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) {ctx : Noun}
     (env : CallEnv) (h7 : slot? 7 ctx = some compK) (c2 c6 c14 NEWN SUR REST G0 : Noun)
     (less : Cape) (hcomp : slot? 6 REST = some (C comp.door (C G0 ctx))) (hdone : slot? 14 REST = some (A 0))
@@ -161,12 +204,9 @@ theorem fin_gate_finishLF_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (
     nock (C finBody (C (A 0) (finCtx c2 c6 c14 NEWN nex.laz.toNoun nedF.toNoun (bakeNeed nedF know).1.toNoun
         (immNoun (bakeNeed nedF know).2) nex.th.there SUR (genNoun g2 x) REST))) finBody
       = (finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord less (fun n => bakeNeed n know)).map
-          Straight.toNoun := by
-  have kc2 := (kc_needOrdAllocRegs (Map := TreapMap mugF) ord).keep g1 nedF g2 hnoar
-  rw [finishLFC_tail, hrunL]
-  simp only [Option.bind_some, hargs, ne_eq, not_true_eq_false, if_false, hnoar]
-  exact fin_gate_ts_B Q hT h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 g2 x hs0
-    (by rw [kc2]; exact hQ) nedF know hrun nex.th.there nex.laz
+          Straight.toNoun :=
+  fin_gate_finishLF_six_B_any Q tsAny_holds env h7 c2 c6 c14 NEWN SUR REST G0 less hcomp hdone hless hl2 x hs0 nm ord
+    nex g1 g2 nedF know hrunL hargs hQ hnoar
 
 /-! ## `member` with the real bake -/
 
@@ -259,6 +299,47 @@ theorem mem_to_finish_six_B (cape : Cape) (DATA FOL : Noun) (keep : Bool)
   rw [hlz]
   rfl
 
+theorem mem_gate_six_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) (cape : Cape) (DATA FOL : Noun)
+    (keep : Bool) (CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 : Noun)
+    (nm : Nomm) (C1 C2 C3 C4 SURE : Noun)
+    (hinl : nock (C inlBody (C (C (C (C cape.toNoun DATA) FOL) (C (C CODE LSR) (C JH CACHE))) compK)) inlBody
+      = some (C nm.toNoun (cacheN C1 C2 C3 C4 SURE)))
+    (env : CallEnv) (hn : SixOk nm = true) (ha : Bake.NoAx0 nm)
+    (nex : NextL CSet) (g1 : Gen (TreapMap mugF))
+    (hrunL : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) = some (nex, g1))
+    (hQ : Q g1.cond)
+    (ord : NeedOrd) (hsc : nock (C scBody (C (C nex.laz.toNoun cape.toNoun) compK)) scBody = some ord.toNoun)
+    (hargs : nex.th.args = []) (nedF : Need) (g2 : Gen (TreapMap mugF))
+    (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
+    (sur : NeedOrd) (hsur : sureOf (needToOrd nex.laz.sure.ned) nex.laz.sure.lok cape = some sur)
+    (WAS SURE' : Noun) (hwas : getF mugF (C (C cape.toNoun DATA) FOL) SURE = some WAS)
+    (hw : WAS = A 0 ∨ ∃ u, WAS = C (A 0) u)
+    (hput : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN keep WAS sur.toNoun) SURE = some SURE') :
+    nock (C memBody (C (memSam (C (C cape.toNoun DATA) FOL) (A 0x656e6f64) (loob keep) (A 0) (A 0) CACHE)
+        (memCtx DN KIDS ML0 CB SCC (C CODE LSR) JH CACHE0))) memBody
+      = (finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord cape
+          (fun n => bakeNeed n (Sock.mk cape DATA))).map fun st =>
+          C (memChgN (memMovedN keep WAS sur.toNoun) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun)
+            (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) (cacheN C1 C2 C3 C4 SURE')) := by
+  rw [mem_to_finish_six_B cape DATA FOL keep (A 0) (A 0) CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm C1 C2 C3 C4 SURE
+    hinl env hn ha nex g1 hrunL ord hsc hargs nedF g2 hnoar sur hsur WAS SURE' hwas hw hput]
+  have hmv : memMovedN keep WAS sur.toNoun = A 0 ∨ memMovedN keep WAS sur.toNoun = A 1 := by
+    unfold memMovedN; split <;> simp
+  have hnn : ∃ p q, (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun = C p q := nord_cell _
+  unfold memFCB
+  rw [mem_prod_new (hmv := hmv) (hnn := hnn)]
+  obtain ⟨hs6, hs14, hs496, hl2⟩ := mem_rest_slots nm.toNoun SCC (C CODE LSR) JH (A 0) (A 0) cape.toNoun DATA FOL
+    (loob keep) (cacheN C1 C2 C3 C4 SURE') DN KIDS ML0 CB CACHE0
+  have hf := fin_gate_finishLF_six_B_any Q hT env
+    (rfl : slot? 7 (memDCtx SCC (C CODE LSR) JH (A 0) (A 0) (C (C cape.toNoun DATA) FOL)) = some compK)
+    (memMovedN keep WAS sur.toNoun) (memSurKN keep WAS sur.toNoun) WAS
+    (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
+    sur.toNoun _ cuBunt cape hs6 hs14 hs496 hl2 (cuRest (cacheN C1 C2 C3 C4 SURE)) rfl nm ord nex g1 g2
+    nedF (Sock.mk cape DATA) hrunL hargs hQ hnoar
+  rw [hf, Option.map_map]
+  rfl
+
+/-- (`mem_gate_six_B_any` at `tsAny_holds`: `hT` and `hrun` not read.) -/
 theorem mem_gate_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) (cape : Cape) (DATA FOL : Noun)
     (keep : Bool) (CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 : Noun)
     (nm : Nomm) (C1 C2 C3 C4 SURE : Noun)
@@ -282,24 +363,9 @@ theorem mem_gate_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn
       = (finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord cape
           (fun n => bakeNeed n (Sock.mk cape DATA))).map fun st =>
           C (memChgN (memMovedN keep WAS sur.toNoun) (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun)
-            (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) (cacheN C1 C2 C3 C4 SURE')) := by
-  rw [mem_to_finish_six_B cape DATA FOL keep (A 0) (A 0) CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm C1 C2 C3 C4 SURE
-    hinl env hn ha nex g1 hrunL ord hsc hargs nedF g2 hnoar sur hsur WAS SURE' hwas hw hput]
-  have hmv : memMovedN keep WAS sur.toNoun = A 0 ∨ memMovedN keep WAS sur.toNoun = A 1 := by
-    unfold memMovedN; split <;> simp
-  have hnn : ∃ p q, (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun = C p q := nord_cell _
-  unfold memFCB
-  rw [mem_prod_new (hmv := hmv) (hnn := hnn)]
-  obtain ⟨hs6, hs14, hs496, hl2⟩ := mem_rest_slots nm.toNoun SCC (C CODE LSR) JH (A 0) (A 0) cape.toNoun DATA FOL
-    (loob keep) (cacheN C1 C2 C3 C4 SURE') DN KIDS ML0 CB CACHE0
-  have hf := fin_gate_finishLF_six_B Q hT env
-    (rfl : slot? 7 (memDCtx SCC (C CODE LSR) JH (A 0) (A 0) (C (C cape.toNoun DATA) FOL)) = some compK)
-    (memMovedN keep WAS sur.toNoun) (memSurKN keep WAS sur.toNoun) WAS
-    (needToOrd (bakeNeed nedF (Sock.mk cape DATA)).1).toNoun
-    sur.toNoun _ cuBunt cape hs6 hs14 hs496 hl2 (cuRest (cacheN C1 C2 C3 C4 SURE)) rfl nm ord nex g1 g2
-    nedF (Sock.mk cape DATA) hrunL hargs hQ hnoar hrun
-  rw [hf, Option.map_map]
-  rfl
+            (C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) (cacheN C1 C2 C3 C4 SURE')) :=
+  mem_gate_six_B_any Q tsAny_holds cape DATA FOL keep CACHE DN KIDS ML0 CB SCC CODE LSR JH CACHE0 nm C1 C2 C3 C4 SURE
+    hinl env hn ha nex g1 hrunL hQ ord hsc hargs nedF g2 hnoar sur hsur WAS SURE' hwas hw hput
 
 /-! ## The SCC of one bell -/
 
@@ -330,7 +396,7 @@ theorem bakeRunO_no (env : CallEnv) (nm : Nomm) (ordOf : NextL CSet → NeedOrd)
   bakeRunO_of_infix env nm ordOf Cape.no DATA fun _ _ nedF _ _ _ => by
     rw [bakeNeed, (bakeGo_no nedF DATA []).1]; exact List.infix_refl _
 
-theorem csi_gate_scc_one_m_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) (cape : Cape)
+theorem csi_gate_scc_one_m_six_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) (cape : Cape)
     (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
@@ -342,8 +408,6 @@ theorem csi_gate_scc_one_m_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
     (ord : NeedOrd) (hsc : nock (C scBody (C (C nex.laz.toNoun cape.toNoun) compK)) scBody = some ord.toNoun)
     (nedF : Need) (g2 : Gen (TreapMap mugF))
     (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
-    (hrun : isRun (flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1)
-      ((flattenNeed (bakeNeed nedF (Sock.mk cape DATA)).1).headD 0) 0 = true)
     (SURE' : Noun) (hput : putF mugF (C (C cape.toNoun DATA) FOL) (sccSur nex cape).toNoun SURE = some SURE') :
     nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) csiBody
@@ -359,10 +423,10 @@ theorem csi_gate_scc_one_m_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
   obtain ⟨WAS, hwas, hw⟩ := getF_of_putF _ _ SURE hput
   have hput' : putF mugF (C (C cape.toNoun DATA) FOL) (memSurKN false WAS (sccSur nex cape).toNoun) SURE
       = some SURE' := by simpa [memSurKN] using hput
-  have hm := mem_gate_six_B Q hT cape DATA FOL false (C NARY (C MONO (C SCCS (C INL SURE)))) (A 0)
+  have hm := mem_gate_six_B_any Q hT cape DATA FOL false (C NARY (C MONO (C SCCS (C INL SURE)))) (A 0)
     (kidsOne (C (C cape.toNoun DATA) FOL)) (A 0) csiBody (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
     (C NARY (C MONO (C SCCS (C INL SURE)))) nm NARY MONO SCCS INL' SURE hi env hn ha nex g1 hrunL hQ
-    ord hsc hargs nedF g2 hnoar hrun (sccSur nex cape) hsur WAS SURE' hwas hw hput'
+    ord hsc hargs nedF g2 hnoar (sccSur nex cape) hsur WAS SURE' hwas hw hput'
   cases e : finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord cape (fun n => bakeNeed n (Sock.mk cape DATA)) with
   | none =>
     rw [e, Option.map_none] at hm
@@ -375,7 +439,8 @@ theorem csi_gate_scc_one_m_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
     rw [csi_final_one (hm := hm) (huni := hu)]
     simp [hp, cacheN]
 
-theorem csi_gate_scc_one_f_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) (cape : Cape)
+
+theorem csi_gate_scc_one_f_six_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) (cape : Cape)
     (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
     (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
     (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
@@ -383,8 +448,7 @@ theorem csi_gate_scc_one_f_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
     (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm)
     (ordOf : NextL CSet → NeedOrd) (hsc : ScAt env nm ordOf cape)
     (hQ : ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
-      = some (nex, g1) → Q g1.cond)
-    (hbake : BakeRunO env nm ordOf cape DATA) :
+      = some (nex, g1) → Q g1.cond) :
     nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH
         (cacheN NARY MONO SCCS INL SURE)) compK)) csiBody
       = (runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))).bind fun p =>
@@ -422,9 +486,8 @@ theorem csi_gate_scc_one_f_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
       | some q =>
         obtain ⟨nedF, g2⟩ := q
         obtain ⟨SURE', hp, -, -⟩ := putF_spec mugF SURE (C (C cape.toNoun DATA) FOL) (sccSur nex cape).toNoun hsmap
-        rw [csi_gate_scc_one_m_six_B Q hT cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hcalls
-          nm INL' hinl env hn hax nex g1 hr (hQ nex g1 hr) ha (ordOf nex) (hsc nex g1 hr) nedF g2 hno
-          (hbake nex g1 nedF g2 hr hno) SURE' hp]
+        rw [csi_gate_scc_one_m_six_B_any Q hT cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap
+          hcalls nm INL' hinl env hn hax nex g1 hr (hQ nex g1 hr) ha (ordOf nex) (hsc nex g1 hr) nedF g2 hno SURE' hp]
         cases finishLFC (S := CSet) (Map := TreapMap mugF) env nm (ordOf nex) cape
             (fun n => bakeNeed n (Sock.mk cape DATA)) with
         | none => rfl
@@ -437,7 +500,75 @@ theorem csi_gate_scc_one_f_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) 
       rw [hf, hcrash (Or.inr ⟨nex, g1, hr, Or.inl ha⟩)]
       rfl
 
+/-- (`csi_gate_scc_one_f_six_B_any` at `tsAny_holds`: `hT` and `hbake` not read.) -/
+theorem csi_gate_scc_one_f_six_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsOn Q) (cape : Cape)
+    (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
+    (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
+    (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
+    (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
+    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm)
+    (ordOf : NextL CSet → NeedOrd) (hsc : ScAt env nm ordOf cape)
+    (hQ : ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
+      = some (nex, g1) → Q g1.cond)
+    (hbake : BakeRunO env nm ordOf cape DATA) :
+    nock (C csiBody (C (csiSam (setOne (C (C cape.toNoun DATA) FOL)) (C CODE (C JETS CALLS)) JH
+        (cacheN NARY MONO SCCS INL SURE)) compK)) csiBody
+      = (runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))).bind fun p =>
+          (finishLFC (S := CSet) (Map := TreapMap mugF) env nm (ordOf p.1) cape
+            (fun n => bakeNeed n (Sock.mk cape DATA))).bind fun st =>
+            (putF mugF (C (C cape.toNoun DATA) FOL) st.toNoun NARY).bind fun NARYU =>
+              (putF mugF (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun SURE).map fun SURE' =>
+                C (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))) (cacheN NARYU MONO SCCS INL' SURE') :=
+  csi_gate_scc_one_f_six_B_any Q tsAny_holds cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap
+    hsmap hcalls nm INL' hinl env hn hax ordOf hsc hQ
+
 /-! ## The tops -/
+
+theorem cu_gate_scc_one_six_q_B_any (Q : TreapMap mugF (Nat × List Nat) → Prop) (hT : TsAny) (cape : Cape)
+    (DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE : Noun)
+    (hnary : getF mugF (C (C cape.toNoun DATA) FOL) NARY = some (A 0)) (hnmap : IsMap mugF NARY)
+    (hsmap : IsMap mugF SURE) (hcalls : NoSelfCall (C (C cape.toNoun DATA) FOL) CALLS)
+    (nm : Nomm) (INL' : Noun) (hinl : InlOK (C (C cape.toNoun DATA) FOL) CODE INL nm INL')
+    (env : CallEnv) (hn : SixOk nm = true) (hax : Bake.NoAx0 nm)
+    (ordOf : NextL CSet → NeedOrd) (hsc : ScAt env nm ordOf cape)
+    (hQ1 : ∀ nex g1, runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
+      = some (nex, g1) → Q g1.cond)
+    (FUNC V : Noun) (n : Nomm) (hn' : SixOk n = true) (hax' : Bake.NoAx0 n)
+    (hQ2 : ∀ nex g1 q g2, runLC env Option.none n (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))
+      = some (nex, g1) → kerf nex g1 = some (q, g2) → Q g2.cond)
+    (hgot : getF mugF FUNC CODE = some (C (A 0) V)) (hv : slot? 2 V = some n.toNoun) :
+    nock (C cuGB (C (cuSam FUNC (setOne (C (C cape.toNoun DATA) FOL)) CODE (C JETS CALLS) JH
+        (cacheN NARY MONO SCCS INL SURE)) compK)) cuGB
+      = (runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF))).bind fun p =>
+          (finishLFB (S := CSet) (Map := TreapMap mugF) env nm (ordOf p.1) (Sock.mk cape DATA)).bind fun st =>
+            (putF mugF (C (C cape.toNoun DATA) FOL) st.toNoun NARY).bind fun NARYU =>
+              (putF mugF (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun SURE).bind fun SURE' =>
+                (finishLUC (S := CSet) (Map := TreapMap mugF) env n).map fun st' =>
+                  C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
+                    (cacheN NARYU MONO SCCS INL' SURE') := by
+  have hcsi := csi_gate_scc_one_f_six_B_any Q hT cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap
+    hsmap hcalls nm INL' hinl env hn hax ordOf hsc hQ1
+  rw [← cu_csi_eq FUNC] at hcsi
+  simp only [finishLFB, sockCape]
+  cases hr : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) with
+  | none =>
+    rw [hr] at hcsi
+    exact cu_gate_none _ hcsi
+  | some p =>
+    obtain ⟨nex, g1⟩ := p
+    rw [hr] at hcsi
+    simp only [Option.bind_some] at hcsi ⊢
+    cases e : finishLFC (S := CSet) (Map := TreapMap mugF) env nm (ordOf nex) cape
+        (fun n => bakeNeed n (Sock.mk cape DATA)) with
+    | none =>
+      rw [e] at hcsi
+      exact cu_gate_none _ hcsi
+    | some st =>
+      obtain ⟨NARYU, hq, -, -⟩ := putF_spec mugF NARY (C (C cape.toNoun DATA) FOL) st.toNoun hnmap
+      obtain ⟨SURE', hp, -, -⟩ := putF_spec mugF SURE (C (C cape.toNoun DATA) FOL) (sccSur nex cape).toNoun hsmap
+      rw [e] at hcsi
+      simp only [Option.bind_some, hq, hp, Option.map_some] at hcsi ⊢
+      exact cu_gate_six Q (tsOn_of_any Q hT) FUNC _ CODE (C JETS CALLS) JH _ _ _ V env n hn' hax' hQ2 hcsi hgot hv
 
 /-- **The gate of `+compile-unary` on an SCC of one bell, on the class with
 `%6`, with the real bake**: `cu_gate_scc_one_six_q_L` with the n-ary entry
@@ -466,30 +597,9 @@ theorem cu_gate_scc_one_six_q_B (Q : TreapMap mugF (Nat × List Nat) → Prop) (
               (putF mugF (C (C cape.toNoun DATA) FOL) (sccSur p.1 cape).toNoun SURE).bind fun SURE' =>
                 (finishLUC (S := CSet) (Map := TreapMap mugF) env n).map fun st' =>
                   C (C st'.toNoun (C (C (C (C cape.toNoun DATA) FOL) st.toNoun) (C (A 0) (A 0))))
-                    (cacheN NARYU MONO SCCS INL' SURE') := by
-  have hcsi := csi_gate_scc_one_f_six_B Q hT cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap
-    hsmap hcalls nm INL' hinl env hn hax ordOf hsc hQ1 hbake
-  rw [← cu_csi_eq FUNC] at hcsi
-  simp only [finishLFB, sockCape]
-  cases hr : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : Gen (TreapMap mugF)) with
-  | none =>
-    rw [hr] at hcsi
-    exact cu_gate_none _ hcsi
-  | some p =>
-    obtain ⟨nex, g1⟩ := p
-    rw [hr] at hcsi
-    simp only [Option.bind_some] at hcsi ⊢
-    cases e : finishLFC (S := CSet) (Map := TreapMap mugF) env nm (ordOf nex) cape
-        (fun n => bakeNeed n (Sock.mk cape DATA)) with
-    | none =>
-      rw [e] at hcsi
-      exact cu_gate_none _ hcsi
-    | some st =>
-      obtain ⟨NARYU, hq, -, -⟩ := putF_spec mugF NARY (C (C cape.toNoun DATA) FOL) st.toNoun hnmap
-      obtain ⟨SURE', hp, -, -⟩ := putF_spec mugF SURE (C (C cape.toNoun DATA) FOL) (sccSur nex cape).toNoun hsmap
-      rw [e] at hcsi
-      simp only [Option.bind_some, hq, hp, Option.map_some] at hcsi ⊢
-      exact cu_gate_six Q hT FUNC _ CODE (C JETS CALLS) JH _ _ _ V env n hn' hax' hQ2 hcsi hgot hv
+                    (cacheN NARYU MONO SCCS INL' SURE') :=
+  cu_gate_scc_one_six_q_B_any Q tsAny_holds cape DATA FOL CODE JETS CALLS JH NARY MONO SCCS INL SURE hnary hnmap hsmap
+    hcalls nm INL' hinl env hn hax ordOf hsc hQ1 FUNC V n hn' hax' hQ2 hgot hv
 
 /-- **The top on `SixOk` with the real bake and the `ord` of
 `+shape-collapse`**: `cu_gate_scc_one_six_fix` with the n-ary entry

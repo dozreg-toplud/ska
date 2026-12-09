@@ -3,9 +3,9 @@ import lemmas.Ska.CompHintRegOps
 /-!
 # Kept static hints and quiet dynamic tags in `RegGBT` (README Gaps 24.18)
 
-* `RunOKGBT.minkAs`, `RunOKGBT.quietFront`, `RunOKGBT.quietGoal`: the texts
-  of `RunOKGB.minkAs` (`CompHintTop.lean`), `RunOKGB.quietFront`,
-  `RunOKGB.quietGoal` (`CompHintKeep.lean`) for `RunOKGBT`.
+* `RunOKGBT.minkAs`, `RunOKGBT.quietFront`, `RunOKGBT.quietGoal`: instances
+  of `RunOKGBQ.minkAs` (`CompHintTop.lean`), `RunOKGBQ.quietFront`,
+  `RunOKGBQ.quietGoal` (`CompHintKeep.lean`) for `RunOKGBT`.
 * The quiet kept dynamic tags (`%slog`, `%xray`: not `stopTag`): `+mink`
   of the hint, `FrameOKQ`, `frameOKQ_goes`.  The kept static hint and the
   quiet kept dynamic tag in `RegGBT` (`regGBT_n11sKept`,
@@ -24,121 +24,28 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- (The text of `RunOKGB.minkAs` for `RunOKGBT`.) -/
+/-- (`RunOKGBQ.minkAs` for `RunOKGBT`.) -/
 theorem RunOKGBT.minkAs {lib : Lib} {N : Needs} {P : Noun → Prop} {f f' : Noun} {goal : CGoal S}
     {g0 g1 : Gen Map} {nex : NextL S} (M : MinkAs lib f' f) (R : RunOKGBT lib N P f goal g0 g1 nex) :
-    RunOKGBT lib N P f' goal g0 g1 nex where
-  ext := R.ext
-  grow := R.grow
-  cfr := R.cfr
-  lo := R.lo
-  hi := R.hi
-  ent := R.ent
-  regs := R.regs
-  dist := R.dist
-  eregs := R.eregs
-  labs := R.labs
-  nodup := R.nodup
-  nec := fun s hs hfit => by
-    obtain ⟨h1, h2⟩ := R.nec s hs hfit
-    refine ⟨fun gul n tm r h => ?_, fun gul tm => ?_⟩
-    · obtain ⟨n', -, h'⟩ := M.fwd h
-      exact h1 gul n' tm r h'
-    · obtain ⟨r, hm, hb⟩ := h2 gul tm
-      exact ⟨r, M.bwd hm, hb⟩
-  ncond := R.ncond
-  econd := R.econd
-  sem := fun cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI ht hP hm => by
-    obtain ⟨n', hn, h'⟩ := M.fwd hm
-    exact R.sem cf hcf c ned σ Inv ν O n' gul hN hS (oracleFwd_le hF hn) st t tm s0 s r hI ht hP h'
-  semB := fun cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg => by
-    obtain ⟨r, hm, hg'⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI ht hP hA hre regs hs hn res hg
-    exact ⟨r, M.bwd hm, hg'⟩
+    RunOKGBT lib N P f' goal g0 g1 nex :=
+  RunOKGBQ.minkAs M R
 
 section Blocks
 variable {lib : Lib} {N : Needs} {P : Noun → Prop} {f : Noun}
 
-/-- (The text of `RunOKGB.quietFront` for `RunOKGBT`.) -/
+/-- (`RunOKGBQ.quietFront` for `RunOKGBT`.) -/
 theorem RunOKGBT.quietFront {goal : CGoal S} {g0 g1 : Gen Map} {nex : NextL S}
     (R : RunOKGBT lib N P f goal g0 g1 nex) {p : Pole} (hp : QuietP p) (hta : nex.th.args = [])
     (d1 : g1.drop = false) (u1 : UpBelow g1) :
-    RunOKGBT lib N P f goal g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) ⟨nex.laz, jmp0 g1.bo⟩ := by
-  have hb := hk_emitted_self d1 (⟨[], [p], Termin.hop nex.th⟩ : Blob)
-  have lt1 : ∀ e ∈ entries nex.laz, e.1 < g1.bo := fun e he => (R.labs e he).2.1
-  have agr : ∀ {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
-      (cf : Map (Nat × List Nat)) (ned : Need) (s0 s : Noun),
-      AgreeUB lib O c gul st t cf ned g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) nex.laz s0 s →
-      AgreeUB lib O c gul st t cf ned g0 g1 nex.laz s0 s ∧
-        HoonMap.get c.blocks g1.bo = some ⟨[], [p], Termin.hop nex.th⟩ := by
-    intro σ O c gul st t cf ned s0 s ag
-    refine ⟨⟨fun o h0 h1 hn => ?_, fun e he => ?_⟩, ?_⟩
-    · rw [ag.1 o h0 (by simp only [Gen.emitted]; omega) hn, hk_emitted_ne _ (by omega)]
-    · obtain ⟨A, B, th, h1, h2, h3⟩ := ag.2 e he
-      rw [hk_emitted_ne _ (Nat.ne_of_lt (lt1 e he))] at h1
-      exact ⟨A, B, th, h1, h2, h3⟩
-    · rw [ag.1 g1.bo R.ext.2.1 (by simp only [Gen.emitted]; omega) (fun hm => by
-        obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
-        have := lt1 e he; omega), hb]
-      simp only [Option.map_some, unproxyBlob_quiet hp hta]
-  refine ⟨R.ext.trans (ext_emit _ _), R.grow.trans (growU_emit (fun j hj => by
-      simp only [finJumps, List.mem_singleton] at hj; subst hj; exact ⟨R.lo, R.hi⟩) u1),
-    R.cfr.trans (condFresh_of_eq (Nat.le_refl _) rfl), by have := R.lo; have := R.hi; simp only [jmp0]; omega,
-    by simp only [jmp0, Gen.emitted]; omega, Or.inl ⟨_, hb, rfl, rfl⟩, R.regs, R.dist, R.eregs,
-    fun e he => ⟨(R.labs e he).1, by have := (R.labs e he).2.1; simp only [Gen.emitted]; omega, by
-      rw [hk_emitted_ne _ (Nat.ne_of_lt (lt1 e he))]; exact (R.labs e he).2.2⟩,
-    R.nodup, R.nec, R.ncond, R.econd, ?_, ?_⟩
-  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    have A := fun st' t' => agr O c gul st' t' cf ned s0 s (ag st' t')
-    exact goalSemCM_of_goJ (goJ_quiet hp (A st t).2 st regs t)
-      (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm (fun st' t' => (A st' t').1) hned regs hh hn)
-  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    have A := fun st' t' => agr O c gul st' t' cf ned s0 s (ag st' t')
-    rw [goJ_quiet hp (A st t).2 st regs t] at hres
-    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs (fun st' t' => (A st' t').1)
-      hned regs hh hn res hres
-    exact ⟨r, hm, goalSemCM_of_goJ (goJ_quiet hp (A st t).2 st regs t) G⟩
+    RunOKGBT lib N P f goal g0 (g1.emitted ⟨[], [p], Termin.hop nex.th⟩) ⟨nex.laz, jmp0 g1.bo⟩ :=
+  RunOKGBQ.quietFront R hp hta d1 u1
 
-/-- (The text of `RunOKGB.quietGoal` for `RunOKGBT`.) -/
+/-- (`RunOKGBQ.quietGoal` for `RunOKGBT`.) -/
 theorem RunOKGBT.quietGoal {sur : Sure S} {th : Jmp} {g g' : Gen Map} {nex : NextL S} {p : Pole} (hp : QuietP p)
     (hu : UpBelow g) (d : g.drop = false) (h1 : 1 ≤ th.there) (h2 : th.there < g.bo) (hta : th.args = [])
     (R : RunOKGBT lib N P f (CGoal.next sur (jmp0 g.bo)) (g.emitted ⟨[], [p], Termin.hop th⟩) g' nex) :
-    RunOKGBT lib N P f (CGoal.next sur th) g g' nex := by
-  have hb' : HoonMap.get g'.blocks g.bo = some ⟨[], [p], Termin.hop th⟩ := by
-    rw [R.ext.2.2.2 g.bo (by simp only [Gen.emitted]; omega)]; exact hk_emitted_self d _
-  have nlab : ∀ e ∈ entries nex.laz, g.bo < e.1 := fun e he => by
-    have := (R.labs e he).1; simp only [Gen.emitted] at this; omega
-  have blk : ∀ {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
-      (cf : Map (Nat × List Nat)) (ned : Need) (s0 s : Noun),
-      AgreeUB lib O c gul st t cf ned g g' nex.laz s0 s →
-      HoonMap.get c.blocks g.bo = some ⟨[], [p], Termin.hop th⟩ := by
-    intro σ O c gul st t cf ned s0 s ag
-    rw [ag.1 _ (Nat.le_refl _) (by have := R.ext.2.1; simp only [Gen.emitted] at this; omega) (fun hm => by
-      obtain ⟨e, he, e1⟩ := List.mem_map.mp hm
-      have := nlab e he; omega), hb']
-    simp only [Option.map_some, unproxyBlob_quiet hp hta]
-  have agp : ∀ {σ : Type} (O : Oracle σ) (c : Straight Map) (gul : Noun) (st : σ) (t : Trace)
-      (cf : Map (Nat × List Nat)) (ned : Need) (s0 s : Noun),
-      AgreeUB lib O c gul st t cf ned g g' nex.laz s0 s →
-      AgreeUB lib O c gul st t cf ned (g.emitted ⟨[], [p], Termin.hop th⟩) g' nex.laz s0 s :=
-    fun O c gul st t cf ned s0 s ag => ⟨fun o h0' h1 hn => ag.1 o (by simp only [Gen.emitted] at h0'; omega) h1 hn, ag.2⟩
-  refine ⟨(ext_emit _ _).trans R.ext, (growU_emit (fun j hj => by
-      simp only [finJumps, List.mem_singleton] at hj; subst hj; exact ⟨h1, h2⟩) hu).trans R.grow,
-    (condFresh_of_eq (Nat.le_refl _) rfl).trans R.cfr, R.lo, R.hi, ?_, R.regs, R.dist, R.eregs,
-    fun e he => ⟨by have := nlab e he; omega, (R.labs e he).2⟩, R.nodup, R.nec, R.ncond, R.econd, ?_, ?_⟩
-  · rcases R.ent with fr | e
-    · exact Or.inl fr
-    · simp only [GoalJ] at e
-      rw [e]
-      exact Or.inl ⟨_, hb', rfl, rfl⟩
-  · intro cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm ag hned regs hh hn
-    exact goalSemCM_next_hop (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st t)) st' regs' t)
-      (R.sem cf hcf c ned σ Inv ν O n gul hN hS hF st t tm s0 s r hI htr hs hm
-        (fun st' t' => agp O c gul st' t' cf ned s0 s (ag st' t')) hned regs hh hn)
-  · intro cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs ag hned regs hh hn res hres
-    obtain ⟨r, hm, G⟩ := R.semB cf hcf c ned σ Inv ν O gul hN hS hB st t tm s0 s hI htr hs
-      (fun st' t' => agp O c gul st' t' cf ned s0 s (ag st' t')) hned regs hh hn res hres
-    exact ⟨r, hm, goalSemCM_next_hop
-      (fun st' regs' => goJ_quiet hp (blk O c gul st t cf ned s0 s (ag st t)) st' regs' t) G⟩
+    RunOKGBT lib N P f (CGoal.next sur th) g g' nex :=
+  RunOKGBQ.quietGoal hp hu d h1 h2 hta R
 
 end Blocks
 

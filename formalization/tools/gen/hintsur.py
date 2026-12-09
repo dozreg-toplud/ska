@@ -11,10 +11,9 @@ Text copies, each replace with its count asserted:
   bound at the state, the `N ≤ ν` premise passed on).
 * `frameOK_goesR`: `frameOK_goes` (CompHintFrame.lean) with the fit asked of
   the formula's tone only (`r = zero p → FitsS sur p`), not of every noun.
-* `runLCH_n11d_kept_sur`: `runLCH_n11d_kept_next` (CompHintReg.lean) with
-  `lazy-from-reg rg` as any `sur` and `+past-if`'s test as a premise.
-* `surGBT_n11dKept`: `regGBT_n11dKept` with the formula in `SurGBT`, the goal
-  `%next (ofSure sur) th`, the fit from `FitP` (the promise of `+sound`).
+`runLCH_n11d_kept_sur` and `surGBT_n11dKept`, the kept dynamic hint over a
+member of `SurGBT`, are hand-written in CompHintSurKeep.lean (track M29:
+`regGBT_n11dKept` is their instance at `IsReg`).
 The rest (`AgreeUB.part`, `SoundK`, `FitP`, `SurGBT`, `SurGBT.of_loksf`,
 `surSeven_done`, `finishLUCH_contractSurSeven`) is written here as text.
 """
@@ -82,45 +81,6 @@ t = rep(t, '{t tm : Trace} {r : Tone}', '{t tm : Trace}', 1)
 t = rep(t, 'fun hf => absurd (hfit p) hf', 'fun hf => absurd (hfit p rfl) hf', 1)
 FRAME = t
 
-# runLCH_n11d_kept_sur
-t = grab('lemmas/Ska/CompHintReg.lean', 'runLCH_n11d_kept_next')
-t = rep(t, 'theorem runLCH_n11d_kept_next ', 'theorem runLCH_n11d_kept_sur ', 1)
-t = rep(t, '(hsnd : snd q NeedOrd.this = true) {sup : Option Nomm} {rg : Nat}',
-        '{sur : Sure S} (hp : HoonSet.small sur.lok = true ∧ snd q (needToOrd sur.ned) = true) {sup : Option Nomm}', 1)
-t = rep(t, '(ofSure (lazyReg rg))', '(ofSure sur)', 2)
-t = rep(t, '''have hp : HoonSet.small (ofSure (lazyReg rg) : Lazy S).sure.lok = true ∧
-      snd q (needToOrd (ofSure (lazyReg rg) : Lazy S).sure.ned) = true :=
-    ⟨(HoonSet.small_iff _).2 fun x hx => absurd hx (HoonSet.mem_empty x), hsnd⟩''', '''have hp' : HoonSet.small (ofSure sur : Lazy S).sure.lok = true ∧
-      snd q (needToOrd (ofSure sur : Lazy S).sure.ned) = true := hp''', 1)
-t = rep(t, 'rw [if_pos hp] at h1', "rw [if_pos hp'] at h1", 1)
-if re.search(r'\brg\b|hsnd', t):
-    sys.exit('rg/hsnd left in runLCH_n11d_kept_sur')
-RUNS = t
-
-# surGBT_n11dKept
-t = grab('lemmas/Ska/CompHintReg.lean', 'regGBT_n11dKept')
-t = rep(t, 'theorem regGBT_n11dKept ', 'theorem surGBT_n11dKept ', 1)
-t = rep(t, '(Hq : RegGBT (S := S) (Map := Map) snd lib N env P fq q) (hsnd : snd q NeedOrd.this = true)',
-        '{Ap : Sure S → Prop} (Hq : SurGBT (S := S) (Map := Map) snd lib N env P Ap fq q)', 1)
-t = rep(t, 'RegGBT (S := S) (Map := Map) snd lib N env P (n3 (A 11) (C (A tag) fh) fq) (Nomm.n11d tag h q body) := by',
-        'SurGBT (S := S) (Map := Map) snd lib N env P (fun sur => Ap sur ∧ SoundK snd q sur ∧ FitP lib P fq sur)\n      (n3 (A 11) (C (A tag) fh) fq) (Nomm.n11d tag h q body) := by', 1)
-t = rep(t, 'intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr',
-        'intro sup sur th region g0 g1 nex hA b0 d0 hu hcl hcb th1 th2 hta hsd hcs hsl hr', 1)
-t = rep(t, 'runLCH_n11d_kept_next hs hsnd hr', 'runLCH_n11d_kept_sur hs hA.2.1 hr', 1)
-t = rep(t, '''have RQ := Hq (by rw [boA]; omega) dA uA clA cbA (by simp only [jmp0]; omega) (by simp only [jmp0]; rw [boA]; omega)
-    rfl (by rw [reA]; omega) (by simp only [genN, Gen.emitted]; exact hc0) h3''', '''have RQ := Hq hA.1 (by rw [boA]; omega) dA uA clA cbA (by simp only [jmp0]; omega)
-    (by simp only [jmp0]; rw [boA]; omega) rfl hsd hcs
-    (fun x hx => ⟨by have := (hsl x hx).1; rw [reA]; omega, by simp only [genN, Gen.emitted]; exact (hsl x hx).2⟩) h3''', 1)
-t = rep(t, 'RQ.bound (fun x hx => by simp only [lazyReg, NMem] at hx; rw [reA]; omega)',
-        'RQ.bound (fun x hx => by have := (hsl x hx).1; rw [reA]; omega)', 1)
-t = rep(t, '(lazyReg rg : Sure S)', 'sur', 3)
-t = rep(t, 'frameOK_goes F (fitsS_lazyReg rg) hh1 Gq', 'FITHERE', 2)
-t = rep1(t, 'FITHERE', 'frameOK_goesR F (fun p e => hA.2.2 s hs gul _ p ⟨m, by rw [← e]; exact hm⟩) hh1 Gq')
-t = rep1(t, 'FITHERE', 'frameOK_goesR F (fun p e => hA.2.2 s hs gul _ p (by rw [← e]; exact hmq)) hh1 Gq')
-if re.search(r'\brg\b|hsnd|hr0|hc0', t):
-    sys.exit('rg/hsnd/hr0/hc0 left in surGBT_n11dKept: ' + str(re.findall(r'.{30}(?:\brg\b|hsnd|hr0|hc0).{30}', t)))
-KEPT = t
-
 HEAD = '''import lemmas.Ska.CompHintRegKeep
 import lemmas.Ska.CompSevenG
 
@@ -143,9 +103,9 @@ shapes where `+sound` fails and `+past-if` parks the need).
   `sur` with `Ap sur`, its registers allocated, free of conditions, distinct
   and clean, gives `RunOKGBT` at `%next sur th`.  Every member of `LOKSFH`
   is in it for any `Ap` (`SurGBT.of_loksf`).
-* `surGBT_n11dKept`: a kept dynamic `stopTag` hint over a member of
-  `SurGBT Ap` is in `SurGBT (Ap ∧ SoundK ∧ FitP)` (the text of
-  `regGBT_n11dKept`); nested hints stack their conditions.
+* `frameOK_goesR`: the frame part with the fit asked of the formula's
+  tone only (what `surGBT_n11dKept`, CompHintSurKeep.lean, reads of
+  `FitP`).
 * `runOKGBT_sevenG`: `[7 p q]` for `RunOKGBT`, `q`'s result without
   entries, `p` at `%next q.sure q.th` (the text of `runOKGC_sevenG`).
 * `surSeven_done`, `finishLUCH_contractSurSeven`: `[7 p q]` under `%done`
@@ -237,18 +197,7 @@ theorem SurGBT.of_loksf {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pr
     (Or.inr e0) hc b0 d0 hu hcl hcb th1 th2 hta (by rw [e0]; simp) hsd hsl
     (fun e he => by rw [e0] at he; cases he) (by rw [e0]; simp) (fun e he => by rw [e0] at he; cases he)
     (flat_ofSure _) hcs (fun e he => by rw [e0] at he; cases he) hr
-  exact (RS.toRunOKLB.toGB (fun x hx => (hsl x hx).1)).toT
-
-/-- The run of a kept dynamic hint under `%next (ofSure sur) th` when
-`+past-if` emits nothing (the text of `runLCH_n11d_kept_next`). -/
-'''
-
-MID3 = '''
-
-/-- **A kept dynamic `stopTag` hint over a member of `SurGBT A` is in
-`SurGBT (A ∧ SoundK ∧ FitP)`** (the text of `regGBT_n11dKept`, the goal
-`%next (ofSure sur) th`, the fit of `frameOK_goesR` from `FitP`). -/
-'''
+  exact (RS.toRunOKLB.toGB (fun x hx => (hsl x hx).1)).toT'''
 
 TAIL = '''
 
@@ -313,5 +262,5 @@ end SkaModel
 end Formalization
 '''
 
-open(OUT, 'w').write(HEAD + SEVEN + MID1 + FRAME + MID2 + RUNS + MID3 + KEPT + TAIL)
+open(OUT, 'w').write(HEAD + SEVEN + MID1 + FRAME + MID2 + TAIL)
 print('wrote', OUT)

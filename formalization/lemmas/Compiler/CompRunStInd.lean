@@ -42,7 +42,8 @@ for `kerf_inv` and `CompRunDirectMonoP.lean` for `ResForR` only).  Moved here un
 **Track M23**: the file sits BELOW `CompRunFiveL.lean` (it imports only `CompRunStFiveL.lean`), so
 that the original `comp_run_n2L` is an instance of `linkT_ind` too.  Moved here unchanged from
 `CompRunSixS.lean`: `km_kernG`, `get_apply'`, `kern_reg` (what `kerfT_at` needs); `kerfT_res` proves
-`KerfRes` with the proof of `kerf_inv` (`CompSixKerf.lean`, which sits above). -/
+`KerfRes` with the proof of `kerf_inv` (`CompSixKerf.lean`, which sits above).  Track M28: `kerf_inv` is
+`kerfT_res` at its arguments, so the proof is here only. -/
 
 namespace Formalization
 namespace Compiler
@@ -153,7 +154,7 @@ theorem kerfT_at (h7 : slot? 7 ctx = some compK) : KerfAt MT kerf ctx := by
   obtain ⟨hc, hl', hm⟩ := comp_ctx_pill ctx h7
   exact comp_kerf_all hc hl' hm x g n (walk_mdP hx g.bo hl)
 
-/-- **What `kerf` returns** (the proof of `kerf_inv`, `CompSixKerf.lean`, which sits above this file). -/
+/-- **What `kerf` returns** (`kerf_inv` of `CompSixKerf.lean`, which sits above this file, is its instance). -/
 theorem kerfT_res : KerfRes MT kerf := by
   intro g g' n out pro h
   show out = g.bo ∧ g.re ≤ pro ∧ pro < g'.re ∧ g.bo < g'.bo ∧ g'.drop = g.drop

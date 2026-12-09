@@ -11,7 +11,7 @@ pass of `+compile-scc-in`) is the run under `%done`, then
 `+need-ord-alloc-regs` of the bell's need, `+coerce-lazy` from those
 registers into the run's lazy need at the entry block and at every lazy
 entry, and `+to-straight` with the proxies the run made.  `finishTopF_genB`
-is `finishTop_genB` (the whole-subject top, `+kerf`) for this top: from what
+is `finishTop_genQ` (the whole-subject top, `+kerf`) for this top: from what
 the run's relation says at the run's jump (`hsem`, with the program agreeing
 with the run's blocks at every state, `AgreeG`: per label, track B20), it
 gives the same of the code entered with the split of the subject by the
@@ -49,7 +49,7 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-/-- **The n-ary top** (`finishTop_genB` with `+need-ord-alloc-regs`,
+/-- **The n-ary top** (`finishTop_genQ` with `+need-ord-alloc-regs`,
 `+coerce-lazy` and `+to-straight` in place of `+kerf`): what `hsem` says of
 the run's jump, the code entered with the split of a subject with the cape's
 axes does.  Track B20: per label (`AgreeG`, the fill of the needs of ALL the

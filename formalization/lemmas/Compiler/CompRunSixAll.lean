@@ -7,20 +7,21 @@ import lemmas.Compiler.CompRunSixF
 The phases of `%6` under a `%next` goal are linked one by one (S on a
 fork-free goal, K, F, L).  What is left here are the lemmas on the Nock of
 the head that the case stated once on the run state (`CompRunStSixAll.lean`,
-`CompRunStSixNext.lean`) reads: `next_mkg_noun`, `cr6s_head_ne` (the head
+`CompRunStSixNext.lean`) reads: `cr6s_head_ne` (the head
 of phase S on a goal whose forks and bonds ask nothing, with `+leap` in
 full: the Hoon then takes phase S, `+fork-sure` of `sure.laz.goal` dropping
 the forks and bonds as the model's `sixNextSimpleC` does with `forkSure
 laz.sure`, lines 4161 to 4180 of the Hoon, no departure), `cr6_head_crash`
 (`+leap` crashes: both crash), `ginv_sureOnly` (`cr6s_s01_g`, `cr6s_s01` on any lazy
 need, is the instance of `cr6_s01_step` in `CompRunSixInst.lean` since track M23).
+`next_mkg_noun` moved to `CompRunSixNext.lean` with `cr6_s01_step` (track M31).
 
 Since track M23 the case itself on every `%next` goal and on every goal is
 `linkM_sixNext` / `linkT_six` at `MT`, and the original lemmas
-(`comp_run_n6_ne`, `res_n6_ne`, `comp_run_n6_nl`, `res_n6_nl`,
-`comp_run_n6_l_f`, `comp_run_n6_l_ne`, **`comp_run_n6_next`**,
-`res_n6_next`, **`comp_run_n6_all`**, `res_n6_all`) are its instances in
-`CompRunSixInst.lean`.
+(`res_n6_nl`, **`comp_run_n6_next`**, `res_n6_next`, **`comp_run_n6_all`**,
+`res_n6_all`) are its instances in `CompRunSixInst.lean`; the restatements of
+`comp_run_n6_next` and `res_n6_nl` (`comp_run_n6_ne`, `res_n6_ne`, `comp_run_n6_nl`,
+`comp_run_n6_l_f`, `comp_run_n6_l_ne`) are gone since track M28.
 -/
 
 namespace Formalization
@@ -34,14 +35,6 @@ set_option linter.unusedSectionVars false
 variable {ctx : Noun}
 
 /-! ## Phase S on a goal whose forks and bonds ask nothing -/
-
-/-- The noun of a `%next` goal, its lazy need spelled out. -/
-theorem next_mkg_noun (s : Sure CSet) (fk : List (Lazy.ForkE CSet)) (bd : List (Nat × Lazy CSet))
-    (args : List (Option Nat)) (there : Nat) :
-    (CGoalL.next (Lazy.mk s fk bd) ⟨args, there⟩ : CGoalL CSet).toNoun
-      = C (A 0x7478656e) (C (C s.toNoun (C (listN (fk.map forkE)) (listN (bd.map bondE))))
-          (C (listNoun (unitNoun A) args) (A there))) := by
-  rw [cgl_next_noun, lazy_toNoun_mk]; rfl
 
 /-- **The head of `%6` on the way to phase S** under a goal whose need with
 the bunt sure is `+none-equivalent`: `lep` is `~` (given the Nock of

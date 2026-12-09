@@ -217,107 +217,84 @@ theorem raw_forl {r o : Nat} {g g' : Comp.Gen Map} {z o' : Nat} (h : SIP X ρ lo
       (∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x) ∧
       (∀ x, LiveK g'.blocks K z x → x ≠ r ∧ LiveK g.blocks K o x) ∧ (∀ x, LiveK g'.blocks K o' x → x ≠ r ∧ LiveK g.blocks K o x) ∧
       (∀ x, Defd g'.blocks x → Defd g.blocks x ∨ x = r ∨ (g.re ≤ x ∧ x < g.re + 2)) := by
-  simp only [forl] at hf
-  obtain ⟨r0, g1, h1, hf⟩ := bind_some hf
-  obtain ⟨S1, rfl, q1, b1, o1⟩ := sip_re h h1
-  obtain ⟨r1, g2, h2, hf⟩ := bind_some hf
-  obtain ⟨S2, rfl, q2, b2, o2⟩ := sip_re S1 h2
-  obtain ⟨barg, g3, h3, hf⟩ := bind_some hf
-  have nb : ∀ x, Defd g2.blocks x → x < g.re := fun x d => by rw [b2, b1] at d; exact h.defd_lt d
-  have E3 : EmitOK g2 ⟨[r], [], Termin.hop (jmp0 o)⟩ :=
-    { jd := fun j hj => by simp [getJmps] at hj; subst hj; simp [jmp0]; omega
-      regs := ⟨fun x hx => by simp at hx; omega, RegsIn.nil _, finIn_hop rfl⟩
-      nd := by simp [blockDefs, defsOf]
-      fresh := fun x hx => by simp [blockDefs, defsOf] at hx; subst hx; rw [b2, b1]; exact hn
+  obtain ⟨hx, rfl⟩ := forl_eq hf
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj hx
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
+  have S2 := sip_reg h (Nat.le_add_right g.re 2)
+  have E3 : EmitOK { g with re := g.re + 2 } (forlJoin r o) :=
+    { jd := fun j hj => by simp [forlJoin, getJmps] at hj; subst hj; simp [jmp0]; omega
+      regs := ⟨fun x hx => by simp [forlJoin] at hx; show x < g.re + 2; omega, RegsIn.nil _, finIn_hop rfl⟩
+      nd := by simp [forlJoin, blockDefs, defsOf]
+      fresh := fun x hx => by simp [forlJoin, blockDefs, defsOf] at hx; subst hx; exact hn
       tr := fun _ h => absurd h List.not_mem_nil
-      p1 := by simp
-      args := fun j hj x hx => by simp [getJmps] at hj; subst hj; simp [jmp0] at hx
-      nup := fun j hj x hx => by simp [getJmps] at hj; subst hj; simp [jmp0] at hx }
-  obtain ⟨S3, rfl, e3, q3, bo3⟩ := sip_emit S2 E3 h3
-  obtain ⟨if0, g4, h4, hf⟩ := bind_some hf
-  have nd0 : ¬ Defd g3.blocks g.re := fun d => by
-    rw [e3, defd_put (S2.none (Nat.le_refl _))] at d
-    rcases d with d | d
-    · have := nb _ d; omega
-    · simp [blockDefs, defsOf] at d; omega
-  have E4 : EmitOK g3 ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g2.bo⟩⟩ :=
-    { jd := fun j hj => by simp [getJmps] at hj; subst hj; simp; omega
-      regs := ⟨fun x hx => by simp at hx, regsIn_one (fun x hx => by simp [Comp.poleRegs] at hx; omega),
-        by simp [FinIn, JmpIn]; omega⟩
-      nd := by simp [blockDefs, defsOf, aliasDst]
-      fresh := fun x hx => by simp [blockDefs, defsOf, aliasDst] at hx; subst hx; exact nd0
-      tr := fun op hop => by simp at hop; subst hop; rfl
-      p1 := by simp
-      args := fun j hj x hx z bz hz hzj y hy => by
-        simp [getJmps] at hj; subst hj; simp at hx hzj; subst hx
-        rw [get_put_ne (by omega), e3] at hz
-        rcases get_put_cases hz with ⟨rfl, rfl⟩ | ⟨-, hz⟩
-        · simp at hy; omega
-        · rw [b2, b1] at hz; have := (h.regs z bz hz).1 y hy; omega
-      nup := fun j hj x hx => by
-        simp [getJmps] at hj; subst hj
-        show ¬ HopsUp _ g2.bo
+      p1 := by simp [forlJoin]
+      args := fun j hj x hx => by simp [forlJoin, getJmps] at hj; subst hj; simp [jmp0] at hx
+      nup := fun j hj x hx => by simp [forlJoin, getJmps] at hj; subst hj; simp [jmp0] at hx }
+  obtain ⟨S3, -, e3, q3, bo3⟩ := sip_emit S2 E3 h3
+  dsimp only at q3 bo3 e3
+  -- `if-0` and `if-1`: one register `x` in `[re, re + 2)` passed to `barg`
+  have side : ∀ (v x : Nat) (gA : Comp.Gen Map), gA.re = g.re + 2 → g.bo < gA.bo → g.re ≤ x → x < g.re + 2 →
+      ¬ Defd gA.blocks x → HoonMap.get gA.blocks g.bo = some (forlJoin r o) →
+      (∀ z bz, HoonMap.get gA.blocks z = some bz → z < g.bo → HoonMap.get g.blocks z = some bz) →
+      EmitOK gA (forlSide v x g.bo) := fun v x gA hre hbo h0 h1 hfr hj hold =>
+    { jd := fun j hj => by simp [forlSide, getJmps] at hj; subst hj; exact hbo
+      regs := ⟨fun y hy => by simp [forlSide] at hy,
+        regsIn_one (fun y hy => by simp [forlSide, Comp.poleRegs] at hy; omega), by simp [forlSide, FinIn, JmpIn]; omega⟩
+      nd := by simp [forlSide, blockDefs, defsOf, aliasDst]
+      fresh := fun y hy => by simp [forlSide, blockDefs, defsOf, aliasDst] at hy; subst hy; exact hfr
+      tr := fun op hop => by simp [forlSide] at hop; subst hop; rfl
+      p1 := by simp [forlSide]
+      args := fun j hj y hy z bz hz hzj w hw => by
+        simp [forlSide, getJmps] at hj; subst hj; simp at hy hzj; subst hy
+        rw [get_put_ne (by omega)] at hz
+        rcases Nat.lt_or_eq_of_le hzj with hzj | rfl
+        · have := (h.regs z bz (hold z bz hz hzj)).1 w hw; omega
+        · rw [hj] at hz; cases hz; simp [forlJoin] at hw; omega
+      nup := fun j hj y hy => by
+        simp [forlSide, getJmps] at hj; subst hj
         rintro ⟨bb, j', hz, hf, hlt⟩
-        rw [e3, get_put_self] at hz
-        cases hz; injection hf with hf; subst hf; simp [jmp0] at hlt; omega }
-  obtain ⟨S4, rfl, e4, q4, bo4⟩ := sip_emit S3 E4 h4
-  obtain ⟨if1, g5, h5, hf⟩ := bind_some hf
-  have nd1 : ¬ Defd g4.blocks g1.re := fun d => by
-    rw [e4, defd_put (S3.none (Nat.le_refl _)), e3, defd_put (S2.none (Nat.le_refl _))] at d
-    rcases d with (d | d) | d
-    · have := nb _ d; omega
-    · simp [blockDefs, defsOf] at d; omega
-    · simp [blockDefs, defsOf, aliasDst] at d; omega
-  have E5 : EmitOK g4 ⟨[], [Pole.imm (A 1) g1.re], Termin.hop ⟨[some g1.re], g2.bo⟩⟩ :=
-    { jd := fun j hj => by simp [getJmps] at hj; subst hj; simp; omega
-      regs := ⟨fun x hx => by simp at hx, regsIn_one (fun x hx => by simp [Comp.poleRegs] at hx; omega),
-        by simp [FinIn, JmpIn]; omega⟩
-      nd := by simp [blockDefs, defsOf, aliasDst]
-      fresh := fun x hx => by simp [blockDefs, defsOf, aliasDst] at hx; subst hx; exact nd1
-      tr := fun op hop => by simp at hop; subst hop; rfl
-      p1 := by simp
-      args := fun j hj x hx z bz hz hzj y hy => by
-        simp [getJmps] at hj; subst hj; simp at hx hzj; subst hx
-        rw [get_put_ne (by omega), e4, get_put_ne (by omega), e3] at hz
-        rcases get_put_cases hz with ⟨rfl, rfl⟩ | ⟨-, hz⟩
-        · simp at hy; omega
-        · rw [b2, b1] at hz; have := (h.regs z bz hz).1 y hy; omega
-      nup := fun j hj x hx => by
-        simp [getJmps] at hj; subst hj
-        show ¬ HopsUp _ g2.bo
-        rintro ⟨bb, j', hz, hf, hlt⟩
-        rw [e4, get_put_ne (by omega), e3, get_put_self] at hz
-        cases hz; injection hf with hf; subst hf; simp [jmp0] at hlt; omega }
-  obtain ⟨S5, rfl, e5, q5, bo5⟩ := sip_emit S4 E5 h5
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at hf
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := hf
-  have gbarg : HoonMap.get g5.blocks g2.bo = some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
-    rw [e5, get_put_ne (by omega), e4, get_put_ne (by omega), e3]; exact get_put_self
-  have below : ∀ x, x < g2.bo → HoonMap.get g5.blocks x = HoonMap.get g.blocks x := fun x hx => by
-    rw [e5, get_put_ne (by omega), e4, get_put_ne (by omega), e3, get_put_ne (by omega), b2, b1]
-  have liveBarg : ∀ x, LiveK g5.blocks K g2.bo x → x ≠ r ∧ LiveK g.blocks K o x := fun x hl => by
-    rcases liveK_unfoldP gbarg (h.below (g2.bo)) below (fun j hj => by simp [getJmps] at hj; subst hj; simp [jmp0]; omega)
-      hl with hr' | ⟨j, hj, hl', hn'⟩
-    · simp [BlockRF, OpsRF, defsOf, finRegs, jmpRegs, jmp0] at hr'
-    · simp [getJmps] at hj; subst hj
-      exact ⟨fun e => hn' (by simp [blockDefs, e]), hl'⟩
-  have liveIf : ∀ (k : Nat) (n : Noun) (rr : Nat), HoonMap.get g5.blocks k = some ⟨[], [Pole.imm n rr], Termin.hop ⟨[some rr], g2.bo⟩⟩ →
-      g2.bo < k → ∀ x, LiveK g5.blocks K k x → x ≠ r ∧ LiveK g.blocks K o x := fun k n rr hk hlt x hl => by
+        rw [hj] at hz; cases hz; injection hf with hf; subst hf; simp [jmp0] at hlt; omega }
+  have hb3 : HoonMap.get g3.blocks g.bo = some (forlJoin r o) := by rw [e3]; exact get_put_self
+  obtain ⟨S4, -, e4, q4, bo4⟩ := sip_emit S3 (side 0 g.re g3 q3 (by omega) (Nat.le_refl _) (by omega)
+    (fun d => by
+      rw [e3, defd_put (S2.none (Nat.le_refl _))] at d
+      rcases d with d | d
+      · have := h.defd_lt d; omega
+      · simp [forlJoin, blockDefs, defsOf] at d; omega) hb3
+    (fun z bz hz hlt => by rwa [e3, get_put_ne (by omega)] at hz)) h4
+  obtain ⟨S5, -, e5, -, -⟩ := sip_emit S4 (side 1 (g.re + 1) g4 (q4.trans q3) (by omega) (by omega) (by omega)
+    (fun d => by
+      rw [e4, defd_put (S3.none (by omega)), e3, defd_put (S2.none (Nat.le_refl _))] at d
+      rcases d with (d | d) | d
+      · have := h.defd_lt d; omega
+      · simp [forlJoin, blockDefs, defsOf] at d; omega
+      · simp [forlSide, blockDefs, defsOf, aliasDst] at d)
+    (by rw [e4, get_put_ne (by omega)]; exact hb3)
+    (fun z bz hz hlt => by rwa [e4, get_put_ne (by omega), e3, get_put_ne (by omega)] at hz)) h5
+  -- what is live at `if-0` / `if-1` is live at `o` through `barg`, `r` killed
+  have eb : (forlEnd r o g).blocks = forlBlocks r o g := forlEnd_blocks h.drop
+  have below : ∀ x, x < g.bo → HoonMap.get (forlEnd r o g).blocks x = HoonMap.get g.blocks x := fun x hx => forlEnd_lt hx
+  have liveBarg : ∀ x, LiveK (forlEnd r o g).blocks K g.bo x → x ≠ r ∧ LiveK g.blocks K o x := fun x hl => by
+    rcases liveK_unfoldP (by rw [eb]; exact forlBlocks_join r o g) (h.below g.bo) below
+      (fun j hj => by simp [forlJoin, getJmps] at hj; subst hj; simp [jmp0]; omega) hl with hr' | ⟨j, hj, hl', hn'⟩
+    · simp [forlJoin, BlockRF, OpsRF, defsOf, finRegs, jmpRegs, jmp0] at hr'
+    · simp [forlJoin, getJmps] at hj; subst hj
+      exact ⟨fun e => hn' (by simp [forlJoin, blockDefs, e]), hl'⟩
+  have liveIf : ∀ (k v x : Nat), HoonMap.get (forlEnd r o g).blocks k = some (forlSide v x g.bo) →
+      ∀ y, LiveK (forlEnd r o g).blocks K k y → y ≠ r ∧ LiveK g.blocks K o y := fun k v x hk y hl => by
     obtain ⟨b, hb, hr'⟩ := liveK_cases hl
     rw [hk] at hb; cases hb
     rcases hr' with hr' | ⟨j, hj, hl', _⟩
-    · simp [BlockRF, OpsRF, reads_imm, defsOf, aliasDst, finRegs, jmpRegs] at hr'
-    · simp [getJmps] at hj; subst hj; exact liveBarg x hl'
-  refine ⟨S5, by omega, by omega, by omega, by omega, fun x hx => below x (by omega),
-    liveIf _ (A 0) g.re (by rw [e5, get_put_ne (by omega), e4]; exact get_put_self) (by omega),
-    liveIf _ (A 1) g1.re (by rw [e5]; exact get_put_self) (by omega), fun x d => ?_⟩
-  rw [e5, defd_put (S4.none (Nat.le_refl _)), e4, defd_put (S3.none (Nat.le_refl _)), e3,
-    defd_put (S2.none (Nat.le_refl _)), b2, b1] at d
+    · simp [forlSide, BlockRF, OpsRF, reads_imm, defsOf, aliasDst, finRegs, jmpRegs] at hr'
+    · simp [forlSide, getJmps] at hj; subst hj; exact liveBarg y hl'
+  refine ⟨S5, rfl, rfl, rfl, rfl, below, liveIf _ 0 g.re (by rw [eb]; exact forlBlocks_side0 r o g),
+    liveIf _ 1 (g.re + 1) (by rw [eb]; exact forlBlocks_side1 r o g), fun x d => ?_⟩
+  rw [e5, defd_put (S4.none (by omega)), e4, defd_put (S3.none (by omega)), e3, defd_put (S2.none (Nat.le_refl _))] at d
   rcases d with ((d | d) | d) | d
   · exact Or.inl d
-  · simp [blockDefs, defsOf] at d; exact Or.inr (Or.inl d)
-  · simp [blockDefs, defsOf, aliasDst] at d; exact Or.inr (Or.inr (by omega))
-  · simp [blockDefs, defsOf, aliasDst] at d; exact Or.inr (Or.inr (by omega))
+  · simp [forlJoin, blockDefs, defsOf] at d; exact Or.inr (Or.inl d)
+  · simp [forlSide, blockDefs, defsOf, aliasDst] at d; exact Or.inr (Or.inr (by omega))
+  · simp [forlSide, blockDefs, defsOf, aliasDst] at d; exact Or.inr (Or.inr (by omega))
 
 end Raw
 end SkaModel

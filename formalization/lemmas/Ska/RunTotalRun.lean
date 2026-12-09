@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.RunTotalTree
 import lemmas.Ska.ShapeColAlgN
 import lemmas.Ska.RawInvCQ
@@ -551,14 +552,11 @@ theorem lazyShut_ret {o : Nat} {laz : Lazy S} (hd : g.drop = false) (hb : HasB g
 /-- **`+past-fork` keeps a good need** (each branch's need bound at the branch's own label). -/
 theorem pastFork_wf {cod : Bell → Option Bool} {laz l' : Lazy S} {nom : Nomm} (hn : LOK π g laz)
     (h : pastFork cod laz nom = some l') : LOK π g l' := by
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h; exact hn
-  · cases h
-    have hl := (lwf_iff _).mp hn
+  rcases pastFork_inv h with rfl | rfl
+  · exact hn
+  · have hl := (lwf_iff _).mp hn
     show LWf _ _ _ _
-    rw [lwf_mk, fwf_iff]
+    rw [pastWrapL, lwf_mk, fwf_iff]
     refine ⟨hl.1, fun e he => ?_, hl.2.2⟩
     obtain ⟨e0, he0, rfl⟩ := List.mem_map.mp he
     have f0 := (fwf_iff _).mp hl.2.1 e0 he0
@@ -644,24 +642,18 @@ theorem emitRunT {σ : Type} [HasGen σ Map] {lf : ∀ {α : Type}, CM Map α �
 /-- `+forl` returns. -/
 theorem forl_ret (r o : Nat) {g : Gen Map} (hd : g.drop = false) (ho : HasB g o) :
     Ret (forl r o : CM Map (Nat × Nat)) g fun x g' => Up g g' ∧ g'.drop = false ∧ HasB g' x.1 ∧ HasB g' x.2 := by
-  unfold forl
-  refine Ret.bind (ret_re' g) fun r0 g1 h1 => ?_
-  obtain ⟨rfl, u1, q1, d1⟩ := h1
-  refine Ret.bind (ret_re' g1) fun r1 g2 h2 => ?_
-  obtain ⟨rfl, u2, q2, d2⟩ := h2
-  have dd2 : g2.drop = false := d2.trans (d1.trans hd)
-  refine Ret.bind (emit_ret _ dd2 (blkN_hop rfl ((u1.trans u2).blocks _ ho))) fun barg g3 h3 => ?_
-  obtain ⟨rfl, u3, -, q3, bo3, -, e3, -⟩ := h3
-  have d3 := u3.drop.trans dd2
-  refine Ret.bind (emit_ret _ d3 (blkN_hopP e3 (List.cons_ne_nil _ _) fun x hx => by
-    simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun if0 g4 h4 => ?_
-  obtain ⟨rfl, u4, b4, q4, -, -, -, ne4⟩ := h4
-  have e4 : HoonMap.get g4.blocks g2.bo = some ⟨[r], [], Termin.hop (jmp0 o)⟩ := by
-    rw [ne4 _ (by omega)]; exact e3
-  refine Ret.bind (emit_ret _ (u4.drop.trans d3) (blkN_hopP e4 (List.cons_ne_nil _ _) fun x hx => by
-    simp only [List.mem_singleton, Option.some.injEq] at hx; omega)) fun if1 g5 h5 => ?_
-  exact Ret.pure ⟨(((u1.trans u2).trans u3).trans u4).trans h5.2.1, h5.2.1.drop.trans (u4.drop.trans d3),
-    h5.2.1.blocks _ b4, h5.2.2.1⟩
+  have e0 := forlEnd_blocks (r := r) (o := o) hd
+  refine Ret.of_some (forl_spec r o g) ⟨?_, hd, by unfold HasB; rw [e0, forlBlocks_side0]; rfl,
+    by unfold HasB; rw [e0, forlBlocks_side1]; rfl⟩
+  have u0 : Up g { g with re := g.re + 2 } := OnlyRe.up ⟨_, rfl, Nat.le_add_right _ _⟩
+  obtain ⟨g3, g4, s1, s2, s3⟩ := forl_steps r o g
+  obtain ⟨-, u1, -, r1, b1, -, e1, -⟩ := (emit_ret (g := { g with re := g.re + 2 }) _ hd (blkN_hop rfl (u0.blocks _ ho))).at s1
+  simp only at r1 b1
+  obtain ⟨-, u2, -, r2, -, -, -, n2⟩ := (emit_ret _ (u1.drop.trans hd) (blkN_hopP e1 (List.cons_ne_nil _ _)
+    fun x hx => by simp only [List.mem_singleton, Option.some.injEq] at hx; omega)).at s2
+  obtain ⟨-, u3, -⟩ := (emit_ret _ (u2.drop.trans (u1.drop.trans hd)) (blkN_hopP (by rw [n2 g.bo (by omega)]; exact e1)
+    (List.cons_ne_nil _ _) fun x hx => by simp only [List.mem_singleton, Option.some.injEq] at hx; omega)).at s3
+  exact u0.trans (u1.trans (u2.trans u3))
 
 /-- The two `%done` blocks of a loobean. -/
 theorem doneBlocks_ret {g : Gen Map} (hd : g.drop = false) :

@@ -15,7 +15,6 @@ import lemmas.Ska.CompHintSevenCheck
 import lemmas.Ska.CompHintTen
 import lemmas.Ska.CompHintTenEx
 import lemmas.Ska.CompHintSixRegCheck
-import lemmas.Ska.CompHintSurOps
 import lemmas.Ska.CompHintClsGlue
 import lemmas.Ska.CompHintClsTally
 import lemmas.Ska.CompHintWGlue
@@ -30,6 +29,7 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms finishLUCH_eq
 #print axioms finishLFCH_eq
 #print axioms minkAs_n11s
+#print axioms RunOKGBQ.minkAs
 #print axioms RunOKGB.minkAs
 #print axioms DoneOK.minkAs
 #print axioms runLCH_n11s_LC
@@ -74,6 +74,8 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms contract_s03
 #print axioms contract_d06
 #print axioms lazyBound_apply
+#print axioms RunOKGBQ.quietFront
+#print axioms RunOKGBQ.quietGoal
 #print axioms RunOKGB.quietFront
 #print axioms RunOKGB.quietGoal
 #print axioms n11sKept_done
@@ -87,7 +89,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms goJ_pop
 #print axioms minkF_n11d_any
 #print axioms RunOKGB.toT
-#print axioms finishTop_genBT
 #print axioms finishLUCH_contractGBT
 #print axioms runLCH_n11d_kept_done
 #print axioms copyL_bond1
@@ -117,7 +118,6 @@ open Formalization.SkaModel Formalization.SkaModel.Comp
 #print axioms RegGBT.of_loksf
 #print axioms runOKGBT_of_next
 #print axioms runOKGBT_done
-#print axioms runLCH_n11d_kept_next
 #print axioms runLCH_n11d_done_next
 #print axioms regGBT_n11dKept
 #print axioms n11dKept_doneR

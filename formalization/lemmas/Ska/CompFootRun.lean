@@ -314,28 +314,15 @@ theorem wr_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Gen Map} {o : Nat
 ones.** -/
 theorem wr_forl {r o : Nat} {g g' : Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g')) :
     WroteIn (NewOr (Need.this r) g g') g g' := by
-  unfold forl at h
-  obtain ⟨r0, g1, h1, h⟩ := bind_some h
-  obtain ⟨e1, q1, _⟩ := keeps_re h1
-  obtain ⟨r1, g2, h2, h⟩ := bind_some h
-  obtain ⟨e2, q2, _⟩ := keeps_re h2
-  obtain ⟨barg, g3, h3, h⟩ := bind_some h
-  have q3 : g3.re = g2.re := by
-    rw [emit_apply] at h3; simp only [Option.some.injEq, Prod.mk.injEq] at h3; rw [← h3.2]; rfl
-  obtain ⟨if0, g4, h4, h⟩ := bind_some h
-  have q4 : g4.re = g3.re := by
-    rw [emit_apply] at h4; simp only [Option.some.injEq, Prod.mk.injEq] at h4; rw [← h4.2]; rfl
-  obtain ⟨if1, g5, h5, h⟩ := bind_some h
-  have q5 : g5.re = g4.re := by
-    rw [emit_apply] at h5; simp only [Option.some.injEq, Prod.mk.injEq] at h5; rw [← h5.2]; rfl
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨_, rfl⟩ := h
-  refine (wroteIn_re h1).trans ((wroteIn_re h2).trans ((wroteIn_emit (b := ⟨[r], [], Termin.hop (jmp0 o)⟩)
-    ⟨fun x hx => by simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx; exact Or.inl hx, opsWr_nil _⟩ h3).trans
-    ((wroteIn_emit (blobWr_one (p := Pole.imm (A 0) r0) _ fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact Or.inr ⟨by omega, by omega⟩) h4).trans
-    (wroteIn_emit (blobWr_one (p := Pole.imm (A 1) r1) _ fun x hx => by
-      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; exact Or.inr ⟨by omega, by omega⟩) h5))))
+  obtain ⟨-, rfl⟩ := forl_eq h
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
+  have side : ∀ (v x : Nat) {g1 g2 : Gen Map} {o1 : Nat}, g.re ≤ x → x < g.re + 2 →
+      (emit (forlSide v x g.bo) : CM Map Nat) g1 = some (o1, g2) → WroteIn (NewOr (Need.this r) g (forlEnd r o g)) g1 g2 :=
+    fun v x _ _ _ h0 h1 he => wroteIn_emit (blobWr_one (p := Pole.imm (A v) x) _ fun y hy => by
+      simp only [poleWr, List.mem_cons, List.mem_nil_iff, or_false] at hy; rw [hy]; exact Or.inr ⟨h0, h1⟩) he
+  exact (WroteIn.refl _ g : WroteIn _ g { g with re := g.re + 2 }).trans ((wroteIn_emit (b := forlJoin r o)
+    ⟨fun x hx => by simp only [forlJoin, List.mem_cons, List.mem_nil_iff, or_false] at hx; exact Or.inl hx, opsWr_nil _⟩
+    h3).trans ((side 0 g.re (Nat.le_refl _) (by omega) h4).trans (side 1 (g.re + 1) (by omega) (by omega) h5)))
 
 /-- **The blocks of a `%done` loobean write two fresh registers.** -/
 theorem wr_doneBlocks {g g' : Gen Map} {x : Nat × Nat} (h : (doneBlocks : CM Map (Nat × Nat)) g = some (x, g')) :

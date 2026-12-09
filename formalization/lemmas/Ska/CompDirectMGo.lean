@@ -16,7 +16,9 @@ name are as they were, the register `r` among them.
 * `monoTryLoop_mono`: the loop keeps `drop`, the blocks below its start,
   and does not lower `re` or `bo`.
 * `NDist`: the registers of a need are distinct.  `holdsN_frame`.
-* `monoTry_go`: the run of the tree (by induction on the need).
+* `monoTry_goW`: the run of the tree (by induction on the need), keeping the
+  registers below its start and at or above its end; `monoTry_go` keeps
+  those below its start.
 -/
 
 set_option linter.unusedSectionVars false
@@ -153,16 +155,17 @@ theorem move_of_read {regs : Map (Option Noun)} {s : Nat} {v : Noun} (h : SkaMod
   | none => rw [e] at h; simp at h
   | some u => exact ⟨_, rfl⟩
 
-/-- **The run of the tree of `+mono-try-call`**: entered with `r` holding
-`v`, it reaches `o` with `ned` holding `v` when `v` fits `ned`, and `fail`
-otherwise, and keeps every register below the loop's start that `ned` does
-not name. -/
-theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) (o' : Nat),
+/-- **The run of the tree of `+mono-try-call`, keeping the registers above
+the tree too**: entered with `r` holding `v`, it reaches `o` with `ned`
+holding `v` when `v` fits `ned`, and `fail` otherwise, and keeps every
+register below the loop's start or at or above its end that `ned` does not
+name. -/
+theorem monoTry_goW {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) (o' : Nat),
     monoTryLoop fail ned r o g = some (o', g') → g.drop = false →
     (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) →
     NDist ned → (∀ x, NMem ned x → x < g.re) → r < g.re → ¬ NMem ned r →
     ∀ (regs : Map (Option Noun)) (t : Trace) (v : Noun), SkaModel.read r regs = some v →
-    ∃ regs', (∀ x, x < g.re → ¬ NMem ned x → SkaModel.read x regs' = SkaModel.read x regs) ∧
+    ∃ regs', (∀ x, (x < g.re ∨ g'.re ≤ x) → ¬ NMem ned x → SkaModel.read x regs' = SkaModel.read x regs) ∧
       ((Fits ned v ∧ HoldsN ned regs' v ∧
           goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 o)) ∨
        (¬ Fits ned v ∧ goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 fail))) := by
@@ -207,7 +210,7 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
     have hlh : ∀ x, NMem hn x → x < g.re := fun x hx => hlt x (Or.inl hx)
     have hlt' : ∀ x, NMem tn x → x < g.re := fun x hx => hlt x (Or.inr hx)
     have hd2 : g2.drop = false := by rw [d2, d1]; exact hd
-    simp only [emitted_bo]
+    simp only [emitted_bo, emitted_re]
     have hcl : HoonMap.get c.blocks (g2.bo + 1) =
         some ⟨[], [], Termin.clq r (jmp0 g2.bo) (jmp0 fail)⟩ := by
       rw [hc (g2.bo + 1) (by omega) (by simp only [emitted_bo]; omega)]
@@ -240,27 +243,30 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
       obtain ⟨regs3, f3, c3⟩ := ihh (g.re + 1) ot g1 g2 oh hh (by rw [d1]; exact hd) hcH dh
         (fun x hx => by have := hlh x hx; omega) (by omega)
         (fun hx => by have := hlh _ hx; omega) _ t vh hrh
-      have keep3 : ∀ x, x < g.re → ¬ NMem hn x → x ≠ g.re + 1 →
+      have keep3 : ∀ x, (x < g.re ∨ g2.re ≤ x) → ¬ NMem hn x → x ≠ g.re + 1 →
           SkaModel.read x regs3 = SkaModel.read x regs := fun x hx hn' _ => by
-        rw [f3 x (by omega) hn', read_store_ne (by omega), read_store_ne (by omega)]
+        rw [f3 x (hx.elim (fun h => Or.inl (by omega)) Or.inr) hn', read_store_ne (by rcases hx with h | h <;> omega),
+          read_store_ne (by rcases hx with h | h <;> omega)]
       rcases c3 with ⟨fh, hh3, gh⟩ | ⟨nfh, gh⟩
       · have hrt : SkaModel.read g.re regs3 = some vt := by
-          rw [f3 g.re (by omega) (fun hx => by have := hlh _ hx; omega), read_store_eq]
+          rw [f3 g.re (Or.inl (by omega)) (fun hx => by have := hlh _ hx; omega), read_store_eq]
         obtain ⟨regs4, f4, c4⟩ := iht g.re o _ g1 ot ht (by simp only; exact hd) hcT dt
           (fun x hx => by have := hlt' x hx; simp only; omega) (by simp only; omega)
           (fun hx => by have := hlt' _ hx; omega) regs3 t vt hrt
-        have fr : ∀ x, x < g.re → ¬ NMem (Need.pair hn tn) x → SkaModel.read x regs4 = SkaModel.read x regs :=
+        have fr : ∀ x, (x < g.re ∨ g2.re ≤ x) → ¬ NMem (Need.pair hn tn) x →
+            SkaModel.read x regs4 = SkaModel.read x regs :=
           fun x hx hnm => by
             simp only [NMem, not_or] at hnm
-            rw [f4 x (by simp only; omega) hnm.2, keep3 x hx hnm.1 (by omega)]
+            rw [f4 x (by rcases hx with h | h <;> simp only <;> omega) hnm.2,
+              keep3 x hx hnm.1 (by rcases hx with h | h <;> omega)]
         rcases c4 with ⟨ft, ht4, gt⟩ | ⟨nft, gt⟩
-        · refine ⟨regs4, fr, Or.inl ⟨⟨fh, ft⟩, ⟨holdsN_frame hn hh3 (fun x hx => f4 x (by have := hlh x hx; simp only; omega)
+        · refine ⟨regs4, fr, Or.inl ⟨⟨fh, ft⟩, ⟨holdsN_frame hn hh3 (fun x hx => f4 x (Or.inl (by have := hlh x hx; simp only; omega))
             (dht x hx)), ht4⟩, ?_⟩⟩
           rw [e1, gh, gt]
         · exact ⟨regs4, fr, Or.inr ⟨fun hf => nft hf.2, by rw [e1, gh, gt]⟩⟩
       · refine ⟨regs3, fun x hx hnm => ?_, Or.inr ⟨fun hf => nfh hf.1, by rw [e1, gh]⟩⟩
         simp only [NMem, not_or] at hnm
-        exact keep3 x hx hnm.1 (by omega)
+        exact keep3 x hx hnm.1 (by rcases hx with h | h <;> omega)
   | both rn hn tn ihh iht =>
     intro r o g g' o' h hd hc hdist hlt hrlt hr regs t v hv
     simp only [monoTryLoop] at h
@@ -284,7 +290,7 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
     have hlt' : ∀ x, NMem tn x → x < g.re := fun x hx => hlt x (Or.inr (Or.inr hx))
     have hrnl : rn < g.re := hlt rn (Or.inl rfl)
     have hd2 : g2.drop = false := by rw [d2, d1]; exact hd
-    simp only [emitted_bo]
+    simp only [emitted_bo, emitted_re]
     have hcl : HoonMap.get c.blocks (g2.bo + 1) =
         some ⟨[], [], Termin.clq r (jmp0 g2.bo) (jmp0 fail)⟩ := by
       rw [hc (g2.bo + 1) (by omega) (by simp only [emitted_bo]; omega)]
@@ -320,29 +326,51 @@ theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) 
       obtain ⟨regs3, f3, c3⟩ := ihh (g.re + 1) ot g1 g2 oh hh (by rw [d1]; exact hd) hcH dh
         (fun x hx => by have := hlh x hx; omega) (by omega)
         (fun hx => by have := hlh _ hx; omega) _ t vh hrh
-      have keep3 : ∀ x, x < g.re → ¬ NMem hn x → x ≠ rn →
+      have keep3 : ∀ x, (x < g.re ∨ g2.re ≤ x) → ¬ NMem hn x → x ≠ rn →
           SkaModel.read x regs3 = SkaModel.read x regs := fun x hx hn' hxr => by
-        rw [f3 x (by omega) hn', read_move hm, if_neg hxr, read_store_ne (by omega), read_store_ne (by omega)]
+        rw [f3 x (hx.elim (fun h => Or.inl (by omega)) Or.inr) hn', read_move hm, if_neg hxr,
+          read_store_ne (by rcases hx with h | h <;> omega), read_store_ne (by rcases hx with h | h <;> omega)]
       rcases c3 with ⟨fh, hh3, gh⟩ | ⟨nfh, gh⟩
       · have hrt : SkaModel.read g.re regs3 = some vt := by
-          rw [f3 g.re (by omega) (fun hx => by have := hlh _ hx; omega), read_move hm, if_neg (by omega), read_store_eq]
+          rw [f3 g.re (Or.inl (by omega)) (fun hx => by have := hlh _ hx; omega), read_move hm, if_neg (by omega),
+            read_store_eq]
         obtain ⟨regs4, f4, c4⟩ := iht g.re o _ g1 ot ht (by simp only; exact hd) hcT dt
           (fun x hx => by have := hlt' x hx; simp only; omega) (by simp only; omega)
           (fun hx => by have := hlt' _ hx; omega) regs3 t vt hrt
-        have fr : ∀ x, x < g.re → ¬ NMem (Need.both rn hn tn) x → SkaModel.read x regs4 = SkaModel.read x regs :=
+        have fr : ∀ x, (x < g.re ∨ g2.re ≤ x) → ¬ NMem (Need.both rn hn tn) x →
+            SkaModel.read x regs4 = SkaModel.read x regs :=
           fun x hx hnm => by
             simp only [NMem, not_or] at hnm
-            rw [f4 x (by simp only; omega) hnm.2.2, keep3 x hx hnm.2.1 hnm.1]
+            rw [f4 x (by rcases hx with h | h <;> simp only <;> omega) hnm.2.2, keep3 x hx hnm.2.1 hnm.1]
         rcases c4 with ⟨ft, ht4, gt⟩ | ⟨nft, gt⟩
         · have hrn4 : SkaModel.read rn regs4 = some (C vh vt) := by
-            rw [f4 rn (by simp only; omega) dtr, f3 rn (by omega) dhr, read_move hm, if_pos rfl]; exact hr2
-          refine ⟨regs4, fr, Or.inl ⟨⟨fh, ft⟩, ⟨hrn4, holdsN_frame hn hh3 (fun x hx => f4 x (by have := hlh x hx; simp only; omega)
+            rw [f4 rn (Or.inl (by simp only; omega)) dtr, f3 rn (Or.inl (by omega)) dhr, read_move hm, if_pos rfl]
+            exact hr2
+          refine ⟨regs4, fr, Or.inl ⟨⟨fh, ft⟩, ⟨hrn4, holdsN_frame hn hh3 (fun x hx => f4 x (Or.inl (by have := hlh x hx; simp only; omega))
             (dht x hx)), ht4⟩, ?_⟩⟩
           rw [e1, gh, gt]
         · exact ⟨regs4, fr, Or.inr ⟨fun hf => nft hf.2, by rw [e1, gh, gt]⟩⟩
       · refine ⟨regs3, fun x hx hnm => ?_, Or.inr ⟨fun hf => nfh hf.1, by rw [e1, gh]⟩⟩
         simp only [NMem, not_or] at hnm
         exact keep3 x hx hnm.2.1 hnm.1
+
+/-- **The run of the tree of `+mono-try-call`**: entered with `r` holding
+`v`, it reaches `o` with `ned` holding `v` when `v` fits `ned`, and `fail`
+otherwise, and keeps every register below the loop's start that `ned` does
+not name. -/
+theorem monoTry_go {fail : Nat} : ∀ (ned : Need) (r o : Nat) (g g' : Gen Map) (o' : Nat),
+    monoTryLoop fail ned r o g = some (o', g') → g.drop = false →
+    (∀ k, g.bo ≤ k → k < g'.bo → HoonMap.get c.blocks k = HoonMap.get g'.blocks k) →
+    NDist ned → (∀ x, NMem ned x → x < g.re) → r < g.re → ¬ NMem ned r →
+    ∀ (regs : Map (Option Noun)) (t : Trace) (v : Noun), SkaModel.read r regs = some v →
+    ∃ regs', (∀ x, x < g.re → ¬ NMem ned x → SkaModel.read x regs' = SkaModel.read x regs) ∧
+      ((Fits ned v ∧ HoldsN ned regs' v ∧
+          goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 o)) ∨
+       (¬ Fits ned v ∧ goJ lib O c gul st regs t (jmp0 o') = goJ lib O c gul st regs' t (jmp0 fail))) := by
+  intro ned r o g g' o' h hd hb hD hn hr hnr regs t v hv
+  obtain ⟨regs', fr, rest⟩ := monoTry_goW (lib := lib) (O := O) (c := c) (gul := gul) (st := st) ned r o g g' o' h hd hb
+    hD hn hr hnr regs t v hv
+  exact ⟨regs', fun x hx => fr x (Or.inl hx), rest⟩
 
 end Go
 

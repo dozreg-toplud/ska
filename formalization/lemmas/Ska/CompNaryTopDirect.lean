@@ -22,8 +22,8 @@ sock: a hypothesis on the bell, its need and `lib`.  `SplitsLess b bNed`
   result `[ofSure sub, jmp0 block]`, for `[2 [0 1] [1 b.fol]]` on subjects
   that fit the bell (`tailStep_fwd`, `tailStep_bwd`; `nec` from
   `CalleeNec` (`necC_tail`) and `fits_of_split`).
-* `runLC_tailN`, `tailN_done`: the whole case meets `DoneOK`, with `p` any
-  member of track C's class (`LOKS false`), read as `[7 p [2 [0 1] [1
+* `runLC_tailN`, `tailN_doneF`: the whole case meets `DoneOK`, with `p`
+  meeting `LOKSF` (`tailN_done` its instance for `p` meeting `LOKS false`), read as `[7 p [2 [0 1] [1
   b.fol]]]` (`minkC7_direct`, `runOKGB_sevenL`), as `tailP_done` does for
   the whole-subject code.
 * `finishLFC_contractTailN`, `finishLFC_bellContractTailN`: the n-ary
@@ -166,12 +166,13 @@ class, indirect calls included), `q` is skipped and returns the callee's
 formula on every subject, the products of `p` fit the bell, the need read is
 `N b false`, the call is not soft, and the callee crashes at once on a noun
 that fits the bell and does not split by its need (`CalleeNec`;
-`SplitsLess.nec`). -/
-theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+`SplitsLess.nec`).  For a `p` that meets `LOKSF` (so may
+itself hold a direct call); `tailN_done` (`p` in `LOKS false`) is its instance. -/
+theorem tailN_doneF (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
     {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
     (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
     (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
-    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
+    (Sp : LOKSF (S := S) (Map := Map) lib N env P fb p) (hcount : sixCount p ≤ 255)
     (hq : safeFolFol q = true)
     (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
     (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
@@ -191,7 +192,7 @@ theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
   have e3 : entries (ofSure ⟨sub, HoonSet.empty⟩ : Lazy S) = [] := entries_ofSure _
   have dT := Rq.ext.2.2.1.trans d0
   obtain ⟨⟨Qh, Rp⟩, hne, -, hfl, hec⟩ := Sp.run (sup := sup) (region := region)
-    (L := ofSure ⟨sub, HoonSet.empty⟩) (th := jmp0 g0.bo) hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
+    (L := ofSure ⟨sub, HoonSet.empty⟩) (th := jmp0 g0.bo) (Or.inr e3) hcount (by have := Rq.ext.2.1; omega) dT (Rq.grow.up hu)
     (Clear.growU hcl Rq.grow) (Rq.cfr.below hcb) Rq.lo Rq.hi rfl (by rw [e3]; simp) (by rw [ofs]; exact dA)
     (fun x hx => by
       rw [ofs] at hx
@@ -211,6 +212,29 @@ theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {
   exact ⟨R, fun hm => by
     obtain ⟨e, he, ee⟩ := List.mem_map.mp hm
     have := labS e he; simp only [jmp0] at ee; omega, ⟨hfl.1, hfl.2⟩, cS, hec⟩
+
+/-- **The n-ary direct call `[2 p q b]` under `%done` meets `DoneOK`**, from
+any state of a compile: `p` meets `LOKS false` (any member of track C's
+class, indirect calls included), `q` is skipped and returns the callee's
+formula on every subject, the products of `p` fit the bell, the need read is
+`N b false`, the call is not soft, and the callee crashes at once on a noun
+that fits the bell and does not split by its need (`CalleeNec`;
+`SplitsLess.nec`). -/
+theorem tailN_done (lib : Lib) {N : Needs} {env : CallEnv} {P : Noun → Prop} {p q : Nomm} {fb fq : Noun}
+    {b : Bell} {bNed : NeedOrd} (hring : env.ring b = Option.none) (hned : env.need b = some bNed)
+    (hsof : ∀ m, env.sof m p q b bNed = false) (hNf : N b false = some bNed)
+    (hnec : CalleeNec lib (SkaModel.Fits b.less) b bNed)
+    (Sp : LOKS (S := S) (Map := Map) false lib N env P fb p) (hcount : sixCount p ≤ 255)
+    (hq : safeFolFol q = true)
+    (hAp : ∀ x gul y, P x → Mink lib gul [] x fb (Tone.zero y) → SkaModel.Fits b.less y)
+    (hq1 : ∀ {s gul : Noun} {n : Nat} {tm : Trace} {rc : Tone}, P s → minkF lib gul n tm s fq = some rc →
+      rc = Tone.zero b.fol)
+    (hq2 : ∀ {s gul : Noun} {tm : Trace}, P s → Mink lib gul tm s fq (Tone.zero b.fol))
+    {sup : Option Nomm} {region : List Nat} {g0 g1 : Gen Map} {nex : NextL S}
+    (b0 : 1 ≤ g0.bo) (d0 : g0.drop = false) (hu : UpBelow g0) (hcl : Clear g0) (hcb : CondBelow g0)
+    (hr : runLC env sup (Nomm.n2 p q (some (b, Option.none))) CGoalL.done region g0 = some (nex, g1)) :
+    DoneOK lib N P (n3 (A 2) fb fq) g0 g1 nex :=
+  tailN_doneF lib hring hned hsof hNf hnec Sp.toF hcount hq hAp hq1 hq2 b0 d0 hu hcl hcb hr
 
 /-- **The n-ary contract of a direct call at the top**: the n-ary code
 (`finishLFC`) of `[2 p q b]` with `p` in track C's class, on every subject of

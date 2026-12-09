@@ -23,6 +23,9 @@ two lazy needs.
   at each bond block), the call block, and the tail.  Since track M23
   `comp_run_n2L` is the instance of `linkT_ind` (`CompRunStInd.lean`, which
   now sits under this file) and `cr2_tailL`, `cr2KfML`, `cr2_kfL` are gone.
+  Track M28: `comp_run_n2` became an alias of `comp_run_n2L` (its statement on
+  fork-free goals in `CompRunTwo.lean` is gone); track M31: the alias and its
+  `Audit.lean` row are gone, the audit prints `comp_run_n2L`.
 -/
 
 namespace Formalization

@@ -108,23 +108,16 @@ theorem frame_medeL {th : Jmp} {som : Noun} {laz : Lazy S} {g g' : Comp.Gen Map}
 /-- **`+forl` writes `r` (the parameter of `barg`) and fresh registers.** -/
 theorem frame_forl {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g')) :
     DF (fun y => y = r ∨ g.re ≤ y) g g' := by
-  unfold forl at h
-  obtain ⟨r0, g1, h1, h⟩ := bind_some h
-  obtain ⟨d1, rfl, e1⟩ := df_re (Q := fun y => y = r ∨ g.re ≤ y) h1
-  obtain ⟨r1, g2, h2, h⟩ := bind_some h
-  obtain ⟨d2, rfl, e2⟩ := df_re (Q := fun y => y = r ∨ g.re ≤ y) h2
-  obtain ⟨barg, g3, h3, h⟩ := bind_some h
-  obtain ⟨d3, -, e3⟩ := df_emit (Q := fun y => y = r ∨ g.re ≤ y)
-    ⟨fun y hy => by simp only [List.mem_singleton] at hy; exact Or.inl hy, opsWr_nil _⟩ h3
-  obtain ⟨if0, g4, h4, h⟩ := bind_some h
-  obtain ⟨d4, -, e4⟩ := df_emit (Q := fun y => y = r ∨ g.re ≤ y) (Raw.blobWr_one (p := Pole.imm (A 0) g.re)
-    (fun y hy => by simp only [poleWr, List.mem_singleton] at hy; exact Or.inr (by omega)) _) h4
-  obtain ⟨if1, g5, h5, h⟩ := bind_some h
-  obtain ⟨d5, -, e5⟩ := df_emit (Q := fun y => y = r ∨ g.re ≤ y) (Raw.blobWr_one (p := Pole.imm (A 1) g1.re)
-    (fun y hy => by simp only [poleWr, List.mem_singleton] at hy; exact Or.inr (by omega)) _) h5
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  obtain ⟨-, rfl⟩ := h
-  exact d1.trans (d2.trans (d3.trans (d4.trans d5)))
+  obtain ⟨-, rfl⟩ := forl_eq h
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
+  have side : ∀ (v x : Nat) {g1 g2 : Comp.Gen Map} {o1 : Nat}, g.re ≤ x →
+      (emit (forlSide v x g.bo) : CM Map Nat) g1 = some (o1, g2) → DF (fun y => y = r ∨ g.re ≤ y) g1 g2 :=
+    fun v x _ _ _ hx he => (df_emit (Raw.blobWr_one (p := Pole.imm (A v) x)
+      (fun y hy => by simp only [poleWr, List.mem_singleton] at hy; exact Or.inr (by omega)) _) he).1
+  exact DF.trans (b := { g with re := g.re + 2 }) ⟨Nat.le_add_right _ _, fun _ _ h => Or.inl h, fun _ h => Or.inl h⟩
+    ((df_emit (Q := fun y => y = r ∨ g.re ≤ y) ⟨fun y hy => by
+      simp only [forlJoin, List.mem_singleton] at hy; exact Or.inl hy, opsWr_nil _⟩ h3).1.trans
+    ((side 0 g.re (Nat.le_refl _) h4).trans (side 1 (g.re + 1) (by omega) h5)))
 
 /-- **`+done-blocks` writes fresh registers.** -/
 theorem frame_doneBlocks {g g' : Comp.Gen Map} {x : Nat × Nat}

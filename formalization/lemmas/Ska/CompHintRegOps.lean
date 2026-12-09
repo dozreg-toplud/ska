@@ -1,22 +1,16 @@
 import lemmas.Ska.CompHintReg
 
 /-!
-# `RegGBT` closed under `[4 p]` and `[7 p q]` (README Gaps 24.18)
+# Helpers of `[4 p]` and `[3 p]` in `RegGBT`, and `[7 p q]` (README Gaps 24.18)
 
-* `collapseL_lazyReg`: `+collapse-lazy-atom` of the goal `lazy-from-reg r`
-  is `(r, th.there)` and leaves the state as it was (the sure need is `this
-  r` with no look, no entry: the walk visits only `th.there`, where the gate
-  does nothing).
-* `regGBT_four`: **`[4 p]` under `%next (lazy-from-reg r) th` over a member
-  of `RegGBT`** is a member (`unaryGBT_ok` with the goal `%next`: the
-  increment block writes `r` and hops to `th`).
+* `toList_emptyR`, `jmp0_there`, `unaryGTBT_ok` (the step of `[3 p]`).
+  `collapseL_lazyReg`, `regGBT_four` and `regGBT_three` are instances of
+  `collapseL_regLike`, `surGBT_four` and `surGBT_three`
+  (CompHintSurKeep.lean, track M29: they were two texts).
 -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
-
-local macro "romega" : tactic =>
-  `(tactic| first | omega | (simp only [emitted_re, emitted_bo] at *; omega) | (dsimp only at *; omega))
 
 namespace Formalization
 namespace SkaModel
@@ -29,73 +23,11 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 theorem toList_emptyR : HoonSet.toList (HoonSet.empty : S) = [] :=
   List.eq_nil_iff_forall_not_mem.mpr fun x => HoonSet.mem_empty x
 
-/-- **`+collapse-lazy-atom` of the goal `lazy-from-reg r`**: `(r, th.there)`,
-the state unchanged. -/
-theorem collapseL_lazyReg {rg : Nat} {th : Jmp} (hta : th.args = []) (g : Gen Map) (d0 : g.drop = false) :
-    collapseLazyAtomL (S := S) ⟨ofSure (lazyReg rg), th⟩ g = some (some (rg, th.there), g) := by
-  have hne : noneEquivalentL (ofSure (lazyReg rg : Sure S)) = false := by
-    rw [noneEquivalentL_ofSure]; simp [noneEquivalent, lazyReg]
-  unfold collapseLazyAtomL
-  simp only [hta, ne_eq, not_true_eq_false, if_false, hne, Bool.false_eq_true]
-  simp [sureRequireLook, ofSure, lazyReg, toList_emptyR, bind_apply, pure_apply, walkLazy, collapseGate]
-  rfl
-
 theorem jmp0_there {th : Jmp} (hta : th.args = []) : jmp0 th.there = th := by
   cases th; simp_all [jmp0]
 
 section Four
 variable {snd : Nomm → NeedOrd → Bool}
-
-/-- **`[4 p]` under `%next (lazy-from-reg r) th` over a member of `RegGBT`
-is a member.**  `+collapse-lazy-atom` gives `(r, th.there)` and changes
-nothing (`collapseL_lazyReg`); the operand runs under `%next (lazy-from-reg
-arg) (jmp0 o)` with `o` the block `[inc arg r] hop th`; `unaryGBT_ok` for
-the goal `%next (lazy-from-reg r) th`, whose block writes the increment into
-`r` (an atom) or crashes (a cell). -/
-theorem regGBT_four {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
-    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC4 lib P f fb) :
-    RegGBT (S := S) (Map := Map) snd lib N env P f (Nomm.n4 p) := by
-  intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
-  rw [runLCH_n4_next] at hr
-  simp only [bind_apply, collapseL_lazyReg hta g0 d0, Option.bind_some, collPick, pure_apply, re_apply,
-    emit_apply] at hr
-  rw [jmp0_there hta] at hr
-  have GU : GrowU g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
-    ((grow_re g0).trans (grow_emit (g := { g0 with re := g0.re + 1 }) (jumpsBelow_hop th1 th2))).toU hu
-  have RG := Sp (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d0) (GU.up hu) (hcl.growU GU)
-    (CondFresh.below (condFresh_of_eq (g0 := g0)
-      (g1 := { g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩)
-      (by simp only [emitted_re]; omega) rfl) hcb)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl (by simp [emitted_re])
-    (by simp only [Gen.emitted]; exact condBelow_none hcb (Nat.le_refl _)) hr
-  have hfin : ∀ P : Nat → Prop, FinIn P (Termin.hop th) := fun P x hx => by rw [hta] at hx; cases hx
-  have KA : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0
-      ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
-    (keepsA_reg _ g0 _ (by romega)).trans (keepsA_emitted d0 (blobIn_one (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rcases hx with rfl | rfl
-      · exact condBelow_none hcb (by romega)
-      · exact hc0) (hfin _)))
-  have KB : Keeps g0 ({ g0 with re := g0.re + 1 }.emitted ⟨[], [Pole.inc g0.re rg], Termin.hop th⟩) :=
-    (keeps_reg g0 _ (by romega)).trans (keeps_emitted d0 (blobIn_one (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx
-      rcases hx with rfl | rfl <;> romega) (hfin _)))
-  refine unaryGBT_ok M ((ext_re _).trans (ext_emit _ _)) GU rfl
-    ⟨Nat.le_refl _, by simp [emitted_re]⟩ (by simp [emitted_bo]) (fresh_emitted (by simpa using d0) rfl rfl) RG
-    (fix_of_keeps (gs := g0) rfl KA KB) ?_
-  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
-  have hb := emitted_get' (by simpa using d0) (hc _ (by simp) (by simp [emitted_bo]))
-  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-  cases x with
-  | atom n =>
-    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, runs_inc hx] at hj
-    refine ⟨fun _ => ⟨st, store rg (A (n + 1)) regs, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => ?_, ?_⟩,
-      fun hf => absurd (fitsS_lazyReg _ _) hf⟩
-    · exact read_store_ne (fun e => hy.2 e) _ _
-    · rw [hj, execBlob_hop]
-  | cell u v =>
-    rw [show [Pole.inc _ _] = [Pole.inc _ _] ++ [] from rfl, crashes_inc hx] at hj
-    exact ⟨Tone.two t, st, hI, Needs.le_refl _, hj, ToneRel.two htr⟩
 
 /-- (The text of `unaryGTB_ok`, `CompFourTop.lean`, for `RunOKGBT`.) -/
 theorem unaryGTBT_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {T : Trace → Tone → Tone}
@@ -203,67 +135,6 @@ theorem unaryGTBT_ok {lib : Lib} {N : Needs} {P : Noun → Prop} {f fb : Noun} {
       (fun st' t' => agP cf c ned σ O gul st' t' s0 s (ag st' t')) hned regs hh hn res hres
     exact ⟨_, bw hs hmb, conv cf hcf c ned σ Inv ν O gul st t tm s0 s hI htr ag hned regs rb G⟩
 
-/-! ## The runs of `[3 p]` -/
-
-/-- **`[3 p]` under `%next (lazy-from-reg r) th` over a member of `RegGBT`
-is a member.**  `+collapse-lazy-atom` gives `(r, th.there)`, `+forl r
-th.there` the two blocks that write `0` or `1` into `r` and hop to `th`,
-the `%clq` block at `o` tests the operand's register; `unaryGTBT_ok` with
-`wutTone`. -/
-theorem regGBT_three {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Prop} {f fb : Noun} {p : Nomm}
-    (Sp : RegGBT (S := S) (Map := Map) snd lib N env P fb p) (M : MinkC3 lib P f fb) :
-    RegGBT (S := S) (Map := Map) snd lib N env P f (Nomm.n3 p) := by
-  intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
-  have hne : noneEquivalentL (ofSure (lazyReg rg : Sure S)) = false := by
-    rw [noneEquivalentL_ofSure]; simp [noneEquivalent, lazyReg]
-  rw [runLCH_n3_next, hne] at hr
-  simp only [Bool.false_eq_true, if_false, bind_apply, collapseL_lazyReg hta g0 d0, Option.bind_some] at hr
-  obtain ⟨⟨⟨z, o'⟩, g2⟩, hf, hr⟩ := Option.bind_eq_some_iff.mp hr
-  obtain ⟨E2, re2, bo2, F⟩ := forl_ok hf hr0
-  have Fd := forl_down hf th1 th2 (by omega)
-  have c2 : g2.cond = g0.cond := (kc_forl rg th.there).keep g0 _ g2 hf
-  have d2 : g2.drop = false := E2.2.2.1.trans d0
-  simp only [re_apply, emit_apply, Option.bind_some] at hr
-  have G : Grow g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
-    Fd.1.trans ((grow_re _).trans (grow_emit (jumpsBelow_two rfl Fd.2.1 Fd.2.2)))
-  have GU := G.toU hu
-  have RG := Sp (by simp only [emitted_bo]; omega) (by simpa [emitted_drop] using d2) (GU.up hu) (hcl.growU GU)
-    (CondFresh.below (condFresh_of_eq (g0 := g0)
-      (g1 := { g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩)
-      (by simp only [emitted_re]; omega) c2) hcb)
-    (by simp only [jmp0]; omega) (by simp only [jmp0, emitted_bo]; omega) rfl (by simp [emitted_re])
-    (by simp only [Gen.emitted]; rw [c2]; exact condBelow_none hcb (by omega)) hr
-  have KA : KeepsA (fun r => HoonMap.get g0.cond r = Option.none) g0
-      ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
-    (keepsA_forl d0 hc0 (fun x hx => condBelow_none hcb hx) hf).trans ((keepsA_reg _ g2 _ (Nat.le_succ _)).trans
-      (keepsA_emitted d2 (blobIn_fin ⟨condBelow_none hcb (by omega), jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))
-  have KB : Keeps g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩) :=
-    (keeps_forl d0 hr0 hf).trans ((keeps_reg g2 _ (Nat.le_succ _)).trans (keeps_emitted d2
-      (blobIn_fin ⟨Nat.lt_succ_self _, jmpIn_jmp0 _ _, jmpIn_jmp0 _ _⟩)))
-  refine unaryGTBT_ok (T := fun _ => wutTone) wutTone_keep M.fwd M.bwd (E2.trans ((ext_re _).trans (ext_emit _ _)))
-    GU (by simp only [Gen.emitted]; exact c2) ⟨by omega, by simp [emitted_re]⟩ (by simp [emitted_bo])
-    (fresh_emitted (by simpa using d2) rfl rfl) RG (fix_of_keeps (gs := g0) (by omega) KA KB) ?_
-  intro c hc σ Inv ν O gul st regs t tm x hI htr hx
-  have hb := emitted_get' (by simpa using d2) (hc _ (by show g0.bo ≤ g2.bo; omega) (by simp [emitted_bo]))
-  have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-  rw [execBlob_clq, hx, Option.bind_some] at hj
-  have F' := F d0 c (hc.left E2 ((ext_re _).trans (ext_emit _ _))) lib σ O st regs t gul
-  rw [jmp0_there hta] at F'
-  have hk : ∀ y, Keep g0 ({ g2 with re := g2.re + 1 }.emitted ⟨[], [], Termin.clq g2.re (jmp0 z) (jmp0 o')⟩)
-      (CGoal.next (lazyReg rg : Sure S) th) y → ∀ (k : Nat) (v w : Noun), (k = g0.re ∨ k = g0.re + 1) →
-      SkaModel.read y (store rg v (store k w regs)) = SkaModel.read y regs := fun y hy k v w hk' => by
-    have h1 : y ≠ rg := fun e => hy.2 e
-    have h2 : y ≠ k := fun e => by
-      have := hy.1; simp only [emitted_re] at this; rcases hk' with rfl | rfl <;> omega
-    rw [read_store_ne h1, read_store_ne h2]
-  cases x with
-  | atom n =>
-    refine ⟨fun _ => ⟨st, _, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => hk y hy _ _ _ (Or.inr rfl),
-      hj.trans F'.2⟩, fun hf => absurd (fitsS_lazyReg _ _) hf⟩
-  | cell u v =>
-    refine ⟨fun _ => ⟨st, _, hI, Needs.le_refl _, read_store_eq _ _ _, fun y hy => hk y hy _ _ _ (Or.inl rfl),
-      hj.trans F'.1⟩, fun hf => absurd (fitsS_lazyReg _ _) hf⟩
-
 end Four
 
 /-! ## `[7 p q]`: `q` in `RegGBT` with the shape of its result, `p` without a kept hint -/
@@ -311,14 +182,11 @@ theorem RegFT.of_loksf {lib : Lib} {N : Needs} {env : CallEnv} {P : Noun → Pro
   exact ⟨(RS.toRunOKLB.toGB (fun x hx => by simp only [lazyReg, NMem] at hx; omega)).toT, ne, fl,
     H.clean (L := ofSure (lazyReg rg)) trivial hr, ec⟩
 
-/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**: `q` in `RegFT` (its
-result may have bonds, flat ones), `p` a member of `CallTreeHU` with `x =
-true` (no kept hint: `runOKGBT_sevenL` takes `p`'s run as `RunOKLB` under
-`q`'s result, the agreement at one trace, from `LOKSH.run` on that flat
-lazy goal).  The text of `doneAllT_seven` for this goal. -/
-theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**, for any `MinkC7` (`regFT_seven` at `[7 b c]`). -/
+theorem regFT_sevenM (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {f b c : Noun} {p q : Nomm}
+    (M : MinkC7 lib P f b c)
     (hp : CallTreeHU lib env N P true b p) (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q) :
-    RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) := by
+    RegFT (S := S) (Map := Map) snd lib N env P f (Nomm.n7 p q) := by
   intro sup rg th region g0 g1 nex b0 d0 hu hcl hcb th1 th2 hta hr0 hc0 hr
   rw [runLCH_n7] at hr
   obtain ⟨nx, ga, h1, h2⟩ := bind_some hr
@@ -339,8 +207,18 @@ theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} 
     (fun e he => ⟨(Rq.labs e he).2.1, (Rq.labs e he).2.2⟩) Rq.nodup
     (fun e he => ⟨(Rq.eregs e he).1, fun x hx => ⟨((Rq.eregs e he).2 x hx).2, Rq.econd e he x hx⟩⟩)
     D.flat D.clean D.eclean h2
-  exact ⟨runOKGBT_sevenL (minkC7_seven lib P b c) Rq RS.toRunOKLB
+  exact ⟨runOKGBT_sevenL M Rq RS.toRunOKLB
     (fun r hr => by simp only [GMem, lazyReg, NMem] at hr; omega), hne, hfl, Lp.clean (L := nx.laz) D.clean h2, hec⟩
+
+/-- **`[7 p q]` under `%next (lazy-from-reg r) th`**: `q` in `RegFT` (its
+result may have bonds, flat ones), `p` a member of `CallTreeHU` with `x =
+true` (no kept hint: `runOKGBT_sevenL` takes `p`'s run as `RunOKLB` under
+`q`'s result, the agreement at one trace, from `LOKSH.run` on that flat
+lazy goal).  The text of `doneAllT_seven` for this goal. -/
+theorem regFT_seven (lib : Lib) {N : Needs} (env : CallEnv) {P : Noun → Prop} {b c : Noun} {p q : Nomm}
+    (hp : CallTreeHU lib env N P true b p) (Hq : RegFT (S := S) (Map := Map) snd lib N env (Img lib P b) c q) :
+    RegFT (S := S) (Map := Map) snd lib N env P (n3 (A 7) b c) (Nomm.n7 p q) :=
+  regFT_sevenM lib env (minkC7_seven lib P b c) hp Hq
 
 end Seven
 

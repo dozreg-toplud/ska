@@ -21,9 +21,9 @@ sure need, as one below its start outside `lp` (when it lies in `q`'s sure
 need, which `hpq` keeps apart from `lp`), or as one at or above its end.  The
 run of `q` is given a register of `lp` as one below its start outside `lq`.
 
-`n5Pre_okK`: the block of `%5` with the extended keep set, since under
-`%pick` it returns the registers unchanged and under `%next` it stores only
-into the collapse register and a fresh one.
+`n5Pre_okK` (`CompN5N.lean`): the block of `%5` with the extended keep set
+`KeepB`, since under `%pick` it returns the registers unchanged and under
+`%next` it stores only into the collapse register and a fresh one.
 -/
 
 set_option linter.unusedSectionVars false
@@ -36,11 +36,6 @@ namespace Comp
 open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
-
-/-- **The keep set of the block of a binary case**: `Keep` and the
-registers of the two operands' needs. -/
-def KeepB (g0 g' : Gen Map) (goal : CGoal S) (lp lq : Need) (r : Nat) : Prop :=
-  Keep g0 g' goal r ∨ NMem lp r ∨ NMem lq r
 
 /-- **Two operands with the relaxed `sem`**, from the relaxed `sem` of the
 operands and a block that keeps the operand registers. -/
@@ -293,142 +288,6 @@ theorem binaryN_semR {lib : Lib} {nm p q : Nomm} {goal : CGoal S} {g0 g' g1 g2 g
       | some y =>
         simp only [Option.bind_some]
         exact goalSem_crash_or (hnot x y (Or.inl fx)) (by rw [eth] at e1 ⊢; exact e1.trans hc2)
-
-/-- **The block of `%5` keeps the operand registers**: `n5Pre_ok` with the
-keep set `KeepB`. -/
-theorem n5Pre_okK {lib : Lib} {goal : CGoal S} {g0 g2 : Gen Map} {o : Nat}
-    (h2 : n5Pre g0.re (g0.re + 1) goal { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } = some (o, g2))
-    (hg : GoalOK g0 goal) (hj : GJ g0.bo goal) (b0 : 1 ≤ g0.bo) :
-    Ext g0 g2 ∧ Grow g0 g2 ∧ g0.re + 2 ≤ g2.re ∧ 1 ≤ o ∧ o < g2.bo ∧
-    ∀ (c : Straight Map), Agree c g0 g2 → g0.drop = false → ∀ (σ : Type) (O : Oracle σ) st regs t gul x y,
-      SkaModel.read g0.re regs = some x → SkaModel.read (g0.re + 1) regs = some y →
-      GoalSem lib O c gul st (KeepB g0 g2 goal (Need.this g0.re) (Need.this (g0.re + 1))) regs t (jmp0 o) goal
-        (some (eqCode x y)) := by
-  have G0 : Ext g0 { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := (ext_re _).trans (ext_re _)
-  have G0g : Grow g0 { { g0 with re := g0.re + 1 } with re := g0.re + 1 + 1 } := (grow_re _).trans (grow_re _)
-  cases goal with
-  | pick z o' =>
-    simp only [n5Pre, emit_apply, Option.some.injEq, Prod.mk.injEq] at h2
-    obtain ⟨rfl, rfl⟩ := h2
-    refine ⟨G0.trans (ext_emit _ _), G0g.trans (grow_emit (jumpsBelow_two rfl hj.1 hj.2)),
-      by simp [emitted_re], b0, by simp [emitted_bo], fun c hc hd σ O st regs t gul x y hx hy => ?_⟩
-    have hb := emitted_get' (by simpa using hd) (hc _ (by simp) (by simp [emitted_bo]))
-    have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-    rw [execBlob_eqq, hx, hy] at hj
-    simp only [Option.bind_some] at hj
-    by_cases e : x = y
-    · rw [if_pos e] at hj
-      simp only [eqCode, if_pos e]
-      exact ⟨regs, fun _ _ => rfl, hj⟩
-    · rw [if_neg e] at hj
-      simp only [eqCode, if_neg e]
-      exact ⟨regs, fun _ _ => rfl, hj⟩
-  | done =>
-    simp only [n5Pre] at h2
-    obtain ⟨⟨o0, o1⟩, g5, h5, h2⟩ := bind_some h2
-    have B := doneBlocks_down h5 b0
-    obtain ⟨D, er, eb, rfl, rfl, DB⟩ := doneBlocks_ok h5
-    rw [emit_apply] at h2
-    simp only [Option.some.injEq, Prod.mk.injEq] at h2
-    obtain ⟨rfl, rfl⟩ := h2
-    refine ⟨G0.trans (D.trans (ext_emit _ _)), G0g.trans (B.1.trans (grow_emit (jumpsBelow_two rfl B.2.1 B.2.2))),
-      by simp only [emitted_re, er]; omega, Nat.le_trans b0 B.1.bo, by simp [emitted_bo],
-      fun c hc hd σ O st regs t gul x y hx hy => ?_⟩
-    have hd5 : g5.drop = false := D.2.2.1.trans hd
-    have hb := emitted_get' hd5 (hc _ (by simp only [eb]; omega) (by simp [emitted_bo]))
-    have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-    rw [execBlob_eqq, hx, hy] at hj
-    simp only [Option.bind_some] at hj
-    have DB' := DB c hd ((hc.right G0).left D (ext_emit _ _)) lib σ O st regs t gul
-    show goJ lib O c gul st regs t (jmp0 g5.bo) = some (toneOf t (some (eqCode x y)), st)
-    by_cases e : x = y
-    · rw [if_pos e] at hj; simp only [eqCode, if_pos e]; exact hj.trans DB'.1
-    · rw [if_neg e] at hj; simp only [eqCode, if_neg e]; exact hj.trans DB'.2
-  | next laz th =>
-    simp only [n5Pre] at h2
-    obtain ⟨a, g5, h5, h2⟩ := bind_some h2
-    obtain ⟨E5, ea, hnone, hsome⟩ := collapse_ok h5
-    have C := collapse_down h5 hj.1 hj.2 b0
-    have l5 := E5.1
-    simp only at l5
-    cases a with
-    | none =>
-      obtain ⟨hn, hl⟩ := hnone rfl
-      simp only at h2
-      rw [if_pos ea, emit_apply] at h2
-      simp only [Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨rfl, rfl⟩ := h2
-      refine ⟨G0.trans (E5.trans (ext_emit _ _)),
-        G0g.trans (C.1.trans (grow_emit (jumpsBelow_one rfl ⟨hj.1, Nat.lt_of_lt_of_le hj.2 C.1.bo⟩))),
-        by simp only [emitted_re]; omega, Nat.le_trans b0 C.1.bo, by simp [emitted_bo],
-        fun c hc hd σ O st regs t gul x y hx hy => ?_⟩
-      have hd5 : g5.drop = false := E5.2.2.1.trans hd
-      have hb := emitted_get' hd5 (hc _ (by have := E5.2.1; simp at this; omega) (by simp [emitted_bo]))
-      have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-      rw [show [Pole.equ g0.re (g0.re + 1)] = [Pole.equ g0.re (g0.re + 1)] ++ [] from rfl, runs_equ hx hy,
-        execBlob_hop, jmp0_of_args ea] at hj
-      exact ⟨fun _ => ⟨regs, by rw [hn]; trivial, fun _ _ => rfl, hj⟩,
-        fun hf => absurd ⟨by rw [hn]; trivial, fun y hy => by rw [hl y hy]; simp⟩ hf⟩
-    | some ro =>
-      obtain ⟨r, o''⟩ := ro
-      obtain ⟨hmr, _, hs⟩ := hsome r o'' rfl
-      have Co := C.2 r o'' rfl
-      simp only at h2
-      obtain ⟨⟨z, o'⟩, g6, h6, h2⟩ := bind_some h2
-      have hr : r < g5.re := by
-        rcases hmr with hm | ⟨_, h⟩
-        · have := hg.2 r hm; omega
-        · exact h
-      have Fd := forl_down h6 Co.1 Co.2 (Nat.le_trans b0 C.1.bo)
-      obtain ⟨E6, er6, eb6, F⟩ := forl_ok h6 hr
-      rw [emit_apply] at h2
-      simp only [Option.some.injEq, Prod.mk.injEq] at h2
-      obtain ⟨rfl, rfl⟩ := h2
-      have Ep := ext_emit g6 ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩
-      refine ⟨G0.trans (E5.trans (E6.trans Ep)),
-        G0g.trans (C.1.trans (Fd.1.trans (grow_emit (jumpsBelow_two rfl Fd.2.1 Fd.2.2)))),
-        by simp only [emitted_re, er6]; omega, Nat.le_trans b0 (Nat.le_trans C.1.bo Fd.1.bo), by simp [emitted_bo],
-        fun c hc hd σ O st regs t gul x y hx hy => ?_⟩
-      have hd5 : g5.drop = false := E5.2.2.1.trans hd
-      have hd6 : g6.drop = false := E6.2.2.1.trans hd5
-      have hb := emitted_get' hd6 (hc _ (by have := E5.2.1; have := E6.2.1; simp at *; omega)
-        (by simp [emitted_bo]))
-      have hj := goJ_jmp0 (lib := lib) (O := O) (gul := gul) (st := st) regs t _ _ hb
-      rw [execBlob_eqq, hx, hy] at hj
-      simp only [Option.bind_some] at hj
-      have F' := F hd5 c ((hc.right (G0.trans E5)).left E6 Ep) lib σ O st regs t gul
-      have hagX := (hc.right G0).left E5 (E6.trans Ep)
-      have keep : ∀ (v : Noun) (k rr : Nat), g5.re ≤ k → k < g5.re + 2 →
-          KeepB g0 (g6.emitted ⟨[], [], Termin.eqq g0.re (g0.re + 1) (jmp0 z) (jmp0 o')⟩) (CGoal.next laz th)
-            (Need.this g0.re) (Need.this (g0.re + 1)) rr →
-          SkaModel.read rr (store r v (store k v regs)) = SkaModel.read rr regs := by
-        intro v k rr hk hk' hK
-        rcases hK with ⟨k1, k2⟩ | hK
-        · simp only [emitted_re, er6] at k1
-          have hne : rr ≠ r := fun e => by
-            subst e
-            rcases hmr with hm | ⟨hm, _⟩
-            · exact k2 hm
-            · simp at hm; omega
-          rw [read_store_ne hne, read_store_ne (show rr ≠ k by omega)]
-        · have hrr : rr = g0.re ∨ rr = g0.re + 1 := by
-            simp only [NMem] at hK; exact hK
-          have hne : rr ≠ r := fun e => by
-            subst e
-            rcases hmr with hm | ⟨hm, _⟩
-            · have := hg.2 rr hm; omega
-            · simp at hm; omega
-          rw [read_store_ne hne, read_store_ne (show rr ≠ k by omega)]
-      by_cases e : x = y
-      · rw [if_pos e] at hj
-        simp only [eqCode, if_pos e]
-        exact GoalSem.transfer (hj.trans F'.1) (keep (A 0) g5.re · (Nat.le_refl _) (by omega))
-          (hs hd c hagX lib σ O st _ t gul 0 (read_store_eq _ _ _))
-      · rw [if_neg e] at hj
-        simp only [eqCode, if_neg e]
-        exact GoalSem.transfer (hj.trans F'.2) (keep (A 1) (g5.re + 1) · (Nat.le_succ _) (by omega))
-          (hs hd c hagX lib σ O st _ t gul 1 (read_store_eq _ _ _))
-
 
 /-- `SemGR` for `%done` and `%pick` gives `SemPR`. -/
 theorem SemGR.toP {lib : Lib} {nm : Nomm} {goal : CGoal S} (hg : NotNext goal) {g0 g1 : Gen Map} {nex : NextL S}

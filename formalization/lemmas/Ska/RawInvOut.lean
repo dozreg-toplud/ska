@@ -16,9 +16,12 @@ need, which nothing defines, give an output with **all eight fields of
 * `mem_aliasReads`: the registers an op reads are its sources (`srcs`).
 * `renReg_surj`: the renaming is onto, so every output register is the
   image of one register.
-* `chase_raw`: a chased jump keeps its arguments, goes to a label at or
-  below the target, not the entry, kept in the output, through bypassable
-  blocks (no definitions, no reads: liveness and reachability pass).
+* `chase_rawR`: on blocks that go down in a rank `ρ` (`DownRk ρ`), a
+  chased jump keeps its arguments, goes to a label of rank at most the
+  target's, not the entry, kept in the output, through bypassable blocks
+  (no definitions, no reads: liveness and reachability pass); `chase_raw`
+  is its instance at `ρ := id`, and `chaseFin_rawR`, `chaseFin_raw` the
+  same for the end of a block.
 * `out_block`, `out_of_block`: the output blocks are the renamed kept blocks.
 -/
 
@@ -137,10 +140,10 @@ variable {blocks bs : Map Blob} {o : Nat}
 block is kept, reached through blocks that define nothing and read only the
 arguments of their hops; the chased jump is the jump itself or a jump of one
 of the blocks passed. -/
-theorem chase_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
+theorem chase_rawR {ρ : Nat → Nat} (hd : DownRk ρ blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
     (hbo : HoonMap.get bs o = Option.none) :
-    ∀ n (j : Jmp) (br : Bool) (j' : Jmp), j.there < n → 1 ≤ j.there → chase bs br j = some j' →
-    j'.there ≤ j.there ∧ j'.there ≠ o ∧ 1 ≤ j'.there ∧
+    ∀ n (j : Jmp) (br : Bool) (j' : Jmp), ρ j.there < n → 1 ≤ j.there → chase bs br j = some j' →
+    ρ j'.there ≤ ρ j.there ∧ j'.there ≠ o ∧ 1 ≤ j'.there ∧
       (∃ b', HoonMap.get blocks j'.there = some b' ∧ bypassable br b' = false) ∧
       (∀ r, Live blocks j'.there r → Live blocks j.there r) ∧
       (∀ r ∈ jmpRegs j', r ∈ jmpRegs j ∨ Live blocks j.there r) ∧
@@ -163,7 +166,7 @@ theorem chase_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonM
           by_cases ha : j.args = []
           · rw [if_pos ha] at hc
             have hdt := (hd _ _ hb).2 t (by simp [finJumps, heq])
-            obtain ⟨hle, hno, h1', hb', hlv, hjr, hor, hrf, -⟩ := chase_raw hd hbs hbo n t br j' (by omega) hdt.1 hc
+            obtain ⟨hle, hno, h1', hb', hlv, hjr, hor, hrf, -⟩ := chase_rawR hd hbs hbo n t br j' (by omega) hdt.1 hc
             obtain ⟨t', rfl⟩ := bypassable_shape hby
             simp only [Termin.hop.injEq] at heq
             subst t'
@@ -191,6 +194,18 @@ theorem chase_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonM
         rename_i hne
         rcases b with ⟨par, body, fin⟩
         cases par <;> cases body <;> cases fin <;> simp_all [bypassable]
+
+/-- (`chase_rawR` at `ρ := id`: `Down` is `DownRk id`.) -/
+theorem chase_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
+    (hbo : HoonMap.get bs o = Option.none) :
+    ∀ n (j : Jmp) (br : Bool) (j' : Jmp), j.there < n → 1 ≤ j.there → chase bs br j = some j' →
+    j'.there ≤ j.there ∧ j'.there ≠ o ∧ 1 ≤ j'.there ∧
+      (∃ b', HoonMap.get blocks j'.there = some b' ∧ bypassable br b' = false) ∧
+      (∀ r, Live blocks j'.there r → Live blocks j.there r) ∧
+      (∀ r ∈ jmpRegs j', r ∈ jmpRegs j ∨ Live blocks j.there r) ∧
+      (j' = j ∨ ∃ m bm, RFrom blocks j.there m ∧ HoonMap.get blocks m = some bm ∧ j' ∈ getJmps bm.fin) ∧
+      RFrom blocks j.there j'.there ∧ (j.args ≠ [] → j' = j) :=
+  chase_rawR hd.rank hbs hbo
 
 end Chase
 
@@ -221,14 +236,14 @@ variable {blocks bs : Map Blob} {o : Nat}
 /-- **The end of a block, chased and renamed**: no `%lti`, each jump the
 renamed chase of a jump of the end, and each register it reads the image of
 one the end reads or one live at a target. -/
-theorem chaseFin_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
+theorem chaseFin_rawR {ρ : Nat → Nat} (hd : DownRk ρ blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
     (hbo : HoonMap.get bs o = Option.none) {ren : Nat → Nat} (hi : Inj ren) {fin fin' : Termin}
     (hj : ∀ j ∈ getJmps fin, 1 ≤ j.there) (hc : chaseFin bs ren fin = some fin') :
     (∀ n s z o', fin' ≠ Termin.lti n s z o') ∧
     (∀ j'' ∈ getJmps fin', ∃ j ∈ getJmps fin, ∃ br j', chase bs br j = some j' ∧ j'' = renJmp ren j') ∧
     (∀ r, ren r ∈ finRegs fin' → r ∈ finRegs fin ∨ ∃ j ∈ getJmps fin, Live blocks j.there r) := by
   have CR := fun (j : Jmp) br j' (h1 : 1 ≤ j.there) (h : chase bs br j = some j') =>
-    chase_raw hd hbs hbo (j.there + 1) j br j' (Nat.lt_succ_self _) h1 h
+    chase_rawR hd hbs hbo (ρ j.there + 1) j br j' (Nat.lt_succ_self _) h1 h
   have jr : ∀ (j : Jmp) br j', 1 ≤ j.there → chase bs br j = some j' → ∀ r, ren r ∈ jmpRegs (renJmp ren j') →
       r ∈ jmpRegs j ∨ Live blocks j.there r := fun j br j' h1 h r hr => by
     rw [jmpRegs_ren, mem_map_inj hi] at hr
@@ -352,6 +367,15 @@ theorem chaseFin_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → Ho
       obtain ⟨j, -, rfl⟩ := hc
       exact ⟨fun _ _ _ _ e => (by cases e), fun j'' hm => (by simp [getJmps] at hm), fun r hr => by simp [finRegs] at hr⟩
   | lti n s z o' => simp [chaseFin] at hc
+
+/-- (`chaseFin_rawR` at `ρ := id`: `Down` is `DownRk id`.) -/
+theorem chaseFin_raw (hd : Down blocks) (hbs : ∀ k, k ≠ 0 → k ≠ o → HoonMap.get bs k = HoonMap.get blocks k)
+    (hbo : HoonMap.get bs o = Option.none) {ren : Nat → Nat} (hi : Inj ren) {fin fin' : Termin}
+    (hj : ∀ j ∈ getJmps fin, 1 ≤ j.there) (hc : chaseFin bs ren fin = some fin') :
+    (∀ n s z o', fin' ≠ Termin.lti n s z o') ∧
+    (∀ j'' ∈ getJmps fin', ∃ j ∈ getJmps fin, ∃ br j', chase bs br j = some j' ∧ j'' = renJmp ren j') ∧
+    (∀ r, ren r ∈ finRegs fin' → r ∈ finRegs fin ∨ ∃ j ∈ getJmps fin, Live blocks j.there r) :=
+  chaseFin_rawR hd.rank hbs hbo hi hj hc
 
 end Out
 

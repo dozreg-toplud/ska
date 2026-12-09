@@ -1,5 +1,5 @@
 import lemmas.Ska.CompLazyFinal
-import lemmas.Ska.ArmWalkNeed
+import lemmas.Ska.ArmWalkPost
 
 /-!
 # No proxy register in the fork-free model

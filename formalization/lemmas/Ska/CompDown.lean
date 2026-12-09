@@ -488,18 +488,14 @@ theorem mede_down {th : Jmp} {som : Noun} {laz : Sure S} {goal : CGoal S} {g g' 
 theorem forl_down {r o : Nat} {g g' : Gen Map} {x : Nat × Nat} (h : forl r o g = some (x, g'))
     (hl : 1 ≤ o) (hh : o < g.bo) (h1 : 1 ≤ g.bo) :
     Grow g g' ∧ (1 ≤ x.1 ∧ x.1 < g'.bo) ∧ (1 ≤ x.2 ∧ x.2 < g'.bo) := by
-  simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨rfl, rfl⟩ := h
-  refine ⟨(grow_re _).trans ((grow_re _).trans ((grow_emit ?_).trans ((grow_emit ?_).trans (grow_emit ?_)))),
-    ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩
-  rotate_left 3
-  all_goals try (simp only [Gen.emitted]; omega)
-  all_goals
-    intro j hj
-    simp only [finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
+  obtain ⟨rfl, rfl⟩ := forl_eq h
+  refine ⟨?_, ⟨by simp, by simp⟩, ⟨by simp, by simp⟩⟩
+  rw [forlEnd_emitted]
+  refine (grow_reg _ _).trans ((grow_emit ?_).trans ((grow_emit ?_).trans (grow_emit ?_))) <;>
+  · intro j hj
+    simp only [forlJoin, forlSide, finJumps, List.mem_cons, List.not_mem_nil, or_false] at hj
     subst hj
-    simp only [jmp0, emitted_bo]
+    simp only [jmp0, Gen.emitted]
     exact ⟨by omega, by omega⟩
 
 theorem doneBlocks_down {g g' : Gen Map} {x : Nat × Nat} (h : (doneBlocks : CM Map (Nat × Nat)) g = some (x, g'))

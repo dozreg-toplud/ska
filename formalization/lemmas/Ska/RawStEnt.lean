@@ -1,3 +1,4 @@
+import lemmas.Ska.PastForkSpec
 import lemmas.Ska.RawStSoft
 import lemmas.Ska.CompFromRun
 
@@ -243,14 +244,11 @@ theorem pastForks_lab {Q : Nat → Prop} : ∀ (fk : List (ForkE S)), (∀ e ∈
 /-- **`+past-fork`**: the result's entries have labels of the input's. -/
 theorem pastFork_lab {Q : Nat → Prop} {cod : Bell → Option Bool} {laz laz' : Lazy S} {nom : Nomm}
     (h : pastFork cod laz nom = some laz') (hq : ∀ e ∈ entries laz, Q e.1) : ∀ e ∈ entries laz', Q e.1 := by
-  unfold pastFork at h
-  split at h
-  · cases h
-  · cases h; exact hq
-  · cases h
-    rcases laz with ⟨s, f, b⟩
+  rcases pastFork_inv h with rfl | rfl
+  · exact hq
+  · rcases laz with ⟨s, f, b⟩
     intro e he
-    simp only [sure_mk, fork_mk, bond_mk, entries, List.mem_append] at he
+    simp only [pastWrapL, sure_mk, fork_mk, bond_mk, entries, List.mem_append] at he
     rcases he with he | he
     · exact hq e (by simp only [entries, List.mem_append]; exact Or.inl he)
     · exact pastForks_lab f (fun e he => hq e (by simp only [entries, List.mem_append]; exact Or.inr he)) e he
