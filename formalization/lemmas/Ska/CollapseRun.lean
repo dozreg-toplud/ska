@@ -908,57 +908,6 @@ theorem six_branch {env : CallEnv} {x : SccLoop.ShapeX}
 
 /-! ## `%6` under `%next`: the arm pairs (track M7) -/
 
-theorem sectStep_bo {rid : Nat} {yes : Bool} {made : TreapMap mugF (Nat × List Nat)} {acc acc' : SectAcc (TreapMap mugF)}
-    {k : Nat} {g g' : Gen (TreapMap mugF)} (h : sectStep rid yes made acc k g = some (acc', g')) : g'.bo = g.bo := by
-  unfold sectStep at h
-  split at h
-  · cases h; rfl
-  · split at h
-    · cases h; rfl
-    · split at h
-      · cases h; rfl
-      · cases h; rfl
-
-theorem foldlM_sectStep_bo {rid : Nat} {yes : Bool} {made : TreapMap mugF (Nat × List Nat)} :
-    ∀ (ks : List Nat) (acc acc' : SectAcc (TreapMap mugF)) (g g' : Gen (TreapMap mugF)),
-    (ks.foldlM (sectStep rid yes made) acc : CM (TreapMap mugF) (SectAcc (TreapMap mugF))) g = some (acc', g') →
-    g'.bo = g.bo
-  | [], acc, acc', g, g', h => by
-    simp only [List.foldlM] at h
-    cases st_pure h
-    rfl
-  | k :: ks, acc, acc', g, g', h => by
-    simp only [List.foldlM] at h
-    obtain ⟨a1, g1, h1, h2⟩ := st_bind h
-    rw [foldlM_sectStep_bo ks _ _ _ _ h2, sectStep_bo h1]
-
-theorem jabBlock_bo {o : Nat} {f : Blob → Option Blob} {g g' : Gen (TreapMap mugF)} {u : Unit}
-    (h : jabBlock o f g = some (u, g')) : g'.bo = g.bo := by
-  unfold jabBlock at h
-  obtain ⟨b, -, h⟩ := Option.bind_eq_some_iff.mp h
-  obtain ⟨b', -, h⟩ := Option.map_eq_some_iff.mp h
-  cases h
-  rfl
-
-/-- The threading of `+sect` keeps `bo-gen`. -/
-theorem sectThread_bo {rid o0end o1end : Nat} {cB cW : TreapMap mugF (Nat × List Nat)} {g g' : Gen (TreapMap mugF)}
-    {u : Unit} (e : (sectThread rid o0end o1end cB cW : CM (TreapMap mugF) Unit) g = some (u, g')) : g'.bo = g.bo := by
-  unfold sectThread at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  rotate_left
-  · cases e
-  split at e
-  · cases e
-  obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨acc1, gf1, hf1, e⟩ := st_bind e
-  obtain ⟨acc2, gf2, hf2, e⟩ := st_bind e
-  obtain ⟨u4, gh1, hj1, e⟩ := st_bind e
-  obtain ⟨u5, gh2, hj2, hj3⟩ := st_bind e
-  rw [jabBlock_bo hj3, jabBlock_bo hj2, jabBlock_bo hj1, foldlM_sectStep_bo _ _ _ _ _ hf2,
-    foldlM_sectStep_bo _ _ _ _ _ hf1]
-
 /-- **`+sect` against `+laze-sect`** (track M7): the two blocks where the branches begin against the
 two identifiers of the fork, new on both sides. -/
 theorem sectS_rel {ρ : Nat → Nat → Prop} {nex0 nex1 : NextL CSet} {o0end o1end : Nat} {rb : List Nat}
@@ -970,39 +919,10 @@ theorem sectS_rel {ρ : Nat → Nat → Prop} {nex0 nex1 : NextL CSet} {o0end o1
     ∃ ρ', RUp ρ ρ' s s' ∧ SInv ρ' s' st' ∧ LzRel ρ' lz l := by
   obtain ⟨g', e, rfl⟩ := liftS_some h
   clear h
-  cases rb with
-  | nil => cases e
-  | cons rid rest =>
-  unfold sect at e
-  have h := e
-  clear e
-  obtain ⟨o0b, g1, a1, h⟩ := st_bind h
-  obtain ⟨o1b, g2, a2, h⟩ := st_bind h
-  obtain ⟨u3, g3, a3, h⟩ := st_bind h
-  obtain ⟨u4, g4, a4, h⟩ := st_bind h
-  obtain ⟨g5, g5', a5, h⟩ := st_bind h
-  simp only [get, getThe, MonadStateOf.get, StateT.get, Option.some.injEq, Prod.mk.injEq] at a5
-  obtain ⟨rfl, rfl⟩ := a5
-  try dsimp only at h
-  have hrest : ∃ g6 : Gen (TreapMap mugF), g6.bo = g4.bo ∧
-      ((if nex0.th.args ≠ [] then fun _ => Option.none else
-        if nex1.th.args ≠ [] then fun _ => Option.none
-        else pure (Lazy.mk Sure.bunt [((o0b, nex0.laz), (o1b, nex1.laz))] [], o0b, o1b)) :
-          CM (TreapMap mugF) (Lazy CSet × Nat × Nat)) g6 = some ((lz, yes, nuh), g') := by
-    split at h
-    · exact ⟨g4, rfl, h⟩
-    · obtain ⟨u6, g6, a6, h⟩ := st_bind h
-      exact ⟨g6, sectThread_bo a6, h⟩
-  obtain ⟨g6, b6, h⟩ := hrest
-  split at h
-  · cases h
-  split at h
-  · cases h
-  cases st_pure h
-  obtain ⟨rfl, b1⟩ := emit_bo a1
-  obtain ⟨rfl, b2⟩ := emit_bo a2
-  have b3 := setTag_bo a3
-  have b4 := setTag_bo a4
+  have hB := sect_bo e
+  obtain ⟨rid, rest, rfl, ex, -⟩ := sect_specF e
+  simp only [Prod.mk.injEq] at ex
+  obtain ⟨rfl, rfl, rfl⟩ := ex
   unfold lazeSect at hs
   obtain ⟨i0, st1, f1, hs⟩ := st_bind hs
   obtain ⟨i1, st2, f2, hs⟩ := st_bind hs
@@ -1010,7 +930,6 @@ theorem sectS_rel {ρ : Nat → Nat → Prop} {nex0 nex1 : NextL CSet} {o0end o1
   obtain ⟨rfl, rfl⟩ := f1
   obtain ⟨rfl, rfl⟩ := f2
   cases st_pure hs
-  have hB : g'.bo = s.g.bo + 2 := by omega
   have i1 := hi.inv.ext (hi.inv.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl st.idg)
   have i2 := i1.ext (i1.unnamed (Nat.le_refl _)) (Nat.lt_succ_self _) (Nat.le_succ _) (Nat.le_refl (st.idg + 1))
   have f1 := hi.sf.ext (Nat.le_refl _) (Nat.le_refl st.idg)
@@ -1028,7 +947,7 @@ theorem sectS_rel {ρ : Nat → Nat → Prop} {nex0 nex1 : NextL CSet} {o0end o1
     rw [hB]; exact f2
   · refine lzRel_mk.2 ⟨trivial, rfl, rfl, ?_, bdRel_nil⟩
     simp only [FkRel]
-    exact ⟨_, _, _, _, _, rfl, Or.inl (ext1_new _ _ _), by rw [b1]; exact ext1_new _ _ _,
+    exact ⟨_, _, _, _, _, rfl, Or.inl (ext1_new _ _ _), ext1_new _ _ _,
       LzRel.mono (fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)) _ _ h0,
       LzRel.mono (fun o i h => ext1_le _ _ _ _ _ (ext1_le _ _ _ _ _ h)) _ _ h1, rfl⟩
 

@@ -369,65 +369,51 @@ theorem ks_forkSure (sur : Sure S) (o o0 o1 : Nat) : KSB I (forkSure sur o o0 o1
 theorem ks_forkL (nex : NextL S) (rc : Nat) : KSB I (forkL nex rc : CM Map (NextL S × NextL S)) :=
   fw_forkL (E := fun _ => True) ks_forkSteps (fun _ _ => trivial) trivial
 
-/-- **A step of `+sect`'s threading keeps `IK I c0`** when every key of `made` is a key of `c0`: it gives a new
-value at a key of `made` (`SDInv.recond`). -/
-theorem ks_sectStep {c0 : Map (Nat × List Nat)} {rid : Nat} {yes : Bool} {made : Map (Nat × List Nat)}
-    (hm : ∀ k v, HoonMap.get made k = some v → (HoonMap.get c0 k).isSome = true) (acc : SectAcc Map) (k : Nat) :
-    KSB (IK I c0) (sectStep rid yes made acc k) := by
-  constructor
-  intro g x g' hb e
-  refine ⟨?_, trivial⟩
-  unfold sectStep at e
-  cases hk : HoonMap.get made k with
-  | none => simp only [hk] at e; cases e; exact hb
-  | some v =>
-    obtain ⟨df, tag⟩ := v
-    have hkey := hb.2 k (hm k _ hk)
-    simp only [hk] at e
-    split at e
-    · cases e; exact hb
-    · split at e
-      · cases e; exact SDInv.recond g k _ hb hkey
-      · cases e; exact SDInv.recond _ k _ (SDInv.re g hb) hkey
-
-/-- **`+sect`'s threading keeps `IK I cw`**: the keys it gives new values are keys `cond` has (those of
-`~(dif by cond) cw`) or keys of `cw` (those of `~(dif by cw) cb`). -/
+/-- **`+sect`'s threading keeps `IK I cw`** (track M26: from `+sect`'s spec `sectThread_spec`, its `chain`): `+re`s,
+new values at keys `cond` has (those of `~(dif by cond) cw`) or keys of `cw` (those of `~(dif by cw) cb`), then
+three puts of blocks that keep the bodies. -/
 theorem ks_sectThread (rid o0end o1end : Nat) (cb cw : Map (Nat × List Nat)) :
     KSB (IK I cw) (sectThread rid o0end o1end cb cw : CM Map Unit) := by
   constructor
   intro g x g' hb e
   refine ⟨?_, trivial⟩
-  have dif : ∀ (a b : Map (Nat × List Nat)) k v, HoonMap.get (difM a b) k = some v → HoonMap.get a k = some v := by
-    intro a b k v h
-    unfold difM at h
-    rw [Comp.get_foldl_del] at h
-    split at h
-    · cases h
-    · exact h
-  have K : ∀ m : CM Map Unit, KSB (IK (IK I cw) g.cond) m → m g = some (x, g') → IK I cw g' :=
-    fun m hm e => ((hm.k g x g' ⟨hb, keysSup_self g⟩ e).1).1
-  unfold sectThread at e
-  dsimp only at e
-  obtain ⟨b0, -, e⟩ := Option.bind_eq_some_iff.mp e
-  obtain ⟨b1, -, e⟩ := Option.bind_eq_some_iff.mp e
-  split at e
-  · split at e
-    · cases e
-    · obtain ⟨bt, -, e⟩ := Option.bind_eq_some_iff.mp e
-      refine K _ ?_ e
-      refine KS.bind' (KS.foldlM' _ (ks_sectStep fun k v h => ?_) _ _) fun _ _ =>
-        KS.bind' (KS.foldlM' _ (ks_sectStep fun k v h => ?_) _ _) fun _ _ =>
-        KS.bind' (KS.jabBlock' _ ?_) fun _ _ => KS.bind' (KS.jabBlock' _ ?_) fun _ _ => KS.jabBlock' _ ?_
-      · rw [dif _ _ k v h]; rfl
-      · exact hb.2 k (by rw [dif _ _ k v h]; rfl)
-      · intro b b' h; cases h; rfl
-      · intro b b' h; unfold lensHop at h; split at h
-        · cases h; rfl
-        · cases h
-      · intro b b' h; unfold lensHop at h; split at h
-        · cases h; rfl
-        · cases h
-  · cases e
+  obtain ⟨b0, b1, bt, t0, t1, ths, d⟩ := sectThread_spec e
+  obtain ⟨Lc, c, c0, c1, rfl, hLc, bc, bc0, bc1⟩ := d.chain
+  have R : ∀ n, IK I cw { g with re := g.re + n } := fun n => by
+    induction n with
+    | zero => exact SDInv.frame g _ rfl rfl rfl hb
+    | succ n ih => exact SDInv.re _ ih
+  have C : ∀ (L : List (Nat × (Nat × List Nat))) (m : Map (Nat × List Nat)),
+      (∀ p ∈ L, ∃ df tag, SectSel g.cond rid cb cw p.1 df tag) → KeysSup g.cond { g with cond := m } →
+      IK I cw { g with re := g.re + ths.length, cond := m } →
+      IK I cw { g with re := g.re + ths.length, cond := putAll m L } := by
+    intro L
+    induction L with
+    | nil => exact fun _ _ _ h => h
+    | cons p L ih =>
+      intro m hL hm h
+      obtain ⟨df, tag, hs, -⟩ := hL p List.mem_cons_self
+      have hk : (HoonMap.get m p.1).isSome = true := by
+        rcases hs with e | e
+        · exact hm _ (by rw [(difM_some e).1]; rfl)
+        · exact h.2 _ (by rw [(difM_some e).1]; rfl)
+      exact ih _ (fun q hq => hL q (List.mem_cons_of_mem _ hq)) (keysSup_put hm p.1 p.2) (SDInv.recond _ p.1 p.2 h hk)
+  have nil := sdBody_of_noSplit noSplit_nil
+  have F1 := SDInv.front _ t0.there t0.there bt c [] (C Lc g.cond hLc (fun _ h => h) (R _)) d.hbt nil bc
+  have F2 : IK I cw { g with re := g.re + ths.length, cond := putAll g.cond Lc,
+                             blocks := HoonMap.put (HoonMap.put g.blocks t0.there c) o0end c0 } := by
+    by_cases e0 : o0end = t0.there
+    · refine SDInv.front _ o0end o0end c c0 [] F1 (by simp [HoonMap.get_put, e0]) nil ?_
+      have h0 := d.hb0; rw [e0, d.hbt] at h0; cases h0; exact bc0.trans bc.symm
+    · exact SDInv.front _ o0end o0end b0 c0 [] F1 (by simp [HoonMap.get_put, e0, d.hb0]) nil bc0
+  have h1 := d.hb1
+  by_cases e1 : o1end = o0end
+  · refine SDInv.front _ o1end o1end c0 c1 [] F2 (by simp [HoonMap.get_put, e1]) nil ?_
+    rw [e1, d.hb0] at h1; cases h1; exact bc1.trans bc0.symm
+  · by_cases e2 : o1end = t0.there
+    · refine SDInv.front _ o1end o1end c c1 [] F2 (by subst e2; simp [HoonMap.get_put, e1]) nil ?_
+      rw [e2, d.hbt] at h1; cases h1; exact bc1.trans bc.symm
+    · exact SDInv.front _ o1end o1end b1 c1 [] F2 (by simp [HoonMap.get_put, e1, e2, h1]) nil bc1
 
 /-- **`+sect` keeps `IK I cw`.** -/
 theorem ks_sect (nex0 nex1 : NextL S) (o0end o1end : Nat) (rb : List Nat) (cb cw : Map (Nat × List Nat)) :

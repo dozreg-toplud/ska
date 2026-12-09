@@ -129,45 +129,10 @@ theorem sect_spec {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : List Nat} {cnd : Map
     yes = g.bo ∧ nuh = g.bo + 1 ∧ nex0.th.args = [] ∧ nex1.th.args = [] ∧
     lz = mk Sure.bunt [((g.bo, nex0.laz), (g.bo + 1, nex1.laz))] [] ∧
     SameBlocks (sixGenL g nex0.th nex1.th rb) g' := by
-  unfold sect at h
-  split at h
-  · cases h
-  · rename_i rid rest
-    obtain ⟨o0b, g1, h1, h⟩ := bind_some h
-    obtain ⟨o1b, g2, h2, h⟩ := bind_some h
-    obtain ⟨_, g3, h3, h⟩ := bind_some h
-    obtain ⟨_, g4, h4, h⟩ := bind_some h
-    obtain ⟨g5, g5', h5, h⟩ := bind_some h
-    simp only [get, Option.some.injEq, Prod.mk.injEq] at h5
-    obtain ⟨rfl, rfl⟩ := h5
-    rw [emit_apply] at h1 h2
-    simp only [Option.some.injEq, Prod.mk.injEq] at h1 h2
-    obtain ⟨rfl, rfl⟩ := h1
-    obtain ⟨rfl, rfl⟩ := h2
-    rw [setTag_apply] at h3 h4
-    simp only [Option.some.injEq, Prod.mk.injEq] at h3 h4
-    obtain ⟨_, rfl⟩ := h3
-    obtain ⟨_, rfl⟩ := h4
-    have e4 : (((g.emitted ⟨[], [], Termin.hop nex0.th⟩).emitted ⟨[], [], Termin.hop nex1.th⟩).tagged
-        g.bo (rid :: rest)).tagged (g.emitted ⟨[], [], Termin.hop nex0.th⟩).bo (rid :: rest) =
-        sixGenL g nex0.th nex1.th (rid :: rest) := rfl
-    rw [e4] at h
-    dsimp only at h
-    have d4 : (sixGenL g nex0.th nex1.th (rid :: rest)).drop = false := by simp [hd]
-    rw [if_neg (by rw [d4]; simp)] at h
-    obtain ⟨u, g6, h6, h⟩ := bind_some h
-    have S6 := sectThread_same (by rw [sixGenL_cond, hc]) h6
-    revert h; split
-    · intro h; cases h
-    · rename_i a0
-      split
-      · intro h; cases h
-      · rename_i a1
-        intro h
-        simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨⟨rfl, rfl, rfl⟩, rfl⟩ := h
-        simp only [ne_eq, Decidable.not_not] at a0 a1
-        exact ⟨rfl, rfl, a0, a1, rfl, S6⟩
+  obtain ⟨rid, rest, rfl, ex, a0, a1, -, hF⟩ := sect_specF h
+  simp only [Prod.mk.injEq] at ex
+  obtain ⟨rfl, rfl, rfl⟩ := ex
+  exact ⟨rfl, rfl, a0, a1, rfl, sectThread_same (by rw [sixGenL_cond, hc]) (hF hd)⟩
 
 end Comp
 end SkaModel

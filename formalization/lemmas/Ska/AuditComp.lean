@@ -613,8 +613,6 @@ open Formalization.SkaModel.Comp
 #print axioms RunOKGV.toV
 #print axioms binaryGV_ok
 #print axioms runOKV_consP
-#print axioms sectStep_skip
-#print axioms foldlM_sectStep_skip
 #print axioms sectThread_skip
 #print axioms sect_specV
 #print axioms kt_run

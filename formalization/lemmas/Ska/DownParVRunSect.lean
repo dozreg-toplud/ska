@@ -142,52 +142,27 @@ theorem di_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
   obtain ⟨ho0, ho1, hne, hF⟩ := hF
   obtain ⟨g', e', rfl⟩ := liftS_some e
   have hd : s.g.drop = false := D.rg.drop
-  cases rb with
-  | nil => cases e'
-  | cons rid rest =>
-  unfold sect at e'
-  obtain ⟨o0b, g1, h1, e'⟩ := st_bind e'
-  obtain ⟨o1b, g2, h2, e'⟩ := st_bind e'
-  obtain ⟨u1, g3, h3, e'⟩ := st_bind e'
-  obtain ⟨u2, g4, h4, e'⟩ := st_bind e'
-  obtain ⟨g5, G, h5, e'⟩ := st_bind e'
-  rw [emit_apply, Option.some.injEq, Prod.mk.injEq] at h1 h2
-  obtain ⟨rfl, hg1⟩ := h1
-  obtain ⟨rfl, hg2⟩ := h2
-  rw [setTag_apply, Option.some.injEq, Prod.mk.injEq] at h3 h4
-  obtain ⟨-, hg3⟩ := h3
-  obtain ⟨-, hg4⟩ := h4
-  rw [get_apply, Option.some.injEq, Prod.mk.injEq] at h5
-  obtain ⟨rfl, rfl⟩ := h5
-  have bo1 : g1.bo = s.g.bo + 1 := by rw [← hg1]; rfl
-  have GB : g4.blocks = HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop nex0.th⟩) (s.g.bo + 1)
-      ⟨[], [], Termin.hop nex1.th⟩ := by
-    rw [← hg4, ← hg3, tagged_blocks, tagged_blocks, ← hg2, ← hg1]; simp [Gen.emitted, hd]
-  have Gre : g4.re = s.g.re := by rw [← hg4, ← hg3, tagged_re, tagged_re, ← hg2, ← hg1]; rfl
-  have Gcond : g4.cond = s.g.cond := by rw [← hg4, ← hg3, tagged_cond, tagged_cond, ← hg2, ← hg1]; rfl
-  have Gd : g4.drop = false := by rw [← hg4, ← hg3, tagged_drop, tagged_drop, ← hg2, ← hg1]; exact hd
-  rw [Gd] at e'
-  simp only [Bool.false_eq_true, if_false] at e'
-  obtain ⟨u3, g6, h6, e'⟩ := st_bind e'
-  obtain ⟨a0, a1, h7, hx⟩ := ifs_some e'
-  simp only at h7 hx
-  subst h7; subst hx
+  obtain ⟨rid, rest, rfl, rfl, a0, a1, -, h6⟩ := sect_specF e'
+  have GB := sixGenL_get nex0.th nex1.th (rid :: rest) hd
+  have Gre := sixGenL_re s.g nex0.th nex1.th (rid :: rest)
+  have Gcond := sixGenL_cond s.g nex0.th nex1.th (rid :: rest)
   -- the two hops and the `%pick` goal
   have D2 := di_hopJoin ⟨[], [], Termin.hop nex0.th⟩ ⟨[], [], Termin.hop nex1.th⟩ nex0.laz nex1.laz nex0.th nex1.th
     (CGoalL.next (ofSure Sure.bunt) th) γ0 γ1 R γ Gs rfl
     (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact a0) rfl rfl
-    (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact a1) rfl s s.g.bo ⟨g1, s.soft⟩ g1.bo
-    ⟨g2, s.soft⟩ (by rw [liftS_emit, hg1]) (by rw [liftS_emit, ← hg2]) D
+    (fun j hj => by simp only [getJmps, List.mem_singleton] at hj; subst hj; exact a1) rfl s _ _ _ _
+    (liftS_emit _ s) (liftS_emit _ _) D
   -- the two tags
-  have D3 := D2.quiet (g' := g3) ((QM.setTag' s.g.bo (rid :: rest)).q g2 () g3 (by rw [setTag_apply, hg3]))
-    (Nat.le_of_eq (by rw [← hg3, tagged_re]))
-  have D4 := D3.quiet (g' := g4) ((QM.setTag' g1.bo (rid :: rest)).q g3 () g4 (by rw [setTag_apply, hg4]))
-    (Nat.le_of_eq (by rw [← hg4, tagged_re]))
+  have D3 := D2.quiet ((QM.setTag' s.g.bo (rid :: rest)).q _ () _ (setTag_apply _ _ _))
+    (Nat.le_of_eq (tagged_re _ _ _).symm)
+  have D4 := D3.quiet ((QM.setTag' (s.g.bo + 1) (rid :: rest)).q _ () _ (setTag_apply _ _ _))
+    (Nat.le_of_eq (tagged_re _ _ _).symm)
   -- the threading, from the facts at the start
-  refine di_sectThread (s := ⟨g4, s.soft⟩) D4 hne (fun b0 t0 hb hf => ?_) h6
+  refine di_sectThread (s := ⟨sixGenL s.g nex0.th nex1.th (rid :: rest), s.soft⟩) D4 hne (fun b0 t0 hb hf => ?_) (h6 hd)
   dsimp only at hb ⊢
+  generalize sixGenL s.g nex0.th nex1.th (rid :: rest) = g4 at GB Gre Gcond hb ⊢
   have Gget : ∀ k, k < s.g.bo → HoonMap.get g4.blocks k = HoonMap.get s.g.blocks k := fun k hk => by
-    rw [GB, HoonMap.get_put, HoonMap.get_put, if_neg (by omega), if_neg (by omega)]
+    rw [GB, if_neg (by omega), if_neg (by omega)]
   have hb' : HoonMap.get s.g.blocks o0 = some b0 := by rw [← Gget _ ho0]; exact hb
   obtain ⟨hco, n0, n1, hJI, tn0, tn1, hTG⟩ := hF rid b0 t0 rfl hb' hf
   have hJ : JmpLt s.g := fun k b j hb hj => D.rg.rk.2.2 k b hb j (by rw [← getJmps_eq]; exact hj)
@@ -218,7 +193,7 @@ theorem di_sect {Γ : Type} (nex0 nex1 : NextL S) (o0 o1 : Nat) (rb : List Nat) 
         obtain ⟨bz1, hbz1, hp1, -⟩ := hsz.1 bz0 hbz0
         rw [hbz] at hbz1; cases hbz1
         rw [hp1]; exact s2 bz0 hbz0
-  · rw [GB, HoonMap.get_put, HoonMap.get_put] at hb
+  · rw [GB] at hb
     split at hb
     · cases hb; simp only [finJumps, List.mem_singleton] at hj; subst hj; exact absurd et.symm tn1
     split at hb
