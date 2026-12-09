@@ -402,28 +402,20 @@ theorem keeps_mede {th : Jmp} {som : Noun} {laz : Sure S} {g g' : Gen Map} {o : 
 
 theorem keeps_forl {r o : Nat} {g g' : Gen Map} {x : Nat × Nat} (hd : g.drop = false) (hr : r < g.re)
     (h : forl r o g = some (x, g')) : Keeps g g' := by
-  unfold forl at h
-  obtain ⟨r0, g1, h1, h⟩ := bind_some h
-  obtain ⟨e1, q1, k1⟩ := keeps_re h1
-  obtain ⟨r1, g2, h2, h⟩ := bind_some h
-  obtain ⟨e2, q2, k2⟩ := keeps_re h2
-  have d2 := (k1.trans k2).dropF hd
-  obtain ⟨barg, g3, h3, h⟩ := bind_some h
-  obtain ⟨k3, q3⟩ := keeps_emit (b := ⟨[r], [], Termin.hop (jmp0 o)⟩) d2 ⟨fun x hx => by
-    simp only [List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; omega, RegsIn.nil _, jmpIn_jmp0 _ o⟩ h3
-  obtain ⟨if0, g4, h4, h⟩ := bind_some h
-  obtain ⟨k4, q4⟩ := keeps_emit (b := ⟨[], [Pole.imm (A 0) r0], Termin.hop ⟨[some r0], barg⟩⟩) (k3.dropF d2) ⟨fun x hx => absurd hx (List.not_mem_nil),
-    regsIn_single (p := Pole.imm (A 0) r0) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; omega) _ (RegsIn.nil _),
-    jmpIn_one (P := (· < g3.re)) (by omega)⟩ h4
-  obtain ⟨if1, g5, h5, h⟩ := bind_some h
-  obtain ⟨k5, q5⟩ := keeps_emit (b := ⟨[], [Pole.imm (A 1) r1], Termin.hop ⟨[some r1], barg⟩⟩) (k4.dropF (k3.dropF d2)) ⟨fun x hx => absurd hx (List.not_mem_nil),
-    regsIn_single (p := Pole.imm (A 1) r1) (fun x hx => by
-      simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; omega) _ (RegsIn.nil _),
-    jmpIn_one (P := (· < g4.re)) (by omega)⟩ h5
-  simp only [pure_apply, Option.some.injEq, Prod.mk.injEq] at h
-  rw [← h.2]
-  exact k1.trans (k2.trans (k3.trans (k4.trans k5)))
+  obtain ⟨-, rfl⟩ := forl_eq h
+  obtain ⟨g3, g4, h3, h4, h5⟩ := forl_steps r o g
+  obtain ⟨k3, q3⟩ := keeps_emit (g := { g with re := g.re + 2 }) (b := forlJoin r o) hd ⟨fun x hx => by
+    simp only [forlJoin, List.mem_cons, List.mem_nil_iff, or_false] at hx; rw [hx]; show r < g.re + 2; omega,
+    RegsIn.nil _, jmpIn_jmp0 _ o⟩ h3
+  have side : ∀ (v x : Nat) {g1 g2 : Gen Map} {o1 : Nat}, g1.drop = false → x < g1.re →
+      (emit (forlSide v x g.bo) : CM Map Nat) g1 = some (o1, g2) → Keeps g1 g2 ∧ g2.re = g1.re :=
+    fun v x _ _ _ hd1 hx h1 => keeps_emit (b := forlSide v x g.bo) hd1 ⟨fun y hy => absurd hy List.not_mem_nil,
+      regsIn_single (p := Pole.imm (A v) x) (fun y hy => by
+        simp only [poleRegs, List.mem_cons, List.mem_nil_iff, or_false] at hy; rw [hy]; exact hx) _ (RegsIn.nil _),
+      jmpIn_one (P := (· < _)) hx⟩ h1
+  obtain ⟨k4, q4⟩ := side 0 g.re (k3.dropF hd) (by rw [q3]; show g.re < g.re + 2; omega) h4
+  obtain ⟨k5, -⟩ := side 1 (g.re + 1) (k4.dropF (k3.dropF hd)) (by rw [q4, q3]; show g.re + 1 < g.re + 2; omega) h5
+  exact (keeps_reg g _ (by omega)).trans (k3.trans (k4.trans k5))
 
 theorem keeps_doneBlocks {g g' : Gen Map} {x : Nat × Nat} (hd : g.drop = false)
     (h : (doneBlocks : CM Map (Nat × Nat)) g = some (x, g')) : Keeps g g' := by

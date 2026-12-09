@@ -336,15 +336,9 @@ theorem softSt_forl {Γ : Type} (r o : Nat) (laz : Lazy S) (th : Jmp) (R : List 
     (s : GenSf Map) (x : Nat × Nat) (s' : GenSf Map) (e : liftS (Comp.forl r o : CM Map (Nat × Nat)) s = some (x, s'))
     (D : AndI DI SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s) : SoftSt ((CGoalL.next laz th, R, γ) :: Gs) s' := by
   obtain ⟨e', f⟩ := liftS_run e
-  rw [forl_apply] at e'
-  obtain ⟨-, hg⟩ := Prod.mk.inj (Option.some.inj e')
-  refine D.2.as D.1.rg (keep_of_get fun k hk => ?_) (by rw [← hg]; simp) (fun k => by rw [f])
+  obtain ⟨-, hg⟩ := forl_eq e'
+  exact D.2.as D.1.rg (keep_of_get fun k hk => by rw [hg]; exact forlEnd_lt hk) (by rw [hg]; simp) (fun k => by rw [f])
     fun e2 he2 p hp => ⟨e2, he2, hp⟩
-  rw [← hg]
-  dsimp only
-  split
-  · rfl
-  · simp [HoonMap.get_put, show k ≠ s.g.bo by omega, show k ≠ s.g.bo + 1 by omega, show k ≠ s.g.bo + 2 by omega]
 
 /-- **`+fork`**: the old blocks off the tree's entries kept (`rg_forkL`; no entry is a `plain` / `last`), the
 branch trees' entries fresh. -/

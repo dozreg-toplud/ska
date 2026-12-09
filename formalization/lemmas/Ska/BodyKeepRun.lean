@@ -223,28 +223,12 @@ theorem sect_out [HoonMapKeys Map] {nex0 nex1 : NextL S} {o0 o1 : Nat} {rb : Lis
 /-- **`+forl` puts three blocks at fresh labels**: the labels below `bo`, every old block kept. -/
 theorem forl_bf {r o : Nat} {g g' : Comp.Gen Map} {x : Nat × Nat} (L : LabLt g)
     (e : (Comp.forl r o : CM Map (Nat × Nat)) g = some (x, g')) : LabLt g' ∧ g.bo ≤ g'.bo ∧ BodyKeep E g g' := by
-  rw [forl_apply] at e
-  obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj e)
-  have hk : ∀ k, k < g.bo → HoonMap.get (if g.drop then g.blocks else
-      HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo ⟨[r], [], Termin.hop (jmp0 o)⟩) (g.bo + 1)
-        ⟨[], [Pole.imm (A 0) g.re], Termin.hop ⟨[some g.re], g.bo⟩⟩) (g.bo + 2)
-        ⟨[], [Pole.imm (A 1) (g.re + 1)], Termin.hop ⟨[some (g.re + 1)], g.bo⟩⟩) k = HoonMap.get g.blocks k :=
-    fun k hk => by
-      split
-      · rfl
-      · simp [HoonMap.get_put, show k ≠ g.bo by omega, show k ≠ g.bo + 1 by omega, show k ≠ g.bo + 2 by omega]
-  refine ⟨fun k b hb => ?_, by dsimp only; omega, fun k b hk' _ hb => ⟨b, [], by dsimp only; rw [hk k hk']; exact hb, rfl⟩⟩
-  dsimp only at hb ⊢
-  split at hb
+  obtain ⟨-, rfl⟩ := forl_eq e
+  refine ⟨fun k b hb => ?_, by simp, fun k b hk' _ hb => ⟨b, [], by rw [forlEnd_lt hk']; exact hb, rfl⟩⟩
+  show k < g.bo + 3
+  rcases forlEnd_cases hb with hb | hb
   · have := L k b hb; omega
-  · simp only [HoonMap.get_put] at hb
-    split at hb
-    · omega
-    split at hb
-    · omega
-    split at hb
-    · omega
-    have := L k b hb; omega
+  · omega
 
 end Steps
 

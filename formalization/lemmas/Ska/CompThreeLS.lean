@@ -36,19 +36,13 @@ theorem forl_fix {r o : Nat} {g g' : Gen Map} {z o' : Nat}
     {cf : Map (Nat × List Nat)} (h0 : HoonMap.get cf r = Option.none)
     (h1 : HoonMap.get cf g.re = Option.none) (h2 : HoonMap.get cf (g.re + 1) = Option.none) :
     ∀ k, g.bo ≤ k → k < g'.bo → (HoonMap.get g'.blocks k).map (unproxyBlob cf) = HoonMap.get g'.blocks k := by
-  simp only [forl, bind_apply, re_apply, emit_apply, Option.bind_some, pure_apply, Option.some.injEq,
-    Prod.mk.injEq] at h
-  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨-, rfl⟩ := forl_eq h
   intro k hk1 hk2
-  simp only [emitted_bo] at hk2
-  have : k = g.bo ∨ k = g.bo + 1 ∨ k = g.bo + 2 := by omega
-  have a1 : g.bo ≠ g.bo + 1 := by omega
-  have a2 : g.bo ≠ g.bo + 1 + 1 := by omega
-  have a3 : g.bo + 1 ≠ g.bo + 1 + 1 := by omega
-  have a4 : g.bo + 2 = g.bo + 1 + 1 := rfl
+  rw [forlEnd_blocks hd]
+  have : k = g.bo ∨ k = g.bo + 1 ∨ k = g.bo + 2 := by simp only [forlEnd_bo] at hk2; omega
   rcases this with rfl | rfl | rfl <;>
-    simp [Gen.emitted, hd, HoonMap.get_put, unproxyBlob, renBlob, renPole, renFin, renJmp, jmp0,
-      unproxy_none h0, unproxy_none h1, unproxy_none h2, a1, a2, a3, a1.symm, a2.symm, a3.symm, a4]
+    simp [forlBlocks_join, forlBlocks_side0, forlBlocks_side1, forlJoin, forlSide, unproxyBlob, renBlob, renPole,
+      renFin, renJmp, jmp0, unproxy_none h0, unproxy_none h1, unproxy_none h2]
 
 /-- **What `clqConv` asks of the keep sets, at the old tower's ones** (every
 register of `ned` made after the run): the blocks of `+forl` write `r` and
