@@ -396,33 +396,6 @@ theorem medeLoop_sem (o : Nat) : ∀ (som : Noun) (ned : Need) (g g' : Gen TM),
 
 /-! ## 3. The walk -/
 
-/-- The registers that a list of requests names. -/
-def regsOf (L : List Req) : List Nat := L.flatMap fun q => flattenNeed q.sur.ned
-
-theorem regsOf_append (L1 L2 : List Req) : regsOf (L1 ++ L2) = regsOf L1 ++ regsOf L2 := by simp [regsOf]
-
-theorem mem_regsOf_left {L1 L2 : List Req} {r : Nat} (h : r ∈ regsOf L1) : r ∈ regsOf (L1 ++ L2) := by
-  rw [regsOf_append]; exact List.mem_append.2 (Or.inl h)
-
-theorem mem_regsOf_right {L1 L2 : List Req} {r : Nat} (h : r ∈ regsOf L2) : r ∈ regsOf (L1 ++ L2) := by
-  rw [regsOf_append]; exact List.mem_append.2 (Or.inr h)
-
-theorem nodup_regsOf_append {L1 L2 : List Req} (h : (regsOf (L1 ++ L2)).Nodup) :
-    (regsOf L1).Nodup ∧ (regsOf L2).Nodup ∧
-      ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned := by
-  rw [regsOf_append, List.nodup_append] at h
-  obtain ⟨h1, h2, h3⟩ := h
-  exact ⟨h1, h2, fun q hq e he r hr hr' =>
-    h3 r (List.mem_flatMap.2 ⟨q, hq, hr⟩) r (List.mem_flatMap.2 ⟨e, he, hr'⟩) rfl⟩
-
-/-- The registers of the requests of a need are the registers of the need. -/
-theorem regsOf_about (v : Noun) (o : Nat) (l : Lazy LS) : regsOf (about v o l) = lazyRegs l := by
-  show regsOf (about v o l) = regsOf (about (A 0) 0 l)
-  rw [about_eq, about_eq, entries_reV v]
-  unfold regsOf
-  rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_map]
-  rfl
-
 theorem fills_one (m : Regs) (q : Req) : fills m [q] = fillReq m q := by
   rw [fills_cons]; cases fillReq m q <;> rfl
 
@@ -659,8 +632,8 @@ theorem fills_mede_key (m : Regs) (B S S' : Req) (RS RS' Rt REt Ft Et : List Req
 /-- **(RUN) for `[%1 k]` toward `[%next laz th]`: the law of `+mede`**, in a state with no soft call open. -/
 theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz : Lazy LS) (th : Jmp)
     (sa : GenSf TM) (gb : Gen TM) (o : Nat) (hm : medeL th k laz sa.g = some (o, gb))
-    (hsf : softFree sa = true) (hok : StOK sa) (hG : GoalN sa laz th) :
-    PostN sa ⟨gb, sa.soft⟩ laz th ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
+    (hsf : softFree sa = true) (hok : StOK sa) (hG : GoalN sa laz th) (region : List Nat) :
+    PostN sa ⟨gb, sa.soft⟩ laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
       RunEqN env code (Nomm.n1 k) laz th sa ⟨gb, sa.soft⟩ ⟨ofSure Sure.bunt, jmp0 o⟩ := by
   cases th with
   | mk targs tt =>
@@ -746,9 +719,9 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     exact filter_o_nil (fun q hq' => by
       obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
       rw [← ho]; exact hq q' hq'')
-  have hpost : PostN sa ⟨gb, sa.soft⟩ laz ⟨[], tt⟩ ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
+  have hpost : PostN sa ⟨gb, sa.soft⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨?ok, ?bo, hre, ?frame, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, ?regs, ?nodup,
-      ?ncond⟩
+      ?ncond, fun k e h => Or.inl (by rw [hP.rest] at h; exact h)⟩
     case ok =>
       exact StOK_prep hok1 hP (fun x p hp r hr => by
         rcases hKreg x p hp r hr with h | h
@@ -756,7 +729,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         · exact h.2)
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
-      intro x hx _ hq
+      intro x hx hq
       show HoonMap.get (unpM gb) x = _
       rw [hget_old x (Nat.ne_of_lt hx), hnoK x hx hq]
       cases HoonMap.get (unpM sa.g) x <;> rfl
@@ -912,10 +885,11 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
 /-- (RUN) for a run that is `+mede` in `CMS`, then the need `*sure` at the new block. -/
 theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz : Lazy LS) (th : Jmp)
     (f : CMS TM Nat) (hT : Twin f (medeL th k laz)) (sa sb : GenSf TM) (nex : NextL LS)
-    (h : (f >>= fun o => (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))) sa = some (nex, sb)) :
+    (h : (f >>= fun o => (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))) sa = some (nex, sb))
+    (region : List Nat) :
     (softFree sb = true → softFree sa = true) ∧
     (softFree sb = true → StOK sa → GoalN sa laz th →
-      PostN sa sb laz th nex ∧ RunEqN env code (Nomm.n1 k) laz th sa sb nex) := by
+      PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n1 k) laz th sa sb nex) := by
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
@@ -925,14 +899,14 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
   | mk gb sfb =>
   have hs' : sfb = sa.soft := hs
   subst hs'
-  exact mede_next env code k laz th sa gb o hm hsfa hok hG
+  exact mede_next env code k laz th sa gb o hm hsfa hok hG region
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need, `mono` `|`.** -/
 theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) : RunLawN env snd code sup (Nomm.n1 k) := by
   intro laz th region sa sb nex h
   simp only [runLCS2] at h
-  exact mede_law env code k laz th _ (twin_medeL th k laz) sa sb nex h
+  exact mede_law env code k laz th _ (twin_medeL th k laz) sa sb nex h region
 
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/
 theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
@@ -944,7 +918,7 @@ theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
   intro laz th region sa sb nex h
   simp only [runLCX] at h
   rw [liftS_bind] at h
-  exact mede_law env code k laz th _ (Twin.lift _) sa sb nex h
+  exact mede_law env code k laz th _ (Twin.lift _) sa sb nex h region
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need, `mono` `&`.** -/
 theorem one_next_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

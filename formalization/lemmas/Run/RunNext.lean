@@ -9,11 +9,12 @@ What differs from `RunLawG` of `RunLaw.lean` (goals without a need):
   jumped to without arguments.  The blocks of the entries exist.  The registers are below `re-gen`, none is named
   twice, none is a proxy (a key of `cond`).
 * `PostN`: what the call hands back.  The frame is weaker than for a goal without a need: **the call may put ops
-  in front of the goal's target and of the blocks of the entries of the goal's need** (`+add-ops` of `+mede`,
-  `+kern`, `+copy`), so only the other blocks below the old `bo-gen` keep their open code (`frame`); every old
-  block stays, with its parameters (`keep`).  `then.nex` is a new block or the goal's target.  The entries of the
-  need handed back are at new blocks, at the goal's target or at blocks of entries of the goal's need; its
-  registers are new or the goal's, none twice, none a proxy.
+  in front of the blocks of the entries of the goal's need** (`+add-ops` of `+mede`, `+kern`, `+copy`), so only
+  the other blocks below the old `bo-gen` keep their open code (`frame`); every old block stays, with its
+  parameters (`keep`).  `then.nex` is a new block or the goal's target.  The entries of the need handed back are
+  at new blocks or at blocks of entries of the goal's need; its registers are new or the goal's, none twice, none
+  a proxy.  A new proxy is a new register; its tag ends in the region of the call or is the tag of the block of
+  an entry of the goal's need (`+proxy`, line 5124, takes the tag of the lazy block it is made for).
 * `RunEqN`: (RUN) at one call.  The world is old for the goal's need and the riders, and the goal's need is apart
   from the riders in registers, as the riders are from each other (`RidersApart ((laz, _) :: rs)`).
 * `RunLawNG`: at every call of a run toward a goal with a need.  A call closes no soft call, with no premise.
@@ -50,13 +51,12 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   ncond : ∀ r ∈ lazyRegs laz, HoonMap.get s.g.cond r = none
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
-structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) : Prop where
+structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
   ok : StOK sb
   bo_le : sa.g.bo ≤ sb.g.bo
   re_le : sa.g.re ≤ sb.g.re
-  /-- frame: an old block that is not the goal's target and holds no entry of the goal's need has the same
-  open code -/
-  frame : ∀ o, o < sa.g.bo → o ≠ th.there → (∀ q ∈ entries (A 0) laz, q.o ≠ o) →
+  /-- frame: an old block that holds no entry of the goal's need has the same open code -/
+  frame : ∀ o, o < sa.g.bo → (∀ q ∈ entries (A 0) laz, q.o ≠ o) →
     HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o
   /-- every old block stays, with its parameters -/
   keep : ∀ o b, HoonMap.get (unpM sa.g) o = some b → ∃ b', HoonMap.get (unpM sb.g) o = some b' ∧ b'.par = b.par
@@ -64,15 +64,18 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (nex : NextL LS) :
   th_args : nex.th.args = []
   th_new : sa.g.bo ≤ nex.th.there ∨ nex.th.there = th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
-  /-- the entries of the need handed back are at new blocks, at the goal's target or at blocks of entries of the
-  goal's need, and the blocks exist -/
+  /-- the entries of the need handed back are at new blocks or at blocks of entries of the goal's need, and the
+  blocks exist -/
   ent : ∀ q ∈ entries (A 0) nex.laz,
-    (sa.g.bo ≤ q.o ∨ q.o = th.there ∨ ∃ e ∈ entries (A 0) laz, e.o = q.o) ∧
-      (HoonMap.get (unpM sb.g) q.o).isSome = true
+    (sa.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) laz, e.o = q.o) ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
   /-- the registers of the need handed back are new or the goal's, none twice, none a proxy -/
   regs : ∀ r ∈ lazyRegs nex.laz, (sa.g.re ≤ r ∨ r ∈ lazyRegs laz) ∧ r < sb.g.re
   nodup : (lazyRegs nex.laz).Nodup
   ncond : ∀ r ∈ lazyRegs nex.laz, HoonMap.get sb.g.cond r = none
+  /-- a proxy of the state after is one of the state before, or a new register whose tag ends in the region of
+  the call or is the tag of the block of an entry of the goal's need -/
+  cond : ∀ k e, HoonMap.get sb.g.cond k = some e → HoonMap.get sa.g.cond k = some e ∨
+    (sa.g.re ≤ k ∧ (region <:+ e.2 ∨ ∃ q ∈ entries (A 0) laz, HoonMap.get sa.g.tags q.o = some e.2))
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in
@@ -93,7 +96,7 @@ def RunLawNG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv
     run (CGoalL.next laz th) region sa = some (nex, sb) →
     (softFree sb = true → softFree sa = true) ∧
     (softFree sb = true → StOK sa → GoalN sa laz th →
-      PostN sa sb laz th nex ∧ RunEqN env code nm laz th sa sb nex)
+      PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex)
 
 /-- **(RUN) for a nomm toward every goal with a need**, `mono` `|` (`runLCS2`). -/
 def RunLawN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)

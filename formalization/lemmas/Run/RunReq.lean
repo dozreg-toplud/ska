@@ -340,4 +340,33 @@ theorem fills_shift2 (m : Regs) (pre mid M E T : List Req) (q q' : Req) (o t : N
   rw [← List.append_assoc, fills_append, fills_append m3 ((riders t rs).filter (·.o == t)),
     ← fills_riders_at t rs m3 hpw, fills_append, fills_append m3 (ridersS t rs), fills_ridersS o t rs m3]
 
+/-! ## The registers of a list of requests -/
+
+/-- The registers that a list of requests names. -/
+def regsOf (L : List Req) : List Nat := L.flatMap fun q => flattenNeed q.sur.ned
+
+theorem regsOf_append (L1 L2 : List Req) : regsOf (L1 ++ L2) = regsOf L1 ++ regsOf L2 := by simp [regsOf]
+
+theorem mem_regsOf_left {L1 L2 : List Req} {r : Nat} (h : r ∈ regsOf L1) : r ∈ regsOf (L1 ++ L2) := by
+  rw [regsOf_append]; exact List.mem_append.2 (Or.inl h)
+
+theorem mem_regsOf_right {L1 L2 : List Req} {r : Nat} (h : r ∈ regsOf L2) : r ∈ regsOf (L1 ++ L2) := by
+  rw [regsOf_append]; exact List.mem_append.2 (Or.inr h)
+
+theorem nodup_regsOf_append {L1 L2 : List Req} (h : (regsOf (L1 ++ L2)).Nodup) :
+    (regsOf L1).Nodup ∧ (regsOf L2).Nodup ∧
+      ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned := by
+  rw [regsOf_append, List.nodup_append] at h
+  obtain ⟨h1, h2, h3⟩ := h
+  exact ⟨h1, h2, fun q hq e he r hr hr' =>
+    h3 r (List.mem_flatMap.2 ⟨q, hq, hr⟩) r (List.mem_flatMap.2 ⟨e, he, hr'⟩) rfl⟩
+
+/-- The registers of the requests of a need are the registers of the need. -/
+theorem regsOf_about (v : Noun) (o : Nat) (l : Lazy LS) : regsOf (about v o l) = lazyRegs l := by
+  show regsOf (about v o l) = regsOf (about (A 0) 0 l)
+  rw [about_eq, about_eq, entries_reV v]
+  unfold regsOf
+  rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_map]
+  rfl
+
 end Formalization.SkaModel.RunSpec

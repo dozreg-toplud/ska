@@ -13,7 +13,9 @@ equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
 * `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
   jumped to without arguments (every `%pick` of the Hoon is made so: lines 4108, 4114, 4279).
 * `Post`: what a call of `$` toward a goal without a need hands back.  `then.nex` is a new block or, for `[%1 0]`
-  and `[%1 1]` under `%pick` (line 3933), a target of the goal (`PickT`).
+  and `[%1 1]` under `%pick` (line 3933), a target of the goal (`PickT`).  The need handed back names no register
+  twice and no proxy; a new proxy is a new register with a tag that ends in the region of the call (`+proxy`,
+  line 5124, takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEq`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
   (`RidersApart` of `RunReq.lean`) and, under `%done`, riders whose nouns have their parts (`DoneRiders`).
 * `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
@@ -61,7 +63,7 @@ def PickT : CGoalL LS → Nat → Prop
   | _, _ => False
 
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
-structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (nex : NextL LS) : Prop where
+structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
   ok : StOK sb
   bo_le : sa.g.bo ≤ sb.g.bo
@@ -79,6 +81,13 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (nex : NextL LS) : Prop whe
   ent : ∀ q ∈ entries (A 0) nex.laz, sa.g.bo ≤ q.o ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
   /-- the registers of the need handed back are new -/
   regs : ∀ r ∈ lazyRegs nex.laz, sa.g.re ≤ r ∧ r < sb.g.re
+  /-- none of them is named twice, none is a proxy -/
+  nodup : (lazyRegs nex.laz).Nodup
+  ncond : ∀ r ∈ lazyRegs nex.laz, HoonMap.get sb.g.cond r = none
+  /-- a proxy of the state after is one of the state before, or a new register whose tag ends in the region of
+  the call -/
+  cond : ∀ k e, HoonMap.get sb.g.cond k = some e →
+    HoonMap.get sa.g.cond k = some e ∨ (sa.g.re ≤ k ∧ region <:+ e.2)
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
@@ -102,7 +111,7 @@ def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal → StOK sa → GoalOK sa goal →
-    Post sa sb goal nex ∧ RunEq env code nm goal sa sb nex
+    Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`). -/

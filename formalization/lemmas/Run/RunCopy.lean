@@ -127,12 +127,18 @@ structure BranchFork (e : ForkE LS) (yes nuh : Nat) (l0 l1 : Lazy LS) : Prop whe
   /-- elsewhere: the entries of `l0`, then those of `l1` -/
   at_other : ∀ v x, x ≠ yes → x ≠ nuh →
     (aboutForks v [e]).filter (·.o == x) = (entries v l0).filter (·.o == x) ++ (entries v l1).filter (·.o == x)
+  /-- its registers: those of `l0`, then those of `l1` -/
+  regs_eq : ∀ v, regsOf (aboutForks v [e]) = lazyRegs l0 ++ lazyRegs l1
 
 theorem beq_false_of_ne {a b : Nat} (h : a ≠ b) : (a == b) = false := beq_eq_false_iff_ne.2 h
 
+theorem lazyRegs_bond1 (o : Nat) (l : Lazy LS) : lazyRegs (mk Sure.bunt [] [(o, l)]) = lazyRegs l := by
+  rw [← regsOf_about (A 0) 0 (mk Sure.bunt [] [(o, l)]), ← regsOf_about (A 0) o l]
+  simp [about, aboutForks, aboutBonds, regsOf, Sure.bunt, flattenNeed]
+
 /-- The fork of the two branches as `+sect`'s caller makes it (line 4275). -/
 theorem branchFork_plain (yes nuh : Nat) (l0 l1 : Lazy LS) : BranchFork ((yes, l0), (nuh, l1)) yes nuh l0 l1 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩
   · intro v q hq
     simp only [aboutForks, List.append_nil, List.mem_append] at hq
     exact Or.inr hq
@@ -150,12 +156,14 @@ theorem branchFork_plain (yes nuh : Nat) (l0 l1 : Lazy LS) : BranchFork ((yes, l
     simp only [aboutForks, List.append_nil, List.filter_append, about_eq, List.filter_cons,
       beq_false_of_ne (Ne.symm hy), beq_false_of_ne (Ne.symm hn)]
     simp
+  · intro v
+    simp only [aboutForks, List.append_nil, regsOf_append, regsOf_about]
 
 /-- The fork of the two branches after `+past-fork` of a hinted test (line 5758): each need in a bond at the
 block of its branch. -/
 theorem branchFork_past (yes nuh : Nat) (l0 l1 : Lazy LS) :
     BranchFork ((yes, mk Sure.bunt [] [(yes, l0)]), (nuh, mk Sure.bunt [] [(nuh, l1)])) yes nuh l0 l1 := by
-  refine ⟨rfl, ?_, ?_, ?_, ?_⟩
+  refine ⟨rfl, ?_, ?_, ?_, ?_, ?_⟩
   · intro v q hq
     simp only [aboutForks, about, aboutBonds, List.append_nil, List.nil_append, List.mem_append,
       List.mem_cons] at hq
@@ -181,6 +189,8 @@ theorem branchFork_past (yes nuh : Nat) (l0 l1 : Lazy LS) :
     simp only [aboutForks, about, aboutBonds, List.append_nil, List.nil_append, List.filter_append, about_eq,
       List.filter_cons, beq_false_of_ne (Ne.symm hy), beq_false_of_ne (Ne.symm hn)]
     simp
+  · intro v
+    simp only [aboutForks, List.append_nil, regsOf_append, regsOf_about, lazyRegs_bond1]
 
 /-- **`+past-fork` (line 5758)** of the need of the two branches: `[*sure [e]~ ~]` for a fork `e` that stands
 for them. -/

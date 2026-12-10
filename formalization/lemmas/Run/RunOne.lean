@@ -173,7 +173,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       rw [get_unpM_emitS]; exact if_pos rfl
     refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
         (by simp [Opt.poleRegs, Opt.finRegs, reS]),
-      Nat.le_succ _, Nat.le_succ _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_⟩, ?_⟩
+      Nat.le_succ _, Nat.le_succ _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
@@ -221,7 +221,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       obtain ⟨rfl, rfl⟩ := h
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
       refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, id, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
-        ?_, ?_⟩, ?_⟩
+        ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
       · intro q hq; cases hq
       · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
       · intro hsf σ w subj rs fuel _ _ _ _ _ _ _ hS
@@ -241,7 +241,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         obtain ⟨rfl, rfl⟩ := h
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
         refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, id, hoa, Or.inr (Or.inr rfl),
-          ⟨bo, hbo, hpo⟩, ?_, ?_⟩, ?_⟩
+          ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
         · intro hsf σ w subj rs fuel _ _ _ _ _ _ _ hS
@@ -267,7 +267,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             some ⟨[], [], Termin.bom Option.none⟩ := by
           rw [get_unpM_emitS]; exact if_pos rfl
         refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
-          Nat.le_succ _, Nat.le_refl _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_⟩, ?_⟩
+          Nat.le_succ _, Nat.le_refl _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq
