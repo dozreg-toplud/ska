@@ -1,4 +1,4 @@
-import lemmas.Run.RunSixPre
+import lemmas.Run.RunEquiv
 
 /-! # (RUN) for `[%6 p q r]` toward a goal without a need (track RN1, 2026-12-10)
 
@@ -38,10 +38,6 @@ variable {σ : Type}
 /-- The state after the blocks `yes` and `nuh` and their tags (lines 4271 to 4274). -/
 def sixMid (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) : GenSf TM :=
   tagS (tagS (emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩) s.g.bo region) (s.g.bo + 1) region
-
-theorem renBlob_hop (u : Nat → Nat) (j : Jmp) (h : j.args = []) :
-    renBlob u ⟨[], [], Termin.hop j⟩ = ⟨[], [], Termin.hop ⟨[], j.there⟩⟩ := by
-  cases j; simp only at h; subst h; rfl
 
 theorem sixMid_get (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
     HoonMap.get (unpM (sixMid s j0 j1 region).g) o =
