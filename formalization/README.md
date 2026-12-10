@@ -2099,6 +2099,13 @@ only.  There is no `sorry` and no `native_decide`.
 | `Run/LawsSix.lean` | The laws of the arms of the `%6` case as Props (`lawKerf`, `lawLazyShut`, `lawForkSure`, `lawFork`, `lawSect`, `lawPastFork`, `lawCopy`, `lawLeap`).  Definitions only. |
 | `Run/LawRun.lean` | `runModel` (`runLCS2` for `mono` `\|`, `runLCHR` for `mono` `&`), `lawRUN`, `lawFrame`, `lawDEF`.  Definitions only. |
 | `Run/LawsRest.lean` | The laws of the arms outside `%6` as Props.  Definitions only. |
+| `Run/RunBase.lean` | Plumbing of `Run`: `get_unpM`, `Run_softFree` (no soft call open: `Run` is `runFrom` on the open code), `blockStep` and `runFrom_eq` (one block at a time), `runFrom_induct`, `fills` (requests honoured in order), `runFrom_frame` (the frame principle), `runFrom_hop` (a run that enters through an empty hop block).  Imports `Compiler/TreapList.lean` (`TreapMap.ext`, `mem_tap`). |
+| `Run/RunHop.lean` | `StOK` (the state emits code, labels and jump targets below `bo-gen`, no circle of jumps, registers below `re-gen`), `emitS`, `emit_eq`, `StOK_emit`, `Run_emit_hop` (the law of an emitted hop block). |
+| `Run/RunReq.lean` | Requests: `fills_swap` (requests on apart registers commute), `fillReq_bunt`, `about_eq`, `about_reV` (blocks and needs of the requests do not depend on the noun), `riders_at_self`, `riders_at_other`, `fills_shift`. |
+| `Run/RunLaw.lean` | (RUN) in the form the induction needs, for goals without a need: `NeedsOK`, `WOld`, `Flat`, `GoalOK`, `Post`, `RunEq`, `RunLaw`; `Run_hop`, `Run_frame`. |
+| `Run/RunCopy.lean` | `copyL_fork1` (`+copy` of a need and `[*sure [e]~ ~]` with no fork at the block of `e`), `pastFork_branch` (`+past-fork` of the need of the two branches), `BranchFork`. |
+| `Run/RunSixPre.lean` | `Run_hop_need` (a hop block in front of a need and the riders), `bind_some`, `setTag_eq`, `hinted_six`, small facts. |
+| `Run/RunSix.lean` | **`run_six_flat`**: (RUN) (`Post` and `RunEq`) for `[%6 p q r]` toward `%done` or `%pick`, `mono` `\|`, from `RunLaw` of `p`, `q`, `r`, outside the branch of `+lazy-shut` (`SixBig`, line 4280).  `six_steps`, `six_main`, `annot_six`. |
 
 Tools: `tools/run/closure.py` (import closure, files and lines), `tools/run/closure_tail.lean` (constant closure), `tools/run/split.py` (the move), `tools/run/resplit.sh` (undo, split, build), `tools/run/regdumps.sh` (the hint and shape dumps of a registered set from the desk of the worktree).
 

@@ -1,0 +1,152 @@
+import lemmas.Run.RunReq
+
+/-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
+
+`lawRUN` of `lemmas/Run/LawRun.lean` is false as stated (report of track RN1, section 4: a state that drops its
+blocks, a state with a jump to a label not yet made, a goal whose target is no block).  Here is the statement
+with the premises that those three witnesses lack, and with what a call of `$` must hand back for the next call
+to be used: `RunLaw`.  The equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
+
+* `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `lemmas/Run/Run.lean`, as Props.
+  (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
+* `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
+  jumped to without arguments (every `%pick` of the Hoon is made so: lines 4108, 4114, 4279).
+* `Post`: what a call of `$` toward a goal without a need hands back.
+* `RunEq`: (RUN) at one call, for a final state with no soft call open.
+* `RunLaw`: `Post` and `RunEq` at every call of `$` on a nomm toward a goal without a need.
+* `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
+-/
+
+set_option maxRecDepth 8000
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+variable {σ : Type}
+
+/-- The needs `ls` are in the state: their registers are below `re-gen`, their lazy blocks exist. -/
+def NeedsOK (s : GenSf TM) (ls : List (Lazy LS)) : Prop :=
+  ∀ l ∈ ls, (∀ r ∈ lazyRegs l, r < s.g.re) ∧ ∀ q ∈ entries (A 0) l, (HoonMap.get (unpM s.g) q.o).isSome = true
+
+/-- `World.old`: the store gives values only below `re-gen`, and every request of another frame is at a block
+below `bo-gen`, on registers below `re-gen` that no need of `ls` names. -/
+structure WOld (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Prop where
+  store : ∀ k x, HoonMap.get w.store k = some x → k < s.g.re
+  frames : ∀ q ∈ w.frames, q.o < s.g.bo ∧ ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ ∀ l ∈ ls, r ∉ lazyRegs l
+
+/-- A goal without a need: `%done` or `%pick`. -/
+def Flat : CGoalL LS → Prop
+  | CGoalL.next _ _ => False
+  | _ => True
+
+/-- The targets of a `%pick` are blocks without parameters, jumped to without arguments. -/
+def GoalOK (s : GenSf TM) : CGoalL LS → Prop
+  | CGoalL.pick z o => z.args = [] ∧ o.args = [] ∧
+      (∃ b, HoonMap.get (unpM s.g) z.there = some b ∧ b.par = []) ∧
+      (∃ b, HoonMap.get (unpM s.g) o.there = some b ∧ b.par = [])
+  | _ => True
+
+/-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
+structure Post (sa sb : GenSf TM) (nex : NextL LS) : Prop where
+  /-- the state is well formed -/
+  ok : StOK sb
+  bo_le : sa.g.bo ≤ sb.g.bo
+  re_le : sa.g.re ≤ sb.g.re
+  /-- frame: the open code below the old `bo-gen` is the same -/
+  frame : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o
+  /-- no soft call is closed -/
+  soft : softFree sb = true → softFree sa = true
+  /-- `then.nex` is a new block without parameters, jumped to without arguments -/
+  th_args : nex.th.args = []
+  th_new : sa.g.bo ≤ nex.th.there
+  th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
+  /-- the entries of the need handed back are at new blocks, which exist -/
+  ent : ∀ q ∈ entries (A 0) nex.laz, sa.g.bo ≤ q.o ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
+  /-- the registers of the need handed back are new -/
+  regs : ∀ r ∈ lazyRegs nex.laz, sa.g.re ≤ r ∧ r < sb.g.re
+
+/-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`, when no soft call is open in `sb`: `eqRUN` up to
+the content of mean frames (as `lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose
+targets are blocks, and the premises of `lawRUN`. -/
+def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS) (sa sb : GenSf TM)
+    (nex : NextL LS) : Prop :=
+  softFree sb = true → ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
+    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → GoalOK sa goal →
+    OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2 = true) →
+    (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
+    (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
+
+/-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`. -/
+def RunLaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (nm : Nomm) : Prop :=
+  ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
+    runLCS2 env snd sup nm goal region sa = some (nex, sb) → Flat goal → StOK sa →
+    Post sa sb nex ∧ RunEq env code nm goal sa sb nex
+
+/-! ## `Run` across a hop and across a frame -/
+
+/-- A block of the open code: its label and its targets are below `bo-gen`, and its targets are below it in the
+rank. -/
+theorem unpM_targets {s : GenSf TM} (h : StOK s) (rank : Nat → Nat)
+    (hrank : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o)
+    {o : Nat} {b : Blob} (hb : HoonMap.get (unpM s.g) o = some b) :
+    o < s.g.bo ∧ ∀ t ∈ finTargets b.fin, t < s.g.bo ∧ rank t < rank o := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    rw [← hb]
+    simp only [renBlob, finTargets_renFin]
+    exact ⟨(h.lab o b0 hg).1, fun t ht => ⟨(h.lab o b0 hg).2 t ht, hrank o b0 hg t ht⟩⟩
+
+theorem isSome_unpM (g : Comp.Gen TM) (o : Nat) :
+    (HoonMap.get (unpM g) o).isSome = (HoonMap.get g.blocks o).isSome := by
+  rw [get_unpM]; cases HoonMap.get g.blocks o <;> rfl
+
+/-- **`Run` across a hop.**  The state `s'` has at `o` an empty hop to the block `t` of `s` (a block without
+parameters) and the open code of `s` below `bo-gen` of `s`.  The run of `s'` from `o` is the run of `s` from `t`
+when the requests at `o` and then at `t` on the one side do to the store what the requests at `t` do on the
+other, and the requests at every other block of `s` do the same on both sides. -/
+theorem Run_hop {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+    (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
+    (o t : Nat) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
+    (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
+    (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace) (rq rq' : List Req)
+    (hT : fills w'.store ((rq' ++ w'.frames).filter (·.o == o) ++ (rq' ++ w'.frames).filter (·.o == t)) =
+      fills w.store ((rq ++ w.frames).filter (·.o == t)))
+    (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
+      fills m ((rq ++ w.frames).filter (·.o == x))) :
+    Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq := by
+  obtain ⟨rank, hrank⟩ := hok.acyc
+  have ht := unpM_targets hok rank hrank hb
+  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr]
+  congr 1
+  exact runFrom_hop (fun x => x < s.g.bo ∧ rank x < rank t)
+    (fun x hx => hfr x hx.1)
+    (fun x hx m => hrq x hx.1 (fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2) m)
+    (fun x b' hx hb' y hy => by
+      have := (unpM_targets hok rank hrank hb').2 y hy
+      exact ⟨this.1, Nat.lt_trans this.2 hx.2⟩)
+    o t b ho hb (by rw [hfr t ht.1]; exact hb) hpar (fun y hy => ht.2 y hy) w.st w.store w'.store w.trace hT
+
+/-- **`Run` across a frame.**  The state `s'` has the open code of `s` below `bo-gen` of `s`; the run from a
+block of `s` is the same in both, when the requests at every block of `s` do the same on both sides. -/
+theorem Run_frame {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+    (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
+    (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace)
+    (hsto : w'.store = w.store) (rq rq' : List Req)
+    (hrq : ∀ x, x < s.g.bo → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
+      fills m ((rq ++ w.frames).filter (·.o == x)))
+    (t : Jmp) (ht : t.there < s.g.bo) : Run w' s' t rq' = Run w s t rq := by
+  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr, hsto]
+  congr 1
+  exact runFrom_frame (fun x => x < s.g.bo) hfr hrq (fun x b hx hb => unpM_closed hok x b hx hb) _ _ _ _ ht
+
+end Formalization.SkaModel.RunSpec

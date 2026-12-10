@@ -261,7 +261,7 @@ def callS (sc : StepC) (uni : Bool) (env : CallEnv) (rp rq : RS) (p q : Nomm) (i
             | some bNed => do
               let subNed ← ck sc "same" cx (fun _ => (goal, R) :: Gs) (liftS (needOrdAllocRegs bNed))
               let callBlock ← ck sc "keyBlock" cx (fun o => (CGoalL.next (nedL subNed) (jmp0 o), R) :: Gs)
-                (keyBlockS b k (flattenNeed subNed) goal)
+                (keyBlockS env (env.sof (made p sup) p q b bNed) b k subNed goal)
               let nexArg0 : NextL LS := ⟨nedL subNed, jmp0 callBlock⟩
               let nexArg ← withSoft fun sf => if sf callBlock then
                 ck sc "softBond" cx (fun x => (x.goal, R) :: Gs) (softBond nexArg0 region) else pure nexArg0
