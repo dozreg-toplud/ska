@@ -375,7 +375,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
         · have := P1.regs x h; omega
       · exact hC (mem_lazyRegs.2 (Or.inr ⟨y, by simp [entries, hy], hx⟩))
   · -- (RUN)
-    intro hsf7 σ w subj rs fuel hW hN hRA hO hF hR hS
+    intro hsf7 σ w subj rs fuel hW hN hRA hDR hO hF hR hS
     have hsf6 : softFree s6 = true := by rw [← hsf7e]; exact hsf7
     have hsf5 : softFree s5 = true := PC.soft hsf6
     have hsf2 : softFree s2 = true := by rw [← hsf5e]; exact hsf5
@@ -683,7 +683,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
           | some (Tone.zero v) => K w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v
               ((mk Sure.bunt [e2] [], subj) :: rs)
           | x => x) :=
-      EC hsf6 w subj ((mk Sure.bunt [e2] [], subj) :: rs) n hW5 hN5 hA5 hO hFp hRp hSp
+      EC hsf6 w subj ((mk Sure.bunt [e2] [], subj) :: rs) n hW5 hN5 hA5 (fun h => by cases h) hO hFp hRp hSp
     show RunSpec.blur (RunNex w s7 _ subj (riders s6.g.bo rs)) =
       RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n6 p q r) with
         | some (Tone.zero v) => K w s0 goal v rs
@@ -704,7 +704,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
               RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
                 | some (Tone.zero v) => K { w with frames := entries subj nex1.laz ++ w.frames } s1 goal v rs
                 | x => x) :=
-            E0 hsf2 _ subj rs n hWq hN1 hRA hO hFq hRq hSq
+            E0 hsf2 _ subj rs n hWq hN1 hRA hDR hO hFq hRq hSq
           show RunSpec.blur (Run w s5 (jmp0 s2.g.bo) (riders s2.g.bo ((mk Sure.bunt [e2] [], subj) :: rs))) =
             RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
               | some (Tone.zero v) => K w s0 goal v rs
@@ -723,7 +723,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
                 RunSpec.blur (match nommF libT (A 0) code n w.trace subj r with
                   | some (Tone.zero v) => K w s0 goal v rs
                   | x => x) :=
-              E1 hsf1 w subj rs n hW hN hRA hO hFr hRr hSr
+              E1 hsf1 w subj rs n hW hN hRA hDR hO hFr hRr hSr
             show RunSpec.blur (Run w s5 (jmp0 (s2.g.bo + 1))
                 (riders (s2.g.bo + 1) ((mk Sure.bunt [e2] [], subj) :: rs))) = _
             rw [nuhEq, hrE]

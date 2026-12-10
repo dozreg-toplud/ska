@@ -77,13 +77,19 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (nex : NextL LS) : Prop whe
   /-- the registers of the need handed back are new -/
   regs : ∀ r ∈ lazyRegs nex.laz, sa.g.re ≤ r ∧ r < sb.g.re
 
+/-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
+names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
+of (RUN) only.) -/
+def DoneRiders (goal : CGoalL LS) (rs : List (Lazy LS × Noun)) : Prop :=
+  goal = CGoalL.done → ∀ r ∈ rs, hasParts r.1.sure r.2 = true
+
 /-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`, when no soft call is open in `sb`: `eqRUN` up to
 the content of mean frames (as `lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose
 targets are blocks, and the premises of `lawRUN`. -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS) (sa sb : GenSf TM)
     (nex : NextL LS) : Prop :=
   softFree sb = true → ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
-    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
+    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
     OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
