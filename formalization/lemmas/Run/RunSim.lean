@@ -843,4 +843,48 @@ theorem blockStep_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
   · rw [e1, e2]
     exact blockRest_pre hP O scry b K hbody hfin rqs rqs' st tr a a' (hE a a' hA (hP _ _ hPm hV'))
 
+/-- **One block on each side, then the rest.**  Two runs whose first blocks give related outcomes, and whose
+continuations from related outcomes are the same, are the same. -/
+theorem runFrom_step_rel {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req}
+    {R : Regs → Regs → Prop} {J : Jmp → Prop} {b b' : Blob} {st : σ} {m m' : Regs} {tr : Trace} {j j' : Jmp}
+    (hb : HoonMap.get bl j.there = some b) (hb' : HoonMap.get bl' j'.there = some b')
+    (h : ORel R J (blockStep O scry b (rq.filter (·.o == j.there)) st m tr j)
+      (blockStep O scry b' (rq'.filter (·.o == j'.there)) st m' tr j'))
+    (hrest : ∀ (st1 : σ) (a a' : Regs) (tr1 : Trace) (j1 : Jmp), R a a' → J j1 →
+      runFrom O bl rq scry st1 a tr1 j1 = runFrom O bl' rq' scry st1 a' tr1 j1) :
+    runFrom O bl rq scry st m tr j = runFrom O bl' rq' scry st m' tr j' := by
+  rw [runFrom_eq, runFrom_eq (bl := bl'), hb, hb']
+  simp only [Option.bind_some]
+  cases e1 : blockStep O scry b (rq.filter (·.o == j.there)) st m tr j with
+  | none =>
+    cases e2 : blockStep O scry b' (rq'.filter (·.o == j'.there)) st m' tr j' with
+    | none => rfl
+    | some y => rw [e1, e2] at h; exact h.elim
+  | some x =>
+    cases e2 : blockStep O scry b' (rq'.filter (·.o == j'.there)) st m' tr j' with
+    | none => rw [e1, e2] at h; exact h.elim
+    | some y =>
+      rw [e1, e2] at h
+      simp only [Option.bind_some]
+      cases x with
+      | inl r =>
+        cases y with
+        | inl r' => have e : r = r' := h; rw [e]; rfl
+        | inr y => exact h.elim
+      | inr x =>
+        cases y with
+        | inl r' => exact h.elim
+        | inr y =>
+          obtain ⟨st1, a, tr1, j1⟩ := x
+          obtain ⟨st1', a', tr1', j1'⟩ := y
+          obtain ⟨rfl, rfl, rfl, hR, hJ⟩ := h
+          exact hrest _ _ _ _ _ hR hJ
+
+/-- A block without parameters entered by a jump without arguments: its requests, its body, its terminator. -/
+theorem blockStep_nopar (O : Oracle σ) (scry : Noun) (b : Blob) (hpar : b.par = []) (rqs : List Req) (st : σ)
+    (m : Regs) (tr : Trace) (t : Nat) :
+    blockStep O scry b rqs st m tr ⟨[], t⟩ = blockRest O scry b rqs st tr m := by
+  rw [blockStep_rest]
+  simp [hpar, evalPass, evalPassLoop]
+
 end Formalization.SkaModel.RunSpec
