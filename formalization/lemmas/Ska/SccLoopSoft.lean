@@ -48,12 +48,6 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- `+soft-new` (line 5203): the entry `[kin b rin ned sur o o o pro out aux ~]` at `o` (`aux` is
-`~` for a call, `[epil body]` for a deferred `%mean`). -/
-def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
-    (aux : Option (Nat × Noun) := Option.none) : CMS Map Unit := fun s =>
-  some ((), ⟨s.g, HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩⟩)
-
 /-- `+soft-bond` (line 5212): three hops before the call, the entry moved to the middle one
 (`+got:by` crashes on a missing entry). -/
 def softBond (nex : NextL S) (region : List Nat) : CMS Map (NextL S) := do
@@ -163,12 +157,15 @@ TCO'd": `?:  &(?=(~ key) ?=(%done -.goal))` is false at a key),
 
 and that `+kerf` is `+kern`, which reads `soft.gen` (a lazy fork of the goal at a soft block gets
 `+soft-ask`): the step is `kerfS`, as at the call with no key.  It is `callBlockL b (some k)` of
-`Ska/CompCall.lean` with `kerfS` for `kerf` (`keyBlockS_sim`: equal from an empty soft map).  The
-call has no `sof` (`?=(~ key)` is its first conjunct, line 4002): no `+soft-new`. -/
-def keyBlockS (b : Bell) (k : Noun) (subV : List Nat) (goal : CGoalL S) : CMS Map Nat := do
+`Ska/CompCall.lean` with `kerfS` for `kerf`.  Since the keyed fix (track LG1) the call has `sof`
+as any other: `+soft-new` with the key (line 4051). -/
+def keyBlockS (env : CallEnv) (sof : Bool) (b : Bell) (k : Noun) (subNed : Need) (goal : CGoalL S) :
+    CMS Map Nat := do
   let nex ← liftS (simpleNextL goal)
   let (out, pro) ← kerfS nex
-  liftS (emit ⟨[], [callOp b (some k) Option.none subV pro], Termin.hop (jmp0 out)⟩)
+  let o ← liftS (emit ⟨[], [callOp b (some k) Option.none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩)
+  if sof then softNew o 0 b (env.ring b) subNed (env.sure b) pro out Option.none (some k)
+  pure o
 
 /-- **The case `%2` with soft calls** (`callL` of `Ska/CompCall.lean` plus the direct call with
 `sof`): `+soft-new` at the block of the call, then `+soft-bond` when the block is soft.  A
@@ -232,7 +229,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
             match memoNeed (some k) need with
             | some bNed => do
               let subNed ← liftS (needOrdAllocRegs bNed)
-              let callBlock ← keyBlockS b k (flattenNeed subNed) goal
+              let callBlock ← keyBlockS env (env.sof (made p sup) p q b bNed) b k subNed goal
               let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
               let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
               let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩

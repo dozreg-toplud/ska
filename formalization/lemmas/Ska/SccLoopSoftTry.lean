@@ -360,9 +360,14 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
       let proPes ← re
       let merged ← re
       let merge ← emit ⟨[merged], [Pole.mov merged s.pro], Termin.hop (jmp0 s.out)⟩
-      emir s.plain ⟨[], [callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) proOpt],
+      emir s.plain ⟨[], [match s.key with
+          | some k => Pole.cam s.b (flattenNeed s.ned) proOpt k
+          | Option.none => callOpR s.b s.rin Option.none Option.none (flattenNeed s.ned) proOpt],
         Termin.hop ⟨[some proOpt], merge⟩⟩
-      emit ⟨[], [callOpR s.b s.rin Option.none (some rub) [] proPes], Termin.hop ⟨[some proPes], merge⟩⟩
+      emit ⟨[], [match s.key with
+          | some k => Pole.csm s.b rub proPes k
+          | Option.none => callOpR s.b s.rin Option.none (some rub) [] proPes],
+        Termin.hop ⟨[some proPes], merge⟩⟩
     else crashM : CM Map Nat)
   let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
   let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten

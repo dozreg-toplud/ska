@@ -2,7 +2,7 @@ import lemmas.Link.Gen.Soft.Links
 import lemmas.Compiler.CompGen
 import lemmas.Compiler.TreapMap
 import lemmas.Hoon.Layer2
-import lemmas.Ska.SccLoopSoft
+import lemmas.Ska.CollapseSpecSoft
 
 /-!
 # Layer two of `+soft-new`, by hand, on the generated layer one (track LG1, a prototype)
@@ -33,13 +33,18 @@ def auxNoun : Option (Nat × Noun) → Noun
   | none => A 0
   | some (e, body) => C (A e) body
 
-/-- The noun of `+$soft-call`: `[kin b rin ned sur plain head last pro out aux req]`. -/
+/-- The noun of `key` of a `+$soft-call`, a `(unit *)`. -/
+def keyNoun : Option Noun → Noun
+  | none => A 0
+  | some k => C (A 0) k
+
+/-- The noun of `+$soft-call`: `[kin b rin ned sur plain head last pro out aux key req]`. -/
 def softCallNoun (c : SoftCall) : Noun :=
   C (A (if c.kin = 1 then 1818845556 else if c.kin = 0 then 1819042147 else 1851876717))
     (C c.b.toNoun (C (match c.rin with | none => A 0 | some r => C (A 0) r) (C c.ned.toNoun
       (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
-        (C (auxNoun c.aux)
-        (c.req.foldr (fun (s, n) acc => C (C (A s) n.toNoun) acc) (A 0))))))))))))
+        (C (auxNoun c.aux) (C (keyNoun c.key)
+        (c.req.foldr (fun (s, n) acc => C (C (A s) n.toNoun) acc) (A 0)))))))))))))
 
 /-- The noun of `soft.gen`. -/
 def softMapNoun (m : TreapMap mugF SoftCall) : Noun := HoonMap.toNoun softCallNoun m
@@ -55,26 +60,28 @@ theorem snFol_pill : slot? 29 armtab.«s6/comp/$/soft-new».arm = some snFol := 
 /-- What the bell of `+soft-new` knows of the context of the door (`+>+>` of its subject). -/
 abbrev snCtxK : K := K.slotP st [true, true, true, true] «s6/comp/$/soft-new/$».row.k
 
-/-- **`+soft-new` is `softNew`.**  The sample is `[o kin b rin ned sur pro out aux]`. -/
+/-- **`+soft-new` is `softNew`.**  The sample is `[o kin b rin ned sur pro out aux key]`. -/
 theorem soft_new_l2 {ctx : Noun} (hc : slot? 262143 ctx = some layer2) (hctx : den st snCtxK ctx)
     (gs : GenSf (TreapMap mugF)) (x : GenRest) (hx : x.soft = softMapNoun gs.soft) (o kin : Nat)
     (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
-    (aux : Option (Nat × Noun)) (KIN B RIN NED SUR : Noun)
+    (aux : Option (Nat × Noun)) (key : Option Noun) (KIN B RIN NED SUR : Noun)
     (hE : C KIN (C B (C RIN (C NED (C SUR (C (A o) (C (A o) (C (A o) (C (A pro) (C (A out)
-        (C (auxNoun aux) (A 0)))))))))))
-      = softCallNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩) :
-    nock (C snFol (C (C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out) (auxNoun aux)))))))))
+        (C (auxNoun aux) (C (keyNoun key) (A 0))))))))))))
+      = softCallNoun ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩) :
+    nock (C snFol (C (C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out)
+        (C (auxNoun aux) (keyNoun key))))))))))
         (C comp.door (C (genNoun gs.g x) ctx)))) snFol
-      = (softNew o kin b rin ned sur pro out aux gs).map fun p =>
+      = (softNew o kin b rin ned sur pro out aux key gs).map fun p =>
           genNoun p.2.g { x with soft := softMapNoun p.2.soft } := by
   have hput := put_gate layer2 gorIn_morIn_layer2 (A o) _ _ _
-    (putF_hoonMap softCallNoun gs.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, []⟩)
+    (putF_hoonMap softCallNoun gs.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩)
   rw [← hE] at hput
   obtain ⟨c, s, sofs⟩ := x
   simp only at hx
   subst hx
   have hfit : den st «s6/comp/$/soft-new/$».row.k
-      (C snFol (C (C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out) (auxNoun aux)))))))))
+      (C snFol (C (C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out)
+        (C (auxNoun aux) (keyNoun key))))))))))
         (C comp.door (C (genNoun gs.g ⟨c, softMapNoun gs.soft, sofs⟩) ctx)))) :=
     ⟨_, _, rfl, rfl, _, _, rfl, trivial, _, _, rfl, den_lit (by kernel_rfl), _, _, rfl, trivial, hctx⟩
   refine nock_of_minkR (lib := libL) (t := []) ?_

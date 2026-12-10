@@ -56,7 +56,7 @@ def rsK0 : Noun :=
 def rsK1 : Noun :=
   (C (C (A 0) (A 14)) (C (A 0) (A 254)))
 
-/-- The case `2` (670 cells), read from the pill. -/
+/-- The case `2` (662 cells), read from the pill. -/
 def rsK2 : Noun := (slot? 463566536702 comp.door).getD (A 0)
 
 /-- The case `3` (48 cells). -/

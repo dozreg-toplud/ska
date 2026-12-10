@@ -490,12 +490,10 @@ def lazePastFork (env : ShapeEnv) (laz : Laze S) (nom : Nomm) : Option (Laze S) 
       (e.2.1, mk SureO.bunt [] [(e.2.1, e.2.2)]))) laz.bond
 
 /-- The test of the soft branch of a direct call (lines 4466 to 4472). -/
-def softTest (env : ShapeEnv) (p q : Nomm) (b : Bell) (k : Option Noun) (ned sur : NeedOrd)
+def softTest (env : ShapeEnv) (p q : Nomm) (b : Bell) (_k : Option Noun) (ned sur : NeedOrd)
     (sup : Option Nomm) : Option Bool :=
-  match k with
-  | some _ => some false
-  | Option.none => (soundS env (made p sup) ned).bind fun s => if s then some false else
-      orB (needSoft ned sur b.less) (orB (hinted env.pure p) (hinted env.pure q))
+  (soundS env (made p sup) ned).bind fun s => if s then some false else
+    orB (needSoft ned sur b.less) (orB (hinted env.pure p) (hinted env.pure q))
 
 /-- `?^ (mean-konst b k)`. -/
 def meanKonstS (env : ShapeEnv) (b : Bell) (k : Option Noun) : Option Bool :=
