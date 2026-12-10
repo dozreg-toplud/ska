@@ -1,0 +1,13 @@
+::  usage: python3 tools/hoon/softrun.py OUT --set soft --cases tools/run/softkern-cases.txt; RUNHOON_LIB=OUT/lib.hoon heavy.sh 4G tools/hoon/runhoonreg.sh OUT/ck.hoon 3000 > out.txt; python3 tools/hoon/softrun.py --sum out.txt -v   (track RN1, 2026-12-10: gates where +kern asks the bond of a soft call from one register; c1, c5, c6 differ from +mink, c2 and v3p do not)
+      :-  %c1  =>  ~  !:  |=(s=[i=@ j=* k=*] =/(lop |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) =/(t=[i=@ j=* k=*] ?:(.=(k.s 0) s [i.s k.s j.s]) (lop [.+(i.t) j.t k.t]))))
+      :-  %c2  =>  ~  |=(s=[i=@ j=* k=*] =/(lop |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) =/(t=[i=@ j=* k=*] ?:(.=(k.s 0) s [i.s k.s j.s]) (lop [.+(i.t) j.t k.t]))))
+      :-  %c5  =>  ~  !:  |=(s=[i=@ j=* k=*] =/(lop |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) =/(t=[i=@ j=* k=*] ?:(.=(k.s 0) s [i.s k.s j.s]) (lop t(i .+(i.t))))))
+      :-  %c6  =>  ~  !:  |=(s=[i=@ j=* k=*] =/(lop |=(s=[i=@ j=* k=*] ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))) (lop =/(t=[i=@ j=* k=*] ?:(.=(k.s 0) s [i.s k.s j.s]) [.+(i.t) j.t k.t]))))
+      :-  %v3p
+        =>  ~
+        |=  s=[i=@ j=* k=*]
+        !:
+        =/  lop
+          |=  s=[i=@ j=* k=*]
+          ?:(.=(i.s 9) -.-.j.s $(i.s .+(i.s), j.s 5, k.s -.j.s))
+        (lop [.+(i.s) j.s k.s])
