@@ -2,6 +2,7 @@ import checks.Ska.DFEndCheck
 import checks.Ska.UnaryEndCheck
 import checks.Ska.DownParCondCheck
 import lemmas.Ska.DownParVRun
+import lemmas.Run.Model.Checks.Ska.SectCountRun
 
 /-! # `+sect`'s run facts EXECUTED on both sides, with the calculus' goal stack (track U6, TEST ONLY)
 
@@ -71,20 +72,7 @@ open Formalization.SkaModel.RawInvRegCheck (Blk mkBlk getB)
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-abbrev El := CGoalL LS × List (Lazy LS)
-abbrev Stk := List El
-/-- Track U12: what a sub-run sees of the runs around it: an enclosing run's start (its `Gen`, goal and region, the
-length of the stack below its goal and of its goal's riders, to cut the stack down to the run's own), or the
-test register of a `+fork` whose branches are being compiled (the mark `Pd` puts on the pending element); track U13:
-or the atom register `+collapse-lazy-atom` returned, from that step until the step that defines it (`+forl`'s block
-parameter in `%3` / `%5`, the tail block's `inc` in `%4`). -/
-inductive Cx where
-  | run (g : Comp.Gen TM) (goal : CGoalL LS) (region : List Nat) (nG nR : Nat)
-  | pend (rc : Nat)
-  | atom (r : Nat)
 
-abbrev WrS := List Cx → List (Lazy LS) → Stk → (List Cx → CGoalL LS → List Nat → CMS TM (NextL LS)) → CGoalL LS → List Nat →
-  CMS TM (NextL LS)
 abbrev RS := List Cx → List (Lazy LS) → Stk → CGoalL LS → List Nat → CMS TM (NextL LS)
 /-- The hook right before `sect`: the stack there, the two branch results, the two ends, the region, the
 two cond reads; track U10: the test's register (`+fork` path only); track U11: `bo` at the arm's start (`DISectCount`'s
@@ -551,8 +539,6 @@ def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd 
 def stkV (St : Stk) : List (Nat × List Nat) :=
   St.flatMap fun (g, R) => (elEs ((g, R, ()) : GEl LS Unit)).map fun p => (p.1, flattenNeed p.2.sure.ned)
 
-/-- The definitions of the blocks, as `defD` counts them (`Opt.blockDefs`). -/
-def defsOf (s : GenSf TM) : List Nat := (TreapMap.tap s.g.blocks).flatMap fun (_, b) => Opt.blockDefs b
 
 /-- `DISectCount`'s clauses at the hook, at the stack `St` there (`true` where its antecedent fails: no
 region, no block at the end `o0end`, or one that does not hop): `1` every virtual parameter (the soft

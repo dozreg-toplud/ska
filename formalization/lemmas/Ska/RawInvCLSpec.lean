@@ -1,6 +1,7 @@
 import lemmas.Ska.RawInvWholeX
 import lemmas.Ska.RawInvCAT
 import lemmas.Ska.CompSevenG
+import lemmas.Run.Model.Ska.RawInvCLSpec
 
 /-!
 # The liveness spec of a run with indirect calls
@@ -50,8 +51,6 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## The statement -/
 
-/-- **The blocks with every proxy read as its definition.** -/
-def unpM (g : Comp.Gen Map) : Map Blob := mapVals (renBlob (unproxy g.cond)) g.blocks
 
 /-- **What a run for a lazy goal may leave live at its entry**, with the
 kills `K`: at the continuation of `%next laz th` once every entry of the

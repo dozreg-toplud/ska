@@ -1,4 +1,5 @@
 import lemmas.Ska.CompTop
+import lemmas.Run.Model.Ska.CompStraightMap
 
 /-!
 # `+to-straight` in full
@@ -35,11 +36,6 @@ abbrev RM (Map : Type → Type) := StateT (Nat × Map Nat) Option
 /-- An `Option` as a step of `RM`. -/
 def liftR {α : Type} (x : Option α) : RM Map α := fun st => x.map fun a => (a, st)
 
-/-- `unproxy`: a proxy register is read as its definition. -/
-def unproxy (cond : Map (Nat × List Nat)) (r : Nat) : Nat :=
-  match HoonMap.get cond r with
-  | some e => e.1
-  | Option.none => r
 
 /-- `+rer`: the new name of a register, unproxied first when there are
 proxies; by `ren` when the inputs are a run, else through `m`, allocating

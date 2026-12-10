@@ -1,5 +1,6 @@
 import lemmas.Ska.CompCallStep
 import lemmas.Ska.CompWhole
+import lemmas.Run.Model.Ska.CompDirect
 
 /-!
 # Direct calls: the map, the checks, the steps
@@ -106,8 +107,6 @@ call**, two blocks, no `%clq`, no `%jsp` (the Hoon's has eight, header). -/
 
 /-! ## The model's code run by the interpreter model -/
 
-/-- A library for formulas without hints and scries. -/
-def libT : Lib := ⟨fun _ _ => Option.none, fun _ => Option.none, fun _ _ => Option.none, fun _ => A 0⟩
 
 /-- An oracle that answers a call of `R-bell` by `+mink` on `[R v]` (the
 need `[~ this]` passes the sample `v`), and an indirect call by `+mink`. -/

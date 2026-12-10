@@ -1,5 +1,6 @@
 import lemmas.Ska.Pi
 import lemmas.Ska.NommSem
+import lemmas.Run.Model.Ska.FolLoop
 
 /-!
 # `fol-loop`, for one function, with its callees answered by a table
@@ -45,12 +46,7 @@ open Nock
 
 /-! ## The arms that guard inlining -/
 
-/-- `+$hint-safe`: `?(%hunk %hand %lose %mean %spot)`, the tags that
-`+mink` keeps on its trace. -/
-def hintSafe (tag : Nat) : Bool := stopTag tag
 
-/-- `?(hint-safe %memo)`. -/
-def hintSafeMemo (tag : Nat) : Bool := hintSafe tag || tag == Tag.memo
 
 /-- `+inlineable`: a formula without a Nock 2 or 9 anywhere, whose operands are
 all cells. -/
@@ -80,25 +76,7 @@ def inlineable : Noun → Bool
       inlineable (C a b) && inlineable (C c d)
   | _ => false
 
-/-- `+safe-nomm`: a nomm of constants and safe hints, which cannot crash. -/
-def safeNomm : Nomm → Bool
-  | Nomm.cons p q => safeNomm p && safeNomm q
-  | Nomm.n1 _ => true
-  | Nomm.n11s tag q _ => hintSafeMemo tag && safeNomm q
-  | Nomm.n11d tag h q _ => hintSafeMemo tag && safeNomm h && safeNomm q
-  | Nomm.mean p _ q _ _ => safeNomm p && safeNomm q
-  | _ => false
 
-/-- `+safe-fol-fol`: may the formula of a formula, with this nomm, be dropped?
-As `+safe-nomm`, and a Nock 0 is allowed, since the code it reads is known. -/
-def safeFolFol : Nomm → Bool
-  | Nomm.n0 _ => true
-  | Nomm.cons p q => safeFolFol p && safeFolFol q
-  | Nomm.n1 _ => true
-  | Nomm.n11s tag q _ => hintSafeMemo tag && safeFolFol q
-  | Nomm.n11d tag h q _ => hintSafeMemo tag && safeNomm h && safeFolFol q
-  | Nomm.mean p _ q _ _ => safeNomm p && safeFolFol q
-  | _ => false
 
 /-! ## The state, the table, the result -/
 

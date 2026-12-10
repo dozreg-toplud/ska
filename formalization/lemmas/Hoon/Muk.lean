@@ -5,6 +5,7 @@ public import lemmas.Pill.Arm.Fe
 public import lemmas.Pill.Arm.Muk
 import all lemmas.Pill.Arm.Fe
 import all lemmas.Pill.Arm.Muk
+public import lemmas.Run.Model.Hoon.Muk
 /-!
 `+muk` of the pill's `hoon.hoon` (murmur3, as `+mug` uses it), and the arms
 `sit`, `sum`, `rol` of the door `+fe` that it builds with `~(. fe 5)`.
@@ -39,13 +40,6 @@ open Nock Pill
 from `c`. -/
 abbrev FeNeeds (c : Noun) : Prop := ConIn c ∧ Below SubIn c ∧ Below ModIn c
 
-/-- `+rol` of `+fe` with bloq `a`: roll the low `2 ^ a` bits of `d` left by
-`c` blocks of `2 ^ b` bits. -/
-def rolF (a b c d : Nat) : Nat :=
-  let e := d % 2 ^ (2 ^ a)
-  let f := 2 ^ (a - b)
-  let g := c % f
-  (e * 2 ^ (2 ^ b * g) ||| e / 2 ^ (2 ^ b * (f - g))) % 2 ^ (2 ^ a)
 
 @[nock_exec] theorem fe_arm (c : Noun) : nock c fe.arm = some (C fe.battery (C (A 0) c)) := by
   nock_open fe.arm; simp only [nock_exec]
@@ -106,29 +100,13 @@ abbrev MukNeeds (c : Noun) : Prop :=
   slot? fe.axis c = some fe.arm ∧ FeNeeds c ∧ CutIn c ∧ MixIn c ∧ DisIn c ∧
   Below DivIn c ∧ Below MulIn c
 
-/-- One block of the loop of `+muk`: mix the 32-bit word `nb - i` of `key`
-into `hi`. -/
-def mukBlock (key nb i hi : Nat) : Nat :=
-  let k1 := key / 2 ^ (2 ^ 5 * (nb - i)) % 2 ^ (2 ^ 5 * 1)
-  let k1 := k1 * 0xcc9e2d51 % 2 ^ (2 ^ 5)
-  let k1 := rolF 5 0 15 k1
-  let k1 := k1 * 0x1b873593 % 2 ^ (2 ^ 5)
-  let hi := hi ^^^ k1
-  let hi := rolF 5 0 13 hi
-  (hi * 5 % 2 ^ (2 ^ 5) + 0xe6546b64) % 2 ^ (2 ^ 5)
 
-/-- `f i`, then `f (i - 1)`, ..., then `f 1`, applied to `x`. -/
-def iterDown (f : Nat → Nat → Nat) : Nat → Nat → Nat
-  | 0, x => x
-  | i + 1, x => iterDown f i (f (i + 1) x)
 
 theorem iterDown_zero (f : Nat → Nat → Nat) (x : Nat) : iterDown f 0 x = x := rfl
 
 theorem iterDown_succ (f : Nat → Nat → Nat) (i x : Nat) :
     iterDown f (i + 1) x = iterDown f i (f (i + 1) x) := rfl
 
-/-- The loop of `+muk`, from block counter `i` down to `0`. -/
-def mukLoop (key nb : Nat) : Nat → Nat → Nat := iterDown (mukBlock key nb)
 
 @[nock_exec] theorem muk_arm (c : Noun) :
     nock c muk.arm = some (C muk.battery (C (C (A 0) (C (A 0) (A 0))) c)) := by
@@ -179,35 +157,9 @@ theorem muk_loop (c : Noun) (hc : MukNeeds c) (key nb h1 syd len : Nat) : ∀ (i
       Nat.add_sub_cancel, ih _ (by omega : i ≤ nb)]
     rw [mukLoop_succ, mukBlock_eq]
 
-/-- The scrambling of a word `k1` of the key in `+muk`. -/
-def mukK1 (k1 : Nat) : Nat := rolF 5 0 15 (k1 * 0xcc9e2d51 % 2 ^ 2 ^ 5) * 0x1b873593 % 2 ^ 2 ^ 5
 
-/-- The last `tlen` bytes `tl` of the key mixed into `h1`, as the switch of
-`+muk` does. -/
-def mukTail (tl tlen h1 : Nat) : Nat :=
-  if tlen = 3 then
-    h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 2) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 16) ^^^
-      tl / 2 ^ (2 ^ 3 * 1) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 8) ^^^
-      tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1))
-  else if tlen = 2 then
-    h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 1) % 2 ^ (2 ^ 3 * 1) * 2 ^ (2 ^ 0 * 8) ^^^
-      tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1))
-  else if tlen = 1 then
-    h1 ^^^ mukK1 (0 ^^^ tl / 2 ^ (2 ^ 3 * 0) % 2 ^ (2 ^ 3 * 1))
-  else h1
 
-/-- The finalizer `fmix32` of `+muk`. -/
-def fmix32 (h : Nat) : Nat :=
-  let h := h ^^^ h / 2 ^ (2 ^ 0 * 16)
-  let h := h * 0x85ebca6b % 2 ^ 2 ^ 5
-  let h := h ^^^ h / 2 ^ (2 ^ 0 * 13)
-  let h := h * 0xc2b2ae35 % 2 ^ 2 ^ 5
-  h ^^^ h / 2 ^ (2 ^ 0 * 16)
 
-/-- `+muk`: the hash of the `len` low bytes of `key` with seed `syd`. -/
-def mukF (syd len key : Nat) : Nat :=
-  fmix32 (mukTail (key / 2 ^ (2 ^ 3 * (4 * (len / 4)))) (len &&& 3)
-    (mukLoop key (len / 4) (len / 4) (syd % 2 ^ (2 ^ 5 * 1))) ^^^ len % 2 ^ (2 ^ 5 * 1))
 
 /-! The models written out, by small equations over variables, so that no
 proof makes the kernel compare or reduce the expressions themselves. -/

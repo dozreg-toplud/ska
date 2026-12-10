@@ -1,4 +1,5 @@
 import lemmas.Ska.ShapeCol
+import lemmas.Run.Model.Ska.SofModel
 
 /-!
 # A model of `+sound-far`, `+need-soft` and `+need-ord-edit` (README Gaps 19, item (f))
@@ -99,25 +100,7 @@ def soundFar (cod : Bell → Option Nomm) : Nat → Nomm → NeedOrd → Option 
 
 /-! ## `+need-soft` -/
 
-/-- **`+cell-sure`**: `none` is `-.k` of the sock `%void`. -/
-def cellSure (sur : NeedOrd) (k : Sock) : Option Bool :=
-  match sur with
-  | NeedOrd.both _ _ => some true
-  | NeedOrd.pair _ _ => some true
-  | _ => match k with
-    | Sock.void => Option.none
-    | Sock.mk (Cape.cell _ _) _ => some true
-    | Sock.mk Cape.yes (Noun.cell _ _) => some true
-    | Sock.mk _ _ => some false
 
-/-- **`+need-soft`**. -/
-def needSoft : NeedOrd → NeedOrd → Sock → Option Bool
-  | NeedOrd.none, _, _ => some false
-  | NeedOrd.this, _, _ => some false
-  | NeedOrd.pair h t, sur, k => (cellSure sur k).bind fun c =>
-      if c then orB (needSoft h (ordHed sur) (So.hed k)) (needSoft t (ordTel sur) (So.tel k)) else some true
-  | NeedOrd.both h t, sur, k => (cellSure sur k).bind fun c =>
-      if c then orB (needSoft h (ordHed sur) (So.hed k)) (needSoft t (ordTel sur) (So.tel k)) else some true
 
 /-! ## Totality -/
 

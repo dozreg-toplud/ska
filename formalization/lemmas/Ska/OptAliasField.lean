@@ -1,5 +1,6 @@
 import lemmas.Ska.OptAliasModel
 import lemmas.Ska.OptDriverSwitch
+import lemmas.Run.Model.Ska.OptAliasField
 
 /-!
 # The driver's field `alias` for the model, and what its proof must carry
@@ -120,33 +121,8 @@ theorem driverRestS_of_aliasM {fuel sfuel : Nat} {P : Passes Map} {pick : List N
     (hs : P.switch = switchChains sfuel) : DriverRestS fuel sfuel P :=
   ⟨by rw [ha]; exact h, ht, hs⟩
 
-/-- The register an op writes. -/
-def aliasDst : Pole → Option Nat
-  | Pole.imm _ d => some d
-  | Pole.mov _ d => some d
-  | Pole.inc _ d => some d
-  | Pole.con _ _ d => some d
-  | Pole.hed _ d => some d
-  | Pole.tal _ d => some d
-  | Pole.spy _ _ d => some d
-  | Pole.nok _ _ d => some d
-  | Pole.cal _ _ d => some d
-  | Pole.caf _ _ d _ => some d
-  | Pole.cam _ _ d _ => some d
-  | Pole.csl _ _ d => some d
-  | Pole.csf _ _ d _ => some d
-  | Pole.csm _ _ d _ => some d
-  | _ => none
 
-/-- The registers an op reads. -/
-def aliasReads (op : Pole) : List Nat :=
-  match aliasDst op with
-  | some d => (poleRegs op).erase d
-  | none => poleRegs op
 
-/-- The definitions of a block: its parameters and the destinations of its
-ops. -/
-def blockDefs (b : Blob) : List Nat := b.par ++ b.body.filterMap aliasDst
 
 /-- The definitions of the whole map. -/
 def allDefs (bl : Map Blob) : List Nat :=

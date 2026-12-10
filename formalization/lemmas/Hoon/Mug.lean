@@ -4,6 +4,7 @@ public import lemmas.Hoon.Muk
 public import lemmas.Hoon.Order
 public import lemmas.Pill.Arm.Mug
 import all lemmas.Pill.Arm.Mug
+public import lemmas.Run.Model.Hoon.Mug
 /-!
 `+mug` of the pill's `hoon.hoon` computes the Lean model `mugF`, which
 discharges the assumption `MugSpec` of `+gor`, `+mor`, `+put:by` and the map
@@ -46,21 +47,12 @@ open Nock Pill
 
 /-! ## The models -/
 
-/-- Try `f s`, `f (s + 1)`, ... at most `n` times until one is not `0`; `fal`
-if all are. -/
-def retry (f : Nat → Nat) (fal : Nat) : Nat → Nat → Nat
-  | 0, _ => fal
-  | n + 1, s => if f s = 0 then retry f fal n (s + 1) else f s
 
 theorem retry_zero (f : Nat → Nat) (fal s : Nat) : retry f fal 0 s = fal := rfl
 
 theorem retry_succ (f : Nat → Nat) (fal n s : Nat) :
     retry f fal (n + 1) s = if f s = 0 then retry f fal n (s + 1) else f s := rfl
 
-/-- The fold of a noun: `fa` at the atoms, `fc` at the cells. -/
-def foldNoun (fa : Nat → Nat) (fc : Nat → Nat → Nat) : Noun → Nat
-  | Noun.atom a => fa a
-  | Noun.cell h t => fc (foldNoun fa fc h) (foldNoun fa fc t)
 
 theorem foldNoun_atom (fa : Nat → Nat) (fc : Nat → Nat → Nat) (a : Nat) :
     foldNoun fa fc (A a) = fa a := rfl
@@ -68,17 +60,8 @@ theorem foldNoun_atom (fa : Nat → Nat) (fc : Nat → Nat → Nat) (a : Nat) :
 theorem foldNoun_cell (fa : Nat → Nat) (fc : Nat → Nat → Nat) (h t : Noun) :
     foldNoun fa fc (C h t) = fc (foldNoun fa fc h) (foldNoun fa fc t) := rfl
 
-/-- The 31-bit hash that `mum` tries with seed `s`. -/
-def mumHam (key s : Nat) : Nat :=
-  mukF s (metF 3 key) key / 2 ^ (2 ^ 0 * 31) ^^^ mukF s (metF 3 key) key % 2 ^ (2 ^ 0 * 31)
 
-/-- The arm `mum` of `+mug`. -/
-def mumF (syd fal key : Nat) : Nat := retry (mumHam key) fal 8 syd
 
-/-- `+mug`. -/
-def mugF : Noun → Nat :=
-  foldNoun (fun a => mumF 0xcafebabe 0x7fff a)
-    (fun x y => mumF 0xdeadbeef 0xfffe (y * 2 ^ (2 ^ 5 * metF 5 x) + x))
 
 theorem mumHam_eq (key s : Nat) :
     mumHam key s =

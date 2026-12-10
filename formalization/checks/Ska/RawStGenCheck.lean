@@ -1,5 +1,6 @@
 import checks.Ska.SccLoopHintSoftCheck
 import lemmas.Ska.StInvStraight
+import lemmas.Run.Model.Checks.Ska.RawStGenCheck
 
 /-! # `RawSt` EXECUTED on the generator states of the registered corpus (track O5, TEST ONLY)
 
@@ -25,7 +26,6 @@ open Formalization.SkaModel.SccLoop.RealCheck Formalization.SkaModel.SccLoop.Sof
 open Formalization.SkaModel.SccLoop.SoftFinCheck
 open Formalization.SkaModel.SccLoop.HintRegData (RegRec)
 
-abbrev TM := Formalization.Compiler.TreapMap Formalization.Hoon.mugF
 
 def jmpsOf (b : Blob) : List Jmp := Opt.getJmps b.fin
 

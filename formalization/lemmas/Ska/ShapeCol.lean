@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompSureOf
+import lemmas.Run.Model.Ska.ShapeCol
 
 /-!
 # A model of `+shape-collapse` on lazy needs with forks
@@ -61,17 +62,7 @@ variable {S : Type} [HoonSet S]
 
 /-! ## Shapes -/
 
-/-- `+hed-need-ord`. -/
-def ordHed : NeedOrd → NeedOrd
-  | NeedOrd.both h _ => h
-  | NeedOrd.pair p _ => p
-  | _ => NeedOrd.none
 
-/-- `+tel-need-ord`. -/
-def ordTel : NeedOrd → NeedOrd
-  | NeedOrd.both _ t => t
-  | NeedOrd.pair _ q => q
-  | _ => NeedOrd.none
 
 /-- The end of `+meet-sure` on two cells: `[%this ~]` when `+cons-need` of the halves is
 `[%none ~]` (a cell in both whose parts have nothing in common: the noun is there), else the

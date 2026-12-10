@@ -1,4 +1,5 @@
 import lemmas.Ska.CompModel
+import lemmas.Run.Model.Ska.CompLazy
 
 /-!
 # Lazy needs with forks and bonds
@@ -27,24 +28,13 @@ namespace Comp
 
 open Nock
 
-/-- `$need-lazy`: the sure need, the forks (the yes and the no branch, each a
-lazy block and the lazy need taken there) and the bonds (a lazy block and the
-lazy need taken there). -/
-inductive Lazy (S : Type) where
-  | mk (sure : Sure S) (fork : List ((Nat × Lazy S) × (Nat × Lazy S))) (bond : List (Nat × Lazy S))
 
 namespace Lazy
 
 variable {S : Type}
 
-def sure : Lazy S → Sure S
-  | mk s _ _ => s
 
-def fork : Lazy S → List ((Nat × Lazy S) × (Nat × Lazy S))
-  | mk _ f _ => f
 
-def bond : Lazy S → List (Nat × Lazy S)
-  | mk _ _ b => b
 
 @[simp] theorem sure_mk (s : Sure S) f b : (mk s f b).sure = s := rfl
 @[simp] theorem fork_mk (s : Sure S) f b : (mk s f b).fork = f := rfl
@@ -52,8 +42,6 @@ def bond : Lazy S → List (Nat × Lazy S)
 
 theorem eta (l : Lazy S) : mk l.sure l.fork l.bond = l := by cases l; rfl
 
-/-- `(lazy-from-need ned)` with looks: `[sure ~ ~]`. -/
-def ofSure (s : Sure S) : Lazy S := mk s [] []
 
 /-- No fork and no bond. -/
 def forkFree (l : Lazy S) : Prop := l.fork = [] ∧ l.bond = []

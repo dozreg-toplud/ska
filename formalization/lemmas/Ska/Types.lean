@@ -1,4 +1,5 @@
 import lemmas.Run
+import lemmas.Run.Model.Ska.Types
 
 /-!
 # The types of SKA's IR, as Lean types with their noun layouts
@@ -77,21 +78,11 @@ def jets : Nat := 0x7374656a
 def dire : Nat := 0x65726964
 def fast : Nat := 0x74736166
 -- sock
-def void : Nat := 0x64696f76
 -- frames of a trace
-def hunk : Nat := 0x6b6e7568
-def hand : Nat := 0x646e6168
-def lose : Nat := 0x65736f6c
-def mean : Nat := 0x6e61656d
-def spot : Nat := 0x746f7073
-def meaf : Nat := 0x6661656d
-def meac : Nat := 0x6361656d
 -- tank
 def leaf : Nat := 0x6661656c
 -- the hint that keeps a formula out of compiled Nock
-def bare : Nat := 0x65726162
 -- persistent memoization
-def memo : Nat := 0x6f6d656d
 end Tag
 
 /-! ## Generic layouts -/
@@ -99,15 +90,7 @@ end Tag
 /-- A Hoon flag: `&` is `0`, `|` is `1`. -/
 def flag (b : Bool) : Noun := if b then A 0 else A 1
 
-/-- A Hoon list. -/
-def listNoun {α : Type} (f : α → Noun) : List α → Noun
-  | [] => A 0
-  | x :: xs => C (f x) (listNoun f xs)
 
-/-- A Hoon unit. -/
-def unitNoun {α : Type} (f : α → Noun) : Option α → Noun
-  | Option.none => A 0
-  | Option.some x => C (A 0) (f x)
 
 /-- `;;((list) n)`: the elements of a noun that is a list, and `none` (a
 crash) for one that does not end in `~`. -/
@@ -123,22 +106,6 @@ theorem nounList?_listNoun (xs : List Noun) : nounList? (listNoun id xs) = some 
 
 /-! ## Maps -/
 
-/-- The operations of `+by` on a `(map @ v)` that the interpreter uses, and
-the laws they satisfy on maps that pass `+apt:by`.  An instance is a model of
-Hoon's treaps: `toNoun` is the treap, and `get`, `put`, `del` are `+get:by`,
-`+put:by` and `+del:by`. -/
-class HoonMap (Map : Type → Type) where
-  empty : Map ν
-  get : Map ν → Nat → Option ν
-  put : Map ν → Nat → ν → Map ν
-  del : Map ν → Nat → Map ν
-  toNoun : (ν → Noun) → Map ν → Noun
-  get_empty (k : Nat) : get (empty : Map ν) k = Option.none
-  get_put (m : Map ν) (k : Nat) (v : ν) (k' : Nat) :
-    get (put m k v) k' = if k' = k then some v else get m k'
-  get_del (m : Map ν) (k k' : Nat) :
-    get (del m k) k' = if k' = k then Option.none else get m k'
-  toNoun_empty (f : ν → Noun) : toNoun f (empty : Map ν) = A 0
 
 /-! ## Capes, socks, bells
 
@@ -147,17 +114,7 @@ class HoonMap (Map : Type → Type) where
     +$  bell  [less=sock fol=^]
 -/
 
-/-- `cape`: `yes` is `&` (known), `no` is `|` (not known). -/
-inductive Cape where
-  | yes : Cape
-  | no : Cape
-  | cell : Cape → Cape → Cape
-  deriving DecidableEq, Repr
 
-def Cape.toNoun : Cape → Noun
-  | yes => A 0
-  | no => A 1
-  | cell h t => C h.toNoun t.toNoun
 
 /-- `+validate-cape`, which `+validate-bell` runs on a bell of a `%dire`
 ovum: `none` is its crash. -/
@@ -176,24 +133,9 @@ theorem Cape.ofNoun?_toNoun (c : Cape) : Cape.ofNoun? c.toNoun = some c := by
   | no => rfl
   | cell h t ih ih' => simp [Cape.toNoun, Cape.ofNoun?, ih, ih']
 
-/-- `sock`: `void` is the empty set of nouns. -/
-inductive Sock where
-  | void : Sock
-  | mk : Cape → Noun → Sock
-  deriving DecidableEq, Repr
 
-def Sock.toNoun : Sock → Noun
-  | void => A Tag.void
-  | mk c d => C c.toNoun d
 
-/-- `bell`: a function, as the subject it is compiled for and its formula.
-The type says `fol=^`: a formula that is a cell. -/
-structure Bell where
-  less : Sock
-  fol : Noun
-  deriving DecidableEq, Repr
 
-def Bell.toNoun (b : Bell) : Noun := C b.less.toNoun b.fol
 
 /-- `+validate-bell`: a bell from a noun, as `+poke` checks the bell of a
 `%dire` ovum.  `none` is its crash. -/
@@ -207,11 +149,6 @@ theorem Bell.ofNoun?_toNoun (c : Cape) (d f g : Noun) :
     Bell.ofNoun? (Bell.toNoun ⟨Sock.mk c d, C f g⟩) = some ⟨Sock.mk c d, C f g⟩ := by
   simp [Bell.toNoun, Sock.toNoun, Bell.ofNoun?, Cape.ofNoun?_toNoun]
 
-/-- `ring`: `[=path axe=@]`, a path of knots and an axis. -/
-structure Ring where
-  path : List Nat
-  axe : Nat
-  deriving DecidableEq, Repr
 
 def Ring.toNoun (r : Ring) : Noun := C (listNoun A r.path) (A r.axe)
 
@@ -226,12 +163,6 @@ def Ring.toNoun (r : Ring) : Noun := C (listNoun A r.path) (A r.axe)
       ==
 -/
 
-inductive NeedOrd where
-  | pair : NeedOrd → NeedOrd → NeedOrd
-  | both : NeedOrd → NeedOrd → NeedOrd
-  | this : NeedOrd
-  | none : NeedOrd
-  deriving DecidableEq, Repr
 
 def NeedOrd.toNoun : NeedOrd → Noun
   | pair p q => C p.toNoun q.toNoun
@@ -252,40 +183,9 @@ Registers (`@uvre`) and block labels (`@uwoo`) are atoms.  The hint names of
 `hint-dynamic`.
 -/
 
-structure Jmp where
-  args : List (Option Nat)
-  there : Nat
-  deriving DecidableEq, Repr
 
 def Jmp.toNoun (j : Jmp) : Noun := C (listNoun (unitNoun A) j.args) (A j.there)
 
-inductive Pole where
-  | imm (n : Noun) (d : Nat)
-  | mov (s d : Nat)
-  | inc (s d : Nat)
-  | con (h t d : Nat)
-  | hed (s d : Nat)
-  | tal (s d : Nat)
-  | cel (p : Nat)
-  | lob (p : Nat)
-  | equ (l r : Nat)
-  | hsp (n : Nat) (f : Noun)
-  | hse (n : Nat) (f : Noun)
-  | hdp (n : Nat) (p : Nat) (f : Noun)
-  | hde (n : Nat) (p : Nat) (f : Noun)
-  | hmp (a : Bell) (v : List Nat) (f : Noun)
-  | hme (a : Bell) (v : List Nat) (f : Noun)
-  | hcp (n : Noun) (f : Noun)
-  | hce (n : Noun) (f : Noun)
-  | spy (e p d : Nat)
-  | nok (u f d : Nat)
-  | cal (a : Bell) (v : List Nat) (d : Nat)
-  | caf (a : Bell) (v : List Nat) (d : Nat) (n : Ring)
-  | cam (a : Bell) (v : List Nat) (d : Nat) (k : Noun)
-  | csl (a : Bell) (s d : Nat)
-  | csf (a : Bell) (s d : Nat) (n : Ring)
-  | csm (a : Bell) (s d : Nat) (k : Noun)
-  deriving DecidableEq, Repr
 
 def Pole.toNoun : Pole → Noun
   | imm n d => C (A Tag.imm) (C n (A d))
@@ -314,21 +214,6 @@ def Pole.toNoun : Pole → Noun
   | csf a s d n => C (A Tag.csf) (C a.toNoun (C (A s) (C (A d) n.toNoun)))
   | csm a s d k => C (A Tag.csm) (C a.toNoun (C (A s) (C (A d) k)))
 
-/-- `termin-out`: `termin` and `%lti`. -/
-inductive Termin where
-  | clq (s : Nat) (z o : Jmp)
-  | eqq (l r : Nat) (z o : Jmp)
-  | brn (s : Nat) (z o : Jmp)
-  | brz (s : Nat) (z o : Jmp)
-  | hop (t : Jmp)
-  | jmp (a : Bell) (v : List Nat)
-  | jmf (a : Bell) (v : List Nat) (n : Ring)
-  | jsp (a : Bell) (s : Nat)
-  | jsf (a : Bell) (s : Nat) (n : Ring)
-  | don (s : Nat)
-  | bom (o : Option Nat)
-  | lti (n : Nat) (s : Nat) (z o : Jmp)
-  deriving DecidableEq, Repr
 
 def Termin.toNoun : Termin → Noun
   | clq s z o => C (A Tag.clq) (C (A s) (C z.toNoun o.toNoun))
@@ -344,12 +229,6 @@ def Termin.toNoun : Termin → Noun
   | bom o => C (A Tag.bom) (unitNoun A o)
   | lti n s z o => C (A Tag.lti) (C (A n) (C (A s) (C z.toNoun o.toNoun)))
 
-/-- `blob-out`: a basic block. -/
-structure Blob where
-  par : List Nat
-  body : List Pole
-  fin : Termin
-  deriving DecidableEq, Repr
 
 def Blob.toNoun (b : Blob) : Noun :=
   C (listNoun A b.par) (C (listNoun Pole.toNoun b.body) b.fin.toNoun)
@@ -408,18 +287,10 @@ def Prod.toNoun {Map : Type → Type} [HoonMap Map] : Prod Map → Noun
     +$  toon  $%  [%0 p=*]  [%1 p=*]  [%2 p=(list tank)]  ==
 -/
 
-/-- A frame of a trace: its tag and its datum. -/
-abbrev Frame := Nat × Noun
 
-abbrev Trace := List Frame
 
 def Frame.toNoun (fr : Frame) : Noun := C (A fr.1) fr.2
 
-inductive Tone where
-  | zero (product : Noun)
-  | one (block : Noun)
-  | two (trace : Trace)
-  deriving DecidableEq, Repr
 
 def Tone.toNoun : Tone → Noun
   | zero p => C (A 0) p
@@ -438,24 +309,8 @@ def Toon.toNoun : Toon → Noun
   | one p => C (A 1) p
   | two p => C (A 2) (listNoun id p)
 
-/-- The frames that `+mink` pushes for a dynamic hint, and that `%hdp` and
-`%hde` push and pop: `?(%hunk %hand %lose %mean %spot)`. -/
-def stopTag (n : Nat) : Bool :=
-  n = Tag.hunk || n = Tag.hand || n = Tag.lose || n = Tag.mean || n = Tag.spot
 
-/-- The product of a scry gate, `(unit (unit))`, as `+mink` and `%spy` take
-it apart: `~` is a block, `[~ ~]` a failure, `[~ ~ v]` a value.  The heads
-of the cells are not looked at; any other noun is a crash (`none`). -/
-inductive ScryRes where
-  | block : ScryRes
-  | hunk : ScryRes
-  | val (v : Noun) : ScryRes
 
-def scryDecode : Noun → Option ScryRes
-  | Noun.atom 0 => some ScryRes.block
-  | Noun.cell _ (Noun.atom 0) => some ScryRes.hunk
-  | Noun.cell _ (Noun.cell _ v) => some (ScryRes.val v)
-  | _ => Option.none
 
 end SkaModel
 end Formalization

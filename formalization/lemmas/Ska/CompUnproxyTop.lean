@@ -2,6 +2,7 @@ import lemmas.Ska.CompUnproxyFill
 import lemmas.Ska.CompNestFinalP
 import lemmas.Ska.CompFragX
 import lemmas.Ska.CompSevenOne
+import lemmas.Run.Model.Ska.CompUnproxyTop
 
 /-!
 # The final pass for runs that make proxies
@@ -39,15 +40,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys
 
 /-! ## A map with every value mapped -/
 
-/-- One step of `mapVals`. -/
-def mapStep {ν μ : Type} (u : ν → μ) (m : Map ν) (acc : Map μ) (k : Nat) : Map μ :=
-  match HoonMap.get m k with
-  | some b => HoonMap.put acc k (u b)
-  | none => acc
 
-/-- A map with every value mapped, built over the keys. -/
-def mapVals {ν μ : Type} (u : ν → μ) (m : Map ν) : Map μ :=
-  (HoonMapKeys.keys m).foldl (mapStep u m) HoonMap.empty
 
 theorem get_foldl_mapStep {ν μ : Type} (u : ν → μ) (m : Map ν) : ∀ (ks : List Nat) (acc : Map μ) (k : Nat),
     HoonMap.get (ks.foldl (mapStep u m) acc) k =

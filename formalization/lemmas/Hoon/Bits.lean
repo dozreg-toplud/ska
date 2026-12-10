@@ -23,6 +23,7 @@ import all lemmas.Pill.Arm.Mix
 import all lemmas.Pill.Arm.Dis
 import all lemmas.Pill.Arm.ConArm
 import all lemmas.Pill.Arm.Can
+public import lemmas.Run.Model.Hoon.Bits
 /-!
 The bit arithmetic of the pill's `hoon.hoon`, against `Nat`:
 
@@ -158,13 +159,6 @@ theorem end_gate (c : Noun) (hc : EndIn c) (x : Noun) (bl st b : Nat) (hx : Bite
 
 /-! ## `+met` -/
 
-/-- The number of blocks of `2 ^ a` bits in `b`. -/
-def metF (a b : Nat) : Nat :=
-  if h : b = 0 then 0 else metF a (b / 2 ^ (2 ^ a)) + 1
-termination_by b
-decreasing_by
-  have : 1 < 2 ^ (2 ^ a) := Nat.one_lt_two_pow (Nat.pos_iff_ne_zero.mp (Nat.two_pow_pos a))
-  exact Nat.div_lt_self (by omega) this
 
 theorem metF_zero (a : Nat) : metF a 0 = 0 := by
   rw [metF]; simp

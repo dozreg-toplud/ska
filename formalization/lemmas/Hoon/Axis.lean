@@ -7,6 +7,7 @@ public import lemmas.Pill.Arm.Peg
 import all lemmas.Pill.Arm.Cap
 import all lemmas.Pill.Arm.Mas
 import all lemmas.Pill.Arm.Peg
+public import lemmas.Run.Model.Hoon.Axis
 
 /-!
 The tree-addressing arms of the pill's `hoon.hoon`.
@@ -74,12 +75,6 @@ def masF (a : Nat) : Nat :=
 termination_by a
 decreasing_by omega
 
-/-- `+peg`: the axis of `b` within the axis `a`. -/
-def pegF (a b : Nat) : Nat :=
-  if b = 1 then a else if b = 2 then a * 2 else if b = 3 then a * 2 + 1
-  else if b < 1 then 0 else b % 2 + pegF a (b / 2) * 2
-termination_by b
-decreasing_by omega
 
 theorem capF_eq (a : Nat) :
     capF a = if a = 2 then 2 else if a = 3 then 3 else if a < 2 then 0 else capF (a / 2) := by

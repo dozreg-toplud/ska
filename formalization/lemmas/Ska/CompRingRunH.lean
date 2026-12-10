@@ -1,5 +1,6 @@
 import lemmas.Ska.CompRunLCH
 import lemmas.Ska.CompRingCall
+import lemmas.Run.Model.Ska.CompRingRunH
 
 /-!
 # `run` with hints and calls through rings: `runLCHR`
@@ -21,9 +22,6 @@ namespace Comp
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-abbrev runLCHR [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (mono : Bool) :
-    Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
-  runLCHG env snd mono (callLMR env mono)
 
 end Comp
 end SkaModel

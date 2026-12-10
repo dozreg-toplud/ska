@@ -2,6 +2,7 @@ module
 
 public import lemmas.Hoon.RepBy
 public import lemmas.Hoon.TapIn
+public import lemmas.Run.Model.Hoon.Canon
 /-!
 Treaps are canonical: a map noun that satisfies `IsMap mug` is determined by
 its pairs, and a set noun that satisfies `IsSet mug` by its keys.  This is why
@@ -243,10 +244,6 @@ theorem preorder_ext {mug : Noun → Nat} {a b : Noun} (ha : IsMap mug a) (hb : 
     (h : ∀ k v, Get a k v ↔ Get b k v) : preorder a = preorder b := by
   rw [isMap_ext ha hb h]
 
-/-- The members of the pre-order of a map are its pairs. -/
-theorem mem_preorder {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) (x : Noun) :
-    x ∈ preorder a ↔ ∃ k v, x = C k v ∧ Get a k v :=
-  (mem_preorder_tapList a x).trans (mem_tapList h x)
 
 /-- The pre-order of a map node: its root, then the pairs below the root in
 `+gor`, then those above. -/

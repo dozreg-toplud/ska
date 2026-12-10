@@ -1,5 +1,6 @@
 import lemmas.Ska.CompRingCall
 import lemmas.Ska.CompStraightMap
+import lemmas.Run.Model.Ska.CoerceSoft
 
 /-! # `+coerce-soft`: the entry of a function finished with a pessimized need (LEDGER 10 `scc`)
 
@@ -33,23 +34,6 @@ open Nock Lazy
 
 variable {Map : Type → Type} [HoonMap Map]
 
-/-- **`+soft-cons`** (line 5665): the callee's subject from `tom`, the need and the sock. -/
-def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List Pole × Nat)
-  | ned, axe, k => match tom.lookup axe with
-    | some r => pure ([], r)
-    | none => match ned with
-      | Need.this r => pure ([], r)
-      | Need.both r _ _ => pure ([], r)
-      | Need.none => do
-        let r ← re
-        match k with
-        | Sock.mk _ d => pure ([Pole.imm d r], r)
-        | Sock.void => crashM
-      | Need.pair h t => do
-        let (oh, rh) ← softConsM tom h (Hoon.pegF axe 2) (So.hed k)
-        let (ot, rt) ← softConsM tom t (Hoon.pegF axe 3) (So.tel k)
-        let r ← re
-        pure (oh ++ ot ++ [Pole.con rh rt r], r)
 
 /-- **The walk of `+coerce-soft`** (line 6706) at `need-pessimized` and `ned.nex`: the entry need
 and `req`. -/

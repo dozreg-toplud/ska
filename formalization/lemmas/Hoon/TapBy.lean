@@ -4,6 +4,7 @@ public import lemmas.Hoon.Treap
 public import lemmas.Hoon.Basic
 public import lemmas.Pill.Arm.By
 import all lemmas.Pill.Arm.By
+public import lemmas.Run.Model.Hoon.TapBy
 
 /-!
 `+tap:by` of the pill's `hoon.hoon`: the list of the pairs of a map.
@@ -61,10 +62,6 @@ theorem tap_arm (d : Noun) :
   nock_open by.tap.arm
   simp only [nock_exec]
 
-/-- The nodes of a tree in reverse order. -/
-def tapList : Noun → List Noun
-  | Noun.cell n (Noun.cell l r) => tapList r ++ n :: tapList l
-  | _ => []
 
 /-- A tree: `~` or `[n l r]` with trees `l` and `r`. -/
 inductive Tree : Noun → Prop where
@@ -86,23 +83,6 @@ theorem tapF_list {a : Noun} (h : Tree a) :
     rw [show C n (listN (tapList l ++ acc)) = listN (n :: (tapList l ++ acc)) from rfl, ihr]
     simp
 
-theorem mem_tapList {mug : Noun → Nat} {a : Noun} (h : IsMap mug a) (x : Noun) :
-    x ∈ tapList a ↔ ∃ k v, x = C k v ∧ Get a k v := by
-  induction h with
-  | nil => simp [tapList, Get_atom]
-  | @node p q l r _ _ _ _ ihl ihr =>
-    simp only [tapList, List.mem_append, List.mem_cons, ihl, ihr]
-    constructor
-    · rintro (⟨k, v, rfl, hg⟩ | rfl | ⟨k, v, rfl, hg⟩)
-      · exact ⟨k, v, rfl, Get.right hg⟩
-      · exact ⟨p, q, rfl, Get.here⟩
-      · exact ⟨k, v, rfl, Get.left hg⟩
-    · rintro ⟨k, v, rfl, hg⟩
-      rw [Get_node] at hg
-      rcases hg with ⟨rfl, rfl⟩ | hg | hg
-      · exact Or.inr (Or.inl rfl)
-      · exact Or.inr (Or.inr ⟨k, v, rfl, hg⟩)
-      · exact Or.inl ⟨k, v, rfl, hg⟩
 
 /-- `~(tap by a)` on a map: a list whose elements are exactly the pairs
 `[k v]` of the map. -/

@@ -2090,6 +2090,18 @@ What a reader of `core/` has to take on trust beyond the Lean kernel:
 Every main theorem depends on `propext`, `Classical.choice` and `Quot.sound`
 only.  There is no `sorry` and no `native_decide`.
 
+### `lemmas/Run`: the statements about `+run` over model definitions only (track RN1, 2026-12-10)
+
+| File | Contents |
+|---|---|
+| `Run/Model/**` (53 files) | The definitions the statements below depend on, MOVED out of the old files by `tools/run/split.py` from the constant closure that `tools/run/closure_tail.lean` prints (each old file imports its `Run/Model` file and keeps its proofs; one definition of every model).  No theorem.  Imports: `core/Nock.lean` and each other. |
+| `Run/Run.lean` | Registers, requests (`Req`, `fillNeed`, `fillReq`), `runOps`, `runFrom`, `World`, `Run`, `Eqn`, `blur`, `SoftBlind`, `RunNex`, `stateOK`, `riders`, `K`.  Definitions only. |
+| `Run/LawsSix.lean` | The laws of the arms of the `%6` case as Props (`lawKerf`, `lawLazyShut`, `lawForkSure`, `lawFork`, `lawSect`, `lawPastFork`, `lawCopy`, `lawLeap`).  Definitions only. |
+| `Run/LawRun.lean` | `runModel` (`runLCS2` for `mono` `\|`, `runLCHR` for `mono` `&`), `lawRUN`, `lawFrame`, `lawDEF`.  Definitions only. |
+| `Run/LawsRest.lean` | The laws of the arms outside `%6` as Props.  Definitions only. |
+
+Tools: `tools/run/closure.py` (import closure, files and lines), `tools/run/closure_tail.lean` (constant closure), `tools/run/split.py` (the move), `tools/run/resplit.sh` (undo, split, build), `tools/run/regdumps.sh` (the hint and shape dumps of a registered set from the desk of the worktree).
+
 ## How a proof about an arm goes
 
 A proof never unfolds Nock by hand.  It opens the arm's formula once

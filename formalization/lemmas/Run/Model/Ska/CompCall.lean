@@ -1,0 +1,180 @@
+import core.Nock
+import lemmas.Run.Model.Compiler.CompSetTreapKeys
+import lemmas.Run.Model.Compiler.TreapList
+import lemmas.Run.Model.Compiler.TreapMap
+import lemmas.Run.Model.Fuel
+import lemmas.Run.Model.Hoon.Axis
+import lemmas.Run.Model.Hoon.Bits
+import lemmas.Run.Model.Hoon.Canon
+import lemmas.Run.Model.Hoon.DelBy
+import lemmas.Run.Model.Hoon.MapModel
+import lemmas.Run.Model.Hoon.Maps
+import lemmas.Run.Model.Hoon.Mug
+import lemmas.Run.Model.Hoon.Muk
+import lemmas.Run.Model.Hoon.RepBy
+import lemmas.Run.Model.Hoon.TapBy
+import lemmas.Run.Model.Hoon.Treap
+import lemmas.Run.Model.Ska.CollapseSpecSoft
+import lemmas.Run.Model.Ska.CompLazy
+import lemmas.Run.Model.Ska.CompLazyArms
+import lemmas.Run.Model.Ska.CompLazyRun
+import lemmas.Run.Model.Ska.CompLeap
+import lemmas.Run.Model.Ska.CompModel
+import lemmas.Run.Model.Ska.CompStraightMap
+import lemmas.Run.Model.Ska.CompTop
+import lemmas.Run.Model.Ska.CompUnproxy
+import lemmas.Run.Model.Ska.Contract
+import lemmas.Run.Model.Ska.FolLoop
+import lemmas.Run.Model.Ska.Interp
+import lemmas.Run.Model.Ska.MedeSpec
+import lemmas.Run.Model.Ska.Mink
+import lemmas.Run.Model.Ska.NommSem
+import lemmas.Run.Model.Ska.Sock
+import lemmas.Run.Model.Ska.Types
+import lemmas.Run.Model.Spec
+
+/-! Definitions moved from `lemmas/Ska/CompCall.lean` by `tools/run/split.py` (track RN1, 2026-12-10): the declarations that
+the statements of `lemmas/Run` depend on, with no proof about them. -/
+
+set_option linter.unusedSectionVars false
+
+namespace Formalization
+namespace SkaModel
+namespace Comp
+
+open Nock Lazy
+
+/-- **What the case `%2` reads of the rest of the compiler**, as functions
+of the callee. -/
+structure CallEnv where
+  /-- `+callee-need` (a hot jet's need, `map-local` or `top` in the SCC, the
+  n-ary cache or a compile of the callee's SCC outside it). -/
+  need : Bell → Option NeedOrd
+  /-- `+callee-sure`: `sure.cache`, `[%none ~]` when absent. -/
+  sure : Bell → NeedOrd
+  /-- `pure` of the callee's code entry. -/
+  pure : Bell → Bool
+  /-- The ring of the callee in `call.cole`, when it is a jet. -/
+  ring : Bell → Option Noun
+  /-- `+hinted` reads the code table through this. -/
+  cod : Bell → Option Bool
+  /-- `sof` of lines 3967 to 3974, on `made p sup`, `p`, `q`, the callee and
+  `b-ned` (`+sound`, `+need-soft` and `+hinted` are not modelled yet). -/
+  sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool
+
+variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
+
+/-- `+made`: the formula that makes the product of `nom`, `sup` for `[0 1]`. -/
+def made (nom : Nomm) (sup : Option Nomm) : Nomm :=
+  match nom, sup with
+  | Nomm.n0 1, some s => s
+  | _, _ => nom
+
+/-- **`b-ned`** (lines 3956 to 3960): `this` on a cell memo key (persistent memoization: the
+subject whole), else `+callee-need`. -/
+def memoNeed (key : Option Noun) (need : Option NeedOrd) : Option NeedOrd :=
+  match key with
+  | some (Noun.cell _ _) => some NeedOrd.this
+  | _ => need
+
+/-- **`call-op`** of `[pes pro]` with no ring: with a memo key `k`, `%cam b sub-v pro k` on an
+atom key, `%csm b -.sub-v pro k` on a cell key (whose `b-ned` is `this`: `sub-v` is one register;
+the Hoon crashes on `-.~`, which no call reaches), `%csm b pes pro k` with `pes`; with none,
+`%cal` / `%csl`.  The interpreter runs `%cam` as `%cal` and `%csm` as `%csl`. -/
+def callOp (b : Bell) (key : Option Noun) (pes : Option Nat) (subV : List Nat) (pro : Nat) : Pole :=
+  match key, pes with
+  | some (Noun.atom a), Option.none => Pole.cam b subV pro (Noun.atom a)
+  | some (Noun.cell h t), Option.none => Pole.csm b (subV.headD 0) pro (Noun.cell h t)
+  | some k, some s => Pole.csm b s pro k
+  | Option.none, Option.none => Pole.cal b subV pro
+  | Option.none, some s => Pole.csl b s pro
+
+/-- **The call block of a direct call with `mono` `|`** (lines 4004 to 4016, no ring): a tail
+`%jmp` under `%done` with no memo key, else `callOp` into the block of `+kerf` (a memo call is
+never a tail call). -/
+def callBlockL (b : Bell) (key : Option Noun) (subV : List Nat) (goal : CGoalL S) : CM Map Nat :=
+  match key, goal with
+  | Option.none, CGoalL.done => emit ⟨[], [], Termin.jmp b subV⟩
+  | _, g => do
+      let nex ← simpleNextL g
+      let (out, pro) ← kerf nex
+      emit ⟨[], [callOp b key Option.none subV pro], Termin.hop (jmp0 out)⟩
+
+/-- **The direct call past `b-ned`** with `mono` `|`: the registers of `b-ned`, the call block,
+then the formula, `+past`, the subject and `+copy` (lines 3975 to 4020). -/
+def callPathL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm) (b : Bell)
+    (key : Option Noun) (bNed : NeedOrd) (goal : CGoalL S) (region : List Nat) : CM Map (NextL S) := do
+  let subNed ← needOrdAllocRegs bNed
+  let callBlock ← callBlockL b key (flattenNeed subNed) goal
+  let nexArg : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
+  let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+    else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM Map (NextL S))
+  let nexFol ← pastL env.cod nexFol p region
+  let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+  copyL nexSub nexFol.laz
+
+/-- **The case `%2` of `run`** for `mono` `|`, with the runs of the subject
+`p` and of the formula `q` as parameters (`rp`, `rq`): the indirect call,
+the dropped call, the direct call with no memo key, no ring and `sof`
+false (a tail call under `%done`, else a `%cal` into the block of `+kerf`),
+and the memo-keyed direct call (`b-ned` by `memoNeed`, no `sof`, never a tail
+call, any ring: `call-op` reads the key first).  `none` on the other direct
+calls (a ring with no key, `sof`, no need). -/
+def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
+    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    CM Map (NextL S) :=
+  match info with
+  | Option.none => do
+      let nex ← simpleNextL goal
+      let (out, pro) ← kerf nex
+      let rSub ← re
+      let rFol ← re
+      let o ← emit ⟨[], [Pole.nok rSub rFol pro], Termin.hop (jmp0 out)⟩
+      let nexFol ← rq (CGoalL.next (ofSure (lazyReg rFol)) (jmp0 o)) region
+      let nexFol ← pastL env.cod nexFol p region
+      let nexSub ← rp (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
+      copyL nexSub nexFol.laz
+  | some (b, key) =>
+      let drop : Option Jmp := match goal with
+        | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
+        | _ => Option.none
+      match drop with
+      | some th => do
+          let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, th⟩
+            else rq (CGoalL.next (ofSure Sure.bunt) th) region : CM Map (NextL S))
+          let nexFol ← pastL env.cod nexFol p region
+          let nexSub ← rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+          copyL nexSub nexFol.laz
+      | Option.none =>
+          match key, env.ring b, env.need b with
+          | Option.none, Option.none, some bNed =>
+            if env.sof (made p sup) p q b bNed then fun _ => Option.none else
+            callPathL env rp rq p q b Option.none bNed goal region
+          | some k, _, need =>
+            match memoNeed (some k) need with
+            | some bNed => callPathL env rp rq p q b (some k) bNed goal region
+            | Option.none => fun _ => Option.none
+          | _, _, _ => fun _ => Option.none
+
+/-- A set as a list. -/
+structure LS where
+  l : List Nat
+
+instance : HoonSet LS where
+  empty := ⟨[]⟩
+  toList s := Compiler.canonKeys s.l
+  put s x := ⟨x :: s.l⟩
+  uni a b := ⟨a.l ++ b.l⟩
+  isEmpty s := s.l.isEmpty
+  small s := s.l.all (· = 1)
+  toNoun _ := A 0
+  mem_empty _ := by simp
+  mem_put _ _ _ := by simp
+  mem_uni _ _ _ := by simp
+  isEmpty_iff s := by rw [Compiler.canonKeys_eq_nil]; simp
+  small_iff _ := by simp
+  toNoun_empty := rfl
+
+end Comp
+end SkaModel
+end Formalization

@@ -1,6 +1,7 @@
 module
 
 public import core.Nock
+public import lemmas.Run.Model.Spec
 /-!
 The form of the Nock specification that the proofs work with: `Slot` and
 `Edit` on `Nat` axes, and `Eval` with opcode 6 as two rules and atoms where
@@ -16,35 +17,20 @@ namespace Formalization
 namespace Nock
 
 -- Nock lists associate to the right: [a b c] == [a [b c]].
-abbrev n2 (x y : Noun) : Noun :=
-  C x y
 
-abbrev n3 (x y z : Noun) : Noun :=
-  C x (C y z)
 
-abbrev n4 (w x y z : Noun) : Noun :=
-  C w (C x (C y z))
 
 -- Formula notation for *[a 0 b].
-abbrev slot (axis : Nat) : Noun :=
-  n2 (A 0) (A axis)
 
 -- Formula notation for *[a 1 b].
-abbrev quote (noun : Noun) : Noun :=
-  n2 (A 1) noun
 
 -- The ? operator:
 -- ?[a b] = 0
 -- ?a     = 1
-def wut : Noun -> Noun
-  | Noun.atom _ => A 1
-  | Noun.cell _ _ => A 0
 
 -- The = operator:
 -- =[a a] = 0
 -- =[a b] = 1
-def eqCode (left right : Noun) : Noun :=
-  if left = right then A 0 else A 1
 
 -- The formula produced by opcode 9's expansion:
 -- *[a 9 b c] = *[*[a c] 2 [0 1] 0 b].

@@ -1,6 +1,7 @@
 import lemmas.Ska.CompNestPick
 import lemmas.Ska.CompStraightMap
 import lemmas.Ska.CompStraight
+import lemmas.Run.Model.Ska.CompUnproxy
 
 /-!
 # Proxies: the unproxied blocks, the growth of `cond`, `AgreeU`
@@ -40,23 +41,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## Renaming without chasing -/
 
-/-- A terminator with its registers renamed and its labels kept. -/
-def renFin (u : Nat → Nat) : Termin → Termin
-  | Termin.clq s z o => Termin.clq (u s) (renJmp u z) (renJmp u o)
-  | Termin.eqq l r z o => Termin.eqq (u l) (u r) (renJmp u z) (renJmp u o)
-  | Termin.brn s z o => Termin.brn (u s) (renJmp u z) (renJmp u o)
-  | Termin.brz s z o => Termin.brz (u s) (renJmp u z) (renJmp u o)
-  | Termin.hop t => Termin.hop (renJmp u t)
-  | Termin.jmp a v => Termin.jmp a (v.map u)
-  | Termin.jmf a v n => Termin.jmf a (v.map u) n
-  | Termin.jsp a s => Termin.jsp a (u s)
-  | Termin.jsf a s n => Termin.jsf a (u s) n
-  | Termin.don s => Termin.don (u s)
-  | Termin.bom x => Termin.bom x
-  | Termin.lti n s z o => Termin.lti n (u s) (renJmp u z) (renJmp u o)
 
-/-- A block with its registers renamed and its labels kept. -/
-def renBlob (u : Nat → Nat) (b : Blob) : Blob := ⟨b.par.map u, b.body.map (renPole u), renFin u b.fin⟩
 
 theorem renPole_id (p : Pole) : renPole id p = p := by
   cases p <;> simp [renPole]

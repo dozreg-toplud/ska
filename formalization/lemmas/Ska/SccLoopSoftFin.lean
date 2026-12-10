@@ -1,5 +1,6 @@
 import lemmas.Ska.SccLoopSoft
 import lemmas.Ska.CompLazyFinal
+import lemmas.Run.Model.Ska.SccLoopSoftFin
 
 /-! # `finish` with soft calls (README Gaps 21.16)
 
@@ -102,14 +103,6 @@ end
 
 /-! ## `+soft-emit` without tries, `+soft-done` -/
 
-/-- **`+soft-axes`** (line 5533): the place of each register of the callee's need in its
-subject, as an association list whose first match is the last `+put:by`. -/
-def softAxes : Need → Nat → List (Nat × Nat) → List (Nat × Nat)
-  | Need.none, _, m => m
-  | Need.this r, axe, m => (r, axe) :: m
-  | Need.pair h t, axe, m => softAxes t (Hoon.pegF axe 3) (softAxes h (Hoon.pegF axe 2) m)
-  | Need.both r h t, axe, m =>
-      softAxes t (Hoon.pegF axe 3) (softAxes h (Hoon.pegF axe 2) ((r, axe) :: m))
 
 /-- **`+soft-cut`** (line 5604) on a need `%none` or `%this` (`+soft-axis` of `%this r` is the
 place of `r`, `%none` is `%any`): `[ops tops]`.  A cell or `%both` is not modelled (`none`);
@@ -131,13 +124,6 @@ def softCuts (axs : List (Nat × Nat)) :
   | (src, ned) :: rest, acc => (softCutT src ned axs).bind fun (o, t) =>
       softCuts axs rest (o ++ acc.1, t ++ acc.2)
 
-/-- The moves of the parts the callee takes whole (line 5338). -/
-def softMoves (tops : List (Nat × Nat × Need)) : List Pole :=
-  tops.filterMap fun (_, r, ned) =>
-    match ned with
-    | Need.this d => if r = d then none else some (Pole.mov r d)
-    | Need.both d _ _ => if r = d then none else some (Pole.mov r d)
-    | _ => none
 
 /-- `tries` of `+soft-emit` (line 5350): the entries of `tops` whose need is not `%none`,
 `%this`. -/
@@ -161,16 +147,7 @@ def softEmitT (s : SoftCall) : CM Map Unit := fun g =>
     | _ => none
   else none
 
-/-- **`+soft-done`** (line 5299) on the list `~(tap by soft.gen)`, `+soft-emit` of each entry `[o s]`
-by the model `E` (`fun _ => softEmitT` here, `softEmit` of `SccLoopSoftTry.lean`). -/
-def softDoneL (E : Nat → SoftCall → CM Map Unit) : List (Nat × SoftCall) → CM Map Unit
-  | [] => pure ()
-  | (o, s) :: rest => do E o s; softDoneL E rest
 
-/-- `+soft-done` on a state: nothing when dropping. -/
-def softDone (E : Nat → SoftCall → CM Map Unit) (tapS : Map SoftCall → List (Nat × SoftCall)) (st : GenSf Map) :
-    Option (Gen Map) :=
-  if st.g.drop then some st.g else (softDoneL E (tapS st.soft) st.g).map (·.2)
 
 /-! ## `finish` -/
 
