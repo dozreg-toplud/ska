@@ -64,8 +64,19 @@ inductive SoftAx where
   | any | no | at (q : Nat)
   deriving DecidableEq, Repr
 
-/-- **`+soft-pair`** (line 5584). -/
-def softPair : SoftAx → SoftAx → SoftAx
+/-- The loop of `+soft-bare` over the association list: an entry that an earlier one shadows is not in the map. -/
+def softBareGo (axe : Nat) : List (Nat × Nat) → List Nat → Bool
+  | [], _ => true
+  | (r, a) :: rest, seen =>
+    (seen.contains r || decide (Hoon.metF 0 a < Hoon.metF 0 axe) ||
+      decide (axe ≠ a / 2 ^ (Hoon.metF 0 a - Hoon.metF 0 axe))) && softBareGo axe rest (r :: seen)
+
+/-- **`+soft-bare`** (line 5639): the callee's need has no register at or below `axe`. -/
+def softBare (axe : Nat) (axs : List (Nat × Nat)) : Bool := softBareGo axe axs []
+
+/-- **`+soft-pair`** (line 5606).  A half with no need says nothing of the callee's subject there: the noun is at
+the parent's place only if the callee has no register of its own in that half (`+soft-bare`). -/
+def softPair (axs : List (Nat × Nat)) : SoftAx → SoftAx → SoftAx
   | SoftAx.no, _ => SoftAx.no
   | _, SoftAx.no => SoftAx.no
   | h, t =>
@@ -77,19 +88,19 @@ def softPair : SoftAx → SoftAx → SoftAx
       | _ => none
     match qh, qt with
     | none, none => SoftAx.any
-    | none, some u => if u = 0 then SoftAx.no else SoftAx.at u
-    | some u, none => if u = 0 then SoftAx.no else SoftAx.at u
+    | none, some u => if u = 0 then SoftAx.no else if !(softBare (2 * u) axs) then SoftAx.no else SoftAx.at u
+    | some u, none => if u = 0 then SoftAx.no else if !(softBare (2 * u + 1) axs) then SoftAx.no else SoftAx.at u
     | some u, some v => if u = 0 then SoftAx.no else if u ≠ v then SoftAx.no else SoftAx.at u
 
-/-- **`+soft-axis`** (line 5558), `axs` as `softAxes` gives it. -/
+/-- **`+soft-axis`** (line 5582), `axs` as `softAxes` gives it. -/
 def softAxis (axs : List (Nat × Nat)) : Need → SoftAx
   | Need.none => SoftAx.any
   | Need.this r => match axs.lookup r with
     | none => SoftAx.no
     | some a => SoftAx.at a
-  | Need.pair h t => softPair (softAxis axs h) (softAxis axs t)
+  | Need.pair h t => softPair axs (softAxis axs h) (softAxis axs t)
   | Need.both r h t =>
-    let b := softPair (softAxis axs h) (softAxis axs t)
+    let b := softPair axs (softAxis axs h) (softAxis axs t)
     match axs.lookup r with
     | none => if b = SoftAx.any then SoftAx.no else b
     | some a => match b with

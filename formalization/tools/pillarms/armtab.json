@@ -15993,6 +15993,24 @@
 "cax": 2,
 "kind": "value"
 },
+"s6/comp/$/soft-bare": {
+"abs": null,
+"bax": 13662,
+"cax": 21854,
+"kind": "gate"
+},
+"s6/comp/$/soft-bare/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s6/comp/$/soft-bare/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s6/comp/$/soft-bond": {
 "abs": null,
 "bax": 442,
@@ -16259,8 +16277,8 @@
 },
 "s6/comp/$/split-sure": {
 "abs": null,
-"bax": 6831,
-"cax": 10927,
+"bax": 13663,
+"cax": 21855,
 "kind": "gate"
 },
 "s6/comp/$/split-sure/$": {
@@ -26016,6 +26034,16 @@
 "abs": null,
 "hoon": false,
 "kind": "gate"
+},
+"s6/comp/$/soft-bare": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s6/comp/$/soft-bare/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
 },
 "s6/comp/$/soft-bond": {
 "abs": null,

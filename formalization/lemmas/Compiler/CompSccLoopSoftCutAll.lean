@@ -41,19 +41,19 @@ def sqSaArm : Noun :=
   (C (A 8) (C (C (A 1) sqSaBunt) (C (C (A 1) sqSaBat) (C (A 0) (A 1)))))
 
 def sqSpBunt : Noun :=
-  (C (A 0x6f6e) (A 0x6f6e))
+  (C (A 0x6f6e) (C (A 0x6f6e) (A 0)))
 
 def sqSpNo : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6f6e)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6f6e)) (C (A 0) (A 13)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))))))
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6f6e)) (C (A 0) (A 12)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x6f6e)) (C (A 0) (A 26)))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))))))
 
 def sqSpQh : Noun :=
   (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 57)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))) (C (A 0) (A 2)))))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x29d7) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 57)))) (C (A 0) (A 2)))))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x53be) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 57)))) (C (A 0) (A 2))))))))) (C (A 1) (C (A 0) (A 0)))))))))
 
 def sqSpQt : Noun :=
-  (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 29))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 123)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))) (C (A 0) (A 2)))))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x29d7) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 123)))) (C (A 0) (A 2)))))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x53be) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 123)))) (C (A 0) (A 2))))))))) (C (A 1) (C (A 0) (A 0)))))))))
+  (C (A 6) (C (C (A 6) (C (C (A 3) (C (A 0) (A 58))) (C (C (A 1) (A 1)) (C (A 1) (A 0))))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 75) (C (A 0) (A 0xffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 245)) (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 1)))))) (C (A 0) (A 2)))))))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x29d7) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 245)))) (C (A 0) (A 2)))))))))) (C (C (A 1) (A 0)) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (C (C (A 1) (A 0)) (C (A 8) (C (C (A 9) (C (A 0x53be) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 245)))) (C (A 0) (A 2))))))))) (C (A 1) (C (A 0) (A 0)))))))))
 
 def sqSpFin : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0x796e61)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 5)))) (C (C (A 1) (A 0x6f6e)) (C (C (A 1) (A 0x7461)) (C (A 0) (A 5))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0x6f6e)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (C (A 1) (A 0x7461)) (C (A 0) (A 13))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 13)) (C (A 0) (A 5)))) (C (C (C (A 1) (A 0x7461)) (C (A 0) (A 13))) (C (A 1) (A 0x6f6e))))))))))))))
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 1) (A 0x796e61)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 5)))) (C (C (A 1) (A 0x6f6e)) (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0x555e) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 8) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 13)))) (C (A 0) (A 2)))))))))) (C (A 0) (A 251)))) (C (A 0) (A 2)))))))) (C (C (C (A 1) (A 0x7461)) (C (A 0) (A 5))) (C (A 1) (A 0x6f6e))))))))))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 13)))) (C (C (A 1) (A 0x6f6e)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 2)))) (C (C (A 6) (C (C (A 8) (C (C (A 9) (C (A 0x555e) (C (A 0) (A 31)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 4) (C (A 8) (C (C (A 9) (C (A 8) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 2)))) (C (A 0) (A 29)))) (C (A 0) (A 2))))))))))) (C (A 0) (A 251)))) (C (A 0) (A 2)))))))) (C (C (C (A 1) (A 0x7461)) (C (A 0) (A 13))) (C (A 1) (A 0x6f6e))))) (C (A 6) (C (C (A 5) (C (C (A 0) (A 13)) (C (A 0) (A 5)))) (C (C (C (A 1) (A 0x7461)) (C (A 0) (A 13))) (C (A 1) (A 0x6f6e))))))))))))))
 
 def sqSpBat : Noun :=
   (C (A 6) (C sqSpNo (C (C (A 1) (A 0x6f6e)) (C (A 8) (C sqSpQh (C (A 8) (C sqSpQt sqSpFin)))))))
@@ -62,7 +62,7 @@ def sqSpArm : Noun :=
   (C (A 8) (C (C (A 1) sqSpBunt) (C (C (A 1) sqSpBat) (C (A 0) (A 1)))))
 
 def sqSxPair : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x5554) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 24))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 25))) (C (A 0) (A 1)))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x5554) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 24))) (C (A 0) (A 1)))))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 25))) (C (A 0) (A 1)))))))) (C (A 0) (A 29))))) (C (A 0) (A 2))))))))
 
 def sqSxHint : Noun :=
   (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 24)))))
@@ -77,7 +77,7 @@ def sqSxB1 : Noun :=
   (C (A 8) (C sqSxBH1 sqSxB2))
 
 def sqSxBH0 : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x5554) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 102))) (C (A 0) (A 1)))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 103))) (C (A 0) (A 1)))))))))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x5554) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 102))) (C (A 0) (A 1)))))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 2) (C (A 10) (C (C (A 12) (C (A 0) (A 103))) (C (A 0) (A 1)))))))) (C (A 0) (A 29))))) (C (A 0) (A 2))))))))
 
 def sqSxB0 : Noun :=
   (C (A 8) (C sqSxBH0 sqSxB1))

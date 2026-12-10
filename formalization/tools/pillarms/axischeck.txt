@@ -1,5 +1,5 @@
 Part A (lemmas/Pill/Facts.lean): 190 ok, 0 mismatched, 8 unmapped
-Part B (texts): 216 distinct (name, axis) mentions: 146 ok, 70 mismatched, 0 with no arm of that name
+Part B (texts): 216 distinct (name, axis) mentions: 145 ok, 71 mismatched, 0 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
 A  ok    add                                  36  s16/add
@@ -181,7 +181,7 @@ A  ok    comp.bomb                          1364  s6/comp/$/bomb
 A  ok    comp.from                          5630  s6/comp/$/from
 A  ok    comp.from_sure                    11259  s6/comp/$/from-sure
 A  ok    comp.split                      2797306  s6/comp/$/split
-A  ok    comp.split_sure                   10927  s6/comp/$/split-sure
+A  ok    comp.split_sure                   21855  s6/comp/$/split-sure
 A  ok    comp.split_need                   88062  s6/comp/$/split-need
 A  ok    comp.must                         87390  s6/comp/$/must
 A  ok    comp.re                         5636095  s6/comp/$/re
@@ -280,28 +280,28 @@ B  ok    +optimize                       2941  s5/optimize cax  (arm: README.md:
 B  ok    +switch-chains                   182  s5/switch-chains cax  (arm: README.md:661)
 B  ok    +trim-trace-hints                 23  s5/trim-trace-hints cax  (arm: README.md:662)
 B  ok    +alias                           725  s5/alias cax  (arm: README.md:702)
-B  MISS  +split-sure                        0  table: s6/comp/$/split-sure bax 6831 cax 10927  (axis: README.md:970)
+B  MISS  +split-sure                        0  table: s6/comp/$/split-sure bax 13663 cax 21855  (axis: README.md:970)
 B  MISS  +from                              1  table: s6/comp/$/from bax 3582 cax 5630  (axis: README.md:1095)
-B  MISS  +comp                              7  table: s13/comp bax 28 cax 44, s6/comp bax 3542 cax 5590  (axis: README.md:2439)
-B  MISS  +hinted                           52  table: s6/hinted bax 63348 cax 96116  (axis: README.md:2553)
-B  ok    +to-straight                    6892  s6/comp/$/to-straight bax  (door arm: README.md:2664)
-B  ok    +lth                            2399  s16/lth cax  (arm: README.md:2675)
-B  ok    +bypassable                       46  s6/comp/$/to-straight/$/^3/bypassable cax  (arm: README.md:2703)
-B  ok    +run                            3071  s6/comp/$/run cax  (door arm: README.md:2910)
-B  ok    +lazy-to-inter1                 6006  s6/lazy-to-inter1 cax  (arm: README.md:3565)
-B  ok    +safe-fol-fol                    767  s8/safe-fol-fol cax  (arm: README.md:7020)
-B  ok    +simple-next                       4  s6/comp/$/run/$/^0/simple-next cax  (arm: README.md:7046)
-B  ok    +soft-new                        382  s6/comp/$/soft-new cax  (door axis: README.md:7140)
-B  ok    +scc-of                        96127  s6/scc-of cax  (K arm: README.md:7305)
-B  ok    +compiled-mono                    10  s3/compiled-mono cax  (arm: README.md:7634)
-B  ok    +coerce-soft                     510  s6/comp/$/coerce-soft bax  (arm: README.md:8802)
-B  ok    +wish                              6  s0/wish bax  (axis: README.md:10112)
-B  MISS  +compiled-nary                    14  table: s3/compiled-nary bax 7 cax 11  (axis: README.md:10113)
-B  ok    +ska-cole-update                2746  s8/ska-cole-update cax  (arm: README.md:10569)
-B  ok    +cole-match                    22492  s8/cole-match cax  (arm: README.md:10583)
-B  ok    +lazy-from-reg                    92  s7/lazy-from-reg cax  (K arm: README.md:10916)
-B  ok    +mean-konst                      252  s6/comp/$/mean-konst bax  (door axis: README.md:10918)
-B  ok    +mean-konst                      380  s6/comp/$/mean-konst cax  (arm: README.md:10918)
+B  MISS  +comp                              7  table: s13/comp bax 28 cax 44, s6/comp bax 3542 cax 5590  (axis: README.md:2472)
+B  MISS  +hinted                           52  table: s6/hinted bax 63348 cax 96116  (axis: README.md:2586)
+B  ok    +to-straight                    6892  s6/comp/$/to-straight bax  (door arm: README.md:2697)
+B  ok    +lth                            2399  s16/lth cax  (arm: README.md:2708)
+B  ok    +bypassable                       46  s6/comp/$/to-straight/$/^3/bypassable cax  (arm: README.md:2736)
+B  ok    +run                            3071  s6/comp/$/run cax  (door arm: README.md:2943)
+B  ok    +lazy-to-inter1                 6006  s6/lazy-to-inter1 cax  (arm: README.md:3598)
+B  ok    +safe-fol-fol                    767  s8/safe-fol-fol cax  (arm: README.md:7053)
+B  ok    +simple-next                       4  s6/comp/$/run/$/^0/simple-next cax  (arm: README.md:7079)
+B  ok    +soft-new                        382  s6/comp/$/soft-new cax  (door axis: README.md:7173)
+B  ok    +scc-of                        96127  s6/scc-of cax  (K arm: README.md:7338)
+B  ok    +compiled-mono                    10  s3/compiled-mono cax  (arm: README.md:7667)
+B  ok    +coerce-soft                     510  s6/comp/$/coerce-soft bax  (arm: README.md:8835)
+B  ok    +wish                              6  s0/wish bax  (axis: README.md:10145)
+B  MISS  +compiled-nary                    14  table: s3/compiled-nary bax 7 cax 11  (axis: README.md:10146)
+B  ok    +ska-cole-update                2746  s8/ska-cole-update cax  (arm: README.md:10602)
+B  ok    +cole-match                    22492  s8/cole-match cax  (arm: README.md:10616)
+B  ok    +lazy-from-reg                    92  s7/lazy-from-reg cax  (K arm: README.md:10949)
+B  ok    +mean-konst                      252  s6/comp/$/mean-konst bax  (door axis: README.md:10951)
+B  ok    +mean-konst                      380  s6/comp/$/mean-konst cax  (arm: README.md:10951)
 B  MISS  +norm-sock                       109  table: s8/norm-sock bax 506 cax 762  (axis: lemmas/Compiler/BakeCut.lean:175)
 B  MISS  +uni-sock                        109  table: s8/uni-sock bax 122 cax 186  (axis: lemmas/Compiler/BakeCut.lean:177)
 B  MISS  +know                            109  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:179)
@@ -383,7 +383,7 @@ B  ok    +lazy-shut                    218495  s6/comp/$/lazy-shut bax  (door ar
 B  ok    +hed-need-ord                    374  s6/hed-need-ord cax  (K arm: lemmas/Compiler/CompSofSoft.lean:13)
 B  ok    +tel-need-ord                     92  s6/tel-need-ord cax  (K arm: lemmas/Compiler/CompSofSoft.lean:13)
 B  ok    +split-need                    88062  s6/comp/$/split-need cax  (arm: lemmas/Compiler/CompSplit.lean:7)
-B  ok    +split-sure                     6831  s6/comp/$/split-sure bax  (door arm: lemmas/Compiler/CompSplitGen.lean:163)
+B  MISS  +split-sure                     6831  table: s6/comp/$/split-sure bax 13663 cax 21855  (door arm: lemmas/Compiler/CompSplitGen.lean:163)
 B  MISS  +compile-unary            1508993103871  table: s6/compile-unary bax 1786 cax 2810  (axis: lemmas/Compiler/CompUnary.lean:45)
 B  MISS  +compile-unary                  4094  table: s6/compile-unary bax 1786 cax 2810  (axis: lemmas/Compiler/CompUnaryEnd.lean:31)
 B  MISS  +mi                                7  table: s8/mi bax 52 cax 84  (axis: lemmas/Compiler/GitMi.lean:27)
@@ -411,7 +411,7 @@ B  ok    +bif                              86  s15/in/bif cax  (axis: lemmas/Hoo
 B  MISS  +from-sure                         0  table: s6/comp/$/from-sure bax 7163 cax 11259  (axis: lemmas/Ska/CompCollapseThree.lean:70)
 B  MISS  +pass                              0  table: s12/pass bax 2044 cax 3068, s6/pass bax 212 cax 340  (axis: lemmas/Ska/CompGenPass.lean:192)
 B  MISS  +bomb                              0  table: s6/comp/$/bomb bax 852 cax 1364  (axis: lemmas/Ska/RunAsserts.lean:385)
-B  MISS  +need-ord-edit                     0  table: s6/need-ord-edit bax 3548 cax 5596  (axis: lemmas/Ska/SofModel.lean:157)
+B  MISS  +need-ord-edit                     0  table: s6/need-ord-edit bax 3548 cax 5596  (axis: lemmas/Ska/SofModel.lean:140)
 B  MISS  +soft-cons                         1  table: s6/comp/$/soft-cons bax 12 cax 20  (axis: lemmas/Ska/SoftDonePreOf.lean:158)
 B  ok    +know                          13814  s8/know bax  (arm: tools/pillswitch-dab8478.md:19)
 B  ok    +hinted                        63348  s6/hinted bax  (battery axis: tools/pillswitch-dab8478.md:21)
