@@ -1,0 +1,480 @@
+#!/usr/bin/env python3
+# usage: heavy.sh 6G python3 tools/linkgen/gen.py DUMP.jam CHECK.pickle NAME (--closed|--alone) ARM... [--pill P] [--out DIR] [--fuel N]
+"""gen.py (track LG1): the Lean files of a checked table, from a dump and the certificates of
+check.py (`--mode none --lean --out CHECK.pickle`).
+
+  --closed ARM...  the bells of the arms (armtab paths) and every bell they call, directly or not:
+                   a table that `tabOK` accepts whole (`codeOK`, `link`).
+  --alone ARM...   the bells of the arms with their certificates, and the bells they call as rows
+                   without one (`link_run`: the row alone).
+
+Writes DIR/NAME/Store.lean (the noun store), Tab.lean (certificates and rows), Ok.lean (the tests,
+by `kernel_rfl`) and prints the counts.  DIR is lemmas/Link/Gen by default.  The ids of the store
+are the hash-consed ids of tools/nouns.py renumbered in order, so the parts of a cell are below it.
+"""
+import sys, os, pickle, threading, collections
+import skalib as L
+from skalib import NODES, head, tail, is_atom
+import pilltab as T
+
+sys.setrecursionlimit(1_000_000)
+threading.stack_size(1 << 29)
+
+LIMIT = 160
+
+
+class Gen:
+    def __init__(self, d, ck, names):
+        self.d = d; self.ck = ck
+        self.need = set()           # NODES ids of cells that the store must hold
+        self.index = {}             # bell -> row
+        self.rows = []
+        self.pillname = names       # NODES id -> Lean name of lemmas/Pill
+        self.newid = None
+        self.sizes = {}
+        self.defs = []
+        self.cnt = collections.Counter()
+
+    # ---- terms: a str, ('@r', i), ('@lit', i), ('@id', i), or (head, child...) ----
+    def ref(self, i):
+        if is_atom(i):
+            return '(Ref.a %d)' % NODES[i]
+        self.need.add(i)
+        return ('@r', i)
+
+    def key(self, k):
+        return 'none' if k is None else ('some', self.ref(k))
+
+    def row(self, b):
+        if b not in self.index:
+            self.index[b] = len(self.rows); self.rows.append(b)
+        return str(self.index[b])
+
+    def kterm(self, K):
+        t = K[0]
+        if t == 'any':
+            return 'K.any'
+        if t == 'atom':
+            return ('K.atom', str(K[1]))
+        if t == 'lit':
+            self.need.add(K[1])
+            return ('@lit', K[1])
+        if t == 'cell':
+            return ('K.cell', self.kterm(K[1]), self.kterm(K[2]))
+        raise ValueError(('K', K))
+
+    def ksock(self, K):
+        """(cape, data) noun ids of a K, as `K.cape` and `K.data` of lemmas/Link/Check.lean"""
+        t = K[0]
+        if t == 'any':
+            return L.atom(1), L.atom(0)
+        if t == 'atom':
+            return L.atom(0), L.atom(K[1])
+        if t == 'lit':
+            return L.atom(0), K[1]
+        a, b = self.ksock(K[1]), self.ksock(K[2])
+        return L.cell(a[0], b[0]), L.cell(a[1], b[1])
+
+    def conv(self, c, f):
+        """the Lean `Cert` of the certificate c of check.py on the formula noun f"""
+        self.cnt['cert nodes'] += 1
+        t = c[0]
+        self.cnt[t] += 1
+        if t == 'fold':
+            return ('Cert.fold', self.ref(c[1]))
+        if t == 'bare':
+            return ('Cert.bare', self.ref(f))
+        h, tl = NODES[f]
+        if t == 'cons':
+            return ('Cert.cons', self.conv(c[1], h), self.conv(c[2], tl))
+        if t == 'lit':
+            return ('Cert.lit', self.ref(tl))
+        if t == 'n0':
+            return ('Cert.n0', str(NODES[tl]))
+        if t in ('n3', 'n4'):
+            return ('Cert.' + t, self.conv(c[1], tl))
+        if t in ('indirect', 'n5', 'n7', 'n8g', 'direct'):
+            b, cc = NODES[tl]
+            if t == 'n8g':
+                if c[2] != ('n0',):
+                    raise ValueError('n8g with a folded subject')
+                return ('Cert.n8', self.conv(c[1], b), self.conv(c[3], cc))
+            if t == 'direct':
+                return ('Cert.direct', self.conv(c[1], b), self.conv(c[2], cc), self.row(c[3]), self.key(c[4]))
+            return ('Cert.' + t, self.conv(c[1], b), self.conv(c[2], cc))
+        if t in ('n6', 'six0', 'six1'):
+            b, cd = NODES[tl]; cc, dd = NODES[cd]
+            if t == 'n6':
+                return ('Cert.n6', self.conv(c[1], b), self.conv(c[2], cc), self.conv(c[3], dd))
+            return ('Cert.' + t, self.conv(c[1], cc if t == 'six0' else dd))
+        if t == 'n9':
+            a, cc = NODES[tl]
+            ax = NODES[a]
+            q = self.conv(c[1], cc)
+            r = c[2]
+            self.cnt[r[0]] += 1
+            if r[0] == 'cdirect':
+                if r[1] != ('n0',) or r[2][0] != 'fold':
+                    raise ValueError(('cdirect', r[1], r[2][0]))
+                return ('Cert.n9d', q, str(ax), self.row(r[3]), self.key(r[4]))
+            if r[0] == 'cindirect':
+                if r[1] != ('n0',) or r[2] != ('n0',):
+                    raise ValueError(('cindirect', r[1], r[2]))
+                return ('Cert.n9i', q, str(ax))
+            if r[0] == 'cinline':
+                if r[1] != ('n0',):
+                    raise ValueError(('cinline', r[1]))
+                self.need.add(r[2])
+                return ('Cert.n9inl', q, str(ax), ('@id', r[2]), self.conv(r[3], r[2]))
+            raise ValueError(('call', r[0]))
+        if t == 'n10':
+            av, tg = NODES[tl]; a, v = NODES[av]
+            return ('Cert.n10', str(NODES[a]), self.conv(c[1], v), self.conv(c[2], tg))
+        if t == 'n11s':
+            hint, nx = NODES[tl]
+            return ('Cert.n11s', str(NODES[hint]), self.conv(c[1], nx), self.ref(nx))
+        if t in ('n11d', 'mean', 'memo'):
+            hint, nx = NODES[tl]; tag, clue = NODES[hint]
+            if t == 'n11d':
+                return ('Cert.n11d', str(NODES[tag]), self.conv(c[1], clue), self.conv(c[2], nx), self.ref(nx))
+            if t == 'mean':
+                return ('Cert.mean', self.conv(c[1], clue), self.row(c[2]), self.conv(c[3], nx), self.ref(nx),
+                        self.key(c[4]))
+            r = c[1]
+            if r[0] != 'cdirect' or r[1] != ('n0',) or r[2] != ('lit',):
+                raise ValueError(('memo', r[:3]))
+            return ('Cert.memo', self.row(r[3]), self.key(r[4]), self.ref(nx))
+        raise ValueError(('certificate', t))
+
+    # ---- rendering ----
+    def size(self, t):
+        if isinstance(t, str) or t[0][0] == '@':
+            return 1
+        s = self.sizes.get(id(t))
+        if s is None:
+            s = 1 + sum(self.size(x) for x in t[1:])
+            self.sizes[id(t)] = s
+        return s
+
+    def render(self, t):
+        if isinstance(t, str):
+            return t
+        if t[0] == '@r':
+            return '(Ref.r %d)' % self.newid[t[1]]
+        if t[0] == '@lit':
+            return '(K.lit %d)' % self.newid[t[1]]
+        if t[0] == '@id':
+            return '%d' % self.newid[t[1]]
+        if t[0] == '@env':
+            return '(st.env %d)' % self.newid[t[1]]
+        return '(' + ' '.join([t[0]] + [self.render(x) for x in t[1:]]) + ')'
+
+    def emit(self, t, typ, out, prefix, kw='def'):
+        """an expression for the term t, its large parts as definitions appended to out"""
+        if isinstance(t, str) or t[0][0] == '@' or self.size(t) <= LIMIT:
+            return self.render(t)
+        parts = [t[0]]
+        for x in t[1:]:
+            if isinstance(x, str) or x[0][0] == '@' or self.size(x) <= LIMIT // 4:
+                parts.append(self.render(x))
+            else:
+                parts.append(self.named(x, typ, out, prefix, kw))
+        return '(' + ' '.join(parts) + ')'
+
+    def named(self, t, typ, out, prefix, kw='def'):
+        body = self.emit(t, typ, out, prefix, kw)
+        nm = '%s%d' % (prefix, len(out))
+        out.append('%s %s : %s := %s' % (kw, nm, typ, body))
+        return nm
+
+    def nomm_term(self, t, out, memo, bells):
+        """the nomm of a `Cert` term, as `nommOf` of lemmas/Link/Check.lean, the literals as nouns"""
+        h = t[0]
+        N = lambda x: self.nomm_term(x, out, memo, bells)
+
+        def noun(r):
+            return '(A %s)' % r[7:-1] if isinstance(r, str) else self.nexpr(r[1], out, memo)
+
+        def body(r):
+            return '(A %s)' % r[7:-1] if isinstance(r, str) else ('@env', r[1])
+
+        def key(k):
+            return 'none' if k == 'none' else ('some', noun(k[1]))
+
+        def bell(j):
+            bells.add(int(j))
+            return '(bellAt st tab %s)' % j
+
+        def info(j, k):
+            return ('some', ('Prod.mk', bell(j), key(k)))
+        if h in ('Cert.lit', 'Cert.fold'):
+            return ('Nomm.n1', noun(t[1]))
+        if h == 'Cert.n0':
+            return ('Nomm.n0', t[1])
+        if h == 'Cert.indirect':
+            return ('Nomm.n2', N(t[1]), N(t[2]), 'none')
+        if h == 'Cert.direct':
+            return ('Nomm.n2', N(t[1]), N(t[2]), info(t[3], t[4]))
+        if h in ('Cert.n3', 'Cert.n4'):
+            return ('Nomm.' + h[5:], N(t[1]))
+        if h in ('Cert.cons', 'Cert.n5', 'Cert.n7'):
+            return ('Nomm.' + h[5:], N(t[1]), N(t[2]))
+        if h == 'Cert.n6':
+            return ('Nomm.n6', N(t[1]), N(t[2]), N(t[3]))
+        if h in ('Cert.six0', 'Cert.six1'):
+            return N(t[1])
+        if h == 'Cert.n8':
+            return ('Nomm.n7', ('Nomm.cons', N(t[1]), '(Nomm.n0 1)'), N(t[2]))
+        if h == 'Cert.n9d':
+            return ('Nomm.n7', N(t[1]), ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n1', '(bellAt st tab %s).fol' % t[3]),
+                                         info(t[3], t[4])))
+        if h == 'Cert.n9i':
+            return ('Nomm.n7', N(t[1]), ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n0', t[2]), 'none'))
+        if h == 'Cert.n9inl':
+            return ('Nomm.n7', N(t[1]), ('Nomm.n7', '(Nomm.n0 1)', N(t[4])))
+        if h == 'Cert.n10':
+            return ('Nomm.n10', t[1], N(t[2]), N(t[3]))
+        if h == 'Cert.n11s':
+            return ('Nomm.n11s', t[1], N(t[2]), body(t[3]))
+        if h == 'Cert.n11d':
+            return ('Nomm.n11d', t[1], N(t[2]), N(t[3]), body(t[4]))
+        if h == 'Cert.mean':
+            return ('Nomm.mean', N(t[1]), bell(t[2]), N(t[3]), body(t[4]), key(t[5]))
+        if h == 'Cert.memo':
+            return ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n1', noun(t[3])), info(t[1], t[2]))
+        if h == 'Cert.bare':
+            return ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n1', noun(t[1])), 'none')
+        raise ValueError(h)
+
+    # ---- nouns that the store does not take apart ----
+    def nexpr(self, i, out, memo):
+        if is_atom(i):
+            return '(A %d)' % NODES[i]
+        e = memo.get(i)
+        if e is not None:
+            return e
+        nm = self.pillname.get(i)
+        if nm:
+            e = 'Pill.' + nm[0]
+        else:
+            h, t = NODES[i]
+            self.cnt['ext cells written out'] += 1
+            e = '(C %s %s)' % (self.nexpr(h, out, memo), self.nexpr(t, out, memo))
+            if len(e) > 300:
+                nm = 'x%d' % self.cnt['x']
+                self.cnt['x'] += 1
+                out.append('def %s : Noun := %s' % (nm, e[1:-1]))
+                e = nm
+        memo[i] = e
+        return e
+
+
+def build_tr(items):
+    if not items:
+        return 'Tr.nil'
+    v = items.get(0)
+    l = {n // 2: x for n, x in items.items() if n % 2 == 1}
+    r = {n // 2 - 1: x for n, x in items.items() if n and n % 2 == 0}
+    return ('Tr.node', 'none' if v is None else ('some', v), build_tr(l), build_tr(r))
+
+
+HEAD = """/-
+Generated by tools/linkgen/gen.py (track LG1) from a dump of the compiler's analysis of itself;
+do not edit.  %s
+-/
+
+set_option maxRecDepth 100000
+
+namespace Formalization
+namespace Link
+namespace Gen.%s
+
+open Nock
+
+"""
+FOOT = """
+end Gen.%s
+end Link
+end Formalization
+"""
+
+
+def main():
+    args = sys.argv[1:]
+    pill = None; outdir = os.path.join(T.FORM, 'lemmas', 'Link', 'Gen'); fuel = 4000
+    if '--pill' in args:
+        i = args.index('--pill'); pill = args[i + 1]; del args[i:i + 2]
+    if '--out' in args:
+        i = args.index('--out'); outdir = args[i + 1]; del args[i:i + 2]
+    if '--fuel' in args:
+        i = args.index('--fuel'); fuel = int(args[i + 1]); del args[i:i + 2]
+    dump, pick, name, how = args[:4]
+    arms = args[4:]
+    d = L.load(dump, pill)
+    ck = pickle.load(open(pick, 'rb'))
+    assert ck['mode'] == 'none', 'the Lean check is mode none'
+    certs = ck['certs']; bad = ck['bad']; less = ck['less']; used = ck['used']
+    rev, _ = T.lean_names(os.path.join(T.FORM, 'lemmas', 'Pill'))
+    g = Gen(d, ck, rev)
+    roots = []
+    for a in arms:
+        bs = [b for b in d.code if a in d.names.get(tail(b), ())]
+        if not bs:
+            sys.exit('no bell of ' + a)
+        roots += bs
+    if how == '--closed':
+        seen = set(roots); todo = list(roots)
+        while todo:
+            x = todo.pop()
+            for c in d.calls.get(x, ()):
+                if c not in seen and c in d.code:
+                    seen.add(c); todo.append(c)
+        checked = [b for b in d.code if b in seen]
+        fails = [L.bell_name(d, b) for b in checked if b in bad]
+        if fails:
+            sys.exit('not closed: %d bells fail the check, %s' % (len(fails), fails[:8]))
+    else:
+        checked = list(roots)
+        for b in checked:
+            if b in bad:
+                sys.exit('fails the check: %s %s' % (L.bell_name(d, b), bad[b]))
+    for b in checked:
+        g.row(b)
+    cert_terms = {}
+    for b in checked:
+        if ck.get('unreached', {}).get(b):
+            sys.exit('a node that no subject reaches: ' + str(L.bell_name(d, b)))
+        cert_terms[b] = g.conv(certs[b], tail(b))
+    nchecked = len(checked)
+    # rows met in the certificates (the callees of the --alone bells)
+    kterms = {}
+    sock_diff = 0
+    for b in g.rows:
+        if b not in d.code:
+            sys.exit('a callee with no nomm in the dump')
+        kterms[b] = g.kterm(less[b])
+        g.need.add(tail(b))
+        cp, dt = g.ksock(less[b])
+        if L.cell(cp, dt) != head(b):
+            sock_diff += 1
+    # the store: the cells that the check takes apart, and the nouns below them
+    apart = set()
+    for b in checked:
+        u, fu = used[b]
+        apart |= u; apart |= fu
+    todo = list(g.need)
+    while todo:
+        i = todo.pop()
+        if i in apart:
+            for kid in NODES[i]:
+                if not is_atom(kid) and kid not in g.need:
+                    g.need.add(kid); todo.append(kid)
+    order = sorted(g.need)
+    g.newid = {i: n for n, i in enumerate(order)}
+    ext_defs = []; memo = {}
+    ents = {}
+    ncell = 0
+    for i in order:
+        if i in apart:
+            h, t = NODES[i]
+            ents[g.newid[i]] = ('Ent.cell', g.ref(h), g.ref(t))
+            ncell += 1
+        else:
+            ents[g.newid[i]] = ('Ent.ext', g.nexpr(i, ext_defs, memo))
+    sdir = os.path.join(outdir, name)
+    os.makedirs(sdir, exist_ok=True)
+    mod = 'lemmas.Link.Gen.%s' % name
+    note = 'Arms: %s (%s).' % (' '.join(arms), how[2:])
+    # Store.lean
+    out = []
+    tr = g.named(build_tr(ents), 'Tr Ent', out, 's')
+    with open(os.path.join(sdir, 'Store.lean'), 'w') as f:
+        f.write('import lemmas.Link.Readable\nimport lemmas.Pill.Arms\n\n' + HEAD % (note, name))
+        f.write('/-! The nouns that the check does not take apart. -/\n\n')
+        f.write('\n'.join(ext_defs) + '\n\n/-! The store. -/\n\n' + '\n'.join(out) + '\n\n')
+        f.write('def st : Store := mkStore %s\n\ntheorem st_ok : st.OK := mkStore_ok _\n' % tr)
+        f.write(FOOT % name)
+    nstore = len(ext_defs) + len(out)
+    # Tab.lean
+    out = []
+    rows = {}
+    for j, b in enumerate(g.rows):
+        if b in cert_terms:
+            cn = g.named(cert_terms[b], 'Cert', out, 'c')
+        else:
+            cn = '(Cert.n0 0)'
+        kn = g.emit(kterms[b], 'K', out, 'k')
+        nm = L.bell_name(d, b)
+        out.append('/-- row %d: %s -/\ndef row%d : Row := Row.mk %s %d %s' % (j, nm or 'a bell with no arm name', j, kn, g.newid[tail(b)], cn))
+        rows[j] = 'row%d' % j
+    tab = g.named(build_tr(rows), 'Tr Row', out, 't')
+    with open(os.path.join(sdir, 'Tab.lean'), 'w') as f:
+        f.write('import %s.Store\n\n' % mod + HEAD % (note, name))
+        f.write('\n'.join(out) + '\n\ndef tab : Tr Row := %s\n' % tab)
+        f.write(FOOT % name)
+    ntab = len(out)
+    # Ok.lean
+    with open(os.path.join(sdir, 'Ok.lean'), 'w') as f:
+        f.write('import %s.Tab\n\n' % mod + HEAD % (note, name))
+        f.write('/-- The fuel of the total evaluation. -/\nabbrev fuel : Nat := %d\n\n' % fuel)
+        if how == '--closed':
+            f.write('/-- **The table passes the test** (the kernel evaluates it). -/\n')
+            f.write('theorem tab_ok : tabOK st tab fuel = true := by kernel_rfl\n\n')
+        else:
+            f.write('theorem tab_good : tab.all (fun row => row.k.good) = true := by kernel_rfl\n\n')
+            for b in checked:
+                j = g.index[b]
+                f.write('theorem row%d_ok : (chk st tab fuel row%d.c row%d.k (.r row%d.f)).isSome = true := by kernel_rfl\n\n' % (j, j, j, j))
+        f.write(FOOT % name)
+    # a file to find the row that fails, with the compiled check (not part of the library)
+    with open(os.path.join(sdir, 'debug.lean.txt'), 'w') as f:
+        f.write('import %s.Tab\nopen Formalization Link Gen.%s\n' % (mod, name))
+        f.write('#eval (List.range %d).filter fun j => match tab.get j with | some row => !(rowOK st tab %d row) | none => true\n' % (nchecked, fuel))
+    # Links.lean: layer one of the roots
+    lout = []; ldefs = []
+    for b in roots:
+        j = g.index[b]
+        nm = L.bell_name(d, b)
+        q = '«%s»' % nm
+        bells = set()
+        nt = g.nomm_term(cert_terms[b], ldefs, memo, bells)
+        nn = g.emit(nt, 'Nomm', ldefs, 'n', 'noncomputable def')
+        lout.append('/-- The row of `%s`. -/\nabbrev %s.row : Row := row%d\n' % (nm, q, j))
+        lout.append('theorem %s.at : tab.get %d = some %s.row := by kernel_rfl\n' % (q, j, q))
+        lout.append('/-- The nomm of `%s`, as the dump has it. -/\nnoncomputable def %s.nomm : Nomm := %s\n' % (nm, q, nn))
+        lout.append('theorem %s.nomm_eq : nommOf st tab %s.row.c = %s.nomm := by kernel_rfl\n' % (q, q, q))
+        if how == '--closed':
+            lout.append('/-- **Layer one of `%s`**, as `nomm_agree` gives it: on a subject of the bell, `+mink` on the\npill\'s Nock returns what the bell\'s nomm returns. -/' % nm)
+            lout.append('theorem %s.link (lib : Lib) (gul : Noun) {x : Noun} (hx : den st %s.row.k x) (t : Trace) (r : Tone) :\n    Mink lib gul t x (st.env %s.row.f) r ↔\n      ∃ m, nommF lib gul (codeOf st tab) m t x %s.nomm = some r :=\n  %s.nomm_eq ▸ Link.link lib st_ok tab_ok %s.at gul hx t r\n' % (q, q, q, q, q, q))
+            prf = 'link_run_tab lib st_ok tab_ok %s.at gul t hx' % q
+        else:
+            prf = 'link_run lib st_ok tab_good row%d_ok gul t hx' % j
+        lout.append('/-- **Layer one of `%s`**, as an equation: a direct call is `+mink` on the callee\'s Nock. -/' % nm)
+        lout.append('theorem %s.run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :\n    minkR lib gul t x (st.env %s.row.f) = nommG lib gul t x %s.nomm :=\n  %s.nomm_eq ▸ %s\n' % (q, q, q, q, q, prf))
+        for jj in sorted(bells):
+            if ('bell%d_fol' % jj) not in g.cnt:
+                g.cnt['bell%d_fol' % jj] = 1
+                cb = g.rows[jj]
+                lout.append('/-- the formula of row %d: %s -/\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = %s := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, jj, g.nexpr(tail(cb), ldefs, memo)))
+    with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
+        f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
+        chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]
+        f.write('open SkaModel\n\n' + '\n'.join(ldefs) + '\n\n')
+        for k in range(0, len(chunks), 20):
+            f.write('attribute [link_gen] ' + ' '.join(chunks[k:k + 20]) + '\n')
+        f.write('\n' + '\n'.join(lout))
+        f.write(FOOT % name)
+    print('rows', len(g.rows), 'with a certificate', nchecked, 'roots', [(g.index[b], L.bell_name(d, b)) for b in roots])
+    print('socks that are not the sock of their K (not normal):', sock_diff)
+    print('store ids', len(order), 'taken apart', ncell, 'not taken apart', len(order) - ncell,
+          'of them named in lemmas/Pill', sum(1 for i in order if i not in apart and i in rev))
+    print('definitions: store', nstore, 'table', ntab)
+    print('counts', dict(g.cnt))
+    for fn in ('Store.lean', 'Tab.lean', 'Ok.lean', 'Links.lean'):
+        p = os.path.join(sdir, fn)
+        print('  %s: %d lines, %d bytes' % (fn, sum(1 for _ in open(p)), os.path.getsize(p)))
+
+
+if __name__ == '__main__':
+    t = threading.Thread(target=main)
+    t.start(); t.join()
