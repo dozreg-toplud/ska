@@ -86,6 +86,10 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   the call -/
   cond : ∀ k e, HoonMap.get sb.g.cond k = some e →
     HoonMap.get sa.g.cond k = some e ∨ (sa.g.re ≤ k ∧ region <:+ e.2)
+  /-- the tag of an old block stays; the block of every entry of the need handed back has a tag that ends in the
+  region of the call -/
+  tags : ∀ o t, o < sa.g.bo → HoonMap.get sa.g.tags o = some t → HoonMap.get sb.g.tags o = some t
+  ent_tag : ∀ q ∈ entries (A 0) nex.laz, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧ region <:+ t
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
@@ -93,25 +97,26 @@ of (RUN) only.) -/
 def DoneRiders (goal : CGoalL LS) (rs : List (Lazy LS × Noun)) : Prop :=
   goal = CGoalL.done → ∀ r ∈ rs, hasParts r.1.sure r.2 = true
 
-/-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`, when no soft call is open in `sb`: `eqRUN` up to
-the content of mean frames (as `lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose
-targets are blocks, and the premises of `lawRUN`. -/
+/-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content of mean frames (as
+`lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose targets are blocks, and the
+premises of `lawRUN`. -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS) (sa sb : GenSf TM)
     (nex : NextL LS) : Prop :=
-  softFree sb = true → ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
+  ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
     OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
 
-/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need: a call closes no soft call, and
-from every well-formed state it has `Post` and `RunEq`. -/
+/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need.  A call closes no soft call.
+When none is open in the final state, from every well-formed state: `Post` and `RunEq`. -/
 def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     (softFree sb = true → softFree sa = true) ∧
-    (StOK sa → GoalOK sa goal → Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex)
+    (softFree sb = true → StOK sa → GoalOK sa goal →
+      Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex)
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`). -/

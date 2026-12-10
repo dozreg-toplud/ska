@@ -1,4 +1,4 @@
-import lemmas.Run.RunSixNext
+import lemmas.Run.RunJoin
 
 /-! # The law of `+kern` (track RN1, 2026-12-10)
 
@@ -616,13 +616,6 @@ theorem riders_regs {t : Nat} {rs : List (Lazy LS × Noun)} {e : Req} (he : e �
   rw [← regsOf_about r.2 t r.1]
   simp only [regsOf, List.mem_flatMap]
   exact ⟨e, he, hx⟩
-
-theorem ridersE_riders (t : Nat) {rs : List (Lazy LS × Noun)} {e : Req} (he : e ∈ ridersE rs) :
-    e ∈ riders t rs := by
-  simp only [ridersE, List.mem_flatMap] at he
-  obtain ⟨r, hr, he⟩ := he
-  simp only [riders, List.mem_flatMap]
-  exact ⟨r, hr, by rw [about_eq]; exact List.mem_cons_of_mem _ he⟩
 
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `gb` with the register `r`. -/
 structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop where

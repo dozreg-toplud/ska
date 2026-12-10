@@ -812,7 +812,12 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rfl
   have hpost : PostN sa ⟨gb, sa.soft⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨?ok, ?bo, hre, ?frame, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, ?regs, ?nodup,
-      ?ncond, ?cond⟩
+      ?ncond, ?cond, ?tags, ?enttag⟩
+    case tags =>
+      intro o t _ h
+      show HoonMap.get gb.tags o = some t
+      rw [hwk.tags]; exact h
+    case enttag => intro q hq; cases hq
     case cond =>
       intro x e h
       rcases hwk.cond_new x e h with h' | ⟨_, _, _, _, _, hQ, _⟩
