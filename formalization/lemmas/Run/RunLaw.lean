@@ -3,16 +3,19 @@ import lemmas.Run.RunReq
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
 `lawRUN` of `lemmas/Run/LawRun.lean` is false as stated (report of track RN1, section 4: a state that drops its
-blocks, a state with a jump to a label not yet made, a goal whose target is no block).  Here is the statement
-with the premises that those three witnesses lack, and with what a call of `$` must hand back for the next call
-to be used: `RunLaw`.  The equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
+blocks, a state with a jump to a label not yet made, a goal whose target is no block, two riders that name one
+register, a rider under `%done` whose noun lacks a part).  Here is the statement with the premises that those
+five witnesses lack, and with what a call of `$` must hand back for the next call to be used: `RunLaw`.  The
+equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
 
 * `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `lemmas/Run/Run.lean`, as Props.
   (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
 * `Flat`: the goal is `%done` or `%pick`.  `GoalOK`: the targets of a `%pick` are blocks without parameters,
   jumped to without arguments (every `%pick` of the Hoon is made so: lines 4108, 4114, 4279).
-* `Post`: what a call of `$` toward a goal without a need hands back.
-* `RunEq`: (RUN) at one call, for a final state with no soft call open.
+* `Post`: what a call of `$` toward a goal without a need hands back.  `then.nex` is a new block or, for `[%1 0]`
+  and `[%1 1]` under `%pick` (line 3933), a target of the goal (`PickT`).
+* `RunEq`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
+  (`RidersApart` of `RunReq.lean`) and, under `%done`, riders whose nouns have their parts (`DoneRiders`).
 * `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
   `mono` `|` (`runLCS2`).  `RunLawH`: at `mono` `&` (`runLCHR`).
 * `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
