@@ -3020,6 +3020,7 @@
       pro=@uvre
       out=@uwoo
       aux=$@(~ [epil=@uwoo body=*])
+      key=(unit *)
       req=(list [src=@uvre ned=need])
   ==
 ::
@@ -3999,8 +4000,7 @@
         (callee-sure b-callee)
       ::
       =/  sof=?
-        ?&  ?=(~ key)
-            !(sound (made p.nomm sup) b-ned)
+        ?&  !(sound (made p.nomm sup) b-ned)
             ?|  (need-soft b-ned b-sur less.b-callee)
                 (hinted p.nomm code.long-ska)
                 (hinted q.nomm code.long-ska)
@@ -4036,7 +4036,7 @@
           ?.  mono
             =^  o  gen  (emit ~ ~ (jump-op ~))
             =?  gen  sof
-              (soft-new o %tail b-callee rin sub-ned b-sur *@uvre *@uwoo ~)
+              (soft-new o %tail b-callee rin sub-ned b-sur *@uvre *@uwoo ~ ~)
             ::
             [o gen]
           =^  sub-pes  gen  re
@@ -4048,7 +4048,7 @@
         ?.  mono
           =^  o  gen  (emit ~ ~[(call-op ~ pro)] %hop ~ out)
           =?  gen  sof
-            (soft-new o %call b-callee rin sub-ned b-sur pro out ~)
+            (soft-new o %call b-callee rin sub-ned b-sur pro out ~ key)
           ::
           [o gen]
         =^  merged   gen  re
@@ -4369,7 +4369,7 @@
         =.  gen
           %:  soft-new
             prol  %mean  b.nomm  ~  sub-ned  [%none ~]  *@uvre
-            there.then.nex-fol2  [epil body.nomm]
+            there.then.nex-fol2  [epil body.nomm]  ~
           ==
         (soft-bond nex-arg region)
       ::
@@ -4492,8 +4492,7 @@
           ?^  (biff rin ~(get by jets-hot))  [%none ~]
           (callee-sure b-callee)
         ::
-        ?.  ?&  ?=(~ k.u.info.nomm)
-                !(sound (made p.nomm sup) ned)
+        ?.  ?&  !(sound (made p.nomm sup) ned)
                 ?|  (need-soft ned sur less.b-callee)
                     (hinted p.nomm code.long-ska)
                     (hinted q.nomm code.long-ska)
@@ -5235,9 +5234,10 @@
             pro=@uvre
             out=@uwoo
             aux=$@(~ [epil=@uwoo body=*])
+            key=(unit *)
         ==
     ^+  gen
-    gen(soft (~(put by soft.gen) o [kin b rin ned sur o o o pro out aux ~]))
+    gen(soft (~(put by soft.gen) o [kin b rin ned sur o o o pro out aux key ~]))
   ::  +soft-bond: the need of the callee is bound at a block before the
   ::  call: all that takes a noun apart for the callee goes there
   ::
@@ -5473,11 +5473,13 @@
         :_  [%hop ~[`pro-opt] merge]
         ^-  (list pole)
         :_  ~
+        ?^  key.s  [%cam b.s sub-v pro-opt u.key.s]
         ?~(rin.s [%cal b.s sub-v pro-opt] [%caf b.s sub-v pro-opt u.rin.s])
       ::
       %^  emit  ~
         ^-  (list pole)
         :_  ~
+        ?^  key.s  [%csm b.s rub pro-pes u.key.s]
         ?~(rin.s [%csl b.s rub pro-pes] [%csf b.s rub pro-pes u.rin.s])
       [%hop ~[`pro-pes] merge]
     ::
