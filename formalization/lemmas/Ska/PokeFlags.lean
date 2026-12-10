@@ -61,7 +61,7 @@ def efGo (ft : FlagTab) : Sock → Nomm → Option (Sock × Bool × Bool)
     (efGo ft sub p).bind fun rp => (efGo ft sub q).map fun rq =>
       (So.knit rp.1 rq.1, rp.2.1 && rq.2.1, rp.2.2 && rq.2.2)
   | sub, Nomm.n0 p =>
-    if p = 0 then some (Sock.dunno, false, false) else
+    if p = 0 then some (Sock.void, false, false) else
     (So.pull sub p).bind fun s => (haveO sub p).map fun h => (s, h, h)
   | _, Nomm.n1 p => some (Sock.mk Cape.yes p, true, true)
   | sub, Nomm.n2 p q info =>

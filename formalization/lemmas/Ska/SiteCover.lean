@@ -106,7 +106,7 @@ def knowT (T : PTab) : Nomm → Anno → List Site → Option (Anno × List Site
     (knowT T q sub l.2).map fun r =>
     (⟨So.knit l.1.sock r.1.sock, Pi.cons l.1.src r.1.src⟩, r.2)
   | Nomm.n0 p, sub, st =>
-    if p = 0 then some (Anno.dunno, st) else
+    if p = 0 then some (⟨Sock.void, A 0⟩, st) else
     (if p = 1 then some sub else (So.pull sub.sock p).map fun s => (⟨s, Pi.slot sub.src p⟩ : Anno)).map
       fun prod => (prod, st)
   | Nomm.n1 p, _, st => some (litAnno p, st)

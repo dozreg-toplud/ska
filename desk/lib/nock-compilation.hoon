@@ -1537,7 +1537,7 @@
     [(knit:so sock.prod.l sock.prod.r) (cons:pi src.prod.l src.prod.r)]
   ::
       [%0 *]
-    ?:  =(0 p.nomm)  [[nomm dunno] gen]
+    ?:  =(0 p.nomm)  [[nomm [%void ~]] gen]
     =/  prod=sock-anno
       ?:  =(1 p.nomm)  sub
       [(pull:so sock.sub p.nomm) (slot:pi src.sub p.nomm)]
@@ -1954,7 +1954,8 @@
 ::  produces data about a function
 ::  pure: no crashes + no hints excepts %fast (call to it could be omitted)
 ::  total: no crashes (stacktrace boundaries around them could be omitted)
-::  by this point socks are never %void
+::  by this point the sock of a bell is never %void; the product of a crash
+::  is
 ::
 ++  eval-finalized
   ::  %memo and %fast: handled by analysis, noops in computations
@@ -1976,7 +1977,7 @@
     [&(pure.p pure.q) &(total.p total.q)]
   ::
       [%0 *]
-    ?:  =(0 p.nomm)  [|+~ | |]
+    ?:  =(0 p.nomm)  [%void | |]
     :-  (pull:so sub p.nomm)
     [. .]:(have sub p.nomm)
   ::
@@ -2509,7 +2510,7 @@
     |.  ^-  [[=nomm prod=sock-anno saf=?] _gen]
     =*  fol-loop  $
     =*  dunno  *sock-anno
-    ?+    fol  [[0+0 dunno |] gen]
+    ?+    fol  [[0+0 [%void ~] |] gen]
         [p=^ q=*]
       =^  l  gen  fol-loop(fol p.fol)
       =^  r  gen  fol-loop(fol q.fol)
@@ -2670,7 +2671,7 @@
       fol-loop(fol [%7 q.fol %2 [%0 1] %0 p.fol])
     ::
         [%10 [a=@ don=*] rec=^]
-      ?:  =(0 a.fol)  [[0+0 dunno |] gen]
+      ?:  =(0 a.fol)  [[0+0 [%void ~] |] gen]
       =^  don  gen  fol-loop(fol don.fol)
       =^  rec  gen  fol-loop(fol rec.fol)
       :_  gen

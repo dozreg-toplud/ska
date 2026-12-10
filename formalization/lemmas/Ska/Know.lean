@@ -59,7 +59,7 @@ def knowGo (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → 
     | true, some x, some y => some ((Nomm.n1 (C x y), litAnno (C x y)), r.2)
     | _, _, _ => some ((Nomm.cons l.1.1 r.1.1, ⟨So.knit l.1.2.sock r.1.2.sock, Pi.cons l.1.2.src r.1.2.src⟩), r.2)
   | Nomm.n0 p, sub, st =>
-    if p = 0 then some ((Nomm.n0 p, Anno.dunno), st) else
+    if p = 0 then some ((Nomm.n0 p, ⟨Sock.void, A 0⟩), st) else
     (if p = 1 then some sub else (So.pull sub.sock p).map fun s => (⟨s, Pi.slot sub.src p⟩ : Anno)).map fun prod =>
     match fold, known prod.sock with
     | true, some d => ((Nomm.n1 d, ⟨prod.sock, A 0⟩), st)

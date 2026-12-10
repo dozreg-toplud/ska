@@ -422,7 +422,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
   | Shape.op8 a b q => go (n3 (A 7) (C (C a b) (slot 1)) q) sub seat mk bc df gen
   | Shape.op9 p a b => go (n3 (A 7) (C a b) (n3 (A 2) (slot 1) (slot p))) sub seat mk bc df gen
   | Shape.op10 ax don r1 r2 =>
-    if ax = 0 then some (⟨Nomm.n0 0, Anno.dunno, false⟩, gen) else
+    if ax = 0 then some (⟨Nomm.n0 0, ⟨Sock.void, A 0⟩, false⟩, gen) else
     (go don sub seat mk bc df gen).bind fun dn =>
     (go (C r1 r2) sub seat mk bc df dn.2).bind fun rc =>
     (So.darn rc.1.prod.sock ax dn.1.prod.sock).map fun s =>
@@ -452,7 +452,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
     (go (C a b) sub seat mk bc df gen).bind fun p =>
     (go q sub seat mk bc df p.2).bind fun q =>
     some (⟨Nomm.n12 p.1.nomm q.1.nomm, Anno.dunno, false⟩, q.2)
-  | Shape.other => some (⟨Nomm.n0 0, Anno.dunno, false⟩, gen)
+  | Shape.other => some (⟨Nomm.n0 0, ⟨Sock.void, A 0⟩, false⟩, gen)
 
 /-! ## `resolve` -/
 
