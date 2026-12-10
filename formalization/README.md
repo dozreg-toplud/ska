@@ -2106,6 +2106,7 @@ only.  There is no `sorry` and no `native_decide`.
 | `Run/RunCopy.lean` | `copyL_fork1` (`+copy` of a need and `[*sure [e]~ ~]` with no fork at the block of `e`), `pastFork_branch` (`+past-fork` of the need of the two branches), `BranchFork`. |
 | `Run/RunSixPre.lean` | `Run_hop_need` (a hop block in front of a need and the riders), `bind_some`, `setTag_eq`, `hinted_six`, small facts. |
 | `Run/RunSix.lean` | **`run_six_flat`**: (RUN) (`Post` and `RunEq`) for `[%6 p q r]` toward `%done` or `%pick`, `mono` `\|` (`runLCS2`), from `RunLaw` of `p`, `q`, `r`, outside the branch of `+lazy-shut` (`SixBig`, line 4280).  **`run_six_flat_H`**: the same at `mono` `&` (`runLCHR`), from `RunLawH`.  `six_main` is one proof for both: it reads the steps (`SixSteps`, from `six_steps` or `six_steps_H`) and the three hypotheses.  `annot_six`. |
+| `Run/RunTop.lean` | **`six_flat_lawRUN`**, **`six_flat_lawRUN_H`**: the instance of `lawRUN` at `[%6 p q r]` for both values of `mono`, with the premises that `lawRUN` lacks written out (the three hypotheses, a goal without a need, `StOK`, `GoalOK`, the size test of line 4280 false, no soft call open at the end).  `needsOK_of_ok`, `wOld_of_old`: `w.ok` gives `NeedsOK` and `WOld`. |
 
 Tools: `tools/run/closure.py` (import closure, files and lines), `tools/run/closure_tail.lean` (constant closure), `tools/run/split.py` (the move), `tools/run/resplit.sh` (undo, split, build), `tools/run/regdumps.sh` (the hint and shape dumps of a registered set from the desk of the worktree).
 
