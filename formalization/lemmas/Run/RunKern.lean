@@ -832,4 +832,106 @@ theorem twin_kern (o : Nat) (laz : Lazy LS) : Twin (kernS o laz) (kern o laz) :=
         rw [e]
         exact Twin.withSoft oLaz (fun s a s' h hi => softAsk_notFree h hi)
 
+/-! ## 5. `+kerf`: a hop block and `+kern` at it -/
+
+/-- **`+kerf` reading `soft.gen` is `+kerf`** when no soft call is open after it. -/
+theorem twin_kerf (nex : NextL LS) : Twin (kerfS nex) (kerf nex) :=
+  Twin.bind (Twin.lift _) fun o => Twin.bind (twin_kern o nex.laz) fun r => Twin.pure (o, r)
+
+/-- **What `+kerf` leaves** (Hoon line 5078), from the state `s` to `s'` with the block `o` and the register `r`,
+for the `next` of the need `laz` and the target `th`. -/
+structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Prop where
+  ok : StOK s'
+  soft : s'.soft = s.soft
+  o_eq : o = s.g.bo
+  r_eq : r = s.g.re
+  bo : s'.g.bo = s.g.bo + 1
+  re_lt : s.g.re < s'.g.re
+  tags : s'.g.tags = s.g.tags
+  /-- an old block that holds no entry of the need has the same open code -/
+  frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz, q.o ≠ x) →
+    HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
+  /-- every old block has ops in front, and nothing else is new -/
+  keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+    ∃ K, HoonMap.get (unpM s'.g) x = some ⟨b.par, K ++ b.body, b.fin⟩
+  /-- `o` is a block without parameters -/
+  blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []
+  /-- `r` is no proxy; a new proxy has the tag of the block of an entry of the need -/
+  ncond : HoonMap.get s'.g.cond r = none
+  cond : ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨
+    (s.g.re < k ∧ ∃ q ∈ entries (A 0) laz, HoonMap.get s.g.tags q.o = some e.2)
+  /-- the run from `o` with the request that `r` holds `v` is the run of the old code from `th` with the requests
+  of the need about `v` -/
+  run : ∀ {σ : Type} (w : World σ) (v : Noun) (rs : List (Lazy LS × Noun)), WOld w s (laz :: rs.map (·.1)) →
+    NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0) :: rs) →
+    Run w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v) :: rs)) =
+      Run w s th (riders th.there ((laz, v) :: rs))
+
+/-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
+theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
+    (hk : kern s.g.bo laz (hopS s th).g = some (r, gb)) (hsf : softFree s = true) (hok : StOK s)
+    (hG : GoalN s laz th) : KerfPost s ⟨gb, s.soft⟩ laz th s.g.bo r := by
+  obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
+  have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+  have U1 : ∀ x, HoonMap.get (unpM (hopS s th).g) x =
+      if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop th⟩)
+      else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
+  have old1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true →
+      HoonMap.get (unpM (hopS s th).g) x = HoonMap.get (unpM s.g) x := fun x hx => by
+    rw [U1, if_neg (Nat.ne_of_lt (unpM_lt hok hx))]
+  have hG1 : GoalN (hopS s th) laz (jmp0 s.g.bo) :=
+    ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
+      fun q hq => by rw [old1 _ (hG.ent q hq)]; exact hG.ent q hq, hG.regs, hG.nodup, hG.ncond⟩
+  obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hsf hok1 hG1
+  refine ⟨KP.ok, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, ?_⟩
+  · intro x hx hno
+    show HoonMap.get (unpM gb) x = _
+    rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
+  · intro x b hb
+    have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
+    exact KP.keep x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)
+  · obtain ⟨K, hK⟩ := KP.keep s.g.bo _ (by rw [U1, if_pos rfl])
+    exact ⟨_, hK, rfl⟩
+  · intro k e hke
+    rcases KP.cond k e hke with h' | ⟨hlt, q, hq, _, htag⟩
+    · exact Or.inl h'
+    · exact Or.inr ⟨hlt, q, hq, htag⟩
+  · intro σ w v rs hW hN hRA
+    have bF : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
+    have hRA' : RidersApart ((laz, v) :: rs) :=
+      (ridersApart_iff ((laz, v) :: rs)).2 ((ridersApart_iff ((laz, A 0) :: rs)).1 hRA)
+    have hE : ∀ q ∈ ridersE ((laz, v) :: rs), q.o < s.g.bo := by
+      intro q hq
+      rw [ridersE_cons] at hq
+      rcases List.mem_append.1 hq with h | h
+      · obtain ⟨q', hq', ho, _⟩ := entries_o h
+        rw [← ho]; exact unpM_lt hok (hG.ent q' hq')
+      · exact hN.ridersE_lt hok q h
+    have hW1 : WOld w (hopS s th) (laz :: rs.map (·.1)) :=
+      ⟨hW.store, fun q hq => ⟨by have := (hW.frames q hq).1; show q.o < s.g.bo + 1; omega, (hW.frames q hq).2⟩⟩
+    have hN1 : NeedsOK (hopS s th) (rs.map (·.1)) := fun l hl =>
+      ⟨(hN l hl).1, fun q hq => by rw [old1 _ ((hN l hl).2 q hq)]; exact (hN l hl).2 q hq⟩
+    rw [← hop_law hsf hok th hG.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF, riders_cons, riders_cons]
+    exact KR w v rs hW1 hN1 hRA
+
+/-- **The law of `+kerf`** (Hoon line 5078), in a state with no soft call open, for a `next` that is a goal of
+the state. -/
+theorem kerf_law {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
+    (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hsf : softFree s = true) (hok : StOK s)
+    (hG : GoalN s laz th) : KerfPost s s' laz th o r := by
+  unfold kerf at h
+  rw [liftS_bind] at h
+  obtain ⟨o', s1, he, h⟩ := bind_some h
+  rw [emit_eq s _ hok.nodrop] at he
+  cases he
+  rw [liftS_bind] at h
+  obtain ⟨r', s2, hk, h⟩ := bind_some h
+  simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
+  obtain ⟨gb, hk0, rfl⟩ := liftS_some hk
+  exact kerf_steps hk0 hsf hok hG
+
 end Formalization.SkaModel.RunSpec

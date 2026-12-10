@@ -1090,8 +1090,6 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   by_cases hbig : (!(lazyBig (softLess noSoft second))) = true
   · rw [if_pos hbig] at h; exact copy_law h hsf hok C
   rw [if_neg hbig, liftS_bind] at h
-  obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
-  have ht : first.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   -- the steps: the hop block, `+kern` at it, `+copy`
   obtain ⟨o, s1, he, h⟩ := bind_some h
   rw [emit_eq s _ hok.nodrop] at he
@@ -1104,48 +1102,35 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at hsh
   obtain ⟨rfl, rfl⟩ := hsh
   obtain ⟨gb1, hk0, rfl⟩ := liftS_some hk
-  have hok1 : StOK (hopS s first.th) :=
-    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, C.goal.th_args])
-  have U1 : ∀ x, HoonMap.get (unpM (hopS s first.th).g) x =
-      if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop first.th⟩)
-      else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
-  have old1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true →
-      HoonMap.get (unpM (hopS s first.th).g) x = HoonMap.get (unpM s.g) x := fun x hx => by
-    rw [U1, if_neg (Nat.ne_of_lt (unpM_lt hok hx))]
   have hnd := List.nodup_append.1 C.nodup
-  have hG1 : GoalN (hopS s first.th) second (jmp0 s.g.bo) :=
-    ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s first.th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
-      fun q hq => by rw [old1 _ (C.ent q hq)]; exact C.ent q hq, C.regs, hnd.2.1, C.ncond⟩
-  obtain ⟨KP, KR⟩ := kern_law (hopS s first.th) s.g.bo second r gb1 hk0 hsf hok1 hG1
-  have hr : r = s.g.re := KP.r_eq
-  have hre1 : s.g.re < gb1.re := KP.re_lt
-  have hbo1 : gb1.bo = s.g.bo + 1 := KP.bo
+  -- the hop block and `+kern` at it are `+kerf` of the `next` of the second need at the target
+  have KF := kerf_steps hk0 hsf hok ⟨C.goal.th_args, C.goal.th_blk, C.ent, C.regs, hnd.2.1, C.ncond⟩
+  have hr : r = s.g.re := KF.r_eq
+  have hre1 : s.g.re < gb1.re := KF.re_lt
+  have hbo1 : gb1.bo = s.g.bo + 1 := KF.bo
   have keep1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true → (HoonMap.get (unpM gb1) x).isSome = true :=
     fun x hx => by
       cases hb : HoonMap.get (unpM s.g) x with
       | none => rw [hb] at hx; cases hx
       | some b =>
-        obtain ⟨K, hK⟩ := KP.keep x b (by rw [old1 x hx]; exact hb)
+        obtain ⟨K, hK⟩ := KF.keep x b hb
+        show (HoonMap.get (unpM (⟨gb1, s.soft⟩ : GenSf TM).g) x).isSome = true
         rw [hK]; rfl
   have nc1 : ∀ x, x < s.g.re → HoonMap.get s.g.cond x = none → HoonMap.get gb1.cond x = none := fun x hx hn => by
     cases e : HoonMap.get gb1.cond x with
     | none => rfl
     | some c =>
-      rcases KP.cond x c e with h | h
-      · have h' : HoonMap.get s.g.cond x = some c := h
-        rw [hn] at h'; cases h'
-      · have h1 : s.g.re < x := h.1
+      rcases KF.cond x c e with h | h
+      · rw [hn] at h; cases h
+      · have h1 := h.1
         omega
   have noent2 : ∀ q, q ∈ entries (A 0) (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure LS)) → False :=
     fun q hq => by cases hq
   have C2 : CopyPre ⟨gb1, s.soft⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) := by
-    refine ⟨⟨rfl, ?_, fun q hq => keep1 _ (C.goal.ent q hq),
+    refine ⟨⟨rfl, KF.blk, fun q hq => keep1 _ (C.goal.ent q hq),
       fun x hx => by have := C.goal.regs x hx; show x < gb1.re; omega, hnd.1,
       fun x hx => nc1 x (C.goal.regs x hx) (C.goal.ncond x hx)⟩, fun q hq => (noent2 q hq).elim, ?_, ?_, ?_,
       fun q _ e he => (noent2 e he).elim, pairOK_this _ _⟩
-    · obtain ⟨K, hK⟩ := KP.keep s.g.bo _ (by rw [U1, if_pos rfl])
-      exact ⟨_, hK, rfl⟩
     · intro x hx
       have := mem_regs_this hx
       show x < gb1.re; omega
@@ -1153,22 +1138,20 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       have := mem_regs_this hb
       have := C.goal.regs a ha; omega
     · intro x hx
-      rw [mem_regs_this hx]; exact KP.ncond
-  have L := copy_law h hsf KP.ok C2
+      rw [mem_regs_this hx]; exact KF.ncond
+  have L := copy_law h hsf KF.ok C2
   have hbo' : gb1.bo ≤ s'.g.bo := L.bo_le
   have hre' : gb1.re ≤ s'.g.re := L.re_le
   have hth : gb1.bo ≤ nex.th.there := L.th_new
-  refine ⟨L.ok, L.soft, by omega, by omega, L.tags.trans KP.tags, ?_, ?_, L.th_args, by omega, L.th_blk, ?_, ?_,
+  refine ⟨L.ok, L.soft, by omega, by omega, L.tags.trans KF.tags, ?_, ?_, L.th_args, by omega, L.th_blk, ?_, ?_,
     L.nodup, L.ncond, ?_, ?_⟩
   · -- frame
     intro x hx hno
     rw [L.frame x (by show x < gb1.bo; omega) (fun q hq => (noent2 q hq).elim)]
-    show HoonMap.get (unpM gb1) x = _
-    rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
+    exact KF.frame x hx hno
   · -- every old block stays
     intro x b hb
-    have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
-    obtain ⟨K, hK⟩ := KP.keep x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)
+    obtain ⟨K, hK⟩ := KF.keep x b hb
     obtain ⟨b', hb', hp'⟩ := L.keep x _ hK
     exact ⟨b', hb', hp'⟩
   · -- the entries
@@ -1190,20 +1173,16 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   · -- the proxies
     intro k e hke
     rcases L.cond k e hke with h | ⟨_, q, hq, _⟩
-    · rcases KP.cond k e h with h' | ⟨hlt, q, hq, _, htag⟩
+    · rcases KF.cond k e h with h' | ⟨hlt, q, hq, htag⟩
       · exact Or.inl h'
       · exact Or.inr ⟨Nat.le_of_lt hlt, q, hq, htag⟩
     · exact (noent2 q hq).elim
-  · -- (RUN)
+  · -- (RUN): `+copy` of `[%this r]`, the two needs in the other order, `+kerf`
     intro σ w v rs hW hN hRA
     obtain ⟨hR1, hRt⟩ := List.pairwise_cons.1 hRA
     obtain ⟨hR2, hRr⟩ := List.pairwise_cons.1 hRt
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s.g.re := fun l hl => (hN l hl).1
-    have bF : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
-    have hRA' : RidersApart ((first.laz, v) :: (second, v) :: rs) :=
-      (ridersApart_iff ((first.laz, v) :: (second, v) :: rs)).2
-        ((ridersApart_iff ((first.laz, A 0) :: (second, A 0) :: rs)).1 hRA)
-    -- the world and the riders in the state after `+kern`
+    -- the world and the riders in the state after `+kerf`
     have hW2 : WOld w ⟨gb1, s.soft⟩ (first.laz :: ofSure ⟨Need.this r, HoonSet.empty⟩ :: rs.map (·.1)) := by
       refine ⟨fun k x hk => by have := hW.store k x hk; show k < gb1.re; omega, fun q hq => ?_⟩
       obtain ⟨hqo, hqr⟩ := hW.frames q hq
@@ -1229,11 +1208,11 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         List.pairwise_cons.2 ⟨fun a ha x hx hx' => by
           have := mem_regs_this hx
           have := rlt a.1 (List.mem_map.2 ⟨a, ha, rfl⟩) x hx'; omega, hRr⟩⟩
-    -- the world and the riders in the state after the hop block
-    have hW1 : WOld w (hopS s first.th) (second :: ((first.laz, v) :: rs).map (·.1)) := by
+    -- the world and the riders of `+kerf`: the first need rides
+    have hWk : WOld w s (second :: ((first.laz, v) :: rs).map (·.1)) := by
       refine ⟨hW.store, fun q hq => ?_⟩
       obtain ⟨hqo, hqr⟩ := hW.frames q hq
-      refine ⟨by show q.o < s.g.bo + 1; omega, fun x hx => ?_⟩
+      refine ⟨hqo, fun x hx => ?_⟩
       obtain ⟨hx0, hxl⟩ := hqr x hx
       refine ⟨hx0, fun l hl => ?_⟩
       simp only [List.map_cons, List.mem_cons] at hl
@@ -1241,33 +1220,29 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       · rw [hl]; exact hxl second (by simp)
       · rw [hl]; exact hxl first.laz (by simp)
       · exact hxl l (by simp [hl])
-    have hN1 : NeedsOK (hopS s first.th) (((first.laz, v) :: rs).map (·.1)) := by
+    have hNk : NeedsOK s (((first.laz, v) :: rs).map (·.1)) := by
       intro l hl
       simp only [List.map_cons, List.mem_cons] at hl
       rcases hl with hl | hl
-      · rw [hl]
-        exact ⟨C.goal.regs, fun q hq => by rw [old1 _ (C.goal.ent q hq)]; exact C.goal.ent q hq⟩
-      · obtain ⟨a, b⟩ := hN l hl
-        exact ⟨a, fun q hq => by rw [old1 _ (b q hq)]; exact b q hq⟩
-    have hRA1 : RidersApart ((second, A 0) :: (first.laz, v) :: rs) :=
+      · rw [hl]; exact ⟨C.goal.regs, C.goal.ent⟩
+      · exact hN l hl
+    have hRAk : RidersApart ((second, A 0) :: (first.laz, v) :: rs) :=
       List.pairwise_cons.2 ⟨fun a ha x hx hx' => by
           simp only [List.mem_cons] at ha
           rcases ha with ha | ha
           · rw [ha] at hx'; exact hR1 (second, A 0) (by simp) x hx' hx
           · exact hR2 a ha x hx hx',
         List.pairwise_cons.2 ⟨fun a ha x hx hx' => hR1 a (List.mem_cons_of_mem _ ha) x hx hx', hRr⟩⟩
-    rw [L.run w v rs hW2 hN2 hRA2,
-      ← hop_law hsf hok first.th C.goal.th_args ⟨bt, hbt, hpar⟩ w _ hRA' (C.ridersE_lt hok hN v) bF]
+    rw [L.run w v rs hW2 hN2 hRA2]
     show Run w ⟨gb1, s.soft⟩ (jmp0 s.g.bo)
         (riders s.g.bo ((first.laz, v) :: (ofSure ⟨Need.this r, HoonSet.empty⟩, v) :: rs)) =
-      Run w (hopS s first.th) (jmp0 s.g.bo) (riders s.g.bo ((first.laz, v) :: (second, v) :: rs))
+      Run w s first.th (riders first.th.there ((first.laz, v) :: (second, v) :: rs))
     rw [Run_reqEq (s := ⟨gb1, s.soft⟩) hsf w _ (riders_swap s.g.bo first.laz v
         (ofSure ⟨Need.this r, HoonSet.empty⟩) v rs (fun x hx hx' => by
           have := mem_regs_this hx'
           have := C.goal.regs x hx; omega)),
-      Run_reqEq (s := hopS s first.th) hsf w _ (riders_swap s.g.bo first.laz v second v rs
+      Run_reqEq hsf w _ (riders_swap first.th.there first.laz v second v rs
         (fun x hx hx' => hnd.2.2 x hx x hx' rfl))]
-    rw [riders_cons s.g.bo (ofSure ⟨Need.this r, HoonSet.empty⟩), riders_cons s.g.bo second]
-    exact KR w v ((first.laz, v) :: rs) hW1 hN1 hRA1
+    exact KF.run w v ((first.laz, v) :: rs) hWk hNk hRAk
 
 end Formalization.SkaModel.RunSpec
