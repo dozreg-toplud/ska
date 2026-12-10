@@ -13,7 +13,8 @@ to be used: `RunLaw`.  The equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unch
   jumped to without arguments (every `%pick` of the Hoon is made so: lines 4108, 4114, 4279).
 * `Post`: what a call of `$` toward a goal without a need hands back.
 * `RunEq`: (RUN) at one call, for a final state with no soft call open.
-* `RunLaw`: `Post` and `RunEq` at every call of `$` on a nomm toward a goal without a need.
+* `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
+  `mono` `|` (`runLCS2`).  `RunLawH`: at `mono` `&` (`runLCHR`).
 * `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
 -/
 
@@ -81,12 +82,29 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
 
-/-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`. -/
-def RunLaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need, from every well-formed state. -/
+def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
-    runLCS2 env snd sup nm goal region sa = some (nex, sb) → Flat goal → StOK sa →
+    run goal region sa = some (nex, sb) → Flat goal → StOK sa →
     Post sa sb nex ∧ RunEq env code nm goal sa sb nex
+
+/-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
+(`runLCS2`). -/
+def RunLaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (nm : Nomm) : Prop :=
+  RunLawG (runLCS2 env snd sup nm) env code nm
+
+/-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
+kept. -/
+def runH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm) :
+    CGoalL LS → List Nat → CMS TM (NextL LS) :=
+  fun goal region => liftS (runLCHR env snd true sup nm goal region)
+
+/-- The same at `mono` `&` (`runLCHR`). -/
+def RunLawH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (nm : Nomm) : Prop :=
+  RunLawG (runH env snd sup nm) env code nm
 
 /-! ## `Run` across a hop and across a frame -/
 

@@ -60,22 +60,23 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
 
 /-- The steps of the case before the size test: the two branches, the need of the branches after `+past-fork`,
 the test. -/
-structure SixSteps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
+structure SixSteps (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (nex1 : NextL LS) (s1 : GenSf TM) (nex0 : NextL LS)
     (s2 s5 : GenSf TM) (lazy : Lazy LS) (nexCond : NextL LS) (s6 : GenSf TM) : Prop where
-  h1 : runLCS2 env snd sup r goal region s0 = some (nex1, s1)
-  h0 : runLCS2 env snd sup q goal region s1 = some (nex0, s2)
+  h1 : rr goal region s0 = some (nex1, s1)
+  h0 : rq goal region s1 = some (nex0, s2)
   ha0 : nex0.th.args = []
   ha1 : nex1.th.args = []
   hs5 : s5 = sixMid s2 nex0.th nex1.th region
-  hl : pastFork env.cod (mk Sure.bunt [((s2.g.bo, nex0.laz), (s2.g.bo + 1, nex1.laz))] []) p = some lazy
-  hc : runLCS2 env snd sup p (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 = some (nexCond, s6)
+  hl : pastFork cod (mk Sure.bunt [((s2.g.bo, nex0.laz), (s2.g.bo + 1, nex1.laz))] []) p = some lazy
+  hc : rp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 = some (nexCond, s6)
 
 /-- The size test of line 4280 is true: the case goes on with `+lazy-shut`. -/
 def SixBig (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) : Prop :=
   ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
-    SixSteps env snd sup p q r goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6 ∧
+    SixSteps env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) p goal region s0 nex1 s1
+      nex0 s2 s5 lazy nexCond s6 ∧
     lazyBig (softLess s6.isSoft lazy) = true
 
 /-- The case `[%6 p q r]` of the model under a goal without a need, step by step. -/
@@ -85,7 +86,8 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
     (hd : ∀ nex1 s1 nex0 s2, runLCS2 env snd sup r goal region s0 = some (nex1, s1) →
       runLCS2 env snd sup q goal region s1 = some (nex0, s2) → s2.g.drop = false) :
     ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
-      SixSteps env snd sup p q r goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6 ∧
+      SixSteps env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) p goal region s0 nex1 s1
+      nex0 s2 s5 lazy nexCond s6 ∧
       (lazyBig (softLess s6.isSoft lazy) = true ∨ liftS (copyL nexCond lazy) s6 = some (nex, s7)) := by
   cases goal
   case next laz th => cases hflat
@@ -209,13 +211,14 @@ theorem RunNex_eta (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (mo
 /-! ## The case -/
 
 set_option maxHeartbeats 1600000 in
-/-- The case after its steps, where the size test is false: `Post` and `RunEq` of the `%6`. -/
-theorem six_main (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (p q r : Nomm) (hp : RunLaw env snd code sup p) (hq : RunLaw env snd code sup q)
-    (hr : RunLaw env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (hflat : Flat goal)
+/-- The case after its steps, where the size test is false: `Post` and `RunEq` of the `%6`.  The three runs `rp`,
+`rq`, `rr` of the parts are any runs that have (RUN): the proof reads only `SixSteps` and the three hypotheses. -/
+theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
+    (hq : RunLawG rq env code q) (hr : RunLawG rr env code r) (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (hflat : Flat goal)
     (hok0 : StOK s0) {nex1 : NextL LS} {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {lazy : Lazy LS}
     {nexCond : NextL LS} {s6 : GenSf TM}
-    (st : SixSteps env snd sup p q r goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6)
+    (st : SixSteps env.cod rp rq rr p goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM) (hcopy : liftS (copyL nexCond lazy) s6 = some (nex, s7)) :
     Post s0 s7 nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex := by
   obtain ⟨h1, h0, ha0, ha1, hs5, hl, hc⟩ := st
@@ -738,6 +741,95 @@ theorem run_six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       ((hq goal region s1 s2 nex0 h0 hflat (hr goal region s0 s1 nex1 h1 hflat hok0).1.ok).1.ok).nodrop)
   rcases hb with hb | hb
   · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
-  · exact Or.inr (six_main env snd code sup p q r hp hq hr goal region s0 hflat hok0 st nex s7 hb)
+  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 st nex s7 hb)
+
+/-! ## `mono` `&`
+
+The case `[%6 *]` of `runLCHR` (`runLCX`, `CompRunLC.lean`) under a goal without a need is the text of the case of
+`runLCS2` with every step on the code alone: the two differ in the size test of line 4280, where `+soft-less` reads
+`soft.gen` at `mono` `|` and there is no soft call at `mono` `&` (`softLess noSoft`), and in nothing else.  So the
+steps are read off again (`six_steps_H`) and the rest is `six_main`. -/
+
+theorem liftS_bind {α β : Type} (x : CM TM α) (f : α → CM TM β) :
+    liftS (x >>= f) = (liftS x >>= fun a => liftS (f a) : CMS TM β) := by
+  funext s
+  simp only [liftS, bind, StateT.bind]
+  cases x s.g <;> rfl
+
+/-- The size test of line 4280 is true, `mono` `&`. -/
+def SixBigH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
+    (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) : Prop :=
+  ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+    SixSteps env.cod (runH env snd sup p) (runH env snd sup q) (runH env snd sup r) p goal region s0 nex1 s1
+      nex0 s2 s5 lazy nexCond s6 ∧
+    lazyBig (softLess noSoft lazy) = true
+
+/-- The case `[%6 p q r]` of the model at `mono` `&` under a goal without a need, step by step. -/
+theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
+    (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
+    (hd : ∀ nex1 s1 nex0 s2, runH env snd sup r goal region s0 = some (nex1, s1) →
+      runH env snd sup q goal region s1 = some (nex0, s2) → s2.g.drop = false) :
+    ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+      SixSteps env.cod (runH env snd sup p) (runH env snd sup q) (runH env snd sup r) p goal region s0 nex1 s1
+        nex0 s2 s5 lazy nexCond s6 ∧
+      (lazyBig (softLess noSoft lazy) = true ∨ liftS (copyL nexCond lazy) s6 = some (nex, s7)) := by
+  cases goal
+  case next laz th => cases hflat
+  all_goals
+    simp only [runH, runLCHR, runLCHG, runLCX] at h
+    rw [liftS_bind] at h
+    obtain ⟨nex1, s1, h1, h⟩ := bind_some h
+    rw [liftS_bind] at h
+    obtain ⟨nex0, s2, h0, h⟩ := bind_some h
+    have hd2 := hd nex1 s1 nex0 s2 h1 h0
+    rw [liftS_bind] at h
+    obtain ⟨yes, s3, hy, h⟩ := bind_some h
+    rw [emit_eq s2 _ hd2] at hy
+    cases hy
+    rw [liftS_bind] at h
+    obtain ⟨nuh, s4, hn, h⟩ := bind_some h
+    rw [emit_eq (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) _ hd2] at hn
+    cases hn
+    rw [liftS_bind] at h
+    obtain ⟨u1, s4a, ht1, h⟩ := bind_some h
+    rw [setTag_eq (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _ hd2] at ht1
+    cases ht1
+    rw [liftS_bind] at h
+    obtain ⟨u2, s5, ht2, h⟩ := bind_some h
+    rw [setTag_eq (tagS (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _) _ _
+      hd2] at ht2
+    cases ht2
+    by_cases ha0 : nex0.th.args ≠ []
+    · rw [if_pos ha0] at h; simp [liftS] at h
+    rw [if_neg ha0] at h
+    by_cases ha1 : nex1.th.args ≠ []
+    · rw [if_pos ha1] at h; simp [liftS] at h
+    rw [if_neg ha1] at h
+    rw [liftS_bind] at h
+    obtain ⟨lazy, s5', hl, h⟩ := bind_some h
+    obtain ⟨hl', rfl⟩ := liftO_eq _ _ _ _ hl
+    rw [liftS_bind] at h
+    obtain ⟨nexCond, s6, hc, h⟩ := bind_some h
+    refine ⟨nex1, s1, nex0, s2, _, lazy, nexCond, s6,
+      ⟨h1, h0, Classical.not_not.1 ha0, Classical.not_not.1 ha1, rfl, hl', hc⟩, ?_⟩
+    cases hbig : lazyBig (softLess noSoft lazy) with
+    | true => exact Or.inl rfl
+    | false => right; simpa [hbig] using h
+
+/-- **(RUN) for `[%6 p q r]` toward a goal without a need, `mono` `&`**: as `run_six_flat`, for `runLCHR`. -/
+theorem run_six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q r : Nomm) (hp : RunLawH env snd code sup p) (hq : RunLawH env snd code sup q)
+    (hr : RunLawH env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
+    (hok0 : StOK s0) :
+    SixBigH env snd sup p q r goal region s0 ∨
+      (Post s0 s7 nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
+  obtain ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩ :=
+    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 =>
+      ((hq goal region s1 s2 nex0 h0 hflat (hr goal region s0 s1 nex1 h1 hflat hok0).1.ok).1.ok).nodrop)
+  rcases hb with hb | hb
+  · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
+  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 st nex s7 hb)
 
 end Formalization.SkaModel.RunSpec
