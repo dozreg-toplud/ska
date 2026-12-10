@@ -475,30 +475,6 @@ theorem runFrom_entry_crash {O : Oracle σ} {scry : Noun} {bl : TM Blob} {rq : L
   unfold fills at hf
   rw [hf]; rfl
 
-/-- **From a block `t` on, a code with ops in front of its blocks against the code without them**, when the entry
-of `t` on the one side is its entry on the other from a store `a1'` (`EntryRel`), and so at every block of a
-closed set that holds what `t` jumps to. -/
-theorem runFrom_tail_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
-    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
-    (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
-    (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
-    (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
-    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
-    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
-    (hE : ∀ x, C x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' →
-      EntryRel O scry N (fun _ => True) (K x) st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
-    (st : σ) (m a1' : Regs) (tr : Trace)
-    (hE2 : EntryRel O scry N (fun _ => True) (K t) st tr (fills m (rq.filter (·.o == t))) a1'
-      (rq'.filter (·.o == t))) :
-    runFrom O bl rq scry st m tr ⟨[], t⟩ = runFrom O bl' rq' scry st a1' tr ⟨[], t⟩ := by
-  refine runFrom_step_rel (R := fun a a' => Agree N a a' ∧ True) (J := fun j => j ∈ Opt.getJmps bt.fin)
-    (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
-  · rw [blockStep_nopar O scry _ hpar, blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
-    exact blockRest_pre (Stable.true N) O scry bt (K t) hrt.body hrt.fin _ _ st tr m a1' hE2
-  · intro st1 a a' tr1 j1 hR hJ
-    exact runFrom_prep (Stable.true N) C K hbl hreg (fun x hx st tr a a' hA' _ => hE x hx st tr a a' hA')
-      st1 a a' tr1 j1 (hsucc j1 hJ) (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 trivial
-
 /-- An entry with no ops: the two sides' requests give stores that agree below `N`, or neither can be
 honoured. -/
 theorem entryRel_nil {N : Nat} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (x : Option Regs) (a' : Regs)
@@ -542,10 +518,10 @@ theorem runFrom_join {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} 
     rw [runFrom_join_block barg _ _ _ hbarg hrqb, h2]
     show runFrom O bl' rq' scry st m2 tr ⟨[], t⟩ = _
     symm
-    refine runFrom_tail_prep C (fun _ => []) t bt hbt hpar (by rw [hbt']; rfl) hrt hsucc
+    refine runFrom_tail_prep (Stable.true N) C (fun _ => []) t bt hbt hpar (by rw [hbt']; rfl) hrt hsucc
       (fun x hx => by rw [hbl x hx]; cases HoonMap.get bl x <;> rfl) hreg ?_ st m m2 tr
       (entryRel_nil O scry st tr _ m2 _ h3)
-    intro x hx st' tr' a a' hA
+    intro x hx st' tr' a a' hA _
     refine entryRel_nil O scry st' tr' _ a' _ ?_
     rw [← hrq x hx a]
     have := fills_agree (rq'.filter (·.o == x)) a a' hA

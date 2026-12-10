@@ -17,8 +17,9 @@ run of the old code from `then` with the requests of the need about the constant
    after it.  `twin_medeL`: `medeLS` and `medeL`.
 2. `OpsDo`: ops that do to a store what a function says.  `medeLoop_sem`: **the loop of `+mede` puts in front of
    the block ops that fill the need from the constant**, in a need that names no register twice.
-3. `Wk`: what a walk over requests leaves: ops in front of blocks (`Prep`) that do what the requests at each
-   block do (`OpsSem`).  `gate_wk` (the gate, with `+sure-require-look`), `walk_wk` (`+walk-lazy`).
+3. `Wk`: what a walk over requests leaves: ops in front of blocks (`Prep`) that in the open code do what the
+   requests at each block do (`OpsSem`), and new proxies.  `GateLaw`: the law of a gate; `walk_wk`: `+walk-lazy`
+   with any gate that has a law (shared with `+kern`).  `mede_gate`: the gate of `+mede`.
 4. `mede_next`: the case.  `one_next_S` (`mono` `|`), `one_next_H` (`mono` `&`).
 -/
 
@@ -396,46 +397,212 @@ theorem filter_cons_eq (q : Req) (l : List Req) :
     (q :: l).filter (·.o == q.o) = q :: l.filter (·.o == q.o) := by
   rw [List.filter_cons]; simp
 
-/-- **What a walk over the requests `L` leaves**: the ops `K x` in front of each block `x`, which do what the
-requests of `L` at `x` do, on stores that agree below `N`.  The ops name registers of `L` and new ones, and there
-are none where `L` has no request. -/
-structure Wk (N : Nat) (g g' : Gen TM) (L : List Req) (K : Nat → List Pole) : Prop where
-  prep : Prep K g g'
-  regs : ∀ x, ∀ p ∈ K x, ∀ r ∈ Opt.poleRegs p, r ∈ regsOf L ∨ (g.re ≤ r ∧ r < g'.re)
+/-- **What a walk over the requests `L` leaves**: the ops `K x` in front of each block `x`, which in the open
+code do what the requests of `L` at `x` do, on stores that agree below `N` (the store of the code meets `P`), and
+none where `L` has no request; new proxies, each with the tag of the block of a request of `L` that meets `Q`. -/
+structure Wk (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g g' : Gen TM) (L : List Req) (K : Nat → List Pole) :
+    Prop where
+  prep : Prep K g { g' with cond := g.cond }
+  cond_old : ∀ k, k < g.re → HoonMap.get g'.cond k = HoonMap.get g.cond k
+  cond_new : ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨
+    (g.re ≤ k ∧ k < g'.re ∧ e.1 < g'.re ∧ ∃ q ∈ L, Q q.o ∧ HoonMap.get g.tags q.o = some e.2)
+  regs : ∀ x, ∀ p ∈ K x, ∀ r ∈ Opt.poleRegs p, r < g'.re
   nil : ∀ x, L.filter (·.o == x) = [] → K x = []
-  sem : ∀ x, OpsSem N (K x) (L.filter (·.o == x))
+  sem : ∀ x, OpsSem N P ((K x).map (renPole (unproxy g'.cond))) (L.filter (·.o == x))
 
-theorem Wk.none (N : Nat) (g : Gen TM) : Wk N g g [] (fun _ => []) :=
-  ⟨Prep.refl g, fun _ p hp => (by cases hp), fun _ _ => rfl, fun _ => OpsSem.nil N⟩
+namespace Wk
+
+variable {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g' : Gen TM} {L : List Req} {K : Nat → List Pole}
+
+theorem re_le (w : Wk N P Q g g' L K) : g.re ≤ g'.re := w.prep.re_le
+theorem drop (w : Wk N P Q g g' L K) : g'.drop = g.drop := by
+  have := congrArg Gen.drop w.prep.rest; exact this
+theorem tags (w : Wk N P Q g g' L K) : g'.tags = g.tags := by
+  have := congrArg Gen.tags w.prep.rest; exact this
+theorem bo (w : Wk N P Q g g' L K) : g'.bo = g.bo := by
+  have := congrArg Gen.bo w.prep.rest; exact this
+
+end Wk
+
+theorem Wk.none (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g : Gen TM) : Wk N P Q g g [] (fun _ => []) :=
+  ⟨Prep.refl g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
+    fun _ => OpsSem.nil N P⟩
 
 /-- Two walks one after the other, over requests apart in their registers. -/
-theorem Wk.append {N : Nat} {g g1 g2 : Gen TM} {L1 L2 : List Req} {K1 K2 : Nat → List Pole}
-    (h1 : Wk N g g1 L1 K1) (h2 : Wk N g1 g2 L2 K2)
+theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Gen TM} {L1 L2 : List Req}
+    {K1 K2 : Nat → List Pole} (h1 : Wk N P Q g g1 L1 K1) (h2 : Wk N P Q g1 g2 L2 K2)
     (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
-    Wk N g g2 (L1 ++ L2) (fun x => K2 x ++ K1 x) := by
-  refine ⟨h1.prep.trans h2.prep, ?_, ?_, ?_⟩
+    Wk N P Q g g2 (L1 ++ L2) (fun x => K2 x ++ K1 x) := by
+  refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_⟩
+  · intro k hk
+    rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
+  · intro k e hk
+    rcases h2.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
+    · rcases h1.cond_new k e h with h' | ⟨a, b, c, q, hq, hQ, ht⟩
+      · exact Or.inl h'
+      · exact Or.inr ⟨a, Nat.lt_of_lt_of_le b h2.re_le, Nat.lt_of_lt_of_le c h2.re_le, q,
+          List.mem_append.2 (Or.inl hq), hQ, ht⟩
+    · exact Or.inr ⟨Nat.le_trans h1.re_le a, b, c, q, List.mem_append.2 (Or.inr hq), hQ, by rw [← h1.tags]; exact ht⟩
   · intro x p hp r hr
-    rw [regsOf_append]
     rcases List.mem_append.1 hp with hp | hp
-    · rcases h2.regs x p hp r hr with h | h
-      · exact Or.inl (List.mem_append.2 (Or.inr h))
-      · exact Or.inr ⟨Nat.le_trans h1.prep.re_le h.1, h.2⟩
-    · rcases h1.regs x p hp r hr with h | h
-      · exact Or.inl (List.mem_append.2 (Or.inl h))
-      · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 h2.prep.re_le⟩
+    · exact h2.regs x p hp r hr
+    · exact Nat.lt_of_lt_of_le (h1.regs x p hp r hr) h2.re_le
   · intro x hx
     rw [List.filter_append, List.append_eq_nil_iff] at hx
     show K2 x ++ K1 x = []
     rw [h1.nil x hx.1, h2.nil x hx.2]; rfl
   · intro x
-    rw [List.filter_append]
-    exact OpsSem.append (h1.sem x) (h2.sem x)
+    rw [List.filter_append, List.map_append]
+    have e : (K1 x).map (renPole (unproxy g2.cond)) = (K1 x).map (renPole (unproxy g1.cond)) :=
+      List.map_congr_left fun p hp => renPole_congr _ _ p fun r hr =>
+        unproxy_congr (h2.cond_old r (h1.regs x p hp r hr))
+    rw [e]
+    exact @OpsSem.append N P _ _ _ _ (h1.sem x) (h2.sem x)
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
+
+/-- `StOK` of the state that a walk leaves. -/
+theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) : StOK ⟨g', s.soft⟩ := by
+  have h := StOK_prep hok w.prep w.regs
+  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses⟩
+  intro k e hk
+  rcases w.cond_new k e hk with h' | ⟨_, b, c, _⟩
+  · exact ⟨Nat.lt_of_lt_of_le (hok.cond k e h').1 w.re_le, Nat.lt_of_lt_of_le (hok.cond k e h').2 w.re_le⟩
+  · exact ⟨b, c⟩
+
+/-- **The open code of the state that a walk leaves**: the ops of the walk, read through the proxies, in front of
+the blocks of the open code of the state before. -/
+theorem Wk.unpM {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (o : Nat) :
+    HoonMap.get (unpM g') o = (HoonMap.get (unpM s.g) o).map fun b =>
+      ⟨b.par, (K o).map (renPole (unproxy g'.cond)) ++ b.body, b.fin⟩ := by
+  have hu : ∀ x, x < s.g.re → unproxy g'.cond x = unproxy s.g.cond x := fun x hx => unproxy_congr (w.cond_old x hx)
+  rw [get_unpM, get_unpM]
+  have hb := w.prep.blocks o
+  have hb' : HoonMap.get g'.blocks o =
+      (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩ := hb
+  rw [hb']
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rfl
+  | some b =>
+    have e := renBlob_congr _ _ b (fun x hx => hu x (hok.defs o b hg x (by simp [hx])))
+      (fun p hp x hx => hu x (hok.uses o b hg x (by
+        simp only [List.mem_append, List.mem_flatMap]; exact Or.inl ⟨p, hp, hx⟩)))
+      (fun x hx => hu x (hok.uses o b hg x (by simp [hx])))
+    simp only [renBlob, Blob.mk.injEq] at e
+    simp only [Option.map_some, renBlob, List.map_append, Option.some.injEq, Blob.mk.injEq]
+    exact ⟨e.1, by rw [e.2.1], e.2.2⟩
+
+/-- What a walk over the requests `L` may assume of the state: it emits code, `re-gen` is at or above `N`, the
+registers of `L` are below `N`, none twice, none a proxy, and the proxies are below `re-gen`. -/
+structure WalkPre (N : Nat) (g : Gen TM) (L : List Req) : Prop where
+  drop : g.drop = false
+  re : N ≤ g.re
+  nodup : (regsOf L).Nodup
+  lt : ∀ r ∈ regsOf L, r < N
+  ck : ∀ k e, HoonMap.get g.cond k = some e → k < g.re
+  nc : ∀ r ∈ regsOf L, HoonMap.get g.cond r = none
+
+theorem WalkPre.left {N : Nat} {g : Gen TM} {L1 L2 : List Req} (h : WalkPre N g (L1 ++ L2)) : WalkPre N g L1 :=
+  ⟨h.drop, h.re, (nodup_regsOf_append h.nodup).1, fun r hr => h.lt r (mem_regsOf_left hr), h.ck,
+    fun r hr => h.nc r (mem_regsOf_left hr)⟩
+
+theorem WalkPre.apart {N : Nat} {g : Gen TM} {L1 L2 : List Req} (h : WalkPre N g (L1 ++ L2)) :
+    ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned :=
+  (nodup_regsOf_append h.nodup).2.2
+
+/-- After a walk over the first requests, the state is good for a walk over the rest. -/
+theorem WalkPre.next {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 : Gen TM} {L1 L2 : List Req}
+    {K : Nat → List Pole} (h : WalkPre N g (L1 ++ L2)) (w : Wk N P Q g g1 L1 K) : WalkPre N g1 L2 := by
+  refine ⟨by rw [w.drop]; exact h.drop, Nat.le_trans h.re w.re_le, (nodup_regsOf_append h.nodup).2.1,
+    fun r hr => h.lt r (mem_regsOf_right hr), ?_, ?_⟩
+  · intro k e hk
+    rcases w.cond_new k e hk with h' | h'
+    · exact Nat.lt_of_lt_of_le (h.ck k e h') w.re_le
+    · exact h'.2.1
+  · intro r hr
+    rw [w.cond_old r (Nat.lt_of_lt_of_le (h.lt r (mem_regsOf_right hr)) h.re)]
+    exact h.nc r (mem_regsOf_right hr)
+
+/-- **The law of a gate** that `+walk-lazy` is called with, for the requests about the noun `v`: at one entry,
+what a walk leaves for the request of the entry.  `J` is what the gate assumes of the state and keeps. -/
+def GateLaw (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (J : Gen TM → Prop) (v : Noun)
+    (f : Nat → Sure LS → CM TM Unit) : Prop :=
+  ∀ (o : Nat) (sur : Sure LS) (g g' : Gen TM), f o sur g = some ((), g') → J g → WalkPre N g [⟨o, sur, v⟩] →
+    (∃ K, Wk N P Q g g' [⟨o, sur, v⟩] K) ∧ J g'
+
+mutual
+/-- **`+walk-lazy` with a gate that has a law**: at the block of the sure part and at the block of every entry
+of the need, what the gate leaves for the request there. -/
+theorem walk_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM → Prop} {v : Noun}
+    {f : Nat → Sure LS → CM TM Unit} (hf : GateLaw N P Q J v f) : ∀ (o : Nat) (l : Lazy LS) (g g' : Gen TM),
+    walkLazy f o l g = some ((), g') → J g → WalkPre N g (about v o l) →
+    (∃ K, Wk N P Q g g' (about v o l) K) ∧ J g'
+  | o, mk s fk bd, g, g', h, hJ, hw => by
+    have ha : about v o (mk s fk bd) = [⟨o, s, v⟩] ++ (aboutForks v fk ++ aboutBonds v bd) := by
+      simp only [about]; rfl
+    rw [ha] at hw ⊢
+    simp only [walkLazy] at h
+    obtain ⟨u, g1, h1, h⟩ := bindC_some h
+    obtain ⟨⟨K1, w1⟩, hJ1⟩ := hf o s g g1 h1 hJ hw.left
+    have hw1 := hw.next w1
+    by_cases hc : (fk.isEmpty && bd.isEmpty) = true
+    · rw [if_pos hc] at h
+      have h' : some ((), g1) = some ((), g') := h
+      cases h'
+      simp only [Bool.and_eq_true, List.isEmpty_iff] at hc
+      obtain ⟨rfl, rfl⟩ := hc
+      exact ⟨⟨K1, by simpa [aboutForks, aboutBonds] using w1⟩, hJ1⟩
+    · rw [if_neg hc] at h
+      obtain ⟨u2, g2, h2, h3⟩ := bindC_some h
+      obtain ⟨⟨K2, w2⟩, hJ2⟩ := walkForks_wk hf fk g1 g2 h2 hJ1 hw1.left
+      obtain ⟨⟨K3, w3⟩, hJ3⟩ := walkBonds_wk hf bd g2 g' h3 hJ2 (hw1.next w2)
+      exact ⟨⟨_, w1.append (w2.append w3 hw1.apart) hw.apart⟩, hJ3⟩
+theorem walkForks_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM → Prop} {v : Noun}
+    {f : Nat → Sure LS → CM TM Unit} (hf : GateLaw N P Q J v f) :
+    ∀ (fk : List ((Nat × Lazy LS) × (Nat × Lazy LS))) (g g' : Gen TM),
+    walkForks f fk g = some ((), g') → J g → WalkPre N g (aboutForks v fk) →
+    (∃ K, Wk N P Q g g' (aboutForks v fk) K) ∧ J g'
+  | [], g, g', h, hJ, _ => by
+    simp only [walkForks] at h
+    have h' : some ((), g) = some ((), g') := h
+    cases h'
+    exact ⟨⟨_, by simpa [aboutForks] using Wk.none N P Q g⟩, hJ⟩
+  | ((oy, y), (on, n)) :: rest, g, g', h, hJ, hw => by
+    have ha : aboutForks v (((oy, y), (on, n)) :: rest) =
+        (about v oy y ++ about v on n) ++ aboutForks v rest := by simp only [aboutForks]
+    rw [ha] at hw ⊢
+    simp only [walkForks] at h
+    obtain ⟨u1, g1, h1, h⟩ := bindC_some h
+    obtain ⟨u2, g2, h2, h3⟩ := bindC_some h
+    obtain ⟨⟨K1, w1⟩, hJ1⟩ := walk_wk hf oy y g g1 h1 hJ hw.left.left
+    obtain ⟨⟨K2, w2⟩, hJ2⟩ := walk_wk hf on n g1 g2 h2 hJ1 (hw.left.next w1)
+    obtain ⟨⟨K3, w3⟩, hJ3⟩ := walkForks_wk hf rest g2 g' h3 hJ2 (hw.next (w1.append w2 hw.left.apart))
+    exact ⟨⟨_, (w1.append w2 hw.left.apart).append w3 hw.apart⟩, hJ3⟩
+theorem walkBonds_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {J : Gen TM → Prop} {v : Noun}
+    {f : Nat → Sure LS → CM TM Unit} (hf : GateLaw N P Q J v f) : ∀ (bd : List (Nat × Lazy LS)) (g g' : Gen TM),
+    walkBonds f bd g = some ((), g') → J g → WalkPre N g (aboutBonds v bd) →
+    (∃ K, Wk N P Q g g' (aboutBonds v bd) K) ∧ J g'
+  | [], g, g', h, hJ, _ => by
+    simp only [walkBonds] at h
+    have h' : some ((), g) = some ((), g') := h
+    cases h'
+    exact ⟨⟨_, by simpa [aboutBonds] using Wk.none N P Q g⟩, hJ⟩
+  | (o, l) :: rest, g, g', h, hJ, hw => by
+    have ha : aboutBonds v ((o, l) :: rest) = about v o l ++ aboutBonds v rest := by simp only [aboutBonds]
+    rw [ha] at hw ⊢
+    simp only [walkBonds] at h
+    obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
+    obtain ⟨⟨K1, w1⟩, hJ1⟩ := walk_wk hf o l g g1 h1 hJ hw.left
+    obtain ⟨⟨K2, w2⟩, hJ2⟩ := walkBonds_wk hf rest g1 g' h2 hJ1 (hw.next w1)
+    exact ⟨⟨_, w1.append w2 hw.apart⟩, hJ2⟩
+end
 
 /-- Ops that fill a need as a request does (up to new registers) do what the request does. -/
 theorem opsSem_of_do {N : Nat} {K : List Pole} {ned' : Need} {q : Req} (hKs : OpsDo K (fillNeed ned' q.v))
-    (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) (fillNeed ned' q.v m')) : OpsSem N K [q] := by
-  intro σ O scry st tr m m' hA
+    (hsem : ∀ m m', Agree N m m' → FRel N (fillReq m q) (fillNeed ned' q.v m')) :
+    OpsSem N (fun _ => True) K [q] := by
+  intro σ O scry st tr m m' hA _
   have hf := hsem m m' hA
   obtain ⟨hz, hc⟩ := hKs σ O scry st tr m'
   rw [fills_one]
@@ -449,7 +616,13 @@ theorem opsSem_of_do {N : Nat} {K : List Pole} {ned' : Need} {q : Req} (hKs : Op
     | none => rw [e2] at hf; exact hf.elim
     | some m2' =>
       rw [e2] at hf
-      exact ⟨m2', hz m2' e2, hf⟩
+      exact ⟨m2', hz m2' e2, hf, trivial⟩
+
+/-- A request at another block, and no ops: nothing to do. -/
+theorem opsSem_other {N : Nat} {P : Regs → Prop} {q : Req} {x : Nat} (h : x ≠ q.o) :
+    OpsSem N P [] (([q] : List Req).filter (·.o == x)) := by
+  rw [filter_o_nil (fun q' hq => by simp only [List.mem_singleton] at hq; subst hq; exact Ne.symm h)]
+  exact OpsSem.nil N P
 
 /-- The gate that `+mede` walks the need with (Hoon lines 5893 to 5895). -/
 def medeGate (k : Noun) : Nat → Sure LS → CM TM Unit := fun o sur => do
@@ -457,19 +630,42 @@ def medeGate (k : Noun) : Nat → Sure LS → CM TM Unit := fun o sur => do
   medeLoop o k ned
 
 /-- **The gate of `+mede` at one entry**: ops in front of the block of the entry that do what the request of the
-entry about the constant does. -/
-theorem gate_wk (N : Nat) (k : Noun) (o : Nat) (sur : Sure LS) (g g' : Gen TM)
-    (h : medeGate k o sur g = some ((), g')) (hd : g.drop = false) (hN : N ≤ g.re)
-    (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ r ∈ flattenNeed sur.ned, r < g.re) :
-    ∃ K, Wk N g g' [⟨o, sur, k⟩] K := by
+entry about the constant does, and no proxy. -/
+theorem mede_gate (N : Nat) (k : Noun) :
+    GateLaw N (fun _ => True) (fun _ => False) (fun _ => True) k (medeGate k) := by
+  intro o sur g g' h _ hw
+  refine ⟨?_, trivial⟩
   unfold medeGate at h
   obtain ⟨ned', g1, h1, h2⟩ := bindC_some h
-  obtain ⟨hg1, hre1, hnd', hreg', hsem⟩ := sureRequireLook_sem sur g g1 ned' h1 hnd hlt
-  have hd1 : g1.drop = false := by rw [hg1]; exact hd
+  have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
+  have hin : ∀ r ∈ flattenNeed sur.ned, r ∈ regsOf [(⟨o, sur, k⟩ : Req)] := fun r hr => by simp [regsOf, hr]
+  obtain ⟨hg1, hre1, hnd', hreg', hsem⟩ := sureRequireLook_sem sur g g1 ned' h1 hnd
+    (fun r hr => Nat.lt_of_lt_of_le (hw.lt r (hin r hr)) hw.re)
+  have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
   obtain ⟨K, hP, hKr, hKs⟩ := medeLoop_sem o k ned' g1 g' h2 hd1 hnd'
   have hPre : Prep (fun _ => []) g g1 := by
     rw [hg1]; exact Prep.re g _ hre1
-  refine ⟨at1 o K, (hPre.trans hP).of_eq (fun x => by simp), ?_, ?_, ?_⟩
+  have hP2 : Prep (at1 o K) g g' := (hPre.trans hP).of_eq (fun x => by simp)
+  have hc : g'.cond = g.cond := by rw [hP2.rest]
+  have hg' : ({ g' with cond := g.cond } : Gen TM) = g' := by rw [← hc]
+  have hnone : ∀ x, g.re ≤ x → HoonMap.get g.cond x = none := by
+    intro x hx
+    cases e : HoonMap.get g.cond x with
+    | none => rfl
+    | some v => have := hw.ck x v e; omega
+  have hfix : K.map (renPole (unproxy g'.cond)) = K := by
+    rw [hc]
+    refine (List.map_congr_left (g := id) fun p hp => ?_).trans (List.map_id _)
+    refine renPole_id _ p fun x hx => ?_
+    have hn : HoonMap.get g.cond x = none := by
+      rcases hKr p hp x hx with h' | h'
+      · rcases hreg' x h' with h'' | h''
+        · exact hw.nc x (hin x h'')
+        · exact hnone x h''.1
+      · exact hnone x (Nat.le_trans hre1 h'.1)
+    simp [unproxy, hn]
+  refine ⟨at1 o K, by rw [hg']; exact hP2, fun _ _ => by rw [hc], fun _ _ h => Or.inl (by rw [hc] at h; exact h),
+    ?_, ?_, ?_⟩
   · intro x p hp r hr
     have hp' : p ∈ K := by
       unfold at1 at hp
@@ -478,9 +674,9 @@ theorem gate_wk (N : Nat) (k : Noun) (o : Nat) (sur : Sure LS) (g g' : Gen TM)
       · cases hp
     rcases hKr p hp' r hr with h' | h'
     · rcases hreg' r h' with h'' | h''
-      · exact Or.inl (by simp [regsOf, h''])
-      · exact Or.inr ⟨h''.1, Nat.lt_of_lt_of_le h''.2 hP.re_le⟩
-    · exact Or.inr ⟨Nat.le_trans hre1 h'.1, h'.2⟩
+      · exact Nat.lt_of_lt_of_le (hw.lt r (hin r h'')) (Nat.le_trans hw.re hP2.re_le)
+      · exact Nat.lt_of_lt_of_le h''.2 hP.re_le
+    · exact h'.2
   · intro x hx
     by_cases hxo : x = o
     · subst hxo
@@ -492,100 +688,11 @@ theorem gate_wk (N : Nat) (k : Noun) (o : Nat) (sur : Sure LS) (g g' : Gen TM)
     · subst hxo
       rw [filter_cons_eq (⟨x, sur, k⟩ : Req) []]
       have e : at1 x K x = K := by simp [at1]
-      rw [e]
-      exact opsSem_of_do (q := ⟨x, sur, k⟩) hKs (fun m m' hA => hsem N hN x k m m' hA)
-    · have e : ([⟨o, sur, k⟩] : List Req).filter (·.o == x) = [] :=
-        filter_o_nil (fun q hq => by simp only [List.mem_singleton] at hq; subst hq; exact Ne.symm hxo)
-      rw [e]
-      have e' : at1 o K x = [] := by simp [at1, hxo]
+      rw [e, hfix]
+      exact opsSem_of_do (q := ⟨x, sur, k⟩) hKs (fun m m' hA => hsem N hw.re x k m m' hA)
+    · have e' : at1 o K x = [] := by simp [at1, hxo]
       rw [e']
-      exact OpsSem.nil N
-
-mutual
-/-- **`+walk-lazy` with the gate of `+mede`**: at the block of the sure part and at the block of every entry of
-the need, ops that do what the request there about the constant does. -/
-theorem walk_wk (N : Nat) (k : Noun) : ∀ (o : Nat) (l : Lazy LS) (g g' : Gen TM),
-    walkLazy (medeGate k) o l g = some ((), g') → g.drop = false → N ≤ g.re →
-    (regsOf (about k o l)).Nodup → (∀ r ∈ regsOf (about k o l), r < g.re) → ∃ K, Wk N g g' (about k o l) K
-  | o, mk s fk bd, g, g', h, hd, hN, hnd, hlt => by
-    have ha : about k o (mk s fk bd) = [⟨o, s, k⟩] ++ (aboutForks k fk ++ aboutBonds k bd) := by
-      simp only [about]; rfl
-    rw [ha] at hnd hlt ⊢
-    obtain ⟨hn1, hn23, ap1⟩ := nodup_regsOf_append hnd
-    obtain ⟨hn2, hn3, ap2⟩ := nodup_regsOf_append hn23
-    simp only [walkLazy] at h
-    obtain ⟨u, g1, h1, h⟩ := bindC_some h
-    obtain ⟨K1, w1⟩ := gate_wk N k o s g g1 h1 hd hN (by simpa [regsOf] using hn1)
-      (fun r hr => hlt r (mem_regsOf_left (by simp [regsOf, hr])))
-    have hd1 : g1.drop = false := by rw [w1.prep.rest]; exact hd
-    have hre1 := w1.prep.re_le
-    by_cases hc : (fk.isEmpty && bd.isEmpty) = true
-    · rw [if_pos hc] at h
-      have h' : some ((), g1) = some ((), g') := h
-      cases h'
-      simp only [Bool.and_eq_true, List.isEmpty_iff] at hc
-      obtain ⟨rfl, rfl⟩ := hc
-      exact ⟨K1, by simpa [aboutForks, aboutBonds] using w1⟩
-    · rw [if_neg hc] at h
-      obtain ⟨u2, g2, h2, h3⟩ := bindC_some h
-      obtain ⟨K2, w2⟩ := walkForks_wk N k fk g1 g2 h2 hd1 (Nat.le_trans hN hre1) hn2
-        (fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_regsOf_right (mem_regsOf_left hr))) hre1)
-      have hd2 : g2.drop = false := by rw [w2.prep.rest]; exact hd1
-      have hre2 := w2.prep.re_le
-      obtain ⟨K3, w3⟩ := walkBonds_wk N k bd g2 g' h3 hd2 (Nat.le_trans hN (Nat.le_trans hre1 hre2)) hn3
-        (fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_regsOf_right (mem_regsOf_right hr))) (Nat.le_trans hre1 hre2))
-      exact ⟨_, w1.append (w2.append w3 ap2) ap1⟩
-theorem walkForks_wk (N : Nat) (k : Noun) : ∀ (fk : List ((Nat × Lazy LS) × (Nat × Lazy LS))) (g g' : Gen TM),
-    walkForks (medeGate k) fk g = some ((), g') → g.drop = false → N ≤ g.re →
-    (regsOf (aboutForks k fk)).Nodup → (∀ r ∈ regsOf (aboutForks k fk), r < g.re) →
-    ∃ K, Wk N g g' (aboutForks k fk) K
-  | [], g, g', h, _, _, _, _ => by
-    simp only [walkForks] at h
-    have h' : some ((), g) = some ((), g') := h
-    cases h'
-    exact ⟨_, by simpa [aboutForks] using Wk.none N g⟩
-  | ((oy, y), (on, n)) :: rest, g, g', h, hd, hN, hnd, hlt => by
-    have ha : aboutForks k (((oy, y), (on, n)) :: rest) =
-        (about k oy y ++ about k on n) ++ aboutForks k rest := by simp only [aboutForks]
-    rw [ha] at hnd hlt ⊢
-    obtain ⟨hn12, hn3, ap12⟩ := nodup_regsOf_append hnd
-    obtain ⟨hn1, hn2, ap1⟩ := nodup_regsOf_append hn12
-    simp only [walkForks] at h
-    obtain ⟨u1, g1, h1, h⟩ := bindC_some h
-    obtain ⟨u2, g2, h2, h3⟩ := bindC_some h
-    obtain ⟨K1, w1⟩ := walk_wk N k oy y g g1 h1 hd hN hn1
-      (fun r hr => hlt r (mem_regsOf_left (mem_regsOf_left hr)))
-    have hd1 : g1.drop = false := by rw [w1.prep.rest]; exact hd
-    have hre1 := w1.prep.re_le
-    obtain ⟨K2, w2⟩ := walk_wk N k on n g1 g2 h2 hd1 (Nat.le_trans hN hre1) hn2
-      (fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_regsOf_left (mem_regsOf_right hr))) hre1)
-    have hd2 : g2.drop = false := by rw [w2.prep.rest]; exact hd1
-    have hre2 := w2.prep.re_le
-    obtain ⟨K3, w3⟩ := walkForks_wk N k rest g2 g' h3 hd2 (Nat.le_trans hN (Nat.le_trans hre1 hre2)) hn3
-      (fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_regsOf_right hr)) (Nat.le_trans hre1 hre2))
-    exact ⟨_, (w1.append w2 ap1).append w3 ap12⟩
-theorem walkBonds_wk (N : Nat) (k : Noun) : ∀ (bd : List (Nat × Lazy LS)) (g g' : Gen TM),
-    walkBonds (medeGate k) bd g = some ((), g') → g.drop = false → N ≤ g.re →
-    (regsOf (aboutBonds k bd)).Nodup → (∀ r ∈ regsOf (aboutBonds k bd), r < g.re) →
-    ∃ K, Wk N g g' (aboutBonds k bd) K
-  | [], g, g', h, _, _, _, _ => by
-    simp only [walkBonds] at h
-    have h' : some ((), g) = some ((), g') := h
-    cases h'
-    exact ⟨_, by simpa [aboutBonds] using Wk.none N g⟩
-  | (o, l) :: rest, g, g', h, hd, hN, hnd, hlt => by
-    have ha : aboutBonds k ((o, l) :: rest) = about k o l ++ aboutBonds k rest := by simp only [aboutBonds]
-    rw [ha] at hnd hlt ⊢
-    obtain ⟨hn1, hn2, ap1⟩ := nodup_regsOf_append hnd
-    simp only [walkBonds] at h
-    obtain ⟨u1, g1, h1, h2⟩ := bindC_some h
-    obtain ⟨K1, w1⟩ := walk_wk N k o l g g1 h1 hd hN hn1 (fun r hr => hlt r (mem_regsOf_left hr))
-    have hd1 : g1.drop = false := by rw [w1.prep.rest]; exact hd
-    have hre1 := w1.prep.re_le
-    obtain ⟨K2, w2⟩ := walkBonds_wk N k rest g1 g' h2 hd1 (Nat.le_trans hN hre1) hn2
-      (fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_regsOf_right hr)) hre1)
-    exact ⟨_, w1.append w2 ap1⟩
-end
+      exact opsSem_other (q := ⟨o, sur, k⟩) hxo
 
 /-! ## 4. The case -/
 
@@ -652,25 +759,19 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     exact ⟨hw, rfl⟩
   obtain ⟨hw, rfl⟩ := hm'
   have hregs : regsOf (about k sa.g.bo laz) = lazyRegs laz := regsOf_about k _ laz
-  obtain ⟨K, hwk⟩ := walk_wk sa.g.re k sa.g.bo laz (hopS sa ⟨[], tt⟩).g gb hw hok1.nodrop (Nat.le_refl _)
-    (by rw [hregs]; exact hG.nodup) (by rw [hregs]; exact hG.regs)
-  have hP := hwk.prep
-  have hre : sa.g.re ≤ gb.re := hP.re_le
-  have hKreg : ∀ x, ∀ p ∈ K x, ∀ r ∈ Opt.poleRegs p, r ∈ lazyRegs laz ∨ (sa.g.re ≤ r ∧ r < gb.re) := by
-    intro x p hp r hr
-    have := hwk.regs x p hp r hr
-    rw [hregs] at this; exact this
-  have hgb_bo : gb.bo = sa.g.bo + 1 := by rw [hP.rest]; rfl
+  obtain ⟨⟨K0, hwk⟩, _⟩ := walk_wk (mede_gate sa.g.re k) sa.g.bo laz (hopS sa ⟨[], tt⟩).g gb hw trivial
+    ⟨hok1.nodrop, Nat.le_refl _, by rw [hregs]; exact hG.nodup, by rw [hregs]; exact hG.regs,
+      fun x e h => (hok.cond x e h).1, by rw [hregs]; exact hG.ncond⟩
+  have hre : sa.g.re ≤ gb.re := hwk.re_le
+  have hgb_bo : gb.bo = sa.g.bo + 1 := hwk.bo
   -- the open code of the new state
-  have hKc : ∀ x, ∀ p ∈ K x, ∀ r ∈ Opt.poleRegs p, HoonMap.get (hopS sa ⟨[], tt⟩).g.cond r = none := by
-    intro x p hp r hr
-    show HoonMap.get sa.g.cond r = none
-    rcases hKreg x p hp r hr with h | h
-    · exact hG.ncond r h
-    · cases e : HoonMap.get sa.g.cond r with
-      | none => rfl
-      | some v => have := (hok.cond r v e).1; omega
-  have hunp := unpM_prep hP hKc
+  obtain ⟨K, hKdef⟩ : ∃ K : Nat → List Pole, ∀ x, K x = (K0 x).map (renPole (unproxy gb.cond)) :=
+    ⟨_, fun _ => rfl⟩
+  have hunp : ∀ x, HoonMap.get (unpM gb) x =
+      (HoonMap.get (unpM (hopS sa ⟨[], tt⟩).g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := by
+    intro x; rw [hKdef]; exact hwk.unpM hok1 x
+  have hsemK : ∀ x, OpsSem sa.g.re (fun _ => True) (K x) ((about k sa.g.bo laz).filter (·.o == x)) := by
+    intro x; rw [hKdef]; exact hwk.sem x
   have hunp1 : ∀ x, HoonMap.get (unpM (hopS sa ⟨[], tt⟩).g) x =
       if x = sa.g.bo then some ⟨[], [], Termin.hop ⟨[], tt⟩⟩ else HoonMap.get (unpM sa.g) x := by
     intro x
@@ -703,19 +804,21 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       filter_o_nil (fun q hq => Nat.ne_of_lt (hlt_k q hq))]
   have hnoK : ∀ x, x < sa.g.bo → (∀ q ∈ entries (A 0) laz, q.o ≠ x) → K x = [] := by
     intro x hx hq
-    apply hwk.nil
-    rw [fA x (Nat.ne_of_lt hx)]
-    exact filter_o_nil (fun q hq' => by
-      obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-      rw [← ho]; exact hq q' hq'')
+    rw [hKdef, hwk.nil x (by
+      rw [fA x (Nat.ne_of_lt hx)]
+      exact filter_o_nil (fun q hq' => by
+        obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+        rw [← ho]; exact hq q' hq''))]
+    rfl
   have hpost : PostN sa ⟨gb, sa.soft⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨?ok, ?bo, hre, ?frame, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, ?regs, ?nodup,
-      ?ncond, fun k e h => Or.inl (by rw [hP.rest] at h; exact h)⟩
-    case ok =>
-      exact StOK_prep hok1 hP (fun x p hp r hr => by
-        rcases hKreg x p hp r hr with h | h
-        · exact Nat.lt_of_lt_of_le (hG.regs r h) hre
-        · exact h.2)
+      ?ncond, ?cond⟩
+    case cond =>
+      intro x e h
+      rcases hwk.cond_new x e h with h' | ⟨_, _, _, _, _, hQ, _⟩
+      · exact Or.inl h'
+      · exact hQ.elim
+    case ok => exact hwk.ok hok1
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
       intro x hx hq
@@ -791,11 +894,12 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           ((riders tt rs).filter (·.o == tt) ++ w.frames.filter (·.o == tt))) := by
       rw [about_eq, List.cons_append, List.cons_append, filter_cons_eq (⟨tt, laz.sure, k⟩ : Req),
         List.filter_append, List.filter_append, List.append_assoc]
-    have hs_o : OpsSem sa.g.re (K sa.g.bo) [⟨sa.g.bo, laz.sure, k⟩] := by
-      rw [← fAo]; exact hwk.sem sa.g.bo
-    have hs_x : ∀ x, x ≠ sa.g.bo → OpsSem sa.g.re (K x) ((entries k laz).filter (·.o == x)) := by
+    have hs_o : OpsSem sa.g.re (fun _ => True) (K sa.g.bo) [⟨sa.g.bo, laz.sure, k⟩] := by
+      rw [← fAo]; exact hsemK sa.g.bo
+    have hs_x : ∀ x, x ≠ sa.g.bo →
+        OpsSem sa.g.re (fun _ => True) (K x) ((entries k laz).filter (·.o == x)) := by
       intro x hx
-      rw [← fA x hx]; exact hwk.sem x
+      rw [← fA x hx]; exact hsemK x
     have httbo : tt ≠ sa.g.bo := Nat.ne_of_lt htlt
     -- the key equation at the target
     have hkey : fills w.store (((about k tt laz ++ riders tt rs) ++ w.frames).filter (·.o == tt)) =
@@ -836,7 +940,8 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       have hxo : x ≠ sa.g.bo := Nat.ne_of_lt hx.1
       have hxt : x ≠ tt := fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2
       rw [fqx x hxt, fq'x x hxo]
-      refine entryRel_of_sem (hs_x x hxo) w.O (A 0) st tr _ _ a a' hA (fills_swap _ _ a ?_)
+      refine entryRel_of_sem (hs_x x hxo) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) (fun _ _ => trivial)
+        (fills_swap _ _ a ?_)
       intro q hq e he r hr hr'
       have hin := inLaz q (List.mem_filter.1 hq).1 r hr
       rcases List.mem_append.1 he with he | he
@@ -846,7 +951,8 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         (fills w.store ((⟨sa.g.bo, Sure.bunt, subj⟩ :: ridersS sa.g.bo rs) ++ [⟨sa.g.bo, laz.sure, k⟩])) w.store
         (((about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs) ++ w.frames).filter (·.o == sa.g.bo)) := by
       rw [fq'o]
-      exact entryRel_of_sem hs_o w.O (A 0) w.st w.trace _ _ w.store w.store (Agree.refl _ _) rfl
+      exact entryRel_of_sem hs_o w.O (A 0) w.st w.trace _ _ _ w.store w.store (FRel.fills _ (Agree.refl _ _))
+        (fun _ _ => trivial) rfl
     have app := runFrom_hop_prep (N := sa.g.re) (O := w.O) (scry := A 0) (bl := unpM sa.g) (bl' := unpM gb)
       (rq := (about k tt laz ++ riders tt rs) ++ w.frames)
       (rq' := (about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs) ++ w.frames)
@@ -869,7 +975,8 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           (((about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs) ++ w.frames).filter (·.o == tt))
       intro a1' hA
       rw [fq'x tt httbo, hkey, hX]
-      exact entryRel_of_sem (hs_x tt httbo) w.O (A 0) w.st w.trace _ _ a1 a1' hA rfl
+      exact entryRel_of_sem (hs_x tt httbo) w.O (A 0) w.st w.trace _ _ _ a1 a1' (FRel.fills _ hA)
+        (fun _ _ => trivial) rfl
 
 /-- (RUN) for a run that is `+mede` in `CMS`, then the need `*sure` at the new block. -/
 theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz : Lazy LS) (th : Jmp)

@@ -90,11 +90,6 @@ theorem renBlob_joinB (u : Nat → Nat) (l : List Nat) (t : Nat) (h : ∀ x ∈ 
     renBlob u ⟨l, [], Termin.hop ⟨[], t⟩⟩ = ⟨l, [], Termin.hop ⟨[], t⟩⟩ := by
   simp only [renBlob, renFin, renJmp, List.map_nil, map_fix h]
 
-theorem FRel.fills {N : Nat} (l : List Req) {m m' : Regs} (h : Agree N m m') :
-    FRel N (RunSpec.fills m l) (RunSpec.fills m' l) := by
-  have := fills_agree l m m' h
-  cases e1 : RunSpec.fills m l <;> cases e2 : RunSpec.fills m' l <;> rw [e1, e2] at this <;> exact this
-
 /-! ## 1. `+sect` where no proxy leaves the region of the branches -/
 
 theorem get_foldl_del {ν : Type} (k : Nat) : ∀ (l : List Nat) (a : TM ν) (e : ν),
