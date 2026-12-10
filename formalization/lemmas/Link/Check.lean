@@ -38,6 +38,8 @@ inductive Cert where
   | n8 (p q : Cert)
   /-- `[9 ax c]`, a direct call of the row `j` -/
   | n9d (q : Cert) (ax j : Nat) (key : Option Ref)
+  /-- `[9 ax c]`, a direct call of the row `j` whose formula the bake left as `[0 ax]` -/
+  | n9u (q : Cert) (ax j : Nat) (key : Option Ref)
   /-- `[9 ax c]`, an indirect call -/
   | n9i (q : Cert) (ax : Nat)
   /-- `[9 ax c]` with the arm `g` inlined -/
@@ -145,6 +147,8 @@ def nommOf (st : Store) (tab : Tr Row) : Cert → Nomm
   | .n8 p q => .n7 (.cons (nommOf st tab p) (.n0 1)) (nommOf st tab q)
   | .n9d q _ j key => .n7 (nommOf st tab q)
       (.n2 (.n0 1) (.n1 (bellAt st tab j).fol) (some (bellAt st tab j, key.map st.val)))
+  | .n9u q ax j key => .n7 (nommOf st tab q)
+      (.n2 (.n0 1) (.n0 ax) (some (bellAt st tab j, key.map st.val)))
   | .n9i q ax => .n7 (nommOf st tab q) (.n2 (.n0 1) (.n0 ax) none)
   | .n9inl q _ _ body => .n7 (nommOf st tab q) (.n7 (.n0 1) (nommOf st tab body))
   | .n10 ax p q => .n10 ax (nommOf st tab p) (nommOf st tab q)
@@ -204,6 +208,9 @@ def chk (st : Store) (tab : Tr Row) (n : Nat) : Cert → K → Ref → Option K
   | .n8 p q, k, f => (st.arg2 8 f).bind fun bc => (chk st tab n p k bc.1).bind fun S =>
       chk st tab n q (K.mkCell S k) bc.2
   | .n9d q ax j _, k, f => (st.arg2 9 f).bind fun ac => gd (ac.1.beq (.a ax))
+      ((tab.get j).bind fun row => (axisPath ax).bind fun p => (chk st tab n q k ac.2).bind fun S =>
+        (K.slotD st p S).bind fun G => gd (G.isRef st (.r row.f) && S.le st row.k) (some .any))
+  | .n9u q ax j _, k, f => (st.arg2 9 f).bind fun ac => gd (ac.1.beq (.a ax))
       ((tab.get j).bind fun row => (axisPath ax).bind fun p => (chk st tab n q k ac.2).bind fun S =>
         (K.slotD st p S).bind fun G => gd (G.isRef st (.r row.f) && S.le st row.k) (some .any))
   | .n9i q ax, k, f => (st.arg2 9 f).bind fun ac => gd (ac.1.beq (.a ax))
@@ -473,6 +480,41 @@ theorem chk_sound (lib : Lib) {st : Store} (hS : st.OK) (tab : Tr Row) (n : Nat)
     refine Annot.n9 ((ihq _ _ _ ha).1 P hP) (Annot.direct Annot.n0 (Annot.fold ?_) hnb ?_ ?_)
     · intro s gul hs
       exact mink_mk_n0 (harm s (hI s hs))
+    · intro s gul y hs hm
+      have e := mink_inv_n0 hm
+      simp at e
+      subst e
+      exact (fits_iff (hgood j row hrow)).mpr (le_sound hS _ _ _ hg.2 (hI s hs))
+    · intro s gul g hs hm
+      have e := mink_inv_n0 hm
+      rw [harm s (hI s hs)] at e
+      cases e; rfl
+  | n9u q ax j key ihq =>
+    intro k f r h
+    simp only [chk] at h
+    obtain ⟨⟨a, c⟩, hc, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hax, h⟩ := gd_some h
+    obtain ⟨row, hrow, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨p, hp, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨S, ha, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨G, hG, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hg, h⟩ := gd_some h
+    cases h
+    simp only [Bool.and_eq_true] at hg
+    have := Ref.beq_eq hax
+    subst this
+    rw [Store.arg2_sound hS hc]
+    obtain ⟨nb, hnb⟩ := hcode j row hrow
+    refine ⟨fun P hP => ?_, fun _ _ _ _ _ => trivial⟩
+    simp only [nommOf, bellAt_eq hrow]
+    have hI : ∀ s, Img lib P (st.val c) s → den st S s := by
+      rintro s ⟨x, gul, hx, hm⟩
+      exact (ihq _ _ _ ha).2 x gul s (hP x hx) hm
+    have harm : ∀ s, den st S s → slot? ax s = some (st.env row.f) := by
+      intro s hs
+      obtain ⟨y, hy, hGy⟩ := slotD_slot hS hp hG hs
+      rw [hy, isRef_sound hS _ _ _ hg.1 hGy]; rfl
+    refine Annot.n9 ((ihq _ _ _ ha).1 P hP) (Annot.direct Annot.n0 Annot.n0 hnb ?_ ?_)
     · intro s gul y hs hm
       have e := mink_inv_n0 hm
       simp at e

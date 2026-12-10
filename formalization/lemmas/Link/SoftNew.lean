@@ -26,6 +26,16 @@ def libL : Lib := ⟨fun _ _ => none, fun _ => none, fun _ _ => none, fun _ => A
 
 theorem den_lit {st : Store} {i : Nat} {y : Noun} (h : y = st.env i) : den st (K.lit i) y := h
 
+/-- "This closed noun is a noun of this knowledge", whatever the shape of the knowledge: an unknown part
+is `trivial`, a literal and an atom are one kernel evaluation, a cell is split. -/
+syntax "den_fit" : tactic
+macro_rules
+  | `(tactic| den_fit) => `(tactic| first
+      | exact trivial
+      | exact den_lit (by kernel_rfl)
+      | exact rfl
+      | (refine ⟨_, _, rfl, ?_, ?_⟩ <;> den_fit))
+
 /-! ## The nouns of the model -/
 
 /-- The noun of `aux` of a `+$soft-call`: `~`, or `[epil body]`. -/
@@ -83,7 +93,7 @@ theorem soft_new_l2 {ctx : Noun} (hc : slot? 262143 ctx = some layer2) (hctx : d
       (C snFol (C (C (A o) (C KIN (C B (C RIN (C NED (C SUR (C (A pro) (C (A out)
         (C (auxNoun aux) (keyNoun key))))))))))
         (C comp.door (C (genNoun gs.g ⟨c, softMapNoun gs.soft, sofs⟩) ctx)))) :=
-    ⟨_, _, rfl, rfl, _, _, rfl, trivial, _, _, rfl, den_lit (by kernel_rfl), _, _, rfl, trivial, hctx⟩
+    ⟨_, _, rfl, rfl, _, _, rfl, trivial, _, _, rfl, by den_fit, _, _, rfl, trivial, hctx⟩
   refine nock_of_minkR (lib := libL) (t := []) ?_
   rw [«s6/comp/$/soft-new/$».run libL (A 0) [] hfit]
   have hput' := minkR_of_nock libL (A 0) [] hput

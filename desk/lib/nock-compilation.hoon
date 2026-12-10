@@ -2525,7 +2525,9 @@
       :_  gen
       :-  [%0 p.fol]
       :_  |
-      ?:  =(0 p.fol)  dunno
+      ::  a crash returns nothing: %void, which a join drops (+double-int)
+      ::
+      ?:  =(0 p.fol)  [%void ~]
       ?:  =(1 p.fol)  sub
       :-  (pull:so sock.sub p.fol)
       (slot:pi src.sub p.fol)

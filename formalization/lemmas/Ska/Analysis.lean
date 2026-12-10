@@ -391,7 +391,7 @@ def folStep (env : Env R) (res : ResGo M R) (go : FolGoS M R) (fol : Noun) (sub 
     some (⟨Nomm.cons l.1.nomm r.1.nomm, pr.1, pr.2⟩, r.2)
   | Shape.op0 p =>
     let pr : Option Anno :=
-      if p = 0 then some Anno.dunno
+      if p = 0 then some ⟨Sock.void, A 0⟩
       else if p = 1 then some sub
       else (So.pull sub.sock p).map fun s => ⟨s, Pi.slot sub.src p⟩
     pr.map fun pr => (⟨Nomm.n0 p, pr, false⟩, gen)

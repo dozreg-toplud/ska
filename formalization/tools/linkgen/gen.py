@@ -114,6 +114,8 @@ class Gen:
             r = c[2]
             self.cnt[r[0]] += 1
             if r[0] == 'cdirect':
+                if r[1] == ('n0',) and r[2] == ('n0',):
+                    return ('Cert.n9u', q, str(ax), self.row(r[3]), self.key(r[4]))
                 if r[1] != ('n0',) or r[2][0] != 'fold':
                     raise ValueError(('cdirect', r[1], r[2][0]))
                 return ('Cert.n9d', q, str(ax), self.row(r[3]), self.key(r[4]))
@@ -228,6 +230,8 @@ class Gen:
         if h == 'Cert.n9d':
             return ('Nomm.n7', N(t[1]), ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n1', '(bellAt st tab %s).fol' % t[3]),
                                          info(t[3], t[4])))
+        if h == 'Cert.n9u':
+            return ('Nomm.n7', N(t[1]), ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n0', t[2]), info(t[3], t[4])))
         if h == 'Cert.n9i':
             return ('Nomm.n7', N(t[1]), ('Nomm.n2', '(Nomm.n0 1)', ('Nomm.n0', t[2]), 'none'))
         if h == 'Cert.n9inl':
