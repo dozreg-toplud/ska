@@ -50,11 +50,13 @@ theorem sixMid_get (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
   rfl
 
 theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
-    (h1 : j1.there < s.g.bo) : StOK (sixMid s j0 j1 region) := by
+    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = []) : StOK (sixMid s j0 j1 region) := by
   have a := StOK_emit h ⟨[], [], Termin.hop j0⟩ (by simp [finTargets]; exact h0) (by simp [Opt.blockDefs])
+    (by simp [Opt.finRegs, Opt.jmpRegs, a0])
   have b := StOK_emit a ⟨[], [], Termin.hop j1⟩
     (by simp [finTargets]; show j1.there < s.g.bo + 1; omega) (by simp [Opt.blockDefs])
-  exact ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond⟩
+    (by simp [Opt.finRegs, Opt.jmpRegs, a1])
+  exact ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses⟩
 
 /-! ## The steps of the model -/
 
@@ -253,7 +255,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       if o = s2.g.bo + 1 then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex1.th⟩)
       else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
       else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ region
-  have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok P0.ok _ _ region ht0 (by omega)
+  have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok P0.ok _ _ region ht0 (by omega) ha0 ha1
   have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) :=
     ⟨rfl, rfl,
       ⟨_, by show HoonMap.get (unpM s5.g) s2.g.bo = _; rw [U5, if_neg (by omega), if_pos rfl], rfl⟩,
@@ -305,6 +307,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
   have hok7 : StOK s7 := by
     rw [hs7]
     exact StOK_emit PC.ok _ (by simp [finTargets]; exact htC') (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, PC.th_args])
   -- the open code below the old counters
   have up57 : ∀ o, o < s2.g.bo + 2 → HoonMap.get (unpM s7.g) o = HoonMap.get (unpM s5.g) o := fun o ho => by
     rw [U7, if_neg (by omega), PC.frame o (by omega)]

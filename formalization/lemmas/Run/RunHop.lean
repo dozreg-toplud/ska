@@ -37,6 +37,7 @@ structure StOK (s : GenSf TM) : Prop where
   acyc : ∃ rank : Nat → Nat, ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o
   defs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re
   cond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
+  uses : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re
 
 /-- The state after `+emit` of the block `b` (in a state that emits code). -/
 def emitS (s : GenSf TM) (b : Blob) : GenSf TM :=
@@ -83,9 +84,17 @@ theorem le_sum_map (f : Nat → Nat) : ∀ (l : List Nat) (t : Nat), t ∈ l →
 
 /-- `StOK` after `+emit` of a block whose jumps go below `bo-gen` and whose registers are below `re-gen`. -/
 theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
-    (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re) : StOK (emitS s b) := by
+    (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOK (emitS s b) := by
   obtain ⟨rank, hrank⟩ := h.acyc
-  refine ⟨h.nodrop, ?_, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?_⟩, ?_, h.cond⟩
+  refine ⟨h.nodrop, ?_, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?_⟩, ?_, h.cond, ?_⟩
+  rotate_right
+  · intro o b' hg
+    simp only [emitS, HoonMap.get_put] at hg
+    split at hg
+    · simp only [Option.some.injEq] at hg
+      rw [← hg]; exact hu
+    · exact h.uses o b' hg
   · intro o b' hg
     simp only [emitS, HoonMap.get_put] at hg
     show o < s.g.bo + 1 ∧ ∀ t ∈ finTargets b'.fin, t < s.g.bo + 1

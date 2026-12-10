@@ -36,7 +36,8 @@ theorem re_eq (s : GenSf TM) : liftS re s = some (s.g.re, reS s) := rfl
 
 theorem StOK_re {s : GenSf TM} (h : StOK s) : StOK (reS s) :=
   ⟨h.nodrop, h.lab, h.acyc, fun o b hb x hx => Nat.lt_succ_of_lt (h.defs o b hb x hx),
-    fun k e hk => ⟨Nat.lt_succ_of_lt (h.cond k e hk).1, Nat.lt_succ_of_lt (h.cond k e hk).2⟩⟩
+    fun k e hk => ⟨Nat.lt_succ_of_lt (h.cond k e hk).1, Nat.lt_succ_of_lt (h.cond k e hk).2⟩,
+    fun o b hb x hx => Nat.lt_succ_of_lt (h.uses o b hb x hx)⟩
 
 /-! ## A request that can be honoured -/
 
@@ -170,7 +171,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     have hb : HoonMap.get (unpM (emitS (reS sa) ⟨[], [Pole.imm k sa.g.re], Termin.don sa.g.re⟩).g) sa.g.bo =
         some ⟨[], [Pole.imm k (unproxy sa.g.cond sa.g.re)], Termin.don (unproxy sa.g.cond sa.g.re)⟩ := by
       rw [get_unpM_emitS]; exact if_pos rfl
-    refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS]),
+    refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
+        (by simp [Opt.poleRegs, Opt.finRegs, reS]),
       Nat.le_succ _, Nat.le_succ _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_⟩, ?_⟩
     · intro o ho
       rw [get_unpM_emitS]
@@ -264,7 +266,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom Option.none⟩).g) sa.g.bo =
             some ⟨[], [], Termin.bom Option.none⟩ := by
           rw [get_unpM_emitS]; exact if_pos rfl
-        refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]),
+        refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
           Nat.le_succ _, Nat.le_refl _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_⟩, ?_⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
