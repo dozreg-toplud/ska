@@ -385,7 +385,7 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
     obtain ⟨pr, hpr, rfl, rfl⟩ := h
     refine ⟨?_, pr, hpr, rfl, rfl⟩
     split at hpr
-    · cases hpr; exact wf_dunno
+    · cases hpr; exact wf_void
     · split at hpr
       · cases hpr; exact hsub
       · simp only [Option.map_eq_some_iff] at hpr

@@ -116,7 +116,7 @@ theorem rprod_op0 {p : Nat} (hs : shape fol = Shape.op0 p)
   intro X' z gul y hz hm
   have hy := minkF_inv_n0 hm
   split at hpr
-  · cases hpr; exact ⟨hz.req, provO_iff.mp (provO_dunno X' _), statOK_dunno _ _⟩
+  · rename_i h0; subst h0; cases (slot?_zero z).symm.trans hy
   · split at hpr
     · rename_i h1; subst h1; cases hpr
       simp only [slot?_one, Option.some.injEq] at hy

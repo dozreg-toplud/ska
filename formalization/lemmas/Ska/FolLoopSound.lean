@@ -128,7 +128,7 @@ theorem good_op0 {p : Nat} (hs : shape fol = Shape.op0 p)
   · intro x gul y hx hm
     have hy := mink_inv_n0 hm
     split at hpr
-    · cases hpr; exact fits_dunno _
+    · rename_i h0; subst h0; cases (slot?_zero x).symm.trans hy
     · split at hpr
       · rename_i h1; subst h1; cases hpr
         simp only [slot?_one, Option.some.injEq] at hy
