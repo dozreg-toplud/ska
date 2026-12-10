@@ -153,7 +153,7 @@ not exercised); the views' environment gives `none` at 458 (the `pure` of a bell
 
 /-! ## `call` (track X11): the three forms of `%2` at a non-empty soft map, scry, kept hints -/
 #guard allOk ShapeCallData.recs ShapeCallData.codes
-#guard pins ShapeCallData.recs ShapeCallData.codes = [607, 402, 239, 112, 0, 27]
+#guard pins ShapeCallData.recs ShapeCallData.codes = [598, 396, 236, 112, 0, 27]  -- track RN1 (2026-12-10): 607, 402, 239 before the keyed and crash fixes
 
 /-! ## `regsmall` (track X7): hoon.hoon's gates `dec` .. `sum`, the made cores `u1` .. `u6` -/
 #guard allOk ShapeRegSmallData.recs ShapeRegSmallData.codes

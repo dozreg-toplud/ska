@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# usage: python3 tools/run/split.py CLOSURE.tsv OLDREV [--also MODULE:NAME].. [--drop-open MODULE:NAMESPACE].. [--subst MODULE::OLD::NEW].. [--apply] [--copy OUTDIR PREFIX SKIP.tsv]   (from formalization/: moves the declarations of CLOSURE.tsv out of their files into lemmas/Run/Model/, the old file importing the new one; without --apply it only reports; --copy writes COPIES of the declarations that SKIP.tsv does not hold into OUTDIR as modules PREFIX.*, and edits no file of the tree)
+# usage: python3 tools/run/split.py CLOSURE.tsv OLDREV [--also MODULE:NAME].. [--drop-open MODULE:NAMESPACE].. [--subst MODULE::OLD::NEW].. [--opts-file FILE] [--apply] [--copy OUTDIR PREFIX SKIP.tsv [--whole REGEX]..]   (from formalization/: moves the declarations of CLOSURE.tsv out of their files into lemmas/Run/Model/, the old file importing the new one; without --apply it only reports; --copy writes COPIES of the declarations that SKIP.tsv does not hold into OUTDIR as modules PREFIX.*, and edits no file of the tree)
 """CLOSURE.tsv is the output of tools/run/closure_tail.lean, made on a built tree at the git revision OLDREV:
 name, kind, module, first line, last line of every constant that the root file depends on.  For a file that
 changed since OLDREV the lines are carried over to the present text by a line diff.
@@ -217,6 +217,9 @@ def squeeze(lines):
 
 def main():
     args = sys.argv[1:]
+    while '--opts-file' in args:             # more options, one token a line
+        i = args.index('--opts-file')
+        args[i:i + 2] = [s for s in open(args[i + 1], encoding='utf-8').read().split('\n') if s]
     apply = '--apply' in args
     if apply:
         args.remove('--apply')
@@ -236,6 +239,11 @@ def main():
         i = args.index('--subst')
         m_, o_, n_ = args[i + 1].split('::')
         subst[m_].append((o_, n_))
+        del args[i:i + 2]
+    whole = []                               # (copy mode) modules whose present text is copied whole: regenerated data
+    while '--whole' in args:
+        i = args.index('--whole')
+        whole.append(args[i + 1])
         del args[i:i + 2]
     also = []
     while '--also' in args:
@@ -280,6 +288,9 @@ def main():
         if old is None or old == new:
             ranges[m] = set(mods[m])
             continue
+        if any(re.search(w, m) for w in whole):
+            ranges[m] = {(0, 0)}
+            continue
         lm = line_map(old, new)
         rs = set()
         for a, b in mods[m]:
@@ -323,7 +334,12 @@ def main():
     for m in sorted(allmods):
         if not ranges[m] and not orphan[m]:
             continue
-        moved, body = plan_module(m, ranges[m], text[m])
+        if any(re.search(w, m) for w in whole):
+            L0 = text[m].split('\n')
+            last0 = max([i for i, s in enumerate(L0) if IMPORT.match(s)], default=-1)
+            moved, body = set(range(last0 + 2, len(L0) + 1)), L0[last0 + 1:]
+        else:
+            moved, body = plan_module(m, ranges[m], text[m])
         if drop[m]:
             body2 = []
             for ln in body:
@@ -336,13 +352,27 @@ def main():
                     ln = 'open ' + ' '.join(toks)
                 body2.append(ln)
             body = body2
+        if copy:
+            # `open NS (a b ..)`: only the names that the closure holds
+            body2 = []
+            for ln in body:
+                g = re.match(r'^open (\S+) \(([^)]*)\)\s*$', ln)
+                if g:
+                    ns = g.group(1)
+                    keep = [x for x in g.group(2).split() if any(n == ns + '.' + x or n.endswith('.' + ns + '.' + x) for n in byname)]
+                    if not keep:
+                        continue
+                    ln = f"open {ns} ({' '.join(keep)})"
+                body2.append(ln)
+            body = body2
         is_mod = text[m].lstrip().startswith('module')
         t = trans(m)
         prefix = copy[1] if copy else MODEL
         deps = sorted(model_name(x, prefix) for x in t if x in allmods and (ranges.get(x) or not copy))
         if copy:
             # a copy stands on the Model file of its own module and of every module below it
-            deps = sorted(set(deps) | {model_name(x) for x in (t | {m}) if os.path.exists(path(model_name(x)))})
+            deps = sorted(set(deps) | {x for x in t if x.startswith(MODEL + '.')} |
+                          ({model_name(m)} if os.path.exists(path(model_name(m))) else set()))
         core_deps = sorted(x for x in t if x in cores)
         other = [x for x in imps[m] if not os.path.exists(path(x))]
         imp = 'public import' if is_mod else 'import'
