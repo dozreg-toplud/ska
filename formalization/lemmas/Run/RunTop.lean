@@ -5,8 +5,8 @@ import lemmas.Run.RunSix
 `six_flat_lawRUN`, `six_flat_lawRUN_H`: the instance of `lawRUN` (`lemmas/Run/LawRun.lean`) at `[%6 p q r]` that
 `run_six_flat` and `run_six_flat_H` give, with its premises and its conclusion in the words of `lawRUN`.  The
 premises that `lawRUN` does not have are listed in the statement: the three hypotheses of the induction, a goal
-without a need, `StOK` of the state, `GoalOK` of the goal, the size test of line 4280 false, no soft call open at
-the end.
+without a need, `StOK` of the state, `GoalOK` of the goal, riders apart from each other (`RidersApart`), the size
+test of line 4280 false, no soft call open at the end.
 
 `needsOK_of_ok`, `wOld_of_old`: the shared premise `w.ok` of `lawRUN` gives `NeedsOK` and `WOld` of `RunEq`.
 -/
@@ -54,19 +54,20 @@ theorem six_flat_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal)
     (hsmall : ¬ SixBig env snd sup p q r goal region s0) (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat)
-    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hO : OracleOK w.O code env.need)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs)
+    (hO : OracleOK w.O code env.need)
     (hF : Fits code (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  rcases run_six_flat env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok with hb | ⟨_, E⟩
+  rcases run_six_flat env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok hg with hb | ⟨_, E⟩
   · exact absurd hb hsmall
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn
   rw [if_pos hsf]
-  exact E hsf w subj rs fuel (wOld_of_old hw.2) (needsOK_of_ok hw.1) hg hO hF hrd hs
+  exact E hsf w subj rs fuel (wOld_of_old hw.2) (needsOK_of_ok hw.1) hA hO hF hrd hs
 
 /-- **`lawRUN` at `[%6 p q r]`, `mono` `&`**, under the same premises. -/
 theorem six_flat_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -76,18 +77,19 @@ theorem six_flat_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal)
     (hsmall : ¬ SixBigH env snd sup p q r goal region s0) (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat)
-    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hO : OracleOK w.O code env.need)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs)
+    (hO : OracleOK w.O code env.need)
     (hF : Fits code (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel, runH] using h
-  rcases run_six_flat_H env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok with hb | ⟨_, E⟩
+  rcases run_six_flat_H env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok hg with hb | ⟨_, E⟩
   · exact absurd hb hsmall
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn
   rw [if_pos hsf]
-  exact E hsf w subj rs fuel (wOld_of_old hw.2) (needsOK_of_ok hw.1) hg hO hF hrd hs
+  exact E hsf w subj rs fuel (wOld_of_old hw.2) (needsOK_of_ok hw.1) hA hO hF hrd hs
 
 end Formalization.SkaModel.RunSpec

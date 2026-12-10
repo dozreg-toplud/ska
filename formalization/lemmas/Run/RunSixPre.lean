@@ -23,34 +23,39 @@ variable {σ : Type}
 
 /-- **A hop block in front of a need.**  The state `s'` has at `o` an empty hop to the block `t` of `s`; the
 requests at `o` are requests that do nothing, the sure part of the need `laz`, and the sure parts of the riders;
-the requests at `t` are the entries of `laz` there.  Then the run from `o` is the run of `s` from `t` under the
-requests of `laz` at `t` and of the riders at `t`, as (RUN) writes them (with requests `MID` between that do
-nothing at `t`), the other frames holding `F`. -/
+the requests at `t` are the entries of `laz` there, requests `M`, the entries of the riders there, and those of
+the other frames `F`.  Then the run from `o` is the run of `s` from `t` under the requests of `laz` at `t` and of
+the riders at `t`, as (RUN) writes them (with requests `MID` between that do at `t` what `M` does), the other
+frames holding `F`.  The riders are apart from each other, and their sure parts from the entries of `laz` and
+from `M`. -/
 theorem Run_hop_need {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
     (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (o t : Nat) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
     (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
     (w : World σ) (F : List Req) (subj : Noun) (laz : Lazy LS) (rs : List (Lazy LS × Noun))
-    (rq' MID pre : List Req) (q : Req)
+    (rq' MID pre M : List Req) (q : Req)
     (hi : (rq' ++ w.frames).filter (·.o == o) = pre ++ (q :: ridersS o rs))
     (hpre : ∀ x ∈ pre, ∀ m, fillReq m x = some m)
     (hq : ∀ m, fillReq m q = fillReq m ⟨t, laz.sure, subj⟩)
-    (hii : (rq' ++ w.frames).filter (·.o == t) = (entries subj laz).filter (·.o == t))
-    (hmid : ∀ x ∈ MID.filter (·.o == t), ∀ m, fillReq m x = some m)
-    (hre : ∀ x ∈ ridersE rs, x.o ≠ t) (hFt : ∀ x ∈ F, x.o ≠ t)
-    (hap : ∀ r ∈ rs, ∀ e ∈ entries subj laz, ∀ x ∈ flattenNeed r.1.sure.ned, x ∉ flattenNeed e.sur.ned)
+    (hii : (rq' ++ w.frames).filter (·.o == t) = (entries subj laz).filter (·.o == t) ++
+      (M ++ ((ridersE rs).filter (·.o == t) ++ F.filter (·.o == t))))
+    (hM : ∀ m, fills m (MID.filter (·.o == t)) = fills m M)
+    (hpw : RidersApart rs)
+    (hap : ∀ r ∈ rs, ∀ e ∈ (entries subj laz).filter (·.o == t) ++ M, ∀ x ∈ flattenNeed r.1.sure.ned,
+      x ∉ flattenNeed e.sur.ned)
     (hiii : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
       fills m (((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == x))) :
     Run w s' ⟨[], o⟩ rq' = Run { w with frames := F } s ⟨[], t⟩ (about subj t laz ++ (MID ++ riders t rs)) := by
   refine Run_hop hsf hsf' hok hfr o t b ho hb hpar { w with frames := F } w rfl rfl rfl _ rq' ?_ hiii
   have e : ((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == t) =
-      ⟨t, laz.sure, subj⟩ :: ((entries subj laz).filter (·.o == t) ++ (MID.filter (·.o == t) ++ ridersS t rs)) := by
-    simp [List.filter_append, List.filter_cons, about_eq, riders_at_self t rs hre, filter_o_nil hFt]
+      ⟨t, laz.sure, subj⟩ :: ((entries subj laz).filter (·.o == t) ++ (MID.filter (·.o == t) ++
+        ((riders t rs).filter (·.o == t) ++ F.filter (·.o == t)))) := by
+    simp [List.filter_append, List.filter_cons, about_eq]
   show fills w.store ((rq' ++ w.frames).filter (·.o == o) ++ (rq' ++ w.frames).filter (·.o == t)) =
     fills w.store (((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == t))
   rw [hi, hii, e, List.append_assoc, List.cons_append]
-  exact fills_shift w.store pre (MID.filter (·.o == t)) ((entries subj laz).filter (·.o == t)) q
-    ⟨t, laz.sure, subj⟩ o t rs hpre hmid hq (fun r hr e he => hap r hr e (List.mem_filter.1 he).1)
+  exact fills_shift2 w.store pre (MID.filter (·.o == t)) M ((entries subj laz).filter (·.o == t))
+    (F.filter (·.o == t)) q ⟨t, laz.sure, subj⟩ o t rs hpre hM hq hpw hap
 
 /-! ## Steps of the model -/
 
@@ -89,6 +94,29 @@ theorem unpM_lt {s : GenSf TM} (h : StOK s) {o : Nat} (ho : (HoonMap.get (unpM s
   cases hg : HoonMap.get s.g.blocks o with
   | none => rw [hg] at ho; cases ho
   | some b => exact (h.lab o b hg).1
+
+/-- A target of a `%pick` goal is an old block. -/
+theorem GoalOK.pickT_lt {s : GenSf TM} {goal : CGoalL LS} (hok : StOK s) (hG : GoalOK s goal) {t : Nat}
+    (h : PickT goal t) : t < s.g.bo := by
+  cases goal with
+  | pick z o =>
+    obtain ⟨_, _, ⟨bz, hbz, _⟩, ⟨bo, hbo, _⟩⟩ := hG
+    rcases h with h | h
+    · rw [h]; exact unpM_lt hok (by rw [hbz]; rfl)
+    · rw [h]; exact unpM_lt hok (by rw [hbo]; rfl)
+  | done => cases h
+  | next laz th => cases h
+
+/-- A goal that is in a state is in a later state with the same old open code. -/
+theorem GoalOK.frame {sa sb : GenSf TM} {goal : CGoalL LS} (hok : StOK sa) (hG : GoalOK sa goal)
+    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o) : GoalOK sb goal := by
+  cases goal with
+  | pick z o =>
+    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩ := hG
+    exact ⟨hza, hoa, ⟨bz, by rw [hfr _ (unpM_lt hok (by rw [hbz]; rfl))]; exact hbz, hpz⟩,
+      ⟨bo, by rw [hfr _ (unpM_lt hok (by rw [hbo]; rfl))]; exact hbo, hpo⟩⟩
+  | done => trivial
+  | next laz th => trivial
 
 theorem jmp_eta (j : Jmp) (h : j.args = []) : j = ⟨[], j.there⟩ := by
   cases j; simp only at h; subst h; rfl

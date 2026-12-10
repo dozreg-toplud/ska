@@ -52,8 +52,13 @@ def GoalOK (s : GenSf TM) : CGoalL LS → Prop
       (∃ b, HoonMap.get (unpM s.g) o.there = some b ∧ b.par = [])
   | _ => True
 
+/-- `t` is a target of the goal `%pick`. -/
+def PickT : CGoalL LS → Nat → Prop
+  | CGoalL.pick z o, t => t = z.there ∨ t = o.there
+  | _, _ => False
+
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
-structure Post (sa sb : GenSf TM) (nex : NextL LS) : Prop where
+structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
   ok : StOK sb
   bo_le : sa.g.bo ≤ sb.g.bo
@@ -62,9 +67,10 @@ structure Post (sa sb : GenSf TM) (nex : NextL LS) : Prop where
   frame : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o
   /-- no soft call is closed -/
   soft : softFree sb = true → softFree sa = true
-  /-- `then.nex` is a new block without parameters, jumped to without arguments -/
+  /-- `then.nex` is a block without parameters, jumped to without arguments: a new block, or a target of the
+  goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 3933) -/
   th_args : nex.th.args = []
-  th_new : sa.g.bo ≤ nex.th.there
+  th_new : sa.g.bo ≤ nex.th.there ∨ PickT goal nex.th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
   /-- the entries of the need handed back are at new blocks, which exist -/
   ent : ∀ q ∈ entries (A 0) nex.laz, sa.g.bo ≤ q.o ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
@@ -77,7 +83,7 @@ targets are blocks, and the premises of `lawRUN`. -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS) (sa sb : GenSf TM)
     (nex : NextL LS) : Prop :=
   softFree sb = true → ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
-    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → GoalOK sa goal →
+    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
     OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
@@ -86,8 +92,8 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
 def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
-    run goal region sa = some (nex, sb) → Flat goal → StOK sa →
-    Post sa sb nex ∧ RunEq env code nm goal sa sb nex
+    run goal region sa = some (nex, sb) → Flat goal → StOK sa → GoalOK sa goal →
+    Post sa sb goal nex ∧ RunEq env code nm goal sa sb nex
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`). -/

@@ -286,4 +286,58 @@ theorem fills_shift (m : Regs) (pre mid E : List Req) (q q' : Req) (o t : Nat) (
   rw [fills_noop mid _ m2 hmid]
   exact fills_ridersS o t rs m2
 
+/-! ## 5. Riders with entries at the block -/
+
+/-- The riders are apart: no register of one is a register of another (they are needs of one compile). -/
+def RidersApart (rs : List (Lazy LS × Noun)) : Prop :=
+  rs.Pairwise fun a b => ∀ x ∈ lazyRegs a.1, x ∉ lazyRegs b.1
+
+/-- At a block `t`, the sure parts of all the riders and then their entries at `t` do what (RUN) writes: each
+rider's sure part and then its entries at `t`, rider by rider. -/
+theorem fills_riders_at : ∀ (t : Nat) (rs : List (Lazy LS × Noun)) (m : Regs), RidersApart rs →
+    fills m (ridersS t rs ++ (ridersE rs).filter (·.o == t)) = fills m ((riders t rs).filter (·.o == t))
+  | _, [], _, _ => rfl
+  | t, (l, v) :: rs, m, h => by
+    obtain ⟨hh, ht⟩ := List.pairwise_cons.1 h
+    have hE : (ridersE ((l, v) :: rs)).filter (·.o == t) =
+        (entries v l).filter (·.o == t) ++ (ridersE rs).filter (·.o == t) := by
+      simp [ridersE, List.filter_append]
+    have hR : (riders t ((l, v) :: rs)).filter (·.o == t) =
+        ⟨t, l.sure, v⟩ :: ((entries v l).filter (·.o == t) ++ (riders t rs).filter (·.o == t)) := by
+      rw [riders_cons, about_eq]; simp [List.filter_cons, List.filter_append]
+    have hS : ridersS t ((l, v) :: rs) = ⟨t, l.sure, v⟩ :: ridersS t rs := rfl
+    rw [hE, hR, hS, List.cons_append, fills_cons, fills_cons]
+    congr 1; funext m1
+    rw [← List.append_assoc, fills_append, fills_swap (ridersS t rs) _ m1 (fun q hq e he x hx hx' => by
+      simp only [ridersS, List.mem_map] at hq
+      obtain ⟨r, hr, rfl⟩ := hq
+      obtain ⟨e', he', _, hs⟩ := entries_o (List.mem_filter.1 he).1
+      exact hh r hr x (mem_lazyRegs.2 (Or.inr ⟨e', he', by rw [hs]; exact hx'⟩)) (mem_lazyRegs.2 (Or.inl hx))),
+      ← fills_append, List.append_assoc, fills_append, fills_append m1 ((entries v l).filter (·.o == t))]
+    congr 1; funext m2
+    exact fills_riders_at t rs m2 ht
+
+/-- **The shift, with entries of the riders at the block.**  As `fills_shift`, where the block also has requests
+`M` apart from the riders (on the other side `mid`, which does the same), the entries of the riders there, and a
+common tail `T`. -/
+theorem fills_shift2 (m : Regs) (pre mid M E T : List Req) (q q' : Req) (o t : Nat) (rs : List (Lazy LS × Noun))
+    (hpre : ∀ x ∈ pre, ∀ m, fillReq m x = some m) (hM : ∀ m, fills m mid = fills m M)
+    (hq : ∀ m, fillReq m q = fillReq m q') (hpw : RidersApart rs)
+    (hap : ∀ r ∈ rs, ∀ e ∈ E ++ M, ∀ x ∈ flattenNeed r.1.sure.ned, x ∉ flattenNeed e.sur.ned) :
+    fills m (pre ++ (q :: (ridersS o rs ++ (E ++ (M ++ ((ridersE rs).filter (·.o == t) ++ T)))))) =
+      fills m (q' :: (E ++ (mid ++ ((riders t rs).filter (·.o == t) ++ T)))) := by
+  rw [fills_noop pre _ m hpre, fills_cons, fills_cons, hq]
+  congr 1; funext m1
+  rw [← List.append_assoc E M, ← List.append_assoc (ridersS o rs), fills_append,
+    fills_swap (ridersS o rs) (E ++ M) m1 (fun x hx e he => by
+      simp only [ridersS, List.mem_map] at hx
+      obtain ⟨r, hr, rfl⟩ := hx
+      exact hap r hr e he),
+    ← fills_append, List.append_assoc, List.append_assoc, fills_append, fills_append m1 E]
+  congr 1; funext m2
+  rw [fills_append, fills_append m2 mid, hM]
+  congr 1; funext m3
+  rw [← List.append_assoc, fills_append, fills_append m3 ((riders t rs).filter (·.o == t)),
+    ← fills_riders_at t rs m3 hpw, fills_append, fills_append m3 (ridersS t rs), fills_ridersS o t rs m3]
+
 end Formalization.SkaModel.RunSpec

@@ -126,14 +126,14 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
 
 /-! ## What the hypotheses give, in the form the proof reads -/
 
-theorem Post.ent_o {sa sb : GenSf TM} {nx : NextL LS} (P : Post sa sb nx) (v : Noun) (q : Req)
+theorem Post.ent_o {sa sb : GenSf TM} {g : CGoalL LS} {nx : NextL LS} (P : Post sa sb g nx) (v : Noun) (q : Req)
     (hq : q ∈ entries v nx.laz) : sa.g.bo ≤ q.o ∧ q.o < sb.g.bo := by
   obtain ⟨q', hq', ho, _⟩ := entries_o hq
   have := P.ent q' hq'
   rw [ho] at this
   exact ⟨this.1, unpM_lt P.ok this.2⟩
 
-theorem Post.ent_regs {sa sb : GenSf TM} {nx : NextL LS} (P : Post sa sb nx) (v : Noun) (q : Req)
+theorem Post.ent_regs {sa sb : GenSf TM} {g : CGoalL LS} {nx : NextL LS} (P : Post sa sb g nx) (v : Noun) (q : Req)
     (hq : q ∈ entries v nx.laz) (x : Nat) (hx : x ∈ flattenNeed q.sur.ned) : sa.g.re ≤ x ∧ x < sb.g.re := by
   obtain ⟨q', hq', _, hs⟩ := entries_o hq
   exact P.regs x (mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩))
@@ -188,6 +188,15 @@ theorem BranchFork.regs {e : ForkE LS} {yes nuh : Nat} {l0 l1 : Lazy LS} (B : Br
       · rw [h] at hx; exact Or.inr (mem_lazyRegs.2 (Or.inl hx))
       · exact Or.inr (mem_lazyRegs.2 (Or.inr ⟨q, h, hx⟩))
 
+/-- The registers of a request of the fork of the branches are those of the two needs. -/
+theorem BranchFork.req_regs {e : ForkE LS} {yes nuh : Nat} {l0 l1 : Lazy LS} (B : BranchFork e yes nuh l0 l1)
+    (v : Noun) (q : Req) (hq : q ∈ aboutForks v [e]) (x : Nat) (hx : x ∈ flattenNeed q.sur.ned) :
+    x ∈ lazyRegs l0 ∨ x ∈ lazyRegs l1 := by
+  have hq' : q ∈ entries v (Lazy.mk Sure.bunt [e] []) := by
+    simpa [entries, Lazy.fork, Lazy.bond, aboutBonds] using hq
+  obtain ⟨q', hq'', _, hs⟩ := entries_o hq'
+  exact B.regs x (mem_lazyRegs.2 (Or.inr ⟨q', hq'', by rw [hs]; exact hx⟩))
+
 theorem sure_mk (s : Sure LS) (f : List (ForkE LS)) (b : List (Nat × Lazy LS)) : (Lazy.mk s f b).sure = s := rfl
 
 /-- `Fits` of a `%6` gives `Fits` of its three parts: the annotation of the `%6` holds those of the parts, on
@@ -216,21 +225,22 @@ set_option maxHeartbeats 1600000 in
 theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
     (hq : RunLawG rq env code q) (hr : RunLawG rr env code r) (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (hflat : Flat goal)
-    (hok0 : StOK s0) {nex1 : NextL LS} {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {lazy : Lazy LS}
+    (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS} {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {lazy : Lazy LS}
     {nexCond : NextL LS} {s6 : GenSf TM}
     (st : SixSteps env.cod rp rq rr p goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM) (hcopy : liftS (copyL nexCond lazy) s6 = some (nex, s7)) :
-    Post s0 s7 nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex := by
+    Post s0 s7 goal nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex := by
   obtain ⟨h1, h0, ha0, ha1, hs5, hl, hc⟩ := st
-  obtain ⟨P1, E1⟩ := hr goal region s0 s1 nex1 h1 hflat hok0
-  obtain ⟨P0, E0⟩ := hq goal region s1 s2 nex0 h0 hflat P1.ok
+  obtain ⟨P1, E1⟩ := hr goal region s0 s1 nex1 h1 hflat hok0 hG
+  have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame
+  obtain ⟨P0, E0⟩ := hq goal region s1 s2 nex0 h0 hflat P1.ok hG1
   obtain ⟨e2, rfl, BF⟩ := pastFork_branch env.cod _ _ _ _ p lazy hl
   obtain ⟨bk0, hbk0, hpar0⟩ := P0.th_blk
   obtain ⟨bk1, hbk1, hpar1⟩ := P1.th_blk
   have ht0 : nex0.th.there < s2.g.bo := unpM_lt P0.ok (by rw [hbk0]; rfl)
   have ht1 : nex1.th.there < s1.g.bo := unpM_lt P1.ok (by rw [hbk1]; rfl)
-  have ht0' := P0.th_new
-  have ht1' := P1.th_new
+  have ht0' : s1.g.bo ≤ nex0.th.there ∨ nex0.th.there < s0.g.bo :=
+    P0.th_new.imp id (fun h => GoalOK.pickT_lt hok0 hG h)
   have hle01 := P1.bo_le
   have hle12 := P0.bo_le
   have hre01 := P1.re_le
@@ -244,9 +254,17 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
       else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ region
   have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok P0.ok _ _ region ht0 (by omega)
-  obtain ⟨PC, EC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial hok5
+  have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) :=
+    ⟨rfl, rfl,
+      ⟨_, by show HoonMap.get (unpM s5.g) s2.g.bo = _; rw [U5, if_neg (by omega), if_pos rfl], rfl⟩,
+      ⟨_, by show HoonMap.get (unpM s5.g) (s2.g.bo + 1) = _; rw [U5, if_pos rfl], rfl⟩⟩
+  obtain ⟨PC, EC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial hok5 hG5
   obtain ⟨bkC, hbkC, hparC⟩ := PC.th_blk
-  have htC : s2.g.bo + 2 ≤ nexCond.th.there := by have := PC.th_new; omega
+  have htC : s2.g.bo ≤ nexCond.th.there := by
+    rcases PC.th_new with h | h | h
+    · omega
+    · rw [h]; show s2.g.bo ≤ s2.g.bo; omega
+    · rw [h]; show s2.g.bo ≤ s2.g.bo + 1; omega
   have htC' : nexCond.th.there < s6.g.bo := unpM_lt PC.ok (by rw [hbkC]; rfl)
   have hle56 : s2.g.bo + 2 ≤ s6.g.bo := by have := PC.bo_le; omega
   have hre56 : s2.g.re ≤ s6.g.re := by have := PC.re_le; omega
@@ -310,7 +328,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
     have h5 := PC.soft h
     rw [hsf5e] at h5
     exact P1.soft (P0.soft h5)
-  · show s0.g.bo ≤ s6.g.bo
+  · left; show s0.g.bo ≤ s6.g.bo
     omega
   · exact ⟨_, by show HoonMap.get (unpM s7.g) s6.g.bo = _; rw [U7, if_pos rfl], rfl⟩
   · -- the entries of the need handed back
@@ -357,7 +375,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
         · have := P1.regs x h; omega
       · exact hC (mem_lazyRegs.2 (Or.inr ⟨y, by simp [entries, hy], hx⟩))
   · -- (RUN)
-    intro hsf7 σ w subj rs fuel hW hN hG hO hF hR hS
+    intro hsf7 σ w subj rs fuel hW hN hRA hO hF hR hS
     have hsf6 : softFree s6 = true := by rw [← hsf7e]; exact hsf7
     have hsf5 : softFree s5 = true := PC.soft hsf6
     have hsf2 : softFree s2 = true := by rw [← hsf5e]; exact hsf5
@@ -382,37 +400,52 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       have n2 : (riders s6.g.bo rs).filter (·.o == s6.g.bo) = ridersS s6.g.bo rs :=
         riders_at_self _ rs (fun x hx => by have := bR x hx; omega)
       have n3 : w.frames.filter (·.o == s6.g.bo) = [] := filter_o_nil (fun x hx => by have := bF x hx; omega)
-      have m1 : (aboutForks subj [e2]).filter (·.o == nexCond.th.there) = [] :=
-        filter_o_nil (fun x hx => by have := ebP _ _ hx; omega)
-      have m2 : (riders s6.g.bo rs).filter (·.o == nexCond.th.there) = [] := by
-        rw [riders_at_other _ _ rs (by omega)]
-        exact filter_o_nil (fun x hx => by have := bR x hx; omega)
-      have m3 : w.frames.filter (·.o == nexCond.th.there) = [] :=
-        filter_o_nil (fun x hx => by have := bF x hx; omega)
       have hne : ¬ s6.g.bo = nexCond.th.there := by omega
+      have r0 : (riders s6.g.bo rs).filter (·.o == nexCond.th.there) =
+          (ridersE rs).filter (·.o == nexCond.th.there) := riders_at_other _ _ rs (by omega)
+      have hiiA : ((about subj s6.g.bo (mk ⟨nexCond.laz.sure.ned, HoonSet.uni nexCond.laz.sure.lok HoonSet.empty⟩
+            (nexCond.laz.fork ++ [e2]) nexCond.laz.bond) ++ riders s6.g.bo rs) ++ w.frames).filter
+            (·.o == nexCond.th.there) =
+          (entries subj nexCond.laz).filter (·.o == nexCond.th.there) ++
+            ((aboutForks subj [e2]).filter (·.o == nexCond.th.there) ++
+              ((ridersE rs).filter (·.o == nexCond.th.there) ++ w.frames.filter (·.o == nexCond.th.there))) := by
+        by_cases hx5 : nexCond.th.there < s2.g.bo + 2
+        · have z1 : (aboutBonds subj nexCond.laz.bond).filter (·.o == nexCond.th.there) = [] :=
+            filter_o_nil (fun y hy => by have := ebCb _ _ hy; omega)
+          have z2 : (aboutForks subj nexCond.laz.fork).filter (·.o == nexCond.th.there) = [] :=
+            filter_o_nil (fun y hy => by have := ebCf _ _ hy; omega)
+          simp [List.filter_append, List.filter_cons, about_eq, hEN, hECd, sure_mk, r0, z1, z2, hne]
+        · have z3 : (aboutForks subj [e2]).filter (·.o == nexCond.th.there) = [] :=
+            filter_o_nil (fun y hy => by have := ebP _ _ hy; omega)
+          simp [List.filter_append, List.filter_cons, about_eq, hEN, hECd, sure_mk, r0, z3, hne]
       have := Run_hop_need hsf6 hsf7 PC.ok (fun o ho => by rw [U7, if_neg (Nat.ne_of_lt ho)]) s6.g.bo
         nexCond.th.there bkC (by rw [U7, if_pos rfl, renBlob_hop _ _ PC.th_args]) hbkC hparC w w.frames subj
         nexCond.laz rs
         (about subj s6.g.bo (mk ⟨nexCond.laz.sure.ned, HoonSet.uni nexCond.laz.sure.lok HoonSet.empty⟩
           (nexCond.laz.fork ++ [e2]) nexCond.laz.bond) ++ riders s6.g.bo rs)
         (about subj nexCond.th.there (mk Sure.bunt [e2] [])) []
+        ((aboutForks subj [e2]).filter (·.o == nexCond.th.there))
         ⟨s6.g.bo, ⟨nexCond.laz.sure.ned, HoonSet.uni nexCond.laz.sure.lok HoonSet.empty⟩, subj⟩
         (by simp [List.filter_append, List.filter_cons, about_eq, n1, n2, n3, sure_mk])
         (fun x hx => by cases hx)
         (fun m => by rw [uni_empty]; rfl)
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEN, hECd, m1, m2, m3, hne])
-        (fun x hx m => by
+        hiiA
+        (fun m => by
           have e : (about subj nexCond.th.there (mk Sure.bunt [e2] [])).filter (·.o == nexCond.th.there) =
-              [⟨nexCond.th.there, Sure.bunt, subj⟩] := by
-            simp [List.filter_cons, about_eq, hEL, m1, sure_mk]
-          rw [e, List.mem_singleton] at hx
-          rw [hx]; exact fillReq_bunt m _ _)
-        (fun x hx => by have := bR x hx; omega)
-        (fun x hx => by have := bF x hx; omega)
+              ⟨nexCond.th.there, Sure.bunt, subj⟩ ::
+                (aboutForks subj [e2]).filter (·.o == nexCond.th.there) := by
+            simp [List.filter_cons, about_eq, hEL, sure_mk]
+          rw [e, fills_cons, fillReq_bunt]; rfl)
+        hRA
         (fun r hr e he x hx hx' => by
           have a := rR r hr x hx
-          have b := PC.ent_regs subj e he x hx'
-          omega)
+          rw [List.mem_append] at he
+          rcases he with he | he
+          · have b := PC.ent_regs subj e (List.mem_filter.1 he).1 x hx'
+            omega
+          · rcases BF.req_regs subj e (List.mem_filter.1 he).1 x hx' with h | h
+            · have := P0.regs x h; omega
+            · have := P1.regs x h; omega)
         (fun x hx hxt m => by
           have r1 : (riders s6.g.bo rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
             riders_at_other _ _ rs (by omega)
@@ -446,18 +479,15 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       have k0 := BF.at_other subj nex0.th.there (by omega) (by omega)
       have k1 : (entries subj nex1.laz).filter (·.o == nex0.th.there) = [] :=
         filter_o_nil (fun x hx => by have := eb1 subj x hx; omega)
-      have k2 : (riders s2.g.bo rs).filter (·.o == nex0.th.there) = [] := by
-        rw [riders_at_other _ _ rs (by omega)]
-        exact filter_o_nil (fun x hx => by have := bR x hx; omega)
-      have k3 : w.frames.filter (·.o == nex0.th.there) = [] :=
-        filter_o_nil (fun x hx => by have := bF x hx; omega)
+      have r0 : (riders s2.g.bo rs).filter (·.o == nex0.th.there) =
+          (ridersE rs).filter (·.o == nex0.th.there) := riders_at_other _ _ rs (by omega)
       have hne : ¬ s2.g.bo = nex0.th.there := by omega
       have := Run_hop_need hsf2 hsf5 P0.ok
         (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) s2.g.bo nex0.th.there bk0
         (by rw [U5, if_neg (by omega), if_pos rfl, renBlob_hop _ _ ha0]) hbk0 hpar0 w
         (entries subj nex1.laz ++ w.frames) subj nex0.laz rs
         (about subj s2.g.bo (mk Sure.bunt [e2] []) ++ riders s2.g.bo rs) []
-        (⟨s2.g.bo, Sure.bunt, subj⟩ :: Z) ⟨s2.g.bo, nex0.laz.sure, subj⟩
+        (⟨s2.g.bo, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo, nex0.laz.sure, subj⟩
         (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
         (fun x hx m => by
           rw [List.mem_cons] at hx
@@ -465,17 +495,13 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
           · rw [hx]; exact fillReq_bunt m _ _
           · exact hZn x hx m)
         (fun m => rfl)
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, k2, k3, hne])
-        (fun x hx => by simp at hx)
-        (fun x hx => by have := bR x hx; omega)
-        (fun x hx => by
-          rw [List.mem_append] at hx
-          rcases hx with hx | hx
-          · have := eb1 subj x hx; omega
-          · have := bF x hx; omega)
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
+        (fun m => rfl)
+        hRA
         (fun r hr e he x hx hx' => by
+          rw [List.append_nil] at he
           have a := rR r hr x hx
-          have b := P0.ent_regs subj e he x hx'
+          have b := P0.ent_regs subj e (List.mem_filter.1 he).1 x hx'
           omega)
         (fun x hx hxt m => by
           have r1 : (riders s2.g.bo rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
@@ -507,17 +533,14 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       have k0 := BF.at_other subj nex1.th.there (by omega) (by omega)
       have k1 : (entries subj nex0.laz).filter (·.o == nex1.th.there) = [] :=
         filter_o_nil (fun x hx => by have := eb0 subj x hx; omega)
-      have k2 : (riders (s2.g.bo + 1) rs).filter (·.o == nex1.th.there) = [] := by
-        rw [riders_at_other _ _ rs (by omega)]
-        exact filter_o_nil (fun x hx => by have := bR x hx; omega)
-      have k3 : w.frames.filter (·.o == nex1.th.there) = [] :=
-        filter_o_nil (fun x hx => by have := bF x hx; omega)
+      have r0 : (riders (s2.g.bo + 1) rs).filter (·.o == nex1.th.there) =
+          (ridersE rs).filter (·.o == nex1.th.there) := riders_at_other _ _ rs (by omega)
       have hne : ¬ s2.g.bo + 1 = nex1.th.there := by omega
       have := Run_hop_need hsf1 hsf5 P1.ok
         (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega), P0.frame o ho]) (s2.g.bo + 1)
         nex1.th.there bk1 (by rw [U5, if_pos rfl, renBlob_hop _ _ ha1]) hbk1 hpar1 w w.frames subj nex1.laz rs
         (about subj (s2.g.bo + 1) (mk Sure.bunt [e2] []) ++ riders (s2.g.bo + 1) rs) []
-        (⟨s2.g.bo + 1, Sure.bunt, subj⟩ :: Z) ⟨s2.g.bo + 1, nex1.laz.sure, subj⟩
+        (⟨s2.g.bo + 1, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo + 1, nex1.laz.sure, subj⟩
         (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
         (fun x hx m => by
           rw [List.mem_cons] at hx
@@ -525,13 +548,13 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
           · rw [hx]; exact fillReq_bunt m _ _
           · exact hZn x hx m)
         (fun m => rfl)
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, k2, k3, hne])
-        (fun x hx => by simp at hx)
-        (fun x hx => by have := bR x hx; omega)
-        (fun x hx => by have := bF x hx; omega)
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
+        (fun m => rfl)
+        hRA
         (fun r hr e he x hx hx' => by
+          rw [List.append_nil] at he
           have a := rR r hr x hx
-          have b := P1.ent_regs subj e he x hx'
+          have b := P1.ent_regs subj e (List.mem_filter.1 he).1 x hx'
           omega)
         (fun x hx hxt m => by
           have r1 : (riders (s2.g.bo + 1) rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
@@ -619,10 +642,12 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
         have a := he y hy
         have b := unpM_lt hok0 a
         rw [U5, if_neg (by omega), if_neg (by omega), P0.frame _ (by omega), P1.frame _ b]; exact a
-    have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) :=
-      ⟨rfl, rfl,
-        ⟨_, by show HoonMap.get (unpM s5.g) s2.g.bo = _; rw [U5, if_neg (by omega), if_pos rfl], rfl⟩,
-        ⟨_, by show HoonMap.get (unpM s5.g) (s2.g.bo + 1) = _; rw [U5, if_pos rfl], rfl⟩⟩
+    have hA5 : RidersApart ((mk Sure.bunt [e2] [], subj) :: rs) :=
+      List.pairwise_cons.2 ⟨fun b hb x hx hx' => by
+        have a := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'
+        rcases BF.regs x hx with h | h
+        · have := P0.regs x h; omega
+        · have := P1.regs x h; omega, hRA⟩
     have hWq : WOld ({ w with frames := entries subj nex1.laz ++ w.frames } : World σ) s1 (rs.map (·.1)) := by
       refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
       rw [List.mem_append] at hy
@@ -640,14 +665,6 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
       ⟨fun x hx => by have := (hN l hl).1 x hx; omega, fun y hy => by
         have a := (hN l hl).2 y hy
         rw [P1.frame _ (unpM_lt hok0 a)]; exact a⟩
-    have hG1 : GoalOK s1 goal := by
-      cases goal with
-      | next laz th => cases hflat
-      | done => trivial
-      | pick z o =>
-        obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩ := hG
-        exact ⟨hza, hoa, ⟨bz, by rw [P1.frame _ (unpM_lt hok0 (by rw [hbz]; rfl))]; exact hbz, hpz⟩,
-          ⟨bo, by rw [P1.frame _ (unpM_lt hok0 (by rw [hbo]; rfl))]; exact hbo, hpo⟩⟩
     -- the three equations, composed
     cases fuel with
     | zero => simp [nommF] at hS
@@ -666,7 +683,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
           | some (Tone.zero v) => K w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v
               ((mk Sure.bunt [e2] [], subj) :: rs)
           | x => x) :=
-      EC hsf6 w subj ((mk Sure.bunt [e2] [], subj) :: rs) n hW5 hN5 hG5 hO hFp hRp hSp
+      EC hsf6 w subj ((mk Sure.bunt [e2] [], subj) :: rs) n hW5 hN5 hA5 hO hFp hRp hSp
     show RunSpec.blur (RunNex w s7 _ subj (riders s6.g.bo rs)) =
       RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n6 p q r) with
         | some (Tone.zero v) => K w s0 goal v rs
@@ -687,7 +704,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
               RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
                 | some (Tone.zero v) => K { w with frames := entries subj nex1.laz ++ w.frames } s1 goal v rs
                 | x => x) :=
-            E0 hsf2 _ subj rs n hWq hN1 hG1 hO hFq hRq hSq
+            E0 hsf2 _ subj rs n hWq hN1 hRA hO hFq hRq hSq
           show RunSpec.blur (Run w s5 (jmp0 s2.g.bo) (riders s2.g.bo ((mk Sure.bunt [e2] [], subj) :: rs))) =
             RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
               | some (Tone.zero v) => K w s0 goal v rs
@@ -706,7 +723,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
                 RunSpec.blur (match nommF libT (A 0) code n w.trace subj r with
                   | some (Tone.zero v) => K w s0 goal v rs
                   | x => x) :=
-              E1 hsf1 w subj rs n hW hN hG hO hFr hRr hSr
+              E1 hsf1 w subj rs n hW hN hRA hO hFr hRr hSr
             show RunSpec.blur (Run w s5 (jmp0 (s2.g.bo + 1))
                 (riders (s2.g.bo + 1) ((mk Sure.bunt [e2] [], subj) :: rs))) = _
             rw [nuhEq, hrE]
@@ -733,15 +750,16 @@ theorem run_six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLaw env snd code sup p) (hq : RunLaw env snd code sup q)
     (hr : RunLaw env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
     (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hok0 : StOK s0) :
+    (hok0 : StOK s0) (hG : GoalOK s0 goal) :
     SixBig env snd sup p q r goal region s0 ∨
-      (Post s0 s7 nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
+      (Post s0 s7 goal nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
   obtain ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩ :=
-    six_steps env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 =>
-      ((hq goal region s1 s2 nex0 h0 hflat (hr goal region s0 s1 nex1 h1 hflat hok0).1.ok).1.ok).nodrop)
+    six_steps env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 => by
+      have P1 := (hr goal region s0 s1 nex1 h1 hflat hok0 hG).1
+      exact ((hq goal region s1 s2 nex0 h0 hflat P1.ok (GoalOK.frame hok0 hG P1.frame)).1.ok).nodrop)
   rcases hb with hb | hb
   · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
-  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 st nex s7 hb)
+  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb)
 
 /-! ## `mono` `&`
 
@@ -822,14 +840,15 @@ theorem run_six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLawH env snd code sup p) (hq : RunLawH env snd code sup q)
     (hr : RunLawH env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
     (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hok0 : StOK s0) :
+    (hok0 : StOK s0) (hG : GoalOK s0 goal) :
     SixBigH env snd sup p q r goal region s0 ∨
-      (Post s0 s7 nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
+      (Post s0 s7 goal nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
   obtain ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩ :=
-    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 =>
-      ((hq goal region s1 s2 nex0 h0 hflat (hr goal region s0 s1 nex1 h1 hflat hok0).1.ok).1.ok).nodrop)
+    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 => by
+      have P1 := (hr goal region s0 s1 nex1 h1 hflat hok0 hG).1
+      exact ((hq goal region s1 s2 nex0 h0 hflat P1.ok (GoalOK.frame hok0 hG P1.frame)).1.ok).nodrop)
   rcases hb with hb | hb
   · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
-  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 st nex s7 hb)
+  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb)
 
 end Formalization.SkaModel.RunSpec
