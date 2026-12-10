@@ -150,7 +150,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun) :
     RunLawG (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
-  intro goal region sa sb nex h hflat hok hG
+  intro goal region sa sb nex h hflat
+  refine ⟨fun hsf => by rw [← softFree_congr (liftS_soft h).1]; exact hsf, fun hok hG => ?_⟩
   have href : ∀ (n : Nat) (tr : Trace) (subj : Noun),
       nommF libT (A 0) code (n + 1) tr subj (Nomm.n1 k) = some (Tone.zero k) := fun _ _ _ => rfl
   cases goal with
@@ -173,7 +174,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       rw [get_unpM_emitS]; exact if_pos rfl
     refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
         (by simp [Opt.poleRegs, Opt.finRegs, reS]),
-      Nat.le_succ _, Nat.le_succ _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
+      Nat.le_succ _, Nat.le_succ _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
@@ -220,7 +221,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
-      refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, id, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
+      refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
         ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
       · intro q hq; cases hq
       · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
@@ -240,7 +241,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
         obtain ⟨rfl, rfl⟩ := h
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
-        refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, id, hoa, Or.inr (Or.inr rfl),
+        refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hoa, Or.inr (Or.inr rfl),
           ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
@@ -267,7 +268,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             some ⟨[], [], Termin.bom Option.none⟩ := by
           rw [get_unpM_emitS]; exact if_pos rfl
         refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
-          Nat.le_succ _, Nat.le_refl _, ?_, id, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
+          Nat.le_succ _, Nat.le_refl _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h⟩, ?_⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq
@@ -288,13 +289,13 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/
 theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) : RunLaw env snd code sup (Nomm.n1 k) := by
-  intro goal region sa sb nex h hflat hok hG
+  intro goal region sa sb nex h hflat
   have h' : liftS (runLCX env (callL env) Option.none sup (Nomm.n1 k) goal region) sa = some (nex, sb) := by
     cases goal with
     | next laz th => cases hflat
     | done => simpa [runLCS2, runLC, runLCG] using h
     | pick z o => simpa [runLCS2, runLC, runLCG] using h
-  exact one_flat env code _ _ sup k goal region sa sb nex h' hflat hok hG
+  exact one_flat env code _ _ sup k goal region sa sb nex h' hflat
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `&`.** -/
 theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

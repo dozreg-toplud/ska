@@ -42,17 +42,6 @@ def Twin {α : Type} (f : CMS TM α) (f0 : CM TM α) : Prop :=
   ∀ (s : GenSf TM) (a : α) (s' : GenSf TM), f s = some (a, s') → softFree s' = true →
     softFree s = true ∧ s'.soft = s.soft ∧ f0 s.g = some (a, s'.g)
 
-theorem liftS_soft {α : Type} {m : CM TM α} {s s' : GenSf TM} {a : α} (h : liftS m s = some (a, s')) :
-    s'.soft = s.soft ∧ m s.g = some (a, s'.g) := by
-  unfold liftS at h
-  cases hm : m s.g with
-  | none => rw [hm] at h; cases h
-  | some p =>
-    rw [hm] at h
-    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨rfl, rfl⟩ := h
-    exact ⟨rfl, rfl⟩
-
 theorem Twin.lift {α : Type} (m : CM TM α) : Twin (liftS m) m := by
   intro s a s' h hsf
   obtain ⟨h1, h2⟩ := liftS_soft h

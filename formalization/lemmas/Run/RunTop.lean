@@ -61,8 +61,9 @@ theorem six_flat_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  rcases run_six_flat env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok hg with hb | ⟨_, E⟩
+  rcases run_six_flat env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat with hb | ⟨_, PE⟩
   · exact absurd hb hsmall
+  obtain ⟨_, E⟩ := PE hok hg
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn
@@ -84,8 +85,9 @@ theorem six_flat_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel, runH] using h
-  rcases run_six_flat_H env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat hok hg with hb | ⟨_, E⟩
+  rcases run_six_flat_H env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat with hb | ⟨_, PE⟩
   · exact absurd hb hsmall
+  obtain ⟨_, E⟩ := PE hok hg
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn

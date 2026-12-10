@@ -6,9 +6,12 @@ The case `[%6 *]` of `$` of `+run` (Hoon lines 4256 to 4283 for a goal `%done` o
 (`runLCS2`), where the size test of line 4280 is false.
 
 **`run_six_flat`**: from `RunLaw` for `p`, `q` and `r` (the three calls of `$`), every call of `$` on
-`[%6 p q r]` toward `%done` or `%pick` from a well-formed state either takes the branch of `+lazy-shut`
-(`SixBig`: `(lazy-big (soft-less lazy))`, line 4280) or has `Post` and `RunEq`: `RunLaw` for `[%6 p q r]`
-outside that branch.  No premise besides the three hypotheses.
+`[%6 p q r]` toward `%done` or `%pick` either takes the branch of `+lazy-shut` (`SixBig`:
+`(lazy-big (soft-less lazy))`, line 4280) or is as `RunLaw` says: `RunLaw` for `[%6 p q r]` outside that branch.
+No premise besides the three hypotheses.
+
+**`six_tail`**: the part of the case after its two branches, proved once for every goal; the case under
+`[%next ..]` (`RunSixNext.lean`) reads it too.
 
 The steps, with the Hoon lines:
 * 4261, 4263: `nex-1`, `nex-0` from `$` on `r` and on `q` toward the goal itself.
@@ -60,36 +63,69 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
 
 /-! ## The steps of the model -/
 
-/-- The steps of the case before the size test: the two branches, the need of the branches after `+past-fork`,
-the test. -/
+/-- The steps between the branches and the test (lines 4271 to 4274), as the model takes them. -/
+def MidSteps (j0 j1 : Jmp) (region : List Nat) (s2 s5 : GenSf TM) (yes nuh : Nat) : Prop :=
+  ∃ s3 s4 s4a, liftS (emit ⟨[], [], Termin.hop j0⟩) s2 = some (yes, s3) ∧
+    liftS (emit ⟨[], [], Termin.hop j1⟩) s3 = some (nuh, s4) ∧
+    liftS (setTag yes region) s4 = some ((), s4a) ∧ liftS (setTag nuh region) s4a = some ((), s5)
+
+theorem MidSteps.soft {j0 j1 : Jmp} {region : List Nat} {s2 s5 : GenSf TM} {yes nuh : Nat}
+    (h : MidSteps j0 j1 region s2 s5 yes nuh) : s5.soft = s2.soft := by
+  obtain ⟨s3, s4, s4a, e1, e2, e3, e4⟩ := h
+  rw [(liftS_soft e4).1, (liftS_soft e3).1, (liftS_soft e2).1, (liftS_soft e1).1]
+
+/-- In a state that emits code they give `sixMid`. -/
+theorem MidSteps.eval {j0 j1 : Jmp} {region : List Nat} {s2 s5 : GenSf TM} {yes nuh : Nat}
+    (h : MidSteps j0 j1 region s2 s5 yes nuh) (hd : s2.g.drop = false) :
+    yes = s2.g.bo ∧ nuh = s2.g.bo + 1 ∧ s5 = sixMid s2 j0 j1 region := by
+  obtain ⟨s3, s4, s4a, e1, e2, e3, e4⟩ := h
+  rw [emit_eq s2 _ hd] at e1
+  cases e1
+  rw [emit_eq (emitS s2 ⟨[], [], Termin.hop j0⟩) _ hd] at e2
+  cases e2
+  rw [setTag_eq (emitS (emitS s2 ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩) _ _ hd] at e3
+  cases e3
+  rw [setTag_eq (tagS (emitS (emitS s2 ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩) _ _) _ _ hd] at e4
+  cases e4
+  exact ⟨rfl, rfl, rfl⟩
+
+/-- The steps of the case before the size test: the two branches, the blocks `yes` and `nuh`, the need of the
+branches after `+past-fork`, the test. -/
 structure SixSteps (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (nex1 : NextL LS) (s1 : GenSf TM) (nex0 : NextL LS)
-    (s2 s5 : GenSf TM) (lazy : Lazy LS) (nexCond : NextL LS) (s6 : GenSf TM) : Prop where
+    (s2 s5 : GenSf TM) (yes nuh : Nat) (lazy : Lazy LS) (nexCond : NextL LS) (s6 : GenSf TM) : Prop where
   h1 : rr goal region s0 = some (nex1, s1)
   h0 : rq goal region s1 = some (nex0, s2)
+  hmid : MidSteps nex0.th nex1.th region s2 s5 yes nuh
   ha0 : nex0.th.args = []
   ha1 : nex1.th.args = []
-  hs5 : s5 = sixMid s2 nex0.th nex1.th region
-  hl : pastFork cod (mk Sure.bunt [((s2.g.bo, nex0.laz), (s2.g.bo + 1, nex1.laz))] []) p = some lazy
-  hc : rp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 = some (nexCond, s6)
+  hl : pastFork cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p = some lazy
+  hc : rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region s5 = some (nexCond, s6)
+
+/-- The steps close no soft call when the three calls close none. -/
+theorem SixSteps.soft {cod : Bell → Option Bool} {rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)} {p : Nomm}
+    {goal : CGoalL LS} {region : List Nat} {s0 : GenSf TM} {nex1 : NextL LS} {s1 : GenSf TM} {nex0 : NextL LS}
+    {s2 s5 : GenSf TM} {yes nuh : Nat} {lazy : Lazy LS} {nexCond : NextL LS} {s6 : GenSf TM}
+    (st : SixSteps cod rp rq rr p goal region s0 nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6)
+    (hp : softFree s6 = true → softFree s5 = true) (hq : softFree s2 = true → softFree s1 = true)
+    (hr : softFree s1 = true → softFree s0 = true) : softFree s6 = true → softFree s0 = true :=
+  fun h => hr (hq (by rw [← softFree_congr st.hmid.soft]; exact hp h))
 
 /-- The size test of line 4280 is true: the case goes on with `+lazy-shut`. -/
 def SixBig (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) : Prop :=
-  ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+  ∃ nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6,
     SixSteps env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) p goal region s0 nex1 s1
-      nex0 s2 s5 lazy nexCond s6 ∧
+      nex0 s2 s5 yes nuh lazy nexCond s6 ∧
     lazyBig (softLess s6.isSoft lazy) = true
 
 /-- The case `[%6 p q r]` of the model under a goal without a need, step by step. -/
 theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hd : ∀ nex1 s1 nex0 s2, runLCS2 env snd sup r goal region s0 = some (nex1, s1) →
-      runLCS2 env snd sup q goal region s1 = some (nex0, s2) → s2.g.drop = false) :
-    ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+    (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
+    ∃ nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6,
       SixSteps env.cod (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) p goal region s0 nex1 s1
-      nex0 s2 s5 lazy nexCond s6 ∧
+      nex0 s2 s5 yes nuh lazy nexCond s6 ∧
       (lazyBig (softLess s6.isSoft lazy) = true ∨ liftS (copyL nexCond lazy) s6 = some (nex, s7)) := by
   cases goal
   case next laz th => cases hflat
@@ -97,20 +133,10 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
     simp only [runLCS2] at h
     obtain ⟨nex1, s1, h1, h⟩ := bind_some h
     obtain ⟨nex0, s2, h0, h⟩ := bind_some h
-    have hd2 := hd nex1 s1 nex0 s2 h1 h0
     obtain ⟨yes, s3, hy, h⟩ := bind_some h
-    rw [emit_eq s2 _ hd2] at hy
-    cases hy
     obtain ⟨nuh, s4, hn, h⟩ := bind_some h
-    rw [emit_eq (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) _ hd2] at hn
-    cases hn
     obtain ⟨u1, s4a, ht1, h⟩ := bind_some h
-    rw [setTag_eq (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _ hd2] at ht1
-    cases ht1
     obtain ⟨u2, s5, ht2, h⟩ := bind_some h
-    rw [setTag_eq (tagS (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _) _ _
-      hd2] at ht2
-    cases ht2
     by_cases ha0 : nex0.th.args ≠ []
     · rw [if_pos ha0] at h; cases h
     rw [if_neg ha0] at h
@@ -118,10 +144,11 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
     · rw [if_pos ha1] at h; cases h
     rw [if_neg ha1] at h
     obtain ⟨lazy, s5', hl, h⟩ := bind_some h
-    obtain ⟨hl', rfl⟩ := liftO_eq _ _ _ _ hl
+    obtain ⟨hl', e5⟩ := liftO_eq _ _ _ _ hl
+    rw [e5] at h
     obtain ⟨nexCond, s6, hc, h⟩ := bind_some h
-    refine ⟨nex1, s1, nex0, s2, _, lazy, nexCond, s6,
-      ⟨h1, h0, Classical.not_not.1 ha0, Classical.not_not.1 ha1, rfl, hl', hc⟩, ?_⟩
+    refine ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6,
+      ⟨h1, h0, ⟨s3, s4, s4a, hy, hn, ht1, ht2⟩, Classical.not_not.1 ha0, Classical.not_not.1 ha1, hl', hc⟩, ?_⟩
     cases hbig : lazyBig (softLess s6.isSoft lazy) with
     | true => exact Or.inl rfl
     | false => right; simpa [withSoft, hbig] using h
@@ -345,7 +372,8 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
     ⟨rfl, rfl,
       ⟨_, by show HoonMap.get (unpM s5.g) s2.g.bo = _; rw [U5, if_neg (by omega), if_pos rfl], rfl⟩,
       ⟨_, by show HoonMap.get (unpM s5.g) (s2.g.bo + 1) = _; rw [U5, if_pos rfl], rfl⟩⟩
-  obtain ⟨PC, EC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial hok5 hG5
+  obtain ⟨softC, hpm⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
+  obtain ⟨PC, EC⟩ := hpm hok5 hG5
   obtain ⟨bkC, hbkC, hparC⟩ := PC.th_blk
   have htC : s2.g.bo ≤ nexCond.th.there := by
     rcases PC.th_new with h | h | h
@@ -453,7 +481,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
   · -- no soft call is closed
     intro h
     rw [hsf7e] at h
-    have h5 := PC.soft h
+    have h5 := softC h
     rw [hsf5e] at h5
     exact h5
   · show s2.g.bo ≤ s6.g.bo
@@ -530,7 +558,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
   · -- (RUN)
     intro hsf7 σ w subj rs fuel hW hN hRA hO hF hR hS HQ HR
     have hsf6 : softFree s6 = true := by rw [← hsf7e]; exact hsf7
-    have hsf5 : softFree s5 = true := PC.soft hsf6
+    have hsf5 : softFree s5 = true := softC hsf6
     have hsf2 : softFree s2 = true := by rw [← hsf5e]; exact hsf5
     have bR := hN.ridersE_lt hok0
     have rR := hN.sure_lt
@@ -865,14 +893,18 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
     (hq : RunLawG rq env code q) (hr : RunLawG rr env code r) (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) (hflat : Flat goal)
     (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS} {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {lazy : Lazy LS}
-    {nexCond : NextL LS} {s6 : GenSf TM}
-    (st : SixSteps env.cod rp rq rr p goal region s0 nex1 s1 nex0 s2 s5 lazy nexCond s6)
+    {yes nuh : Nat} {nexCond : NextL LS} {s6 : GenSf TM}
+    (st : SixSteps env.cod rp rq rr p goal region s0 nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM) (hcopy : liftS (copyL nexCond lazy) s6 = some (nex, s7)) :
     Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex := by
-  obtain ⟨h1, h0, ha0, ha1, hs5, hl, hc⟩ := st
-  obtain ⟨P1, E1⟩ := hr goal region s0 s1 nex1 h1 hflat hok0 hG
+  obtain ⟨h1, h0, hmid, ha0, ha1, hl, hc⟩ := st
+  obtain ⟨soft1, hrm⟩ := hr goal region s0 s1 nex1 h1 hflat
+  obtain ⟨P1, E1⟩ := hrm hok0 hG
   have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame
-  obtain ⟨P0, E0⟩ := hq goal region s1 s2 nex0 h0 hflat P1.ok hG1
+  obtain ⟨soft0, hqm⟩ := hq goal region s1 s2 nex0 h0 hflat
+  obtain ⟨P0, E0⟩ := hqm P1.ok hG1
+  obtain ⟨hy, hn, hs5⟩ := hmid.eval P0.ok.nodrop
+  subst hy hn
   obtain ⟨bk1, hbk1, hpar1⟩ := P1.th_blk
   have ht1 : nex1.th.there < s1.g.bo := unpM_lt P1.ok (by rw [hbk1]; rfl)
   have ht0' : s1.g.bo ≤ nex0.th.there ∨ nex0.th.there < s0.g.bo :=
@@ -915,7 +947,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
   obtain ⟨T, ET⟩ := six_tail env code rp p q r hp goal region region hok0 B hs5 hl hc nex s7 hcopy
   have hle27 := T.bo_le
   have hre27 := T.re_le
-  refine ⟨⟨T.ok, by omega, by omega, ?_, fun h => P1.soft (P0.soft (T.soft h)), T.th_args,
+  refine ⟨⟨T.ok, by omega, by omega, ?_, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?_, ?_, T.nodup, T.ncond, ?_⟩, ?_⟩
   · intro o ho
     rw [T.frame o (by omega), P0.frame o (by omega), P1.frame o ho]
@@ -944,8 +976,8 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
   · -- (RUN)
     intro hsf7 σ w subj rs fuel hW hN hRA hDR hO hF hR hS
     have hsf2 : softFree s2 = true := T.soft hsf7
-    have hsf1 : softFree s1 = true := P0.soft hsf2
-    have hsf0 : softFree s0 = true := P1.soft hsf1
+    have hsf1 : softFree s1 = true := soft0 hsf2
+    have hsf0 : softFree s0 = true := soft1 hsf1
     refine ET hsf7 w subj rs fuel hW hN hRA hO hF hR hS ?_ ?_
     · -- the yes branch
       intro n _ hSq
@@ -1023,22 +1055,25 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
 
 
 /-- **(RUN) for `[%6 p q r]` toward a goal without a need, `mono` `|`**: from (RUN) for the three calls of `$`
-(`RunLaw` of `p`, `q`, `r`), every call of `$` on `[%6 p q r]` toward `%done` or `%pick` from a well-formed state
-takes the branch of `+lazy-shut` (line 4280) or has `Post` and `RunEq`. -/
+(`RunLaw` of `p`, `q`, `r`), every call of `$` on `[%6 p q r]` toward `%done` or `%pick` takes the branch of
+`+lazy-shut` (line 4280) or is as `RunLaw` says: it closes no soft call, and from a well-formed state it has `Post`
+and `RunEq`. -/
 theorem run_six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLaw env snd code sup p) (hq : RunLaw env snd code sup q)
     (hr : RunLaw env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hok0 : StOK s0) (hG : GoalOK s0 goal) :
+    (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
     SixBig env snd sup p q r goal region s0 ∨
-      (Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
-  obtain ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩ :=
-    six_steps env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 => by
-      have P1 := (hr goal region s0 s1 nex1 h1 hflat hok0 hG).1
-      exact ((hq goal region s1 s2 nex0 h0 hflat P1.ok (GoalOK.frame hok0 hG P1.frame)).1.ok).nodrop)
+      ((softFree s7 = true → softFree s0 = true) ∧
+        (StOK s0 → GoalOK s0 goal →
+          Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex)) := by
+  obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6, st, hb⟩ :=
+    six_steps env snd sup p q r goal region s0 s7 nex h hflat
   rcases hb with hb | hb
-  · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
-  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb)
+  · exact Or.inl ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6, st, hb⟩
+  · refine Or.inr ⟨fun hsf => ?_, fun hok0 hG =>
+      six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb⟩
+    exact st.soft (hp _ _ _ _ _ st.hc trivial).1 (hq _ _ _ _ _ st.h0 hflat).1 (hr _ _ _ _ _ st.h1 hflat).1
+      (by rw [← softFree_congr (liftS_soft hb).1]; exact hsf)
 
 /-! ## `mono` `&`
 
@@ -1056,20 +1091,18 @@ theorem liftS_bind {α β : Type} (x : CM TM α) (f : α → CM TM β) :
 /-- The size test of line 4280 is true, `mono` `&`. -/
 def SixBigH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 : GenSf TM) : Prop :=
-  ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+  ∃ nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6,
     SixSteps env.cod (runH env snd sup p) (runH env snd sup q) (runH env snd sup r) p goal region s0 nex1 s1
-      nex0 s2 s5 lazy nexCond s6 ∧
+      nex0 s2 s5 yes nuh lazy nexCond s6 ∧
     lazyBig (softLess noSoft lazy) = true
 
 /-- The case `[%6 p q r]` of the model at `mono` `&` under a goal without a need, step by step. -/
 theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hd : ∀ nex1 s1 nex0 s2, runH env snd sup r goal region s0 = some (nex1, s1) →
-      runH env snd sup q goal region s1 = some (nex0, s2) → s2.g.drop = false) :
-    ∃ nex1 s1 nex0 s2 s5 lazy nexCond s6,
+    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
+    ∃ nex1 s1 nex0 s2 s5 yes nuh lazy nexCond s6,
       SixSteps env.cod (runH env snd sup p) (runH env snd sup q) (runH env snd sup r) p goal region s0 nex1 s1
-        nex0 s2 s5 lazy nexCond s6 ∧
+        nex0 s2 s5 yes nuh lazy nexCond s6 ∧
       (lazyBig (softLess noSoft lazy) = true ∨ liftS (copyL nexCond lazy) s6 = some (nex, s7)) := by
   cases goal
   case next laz th => cases hflat
@@ -1079,24 +1112,14 @@ theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opt
     obtain ⟨nex1, s1, h1, h⟩ := bind_some h
     rw [liftS_bind] at h
     obtain ⟨nex0, s2, h0, h⟩ := bind_some h
-    have hd2 := hd nex1 s1 nex0 s2 h1 h0
     rw [liftS_bind] at h
     obtain ⟨yes, s3, hy, h⟩ := bind_some h
-    rw [emit_eq s2 _ hd2] at hy
-    cases hy
     rw [liftS_bind] at h
     obtain ⟨nuh, s4, hn, h⟩ := bind_some h
-    rw [emit_eq (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) _ hd2] at hn
-    cases hn
     rw [liftS_bind] at h
     obtain ⟨u1, s4a, ht1, h⟩ := bind_some h
-    rw [setTag_eq (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _ hd2] at ht1
-    cases ht1
     rw [liftS_bind] at h
     obtain ⟨u2, s5, ht2, h⟩ := bind_some h
-    rw [setTag_eq (tagS (emitS (emitS s2 ⟨[], [], Termin.hop nex0.th⟩) ⟨[], [], Termin.hop nex1.th⟩) _ _) _ _
-      hd2] at ht2
-    cases ht2
     by_cases ha0 : nex0.th.args ≠ []
     · rw [if_pos ha0] at h; simp [liftS] at h
     rw [if_neg ha0] at h
@@ -1105,11 +1128,12 @@ theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opt
     rw [if_neg ha1] at h
     rw [liftS_bind] at h
     obtain ⟨lazy, s5', hl, h⟩ := bind_some h
-    obtain ⟨hl', rfl⟩ := liftO_eq _ _ _ _ hl
+    obtain ⟨hl', e5⟩ := liftO_eq _ _ _ _ hl
+    rw [e5] at h
     rw [liftS_bind] at h
     obtain ⟨nexCond, s6, hc, h⟩ := bind_some h
-    refine ⟨nex1, s1, nex0, s2, _, lazy, nexCond, s6,
-      ⟨h1, h0, Classical.not_not.1 ha0, Classical.not_not.1 ha1, rfl, hl', hc⟩, ?_⟩
+    refine ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6,
+      ⟨h1, h0, ⟨s3, s4, s4a, hy, hn, ht1, ht2⟩, Classical.not_not.1 ha0, Classical.not_not.1 ha1, hl', hc⟩, ?_⟩
     cases hbig : lazyBig (softLess noSoft lazy) with
     | true => exact Or.inl rfl
     | false => right; simpa [hbig] using h
@@ -1118,16 +1142,18 @@ theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opt
 theorem run_six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLawH env snd code sup p) (hq : RunLawH env snd code sup q)
     (hr : RunLawH env snd code sup r) (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal)
-    (hok0 : StOK s0) (hG : GoalOK s0 goal) :
+    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
     SixBigH env snd sup p q r goal region s0 ∨
-      (Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex) := by
-  obtain ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩ :=
-    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat (fun nex1 s1 nex0 s2 h1 h0 => by
-      have P1 := (hr goal region s0 s1 nex1 h1 hflat hok0 hG).1
-      exact ((hq goal region s1 s2 nex0 h0 hflat P1.ok (GoalOK.frame hok0 hG P1.frame)).1.ok).nodrop)
+      ((softFree s7 = true → softFree s0 = true) ∧
+        (StOK s0 → GoalOK s0 goal →
+          Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex)) := by
+  obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6, st, hb⟩ :=
+    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat
   rcases hb with hb | hb
-  · exact Or.inl ⟨nex1, s1, nex0, s2, s5, lazy, nexCond, s6, st, hb⟩
-  · exact Or.inr (six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb)
+  · exact Or.inl ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6, st, hb⟩
+  · refine Or.inr ⟨fun hsf => ?_, fun hok0 hG =>
+      six_main env code _ _ _ p q r hp hq hr goal region s0 hflat hok0 hG st nex s7 hb⟩
+    exact st.soft (hp _ _ _ _ _ st.hc trivial).1 (hq _ _ _ _ _ st.h0 hflat).1 (hr _ _ _ _ _ st.h1 hflat).1
+      (by rw [← softFree_congr (liftS_soft hb).1]; exact hsf)
 
 end Formalization.SkaModel.RunSpec

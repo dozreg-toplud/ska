@@ -70,6 +70,20 @@ theorem bind_some {α β : Type} {x : CMS TM α} {f : α → CMS TM β} {s : Gen
     rw [hx] at h
     exact ⟨a, s', rfl, h⟩
 
+theorem liftS_soft {α : Type} {m : CM TM α} {s s' : GenSf TM} {a : α} (h : liftS m s = some (a, s')) :
+    s'.soft = s.soft ∧ m s.g = some (a, s'.g) := by
+  unfold liftS at h
+  cases hm : m s.g with
+  | none => rw [hm] at h; cases h
+  | some p =>
+    rw [hm] at h
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact ⟨rfl, rfl⟩
+
+theorem softFree_congr {s s' : GenSf TM} (h : s'.soft = s.soft) : softFree s' = softFree s := by
+  unfold softFree; rw [h]
+
 /-- The state after `+set-tag` (in a state that emits code). -/
 def tagS (s : GenSf TM) (o : Nat) (region : List Nat) : GenSf TM :=
   ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft⟩

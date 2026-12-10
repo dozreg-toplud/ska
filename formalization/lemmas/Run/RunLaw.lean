@@ -70,8 +70,6 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   re_le : sa.g.re ≤ sb.g.re
   /-- frame: the open code below the old `bo-gen` is the same -/
   frame : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o
-  /-- no soft call is closed -/
-  soft : softFree sb = true → softFree sa = true
   /-- `then.nex` is a block without parameters, jumped to without arguments: a new block, or a target of the
   goal `%pick` (`[%1 0]` and `[%1 1]` hand back `z.goal` and `o.goal`, line 3933) -/
   th_args : nex.th.args = []
@@ -106,12 +104,14 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
 
-/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need, from every well-formed state. -/
+/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need: a call closes no soft call, and
+from every well-formed state it has `Post` and `RunEq`. -/
 def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
-    run goal region sa = some (nex, sb) → Flat goal → StOK sa → GoalOK sa goal →
-    Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex
+    run goal region sa = some (nex, sb) → Flat goal →
+    (softFree sb = true → softFree sa = true) ∧
+    (StOK sa → GoalOK sa goal → Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex)
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`). -/
