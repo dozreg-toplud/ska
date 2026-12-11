@@ -245,7 +245,7 @@ structure WS (r : Nat) (g g' : Gen TM) (L : List Req) (K : Nat → List Pole) : 
   prep : Prep K g { g' with cond := g.cond }
   cond_old : ∀ k, k < g.re → HoonMap.get g'.cond k = HoonMap.get g.cond k
   pnew : ∀ k e, HoonMap.get g'.cond k = some e →
-    HoonMap.get g.cond k = some e ∨ (g.re ≤ k ∧ k < g'.re ∧ e.1 = r ∧ ∃ x, HoonMap.get g.tags x = some e.2)
+    HoonMap.get g.cond k = some e ∨ (g.re ≤ k ∧ k < g'.re ∧ e.1 = r ∧ ∃ q ∈ L, HoonMap.get g.tags q.o = some e.2)
   nil : ∀ x, (∀ q ∈ L, q.o ≠ x) → K x = []
   names : ∀ x, ∀ p ∈ K x, ∀ k ∈ Opt.poleRegs p, k = r ∨ (∃ q ∈ L, q.o = x ∧ k ∈ flattenNeed q.sur.ned) ∨
     (g.re ≤ k ∧ k < g'.re ∧ ∀ e, HoonMap.get g'.cond k = some e → HoonMap.get g.tags x = some e.2)
@@ -292,11 +292,11 @@ theorem WS.append {r : Nat} {g g1 g2 : Gen TM} {L1 L2 : List Req} {K1 K2 : Nat �
   · intro k hk
     rw [h2.cond_old k (by omega), h1.cond_old k hk]
   · intro k e hk
-    rcases h2.pnew k e hk with h | ⟨a, b, c, x, hx⟩
-    · rcases h1.pnew k e h with h' | ⟨a, b, c⟩
+    rcases h2.pnew k e hk with h | ⟨a, b, c, q, hq, hx⟩
+    · rcases h1.pnew k e h with h' | ⟨a, b, c, q, hq, hx⟩
       · exact Or.inl h'
-      · exact Or.inr ⟨a, by omega, c⟩
-    · exact Or.inr ⟨by omega, b, c, x, by rw [← h1.tags]; exact hx⟩
+      · exact Or.inr ⟨a, by omega, c, q, List.mem_append_left _ hq, hx⟩
+    · exact Or.inr ⟨by omega, b, c, q, List.mem_append_right _ hq, by rw [← h1.tags]; exact hx⟩
   · intro x hx
     rw [h1.nil x (fun q hq => hx q (List.mem_append_left _ hq)),
       h2.nil x (fun q hq => hx q (List.mem_append_right _ hq))]
@@ -512,7 +512,7 @@ theorem kern_gate_stat (r o : Nat) (v : Noun) : GateS r v (kernGate r o) := by
     · intro k e hk
       rcases hkey k e hk with h' | ⟨a, b, c, t⟩
       · exact Or.inl h'
-      · exact Or.inr ⟨by omega, by omega, c, oL, t⟩
+      · exact Or.inr ⟨by omega, by omega, c, ⟨oL, sur, v⟩, List.mem_singleton.2 rfl, t⟩
     · intro x hx
       have hxo : x ≠ oL := fun e => hx ⟨oL, sur, v⟩ (by simp) e.symm
       simp [at1, hxo]
@@ -633,6 +633,8 @@ theorem StructP.kern {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat →
     (hent : ∀ q ∈ entries (A 0) lz, sa.g.bo ≤ q.o ∨ Ent q.o)
     (hregs : ∀ x ∈ lazyRegs lz, x < sb.g.re ∧ (sa.g.re ≤ x ∨ Reg x))
     (hncond : ∀ x ∈ lazyRegs lz, HoonMap.get sb.g.cond x = none)
+    (htag : ∀ q ∈ entries (A 0) lz, ∀ t, HoonMap.get sb.g.tags q.o = some t →
+      region <:+ t ∨ ∃ x, Ent x ∧ HoonMap.get sa.g.tags x = some t)
     (hO : ∀ d, O d → d < sb.g.re) (hRr : ∀ x d, Rr x d → d < sb.g.re) :
     r = sb.g.re ∧ StructP sa.g gc Ent Reg Sur tgt region (· = o) (fun x d => (x = o ∧ d = r) ∨ Rr x d)
       (fun d => O d ∨ d = r) := by
@@ -696,7 +698,7 @@ theorem StructP.kern {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat →
           · exact Or.inr (Or.inr (hLreg q hq k hkq))
           · exact Or.inl (Nat.le_of_succ_le h1)
       cond := fun k hk _ => hcold k (by omega) }
-  refine ⟨?_, ?_, M, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, M, ?_⟩
   · refine S.loc.trans hloc (fun x ⟨q, hq, e⟩ => e ▸ hLo q hq) (fun k h => h.elim) ?_ ?_
     · rintro t ⟨x, b, ⟨q, hq, e⟩, hb, ht⟩
       exact S.loc.edge x b hb (e ▸ hLo q hq) t ht
@@ -707,6 +709,25 @@ theorem StructP.kern {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat →
     rcases w.pnew k e hk with h | ⟨_, _, he, _⟩
     · exact S.cdef k e h hn
     · exact Or.inl (by rw [he]; exact S.loc.re_le)
+  · intro k e hk hn
+    rcases w.pnew k e hk with h | ⟨_, _, _, q, hq, ht⟩
+    · exact S.ctag k e h hn
+    · have ht' : HoonMap.get sb.g.tags q.o = some e.2 := ht
+      rw [about_eq] at hq
+      rcases List.mem_cons.1 hq with rfl | hq
+      · exact Or.inl (G.tags o e.2 hMo ht')
+      · exact htag q hq e.2 ht'
+  · intro x b' hb d hdb hd hr
+    obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+    rcases (blockDefs_prep b (K x) d).1 hdb with hdb | hdb
+    · exact S.dfr x b hb0 d hdb hd hr
+    · have := S.loc.re_le
+      rcases w.dst x d hdb with ⟨h1, _, _⟩ | ⟨q, hq, _, hdq⟩
+      · have h1' : sb.g.re + 1 ≤ d := h1
+        omega
+      · rcases (hregs d (hLreg q hq d hdq)).2 with h | h
+        · omega
+        · exact (hr h).elim
   · exact
       { new := fun x hx => by rw [hbo]; exact G.new x hx
         ex := fun x hx => by
@@ -832,8 +853,8 @@ theorem StatOK.kern {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (ho
     rw [hid]; exact hst.tagb x t ht i hi
   · intro k e hk i hi
     rw [hid]
-    rcases w.pnew k e hk with h | ⟨_, _, _, x, hx⟩
+    rcases w.pnew k e hk with h | ⟨_, _, _, q, _, hx⟩
     · exact hst.tagc k e h i hi
-    · exact hst.tagb x e.2 hx i hi
+    · exact hst.tagb q.o e.2 hx i hi
 
 end Formalization.SkaModel.RunSpec
