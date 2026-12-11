@@ -105,7 +105,7 @@ theorem StructP.block {s : GenSf TM} (hok : StOK s) (hst : StatOK s.g) (b : Blob
     · subst hx
       rw [hself b' hb] at hdb
       exact (hr (hnames d (blockDefs_sub hdb))).elim
-    · exact ⟨b', hother x b' hx hb, hdb⟩
+    · exact ⟨x, b', Or.inl rfl, hother x b' hx hb, hdb⟩
   · exact
       { new := fun x hx => by
           show s.g.bo ≤ x ∧ x < s.g.bo + 1
@@ -332,7 +332,7 @@ theorem StructP.nil {s : GenSf TM} (hok : StOK s) (Ent Reg Sur tgt : Nat → Pro
     (R : Nat → Nat → Prop) : StructP s.g s.g Ent Reg Sur tgt region tgt R (fun _ => False) := by
   have hlab : ∀ x b, HoonMap.get s.g.blocks x = some b → x < s.g.bo := fun x b h => (hok.lab x b h).1
   refine ⟨⟨Nat.le_refl _, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ _ => rfl, ?_, ?_, fun _ _ _ => rfl⟩,
-    ?_, ?_, fun x b hb d hd _ _ => ⟨b, hb, hd⟩, fun _ => False, ?_⟩
+    ?_, ?_, fun x b hb d hd _ _ => ⟨x, b, Or.inl rfl, hb, hd⟩, fun _ => False, ?_⟩
   · intro x b hb hx t ht
     rcases hx with hx | hx
     · have := hlab x b hb; omega
@@ -436,11 +436,14 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
       · exact h.elim
   case dfr =>
     intro x b hb d hdb hd hr
-    obtain ⟨b0, hb0, hd0⟩ := S2.dfr x b hb d hdb (Nat.lt_of_lt_of_le hd S1.loc.re_le) (fun h2 => by
+    obtain ⟨x0, b0, hx0, hb0, hd0⟩ := S2.dfr x b hb d hdb (Nat.lt_of_lt_of_le hd S1.loc.re_le) (fun h2 => by
       rcases hReg2 d h2 with h | h
       · omega
       · exact hr h)
-    exact S1.dfr x b0 hb0 d hd0 hd hr
+    rcases hx0 with hx0 | hx0
+    · subst hx0
+      exact S1.dfr _ b0 hb0 d hd0 hd hr
+    · exact hx0.elim
   case loc =>
     refine S1.loc.trans S2.loc (fun x h => h.elim) (fun k h => h.elim) (fun t ht => ?_) (fun r hr => ?_)
     · rcases ht with ht | ⟨e, b, he, _⟩
@@ -577,7 +580,9 @@ theorem StructP.congr {ga gb : Gen TM} {Ent Reg Sur tgt Ent' Reg' Sur' tgt' : Na
   refine ⟨⟨S.loc.bo_le, S.loc.re_le, S.loc.id_le, S.loc.tags, fun x hx hn => S.loc.raw x hx (fun h => hn ((hE x).1 h)),
       fun x b hb hx t ht => ?_, fun x b hb hx r hr => ?_, S.loc.cond⟩, fun k e hk hn => (S.cdef k e hk hn).imp_right (hS _),
     fun k e hk hn => (S.ctag k e hk hn).imp_right (fun ⟨x, hx, h⟩ => ⟨x, (hE x).1 hx, h⟩),
-    fun x b hb d hd hlt hr => S.dfr x b hb d hd hlt (fun h => hr (hG d h)), M, ?_⟩
+    fun x b hb d hd hlt hr => by
+      obtain ⟨x0, b0, hx0, h0⟩ := S.dfr x b hb d hd hlt (fun h => hr (hG d h))
+      exact ⟨x0, b0, hx0.imp_right (hE x0).1, h0⟩, M, ?_⟩
   · rcases S.loc.edge x b hb (hx.imp_right (hE x).2) t ht with h | h | h
     · exact Or.inl h
     · exact Or.inr (Or.inl ((hT t).1 h))

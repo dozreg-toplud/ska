@@ -500,8 +500,10 @@ old registers its blocks may name, `Sur` the old registers that may be the `def`
   block of `Ent` named before; no old proxy changes; no old tag changes.
 * `cdef`: the `def` of a new proxy is a new register or a register of `Sur`.
 * `ctag`: the tag of a new proxy ends in the region or is the tag of a block of `Ent` before.
-* `dfr`: the frame of definitions: an old register outside `Reg` that a block defines after, the block at the same
-  label defined before (the step defines new registers and registers of `Reg` only).
+* `dfr`: the frame of definitions: an old register outside `Reg` that a block defines after was defined before by
+  the block at the same label or by a block of `Ent` (`+fork` moves the code of an entry block to a new block; the
+  same-label form alone failed in execution, report 4.15).  So the step defines new registers and registers of
+  `Reg` only.
 * `spine`: the code between the heads and the targets (`Seg`). -/
 structure StructP (ga gb : Gen TM) (Ent Reg Sur tgt : Nat → Prop) (region : List Nat) (Hd : Nat → Prop)
     (R : Nat → Nat → Prop) (O : Nat → Prop) : Prop where
@@ -510,7 +512,7 @@ structure StructP (ga gb : Gen TM) (Ent Reg Sur tgt : Nat → Prop) (region : Li
   ctag : ∀ k e, HoonMap.get gb.cond k = some e → HoonMap.get ga.cond k = none →
     region <:+ e.2 ∨ ∃ x, Ent x ∧ HoonMap.get ga.tags x = some e.2
   dfr : ∀ x b, HoonMap.get gb.blocks x = some b → ∀ d ∈ Opt.blockDefs b, d < ga.re → ¬ Reg d →
-    ∃ b0, HoonMap.get ga.blocks x = some b0 ∧ d ∈ Opt.blockDefs b0
+    ∃ x0 b0, (x0 = x ∨ Ent x0) ∧ HoonMap.get ga.blocks x0 = some b0 ∧ d ∈ Opt.blockDefs b0
   spine : ∃ M, Seg ga gb Ent tgt region Hd R O M
 
 /-- **What a call of `$` hands back about the shape of its code**, from `ga` to `gb` toward a goal with the needs

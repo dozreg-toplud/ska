@@ -1108,15 +1108,20 @@ theorem mem_regs_this {x r : Nat} (h : x ∈ lazyRegs (ofSure (⟨Need.this r, H
   simpa [flattenNeed] using h
 
 set_option maxHeartbeats 800000 in
-/-- **The law of the last step of `%6`**: what `+copy` hands back (`CopyPost`), on both branches of the size
-test.  In the branch of `+lazy-shut` the need of the branches is met from one register by `+kern` at the hop
-block, and the register rides in its place. -/
-theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+/-- **The steps of the last step of `%6`**: `+copy`, or the hop block, `+kern` at it (the two are `+kerf` of the
+need of the branches at the `then` of the test) and `+copy` of the one register that is left. -/
+theorem last_steps {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (sixLast first second) s = some (nex, s')) (hsf : softFree s = true) (hok : StOK s)
-    (C : CopyPre s first second) : CopyPost s s' first second nex := by
+    (C : CopyPre s first second) :
+    liftS (copyL first second) s = some (nex, s') ∨
+    ∃ r gb1, kern s.g.bo second (hopS s first.th).g = some (r, gb1) ∧
+      KerfPost s ⟨gb1, s.soft⟩ second first.th s.g.bo r ∧
+      CopyPre ⟨gb1, s.soft⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) ∧
+      liftS (copyL ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩)) ⟨gb1, s.soft⟩ =
+        some (nex, s') := by
   unfold sixLast at h
   by_cases hbig : (!(lazyBig (softLess noSoft second))) = true
-  · rw [if_pos hbig] at h; exact copy_law h hsf hok C
+  · rw [if_pos hbig] at h; exact Or.inl h
   rw [if_neg hbig, liftS_bind] at h
   -- the steps: the hop block, `+kern` at it, `+copy`
   obtain ⟨o, s1, he, h⟩ := bind_some h
@@ -1167,6 +1172,31 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       have := C.goal.regs a ha; omega
     · intro x hx
       rw [mem_regs_this hx]; exact KF.ncond
+  exact Or.inr ⟨r, gb1, hk0, KF, C2, h⟩
+
+set_option maxHeartbeats 800000 in
+/-- **The law of the last step of `%6`**: what `+copy` hands back (`CopyPost`), on both branches of the size
+test.  In the branch of `+lazy-shut` the need of the branches is met from one register by `+kern` at the hop
+block, and the register rides in its place. -/
+theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (sixLast first second) s = some (nex, s')) (hsf : softFree s = true) (hok : StOK s)
+    (C : CopyPre s first second) : CopyPost s s' first second nex := by
+  rcases last_steps h hsf hok C with h | ⟨r, gb1, hk0, KF, C2, h⟩
+  · exact copy_law h hsf hok C
+  have hnd := List.nodup_append.1 C.nodup
+  have hr : r = s.g.re := KF.r_eq
+  have hre1 : s.g.re < gb1.re := KF.re_lt
+  have hbo1 : gb1.bo = s.g.bo + 1 := KF.bo
+  have keep1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true → (HoonMap.get (unpM gb1) x).isSome = true :=
+    fun x hx => by
+      cases hb : HoonMap.get (unpM s.g) x with
+      | none => rw [hb] at hx; cases hx
+      | some b =>
+        obtain ⟨K, hK⟩ := KF.keep x b hb
+        show (HoonMap.get (unpM (⟨gb1, s.soft⟩ : GenSf TM).g) x).isSome = true
+        rw [hK]; rfl
+  have noent2 : ∀ q, q ∈ entries (A 0) (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure LS)) → False :=
+    fun q hq => by cases hq
   have L := copy_law h hsf KF.ok C2
   have hbo' : gb1.bo ≤ s'.g.bo := L.bo_le
   have hre' : gb1.re ≤ s'.g.re := L.re_le
