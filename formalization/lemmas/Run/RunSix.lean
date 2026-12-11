@@ -62,6 +62,15 @@ theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
   show HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = _
   rw [HoonMap.get_put, HoonMap.get_put]
 
+/-- The blocks `yes` and `nuh` are a goal `%pick` of the state `sixMid`. -/
+theorem sixMid_goal (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
+    GoalOK (sixMid s j0 j1 region) (CGoalL.pick (jmp0 s.g.bo) (jmp0 (s.g.bo + 1)) : CGoalL LS) :=
+  ⟨rfl, rfl,
+    ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) s.g.bo = _
+           rw [sixMid_get, if_neg (by omega), if_pos rfl], rfl⟩,
+    ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) (s.g.bo + 1) = _
+           rw [sixMid_get, if_pos rfl], rfl⟩⟩
+
 /-! ## The steps of the model -/
 
 /-- The steps between the branches and the test (lines 4271 to 4274), as the model takes them. -/
@@ -442,6 +451,97 @@ theorem mid_runs {s0 s2 : GenSf TM} (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B :
       exact this
 
 
+/-- **What `+copy` may assume at the last step**: the `next` of the test and the need of the branches after
+`+past-fork` (a fork `e2` that stands for them), in the state after the test. -/
+theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {region rb : List Nat} {e2 : ForkE LS}
+    (B : Branches s0 s2 nex0 nex1) (hs5 : s5 = sixMid s2 nex0.th nex1.th rb) (hok5 : StOK s5)
+    (BF : BranchFork e2 s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz)
+    (PC : Post s5 s6 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region nexCond) :
+    CopyPre s6 nexCond (mk Sure.bunt [e2] []) := by
+  have hb5 : s5.g.bo = s2.g.bo + 2 := by rw [hs5]; rfl
+  have hr5 : s5.g.re = s2.g.re := by rw [hs5]; rfl
+  have hc5 : s5.g.cond = s2.g.cond := by rw [hs5]; rfl
+  have U5 : ∀ o, HoonMap.get (unpM s5.g) o =
+      if o = s2.g.bo + 1 then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex1.th⟩)
+      else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
+      else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ rb
+  have hle56 : s2.g.bo + 2 ≤ s6.g.bo := by have := PC.bo_le; omega
+  have hre56 : s2.g.re ≤ s6.g.re := by have := PC.re_le; omega
+  -- where the entries are
+  have eb0 : ∀ v q, q ∈ entries v nex0.laz → s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => by
+    obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    have := B.e0 q' hq'
+    rw [ho] at this
+    exact ⟨this.1, unpM_lt B.ok this.2⟩
+  have eb1 : ∀ v q, q ∈ entries v nex1.laz → s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => by
+    obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    have := B.e1 q' hq'
+    rw [ho] at this
+    exact ⟨this.1, unpM_lt B.ok this.2⟩
+  have ebC : ∀ v q, q ∈ entries v nexCond.laz → s2.g.bo + 2 ≤ q.o ∧ q.o < s6.g.bo := fun v q hq => by
+    have := PC.ent_o v q hq; omega
+  have ebP : ∀ v q, q ∈ aboutForks v [e2] → q.o < s2.g.bo + 2 := fun v q hq => by
+    rcases BF.blocks v q hq with h | h | h | h
+    · omega
+    · omega
+    · have := eb0 v q h; omega
+    · have := eb1 v q h; omega
+  have rP : ∀ x, x ∈ lazyRegs (mk Sure.bunt [e2] []) → s0.g.re ≤ x ∧ x < s2.g.re := fun x hx => by
+    rcases BF.regs x hx with h | h
+    · exact B.r0 x h
+    · exact B.r1 x h
+  -- the need of the branches in the state before the test, and after it
+  have hEL : ∀ v, entries v (mk Sure.bunt [e2] []) = aboutForks v [e2] := fun v => by
+    simp [entries, Lazy.fork, Lazy.bond, aboutBonds]
+  have entL : ∀ v q, q ∈ entries v (mk Sure.bunt [e2] []) →
+      q.o = s2.g.bo ∨ q.o = s2.g.bo + 1 ∨ q ∈ entries v nex0.laz ∨ q ∈ entries v nex1.laz :=
+    fun v q hq => BF.blocks v q (by rw [hEL] at hq; exact hq)
+  have hL5 : ∀ y ∈ entries (A 0) (mk Sure.bunt [e2] []), (HoonMap.get (unpM s5.g) y.o).isSome = true := by
+    intro y hy
+    rcases entL (A 0) y hy with h | h | h | h
+    · rw [h, U5, if_neg (by omega), if_pos rfl]; rfl
+    · rw [h, U5, if_pos rfl]; rfl
+    · have a := B.e0 y h
+      have b := unpM_lt B.ok a.2
+      rw [U5, if_neg (by omega), if_neg (by omega)]; exact a.2
+    · have a := B.e1 y h
+      have b := unpM_lt B.ok a.2
+      rw [U5, if_neg (by omega), if_neg (by omega)]; exact a.2
+  have old6 : ∀ x, x < s2.g.re → HoonMap.get s2.g.cond x = none → HoonMap.get s6.g.cond x = none :=
+    fun x h1 h2 => by
+      cases e : HoonMap.get s6.g.cond x with
+      | none => rfl
+      | some v =>
+        rcases PC.cond x v e with h | h
+        · rw [hc5, h2] at h; cases h
+        · omega
+  exact
+    { goal := ⟨PC.th_args, PC.th_blk, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
+        PC.ncond⟩
+      ent := fun q hq => by
+        have a := hL5 q hq
+        rw [PC.frame _ (unpM_lt hok5 a)]; exact a
+      regs := fun x hx => by have := rP x hx; omega
+      nodup := by
+        rw [BF.regs_all]
+        refine List.nodup_append.2 ⟨PC.nodup, List.nodup_append.2 ⟨B.nd0, B.nd1,
+          fun a ha b hb e => B.apart a ha (by rw [e]; exact hb)⟩, fun a ha b hb e => ?_⟩
+        have h1 := (PC.regs a ha).1
+        have h2 : b < s2.g.re := by
+          rcases List.mem_append.1 hb with h | h
+          · exact (B.r0 b h).2
+          · exact (B.r1 b h).2
+        omega
+      ncond := fun x hx => by
+        rcases BF.regs x hx with h | h
+        · exact old6 x (B.r0 x h).2 (B.nc0 x h)
+        · exact old6 x (B.r1 x h).2 (B.nc1 x h)
+      keys := fun q hq e he => by
+        have a := ebC (A 0) q hq
+        have b := ebP (A 0) e (by rw [hEL] at he; exact he)
+        omega
+      pair := pairOK_none _ }
+
 set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after its two branches**: the blocks `yes` and `nuh` (`sixMid`), `+past-fork`, the test
 `p` toward `[%pick yes nuh]`, the last step (`sixLast`: `+copy`, or a hop, `+lazy-shut` and `+copy`), when no
@@ -494,10 +594,8 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
       else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
       else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ rb
   have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok B.ok _ _ rb ht0 ht1 ha0 ha1
-  have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) :=
-    ⟨rfl, rfl,
-      ⟨_, by show HoonMap.get (unpM s5.g) s2.g.bo = _; rw [U5, if_neg (by omega), if_pos rfl], rfl⟩,
-      ⟨_, by show HoonMap.get (unpM s5.g) (s2.g.bo + 1) = _; rw [U5, if_pos rfl], rfl⟩⟩
+  have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) := by
+    rw [hs5]; exact sixMid_goal s2 _ _ rb
   have hsf6 : softFree s6 = true := by rw [← softFree_congr (liftS_soft hlast).1]; exact hsf7
   obtain ⟨softC, hpm⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
   obtain ⟨PC, EC⟩ := hpm hsf6 hok5 hG5
@@ -533,12 +631,6 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
       exact mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩)
   have ebC : ∀ v q, q ∈ entries v nexCond.laz → s2.g.bo + 2 ≤ q.o ∧ q.o < s6.g.bo := fun v q hq => by
     have := PC.ent_o v q hq; omega
-  have ebP : ∀ v q, q ∈ aboutForks v [e2] → q.o < s2.g.bo + 2 := fun v q hq => by
-    rcases BF.blocks v q hq with h | h | h | h
-    · omega
-    · omega
-    · have := eb0 v q h; omega
-    · have := eb1 v q h; omega
   have rP : ∀ x, x ∈ lazyRegs (mk Sure.bunt [e2] []) → s0.g.re ≤ x ∧ x < s2.g.re := fun x hx => by
     rcases BF.regs x hx with h | h
     · exact B.r0 x h
@@ -560,14 +652,6 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
     · have a := B.e1 y h
       have b := unpM_lt B.ok a.2
       rw [U5, if_neg (by omega), if_neg (by omega)]; exact a.2
-  have old6 : ∀ x, x < s2.g.re → HoonMap.get s2.g.cond x = none → HoonMap.get s6.g.cond x = none :=
-    fun x h1 h2 => by
-      cases e : HoonMap.get s6.g.cond x with
-      | none => rfl
-      | some v =>
-        rcases PC.cond x v e with h | h
-        · rw [hc5, h2] at h; cases h
-        · omega
   have T5 : ∀ o, HoonMap.get s5.g.tags o = if o = s2.g.bo + 1 then some rb else if o = s2.g.bo then some rb
       else HoonMap.get s2.g.tags o := by rw [hs5]; exact sixMid_tags s2 _ _ rb
   have tag26 : ∀ o t, o < s2.g.bo → HoonMap.get s2.g.tags o = some t → HoonMap.get s6.g.tags o = some t :=
@@ -576,32 +660,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
     PC.tags _ rb (by omega) (by rw [T5, if_neg (by omega), if_pos rfl])
   have tagN : HoonMap.get s6.g.tags (s2.g.bo + 1) = some rb := PC.tags _ rb (by omega) (by rw [T5, if_pos rfl])
   -- the last step
-  have CP : CopyPre s6 nexCond (mk Sure.bunt [e2] []) :=
-    { goal := ⟨PC.th_args, PC.th_blk, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
-        PC.ncond⟩
-      ent := fun q hq => by
-        have a := hL5 q hq
-        rw [PC.frame _ (unpM_lt hok5 a)]; exact a
-      regs := fun x hx => by have := rP x hx; omega
-      nodup := by
-        rw [BF.regs_all]
-        refine List.nodup_append.2 ⟨PC.nodup, List.nodup_append.2 ⟨B.nd0, B.nd1,
-          fun a ha b hb e => B.apart a ha (by rw [e]; exact hb)⟩, fun a ha b hb e => ?_⟩
-        have h1 := (PC.regs a ha).1
-        have h2 : b < s2.g.re := by
-          rcases List.mem_append.1 hb with h | h
-          · exact (B.r0 b h).2
-          · exact (B.r1 b h).2
-        omega
-      ncond := fun x hx => by
-        rcases BF.regs x hx with h | h
-        · exact old6 x (B.r0 x h).2 (B.nc0 x h)
-        · exact old6 x (B.r1 x h).2 (B.nc1 x h)
-      keys := fun q hq e he => by
-        have a := ebC (A 0) q hq
-        have b := ebP (A 0) e (by rw [hEL] at he; exact he)
-        omega
-      pair := pairOK_none _ }
+  have CP : CopyPre s6 nexCond (mk Sure.bunt [e2] []) := tail_copyPre B hs5 hok5 BF PC
   have L := last_law hlast hsf6 PC.ok CP
   have hle67 : s6.g.bo ≤ s7.g.bo := L.bo_le
   have hre67 : s6.g.re ≤ s7.g.re := L.re_le
@@ -824,6 +883,56 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
 
 /-! ## The case under a goal without a need -/
 
+/-- **The two branches of the case under a goal without a need**, from what the two calls hand back. -/
+theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex0 nex1 : NextL LS}
+    (hok0 : StOK s0) (hG : GoalOK s0 goal) (P1 : Post s0 s1 goal region nex1)
+    (P0 : Post s1 s2 goal region nex0) : Branches s0 s2 nex0 nex1 := by
+  obtain ⟨bk1, hbk1, hpar1⟩ := P1.th_blk
+  have ht1 : nex1.th.there < s1.g.bo := unpM_lt P1.ok (by rw [hbk1]; rfl)
+  have ht0' : s1.g.bo ≤ nex0.th.there ∨ nex0.th.there < s0.g.bo :=
+    P0.th_new.imp id (fun h => GoalOK.pickT_lt hok0 hG h)
+  have hle01 := P1.bo_le
+  have hle12 := P0.bo_le
+  have hre01 := P1.re_le
+  have hre12 := P0.re_le
+  have eb0 : ∀ v q, q ∈ entries v nex0.laz → s1.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => P0.ent_o v q hq
+  have eb1 : ∀ v q, q ∈ entries v nex1.laz → s0.g.bo ≤ q.o ∧ q.o < s1.g.bo := fun v q hq => P1.ent_o v q hq
+  exact
+    { ok := P0.ok
+      bo_le := by omega
+      re_le := by omega
+      keep := fun o h => by
+        have := unpM_lt hok0 h
+        rw [P0.frame o (by omega), P1.frame o this]; exact h
+      a0 := P0.th_args
+      a1 := P1.th_args
+      b0 := P0.th_blk
+      b1 := ⟨bk1, by rw [P0.frame _ ht1]; exact hbk1, hpar1⟩
+      e0 := fun x hx => ⟨by have := (P0.ent x hx).1; omega, (P0.ent x hx).2⟩
+      e1 := fun x hx => ⟨(P1.ent x hx).1, by
+        rw [P0.frame _ (unpM_lt P1.ok (P1.ent x hx).2)]; exact (P1.ent x hx).2⟩
+      x01 := fun x hx => by have := eb1 (A 0) x hx; omega
+      x10 := fun x hx => by have := eb0 (A 0) x hx; omega
+      r0 := fun x hx => by have := P0.regs x hx; omega
+      r1 := fun x hx => by have := P1.regs x hx; omega
+      nd0 := P0.nodup
+      nd1 := P1.nodup
+      apart := fun x hx hx' => by have := P0.regs x hx; have := P1.regs x hx'; omega
+      nc0 := P0.ncond
+      nc1 := fun x hx => by
+        cases e : HoonMap.get s2.g.cond x with
+        | none => rfl
+        | some v =>
+          rcases P0.cond x v e with h | h
+          · rw [P1.ncond x hx] at h; cases h
+          · have := (P1.regs x hx).2; omega
+      tg0 := fun x hx => by
+        obtain ⟨t, ht, _⟩ := P0.ent_tag x hx
+        rw [ht]; rfl
+      tg1 := fun x hx => by
+        obtain ⟨t, ht, _⟩ := P1.ent_tag x hx
+        rw [P0.tags _ t (eb1 (A 0) x hx).2 ht]; rfl }
+
 set_option maxHeartbeats 800000 in
 /-- The case after its steps, when no soft call is open at the end: `Post` and `RunEq` of the `%6`.  The three
 runs `rp`, `rq`, `rr` of the parts are any runs that have (RUN): the proof reads only `SixSteps`, the last step
@@ -860,41 +969,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm)
   have hre12 := P0.re_le
   have eb0 : ∀ v q, q ∈ entries v nex0.laz → s1.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => P0.ent_o v q hq
   have eb1 : ∀ v q, q ∈ entries v nex1.laz → s0.g.bo ≤ q.o ∧ q.o < s1.g.bo := fun v q hq => P1.ent_o v q hq
-  have B : Branches s0 s2 nex0 nex1 :=
-    { ok := P0.ok
-      bo_le := by omega
-      re_le := by omega
-      keep := fun o h => by
-        have := unpM_lt hok0 h
-        rw [P0.frame o (by omega), P1.frame o this]; exact h
-      a0 := P0.th_args
-      a1 := P1.th_args
-      b0 := P0.th_blk
-      b1 := ⟨bk1, by rw [P0.frame _ ht1]; exact hbk1, hpar1⟩
-      e0 := fun x hx => ⟨by have := (P0.ent x hx).1; omega, (P0.ent x hx).2⟩
-      e1 := fun x hx => ⟨(P1.ent x hx).1, by
-        rw [P0.frame _ (unpM_lt P1.ok (P1.ent x hx).2)]; exact (P1.ent x hx).2⟩
-      x01 := fun x hx => by have := eb1 (A 0) x hx; omega
-      x10 := fun x hx => by have := eb0 (A 0) x hx; omega
-      r0 := fun x hx => by have := P0.regs x hx; omega
-      r1 := fun x hx => by have := P1.regs x hx; omega
-      nd0 := P0.nodup
-      nd1 := P1.nodup
-      apart := fun x hx hx' => by have := P0.regs x hx; have := P1.regs x hx'; omega
-      nc0 := P0.ncond
-      nc1 := fun x hx => by
-        cases e : HoonMap.get s2.g.cond x with
-        | none => rfl
-        | some v =>
-          rcases P0.cond x v e with h | h
-          · rw [P1.ncond x hx] at h; cases h
-          · have := (P1.regs x hx).2; omega
-      tg0 := fun x hx => by
-        obtain ⟨t, ht, _⟩ := P0.ent_tag x hx
-        rw [ht]; rfl
-      tg1 := fun x hx => by
-        obtain ⟨t, ht, _⟩ := P1.ent_tag x hx
-        rw [P0.tags _ t (eb1 (A 0) x hx).2 ht]; rfl }
+  have B : Branches s0 s2 nex0 nex1 := branches_flat hok0 hG P1 P0
   obtain ⟨T, ET⟩ := six_tail env code rp p q r hp goal region region hok0 B hs5 hl hc nex s7 hlast hsf7
     (List.suffix_refl _)
   have hle27 := T.bo_le

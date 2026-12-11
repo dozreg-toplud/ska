@@ -148,7 +148,7 @@ theorem StructP.copy {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat →
       · rcases mem_entries_copyLaz hq' with h1 | h1
         · exact Or.inl (Or.inl ⟨q, by rw [about_eq]; exact List.mem_cons_of_mem _ h1, hqo, hdq⟩)
         · exact Or.inl (Or.inr ⟨q, by rw [about_eq]; exact List.mem_cons_of_mem _ h1, hqo, hdq⟩))
-    (fun d hd h hh ht => (hdrop d hd (hh ▸ ht)).elim)
+    (fun d hd h _ hh ht => (hdrop d hd (hh ▸ ht)).elim)
   exact H.of_eq hbo rfl hid hbl (fun k => by rw [hco]; rfl) (fun x => by rw [htg]; rfl)
 
 /-- **`+copy` keeps the static part of a well formed state.** -/
