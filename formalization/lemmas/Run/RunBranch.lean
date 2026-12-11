@@ -228,7 +228,7 @@ def OutAt (ga g : Gen TM) (hiRe : Nat) (rb : List Nat) (d : Nat) : Prop :=
 /-- **A call toward `[%next l E]` in the region `rb`, seen from a later state `g`.**  The call began in `ga`; its
 new labels are from `bo-gen` of `ga` to `hi`, its new registers from `re-gen` of `ga` to `hiRe`; `Ent` are the
 blocks of the entries of its goal's need, `G` the old registers its blocks may name, `Gd` the old registers that
-may be the `def` of a proxy of it.  `M` is its spine.  The clauses are those of `Spine` and `Struct`
+may be the `def` of a proxy of it.  `M` is its spine.  The clauses are those of `Seg` and `StructP`
 (`RunStruct.lean`), read in `g`. -/
 structure BranchAt (ga g : Gen TM) (hi hiRe : Nat) (Ent : Nat → Prop) (E : Nat) (rb : List Nat) (nex : NextL LS)
     (G Gd M : Nat → Prop) : Prop where
@@ -258,7 +258,7 @@ theorem BranchAt.of_struct {sa sb : GenSf TM} {l : Lazy LS} {E : Nat} {rb : List
     ⟨k, tag, h3, cond_none_of_ge hoka h1, h4⟩
   exact ⟨M,
     { new := Sp.new
-      th := Sp.th
+      th := Sp.hd _ rfl
       into := Sp.into
       closed := Sp.closed
       side := fun x b hM hx hb t ht => by
@@ -270,9 +270,9 @@ theorem BranchAt.of_struct {sa sb : GenSf TM} {l : Lazy LS} {E : Nat} {rb : List
         · exact Or.inl ⟨h, blobRegs_lt hokb hb r hr⟩
         · exact Or.inr h
       prox := fun x b hM hb k hk e he => (Sp.prox x b hM hb k hk e he).2
-      dfm := fun d hd => Sp.dfm d (hout d hd)
-      n2 := fun d hd => Sp.n2 d (hout d hd)
-      oreq := fun d hd => Sp.oreq d (hout d hd)
+      dfm := fun d hd => Sp.dfm d (Or.inl (hout d hd)) _ rfl
+      n2 := fun d hd => Sp.n2 d (Or.inl (hout d hd))
+      oreq := fun d hd q hq hdq => Sp.oreq d (Or.inl (hout d hd)) q.o ⟨q, hq, rfl, hdq⟩
       cdef := fun d ⟨k, tag, h1, _, h3, _⟩ => by
         rcases S.cdef k (d, tag) h3 (cond_none_of_ge hoka h1) with h | ⟨l', hl', h⟩
         · exact Or.inl ⟨h, (hokb.cond k _ h3).2⟩

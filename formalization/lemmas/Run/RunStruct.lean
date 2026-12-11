@@ -11,12 +11,13 @@ call of `$` before it was stated (report, section 4.13 items 7 and 9).
 
 1. `Loc`: a step changes the code locally: new blocks, and the old blocks of a set `Ent`; where the changed blocks
    jump, which registers they name, which proxies change.  `Loc.trans`: steps compose.
-2. `Prox`: no register that a block defines or passes is a proxy.
+2. `Prox`: no register that a block defines or passes is a proxy.  `StatOK`: what the static clauses assume of
+   a state and keep.
 3. `DefTo`: a register is defined on every way from a block to the blocks where the ways end.  `defTo_step`: what
    a block step makes of it (`blockStep_present`: a block step writes its parameters, its destinations and the
    registers of its requests, and what holds something keeps holding something).  `DefTo.unp` (the open code),
    `DefTo.congr_on` (another code with the same blocks where the ways go).
-4. `Spine`, `Struct`: what a call of `$` hands back beside `PostN`.
+4. `Seg`, `StructP`, `Struct`: what a step, and a call of `$`, hands back beside `PostN`.
 -/
 
 set_option maxRecDepth 8000
@@ -38,10 +39,13 @@ def blobRegs (b : Blob) : List Nat := b.par ++ (b.body.flatMap Opt.poleRegs ++ O
 
 /-- **A step that changes the code locally**, from `ga` to `gb`.  An old block outside `Ent` is the same raw
 block.  A new block or a block of `Ent` jumps to new blocks or to blocks of `T`, and names new registers or
-registers of `G`.  A proxy below `re-gen` of `ga` that is not in `K` is as before, and no proxy is made below. -/
+registers of `G`.  A proxy below `re-gen` of `ga` that is not in `K` is as before, and no proxy is made below.
+The tag of an old label is as before (also when it has none). -/
 structure Loc (ga gb : Gen TM) (Ent K T G : Nat → Prop) : Prop where
   bo_le : ga.bo ≤ gb.bo
   re_le : ga.re ≤ gb.re
+  id_le : ga.id ≤ gb.id
+  tags : ∀ x, x < ga.bo → HoonMap.get gb.tags x = HoonMap.get ga.tags x
   raw : ∀ x, x < ga.bo → ¬ Ent x → HoonMap.get gb.blocks x = HoonMap.get ga.blocks x
   edge : ∀ x b, HoonMap.get gb.blocks x = some b → (ga.bo ≤ x ∨ Ent x) → ∀ t ∈ finTargets b.fin, ga.bo ≤ t ∨ T t
   names : ∀ x b, HoonMap.get gb.blocks x = some b → (ga.bo ≤ x ∨ Ent x) → ∀ r ∈ blobRegs b, ga.re ≤ r ∨ G r
@@ -53,6 +57,8 @@ theorem Loc.trans {ga gb gc : Gen TM} {Ent K T G Ent' K' T' G' : Nat → Prop} (
     (hT : ∀ t, T' t → ga.bo ≤ t ∨ T t) (hG : ∀ r, G' r → ga.re ≤ r ∨ G r) : Loc ga gc Ent K T G where
   bo_le := Nat.le_trans h1.bo_le h2.bo_le
   re_le := Nat.le_trans h1.re_le h2.re_le
+  id_le := Nat.le_trans h1.id_le h2.id_le
+  tags := fun x hx => by rw [h2.tags x (Nat.lt_of_lt_of_le hx h1.bo_le), h1.tags x hx]
   raw := fun x hx hE' => by
     rw [h2.raw x (Nat.lt_of_lt_of_le hx h1.bo_le) (fun h => by
       rcases hE x h with h | h
@@ -85,6 +91,8 @@ theorem Loc.mono {ga gb : Gen TM} {Ent K T G K' T' G' : Nat → Prop} (h : Loc g
     (hK : ∀ k, K k → K' k) (hT : ∀ t, T t → T' t) (hG : ∀ r, G r → G' r) : Loc ga gb Ent K' T' G' where
   bo_le := h.bo_le
   re_le := h.re_le
+  id_le := h.id_le
+  tags := h.tags
   raw := h.raw
   edge := fun x b hb hx t ht => (h.edge x b hb hx t ht).imp_right (hT t)
   names := fun x b hb hx r hr => (h.names x b hb hx r hr).imp_right (hG r)
@@ -92,10 +100,13 @@ theorem Loc.mono {ga gb : Gen TM} {Ent K T G K' T' G' : Nat → Prop} (h : Loc g
 
 /-- A step that leaves the blocks and the proxies. -/
 theorem Loc.same {ga gb : Gen TM} (hlab : ∀ x b, HoonMap.get ga.blocks x = some b → x < ga.bo)
-    (hbo : ga.bo ≤ gb.bo) (hre : ga.re ≤ gb.re) (hbl : gb.blocks = ga.blocks) (hco : gb.cond = ga.cond)
-    (K T G : Nat → Prop) : Loc ga gb (fun _ => False) K T G where
+    (hbo : ga.bo ≤ gb.bo) (hre : ga.re ≤ gb.re) (hid : ga.id ≤ gb.id)
+    (htg : ∀ x, x < ga.bo → HoonMap.get gb.tags x = HoonMap.get ga.tags x) (hbl : gb.blocks = ga.blocks)
+    (hco : gb.cond = ga.cond) (K T G : Nat → Prop) : Loc ga gb (fun _ => False) K T G where
   bo_le := hbo
   re_le := hre
+  id_le := hid
+  tags := htg
   raw := fun x _ _ => by rw [hbl]
   edge := fun x b hb hx t _ => by
     rw [hbl] at hb
@@ -118,6 +129,8 @@ theorem Loc.emit {ga : Gen TM} (hlab : ∀ x b, HoonMap.get ga.blocks x = some b
     Loc ga { ga with bo := ga.bo + 1, blocks := HoonMap.put ga.blocks ga.bo b } (fun _ => False) K T G where
   bo_le := Nat.le_succ _
   re_le := Nat.le_refl _
+  id_le := Nat.le_refl _
+  tags := fun _ _ => rfl
   raw := fun x hx _ => by
     show HoonMap.get (HoonMap.put ga.blocks ga.bo b) x = _
     rw [HoonMap.get_put, if_neg (by omega)]
@@ -147,6 +160,19 @@ theorem Loc.emit {ga : Gen TM} (hlab : ∀ x b, HoonMap.get ga.blocks x = some b
 def Prox (g : Gen TM) : Prop :=
   ∀ x b, HoonMap.get g.blocks x = some b →
     ∀ r ∈ Opt.blockDefs b ++ (Opt.getJmps b.fin).flatMap Opt.jmpRegs, HoonMap.get g.cond r = none
+
+/-- **What the static clauses assume of a state and keep.**  `Prox`; no `def` of a proxy is a proxy (a read
+through the proxies is one step); every label with a tag is below `bo-gen`; every id in the tag of a block or of
+a proxy is below `id-gen`. -/
+structure StatOK (g : Gen TM) : Prop where
+  prox : Prox g
+  prox2 : ∀ k e, HoonMap.get g.cond k = some e → HoonMap.get g.cond e.1 = none
+  taglab : ∀ o t, HoonMap.get g.tags o = some t → o < g.bo
+  tagb : ∀ o t, HoonMap.get g.tags o = some t → ∀ i ∈ t, i < g.id
+  tagc : ∀ k e, HoonMap.get g.cond k = some e → ∀ i ∈ e.2, i < g.id
+
+/-- No block defines the register `d`. -/
+def Undef (g : Gen TM) (d : Nat) : Prop := ∀ x b, HoonMap.get g.blocks x = some b → d ∉ Opt.blockDefs b
 
 /-! ## 3. A register defined on every way -/
 
@@ -434,21 +460,27 @@ def OutDf (ga gb : Gen TM) (region : List Nat) (d : Nat) : Prop :=
 def ReqAt (nex : NextL LS) (x d : Nat) : Prop :=
   ∃ q ∈ about (A 0) nex.th.there nex.laz, q.o = x ∧ d ∈ flattenNeed q.sur.ned
 
-/-- **The spine of a call**, a set `M` of new blocks: the code between `then.nex` and the targets of the goal.
+/-- A register of the sure part of a need of `ls`. -/
+def SurOf (ls : List (Lazy LS)) (r : Nat) : Prop := ∃ l ∈ ls, r ∈ flattenNeed l.sure.ned
 
-* `th`, `into`, `closed`: `then.nex` is in it or is a target; a block of it jumps into it or to a target; no other
-  block jumps into it.
-* `side`: a new block or entry block outside it jumps to a new block or to a block that an entry block jumped to
-  before (never straight to a target of the goal).
-* `prox`, `tags`: a proxy named in it was made by the call with a tag that ends in the region; the tag of a block
-  of it ends in the region.
-* For the `def` `d` of a proxy made for a block outside the region (`OutDf`): `dfm` it is defined on every way
-  from `then.nex` to the targets; `n2` only blocks of the spine define it; `oreq` a request of the need handed
-  back that names it is at a block of the spine or at `then.nex`. -/
-structure Spine (ga gb : Gen TM) (Ent tgt : Nat → Prop) (region : List Nat) (nex : NextL LS) (M : Nat → Prop) :
-    Prop where
+/-- **A segment of code**, a set `M` of new blocks: the code between the heads `Hd` and the targets `tgt`, under
+the requests `R` (`R x d`: a request at the block `x` names the register `d`).
+
+* `new`, `ex`: the blocks of `M` are new blocks.
+* `hd`, `into`, `closed`: a head is in `M` or is a target; a block of `M` jumps into `M` or to a target; no other
+  block jumps into `M`.
+* `side`: a new block or entry block outside `M` jumps to a new block or to a block that an entry block jumped to
+  before (never straight to a target).
+* `prox`, `tags`: a proxy named in `M` was made by the step with a tag that ends in the region; the tag of a block
+  of `M` ends in the region.
+* For a register `d` of `O` (the registers to account for: the `def`s of proxies made for blocks outside the
+  region, the registers of the sure part of the goal's need): `dfm` it is defined on every way from a head to the
+  targets; `n2` only blocks of `M` define it; `oreq` a request that names it is at a block of `M` or at a head. -/
+structure Seg (ga gb : Gen TM) (Ent tgt : Nat → Prop) (region : List Nat) (Hd : Nat → Prop)
+    (R : Nat → Nat → Prop) (O M : Nat → Prop) : Prop where
   new : ∀ x, M x → ga.bo ≤ x ∧ x < gb.bo
-  th : M nex.th.there ∨ tgt nex.th.there
+  ex : ∀ x, M x → (HoonMap.get gb.blocks x).isSome = true
+  hd : ∀ h, Hd h → M h ∨ tgt h
   into : ∀ x b, M x → HoonMap.get gb.blocks x = some b → ∀ t ∈ finTargets b.fin, M t ∨ tgt t
   closed : ∀ x b, ¬ M x → HoonMap.get gb.blocks x = some b → ∀ t ∈ finTargets b.fin, ¬ M t
   side : ∀ x b, ¬ M x → (ga.bo ≤ x ∨ Ent x) → HoonMap.get gb.blocks x = some b →
@@ -456,27 +488,32 @@ structure Spine (ga gb : Gen TM) (Ent tgt : Nat → Prop) (region : List Nat) (n
   prox : ∀ x b, M x → HoonMap.get gb.blocks x = some b → ∀ k ∈ blobRegs b, ∀ e,
     HoonMap.get gb.cond k = some e → HoonMap.get ga.cond k = none ∧ region <:+ e.2
   tags : ∀ x t, M x → HoonMap.get gb.tags x = some t → region <:+ t
-  dfm : ∀ d, OutDf ga gb region d → DefTo gb.blocks (ReqAt nex) tgt d nex.th.there
-  n2 : ∀ d, OutDf ga gb region d → ∀ x b, HoonMap.get gb.blocks x = some b → d ∈ Opt.blockDefs b → M x
-  oreq : ∀ d, OutDf ga gb region d → ∀ q ∈ about (A 0) nex.th.there nex.laz, d ∈ flattenNeed q.sur.ned →
-    M q.o ∨ q.o = nex.th.there
+  dfm : ∀ d, O d → ∀ h, Hd h → DefTo gb.blocks R tgt d h
+  n2 : ∀ d, O d → ∀ x b, HoonMap.get gb.blocks x = some b → d ∈ Opt.blockDefs b → M x
+  oreq : ∀ d, O d → ∀ x, R x d → M x ∨ Hd x
+
+/-- **The shape of the code that a step leaves**, from `ga` to `gb`: `Ent` the old blocks it may change, `Reg` the
+old registers its blocks may name, `Sur` the old registers that may be the `def` of a proxy it makes.
+
+* `loc`: the step changes new blocks and blocks of `Ent` only; these jump to new blocks, to a target or to a
+  block that a block of `Ent` jumped to before, and name new registers, registers of `Reg` and registers that a
+  block of `Ent` named before; no old proxy changes; no old tag changes.
+* `cdef`: the `def` of a new proxy is a new register or a register of `Sur`.
+* `spine`: the code between the heads and the targets (`Seg`). -/
+structure StructP (ga gb : Gen TM) (Ent Reg Sur tgt : Nat → Prop) (region : List Nat) (Hd : Nat → Prop)
+    (R : Nat → Nat → Prop) (O : Nat → Prop) : Prop where
+  loc : Loc ga gb Ent (fun _ => False) (fun t => tgt t ∨ OldT ga Ent t) (fun r => Reg r ∨ OldG ga Ent r)
+  cdef : ∀ k e, HoonMap.get gb.cond k = some e → HoonMap.get ga.cond k = none → ga.re ≤ e.1 ∨ Sur e.1
+  spine : ∃ M, Seg ga gb Ent tgt region Hd R O M
 
 /-- **What a call of `$` hands back about the shape of its code**, from `ga` to `gb` toward a goal with the needs
-`ls` and the targets `tgt`, in the region `region`, with `nex`.
-
-* `loc`: the call changes new blocks and entry blocks only; these jump to new blocks, to a target of the goal or
-  to a block that an entry block jumped to before, and name new registers, registers of the goal's needs and
-  registers that an entry block named before; no old proxy changes.
-* `prox`: no register defined or passed is a proxy, after as before.
-* `cdef`: the `def` of a new proxy is a new register or a register of the sure part of a need of the goal.
-* `spine`: the code between `then.nex` and the targets (`Spine`). -/
-structure Struct (ga gb : Gen TM) (ls : List (Lazy LS)) (tgt : Nat → Prop) (region : List Nat) (nex : NextL LS) :
-    Prop where
-  loc : Loc ga gb (EntOf ls) (fun _ => False) (fun t => tgt t ∨ OldT ga (EntOf ls) t)
-    (fun r => RegOf ls r ∨ OldG ga (EntOf ls) r)
-  prox : Prox ga → Prox gb
-  cdef : ∀ k e, HoonMap.get gb.cond k = some e → HoonMap.get ga.cond k = none →
-    ga.re ≤ e.1 ∨ ∃ l ∈ ls, e.1 ∈ flattenNeed l.sure.ned
-  spine : ∃ M, Spine ga gb (EntOf ls) tgt region nex M
+`ls` and the targets `tgt`, in the region `region`, with `nex`: `StructP` for the blocks of the entries of the
+goal's need, its registers, the head `then.nex` and the requests of the need handed back; the registers to
+account for are the `def`s of the proxies made for blocks outside the region and the registers of the sure part
+of the goal's need. -/
+abbrev Struct (ga gb : Gen TM) (ls : List (Lazy LS)) (tgt : Nat → Prop) (region : List Nat) (nex : NextL LS) :
+    Prop :=
+  StructP ga gb (EntOf ls) (RegOf ls) (SurOf ls) tgt region (· = nex.th.there) (ReqAt nex)
+    (fun d => OutDf ga gb region d ∨ SurOf ls d)
 
 end Formalization.SkaModel.RunSpec
