@@ -553,4 +553,312 @@ theorem spun_bond {rc B : Nat} {g gm gB : Gen TM} {L : List LinkD} {ob : Nat} {n
     · have := hfr x (Or.inl hx); omega
     · have := hfr x (Or.inr hx); omega
 
+/-! ## 5. One entry: the fork -/
+
+/-- The twelve puts of a fork entry, in the order of the model and in the order of two links. -/
+theorem fork_puts (Y : TM Blob) {a1 a2 a3 a4 a5 a6 b1 b2 b3 b4 b5 b6 : Nat}
+    (A1 A2 A3 A4 A5 A6 B1 B2 B3 B4 B5 B6 : Blob)
+    (h : b1 ≠ a4 ∧ b1 ≠ a5 ∧ b1 ≠ a6 ∧ b2 ≠ a4 ∧ b2 ≠ a5 ∧ b2 ≠ a6 ∧ b3 ≠ a4 ∧ b3 ≠ a5 ∧ b3 ≠ a6 ∧ b4 ≠ a5 ∧
+      b4 ≠ a6) :
+    HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put
+      (putAll Y [(a1, A1), (a2, A2), (a3, A3), (b1, B1), (b2, B2), (b3, B3)]) a4 A4) b4 B4) a5 A5) a6 A6) b5 B5)
+      b6 B6 =
+    putAll Y [(a1, A1), (a2, A2), (a3, A3), (a4, A4), (a5, A5), (a6, A6), (b1, B1), (b2, B2), (b3, B3), (b4, B4),
+      (b5, B5), (b6, B6)] := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ := h
+  have e : ∀ (m : TM Blob) k, TreapMap.get m k = HoonMap.get m k := fun _ _ => rfl
+  apply TreapMap.ext
+  intro x
+  rw [e, e]
+  simp only [putAll, List.foldl, HoonMap.get_put]
+  by_cases c1 : x = b1
+  · subst c1; simp [h1, h2, h3]
+  by_cases c2 : x = b2
+  · subst c2; simp [h4, h5, h6]
+  by_cases c3 : x = b3
+  · subst c3; simp [h7, h8, h9]
+  by_cases c4 : x = b4
+  · subst c4; simp [h10, h11]
+  simp [c1, c2, c3, c4]
+
+/-- **The spin over one fork entry** at the blocks `oy` and `on` (the steps of `forkForks` before the rest): six
+labels, the tags of the kids, `+fork-sure` and the spin for the yes side (`gmy`, `gBy`, `Ly`), the same for the no
+side (`gmn`, `gBn`, `Ln`), the two proxies, the two branches, the two `+insert-hop`s.  The two links are made
+after the links of both sides, the yes one first. -/
+theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD} {oy on : Nat}
+    {nedy n0y n1y nedn n0n n1n : Need} (loky lokn : LS) {ty tn : List Nat}
+    {bodyy bodyn : List Pole} {finy finn : Termin}
+    (hB : B ≤ g.bo) (hbel : Below g.bo g.blocks) (hoy : oy < B) (hon : on < B)
+    (hty : HoonMap.get g.tags oy = some ty) (htn : HoonMap.get g.tags on = some tn)
+    (hgmy : gmy = { g with
+                          re := gmy.re, bo := g.bo + 7,
+                          tags := (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put g.tags g.bo ty) (g.bo + 1) ty)
+                            (g.bo + 2) tn) (g.bo + 3) tn),
+                          blocks := (putAll g.blocks [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
+                            (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+                            (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩)]) })
+    (hrey : g.re ≤ gmy.re) (shy0 : Shape n0y nedy) (shy1 : Shape n1y nedy) (ndy0 : (flattenNeed n0y).Nodup)
+    (ndy1 : (flattenNeed n1y).Nodup) (hapy : ∀ x ∈ flattenNeed n0y, x ∉ flattenNeed n1y)
+    (hfry : ∀ x, x ∈ flattenNeed n0y ∨ x ∈ flattenNeed n1y → g.re ≤ x ∧ x < gmy.re)
+    (hSy : Spun rc B gmy gBy Ly)
+    (hgmn : gmn = { gBy with
+                          re := gmn.re, bo := gBy.bo + 1,
+                          blocks := (putAll gBy.blocks [(gBy.bo, ⟨flattenNeed nedn, [], Termin.hop ⟨[], g.bo + 5⟩⟩),
+                             (g.bo + 2, ⟨[], [], Termin.hop ⟨(flattenNeed n0n).map some, gBy.bo⟩⟩),
+                             (g.bo + 3, ⟨[], [], Termin.hop ⟨(flattenNeed n1n).map some, gBy.bo⟩⟩)]) })
+    (hren : gBy.re ≤ gmn.re) (shn0 : Shape n0n nedn) (shn1 : Shape n1n nedn) (ndn0 : (flattenNeed n0n).Nodup)
+    (ndn1 : (flattenNeed n1n).Nodup) (hapn : ∀ x ∈ flattenNeed n0n, x ∉ flattenNeed n1n)
+    (hfrn : ∀ x, x ∈ flattenNeed n0n ∨ x ∈ flattenNeed n1n → gBy.re ≤ x ∧ x < gmn.re)
+    (hSn : Spun rc B gmn gBn Ln)
+    (hbodyy : HoonMap.get (HoonMap.put (HoonMap.put gBn.blocks gBn.bo
+      ⟨[], [], Termin.brz gBn.re ⟨[], g.bo⟩ ⟨[], g.bo + 1⟩⟩) (gBn.bo + 1)
+      ⟨[], [], Termin.brz (gBn.re + 1) ⟨[], g.bo + 2⟩ ⟨[], g.bo + 3⟩⟩) oy = some ⟨[], bodyy, finy⟩)
+    (hbodyn : HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put gBn.blocks gBn.bo
+      ⟨[], [], Termin.brz gBn.re ⟨[], g.bo⟩ ⟨[], g.bo + 1⟩⟩) (gBn.bo + 1)
+      ⟨[], [], Termin.brz (gBn.re + 1) ⟨[], g.bo + 2⟩ ⟨[], g.bo + 3⟩⟩) (g.bo + 4) ⟨[], bodyy, finy⟩) oy
+      ⟨[], [], Termin.hop ⟨[], gBn.bo⟩⟩) on = some ⟨[], bodyn, finn⟩) :
+    Spun rc B g { gBn with
+                          re := gBn.re + 2, bo := gBn.bo + 2,
+                          cond := (HoonMap.put (HoonMap.put gBn.cond gBn.re (rc, ty)) (gBn.re + 1) (rc, tn)),
+                          blocks := (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put
+                             gBn.blocks gBn.bo ⟨[], [], Termin.brz gBn.re ⟨[], g.bo⟩ ⟨[], g.bo + 1⟩⟩)
+                             (gBn.bo + 1) ⟨[], [], Termin.brz (gBn.re + 1) ⟨[], g.bo + 2⟩ ⟨[], g.bo + 3⟩⟩)
+                             (g.bo + 4) ⟨[], bodyy, finy⟩) oy ⟨[], [], Termin.hop ⟨[], gBn.bo⟩⟩)
+                             (g.bo + 5) ⟨[], bodyn, finn⟩) on ⟨[], [], Termin.hop ⟨[], gBn.bo + 1⟩⟩) }
+      (Ly ++ Ln ++ [⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩,
+        ⟨on, g.bo + 2, g.bo + 3, gBn.bo + 1, gBy.bo, g.bo + 5, gBn.re + 1, nedn, n0n, n1n, lokn⟩]) := by
+  have e_boy : gmy.bo = g.bo + 7 := by rw [hgmy]
+  have e_condy : gmy.cond = g.cond := by rw [hgmy]
+  have e_tagsy : gmy.tags = HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put g.tags g.bo ty) (g.bo + 1) ty)
+      (g.bo + 2) tn) (g.bo + 3) tn := by rw [hgmy]
+  have e_bly : gmy.blocks = putAll g.blocks [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
+      (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+      (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩)] := by rw [hgmy]
+  have e_bon : gmn.bo = gBy.bo + 1 := by rw [hgmn]
+  have e_condn : gmn.cond = gBy.cond := by rw [hgmn]
+  have e_tagsn : gmn.tags = gBy.tags := by rw [hgmn]
+  have e_bln : gmn.blocks = putAll gBy.blocks [(gBy.bo, ⟨flattenNeed nedn, [], Termin.hop ⟨[], g.bo + 5⟩⟩),
+      (g.bo + 2, ⟨[], [], Termin.hop ⟨(flattenNeed n0n).map some, gBy.bo⟩⟩),
+      (g.bo + 3, ⟨[], [], Termin.hop ⟨(flattenNeed n1n).map some, gBy.bo⟩⟩)] := by rw [hgmn]
+  have hby := hSy.bo_le
+  have hbn := hSn.bo_le
+  have hry := hSy.re_le
+  have hrn := hSn.re_le
+  have hlabY : ∀ d' ∈ Ly, d'.ob < g.bo ∧ ∀ x ∈ d'.news, g.bo + 7 ≤ x ∧ x < gBy.bo := fun d' hd' =>
+    ⟨by have := (hSy.lab d' hd').1.ob; omega, fun x hx => by have := (hSy.lab d' hd').2 x hx; omega⟩
+  have hlabN : ∀ d' ∈ Ln, d'.ob < g.bo ∧ ∀ x ∈ d'.news, gBy.bo + 1 ≤ x ∧ x < gBn.bo := fun d' hd' =>
+    ⟨by have := (hSn.lab d' hd').1.ob; omega, fun x hx => by have := (hSn.lab d' hd').2 x hx; omega⟩
+  have hkY : ∀ k, g.bo ≤ k → (k < g.bo + 7 ∨ gBy.bo ≤ k) → ∀ d' ∈ Ly, k ≠ d'.ob ∧ k ∉ d'.news :=
+    fun k h1 h2 d' hd' =>
+      ⟨by have := (hlabY d' hd').1; omega, fun hn => by have := (hlabY d' hd').2 k hn; omega⟩
+  have hkN : ∀ k, g.bo ≤ k → (k ≤ gBy.bo ∨ gBn.bo ≤ k) → ∀ d' ∈ Ln, k ≠ d'.ob ∧ k ∉ d'.news :=
+    fun k h1 h2 d' hd' =>
+      ⟨by have := (hlabN d' hd').1; omega, fun hn => by have := (hlabN d' hd').2 k hn; omega⟩
+  have hpy : ∀ kv ∈ [(g.bo + 6, (⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩ : Blob)),
+        (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+        (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩)],
+      kv.1 = g.bo + 6 ∨ kv.1 = g.bo ∨ kv.1 = g.bo + 1 := by
+    intro kv hkv
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl <;> simp
+  have hpn : ∀ kv ∈ [(gBy.bo, (⟨flattenNeed nedn, [], Termin.hop ⟨[], g.bo + 5⟩⟩ : Blob)),
+        (g.bo + 2, ⟨[], [], Termin.hop ⟨(flattenNeed n0n).map some, gBy.bo⟩⟩),
+        (g.bo + 3, ⟨[], [], Termin.hop ⟨(flattenNeed n1n).map some, gBy.bo⟩⟩)],
+      kv.1 = gBy.bo ∨ kv.1 = g.bo + 2 ∨ kv.1 = g.bo + 3 := by
+    intro kv hkv
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl <;> simp
+  -- the yes side, seen from `g`
+  have hVy : Valid g.blocks Ly := by
+    have v0 := hSy.valid
+    rw [e_bly] at v0
+    exact valid_unputAll _ _ (by simp) (fun kv hkv => (hbel.fresh (by have := hpy kv hkv; omega)).1)
+      (fun kv hkv => hkY kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))) v0
+  have hXy := hSy.rebase hB (by omega) hrey e_condy (fun o ho => by
+    rw [e_tagsy, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
+      if_neg (by omega), HoonMap.get_put, if_neg (by omega)]) hVy
+  have hYBy : gBy.blocks = putAll (applyLinks g.blocks Ly) [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
+      (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+      (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩)] := by
+    rw [hSy.blocks, e_bly, applyLinks_putAll _ _ (fun kv hkv =>
+      hkY kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega)))]
+  have hfY1 : ∀ k, g.bo ≤ k → (k < g.bo + 7 ∨ gBy.bo ≤ k) → Fresh (applyLinks g.blocks Ly) k := fun k h1 h2 =>
+    fresh_applyLinks Ly g.blocks (hbel.fresh h1) hVy (fun d' hd' =>
+      ⟨(hSy.lab d' hd').1, (hkY k h1 h2 d' hd').1, (hkY k h1 h2 d' hd').2⟩)
+  -- the no side, seen from the yes side without its three blocks
+  have hVn : Valid (applyLinks g.blocks Ly) Ln := by
+    have v0 := hSn.valid
+    rw [e_bln, hYBy] at v0
+    have v1 := valid_unputAll _ _ (by simp; omega) (fun kv hkv => by
+        rw [get_putAll _ _ (fun kv' hkv' e => by have := hpy kv' hkv'; have := hpn kv hkv; omega)]
+        exact (hfY1 kv.1 (by have := hpn kv hkv; omega) (by have := hpn kv hkv; omega)).1)
+      (fun kv hkv => hkN kv.1 (by have := hpn kv hkv; omega) (Or.inl (by have := hpn kv hkv; omega))) v0
+    exact valid_unputAll _ _ (by simp) (fun kv hkv =>
+        (hfY1 kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))).1)
+      (fun kv hkv => hkN kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))) v1
+  have hXn := hSn.rebase (g := { gBy with blocks := applyLinks g.blocks Ly }) (by show B ≤ gBy.bo; omega)
+    (by show gBy.bo ≤ gmn.bo; omega) hren e_condn (fun o _ => by rw [e_tagsn]) hVn
+  have hX := Spun.trans hB hXy hXn
+  have hYBn : gBn.blocks = putAll (applyLinks (applyLinks g.blocks Ly) Ln)
+      [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
+      (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+      (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩),
+      (gBy.bo, ⟨flattenNeed nedn, [], Termin.hop ⟨[], g.bo + 5⟩⟩),
+      (g.bo + 2, ⟨[], [], Termin.hop ⟨(flattenNeed n0n).map some, gBy.bo⟩⟩),
+      (g.bo + 3, ⟨[], [], Termin.hop ⟨(flattenNeed n1n).map some, gBy.bo⟩⟩)] := by
+    rw [hSn.blocks, e_bln, hYBy, applyLinks_putAll _ _ (fun kv hkv =>
+        hkN kv.1 (by have := hpn kv hkv; omega) (Or.inl (by have := hpn kv hkv; omega))),
+      applyLinks_putAll _ _ (fun kv hkv =>
+        hkN kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega)))]
+    rfl
+  have hfY2 : ∀ k, g.bo ≤ k → (k < g.bo + 7 ∨ k = gBy.bo ∨ gBn.bo ≤ k) →
+      Fresh (applyLinks (applyLinks g.blocks Ly) Ln) k := fun k h1 h2 =>
+    fresh_applyLinks Ln _ (hfY1 k h1 (by omega)) hVn (fun d' hd' =>
+      ⟨(hSn.lab d' hd').1, (hkN k h1 (by omega) d' hd').1, (hkN k h1 (by omega) d' hd').2⟩)
+  have hk6 : ∀ kv ∈ [(g.bo + 6, (⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩ : Blob)),
+      (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
+      (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩),
+      (gBy.bo, ⟨flattenNeed nedn, [], Termin.hop ⟨[], g.bo + 5⟩⟩),
+      (g.bo + 2, ⟨[], [], Termin.hop ⟨(flattenNeed n0n).map some, gBy.bo⟩⟩),
+      (g.bo + 3, ⟨[], [], Termin.hop ⟨(flattenNeed n1n).map some, gBy.bo⟩⟩)], g.bo ≤ kv.1 := by
+    intro kv hkv
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hkv
+    rcases hkv with rfl | rfl | rfl | rfl | rfl | rfl <;> simp <;> omega
+  -- what the two `+insert-hop`s read
+  have hYoy : HoonMap.get (applyLinks (applyLinks g.blocks Ly) Ln) oy = some ⟨[], bodyy, finy⟩ := by
+    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), hYBn,
+      get_putAll _ _ (fun kv hkv e => by have := hk6 kv hkv; omega)] at hbodyy
+    exact hbodyy
+  have hlaby : (⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩ : LinkD).Lab B :=
+    ⟨hoy, fun x hx => by simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx; omega,
+      by
+        simp only [LinkD.news, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+          List.nodup_nil, and_true, not_false_eq_true]
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;> omega⟩
+  have hYon : HoonMap.get (applyLink (applyLinks (applyLinks g.blocks Ly) Ln)
+      ⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩) on =
+      some ⟨[], bodyn, finn⟩ := by
+    rw [get_applyLink hYoy]
+    rw [HoonMap.get_put] at hbodyn
+    by_cases hoo : on = oy
+    · rw [if_pos hoo] at hbodyn
+      rw [if_pos hoo]
+      exact hbodyn
+    · rw [if_neg hoo, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
+        if_neg (by omega), hYBn, get_putAll _ _ (fun kv hkv e => by have := hk6 kv hkv; omega)] at hbodyn
+      rw [if_neg hoo, if_neg (by show ¬ on = g.bo + 4; omega), if_neg (by show ¬ on = gBn.bo; omega),
+        if_neg (by show ¬ on = g.bo + 1; omega), if_neg (by show ¬ on = g.bo; omega),
+        if_neg (by show ¬ on = g.bo + 6; omega)]
+      exact hbodyn
+  have htagk : ∀ o, g.bo ≤ o → o < g.bo + 4 → HoonMap.get gBn.tags o =
+      HoonMap.get (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put g.tags g.bo ty) (g.bo + 1) ty)
+        (g.bo + 2) tn) (g.bo + 3) tn) o := fun o h1 h2 => by
+    rw [hSn.tags_old o (by omega), e_tagsn, hSy.tags_old o (by omega), e_tagsy]
+  -- the yes link
+  have hV1 : Spun rc B g { gBn with
+                          re := gBn.re + 1, bo := gBn.bo + 2,
+                          cond := (HoonMap.put gBn.cond gBn.re (rc, ty)),
+                          blocks := (applyLink (applyLinks (applyLinks g.blocks Ly) Ln)
+                                    ⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y,
+                                      loky⟩) }
+      (Ly ++ Ln ++ [⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩]) := by
+    refine Spun.snoc (t := ty) (body := bodyy) (fin := finy) _ hB hX hSn.drop
+      (by show gBn.bo ≤ gBn.bo + 2; omega) (by show gBn.re ≤ gBn.re + 1; omega) rfl hYoy hlaby ?_ ?_
+      ⟨shy0, shy1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl hty rfl ?_ ?_
+    · intro x hx
+      simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx
+      show g.bo ≤ x ∧ x < gBn.bo + 2
+      omega
+    · intro x hx
+      simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx
+      exact hfY2 x (by omega) (by omega)
+    · intro x hx
+      simp only [LinkD.fresh, List.mem_cons, List.mem_append] at hx
+      show g.re ≤ x ∧ x < gBn.re + 1
+      rcases hx with rfl | hx | hx
+      · omega
+      · have := hfry x (Or.inl hx); omega
+      · have := hfry x (Or.inr hx); omega
+    · refine List.nodup_cons.2 ⟨fun hx => ?_,
+        List.nodup_append.2 ⟨ndy0, ndy1, fun a ha b hb' e => hapy a ha (e ▸ hb')⟩⟩
+      have := hfry gBn.re (List.mem_append.1 hx)
+      omega
+    · intro x hx d' hd' hx'
+      have hx2 : x = gBn.re ∨ x < gmy.re := by
+        simp only [LinkD.fresh, List.mem_cons, List.mem_append] at hx
+        rcases hx with rfl | hx | hx
+        · exact Or.inl rfl
+        · exact Or.inr (hfry x (Or.inl hx)).2
+        · exact Or.inr (hfry x (Or.inr hx)).2
+      rcases List.mem_append.1 hd' with hd' | hd'
+      · have := hSy.regs d' hd' x hx'; omega
+      · have := hSn.regs d' hd' x hx'; omega
+    · show HoonMap.get gBn.tags g.bo = some ty
+      rw [htagk _ (by omega) (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega),
+        HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]
+    · show HoonMap.get gBn.tags (g.bo + 1) = some ty
+      rw [htagk _ (by omega) (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega),
+        HoonMap.get_put, if_pos rfl]
+  -- the no link
+  have hL : Ly ++ Ln ++ [(⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩ : LinkD),
+      ⟨on, g.bo + 2, g.bo + 3, gBn.bo + 1, gBy.bo, g.bo + 5, gBn.re + 1, nedn, n0n, n1n, lokn⟩] =
+      (Ly ++ Ln ++ [⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩]) ++
+        [⟨on, g.bo + 2, g.bo + 3, gBn.bo + 1, gBy.bo, g.bo + 5, gBn.re + 1, nedn, n0n, n1n, lokn⟩] := by simp
+  rw [hL]
+  refine Spun.snoc (t := tn) (body := bodyn) (fin := finn) _ hB hV1 hSn.drop
+    (by show gBn.bo + 2 ≤ gBn.bo + 2; omega) (by show gBn.re + 1 ≤ gBn.re + 2; omega) ?_ hYon ?_ ?_ ?_
+    ⟨shn0, shn1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl htn rfl ?_ ?_
+  · show HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put gBn.blocks _ _) _ _) _ _)
+      _ _) _ _) _ _ = applyLink (applyLink (applyLinks (applyLinks g.blocks Ly) Ln) _) _
+    rw [applyLink_some hYon, applyLink_some hYoy, hYBn]
+    exact fork_puts _ _ _ _ _ _ _ _ _ _ _ _ _ (by
+      refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> omega)
+  · exact ⟨hon, fun x hx => by simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx; omega,
+      by
+        simp only [LinkD.news, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
+          List.nodup_nil, and_true, not_false_eq_true]
+        refine ⟨⟨?_, ?_, ?_, ?_⟩, ⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩ <;> omega⟩
+  · intro x hx
+    simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx
+    show g.bo ≤ x ∧ x < gBn.bo + 2
+    omega
+  · intro x hx
+    simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx
+    refine fresh_applyLink hYoy hlaby (hfY2 x (by omega) (by omega)) ?_ (by show x ≠ oy; omega)
+    simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false, not_or]
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩ <;> omega
+  · intro x hx
+    simp only [LinkD.fresh, List.mem_cons, List.mem_append] at hx
+    show g.re ≤ x ∧ x < gBn.re + 2
+    rcases hx with rfl | hx | hx
+    · omega
+    · have := hfrn x (Or.inl hx); omega
+    · have := hfrn x (Or.inr hx); omega
+  · refine List.nodup_cons.2 ⟨fun hx => ?_,
+      List.nodup_append.2 ⟨ndn0, ndn1, fun a ha b hb' e => hapn a ha (e ▸ hb')⟩⟩
+    have := hfrn (gBn.re + 1) (List.mem_append.1 hx)
+    omega
+  · intro x hx d' hd' hx'
+    have hx2 : x = gBn.re + 1 ∨ (gBy.re ≤ x ∧ x < gmn.re) := by
+      simp only [LinkD.fresh, List.mem_cons, List.mem_append] at hx
+      rcases hx with rfl | hx | hx
+      · exact Or.inl rfl
+      · exact Or.inr (hfrn x (Or.inl hx))
+      · exact Or.inr (hfrn x (Or.inr hx))
+    rcases List.mem_append.1 hd' with hd' | hd'
+    · rcases List.mem_append.1 hd' with hd' | hd'
+      · have := hSy.regs d' hd' x hx'; omega
+      · have := hSn.regs d' hd' x hx'; omega
+    · simp only [List.mem_singleton] at hd'
+      subst hd'
+      simp only [LinkD.fresh, List.mem_cons, List.mem_append] at hx'
+      rcases hx' with rfl | hx' | hx'
+      · omega
+      · have := hfry x (Or.inl hx'); omega
+      · have := hfry x (Or.inr hx'); omega
+  · show HoonMap.get gBn.tags (g.bo + 2) = some tn
+    rw [htagk _ (by omega) (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl]
+  · show HoonMap.get gBn.tags (g.bo + 3) = some tn
+    rw [htagk _ (by omega) (by omega), HoonMap.get_put, if_pos rfl]
+
 end Formalization.SkaModel.RunSpec
