@@ -50,6 +50,7 @@ structure SectInv (rid : Nat) (Made : Bool → TM (Nat × List Nat)) (l : List (
   blocks : g'.blocks = g.blocks
   tags : g'.tags = g.tags
   drop : g'.drop = g.drop
+  id_eq : g'.id = g.id
   w : ∀ e ∈ W, g.re ≤ e.2.2 ∧ e.2.2 < g'.re ∧ HoonMap.get acc.1 e.1 = none ∧
     ∃ k tag, (e.2.1, k) ∈ l ∧ HoonMap.get (Made e.2.1) k = some (e.1, tag) ∧ tag.any (· == rid) = false
   nd : (W.map (·.2.2)).Nodup
@@ -70,6 +71,7 @@ theorem SectInv.nil (rid : Nat) (Made : Bool → TM (Nat × List Nat)) (acc : Se
   blocks := rfl
   tags := rfl
   drop := rfl
+  id_eq := rfl
   w := fun e he => by cases he
   nd := List.nodup_nil
   tars_keep := fun _ _ h => h
@@ -93,6 +95,7 @@ theorem SectInv.stay (rid : Nat) (Made : Bool → TM (Nat × List Nat)) (l : Lis
   blocks := rfl
   tags := rfl
   drop := rfl
+  id_eq := rfl
   w := fun e he => by cases he
   nd := List.nodup_nil
   tars_keep := fun _ _ h => h
@@ -164,6 +167,7 @@ theorem sectStep_inv (rid : Nat) (Made : Bool → TM (Nat × List Nat)) (y : Boo
             blocks := rfl
             tags := rfl
             drop := rfl
+            id_eq := rfl
             w := ?_
             nd := by simp
             tars_keep := ?_
@@ -218,6 +222,7 @@ theorem SectInv.trans {rid : Nat} {Made : Bool → TM (Nat × List Nat)}
   blocks := by rw [h2.blocks, h1.blocks]
   tags := by rw [h2.tags, h1.tags]
   drop := by rw [h2.drop, h1.drop]
+  id_eq := by rw [h2.id_eq, h1.id_eq]
   w := fun e he => by
     have hre1 := h1.re
     have hre2 := h2.re
@@ -307,6 +312,7 @@ structure SectOut (rid : Nat) (Made : Bool → TM (Nat × List Nat)) (g g' : Gen
   bo : g'.bo = g.bo
   tags : g'.tags = g.tags
   drop : g'.drop = g.drop
+  id_eq : g'.id = g.id
   blocks : g'.blocks = HoonMap.put (HoonMap.put (HoonMap.put g.blocks J { bt with par := W.map (·.2.2) ++ bt.par })
     E0 { b0 with fin := Termin.hop ⟨W.map (wArg true) ++ t0.args, J⟩ })
     E1 { b1 with fin := Termin.hop ⟨W.map (wArg false) ++ t1.args, J⟩ }
@@ -375,6 +381,7 @@ theorem sectThread_law (rid E0 E1 : Nat) (cB cW : TM (Nat × List Nat)) (g g' : 
         bo := I.bo
         tags := I.tags
         drop := I.drop
+        id_eq := I.id_eq
         blocks := ?_
         w := fun e he => by
           obtain ⟨c1, c2, _, k, tag, _, hm, ho⟩ := I.w e he

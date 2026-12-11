@@ -361,113 +361,83 @@ theorem StructP.nil {s : GenSf TM} (hok : StOK s) (Ent Reg Sur tgt : Nat → Pro
 
 /-! ## 3. A segment, then a step that changes no old block -/
 
-/-- **A segment, then a later step that changes no old block and whose targets are heads of the segment**: one
-segment, from the heads of the later step, and the heads of the first that are kept, to the targets of the first.
+/-- **A segment, then a later step whose targets are heads of the segment**: one segment, from the heads of the
+later step, and the heads of the first that are kept, to the targets of the first.
 
-`S1` is the first step (from `sa` to `sb`), `S2` the later one (from `sb` to `sc`, with no entry block).  `Hd`
+`S1` is the first step (from `sa` to `sb`) and `M1` its segment, `S2` the later one (from `sb` to `sc`).  The old
+blocks that the later step may change (`Ent2`) are blocks that the first step made outside its segment (`hE2`),
+and the tag of such a block ends in the region or is the tag of a block the whole may change (`hT2tag`).  `Hd`
 are the heads after: those of the later step (`hHd2`) and heads of the first (`hHd`).  The old registers that the
 later step may name are new or allowed for the whole (`hReg2`); one of them that the whole accounts for, the later
 step accounts for (`hRegO`).  A request `R` of the whole that names a register to account for is a request of the
 later step (a new register or a register of its goal) or a request of the first that the later step does not
 account for (`hR`); a request of the first is one of the whole or accounted for by the later step (`hR1`); a
 request of the later step that names a register it accounts for is one of the whole (`hR2`).  A register to
-account for of the whole is one of the later step, or one of the first that is below `re-gen` of `sb` (`hO`).
-Where a head of the first is kept, a register to account for is one of the first and the requests of the first
-stay (`hkeep`).  When a register is accounted for, a head of the first that is a target and has a request for
-it is kept (`hdrop`). -/
-theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd1 : Nat → Prop}
-    {R1 : Nat → Nat → Prop} {O1 Reg2 Sur2 tgt2 Hd2 : Nat → Prop} {R2 : Nat → Nat → Prop} {O2 : Nat → Prop}
-    {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop} (hoka : StOK sa) (hokb : StOK sb) (hokc : StOK sc)
-    (S1 : StructP sa.g sb.g Ent Reg Sur tgt region Hd1 R1 O1)
-    (S2 : StructP sb.g sc.g (fun _ => False) Reg2 Sur2 tgt2 region Hd2 R2 O2)
+account for of the whole is one of the later step, or one of the first that is below `re-gen` of `sb` or is a
+register of `L`: one not made yet, that no request of the later step names (`hO`, `hL`, `hLR`).  Where a head of
+the first is kept, a register to account for is one of the first and the requests of the first stay (`hkeep`).
+When a register is accounted for, a head of the first that is a target and has a request for it is kept
+(`hdrop`).  The segment after is `M1` and new blocks of the later step. -/
+theorem StructP.seq1 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd1 : Nat → Prop}
+    {R1 : Nat → Nat → Prop} {O1 M1 Ent2 Reg2 Sur2 tgt2 Hd2 : Nat → Prop} {R2 : Nat → Nat → Prop}
+    {O2 : Nat → Prop} {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O L : Nat → Prop} (hoka : StOK sa)
+    (hokb : StOK sb) (hokc : StOK sc)
+    (S1 : StructP sa.g sb.g Ent Reg Sur tgt region Hd1 R1 O1) (G1 : Seg sa.g sb.g Ent tgt region Hd1 R1 O1 M1)
+    (S2 : StructP sb.g sc.g Ent2 Reg2 Sur2 tgt2 region Hd2 R2 O2)
+    (hE2 : ∀ x, Ent2 x → sa.g.bo ≤ x ∧ ¬ M1 x)
+    (hT2tag : ∀ x t, Ent2 x → HoonMap.get sb.g.tags x = some t →
+      region <:+ t ∨ ∃ y, Ent y ∧ HoonMap.get sa.g.tags y = some t)
     (htgt : ∀ t, tgt t → t < sa.g.bo) (hT2 : ∀ t, tgt2 t → Hd1 t)
     (hHd2 : ∀ h, Hd2 h → Hd h) (hHd : ∀ h, Hd h → Hd2 h ∨ Hd1 h)
     (hReg2 : ∀ r, Reg2 r → sa.g.re ≤ r ∨ Reg r) (hRegO : ∀ d, O d → Reg2 d → O2 d)
-    (hSur2 : ∀ d, Sur2 d → sa.g.re ≤ d ∨ Sur d) (hO : ∀ d, O d → O2 d ∨ (O1 d ∧ d < sb.g.re))
+    (hSur2 : ∀ d, Sur2 d → sa.g.re ≤ d ∨ Sur d)
+    (hO : ∀ d, O d → O2 d ∨ (O1 d ∧ (d < sb.g.re ∨ L d)))
+    (hL : ∀ d, L d → sc.g.re ≤ d) (hLR : ∀ x d, L d → ¬ R2 x d)
     (hR : ∀ x d, O d → R x d → (R2 x d ∧ (sb.g.re ≤ d ∨ Reg2 d)) ∨ (R1 x d ∧ ¬ O2 d))
     (hR2 : ∀ x d, O d → O2 d → R2 x d → R x d) (hR1 : ∀ x d, O d → R1 x d → R x d ∨ O2 d)
     (hkeep : ∀ h, Hd h → ¬ Hd2 h → ∀ d, O d → O1 d ∧ ∀ x, R1 x d → R x d)
     (hdrop : ∀ d, O d → ∀ h, R1 h d → Hd1 h → tgt h → Hd h) :
-    StructP sa.g sc.g Ent Reg Sur tgt region Hd R O := by
-  obtain ⟨M1, G1⟩ := S1.spine
+    StructP sa.g sc.g Ent Reg Sur tgt region Hd R O ∧
+      ∃ M2 : Nat → Prop, (∀ x, M2 x → sb.g.bo ≤ x) ∧
+        Seg sa.g sc.g Ent tgt region Hd R O (fun x => M1 x ∨ M2 x) := by
   obtain ⟨M2, G2⟩ := S2.spine
-  have hraw2 : ∀ x, x < sb.g.bo → HoonMap.get sc.g.blocks x = HoonMap.get sb.g.blocks x :=
-    fun x hx => S2.loc.raw x hx (fun h => h)
+  have hab := S1.loc.bo_le
+  have hraw2 : ∀ x, x < sb.g.bo → ¬ Ent2 x → HoonMap.get sc.g.blocks x = HoonMap.get sb.g.blocks x :=
+    fun x hx hn => S2.loc.raw x hx hn
   have hM1raw : ∀ x, M1 x → HoonMap.get sc.g.blocks x = HoonMap.get sb.g.blocks x :=
-    fun x hx => hraw2 x (G1.new x hx).2
-  have hHlt : ∀ h, Hd1 h → h < sb.g.bo := fun h hh => by
-    have := S1.loc.bo_le
-    rcases G1.hd h hh with h' | h'
-    · exact (G1.new h h').2
-    · have := htgt h h'; omega
-  -- a block of the state after is an old block, the same, or a new one
+    fun x hx => hraw2 x (G1.new x hx).2 (fun h => (hE2 x h).2 hx)
+  -- a block of the state after is an old block, the same, or a new one or one that the later step may change
   have hsplit : ∀ x b, HoonMap.get sc.g.blocks x = some b →
-      (x < sb.g.bo ∧ HoonMap.get sb.g.blocks x = some b) ∨ sb.g.bo ≤ x := by
+      (x < sb.g.bo ∧ HoonMap.get sb.g.blocks x = some b) ∨ (sb.g.bo ≤ x ∨ Ent2 x) := by
     intro x b hb
     by_cases hx : x < sb.g.bo
-    · exact Or.inl ⟨hx, by rw [← hraw2 x hx]; exact hb⟩
-    · exact Or.inr (Nat.le_of_not_lt hx)
+    · by_cases he : Ent2 x
+      · exact Or.inr (Or.inr he)
+      · exact Or.inl ⟨hx, by rw [← hraw2 x hx he]; exact hb⟩
+    · exact Or.inr (Or.inl (Nat.le_of_not_lt hx))
   have hM2tgt : ∀ x, M2 x → ¬ tgt x := fun x hx ht => by
     have := (G2.new x hx).1
     have := htgt x ht
-    have := S1.loc.bo_le
     omega
   -- a way from a head of the first step, in the code after
   have hway : ∀ d, O1 d → (∀ y, R1 y d → R y d) → ∀ t, Hd1 t → DefTo sc.g.blocks R tgt d t := by
     intro d h1 hr t ht
-    refine DefTo.congr_on (fun y => y < sb.g.bo) ?_ ?_ ?_ (G1.dfm d h1 t ht) (hHlt t ht)
-    · intro y b _ hb _ t' ht'
-      exact (hokb.lab y b hb).2 t' ht'
+    refine DefTo.congr_on (fun y => M1 y ∨ tgt y) ?_ ?_ ?_ (G1.dfm d h1 t ht) (G1.hd t ht)
+    · intro y b hy hb hns t' ht'
+      rcases hy with hy | hy
+      · exact G1.into y b hy hb t' ht'
+      · exact (hns hy).elim
     · intro y b hy hb
-      rw [hraw2 y hy]; exact hb
+      rcases hy with hy | hy
+      · rw [hM1raw y hy]; exact hb
+      · have := htgt y hy
+        rw [hraw2 y (by omega) (fun h => by have := (hE2 y h).1; omega)]; exact hb
     · intro y _ hry
       exact hr y hry
-  refine ⟨?loc, ?cdef, ?ctag, ?dfr, fun x => M1 x ∨ M2 x, ?seg⟩
-  case ctag =>
-    intro k e hk hn
-    cases hb : HoonMap.get sb.g.cond k with
-    | some e' =>
-      have hkb : k < sb.g.re := (hokb.cond k e' hb).1
-      rw [S2.loc.cond k hkb (fun h => h), hb] at hk
-      cases hk
-      exact S1.ctag k _ hb hn
-    | none =>
-      rcases S2.ctag k e hk hb with h | ⟨_, h, _⟩
-      · exact Or.inl h
-      · exact h.elim
-  case dfr =>
-    intro x b hb d hdb hd hr
-    obtain ⟨x0, b0, hx0, hb0, hd0⟩ := S2.dfr x b hb d hdb (Nat.lt_of_lt_of_le hd S1.loc.re_le) (fun h2 => by
-      rcases hReg2 d h2 with h | h
-      · omega
-      · exact hr h)
-    rcases hx0 with hx0 | hx0
-    · subst hx0
-      exact S1.dfr _ b0 hb0 d hd0 hd hr
-    · exact hx0.elim
-  case loc =>
-    refine S1.loc.trans S2.loc (fun x h => h.elim) (fun k h => h.elim) (fun t ht => ?_) (fun r hr => ?_)
-    · rcases ht with ht | ⟨e, b, he, _⟩
-      · rcases G1.hd t (hT2 t ht) with h' | h'
-        · exact Or.inl (G1.new t h').1
-        · exact Or.inr (Or.inl h')
-      · exact he.elim
-    · rcases hr with hr | ⟨e, b, he, _⟩
-      · exact (hReg2 r hr).imp_right Or.inl
-      · exact he.elim
-  case cdef =>
-    intro k e hk hn
-    cases hb : HoonMap.get sb.g.cond k with
-    | some e' =>
-      have hkb : k < sb.g.re := (hokb.cond k e' hb).1
-      rw [S2.loc.cond k hkb (fun h => h), hb] at hk
-      cases hk
-      exact S1.cdef k _ hb hn
-    | none =>
-      rcases S2.cdef k e hk hb with h | h
-      · exact Or.inl (Nat.le_trans S1.loc.re_le h)
-      · exact hSur2 _ h
-  case seg =>
+  -- what a block that the later step may change jumped to and named before
+  have hOT2 : ∀ t, OldT sb.g Ent2 t → sa.g.bo ≤ t ∨ tgt t ∨ OldT sa.g Ent t := fun t ⟨e, b, he, hb, ht⟩ =>
+    S1.loc.edge e b hb (Or.inl (hE2 e he).1) t ht
+  have seg : Seg sa.g sc.g Ent tgt region Hd R O (fun x => M1 x ∨ M2 x) := by
     obtain ⟨rank, hrank⟩ := hokc.acyc
     have dfm2 : ∀ d, O d → O2 d → ∀ h, Hd2 h → DefTo sc.g.blocks R tgt d h := fun d hd h2 h hh =>
       DefTo.mono (fun y => hR2 y d hd h2) (DefTo.restop M2 G2.into hM2tgt (G2.dfm d h2 h hh) (G2.hd h hh))
@@ -478,7 +448,6 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
             have := S2.loc.bo_le
             omega
           · have := G2.new x hx
-            have := S1.loc.bo_le
             omega
         ex := fun x hx => by
           rcases hx with hx | hx
@@ -503,18 +472,17 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
           rcases hMt with hMt | hMt
           · rcases hsplit x b hb with ⟨_, hb'⟩ | hge
             · exact G1.closed x b hx1 hb' t ht hMt
-            · rcases G2.side x b hx2 (Or.inl hge) hb t ht with h' | ⟨e, _, he, _⟩
+            · rcases G2.side x b hx2 hge hb t ht with h' | ⟨e, b', he, hb', ht'⟩
               · have := (G1.new t hMt).2
                 omega
-              · exact he
+              · exact G1.closed e b' (hE2 e he).2 hb' t ht' hMt
           · exact G2.closed x b hx2 hb t ht hMt
         side := fun x b hx hxx hb t ht => by
           rcases hsplit x b hb with ⟨_, hb'⟩ | hge
           · exact G1.side x b (fun h => hx (Or.inl h)) hxx hb' t ht
-          · rcases G2.side x b (fun h => hx (Or.inr h)) (Or.inl hge) hb t ht with h' | ⟨e, _, he, _⟩
-            · have := S1.loc.bo_le
-              exact Or.inl (by omega)
-            · exact he.elim
+          · rcases G2.side x b (fun h => hx (Or.inr h)) hge hb t ht with h' | ⟨e, b', he, hb', ht'⟩
+            · exact Or.inl (by omega)
+            · exact G1.side e b' (hE2 e he).2 (Or.inl (hE2 e he).1) hb' t ht'
         prox := fun x b hx hb k hk e he => by
           rcases hx with hx | hx
           · rw [hM1raw x hx] at hb
@@ -543,29 +511,108 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
         n2 := fun d hd x b hb hdb => by
           by_cases h2 : O2 d
           · exact Or.inr (G2.n2 d h2 x b hb hdb)
-          · obtain ⟨h1, hdlt⟩ : O1 d ∧ d < sb.g.re := (hO d hd).elim (fun h => (h2 h).elim) id
-            rcases hsplit x b hb with ⟨_, hb'⟩ | hge
-            · exact Or.inl (G1.n2 d h1 x b hb' hdb)
-            · rcases S2.loc.names x b hb (Or.inl hge) d (blockDefs_sub hdb) with h' | h' | ⟨e, _, he, _⟩
-              · omega
-              · exact (h2 (hRegO d hd h')).elim
-              · exact he.elim
+          · obtain ⟨h1, hdlt⟩ : O1 d ∧ (d < sb.g.re ∨ L d) := (hO d hd).elim (fun h => (h2 h).elim) id
+            rcases hdlt with hdlt | hdl
+            · -- the later step defines an old register only where a block defined it before
+              obtain ⟨x0, b0, hx0, hb0, hd0⟩ := S2.dfr x b hb d hdb hdlt (fun h' => h2 (hRegO d hd h'))
+              have hm := G1.n2 d h1 x0 b0 hb0 hd0
+              rcases hx0 with hx0 | hx0
+              · rw [← hx0]; exact Or.inl hm
+              · exact ((hE2 x0 hx0).2 hm).elim
+            · have := hokc.defs x b hb d (List.mem_append_right _ hdb)
+              have := hL d hdl
+              omega
         oreq := fun d hd x hr => by
           rcases hR x d hd hr with ⟨hr2, hreg⟩ | ⟨hr1, hn2⟩
           · by_cases h2 : O2 d
             · rcases G2.oreq d h2 x hr2 with h' | h'
               · exact Or.inl (Or.inr h')
               · exact Or.inr (hHd2 x h')
-            · obtain ⟨_, hdlt⟩ : O1 d ∧ d < sb.g.re := (hO d hd).elim (fun h => (h2 h).elim) id
-              rcases hreg with h' | h'
-              · omega
-              · exact (h2 (hRegO d hd h')).elim
+            · obtain ⟨_, hdlt⟩ : O1 d ∧ (d < sb.g.re ∨ L d) := (hO d hd).elim (fun h => (h2 h).elim) id
+              rcases hdlt with hdlt | hdl
+              · rcases hreg with h' | h'
+                · omega
+                · exact (h2 (hRegO d hd h')).elim
+              · exact (hLR x d hdl hr2).elim
           · have h1 : O1 d := (hO d hd).elim (fun h => (hn2 h).elim) (·.1)
             rcases G1.oreq d h1 x hr1 with h' | h'
             · exact Or.inl (Or.inl h')
             · rcases G1.hd x h' with h'' | h''
               · exact Or.inl (Or.inl h'')
               · exact Or.inr (hdrop d hd x hr1 h' h'') }
+  refine ⟨⟨?loc, ?cdef, ?ctag, ?dfr, _, seg⟩, M2, fun x hx => (G2.new x hx).1, seg⟩
+  case ctag =>
+    intro k e hk hn
+    cases hb : HoonMap.get sb.g.cond k with
+    | some e' =>
+      have hkb : k < sb.g.re := (hokb.cond k e' hb).1
+      rw [S2.loc.cond k hkb (fun h => h), hb] at hk
+      cases hk
+      exact S1.ctag k _ hb hn
+    | none =>
+      rcases S2.ctag k e hk hb with h | ⟨x, hx, ht⟩
+      · exact Or.inl h
+      · rcases hT2tag x e.2 hx ht with h | h
+        · exact Or.inl h
+        · exact Or.inr h
+  case dfr =>
+    intro x b hb d hdb hd hr
+    obtain ⟨x0, b0, hx0, hb0, hd0⟩ := S2.dfr x b hb d hdb (Nat.lt_of_lt_of_le hd S1.loc.re_le) (fun h2 => by
+      rcases hReg2 d h2 with h | h
+      · omega
+      · exact hr h)
+    obtain ⟨x1, b1, hx1, hb1, hd1⟩ := S1.dfr x0 b0 hb0 d hd0 hd hr
+    rcases hx1 with hx1 | hx1
+    · rcases hx0 with hx0 | hx0
+      · exact ⟨x1, b1, Or.inl (hx1.trans hx0), hb1, hd1⟩
+      · have := (hoka.lab x1 b1 hb1).1
+        have := (hE2 x0 hx0).1
+        omega
+    · exact ⟨x1, b1, Or.inr hx1, hb1, hd1⟩
+  case loc =>
+    refine S1.loc.trans S2.loc (fun x h => Or.inl (hE2 x h).1) (fun k h => h.elim) (fun t ht => ?_)
+      (fun r hr => ?_)
+    · rcases ht with ht | ht
+      · rcases G1.hd t (hT2 t ht) with h' | h'
+        · exact Or.inl (G1.new t h').1
+        · exact Or.inr (Or.inl h')
+      · exact hOT2 t ht
+    · rcases hr with hr | ⟨e, b, he, hb, hr⟩
+      · exact (hReg2 r hr).imp_right Or.inl
+      · exact S1.loc.names e b hb (Or.inl (hE2 e he).1) r hr
+  case cdef =>
+    intro k e hk hn
+    cases hb : HoonMap.get sb.g.cond k with
+    | some e' =>
+      have hkb : k < sb.g.re := (hokb.cond k e' hb).1
+      rw [S2.loc.cond k hkb (fun h => h), hb] at hk
+      cases hk
+      exact S1.cdef k _ hb hn
+    | none =>
+      rcases S2.cdef k e hk hb with h | h
+      · exact Or.inl (Nat.le_trans S1.loc.re_le h)
+      · exact hSur2 _ h
+
+/-- **A segment, then a later step that changes no old block and whose targets are heads of the segment**
+(`StructP.seq1` with no block for the later step to change and no register made later). -/
+theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd1 : Nat → Prop}
+    {R1 : Nat → Nat → Prop} {O1 Reg2 Sur2 tgt2 Hd2 : Nat → Prop} {R2 : Nat → Nat → Prop} {O2 : Nat → Prop}
+    {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop} (hoka : StOK sa) (hokb : StOK sb) (hokc : StOK sc)
+    (S1 : StructP sa.g sb.g Ent Reg Sur tgt region Hd1 R1 O1)
+    (S2 : StructP sb.g sc.g (fun _ => False) Reg2 Sur2 tgt2 region Hd2 R2 O2)
+    (htgt : ∀ t, tgt t → t < sa.g.bo) (hT2 : ∀ t, tgt2 t → Hd1 t)
+    (hHd2 : ∀ h, Hd2 h → Hd h) (hHd : ∀ h, Hd h → Hd2 h ∨ Hd1 h)
+    (hReg2 : ∀ r, Reg2 r → sa.g.re ≤ r ∨ Reg r) (hRegO : ∀ d, O d → Reg2 d → O2 d)
+    (hSur2 : ∀ d, Sur2 d → sa.g.re ≤ d ∨ Sur d) (hO : ∀ d, O d → O2 d ∨ (O1 d ∧ d < sb.g.re))
+    (hR : ∀ x d, O d → R x d → (R2 x d ∧ (sb.g.re ≤ d ∨ Reg2 d)) ∨ (R1 x d ∧ ¬ O2 d))
+    (hR2 : ∀ x d, O d → O2 d → R2 x d → R x d) (hR1 : ∀ x d, O d → R1 x d → R x d ∨ O2 d)
+    (hkeep : ∀ h, Hd h → ¬ Hd2 h → ∀ d, O d → O1 d ∧ ∀ x, R1 x d → R x d)
+    (hdrop : ∀ d, O d → ∀ h, R1 h d → Hd1 h → tgt h → Hd h) :
+    StructP sa.g sc.g Ent Reg Sur tgt region Hd R O := by
+  obtain ⟨M1, G1⟩ := S1.spine
+  exact (StructP.seq1 (L := fun _ => False) hoka hokb hokc S1 G1 S2 (fun _ h => h.elim) (fun _ _ h => h.elim)
+    htgt hT2 hHd2 hHd hReg2 hRegO hSur2 (fun d hd => (hO d hd).imp_right (fun h => ⟨h.1, Or.inl h.2⟩))
+    (fun _ h => h.elim) (fun _ _ h => h.elim) hR hR2 hR1 hkeep hdrop).1
 
 /-! ## 4. The same shape read with other names, and in a state with the same content -/
 
