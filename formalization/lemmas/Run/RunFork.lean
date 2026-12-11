@@ -1,4 +1,5 @@
 import lemmas.Run.RunSixNext
+import lemmas.Run.RunOps
 
 /-! # The law of `+fork` (track RN1, 2026-12-10)
 
@@ -12,7 +13,8 @@ to two kids, each with a copy of the entry's need, which join to the old body of
     barg: [(regs of the need) ~ %hop oi2]
     oi2:  [~ body fin]
 
-1. `Keeps`, `blockStep_keep`: a block step leaves a register that nothing defines.
+1. Two outcomes of a block and what follows (`ORel.keep`, `ORel.cont`), a block that branches (`runFrom_brz`).
+   `Keeps` and `blockStep_keep` (a block step leaves a register that nothing defines) are in `RunOps.lean`.
 2. `runFrom_link`: **one link, on the code**: the run of the linked code under the request of the copy at `k0` is
    the run of the code before under the requests of the copy and of the need at `ob`, on one store, when `rc`
    holds 0.  (The request of the copy stays on the side of the code before, so that the two stores are the same
@@ -32,170 +34,6 @@ open Lazy
 variable {σ : Type}
 
 /-! ## 1. What a block step leaves alone -/
-
-/-- The passing of arguments writes the parameters only. -/
-theorem evalPassLoop_get : ∀ (args : List (Option Nat)) (par : List Nat) (m m' : Regs),
-    evalPassLoop args par m = some m' → ∀ x, x ∉ par → HoonMap.get m' x = HoonMap.get m x
-  | [], par, m, m', h, x, _ => by
-    simp only [evalPassLoop] at h
-    split at h
-    · cases h; rfl
-    · cases h
-  | _ :: _, [], _, _, h, _, _ => by simp [evalPassLoop] at h
-  | a :: args, p :: par, m, m', h, x, hx => by
-    have hxp : x ≠ p := fun e => hx (by simp [e])
-    have hxr : x ∉ par := fun e => hx (by simp [e])
-    cases a with
-    | none =>
-      have h' : evalPassLoop args par (poison p m) = some m' := h
-      rw [evalPassLoop_get args par _ m' h' x hxr]
-      show HoonMap.get (HoonMap.put m p none) x = _
-      rw [HoonMap.get_put, if_neg hxp]
-    | some r =>
-      have h0 : (move r p m).bind (evalPassLoop args par) = some m' := h
-      cases e : move r p m with
-      | none => rw [e] at h0; cases h0
-      | some m1 =>
-        rw [e] at h0
-        have h' : evalPassLoop args par m1 = some m' := h0
-        rw [evalPassLoop_get args par _ m' h' x hxr]
-        unfold move at e
-        cases eg : HoonMap.get m r with
-        | none => rw [eg] at e; cases e
-        | some u =>
-          rw [eg] at e
-          have e' : some (HoonMap.put m p u) = some m1 := e
-          cases e'
-          rw [HoonMap.get_put, if_neg hxp]
-
-theorem evalPass_get (args : List (Option Nat)) (par : List Nat) (m m' : Regs) (h : evalPass args par m = some m')
-    (x : Nat) (hx : x ∉ par) : HoonMap.get m' x = HoonMap.get m x := by
-  unfold evalPass at h
-  split at h
-  · exact evalPassLoop_get args par m m' h x hx
-  · cases h
-
-/-- A terminator leaves the store as it is. -/
-theorem finStep_store {O : Oracle σ} {scry : Noun} {fin : Termin} {st : σ} {m : Regs} {tr : Trace} {st' : σ}
-    {m' : Regs} {tr' : Trace} {j' : Jmp} (h : finStep O scry fin st m tr = some (.inr (st', m', tr', j'))) :
-    m' = m := by
-  cases fin with
-  | lti n r z o =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
-      exact h.2.1.symm
-  | clq r z o =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
-      exact h.2.1.symm
-  | eqq l r z o =>
-    simp only [finStep] at h
-    cases hl : read l m with
-    | none => rw [hl] at h; cases h
-    | some x =>
-      rw [hl] at h; simp only [Option.bind_some] at h
-      cases hr : read r m with
-      | none => rw [hr] at h; cases h
-      | some y =>
-        rw [hr] at h; simp only [Option.bind_some, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
-        exact h.2.1.symm
-  | brn r z o =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some] at h
-      split at h
-      · simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h; exact h.2.1.symm
-      · split at h
-        · simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h; exact h.2.1.symm
-        · cases h
-  | brz r z o =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
-      exact h.2.1.symm
-  | hop t =>
-    simp only [finStep, Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
-    exact h.2.1.symm
-  | jmp a v =>
-    simp only [finStep] at h
-    cases hv : List.mapM (fun x => read x m) v with
-    | none => rw [hv] at h; cases h
-    | some vs =>
-      rw [hv] at h; simp only [Option.bind_some] at h
-      cases hc : O.call st a false vs tr scry <;> rw [hc] at h <;> cases h
-  | jmf a v n =>
-    simp only [finStep] at h
-    cases hv : List.mapM (fun x => read x m) v with
-    | none => rw [hv] at h; cases h
-    | some vs =>
-      rw [hv] at h; simp only [Option.bind_some] at h
-      cases hc : O.call st a false vs tr scry <;> rw [hc] at h <;> cases h
-  | jsp a r =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some] at h
-      cases hc : O.call st a true [v] tr scry <;> rw [hc] at h <;> cases h
-  | jsf a r n =>
-    simp only [finStep] at h
-    cases hr : read r m with
-    | none => rw [hr] at h; cases h
-    | some v =>
-      rw [hr] at h; simp only [Option.bind_some] at h
-      cases hc : O.call st a true [v] tr scry <;> rw [hc] at h <;> cases h
-  | don r =>
-    simp only [finStep] at h
-    cases hr : read r m <;> rw [hr] at h <;> cases h
-  | bom o => cases h
-
-/-- The block defines no register `x`: `x` is no parameter of it, and its ops name registers below `x` only. -/
-def Keeps (x : Nat) (b : Blob) : Prop := x ∉ b.par ∧ ∀ p ∈ b.body, ∀ r ∈ Opt.poleRegs p, r < x
-
-/-- **A block step leaves a register that the block does not define and that no request at it names.** -/
-theorem blockStep_keep {O : Oracle σ} {scry : Noun} {b : Blob} {rqs : List Req} {st : σ} {m : Regs} {tr : Trace}
-    {j : Jmp} {x : Nat} (hk : Keeps x b) (hrq : ∀ q ∈ rqs, x ∉ flattenNeed q.sur.ned)
-    {st' : σ} {m' : Regs} {tr' : Trace} {j' : Jmp}
-    (h : blockStep O scry b rqs st m tr j = some (.inr (st', m', tr', j'))) :
-    HoonMap.get m' x = HoonMap.get m x := by
-  unfold blockStep at h
-  cases h1 : evalPass j.args b.par m with
-  | none => rw [h1] at h; cases h
-  | some m1 =>
-    rw [h1] at h
-    simp only [Option.bind_some] at h
-    cases h2 : List.foldlM fillReq m1 rqs with
-    | none => rw [h2] at h; cases h
-    | some m2 =>
-      rw [h2] at h
-      simp only [] at h
-      cases h3 : runOps O scry st m2 tr b.body with
-      | none => rw [h3] at h; cases h
-      | some y =>
-        obtain ⟨ton, rg, tr1, s1⟩ := y
-        rw [h3] at h
-        simp only [Option.bind_some] at h
-        cases ton with
-        | zero p =>
-          simp only [] at h
-          have e3 := finStep_store h
-          subst e3
-          have a3 : HoonMap.get m' x = HoonMap.get m2 x := by
-            have := runOps_agree O scry b.body hk.2 st m2 m2 tr (Agree.refl x m2)
-            rw [h3] at this
-            exact this.2.2.2.2.1 x (Nat.le_refl x)
-          rw [a3, fills_get rqs m1 m2 h2 x hrq, evalPass_get _ _ _ _ h1 x hk.1]
-        | _ => cases h
 
 /-- Two related outcomes of a block, with what the second gives of its store. -/
 theorem ORel.keep {R : Regs → Regs → Prop} {J : Jmp → Prop} {P : Regs → Prop} {a b : Option (BOut σ)}

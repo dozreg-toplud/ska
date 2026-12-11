@@ -469,7 +469,7 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
   -- no block defines `rc`
   have hKs : ∀ o b, HoonMap.get (unpM s.g) o = some b → Keeps s.g.re b := fun o b hb => by
     have R := unpM_regs hok hb
-    exact ⟨fun h => Nat.lt_irrefl _ (R.par _ h), fun p hp r hr => R.body p hp r hr⟩
+    exact Keeps.of_lt (fun h => Nat.lt_irrefl _ (R.par _ h)) (fun p hp r hr => R.body p hp r hr)
   have hKm : ∀ o b, HoonMap.get (unpM gm) o = some b → Keeps s.g.re b := by
     intro o b hb
     by_cases ho : o < s.g.bo
@@ -477,10 +477,10 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
     · have hlt : o < gm.bo := unpM_lt hokm (by rw [hb]; rfl)
       have hcase : o = s.g.bo ∨ o = s.g.bo + 1 ∨ o = s.g.bo + 2 := by omega
       rcases hcase with e | e | e
-      · rw [e, hb0] at hb; cases hb; exact ⟨by simp, fun p hp => by cases hp⟩
-      · rw [e, hb1] at hb; cases hb; exact ⟨by simp, fun p hp => by cases hp⟩
+      · rw [e, hb0] at hb; cases hb; exact ⟨by simp, by simp⟩
+      · rw [e, hb1] at hb; cases hb; exact ⟨by simp, by simp⟩
       · rw [e, hbj] at hb; cases hb
-        exact ⟨fun h => Nat.lt_irrefl _ (hG.regs _ (mem_lazyRegs.2 (Or.inl h))), fun p hp => by cases hp⟩
+        exact ⟨fun h => Nat.lt_irrefl _ (hG.regs _ (mem_lazyRegs.2 (Or.inl h))), by simp⟩
   have hLab' : ∀ d' ∈ (L.map fun d => ({ d with p := s.g.re } : LinkD)),
       d'.Lab s.g.bo ∧ d'.p = s.g.re ∧ Shape (d'.cop c) d'.ned := by
     intro d' hd'
@@ -495,11 +495,11 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
     obtain ⟨d, hd, rfl⟩ := List.mem_map.1 hd'
     have hl := (F.lab hd).1
     refine ⟨⟨hl.ob, hl.ge, hl.nd⟩, ?_, ?_, ?_, ?_, ?_⟩
-    · exact ⟨by simp, fun p hp => by cases hp⟩
-    · exact ⟨by simp, fun p hp => by cases hp⟩
-    · exact ⟨by simp, fun p hp => by cases hp⟩
-    · exact ⟨by simp, fun p hp => by cases hp⟩
-    · exact ⟨fun h => Nat.lt_irrefl _ (hnedR d hd _ h).2, fun p hp => by cases hp⟩
+    · exact ⟨by simp, by simp⟩
+    · exact ⟨by simp, by simp⟩
+    · exact ⟨by simp, by simp⟩
+    · exact ⟨by simp, by simp⟩
+    · exact ⟨fun h => Nat.lt_irrefl _ (hnedR d hd _ h).2, by simp⟩
   -- the join, from the state after `+fork-sure`, with the requests of the links at the blocks of the entries
   have hX : ∀ x, x < s.g.bo → ∀ a a', Agree s.g.re a a' →
       FRel s.g.re (fills a ((entries v laz).filter (·.o == x)))

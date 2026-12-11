@@ -11,7 +11,8 @@ two runs are on stores that differ in registers the old code never names.
   of arguments, a terminator, a list of requests, whose registers are below `N`, do the same on two stores that
   agree below `N`, and leave both as they are from `N` up.
 * `BRel`, `ORel`: two outcomes of a block are the same up to a relation on the stores.
-* `runFrom_sim`: **the simulation principle.**  Two codes and two request lists whose blocks give related outcomes
+* `runFrom_sim2`, `runFrom_sim`: **the simulation principle** (a relation on store and jump together; the form
+  with one jump and a relation on the stores).  Two codes and two request lists whose blocks give related outcomes
   on related stores, at every jump of a set closed under what the blocks jump to, give the same run.
 * `runOps_append`: a body in two parts.
 * `EntryRel`, `blockRest_pre`, `blockStep_pre`: a block with the ops `K` in front under the requests `M`, against
@@ -637,18 +638,74 @@ theorem finStep_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (O : Oracle σ)
 
 /-! ## 5. The simulation principle -/
 
-/-- One direction of `runFrom_sim`. -/
-theorem runFrom_sim_le {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req} (C : Jmp → Prop)
-    (R : Regs → Regs → Prop)
-    (hstep : ∀ j, C j → ∀ (st : σ) (m m' : Regs) (tr : Trace), R m m' → ∀ b x, HoonMap.get bl j.there = some b →
+/-- Two outcomes of a block: the same result, or the same state and trace, with the two stores and the two next
+jumps related by `Q`. -/
+def BRel2 (Q : Regs → Jmp → Regs → Jmp → Prop) : BOut σ → BOut σ → Prop
+  | .inl r, .inl r' => r = r'
+  | .inr (st, m, tr, j), .inr (st', m', tr', j') => st = st' ∧ tr = tr' ∧ Q m j m' j'
+  | _, _ => False
+
+/-- Two blocks: both stuck, or two outcomes with `BRel2`. -/
+def ORel2 (Q : Regs → Jmp → Regs → Jmp → Prop) : Option (BOut σ) → Option (BOut σ) → Prop
+  | none, none => True
+  | some x, some x' => BRel2 Q x x'
+  | _, _ => False
+
+theorem BRel2.flip {Q : Regs → Jmp → Regs → Jmp → Prop} {x y : BOut σ} (h : BRel2 Q x y) :
+    BRel2 (fun a i a' i' => Q a' i' a i) y x := by
+  cases x with
+  | inl r =>
+    cases y with
+    | inl r' => exact (Eq.symm h : r' = r)
+    | inr y => exact h.elim
+  | inr x =>
+    cases y with
+    | inl r' => exact h.elim
+    | inr y =>
+      obtain ⟨st, m, tr, j⟩ := x
+      obtain ⟨st', m', tr', j'⟩ := y
+      obtain ⟨rfl, rfl, hQ⟩ := h
+      exact ⟨rfl, rfl, hQ⟩
+
+/-- `ORel` as an `ORel2`: the same next jump. -/
+theorem ORel.to2 {R : Regs → Regs → Prop} {J : Jmp → Prop} {a b : Option (BOut σ)} (h : ORel R J a b) :
+    ORel2 (fun m j m' j' => R m m' ∧ J j ∧ j' = j) a b := by
+  cases a with
+  | none =>
+    cases b with
+    | none => trivial
+    | some y => exact h.elim
+  | some x =>
+    cases b with
+    | none => exact h.elim
+    | some y =>
+      cases x with
+      | inl r =>
+        cases y with
+        | inl r' => exact h
+        | inr y => exact h.elim
+      | inr x =>
+        cases y with
+        | inl r' => exact h.elim
+        | inr y =>
+          obtain ⟨st, m, tr, j⟩ := x
+          obtain ⟨st', m', tr', j'⟩ := y
+          obtain ⟨rfl, rfl, rfl, hR, hJ⟩ := h
+          exact ⟨rfl, rfl, hR, hJ, rfl⟩
+
+/-- One direction of `runFrom_sim2`. -/
+theorem runFrom_sim2_le {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req}
+    (Q : Regs → Jmp → Regs → Jmp → Prop)
+    (hstep : ∀ m j m' j', Q m j m' j' → ∀ (st : σ) (tr : Trace) b x, HoonMap.get bl j.there = some b →
       blockStep O scry b (rq.filter (·.o == j.there)) st m tr j = some x →
-      ∃ b' x', HoonMap.get bl' j.there = some b' ∧
-        blockStep O scry b' (rq'.filter (·.o == j.there)) st m' tr j = some x' ∧ BRel R C x x') :
+      ∃ b' x', HoonMap.get bl' j'.there = some b' ∧
+        blockStep O scry b' (rq'.filter (·.o == j'.there)) st m' tr j' = some x' ∧ BRel2 Q x x') :
     ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
-      runFrom O bl rq scry st m tr j = some r → C j → ∀ m', R m m' → runFrom O bl' rq' scry st m' tr j = some r := by
+      runFrom O bl rq scry st m tr j = some r → ∀ m' j', Q m j m' j' →
+        runFrom O bl' rq' scry st m' tr j' = some r := by
   apply runFrom_induct
-  intro st m tr j b x r hb hx hrec hC m' hR
-  obtain ⟨b', x', hb', hx', hrel⟩ := hstep j hC st m m' tr hR b x hb hx
+  intro st m tr j b x r hb hx hrec m' j' hQ
+  obtain ⟨b', x', hb', hx', hrel⟩ := hstep m j m' j' hQ st tr b x hb hx
   rw [runFrom_eq, hb']
   simp only [Option.bind_some]
   rw [hx']
@@ -667,77 +724,75 @@ theorem runFrom_sim_le {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' 
     | inr y' =>
       obtain ⟨st1, m1, tr1, j1⟩ := y
       obtain ⟨st1', m1', tr1', j1'⟩ := y'
-      obtain ⟨rfl, rfl, rfl, hR1, hC1⟩ := hrel
-      exact hrec.2 hC1 m1' hR1
+      obtain ⟨rfl, rfl, hQ1⟩ := hrel
+      exact hrec.2 m1' j1' hQ1
 
-theorem ORel.left {R : Regs → Regs → Prop} {J : Jmp → Prop} {a b : Option (BOut σ)} (h : ORel R J a b)
-    {x : BOut σ} (hx : a = some x) : ∃ x', b = some x' ∧ BRel R J x x' := by
-  subst hx
-  cases b with
-  | none => exact h.elim
-  | some y => exact ⟨y, rfl, h⟩
+/-- **The simulation principle.**  `Q` relates a store and a jump of one run to a store and a jump of the other.
+If from every related pair the block of the code `bl` under the requests `rq` and the block of `bl'` under `rq'`
+are both stuck or give outcomes with `BRel2 Q` (the same result, or stores and next jumps again related), then
+the two runs from a related pair are the same. -/
+theorem runFrom_sim2 {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req}
+    (Q : Regs → Jmp → Regs → Jmp → Prop)
+    (hstep : ∀ m j m' j', Q m j m' j' → ∀ (st : σ) (tr : Trace),
+      ORel2 Q ((HoonMap.get bl j.there).bind fun b => blockStep O scry b (rq.filter (·.o == j.there)) st m tr j)
+        ((HoonMap.get bl' j'.there).bind fun b => blockStep O scry b (rq'.filter (·.o == j'.there)) st m' tr j'))
+    (st : σ) (m m' : Regs) (tr : Trace) (j j' : Jmp) (hQ : Q m j m' j') :
+    runFrom O bl rq scry st m tr j = runFrom O bl' rq' scry st m' tr j' := by
+  have d1 := runFrom_sim2_le (O := O) (scry := scry) (bl := bl) (bl' := bl') (rq := rq) (rq' := rq') Q
+    (by
+      intro m j m' j' hQ st tr b x hb hx
+      have h := hstep m j m' j' hQ st tr
+      rw [hb] at h
+      simp only [Option.bind_some] at h
+      rw [hx] at h
+      cases hb' : HoonMap.get bl' j'.there with
+      | none => rw [hb'] at h; exact h.elim
+      | some b' =>
+        rw [hb'] at h
+        simp only [Option.bind_some] at h
+        cases hx' : blockStep O scry b' (rq'.filter (·.o == j'.there)) st m' tr j' with
+        | none => rw [hx'] at h; exact h.elim
+        | some x' => rw [hx'] at h; exact ⟨b', x', rfl, hx', h⟩)
+  have d2 := runFrom_sim2_le (O := O) (scry := scry) (bl := bl') (bl' := bl) (rq := rq') (rq' := rq)
+    (fun a i a' i' => Q a' i' a i)
+    (by
+      intro m' j' m j hQ st tr b' x' hb' hx'
+      have h := hstep m j m' j' hQ st tr
+      rw [hb'] at h
+      simp only [Option.bind_some] at h
+      rw [hx'] at h
+      cases hb : HoonMap.get bl j.there with
+      | none => rw [hb] at h; exact h.elim
+      | some b =>
+        rw [hb] at h
+        simp only [Option.bind_some] at h
+        cases hx : blockStep O scry b (rq.filter (·.o == j.there)) st m tr j with
+        | none => rw [hx] at h; exact h.elim
+        | some x => rw [hx] at h; exact ⟨b, x, rfl, hx, BRel2.flip h⟩)
+  cases e1 : runFrom O bl rq scry st m tr j with
+  | some r => exact (d1 st m tr j r e1 m' j' hQ).symm
+  | none =>
+    cases e2 : runFrom O bl' rq' scry st m' tr j' with
+    | none => rfl
+    | some r => rw [d2 st m' tr j' r e2 m j hQ] at e1; cases e1
 
-theorem BRel.flip {R : Regs → Regs → Prop} {J : Jmp → Prop} {x y : BOut σ} (h : BRel R J x y) :
-    BRel (fun a a' => R a' a) J y x := by
-  cases x with
-  | inl r =>
-    cases y with
-    | inl r' => exact (Eq.symm h : r' = r)
-    | inr y => exact h.elim
-  | inr x =>
-    cases y with
-    | inl r' => exact h.elim
-    | inr y =>
-      obtain ⟨st, m, tr, j⟩ := x
-      obtain ⟨st', m', tr', j'⟩ := y
-      obtain ⟨rfl, rfl, rfl, hR, hJ⟩ := h
-      exact ⟨rfl, rfl, rfl, hR, hJ⟩
-
-theorem ORel.right {R : Regs → Regs → Prop} {J : Jmp → Prop} {a b : Option (BOut σ)} (h : ORel R J a b)
-    {y : BOut σ} (hy : b = some y) : ∃ x, a = some x ∧ BRel R J x y := by
-  subst hy
-  cases a with
-  | none => exact h.elim
-  | some x => exact ⟨x, rfl, h⟩
-
-/-- **The simulation principle.**  `C` is a set of jumps and `R` a relation on stores.  If at every jump of `C`,
-on stores related by `R`, the block of the code `bl` under the requests `rq` and the block of `bl'` under `rq'`
-are both stuck or give outcomes with `BRel R C` (the same result, or the same next jump, again in `C`, with
-stores related by `R`), then the two runs from a jump of `C` on stores related by `R` are the same. -/
+/-- **The simulation principle with one jump.**  `C` is a set of jumps and `R` a relation on stores.  If at every
+jump of `C`, on stores related by `R`, the block of the code `bl` under the requests `rq` and the block of `bl'`
+under `rq'` are both stuck or give outcomes with `BRel R C` (the same result, or the same next jump, again in
+`C`, with stores related by `R`), then the two runs from a jump of `C` on stores related by `R` are the same. -/
 theorem runFrom_sim {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req} (C : Jmp → Prop)
     (R : Regs → Regs → Prop)
     (hstep : ∀ j, C j → ∀ (st : σ) (m m' : Regs) (tr : Trace), R m m' →
       ORel R C ((HoonMap.get bl j.there).bind fun b => blockStep O scry b (rq.filter (·.o == j.there)) st m tr j)
         ((HoonMap.get bl' j.there).bind fun b => blockStep O scry b (rq'.filter (·.o == j.there)) st m' tr j))
     (st : σ) (m m' : Regs) (tr : Trace) (j : Jmp) (hC : C j) (hR : R m m') :
-    runFrom O bl rq scry st m tr j = runFrom O bl' rq' scry st m' tr j := by
-  have d1 := runFrom_sim_le (O := O) (scry := scry) (bl := bl) (bl' := bl') (rq := rq) (rq' := rq') C R
+    runFrom O bl rq scry st m tr j = runFrom O bl' rq' scry st m' tr j :=
+  runFrom_sim2 (fun a i a' i' => R a a' ∧ C i ∧ i' = i)
     (by
-      intro j hC st m m' tr hR b x hb hx
-      have h := hstep j hC st m m' tr hR
-      rw [hb] at h
-      simp only [Option.bind_some] at h
-      obtain ⟨x', hx', hrel⟩ := h.left hx
-      cases hb' : HoonMap.get bl' j.there with
-      | none => rw [hb'] at hx'; cases hx'
-      | some b' => rw [hb'] at hx'; exact ⟨b', x', rfl, hx', hrel⟩)
-  have d2 := runFrom_sim_le (O := O) (scry := scry) (bl := bl') (bl' := bl) (rq := rq') (rq' := rq) C
-    (fun a a' => R a' a)
-    (by
-      intro j hC st m' m tr hR b' x' hb' hx'
-      have h := hstep j hC st m m' tr hR
-      rw [hb'] at h
-      simp only [Option.bind_some] at h
-      obtain ⟨x, hx, hrel⟩ := h.right hx'
-      cases hb : HoonMap.get bl j.there with
-      | none => rw [hb] at hx; cases hx
-      | some b => rw [hb] at hx; exact ⟨b, x, rfl, hx, hrel.flip⟩)
-  cases e1 : runFrom O bl rq scry st m tr j with
-  | some r => exact (d1 st m tr j r e1 hC m' hR).symm
-  | none =>
-    cases e2 : runFrom O bl' rq' scry st m' tr j with
-    | none => rfl
-    | some r => rw [d2 st m' tr j r e2 hC m hR] at e1; cases e1
+      intro a i a' i' hQ st tr
+      obtain ⟨hR', hC', e⟩ := hQ
+      rw [e]
+      exact (hstep i hC' st a a' tr hR').to2) st m m' tr j j ⟨hR, hC, rfl⟩
 
 /-! ## 6. Ops in front of a block -/
 
