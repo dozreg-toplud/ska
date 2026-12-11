@@ -493,7 +493,9 @@ theorem entryRel_nil {N : Nat} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Tra
 registers of the copy `n0` to the join `barg`, whose parameters are the registers of `ned` and which hops to `t`,
 and the code `bl` at `t` and on a closed set `C` that holds what `t` jumps to.  The run of `bl'` from `o0` is the
 run of `bl` from `t`, when either neither side's first requests can be honoured, or the requests at `o0` and the
-pass give a store from which the requests of `bl'` at `t` do what all the requests of `bl` at `t` do. -/
+pass give a store from which the requests of `bl'` at `t` do what all the requests of `bl` at `t` do, and at
+every block of `C` the requests of the two sides do the same to stores that agree below `N`, up to the registers
+from `N` on. -/
 theorem runFrom_join {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
     {rq rq' : List Req} (o0 barg t : Nat) (n0 ned : Need) (bt : Blob)
     (ho0 : HoonMap.get bl' o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, barg⟩⟩)
@@ -503,7 +505,8 @@ theorem runFrom_join {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} 
     (hrt : RegsBelow N bt) (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
     (hbl : ∀ x, C x → HoonMap.get bl' x = HoonMap.get bl x)
     (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
-    (hrq : ∀ x, C x → ∀ m, fills m (rq'.filter (·.o == x)) = fills m (rq.filter (·.o == x)))
+    (hrq : ∀ x, C x → ∀ a a', Agree N a a' →
+      FRel N (fills a (rq.filter (·.o == x))) (fills a' (rq'.filter (·.o == x))))
     (st : σ) (m : Regs) (tr : Trace)
     (h : (fills m (rq'.filter (·.o == o0)) = none ∧ fills m (rq.filter (·.o == t)) = none) ∨
       ∃ m1 m2, fills m (rq'.filter (·.o == o0)) = some m1 ∧
@@ -522,11 +525,7 @@ theorem runFrom_join {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} 
       (fun x hx => by rw [hbl x hx]; cases HoonMap.get bl x <;> rfl) hreg ?_ st m m2 tr
       (entryRel_nil O scry st tr _ m2 _ h3)
     intro x hx st' tr' a a' hA _
-    refine entryRel_nil O scry st' tr' _ a' _ ?_
-    rw [← hrq x hx a]
-    have := fills_agree (rq'.filter (·.o == x)) a a' hA
-    cases e1 : fills a (rq'.filter (·.o == x)) <;> cases e2 : fills a' (rq'.filter (·.o == x)) <;>
-      rw [e1, e2] at this <;> exact this
+    exact entryRel_nil O scry st' tr' _ a' _ (hrq x hx a a' hA)
 
 /-! ## 5. Needs that `+none-equivalent` accepts -/
 
