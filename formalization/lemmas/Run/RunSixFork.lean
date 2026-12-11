@@ -55,24 +55,33 @@ structure ShutPost (s s' : GenSf TM) (o : Nat) (laz laz' : Lazy LS) : Prop where
     NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0) :: rs) →
     Run w s' (jmp0 o) (about v o laz' ++ riders o rs) = Run w s (jmp0 o) (about v o laz ++ riders o rs)
 
-/-- **The law of `+lazy-shut`** (Hoon line 5037), in a state with no soft call open, at a block `o` without
-parameters, for a need that is a goal of the state at `o`. -/
-theorem shut_law {s s' : GenSf TM} {o : Nat} {laz laz' : Lazy LS}
-    (h : liftS (lazyShut o laz) s = some (laz', s')) (hsf : softFree s = true) (hok : StOK s)
-    (hG : GoalN s laz (jmp0 o)) : ShutPost s s' o laz laz' := by
+/-- `+lazy-shut` step by step: nothing, or `+kern` at the block. -/
+theorem shut_open {s s' : GenSf TM} {o : Nat} {laz laz' : Lazy LS}
+    (h : liftS (lazyShut o laz) s = some (laz', s')) :
+    (laz' = laz ∧ s' = s) ∨
+      ∃ r gb, kern o laz s.g = some (r, gb) ∧ laz' = ofSure ⟨Need.this r, HoonSet.empty⟩ ∧ s' = ⟨gb, s.soft⟩ := by
   unfold lazyShut at h
   by_cases hbig : (!(lazyBig (softLess noSoft laz))) = true
   · rw [if_pos hbig] at h
     have h' : some (laz, s) = some (laz', s') := h
     cases h'
-    exact ⟨hok, rfl, rfl, Nat.le_refl _, rfl, fun _ _ _ => rfl, fun x b hb => ⟨[], hb⟩, fun k e h => Or.inl h,
-      Or.inl rfl, fun _ _ _ _ _ _ => rfl⟩
+    exact Or.inl ⟨rfl, rfl⟩
   · rw [if_neg hbig, liftS_bind] at h
     obtain ⟨r, s2, hk, h⟩ := bind_some h
     simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     obtain ⟨gb, hk0, rfl⟩ := liftS_some hk
-    obtain ⟨KP, KR⟩ := kern_law s o laz r gb hk0 hsf hok hG
+    exact Or.inr ⟨r, gb, hk0, rfl, rfl⟩
+
+/-- **The law of `+lazy-shut`** (Hoon line 5037), in a state with no soft call open, at a block `o` without
+parameters, for a need that is a goal of the state at `o`. -/
+theorem shut_law {s s' : GenSf TM} {o : Nat} {laz laz' : Lazy LS}
+    (h : liftS (lazyShut o laz) s = some (laz', s')) (hsf : softFree s = true) (hok : StOK s)
+    (hG : GoalN s laz (jmp0 o)) : ShutPost s s' o laz laz' := by
+  rcases shut_open h with ⟨rfl, rfl⟩ | ⟨r, gb, hk0, rfl, rfl⟩
+  · exact ⟨hok, rfl, rfl, Nat.le_refl _, rfl, fun _ _ _ => rfl, fun x b hb => ⟨[], hb⟩, fun k e h => Or.inl h,
+      Or.inl rfl, fun _ _ _ _ _ _ => rfl⟩
+  · obtain ⟨KP, KR⟩ := kern_law s o laz r gb hk0 hsf hok hG
     refine ⟨KP.ok, rfl, KP.bo, Nat.le_of_lt KP.re_lt, KP.tags, KP.frame, KP.keep, fun k e h => ?_,
       Or.inr ⟨r, rfl, by rw [KP.r_eq]; exact Nat.le_refl _, by rw [KP.r_eq]; exact KP.re_lt, KP.ncond⟩,
       fun w v rs hW hN hRA => KR w v rs hW hN hRA⟩
@@ -162,6 +171,18 @@ structure TailF (sS s7 : GenSf TM) (rc : Nat) (lazy : Lazy LS) (region : List Na
   ent_tag : ∀ x ∈ entries (A 0) nex.laz, ∃ t, HoonMap.get s7.g.tags x.o = some t ∧
     (region <:+ t ∨ ∃ e ∈ entries (A 0) lazy, e.o = x.o)
 
+/-- The steps of the rest of the case after `+sect`: the state with the block that branches is well formed, the
+goal of `+lazy-shut` and what it leaves, the goal of the test and what the test hands back, the two needs before
+`+copy`. -/
+structure TailMid (sS s5' s6 : GenSf TM) (rc yes nuh : Nat) (lazy lazy' : Lazy LS) (region : List Nat)
+    (nexCond : NextL LS) : Prop where
+  ok5 : StOK (emitS sS ⟨[], [], Termin.brn rc (jmp0 yes) (jmp0 nuh)⟩)
+  G5 : GoalN (emitS sS ⟨[], [], Termin.brn rc (jmp0 yes) (jmp0 nuh)⟩) lazy (jmp0 sS.g.bo)
+  SP : ShutPost (emitS sS ⟨[], [], Termin.brn rc (jmp0 yes) (jmp0 nuh)⟩) s5' sS.g.bo lazy lazy'
+  GC : GoalN s5' (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 sS.g.bo)
+  PC : PostN s5' s6 (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 sS.g.bo) region nexCond
+  CP : CopyPre s6 nexCond lazy'
+
 set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after `+sect`** (Hoon lines 4275 to 4285): the block that branches on the register
 `rc`, `+lazy-shut` of the need `lazy` of the branches at it, the test `p` toward `[%next this+rc o]`, `+copy`,
@@ -198,7 +219,8 @@ theorem six_fork_tail (env : CallEnv) (code : Bell → Option Nomm)
               if v = A 0 then Run (w.holding rc v) sS (jmp0 yes) (riders yes ((lazy, subj) :: rs))
               else if v = A 1 then Run (w.holding rc v) sS (jmp0 nuh) (riders nuh ((lazy, subj) :: rs))
               else some (Tone.two w.trace)
-          | x => x)) := by
+          | x => x)) ∧
+    TailMid sS s5' s6 rc yes nuh lazy lazy' region nexCond := by
   obtain ⟨softp, hpm⟩ := hp _ _ _ s5' s6 nexCond hc
   have hsf6 : softFree s6 = true := by rw [← softFree_congr (liftS_soft hlast).1]; exact hsf7
   have hsf5' : softFree s5' = true := softp hsf6
@@ -340,7 +362,7 @@ theorem six_fork_tail (env : CallEnv) (code : Bell → Option Nomm)
   have tagS6 : ∀ x t, x < sS.g.bo → HoonMap.get sS.g.tags x = some t → HoonMap.get s6.g.tags x = some t :=
     fun x t hx h => PC.tags x t (by omega) (by rw [tag5]; exact h)
   refine ⟨hsfS, ⟨Lc.ok, by omega, by omega, ?frame, ?keep, Lc.th_args, by have := Lc.th_new; omega, Lc.th_blk,
-    ?ent, ?regs, Lc.nodup, Lc.ncond, ?cond, ?tags, ?enttag⟩, ?run⟩
+    ?ent, ?regs, Lc.nodup, Lc.ncond, ?cond, ?tags, ?enttag⟩, ?run, ⟨hok5, G5, SP, GC, PC, CP⟩⟩
   case frame =>
     intro x hx hno
     rw [Lc.frame x (by omega) (fun q hq => hno q (L'ent q hq)),
@@ -854,43 +876,42 @@ theorem sixF_steps_H (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List
   exact ⟨g0, g1, gF, nex1, sR, nex0, sQ, (lz, yes, nuh), sS, lazy, o, s5, lazy', s5', nexCond, s6,
     ⟨hf, h1, h0, hs, hl', he⟩, hshut, hc, h⟩
 
-/-! ## 6. The case -/
+/-! ## 6. The two branches -/
 
-set_option maxHeartbeats 6400000 in
-/-- **The path of `+fork` after its steps**: `PostN` and `RunEqN` of the `%6`, with no soft call open in the
-final state.  The three runs `rp`, `rq`, `rr` are any runs that have (RUN) toward a goal with a need.  The shape
-of the code of the two branches (`Struct`) and the clauses on proxies (`Prox`, and no definition of a proxy is a
-proxy) are hypotheses here. -/
-theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawNG rp env code p)
-    (hq : RunLawNG rq env code q) (hr : RunLawNG rr env code r) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+/-- **What `+fork` and the two branches leave on the path of `+fork`**: `ForkedL`, the state with the new id well
+formed, and for each branch its goal, `PostN` and `RunEqN`. -/
+structure ForkBr (env : CallEnv) (code : Bell → Option Nomm) (q r : Nomm) (s : GenSf TM) (gF : Gen TM)
+    (laz : Lazy LS) (th : Jmp) (region : List Nat) (l0 l1 : Lazy LS) (n0 n1 : Need) (gm : Gen TM)
+    (L : List LinkD) (nex1 : NextL LS) (sR : GenSf TM) (nex0 : NextL LS) (sQ : GenSf TM) : Prop where
+  F : ForkedL s gF laz th l0 l1 n0 n1 gm L
+  okI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM)
+  G1 : GoalN (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) l1 (jmp0 (s.g.bo + 1))
+  P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (gF.id :: region) nex1
+  E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR nex1
+  G0 : GoalN sR l0 (jmp0 s.g.bo)
+  P0 : PostN sR sQ l0 (jmp0 s.g.bo) (gF.id :: region) nex0
+  E0 : RunEqN env code q l0 (jmp0 s.g.bo) sR sQ nex0
+
+set_option maxHeartbeats 1600000 in
+/-- **`+fork` and the two branches**, from (RUN) of the runs of q and r, when no soft call is open after the yes
+branch: the no branch runs toward the copy at `bo-gen + 1`, the yes branch toward the copy at `bo-gen`, whose
+goal is well formed after the no branch. -/
+theorem fork_branches (env : CallEnv) (code : Bell → Option Nomm)
+    (rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (q r : Nomm) (hq : RunLawNG rq env code q)
+    (hr : RunLawNG rr env code r) (laz : Lazy LS) (th : Jmp) (region : List Nat)
     {s : GenSf TM} {g0 g1 : NextL LS} {gF : Gen TM} {nex1 : NextL LS} {sR : GenSf TM} {nex0 : NextL LS}
-    {sQ : GenSf TM} {res : Lazy LS × Nat × Nat} {sS : GenSf TM} {lazy : Lazy LS} {o : Nat} {s5 : GenSf TM}
-    (st : SixFSteps env.cod rq rr p laz th region s g0 g1 gF nex1 sR nex0 sQ res sS lazy o s5)
-    {lazy' : Lazy LS} {s5' : GenSf TM} (hshut : liftS (lazyShut o lazy) s5 = some (lazy', s5'))
-    {nexCond : NextL LS} {s6 : GenSf TM}
-    (hc : rp (CGoalL.next (ofSure ⟨Need.this s.g.re, HoonSet.empty⟩) (jmp0 o)) region s5' = some (nexCond, s6))
-    (nex : NextL LS) (s7 : GenSf TM) (hlast : liftS (copyL nexCond lazy') s6 = some (nex, s7))
-    (hsf7 : softFree s7 = true) (hok : StOK s) (hG : GoalN s laz th)
-    (S1 : Struct { gF with id := gF.id + 1 } sR.g [g1.laz] (· = g1.th.there) (gF.id :: region) nex1)
-    (S0 : Struct sR.g sQ.g [g0.laz] (· = g0.th.there) (gF.id :: region) nex0)
-    (hproxR : Prox sR.g) (hproxQ : Prox sQ.g)
-    (hprox2 : ∀ k e, HoonMap.get sQ.g.cond k = some e → HoonMap.get sQ.g.cond e.1 = none) :
-    PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex := by
-  obtain ⟨hf, h1, h0, hsect, hl, he⟩ := st
-  -- no soft call is open on the way
+    {sQ : GenSf TM}
+    (hf : forkL ⟨laz, th⟩ s.g.re { s.g with re := s.g.re + 1 } = some ((g0, g1), gF))
+    (h1 : rr (CGoalL.next g1.laz g1.th) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ =
+      some (nex1, sR))
+    (h0 : rq (CGoalL.next g0.laz g0.th) (gF.id :: region) sR = some (nex0, sQ))
+    (hsfQ : softFree sQ = true) (hok : StOK s) (hG : GoalN s laz th) :
+    ∃ l0 l1 n0 n1 gm L, g0 = ⟨l0, jmp0 s.g.bo⟩ ∧ g1 = ⟨l1, jmp0 (s.g.bo + 1)⟩ ∧
+      ForkBr env code q r s gF laz th region l0 l1 n0 n1 gm L nex1 sR nex0 sQ := by
   obtain ⟨soft1, hrm⟩ := hr _ _ _ _ sR nex1 h1
   obtain ⟨softq, hqm⟩ := hq _ _ _ sR sQ nex0 h0
-  have hsf6 : softFree s6 = true := by rw [← softFree_congr (liftS_soft hlast).1]; exact hsf7
-  have hsf5' : softFree s5' = true := (hp _ _ _ s5' s6 nexCond hc).1 hsf6
-  have hsf5 : softFree s5 = true := by rw [← softFree_congr (liftS_soft hshut).1]; exact hsf5'
-  have hsfS : softFree sS = true := by rw [← softFree_congr (liftS_soft he).1]; exact hsf5
-  have hsfQ : softFree sQ = true := by rw [← softFree_congr (liftS_soft hsect).1]; exact hsfS
   have hsfR : softFree sR = true := softq hsfQ
-  have hsfI : softFree (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) = true := soft1 hsfR
-  have hsf : softFree s = true := by
-    rw [← softFree_congr (s := s) (s' := ⟨{ gF with id := gF.id + 1 }, s.soft⟩) rfl]; exact hsfI
-  -- `+fork`
+
   obtain ⟨l0, l1, n0, n1, gm, L, rfl, rfl, F⟩ := forkL_forked hok hG hf
   have hbF := F.bounds
   have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
@@ -939,6 +960,62 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
   have hP0 : PostN sR sQ l0 (jmp0 s.g.bo) (gF.id :: region) nex0 ∧
       RunEqN env code q l0 (jmp0 s.g.bo) sR sQ nex0 := hqm hsfQ hokR G0
   obtain ⟨P0, E0⟩ := hP0
+  exact ⟨l0, l1, n0, n1, gm, L, rfl, rfl, F, hokI,
+    ⟨G1F.th_args, G1F.th_blk, G1F.ent, G1F.regs, G1F.nodup, G1F.ncond⟩, P1, E1, G0, P0, E0⟩
+
+/-! ## 7. The case -/
+
+set_option maxHeartbeats 6400000 in
+/-- **The path of `+fork` after its steps**: `PostN` and `RunEqN` of the `%6`, with no soft call open in the
+final state.  The three runs `rp`, `rq`, `rr` are any runs that have (RUN) toward a goal with a need.  The shape
+of the code of the two branches (`Struct`) and the clauses on proxies (`Prox`, and no definition of a proxy is a
+proxy) are hypotheses here. -/
+theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawNG rp env code p)
+    (hq : RunLawNG rq env code q) (hr : RunLawNG rr env code r) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    {s : GenSf TM} {g0 g1 : NextL LS} {gF : Gen TM} {nex1 : NextL LS} {sR : GenSf TM} {nex0 : NextL LS}
+    {sQ : GenSf TM} {res : Lazy LS × Nat × Nat} {sS : GenSf TM} {lazy : Lazy LS} {o : Nat} {s5 : GenSf TM}
+    (st : SixFSteps env.cod rq rr p laz th region s g0 g1 gF nex1 sR nex0 sQ res sS lazy o s5)
+    {lazy' : Lazy LS} {s5' : GenSf TM} (hshut : liftS (lazyShut o lazy) s5 = some (lazy', s5'))
+    {nexCond : NextL LS} {s6 : GenSf TM}
+    (hc : rp (CGoalL.next (ofSure ⟨Need.this s.g.re, HoonSet.empty⟩) (jmp0 o)) region s5' = some (nexCond, s6))
+    (nex : NextL LS) (s7 : GenSf TM) (hlast : liftS (copyL nexCond lazy') s6 = some (nex, s7))
+    (hsf7 : softFree s7 = true) (hok : StOK s) (hG : GoalN s laz th)
+    (S1 : Struct { gF with id := gF.id + 1 } sR.g [g1.laz] (· = g1.th.there) (gF.id :: region) nex1)
+    (S0 : Struct sR.g sQ.g [g0.laz] (· = g0.th.there) (gF.id :: region) nex0)
+    (hproxR : Prox sR.g) (hproxQ : Prox sQ.g)
+    (hprox2 : ∀ k e, HoonMap.get sQ.g.cond k = some e → HoonMap.get sQ.g.cond e.1 = none) :
+    PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex := by
+  obtain ⟨hf, h1, h0, hsect, hl, he⟩ := st
+  -- no soft call is open on the way
+  obtain ⟨soft1, hrm⟩ := hr _ _ _ _ sR nex1 h1
+  obtain ⟨softq, hqm⟩ := hq _ _ _ sR sQ nex0 h0
+  have hsf6 : softFree s6 = true := by rw [← softFree_congr (liftS_soft hlast).1]; exact hsf7
+  have hsf5' : softFree s5' = true := (hp _ _ _ s5' s6 nexCond hc).1 hsf6
+  have hsf5 : softFree s5 = true := by rw [← softFree_congr (liftS_soft hshut).1]; exact hsf5'
+  have hsfS : softFree sS = true := by rw [← softFree_congr (liftS_soft he).1]; exact hsf5
+  have hsfQ : softFree sQ = true := by rw [← softFree_congr (liftS_soft hsect).1]; exact hsfS
+  have hsfR : softFree sR = true := softq hsfQ
+  have hsfI : softFree (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) = true := soft1 hsfR
+  have hsf : softFree s = true := by
+    rw [← softFree_congr (s := s) (s' := ⟨{ gF with id := gF.id + 1 }, s.soft⟩) rfl]; exact hsfI
+  -- `+fork` and the two branches
+  obtain ⟨l0, l1, n0, n1, gm, L, rfl, rfl, FB⟩ :=
+    fork_branches env code rq rr q r hq hr laz th region hf h1 h0 hsfQ hok hG
+  have F := FB.F
+  have hbF := F.bounds
+  have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
+  have htg : gm.tags = s.g.tags := F.forked.tags
+  have hcm : gm.cond = s.g.cond := F.forked.cond
+  have hk0 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k0 ∧ d.k0 < gF.bo := fun d hd => (F.kid_range hd).1
+  have hk1 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k1 ∧ d.k1 < gF.bo := fun d hd => (F.kid_range hd).2.1
+  have P1 := FB.P1
+  have E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR nex1 := FB.E1
+  have hokR := P1.ok
+  have hb1 : gF.bo ≤ sR.g.bo := P1.bo_le
+  have hr1 : gF.re ≤ sR.g.re := P1.re_le
+  have P0 := FB.P0
+  have E0 : RunEqN env code q l0 (jmp0 s.g.bo) sR sQ nex0 := FB.E0
   have hokQ := P0.ok
   have hb0 := P0.bo_le
   have hr0 := P0.re_le
@@ -1161,7 +1238,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
     rcases BF.regs x hx with h | h
     · exact P0.ncond x h
     · exact nc1Q x h
-  obtain ⟨_, T, ET⟩ := six_fork_tail env code rp p hp region hokS s.g.re sQ.g.bo (sQ.g.bo + 1) (by omega) hrcn
+  obtain ⟨_, T, ET, -⟩ := six_fork_tail env code rp p hp region hokS s.g.re sQ.g.bo (sQ.g.bo + 1) (by omega) hrcn
     hby hbn hLent (fun q hq => by obtain ⟨t, ht, _⟩ := tagS q hq; rw [ht]; rfl)
     (fun x hx => by have := regL x hx; omega) (fun h => by have := regL _ h; omega) hLnd hLnc
     (fun n => pairOK_none n) he' hshut hc nex s7 hlast hsf7

@@ -190,6 +190,35 @@ theorem StructP.congrR {ga gb : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region
       n2 := fun d hd => G.n2 d (hO d hd)
       oreq := fun d hd x hr => G.oreq d (hO d hd) x ((hR x d hd).2 hr) }
 
+/-- **A request moved to the heads.**  A request that names a register to account for stays, or the register is
+asked for at every head instead (`h1`); a request of after is one of before or is at a head (`h2`). -/
+theorem StructP.rehead {ga gb : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd : Nat → Prop}
+    {R R' : Nat → Nat → Prop} {O : Nat → Prop} (S : StructP ga gb Ent Reg Sur tgt region Hd R O)
+    (hex : ∀ h, Hd h → (HoonMap.get gb.blocks h).isSome = true)
+    (h1 : ∀ d, O d → (∀ x, R x d → R' x d) ∨ (∀ h, Hd h → R' h d))
+    (h2 : ∀ x d, O d → R' x d → R x d ∨ Hd x) : StructP ga gb Ent Reg Sur tgt region Hd R' O := by
+  obtain ⟨M, G⟩ := S.spine
+  refine ⟨S.loc, S.cdef, S.ctag, S.dfr, M, ?_⟩
+  exact
+    { new := G.new
+      ex := G.ex
+      hd := G.hd
+      into := G.into
+      closed := G.closed
+      side := G.side
+      prox := G.prox
+      tags := G.tags
+      dfm := fun d hd h hh => by
+        rcases h1 d hd with h' | h'
+        · exact DefTo.mono (fun y hr => h' y hr) (G.dfm d hd h hh)
+        · obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (hex h hh)
+          exact DefTo.here hb (Or.inr (h' h hh))
+      n2 := G.n2
+      oreq := fun d hd x hr => by
+        rcases h2 x d hd hr with h | h
+        · exact G.oreq d hd x h
+        · exact Or.inr h }
+
 /-- A greater counter of registers. -/
 theorem StructP.rebump {ga gb : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd : Nat → Prop}
     {R : Nat → Nat → Prop} {O : Nat → Prop} (S : StructP ga gb Ent Reg Sur tgt region Hd R O) (n : Nat)

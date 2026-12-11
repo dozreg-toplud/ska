@@ -48,9 +48,11 @@ theorem sure_not_entry {l : Lazy LS} (h : (lazyRegs l).Nodup) {d : Nat} (hd : d 
   have h3 := (List.nodup_append.1 (h1 : (flattenNeed l.sure.ned ++ regsOf (entries (A 0) l)).Nodup)).2.2
   exact h3 d hd d (List.mem_flatMap.2 ⟨q, hq, hdq⟩) rfl
 
-/-- No block defines the register of `+kern`. -/
+/-- **What `+kern` does not define**: a register up to `re-gen` (the register of `+kern` is `re-gen`) that no
+block defined and that is no register of the need. -/
 theorem kern_undef {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (hokb : StOK sb)
-    (hk : kern o lz sb.g = some (r, gc)) (hregs : ∀ x ∈ lazyRegs lz, x < sb.g.re) : Undef gc r := by
+    (hk : kern o lz sb.g = some (r, gc)) {d : Nat} (hd : d ≤ sb.g.re) (hu : d < sb.g.re → Undef sb.g d)
+    (hn : d ∉ lazyRegs lz) : Undef gc d := by
   obtain ⟨rfl, K, w⟩ := kern_stat hk hokb.nodrop (fun k e h => (hokb.cond k e h).1)
   intro x b' hb hdb
   rw [w.blocks] at hb
@@ -61,12 +63,11 @@ theorem kern_undef {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (hok
     obtain rfl := Option.some.inj hb
     rcases (blockDefs_prep b (K x) _).1 hdb with h | h
     · have := hokb.defs x b e _ (List.mem_append_right _ h)
-      omega
+      exact hu this x b e h
     · rcases w.dst x _ h with ⟨h1, _, _⟩ | ⟨q, hq, _, hdq⟩
-      · have h1' : sb.g.re + 1 ≤ sb.g.re := h1
+      · have h1' : sb.g.re + 1 ≤ d := h1
         omega
-      · have := hregs _ (about_regs hq _ hdq)
-        omega
+      · exact hn (about_regs hq _ hdq)
 
 /-! ## 2. `+kerf`, then the step toward the one register -/
 
@@ -139,7 +140,8 @@ theorem stat_kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     ⟨hstk, fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) K1.loc.id_le, fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl] at hd
       rw [mem_regs_this hd]
-      exact kern_undef hok1 hk0 hG.regs⟩
+      exact kern_undef hok1 hk0 (Nat.le_refl _) (fun h => absurd h (Nat.lt_irrefl _))
+        (fun h => absurd (hG.regs _ h) (Nat.lt_irrefl _))⟩
   obtain ⟨S2, hst7⟩ := SX _ _ region _ s7 nex h hsf7 KF.ok G1 hpre1
   have S2' := Struct.sure S2
   refine ⟨StructP.seq0 (sb := ⟨gb, s0.soft⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
