@@ -365,4 +365,138 @@ theorem ForkedL.thread (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s)
           · exact Or.inr ⟨d, hd, by rw [h]; simp [LinkD.other, hc]⟩))
       st m tr hm
 
+/-! ## 2. The no branch does not see the yes branch -/
+
+/-- A block of the open code is a raw block renamed, with the same targets. -/
+theorem unpM_raw {g : Gen TM} {o : Nat} {b : Blob} (hb : HoonMap.get (unpM g) o = some b) :
+    ∃ b0, HoonMap.get g.blocks o = some b0 ∧ b = renBlob (unproxy g.cond) b0 ∧
+      finTargets b.fin = finTargets b0.fin := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get g.blocks o with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    cases hb
+    exact ⟨b0, rfl, rfl, finTargets_renFin _ _⟩
+
+/-- **A run that holds the register forked on, not `0`, does not see what the yes branch changes.**  `sR` is the
+state after the no branch, `sQ` after the yes branch, which changes the kids of the yes side and later blocks;
+`E` are requests at those.  From a block of `sR` that is no kid of the yes side, the run in `sQ` with `E` among
+the frames is the run in `sR` without. -/
+theorem ForkedL.run_over (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th)
+    {sR sQ : GenSf TM} {rid : Nat} {region : List Nat} {nex1 nex0 : NextL LS}
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
+    (S1 : Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (rid :: region) nex1)
+    (P0 : PostN sR sQ l0 (jmp0 s.g.bo) (rid :: region) nex0)
+    (hproxR : Prox sR.g) (hsfR : softFree sR = true) (hsfQ : softFree sQ = true)
+    (c : Noun) (hc : c ≠ A 0) (w : World σ) (hm : HoonMap.get w.store s.g.re = some (some c))
+    (E : List Req) (hE : ∀ q ∈ E, sR.g.bo ≤ q.o ∨ ∃ d ∈ L, q.o = d.k0)
+    (rq : List Req) (hrq : ∀ q ∈ rq ++ w.frames, s.g.re ∉ flattenNeed q.sur.ned)
+    (t : Jmp) (ht : t.there < sR.g.bo) (htk : ∀ d ∈ L, t.there ≠ d.k0) :
+    Run { w with frames := E ++ w.frames } sQ t rq = Run w sR t rq := by
+  have hbF := F.bounds
+  have hokR := P1.ok
+  have hb1 : gF.bo ≤ sR.g.bo := P1.bo_le
+  have hoth : ∀ d : LinkD, d.other c = d.k0 := fun d => by simp [LinkD.other, hc]
+  have old1 := F.old1 (g := gF) (fun _ _ => rfl)
+  rw [Run_softFree _ _ _ _ hsfQ, Run_softFree _ _ _ _ hsfR]
+  congr 1
+  show runFrom w.O (unpM sQ.g) (rq ++ (E ++ w.frames)) (A 0) w.st w.store w.trace t =
+    runFrom w.O (unpM sR.g) (rq ++ w.frames) (A 0) w.st w.store w.trace t
+  refine runFrom_avoid (rc := s.g.re) c (fun x => x < sR.g.bo ∧ ∀ d ∈ L, x ≠ d.k0) ?_ ?_ ?_ ?_ ?_ _ _ _ _
+    ⟨ht, htk⟩ hm
+  · -- the open code of the two states
+    intro o ho
+    exact P0.frame o ho.1 (fun q hq e => by
+      obtain ⟨d, hd, e'⟩ := (F.ent0 _).1 ⟨l0, List.mem_singleton.2 rfl, q, hq, e⟩
+      exact ho.2 d hd e')
+  · -- the requests
+    intro o ho m
+    have z : E.filter (·.o == o) = [] := filter_o_nil (fun q hq e => by
+      rcases hE q hq with h | ⟨d, hd, h⟩
+      · have := ho.1; omega
+      · exact ho.2 d hd (e ▸ h))
+    rw [List.filter_append, List.filter_append (l₁ := E), z, List.nil_append, ← List.filter_append]
+  · -- no block defines the register forked on
+    intro o b ho hb
+    obtain ⟨b0, hg, rfl, _⟩ := unpM_raw hb
+    refine keeps_of_defs ?_
+    rw [blockDefs_renBlob]
+    intro h
+    obtain ⟨d, hd, e⟩ := List.mem_map.1 h
+    have hnc := hproxR o b0 hg d (List.mem_append_left _ hd)
+    have ed : d = s.g.re := by unfold unproxy at e; rw [hnc] at e; exact e
+    rw [ed] at hd
+    by_cases hx : gF.bo ≤ o ∨ EntOf [l1] o
+    · rcases S1.loc.names o b0 hg hx _ (blockDefs_sub hd) with h | h | h
+      · have h' : gF.re ≤ s.g.re := h
+        omega
+      · obtain ⟨l, hl, hr⟩ := h
+        rw [List.mem_singleton] at hl; subst hl
+        have := (F.regs_range (Or.inr hr)).1; omega
+      · have := (F.regs_range (Or.inr (old1.1 _ h))).1; omega
+    · have hlt : o < gF.bo := Nat.lt_of_not_le (fun h => hx (Or.inl h))
+      rw [S1.loc.raw o hlt (fun h => hx (Or.inr h))] at hg
+      exact F.raw_keeps hok hG o b0 hg hd
+  · exact fun q hq _ => hrq q hq
+  · -- where the blocks jump
+    intro o b ho hb
+    obtain ⟨rank, hrank⟩ := hokR.acyc
+    have htl := unpM_targets hokR rank hrank hb
+    by_cases hx : gF.bo ≤ o ∨ EntOf [l1] o
+    · -- a block of the no branch
+      left
+      intro t' ht'
+      refine ⟨(htl.2 t' ht').1, fun d hd e => ?_⟩
+      obtain ⟨b0, hg, _, eT⟩ := unpM_raw hb
+      rw [eT] at ht'
+      rcases S1.loc.edge o b0 hg hx t' ht' with h | h | h
+      · have h' : gF.bo ≤ t' := h
+        have := (F.kid_range hd).1.2; omega
+      · have h' : t' = s.g.bo + 1 := h
+        have := (F.kid_range hd).1.1; omega
+      · obtain ⟨d', hd', e'⟩ := old1.2 t' h
+        exact (F.barg_ne hd' hd).1 (e' ▸ e)
+    · have hlt : o < gF.bo := Nat.lt_of_not_le (fun h => hx (Or.inl h))
+      have hbF' : HoonMap.get (unpM gF) o = some b := by
+        have e : HoonMap.get (unpM sR.g) o = HoonMap.get (unpM gF) o :=
+          P1.frame o hlt (fun q hq e => hx (Or.inr ⟨l1, List.mem_singleton.2 rfl, q, hq, e⟩))
+        rw [← e]
+        exact hb
+      by_cases h3 : s.g.bo ≤ o ∧ o < s.g.bo + 3
+      · -- a copy or the join
+        left
+        intro t' ht'
+        refine ⟨(htl.2 t' ht').1, fun d hd e => ?_⟩
+        obtain ⟨b0, hg, _, eT⟩ := unpM_raw hbF'
+        rw [eT] at ht'
+        obtain ⟨r0, r1, r2⟩ := F.raw_three
+        have hk := (F.kid_range hd).1.1
+        have hth : th.there < s.g.bo := by
+          obtain ⟨bt, hbt, _⟩ := hG.th_blk
+          exact unpM_lt hok (by rw [hbt]; rfl)
+        have hcase : o = s.g.bo ∨ o = s.g.bo + 1 ∨ o = s.g.bo + 2 := by omega
+        rcases hcase with e1 | e1 | e1
+        · rw [e1, r0] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht'
+          omega
+        · rw [e1, r1] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht'
+          omega
+        · rw [e1, r2] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht'
+          omega
+      · -- an older block, or a block of a link
+        have hD : ¬ ((s.g.bo ≤ o ∧ o < s.g.bo + 3) ∨ ∃ d ∈ L, o = d.other c) := by
+          rintro (h | ⟨d, hd, h⟩)
+          · exact h3 h
+          · rw [hoth] at h; exact ho.2 d hd h
+        rcases F.taken hok hG c o b hbF' hD with h | ⟨z, o', e, h⟩
+        · left
+          intro t' ht'
+          exact ⟨(htl.2 t' ht').1, fun d hd e => h t' ht' (Or.inr ⟨d, hd, by rw [hoth]; exact e⟩)⟩
+        · right
+          refine ⟨z, o', e, ⟨(htl.2 _ (by rw [e]; exact finTargets_brz_mem _ c z o')).1, fun d hd e' =>
+            h (Or.inr ⟨d, hd, by rw [hoth]; exact e'⟩)⟩⟩
+
 end Formalization.SkaModel.RunSpec
