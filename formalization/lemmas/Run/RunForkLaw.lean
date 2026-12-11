@@ -861,4 +861,322 @@ theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD}
   · show HoonMap.get gBn.tags (g.bo + 3) = some tn
     rw [htagk _ (by omega) (by omega), HoonMap.get_put, if_pos rfl]
 
+/-! ## 6. The spin, by the recursion of the model -/
+
+theorem Spun.below {rc B : Nat} {g g' : Gen TM} {L : List LinkD} (h : Spun rc B g g' L)
+    (hb : Below g.bo g.blocks) : Below g'.bo g'.blocks := by
+  rw [h.blocks]
+  exact below_applyLinks L _ (hb.mono h.bo_le) h.valid
+    (fun d hd => ⟨(h.lab d hd).1, fun x hx => ((h.lab d hd).2 x hx).2⟩)
+
+/-- The requests of the entries before, read off the links. -/
+def oldReqs (v : Noun) (L : List LinkD) : List Req := L.map fun d => ⟨d.ob, ⟨d.ned, d.lok⟩, v⟩
+
+/-- The requests of the entries of a need (`old`) and of its two copies are, up to order, the requests of the
+links: at the block of the entry, at the yes kid, at the no kid. -/
+structure Ents (v : Noun) (old new0 new1 : List Req) (L : List LinkD) : Prop where
+  old : old.Perm (oldReqs v L)
+  new0 : new0.Perm (L.map fun d => ⟨d.k0, ⟨d.n0, d.lok⟩, v⟩)
+  new1 : new1.Perm (L.map fun d => ⟨d.k1, ⟨d.n1, d.lok⟩, v⟩)
+
+theorem Ents.nil (v : Noun) : Ents v [] [] [] [] := ⟨List.Perm.refl _, List.Perm.refl _, List.Perm.refl _⟩
+
+theorem Ents.append {v : Noun} {a b c a' b' c' : List Req} {L1 L2 : List LinkD} (h1 : Ents v a b c L1)
+    (h2 : Ents v a' b' c' L2) : Ents v (a ++ a') (b ++ b') (c ++ c') (L1 ++ L2) :=
+  ⟨by unfold oldReqs; rw [List.map_append]; exact h1.old.append h2.old,
+    by rw [List.map_append]; exact h1.new0.append h2.new0,
+    by rw [List.map_append]; exact h1.new1.append h2.new1⟩
+
+theorem perm_snoc {α : Type} (a : α) {A M : List α} (h : A.Perm M) : (a :: A).Perm (M ++ [a]) :=
+  (List.Perm.cons a h).trans (List.perm_append_comm (l₁ := [a]) (l₂ := M))
+
+theorem perm_two {α : Type} (a b : α) {A B' M N : List α} (hA : A.Perm M) (hB : B'.Perm N) :
+    ((a :: A) ++ (b :: B')).Perm (M ++ N ++ [a, b]) := by
+  have h1 : ((a :: A) ++ (b :: B')).Perm (a :: b :: (A ++ B')) := List.Perm.cons a List.perm_middle
+  have h2 : (a :: b :: (A ++ B')).Perm (a :: b :: (M ++ N)) := ((hA.append hB).cons b).cons a
+  exact (h1.trans h2).trans (List.perm_append_comm (l₁ := [a, b]) (l₂ := M ++ N))
+
+/-- The entry of a bond: the link after the links of its need. -/
+theorem Ents.bond {v : Noun} {E E0 E1 : List Req} {L : List LinkD} (d : LinkD) (h : Ents v E E0 E1 L) :
+    Ents v (⟨d.ob, ⟨d.ned, d.lok⟩, v⟩ :: E) (⟨d.k0, ⟨d.n0, d.lok⟩, v⟩ :: E0) (⟨d.k1, ⟨d.n1, d.lok⟩, v⟩ :: E1)
+      (L ++ [d]) :=
+  ⟨by unfold oldReqs; rw [List.map_append]; exact perm_snoc _ h.old,
+    by rw [List.map_append]; exact perm_snoc _ h.new0,
+    by rw [List.map_append]; exact perm_snoc _ h.new1⟩
+
+/-- The entry of a fork: the two links after the links of both sides. -/
+theorem Ents.fork {v : Noun} {Ey Ey0 Ey1 En En0 En1 : List Req} {Ly Ln : List LinkD} (dy dn : LinkD)
+    (hy : Ents v Ey Ey0 Ey1 Ly) (hn : Ents v En En0 En1 Ln) :
+    Ents v ((⟨dy.ob, ⟨dy.ned, dy.lok⟩, v⟩ :: Ey) ++ (⟨dn.ob, ⟨dn.ned, dn.lok⟩, v⟩ :: En))
+      ((⟨dy.k0, ⟨dy.n0, dy.lok⟩, v⟩ :: Ey0) ++ (⟨dn.k0, ⟨dn.n0, dn.lok⟩, v⟩ :: En0))
+      ((⟨dy.k1, ⟨dy.n1, dy.lok⟩, v⟩ :: Ey1) ++ (⟨dn.k1, ⟨dn.n1, dn.lok⟩, v⟩ :: En1))
+      (Ly ++ Ln ++ [dy, dn]) :=
+  ⟨by unfold oldReqs; rw [List.map_append, List.map_append]; exact perm_two _ _ hy.old hn.old,
+    by rw [List.map_append, List.map_append]; exact perm_two _ _ hy.new0 hn.new0,
+    by rw [List.map_append, List.map_append]; exact perm_two _ _ hy.new1 hn.new1⟩
+
+/-- What `+fork-sure` leaves, from `g` to `gm`: the join at the new label, whose parameters are the registers of
+`ned` and which hops to `o`, and the copies `n0` at `o0` and `n1` at `o1`, of the shape of `ned`, on new
+registers, none twice. -/
+structure SureF (g gm : Gen TM) (ned : Need) (o o0 o1 : Nat) (n0 n1 : Need) : Prop where
+  eq : gm = { g with
+                re := gm.re, bo := g.bo + 1,
+                blocks := (putAll g.blocks [(g.bo, ⟨flattenNeed ned, [], Termin.hop ⟨[], o⟩⟩),
+                  (o0, ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, g.bo⟩⟩),
+                  (o1, ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, g.bo⟩⟩)]) }
+  re_le : g.re ≤ gm.re
+  sh0 : Shape n0 ned
+  sh1 : Shape n1 ned
+  nd0 : (flattenNeed n0).Nodup
+  nd1 : (flattenNeed n1).Nodup
+  apart : ∀ x ∈ flattenNeed n0, x ∉ flattenNeed n1
+  fresh : ∀ x, x ∈ flattenNeed n0 ∨ x ∈ flattenNeed n1 → g.re ≤ x ∧ x < gm.re
+
+theorem SureF.below {g gm : Gen TM} {ned : Need} {o o0 o1 : Nat} {n0 n1 : Need} (h : SureF g gm ned o o0 o1 n0 n1)
+    (hbel : Below g.bo g.blocks) (ho : o < g.bo) (h0 : o0 < g.bo) (h1 : o1 < g.bo) : Below gm.bo gm.blocks := by
+  rw [h.eq]
+  show Below (g.bo + 1) (HoonMap.put (HoonMap.put (HoonMap.put g.blocks _ _) _ _) _ _)
+  intro x b hb
+  rw [HoonMap.get_put] at hb
+  split at hb
+  · cases hb; subst_vars; exact ⟨by omega, by simp [finTargets]⟩
+  rw [HoonMap.get_put] at hb
+  split at hb
+  · cases hb; subst_vars; exact ⟨by omega, by simp [finTargets]⟩
+  rw [HoonMap.get_put] at hb
+  split at hb
+  · cases hb; subst_vars; exact ⟨by omega, by simp [finTargets]; omega⟩
+  · exact ⟨by have := (hbel x b hb).1; omega, fun t ht => by have := (hbel x b hb).2 t ht; omega⟩
+
+theorem about_o {v : Noun} {o : Nat} {l : Lazy LS} : (⟨o, l.sure, v⟩ : Req) ∈ about v o l := by
+  rw [about_eq]; simp
+
+set_option maxHeartbeats 3200000 in
+mutual
+/-- **The spin of `+fork`** (the model's `forkLoop`): after `+fork-sure` (`SureF`, the state `gm`), the spin over
+the fork and bond entries leaves `Spun` with links whose requests are the entries of the need and of the two
+copies. -/
+theorem forkLoop_spun (rc B : Nat) : ∀ (laz : Lazy LS) (o o0 o1 : Nat) (g g' : Gen TM) (l0 l1 : Lazy LS),
+    forkLoop rc laz o o0 o1 g = some ((l0, l1), g') → g.drop = false → B ≤ g.bo → Below g.bo g.blocks →
+    o < g.bo → o0 < g.bo → o1 < g.bo → (∀ q ∈ entries (A 0) laz, q.o < B) →
+    ∃ n0 n1 gm L, l0.sure = ⟨n0, laz.sure.lok⟩ ∧ l1.sure = ⟨n1, laz.sure.lok⟩ ∧
+      SureF g gm laz.sure.ned o o0 o1 n0 n1 ∧ Spun rc B gm g' L ∧
+      ∀ v, Ents v (entries v laz) (entries v l0) (entries v l1) L
+  | mk sur fk bd, o, o0, o1, g, g', l0, l1, h, hd, hB, hbel, ho, ho0, ho1, hE => by
+    unfold forkLoop at h
+    obtain ⟨⟨s0, s1⟩, gm, e1, h⟩ := bindC_some h
+    obtain ⟨⟨f0, f1⟩, g2, e2, h⟩ := bindC_some h
+    obtain ⟨⟨b0, b1⟩, g3, e3, h⟩ := bindC_some h
+    have h' : some ((mk s0 f0 b0, mk s1 f1 b1), g3) = some ((l0, l1), g') := h
+    cases h'
+    obtain ⟨n0, n1, rfl, rfl, hre, hgm, sh0, sh1, nd0, nd1, hap, hfr⟩ := forkSure_some hd e1
+    have hSF : SureF g gm sur.ned o o0 o1 n0 n1 := ⟨hgm, hre, sh0, sh1, nd0, nd1, hap, hfr⟩
+    have hdm : gm.drop = false := by rw [hgm]; exact hd
+    have hbm : gm.bo = g.bo + 1 := by rw [hgm]
+    have hbelm := hSF.below hbel ho ho0 ho1
+    obtain ⟨Lf, hSf, hEf⟩ := forkForks_spun rc B fk gm g2 f0 f1 e2 hdm (by omega) hbelm
+      (fun q hq => hE q (List.mem_append_left _ hq))
+    have hb2 := hSf.bo_le
+    obtain ⟨Lb, hSb, hEb⟩ := forkBonds_spun rc B bd g2 _ b0 b1 e3 hSf.drop (by omega) (hSf.below hbelm)
+      (fun q hq => hE q (List.mem_append_right _ hq))
+    exact ⟨n0, n1, gm, Lf ++ Lb, rfl, rfl, hSF, Spun.trans (by omega) hSf hSb, fun v => (hEf v).append (hEb v)⟩
+/-- The spin over the forks. -/
+theorem forkForks_spun (rc B : Nat) : ∀ (fk : List ((Nat × Lazy LS) × (Nat × Lazy LS))) (g g' : Gen TM)
+    (r0 r1 : List ((Nat × Lazy LS) × (Nat × Lazy LS))),
+    forkForks rc fk g = some ((r0, r1), g') → g.drop = false → B ≤ g.bo → Below g.bo g.blocks →
+    (∀ q ∈ aboutForks (A 0) fk, q.o < B) →
+    ∃ L, Spun rc B g g' L ∧ ∀ v, Ents v (aboutForks v fk) (aboutForks v r0) (aboutForks v r1) L
+  | [], g, g', r0, r1, h, hd, _, _, _ => by
+    have h' : some ((([] : List ((Nat × Lazy LS) × (Nat × Lazy LS))), ([] : List ((Nat × Lazy LS) × (Nat × Lazy LS)))), g) =
+        some ((r0, r1), g') := h
+    cases h'
+    exact ⟨[], Spun.refl rc B g hd, fun v => Ents.nil v⟩
+  | ((oy, y), (on, n)) :: rest, g, g', R0, R1, h, hd, hB, hbel, hE => by
+    unfold forkForks at h
+    obtain ⟨k0y, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨k1y, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨k0n, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨k1n, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨oi2y, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨oi2n, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨⟨⟩, ga, e, h⟩ := bindC_some h
+    obtain ⟨ty, hty, rfl⟩ := copyTag_some (by exact hd) e
+    obtain ⟨⟨⟩, gA, e, h⟩ := bindC_some h
+    obtain ⟨tn, htn, rfl⟩ := copyTag_some (by exact hd) e
+    obtain ⟨⟨ly0, ly1⟩, gBy, ey, h⟩ := bindC_some h
+    obtain ⟨⟨ln0, ln1⟩, gBn, en, h⟩ := bindC_some h
+    obtain ⟨py, gP, e6, h⟩ := bindC_some h
+    obtain ⟨pn, gP2, e7, h⟩ := bindC_some h
+    obtain ⟨oi1y, gE, e8, h⟩ := bindC_some h
+    obtain ⟨oi1n, gE2, e9, h⟩ := bindC_some h
+    obtain ⟨⟨⟩, gH, e10, h⟩ := bindC_some h
+    obtain ⟨⟨⟩, gC, e11, h⟩ := bindC_some h
+    obtain ⟨⟨r0, r1⟩, gR, e12, h⟩ := bindC_some h
+    have h' : some ((((g.bo, ly0), (g.bo + 2, ln0)) :: r0, ((g.bo + 1, ly1), (g.bo + 3, ln1)) :: r1), gR) =
+        some ((R0, R1), g') := h
+    cases h'
+    have hoy : oy < B := hE _ (by
+      show _ ∈ about (A 0) oy y ++ about (A 0) on n ++ aboutForks (A 0) rest
+      exact List.mem_append_left _ (List.mem_append_left _ about_o))
+    have hon : on < B := hE _ (by
+      show _ ∈ about (A 0) oy y ++ about (A 0) on n ++ aboutForks (A 0) rest
+      exact List.mem_append_left _ (List.mem_append_right _ about_o))
+    have htn' : HoonMap.get g.tags on = some tn := by
+      have h1 : HoonMap.get (HoonMap.put (HoonMap.put g.tags g.bo ty) (g.bo + 1) ty) on = some tn := htn
+      rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)] at h1
+      exact h1
+    -- the yes side
+    obtain ⟨n0y, n1y, gmy, Ly, hsy0, hsy1, hFy, hSy, hEy⟩ := forkLoop_spun rc B y (g.bo + 4) g.bo (g.bo + 1) _ gBy
+      ly0 ly1 ey hd (by show B ≤ g.bo + 6; omega) (by show Below (g.bo + 6) g.blocks; exact hbel.mono (by omega))
+      (by show g.bo + 4 < g.bo + 6; omega) (by show g.bo < g.bo + 6; omega) (by show g.bo + 1 < g.bo + 6; omega)
+      (fun q hq => hE q (by
+        show q ∈ about (A 0) oy y ++ about (A 0) on n ++ aboutForks (A 0) rest
+        rw [about_eq]
+        exact List.mem_append_left _ (List.mem_append_left _ (List.mem_cons_of_mem _ hq))))
+    have hbelmy : Below gmy.bo gmy.blocks := hFy.below (g := _)
+      (by show Below (g.bo + 6) g.blocks; exact hbel.mono (by omega))
+      (by show g.bo + 4 < g.bo + 6; omega) (by show g.bo < g.bo + 6; omega) (by show g.bo + 1 < g.bo + 6; omega)
+    have hbmy : gmy.bo = g.bo + 7 := by rw [hFy.eq]
+    have hby := hSy.bo_le
+    -- the no side
+    obtain ⟨n0n, n1n, gmn, Ln, hsn0, hsn1, hFn, hSn, hEn⟩ := forkLoop_spun rc B n (g.bo + 5) (g.bo + 2) (g.bo + 3)
+      gBy gBn ln0 ln1 en hSy.drop (by omega) (hSy.below hbelmy) (by omega) (by omega) (by omega)
+      (fun q hq => hE q (by
+        show q ∈ about (A 0) oy y ++ about (A 0) on n ++ aboutForks (A 0) rest
+        rw [about_eq (o := on)]
+        exact List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ hq))))
+    have hbmn : gmn.bo = gBy.bo + 1 := by rw [hFn.eq]
+    have hbn := hSn.bo_le
+    -- the tags of the two blocks, in the state after both sides
+    have htag : ∀ o, o < g.bo → HoonMap.get gBn.tags o = HoonMap.get g.tags o := by
+      intro o ho
+      have e1 : gmn.tags = gBy.tags := by rw [hFn.eq]
+      have e2 : gmy.tags = HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put g.tags g.bo ty) (g.bo + 1) ty)
+          (g.bo + 2) tn) (g.bo + 3) tn := by rw [hFy.eq]; rfl
+      rw [hSn.tags_old o (by omega), e1, hSy.tags_old o (by omega), e2, HoonMap.get_put, if_neg (by omega),
+        HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]
+    -- the proxies, the branches, the two `+insert-hop`s
+    obtain ⟨rfl, ty', hty', rfl⟩ := proxy_some (by exact hSn.drop) e6
+    rw [htag oy (by omega), hty] at hty'
+    cases hty'
+    obtain ⟨rfl, tn', htn'', rfl⟩ := proxy_some (by exact hSn.drop) e7
+    have htn3 : HoonMap.get gBn.tags on = some tn' := htn''
+    rw [htag on (by omega), htn'] at htn3
+    cases htn3
+    obtain ⟨rfl, rfl⟩ := emit_some (by exact hSn.drop) e8
+    obtain ⟨rfl, rfl⟩ := emit_some (by exact hSn.drop) e9
+    obtain ⟨bodyy, finy, hry, rfl⟩ := insertHop_some (by exact hSn.drop) e10
+    obtain ⟨bodyn, finn, hrn, rfl⟩ := insertHop_some (by exact hSn.drop) e11
+    cases y with
+    | mk sury fky bdy =>
+    cases n with
+    | mk surn fkn bdn =>
+    have hS1 := spun_fork (rc := rc) (B := B) sury.lok surn.lok hB hbel hoy hon hty htn' hFy.eq hFy.re_le hFy.sh0
+      hFy.sh1 hFy.nd0 hFy.nd1 hFy.apart hFy.fresh hSy hFn.eq hFn.re_le hFn.sh0 hFn.sh1 hFn.nd0 hFn.nd1 hFn.apart
+      hFn.fresh hSn hry hrn
+    obtain ⟨Lr, hSr, hEr⟩ := forkForks_spun rc B rest _ _ r0 r1 e12 hS1.drop
+      (Nat.le_trans hB hS1.bo_le) (hS1.below hbel)
+      (fun q hq => hE q (by
+        show q ∈ about (A 0) oy _ ++ about (A 0) on _ ++ aboutForks (A 0) rest
+        exact List.mem_append_right _ hq))
+    refine ⟨_, Spun.trans hB hS1 hSr, fun v => ?_⟩
+    have hent := Ents.fork (v := v)
+      ⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, sury.ned, n0y, n1y, sury.lok⟩
+      ⟨on, g.bo + 2, g.bo + 3, gBn.bo + 1, gBy.bo, g.bo + 5, gBn.re + 1, surn.ned, n0n, n1n, surn.lok⟩
+      (hEy v) (hEn v)
+    have hall := hent.append (hEr v)
+    have ea : aboutForks v (((oy, mk sury fky bdy), (on, mk surn fkn bdn)) :: rest) =
+        ((⟨oy, ⟨sury.ned, sury.lok⟩, v⟩ :: entries v (mk sury fky bdy)) ++
+          (⟨on, ⟨surn.ned, surn.lok⟩, v⟩ :: entries v (mk surn fkn bdn))) ++ aboutForks v rest := rfl
+    have eb : aboutForks v (((g.bo, ly0), (g.bo + 2, ln0)) :: r0) =
+        ((⟨g.bo, ⟨n0y, sury.lok⟩, v⟩ :: entries v ly0) ++ (⟨g.bo + 2, ⟨n0n, surn.lok⟩, v⟩ :: entries v ln0)) ++
+          aboutForks v r0 := by
+      show about v g.bo ly0 ++ about v (g.bo + 2) ln0 ++ aboutForks v r0 = _
+      rw [about_eq, about_eq, hsy0, hsn0]
+      rfl
+    have ec : aboutForks v (((g.bo + 1, ly1), (g.bo + 3, ln1)) :: r1) =
+        ((⟨g.bo + 1, ⟨n1y, sury.lok⟩, v⟩ :: entries v ly1) ++ (⟨g.bo + 3, ⟨n1n, surn.lok⟩, v⟩ :: entries v ln1)) ++
+          aboutForks v r1 := by
+      show about v (g.bo + 1) ly1 ++ about v (g.bo + 3) ln1 ++ aboutForks v r1 = _
+      rw [about_eq, about_eq, hsy1, hsn1]
+      rfl
+    rw [ea, eb, ec]
+    exact hall
+/-- The spin over the bonds. -/
+theorem forkBonds_spun (rc B : Nat) : ∀ (bd : List (Nat × Lazy LS)) (g g' : Gen TM) (r0 r1 : List (Nat × Lazy LS)),
+    forkBonds rc bd g = some ((r0, r1), g') → g.drop = false → B ≤ g.bo → Below g.bo g.blocks →
+    (∀ q ∈ aboutBonds (A 0) bd, q.o < B) →
+    ∃ L, Spun rc B g g' L ∧ ∀ v, Ents v (aboutBonds v bd) (aboutBonds v r0) (aboutBonds v r1) L
+  | [], g, g', r0, r1, h, hd, _, _, _ => by
+    have h' : some ((([] : List (Nat × Lazy LS)), ([] : List (Nat × Lazy LS))), g) = some ((r0, r1), g') := h
+    cases h'
+    exact ⟨[], Spun.refl rc B g hd, fun v => Ents.nil v⟩
+  | (ob, lb) :: rest, g, g', R0, R1, h, hd, hB, hbel, hE => by
+    unfold forkBonds at h
+    obtain ⟨k0, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨k1, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨oi2, ga, e, h⟩ := bindC_some h; obtain ⟨rfl, rfl⟩ := oo_some e
+    obtain ⟨⟨⟩, gA, e, h⟩ := bindC_some h
+    obtain ⟨t, ht, rfl⟩ := copyTag_some (by exact hd) e
+    obtain ⟨⟨l0, l1⟩, gB, e5, h⟩ := bindC_some h
+    obtain ⟨p, gP, e6, h⟩ := bindC_some h
+    obtain ⟨oi1, gE, e7, h⟩ := bindC_some h
+    obtain ⟨⟨⟩, gC, e8, h⟩ := bindC_some h
+    obtain ⟨⟨r0, r1⟩, gR, e9, h⟩ := bindC_some h
+    have h' : some (((g.bo, l0) :: r0, (g.bo + 1, l1) :: r1), gR) = some ((R0, R1), g') := h
+    cases h'
+    have hob : ob < B := hE _ (by
+      show _ ∈ about (A 0) ob lb ++ aboutBonds (A 0) rest
+      exact List.mem_append_left _ about_o)
+    obtain ⟨n0, n1, gm, Lin, hs0, hs1, hF, hSin, hEin⟩ := forkLoop_spun rc B lb (g.bo + 2) g.bo (g.bo + 1) _ gB
+      l0 l1 e5 hd (by show B ≤ g.bo + 3; omega) (by show Below (g.bo + 3) g.blocks; exact hbel.mono (by omega))
+      (by show g.bo + 2 < g.bo + 3; omega) (by show g.bo < g.bo + 3; omega) (by show g.bo + 1 < g.bo + 3; omega)
+      (fun q hq => hE q (by
+        show q ∈ about (A 0) ob lb ++ aboutBonds (A 0) rest
+        rw [about_eq]
+        exact List.mem_append_left _ (List.mem_cons_of_mem _ hq)))
+    have hbm : gm.bo = g.bo + 4 := by rw [hF.eq]
+    have hbB := hSin.bo_le
+    have htag : ∀ o, o < g.bo → HoonMap.get gB.tags o = HoonMap.get g.tags o := by
+      intro o ho
+      have e2 : gm.tags = HoonMap.put (HoonMap.put g.tags g.bo t) (g.bo + 1) t := by rw [hF.eq]; rfl
+      rw [hSin.tags_old o (by omega), e2, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]
+    obtain ⟨rfl, t', ht', rfl⟩ := proxy_some (by exact hSin.drop) e6
+    rw [htag ob (by omega), ht] at ht'
+    cases ht'
+    obtain ⟨rfl, rfl⟩ := emit_some (by exact hSin.drop) e7
+    obtain ⟨body, fin, hr, rfl⟩ := insertHop_some (by exact hSin.drop) e8
+    have hr' : HoonMap.get gB.blocks ob = some ⟨[], body, fin⟩ := by
+      have h1 : HoonMap.get (HoonMap.put gB.blocks gB.bo
+          ⟨[], [], Termin.brz gB.re (jmp0 g.bo) (jmp0 (g.bo + 1))⟩) ob = some ⟨[], body, fin⟩ := hr
+      rw [HoonMap.get_put, if_neg (by omega)] at h1
+      exact h1
+    cases lb with
+    | mk sur fk bd =>
+    have hS1 := spun_bond (rc := rc) (B := B) sur.lok hB hbel hob ht hF.eq hF.re_le hF.sh0 hF.sh1 hF.nd0 hF.nd1
+      hF.apart hF.fresh hSin hr'
+    obtain ⟨Lr, hSr, hEr⟩ := forkBonds_spun rc B rest _ _ r0 r1 e9 hS1.drop
+      (Nat.le_trans hB hS1.bo_le) (hS1.below hbel)
+      (fun q hq => hE q (by
+        show q ∈ about (A 0) ob _ ++ aboutBonds (A 0) rest
+        exact List.mem_append_right _ hq))
+    refine ⟨_, Spun.trans hB hS1 hSr, fun v => ?_⟩
+    have hent := Ents.bond (v := v)
+      ⟨ob, g.bo, g.bo + 1, gB.bo, g.bo + 3, g.bo + 2, gB.re, sur.ned, n0, n1, sur.lok⟩ (hEin v)
+    have hall := hent.append (hEr v)
+    have ea : aboutBonds v ((ob, mk sur fk bd) :: rest) =
+        (⟨ob, ⟨sur.ned, sur.lok⟩, v⟩ :: entries v (mk sur fk bd)) ++ aboutBonds v rest := rfl
+    have eb : aboutBonds v ((g.bo, l0) :: r0) = (⟨g.bo, ⟨n0, sur.lok⟩, v⟩ :: entries v l0) ++ aboutBonds v r0 := by
+      show about v g.bo l0 ++ aboutBonds v r0 = _
+      rw [about_eq, hs0]
+      rfl
+    have ec : aboutBonds v ((g.bo + 1, l1) :: r1) =
+        (⟨g.bo + 1, ⟨n1, sur.lok⟩, v⟩ :: entries v l1) ++ aboutBonds v r1 := by
+      show about v (g.bo + 1) l1 ++ aboutBonds v r1 = _
+      rw [about_eq, hs1]
+      rfl
+    rw [ea, eb, ec]
+    exact hall
+end
+
 end Formalization.SkaModel.RunSpec
