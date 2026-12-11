@@ -448,4 +448,287 @@ theorem ForkedL.struct (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s)
 
 end forkshape
 
+/-! ## 3. The threading of `+sect` -/
+
+/-- `DefTo` in another code whose blocks have the same targets, where what a block defined or was asked for it
+defines or is asked for. -/
+theorem DefTo.remap {bl bl' : TM Blob} {R R' : Nat → Nat → Prop} {Stop : Nat → Prop} {d x : Nat}
+    (hbl : ∀ y b, HoonMap.get bl y = some b → ∃ b', HoonMap.get bl' y = some b' ∧
+      finTargets b'.fin = finTargets b.fin ∧ ((d ∈ Opt.blockDefs b ∨ R y d) → (d ∈ Opt.blockDefs b' ∨ R' y d)))
+    (h : DefTo bl R Stop d x) : DefTo bl' R' Stop d x := by
+  induction h with
+  | @here x b hb hd =>
+    obtain ⟨b', hb', _, h⟩ := hbl x b hb
+    exact DefTo.here hb' (h hd)
+  | @step x b hb hs _ ih =>
+    obtain ⟨b', hb', hf, _⟩ := hbl x b hb
+    exact DefTo.step hb' hs (fun t ht => ih t (by rw [← hf]; exact ht))
+
+/-- **What the threading makes of the block `b` at `x`**: the same targets; the definitions of before and, at the
+join, the new parameters; the registers of before, the new parameters at the join, and the `def`s that the ends
+pass. -/
+def ThrB (J : Nat) (W : List (Nat × Bool × Nat)) (x : Nat) (b b' : Blob) : Prop :=
+  finTargets b'.fin = finTargets b.fin ∧
+  (∀ d, d ∈ Opt.blockDefs b' ↔ d ∈ Opt.blockDefs b ∨ (x = J ∧ d ∈ W.map (·.2.2))) ∧
+  (∀ r ∈ blobRegs b', r ∈ blobRegs b ∨ (x = J ∧ r ∈ W.map (·.2.2)) ∨ ∃ e ∈ W, r = e.1) ∧
+  (∀ r ∈ (Opt.getJmps b'.fin).flatMap Opt.jmpRegs,
+    r ∈ (Opt.getJmps b.fin).flatMap Opt.jmpRegs ∨ ∃ e ∈ W, r = e.1)
+
+theorem ThrB.same {J : Nat} {W : List (Nat × Bool × Nat)} {x : Nat} (hx : x ≠ J) (b : Blob) : ThrB J W x b b :=
+  ⟨rfl, fun _ => ⟨Or.inl, fun h => h.elim id (fun h => (hx h.1).elim)⟩, fun _ h => Or.inl h, fun _ h => Or.inl h⟩
+
+/-- The registers that an end passes after the threading: a `def`, or what it passed. -/
+theorem wargs_regs {W : List (Nat × Bool × Nat)} {y : Bool} {a : List (Option Nat)} {r : Nat}
+    (h : r ∈ (W.map (wArg y) ++ a).filterMap id) : (∃ e ∈ W, r = e.1) ∨ r ∈ a.filterMap id := by
+  rw [List.filterMap_append] at h
+  rcases List.mem_append.1 h with h | h
+  · obtain ⟨o, ho, hor⟩ := List.mem_filterMap.1 h
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 ho
+    unfold wArg at hor
+    split at hor
+    · cases hor; exact Or.inl ⟨e, he, rfl⟩
+    · cases hor
+  · exact Or.inr h
+
+theorem ThrB.ends {J : Nat} {W : List (Nat × Bool × Nat)} {x : Nat} (hx : x ≠ J) {b : Blob} {t : Jmp}
+    (hf : b.fin = Termin.hop t) (ht : t.there = J) (y : Bool) :
+    ThrB J W x b { b with fin := Termin.hop ⟨W.map (wArg y) ++ t.args, J⟩ } := by
+  refine ⟨?_, fun _ => ⟨Or.inl, fun h => h.elim id (fun h => (hx h.1).elim)⟩, fun r hr => ?_, fun r hr => ?_⟩
+  · show [J] = finTargets b.fin
+    rw [hf, ← ht]; rfl
+  · rcases List.mem_append.1 hr with h | h
+    · exact Or.inl (List.mem_append_left _ h)
+    · rcases List.mem_append.1 h with h | h
+      · exact Or.inl (List.mem_append_right _ (List.mem_append_left _ h))
+      · have h' : r ∈ (W.map (wArg y) ++ t.args).filterMap id := h
+        rcases wargs_regs h' with h' | h'
+        · exact Or.inr (Or.inr h')
+        · exact Or.inl (List.mem_append_right _ (List.mem_append_right _ (by rw [hf]; exact h')))
+  · have h' : r ∈ (W.map (wArg y) ++ t.args).filterMap id := by
+      simpa [Opt.getJmps, Opt.jmpRegs] using hr
+    rcases wargs_regs h' with h' | h'
+    · exact Or.inr h'
+    · exact Or.inl (by rw [hf]; simpa [Opt.getJmps, Opt.jmpRegs] using h')
+
+theorem ThrB.join {J : Nat} (W : List (Nat × Bool × Nat)) (bt : Blob) :
+    ThrB J W J bt { bt with par := W.map (·.2.2) ++ bt.par } := by
+  refine ⟨rfl, fun d => ?_, fun r hr => ?_, fun _ h => Or.inl h⟩
+  · show d ∈ (W.map (·.2.2) ++ bt.par) ++ bt.body.filterMap Opt.aliasDst ↔
+      d ∈ bt.par ++ bt.body.filterMap Opt.aliasDst ∨ (J = J ∧ d ∈ W.map (·.2.2))
+    simp only [List.mem_append]
+    constructor
+    · rintro ((h | h) | h)
+      · exact Or.inr ⟨trivial, h⟩
+      · exact Or.inl (Or.inl h)
+      · exact Or.inl (Or.inr h)
+    · rintro ((h | h) | ⟨_, h⟩)
+      · exact Or.inl (Or.inr h)
+      · exact Or.inr h
+      · exact Or.inl (Or.inl h)
+  · have hr' : r ∈ (W.map (·.2.2) ++ bt.par) ++ (bt.body.flatMap Opt.poleRegs ++ Opt.finRegs bt.fin) := hr
+    rcases List.mem_append.1 hr' with h | h
+    · rcases List.mem_append.1 h with h | h
+      · exact Or.inr (Or.inl ⟨rfl, h⟩)
+      · exact Or.inl (List.mem_append_left _ h)
+    · exact Or.inl (List.mem_append_right _ h)
+
+section threadS
+
+variable {rid : Nat} {Made : Bool → TM (Nat × List Nat)} {g g' : Gen TM} {E0 E1 J : Nat} {b0 b1 bt : Blob}
+  {t0 t1 : Jmp} {W : List (Nat × Bool × Nat)}
+
+/-- **Every block before the threading has its block after**, and no other block is there. -/
+theorem SectOut.thrB (SO : SectOut rid Made g g' E0 E1 J b0 b1 bt t0 t1 W)
+    (hb0 : HoonMap.get g.blocks E0 = some b0) (hf0 : b0.fin = Termin.hop t0)
+    (hb1 : HoonMap.get g.blocks E1 = some b1) (hf1 : b1.fin = Termin.hop t1)
+    (hbt : HoonMap.get g.blocks J = some bt) (ht0 : t0.there = J) (ht1 : t1.there = J)
+    (hJ0 : E0 ≠ J) (hJ1 : E1 ≠ J) (x : Nat) :
+    (HoonMap.get g'.blocks x = none ∧ HoonMap.get g.blocks x = none) ∨
+    ∃ b b', HoonMap.get g.blocks x = some b ∧ HoonMap.get g'.blocks x = some b' ∧ ThrB J W x b b' := by
+  rw [SO.blocks, HoonMap.get_put, HoonMap.get_put, HoonMap.get_put]
+  by_cases h1 : x = E1
+  · rw [if_pos h1]
+    exact Or.inr ⟨b1, _, by rw [h1]; exact hb1, rfl, ThrB.ends (by rw [h1]; exact hJ1) hf1 ht1 false⟩
+  rw [if_neg h1]
+  by_cases h0 : x = E0
+  · rw [if_pos h0]
+    exact Or.inr ⟨b0, _, by rw [h0]; exact hb0, rfl, ThrB.ends (by rw [h0]; exact hJ0) hf0 ht0 true⟩
+  rw [if_neg h0]
+  by_cases hJ : x = J
+  · rw [if_pos hJ]
+    exact Or.inr ⟨bt, _, by rw [hJ]; exact hbt, rfl, by rw [hJ]; exact ThrB.join W bt⟩
+  rw [if_neg hJ]
+  cases e : HoonMap.get g.blocks x with
+  | none => exact Or.inl ⟨rfl, rfl⟩
+  | some b => exact Or.inr ⟨b, b, rfl, rfl, ThrB.same hJ b⟩
+
+/-- **The threading keeps the static part of a well formed state**: a new parameter is a new register, and what
+an end passes now is the `def` of a proxy, which is no proxy. -/
+theorem SectOut.statOK {sf : TM SoftCall} (SO : SectOut rid Made g g' E0 E1 J b0 b1 bt t0 t1 W)
+    (hokg : StOK (⟨g, sf⟩ : GenSf TM)) (hstg : StatOK g)
+    (hb0 : HoonMap.get g.blocks E0 = some b0) (hf0 : b0.fin = Termin.hop t0)
+    (hb1 : HoonMap.get g.blocks E1 = some b1) (hf1 : b1.fin = Termin.hop t1)
+    (hbt : HoonMap.get g.blocks J = some bt) (ht0 : t0.there = J) (ht1 : t1.there = J)
+    (hJ0 : E0 ≠ J) (hJ1 : E1 ≠ J)
+    (hM : ∀ y k e, HoonMap.get (Made y) k = some e → HoonMap.get g.cond k = some e) : StatOK g' := by
+  have B := SO.thrB hb0 hf0 hb1 hf1 hbt ht0 ht1 hJ0 hJ1
+  have hnone : ∀ k, HoonMap.get g.cond k = none → HoonMap.get g'.cond k = none := fun k h => SO.cond_none hM h
+  have hge : ∀ k, g.re ≤ k → HoonMap.get g'.cond k = none := fun k h =>
+    hnone k (cond_none_of_ge (s := ⟨g, sf⟩) hokg h)
+  have hWn : ∀ e ∈ W, HoonMap.get g'.cond e.1 = none := fun e he => by
+    obtain ⟨_, _, k, tag, hm, _⟩ := SO.w e he
+    exact hnone _ (hstg.prox2 k _ (hM _ k _ hm))
+  refine ⟨fun x b' hb' r hr => ?_, fun k e' hk => ?_, fun o t ht => ?_, fun o t ht i hi => ?_,
+    fun k e' hk i hi => ?_⟩
+  · rcases B x with ⟨h', _⟩ | ⟨b, b'', hb, hb'', hT⟩
+    · rw [h'] at hb'; cases hb'
+    · rw [hb''] at hb'
+      obtain rfl := Option.some.inj hb'
+      rcases List.mem_append.1 hr with h | h
+      · rcases (hT.2.1 r).1 h with h | ⟨_, h⟩
+        · exact hnone r (hstg.prox x b hb r (List.mem_append_left _ h))
+        · obtain ⟨e, he, rfl⟩ := List.mem_map.1 h
+          exact hge _ (SO.w e he).1
+      · rcases hT.2.2.2 r h with h | ⟨e, he, rfl⟩
+        · exact hnone r (hstg.prox x b hb r (List.mem_append_right _ h))
+        · exact hWn e he
+  · rcases SO.cond_key hM k with ⟨e, he, e0, h0, _, h | h⟩ | ⟨hn, _⟩
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      rw [h]; exact hnone _ (hstg.prox2 k e0 h0)
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      exact hge _ h.1
+    · rw [hn] at hk; cases hk
+  · rw [SO.tags] at ht; rw [SO.bo]; exact hstg.taglab o t ht
+  · rw [SO.tags] at ht; rw [SO.id_eq]; exact hstg.tagb o t ht i hi
+  · rcases SO.cond_key hM k with ⟨e, he, e0, h0, htag, _⟩ | ⟨hn, _⟩
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      rw [SO.id_eq]
+      exact hstg.tagc k e0 h0 i (by rw [← htag]; exact hi)
+    · rw [hn] at hk; cases hk
+
+set_option maxHeartbeats 1600000 in
+/-- **The threading of `+sect` after a segment that has the new parameters as requests at the join.**  The
+requests are gone: the join defines the registers.  The segment is the same set of blocks.  `hnew`: the two ends
+and the join are new blocks; `hM`: a proxy that a branch made is a proxy of the state, made by the step; `hWd`:
+the `def`s that the ends pass are allowed for the step; `hJh`: the join is no head. -/
+theorem StructP.thread {sa : GenSf TM} {sf : TM SoftCall} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat}
+    {Hd O : Nat → Prop} (hokg : StOK (⟨g, sf⟩ : GenSf TM)) (hstg : StatOK g)
+    (S : StructP sa.g g Ent Reg Sur tgt region Hd (fun x d => x = J ∧ d ∈ W.map (·.2.2)) O)
+    (SO : SectOut rid Made g g' E0 E1 J b0 b1 bt t0 t1 W)
+    (hb0 : HoonMap.get g.blocks E0 = some b0) (hf0 : b0.fin = Termin.hop t0)
+    (hb1 : HoonMap.get g.blocks E1 = some b1) (hf1 : b1.fin = Termin.hop t1)
+    (hbt : HoonMap.get g.blocks J = some bt) (ht0 : t0.there = J) (ht1 : t1.there = J)
+    (hJ0 : E0 ≠ J) (hJ1 : E1 ≠ J) (hnew : sa.g.bo ≤ E0 ∧ sa.g.bo ≤ E1 ∧ sa.g.bo ≤ J)
+    (hM : ∀ y k e, HoonMap.get (Made y) k = some e → HoonMap.get g.cond k = some e ∧ sa.g.re ≤ k)
+    (hWd : ∀ e ∈ W, sa.g.re ≤ e.1 ∨ Reg e.1) (hJh : ¬ Hd J) :
+    StructP sa.g g' Ent Reg Sur tgt region Hd (fun _ _ => False) O := by
+  obtain ⟨M, G⟩ := S.spine
+  have hM' : ∀ y k e, HoonMap.get (Made y) k = some e → HoonMap.get g.cond k = some e :=
+    fun y k e h => (hM y k e h).1
+  have hsare := S.loc.re_le
+  have hre : g.re ≤ g'.re := by rw [SO.re]; omega
+  have hTge : ∀ d, d ∈ W.map (·.2.2) → g.re ≤ d := fun d hd => by
+    obtain ⟨e, he, rfl⟩ := List.mem_map.1 hd
+    exact (SO.w e he).1
+  have B := SO.thrB hb0 hf0 hb1 hf1 hbt ht0 ht1 hJ0 hJ1
+  have fwd : ∀ x b', HoonMap.get g'.blocks x = some b' →
+      ∃ b, HoonMap.get g.blocks x = some b ∧ ThrB J W x b b' := fun x b' h => by
+    rcases B x with ⟨h', _⟩ | ⟨b, b'', hb, hb'', hT⟩
+    · rw [h'] at h; cases h
+    · rw [hb''] at h
+      obtain rfl := Option.some.inj h
+      exact ⟨b, hb, hT⟩
+  have bwd : ∀ x b, HoonMap.get g.blocks x = some b →
+      ∃ b', HoonMap.get g'.blocks x = some b' ∧ ThrB J W x b b' := fun x b h => by
+    rcases B x with ⟨_, h'⟩ | ⟨b2, b', hb, hb', hT⟩
+    · rw [h'] at h; cases h
+    · rw [hb] at h
+      obtain rfl := Option.some.inj h
+      exact ⟨b', hb', hT⟩
+  have hrawlt : ∀ x, x < sa.g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x := fun x hx =>
+    SO.raw_other (by omega) (by omega) (by omega)
+  have hck := SO.cond_key hM'
+  refine ⟨⟨by rw [SO.bo]; exact S.loc.bo_le, Nat.le_trans hsare hre, by rw [SO.id_eq]; exact S.loc.id_le,
+      fun x hx => by rw [SO.tags]; exact S.loc.tags x hx, fun x hx hn => by rw [hrawlt x hx]; exact S.loc.raw x hx hn,
+      fun x b' hb' hx t ht => ?edge, fun x b' hb' hx r hr => ?names, fun k hk hK => ?cond⟩,
+    fun k e' hk hn => ?cdef, fun k e' hk hn => ?ctag, fun x b' hb' d hd hlt hr => ?dfr, M, ?seg⟩
+  case edge =>
+    obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+    exact S.loc.edge x b hb hx t (by rw [← hT.1]; exact ht)
+  case names =>
+    obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+    rcases hT.2.2.1 r hr with h | ⟨_, h⟩ | ⟨e, he, rfl⟩
+    · exact S.loc.names x b hb hx r h
+    · exact Or.inl (by have := hTge r h; omega)
+    · exact (hWd e he).imp_right Or.inl
+  case cond =>
+    rw [SO.cond_out k (fun y d tag hm => absurd (hM y k _ hm).2 (by omega))]
+    exact S.loc.cond k hk hK
+  case cdef =>
+    rcases hck k with ⟨e, he, e0, h0, _, h | h⟩ | ⟨hn', _⟩
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      rw [h]; exact S.cdef k e0 h0 hn
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      exact Or.inl (by omega)
+    · rw [hn'] at hk; cases hk
+  case ctag =>
+    rcases hck k with ⟨e, he, e0, h0, htag, _⟩ | ⟨hn', _⟩
+    · rw [he] at hk
+      obtain rfl := Option.some.inj hk
+      rw [htag]; exact S.ctag k e0 h0 hn
+    · rw [hn'] at hk; cases hk
+  case dfr =>
+    obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+    rcases (hT.2.1 d).1 hd with h | ⟨_, h⟩
+    · exact S.dfr x b hb d h hlt hr
+    · have := hTge d h; omega
+  case seg =>
+    exact
+      { new := fun x hx => by rw [SO.bo]; exact G.new x hx
+        ex := fun x hx => by
+          obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (G.ex x hx)
+          obtain ⟨b', hb', _⟩ := bwd x b hb
+          rw [hb']; rfl
+        hd := G.hd
+        into := fun x b' hx hb' t ht => by
+          obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+          exact G.into x b hx hb t (by rw [← hT.1]; exact ht)
+        closed := fun x b' hx hb' t ht => by
+          obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+          exact G.closed x b hx hb t (by rw [← hT.1]; exact ht)
+        side := fun x b' hx hxx hb' t ht => by
+          obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+          exact G.side x b hx hxx hb t (by rw [← hT.1]; exact ht)
+        prox := fun x b' hx hb' k hk e' he' => by
+          obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+          rcases hck k with ⟨e, he, e0, h0, htag, _⟩ | ⟨hn', _⟩
+          · rw [he] at he'
+            obtain rfl := Option.some.inj he'
+            rw [htag]
+            rcases hT.2.2.1 k hk with h | ⟨_, h⟩ | ⟨e1, he1, rfl⟩
+            · exact G.prox x b hx hb k h e0 h0
+            · rw [cond_none_of_ge (s := ⟨g, sf⟩) hokg (hTge k h)] at h0; cases h0
+            · obtain ⟨_, _, k', tag, hm, _⟩ := SO.w e1 he1
+              rw [hstg.prox2 k' _ (hM' _ k' _ hm)] at h0; cases h0
+          · rw [hn'] at he'; cases he'
+        tags := fun x t hx ht => by rw [SO.tags] at ht; exact G.tags x t hx ht
+        dfm := fun d hd h hh => DefTo.remap (fun y b hb => by
+          obtain ⟨b', hb', hT⟩ := bwd y b hb
+          exact ⟨b', hb', hT.1, fun h => Or.inl ((hT.2.1 d).2 h)⟩) (G.dfm d hd h hh)
+        n2 := fun d hd x b' hb' hdb => by
+          obtain ⟨b, hb, hT⟩ := fwd x b' hb'
+          rcases (hT.2.1 d).1 hdb with h | h
+          · exact G.n2 d hd x b hb h
+          · rcases G.oreq d hd x h with h' | h'
+            · exact h'
+            · rw [h.1] at h'; exact (hJh h').elim
+        oreq := fun d _ x hr => hr.elim }
+
+end threadS
+
 end Formalization.SkaModel.RunSpec
