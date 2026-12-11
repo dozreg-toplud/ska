@@ -498,32 +498,41 @@ theorem runFrom_frame {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' :
         (fun o ho => (hbl o ho).symm) (fun o ho m => (hrq o ho m).symm) hcl' st regs trace j r h' hj
       rw [h] at this; cases this
 
-/-- **A hop into a block.**  In the code `bl'` the block `o` is an empty hop to `t`; `bl'` agrees with `bl` on a
-set `C` of labels closed under the jumps of `bl`, which holds the targets of the block `t` of `bl` (a block
-without parameters).  Then the run of `bl'` from `o` is the run of `bl` from `t`, when the requests at `o` and
-then at `t` on the one side do to the store what the requests at `t` do on the other, and the requests at every
-label of `C` do the same on both sides. -/
-theorem runFrom_hop {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req} (C : Nat → Prop)
+/-- **A block that only jumps, into a block.**  In the code `bl'` the block `o` has no parameters and no ops, and
+its terminator, on the store that the requests at `o` leave, jumps to `t` and changes nothing (`hfin`: a hop, or a
+branch on a register that holds the value of that side); `bl'` agrees with `bl` on a set `C` of labels closed
+under the jumps of `bl`, which holds the targets of the block `t` of `bl` (a block without parameters).  Then the
+run of `bl'` from `o` is the run of `bl` from `t`, when the requests at `o` and then at `t` on the one side do to
+the store what the requests at `t` do on the other, and the requests at every label of `C` do the same on both
+sides. -/
+theorem runFrom_via {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req} (C : Nat → Prop)
     (hbl : ∀ o, C o → HoonMap.get bl' o = HoonMap.get bl o)
     (hrq : ∀ o, C o → ∀ m, fills m (rq'.filter (·.o == o)) = fills m (rq.filter (·.o == o)))
     (hcl : ∀ o b, C o → HoonMap.get bl o = some b → ∀ t ∈ finTargets b.fin, C t)
-    (o t : Nat) (b : Blob) (ho : HoonMap.get bl' o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
+    (o t : Nat) (fin : Termin) (b : Blob) (ho : HoonMap.get bl' o = some ⟨[], [], fin⟩)
     (hb : HoonMap.get bl t = some b) (hb' : HoonMap.get bl' t = some b) (hpar : b.par = [])
     (hsucc : ∀ x ∈ finTargets b.fin, C x) (st : σ) (m m' : Regs) (trace : Trace)
+    (hfin : ∀ m2, fills m' (rq'.filter (·.o == o)) = some m2 →
+      finStep O scry fin st m2 trace = some (.inr (st, m2, trace, ⟨[], t⟩)))
     (hT : fills m' (rq'.filter (·.o == o) ++ rq'.filter (·.o == t)) = fills m (rq.filter (·.o == t))) :
     runFrom O bl' rq' scry st m' trace ⟨[], o⟩ = runFrom O bl rq scry st m trace ⟨[], t⟩ := by
   rw [fills_append] at hT
   rw [runFrom_eq, runFrom_eq (bl := bl)]
   dsimp only
   simp only [ho, hb, Option.bind_some]
-  have hstep : blockStep O scry ⟨[], [], Termin.hop ⟨[], t⟩⟩ (rq'.filter (·.o == o)) st m' trace ⟨[], o⟩ =
+  have hstep : blockStep O scry ⟨[], [], fin⟩ (rq'.filter (·.o == o)) st m' trace ⟨[], o⟩ =
       match fills m' (rq'.filter (·.o == o)) with
       | Option.none => some (.inl (Tone.two trace, st))
       | some regs2 => some (.inr (st, regs2, trace, ⟨[], t⟩)) := by
-    simp only [blockStep, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, fills]
-    cases List.foldlM fillReq m' (rq'.filter (·.o == o)) with
-    | none => rfl
-    | some regs2 => rfl
+    cases hf : fills m' (rq'.filter (·.o == o)) with
+    | none =>
+      unfold fills at hf
+      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, hf]
+    | some regs2 =>
+      have h2 := hfin regs2 hf
+      unfold fills at hf
+      simp only [blockStep, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some, hf]
+      exact h2
   rw [hstep]
   cases hf : fills m' (rq'.filter (·.o == o)) with
   | none =>
@@ -549,5 +558,17 @@ theorem runFrom_hop {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : L
         obtain ⟨st', regs', tr', j'⟩ := y
         simp only [Option.bind_some, runCont]
         exact runFrom_frame C hbl hrq hcl st' regs' tr' j' (hsucc _ (blockStep_target hx))
+
+/-- **A hop block** to a block without parameters: the instance of `runFrom_via`. -/
+theorem runFrom_hop {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq rq' : List Req} (C : Nat → Prop)
+    (hbl : ∀ o, C o → HoonMap.get bl' o = HoonMap.get bl o)
+    (hrq : ∀ o, C o → ∀ m, fills m (rq'.filter (·.o == o)) = fills m (rq.filter (·.o == o)))
+    (hcl : ∀ o b, C o → HoonMap.get bl o = some b → ∀ t ∈ finTargets b.fin, C t)
+    (o t : Nat) (b : Blob) (ho : HoonMap.get bl' o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
+    (hb : HoonMap.get bl t = some b) (hb' : HoonMap.get bl' t = some b) (hpar : b.par = [])
+    (hsucc : ∀ x ∈ finTargets b.fin, C x) (st : σ) (m m' : Regs) (trace : Trace)
+    (hT : fills m' (rq'.filter (·.o == o) ++ rq'.filter (·.o == t)) = fills m (rq.filter (·.o == t))) :
+    runFrom O bl' rq' scry st m' trace ⟨[], o⟩ = runFrom O bl rq scry st m trace ⟨[], t⟩ :=
+  runFrom_via C hbl hrq hcl o t _ b ho hb hb' hpar hsucc st m m' trace (fun _ _ => rfl) hT
 
 end Formalization.SkaModel.RunSpec

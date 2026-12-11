@@ -268,6 +268,181 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     (region <:+ t ∨ ∃ e, (e ∈ entries (A 0) nex0.laz ∨ e ∈ entries (A 0) nex1.laz) ∧ e.o = x.o)
 
 set_option maxHeartbeats 1600000 in
+/-- **The blocks `yes` and `nuh`** of the state between the branches and the test (`sixMid`).  The run from
+`yes` under the need of the branches (after `+past-fork`) and the riders is the run of the state after the
+branches from `then` of the yes branch under its need and the riders, the entries of the no branch held by
+another frame; and the same from `nuh` for the no branch. -/
+theorem mid_runs {s0 s2 : GenSf TM} (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1)
+    {rb : List Nat} {s5 : GenSf TM} (hs5 : s5 = sixMid s2 nex0.th nex1.th rb) (hsf2 : softFree s2 = true)
+    {e2 : ForkE LS} (BF : BranchFork e2 s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) (w : World σ) (subj : Noun)
+    (rs : List (Lazy LS × Noun)) (hN : NeedsOK s0 (rs.map (·.1))) (bF : ∀ x ∈ w.frames, x.o < s0.g.bo)
+    (hRA : RidersApart rs) :
+    (Run w s5 (jmp0 s2.g.bo) (riders s2.g.bo ((mk Sure.bunt [e2] [], subj) :: rs)) =
+        RunNex { w with frames := entries subj nex1.laz ++ w.frames } s2 nex0 subj
+          (riders nex0.th.there rs)) ∧
+    (Run w s5 (jmp0 (s2.g.bo + 1)) (riders (s2.g.bo + 1) ((mk Sure.bunt [e2] [], subj) :: rs)) =
+        RunNex { w with frames := entries subj nex0.laz ++ w.frames } s2 nex1 subj
+          (riders nex1.th.there rs)) := by
+  obtain ⟨bk0, hbk0, hpar0⟩ := B.b0
+  obtain ⟨bk1, hbk1, hpar1⟩ := B.b1
+  have ha0 := B.a0
+  have ha1 := B.a1
+  have ht0 : nex0.th.there < s2.g.bo := unpM_lt B.ok (by rw [hbk0]; rfl)
+  have ht1 : nex1.th.there < s2.g.bo := unpM_lt B.ok (by rw [hbk1]; rfl)
+  have hle02 := B.bo_le
+  have hre02 := B.re_le
+  have hsf5 : softFree s5 = true := by rw [hs5]; exact hsf2
+  have U5 : ∀ o, HoonMap.get (unpM s5.g) o =
+      if o = s2.g.bo + 1 then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex1.th⟩)
+      else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
+      else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ rb
+  have eb0 : ∀ v q, q ∈ entries v nex0.laz → s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => by
+    obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    have := B.e0 q' hq'
+    rw [ho] at this
+    exact ⟨this.1, unpM_lt B.ok this.2⟩
+  have eb1 : ∀ v q, q ∈ entries v nex1.laz → s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v q hq => by
+    obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    have := B.e1 q' hq'
+    rw [ho] at this
+    exact ⟨this.1, unpM_lt B.ok this.2⟩
+  have er0 : ∀ v q, q ∈ entries v nex0.laz → ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs nex0.laz :=
+    fun v q hq x hx => by
+      obtain ⟨q', hq', _, hs⟩ := entries_o hq
+      exact mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩)
+  have er1 : ∀ v q, q ∈ entries v nex1.laz → ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs nex1.laz :=
+    fun v q hq x hx => by
+      obtain ⟨q', hq', _, hs⟩ := entries_o hq
+      exact mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩)
+  have hEL : ∀ v, entries v (mk Sure.bunt [e2] []) = aboutForks v [e2] := fun v => by
+    simp [entries, Lazy.fork, Lazy.bond, aboutBonds]
+  have bR := hN.ridersE_lt hok0
+  have rR := hN.sure_lt
+  refine ⟨?_, ?_⟩
+  · -- the block `yes`: the need of the yes branch, the entries of the other branch held by another frame
+      obtain ⟨Z, hZ, hZn⟩ := BF.at_yes (by omega) subj (fun x hx => by have := eb0 subj x hx; omega)
+        (fun x hx => by have := eb1 subj x hx; omega)
+      have n2 : (riders s2.g.bo rs).filter (·.o == s2.g.bo) = ridersS s2.g.bo rs :=
+        riders_at_self _ rs (fun x hx => by have := bR x hx; omega)
+      have n3 : w.frames.filter (·.o == s2.g.bo) = [] := filter_o_nil (fun x hx => by have := bF x hx; omega)
+      have k0 := BF.at_other subj nex0.th.there (by omega) (by omega)
+      have k1 : (entries subj nex1.laz).filter (·.o == nex0.th.there) = [] :=
+        filter_o_nil (fun x hx => by
+          obtain ⟨q', hq', ho, _⟩ := entries_o hx
+          rw [← ho]; exact B.x01 q' hq')
+      have r0 : (riders s2.g.bo rs).filter (·.o == nex0.th.there) =
+          (ridersE rs).filter (·.o == nex0.th.there) := riders_at_other _ _ rs (by omega)
+      have hne : ¬ s2.g.bo = nex0.th.there := by omega
+      have := Run_hop_need hsf2 hsf5 B.ok
+        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) s2.g.bo nex0.th.there bk0
+        (by rw [U5, if_neg (by omega), if_pos rfl, renBlob_hop _ _ ha0]) hbk0 hpar0 w
+        (entries subj nex1.laz ++ w.frames) subj nex0.laz rs
+        (about subj s2.g.bo (mk Sure.bunt [e2] []) ++ riders s2.g.bo rs) []
+        (⟨s2.g.bo, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo, nex0.laz.sure, subj⟩
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
+        (fun x hx m => by
+          rw [List.mem_cons] at hx
+          rcases hx with hx | hx
+          · rw [hx]; exact fillReq_bunt m _ _
+          · exact hZn x hx m)
+        (fun m => rfl)
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
+        (fun m => rfl)
+        hRA
+        (fun r hr e he x hx hx' => by
+          rw [List.append_nil] at he
+          have a := rR r hr x hx
+          have b := B.r0 x (er0 subj e (List.mem_filter.1 he).1 x hx')
+          omega)
+        (fun x hx hxt m => by
+          have r1 : (riders s2.g.bo rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
+            riders_at_other _ _ rs (by omega)
+          have r2 : (riders nex0.th.there rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
+            riders_at_other _ _ rs hxt
+          have k := BF.at_other subj x (by omega) (by omega)
+          have hne1 : ¬ s2.g.bo = x := by omega
+          have hne2 : ¬ nex0.th.there = x := fun e => hxt e.symm
+          congr 1
+          by_cases hx0 : x < s0.g.bo
+          · have z1 : (entries subj nex1.laz).filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := eb1 subj y hy; omega)
+            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z1, hne1, hne2]
+          · have z2 : (ridersE rs).filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := bR y hy; omega)
+            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z2, hne1, hne2])
+      rw [RunNex_eta _ s2 nex0 subj _ ha0, riders_cons]
+      exact this
+  · -- the block `nuh`: the need of the no branch, the entries of the other branch held by another frame
+      obtain ⟨Z, hZ, hZn⟩ := BF.at_nuh (by omega) subj (fun x hx => by have := eb0 subj x hx; omega)
+        (fun x hx => by have := eb1 subj x hx; omega)
+      have n2 : (riders (s2.g.bo + 1) rs).filter (·.o == s2.g.bo + 1) = ridersS (s2.g.bo + 1) rs :=
+        riders_at_self _ rs (fun x hx => by have := bR x hx; omega)
+      have n3 : w.frames.filter (·.o == s2.g.bo + 1) = [] :=
+        filter_o_nil (fun x hx => by have := bF x hx; omega)
+      have k0 := BF.at_other subj nex1.th.there (by omega) (by omega)
+      have k1 : (entries subj nex0.laz).filter (·.o == nex1.th.there) = [] :=
+        filter_o_nil (fun x hx => by
+          obtain ⟨q', hq', ho, _⟩ := entries_o hx
+          rw [← ho]; exact B.x10 q' hq')
+      have r0 : (riders (s2.g.bo + 1) rs).filter (·.o == nex1.th.there) =
+          (ridersE rs).filter (·.o == nex1.th.there) := riders_at_other _ _ rs (by omega)
+      have hne : ¬ s2.g.bo + 1 = nex1.th.there := by omega
+      have := Run_hop_need hsf2 hsf5 B.ok
+        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) (s2.g.bo + 1)
+        nex1.th.there bk1 (by rw [U5, if_pos rfl, renBlob_hop _ _ ha1]) hbk1 hpar1 w
+        (entries subj nex0.laz ++ w.frames) subj nex1.laz rs
+        (about subj (s2.g.bo + 1) (mk Sure.bunt [e2] []) ++ riders (s2.g.bo + 1) rs) []
+        (⟨s2.g.bo + 1, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo + 1, nex1.laz.sure, subj⟩
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
+        (fun x hx m => by
+          rw [List.mem_cons] at hx
+          rcases hx with hx | hx
+          · rw [hx]; exact fillReq_bunt m _ _
+          · exact hZn x hx m)
+        (fun m => rfl)
+        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
+        (fun m => rfl)
+        hRA
+        (fun r hr e he x hx hx' => by
+          rw [List.append_nil] at he
+          have a := rR r hr x hx
+          have b := B.r1 x (er1 subj e (List.mem_filter.1 he).1 x hx')
+          omega)
+        (fun x hx hxt m => by
+          have r1 : (riders (s2.g.bo + 1) rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
+            riders_at_other _ _ rs (by omega)
+          have r2 : (riders nex1.th.there rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
+            riders_at_other _ _ rs hxt
+          have k := BF.at_other subj x (by omega) (by omega)
+          have hne1 : ¬ s2.g.bo + 1 = x := by omega
+          have hne2 : ¬ nex1.th.there = x := fun e => hxt e.symm
+          by_cases hx0 : x < s0.g.bo
+          · have z0 : (entries subj nex0.laz).filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := eb0 subj y hy; omega)
+            have z1 : (entries subj nex1.laz).filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := eb1 subj y hy; omega)
+            congr 1
+            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z0, z1, hne1, hne2]
+          · have z2 : (ridersE rs).filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := bR y hy; omega)
+            have z3 : w.frames.filter (·.o == x) = [] :=
+              filter_o_nil (fun y hy => by have := bF y hy; omega)
+            have e1 : ((about subj (s2.g.bo + 1) (mk Sure.bunt [e2] []) ++ riders (s2.g.bo + 1) rs) ++
+                w.frames).filter (·.o == x) =
+                (entries subj nex0.laz).filter (·.o == x) ++ (entries subj nex1.laz).filter (·.o == x) := by
+              simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, z2, z3, hne1]
+            have e2' : ((about subj nex1.th.there nex1.laz ++ ([] ++ riders nex1.th.there rs)) ++
+                (entries subj nex0.laz ++ w.frames)).filter (·.o == x) =
+                (entries subj nex1.laz).filter (·.o == x) ++ (entries subj nex0.laz).filter (·.o == x) := by
+              simp [List.filter_append, List.filter_cons, about_eq, r2, z2, z3, hne2]
+            rw [e1, e2']
+            exact fills_swap _ _ m (fun a ha b hb y hy hy' =>
+              B.apart y (er0 subj a (List.mem_filter.1 ha).1 y hy) (er1 subj b (List.mem_filter.1 hb).1 y hy')))
+      rw [RunNex_eta _ s2 nex1 subj _ ha1, riders_cons]
+      exact this
+
+
+set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after its two branches**: the blocks `yes` and `nuh` (`sixMid`), `+past-fork`, the test
 `p` toward `[%pick yes nuh]`, the last step (`sixLast`: `+copy`, or a hop, `+lazy-shut` and `+copy`), when no
 soft call is open at the end.  From (RUN) for `p`: what is handed back (`Tail`), and (RUN) for the `%6` toward
@@ -544,133 +719,8 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL LS �
       have := L.run w subj rs hW6 hN6 hRA6
       rw [riders_cons, riders_cons] at this
       exact this
-    -- the block `yes`: the need of the yes branch, the entries of the other branch held by another frame
-    have yesEq : Run w s5 (jmp0 s2.g.bo) (riders s2.g.bo ((mk Sure.bunt [e2] [], subj) :: rs)) =
-        RunNex { w with frames := entries subj nex1.laz ++ w.frames } s2 nex0 subj
-          (riders nex0.th.there rs) := by
-      obtain ⟨Z, hZ, hZn⟩ := BF.at_yes (by omega) subj (fun x hx => by have := eb0 subj x hx; omega)
-        (fun x hx => by have := eb1 subj x hx; omega)
-      have n2 : (riders s2.g.bo rs).filter (·.o == s2.g.bo) = ridersS s2.g.bo rs :=
-        riders_at_self _ rs (fun x hx => by have := bR x hx; omega)
-      have n3 : w.frames.filter (·.o == s2.g.bo) = [] := filter_o_nil (fun x hx => by have := bF x hx; omega)
-      have k0 := BF.at_other subj nex0.th.there (by omega) (by omega)
-      have k1 : (entries subj nex1.laz).filter (·.o == nex0.th.there) = [] :=
-        filter_o_nil (fun x hx => by
-          obtain ⟨q', hq', ho, _⟩ := entries_o hx
-          rw [← ho]; exact B.x01 q' hq')
-      have r0 : (riders s2.g.bo rs).filter (·.o == nex0.th.there) =
-          (ridersE rs).filter (·.o == nex0.th.there) := riders_at_other _ _ rs (by omega)
-      have hne : ¬ s2.g.bo = nex0.th.there := by omega
-      have := Run_hop_need hsf2 hsf5 B.ok
-        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) s2.g.bo nex0.th.there bk0
-        (by rw [U5, if_neg (by omega), if_pos rfl, renBlob_hop _ _ ha0]) hbk0 hpar0 w
-        (entries subj nex1.laz ++ w.frames) subj nex0.laz rs
-        (about subj s2.g.bo (mk Sure.bunt [e2] []) ++ riders s2.g.bo rs) []
-        (⟨s2.g.bo, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo, nex0.laz.sure, subj⟩
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
-        (fun x hx m => by
-          rw [List.mem_cons] at hx
-          rcases hx with hx | hx
-          · rw [hx]; exact fillReq_bunt m _ _
-          · exact hZn x hx m)
-        (fun m => rfl)
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
-        (fun m => rfl)
-        hRA
-        (fun r hr e he x hx hx' => by
-          rw [List.append_nil] at he
-          have a := rR r hr x hx
-          have b := B.r0 x (er0 subj e (List.mem_filter.1 he).1 x hx')
-          omega)
-        (fun x hx hxt m => by
-          have r1 : (riders s2.g.bo rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
-            riders_at_other _ _ rs (by omega)
-          have r2 : (riders nex0.th.there rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
-            riders_at_other _ _ rs hxt
-          have k := BF.at_other subj x (by omega) (by omega)
-          have hne1 : ¬ s2.g.bo = x := by omega
-          have hne2 : ¬ nex0.th.there = x := fun e => hxt e.symm
-          congr 1
-          by_cases hx0 : x < s0.g.bo
-          · have z1 : (entries subj nex1.laz).filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := eb1 subj y hy; omega)
-            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z1, hne1, hne2]
-          · have z2 : (ridersE rs).filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := bR y hy; omega)
-            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z2, hne1, hne2])
-      rw [RunNex_eta _ s2 nex0 subj _ ha0, riders_cons]
-      exact this
-    -- the block `nuh`: the need of the no branch, the entries of the other branch held by another frame
-    have nuhEq : Run w s5 (jmp0 (s2.g.bo + 1)) (riders (s2.g.bo + 1) ((mk Sure.bunt [e2] [], subj) :: rs)) =
-        RunNex { w with frames := entries subj nex0.laz ++ w.frames } s2 nex1 subj
-          (riders nex1.th.there rs) := by
-      obtain ⟨Z, hZ, hZn⟩ := BF.at_nuh (by omega) subj (fun x hx => by have := eb0 subj x hx; omega)
-        (fun x hx => by have := eb1 subj x hx; omega)
-      have n2 : (riders (s2.g.bo + 1) rs).filter (·.o == s2.g.bo + 1) = ridersS (s2.g.bo + 1) rs :=
-        riders_at_self _ rs (fun x hx => by have := bR x hx; omega)
-      have n3 : w.frames.filter (·.o == s2.g.bo + 1) = [] :=
-        filter_o_nil (fun x hx => by have := bF x hx; omega)
-      have k0 := BF.at_other subj nex1.th.there (by omega) (by omega)
-      have k1 : (entries subj nex0.laz).filter (·.o == nex1.th.there) = [] :=
-        filter_o_nil (fun x hx => by
-          obtain ⟨q', hq', ho, _⟩ := entries_o hx
-          rw [← ho]; exact B.x10 q' hq')
-      have r0 : (riders (s2.g.bo + 1) rs).filter (·.o == nex1.th.there) =
-          (ridersE rs).filter (·.o == nex1.th.there) := riders_at_other _ _ rs (by omega)
-      have hne : ¬ s2.g.bo + 1 = nex1.th.there := by omega
-      have := Run_hop_need hsf2 hsf5 B.ok
-        (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)]) (s2.g.bo + 1)
-        nex1.th.there bk1 (by rw [U5, if_pos rfl, renBlob_hop _ _ ha1]) hbk1 hpar1 w
-        (entries subj nex0.laz ++ w.frames) subj nex1.laz rs
-        (about subj (s2.g.bo + 1) (mk Sure.bunt [e2] []) ++ riders (s2.g.bo + 1) rs) []
-        (⟨s2.g.bo + 1, Sure.bunt, subj⟩ :: Z) [] ⟨s2.g.bo + 1, nex1.laz.sure, subj⟩
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, hZ, n2, n3])
-        (fun x hx m => by
-          rw [List.mem_cons] at hx
-          rcases hx with hx | hx
-          · rw [hx]; exact fillReq_bunt m _ _
-          · exact hZn x hx m)
-        (fun m => rfl)
-        (by simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k0, k1, r0, hne])
-        (fun m => rfl)
-        hRA
-        (fun r hr e he x hx hx' => by
-          rw [List.append_nil] at he
-          have a := rR r hr x hx
-          have b := B.r1 x (er1 subj e (List.mem_filter.1 he).1 x hx')
-          omega)
-        (fun x hx hxt m => by
-          have r1 : (riders (s2.g.bo + 1) rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
-            riders_at_other _ _ rs (by omega)
-          have r2 : (riders nex1.th.there rs).filter (·.o == x) = (ridersE rs).filter (·.o == x) :=
-            riders_at_other _ _ rs hxt
-          have k := BF.at_other subj x (by omega) (by omega)
-          have hne1 : ¬ s2.g.bo + 1 = x := by omega
-          have hne2 : ¬ nex1.th.there = x := fun e => hxt e.symm
-          by_cases hx0 : x < s0.g.bo
-          · have z0 : (entries subj nex0.laz).filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := eb0 subj y hy; omega)
-            have z1 : (entries subj nex1.laz).filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := eb1 subj y hy; omega)
-            congr 1
-            simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, r2, z0, z1, hne1, hne2]
-          · have z2 : (ridersE rs).filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := bR y hy; omega)
-            have z3 : w.frames.filter (·.o == x) = [] :=
-              filter_o_nil (fun y hy => by have := bF y hy; omega)
-            have e1 : ((about subj (s2.g.bo + 1) (mk Sure.bunt [e2] []) ++ riders (s2.g.bo + 1) rs) ++
-                w.frames).filter (·.o == x) =
-                (entries subj nex0.laz).filter (·.o == x) ++ (entries subj nex1.laz).filter (·.o == x) := by
-              simp [List.filter_append, List.filter_cons, about_eq, hEL, sure_mk, k, r1, z2, z3, hne1]
-            have e2' : ((about subj nex1.th.there nex1.laz ++ ([] ++ riders nex1.th.there rs)) ++
-                (entries subj nex0.laz ++ w.frames)).filter (·.o == x) =
-                (entries subj nex1.laz).filter (·.o == x) ++ (entries subj nex0.laz).filter (·.o == x) := by
-              simp [List.filter_append, List.filter_cons, about_eq, r2, z2, z3, hne2]
-            rw [e1, e2']
-            exact fills_swap _ _ m (fun a ha b hb y hy hy' =>
-              B.apart y (er0 subj a (List.mem_filter.1 ha).1 y hy) (er1 subj b (List.mem_filter.1 hb).1 y hy')))
-      rw [RunNex_eta _ s2 nex1 subj _ ha1, riders_cons]
-      exact this
+    -- the blocks `yes` and `nuh`
+    obtain ⟨yesEq, nuhEq⟩ := mid_runs hok0 B hs5 hsf2 BF w subj rs hN bF hRA
     -- the premises of the call on the test
     obtain ⟨Pp, f, hA, hPs⟩ := hF
     obtain ⟨⟨_, hAp⟩, _, _⟩ := annot_six hA rfl

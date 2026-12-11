@@ -157,6 +157,35 @@ theorem isSome_unpM (g : Comp.Gen TM) (o : Nat) :
     (HoonMap.get (unpM g) o).isSome = (HoonMap.get g.blocks o).isSome := by
   rw [get_unpM]; cases HoonMap.get g.blocks o <;> rfl
 
+/-- **`Run` across a block that only jumps.**  The state `s'` has at `o` a block without parameters and ops whose
+terminator, on the store that the requests at `o` leave, jumps to the block `t` of `s` (a block without
+parameters) and changes nothing, and the open code of `s` below `bo-gen` of `s`.  The run of `s'` from `o` is the
+run of `s` from `t` when the requests at `o` and then at `t` on the one side do to the store what the requests at
+`t` do on the other, and the requests at every other block of `s` do the same on both sides. -/
+theorem Run_via {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+    (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
+    (o t : Nat) (fin : Termin) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], fin⟩)
+    (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
+    (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace) (rq rq' : List Req)
+    (hfin : ∀ m2, fills w'.store ((rq' ++ w'.frames).filter (·.o == o)) = some m2 →
+      finStep w.O (A 0) fin w.st m2 w.trace = some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
+    (hT : fills w'.store ((rq' ++ w'.frames).filter (·.o == o) ++ (rq' ++ w'.frames).filter (·.o == t)) =
+      fills w.store ((rq ++ w.frames).filter (·.o == t)))
+    (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
+      fills m ((rq ++ w.frames).filter (·.o == x))) :
+    Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq := by
+  obtain ⟨rank, hrank⟩ := hok.acyc
+  have ht := unpM_targets hok rank hrank hb
+  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr]
+  congr 1
+  exact runFrom_via (fun x => x < s.g.bo ∧ rank x < rank t)
+    (fun x hx => hfr x hx.1)
+    (fun x hx m => hrq x hx.1 (fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2) m)
+    (fun x b' hx hb' y hy => by
+      have := (unpM_targets hok rank hrank hb').2 y hy
+      exact ⟨this.1, Nat.lt_trans this.2 hx.2⟩)
+    o t fin b ho hb (by rw [hfr t ht.1]; exact hb) hpar (fun y hy => ht.2 y hy) w.st w.store w'.store w.trace hfin hT
+
 /-- **`Run` across a hop.**  The state `s'` has at `o` an empty hop to the block `t` of `s` (a block without
 parameters) and the open code of `s` below `bo-gen` of `s`.  The run of `s'` from `o` is the run of `s` from `t`
 when the requests at `o` and then at `t` on the one side do to the store what the requests at `t` do on the
@@ -170,18 +199,8 @@ theorem Run_hop {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' 
       fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq := by
-  obtain ⟨rank, hrank⟩ := hok.acyc
-  have ht := unpM_targets hok rank hrank hb
-  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr]
-  congr 1
-  exact runFrom_hop (fun x => x < s.g.bo ∧ rank x < rank t)
-    (fun x hx => hfr x hx.1)
-    (fun x hx m => hrq x hx.1 (fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2) m)
-    (fun x b' hx hb' y hy => by
-      have := (unpM_targets hok rank hrank hb').2 y hy
-      exact ⟨this.1, Nat.lt_trans this.2 hx.2⟩)
-    o t b ho hb (by rw [hfr t ht.1]; exact hb) hpar (fun y hy => ht.2 y hy) w.st w.store w'.store w.trace hT
+    Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq :=
+  Run_via hsf hsf' hok hfr o t _ b ho hb hpar w w' hO hst htr rq rq' (fun _ _ => rfl) hT hrq
 
 /-- **`Run` across a frame.**  The state `s'` has the open code of `s` below `bo-gen` of `s`; the run from a
 block of `s` is the same in both, when the requests at every block of `s` do the same on both sides. -/
