@@ -351,7 +351,8 @@ parameters.
 
 * A block of the spine other than `E` is the same in the two codes, and it keeps `I1` and stays in the spine.
 * At `E`, `I1` gives after the requests that every register passed is written, and after the old pass `I2`.
-* A block of `V` is one raw block in two readings (`ThreadBlk`), and it keeps `I2` and stays in `V`. -/
+* A block of `V` is one raw block in two readings (`ThreadBlk`) or is missing in both codes, and it keeps `I2`
+  and stays in `V`. -/
 theorem runFrom_thread {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {rq : List Req}
     (M V : Nat → Prop) (E J t : Nat) (Z : List (Option Nat × Nat)) (a0 : List (Option Nat)) (par0 : List Nat)
     (I1 I2 : Nat → Regs → Prop)
@@ -370,8 +371,9 @@ theorem runFrom_thread {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob
     (hJ : HoonMap.get bl J = some ⟨par0, [], Termin.hop ⟨[], t⟩⟩)
     (hJ' : HoonMap.get bl' J = some ⟨Z.map (·.2) ++ par0, [], Termin.hop ⟨[], t⟩⟩)
     (hrqJ : rq.filter (·.o == J) = []) (hVt : V t)
-    (hV : ∀ x, V x → ∃ (raw : Blob) (u u' : Nat → Nat), HoonMap.get bl x = some (renBlob u raw) ∧
-      HoonMap.get bl' x = some (renBlob u' raw) ∧ ThreadBlk N Z u u' raw (rq.filter (·.o == x)))
+    (hV : ∀ x, V x → (HoonMap.get bl x = none ∧ HoonMap.get bl' x = none) ∨
+      ∃ (raw : Blob) (u u' : Nat → Nat), HoonMap.get bl x = some (renBlob u raw) ∧
+        HoonMap.get bl' x = some (renBlob u' raw) ∧ ThreadBlk N Z u u' raw (rq.filter (·.o == x)))
     (hI2 : ∀ x b, V x → HoonMap.get bl x = some b → ∀ (st : σ) m tr j st' m' tr' j', j.there = x →
       I2 x m → blockStep O scry b (rq.filter (·.o == x)) st m tr j = some (.inr (st', m', tr', j')) →
       V j'.there ∧ I2 j'.there m')
@@ -428,7 +430,9 @@ theorem runFrom_thread {N : Nat} {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob
       | some a' =>
         intro hp
         exact ⟨rfl, rfl, Or.inr (Or.inr ⟨rfl, hVt, hp, hnext a e1, by simp⟩)⟩
-  · obtain ⟨raw, u, u', hb, hb', hB⟩ := hV _ hVj
+  · rcases hV _ hVj with ⟨hb, hb'⟩ | ⟨raw, u, u', hb, hb', hB⟩
+    · rw [hb, hb']
+      trivial
     rw [hb, hb']
     simp only [Option.bind_some]
     have h3 := blockStep_thread hN (fun d tn h => (hZ d tn h).1) hB O scry s1 t1 x x' i hargs hT
