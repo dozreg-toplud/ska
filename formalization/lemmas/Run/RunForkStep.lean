@@ -2,6 +2,8 @@ import lemmas.Run.RunForkUse
 
 /-! # The path of `+fork` in `%6`: the two branches after `+sect` (track RN1, 2026-12-11)
 
+0. What the two calls leave, one after the other: `made_branches` (the proxies that `+sect` threads),
+   `cond_none_after`, `ForkedL.raw_after`, `unp_after`, `ents_after`.
 1. `ForkedL.thread`: the threading of `+sect` on the path of `+fork`, for either branch: the instance of
    `thread_core` (`RunBranch.lean`) from what the two calls hand back (`PostN`, `Struct`), for the requests of the
    case (old requests, and the needs of the two branches).
@@ -23,6 +25,111 @@ variable {σ : Type}
 
 variable {s : GenSf TM} {gF : Gen TM} {laz : Lazy LS} {th : Jmp} {l0 l1 : Lazy LS} {n0 n1 : Need} {gm : Gen TM}
   {L : List LinkD}
+
+/-! ## 0. The two branches, one after the other -/
+
+/-- **The proxies that the two branches made** (`sectMade`, in the state between the branches and the test) are
+proxies after both; those of the yes branch are registers that it made, those of the no branch registers that it
+made. -/
+theorem made_branches {sI sR sQ : GenSf TM} {l1 l0 : Lazy LS} {t1 t0 : Jmp} {rb : List Nat} {nex1 nex0 : NextL LS}
+    (P1 : PostN sI sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0)
+    (hc : ∀ k, k < sR.g.re → HoonMap.get sQ.g.cond k = HoonMap.get sR.g.cond k) (j0 j1 : Jmp) (rb' : List Nat)
+    (y : Bool) (k : Nat) (e : Nat × List Nat)
+    (h : HoonMap.get (sectMade (sixMid sQ j0 j1 rb').g sI.g.cond sR.g.cond y) k = some e) :
+    HoonMap.get sQ.g.cond k = some e ∧
+      (if y = true then sR.g.re ≤ k ∧ k < sQ.g.re else sI.g.re ≤ k ∧ k < sR.g.re) := by
+  cases y with
+  | true =>
+    have h' : HoonMap.get (difM sQ.g.cond sR.g.cond) k = some e := h
+    obtain ⟨a, b⟩ := get_difM _ _ k e h'
+    refine ⟨a, ?_⟩
+    rw [if_pos rfl]
+    rcases P0.cond k e a with h1 | h1
+    · rw [b] at h1; cases h1
+    · exact ⟨h1.1, (P0.ok.cond k e a).1⟩
+  | false =>
+    have h' : HoonMap.get (difM sR.g.cond sI.g.cond) k = some e := h
+    obtain ⟨a, b⟩ := get_difM _ _ k e h'
+    have hk : sI.g.re ≤ k := by
+      rcases P1.cond k e a with h1 | h1
+      · rw [b] at h1; cases h1
+      · exact h1.1
+    have hlt := (P1.ok.cond k e a).1
+    refine ⟨by rw [hc k hlt]; exact a, ?_⟩
+    rw [if_neg (by decide)]
+    exact ⟨hk, hlt⟩
+
+/-- A register of the state before the branches that is no proxy there is none after both. -/
+theorem cond_none_after {sI sR sQ : GenSf TM} {l1 l0 : Lazy LS} {t1 t0 : Jmp} {rb : List Nat}
+    {nex1 nex0 : NextL LS} (P1 : PostN sI sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0) {r : Nat}
+    (hlt : r < sI.g.re) (h : HoonMap.get sI.g.cond r = none) : HoonMap.get sQ.g.cond r = none := by
+  have := P1.re_le
+  cases e : HoonMap.get sQ.g.cond r with
+  | none => rfl
+  | some v =>
+    rcases P0.cond r v e with h0 | h0
+    · rcases P1.cond r v h0 with h1 | h1
+      · rw [h] at h1; cases h1
+      · have := h1.1; omega
+    · have := h0.1; omega
+
+/-- A block of the state after `+fork` that is no kid is the same raw block after the two branches. -/
+theorem ForkedL.raw_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {gR gQ : Gen TM} {t1 t0 : Nat → Prop}
+    {rb : List Nat} {nex1 nex0 : NextL LS} (S1 : Struct { gF with id := gF.id + 1 } gR [l1] t1 rb nex1)
+    (S0 : Struct gR gQ [l0] t0 rb nex0) {x : Nat} (hx : x < gF.bo) (hn : ∀ d ∈ L, x ≠ d.k0 ∧ x ≠ d.k1) :
+    HoonMap.get gQ.blocks x = HoonMap.get gF.blocks x := by
+  have hb : gF.bo ≤ gR.bo := S1.loc.bo_le
+  rw [S0.loc.raw x (by omega) (fun h => by
+    obtain ⟨d, hd, e⟩ := (F.ent0 _).1 h; exact (hn d hd).1 e)]
+  exact S1.loc.raw x hx (fun h => by obtain ⟨d, hd, e⟩ := (F.ent1 _).1 h; exact (hn d hd).2 e)
+
+/-- The same of the open code. -/
+theorem ForkedL.unp_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {sR sQ : GenSf TM} {t1 t0 : Jmp}
+    {rb : List Nat} {nex1 nex0 : NextL LS}
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0)
+    {x : Nat} (hx : x < gF.bo) (hn : ∀ d ∈ L, x ≠ d.k0 ∧ x ≠ d.k1) :
+    HoonMap.get (unpM sQ.g) x = HoonMap.get (unpM gF) x := by
+  have hb : gF.bo ≤ sR.g.bo := P1.bo_le
+  rw [P0.frame x (by omega) (fun q hq e => by
+    obtain ⟨d, hd, e'⟩ := (F.ent0 _).1 ⟨l0, List.mem_singleton.2 rfl, q, hq, e⟩; exact (hn d hd).1 e')]
+  exact P1.frame x hx (fun q hq e => by
+    obtain ⟨d, hd, e'⟩ := (F.ent1 _).1 ⟨l1, List.mem_singleton.2 rfl, q, hq, e⟩; exact (hn d hd).2 e')
+
+/-- **Where the entries and the registers of the needs of the two branches are**: an entry of the yes branch is
+at a block that it made or at a yes kid, an entry of the no branch at a block that it made or at a no kid; the
+registers are made after the register forked on. -/
+theorem ForkedL.ents_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {sR sQ : GenSf TM} {t1 t0 : Jmp}
+    {rb : List Nat} {nex1 nex0 : NextL LS}
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0) :
+    (∀ v q, q ∈ entries v nex0.laz → (sR.g.bo ≤ q.o ∧ q.o < sQ.g.bo) ∨ ∃ d ∈ L, q.o = d.k0) ∧
+    (∀ v q, q ∈ entries v nex1.laz → (gF.bo ≤ q.o ∧ q.o < sR.g.bo) ∨ ∃ d ∈ L, q.o = d.k1) ∧
+    (∀ r ∈ lazyRegs nex0.laz, s.g.re < r ∧ r < sQ.g.re) ∧
+    (∀ r ∈ lazyRegs nex1.laz, s.g.re < r ∧ r < sQ.g.re) := by
+  have hbF := F.bounds
+  have hr1 : gF.re ≤ sR.g.re := P1.re_le
+  have hr0 := P0.re_le
+  refine ⟨fun v q hq => ?_, fun v q hq => ?_, fun r hr => ?_, fun r hr => ?_⟩
+  · obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    obtain ⟨a, b⟩ := P0.ent q' hq'
+    rw [ho] at a b
+    rcases a with a | ⟨e, he, heo⟩
+    · exact Or.inl ⟨a, unpM_lt P0.ok b⟩
+    · exact Or.inr ((F.ent0 _).1 ⟨l0, List.mem_singleton.2 rfl, e, he, heo⟩)
+  · obtain ⟨q', hq', ho, _⟩ := entries_o hq
+    obtain ⟨a, b⟩ := P1.ent q' hq'
+    rw [ho] at a b
+    rcases a with a | ⟨e, he, heo⟩
+    · exact Or.inl ⟨a, unpM_lt P1.ok b⟩
+    · exact Or.inr ((F.ent1 _).1 ⟨l1, List.mem_singleton.2 rfl, e, he, heo⟩)
+  · obtain ⟨a, b⟩ := P0.regs r hr
+    rcases a with a | a
+    · exact ⟨by omega, b⟩
+    · exact ⟨(F.regs_range (Or.inl a)).1, b⟩
+  · obtain ⟨a, b⟩ := P1.regs r hr
+    rcases a with a | a
+    · have : gF.re ≤ r := a
+      exact ⟨by omega, by omega⟩
+    · exact ⟨(F.regs_range (Or.inr a)).1, by omega⟩
 
 /-! ## 1. The threading, for either branch -/
 
@@ -76,88 +183,23 @@ theorem ForkedL.thread (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s)
   have old0 := F.old0 rawR0
   have old1 := F.old1 (g := gF) (fun _ _ => rfl)
   have hrawF : ∀ x, x < gF.bo → (∀ d ∈ L, x ≠ d.k0 ∧ x ≠ d.k1) →
-      HoonMap.get sQ.g.blocks x = HoonMap.get gF.blocks x := fun x hx hn => by
-    rw [S0.loc.raw x (by omega) (fun h => by
-      obtain ⟨d, hd, e⟩ := (F.ent0 _).1 h; exact (hn d hd).1 e)]
-    exact S1.loc.raw x hx (fun h => by obtain ⟨d, hd, e⟩ := (F.ent1 _).1 h; exact (hn d hd).2 e)
+      HoonMap.get sQ.g.blocks x = HoonMap.get gF.blocks x := fun x hx hn => F.raw_after S1 S0 hx hn
   have hfrU : ∀ x, x < gF.bo → (∀ d ∈ L, x ≠ d.k0 ∧ x ≠ d.k1) →
-      HoonMap.get (unpM sQ.g) x = HoonMap.get (unpM gF) x := fun x hx hn => by
-    rw [P0.frame x (by omega) (fun q hq e => by
-      obtain ⟨d, hd, e'⟩ := (F.ent0 _).1 ⟨l0, List.mem_singleton.2 rfl, q, hq, e⟩; exact (hn d hd).1 e')]
-    exact P1.frame x hx (fun q hq e => by
-      obtain ⟨d, hd, e'⟩ := (F.ent1 _).1 ⟨l1, List.mem_singleton.2 rfl, q, hq, e⟩; exact (hn d hd).2 e')
+      HoonMap.get (unpM sQ.g) x = HoonMap.get (unpM gF) x := fun x hx hn => F.unp_after P1 P0 hx hn
   -- the registers of the copies are no proxies after the branches
-  have ncQ : ∀ r, r ∈ lazyRegs l0 ∨ r ∈ lazyRegs l1 → HoonMap.get sQ.g.cond r = none := fun r hr => by
-    have hlt := (F.regs_range hr).2
-    have hF0 : HoonMap.get gF.cond r = none := by
+  have ncQ : ∀ r, r ∈ lazyRegs l0 ∨ r ∈ lazyRegs l1 → HoonMap.get sQ.g.cond r = none := fun r hr =>
+    cond_none_after P1 P0 (r := r) (F.regs_range hr).2 (by
       rcases hr with hr | hr
       · exact G0.ncond r hr
-      · exact G1.ncond r hr
-    cases e : HoonMap.get sQ.g.cond r with
-    | none => rfl
-    | some v =>
-      rcases P0.cond r v e with h | h
-      · rcases P1.cond r v h with h' | h'
-        · have h'' : HoonMap.get gF.cond r = some v := h'
-          rw [hF0] at h''; cases h''
-        · have : gF.re ≤ r := h'.1
-          omega
-      · have := h.1; omega
+      · exact G1.ncond r hr)
   -- the proxies that the branches made
   have made : ∀ y1 k e,
       HoonMap.get (sectMade (sixMid sQ nex0.th nex1.th (rid :: region)).g gF.cond sR.g.cond y1) k = some e →
       HoonMap.get sQ.g.cond k = some e ∧
-        (if y1 = true then sR.g.re ≤ k ∧ k < sQ.g.re else gF.re ≤ k ∧ k < sR.g.re) := by
-    intro y1 k e h
-    cases y1 with
-    | true =>
-      have h' : HoonMap.get (difM sQ.g.cond sR.g.cond) k = some e := h
-      obtain ⟨a, b⟩ := get_difM _ _ k e h'
-      refine ⟨a, ?_⟩
-      rw [if_pos rfl]
-      rcases P0.cond k e a with h1 | h1
-      · rw [b] at h1; cases h1
-      · exact ⟨h1.1, (hokQ.cond k e a).1⟩
-    | false =>
-      have h' : HoonMap.get (difM sR.g.cond gF.cond) k = some e := h
-      obtain ⟨a, b⟩ := get_difM _ _ k e h'
-      have hk : gF.re ≤ k := by
-        rcases P1.cond k e a with h1 | h1
-        · have h1' : HoonMap.get gF.cond k = some e := h1
-          rw [b] at h1'; cases h1'
-        · exact h1.1
-      have hlt := (hokR.cond k e a).1
-      refine ⟨by rw [S0.loc.cond k hlt (fun h => h)]; exact a, ?_⟩
-      rw [if_neg (by decide)]
-      exact ⟨hk, hlt⟩
+        (if y1 = true then sR.g.re ≤ k ∧ k < sQ.g.re else gF.re ≤ k ∧ k < sR.g.re) := fun y1 k e h =>
+    made_branches P1 P0 (fun k hk => S0.loc.cond k hk (fun h => h)) _ _ _ y1 k e h
   -- where the entries and the registers of the needs of the branches are
-  have ent0 : ∀ v q, q ∈ entries v nex0.laz → (sR.g.bo ≤ q.o ∧ q.o < sQ.g.bo) ∨ ∃ d ∈ L, q.o = d.k0 := by
-    intro v q hq
-    obtain ⟨q', hq', ho, _⟩ := entries_o hq
-    obtain ⟨a, b⟩ := P0.ent q' hq'
-    rw [ho] at a b
-    rcases a with a | ⟨e, he, heo⟩
-    · exact Or.inl ⟨a, unpM_lt hokQ b⟩
-    · exact Or.inr ((F.ent0 _).1 ⟨l0, List.mem_singleton.2 rfl, e, he, heo⟩)
-  have ent1 : ∀ v q, q ∈ entries v nex1.laz → (gF.bo ≤ q.o ∧ q.o < sR.g.bo) ∨ ∃ d ∈ L, q.o = d.k1 := by
-    intro v q hq
-    obtain ⟨q', hq', ho, _⟩ := entries_o hq
-    obtain ⟨a, b⟩ := P1.ent q' hq'
-    rw [ho] at a b
-    rcases a with a | ⟨e, he, heo⟩
-    · exact Or.inl ⟨a, unpM_lt hokR b⟩
-    · exact Or.inr ((F.ent1 _).1 ⟨l1, List.mem_singleton.2 rfl, e, he, heo⟩)
-  have reg0 : ∀ r ∈ lazyRegs nex0.laz, s.g.re < r ∧ r < sQ.g.re := fun r hr => by
-    obtain ⟨a, b⟩ := P0.regs r hr
-    rcases a with a | a
-    · exact ⟨by omega, b⟩
-    · exact ⟨(F.regs_range (Or.inl a)).1, b⟩
-  have reg1 : ∀ r ∈ lazyRegs nex1.laz, s.g.re < r ∧ r < sQ.g.re := fun r hr => by
-    obtain ⟨a, b⟩ := P1.regs r hr
-    rcases a with a | a
-    · have : gF.re ≤ r := a
-      exact ⟨by omega, by omega⟩
-    · exact ⟨(F.regs_range (Or.inr a)).1, by omega⟩
+  obtain ⟨ent0, ent1, reg0, reg1⟩ := F.ents_after P1 P0
   have ha0 := P0.th_args
   have ha1 := P1.th_args
   have ht0 : nex0.th.there < sQ.g.bo := by
