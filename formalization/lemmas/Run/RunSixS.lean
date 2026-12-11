@@ -258,6 +258,56 @@ theorem StructP.last {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
 
 /-! ## 4. The rest of the case after its two branches -/
 
+set_option maxHeartbeats 800000 in
+/-- **The blocks `yes` and `nuh` with their tags, in front of a segment whose heads are the `then`s of the two
+branches**: the two hop blocks are the heads after.  The requests stay as they are (`hRt`: none that names a
+register to account for is at a target). -/
+theorem StructP.mid {sa s2 : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region rb : List Nat}
+    {R : Nat → Nat → Prop} {O : Nat → Prop} {t0 t1 : Jmp} (hok2 : StOK s2) (hst2 : StatOK s2.g)
+    (S2 : StructP sa.g s2.g Ent Reg Sur tgt region (fun h => h = t0.there ∨ h = t1.there) R O)
+    (ha0 : t0.args = []) (ha1 : t1.args = []) (ht0 : t0.there < s2.g.bo) (ht1 : t1.there < s2.g.bo)
+    (htgt : ∀ t, tgt t → t < sa.g.bo) (hid : ∀ i ∈ rb, i < s2.g.id) (hrb : region <:+ rb)
+    (hRt : ∀ x d, O d → R x d → ¬ tgt x) :
+    StructP sa.g (sixMid s2 t0 t1 rb).g Ent Reg Sur tgt region (fun h => h = s2.g.bo ∨ h = s2.g.bo + 1) R O ∧
+      StatOK (sixMid s2 t0 t1 rb).g := by
+  have T5 := sixMid_tags s2 t0 t1 rb
+  have hle := S2.loc.bo_le
+  have hbR : ∀ (th : Jmp), th.args = [] → ∀ r, r ∉ blobRegs (⟨[], [], Termin.hop th⟩ : Blob) :=
+    fun th ha r hr => by rw [blobRegs_hop ha] at hr; cases hr
+  have Hy := StructP.head (Hd := fun h => h = s2.g.bo ∨ h = t1.there) (R := R) hok2 hst2 S2
+    ⟨[], [], Termin.hop t0⟩ htgt
+    (fun t ht => by
+      have : t = t0.there := by simpa [finTargets] using ht
+      exact Or.inl this)
+    (fun h hh => hh.imp id Or.inr) (fun r hr => (hbR t0 ha0 r hr).elim) (fun r hr => (hbR t0 ha0 r hr).elim)
+    (fun _ _ _ h => Or.inl h) (fun _ _ _ _ _ _ h => h) (fun _ _ _ h => Or.inl h)
+    (fun d hd h hr _ ht => (hRt h d hd hr ht).elim)
+  have hoky : StOK (hopS s2 t0) := StOK_hop hok2 ha0 ht0
+  have hsty : StatOK (hopS s2 t0).g := hst2.emit _ (fun r hr => by rw [defs_hop ha0] at hr; cases hr)
+  have Hn := StructP.head (Hd := fun h => h = s2.g.bo ∨ h = s2.g.bo + 1) (R := R) hoky hsty Hy
+    ⟨[], [], Termin.hop t1⟩ htgt
+    (fun t ht => by
+      have : t = t1.there := by simpa [finTargets] using ht
+      exact Or.inr this)
+    (fun h hh => hh.elim (fun h => Or.inr (Or.inl h)) Or.inl) (fun r hr => (hbR t1 ha1 r hr).elim)
+    (fun r hr => (hbR t1 ha1 r hr).elim) (fun _ _ _ h => Or.inl h) (fun _ _ _ _ _ _ h => h)
+    (fun _ _ _ h => Or.inl h) (fun d hd h hr _ ht => (hRt h d hd hr ht).elim)
+  have hstn : StatOK (hopS (hopS s2 t0) t1).g :=
+    hsty.emit _ (fun r hr => by rw [defs_hop ha1] at hr; cases hr)
+  have H5 : StructP sa.g (sixMid s2 t0 t1 rb).g Ent Reg Sur tgt region
+      (fun h => h = s2.g.bo ∨ h = s2.g.bo + 1) R O :=
+    Hn.retag (sixMid s2 t0 t1 rb).g.tags
+      (fun x hx => by rw [T5, if_neg (by omega), if_neg (by omega)]; rfl)
+      (fun x t hx ht => by
+        rw [T5] at ht
+        split at ht
+        · cases ht; exact Or.inr hrb
+        · split at ht
+          · cases ht; exact Or.inr hrb
+          · exact Or.inl ht)
+  exact ⟨H5, (hstn.tag s2.g.bo rb (by show s2.g.bo < s2.g.bo + 1 + 1; omega) hid).tag (s2.g.bo + 1) rb
+    (by show s2.g.bo + 1 < s2.g.bo + 1 + 1; omega) hid⟩
+
 set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after its two branches, statically**: the blocks `yes` and `nuh` with their tags, the
 test `p` toward `[%pick yes nuh]`, the last step.  `S2` is the shape of the code up to the state after the
@@ -295,31 +345,8 @@ theorem six_tail_stat (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL
   obtain ⟨PC, -⟩ := hpm hsf6 hok5 hG5
   have CP : CopyPre s6 nexCond (mk Sure.bunt [e2] []) := tail_copyPre B rfl hok5 BF PC
   have T5 := sixMid_tags s2 nex0.th nex1.th rb
-  -- the blocks `yes` and `nuh`
-  have Hy := StructP.hop (Hd := fun h => h = s2.g.bo ∨ h = nex1.th.there) B.ok hst2 S2 nex0.th B.a0 htgt
-    (Or.inl rfl) (fun h hh => hh.imp id Or.inr)
-  have hoky : StOK (hopS s2 nex0.th) := StOK_hop B.ok B.a0 ht0
-  have hsty : StatOK (hopS s2 nex0.th).g := hst2.emit _ (fun r hr => by rw [defs_hop B.a0] at hr; cases hr)
-  have Hn := StructP.hop (Hd := fun h => h = s2.g.bo ∨ h = s2.g.bo + 1) hoky hsty Hy nex1.th B.a1 htgt
-    (Or.inr rfl) (fun h hh => hh.elim (fun h => Or.inr (Or.inl h)) Or.inl)
-  have hokn : StOK (hopS (hopS s2 nex0.th) nex1.th) := StOK_hop hoky B.a1 (Nat.lt_succ_of_lt ht1)
-  have hstn : StatOK (hopS (hopS s2 nex0.th) nex1.th).g :=
-    hsty.emit _ (fun r hr => by rw [defs_hop B.a1] at hr; cases hr)
-  -- their tags
-  have H5 : StructP s0.g (sixMid s2 nex0.th nex1.th rb).g Ent Reg Sur tgt region
-      (fun h => h = s2.g.bo ∨ h = s2.g.bo + 1) (fun _ _ => False) O :=
-    Hn.retag (sixMid s2 nex0.th nex1.th rb).g.tags
-      (fun x hx => by rw [T5, if_neg (by omega), if_neg (by omega)]; rfl)
-      (fun x t hx ht => by
-        rw [T5] at ht
-        split at ht
-        · cases ht; exact Or.inr hrb
-        · split at ht
-          · cases ht; exact Or.inr hrb
-          · exact Or.inl ht)
-  have hst5 : StatOK (sixMid s2 nex0.th nex1.th rb).g :=
-    (hstn.tag s2.g.bo rb (by show s2.g.bo < s2.g.bo + 1 + 1; omega) hid).tag (s2.g.bo + 1) rb
-      (by show s2.g.bo + 1 < s2.g.bo + 1 + 1; omega) hid
+  -- the blocks `yes` and `nuh` with their tags
+  obtain ⟨H5, hst5⟩ := StructP.mid (rb := rb) B.ok hst2 S2 B.a0 B.a1 ht0 ht1 htgt hid hrb (fun _ _ _ h => h.elim)
   -- the test
   obtain ⟨SP, hst6⟩ := Sp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region _ s6 nexCond hc hsf6 hok5 hG5
     ⟨hst5, fun i hi => hid i (hrb.subset hi), fun d hd => by
