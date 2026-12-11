@@ -236,7 +236,7 @@ theorem kernLoop_stat : ∀ (ned : Need), KernStat ned (fun r ops => kernLoop r 
 /-- **What a walk of `+kern` with the register `r` over the requests `L` leaves**, from `g` to `g'`: the ops
 `K x` in front of each block `x`, none where `L` has no request.
 
-* `cond_old`, `pnew`: the old proxies stay; a new proxy is a new register that reads `r`.
+* `cond_old`, `pnew`: the old proxies stay; a new proxy is a new register that reads `r`, with the tag of a block.
 * `names`: an op at `x` names `r`, a register of a request of `L` at `x`, or a new register, which if it is a
   proxy has the tag of `x`.
 * `dst`: an op at `x` defines a new register that is no proxy, or a register of a request of `L` at `x`.
@@ -245,7 +245,7 @@ structure WS (r : Nat) (g g' : Gen TM) (L : List Req) (K : Nat → List Pole) : 
   prep : Prep K g { g' with cond := g.cond }
   cond_old : ∀ k, k < g.re → HoonMap.get g'.cond k = HoonMap.get g.cond k
   pnew : ∀ k e, HoonMap.get g'.cond k = some e →
-    HoonMap.get g.cond k = some e ∨ (g.re ≤ k ∧ k < g'.re ∧ e.1 = r)
+    HoonMap.get g.cond k = some e ∨ (g.re ≤ k ∧ k < g'.re ∧ e.1 = r ∧ ∃ x, HoonMap.get g.tags x = some e.2)
   nil : ∀ x, (∀ q ∈ L, q.o ≠ x) → K x = []
   names : ∀ x, ∀ p ∈ K x, ∀ k ∈ Opt.poleRegs p, k = r ∨ (∃ q ∈ L, q.o = x ∧ k ∈ flattenNeed q.sur.ned) ∨
     (g.re ≤ k ∧ k < g'.re ∧ ∀ e, HoonMap.get g'.cond k = some e → HoonMap.get g.tags x = some e.2)
@@ -292,11 +292,11 @@ theorem WS.append {r : Nat} {g g1 g2 : Gen TM} {L1 L2 : List Req} {K1 K2 : Nat �
   · intro k hk
     rw [h2.cond_old k (by omega), h1.cond_old k hk]
   · intro k e hk
-    rcases h2.pnew k e hk with h | ⟨a, b, c⟩
+    rcases h2.pnew k e hk with h | ⟨a, b, c, x, hx⟩
     · rcases h1.pnew k e h with h' | ⟨a, b, c⟩
       · exact Or.inl h'
       · exact Or.inr ⟨a, by omega, c⟩
-    · exact Or.inr ⟨by omega, b, c⟩
+    · exact Or.inr ⟨by omega, b, c, x, by rw [← h1.tags]; exact hx⟩
   · intro x hx
     rw [h1.nil x (fun q hq => hx q (List.mem_append_left _ hq)),
       h2.nil x (fun q hq => hx q (List.mem_append_right _ hq))]
@@ -510,9 +510,9 @@ theorem kern_gate_stat (r o : Nat) (v : Noun) : GateS r v (kernGate r o) := by
     · intro k hk
       rw [hc4, hco k (by omega)]
     · intro k e hk
-      rcases hkey k e hk with h' | ⟨a, b, c, _⟩
+      rcases hkey k e hk with h' | ⟨a, b, c, t⟩
       · exact Or.inl h'
-      · exact Or.inr ⟨by omega, by omega, c⟩
+      · exact Or.inr ⟨by omega, by omega, c, oL, t⟩
     · intro x hx
       have hxo : x ≠ oL := fun e => hx ⟨oL, sur, v⟩ (by simp) e.symm
       simp [at1, hxo]
@@ -554,6 +554,34 @@ theorem kern_gate_stat (r o : Nat) (v : Noun) : GateS r v (kernGate r o) := by
       exact hcovK d ((hned d).2 (Or.inl hdq))
 
 /-- **`+kern`, read off**: the register is `re-gen`, and the walk leaves `WS` for the requests of the need. -/
+theorem blockDefs_prep (b : Blob) (K : List Pole) (d : Nat) :
+    d ∈ Opt.blockDefs (⟨b.par, K ++ b.body, b.fin⟩ : Blob) ↔ d ∈ Opt.blockDefs b ∨ d ∈ K.filterMap Opt.aliasDst := by
+  simp only [Opt.blockDefs, List.filterMap_append, List.mem_append]
+  constructor
+  · rintro (h | h | h)
+    · exact Or.inl (Or.inl h)
+    · exact Or.inr h
+    · exact Or.inl (Or.inr h)
+  · rintro ((h | h) | h)
+    · exact Or.inl h
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl h)
+
+theorem blobRegs_prep (b : Blob) (K : List Pole) (k : Nat) :
+    k ∈ blobRegs (⟨b.par, K ++ b.body, b.fin⟩ : Blob) ↔ k ∈ blobRegs b ∨ ∃ p ∈ K, k ∈ Opt.poleRegs p := by
+  simp only [blobRegs, List.flatMap_append, List.mem_append, List.mem_flatMap]
+  constructor
+  · rintro (h | (h | h) | h)
+    · exact Or.inl (Or.inl h)
+    · exact Or.inr h
+    · exact Or.inl (Or.inr (Or.inl h))
+    · exact Or.inl (Or.inr (Or.inr h))
+  · rintro ((h | h | h) | h)
+    · exact Or.inl h
+    · exact Or.inr (Or.inl (Or.inr h))
+    · exact Or.inr (Or.inr h)
+    · exact Or.inr (Or.inl (Or.inl h))
+
 theorem kern_stat {g g' : Gen TM} {o r : Nat} {lz : Lazy LS} (hk : kern o lz g = some (r, g'))
     (hd : g.drop = false) (hck : ∀ k e, HoonMap.get g.cond k = some e → k < g.re) :
     r = g.re ∧ ∃ K, WS g.re { g with re := g.re + 1 } g' (about (A 0) o lz) K := by
@@ -569,5 +597,243 @@ theorem kern_stat {g g' : Gen TM} {o r : Nat} {lz : Lazy LS} (hk : kern o lz g =
   cases hp'
   exact ⟨rfl, walk_ws (kern_gate_stat g.re o (A 0)) o lz _ _ hw hd
     (fun k e h => show k < g.re + 1 from Nat.lt_succ_of_lt (hck k e h))⟩
+
+/-! ## 4. `+kern` after a segment -/
+
+/-- **Ops in front of blocks**: a register requested at a block may now be defined by the ops put in front of
+it. -/
+theorem DefTo.prep {bl bl' : TM Blob} {K : Nat → List Pole} {R R' : Nat → Nat → Prop} {Stop : Nat → Prop}
+    {d x : Nat}
+    (hP : ∀ o, HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hR : ∀ y, R y d → R' y d ∨ d ∈ (K y).filterMap Opt.aliasDst) (h : DefTo bl R Stop d x) :
+    DefTo bl' R' Stop d x := by
+  induction h with
+  | @here x b hb hd =>
+    refine DefTo.here (b := ⟨b.par, K x ++ b.body, b.fin⟩) (by rw [hP, hb]; rfl) ?_
+    rcases hd with hd | hd
+    · exact Or.inl ((blockDefs_prep b (K x) d).2 (Or.inl hd))
+    · rcases hR x hd with h | h
+      · exact Or.inr h
+      · exact Or.inl ((blockDefs_prep b (K x) d).2 (Or.inr h))
+  | @step x b hb hs _ ih =>
+    exact DefTo.step (b := ⟨b.par, K x ++ b.body, b.fin⟩) (by rw [hP, hb]; rfl) hs ih
+
+/-- **`+kern` after a segment whose head `o` has the need `lz` pending.**  The segment is the same set of blocks.
+The requests of `lz` are gone: the ops of `+kern` define their registers in the blocks where they were requested.
+The one request left of it is the new register `r` at the head, and `r` is accounted for (a proxy that `+kern`
+makes for an entry block outside the region reads it).
+
+`Rr` are other requests, `hent`: the entries of `lz` are in new blocks or in blocks the step may change;
+`hregs`, `hncond`: the registers of `lz` are below `re-gen`, allowed for the step, and no proxies. -/
+theorem StructP.kern {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat}
+    {Rr : Nat → Nat → Prop} {O : Nat → Prop} {o r : Nat} {lz : Lazy LS} (hoka : StOK sa) (hokb : StOK sb)
+    (S : StructP sa.g sb.g Ent Reg Sur tgt region (· = o)
+      (fun x d => (∃ q ∈ about (A 0) o lz, q.o = x ∧ d ∈ flattenNeed q.sur.ned) ∨ Rr x d) O)
+    (hk : kern o lz sb.g = some (r, gc)) (ho : sa.g.bo ≤ o) (htgt : ∀ t, tgt t → t < sa.g.bo)
+    (hent : ∀ q ∈ entries (A 0) lz, sa.g.bo ≤ q.o ∨ Ent q.o)
+    (hregs : ∀ x ∈ lazyRegs lz, x < sb.g.re ∧ (sa.g.re ≤ x ∨ Reg x))
+    (hncond : ∀ x ∈ lazyRegs lz, HoonMap.get sb.g.cond x = none)
+    (hO : ∀ d, O d → d < sb.g.re) (hRr : ∀ x d, Rr x d → d < sb.g.re) :
+    r = sb.g.re ∧ StructP sa.g gc Ent Reg Sur tgt region (· = o) (fun x d => (x = o ∧ d = r) ∨ Rr x d)
+      (fun d => O d ∨ d = r) := by
+  obtain ⟨rfl, K, w⟩ := kern_stat hk hokb.nodrop (fun k e h => (hokb.cond k e h).1)
+  refine ⟨rfl, ?_⟩
+  obtain ⟨M, G⟩ := S.spine
+  have hbl : ∀ x, HoonMap.get gc.blocks x =
+      (HoonMap.get sb.g.blocks x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := w.blocks
+  have hinv : ∀ x b', HoonMap.get gc.blocks x = some b' →
+      ∃ b, HoonMap.get sb.g.blocks x = some b ∧ b' = ⟨b.par, K x ++ b.body, b.fin⟩ := by
+    intro x b' hb
+    rw [hbl] at hb
+    cases e : HoonMap.get sb.g.blocks x with
+    | none => rw [e] at hb; cases hb
+    | some b => rw [e] at hb; exact ⟨b, rfl, (Option.some.inj hb).symm⟩
+  have htags : gc.tags = sb.g.tags := w.tags
+  have hbo : gc.bo = sb.g.bo := w.bo
+  have hid : gc.id = sb.g.id := w.id
+  have hre : sb.g.re + 1 ≤ gc.re := w.re_le
+  have hcold : ∀ k, k < sb.g.re + 1 → HoonMap.get gc.cond k = HoonMap.get sb.g.cond k := w.cond_old
+  have hLo : ∀ q ∈ about (A 0) o lz, sa.g.bo ≤ q.o ∨ Ent q.o := by
+    intro q hq
+    rw [about_eq] at hq
+    rcases List.mem_cons.1 hq with rfl | hq
+    · exact Or.inl ho
+    · exact hent q hq
+  have hLreg : ∀ q ∈ about (A 0) o lz, ∀ d ∈ flattenNeed q.sur.ned, d ∈ lazyRegs lz := fun q hq => about_regs hq
+  have hMo : M o := (G.hd o rfl).resolve_right (fun ht => by have := htgt o ht; omega)
+  have hrn : HoonMap.get sb.g.cond sb.g.re = none := cond_none_of_ge hokb (Nat.le_refl _)
+  -- the step of `+kern` is local
+  have hloc : Loc sb.g gc (fun x => ∃ q ∈ about (A 0) o lz, q.o = x) (fun _ => False)
+      (fun t => ∃ x b, (∃ q ∈ about (A 0) o lz, q.o = x) ∧ HoonMap.get sb.g.blocks x = some b ∧
+        t ∈ finTargets b.fin)
+      (fun k => (∃ x b, (∃ q ∈ about (A 0) o lz, q.o = x) ∧ HoonMap.get sb.g.blocks x = some b ∧
+        k ∈ blobRegs b) ∨ k ∈ lazyRegs lz) :=
+    { bo_le := Nat.le_of_eq hbo.symm
+      re_le := by omega
+      id_le := Nat.le_of_eq hid.symm
+      tags := fun x _ => by rw [htags]
+      raw := fun x _ hE => by
+        have hn : K x = [] := w.nil x (fun q hq e => hE ⟨q, hq, e⟩)
+        rw [hbl, hn]
+        cases HoonMap.get sb.g.blocks x <;> rfl
+      edge := fun x b' hb hx t ht => by
+        obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+        have := (hokb.lab x b hb0).1
+        rcases hx with hx | hx
+        · omega
+        · exact Or.inr ⟨x, b, hx, hb0, ht⟩
+      names := fun x b' hb hx k hk => by
+        obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+        have := (hokb.lab x b hb0).1
+        have hx' : ∃ q ∈ about (A 0) o lz, q.o = x := by
+          rcases hx with hx | hx
+          · omega
+          · exact hx
+        rcases (blobRegs_prep b (K x) k).1 hk with hk | ⟨p, hp, hk⟩
+        · exact Or.inr (Or.inl ⟨x, b, hx', hb0, hk⟩)
+        · rcases w.names x p hp k hk with h | ⟨q, hq, _, hkq⟩ | ⟨h1, _, _⟩
+          · exact Or.inl (Nat.le_of_eq h.symm)
+          · exact Or.inr (Or.inr (hLreg q hq k hkq))
+          · exact Or.inl (Nat.le_of_succ_le h1)
+      cond := fun k hk _ => hcold k (by omega) }
+  refine ⟨?_, ?_, M, ?_⟩
+  · refine S.loc.trans hloc (fun x ⟨q, hq, e⟩ => e ▸ hLo q hq) (fun k h => h.elim) ?_ ?_
+    · rintro t ⟨x, b, ⟨q, hq, e⟩, hb, ht⟩
+      exact S.loc.edge x b hb (e ▸ hLo q hq) t ht
+    · rintro k (⟨x, b, ⟨q, hq, e⟩, hb, hk⟩ | hk)
+      · exact S.loc.names x b hb (e ▸ hLo q hq) k hk
+      · exact (hregs k hk).2.imp_right Or.inl
+  · intro k e hk hn
+    rcases w.pnew k e hk with h | ⟨_, _, he, _⟩
+    · exact S.cdef k e h hn
+    · exact Or.inl (by rw [he]; exact S.loc.re_le)
+  · exact
+      { new := fun x hx => by rw [hbo]; exact G.new x hx
+        ex := fun x hx => by
+          have := G.ex x hx
+          rw [hbl]
+          cases e : HoonMap.get sb.g.blocks x with
+          | none => rw [e] at this; cases this
+          | some b => rfl
+        hd := G.hd
+        into := fun x b' hx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.into x b hx hb0 t ht
+        closed := fun x b' hx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.closed x b hx hb0 t ht
+        side := fun x b' hx hxx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.side x b hx hxx hb0 t ht
+        prox := fun x b' hx hb k hk e he => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          rcases (blobRegs_prep b (K x) k).1 hk with hk | ⟨p, hp, hk⟩
+          · have hkb : k < sb.g.re := blobRegs_lt hokb hb0 k hk
+            rw [hcold k (by omega)] at he
+            exact G.prox x b hx hb0 k hk e he
+          · rcases w.names x p hp k hk with h | ⟨q, hq, _, hkq⟩ | ⟨h1, _, h3⟩
+            · rw [hcold k (by omega), h, hrn] at he; cases he
+            · have hkr := hLreg q hq k hkq
+              rw [hcold k (by have := (hregs k hkr).1; omega), hncond k hkr] at he; cases he
+            · have h1' : sb.g.re + 1 ≤ k := h1
+              refine ⟨cond_none_of_ge hoka (by have := S.loc.re_le; omega), G.tags x e.2 hx (h3 e he)⟩
+        tags := fun x t hx ht => by rw [htags] at ht; exact G.tags x t hx ht
+        dfm := fun d hd h hh => by
+          rcases hd with hd | hd
+          · refine DefTo.prep hbl (fun y hr => ?_) (G.dfm d hd h hh)
+            rcases hr with ⟨q, hq, e, hdq⟩ | hr
+            · exact Or.inr (e ▸ w.cov q hq d hdq)
+            · exact Or.inl (Or.inr hr)
+          · have hho : h = o := hh
+            have := G.ex o hMo
+            cases e : HoonMap.get sb.g.blocks o with
+            | none => rw [e] at this; cases this
+            | some b =>
+              rw [hho]
+              exact DefTo.here (b := ⟨b.par, K o ++ b.body, b.fin⟩) (by rw [hbl, e]; rfl) (Or.inr (Or.inl ⟨rfl, hd⟩))
+        n2 := fun d hd x b' hb hdb => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          rcases (blockDefs_prep b (K x) d).1 hdb with hdb | hdb
+          · rcases hd with hd | hd
+            · exact G.n2 d hd x b hb0 hdb
+            · have := hokb.defs x b hb0 d (List.mem_append_right _ hdb)
+              omega
+          · rcases w.dst x d hdb with ⟨h1, _, _⟩ | ⟨q, hq, e, hdq⟩
+            · have h1' : sb.g.re + 1 ≤ d := h1
+              rcases hd with hd | hd
+              · have := hO d hd; omega
+              · omega
+            · rcases hd with hd | hd
+              · rcases G.oreq d hd x (Or.inl ⟨q, hq, e, hdq⟩) with h | h
+                · exact h
+                · have hxo : x = o := h
+                  rw [hxo]; exact hMo
+              · have := (hregs d (hLreg q hq d hdq)).1
+                omega
+        oreq := fun d hd x hr => by
+          rcases hr with ⟨hxo, _⟩ | hr
+          · exact Or.inr hxo
+          · rcases hd with hd | hd
+            · exact G.oreq d hd x (Or.inr hr)
+            · have := hRr x d hr; omega }
+
+/-- **The static part of a well formed state is kept by `+kern`**, when no register of the need is a proxy. -/
+theorem StatOK.kern {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (hokb : StOK sb)
+    (hst : StatOK sb.g) (hk : kern o lz sb.g = some (r, gc))
+    (hncond : ∀ x ∈ lazyRegs lz, HoonMap.get sb.g.cond x = none) (hregs : ∀ x ∈ lazyRegs lz, x < sb.g.re) :
+    StatOK gc := by
+  obtain ⟨rfl, K, w⟩ := kern_stat hk hokb.nodrop (fun k e h => (hokb.cond k e h).1)
+  have hbl : ∀ x, HoonMap.get gc.blocks x =
+      (HoonMap.get sb.g.blocks x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := w.blocks
+  have htags : gc.tags = sb.g.tags := w.tags
+  have hbo : gc.bo = sb.g.bo := w.bo
+  have hid : gc.id = sb.g.id := w.id
+  have hcold : ∀ k, k < sb.g.re + 1 → HoonMap.get gc.cond k = HoonMap.get sb.g.cond k := w.cond_old
+  have hrn : HoonMap.get sb.g.cond sb.g.re = none := cond_none_of_ge hokb (Nat.le_refl _)
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro x b' hb k hk
+    rw [hbl] at hb
+    cases e : HoonMap.get sb.g.blocks x with
+    | none => rw [e] at hb; cases hb
+    | some b =>
+      rw [e] at hb
+      have hb' : b' = ⟨b.par, K x ++ b.body, b.fin⟩ := (Option.some.inj hb).symm
+      subst hb'
+      rcases List.mem_append.1 hk with hk | hk
+      · rcases (blockDefs_prep b (K x) k).1 hk with hk | hk
+        · have := hokb.defs x b e k (by
+            rcases List.mem_append.1 hk with h | h
+            · exact List.mem_append_left _ h
+            · exact List.mem_append_right _ (List.mem_append_right _ h))
+          rw [hcold k (by omega)]
+          exact hst.prox x b e k (List.mem_append_left _ hk)
+        · rcases w.dst x k hk with ⟨_, _, h3⟩ | ⟨q, hq, _, hkq⟩
+          · exact h3
+          · have hkr := about_regs hq k hkq
+            rw [hcold k (by have := hregs k hkr; omega)]
+            exact hncond k hkr
+      · have hk' : k ∈ (Opt.getJmps b.fin).flatMap Opt.jmpRegs := hk
+        have : k < sb.g.re := by
+          obtain ⟨j, hj, hkj⟩ := List.mem_flatMap.1 hk'
+          exact hokb.uses x b e k (List.mem_append_right _ (jmpRegs_finRegs hj k hkj))
+        rw [hcold k (by omega)]
+        exact hst.prox x b e k (List.mem_append_right _ hk')
+  · intro k e hk
+    rcases w.pnew k e hk with h | ⟨_, _, he, _⟩
+    · have := (hokb.cond k e h).2
+      rw [hcold e.1 (by omega)]
+      exact hst.prox2 k e h
+    · rw [he, hcold _ (Nat.lt_succ_self _)]; exact hrn
+  · intro x t ht
+    rw [htags] at ht
+    rw [hbo]; exact hst.taglab x t ht
+  · intro x t ht i hi
+    rw [htags] at ht
+    rw [hid]; exact hst.tagb x t ht i hi
+  · intro k e hk i hi
+    rw [hid]
+    rcases w.pnew k e hk with h | ⟨_, _, _, x, hx⟩
+    · exact hst.tagc k e h i hi
+    · exact hst.tagb x e.2 hx i hi
 
 end Formalization.SkaModel.RunSpec
