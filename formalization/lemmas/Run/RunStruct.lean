@@ -447,7 +447,7 @@ def ReqAt (nex : NextL LS) (x d : Nat) : Prop :=
   back that names it is at a block of the spine or at `then.nex`. -/
 structure Spine (ga gb : Gen TM) (Ent tgt : Nat → Prop) (region : List Nat) (nex : NextL LS) (M : Nat → Prop) :
     Prop where
-  new : ∀ x, M x → ga.bo ≤ x
+  new : ∀ x, M x → ga.bo ≤ x ∧ x < gb.bo
   th : M nex.th.there ∨ tgt nex.th.there
   into : ∀ x b, M x → HoonMap.get gb.blocks x = some b → ∀ t ∈ finTargets b.fin, M t ∨ tgt t
   closed : ∀ x b, ¬ M x → HoonMap.get gb.blocks x = some b → ∀ t ∈ finTargets b.fin, ¬ M t
