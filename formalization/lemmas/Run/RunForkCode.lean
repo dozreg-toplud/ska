@@ -195,7 +195,7 @@ theorem unpM_spun {rc B : Nat} {gm gF : Gen TM} {L : List LinkD} (hS : Spun rc B
 
 /-- What `+fork` on the register `re-gen` of `s` leaves, for the goal `[%next laz th]`: `gF` is the state after,
 `l0` and `l1` the two needs.  `gm` is the state after `+fork-sure` (the two copies `n0` at `bo-gen` and `n1` at
-`bo-gen + 1`, the join at `bo-gen + 2`), and from it the spin leaves the links `L`. -/
+`bo-gen + 1`, the join at `bo-gen + 2`), and from it the spin leaves the links `L`.  `id-gen` stays. -/
 structure ForkedL (s : GenSf TM) (gF : Gen TM) (laz : Lazy LS) (th : Jmp) (l0 l1 : Lazy LS) (n0 n1 : Need)
     (gm : Gen TM) (L : List LinkD) : Prop where
   sure0 : l0.sure = ⟨n0, laz.sure.lok⟩
@@ -205,6 +205,7 @@ structure ForkedL (s : GenSf TM) (gF : Gen TM) (laz : Lazy LS) (th : Jmp) (l0 l1
   above : ∀ x, x ∈ flattenNeed n0 ∨ x ∈ flattenNeed n1 → s.g.re + 1 ≤ x
   spun : Spun s.g.re s.g.bo gm gF L
   ents : ∀ v, Ents v (entries v laz) (entries v l0) (entries v l1) L
+  id_eq : gF.id = s.g.id
 
 /-- **`+fork` from a well-formed state and goal**, on the register `re-gen` (the model takes it by `+re` just
 before). -/
@@ -231,7 +232,8 @@ theorem forkL_forked {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {g0 g1 : NextL LS
     (by show s.g.bo + 1 < s.g.bo + 1 + 1; omega) (fun q hq => unpM_lt hok (hG.ent q hq))
   have hfr : ∀ x, x ∈ flattenNeed n0 ∨ x ∈ flattenNeed n1 → s.g.re + 1 ≤ x ∧ x < gm.re := hF.fresh
   have hre : s.g.re + 1 ≤ gm.re := hF.re_le
-  refine ⟨l0, l1, n0, n1, gm, L, rfl, rfl, hs0, hs1, ?_, hre, fun x hx => (hfr x hx).1, hS, hE⟩
+  refine ⟨l0, l1, n0, n1, gm, L, rfl, rfl, hs0, hs1, ?_, hre, fun x hx => (hfr x hx).1, hS, hE,
+    by rw [hS.id_eq, hF.eq]⟩
   refine forked_of (sF := ⟨gm, s.soft⟩) hok hG (by show gm.drop = false; rw [hF.eq]; exact hok.nodrop)
     (by show gm.bo = s.g.bo + 3; rw [hF.eq]) (by show gm.cond = s.g.cond; rw [hF.eq])
     (by show gm.tags = s.g.tags; rw [hF.eq]) (by show gm.blocks = _; rw [hF.eq]; rfl)
