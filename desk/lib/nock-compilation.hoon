@@ -5587,10 +5587,10 @@
       [%at u.a]
     ::
         ^
-      (soft-pair $(ned -.ned) $(ned +.ned))
+      (soft-pair $(ned -.ned) $(ned +.ned) axs)
     ::
         %both
-      =/  b  (soft-pair $(ned h.ned) $(ned t.ned))
+      =/  b  (soft-pair $(ned h.ned) $(ned t.ned) axs)
       ::  a register that is none of the callee's holds a noun to cons
       ::  (+must): its place is that of its parts
       ::
@@ -5604,6 +5604,7 @@
   ++  soft-pair
     |=  $:  h=$@(?(%any %no) [%at q=@])
             t=$@(?(%any %no) [%at q=@])
+            axs=(map @uvre @)
         ==
     ^-  $@(?(%any %no) [%at q=@])
     ?:  |(?=(%no h) ?=(%no t))  %no
@@ -5617,12 +5618,31 @@
       ?@  t  ~
       ?.  &((gth q.t 1) =(1 (end 0 q.t)))  [~ 0]
       `(rsh 0 q.t)
+    ::  a half with no need says nothing of the callee's subject there:
+    ::  the noun is at the parent's place only if the callee has no
+    ::  register of its own in that half (+soft-bare)
+    ::
     ?~  qh
       ?~  qt  %any
-      ?:(=(0 u.qt) %no [%at u.qt])
+      ?:  =(0 u.qt)  %no
+      ?.  (soft-bare (mul 2 u.qt) axs)  %no
+      [%at u.qt]
     ?:  =(0 u.qh)  %no
-    ?~  qt  [%at u.qh]
+    ?~  qt
+      ?.  (soft-bare +((mul 2 u.qh)) axs)  %no
+      [%at u.qh]
     ?.(=(u.qh u.qt) %no [%at u.qh])
+  ::  +soft-bare: the callee's need has no register at or below .axe
+  ::
+  ++  soft-bare
+    |=  [axe=@ axs=(map @uvre @)]
+    ^-  ?
+    =/  n=@  (met 0 axe)
+    %-  ~(all by axs)
+    |=  a=@
+    ?|  (lth (met 0 a) n)
+        !=(axe (rsh [0 (sub (met 0 a) n)] a))
+    ==
   ::  +soft-cut: the noun in .src, to be taken apart to meet .ned: the
   ::  fetches that crash on a noun that is not a cell (.ops): this
   ::  function's own, above the callee's subject, and those of what the
