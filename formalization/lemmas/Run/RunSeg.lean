@@ -9,9 +9,11 @@ PRODUCES them: the laws by which the clauses of a step follow from those of its 
 1. `DefTo` along a segment: `DefTo.through` (from the targets of a segment back to every block of it),
    `DefTo.restop` (a way that ends at the targets of a segment, read with other stop blocks), `DefTo.mono`.
 2. `StructP.block`: one new block is a segment.  `StructP.retag`: tags of new blocks.
+   `StructP.head`: a new block in front of a segment.  `StructP.nil`: no step.
 3. `StructP.seq0`: a segment, then a step that changes no old block and whose targets are heads of the segment.
-   This is every later step of the case `%6` but the two branches under `+fork`: the test `p` (whose goal has no
-   entry), the block that branches, the hop blocks.
+   This is every later call of the case `%6` but the two branches under `+fork`.
+4. `StructP.congr`, `StructP.of_eq`: other names, a state with the same content.
+5. `StatOK` kept: `of_eq`, `rebump`, `emit`, `tag`, `idbump`.
 -/
 
 set_option maxRecDepth 8000
@@ -61,6 +63,13 @@ theorem DefTo.mono {bl : TM Blob} {R R' : Nat → Nat → Prop} {Stop : Nat → 
     (hR : ∀ y, R y d → R' y d) (h : DefTo bl R Stop d x) : DefTo bl R' Stop d x :=
   DefTo.congr_on (fun _ => True) (fun _ _ _ _ _ _ _ => trivial) (fun _ _ _ hb => hb) (fun y _ hr => hR y hr) h
     trivial
+
+/-- Fewer stop blocks. -/
+theorem DefTo.stop_mono {bl : TM Blob} {R : Nat → Nat → Prop} {Stop Stop' : Nat → Prop} {d x : Nat}
+    (hS : ∀ y, Stop' y → Stop y) (h : DefTo bl R Stop d x) : DefTo bl R Stop' d x := by
+  induction h with
+  | @here x b hb hd => exact DefTo.here hb hd
+  | @step x b hb hs _ ih => exact DefTo.step hb (fun h' => hs (hS x h')) ih
 
 /-! ## 2. One new block -/
 
@@ -190,19 +199,24 @@ theorem StructP.rebump {ga gb : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region
     S.loc.cond⟩, S.cdef, S.ctag, S.dfr, M,
     ⟨G.new, G.ex, G.hd, G.into, G.closed, G.side, G.prox, G.tags, G.dfm, G.n2, G.oreq⟩⟩
 
-/-- **A new block in front of a segment.**  The block `b` emitted after the step jumps only to the head `h1` of
-the segment and is the new head.  It names new registers and registers of `Reg`, none a proxy.  A request of
-before that names a register to account for stays, or the register is now defined by the block or requested at
-it (`hR1`); a request of after is one of before or is at the new block (`hR`). -/
-theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {h1 : Nat}
+/-- **A new block in front of a segment.**  The block `b` emitted after the step jumps only to heads of the
+segment and is a new head; `Hd` are the heads after, the new block and heads kept (`hHd`).  The block names new
+registers and registers of `Reg`, none a proxy.  A request of before that names a register to account for stays,
+or the register is now defined by the block or requested at it (`hR1`), and it stays when a head is kept
+(`hkeep`); a request of after is one of before or is at the new block (`hR`).  When a register is accounted for,
+a head that is a target is kept (`hdrop`). -/
+theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd1 Hd : Nat → Prop}
     {R1 R : Nat → Nat → Prop} {O : Nat → Prop} (hokb : StOK sb) (hstb : StatOK sb.g)
-    (S1 : StructP sa.g sb.g Ent Reg Sur tgt region (· = h1) R1 O) (b : Blob)
-    (htgt : ∀ t, tgt t → t < sa.g.bo) (hh1 : sa.g.bo ≤ h1) (hfin : ∀ t ∈ finTargets b.fin, t = h1)
+    (S1 : StructP sa.g sb.g Ent Reg Sur tgt region Hd1 R1 O) (b : Blob)
+    (htgt : ∀ t, tgt t → t < sa.g.bo) (hfin : ∀ t ∈ finTargets b.fin, Hd1 t)
+    (hHd : ∀ h, Hd h → h = sb.g.bo ∨ Hd1 h)
     (hnames : ∀ r ∈ blobRegs b, sa.g.re ≤ r ∨ Reg r)
     (hprox : ∀ k ∈ blobRegs b, HoonMap.get sb.g.cond k = none)
     (hR1 : ∀ x d, O d → R1 x d → R x d ∨ d ∈ Opt.blockDefs b ∨ R sb.g.bo d)
-    (hR : ∀ x d, O d → R x d → R1 x d ∨ x = sb.g.bo) :
-    StructP sa.g (emitS sb b).g Ent Reg Sur tgt region (· = sb.g.bo) R O := by
+    (hkeep : ∀ h, Hd h → h ≠ sb.g.bo → ∀ x d, O d → R1 x d → R x d)
+    (hR : ∀ x d, O d → R x d → R1 x d ∨ x = sb.g.bo)
+    (hdrop : ∀ d, O d → ∀ h, Hd1 h → tgt h → Hd h) :
+    StructP sa.g (emitS sb b).g Ent Reg Sur tgt region Hd R O := by
   obtain ⟨M1, G1⟩ := S1.spine
   have hlab : ∀ x b', HoonMap.get sb.g.blocks x = some b' → x < sb.g.bo := fun x b' h => (hokb.lab x b' h).1
   have hget : ∀ x, HoonMap.get (emitS sb b).g.blocks x =
@@ -214,13 +228,29 @@ theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region
       HoonMap.get sb.g.blocks x = some b' := fun x b' hx h => by rw [hget, if_neg hx] at h; exact h
   have hself : ∀ b', HoonMap.get (emitS sb b).g.blocks sb.g.bo = some b' → b' = b := fun b' h => by
     rw [hget, if_pos rfl] at h; exact (Option.some.inj h).symm
-  have hM1 : M1 h1 := (G1.hd h1 rfl).resolve_right (fun ht => by have := htgt h1 ht; omega)
   have hM1lt : ∀ x, M1 x → x ≠ sb.g.bo := fun x hx e => by have := (G1.new x hx).2; omega
   have hbo := S1.loc.bo_le
+  have hHlt : ∀ h, Hd1 h → h < sb.g.bo := fun h hh => by
+    rcases G1.hd h hh with h' | h'
+    · exact (G1.new h h').2
+    · have := htgt h h'; omega
+  -- a way from a head of before, in the code after
+  have hway : ∀ d, O d → (∀ x, R1 x d → R x d) → ∀ h, Hd1 h → DefTo (emitS sb b).g.blocks R tgt d h := by
+    intro d hd hr h hh
+    refine DefTo.congr_on (fun y => y < sb.g.bo) ?_ ?_ ?_ (G1.dfm d hd h hh) (hHlt h hh)
+    · intro y b' _ hb _ t' ht'
+      exact (hokb.lab y b' hb).2 t' ht'
+    · intro y b' hy hb
+      rw [hget, if_neg (by omega)]; exact hb
+    · intro y _ hry
+      exact hr y hry
   refine ⟨?_, ?_, ?_, ?_, fun x => M1 x ∨ x = sb.g.bo, ?_⟩
-  · exact S1.loc.trans (Loc.emit hlab b (fun _ => False) (T := (· = h1)) (G := fun r => sa.g.re ≤ r ∨ Reg r)
+  · refine S1.loc.trans (Loc.emit hlab b (fun _ => False) (T := Hd1) (G := fun r => sa.g.re ≤ r ∨ Reg r)
       (fun t ht => Or.inr (hfin t ht)) (fun r hr => Or.inr (hnames r hr))) (fun x h => h.elim) (fun k h => h.elim)
-      (fun t ht => Or.inl (by rw [ht]; exact hh1)) (fun r hr => hr.imp_right Or.inl)
+      (fun t ht => ?_) (fun r hr => hr.imp_right Or.inl)
+    rcases G1.hd t ht with h' | h'
+    · exact Or.inl (G1.new t h').1
+    · exact Or.inr (Or.inl h')
   · intro k e hk hn
     exact S1.cdef k e hk hn
   · intro k e hk hn
@@ -243,14 +273,16 @@ theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region
           rcases hx with hx | hx
           · rw [hget, if_neg (hM1lt x hx)]; exact G1.ex x hx
           · rw [hget, if_pos hx]; rfl
-        hd := fun h hh => Or.inl (Or.inr hh)
+        hd := fun h hh => by
+          rcases hHd h hh with h' | h'
+          · exact Or.inl (Or.inr h')
+          · exact (G1.hd h h').imp_left Or.inl
         into := fun x b' hx hb t ht => by
           rcases hx with hx | hx
           · exact (G1.into x b' hx (hother x b' (hM1lt x hx) hb) t ht).imp_left Or.inl
           · subst hx
             rw [hself b' hb] at ht
-            rw [hfin t ht]
-            exact Or.inl (Or.inl hM1)
+            exact (G1.hd t (hfin t ht)).imp_left Or.inl
         closed := fun x b' hx hb t ht hMt => by
           have hxo : x ≠ sb.g.bo := fun e => hx (Or.inr e)
           have hb0 := hother x b' hxo hb
@@ -275,20 +307,13 @@ theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region
             have := hstb.taglab _ _ ht'
             omega
         dfm := fun d hd h hh => by
-          have hho : h = sb.g.bo := hh
-          rw [hho]
-          by_cases hc : d ∈ Opt.blockDefs b ∨ R sb.g.bo d
-          · exact DefTo.here (b := b) (by rw [hget, if_pos rfl]) hc
-          · refine DefTo.step (b := b) (by rw [hget, if_pos rfl]) (fun ht => by have := htgt _ ht; omega)
-              (fun t ht => ?_)
-            rw [hfin t ht]
-            refine DefTo.congr_on (fun y => y < sb.g.bo) ?_ ?_ ?_ (G1.dfm d hd h1 rfl) (G1.new h1 hM1).2
-            · intro y b' _ hb _ t' ht'
-              exact (hokb.lab y b' hb).2 t' ht'
-            · intro y b' hy hb
-              rw [hget, if_neg (by omega)]; exact hb
-            · intro y _ hr
-              exact (hR1 y d hd hr).resolve_right hc
+          by_cases hho : h = sb.g.bo
+          · rw [hho]
+            by_cases hc : d ∈ Opt.blockDefs b ∨ R sb.g.bo d
+            · exact DefTo.here (b := b) (by rw [hget, if_pos rfl]) hc
+            · exact DefTo.step (b := b) (by rw [hget, if_pos rfl]) (fun ht => by have := htgt _ ht; omega)
+                (fun t ht => hway d hd (fun y hr => (hR1 y d hd hr).resolve_right hc) t (hfin t ht))
+          · exact hway d hd (fun y hr => hkeep h hh hho y d hd hr) h ((hHd h hh).resolve_left hho)
         n2 := fun d hd x b' hb hdb => by
           by_cases hx : x = sb.g.bo
           · exact Or.inr hx
@@ -297,43 +322,83 @@ theorem StructP.head {sa sb : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region
           rcases hR x d hd hr with h | h
           · rcases G1.oreq d hd x h with h' | h'
             · exact Or.inl (Or.inl h')
-            · have hx1 : x = h1 := h'
-              rw [hx1]; exact Or.inl (Or.inl hM1)
-          · exact Or.inr h }
+            · rcases G1.hd x h' with h'' | h''
+              · exact Or.inl (Or.inl h'')
+              · exact Or.inr (hdrop d hd x h' h'')
+          · exact Or.inl (Or.inr h) }
+
+/-- **No step**: no block, the targets as the heads, nothing to account for. -/
+theorem StructP.nil {s : GenSf TM} (hok : StOK s) (Ent Reg Sur tgt : Nat → Prop) (region : List Nat)
+    (R : Nat → Nat → Prop) : StructP s.g s.g Ent Reg Sur tgt region tgt R (fun _ => False) := by
+  have hlab : ∀ x b, HoonMap.get s.g.blocks x = some b → x < s.g.bo := fun x b h => (hok.lab x b h).1
+  refine ⟨⟨Nat.le_refl _, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ _ => rfl, ?_, ?_, fun _ _ _ => rfl⟩,
+    ?_, ?_, fun x b hb d hd _ _ => ⟨b, hb, hd⟩, fun _ => False, ?_⟩
+  · intro x b hb hx t ht
+    rcases hx with hx | hx
+    · have := hlab x b hb; omega
+    · exact Or.inr (Or.inr ⟨x, b, hx, hb, ht⟩)
+  · intro x b hb hx r hr
+    rcases hx with hx | hx
+    · have := hlab x b hb; omega
+    · exact Or.inr (Or.inr ⟨x, b, hx, hb, hr⟩)
+  · intro k e hk hn; rw [hn] at hk; cases hk
+  · intro k e hk hn; rw [hn] at hk; cases hk
+  · exact
+      { new := fun x hx => hx.elim
+        ex := fun x hx => hx.elim
+        hd := fun h hh => Or.inr hh
+        into := fun x b hx => hx.elim
+        closed := fun x b _ _ t _ hMt => hMt
+        side := fun x b _ hxx hb t ht => by
+          rcases hxx with hx | hx
+          · have := hlab x b hb; omega
+          · exact Or.inr ⟨x, b, hx, hb, ht⟩
+        prox := fun x b hx => hx.elim
+        tags := fun x t hx => hx.elim
+        dfm := fun d hd => hd.elim
+        n2 := fun d hd => hd.elim
+        oreq := fun d hd => hd.elim }
 
 /-! ## 3. A segment, then a step that changes no old block -/
 
 /-- **A segment, then a later step that changes no old block and whose targets are heads of the segment**: one
-segment, from the heads of the later step to the targets of the first.
+segment, from the heads of the later step, and the heads of the first that are kept, to the targets of the first.
 
-`S1` is the first step (from `sa` to `sb`), `S2` the later one (from `sb` to `sc`, with no entry block).  The old
-registers that the later step may name are registers to account for of it (`hRegO`: the sure part of its goal's
-need) and new or allowed for the whole (`hReg2`).  The requests `R` of the whole are requests of the later step
-(new registers or registers of its goal) and requests of the first that the later step does not account for
-(`hR`); a request of the first is one of the whole or accounted for by the later step (`hR1`); a request of the
-later step that names a register it accounts for is one of the whole (`hR2`).  A register to
-account for of the whole is one of the later step, or one of the first that is below `re-gen` of `sb` (`hO`). -/
+`S1` is the first step (from `sa` to `sb`), `S2` the later one (from `sb` to `sc`, with no entry block).  `Hd`
+are the heads after: those of the later step (`hHd2`) and heads of the first (`hHd`).  The old registers that the
+later step may name are new or allowed for the whole (`hReg2`); one of them that the whole accounts for, the later
+step accounts for (`hRegO`).  A request `R` of the whole that names a register to account for is a request of the
+later step (a new register or a register of its goal) or a request of the first that the later step does not
+account for (`hR`); a request of the first is one of the whole or accounted for by the later step (`hR1`); a
+request of the later step that names a register it accounts for is one of the whole (`hR2`).  A register to
+account for of the whole is one of the later step, or one of the first that is below `re-gen` of `sb` (`hO`).
+Where a head of the first is kept, a register to account for is one of the first and the requests of the first
+stay (`hkeep`).  When a register is accounted for, a head of the first that is a target is kept (`hdrop`). -/
 theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd1 : Nat → Prop}
     {R1 : Nat → Nat → Prop} {O1 Reg2 Sur2 tgt2 Hd2 : Nat → Prop} {R2 : Nat → Nat → Prop} {O2 : Nat → Prop}
-    {R : Nat → Nat → Prop} {O : Nat → Prop} (hoka : StOK sa) (hokb : StOK sb) (hokc : StOK sc)
+    {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop} (hoka : StOK sa) (hokb : StOK sb) (hokc : StOK sc)
     (S1 : StructP sa.g sb.g Ent Reg Sur tgt region Hd1 R1 O1)
     (S2 : StructP sb.g sc.g (fun _ => False) Reg2 Sur2 tgt2 region Hd2 R2 O2)
-    (htgt : ∀ t, tgt t → t < sa.g.bo) (hHd1 : ∀ h, Hd1 h → sa.g.bo ≤ h) (hT2 : ∀ t, tgt2 t → Hd1 t)
-    (hReg2 : ∀ r, Reg2 r → sa.g.re ≤ r ∨ Reg r) (hRegO : ∀ r, Reg2 r → O2 r)
+    (htgt : ∀ t, tgt t → t < sa.g.bo) (hT2 : ∀ t, tgt2 t → Hd1 t)
+    (hHd2 : ∀ h, Hd2 h → Hd h) (hHd : ∀ h, Hd h → Hd2 h ∨ Hd1 h)
+    (hReg2 : ∀ r, Reg2 r → sa.g.re ≤ r ∨ Reg r) (hRegO : ∀ d, O d → Reg2 d → O2 d)
     (hSur2 : ∀ d, Sur2 d → sa.g.re ≤ d ∨ Sur d) (hO : ∀ d, O d → O2 d ∨ (O1 d ∧ d < sb.g.re))
-    (hR : ∀ x d, R x d → (R2 x d ∧ (sb.g.re ≤ d ∨ Reg2 d)) ∨ (R1 x d ∧ ¬ O2 d))
-    (hR2 : ∀ x d, O2 d → R2 x d → R x d) (hR1 : ∀ x d, R1 x d → R x d ∨ O2 d) :
-    StructP sa.g sc.g Ent Reg Sur tgt region Hd2 R O := by
+    (hR : ∀ x d, O d → R x d → (R2 x d ∧ (sb.g.re ≤ d ∨ Reg2 d)) ∨ (R1 x d ∧ ¬ O2 d))
+    (hR2 : ∀ x d, O2 d → R2 x d → R x d) (hR1 : ∀ x d, R1 x d → R x d ∨ O2 d)
+    (hkeep : ∀ h, Hd h → ¬ Hd2 h → ∀ d, O d → O1 d ∧ ∀ x, R1 x d → R x d)
+    (hdrop : ∀ d, O d → ∀ h, Hd1 h → tgt h → Hd h) :
+    StructP sa.g sc.g Ent Reg Sur tgt region Hd R O := by
   obtain ⟨M1, G1⟩ := S1.spine
   obtain ⟨M2, G2⟩ := S2.spine
   have hraw2 : ∀ x, x < sb.g.bo → HoonMap.get sc.g.blocks x = HoonMap.get sb.g.blocks x :=
     fun x hx => S2.loc.raw x hx (fun h => h)
   have hM1raw : ∀ x, M1 x → HoonMap.get sc.g.blocks x = HoonMap.get sb.g.blocks x :=
     fun x hx => hraw2 x (G1.new x hx).2
-  have hHdM : ∀ h, Hd1 h → M1 h := fun h hh => (G1.hd h hh).resolve_right (fun ht => by
-    have := htgt h ht
-    have := hHd1 h hh
-    omega)
+  have hHlt : ∀ h, Hd1 h → h < sb.g.bo := fun h hh => by
+    have := S1.loc.bo_le
+    rcases G1.hd h hh with h' | h'
+    · exact (G1.new h h').2
+    · have := htgt h h'; omega
   -- a block of the state after is an old block, the same, or a new one
   have hsplit : ∀ x b, HoonMap.get sc.g.blocks x = some b →
       (x < sb.g.bo ∧ HoonMap.get sb.g.blocks x = some b) ∨ sb.g.bo ≤ x := by
@@ -346,6 +411,16 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
     have := htgt x ht
     have := S1.loc.bo_le
     omega
+  -- a way from a head of the first step, in the code after
+  have hway : ∀ d, O1 d → (∀ y, R1 y d → R y d) → ∀ t, Hd1 t → DefTo sc.g.blocks R tgt d t := by
+    intro d h1 hr t ht
+    refine DefTo.congr_on (fun y => y < sb.g.bo) ?_ ?_ ?_ (G1.dfm d h1 t ht) (hHlt t ht)
+    · intro y b _ hb _ t' ht'
+      exact (hokb.lab y b hb).2 t' ht'
+    · intro y b hy hb
+      rw [hraw2 y hy]; exact hb
+    · intro y _ hry
+      exact hr y hry
   refine ⟨?loc, ?cdef, ?ctag, ?dfr, fun x => M1 x ∨ M2 x, ?seg⟩
   case ctag =>
     intro k e hk hn
@@ -369,7 +444,9 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
   case loc =>
     refine S1.loc.trans S2.loc (fun x h => h.elim) (fun k h => h.elim) (fun t ht => ?_) (fun r hr => ?_)
     · rcases ht with ht | ⟨e, b, he, _⟩
-      · exact Or.inl (G1.new t (hHdM t (hT2 t ht))).1
+      · rcases G1.hd t (hT2 t ht) with h' | h'
+        · exact Or.inl (G1.new t h').1
+        · exact Or.inr (Or.inl h')
       · exact he.elim
     · rcases hr with hr | ⟨e, b, he, _⟩
       · exact (hReg2 r hr).imp_right Or.inl
@@ -404,16 +481,18 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
           · rw [hM1raw x hx]; exact G1.ex x hx
           · exact G2.ex x hx
         hd := fun h hh => by
-          rcases G2.hd h hh with h' | h'
-          · exact Or.inl (Or.inr h')
-          · exact Or.inl (Or.inl (hHdM h (hT2 h h')))
+          rcases hHd h hh with h2 | h1
+          · rcases G2.hd h h2 with h' | h'
+            · exact Or.inl (Or.inr h')
+            · exact (G1.hd h (hT2 h h')).imp_left Or.inl
+          · exact (G1.hd h h1).imp_left Or.inl
         into := fun x b hx hb t ht => by
           rcases hx with hx | hx
           · rw [hM1raw x hx] at hb
             exact (G1.into x b hx hb t ht).imp_left Or.inl
           · rcases G2.into x b hx hb t ht with h' | h'
             · exact Or.inl (Or.inr h')
-            · exact Or.inl (Or.inl (hHdM t (hT2 t h')))
+            · exact (G1.hd t (hT2 t h')).imp_left Or.inl
         closed := fun x b hx hb t ht hMt => by
           have hx1 : ¬ M1 x := fun h => hx (Or.inl h)
           have hx2 : ¬ M2 x := fun h => hx (Or.inr h)
@@ -449,20 +528,14 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
             exact G1.tags x t hx ht
           · exact G2.tags x t hx ht
         dfm := fun d hd h hh => by
-          by_cases h2 : O2 d
-          · exact dfm2 d h2 h hh
-          · have h1 : O1 d := (hO d hd).elim (fun h => (h2 h).elim) (·.1)
-            have hat : ∀ t, tgt2 t → DefTo sc.g.blocks R tgt d t := by
-              intro t ht
-              refine DefTo.congr_on (fun y => y < sb.g.bo) ?_ ?_ ?_ (G1.dfm d h1 t (hT2 t ht))
-                (G1.new t (hHdM t (hT2 t ht))).2
-              · intro y b _ hb _ t' ht'
-                exact (hokb.lab y b hb).2 t' ht'
-              · intro y b hy hb
-                rw [hraw2 y hy]; exact hb
-              · intro y _ hr
-                exact (hR1 y d hr).resolve_right h2
-            exact DefTo.through hrank M2 tgt2 G2.ex G2.into hM2tgt hat h (G2.hd h hh)
+          by_cases hh2 : Hd2 h
+          · by_cases h2 : O2 d
+            · exact dfm2 d h2 h hh2
+            · have h1 : O1 d := (hO d hd).elim (fun h => (h2 h).elim) (·.1)
+              exact DefTo.through hrank M2 tgt2 G2.ex G2.into hM2tgt
+                (fun t ht => hway d h1 (fun y hr => (hR1 y d hr).resolve_right h2) t (hT2 t ht)) h (G2.hd h hh2)
+          · obtain ⟨h1, hr⟩ := hkeep h hh hh2 d hd
+            exact hway d h1 hr h ((hHd h hh).resolve_left hh2)
         n2 := fun d hd x b hb hdb => by
           by_cases h2 : O2 d
           · exact Or.inr (G2.n2 d h2 x b hb hdb)
@@ -471,19 +544,135 @@ theorem StructP.seq0 {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
             · exact Or.inl (G1.n2 d h1 x b hb' hdb)
             · rcases S2.loc.names x b hb (Or.inl hge) d (blockDefs_sub hdb) with h' | h' | ⟨e, _, he, _⟩
               · omega
-              · exact (h2 (hRegO d h')).elim
+              · exact (h2 (hRegO d hd h')).elim
               · exact he.elim
         oreq := fun d hd x hr => by
-          rcases hR x d hr with ⟨hr2, hreg⟩ | ⟨hr1, hn2⟩
+          rcases hR x d hd hr with ⟨hr2, hreg⟩ | ⟨hr1, hn2⟩
           · by_cases h2 : O2 d
-            · exact (G2.oreq d h2 x hr2).imp_left Or.inr
+            · rcases G2.oreq d h2 x hr2 with h' | h'
+              · exact Or.inl (Or.inr h')
+              · exact Or.inr (hHd2 x h')
             · obtain ⟨_, hdlt⟩ : O1 d ∧ d < sb.g.re := (hO d hd).elim (fun h => (h2 h).elim) id
               rcases hreg with h' | h'
               · omega
-              · exact (h2 (hRegO d h')).elim
+              · exact (h2 (hRegO d hd h')).elim
           · have h1 : O1 d := (hO d hd).elim (fun h => (hn2 h).elim) (·.1)
             rcases G1.oreq d h1 x hr1 with h' | h'
             · exact Or.inl (Or.inl h')
-            · exact Or.inl (Or.inl (hHdM x h')) }
+            · rcases G1.hd x h' with h'' | h''
+              · exact Or.inl (Or.inl h'')
+              · exact Or.inr (hdrop d hd x h' h'') }
+
+/-! ## 4. The same shape read with other names, and in a state with the same content -/
+
+/-- The sets of the statement up to equivalence; more registers allowed. -/
+theorem StructP.congr {ga gb : Gen TM} {Ent Reg Sur tgt Ent' Reg' Sur' tgt' : Nat → Prop} {region : List Nat}
+    {Hd Hd' : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop}
+    (S : StructP ga gb Ent Reg Sur tgt region Hd R O) (hE : ∀ x, Ent x ↔ Ent' x) (hT : ∀ t, tgt t ↔ tgt' t)
+    (hH : ∀ h, Hd h ↔ Hd' h) (hG : ∀ r, Reg r → Reg' r) (hS : ∀ r, Sur r → Sur' r) :
+    StructP ga gb Ent' Reg' Sur' tgt' region Hd' R O := by
+  obtain ⟨M, G⟩ := S.spine
+  have hOT : ∀ t, OldT ga Ent t → OldT ga Ent' t := fun t ⟨e, b, he, h⟩ => ⟨e, b, (hE e).1 he, h⟩
+  have hOG : ∀ r, OldG ga Ent r → OldG ga Ent' r := fun r ⟨e, b, he, h⟩ => ⟨e, b, (hE e).1 he, h⟩
+  refine ⟨⟨S.loc.bo_le, S.loc.re_le, S.loc.id_le, S.loc.tags, fun x hx hn => S.loc.raw x hx (fun h => hn ((hE x).1 h)),
+      fun x b hb hx t ht => ?_, fun x b hb hx r hr => ?_, S.loc.cond⟩, fun k e hk hn => (S.cdef k e hk hn).imp_right (hS _),
+    fun k e hk hn => (S.ctag k e hk hn).imp_right (fun ⟨x, hx, h⟩ => ⟨x, (hE x).1 hx, h⟩),
+    fun x b hb d hd hlt hr => S.dfr x b hb d hd hlt (fun h => hr (hG d h)), M, ?_⟩
+  · rcases S.loc.edge x b hb (hx.imp_right (hE x).2) t ht with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl ((hT t).1 h))
+    · exact Or.inr (Or.inr (hOT t h))
+  · rcases S.loc.names x b hb (hx.imp_right (hE x).2) r hr with h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl (hG r h))
+    · exact Or.inr (Or.inr (hOG r h))
+  · exact
+      { new := G.new
+        ex := G.ex
+        hd := fun h hh => (G.hd h ((hH h).2 hh)).imp_right (hT h).1
+        into := fun x b hx hb t ht => (G.into x b hx hb t ht).imp_right (hT t).1
+        closed := G.closed
+        side := fun x b hx hxx hb t ht => (G.side x b hx (hxx.imp_right (hE x).2) hb t ht).imp_right (hOT t)
+        prox := G.prox
+        tags := G.tags
+        dfm := fun d hd h hh => (G.dfm d hd h ((hH h).2 hh)).stop_mono (fun y hy => (hT y).2 hy)
+        n2 := G.n2
+        oreq := fun d hd x hr => (G.oreq d hd x hr).imp_right (hH x).1 }
+
+/-- The same shape in a state with the same content. -/
+theorem StructP.of_eq {ga gb gb' : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat} {Hd : Nat → Prop}
+    {R : Nat → Nat → Prop} {O : Nat → Prop} (S : StructP ga gb Ent Reg Sur tgt region Hd R O)
+    (hbo : gb'.bo = gb.bo) (hre : gb'.re = gb.re) (hid : gb'.id = gb.id)
+    (hbl : ∀ x, HoonMap.get gb'.blocks x = HoonMap.get gb.blocks x)
+    (hco : ∀ k, HoonMap.get gb'.cond k = HoonMap.get gb.cond k)
+    (htg : ∀ x, HoonMap.get gb'.tags x = HoonMap.get gb.tags x) :
+    StructP ga gb' Ent Reg Sur tgt region Hd R O := by
+  obtain ⟨M, G⟩ := S.spine
+  refine ⟨⟨by rw [hbo]; exact S.loc.bo_le, by rw [hre]; exact S.loc.re_le, by rw [hid]; exact S.loc.id_le,
+      fun x hx => by rw [htg]; exact S.loc.tags x hx, fun x hx hn => by rw [hbl]; exact S.loc.raw x hx hn,
+      fun x b hb => S.loc.edge x b (by rw [← hbl]; exact hb), fun x b hb => S.loc.names x b (by rw [← hbl]; exact hb),
+      fun k hk hn => by rw [hco]; exact S.loc.cond k hk hn⟩,
+    fun k e hk => S.cdef k e (by rw [← hco]; exact hk), fun k e hk => S.ctag k e (by rw [← hco]; exact hk),
+    fun x b hb => S.dfr x b (by rw [← hbl]; exact hb), M, ?_⟩
+  exact
+    { new := fun x hx => by rw [hbo]; exact G.new x hx
+      ex := fun x hx => by rw [hbl]; exact G.ex x hx
+      hd := G.hd
+      into := fun x b hx hb => G.into x b hx (by rw [← hbl]; exact hb)
+      closed := fun x b hx hb => G.closed x b hx (by rw [← hbl]; exact hb)
+      side := fun x b hx hxx hb => G.side x b hx hxx (by rw [← hbl]; exact hb)
+      prox := fun x b hx hb k hk e he => G.prox x b hx (by rw [← hbl]; exact hb) k hk e (by rw [← hco]; exact he)
+      tags := fun x t hx ht => G.tags x t hx (by rw [← htg]; exact ht)
+      dfm := fun d hd h hh => DefTo.congr_on (fun _ => True) (fun _ _ _ _ _ _ _ => trivial)
+        (fun y b _ hb => by rw [hbl]; exact hb) (fun _ _ hr => hr) (G.dfm d hd h hh) trivial
+      n2 := fun d hd x b hb => G.n2 d hd x b (by rw [← hbl]; exact hb)
+      oreq := G.oreq }
+
+/-! ## 5. The static part of a well formed state, kept -/
+
+theorem StatOK.of_eq {g g' : Gen TM} (h : StatOK g) (hbo : g'.bo = g.bo) (hid : g'.id = g.id)
+    (hbl : ∀ x, HoonMap.get g'.blocks x = HoonMap.get g.blocks x)
+    (hco : ∀ k, HoonMap.get g'.cond k = HoonMap.get g.cond k)
+    (htg : ∀ x, HoonMap.get g'.tags x = HoonMap.get g.tags x) : StatOK g' :=
+  ⟨fun x b hb r hr => by rw [hco]; exact h.prox x b (by rw [← hbl]; exact hb) r hr,
+    fun k e hk => by rw [hco]; exact h.prox2 k e (by rw [← hco]; exact hk),
+    fun o t ht => by rw [hbo]; exact h.taglab o t (by rw [← htg]; exact ht),
+    fun o t ht i hi => by rw [hid]; exact h.tagb o t (by rw [← htg]; exact ht) i hi,
+    fun k e hk i hi => by rw [hid]; exact h.tagc k e (by rw [← hco]; exact hk) i hi⟩
+
+/-- A greater counter of registers. -/
+theorem StatOK.rebump {g : Gen TM} (h : StatOK g) (n : Nat) : StatOK { g with re := n } :=
+  ⟨h.prox, h.prox2, h.taglab, h.tagb, h.tagc⟩
+
+/-- A new block that defines and passes no proxy. -/
+theorem StatOK.emit {s : GenSf TM} (h : StatOK s.g) (b : Blob)
+    (hb : ∀ r ∈ Opt.blockDefs b ++ (Opt.getJmps b.fin).flatMap Opt.jmpRegs, HoonMap.get s.g.cond r = none) :
+    StatOK (emitS s b).g := by
+  refine ⟨fun x b' hb' r hr => ?_, h.prox2, fun o t ht => Nat.lt_succ_of_lt (h.taglab o t ht), h.tagb, h.tagc⟩
+  have hb'' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) x = some b' := hb'
+  rw [HoonMap.get_put] at hb''
+  split at hb''
+  · cases hb''; exact hb r hr
+  · exact h.prox x b' hb'' r hr
+
+/-- A tag for a block below `bo-gen`, of ids below `id-gen`. -/
+theorem StatOK.tag {g : Gen TM} (h : StatOK g) (o : Nat) (t : List Nat) (ho : o < g.bo) (ht : ∀ i ∈ t, i < g.id) :
+    StatOK { g with tags := HoonMap.put g.tags o t } := by
+  refine ⟨h.prox, h.prox2, fun x t' hx => ?_, fun x t' hx i hi => ?_, h.tagc⟩
+  · have hx' : HoonMap.get (HoonMap.put g.tags o t) x = some t' := hx
+    rw [HoonMap.get_put] at hx'
+    split at hx'
+    · rename_i e; rw [e]; exact ho
+    · exact h.taglab x t' hx'
+  · have hx' : HoonMap.get (HoonMap.put g.tags o t) x = some t' := hx
+    rw [HoonMap.get_put] at hx'
+    split at hx'
+    · cases hx'; exact ht i hi
+    · exact h.tagb x t' hx' i hi
+
+/-- A new region id. -/
+theorem StatOK.idbump {g : Gen TM} (h : StatOK g) : StatOK { g with id := g.id + 1 } :=
+  ⟨h.prox, h.prox2, h.taglab, fun o t ht i hi => Nat.lt_succ_of_lt (h.tagb o t ht i hi),
+    fun k e hk i hi => Nat.lt_succ_of_lt (h.tagc k e hk i hi)⟩
 
 end Formalization.SkaModel.RunSpec
