@@ -11,6 +11,10 @@ need on a register `rc`.  This file states what its spin over the fork and bond 
 3. `Spun rc B g g' L`: what the spin leaves, from `g` to `g'`, with the links `L`.  `Spun.trans` (one spin after
    another), `Spun.rebase` (a spin seen from a state before blocks were put at other labels), `Spun.snoc` (one
    more link).
+4. The spin over one bond entry (`spun_bond`).
+5. The spin over one fork entry (`spun_fork`).
+6. `+fork-sure` on the state (`SureF`) and the recursion of the model: `forkLoop_spun`, `forkForks_spun`,
+   `forkBonds_spun`, with the requests of the links as the entries of the need and of its two copies (`Ents`).
 -/
 
 set_option maxRecDepth 8000
