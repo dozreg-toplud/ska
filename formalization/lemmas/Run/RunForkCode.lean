@@ -299,30 +299,44 @@ theorem isSome_news : ∀ (L : List LinkD) (bl : TM Blob), Valid bl L → ∀ d 
       all_goals first | rfl | omega
     · exact isSome_news L _ hV' d hdL x hx
 
-/-- A property of blocks that the code before and the five new blocks of every link have holds of every block
-after the links (the block at `oi2` is the old block of `ob`). -/
-theorem all_applyLinks {B : Nat} (P : Blob → Prop) : ∀ (L : List LinkD) (bl : TM Blob), Valid bl L →
-    (∀ d ∈ L, d.Lab B ∧ P ⟨[], [], Termin.hop ⟨[], d.oi1⟩⟩ ∧
-      P ⟨[], [], Termin.brz d.p ⟨[], d.k0⟩ ⟨[], d.k1⟩⟩ ∧
-      P ⟨[], [], Termin.hop ⟨(flattenNeed d.n1).map some, d.barg⟩⟩ ∧
-      P ⟨[], [], Termin.hop ⟨(flattenNeed d.n0).map some, d.barg⟩⟩ ∧
-      P ⟨flattenNeed d.ned, [], Termin.hop ⟨[], d.oi2⟩⟩) →
-    (∀ o b, HoonMap.get bl o = some b → P b) → ∀ o b, HoonMap.get (applyLinks bl L) o = some b → P b
+/-- A property of blocks at their labels that the code before and the five new blocks of every link have, and
+that goes from a block at `ob` to its body and end at `oi2`, holds of every block after the links. -/
+theorem all_applyLinksX {B : Nat} (P : Nat → Blob → Prop) : ∀ (L : List LinkD) (bl : TM Blob), Valid bl L →
+    (∀ d ∈ L, d.Lab B ∧ P d.ob ⟨[], [], Termin.hop ⟨[], d.oi1⟩⟩ ∧
+      P d.oi1 ⟨[], [], Termin.brz d.p ⟨[], d.k0⟩ ⟨[], d.k1⟩⟩ ∧
+      P d.k1 ⟨[], [], Termin.hop ⟨(flattenNeed d.n1).map some, d.barg⟩⟩ ∧
+      P d.k0 ⟨[], [], Termin.hop ⟨(flattenNeed d.n0).map some, d.barg⟩⟩ ∧
+      P d.barg ⟨flattenNeed d.ned, [], Termin.hop ⟨[], d.oi2⟩⟩ ∧
+      ∀ body fin, P d.ob ⟨[], body, fin⟩ → P d.oi2 ⟨[], body, fin⟩) →
+    (∀ o b, HoonMap.get bl o = some b → P o b) → ∀ o b, HoonMap.get (applyLinks bl L) o = some b → P o b
   | [], _, _, _, h => h
   | d :: L, bl, hV, hL, h => by
     obtain ⟨⟨body, fin, hob⟩, _, hV'⟩ := hV
-    obtain ⟨hl, p1, p2, p3, p4, p5⟩ := hL d (by simp)
-    refine all_applyLinks P L _ hV' (fun d' hd' => hL d' (by simp [hd'])) ?_
+    obtain ⟨hl, p1, p2, p3, p4, p5, p6⟩ := hL d (by simp)
+    refine all_applyLinksX P L _ hV' (fun d' hd' => hL d' (by simp [hd'])) ?_
     intro o bo hbo
     rcases applyLink_cases hob hl hbo with ⟨_, _, h3⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
       ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
     · exact h o bo h3
     · exact p1
-    · exact h _ _ hob
+    · exact p6 body fin (h _ _ hob)
     · exact p2
     · exact p3
     · exact p4
     · exact p5
+
+/-- A property of blocks that the code before and the five new blocks of every link have holds of every block
+after the links (the block at `oi2` is the old block of `ob`). -/
+theorem all_applyLinks {B : Nat} (P : Blob → Prop) (L : List LinkD) (bl : TM Blob) (hV : Valid bl L)
+    (hL : ∀ d ∈ L, d.Lab B ∧ P ⟨[], [], Termin.hop ⟨[], d.oi1⟩⟩ ∧
+      P ⟨[], [], Termin.brz d.p ⟨[], d.k0⟩ ⟨[], d.k1⟩⟩ ∧
+      P ⟨[], [], Termin.hop ⟨(flattenNeed d.n1).map some, d.barg⟩⟩ ∧
+      P ⟨[], [], Termin.hop ⟨(flattenNeed d.n0).map some, d.barg⟩⟩ ∧
+      P ⟨flattenNeed d.ned, [], Termin.hop ⟨[], d.oi2⟩⟩)
+    (h : ∀ o b, HoonMap.get bl o = some b → P b) : ∀ o b, HoonMap.get (applyLinks bl L) o = some b → P b :=
+  all_applyLinksX (B := B) (fun _ b => P b) L bl hV
+    (fun d hd => ⟨(hL d hd).1, (hL d hd).2.1, (hL d hd).2.2.1, (hL d hd).2.2.2.1, (hL d hd).2.2.2.2.1,
+      (hL d hd).2.2.2.2.2, fun _ _ h => h⟩) h
 
 theorem ranked_applyLinks {B : Nat} : ∀ (L : List LinkD) (bl : TM Blob), Valid bl L → (∀ d ∈ L, d.Lab B) →
     (∃ rank, Ranked bl rank) → ∃ rank, Ranked (applyLinks bl L) rank

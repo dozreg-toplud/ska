@@ -227,7 +227,8 @@ def LinkD.fresh (d : LinkD) : List Nat := d.p :: (flattenNeed d.n0 ++ flattenNee
 /-- **What the spin of `+fork` leaves**, from the state `g` to `g'`, with the links `L` in the order they are
 made, on the register `rc`, for entries at blocks below `B`.  The blocks after are the linked code.  The labels
 and the registers of the links are new, and no register is made twice.  A new proxy is the proxy of a link, reads
-`rc`, and has the tag of the block of the entry; the two kids of a link have that tag too. -/
+`rc`, and has the tag of the block of the entry; the two kids of a link have that tag too.  `id-gen` stays, and a
+new tag is at a new label and is a tag of before. -/
 structure Spun (rc B : Nat) (g g' : Gen TM) (L : List LinkD) : Prop where
   drop : g'.drop = false
   bo_le : g.bo ≤ g'.bo
@@ -245,11 +246,14 @@ structure Spun (rc B : Nat) (g g' : Gen TM) (L : List LinkD) : Prop where
   tags_old : ∀ o, o < g.bo → HoonMap.get g'.tags o = HoonMap.get g.tags o
   tags_kid : ∀ d ∈ L, ∃ t, HoonMap.get g.tags d.ob = some t ∧ HoonMap.get g'.tags d.k0 = some t ∧
     HoonMap.get g'.tags d.k1 = some t
+  id_eq : g'.id = g.id
+  tags_new : ∀ o t, HoonMap.get g'.tags o = some t →
+    HoonMap.get g.tags o = some t ∨ (g.bo ≤ o ∧ o < g'.bo ∧ ∃ o', HoonMap.get g.tags o' = some t)
 
 theorem Spun.refl (rc B : Nat) (g : Gen TM) (hd : g.drop = false) : Spun rc B g g [] :=
   ⟨hd, Nat.le_refl _, Nat.le_refl _, rfl, trivial, fun _ h => (by cases h), fun _ h => (by cases h),
     fun _ h => (by cases h), List.nodup_nil, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ h => (by cases h),
-    fun _ _ => rfl, fun _ h => (by cases h)⟩
+    fun _ _ => rfl, fun _ h => (by cases h), rfl, fun _ _ h => Or.inl h⟩
 
 /-- One spin after another. -/
 theorem Spun.trans {rc B : Nat} {g g1 g2 : Gen TM} {L1 L2 : List LinkD} (hB : B ≤ g.bo) (h1 : Spun rc B g g1 L1)
@@ -259,7 +263,16 @@ theorem Spun.trans {rc B : Nat} {g g1 g2 : Gen TM} {L1 L2 : List LinkD} (hB : B 
   have hr1 := h1.re_le
   have hr2 := h2.re_le
   have hob2 : ∀ d ∈ L2, d.ob < g.bo := fun d hd => by have := (h2.lab d hd).1.ob; omega
-  refine ⟨h2.drop, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h2.drop, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [h2.id_eq, h1.id_eq],
+    fun o t ht => ?_⟩
+  rotate_right
+  · rcases h2.tags_new o t ht with h | ⟨a, b, o', ho'⟩
+    · rcases h1.tags_new o t h with h | ⟨a, b, c⟩
+      · exact Or.inl h
+      · exact Or.inr ⟨a, by omega, c⟩
+    · rcases h1.tags_new o' t ho' with h | ⟨_, _, c⟩
+      · exact Or.inr ⟨by omega, b, o', h⟩
+      · exact Or.inr ⟨by omega, b, c⟩
   · rw [h2.blocks, h1.blocks, applyLinks_append]
   · exact Valid.append h1.valid (by rw [← h1.blocks]; exact h2.valid)
   · intro d hd
@@ -313,13 +326,26 @@ counters, and blocks on which the links are valid.  The state after is taken wit
 `g`. -/
 theorem Spun.rebase {rc B : Nat} {g gm gB : Gen TM} {L : List LinkD} (h : Spun rc B gm gB L) (hB : B ≤ g.bo)
     (hbo : g.bo ≤ gm.bo) (hre : g.re ≤ gm.re) (hcond : gm.cond = g.cond)
-    (htags : ∀ o, o < g.bo → HoonMap.get gm.tags o = HoonMap.get g.tags o) (hV : Valid g.blocks L) :
+    (htags : ∀ o, o < g.bo → HoonMap.get gm.tags o = HoonMap.get g.tags o) (hid : gm.id = g.id)
+    (htn : ∀ o t, HoonMap.get gm.tags o = some t →
+      HoonMap.get g.tags o = some t ∨ (g.bo ≤ o ∧ o < gm.bo ∧ ∃ o', HoonMap.get g.tags o' = some t))
+    (hV : Valid g.blocks L) :
     Spun rc B g { gB with blocks := applyLinks g.blocks L } L := by
   have hb := h.bo_le
   have hr := h.re_le
   have hob : ∀ d ∈ L, d.ob < g.bo := fun d hd => by have := (h.lab d hd).1.ob; omega
   refine ⟨h.drop, by show g.bo ≤ gB.bo; omega, by show g.re ≤ gB.re; omega, rfl, hV, ?_, h.shape, ?_, h.nodup, ?_,
-    ?_, h.cond_p, ?_, ?_⟩
+    ?_, h.cond_p, ?_, ?_, by show gB.id = g.id; rw [h.id_eq, hid], fun o t ht => ?_⟩
+  rotate_right
+  · have ht' : HoonMap.get gB.tags o = some t := ht
+    show HoonMap.get g.tags o = some t ∨ (g.bo ≤ o ∧ o < gB.bo ∧ ∃ o', HoonMap.get g.tags o' = some t)
+    rcases h.tags_new o t ht' with h1 | ⟨a, b, o', ho'⟩
+    · rcases htn o t h1 with h2 | ⟨a, b, c⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨a, by omega, c⟩
+    · rcases htn o' t ho' with h2 | ⟨_, _, c⟩
+      · exact Or.inr ⟨by omega, b, o', h2⟩
+      · exact Or.inr ⟨by omega, b, c⟩
   · intro d hd
     exact ⟨(h.lab d hd).1, fun x hx => by have := (h.lab d hd).2 x hx; exact ⟨by omega, this.2⟩⟩
   · intro d hd x hx
@@ -353,11 +379,18 @@ theorem Spun.snoc {rc B : Nat} {g gX g' : Gen TM} {L : List LinkD} (d : LinkD) {
     (hapart : ∀ x ∈ d.fresh, ∀ d' ∈ L, x ∉ d'.fresh) (hp : gX.re ≤ d.p)
     (hcond : g'.cond = HoonMap.put gX.cond d.p (rc, t))
     (htag : HoonMap.get g.tags d.ob = some t) (htags : g'.tags = gX.tags)
-    (hk0 : HoonMap.get gX.tags d.k0 = some t) (hk1 : HoonMap.get gX.tags d.k1 = some t) :
+    (hk0 : HoonMap.get gX.tags d.k0 = some t) (hk1 : HoonMap.get gX.tags d.k1 = some t)
+    (hid : g'.id = gX.id) :
     Spun rc B g g' (L ++ [d]) := by
   have hb := h.bo_le
   have hr := h.re_le
-  refine ⟨hdrop, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hdrop, by omega, by omega, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, by rw [hid, h.id_eq],
+    fun o t' ht => ?_⟩
+  rotate_right
+  · rw [htags] at ht
+    rcases h.tags_new o t' ht with h1 | ⟨a, b, c⟩
+    · exact Or.inl h1
+    · exact Or.inr ⟨a, by omega, c⟩
   · rw [hbl, h.blocks, applyLinks_append]; rfl
   · refine Valid.append h.valid ?_
     rw [← h.blocks]
@@ -511,7 +544,14 @@ theorem spun_bond {rc B : Nat} {g gm gB : Gen TM} {L : List LinkD} {ob : Nat} {n
     rw [hYB, get_putAll _ _ (fun kv hkv e => by have := (hpre kv hkv).1; omega)] at hbody
     exact hbody
   have hX := hS.rebase hB (by omega) hre e_cond (fun o ho => by
-    rw [e_tags, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]) hV
+    rw [e_tags, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]) (by rw [hgm])
+    (fun o t' ht' => by
+      rw [e_tags] at ht'
+      simp only [HoonMap.get_put] at ht'
+      repeat' split at ht'
+      all_goals first
+        | exact Or.inl ht'
+        | (cases ht'; exact Or.inr ⟨by omega, by omega, ob, ht⟩)) hV
   have hkid : ∀ o, o = g.bo ∨ o = g.bo + 1 → HoonMap.get gB.tags o = some t := by
     intro o ho
     rw [hS.tags_old o (by omega), e_tags]
@@ -521,7 +561,7 @@ theorem spun_bond {rc B : Nat} {g gm gB : Gen TM} {L : List LinkD} {ob : Nat} {n
   refine Spun.snoc (t := t) (body := body) (fin := fin)
     ⟨ob, g.bo, g.bo + 1, gB.bo, g.bo + 3, g.bo + 2, gB.re, ned, n0, n1, lok⟩ hB hX hS.drop
     (by show gB.bo ≤ gB.bo + 1; omega) (by show gB.re ≤ gB.re + 1; omega) ?_ hYob ?_ ?_ ?_ ⟨sh0, sh1⟩ ?_ ?_ ?_
-    (Nat.le_refl _) rfl ht rfl (hkid _ (Or.inl rfl)) (hkid _ (Or.inr rfl))
+    (Nat.le_refl _) rfl ht rfl (hkid _ (Or.inl rfl)) (hkid _ (Or.inr rfl)) rfl
   · show HoonMap.put (HoonMap.put (HoonMap.put gB.blocks _ _) _ _) _ _ = applyLink (applyLinks g.blocks L) _
     rw [applyLink_some hYob, hYB]
     rfl
@@ -680,7 +720,15 @@ theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD}
       (fun kv hkv => hkY kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))) v0
   have hXy := hSy.rebase hB (by omega) hrey e_condy (fun o ho => by
     rw [e_tagsy, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
-      if_neg (by omega), HoonMap.get_put, if_neg (by omega)]) hVy
+      if_neg (by omega), HoonMap.get_put, if_neg (by omega)]) (by rw [hgmy])
+    (fun o t' ht' => by
+      rw [e_tagsy] at ht'
+      simp only [HoonMap.get_put] at ht'
+      repeat' split at ht'
+      all_goals first
+        | exact Or.inl ht'
+        | (cases ht'; exact Or.inr ⟨by omega, by omega, oy, hty⟩)
+        | (cases ht'; exact Or.inr ⟨by omega, by omega, on, htn⟩)) hVy
   have hYBy : gBy.blocks = putAll (applyLinks g.blocks Ly) [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
       (g.bo, ⟨[], [], Termin.hop ⟨(flattenNeed n0y).map some, g.bo + 6⟩⟩),
       (g.bo + 1, ⟨[], [], Termin.hop ⟨(flattenNeed n1y).map some, g.bo + 6⟩⟩)] := by
@@ -701,7 +749,8 @@ theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD}
         (hfY1 kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))).1)
       (fun kv hkv => hkN kv.1 (by have := hpy kv hkv; omega) (Or.inl (by have := hpy kv hkv; omega))) v1
   have hXn := hSn.rebase (g := { gBy with blocks := applyLinks g.blocks Ly }) (by show B ≤ gBy.bo; omega)
-    (by show gBy.bo ≤ gmn.bo; omega) hren e_condn (fun o _ => by rw [e_tagsn]) hVn
+    (by show gBy.bo ≤ gmn.bo; omega) hren e_condn (fun o _ => by rw [e_tagsn]) (by rw [hgmn])
+    (fun o t' ht' => Or.inl (by rw [← e_tagsn]; exact ht')) hVn
   have hX := Spun.trans hB hXy hXn
   have hYBn : gBn.blocks = putAll (applyLinks (applyLinks g.blocks Ly) Ln)
       [(g.bo + 6, ⟨flattenNeed nedy, [], Termin.hop ⟨[], g.bo + 4⟩⟩),
@@ -768,7 +817,7 @@ theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD}
       (Ly ++ Ln ++ [⟨oy, g.bo, g.bo + 1, gBn.bo, g.bo + 6, g.bo + 4, gBn.re, nedy, n0y, n1y, loky⟩]) := by
     refine Spun.snoc (t := ty) (body := bodyy) (fin := finy) _ hB hX hSn.drop
       (by show gBn.bo ≤ gBn.bo + 2; omega) (by show gBn.re ≤ gBn.re + 1; omega) rfl hYoy hlaby ?_ ?_
-      ⟨shy0, shy1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl hty rfl ?_ ?_
+      ⟨shy0, shy1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl hty rfl ?_ ?_ rfl
     · intro x hx
       simp only [LinkD.news, List.mem_cons, List.not_mem_nil, or_false] at hx
       show g.bo ≤ x ∧ x < gBn.bo + 2
@@ -811,7 +860,7 @@ theorem spun_fork {rc B : Nat} {g gmy gBy gmn gBn : Gen TM} {Ly Ln : List LinkD}
   rw [hL]
   refine Spun.snoc (t := tn) (body := bodyn) (fin := finn) _ hB hV1 hSn.drop
     (by show gBn.bo + 2 ≤ gBn.bo + 2; omega) (by show gBn.re + 1 ≤ gBn.re + 2; omega) ?_ hYon ?_ ?_ ?_
-    ⟨shn0, shn1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl htn rfl ?_ ?_
+    ⟨shn0, shn1⟩ ?_ ?_ ?_ (Nat.le_refl _) rfl htn rfl ?_ ?_ rfl
   · show HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put (HoonMap.put gBn.blocks _ _) _ _) _ _)
       _ _) _ _) _ _ = applyLink (applyLink (applyLinks (applyLinks g.blocks Ly) Ln) _) _
     rw [applyLink_some hYon, applyLink_some hYoy, hYBn]
