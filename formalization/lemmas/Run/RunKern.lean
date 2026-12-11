@@ -917,11 +917,10 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
     rw [← hop_law hsf hok th hG.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF, riders_cons, riders_cons]
     exact KR w v rs hW1 hN1 hRA
 
-/-- **The law of `+kerf`** (Hoon line 5078), in a state with no soft call open, for a `next` that is a goal of
-the state. -/
-theorem kerf_law {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
-    (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hsf : softFree s = true) (hok : StOK s)
-    (hG : GoalN s laz th) : KerfPost s s' laz th o r := by
+/-- **`+kerf` is its two steps**: the hop block `hopS s th`, and `+kern` at it. -/
+theorem kerf_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
+    (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hok : StOK s) :
+    ∃ gb, kern s.g.bo laz (hopS s th).g = some (r, gb) ∧ o = s.g.bo ∧ s' = ⟨gb, s.soft⟩ := by
   unfold kerf at h
   rw [liftS_bind] at h
   obtain ⟨o', s1, he, h⟩ := bind_some h
@@ -932,6 +931,14 @@ theorem kerf_law {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
   simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨⟨rfl, rfl⟩, rfl⟩ := h
   obtain ⟨gb, hk0, rfl⟩ := liftS_some hk
+  exact ⟨gb, hk0, rfl, rfl⟩
+
+/-- **The law of `+kerf`** (Hoon line 5078), in a state with no soft call open, for a `next` that is a goal of
+the state. -/
+theorem kerf_law {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
+    (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hsf : softFree s = true) (hok : StOK s)
+    (hG : GoalN s laz th) : KerfPost s s' laz th o r := by
+  obtain ⟨gb, hk0, rfl, rfl⟩ := kerf_open h hok
   exact kerf_steps hk0 hsf hok hG
 
 end Formalization.SkaModel.RunSpec
