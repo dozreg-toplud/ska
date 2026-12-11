@@ -843,21 +843,27 @@ theorem CopyPre.ridersE_lt {s : GenSf TM} {first : NextL LS} {second : Lazy LS} 
       rw [← ho]; exact unpM_lt hok (C.ent q' hq')
     · exact hN.ridersE_lt hok q h
 
-set_option maxHeartbeats 800000 in
-/-- **The law of `+copy`** (Hoon line 6589), in a state with no soft call open, where no block holds an entry of
-both needs. -/
-theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
-    (h : liftS (copyL first second) s = some (nex, s')) (hsf : softFree s = true) (hok : StOK s)
-    (C : CopyPre s first second) : CopyPost s s' first second nex := by
-  obtain ⟨g', sf'⟩ := s'
-  obtain ⟨hsoft, hc⟩ := liftS_soft h
-  simp only at hsoft hc
-  subst hsoft
-  clear h
-  have h := hc
-  obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
-  have ht : first.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
-  -- the steps of the model
+/-- The registers of the sure parts of the two needs are below `re-gen`. -/
+theorem CopyPre.sure_lt {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second) :
+    ∀ x ∈ flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned, x < s.g.re := fun x hx => by
+  rcases List.mem_append.1 hx with hx | hx
+  · exact C.goal.regs x (mem_lazyRegs.2 (Or.inl hx))
+  · exact C.regs x (mem_lazyRegs.2 (Or.inl hx))
+
+/-- None of them is named twice. -/
+theorem CopyPre.sure_nodup {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second) :
+    (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned).Nodup := by
+  refine List.Nodup.sublist (List.Sublist.append ?_ ?_) C.nodup
+  · rw [lazyRegs_eq]; exact List.sublist_append_left _ _
+  · rw [lazyRegs_eq]; exact List.sublist_append_left _ _
+
+/-- **The steps of `+copy`** where no block holds an entry of both needs: a new block that hops to the `then` of
+the `next`, the ops `ops` of `+copy-need-make-ops` in front of it, and the need `copyLaz` at it. -/
+theorem copy_steps {s : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS} {g' : Gen TM}
+    (h : copyL first second s.g = some (nex, g')) (hok : StOK s) (C : CopyPre s first second) :
+    ∃ n ops ga, nex = ⟨copyLaz n first.laz second, jmp0 s.g.bo⟩ ∧
+      CopyOut (hopS s first.th).g ga first.laz.sure.ned second.sure.ned n ops ∧ ga.re ≤ g'.re ∧
+      Prep (at1 s.g.bo ops) (hopS s first.th).g g' := by
   unfold copyL at h
   obtain ⟨o, g1, he, h⟩ := bindC_some h
   rw [(liftS_soft (emit_eq s _ hok.nodrop)).2] at he
@@ -883,27 +889,35 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   obtain ⟨e1, e2⟩ := h'
   subst e1; subst e2
   -- `+copy-need-make-ops`
-  have hlr : ∀ x ∈ flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned, x < s.g.re := fun x hx => by
-    rcases List.mem_append.1 hx with hx | hx
-    · exact C.goal.regs x (mem_lazyRegs.2 (Or.inl hx))
-    · exact C.regs x (mem_lazyRegs.2 (Or.inl hx))
-  have hndlr : (flattenNeed first.laz.sure.ned ++ flattenNeed second.sure.ned).Nodup := by
-    refine List.Nodup.sublist (List.Sublist.append ?_ ?_) C.nodup
-    · rw [lazyRegs_eq]; exact List.sublist_append_left _ _
-    · rw [lazyRegs_eq]; exact List.sublist_append_left _ _
-  obtain ⟨K, hK, CO⟩ := copyNeed_sem _ _ [] _ ga n ops hcn C.pair hndlr hlr
+  obtain ⟨K, hK, CO⟩ := copyNeed_sem _ _ [] _ ga n ops hcn C.pair C.sure_nodup C.sure_lt
   rw [List.append_nil] at hK
   subst hK
+  have hdg : ga.drop = false := by rw [CO.rest]; exact hok.nodrop
+  have P1 : Prep (fun _ => []) (hopS s first.th).g ga := by rw [CO.rest]; exact Prep.re _ _ CO.re_le
+  have P2 := prep_addOps ga gb s.g.bo ops hdg hao
+  exact ⟨n, ops, ga, rfl, CO, P2.re_le, (P1.trans P2).of_eq (fun x => List.append_nil _)⟩
+
+set_option maxHeartbeats 800000 in
+/-- **The law of `+copy`** (Hoon line 6589), in a state with no soft call open, where no block holds an entry of
+both needs. -/
+theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (copyL first second) s = some (nex, s')) (hsf : softFree s = true) (hok : StOK s)
+    (C : CopyPre s first second) : CopyPost s s' first second nex := by
+  obtain ⟨gb, sf'⟩ := s'
+  obtain ⟨hsoft, hc⟩ := liftS_soft h
+  simp only at hsoft hc
+  subst hsoft
+  clear h
+  obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
+  have ht : first.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hlr := C.sure_lt
+  have hndlr := C.sure_nodup
+  obtain ⟨n, ops, ga, rfl, CO, hre2, P⟩ := copy_steps hc hok C
   -- the states
   have hok1 : StOK (hopS s first.th) :=
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
       (by simp [Opt.finRegs, Opt.jmpRegs, C.goal.th_args])
-  have hdg : ga.drop = false := by rw [CO.rest]; exact hok.nodrop
-  have P1 : Prep (fun _ => []) (hopS s first.th).g ga := by rw [CO.rest]; exact Prep.re _ _ CO.re_le
-  have P2 := prep_addOps ga gb s.g.bo ops hdg hao
-  have P : Prep (at1 s.g.bo ops) (hopS s first.th).g gb := (P1.trans P2).of_eq (fun x => List.append_nil _)
   have hre1 : s.g.re ≤ ga.re := CO.re_le
-  have hre2 : ga.re ≤ gb.re := P2.re_le
   have hcK : ∀ x, ∀ p ∈ at1 s.g.bo ops x, ∀ r ∈ Opt.poleRegs p, r ∈ flattenNeed first.laz.sure.ned ∨
       r ∈ flattenNeed second.sure.ned ∨ (s.g.re ≤ r ∧ r < ga.re) := fun x p hp r hr => by
     unfold at1 at hp
