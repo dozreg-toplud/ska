@@ -422,6 +422,12 @@ structure Forked (s0 sF : GenSf TM) (laz : Lazy LS) (th : Jmp) (o0 o1 : Nat) (su
   b0 : HoonMap.get (unpM sF.g) o0 = some ⟨[], [], Termin.hop ⟨(flattenNeed sur0.ned).map some, s0.g.bo + 2⟩⟩
   b1 : HoonMap.get (unpM sF.g) o1 = some ⟨[], [], Termin.hop ⟨(flattenNeed sur1.ned).map some, s0.g.bo + 2⟩⟩
   bj : HoonMap.get (unpM sF.g) (s0.g.bo + 2) = some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩
+  /-- the raw blocks: the three new ones, and the old ones as they were -/
+  raw : ∀ o, HoonMap.get sF.g.blocks o =
+    if o = s0.g.bo + 1 then some ⟨[], [], Termin.hop ⟨(flattenNeed sur1.ned).map some, s0.g.bo + 2⟩⟩
+    else if o = s0.g.bo then some ⟨[], [], Termin.hop ⟨(flattenNeed sur0.ned).map some, s0.g.bo + 2⟩⟩
+    else if o = s0.g.bo + 2 then some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩
+    else HoonMap.get s0.g.blocks o
 
 /-- `Forked` of a state with the three blocks. -/
 theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (hok : StOK s0)
@@ -509,7 +515,7 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
       · intro x hx; simp [Opt.finRegs, Opt.jmpRegs] at hx
     rw [if_neg h3] at hg
     exact Or.inl hg
-  refine ⟨hok', rfl, rfl, hbo, hre, hco, htg, ?_, rfl, rfl, sh0, sh1, nd0, nd1, apart, fresh, ?_, ?_, ?_⟩
+  refine ⟨hok', rfl, rfl, hbo, hre, hco, htg, ?_, rfl, rfl, sh0, sh1, nd0, nd1, apart, fresh, ?_, ?_, ?_, hget⟩
   · intro o ho
     rw [get_unpM, get_unpM, gold o ho, hco]
   · rw [get_unpM, g0]
