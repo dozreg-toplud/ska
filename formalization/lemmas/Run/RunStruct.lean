@@ -156,23 +156,7 @@ theorem Loc.emit {ga : Gen TM} (hlab : ∀ x b, HoonMap.get ga.blocks x = some b
 
 /-! ## 2. No register defined or passed is a proxy -/
 
-/-- No parameter, no destination of an op and no argument of a jump of a block is a key of `cond`. -/
-def Prox (g : Gen TM) : Prop :=
-  ∀ x b, HoonMap.get g.blocks x = some b →
-    ∀ r ∈ Opt.blockDefs b ++ (Opt.getJmps b.fin).flatMap Opt.jmpRegs, HoonMap.get g.cond r = none
-
-/-- **What the static clauses assume of a state and keep.**  `Prox`; no `def` of a proxy is a proxy (a read
-through the proxies is one step); every label with a tag is below `bo-gen`; every id in the tag of a block or of
-a proxy is below `id-gen`. -/
-structure StatOK (g : Gen TM) : Prop where
-  prox : Prox g
-  prox2 : ∀ k e, HoonMap.get g.cond k = some e → HoonMap.get g.cond e.1 = none
-  taglab : ∀ o t, HoonMap.get g.tags o = some t → o < g.bo
-  tagb : ∀ o t, HoonMap.get g.tags o = some t → ∀ i ∈ t, i < g.id
-  tagc : ∀ k e, HoonMap.get g.cond k = some e → ∀ i ∈ e.2, i < g.id
-
-/-- No block defines the register `d`. -/
-def Undef (g : Gen TM) (d : Nat) : Prop := ∀ x b, HoonMap.get g.blocks x = some b → d ∉ Opt.blockDefs b
+/- `Prox`, `StatOK` and `Undef` are defined in `RunLaw.lean` (the law of `$` assumes them) -/
 
 /-! ## 3. A register defined on every way -/
 
@@ -439,9 +423,6 @@ theorem DefTo.congr_on {bl bl' : TM Blob} {R R' : Nat → Nat → Prop} {Stop : 
 
 /-- The block `x` holds an entry of a need of `ls`. -/
 def EntOf (ls : List (Lazy LS)) (x : Nat) : Prop := ∃ l ∈ ls, ∃ q ∈ entries (A 0) l, q.o = x
-
-/-- A register of a need of `ls`. -/
-def RegOf (ls : List (Lazy LS)) (r : Nat) : Prop := ∃ l ∈ ls, r ∈ lazyRegs l
 
 /-- A block that a block of `Ent` jumps to in the state `g`. -/
 def OldT (g : Gen TM) (Ent : Nat → Prop) (t : Nat) : Prop :=

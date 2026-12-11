@@ -31,7 +31,7 @@ def LawN (X : Lazy LS → Jmp → List Nat → CMS TM (NextL LS)) (env : CallEnv
   ∀ (laz : Lazy LS) (th : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     X laz th region sa = some (nex, sb) →
     (softFree sb = true → softFree sa = true) ∧
-    (softFree sb = true → StOK sa → GoalN sa laz th →
+    (softFree sb = true → StOK sa → GoalN sa laz th → StatPre sa (CGoalL.next laz th) region →
       PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex)
 
 theorem RunLawNG.lawN {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
@@ -49,11 +49,14 @@ theorem kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (laz : Lazy LS) (th : Jmp) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
     (h : (do let (out, pro) ← kerfS ⟨laz, th⟩
              X (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region : CMS TM (NextL LS)) s0 =
-        some (nex, s7)) :
+        some (nex, s7))
+    (hpre1 : ∀ out pro s1, kerfS ⟨laz, th⟩ s0 = some ((out, pro), s1) →
+      StatPre s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) region) :
     (softFree s7 = true → softFree s0 = true) ∧
     (softFree s7 = true → StOK s0 → GoalN s0 laz th →
       PostN s0 s7 laz th region nex ∧ RunEqN env code nm laz th s0 s7 nex) := by
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
+  have hp1 := hpre1 _ _ _ hk
   have hX1 := hX _ _ _ _ _ _ h
   have tw := fun hsf => (twin_kerf ⟨laz, th⟩).toLift hk (hX1.1 hsf)
   refine ⟨fun hsf => (tw hsf).1, fun hsf7 hok0 hG => ?_⟩
@@ -69,7 +72,7 @@ theorem kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   have G1 : GoalN s1 (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo) :=
     ⟨rfl, KF.blk, fun q hq => (noent q hq).elim, fun x hx => by rw [mem_regs_this hx]; exact hre1,
       by rw [lazyRegs_ofSure]; simp [flattenNeed], fun x hx => by rw [mem_regs_this hx]; exact KF.ncond⟩
-  obtain ⟨P, E⟩ := hX1.2 hsf7 KF.ok G1
+  obtain ⟨P, E⟩ := hX1.2 hsf7 KF.ok G1 hp1
   have hbo7 := P.bo_le
   have hre7 := P.re_le
   refine ⟨⟨P.ok, by omega, by omega, ?frame, ?keep, P.th_args, ?thnew, P.th_blk, ?ent, ?regs, P.nodup, P.ncond,

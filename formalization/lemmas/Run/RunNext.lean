@@ -18,7 +18,8 @@ What differs from `RunLawG` of `RunLaw.lean` (goals without a need):
 * `RunEqN`: (RUN) at one call.  The world is old for the goal's need and the riders, and the goal's need is apart
   from the riders in registers, as the riders are from each other (`RidersApart ((laz, _) :: rs)`).
 * `RunLawNG`: at every call of a run toward a goal with a need.  A call closes no soft call, with no premise.
-  `PostN` and `RunEqN` hold when no soft call is open in the final state: with one open, `+crash-need` writes
+  `PostN` and `RunEqN` hold from a well formed state (`StOK`, `GoalN`, and the static part `StatPre` of
+  `RunLaw.lean`) when no soft call is open in the final state: with one open, `+crash-need` writes
   into the head block of the soft call (Hoon line 5989), which the frame does not allow, and the executed frame
   check fails exactly there (report, section 3.4).
 
@@ -100,7 +101,7 @@ def RunLawNG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv
   ∀ (laz : Lazy LS) (th : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run (CGoalL.next laz th) region sa = some (nex, sb) →
     (softFree sb = true → softFree sa = true) ∧
-    (softFree sb = true → StOK sa → GoalN sa laz th →
+    (softFree sb = true → StOK sa → GoalN sa laz th → StatPre sa (CGoalL.next laz th) region →
       PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex)
 
 /-- **(RUN) for a nomm toward every goal with a need**, `mono` `|` (`runLCS2`). -/

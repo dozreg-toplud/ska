@@ -7,7 +7,7 @@ The produce side of the shape of the code (`Struct`, `RunStruct.lean`) for the p
 under `[%next laz then]` where `laz` has forks or bonds (Hoon lines 4186 to 4240; the model `sixNextLCS`).
 
 1. `StatLawN`: the static law of a compiling step toward goals with a need (`StatLaw` of a run gives it).
-2. `stat_kerf_then`: **`+kerf`, then the step toward the one register** (Hoon lines 4211 to 4213).  For any step
+2. `six_next_kerf`: **`+kerf`, then the step toward the one register** (Hoon lines 4211 to 4213).  For any step
    that has (RUN) and the static law: the composition has the static law.  The hop block of `+kerf` is a segment
    of one block with the requests of the goal's need at it (`StructP.block`); `+kern` turns them into the one
    request for its register (`StructP.kern`); the step is a later step toward the block (`StructP.seq0`).
@@ -72,9 +72,10 @@ theorem kern_undef {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (hok
 /-! ## 2. `+kerf`, then the step toward the one register -/
 
 set_option maxHeartbeats 1600000 in
-/-- **The static law of `+kerf` of the goal, then the step toward `[%next [%this pro] out]`** (Hoon lines 4211 to
-4213), for any step that has (RUN) and the static law. -/
-theorem stat_kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+/-- **(RUN) and the static law of `+kerf` of the goal, then the step toward `[%next [%this pro] out]`** (Hoon
+lines 4211 to 4213), for any step that has (RUN) and the static law, with no soft call open at the end.  That
+the two close no soft call is the first part of `kerf_then`. -/
+theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {X : Lazy LS → Jmp → List Nat → CMS TM (NextL LS)} (hX : LawN X env code nm) (SX : StatLawN X)
     (laz : Lazy LS) (th : Jmp) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
     (h : (do let (out, pro) ← kerfS ⟨laz, th⟩
@@ -82,7 +83,9 @@ theorem stat_kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
         some (nex, s7))
     (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th)
     (hpre : StatPre s0 (CGoalL.next laz th) region) :
-    Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+    (PostN s0 s7 laz th region nex ∧ RunEqN env code nm laz th s0 s7 nex) ∧
+      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+  have hwhole := h
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have hX1 := hX _ _ _ _ _ _ h
   obtain ⟨hsf0, hk'⟩ := (twin_kerf ⟨laz, th⟩).toLift hk (hX1.1 hsf7)
@@ -96,7 +99,6 @@ theorem stat_kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   have G1 : GoalN ⟨gb, s0.soft⟩ (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo) :=
     ⟨rfl, KF.blk, fun q hq => (noent q hq).elim, fun x hx => by rw [mem_regs_this hx]; exact hre1,
       by rw [lazyRegs_ofSure]; simp [flattenNeed], fun x hx => by rw [mem_regs_this hx]; exact KF.ncond⟩
-  obtain ⟨P, -⟩ := hX1.2 hsf7 KF.ok G1
   obtain ⟨bt, hbt, _⟩ := hG.th_blk
   have htt : th.there < s0.g.bo := unpM_lt hok0 (by rw [hbt]; rfl)
   have htgt : ∀ t, t = th.there → t < s0.g.bo := fun t ht => by rw [ht]; exact htt
@@ -142,12 +144,16 @@ theorem stat_kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
       rw [mem_regs_this hd]
       exact kern_undef hok1 hk0 (Nat.le_refl _) (fun h => absurd h (Nat.lt_irrefl _))
         (fun h => absurd (hG.regs _ h) (Nat.lt_irrefl _))⟩
+  obtain ⟨P, -⟩ := hX1.2 hsf7 KF.ok G1 hpre1
   obtain ⟨S2, hst7⟩ := SX _ _ region _ s7 nex h hsf7 KF.ok G1 hpre1
   have S2' := Struct.sure S2
-  refine ⟨StructP.seq0 (sb := ⟨gb, s0.soft⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
+  refine ⟨?run, StructP.seq0 (sb := ⟨gb, s0.soft⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
     (fun h hh => Or.inl hh) (fun r hr => Or.inl (by rw [hthis r hr]; exact Nat.le_refl _))
     (fun d _ hr => Or.inr hr) (fun d hd => Or.inl (by rw [hthis d hd]; exact Nat.le_refl _))
     ?hO ?hR (fun x d _ _ h => h) ?hR1 (fun h hh hn => (hn hh).elim) ?hdrop, hst7⟩
+  case run =>
+    exact (kerf_then hX laz th region s0 s7 nex hwhole (fun out' pro' s1' hk2 => by
+      rw [hk] at hk2; cases hk2; exact hpre1)).2 hsf7 hok0 hG
   case hO =>
     rintro d (⟨k, tag, hk7, hn, hnr⟩ | hd)
     · cases e : HoonMap.get gb.cond k with

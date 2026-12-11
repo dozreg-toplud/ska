@@ -989,12 +989,12 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
     (h : (f >>= fun o => (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))) sa = some (nex, sb))
     (region : List Nat) :
     (softFree sb = true → softFree sa = true) ∧
-    (softFree sb = true → StOK sa → GoalN sa laz th →
+    (softFree sb = true → StOK sa → GoalN sa laz th → StatPre sa (CGoalL.next laz th) region →
       PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n1 k) laz th sa sb nex) := by
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
-  refine ⟨fun hsfb => (hT sa o sb h1 hsfb).1, fun hsfb hok hG => ?_⟩
+  refine ⟨fun hsfb => (hT sa o sb h1 hsfb).1, fun hsfb hok hG _ => ?_⟩
   obtain ⟨hsfa, hs, hm⟩ := hT sa o sb h1 hsfb
   cases sb with
   | mk gb sfb =>

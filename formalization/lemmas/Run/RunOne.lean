@@ -3,7 +3,7 @@ import lemmas.Run.RunEquiv
 /-! # (RUN) for `[%1 p]` toward a goal without a need (track RN1, 2026-12-10)
 
 The case `[%1 *]` of `$` of `+run` (Hoon lines 3924 to 3936 for a goal `%done` or `%pick`).  It is the base case
-that shows the hypotheses of `run_six_flat` can be met: `RunLaw` and `RunLawH` hold of `[%1 k]` for every `k`.
+that shows the hypotheses of `six_flat` (`RunSixS.lean`) can be met: `RunLaw` and `RunLawH` hold of `[%1 k]` for every `k`.
 
 * `%done` (3927): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
   block: under `%done` their nouns have the parts (`DoneRiders`), so the block returns `k`.
@@ -151,7 +151,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     RunLawG (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat
-  refine ⟨fun hsf => by rw [← softFree_congr (liftS_soft h).1]; exact hsf, fun hsf hok hG => ?_⟩
+  refine ⟨fun hsf => by rw [← softFree_congr (liftS_soft h).1]; exact hsf, fun hsf hok hG _ => ?_⟩
   have href : ∀ (n : Nat) (tr : Trace) (subj : Noun),
       nommF libT (A 0) code (n + 1) tr subj (Nomm.n1 k) = some (Tone.zero k) := fun _ _ _ => rfl
   cases goal with

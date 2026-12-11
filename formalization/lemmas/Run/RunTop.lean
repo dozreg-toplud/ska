@@ -1,12 +1,13 @@
-import lemmas.Run.RunSixNext
+import lemmas.Run.RunSixS
 
 /-! # The result in the shape of `lawRUN` (track RN1, 2026-12-10)
 
 `six_flat_lawRUN`, `six_flat_lawRUN_H`: the instance of `lawRUN` (`lemmas/Run/LawRun.lean`) at `[%6 p q r]` that
-`run_six_flat` and `run_six_flat_H` give, with its premises and its conclusion in the words of `lawRUN`.  The
-premises that `lawRUN` does not have are listed in the statement: the three hypotheses of the induction, a goal
-without a need, `StOK` of the state, `GoalOK` of the goal, riders apart from each other (`RidersApart`), no rider
-that lacks a part under `%done` (`DoneRiders`), no soft call open at the end.  Both branches of the size test of
+`six_flat` and `six_flat_H` (`RunSixS.lean`) give, with its premises and its conclusion in the words of
+`lawRUN`.  The premises that `lawRUN` does not have are listed in the statement: the hypotheses of the induction
+((RUN) and the static law of the three runs), a goal without a need, `StOK` and `StatPre` of the state, `GoalOK`
+of the goal, riders apart from each other (`RidersApart`), no rider that lacks a part under `%done`
+(`DoneRiders`), no soft call open at the end.  Both branches of the size test of
 line 4280.
 
 `needsOK_of_ok`, `wOld_of_old`: the shared premise `w.ok` of `lawRUN` gives `NeedsOK` and `WOld` of `RunEq`.
@@ -50,9 +51,10 @@ theorem goalNeeds_flat {goal : CGoalL LS} (hflat : Flat goal) : goalNeeds goal =
 call open at the end; from (RUN) for the three calls of `$`. -/
 theorem six_flat_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLaw env snd code sup p) (hq : RunLaw env snd code sup q)
-    (hr : RunLaw env snd code sup r) (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
-    (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal)
+    (hr : RunLaw env snd code sup r) (Sp : StatLaw (runLCS2 env snd sup p)) (Sq : StatLaw (runLCS2 env snd sup q))
+    (Sr : StatLaw (runLCS2 env snd sup r)) (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat)
+    (nex : NextL LS) (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
+    (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal) (hpre : StatPre s0 goal region)
     (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs) (hD : DoneRiders goal rs)
@@ -62,7 +64,9 @@ theorem six_flat_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  obtain ⟨_, E⟩ := (run_six_flat env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat).2 hsf hok hg
+  have hgw : GoalW s0 goal := by cases goal <;> first | exact hg | cases hflat
+  obtain ⟨_, E⟩ := (six_flat env snd code sup p q r hp hq hr Sp Sq Sr goal region s0 s1 nex h' hflat hsf hok
+    hgw hpre).1
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn
@@ -72,9 +76,10 @@ theorem six_flat_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 /-- **`lawRUN` at `[%6 p q r]`, `mono` `&`**, under the same premises. -/
 theorem six_flat_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) (hp : RunLawH env snd code sup p) (hq : RunLawH env snd code sup q)
-    (hr : RunLawH env snd code sup r) (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
-    (h : runModel true env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
-    (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal)
+    (hr : RunLawH env snd code sup r) (Sp : StatLaw (runH env snd sup p)) (Sq : StatLaw (runH env snd sup q))
+    (Sr : StatLaw (runH env snd sup r)) (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat)
+    (nex : NextL LS) (h : runModel true env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
+    (hflat : Flat goal) (hok : StOK s0) (hg : GoalOK s0 goal) (hpre : StatPre s0 goal region)
     (hsf : softFree s1 = true)
     (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs) (hD : DoneRiders goal rs)
@@ -84,7 +89,9 @@ theorem six_flat_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj rs).blur.holdsIn w s1 := by
   have h' : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
     simpa [runModel, runH] using h
-  obtain ⟨_, E⟩ := (run_six_flat_H env snd code sup p q r hp hq hr goal region s0 s1 nex h' hflat).2 hsf hok hg
+  have hgw : GoalW s0 goal := by cases goal <;> first | exact hg | cases hflat
+  obtain ⟨_, E⟩ := (six_flat_H env snd code sup p q r hp hq hr Sp Sq Sr goal region s0 s1 nex h' hflat hsf
+    hok hgw hpre).1
   rw [goalNeeds_flat hflat, List.nil_append] at hw
   simp only [World.ok, Bool.and_eq_true] at hw
   unfold Eqn.holdsIn

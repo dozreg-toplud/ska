@@ -18,6 +18,11 @@ equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
   line 5124, takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEq`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
   (`RidersApart` of `RunReq.lean`) and, under `%done`, riders whose nouns have their parts (`DoneRiders`).
+* `Prox`, `StatOK`, `Undef`, `StatPre`: the static part of a well formed state.  No register that a block
+  defines or passes is a proxy and no `def` of a proxy is a proxy; every id in a tag is below `id-gen` and every
+  tagged label below `bo-gen`; the ids of the region of the call are below `id-gen`; no block defines a register
+  of the goal's need.  Executed on the corpus at every call of `$` (report, section 4.15).  The path of `+fork` of
+  `[%6 p q r]` needs them (`RunSixFork.lean`), so the law assumes them at every call.
 * `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
   `mono` `|` (`runLCS2`).  `RunLawH`: at `mono` `&` (`runLCHR`).
 * `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
@@ -108,14 +113,48 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
 
+/-! ## The static part of a well formed state
+
+(RUN) on the path of `+fork` of `[%6 p q r]` reads the shape of the code that the calls of `q` and `r` leave
+(`Struct` of `RunStruct.lean`), so the law of `$` assumes the static clauses too: `StatPre`. -/
+
+/-- No parameter, no destination of an op and no argument of a jump of a block is a key of `cond`. -/
+def Prox (g : Gen TM) : Prop :=
+  ∀ x b, HoonMap.get g.blocks x = some b →
+    ∀ r ∈ Opt.blockDefs b ++ (Opt.getJmps b.fin).flatMap Opt.jmpRegs, HoonMap.get g.cond r = none
+
+/-- **What the static clauses assume of a state and keep.**  `Prox`; no `def` of a proxy is a proxy (a read
+through the proxies is one step); every label with a tag is below `bo-gen`; every id in the tag of a block or of
+a proxy is below `id-gen`. -/
+structure StatOK (g : Gen TM) : Prop where
+  prox : Prox g
+  prox2 : ∀ k e, HoonMap.get g.cond k = some e → HoonMap.get g.cond e.1 = none
+  taglab : ∀ o t, HoonMap.get g.tags o = some t → o < g.bo
+  tagb : ∀ o t, HoonMap.get g.tags o = some t → ∀ i ∈ t, i < g.id
+  tagc : ∀ k e, HoonMap.get g.cond k = some e → ∀ i ∈ e.2, i < g.id
+
+/-- No block defines the register `d`. -/
+def Undef (g : Gen TM) (d : Nat) : Prop := ∀ x b, HoonMap.get g.blocks x = some b → d ∉ Opt.blockDefs b
+
+/-- A register of a need of `ls`. -/
+def RegOf (ls : List (Lazy LS)) (r : Nat) : Prop := ∃ l ∈ ls, r ∈ lazyRegs l
+
+/-- What a call of `$` in the region `region` may assume of the static part of the state: `StatOK`, the ids of
+the region are below `id-gen`, and no block defines a register of the goal's need. -/
+structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
+  st : StatOK s.g
+  rid : ∀ i ∈ region, i < s.g.id
+  undef : ∀ d, RegOf (goalNeeds goal) d → Undef s.g d
+
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need.  A call closes no soft call.
-When none is open in the final state, from every well-formed state: `Post` and `RunEq`. -/
+When none is open in the final state, from every well-formed state (`StOK`, `GoalOK`, `StatPre`): `Post` and
+`RunEq`. -/
 def RunLawG (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
     (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     (softFree sb = true → softFree sa = true) ∧
-    (softFree sb = true → StOK sa → GoalOK sa goal →
+    (softFree sb = true → StOK sa → GoalOK sa goal → StatPre sa goal region →
       Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex)
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
