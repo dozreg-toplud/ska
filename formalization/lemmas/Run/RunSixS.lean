@@ -13,6 +13,11 @@ hypotheses.  Here the same facts are PRODUCED: the law `StatLaw` says that a cal
 4. `six_tail_stat`: the rest of the case after its two branches (the blocks `yes` and `nuh`, the test, the last
    step), for the two paths that have it (goals without a need, and the goal `%next` without lazy needs).
 5. `stat_six_main`, `stat_six_flat`, `stat_six_flat_H`: the law for the case toward goals without a need.
+6. `StructP.ent_mono`, `StructP.region_mono`, `Struct.sure`: more entry blocks, a smaller region, a goal with a
+   sure need only.
+7. `Forked.struct`, `Forked.statOK`, `Forked.undef`: the three blocks of `+fork-sure`.
+8. `stat_six_next_main`, `stat_six_next_simple`, `stat_six_next_simple_H`: the law for the case toward
+   `[%next laz th]` when `laz` has no lazy needs.
 -/
 
 set_option maxRecDepth 8000
@@ -473,5 +478,406 @@ theorem stat_six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, lazy, nexCond, s6, st, hb⟩ :=
     six_steps_H env snd sup p q r goal region s0 s7 nex h hflat
   exact stat_six_main env code _ _ _ p q r hp hq hr Sp Sq Sr goal region s0 hflat hok0 hG hpre st nex s7 hb hsf
+
+/-! ## 6. More entry blocks, a smaller region, a goal with a sure need only -/
+
+/-- **More entry blocks.**  An old block that the step did not change jumps where it jumped and names what it
+named. -/
+theorem StructP.ent_mono {ga gb : Gen TM} {Ent Ent' Reg Sur tgt : Nat → Prop} {region : List Nat}
+    {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop} (S : StructP ga gb Ent Reg Sur tgt region Hd R O)
+    (hE : ∀ x, Ent x → Ent' x) : StructP ga gb Ent' Reg Sur tgt region Hd R O := by
+  obtain ⟨M, G⟩ := S.spine
+  have hOT : ∀ t, OldT ga Ent t → OldT ga Ent' t := fun t ⟨e, b, he, h⟩ => ⟨e, b, hE e he, h⟩
+  have hOG : ∀ r, OldG ga Ent r → OldG ga Ent' r := fun r ⟨e, b, he, h⟩ => ⟨e, b, hE e he, h⟩
+  -- a block outside the old sets is an old block, as it was
+  have hsame : ∀ x b, HoonMap.get gb.blocks x = some b → ¬ (ga.bo ≤ x ∨ Ent x) →
+      HoonMap.get ga.blocks x = some b := fun x b hb hn => by
+    rw [← S.loc.raw x (Nat.lt_of_not_le (fun h => hn (Or.inl h))) (fun h => hn (Or.inr h))]; exact hb
+  refine ⟨⟨S.loc.bo_le, S.loc.re_le, S.loc.id_le, S.loc.tags, fun x hx hn => S.loc.raw x hx (fun h => hn (hE x h)),
+      fun x b hb hx t ht => ?edge, fun x b hb hx r hr => ?names, S.loc.cond⟩, S.cdef,
+    fun k e hk hn => (S.ctag k e hk hn).imp_right (fun ⟨x, hx, h⟩ => ⟨x, hE x hx, h⟩),
+    fun x b hb d hd hlt hr => by
+      obtain ⟨x0, b0, hx0, h0⟩ := S.dfr x b hb d hd hlt hr
+      exact ⟨x0, b0, hx0.imp_right (hE x0), h0⟩, M, ?seg⟩
+  case edge =>
+    by_cases h : ga.bo ≤ x ∨ Ent x
+    · rcases S.loc.edge x b hb h t ht with h' | h' | h'
+      · exact Or.inl h'
+      · exact Or.inr (Or.inl h')
+      · exact Or.inr (Or.inr (hOT t h'))
+    · exact Or.inr (Or.inr ⟨x, b, hx.resolve_left (fun h' => h (Or.inl h')), hsame x b hb h, ht⟩)
+  case names =>
+    by_cases h : ga.bo ≤ x ∨ Ent x
+    · rcases S.loc.names x b hb h r hr with h' | h' | h'
+      · exact Or.inl h'
+      · exact Or.inr (Or.inl h')
+      · exact Or.inr (Or.inr (hOG r h'))
+    · exact Or.inr (Or.inr ⟨x, b, hx.resolve_left (fun h' => h (Or.inl h')), hsame x b hb h, hr⟩)
+  case seg =>
+    exact
+      { new := G.new
+        ex := G.ex
+        hd := G.hd
+        into := G.into
+        closed := G.closed
+        side := fun x b hx hxx hb t ht => by
+          by_cases h : ga.bo ≤ x ∨ Ent x
+          · exact (G.side x b hx h hb t ht).imp_right (hOT t)
+          · exact Or.inr ⟨x, b, hxx.resolve_left (fun h' => h (Or.inl h')), hsame x b hb h, ht⟩
+        prox := G.prox
+        tags := G.tags
+        dfm := G.dfm
+        n2 := G.n2
+        oreq := G.oreq }
+
+/-- **A smaller region**: a tag that ends in the region of the step ends in every suffix of it. -/
+theorem StructP.region_mono {ga gb : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region rb : List Nat}
+    {Hd : Nat → Prop} {R : Nat → Nat → Prop} {O : Nat → Prop} (S : StructP ga gb Ent Reg Sur tgt rb Hd R O)
+    (hrb : region <:+ rb) : StructP ga gb Ent Reg Sur tgt region Hd R O := by
+  obtain ⟨M, G⟩ := S.spine
+  exact ⟨S.loc, S.cdef, fun k e hk hn => (S.ctag k e hk hn).imp_left hrb.trans, S.dfr, M,
+    { new := G.new
+      ex := G.ex
+      hd := G.hd
+      into := G.into
+      closed := G.closed
+      side := G.side
+      prox := fun x b hx hb k hk e he =>
+        ⟨(G.prox x b hx hb k hk e he).1, hrb.trans (G.prox x b hx hb k hk e he).2⟩
+      tags := fun x t hx ht => hrb.trans (G.tags x t hx ht)
+      dfm := G.dfm
+      n2 := G.n2
+      oreq := G.oreq }⟩
+
+/-- The shape that a call toward a goal with a sure need only leaves: no entry block, the registers of the need. -/
+theorem Struct.sure {ga gb : Gen TM} {sur : Sure LS} {tgt : Nat → Prop} {region : List Nat} {nex : NextL LS}
+    (S : Struct ga gb [ofSure sur] tgt region nex) :
+    StructP ga gb (fun _ => False) (· ∈ flattenNeed sur.ned) (· ∈ flattenNeed sur.ned) tgt region
+      (· = nex.th.there) (ReqAt nex) (fun d => OutDf ga gb region d ∨ d ∈ flattenNeed sur.ned) :=
+  (StructP.congr S
+    (fun _ => ⟨fun ⟨l, hl, q, hq, _⟩ => (by rw [List.mem_singleton.1 hl] at hq; cases hq), False.elim⟩)
+    (fun _ => Iff.rfl) (fun _ => Iff.rfl)
+    (fun r ⟨l, hl, hr⟩ => by rw [List.mem_singleton.1 hl, lazyRegs_ofSure] at hr; exact hr)
+    (fun r ⟨l, hl, hr⟩ => by rw [List.mem_singleton.1 hl] at hr; exact hr)).congrR
+    (fun _ hd => hd.imp_right (fun h => ⟨_, List.mem_singleton.2 rfl, h⟩)) (fun _ _ _ => Iff.rfl)
+
+/-! ## 7. The three blocks of `+fork-sure` -/
+
+/-- A block of the state after `+fork-sure`: one of the three new ones, or an old one. -/
+theorem Forked.cases {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th s0.g.bo (s0.g.bo + 1) sur0 sur1) (hok0 : StOK s0) {x : Nat} {b : Blob}
+    (hb : HoonMap.get sF.g.blocks x = some b) :
+    (x = s0.g.bo + 1 ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed sur1.ned).map some, s0.g.bo + 2⟩⟩) ∨
+    (x = s0.g.bo ∧ b = ⟨[], [], Termin.hop ⟨(flattenNeed sur0.ned).map some, s0.g.bo + 2⟩⟩) ∨
+    (x = s0.g.bo + 2 ∧ b = ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩) ∨
+    (x < s0.g.bo ∧ HoonMap.get s0.g.blocks x = some b) := by
+  rw [F.raw] at hb
+  by_cases h1 : x = s0.g.bo + 1
+  · rw [if_pos h1] at hb; exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
+  rw [if_neg h1] at hb
+  by_cases h2 : x = s0.g.bo
+  · rw [if_pos h2] at hb; exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
+  rw [if_neg h2] at hb
+  by_cases h3 : x = s0.g.bo + 2
+  · rw [if_pos h3] at hb; exact Or.inr (Or.inr (Or.inl ⟨h3, (Option.some.inj hb).symm⟩))
+  rw [if_neg h3] at hb
+  exact Or.inr (Or.inr (Or.inr ⟨(hok0.lab x b hb).1, hb⟩))
+
+/-- The registers of a block that passes a copy to the join: the registers of the copy. -/
+theorem copyBlock_regs {n : Need} {j r : Nat}
+    (hr : r ∈ blobRegs (⟨[], [], Termin.hop ⟨(flattenNeed n).map some, j⟩⟩ : Blob)) : r ∈ flattenNeed n := by
+  simpa [blobRegs, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] using hr
+
+/-- The registers of the join: its parameters. -/
+theorem joinBlock_regs {l : List Nat} {t r : Nat}
+    (hr : r ∈ blobRegs (⟨l, [], Termin.hop ⟨[], t⟩⟩ : Blob)) : r ∈ l := by
+  simpa [blobRegs, Opt.finRegs, Opt.jmpRegs] using hr
+
+/-- A register of the sure part of the one need. -/
+theorem surOf_one {laz : Lazy LS} {d : Nat} : SurOf [laz] d ↔ d ∈ flattenNeed laz.sure.ned :=
+  ⟨fun ⟨l, hl, h⟩ => by rw [List.mem_singleton.1 hl] at h; exact h, fun h => ⟨laz, List.mem_singleton.2 rfl, h⟩⟩
+
+/-- No block of the state after `+fork-sure` defines a register that is new for the state before. -/
+theorem Forked.undef {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th s0.g.bo (s0.g.bo + 1) sur0 sur1) (hok0 : StOK s0) (hG : GoalN s0 laz th) {d : Nat}
+    (hd : s0.g.re ≤ d) : Undef sF.g d := by
+  intro x b hb hdb
+  rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, hb0⟩
+  · simp [Opt.blockDefs] at hdb
+  · simp [Opt.blockDefs] at hdb
+  · have : d ∈ flattenNeed laz.sure.ned := by simpa [Opt.blockDefs] using hdb
+    have := hG.regs d (mem_lazyRegs.2 (Or.inl this))
+    omega
+  · have := hok0.defs x b hb0 d (List.mem_append_right _ hdb)
+    omega
+
+/-- `+fork-sure` and the new id keep the static part of a well formed state. -/
+theorem Forked.statOK {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th s0.g.bo (s0.g.bo + 1) sur0 sur1) (hok0 : StOK s0) (hst0 : StatOK s0.g)
+    (hG : GoalN s0 laz th) (hid : s0.g.id ≤ sF.g.id) : StatOK sF.g := by
+  have hbo := F.bo
+  have hfr : ∀ r, r ∈ flattenNeed sur0.ned ∨ r ∈ flattenNeed sur1.ned → HoonMap.get sF.g.cond r = none :=
+    fun r hr => by rw [F.cond]; exact cond_none_of_ge hok0 (F.fresh r hr).1
+  refine ⟨fun x b hb r hr => ?_, fun k e hk => by rw [F.cond] at hk ⊢; exact hst0.prox2 k e hk,
+    fun o t ht => by rw [F.tags] at ht; have := hst0.taglab o t ht; omega,
+    fun o t ht i hi => by rw [F.tags] at ht; have := hst0.tagb o t ht i hi; omega,
+    fun k e hk i hi => by rw [F.cond] at hk; have := hst0.tagc k e hk i hi; omega⟩
+  rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, hb0⟩
+  · exact hfr r (Or.inr (by simpa [Opt.blockDefs, Opt.getJmps, Opt.jmpRegs, filterMap_id_map_some] using hr))
+  · exact hfr r (Or.inl (by simpa [Opt.blockDefs, Opt.getJmps, Opt.jmpRegs, filterMap_id_map_some] using hr))
+  · have : r ∈ flattenNeed laz.sure.ned := by simpa [Opt.blockDefs, Opt.getJmps, Opt.jmpRegs] using hr
+    rw [F.cond]; exact hG.ncond r (mem_lazyRegs.2 (Or.inl this))
+  · rw [F.cond]; exact hst0.prox x b hb0 r hr
+
+set_option maxHeartbeats 1600000 in
+/-- **The three blocks of `+fork-sure`** (the join, whose parameters are the goal's sure registers, and the two
+blocks that pass the copies to it) **are one segment**, with the two blocks as heads and the goal's target as
+the target.  The goal's sure registers are accounted for: the join defines them, and nothing else does when no
+block defined them before (`hund`). -/
+theorem Forked.struct {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th s0.g.bo (s0.g.bo + 1) sur0 sur1) (hok0 : StOK s0) (hst0 : StatOK s0.g)
+    (hG : GoalN s0 laz th) (hid : s0.g.id ≤ sF.g.id) (hund : ∀ d ∈ flattenNeed laz.sure.ned, Undef s0.g d)
+    (region : List Nat) :
+    StructP s0.g sF.g (fun _ => False) (RegOf [laz]) (SurOf [laz]) (· = th.there) region
+      (fun h => h = s0.g.bo ∨ h = s0.g.bo + 1) (fun _ _ => False) (SurOf [laz]) := by
+  obtain ⟨bt, hbt, _⟩ := hG.th_blk
+  have htt : th.there < s0.g.bo := unpM_lt hok0 (by rw [hbt]; rfl)
+  have hbo := F.bo
+  have g1 : HoonMap.get sF.g.blocks (s0.g.bo + 1) =
+      some ⟨[], [], Termin.hop ⟨(flattenNeed sur1.ned).map some, s0.g.bo + 2⟩⟩ := by rw [F.raw, if_pos rfl]
+  have g0 : HoonMap.get sF.g.blocks s0.g.bo =
+      some ⟨[], [], Termin.hop ⟨(flattenNeed sur0.ned).map some, s0.g.bo + 2⟩⟩ := by
+    rw [F.raw, if_neg (by omega), if_pos rfl]
+  have gj : HoonMap.get sF.g.blocks (s0.g.bo + 2) =
+      some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩ := by
+    rw [F.raw, if_neg (by omega), if_neg (by omega), if_pos rfl]
+  have hfr : ∀ r, r ∈ flattenNeed sur0.ned ∨ r ∈ flattenNeed sur1.ned → s0.g.re ≤ r := fun r hr => (F.fresh r hr).1
+  refine ⟨⟨by omega, F.re_le, hid, fun x _ => by rw [F.tags], fun x hx _ => ?raw, fun x b hb hx t ht => ?edge,
+      fun x b hb hx r hr => ?names, fun k _ _ => by rw [F.cond]⟩,
+    fun k e hk hn => (by rw [F.cond, hn] at hk; cases hk), fun k e hk hn => (by rw [F.cond, hn] at hk; cases hk),
+    fun x b hb d hd hlt hr => ?dfr, fun x => x = s0.g.bo ∨ x = s0.g.bo + 1 ∨ x = s0.g.bo + 2, ?seg⟩
+  case raw =>
+    rw [F.raw, if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+  case edge =>
+    rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hlt, _⟩
+    · have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+      exact Or.inl (by omega)
+    · have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+      exact Or.inl (by omega)
+    · have : t = th.there := by simpa [finTargets] using ht
+      exact Or.inr (Or.inl this)
+    · exact hx.elim (fun h => by omega) False.elim
+  case names =>
+    rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hlt, _⟩
+    · exact Or.inl (hfr r (Or.inr (copyBlock_regs hr)))
+    · exact Or.inl (hfr r (Or.inl (copyBlock_regs hr)))
+    · exact Or.inr (Or.inl ⟨laz, List.mem_singleton.2 rfl, mem_lazyRegs.2 (Or.inl (joinBlock_regs hr))⟩)
+    · exact hx.elim (fun h => by omega) False.elim
+  case dfr =>
+    rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, hb0⟩
+    · simp [Opt.blockDefs] at hd
+    · simp [Opt.blockDefs] at hd
+    · have : d ∈ flattenNeed laz.sure.ned := by simpa [Opt.blockDefs] using hd
+      exact (hr ⟨laz, List.mem_singleton.2 rfl, mem_lazyRegs.2 (Or.inl this)⟩).elim
+    · exact ⟨x, b, Or.inl rfl, hb0, hd⟩
+  case seg =>
+    exact
+      { new := fun x hx => by omega
+        ex := fun x hx => by
+          rcases hx with rfl | rfl | rfl
+          · rw [g0]; rfl
+          · rw [g1]; rfl
+          · rw [gj]; rfl
+        hd := fun h hh => Or.inl (hh.elim Or.inl (fun h' => Or.inr (Or.inl h')))
+        into := fun x b hx hb t ht => by
+          rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hlt, _⟩
+          · have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+            exact Or.inl (Or.inr (Or.inr this))
+          · have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+            exact Or.inl (Or.inr (Or.inr this))
+          · have : t = th.there := by simpa [finTargets] using ht
+            exact Or.inr this
+          · omega
+        closed := fun x b hx hb t ht hMt => by
+          rcases F.cases hok0 hb with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hb0⟩
+          · exact hx (Or.inr (Or.inl h))
+          · exact hx (Or.inl h)
+          · exact hx (Or.inr (Or.inr h))
+          · have := (hok0.lab x b hb0).2 t ht
+            omega
+        side := fun x b hx hxx hb t ht => by
+          rcases F.cases hok0 hb with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨hlt, _⟩
+          · exact (hx (Or.inr (Or.inl h))).elim
+          · exact (hx (Or.inl h)).elim
+          · exact (hx (Or.inr (Or.inr h))).elim
+          · exact hxx.elim (fun h => by omega) False.elim
+        prox := fun x b hx hb k hk e he => by
+          exfalso
+          rw [F.cond] at he
+          rcases F.cases hok0 hb with ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | ⟨hlt, _⟩
+          · rw [cond_none_of_ge hok0 (hfr k (Or.inr (copyBlock_regs hk)))] at he; cases he
+          · rw [cond_none_of_ge hok0 (hfr k (Or.inl (copyBlock_regs hk)))] at he; cases he
+          · rw [hG.ncond k (mem_lazyRegs.2 (Or.inl (joinBlock_regs hk)))] at he; cases he
+          · omega
+        tags := fun x t hx ht => by
+          rw [F.tags] at ht
+          have := hst0.taglab x t ht
+          omega
+        dfm := fun d hd h hh => by
+          have hdj : d ∈ Opt.blockDefs (⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩ : Blob) := by
+            simpa [Opt.blockDefs] using surOf_one.1 hd
+          have hJ : DefTo sF.g.blocks (fun _ _ => False) (· = th.there) d (s0.g.bo + 2) :=
+            DefTo.here gj (Or.inl hdj)
+          rcases hh with rfl | rfl
+          · refine DefTo.step g0 (by omega) (fun t ht => ?_)
+            have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+            rw [this]; exact hJ
+          · refine DefTo.step g1 (by omega) (fun t ht => ?_)
+            have : t = s0.g.bo + 2 := by simpa [finTargets] using ht
+            rw [this]; exact hJ
+        n2 := fun d hd x b hb hdb => by
+          rcases F.cases hok0 hb with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨_, hb0⟩
+          · exact Or.inr (Or.inl h)
+          · exact Or.inl h
+          · exact Or.inr (Or.inr h)
+          · exact (hund d (surOf_one.1 hd) x b hb0 hdb).elim
+        oreq := fun d _ x hr => hr.elim }
+
+/-! ## 8. The case toward `[%next laz th]` when `laz` has no lazy needs -/
+
+set_option maxHeartbeats 1600000 in
+/-- **The static law of the case on the path of `+fork-sure`, after its steps.**  The three blocks of
+`+fork-sure` are a segment (`Forked.struct`); the two branches are calls toward its two heads, in the region of
+the branches, with the copies of the goal's sure need as their needs; the rest is `six_tail_stat`.  The goal's
+sure registers are accounted for (the join defines them); every proxy has a tag that ends in the region. -/
+theorem stat_six_next_main (env : CallEnv) (code : Bell → Option Nomm)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
+    (hq : RunLawNG rq env code q) (hr : RunLawNG rr env code r) (Sp : StatLaw rp) (Sq : StatLaw rq)
+    (Sr : StatLaw rr) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    (hnone : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true)
+    {s0 : GenSf TM} {o0 o1 : Nat} {sur0 sur1 : Sure LS} {rid : Nat} {sF : GenSf TM} {nex1 : NextL LS}
+    {s2 : GenSf TM} {nex0 : NextL LS} {s3 : GenSf TM} {res : Lazy LS × Nat × Nat} {s5 : GenSf TM}
+    {lazy : Lazy LS} {nexCond : NextL LS} {s6 : GenSf TM}
+    (st : SixNSteps env.cod rp rq rr p laz th region s0 o0 o1 sur0 sur1 rid sF nex1 s2 nex0 s3 res s5 lazy
+      nexCond s6)
+    (nex : NextL LS) (s7 : GenSf TM) (hlast : liftS (sixLast nexCond lazy) s6 = some (nex, s7))
+    (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th)
+    (hpre : StatPre s0 (CGoalL.next laz th) region) :
+    Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+  obtain ⟨-, -, M⟩ :=
+    six_next_main env code rp rq rr p q r hp hq hr laz th region hnone st nex s7 hlast hsf7 hok0 hG
+  obtain ⟨hf, h1, h0, hsect, hl, hc⟩ := st
+  obtain ⟨F, hrid, hidF, G1, P1, G0, P0, hres, hs5, B, hsf3, hsf2, hsfF⟩ := M
+  subst hres
+  obtain rfl := F.o0_eq
+  obtain rfl := F.o1_eq
+  have hsuf : region <:+ rid :: region := List.suffix_cons _ _
+  have hreF := F.re_le
+  have hlt : ∀ d, SurOf [laz] d → d < s0.g.re := fun d hd => hG.regs d (mem_lazyRegs.2 (Or.inl (surOf_one.1 hd)))
+  have htgt : ∀ t, t = th.there → t < s0.g.bo := fun t ht => by
+    obtain ⟨bt, hbt, _⟩ := hG.th_blk
+    rw [ht]; exact unpM_lt hok0 (by rw [hbt]; rfl)
+  -- the three blocks
+  have Fs := F.struct hok0 hpre.st hG (by omega) (fun d hd => hpre.undef d
+    ⟨laz, List.mem_singleton.2 rfl, mem_lazyRegs.2 (Or.inl hd)⟩) region
+  have hstF : StatOK sF.g := F.statOK hok0 hpre.st hG (by omega)
+  have hidF' : ∀ i ∈ rid :: region, i < sF.g.id := fun i hi => by
+    rcases List.mem_cons.1 hi with h | h
+    · omega
+    · have := hpre.rid i h; omega
+  -- the no branch
+  obtain ⟨S1, hst2⟩ := Sr _ (rid :: region) sF s2 nex1 h1 hsf2 F.ok G1
+    ⟨hstF, hidF', fun d ⟨l, hl, hd⟩ => by
+      rw [List.mem_singleton.1 hl, lazyRegs_ofSure] at hd
+      exact F.undef hok0 hG (F.fresh d (Or.inr hd)).1⟩
+  have S1' := (Struct.sure S1).region_mono hsuf
+  have hO1 : ∀ d, (OutDf sF.g s2.g (rid :: region) d ∨ d ∈ flattenNeed sur1.ned) → s0.g.re ≤ d := fun d hd => by
+    rcases hd with ⟨k, tag, hk, hn, _⟩ | hd
+    · rcases S1.cdef k (d, tag) hk hn with h | ⟨l, hl, h⟩
+      · have : sF.g.re ≤ d := h
+        omega
+      · rw [List.mem_singleton.1 hl] at h; exact (F.fresh d (Or.inr h)).1
+    · exact (F.fresh d (Or.inr hd)).1
+  have A1 := StructP.seq0 (Hd := fun h => h = nex1.th.there ∨ h = s0.g.bo) (R := fun _ _ => False)
+    (O := SurOf [laz]) hok0 F.ok P1.ok Fs S1' htgt (fun t ht => Or.inr ht) (fun h hh => Or.inl hh)
+    (fun h hh => hh.imp id Or.inl) (fun r hr => Or.inl (F.fresh r (Or.inr hr)).1) (fun d _ hr => Or.inr hr)
+    (fun d hd => Or.inl (F.fresh d (Or.inr hd)).1)
+    (fun d hd => Or.inr ⟨hd, by have := hlt d hd; omega⟩) (fun x d _ hr => hr.elim)
+    (fun x d hd h2 _ => by have := hlt d hd; have := hO1 d h2; omega) (fun x d _ hr => hr.elim)
+    (fun h hh hn d hd => ⟨hd, fun x hr => hr.elim⟩) (fun d _ h hr => hr.elim)
+  -- the yes branch: no block defines a register of its copy
+  obtain ⟨S0, hst3⟩ := Sq _ (rid :: region) s2 s3 nex0 h0 hsf3 P1.ok G0
+    ⟨hst2, fun i hi => Nat.lt_of_lt_of_le (hidF' i hi) S1.loc.id_le, fun d ⟨l, hl, hd⟩ => by
+      rw [List.mem_singleton.1 hl, lazyRegs_ofSure] at hd
+      intro x b hb hdb
+      obtain ⟨x0, b0, _, hb0, hd0⟩ := S1.dfr x b hb d hdb (F.fresh d (Or.inl hd)).2 (fun ⟨l', hl', hd'⟩ => by
+        rw [List.mem_singleton.1 hl', lazyRegs_ofSure] at hd'
+        exact F.apart d hd hd')
+      exact F.undef hok0 hG (F.fresh d (Or.inl hd)).1 x0 b0 hb0 hd0⟩
+  have S0' := (Struct.sure S0).region_mono hsuf
+  have hre12 := P1.re_le
+  have hO0 : ∀ d, (OutDf s2.g s3.g (rid :: region) d ∨ d ∈ flattenNeed sur0.ned) → s0.g.re ≤ d := fun d hd => by
+    rcases hd with ⟨k, tag, hk, hn, _⟩ | hd
+    · rcases S0.cdef k (d, tag) hk hn with h | ⟨l, hl, h⟩
+      · have : s2.g.re ≤ d := h
+        omega
+      · rw [List.mem_singleton.1 hl] at h; exact (F.fresh d (Or.inl h)).1
+    · exact (F.fresh d (Or.inl hd)).1
+  have A2 := StructP.seq0 (Hd := fun h => h = nex0.th.there ∨ h = nex1.th.there) (R := fun _ _ => False)
+    (O := SurOf [laz]) hok0 P1.ok P0.ok A1 S0' htgt (fun t ht => Or.inr ht) (fun h hh => Or.inl hh)
+    (fun h hh => hh.imp id Or.inl) (fun r hr => Or.inl (F.fresh r (Or.inl hr)).1) (fun d _ hr => Or.inr hr)
+    (fun d hd => Or.inl (F.fresh d (Or.inl hd)).1)
+    (fun d hd => Or.inr ⟨hd, by have := hlt d hd; omega⟩) (fun x d _ hr => hr.elim)
+    (fun x d hd h2 _ => by have := hlt d hd; have := hO0 d h2; omega) (fun x d _ hr => hr.elim)
+    (fun h hh hn d hd => ⟨hd, fun x hr => hr.elim⟩) (fun d _ h hr => hr.elim)
+  -- the rest of the case
+  obtain ⟨S7, hst7⟩ := six_tail_stat env code rp p hp Sp region (rid :: region) hok0 B hst3
+    (fun i hi => Nat.lt_of_lt_of_le (Nat.lt_of_lt_of_le (hidF' i hi) S1.loc.id_le) S0.loc.id_le) hsuf A2 htgt hlt
+    (fun x hx t ht => by
+      obtain ⟨t', ht', h | ⟨q, hq, _⟩⟩ := P0.ent_tag x hx
+      · rw [ht'] at ht; cases ht; exact hsuf.trans h
+      · cases hq)
+    (fun x hx t ht => by
+      obtain ⟨t', ht', h | ⟨q, hq, _⟩⟩ := P1.ent_tag x hx
+      · rw [P0.tags _ t' (unpM_lt P1.ok (P1.ent x hx).2) ht'] at ht; cases ht; exact hsuf.trans h
+      · cases hq)
+    hs5 hl hc nex s7 hlast hsf7
+  refine ⟨(S7.congrR ?_ (fun _ _ _ => Iff.rfl)).ent_mono (fun _ h => h.elim), hst7⟩
+  rintro d (⟨k, tag, hk, hn, hnr⟩ | hd)
+  · rcases S7.ctag k (d, tag) hk hn with h | ⟨_, h, _⟩
+    · exact (hnr h).elim
+    · exact h.elim
+  · exact hd
+
+/-- **The static law of `[%6 p q r]` toward `[%next laz th]` when `laz` has no lazy needs**, `mono` `|`
+(`sixNextSimpleCS`): from (RUN) and the static law of the runs of p, q and r. -/
+theorem stat_six_next_simple (env : CallEnv) (code : Bell → Option Nomm)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
+    (hq : RunLawNG rq env code q) (hr : RunLawNG rr env code r) (Sp : StatLaw rp) (Sq : StatLaw rq)
+    (Sr : StatLaw rr) (laz : Lazy LS) (th : Jmp) (region : List Nat)
+    (hnone : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true) (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : sixNextSimpleCS env.cod rp rq rr p laz th region s0 = some (nex, s7)) (hsf : softFree s7 = true)
+    (hok0 : StOK s0) (hG : GoalN s0 laz th) (hpre : StatPre s0 (CGoalL.next laz th) region) :
+    Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+  obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, lazy, nexCond, s6, st, hb⟩ :=
+    sixN_steps env.cod rp rq rr p laz th region s0 s7 nex h
+  exact stat_six_next_main env code rp rq rr p q r hp hq hr Sp Sq Sr laz th region hnone st nex s7
+    ((twin_sixLast nexCond lazy).toLift hb hsf).2 hsf hok0 hG hpre
+
+/-- The same at `mono` `&`, for the model `sixNextSimpleC` over runs on the code alone. -/
+theorem stat_six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm)
+    (rp rq rr : CGoalL LS → List Nat → CM TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (fun g rg => liftS (rp g rg)) env code p)
+    (hq : RunLawNG (fun g rg => liftS (rq g rg)) env code q)
+    (hr : RunLawNG (fun g rg => liftS (rr g rg)) env code r) (Sp : StatLaw (fun g rg => liftS (rp g rg)))
+    (Sq : StatLaw (fun g rg => liftS (rq g rg))) (Sr : StatLaw (fun g rg => liftS (rr g rg))) (laz : Lazy LS)
+    (th : Jmp) (region : List Nat) (hnone : noneEquivalentL (mk Sure.bunt laz.fork laz.bond) = true)
+    (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : liftS (sixNextSimpleC env.cod rp rq rr p laz th region) s0 = some (nex, s7)) (hsf : softFree s7 = true)
+    (hok0 : StOK s0) (hG : GoalN s0 laz th) (hpre : StatPre s0 (CGoalL.next laz th) region) :
+    Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+  obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, lazy, nexCond, s6, st, hb⟩ :=
+    sixN_steps_H env.cod rp rq rr p laz th region s0 s7 nex h
+  exact stat_six_next_main env code _ _ _ p q r hp hq hr Sp Sq Sr laz th region hnone st nex s7 hb hsf hok0 hG hpre
 
 end Formalization.SkaModel.RunSpec

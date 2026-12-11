@@ -544,7 +544,7 @@ theorem ForkSteps.soft {sur : Sure LS} {t : Nat} {s0 sF : GenSf TM} {o0 o1 : Nat
 `Forked`. -/
 theorem ForkSteps.eval {laz : Lazy LS} {th : Jmp} {s0 sF : GenSf TM} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     {rid : Nat} (h : ForkSteps laz.sure th.there s0 sF o0 o1 sur0 sur1 rid) (hok : StOK s0)
-    (hG : GoalN s0 laz th) : Forked s0 sF laz th o0 o1 sur0 sur1 := by
+    (hG : GoalN s0 laz th) : Forked s0 sF laz th o0 o1 sur0 sur1 ∧ rid = s0.g.id ∧ sF.g.id = s0.g.id + 1 := by
   obtain ⟨sa, sb, sc, e1, e2, e3, e4⟩ := h
   have e1' : some (s0.g.bo, (⟨{ s0.g with bo := s0.g.bo + 1 }, s0.soft⟩ : GenSf TM)) = some (o0, sa) := e1
   cases e1'
@@ -573,7 +573,9 @@ theorem ForkSteps.eval {laz : Lazy LS} {th : Jmp} {s0 sF : GenSf TM} {o0 o1 : Na
     rw [← b2]
     simp [emit, oo, emir, bind, StateT.bind, pure, StateT.pure, hdr2]
   cases b2'
-  refine forked_of hok hG hdr2 (by show g2.bo + 1 = s0.g.bo + 3; omega) hco2 htg2 ?_ hre2 sh0 sh1 nd0 nd1 hap hfresh
+  have hid2 : g2.id = s0.g.id := by rw [hg2]
+  refine ⟨forked_of hok hG hdr2 (by show g2.bo + 1 = s0.g.bo + 3; omega) hco2 htg2 ?_ hre2 sh0 sh1 nd0 nd1 hap
+    hfresh, hid2, by show g2.id + 1 = s0.g.id + 1; rw [hid2]⟩
   show HoonMap.put (HoonMap.put (HoonMap.put g2.blocks g2.bo _) _ _) _ _ = _
   rw [hbl2, hbo2]
   rfl
@@ -678,10 +680,30 @@ theorem sixN_steps_H (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List
 
 /-! ## 5. The case -/
 
+/-- **What the path hands to its static side** (`RunSixS.lean`): the state after `+fork-sure` and the id of the
+region of the branches, the goals of the two branches and what they hand back, the result of `+sect` and the state
+after it, the two branches as `Branches`; no soft call is open on the way. -/
+structure NextMid (s0 sF s2 s3 s5 : GenSf TM) (laz : Lazy LS) (th : Jmp) (o0 o1 : Nat) (sur0 sur1 : Sure LS)
+    (rid : Nat) (region : List Nat) (nex0 nex1 : NextL LS) (res : Lazy LS × Nat × Nat) : Prop where
+  F : Forked s0 sF laz th o0 o1 sur0 sur1
+  rid_eq : rid = s0.g.id
+  id : sF.g.id = s0.g.id + 1
+  G1 : GoalN sF (ofSure sur1) (jmp0 o1)
+  P1 : PostN sF s2 (ofSure sur1) (jmp0 o1) (rid :: region) nex1
+  G0 : GoalN s2 (ofSure sur0) (jmp0 o0)
+  P0 : PostN s2 s3 (ofSure sur0) (jmp0 o0) (rid :: region) nex0
+  res_eq : res = (mk Sure.bunt [((s3.g.bo, nex0.laz), (s3.g.bo + 1, nex1.laz))] [], s3.g.bo, s3.g.bo + 1)
+  s5_eq : s5 = sixMid s3 nex0.th nex1.th (rid :: region)
+  B : Branches s0 s3 nex0 nex1
+  sf3 : softFree s3 = true
+  sf2 : softFree s2 = true
+  sfF : softFree sF = true
+
 set_option maxHeartbeats 1600000 in
 /-- **The path after its steps**: `PostN` and `RunEqN` of the `%6`, with no soft call open in the final state,
 on both branches of the size test of line 4280 (`sixLast`).  The three runs `rp`, `rq`, `rr` are any runs that have (RUN): `p` toward a goal
-without a need, `q` and `r` toward a goal with one. -/
+without a need, `q` and `r` toward a goal with one.  The facts of the middle of the path are handed back too
+(`NextMid`), for the static side. -/
 theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG rp env code p)
     (hq : RunLawNG rq env code q) (hr : RunLawNG rr env code r) (laz : Lazy LS) (th : Jmp) (region : List Nat)
@@ -693,7 +715,8 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
       nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM) (hlast : liftS (sixLast nexCond lazy) s6 = some (nex, s7))
     (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th) :
-    PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex := by
+    PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
+      NextMid s0 sF s2 s3 s5 laz th o0 o1 sur0 sur1 rid region nex0 nex1 res := by
   obtain ⟨hf, h1, h0, hsect, hl, hc⟩ := st
   -- no soft call is open on the way
   obtain ⟨soft1, hrm⟩ := hr _ _ _ sF s2 nex1 h1
@@ -705,7 +728,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
   have hsfF : softFree sF = true := soft1 hsf2
   have hsf0 : softFree s0 = true := by rw [← softFree_congr hf.soft]; exact hsfF
   -- `+fork-sure`
-  have F := hf.eval hok0 hG
+  obtain ⟨F, hrid, hidF⟩ := hf.eval hok0 hG
   obtain rfl := F.o0_eq
   obtain rfl := F.o1_eq
   have hbF := F.bo
@@ -866,7 +889,8 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
     rw [T.frame o (by omega) (fun q hq => by have := ent0 q hq; omega) (fun q hq => by have := ent1 q hq; omega),
       hno0 o (by omega), hno1 o (by omega), F.frame o ho]
   refine ⟨⟨T.ok, by omega, by omega, fun o ho _ => fr o ho, ?keep, T.th_args,
-    Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag⟩, ?run⟩
+    Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag⟩, ?run,
+    ⟨F, hrid, hidF, G1, P1, G0, P0, rfl, hs5, B, hsf3, hsf2, hsfF⟩⟩
   case keep =>
     intro o b hb
     exact ⟨b, by rw [fr o (unpM_lt hok0 (by rw [hb]; rfl))]; exact hb, rfl⟩
@@ -1063,8 +1087,9 @@ theorem run_six_next_simple (env : CallEnv) (code : Bell → Option Nomm)
   have tw := fun hsf => (twin_sixLast nexCond lazy).toLift hb hsf
   exact ⟨fun hsf => st.soft (hp _ _ _ _ _ st.hc trivial).1 (hq _ _ _ _ _ _ st.h0).1 (hr _ _ _ _ _ _ st.h1).1
       (tw hsf).1,
-    fun hsf hok0 hG => six_next_main env code rp rq rr p q r hp hq hr laz th region hnone st nex s7 (tw hsf).2 hsf
-      hok0 hG⟩
+    fun hsf hok0 hG =>
+      have M := six_next_main env code rp rq rr p q r hp hq hr laz th region hnone st nex s7 (tw hsf).2 hsf hok0 hG
+      ⟨M.1, M.2.1⟩⟩
 
 /-- **The same at `mono` `&`**, for the model `sixNextSimpleC` over runs on the code alone. -/
 theorem run_six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm)
@@ -1081,6 +1106,8 @@ theorem run_six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm)
     sixN_steps_H env.cod rp rq rr p laz th region s0 s7 nex h
   exact ⟨fun hsf => st.soft (hp _ _ _ _ _ st.hc trivial).1 (hq _ _ _ _ _ _ st.h0).1 (hr _ _ _ _ _ _ st.h1).1
       (by rw [← softFree_congr (liftS_soft hb).1]; exact hsf),
-    fun hsf hok0 hG => six_next_main env code _ _ _ p q r hp hq hr laz th region hnone st nex s7 hb hsf hok0 hG⟩
+    fun hsf hok0 hG =>
+      have M := six_next_main env code _ _ _ p q r hp hq hr laz th region hnone st nex s7 hb hsf hok0 hG
+      ⟨M.1, M.2.1⟩⟩
 
 end Formalization.SkaModel.RunSpec
