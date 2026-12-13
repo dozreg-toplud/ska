@@ -71,12 +71,6 @@ theorem emit_some {b : Blob} {g g' : Gen TM} {o : Nat} (hd : g.drop = false) (h 
   cases h'
   exact ⟨rfl, rfl⟩
 
-theorem oo_some {g g' : Gen TM} {o : Nat} (h : (oo : CM TM Nat) g = some (o, g')) :
-    o = g.bo ∧ g' = { g with bo := g.bo + 1 } := by
-  have h' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen TM)) = some (o, g') := h
-  cases h'
-  exact ⟨rfl, rfl⟩
-
 theorem insertHop_some {a o1 o2 : Nat} {g g' : Gen TM} (hd : g.drop = false)
     (h : insertHop a o1 o2 g = some ((), g')) :
     ∃ body fin, HoonMap.get g.blocks a = some ⟨[], body, fin⟩ ∧

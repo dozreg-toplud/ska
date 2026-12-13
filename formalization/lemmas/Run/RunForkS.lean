@@ -739,6 +739,31 @@ variable {env : CallEnv} {code : Bell → Option Nomm} {q r : Nomm} {s : GenSf T
   {th : Jmp} {region : List Nat} {l0 l1 : Lazy LS} {n0 n1 : Need} {gm : Gen TM} {L : List LinkD}
   {nex1 : NextL LS} {sR : GenSf TM} {nex0 : NextL LS} {sQ : GenSf TM}
 
+/-- The entries of the two copies of `+fork` are normal when those of the need are. -/
+theorem ForkedL.normE (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hn : NormE laz) : NormE l0 ∧ NormE l1 := by
+  have hned : ∀ d ∈ L, NoPNN d.ned := fun d hd =>
+    hn ⟨d.ob, ⟨d.ned, d.lok⟩, A 0⟩ ((F.ents (A 0)).old.mem_iff.2 (by
+      unfold oldReqs; exact List.mem_map.2 ⟨d, hd, rfl⟩))
+  refine ⟨fun q hq => ?_, fun q hq => ?_⟩
+  · obtain ⟨d, hd, rfl⟩ := List.mem_map.1 ((F.ents (A 0)).new0.mem_iff.1 hq)
+    exact (F.spun.shape d hd).1.noPNN (hned d hd)
+  · obtain ⟨d, hd, rfl⟩ := List.mem_map.1 ((F.ents (A 0)).new1.mem_iff.1 hq)
+    exact (F.spun.shape d hd).2.noPNN (hned d hd)
+
+/-- The blocks of the entries of the two copies of `+fork` are below `bo-gen` and have tags. -/
+theorem ForkedL.etag (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) :
+    (∀ q ∈ entries (A 0) l0, (HoonMap.get gF.tags q.o).isSome = true ∧ q.o < gF.bo) ∧
+    (∀ q ∈ entries (A 0) l1, (HoonMap.get gF.tags q.o).isSome = true ∧ q.o < gF.bo) := by
+  refine ⟨fun q hq => ?_, fun q hq => ?_⟩
+  · obtain ⟨d, hd, rfl⟩ := List.mem_map.1 ((F.ents (A 0)).new0.mem_iff.1 hq)
+    obtain ⟨t, _, h0, _⟩ := F.spun.tags_kid d hd
+    exact ⟨by show (HoonMap.get gF.tags d.k0).isSome = true; rw [h0]; rfl,
+      ((F.spun.lab d hd).2 d.k0 (by simp [LinkD.news])).2⟩
+  · obtain ⟨d, hd, rfl⟩ := List.mem_map.1 ((F.ents (A 0)).new1.mem_iff.1 hq)
+    obtain ⟨t, _, _, h1⟩ := F.spun.tags_kid d hd
+    exact ⟨by show (HoonMap.get gF.tags d.k1).isSome = true; rw [h1]; rfl,
+      ((F.spun.lab d hd).2 d.k1 (by simp [LinkD.news])).2⟩
+
 /-- **The shape of the code of the no branch, and what the two branches assume of the state**, from the static
 law of the run of r: the state after `+fork` with the new id has the static part of a well formed state (`StatPre`
 toward the no copy), the no branch leaves `Struct` and `StatOK`, and after it no block defines a register of the
@@ -753,6 +778,8 @@ theorem ForkedL.stat1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
     Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (gF.id :: region) nex1 ∧ StatOK sR.g ∧
     StatPre sR (CGoalL.next l0 (jmp0 s.g.bo)) (gF.id :: region) := by
   have hstI := F.statOK hok hpre.st hG
+  have hNA := hpre.norm laz (List.mem_singleton.2 rfl)
+  have hNE := F.normE hNA.2
   have hidF : ∀ i ∈ gF.id :: region, i < gF.id + 1 := fun i hi => by
     rcases List.mem_cons.1 hi with h | h
     · omega
@@ -767,7 +794,10 @@ theorem ForkedL.stat1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
       (gF.id :: region) :=
     ⟨hstI, hidF, fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl] at hd
-      exact F.undef hok hG (by have := (F.regs_range (Or.inr hd)).1; omega)⟩
+      exact F.undef hok hG (by have := (F.regs_range (Or.inr hd)).1; omega),
+      fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨by rw [F.sure1]; exact F.forked.sh1.noPNN hNA.1, hNE.2⟩),
+      fun l hl => (by rw [List.mem_singleton.1 hl]; exact F.keys.2),
+      fun l hl q hq => (by rw [List.mem_singleton.1 hl] at hq; exact (F.etag.2 q hq).1)⟩
   obtain ⟨S1, hstR⟩ := Sr _ (gF.id :: region) _ sR nex1 h1 hsfR hokI
     ⟨G1F.th_args, G1F.th_blk, G1F.ent, G1F.regs, G1F.nodup, G1F.ncond⟩ hpre1
   exact ⟨hpre1, S1, hstR, hstR, fun i hi => Nat.lt_of_lt_of_le (hidF i hi) S1.loc.id_le, fun d ⟨l, hl, hd⟩ => by
@@ -776,7 +806,13 @@ theorem ForkedL.stat1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
     obtain ⟨x0, b0, _, hb0, hd0⟩ := S1.dfr x b hb d hdb (F.regs_range (Or.inl hd)).2 (fun ⟨l', hl', hd'⟩ => by
       rw [List.mem_singleton.1 hl'] at hd'
       exact F.apart01 hd hd')
-    exact F.undef hok hG (by have := (F.regs_range (Or.inl hd)).1; omega) x0 b0 hb0 hd0⟩
+    exact F.undef hok hG (by have := (F.regs_range (Or.inl hd)).1; omega) x0 b0 hb0 hd0,
+    fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨by rw [F.sure0]; exact F.forked.sh0.noPNN hNA.1, hNE.1⟩),
+    fun l hl => (by rw [List.mem_singleton.1 hl]; exact F.keys.1),
+    fun l hl q hq => by
+      rw [List.mem_singleton.1 hl] at hq
+      obtain ⟨h1, h2⟩ := F.etag.1 q hq
+      rw [S1.loc.tags q.o h2]; exact h1⟩
 
 set_option maxHeartbeats 3200000 in
 /-- **The shape of the code after the two branches**: one segment from the `then`s of the two branches to the
@@ -1062,9 +1098,9 @@ theorem TailPre.pre5 {s0 sS : GenSf TM} {rc yes nuh : Nat} {lazy : Lazy LS} {reg
       some (lazy', s5')) :
     StatPre s5' (CGoalL.next (ofSure ⟨Need.this rc, HoonSet.empty⟩) (jmp0 sS.g.bo)) region := by
   obtain ⟨K, A5, hst5', -, -, -, hund5'⟩ := six_fork_shut_stat TP hshut
-  exact ⟨hst5', fun i hi => Nat.lt_of_lt_of_le (TP.rid i hi) A5.loc.id_le, fun d ⟨l, hl, hd⟩ => by
+  exact StatPre.of_sure hst5' (fun i hi => Nat.lt_of_lt_of_le (TP.rid i hi) A5.loc.id_le) (fun d ⟨l, hl, hd⟩ => by
     rw [List.mem_singleton.1 hl] at hd
-    rw [mem_regs_this hd]; exact hund5'⟩
+    rw [mem_regs_this hd]; exact hund5') (by simp [NoPNN])
 
 set_option maxHeartbeats 3200000 in
 /-- **The rest of the case after `+sect`, statically** (Hoon lines 4275 to 4285): the block that branches on the
@@ -1267,7 +1303,7 @@ theorem stat_six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
     (hsf7 : softFree s7 = true) (hok : StOK s) (hG : GoalN s laz th)
     (hpre : StatPre s (CGoalL.next laz th) region) :
     (PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex) ∧
-      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s.g.bo ≤ nex.th.there := by
   obtain ⟨hsf6, hsf5', hsf5, hsfS, hsfQ, hsfR, hsfI, hsf⟩ := sixF_soft hp hq hr st hshut hc hlast hsf7
   -- `+fork` and the two branches: the static law of an earlier call gives what (RUN) of the next assumes
   obtain ⟨l0, l1, n0, n1, gm, L, rfl, rfl, F⟩ := forkL_forked hok hG st.hf
@@ -1438,7 +1474,7 @@ theorem stat_six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
       obtain ⟨ho, hshut'⟩ := hrest W sM FM
       rw [ho]
       exact (mid W sM hsM FM).1.pre5 hshut')
-  obtain ⟨W, sM, hsM, FM0⟩ := hEM.2.2
+  obtain ⟨W, sM, hsM, FM0⟩ := hEM.2.2.1
   have FM := FM0.pre
   obtain ⟨TP, hTr, A⟩ := mid W sM hsM FM
   obtain ⟨ho, hshut'⟩ := hrest W sM FM
@@ -1448,7 +1484,7 @@ theorem stat_six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
   -- the rest of the case
   obtain ⟨S7, hst7⟩ := six_fork_tail_stat rp Sp region TP FM0.tail hshut' hc nex s7 hlast hsf7
   refine ⟨⟨hEM.1, hEM.2.1⟩, ?_⟩
-  refine ⟨S7.congrR ?_ (fun _ _ _ => Iff.rfl), hst7⟩
+  refine ⟨S7.congrR ?_ (fun _ _ _ => Iff.rfl), hst7, hEM.2.2.2⟩
   rintro d (⟨k, tag, h7, hn, hnr⟩ | hd)
   · cases e : HoonMap.get sS.g.cond k with
     | none => exact Or.inr (Or.inr ⟨k, tag, h7, e, hnr⟩)
@@ -1518,7 +1554,7 @@ theorem six_next_fork (env : CallEnv) (code : Bell → Option Nomm)
     (h : sixNextForkCS env.cod rp rq rr p laz th region s = some (nex, s7)) (hsf : softFree s7 = true)
     (hok : StOK s) (hG : GoalN s laz th) (hpre : StatPre s (CGoalL.next laz th) region) :
     (PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex) ∧
-      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s.g.bo ≤ nex.th.there := by
   obtain ⟨g0, g1, gF, nex1, sR, nex0, sQ, res, sS, lazy, o, s5, lazy', s5', nexCond, s6, st, hshut, hc, hlast⟩ :=
     sixF_steps env.cod rp rq rr p laz th region s s7 nex h
   have hsf6 : softFree s6 = true := by rw [← softFree_congr (liftS_soft hlast).1]; exact hsf
@@ -1537,7 +1573,7 @@ theorem six_next_fork_H (env : CallEnv) (code : Bell → Option Nomm)
     (h : liftS (sixNextForkC env.cod rp rq rr p laz th region) s = some (nex, s7)) (hsf : softFree s7 = true)
     (hok : StOK s) (hG : GoalN s laz th) (hpre : StatPre s (CGoalL.next laz th) region) :
     (PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex) ∧
-      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s.g.bo ≤ nex.th.there := by
   obtain ⟨g0, g1, gF, nex1, sR, nex0, sQ, res, sS, lazy, o, s5, lazy', s5', nexCond, s6, st, hshut, hc, hlast⟩ :=
     sixF_steps_H env.cod rp rq rr p laz th region s s7 nex h
   exact stat_six_fork_main env code _ _ _ p q r hp hq hr Sp Sq Sr laz th region st hshut hc nex s7 hlast hsf hok

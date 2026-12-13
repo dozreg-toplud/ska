@@ -1,4 +1,4 @@
-import lemmas.Run.RunMerge
+import lemmas.Run.RunNeed
 import lemmas.Run.RunPass
 
 /-! # `+lazy-leap` on requests (track RN1, 2026-12-13)
@@ -35,16 +35,6 @@ theorem flatten_consNeed (a b : Need) : flattenNeed (consNeed a b) = flattenNeed
   unfold consNeed; split
   · rename_i h; rw [h.1, h.2]; rfl
   · rfl
-
-theorem consNeed_none {a b : Need} (h : consNeed a b = Need.none) : a = Need.none ∧ b = Need.none := by
-  unfold consNeed at h; split at h
-  · assumption
-  · cases h
-
-theorem noPNN_consNeed {a b : Need} (ha : NoPNN a) (hb : NoPNN b) : NoPNN (consNeed a b) := by
-  unfold consNeed; split
-  · trivial
-  · rename_i h; exact ⟨h, ha, hb⟩
 
 theorem bind_fill_none (x : Option Regs) (b : Noun) : x.bind (fillNeed Need.none b) = x := by
   cases x with

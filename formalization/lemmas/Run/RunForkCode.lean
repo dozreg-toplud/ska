@@ -206,6 +206,8 @@ structure ForkedL (s : GenSf TM) (gF : Gen TM) (laz : Lazy LS) (th : Jmp) (l0 l1
   spun : Spun s.g.re s.g.bo gm gF L
   ents : ∀ v, Ents v (entries v laz) (entries v l0) (entries v l1) L
   id_eq : gF.id = s.g.id
+  /-- each copy holds a block once in every list of forks and of bonds (`forkLoop_tidy`) -/
+  keys : KeysOK l0 ∧ KeysOK l1
 
 /-- **`+fork` from a well-formed state and goal**, on the register `re-gen` (the model takes it by `+re` just
 before). -/
@@ -232,8 +234,9 @@ theorem forkL_forked {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {g0 g1 : NextL LS
     (by show s.g.bo + 1 < s.g.bo + 1 + 1; omega) (fun q hq => unpM_lt hok (hG.ent q hq))
   have hfr : ∀ x, x ∈ flattenNeed n0 ∨ x ∈ flattenNeed n1 → s.g.re + 1 ≤ x ∧ x < gm.re := hF.fresh
   have hre : s.g.re + 1 ≤ gm.re := hF.re_le
+  have hT := forkLoop_tidy _ _ _ _ _ _ _ _ _ e
   refine ⟨l0, l1, n0, n1, gm, L, rfl, rfl, hs0, hs1, ?_, hre, fun x hx => (hfr x hx).1, hS, hE,
-    by rw [hS.id_eq, hF.eq]⟩
+    by rw [hS.id_eq, hF.eq], hT.2.1, hT.2.2.1⟩
   refine forked_of (sF := ⟨gm, s.soft⟩) hok hG (by show gm.drop = false; rw [hF.eq]; exact hok.nodrop)
     (by show gm.bo = s.g.bo + 3; rw [hF.eq]) (by show gm.cond = s.g.cond; rw [hF.eq])
     (by show gm.tags = s.g.tags; rw [hF.eq]) (by show gm.blocks = _; rw [hF.eq]; rfl)

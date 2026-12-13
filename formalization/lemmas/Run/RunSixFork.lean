@@ -1090,8 +1090,9 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
       ForkMidPre s gF laz th region n0 n1 sR sQ res sS lazy sM W →
       StatPre s5' (CGoalL.next (ofSure ⟨Need.this s.g.re, HoonSet.empty⟩) (jmp0 o)) region) :
     PostN s s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s s7 nex ∧
-      ∃ W sM, sM = sixMid sQ nex0.th nex1.th (gF.id :: region) ∧
-        ForkMid s gF laz th region n0 n1 sR sQ res sS lazy lazy' s5' s6 nexCond s7 sM W := by
+      (∃ W sM, sM = sixMid sQ nex0.th nex1.th (gF.id :: region) ∧
+        ForkMid s gF laz th region n0 n1 sR sQ res sS lazy lazy' s5' s6 nexCond s7 sM W) ∧
+      s.g.bo ≤ nex.th.there := by
   -- no soft call is open on the way
   obtain ⟨hsf6, hsf5', hsf5, hsfS, hsfQ, hsfR, hsfI, hsf⟩ := sixF_soft hp hq hr st hshut hc hlast hsf7
   obtain ⟨hf, h1, h0, hsect, hl, he⟩ := st
@@ -1421,7 +1422,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
       tg0 := fun x hx => by obtain ⟨t, ht, _⟩ := tag0 x hx; rw [ht]; rfl
       tg1 := fun x hx => by obtain ⟨t, ht, _⟩ := tag1Q x hx; rw [ht]; rfl }
   refine ⟨⟨T.ok, by omega, by omega, ?frame, ?keep, T.th_args, Or.inl (by have := T.th_new; omega), T.th_blk,
-    ?ent, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag⟩, ?run, ?mid⟩
+    ?ent, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag⟩, ?run, ?mid, by have := T.th_new; omega⟩
   case mid =>
     exact ⟨W, sM, hsM, FMP, TMd, fun k e h => (T.cond k e h).imp id (fun h => h.1)⟩
   case frame =>

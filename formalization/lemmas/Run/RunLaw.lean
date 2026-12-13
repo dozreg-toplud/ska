@@ -148,18 +148,45 @@ def NoPNN : Need → Prop
 /-- No entry of the need holds a `%pair` of two `%none`s. -/
 def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l, NoPNN q.sur.ned
 
+/-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
+def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
+
 /-- Every list of forks and every list of bonds of the need holds a key once, at every depth. -/
 inductive KeysOK : Lazy LS → Prop
   | mk (l : Lazy LS) (fork : (l.fork.map (fun e => e.1.1)).Nodup) (bond : (l.bond.map (fun e => e.1)).Nodup)
       (yes : ∀ e ∈ l.fork, KeysOK e.1.2) (no : ∀ e ∈ l.fork, KeysOK e.2.2)
       (bonds : ∀ e ∈ l.bond, KeysOK e.2) : KeysOK l
 
-/-- What a call of `$` in the region `region` may assume of the static part of the state: `StatOK`, the ids of
-the region are below `id-gen`, and no block defines a register of the goal's need. -/
+/-- What a call of `$` in the region `region` may assume of the static part of the state and of the goal's need:
+`StatOK`, the ids of the region are below `id-gen`, and no block defines a register of the goal's need; no request
+of the need holds a `%pair` of two `%none`s, the need holds a block once in every list of forks and of bonds, and
+the block of every entry has a tag.  (The last three are read on the path of `+leap` of `[%6 p q r]`,
+`RunLeap.lean`; executed at every call of `$` on the registered sets, report section 4.17.) -/
 structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
   st : StatOK s.g
   rid : ∀ i ∈ region, i < s.g.id
   undef : ∀ d, RegOf (goalNeeds goal) d → Undef s.g d
+  norm : ∀ l ∈ goalNeeds goal, NormA l
+  keys : ∀ l ∈ goalNeeds goal, KeysOK l
+  etag : ∀ l ∈ goalNeeds goal, ∀ q ∈ entries (A 0) l, (HoonMap.get s.g.tags q.o).isSome = true
+
+theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) :=
+  KeysOK.mk _ List.nodup_nil List.nodup_nil (fun _ h => by cases h) (fun _ h => by cases h)
+    (fun _ h => by cases h)
+
+/-- `StatPre` toward a goal without a need. -/
+theorem StatPre.of_flat {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (hN : goalNeeds goal = [])
+    (st : StatOK s.g) (rid : ∀ i ∈ region, i < s.g.id) : StatPre s goal region :=
+  ⟨st, rid, fun d ⟨l, hl, _⟩ => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
+    fun l hl => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl)⟩
+
+/-- `StatPre` toward a goal whose need has a sure part only. -/
+theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} (st : StatOK s.g)
+    (rid : ∀ i ∈ region, i < s.g.id) (undef : ∀ d, RegOf [ofSure sur] d → Undef s.g d) (hn : NoPNN sur.ned) :
+    StatPre s (CGoalL.next (ofSure sur) th) region :=
+  ⟨st, rid, undef, fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨hn, fun q hq => by cases hq⟩),
+    fun l hl => (by rw [List.mem_singleton.1 hl]; exact keysOK_ofSure _),
+    fun l hl q hq => (by rw [List.mem_singleton.1 hl] at hq; cases hq)⟩
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need.  A call closes no soft call.
 When none is open in the final state, from every well-formed state (`StOK`, `GoalOK`, `StatPre`): `Post` and

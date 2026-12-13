@@ -723,7 +723,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
     (hpre5 : NextMid s0 sF s2 s3 s5 laz th o0 o1 sur0 sur1 rid region nex0 nex1 res →
       StatPre s5 (CGoalL.pick (jmp0 res.2.1) (jmp0 res.2.2)) region) :
     PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
-      NextMid s0 sF s2 s3 s5 laz th o0 o1 sur0 sur1 rid region nex0 nex1 res := by
+      NextMid s0 sF s2 s3 s5 laz th o0 o1 sur0 sur1 rid region nex0 nex1 res ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨hf, h1, h0, hsect, hl, hc⟩ := st
   -- no soft call is open on the way
   obtain ⟨soft1, hrm⟩ := hr _ _ _ sF s2 nex1 h1
@@ -900,7 +900,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm)
       hno0 o (by omega), hno1 o (by omega), F.frame o ho]
   refine ⟨⟨T.ok, by omega, by omega, fun o ho _ => fr o ho, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag⟩, ?run,
-    M⟩
+    M, by have := T.th_new; omega⟩
   case keep =>
     intro o b hb
     exact ⟨b, by rw [fr o (unpM_lt hok0 (by rw [hb]; rfl))]; exact hb, rfl⟩

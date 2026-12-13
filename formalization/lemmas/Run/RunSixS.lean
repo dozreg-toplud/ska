@@ -327,10 +327,9 @@ theorem Branches.mid_pre {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches
   obtain ⟨bk1, hbk1, _⟩ := B.b1
   have ht0 : nex0.th.there < s2.g.bo := unpM_lt B.ok (by rw [hbk0]; rfl)
   have ht1 : nex1.th.there < s2.g.bo := unpM_lt B.ok (by rw [hbk1]; rfl)
-  exact ⟨(StructP.mid (rb := rb) B.ok hst2 S2 B.a0 B.a1 ht0 ht1 htgt hid hrb (fun _ _ _ h => h.elim)).2,
-    fun i hi => hid i (hrb.subset hi), fun d hd => by
-      obtain ⟨l, hl, _⟩ := hd
-      exact (List.not_mem_nil hl).elim⟩
+  exact StatPre.of_flat rfl
+    (StructP.mid (rb := rb) B.ok hst2 S2 B.a0 B.a1 ht0 ht1 htgt hid hrb (fun _ _ _ h => h.elim)).2
+    (fun i hi => hid i (hrb.subset hi))
 
 set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after its two branches, statically**: the blocks `yes` and `nuh` with their tags, the
@@ -373,9 +372,7 @@ theorem six_tail_stat (env : CallEnv) (code : Bell → Option Nomm) (rp : CGoalL
   obtain ⟨H5, hst5⟩ := StructP.mid (rb := rb) B.ok hst2 S2 B.a0 B.a1 ht0 ht1 htgt hid hrb (fun _ _ _ h => h.elim)
   -- the test
   obtain ⟨SP, hst6⟩ := Sp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region _ s6 nexCond hc hsf6 hok5 hG5
-    ⟨hst5, fun i hi => hid i (hrb.subset hi), fun d hd => by
-      obtain ⟨l, hl, _⟩ := hd
-      exact (List.not_mem_nil hl).elim⟩
+    (StatPre.of_flat rfl hst5 (fun i hi => hid i (hrb.subset hi)))
   have hrP : ∀ x, x ∈ lazyRegs (mk Sure.bunt [e2] []) → s0.g.re ≤ x := fun x hx => by
     rcases BF.regs x hx with h | h
     · exact (B.r0 x h).1
@@ -475,7 +472,7 @@ theorem stat_six_main (env : CallEnv) (code : Bell → Option Nomm)
     obtain ⟨l, hl, _⟩ := hd
     exact (List.not_mem_nil hl).elim
   have hpre1 : StatPre s1 goal region :=
-    ⟨hst1, fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) S1.loc.id_le, fun d hd => (hnil d hd).elim⟩
+    StatPre.of_flat hN hst1 (fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) S1.loc.id_le)
   obtain ⟨P0, -⟩ := hqm hsf2 P1.ok hG1 hpre1
   obtain ⟨hy, hn, hs5⟩ := hmid.eval P0.ok.nodrop
   subst hy hn
@@ -826,7 +823,7 @@ theorem stat_six_next_main (env : CallEnv) (code : Bell → Option Nomm)
     (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th)
     (hpre : StatPre s0 (CGoalL.next laz th) region) :
     (PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex) ∧
-      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨F, hrid, hidF⟩ := st.hf.eval hok0 hG
   obtain rfl := F.o0_eq
   obtain rfl := F.o1_eq
@@ -843,21 +840,22 @@ theorem stat_six_next_main (env : CallEnv) (code : Bell → Option Nomm)
     · omega
     · have := hpre.rid i h; omega
   have hpre1 : StatPre sF (CGoalL.next (ofSure sur1) (jmp0 (s0.g.bo + 1))) (rid :: region) :=
-    ⟨hstF, hidF', fun d ⟨l, hl, hd⟩ => by
+    StatPre.of_sure hstF hidF' (fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl, lazyRegs_ofSure] at hd
-      exact F.undef hok0 hG (F.fresh d (Or.inr hd)).1⟩
+      exact F.undef hok0 hG (F.fresh d (Or.inr hd)).1)
+      (F.sh1.noPNN (hpre.norm laz (List.mem_singleton.2 rfl)).1)
   -- the state after the no branch, for the yes branch: no block defines a register of its copy
   have hpre0 : softFree s2 = true → GoalN sF (ofSure sur1) (jmp0 (s0.g.bo + 1)) →
       StatPre s2 (CGoalL.next (ofSure sur0) (jmp0 s0.g.bo)) (rid :: region) := fun hsf2 G1 => by
     obtain ⟨S1, hst2⟩ := Sr _ (rid :: region) sF s2 nex1 st.h1 hsf2 F.ok G1 hpre1
-    exact
-    ⟨hst2, fun i hi => Nat.lt_of_lt_of_le (hidF' i hi) S1.loc.id_le, fun d ⟨l, hl, hd⟩ => by
+    exact StatPre.of_sure hst2 (fun i hi => Nat.lt_of_lt_of_le (hidF' i hi) S1.loc.id_le) (fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl, lazyRegs_ofSure] at hd
       intro x b hb hdb
       obtain ⟨x0, b0, _, hb0, hd0⟩ := S1.dfr x b hb d hdb (F.fresh d (Or.inl hd)).2 (fun ⟨l', hl', hd'⟩ => by
         rw [List.mem_singleton.1 hl', lazyRegs_ofSure] at hd'
         exact F.apart d hd hd')
-      exact F.undef hok0 hG (F.fresh d (Or.inl hd)).1 x0 b0 hb0 hd0⟩
+      exact F.undef hok0 hG (F.fresh d (Or.inl hd)).1 x0 b0 hb0 hd0)
+      (F.sh0.noPNN (hpre.norm laz (List.mem_singleton.2 rfl)).1)
   -- the three blocks and the two branches, from what the path hands back
   have mid : NextMid s0 sF s2 s3 s5 laz th s0.g.bo (s0.g.bo + 1) sur0 sur1 rid region nex0 nex1 res →
       StructP s0.g s3.g (fun _ => False) (RegOf [laz]) (SurOf [laz]) (· = th.there) region
@@ -910,9 +908,9 @@ theorem stat_six_next_main (env : CallEnv) (code : Bell → Option Nomm)
       obtain ⟨A2, hst3, hid3⟩ := mid M
       rw [M.s5_eq, M.res_eq]
       exact M.B.mid_pre hst3 hid3 hsuf A2 htgt _ _)
-  obtain ⟨A2, hst3, hid3⟩ := mid hM.2.2
+  obtain ⟨A2, hst3, hid3⟩ := mid hM.2.2.1
   obtain ⟨hf, h1, h0, hsect, hl, hc⟩ := st
-  obtain ⟨-, -, -, G1, P1, G0, P0, hres, hs5, B, hsf3, hsf2, hsfF⟩ := hM.2.2
+  obtain ⟨-, -, -, G1, P1, G0, P0, hres, hs5, B, hsf3, hsf2, hsfF⟩ := hM.2.2.1
   subst hres
   -- the rest of the case
   obtain ⟨S7, hst7⟩ := six_tail_stat env code rp p hp Sp region (rid :: region) hok0 B hst3
@@ -926,7 +924,7 @@ theorem stat_six_next_main (env : CallEnv) (code : Bell → Option Nomm)
       · rw [P0.tags _ t' (unpM_lt P1.ok (P1.ent x hx).2) ht'] at ht; cases ht; exact hsuf.trans h
       · cases hq)
     hs5 hl hc nex s7 hlast hsf7
-  refine ⟨⟨hM.1, hM.2.1⟩, (S7.congrR ?_ (fun _ _ _ => Iff.rfl)).ent_mono (fun _ h => h.elim), hst7⟩
+  refine ⟨⟨hM.1, hM.2.1⟩, (S7.congrR ?_ (fun _ _ _ => Iff.rfl)).ent_mono (fun _ h => h.elim), hst7, hM.2.2.2⟩
   rintro d (⟨k, tag, hk, hn, hnr⟩ | hd)
   · rcases S7.ctag k (d, tag) hk hn with h | ⟨_, h, _⟩
     · exact (hnr h).elim
@@ -945,7 +943,7 @@ theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm)
     (h : sixNextSimpleCS env.cod rp rq rr p laz th region s0 = some (nex, s7)) (hsf : softFree s7 = true)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hpre : StatPre s0 (CGoalL.next laz th) region) :
     (PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex) ∧
-      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, lazy, nexCond, s6, st, hb⟩ :=
     sixN_steps env.cod rp rq rr p laz th region s0 s7 nex h
   exact stat_six_next_main env code rp rq rr p q r hp hq hr Sp Sq Sr laz th region hnone st nex s7
@@ -963,7 +961,7 @@ theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm)
     (h : liftS (sixNextSimpleC env.cod rp rq rr p laz th region) s0 = some (nex, s7)) (hsf : softFree s7 = true)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hpre : StatPre s0 (CGoalL.next laz th) region) :
     (PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex) ∧
-      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, lazy, nexCond, s6, st, hb⟩ :=
     sixN_steps_H env.cod rp rq rr p laz th region s0 s7 nex h
   exact stat_six_next_main env code _ _ _ p q r hp hq hr Sp Sq Sr laz th region hnone st nex s7 hb hsf hok0 hG hpre

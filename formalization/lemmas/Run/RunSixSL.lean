@@ -84,7 +84,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th)
     (hpre : StatPre s0 (CGoalL.next laz th) region) :
     (PostN s0 s7 laz th region nex ∧ RunEqN env code nm laz th s0 s7 nex) ∧
-      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g := by
+      Struct s0.g s7.g [laz] (· = th.there) region nex ∧ StatOK s7.g ∧ s0.g.bo ≤ nex.th.there := by
   have hwhole := h
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have hX1 := hX _ _ _ _ _ _ h
@@ -139,18 +139,24 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   -- the step toward the register
   have hpre1 : StatPre ⟨gb, s0.soft⟩
       (CGoalL.next (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo)) region :=
-    ⟨hstk, fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) K1.loc.id_le, fun d ⟨l, hl, hd⟩ => by
+    StatPre.of_sure hstk (fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) K1.loc.id_le) (fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl] at hd
       rw [mem_regs_this hd]
       exact kern_undef hok1 hk0 (Nat.le_refl _) (fun h => absurd h (Nat.lt_irrefl _))
-        (fun h => absurd (hG.regs _ h) (Nat.lt_irrefl _))⟩
+        (fun h => absurd (hG.regs _ h) (Nat.lt_irrefl _))) (by simp [NoPNN])
   obtain ⟨P, -⟩ := hX1.2 hsf7 KF.ok G1 hpre1
   obtain ⟨S2, hst7⟩ := SX _ _ region _ s7 nex h hsf7 KF.ok G1 hpre1
   have S2' := Struct.sure S2
   refine ⟨?run, StructP.seq0 (sb := ⟨gb, s0.soft⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
     (fun h hh => Or.inl hh) (fun r hr => Or.inl (by rw [hthis r hr]; exact Nat.le_refl _))
     (fun d _ hr => Or.inr hr) (fun d hd => Or.inl (by rw [hthis d hd]; exact Nat.le_refl _))
-    ?hO ?hR (fun x d _ _ h => h) ?hR1 (fun h hh hn => (hn hh).elim) ?hdrop, hst7⟩
+    ?hO ?hR (fun x d _ _ h => h) ?hR1 (fun h hh hn => (hn hh).elim) ?hdrop, hst7, ?new⟩
+  case new =>
+    rcases P.th_new with h | h
+    · have h1 := K1.loc.bo_le
+      exact Nat.le_trans h1 h
+    · have h' : nex.th.there = s0.g.bo := h
+      omega
   case run =>
     exact (kerf_then hX laz th region s0 s7 nex hwhole (fun out' pro' s1' hk2 => by
       rw [hk] at hk2; cases hk2; exact hpre1)).2 hsf7 hok0 hG
