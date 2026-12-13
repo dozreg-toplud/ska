@@ -203,6 +203,55 @@ def softForkSF (soft : Nat → Bool) (uns : NeedOrd → Option Bool) :
   | ((_, a), (_, b)) :: rest => orB (orB (softForkS soft uns a) (softForkS soft uns b)) (softForkSF soft uns rest)
 end
 
+mutual
+/-- **`+laze-soft-in`**: the shape has the bond of a soft call. -/
+def lazeSoftIn (soft : Nat → Bool) : Laze S → Bool
+  | mk _ f b => lazeSoftInB soft b || lazeSoftInF soft f
+def lazeSoftInB (soft : Nat → Bool) : List (Nat × Laze S) → Bool
+  | [] => false
+  | (o, l) :: rest => (soft o || lazeSoftIn soft l) || lazeSoftInB soft rest
+def lazeSoftInF (soft : Nat → Bool) : List ((Nat × Laze S) × (Nat × Laze S)) → Bool
+  | [] => false
+  | ((_, a), (_, b)) :: rest => (lazeSoftIn soft a || lazeSoftIn soft b) || lazeSoftInF soft rest
+end
+
+/-- The rule of `$soft-call` at the top of `+run-shape`: a fetch or a fork toward a need that has the bond of a
+soft call runs toward `this`. -/
+def softGoalS (soft : Nat → Bool) : GoalS S → GoalS S
+  | GoalS.next laz => if lazeSoftIn soft laz then GoalS.next thisL else GoalS.next laz
+  | g => g
+
+/-- The walk of `+laze-soft-rest` down the need of the soft call's entry along the axis of the edit: `[%none ~]`
+at the edited part, `this` for each sibling of the way that the callee needs; `none` is a crash (a register of
+the callee's on the way, the axis `0`). -/
+def lazeSoftRestGo (axe : Nat) (ned : NeedOrd) : Option NeedOrd :=
+  if h1 : axe = 1 then some NeedOrd.none else
+  if h0 : axe = 0 then Option.none else
+  match (match ned with
+    | NeedOrd.none => some (NeedOrd.none, NeedOrd.none)
+    | NeedOrd.pair h t => some (h, t)
+    | _ => Option.none : Option (NeedOrd × NeedOrd)) with
+  | Option.none => Option.none
+  | some (h, t) =>
+    let hd : Bool := cap axe = 2
+    (lazeSoftRestGo (mas axe) (if hd then h else t)).map fun way =>
+      let sib := if hd then t else h
+      let kid := if sib = NeedOrd.none then sib else NeedOrd.this
+      let a := if hd then way else kid
+      let b := if hd then kid else way
+      if a = NeedOrd.none ∧ b = NeedOrd.none then NeedOrd.none else NeedOrd.pair a b
+termination_by axe
+decreasing_by exact mas_lt axe (by omega)
+
+/-- **`+laze-soft-rest`**: the shape `rec` of the noun that an edit at `axe` is made in, when a soft call takes
+parts of the edited noun: the goal held only the bond of the call (asserted). -/
+def lazeSoftRest (soft : Nat → Bool) (rec : Laze S) (axe : Nat) : Option (Laze S) :=
+  if !(lazeSoftIn soft rec) then some rec else
+  match rec with
+  | mk ⟨NeedOrd.none, lok⟩ [] [(o, mk es [] [])] =>
+    if !(soft o) then Option.none else (lazeSoftRestGo axe es.ned).map fun ned => mk ⟨ned, lok⟩ [] []
+  | _ => Option.none
+
 /-- `!&((sound q ned) (sound r ned))`. -/
 def unsS (env : ShapeEnv) (q r : Nomm) (ned : NeedOrd) : Option Bool :=
   (andO (soundS env q ned) (soundS env r ned)).map (! ·)
@@ -580,7 +629,9 @@ def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze 
       shLiftS (lazeCopy l1 l2)
     | GoalS.done => consNext env (runShape env sup p) (runShape env sup q) p q thisL
     | GoalS.next laz => consNext env (runShape env sup p) (runShape env sup q) p q laz
-  | _, Nomm.n0 ax, goal =>
+  | _, Nomm.n0 ax, goal => do
+    let st ← get
+    let goal := if ax = 0 then goal else softGoalS (sofsHas st.sofs) goal
     if ax = 0 then pure noneL else if ax = 1 then pure (simpleS goal) else shLiftS (lazeFrom ax (simpleS goal))
   | _, Nomm.n1 _, _ => pure noneL
   | sup, Nomm.n2 p q info, goal =>
@@ -616,8 +667,9 @@ def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze 
     let lq ← lazePast env lq p
     let lp ← runShape env sup p (GoalS.next thisL)
     shLiftS (lazeCopy lp lq)
-  | sup, Nomm.n6 p q r, goal =>
-    match goal with
+  | sup, Nomm.n6 p q r, goal => do
+    let st ← get
+    match softGoalS (sofsHas st.sofs) goal with
     | GoalS.next laz =>
       sixShape env (runShape env sup p) (runShape env sup q) (runShape env sup r) p q r sixFuel laz
     | g => sixBranch env (runShape env sup p) (runShape env sup q) (runShape env sup r) p g
@@ -626,6 +678,8 @@ def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze 
     runShape env sup p (GoalS.next l)
   | sup, Nomm.n10 a v q, goal => do
     let (don, rec) ← shLiftS (lazeInto a (simpleS goal))
+    let st ← get
+    let rec ← shLiftS (lazeSoftRest (sofsHas st.sofs) rec a)
     let rec ← lazePast env rec v
     let lDon ← runShape env sup v (GoalS.next don)
     let lDon ← lazePast env lDon q

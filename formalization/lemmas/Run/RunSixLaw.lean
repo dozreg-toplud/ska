@@ -202,6 +202,14 @@ theorem sixNextLCS_law (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     have IH := sixNextLCS_law env snd code rp rq rr p q r hp hpn hq hr Sp Sq Sr Tp Tq Tr fuel
     refine stepLaw_of fun laz th region sa sb nex h => ?_
     rw [sixNextLCS] at h
+    rcases withSoft_cases (fun sf => softIn sf laz) h with ⟨_, h⟩ | ⟨_, h⟩
+    · -- the rule of `$soft-call`: `+kerf`, and the case again on the register
+      have hk := h
+      obtain ⟨⟨out, pro⟩, s1, hk1, h2⟩ := bind_some h
+      exact ⟨fun hsf => ((twin_kerf ⟨laz, th⟩).toLift hk1 (IH.1 _ _ _ _ _ _ h2 hsf)).1,
+        fun _ => IH.2.1 _ _ _ _ _ _ h2 (tidy_ofSure (by simp [NoPNN])),
+        fun hsf hok hG hpre => six_next_kerf (IH.2.2.lawN IH.1) IH.2.2.statN laz th region
+          (twin_kerf ⟨laz, th⟩) sa sb nex hk hsf hok hG hpre⟩
     rcases hl : leap laz q r with _ | _ | ⟨rest, bys⟩
     · simp only [hl] at h; cases h
     · simp only [hl] at h

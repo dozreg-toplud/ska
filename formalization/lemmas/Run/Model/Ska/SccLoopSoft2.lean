@@ -92,7 +92,15 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           let nex1 ← runLCS2 env snd sup p (CGoalL.next nexh.laz nex2.th) region
           liftS (copyL nex1 nex2.laz)
       | CGoalL.done => fun _ => Option.none
-  | sup, Nomm.n0 ax, goal, region => liftS (runLC env sup (Nomm.n0 ax) goal region)
+  | sup, Nomm.n0 ax, goal, region =>
+      -- the rule of `$soft-call` at the top of `$`: a fetch whose product a soft call takes parts of makes it
+      -- in one register (`+kerf`, where `+kern` makes the request), and the case runs toward that register
+      match goal with
+      | CGoalL.next laz th => withSoft fun sf => if ax != 0 && softIn sf laz then do
+            let (out, pro) ← kerfS ⟨laz, th⟩
+            liftS (runLC env sup (Nomm.n0 ax) (CGoalL.next (ofSure (lazyReg pro)) (jmp0 out)) region)
+          else liftS (runLC env sup (Nomm.n0 ax) (CGoalL.next laz th) region)
+      | g => liftS (runLC env sup (Nomm.n0 ax) g region)
   | sup, Nomm.n1 k, goal, region =>
       match goal with
       | CGoalL.next laz th => do
@@ -188,6 +196,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
   | sup, Nomm.n10 a v q, goal, region => do
       let next ← liftS (simpleNextL goal)
       let (don, rec, o) ← liftS (intoL next a)
+      let rec ← softRest rec a
       let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
       let nexDon ← runLCS2 env snd sup v (CGoalL.next don nexR.th) region
       let nexDon ← liftS (pastL env.cod nexDon q region)

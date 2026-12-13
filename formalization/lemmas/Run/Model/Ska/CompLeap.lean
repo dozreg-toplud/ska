@@ -230,6 +230,21 @@ def softForkForks (soft : Nat → Bool) (unsound : Need → Bool) : List ((Nat �
       softForkForks soft unsound rest
 end
 
+mutual
+/-- **`+soft-in`**: the lazy need has the bond of a soft call (`soft o` is `(~(has by soft.gen) o)`; with an empty
+`soft.gen` the test of the Hoon, `?:  =(~ soft.gen)  |`, gives the same `|`). -/
+def softIn (soft : Nat → Bool) : Lazy S → Bool
+  | mk _ f b => softInBonds soft b || softInForks soft f
+
+def softInBonds (soft : Nat → Bool) : List (Nat × Lazy S) → Bool
+  | [] => false
+  | (o, l) :: rest => (soft o || softIn soft l) || softInBonds soft rest
+
+def softInForks (soft : Nat → Bool) : List ((Nat × Lazy S) × (Nat × Lazy S)) → Bool
+  | [] => false
+  | ((_, a), (_, b)) :: rest => (softIn soft a || softIn soft b) || softInForks soft rest
+end
+
 end Comp
 end SkaModel
 end Formalization
