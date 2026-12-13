@@ -3011,6 +3011,13 @@
 ::  past the push); aux: the block of the epilogue of a %mean, and its
 ::  hint; req: the nouns to take apart, with the need of each
 ::
+::  A request is made where the noun is made: by the formula whose product
+::  is the callee's noun at one node of the callee's subject, with the
+::  callee's need at that node, register for register: the node is read
+::  off the need (+soft-node).  The need of a soft call goes down the
+::  subject formula through conses, edits, compositions and hints only; a
+::  fetch or a fork makes its product in one register and asks (+run)
+::
 +$  soft-call
   $:  kin=?(%call %tail %mean)
       b=bell
@@ -3879,6 +3886,19 @@
     ~%  %comp-run  ..ride  ~
     |=  [mono=? =nomm =goal region=(list @uxid) sup=(unit nomm)]
     |^  ^-  [next _gen]
+    ::  a fetch or a fork whose product a soft call takes parts of makes
+    ::  it in one register, where the request is made (+kern): the need
+    ::  of a soft call is handed to the maker of the noun only
+    ::  ($soft-call)
+    ::
+    ?:  ?&  ?=(%next -.goal)
+            ?|  ?=([%6 *] nomm)
+                &(?=([%0 *] nomm) !=(0 p.nomm))
+            ==
+            (soft-in laz.goal)
+        ==
+      =^  [out=@uwoo pro=@uvre]  gen  (kerf goal)
+      $(goal [%next (lazy-from-need this+pro) ~ out])
     ?-    nomm
         [^ *]
       =>  =*  dot  .
@@ -4291,6 +4311,7 @@
         [%10 *]
       =^  next  gen  simple-next
       =^  [don=need-lazy rec=need-lazy o=@uwoo]  gen  (into next p.p.nomm)
+      =^  rec  gen  (soft-rest rec p.p.nomm)
       ::  the edited noun is computed first and the new part second, as in
       ::  +mink: the new part does to the edited noun as the tail of a cons
       ::  does to the head
@@ -4440,6 +4461,15 @@
     ::  what +simple-next does to the goal
     ::
     =/  simple=$>(%next goal-shape)  ?:(?=(%next -.goal) goal [%next this])
+    ::  as +run does: a fetch or a fork under a soft call ($soft-call)
+    ::
+    ?:  ?&  ?=(%next -.goal)
+            ?|  ?=([%6 *] nomm)
+                &(?=([%0 *] nomm) !=(0 p.nomm))
+            ==
+            (laze-soft-in laz.goal)
+        ==
+      $(goal [%next this])
     ?-    nomm
         [^ *]
       ?-    -.goal
@@ -4567,6 +4597,7 @@
         [%10 *]
       ?>  ?=(%next -.simple)
       =/  [don=laze rec=laze]  (laze-into p.p.nomm laz.simple)
+      =.  rec  (laze-soft-rest rec p.p.nomm)
       ::  the edited noun first, the new part second, as in +run
       ::
       =^  rec  gen  (laze-past rec q.p.nomm)
@@ -5264,6 +5295,156 @@
     ^+  gen
     ?:  dropping  gen
     gen(soft (~(jab by soft.gen) o |=(s=soft-call s(req [[src ned] req.s]))))
+  ::  +soft-in: the lazy need has the bond of a soft call
+  ::
+  ++  soft-in
+    |=  laz=need-lazy
+    ^-  ?
+    ?:  =(~ soft.gen)  |
+    ?|  %+  lien  bond.laz
+        |=  e=lazy-bond
+        |((~(has by soft.gen) o.e) ^$(laz laz.e))
+    ::
+        %+  lien  fork.laz
+        |=  e=lazy-fork
+        |(^$(laz laz.y.e) ^$(laz laz.n.e))
+    ==
+  ::  +soft-in for shapes
+  ::
+  ++  laze-soft-in
+    |=  laz=laze
+    ^-  ?
+    ?:  =(~ sofs.gen)  |
+    ?|  %+  lien  bond.laz
+        |=  e=laze-bond
+        |((~(has in sofs.gen) o.e) ^$(laz laz.e))
+    ::
+        %+  lien  fork.laz
+        |=  e=laze-fork
+        |(^$(laz laz.y.e) ^$(laz laz.n.e))
+    ==
+  ::  +soft-rest: the need .rec of the noun that an edit at .axe is made
+  ::  in (+into), when a soft call takes parts of the edited noun.  That
+  ::  noun is the callee's at no node: the cells of the way to .axe are
+  ::  this function's own, and each sibling of the way is a part of the
+  ::  callee's subject.  A sibling that the callee needs is put in one
+  ::  register, as a fetch is (+run), and the request is made for it
+  ::
+  ++  soft-rest
+    |=  [rec=need-lazy axe=@]
+    ^-  [need-lazy _gen]
+    ?.  (soft-in rec)  [rec gen]
+    ::  the bond of the call is all that the goal held
+    ::
+    ?>  ?=([%none ~] ned.sure.rec)
+    ?>  ?=(~ fork.rec)
+    ?>  ?=([* ~] bond.rec)
+    =/  e=lazy-bond  i.bond.rec
+    ?>  (~(has by soft.gen) o.e)
+    ?>  &(?=(~ fork.laz.e) ?=(~ bond.laz.e))
+    =^  ned=need  gen
+      =/  ned=need  ned.sure.laz.e
+      |-  ^-  [need _gen]
+      ?:  =(1 axe)  [[%none ~] gen]
+      =/  [h=need t=need]
+        ?-  -.ned
+          %none  [ned ned]
+          ^      [p.ned q.ned]
+          %this  !!
+          %both  !!
+        ==
+      =/  hed=?  ?=(%2 (cap axe))
+      =^  way=need  gen  $(axe (mas axe), ned ?:(hed h t))
+      =/  sib=need  ?:(hed t h)
+      =^  kid=need  gen
+        ?:  ?=(%none -.sib)  [sib gen]
+        =^  r    gen  re
+        =^  src  gen  (proxy r o.e)
+        [[%this r] (soft-ask o.e src sib)]
+      ::
+      [?:(hed (cons-need way kid) (cons-need kid way)) gen]
+    ::
+    [[[ned lok.sure.rec] ~ ~] gen]
+  ::  +soft-rest for shapes
+  ::
+  ++  laze-soft-rest
+    |=  [rec=laze axe=@]
+    ^-  laze
+    ?.  (laze-soft-in rec)  rec
+    ?>  ?=([%none ~] ned.sure.rec)
+    ?>  ?=(~ fork.rec)
+    ?>  ?=([* ~] bond.rec)
+    =/  e=laze-bond  i.bond.rec
+    ?>  (~(has in sofs.gen) o.e)
+    ?>  &(?=(~ fork.laz.e) ?=(~ bond.laz.e))
+    :_  [~ ~]
+    :_  lok.sure.rec
+    =/  ned=need-ordered  ned.sure.laz.e
+    |-  ^-  need-ordered
+    ?:  =(1 axe)  [%none ~]
+    =/  [h=need-ordered t=need-ordered]
+      ?-  -.ned
+        %none  [ned ned]
+        ^      [p.ned q.ned]
+        %this  !!
+        %both  !!
+      ==
+    =/  hed=?  ?=(%2 (cap axe))
+    =/  way=need-ordered  $(axe (mas axe), ned ?:(hed h t))
+    =/  sib=need-ordered  ?:(hed t h)
+    =/  kid=need-ordered  ?:(?=(%none -.sib) sib [%this ~])
+    ?:(hed (cons-need way kid) (cons-need kid way))
+  ::  +soft-node: the node of the callee's subject that .ned is the need
+  ::  at: that of the root of .ned.  ~ if .ned has no register of the
+  ::  callee's (.axs, +soft-axes)
+  ::
+  ++  soft-node
+    |=  [ned=need axs=(map @uvre @)]
+    ^-  (unit @)
+    ?-    -.ned
+        %none  ~
+        %this  (~(get by axs) r.ned)
+    ::
+        %both
+      ?^  a=(~(get by axs) r.ned)  a
+      $(ned [h.ned t.ned])
+    ::
+        ^
+      =/  h=(unit @)  $(ned p.ned)
+      ?^  h
+        ?>  &((gth u.h 1) =(0 (end 0 u.h)))
+        `(rsh 0 u.h)
+      =/  t=(unit @)  $(ned q.ned)
+      ?~  t  ~
+      ?>  &((gth u.t 1) =(1 (end 0 u.t)))
+      `(rsh 0 u.t)
+    ==
+  ::  +soft-own: a need without a root register that is none of the
+  ::  callee's: the register of a noun that this function conses (+must)
+  ::
+  ++  soft-own
+    |=  [ned=need axs=(map @uvre @)]
+    ^-  need
+    ?.  ?=(%both -.ned)  ned
+    ?:  (~(has by axs) r.ned)  ned
+    [h.ned t.ned]
+  ::  +soft-at: the need at .axe of the noun that .ned is the need of
+  ::
+  ++  soft-at
+    |=  [ned=need axe=@]
+    ^-  need
+    ?:  =(1 axe)  ned
+    =/  [h=need t=need]
+      ?-  -.ned
+        %none  [ned ned]
+        %this  [[%none ~] [%none ~]]
+        ^      [p.ned q.ned]
+        %both  [h.ned t.ned]
+      ==
+    ?-  (cap axe)
+      %2  $(axe (mas axe), ned h)
+      %3  $(axe (mas axe), ned t)
+    ==
   ::  +soft-fork: the need that a fork would hand to its branches has the
   ::  bond of a soft call, and a branch would take a noun apart for it: in
   ::  the branch, with a crash, and before the rest of the subject formula
@@ -5340,14 +5521,13 @@
   ::
   ::  The tries come last, right before the call, and a try that fails
   ::  goes straight to the subject version: all that the bond's block makes
-  ::  is there to make the subject of.  Unless the block, or what a fork
-  ::  spliced into it, reads a register that a try defines (a part that is
-  ::  passed twice): then the tries come first, a try that fails sets a
-  ::  flag and gives its registers a 0 that nothing reads (+soft-try), and
-  ::  the flag is tested before the call.
+  ::  is there to make the subject of.  The block reads no register that a
+  ::  try defines: it conses the roots of the requests and of its own
+  ::  conses, and a try defines what is below the root of a request.
   ::
-  ::  A fork does not take a noun apart in a branch for the need of a soft
-  ::  call (+soft-fork).
+  ::  The push of a deferred %mean has its tries first: a try that fails
+  ::  sets a flag and gives its registers a 0 that nothing reads
+  ::  (+soft-try), and the epilogue takes its pick by the flag.
   ::
   ++  soft-emit
     |=  [o=@uwoo s=soft-call]
@@ -5359,7 +5539,20 @@
       =/  req=(list [src=@uvre ned=need])  req.s
       |-  ^-  [[ops=(list pole) tops=(list [q=@ r=@uvre ned=need])] _gen]
       ?~  req  [acc gen]
-      =^  c  gen  (soft-cut src.i.req ned.i.req axs sur.s less.b.s)
+      ::  the node of the request (+soft-node); none for a noun that this
+      ::  function conses into a register of the callee's: moved whole
+      ::
+      =/  at=(unit @)  (soft-node ned.i.req axs)
+      ?~  at
+        ?>  ?=(%this -.ned.i.req)
+        ?<  =(src.i.req r.ned.i.req)
+        $(req t.req, ops.acc [[%mov src.i.req r.ned.i.req] ops.acc])
+      ::  the need is the callee's need at the node, register for register
+      ::
+      ?>  =((soft-own ned.i.req axs) (soft-at ned.s u.at))
+      =^  c  gen
+        (soft-cut src.i.req ned.i.req u.at sur.s less.b.s)
+      ::
       $(req t.req, acc [(weld ops.c ops.acc) (weld tops.c tops.acc)])
     ::  the fetches that are this function's, and the moves of the parts
     ::  that the callee takes whole, and of the wholes of those it takes
@@ -5428,11 +5621,12 @@
       ::
       =.  gen  (emir head.s ~ (snoc ops [%imm 0 f0]) %hop ~ first)
       [f (emir last.s ~ ~ %brz f t.fin.lat ~^fail)]
-    ::  the subject of the callee, in .rub
+    ::  the subject of the callee, in .rub: every node is asked for once
     ::
     =/  tom=(map @ @uvre)
       (malt (turn tops.cut |=([q=@ r=@uvre ned=need] [q r])))
     ::
+    ?>  =(~(wyt by tom) (lent tops.cut))
     =^  [kon=(list pole) rub=@uvre]  gen  (soft-cons ned.s tom less.b.s)
     ::  A trap whose arm lacks a part is pushed as the plain interpreter
     ::  pushes it: the trap itself, which is the subject of its arm, for
@@ -5487,15 +5681,6 @@
       [%hop ~[`pro-pes] merge]
     ::
     =^  fail=@uwoo  gen  (emit ~ kon %hop ~ pes)
-    ::  the registers that the tries define
-    ::
-    =/  def=(set @uvre)
-      %-  silt
-      ^-  (list @uvre)
-      %-  zing
-      (turn tries |=([q=@ r=@uvre ned=need] (flatten-need ned)))
-    ::
-    ?.  (soft-free o last.s def)  +:(flag(gen gen) fail)
     ::  the tries last
     ::
     =^  first=@uwoo  gen
@@ -5508,31 +5693,6 @@
     ::
     =.  gen  (emir head.s ~ ops fin.hed)
     (emir last.s ~ ~ %hop ~ first)
-  ::  +soft-free: no block from .o on, before .las, reads a register in
-  ::  .def: the block of a bond and what a fork spliced into it
-  ::
-  ++  soft-free
-    |=  [o=@uwoo las=@uwoo def=(set @uvre)]
-    ^-  ?
-    =|  seen=(set @uwoo)
-    =/  todo=(list @uwoo)  ~[o]
-    |-  ^-  ?
-    ?~  todo  &
-    ?:  |(=(las i.todo) (~(has in seen) i.todo))  $(todo t.todo)
-    =/  =blob  (~(got by blocks.gen) i.todo)
-    ?:  (lien body.blob |=(op=pole (lien (get-regs op) ~(has in def))))  |
-    =/  nex=(list @uwoo)
-      ?+  -.fin.blob  ~
-        %hop  ~[there.t.fin.blob]
-        %clq  ~[there.z.fin.blob there.o.fin.blob]
-        %eqq  ~[there.z.fin.blob there.o.fin.blob]
-        %brn  ~[there.z.fin.blob there.o.fin.blob]
-        %brz  ~[there.z.fin.blob there.o.fin.blob]
-      ==
-    ::  a block that ends otherwise is none of the bond's
-    ::
-    ?:  ?=(~ nex)  |
-    $(todo (weld nex t.todo), seen (~(put in seen) i.todo))
   ::  +soft-try: the noun in .src is taken apart to meet .ned if it has the
   ::  cells; if it has not, the registers of .ned get 0, which nothing
   ::  reads, and the flag .f is 1; else .f is the flag .pre of the tries
@@ -5574,140 +5734,35 @@
       =.  m  (~(put by m) r.ned axe)
       $(ned t.ned, axe (peg axe 3), m $(ned h.ned, axe (peg axe 2)))
     ==
-  ::  +soft-axis: the place in the callee's subject of the noun that .ned
-  ::  is the need of: %any for no need, %no when it is not one place (the
-  ::  noun is above parts of the callee's subject, or a register of the
-  ::  need is none of the callee's: a fetch of the subject formula's own)
-  ::
-  ++  soft-axis
-    |=  [ned=need axs=(map @uvre @)]
-    ^-  $@(?(%any %no) [%at q=@])
-    ?-    -.ned
-        %none  %any
-        %this
-      ?~  a=(~(get by axs) r.ned)  %no
-      [%at u.a]
-    ::
-        ^
-      (soft-pair $(ned -.ned) $(ned +.ned) axs)
-    ::
-        %both
-      =/  b  (soft-pair $(ned h.ned) $(ned t.ned) axs)
-      ::  a register that is none of the callee's holds a noun to cons
-      ::  (+must): its place is that of its parts
-      ::
-      ?~  a=(~(get by axs) r.ned)
-        ?:(?=(%any b) %no b)
-      ?:  ?=(%any b)  [%at u.a]
-      ?:  ?=(%no b)  %no
-      ?.(=(q.b u.a) %no b)
-    ==
-  ::
-  ++  soft-pair
-    |=  $:  h=$@(?(%any %no) [%at q=@])
-            t=$@(?(%any %no) [%at q=@])
-            axs=(map @uvre @)
-        ==
-    ^-  $@(?(%any %no) [%at q=@])
-    ?:  |(?=(%no h) ?=(%no t))  %no
-    ::  the parent of a head at 2q and of a tail at 2q+1 is q
-    ::
-    =/  qh=(unit @)
-      ?@  h  ~
-      ?.  &((gth q.h 1) =(0 (end 0 q.h)))  [~ 0]
-      `(rsh 0 q.h)
-    =/  qt=(unit @)
-      ?@  t  ~
-      ?.  &((gth q.t 1) =(1 (end 0 q.t)))  [~ 0]
-      `(rsh 0 q.t)
-    ::  a half with no need says nothing of the callee's subject there:
-    ::  the noun is at the parent's place only if the callee has no
-    ::  register of its own in that half (+soft-bare)
-    ::
-    ?~  qh
-      ?~  qt  %any
-      ?:  =(0 u.qt)  %no
-      ?.  (soft-bare (mul 2 u.qt) axs)  %no
-      [%at u.qt]
-    ?:  =(0 u.qh)  %no
-    ?~  qt
-      ?.  (soft-bare +((mul 2 u.qh)) axs)  %no
-      [%at u.qh]
-    ?.(=(u.qh u.qt) %no [%at u.qh])
-  ::  +soft-bare: the callee's need has no register at or below .axe
-  ::
-  ++  soft-bare
-    |=  [axe=@ axs=(map @uvre @)]
-    ^-  ?
-    =/  n=@  (met 0 axe)
-    %-  ~(all by axs)
-    |=  a=@
-    ?|  (lth (met 0 a) n)
-        !=(axe (rsh [0 (sub (met 0 a) n)] a))
-    ==
-  ::  +soft-cut: the noun in .src, to be taken apart to meet .ned: the
-  ::  fetches that crash on a noun that is not a cell (.ops): this
-  ::  function's own, above the callee's subject, and those of what the
-  ::  callee reads first thing; and the other parts of the callee's
-  ::  subject (.tops: place, register, need), which are tried
+  ::  +soft-cut: the noun in .src is the callee's noun at the node .q of its
+  ::  subject, and .ned is the callee's need there.  A cell that the callee
+  ::  reads first thing (+sure-at) is fetched with a crash, as the callee
+  ::  would crash on it, and its halves go on (.ops); any other is tried
+  ::  (.tops: node, register, need).  Every noun met is in .tops, for the
+  ::  subject of the subject version (+soft-cons)
   ::
   ++  soft-cut
-    |=  $:  src=@uvre
-            ned=need
-            axs=(map @uvre @)
-            sur=need-ordered
-            k=sock
-        ==
+    |=  [src=@uvre ned=need q=@ sur=need-ordered k=sock]
     ^-  [[ops=(list pole) tops=(list [q=@ r=@uvre ned=need])] _gen]
-    =/  q  (soft-axis ned axs)
-    ?:  ?=(%any q)  [[~ ~] gen]
-    ::  a part of the callee's subject: handed on whole, or taken apart
-    ::  with a try, unless the callee reads it first thing (+sure-at): then
-    ::  the fetch crashes as the callee would
+    ?:  ?=(%none -.ned)  [[~ ~] gen]
+    ?:  |(?=(%this -.ned) !(sure-at q sur k))  [[~ [q src ned]~] gen]
+    =/  [r=(unit @uvre) h=need t=need]
+      ?:(?=(%both -.ned) [`r.ned h.ned t.ned] [~ p.ned q.ned])
     ::
-    ?:  ?&  ?=(^ q)
-            ?|  ?=(?(%none %this) -.ned)
-                !(sure-at q.q sur k)
-            ==
-        ==
-      [[~ [q.q src ned]~] gen]
-    ?-    -.ned
-        %none  [[~ ~] gen]
-        %this
-      ?<  =(src r.ned)
-      [[[%mov src r.ned]~ ~] gen]
-    ::
-        ^
-      =^  r-h  gen  re
-      =^  r-t  gen  re
-      =^  h  gen  $(src r-h, ned -.ned)
-      =^  t  gen  $(src r-t, ned +.ned)
-      :_  gen
-      :_  (weld tops.h tops.t)
-      ^-  (list pole)
-      :-  [%cel src]
-      %+  weld
-        ?:  &(?=(~ ops.h) ?=(~ tops.h))  ~
-        `(list pole)`[[%hed src r-h] ops.h]
-      ?:  &(?=(~ ops.t) ?=(~ tops.t))  ~
-      `(list pole)`[[%tal src r-t] ops.t]
-    ::
-        %both
-      ?<  =(src r.ned)
-      =^  r-h  gen  re
-      =^  r-t  gen  re
-      =^  h  gen  $(src r-h, ned h.ned)
-      =^  t  gen  $(src r-t, ned t.ned)
-      :_  gen
-      :_  (weld tops.h tops.t)
-      ^-  (list pole)
-      :+  [%mov src r.ned]
-        [%cel src]
-      %+  weld
-        ?:  &(?=(~ ops.h) ?=(~ tops.h))  ~
-        `(list pole)`[[%hed src r-h] ops.h]
-      ?:  &(?=(~ ops.t) ?=(~ tops.t))  ~
-      `(list pole)`[[%tal src r-t] ops.t]
+    =^  r-h  gen  re
+    =^  r-t  gen  re
+    =^  hh  gen  $(src r-h, ned h, q (peg q 2))
+    =^  tt  gen  $(src r-t, ned t, q (peg q 3))
+    :_  gen
+    :_  [[q src [%none ~]] (weld tops.hh tops.tt)]
+    ^-  (list pole)
+    ;:  weld
+      ?~(r ~ ?<(=(src u.r) `(list pole)`[%mov src u.r]~))
+      `(list pole)`[%cel src]~
+      ?:  &(?=(~ ops.hh) ?=(~ tops.hh))  ~
+      `(list pole)`[[%hed src r-h] ops.hh]
+      ?:  &(?=(~ ops.tt) ?=(~ tops.tt))  ~
+      `(list pole)`[[%tal src r-t] ops.tt]
     ==
   ::  +soft-cons: the subject of a callee as a noun, from the registers of
   ::  its need .ned: the nouns in .tops where they are (a noun that was
@@ -6899,12 +6954,14 @@
             %2  [$(axe (mas axe)) none+~]
             %3  [none+~ $(axe (mas axe))]
           ==
-        ?:  (~(has by soft.gen) o)  (soft-ask o r.u.up ned-up)
+        ::  the need of a soft call does not come up to the entry (+run)
+        ::
+        ?<  (~(has by soft.gen) o)
         =^  ops  gen  (kern-need r.u.up ned-up)
         (add-ops o ops)
       ::
           %this
-        ?:  (~(has by soft.gen) o)  (soft-ask o r.ned ned-target)
+        ?<  (~(has by soft.gen) o)
         =^  ops  gen  (kern-need r.ned ned-target)
         (add-ops o ops)
       ::
