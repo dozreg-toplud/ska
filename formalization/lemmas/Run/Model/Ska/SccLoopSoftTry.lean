@@ -113,31 +113,96 @@ def softSureAny (sur : NeedOrd) (k : Sock) : List Nat → Option Bool
     | some true => some true
     | some false => softSureAny sur k l
 
-/-- **`+soft-part`**: the cell need `ned`, seated by `softSeat` (`sit`), is that of a part of the callee's subject,
-to be tried: it sits somewhere in that subject, nothing in it is this function's own to fetch, and the callee does
-not read it first thing at any of its places.  `none` is a crash: of `softAt`, of `sureAt`, or of the two
-assertions (the need agrees with the callee's at each place, `softSame`, and the callee takes a cell apart at one
-of them). -/
-def softPart (s : SoftCall) (mov : List (Nat × Nat)) (ned : Need) (sit : Bool × List Nat) : Option Bool :=
-  if sit.1 || sit.2.isEmpty then some false else
-  match sit.2.mapM (softAt s.ned) with
+/-- **`+soft-full`**: the need leaves out no register of the need `cal` of the callee at a place of the noun, but
+those of `far`: where the need has nothing, `cal` has no other register. -/
+def softFull (far : List Nat) : Need → Need → Bool
+  | Need.none, cal => (flattenNeed cal).all fun r => far.contains r
+  | Need.this _, _ => true
+  | Need.pair h t, cal => (match cal with
+    | Need.pair ch ct => softFull far h ch && softFull far t ct
+    | Need.both _ ch ct => softFull far h ch && softFull far t ct
+    | _ => true)
+  | Need.both _ h t, cal => (match cal with
+    | Need.pair ch ct => softFull far h ch && softFull far t ct
+    | Need.both _ ch ct => softFull far h ch && softFull far t ct
+    | _ => true)
+
+/-- The answer of `+soft-part`. -/
+inductive SoftKind where
+  /-- this function's own: fetched with a crash -/
+  | hard
+  /-- tried, with no place in the callee's subject -/
+  | try
+  /-- a part of the callee's subject at the places `q`: tried -/
+  | part (q : List Nat)
+  deriving DecidableEq, Repr
+
+/-- **`+soft-part`**: what the cell need `ned`, seated by `softSeat` (`sit`: `own`, `at`, `fat`), is the need of.
+`hard`: a noun of this function's own, or one that sits nowhere in the callee's subject.  Else the noun came down
+to its places `at` whole: its need agrees with the callee's there (`softSame`) and leaves out only what went
+around a fork (`softFull` with `far`), else the compiler crashes.  At a place of `fat` the noun stands for the
+callee's only if its need leaves nothing out (`softSame`, `softFull` with no `far`); if it does not, a part that
+came down whole must sit at the place or over it (`alt`): then, with no place of its own, the noun is tried
+(`try`), and with no such part the answer is `hard`.  A part with places is tried unless the callee reads it first
+thing at one of them (`sureAt`): then `hard`.  `none` is a crash: of `softAt`, of `sureAt`, or of the assertions
+(a place with no node, the agreement at `at`, the callee takes a cell apart at one of the places). -/
+def softPart (s : SoftCall) (mov : List (Nat × Nat)) (alt : List Nat) (ned : Need)
+    (sit : Bool × List Nat × List Nat) : Option SoftKind :=
+  if sit.1 then some SoftKind.hard else
+  let cal : Nat → Option Need := fun a => (softAt s.ned a).bind id
+  match sit.2.1.mapM cal with
   | Option.none => Option.none
-  | some cal =>
-    if !(cal.all fun c => match c with
-        | some c => softSame mov ned c
-        | Option.none => false) then Option.none else
-    if !(cal.any fun c => match c with
-        | some (Need.pair _ _) => true
-        | some (Need.both _ _ _) => true
-        | _ => false) then Option.none else
-    (softSureAny s.sur s.b.less sit.2).map (!·)
+  | some cs =>
+    if !(cs.all fun c => softSame mov ned c && softFull s.far ned c) then Option.none else
+    match sit.2.2.mapM (fun a => (cal a).map fun c => (a, c)) with
+    | Option.none => Option.none
+    | some fs =>
+      let fit := (fs.filter fun (_, c) => softSame mov ned c && softFull [] ned c).map (·.1)
+      let out := sit.2.2.filter fun a => !fit.contains a
+      if !(out.all fun a => alt.any fun x =>
+          Hoon.metF 0 a ≥ Hoon.metF 0 x && x == a / 2 ^ (Hoon.metF 0 a - Hoon.metF 0 x)) then some SoftKind.hard else
+      let q := sit.2.1 ++ fit
+      if q.isEmpty then some (if out.isEmpty then SoftKind.hard else SoftKind.try) else
+      match q.mapM cal with
+      | Option.none => Option.none
+      | some qs =>
+        if !(qs.any fun c => match c with
+            | Need.pair _ _ => true
+            | Need.both _ _ _ => true
+            | _ => false) then Option.none else
+        (softSureAny s.sur s.b.less q).map fun b => if b then SoftKind.hard else SoftKind.part q
+
+/-- **`+soft-alts`**: the places of the parts under a need that came down whole (`softPart` with no `alt`: a noun
+that is not such a part is taken apart there, or has no such place).  `none` is a crash of `softSeat` or
+`softPart`. -/
+def softAlts (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) : Need → Option (List Nat)
+  | Need.none => some []
+  | Need.this _ => some []
+  | Need.pair h t =>
+    if flattenNeed (Need.pair h t) = [] then some [] else
+    (softSeat axs s.cut s.far via (Need.pair h t)).bind fun sit =>
+    (softPart s via.1 [] (Need.pair h t) sit).bind fun k =>
+    match k with
+    | SoftKind.part _ => if sit.2.1.isEmpty then some [] else some sit.2.1
+    | SoftKind.try => some []
+    | SoftKind.hard => (softAlts s axs via h).bind fun a => (softAlts s axs via t).map fun b => a ++ b
+  | Need.both r h t =>
+    if flattenNeed (Need.both r h t) = [] then some [] else
+    (softSeat axs s.cut s.far via (Need.both r h t)).bind fun sit =>
+    (softPart s via.1 [] (Need.both r h t) sit).bind fun k =>
+    match k with
+    | SoftKind.part _ => if sit.2.1.isEmpty then some [] else some sit.2.1
+    | SoftKind.try => some []
+    | SoftKind.hard => (softAlts s axs via h).bind fun a => (softAlts s axs via t).map fun b => a ++ b
 
 /-- **`+soft-cut`**: `[ops tops]` for the requirement `[src ned]` of the soft call `s`; `axs` is `softAxes` of its
-need, `via` the moves and the other reads of the blocks of its bond (`softViasF`).  A cell that sits in the callee's
-subject, with nothing in it that this function fetches for itself (`softSeat`, `softPart`), is a part of the
-callee's subject, with the list of its places: tried, unless the callee reads it first thing; any other cell is this
-function's own, fetched with a crash.  A pair with no register asks nothing. -/
-def softCutM (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) :
+need, `via` the moves and the other reads of the blocks of its bond (`softViasF`), `alt` the places of the parts
+that came down whole (`softAlts` of every requirement).  A cell that sits in the callee's subject, with nothing in
+it that this function fetches for itself (`softSeat`, `softPart`), is a part of the callee's subject, with the list
+of its places: tried, unless the callee reads it first thing; a cell that went around a fork under such a part is
+tried with no place; any other cell is this function's own, fetched with a crash.  A pair with no register asks
+nothing. -/
+def softCutM (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) (alt : List Nat) :
     Nat → Need → CM Map (List Pole × List (List Nat × Nat × Need))
   | _, Need.none => pure ([], [])
   | src, Need.this r => match axs.lookup r with
@@ -147,40 +212,42 @@ def softCutM (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) �
     let go : CM Map (List Pole × List (List Nat × Nat × Need)) := do
       let rh ← re
       let rt ← re
-      let (oh, th) ← softCutM s axs via rh h
-      let (ot, tt) ← softCutM s axs via rt t
+      let (oh, th) ← softCutM s axs via alt rh h
+      let (ot, tt) ← softCutM s axs via alt rt t
       pure (Pole.cel src :: (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)
     if flattenNeed (Need.pair h t) = [] then pure ([], []) else
-    match softSeat axs s.cut via (Need.pair h t) 1 (false, []) with
+    match softSeat axs s.cut s.far via (Need.pair h t) with
     | none => crashM
-    | some sit => (match softPart s via.1 (Need.pair h t) sit with
+    | some sit => (match softPart s via.1 alt (Need.pair h t) sit with
       | none => crashM
-      | some true => pure ([], [(sit.2, src, Need.pair h t)])
-      | some false => go)
+      | some (SoftKind.part q) => pure ([], [(q, src, Need.pair h t)])
+      | some SoftKind.try => pure ([], [([], src, Need.pair h t)])
+      | some SoftKind.hard => go)
   | src, Need.both r h t =>
     let go : CM Map (List Pole × List (List Nat × Nat × Need)) :=
       if src = r then crashM else do
       let rh ← re
       let rt ← re
-      let (oh, th) ← softCutM s axs via rh h
-      let (ot, tt) ← softCutM s axs via rt t
+      let (oh, th) ← softCutM s axs via alt rh h
+      let (ot, tt) ← softCutM s axs via alt rt t
       pure (Pole.mov src r :: Pole.cel src ::
         (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)
-    match softSeat axs s.cut via (Need.both r h t) 1 (false, []) with
+    match softSeat axs s.cut s.far via (Need.both r h t) with
     | none => crashM
-    | some sit => (match softPart s via.1 (Need.both r h t) sit with
+    | some sit => (match softPart s via.1 alt (Need.both r h t) sit with
       | none => crashM
-      | some true => pure ([], [(sit.2, src, Need.both r h t)])
-      | some false => go)
+      | some (SoftKind.part q) => pure ([], [(q, src, Need.both r h t)])
+      | some SoftKind.try => pure ([], [([], src, Need.both r h t)])
+      | some SoftKind.hard => go)
 
 /-- The loop of `+soft-emit` over `req.s`. -/
-def softCutsM (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) :
+def softCutsM (s : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) (alt : List Nat) :
     List (Nat × Need) → List Pole × List (List Nat × Nat × Need) →
       CM Map (List Pole × List (List Nat × Nat × Need))
   | [], acc => pure acc
   | (src, ned) :: rest, acc => do
-    let (o, t) ← softCutM s axs via src ned
-    softCutsM s axs via rest (o ++ acc.1, t ++ acc.2)
+    let (o, t) ← softCutM s axs via alt src ned
+    softCutsM s axs via alt rest (o ++ acc.1, t ++ acc.2)
 
 /-- `tries` (line 5350): the `tops` entries that are cells, a `%both` as its pair. -/
 def softTriesP (tops : List (List Nat × Nat × Need)) : List (List Nat × Nat × Need) :=
@@ -299,7 +366,10 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   match softViasF g0.blocks s.last (softFuel g0.blocks) [o] [] ([], []) with
   | none => crashM
   | some via => do
-  let (opsC, topsC) ← softCutsM s (softAxes s.ned 1 []) via s.req ([], [])
+  match s.req.mapM (fun (q : Nat × Need) => softAlts s (softAxes s.ned 1 []) via q.2) with
+  | none => crashM
+  | some alts => do
+  let (opsC, topsC) ← softCutsM s (softAxes s.ned 1 []) via alts.flatten s.req ([], [])
   let ops := opsC ++ softMoves topsC
   let tries := softTriesP topsC
   let (hed, ht) ← hopOf s.head true

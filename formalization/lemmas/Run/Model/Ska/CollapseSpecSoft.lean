@@ -52,6 +52,7 @@ structure SoftCall where
   key : Option Noun := Option.none
   req : List (Nat × Need)
   cut : List Nat := []
+  far : List Nat := []
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
@@ -63,11 +64,11 @@ structure GenSf (Map : Type → Type) where
 /-- The arms of `+comp` that read or write `soft.gen` thread `GenSf`. -/
 abbrev CMS (Map : Type → Type) := StateT (GenSf Map) Option
 
-/-- `+soft-new` (line 5203): the entry `[kin b rin ned sur o o o pro out aux key ~ ~]` at `o` (`aux` is
+/-- `+soft-new` (line 5203): the entry `[kin b rin ned sur o o o pro out aux key ~ ~ ~]` at `o` (`aux` is
 `~` for a call, `[epil body]` for a deferred `%mean`; `key` the memo key of the call). -/
 def softNew (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun) := Option.none) (key : Option Noun := Option.none) : CMS Map Unit := fun s =>
-  some ((), ⟨s.g, HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, [], []⟩⟩)
+  some ((), ⟨s.g, HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, [], [], []⟩⟩)
 
 /-- A step of `CM` on the `Gen` part, `soft.gen` kept. -/
 def liftS {α : Type} (m : CM Map α) : CMS Map α := fun s =>
@@ -168,61 +169,75 @@ def softAkin (mov : List (Nat × Nat)) (r : Nat) : List Nat := softAkinF mov (2 
 
 /-- The loop of the gate `one` of `+soft-seat` over the kin of a register at `p` (`n` steps below the root; `low`:
 not the root).  A register of the callee's at the axis `a`: the noun of the need sits at `a / 2 ^ n`, unless `a`
-does not end in the way `p` or that node is in `cut`: then the part is this function's own to fetch.  `none` is the
-assertion: a node of `cut` under a place. -/
-def softSeatKin (axs : List (Nat × Nat)) (cut : List Nat) (low : Bool) (p n : Nat) :
-    List Nat → Bool × List Nat → Option (Bool × List Nat)
+does not end in the way `p` or that node is in `cut`: then the part is this function's own to fetch.  A place told
+by a register of `far` (one that went around a fork, `+soft-far`) goes to the third list.  `none` is the assertion:
+a node of `cut` under a place. -/
+def softSeatKin (axs : List (Nat × Nat)) (cut far : List Nat) (low : Bool) (p n : Nat) :
+    List Nat → Bool × List Nat × List Nat → Option (Bool × List Nat × List Nat)
   | [], acc => some acc
   | k :: kin, acc =>
     match axs.lookup k with
-    | Option.none => softSeatKin axs cut low p n kin acc
+    | Option.none => softSeatKin axs cut far low p n kin acc
     | some a =>
-      if ¬ (Hoon.metF 0 a > n ∧ a % 2 ^ n = p % 2 ^ n) then softSeatKin axs cut low p n kin (acc.1 || low, acc.2) else
+      if ¬ (Hoon.metF 0 a > n ∧ a % 2 ^ n = p % 2 ^ n) then softSeatKin axs cut far low p n kin (acc.1 || low, acc.2)
+      else
       let top := a / 2 ^ n
-      if cut.contains top then softSeatKin axs cut low p n kin (acc.1 || low, acc.2) else
+      if cut.contains top then softSeatKin axs cut far low p n kin (acc.1 || low, acc.2) else
       if (List.range n).any (fun j => cut.contains (a / 2 ^ j)) then Option.none else
-      if acc.2.contains top then softSeatKin axs cut low p n kin acc
-      else softSeatKin axs cut low p n kin (acc.1, top :: acc.2)
+      if far.contains k then
+        (if acc.2.2.contains top then softSeatKin axs cut far low p n kin acc
+         else softSeatKin axs cut far low p n kin (acc.1, acc.2.1, top :: acc.2.2))
+      else
+      if acc.2.1.contains top then softSeatKin axs cut far low p n kin acc
+      else softSeatKin axs cut far low p n kin (acc.1, top :: acc.2.1, acc.2.2)
 
 /-- The gate `one` of `+soft-seat`: a register `r` at `p` in the need.  Below the root, a register whose kin the
 block of the bond reads otherwise than by a move (`via.2`), or has none of the callee's, is this function's own
 read. -/
-def softSeatOne (axs : List (Nat × Nat)) (cut : List Nat) (via : List (Nat × Nat) × List Nat) (p r : Nat)
-    (acc : Bool × List Nat) : Option (Bool × List Nat) :=
+def softSeatOne (axs : List (Nat × Nat)) (cut far : List Nat) (via : List (Nat × Nat) × List Nat) (p r : Nat)
+    (acc : Bool × List Nat × List Nat) : Option (Bool × List Nat × List Nat) :=
   let kin := softAkin via.1 r
   let low := decide (p ≠ 1)
   let own := acc.1 || (low && (kin.any (fun x => via.2.contains x) || !(kin.any fun x => (axs.lookup x).isSome)))
-  softSeatKin axs cut low p (Hoon.metF 0 p - 1) kin (own, acc.2)
+  softSeatKin axs cut far low p (Hoon.metF 0 p - 1) kin (own, acc.2)
 
-/-- **`+soft-seat`**: `[own at]` for a need: where its noun sits in the callee's subject (`at`, one axis of the
-callee's need for each place), and whether a part of it is this function's own to fetch (`own`); `p` is the way
-from the root of the need (1 at first), `acc` the answer so far.  `none` is the assertion of `softSeatKin`. -/
-def softSeat (axs : List (Nat × Nat)) (cut : List Nat) (via : List (Nat × Nat) × List Nat) :
-    Need → Nat → Bool × List Nat → Option (Bool × List Nat)
+/-- The loop of `+soft-seat` over a need; `p` is the way from the root of the need (1 at first), `acc` the answer
+so far.  `none` is the assertion of `softSeatKin`. -/
+def softSeatGo (axs : List (Nat × Nat)) (cut far : List Nat) (via : List (Nat × Nat) × List Nat) :
+    Need → Nat → Bool × List Nat × List Nat → Option (Bool × List Nat × List Nat)
   | Need.none, _, acc => some acc
-  | Need.this r, p, acc => softSeatOne axs cut via p r acc
+  | Need.this r, p, acc => softSeatOne axs cut far via p r acc
   | Need.pair h t, p, acc =>
-      (softSeat axs cut via h (Hoon.pegF p 2) acc).bind (softSeat axs cut via t (Hoon.pegF p 3))
+      (softSeatGo axs cut far via h (Hoon.pegF p 2) acc).bind (softSeatGo axs cut far via t (Hoon.pegF p 3))
   | Need.both r h t, p, acc =>
-      ((softSeatOne axs cut via p r acc).bind (softSeat axs cut via h (Hoon.pegF p 2))).bind
-        (softSeat axs cut via t (Hoon.pegF p 3))
+      ((softSeatOne axs cut far via p r acc).bind (softSeatGo axs cut far via h (Hoon.pegF p 2))).bind
+        (softSeatGo axs cut far via t (Hoon.pegF p 3))
+
+/-- **`+soft-seat`**: `[own at fat]` for a need: where its noun sits in the callee's subject (`at`, one axis of the
+callee's need for each place; `fat`: the places told only by a register that went around a fork, `far`: there the
+noun holds the callee's only as far as the need goes), and whether a part of it is this function's own to fetch
+(`own`).  `none` is the assertion of `softSeatKin`. -/
+def softSeat (axs : List (Nat × Nat)) (cut far : List Nat) (via : List (Nat × Nat) × List Nat) (ned : Need) :
+    Option (Bool × List Nat × List Nat) :=
+  (softSeatGo axs cut far via ned 1 (false, [], [])).map fun o =>
+    (o.1, o.2.1, o.2.2.filter fun x => !o.2.1.contains x)
 
 /-- The loop of `+soft-made`: the places of the needs on the way to `axe` go to `cut` (`+gas:in`: here in
 front).  `none` is the assertion of `softSeat`. -/
-def softMadeGo (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) (axe : Nat) (ned : Need)
-    (cut : List Nat) : Option (List Nat) :=
+def softMadeGo (axs : List (Nat × Nat)) (far : List Nat) (via : List (Nat × Nat) × List Nat) (axe : Nat)
+    (ned : Need) (cut : List Nat) : Option (List Nat) :=
   if _h : axe < 2 then some cut else
   match ned with
   | Need.none => some cut
   | Need.this _ => some cut
   | Need.pair h t =>
-      match softSeat axs cut via (Need.pair h t) 1 (false, []) with
+      match softSeat axs cut far via (Need.pair h t) with
       | Option.none => Option.none
-      | some sit => softMadeGo axs via (mas axe) (if cap axe = 2 then h else t) (sit.2 ++ cut)
+      | some sit => softMadeGo axs far via (mas axe) (if cap axe = 2 then h else t) (sit.2.1 ++ cut)
   | Need.both r h t =>
-      match softSeat axs cut via (Need.both r h t) 1 (false, []) with
+      match softSeat axs cut far via (Need.both r h t) with
       | Option.none => Option.none
-      | some sit => softMadeGo axs via (mas axe) (if cap axe = 2 then h else t) (sit.2 ++ cut)
+      | some sit => softMadeGo axs far via (mas axe) (if cap axe = 2 then h else t) (sit.2.1 ++ cut)
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
@@ -234,7 +249,7 @@ def softMade [HoonMapKeys Map] (o : Nat) (ned : Need) (axe : Nat) : CMS Map Unit
   | Option.none => some ((), s)
   | some c =>
     (softViasF s.g.blocks c.last (softFuel s.g.blocks) [o] [] ([], [])).bind fun via =>
-    (softMadeGo (softAxes c.ned 1 []) via axe ned c.cut).bind fun cut =>
+    (softMadeGo (softAxes c.ned 1 []) c.far via axe ned c.cut).bind fun cut =>
     if cut = c.cut then some ((), s)
     else some ((), ⟨s.g, HoonMap.put s.soft o { c with cut := cut }⟩)
 
@@ -248,6 +263,31 @@ def softMark [HoonMapKeys Map] (laz : Lazy S) (axe : Nat) : CMS Map Unit := fun 
   | mk _ fk bd => (do
       walkForksS (fun o sur => softMade o sur.ned axe) fk
       walkBondsS (fun o sur => softMade o sur.ned axe) bd : CMS Map Unit) s
+
+/-- The gate of `+soft-far` at a block: if `o` is the block of a soft call, the registers of the need and their
+kin (`softAkin` over the moves of the bond's blocks) go to `far` of its entry (`+gas:in`: here in front). -/
+def softFarOne [HoonMapKeys Map] (o : Nat) (ned : Need) : CMS Map Unit := fun s =>
+  match HoonMap.get s.soft o with
+  | Option.none => some ((), s)
+  | some c =>
+    if flattenNeed ned = [] then some ((), s) else
+    (softViasF s.g.blocks c.last (softFuel s.g.blocks) [o] [] ([], [])).bind fun via =>
+    let far := (flattenNeed ned).foldl (fun far r => softAkin via.1 r ++ far) c.far
+    if far = c.far then some ((), s)
+    else some ((), ⟨s.g, HoonMap.put s.soft o { c with far := far }⟩)
+
+/-- **`+soft-far`**: the needs `bys` go around a fork (`+leap`): where a block of such a need is that of a soft
+call, its registers and their kin go to `far` (`+walk-lazy` of each fork branch and each bond of each need).
+Nothing when dropping. -/
+def softFar [HoonMapKeys Map] : List (Lazy S) → CMS Map Unit
+  | [] => pure ()
+  | l :: rest => fun s =>
+    if s.g.drop then some ((), s) else
+    match l with
+    | mk _ fk bd => (do
+        walkForksS (fun o sur => softFarOne o sur.ned) fk
+        walkBondsS (fun o sur => softFarOne o sur.ned) bd
+        softFar rest : CMS Map Unit) s
 
 /-- **`+crash-need`** (line 5967) reading `soft.gen`: at a soft block `+soft-ask` (for an
 immediate after `[%imm n r]` into a new `r`, put into the HEAD block of the soft call,

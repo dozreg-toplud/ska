@@ -71,36 +71,39 @@ def fillPart : Need → Noun → Regs → Regs
 
 /-- The places of a need at the block of the soft call `e`, as `+soft-cut` places it (`softCutM`): a leaf with a
 register of the callee's is the part at that register's axis; a cell that sits in the callee's subject with
-nothing in it that the caller fetches for itself (`softSeat`, `softPart`, which read `e.cut` and the moves and
-reads `via` of the bond's blocks) is a part at EACH of its places, unless the callee reads the cell first thing at
-one of them: then, and at any other cell, the cell is the caller's own and each half has its places.  `axs` is
-`softAxes` of the callee's need. -/
-def placesOf (e : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) : Need → Nat → List Place
+nothing in it that the caller fetches for itself (`softSeat`, `softPart`, which read `e.cut`, `e.far` and the moves
+and reads `via` of the bond's blocks) is a part at EACH of its places; a cell that went around a fork under a part
+that came down whole (`alt`, `softAlts`) is tried and has NO place: it is listed with the axis 0, which is no axis
+of the callee's subject; a cell that the callee reads first thing at one of its places, and any other cell, is the
+caller's own and each half has its places.  `axs` is `softAxes` of the callee's need. -/
+def placesOf (e : SoftCall) (axs : List (Nat × Nat)) (via : List (Nat × Nat) × List Nat) (alt : List Nat) :
+    Need → Nat → List Place
   | Need.none, _ => []
   | Need.this r, own => match axs.lookup r with
     | some q => [⟨own, q⟩]
     | Option.none => []
   | Need.pair h t, own =>
     if flattenNeed (Need.pair h t) = [] then [] else
-    match softSeat axs e.cut via (Need.pair h t) 1 (false, []) with
-    | some sit =>
-      if softPart e via.1 (Need.pair h t) sit = some true then sit.2.map fun q => ⟨own, q⟩
-      else placesOf e axs via h (2 * own) ++ placesOf e axs via t (2 * own + 1)
-    | Option.none => placesOf e axs via h (2 * own) ++ placesOf e axs via t (2 * own + 1)
+    match (softSeat axs e.cut e.far via (Need.pair h t)).bind (softPart e via.1 alt (Need.pair h t)) with
+    | some (SoftKind.part qs) => qs.map fun q => ⟨own, q⟩
+    | some SoftKind.try => [⟨own, 0⟩]
+    | _ => placesOf e axs via alt h (2 * own) ++ placesOf e axs via alt t (2 * own + 1)
   | Need.both r h t, own =>
-    match softSeat axs e.cut via (Need.both r h t) 1 (false, []) with
-    | some sit =>
-      if softPart e via.1 (Need.both r h t) sit = some true then sit.2.map fun q => ⟨own, q⟩
-      else placesOf e axs via h (2 * own) ++ placesOf e axs via t (2 * own + 1)
-    | Option.none => placesOf e axs via h (2 * own) ++ placesOf e axs via t (2 * own + 1)
+    match (softSeat axs e.cut e.far via (Need.both r h t)).bind (softPart e via.1 alt (Need.both r h t)) with
+    | some (SoftKind.part qs) => qs.map fun q => ⟨own, q⟩
+    | some SoftKind.try => [⟨own, 0⟩]
+    | _ => placesOf e axs via alt h (2 * own) ++ placesOf e axs via alt t (2 * own + 1)
 
 /-- **The places of a need at the block `o`, read off the state**: the entry of the soft call there (its need,
-its `cut`) and the moves and the other reads of the blocks of its bond (`softViasF` on the blocks of the state). -/
+its `cut`, its `far`, its requests) and the moves and the other reads of the blocks of its bond (`softViasF` on
+the blocks of the state). -/
 def places (s : GenSf TM) (o : Nat) (ned : Need) : List Place :=
   match HoonMap.get s.soft o with
   | some e =>
-    placesOf e (softAxes e.ned 1 [])
-      ((softViasF s.g.blocks e.last (softFuel s.g.blocks) [o] [] ([], [])).getD ([], [])) ned 1
+    let axs := softAxes e.ned 1 []
+    let via := (softViasF s.g.blocks e.last (softFuel s.g.blocks) [o] [] ([], [])).getD ([], [])
+    let alt := ((e.req.mapM fun (q : Nat × Need) => softAlts e axs via q.2).getD []).flatten
+    placesOf e axs via alt ned 1
   | Option.none => []
 
 /-- The subject of the callee of a soft call, from the nouns that have a place (`tom`: axis, noun) and the store:
