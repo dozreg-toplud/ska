@@ -139,6 +139,21 @@ def Undef (g : Gen TM) (d : Nat) : Prop := ∀ x b, HoonMap.get g.blocks x = som
 /-- A register of a need of `ls`. -/
 def RegOf (ls : List (Lazy LS)) (r : Nat) : Prop := ∃ l ∈ ls, r ∈ lazyRegs l
 
+/-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
+def NoPNN : Need → Prop
+  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NoPNN p ∧ NoPNN q
+  | Need.both _ h t => NoPNN h ∧ NoPNN t
+  | _ => True
+
+/-- No entry of the need holds a `%pair` of two `%none`s. -/
+def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l, NoPNN q.sur.ned
+
+/-- Every list of forks and every list of bonds of the need holds a key once, at every depth. -/
+inductive KeysOK : Lazy LS → Prop
+  | mk (l : Lazy LS) (fork : (l.fork.map (fun e => e.1.1)).Nodup) (bond : (l.bond.map (fun e => e.1)).Nodup)
+      (yes : ∀ e ∈ l.fork, KeysOK e.1.2) (no : ∀ e ∈ l.fork, KeysOK e.2.2)
+      (bonds : ∀ e ∈ l.bond, KeysOK e.2) : KeysOK l
+
 /-- What a call of `$` in the region `region` may assume of the static part of the state: `StatOK`, the ids of
 the region are below `id-gen`, and no block defines a register of the goal's need. -/
 structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
