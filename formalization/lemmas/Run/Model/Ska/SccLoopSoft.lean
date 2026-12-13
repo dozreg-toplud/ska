@@ -140,7 +140,6 @@ def sixNextLCS [HoonMapKeys Map] (cod : Bell → Option Bool) (snd : Nomm → Ne
     match leap laz q r with
     | Option.none => fun _ => Option.none
     | some (some (rest, bys)) => do
-      softFar bys
       let nex ← sixNextLCS cod snd rp rq rr p q r fuel rest th region
       liftS (copyAll nex bys)
     | some Option.none =>

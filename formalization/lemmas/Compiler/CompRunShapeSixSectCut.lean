@@ -21,7 +21,7 @@ def lzsBunt : Noun :=
   (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))))
 
 def lzsGate : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x2abef) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x2abef) (C (A 0) (A 15)))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (C (C (C (A 0) (A 6)) (C (A 0) (A 60))) (C (C (A 0) (A 2)) (C (A 0) (A 61)))) (C (A 1) (A 0))) (C (A 1) (A 0)))) (C (A 0) (A 126)))))))))))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabef) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabef) (C (A 0) (A 15)))))) (C (A 7) (C (C (A 10) (C (C (A 126) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (C (C (C (A 0) (A 6)) (C (A 0) (A 60))) (C (C (A 0) (A 2)) (C (A 0) (A 61)))) (C (A 1) (A 0))) (C (A 1) (A 0)))) (C (A 0) (A 126)))))))))))))))))))
 
 def lzsArm : Noun :=
   (C (A 8) (C (C (A 1) lzsBunt) (C (C (A 1) lzsGate) (C (A 0) (A 1)))))

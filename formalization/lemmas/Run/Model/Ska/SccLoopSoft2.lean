@@ -85,7 +85,6 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           let nex1 ← runLCS2 env snd sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
           liftS (copyL nex1 nex2.laz)
       | CGoalL.next laz th => do
-          softMark laz 2
           let (hed, tel, o) ← liftS (splitL ⟨laz, th⟩)
           let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
           let nex2 ← runLCS2 env snd sup q (CGoalL.next tel nexh.th) region
@@ -188,7 +187,6 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       runLCS2 env snd sup p nex.goal region
   | sup, Nomm.n10 a v q, goal, region => do
       let next ← liftS (simpleNextL goal)
-      softMark next.laz a
       let (don, rec, o) ← liftS (intoL next a)
       let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
       let nexDon ← runLCS2 env snd sup v (CGoalL.next don nexR.th) region

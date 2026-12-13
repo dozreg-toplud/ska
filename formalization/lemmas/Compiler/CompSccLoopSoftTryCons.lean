@@ -38,7 +38,7 @@ def tcP11 : Noun :=
   (C (A 7) (C tcEdR tcP12))
 
 def tcRe : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 687) (C (A 0) (A 511))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 511))))))
 
 def tcP10 : Noun :=
   (C (A 8) (C tcRe tcP11))
@@ -86,7 +86,7 @@ def tcPair : Noun :=
   (C (A 8) (C (C (A 0) (A 124)) tcP1))
 
 def tcNone : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 687) (C (A 0) (A 63)))))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 1015)) (C (A 0) (A 2)))) (C (A 1) (A 0))) (C (A 0) (A 2))) (C (A 0) (A 510)))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 63)))))) (C (A 7) (C (C (A 10) (C (C (A 510) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 0) (A 1015)) (C (A 0) (A 2)))) (C (A 1) (A 0))) (C (A 0) (A 2))) (C (A 0) (A 510)))))))))))
 
 def tcBoth : Noun :=
   (C (C (C (A 1) (A 0)) (C (A 0) (A 498))) (C (A 0) (A 254)))

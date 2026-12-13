@@ -171,7 +171,6 @@ def sixS (sc : StepC) (uni : Bool) (hk : HookS) (cod : Bell → Option Bool) (sn
     match leap laz q r with
     | Option.none => fun _ => Option.none
     | some (some (rest, bys)) => do
-      softFar bys
       let nex ← sixS sc uni hk cod snd rp rq rr p q r fuel cx (bys ++ R) Gs rest th region
       ck sc "copyAll" cx (fun x => (x.goal, R) :: Gs) (liftS (copyAll nex bys))
     | some Option.none =>
@@ -310,7 +309,6 @@ def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd 
           let nex1 ← wr cx R2 Gs (fun cx => runS sc uni hk wr env snd cx R2 Gs sup p) (CGoalL.next (ofSure Sure.bunt) nex2.th) region
           ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nex1 nex2.laz))
       | CGoalL.next laz th => do
-          softMark laz 2
           let (hed, tel, o) ← ck sc "split" cx (fun x => (CGoalL.next x.1 (jmp0 x.2.2), x.2.1 :: R) :: Gs)
             (liftS (splitL ⟨laz, th⟩))
           let nexh ← ck sc "past" cx (fun x => (x.goal, tel :: R) :: Gs) (liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region))
@@ -442,7 +440,6 @@ def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd 
       wr cx R Gs (fun cx => runS sc uni hk wr env snd cx R Gs sup p) nex.goal region
   | cx, R, Gs, sup, Nomm.n10 a v q, goal, region => do
       let next ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
-      softMark next.laz a
       let (don, rec, o) ← ck sc "into" cx (fun x => (CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R) :: Gs) (liftS (intoL next a))
       let nexR ← ck sc "past" cx (fun x => (x.goal, don :: R) :: Gs) (liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region))
       let R1 := nexR.laz :: R
