@@ -3884,7 +3884,7 @@
   |_  gen=line-short
   ++  run
     ~%  %comp-run  ..ride  ~
-    |=  [mono=? =nomm =goal region=(list @uxid) sup=(unit nomm)]
+    |=  [mono=? =nomm =goal region=(list @uxid) sup=(unit [p=nomm q=nomm])]
     |^  ^-  [next _gen]
     ::  a fetch or a fork whose product a soft call takes parts of makes
     ::  it in one register, where the request is made (+kern): the need
@@ -4106,7 +4106,12 @@
         $(nomm q.nomm, goal [%next *need-lazy then.nex-arg])
       ::
       =^  nex-fol  gen  (past nex-fol p.nomm region)
+      ::  a soft call that is the tail of a composition (+kick): the
+      ::  callee's subject is the product of the head, which gets the need
+      ::
       =^  nex-sub  gen
+        ?:  &((kick nomm sup) (soft-in laz.nex-arg))
+          [[%next laz.nex-arg then.nex-fol] gen]
         $(nomm p.nomm, goal [%next laz.nex-arg then.nex-fol])
       ::
       (copy nex-sub laz.nex-fol)
@@ -4305,7 +4310,8 @@
       (copy nex-cond(then ~^o) lazy)
     ::
         [%7 *]
-      =^  nex  gen  $(nomm q.nomm, sup `p.nomm)
+      =^  nex  gen  $(nomm q.nomm, sup `[p.nomm q.nomm])
+      ?>  (soft-kick laz.nex (kick q.nomm `[p.nomm q.nomm]))
       $(nomm p.nomm, goal nex)
     ::
         [%10 *]
@@ -4454,7 +4460,7 @@
   ::
   ++  run-shape
     ~%  %comp-run-shape  ..ride  ~
-    |=  [=nomm goal=goal-shape sup=(unit nomm)]
+    |=  [=nomm goal=goal-shape sup=(unit [p=nomm q=nomm])]
     ^-  [laze _gen]
     =/  none=laze  *laze
     =/  this=laze  [[this+~ ~] ~ ~]
@@ -4534,6 +4540,9 @@
           $(nomm p.nomm, goal [%next [[ned ~] ~ ~]])
         =^  i  gen  id
         =.  sofs.gen  (~(put in sofs.gen) i)
+        ::  as +run does (+kick)
+        ::
+        ?:  (kick nomm sup)  [[*sure-ordered ~ [i [[ned ~] ~ ~]]~] gen]
         $(nomm p.nomm, goal [%next [*sure-ordered ~ [i [[ned ~] ~ ~]]~]])
       ::
       [(laze-copy l-sub l-fol) gen]
@@ -4591,7 +4600,8 @@
       [(laze-copy l-cond lazy) gen]
     ::
         [%7 *]
-      =^  l  gen  $(nomm q.nomm, sup `p.nomm)
+      =^  l  gen  $(nomm q.nomm, sup `[p.nomm q.nomm])
+      ?>  (laze-soft-kick l (kick q.nomm `[p.nomm q.nomm]))
       $(nomm p.nomm, goal [%next l])
     ::
         [%10 *]
@@ -5250,10 +5260,54 @@
   ::  head of the composition it is the tail of
   ::
   ++  made
-    |=  [nom=nomm sup=(unit nomm)]
+    |=  [nom=nomm sup=(unit [p=nomm q=nomm])]
     ^-  nomm
-    ?:  &(?=([%0 %1] nom) ?=(^ sup))  u.sup
+    ?:  &(?=([%0 %1] nom) ?=(^ sup))  p.u.sup
     nom
+  ::  +kick: .nom is the whole tail of the composition whose head .sup
+  ::  holds, and its subject formula hands the subject on: a call of it
+  ::  has the product of the head for the callee's subject ($soft-call)
+  ::
+  ++  kick
+    |=  [nom=nomm sup=(unit [p=nomm q=nomm])]
+    ^-  ?
+    ?&  ?=([%2 [%0 %1] *] nom)
+        ?=(^ sup)
+        =(nom q.u.sup)
+    ==
+  ::  +soft-kick: the need that the tail of a composition hands back
+  ::  holds the bond of a soft call only if the tail is that call (+kick),
+  ::  and then that bond is all it holds but for looks, with the callee's
+  ::  whole need: the head of the composition makes the callee's subject
+  ::
+  ++  soft-kick
+    |=  [laz=need-lazy kic=?]
+    ^-  ?
+    ?.  (soft-in laz)  &
+    ?&  kic
+        ?=([%none ~] ned.sure.laz)
+        ?=(~ fork.laz)
+        ?=([* ~] bond.laz)
+        =/  e=lazy-bond  i.bond.laz
+        ?&  ?=(~ fork.laz.e)
+            ?=(~ bond.laz.e)
+            =/  s=(unit soft-call)  (~(get by soft.gen) o.e)
+            &(?=(^ s) !?=(%mean kin.u.s) =(ned.sure.laz.e ned.u.s))
+        ==
+    ==
+  ::  +soft-kick for shapes
+  ::
+  ++  laze-soft-kick
+    |=  [laz=laze kic=?]
+    ^-  ?
+    ?.  (laze-soft-in laz)  &
+    ?&  kic
+        ?=([%none ~] ned.sure.laz)
+        ?=(~ fork.laz)
+        ?=([* ~] bond.laz)
+        =/  e=laze-bond  i.bond.laz
+        &(?=(~ fork.laz.e) ?=(~ bond.laz.e) (~(has in sofs.gen) o.e))
+    ==
   ::
   ::  +soft-new: a direct call whose callee's need is met softly, by the
   ::  block of the call; +soft-bond moves it to the block of the bond
