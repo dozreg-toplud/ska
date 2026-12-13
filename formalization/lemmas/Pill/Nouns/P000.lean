@@ -517,10 +517,11 @@ def nh1435e945cb2f : Noun := C (A 9) (C (A 2) nha03ea8479385)
 def nh7d1e7d00e33b : Noun := C (A 8) (C (C (A 9) (C (A 5) nh966e93018ab4)) nh1435e945cb2f)
 def nhdc33e726cb0c : Noun := C (A 9) (C (A 10238) nh3ad0b10698ed)
 def nh89d6c620dc2a : Noun := C (A 9) (C (A 158) nh3ad0b10698ed)
+def nh65a410b3c3ae : Noun := C (A 0x6d6f7461) (C (A 110) nha0cd64e14da6)
+def nh3f49509b8888 : Noun := C (A 0x65636166) (C (A 97) nh65a410b3c3ae)
 def nh6755b0ab3f1f : Noun := C (A 0x6f6f7775) (A 0)
 def nh7c59ee7f4eb5 : Noun := C (A 0x6d6f7461) nh6755b0ab3f1f
 def nh392add126f76 : Noun := C (A 0x65636166) (C (A 105) nh7c59ee7f4eb5)
-def nh65a410b3c3ae : Noun := C (A 0x6d6f7461) (C (A 110) nha0cd64e14da6)
 def nh87248b1a47c8 : Noun := C (A 0x707a707a) (A 0)
 def nhbcb3477ec02d : Noun := C (A 0x72626773) (C (C (A 0x6b636f72) (C (A 0x736174) (A 0x62757473))) nh87248b1a47c8)
 def nh5449aa766faf : Noun := C (A 0x6d6f7461) nha0cd64e14da6
@@ -2089,7 +2090,6 @@ def nh737033a85994 : Noun := C nh9b2697858e17 nh81c4b2f8fecf
 def nhf6afc74442eb : Noun := C (A 9) (C (A 2399) nh96413f3a42d4)
 def nh2c8c7383a0cd : Noun := C (A 8) (C nhf6afc74442eb nha918b67eae27)
 def nhf7afae22fb17 : Noun := C (A 9) (C (A 190) nh3ce084e0430d)
-def nhe9d854b63801 : Noun := C (A 7) (C nhf7afae22fb17 nhca331e45ee1c)
 
 end Pill
 end Formalization

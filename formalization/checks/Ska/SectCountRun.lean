@@ -168,10 +168,6 @@ def sixS (sc : StepC) (uni : Bool) (hk : HookS) (cod : Bell → Option Bool) (sn
     Nat → List Cx → List (Lazy LS) → Stk → Lazy LS → Jmp → List Nat → CMS TM (NextL LS)
   | 0, _, _, _, _, _, _ => fun _ => Option.none
   | fuel + 1, cx, R, Gs, laz, th, region =>
-    withSoft fun sf => if softIn sf laz then do
-      let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS ⟨laz, th⟩)
-      sixS sc uni hk cod snd rp rq rr p q r fuel cx R Gs (thisL pro) (jmp0 out) region
-    else
     match leap laz q r with
     | Option.none => fun _ => Option.none
     | some (some (rest, bys)) => do
@@ -324,13 +320,7 @@ def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd 
           ck sc "copy" cx (fun x => (x.goal, R) :: Gs) (liftS (copyL nex1 nex2.laz))
       | CGoalL.done => fun _ => Option.none
   | cx, R, Gs, sup, Nomm.n0 ax, goal, region =>
-      match goal with
-      | CGoalL.next laz th => withSoft fun sf => if ax != 0 && softIn sf laz then do
-          let (out, pro) ← ck sc "kerf" cx (fun x => (CGoalL.next (thisL x.2) (jmp0 x.1), R) :: Gs) (kerfS ⟨laz, th⟩)
-          ck sc "leaf" cx (fun x => (x.goal, R) :: Gs)
-            (liftS (runLC env sup (Nomm.n0 ax) (CGoalL.next (thisL pro) (jmp0 out)) region))
-        else ck sc "leaf" cx (fun x => (x.goal, R) :: Gs) (liftS (runLC env sup (Nomm.n0 ax) goal region))
-      | g => ck sc "leaf" cx (fun x => (x.goal, R) :: Gs) (liftS (runLC env sup (Nomm.n0 ax) g region))
+      ck sc "leaf" cx (fun x => (x.goal, R) :: Gs) (liftS (runLC env sup (Nomm.n0 ax) goal region))
   | cx, R, Gs, sup, Nomm.n1 k, goal, region =>
       match goal with
       | CGoalL.next laz th => do
@@ -451,7 +441,6 @@ def runS (sc : StepC) (uni : Bool) (hk : HookS) (wr : WrS) (env : CallEnv) (snd 
   | cx, R, Gs, sup, Nomm.n10 a v q, goal, region => do
       let next ← ck sc "simpleNext" cx (fun x => (x.goal, R) :: Gs) (liftS (simpleNextL goal))
       let (don, rec, o) ← ck sc "into" cx (fun x => (CGoalL.next x.2.1 (jmp0 x.2.2), x.1 :: R) :: Gs) (liftS (intoL next a))
-      let rec ← softRest rec a
       let nexR ← ck sc "past" cx (fun x => (x.goal, don :: R) :: Gs) (liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region))
       let R1 := nexR.laz :: R
       let nexDon ← wr cx R1 Gs (fun cx => runS sc uni hk wr env snd cx R1 Gs sup v) (CGoalL.next don nexR.th) region

@@ -18,7 +18,7 @@ an axis of that subject.  Above a place the cells are the caller's own fetches. 
    place and the callee's other registers at theirs (`subjectOf`).
 
 `RunS` is the run with that step.  `SoftEmitLaw` is what `+soft-done` should then compute: the closed state runs
-as the open state does.  `placesOf` is the place that the present Hoon gives a request (`+soft-node` in `+soft-emit`, then `+soft-cut`).
+as the open state does.  `placesOf` is the place that the present Hoon infers (`+soft-axis` in `+soft-cut`).
 
 DEFINITIONS ONLY.  No theorem here, and nothing in the proved files reads this one. -/
 
@@ -60,28 +60,28 @@ def fillPart : Need → Noun → Regs → Regs
   | Need.both r h t, Noun.cell a b, m => fillPart t b (fillPart h a (HoonMap.put m r (some (Noun.cell a b))))
   | Need.both r _ _, Noun.atom a, m => HoonMap.put m r (some (Noun.atom a))
 
-/-- The places of a noun that is the callee's noun at the node `q` of its subject, under the callee's need `ned`
-there (`+soft-cut`): the node itself, and where the callee reads the cell there first thing (`sureAt`: the node
-is fetched with a crash) also the places of the halves, at `2q` and `2q+1`. -/
-def placesAt (sur : NeedOrd) (k : Sock) : Need → Nat → Nat → List Place
-  | Need.none, _, _ => []
-  | Need.this _, own, q => [⟨own, q⟩]
-  | Need.pair h t, own, q =>
-    if sureAt q sur k = some true then
-      ⟨own, q⟩ :: (placesAt sur k h (2 * own) (2 * q) ++ placesAt sur k t (2 * own + 1) (2 * q + 1))
-    else [⟨own, q⟩]
-  | Need.both _ h t, own, q =>
-    if sureAt q sur k = some true then
-      ⟨own, q⟩ :: (placesAt sur k h (2 * own) (2 * q) ++ placesAt sur k t (2 * own + 1) (2 * q + 1))
-    else [⟨own, q⟩]
-
-/-- The places that the present Hoon gives a request (`+soft-emit`): the request is made where the noun is made,
-so its need is the callee's need at ONE node of the callee's subject, read off the need (`softNode`); a need with
-no register of the callee's has no place.  `axs` is `softAxes` of the callee's need. -/
-def placesOf (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) (ned : Need) (own : Nat) : List Place :=
-  match softNode axs ned with
-  | some (some q) => placesAt sur k ned own q
-  | _ => []
+/-- The place that the present Hoon infers for a need (`+soft-cut`, line 5654, with `+soft-axis`): where the need
+is one place of the callee's subject, and the callee does not read the cell there first thing, that place; else
+the node is fetched with a crash and each half has its places.  `axs` is `softAxes` of the callee's need. -/
+def placesOf (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) : Need → Nat → List Place
+  | Need.none, _ => []
+  | Need.this r, own => match axs.lookup r with
+    | some q => [⟨own, q⟩]
+    | Option.none => []
+  | Need.pair h t, own =>
+    match softAxis axs (Need.pair h t) with
+    | SoftAx.any => []
+    | SoftAx.at q =>
+      if sureAt q sur k = some true then placesOf axs sur k h (2 * own) ++ placesOf axs sur k t (2 * own + 1)
+      else [⟨own, q⟩]
+    | SoftAx.no => placesOf axs sur k h (2 * own) ++ placesOf axs sur k t (2 * own + 1)
+  | Need.both r h t, own =>
+    match softAxis axs (Need.both r h t) with
+    | SoftAx.any => []
+    | SoftAx.at q =>
+      if sureAt q sur k = some true then placesOf axs sur k h (2 * own) ++ placesOf axs sur k t (2 * own + 1)
+      else [⟨own, q⟩]
+    | SoftAx.no => placesOf axs sur k h (2 * own) ++ placesOf axs sur k t (2 * own + 1)
 
 /-- The places of the needs at the blocks of the soft calls of a state, as the present Hoon infers them. -/
 def inferred (s : GenSf TM) (o : Nat) (ned : Need) : List Place :=

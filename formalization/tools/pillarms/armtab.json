@@ -14429,8 +14429,8 @@
 },
 "s6/comp/$/bomb": {
 "abs": null,
-"bax": 3414,
-"cax": 5462,
+"bax": 852,
+"cax": 1364,
 "kind": "gate"
 },
 "s6/comp/$/bomb/$": {
@@ -14465,8 +14465,8 @@
 },
 "s6/comp/$/callee-sure": {
 "abs": null,
-"bax": 2028,
-"cax": 3052,
+"bax": 4060,
+"cax": 6108,
 "kind": "gate"
 },
 "s6/comp/$/callee-sure/$": {
@@ -14585,8 +14585,8 @@
 },
 "s6/comp/$/collapse-shape": {
 "abs": null,
-"bax": 4062,
-"cax": 6110,
+"bax": 1014,
+"cax": 1526,
 "kind": "gate"
 },
 "s6/comp/$/collapse-shape/$": {
@@ -14705,8 +14705,8 @@
 },
 "s6/comp/$/crash-need": {
 "abs": null,
-"bax": 6827,
-"cax": 10923,
+"bax": 27310,
+"cax": 43694,
 "kind": "gate"
 },
 "s6/comp/$/crash-need/$": {
@@ -14741,8 +14741,8 @@
 },
 "s6/comp/$/emit": {
 "abs": null,
-"bax": 13652,
-"cax": 21844,
+"bax": 27306,
+"cax": 43690,
 "kind": "gate"
 },
 "s6/comp/$/emit/$": {
@@ -14999,8 +14999,8 @@
 },
 "s6/comp/$/kern-need": {
 "abs": null,
-"bax": 13991414,
-"cax": 22380022,
+"bax": 3497462,
+"cax": 5594614,
 "kind": "gate"
 },
 "s6/comp/$/kern-need/$": {
@@ -15071,8 +15071,8 @@
 },
 "s6/comp/$/laze-branch": {
 "abs": null,
-"bax": 218614,
-"cax": 349686,
+"bax": 54646,
+"cax": 87414,
 "kind": "gate"
 },
 "s6/comp/$/laze-branch/$": {
@@ -15281,8 +15281,8 @@
 },
 "s6/comp/$/laze-leaps": {
 "abs": null,
-"bax": 13662,
-"cax": 21854,
+"bax": 3414,
+"cax": 5462,
 "kind": "gate"
 },
 "s6/comp/$/laze-leaps/$": {
@@ -15299,8 +15299,8 @@
 },
 "s6/comp/$/laze-must": {
 "abs": null,
-"bax": 437230,
-"cax": 699374,
+"bax": 109294,
+"cax": 174830,
 "kind": "gate"
 },
 "s6/comp/$/laze-must/$": {
@@ -15311,8 +15311,8 @@
 },
 "s6/comp/$/laze-none-equivalent": {
 "abs": null,
-"bax": 437227,
-"cax": 699371,
+"bax": 54645,
+"cax": 87413,
 "kind": "gate"
 },
 "s6/comp/$/laze-none-equivalent/$": {
@@ -15341,8 +15341,8 @@
 },
 "s6/comp/$/laze-past-fork": {
 "abs": null,
-"bax": 109294,
-"cax": 174830,
+"bax": 218494,
+"cax": 349566,
 "kind": "gate"
 },
 "s6/comp/$/laze-past-fork/$": {
@@ -15401,8 +15401,8 @@
 },
 "s6/comp/$/laze-sect": {
 "abs": null,
-"bax": 2030,
-"cax": 3054,
+"bax": 506,
+"cax": 762,
 "kind": "gate"
 },
 "s6/comp/$/laze-sect/$": {
@@ -15430,48 +15430,6 @@
 "kind": "inner"
 },
 "s6/comp/$/laze-soft-fork/$/^1/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s6/comp/$/laze-soft-in": {
-"abs": null,
-"bax": 852,
-"cax": 1364,
-"kind": "gate"
-},
-"s6/comp/$/laze-soft-in/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
-"s6/comp/$/laze-soft-in/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s6/comp/$/laze-soft-in/$/^1/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
-},
-"s6/comp/$/laze-soft-rest": {
-"abs": null,
-"bax": 3497854,
-"cax": 5595006,
-"kind": "gate"
-},
-"s6/comp/$/laze-soft-rest/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
-"s6/comp/$/laze-soft-rest/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -15581,8 +15539,8 @@
 },
 "s6/comp/$/lazy-prune": {
 "abs": null,
-"bax": 3497852,
-"cax": 5595004,
+"bax": 874364,
+"cax": 1398652,
 "kind": "gate"
 },
 "s6/comp/$/lazy-prune/$": {
@@ -15605,8 +15563,8 @@
 },
 "s6/comp/$/lazy-shut": {
 "abs": null,
-"bax": 109295,
-"cax": 174831,
+"bax": 218495,
+"cax": 349567,
 "kind": "gate"
 },
 "s6/comp/$/lazy-shut/$": {
@@ -15617,8 +15575,8 @@
 },
 "s6/comp/$/leap": {
 "abs": null,
-"bax": 882359,
-"cax": 1406647,
+"bax": 441179,
+"cax": 703323,
 "kind": "gate"
 },
 "s6/comp/$/leap/$": {
@@ -15659,8 +15617,8 @@
 },
 "s6/comp/$/mede": {
 "abs": null,
-"bax": 13653,
-"cax": 21845,
+"bax": 27307,
+"cax": 43691,
 "kind": "gate"
 },
 "s6/comp/$/mede/$": {
@@ -15683,8 +15641,8 @@
 },
 "s6/comp/$/mono-try-call": {
 "abs": null,
-"bax": 3497855,
-"cax": 5595007,
+"bax": 437183,
+"cax": 699327,
 "kind": "gate"
 },
 "s6/comp/$/mono-try-call/$": {
@@ -15701,8 +15659,8 @@
 },
 "s6/comp/$/must": {
 "abs": null,
-"bax": 27322,
-"cax": 43706,
+"bax": 54622,
+"cax": 87390,
 "kind": "gate"
 },
 "s6/comp/$/must/$": {
@@ -15743,8 +15701,8 @@
 },
 "s6/comp/$/need-ord-alloc-regs": {
 "abs": null,
-"bax": 892,
-"cax": 1404,
+"bax": 446,
+"cax": 702,
 "kind": "gate"
 },
 "s6/comp/$/need-ord-alloc-regs/$": {
@@ -15809,8 +15767,8 @@
 },
 "s6/comp/$/past-fork": {
 "abs": null,
-"bax": 2029,
-"cax": 3053,
+"bax": 4061,
+"cax": 6109,
 "kind": "gate"
 },
 "s6/comp/$/past-fork/$": {
@@ -15827,8 +15785,8 @@
 },
 "s6/comp/$/past-if": {
 "abs": null,
-"bax": 441183,
-"cax": 703327,
+"bax": 882366,
+"cax": 1406654,
 "kind": "gate"
 },
 "s6/comp/$/past-if/$": {
@@ -15977,8 +15935,8 @@
 },
 "s6/comp/$/set-tag": {
 "abs": null,
-"bax": 874462,
-"cax": 1398750,
+"bax": 218590,
+"cax": 349662,
 "kind": "gate"
 },
 "s6/comp/$/set-tag/$": {
@@ -15989,8 +15947,8 @@
 },
 "s6/comp/$/soft-ask": {
 "abs": null,
-"bax": 54646,
-"cax": 87414,
+"bax": 109246,
+"cax": 174782,
 "kind": "gate"
 },
 "s6/comp/$/soft-ask/$": {
@@ -16005,18 +15963,6 @@
 "cax": 2,
 "kind": "inner"
 },
-"s6/comp/$/soft-at": {
-"abs": null,
-"bax": 437226,
-"cax": 699370,
-"kind": "gate"
-},
-"s6/comp/$/soft-at/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
 "s6/comp/$/soft-axes": {
 "abs": null,
 "bax": 6910,
@@ -16030,6 +15976,36 @@
 "kind": "value"
 },
 "s6/comp/$/soft-axes/$/^0/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
+"s6/comp/$/soft-axis": {
+"abs": null,
+"bax": 4062,
+"cax": 6110,
+"kind": "gate"
+},
+"s6/comp/$/soft-axis/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s6/comp/$/soft-bare": {
+"abs": null,
+"bax": 13662,
+"cax": 21854,
+"kind": "gate"
+},
+"s6/comp/$/soft-bare/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
+},
+"s6/comp/$/soft-bare/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -16079,8 +16055,8 @@
 },
 "s6/comp/$/soft-done": {
 "abs": null,
-"bax": 218612,
-"cax": 349684,
+"bax": 54644,
+"cax": 87412,
 "kind": "value"
 },
 "s6/comp/$/soft-done/^0/$": {
@@ -16091,8 +16067,8 @@
 },
 "s6/comp/$/soft-emit": {
 "abs": null,
-"bax": 54652,
-"cax": 87420,
+"bax": 13660,
+"cax": 21852,
 "kind": "gate"
 },
 "s6/comp/$/soft-emit/$": {
@@ -16149,6 +16125,12 @@
 "cax": 2,
 "kind": "inner"
 },
+"s6/comp/$/soft-emit/$/^6/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "inner"
+},
 "s6/comp/$/soft-fork": {
 "abs": null,
 "bax": 221182,
@@ -16173,25 +16155,25 @@
 "cax": 2,
 "kind": "inner"
 },
-"s6/comp/$/soft-in": {
+"s6/comp/$/soft-free": {
 "abs": null,
-"bax": 893,
-"cax": 1405,
+"bax": 882367,
+"cax": 1406655,
 "kind": "gate"
 },
-"s6/comp/$/soft-in/$": {
+"s6/comp/$/soft-free/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "value"
 },
-"s6/comp/$/soft-in/$/^0/$": {
+"s6/comp/$/soft-free/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "inner"
 },
-"s6/comp/$/soft-in/$/^1/$": {
+"s6/comp/$/soft-free/$/^0/$/^0/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
@@ -16233,52 +16215,22 @@
 "cax": 2,
 "kind": "value"
 },
-"s6/comp/$/soft-node": {
+"s6/comp/$/soft-pair": {
 "abs": null,
-"bax": 882358,
-"cax": 1406646,
+"bax": 13652,
+"cax": 21844,
 "kind": "gate"
 },
-"s6/comp/$/soft-node/$": {
+"s6/comp/$/soft-pair/$": {
 "abs": null,
 "bax": 1,
 "cax": 2,
 "kind": "value"
-},
-"s6/comp/$/soft-own": {
-"abs": null,
-"bax": 506,
-"cax": 762,
-"kind": "gate"
-},
-"s6/comp/$/soft-own/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
-"s6/comp/$/soft-rest": {
-"abs": null,
-"bax": 1774,
-"cax": 2798,
-"kind": "gate"
-},
-"s6/comp/$/soft-rest/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "value"
-},
-"s6/comp/$/soft-rest/$/^0/$": {
-"abs": null,
-"bax": 1,
-"cax": 2,
-"kind": "inner"
 },
 "s6/comp/$/soft-try": {
 "abs": null,
-"bax": 13991415,
-"cax": 22380023,
+"bax": 3497463,
+"cax": 5594615,
 "kind": "gate"
 },
 "s6/comp/$/soft-try/$": {
@@ -16295,8 +16247,8 @@
 },
 "s6/comp/$/sound": {
 "abs": null,
-"bax": 13660,
-"cax": 21852,
+"bax": 13654,
+"cax": 21846,
 "kind": "gate"
 },
 "s6/comp/$/sound/$": {
@@ -16307,8 +16259,8 @@
 },
 "s6/comp/$/split": {
 "abs": null,
-"bax": 6995706,
-"cax": 11190010,
+"bax": 1748730,
+"cax": 2797306,
 "kind": "gate"
 },
 "s6/comp/$/split-need": {
@@ -16325,8 +16277,8 @@
 },
 "s6/comp/$/split-sure": {
 "abs": null,
-"bax": 27327,
-"cax": 43711,
+"bax": 13663,
+"cax": 21855,
 "kind": "gate"
 },
 "s6/comp/$/split-sure/$": {
@@ -16367,8 +16319,8 @@
 },
 "s6/comp/$/sure-require-look": {
 "abs": null,
-"bax": 1775,
-"cax": 2799,
+"bax": 887,
+"cax": 1399,
 "kind": "gate"
 },
 "s6/comp/$/sure-require-look/$": {
@@ -25783,31 +25735,6 @@
 "hoon": false,
 "kind": "brts"
 },
-"s6/comp/$/laze-soft-in": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
-"s6/comp/$/laze-soft-in/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s6/comp/$/laze-soft-in/$/^1": {
-"abs": null,
-"hoon": false,
-"kind": "brts"
-},
-"s6/comp/$/laze-soft-rest": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
-"s6/comp/$/laze-soft-rest/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
-},
 "s6/comp/$/laze-split": {
 "abs": null,
 "hoon": false,
@@ -26093,11 +26020,6 @@
 "hoon": false,
 "kind": "brts"
 },
-"s6/comp/$/soft-at": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
 "s6/comp/$/soft-axes": {
 "abs": null,
 "hoon": false,
@@ -26107,6 +26029,21 @@
 "abs": null,
 "hoon": false,
 "kind": "brhp"
+},
+"s6/comp/$/soft-axis": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s6/comp/$/soft-bare": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
+},
+"s6/comp/$/soft-bare/$/^0": {
+"abs": null,
+"hoon": false,
+"kind": "brts"
 },
 "s6/comp/$/soft-bond": {
 "abs": null,
@@ -26176,6 +26113,11 @@
 "s6/comp/$/soft-emit/$/^5": {
 "abs": null,
 "hoon": false,
+"kind": "brts"
+},
+"s6/comp/$/soft-emit/$/^6": {
+"abs": null,
+"hoon": false,
 "kind": "brhp"
 },
 "s6/comp/$/soft-fork": {
@@ -26193,17 +26135,17 @@
 "hoon": false,
 "kind": "brts"
 },
-"s6/comp/$/soft-in": {
+"s6/comp/$/soft-free": {
 "abs": null,
 "hoon": false,
 "kind": "gate"
 },
-"s6/comp/$/soft-in/$/^0": {
+"s6/comp/$/soft-free/$/^0": {
 "abs": null,
 "hoon": false,
-"kind": "brts"
+"kind": "brhp"
 },
-"s6/comp/$/soft-in/$/^1": {
+"s6/comp/$/soft-free/$/^0/$/^0": {
 "abs": null,
 "hoon": false,
 "kind": "brts"
@@ -26228,25 +26170,10 @@
 "hoon": false,
 "kind": "gate"
 },
-"s6/comp/$/soft-node": {
+"s6/comp/$/soft-pair": {
 "abs": null,
 "hoon": false,
 "kind": "gate"
-},
-"s6/comp/$/soft-own": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
-"s6/comp/$/soft-rest": {
-"abs": null,
-"hoon": false,
-"kind": "gate"
-},
-"s6/comp/$/soft-rest/$/^0": {
-"abs": null,
-"hoon": false,
-"kind": "brhp"
 },
 "s6/comp/$/soft-try": {
 "abs": null,

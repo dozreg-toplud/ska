@@ -92,42 +92,6 @@ def kerfS (nex : NextL S) : CMS Map (Nat × Nat) := do
   let r ← kernS o nex.laz
   pure (o, r)
 
-/-- The walk of **`+soft-rest`** down the need `ned` of the soft call's entry at `o`, along the axis of the edit:
-the need of the way is `[%none ~]` at the edited part, and each sibling of the way that the callee needs is put
-in one fresh register, read through `+proxy` in the block of the bond, with the request `[src sib]` (`+soft-ask`).
-A register of the callee's on the way (`%this`, `%both`) is a crash (`!!`), and so is the axis `0` (`+cap`). -/
-def softRestGo (o : Nat) (axe : Nat) (ned : Need) : CMS Map Need :=
-  if h1 : axe = 1 then pure Need.none else
-  if h0 : axe = 0 then fun _ => Option.none else
-  match (match ned with
-    | Need.none => some (Need.none, Need.none)
-    | Need.pair h t => some (h, t)
-    | _ => Option.none : Option (Need × Need)) with
-  | Option.none => fun _ => Option.none
-  | some (h, t) =>
-    let hd : Bool := cap axe = 2
-    softRestGo o (mas axe) (if hd then h else t) >>= fun way =>
-    let sib := if hd then t else h
-    (if sib = Need.none then pure sib else
-      liftS re >>= fun r => liftS (proxy r o) >>= fun src => softAsk o src sib >>= fun _ => pure (Need.this r) :
-        CMS Map Need) >>= fun kid =>
-    pure (if hd then consNeed way kid else consNeed kid way)
-termination_by axe
-decreasing_by exact mas_lt axe (by omega)
-
-/-- **`+soft-rest`**: the need `rec` of the noun that an edit at `axe` is made in (`+into`), when a soft call takes
-parts of the edited noun (`+soft-in`): the goal held only the bond of the call (asserted), and the need handed on
-is an ordinary sure need of this function's: `[%none ~]` on the way, one register per sibling that the callee
-needs (`softRestGo`). -/
-def softRest (rec : Lazy S) (axe : Nat) : CMS Map (Lazy S) :=
-  withSoft fun sf => if !(softIn sf rec) then pure rec else
-  match rec with
-  | mk ⟨Need.none, lok⟩ [] [(o, mk es [] [])] =>
-    if !(sf o) then fun _ => Option.none else do
-      let ned ← softRestGo o axe es.ned
-      pure (ofSure ⟨ned, lok⟩)
-  | _ => fun _ => Option.none
-
 /-- `!&((sound q ned) (sound r ned))` of `+soft-fork`, on the ordered need. -/
 def unsoundQR (snd : Nomm → NeedOrd → Bool) (q r : Nomm) (n : Need) : Bool :=
   !(snd q (needToOrd n) && snd r (needToOrd n))
@@ -173,12 +137,6 @@ def sixNextLCS [HoonMapKeys Map] (cod : Bell → Option Bool) (snd : Nomm → Ne
     Nat → Lazy S → Jmp → List Nat → CMS Map (NextL S)
   | 0, _, _, _ => fun _ => Option.none
   | fuel + 1, laz, th, region =>
-    -- the rule of `$soft-call` at the top of `$` of `+run`: a fork whose product a soft call takes parts of
-    -- makes it in one register (`+kerf`, where `+kern` makes the request), and the case runs again on it
-    withSoft fun sf => if softIn sf laz then do
-      let (out, pro) ← kerfS ⟨laz, th⟩
-      sixNextLCS cod snd rp rq rr p q r fuel (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
-    else
     match leap laz q r with
     | Option.none => fun _ => Option.none
     | some (some (rest, bys)) => do

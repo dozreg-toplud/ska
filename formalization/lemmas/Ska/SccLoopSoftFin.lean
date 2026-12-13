@@ -43,19 +43,18 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## `+coerce-lazy` with soft calls -/
 
-/-- `sureNone`, the `%none` part of the input need; the need of a soft call does not come up to the entry
-(`?<  (~(has by soft.gen) o)`: a crash in a soft block). -/
+/-- `sureNone` with `+soft-ask` in a soft block: the `%none` part of the input need. -/
 def sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : CMS Map Unit :=
   if tgt = Need.none then pure () else
   match up with
   | Option.none => liftS crashM
-  | some (r, a) => withSoft fun sf => if sf o then fun _ => Option.none else
+  | some (r, a) => withSoft fun sf => if sf o then softAsk o r (fromPath tgt a) else
       liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops)
 
-/-- The loop `sure-loop` of `+coerce-lazy`; a `%this` in a soft block is a crash (`?<`). -/
+/-- The loop `sure-loop` of `+coerce-lazy` with `+soft-ask` at a `%this` in a soft block. -/
 def sureLoopS (o : Nat) : Option (Nat × Nat) → Need → Need → CMS Map Unit
   | up, Need.none, tgt => sureNoneS o up tgt
-  | _, Need.this r, tgt => withSoft fun sf => if sf o then fun _ => Option.none else
+  | _, Need.this r, tgt => withSoft fun sf => if sf o then softAsk o r tgt else
       liftS (do let ops ← kernNeed r tgt; addOps o ops)
   | up, Need.pair p q, tgt =>
       match tgt with
