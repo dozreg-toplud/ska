@@ -74,11 +74,13 @@ theorem kern_undef {sb : GenSf TM} {gc : Gen TM} {o r : Nat} {lz : Lazy LS} (hok
 set_option maxHeartbeats 1600000 in
 /-- **(RUN) and the static law of `+kerf` of the goal, then the step toward `[%next [%this pro] out]`** (Hoon
 lines 4211 to 4213), for any step that has (RUN) and the static law, with no soft call open at the end.  That
-the two close no soft call is the first part of `kerf_then`. -/
+the two close no soft call is the first part of `kerf_then`.  `KS` is `+kerf` as the model has it (`kerfS` or
+the lifted `kerf`). -/
 theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {X : Lazy LS → Jmp → List Nat → CMS TM (NextL LS)} (hX : LawN X env code nm) (SX : StatLawN X)
-    (laz : Lazy LS) (th : Jmp) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : (do let (out, pro) ← kerfS ⟨laz, th⟩
+    (laz : Lazy LS) (th : Jmp) (region : List Nat) {KS : CMS TM (Nat × Nat)} (tK : Twin KS (kerf ⟨laz, th⟩))
+    (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : (do let (out, pro) ← KS
              X (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region : CMS TM (NextL LS)) s0 =
         some (nex, s7))
     (hsf7 : softFree s7 = true) (hok0 : StOK s0) (hG : GoalN s0 laz th)
@@ -88,7 +90,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   have hwhole := h
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have hX1 := hX _ _ _ _ _ _ h
-  obtain ⟨hsf0, hk'⟩ := (twin_kerf ⟨laz, th⟩).toLift hk (hX1.1 hsf7)
+  obtain ⟨hsf0, hk'⟩ := tK.toLift hk (hX1.1 hsf7)
   have KF := kerf_law hk' hsf0 hok0 hG
   obtain ⟨gb, hk0, rfl, rfl⟩ := kerf_open hk' hok0
   obtain rfl := KF.r_eq
@@ -158,7 +160,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     · have h' : nex.th.there = s0.g.bo := h
       omega
   case run =>
-    exact (kerf_then hX laz th region s0 s7 nex hwhole (fun out' pro' s1' hk2 => by
+    exact (kerf_then hX laz th region tK s0 s7 nex hwhole (fun out' pro' s1' hk2 => by
       rw [hk] at hk2; cases hk2; exact hpre1)).2 hsf7 hok0 hG
   case hO =>
     rintro d (⟨k, tag, hk7, hn, hnr⟩ | hd)

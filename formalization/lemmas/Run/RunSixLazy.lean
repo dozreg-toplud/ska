@@ -43,14 +43,16 @@ theorem RunLawNG.lawN {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env 
 set_option maxHeartbeats 800000 in
 /-- **`+kerf` of the goal, then the step toward `[%next [%this pro] out]`** (Hoon lines 4211 to 4213:
 `=^ [out pro] gen (kerf goal)`, `$(goal [%next (lazy-from-need this+pro) ~ out])`), for any nomm: when the step
-has (RUN) toward the register, the two have (RUN) toward the goal. -/
+has (RUN) toward the register, the two have (RUN) toward the goal.  `KS` is `+kerf` as the model has it: `kerfS`
+at `mono` `|` (`twin_kerf`), the lifted `kerf` at `mono` `&` (`Twin.lift`). -/
 theorem kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
     {X : Lazy LS → Jmp → List Nat → CMS TM (NextL LS)} (hX : LawN X env code nm)
-    (laz : Lazy LS) (th : Jmp) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : (do let (out, pro) ← kerfS ⟨laz, th⟩
+    (laz : Lazy LS) (th : Jmp) (region : List Nat) {KS : CMS TM (Nat × Nat)} (tK : Twin KS (kerf ⟨laz, th⟩))
+    (s0 s7 : GenSf TM) (nex : NextL LS)
+    (h : (do let (out, pro) ← KS
              X (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region : CMS TM (NextL LS)) s0 =
         some (nex, s7))
-    (hpre1 : ∀ out pro s1, kerfS ⟨laz, th⟩ s0 = some ((out, pro), s1) →
+    (hpre1 : ∀ out pro s1, KS s0 = some ((out, pro), s1) →
       StatPre s1 (CGoalL.next (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)) region) :
     (softFree s7 = true → softFree s0 = true) ∧
     (softFree s7 = true → StOK s0 → GoalN s0 laz th →
@@ -58,7 +60,7 @@ theorem kerf_then {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
   have hp1 := hpre1 _ _ _ hk
   have hX1 := hX _ _ _ _ _ _ h
-  have tw := fun hsf => (twin_kerf ⟨laz, th⟩).toLift hk (hX1.1 hsf)
+  have tw := fun hsf => tK.toLift hk (hX1.1 hsf)
   refine ⟨fun hsf => (tw hsf).1, fun hsf7 hok0 hG => ?_⟩
   obtain ⟨hsf0, hk'⟩ := tw hsf7
   have hsf1 : softFree s1 = true := hX1.1 hsf7
