@@ -3430,6 +3430,9 @@
   ::  Collapse the subject need to a single noun, finalize
   ::
   =^  [o=@uwoo sub=@uvre]  gen  (~(kerf comp gen) nex)
+  ::  x-mono-soft: the soft calls, once +kerf has asked for their parts
+  ::
+  =.  gen  ~(soft-done comp gen)
   :_  cache.gen
   :-  (~(to-straight comp gen) [%next [[this+sub ~] ~ ~] ~ o])
   n-ary-map
@@ -4010,6 +4013,11 @@
             ==
         ==
       ::
+      ::  x-mono-soft: in the function of the whole subject a direct call
+      ::  is compiled as in an n-ary function (a plain call, or a soft call
+      ::  if .sof); only a memoized call keeps the mono way (+mono-try-call)
+      ::
+      =/  mon=?  &(mono ?=(^ key))
       =^  call-blocks=$@(@uwoo [opt=@uwoo pes=[sub=@uvre o=@uwoo]])  gen
         =/  call-op
           |=  [pes=(unit @uvre) pro=@uvre]
@@ -4036,7 +4044,7 @@
         ::  Memoized calls are never TCO'd
         ::
         ?:  &(?=(~ key) ?=(%done -.goal))
-          ?.  mono
+          ?.  mon
             =^  o  gen  (emit ~ ~ (jump-op ~))
             =?  gen  sof
               (soft-new o %tail b-callee rin sub-ned b-sur *@uvre *@uwoo ~)
@@ -4048,7 +4056,7 @@
           [[opt sub-pes pes] gen]
         =^  nex  gen  simple-next
         =^  [out=@uwoo pro=@uvre]  gen  (kerf nex)
-        ?.  mono
+        ?.  mon
           =^  o  gen  (emit ~ ~[(call-op ~ pro)] %hop ~ out)
           =?  gen  sof
             (soft-new o %call b-callee rin sub-ned b-sur pro out ~)
