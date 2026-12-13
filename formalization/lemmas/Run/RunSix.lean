@@ -538,11 +538,10 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
         rcases BF.regs x hx with h | h
         · exact old6 x (B.r0 x h).2 (B.nc0 x h)
         · exact old6 x (B.r1 x h).2 (B.nc1 x h)
-      keys := fun q hq e he => by
+      merge := MergeOK.of_keys (fun q hq e he => by
         have a := ebC (A 0) q hq
         have b := ebP (A 0) e (by rw [hEL] at he; exact he)
-        omega
-      pair := pairOK_none _ }
+        omega) (pairOK_none _) }
 
 set_option maxHeartbeats 1600000 in
 /-- **The rest of the case after its two branches**: the blocks `yes` and `nuh` (`sixMid`), `+past-fork`, the test

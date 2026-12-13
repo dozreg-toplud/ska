@@ -618,6 +618,152 @@ theorem DefTo.prep {bl bl' : TM Blob} {K : Nat → List Pole} {R R' : Nat → Na
   | @step x b hb hs _ ih =>
     exact DefTo.step (b := ⟨b.par, K x ++ b.body, b.fin⟩) (by rw [hP, hb]; rfl) hs ih
 
+/-- **Ops in front of blocks of a segment.**  The ops `K x` are put in front of the block `x`, a new block or a
+block the step may change (`hKo`).  They name new registers and registers of `Reg`, none a proxy (`hnames`).  A
+register to account for that the ops at a block define was requested there (`hdst`).  A request of before for
+such a register stays, or the ops at its block define the register (`hcov`); a request of after was a request of
+before (`hR'`).  No head is a target when a register is accounted for (`hhd`). -/
+theorem StructP.prep {sa sb : GenSf TM} {gc : Gen TM} {Ent Reg Sur tgt : Nat → Prop} {region : List Nat}
+    {Hd : Nat → Prop} {R R' : Nat → Nat → Prop} {O : Nat → Prop} {K : Nat → List Pole} (hokb : StOK sb)
+    (S : StructP sa.g sb.g Ent Reg Sur tgt region Hd R O) (P : Prep K sb.g gc)
+    (hKo : ∀ x, K x ≠ [] → sa.g.bo ≤ x ∨ Ent x)
+    (hnames : ∀ x, ∀ p ∈ K x, ∀ k ∈ Opt.poleRegs p, HoonMap.get sb.g.cond k = none ∧ (sa.g.re ≤ k ∨ Reg k))
+    (hdst : ∀ x, ∀ d ∈ (K x).filterMap Opt.aliasDst, O d → R x d)
+    (hcov : ∀ x d, O d → R x d → R' x d ∨ d ∈ (K x).filterMap Opt.aliasDst)
+    (hR' : ∀ x d, O d → R' x d → R x d)
+    (hhd : ∀ d, O d → ∀ h, Hd h → ¬ tgt h) :
+    StructP sa.g gc Ent Reg Sur tgt region Hd R' O := by
+  obtain ⟨M, G⟩ := S.spine
+  have hbl : ∀ x, HoonMap.get gc.blocks x =
+      (HoonMap.get sb.g.blocks x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩ := P.blocks
+  have hinv : ∀ x b', HoonMap.get gc.blocks x = some b' →
+      ∃ b, HoonMap.get sb.g.blocks x = some b ∧ b' = ⟨b.par, K x ++ b.body, b.fin⟩ := by
+    intro x b' hb
+    rw [hbl] at hb
+    cases e : HoonMap.get sb.g.blocks x with
+    | none => rw [e] at hb; cases hb
+    | some b => rw [e] at hb; exact ⟨b, rfl, (Option.some.inj hb).symm⟩
+  have htags : gc.tags = sb.g.tags := by
+    have := congrArg Gen.tags P.rest; exact this
+  have hbo : gc.bo = sb.g.bo := by
+    have := congrArg Gen.bo P.rest; exact this
+  have hid : gc.id = sb.g.id := by
+    have := congrArg Gen.id P.rest; exact this
+  have hcond : gc.cond = sb.g.cond := by
+    have := congrArg Gen.cond P.rest; exact this
+  have hloc : Loc sb.g gc (fun x => K x ≠ []) (fun _ => False)
+      (fun t => ∃ x b, K x ≠ [] ∧ HoonMap.get sb.g.blocks x = some b ∧ t ∈ finTargets b.fin)
+      (fun k => (∃ x b, K x ≠ [] ∧ HoonMap.get sb.g.blocks x = some b ∧ k ∈ blobRegs b) ∨
+        (sa.g.re ≤ k ∨ Reg k)) :=
+    { bo_le := Nat.le_of_eq hbo.symm
+      re_le := P.re_le
+      id_le := Nat.le_of_eq hid.symm
+      tags := fun x _ => by rw [htags]
+      raw := fun x _ hE => by
+        have hn : K x = [] := Classical.byContradiction hE
+        rw [hbl, hn]
+        cases HoonMap.get sb.g.blocks x <;> rfl
+      edge := fun x b' hb hx t ht => by
+        obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+        have := (hokb.lab x b hb0).1
+        rcases hx with hx | hx
+        · omega
+        · exact Or.inr ⟨x, b, hx, hb0, ht⟩
+      names := fun x b' hb hx k hk => by
+        obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+        have := (hokb.lab x b hb0).1
+        have hx' : K x ≠ [] := by
+          rcases hx with hx | hx
+          · omega
+          · exact hx
+        rcases (blobRegs_prep b (K x) k).1 hk with hk | ⟨p, hp, hk⟩
+        · exact Or.inr (Or.inl ⟨x, b, hx', hb0, hk⟩)
+        · exact Or.inr (Or.inr (hnames x p hp k hk).2)
+      cond := fun k _ _ => by rw [hcond] }
+  refine ⟨?_, ?_, ?_, ?_, M, ?_⟩
+  · refine S.loc.trans hloc hKo (fun k h => h.elim) ?_ ?_
+    · rintro t ⟨x, b, hx, hb, ht⟩
+      exact S.loc.edge x b hb (hKo x hx) t ht
+    · rintro k (⟨x, b, hx, hb, hk⟩ | hk)
+      · exact S.loc.names x b hb (hKo x hx) k hk
+      · exact hk.imp_right Or.inl
+  · intro k e hk hn
+    rw [hcond] at hk; exact S.cdef k e hk hn
+  · intro k e hk hn
+    rw [hcond] at hk; exact S.ctag k e hk hn
+  · intro x b' hb d hdb hd hr
+    obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+    rcases (blockDefs_prep b (K x) d).1 hdb with hdb | hdb
+    · exact S.dfr x b hb0 d hdb hd hr
+    · obtain ⟨p, hp, hpd⟩ := mem_dst.1 hdb
+      rcases (hnames x p hp d (aliasDst_mem hpd)).2 with h | h
+      · omega
+      · exact (hr h).elim
+  · exact
+      { new := fun x hx => by rw [hbo]; exact G.new x hx
+        ex := fun x hx => by
+          have := G.ex x hx
+          rw [hbl]
+          cases e : HoonMap.get sb.g.blocks x with
+          | none => rw [e] at this; cases this
+          | some b => rfl
+        hd := G.hd
+        into := fun x b' hx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.into x b hx hb0 t ht
+        closed := fun x b' hx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.closed x b hx hb0 t ht
+        side := fun x b' hx hxx hb t ht => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          exact G.side x b hx hxx hb0 t ht
+        prox := fun x b' hx hb k hk e he => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          rw [hcond] at he
+          rcases (blobRegs_prep b (K x) k).1 hk with hk | ⟨p, hp, hk⟩
+          · exact G.prox x b hx hb0 k hk e he
+          · rw [(hnames x p hp k hk).1] at he; cases he
+        tags := fun x t hx ht => by rw [htags] at ht; exact G.tags x t hx ht
+        dfm := fun d hd h hh => DefTo.prep hbl (fun y hr => hcov y d hd hr) (G.dfm d hd h hh)
+        n2 := fun d hd x b' hb hdb => by
+          obtain ⟨b, hb0, rfl⟩ := hinv x b' hb
+          rcases (blockDefs_prep b (K x) d).1 hdb with hdb | hdb
+          · exact G.n2 d hd x b hb0 hdb
+          · rcases G.oreq d hd x (hdst x d hdb hd) with h | h
+            · exact h
+            · exact (G.hd x h).resolve_right (hhd d hd x h)
+        oreq := fun d hd x hr => G.oreq d hd x (hR' x d hd hr) }
+
+/-- **Ops in front of blocks keep the static part of a well formed state**, when no register they define is a
+proxy. -/
+theorem StatOK.prep {g g' : Gen TM} {K : Nat → List Pole} (h : StatOK g) (P : Prep K g g')
+    (hK : ∀ x, ∀ d ∈ (K x).filterMap Opt.aliasDst, HoonMap.get g.cond d = none) : StatOK g' := by
+  have htags : g'.tags = g.tags := by
+    have := congrArg Gen.tags P.rest; exact this
+  have hbo : g'.bo = g.bo := by
+    have := congrArg Gen.bo P.rest; exact this
+  have hid : g'.id = g.id := by
+    have := congrArg Gen.id P.rest; exact this
+  have hcond : g'.cond = g.cond := by
+    have := congrArg Gen.cond P.rest; exact this
+  refine ⟨fun x b' hb k hk => ?_, fun k e hk => by rw [hcond] at hk ⊢; exact h.prox2 k e hk,
+    fun o t ht => by rw [htags] at ht; rw [hbo]; exact h.taglab o t ht,
+    fun o t ht => by rw [htags] at ht; rw [hid]; exact h.tagb o t ht,
+    fun k e hk => by rw [hcond] at hk; rw [hid]; exact h.tagc k e hk⟩
+  rw [P.blocks] at hb
+  cases e : HoonMap.get g.blocks x with
+  | none => rw [e] at hb; cases hb
+  | some b =>
+    rw [e] at hb
+    have hb' : b' = ⟨b.par, K x ++ b.body, b.fin⟩ := (Option.some.inj hb).symm
+    subst hb'
+    rw [hcond]
+    rcases List.mem_append.1 hk with hk | hk
+    · rcases (blockDefs_prep b (K x) k).1 hk with hk | hk
+      · exact h.prox x b e k (List.mem_append_left _ hk)
+      · exact hK x k hk
+    · exact h.prox x b e k (List.mem_append_right _ hk)
+
 /-- **`+kern` after a segment whose head `o` has the need `lz` pending.**  The segment is the same set of blocks.
 The requests of `lz` are gone: the ops of `+kern` define their registers in the blocks where they were requested.
 The one request left of it is the new register `r` at the head, and `r` is accounted for (a proxy that `+kern`

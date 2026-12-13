@@ -72,6 +72,49 @@ theorem Run_reqEq {s : GenSf TM} (hsf : softFree s = true) (w : World σ) (j : J
   exact runFrom_frame (fun _ => True) (fun _ _ => rfl) (fun o _ m => (h.append (ReqEq.refl w.frames)) o m)
     (fun _ _ _ _ _ _ => trivial) _ _ _ _ trivial
 
+/-- Two requests name no register in common. -/
+def ApartR (q e : Req) : Prop := ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned
+
+theorem ApartR.symm {q e : Req} (h : ApartR q e) : ApartR e q := fun r hr hr' => h r hr' hr
+
+/-- Requests whose registers are all different are apart pairwise. -/
+theorem pairwise_of_nodup : ∀ {L : List Req}, (regsOf L).Nodup → L.Pairwise ApartR
+  | [], _ => List.Pairwise.nil
+  | q :: L, h => by
+    have h' : (flattenNeed q.sur.ned ++ regsOf L).Nodup := h
+    obtain ⟨_, h2, h3⟩ := List.nodup_append.1 h'
+    exact List.Pairwise.cons (fun e he r hr hr' => h3 r hr r (List.mem_flatMap.2 ⟨e, he, hr'⟩) rfl)
+      (pairwise_of_nodup h2)
+
+/-- **Requests apart pairwise are honoured alike in any order.** -/
+theorem fills_perm {L1 L2 : List Req} (h : L1.Perm L2) : L1.Pairwise ApartR → ∀ m, fills m L1 = fills m L2 := by
+  induction h with
+  | nil => intro _ _; rfl
+  | cons q _ ih =>
+    intro hp m
+    rw [fills_cons, fills_cons]
+    congr 1; funext m1
+    exact ih (List.pairwise_cons.1 hp).2 m1
+  | swap x y l =>
+    intro hp m
+    obtain ⟨h1, _⟩ := List.pairwise_cons.1 hp
+    have e := fills_swap [y] [x] m (fun q hq e he => by
+      simp only [List.mem_singleton] at hq he
+      subst hq; subst he
+      exact h1 _ (by simp))
+    have e1 : ∀ (a b : Req), fills m (a :: b :: l) = (fills m ([a] ++ [b])).bind (fills · l) := fun a b => by
+      rw [← fills_append]; rfl
+    rw [e1, e1, e]
+  | trans h1 _ ih1 ih2 =>
+    intro hp m
+    rw [ih1 hp m]
+    exact ih2 ((h1.pairwise_iff (fun h => ApartR.symm h)).1 hp) m
+
+/-- Two lists of requests, one a reordering of the other, whose registers are all different, do the same at
+every block. -/
+theorem reqEq_of_perm {L1 L2 : List Req} (h : L1.Perm L2) (hp : L1.Pairwise ApartR) : ReqEq L1 L2 :=
+  fun x m => fills_perm (h.filter _) (hp.filter _) m
+
 /-- Whether riders are apart does not depend on their nouns. -/
 theorem ridersApart_iff (rs : List (Lazy LS × Noun)) :
     RidersApart rs ↔ (rs.map (·.1)).Pairwise fun a b => ∀ x ∈ lazyRegs a, x ∉ lazyRegs b := by

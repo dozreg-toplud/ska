@@ -1193,7 +1193,19 @@ theorem six_fork_tail_stat (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (
         · exact Or.inl (by have := (hK x h).1; omega)
         · exact (hLO x h).2.2)
     (fun _ _ => hnt)
-  obtain ⟨n, Kc, _, _, _, _, _, _, _, hco, _, _⟩ := copy_shape hcp PC.ok CP
+    (fun q hq => by
+      rcases TMd.SP.shape with h | ⟨r, h, _⟩
+      · rw [h] at hq; exact hLent q hq
+      · rw [h] at hq; cases hq)
+    (fun d hd => by
+      have := PC.re_le
+      rcases hd with (hd | hd) | hd | hd
+      · have := (hO d hd).1; omega
+      · have := (hK d hd).2.1; omega
+      · obtain ⟨k, tag, h1, _⟩ := hd
+        exact (PC.ok.cond k _ h1).2
+      · omega)
+  have hco := copy_cond hcp PC.ok CP
   refine ⟨S7.congrR ?_ (fun _ _ _ => Iff.rfl), StatOK.copy PC.ok hst6 hcp CP⟩
   rintro d (hd | hd | ⟨k, tag, h7, hn, hnr⟩)
   · exact Or.inl (Or.inl hd)

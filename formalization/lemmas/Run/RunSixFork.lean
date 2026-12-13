@@ -375,11 +375,10 @@ theorem six_fork_tail (env : CallEnv) (code : Bell → Option Nomm)
       regs := fun x hx => by have := (L'reg x hx).1; omega
       nodup := List.nodup_append.2 ⟨PC.nodup, L'nd, fun a ha b hb e => apartC a ha (by rw [e]; exact hb)⟩
       ncond := fun x hx => nc6 x (L'reg x hx).1 (L'nc x hx)
-      keys := fun q hq e he => by
+      merge := MergeOK.of_keys (fun q hq e he => by
         have a := entC q hq
         have b := unpM_lt hokS (hLent e (L'ent e he))
-        omega
-      pair := L'pair _ }
+        omega) (L'pair _) }
   have Lc := copy_law hlast hsf6 PC.ok CP
   have hb7 := Lc.bo_le
   have hr7 := Lc.re_le

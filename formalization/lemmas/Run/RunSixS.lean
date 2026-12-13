@@ -159,8 +159,9 @@ theorem StructP.last {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
   rcases last_steps h hsf hokb C with h | ⟨r, gb1, hk, KF, C2, h⟩
   · -- `+copy`
     obtain ⟨gc, hc, rfl⟩ := liftS_some h
-    obtain ⟨n, K, _, _, _, _, _, _, _, hco, _, _⟩ := copy_shape hc hokb C
-    refine ⟨(StructP.copy hokb hstb S1 hc C htgt hregs (fun _ _ => hnt)).congrR ?_ (fun _ _ _ => Iff.rfl),
+    have hco := copy_cond hc hokb C
+    refine ⟨(StructP.copy hokb hstb S1 hc C htgt hregs (fun _ _ => hnt) hent hO).congrR ?_
+        (fun _ _ _ => Iff.rfl),
       StatOK.copy hokb hstb hc C⟩
     rintro d (hd | ⟨k, tag, h1, h2⟩)
     · exact hd
@@ -237,11 +238,21 @@ theorem StructP.last {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
         · have := mem_regs_this hx
           exact Or.inl (by omega))
       (fun d _ ht => by have : sb.g.bo < sa.g.bo := htgt _ ht; omega)
+      (fun q hq => by cases hq)
+      (fun d hd => by
+        have h1 : (hopS sb first.th).g.re < gb1.re := KF.re_lt
+        have h2 : (hopS sb first.th).g.re = sb.g.re := rfl
+        rcases hd with hd | hd
+        · have := hO d hd
+          show d < gb1.re
+          omega
+        · show d < gb1.re
+          omega)
     refine ⟨K2.congrR ?_ (fun _ _ _ => Iff.rfl), StatOK.copy KF.ok hstk hc C2⟩
     rintro d (hd | ⟨k, tag, h1, h2⟩)
     · exact Or.inl hd
     · -- a proxy made by `+kern` has the `def` `r`
-      obtain ⟨n, K, _, _, _, _, _, _, _, hco, _, _⟩ := copy_shape hc KF.ok C2
+      have hco := copy_cond hc KF.ok C2
       obtain ⟨hr2, Kk, w⟩ := kern_stat hk hok1.nodrop (fun k e h => (hok1.cond k e h).1)
       have hco' : gc.cond = gb1.cond := hco
       have h1' : HoonMap.get gc.cond k = some (d, tag) := h1
