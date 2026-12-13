@@ -30,10 +30,10 @@ def lfPeg : Noun :=
   (C (A 8) (C (C (A 9) (C (A 46) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 124)) (C (A 0) (A 14)))) (C (A 0) (A 2))))))))
 
 def lfGB : Noun :=
-  (C (C (A 0) (A 12)) (C (A 8) (C (C (A 9) (C (A 0x1576a) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))))
+  (C (C (A 0) (A 12)) (C (A 8) (C (C (A 9) (C (A 0xaaeea) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 29)))) (C (A 0) (A 2)))))))))
 
 def lfGF : Noun :=
-  (C (C (A 10) (C (C (A 3) (C (A 8) (C (C (A 9) (C (A 0x1576a) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 57)))) (C (A 0) (A 2))))))))) (C (A 0) (A 12)))) (C (A 10) (C (C (A 3) (C (A 8) (C (C (A 9) (C (A 0x1576a) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 13)))))
+  (C (C (A 10) (C (C (A 3) (C (A 8) (C (C (A 9) (C (A 0xaaeea) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 57)))) (C (A 0) (A 2))))))))) (C (A 0) (A 12)))) (C (A 10) (C (C (A 3) (C (A 8) (C (C (A 9) (C (A 0xaaeea) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 252)) (C (A 0) (A 59)))) (C (A 0) (A 2))))))))) (C (A 0) (A 13)))))
 
 def lfRl : Noun :=
   (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 6102) (C (A 0) (A 0x3fffff)))) (C (A 9) (C (A 382) (C (A 10) (C (C (A 6) (C (A 0) (A 117))) (C (A 0) (A 2)))))))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) lfPeg) (C (A 0) (A 1)))))))) (C (A 0) (A 2))))))))

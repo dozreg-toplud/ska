@@ -52,17 +52,8 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- **`+soft-axes`** (line 5533): the place of each register of the callee's need in its
-subject, as an association list whose first match is the last `+put:by`. -/
-def softAxes : Need → Nat → List (Nat × Nat) → List (Nat × Nat)
-  | Need.none, _, m => m
-  | Need.this r, axe, m => (r, axe) :: m
-  | Need.pair h t, axe, m => softAxes t (Hoon.pegF axe 3) (softAxes h (Hoon.pegF axe 2) m)
-  | Need.both r h t, axe, m =>
-      softAxes t (Hoon.pegF axe 3) (softAxes h (Hoon.pegF axe 2) ((r, axe) :: m))
-
 /-- The moves of the parts the callee takes whole (line 5338). -/
-def softMoves (tops : List (Nat × Nat × Need)) : List Pole :=
+def softMoves (tops : List (List Nat × Nat × Need)) : List Pole :=
   tops.filterMap fun (_, r, ned) =>
     match ned with
     | Need.this d => if r = d then none else some (Pole.mov r d)

@@ -21,10 +21,10 @@ def lpiBunt : Noun :=
   (C (C (C (C (A 0x656e6f6e) (A 0)) (A 0)) (C (A 0) (A 0))) (C (A 0) (A 0)))
 
 def lpiSnd : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0x5556) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 0) (A 112)))) (C (A 0) (A 2))))))))
+  (C (A 8) (C (C (A 9) (C (A 0x55556) (C (A 0) (A 7)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 0) (A 112)))) (C (A 0) (A 2))))))))
 
 def lpiNo : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabef) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 0) (A 114)) (C (C (C (A 0) (A 2)) (C (C (A 0) (A 56)) (C (A 1) (C (A 0) (A 0))))) (C (A 0) (A 115))))) (C (A 0) (A 62)))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x2abef) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (A 0) (A 114)) (C (C (C (A 0) (A 2)) (C (C (A 0) (A 56)) (C (A 1) (C (A 0) (A 0))))) (C (A 0) (A 115))))) (C (A 0) (A 62)))))))))))
 
 def lpiSmall : Noun :=
   (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 49)))) (C (C (A 1) (A 0)) (C (A 6) (C (C (A 3) (C (A 0) (A 49))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 98)))) (C (C (A 6) (C (C (A 3) (C (A 0) (A 99))) (C (C (A 6) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 198)))) (C (C (A 5) (C (C (A 1) (A 0)) (C (A 0) (A 199)))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))) (C (A 1) (A 1))))))))

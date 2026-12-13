@@ -16,39 +16,39 @@ namespace Cue
 
 open Nock CueRel
 
-theorem d599872 : Dec pill KV 599872 s599872 619163 3393 3547 := by cue_dec
-theorem d642693 : Dec pill KV 642693 s642693 662638 3623 3679 := by cue_dec
-theorem d598531 : Dec pill KV 598531 s598531 662638 3386 3679 := by cue_dec
-theorem d683003 : Dec pill KV 683003 s683003 696167 3715 3730 := by cue_dec
-theorem d597677 : Dec pill KV 597677 s597677 696209 3380 3730 := by cue_dec
-theorem d721550 : Dec pill KV 721550 s721550 740328 3874 3960 := by cue_dec
-theorem d743710 : Dec pill KV 743710 k4046 754495 3989 4047 := by cue_dec
-theorem d760981 : Dec pill KV 760981 s760981 783928 4089 4129 := by cue_dec
-theorem d784297 : Dec pill KV 784297 s784297 790443 4131 4176 := by cue_dec
-theorem d740328 : Dec pill KV 740328 s740328 802583 3960 4203 := by cue_dec
-theorem d696544 : Dec pill KV 696544 s696544 802583 3731 4203 := by cue_dec
-theorem d3603943 : Dec pill KV 3603943 s3603943 3627905 15541 15619 := by cue_dec
-theorem d3632087 : Dec pill KV 3632087 s3632087 3643437 15630 15650 := by cue_dec
-theorem d3655436 : Dec pill KV 3655436 s3655436 3678029 15670 15768 := by cue_dec
-theorem d3599499 : Dec pill KV 3599499 s3599499 3678029 15514 15768 := by cue_dec
-theorem d4018532 : Dec pill KV 4018532 s4018532 4039069 16525 16562 := by cue_dec
-theorem d4039069 : Dec pill KV 4039069 s4039069 4051015 16562 16597 := by cue_dec
-theorem d4056850 : Dec pill KV 4056850 s4056850 4063817 16608 16638 := by cue_dec
-theorem d4075177 : Dec pill KV 4075177 s4075177 4092796 16650 16678 := by cue_dec
-theorem d4067008 : Dec pill KV 4067008 s4067008 4093030 16640 16678 := by cue_dec
-theorem d4051277 : Dec pill KV 4051277 s4051277 4098358 16597 16681 := by cue_dec
-theorem d4100808 : Dec pill KV 4100808 s4100808 4115479 16687 16708 := by cue_dec
-theorem d4125009 : Dec pill KV 4125009 s4125009 4136741 16717 16733 := by cue_dec
-theorem d4115496 : Dec pill KV 4115496 s4115496 4137255 16708 16733 := by cue_dec
-theorem d4139539 : Dec pill KV 4139539 s4139539 4158828 16737 16777 := by cue_dec
-theorem d4098358 : Dec pill KV 4098358 s4098358 4164409 16681 16783 := by cue_dec
-theorem d1827534 : Dec pill KV 1827534 k16783 4164409 9147 16784 := by cue_dec
-theorem d4171166 : Dec pill KV 4171166 s4171166 4187912 16827 16878 := by cue_dec
-theorem d4168852 : Dec pill KV 4168852 k16905 4198922 16812 16906 := by cue_dec
-theorem d4214933 : Dec pill KV 4214933 s4214933 4226365 16971 17003 := by cue_dec
-theorem d4230683 : Dec pill KV 4230683 s4230683 4242777 17030 17054 := by cue_dec
-theorem d4198922 : Dec pill KV 4198922 k17054 4242840 16906 17055 := by cue_dec
-theorem d1140 : Dec pill KV 1140 k17055 4242840 21 17056 := by cue_dec
+theorem d599872 : Dec pill KV 599872 s599872 619163 3398 3551 := by cue_dec
+theorem d642693 : Dec pill KV 642693 s642693 662638 3627 3683 := by cue_dec
+theorem d598531 : Dec pill KV 598531 s598531 662638 3391 3683 := by cue_dec
+theorem d683003 : Dec pill KV 683003 s683003 696167 3719 3735 := by cue_dec
+theorem d597677 : Dec pill KV 597677 s597677 696209 3385 3735 := by cue_dec
+theorem d721550 : Dec pill KV 721550 s721550 740328 3880 3966 := by cue_dec
+theorem d743710 : Dec pill KV 743710 k4052 754495 3995 4053 := by cue_dec
+theorem d760981 : Dec pill KV 760981 s760981 783928 4095 4136 := by cue_dec
+theorem d784297 : Dec pill KV 784297 s784297 790443 4138 4183 := by cue_dec
+theorem d740328 : Dec pill KV 740328 s740328 802583 3966 4210 := by cue_dec
+theorem d696544 : Dec pill KV 696544 s696544 802583 3736 4210 := by cue_dec
+theorem d3603943 : Dec pill KV 3603943 s3603943 3627905 15551 15630 := by cue_dec
+theorem d3632087 : Dec pill KV 3632087 s3632087 3643437 15641 15661 := by cue_dec
+theorem d3655436 : Dec pill KV 3655436 s3655436 3678029 15681 15779 := by cue_dec
+theorem d3599499 : Dec pill KV 3599499 s3599499 3678029 15524 15779 := by cue_dec
+theorem d4018532 : Dec pill KV 4018532 s4018532 4039069 16537 16574 := by cue_dec
+theorem d4039069 : Dec pill KV 4039069 s4039069 4051015 16574 16609 := by cue_dec
+theorem d4056850 : Dec pill KV 4056850 s4056850 4063817 16620 16650 := by cue_dec
+theorem d4075177 : Dec pill KV 4075177 s4075177 4092796 16662 16690 := by cue_dec
+theorem d4067008 : Dec pill KV 4067008 s4067008 4093030 16652 16690 := by cue_dec
+theorem d4051277 : Dec pill KV 4051277 s4051277 4098358 16609 16693 := by cue_dec
+theorem d4100808 : Dec pill KV 4100808 s4100808 4115479 16699 16720 := by cue_dec
+theorem d4125009 : Dec pill KV 4125009 s4125009 4136741 16729 16745 := by cue_dec
+theorem d4115496 : Dec pill KV 4115496 s4115496 4137255 16720 16745 := by cue_dec
+theorem d4139539 : Dec pill KV 4139539 s4139539 4158828 16749 16788 := by cue_dec
+theorem d4098358 : Dec pill KV 4098358 s4098358 4164409 16693 16794 := by cue_dec
+theorem d1827534 : Dec pill KV 1827534 k16794 4164409 9153 16795 := by cue_dec
+theorem d4171166 : Dec pill KV 4171166 s4171166 4187912 16838 16889 := by cue_dec
+theorem d4168852 : Dec pill KV 4168852 k16916 4198922 16823 16917 := by cue_dec
+theorem d4214933 : Dec pill KV 4214933 s4214933 4226365 16982 17014 := by cue_dec
+theorem d4230683 : Dec pill KV 4230683 s4230683 4242777 17041 17065 := by cue_dec
+theorem d4198922 : Dec pill KV 4198922 k17065 4242840 16917 17066 := by cue_dec
+theorem d1140 : Dec pill KV 1140 k17066 4242840 21 17067 := by cue_dec
 
 end Cue
 end Pill

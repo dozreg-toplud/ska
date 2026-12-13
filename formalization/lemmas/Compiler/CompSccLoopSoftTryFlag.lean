@@ -29,7 +29,7 @@ def tyT26 : Noun :=
   (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 126)) (C (C (A 0) (A 62)) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 0) (A 2044)) (C (A 0) (A 2)))))))) (C (A 0) (A 2))))))
 
 def tyT25 : Noun :=
-  (C (A 8) (C (C (A 9) (C (A 0xaabbf) (C (A 0) (A 1023)))) tyT26))
+  (C (A 8) (C (C (A 9) (C (A 0x2aabb) (C (A 0) (A 1023)))) tyT26))
 
 def tyT24 : Noun :=
   (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) tyT25))
@@ -41,7 +41,7 @@ def tyT23 : Noun :=
   (C (A 7) (C tyTH23 tyT24))
 
 def tyTH22 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 1) (A 1)) (C (A 0) (A 2)))) (C (A 1) (A 0)))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x706f68)) (C (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 254)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 30)))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 2))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 62))))))))) (C (A 0) (A 2))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x55554) (C (A 0) (A 511)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 1) (A 0)) (C (A 0) (A 6)))) (C (C (C (A 1) (A 0x6d6d69)) (C (C (A 1) (A 1)) (C (A 0) (A 2)))) (C (A 1) (A 0)))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x706f68)) (C (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 254)) (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 1) (A 0)) (C (C (A 1) (C (C (A 1) (A 0)) (C (A 0) (A 30)))) (C (A 0) (A 1))))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 2))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 62))))))))) (C (A 0) (A 2))))))))))
 
 def tyT22 : Noun :=
   (C (A 8) (C tyTH22 tyT23))
@@ -59,7 +59,7 @@ def tyT19 : Noun :=
   (C (A 7) (C tyTH19 tyT20))
 
 def tyTH18 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 255))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 687) (C (A 0) (A 255))))))
 
 def tyT18 : Noun :=
   (C (A 8) (C tyTH18 tyT19))
@@ -77,7 +77,7 @@ def tyT15 : Noun :=
   (C (A 7) (C tyTH15 tyT16))
 
 def tyTH14 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x55ffff) (C (A 0) (A 127))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 687) (C (A 0) (A 127))))))
 
 def tyT14 : Noun :=
   (C (A 8) (C tyTH14 tyT15))
@@ -95,7 +95,7 @@ def tyT11 : Noun :=
   (C (A 7) (C tyTH11 tyT12))
 
 def tyTH10 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x706f68)) (C (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 5982) (C (A 0) (A 0x1ffffff)))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 502))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 6))))))))) (C (A 0) (A 2))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x55554) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0x706f68)) (C (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0xbef7e) (C (A 0) (A 0x1ffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 348) (C (A 0) (A 63)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 6))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (A 9) (C (A 5982) (C (A 0) (A 0x1ffffff)))))))) (C (A 0) (A 2)))))))))) (C (A 7) (C (C (A 0) (A 3)) (C (C (A 1) (A 0)) (C (A 0) (A 502))))))) (C (A 0) (A 2)))))))) (C (A 0) (A 6))))))))) (C (A 0) (A 2))))))))))
 
 def tyT10 : Noun :=
   (C (A 8) (C tyTH10 tyT11))
@@ -131,7 +131,7 @@ def tyT3 : Noun :=
   (C (A 7) (C tyTH3 tyT4))
 
 def tyTH2 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0xaaaa) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 494)))) (C (A 0) (A 2)))))))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x706f68)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 495))))))) (C (A 0) (A 2))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 9) (C (A 0x55554) (C (A 0) (A 15)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 0x17debe) (C (A 0) (A 0x7fffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 6)) (C (A 0) (A 494)))) (C (A 0) (A 2)))))))))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0x706f68)))) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 1) (A 0)))) (C (A 0) (A 495))))))) (C (A 0) (A 2))))))))))
 
 def tyT2 : Noun :=
   (C (A 8) (C tyTH2 tyT3))

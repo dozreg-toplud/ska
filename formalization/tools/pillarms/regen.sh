@@ -23,9 +23,10 @@ cd "$F"
 [ "$P" = "$F/pill/steel.pill" ] || cp "$P" pill/steel.pill
 sha256sum pill/steel.pill
 $HV 4G python3 tools/pill2core.py pill/steel.pill core/Pill.lean
+# the arm table first: pill2lean.py reads the axes of the arms of the door of +comp from it
+python3 tools/pillarms/armtab.py table
 $HV 4G python3 tools/pill2lean.py pill/steel.pill lemmas/Pill
 $HV 4G python3 tools/pill2cue.py pill/steel.pill lemmas/Pill/Cue
-python3 tools/pillarms/armtab.py table
 $HV 4G python3 tools/pillarms/armtab.py names
 python3 tools/pillarms/axischeck.py --cited tools/pillarms/cited.json > tools/pillarms/axischeck.txt
 head -2 tools/pillarms/axischeck.txt
