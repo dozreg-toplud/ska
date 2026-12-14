@@ -1030,24 +1030,6 @@
       [%mean *]
     &((g p.nomm) (g q.nomm))
   ==
-::  Is the product of the formula always in a single register?
-::
-++  whole
-  |=  =nomm
-  ^-  ?
-  =*  g  .
-  ?+  nomm  |
-    [%1 @]    &
-    [%2 *]    &
-    [%3 *]    &
-    [%4 *]    &
-    [%5 *]    &
-    [%12 *]   &
-    [%6 *]    &((g q.nomm) (g r.nomm))
-    [%7 *]    (g q.nomm)
-    [%11 *]   (g q.nomm)
-    [%mean *]  (g q.nomm)
-  ==
 ::  check if the formula for a formula in Nomm %2 can be safely dropped
 ::
 ++  safe-fol-fol
@@ -2845,12 +2827,24 @@
 ::  of its descendants.
 ::  Normalizations:         [[%none ~] [%none ~]] --> [%none ~]
 ::                  [%both x [%none ~] [%none ~]] --> [%this x]
+::
+::  %lax: the noun whole or in parts, whichever its maker has: whole in .r
+::  with .g 0, or .g 1 and the needs .h and .t met.  Nothing is consed and
+::  nothing is fetched to meet it; the registers that the other form would
+::  have filled hold 0.  It is the need that the lazy blocks past a fork have
+::  of the fork's product (+lerf): a branch that conses the product hands on
+::  the parts, a branch that has it in a register hands on the register, and
+::  the block that reads it tells by .g.  On entry the noun comes whole
+::  (+lax-out) and .g is the constant 0, unless a sure need of the function
+::  takes that noun apart: then the parts are there, and .g is 1.
+::
 +$  need
   $~  [%none ~]
   $^  [p=need q=need]
   $%  [%both r=@uvre h=need t=need]
       [%this r=@uvre]
       [%none ~]
+      [%lax g=@uvre r=@uvre h=need t=need]
   ==
 ::  Same as $need but no registers allocated, pure shape.
 ::
@@ -2860,6 +2854,7 @@
   $%  [%both h=need-ordered t=need-ordered]
       [%this ~]
       [%none ~]
+      [%lax h=need-ordered t=need-ordered]
   ==
 ::  Lazy data requirement, with needs of Nock 6 forks and Nock 11 crash relo-
 ::  cation boundaries.
@@ -3669,8 +3664,8 @@
   ::
   ::  What a member reads first thing (+sure-of) is found by the same
   ::  sweeps, and a change of it is a change for the callers: whether a
-  ::  call tries decides, at a fork, whether a noun is taken apart in the
-  ::  branches (+soft-fork:comp), which the shape shows.  A shape only
+  ::  call tries decides, at a fork, whether the product goes into one
+  ::  register (+lazy-soft-ok:comp), which the shape shows.  A shape only
   ::  loses parts from sweep to sweep, so the shapes change a finite number
   ::  of times.  What is read first thing follows the shapes and could go
   ::  back and forth: while no shape in the SCC changes, a compile keeps of
@@ -3793,6 +3788,7 @@
     |-  ^+  imm
     =*  all  $
     ?-  -.ned
+        %lax   ~|(%lax-in-a-shape !!)
         %none  imm
         %this  [[r.ned data:(known-sock j)] imm]
         ^      all(ned q.ned, j (tel:so j), imm all(ned p.ned, j (hed:so j)))
@@ -3801,6 +3797,7 @@
       all(ned t.ned, j (tel:so j), imm all(ned h.ned, j (hed:so j)))
     ==
   ?-    -.ned
+      %lax   ~|(%lax-in-a-shape !!)
       %none  [ned imm]
       %this  [ned imm]
       ^
@@ -3850,6 +3847,7 @@
   |-  ^-  need-ordered
   ?:  &(?=(^ k) (all:ca cape.k) (need-fits ned data.k))  [%none ~]
   ?-    -.ned
+      %lax   ~|(%lax-in-a-shape !!)
       %none  ned
       %this  ned
       ^      (cons-need $(ned p.ned, k (hed:so k)) $(ned q.ned, k (tel:so k)))
@@ -3865,6 +3863,7 @@
   ^-  need
   =*  this  .
   ?-    -.ned
+      %lax   ~|(%lax-in-a-shape !!)
       %none  ned
       %this  ned
   ::
@@ -4196,62 +4195,17 @@
       (copy nex-p laz.nex-q)
     ::
         [%6 *]
-      ::  the parts both branches take from one place of the subject do not
-      ::  cross the fork (+leap)
+      ::  What follows needs of the product lazily, in blocks of its own:
+      ::  those blocks read it from one need, which each branch meets with
+      ::  what it has (+lerf).  The fork is then compiled for a sure need.
       ::
-      =/  lep=(unit [gol=next bys=(list need-lazy)])
-        ?.  ?=(%next -.goal)  ~
-        =/  l  (leap laz.goal q.nomm r.nomm)
-        ?~  l  ~
-        `[[%next rest.u.l then.goal] bys.u.l]
-      ::
-      ?^  lep
-        =^  nex  gen  $(goal gol.u.lep)
-        =/  bys=(list need-lazy)  bys.u.lep
-        |-  ^-  [next _gen]
-        ?~  bys  [nex gen]
-        =^  nex-new  gen  (copy nex i.bys)
-        $(bys t.bys, nex nex-new)
       ?:  ?&  ?=(%next -.goal)
               !(none-equivalent laz.goal(sure *sure))
           ==
-        ::  If both branches produce a noun in a single register and/or all
-        ::  lazy needs need a single register, we can collapse the lazy need
-        ::  proactively with +kerf and compile against that.
-        ::
-        ::  So we do when the lazy need is big (+lazy-max): each branch
-        ::  would take a copy of it.
-        ::
-        ?:  ?|  &((whole q.nomm) (whole r.nomm))
-                (this-only laz.goal)
-                (lazy-big (soft-less laz.goal))
-                (soft-fork laz.goal q.nomm r.nomm)
-            ==
-          =^  [out=@uwoo pro=@uvre]  gen  (kerf goal)
-          $(goal [%next (lazy-from-need this+pro) ~ out])
-        =^  r-cond  gen  re
-        =^  [goal-0=next goal-1=next]  gen  (fork goal r-cond)
-        ::  both branches are in the same region
-        ::
-        =^  region-id  gen  id
-        =/  region-branch  [region-id region]
-        =/  cond-before  cond.gen
-        =^  nex-1  gen  $(nomm r.nomm, goal goal-1, region region-branch)
-        =/  cond-between  cond.gen
-        =^  nex-0  gen  $(nomm q.nomm, goal goal-0, region region-branch)
-        =^  [lazy=need-lazy yes=@uwoo nuh=@uwoo]  gen
-          %-  sect
-          :*  nex-0  nex-1  there.then.goal-0  there.then.goal-1
-              region-branch  cond-before  cond-between
-          ==
-        ::
-        =.  lazy  (past-fork lazy p.nomm)
-        =^  o=@uwoo  gen  (emit ~ ~ [%brn r-cond ~^yes ~^nuh])
-        =^  lazy  gen  (lazy-shut o lazy)
-        =^  nex-cond  gen
-          $(nomm p.nomm, goal [%next (lazy-from-need this+r-cond) ~ o])
-        ::
-        (copy nex-cond lazy)
+        =^  ler=(unit next)  gen  (lerf goal q.nomm r.nomm)
+        ?^  ler  $(goal u.ler)
+        =^  [out=@uwoo pro=@uvre]  gen  (kerf goal)
+        $(goal [%next (lazy-from-need this+pro) ~ out])
       ::  No lazy needs captured, simpler compilation
       ::
       =^  [goal-0=^goal goal-1=^goal]  gen
@@ -4293,12 +4247,7 @@
       ::
       =.  lazy  (past-fork lazy p.nomm)
       =^  nex-cond  gen  $(nomm p.nomm, goal [%pick ~^yes ~^nuh])
-      ?.  (lazy-big (soft-less lazy))  (copy nex-cond lazy)
-      ::  the need of the branches is met before the test (+lazy-shut)
-      ::
-      =^  o=@uwoo  gen  (emit ~ ~ %hop then.nex-cond)
-      =^  lazy  gen  (lazy-shut o lazy)
-      (copy nex-cond(then ~^o) lazy)
+      (copy nex-cond lazy)
     ::
         [%7 *]
       =^  nex  gen  $(nomm q.nomm, sup `p.nomm)
@@ -4537,34 +4486,14 @@
       [(laze-copy l-p l-q) gen]
     ::
         [%6 *]
-      ::  as +run does (+leap)
+      ::  as +run does (+lerf)
       ::
-      =/  lep  ?.(?=(%next -.goal) ~ (laze-leaps laz.goal q.nomm r.nomm))
-      ?^  lep
-        =^  l  gen  $(goal [%next rest.u.lep])
-        :_  gen
-        %+  roll  bys.u.lep
-        |:  [by=*laze acc=l]
-        (laze-copy acc by)
       ?:  ?&  ?=(%next -.goal)
               !(laze-none-equivalent laz.goal(sure *sure-ordered))
           ==
-        ::  the branches merge their products where +run would (+kerf)
-        ::
-        ?:  ?|  &((whole q.nomm) (whole r.nomm))
-                (laze-this-only laz.goal)
-                (laze-big laz.goal)
-                (laze-soft-fork laz.goal q.nomm r.nomm)
-            ==
-          $(goal [%next this])
-        =^  [goal-0=laze goal-1=laze]  gen  (laze-branch laz.goal)
-        =^  l-1  gen  $(nomm r.nomm, goal [%next goal-1])
-        =^  l-0  gen  $(nomm q.nomm, goal [%next goal-0])
-        =^  lazy  gen  (laze-sect l-0 l-1)
-        =.  lazy  (laze-past-fork lazy p.nomm)
-        =?  lazy  (laze-big lazy)  this
-        =^  l-cond  gen  $(nomm p.nomm, goal [%next this])
-        [(laze-copy l-cond lazy) gen]
+        ?^  ler=(laze-lerf laz.goal q.nomm r.nomm)
+          $(goal [%next u.ler])
+        $(goal [%next this])
       =/  goal-branch=goal-shape
         ?.  ?=(%next -.goal)  goal
         [%next [sure.laz.goal ~ ~]]
@@ -4572,7 +4501,6 @@
       =^  l-0  gen  $(nomm q.nomm, goal goal-branch)
       =^  lazy  gen  (laze-sect l-0 l-1)
       =.  lazy  (laze-past-fork lazy p.nomm)
-      =?  lazy  (laze-big lazy)  this
       =^  l-cond  gen  $(nomm p.nomm, goal [%pick ~])
       [(laze-copy l-cond lazy) gen]
     ::
@@ -4741,37 +4669,6 @@
         (levy fork.laz |=([[* a=laze] * b=laze] &((none a) (none b))))
         (levy bond.laz |=([* n=laze] (none n)))
     ==
-  ::  +lazy-big for shapes
-  ::
-  ++  laze-big
-    |=  laz=laze
-    ^-  ?
-    =|  c=@ud
-    =-  (gth - lazy-max)
-    |-  ^-  @ud
-    ?:  (gth c lazy-max)  c
-    =.  c  +(c)
-    =.  c
-      |-  ^-  @ud
-      ?~  fork.laz  c
-      =.  c  ^$(laz laz.y.i.fork.laz)
-      =.  c  ^$(laz laz.n.i.fork.laz)
-      $(fork.laz t.fork.laz)
-    |-  ^-  @ud
-    ?~  bond.laz  c
-    ?:  (~(has in sofs.gen) o.i.bond.laz)  $(bond.laz t.bond.laz)
-    $(bond.laz t.bond.laz, c ^$(laz laz.i.bond.laz))
-  ::  +this-only for shapes
-  ::
-  ++  laze-this-only
-    |=  laz=laze
-    ^-  ?
-    =*  only  .
-    ?&  ?=(?(%this %none) -.ned.sure.laz)
-        ?=(?(~ [%1 ~ ~]) lok.sure.laz)
-        (levy fork.laz |=([[* a=laze] * b=laze] &((only a) (only b))))
-        (levy bond.laz |=([* n=laze] (only n)))
-    ==
   ::  +must for shapes
   ::
   ++  laze-must
@@ -4782,6 +4679,7 @@
       %this  ned
       ^      [%both ned]
       %none  [%this ~]
+      %lax   [%this ~]
     ==
   ::  +split for shapes
   ::
@@ -4806,6 +4704,7 @@
         %none  [ned ned]
         %this  [ned ned]
         %both  [(laze-must h.ned) (laze-must t.ned)]
+        %lax   [h.ned t.ned]
       ==
     ::
     ?:  &(?=(~ fork.laz) ?=(~ bond.laz))
@@ -4870,6 +4769,9 @@
         =/  r  (laze-must t.ned)
         =+  [new old]=?:(h [l r] [r l])
         $(tack [[h old] tack], ned new, axe lat)
+      ::
+          %lax
+        $(ned [h.ned t.ned])
       ==
     ::
     ?:  &(?=(~ fork.laz) ?=(~ bond.laz))
@@ -4919,93 +4821,6 @@
     %+  turn  bond.laz
     |=  [o=@uxid laz=laze]
     [o (laze-from axe laz)]
-  ::  +leap for shapes
-  ::
-  ++  laze-leaps
-    |=  [laz=laze q=nomm r=nomm]
-    ^-  (unit [rest=laze bys=(list laze)])
-    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  ~
-    =/  pas=(list [p=@ s=@])  (pass-both q r)
-    =/  lab=laze  [*sure-ordered fork.laz bond.laz]
-    =|  bys=(list laze)
-    |-  ^-  (unit [laze (list laze)])
-    ?~  pas
-      ?~  bys  ~
-      `[[sure.laz fork.lab bond.lab] bys]
-    =/  [by=laze rec=laze]  (laze-leap p.i.pas s.i.pas lab)
-    ?:  (laze-empty by)  $(pas t.pas)
-    $(pas t.pas, lab rec, bys [by bys])
-  ::  +lazy-leap for shapes
-  ::
-  ++  laze-leap
-    |=  [p=@ s=@ laz=laze]
-    ^-  [by=laze rec=laze]
-    =*  loop  $
-    =/  cut=(unit [don=need-ordered rec=need-ordered])
-      (need-ord-cut p ned.sure.laz)
-    =/  [sur-by=sure-ordered sur-rec=sure-ordered]
-      ?~  cut  [*sure-ordered sure.laz]
-      =/  [lok-by=(set @) lok-rec=(set @)]
-        %-  ~(rep in lok.sure.laz)
-        |=  [a=@ by=(set @) rec=(set @)]
-        ?~  d=(gep p a)  [by (~(put in rec) a)]
-        [(~(put in by) (peg s u.d)) rec]
-      [[(need-ord-from s don.u.cut) lok-by] [rec.u.cut lok-rec]]
-    ::
-    =/  forks=(list [laze-fork laze-fork])
-      %+  turn  fork.laz
-      |=  e=laze-fork
-      =/  y  loop(laz laz.y.e)
-      =/  n  loop(laz laz.n.e)
-      [[[o.y.e by.y] [o.n.e by.n]] [[o.y.e rec.y] [o.n.e rec.n]]]
-    ::
-    ::  as +lazy-leap does: a soft entry does not leap
-    ::
-    =/  bonds=(list [laze-bond laze-bond])
-      %+  turn  bond.laz
-      |=  e=laze-bond
-      ?:  (~(has in sofs.gen) o.e)  [[o.e *laze] e]
-      =/  b  loop(laz laz.e)
-      [[o.e by.b] [o.e rec.b]]
-    ::
-    :-  (laze-prune sur-by (turn forks head) (turn bonds head))
-    (laze-prune sur-rec (turn forks tail) (turn bonds tail))
-  ::  +need-cut for shapes
-  ::
-  ++  need-ord-cut
-    |=  [axe=@ ned=need-ordered]
-    ^-  (unit [don=need-ordered rec=need-ordered])
-    ?:  =(1 axe)  `[ned none+~]
-    ?-    -.ned
-        %none  `[ned ned]
-        %this  ~
-        %both  ~
-    ::
-        ^
-      ?-    (cap axe)
-          %2
-        =/  kid  $(axe (mas axe), ned p.ned)
-        ?~  kid  ~
-        `[don.u.kid (cons-need rec.u.kid q.ned)]
-      ::
-          %3
-        =/  kid  $(axe (mas axe), ned q.ned)
-        ?~  kid  ~
-        `[don.u.kid (cons-need p.ned rec.u.kid)]
-      ==
-    ==
-  ::  +need-from for shapes
-  ::
-  ++  need-ord-from
-    |=  [axe=@ ned=need-ordered]
-    ^-  need-ordered
-    ?:  ?=(%none -.ned)  ned
-    |-  ^-  need-ordered
-    ?:  =(1 axe)  ned
-    ?-  (cap axe)
-      %2  [$(axe (mas axe)) none+~]
-      %3  [none+~ $(axe (mas axe))]
-    ==
   ::  +copy for shapes
   ::
   ++  laze-copy
@@ -5045,39 +4860,6 @@
     %+  skip  bond.second
     |=  e=laze-bond
     &((~(has in seen) o.e) !(~(has in sofs.gen) o.e))
-  ::  +fork for shapes: the same shape for both branches, fresh identifiers
-  ::
-  ++  laze-branch
-    ~%  %comp-laze-branch  ..ride  ~
-    |=  laz=laze
-    ^-  [[laze laze] _gen]
-    =^  forks=(list [laze-fork laze-fork])  gen
-      %^  spin  fork.laz  gen
-      |=  [[y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]] gen-acc=_gen]
-      ^-  [[laze-fork laze-fork] _gen]
-      =.  gen  gen-acc
-      =^  o-0-y  gen  id
-      =^  o-1-y  gen  id
-      =^  o-0-n  gen  id
-      =^  o-1-n  gen  id
-      =^  [y-0=laze y-1=laze]  gen  (laze-branch laz.y)
-      =^  [n-0=laze n-1=laze]  gen  (laze-branch laz.n)
-      :_  gen
-      [[[o-0-y y-0] [o-0-n n-0]] [[o-1-y y-1] [o-1-n n-1]]]
-    ::
-    =^  bonds=(list [laze-bond laze-bond])  gen
-      %^  spin  bond.laz  gen
-      |=  [[o=@uxid laz=laze] gen-acc=_gen]
-      ^-  [[laze-bond laze-bond] _gen]
-      =.  gen  gen-acc
-      =^  o-0  gen  id
-      =^  o-1  gen  id
-      =^  [l-0=laze l-1=laze]  gen  (laze-branch laz)
-      [[[o-0 l-0] [o-1 l-1]] gen]
-    ::
-    :_  gen
-    :-  [sure.laz (turn forks head) (turn bonds head)]
-    [sure.laz (turn forks tail) (turn bonds tail)]
   ::  +sect for shapes
   ::
   ++  laze-sect
@@ -5087,19 +4869,248 @@
     =^  o-1  gen  id
     [[*sure-ordered [[o-0 l-0] [o-1 l-1]]~ ~] gen]
   ::
-  ::  +lazy-shut: a lazy need of the subject that is too big to hand on
-  ::  (+lazy-big) is met at the block o, from one register of the whole
-  ::  subject, which is then the need.  The needs of the branches of a fork
-  ::  go up to what precedes it once per branch, and so does the need of
-  ::  what follows the fork, when a branch passes a part of the subject
-  ::  through; forks in a row double it each time otherwise.
+  ::    The lazy needs of what follows a fork
   ::
-  ++  lazy-shut
-    |=  [o=@uwoo laz=need-lazy]
-    ^-  [need-lazy _gen]
-    ?.  (lazy-big (soft-less laz))  [laz gen]
-    =^  r  gen  (kern o laz)
-    [(lazy-from-need this+r) gen]
+  ::  +lay-of: how a formula holds its product (\$lay), given how its
+  ::  subject is held
+  ::
+  ++  lay-of
+    |=  [=nomm sub=lay]
+    ^-  lay
+    ?-    nomm
+        [^ *]      [$(nomm -.nomm) $(nomm +.nomm)]
+        [%0 *]     ?:(=(0 p.nomm) %x (lay-slot sub p.nomm))
+        [%1 *]     %w
+        [%3 *]     %w
+        [%4 *]     %w
+        [%5 *]     %w
+        [%12 *]    %w
+        [%6 *]     (lay-join $(nomm q.nomm) $(nomm r.nomm))
+        [%7 *]     $(nomm q.nomm, sub $(nomm p.nomm))
+        [%10 *]    (lay-edit $(nomm q.nomm) p.p.nomm $(nomm q.p.nomm))
+        [%11 *]    $(nomm q.nomm)
+        [%mean *]  $(nomm q.nomm)
+    ::
+        [%2 *]     %w
+    ==
+  ::  +lerf: the blocks of a lazy need of the product of a fork read it
+  ::  from one need of it, which the fork is then compiled for with the
+  ::  sure need: no block gets a copy per branch (forks in a row doubled
+  ::  them each time), and the product is not consed for them (+kerf).  The
+  ::  need asks each branch for what it has (+lax-ord): a part that one
+  ::  branch makes of parts and the other has in a register comes as
+  ::  either, with a flag, and the block that reads it tests the flag
+  ::  (+meet).  ~ if the entry of a soft call is not met by moves alone
+  ::  (+lazy-soft-ok): then the product goes into one register (+kerf), and
+  ::  the entry asks for its parts at its call (+soft-ask), as before.
+  ::
+  ::  No lazy entry crosses a fork: every block of the goal is met here.
+  ::
+  ++  lerf
+    |=  [nex=next q=nomm r=nomm]
+    ^-  [(unit next) _gen]
+    =/  laz=need-lazy  laz.nex(sure *sure)
+    =/  lo=need-ordered
+      (lax-ord (lazy-want laz) (lay-of q %p) (lay-of r %p))
+    ::
+    ?.  (lazy-soft-ok laz lo)  [~ gen]
+    =^  l=need  gen  (need-ord-alloc-regs lo)
+    =^  o=@uwoo  gen  (emit ~ ~ %hop then.nex)
+    =.  gen
+      ?:  dropping  gen
+      %^  walk-lazy  o  laz
+      |=  [o-laz=@uwoo sur=sure gen-init=_gen]
+      ^+  gen
+      =.  gen  gen-init
+      =/  sof=(unit soft-part)  (~(get by sofp.gen) o-laz)
+      ?>  |(?=(~ sof) (soft-look u.sof lok.sur))
+      =^  [t=need lop=(list pole)]  gen  (sure-require-look sur)
+      ?:  ?=(%none -.t)  ?~(sof gen (soft-end o-laz))
+      ::  a soft entry: moves alone (+lazy-soft-ok), in the block of its
+      ::  call.  Nothing is asked for it, and its label is retired
+      ::
+      ?^  sof
+        ?>  =(~ lop)
+        =^  ops  gen  (meet-moves o.u.sof l t)
+        =.  gen  (add-ops o.u.sof ops)
+        (soft-end o-laz)
+      =.  gen  (add-ops o-laz lop)
+      (meet o-laz l t)
+    ::
+    =^  [ned=need ops=(list pole)]  gen
+      (copy-need-make-ops ned.sure.laz.nex l)
+    ::
+    =.  gen  (add-ops o ops)
+    [`[%next [[ned lok.sure.laz.nex] ~ ~] ~ o] gen]
+  ::  the entry of a soft call takes nothing apart to meet its need from
+  ::  .lo: what is taken apart for it is asked for with its part
+  ::  (\$soft-part) and tried at its call (+soft-emit), and a noun that may
+  ::  come either way can't be.  An entry that moves alone can meet is met here,
+  ::  in the block of its call, and its label ends (+lerf)
+  ::
+  ++  lazy-soft-ok
+    |=  [laz=need-lazy lo=need-ordered]
+    ^-  ?
+    ?&  %+  levy  bond.laz
+        |=  e=lazy-bond
+        ?&  ?|  !(~(has by sofp.gen) o.e)
+                ?>  (soft-sane o.e laz.e)
+                %+  movable  lo
+                (look-ord (need-to-ordered ned.sure.laz.e) lok.sure.laz.e)
+            ==
+            ^$(laz laz.e)
+        ==
+    ::
+        %+  levy  fork.laz
+        |=  e=lazy-fork
+        &(^$(laz laz.y.e) ^$(laz laz.n.e))
+    ==
+  ::  +lerf for shapes
+  ::
+  ++  laze-lerf
+    |=  [laz=laze q=nomm r=nomm]
+    ^-  (unit laze)
+    =/  rest=laze  laz(sure *sure-ordered)
+    =/  lo=need-ordered
+      (lax-ord (laze-want rest) (lay-of q %p) (lay-of r %p))
+    ::
+    ?.  (laze-soft-ok rest lo)  ~
+    `[[(uni-need-ord ned.sure.laz lo) lok.sure.laz] ~ ~]
+  ::
+  ++  laze-soft-ok
+    |=  [laz=laze lo=need-ordered]
+    ^-  ?
+    ?&  %+  levy  bond.laz
+        |=  e=laze-bond
+        ?&  ?|  !(~(has in sofs.gen) o.e)
+                (movable lo (look-ord sure.laz.e))
+            ==
+            ^$(laz laz.e)
+        ==
+    ::
+        %+  levy  fork.laz
+        |=  e=laze-fork
+        &(^$(laz laz.y.e) ^$(laz laz.n.e))
+    ==
+  ::  +meet: in the lazy block .o, the need .t met from the registers of
+  ::  .l, a need of the same noun that was met where the noun was made.
+  ::  A %lax part is told apart by its flag: where it came whole it is
+  ::  taken apart here, as the block would have taken it apart; where a
+  ::  noun is wanted whole and came in parts it is consed here.  The
+  ::  registers of .l are read by proxy, see \$cond.
+  ::
+  ++  meet
+    |=  [o=@uwoo l=need t=need]
+    ^+  gen
+    ?:  ?=(%none -.t)  gen
+    ?:  (movable (need-to-ordered l) (need-to-ordered t))
+      =^  ops  gen  (meet-moves o l t)
+      (add-ops o ops)
+    ?-    -.l
+        %none  ~|(%meet-none !!)
+        %both  ~|(%meet-both !!)
+        %lax   (meet-lax o l t)
+        %this
+      =^  src  gen  (proxy r.l o)
+      =^  ops  gen  (kern-need src t)
+      (add-ops o ops)
+    ::
+        ^
+      ?-    -.t
+          %this  (whole-into o l r.t)
+          ^
+        =.  gen  $(l p.l, t p.t)
+        $(l q.l, t q.t)
+      ::
+          %both
+        =.  gen  (whole-into o l r.t)
+        =.  gen  $(l p.l, t h.t)
+        $(l q.l, t t.t)
+      ::
+          %lax
+        =.  gen  (add-ops o (lax-parts t))
+        =.  gen  $(l p.l, t h.t)
+        $(l q.l, t t.t)
+      ==
+    ==
+  ::  the moves of a need that is +movable
+  ::
+  ++  meet-moves
+    |=  [o=@uwoo l=need t=need]
+    ^-  [(list pole) _gen]
+    ?-    -.t
+        %none  [~ gen]
+        %both  ~|(%meet-moves !!)
+        %this
+      ?>  ?=(%this -.l)
+      =^  s  gen  (proxy r.l o)
+      [[%mov s r.t]~ gen]
+    ::
+        ^
+      ?>  ?=(^ -.l)
+      =^  a  gen  $(l p.l, t p.t)
+      =^  b  gen  $(l q.l, t q.t)
+      [(weld a b) gen]
+    ::
+        %lax
+      ?+    -.l  ~|(%meet-moves !!)
+          %this
+        =^  s  gen  (proxy r.l o)
+        [(lax-whole s t) gen]
+      ::
+          ^
+        =^  a  gen  $(l p.l, t h.t)
+        =^  b  gen  $(l q.l, t t.t)
+        [(weld (lax-parts t) (weld a b)) gen]
+      ::
+          %lax
+        =^  g  gen  (proxy g.l o)
+        =^  s  gen  (proxy r.l o)
+        =^  a  gen  $(l h.l, t h.t)
+        =^  b  gen  $(l t.l, t t.t)
+        [[[%mov g g.t] [%mov s r.t] (weld a b)] gen]
+      ==
+    ==
+  ::  the noun of the need .l, whole, into the register .d in block .o:
+  ::  consed where it came in parts
+  ::
+  ++  whole-into
+    |=  [o=@uwoo l=need d=@uvre]
+    ^+  gen
+    ?-    -.l
+        %none  ~|(%whole-none !!)
+        %both  ~|(%whole-both !!)
+        %lax   (meet-lax o l [%this d])
+        %this
+      =^  s  gen  (proxy r.l o)
+      (add-ops o [%mov s d]~)
+    ::
+        ^
+      =^  h  gen  re
+      =^  t  gen  re
+      =.  gen  (add-ops o [%con h t d]~)
+      =.  gen  $(l p.l, d h)
+      $(l q.l, d t)
+    ==
+  ::  a %lax need .l by its flag, before what block .o holds now: two
+  ::  blocks, one meets .t from the noun, the other from the parts, and a
+  ::  join that gives the registers of .t (as +fork-need gives those of a
+  ::  need to the branches of a fork)
+  ::
+  ++  meet-lax
+    |=  [o=@uwoo l=need t=need]
+    ^+  gen
+    ?>  ?=(%lax -.l)
+    =^  o-0  gen  oo
+    =^  o-1  gen  oo
+    =^  o-in  gen  oo
+    =.  gen  (copy-tag o ~[o-0 o-1])
+    =^  [t-0=need t-1=need]  gen  (fork-need t o-in o-0 o-1)
+    =^  p  gen  (proxy g.l o)
+    =^  o-if=@uwoo  gen  (emit ~ ~ [%brz p ~^o-0 ~^o-1])
+    =.  gen  (insert-hop o o-if o-in)
+    =.  gen  (meet o-0 [%this r.l] t-0)
+    (meet o-1 [h.l t.l] t-1)
   ::
   ++  kerf
     ~%  %comp-kerf  ..ride  ~
@@ -5140,12 +5151,14 @@
     =.  gen  gen-init
     =/  sof=(unit soft-part)  (~(get by sofp.gen) o-laz)
     ?>  |(?=(~ sof) (soft-look u.sof lok.sur))
-    =^  ned  gen  (sure-require-look sur)
+    =^  [ned=need lop=(list pole)]  gen  (sure-require-look sur)
     ?:  ?=(%none -.ned)  ?~(sof gen (soft-end o-laz))
     ?^  sof
+      ?>  =(~ lop)
       =^  src  gen  (proxy r o.u.sof)
       =.  gen  (soft-ask o-laz src ned 1)
       (soft-end o-laz)
+    =.  gen  (add-ops o-laz lop)
     =^  src  gen  ?:(=(o-laz o) [r gen] (proxy r o-laz))
     =^  ops  gen  (kern-need src ned)
     (add-ops o-laz ops)
@@ -5182,6 +5195,7 @@
     ?-    -.ned
         %none  [ops gen]
         %this  ?<  =(r r.ned)  [[[%mov r r.ned] ops] gen]
+        %lax   ?<  =(r r.ned)  [(weld (lax-whole r ned) ops) gen]
     ::
         ^
       =^  r-ned  gen  re
@@ -5450,63 +5464,6 @@
       %+  ~(jab by soft.gen)  o.p
       |=(s=soft-call s(req [[src ned at pre] req.s]))
     ==
-  ::  +soft-fork: the need that a fork would hand to its branches has the
-  ::  bond of a soft call, and a branch would take a noun apart for it: in
-  ::  the branch, with a crash, and before the rest of the subject formula
-  ::  has run (+fork).  Then the fork makes its product in one register
-  ::  (+kerf), and that is taken apart at the call.
-  ::
-  ++  soft-fork
-    |=  [laz=need-lazy q=nomm r=nomm]
-    ^-  ?
-    ?|  %+  lien  bond.laz
-        |=  e=lazy-bond
-        ?|  ?&  (~(has by sofp.gen) o.e)
-                =/  ned  (need-to-ordered ned.sure.laz.e)
-                !&((sound q ned) (sound r ned))
-            ==
-            ^$(laz laz.e)
-        ==
-    ::
-        %+  lien  fork.laz
-        |=  e=lazy-fork
-        |(^$(laz laz.y.e) ^$(laz laz.n.e))
-    ==
-  ::  +soft-fork for shapes
-  ::
-  ++  laze-soft-fork
-    |=  [laz=laze q=nomm r=nomm]
-    ^-  ?
-    ?|  %+  lien  bond.laz
-        |=  e=laze-bond
-        ?|  ?&  (~(has in sofs.gen) o.e)
-                !&((sound q ned.sure.laz.e) (sound r ned.sure.laz.e))
-            ==
-            ^$(laz laz.e)
-        ==
-    ::
-        %+  lien  fork.laz
-        |=  e=laze-fork
-        |(^$(laz laz.y.e) ^$(laz laz.n.e))
-    ==
-  ::  +soft-less: a lazy need without the bonds of soft calls, for its size
-  ::  (+lazy-big): a need that is bound at its call was part of the sure
-  ::  need, and counted for nothing
-  ::
-  ++  soft-less
-    |=  laz=need-lazy
-    ^-  need-lazy
-    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  laz
-    :+  sure.laz
-      %+  turn  fork.laz
-      |=  e=lazy-fork
-      ^-  lazy-fork
-      [[o.y.e ^$(laz laz.y.e)] [o.n.e ^$(laz laz.n.e)]]
-    %+  murn  bond.laz
-    |=  e=lazy-bond
-    ^-  (unit lazy-bond)
-    ?:  (~(has by sofp.gen) o.e)  ~
-    `[o.e ^$(laz laz.e)]
   ::  +soft-done: the blocks of the soft calls, once all that is taken apart
   ::  in them is known: after +coerce-lazy
   ::
@@ -5533,7 +5490,7 @@
   ::  the flag is tested before the call.
   ::
   ::  A fork does not take a noun apart in a branch for the need of a soft
-  ::  call (+soft-fork).
+  ::  call (+lazy-soft-ok).
   ::
   ++  soft-emit
     |=  [o=@uwoo s=soft-call]
@@ -5587,7 +5544,7 @@
       %+  murn  tops.cut
       |=  [q=@ r=@uvre ned=need]
       ^-  (unit [q=@ r=@uvre ned=need])
-      ?:  ?=(?(%none %this) -.ned)  ~
+      ?:  ?=(?(%none %this %lax) -.ned)  ~
       ?:  ?=(%both -.ned)  `[q r h.ned t.ned]
       `[q r ned]
     ::
@@ -5771,6 +5728,7 @@
     =/  axe=@  1
     |-  ^+  m
     ?-    -.ned
+        %lax   ~|(%lax-in-a-shape !!)
         %none  m
         %this  (~(put by m) r.ned axe)
         ^      $(ned +.ned, axe (peg axe 3), m $(ned -.ned, axe (peg axe 2)))
@@ -5795,6 +5753,7 @@
       ?~  y=(gep pre x)  |
       =(u.a (peg at u.y))
     ?-  -.ned
+      %lax   ~|(%lax-in-a-request !!)
       %none  &
       %this  (ok r.ned)
       ^      &($(ned -.ned, x (peg x 2)) $(ned +.ned, x (peg x 3)))
@@ -5831,6 +5790,9 @@
     |-  ^-  [res _gen]
     =*  loop  $
     ?:  ?=(%none -.ned)  [[~ ~ got chk] gen]
+    ::  the need of a soft entry has no %lax part: it never crossed a fork
+    ::
+    ?:  ?=(%lax -.ned)  ~|(%lax-in-a-request !!)
     ::  the node of the callee's subject, or a part of it: handed on
     ::  whole, or taken apart with a try, unless the callee reads it first
     ::  thing: then the fetch crashes as the callee would
@@ -5915,6 +5877,7 @@
     ?:  ?=(%none -.ned)
       =^  r  gen  re
       [[[%imm +.k r]~ r] gen]
+    ?:  ?=(%lax -.ned)  ~|(%lax-in-a-shape !!)
     =/  [h=need t=need]  ned
     =^  [oh=(list pole) rh=@uvre]  gen
       $(ned h, k (hed:so k), axe (peg axe 2))
@@ -6107,7 +6070,9 @@
     =/  sof=(unit soft-part)  (~(get by sofp.gen) o)
     ?>  |(?=(~ sof) (soft-look u.sof lok.sur))
     =/  blk=@uwoo  ?~(sof o o.u.sof)
-    =^  ned  gen  (sure-require-look sur)
+    =^  [ned=need lop=(list pole)]  gen  (sure-require-look sur)
+    ?>  |(?=(~ sof) =(~ lop))
+    =.  gen  (add-ops blk lop)
     =;  gen-new=_gen
       ?~  sof  gen-new
       (soft-end(gen gen-new) o)
@@ -6116,6 +6081,7 @@
     ?-    -.ned
         %none  gen
         %this  (add-ops blk [%imm som r.ned]~)
+        %lax   (add-ops blk [[%imm som r.ned] t:(lax-whole r.ned ned)])
     ::
         ^
       ?@  som  (crash-need o [%& %imm som] ned x)
@@ -6138,11 +6104,18 @@
     ^-  [(unit [@uvre @uwoo]) _gen]
     ?>  =(~ args.then.nex)
     ?:  (none-equivalent laz.nex)  [~ gen]
-    =^  ned-sure=need  gen  (sure-require-look sure.laz.nex)
+    =^  [ned-sure=need lop=(list pole)]  gen
+      (sure-require-look sure.laz.nex)
+    ::
+    =.  gen  (add-ops there.then.nex lop)
     =^  r=@uvre  .
       =*  dot  .
       ?-    -.ned-sure
           %this
+        [r.ned-sure dot]
+      ::
+          %lax
+        =.  gen  (add-ops there.then.nex t:(lax-whole r.ned-sure ned-sure))
         [r.ned-sure dot]
       ::
           %none
@@ -6173,18 +6146,24 @@
     =.  gen  gen-init
     =/  sof=(unit soft-part)  (~(get by sofp.gen) o-laz)
     ?>  |(?=(~ sof) (soft-look u.sof lok.sur))
-    =^  ned-sure=need  gen  (sure-require-look sur)
+    =^  [ned-sure=need lop=(list pole)]  gen  (sure-require-look sur)
     ?:  ?=(%none -.ned-sure)  ?~(sof gen (soft-end o-laz))
     ::  a soft entry: the atom is asked for, whole or in parts
     ::
     ?^  sof
+      ?>  =(~ lop)
       =^  src  gen  (proxy r o.u.sof)
       =.  gen  (soft-ask o-laz src ned-sure 1)
       (soft-end o-laz)
+    =.  gen  (add-ops o-laz lop)
     ?:  ?=(%this -.ned-sure)
       ?:  =(r r.ned-sure)  gen
       =^  src  gen  ?:(=(o-laz o) [r gen] (proxy r o-laz))
       (add-ops o-laz [%mov src r.ned-sure]~)
+    ?:  ?=(%lax -.ned-sure)
+      ?:  =(r r.ned-sure)  gen
+      =^  src  gen  ?:(=(o-laz o) [r gen] (proxy r o-laz))
+      (add-ops o-laz (lax-whole src ned-sure))
     =^  src  gen  ?:(=(o-laz o) [r gen] (proxy r o-laz))
     (crash-need o-laz [%| src] ned-sure 1)
   ::  A need for the parts of an atom, in block .o: the fetch crashes there.
@@ -6233,7 +6212,26 @@
       %this  ~[r.ned]
       ^      (weld (flat -.ned) (flat +.ned))
       %both  [r.ned (weld (flat h.ned) (flat t.ned))]
+      %lax   [g.ned r.ned (weld (flat h.ned) (flat t.ned))]
     ==
+  ::  %lax needs (see \$need).  +lax-whole: the ops that meet one with the
+  ::  noun in .src: the registers of its parts get 0, which nothing reads.
+  ::  +lax-parts: the ops for one that is met by its parts
+  ::
+  ++  lax-whole
+    |=  [src=@uvre ned=need]
+    ^-  (lest pole)
+    ?>  ?=(%lax -.ned)
+    :+  [%mov src r.ned]
+      [%imm 0 g.ned]
+    %+  turn  (weld (flatten-need h.ned) (flatten-need t.ned))
+    |=(x=@uvre `pole`[%imm 0 x])
+  ::
+  ++  lax-parts
+    |=  ned=need
+    ^-  (list pole)
+    ?>  ?=(%lax -.ned)
+    ~[[%imm 1 g.ned] [%imm 0 r.ned]]
   ::  fork CFG
   ::
   ::  Produces a pair of needs, emitting code into given o-0/1 provided by the
@@ -6284,6 +6282,16 @@
       =^  [tel-0=need tel-1=need]  gen  $(ned t.ned)
       :_  gen
       [[%both r-0 hed-0 tel-0] [%both r-1 hed-1 tel-1]]
+    ::
+        %lax
+      =^  g-0  gen  re
+      =^  g-1  gen  re
+      =^  r-0  gen  re
+      =^  r-1  gen  re
+      =^  [hed-0=need hed-1=need]  gen  $(ned h.ned)
+      =^  [tel-0=need tel-1=need]  gen  $(ned t.ned)
+      :_  gen
+      [[%lax g-0 r-0 hed-0 tel-0] [%lax g-1 r-1 hed-1 tel-1]]
     ==
   ::  o2 is empty
   ::  a -> b  ==>  a -> o' ... o'' -> b
@@ -6306,109 +6314,6 @@
     =/  a-to-b=jmp  t.fin.blob-from
     =.  gen  (emir o2 ~ body.blob-from fin.blob-from)
     gen(blocks (~(put by blocks.gen) a blob-from(body ~, t.fin [~ o1])))
-  ::  Here the idea is that we materialize the conditional as a register with
-  ::  a loobean, then the lazy needs get forked, and the BB of that need gets
-  ::  code that branches on the conditional register and fulfills the original
-  ::  need with either of the two
-  ::
-  ++  fork
-    ~%  %comp-fork  ..ride  ~
-    |=  [nex=next r-cond=@uvre]
-    ^-  [[next next] _gen]
-    =^  o-0  gen  oo
-    =^  o-1  gen  oo
-    =;  [[laz-0=need-lazy laz-1=need-lazy] gen1=_gen]
-      =.  gen  gen1
-      :_  gen
-      [[%next laz-0 ~ o-0] [%next laz-1 ~ o-1]]
-    ::
-    =/  laz=need-lazy  laz.nex
-    =/  o=@uwoo  there.then.nex
-    ?>  =(~ args.then.nex)
-    |-  ^-  [[need-lazy need-lazy] _gen]
-    =*  fork-loop  $
-    =^  [sure-0=sure sure-1=sure]  gen  (fork-sure sure.laz o o-0 o-1)
-    =*  fork  ,(list [[@uwoo need-lazy] [@uwoo need-lazy]])
-    =^  [fork-0=fork fork-1=fork]  gen
-      %^  spin-split  fork.laz  gen
-      |=  [[y=[o=@uwoo laz=need-lazy] n=[o=@uwoo laz=need-lazy]] gen-acc=_gen]
-      =*  i  ,[[@uwoo need-lazy] [@uwoo need-lazy]]
-      ^-  [[i i] _gen]
-      =.  gen  gen-acc
-      ::  -y/n here means y or n child. 0 or 1 means either yes or no branch
-      ::  of this split. Confusing!
-      ::  insert1/2 are used for splicing the code in: o -> x becomes
-      ::  o -> insert1 -> ... -> insert2 -> x. 
-      ::
-      =^  o-0-kid-y    gen  oo
-      =^  o-1-kid-y    gen  oo
-      =^  o-0-kid-n    gen  oo
-      =^  o-1-kid-n    gen  oo
-      =^  o-insert2-y  gen  oo
-      =^  o-insert2-n  gen  oo
-      =.  gen  (copy-tag o.y ~[o-0-kid-y o-1-kid-y])
-      =.  gen  (copy-tag o.n ~[o-0-kid-n o-1-kid-n])
-      ::
-      =^  [laz-y-0=need-lazy laz-y-1=need-lazy]  gen
-        %=  fork-loop
-          laz  laz.y
-          o    o-insert2-y
-          o-0  o-0-kid-y
-          o-1  o-1-kid-y
-        ==
-      ::
-      =^  [laz-n-0=need-lazy laz-n-1=need-lazy]  gen
-        %=  fork-loop
-          laz  laz.n
-          o    o-insert2-n
-          o-0  o-0-kid-n
-          o-1  o-1-kid-n
-        ==
-      ::
-      =^  p-y  gen  (proxy r-cond o.y)
-      =^  p-n  gen  (proxy r-cond o.n)
-      =^  o-insert1-y=@uwoo  gen  (emit ~ ~ [%brz p-y ~^o-0-kid-y ~^o-1-kid-y])
-      =^  o-insert1-n=@uwoo  gen  (emit ~ ~ [%brz p-n ~^o-0-kid-n ~^o-1-kid-n])
-      =.  gen  (insert-hop o.y o-insert1-y o-insert2-y)
-      =.  gen  (insert-hop o.n o-insert1-n o-insert2-n)
-      :_  gen
-      :-  [[o-0-kid-y laz-y-0] [o-0-kid-n laz-n-0]]
-      [[o-1-kid-y laz-y-1] [o-1-kid-n laz-n-1]]
-    ::
-    =*  bond  ,(list [o=@uwoo laz=need-lazy])
-    =^  [bond-0=bond bond-1=bond]  gen
-      %^  spin-split  bond.laz  gen
-      |=  [[o-bond=@uwoo laz-bond=need-lazy] gen-acc=_gen]
-      ^-  [[[@uwoo need-lazy] [@uwoo need-lazy]] _gen]
-      =.  gen  gen-acc
-      ::  a soft entry gets here only if both branches make its parts
-      ::  (+soft-fork): its label is retired, the kids are plain blocks,
-      ::  spliced into the block of its call
-      ::
-      =/  sof=(unit soft-part)  (~(get by sofp.gen) o-bond)
-      ?>  |(?=(~ sof) (soft-sane o-bond laz-bond))
-      =?  gen  ?=(^ sof)  (soft-end o-bond)
-      =/  o-bond=@uwoo  ?~(sof o-bond o.u.sof)
-      =^  o-0-kid    gen  oo
-      =^  o-1-kid    gen  oo
-      =^  o-insert2  gen  oo
-      =.  gen  (copy-tag o-bond ~[o-0-kid o-1-kid])
-      =^  [laz-0=need-lazy laz-1=need-lazy]  gen
-        %=  fork-loop
-          laz  laz-bond
-          o    o-insert2
-          o-0  o-0-kid
-          o-1  o-1-kid
-        ==
-      ::
-      =^  p  gen  (proxy r-cond o-bond)
-      =^  o-insert1=@uwoo  gen  (emit ~ ~ [%brz p ~^o-0-kid ~^o-1-kid])
-      =.  gen  (insert-hop o-bond o-insert1 o-insert2)
-      [[[o-0-kid laz-0] [o-1-kid laz-1]] gen]
-    ::
-    :_  gen
-    :-  [sure-0 fork-0 bond-0]
-    [sure-1 fork-1 bond-1]
   ::  fork CFG for loobean-producing opcodes
   ::
   ++  forl
@@ -6460,96 +6365,6 @@
     %+  turn  bond.laz
     |=  [o=@uwoo laz=need-lazy]
     [o from-buc(laz laz)]
-  ::
-  ::  +leap: a part of the product of a fork that both branches take from
-  ::  one place of the subject (+pass-both) does not depend on the branch.
-  ::  What the lazy blocks of the goal need of such a part goes to that place
-  ::  with its blocks (.bys), and the fork is compiled for the rest.  +fork
-  ::  would give each branch a copy of that need, and when both hand theirs
-  ::  up to the subject the need doubles: forks in a row (`=?` after `=?`)
-  ::  came to 2^n blocks.  The sure need is left to the join block, where it
-  ::  costs moves and no blocks.
-  ::
-  ++  leap
-    |=  [laz=need-lazy q=nomm r=nomm]
-    ^-  (unit [rest=need-lazy bys=(list need-lazy)])
-    ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  ~
-    =/  pas=(list [p=@ s=@])  (pass-both q r)
-    =/  lab=need-lazy  [*sure fork.laz bond.laz]
-    =|  bys=(list need-lazy)
-    |-  ^-  (unit [need-lazy (list need-lazy)])
-    ?~  pas
-      ?~  bys  ~
-      `[[sure.laz fork.lab bond.lab] bys]
-    =/  [by=need-lazy rec=need-lazy]  (lazy-leap p.i.pas s.i.pas lab)
-    ?:  (lazy-empty by)  $(pas t.pas)
-    $(pas t.pas, lab rec, bys [by bys])
-  ::  +lazy-leap: what the blocks of a lazy need want of the part at .p, as
-  ::  a need of the axis .s of another noun, and the need without it.  A
-  ::  block that wants in a register a noun that holds the part keeps all of
-  ::  its need: that noun is not the same in both branches.  Nothing is
-  ::  looked at that was not: no look at .s itself is added (+from adds one)
-  ::
-  ++  lazy-leap
-    |=  [p=@ s=@ laz=need-lazy]
-    ^-  [by=need-lazy rec=need-lazy]
-    =*  loop  $
-    =/  cut=(unit [don=need rec=need])  (need-cut p ned.sure.laz)
-    =/  [sur-by=sure sur-rec=sure]
-      ?~  cut  [*sure sure.laz]
-      =/  [lok-by=(set @) lok-rec=(set @)]
-        %-  ~(rep in lok.sure.laz)
-        |=  [a=@ by=(set @) rec=(set @)]
-        ?~  d=(gep p a)  [by (~(put in rec) a)]
-        [(~(put in by) (peg s u.d)) rec]
-      [[(need-from s don.u.cut) lok-by] [rec.u.cut lok-rec]]
-    ::
-    =/  forks=(list [lazy-fork lazy-fork])
-      %+  turn  fork.laz
-      |=  e=lazy-fork
-      =/  y  loop(laz laz.y.e)
-      =/  n  loop(laz laz.n.e)
-      [[[o.y.e by.y] [o.n.e by.n]] [[o.y.e rec.y] [o.n.e rec.n]]]
-    ::
-    ::  a soft entry does not leap: the way to .s is not this function's
-    ::  own to read in a branch that hands on a noun which holds the part
-    ::  (the callee may never read it), and a label is in one need at a
-    ::  time (\$soft-part).  It stays in the need of the fork's product
-    ::
-    =/  bonds=(list [lazy-bond lazy-bond])
-      %+  turn  bond.laz
-      |=  e=lazy-bond
-      ?:  (~(has by sofp.gen) o.e)  [[o.e *need-lazy] e]
-      =/  b  loop(laz laz.e)
-      [[o.e by.b] [o.e rec.b]]
-    ::
-    :-  (lazy-prune sur-by (turn forks head) (turn bonds head))
-    (lazy-prune sur-rec (turn forks tail) (turn bonds tail))
-  ::  the part of a need at an axis and the need without it; ~ if a noun
-  ::  that holds the part is wanted in a register
-  ::
-  ++  need-cut
-    |=  [axe=@ ned=need]
-    ^-  (unit [don=need rec=need])
-    ?:  =(1 axe)  `[ned none+~]
-    ?-    -.ned
-        %none  `[ned ned]
-        %this  ~
-        %both  ~
-    ::
-        ^
-      ?-    (cap axe)
-          %2
-        =/  kid  $(axe (mas axe), ned p.ned)
-        ?~  kid  ~
-        `[don.u.kid (cons-need rec.u.kid q.ned)]
-      ::
-          %3
-        =/  kid  $(axe (mas axe), ned q.ned)
-        ?~  kid  ~
-        `[don.u.kid (cons-need p.ned rec.u.kid)]
-      ==
-    ==
   ::  a need of a noun as the need of the noun that holds it at .axe
   ::
   ++  need-from
@@ -6691,11 +6506,15 @@
       $(tack [[h old] tack], ned new, axe lat)
     ::
         %both
-      =^  l  gen  (must h.ned)
-      =^  r  gen  (must t.ned)
+      =^  l  gen  (must-at o h.ned)
+      =^  r  gen  (must-at o t.ned)
       =/  =pole  [%con p.l p.r r.ned]
       =+  [new old]=?:(h [q.l q.r] [q.r q.l])
       $(tack [[h old] tack], ned new, ops [pole ops], axe lat)
+    ::  an edit makes the noun of parts
+    ::
+        %lax
+      $(ned [h.ned t.ned], ops (weld (lax-parts ned) ops))
     ==
   ::
   ++  into
@@ -6776,10 +6595,14 @@
       [[this+h this+t] gen]
     ::
         %both
-      =^  hed  gen  (must h.ned)
-      =^  tel  gen  (must t.ned)
+      =^  hed  gen  (must-at o h.ned)
+      =^  tel  gen  (must-at o t.ned)
       =.       gen  (add-ops o [%con p.hed p.tel r.ned]~)
       [[q.hed q.tel] gen]
+    ::
+        %lax
+      =.  gen  (add-ops o (lax-parts ned))
+      [[h.ned t.ned] gen]
     ==
   ::
   ++  must
@@ -6791,7 +6614,18 @@
       %this  [[r.ned ned] gen]
       ^      =^(r gen re [[r %both r ned] gen])
       %none  =^(r gen re [[r %this r] gen])
+      %lax   ~|(%must-lax !!)
     ==
+  ::  +must in block .o, which gets the ops for a %lax need: it is met with
+  ::  the noun whole
+  ::
+  ++  must-at
+    |=  [o=@uwoo ned=need]
+    ^-  [(pair @uvre $>(?(%both %this) need)) _gen]
+    ?.  ?=(%lax -.ned)  (must ned)
+    =^  w  gen  re
+    =.  gen  (add-ops o (lax-whole w ned))
+    [[w %this w] gen]
   ::
   ++  split
     ~%  %comp-split  ..ride  ~
@@ -6868,60 +6702,59 @@
     ~%  %comp-copy-need-make-ops  ..ride  ~
     |=  [first=need second=need]
     ^-  [[need (list pole)] _gen]
-    =|  ops=(list pole)
-    =|  sout=(list need)
-    =/  sin=(list (each (unit [r=@uvre]) [l=need r=need]))
-      [|+[first second]]~
+    ::  One need for two of the same noun: the registers of the need that
+    ::  asks for more are the ones to fill, and those of the other are
+    ::  moved to from them
     ::
+    =/  l=need  first
+    =/  r=need  second
+    =|  ops=(list pole)
     |-  ^-  [[need (list pole)] _gen]
-    ?~  sin
-      ?>  ?=([* ~] sout)
-      [[i.sout ops] gen]
-    ?:  ?=(%& -.i.sin)
-      ?>  ?=([* * *] sout)
-      ::  should not need normalization as the shapes are preserved
-      ::
-      =/  par  [i.t.sout i.sout]
-      %=  $
-        sin   t.sin
-        sout  :_  t.t.sout
-                ?~  p.i.sin
-                  %-  cons-need  ::  XX
-                  par
-                =*  both  u.p.i.sin
-                [%both r.both par]
-      ==
-    =*  l  l.p.i.sin
-    =*  r  r.p.i.sin
-    ?:  ?=(%none -.l)  $(sout [r sout], sin t.sin)
-    ?:  ?=(%none -.r)  $(sout [l sout], sin t.sin)
+    ?:  ?=(%none -.l)  [[r ops] gen]
+    ?:  ?=(%none -.r)  [[l ops] gen]
+    ::  %lax gives way to a need that is sure: it is met with the noun where
+    ::  that is wanted, with the parts where the noun is taken apart
+    ::
+    ?:  ?=(%lax -.r)
+      ?.  ?=(%lax -.l)  $(l r, r l)
+      =.  ops  [[%mov g.l g.r] [%mov r.l r.r] ops]
+      =^  h=[n=need o=(list pole)]  gen  $(l h.l, r h.r)
+      =^  t=[n=need o=(list pole)]  gen  $(l t.l, r t.r, ops o.h)
+      [[[%lax g.l r.l n.h n.t] o.t] gen]
+    ?:  ?=(%lax -.l)
+      ?:  ?=(%this -.r)  [[r (weld (lax-whole r.r l) ops)] gen]
+      ?:  ?=(%both -.r)  [[r (weld (lax-whole r.r l) ops)] gen]
+      =.  ops  (weld (lax-parts l) ops)
+      =^  h=[n=need o=(list pole)]  gen  $(l h.l, r p.r)
+      =^  t=[n=need o=(list pole)]  gen  $(l t.l, r q.r, ops o.h)
+      [[[n.h n.t] o.t] gen]
     ?:  ?=(%this -.l)
       ?:  ?=(%this -.r)
-        ~?  =(r.l r.r)  [%copy-this-l-a r.l r.r]
-        $(ops [[%mov r.l r.r] ops], sout [l sout], sin t.sin)
+        [[l [[%mov r.l r.r] ops]] gen]
       =^  rr=$>(%both need)  gen
         ?@(-.r [r gen] =^(x gen re [[%both x r] gen]))
-      ~?  =(r.l r.rr)  [%copy-this-l-b r.l r.rr]
-      $(ops [[%mov r.rr r.l] ops], sout [rr sout], sin t.sin)
+      [[rr [[%mov r.rr r.l] ops]] gen]
     ?:  ?=(%this -.r)
       =^  ll=$>(%both need)  gen
         ?@(-.l [l gen] =^(x gen re [[%both x l] gen]))
-      ~?  =(r.ll r.r)  [%copy-this-r r.ll r.r]
-      $(ops [[%mov r.ll r.r] ops], sout [ll sout], sin t.sin)
+      [[ll [[%mov r.ll r.r] ops]] gen]
     ?:  ?=(%both -.l)
       =^  rr=$>(%both need)  gen
         ?@(-.r [r gen] =^(x gen re [[%both x r] gen]))
-      ~?  =(r.l r.rr)  [%copy-both r.l r.rr]
-      %=  $
-        ops  [[%mov r.rr r.l] ops]
-        sin  [|+[h.l h.rr] |+[t.l t.rr] &+`[r.rr] t.sin]
-      ==
+      =.  ops  [[%mov r.rr r.l] ops]
+      =^  h=[n=need o=(list pole)]  gen  $(l h.l, r h.rr)
+      =^  t=[n=need o=(list pole)]  gen  $(l t.l, r t.rr, ops o.h)
+      [[[%both r.rr n.h n.t] o.t] gen]
     ?^  -.r
-      $(sin [|+[p.l p.r] |+[q.l q.r] &+~ t.sin])
+      =^  h=[n=need o=(list pole)]  gen  $(l p.l, r p.r)
+      =^  t=[n=need o=(list pole)]  gen  $(l q.l, r q.r, ops o.h)
+      [[(cons-need n.h n.t) o.t] gen]
     ::  first computation does not have a cell check for r.r,
     ::  so r.r will need to be checked upstream
     ::
-    $(sin [|+[p.l h.r] |+[q.l t.r] &+`[r.r] t.sin])
+    =^  h=[n=need o=(list pole)]  gen  $(l p.l, r h.r)
+    =^  t=[n=need o=(list pole)]  gen  $(l q.l, r t.r, ops o.h)
+    [[[%both r.r n.h n.t] o.t] gen]
   ::
   ++  coerce-ord
     ~%  %comp-coerce-ord  ..ride  ~
@@ -6930,6 +6763,7 @@
     =;  [ned=need gen1=_gen]  [[%next [[ned ~] ~ ~] [~ then.nex]] gen1]
     |-  ^-  [need _gen]
     ?-    -.need-pessimized
+        %lax   ~|(%lax-in-a-shape !!)
         %none
       ?>  ?=(%none -.ned.nex)
       [[%none ~] gen]
@@ -6953,6 +6787,7 @@
     ::
         %both
       ?-    -.ned.nex
+          %lax   ~|(%lax-in-a-shape !!)
           %none
         =^  r  gen  re
         =^  hed  gen  $(need-pessimized h.need-pessimized)
@@ -6995,6 +6830,7 @@
     =^  [ned=need req=_req]  gen
       |-  ^-  [[need _req] _gen]
       ?-    -.need-pessimized
+          %lax   ~|(%lax-in-a-shape !!)
           %none
         ?>  ?=(%none -.ned.nex)
         [[[%none ~] req] gen]
@@ -7024,6 +6860,7 @@
           %both
         =^  [r=@uvre h=need t=need]  gen
           ?-  -.ned.nex
+            %lax   ~|(%lax-in-a-shape !!)
             %none  =^(r gen re [[r ned.nex ned.nex] gen])
             %this  [[r.ned.nex [. .]:[%none ~]] gen]
             ^      =^(r gen re [[r ned.nex] gen])
@@ -7079,6 +6916,13 @@
       =^  tel  gen  $(ord t.ord)
       ?<  &(?=(%none -.hed) ?=(%none -.tel))
       [[%both r hed tel] gen]
+    ::
+        %lax
+      =^  g  gen  re
+      =^  r  gen  re
+      =^  hed  gen  $(ord h.ord)
+      =^  tel  gen  $(ord t.ord)
+      [[%lax g r hed tel] gen]
     ==
   ::  With the top level need finally known, emit noun splitting code into
   ::  appropriate BBs
@@ -7095,7 +6939,7 @@
     ?>  |(?=(~ sof) (soft-sane o laz))
     =/  blk=@uwoo  ?~(sof o o.u.sof)
     =.  gen
-      =^  ned-target=need  gen
+      =^  [ned-target=need lop=(list pole)]  gen
         %-  sure-require-look
         %=    sure.laz
             lok
@@ -7115,6 +6959,8 @@
       ::
       =|  up=(unit [r=@uvre axe=@ pos=@])
       =/  x=@  1
+      ?>  |(?=(~ sof) =(~ lop))
+      =.  gen  (add-ops blk lop)
       |-  ^+  gen
       =*  sure-loop  $
       =/  down
@@ -7124,6 +6970,7 @@
         `[r.u.up (peg axe.u.up a) pos.u.up]
       ::
       ?-    -.ned
+          %lax   ~|(%lax-in-a-shape !!)
           %none
         ?:  ?=(%none -.ned-target)  gen
         ?>  ?=(^ up)
@@ -7146,6 +6993,23 @@
       ::
           ^
         ?:  ?=(%none -.ned-target)  gen
+        ::  the parts are what there is
+        ::
+        ?:  ?=(%lax -.ned-target)
+          =.  gen  (add-ops blk (lax-parts ned-target))
+          =.  gen
+            %=  sure-loop
+              ned         -.ned
+              ned-target  h.ned-target
+              up          (down %2)
+              x           ?~(sof 1 (peg x 2))
+            ==
+          %=  sure-loop
+            ned         +.ned
+            ned-target  t.ned-target
+            up          (down %3)
+            x           ?~(sof 1 (peg x 3))
+          ==
         ::  the target wants this noun whole: only the register above has it
         ::
         ?@  -.ned-target  sure-loop(ned none+~)
@@ -7169,6 +7033,9 @@
             %this
           ?<  =(r.ned r.ned-target)
           (add-ops blk [%mov r.ned r.ned-target]~)
+        ::
+            %lax
+          (add-ops blk (lax-whole r.ned ned-target))
         ::
             ^
           =.  gen
@@ -7381,6 +7248,7 @@
           %none
         [[%none ~] gen]
       ::
+          %lax  ~|(%lax-in-a-shape !!)
           %this
         =.  gen  +:(rer r.ned)
         [[%this ~] gen]
@@ -7624,6 +7492,7 @@
         %none
       [o gen]
     ::
+        %lax   ~|(%lax-in-a-shape !!)
         %this
       ?<  =(r r.ned)
       (emit ~ [%mov r r.ned]~ %hop ~ o)
@@ -7651,17 +7520,24 @@
   ++  sure-require-look
     ~%  %comp-sure-require-look  ..ride  ~
     |=  sur=sure
-    ^-  [need _gen]
+    ^-  [[need (list pole)] _gen]
+    ::  .lop: the ops for the %lax needs that a look goes into: such a noun
+    ::  is fetched into, so it is taken whole, and its %lax need is met from
+    ::  that
+    ::
     %-  ~(rep in lok.sur)
-    |=  [axe=@ ned=_ned.sur gen-init=_gen]
+    |=  [axe=@ [ned=_ned.sur lop=(list pole)] gen-init=_gen]
     =.  gen  gen-init
-    ?:  =(1 axe)  [ned gen]
+    ?:  =(1 axe)  [[ned lop] gen]
     ?<  =(0 axe)
-    |-  ^-  [need _gen]
+    |-  ^-  [[need (list pole)] _gen]
     ?:  =(1 axe)
-      ?.  ?=(%none -.ned)  [ned gen]
+      ?.  ?=(%none -.ned)  [[ned lop] gen]
       =^  r  gen  re
-      [[%this r] gen]
+      [[[%this r] lop] gen]
+    ?:  ?=(%lax -.ned)
+      =^  w  gen  re
+      $(ned [%this w], lop (weld (lax-whole w ned) lop))
     =/  [here=(unit @uvre) h=need t=need]
       ?-  -.ned
         %none  [~ [. .]:[%none ~]]
@@ -7670,21 +7546,23 @@
         %both  [`r.ned [h t]:ned]
       ==
     ::
-    =^  [h-required=need t-required=need]  gen
-      ?-    (cap axe)
-          %2
-        =^  x  gen  $(ned h, axe (mas axe))
-        [[x t] gen]
-      ::
-          %3
-        =^  x  gen  $(ned t, axe (mas axe))
-        [[h x] gen]
+    =^  kid=[n=need l=(list pole)]  gen
+      ?-  (cap axe)
+        %2  $(ned h, axe (mas axe))
+        %3  $(ned t, axe (mas axe))
+      ==
+    ::
+    =.  lop  l.kid
+    =/  [h-required=need t-required=need]
+      ?-  (cap axe)
+        %2  [n.kid t]
+        %3  [h n.kid]
       ==
     ::
     =/  x  (cons-need h-required t-required)
-    ?~  here  [x gen]
-    ?@  -.x  [[%this u.here] gen]
-    [[%both u.here x] gen]
+    ?~  here  [[x lop] gen]
+    ?@  -.x  [[[%this u.here] lop] gen]
+    [[[%both u.here x] lop] gen]
   ::
   --
 ::
@@ -7696,6 +7574,7 @@
     %this  1
     ^      (add $(args -.args) $(args +.args))
     %both  +((add $(args h.args) $(args t.args)))
+    %lax   ~|(%lax-in-a-shape !!)
   ==
 ::
 ++  msg-need-ord
@@ -7705,6 +7584,15 @@
   =*  msg  .
   ?:  =(a b)  a
   ~+
+  ::  %lax asks for nothing by itself: two of them meet part by part, and
+  ::  one gives way to what the other branch needs for sure
+  ::
+  ?:  |(?=(%lax -.a) ?=(%lax -.b))
+    ?:  ?=(%lax -.a)
+      ?:  ?=(%lax -.b)
+        [%lax (msg h.a h.b (hed:ca less)) (msg t.a t.b (tel:ca less))]
+      (uni-need-ord (msg none+~ b less) a)
+    (uni-need-ord (msg none+~ a less) b)
   ::  none are cells
   ::
   ?:  ?&  |(?=(%this -.a) ?=(%none -.a))
@@ -7778,6 +7666,9 @@
   ^-  need-ordered
   =*  kept  .
   ?:  =(new old)  new
+  ::  shapes of members: their %lax parts are decided (+lax-out)
+  ::
+  ?:  |(?=(%lax -.new) ?=(%lax -.old))  ~|(%lax-in-a-shape !!)
   ?:  ?=(%this -.old)  old
   ?:  ?|  ?=(%none -.old)
           ?=(%none -.new)
@@ -7807,6 +7698,7 @@
     %this  +(acc)
     %both  $(n t.n, acc $(n h.n, acc +(acc)))
     ^      $(n +.n, acc $(n -.n))
+    %lax   $(n t.n, acc $(n h.n, acc +(acc)))
   ==
 ::  The most registers a fork splits a noun into on entry for one branch
 ::  (+msg-need-ord).  Measured: at 6 the parsers gain (+ream of hoon.hoon
@@ -7826,6 +7718,7 @@
     %this  [%this ~]
     ^      [(this -.ned) (this +.ned)]
     %both  [%both (this h.ned) (this t.ned)]
+    %lax   [%lax (this h.ned) (this t.ned)]
   ==
 ::
 ++  cons-need
@@ -7840,6 +7733,20 @@
   ?:  =(a b)  a
   ?:  ?=(%none -.a)  b
   ?:  ?=(%none -.b)  a
+  ::  %lax gives way to a need that is sure: the noun whole where it is
+  ::  wanted whole, the parts, with what the %lax wants of them, where it is
+  ::  taken apart (as +copy-need-make-ops does with the registers)
+  ::
+  ?:  ?=(%lax -.b)
+    ?:  ?=(%lax -.a)
+      ~+
+      [%lax $(a h.a, b h.b) $(a t.a, b t.b)]
+    $(a b, b a)
+  ?:  ?=(%lax -.a)
+    ?:  ?=(?(%this %both) -.b)  b
+    ?>  ?=(^ -.b)
+    ~+
+    (cons-need $(a h.a, b -.b) $(a t.a, b +.b))
   ?:  ?=(%this -.a)
     ?:  ?=(%both -.b)  b
     ?>  ?=(^ -.b)
@@ -7905,6 +7812,155 @@
 ::  (%may), its shape (%must), its code (%done)
 ::
 +$  scc-mode  ?(%may %must %done)
+::  How a formula holds its product (+lay-of:comp): %w, whole in one
+::  register; a cell, where it makes it of parts; %p, as its subject holds
+::  the part that it hands on; %x, it has none (a crash)
+::
++$  lay  $@(?(%w %p %x) [h=lay t=lay])
+::
+++  lay-hed  |=(a=lay `lay`?@(a a h.a))
+++  lay-tel  |=(a=lay `lay`?@(a a t.a))
+++  lay-slot
+  |=  [a=lay axe=@]
+  ^-  lay
+  ?:  =(1 axe)  a
+  ?@  a  a
+  ?-  (cap axe)
+    %2  $(a h.a, axe (mas axe))
+    %3  $(a t.a, axe (mas axe))
+  ==
+::
+++  lay-edit
+  |=  [rec=lay axe=@ don=lay]
+  ^-  lay
+  ?:  =(1 axe)  don
+  ?:  ?=(%x rec)  %x
+  ?-  (cap axe)
+    %2  [$(rec (lay-hed rec), axe (mas axe)) (lay-tel rec)]
+    %3  [(lay-hed rec) $(rec (lay-tel rec), axe (mas axe))]
+  ==
+::  the product of a fork: of parts where both branches make it of parts,
+::  whole where both have it whole
+::
+++  lay-join
+  |=  [a=lay b=lay]
+  ^-  lay
+  ?:  ?=(%x a)  b
+  ?:  ?=(%x b)  a
+  ?:  &(?=(^ a) ?=(^ b))  [$(a h.a, b h.b) $(a t.a, b t.b)]
+  ?:  &(?=(%w a) ?=(%w b))  %w
+  %p
+::  +look-ord: a shape with the looks of its block: a noun that is looked
+::  into is fetched into
+::
+++  look-ord
+  |=  sur=sure-ordered
+  ^-  need-ordered
+  %-  ~(rep in lok.sur)
+  |=  [axe=@ new=_ned.sur]
+  ?:  =(1 axe)  new
+  |-  ^-  need-ordered
+  ?:  =(1 axe)
+    ?.  ?=(%none -.new)  new
+    [%this ~]
+  =/  [h=need-ordered t=need-ordered]
+    ?-  -.new
+      ?(%none %this %lax)  [. .]:[%none ~]
+      ^                    new
+      %both                [h t]:new
+    ==
+  ::
+  =/  [h-new=need-ordered t-new=need-ordered]
+    ?-  (cap axe)
+      %2  [$(axe (mas axe), new h) t]
+      %3  [h $(axe (mas axe), new t)]
+    ==
+  ::
+  =/  x  (cons-need h-new t-new)
+  ?:  ?=(?(%none ^) -.new)  x
+  ?@  -.x  [%this ~]
+  [%both x]
+::  +laze-want: what the blocks of a lazy need may want of the noun: their
+::  needs united, with their looks
+::
+++  laze-want
+  |=  laz=laze
+  ^-  need-ordered
+  =/  acc=need-ordered  (look-ord sure.laz)
+  =.  acc
+    %+  roll  fork.laz
+    |=  [e=laze-fork acc=_acc]
+    (uni-need-ord (uni-need-ord acc ^$(laz laz.y.e)) ^$(laz laz.n.e))
+  ::
+  %+  roll  bond.laz
+  |=  [e=laze-bond acc=_acc]
+  (uni-need-ord acc ^$(laz laz.e))
+::  the same for a need with registers
+::
+++  lazy-want
+  |=  laz=need-lazy
+  ^-  need-ordered
+  =/  acc=need-ordered
+    (look-ord (need-to-ordered ned.sure.laz) lok.sure.laz)
+  ::
+  =.  acc
+    %+  roll  fork.laz
+    |=  [e=lazy-fork acc=_acc]
+    (uni-need-ord (uni-need-ord acc ^$(laz laz.y.e)) ^$(laz laz.n.e))
+  ::
+  %+  roll  bond.laz
+  |=  [e=lazy-bond acc=_acc]
+  (uni-need-ord acc ^$(laz laz.e))
+::  +lax-ord: the need that the lazy blocks past a fork have of its product
+::  (+lerf:comp), from what they may want of it (.s) and how the branches
+::  hold it.  A part that both branches have whole is asked for whole; one
+::  that both make of parts, in parts; any other is %lax, whichever each
+::  branch has.  Where a block wants a noun whole that a branch makes of
+::  parts, the parts are asked for, and the block conses them if it runs.
+::
+++  lax-ord
+  ~%  %lax-ord  ..ride  ~
+  |=  [s=need-ordered a=lay b=lay]
+  ^-  need-ordered
+  ?:  ?=(%none -.s)  s
+  =?  a  ?=(%x a)  b
+  =?  b  ?=(%x b)  a
+  ?:  ?=(%x a)  [%this ~]
+  ?:  &(?=(%w a) ?=(%w b))  [%this ~]
+  =/  whole=?  ?=(?(%this %both) -.s)
+  =/  sh=need-ordered
+    ?.  whole  (hed-need-ord s)
+    (uni-need-ord (hed-need-ord s) [%this ~])
+  ::
+  =/  st=need-ordered
+    ?.  whole  (tel-need-ord s)
+    (uni-need-ord (tel-need-ord s) [%this ~])
+  ::
+  ?:  &(?=(^ a) ?=(^ b))
+    =/  x  (cons-need $(s sh, a h.a, b h.b) $(s st, a t.a, b t.b))
+    ?:(?=(%none -.x) [%this ~] x)
+  ?:  &(?=(%this -.s) ?=(@ a) ?=(@ b))  [%this ~]
+  :+  %lax
+    $(s sh, a (lay-hed a), b (lay-hed b))
+  $(s st, a (lay-tel a), b (lay-tel b))
+::  +movable: a need .t of a noun is met from a need .l of it that was
+::  met before by moves alone: nothing is fetched, nothing is consed
+::
+++  movable
+  |=  [l=need-ordered t=need-ordered]
+  ^-  ?
+  ?-    -.t
+      %none  &
+      %this  ?=(%this -.l)
+      %both  |
+      ^      &(?=(^ -.l) $(l -.l, t -.t) $(l +.l, t +.t))
+      %lax
+    ?+  -.l  |
+      %this  &
+      ^      &($(l -.l, t h.t) $(l +.l, t t.t))
+      %lax   &($(l h.l, t h.t) $(l t.l, t t.t))
+    ==
+  ==
 +$  laze-fork  [y=[o=@uxid laz=laze] n=[o=@uxid laz=laze]]
 +$  laze-bond  [o=@uxid laz=laze]
 +$  goal-shape  $%([%pick ~] [%done ~] [%next laz=laze])
@@ -7964,6 +8020,7 @@
   |-  ^-  ?
   ?:  =(1 axe)  &
   ?-  -.ned
+    %lax   ~|(%lax-in-a-shape !!)
     ?(%none %this)  |
     ^               $(axe (mas axe), ned ?-((cap axe) %2 -.ned, %3 +.ned))
     %both           $(axe (mas axe), ned ?-((cap axe) %2 h.ned, %3 t.ned))
@@ -7974,31 +8031,10 @@
   |=  [intr=need-inter1 less=cape]
   ^-  need-inter2
   =*  this-buc  $
-  :-  %-  ~(rep in lok.sure.intr)
-      |=  [axe=@ new=_ned.sure.intr]
-      ?:  =(1 axe)  new
-      ?:  (axe-in-less-cape axe less)  new
-      |-  ^-  need-ordered
-      ?:  =(1 axe)
-        ?.  ?=(%none -.new)  new
-        [%this ~]
-      =/  [h=need-ordered t=need-ordered]
-        ?-  -.new
-          ?(%none %this)  [. .]:[%none ~]
-          ^               new
-          %both           [h t]:new
-        ==
-      ::
-      =/  [h-new=need-ordered t-new=need-ordered]
-        ?-  (cap axe)
-          %2  [$(axe (mas axe), new h) t]
-          %3  [h $(axe (mas axe), new t)]
-        ==
-      ::
-      =/  x  (cons-need h-new t-new)
-      ?:  ?=(?(%none ^) -.new)  x
-      ?@  -.x  [%this ~]
-      [%both x]
+  :-  %-  look-ord
+      :-  ned.sure.intr
+      %-  silt
+      (skip ~(tap in lok.sure.intr) |=(axe=@ (axe-in-less-cape axe less)))
   %+  turn  fork.intr
   |=  [y=need-inter1 n=need-inter1]
   [this-buc(intr y) this-buc(intr n)]
@@ -8057,7 +8093,24 @@
 ++  sure-of
   |=  [sur=sure-ordered less=cape]
   ^-  need-ordered
-  sure:(inter1-to-inter2 [sur ~] less)
+  (lax-out sure:(inter1-to-inter2 [sur ~] less) |)
+::  A shape with its %lax parts decided.  .w: the noun whole, for the shape
+::  a function takes its subject in; nothing otherwise, a %lax part being
+::  no read
+::
+++  lax-out
+  |=  [ned=need-ordered w=?]
+  ^-  need-ordered
+  ?-    -.ned
+      %none  ned
+      %this  ned
+      %lax   ?:(w [%this ~] [%none ~])
+      ^      (cons-need $(ned -.ned) $(ned +.ned))
+      %both
+    =/  x  (cons-need $(ned h.ned) $(ned t.ned))
+    ?^  -.x  [%both x]
+    [%this ~]
+  ==
 ::  +cell-sure: the noun that .sur is the sure need of (+sure-of) is a cell:
 ::  a part of it is read first thing, or the bell knows the cell (.k)
 ::
@@ -8085,7 +8138,7 @@
 ++  need-soft
   |=  [ned=need-ordered sur=need-ordered k=sock]
   ^-  ?
-  ?:  ?=(?(%none %this) -.ned)  |
+  ?:  ?=(?(%none %this %lax) -.ned)  |
   ?.  (cell-sure sur k)  &
   =/  [h=need-ordered t=need-ordered]
     ?:(?=(%both -.ned) [h.ned t.ned] [p.ned q.ned])
@@ -8100,7 +8153,7 @@
   ~%  %sound-far  ..ride  ~
   |=  [nom=nomm ned=need-ordered cod=_code:*long-ska dep=@ud]
   ^-  ?
-  ?:  ?=(?(%none %this) -.ned)  &
+  ?:  ?=(?(%none %this %lax) -.ned)  &
   ~+
   =/  [h=need-ordered t=need-ordered]
     ?:(?=(%both -.ned) [h.ned t.ned] [p.ned q.ned])
@@ -8132,7 +8185,7 @@
   |=  [axe=@ ned=need-ordered]
   ^-  [don=need-ordered rec=need-ordered]
   ?:  =(1 axe)  [ned [%none ~]]
-  ?:  ?=(?(%none %this) -.ned)  [[%none ~] [%none ~]]
+  ?:  ?=(?(%none %this %lax) -.ned)  [[%none ~] [%none ~]]
   =/  [h=need-ordered t=need-ordered]
     ?:(?=(%both -.ned) [h.ned t.ned] [p.ned q.ned])
   ?-    (cap axe)
@@ -8194,22 +8247,28 @@
   |=  [laz=laze less=cape]
   ^-  need-ordered
   =/  intr=need-inter2  (inter1-to-inter2 (laze-to-inter1 laz) less)
-  |-  ^-  need-ordered
-  %+  roll  fork.intr
-  |=  [[y=need-inter2 n=need-inter2] acc=_sure.intr]
-  (uni-need-ord (uni-need-ord acc ^$(intr y)) ^$(intr n))
+  %+  lax-out
+    |-  ^-  need-ordered
+    %+  roll  fork.intr
+    |=  [[y=need-inter2 n=need-inter2] acc=_sure.intr]
+    (uni-need-ord (uni-need-ord acc ^$(intr y)) ^$(intr n))
+  &
 ::
 ++  laze-collapse
   ~%  %laze-collapse  ..ride  ~
   |=  [laz=laze less=cape]
   ^-  need-ordered
-  (inter2-collapse (inter1-to-inter2 (laze-to-inter1 laz) less) less)
+  %+  lax-out
+    (inter2-collapse (inter1-to-inter2 (laze-to-inter1 laz) less) less)
+  &
 ::
 ++  shape-collapse
   ~%  %shape-collapse  ..ride  ~
   |=  [laz=need-lazy less=cape]
   ^-  need-ordered
-  (inter2-collapse (inter1-to-inter2 (lazy-to-inter1 laz) less) less)
+  %+  lax-out
+    (inter2-collapse (inter1-to-inter2 (lazy-to-inter1 laz) less) less)
+  &
 ::
 ++  inter2-collapse
   ~%  %inter2-collapse  ..ride  ~
@@ -8322,6 +8381,7 @@
     %this  [%none ~]
     %both  h.a
     ^      -.a
+    %lax   h.a
   ==
 ::
 ++  tel-need-ord
@@ -8332,6 +8392,7 @@
     %this  [%none ~]
     %both  t.a
     ^      +.a
+    %lax   t.a
   ==
 ::
 ::  MSG of `a` and `b` while knowing that axes in `fix` exist
@@ -8343,7 +8404,15 @@
   ~+
   =*  msg  .
   ?:  =(a b)  a
-  ?:  |(?=(%this -.fix) ?=(%none -.fix))
+  ?:  |(?=(%lax -.a) ?=(%lax -.b))
+    ?:  ?=(%lax -.a)
+      ?:  ?=(%lax -.b)
+        :+  %lax
+          (msg h.a h.b (hed-need-ord fix) (hed:ca less))
+        (msg t.a t.b (tel-need-ord fix) (tel:ca less))
+      (uni-need-ord (msg none+~ b fix less) a)
+    (uni-need-ord (msg none+~ a fix less) b)
+  ?:  |(?=(%this -.fix) ?=(%none -.fix) ?=(%lax -.fix))
     (msg-need-ord a b less)
   ?:  &(?=(%none -.a) =(b fix))  b
   ?:  &(?=(%none -.b) =(a fix))  a
@@ -8388,97 +8457,6 @@
   =/  low-b  (dis b (dec x))
   `(con low-b x)
 ::
-::  +pass: the parts of the product of a formula that are parts of its
-::  subject as they stand: pairs of an axis of the product and the axis of
-::  the subject it is taken from, the widest such parts, none inside another
-::
-++  pass
-  |=  =nomm
-  ^-  (list [p=@ s=@])
-  ?+    nomm  ~
-      [^ *]
-    %+  weld
-      (turn $(nomm -.nomm) |=([p=@ s=@] [(peg 2 p) s]))
-    (turn $(nomm +.nomm) |=([p=@ s=@] [(peg 3 p) s]))
-  ::
-      [%0 *]   ?:(=(0 p.nomm) ~ [1 p.nomm]~)
-      [%6 *]   (pass-both q.nomm r.nomm)
-      [%7 *]   (pass-then $(nomm p.nomm) $(nomm q.nomm))
-      [%10 *]  (pass-edit p.p.nomm $(nomm q.p.nomm) $(nomm q.nomm))
-      [%11 *]  $(nomm q.nomm)
-  ==
-::  the parts both branches of a fork take from one place of the subject.  A
-::  branch that is a crash has no product to differ in
-::
-++  pass-both
-  |=  [q=nomm r=nomm]
-  ^-  (list [p=@ s=@])
-  ?:  (pass-bomb q)  (pass r)
-  ?:  (pass-bomb r)  (pass q)
-  =/  a=(list [p=@ s=@])  (pass q)
-  ?~  a  ~
-  =/  b=(list [p=@ s=@])  (pass r)
-  ?~  b  ~
-  %-  zing
-  %+  turn  `(list [p=@ s=@])`a
-  |=  [p=@ s=@]
-  %+  murn  `(list [p=@ s=@])`b
-  |=  [q=@ t=@]
-  ^-  (unit [p=@ s=@])
-  ?^  d=(gep p q)
-    ?.(=(t (peg s u.d)) ~ `[q t])
-  ?^  d=(gep q p)
-    ?.(=(s (peg t u.d)) ~ `[p s])
-  ~
-::  a crash, under hints or not
-::
-++  pass-bomb
-  |=  =nomm
-  ^-  ?
-  ?+  nomm  |
-    [%0 *]   =(0 p.nomm)
-    [%11 *]  $(nomm q.nomm)
-  ==
-::  +pass of [7 p q] from those of p (.a) and of q (.b)
-::
-++  pass-then
-  |=  [a=(list [p=@ s=@]) b=(list [p=@ s=@])]
-  ^-  (list [p=@ s=@])
-  ?~  a  ~
-  %-  zing
-  %+  turn  b
-  |=  [pq=@ sq=@]
-  %+  murn  `(list [p=@ s=@])`a
-  |=  [pp=@ sp=@]
-  ^-  (unit [p=@ s=@])
-  ?^  d=(gep pp sq)  `[pq (peg sp u.d)]
-  ?^  d=(gep sq pp)  `[(peg pq u.d) sp]
-  ~
-::  +pass of an edit at .axe: what the new part passes, and of what the
-::  edited noun passes the parts beside the path to .axe
-::
-++  pass-edit
-  |=  [axe=@ don=(list [p=@ s=@]) rec=(list [p=@ s=@])]
-  ^-  (list [p=@ s=@])
-  %+  weld
-    ^-  (list [p=@ s=@])
-    (turn don |=([p=@ s=@] [(peg axe p) s]))
-  ^-  (list [p=@ s=@])
-  %-  zing
-  %+  turn  rec
-  |=  [p=@ s=@]
-  ^-  (list [p=@ s=@])
-  ?^  (gep axe p)  ~
-  =/  und=(unit @)  (gep p axe)
-  ?~  und  [p s]~
-  =/  d=@  u.und
-  |-  ^-  (list [p=@ s=@])
-  ?:  =(1 d)  ~
-  =/  k=@  (cap d)
-  =/  o=@  ?:(=(2 k) 3 2)
-  :-  [(peg p o) (peg s o)]
-  $(p (peg p k), s (peg s k), d (mas d))
-::
 ++  none-equivalent
   ~%  %none-equivalent  ..ride  ~
   |=  laz=need-lazy
@@ -8488,57 +8466,6 @@
       ?=(?(~ [%1 ~ ~]) lok.sure.laz)
       (levy fork.laz |=([[* a=need-lazy] * b=need-lazy] &((none a) (none b))))
       (levy bond.laz |=([* n=need-lazy] (none n)))
-  ==
-::  The most nodes a lazy need may have for a fork to take it into both of
-::  its branches (+lazy-big).  A need that passes a fork lazily is kept once
-::  per branch, so n forks one after the other, each handing the need of
-::  what follows it to both of its branches, make a need of 2^n nodes, and
-::  as many blocks of deconsing code when it is collapsed: +on-load of an
-::  agent with a dozen of `=?  old  ?=(%n -.old)  ..` in a row came to
-::  142.730 blocks, and one with twenty did not come to an end.  Past the
-::  limit the fork takes its product in one register (+kerf), as it does a
-::  product that is whole on both sides, and the need is met from that
-::  register after the join: the code is then linear in the forks.
-::  The limit is high enough to leave ordinary code alone: at 32 the
-::  compiler itself (+mint:ut on hoon.hoon) ran 28% slower, at 128 9.5%,
-::  at 512 as without a limit.
-::
-++  lazy-max  512
-::
-++  lazy-big
-  |=  laz=need-lazy
-  ^-  ?
-  (gth (lazy-size laz) lazy-max)
-::  its nodes, counted up to the limit
-::
-++  lazy-size
-  |=  laz=need-lazy
-  ^-  @ud
-  =|  c=@ud
-  |-  ^-  @ud
-  ?:  (gth c lazy-max)  c
-  =.  c  +(c)
-  =.  c
-    |-  ^-  @ud
-    ?~  fork.laz  c
-    =.  c  ^$(laz laz.y.i.fork.laz)
-    =.  c  ^$(laz laz.n.i.fork.laz)
-    $(fork.laz t.fork.laz)
-  |-  ^-  @ud
-  ?~  bond.laz  c
-  $(bond.laz t.bond.laz, c ^$(laz laz.i.bond.laz))
-::  whether a lazy need wants its noun whole or not at all, in every block
-::  (sure, forks and bonds): then nothing deconses it, and one register of
-::  it serves them all
-::
-++  this-only
-  |=  laz=need-lazy
-  ^-  ?
-  =*  only  .
-  ?&  ?=(?(%this %none) -.ned.sure.laz)
-      ?=(?(~ [%1 ~ ~]) lok.sure.laz)
-      (levy fork.laz |=([[* a=need-lazy] * b=need-lazy] &((only a) (only b))))
-      (levy bond.laz |=([* n=need-lazy] (only n)))
   ==
 --
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
