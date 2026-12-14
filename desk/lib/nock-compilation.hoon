@@ -7913,10 +7913,13 @@
   (uni-need-ord acc ^$(laz laz.e))
 ::  +lax-ord: the need that the lazy blocks past a fork have of its product
 ::  (+lerf:comp), from what they may want of it (.s) and how the branches
-::  hold it.  A part that both branches have whole is asked for whole; one
-::  that both make of parts, in parts; any other is %lax, whichever each
-::  branch has.  Where a block wants a noun whole that a branch makes of
-::  parts, the parts are asked for, and the block conses them if it runs.
+::  hold it.  A part that the blocks want whole or not at all is asked for
+::  whole: nothing takes it apart, so one register of it serves them all,
+::  and a branch that makes it of parts conses it.  Of the rest, a part
+::  that both branches have whole is asked for whole; one that both make of
+::  parts, in parts; any other is %lax, whichever each branch has.  Where
+::  a block wants a noun whole and its parts too, the parts are asked for,
+::  and the block conses them if it runs.
 ::
 ++  lax-ord
   ~%  %lax-ord  ..ride  ~
@@ -7927,6 +7930,7 @@
   =?  b  ?=(%x b)  a
   ?:  ?=(%x a)  [%this ~]
   ?:  &(?=(%w a) ?=(%w b))  [%this ~]
+  ?:  ?=(%this -.s)  [%this ~]
   =/  whole=?  ?=(?(%this %both) -.s)
   =/  sh=need-ordered
     ?.  whole  (hed-need-ord s)
@@ -7939,7 +7943,6 @@
   ?:  &(?=(^ a) ?=(^ b))
     =/  x  (cons-need $(s sh, a h.a, b h.b) $(s st, a t.a, b t.b))
     ?:(?=(%none -.x) [%this ~] x)
-  ?:  &(?=(%this -.s) ?=(@ a) ?=(@ b))  [%this ~]
   :+  %lax
     $(s sh, a (lay-hed a), b (lay-hed b))
   $(s st, a (lay-tel a), b (lay-tel b))
