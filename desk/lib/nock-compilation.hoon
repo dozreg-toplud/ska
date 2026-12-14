@@ -5357,6 +5357,18 @@
     =*  loop  $
     ?:  &(?=(~ fork.laz) ?=(~ bond.laz))  [laz gen]
     ?:  =(~ sofp.gen)  [laz gen]
+    ::  a need with no soft entry stays as it is
+    ::
+    ?.  |-  ^-  ?
+        ?|  %+  lien  bond.laz
+            |=  e=lazy-bond
+            |((~(has by sofp.gen) o.e) ^$(laz laz.e))
+        ::
+            %+  lien  fork.laz
+            |=  e=lazy-fork
+            |(^$(laz laz.y.e) ^$(laz laz.n.e))
+        ==
+      [laz gen]
     =^  fork=(list lazy-fork)  gen
       %^  spin  fork.laz  gen
       |=  [e=lazy-fork gen-acc=_gen]
@@ -6107,14 +6119,14 @@
     ::
         ^
       ?@  som  (crash-need o [%& %imm som] ned x)
-      =.  gen  $(som -.som, ned -.ned, x (peg x 2))
-      $(som +.som, ned +.ned, x (peg x 3))
+      =.  gen  $(som -.som, ned -.ned, x ?~(sof 1 (peg x 2)))
+      $(som +.som, ned +.ned, x ?~(sof 1 (peg x 3)))
     ::
         %both
       ?:  ?=(@ som)  (crash-need o [%& %imm som] ned x)
       =.  gen  (add-ops blk [%imm som r.ned]~)
-      =.  gen  $(som -.som, ned h.ned, x (peg x 2))
-      $(som +.som, ned t.ned, x (peg x 3))
+      =.  gen  $(som -.som, ned h.ned, x ?~(sof 1 (peg x 2)))
+      $(som +.som, ned t.ned, x ?~(sof 1 (peg x 3)))
     ==
   ::
   ::  ~: nothing needed
@@ -7142,13 +7154,13 @@
             ned         -.ned
             ned-target  -.ned-target
             up          (down %2)
-            x           (peg x 2)
+            x           ?~(sof 1 (peg x 2))
           ==
         %=  sure-loop
           ned         +.ned
           ned-target  +.ned-target
           up          (down %3)
-          x           (peg x 3)
+          x           ?~(sof 1 (peg x 3))
         ==
       ::
           %both
@@ -7164,13 +7176,13 @@
               ned         h.ned
               ned-target  -.ned-target
               up          `[r.ned 2 x]
-              x           (peg x 2)
+              x           ?~(sof 1 (peg x 2))
             ==
           %=  sure-loop
             ned         t.ned
             ned-target  +.ned-target
             up          `[r.ned 3 x]
-            x           (peg x 3)
+            x           ?~(sof 1 (peg x 3))
           ==
         ::
             %both
@@ -7181,13 +7193,13 @@
               ned         h.ned
               ned-target  h.ned-target
               up          `[r.ned 2 x]
-              x           (peg x 2)
+              x           ?~(sof 1 (peg x 2))
             ==
           %=  sure-loop
             ned         t.ned
             ned-target  t.ned-target
             up          `[r.ned 3 x]
-            x           (peg x 3)
+            x           ?~(sof 1 (peg x 3))
           ==
         ==
       ==
