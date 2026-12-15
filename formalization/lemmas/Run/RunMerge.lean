@@ -1,11 +1,11 @@
 import lemmas.Run.RunCopyNeed
 
-/-! # `+copy-lazy` as a list of merges (track RN1, 2026-12-13)
+/-! # `+copy-lazy` as a list of merges (track RN1, 2026-12-13; the flat need 2026-12-15)
 
-`+copy-lazy` (Hoon line 6353) merges two lazy needs.  The sure needs are merged by `+copy-need-make-ops` with
-the moves in front of the block `o`.  A fork of the first need and the fork of the second need at the same block
-(`o.y`) are merged the same way, branch by branch, with the moves in front of the blocks of the branches; the
-same for two bonds at one block.  Entries at a block where the other need has none are kept.
+`+copy-lazy` (Hoon line 6295) merges two lazy needs.  The sure needs are merged by `+copy-need-make-ops` with
+the moves in front of the block `o`.  An entry of the first need and the entry of the second need at the same
+block are merged the same way, with the moves in front of that block.  Entries at a block where the other need
+has none are kept.
 
 1. `get_index`, `seen_eq`, `merge_perm`: what the index and the filter of `+copy-lazy` keep of the entries of the
    second need.
@@ -13,7 +13,10 @@ same for two bonds at one block.  Entries at a block where the other need has no
    their states, and the requests of the three needs up to order.  `copyLazyL_mer`: **`+copy-lazy` is the list of
    its merges**.
 3. `tri_step`, `mer_law`: **the law of a list of merges**: the run of the code with the moves under the merged
-   requests is the run of the code without them under the requests of the two needs.
+   requests in any form is the run of the code without them under the requests of the two needs, each merge in
+   the form `copyForm` of `RunCopyNeed.lean`.
+4. `mergeForm`: one form for all the requests of the two needs: `copyForm` on the registers of each merge, the
+   form of the merged requests elsewhere.  `triOld_glue`, `reqEq_reform`.
 -/
 
 set_option maxRecDepth 8000
@@ -145,29 +148,21 @@ theorem merge_perm {α : Type} (key : α → Nat) (f2 : List α) : ∀ (f1 : Lis
 
 /-! ## 2. `+copy-lazy` as a list of merges -/
 
-/-- **The two needs can be merged without loss** (`+copy-lazy`, Hoon line 6353).  The sure needs meet `PairOK`.
-A block that holds a fork of each need holds one fork of each: the index keeps the last entry of the second need
-under a key, and an entry of the second need is merged once for every entry of the first need under its key.  The
-same for the bonds.  And so on in the forks and the bonds that are merged. -/
-inductive MergeOK : Lazy LS → Lazy LS → Prop
-  | mk (first second : Lazy LS)
-      (pair : PairOK first.sure.ned second.sure.ned)
-      (fork : ∀ e ∈ first.fork, ∀ m ∈ second.fork, e.1.1 = m.1.1 →
-        (first.fork.map (fun e => e.1.1)).count e.1.1 = 1 ∧ (second.fork.map (fun e => e.1.1)).count e.1.1 = 1)
-      (bond : ∀ e ∈ first.bond, ∀ m ∈ second.bond, e.1 = m.1 →
-        (first.bond.map (fun e => e.1)).count e.1 = 1 ∧ (second.bond.map (fun e => e.1)).count e.1 = 1)
-      (yes : ∀ e ∈ first.fork, ∀ m ∈ second.fork, e.1.1 = m.1.1 → MergeOK e.1.2 m.1.2)
-      (no : ∀ e ∈ first.fork, ∀ m ∈ second.fork, e.1.1 = m.1.1 → MergeOK e.2.2 m.2.2)
-      (bonds : ∀ e ∈ first.bond, ∀ m ∈ second.bond, e.1 = m.1 → MergeOK e.2 m.2) :
-      MergeOK first second
+theorem laxOK_iff {l : Lazy LS} :
+    laxOK l = true ↔ laxIn false l.sure.ned = true ∧ ∀ e ∈ l.ents, laxIn false e.sure.ned = true := by
+  simp [laxOK]
 
-/-- Needs with no fork and no bond at a common block. -/
-theorem MergeOK.of_apart {first second : Lazy LS} (pair : PairOK first.sure.ned second.sure.ned)
-    (hf : ∀ e ∈ first.fork, ∀ m ∈ second.fork, e.1.1 ≠ m.1.1)
-    (hb : ∀ e ∈ first.bond, ∀ m ∈ second.bond, e.1 ≠ m.1) : MergeOK first second :=
-  MergeOK.mk first second pair (fun e he m hm h => (hf e he m hm h).elim) (fun e he m hm h => (hb e he m hm h).elim)
-    (fun e he m hm h => (hf e he m hm h).elim) (fun e he m hm h => (hf e he m hm h).elim)
-    (fun e he m hm h => (hb e he m hm h).elim)
+/-- **The two needs can be merged without loss** (`+copy-lazy`, Hoon line 6295).  The sure needs meet `PairOK`.
+A block that holds an entry of each need holds one entry of each: the index keeps the last entry of the second
+need under a key, and an entry of the second need is merged once for every entry of the first need under its
+key.  The two entries at one block meet `PairOK`.  The `%lax` parts hold no pair (`laxOK`). -/
+structure MergeOK (first second : Lazy LS) : Prop where
+  pair : PairOK first.sure.ned second.sure.ned
+  laxl : laxOK first = true
+  laxr : laxOK second = true
+  once : ∀ e ∈ first.ents, ∀ m ∈ second.ents, e.o = m.o →
+    (first.ents.map (fun e => e.o)).count e.o = 1 ∧ (second.ents.map (fun e => e.o)).count e.o = 1
+  ents : ∀ e ∈ first.ents, ∀ m ∈ second.ents, e.o = m.o → PairOK e.sure.ned m.sure.ned
 
 /-- One merge of `+copy-lazy`: at the block `o`, the sure needs `l` and `r` give the need `n` and the ops `K`. -/
 structure Tri where
@@ -178,17 +173,18 @@ structure Tri where
   K : List Pole
 
 /-- The request of the first need at a merge. -/
-def Tri.oldL (v : Noun) (t : Tri) : Req := ⟨t.o, t.l, v⟩
+def Tri.oldL (v : Noun) (f : Form) (t : Tri) : Req := ⟨t.o, t.l, v, f⟩
 /-- The request of the second need. -/
-def Tri.oldR (v : Noun) (t : Tri) : Req := ⟨t.o, t.r, v⟩
+def Tri.oldR (v : Noun) (f : Form) (t : Tri) : Req := ⟨t.o, t.r, v, f⟩
 /-- The request of the merged need. -/
-def Tri.new (v : Noun) (t : Tri) : Req := ⟨t.o, ⟨t.n, HoonSet.uni t.l.lok t.r.lok⟩, v⟩
+def Tri.new (v : Noun) (f : Form) (t : Tri) : Req := ⟨t.o, ⟨t.n, HoonSet.uni t.l.lok t.r.lok⟩, v, f⟩
 
 /-- The states of the merges `T`, one after another: `+copy-need-make-ops`, then the ops in front of the
 block. -/
 inductive Mer : Gen TM → Gen TM → List Tri → Prop
   | nil (g : Gen TM) : Mer g g []
   | cons {g ga gb g' : Gen TM} {t : Tri} {T : List Tri} (pair : PairOK t.l.ned t.r.ned)
+      (laxl : laxIn false t.l.ned = true) (laxr : laxIn false t.r.ned = true)
       (need : copyNeed t.l.ned t.r.ned [] g = some ((t.n, t.K), ga)) (ops : addOps t.o t.K ga = some ((), gb))
       (rest : Mer gb g' T) : Mer g g' (t :: T)
 
@@ -196,13 +192,13 @@ theorem Mer.append {g g1 g2 : Gen TM} {T1 T2 : List Tri} (h1 : Mer g g1 T1) (h2 
     Mer g g2 (T1 ++ T2) := by
   induction h1 with
   | nil _ => exact h2
-  | cons p n o _ ih => exact Mer.cons p n o (ih h2)
+  | cons p l1 l2 n o _ ih => exact Mer.cons p l1 l2 n o (ih h2)
 
 /-- The requests `X` of a first need, `Y` of a second and `Z` of the merged one, up to order: each merge of `T`
 takes a request of each need and gives one, the other requests stay. -/
 def Split (T : List Tri) (X Y Z : List Req) : Prop :=
-  ∃ U1 U2, X.Perm (T.map (Tri.oldL (A 0)) ++ U1) ∧ Y.Perm (T.map (Tri.oldR (A 0)) ++ U2) ∧
-    Z.Perm (T.map (Tri.new (A 0)) ++ (U1 ++ U2))
+  ∃ U1 U2, X.Perm (T.map (Tri.oldL (A 0) whole) ++ U1) ∧ Y.Perm (T.map (Tri.oldR (A 0) whole) ++ U2) ∧
+    Z.Perm (T.map (Tri.new (A 0) whole) ++ (U1 ++ U2))
 
 theorem Split.nil (X Y : List Req) : Split [] X Y (X ++ Y) := ⟨X, Y, .refl _, .refl _, .refl _⟩
 
@@ -221,9 +217,16 @@ theorem Split.append {T T' : List Tri} {X Y Z X' Y' Z' : List Req} (h : Split T 
     exact ((p3.append q3).trans (perm_4 _ _ _ _)).trans (List.Perm.append_left _ (perm_4 U1 U2 V1 V2))
 
 theorem Split.cons (t : Tri) {T : List Tri} {X Y Z : List Req} (h : Split T X Y Z) :
-    Split (t :: T) (t.oldL (A 0) :: X) (t.oldR (A 0) :: Y) (t.new (A 0) :: Z) := by
+    Split (t :: T) (t.oldL (A 0) whole :: X) (t.oldR (A 0) whole :: Y) (t.new (A 0) whole :: Z) := by
   obtain ⟨U1, U2, p1, p2, p3⟩ := h
   exact ⟨U1, U2, p1.cons _, p2.cons _, p3.cons _⟩
+
+/-- A request of the first need that no merge takes. -/
+theorem Split.skip (q : Req) {T : List Tri} {X Y Z : List Req} (h : Split T X Y Z) :
+    Split T (q :: X) Y (q :: Z) := by
+  obtain ⟨U1, U2, p1, p2, p3⟩ := h
+  exact ⟨q :: U1, U2, (p1.cons q).trans List.perm_middle.symm,
+    p2, (p3.cons q).trans (List.perm_middle (l₁ := T.map (Tri.new (A 0) whole)) (l₂ := U1 ++ U2)).symm⟩
 
 /-- Requests of the second need that no merge takes. -/
 theorem Split.keep {T : List Tri} {X Y Z : List Req} (h : Split T X Y Z) (R : List Req) :
@@ -240,240 +243,126 @@ theorem Split.perm {T : List Tri} {X Y Z X' Y' Z' : List Req} (h : Split T X Y Z
   obtain ⟨U1, U2, p1, p2, p3⟩ := h
   exact ⟨U1, U2, hx.trans p1, hy.trans p2, hz.trans p3⟩
 
-theorem aboutBonds_append (v : Noun) : ∀ (a b : List (Nat × Lazy LS)),
-    aboutBonds v (a ++ b) = aboutBonds v a ++ aboutBonds v b
-  | [], _ => by simp [aboutBonds]
-  | (o, l) :: rest, b => by
-    simp only [List.cons_append, aboutBonds, aboutBonds_append v rest b, List.append_assoc]
-
-theorem aboutForks_perm (v : Noun) {f f' : List (ForkE LS)} (h : f.Perm f') :
-    (aboutForks v f).Perm (aboutForks v f') := by
-  induction h with
-  | nil => exact .refl _
-  | cons e _ ih =>
-    obtain ⟨⟨oy, y⟩, ⟨on, n⟩⟩ := e
-    simp only [aboutForks]
-    exact List.Perm.append_left _ ih
-  | swap a b l =>
-    obtain ⟨⟨oy, y⟩, ⟨on, n⟩⟩ := a
-    obtain ⟨⟨oy', y'⟩, ⟨on', n'⟩⟩ := b
-    simp only [aboutForks]
-    exact List.perm_append_comm_assoc _ _ _
-  | trans _ _ ih1 ih2 => exact ih1.trans ih2
-
-theorem aboutBonds_perm (v : Noun) {f f' : List (Nat × Lazy LS)} (h : f.Perm f') :
-    (aboutBonds v f).Perm (aboutBonds v f') := by
-  induction h with
-  | nil => exact .refl _
-  | cons e _ ih =>
-    obtain ⟨o, l⟩ := e
-    simp only [aboutBonds]
-    exact List.Perm.append_left _ ih
-  | swap a b l =>
-    obtain ⟨o, y⟩ := a
-    obtain ⟨o', y'⟩ := b
-    simp only [aboutBonds]
-    exact List.perm_append_comm_assoc _ _ _
-  | trans _ _ ih1 ih2 => exact ih1.trans ih2
-
 theorem pureC_some {α : Type} {a b : α} {g g' : Gen TM} (h : (pure a : CM TM α) g = some (b, g')) :
     a = b ∧ g = g' := by
   have h' : some (a, g) = some (b, g') := h
   simpa using h'
 
-/-- `+copy-lazy` without its short cuts for a need without forks and for a need without bonds. -/
-theorem copyLazyL_eq (o : Nat) (s1 : Sure LS) (f1 : List (ForkE LS)) (b1 : List (Nat × Lazy LS))
-    (second : Lazy LS) (g : Gen TM) :
-    copyLazyL o (mk s1 f1 b1) second g =
-      (copyNeed s1.ned second.sure.ned [] >>= fun x => addOps o x.2 >>= fun _ =>
-        (mergeForks (index (Map := TM) (fun e : ForkE LS => e.1.1) second.fork) f1 >>= fun mf =>
-          pure (mf ++ second.fork.filter fun e => !(seen (S := LS) (fun e : ForkE LS => e.1.1) f1 e.1.1))) >>=
-        fun fork =>
-        (mergeBonds (index (Map := TM) (fun e : Nat × Lazy LS => e.1) second.bond) b1 >>= fun mb =>
-          pure (mb ++ second.bond.filter fun e => !(seen (S := LS) (fun e : Nat × Lazy LS => e.1) b1 e.1))) >>=
-        fun bond => pure (mk ⟨x.1, HoonSet.uni s1.lok second.sure.lok⟩ fork bond) : CM TM (Lazy LS)) g := by
-  unfold copyLazyL
-  generalize second.fork = f2
-  generalize second.bond = b2
-  have hF : (if f2.isEmpty = true then pure f1 else if f1.isEmpty = true then pure f2 else do
-      let merged ← mergeForks (index (Map := TM) (fun e : ForkE LS => e.1.1) f2) f1
-      pure (merged ++ f2.filter fun e => !(seen (S := LS) (fun e : ForkE LS => e.1.1) f1 e.1.1)) :
-        CM TM (List (ForkE LS))) =
-      (mergeForks (index (Map := TM) (fun e : ForkE LS => e.1.1) f2) f1 >>= fun mf =>
-        pure (mf ++ f2.filter fun e => !(seen (S := LS) (fun e : ForkE LS => e.1.1) f1 e.1.1))) := by
-    funext g'
-    cases f2 with
-    | nil =>
-      have hm := mergeForks_none (index (Map := TM) (fun e : ForkE LS => e.1.1) []) f1 g'
-        (fun e _ => index_none _ _ (fun e' he' => by cases he'))
-      simp [bind, StateT.bind, pure, StateT.pure, hm]
-    | cons c f2' =>
-      cases f1 with
-      | nil =>
-        have hs : (c :: f2').filter (fun e => !(seen (S := LS) (fun e : ForkE LS => e.1.1) [] e.1.1)) = c :: f2' :=
-          List.filter_eq_self.2 (fun m _ => by rw [seen_eq]; rfl)
-        simp [bind, StateT.bind, pure, StateT.pure, mergeForks, hs]
-      | cons a f1' => simp only [List.isEmpty_cons, Bool.false_eq_true, if_false]
-  have hB : (if b2.isEmpty = true then pure b1 else if b1.isEmpty = true then pure b2 else do
-      let merged ← mergeBonds (index (Map := TM) (fun e : Nat × Lazy LS => e.1) b2) b1
-      pure (merged ++ b2.filter fun e => !(seen (S := LS) (fun e : Nat × Lazy LS => e.1) b1 e.1)) :
-        CM TM (List (Nat × Lazy LS))) =
-      (mergeBonds (index (Map := TM) (fun e : Nat × Lazy LS => e.1) b2) b1 >>= fun mb =>
-        pure (mb ++ b2.filter fun e => !(seen (S := LS) (fun e : Nat × Lazy LS => e.1) b1 e.1))) := by
-    funext g'
-    cases b2 with
-    | nil =>
-      have hm := mergeBonds_none (index (Map := TM) (fun e : Nat × Lazy LS => e.1) []) b1 g'
-        (fun e _ => index_none _ _ (fun e' he' => by cases he'))
-      simp [bind, StateT.bind, pure, StateT.pure, hm]
-    | cons c b2' =>
-      cases b1 with
-      | nil =>
-        have hs : (c :: b2').filter (fun e => !(seen (S := LS) (fun e : Nat × Lazy LS => e.1) [] e.1)) =
-            c :: b2' :=
-          List.filter_eq_self.2 (fun m _ => by rw [seen_eq]; rfl)
-        simp [bind, StateT.bind, pure, StateT.pure, mergeBonds, hs]
-      | cons a b1' => simp only [List.isEmpty_cons, Bool.false_eq_true, if_false]
-  rw [hF, hB]
+/-- The request of an entry about the noun 0, every `%lax` part whole. -/
+def entReq (e : LazyEnt LS) : Req := ⟨e.o, e.sure, A 0, whole⟩
 
-mutual
+theorem entries_entReq (l : Lazy LS) : entries (A 0) l whole = l.ents.map entReq := rfl
+
+/-- The `spin` over the entries of the first need. -/
+theorem mergeEnts_mer (idx : TM (LazyEnt LS)) : ∀ (f1 : List (LazyEnt LS)) (g g' : Gen TM) (out : List (LazyEnt LS)),
+    mergeEnts idx f1 g = some (out, g') → (∀ k m, HoonMap.get idx k = some m → m.o = k) →
+    (∀ e ∈ f1, ∀ m, HoonMap.get idx e.o = some m → PairOK e.sure.ned m.sure.ned ∧
+      laxIn false e.sure.ned = true ∧ laxIn false m.sure.ned = true) →
+    ∃ T, Mer g g' T ∧ Split T (f1.map entReq) ((f1.filterMap fun e => HoonMap.get idx e.o).map entReq)
+      (out.map entReq) ∧ out.map (fun e => e.o) = f1.map (fun e => e.o)
+  | [], g, g', out, h, _, _ => by
+    obtain ⟨rfl, rfl⟩ := pureC_some h
+    exact ⟨[], Mer.nil _, Split.nil [] [], rfl⟩
+  | e :: rest, g, g', out, h, hidx, H => by
+    unfold mergeEnts at h
+    obtain ⟨e', g1, he, h⟩ := bindC_some h
+    obtain ⟨r, g2, hr, h⟩ := bindC_some h
+    obtain ⟨rfl, rfl⟩ := pureC_some h
+    obtain ⟨TR, MR, SR, hos⟩ := mergeEnts_mer idx rest g1 g2 r hr hidx
+      (fun e he => H e (List.mem_cons_of_mem _ he))
+    unfold mergeEnt at he
+    cases hi : HoonMap.get idx e.o with
+    | none =>
+      rw [hi] at he
+      obtain ⟨rfl, rfl⟩ := pureC_some he
+      refine ⟨TR, MR, ?_, by rw [List.map_cons, List.map_cons, hos]⟩
+      rw [List.filterMap_cons_none (f := fun e : LazyEnt LS => HoonMap.get idx e.o) hi, List.map_cons, List.map_cons]
+      exact SR.skip _
+    | some m =>
+      rw [hi] at he
+      have hk : m.o = e.o := hidx _ _ hi
+      by_cases hw : e.way ≠ m.way
+      · simp only [if_pos hw] at he
+        cases he
+      · simp only [if_neg hw] at he
+        obtain ⟨⟨ned, ops⟩, ga, hcn, he⟩ := bindC_some he
+        obtain ⟨u, gb, hao, he⟩ := bindC_some he
+        have he' : (entNe (S := LS) ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map
+            (fun x => (x, gb)) = some (e', g1) := he
+        unfold entNe at he'
+        split at he'
+        · cases he'
+        · simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at he'
+          obtain ⟨rfl, rfl⟩ := he'
+          obtain ⟨hp, hl1, hl2⟩ := H e (by simp) m hi
+          refine ⟨⟨e.o, e.sure, m.sure, ned, ops⟩ :: TR, Mer.cons hp hl1 hl2 hcn hao MR, ?_,
+            by rw [List.map_cons, List.map_cons, hos]⟩
+          rw [List.filterMap_cons_some (f := fun e : LazyEnt LS => HoonMap.get idx e.o) hi]
+          have em : entReq m = Tri.oldR (A 0) whole ⟨e.o, e.sure, m.sure, ned, ops⟩ := by
+            show (⟨m.o, m.sure, A 0, whole⟩ : Req) = ⟨e.o, m.sure, A 0, whole⟩
+            rw [hk]
+          rw [List.map_cons, List.map_cons, List.map_cons, em]
+          exact SR.cons ⟨e.o, e.sure, m.sure, ned, ops⟩
+
 /-- **`+copy-lazy` is the list of its merges**: the merge of the sure needs at the block `o`, then the merges
 `T` at the blocks of the entries that both needs have. -/
-theorem copyLazyL_mer : ∀ (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out : Lazy LS),
-    copyLazyL o first second g = some (out, g') → MergeOK first second →
+theorem copyLazyL_mer (first second : Lazy LS) (o : Nat) (g g' : Gen TM) (out : Lazy LS)
+    (h : copyLazyL o first second g = some (out, g')) (M : MergeOK first second) :
     ∃ n K T, out.sure = ⟨n, HoonSet.uni first.sure.lok second.sure.lok⟩ ∧
       Mer g g' (⟨o, first.sure, second.sure, n, K⟩ :: T) ∧
-      Split T (entries (A 0) first) (entries (A 0) second) (entries (A 0) out)
-  | mk s1 f1 b1, second, o, g, g', out, h, M => by
-    rw [copyLazyL_eq] at h
-    obtain ⟨⟨n, K⟩, ga, hcn, h⟩ := bindC_some h
-    obtain ⟨u, gb, hao, h⟩ := bindC_some h
-    obtain ⟨fork, gc, hF, h⟩ := bindC_some h
-    obtain ⟨bond, gd, hB, h⟩ := bindC_some h
-    obtain ⟨mf, gc', hmf, hF2⟩ := bindC_some hF
-    obtain ⟨mb, gd', hmb, hB2⟩ := bindC_some hB
-    obtain ⟨rfl, rfl⟩ := pureC_some hF2
-    obtain ⟨rfl, rfl⟩ := pureC_some hB2
+      Split T (entries (A 0) first whole) (entries (A 0) second whole) (entries (A 0) out whole) := by
+  unfold copyLazyL at h
+  obtain ⟨⟨n, K⟩, ga, hcn, h⟩ := bindC_some h
+  obtain ⟨u, gb, hao, h⟩ := bindC_some h
+  obtain ⟨hl1, hle1⟩ := laxOK_iff.1 M.laxl
+  obtain ⟨hl2, hle2⟩ := laxOK_iff.1 M.laxr
+  have M0 : ∀ {T : List Tri}, Mer gb g' T → Mer g g' (⟨o, first.sure, second.sure, n, K⟩ :: T) := fun R =>
+    Mer.cons (t := ⟨o, first.sure, second.sure, n, K⟩) M.pair hl1 hl2 hcn hao R
+  rw [entries_entReq, entries_entReq, entries_entReq]
+  dsimp only at h
+  by_cases h2 : second.ents.isEmpty = true
+  · rw [if_pos h2] at h
     obtain ⟨rfl, rfl⟩ := pureC_some h
-    cases M with
-    | mk _ _ pair cf cb my mn mbd =>
-    obtain ⟨TF, MF, SF⟩ := mergeForks_mer (index (Map := TM) (fun e : ForkE LS => e.1.1) second.fork) f1 gb gc'
-      mf hmf (fun k m hk => (index_mem _ _ hk).2)
-      (fun e he m hm => by
-        obtain ⟨hm2, hk⟩ := index_mem _ _ hm
-        exact ⟨my e he m hm2 hk.symm, mn e he m hm2 hk.symm⟩)
-    obtain ⟨TB, MB, SB⟩ := mergeBonds_mer (index (Map := TM) (fun e : Nat × Lazy LS => e.1) second.bond) b1 gc'
-      gd' mb hmb (fun k m hk => (index_mem _ _ hk).2)
-      (fun e he m hm => by
-        obtain ⟨hm2, hk⟩ := index_mem _ _ hm
-        exact mbd e he m hm2 hk.symm)
-    refine ⟨n, K, TF ++ TB, rfl, Mer.cons pair hcn hao (MF.append MB), ?_⟩
-    have pF := aboutForks_perm (A 0) (merge_perm (fun e : ForkE LS => e.1.1) second.fork f1 cf)
-    have pB := aboutBonds_perm (A 0) (merge_perm (fun e : Nat × Lazy LS => e.1) second.bond b1 cb)
-    rw [aboutForks_append] at pF
-    rw [aboutBonds_append] at pB
-    have S := (SF.keep (aboutForks (A 0)
-        (second.fork.filter fun e => !(seen (S := LS) (fun e : ForkE LS => e.1.1) f1 e.1.1)))).append
-      (SB.keep (aboutBonds (A 0)
-        (second.bond.filter fun e => !(seen (S := LS) (fun e : Nat × Lazy LS => e.1) b1 e.1))))
-    refine S.perm (.refl _) (pF.append pB) ?_
-    show (aboutForks (A 0) (mf ++ _) ++ aboutBonds (A 0) (mb ++ _)).Perm _
-    rw [aboutForks_append, aboutBonds_append]
-
-/-- The `spin` over the forks of the first need. -/
-theorem mergeForks_mer (idx : TM (ForkE LS)) : ∀ (f1 : List (ForkE LS)) (g g' : Gen TM) (out : List (ForkE LS)),
-    mergeForks idx f1 g = some (out, g') → (∀ k m, HoonMap.get idx k = some m → m.1.1 = k) →
-    (∀ e ∈ f1, ∀ m, HoonMap.get idx e.1.1 = some m → MergeOK e.1.2 m.1.2 ∧ MergeOK e.2.2 m.2.2) →
-    ∃ T, Mer g g' T ∧ Split T (aboutForks (A 0) f1)
-      (aboutForks (A 0) (f1.filterMap fun e => HoonMap.get idx e.1.1)) (aboutForks (A 0) out)
-  | [], g, g', out, h, _, _ => by
-    obtain ⟨rfl, rfl⟩ := pureC_some h
-    exact ⟨[], Mer.nil _, Split.nil [] []⟩
-  | ((oy, y), (on, n)) :: rest, g, g', out, h, hidx, H => by
-    unfold mergeForks at h
-    obtain ⟨e, g1, he, h⟩ := bindC_some h
-    obtain ⟨r, g2, hr, h⟩ := bindC_some h
-    obtain ⟨rfl, rfl⟩ := pureC_some h
-    obtain ⟨TR, MR, SR⟩ := mergeForks_mer idx rest g1 g2 r hr hidx
-      (fun e he => H e (List.mem_cons_of_mem _ he))
-    cases hi : HoonMap.get idx oy with
-    | none =>
-      rw [hi] at he
-      obtain ⟨rfl, rfl⟩ := pureC_some he
-      refine ⟨TR, MR, ?_⟩
-      rw [List.filterMap_cons_none (f := fun e : ForkE LS => HoonMap.get idx e.1.1) hi]
-      have S := (Split.nil (about (A 0) oy y ++ about (A 0) on n) []).append SR
-      simpa [aboutForks] using S
-    | some m =>
-      obtain ⟨⟨moy, my⟩, ⟨mon, mn⟩⟩ := m
-      rw [hi] at he
-      have hk : moy = oy := hidx oy _ hi
-      subst hk
-      by_cases hon : on = mon
-      · subst hon
-        simp only [if_true] at he
-        obtain ⟨y', ga, hy, he⟩ := bindC_some he
-        obtain ⟨n', gb, hn, he⟩ := bindC_some he
-        obtain ⟨rfl, rfl⟩ := pureC_some he
-        obtain ⟨M1, M2⟩ := H ((moy, y), (on, n)) (by simp) _ hi
-        obtain ⟨ny, Ky, Ty, ey, My, Sy⟩ := copyLazyL_mer y my moy g ga y' hy M1
-        obtain ⟨nn, Kn, Tn, en, Mn, Sn⟩ := copyLazyL_mer n mn on ga gb n' hn M2
-        refine ⟨(_ :: Ty) ++ ((_ :: Tn) ++ TR), My.append (Mn.append MR), ?_⟩
-        rw [List.filterMap_cons_some (f := fun e : ForkE LS => HoonMap.get idx e.1.1) hi]
-        have S := (Sy.cons ⟨moy, y.sure, my.sure, ny, Ky⟩).append
-          ((Sn.cons ⟨on, n.sure, mn.sure, nn, Kn⟩).append SR)
-        simp only [aboutForks, about_eq, ey, en]
-        simpa [Tri.oldL, Tri.oldR, Tri.new] using S
-      · simp only [if_neg hon] at he
-        cases he
-
-/-- The `spin` over the bonds of the first need. -/
-theorem mergeBonds_mer (idx : TM (Nat × Lazy LS)) : ∀ (b1 : List (Nat × Lazy LS)) (g g' : Gen TM)
-    (out : List (Nat × Lazy LS)),
-    mergeBonds idx b1 g = some (out, g') → (∀ k m, HoonMap.get idx k = some m → m.1 = k) →
-    (∀ e ∈ b1, ∀ m, HoonMap.get idx e.1 = some m → MergeOK e.2 m.2) →
-    ∃ T, Mer g g' T ∧ Split T (aboutBonds (A 0) b1)
-      (aboutBonds (A 0) (b1.filterMap fun e => HoonMap.get idx e.1)) (aboutBonds (A 0) out)
-  | [], g, g', out, h, _, _ => by
-    obtain ⟨rfl, rfl⟩ := pureC_some h
-    exact ⟨[], Mer.nil _, Split.nil [] []⟩
-  | (ob, l) :: rest, g, g', out, h, hidx, H => by
-    unfold mergeBonds at h
-    obtain ⟨e, g1, he, h⟩ := bindC_some h
-    obtain ⟨r, g2, hr, h⟩ := bindC_some h
-    obtain ⟨rfl, rfl⟩ := pureC_some h
-    obtain ⟨TR, MR, SR⟩ := mergeBonds_mer idx rest g1 g2 r hr hidx
-      (fun e he => H e (List.mem_cons_of_mem _ he))
-    cases hi : HoonMap.get idx ob with
-    | none =>
-      rw [hi] at he
-      obtain ⟨rfl, rfl⟩ := pureC_some he
-      refine ⟨TR, MR, ?_⟩
-      rw [List.filterMap_cons_none (f := fun e : Nat × Lazy LS => HoonMap.get idx e.1) hi]
-      have S := (Split.nil (about (A 0) ob l) []).append SR
-      simpa [aboutBonds] using S
-    | some m =>
-      obtain ⟨mo, ml⟩ := m
-      rw [hi] at he
-      have hk : mo = ob := hidx ob _ hi
-      subst hk
-      obtain ⟨l', ga, hl, he⟩ := bindC_some he
-      obtain ⟨rfl, rfl⟩ := pureC_some he
-      obtain ⟨nl, Kl, Tl, el, Ml, Sl⟩ := copyLazyL_mer l ml mo g ga l' hl (H (mo, l) (by simp) _ hi)
-      refine ⟨(_ :: Tl) ++ TR, Ml.append MR, ?_⟩
-      rw [List.filterMap_cons_some (f := fun e : Nat × Lazy LS => HoonMap.get idx e.1) hi]
-      have S := (Sl.cons ⟨mo, l.sure, ml.sure, nl, Kl⟩).append SR
-      simp only [aboutBonds, about_eq, el]
-      simpa [Tri.oldL, Tri.oldR, Tri.new] using S
-end
+    refine ⟨n, K, [], rfl, M0 (Mer.nil _), ?_⟩
+    rw [List.isEmpty_iff.1 h2]
+    have := Split.nil (first.ents.map entReq) []
+    rwa [List.append_nil] at this
+  · rw [if_neg h2] at h
+    by_cases h1 : first.ents.isEmpty = true
+    · rw [if_pos h1] at h
+      obtain ⟨rfl, rfl⟩ := pureC_some h
+      refine ⟨n, K, [], rfl, M0 (Mer.nil _), ?_⟩
+      rw [List.isEmpty_iff.1 h1]
+      exact Split.nil [] (second.ents.map entReq)
+    · rw [if_neg h1] at h
+      by_cases ht : (!(tagsOnce (second.ents.map fun e => e.o))) = true
+      · rw [if_pos ht] at h
+        cases h
+      · rw [if_neg ht] at h
+        obtain ⟨merged, gc, hm, h⟩ := bindC_some h
+        obtain ⟨rfl, rfl⟩ := pureC_some h
+        obtain ⟨T, MT, ST, _⟩ := mergeEnts_mer _ first.ents gb gc merged hm (fun k m hk => (index_mem _ _ hk).2)
+          (fun e he m hm => by
+            obtain ⟨hm2, hk⟩ := index_mem _ _ hm
+            exact ⟨M.ents e he m hm2 hk.symm, hle1 e he, hle2 m hm2⟩)
+        refine ⟨n, K, T, rfl, M0 MT, ?_⟩
+        have pE := (merge_perm (fun e : LazyEnt LS => e.o) second.ents first.ents M.once).map entReq
+        rw [List.map_append] at pE
+        have S := ST.keep ((second.ents.filter fun e =>
+          !(seen (S := LS) (fun e : LazyEnt LS => e.o) first.ents e.o)).map entReq)
+        refine S.perm (.refl _) pE ?_
+        show ((merged ++ _).map entReq).Perm _
+        rw [List.map_append]
 
 /-! ## 3. The law of a list of merges -/
 
 /-- The registers of the two needs of a merge. -/
 def Tri.regs (t : Tri) : List Nat := flattenNeed t.l.ned ++ flattenNeed t.r.ned
 
-/-- The requests of the two needs at the merges. -/
-def triOld (v : Noun) (T : List Tri) : List Req := T.flatMap fun t => [t.oldL v, t.oldR v]
+/-- The requests of the two needs at the merges, each merge in the form that its ops leave (`copyForm`) when the
+merged need is met in the form `f`. -/
+def triOld (v : Noun) (f : Form) (T : List Tri) : List Req :=
+  T.flatMap fun t => [t.oldL v (copyForm f t.n t.K v), t.oldR v (copyForm f t.n t.K v)]
 
 /-- The ops that the merges `T` put in front of the block `x`: a later merge puts its ops in front. -/
 def triK : List Tri → Nat → List Pole
@@ -494,23 +383,24 @@ set_option maxHeartbeats 800000 in
 state after, with the request of the merged need, is the run of the state before with the requests of the two
 needs; the other requests (`A`, `C` and those of the other frames) name other registers. -/
 theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
-    (pair : PairOK t.l.ned t.r.ned)
+    (pair : PairOK t.l.ned t.r.ned) (laxl : laxIn false t.l.ned = true) (laxr : laxIn false t.r.ned = true)
     (need : copyNeed t.l.ned t.r.ned [] s.g = some ((t.n, t.K), ga)) (ops : addOps t.o t.K ga = some ((), gb))
     (hnd : t.regs.Nodup) (hlt : ∀ x ∈ t.regs, x < s.g.re)
     (hnc : ∀ x ∈ t.regs, HoonMap.get s.g.cond x = none) :
     CopyOut s.g ga t.l.ned t.r.ned t.n t.K ∧ ga.re ≤ gb.re ∧ Prep (at1 t.o t.K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (∀ x, HoonMap.get (unpM gb) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, at1 t.o t.K x ++ b.body, b.fin⟩) ∧
-    ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (L1 L2 : List Req), softFree s = true →
+    ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (f : Form) (L1 L2 : List Req), softFree s = true →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ t.regs) →
-      Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (L1 ++ t.new v :: L2) = Run w s (jmp0 o) (L1 ++ t.oldL v :: t.oldR v :: L2) := by
+      Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (L1 ++ t.new v f :: L2) =
+        Run w s (jmp0 o) (L1 ++ t.oldL v (copyForm f t.n t.K v) :: t.oldR v (copyForm f t.n t.K v) :: L2) := by
   obtain ⟨o, l, r, n, K0⟩ := t
   have hnd' : (flattenNeed l.ned ++ flattenNeed r.ned).Nodup := hnd
   have hlt' : ∀ x ∈ flattenNeed l.ned ++ flattenNeed r.ned, x < s.g.re := hlt
   have need' : copyNeed l.ned r.ned [] s.g = some ((n, K0), ga) := need
   have ops' : addOps o K0 ga = some ((), gb) := ops
-  obtain ⟨K, hK, CO⟩ := copyNeed_sem _ _ [] _ ga n K0 need' pair hnd' hlt'
+  obtain ⟨K, hK, CO⟩ := copyNeed_sem _ _ [] _ ga n K0 need' pair laxl laxr hnd' hlt'
   rw [List.append_nil] at hK
   subst hK
   have hdg : ga.drop = false := by rw [CO.rest]; exact hok.nodrop
@@ -536,14 +426,18 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     · have := hlt' y (List.mem_append_right _ h); omega
     · omega)
   refine ⟨CO, hre2, P, hok', hunp, ?_⟩
-  intro σ w o0 v L1 L2 hsf hb hctx
+  intro σ w o0 v f L1 L2 hsf hb hctx
+  have hl := hok.noLabel hsf
+  show Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
+    Run w s (jmp0 o0) (L1 ++ (⟨o, l, v, copyForm f n K0 v⟩ : Req) :: ⟨o, r, v, copyForm f n K0 v⟩ :: L2)
+  generalize hF : copyForm f n K0 v = F
   have hA : ∀ q ∈ L1, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ flattenNeed l.ned ∧
       x ∉ flattenNeed r.ned := fun q hq x hx => by
     obtain ⟨h1, h2⟩ := hctx q (by simp [hq]) x hx
     exact ⟨h1, fun h => h2 (List.mem_append_left _ h), fun h => h2 (List.mem_append_right _ h)⟩
-  have e1 : ReqEq (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: L2)
-      ((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: (L1 ++ L2)) :=
-    ReqEq.swap3 (A := L1) (B := [⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩]) L2 (fun q hq e he x hx hx' => by
+  have e1 : ReqEq (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2)
+      ((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: (L1 ++ L2)) :=
+    ReqEq.swap3 (A := L1) (B := [⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩]) L2 (fun q hq e he x hx hx' => by
       simp only [List.mem_singleton] at he
       subst he
       obtain ⟨h1, h2, h3⟩ := hA q hq x hx
@@ -551,46 +445,47 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       · exact h2 h
       · exact h3 h
       · omega)
-  have e2 : ReqEq (L1 ++ (⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: L2) ((⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: (L1 ++ L2)) :=
-    ReqEq.swap3 (A := L1) (B := [⟨o, l, v⟩, ⟨o, r, v⟩]) L2 (fun q hq e he x hx hx' => by
+  have e2 : ReqEq (L1 ++ (⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: L2) ((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) :=
+    ReqEq.swap3 (A := L1) (B := [⟨o, l, v, F⟩, ⟨o, r, v, F⟩]) L2 (fun q hq e he x hx hx' => by
       obtain ⟨h1, h2, h3⟩ := hA q hq x hx
       simp only [List.mem_cons, List.mem_nil_iff, or_false] at he
       rcases he with rfl | rfl
       · exact h2 hx'
       · exact h3 hx')
-  show Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: L2) =
-    Run w s (jmp0 o0) (L1 ++ (⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: L2)
-  rw [Run_reqEq (s := ⟨gb, s.soft, s.sofp⟩) hsf w _ e1, Run_reqEq hsf w _ e2]
+  show Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
+    Run w s (jmp0 o0) (L1 ++ (⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: L2)
+  rw [Run_reqEq (s := ⟨gb, s.soft, s.sofp⟩) hsf hl w _ e1, Run_reqEq hsf hl w _ e2]
   have claim : ∀ x (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
       EntryRel w.O (A 0) s.g.re (fun _ => True) (at1 o K0 x) st tr
-        (fills a ((((⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x))) a'
-        ((((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x)) := by
+        (fills a ((((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x))) a'
+        ((((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x)) := by
     intro x st tr a a' hAg
     by_cases hx : x = o
     · subst hx
       rw [show at1 x K0 x = K0 from if_pos rfl]
-      have f1 : (((⟨x, l, v⟩ : Req) :: ⟨x, r, v⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
-          ⟨x, l, v⟩ :: ⟨x, r, v⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
-        (filter_cons_eq (⟨x, l, v⟩ : Req) _).trans (congrArg _ (filter_cons_eq (⟨x, r, v⟩ : Req) _))
-      have f2 : (((⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
-          ⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
-        filter_cons_eq (⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) _
+      have f1 : (((⟨x, l, v, F⟩ : Req) :: ⟨x, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
+          ⟨x, l, v, F⟩ :: ⟨x, r, v, F⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
+        (filter_cons_eq (⟨x, l, v, F⟩ : Req) _).trans (congrArg _ (filter_cons_eq (⟨x, r, v, F⟩ : Req) _))
+      have f2 : (((⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
+          ⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
+        filter_cons_eq (⟨x, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) _
       rw [f1, f2]
-      exact copy_entry CO hnd' hlt' l.lok r.lok v x _ (fun q hq y hy => by
+      subst hF
+      exact copy_entry CO hnd' hlt' l.lok r.lok v x f _ (fun q hq y hy => by
         obtain ⟨h1, h2⟩ := hctx q (List.mem_filter.1 hq).1 y hy
         exact ⟨h1, fun h => h2 (List.mem_append_left _ h), fun h => h2 (List.mem_append_right _ h)⟩)
         w.O (A 0) st tr a a' hAg
     · rw [show at1 o K0 x = [] from if_neg hx]
-      have f1 : (((⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
+      have f1 : (((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
-        (filter_cons_ne (q := (⟨o, l, v⟩ : Req)) (Ne.symm hx)).trans
-          (filter_cons_ne (q := (⟨o, r, v⟩ : Req)) (Ne.symm hx))
-      have f2 : (((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
+        (filter_cons_ne (q := (⟨o, l, v, F⟩ : Req)) (Ne.symm hx)).trans
+          (filter_cons_ne (q := (⟨o, r, v, F⟩ : Req)) (Ne.symm hx))
+      have f2 : (((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
-        filter_cons_ne (q := (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req)) (Ne.symm hx)
+        filter_cons_ne (q := (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req)) (Ne.symm hx)
       rw [f1, f2]
       exact entryRel_same w.O (A 0) st tr rfl hAg
-  exact Run_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hsf hsf hok (Stable.true _) (at1 o K0) hunp o0 hb w _ _
+  exact Run_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hsf hsf hl hok (Stable.true _) (at1 o K0) hunp o0 hb w _ _
     (fun x _ st tr a a' hAg _ => claim x st tr a a' hAg)
     (claim o0 w.st w.trace w.store w.store (Agree.refl _ _))
 
@@ -609,25 +504,25 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
     (∀ t ∈ T, ∀ x ∈ flattenNeed t.n, x < g'.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
     (∀ t ∈ T, ∀ p ∈ t.K, ∀ x ∈ Opt.poleRegs p, x < g'.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
     (∀ t ∈ T, ∀ x ∈ t.regs, x ∈ flattenNeed t.n ∨ x ∈ t.K.filterMap Opt.aliasDst) ∧
-    ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (L1 L2 : List Req), softFree s = true →
+    ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (f : Form) (L1 L2 : List Req), softFree s = true →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ T.flatMap Tri.regs) →
-      Run w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v) ++ L2)) =
-        Run w s (jmp0 o) (L1 ++ (triOld v T ++ L2))
+      Run w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v f) ++ L2)) =
+        Run w s (jmp0 o) (L1 ++ (triOld v f T ++ L2))
   | [], s, g', M, hok, _, _, _ => by
     cases M
     refine ⟨hok, (Prep.refl s.g).of_eq (fun _ => rfl), fun x => ?_, List.nodup_nil, (fun t ht => by cases ht),
-      (fun t ht => by cases ht), (fun t ht => by cases ht), fun w o v L1 L2 _ _ _ => rfl⟩
+      (fun t ht => by cases ht), (fun t ht => by cases ht), fun w o v f L1 L2 _ _ _ => rfl⟩
     cases HoonMap.get (unpM s.g) x <;> rfl
   | t :: T, s, g', M, hok, hnd, hlt, hnc => by
     cases M with
-    | @cons _ ga gb _ _ _ pair need ops rest =>
+    | @cons _ ga gb _ _ _ pair laxl laxr need ops rest =>
     have hnd' : (t.regs ++ T.flatMap Tri.regs).Nodup := hnd
     obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
     have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx => hlt x (by simp [hx])
     have hlt2 : ∀ x ∈ T.flatMap Tri.regs, x < s.g.re := fun x hx =>
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
-    obtain ⟨CO, hre2, P, hok1, hunp1, hrun1⟩ := tri_step hok pair need ops nd1 hlt1
+    obtain ⟨CO, hre2, P, hok1, hunp1, hrun1⟩ := tri_step hok pair laxl laxr need ops nd1 hlt1
       (fun x hx => hnc x (by simp [hx]))
     have hre1 := CO.re_le
     have hcd : gb.cond = s.g.cond := by
@@ -694,14 +589,14 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
       rcases List.mem_cons.1 ht' with rfl | ht'
       · exact CO.cov x (List.mem_append.1 hx)
       · exact cov t' ht' x hx
-    · intro σ w o v L1 L2 hsf hb hctx
+    · intro σ w o v f L1 L2 hsf hb hctx
       obtain ⟨b, hb1, hb2⟩ := hb
       have hctx1 : ∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ t.regs ∧
           x ∉ T.flatMap Tri.regs := fun q hq x hx => by
         obtain ⟨h1, h2⟩ := hctx q hq x hx
         rw [List.flatMap_cons] at h2
         exact ⟨h1, fun h => h2 (List.mem_append_left _ h), fun h => h2 (List.mem_append_right _ h)⟩
-      have r2 := hrun w o v (L1 ++ [t.new v]) L2 hsf
+      have r2 := hrun w o v f (L1 ++ [t.new v f]) L2 hsf
         ⟨⟨b.par, at1 t.o t.K o ++ b.body, b.fin⟩, by rw [hunp1 o, hb1]; rfl, hb2⟩
         (fun q hq x hx => by
           show x < gb.re ∧ _
@@ -717,7 +612,7 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
             exact ⟨by omega, h3⟩
           · obtain ⟨h1, _, h3⟩ := hctx1 q (by simp [hq]) x hx
             exact ⟨by omega, h3⟩)
-      have r1 := hrun1 w o v L1 (triOld v T ++ L2) hsf ⟨b, hb1, hb2⟩
+      have r1 := hrun1 w o v f L1 (triOld v f T ++ L2) hsf ⟨b, hb1, hb2⟩
         (fun q hq x hx => by
           simp only [List.mem_append] at hq
           rcases hq with (hq | hq | hq) | hq
@@ -735,10 +630,12 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
             exact ⟨h1, h2⟩
           · obtain ⟨h1, h2, _⟩ := hctx1 q (by simp [hq]) x hx
             exact ⟨h1, h2⟩)
-      have e1 : L1 ++ (List.map (Tri.new v) (t :: T) ++ L2) = (L1 ++ [t.new v]) ++ (T.map (Tri.new v) ++ L2) := by
+      have e1 : L1 ++ (List.map (Tri.new v f) (t :: T) ++ L2) =
+          (L1 ++ [t.new v f]) ++ (T.map (Tri.new v f) ++ L2) := by
         simp
-      have e2 : (L1 ++ [t.new v]) ++ (triOld v T ++ L2) = L1 ++ t.new v :: (triOld v T ++ L2) := by simp
-      have e3 : L1 ++ (triOld v (t :: T) ++ L2) = L1 ++ t.oldL v :: t.oldR v :: (triOld v T ++ L2) := by
+      have e2 : (L1 ++ [t.new v f]) ++ (triOld v f T ++ L2) = L1 ++ t.new v f :: (triOld v f T ++ L2) := by simp
+      have e3 : L1 ++ (triOld v f (t :: T) ++ L2) =
+          L1 ++ t.oldL v (copyForm f t.n t.K v) :: t.oldR v (copyForm f t.n t.K v) :: (triOld v f T ++ L2) := by
         simp [triOld]
       rw [e1, r2, e2, r1, e3]
 
@@ -762,56 +659,154 @@ theorem mem_triK {T : List Tri} {x : Nat} {p : Pole} : p ∈ triK T x ↔ ∃ t 
       · exact Or.inr (by unfold at1; rw [if_pos hx.symm]; exact hp)
       · exact Or.inl ⟨t', ht', hx, hp⟩
 
-theorem triOld_perm (v : Noun) : ∀ (T : List Tri), (T.map (Tri.oldL v) ++ T.map (Tri.oldR v)).Perm (triOld v T)
+/-- The requests of the two needs at the merges, all in one form. -/
+def triOldW (v : Noun) (F : Form) (T : List Tri) : List Req := T.flatMap fun t => [t.oldL v F, t.oldR v F]
+
+theorem triOldW_perm (v : Noun) (F : Form) :
+    ∀ (T : List Tri), (T.map (Tri.oldL v F) ++ T.map (Tri.oldR v F)).Perm (triOldW v F T)
   | [] => .refl _
   | t :: T => by
-    show (t.oldL v :: (T.map (Tri.oldL v) ++ t.oldR v :: T.map (Tri.oldR v))).Perm
-      (t.oldL v :: t.oldR v :: triOld v T)
-    exact (List.perm_middle.trans ((triOld_perm v T).cons _)).cons _
+    show (t.oldL v F :: (T.map (Tri.oldL v F) ++ t.oldR v F :: T.map (Tri.oldR v F))).Perm
+      (t.oldL v F :: t.oldR v F :: triOldW v F T)
+    exact (List.perm_middle.trans ((triOldW_perm v F T).cons _)).cons _
 
 /-- The requests of the two needs together, and those of the merged need: the merges and the requests `U` that
 stay. -/
 theorem Split.both {T : List Tri} {X Y Z : List Req} (h : Split T X Y Z) :
-    ∃ U, (X ++ Y).Perm (triOld (A 0) T ++ U) ∧ Z.Perm (T.map (Tri.new (A 0)) ++ U) ∧ (∀ q ∈ U, q ∈ X ∨ q ∈ Y) ∧
-      (∀ t ∈ T, t.oldL (A 0) ∈ X ∧ t.oldR (A 0) ∈ Y) := by
+    ∃ U, (X ++ Y).Perm (triOldW (A 0) whole T ++ U) ∧ Z.Perm (T.map (Tri.new (A 0) whole) ++ U) ∧
+      (∀ q ∈ U, q ∈ X ∨ q ∈ Y) ∧ (∀ t ∈ T, t.oldL (A 0) whole ∈ X ∧ t.oldR (A 0) whole ∈ Y) := by
   obtain ⟨U1, U2, p1, p2, p3⟩ := h
-  refine ⟨U1 ++ U2, ((p1.append p2).trans (perm_4 _ _ _ _)).trans ((triOld_perm (A 0) T).append_right _), p3,
+  refine ⟨U1 ++ U2, ((p1.append p2).trans (perm_4 _ _ _ _)).trans ((triOldW_perm (A 0) whole T).append_right _), p3,
     fun q hq => ?_, fun t ht => ⟨p1.mem_iff.2 (List.mem_append_left _ (List.mem_map_of_mem ht)),
       p2.mem_iff.2 (List.mem_append_left _ (List.mem_map_of_mem ht))⟩⟩
   rcases List.mem_append.1 hq with hq | hq
   · exact Or.inl (p1.mem_iff.2 (List.mem_append_right _ hq))
   · exact Or.inr (p2.mem_iff.2 (List.mem_append_right _ hq))
 
-theorem triOld_reV (v : Noun) (T : List Tri) : (triOld (A 0) T).map (reV v) = triOld v T := by
+theorem triOldW_reV (v : Noun) (F : Form) (T : List Tri) : (triOldW (A 0) whole T).map (reV v F) = triOldW v F T := by
   induction T with
   | nil => rfl
   | cons t T ih =>
-    show (t.oldL (A 0) :: t.oldR (A 0) :: triOld (A 0) T).map (reV v) = t.oldL v :: t.oldR v :: triOld v T
+    show (t.oldL (A 0) whole :: t.oldR (A 0) whole :: triOldW (A 0) whole T).map (reV v F) =
+      t.oldL v F :: t.oldR v F :: triOldW v F T
     rw [List.map_cons, List.map_cons, ih]; rfl
 
-theorem triNew_reV (v : Noun) (T : List Tri) : (T.map (Tri.new (A 0))).map (reV v) = T.map (Tri.new v) := by
+theorem triNew_reV (v : Noun) (f : Form) (T : List Tri) :
+    (T.map (Tri.new (A 0) whole)).map (reV v f) = T.map (Tri.new v f) := by
   rw [List.map_map]; rfl
 
-theorem regsOf_triOld (v : Noun) (T : List Tri) : regsOf (triOld v T) = T.flatMap Tri.regs := by
+theorem regsOf_triOldW (v : Noun) (F : Form) (T : List Tri) : regsOf (triOldW v F T) = T.flatMap Tri.regs := by
   induction T with
   | nil => rfl
   | cons t T ih =>
-    show flattenNeed t.l.ned ++ (flattenNeed t.r.ned ++ regsOf (triOld v T)) = t.regs ++ T.flatMap Tri.regs
+    show flattenNeed t.l.ned ++ (flattenNeed t.r.ned ++ regsOf (triOldW v F T)) = t.regs ++ T.flatMap Tri.regs
     rw [ih, ← List.append_assoc]; rfl
 
-theorem regsOf_triNew (v : Noun) (T : List Tri) : regsOf (T.map (Tri.new v)) = T.flatMap fun t => flattenNeed t.n := by
+theorem regsOf_triNew (v : Noun) (f : Form) (T : List Tri) :
+    regsOf (T.map (Tri.new v f)) = T.flatMap fun t => flattenNeed t.n := by
   induction T with
   | nil => rfl
   | cons t T ih =>
-    show flattenNeed t.n ++ regsOf (T.map (Tri.new v)) = flattenNeed t.n ++ T.flatMap fun t => flattenNeed t.n
+    show flattenNeed t.n ++ regsOf (T.map (Tri.new v f)) = flattenNeed t.n ++ T.flatMap fun t => flattenNeed t.n
     rw [ih]
 
-theorem regsOf_reV (v : Noun) (L : List Req) : regsOf (L.map (reV v)) = regsOf L := by
+theorem regsOf_reV (v : Noun) (f : Form) (L : List Req) : regsOf (L.map (reV v f)) = regsOf L := by
   unfold regsOf; rw [List.flatMap_map]; rfl
 
 theorem regsOf_perm {L L' : List Req} (h : L.Perm L') : (regsOf L).Perm (regsOf L') := h.flatMap_right _
 
 theorem mem_regsOf {L : List Req} {x : Nat} : x ∈ regsOf L ↔ ∃ q ∈ L, x ∈ flattenNeed q.sur.ned :=
   List.mem_flatMap
+
+/-! ### One form for the requests of the two needs -/
+
+/-- Two forms that say the same of the registers of a need fill it the same. -/
+theorem fillReq_congr (m : Regs) (o o' : Nat) (sur : Sure LS) (v : Noun) (F f : Form)
+    (h : ∀ x ∈ flattenNeed sur.ned, F.isWhole x = f.isWhole x ∧ F.rest x = f.rest x) :
+    fillReq m ⟨o, sur, v, F⟩ = fillReq m ⟨o', sur, v, f⟩ := by
+  show (if _ then fillNeed F sur.ned v m else none) = (if _ then fillNeed f sur.ned v m else none)
+  rw [fillNeed_congr F f sur.ned v m h]
+
+/-- Two requests at one block that fill every store the same, in front of lists that do the same. -/
+theorem ReqEq.cons_fill {q q' : Req} {L L' : List Req} (ho : q.o = q'.o) (hf : ∀ m, fillReq m q = fillReq m q')
+    (h : ReqEq L L') : ReqEq (q :: L) (q' :: L') := by
+  intro x m
+  simp only [List.filter_cons, ho]
+  by_cases hx : (q'.o == x) = true
+  · rw [if_pos hx, if_pos hx, fills_cons, fills_cons, hf]
+    cases fillReq m q' with
+    | none => rfl
+    | some m1 => exact h x m1
+  · rw [if_neg hx, if_neg hx]
+    exact h x m
+
+/-- The same requests in two forms that say the same of their registers. -/
+theorem reqEq_reform (v : Noun) (F f : Form) : ∀ (U : List Req),
+    (∀ q ∈ U, ∀ x ∈ flattenNeed q.sur.ned, F.isWhole x = f.isWhole x ∧ F.rest x = f.rest x) →
+    ReqEq (U.map (reV v F)) (U.map (reV v f))
+  | [], _ => ReqEq.refl _
+  | q :: U, h => by
+    rw [List.map_cons, List.map_cons]
+    exact ReqEq.cons_fill rfl (fun m => fillReq_congr m q.o q.o q.sur v F f (h q (by simp)))
+      (reqEq_reform v F f U (fun q' hq' => h q' (List.mem_cons_of_mem _ hq')))
+
+/-- The form of the merge that names the register `x`, or `f` where no merge does. -/
+def pickForm (f : Form) (v : Noun) : List Tri → Nat → Form
+  | [], _ => f
+  | t :: T, x => if x ∈ t.regs then copyForm f t.n t.K v else pickForm f v T x
+
+/-- **One form for the requests of the two needs**, when the merged needs are met in the form `f`: on the
+registers of a merge the form that its ops leave (`copyForm`), elsewhere `f`. -/
+def mergeForm (f : Form) (v : Noun) (T : List Tri) : Form :=
+  ⟨fun x => (pickForm f v T x).isWhole x, fun x => (pickForm f v T x).rest x⟩
+
+theorem pickForm_out (f : Form) (v : Noun) : ∀ (T : List Tri) (x : Nat), x ∉ T.flatMap Tri.regs →
+    pickForm f v T x = f
+  | [], _, _ => rfl
+  | t :: T, x, h => by
+    rw [List.flatMap_cons, List.mem_append, not_or] at h
+    show (if x ∈ t.regs then _ else pickForm f v T x) = f
+    rw [if_neg h.1]
+    exact pickForm_out f v T x h.2
+
+theorem pickForm_in (f : Form) (v : Noun) : ∀ (T : List Tri), (T.flatMap Tri.regs).Nodup → ∀ t ∈ T, ∀ x ∈ t.regs,
+    pickForm f v T x = copyForm f t.n t.K v
+  | [], _, t, ht, _, _ => by cases ht
+  | t0 :: T, hnd, t, ht, x, hx => by
+    rw [List.flatMap_cons, List.nodup_append] at hnd
+    show (if x ∈ t0.regs then _ else pickForm f v T x) = _
+    rcases List.mem_cons.1 ht with rfl | ht'
+    · rw [if_pos hx]
+    · rw [if_neg (fun h0 => hnd.2.2 x h0 x (List.mem_flatMap.2 ⟨t, ht', hx⟩) rfl)]
+      exact pickForm_in f v T hnd.2.1 t ht' x hx
+
+theorem mergeForm_out (f : Form) (v : Noun) (T : List Tri) (x : Nat) (h : x ∉ T.flatMap Tri.regs) :
+    (mergeForm f v T).isWhole x = f.isWhole x ∧ (mergeForm f v T).rest x = f.rest x := by
+  show (pickForm f v T x).isWhole x = _ ∧ (pickForm f v T x).rest x = _
+  rw [pickForm_out f v T x h]
+  exact ⟨rfl, rfl⟩
+
+theorem mergeForm_in (f : Form) (v : Noun) (T : List Tri) (hnd : (T.flatMap Tri.regs).Nodup) {t : Tri}
+    (ht : t ∈ T) {x : Nat} (hx : x ∈ t.regs) :
+    (mergeForm f v T).isWhole x = (copyForm f t.n t.K v).isWhole x ∧
+      (mergeForm f v T).rest x = (copyForm f t.n t.K v).rest x := by
+  show (pickForm f v T x).isWhole x = _ ∧ (pickForm f v T x).rest x = _
+  rw [pickForm_in f v T hnd t ht x hx]
+  exact ⟨rfl, rfl⟩
+
+/-- **The requests of the two needs at the merges, in a form that is `copyForm` on the registers of each
+merge**: they do what the requests of `mer_law` do. -/
+theorem triOld_glue (v : Noun) (f F : Form) : ∀ (T : List Tri),
+    (∀ t ∈ T, ∀ x ∈ t.regs, F.isWhole x = (copyForm f t.n t.K v).isWhole x ∧ F.rest x = (copyForm f t.n t.K v).rest x) →
+    ReqEq (triOldW v F T) (triOld v f T)
+  | [], _ => ReqEq.refl _
+  | t :: T, h => by
+    show ReqEq (t.oldL v F :: t.oldR v F :: triOldW v F T)
+      (t.oldL v (copyForm f t.n t.K v) :: t.oldR v (copyForm f t.n t.K v) :: triOld v f T)
+    exact ReqEq.cons_fill rfl (fun m => fillReq_congr m t.o t.o t.l v _ _ (fun x hx =>
+        h t (by simp) x (List.mem_append_left _ hx)))
+      (ReqEq.cons_fill rfl (fun m => fillReq_congr m t.o t.o t.r v _ _ (fun x hx =>
+        h t (by simp) x (List.mem_append_right _ hx)))
+        (triOld_glue v f F T (fun t' ht' => h t' (List.mem_cons_of_mem _ ht'))))
 
 end Formalization.SkaModel.RunSpec

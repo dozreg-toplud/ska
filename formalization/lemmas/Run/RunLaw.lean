@@ -18,11 +18,9 @@ equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
   line 5124, takes the tag of a lazy block, and every lazy block that a call makes is in its region).
 * `RunEq`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
   (`RidersApart` of `RunReq.lean`) and, under `%done`, riders whose nouns have their parts (`DoneRiders`).
-* `Prox`, `StatOK`, `Undef`, `StatPre`: the static part of a well formed state.  No register that a block
-  defines or passes is a proxy and no `def` of a proxy is a proxy; every id in a tag is below `id-gen` and every
-  tagged label below `bo-gen`; the ids of the region of the call are below `id-gen`; no block defines a register
-  of the goal's need.  Executed on the corpus at every call of `$` (report, section 4.15).  The path of `+fork` of
-  `[%6 p q r]` needs them (`RunSixFork.lean`), so the law assumes them at every call.
+* `NoPNN`, `NormA`, `KeysOK`, `StatPre`: what a call assumes of the goal's need: no pair of two `%none`s, (TAG),
+  and `laxOK`.  (Until 2026-12-15 `StatPre` held the static part of the state too, which only the path of `+fork`
+  read.)
 * `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
   `mono` `|` (`runLCS2`).  `RunLawH`: at `mono` `&` (`runLCHR`).
 * `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
@@ -115,31 +113,11 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUN w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
-/-! ## The static part of a well formed state
+/-! ## What a call assumes of the needs of its goal
 
-(RUN) on the path of `+fork` of `[%6 p q r]` reads the shape of the code that the calls of `q` and `r` leave
-(`Struct` of `RunStruct.lean`), so the law of `$` assumes the static clauses too: `StatPre`. -/
-
-/-- No parameter, no destination of an op and no argument of a jump of a block is a key of `cond`. -/
-def Prox (g : Gen TM) : Prop :=
-  ∀ x b, HoonMap.get g.blocks x = some b →
-    ∀ r ∈ Opt.blockDefs b ++ (Opt.getJmps b.fin).flatMap Opt.jmpRegs, HoonMap.get g.cond r = none
-
-/-- **What the static clauses assume of a state and keep.**  `Prox`; no `def` of a proxy is a proxy (a read
-through the proxies is one step); every label with a tag is below `bo-gen`; every id in the tag of a block or of
-a proxy is below `id-gen`. -/
-structure StatOK (g : Gen TM) : Prop where
-  prox : Prox g
-  prox2 : ∀ k e, HoonMap.get g.cond k = some e → HoonMap.get g.cond e.1 = none
-  taglab : ∀ o t, HoonMap.get g.tags o = some t → o < g.bo
-  tagb : ∀ o t, HoonMap.get g.tags o = some t → ∀ i ∈ t, i < g.id
-  tagc : ∀ k e, HoonMap.get g.cond k = some e → ∀ i ∈ e.2, i < g.id
-
-/-- No block defines the register `d`. -/
-def Undef (g : Gen TM) (d : Nat) : Prop := ∀ x b, HoonMap.get g.blocks x = some b → d ∉ Opt.blockDefs b
-
-/-- A register of a need of `ls`. -/
-def RegOf (ls : List (Lazy LS)) (r : Nat) : Prop := ∃ l ∈ ls, r ∈ lazyRegs l
+The flat lazy need left the path of `+fork` of `[%6 p q r]` without a subject, and with it the static part of a
+well formed state that only that path read (`StatOK`, `Struct`, the static law of a run).  What stays is about
+the needs of the goal alone: `StatPre`. -/
 
 /-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
 def NoPNN : Need → Prop
@@ -156,36 +134,28 @@ def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
 /-- (TAG): no two entries of the need are at the same block. -/
 def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
 
-/-- What a call of `$` in the region `region` may assume of the static part of the state and of the goal's need:
-`StatOK`, the ids of the region are below `id-gen`, and no block defines a register of the goal's need; no request
-of the need holds a `%pair` of two `%none`s, no two entries of the need are at one block ((TAG) of design Q), the
-block of every entry has a tag, and no `%lax` part of the need holds a pair (`laxOK` of `Run.lean`). -/
+/-- What a call of `$` may assume of the goal's need: no request of the need holds a `%pair` of two `%none`s, no
+two entries of the need are at one block ((TAG) of design Q), and no `%lax` part of the need holds a pair
+(`laxOK` of `Run.lean`). -/
 structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
-  st : StatOK s.g
-  rid : ∀ i ∈ region, i < s.g.id
-  undef : ∀ d, RegOf (goalNeeds goal) d → Undef s.g d
   norm : ∀ l ∈ goalNeeds goal, NormA l
   keys : ∀ l ∈ goalNeeds goal, KeysOK l
-  etag : ∀ l ∈ goalNeeds goal, ∀ q ∈ entries (A 0) l whole, (HoonMap.get s.g.tags q.o).isSome = true
   lax : ∀ l ∈ goalNeeds goal, laxOK l = true
 
 theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) := List.nodup_nil
 
 /-- `StatPre` toward a goal without a need. -/
-theorem StatPre.of_flat {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (hN : goalNeeds goal = [])
-    (st : StatOK s.g) (rid : ∀ i ∈ region, i < s.g.id) : StatPre s goal region :=
-  ⟨st, rid, fun d ⟨l, hl, _⟩ => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
-    fun l hl => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
+theorem StatPre.of_flat {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (hN : goalNeeds goal = []) :
+    StatPre s goal region :=
+  ⟨fun l hl => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
     fun l hl => (by rw [hN] at hl; cases hl)⟩
 
 /-- `StatPre` toward a goal whose need has a sure part only. -/
-theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} (st : StatOK s.g)
-    (rid : ∀ i ∈ region, i < s.g.id) (undef : ∀ d, RegOf [ofSure sur] d → Undef s.g d) (hn : NoPNN sur.ned)
+theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} (hn : NoPNN sur.ned)
     (hx : laxIn false sur.ned = true) :
     StatPre s (CGoalL.next (ofSure sur) th) region :=
-  ⟨st, rid, undef, fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨hn, fun q hq => by cases hq⟩),
+  ⟨fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨hn, fun q hq => by cases hq⟩),
     fun l hl => (by rw [List.mem_singleton.1 hl]; exact keysOK_ofSure _),
-    fun l hl q hq => (by rw [List.mem_singleton.1 hl] at hq; cases hq),
     fun l hl => (by rw [List.mem_singleton.1 hl]; simpa [laxOK, ofSure] using hx)⟩
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need.  A call closes no soft call.
