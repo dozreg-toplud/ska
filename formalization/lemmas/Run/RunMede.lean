@@ -975,7 +975,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
     refine ⟨?ok, ?bo, hre, ?frame, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent, ?regs, ?nodup,
-      ?ncond, ?cond, ?tags, ?enttag, rfl⟩
+      ?ncond, ?cond, ?tags, ?enttag, rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩
     case tags =>
       intro o t _ h
       show HoonMap.get gb.tags o = some t

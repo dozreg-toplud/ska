@@ -138,7 +138,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       rw [get_unpM_emitS]; exact if_pos rfl
     refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
         (by simp [Opt.poleRegs, Opt.finRegs, reS]),
-      Nat.le_succ _, Nat.le_succ _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
+      Nat.le_succ _, Nat.le_succ _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩, ?_⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
@@ -187,7 +187,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       obtain ⟨rfl, rfl⟩ := h
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
       refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
-        ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
+        ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩, ?_⟩
       · intro q hq; cases hq
       · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
       · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -208,7 +208,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         obtain ⟨rfl, rfl⟩ := h
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
         refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hoa, Or.inr (Or.inr rfl),
-          ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
+          ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩, ?_⟩
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
         · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -235,7 +235,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             some ⟨[], [], Termin.bom Option.none⟩ := by
           rw [get_unpM_emitS]; exact if_pos rfl
         refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
-          Nat.le_succ _, Nat.le_refl _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
+          Nat.le_succ _, Nat.le_refl _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩, ?_⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq

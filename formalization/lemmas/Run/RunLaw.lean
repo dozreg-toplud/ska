@@ -65,6 +65,22 @@ def PickT : CGoalL LS → Nat → Prop
   | CGoalL.pick z o, t => t = z.there ∨ t = o.there
   | _, _ => False
 
+/-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
+def NoPNN : Need → Prop
+  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NoPNN p ∧ NoPNN q
+  | Need.both _ h t => NoPNN h ∧ NoPNN t
+  | Need.lax _ _ h t => NoPNN h ∧ NoPNN t
+  | _ => True
+
+/-- No entry of the need holds a `%pair` of two `%none`s. -/
+def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.ned
+
+/-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
+def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
+
+/-- (TAG): no two entries of the need are at the same block. -/
+def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
+
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
@@ -95,6 +111,9 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧ region <:+ t
   /-- the `%lax` parts of the need handed back hold no pair -/
   lax : laxOK nex.laz = true
+  /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
+  norm : NormA nex.laz
+  keys : KeysOK nex.laz
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
@@ -118,21 +137,6 @@ def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoa
 The flat lazy need left the path of `+fork` of `[%6 p q r]` without a subject, and with it the static part of a
 well formed state that only that path read (`StatOK`, `Struct`, the static law of a run).  What stays is about
 the needs of the goal alone: `StatPre`. -/
-
-/-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
-def NoPNN : Need → Prop
-  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NoPNN p ∧ NoPNN q
-  | Need.both _ h t => NoPNN h ∧ NoPNN t
-  | _ => True
-
-/-- No entry of the need holds a `%pair` of two `%none`s. -/
-def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.ned
-
-/-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
-def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
-
-/-- (TAG): no two entries of the need are at the same block. -/
-def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
 
 /-- What a call of `$` may assume of the goal's need: no request of the need holds a `%pair` of two `%none`s, no
 two entries of the need are at one block ((TAG) of design Q), and no `%lax` part of the need holds a pair

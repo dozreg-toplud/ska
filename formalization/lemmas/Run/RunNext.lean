@@ -84,6 +84,9 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
     (region <:+ t ∨ ∃ q' ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q'.o = some t)
   /-- the `%lax` parts of the need handed back hold no pair -/
   lax : laxOK nex.laz = true
+  /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
+  norm : NormA nex.laz
+  keys : KeysOK nex.laz
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in
