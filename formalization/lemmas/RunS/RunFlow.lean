@@ -474,4 +474,34 @@ theorem lead_same {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hook 
       rw [e1, e2] at h
       exact Or.inr ⟨x, b', y, y, rfl, hb', e2, Flow.done _, h⟩
 
+/-- **The premise of `runSoft_lead` at a block that both codes hold with the same content and no op in front**,
+where the two hooks do nothing or respect the stores (`HookOK`): the block of a bond among them. -/
+theorem lead_hook {N : Nat} {P : Regs → Prop} (hP : Stable N P) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
+    {X X' : Hook σ} {rq rq' : List Req} (Cn : Nat → Prop) (C : Jmp → Prop) (j : Jmp) (b : Blob)
+    (hb : HoonMap.get bl j.there = some b) (hb' : HoonMap.get bl' j.there = some b) (hreg : RegsBelow N b)
+    (hj : ∀ r ∈ j.args.filterMap id, r < N) (hcl : ∀ j' ∈ Opt.getJmps b.fin, C j')
+    (hcl2 : ∀ j' : Jmp, Cn j'.there → j'.args = [] → C j')
+    (hX : HookOK N P Cn (fun _ => []) X X' j.there)
+    (st : σ) (m m' : Regs) (tr : Trace) (hA : Agree N m m') (hPm : P m')
+    (hE : ∀ a a', Agree N a a' → P a' →
+      EntryRel O scry N P [] st tr (fills a (rq.filter (·.o == j.there))) a' (rq'.filter (·.o == j.there))) :
+    (((HoonMap.get bl j.there).bind fun b => stepX O scry X b (rq.filter (·.o == j.there)) st m tr j) = none ∧
+      runSoft O bl' X' rq' scry st m' tr j = none) ∨
+    ∃ x b' x1 y,
+      ((HoonMap.get bl j.there).bind fun b => stepX O scry X b (rq.filter (·.o == j.there)) st m tr j) = some x ∧
+      HoonMap.get bl' j.there = some b' ∧
+      stepX O scry X' b' (rq'.filter (·.o == j.there)) st m' tr j = some x1 ∧
+      Flow O scry bl' X' rq' x1 y ∧ BRel (fun a a' => Agree N a a' ∧ P a') C x y := by
+  refine lead_same C j b b hb hb' st m m' tr ?_
+  rw [stepX_rest, stepX_rest]
+  rcases (evalPass_agree j.args b.par m m' hA hj hreg.par).cases with ⟨e1, e2⟩ | ⟨a, a', e1, e2, hA', hV, hV'⟩
+  · rw [e1, e2]; trivial
+  · rw [e1, e2]
+    have h := blockRestX_pre hP Cn O scry (fun _ => []) j.there hX b hreg.body hreg.fin _ _ st tr a a'
+      (hE a a' hA' (hP _ _ hPm hV'))
+    refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_) h
+    rcases hj' with hj' | ⟨hj', ha⟩
+    · exact hcl j' hj'
+    · exact hcl2 j' hj' ha
+
 end Formalization.SkaModel.RunSpec
