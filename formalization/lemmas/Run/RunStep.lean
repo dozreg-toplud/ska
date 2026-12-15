@@ -1,0 +1,345 @@
+import lemmas.Run.RunFlow
+import lemmas.Run.RunCopyNeed
+
+/-! # Steps of the state at one lazy block, and what they mean (track RN1, 2026-12-15)
+
+`+meet` works at one lazy block `o`: it makes registers and proxies, puts ops in front of `o`, and for a `%lax`
+need puts blocks in front of it (`+meet-lax`).  This file has the two notions that its law is built of, and how
+they compose.
+
+* `Step g g' T Tg`: from the state `g` to `g'` only the blocks of `T` changed among the old ones, every old block
+  kept its parameters, the proxies and tags of `g` stay, a new proxy has a tag of `Tg`, and a well formed state
+  stays well formed.  `Step.refl`, `Step.trans`, `Step.frameU` (the open code of an old block that is not in `T`
+  stays), `step_re`, `step_proxy`, `step_addOps`.
+* `Sem g g' o Pin fit Res`: in every code that holds the blocks made by the step, the new content of the block
+  `o` leads to its old content (`Path`), on a store that meets `Pin`: to a store with `Res`, when `fit` holds, and
+  to a crash with the trace, when it does not.  `Sem.trans` (two steps at one block: the later one runs first),
+  `Sem.mono`, `Sem.skip`, `Sem.ops` (`+add-ops`).
+-/
+
+set_option maxRecDepth 8000
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+variable {σ : Type}
+
+/-! ## 1. Steps of the state -/
+
+/-- The `Gen` part of a well formed state. -/
+def GOK (g : Gen TM) : Prop := ∃ s : GenSf TM, s.g = g ∧ StOK s
+
+theorem StOK.gok {s : GenSf TM} (h : StOK s) : GOK s.g := ⟨s, rfl, h⟩
+
+theorem GOK.to {g : Gen TM} (h : GOK g) {s : GenSf TM} (hs : StOK s) : StOK ⟨g, s.soft, s.sofp⟩ := by
+  obtain ⟨s0, rfl, h0⟩ := h
+  exact ⟨h0.nodrop, h0.lab, h0.acyc, h0.defs, h0.cond, h0.uses, hs.sofp⟩
+
+/-- **A step of the state.**  Among the old blocks only those of `T` changed, and each kept its parameters.  The
+proxies and the tags of the old state stay.  A new proxy is a new register, reads a register of the state, and
+has a tag of `Tg`.  A well formed state stays well formed. -/
+structure Step (g g' : Gen TM) (T : Nat → Prop) (Tg : List Nat → Prop) : Prop where
+  drop : g'.drop = false
+  re_le : g.re ≤ g'.re
+  bo_le : g.bo ≤ g'.bo
+  tags : ∀ x, x < g.bo → HoonMap.get g'.tags x = HoonMap.get g.tags x
+  cond_old : ∀ k, k < g.re → HoonMap.get g'.cond k = HoonMap.get g.cond k
+  cond_new : ∀ k e, HoonMap.get g'.cond k = some e → HoonMap.get g.cond k = some e ∨
+    (g.re ≤ k ∧ k < g'.re ∧ e.1 < g'.re ∧ Tg e.2)
+  frame : ∀ x, x < g.bo → ¬ T x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
+  keep : ∀ x b, HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par
+  ok : GOK g → GOK g'
+
+theorem Step.refl (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List Nat → Prop) : Step g g T Tg :=
+  ⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
+    fun _ b h => ⟨b, h, rfl⟩, fun h => h⟩
+
+/-- Two steps one after the other: the second changes, among the blocks of the first state, only blocks of `T`. -/
+theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → Prop} (h1 : Step g g1 T Tg)
+    (h2 : Step g1 g2 T' Tg) (hT : ∀ x, x < g.bo → T' x → T x) : Step g g2 T Tg := by
+  refine ⟨h2.drop, Nat.le_trans h1.re_le h2.re_le, Nat.le_trans h1.bo_le h2.bo_le, ?_, ?_, ?_, ?_, ?_,
+    fun h => h2.ok (h1.ok h)⟩
+  · intro x hx
+    rw [h2.tags x (Nat.lt_of_lt_of_le hx h1.bo_le), h1.tags x hx]
+  · intro k hk
+    rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
+  · intro k e hk
+    rcases h2.cond_new k e hk with h | ⟨a, b, c, d⟩
+    · rcases h1.cond_new k e h with h' | ⟨a, b, c, d⟩
+      · exact Or.inl h'
+      · exact Or.inr ⟨a, Nat.lt_of_lt_of_le b h2.re_le, Nat.lt_of_lt_of_le c h2.re_le, d⟩
+    · exact Or.inr ⟨Nat.le_trans h1.re_le a, b, c, d⟩
+  · intro x hx hn
+    rw [h2.frame x (Nat.lt_of_lt_of_le hx h1.bo_le) (fun h => hn (hT x hx h)), h1.frame x hx hn]
+  · intro x b hb
+    obtain ⟨b1, hb1, e1⟩ := h1.keep x b hb
+    obtain ⟨b2, hb2, e2⟩ := h2.keep x b1 hb1
+    exact ⟨b2, hb2, e2.trans e1⟩
+
+/-- A step with more blocks that may have changed and more tags. -/
+theorem Step.mono {g g' : Gen TM} {T T' : Nat → Prop} {Tg Tg' : List Nat → Prop} (h : Step g g' T Tg)
+    (hT : ∀ x, x < g.bo → T x → T' x) (hTg : ∀ t, Tg t → Tg' t) : Step g g' T' Tg' :=
+  ⟨h.drop, h.re_le, h.bo_le, h.tags, h.cond_old,
+    fun k e hk => (h.cond_new k e hk).elim Or.inl (fun ⟨a, b, c, d⟩ => Or.inr ⟨a, b, c, hTg _ d⟩),
+    fun x hx hn => h.frame x hx (fun ht => hn (hT x hx ht)), h.keep, h.ok⟩
+
+/-- A block whose registers are below `N`, read through two proxy maps that are the same below `N`. -/
+theorem renBlob_cond {c c' : TM (Nat × List Nat)} {N : Nat} (hc : ∀ k, k < N → HoonMap.get c' k = HoonMap.get c k)
+    (b : Blob) (hd : ∀ x ∈ b.par, x < N) (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < N) :
+    renBlob (unproxy c') b = renBlob (unproxy c) b :=
+  renBlob_congr _ _ b (fun x hx => unproxy_congr (hc x (hd x hx)))
+    (fun p hp x hx => unproxy_congr (hc x (hu x (by
+      simp only [List.mem_append, List.mem_flatMap]; exact Or.inl ⟨p, hp, hx⟩))))
+    (fun x hx => unproxy_congr (hc x (hu x (by simp [hx]))))
+
+/-- **The open code of an old block that the step did not change stays.** -/
+theorem Step.frameU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g)
+    (x : Nat) (hx : x < g.bo) (hn : ¬ T x) : HoonMap.get (unpM g') x = HoonMap.get (unpM g) x := by
+  obtain ⟨s, rfl, hs⟩ := hok
+  rw [get_unpM, get_unpM, h.frame x hx hn]
+  cases hg : HoonMap.get s.g.blocks x with
+  | none => rfl
+  | some b =>
+    simp only [Option.map_some]
+    rw [renBlob_cond h.cond_old b (fun y hy => hs.defs x b hg y (by simp [hy])) (hs.uses x b hg)]
+
+/-- The open code of a block of the old state: it stays a block, with its parameters. -/
+theorem Step.keepU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g)
+    (x : Nat) (b : Blob) (hb : HoonMap.get (unpM g) x = some b) :
+    ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := by
+  obtain ⟨s, rfl, hs⟩ := hok
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks x with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    obtain ⟨b1, hb1, e1⟩ := h.keep x b0 hg
+    refine ⟨renBlob (unproxy g'.cond) b1, by rw [get_unpM, hb1]; rfl, ?_⟩
+    rw [← hb]
+    simp only [renBlob]
+    rw [e1]
+    exact List.map_congr_left fun y hy => unproxy_congr (h.cond_old y (hs.defs x b0 hg y (by simp [hy])))
+
+/-- A register at or above `re-gen` is no proxy. -/
+theorem GOK.cond_none {g : Gen TM} (h : GOK g) {x : Nat} (hx : g.re ≤ x) : HoonMap.get g.cond x = none := by
+  obtain ⟨s, rfl, hs⟩ := h
+  exact cond_none_of_ge hs hx
+
+theorem GOK.nodrop {g : Gen TM} (h : GOK g) : g.drop = false := by
+  obtain ⟨s, rfl, hs⟩ := h
+  exact hs.nodrop
+
+/-- A well formed state with a greater counter of registers. -/
+theorem GOK.re {g : Gen TM} (h : GOK g) (n : Nat) (hn : g.re ≤ n) : GOK { g with re := n } := by
+  obtain ⟨s, rfl, hs⟩ := h
+  exact ⟨_, rfl, StOK_prep hs (Prep.re s.g n hn) (fun _ p hp => by cases hp)⟩
+
+/-- `+re`. -/
+theorem step_re (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List Nat → Prop) :
+    Step g { g with re := g.re + 1 } T Tg :=
+  ⟨hd, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
+    fun _ b h => ⟨b, h, rfl⟩, fun h => h.re _ (Nat.le_succ _)⟩
+
+/-- `+proxy` that returns: the block has a tag, the proxy is the next register, and it is recorded. -/
+theorem proxy_inv {r o p : Nat} {g g' : Gen TM} (h : proxy r o g = some (p, g')) (hd : g.drop = false) :
+    ∃ tag, HoonMap.get g.tags o = some tag ∧ p = g.re ∧
+      g' = { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } := by
+  have h' : (if g.drop = true then some (g.re, ({ g with re := g.re + 1 } : Gen TM)) else
+      (HoonMap.get g.tags o).map fun tag =>
+        (g.re, ({ g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } : Gen TM))) = some (p, g') := h
+  rw [if_neg (by rw [hd]; simp)] at h'
+  cases ht : HoonMap.get g.tags o with
+  | none => rw [ht] at h'; cases h'
+  | some tag =>
+    rw [ht] at h'
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h'
+    exact ⟨tag, rfl, h'.1.symm, h'.2.symm⟩
+
+/-- The state after `+proxy`. -/
+theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : List Nat) (T : Nat → Prop)
+    (Tg : List Nat → Prop) (hTg : Tg tag) :
+    Step g { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, tag) } T Tg := by
+  refine ⟨hok.nodrop, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, ?_, ?_, fun _ _ _ => rfl,
+    fun _ b h => ⟨b, h, rfl⟩, ?_⟩
+  · intro k hk
+    show HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = _
+    rw [HoonMap.get_put, if_neg (by omega)]
+  · intro k e hk
+    have hk' : HoonMap.get (HoonMap.put g.cond g.re (r, tag)) k = some e := hk
+    rw [HoonMap.get_put] at hk'
+    by_cases hkk : k = g.re
+    · rw [if_pos hkk] at hk'
+      cases hk'
+      exact Or.inr ⟨by omega, by show k < g.re + 1; omega, by show r < g.re + 1; omega, hTg⟩
+    · rw [if_neg hkk] at hk'
+      exact Or.inl hk'
+  · intro _
+    obtain ⟨s, rfl, hs⟩ := hok
+    refine ⟨⟨{ s.g with re := s.g.re + 1, cond := HoonMap.put s.g.cond s.g.re (r, tag) }, s.soft, s.sofp⟩, rfl, ?_⟩
+    refine ⟨hs.nodrop, hs.lab, hs.acyc, fun o b hb x hx => Nat.lt_succ_of_lt (hs.defs o b hb x hx), ?_,
+      fun o b hb x hx => Nat.lt_succ_of_lt (hs.uses o b hb x hx), hs.sofp⟩
+    intro k e hk
+    have hk' : HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) k = some e := hk
+    rw [HoonMap.get_put] at hk'
+    show k < s.g.re + 1 ∧ e.1 < s.g.re + 1
+    by_cases hkk : k = s.g.re
+    · rw [if_pos hkk] at hk'
+      cases hk'
+      exact ⟨by omega, by show r < s.g.re + 1; omega⟩
+    · rw [if_neg hkk] at hk'
+      have := hs.cond k e hk'
+      omega
+
+/-- The proxy that `+proxy` made reads its register, and the registers below it read as before. -/
+theorem unproxy_put_self (c : TM (Nat × List Nat)) (k r : Nat) (tag : List Nat) :
+    unproxy (HoonMap.put c k (r, tag)) k = r := by
+  simp [unproxy, HoonMap.get_put]
+
+theorem unproxy_put_ne (c : TM (Nat × List Nat)) (k r x : Nat) (tag : List Nat) (h : x ≠ k) :
+    unproxy (HoonMap.put c k (r, tag)) x = unproxy c x := by
+  simp [unproxy, HoonMap.get_put, h]
+
+/-- `+add-ops` that returns in a state that emits code: the block is there. -/
+theorem addOps_inv {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g'))
+    (hd : g.drop = false) :
+    ∃ b, HoonMap.get g.blocks o = some b ∧
+      g' = { g with blocks := HoonMap.put g.blocks o { b with body := K ++ b.body } } := by
+  have h' : (if g.drop = true then some ((), g) else
+      (HoonMap.get g.blocks o).map fun b =>
+        ((), ({ g with blocks := HoonMap.put g.blocks o { b with body := K ++ b.body } } : Gen TM))) =
+      some ((), g') := h
+  rw [if_neg (by rw [hd]; simp)] at h'
+  cases hb : HoonMap.get g.blocks o with
+  | none => rw [hb] at h'; cases h'
+  | some b =>
+    rw [hb] at h'
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h'
+    exact ⟨b, rfl, h'.symm⟩
+
+/-- **`+add-ops`** with ops whose registers are in the state: a step that changes the block `o` only. -/
+theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g')) (hok : GOK g)
+    (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x < g.re) (Tg : List Nat → Prop) :
+    Step g g' (· = o) Tg ∧ g'.cond = g.cond ∧ g'.re = g.re ∧ g'.bo = g.bo ∧
+    ∀ b, HoonMap.get (unpM g) o = some b →
+      HoonMap.get (unpM g') o = some ⟨b.par, K.map (renPole (unproxy g.cond)) ++ b.body, b.fin⟩ := by
+  have hd := hok.nodrop
+  obtain ⟨b0, hb0, rfl⟩ := addOps_inv h hd
+  have hP := prep_addOps g _ o K hd h
+  refine ⟨⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, ?_, ?_, ?_⟩,
+    rfl, rfl, rfl, ?_⟩
+  · intro x _ hn
+    show HoonMap.get (HoonMap.put g.blocks o _) x = _
+    rw [HoonMap.get_put, if_neg hn]
+  · intro x b hb
+    by_cases hx : x = o
+    · subst hx
+      rw [hb0] at hb
+      cases hb
+      exact ⟨{ b0 with body := K ++ b0.body },
+        by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, if_pos rfl], rfl⟩
+    · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hx]; exact hb, rfl⟩
+  · intro _
+    obtain ⟨s, rfl, hs⟩ := hok
+    exact ⟨_, rfl, StOK_prep hs hP (fun x p hp y hy => by
+      by_cases hx : x = o
+      · rw [if_pos hx] at hp; exact hK p hp y hy
+      · rw [if_neg hx] at hp; cases hp)⟩
+  · intro b hb
+    rw [get_unpM] at hb ⊢
+    rw [hb0] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    show (HoonMap.get (HoonMap.put g.blocks o _) o).map _ = _
+    rw [HoonMap.get_put, if_pos rfl, ← hb]
+    simp only [Option.map_some, renBlob, List.map_append]
+
+/-! ## 2. What a step means at its block -/
+
+/-- A code holds the blocks that the step made, and no request is at one of them. -/
+def Ext (g g' : Gen TM) (bl : TM Blob) (rq : List Req) : Prop :=
+  ∀ x, g.bo ≤ x → x < g'.bo → HoonMap.get bl x = HoonMap.get (unpM g') x ∧ rq.filter (·.o == x) = []
+
+/-- **What a step means at the block `o`.**  In every code that holds the blocks made by the step, under requests
+none of which is at one of them, on a store that meets `Pin`: when `fit` holds, the new content of `o` leads to
+its old content on a store with `Res`; when it does not, the new content crashes with the trace. -/
+def Sem (g g' : Gen TM) (o : Nat) (Pin : Regs → Prop) (fit : Prop) (Res : Regs → Regs → Prop) : Prop :=
+  ∀ b, HoonMap.get (unpM g) o = some b → ∃ b', HoonMap.get (unpM g') o = some b' ∧
+    ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (bl : TM Blob) (rq : List Req), Ext g g' bl rq →
+      ∀ (st : σ) (tr : Trace) (m : Regs), Pin m →
+        (fit → ∃ m3, Path O scry bl rq st tr b' m b m3 ∧ Res m m3) ∧ (¬ fit → Crash O scry bl rq b' st tr m)
+
+/-- **Two steps at one block**: the content that the later step made runs first. -/
+theorem Sem.trans {g g1 g2 : Gen TM} {o : Nat} {Pin1 Pin2 : Regs → Prop} {fit1 fit2 : Prop}
+    {Res1 Res2 : Regs → Regs → Prop} (h1 : Sem g g1 o Pin1 fit1 Res1) (h2 : Sem g1 g2 o Pin2 fit2 Res2)
+    (hbo1 : g.bo ≤ g1.bo) (hbo2 : g1.bo ≤ g2.bo)
+    (hfr : ∀ x, g.bo ≤ x → x < g1.bo → HoonMap.get (unpM g2) x = HoonMap.get (unpM g1) x)
+    (hpin : ∀ m m1, Pin2 m → Res2 m m1 → Pin1 m1) :
+    Sem g g2 o Pin2 (fit1 ∧ fit2) (fun m m3 => ∃ m1, Res2 m m1 ∧ Res1 m1 m3) := by
+  intro b hb
+  obtain ⟨b1, hb1, S1⟩ := h1 b hb
+  obtain ⟨b2, hb2, S2⟩ := h2 b1 hb1
+  refine ⟨b2, hb2, ?_⟩
+  intro σ O scry bl rq hE st tr m hp
+  have hE1 : Ext g g1 bl rq := fun x a c =>
+    ⟨(hE x a (Nat.lt_of_lt_of_le c hbo2)).1.trans (hfr x a c), (hE x a (Nat.lt_of_lt_of_le c hbo2)).2⟩
+  have hE2 : Ext g1 g2 bl rq := fun x a c => hE x (Nat.le_trans hbo1 a) c
+  constructor
+  · rintro ⟨f1, f2⟩
+    obtain ⟨m1, p2, r2⟩ := (S2 O scry bl rq hE2 st tr m hp).1 f2
+    obtain ⟨m3, p1, r1⟩ := (S1 O scry bl rq hE1 st tr m1 (hpin m m1 hp r2)).1 f1
+    exact ⟨m3, p2.trans p1, m1, r2, r1⟩
+  · intro hn
+    by_cases f2 : fit2
+    · obtain ⟨m1, p2, r2⟩ := (S2 O scry bl rq hE2 st tr m hp).1 f2
+      exact p2.crash ((S1 O scry bl rq hE1 st tr m1 (hpin m m1 hp r2)).2 (fun f1 => hn ⟨f1, f2⟩))
+    · exact (S2 O scry bl rq hE2 st tr m hp).2 f2
+
+/-- A stronger premise, an equivalent `fit`, a weaker result. -/
+theorem Sem.mono {g g' : Gen TM} {o : Nat} {Pin Pin' : Regs → Prop} {fit fit' : Prop}
+    {Res Res' : Regs → Regs → Prop} (h : Sem g g' o Pin fit Res) (hp : ∀ m, Pin' m → Pin m) (hf : fit' ↔ fit)
+    (hr : ∀ m m3, Pin' m → Res m m3 → Res' m m3) : Sem g g' o Pin' fit' Res' := by
+  intro b hb
+  obtain ⟨b', hb', S⟩ := h b hb
+  refine ⟨b', hb', ?_⟩
+  intro σ O scry bl rq hE st tr m hpm
+  have := S O scry bl rq hE st tr m (hp m hpm)
+  exact ⟨fun f => by
+      obtain ⟨m3, p, r⟩ := this.1 (hf.1 f)
+      exact ⟨m3, p, hr m m3 hpm r⟩,
+    fun f => this.2 (fun f' => f (hf.2 f'))⟩
+
+/-- A step that leaves the open code of the block as it is. -/
+theorem Sem.skip {g g' : Gen TM} {o : Nat} (Pin : Regs → Prop)
+    (h : HoonMap.get (unpM g') o = HoonMap.get (unpM g) o) : Sem g g' o Pin True (fun m m3 => m3 = m) := by
+  intro b hb
+  refine ⟨b, by rw [h, hb], ?_⟩
+  intro σ O scry bl rq _ st tr m _
+  exact ⟨fun _ => ⟨m, Path.refl O scry bl rq st tr b m, rfl⟩, fun f => (f trivial).elim⟩
+
+/-- **`+add-ops`**: ops in front of the block that return on a store that meets `Pin` when `fit` holds, with
+`Res`, and crash with the trace when it does not. -/
+theorem Sem.ops {g g' : Gen TM} {o : Nat} {Pin : Regs → Prop} {fit : Prop} {Res : Regs → Regs → Prop}
+    {K : List Pole}
+    (hu : ∀ b, HoonMap.get (unpM g) o = some b → HoonMap.get (unpM g') o = some ⟨b.par, K ++ b.body, b.fin⟩)
+    (hK : ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m : Regs), Pin m →
+      (fit → ∃ m3 u, runOps O scry st m tr K = some (Tone.zero u, m3, tr, st) ∧ Res m m3) ∧
+      (¬ fit → ∃ m3, runOps O scry st m tr K = some (Tone.two tr, m3, tr, st))) :
+    Sem g g' o Pin fit Res := by
+  intro b hb
+  refine ⟨_, hu b hb, ?_⟩
+  obtain ⟨par, body, fin⟩ := b
+  intro σ O scry bl rq _ st tr m hp
+  have := hK O scry st tr m hp
+  exact ⟨fun f => by
+      obtain ⟨m3, u, hr, res⟩ := this.1 f
+      exact ⟨m3, Path.ops bl rq par body fin hr, res⟩,
+    fun f => by
+      obtain ⟨m3, hr⟩ := this.2 f
+      exact Crash.ops bl rq par body fin hr⟩
+
+end Formalization.SkaModel.RunSpec
