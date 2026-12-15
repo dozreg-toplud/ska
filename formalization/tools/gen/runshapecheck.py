@@ -18,27 +18,29 @@ import random, re, sys
 def cord(s):
     return int.from_bytes(s.encode(), 'little')
 
-T_THIS, T_NONE, T_BOTH, T_MEAN = cord('this'), cord('none'), cord('both'), cord('mean')
-TAG = {T_THIS: 'this', T_NONE: 'none', T_BOTH: 'both'}
+T_THIS, T_NONE, T_BOTH, T_MEAN, T_LAX = cord('this'), cord('none'), cord('both'), cord('mean'), cord('lax')
+TAG = {T_THIS: 'this', T_NONE: 'none', T_BOTH: 'both', T_LAX: 'lax'}
 HINTS_S = ['bout', 'xray', 'memo', 'fast', 'spot']     # static: bout xray are hint-static
 HINTS_D = ['spot', 'slog', 'hunk', 'mean', 'memo', 'fast', 'bout', 'live']
 
-# needs (ordered): 'none' 'this' ('both',h,t) ('pair',p,q)
+# needs (ordered): 'none' 'this' ('both',h,t) ('pair',p,q) ('lax',h,t)
 def nedN(n):
     if n == 'none': return (T_NONE, 0)
     if n == 'this': return (T_THIS, 0)
     if n[0] == 'both': return (T_BOTH, (nedN(n[1]), nedN(n[2])))
+    if n[0] == 'lax': return (T_LAX, (nedN(n[1]), nedN(n[2])))
     return (nedN(n[1]), nedN(n[2]))
 
 def nedL(n):
     if n == 'none': return 'NeedOrd.none'
     if n == 'this': return 'NeedOrd.this'
     if n[0] == 'both': return f'(NeedOrd.both {nedL(n[1])} {nedL(n[2])})'
+    if n[0] == 'lax': return f'(NeedOrd.lax {nedL(n[1])} {nedL(n[2])})'
     return f'(NeedOrd.pair {nedL(n[1])} {nedL(n[2])})'
 
-# a laze: (ned, lok-list, forks [((oy,l),(on,l))], bonds [(o,l)])
-def lz(ned='none', lok=(), fork=(), bond=()):
-    return (ned, tuple(lok), tuple(fork), tuple(bond))
+# a laze (flat, since the compiler of 2026-12-15): (ned, lok-list, ents [(o, way [(f, y)], ned, lok-list)])
+def lz(ned='none', lok=(), ents=()):
+    return (ned, tuple(lok), tuple((o, tuple(way), n, tuple(lk)) for o, way, n, lk in ents))
 
 def dots(n):
     s = str(n)
@@ -52,18 +54,26 @@ def hoonN(x):
     if isinstance(x, tuple): return f'[{hoonN(x[0])} {hoonN(x[1])}]'
     return dots(x)
 
+def lokH(lok):
+    return '~' if not lok else '(silt `(list @)`~[' + ' '.join(map(dots, lok)) + '])'
+
+def wayH(way):
+    return '~' if not way else '~[' + ' '.join(f'[{dots(f)} {"&" if y else "|"}]' for f, y in way) + ']'
+
 def lazH(l):
-    ned, lok, fork, bond = l
-    lk = '~' if not lok else '(silt `(list @)`~[' + ' '.join(map(dots, lok)) + '])'
-    fk = '~' if not fork else '~[' + ' '.join(f'[[{dots(a)} {lazH(y)}] [{dots(b)} {lazH(n)}]]' for (a, y), (b, n) in fork) + ']'
-    bd = '~' if not bond else '~[' + ' '.join(f'[{dots(o)} {lazH(x)}]' for o, x in bond) + ']'
-    return f'[[{hoonN(nedN(ned))} {lk}] {fk} {bd}]'
+    ned, lok, ents = l
+    es = '~' if not ents else '~[' + ' '.join(
+        f'[{dots(o)} {wayH(way)} {hoonN(nedN(n))} {lokH(lk)}]' for o, way, n, lk in ents) + ']'
+    return f'[[{hoonN(nedN(ned))} {lokH(lok)}] {es}]'
+
+def lokL(lok):
+    return f'(setOf [{", ".join(map(str, lok))}])'
 
 def lazL(l):
-    ned, lok, fork, bond = l
-    fk = ', '.join(f'(({a}, {lazL(y)}), ({b}, {lazL(n)}))' for (a, y), (b, n) in fork)
-    bd = ', '.join(f'({o}, {lazL(x)})' for o, x in bond)
-    return f'(Laze.mk ⟨{nedL(ned)}, ⟨[{", ".join(map(str, lok))}]⟩⟩ [{fk}] [{bd}])'
+    ned, lok, ents = l
+    es = ', '.join('⟨%d, [%s], ⟨%s, %s⟩⟩' % (o, ', '.join(f'({f}, {"true" if y else "false"})' for f, y in way),
+                                          nedL(n), lokL(lk)) for o, way, n, lk in ents)
+    return f'(⟨⟨{nedL(ned)}, {lokL(lok)}⟩, [{es}]⟩ : Laze TSet)'
 
 # nouns in Lean
 def nounL(x):
@@ -140,13 +150,19 @@ G_THIS = lz('this')
 G_PAIR = lz(('pair', 'this', 'none'))
 G_LOK = lz('none', [6])
 G_BOTH = lz(('both', 'this', ('pair', 'none', 'this')), [3])
-G_FORK = lz('none', [], [((10, lz('this')), (11, lz(('pair', 'none', 'this'))))])
-G_BOND = lz('this', [], [], [(20, lz(('pair', 'this', 'none')))])
-G_SOFT = lz('none', [], [], [(30, lz(('pair', 'this', 'this'))), (21, lz('none', [7]))])
-G_FB = lz(('pair', 'none', 'this'), [2], [((12, lz('none', [6], [], [(22, lz('this'))])), (13, lz('this')))],
-          [(23, lz('none', [], [((14, lz(('pair', 'this', 'none'))), (15, lz('none')))]))])
-G_BIG = lz('none', [], [], [(1000 + i, lz('this')) for i in range(520)])
-NEXTS = [G_THIS, G_PAIR, G_LOK, G_BOTH, G_FORK, G_BOND, G_SOFT, G_FB]
+# the goals with entries: the sides of a fork (entries with a way), a bound need, a soft entry (30 is in `sofs`),
+# a mix with a fork inside a side, a `%lax` in the sure need and in an entry, and many entries
+G_FORK = lz('none', [], [(10, [(10, True)], 'this', []), (11, [(10, False)], ('pair', 'none', 'this'), [])])
+G_BOND = lz('this', [], [(20, [], ('pair', 'this', 'none'), [])])
+G_SOFT = lz('none', [], [(30, [], ('pair', 'this', 'this'), []), (21, [], 'none', [7])])
+G_FB = lz(('pair', 'none', 'this'), [2],
+          [(12, [(12, True)], 'none', [6]), (22, [(12, True)], 'this', []), (13, [(12, False)], 'this', []),
+           (23, [], ('pair', 'none', 'this'), []), (14, [(12, False), (14, True)], ('pair', 'this', 'none'), []),
+           (15, [(12, False), (14, False)], 'none', [3])])
+G_LAX = lz(('lax', 'this', ('pair', 'none', 'this')), [],
+           [(24, [], ('lax', ('pair', 'this', 'none'), 'this'), [6])])
+G_BIG = lz('none', [], [(1000 + i, [], 'this', []) for i in range(520)])
+NEXTS = [G_THIS, G_PAIR, G_LOK, G_BOTH, G_FORK, G_BOND, G_SOFT, G_FB, G_LAX]
 GOALS = [('done',), ('pick',)] + [('next', g) for g in NEXTS]
 
 def goalH(g):
@@ -230,18 +246,13 @@ PRE = r'''
 =/  plain
   |=  l=*
   ^-  *
-  ?>  ?=([[* *] * *] l)
-  =/  fk=*  +<.l
-  =/  bd=*  +>.l
-  :+  [-<.l (pre ->.l 0)]
-    |-  ^-  *
-    ?@  fk  0
-    ?>  ?=([[[* *] [* *]] *] fk)
-    [[[-<-.fk ^$(l -<+.fk)] [->-.fk ^$(l ->+.fk)]] $(fk +.fk)]
+  ?>  ?=([[* *] *] l)
+  =/  es=*  +.l
+  :-  [-<.l (pre ->.l 0)]
   |-  ^-  *
-  ?@  bd  0
-  ?>  ?=([[* *] *] bd)
-  [[-<.bd ^$(l ->.bd)] $(bd +.bd)]
+  ?@  es  0
+  ?>  ?=([[* * * *] *] es)
+  [[-<.es ->-.es ->+<.es (pre ->+>.es 0)] $(es +.es)]
 =/  ax  |=([a=@ n=*] .*(n [0 a]))
 '''
 
@@ -266,9 +277,9 @@ def hoon_driver():
     L.append('=/  run')
     L.append('  |=  [nam=@tas sam=* idg=@ sofs=*]')
     L.append('  ^-  @')
-    L.append('  =/  gen=*  [0 1 idg %drop ~ ~ ~ [nary ~ ~ ~ sure] ~ sofs]')
+    L.append('  =/  gen=*  [0 1 idg %drop ~ ~ ~ [nary ~ ~ ~ sure] ~ ~ sofs]')
     L.append('  =/  res=*  .*([(ax 2 g) [sam [(ax 14 g) [gen ctx]]]] [9 2 0 1])')
-    L.append('  ~&  [%rs nam `*`[(plain (ax 2 res)) (ax 14 (ax 3 res)) (pre (ax 1.023 (ax 3 res)) 0)]]')
+    L.append('  ~&  [%rs nam `*`[(plain (ax 2 res)) (ax 14 (ax 3 res)) (pre (ax 2.047 (ax 3 res)) 0)]]')
     L.append('  0')
     for nm, nom, goal, sup, idg, sofs in cs:
         sp = '~' if sup is None else f'[~ {hoonN(sup)}]'
@@ -323,27 +334,27 @@ def listNoun(xs):
     return r
 
 def normLaze(l):
-    """The dumped laze with each set (a list) sorted: the noun the model's `normN` gives."""
-    (ned, lok), (fk, bd) = l
-    def forks(f):
-        if f == 0: return 0
-        ((oy, y), (on, n)), rest = f
-        return (((oy, normLaze(y)), (on, normLaze(n))), forks(rest))
-    def bonds(b):
-        if b == 0: return 0
-        (o, x), rest = b
-        return ((o, normLaze(x)), bonds(rest))
-    return ((ned, listNoun(sorted(set(lst(lok))))), (forks(fk), bonds(bd)))
+    """The dumped laze (`[[ned lok] ents]`, an entry `[o way ned lok]`) with each set (a list) sorted: the noun
+    the model's `normN` gives."""
+    (ned, lok), es = l
+    def ents(e):
+        if e == 0: return 0
+        (o, (way, (n, lk))), rest = e
+        return ((o, (way, (n, listNoun(sorted(set(lst(lk))))))), ents(rest))
+    return ((ned, listNoun(sorted(set(lst(lok))))), ents(es))
 
 HEAD = '''import lemmas.Ska.RunShape
+import lemmas.Compiler.CompSetTreap
 
 /-!
 # `+run-shape` against the real compiler
 
 Generated by `tools/gen/runshapecheck.py lean` from the output of `tools/hoon/runshape.hoon`
-(2026-11-27): for each case the nomm, the goal, `sup`, `id-gen` and `sofs`, and what the
-library's `+run-shape` returned (the `laze`, `id-gen` and `sofs` of the new `gen`).  The sets
-are lists (`RL`), compared sorted (`normN`).
+(2026-11-27; the flat `laze` since the relink of 2026-12-15): for each case the nomm, the goal, `sup`,
+`id-gen` and `sofs`, and what the library's `+run-shape` returned (the `laze`, `id-gen` and `sofs` of the new
+`gen`).  The sets are the computable canonical treaps `TSet`, whose `toList` is the order of `+rep:in`
+(`+laze-lerf` folds `+look-ord` over the looks, which does not commute); the sets of the result are compared
+sorted (`normN`).
 -/
 
 set_option maxRecDepth 4000
@@ -354,53 +365,27 @@ namespace Comp
 namespace RunShapeCheck
 
 open Nock Compiler Laze
+open Formalization.Compiler (TSet)
 
-/-- A set as a list without repeats. -/
-structure RL where
-  l : List Nat
-
-instance : HoonSet RL where
-  empty := ⟨[]⟩
-  toList s := s.l
-  put s x := if x ∈ s.l then s else ⟨s.l ++ [x]⟩
-  uni a b := ⟨a.l ++ b.l.filter (fun x => x ∉ a.l)⟩
-  isEmpty s := s.l.isEmpty
-  small s := s.l.all (· == 1)
-  toNoun _ := A 0
-  mem_empty x := by simp
-  mem_put s x y := by
-    show y ∈ (if x ∈ s.l then s else (⟨s.l ++ [x]⟩ : RL)).l ↔ y = x ∨ y ∈ s.l
-    by_cases h : x ∈ s.l
-    · simp only [h, if_true]
-      constructor
-      · exact Or.inr
-      · rintro (rfl | h')
-        · exact h
-        · exact h'
-    · simp only [h, if_false, List.mem_append, List.mem_singleton]
-      exact Or.comm
-  mem_uni a b y := by
-    show y ∈ a.l ++ b.l.filter (fun x => x ∉ a.l) ↔ _
-    simp only [List.mem_append, List.mem_filter, decide_eq_true_eq]
-    by_cases h : y ∈ a.l <;> simp [h]
-  isEmpty_iff s := by simp [List.isEmpty_iff]
-  small_iff s := by simp
-  toNoun_empty := rfl
+/-- The set of a list of atoms. -/
+def setOf (l : List Nat) : TSet := l.foldl HoonSet.put HoonSet.empty
 
 /-- A sorted list as a noun. -/
 def sortN (l : List Nat) : Noun := listNoun A ((l.eraseDups).mergeSort (fun a b => decide (a ≤ b)))
 
-mutual
+/-- The noun of a `laze-way`. -/
+def wayN : LazeWay → Noun
+  | [] => A 0
+  | (f, y) :: rest => C (C (A f) (A (if y then 0 else 1))) (wayN rest)
+
+/-- The noun of the entries, their sets sorted. -/
+def normE : List (LazeEnt TSet) → Noun
+  | [] => A 0
+  | e :: rest => C (C (A e.o) (C (wayN e.way) (C e.sure.ned.toNoun (sortN (HoonSet.toList e.sure.lok))))) (normE rest)
+
 /-- The noun of a `laze` with its sets sorted. -/
-def normN : Laze RL → Noun
-  | mk s f b => C (C s.ned.toNoun (sortN s.lok.l)) (C (normF f) (normB b))
-def normF : List ((Nat × Laze RL) × (Nat × Laze RL)) → Noun
-  | [] => A 0
-  | ((oy, ly), (on, ln)) :: rest => C (C (C (A oy) (normN ly)) (C (A on) (normN ln))) (normF rest)
-def normB : List (Nat × Laze RL) → Noun
-  | [] => A 0
-  | (o, l) :: rest => C (C (A o) (normN l)) (normB rest)
-end
+def normN (l : Laze TSet) : Noun :=
+  C (C l.sure.ned.toNoun (sortN (HoonSet.toList l.sure.lok))) (normE l.ents)
 
 '''
 
@@ -422,8 +407,8 @@ def envL():
     L.append(f'  cod b := {sel(lambda e: "some " + nommL(e[0]), "Option.none")}')
     L.append('')
     L.append('/-- The output: the laze with sorted sets, `id-gen`, `sofs` sorted. -/')
-    L.append('def rsOut (o : Option (Laze RL × RSt RL)) : Option (Noun × Nat × Noun) :=')
-    L.append('  o.map fun (l, st) => (normN l, st.idg, sortN st.sofs.l)')
+    L.append('def rsOut (o : Option (Laze TSet × RSt TSet)) : Option (Noun × Nat × Noun) :=')
+    L.append('  o.map fun (l, st) => (normN l, st.idg, sortN (HoonSet.toList st.sofs))')
     L.append('')
     return '\n'.join(L)
 
@@ -440,7 +425,7 @@ def lean_check(dpath, out):
         exp = f'some ({nounL(normLaze(laz))}, {idg2}, {nounL(listNoun(sorted(set(lst(sofs2)))))})'
         sp = 'Option.none' if sup is None else f'(some {nommL(sup)})'
         L.append(f'-- {nm}')
-        L.append(f'#guard rsOut (runShape rsEnv {sp} {nommL(nom)} {goalL(goal)} ⟨{idg}, ⟨[{", ".join(map(str, sofs))}]⟩⟩) =')
+        L.append(f'#guard rsOut (runShape rsEnv {sp} {nommL(nom)} {goalL(goal)} ⟨{idg}, setOf [{", ".join(map(str, sofs))}]⟩) =')
         L.append(f'  {exp}')
     L.append('\nend RunShapeCheck\nend Comp\nend SkaModel\nend Formalization')
     open(out, 'w').write('\n'.join(L) + '\n')

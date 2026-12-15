@@ -28,7 +28,7 @@ def softNoun (o : Nat) (c : SoftCall) : Noun :=
       (C c.sur.toNoun (C (A c.plain) (C (A c.head) (C (A c.last) (C (A c.pro) (C (A c.out)
         (C (match c.aux with | none => A 0 | some (e, body) => C (A e) body)
         (C (match c.key with | none => A 0 | some k => C (A 0) k)  -- `key`, since the keyed fix (line 3026)
-        (c.req.foldr (fun (s, n) acc => C (C (A s) n.toNoun) acc) (A 0))))))))))))))
+        (c.req.foldr (fun (s, n, node, pre) acc => C (C (A s) (C n.toNoun (C (A node) (A pre)))) acc) (A 0))))))))))))))
 
 /-- The entries of a soft map, sorted by block. -/
 def softList (m : FM SoftCall) : List Noun :=

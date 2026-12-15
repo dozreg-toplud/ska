@@ -39,6 +39,7 @@ variable {Map : Type → Type} [HoonMap Map]
 and `req`. -/
 def coerceSoftW : NeedOrd → Need → List (Nat × Need) → CM Map (Need × List (Nat × Need))
   | NeedOrd.none, ned, req => if ned = Need.none then pure (Need.none, req) else crashM
+  | NeedOrd.lax _ _, _, _ => crashM
   | NeedOrd.this, ned, req => match ned with
     | Need.this r => pure (Need.this r, req)
     | Need.none => do
@@ -69,6 +70,7 @@ def coerceSoftW : NeedOrd → Need → List (Nat × Need) → CM Map (Need × Li
     | Need.pair h t => do
       let r ← re
       go r h t
+    | Need.lax _ _ _ _ => crashM
     | Need.both r h t => go r h t
 
 /-- **`+coerce-soft`** (line 6706) of `[need-pessimized [%next [[ned ~] ~ ~] ~ o]]` in the door of

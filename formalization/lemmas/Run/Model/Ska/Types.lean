@@ -87,11 +87,13 @@ structure Ring where
   axe : Nat
   deriving DecidableEq, Repr
 
+/-- `$need-ordered` (Hoon line 2851).  `lax h t`: the noun comes either whole or in its parts (`$need`). -/
 inductive NeedOrd where
   | pair : NeedOrd → NeedOrd → NeedOrd
   | both : NeedOrd → NeedOrd → NeedOrd
   | this : NeedOrd
   | none : NeedOrd
+  | lax : NeedOrd → NeedOrd → NeedOrd
   deriving DecidableEq, Repr
 
 structure Jmp where

@@ -43,127 +43,88 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## `+coerce-lazy` with soft calls -/
 
-/-- `sureNone` with `+soft-ask` in a soft block: the `%none` part of the input need. -/
-def sureNoneS (o : Nat) (up : Option (Nat × Nat)) (tgt : Need) : CMS Map Unit :=
+/-- `down` of `sure-loop` with the axis `pos` of the register in the subject. -/
+def upDownS (up : Option (Nat × Nat × Nat)) (a : Nat) : Option (Nat × Nat × Nat) :=
+  up.map fun u => (u.1, Hoon.pegF u.2.1 a, u.2.2)
+
+/-- `x ?~(sof 1 (peg x a))` of `sure-loop`: the axis in the subject of the part of the input need, kept only
+at a soft label. -/
+def xDown (sof : Option SoftPart) (x a : Nat) : Nat :=
+  match sof with
+  | Option.none => 1
+  | some _ => Hoon.pegF x a
+
+/-- `sure-loop` at a `%none` part of the input need: at a soft label `+soft-ask` of the register of `.up` with
+its axis `pos`. -/
+def sureNoneS (o : Nat) (sof : Option SoftPart) (up : Option (Nat × Nat × Nat)) (tgt : Need) : CMS Map Unit :=
   if tgt = Need.none then pure () else
   match up with
-  | Option.none => liftS crashM
-  | some (r, a) => withSoft fun sf => if sf o then softAsk o r (fromPath tgt a) else
-      liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops)
+  | Option.none => crashS
+  | some (r, a, pos) =>
+    match sof with
+    | some _ => softAsk o r (fromPath tgt a) pos
+    | Option.none => liftS (do let ops ← kernNeed r (fromPath tgt a); addOps o ops)
 
-/-- The loop `sure-loop` of `+coerce-lazy` with `+soft-ask` at a `%this` in a soft block. -/
-def sureLoopS (o : Nat) : Option (Nat × Nat) → Need → Need → CMS Map Unit
-  | up, Need.none, tgt => sureNoneS o up tgt
-  | _, Need.this r, tgt => withSoft fun sf => if sf o then softAsk o r tgt else
-      liftS (do let ops ← kernNeed r tgt; addOps o ops)
-  | up, Need.pair p q, tgt =>
+/-- The loop `sure-loop` of `+coerce-sure` (Hoon line 6821): `o` the block of the need, `blk` the block the
+moves go to (the block of the call at a soft label), `sof` the part of the label.  `.up` is
+`[r axe pos]`, `x` the axis of the input need in the subject. -/
+def sureLoopS (o blk : Nat) (sof : Option SoftPart) :
+    Option (Nat × Nat × Nat) → Nat → Need → Need → CMS Map Unit
+  | up, _, Need.none, tgt => sureNoneS o sof up tgt
+  | _, _, Need.lax _ _ _ _, _ => crashS
+  | _, x, Need.this r, tgt =>
+      match sof with
+      | some _ => softAsk o r tgt x
+      | Option.none => liftS (do let ops ← kernNeed r tgt; addOps o ops)
+  | up, x, Need.pair p q, tgt =>
       match tgt with
       | Need.none => pure ()
-      | Need.pair tp tq => do sureLoopS o (upDown up 2) p tp; sureLoopS o (upDown up 3) q tq
-      | _ => sureNoneS o up tgt
-  | _, Need.both r h t, tgt =>
+      | Need.lax g r th tt => do
+          liftS (addOps blk (laxPartsOps g r))
+          sureLoopS o blk sof (upDownS up 2) (xDown sof x 2) p th
+          sureLoopS o blk sof (upDownS up 3) (xDown sof x 3) q tt
+      | Need.pair tp tq => do
+          sureLoopS o blk sof (upDownS up 2) (xDown sof x 2) p tp
+          sureLoopS o blk sof (upDownS up 3) (xDown sof x 3) q tq
+      | _ => sureNoneS o sof up tgt
+  | _, x, Need.both r h t, tgt =>
       match tgt with
       | Need.none => pure ()
-      | Need.this d => if r = d then liftS crashM else liftS (addOps o [Pole.mov r d])
-      | Need.pair tp tq => do sureLoopS o (some (r, 2)) h tp; sureLoopS o (some (r, 3)) t tq
+      | Need.this d => if r = d then crashS else liftS (addOps blk [Pole.mov r d])
+      | Need.lax g d th tt => liftS (addOps blk (laxWholeOps r g d th tt))
+      | Need.pair tp tq => do
+          sureLoopS o blk sof (some (r, 2, x)) (xDown sof x 2) h tp
+          sureLoopS o blk sof (some (r, 3, x)) (xDown sof x 3) t tq
       | Need.both d th tt =>
-          if r = d then liftS crashM else do
-            liftS (addOps o [Pole.mov r d])
-            sureLoopS o (some (r, 2)) h th
-            sureLoopS o (some (r, 3)) t tt
+          if r = d then crashS else do
+            liftS (addOps blk [Pole.mov r d])
+            sureLoopS o blk sof (some (r, 2, x)) (xDown sof x 2) h th
+            sureLoopS o blk sof (some (r, 3, x)) (xDown sof x 3) t tt
 
-/-- `+coerce-lazy` on one node, soft calls read. -/
-def coerceLazyS (ned : Need) (o : Nat) (laz : Sure S) (less : Cape) : CMS Map Unit := do
-  let lok ← liftS (fun g => (coerceLok laz.lok less ned).map fun l => (l, g) : CM Map S)
-  let tgt ← liftS (sureRequireLook ⟨laz.ned, lok⟩)
-  sureLoopS o Option.none ned tgt
+/-- **`+coerce-sure`** (Hoon line 6789) reading `sofp.gen`: the sure need `sur` of the subject in block `o`,
+met from the registers `ned` that the function is entered with.  At a soft label the entry is sane
+(`+soft-sane`), no look is fetched, the moves go to the block of the call and each register is asked for
+(`+soft-ask`) at its axis in the subject. -/
+def coerceLazyS (ned : Need) (o : Nat) (sur : Sure S) (less : Cape) : CMS Map Unit := do
+  let sof ← sofpGet o
+  let sane ← (match sof with
+    | Option.none => pure true
+    | some _ => softSane o sur : CMS Map Bool)
+  if !sane then crashS else do
+  let blk := match sof with
+    | Option.none => o
+    | some p => p.o
+  let lok ← liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM Map S)
+  let (tgt, lop) ← liftS (sureRequireLook ⟨sur.ned, lok⟩)
+  if sof.isSome && !lop.isEmpty then crashS else do
+  liftS (addOps blk lop)
+  sureLoopS o blk sof Option.none 1 ned tgt
 
-mutual
-/-- **`+coerce-lazy`** (line 6805) with soft calls: the node, then the bonds, then the forks. -/
-def coerceLazyLS (ned : Need) (less : Cape) : Nat → Lazy S → CMS Map Unit
-  | o, mk s f b => do
-    coerceLazyS ned o s less
-    if f.isEmpty && b.isEmpty then pure () else do
-    coerceBondsS ned less b
-    coerceForksS ned less f
-
-def coerceBondsS (ned : Need) (less : Cape) : List (Nat × Lazy S) → CMS Map Unit
-  | [] => pure ()
-  | (o, l) :: rest => do
-    coerceLazyLS ned less o l
-    coerceBondsS ned less rest
-
-def coerceForksS (ned : Need) (less : Cape) : List (ForkE S) → CMS Map Unit
-  | [] => pure ()
-  | ((oy, y), (on, n)) :: rest => do
-    coerceLazyLS ned less oy y
-    coerceLazyLS ned less on n
-    coerceForksS ned less rest
-end
-
-/-! ## `+soft-emit` without tries, `+soft-done` -/
-
-
-/-- **`+soft-cut`** (line 5604) on a need `%none` or `%this` (`+soft-axis` of `%this r` is the
-place of `r`, `%none` is `%any`): `[ops tops]`.  A cell or `%both` is not modelled (`none`);
-`?<  =(src r.ned)` crashes. -/
-def softCutT (src : Nat) (ned : Need) (axs : List (Nat × Nat)) :
-    Option (List Pole × List (Nat × Nat × Need)) :=
-  match ned with
-  | Need.none => some ([], [])
-  | Need.this r =>
-    match axs.lookup r with
-    | some q => some ([], [(q, src, ned)])
-    | none => if src = r then none else some ([Pole.mov src r], [])
-  | _ => none
-
-/-- The loop of `+soft-emit` over `req.s`: each cut's lists in front of the accumulator. -/
-def softCuts (axs : List (Nat × Nat)) :
-    List (Nat × Need) → List Pole × List (Nat × Nat × Need) → Option (List Pole × List (Nat × Nat × Need))
-  | [], acc => some acc
-  | (src, ned) :: rest, acc => (softCutT src ned axs).bind fun (o, t) =>
-      softCuts axs rest (o ++ acc.1, t ++ acc.2)
-
-
-/-- `tries` of `+soft-emit` (line 5350): the entries of `tops` whose need is not `%none`,
-`%this`. -/
-def softTries (tops : List (Nat × Nat × Need)) : List (Nat × Nat × Need) :=
-  tops.filter fun (_, _, ned) => match ned with
-    | Need.none => false
-    | Need.this _ => false
-    | _ => true
-
-/-- **`+soft-emit` without tries** (line 5349): `gen` on an empty `req`, else the head block of
-the bond (`[~ * %hop ~ *]`, asserted) gets the ops after its own (the immediates of `+crash-need`);
-`none` where tries would be made. -/
-def softEmitT (s : SoftCall) : CM Map Unit := fun g =>
-  if s.req = [] then some ((), g) else
-  (softCuts (softAxes s.ned 1 []) s.req ([], [])).bind fun (opsC, topsC) =>
-  if softTries topsC ≠ [] then none else
-  (HoonMap.get g.blocks s.head).bind fun hed =>
-  if hed.par = [] then
-    match hed.fin with
-    | Termin.hop t => if t.args = [] then emir s.head ⟨[], hed.body ++ (opsC ++ softMoves topsC), hed.fin⟩ g else none
-    | _ => none
-  else none
-
-
-
-/-! ## `finish` -/
-
-/-- **The final pass of `+compile-scc-in` with soft calls**: `finishLFC` with `runLCS env snd ~`,
-`+coerce-lazy` reading `soft.gen` and `+soft-done` over `tapS` (the order of `+tap:by`). -/
-def finishLFCS [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
-    (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape)
-    (bake : Need → Need × List (Nat × Noun)) : Option (Straight Map) :=
-  (runLCS env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
-    if nex.th.args ≠ [] then Option.none else
-    (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
-      let bak := bake nedFinal
-      (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
-        (softDone (fun _ => softEmitT) tapS g3).bind fun g3' =>
-        (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
-          toStraightF g4.cond g4.blocks bak.1 nex.th.there
+/-- **`+coerce-lazy`** (Hoon line 6777) reading `sofp.gen`: the sure need at the block of the `next`, then
+each entry at its block, in the order of the list. -/
+def coerceLazyLS (ned : Need) (less : Cape) (o : Nat) (laz : Lazy S) : CMS Map Unit := do
+  coerceLazyS ned o laz.sure less
+  walkEntsS (fun o s => coerceLazyS ned o s less) laz.ents
 
 end Comp
 end SkaModel

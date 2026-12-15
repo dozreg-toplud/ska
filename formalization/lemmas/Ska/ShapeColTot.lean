@@ -39,11 +39,11 @@ def colFuel : Option I2 → Nat
 
 /-- **`+shape-collapse`, to its fixed point**: `shapeCol` at `fixFuel` of its first tree. -/
 def shapeColT (laz : Lazy S) (less : Cape) : Option NeedOrd :=
-  shapeCol (colFuel (i12 less (l2i laz))) laz less
+  shapeCol (colFuel ((l2i laz).bind (i12 less))) laz less
 
 /-- **`+laze-collapse`, to its fixed point**: `lazeCollapse` at `fixFuel` of its first tree. -/
 def lazeCollapseT (laz : Laze S) (less : Cape) : Option NeedOrd :=
-  lazeCollapse (colFuel (i12 less (lazeToI1 laz))) laz less
+  lazeCollapse (colFuel ((lazeToI1 laz).bind (i12 less))) laz less
 
 /-- `shapeColT` as a bind: `+inter2-collapse` at `fixFuel` of the tree. -/
 theorem shapeColT_eq (laz : Lazy S) (less : Cape) :

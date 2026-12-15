@@ -61,6 +61,7 @@ def needOrdEdit (axe : Nat) (ned : NeedOrd) : Option (NeedOrd × NeedOrd) :=
   match ned with
   | NeedOrd.none => some (NeedOrd.none, NeedOrd.none)
   | NeedOrd.this => some (NeedOrd.none, NeedOrd.none)
+  | NeedOrd.lax _ _ => some (NeedOrd.none, NeedOrd.none)
   | NeedOrd.pair h t =>
     if _h : axe < 2 then Option.none else
     if cap axe = 2 then (needOrdEdit (mas axe) h).map fun r => (r.1, consOrd r.2 t)
@@ -79,6 +80,7 @@ def sfAt (cod : Bell → Option Nomm) (dep : Nat) (rec : Nomm → NeedOrd → Op
     Nomm → NeedOrd → Option Bool
   | _, NeedOrd.none => some true
   | _, NeedOrd.this => some true
+  | _, NeedOrd.lax _ _ => some true
   | Nomm.cons p q, ned =>
       andO (sfAt cod dep rec p (ordHalves ned).1) (sfAt cod dep rec q (ordHalves ned).2)
   | Nomm.n0 a, _ => some (decide (0 = a))

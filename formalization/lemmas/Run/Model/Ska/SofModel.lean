@@ -61,6 +61,7 @@ def cellSure (sur : NeedOrd) (k : Sock) : Option Bool :=
 def needSoft : NeedOrd → NeedOrd → Sock → Option Bool
   | NeedOrd.none, _, _ => some false
   | NeedOrd.this, _, _ => some false
+  | NeedOrd.lax _ _, _, _ => some false
   | NeedOrd.pair h t, sur, k => (cellSure sur k).bind fun c =>
       if c then orB (needSoft h (ordHed sur) (So.hed k)) (needSoft t (ordTel sur) (So.tel k)) else some true
   | NeedOrd.both h t, sur, k => (cellSure sur k).bind fun c =>

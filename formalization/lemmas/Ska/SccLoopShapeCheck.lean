@@ -36,19 +36,13 @@ open Formalization.Compiler (TSet)
 /-- A `laze` as the dumps print it, each set as the list `nrm (toList lok)`: `norm` for a dump
 with sorted sets, `id` for a dump that lists a set in the order of `+rep:in`
 (`sccreal.py --shape-lean .. --rep`), which then compares the ORDER of every set too. -/
-def lazeN {S : Type} [HoonSet S] (nrm : List Nat → List Nat) : Laze S → Noun
-  | Laze.mk s f b => C (C s.ned.toNoun (listNat (nrm (HoonSet.toList s.lok)))) (C (forksN f) (bondsN b))
+def lazeN {S : Type} [HoonSet S] (nrm : List Nat → List Nat) (l : Laze S) : Noun :=
+  C (C l.sure.ned.toNoun (listNat (nrm (HoonSet.toList l.sure.lok)))) (entsN l.ents)
 where
-  listNat : List Nat → Noun
+  entsN : List (LazeEnt S) → Noun
     | [] => A 0
-    | x :: r => C (A x) (listNat r)
-  forksN : List ((Nat × Laze S) × (Nat × Laze S)) → Noun
-    | [] => A 0
-    | ((oy, ly), (on, ln)) :: rest =>
-      C (C (C (A oy) (lazeN nrm ly)) (C (A on) (lazeN nrm ln))) (forksN rest)
-  bondsN : List (Nat × Laze S) → Noun
-    | [] => A 0
-    | (o, l) :: rest => C (C (A o) (lazeN nrm l)) (bondsN rest)
+    | e :: rest =>
+      C (C (A e.o) (C (wayN e.way) (C e.sure.ned.toNoun (listNat (nrm (HoonSet.toList e.sure.lok)))))) (entsN rest)
 
 /-- The code table of a case of the tables `cds`: `[bell nomm pure]`. -/
 def codeOf (cds : List (String × List String)) (cs : String) : List (Noun × Noun) :=

@@ -48,11 +48,14 @@ def setRun (f : Nat → Nat) (s : S) : S :=
 /-- The singleton `[x ~ ~]`. -/
 def setOne (x : Nat) : S := HoonSet.put HoonSet.empty x
 
+/-- `$need` (Hoon line 2841).  `lax g r h t`: the noun comes either whole, in `r`, or in its parts, in the
+registers of `h` and `t`, and the flag `g` tells which (0 whole, 1 parts). -/
 inductive Need where
   | pair (p q : Need)
   | both (r : Nat) (h t : Need)
   | this (r : Nat)
   | none
+  | lax (g r : Nat) (h t : Need)
   deriving DecidableEq, Repr
 
 structure Sure (S : Type) where
@@ -72,6 +75,15 @@ def flattenNeed : Need → List Nat
   | Need.this r => [r]
   | Need.pair p q => flattenNeed p ++ flattenNeed q
   | Need.both r h t => r :: (flattenNeed h ++ flattenNeed t)
+  | Need.lax g r h t => g :: r :: (flattenNeed h ++ flattenNeed t)
+
+/-- `+lax-whole` (Hoon line 6132) on the fields of a `%lax` need: the ops that meet it with the noun in `src`.
+The registers of its parts get 0, which nothing reads. -/
+def laxWholeOps (src g r : Nat) (h t : Need) : List Pole :=
+  Pole.mov src r :: Pole.imm (A 0) g :: (flattenNeed h ++ flattenNeed t).map fun x => Pole.imm (A 0) x
+
+/-- `+lax-parts` (Hoon line 6141) on the fields of a `%lax` need: the ops for one that is met by its parts. -/
+def laxPartsOps (g r : Nat) : List Pole := [Pole.imm (A 1) g, Pole.imm (A 0) r]
 
 /-- `(lazy-from-reg r)`, `(lazy-from-need this+r)`. -/
 def lazyReg (r : Nat) : Sure S := ⟨Need.this r, HoonSet.empty⟩
@@ -139,13 +151,24 @@ def fromSure (axe : Nat) (sur : Sure S) : Option (Sure S) :=
     some ⟨Need.none, if HoonSet.isEmpty sur.lok then setOne axe else setRun (Hoon.pegF axe) sur.lok⟩
   else some ⟨fromPath sur.ned axe, setRun (Hoon.pegF axe) sur.lok⟩
 
-/-- `+must`. -/
+/-- `+must` (Hoon line 6477).  A `%lax` need is a crash (`%must-lax`). -/
 def must (ned : Need) : CM Map (Nat × Need) :=
   match ned with
   | Need.both r _ _ => pure (r, ned)
   | Need.this r => pure (r, ned)
   | Need.pair p q => do let r ← re; pure (r, Need.both r p q)
   | Need.none => do let r ← re; pure (r, Need.this r)
+  | Need.lax _ _ _ _ => fun _ => Option.none
+
+/-- `+must-at` (Hoon line 6491): `+must` in block `o`, which gets the ops for a `%lax` need: it is met with the
+noun whole. -/
+def mustAt (o : Nat) (ned : Need) : CM Map (Nat × Need) :=
+  match ned with
+  | Need.lax g r h t => do
+      let w ← re
+      addOps o (laxWholeOps w g r h t)
+      pure (w, Need.this w)
+  | _ => must ned
 
 /-- `+split-need`. -/
 def splitNeed (ned : Need) (o : Nat) : CM Map (Need × Need) :=
@@ -158,10 +181,13 @@ def splitNeed (ned : Need) (o : Nat) : CM Map (Need × Need) :=
       addOps o [Pole.con h t r]
       pure (Need.this h, Need.this t)
   | Need.both r h t => do
-      let hed ← must h
-      let tel ← must t
+      let hed ← mustAt o h
+      let tel ← mustAt o t
       addOps o [Pole.con hed.1 tel.1 r]
       pure (hed.2, tel.2)
+  | Need.lax g r h t => do
+      addOps o (laxPartsOps g r)
+      pure (h, t)
 
 /-- The fold of `+split-sure` over the looked-at axes. -/
 def splitLok (lok : S) : Option (S × S) :=
@@ -235,10 +261,14 @@ def intoLoop (o : Nat) (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (op
     | Need.pair p q =>
         intoLoop o (mas axe) (if h then p else q) ((h, if h then q else p) :: tack) ops
     | Need.both r hh t => do
-        let l ← must hh
-        let r' ← must t
+        let l ← mustAt o hh
+        let r' ← mustAt o t
         intoLoop o (mas axe) (if h then l.2 else r'.2) ((h, if h then r'.2 else l.2) :: tack)
           (Pole.con l.1 r'.1 r :: ops)
+    -- an edit makes the noun of parts: `$(ned [h.ned t.ned], ops (weld (lax-parts ned) ops))`, the axis as it
+    -- was, which is the case of a pair above
+    | Need.lax g r hh t =>
+        intoLoop o (mas axe) (if h then hh else t) ((h, if h then t else hh) :: tack) (laxPartsOps g r ++ ops)
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
@@ -254,90 +284,134 @@ def intoSure (axe : Nat) (sur : Sure S) (o : Nat) : CM Map (Sure S × Sure S) :=
     (intoNeed axe sur.ned o g).map fun ((nd, nr), g') =>
       ((⟨nd, ld⟩, ⟨nr, if axe = 1 then lr else HoonSet.put lr axe⟩), g')
 
-/-- `+copy-need-make-ops`.  The Hoon walks a work list depth first, head
-before tail, and conses the needs of the two halves when it pops them; this
-is the same walk as a recursion, with the ops consed in the same order and
-the registers allocated in the same order. -/
-def copyNeed : Need → Need → List Pole → CM Map (Need × List Pole)
-  | Need.none, r, ops => pure (r, ops)
-  | l, Need.none, ops => pure (l, ops)
-  | Need.this rl, Need.this rr, ops => pure (Need.this rl, Pole.mov rl rr :: ops)
-  | Need.this rl, Need.both x h t, ops => pure (Need.both x h t, Pole.mov x rl :: ops)
-  | Need.this rl, Need.pair p q, ops => do
+/-- The number of the nodes of a need: a measure for the recursions that do not go by the structure. -/
+def Need.size : Need → Nat
+  | Need.none => 1
+  | Need.this _ => 1
+  | Need.pair p q => p.size + q.size + 1
+  | Need.both _ h t => h.size + t.size + 1
+  | Need.lax _ _ h t => h.size + t.size + 1
+
+/-- `?=(%lax -.ned)`. -/
+def Need.isLax : Need → Bool
+  | Need.lax _ _ _ _ => true
+  | _ => false
+
+/-- The need `r` as a `%both`, for `+copy-need-make-ops`: `?@(-.r [r gen] =^(x gen re [[%both x r] gen]))`, where
+`r` is a pair or a `%both`.  Any other need is not passed. -/
+def bothOf : Need → CM Map (Option (Nat × Need × Need))
+  | Need.both x h t => pure (some (x, h, t))
+  | Need.pair p q => do let x ← re; pure (some (x, p, q))
+  | _ => pure Option.none
+
+/-- `+copy-need-make-ops` (Hoon line 6548): one need for two of the same noun, and the moves.  The loop, with its
+accumulator `ops`.  The swap `$(l r, r l)` for a `%lax` need on the right alone is a call of the loop, so the
+recursion is by the sizes and then by that case. -/
+def copyNeed (l r : Need) (ops : List Pole) : CM Map (Need × List Pole) :=
+  match l, r with
+  | Need.none, r => pure (r, ops)
+  | l, Need.none => pure (l, ops)
+  -- `%lax` gives way to a need that is sure
+  | Need.lax gl rl hl tl, Need.lax gr rr hr tr => do
+      let (a, ops) ← copyNeed hl hr (Pole.mov gl gr :: Pole.mov rl rr :: ops)
+      let (b, ops) ← copyNeed tl tr ops
+      pure (Need.lax gl rl a b, ops)
+  | Need.this x, Need.lax gr rr hr tr => copyNeed (Need.lax gr rr hr tr) (Need.this x) ops
+  | Need.both x h t, Need.lax gr rr hr tr => copyNeed (Need.lax gr rr hr tr) (Need.both x h t) ops
+  | Need.pair p q, Need.lax gr rr hr tr => copyNeed (Need.lax gr rr hr tr) (Need.pair p q) ops
+  | Need.lax gl rl hl tl, Need.this x => pure (Need.this x, laxWholeOps x gl rl hl tl ++ ops)
+  | Need.lax gl rl hl tl, Need.both x h t => pure (Need.both x h t, laxWholeOps x gl rl hl tl ++ ops)
+  | Need.lax gl rl hl tl, Need.pair p q => do
+      let (a, ops) ← copyNeed hl p (laxPartsOps gl rl ++ ops)
+      let (b, ops) ← copyNeed tl q ops
+      pure (Need.pair a b, ops)
+  | Need.this rl, Need.this rr => pure (Need.this rl, Pole.mov rl rr :: ops)
+  | Need.this rl, Need.both x h t => pure (Need.both x h t, Pole.mov x rl :: ops)
+  | Need.this rl, Need.pair p q => do
       let x ← re
       pure (Need.both x p q, Pole.mov x rl :: ops)
-  | Need.both x h t, Need.this rr, ops => pure (Need.both x h t, Pole.mov x rr :: ops)
-  | Need.pair p q, Need.this rr, ops => do
+  | Need.both x h t, Need.this rr => pure (Need.both x h t, Pole.mov x rr :: ops)
+  | Need.pair p q, Need.this rr => do
       let x ← re
       pure (Need.both x p q, Pole.mov x rr :: ops)
-  | Need.both rl hl tl, Need.both x hr tr, ops => do
+  | Need.both rl hl tl, Need.both x hr tr => do
       let (a, ops) ← copyNeed hl hr (Pole.mov x rl :: ops)
       let (b, ops) ← copyNeed tl tr ops
       pure (Need.both x a b, ops)
-  | Need.both rl hl tl, Need.pair p q, ops => do
+  | Need.both rl hl tl, Need.pair p q => do
       let x ← re
       let (a, ops) ← copyNeed hl p (Pole.mov x rl :: ops)
       let (b, ops) ← copyNeed tl q ops
       pure (Need.both x a b, ops)
-  | Need.pair pl ql, Need.pair pr qr, ops => do
+  | Need.pair pl ql, Need.pair pr qr => do
       let (a, ops) ← copyNeed pl pr ops
       let (b, ops) ← copyNeed ql qr ops
       pure (consNeed a b, ops)
-  | Need.pair pl ql, Need.both x h t, ops => do
+  | Need.pair pl ql, Need.both x h t => do
       let (a, ops) ← copyNeed pl h ops
       let (b, ops) ← copyNeed ql t ops
       pure (Need.both x a b, ops)
+termination_by (l.size + r.size, if r.isLax then 1 else 0)
+decreasing_by
+  all_goals simp_wf
+  all_goals simp [Need.size, Need.isLax]
+  all_goals omega
 
-/-- The register, head and tail of a need, as the loop of
-`+sure-require-look` takes it apart (`here`, `h`, `t`). -/
+/-- The register, head and tail of a need, as the loop of `+sure-require-look` takes it apart (`here`, `h`,
+`t`).  The loop does not come here with a `%lax` need: it makes it a `%this` first. -/
 def split3 : Need → Option Nat × Need × Need
   | Need.none => (Option.none, Need.none, Need.none)
   | Need.this r => (some r, Need.none, Need.none)
   | Need.pair p q => (Option.none, p, q)
   | Need.both r h t => (some r, h, t)
+  | Need.lax _ r _ _ => (some r, Need.none, Need.none)
 
-/-- The end of that loop: `?~  here  x`, `?@  -.x  [%this u.here]`,
-`[%both u.here x]`. -/
+/-- The end of that loop: `?~  here  [x lop]`, `?@  -.x  [%this u.here]`, `[%both u.here x]`. -/
 def wrapN : Option Nat → Need → Need
   | Option.none, x => x
-  | some r, x => if x = Need.none then Need.this r else
-      match x with
-      | Need.pair p q => Need.both r p q
-      | Need.both _ _ _ => Need.both r Need.none Need.none
-      | Need.this _ => Need.both r Need.none Need.none
-      | Need.none => Need.both r Need.none Need.none
+  | some r, Need.pair p q => Need.both r p q
+  | some r, _ => Need.this r
 
-/-- The loop of `+sure-require-look` for one axis. -/
-def lookPath (ned : Need) (axe : Nat) : CM Map Need :=
+/-- The loop of `+sure-require-look` (Hoon line 7379) for one axis, with the ops `lop` for the `%lax` needs that
+the look goes into: such a noun is taken whole, into a new register, and its `%lax` need is met from that. -/
+def lookPath (ned : Need) (axe : Nat) (lop : List Pole) : CM Map (Need × List Pole) :=
   if _h : axe ≤ 1 then
     match ned with
-    | Need.none => do let r ← re; pure (Need.this r)
-    | Need.this r => pure (Need.this r)
-    | Need.pair p q => pure (Need.pair p q)
-    | Need.both r h t => pure (Need.both r h t)
+    | Need.none => do let r ← re; pure (Need.this r, lop)
+    | Need.this r => pure (Need.this r, lop)
+    | Need.pair p q => pure (Need.pair p q, lop)
+    | Need.both r h t => pure (Need.both r h t, lop)
+    | Need.lax g r h t => pure (Need.lax g r h t, lop)
   else
-    if cap axe = 2 then do
-      let x ← lookPath (split3 ned).2.1 (mas axe)
-      pure (wrapN (split3 ned).1 (consNeed x (split3 ned).2.2))
-    else do
-      let x ← lookPath (split3 ned).2.2 (mas axe)
-      pure (wrapN (split3 ned).1 (consNeed (split3 ned).2.1 x))
-termination_by axe
-decreasing_by all_goals exact mas_lt axe (by omega)
+    match ned with
+    | Need.lax g r h t => do
+        let w ← re
+        lookPath (Need.this w) axe (laxWholeOps w g r h t ++ lop)
+    | ned =>
+      if cap axe = 2 then do
+        let (x, lop) ← lookPath (split3 ned).2.1 (mas axe) lop
+        pure (wrapN (split3 ned).1 (consNeed x (split3 ned).2.2), lop)
+      else do
+        let (x, lop) ← lookPath (split3 ned).2.2 (mas axe) lop
+        pure (wrapN (split3 ned).1 (consNeed (split3 ned).2.1 x), lop)
+termination_by (axe, if ned.isLax then 1 else 0)
+decreasing_by
+  all_goals simp_wf
+  · exact Prod.Lex.right _ (by simp [Need.isLax])
+  all_goals exact Prod.Lex.left _ _ (mas_lt axe (by omega))
 
-/-- `+sure-require-look`: the need with a register for each looked-at axis
-the need does not reach. -/
-def sureRequireLook (sur : Sure S) : CM Map Need :=
+/-- `+sure-require-look` (Hoon line 7366): the need with a register for each looked-at axis the need does not
+reach, and the ops for the `%lax` needs that a look goes into. -/
+def sureRequireLook (sur : Sure S) : CM Map (Need × List Pole) :=
   (HoonSet.toList sur.lok).foldl (fun acc axe => do
-    let ned ← acc
-    if axe = 1 then pure ned else
+    let (ned, lop) ← acc
+    if axe = 1 then pure (ned, lop) else
     if axe = 0 then fun _ => Option.none else
-    lookPath ned axe) (pure sur.ned)
+    lookPath ned axe lop) (pure (sur.ned, []))
 
-/-- `+crash-need` with an immediate atom (`%&`) or a register (`%|`).  The
-fill puts a zero into each register of the need, except the register that
-holds the atom, which is defined already (the `+murn` of af5cc39:
-`?:  &(?=(%| -.atom) =(x p.atom))  ~`). -/
+/-- `+crash-need` (Hoon line 6086) at a block that is no soft label, with an immediate atom (`%&`) or a
+register (`%|`).  The fill puts a zero into each register of the need, except the register that holds the atom,
+which is defined already (`?:  &(?=(%| -.atom) =(x p.atom))  ~`). -/
 def crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : CM Map Unit :=
   match atom with
   | Sum.inr p => addOps o (Pole.cel p :: ((flattenNeed ned).filter (· != p)).map fun x => Pole.imm (A 0) x)
@@ -345,10 +419,12 @@ def crashNeed (o : Nat) (atom : Sum Nat Nat) (ned : Need) : CM Map Unit :=
       let r ← re
       addOps o (Pole.imm (A n) r :: Pole.cel r :: (flattenNeed ned).map fun x => Pole.imm (A 0) x)
 
-/-- The loop of `+mede`: the constant `som` into the registers of `ned`. -/
+/-- The loop of `+mede` (Hoon line 5991) at a block that is no soft label: the constant `som` into the
+registers of `ned`. -/
 def medeLoop (o : Nat) : Noun → Need → CM Map Unit
   | _, Need.none => pure ()
   | som, Need.this r => addOps o [Pole.imm som r]
+  | som, Need.lax g r h t => addOps o (Pole.imm som r :: (laxWholeOps r g r h t).tail)
   | Noun.atom n, Need.pair p q => crashNeed o (Sum.inl n) (Need.pair p q)
   | Noun.cell a b, Need.pair p q => do medeLoop o a p; medeLoop o b q
   | Noun.atom n, Need.both r h t => crashNeed o (Sum.inl n) (Need.both r h t)

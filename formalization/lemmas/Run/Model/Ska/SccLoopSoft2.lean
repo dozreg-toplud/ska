@@ -83,16 +83,24 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           let nex2 ← runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
           let nex2 ← liftS (pastL env.cod nex2 p region)
           let nex1 ← runLCS2 env snd sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
-          liftS (copyL nex1 nex2.laz)
+          copyLS nex1 nex2.laz
       | CGoalL.next laz th => do
-          let (hed, tel, o) ← liftS (splitL ⟨laz, th⟩)
+          let (hed, tel, o) ← splitLS ⟨laz, th⟩
           let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
           let nex2 ← runLCS2 env snd sup q (CGoalL.next tel nexh.th) region
           let nex2 ← liftS (pastL env.cod nex2 p region)
           let nex1 ← runLCS2 env snd sup p (CGoalL.next nexh.laz nex2.th) region
-          liftS (copyL nex1 nex2.laz)
+          copyLS nex1 nex2.laz
       | CGoalL.done => fun _ => Option.none
-  | sup, Nomm.n0 ax, goal, region => liftS (runLC env sup (Nomm.n0 ax) goal region)
+  | _, Nomm.n0 ax, goal, _ =>
+      if ax = 0 then liftS (bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none))
+      else do
+        let nex ← liftS (simpleNextL goal)
+        if ax = 1 then pure nex else do
+        let laz ← softFrom ax nex.laz
+        match fromL ax laz with
+        | some laz => pure ⟨laz, nex.th⟩
+        | Option.none => fun _ => Option.none
   | sup, Nomm.n1 k, goal, region =>
       match goal with
       | CGoalL.next laz th => do
@@ -162,11 +170,11 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nexq ← runLCS2 env snd sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← liftS (pastL env.cod nexq p region)
       let nexp ← runLCS2 env snd sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
-      liftS (copyL nexp nexq.laz)
+      copyLS nexp nexq.laz
   | sup, Nomm.n6 p q r, goal, region =>
       match goal with
-      | CGoalL.next laz th => sixNextLCS env.cod snd (runLCS2 env snd sup p) (runLCS2 env snd sup q)
-          (runLCS2 env snd sup r) p q r 3 laz th region
+      | CGoalL.next laz th => sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q)
+          (runLCS2 env snd sup r) q r laz th region
       | _ => do
           let nex1 ← runLCS2 env snd sup r goal region
           let nex0 ← runLCS2 env snd sup q goal region
@@ -176,27 +184,25 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
           liftS (setTag nuh region)
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
-          let lazy ← liftS (liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p))
+          let lazy : Lazy S := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
           let nexCond ← runLCS2 env snd sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-          withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
-            let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
-            let lazy ← lazyShutS o lazy
-            liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+          copyLS nexCond lazy
   | sup, Nomm.n7 p q, goal, region => do
       let nex ← runLCS2 env snd (some p) q goal region
       runLCS2 env snd sup p nex.goal region
   | sup, Nomm.n10 a v q, goal, region => do
       let next ← liftS (simpleNextL goal)
-      let (don, rec, o) ← liftS (intoL next a)
+      let (don, rec, o) ← intoLS next a
       let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
       let nexDon ← runLCS2 env snd sup v (CGoalL.next don nexR.th) region
       let nexDon ← liftS (pastL env.cod nexDon q region)
       let nexRec ← runLCS2 env snd sup q (CGoalL.next nexR.laz nexDon.th) region
-      liftS (copyL nexRec nexDon.laz)
+      copyLS nexRec nexDon.laz
   | sup, Nomm.n2 p q info, goal, region =>
       callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q info sup goal region
 -- BEGIN gen runlch:s2hint
--- the hint cases of `+run` (written by tools/gen/runlch.py from the text of `runLCH`)
+-- the hint cases of `+run` (written by tools/gen/runlch.py from the text of `runLCH`; since the relink of
+-- 2026-12-15 edited by hand: `+copy` reads `sofp.gen`, so it is `copyLS`, and the script fails on the new pill)
   | sup, Nomm.n11s tag q body, goal, region =>
       if !(hintStatic tag) then runLCS2 env snd sup q goal region else do
       let nex ← liftS (simpleNextL goal)
@@ -212,7 +218,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
         if safeNomm h then pure nexFol else do
         let nexFol ← liftS (pastL env.cod nexFol h region)
         let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
-        liftS (copyL nexToke nexFol.laz)
+        copyLS nexToke nexFol.laz
       else do
       let nex ← liftS (simpleNextL goal)
       let nex ← liftS (pastIfL snd nex q region)
@@ -222,7 +228,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nexFol2 ← liftS (lazyBound nexFol1 region)
       let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
       let nexToke ← runLCS2 env snd sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
-      liftS (copyL nexToke nexFol2.laz)
+      copyLS nexToke nexFol2.laz
   | sup, Nomm.mean p b q body k, goal, region =>
       let konst := meanKonst env b k
       match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
@@ -243,7 +249,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
             softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
             softBond nexArg0 region : CMS Map (NextL S))
           let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
-          liftS (copyL nexTrap nexFol2.laz)
+          copyLS nexTrap nexFol2.laz
   | sup, Nomm.n12 p q, goal, region => do
       let nex ← liftS (simpleNextL goal)
       let (out, pro) ← kerfS nex
@@ -253,7 +259,7 @@ def runLCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) 
       let nexPath ← runLCS2 env snd sup q (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
       let nexPath ← liftS (pastL env.cod nexPath p region)
       let nexRef ← runLCS2 env snd sup p (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
-      liftS (copyL nexRef nexPath.laz)
+      copyLS nexRef nexPath.laz
 
 end Comp
 end SkaModel

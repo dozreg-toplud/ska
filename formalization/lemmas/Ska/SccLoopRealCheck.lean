@@ -55,13 +55,17 @@ def ordOf : Noun → Option NeedOrd
   | Noun.cell (Noun.atom t) (Noun.atom _) =>
     if t = Tag.this then some NeedOrd.this else if t = Tag.none then some NeedOrd.none else none
   | Noun.cell (Noun.atom t) (Noun.cell h tl) =>
-    if t = Tag.both then (ordOf h).bind fun a => (ordOf tl).map fun b => NeedOrd.both a b else none
+    if t = Tag.both then (ordOf h).bind fun a => (ordOf tl).map fun b => NeedOrd.both a b
+    else if t = Tag.lax then (ordOf h).bind fun a => (ordOf tl).map fun b => NeedOrd.lax a b else none
   | Noun.cell p q => (ordOf p).bind fun a => (ordOf q).map fun b => NeedOrd.pair a b
   | Noun.atom _ => none
 
 def needOf : Noun → Option Need
   | Noun.cell (Noun.atom t) (Noun.atom r) =>
     if t = Tag.this then some (Need.this r) else if t = Tag.none then some Need.none else none
+  | Noun.cell (Noun.atom t) (Noun.cell (Noun.atom g) (Noun.cell (Noun.atom r) (Noun.cell h tl))) =>
+    -- `[%lax g r h t]`: the head of the third part is an atom only there (a need is a cell)
+    if t = Tag.lax then (needOf h).bind fun a => (needOf tl).map fun b => Need.lax g r a b else none
   | Noun.cell (Noun.atom t) (Noun.cell (Noun.atom r) (Noun.cell h tl)) =>
     if t = Tag.both then (needOf h).bind fun a => (needOf tl).map fun b => Need.both r a b else none
   | Noun.cell p q => (needOf p).bind fun a => (needOf q).map fun b => Need.pair a b
@@ -74,41 +78,45 @@ def setList : Noun → List Nat
 
 def lsOf (n : Noun) : LS := ⟨setList n⟩
 
-mutual
+/-- A `lazy-way` from its noun: a list of `[f y]`. -/
+def wayOf : Noun → Option LazyWay
+  | Noun.atom 0 => some []
+  | Noun.cell (Noun.cell (Noun.atom f) (Noun.atom y)) rest => (wayOf rest).map fun r => (f, y == 0) :: r
+  | _ => none
+
+/-- The entries of a `need-lazy` from their noun: a list of `[o way sure]`. -/
+def entsOf : Noun → Option (List (LazyEnt LS))
+  | Noun.atom 0 => some []
+  | Noun.cell (Noun.cell (Noun.atom o) (Noun.cell way (Noun.cell ned lok))) rest =>
+    (wayOf way).bind fun w => (needOf ned).bind fun nd => (entsOf rest).map fun r => ⟨o, w, ⟨nd, lsOf lok⟩⟩ :: r
+  | _ => none
+
+/-- A `need-lazy` from its noun: `[sure ents]`. -/
 def lazyOf : Noun → Option (Lazy LS)
-  | Noun.cell (Noun.cell ned lok) (Noun.cell fk bd) =>
-    (needOf ned).bind fun nd => (forksOf fk).bind fun f => (bondsOf bd).map fun b =>
-      Lazy.mk ⟨nd, lsOf lok⟩ f b
+  | Noun.cell (Noun.cell ned lok) ents =>
+    (needOf ned).bind fun nd => (entsOf ents).map fun es => ⟨⟨nd, lsOf lok⟩, es⟩
   | _ => none
-def forksOf : Noun → Option (List ((Nat × Lazy LS) × (Nat × Lazy LS)))
-  | Noun.atom 0 => some []
-  | Noun.cell (Noun.cell (Noun.cell (Noun.atom oy) ly) (Noun.cell (Noun.atom on) ln)) rest =>
-    (lazyOf ly).bind fun a => (lazyOf ln).bind fun b => (forksOf rest).map fun r => ((oy, a), (on, b)) :: r
-  | _ => none
-def bondsOf : Noun → Option (List (Nat × Lazy LS))
-  | Noun.atom 0 => some []
-  | Noun.cell (Noun.cell (Noun.atom o) l) rest =>
-    (lazyOf l).bind fun a => (bondsOf rest).map fun r => (o, a) :: r
-  | _ => none
-end
 
 /-- Sorted without duplicates: a set compared as a set. -/
 def norm (l : List Nat) : List Nat := (l.eraseDups).mergeSort
 
+/-- A list of atoms as a noun. -/
+def listNat : List Nat → Noun
+  | [] => A 0
+  | x :: r => C (A x) (listNat r)
+
+/-- A `lazy-way` as a noun. -/
+def wayN : LazyWay → Noun
+  | [] => A 0
+  | (f, y) :: r => C (C (A f) (A (if y then 0 else 1))) (wayN r)
+
 /-- `laz` with its sets as sorted lists: the noun compared. -/
-def lazyN : Lazy LS → Noun
-  | Lazy.mk s f b => C (C s.ned.toNoun (listNat (norm s.lok.l)))
-      (C (forksN f) (bondsN b))
+def lazyN (l : Lazy LS) : Noun :=
+  C (C l.sure.ned.toNoun (listNat (norm l.sure.lok.l))) (entsN l.ents)
 where
-  listNat : List Nat → Noun
+  entsN : List (LazyEnt LS) → Noun
     | [] => A 0
-    | x :: r => C (A x) (listNat r)
-  forksN : List ((Nat × Lazy LS) × (Nat × Lazy LS)) → Noun
-    | [] => A 0
-    | ((oy, ly), (on, ln)) :: rest => C (C (C (A oy) (lazyN ly)) (C (A on) (lazyN ln))) (forksN rest)
-  bondsN : List (Nat × Lazy LS) → Noun
-    | [] => A 0
-    | (o, l) :: rest => C (C (A o) (lazyN l)) (bondsN rest)
+    | e :: rest => C (C (A e.o) (C (wayN e.way) (C e.sure.ned.toNoun (listNat (norm e.sure.lok.l))))) (entsN rest)
 
 def bellOf (n : Noun) : Option Bell := Bell.ofNoun? n
 

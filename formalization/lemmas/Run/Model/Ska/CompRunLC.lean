@@ -48,14 +48,17 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- `+past-if`. -/
+/-- `+past-if` (Hoon line 5197): unless meeting the sure need cannot crash (`+sound`, and no look but at the
+noun itself), it is met in a block of its own past the hint's epilogue: it becomes the entry of a new block, in
+front of the entries.  A crash where it asks for nothing (`+ent-ne`). -/
 def pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (region : List Nat) :
     CM Map (NextL S) :=
   if HoonSet.small nex.laz.sure.lok = true ∧ snd nom (needToOrd nex.laz.sure.ned) = true then
     pure nex else do
   let o ← emit ⟨[], [], Termin.hop nex.th⟩
   setTag o region
-  pure ⟨mk Sure.bunt nex.laz.fork ((o, mk nex.laz.sure [] []) :: nex.laz.bond), jmp0 o⟩
+  let e ← liftO (entNe ⟨o, [], nex.laz.sure⟩)
+  pure ⟨⟨Sure.bunt, e :: nex.laz.ents⟩, jmp0 o⟩
 
 /-- `+mean-konst`. -/
 def meanKonst (env : CallEnv) (b : Bell) (k : Option Noun) : Option Noun :=
@@ -63,24 +66,11 @@ def meanKonst (env : CallEnv) (b : Bell) (k : Option Noun) : Option Noun :=
   | Option.none => Option.none
   | some n => if env.pure b then some n else Option.none
 
-def sixNextForkC [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CM Map (NextL S)) (p : Nomm)
-    (laz : Lazy S) (th : Jmp) (region : List Nat) : CM Map (NextL S) := do
-  let rCond ← re
-  let (g0, g1) ← forkL ⟨laz, th⟩ rCond
-  let rid ← idM
-  let rb := rid :: region
-  let condBefore ← getCond
-  let nex1 ← rr (CGoalL.next g1.laz g1.th) rb
-  let condBetween ← getCond
-  let nex0 ← rq (CGoalL.next g0.laz g0.th) rb
-  let (lazy, yes, nuh) ← sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween
-  let lazy ← liftO (pastFork cod lazy p)
-  let o ← emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩
-  let lazy ← lazyShut o lazy
-  let nexCond ← rp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region
-  copyL nexCond lazy
-
-def sixNextSimpleC [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CM Map (NextL S)) (p : Nomm)
+/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4208 to 4249, "No lazy needs
+captured"): the sure need is forked (`+fork-sure`), the branches run toward the two blocks in a region of
+their own, `r` first, `+sect` threads the proxies and makes the need of the fork, and the test runs toward
+`%pick`.  The entries of `laz` are not read: the Hoon comes here when each asks for nothing. -/
+def sixNextSimpleC [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CM Map (NextL S))
     (laz : Lazy S) (th : Jmp) (region : List Nat) : CM Map (NextL S) := do
   let o0 ← oo
   let o1 ← oo
@@ -92,30 +82,24 @@ def sixNextSimpleC [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CG
   let condBetween ← getCond
   let nex0 ← rq (CGoalL.next (ofSure s0) (jmp0 o0)) rb
   let (lazy, yes, nuh) ← sect nex0 nex1 o0 o1 rb condBefore condBetween
-  let lazy ← liftO (pastFork cod lazy p)
   let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-  if !(lazyBig (softLess noSoft lazy)) then copyL nexCond lazy else do
-    let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
-    let lazy ← lazyShut o lazy
-    copyL ⟨nexCond.laz, jmp0 o⟩ lazy
+  copyL nexCond lazy
 
-def sixNextLC [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CM Map (NextL S)) (p q r : Nomm) :
-    Nat → Lazy S → Jmp → List Nat → CM Map (NextL S)
-  | 0, _, _, _ => fun _ => Option.none
-  | fuel + 1, laz, th, region =>
-    match leap laz q r with
-    | Option.none => fun _ => Option.none
-    | some (some (rest, bys)) => do
-      let nex ← sixNextLC cod rp rq rr p q r fuel rest th region
-      copyAll nex bys
-    | some Option.none =>
-      if !(noneEquivalentL (mk Sure.bunt laz.fork laz.bond)) then
-        if (whole q && whole r) || thisOnly laz || lazyBig (softLess noSoft laz) ||
-            softFork noSoft (fun _ => false) laz then do
-          let (out, pro) ← kerf ⟨laz, th⟩
-          sixNextLC cod rp rq rr p q r fuel (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
-        else sixNextForkC cod rp rq rr p laz th region
-      else sixNextSimpleC cod rp rq rr p laz th region
+/-- **The case `%6` for a goal `%next`** (Hoon lines 4201 to 4207), no soft label in the need.  Where an entry
+asks for something, the blocks of the need read the product from one need (`+lerf`), and where `+lerf` gives
+`~` the product goes into one register (`+kerf`).  The Hoon then calls the case again (`$(goal u.ler)`,
+`$(goal [%next (lazy-from-need this+pro) ~ out])`) with a goal that has no entry, which takes the path of
+`sixNextSimpleC`: the model calls that path. -/
+def sixNextLC [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CM Map (NextL S)) (q r : Nomm)
+    (laz : Lazy S) (th : Jmp) (region : List Nat) : CM Map (NextL S) :=
+  if !(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy S)) then do
+    let ler ← lerf ⟨laz, th⟩ q r
+    match ler with
+    | some n => sixNextSimpleC rp rq rr n.laz n.th region
+    | Option.none => do
+        let (out, pro) ← kerf ⟨laz, th⟩
+        sixNextSimpleC rp rq rr (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
+  else sixNextSimpleC rp rq rr laz th region
 
 /-- **The one run**: `runLC` with the case `%2` as `call` applied to the runs of `p` and `q`, and
 the hint cases of `+run` at `hint = some (snd, mono)` (`none` at `hint = none`).  Its abbrevs:
@@ -233,7 +217,7 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
       copyL nexp nexq.laz
   | hint, sup, Nomm.n6 p q r, goal, region =>
       match goal with
-      | CGoalL.next laz th => sixNextLC env.cod (runLCX env call hint sup p) (runLCX env call hint sup q) (runLCX env call hint sup r) p q r 3 laz th region
+      | CGoalL.next laz th => sixNextLC (runLCX env call hint sup p) (runLCX env call hint sup q) (runLCX env call hint sup r) q r laz th region
       | _ => do
           let nex1 ← runLCX env call hint sup r goal region
           let nex0 ← runLCX env call hint sup q goal region
@@ -243,12 +227,9 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
           setTag nuh region
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
-          let lazy ← liftO (pastFork env.cod (mk Sure.bunt [((yes, nex0.laz), (nuh, nex1.laz))] []) p)
+          let lazy : Lazy S := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
           let nexCond ← runLCX env call hint sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-          if !(lazyBig (softLess noSoft lazy)) then copyL nexCond lazy else do
-            let o ← emit ⟨[], [], Termin.hop nexCond.th⟩
-            let lazy ← lazyShut o lazy
-            copyL ⟨nexCond.laz, jmp0 o⟩ lazy
+          copyL nexCond lazy
   | hint, sup, Nomm.n7 p q, goal, region => do
       let nex ← runLCX env call hint (some p) q goal region
       runLCX env call hint sup p nex.goal region

@@ -22,35 +22,12 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map]
 
-mutual
-/-- `+coerce-lazy`: the code that takes the subject held as `ned` apart for
-the lazy need, in the block of each of its parts. -/
-def coerceLazyL (ned : Need) (less : Cape) : Nat → Lazy S → CM Map Unit
-  | o, mk s f b => do
-    coerceLazy ned o s less
-    if f.isEmpty && b.isEmpty then pure () else do
-    coerceBonds ned less b
-    coerceForks ned less f
-
-/-- Its `roll` over the bonds. -/
-def coerceBonds (ned : Need) (less : Cape) : List (Nat × Lazy S) → CM Map Unit
-  | [] => pure ()
-  | (o, l) :: rest => do
-    coerceLazyL ned less o l
-    coerceBonds ned less rest
-
-/-- Its `roll` over the forks, the yes branch first. -/
-def coerceForks (ned : Need) (less : Cape) : List (ForkE S) → CM Map Unit
-  | [] => pure ()
-  | ((oy, y), (on, n)) :: rest => do
-    coerceLazyL ned less oy y
-    coerceLazyL ned less on n
-    coerceForks ned less rest
-end
-
-theorem coerceLazyL_ofSure (ned : Need) (less : Cape) (o : Nat) (s : Sure S) :
-    (coerceLazyL ned less o (ofSure s) : CM Map Unit) = coerceLazy ned o s less := by
-  simp [coerceLazyL, ofSure]
+/-- `+coerce-lazy` (Hoon line 6777) with no soft label: the code that takes the subject held as `ned` apart
+for the lazy need: the sure need at the block of the `next`, then each entry at its block, in the order of the
+list. -/
+def coerceLazyL (ned : Need) (less : Cape) (o : Nat) (laz : Lazy S) : CM Map Unit := do
+  coerceLazy ned o laz.sure less
+  walkEnts (fun o s => coerceLazy ned o s less) laz.ents
 
 /-- The final pass of `member` in `+compile-scc-in`, as `finish`, with the
 model of `run` over full lazy needs. -/

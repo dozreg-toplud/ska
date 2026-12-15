@@ -20,29 +20,27 @@ namespace Comp
 
 open Nock
 
-/-- `$need-lazy`: the sure need, the forks (the yes and the no branch, each a
-lazy block and the lazy need taken there) and the bonds (a lazy block and the
-lazy need taken there). -/
-inductive Lazy (S : Type) where
-  | mk (sure : Sure S) (fork : List ((Nat × Lazy S) × (Nat × Lazy S))) (bond : List (Nat × Lazy S))
+/-- `$lazy-way` (Hoon line 2910): the forks that a lazy block lies under, the outermost first, each named by the
+block `f` of its yes branch, with the side `y` (yes or no). -/
+abbrev LazyWay := List (Nat × Bool)
+
+/-- `$lazy-ent` (Hoon line 2911): the lazy block `o`, its way, and the sure need that is met in it. -/
+structure LazyEnt (S : Type) where
+  o : Nat
+  way : LazyWay
+  sure : Sure S
+
+/-- `$need-lazy` (Hoon line 2912): the sure need, met at the target, and one list of entries. -/
+structure Lazy (S : Type) where
+  sure : Sure S
+  ents : List (LazyEnt S)
 
 namespace Lazy
 
 variable {S : Type}
 
-def sure : Lazy S → Sure S
-  | mk s _ _ => s
-
-def fork : Lazy S → List ((Nat × Lazy S) × (Nat × Lazy S))
-  | mk _ f _ => f
-
-def bond : Lazy S → List (Nat × Lazy S)
-  | mk _ _ b => b
-
-/-- `(lazy-from-need ned)` with looks: `[sure ~ ~]`. -/
-def ofSure (s : Sure S) : Lazy S := mk s [] []
-
-variable [HoonSet S]
+/-- `(lazy-from-need ned)` with looks: `[sure ~]`. -/
+def ofSure (s : Sure S) : Lazy S := ⟨s, []⟩
 
 end Lazy
 

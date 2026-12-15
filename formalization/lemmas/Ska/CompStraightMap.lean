@@ -54,6 +54,7 @@ variable (rr : Nat → RM Map Nat)
 /-- The loop of `+rewrite-input`. -/
 def rewriteInputGo : Need → RM Map NeedOrd
   | Need.none => pure NeedOrd.none
+  | Need.lax _ _ _ _ => fun _ => Option.none
   | Need.this r => do
     let _ ← rr r
     pure NeedOrd.this

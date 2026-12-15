@@ -27,195 +27,86 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 namespace Lazy
 
-/-- `+lazy-empty`. -/
-def lazyEmpty (l : Lazy S) : Bool :=
-  decide (l.sure.ned = Need.none) && HoonSet.small l.sure.lok && l.fork.isEmpty && l.bond.isEmpty
+/-- `+sure-empty` (Hoon line 8316): a sure need that asks for nothing: no part of the noun, and no look but at
+the noun itself. -/
+def sureEmpty (s : Sure S) : Bool := decide (s.ned = Need.none) && HoonSet.small s.lok
 
-/-- `+lazy-prune`: the forks whose two needs are empty and the empty bonds
-are dropped. -/
-def lazyPrune (l : Lazy S) : Lazy S :=
-  mk l.sure (l.fork.filter fun e => !(lazyEmpty e.1.2 && lazyEmpty e.2.2))
-    (l.bond.filter fun e => !(lazyEmpty e.2))
+/-- `+ent-if` (Hoon line 4615): the entry of block `o` for the sure need `sur`, unless it asks for nothing. -/
+def entIf (o : Nat) (way : LazyWay) (sur : Sure S) : List (LazyEnt S) :=
+  if sureEmpty sur then [] else [⟨o, way, sur⟩]
 
-mutual
-/-- `+none-equivalent`. -/
-def noneEquivalentL : Lazy S → Bool
-  | mk s f b => decide (s.ned = Need.none) && HoonSet.small s.lok && noneForks f && noneBonds b
+/-- `+ent-ne` (Hoon line 4622): an entry that is known to need something.  `none` is the crash `%flat-ne`. -/
+def entNe (e : LazyEnt S) : Option (LazyEnt S) :=
+  if sureEmpty e.sure then Option.none else some e
 
-/-- The `levy` over the forks. -/
-def noneForks : List ((Nat × Lazy S) × (Nat × Lazy S)) → Bool
-  | [] => true
-  | ((_, a), (_, b)) :: rest => (noneEquivalentL a && noneEquivalentL b) && noneForks rest
+/-- `+side` (Hoon line 4632): the entries of the branch `y` of a fork, the fork named by the block `f` of its yes
+branch: the sure need of the branch as the entry of its block `o`, and the entries of the branch, each with the
+side put in front of its way. -/
+def side (f : Nat) (y : Bool) (o : Nat) (laz : Lazy S) : List (LazyEnt S) :=
+  entIf o [(f, y)] laz.sure ++ laz.ents.map fun e => { e with way := (f, y) :: e.way }
 
-/-- The `levy` over the bonds. -/
-def noneBonds : List (Nat × Lazy S) → Bool
-  | [] => true
-  | (_, n) :: rest => noneEquivalentL n && noneBonds rest
-end
+/-- `+none-equivalent` (Hoon line 8306). -/
+def noneEquivalentL (laz : Lazy S) : Bool :=
+  sureEmpty laz.sure && laz.ents.all fun e => sureEmpty e.sure
 
-/-- `+lazy-max`. -/
-def lazyMax : Nat := 512
-
-mutual
-/-- The trap of `+lazy-size` from the count `c`. -/
-def lazySizeGo (c : Nat) : Lazy S → Nat
-  | mk _ f b => if c > lazyMax then c else sizeBonds (sizeForks (c + 1) f) b
-
-/-- Its loop over the forks. -/
-def sizeForks (c : Nat) : List ((Nat × Lazy S) × (Nat × Lazy S)) → Nat
-  | [] => c
-  | ((_, y), (_, n)) :: rest => sizeForks (lazySizeGo (lazySizeGo c y) n) rest
-
-/-- Its loop over the bonds. -/
-def sizeBonds (c : Nat) : List (Nat × Lazy S) → Nat
-  | [] => c
-  | (_, l) :: rest => sizeBonds (lazySizeGo c l) rest
-end
-
-/-- `+lazy-size`. -/
-def lazySize (l : Lazy S) : Nat := lazySizeGo 0 l
-
-/-- `+lazy-big`. -/
-def lazyBig (l : Lazy S) : Bool := decide (lazySize l > lazyMax)
-
-mutual
-/-- `+soft-less`, with `(~(has by soft.gen) o)` as `soft o`. -/
-def softLess (soft : Nat → Bool) : Lazy S → Lazy S
-  | mk s f b => if f.isEmpty && b.isEmpty then mk s f b else mk s (softForks soft f) (softBonds soft b)
-
-/-- Its `turn` over the forks. -/
-def softForks (soft : Nat → Bool) : List ((Nat × Lazy S) × (Nat × Lazy S)) →
-    List ((Nat × Lazy S) × (Nat × Lazy S))
-  | [] => []
-  | ((oy, y), (on, n)) :: rest => ((oy, softLess soft y), (on, softLess soft n)) :: softForks soft rest
-
-/-- Its `murn` over the bonds. -/
-def softBonds (soft : Nat → Bool) : List (Nat × Lazy S) → List (Nat × Lazy S)
-  | [] => []
-  | (o, l) :: rest => if soft o then softBonds soft rest else (o, softLess soft l) :: softBonds soft rest
-end
-
-/-- The test of an empty `soft.gen`. -/
-def noSoft : Nat → Bool := fun _ => false
-
-/-- `+past-fork`: when the test `nom` is hinted, each branch's need is bound
-where the branch begins.  `none` where `+hinted` crashes. -/
-def pastFork (cod : Bell → Option Bool) (laz : Lazy S) (nom : Nomm) : Option (Lazy S) :=
-  match hinted cod nom with
-  | Option.none => Option.none
-  | some false => some laz
-  | some true => some (mk laz.sure
-      (laz.fork.map fun e => ((e.1.1, mk Sure.bunt [] [(e.1.1, e.1.2)]), (e.2.1, mk Sure.bunt [] [(e.2.1, e.2.2)])))
-      laz.bond)
-
-mutual
-/-- `+walk-lazy`: the gate `f` on the sure need of `laz` at block `o`, then
-on every fork's two needs at their blocks, then on every bond's. -/
-def walkLazy (f : Nat → Sure S → CM Map Unit) : Nat → Lazy S → CM Map Unit
-  | o, mk s fk bd => do
-    f o s
-    if fk.isEmpty && bd.isEmpty then pure () else do
-    walkForks f fk
-    walkBonds f bd
-
-/-- The `roll` over the forks. -/
-def walkForks (f : Nat → Sure S → CM Map Unit) : List ((Nat × Lazy S) × (Nat × Lazy S)) → CM Map Unit
+/-- The `roll` of `+walk-lazy` over the entries. -/
+def walkEnts (f : Nat → Sure S → CM Map Unit) : List (LazyEnt S) → CM Map Unit
   | [] => pure ()
-  | ((oy, y), (on, n)) :: rest => do
-    walkLazy f oy y
-    walkLazy f on n
-    walkForks f rest
+  | e :: rest => do
+    f e.o e.sure
+    walkEnts f rest
 
-/-- The `roll` over the bonds. -/
-def walkBonds (f : Nat → Sure S → CM Map Unit) : List (Nat × Lazy S) → CM Map Unit
-  | [] => pure ()
-  | (o, l) :: rest => do
-    walkLazy f o l
-    walkBonds f rest
-end
+/-- `+walk-lazy` (Hoon line 5096): the gate `f` on the sure need of `laz` at block `o`, then on every entry at
+its block, in the order of the list. -/
+def walkLazy (f : Nat → Sure S → CM Map Unit) (o : Nat) (laz : Lazy S) : CM Map Unit := do
+  f o laz.sure
+  walkEnts f laz.ents
 
-mutual
-/-- `+from`. -/
-def fromL (axe : Nat) : Lazy S → Option (Lazy S)
-  | mk s f b =>
-    if f.isEmpty && b.isEmpty then (fromSure axe s).map ofSure else
-    (fromSure axe s).bind fun s' => (fromForks axe f).bind fun f' => (fromBonds axe b).map fun b' => mk s' f' b'
-
-/-- Its `turn` over the forks. -/
-def fromForks (axe : Nat) : List ((Nat × Lazy S) × (Nat × Lazy S)) →
-    Option (List ((Nat × Lazy S) × (Nat × Lazy S)))
+/-- The `turn` of `+from` over the entries: `(ent-ne e(sure (from-sure axe sure.e)))`. -/
+def fromEnts (axe : Nat) : List (LazyEnt S) → Option (List (LazyEnt S))
   | [] => some []
-  | ((oy, y), (on, n)) :: rest =>
-    (fromL axe y).bind fun y' => (fromL axe n).bind fun n' =>
-      (fromForks axe rest).map fun r => ((oy, y'), (on, n')) :: r
+  | e :: rest =>
+    (fromSure axe e.sure).bind fun s' => (entNe { e with sure := s' }).bind fun e' =>
+      (fromEnts axe rest).map fun r => e' :: r
 
-/-- Its `turn` over the bonds. -/
-def fromBonds (axe : Nat) : List (Nat × Lazy S) → Option (List (Nat × Lazy S))
-  | [] => some []
-  | (o, l) :: rest => (fromL axe l).bind fun l' => (fromBonds axe rest).map fun r => (o, l') :: r
-end
+/-- `+from` (Hoon line 6266). -/
+def fromL (axe : Nat) (laz : Lazy S) : Option (Lazy S) :=
+  (fromSure axe laz.sure).bind fun s' => (fromEnts axe laz.ents).map fun es => ⟨s', es⟩
 
-/-- A fork: the yes branch and the no branch, each a lazy block and a need. -/
-abbrev ForkE (S : Type) := (Nat × Lazy S) × (Nat × Lazy S)
-
-mutual
-/-- The loop `split-loop` of `+split`: the sure need is split by
-`+split-sure` into block `o`, each fork's and bond's needs into their own
-blocks, and the two halves are pruned. -/
-def splitLoop : Lazy S → Nat → CM Map (Lazy S × Lazy S)
-  | mk s f b, o => do
-    let (sh, st) ← splitSure s o
-    if f.isEmpty && b.isEmpty then pure (ofSure sh, ofSure st) else do
-    let (fh, ft) ← splitForks f
-    let (bh, bt) ← splitBonds b
-    pure (lazyPrune (mk sh fh bh), lazyPrune (mk st ft bt))
-
-/-- Its `spin-split` over the forks. -/
-def splitForks : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S))
+/-- `+spin-split` (Hoon line 8276): the gate on each element in turn, the two products in two lists. -/
+def spinSplit {M : Type → Type} [Monad M] {α β γ : Type} (f : α → M (β × γ)) : List α → M (List β × List γ)
   | [] => pure ([], [])
-  | ((oy, y), (on, n)) :: rest => do
-    let (yh, yt) ← splitLoop y oy
-    let (nh, nt) ← splitLoop n on
-    let (rh, rt) ← splitForks rest
-    pure (((oy, yh), (on, nh)) :: rh, ((oy, yt), (on, nt)) :: rt)
+  | a :: rest => do
+    let (b, c) ← f a
+    let (bs, cs) ← spinSplit f rest
+    pure (b :: bs, c :: cs)
 
-/-- Its `spin-split` over the bonds. -/
-def splitBonds : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))
-  | [] => pure ([], [])
-  | (o, l) :: rest => do
-    let (lh, lt) ← splitLoop l o
-    let (rh, rt) ← splitBonds rest
-    pure ((o, lh) :: rh, (o, lt) :: rt)
-end
+/-- The gate of `+split` (Hoon line 6514) for an entry that is no soft label: its sure need is split by
+`+split-sure` into its own block, and each half is an entry unless it asks for nothing. -/
+def splitEnt (e : LazyEnt S) : CM Map (List (LazyEnt S) × List (LazyEnt S)) := do
+  let (h, t) ← splitSure e.sure e.o
+  pure (entIf e.o e.way h, entIf e.o e.way t)
 
-mutual
-/-- The loop `split-loop` of `+into`: the same walk as `splitLoop` with
-`+into-sure`, the donor's half first. -/
-def intoLoopL (axe : Nat) : Lazy S → Nat → CM Map (Lazy S × Lazy S)
-  | mk s f b, o => do
-    let (sd, sr) ← intoSure axe s o
-    if f.isEmpty && b.isEmpty then pure (ofSure sd, ofSure sr) else do
-    let (fd, fr) ← intoForks axe f
-    let (bd, br) ← intoBonds axe b
-    pure (lazyPrune (mk sd fd bd), lazyPrune (mk sr fr br))
+/-- The body of `+split` (Hoon lines 6508 to 6523) past the block `o`, for a need with no soft label: the sure
+need is split by `+split-sure` into block `o`, each entry's into its own block. -/
+def splitLoop (laz : Lazy S) (o : Nat) : CM Map (Lazy S × Lazy S) := do
+  let (sh, st) ← splitSure laz.sure o
+  if laz.ents.isEmpty then pure (⟨sh, []⟩, ⟨st, []⟩) else do
+  let (hed, tel) ← spinSplit splitEnt laz.ents
+  pure (⟨sh, hed.flatten⟩, ⟨st, tel.flatten⟩)
 
-/-- Its `spin-split` over the forks. -/
-def intoForks (axe : Nat) : List (ForkE S) → CM Map (List (ForkE S) × List (ForkE S))
-  | [] => pure ([], [])
-  | ((oy, y), (on, n)) :: rest => do
-    let (yd, yr) ← intoLoopL axe y oy
-    let (nd, nr) ← intoLoopL axe n on
-    let (rd, rr) ← intoForks axe rest
-    pure (((oy, yd), (on, nd)) :: rd, ((oy, yr), (on, nr)) :: rr)
+/-- The gate of `+into` (Hoon line 6424) for an entry that is no soft label. -/
+def intoEnt (axe : Nat) (e : LazyEnt S) : CM Map (List (LazyEnt S) × List (LazyEnt S)) := do
+  let (don, rec) ← intoSure axe e.sure e.o
+  pure (entIf e.o e.way don, entIf e.o e.way rec)
 
-/-- Its `spin-split` over the bonds. -/
-def intoBonds (axe : Nat) : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S) × List (Nat × Lazy S))
-  | [] => pure ([], [])
-  | (o, l) :: rest => do
-    let (ld, lr) ← intoLoopL axe l o
-    let (rd, rr) ← intoBonds axe rest
-    pure ((o, ld) :: rd, (o, lr) :: rr)
-end
+/-- The body of `+into` (Hoon lines 6418 to 6433) past the block `o`, for a need with no soft label: the same
+walk as `splitLoop` with `+into-sure`, the donor's half first. -/
+def intoLoopL (axe : Nat) (laz : Lazy S) (o : Nat) : CM Map (Lazy S × Lazy S) := do
+  let (sd, sr) ← intoSure axe laz.sure o
+  if laz.ents.isEmpty then pure (⟨sd, []⟩, ⟨sr, []⟩) else do
+  let (don, rec) ← spinSplit (intoEnt axe) laz.ents
+  pure (⟨sd, don.flatten⟩, ⟨sr, rec.flatten⟩)
 
 /-- `(malt (turn l |=(e [key e])))` and `get` on it: the last entry of `l`
 under the key, through the map laws. -/
@@ -226,52 +117,44 @@ def index {α : Type} (key : α → Nat) (l : List α) : Map α :=
 def seen {α : Type} (key : α → Nat) (l : List α) (k : Nat) : Bool :=
   decide (k ∈ HoonSet.toList ((l.map key).foldl HoonSet.put (HoonSet.empty : S)))
 
-mutual
-/-- `+copy-lazy`: the sure needs are merged by `+copy-need-make-ops` with
-the moves into block `o`; forks and bonds of the two needs that name the
-same lazy block are merged the same way into that block, the others are
-kept, those of `first` first. -/
-def copyLazyL (o : Nat) : Lazy S → Lazy S → CM Map (Lazy S)
-  | mk s1 f1 b1, second => do
-    let (ned, ops) ← copyNeed s1.ned second.sure.ned []
-    addOps o ops
-    let fork ← (if second.fork.isEmpty then pure f1 else if f1.isEmpty then pure second.fork else do
-      let merged ← mergeForks (index (Map := Map) (fun e : ForkE S => e.1.1) second.fork) f1
-      pure (merged ++ second.fork.filter fun e => !(seen (S := S) (fun e : ForkE S => e.1.1) f1 e.1.1)) :
-        CM Map (List (ForkE S)))
-    let bond ← (if second.bond.isEmpty then pure b1 else if b1.isEmpty then pure second.bond else do
-      let merged ← mergeBonds (index (Map := Map) (fun e : Nat × Lazy S => e.1) second.bond) b1
-      pure (merged ++ second.bond.filter fun e => !(seen (S := S) (fun e : Nat × Lazy S => e.1) b1 e.1)) :
-        CM Map (List (Nat × Lazy S)))
-    pure (mk ⟨ned, HoonSet.uni s1.lok second.sure.lok⟩ fork bond)
+/-- No number is in the list twice.  The test `=(~(wyt by index) (lent ents.second))` of `+copy-lazy` (Hoon line
+6318) on the blocks of the entries: the map made of the list has as many keys as the list has entries. -/
+def tagsOnce : List Nat → Bool
+  | [] => true
+  | x :: rest => !(rest.contains x) && tagsOnce rest
 
-/-- The `spin` over the forks of `first`. -/
-def mergeForks (idx : Map (ForkE S)) : List (ForkE S) → CM Map (List (ForkE S))
-  | [] => pure []
-  | ((oy, y), (on, n)) :: rest => do
-    let e ← (match HoonMap.get idx oy with
-      | Option.none => pure ((oy, y), (on, n))
-      | some ((_, my), (mon, mn)) =>
-        if on = mon then do
-          let y' ← copyLazyL oy y my
-          let n' ← copyLazyL on n mn
-          pure ((oy, y'), (on, n'))
-        else fun _ => Option.none : CM Map (ForkE S))
-    let r ← mergeForks idx rest
-    pure (e :: r)
+/-- The gate of the `spin` of `+copy-lazy` (Hoon line 6321) for an entry of `first` that is no soft label: an
+entry of `second` for the same block is united with it by `+copy-need-make-ops`, the moves into that block.  A
+crash where the ways differ (`%flat-tag-way`) and where the united need asks for nothing (`+ent-ne`). -/
+def mergeEnt (idx : Map (LazyEnt S)) (e : LazyEnt S) : CM Map (LazyEnt S) :=
+  match HoonMap.get idx e.o with
+  | Option.none => pure e
+  | some m =>
+    if e.way ≠ m.way then fun _ => Option.none else do
+    let (ned, ops) ← copyNeed e.sure.ned m.sure.ned []
+    addOps e.o ops
+    fun g => (entNe ⟨e.o, e.way, ⟨ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩).map fun e' => (e', g)
 
-/-- The `spin` over the bonds of `first`. -/
-def mergeBonds (idx : Map (Nat × Lazy S)) : List (Nat × Lazy S) → CM Map (List (Nat × Lazy S))
+/-- The `spin` of `+copy-lazy` over the entries of `first`. -/
+def mergeEnts (idx : Map (LazyEnt S)) : List (LazyEnt S) → CM Map (List (LazyEnt S))
   | [] => pure []
-  | (ob, l) :: rest => do
-    let e ← (match HoonMap.get idx ob with
-      | Option.none => pure (ob, l)
-      | some (_, m) => do
-        let l' ← copyLazyL ob l m
-        pure (ob, l') : CM Map (Nat × Lazy S))
-    let r ← mergeBonds idx rest
-    pure (e :: r)
-end
+  | e :: rest => do
+    let e' ← mergeEnt idx e
+    let r ← mergeEnts idx rest
+    pure (e' :: r)
+
+/-- `+copy-lazy` (Hoon line 6295) for needs with no soft label: the sure needs are united by
+`+copy-need-make-ops` with the moves into block `o`; two entries of the two needs that name the same lazy block
+are united the same way into that block, the others are kept, those of `first` first. -/
+def copyLazyL (o : Nat) (first second : Lazy S) : CM Map (Lazy S) := do
+  let (ned, ops) ← copyNeed first.sure.ned second.sure.ned []
+  addOps o ops
+  let sur : Sure S := ⟨ned, HoonSet.uni first.sure.lok second.sure.lok⟩
+  if second.ents.isEmpty then pure ⟨sur, first.ents⟩ else
+  if first.ents.isEmpty then pure ⟨sur, second.ents⟩ else
+  if !(tagsOnce (second.ents.map fun e => e.o)) then fun _ => Option.none else do
+  let merged ← mergeEnts (index (Map := Map) (fun e : LazyEnt S => e.o) second.ents) first.ents
+  pure ⟨sur, merged ++ second.ents.filter fun e => !(seen (S := S) (fun e : LazyEnt S => e.o) first.ents e.o)⟩
 
 end Lazy
 

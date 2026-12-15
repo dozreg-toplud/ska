@@ -48,6 +48,7 @@ def ordNormal : NeedOrd → Bool
 def ordDepth : NeedOrd → Nat
   | NeedOrd.pair p q => max (ordDepth p) (ordDepth q) + 1
   | NeedOrd.both h t => max (ordDepth h) (ordDepth t) + 1
+  | NeedOrd.lax h t => max (ordDepth h) (ordDepth t) + 1
   | _ => 0
 
 /-- Every shape of depth at most `k + 1`. -/

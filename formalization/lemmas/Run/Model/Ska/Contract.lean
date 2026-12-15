@@ -45,6 +45,8 @@ def split : NeedOrd → Noun → Option (List Noun)
       (split p h).bind fun a => (split q t).bind fun b => some (C h t :: (a ++ b))
   | NeedOrd.pair _ _, Noun.atom _ => none
   | NeedOrd.both _ _, Noun.atom _ => none
+  -- the need of a function holds no `%lax` (`+lax-out`)
+  | NeedOrd.lax _ _, _ => none
 
 end SkaModel
 end Formalization

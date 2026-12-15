@@ -54,66 +54,26 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- `+soft-bond` (line 5212): three hops before the call, the entry moved to the middle one
-(`+got:by` crashes on a missing entry). -/
+/-- `+soft-bond` (Hoon line 5257): three hops before the call, the entry of `soft` moved to the middle one
+(`+got:by` crashes on a missing entry), and the main label, which names the whole subject of the callee
+(`(soft-name o 1 1)`): the need of the callee is its entry.  A crash where that need asks for nothing
+(`+ent-ne`). -/
 def softBond (nex : NextL S) (region : List Nat) : CMS Map (NextL S) := do
   let call := nex.th.there
   let l ← liftS (emit ⟨[], [], Termin.hop nex.th⟩)
   let o ← liftS (emit ⟨[], [], Termin.hop (jmp0 l)⟩)
   let h ← liftS (emit ⟨[], [], Termin.hop (jmp0 o)⟩)
   liftS (setTag o region)
-  fun s => (HoonMap.get s.soft call).map fun c =>
-    (⟨mk Sure.bunt [] [(o, ofSure nex.laz.sure)], jmp0 h⟩,
-     ⟨s.g, HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l }⟩)
+  (fun s => (HoonMap.get s.soft call).map fun c =>
+    ((), { s with soft := HoonMap.put (HoonMap.del s.soft call) o { c with head := h, last := l } }) :
+    CMS Map Unit)
+  let n ← softName ⟨o, 1, 1⟩
+  let e ← liftS (liftO (entNe ⟨n, [], nex.laz.sure⟩))
+  pure ⟨⟨Sure.bunt, [e]⟩, jmp0 h⟩
 
-/-- **`+kern`** (line 5070), with `+soft-ask` in a soft block. -/
-def kernS (o : Nat) (laz : Lazy S) : CMS Map Nat := do
-  let r ← liftS re
-  let s ← get
-  if s.g.drop then pure r else do
-    walkLazyS (fun oLaz sur => do
-      let ned ← liftS (sureRequireLook sur)
-      if ned = Need.none then pure () else do
-      let src ← (if oLaz = o then pure r else liftS (proxy r oLaz) : CMS Map Nat)
-      withSoft fun sf => if sf oLaz then softAsk oLaz src ned else do
-      let ops ← liftS (kernNeed src ned)
-      liftS (addOps oLaz ops)) o laz
-    pure r
-
-/-- `+lazy-shut` (line 5037), `+soft-less` reading the state. -/
-def lazyShutS (o : Nat) (laz : Lazy S) : CMS Map (Lazy S) :=
-  withSoft fun sf => if !(lazyBig (softLess sf laz)) then pure laz else do
-    let r ← kernS o laz
-    pure (ofSure ⟨Need.this r, HoonSet.empty⟩)
-
-/-- `+kerf` (line 5044). -/
-def kerfS (nex : NextL S) : CMS Map (Nat × Nat) := do
-  let o ← liftS (emit ⟨[], [], Termin.hop nex.th⟩)
-  let r ← kernS o nex.laz
-  pure (o, r)
-
-/-- `!&((sound q ned) (sound r ned))` of `+soft-fork`, on the ordered need. -/
-def unsoundQR (snd : Nomm → NeedOrd → Bool) (q r : Nomm) (n : Need) : Bool :=
-  !(snd q (needToOrd n) && snd r (needToOrd n))
-
-def sixNextForkCS [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (p : Nomm)
-    (laz : Lazy S) (th : Jmp) (region : List Nat) : CMS Map (NextL S) := do
-  let rCond ← liftS re
-  let (g0, g1) ← liftS (forkL ⟨laz, th⟩ rCond)
-  let rid ← liftS idM
-  let rb := rid :: region
-  let condBefore ← liftS getCond
-  let nex1 ← rr (CGoalL.next g1.laz g1.th) rb
-  let condBetween ← liftS getCond
-  let nex0 ← rq (CGoalL.next g0.laz g0.th) rb
-  let (lazy, yes, nuh) ← liftS (sect nex0 nex1 g0.th.there g1.th.there rb condBefore condBetween)
-  let lazy ← liftS (liftO (pastFork cod lazy p))
-  let o ← liftS (emit ⟨[], [], Termin.brn rCond (jmp0 yes) (jmp0 nuh)⟩)
-  let lazy ← lazyShutS o lazy
-  let nexCond ← rp (CGoalL.next (ofSure ⟨Need.this rCond, HoonSet.empty⟩) (jmp0 o)) region
-  liftS (copyL nexCond lazy)
-
-def sixNextSimpleCS [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (p : Nomm)
+/-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4208 to 4249), in `CMS`:
+`sixNextSimpleC` with runs that read the soft maps, and `+copy` reading `sofp.gen`. -/
+def sixNextSimpleCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S))
     (laz : Lazy S) (th : Jmp) (region : List Nat) : CMS Map (NextL S) := do
   let o0 ← liftS oo
   let o1 ← liftS oo
@@ -125,32 +85,22 @@ def sixNextSimpleCS [HoonMapKeys Map] (cod : Bell → Option Bool) (rp rq rr : C
   let condBetween ← liftS getCond
   let nex0 ← rq (CGoalL.next (ofSure s0) (jmp0 o0)) rb
   let (lazy, yes, nuh) ← liftS (sect nex0 nex1 o0 o1 rb condBefore condBetween)
-  let lazy ← liftS (liftO (pastFork cod lazy p))
   let nexCond ← rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-  withSoft fun sf => if !(lazyBig (softLess sf lazy)) then liftS (copyL nexCond lazy) else do
-    let o ← liftS (emit ⟨[], [], Termin.hop nexCond.th⟩)
-    let lazy ← lazyShutS o lazy
-    liftS (copyL ⟨nexCond.laz, jmp0 o⟩ lazy)
+  copyLS nexCond lazy
 
-def sixNextLCS [HoonMapKeys Map] (cod : Bell → Option Bool) (snd : Nomm → NeedOrd → Bool)
-    (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (p q r : Nomm) :
-    Nat → Lazy S → Jmp → List Nat → CMS Map (NextL S)
-  | 0, _, _, _ => fun _ => Option.none
-  | fuel + 1, laz, th, region =>
-    match leap laz q r with
-    | Option.none => fun _ => Option.none
-    | some (some (rest, bys)) => do
-      let nex ← sixNextLCS cod snd rp rq rr p q r fuel rest th region
-      liftS (copyAll nex bys)
-    | some Option.none =>
-      if !(noneEquivalentL (mk Sure.bunt laz.fork laz.bond)) then
-        withSoft fun sf =>
-        if (whole q && whole r) || thisOnly laz || lazyBig (softLess sf laz) ||
-            softFork sf (unsoundQR snd q r) laz then do
-          let (out, pro) ← kerfS ⟨laz, th⟩
-          sixNextLCS cod snd rp rq rr p q r fuel (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
-        else sixNextForkCS cod rp rq rr p laz th region
-      else sixNextSimpleCS cod rp rq rr p laz th region
+/-- **The case `%6` for a goal `%next`** (Hoon lines 4201 to 4207), reading `sofp.gen`: `+lerf`, and where it
+answers `~` (the entry of a soft call is not met by moves alone) `+kerf`.  As in `sixNextLC` the call of the
+case on the new goal, which has no entry, is the call of `sixNextSimpleCS`. -/
+def sixNextLCS [HoonMapKeys Map] (rp rq rr : CGoalL S → List Nat → CMS Map (NextL S)) (q r : Nomm)
+    (laz : Lazy S) (th : Jmp) (region : List Nat) : CMS Map (NextL S) :=
+  if !(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy S)) then do
+    let ler ← lerfS ⟨laz, th⟩ q r
+    match ler with
+    | some n => sixNextSimpleCS rp rq rr n.laz n.th region
+    | Option.none => do
+        let (out, pro) ← kerfS ⟨laz, th⟩
+        sixNextSimpleCS rp rq rr (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region
+  else sixNextSimpleCS rp rq rr laz th region
 
 /-- **The block of a memo-keyed call, reading `soft.gen`** (track K48): lines 4046, 4047 and 4049
 of the Hoon, taken under EVERY goal by a call with a key (line 4035, "Memoized calls are never
@@ -194,7 +144,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
       let nexFol ← rq (CGoalL.next (ofSure (lazyReg rFol)) (jmp0 o)) region
       let nexFol ← liftS (pastL env.cod nexFol p region)
       let nexSub ← rp (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
-      liftS (copyL nexSub nexFol.laz)
+      copyLS nexSub nexFol.laz
   | some (b, key) =>
       let drop : Option Jmp := match goal with
         | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
@@ -205,7 +155,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
             else rq (CGoalL.next (ofSure Sure.bunt) th) region : CMS Map (NextL S))
           let nexFol ← liftS (pastL env.cod nexFol p region)
           let nexSub ← rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
-          liftS (copyL nexSub nexFol.laz)
+          copyLS nexSub nexFol.laz
       | Option.none =>
           match key, env.need b with
           | Option.none, some bNed => do
@@ -230,7 +180,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
               else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
             let nexFol ← liftS (pastL env.cod nexFol p region)
             let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-            liftS (copyL nexSub nexFol.laz)
+            copyLS nexSub nexFol.laz
           | some k, need =>
             match memoNeed (some k) need with
             | some bNed => do
@@ -242,7 +192,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
                 else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS Map (NextL S))
               let nexFol ← liftS (pastL env.cod nexFol p region)
               let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
-              liftS (copyL nexSub nexFol.laz)
+              copyLS nexSub nexFol.laz
             | Option.none => fun _ => Option.none
           | Option.none, Option.none => fun _ => Option.none
 

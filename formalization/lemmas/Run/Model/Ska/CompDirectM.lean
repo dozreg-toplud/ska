@@ -52,6 +52,8 @@ registers, the register `r` that holds the noun to take apart, the block `o`
 to go to once it is taken apart; `fail` is the pessimistic call block. -/
 def monoTryLoop (fail : Nat) : Need → Nat → Nat → CM Map Nat
   | Need.none, _, o => pure o
+  -- `%lax-in-a-shape`: the need of a callee holds no `%lax`
+  | Need.lax _ _ _ _, _, _ => crashM
   | Need.this rn, r, o =>
       if r = rn then crashM else emit ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩
   | Need.pair h t, r, o => do

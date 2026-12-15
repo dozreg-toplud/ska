@@ -186,7 +186,7 @@ def runLCS [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   | _, _, _, _ => fun _ => Option.none
 
 /-- An empty `soft.gen` on a state. -/
-def GenSf.ofGen (g : Gen Map) : GenSf Map := ⟨g, HoonMap.empty⟩
+def GenSf.ofGen (g : Gen Map) : GenSf Map := ⟨g, HoonMap.empty, HoonMap.empty⟩
 
 end Comp
 end SkaModel

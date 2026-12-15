@@ -62,6 +62,8 @@ def softConsM (tom : List (Nat × Nat)) : Need → Nat → Sock → CM Map (List
         match k with
         | Sock.mk _ d => pure ([Pole.imm d r], r)
         | Sock.void => crashM
+      -- `%lax-in-a-shape`: the need of a callee holds no `%lax`
+      | Need.lax _ _ _ _ => crashM
       | Need.pair h t => do
         let (oh, rh) ← softConsM tom h (Hoon.pegF axe 2) (So.hed k)
         let (ot, rt) ← softConsM tom t (Hoon.pegF axe 3) (So.tel k)

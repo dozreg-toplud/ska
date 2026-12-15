@@ -70,6 +70,7 @@ def lti : Nat := 0x69746c
 def both : Nat := 0x68746f62
 def this : Nat := 0x73696874
 def none : Nat := 0x656e6f6e
+def lax : Nat := 0x78616c
 -- prod and ovum
 def ir : Nat := 0x7269
 def drop : Nat := 0x706f7264
@@ -167,6 +168,7 @@ def Ring.toNoun (r : Ring) : Noun := C (listNoun A r.path) (A r.axe)
 def NeedOrd.toNoun : NeedOrd → Noun
   | pair p q => C p.toNoun q.toNoun
   | both h t => C (A Tag.both) (C h.toNoun t.toNoun)
+  | lax h t => C (A Tag.lax) (C h.toNoun t.toNoun)
   | this => C (A Tag.this) (A 0)
   | none => C (A Tag.none) (A 0)
 

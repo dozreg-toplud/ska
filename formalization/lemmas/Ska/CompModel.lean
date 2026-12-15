@@ -66,6 +66,7 @@ variable {S : Type} [HoonSet S]
 def Need.toNoun : Need → Noun
   | pair p q => C p.toNoun q.toNoun
   | both r h t => C (A Tag.both) (C (A r) (C h.toNoun t.toNoun))
+  | lax g r h t => C (A Tag.lax) (C (A g) (C (A r) (C h.toNoun t.toNoun)))
   | this r => C (A Tag.this) (A r)
   | none => C (A Tag.none) (A 0)
 

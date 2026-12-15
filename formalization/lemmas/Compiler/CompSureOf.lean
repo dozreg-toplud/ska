@@ -1,4 +1,5 @@
 import lemmas.Compiler.CompFinish
+import lemmas.Run.Model.Ska.CompTop
 
 /-!
 # `+sure-of` and `+inter1-to-inter2` on a fork-free input
@@ -50,36 +51,10 @@ set_option linter.unusedVariables false
 
 /-! ## The model -/
 
-/-- `+cons-need` on shapes. -/
-def consOrd (a b : NeedOrd) : NeedOrd :=
-  if a = NeedOrd.none ∧ b = NeedOrd.none then NeedOrd.none else NeedOrd.pair a b
-
-/-- The halves the trap walks into: those of a cell or a `%both`, two
-`%none` for a `%none` or a `%this`. -/
-def ordHalves : NeedOrd → NeedOrd × NeedOrd
-  | NeedOrd.pair p q => (p, q)
-  | NeedOrd.both h t => (h, t)
-  | _ => (NeedOrd.none, NeedOrd.none)
-
-/-- The rebuild of the trap: the cell `x` of `+cons-need` itself under a
-`%none` or a cell, and under a `%this` or a `%both` a `%both` of it, or
-`%this` when it is `%none` (`?@  -.x  [%this ~]  [%both x]`). -/
-def ordRebuild (new x : NeedOrd) : NeedOrd :=
-  match new with
-  | NeedOrd.none => x
-  | NeedOrd.pair _ _ => x
-  | _ => match x with
-    | NeedOrd.pair a b => NeedOrd.both a b
-    | _ => NeedOrd.this
-
-/-- **The trap of `+inter1-to-inter2`**: the look at `axe` made sure in
-`new`. -/
-def sureLook (axe : Nat) (new : NeedOrd) : NeedOrd :=
-  if _h : axe ≤ 1 then (if new = NeedOrd.none then NeedOrd.this else new) else
-  ordRebuild new (if cap axe = 2 then consOrd (sureLook (mas axe) (ordHalves new).1) (ordHalves new).2
-    else consOrd (ordHalves new).1 (sureLook (mas axe) (ordHalves new).2))
-termination_by axe
-decreasing_by all_goals exact mas_lt axe (by omega)
+/-! `consOrd`, `ordHalves`, `ordRebuild` and `sureLook` stand in `lemmas/Run/Model/Ska/CompTop.lean` since the
+relink of 2026-12-15 (`+look-ord` of the new compiler reads them, and `+lax-ord` reads `+look-ord`).  The
+model and the link below are those of the compiler before the lax join: `+sure-of` is now
+`(lax-out sure:(inter1-to-inter2 [sur ~] less) |)`, modelled by `sureOfS` of `lemmas/Ska/ShapeCol.lean`. -/
 
 /-- **The gate of the `+rep:in`**: `new` at axis `1` and inside the known
 part of `less`, `sureLook` otherwise, a crash at axis `0`. -/

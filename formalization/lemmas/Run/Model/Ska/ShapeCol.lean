@@ -47,17 +47,8 @@ open Nock Compiler
 
 variable {S : Type} [HoonSet S]
 
-/-- `+hed-need-ord`. -/
-def ordHed : NeedOrd → NeedOrd
-  | NeedOrd.both h _ => h
-  | NeedOrd.pair p _ => p
-  | _ => NeedOrd.none
-
-/-- `+tel-need-ord`. -/
-def ordTel : NeedOrd → NeedOrd
-  | NeedOrd.both _ t => t
-  | NeedOrd.pair _ q => q
-  | _ => NeedOrd.none
+/-! `ordHed` and `ordTel` (`+hed-need-ord`, `+tel-need-ord`) stand in `CompTop.lean` since the relink of
+2026-12-15: `+lax-ord` reads them. -/
 
 end Comp
 end SkaModel

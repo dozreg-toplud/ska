@@ -34,8 +34,12 @@ namespace Comp
 
 open Nock
 
-/-- `+need-fits` on a need. -/
+/-- `+need-fits` on a need.  On a `%lax` the Hoon gives no or crashes (the tag is read as the head of a
+cell need), and `+bake-need` crashes on the `%lax` right after a no (`%lax-in-a-shape`): the model gives no,
+and `bakeGo` keeps the `%lax`, on which `+to-straight` crashes (`rewriteInputGo`).  No need of a function
+holds a `%lax` (`+lax-out`). -/
 def needFits : Need → Noun → Bool
+  | Need.lax _ _ _ _, _ => false
   | Need.pair p q, Noun.cell a b => needFits p a && needFits q b
   | Need.pair _ _, Noun.atom _ => false
   | Need.both _ h t, Noun.cell a b => needFits h a && needFits t b
@@ -43,8 +47,9 @@ def needFits : Need → Noun → Bool
   | Need.none, _ => true
   | Need.this _, _ => true
 
-/-- `+need-fits` on a shape. -/
+/-- `+need-fits` on a shape (a `%lax`: as `needFits`). -/
 def ordFits : NeedOrd → Noun → Bool
+  | NeedOrd.lax _ _, _ => false
   | NeedOrd.pair p q, Noun.cell a b => ordFits p a && ordFits q b
   | NeedOrd.pair _ _, Noun.atom _ => false
   | NeedOrd.both h t, Noun.cell a b => ordFits h a && ordFits t b
@@ -65,13 +70,16 @@ def bakeTest (fits : Noun → Bool) : Sock → Bool
 /-- The trap `all` of `+bake-need`. -/
 def bakeAll : Need → Sock → List (Nat × Noun) → List (Nat × Noun)
   | Need.none, _, imm => imm
+  | Need.lax _ _ _ _, _, imm => imm
   | Need.this r, j, imm => (r, sockData j) :: imm
   | Need.pair p q, j, imm => bakeAll q (So.tel j) (bakeAll p (So.hed j) imm)
   | Need.both r h t, j, imm => bakeAll t (So.tel j) (bakeAll h (So.hed j) ((r, sockData j) :: imm))
 
-/-- The loop of `+bake-need`. -/
+/-- The loop of `+bake-need`.  On a `%lax` the Hoon crashes (`%lax-in-a-shape`); the model, which is total,
+keeps the `%lax` (see `needFits`). -/
 def bakeGo : Need → Sock → List (Nat × Noun) → Need × List (Nat × Noun)
   | Need.none, _, imm => (Need.none, imm)
+  | Need.lax g r h t, _, imm => (Need.lax g r h t, imm)
   | Need.this r, k, imm =>
     if bakeTest (needFits (Need.this r)) k then (Need.none, (r, sockData k) :: imm) else (Need.this r, imm)
   | Need.pair p q, k, imm =>
@@ -95,9 +103,11 @@ def bakeNeed (ned : Need) (know : Sock) : Need × List (Nat × Noun) := bakeGo n
 def consOrdB (a b : NeedOrd) : NeedOrd :=
   if a = NeedOrd.none ∧ b = NeedOrd.none then NeedOrd.none else NeedOrd.pair a b
 
-/-- **`+bake-need-ord`**. -/
+/-- **`+bake-need-ord`**.  On a `%lax` the Hoon crashes (`%lax-in-a-shape`); the model, which is total, keeps
+the `%lax`: its callers give it a shape after `+lax-out`. -/
 def bakeNeedOrd : NeedOrd → Sock → NeedOrd
   | NeedOrd.none, _ => NeedOrd.none
+  | NeedOrd.lax h t, _ => NeedOrd.lax h t
   | NeedOrd.this, k => if bakeTest (ordFits NeedOrd.this) k then NeedOrd.none else NeedOrd.this
   | NeedOrd.pair p q, k =>
     if bakeTest (ordFits (NeedOrd.pair p q)) k then NeedOrd.none else

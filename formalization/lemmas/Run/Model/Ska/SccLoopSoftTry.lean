@@ -59,54 +59,35 @@ open Nock Lazy
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
-/-- The product of `+soft-axis`: `%any`, `%no` or `[%at q]`. -/
-inductive SoftAx where
-  | any | no | at (q : Nat)
-  deriving DecidableEq, Repr
+/-- `&(a b)`: `b` is not evaluated when `a` is no, so a crash in it is not reached. -/
+def andB : Option Bool → Option Bool → Option Bool
+  | some true, b => b
+  | some false, _ => some false
+  | Option.none, _ => Option.none
 
-/-- The loop of `+soft-bare` over the association list: an entry that an earlier one shadows is not in the map. -/
-def softBareGo (axe : Nat) : List (Nat × Nat) → List Nat → Bool
-  | [], _ => true
-  | (r, a) :: rest, seen =>
-    (seen.contains r || decide (Hoon.metF 0 a < Hoon.metF 0 axe) ||
-      decide (axe ≠ a / 2 ^ (Hoon.metF 0 a - Hoon.metF 0 axe))) && softBareGo axe rest (r :: seen)
+/-- The gate `ok` of `+soft-fits` (Hoon line 5690): a register of the callee's need (`axs`) is at the part at
+`x` of the noun of the request only where the node has it: below the prefix. -/
+def softOk (axs : List (Nat × Nat)) (node pre x r : Nat) : Option Bool :=
+  match axs.lookup r with
+  | Option.none => some true
+  | some a =>
+    if node = 0 then some false else
+    (gep pre x).map fun y => match y with
+      | Option.none => false
+      | some y => decide (a = Hoon.pegF node y)
 
-/-- **`+soft-bare`** (line 5639): the callee's need has no register at or below `axe`. -/
-def softBare (axe : Nat) (axs : List (Nat × Nat)) : Bool := softBareGo axe axs []
-
-/-- **`+soft-pair`** (line 5606).  A half with no need says nothing of the callee's subject there: the noun is at
-the parent's place only if the callee has no register of its own in that half (`+soft-bare`). -/
-def softPair (axs : List (Nat × Nat)) : SoftAx → SoftAx → SoftAx
-  | SoftAx.no, _ => SoftAx.no
-  | _, SoftAx.no => SoftAx.no
-  | h, t =>
-    let qh : Option Nat := match h with
-      | SoftAx.at q => if q > 1 ∧ q % 2 = 0 then some (q / 2) else some 0
-      | _ => none
-    let qt : Option Nat := match t with
-      | SoftAx.at q => if q > 1 ∧ q % 2 = 1 then some (q / 2) else some 0
-      | _ => none
-    match qh, qt with
-    | none, none => SoftAx.any
-    | none, some u => if u = 0 then SoftAx.no else if !(softBare (2 * u) axs) then SoftAx.no else SoftAx.at u
-    | some u, none => if u = 0 then SoftAx.no else if !(softBare (2 * u + 1) axs) then SoftAx.no else SoftAx.at u
-    | some u, some v => if u = 0 then SoftAx.no else if u ≠ v then SoftAx.no else SoftAx.at u
-
-/-- **`+soft-axis`** (line 5582), `axs` as `softAxes` gives it. -/
-def softAxis (axs : List (Nat × Nat)) : Need → SoftAx
-  | Need.none => SoftAx.any
-  | Need.this r => match axs.lookup r with
-    | none => SoftAx.no
-    | some a => SoftAx.at a
-  | Need.pair h t => softPair axs (softAxis axs h) (softAxis axs t)
-  | Need.both r h t =>
-    let b := softPair axs (softAxis axs h) (softAxis axs t)
-    match axs.lookup r with
-    | none => if b = SoftAx.any then SoftAx.no else b
-    | some a => match b with
-      | SoftAx.any => SoftAx.at a
-      | SoftAx.no => SoftAx.no
-      | SoftAx.at q => if q ≠ a then SoftAx.no else b
+/-- **`+soft-fits`** (Hoon line 5684): every register of the callee's need (`axs`) that the need `ned` of a
+request holds is at the place the request says: below the prefix `pre`, where the node has it.  `none` is a
+crash (`%lax-in-a-request`, `+gep` on a zero axis). -/
+def softFits (axs : List (Nat × Nat)) (node pre : Nat) : Need → Nat → Option Bool
+  | Need.lax _ _ _ _, _ => Option.none
+  | Need.none, _ => some true
+  | Need.this r, x => softOk axs node pre x r
+  | Need.pair h t, x =>
+      andB (softFits axs node pre h (Hoon.pegF x 2)) (softFits axs node pre t (Hoon.pegF x 3))
+  | Need.both r h t, x =>
+      andB (softOk axs node pre x r)
+        (andB (softFits axs node pre h (Hoon.pegF x 2)) (softFits axs node pre t (Hoon.pegF x 3)))
 
 /-- **`+sure-at`** (line 7682); `none` is a crash (`+cell-sure` on `%void`, `+cap` of `0`). -/
 def sureAt (axe : Nat) (sur : NeedOrd) (k : Sock) : Option Bool :=
@@ -117,61 +98,106 @@ def sureAt (axe : Nat) (sur : NeedOrd) (k : Sock) : Option Bool :=
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 
-/-- The fetch of a head or tail in `+soft-cut`: nothing when that side has nothing. -/
-def softSide (p : Pole) (ops : List Pole) (tops : List (Nat × Nat × Need)) : List Pole :=
-  if ops = [] ∧ tops = [] then [] else p :: ops
+/-- The parts of the two halves in `+soft-cut` (Hoon line 5755): nodes below the node, or the way to it and
+what is beside the way.  `none` is the crash of `+cap` on a prefix 0. -/
+def softHalves (node pre : Nat) : Option ((Nat × Nat) × (Nat × Nat)) :=
+  if node = 0 then some ((0, 1), (0, 1)) else
+  if pre = 1 then some ((Hoon.pegF node 2, 1), (Hoon.pegF node 3, 1)) else
+  if pre = 0 then Option.none else
+  if cap pre = 2 then some ((node, mas pre), (0, 1)) else some ((0, 1), (node, mas pre))
 
-/-- **`+soft-cut`** (line 5610): `[ops tops]` for the requirement `[src ned]`. -/
-def softCutM (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
-    Nat → Need → CM Map (List Pole × List (Nat × Nat × Need))
-  | _, Need.none => pure ([], [])
-  | src, Need.this r => match axs.lookup r with
-    | some q => pure ([], [(q, src, Need.this r)])
-    | none => if src = r then crashM else pure ([Pole.mov src r], [])
-  | src, Need.pair h t =>
-    let go : CM Map (List Pole × List (Nat × Nat × Need)) := do
-      let rh ← re
-      let rt ← re
-      let (oh, th) ← softCutM axs sur k rh h
-      let (ot, tt) ← softCutM axs sur k rt t
-      pure (Pole.cel src :: (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)
-    match softAxis axs (Need.pair h t) with
-    | SoftAx.any => pure ([], [])
-    | SoftAx.at q => match sureAt q sur k with
-      | none => crashM
-      | some false => pure ([], [(q, src, Need.pair h t)])
-      | some true => go
-    | SoftAx.no => go
-  | src, Need.both r h t =>
-    let go : CM Map (List Pole × List (Nat × Nat × Need)) :=
-      if src = r then crashM else do
-      let rh ← re
-      let rt ← re
-      let (oh, th) ← softCutM axs sur k rh h
-      let (ot, tt) ← softCutM axs sur k rt t
-      pure (Pole.mov src r :: Pole.cel src ::
-        (softSide (Pole.hed src rh) oh th ++ softSide (Pole.tal src rt) ot tt), th ++ tt)
-    match softAxis axs (Need.both r h t) with
-    | SoftAx.any => pure ([], [])
-    | SoftAx.at q => match sureAt q sur k with
-      | none => crashM
-      | some false => pure ([], [(q, src, Need.both r h t)])
-      | some true => go
-    | SoftAx.no => go
+/-- `got` and `chk` of `+soft-emit`: the parts fetched with a crash so far, and the cells checked, by register
+and axis.  Association lists: the first match is the last `+put`. -/
+abbrev SoftGot := List ((Nat × Nat) × Nat)
+abbrev SoftChk := List (Nat × Nat)
 
-/-- The loop of `+soft-emit` over `req.s` (line 5328). -/
+/-- **`+soft-cut`** (Hoon line 5716), the loop: the noun in `src`, the part at `x` of the noun of the request
+(whose register, seen through `cond.gen`, is `org`), to be taken apart to meet `ned`, where the part at `pre`
+of this noun is the node `node` of the callee's subject.  `[ops tops got chk]`: the fetches that crash, the
+parts that are handed on whole or tried (node, register, need), and the two tables: no fetch is made twice. -/
+def softCutM (sur : NeedOrd) (k : Sock) (org : Nat) :
+    Nat → Need → Nat → Nat → Nat → SoftGot → SoftChk →
+      CM Map (List Pole × List (Nat × Nat × Need) × SoftGot × SoftChk)
+  | _, Need.none, _, _, _, got, chk => pure ([], [], got, chk)
+  | _, Need.lax _ _ _ _, _, _, _, _, _ => crashM
+  | src, Need.this r, _, node, pre, got, chk =>
+    if node ≠ 0 ∧ pre = 1 then pure ([], [(node, src, Need.this r)], got, chk)
+    else pure (if src = r then [] else [Pole.mov src r], [], got, chk)
+  | src, Need.pair h t, x, node, pre, got, chk =>
+    let go : CM Map (List Pole × List (Nat × Nat × Need) × SoftGot × SoftChk) :=
+      match softHalves node pre with
+      | Option.none => crashM
+      | some (ph, pt) => do
+        let cel := if chk.contains (org, x) then [] else [Pole.cel src]
+        let chk := (org, x) :: chk
+        let gh := got.lookup (org, Hoon.pegF x 2)
+        let gt := got.lookup (org, Hoon.pegF x 3)
+        let rh ← (match gh with | some u => pure u | Option.none => re : CM Map Nat)
+        let rt ← (match gt with | some u => pure u | Option.none => re : CM Map Nat)
+        let useH := decide (h ≠ Need.none)
+        let useT := decide (t ≠ Need.none)
+        let got := if useH then ((org, Hoon.pegF x 2), rh) :: got else got
+        let got := if useT then ((org, Hoon.pegF x 3), rt) :: got else got
+        let (oa, ta, got, chk) ← softCutM sur k org rh h (Hoon.pegF x 2) ph.1 ph.2 got chk
+        let (ob, tb, got, chk) ← softCutM sur k org rt t (Hoon.pegF x 3) pt.1 pt.2 got chk
+        pure (cel ++ (if !useH || gh.isSome then [] else [Pole.hed src rh]) ++ oa ++
+          (if !useT || gt.isSome then [] else [Pole.tal src rt]) ++ ob, ta ++ tb, got, chk)
+    if node ≠ 0 ∧ pre = 1 then
+      match sureAt node sur k with
+      | Option.none => crashM
+      | some false => pure ([], [(node, src, Need.pair h t)], got, chk)
+      | some true => go
+    else go
+  | src, Need.both r h t, x, node, pre, got, chk =>
+    let go : CM Map (List Pole × List (Nat × Nat × Need) × SoftGot × SoftChk) :=
+      match softHalves node pre with
+      | Option.none => crashM
+      | some (ph, pt) => do
+        let whole := if src = r then [] else [Pole.mov src r]
+        let cel := if chk.contains (org, x) then [] else [Pole.cel src]
+        let chk := (org, x) :: chk
+        let gh := got.lookup (org, Hoon.pegF x 2)
+        let gt := got.lookup (org, Hoon.pegF x 3)
+        let rh ← (match gh with | some u => pure u | Option.none => re : CM Map Nat)
+        let rt ← (match gt with | some u => pure u | Option.none => re : CM Map Nat)
+        let useH := decide (h ≠ Need.none)
+        let useT := decide (t ≠ Need.none)
+        let got := if useH then ((org, Hoon.pegF x 2), rh) :: got else got
+        let got := if useT then ((org, Hoon.pegF x 3), rt) :: got else got
+        let (oa, ta, got, chk) ← softCutM sur k org rh h (Hoon.pegF x 2) ph.1 ph.2 got chk
+        let (ob, tb, got, chk) ← softCutM sur k org rt t (Hoon.pegF x 3) pt.1 pt.2 got chk
+        pure (whole ++ cel ++ (if !useH || gh.isSome then [] else [Pole.hed src rh]) ++ oa ++
+          (if !useT || gt.isSome then [] else [Pole.tal src rt]) ++ ob, ta ++ tb, got, chk)
+    if node ≠ 0 ∧ pre = 1 then
+      match sureAt node sur k with
+      | Option.none => crashM
+      | some false => pure ([], [(node, src, Need.both r h t)], got, chk)
+      | some true => go
+    else go
+
+/-- The loop of `+soft-emit` over the requests (Hoon line 5449), which come flopped: each is checked by
+`+soft-fits` and cut by `+soft-cut`, with its register seen through `cond.gen` (`org`). -/
 def softCutsM (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
-    List (Nat × Need) → List Pole × List (Nat × Nat × Need) → CM Map (List Pole × List (Nat × Nat × Need))
-  | [], acc => pure acc
-  | (src, ned) :: rest, acc => do
-    let (o, t) ← softCutM axs sur k src ned
-    softCutsM axs sur k rest (o ++ acc.1, t ++ acc.2)
+    List (Nat × Need × Nat × Nat) → SoftGot → SoftChk → List Pole × List (Nat × Nat × Need) →
+      CM Map (List Pole × List (Nat × Nat × Need))
+  | [], _, _, acc => pure acc
+  | (src, ned, node, pre) :: rest, got, chk, acc =>
+    match softFits axs node pre ned 1 with
+    | some true => do
+      let g ← get
+      let org := match HoonMap.get g.cond src with
+        | Option.none => src
+        | some e => e.1
+      let (o, t, got, chk) ← softCutM sur k org src ned 1 node pre got chk
+      softCutsM axs sur k rest got chk (acc.1 ++ o, acc.2 ++ t)
+    | _ => crashM
 
 /-- `tries` (line 5350): the `tops` entries that are cells, a `%both` as its pair. -/
 def softTriesP (tops : List (Nat × Nat × Need)) : List (Nat × Nat × Need) :=
   tops.filterMap fun (q, r, ned) => match ned with
     | Need.none => none
     | Need.this _ => none
+    | Need.lax _ _ _ _ => none
     | Need.both _ h t => some (q, r, Need.pair h t)
     | n => some (q, r, n)
 
@@ -291,8 +317,13 @@ def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → 
 `%tail` and `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
 `%caf` / `%csf` with one, lines 5435 to 5453); the kind `%mean` (2, track I9) by `softEmitMean`. -/
 def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
-  if s.req = [] then pure () else do
-  let (opsC, topsC) ← softCutsM (softAxes s.ned 1 []) s.sur s.b.less s.req ([], [])
+  if s.req = [] then pure () else
+  match softAxes s.ned 1 [] with
+  | Option.none => crashM
+  | some axs => do
+  let (opsC, topsC) ← softCutsM axs s.sur s.b.less s.req.reverse [] [] ([], [])
+  -- one noun for each node of the callee's subject
+  if !(tagsOnce (topsC.map fun e => e.1)) then crashM else do
   let ops := opsC ++ softMoves topsC
   let tries := softTriesP topsC
   let (hed, ht) ← hopOf s.head true

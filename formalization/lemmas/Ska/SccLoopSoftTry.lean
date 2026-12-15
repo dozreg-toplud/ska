@@ -154,7 +154,7 @@ def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bo
     if nex.th.args ≠ [] then Option.none else
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
       let bak := bake nedFinal
-      (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).bind fun (_, g3) =>
+      (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft, g1.sofp⟩).bind fun (_, g3) =>
         (softDone softEmit tapS g3).bind fun g3' =>
         (addOps nex.th.there (bak.2.map fun (r, v) => Pole.imm v r) g3').bind fun (_, g4) =>
           finPes env.ring pes bak.1 nex.th.there g4
