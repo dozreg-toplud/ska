@@ -98,9 +98,11 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   nodup : (lazyRegs nex.laz).Nodup
   ncond : ∀ r ∈ lazyRegs nex.laz, HoonMap.get sb.g.cond r = none
   /-- a proxy of the state after is one of the state before, or a new register whose tag ends in the region of
-  the call or is the tag of the block of an entry of the goal's need -/
+  the call, or is the tag of the block of an entry of the goal's need, or the tag of the block of the bond of the
+  soft call that an entry of the goal's need is a label of -/
   cond : ∀ k e, HoonMap.get sb.g.cond k = some e → HoonMap.get sa.g.cond k = some e ∨
-    (sa.g.re ≤ k ∧ (region <:+ e.2 ∨ ∃ q ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q.o = some e.2))
+    (sa.g.re ≤ k ∧ (region <:+ e.2 ∨ ∃ q ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q.o = some e.2 ∨
+      ∃ p, HoonMap.get sa.sofp q.o = some p ∧ HoonMap.get sa.g.tags p.o = some e.2))
   /-- the tag of an old block stays; the block of every entry of the need handed back has a tag that ends in the
   region of the call or is the tag of the block of an entry of the goal's need -/
   tags : ∀ o t, o < sa.g.bo → HoonMap.get sa.g.tags o = some t → HoonMap.get sb.g.tags o = some t

@@ -278,7 +278,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           rcases hP.cond k e hk with h1 | ⟨h1, h2⟩
           · rcases L.cond k e h1 with h3 | ⟨h3, h4⟩
             · exact Or.inl h3
-            · exact Or.inr ⟨h3, Or.inr h4⟩
+            · obtain ⟨x, hx, h5⟩ := h4
+              exact Or.inr ⟨h3, Or.inr ⟨x, hx, Or.inl h5⟩⟩
           · refine Or.inr ⟨by omega, ?_⟩
             rcases h2 with h2 | ⟨x, hx, _⟩
             · exact Or.inl h2
