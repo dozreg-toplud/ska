@@ -1,6 +1,6 @@
 import lemmas.Compiler.TreapMap
 import lemmas.Hoon.Canon
-import lemmas.Ska.CompTop
+import lemmas.Run.Model.Ska.CompTop
 import lemmas.Run.Model.Compiler.TreapList
 
 /-!

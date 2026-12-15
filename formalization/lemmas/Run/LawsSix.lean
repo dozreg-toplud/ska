@@ -1,8 +1,16 @@
 import lemmas.Run.Run
 
-/-! # The laws of the arms of the `%6` case (SPEC-SIX section 4) as Props
+/-! # The laws of the arms of the `%6` case (SPEC-SIX section 4, SPEC-LAX section 3) as Props
 
-`SpecRun.lean` section 3, unchanged.  No theorem here. -/
+Restated on 2026-12-15 for the compiler of `005da1b5` (the lax join and the flat lazy need).  No theorem here.
+
+1. The laws of SPEC-SIX that the flat need keeps: `+kerf`, `+fork-sure`, `+sect`, `+copy`, each with the forms of
+   its requests.  The laws of `+lazy-shut`, `+fork`, `+past-fork` and `+leap` went with their arms.
+2. The laws of SPEC-LAX: `+lax-whole` and `+lax-parts` (L1), `+copy-need-make-ops` (L2), `+lay-of` (L3),
+   `+lax-ord` and `+lazy-want` (L4), `+meet` (L5), `+lerf` (L6).
+
+A law about requests reads "for every form of the requests on the left there is a form of the requests on the
+right": the code on the left chooses how it hands each `%lax` part on. -/
 
 set_option maxRecDepth 8000
 
@@ -16,94 +24,160 @@ open Lazy
 
 variable {σ : Type}
 
-/-! ## 3. The laws of SPEC-SIX section 4 -/
+/-! ## 3. The laws of SPEC-SIX section 4 on the flat need -/
 
-/-- Law 1, `+kerf`. -/
+/-- Law 1, `+kerf`: from `out` with the noun in `pro`, as from the target with the need met for the noun.  Every
+`%lax` part of the need is met whole (`+kern-need` meets it by `+lax-whole`). -/
 def eqKerf (w : World σ) (s s' : GenSf TM) (nex : NextL LS) (out pro : Nat) (v : Noun) : Eqn :=
-  Run (w.holding pro v) s' (jmp0 out) [] ≐ RunNex w s nex v
+  Run (w.holding pro v) s' (jmp0 out) [] ≐ RunNex w s nex v whole
 
 def lawKerf : Prop :=
   ∀ (s s' : GenSf TM) (nex : NextL LS) (out pro : Nat), kerfS nex s = some ((out, pro), s') →
     ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [nex.laz] = true → (eqKerf w s s' nex out pro v).holdsIn w s'
 
-/-- Law 1, `+lazy-shut`. -/
-def eqLazyShut (w : World σ) (s s' : GenSf TM) (o : Nat) (laz laz' : Lazy LS) (v : Noun) : Eqn :=
-  Run w s' (jmp0 o) (about v o laz') ≐ Run w s (jmp0 o) (about v o laz)
-
-def lawLazyShut : Prop :=
-  ∀ (s s' : GenSf TM) (o : Nat) (laz laz' : Lazy LS), lazyShutS o laz s = some (laz', s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [laz] = true → (eqLazyShut w s s' o laz laz' v).holdsIn w s'
-
 /-- Law 2, `+fork-sure`: the copy `suri` at the block `oi` (`i` is `0` or `1`). -/
-def eqForkSure (w : World σ) (s s' : GenSf TM) (sur : Sure LS) (o : Nat) (suri : Sure LS) (oi : Nat) (v : Noun) : Eqn :=
-  Run w s' (jmp0 oi) [⟨oi, suri, v⟩] ≐ Run w s (jmp0 o) [⟨o, sur, v⟩]
+def eqForkSure (w : World σ) (s s' : GenSf TM) (sur : Sure LS) (o : Nat) (suri : Sure LS) (oi : Nat) (v : Noun)
+    (f f' : Form) : Eqn :=
+  Run w s' (jmp0 oi) [⟨oi, suri, v, f⟩] ≐ Run w s (jmp0 o) [⟨o, sur, v, f'⟩]
 
 def lawForkSure : Prop :=
   ∀ (s s' : GenSf TM) (sur sur0 sur1 : Sure LS) (o o0 o1 : Nat),
     liftS (forkSure sur o o0 o1) s = some ((sur0, sur1), s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [ofSure sur] = true →
-      (eqForkSure w s s' sur o sur0 o0 v).holdsIn w s' ∧ (eqForkSure w s s' sur o sur1 o1 v).holdsIn w s'
+    ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form), w.ok s [ofSure sur] = true →
+      (∃ f', (eqForkSure w s s' sur o sur0 o0 v f f').holdsIn w s') ∧
+      (∃ f', (eqForkSure w s s' sur o sur1 o1 v f f').holdsIn w s')
 
-/-- Law 3, `+fork`: with `r-cond` holding `i`, the side `nexi`. -/
-def eqFork (w : World σ) (s s' : GenSf TM) (nex : NextL LS) (rc : Nat) (i : Nat) (nexi : NextL LS) (v : Noun) : Eqn :=
-  RunNex (w.holding rc (A i)) s' nexi v ≐ RunNex (w.holding rc (A i)) s nex v
-
-def lawFork : Prop :=
-  ∀ (s s' : GenSf TM) (nex nex0 nex1 : NextL LS) (rc : Nat), liftS (forkL nex rc) s = some ((nex0, nex1), s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [nex.laz] = true →
-      (eqFork w s s' nex rc 0 nex0 v).holdsIn w s' ∧ (eqFork w s s' nex rc 1 nex1 v).holdsIn w s'
-
-/-- Law 4, `+sect`: from the start `b` of a branch (`yes` or `nuh`) with the result, as from the end of that branch. -/
-def eqSect (w : World σ) (s s' : GenSf TM) (lazy : Lazy LS) (b : Nat) (nexi : NextL LS) (v : Noun) : Eqn :=
-  Run w s' (jmp0 b) (about v b lazy) ≐ RunNex w s nexi v
-
-/-- The store of law 4: `r-cond`, where the `%6` has one, holds `i`. -/
-def condIs (w : World σ) (rc : Option Nat) (i : Nat) : Prop :=
-  ∀ r, rc = some r → HoonMap.get w.store r = some (some (A i))
+/-- Law 4, `+sect`: from the start `b` of a branch (`yes` or `nuh`) with the need of the fork, as from the end of
+that branch with its need.  The registers are the same, so the form is. -/
+def eqSect (w : World σ) (s s' : GenSf TM) (lazy : Lazy LS) (b : Nat) (nexi : NextL LS) (v : Noun) (f : Form) : Eqn :=
+  Run w s' (jmp0 b) (about v b lazy f) ≐ RunNex w s nexi v f
 
 def lawSect : Prop :=
   ∀ (s s' : GenSf TM) (nex0 nex1 : NextL LS) (o0 o1 : Nat) (rb : List Nat) (cb cw : TM (Nat × List Nat))
     (lazy : Lazy LS) (yes nuh : Nat),
     liftS (sect nex0 nex1 o0 o1 rb cb cw) s = some ((lazy, yes, nuh), s') →
-    ∀ {σ : Type} (w : World σ) (rc : Option Nat) (v : Noun),
+    ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form),
       w.ok s [nex0.laz, nex1.laz] = true → w.undefined s = true →
-      (condIs w rc 0 → (eqSect w s s' lazy yes nex0 v).holdsIn w s') ∧
-      (condIs w rc 1 → (eqSect w s s' lazy nuh nex1 v).holdsIn w s')
+      (eqSect w s s' lazy yes nex0 v f).holdsIn w s' ∧ (eqSect w s s' lazy nuh nex1 v f).holdsIn w s'
 
-/-- A request as a noun-free key: block, need, looks. -/
-def Req.key (q : Req) : Nat × Need × List Nat := (q.o, q.sur.ned, HoonSet.toList q.sur.lok)
-
-/-- The requests of a need that ask something, as keys. -/
-def asks (l : Lazy LS) : List (Nat × Need × List Nat) :=
-  ((about (A 0) 0 l).filter fun q => !(q.sur.ned == Need.none && (HoonSet.toList q.sur.lok).isEmpty)).map Req.key
-
-/-- Law 5, `+past-fork`: the same requests at the same blocks. -/
-def lawPastFork : Prop :=
-  ∀ (cod : Bell → Option Bool) (laz laz' : Lazy LS) (nom : Nomm), pastFork cod laz nom = some laz' →
-    (asks laz').Perm (asks laz)
-
-/-- Law 6, `+copy`. -/
-def eqCopy (w : World σ) (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) (v : Noun) : Eqn :=
-  RunNex w s' nex v ≐ RunNex w s first v (about v first.th.there second)
+/-- Law 6, `+copy`: the one need at the new block, as the two needs of the same noun at the old target. -/
+def eqCopy (w : World σ) (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) (v : Noun)
+    (f f' : Form) : Eqn :=
+  RunNex w s' nex v f ≐ RunNex w s first v f' (about v first.th.there second f')
 
 def lawCopy : Prop :=
-  ∀ (s s' : GenSf TM) (first nex : NextL LS) (second : Lazy LS), liftS (copyL first second) s = some (nex, s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [first.laz, second] = true →
-      (eqCopy w s s' first second nex v).holdsIn w s'
+  ∀ (s s' : GenSf TM) (first nex : NextL LS) (second : Lazy LS), copyLS first second s = some (nex, s') →
+    ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form), w.ok s [first.laz, second] = true →
+      ∃ f', (eqCopy w s s' first second nex v f f').holdsIn w s'
 
-/-- The premise of law 7: the part of `v` at `p` is the part of `x` at `a`, for every pair of `+pass-both`. -/
-def passes (q r : Nomm) (v x : Noun) : Bool :=
-  match passBoth q r with
-  | some ps => ps.all fun pa => slot? pa.1 v == slot? pa.2 x
-  | Option.none => false
+/-! ## 4. The laws of SPEC-LAX -/
 
-/-- Law 7, `+leap`. -/
-def eqLeap (w : World σ) (s : GenSf TM) (t : Jmp) (laz rest : Lazy LS) (bys : List (Lazy LS)) (v x : Noun) : Eqn :=
-  Run w s t (about v t.there laz) ≐ Run w s t (about v t.there rest ++ bys.flatMap (about x t.there))
+/-- A need with no look. -/
+abbrev nedS (n : Need) : Sure LS := ⟨n, HoonSet.empty⟩
 
-def lawLeap : Prop :=
-  ∀ (laz rest : Lazy LS) (bys : List (Lazy LS)) (q r : Nomm), leap laz q r = some (some (rest, bys)) →
-    ∀ {σ : Type} (w : World σ) (s : GenSf TM) (t : Jmp) (v x : Noun), passes q r v x = true →
-      w.ok s [laz] = true → (eqLeap w s t laz rest bys v x).holdsIn w s
+/-- Two stores hold the same in every register. -/
+def sameStore (a b : Regs) : Prop := ∀ k, HoonMap.get a k = HoonMap.get b k
+
+/-- **L1, `+lax-whole`**: on a store where `src` holds the noun `x`, the ops meet the need `[%lax g r h t]` for
+`x` whole, as (LAX) says, with 0 in every register of the parts, and change nothing else. -/
+def lawLaxWhole : Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (tr : Trace) (src g r : Nat) (h t : Need) (x : Noun) (m : Regs),
+    HoonMap.get m src = some (some x) → src ∉ g :: r :: (flattenNeed h ++ flattenNeed t) →
+    ∃ m', runOps O (A 0) st m tr (laxWholeOps src g r h t) = some (Tone.zero (A 0), m', tr, st) ∧
+      sameStore m' (fillWhole (fun _ => A 0) g r h t x m)
+
+/-- **L1, `+lax-parts`**: the ops put 1 into the flag and 0 into the register, and change nothing else: with the
+parts met, the need is met in parts. -/
+def lawLaxParts : Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (tr : Trace) (g r : Nat) (m : Regs),
+    ∃ m', runOps O (A 0) st m tr (laxPartsOps g r) = some (Tone.zero (A 0), m', tr, st) ∧
+      sameStore m' (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)))
+
+/-- **L2, `+copy-need-make-ops`**, as its callers use it: the ops go in front of the body of block `o`.  A run
+from any block `j` under any other requests: with the one need met for the noun at `o`, as with the two needs
+met for it there. -/
+def eqCopyNeed (w : World σ) (s s' : GenSf TM) (o : Nat) (l r ned : Need) (v : Noun) (j : Jmp) (rq : List Req)
+    (f f' : Form) : Eqn :=
+  Run w s' j (⟨o, nedS ned, v, f⟩ :: rq) ≐ Run w s j (⟨o, nedS l, v, f'⟩ :: ⟨o, nedS r, v, f'⟩ :: rq)
+
+def lawCopyNeed : Prop :=
+  ∀ (s s' : GenSf TM) (o : Nat) (l r ned : Need) (ops : List Pole),
+    liftS (do let x ← copyNeed l r []; addOps o x.2; pure x) s = some ((ned, ops), s') →
+    ∀ {σ : Type} (w : World σ) (v : Noun) (j : Jmp) (rq : List Req) (f : Form),
+      w.ok s [ofSure (nedS l), ofSure (nedS r)] = true →
+      ∃ f', (eqCopyNeed w s s' o l r ned v j rq f f').holdsIn w s'
+
+/-- A noun fits a `$lay`: where the lay is a cell the noun is a cell whose halves fit, and nothing fits `%x`.
+`%w` and `%p` say nothing about the noun. -/
+def fitsLay : Lay → Noun → Bool
+  | Lay.w, _ => true
+  | Lay.p, _ => true
+  | Lay.x, _ => false
+  | Lay.cell h t, Noun.cell a b => fitsLay h a && fitsLay t b
+  | Lay.cell _ _, Noun.atom _ => false
+
+/-- **L3, `+lay-of`**: the product of a formula fits the lay of the formula, for a subject that fits the lay of
+the subject. -/
+def lawLayOf (code : Bell → Option Nomm) : Prop :=
+  ∀ (nm : Nomm) (sub lay : Lay) (s v : Noun) (fuel : Nat) (t : Trace), layOf nm sub = some lay →
+    fitsLay sub s = true → nommF libT (A 0) code fuel t s nm = some (Tone.zero v) → fitsLay lay v = true
+
+/-- A noun has the parts that a shape names: a `%lax` part names none. -/
+def hasPartsOrd : NeedOrd → Noun → Bool
+  | NeedOrd.none, _ => true
+  | NeedOrd.this, _ => true
+  | NeedOrd.lax _ _, _ => true
+  | NeedOrd.pair p q, Noun.cell a b => hasPartsOrd p a && hasPartsOrd q b
+  | NeedOrd.pair _ _, Noun.atom _ => false
+  | NeedOrd.both p q, Noun.cell a b => hasPartsOrd p a && hasPartsOrd q b
+  | NeedOrd.both _ _, Noun.atom _ => false
+
+/-- **L4, `+lax-ord`**: a noun that fits the lay of either branch has every part that the need names. -/
+def lawLaxOrd : Prop :=
+  ∀ (s : NeedOrd) (a b : Lay) (v : Noun), fitsLay a v = true ∨ fitsLay b v = true →
+    hasPartsOrd (laxOrd s a b) v = true
+
+/-- **L4, `+lazy-want`**: a noun that has the parts of the want has the parts of the need of every block, and
+the axes that the block looks at. -/
+def lawLazyWant : Prop :=
+  ∀ (laz : Lazy LS) (want : NeedOrd) (v : Noun), lazyWant laz = some want → hasPartsOrd want v = true →
+    ∀ q ∈ about v 0 laz whole, hasParts q.sur v = true
+
+/-- The same world with the registers of the need `l` holding the parts of `v` in the form `f`. -/
+def World.having (w : World σ) (l : Need) (v : Noun) (f : Form) : World σ :=
+  { w with store := (fillNeed f l v w.store).getD w.store }
+
+/-- **L5, `+meet`**: a run from any block `j` under any other requests, with the need `l` met for the noun: as
+with the need `t` met for it at the lazy block `o`. -/
+def eqMeet (w : World σ) (s s' : GenSf TM) (o : Nat) (l t : Need) (v : Noun) (j : Jmp) (rq : List Req)
+    (f f' : Form) : Eqn :=
+  Run (w.having l v f) s' j rq ≐ Run (w.having l v f) s j (⟨o, nedS t, v, f'⟩ :: rq)
+
+def lawMeet : Prop :=
+  ∀ (s s' : GenSf TM) (o : Nat) (l t : Need), liftS (meet o l t) s = some ((), s') →
+    ∀ {σ : Type} (w : World σ) (v : Noun) (j : Jmp) (rq : List Req) (f : Form),
+      (w.having l v f).ok s [ofSure (nedS t)] = true → laxIn false l = true → hasParts (nedS l) v = true →
+      ∃ f', (eqMeet w s s' o l t v j rq f f').holdsIn w s'
+
+/-- The need that `+lerf` asks of the product of the fork: `(lax-ord (lazy-want laz) (lay-of q %p) (lay-of r %p))`
+on the entries of the need. -/
+def loOf (laz : Lazy LS) (q r : Nomm) : Option NeedOrd :=
+  (lazyWant (⟨Sure.bunt, laz.ents⟩ : Lazy LS)).bind fun w => (layOf q Lay.p).bind fun a => (layOf r Lay.p).map fun b =>
+    laxOrd w a b
+
+/-- **L6, `+lerf`**, where it answers `[~ nex']`: from the new block with the one sure need met for the noun, as
+from the target with the lazy need met for it. -/
+def eqLerf (w : World σ) (s s' : GenSf TM) (nex nex' : NextL LS) (v : Noun) (f f' : Form) : Eqn :=
+  RunNex w s' nex' v f ≐ RunNex w s nex v f'
+
+def lawLerf : Prop :=
+  ∀ (s s' : GenSf TM) (nex nex' : NextL LS) (q r : Nomm) (lo : NeedOrd),
+    lerfS nex q r s = some (some nex', s') → loOf nex.laz q r = some lo →
+    ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form), w.ok s [nex.laz] = true → hasPartsOrd lo v = true →
+      ∃ f', (eqLerf w s s' nex nex' v f f').holdsIn w s'
+
+/-- **L6, `+lerf`**, where it answers `~`: nothing is emitted. -/
+def lawLerfNone : Prop :=
+  ∀ (s s' : GenSf TM) (nex : NextL LS) (q r : Nomm), lerfS nex q r s = some (Option.none, s') → s' = s
 
 end Formalization.SkaModel.RunSpec

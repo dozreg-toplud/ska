@@ -52,11 +52,17 @@ import lemmas.Run.Model.Ska.SofModel
 import lemmas.Run.Model.Ska.Types
 import lemmas.Run.Model.Spec
 
-/-! # Requests and `Run` (SPEC-RUN section 2)
+/-! # Requests and `Run` (SPEC-SIX section 2, SPEC-LAX section 2)
 
-The definitions of `scratch-2026-12-10/track-sr1/SpecRun.lean`, sections 1 and 2, unchanged, over model definitions
-only: this file imports `lemmas/Run/Model` (definitions moved out of the old tree by `tools/run/split.py`) and
-nothing else.  No theorem here. -/
+The definitions of `scratch-2026-12-10/track-sr1/SpecRun.lean`, sections 1 and 2, over model definitions only:
+this file imports `lemmas/Run/Model` and nothing else.  No theorem here.
+
+Restated on 2026-12-15 for the compiler of `005da1b5`.  (1) The lazy need is flat (design Q): the requests of a
+need are its sure part at the target and one request per entry, and the way of an entry plays no part.  (2) A
+need may hold a part `[%lax g r h t]`.  By (LAX) it is met in one of two forms, and the maker of the noun chooses.
+A request therefore carries a form (which `%lax` parts come whole, by the flag register `g`, and what the
+registers of the form not taken hold), and a law reads "for every form of the requests on the left there is a
+form of the requests on the right". -/
 
 set_option maxRecDepth 8000
 
@@ -73,39 +79,63 @@ open Lazy
 /-- The store: a register holds a noun (`some (some v)`), poison (`some none`) or nothing. -/
 abbrev Regs := TM (Option Noun)
 
-/-- A request: on entry to block `o` the registers of `sur` receive the parts of `v`. -/
+/-- The form in which each `%lax` part `[%lax g r h t]` of a need is met.  `isWhole g`: the noun whole (`true`) or
+in parts, where the noun has them (`false`).  `rest x`: what the register `x` holds when it belongs to the form
+not taken.  (LAX) asks only that such a register is defined; the code that makes a `%lax` need puts 0 there
+(`+lax-whole`, `+lax-parts`, law L1). -/
+structure Form where
+  isWhole : Nat → Bool
+  rest : Nat → Noun
+
+/-- Every `%lax` part whole, 0 in the registers of the parts. -/
+def whole : Form := ⟨fun _ => true, fun _ => A 0⟩
+
+/-- A request: on entry to block `o` the registers of `sur` receive the parts of `v`, each `%lax` part in the
+form `f`. -/
 structure Req where
   o : Nat
   sur : Sure LS
   v : Noun
+  f : Form
 
-/-- The registers of a need receive the parts of a noun; `none` when the noun lacks a part the need names. -/
-def fillNeed : Need → Noun → Regs → Option Regs
+/-- Every register of the list holds what `d` gives it. -/
+def rests (d : Nat → Noun) (rs : List Nat) (m : Regs) : Regs := rs.foldl (fun m x => HoonMap.put m x (some (d x))) m
+
+/-- The `%lax` part `[%lax g r h t]` met with the noun whole: `g` holds 0, `r` the noun, every register of `h`
+and `t` is defined (it holds what `d` gives it). -/
+def fillWhole (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m : Regs) : Regs :=
+  rests d (flattenNeed h ++ flattenNeed t) (HoonMap.put (HoonMap.put m g (some (A 0))) r (some v))
+
+/-- The registers of a need receive the parts of a noun; `none` when the noun lacks a part the need names.  A part
+`[%lax g r h t]` is met as (LAX) says, in the form that `f` gives for `g`.  Whole: `fillWhole`.  In parts, for a
+cell whose head and tail have the parts that `h` and `t` name: `g` holds 1, `r` is defined, `h` and `t` receive
+the head and the tail.  A noun that cannot come in parts comes whole whatever `f` says, so a `%lax` part is never
+the reason of a `none`. -/
+def fillNeed (f : Form) : Need → Noun → Regs → Option Regs
   | Need.none, _, m => some m
   | Need.this r, v, m => some (HoonMap.put m r (some v))
-  | Need.pair p q, Noun.cell a b, m => (fillNeed p a m).bind (fillNeed q b)
+  | Need.pair p q, Noun.cell a b, m => (fillNeed f p a m).bind (fillNeed f q b)
   | Need.pair _ _, Noun.atom _, _ => none
-  | Need.both r h t, Noun.cell a b, m => (fillNeed h a (HoonMap.put m r (some (Noun.cell a b)))).bind (fillNeed t b)
+  | Need.both r h t, Noun.cell a b, m => (fillNeed f h a (HoonMap.put m r (some (Noun.cell a b)))).bind (fillNeed f t b)
   | Need.both _ _ _, Noun.atom _, _ => none
+  | Need.lax g r h t, Noun.cell a b, m =>
+    if f.isWhole g then some (fillWhole f.rest g r h t (Noun.cell a b) m) else
+    match (fillNeed f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r)))).bind (fillNeed f t b) with
+    | some m' => some m'
+    | Option.none => some (fillWhole f.rest g r h t (Noun.cell a b) m)
+  | Need.lax g r h t, Noun.atom k, m => some (fillWhole f.rest g r h t (Noun.atom k) m)
 
 /-- A request honoured: every axis of `lok.sur` is in the noun, and the registers of `ned.sur` receive its parts. -/
 def fillReq (m : Regs) (q : Req) : Option Regs :=
-  if (HoonSet.toList q.sur.lok).all (fun a => (slot? a q.v).isSome) then fillNeed q.sur.ned q.v m else none
+  if (HoonSet.toList q.sur.lok).all (fun a => (slot? a q.v).isSome) then fillNeed q.f q.sur.ned q.v m else none
 
-mutual
-/-- The requests of a need about the noun `v` at the block `o`: its sure part there, every entry at its block. -/
-def about (v : Noun) : Nat → Lazy LS → List Req
-  | o, mk s fk bd => ⟨o, s, v⟩ :: (aboutForks v fk ++ aboutBonds v bd)
-def aboutForks (v : Noun) : List ((Nat × Lazy LS) × (Nat × Lazy LS)) → List Req
-  | [] => []
-  | ((oy, y), (on, n)) :: rest => about v oy y ++ about v on n ++ aboutForks v rest
-def aboutBonds (v : Noun) : List (Nat × Lazy LS) → List Req
-  | [] => []
-  | (o, l) :: rest => about v o l ++ aboutBonds v rest
-end
+/-- The requests of the entries of a need about the noun `v` in the form `f`: one per entry, at its block.  The
+way plays no part. -/
+def entries (v : Noun) (laz : Lazy LS) (f : Form) : List Req := laz.ents.map fun e => ⟨e.o, e.sure, v, f⟩
 
-/-- The requests of the fork and bond entries of a need, without its sure part. -/
-def entries (v : Noun) (laz : Lazy LS) : List Req := aboutForks v laz.fork ++ aboutBonds v laz.bond
+/-- The requests of a need about the noun `v` at the block `o` in the form `f`: its sure part there, every entry
+at its block. -/
+def about (v : Noun) (o : Nat) (laz : Lazy LS) (f : Form) : List Req := ⟨o, laz.sure, v, f⟩ :: entries v laz f
 
 variable {σ : Type}
 
@@ -121,8 +151,8 @@ def runOps (O : Oracle σ) (scry : Noun) : σ → Regs → Trace → List Pole �
 /-- The open code `bl` from the jump `j`, as `+eval-blob` (`execBlob` of `Ska/Interp.lean`), except that on entry
 to a block, after its parameters, the requests at that block are honoured, and one that cannot be is a crash with
 the trace there.  `none` is stuck: a read of poison or of a register without a value. -/
-def runFrom (O : Oracle σ) (bl : TM Blob) (rq : List Req) (scry : Noun) (st : σ) (regs : Regs) (trace : Trace)
-    (j : Jmp) : Option (Tone × σ) :=
+def runFrom (O : Oracle σ) (bl : TM Blob) (rq : List Req) (scry : Noun) (st : σ) (regs : Regs)
+    (trace : Trace) (j : Jmp) : Option (Tone × σ) :=
   (HoonMap.get bl j.there) >>= fun b =>
   (evalPass j.args b.par regs) >>= fun regs1 =>
   match (rq.filter (·.o == j.there)).foldlM fillReq regs1 with
@@ -163,19 +193,17 @@ structure World (σ : Type) where
   frames : List Req
   trace : Trace := []
 
-/-- A request at a block of a soft call is not honoured by the run: `+soft-ask` records it, from a fresh register
-`x` that holds its noun.  Gives the state, the requests left, and the store with every such `x`. -/
+/-- A request at a soft label (a key of `sofp.gen`) is not honoured by the run: it is recorded as `+kern` records
+it at a soft entry (`kernGateS`: `+soft-look`, `+sure-require-look`, `+soft-ask` through a proxy made for the block
+of the call, `+soft-end`), from a fresh register `x` that holds its noun.  Gives the state, the requests left, and
+the store with every such `x`. -/
 def softRecord : List Req → GenSf TM → Regs → List Req → Option (GenSf TM × List Req × Regs)
   | [], s, store, acc => some (s, acc.reverse, store)
   | q :: rest, s, store, acc =>
-    if !(s.isSoft q.o) then softRecord rest s store (q :: acc) else
-    match (liftS (sureRequireLook q.sur) : CMS TM Need) s with
+    if (HoonMap.get s.sofp q.o).isNone then softRecord rest s store (q :: acc) else
+    match (do let x ← liftS re; kernGateS x q.o q.o q.sur; pure x : CMS TM Nat) s with
     | Option.none => Option.none
-    | some (ned, s1) =>
-      if ned = Need.none then softRecord rest s1 store acc else
-      match (do let x ← liftS re; softAsk q.o x ned; pure x : CMS TM Nat) s1 with
-      | Option.none => Option.none
-      | some (x, s2) => softRecord rest s2 (HoonMap.put store x (some q.v)) acc
+    | some (x, s1) => softRecord rest s1 (HoonMap.put store x (some q.v)) acc
 
 /-- **`Run g t (requests)`**: the outcome of the open code of the state from the jump `t` under the requests `rq`
 and those of the other frames.  The state is first closed as `+soft-done` will close it (`softRecord`, then
@@ -243,14 +271,15 @@ def Eqn.holdsIn (e : Eqn) (w : World σ) (s : GenSf TM) : Prop :=
   if softFree s then e.holds else SoftBlind w.O s → e.blur.holds
 
 /-- `Run g then.nex (laz.nex @ v  and  more)`. -/
-def RunNex (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (more : List Req := []) : Option Tone :=
-  Run w s nex.th (about v nex.th.there nex.laz ++ more)
+def RunNex (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req := []) :
+    Option Tone :=
+  Run w s nex.th (about v nex.th.there nex.laz f ++ more)
 
 /-- A crash with the trace that the run started with. -/
 def crash (w : World σ) : Option Tone := some (Tone.two w.trace)
 
 /-- The registers that a need names, at any depth. -/
-def lazyRegs (l : Lazy LS) : List Nat := (about (A 0) 0 l).flatMap fun q => flattenNeed q.sur.ned
+def lazyRegs (l : Lazy LS) : List Nat := (about (A 0) 0 l whole).flatMap fun q => flattenNeed q.sur.ned
 
 /-- The world is old for the state `s`: the store gives values only below `re-gen`, and every request of another
 frame is at a block below `bo-gen`, on registers below `re-gen` that no need of `ls` names. -/
@@ -259,14 +288,27 @@ def World.old (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Bool :=
   w.frames.all fun q => q.o < s.g.bo &&
     (flattenNeed q.sur.ned).all fun r => r < s.g.re && ls.all fun l => !(lazyRegs l).contains r
 
+/-- Inside a `%lax` part there is no pair and no `%both`: the parts of a `%lax` are `%none`, `%this` or `%lax`
+(`i`: inside one).  `+lax-ord` makes no other shape, and no arm puts a pair into one: a noun that comes whole or
+in parts is never taken apart further than its flag says. -/
+def laxIn : Bool → Need → Bool
+  | _, Need.none => true
+  | _, Need.this _ => true
+  | i, Need.pair p q => !i && laxIn false p && laxIn false q
+  | i, Need.both _ h t => !i && laxIn false h && laxIn false t
+  | _, Need.lax _ _ h t => laxIn true h && laxIn true t
+
+/-- Every need of the lazy need has its `%lax` parts so. -/
+def laxOK (l : Lazy LS) : Bool := laxIn false l.sure.ned && l.ents.all fun e => laxIn false e.sure.ned
+
 /-- The counters of the state are above everything in it and in the needs `ls`: every label is below `bo-gen`,
 every register that a block defines or takes as a parameter, every proxy, and every register of `ls` is below
-`re-gen`, and every block that `ls` names exists. -/
+`re-gen`, and every block that `ls` names exists.  The `%lax` parts of `ls` are as `laxIn` says. -/
 def stateOK (s : GenSf TM) (ls : List (Lazy LS)) : Bool :=
   (TreapMap.tap s.g.blocks).all (fun e => e.1 < s.g.bo && (e.2.par ++ Opt.blockDefs e.2).all (· < s.g.re)) &&
   (TreapMap.tap s.g.cond).all (fun e => e.1 < s.g.re && e.2.1 < s.g.re) &&
-  ls.all fun l => (lazyRegs l).all (· < s.g.re) &&
-    (aboutForks (A 0) l.fork ++ aboutBonds (A 0) l.bond).all fun q => (HoonMap.get s.g.blocks q.o).isSome
+  ls.all fun l => laxOK l && (lazyRegs l).all (· < s.g.re) &&
+    (entries (A 0) l whole).all fun q => (HoonMap.get s.g.blocks q.o).isSome
 
 /-- The premises that every law shares: `stateOK` and `World.old`. -/
 def World.ok (w : World σ) (s : GenSf TM) (ls : List (Lazy LS)) : Bool := stateOK s ls && w.old s ls
@@ -281,7 +323,7 @@ def crashFree (sur : Sure LS) : Bool :=
   (HoonSet.toList sur.lok).all (· == 1)
 
 /-- The noun has every part that the request of `sur` names. -/
-def hasParts (sur : Sure LS) (v : Noun) : Bool := (fillReq HoonMap.empty ⟨0, sur, v⟩).isSome
+def hasParts (sur : Sure LS) (v : Noun) : Bool := (fillReq HoonMap.empty ⟨0, sur, v, whole⟩).isSome
 
 /-- A need may ride on the run of `nm`: its sure part cannot crash, or `+hinted` is false of `nm`. -/
 def rides (cod : Bell → Option Bool) (nm : Nomm) (l : Lazy LS) : Bool :=
@@ -292,13 +334,17 @@ def rides (cod : Bell → Option Bool) (nm : Nomm) (l : Lazy LS) : Bool :=
 def ridesOn (cod : Bell → Option Bool) (nm : Nomm) (l : Lazy LS) (v : Noun) : Bool :=
   hasParts l.sure v || hinted cod nm == some false
 
-/-- The requests of the riders at the block `t`, each about its own noun. -/
-def riders (t : Nat) (rs : List (Lazy LS × Noun)) : List Req := rs.flatMap fun r => about r.2 t r.1
+/-- A rider: a need, the noun that it is about, and the form of its requests. -/
+abbrev Rider := Lazy LS × Noun × Form
 
-/-- `K g G v`: what the goal does with the product `v` in the state `s`, the riders at its target. -/
-def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (rs : List (Lazy LS × Noun) := []) : Option Tone :=
+/-- The requests of the riders at the block `t`, each about its own noun in its own form. -/
+def riders (t : Nat) (rs : List Rider) : List Req := rs.flatMap fun r => about r.2.1 t r.1 r.2.2
+
+/-- `K g G v`: what the goal does with the product `v` in the state `s`, its need met in the form `f`, the riders
+at its target. -/
+def K (w : World σ) (s : GenSf TM) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider := []) : Option Tone :=
   match goal with
-  | CGoalL.next laz th => Run w s th (about v th.there laz ++ riders th.there rs)
+  | CGoalL.next laz th => Run w s th (about v th.there laz f ++ riders th.there rs)
   | CGoalL.done => some (Tone.zero v)
   | CGoalL.pick z o =>
     if v = A 0 then Run w s z (riders z.there rs) else if v = A 1 then Run w s o (riders o.there rs) else crash w
