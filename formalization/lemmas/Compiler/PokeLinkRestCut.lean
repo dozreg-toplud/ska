@@ -107,7 +107,7 @@ def srCalls : Noun :=
 
 /-- The end of `spRest`: `+ska-cole-update` and the product, 45 cells. -/
 def srEnd : Noun :=
-  (C (C (C (A 0) (A 126)) (C (A 8) (C (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ffdf))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 9) (C (A 2746) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x7fffa)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))))) (C (A 0) (A 0x7fffb))))) (C (A 0) (A 2)))))))))
+  (C (C (C (A 0) (A 126)) (C (A 8) (C (C (A 9) (C (A 0x2fbd7f) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (A 0) (A 0x3ffdf))) (C (A 0) (A 2))))))))) (C (A 8) (C (C (A 9) (C (A 2747) (C (A 0) (A 0xffff)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 0x7fffa)) (C (C (A 7) (C (C (A 0) (A 3)) (C (A 8) (C (C (A 9) (C (A 6103) (C (A 0) (A 0xfffffff)))) (C (A 9) (C (A 188) (C (A 10) (C (C (A 6) (C (A 0) (A 30))) (C (A 0) (A 2)))))))))) (C (A 0) (A 0x7fffb))))) (C (A 0) (A 2)))))))))
 
 /-- The rest of `spRest` after its 14 pushes. -/
 def srK14 : Noun := srEnd

@@ -19,7 +19,7 @@ def lmuBunt : Noun :=
   (C (A 0x656e6f6e) (A 0))
 
 def lmuGate : Noun :=
-  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 6))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12))))) (C (A 1) (C (A 0x73696874) (A 0))))))))))))))
+  (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x73696874)) (C (A 0) (A 12)))) (C (C (A 0) (A 6)) (C (A 6) (C (C (A 3) (C (A 0) (A 12))) (C (C (C (A 1) (A 0x68746f62)) (C (A 0) (A 6))) (C (A 6) (C (C (A 5) (C (C (A 1) (A 0x656e6f6e)) (C (A 0) (A 12)))) (C (C (A 1) (C (A 0x73696874) (A 0))) (C (A 11) (C (C (A 0x73736f74) (C (A 5) (C (C (A 1) (A 0x78616c)) (C (A 0) (A 12))))) (C (A 1) (C (A 0x73696874) (A 0)))))))))))))))))
 
 def lmuArm : Noun :=
   (C (A 8) (C (C (A 1) lmuBunt) (C (C (A 1) lmuGate) (C (A 0) (A 1)))))

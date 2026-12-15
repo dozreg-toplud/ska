@@ -1263,12 +1263,21 @@ def main():
     # gate +comp) at whose axis 43690 the arm of label comp-emit sits; its
     # arms are `comp.<arm>`, each with its axis in the core [comp.door x].
     # +dropping, [5 [1 %drop] 0 110], is shared with another core: unnamed.
+    # The axes of the arms of the door are read from the arm table of the pill
+    # (tools/pillarms/armtab.json, by Hoon path: regen.sh makes the table first): a
+    # change of the door's arms moves them (track RN1, 2026-12-13; they were the
+    # literals 43690, 5636095, 5460, 44015, 1398, 349662, 2818044 before).
+    import json as _json
+    _at = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                       'pillarms', 'armtab.json')))['arms']
+    def door_ax(arm_):
+        return _at['s6/comp/$/' + arm_]['cax']
     (emit_arm,) = arms_of('comp-emit')
     doors = []
     for i in live:
         if is_gate_builder(i):
             try:
-                if slot(43690, cell(door_gate_battery(i), atom(0))) == emit_arm:
+                if slot(door_ax('emit'), cell(door_gate_battery(i), atom(0))) == emit_arm:
                     doors.append(door_gate_battery(i))
             except Exception:
                 pass
@@ -1291,7 +1300,8 @@ def main():
         comp_axis(lname, find_axis(comp_cell, a))
     # +re, +oo, +id: [[0 a] 10 [f 4 0 a] 0 6] for the fields re-gen, bo-gen,
     # id-gen of `gen` (axis 6 of the door)
-    for lname, ax_, fa, fe_ in (('re', 5636095, 12, 2), ('oo', 5460, 26, 6), ('id', 44015, 54, 14)):
+    for lname, ax_, fa, fe_ in (('re', door_ax('re'), 12, 2), ('oo', door_ax('oo'), 26, 6),
+                                ('id', door_ax('id'), 54, 14)):
         a = slot(ax_, comp_cell)
         want = cell(cell(atom(0), atom(fa)), cell(atom(10), cell(
             cell(atom(fe_), cell(atom(4), cell(atom(0), atom(fa)))), cell(atom(0), atom(6)))))
@@ -1301,10 +1311,10 @@ def main():
         comp_axis(lname, ax_)
     # +set-tag and +copy-tag: the gates that test +dropping (arm 1398) and
     # edit `tags` (axis 126 of `gen`) with put:by, and with got:by and gas:by
-    drop_t = cell(atom(9), cell(atom(1398), cell(atom(0), atom(7))))
-    assert slot(1398, comp_cell) == cell(atom(5), cell(cell(atom(1), atom(cord('drop'))),
+    drop_t = cell(atom(9), cell(atom(door_ax('dropping')), cell(atom(0), atom(7))))
+    assert slot(door_ax('dropping'), comp_cell) == cell(atom(5), cell(cell(atom(1), atom(cord('drop'))),
                                                      cell(atom(0), atom(110))))
-    for lname, ax_ in (('set_tag', 349662), ('copy_tag', 2818044)):
+    for lname, ax_ in (('set_tag', door_ax('set-tag')), ('copy_tag', door_ax('copy-tag'))):
         a = slot(ax_, comp_cell)
         g = door_gate_battery(a)
         assert head(g) == atom(6) and head(tail(g)) == drop_t, lname

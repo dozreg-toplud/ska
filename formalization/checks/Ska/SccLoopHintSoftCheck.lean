@@ -217,7 +217,7 @@ label, and the registers and labels its `+soft-emit` allocates -/
 def allocs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List (Nat × Nat × Nat)) :=
   (runLCS2 (S := LS) (Map := TreapMap mugF) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
-      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) =>
+      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft, g1.sofp⟩).map fun (_, g3) =>
         (TreapMap.tap g3.soft).map fun (o, s) => match softEmit (Map := TreapMap mugF) o s g3.g with
           | some (_, g') => (o, g'.re - g3.g.re, g'.bo - g3.g.bo)
           | Option.none => (o, 0, 0)
@@ -230,7 +230,7 @@ def allocN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Nat :=
 def walks (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List Nat) × Option (List Nat) :=
   let f := (runLCS2 (S := LS) (Map := FM) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
-      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) =>
+      (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft, g1.sofp⟩).map fun (_, g3) =>
         (tapFM g3.soft).map (·.1)
   (f, ((allocs env snd d).map fun l => l.map (·.1)))
 
@@ -254,15 +254,19 @@ def envO (g : RegRec) : DoneRec → Dec → CallEnv := envR tabO (some (ringsOf 
   (regsO.filter ringed).length) = (18, true, 10, 3)
 #guard regsO.all fun g => oneConjG (envO g) sndO g.d == [true, true, true, true, true, true, true, true]
 #guard regsO.all fun g => finOkG (envO g) sndO g.d == 0
-/- The old check fails exactly at the records with two soft entries (`y4`'s loop, bell mug 1,204,765,501,
-and `z3`'s, 1,813,323,765, with their sweep copies). -/
-#guard (regsO.zipIdx.filter fun (g, _) => finOkFM (envO g) sndO g.d != 0).map (·.2) = [0, 4, 6, 8, 9, 16]
+/- The old check failed exactly at the records with two soft entries (`y4`'s loop, bell mug 1,204,765,501,
+and `z3`'s, 1,813,323,765, with their sweep copies), on the compiler of `9131f57d`.  RELINK OF 2026-12-15
+(compiler of `005da1b5`): the three pins below are statistics about the ORDER of the walk, not comparisons of a
+model with the compiler, and they changed with the labels.  The two entries now have the labels 3 and 47 (27
+before), `FM` and the treap walk them in the same order, and so the old check fails nowhere on this set: the
+set `order` no longer tells the two walks apart. -/
+#guard (regsO.zipIdx.filter fun (g, _) => finOkFM (envO g) sndO g.d != 0).map (·.2) = []
 #guard (regsO.zipIdx.filter fun (g, _) => g.d.soft.length ≥ 2).map (·.2) = [0, 4, 6, 8, 9, 16]
-/- There both entries allocate; `FM` walks 27 first, the treap 3 first; no callee has a ring (so the
+/- There both entries allocate; `FM` and the treap both walk 3 first (see above); no callee has a ring (so the
 link's `hring` holds trivially); the nomm is of `softForm true true`. -/
 #guard regsO.all fun g => g.d.soft.length < 2 || match decode g.d with
   | Option.none => false
-  | some d => allocN (envO g g.d d) sndO d == 2 && walks (envO g g.d d) sndO d == (some [27, 3], some [3, 27]) &&
+  | some d => allocN (envO g g.d d) sndO d == 2 && walks (envO g g.d d) sndO d == (some [3, 47], some [3, 47]) &&
       (ringsOf g).isEmpty && softForm true true d.nm
 /- Elsewhere: no record of `soft` or `regsmall` has two soft entries; in `mean` 8 have (the walks agree at
 2), and at most one entry of each allocates, so the order does not show. -/
@@ -272,7 +276,7 @@ link's `hring` holds trivially); the nomm is of `softForm true true`. -/
     | Option.none => Option.none
     | some d => if g.d.soft.length < 2 then Option.none else
       some (i, allocN (envM g g.d d) sndM d, (walks (envM g g.d d) sndM d).1 == (walks (envM g g.d d) sndM d).2)) =
-  [(6, 1, false), (16, 1, false), (21, 1, false), (38, 0, false), (40, 0, false), (45, 0, false), (46, 0, true),
+  [(6, 1, false), (16, 1, true), (21, 1, false), (38, 0, false), (40, 0, true), (45, 0, false), (46, 0, true),
    (52, 1, true)]
 
 end Formalization.SkaModel.SccLoop.HintSoftCheck

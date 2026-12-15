@@ -46,9 +46,12 @@ def multiAlloc : List (Nat × String × Nat × Nat × List Noun) :=
 #guard regsF.all fun g => finOkG (envF g) sndF g.d == 0
 /-! Three allocating tail entries (`g1`), two `%call` and a tail entry (`g2`), an allocating `%mean` beside
 an allocating `%call` (`g5`, `g6`), and their sweep copies -/
+/- (Relink of 2026-12-15, compiler of `005da1b5`: the pin below is a statistic, not a comparison.  The kinds are
+listed in the order of the dump's soft map, which follows the labels; with the soft labels of `506be30e` the
+`%call` entry of `g6` (and of its sweep copies `k8`, `k10`) has the smaller label, so it comes first there.) -/
 #guard multiAlloc =
-  [(0, "g1", 3, 3, [Noun.atom 1818845556, Noun.atom 1818845556, Noun.atom 1818845556]), (4, "g2", 3, 3, [Noun.atom 1818845556, Noun.atom 1819042147, Noun.atom 1819042147]), (9, "g5", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]), (14, "g6", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]),
+  [(0, "g1", 3, 3, [Noun.atom 1818845556, Noun.atom 1818845556, Noun.atom 1818845556]), (4, "g2", 3, 3, [Noun.atom 1818845556, Noun.atom 1819042147, Noun.atom 1819042147]), (9, "g5", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]), (14, "g6", 2, 2, [Noun.atom 1819042147, Noun.atom 1851876717]),
    (19, "k1", 3, 3, [Noun.atom 1818845556, Noun.atom 1818845556, Noun.atom 1818845556]), (24, "k2", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]), (25, "k3", 3, 3, [Noun.atom 1818845556, Noun.atom 1818845556, Noun.atom 1818845556]), (27, "k5", 3, 3, [Noun.atom 1818845556, Noun.atom 1819042147, Noun.atom 1819042147]),
-   (28, "k6", 3, 3, [Noun.atom 1818845556, Noun.atom 1819042147, Noun.atom 1819042147]), (34, "k8", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]), (38, "k10", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147]), (44, "k12", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147])]
+   (28, "k6", 3, 3, [Noun.atom 1818845556, Noun.atom 1819042147, Noun.atom 1819042147]), (34, "k8", 2, 2, [Noun.atom 1819042147, Noun.atom 1851876717]), (38, "k10", 2, 2, [Noun.atom 1819042147, Noun.atom 1851876717]), (44, "k12", 2, 2, [Noun.atom 1851876717, Noun.atom 1819042147])]
 
 end Formalization.SkaModel.SccLoop.HintFinishCheck
