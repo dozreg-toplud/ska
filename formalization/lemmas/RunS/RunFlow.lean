@@ -18,7 +18,12 @@ lead to it).  The new code then makes several steps where the old code makes one
 * `runSoft_induct_flow`: induction on a run that returns, with the property known of every later point of the
   run and not only of the next block.
 * `runSoft_lead`: **the simulation principle with several steps on the one side**.  `lead_step`: its premise at
-  a block whose new content leads to its old content (`LeadRel`).
+  a block whose new content leads to its old content (`LeadRel`), where the hooks of both codes do nothing.
+  `lead_same`: at a block that both codes hold.  `lead_hook`: at the block of a bond, whose hooks agree
+  (`HookOK`) and which no step changed.
+
+The whole layer is over `runSoft` with a hook `X` (the soft calls open): a block that a `Path` jumps to has no
+request and an inert hook, which holds of every new block.
 -/
 
 set_option maxRecDepth 8000

@@ -277,6 +277,8 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- a new proxy has the tag of the block of an entry of the need -/
   cond : ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨
     (s.g.re ≤ k ∧ ∃ q ∈ entries (A 0) laz whole, HoonMap.get s.g.tags q.o = some e.2)
+  /-- an old proxy is the same -/
+  cond_old : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k
   lax : laxIn false nex'.laz.sure.ned = true
   norm : NoPNN nex'.laz.sure.ned
   /-- law L6 with riders: from the new block with the one sure need met for `v` in the form `f`, as from `th`
@@ -468,6 +470,9 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         · exact Or.inl (by rw [← hc2]; exact h1)
         · refine Or.inr ⟨by rw [hre2] at a; omega, ⟨e'.o, e'.sure, A 0, whole⟩, List.mem_map.2 ⟨e', he', rfl⟩, ?_⟩
           rw [← ht2]; exact htag
+      cond_old := fun k hk => by
+        show HoonMap.get g'.cond k = _
+        rw [hc5, hc4, sw.cond_old k (by rw [hre2]; omega), hc2]
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
       run := ?_ }
