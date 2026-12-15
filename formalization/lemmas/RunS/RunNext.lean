@@ -111,6 +111,10 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
   norm : NormA nex.laz
   keys : KeysOK nex.laz
+  /-- a soft label of the need handed back names a soft call that the call opened, or one that a soft label of
+  the goal's need names -/
+  lab_new : ∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get sb.sofp q.o = some p →
+    sa.g.bo ≤ p.o ∨ ∃ e ∈ entries (A 0) laz whole, ∃ p', HoonMap.get sa.sofp e.o = some p' ∧ p'.o = p.o
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

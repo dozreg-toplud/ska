@@ -881,7 +881,8 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     refine ⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
-      ?ncond, ?cond, ?tags, ?enttag, rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _⟩
+      ?ncond, ?cond, ?tags, ?enttag, rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
+      fun q hq => (by cases hq)⟩
     case tags =>
       intro o t _ h
       show HoonMap.get gb.tags o = some t

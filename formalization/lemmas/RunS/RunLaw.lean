@@ -149,6 +149,10 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
   norm : NormA nex.laz
   keys : KeysOK nex.laz
+  /-- a soft label of the need handed back names a soft call that the call opened -/
+  lab_new : ∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get sb.sofp q.o = some p → sa.g.bo ≤ p.o
+  /-- `then.nex`, when it is a new block, is no block of a bond -/
+  th_soft : sa.g.bo ≤ nex.th.there → HoonMap.get sb.soft nex.th.there = none
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

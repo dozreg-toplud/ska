@@ -67,6 +67,7 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   bo_le : s.g.bo ≤ s'.g.bo
   re_le : s.g.re ≤ s'.g.re
   tags : s'.g.tags = s.g.tags
+  cond_eq : s'.g.cond = s.g.cond
   /-- frame: an old block that holds no entry of the second need has the same open code -/
   frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) second whole, q.o ≠ x) →
     HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
@@ -255,7 +256,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       omega
     · exact ndTU x (List.mem_flatMap.2 ⟨t, ht, h⟩) x hy rfl⟩)
   rw [show nex = ⟨nex.laz, jmp0 s.g.bo⟩ from by rw [← X.th]]
-  refine ⟨hok', rfl, rfl, by show s.g.bo ≤ gb.bo; omega, hre', htg, frm, keep, rfl, Nat.le_refl _,
+  refine ⟨hok', rfl, rfl, by show s.g.bo ≤ gb.bo; omega, hre', htg, hcd, frm, keep, rfl, Nat.le_refl _,
     ⟨_, by show HoonMap.get (unpM gb) s.g.bo = _; rw [hunp, U1, if_pos rfl]; rfl, rfl⟩, ?_, hregs, hndN, ?_,
     fun k e hke => Or.inl (by rw [← hcd]; exact hke), ?_⟩
   · -- the entries of the need handed back
