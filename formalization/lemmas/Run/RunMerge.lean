@@ -498,13 +498,13 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     (need : copyNeed t.l.ned t.r.ned [] s.g = some ((t.n, t.K), ga)) (ops : addOps t.o t.K ga = some ((), gb))
     (hnd : t.regs.Nodup) (hlt : ∀ x ∈ t.regs, x < s.g.re)
     (hnc : ∀ x ∈ t.regs, HoonMap.get s.g.cond x = none) :
-    CopyOut s.g ga t.l.ned t.r.ned t.n t.K ∧ ga.re ≤ gb.re ∧ Prep (at1 t.o t.K) s.g gb ∧ StOK ⟨gb, s.soft⟩ ∧
+    CopyOut s.g ga t.l.ned t.r.ned t.n t.K ∧ ga.re ≤ gb.re ∧ Prep (at1 t.o t.K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (∀ x, HoonMap.get (unpM gb) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, at1 t.o t.K x ++ b.body, b.fin⟩) ∧
     ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (L1 L2 : List Req), softFree s = true →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ t.regs) →
-      Run w ⟨gb, s.soft⟩ (jmp0 o) (L1 ++ t.new v :: L2) = Run w s (jmp0 o) (L1 ++ t.oldL v :: t.oldR v :: L2) := by
+      Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (L1 ++ t.new v :: L2) = Run w s (jmp0 o) (L1 ++ t.oldL v :: t.oldR v :: L2) := by
   obtain ⟨o, l, r, n, K0⟩ := t
   have hnd' : (flattenNeed l.ned ++ flattenNeed r.ned).Nodup := hnd
   have hlt' : ∀ x ∈ flattenNeed l.ned ++ flattenNeed r.ned, x < s.g.re := hlt
@@ -530,7 +530,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     · exact cond_none_of_ge hok h.1)
   have hre2 := P2.re_le
   have hre1 := CO.re_le
-  have hok' : StOK ⟨gb, s.soft⟩ := StOK_prep hok P (fun x p hp y hy => by
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => by
     rcases hcK x p hp y hy with h | h | h
     · have := hlt' y (List.mem_append_left _ h); omega
     · have := hlt' y (List.mem_append_right _ h); omega
@@ -558,9 +558,9 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       rcases he with rfl | rfl
       · exact h2 hx'
       · exact h3 hx')
-  show Run w ⟨gb, s.soft⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: L2) =
+  show Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req) :: L2) =
     Run w s (jmp0 o0) (L1 ++ (⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: L2)
-  rw [Run_reqEq (s := ⟨gb, s.soft⟩) hsf w _ e1, Run_reqEq hsf w _ e2]
+  rw [Run_reqEq (s := ⟨gb, s.soft, s.sofp⟩) hsf w _ e1, Run_reqEq hsf w _ e2]
   have claim : ∀ x (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
       EntryRel w.O (A 0) s.g.re (fun _ => True) (at1 o K0 x) st tr
         (fills a ((((⟨o, l, v⟩ : Req) :: ⟨o, r, v⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x))) a'
@@ -590,7 +590,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
         filter_cons_ne (q := (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v⟩ : Req)) (Ne.symm hx)
       rw [f1, f2]
       exact entryRel_same w.O (A 0) st tr rfl hAg
-  exact Run_prep (s := s) (s' := ⟨gb, s.soft⟩) hsf hsf hok (Stable.true _) (at1 o K0) hunp o0 hb w _ _
+  exact Run_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hsf hsf hok (Stable.true _) (at1 o K0) hunp o0 hb w _ _
     (fun x _ st tr a a' hAg _ => claim x st tr a a' hAg)
     (claim o0 w.st w.trace w.store w.store (Agree.refl _ _))
 
@@ -602,7 +602,7 @@ needs that were merged; the other requests (`A`, `C` and those of the other fram
 theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T → StOK s →
     (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Tri.regs, HoonMap.get s.g.cond x = none) →
-    StOK ⟨g', s.soft⟩ ∧ Prep (triK T) s.g g' ∧
+    StOK ⟨g', s.soft, s.sofp⟩ ∧ Prep (triK T) s.g g' ∧
     (∀ x, HoonMap.get (unpM g') x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, triK T x ++ b.body, b.fin⟩) ∧
     (T.flatMap fun t => flattenNeed t.n).Nodup ∧
@@ -612,7 +612,7 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
     ∀ {σ : Type} (w : World σ) (o : Nat) (v : Noun) (L1 L2 : List Req), softFree s = true →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ T.flatMap Tri.regs) →
-      Run w ⟨g', s.soft⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v) ++ L2)) =
+      Run w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v) ++ L2)) =
         Run w s (jmp0 o) (L1 ++ (triOld v T ++ L2))
   | [], s, g', M, hok, _, _, _ => by
     cases M
@@ -632,7 +632,7 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
     have hre1 := CO.re_le
     have hcd : gb.cond = s.g.cond := by
       have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-    obtain ⟨hok', P', hunp', nN, rN, rK, cov, hrun⟩ := mer_law T (s := ⟨gb, s.soft⟩) rest hok1 nd2
+    obtain ⟨hok', P', hunp', nN, rN, rK, cov, hrun⟩ := mer_law T (s := ⟨gb, s.soft, s.sofp⟩) rest hok1 nd2
       (fun x hx => by have := hlt2 x hx; show x < gb.re; omega)
       (fun x hx => by
         show HoonMap.get gb.cond x = none

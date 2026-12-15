@@ -770,11 +770,11 @@ toward the no copy), the no branch leaves `Struct` and `StatOK`, and after it no
 yes copy (`StatPre` toward the yes copy). -/
 theorem ForkedL.stat1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
     {rr : CGoalL LS → List Nat → CMS TM (NextL LS)} (Sr : StatLaw rr)
-    (h1 : rr (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ =
+    (h1 : rr (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ =
       some (nex1, sR))
     (hsfR : softFree sR = true) (hok : StOK s) (hG : GoalN s laz th)
     (hpre : StatPre s (CGoalL.next laz th) region) :
-    StatPre ⟨{ gF with id := gF.id + 1 }, s.soft⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ∧
+    StatPre ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ∧
     Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (gF.id :: region) nex1 ∧ StatOK sR.g ∧
     StatPre sR (CGoalL.next l0 (jmp0 s.g.bo)) (gF.id :: region) := by
   have hstI := F.statOK hok hpre.st hG
@@ -786,11 +786,11 @@ theorem ForkedL.stat1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
     · have := hpre.rid i h
       have := F.id_eq
       omega
-  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) := by
+  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) := by
     have h := F.ok hG
     exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses⟩
   have G1F := F.goal1 hok hG
-  have hpre1 : StatPre ⟨{ gF with id := gF.id + 1 }, s.soft⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1)))
+  have hpre1 : StatPre ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1)))
       (gF.id :: region) :=
     ⟨hstI, hidF, fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl] at hd
@@ -881,7 +881,7 @@ theorem ForkBr.struct (FB : ForkBr env code q r s gF laz th region l0 l1 n0 n1 g
   have S1' := S1.region_mono hsuf
   have S0' := S0.region_mono hsuf
   -- the no branch
-  obtain ⟨A1, M2, hM2, GA1⟩ := StructP.seq1 (sa := s) (sb := ⟨{ gF with id := gF.id + 1 }, s.soft⟩) (sc := sR)
+  obtain ⟨A1, M2, hM2, GA1⟩ := StructP.seq1 (sa := s) (sb := ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩) (sc := sR)
     (Hd := fun h => h = nex1.th.there ∨ h = s.g.bo) (R := fun x d => x = s.g.bo + 2 ∧ T d)
     (O := fun d => SurOf [laz] d ∨ T d) (L := T) hok FB.okI P1.ok SF GF S1'
     (fun x hx => by

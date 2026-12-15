@@ -298,9 +298,9 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         ([] ++ (T.map (Tri.new v) ++ (U.map (reV v) ++ riders s.g.bo rs))) := by
       rw [riders_cons, List.nil_append, ← List.append_assoc]
       exact (reqEq_of_perm pN aN).append (ReqEq.refl _)
-    show Run w ⟨gb, s.soft⟩ (jmp0 s.g.bo) (riders s.g.bo ((nex.laz, v) :: rs)) =
+    show Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((nex.laz, v) :: rs)) =
       Run w (hopS s first.th) (jmp0 s.g.bo) (riders s.g.bo ((first.laz, v) :: (second, v) :: rs))
-    rw [Run_reqEq (s := ⟨gb, s.soft⟩) hsf w _ eN, Run_reqEq (s := hopS s first.th) hsf w _ eO]
+    rw [Run_reqEq (s := ⟨gb, s.soft, s.sofp⟩) hsf w _ eN, Run_reqEq (s := hopS s first.th) hsf w _ eO]
     refine hrun w s.g.bo v [] (U.map (reV v) ++ riders s.g.bo rs) hsf
       ⟨_, by rw [U1, if_pos rfl], rfl⟩ (fun q hq x hx => ?_)
     simp only [List.nil_append, List.mem_append] at hq
@@ -346,7 +346,7 @@ theorem Twin.toLift {α : Type} {f : CMS TM α} {f0 : CM TM α} (h : Twin f f0) 
     (hf : f s = some (a, s')) (hsf : softFree s' = true) : softFree s = true ∧ liftS f0 s = some (a, s') := by
   obtain ⟨h1, h2, h3⟩ := h s a s' hf hsf
   refine ⟨h1, ?_⟩
-  show (f0 s.g).map (fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf TM))) = some (a, s')
+  show (f0 s.g).map (fun p => (p.1, (⟨p.2, s.soft, s.sofp⟩ : GenSf TM))) = some (a, s')
   rw [h3, ← h2]; rfl
 
 /-- `+lazy-shut` reading `soft.gen`. -/
@@ -389,9 +389,9 @@ theorem last_steps {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
     (C : CopyPre s first second) :
     liftS (copyL first second) s = some (nex, s') ∨
     ∃ r gb1, kern s.g.bo second (hopS s first.th).g = some (r, gb1) ∧
-      KerfPost s ⟨gb1, s.soft⟩ second first.th s.g.bo r ∧
-      CopyPre ⟨gb1, s.soft⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) ∧
-      liftS (copyL ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩)) ⟨gb1, s.soft⟩ =
+      KerfPost s ⟨gb1, s.soft, s.sofp⟩ second first.th s.g.bo r ∧
+      CopyPre ⟨gb1, s.soft, s.sofp⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) ∧
+      liftS (copyL ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩)) ⟨gb1, s.soft, s.sofp⟩ =
         some (nex, s') := by
   unfold sixLast at h
   by_cases hbig : (!(lazyBig (softLess noSoft second))) = true
@@ -421,7 +421,7 @@ theorem last_steps {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
       | none => rw [hb] at hx; cases hx
       | some b =>
         obtain ⟨K, hK⟩ := KF.keep x b hb
-        show (HoonMap.get (unpM (⟨gb1, s.soft⟩ : GenSf TM).g) x).isSome = true
+        show (HoonMap.get (unpM (⟨gb1, s.soft, s.sofp⟩ : GenSf TM).g) x).isSome = true
         rw [hK]; rfl
   have nc1 : ∀ x, x < s.g.re → HoonMap.get s.g.cond x = none → HoonMap.get gb1.cond x = none := fun x hx hn => by
     cases e : HoonMap.get gb1.cond x with
@@ -433,7 +433,7 @@ theorem last_steps {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
         omega
   have noent2 : ∀ q, q ∈ entries (A 0) (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure LS)) → False :=
     fun q hq => by cases hq
-  have C2 : CopyPre ⟨gb1, s.soft⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) := by
+  have C2 : CopyPre ⟨gb1, s.soft, s.sofp⟩ ⟨first.laz, jmp0 s.g.bo⟩ (ofSure ⟨Need.this r, HoonSet.empty⟩) := by
     refine ⟨⟨rfl, KF.blk, fun q hq => keep1 _ (C.goal.ent q hq),
       fun x hx => by have := C.goal.regs x hx; show x < gb1.re; omega, hnd.1,
       fun x hx => nc1 x (C.goal.regs x hx) (C.goal.ncond x hx)⟩, fun q hq => (noent2 q hq).elim, ?_, ?_, ?_,
@@ -467,7 +467,7 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       | none => rw [hb] at hx; cases hx
       | some b =>
         obtain ⟨K, hK⟩ := KF.keep x b hb
-        show (HoonMap.get (unpM (⟨gb1, s.soft⟩ : GenSf TM).g) x).isSome = true
+        show (HoonMap.get (unpM (⟨gb1, s.soft, s.sofp⟩ : GenSf TM).g) x).isSome = true
         rw [hK]; rfl
   have noent2 : ∀ q, q ∈ entries (A 0) (ofSure (⟨Need.this r, HoonSet.empty⟩ : Sure LS)) → False :=
     fun q hq => by cases hq
@@ -515,7 +515,7 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     obtain ⟨hR2, hRr⟩ := List.pairwise_cons.1 hRt
     have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s.g.re := fun l hl => (hN l hl).1
     -- the world and the riders in the state after `+kerf`
-    have hW2 : WOld w ⟨gb1, s.soft⟩ (first.laz :: ofSure ⟨Need.this r, HoonSet.empty⟩ :: rs.map (·.1)) := by
+    have hW2 : WOld w ⟨gb1, s.soft, s.sofp⟩ (first.laz :: ofSure ⟨Need.this r, HoonSet.empty⟩ :: rs.map (·.1)) := by
       refine ⟨fun k x hk => by have := hW.store k x hk; show k < gb1.re; omega, fun q hq => ?_⟩
       obtain ⟨hqo, hqr⟩ := hW.frames q hq
       refine ⟨by show q.o < gb1.bo; omega, fun x hx => ?_⟩
@@ -527,7 +527,7 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       · rw [hl]; intro hm
         have := mem_regs_this hm; omega
       · exact hxl l (by simp [hl])
-    have hN2 : NeedsOK ⟨gb1, s.soft⟩ (rs.map (·.1)) := fun l hl =>
+    have hN2 : NeedsOK ⟨gb1, s.soft, s.sofp⟩ (rs.map (·.1)) := fun l hl =>
       ⟨fun x hx => by have := rlt l hl x hx; show x < gb1.re; omega, fun q hq => keep1 _ ((hN l hl).2 q hq)⟩
     have hRA2 : RidersApart ((first.laz, A 0) :: (ofSure ⟨Need.this r, HoonSet.empty⟩, A 0) :: rs) :=
       List.pairwise_cons.2 ⟨fun a ha x hx hx' => by
@@ -566,10 +566,10 @@ theorem last_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
           · exact hR2 a ha x hx hx',
         List.pairwise_cons.2 ⟨fun a ha x hx hx' => hR1 a (List.mem_cons_of_mem _ ha) x hx hx', hRr⟩⟩
     rw [L.run w v rs hW2 hN2 hRA2]
-    show Run w ⟨gb1, s.soft⟩ (jmp0 s.g.bo)
+    show Run w ⟨gb1, s.soft, s.sofp⟩ (jmp0 s.g.bo)
         (riders s.g.bo ((first.laz, v) :: (ofSure ⟨Need.this r, HoonSet.empty⟩, v) :: rs)) =
       Run w s first.th (riders first.th.there ((first.laz, v) :: (second, v) :: rs))
-    rw [Run_reqEq (s := ⟨gb1, s.soft⟩) hsf w _ (riders_swap s.g.bo first.laz v
+    rw [Run_reqEq (s := ⟨gb1, s.soft, s.sofp⟩) hsf w _ (riders_swap s.g.bo first.laz v
         (ofSure ⟨Need.this r, HoonSet.empty⟩) v rs (fun x hx hx' => by
           have := mem_regs_this hx'
           have := C.goal.regs x hx; omega)),

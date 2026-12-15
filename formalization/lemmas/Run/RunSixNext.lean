@@ -548,12 +548,12 @@ theorem ForkSteps.eval {laz : Lazy LS} {th : Jmp} {s0 sF : GenSf TM} {o0 o1 : Na
     {rid : Nat} (h : ForkSteps laz.sure th.there s0 sF o0 o1 sur0 sur1 rid) (hok : StOK s0)
     (hG : GoalN s0 laz th) : Forked s0 sF laz th o0 o1 sur0 sur1 ∧ rid = s0.g.id ∧ sF.g.id = s0.g.id + 1 := by
   obtain ⟨sa, sb, sc, e1, e2, e3, e4⟩ := h
-  have e1' : some (s0.g.bo, (⟨{ s0.g with bo := s0.g.bo + 1 }, s0.soft⟩ : GenSf TM)) = some (o0, sa) := e1
+  have e1' : some (s0.g.bo, (⟨{ s0.g with bo := s0.g.bo + 1 }, s0.soft, s0.sofp⟩ : GenSf TM)) = some (o0, sa) := e1
   cases e1'
-  have e2' : some (s0.g.bo + 1, (⟨{ s0.g with bo := s0.g.bo + 1 + 1 }, s0.soft⟩ : GenSf TM)) = some (o1, sb) := e2
+  have e2' : some (s0.g.bo + 1, (⟨{ s0.g with bo := s0.g.bo + 1 + 1 }, s0.soft, s0.sofp⟩ : GenSf TM)) = some (o1, sb) := e2
   cases e2'
   obtain ⟨gc, e3', rfl⟩ := liftS_some e3
-  have e4' : some (gc.id, (⟨{ gc with id := gc.id + 1 }, s0.soft⟩ : GenSf TM)) = some (rid, sF) := e4
+  have e4' : some (gc.id, (⟨{ gc with id := gc.id + 1 }, s0.soft, s0.sofp⟩ : GenSf TM)) = some (rid, sF) := e4
   cases e4'
   unfold forkSure at e3'
   obtain ⟨⟨n0, n1⟩, g1, a1, a2⟩ := bindC_some e3'

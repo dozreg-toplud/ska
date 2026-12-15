@@ -408,9 +408,32 @@ theorem evalPass_agree {N : Nat} (args : List (Option Nat)) (par : List Nat) (m 
 
 /-! ## 3. Requests on two stores -/
 
-theorem fillNeed_agree {N : Nat} :
+theorem rests_agree {N : Nat} (d : Nat → Noun) : ∀ (rs : List Nat) (m m' : Regs), Agree N m m' →
+    Agree N (rests d rs m) (rests d rs m')
+  | [], _, _, h => h
+  | a :: rs, _, _, h => rests_agree d rs _ _ (h.put a _)
+
+theorem fillWhole_agree {N : Nat} (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) {m m' : Regs}
+    (hA : Agree N m m') : Agree N (fillWhole d g r h t v m) (fillWhole d g r h t v m') :=
+  rests_agree d _ _ _ ((hA.put g _).put r _)
+
+theorem rests_get (d : Nat → Noun) : ∀ (rs : List Nat) (m : Regs) (x : Nat), x ∉ rs →
+    HoonMap.get (rests d rs m) x = HoonMap.get m x
+  | [], _, _, _ => rfl
+  | a :: rs, m, x, hx => by
+    show HoonMap.get (rests d rs (HoonMap.put m a (some (d a)))) x = HoonMap.get m x
+    rw [rests_get d rs _ x (fun e => hx (by simp [e])), HoonMap.get_put, if_neg (fun e => hx (by simp [e]))]
+
+theorem fillWhole_get (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m : Regs) (x : Nat)
+    (hx : x ∉ flattenNeed (Need.lax g r h t)) : HoonMap.get (fillWhole d g r h t v m) x = HoonMap.get m x := by
+  unfold fillWhole
+  rw [rests_get d _ _ x (fun e => hx (by simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr e))),
+    HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e])),
+    HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e]))]
+
+theorem fillNeed_agree {N : Nat} (f : Form) :
     ∀ (n : Need) (v : Noun) (m m' : Regs), Agree N m m' →
-      match fillNeed n v m, fillNeed n v m' with
+      match fillNeed f n v m, fillNeed f n v m' with
       | none, none => True
       | some a, some a' => Agree N a a'
       | _, _ => False
@@ -418,34 +441,50 @@ theorem fillNeed_agree {N : Nat} :
   | Need.this r, v, m, m', h => h.put r _
   | Need.pair p q, Noun.cell a b, m, m', h => by
     simp only [fillNeed]
-    have h1 := fillNeed_agree p a m m' h
-    cases e1 : fillNeed p a m with
+    have h1 := fillNeed_agree f p a m m' h
+    cases e1 : fillNeed f p a m with
     | none =>
-      cases e2 : fillNeed p a m' with
+      cases e2 : fillNeed f p a m' with
       | none => trivial
       | some y => rw [e1, e2] at h1; exact h1.elim
     | some x =>
-      cases e2 : fillNeed p a m' with
+      cases e2 : fillNeed f p a m' with
       | none => rw [e1, e2] at h1; exact h1.elim
-      | some y => rw [e1, e2] at h1; exact fillNeed_agree q b x y h1
+      | some y => rw [e1, e2] at h1; exact fillNeed_agree f q b x y h1
   | Need.pair _ _, Noun.atom _, _, _, _ => trivial
   | Need.both r hh t, Noun.cell a b, m, m', h => by
     simp only [fillNeed]
-    have h1 := fillNeed_agree hh a _ _ (h.put r (some (Noun.cell a b)))
-    cases e1 : fillNeed hh a (HoonMap.put m r (some (Noun.cell a b))) with
+    have h1 := fillNeed_agree f hh a _ _ (h.put r (some (Noun.cell a b)))
+    cases e1 : fillNeed f hh a (HoonMap.put m r (some (Noun.cell a b))) with
     | none =>
-      cases e2 : fillNeed hh a (HoonMap.put m' r (some (Noun.cell a b))) with
+      cases e2 : fillNeed f hh a (HoonMap.put m' r (some (Noun.cell a b))) with
       | none => trivial
       | some y => rw [e1, e2] at h1; exact h1.elim
     | some x =>
-      cases e2 : fillNeed hh a (HoonMap.put m' r (some (Noun.cell a b))) with
+      cases e2 : fillNeed f hh a (HoonMap.put m' r (some (Noun.cell a b))) with
       | none => rw [e1, e2] at h1; exact h1.elim
-      | some y => rw [e1, e2] at h1; exact fillNeed_agree t b x y h1
+      | some y => rw [e1, e2] at h1; exact fillNeed_agree f t b x y h1
   | Need.both _ _ _, Noun.atom _, _, _, _ => trivial
+  | Need.lax g r hh t, Noun.cell a b, m, m', h => by
+    rw [fillNeed_lax_cell, fillNeed_lax_cell]
+    by_cases hw : f.isWhole g = true ∨ ¬(fits hh a = true ∧ fits t b = true)
+    · rw [if_pos hw, if_pos hw]; exact fillWhole_agree _ g r hh t _ h
+    · rw [if_neg hw, if_neg hw]
+      have h1 := fillNeed_agree f hh a _ _ ((h.put g (some (A 1))).put r (some (f.rest r)))
+      cases e1 : fillNeed f hh a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r))) with
+      | none =>
+        cases e2 : fillNeed f hh a (HoonMap.put (HoonMap.put m' g (some (A 1))) r (some (f.rest r))) with
+        | none => trivial
+        | some y => rw [e1, e2] at h1; exact h1.elim
+      | some x =>
+        cases e2 : fillNeed f hh a (HoonMap.put (HoonMap.put m' g (some (A 1))) r (some (f.rest r))) with
+        | none => rw [e1, e2] at h1; exact h1.elim
+        | some y => rw [e1, e2] at h1; exact fillNeed_agree f t b x y h1
+  | Need.lax g r hh t, Noun.atom k, m, m', h => fillWhole_agree _ g r hh t _ h
 
 /-- A need filled leaves the store as it is outside its registers. -/
-theorem fillNeed_get :
-    ∀ (n : Need) (v : Noun) (m a : Regs), fillNeed n v m = some a → ∀ x, x ∉ flattenNeed n →
+theorem fillNeed_get (f : Form) :
+    ∀ (n : Need) (v : Noun) (m a : Regs), fillNeed f n v m = some a → ∀ x, x ∉ flattenNeed n →
       HoonMap.get a x = HoonMap.get m x
   | Need.none, _, m, a, h, x, _ => by cases h; rfl
   | Need.this r, v, m, a, h, x, hx => by
@@ -453,23 +492,38 @@ theorem fillNeed_get :
     rw [HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e]))]
   | Need.pair p q, Noun.cell c d, m, a, h, x, hx => by
     simp only [fillNeed] at h
-    cases e1 : fillNeed p c m with
+    cases e1 : fillNeed f p c m with
     | none => rw [e1] at h; cases h
     | some y =>
       rw [e1] at h
-      exact (fillNeed_get q d y a h x (fun e => hx (by simp [flattenNeed, e]))).trans
-        (fillNeed_get p c m y e1 x (fun e => hx (by simp [flattenNeed, e])))
+      exact (fillNeed_get f q d y a h x (fun e => hx (by simp [flattenNeed, e]))).trans
+        (fillNeed_get f p c m y e1 x (fun e => hx (by simp [flattenNeed, e])))
   | Need.pair _ _, Noun.atom _, _, _, h, _, _ => by cases h
   | Need.both r hh t, Noun.cell c d, m, a, h, x, hx => by
     simp only [fillNeed] at h
-    cases e1 : fillNeed hh c (HoonMap.put m r (some (Noun.cell c d))) with
+    cases e1 : fillNeed f hh c (HoonMap.put m r (some (Noun.cell c d))) with
     | none => rw [e1] at h; cases h
     | some y =>
       rw [e1] at h
-      refine (fillNeed_get t d y a h x (fun e => hx (by simp [flattenNeed, e]))).trans
-        ((fillNeed_get hh c _ y e1 x (fun e => hx (by simp [flattenNeed, e]))).trans ?_)
+      refine (fillNeed_get f t d y a h x (fun e => hx (by simp [flattenNeed, e]))).trans
+        ((fillNeed_get f hh c _ y e1 x (fun e => hx (by simp [flattenNeed, e]))).trans ?_)
       rw [HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e]))]
   | Need.both _ _ _, Noun.atom _, _, _, h, _, _ => by cases h
+  | Need.lax g r hh t, Noun.cell c d, m, a, h, x, hx => by
+    rw [fillNeed_lax_cell] at h
+    by_cases hw : f.isWhole g = true ∨ ¬(fits hh c = true ∧ fits t d = true)
+    · rw [if_pos hw] at h; cases h; exact fillWhole_get _ g r hh t _ m x hx
+    · rw [if_neg hw] at h
+      cases e1 : fillNeed f hh c (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r))) with
+      | none => rw [e1] at h; cases h
+      | some y =>
+        rw [e1] at h
+        refine (fillNeed_get f t d y a h x (fun e => hx (by simp [flattenNeed, e]))).trans
+          ((fillNeed_get f hh c _ y e1 x (fun e => hx (by simp [flattenNeed, e]))).trans ?_)
+        rw [HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e])),
+          HoonMap.get_put, if_neg (fun e => hx (by simp [flattenNeed, e]))]
+  | Need.lax g r hh t, Noun.atom k, m, a, h, x, hx => by
+    cases h; exact fillWhole_get _ g r hh t _ m x hx
 
 theorem fillReq_agree {N : Nat} (q : Req) (m m' : Regs) (h : Agree N m m') :
     match fillReq m q, fillReq m' q with
@@ -478,7 +532,7 @@ theorem fillReq_agree {N : Nat} (q : Req) (m m' : Regs) (h : Agree N m m') :
     | _, _ => False := by
   unfold fillReq
   by_cases hc : ((HoonSet.toList q.sur.lok).all fun a => (slot? a q.v).isSome) = true
-  · rw [if_pos hc, if_pos hc]; exact fillNeed_agree _ _ _ _ h
+  · rw [if_pos hc, if_pos hc]; exact fillNeed_agree _ _ _ _ _ h
   · rw [if_neg hc, if_neg hc]; trivial
 
 /-- Requests honoured on two stores that agree below `N`: both fail or both are there and agree. -/
@@ -516,7 +570,7 @@ theorem fills_get :
       refine (fills_get l y a h x (fun q' hq' => hx q' (by simp [hq']))).trans ?_
       unfold fillReq at e1
       split at e1
-      · exact fillNeed_get _ _ _ _ e1 x (hx q (by simp))
+      · exact fillNeed_get _ _ _ _ _ e1 x (hx q (by simp))
       · cases e1
 
 /-! ## 4. A terminator on two stores -/

@@ -59,7 +59,7 @@ structure ShutPost (s s' : GenSf TM) (o : Nat) (laz laz' : Lazy LS) : Prop where
 theorem shut_open {s s' : GenSf TM} {o : Nat} {laz laz' : Lazy LS}
     (h : liftS (lazyShut o laz) s = some (laz', s')) :
     (laz' = laz ∧ s' = s) ∨
-      ∃ r gb, kern o laz s.g = some (r, gb) ∧ laz' = ofSure ⟨Need.this r, HoonSet.empty⟩ ∧ s' = ⟨gb, s.soft⟩ := by
+      ∃ r gb, kern o laz s.g = some (r, gb) ∧ laz' = ofSure ⟨Need.this r, HoonSet.empty⟩ ∧ s' = ⟨gb, s.soft, s.sofp⟩ := by
   unfold lazyShut at h
   by_cases hbig : (!(lazyBig (softLess noSoft laz))) = true
   · rw [if_pos hbig] at h
@@ -731,7 +731,7 @@ the threading are well formed; a proxy that a branch made is a proxy between, ma
 blocks before the threading. -/
 theorem ForkedL.sect_out (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
     {sR sQ : GenSf TM} {rid : Nat} {region : List Nat} {nex1 nex0 : NextL LS}
-    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
     (S1 : Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (rid :: region) nex1)
     (P0 : PostN sR sQ l0 (jmp0 s.g.bo) (rid :: region) nex0)
     (S0 : Struct sR.g sQ.g [l0] (· = s.g.bo) (rid :: region) nex0)
@@ -742,7 +742,7 @@ theorem ForkedL.sect_out (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
         ⟨[], [], Termin.hop ⟨(flattenNeed n1).map some, s.g.bo + 2⟩⟩
         ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩
         ⟨(flattenNeed n0).map some, s.g.bo + 2⟩ ⟨(flattenNeed n1).map some, s.g.bo + 2⟩ W ∧
-      StOK sM ∧ StOK (⟨gS, sQ.soft⟩ : GenSf TM) ∧
+      StOK sM ∧ StOK (⟨gS, sQ.soft, sQ.sofp⟩ : GenSf TM) ∧
       (∀ y k e, HoonMap.get (sectMade sM.g gF.cond sR.g.cond y) k = some e →
         HoonMap.get sM.g.cond k = some e ∧ gF.re ≤ k) ∧
       HoonMap.get sM.g.blocks s.g.bo = some ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, s.g.bo + 2⟩⟩ ∧
@@ -808,7 +808,7 @@ structure SixFSteps (cod : Bell → Option Bool) (rq rr : CGoalL LS → List Nat
     (nex1 : NextL LS) (sR : GenSf TM) (nex0 : NextL LS) (sQ : GenSf TM) (res : Lazy LS × Nat × Nat)
     (sS : GenSf TM) (lazy : Lazy LS) (o : Nat) (s5 : GenSf TM) : Prop where
   hf : forkL ⟨laz, th⟩ s.g.re { s.g with re := s.g.re + 1 } = some ((g0, g1), gF)
-  h1 : rr (CGoalL.next g1.laz g1.th) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ = some (nex1, sR)
+  h1 : rr (CGoalL.next g1.laz g1.th) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ = some (nex1, sR)
   h0 : rq (CGoalL.next g0.laz g0.th) (gF.id :: region) sR = some (nex0, sQ)
   hsect : liftS (sect nex0 nex1 g0.th.there g1.th.there (gF.id :: region) gF.cond sR.g.cond) sQ = some (res, sS)
   hl : pastFork cod res.1 p = some lazy
@@ -830,7 +830,7 @@ theorem sixF_steps (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List N
   obtain ⟨⟨g0, g1⟩, sF, e2, h⟩ := bind_some h
   obtain ⟨gF, hf, rfl⟩ := liftS_some e2
   obtain ⟨rid, sI, e3, h⟩ := bind_some h
-  have e3' : some (gF.id, (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM)) = some (rid, sI) := e3
+  have e3' : some (gF.id, (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM)) = some (rid, sI) := e3
   cases e3'
   obtain ⟨cB, sI', e5, h⟩ := bind_some h
   obtain ⟨ecB, esI⟩ := getCond_eq e5
@@ -872,7 +872,7 @@ theorem sixF_steps_H (cod : Bell → Option Bool) (rp rq rr : CGoalL LS → List
   try dsimp only at h
   rw [liftS_bind] at h
   obtain ⟨rid, sI, e3, h⟩ := bind_some h
-  have e3' : some (gF.id, (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM)) = some (rid, sI) := e3
+  have e3' : some (gF.id, (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM)) = some (rid, sI) := e3
   cases e3'
   try dsimp only at h
   rw [liftS_bind] at h
@@ -918,7 +918,7 @@ theorem sixF_soft {env : CallEnv} {code : Bell → Option Nomm} {rp rq rr : CGoa
     {nex : NextL LS} {s7 : GenSf TM} (hlast : liftS (copyL nexCond lazy') s6 = some (nex, s7))
     (hsf7 : softFree s7 = true) :
     softFree s6 = true ∧ softFree s5' = true ∧ softFree s5 = true ∧ softFree sS = true ∧ softFree sQ = true ∧
-      softFree sR = true ∧ softFree (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) = true ∧
+      softFree sR = true ∧ softFree (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) = true ∧
       softFree s = true := by
   obtain ⟨hf, h1, h0, hsect, hl, he⟩ := st
   obtain ⟨soft1, -⟩ := hr _ _ _ _ sR nex1 h1
@@ -929,9 +929,9 @@ theorem sixF_soft {env : CallEnv} {code : Bell → Option Nomm} {rp rq rr : CGoa
   have hsfS : softFree sS = true := by rw [← softFree_congr (liftS_soft he).1]; exact hsf5
   have hsfQ : softFree sQ = true := by rw [← softFree_congr (liftS_soft hsect).1]; exact hsfS
   have hsfR : softFree sR = true := softq hsfQ
-  have hsfI : softFree (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) = true := soft1 hsfR
+  have hsfI : softFree (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) = true := soft1 hsfR
   have hsf : softFree s = true := by
-    rw [← softFree_congr (s := s) (s' := ⟨{ gF with id := gF.id + 1 }, s.soft⟩) rfl]; exact hsfI
+    rw [← softFree_congr (s := s) (s' := ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩) rfl]; exact hsfI
   exact ⟨hsf6, hsf5', hsf5, hsfS, hsfQ, hsfR, hsfI, hsf⟩
 
 /-! ## 6. The two branches -/
@@ -942,10 +942,10 @@ structure ForkBr (env : CallEnv) (code : Bell → Option Nomm) (q r : Nomm) (s :
     (laz : Lazy LS) (th : Jmp) (region : List Nat) (l0 l1 : Lazy LS) (n0 n1 : Need) (gm : Gen TM)
     (L : List LinkD) (nex1 : NextL LS) (sR : GenSf TM) (nex0 : NextL LS) (sQ : GenSf TM) : Prop where
   F : ForkedL s gF laz th l0 l1 n0 n1 gm L
-  okI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM)
-  G1 : GoalN (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) l1 (jmp0 (s.g.bo + 1))
-  P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (gF.id :: region) nex1
-  E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR nex1
+  okI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM)
+  G1 : GoalN (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) l1 (jmp0 (s.g.bo + 1))
+  P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 (jmp0 (s.g.bo + 1)) (gF.id :: region) nex1
+  E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR nex1
   G0 : GoalN sR l0 (jmp0 s.g.bo)
   P0 : PostN sR sQ l0 (jmp0 s.g.bo) (gF.id :: region) nex0
   E0 : RunEqN env code q l0 (jmp0 s.g.bo) sR sQ nex0
@@ -960,11 +960,11 @@ theorem fork_branches (env : CallEnv) (code : Bell → Option Nomm)
     {s : GenSf TM} {l0 l1 : Lazy LS} {n0 n1 : Need} {gm : Gen TM} {L : List LinkD} {gF : Gen TM}
     {nex1 : NextL LS} {sR : GenSf TM} {nex0 : NextL LS} {sQ : GenSf TM}
     (F : ForkedL s gF laz th l0 l1 n0 n1 gm L)
-    (h1 : rr (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ =
+    (h1 : rr (CGoalL.next l1 (jmp0 (s.g.bo + 1))) (gF.id :: region) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ =
       some (nex1, sR))
     (h0 : rq (CGoalL.next l0 (jmp0 s.g.bo)) (gF.id :: region) sR = some (nex0, sQ))
     (hsfQ : softFree sQ = true) (hok : StOK s) (hG : GoalN s laz th)
-    (hpre1 : StatPre ⟨{ gF with id := gF.id + 1 }, s.soft⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1)))
+    (hpre1 : StatPre ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ (CGoalL.next l1 (jmp0 (s.g.bo + 1)))
       (gF.id :: region))
     (hpre0 : StatPre sR (CGoalL.next l0 (jmp0 s.g.bo)) (gF.id :: region)) :
     ForkBr env code q r s gF laz th region l0 l1 n0 n1 gm L nex1 sR nex0 sQ := by
@@ -975,7 +975,7 @@ theorem fork_branches (env : CallEnv) (code : Bell → Option Nomm)
   have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
   have htg : gm.tags = s.g.tags := F.forked.tags
   have hcm : gm.cond = s.g.cond := F.forked.cond
-  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) := by
+  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) := by
     have h := F.ok hG
     exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses⟩
   have G0F := F.goal0 hok hG
@@ -983,8 +983,8 @@ theorem fork_branches (env : CallEnv) (code : Bell → Option Nomm)
   have hk0 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k0 ∧ d.k0 < gF.bo := fun d hd => (F.kid_range hd).1
   have hk1 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k1 ∧ d.k1 < gF.bo := fun d hd => (F.kid_range hd).2.1
   -- the no branch, toward the copy at `bo-gen + 1`
-  have hP1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (gF.id :: region) nex1 ∧
-      RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR nex1 :=
+  have hP1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 (jmp0 (s.g.bo + 1)) (gF.id :: region) nex1 ∧
+      RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR nex1 :=
     hrm hsfR hokI ⟨G1F.th_args, G1F.th_blk, G1F.ent, G1F.regs, G1F.nodup, G1F.ncond⟩ hpre1
   obtain ⟨P1, E1⟩ := hP1
   have hokR := P1.ok
@@ -1105,7 +1105,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
   have hk0 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k0 ∧ d.k0 < gF.bo := fun d hd => (F.kid_range hd).1
   have hk1 : ∀ d ∈ L, s.g.bo + 3 ≤ d.k1 ∧ d.k1 < gF.bo := fun d hd => (F.kid_range hd).2.1
   have P1 := FB.P1
-  have E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR nex1 := FB.E1
+  have E1 : RunEqN env code r l1 (jmp0 (s.g.bo + 1)) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR nex1 := FB.E1
   have hokR := P1.ok
   have hb1 : gF.bo ≤ sR.g.bo := P1.bo_le
   have hr1 : gF.re ≤ sR.g.re := P1.re_le
@@ -1753,7 +1753,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
                     omega
                   · have h' : nex1.th.there = s.g.bo + 1 := h
                     omega)
-            have hWr : WOld (w.holding s.g.re (A 1)) (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM)
+            have hWr : WOld (w.holding s.g.re (A 1)) (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM)
                 (l1 :: rs.map (·.1)) := by
               refine ⟨fun k x hk => by have := stH (A 1) k x hk; show k < gF.re; omega, fun y hy => ?_⟩
               obtain ⟨hyo, hyr⟩ := hW.frames y hy
@@ -1767,7 +1767,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
               · exact (hyr x hx).2 l (List.mem_cons_of_mem _ hl) hmem
             have hrE : RunSpec.blur (RunNex (w.holding s.g.re (A 1)) sR nex1 subj (riders nex1.th.there rs)) =
                 RunSpec.blur (match nommF libT (A 0) code n w.trace subj r with
-                  | some (Tone.zero v) => K (w.holding s.g.re (A 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩
+                  | some (Tone.zero v) => K (w.holding s.g.re (A 1)) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩
                       (CGoalL.next l1 (jmp0 (s.g.bo + 1))) v rs
                   | x => x) :=
               E1 _ subj rs n hWr (needs _ (by show s.g.re ≤ gF.re; omega) ksF)
@@ -1781,7 +1781,7 @@ theorem six_fork_main (env : CallEnv) (code : Bell → Option Nomm)
             | some tq =>
               cases tq with
               | zero v' =>
-                have J : Run (w.holding s.g.re (A 1)) ⟨{ gF with id := gF.id + 1 }, s.soft⟩
+                have J : Run (w.holding s.g.re (A 1)) ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩
                     (jmp0 (s.g.bo + 1)) (about v' (s.g.bo + 1) l1 ++ riders (s.g.bo + 1) rs) =
                     Run (w.holding s.g.re (A 1)) s th (about v' th.there laz ++ riders th.there rs) :=
                   F.run1 hsf hok hG hsfI (fun _ _ _ => rfl) (w.holding s.g.re (A 1)) []

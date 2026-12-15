@@ -361,9 +361,9 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
     Run { w with frames := E ++ w.frames } s' (jmp0 oc) (about v oc lc ++ riders oc rs) =
       Run w s th (about v th.there laz ++ riders th.there rs) := by
   have hS := F.spun
-  have hokm : StOK (⟨gm, s.soft⟩ : GenSf TM) := F.forked.ok
+  have hokm : StOK (⟨gm, s.soft, s.sofp⟩ : GenSf TM) := F.forked.ok
   have hokF := F.ok hG
-  have hsfm : softFree (⟨gm, s.soft⟩ : GenSf TM) = true := hsf
+  have hsfm : softFree (⟨gm, s.soft, s.sofp⟩ : GenSf TM) = true := hsf
   obtain ⟨hcode, hV⟩ := F.code hG
   obtain ⟨hRh, hRt⟩ := List.pairwise_cons.1 hRA
   have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
@@ -416,7 +416,7 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
     rw [← e] at hx
     exact hcopR d hd x hx
   -- the goal toward the copy
-  have hGc : GoalN (⟨gF, s.soft⟩ : GenSf TM) lc (jmp0 oc) :=
+  have hGc : GoalN (⟨gF, s.soft, s.sofp⟩ : GenSf TM) lc (jmp0 oc) :=
     F.goal hok hG lc nc oc (LinkD.kid c) (LinkD.cop c) hsure (hents (A 0)) (kid_mem_news c)
       (fun d => by
         unfold LinkD.cop
@@ -464,10 +464,10 @@ theorem ForkedL.run_side (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hsf : softF
     intro x _ a a' hA
     rw [fills_perm ((F.ents v).old.filter _) ((entries_pairwise hG.nodup v).2.filter _) a]
     exact todo_frel c v L (fun d hd => ⟨hShape d hd, fun y hy => by have := hcopR d hd y hy; omega⟩) x a a' hA
-  have J : Run w ⟨gm, s.soft⟩ (jmp0 oc)
+  have J : Run w ⟨gm, s.soft, s.sofp⟩ (jmp0 oc)
         ((about v oc (ofSure ⟨nc, laz.sure.lok⟩) ++ todoReqs c v L) ++ riders oc rs) =
       Run w s th (about v th.there laz ++ riders th.there rs) :=
-    Run_joinX (s' := ⟨gm, s.soft⟩) hsf hsfm hok F.forked.frame oc (s.g.bo + 2) ⟨nc, laz.sure.lok⟩ laz th rfl hb
+    Run_joinX (s' := ⟨gm, s.soft, s.sofp⟩) hsf hsfm hok F.forked.frame oc (s.g.bo + 2) ⟨nc, laz.sure.lok⟩ laz th rfl hb
       F.forked.bj (by omega) (by omega) (by omega) hsh hnd (fun x hx => by have := (hnr x hx).1; omega) hG w []
       (fun q hq => by cases hq) v rs (todoReqs c v L)
       (fun q hq => by obtain ⟨d, hd, e⟩ := todoReqs_o hq; rw [e]; exact (F.lab hd).1.ob) hX

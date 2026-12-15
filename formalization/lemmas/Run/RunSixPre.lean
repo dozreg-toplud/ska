@@ -6,7 +6,7 @@ import lemmas.Run.RunCopy
 * `Run_hop_need`: `Run_hop` of `RunLaw.lean` where the requests at the hop block are the sure part of a need and
   the sure parts of the riders: the run is `RunNex` of that need with the riders, as (RUN) has it.
 * The steps of the model that the case threads: `bind_some` (one step of `CMS`), `setTag_eq`, `liftO_eq`.
-* Small facts: `hinted_six`, `tbind_isSome`, `fork_key_mem`, `unpM_lt`.
+* Small facts: `hinted_six`, `tbind_isSome`, `unpM_lt`.
 -/
 
 set_option maxRecDepth 8000
@@ -28,34 +28,35 @@ the other frames `F`.  Then the run from `o` is the run of `s` from `t` under th
 the riders at `t`, as (RUN) writes them (with requests `MID` between that do at `t` what `M` does), the other
 frames holding `F`.  The riders are apart from each other, and their sure parts from the entries of `laz` and
 from `M`. -/
-theorem Run_hop_need {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+theorem Run_hop_need {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hl' : NoLabel s')
+    (hok : StOK s)
     (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (o t : Nat) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
     (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
-    (w : World σ) (F : List Req) (subj : Noun) (laz : Lazy LS) (rs : List (Lazy LS × Noun))
+    (w : World σ) (F : List Req) (subj : Noun) (f : Form) (laz : Lazy LS) (rs : List Rider)
     (rq' MID pre M : List Req) (q : Req)
     (hi : (rq' ++ w.frames).filter (·.o == o) = pre ++ (q :: ridersS o rs))
     (hpre : ∀ x ∈ pre, ∀ m, fillReq m x = some m)
-    (hq : ∀ m, fillReq m q = fillReq m ⟨t, laz.sure, subj⟩)
-    (hii : (rq' ++ w.frames).filter (·.o == t) = (entries subj laz).filter (·.o == t) ++
+    (hq : ∀ m, fillReq m q = fillReq m ⟨t, laz.sure, subj, f⟩)
+    (hii : (rq' ++ w.frames).filter (·.o == t) = (entries subj laz f).filter (·.o == t) ++
       (M ++ ((ridersE rs).filter (·.o == t) ++ F.filter (·.o == t))))
     (hM : ∀ m, fills m (MID.filter (·.o == t)) = fills m M)
     (hpw : RidersApart rs)
-    (hap : ∀ r ∈ rs, ∀ e ∈ (entries subj laz).filter (·.o == t) ++ M, ∀ x ∈ flattenNeed r.1.sure.ned,
+    (hap : ∀ r ∈ rs, ∀ e ∈ (entries subj laz f).filter (·.o == t) ++ M, ∀ x ∈ flattenNeed r.1.sure.ned,
       x ∉ flattenNeed e.sur.ned)
     (hiii : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
-      fills m (((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == x))) :
-    Run w s' ⟨[], o⟩ rq' = Run { w with frames := F } s ⟨[], t⟩ (about subj t laz ++ (MID ++ riders t rs)) := by
-  refine Run_hop hsf hsf' hok hfr o t b ho hb hpar { w with frames := F } w rfl rfl rfl _ rq' ?_ hiii
-  have e : ((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == t) =
-      ⟨t, laz.sure, subj⟩ :: ((entries subj laz).filter (·.o == t) ++ (MID.filter (·.o == t) ++
+      fills m (((about subj t laz f ++ (MID ++ riders t rs)) ++ F).filter (·.o == x))) :
+    Run w s' ⟨[], o⟩ rq' = Run { w with frames := F } s ⟨[], t⟩ (about subj t laz f ++ (MID ++ riders t rs)) := by
+  refine Run_hop hsf hsf' hl' hok hfr o t b ho hb hpar { w with frames := F } w rfl rfl rfl _ rq' ?_ hiii
+  have e : ((about subj t laz f ++ (MID ++ riders t rs)) ++ F).filter (·.o == t) =
+      ⟨t, laz.sure, subj, f⟩ :: ((entries subj laz f).filter (·.o == t) ++ (MID.filter (·.o == t) ++
         ((riders t rs).filter (·.o == t) ++ F.filter (·.o == t)))) := by
     simp [List.filter_append, List.filter_cons, about_eq]
   show fills w.store ((rq' ++ w.frames).filter (·.o == o) ++ (rq' ++ w.frames).filter (·.o == t)) =
-    fills w.store (((about subj t laz ++ (MID ++ riders t rs)) ++ F).filter (·.o == t))
+    fills w.store (((about subj t laz f ++ (MID ++ riders t rs)) ++ F).filter (·.o == t))
   rw [hi, hii, e, List.append_assoc, List.cons_append]
-  exact fills_shift2 w.store pre (MID.filter (·.o == t)) M ((entries subj laz).filter (·.o == t))
-    (F.filter (·.o == t)) q ⟨t, laz.sure, subj⟩ o t rs hpre hM hq hpw hap
+  exact fills_shift2 w.store pre (MID.filter (·.o == t)) M ((entries subj laz f).filter (·.o == t))
+    (F.filter (·.o == t)) q ⟨t, laz.sure, subj, f⟩ o t rs hpre hM hq hpw hap
 
 /-! ## Steps of the model -/
 
@@ -81,12 +82,23 @@ theorem liftS_soft {α : Type} {m : CM TM α} {s s' : GenSf TM} {a : α} (h : li
     obtain ⟨rfl, rfl⟩ := h
     exact ⟨rfl, rfl⟩
 
+theorem liftS_sofp {α : Type} {m : CM TM α} {s s' : GenSf TM} {a : α} (h : liftS m s = some (a, s')) :
+    s'.sofp = s.sofp := by
+  unfold liftS at h
+  cases hm : m s.g with
+  | none => rw [hm] at h; cases h
+  | some p =>
+    rw [hm] at h
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    rfl
+
 theorem softFree_congr {s s' : GenSf TM} (h : s'.soft = s.soft) : softFree s' = softFree s := by
   unfold softFree; rw [h]
 
 /-- The state after `+set-tag` (in a state that emits code). -/
 def tagS (s : GenSf TM) (o : Nat) (region : List Nat) : GenSf TM :=
-  ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft⟩
+  ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft, s.sofp⟩
 
 theorem setTag_eq (s : GenSf TM) (o : Nat) (region : List Nat) (h : s.g.drop = false) :
     liftS (setTag o region) s = some ((), tagS s o region) := by
@@ -167,17 +179,5 @@ theorem tbind_isSome (x : Option Tone) (k : Noun → Option Tone) (h : (tbind x 
   cases x with
   | none => simp [tbind] at h
   | some t => rfl
-
-/-- The block of a fork of a need is the block of one of its entries. -/
-theorem fork_key_mem (v : Noun) : ∀ (fk : List (ForkE LS)) (e : ForkE LS), e ∈ fk →
-    ∃ q ∈ aboutForks v fk, q.o = e.1.1
-  | [], _, h => by cases h
-  | ((oy, y), (on, n)) :: rest, e, h => by
-    simp only [List.mem_cons] at h
-    rcases h with h | h
-    · refine ⟨⟨oy, y.sure, v⟩, ?_, by rw [h]⟩
-      simp [aboutForks, about_eq]
-    · obtain ⟨q, hq, hqo⟩ := fork_key_mem v rest e h
-      exact ⟨q, by simp [aboutForks, hq], hqo⟩
 
 end Formalization.SkaModel.RunSpec

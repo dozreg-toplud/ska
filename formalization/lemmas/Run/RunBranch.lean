@@ -141,7 +141,7 @@ theorem ForkedL.raw_keeps (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK
     exact Nat.lt_irrefl _ (hG.regs _ (F.ned_regs hd _ h))
   · intro o bo hbo
     have hr := F.forked.raw o
-    rw [show HoonMap.get (⟨gm, s.soft⟩ : GenSf TM).g.blocks o = HoonMap.get gm.blocks o from rfl, hbo] at hr
+    rw [show HoonMap.get (⟨gm, s.soft, s.sofp⟩ : GenSf TM).g.blocks o = HoonMap.get gm.blocks o from rfl, hbo] at hr
     intro h
     split at hr
     · cases hr; simp [Opt.blockDefs] at h
@@ -159,7 +159,7 @@ on the register whose side taken is none of them. -/
 theorem ForkedL.taken (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th) (c : Noun) :
     Taken s.g.re c (fun x => (s.g.bo ≤ x ∧ x < s.g.bo + 3) ∨ ∃ d ∈ L, x = d.other c) (unpM gF) := by
   obtain ⟨hcode, hV⟩ := F.code hG
-  have hokm : StOK (⟨gm, s.soft⟩ : GenSf TM) := F.forked.ok
+  have hokm : StOK (⟨gm, s.soft, s.sofp⟩ : GenSf TM) := F.forked.ok
   have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
   have hT := taken_applyLinks (rc := s.g.re) (B := s.g.bo) c _ (unpM gm)
     (fun x => s.g.bo ≤ x ∧ x < s.g.bo + 3) hV
@@ -176,7 +176,7 @@ theorem ForkedL.taken (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) 
     (fun x b hb hD => Or.inl (fun t ht hDt => by
       have hlt : x < gm.bo := unpM_lt hokm (by rw [hb]; rfl)
       have hx : x < s.g.bo := by omega
-      have hb' : HoonMap.get (unpM (⟨gm, s.soft⟩ : GenSf TM).g) x = some b := hb
+      have hb' : HoonMap.get (unpM (⟨gm, s.soft, s.sofp⟩ : GenSf TM).g) x = some b := hb
       rw [F.forked.frame x hx] at hb'
       have := unpM_closed hok x b hx hb' t ht
       omega))
@@ -445,7 +445,7 @@ theorem thread_core {s : GenSf TM} {gF gm : Gen TM} {laz : Lazy LS} {th : Jmp} {
     · rw [hblM, h3, h, if_pos rfl]
   -- the code after `+fork`
   obtain ⟨r0, r1, rj⟩ := F.raw_three
-  have hokF : StOK (⟨gF, s.soft⟩ : GenSf TM) := F.ok hG
+  have hokF : StOK (⟨gF, s.soft, s.sofp⟩ : GenSf TM) := F.ok hG
   have hbm : gm.bo = s.g.bo + 3 := F.forked.bo
   have hbF : s.g.bo + 3 ≤ gF.bo := by have := F.spun.bo_le; omega
   have hreF : s.g.re < gF.re := by have := F.re_lt; have := F.spun.re_le; omega

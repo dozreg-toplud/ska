@@ -42,7 +42,7 @@ variable {σ : Type}
 
 /-- The needs `ls` are in the state: their registers are below `re-gen`, their lazy blocks exist. -/
 def NeedsOK (s : GenSf TM) (ls : List (Lazy LS)) : Prop :=
-  ∀ l ∈ ls, (∀ r ∈ lazyRegs l, r < s.g.re) ∧ ∀ q ∈ entries (A 0) l, (HoonMap.get (unpM s.g) q.o).isSome = true
+  ∀ l ∈ ls, (∀ r ∈ lazyRegs l, r < s.g.re) ∧ ∀ q ∈ entries (A 0) l whole, (HoonMap.get (unpM s.g) q.o).isSome = true
 
 /-- `World.old`: the store gives values only below `re-gen`, and every request of another frame is at a block
 below `bo-gen`, on registers below `re-gen` that no need of `ls` names. -/
@@ -81,7 +81,7 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   th_new : sa.g.bo ≤ nex.th.there ∨ PickT goal nex.th.there
   th_blk : ∃ b, HoonMap.get (unpM sb.g) nex.th.there = some b ∧ b.par = []
   /-- the entries of the need handed back are at new blocks, which exist -/
-  ent : ∀ q ∈ entries (A 0) nex.laz, sa.g.bo ≤ q.o ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
+  ent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o ∧ (HoonMap.get (unpM sb.g) q.o).isSome = true
   /-- the registers of the need handed back are new -/
   regs : ∀ r ∈ lazyRegs nex.laz, sa.g.re ≤ r ∧ r < sb.g.re
   /-- none of them is named twice, none is a proxy -/
@@ -94,24 +94,26 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   /-- the tag of an old block stays; the block of every entry of the need handed back has a tag that ends in the
   region of the call -/
   tags : ∀ o t, o < sa.g.bo → HoonMap.get sa.g.tags o = some t → HoonMap.get sb.g.tags o = some t
-  ent_tag : ∀ q ∈ entries (A 0) nex.laz, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧ region <:+ t
+  ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧ region <:+ t
+  /-- the `%lax` parts of the need handed back hold no pair -/
+  lax : laxOK nex.laz = true
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
 of (RUN) only.) -/
-def DoneRiders (goal : CGoalL LS) (rs : List (Lazy LS × Noun)) : Prop :=
-  goal = CGoalL.done → ∀ r ∈ rs, hasParts r.1.sure r.2 = true
+def DoneRiders (goal : CGoalL LS) (rs : List Rider) : Prop :=
+  goal = CGoalL.done → ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true
 
 /-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content of mean frames (as
 `lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose targets are blocks, and the
 premises of `lawRUN`. -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (goal : CGoalL LS) (sa sb : GenSf TM)
     (nex : NextL LS) : Prop :=
-  ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)) (fuel : Nat),
+  ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
-    OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2 = true) →
+    OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
-    (eqRUN w code fuel sa sb nm goal nex subj rs).blur.holds
+    ∃ f', (eqRUN w code fuel sa sb nm goal nex subj f f' rs).blur.holds
 
 /-! ## The static part of a well formed state
 
@@ -146,47 +148,45 @@ def NoPNN : Need → Prop
   | _ => True
 
 /-- No entry of the need holds a `%pair` of two `%none`s. -/
-def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l, NoPNN q.sur.ned
+def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.ned
 
 /-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
 def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
 
-/-- Every list of forks and every list of bonds of the need holds a key once, at every depth. -/
-inductive KeysOK : Lazy LS → Prop
-  | mk (l : Lazy LS) (fork : (l.fork.map (fun e => e.1.1)).Nodup) (bond : (l.bond.map (fun e => e.1)).Nodup)
-      (yes : ∀ e ∈ l.fork, KeysOK e.1.2) (no : ∀ e ∈ l.fork, KeysOK e.2.2)
-      (bonds : ∀ e ∈ l.bond, KeysOK e.2) : KeysOK l
+/-- (TAG): no two entries of the need are at the same block. -/
+def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
 
 /-- What a call of `$` in the region `region` may assume of the static part of the state and of the goal's need:
 `StatOK`, the ids of the region are below `id-gen`, and no block defines a register of the goal's need; no request
-of the need holds a `%pair` of two `%none`s, the need holds a block once in every list of forks and of bonds, and
-the block of every entry has a tag.  (The last three are read on the path of `+leap` of `[%6 p q r]`,
-`RunLeap.lean`; executed at every call of `$` on the registered sets, report section 4.17.) -/
+of the need holds a `%pair` of two `%none`s, no two entries of the need are at one block ((TAG) of design Q), the
+block of every entry has a tag, and no `%lax` part of the need holds a pair (`laxOK` of `Run.lean`). -/
 structure StatPre (s : GenSf TM) (goal : CGoalL LS) (region : List Nat) : Prop where
   st : StatOK s.g
   rid : ∀ i ∈ region, i < s.g.id
   undef : ∀ d, RegOf (goalNeeds goal) d → Undef s.g d
   norm : ∀ l ∈ goalNeeds goal, NormA l
   keys : ∀ l ∈ goalNeeds goal, KeysOK l
-  etag : ∀ l ∈ goalNeeds goal, ∀ q ∈ entries (A 0) l, (HoonMap.get s.g.tags q.o).isSome = true
+  etag : ∀ l ∈ goalNeeds goal, ∀ q ∈ entries (A 0) l whole, (HoonMap.get s.g.tags q.o).isSome = true
+  lax : ∀ l ∈ goalNeeds goal, laxOK l = true
 
-theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) :=
-  KeysOK.mk _ List.nodup_nil List.nodup_nil (fun _ h => by cases h) (fun _ h => by cases h)
-    (fun _ h => by cases h)
+theorem keysOK_ofSure (s : Sure LS) : KeysOK (ofSure s) := List.nodup_nil
 
 /-- `StatPre` toward a goal without a need. -/
 theorem StatPre.of_flat {s : GenSf TM} {goal : CGoalL LS} {region : List Nat} (hN : goalNeeds goal = [])
     (st : StatOK s.g) (rid : ∀ i ∈ region, i < s.g.id) : StatPre s goal region :=
   ⟨st, rid, fun d ⟨l, hl, _⟩ => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
-    fun l hl => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl)⟩
+    fun l hl => (by rw [hN] at hl; cases hl), fun l hl => (by rw [hN] at hl; cases hl),
+    fun l hl => (by rw [hN] at hl; cases hl)⟩
 
 /-- `StatPre` toward a goal whose need has a sure part only. -/
 theorem StatPre.of_sure {s : GenSf TM} {sur : Sure LS} {th : Jmp} {region : List Nat} (st : StatOK s.g)
-    (rid : ∀ i ∈ region, i < s.g.id) (undef : ∀ d, RegOf [ofSure sur] d → Undef s.g d) (hn : NoPNN sur.ned) :
+    (rid : ∀ i ∈ region, i < s.g.id) (undef : ∀ d, RegOf [ofSure sur] d → Undef s.g d) (hn : NoPNN sur.ned)
+    (hx : laxIn false sur.ned = true) :
     StatPre s (CGoalL.next (ofSure sur) th) region :=
   ⟨st, rid, undef, fun l hl => (by rw [List.mem_singleton.1 hl]; exact ⟨hn, fun q hq => by cases hq⟩),
     fun l hl => (by rw [List.mem_singleton.1 hl]; exact keysOK_ofSure _),
-    fun l hl q hq => (by rw [List.mem_singleton.1 hl] at hq; cases hq)⟩
+    fun l hl q hq => (by rw [List.mem_singleton.1 hl] at hq; cases hq),
+    fun l hl => (by rw [List.mem_singleton.1 hl]; simpa [laxOK, ofSure] using hx)⟩
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need.  A call closes no soft call.
 When none is open in the final state, from every well-formed state (`StOK`, `GoalOK`, `StatPre`): `Post` and
@@ -243,7 +243,8 @@ terminator, on the store that the requests at `o` leave, jumps to the block `t` 
 parameters) and changes nothing, and the open code of `s` below `bo-gen` of `s`.  The run of `s'` from `o` is the
 run of `s` from `t` when the requests at `o` and then at `t` on the one side do to the store what the requests at
 `t` do on the other, and the requests at every other block of `s` do the same on both sides. -/
-theorem Run_via {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+theorem Run_via {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hl' : NoLabel s')
+    (hok : StOK s)
     (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (o t : Nat) (fin : Termin) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], fin⟩)
     (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
@@ -257,7 +258,7 @@ theorem Run_via {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' 
     Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq := by
   obtain ⟨rank, hrank⟩ := hok.acyc
   have ht := unpM_targets hok rank hrank hb
-  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr]
+  rw [Run_softFree _ _ _ _ hsf' hl', Run_softFree _ _ _ _ hsf (hok.noLabel hsf), hO, hst, htr]
   congr 1
   exact runFrom_via (fun x => x < s.g.bo ∧ rank x < rank t)
     (fun x hx => hfr x hx.1)
@@ -271,7 +272,8 @@ theorem Run_via {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' 
 parameters) and the open code of `s` below `bo-gen` of `s`.  The run of `s'` from `o` is the run of `s` from `t`
 when the requests at `o` and then at `t` on the one side do to the store what the requests at `t` do on the
 other, and the requests at every other block of `s` do the same on both sides. -/
-theorem Run_hop {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+theorem Run_hop {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hl' : NoLabel s')
+    (hok : StOK s)
     (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (o t : Nat) (b : Blob) (ho : HoonMap.get (unpM s'.g) o = some ⟨[], [], Termin.hop ⟨[], t⟩⟩)
     (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
@@ -281,18 +283,19 @@ theorem Run_hop {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' 
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
     Run w' s' ⟨[], o⟩ rq' = Run w s ⟨[], t⟩ rq :=
-  Run_via hsf hsf' hok hfr o t _ b ho hb hpar w w' hO hst htr rq rq' (fun _ _ => rfl) hT hrq
+  Run_via hsf hsf' hl' hok hfr o t _ b ho hb hpar w w' hO hst htr rq rq' (fun _ _ => rfl) hT hrq
 
 /-- **`Run` across a frame.**  The state `s'` has the open code of `s` below `bo-gen` of `s`; the run from a
 block of `s` is the same in both, when the requests at every block of `s` do the same on both sides. -/
-theorem Run_frame {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+theorem Run_frame {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hl' : NoLabel s')
+    (hok : StOK s)
     (hfr : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace)
     (hsto : w'.store = w.store) (rq rq' : List Req)
     (hrq : ∀ x, x < s.g.bo → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x)))
     (t : Jmp) (ht : t.there < s.g.bo) : Run w' s' t rq' = Run w s t rq := by
-  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf, hO, hst, htr, hsto]
+  rw [Run_softFree _ _ _ _ hsf' hl', Run_softFree _ _ _ _ hsf (hok.noLabel hsf), hO, hst, htr, hsto]
   congr 1
   exact runFrom_frame (fun x => x < s.g.bo) hfr hrq (fun x b hx hb => unpM_closed hok x b hx hb) _ _ _ _ ht
 

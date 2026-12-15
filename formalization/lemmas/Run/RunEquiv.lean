@@ -65,9 +65,9 @@ theorem ReqEq.swap3 {A B : List Req} (C : List Req) (h : Apart A B) : ReqEq (A +
   exact (ReqEq.swap h).append (ReqEq.refl C)
 
 /-- **A run does not tell apart two lists of requests that do the same at every block.** -/
-theorem Run_reqEq {s : GenSf TM} (hsf : softFree s = true) (w : World σ) (j : Jmp) {L L' : List Req}
-    (h : ReqEq L L') : Run w s j L = Run w s j L' := by
-  rw [Run_softFree _ _ _ _ hsf, Run_softFree _ _ _ _ hsf]
+theorem Run_reqEq {s : GenSf TM} (hsf : softFree s = true) (hl : NoLabel s) (w : World σ) (j : Jmp)
+    {L L' : List Req} (h : ReqEq L L') : Run w s j L = Run w s j L' := by
+  rw [Run_softFree _ _ _ _ hsf hl, Run_softFree _ _ _ _ hsf hl]
   congr 1
   exact runFrom_frame (fun _ => True) (fun _ _ => rfl) (fun o _ m => (h.append (ReqEq.refl w.frames)) o m)
     (fun _ _ _ _ _ _ => trivial) _ _ _ _ trivial
@@ -116,63 +116,63 @@ theorem reqEq_of_perm {L1 L2 : List Req} (h : L1.Perm L2) (hp : L1.Pairwise Apar
   fun x m => fills_perm (h.filter _) (hp.filter _) m
 
 /-- Whether riders are apart does not depend on their nouns. -/
-theorem ridersApart_iff (rs : List (Lazy LS × Noun)) :
+theorem ridersApart_iff (rs : List Rider) :
     RidersApart rs ↔ (rs.map (·.1)).Pairwise fun a b => ∀ x ∈ lazyRegs a, x ∉ lazyRegs b := by
   unfold RidersApart; rw [List.pairwise_map]
 
 /-- The registers of an entry of a need are registers of the need. -/
-theorem entries_regs {v : Noun} {l : Lazy LS} {q : Req} (hq : q ∈ entries v l) :
+theorem entries_regs {v : Noun} {l : Lazy LS} {f : Form} {q : Req} (hq : q ∈ entries v l f) :
     ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs l := by
   intro x hx
   obtain ⟨q', hq', _, hs⟩ := entries_o hq
   exact mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩)
 
-theorem ridersE_cons (l : Lazy LS) (v : Noun) (rs : List (Lazy LS × Noun)) :
-    ridersE ((l, v) :: rs) = entries v l ++ ridersE rs := by simp [ridersE]
+theorem ridersE_cons (l : Lazy LS) (v : Noun) (f : Form) (rs : List Rider) :
+    ridersE ((l, v, f) :: rs) = entries v l f ++ ridersE rs := by simp [ridersE]
 
 /-- The registers of an entry of a rider are registers of the rider. -/
-theorem ridersE_regs {rs : List (Lazy LS × Noun)} {q : Req} (hq : q ∈ ridersE rs) :
+theorem ridersE_regs {rs : List Rider} {q : Req} (hq : q ∈ ridersE rs) :
     ∃ r ∈ rs, ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs r.1 := by
   simp only [ridersE, List.mem_flatMap] at hq
   obtain ⟨r, hr, hq⟩ := hq
   exact ⟨r, hr, entries_regs hq⟩
 
 /-- **The requests of the riders are their sure parts, then their entries**, when no register is in two riders. -/
-theorem riders_split (t : Nat) : ∀ (rs : List (Lazy LS × Noun)), RidersApart rs →
+theorem riders_split (t : Nat) : ∀ (rs : List Rider), RidersApart rs →
     ReqEq (riders t rs) (ridersS t rs ++ ridersE rs)
   | [], _ => ReqEq.refl _
-  | (l, v) :: rs, h => by
+  | (l, v, f) :: rs, h => by
     obtain ⟨hh, ht⟩ := List.pairwise_cons.1 h
     have ih := riders_split t rs ht
-    have hap : Apart (entries v l) (ridersS t rs) := by
+    have hap : Apart (entries v l f) (ridersS t rs) := by
       intro q hq e he x hx hx'
       simp only [ridersS, List.mem_map] at he
       obtain ⟨r, hr, rfl⟩ := he
       exact hh r hr x (entries_regs hq x hx) (mem_lazyRegs.2 (Or.inl hx'))
     rw [riders_cons, about_eq, ridersE_cons]
-    show ReqEq ([⟨t, l.sure, v⟩] ++ (entries v l ++ riders t rs))
-      ([⟨t, l.sure, v⟩] ++ (ridersS t rs ++ (entries v l ++ ridersE rs)))
+    show ReqEq ([⟨t, l.sure, v, f⟩] ++ (entries v l f ++ riders t rs))
+      ([⟨t, l.sure, v, f⟩] ++ (ridersS t rs ++ (entries v l f ++ ridersE rs)))
     exact (ReqEq.refl _).append (((ReqEq.refl _).append ih).trans (ReqEq.swap3 _ hap))
 
 /-- The registers of a request of a need are registers of the need. -/
-theorem about_regs {v : Noun} {t : Nat} {l : Lazy LS} {q : Req} (hq : q ∈ about v t l) :
+theorem about_regs {v : Noun} {t : Nat} {l : Lazy LS} {f : Form} {q : Req} (hq : q ∈ about v t l f) :
     ∀ x ∈ flattenNeed q.sur.ned, x ∈ lazyRegs l := by
   intro x hx
-  rw [← regsOf_about v t l]
+  rw [← regsOf_about v t l f]
   simp only [regsOf, List.mem_flatMap]
   exact ⟨q, hq, hx⟩
 
 /-- **Two riders apart in their registers, in either order.** -/
-theorem riders_swap (t : Nat) (l1 : Lazy LS) (v1 : Noun) (l2 : Lazy LS) (v2 : Noun) (rs : List (Lazy LS × Noun))
-    (h : ∀ x ∈ lazyRegs l1, x ∉ lazyRegs l2) :
-    ReqEq (riders t ((l1, v1) :: (l2, v2) :: rs)) (riders t ((l2, v2) :: (l1, v1) :: rs)) := by
+theorem riders_swap (t : Nat) (l1 : Lazy LS) (v1 : Noun) (f1 : Form) (l2 : Lazy LS) (v2 : Noun) (f2 : Form)
+    (rs : List Rider) (h : ∀ x ∈ lazyRegs l1, x ∉ lazyRegs l2) :
+    ReqEq (riders t ((l1, v1, f1) :: (l2, v2, f2) :: rs)) (riders t ((l2, v2, f2) :: (l1, v1, f1) :: rs)) := by
   rw [riders_cons, riders_cons, riders_cons, riders_cons]
   exact ReqEq.swap3 _ (fun q hq e he x hx hx' => h x (about_regs hq x hx) (about_regs he x hx'))
 
 /-! ## 2. The hop law -/
 
 /-- A request, at the block `o`. -/
-def atO (o : Nat) (q : Req) : Req := ⟨o, q.sur, q.v⟩
+def atO (o : Nat) (q : Req) : Req := ⟨o, q.sur, q.v, q.f⟩
 
 theorem fills_atO (o : Nat) : ∀ (S : List Req) (m : Regs), fills m (S.map (atO o)) = fills m S
   | [], _ => rfl
@@ -192,7 +192,7 @@ theorem filter_atO_ne {o x : Nat} (h : o ≠ x) (S : List Req) : (S.map (atO o))
     obtain ⟨q', _, rfl⟩ := List.mem_map.1 hq
     exact h)
 
-theorem ridersS_atO (o t : Nat) (rs : List (Lazy LS × Noun)) : (ridersS t rs).map (atO o) = ridersS o rs := by
+theorem ridersS_atO (o t : Nat) (rs : List Rider) : (ridersS t rs).map (atO o) = ridersS o rs := by
   simp [ridersS, atO]
 
 theorem renBlob_hop (u : Nat → Nat) (j : Jmp) (h : j.args = []) :
@@ -210,7 +210,8 @@ theorem Run_hop_at {s : GenSf TM} (hsf : softFree s = true) (hok : StOK s) (th :
   have zE : E.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hE q hq))
   have zF : w.frames.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hF q hq))
   rw [jmp_eta th ha]
-  refine Run_hop hsf (by rw [softFree_emitS]; exact hsf) hok
+  refine Run_hop (s' := emitS s ⟨[], [], Termin.hop ⟨[], th.there⟩⟩) hsf (by rw [softFree_emitS]; exact hsf)
+    (hok.noLabel hsf) hok
     (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) s.g.bo th.there b
     (by rw [get_unpM_emitS, if_pos rfl]; rfl) hb hpar w w rfl rfl rfl _ _ ?_ ?_
   · simp only [List.filter_append, filter_atO_self, filter_atO_ne (Nat.ne_of_gt ht), zE, zF, List.append_nil,
@@ -223,12 +224,13 @@ theorem Run_hop_at {s : GenSf TM} (hsf : softFree s = true) (hok : StOK s) (th :
 riders at it is the run of the old state from the target with the riders at the target. -/
 theorem hop_law {s : GenSf TM} (hsf : softFree s = true) (hok : StOK s) (th : Jmp) (ha : th.args = [])
     (hb : ∃ b, HoonMap.get (unpM s.g) th.there = some b ∧ b.par = [])
-    (w : World σ) (rs : List (Lazy LS × Noun)) (hRA : RidersApart rs) (hE : ∀ q ∈ ridersE rs, q.o < s.g.bo)
+    (w : World σ) (rs : List Rider) (hRA : RidersApart rs) (hE : ∀ q ∈ ridersE rs, q.o < s.g.bo)
     (hF : ∀ q ∈ w.frames, q.o < s.g.bo) :
     Run w (emitS s ⟨[], [], Termin.hop th⟩) (jmp0 s.g.bo) (riders s.g.bo rs) = Run w s th (riders th.there rs) := by
   obtain ⟨b, hb, hpar⟩ := hb
-  rw [Run_reqEq (by rw [softFree_emitS]; exact hsf) w _ (riders_split _ rs hRA),
-    Run_reqEq hsf w _ (riders_split _ rs hRA)]
+  rw [Run_reqEq (s := emitS s ⟨[], [], Termin.hop th⟩) (by rw [softFree_emitS]; exact hsf) (hok.noLabel hsf) w _
+      (riders_split _ rs hRA),
+    Run_reqEq hsf (hok.noLabel hsf) w _ (riders_split _ rs hRA)]
   have := Run_hop_at hsf hok th ha b hb hpar w (ridersS th.there rs) (ridersE rs) hE hF
   rwa [ridersS_atO, ridersS_atO] at this
 
@@ -244,7 +246,8 @@ theorem entryRel_same {N : Nat} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Tr
 /-- **The run of a state with ops in front of its blocks**, against the run of the state without them, from a
 block `o` without parameters: the same, when at every block the entry of the one side is the entry of the other
 (`EntryRel`), on stores that agree below `re-gen` and meet `P`; at `o` itself from the store of the world. -/
-theorem Run_prep {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hok : StOK s)
+theorem Run_prep {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s' = true) (hl' : NoLabel s')
+    (hok : StOK s)
     {P : Regs → Prop} (hP : Stable s.g.re P) (K : Nat → List Pole)
     (hunp : ∀ x, HoonMap.get (unpM s'.g) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
@@ -258,7 +261,7 @@ theorem Run_prep {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s'
   obtain ⟨bt, hbt, hpar⟩ := hb
   obtain ⟨rank, hrank⟩ := hok.acyc
   have htl := unpM_targets hok rank hrank hbt
-  rw [Run_softFree _ _ _ _ hsf', Run_softFree _ _ _ _ hsf]
+  rw [Run_softFree _ _ _ _ hsf' hl', Run_softFree _ _ _ _ hsf (hok.noLabel hsf)]
   congr 1
   symm
   refine runFrom_tail_prep hP (fun x => x < s.g.bo ∧ rank x < rank o) K o bt hbt hpar
@@ -275,19 +278,19 @@ theorem Run_prep {s s' : GenSf TM} (hsf : softFree s = true) (hsf' : softFree s'
 
 /-! ## 4. Small facts that the laws and the cases read -/
 
-theorem Post.ent_o {sa sb : GenSf TM} {g : CGoalL LS} {rg : List Nat} {nx : NextL LS} (P : Post sa sb g rg nx) (v : Noun) (q : Req)
-    (hq : q ∈ entries v nx.laz) : sa.g.bo ≤ q.o ∧ q.o < sb.g.bo := by
+theorem Post.ent_o {sa sb : GenSf TM} {g : CGoalL LS} {rg : List Nat} {nx : NextL LS} (P : Post sa sb g rg nx) (v : Noun) (f : Form) (q : Req)
+    (hq : q ∈ entries v nx.laz f) : sa.g.bo ≤ q.o ∧ q.o < sb.g.bo := by
   obtain ⟨q', hq', ho, _⟩ := entries_o hq
   have := P.ent q' hq'
   rw [ho] at this
   exact ⟨this.1, unpM_lt P.ok this.2⟩
 
-theorem Post.ent_regs {sa sb : GenSf TM} {g : CGoalL LS} {rg : List Nat} {nx : NextL LS} (P : Post sa sb g rg nx) (v : Noun) (q : Req)
-    (hq : q ∈ entries v nx.laz) (x : Nat) (hx : x ∈ flattenNeed q.sur.ned) : sa.g.re ≤ x ∧ x < sb.g.re := by
+theorem Post.ent_regs {sa sb : GenSf TM} {g : CGoalL LS} {rg : List Nat} {nx : NextL LS} (P : Post sa sb g rg nx) (v : Noun) (f : Form) (q : Req)
+    (hq : q ∈ entries v nx.laz f) (x : Nat) (hx : x ∈ flattenNeed q.sur.ned) : sa.g.re ≤ x ∧ x < sb.g.re := by
   obtain ⟨q', hq', _, hs⟩ := entries_o hq
   exact P.regs x (mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hs]; exact hx⟩))
 
-theorem NeedsOK.ridersE_lt {s : GenSf TM} {rs : List (Lazy LS × Noun)} (hN : NeedsOK s (rs.map (·.1)))
+theorem NeedsOK.ridersE_lt {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map (·.1)))
     (hok : StOK s) : ∀ q ∈ ridersE rs, q.o < s.g.bo := by
   intro q hq
   simp only [ridersE, List.mem_flatMap] at hq
@@ -297,24 +300,21 @@ theorem NeedsOK.ridersE_lt {s : GenSf TM} {rs : List (Lazy LS × Noun)} (hN : Ne
   rw [ho] at this
   exact unpM_lt hok this
 
-theorem NeedsOK.sure_lt {s : GenSf TM} {rs : List (Lazy LS × Noun)} (hN : NeedsOK s (rs.map (·.1))) :
+theorem NeedsOK.sure_lt {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map (·.1))) :
     ∀ r ∈ rs, ∀ x ∈ flattenNeed r.1.sure.ned, x < s.g.re :=
   fun r hr x hx => (hN r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 x (mem_lazyRegs.2 (Or.inl hx))
 
-theorem sure_mk (s : Sure LS) (f : List (ForkE LS)) (b : List (Nat × Lazy LS)) : (Lazy.mk s f b).sure = s := rfl
-
-theorem RunNex_eta (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (more : List Req)
+theorem RunNex_eta (w : World σ) (s : GenSf TM) (nex : NextL LS) (v : Noun) (f : Form) (more : List Req)
     (h : nex.th.args = []) :
-    RunNex w s nex v more = Run w s ⟨[], nex.th.there⟩ (about v nex.th.there nex.laz ++ more) := by
+    RunNex w s nex v f more = Run w s ⟨[], nex.th.there⟩ (about v nex.th.there nex.laz f ++ more) := by
   unfold RunNex
   rw [← jmp_eta nex.th h]
 
 theorem lazyRegs_eq (l : Lazy LS) :
-    lazyRegs l = flattenNeed l.sure.ned ++ (regsOf (aboutForks (A 0) l.fork) ++ regsOf (aboutBonds (A 0) l.bond)) := by
+    lazyRegs l = flattenNeed l.sure.ned ++ regsOf (entries (A 0) l whole) := by
   unfold lazyRegs
   rw [about_eq, List.flatMap_cons]
-  show _ ++ regsOf (aboutForks (A 0) l.fork ++ aboutBonds (A 0) l.bond) = _
-  rw [regsOf_append]
+  rfl
 
 
 theorem put_same {ν : Type} (m : TM ν) (k : Nat) (v : ν) (h : HoonMap.get m k = some v) :
@@ -328,15 +328,16 @@ theorem put_same {ν : Type} (m : TM ν) (k : Nat) (v : ν) (h : HoonMap.get m k
   · rfl
 
 theorem liftS_some {α : Type} {m : CM TM α} {s s' : GenSf TM} {a : α} (h : liftS m s = some (a, s')) :
-    ∃ g', m s.g = some (a, g') ∧ s' = ⟨g', s.soft⟩ := by
+    ∃ g', m s.g = some (a, g') ∧ s' = ⟨g', s.soft, s.sofp⟩ := by
   obtain ⟨h1, h2⟩ := liftS_soft h
   refine ⟨s'.g, h2, ?_⟩
+  have h3 := liftS_sofp h
   cases s' with
-  | mk g' sf => simp only at h1; subst h1; rfl
+  | mk g' sf sp => simp only at h1 h3; subst h1; subst h3; rfl
 
 theorem getCond_eq {s s' : GenSf TM} {c : TM (Nat × List Nat)} (h : liftS getCond s = some (c, s')) :
     c = s.g.cond ∧ s' = s := by
-  have h' : some (s.g.cond, (⟨s.g, s.soft⟩ : GenSf TM)) = some (c, s') := h
+  have h' : some (s.g.cond, (⟨s.g, s.soft, s.sofp⟩ : GenSf TM)) = some (c, s') := h
   cases h'
   exact ⟨rfl, rfl⟩
 
@@ -350,7 +351,7 @@ theorem unproxy_fix {cond : TM (Nat × List Nat)} {x : Nat} (h : HoonMap.get con
   unfold unproxy; rw [h]
 
 theorem lazyRegs_ofSure (s : Sure LS) : lazyRegs (ofSure s) = flattenNeed s.ned := by
-  simp [lazyRegs, about, ofSure, aboutForks, aboutBonds]
+  simp [lazyRegs, about, ofSure, entries]
 
 theorem filterMap_id_map_some (l : List Nat) : (l.map some).filterMap id = l := by
   induction l with

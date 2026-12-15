@@ -36,10 +36,99 @@ theorem put_comm (m : Regs) (a b : Nat) (x y : Option Noun) (h : a ≠ b) :
   simp only [HoonMap.get_put]
   by_cases h1 : k = b <;> by_cases h2 : k = a <;> simp_all
 
+theorem rests_put (d : Nat → Noun) (r : Nat) (x : Option Noun) : ∀ (rs : List Nat) (m : Regs), r ∉ rs →
+    rests d rs (HoonMap.put m r x) = HoonMap.put (rests d rs m) r x
+  | [], _, _ => rfl
+  | a :: rs, m, h => by
+    have ha : r ≠ a := fun e => h (by simp [e])
+    show rests d rs (HoonMap.put (HoonMap.put m r x) a (some (d a))) = HoonMap.put (rests d rs (HoonMap.put m a (some (d a)))) r x
+    rw [put_comm m r a x _ ha]
+    exact rests_put d r x rs _ (fun e => h (by simp [e]))
+
+theorem fillWhole_put (d : Nat → Noun) (r : Nat) (x : Option Noun) (g r' : Nat) (h t : Need) (v : Noun) (m : Regs)
+    (hr : r ∉ flattenNeed (Need.lax g r' h t)) :
+    fillWhole d g r' h t v (HoonMap.put m r x) = HoonMap.put (fillWhole d g r' h t v m) r x := by
+  have hg : r ≠ g := fun e => hr (by simp [flattenNeed, e])
+  have hr' : r ≠ r' := fun e => hr (by simp [flattenNeed, e])
+  unfold fillWhole
+  rw [put_comm m r g x _ hg, put_comm _ r r' x _ hr']
+  exact rests_put d r x _ _ (fun e => hr (by simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr e)))
+
+/-- The noun has every part that the need names outside its `%lax` parts. -/
+def fits : Need → Noun → Bool
+  | Need.none, _ => true
+  | Need.this _, _ => true
+  | Need.pair p q, Noun.cell a b => fits p a && fits q b
+  | Need.pair _ _, Noun.atom _ => false
+  | Need.both _ h t, Noun.cell a b => fits h a && fits t b
+  | Need.both _ _ _, Noun.atom _ => false
+  | Need.lax _ _ _ _, _ => true
+
+/-- A need can be met for a noun exactly when the noun fits it, whatever the form and the store. -/
+theorem fillNeed_isSome (f : Form) : ∀ (n : Need) (v : Noun) (m : Regs), (fillNeed f n v m).isSome = fits n v
+  | Need.none, _, _ => rfl
+  | Need.this _, _, _ => rfl
+  | Need.pair p q, Noun.cell a b, m => by
+    simp only [fillNeed, fits]
+    have hp := fillNeed_isSome f p a m
+    cases h1 : fillNeed f p a m with
+    | none => rw [h1] at hp; simp [← hp]
+    | some m1 =>
+      rw [h1] at hp
+      simp only [Option.bind_some, ← hp, Option.isSome_some, Bool.true_and]
+      exact fillNeed_isSome f q b m1
+  | Need.pair _ _, Noun.atom _, _ => rfl
+  | Need.both r h t, Noun.cell a b, m => by
+    simp only [fillNeed, fits]
+    have hp := fillNeed_isSome f h a (HoonMap.put m r (some (Noun.cell a b)))
+    cases h1 : fillNeed f h a (HoonMap.put m r (some (Noun.cell a b))) with
+    | none => rw [h1] at hp; simp [← hp]
+    | some m1 =>
+      rw [h1] at hp
+      simp only [Option.bind_some, ← hp, Option.isSome_some, Bool.true_and]
+      exact fillNeed_isSome f t b m1
+  | Need.both _ _ _, Noun.atom _, _ => rfl
+  | Need.lax g r h t, Noun.cell a b, m => by
+    simp only [fillNeed, fits]
+    split
+    · rfl
+    · split <;> rfl
+  | Need.lax _ _ _ _, Noun.atom _, _ => rfl
+
+/-- The `%lax` part about a cell: whole where the form says so or the parts cannot be had, else in parts. -/
+theorem fillNeed_lax_cell (f : Form) (g r : Nat) (h t : Need) (a b : Noun) (m : Regs) :
+    fillNeed f (Need.lax g r h t) (Noun.cell a b) m =
+      if f.isWhole g = true ∨ ¬(fits h a = true ∧ fits t b = true) then some (fillWhole f.rest g r h t (Noun.cell a b) m)
+      else (fillNeed f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r)))).bind (fillNeed f t b) := by
+  simp only [fillNeed]
+  by_cases hw : f.isWhole g = true
+  · simp [hw]
+  · simp only [hw, Bool.false_eq_true, if_false, false_or]
+    have hh := fillNeed_isSome f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r)))
+    cases h1 : fillNeed f h a (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r))) with
+    | none =>
+      rw [h1] at hh
+      have : fits h a = false := by rw [← hh]; rfl
+      simp [this]
+    | some m1 =>
+      rw [h1] at hh
+      have e1 : fits h a = true := by rw [← hh]; rfl
+      have ht := fillNeed_isSome f t b m1
+      simp only [Option.bind_some, e1, true_and]
+      cases h2 : fillNeed f t b m1 with
+      | none =>
+        rw [h2] at ht
+        have : fits t b = false := by rw [← ht]; rfl
+        simp [this]
+      | some m2 =>
+        rw [h2] at ht
+        have : fits t b = true := by rw [← ht]; rfl
+        simp [this]
+
 /-- A need whose registers do not hold `r` is filled the same with `r` put before or after. -/
-theorem fillNeed_put (r : Nat) (x : Option Noun) :
+theorem fillNeed_put (f : Form) (r : Nat) (x : Option Noun) :
     ∀ (n : Need) (v : Noun) (m : Regs), r ∉ flattenNeed n →
-      fillNeed n v (HoonMap.put m r x) = (fillNeed n v m).map (HoonMap.put · r x)
+      fillNeed f n v (HoonMap.put m r x) = (fillNeed f n v m).map (HoonMap.put · r x)
   | Need.none, _, _, _ => by simp [fillNeed]
   | Need.this r', v, m, h => by
     have hr : r ≠ r' := fun e => h (by simp [flattenNeed, e])
@@ -49,27 +138,62 @@ theorem fillNeed_put (r : Nat) (x : Option Noun) :
     have hp : r ∉ flattenNeed p := fun e => h (by simp [flattenNeed, e])
     have hq : r ∉ flattenNeed q := fun e => h (by simp [flattenNeed, e])
     simp only [fillNeed]
-    rw [fillNeed_put r x p a m hp]
-    cases fillNeed p a m with
+    rw [fillNeed_put f r x p a m hp]
+    cases fillNeed f p a m with
     | none => rfl
-    | some m1 => simp only [Option.map_some, Option.bind_some]; exact fillNeed_put r x q b m1 hq
+    | some m1 => simp only [Option.map_some, Option.bind_some]; exact fillNeed_put f r x q b m1 hq
   | Need.pair _ _, Noun.atom _, _, _ => by simp [fillNeed]
   | Need.both r' hh t, Noun.cell a b, m, h => by
     have hr : r ≠ r' := fun e => h (by simp [flattenNeed, e])
     have hp : r ∉ flattenNeed hh := fun e => h (by simp [flattenNeed, e])
     have hq : r ∉ flattenNeed t := fun e => h (by simp [flattenNeed, e])
     simp only [fillNeed]
-    rw [put_comm m r r' x (some (Noun.cell a b)) hr, fillNeed_put r x hh a _ hp]
-    cases fillNeed hh a (HoonMap.put m r' (some (Noun.cell a b))) with
+    rw [put_comm m r r' x (some (Noun.cell a b)) hr, fillNeed_put f r x hh a _ hp]
+    cases fillNeed f hh a (HoonMap.put m r' (some (Noun.cell a b))) with
     | none => rfl
-    | some m1 => simp only [Option.map_some, Option.bind_some]; exact fillNeed_put r x t b m1 hq
+    | some m1 => simp only [Option.map_some, Option.bind_some]; exact fillNeed_put f r x t b m1 hq
   | Need.both _ _ _, Noun.atom _, _, _ => by simp [fillNeed]
+  | Need.lax g r' hh t, Noun.cell a b, m, h => by
+    have hg : r ≠ g := fun e => h (by simp [flattenNeed, e])
+    have hr : r ≠ r' := fun e => h (by simp [flattenNeed, e])
+    have hp : r ∉ flattenNeed hh := fun e => h (by simp [flattenNeed, e])
+    have hq : r ∉ flattenNeed t := fun e => h (by simp [flattenNeed, e])
+    rw [fillNeed_lax_cell, fillNeed_lax_cell]
+    split
+    · rw [fillWhole_put _ _ _ _ _ _ _ _ _ h]; rfl
+    · rw [put_comm m r g x _ hg, put_comm _ r r' x _ hr, fillNeed_put f r x hh a _ hp]
+      cases fillNeed f hh a (HoonMap.put (HoonMap.put m g (some (A 1))) r' (some (f.rest r'))) with
+      | none => rfl
+      | some m1 => simp only [Option.map_some, Option.bind_some]; exact fillNeed_put f r x t b m1 hq
+  | Need.lax g r' hh t, Noun.atom k, m, h => by
+    simp only [fillNeed, Option.map_some]
+    rw [fillWhole_put _ _ _ _ _ _ _ _ _ h]
+
+/-- A step on stores that commutes with a put on every register of a list commutes with `rests` on it. -/
+theorem rests_comm (G : Regs → Option Regs) (d : Nat → Noun) : ∀ (rs : List Nat) (m : Regs),
+    (∀ r ∈ rs, ∀ x m, G (HoonMap.put m r x) = (G m).map (HoonMap.put · r x)) →
+    G (rests d rs m) = (G m).map (rests d rs)
+  | [], m, _ => by
+    show G m = (G m).map (rests d [])
+    cases G m <;> rfl
+  | a :: rs, m, h => by
+    show G (rests d rs (HoonMap.put m a (some (d a)))) = (G m).map (rests d (a :: rs))
+    rw [rests_comm G d rs _ (fun r hr => h r (by simp [hr])), h a (by simp)]
+    cases G m <;> rfl
+
+theorem fillWhole_comm (G : Regs → Option Regs) (d : Nat → Noun) (g r : Nat) (h t : Need) (v : Noun) (m : Regs)
+    (hG : ∀ r' ∈ flattenNeed (Need.lax g r h t), ∀ x m, G (HoonMap.put m r' x) = (G m).map (HoonMap.put · r' x)) :
+    G (fillWhole d g r h t v m) = (G m).map (fillWhole d g r h t v) := by
+  unfold fillWhole
+  rw [rests_comm G d _ _ (fun r' hr' => hG r' (by simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hr'))),
+    hG r (by simp [flattenNeed]), hG g (by simp [flattenNeed])]
+  cases G m <;> rfl
 
 /-- A need commutes with a step on stores that commutes with a put on each of its registers. -/
-theorem fillNeed_comm (G : Regs → Option Regs) :
+theorem fillNeed_comm (f : Form) (G : Regs → Option Regs) :
     ∀ (n : Need) (v : Noun) (m : Regs),
       (∀ r ∈ flattenNeed n, ∀ x m, G (HoonMap.put m r x) = (G m).map (HoonMap.put · r x)) →
-      (fillNeed n v m).bind G = (G m).bind (fillNeed n v)
+      (fillNeed f n v m).bind G = (G m).bind (fillNeed f n v)
   | Need.none, v, m, _ => by
     simp only [fillNeed, Option.bind_some]
     cases G m <;> simp [fillNeed]
@@ -78,41 +202,68 @@ theorem fillNeed_comm (G : Regs → Option Regs) :
     rw [h r (by simp [flattenNeed])]
     cases G m <;> simp [fillNeed]
   | Need.pair p q, Noun.cell a b, m, h => by
-    have hp := fillNeed_comm G p a m (fun r hr => h r (by simp [flattenNeed, hr]))
-    have hq := fun m1 => fillNeed_comm G q b m1 (fun r hr => h r (by simp [flattenNeed, hr]))
-    have e : (fun m' => fillNeed (Need.pair p q) (Noun.cell a b) m') =
-        fun m' => (fillNeed p a m').bind (fillNeed q b) := by
+    have hp := fillNeed_comm f G p a m (fun r hr => h r (by simp [flattenNeed, hr]))
+    have hq := fun m1 => fillNeed_comm f G q b m1 (fun r hr => h r (by simp [flattenNeed, hr]))
+    have e : (fun m' => fillNeed f (Need.pair p q) (Noun.cell a b) m') =
+        fun m' => (fillNeed f p a m').bind (fillNeed f q b) := by
       funext m'; simp only [fillNeed]
-    show ((fun m' => fillNeed (Need.pair p q) (Noun.cell a b) m') m).bind G =
-      (G m).bind (fun m' => fillNeed (Need.pair p q) (Noun.cell a b) m')
+    show ((fun m' => fillNeed f (Need.pair p q) (Noun.cell a b) m') m).bind G =
+      (G m).bind (fun m' => fillNeed f (Need.pair p q) (Noun.cell a b) m')
     rw [e]
     simp only [Option.bind_assoc, hq]
-    have := congrArg (fun z => z.bind (fillNeed q b)) hp
+    have := congrArg (fun z => z.bind (fillNeed f q b)) hp
     simp only [Option.bind_assoc] at this
     exact this
   | Need.pair _ _, Noun.atom _, m, _ => by cases G m <;> simp [fillNeed]
   | Need.both r hh t, Noun.cell a b, m, h => by
     have hr := h r (by simp [flattenNeed])
-    have hp := fun m0 => fillNeed_comm G hh a m0 (fun r hr => h r (by simp [flattenNeed, hr]))
-    have hq := fun m1 => fillNeed_comm G t b m1 (fun r hr => h r (by simp [flattenNeed, hr]))
-    have e : (fun m' => fillNeed (Need.both r hh t) (Noun.cell a b) m') =
-        fun m' => (fillNeed hh a (HoonMap.put m' r (some (Noun.cell a b)))).bind (fillNeed t b) := by
+    have hp := fun m0 => fillNeed_comm f G hh a m0 (fun r hr => h r (by simp [flattenNeed, hr]))
+    have hq := fun m1 => fillNeed_comm f G t b m1 (fun r hr => h r (by simp [flattenNeed, hr]))
+    have e : (fun m' => fillNeed f (Need.both r hh t) (Noun.cell a b) m') =
+        fun m' => (fillNeed f hh a (HoonMap.put m' r (some (Noun.cell a b)))).bind (fillNeed f t b) := by
       funext m'; simp only [fillNeed]
-    show ((fun m' => fillNeed (Need.both r hh t) (Noun.cell a b) m') m).bind G =
-      (G m).bind (fun m' => fillNeed (Need.both r hh t) (Noun.cell a b) m')
+    show ((fun m' => fillNeed f (Need.both r hh t) (Noun.cell a b) m') m).bind G =
+      (G m).bind (fun m' => fillNeed f (Need.both r hh t) (Noun.cell a b) m')
     rw [e]
     simp only [Option.bind_assoc, hq]
-    have := congrArg (fun z => z.bind (fillNeed t b)) (hp (HoonMap.put m r (some (Noun.cell a b))))
+    have := congrArg (fun z => z.bind (fillNeed f t b)) (hp (HoonMap.put m r (some (Noun.cell a b))))
     simp only [Option.bind_assoc] at this
     rw [this, hr]
     cases G m <;> rfl
   | Need.both _ _ _, Noun.atom _, m, _ => by cases G m <;> simp [fillNeed]
+  | Need.lax g r hh t, Noun.cell a b, m, h => by
+    have e : (fun m' => fillNeed f (Need.lax g r hh t) (Noun.cell a b) m') = fun m' =>
+        if f.isWhole g = true ∨ ¬(fits hh a = true ∧ fits t b = true) then some (fillWhole f.rest g r hh t (Noun.cell a b) m')
+        else (fillNeed f hh a (HoonMap.put (HoonMap.put m' g (some (A 1))) r (some (f.rest r)))).bind (fillNeed f t b) := by
+      funext m'; exact fillNeed_lax_cell f g r hh t a b m'
+    show ((fun m' => fillNeed f (Need.lax g r hh t) (Noun.cell a b) m') m).bind G =
+      (G m).bind (fun m' => fillNeed f (Need.lax g r hh t) (Noun.cell a b) m')
+    rw [e]
+    by_cases hw : f.isWhole g = true ∨ ¬(fits hh a = true ∧ fits t b = true)
+    · simp only [hw, if_true, Option.bind_some]
+      rw [fillWhole_comm G _ g r hh t _ m h]
+      cases G m <;> rfl
+    · simp only [hw, if_false]
+      have hg := h g (by simp [flattenNeed])
+      have hr := h r (by simp [flattenNeed])
+      have hp := fun m0 => fillNeed_comm f G hh a m0 (fun r hr => h r (by simp [flattenNeed, hr]))
+      have hq := fun m1 => fillNeed_comm f G t b m1 (fun r hr => h r (by simp [flattenNeed, hr]))
+      simp only [Option.bind_assoc, hq]
+      have := congrArg (fun z => z.bind (fillNeed f t b))
+        (hp (HoonMap.put (HoonMap.put m g (some (A 1))) r (some (f.rest r))))
+      simp only [Option.bind_assoc] at this
+      rw [this, hr, hg]
+      cases G m <;> rfl
+  | Need.lax g r hh t, Noun.atom k, m, h => by
+    simp only [fillNeed, Option.bind_some]
+    rw [fillWhole_comm G _ g r hh t _ m h]
+    cases G m <;> rfl
 
 theorem fillReq_put (q : Req) (r : Nat) (x : Option Noun) (m : Regs) (h : r ∉ flattenNeed q.sur.ned) :
     fillReq (HoonMap.put m r x) q = (fillReq m q).map (HoonMap.put · r x) := by
   unfold fillReq
   split
-  · exact fillNeed_put r x _ _ m h
+  · exact fillNeed_put _ r x _ _ m h
   · rfl
 
 theorem fills_put (r : Nat) (x : Option Noun) :
@@ -131,9 +282,9 @@ theorem fillReq_comm (G : Regs → Option Regs) (q : Req)
     (hG : ∀ r ∈ flattenNeed q.sur.ned, ∀ x m, G (HoonMap.put m r x) = (G m).map (HoonMap.put · r x)) (m : Regs) :
     (fillReq m q).bind G = (G m).bind (fillReq · q) := by
   by_cases hc : (HoonSet.toList q.sur.lok).all (fun a => (slot? a q.v).isSome) = true
-  · have e : (fun m => fillReq m q) = fillNeed q.sur.ned q.v := by funext m; simp [fillReq, hc]
+  · have e : (fun m => fillReq m q) = fillNeed q.f q.sur.ned q.v := by funext m; simp [fillReq, hc]
     show ((fun m => fillReq m q) m).bind G = (G m).bind (fun m => fillReq m q)
-    rw [e]; exact fillNeed_comm G _ _ m hG
+    rw [e]; exact fillNeed_comm _ G _ _ m hG
   · have e : (fun m => fillReq m q) = fun _ => none := by funext m; simp [fillReq, hc]
     show ((fun m => fillReq m q) m).bind G = (G m).bind (fun m => fillReq m q)
     rw [e]; cases G m <;> rfl
@@ -155,11 +306,11 @@ theorem fills_swap : ∀ (R E : List Req) (m : Regs),
     congr 1
 
 /-- The request of `*sure` does nothing. -/
-theorem fillReq_bunt (m : Regs) (o : Nat) (v : Noun) : fillReq m ⟨o, Sure.bunt, v⟩ = some m := by
+theorem fillReq_bunt (m : Regs) (o : Nat) (v : Noun) (f : Form) : fillReq m ⟨o, Sure.bunt, v, f⟩ = some m := by
   have h : (HoonSet.toList (Sure.bunt : Sure LS).lok).all (fun a => (slot? a v).isSome) = true := by
     rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a)
   show (if (HoonSet.toList (Sure.bunt : Sure LS).lok).all (fun a => (slot? a v).isSome) then
-    fillNeed (Sure.bunt : Sure LS).ned v m else none) = some m
+    fillNeed f (Sure.bunt : Sure LS).ned v m else none) = some m
   rw [if_pos h]; rfl
 
 /-- Requests that do nothing, in front of a list. -/
@@ -181,87 +332,63 @@ theorem filter_o_nil {l : List Req} {o : Nat} (h : ∀ q ∈ l, q.o ≠ o) : l.f
   rw [List.filter_eq_nil_iff]; intro q hq; simpa using h q hq
 
 /-- The requests of a need: its sure part at the block, then its entries. -/
-theorem about_eq (v : Noun) (o : Nat) (l : Lazy LS) : about v o l = ⟨o, l.sure, v⟩ :: entries v l := by
-  cases l; simp [about, entries, Lazy.sure, Lazy.fork, Lazy.bond]
+theorem about_eq (v : Noun) (o : Nat) (l : Lazy LS) (f : Form) : about v o l f = ⟨o, l.sure, v, f⟩ :: entries v l f := rfl
 
-theorem aboutForks_append (v : Noun) : ∀ (a b : List ((Nat × Lazy LS) × (Nat × Lazy LS))),
-    aboutForks v (a ++ b) = aboutForks v a ++ aboutForks v b
-  | [], _ => by simp [aboutForks]
-  | ((oy, y), (on, n)) :: rest, b => by
-    simp only [List.cons_append, aboutForks, aboutForks_append v rest b, List.append_assoc]
+/-- A request with another noun and form. -/
+def reV (v : Noun) (f : Form) (q : Req) : Req := ⟨q.o, q.sur, v, f⟩
 
-/-- A request with another noun. -/
-def reV (v : Noun) (q : Req) : Req := ⟨q.o, q.sur, v⟩
+theorem entries_reV (v : Noun) (l : Lazy LS) (f : Form) : entries v l f = (entries (A 0) l whole).map (reV v f) := by
+  simp [entries, reV]
 
-mutual
-theorem about_reV (v : Noun) : ∀ (o : Nat) (l : Lazy LS), about v o l = (about (A 0) o l).map (reV v)
-  | o, mk s fk bd => by
-    simp only [about, List.map_cons, List.map_append]
-    rw [aboutForks_reV v fk, aboutBonds_reV v bd]; rfl
-theorem aboutForks_reV (v : Noun) : ∀ (fk : List ((Nat × Lazy LS) × (Nat × Lazy LS))),
-    aboutForks v fk = (aboutForks (A 0) fk).map (reV v)
-  | [] => by simp [aboutForks]
-  | ((oy, y), (on, n)) :: rest => by
-    simp only [aboutForks, List.map_append]
-    rw [about_reV v oy y, about_reV v on n, aboutForks_reV v rest]
-theorem aboutBonds_reV (v : Noun) : ∀ (bd : List (Nat × Lazy LS)),
-    aboutBonds v bd = (aboutBonds (A 0) bd).map (reV v)
-  | [] => by simp [aboutBonds]
-  | (o, l) :: rest => by
-    simp only [aboutBonds, List.map_append]
-    rw [about_reV v o l, aboutBonds_reV v rest]
-end
-
-theorem entries_reV (v : Noun) (l : Lazy LS) : entries v l = (entries (A 0) l).map (reV v) := by
-  simp only [entries, List.map_append]
-  rw [aboutForks_reV v, aboutBonds_reV v]
+theorem about_reV (v : Noun) (o : Nat) (l : Lazy LS) (f : Form) : about v o l f = (about (A 0) o l whole).map (reV v f) := by
+  rw [about_eq, about_eq, entries_reV]; rfl
 
 /-- The block and the need of a request of an entry do not depend on the noun. -/
-theorem entries_o {v : Noun} {l : Lazy LS} {q : Req} (h : q ∈ entries v l) :
-    ∃ q' ∈ entries (A 0) l, q'.o = q.o ∧ q'.sur = q.sur := by
+theorem entries_o {v : Noun} {l : Lazy LS} {f : Form} {q : Req} (h : q ∈ entries v l f) :
+    ∃ q' ∈ entries (A 0) l whole, q'.o = q.o ∧ q'.sur = q.sur := by
   rw [entries_reV] at h
   obtain ⟨q', hq', rfl⟩ := List.mem_map.1 h
   exact ⟨q', hq', rfl, rfl⟩
 
 /-- The registers of a need: those of its sure part and those of its entries. -/
 theorem mem_lazyRegs {l : Lazy LS} {r : Nat} :
-    r ∈ lazyRegs l ↔ r ∈ flattenNeed l.sure.ned ∨ ∃ q ∈ entries (A 0) l, r ∈ flattenNeed q.sur.ned := by
+    r ∈ lazyRegs l ↔ r ∈ flattenNeed l.sure.ned ∨ ∃ q ∈ entries (A 0) l whole, r ∈ flattenNeed q.sur.ned := by
   simp [lazyRegs, about_eq]
 
 /-! ## 3. The riders at a block -/
 
 /-- The requests of the entries of the riders. -/
-def ridersE (rs : List (Lazy LS × Noun)) : List Req := rs.flatMap fun r => entries r.2 r.1
+def ridersE (rs : List Rider) : List Req := rs.flatMap fun r => entries r.2.1 r.1 r.2.2
 
 /-- The requests of the sure parts of the riders, at the block `t`. -/
-def ridersS (t : Nat) (rs : List (Lazy LS × Noun)) : List Req := rs.map fun r => ⟨t, r.1.sure, r.2⟩
+def ridersS (t : Nat) (rs : List Rider) : List Req := rs.map fun r => ⟨t, r.1.sure, r.2.1, r.2.2⟩
 
-theorem riders_cons (t : Nat) (l : Lazy LS) (v : Noun) (rs : List (Lazy LS × Noun)) :
-    riders t ((l, v) :: rs) = about v t l ++ riders t rs := by simp [riders]
+theorem riders_cons (t : Nat) (l : Lazy LS) (v : Noun) (f : Form) (rs : List Rider) :
+    riders t ((l, v, f) :: rs) = about v t l f ++ riders t rs := by simp [riders]
 
-theorem riders_at_self : ∀ (t : Nat) (rs : List (Lazy LS × Noun)), (∀ q ∈ ridersE rs, q.o ≠ t) →
+theorem riders_at_self : ∀ (t : Nat) (rs : List Rider), (∀ q ∈ ridersE rs, q.o ≠ t) →
     (riders t rs).filter (·.o == t) = ridersS t rs
   | _, [], _ => rfl
-  | t, (l, v) :: rs, h => by
-    have h1 : (entries v l).filter (·.o == t) = [] := filter_o_nil (fun q hq => h q (by simp [ridersE, hq]))
+  | t, (l, v, f) :: rs, h => by
+    have h1 : (entries v l f).filter (·.o == t) = [] := filter_o_nil (fun q hq => h q (by simp [ridersE, hq]))
     rw [riders_cons, about_eq, List.cons_append, List.filter_cons, List.filter_append, h1,
       riders_at_self t rs (fun q hq => h q (by
         simp only [ridersE, List.flatMap_cons, List.mem_append]; exact Or.inr hq))]
     simp [ridersS]
 
-theorem riders_at_other : ∀ (t o : Nat) (rs : List (Lazy LS × Noun)), o ≠ t →
+theorem riders_at_other : ∀ (t o : Nat) (rs : List Rider), o ≠ t →
     (riders t rs).filter (·.o == o) = (ridersE rs).filter (·.o == o)
   | _, _, [], _ => rfl
-  | t, o, (l, v) :: rs, h => by
+  | t, o, (l, v, f) :: rs, h => by
     rw [riders_cons, about_eq, List.cons_append, List.filter_cons, List.filter_append, riders_at_other t o rs h]
     simp [ridersE, List.filter_append, Ne.symm h]
 
-theorem fills_ridersS (o t : Nat) : ∀ (rs : List (Lazy LS × Noun)) (m : Regs),
+theorem fills_ridersS (o t : Nat) : ∀ (rs : List Rider) (m : Regs),
     fills m (ridersS o rs) = fills m (ridersS t rs)
   | [], _ => rfl
   | r :: rs, m => by
     simp only [ridersS, List.map_cons, fills_cons]
-    have e : fillReq m ⟨o, r.1.sure, r.2⟩ = fillReq m ⟨t, r.1.sure, r.2⟩ := rfl
+    have e : fillReq m ⟨o, r.1.sure, r.2.1, r.2.2⟩ = fillReq m ⟨t, r.1.sure, r.2.1, r.2.2⟩ := rfl
     rw [e]
     congr 1; funext m'; exact fills_ridersS o t rs m'
 
@@ -270,7 +397,7 @@ theorem fills_ridersS (o t : Nat) : ∀ (rs : List (Lazy LS × Noun)) (m : Regs)
 /-- **The shift.**  A request `q`, then the sure parts of the riders, then requests `E` apart from the riders in
 their registers, do to a store what (RUN) asks: `q'` (which does what `q` does), then `E`, then the riders;
 requests that do nothing may stand in front and between. -/
-theorem fills_shift (m : Regs) (pre mid E : List Req) (q q' : Req) (o t : Nat) (rs : List (Lazy LS × Noun))
+theorem fills_shift (m : Regs) (pre mid E : List Req) (q q' : Req) (o t : Nat) (rs : List Rider)
     (hpre : ∀ x ∈ pre, ∀ m, fillReq m x = some m) (hmid : ∀ x ∈ mid, ∀ m, fillReq m x = some m)
     (hq : ∀ m, fillReq m q = fillReq m q')
     (hap : ∀ r ∈ rs, ∀ e ∈ E, ∀ x ∈ flattenNeed r.1.sure.ned, x ∉ flattenNeed e.sur.ned) :
@@ -289,23 +416,23 @@ theorem fills_shift (m : Regs) (pre mid E : List Req) (q q' : Req) (o t : Nat) (
 /-! ## 5. Riders with entries at the block -/
 
 /-- The riders are apart: no register of one is a register of another (they are needs of one compile). -/
-def RidersApart (rs : List (Lazy LS × Noun)) : Prop :=
+def RidersApart (rs : List Rider) : Prop :=
   rs.Pairwise fun a b => ∀ x ∈ lazyRegs a.1, x ∉ lazyRegs b.1
 
 /-- At a block `t`, the sure parts of all the riders and then their entries at `t` do what (RUN) writes: each
 rider's sure part and then its entries at `t`, rider by rider. -/
-theorem fills_riders_at : ∀ (t : Nat) (rs : List (Lazy LS × Noun)) (m : Regs), RidersApart rs →
+theorem fills_riders_at : ∀ (t : Nat) (rs : List Rider) (m : Regs), RidersApart rs →
     fills m (ridersS t rs ++ (ridersE rs).filter (·.o == t)) = fills m ((riders t rs).filter (·.o == t))
   | _, [], _, _ => rfl
-  | t, (l, v) :: rs, m, h => by
+  | t, (l, v, f) :: rs, m, h => by
     obtain ⟨hh, ht⟩ := List.pairwise_cons.1 h
-    have hE : (ridersE ((l, v) :: rs)).filter (·.o == t) =
-        (entries v l).filter (·.o == t) ++ (ridersE rs).filter (·.o == t) := by
+    have hE : (ridersE ((l, v, f) :: rs)).filter (·.o == t) =
+        (entries v l f).filter (·.o == t) ++ (ridersE rs).filter (·.o == t) := by
       simp [ridersE, List.filter_append]
-    have hR : (riders t ((l, v) :: rs)).filter (·.o == t) =
-        ⟨t, l.sure, v⟩ :: ((entries v l).filter (·.o == t) ++ (riders t rs).filter (·.o == t)) := by
+    have hR : (riders t ((l, v, f) :: rs)).filter (·.o == t) =
+        ⟨t, l.sure, v, f⟩ :: ((entries v l f).filter (·.o == t) ++ (riders t rs).filter (·.o == t)) := by
       rw [riders_cons, about_eq]; simp [List.filter_cons, List.filter_append]
-    have hS : ridersS t ((l, v) :: rs) = ⟨t, l.sure, v⟩ :: ridersS t rs := rfl
+    have hS : ridersS t ((l, v, f) :: rs) = ⟨t, l.sure, v, f⟩ :: ridersS t rs := rfl
     rw [hE, hR, hS, List.cons_append, fills_cons, fills_cons]
     congr 1; funext m1
     rw [← List.append_assoc, fills_append, fills_swap (ridersS t rs) _ m1 (fun q hq e he x hx hx' => by
@@ -313,14 +440,14 @@ theorem fills_riders_at : ∀ (t : Nat) (rs : List (Lazy LS × Noun)) (m : Regs)
       obtain ⟨r, hr, rfl⟩ := hq
       obtain ⟨e', he', _, hs⟩ := entries_o (List.mem_filter.1 he).1
       exact hh r hr x (mem_lazyRegs.2 (Or.inr ⟨e', he', by rw [hs]; exact hx'⟩)) (mem_lazyRegs.2 (Or.inl hx))),
-      ← fills_append, List.append_assoc, fills_append, fills_append m1 ((entries v l).filter (·.o == t))]
+      ← fills_append, List.append_assoc, fills_append, fills_append m1 ((entries v l f).filter (·.o == t))]
     congr 1; funext m2
     exact fills_riders_at t rs m2 ht
 
 /-- **The shift, with entries of the riders at the block.**  As `fills_shift`, where the block also has requests
 `M` apart from the riders (on the other side `mid`, which does the same), the entries of the riders there, and a
 common tail `T`. -/
-theorem fills_shift2 (m : Regs) (pre mid M E T : List Req) (q q' : Req) (o t : Nat) (rs : List (Lazy LS × Noun))
+theorem fills_shift2 (m : Regs) (pre mid M E T : List Req) (q q' : Req) (o t : Nat) (rs : List Rider)
     (hpre : ∀ x ∈ pre, ∀ m, fillReq m x = some m) (hM : ∀ m, fills m mid = fills m M)
     (hq : ∀ m, fillReq m q = fillReq m q') (hpw : RidersApart rs)
     (hap : ∀ r ∈ rs, ∀ e ∈ E ++ M, ∀ x ∈ flattenNeed r.1.sure.ned, x ∉ flattenNeed e.sur.ned) :
@@ -362,8 +489,8 @@ theorem nodup_regsOf_append {L1 L2 : List Req} (h : (regsOf (L1 ++ L2)).Nodup) :
     h3 r (List.mem_flatMap.2 ⟨q, hq, hr⟩) r (List.mem_flatMap.2 ⟨e, he, hr'⟩) rfl⟩
 
 /-- The registers of the requests of a need are the registers of the need. -/
-theorem regsOf_about (v : Noun) (o : Nat) (l : Lazy LS) : regsOf (about v o l) = lazyRegs l := by
-  show regsOf (about v o l) = regsOf (about (A 0) 0 l)
+theorem regsOf_about (v : Noun) (o : Nat) (l : Lazy LS) (f : Form) : regsOf (about v o l f) = lazyRegs l := by
+  show regsOf (about v o l f) = regsOf (about (A 0) 0 l whole)
   rw [about_eq, about_eq, entries_reV v]
   unfold regsOf
   rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_map]

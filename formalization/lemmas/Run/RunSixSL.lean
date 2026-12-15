@@ -98,7 +98,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   have hre1' : s0.g.re < gb.re := hre1
   have noent : ∀ q, q ∈ entries (A 0) (ofSure (⟨Need.this s0.g.re, HoonSet.empty⟩ : Sure LS)) → False :=
     fun q hq => by cases hq
-  have G1 : GoalN ⟨gb, s0.soft⟩ (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo) :=
+  have G1 : GoalN ⟨gb, s0.soft, s0.sofp⟩ (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo) :=
     ⟨rfl, KF.blk, fun q hq => (noent q hq).elim, fun x hx => by rw [mem_regs_this hx]; exact hre1,
       by rw [lazyRegs_ofSure]; simp [flattenNeed], fun x hx => by rw [mem_regs_this hx]; exact KF.ncond⟩
   obtain ⟨bt, hbt, _⟩ := hG.th_blk
@@ -139,7 +139,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   have hstk : StatOK gb := StatOK.kern hok1 hst1 hk0 hG.ncond hG.regs
   obtain ⟨-, Kk, w⟩ := kern_stat hk0 hok1.nodrop (fun k e h => (hok1.cond k e h).1)
   -- the step toward the register
-  have hpre1 : StatPre ⟨gb, s0.soft⟩
+  have hpre1 : StatPre ⟨gb, s0.soft, s0.sofp⟩
       (CGoalL.next (ofSure ⟨Need.this s0.g.re, HoonSet.empty⟩) (jmp0 s0.g.bo)) region :=
     StatPre.of_sure hstk (fun i hi => Nat.lt_of_lt_of_le (hpre.rid i hi) K1.loc.id_le) (fun d ⟨l, hl, hd⟩ => by
       rw [List.mem_singleton.1 hl] at hd
@@ -149,7 +149,7 @@ theorem six_next_kerf {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
   obtain ⟨P, -⟩ := hX1.2 hsf7 KF.ok G1 hpre1
   obtain ⟨S2, hst7⟩ := SX _ _ region _ s7 nex h hsf7 KF.ok G1 hpre1
   have S2' := Struct.sure S2
-  refine ⟨?run, StructP.seq0 (sb := ⟨gb, s0.soft⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
+  refine ⟨?run, StructP.seq0 (sb := ⟨gb, s0.soft, s0.sofp⟩) hok0 KF.ok P.ok K1 S2' htgt (fun t ht => ht) (fun h hh => hh)
     (fun h hh => Or.inl hh) (fun r hr => Or.inl (by rw [hthis r hr]; exact Nat.le_refl _))
     (fun d _ hr => Or.inr hr) (fun d hd => Or.inl (by rw [hthis d hd]; exact Nat.le_refl _))
     ?hO ?hR (fun x d _ _ h => h) ?hR1 (fun h hh hn => (hn hh).elim) ?hdrop, hst7, ?new⟩

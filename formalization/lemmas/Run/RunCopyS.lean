@@ -28,7 +28,7 @@ variable {σ : Type}
 
 /-- A greater counter of registers. -/
 theorem StOK.rebump {s : GenSf TM} (h : StOK s) (n : Nat) (hn : s.g.re ≤ n) :
-    StOK ⟨{ s.g with re := n }, s.soft⟩ :=
+    StOK ⟨{ s.g with re := n }, s.soft, s.sofp⟩ :=
   ⟨h.nodrop, h.lab, h.acyc, fun o b hb x hx => Nat.lt_of_lt_of_le (h.defs o b hb x hx) hn,
     fun k e hk => ⟨Nat.lt_of_lt_of_le (h.cond k e hk).1 hn, Nat.lt_of_lt_of_le (h.cond k e hk).2 hn⟩,
     fun o b hb x hx => Nat.lt_of_lt_of_le (h.uses o b hb x hx) hn⟩

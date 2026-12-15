@@ -86,7 +86,7 @@ theorem ForkedL.raw_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {gR gQ : Ge
 /-- The same of the open code. -/
 theorem ForkedL.unp_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {sR sQ : GenSf TM} {t1 t0 : Jmp}
     {rb : List Nat} {nex1 nex0 : NextL LS}
-    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0)
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0)
     {x : Nat} (hx : x < gF.bo) (hn : ∀ d ∈ L, x ≠ d.k0 ∧ x ≠ d.k1) :
     HoonMap.get (unpM sQ.g) x = HoonMap.get (unpM gF) x := by
   have hb : gF.bo ≤ sR.g.bo := P1.bo_le
@@ -100,7 +100,7 @@ at a block that it made or at a yes kid, an entry of the no branch at a block th
 registers are made after the register forked on. -/
 theorem ForkedL.ents_after (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {sR sQ : GenSf TM} {t1 t0 : Jmp}
     {rb : List Nat} {nex1 nex0 : NextL LS}
-    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0) :
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 t1 rb nex1) (P0 : PostN sR sQ l0 t0 rb nex0) :
     (∀ v q, q ∈ entries v nex0.laz → (sR.g.bo ≤ q.o ∧ q.o < sQ.g.bo) ∨ ∃ d ∈ L, q.o = d.k0) ∧
     (∀ v q, q ∈ entries v nex1.laz → (gF.bo ≤ q.o ∧ q.o < sR.g.bo) ∨ ∃ d ∈ L, q.o = d.k1) ∧
     (∀ r ∈ lazyRegs nex0.laz, s.g.re < r ∧ r < sQ.g.re) ∧
@@ -142,7 +142,7 @@ state before), or a request of the need of one of the branches, and the requests
 are all there.  Then the code after the threading and the code before it run the same from `yb`. -/
 theorem ForkedL.thread (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th)
     {sR sQ : GenSf TM} {rid : Nat} {region : List Nat} {nex1 nex0 : NextL LS}
-    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
     (S1 : Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (rid :: region) nex1)
     (P0 : PostN sR sQ l0 (jmp0 s.g.bo) (rid :: region) nex0)
     (S0 : Struct sR.g sQ.g [l0] (· = s.g.bo) (rid :: region) nex0)
@@ -162,7 +162,7 @@ theorem ForkedL.thread (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s)
     runFrom O (unpM gS) rq scry st m tr (jmp0 yb) =
       runFrom O (unpM (sixMid sQ nex0.th nex1.th (rid :: region)).g) rq scry st m tr (jmp0 yb) := by
   have hbF := F.bounds
-  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft⟩ : GenSf TM) := by
+  have hokI : StOK (⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ : GenSf TM) := by
     have h := F.ok hG
     exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses⟩
   have hokR := P1.ok
@@ -427,7 +427,7 @@ state after the no branch, `sQ` after the yes branch, which changes the kids of 
 the frames is the run in `sR` without. -/
 theorem ForkedL.run_over (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th)
     {sR sQ : GenSf TM} {rid : Nat} {region : List Nat} {nex1 nex0 : NextL LS}
-    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
+    (P1 : PostN ⟨{ gF with id := gF.id + 1 }, s.soft, s.sofp⟩ sR l1 (jmp0 (s.g.bo + 1)) (rid :: region) nex1)
     (S1 : Struct { gF with id := gF.id + 1 } sR.g [l1] (· = s.g.bo + 1) (rid :: region) nex1)
     (P0 : PostN sR sQ l0 (jmp0 s.g.bo) (rid :: region) nex0)
     (hproxR : Prox sR.g) (hsfR : softFree sR = true) (hsfQ : softFree sQ = true)

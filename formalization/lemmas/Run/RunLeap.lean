@@ -244,13 +244,13 @@ structure CopyAllPost (s s' : GenSf TM) (first : NextL LS) (bys : List (Lazy LS)
 /-- The first `+copy` of `copyAll`, and the rest. -/
 theorem copyAll_cons {first nex : NextL LS} {b : Lazy LS} {rest : List (Lazy LS)} {s s' : GenSf TM}
     (h : liftS (copyAll first (b :: rest)) s = some (nex, s')) :
-    ∃ n1 g1, copyL first b s.g = some (n1, g1) ∧ liftS (copyL first b) s = some (n1, ⟨g1, s.soft⟩) ∧
-      liftS (copyAll n1 rest) ⟨g1, s.soft⟩ = some (nex, s') := by
+    ∃ n1 g1, copyL first b s.g = some (n1, g1) ∧ liftS (copyL first b) s = some (n1, ⟨g1, s.soft, s.sofp⟩) ∧
+      liftS (copyAll n1 rest) ⟨g1, s.soft, s.sofp⟩ = some (nex, s') := by
   obtain ⟨hsoft, hc⟩ := liftS_soft h
   unfold copyAll at hc
   obtain ⟨n1, g1, hc1, hc2⟩ := bindC_some hc
   refine ⟨n1, g1, hc1, by unfold liftS; rw [hc1]; rfl, ?_⟩
-  show (copyAll n1 rest g1).map (fun p => (p.1, (⟨p.2, s.soft⟩ : GenSf TM))) = _
+  show (copyAll n1 rest g1).map (fun p => (p.1, (⟨p.2, s.soft, s.sofp⟩ : GenSf TM))) = _
   rw [hc2, ← hsoft]; rfl
 
 set_option maxHeartbeats 800000 in
@@ -287,7 +287,7 @@ theorem copyAll_law : ∀ (bys : List (Lazy LS)) {s s' : GenSf TM} {first nex : 
     have hin : ∀ x ∈ rest, x ∈ b :: rest := fun x hx => List.mem_cons_of_mem _ hx
     have C1 := C.head
     have P := copy_law h1 hsf hok C1
-    have hsf1 : softFree (⟨g1, s.soft⟩ : GenSf TM) = true := hsf
+    have hsf1 : softFree (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = true := hsf
     have IH := copyAll_law rest h2 hsf1 P.ok (C.tail h1 P)
     have hcond1 : g1.cond = s.g.cond := copy_cond hc1 hok C1
     obtain ⟨bt, hbt, _⟩ := C.goal.th_blk
@@ -352,7 +352,7 @@ theorem copyAll_law : ∀ (bys : List (Lazy LS)) {s s' : GenSf TM} {first nex : 
         ridersApart_congr (by simp only [List.map_cons, List.cons_append, map_fst_pairs]) hRA
       have J1 := P.run w v (rest.map (fun b => (b, v)) ++ rs) hWa hNa hRAa
       -- the rest
-      have hWb : WOld w ⟨g1, s.soft⟩ (n1.laz :: (rest ++ rs.map (·.1))) := by
+      have hWb : WOld w ⟨g1, s.soft, s.sofp⟩ (n1.laz :: (rest ++ rs.map (·.1))) := by
         refine ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) P.re_le, fun q hq => ?_⟩
         obtain ⟨hqo, hqr⟩ := hW.frames q hq
         refine ⟨Nat.lt_of_lt_of_le hqo P.bo_le, fun x hx =>
@@ -367,7 +367,7 @@ theorem copyAll_law : ∀ (bys : List (Lazy LS)) {s s' : GenSf TM} {first nex : 
           rcases List.mem_append.1 hl with h | h
           · exact List.mem_append_left _ (hin l h)
           · exact List.mem_append_right _ h
-      have hNb : NeedsOK ⟨g1, s.soft⟩ (rs.map (·.1)) := fun l hl =>
+      have hNb : NeedsOK ⟨g1, s.soft, s.sofp⟩ (rs.map (·.1)) := fun l hl =>
         ⟨fun x hx => Nat.lt_of_lt_of_le ((hN l hl).1 x hx) P.re_le, fun q hq => by
           cases hbq : HoonMap.get (unpM s.g) q.o with
           | none => have := (hN l hl).2 q hq; rw [hbq] at this; cases this
@@ -412,7 +412,7 @@ theorem copyAll_stat {sa : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {region : 
     have hin : ∀ x ∈ rest, x ∈ b :: rest := fun x hx => List.mem_cons_of_mem _ hx
     have C1 := C.head
     have P := copy_law h1 hsf hok C1
-    have hsf1 : softFree (⟨g1, sb.soft⟩ : GenSf TM) = true := hsf
+    have hsf1 : softFree (⟨g1, sb.soft, sb.sofp⟩ : GenSf TM) = true := hsf
     have S' : StructP sa.g sb.g Ent Reg Sur tgt region (· = first.th.there)
         (fun x d => ReqAt first x d ∨
           ∃ q ∈ about (A 0) first.th.there b, q.o = x ∧ d ∈ flattenNeed q.sur.ned) O :=

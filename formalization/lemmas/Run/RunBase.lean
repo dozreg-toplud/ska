@@ -84,12 +84,15 @@ theorem get_soft_of_softFree {s : GenSf TM} (h : softFree s = true) (o : Nat) : 
     | nil => rw [ht] at hm; cases hm
     | cons a l => rw [ht] at h; cases h
 
-theorem softRecord_noSoft (s : GenSf TM) (h : ∀ o, s.isSoft o = false) :
+/-- No soft label is alive in the state. -/
+def NoLabel (s : GenSf TM) : Prop := ∀ o, HoonMap.get s.sofp o = none
+
+theorem softRecord_noSoft (s : GenSf TM) (h : NoLabel s) :
     ∀ (l : List Req) (store : Regs) (acc : List Req),
       softRecord l s store acc = some (s, acc.reverse ++ l, store)
   | [], store, acc => by simp [softRecord]
   | q :: rest, store, acc => by
-    simp only [softRecord, h, Bool.not_false, if_true]
+    simp only [softRecord, h q.o, Option.isNone_none, if_true]
     rw [softRecord_noSoft s h rest store (q :: acc)]
     simp
 
@@ -106,10 +109,11 @@ theorem softDone_softFree (s : GenSf TM) (h : softFree s = true) :
 
 /-- **With no soft call open, `Run` is the run of the open code** under the requests given, then those of the
 other frames. -/
-theorem Run_softFree (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (h : softFree s = true) :
+theorem Run_softFree (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) (h : softFree s = true)
+    (hl : NoLabel s) :
     Run w s t rq = (runFrom w.O (unpM s.g) (rq ++ w.frames) (A 0) w.st w.store w.trace t).map (·.1) := by
   unfold Run
-  rw [softRecord_noSoft s (fun o => by simp [GenSf.isSoft, get_soft_of_softFree h o])]
+  rw [softRecord_noSoft s hl]
   simp [softDone_softFree s h]
 
 /-! ## 3. One block of `runFrom` -/

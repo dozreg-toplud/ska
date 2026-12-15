@@ -407,7 +407,7 @@ theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ 
 
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')
-    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) : StOK ⟨g', s.soft⟩ := by
+    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) : StOK ⟨g', s.soft, s.sofp⟩ := by
   have hrest := hp.rest
   have hbo : g'.bo = s.g.bo := by rw [hrest]
   have hdrop : g'.drop = s.g.drop := by rw [hrest]
@@ -420,7 +420,7 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
     | none => rw [hb] at hb'; cases hb'
     | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
   obtain ⟨rank, hrank⟩ := h.acyc
-  refine ⟨by show g'.drop = false; rw [hdrop]; exact h.nodrop, ?_, ⟨rank, ?_⟩, ?_, ?_, ?_⟩
+  refine ⟨by show g'.drop = false; rw [hdrop]; exact h.nodrop, ?_, ⟨rank, ?_⟩, ?_, ?_, ?_, h.sofp⟩
   · intro o b' hb'
     obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
     show o < g'.bo ∧ _

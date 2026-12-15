@@ -30,82 +30,46 @@ variable {σ : Type}
 /-! ## `+re` -/
 
 /-- The state after `+re`. -/
-def reS (s : GenSf TM) : GenSf TM := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩
+def reS (s : GenSf TM) : GenSf TM := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩
 
 theorem re_eq (s : GenSf TM) : liftS re s = some (s.g.re, reS s) := rfl
 
 theorem StOK_re {s : GenSf TM} (h : StOK s) : StOK (reS s) :=
   ⟨h.nodrop, h.lab, h.acyc, fun o b hb x hx => Nat.lt_succ_of_lt (h.defs o b hb x hx),
     fun k e hk => ⟨Nat.lt_succ_of_lt (h.cond k e hk).1, Nat.lt_succ_of_lt (h.cond k e hk).2⟩,
-    fun o b hb x hx => Nat.lt_succ_of_lt (h.uses o b hb x hx)⟩
+    fun o b hb x hx => Nat.lt_succ_of_lt (h.uses o b hb x hx), h.sofp⟩
 
 /-! ## A request that can be honoured -/
 
-/-- Whether a need can be filled from a noun does not depend on the store. -/
-theorem fillNeed_isSome : ∀ (n : Need) (v : Noun) (m m' : Regs),
-    (fillNeed n v m).isSome = (fillNeed n v m').isSome
-  | Need.none, _, _, _ => rfl
-  | Need.this _, _, _, _ => rfl
-  | Need.pair _ _, Noun.atom _, _, _ => rfl
-  | Need.pair p q, Noun.cell a b, m, m' => by
-    simp only [fillNeed]
-    have h := fillNeed_isSome p a m m'
-    cases h1 : fillNeed p a m with
-    | none =>
-      rw [h1] at h
-      cases h2 : fillNeed p a m' with
-      | none => rfl
-      | some y => rw [h2] at h; cases h
-    | some x =>
-      rw [h1] at h
-      cases h2 : fillNeed p a m' with
-      | none => rw [h2] at h; cases h
-      | some y => exact fillNeed_isSome q b x y
-  | Need.both _ _ _, Noun.atom _, _, _ => rfl
-  | Need.both r hd tl, Noun.cell a b, m, m' => by
-    simp only [fillNeed]
-    have h := fillNeed_isSome hd a (HoonMap.put m r (some (Noun.cell a b)))
-      (HoonMap.put m' r (some (Noun.cell a b)))
-    cases h1 : fillNeed hd a (HoonMap.put m r (some (Noun.cell a b))) with
-    | none =>
-      rw [h1] at h
-      cases h2 : fillNeed hd a (HoonMap.put m' r (some (Noun.cell a b))) with
-      | none => rfl
-      | some y => rw [h2] at h; cases h
-    | some x =>
-      rw [h1] at h
-      cases h2 : fillNeed hd a (HoonMap.put m' r (some (Noun.cell a b))) with
-      | none => rw [h2] at h; cases h
-      | some y => exact fillNeed_isSome tl b x y
-
-theorem fillReq_isSome (m m' : Regs) (o o' : Nat) (sur : Sure LS) (v : Noun) :
-    (fillReq m ⟨o, sur, v⟩).isSome = (fillReq m' ⟨o', sur, v⟩).isSome := by
+/-- Whether a request can be honoured depends neither on the store nor on the form. -/
+theorem fillReq_isSome (m m' : Regs) (o o' : Nat) (sur : Sure LS) (v : Noun) (f f' : Form) :
+    (fillReq m ⟨o, sur, v, f⟩).isSome = (fillReq m' ⟨o', sur, v, f'⟩).isSome := by
   simp only [fillReq]
   split
-  · exact fillNeed_isSome _ _ _ _
+  · rw [fillNeed_isSome, fillNeed_isSome]
   · rfl
 
 /-- The sure parts of riders whose nouns have the parts can be fetched. -/
-theorem fills_ridersS_isSome (o : Nat) : ∀ (rs : List (Lazy LS × Noun)) (m : Regs),
-    (∀ r ∈ rs, hasParts r.1.sure r.2 = true) → (fills m (ridersS o rs)).isSome = true
+theorem fills_ridersS_isSome (o : Nat) : ∀ (rs : List Rider) (m : Regs),
+    (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) → (fills m (ridersS o rs)).isSome = true
   | [], _, _ => rfl
   | r :: rs, m, h => by
     simp only [ridersS, List.map_cons, fills_cons]
-    have h1 : (fillReq m ⟨o, r.1.sure, r.2⟩).isSome = true := by
-      rw [fillReq_isSome m HoonMap.empty o 0]; exact h r (by simp)
-    cases hf : fillReq m ⟨o, r.1.sure, r.2⟩ with
+    have h1 : (fillReq m ⟨o, r.1.sure, r.2.1, r.2.2⟩).isSome = true := by
+      rw [fillReq_isSome m HoonMap.empty o 0 _ _ r.2.2 whole]; exact h r (by simp)
+    cases hf : fillReq m ⟨o, r.1.sure, r.2.1, r.2.2⟩ with
     | none => rw [hf] at h1; cases h1
     | some m1 => exact fills_ridersS_isSome o rs m1 (fun r' hr' => h r' (by simp [hr']))
 
 /-! ## A run that is one block -/
 
 /-- With no soft call open, `Run` from a block: that block, then the rest. -/
-theorem Run_block {s : GenSf TM} (hsf : softFree s = true) (w : World σ) (o : Nat) (b : Blob) (rq : List Req)
+theorem Run_block {s : GenSf TM} (hsf : softFree s = true) (hl : NoLabel s) (w : World σ) (o : Nat) (b : Blob) (rq : List Req)
     (hb : HoonMap.get (unpM s.g) o = some b) :
     Run w s ⟨[], o⟩ rq =
       ((blockStep w.O (A 0) b ((rq ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩).bind
         (runCont (runFrom w.O (unpM s.g) (rq ++ w.frames) (A 0)))).map (·.1) := by
-  rw [Run_softFree _ _ _ _ hsf, runFrom_eq]
+  rw [Run_softFree _ _ _ _ hsf hl, runFrom_eq]
   show ((HoonMap.get (unpM s.g) o).bind _).map _ = _
   rw [hb]; rfl
 
@@ -125,15 +89,15 @@ theorem blockStep_bom (O : Oracle σ) (scry : Noun) (miss : Option Nat) (o : Nat
   simp only [blockStep, evalPass, evalPassLoop]
   cases hf : rqs.foldlM fillReq regs <;> simp [hf, runOps, finStep]
 
-theorem entries_ofSure (v : Noun) (s : Sure LS) : entries v (ofSure s) = [] := rfl
+theorem entries_ofSure (v : Noun) (s : Sure LS) (f : Form) : entries v (ofSure s) f = [] := rfl
 
 theorem lazyRegs_bunt : lazyRegs (ofSure (Sure.bunt : Sure LS)) = [] := rfl
 
 /-- The requests at a new block: the sure part of the need handed back, then the sure parts of the riders. -/
-theorem new_block_reqs {s : GenSf TM} (hok : StOK s) (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun))
+theorem new_block_reqs {s : GenSf TM} (hok : StOK s) (w : World σ) (subj : Noun) (f : Form) (rs : List Rider)
     (hW : WOld w s (rs.map (·.1))) (hN : NeedsOK s (rs.map (·.1))) :
-    ((about subj s.g.bo (ofSure Sure.bunt) ++ riders s.g.bo rs) ++ w.frames).filter (·.o == s.g.bo) =
-      ⟨s.g.bo, Sure.bunt, subj⟩ :: ridersS s.g.bo rs := by
+    ((about subj s.g.bo (ofSure Sure.bunt) f ++ riders s.g.bo rs) ++ w.frames).filter (·.o == s.g.bo) =
+      ⟨s.g.bo, Sure.bunt, subj, f⟩ :: ridersS s.g.bo rs := by
   have n2 : (riders s.g.bo rs).filter (·.o == s.g.bo) = ridersS s.g.bo rs :=
     riders_at_self _ rs (fun x hx => by have := hN.ridersE_lt hok x hx; omega)
   have n3 : w.frames.filter (·.o == s.g.bo) = [] :=
@@ -174,25 +138,26 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       rw [get_unpM_emitS]; exact if_pos rfl
     refine ⟨⟨StOK_emit hok1 _ (by simp [finTargets]) (by simp [Opt.blockDefs, Opt.aliasDst, reS])
         (by simp [Opt.poleRegs, Opt.finRegs, reS]),
-      Nat.le_succ _, Nat.le_succ _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq)⟩, ?_⟩
+      Nat.le_succ _, Nat.le_succ _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
       rw [if_neg (Nat.ne_of_lt ho)]; rfl
     · intro q hq; cases hq
     · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
-    · intro σ w subj rs fuel hW hN _ hDR _ _ _ hS
+    · intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
+      refine ⟨whole, ?_⟩
       cases fuel with
       | zero => simp [nommF] at hS
       | succ n =>
-        show RunSpec.blur (Run w _ ⟨[], sa.g.bo⟩ (about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs)) =
+        show RunSpec.blur (Run w _ ⟨[], sa.g.bo⟩ (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs)) =
           RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) with
-            | some (Tone.zero v) => K w sa CGoalL.done v rs
+            | some (Tone.zero v) => K w sa CGoalL.done v whole rs
             | x => x)
-        rw [href, Run_block hsf w _ _ _ hb]
-        have e := new_block_reqs hok w subj rs hW hN
-        have e' : ((about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs) ++ w.frames).filter
-            (·.o == sa.g.bo) = ⟨sa.g.bo, Sure.bunt, subj⟩ :: ridersS sa.g.bo rs := e
+        rw [href, Run_block hsf (hok.noLabel hsf) w _ _ _ hb]
+        have e := new_block_reqs hok w subj f rs hW hN
+        have e' : ((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames).filter
+            (·.o == sa.g.bo) = ⟨sa.g.bo, Sure.bunt, subj, f⟩ :: ridersS sa.g.bo rs := e
         rw [e']
         have hfs := fills_ridersS_isSome sa.g.bo rs w.store (hDR rfl)
         cases hf : fills w.store (ridersS sa.g.bo rs) with
@@ -206,14 +171,14 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     have hG' : GoalOK sa (CGoalL.pick z o) := ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩
     -- `then.nex` is a target of the goal: the request of `*sure` in front of the riders does nothing
     have old : ∀ (t : Jmp), t.there < sa.g.bo → softFree sa = true →
-        ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List (Lazy LS × Noun)),
-          Run w sa t (about subj t.there (ofSure Sure.bunt) ++ riders t.there rs) =
-            Run w sa t (riders t.there rs) := fun t ht hsf σ w subj rs =>
-      Run_frame hsf hsf hok (fun _ _ => rfl) w w rfl rfl rfl rfl _ _ (fun x _ m => by
+        ∀ {σ : Type} (w : World σ) (subj : Noun) (f : Form) (rs : List Rider),
+          Run w sa t (about subj t.there (ofSure Sure.bunt) f ++ riders t.there rs) =
+            Run w sa t (riders t.there rs) := fun t ht hsf σ w subj f rs =>
+      Run_frame hsf hsf (hok.noLabel hsf) hok (fun _ _ => rfl) w w rfl rfl rfl rfl _ _ (fun x _ m => by
         rw [about_eq, entries_ofSure, List.cons_append, List.cons_append, List.filter_cons]
         split
         · rw [fills_cons]
-          show (fillReq m ⟨t.there, Sure.bunt, subj⟩).bind _ = _
+          show (fillReq m ⟨t.there, Sure.bunt, subj, f⟩).bind _ = _
           rw [fillReq_bunt]; rfl
         · rfl) t ht
     by_cases hk0 : k = A 0
@@ -222,16 +187,17 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       obtain ⟨rfl, rfl⟩ := h
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
       refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
-        ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq)⟩, ?_⟩
+        ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
       · intro q hq; cases hq
       · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
-      · intro σ w subj rs fuel _ _ _ _ _ _ _ hS
+      · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
+        refine ⟨whole, ?_⟩
         cases fuel with
         | zero => simp [nommF] at hS
         | succ n =>
-          show RunSpec.blur (Run w sa z (about subj z.there (ofSure Sure.bunt) ++ riders z.there rs)) =
+          show RunSpec.blur (Run w sa z (about subj z.there (ofSure Sure.bunt) f ++ riders z.there rs)) =
             RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) with
-              | some (Tone.zero v) => K w sa (CGoalL.pick z o) v rs
+              | some (Tone.zero v) => K w sa (CGoalL.pick z o) v whole rs
               | x => x)
           rw [href, old z hz hsf, hk0]
           simp only [K, if_true]
@@ -242,16 +208,17 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         obtain ⟨rfl, rfl⟩ := h
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
         refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, hoa, Or.inr (Or.inr rfl),
-          ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq)⟩, ?_⟩
+          ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
-        · intro σ w subj rs fuel _ _ _ _ _ _ _ hS
+        · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
+          refine ⟨whole, ?_⟩
           cases fuel with
           | zero => simp [nommF] at hS
           | succ n =>
-            show RunSpec.blur (Run w sa o (about subj o.there (ofSure Sure.bunt) ++ riders o.there rs)) =
+            show RunSpec.blur (Run w sa o (about subj o.there (ofSure Sure.bunt) f ++ riders o.there rs)) =
               RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) with
-                | some (Tone.zero v) => K w sa (CGoalL.pick z o) v rs
+                | some (Tone.zero v) => K w sa (CGoalL.pick z o) v whole rs
                 | x => x)
             rw [href, old o ho' hsf, hk1]
             have h10 : ¬ (A 1 : Noun) = A 0 := by decide
@@ -268,21 +235,22 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             some ⟨[], [], Termin.bom Option.none⟩ := by
           rw [get_unpM_emitS]; exact if_pos rfl
         refine ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
-          Nat.le_succ _, Nat.le_refl _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq)⟩, ?_⟩
+          Nat.le_succ _, Nat.le_refl _, ?_, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ _ h => h, fun q hq => (by cases hq), rfl⟩, ?_⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
-        · intro σ w subj rs fuel _ _ _ _ _ _ _ hS
+        · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
+          refine ⟨whole, ?_⟩
           cases fuel with
           | zero => simp [nommF] at hS
           | succ n =>
             show RunSpec.blur (Run w _ ⟨[], sa.g.bo⟩
-                (about subj sa.g.bo (ofSure Sure.bunt) ++ riders sa.g.bo rs)) =
+                (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs)) =
               RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) with
-                | some (Tone.zero v) => K w sa (CGoalL.pick z o) v rs
+                | some (Tone.zero v) => K w sa (CGoalL.pick z o) v whole rs
                 | x => x)
-            rw [href, Run_block hsf w _ _ _ hb, blockStep_bom]
+            rw [href, Run_block hsf (hok.noLabel hsf) w _ _ _ hb, blockStep_bom]
             simp only [K, if_neg hk0, if_neg hk1, crash]
             rfl
 

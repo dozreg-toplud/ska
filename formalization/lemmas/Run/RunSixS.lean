@@ -230,7 +230,7 @@ theorem StructP.last {sa sb sc : GenSf TM} {Ent Reg Sur tgt : Nat → Prop} {reg
             have hdq' : d ∈ flattenNeed (Need.this r) := hdq
             exact Or.inl ⟨hqo.symm, by simpa [flattenNeed] using hdq'⟩)
     -- `+copy` of the one register
-    have K2 := StructP.copy (sa := sa) (sb := ⟨gb1, sb.soft⟩) (first := ⟨first.laz, jmp0 sb.g.bo⟩)
+    have K2 := StructP.copy (sa := sa) (sb := ⟨gb1, sb.soft, sb.sofp⟩) (first := ⟨first.laz, jmp0 sb.g.bo⟩)
       (second := ofSure ⟨Need.this r, HoonSet.empty⟩) KF.ok hstk K1' hc C2 htgt
       (fun x hx => by
         rcases hx with hx | hx

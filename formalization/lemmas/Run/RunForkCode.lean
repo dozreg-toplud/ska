@@ -200,7 +200,7 @@ structure ForkedL (s : GenSf TM) (gF : Gen TM) (laz : Lazy LS) (th : Jmp) (l0 l1
     (gm : Gen TM) (L : List LinkD) : Prop where
   sure0 : l0.sure = ⟨n0, laz.sure.lok⟩
   sure1 : l1.sure = ⟨n1, laz.sure.lok⟩
-  forked : Forked s ⟨gm, s.soft⟩ laz th s.g.bo (s.g.bo + 1) ⟨n0, laz.sure.lok⟩ ⟨n1, laz.sure.lok⟩
+  forked : Forked s ⟨gm, s.soft, s.sofp⟩ laz th s.g.bo (s.g.bo + 1) ⟨n0, laz.sure.lok⟩ ⟨n1, laz.sure.lok⟩
   re_lt : s.g.re + 1 ≤ gm.re
   above : ∀ x, x ∈ flattenNeed n0 ∨ x ∈ flattenNeed n1 → s.g.re + 1 ≤ x
   spun : Spun s.g.re s.g.bo gm gF L
@@ -237,7 +237,7 @@ theorem forkL_forked {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {g0 g1 : NextL LS
   have hT := forkLoop_tidy _ _ _ _ _ _ _ _ _ e
   refine ⟨l0, l1, n0, n1, gm, L, rfl, rfl, hs0, hs1, ?_, hre, fun x hx => (hfr x hx).1, hS, hE,
     by rw [hS.id_eq, hF.eq], hT.2.1, hT.2.2.1⟩
-  refine forked_of (sF := ⟨gm, s.soft⟩) hok hG (by show gm.drop = false; rw [hF.eq]; exact hok.nodrop)
+  refine forked_of (sF := ⟨gm, s.soft, s.sofp⟩) hok hG (by show gm.drop = false; rw [hF.eq]; exact hok.nodrop)
     (by show gm.bo = s.g.bo + 3; rw [hF.eq]) (by show gm.cond = s.g.cond; rw [hF.eq])
     (by show gm.tags = s.g.tags; rw [hF.eq]) (by show gm.blocks = _; rw [hF.eq]; rfl)
     (by show s.g.re ≤ gm.re; omega) hF.sh0 hF.sh1 hF.nd0 hF.nd1 hF.apart
@@ -258,7 +258,7 @@ theorem ForkedL.code {s : GenSf TM} {gF : Gen TM} {laz : Lazy LS} {th : Jmp} {l0
     {gm : Gen TM} {L : List LinkD} (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hG : GoalN s laz th) :
     unpM gF = applyLinks (unpM gm) (L.map fun d => { d with p := s.g.re }) ∧
       Valid (unpM gm) (L.map fun d => { d with p := s.g.re }) := by
-  have hokm : StOK (⟨gm, s.soft⟩ : GenSf TM) := F.forked.ok
+  have hokm : StOK (⟨gm, s.soft, s.sofp⟩ : GenSf TM) := F.forked.ok
   have hre : s.g.re ≤ gm.re := F.forked.re_le
   have hco : gm.cond = s.g.cond := F.forked.cond
   refine unpM_spun F.spun (fun o b hb => ⟨fun p hp => hokm.defs o b hb p (List.mem_append_left _ hp),
@@ -402,8 +402,8 @@ theorem ForkedL.ob_ent (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) {d : LinkD} (h
 
 /-- **The state after `+fork` is well formed.** -/
 theorem ForkedL.ok (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hG : GoalN s laz th) :
-    StOK (⟨gF, s.soft⟩ : GenSf TM) := by
-  have hokm : StOK (⟨gm, s.soft⟩ : GenSf TM) := F.forked.ok
+    StOK (⟨gF, s.soft, s.sofp⟩ : GenSf TM) := by
+  have hokm : StOK (⟨gm, s.soft, s.sofp⟩ : GenSf TM) := F.forked.ok
   have hS := F.spun
   have hre := hS.re_le
   have hrl := F.re_lt
@@ -478,9 +478,9 @@ theorem ForkedL.goal (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (
     (hnc : (flattenNeed nc).Nodup) (hncr : ∀ x ∈ flattenNeed nc, s.g.re + 1 ≤ x ∧ x < gm.re)
     (hoc : oc = s.g.bo ∨ oc = s.g.bo + 1)
     (hb : HoonMap.get (unpM gm) oc = some ⟨[], [], Termin.hop ⟨(flattenNeed nc).map some, s.g.bo + 2⟩⟩) :
-    GoalN (⟨gF, s.soft⟩ : GenSf TM) lc (jmp0 oc) := by
+    GoalN (⟨gF, s.soft, s.sofp⟩ : GenSf TM) lc (jmp0 oc) := by
   have hS := F.spun
-  have hokm : StOK (⟨gm, s.soft⟩ : GenSf TM) := F.forked.ok
+  have hokm : StOK (⟨gm, s.soft, s.sofp⟩ : GenSf TM) := F.forked.ok
   have hcondm : ∀ k e, HoonMap.get gm.cond k = some e → k < gm.re := fun k e hk => (hokm.cond k e hk).1
   obtain ⟨hcode, hV⟩ := F.code hG
   have hmemE : ∀ q, q ∈ entries (A 0) lc → ∃ d ∈ L, q = ⟨kid d, ⟨cop d, d.lok⟩, A 0⟩ := fun q hq => by
@@ -541,14 +541,14 @@ theorem ForkedL.goal (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (
 
 /-- The goal toward the yes copy. -/
 theorem ForkedL.goal0 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th) :
-    GoalN (⟨gF, s.soft⟩ : GenSf TM) l0 (jmp0 s.g.bo) :=
+    GoalN (⟨gF, s.soft, s.sofp⟩ : GenSf TM) l0 (jmp0 s.g.bo) :=
   F.goal hok hG l0 n0 s.g.bo (·.k0) (·.n0) F.sure0 (F.ents (A 0)).new0 (fun d => by simp [LinkD.news])
     (fun d => List.sublist_append_left _ _) F.forked.nd0
     (fun x hx => ⟨F.above x (Or.inl hx), (F.forked.fresh x (Or.inl hx)).2⟩) (Or.inl rfl) F.forked.b0
 
 /-- The goal toward the no copy. -/
 theorem ForkedL.goal1 (F : ForkedL s gF laz th l0 l1 n0 n1 gm L) (hok : StOK s) (hG : GoalN s laz th) :
-    GoalN (⟨gF, s.soft⟩ : GenSf TM) l1 (jmp0 (s.g.bo + 1)) :=
+    GoalN (⟨gF, s.soft, s.sofp⟩ : GenSf TM) l1 (jmp0 (s.g.bo + 1)) :=
   F.goal hok hG l1 n1 (s.g.bo + 1) (·.k1) (·.n1) F.sure1 (F.ents (A 0)).new1 (fun d => by simp [LinkD.news])
     (fun d => List.sublist_append_right _ _) F.forked.nd1
     (fun x hx => ⟨F.above x (Or.inr hx), (F.forked.fresh x (Or.inr hx)).2⟩) (Or.inr rfl) F.forked.b1

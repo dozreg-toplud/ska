@@ -619,7 +619,7 @@ theorem riders_regs {t : Nat} {rs : List (Lazy LS × Noun)} {e : Req} (he : e �
 
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `gb` with the register `r`. -/
 structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop where
-  ok : StOK ⟨gb, s.soft⟩
+  ok : StOK ⟨gb, s.soft, s.sofp⟩
   r_eq : r = s.g.re
   re_lt : s.g.re < gb.re
   bo : gb.bo = s.g.bo
@@ -644,7 +644,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     KernPost s gb o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (rs : List (Lazy LS × Noun)), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0) :: rs) →
-      Run w ⟨gb, s.soft⟩ (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) ++ riders o rs) =
+      Run w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) ++ riders o rs) =
         Run w s (jmp0 o) (about v o laz ++ riders o rs) := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s.g) o = some bt := hbt
@@ -665,7 +665,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     cases hp'
     exact ⟨hw, rfl⟩
   obtain ⟨hw, rfl⟩ := hk'
-  have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft⟩ : GenSf TM) :=
+  have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
     StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
   have hregs : ∀ v, regsOf (about v o laz) = lazyRegs laz := fun v => regsOf_about v _ laz
   have walk : ∀ v, (∃ K0, Wk s.g.re (fun a => read s.g.re a = some v) (fun x => x ≠ o)
@@ -683,9 +683,9 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
   -- the state
   have hpost : KernPost s gb o laz s.g.re := by
     obtain ⟨⟨K0, hwk⟩, hnc⟩ := walk (A 0)
-    have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) hwk hok1
+    have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
-    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft⟩) hwk hok1, rfl, by omega, hwk.bo, hwk.tags,
+    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1, rfl, by omega, hwk.bo, hwk.tags,
       ?_, ?_, ?_, hnc, ?_⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
@@ -720,7 +720,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
   have hsemK : ∀ x, OpsSem s.g.re (fun a => read s.g.re a = some v) (K x)
       ((about v o laz).filter (·.o == x)) := by
     intro x; rw [hKdef]; exact hwk.sem x
-  have hsfb : softFree (⟨gb, s.soft⟩ : GenSf TM) = true := hsf
+  have hsfb : softFree (⟨gb, s.soft, s.sofp⟩ : GenSf TM) = true := hsf
   rw [Run_softFree _ _ _ _ hsfb, Run_softFree _ _ _ _ hsf]
   congr 1
   symm
@@ -870,7 +870,7 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
     (hk : kern s.g.bo laz (hopS s th).g = some (r, gb)) (hsf : softFree s = true) (hok : StOK s)
-    (hG : GoalN s laz th) : KerfPost s ⟨gb, s.soft⟩ laz th s.g.bo r := by
+    (hG : GoalN s laz th) : KerfPost s ⟨gb, s.soft, s.sofp⟩ laz th s.g.bo r := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hok1 : StOK (hopS s th) :=
@@ -920,7 +920,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
 /-- **`+kerf` is its two steps**: the hop block `hopS s th`, and `+kern` at it. -/
 theorem kerf_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hok : StOK s) :
-    ∃ gb, kern s.g.bo laz (hopS s th).g = some (r, gb) ∧ o = s.g.bo ∧ s' = ⟨gb, s.soft⟩ := by
+    ∃ gb, kern s.g.bo laz (hopS s th).g = some (r, gb) ∧ o = s.g.bo ∧ s' = ⟨gb, s.soft, s.sofp⟩ := by
   unfold kerf at h
   rw [liftS_bind] at h
   obtain ⟨o', s1, he, h⟩ := bind_some h

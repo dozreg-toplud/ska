@@ -38,10 +38,21 @@ structure StOK (s : GenSf TM) : Prop where
   defs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re
   cond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
   uses : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re
+  sofp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true
+
+/-- With no soft call open no soft label is alive: a label names a part of an open call. -/
+theorem StOK.noLabel {s : GenSf TM} (h : StOK s) (hsf : softFree s = true) : NoLabel s := by
+  intro o
+  cases hg : HoonMap.get s.sofp o with
+  | none => rfl
+  | some p =>
+    have := h.sofp o p hg
+    rw [get_soft_of_softFree hsf] at this
+    cases this
 
 /-- The state after `+emit` of the block `b` (in a state that emits code). -/
 def emitS (s : GenSf TM) (b : Blob) : GenSf TM :=
-  ⟨{ s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft⟩
+  ⟨{ s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft, s.sofp⟩
 
 /-- `+emit` in a state that emits code. -/
 theorem emit_eq (s : GenSf TM) (b : Blob) (h : s.g.drop = false) :
@@ -87,7 +98,8 @@ theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTarg
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOK (emitS s b) := by
   obtain ⟨rank, hrank⟩ := h.acyc
-  refine ⟨h.nodrop, ?_, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?_⟩, ?_, h.cond, ?_⟩
+  refine ⟨h.nodrop, ?_, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?_⟩, ?_, h.cond, ?_,
+    h.sofp⟩
   rotate_right
   · intro o b' hg
     simp only [emitS, HoonMap.get_put] at hg
@@ -134,7 +146,7 @@ theorem Run_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (hsf : softFree s =
       match ((rq ++ w.frames).filter (·.o == s.g.bo)).foldlM fillReq w.store with
       | Option.none => some (Tone.two w.trace)
       | some regs2 => Run { w with store := regs2 } s (renJmp (unproxy s.g.cond) t) rq := by
-  rw [Run_softFree _ _ _ _ (by rw [softFree_emitS]; exact hsf), runFrom_eq]
+  rw [Run_softFree _ (emitS s ⟨[], [], Termin.hop t⟩) _ _ (by rw [softFree_emitS]; exact hsf) (hok.noLabel hsf), runFrom_eq]
   have hget : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop t⟩).g) (jmp0 s.g.bo).there =
       some ⟨[], [], Termin.hop (renJmp (unproxy s.g.cond) t)⟩ := by
     rw [get_unpM_emitS]; simp [jmp0, renBlob, renFin]
@@ -154,7 +166,7 @@ theorem Run_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (hsf : softFree s =
   | none => rfl
   | some regs2 =>
     simp only [Option.bind_some, runCont]
-    rw [Run_softFree _ _ _ _ hsf]
+    rw [Run_softFree _ _ _ _ hsf (hok.noLabel hsf)]
     congr 1
     exact runFrom_frame (fun o => o < s.g.bo)
       (fun o ho => by rw [get_unpM_emitS]; simp [Nat.ne_of_lt ho])
