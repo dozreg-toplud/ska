@@ -759,4 +759,108 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
       rw [read_congr (hkeepP o _ y hy)]
       exact read_put _ _ _
 
+/-! ## 5. `+kerf` -/
+
+/-- **What `+kerf` leaves** (Hoon line 5088), from the state `s` to `s'` with the block `o` and the register `r`,
+for the `next` of the need `laz` and the target `th`, the entries of the need at blocks or at soft labels. -/
+structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Prop where
+  ok : StOK s'
+  o_eq : o = s.g.bo
+  r_eq : r = s.g.re
+  bo : s'.g.bo = s.g.bo + 1
+  re_lt : s.g.re < s'.g.re
+  tags : s'.g.tags = s.g.tags
+  /-- an old block that holds no entry of the need has the same open code -/
+  frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
+    HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
+  /-- every old block has ops in front, and nothing else is new -/
+  keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+    ∃ K, HoonMap.get (unpM s'.g) x = some ⟨b.par, K ++ b.body, b.fin⟩
+  /-- `o` is a block without parameters -/
+  blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []
+  /-- `r` is no proxy; a new proxy has the tag of the block of an entry of the need, or the tag of the block of
+  the bond of an entry at a soft label -/
+  ncond : HoonMap.get s'.g.cond r = none
+  cond : ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨
+    (s.g.re < k ∧ ∃ q ∈ entries (A 0) laz whole, HoonMap.get s.g.tags q.o = some e.2 ∨
+      ∃ p, HoonMap.get s.sofp q.o = some p ∧ HoonMap.get s.g.tags p.o = some e.2)
+  cond_old : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k
+  /-- the soft labels of the entries are retired, the others stay -/
+  sofp : ∀ l, HoonMap.get s'.sofp l =
+    if l ∈ (entries (A 0) laz whole).map (·.o) then none else HoonMap.get s.sofp l
+  /-- no soft call is opened or closed; a call that no entry of the need is a label of is the same -/
+  soft_keys : ∀ x, HoonMap.get s.soft x = none → HoonMap.get s'.soft x = none
+  soft_some : ∀ x e, HoonMap.get s.soft x = some e → (HoonMap.get s'.soft x).isSome = true
+  soft_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ x) →
+    HoonMap.get s'.soft x = HoonMap.get s.soft x
+  /-- the run from `o` with the request that `r` holds `v` is the run of the old code from `th` with the requests
+  of the need about `v` -/
+  run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
+    NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) → LabApart s laz (ridersE rs ++ w.frames) →
+    RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
+      RunS w s th (riders th.there ((laz, v, whole) :: rs))
+
+/-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
+is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
+theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
+    (h : kerfS ⟨laz, th⟩ s = some ((o, r), s')) (hok : StOK s)
+    (hG : GoalN s laz th) (hkeys : KeysOK laz) : KerfPostS s s' laz th o r := by
+  have hk : kernS s.g.bo laz (hopS s th) = some (r, s') ∧ o = s.g.bo := by
+    unfold kerfS at h
+    obtain ⟨o', s1, he, h⟩ := bind_some h
+    rw [emit_eq s _ hok.nodrop] at he
+    cases he
+    obtain ⟨r', s2, hk, h⟩ := bind_some h
+    have h' : some ((s.g.bo, r'), s2) = some ((o, r), s') := h
+    cases h'
+    exact ⟨hk, rfl⟩
+  obtain ⟨hk, rfl⟩ := hk
+  obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
+  have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+  have U1 : ∀ x, HoonMap.get (unpM (hopS s th).g) x =
+      if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop th⟩)
+      else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
+  have old1 : ∀ x, (HoonMap.get (unpM s.g) x).isSome = true →
+      HoonMap.get (unpM (hopS s th).g) x = HoonMap.get (unpM s.g) x := fun x hx => by
+    rw [U1, if_neg (Nat.ne_of_lt (unpM_lt hok hx))]
+  have hG1 : GoalN (hopS s th) laz (jmp0 s.g.bo) :=
+    ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
+      hok.soft_none (Nat.le_refl _),
+      fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
+      hG.regs, hG.nodup, hG.ncond⟩
+  obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
+  refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
+    KP.soft_some, KP.soft_old, ?_⟩
+  · intro x hx hno
+    rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
+  · intro x b hb
+    have hx : x < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
+    exact KP.keep x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)
+  · obtain ⟨K, hK⟩ := KP.keep s.g.bo _ (by rw [U1, if_pos rfl])
+    exact ⟨_, hK, rfl⟩
+  · intro k e hke
+    rcases KP.cond k e hke with h' | ⟨hlt, q, hq, hQ⟩
+    · exact Or.inl h'
+    · exact Or.inr ⟨hlt, q, hq, hQ.imp (fun h => h.2) (fun h => h)⟩
+  · intro σ w v f rs hW hN hRA hLA
+    have bF : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
+    have hRA' : RidersApart ((laz, v, whole) :: rs) :=
+      (ridersApart_iff ((laz, v, whole) :: rs)).2 ((ridersApart_iff ((laz, A 0, whole) :: rs)).1 hRA)
+    have hE : ∀ q ∈ ridersE ((laz, v, whole) :: rs), q.o < s.g.bo := by
+      intro q hq
+      rw [ridersE_cons] at hq
+      rcases List.mem_append.1 hq with h | h
+      · obtain ⟨q', hq', ho, _⟩ := entries_o h
+        rw [← ho]; exact EntAt.lt hok (hG.ent q' hq')
+      · exact hN.ridersE_lt hok q h
+    have hW1 : WOld w (hopS s th) (laz :: rs.map (·.1)) :=
+      ⟨hW.store, fun q hq => ⟨by have := (hW.frames q hq).1; show q.o < s.g.bo + 1; omega, (hW.frames q hq).2⟩⟩
+    have hN1 : NeedsOK (hopS s th) (rs.map (·.1)) := fun l hl =>
+      ⟨(hN l hl).1, fun q hq => Nat.lt_succ_of_lt ((hN l hl).2 q hq)⟩
+    rw [← hop_law hok th hG.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF, riders_cons, riders_cons]
+    exact KR w v f rs hW1 hN1 hRA hLA
+
 end Formalization.SkaModel.RunSpec
