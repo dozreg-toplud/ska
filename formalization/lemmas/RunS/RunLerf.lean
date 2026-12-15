@@ -255,7 +255,8 @@ target `th`, with the shape `lo` and the `next` handed back. -/
 structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (nex' : NextL LS) : Prop where
   ok : StOK s'
   soft : s'.soft = s.soft
-  sofp : s'.sofp = s.sofp
+  /-- a soft label that is no entry of the need is the same -/
+  sofp_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → HoonMap.get s'.sofp x = HoonMap.get s.sofp x
   /-- the `next` handed back: the new block, a sure need with the looks of the old one, no entry -/
   th_eq : nex'.th = jmp0 s.g.bo
   ents : nex'.laz.ents = []
@@ -263,8 +264,9 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   bo_lt : s.g.bo < s'.g.bo
   re_le : s.g.re ≤ s'.g.re
   tags : ∀ x, x < s.g.bo → HoonMap.get s'.g.tags x = HoonMap.get s.g.tags x
-  /-- an old block that holds no entry of the need has the same open code -/
-  frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) →
+  /-- an old block that holds no entry of the need, and is not the block of the bond of the soft call of an
+  entry of the need, has the same open code -/
+  frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x →
     HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
   /-- every old block stays, with its parameters -/
   keep : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par
@@ -274,17 +276,21 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   regs : ∀ x ∈ flattenNeed nex'.laz.sure.ned, (s.g.re ≤ x ∨ x ∈ flattenNeed laz.sure.ned) ∧ x < s'.g.re
   nodup : (flattenNeed nex'.laz.sure.ned).Nodup
   ncond : ∀ x ∈ flattenNeed nex'.laz.sure.ned, HoonMap.get s'.g.cond x = none
-  /-- a new proxy has the tag of the block of an entry of the need -/
+  /-- a new proxy has the tag of the block of an entry of the need, or of the block of the bond of the soft call
+  that an entry of the need is a label of -/
   cond : ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨
-    (s.g.re ≤ k ∧ ∃ q ∈ entries (A 0) laz whole, HoonMap.get s.g.tags q.o = some e.2)
+    (s.g.re ≤ k ∧ ∃ q ∈ entries (A 0) laz whole, HoonMap.get s.g.tags q.o = some e.2 ∨
+      ∃ p, HoonMap.get s.sofp q.o = some p ∧ HoonMap.get s.g.tags p.o = some e.2)
   /-- an old proxy is the same -/
   cond_old : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k
   lax : laxIn false nex'.laz.sure.ned = true
   norm : NoPNN nex'.laz.sure.ned
   /-- law L6 with riders: from the new block with the one sure need met for `v` in the form `f`, as from `th`
-  with the lazy need met for `v` in some form, for a noun that has the parts of the shape -/
+  with the lazy need met for `v` in some form, for a noun that has the parts of the shape, when no other request
+  is at a soft label that an entry of the need is at -/
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
-    NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) → hasPartsOrd lo v = true →
+    NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
+    LabApart s laz (ridersE rs ++ w.frames) → hasPartsOrd lo v = true →
     ∃ f', RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((nex'.laz, v, f) :: rs)) =
       RunS w s th (riders th.there ((laz, v, f') :: rs))
 
@@ -441,7 +447,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   refine
     { ok := ok5S
       soft := rfl
-      sofp := rfl
+      sofp_old := fun _ _ => rfl
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]
       ents := rfl
       lok := rfl
@@ -450,7 +456,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       tags := fun x hx => by
         show HoonMap.get g'.tags x = _
         rw [sa.tags x (by omega), ht4, sw.tags x (by rw [hbo2]; omega), ht2]
-      frame := fun x hx hq => fr x hx (fun ⟨e, he, heq⟩ =>
+      frame := fun x hx hq _ => fr x hx (fun ⟨e, he, heq⟩ =>
         hq ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) heq)
       keep := keepG
       blk := ⟨_, hbN, hp0⟩
@@ -468,7 +474,8 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         have hk' : HoonMap.get g3.cond k = some e := by rw [← hc4, ← hc5]; exact hk
         rcases sw.cond_new k e hk' with h1 | ⟨a, _, _, e', he', htag⟩
         · exact Or.inl (by rw [← hc2]; exact h1)
-        · refine Or.inr ⟨by rw [hre2] at a; omega, ⟨e'.o, e'.sure, A 0, whole⟩, List.mem_map.2 ⟨e', he', rfl⟩, ?_⟩
+        · refine Or.inr ⟨by rw [hre2] at a; omega, ⟨e'.o, e'.sure, A 0, whole⟩, List.mem_map.2 ⟨e', he', rfl⟩,
+            Or.inl ?_⟩
           rw [← ht2]; exact htag
       cond_old := fun k hk => by
         show HoonMap.get g'.cond k = _
@@ -476,7 +483,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
       run := ?_ }
-  intro σ w v f rs hW hN hRA hparts
+  intro σ w v f rs hW hN hRA _ hparts
   -- the one need holds the noun
   have hfit : fits l v = true := by rw [fits_ord, hlord]; exact hparts
   obtain ⟨cf, hcf⟩ : ∃ cf, cf = copyForm f ned K v := ⟨_, rfl⟩

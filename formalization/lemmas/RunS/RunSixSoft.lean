@@ -1,7 +1,6 @@
-import lemmas.RunS.RunSixLaw
-import lemmas.RunS.RunKernSoft
+import lemmas.RunS.RunLerfSoft
 
-/-! # `[%6 p q r]` toward a need with entries at soft labels (track RN1, 2026-12-15, Phase E, milestone M2)
+/-! # `[%6 p q r]` toward a need with entries at soft labels (track RN1, 2026-12-15, Phase E, milestones M2, M3)
 
 The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4201 to 4213) has three branches.
 
@@ -12,15 +11,14 @@ The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4201 to 
 2. `+lerf` answers `~`, since an entry at a soft label is not met by moves alone (`+lazy-soft-ok`): it changes
    nothing (`lerfS_none`), and the case is `+kerf` in front of the one fork toward the one register
    (`kerf_thenS`, on `kerf_lawS`).
-3. `+lerf` answers a need: proved where no entry is at a soft label (`lerf_then` of `RunSixLaw.lean`).  Where an
-   entry at a soft label is met by moves (in the block of the bond of its call), the law is NOT proved here: it is
-   the hypothesis `MovG` of the need.
-
-`MovG q r s laz`: where `+lerf` answers a need, no entry of `laz` is at a soft label.  Every need with no entry at
-a soft label has it (`MovG.of_noSoft`), and so has every need whose entries at soft labels are not all movable.
+3. `+lerf` answers a need (`lerf_lawS` of `RunLerfSoft.lean`): an entry at a block is met by the moves in front
+   of the body of its block, and an entry at a soft label by moves in front of the body of the block of the bond
+   of its call, which do what the cut of the request at the label does.  This branch takes (PIECE) of the need
+   (`SoftPiece`): the live soft entries of a call and its recorded requests hold disjoint pieces of the callee's
+   need.  Every need with no entry at a soft label has it (`SoftPiece.of_noSoft`).
 
 **`sixNextLCS_lawS`**, **`law_sixS`**: `Law NoSoftEnt p → Law NoSoftEnt q → Law NoSoftEnt r →
-Law (MovG q r) [%6 p q r]`, at `mono` `|`.
+Law SoftPiece [%6 p q r]`, at `mono` `|`.
 -/
 
 set_option maxRecDepth 8000
@@ -34,110 +32,6 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
-
-/-! ## 1. `+lerf` that answers `~` changes nothing -/
-
-theorem liftO_state {α : Type} {x : Option α} {g g' : Gen TM} {a : α} (h : liftO x g = some (a, g')) : g' = g := by
-  unfold liftO at h
-  cases x with
-  | none => cases h
-  | some y => cases h; rfl
-
-/-- The gate of `+lazy-soft-ok` changes no state. -/
-theorem softOkEnt_state (lo : NeedOrd) (e : LazyEnt LS) {s s' : GenSf TM} {b : Bool}
-    (h : softOkEnt lo e s = some (b, s')) : s' = s := by
-  unfold softOkEnt at h
-  obtain ⟨sof, s1, h1, h⟩ := bind_some h
-  have h1' : some (HoonMap.get s.sofp e.o, s) = some (sof, s1) := h1
-  cases h1'
-  cases hsof : HoonMap.get s.sofp e.o with
-  | none =>
-    simp only [hsof] at h
-    have h' : some (true, s) = some (b, s') := h
-    cases h'; rfl
-  | some p =>
-    simp only [hsof] at h
-    obtain ⟨p', s2, h2, h⟩ := bind_some h
-    have hs2 : s2 = s := by
-      unfold softSaneGot at h2
-      rw [hsof] at h2
-      cases hl : softLook p e.sure.lok with
-      | none =>
-        have h2' : (match softLook p e.sure.lok with
-          | some true => some (p, s)
-          | _ => Option.none) = some (p', s2) := h2
-        rw [hl] at h2'; cases h2'
-      | some bb =>
-        have h2' : (match softLook p e.sure.lok with
-          | some true => some (p, s)
-          | _ => Option.none) = some (p', s2) := h2
-        rw [hl] at h2'
-        cases bb with
-        | false => cases h2'
-        | true => cases h2'; rfl
-    rw [hs2] at h
-    cases hw : lookOrd (needToOrd e.sure.ned) e.sure.lok with
-    | none => simp only [hw] at h; cases h
-    | some w =>
-      simp only [hw] at h
-      have h' : some (movable lo w, s) = some (b, s') := h
-      cases h'; rfl
-
-/-- `+lazy-soft-ok` changes no state. -/
-theorem lazySoftOk_state (lo : NeedOrd) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM) (b : Bool),
-    lazySoftOk lo es s = some (b, s') → s' = s
-  | [], s, s', b, h => by
-    have h' : some (true, s) = some (b, s') := h
-    cases h'; rfl
-  | e :: rest, s, s', b, h => by
-    simp only [lazySoftOk] at h
-    obtain ⟨b1, s1, h1, h⟩ := bind_some h
-    have e1 := softOkEnt_state lo e h1
-    rw [e1] at h
-    cases b1 with
-    | true =>
-      simp only [if_true] at h
-      exact lazySoftOk_state lo rest s s' b h
-    | false =>
-      simp only [Bool.false_eq_true, if_false] at h
-      have h' : some (false, s) = some (b, s') := h
-      cases h'; rfl
-
-/-- **`+lerf` that answers `~` has changed nothing**: the answer `~` comes right after `+lazy-soft-ok`. -/
-theorem lerfS_none {nex : NextL LS} {q r : Nomm} {s s1 : GenSf TM}
-    (h : lerfS nex q r s = some (Option.none, s1)) : s1 = s := by
-  unfold lerfS at h
-  dsimp only at h
-  obtain ⟨lo, s0, h0, h⟩ := bind_some h
-  have hs0 : s0 = s := by
-    obtain ⟨g', hg', hs⟩ := liftS_some h0
-    rw [hs, liftO_state hg']
-  rw [hs0] at h
-  obtain ⟨ok, s1', h1, h⟩ := bind_some h
-  have hs1 := lazySoftOk_state lo _ _ _ _ h1
-  rw [hs1] at h
-  cases ok with
-  | false =>
-    simp only [Bool.not_false, if_true] at h
-    have h' : some ((Option.none : Option (NextL LS)), s) = some (Option.none, s1) := h
-    cases h'; rfl
-  | true =>
-    simp only [Bool.not_true, Bool.false_eq_true, if_false] at h
-    obtain ⟨l, s2, _, h⟩ := bind_some h
-    obtain ⟨o, s3, _, h⟩ := bind_some h
-    obtain ⟨sx, s4, _, h⟩ := bind_some h
-    by_cases hd : sx.g.drop = true
-    · rw [if_pos hd] at h
-      obtain ⟨⟨ned, ops⟩, s6, _, h⟩ := bind_some h
-      obtain ⟨u2, s7, _, h⟩ := bind_some h
-      have h' : some (some (⟨⟨⟨ned, nex.laz.sure.lok⟩, []⟩, jmp0 o⟩ : NextL LS), s7) = some (Option.none, s1) := h
-      cases h'
-    · rw [if_neg hd] at h
-      obtain ⟨u, s5, _, h⟩ := bind_some h
-      obtain ⟨⟨ned, ops⟩, s6, _, h⟩ := bind_some h
-      obtain ⟨u2, s7, _, h⟩ := bind_some h
-      have h' : some (some (⟨⟨⟨ned, nex.laz.sure.lok⟩, []⟩, jmp0 o⟩ : NextL LS), s7) = some (Option.none, s1) := h
-      cases h'
 
 /-! ## 2. A request that asks for nothing, at a soft label -/
 
@@ -538,35 +432,35 @@ theorem kerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} {regi
 
 /-! ## 5. The case toward a goal with a need -/
 
-/-- Where `+lerf` answers a need, no entry of `laz` is at a soft label.  (The branch that this leaves out: an
-entry at a soft label met by moves alone, in the block of the bond of its call.) -/
-def MovG (q r : Nomm) (s : GenSf TM) (laz : Lazy LS) : Prop :=
-  ∀ th n s1, lerfS ⟨laz, th⟩ q r s = some (some n, s1) → NoSoftEnt s laz
-
-theorem MovG.of_noSoft {q r : Nomm} {s : GenSf TM} {laz : Lazy LS} (h : NoSoftEnt s laz) : MovG q r s laz :=
-  fun _ _ _ _ => h
-
 set_option maxHeartbeats 800000 in
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]`, `mono` `|`** (the model `sixNextLCS`), whatever soft calls
 are open, the entries of the need at blocks or at soft labels, from (RUN) for `p`, and for `q` and `r` toward the
-needs without entries.  The need is one that `MovG` holds of. -/
+needs without entries.  The need is one that (PIECE) holds of (`SoftPiece`). -/
 theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf TM → Lazy LS → Prop}
     (hGs : ∀ s sur, G s (ofSure sur))
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG AnySoft rp env code p)
     (hq : RunLawNG G AnySoft rq env code q) (hr : RunLawNG G AnySoft rr env code r) (laz : Lazy LS) (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hok : StOK sa) (hG : GoalN sa laz th)
-    (hmov : MovG q r sa laz) (hpre : StatPre sa (CGoalL.next laz th) region) :
+    (hpc : SoftPiece sa laz) (hpre : StatPre sa (CGoalL.next laz th) region) :
     PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex := by
-  have h0 := h
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [if_pos hne] at h
     obtain ⟨ler, s1, hl, h2⟩ := bind_some h
     cases ler with
     | some n =>
-      exact sixNextLCS_law env code hGs rp rq rr p q r hp hq hr laz th region sa sb nex h0 hok hG
-        (hmov th n s1 hl) hpre
+      have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
+      obtain ⟨lo, hlo, L⟩ := lerf_lawS hl hpc hok hG (hpre.keys laz hm) (hpre.lax laz hm) (hpre.norm laz hm).1
+      obtain ⟨⟨sur, ents⟩, th'⟩ := n
+      have he : ents = [] := L.ents
+      have ht : th' = jmp0 sa.g.bo := L.th_eq
+      subst he ht
+      have h2 : sixNextSimpleCS rp rq rr (ofSure sur) (jmp0 sa.g.bo) region s1 = some (nex, sb) := h2
+      obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
+      obtain ⟨P, R, hth⟩ := six_next_simple env code hGs rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo) region
+        hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
+      exact lerf_then hlo L P R hth
     | none =>
       have hs1 := lerfS_none hl
       rw [hs1] at h2
@@ -586,17 +480,18 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf
 /-! ## 6. The step of the induction at `[%6 p q r]` -/
 
 /-- **The law of `[%6 p q r]` from the laws of `p`, `q` and `r`, `mono` `|`** (`runLCS2`), whatever soft calls are
-open, toward the goals whose need `MovG q r` holds of: every need with no entry at a soft label, and every need
-with entries at soft labels for which `+lerf` answers `~` or whose entries all ask for nothing. -/
+open, toward the goals whose need (PIECE) holds of (`SoftPiece`): every need with no entry at a soft label, and
+every need whose entries at soft labels hold pieces of the needs of their callees, without `%lax`, apart from the
+recorded requests. -/
 theorem law_sixS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q r : Nomm) (hp : Law NoSoftEnt AnySoft (runLCS2 env snd sup p) env code p)
     (hq : Law NoSoftEnt AnySoft (runLCS2 env snd sup q) env code q)
     (hr : Law NoSoftEnt AnySoft (runLCS2 env snd sup r) env code r) :
-    Law (MovG q r) AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
-  ⟨six_flat env snd code sup p q r hp.flat hq.flat hr.flat, fun laz th region sa sb nex h _ hok hG hmov hpre => by
+    Law SoftPiece AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
+  ⟨six_flat env snd code sup p q r hp.flat hq.flat hr.flat, fun laz th region sa sb nex h _ hok hG hpc hpre => by
     have h' : sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th
         region sa = some (nex, sb) := by simpa only [runLCS2] using h
     exact ⟨trivial, sixNextLCS_lawS env code NoSoftEnt.ofSure _ _ _ p q r hp.flat hq.next hr.next laz th region sa
-      sb nex h' hok hG hmov hpre⟩⟩
+      sb nex h' hok hG hpc hpre⟩⟩
 
 end Formalization.SkaModel.RunSpec

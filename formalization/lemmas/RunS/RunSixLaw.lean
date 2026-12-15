@@ -242,14 +242,14 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
       { ok := hP.ok
         bo_le := by omega
         re_le := by omega
-        frame := fun o ho hne _ => by
+        frame := fun o ho hne hsb => by
           rw [hP.frame o (by omega) (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)]
-          exact L.frame o ho hne
+          exact L.frame o ho hne hsb
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]
-        sofp_old := fun l hl _ => by
-          rw [hP.sofp_old l (by omega) (fun x hx => (noE hx).elim), L.sofp]
+        sofp_old := fun l hl hne => by
+          rw [hP.sofp_old l (by omega) (fun x hx => (noE hx).elim), L.sofp_old l hne]
         cond_old := fun k hk => by
           rw [hP.cond_old k (by omega), L.cond_old k hk]
         keep := fun o b hb => by
@@ -279,7 +279,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           · rcases L.cond k e h1 with h3 | ⟨h3, h4⟩
             · exact Or.inl h3
             · obtain ⟨x, hx, h5⟩ := h4
-              exact Or.inr ⟨h3, Or.inr ⟨x, hx, Or.inl h5⟩⟩
+              exact Or.inr ⟨h3, Or.inr ⟨x, hx, h5⟩⟩
           · refine Or.inr ⟨by omega, ?_⟩
             rcases h2 with h2 | ⟨x, hx, _⟩
             · exact Or.inl h2
@@ -335,7 +335,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     | some tq =>
       cases tq with
       | zero v =>
-        obtain ⟨f', J⟩ := L.run w v f1 rs hW hN hRA (six_parts hlo hn)
+        obtain ⟨f', J⟩ := L.run w v f1 rs hW hN hRA hLA (six_parts hlo hn)
         rw [riders_cons, riders_cons] at J
         exact ⟨f', congrArg RunSpec.blur J⟩
       | _ => exact ⟨whole, rfl⟩

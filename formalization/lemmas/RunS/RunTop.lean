@@ -12,13 +12,14 @@ The premises that `lawRUNS` does not have: `StOK` of the state, `GoalOK` or `Goa
 goal's need has no pair of two `%none`s, no two entries at one block, no pair inside a `%lax` part), riders
 apart in registers from each other and from the goal's need (`RidersApart`), no rider that lacks a part under
 `%done` (`DoneRiders`), and, at `mono` `|`, clause 1 of (LABEL) for the goal's need (`LabApart`: no other request
-is at a soft label that an entry of the need is at) and `MovG q r` of the goal's need (where `+lerf` answers a
-need, no entry is at a soft label), at `mono` `&` a state with no soft call open (`SoftNone`).  No premise speaks
+is at a soft label that an entry of the need is at) and (PIECE) of the goal's need (`SoftPiece`: the live soft
+entries of a call and its recorded requests hold disjoint pieces of the callee's need), at `mono` `&` a state with
+no soft call open (`SoftNone`).  No premise speaks
 of the state after the call: the soft calls that the call leaves open are part of the meaning (`RunS`).
 
 **`six_lawRUNS`**, **`six_lawRUNS_H`**: the two at `[%6 p q r]` from `law_sixS` and `law_six_H`, so from the laws
 of `p`, `q` and `r` alone.  **`six_lawRUNS0`**: the instance of `six_lawRUNS` for a goal whose need has no entry
-at a soft label (milestone M1), with no premise `LabApart` and no premise `MovG`.
+at a soft label (milestone M1), with no premise `LabApart` and no premise `SoftPiece`.
 
 `needsOK_of_okS`, `wOld_of_old`: the shared premise `w.okS` of `lawRUNS` gives `NeedsOK` and `WOld`.
 -/
@@ -107,8 +108,8 @@ def GoalW (s : GenSf TM) : CGoalL LS → Prop
   | CGoalL.next laz th => GoalN s laz th
   | goal => GoalOK s goal
 
-/-- **`lawRUNS` at `[%6 p q r]`, `mono` `|`, toward every goal whose need `MovG q r` holds of**, the entries of the
-need at blocks or at soft labels, whatever soft calls are open before and after, from the laws of `p`, `q` and
+/-- **`lawRUNS` at `[%6 p q r]`, `mono` `|`, toward every goal whose need (PIECE) holds of** (`SoftPiece`), the entries of
+the need at blocks or at soft labels, whatever soft calls are open before and after, from the laws of `p`, `q` and
 `r`.  The premise `GoalW` is `GoalOK` of a goal without a need and `GoalN` of a goal with one, the riders are apart
 from the goal's need as well, and no other request is at a soft label that an entry of the goal's need is at. -/
 theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -118,7 +119,7 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
     (hok : StOK s0)
-    (hg : GoalW s0 goal) (hmov : ∀ laz ∈ goalNeeds goal, MovG q r s0 laz)
+    (hg : GoalW s0 goal) (hpc : ∀ laz ∈ goalNeeds goal, SoftPiece s0 laz)
     (hpre : StatPre s0 goal region)
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
@@ -134,7 +135,7 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   cases goal with
   | next laz th =>
     have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
-    exact law_next_lawRUNS L s0 s1 laz th region nex h' trivial hok hg (hmov laz hm) hpre w subj rs fuel f hw hA
+    exact law_next_lawRUNS L s0 s1 laz th region nex h' trivial hok hg (hpc laz hm) hpre w subj rs fuel f hw hA
       (hLA laz hm) hO hF hrd hs
   | done =>
     exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial trivial hok hg hpre w subj rs fuel f hw hA hD hO hF hrd
@@ -144,7 +145,7 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       hs
 
 /-- **`lawRUNS` at `[%6 p q r]`, `mono` `|`, toward every goal whose need has no entry at a soft label** (milestone
-M1): the instance of `six_lawRUNS`, where `MovG` and `LabApart` hold for nothing. -/
+M1): the instance of `six_lawRUNS`, where (PIECE) and `LabApart` hold for nothing. -/
 theorem six_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) (hp : Law NoSoftEnt AnySoft (runLCS2 env snd sup p) env code p)
     (hq : Law NoSoftEnt AnySoft (runLCS2 env snd sup q) env code q)
@@ -162,7 +163,7 @@ theorem six_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
   six_lawRUNS env snd code sup p q r hp hq hr s0 s1 goal region nex h hok hg
-    (fun laz hl => MovG.of_noSoft (hns laz hl)) hpre w subj rs fuel f hw hA hD
+    (fun laz hl => SoftPiece.of_noSoft (hns laz hl)) hpre w subj rs fuel f hw hA hD
     (fun laz hl => LabApart.of_noSoft (hns laz hl) _) hO hF hrd hs
 
 /-- **`lawRUNS` at `[%6 p q r]`, `mono` `&`, toward every goal**, from a state with no soft call open, under the

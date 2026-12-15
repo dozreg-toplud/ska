@@ -49,6 +49,17 @@ def SoftBlk (s : GenSf TM) (laz : Lazy LS) (o : Nat) : Prop :=
 def LabApart (s : GenSf TM) (laz : Lazy LS) (others : List Req) : Prop :=
   ∀ q ∈ entries (A 0) laz whole, (HoonMap.get s.sofp q.o).isSome = true → ∀ e ∈ others, e.o ≠ q.o
 
+/-- **(PIECE)** (SPEC-SOFT section 4): the live soft entries of a call and its recorded requests hold disjoint
+pieces of the callee's need.  For every entry of the need at a soft label, with the open call `c` that the label
+names: the need of the entry holds no `%lax` part (a callee's need is a function shape, which holds none); every
+register of it is a register of the callee's need; and no register of it is in the need of a recorded request of
+the call.  (That no register is in the needs of two live entries is `GoalN.nodup` and `RidersApart`.  That a
+label is one entry of one need is `LabApart`, clause 1 of (LABEL).) -/
+def SoftPiece (s : GenSf TM) (laz : Lazy LS) : Prop :=
+  ∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    noLax q.sur.ned = true ∧ (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) ∧
+    ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
+
 /-- What a call of `$` toward `[%next laz th]` may assume of the goal in the state `s`. -/
 structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   /-- the target is a block without parameters, jumped to without arguments -/
@@ -142,6 +153,12 @@ theorem NoSoftEnt.entries {s : GenSf TM} {laz : Lazy LS} (h : NoSoftEnt s laz) {
   exact h e he
 
 theorem NoSoftEnt.ofSure (s : GenSf TM) (sur : Sure LS) : NoSoftEnt s (ofSure sur) := fun e he => by cases he
+
+/-- A need with no entry at a soft label has (PIECE) for nothing. -/
+theorem SoftPiece.of_noSoft {s : GenSf TM} {laz : Lazy LS} (h : NoSoftEnt s laz) : SoftPiece s laz :=
+  fun q hq p hp => by rw [h.entries hq] at hp; cases hp
+
+theorem SoftPiece.ofSure (s : GenSf TM) (sur : Sure LS) : SoftPiece s (ofSure sur) := fun q hq => by cases hq
 
 /-- With no soft call open no block is a soft label. -/
 theorem NoSoftEnt.of_none {s : GenSf TM} (hok : StOK s) (h : SoftNone s) (laz : Lazy LS) : NoSoftEnt s laz := by
