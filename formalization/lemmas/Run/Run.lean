@@ -301,6 +301,22 @@ def laxIn : Bool → Need → Bool
 /-- Every need of the lazy need has its `%lax` parts so. -/
 def laxOK (l : Lazy LS) : Bool := laxIn false l.sure.ned && l.ents.all fun e => laxIn false e.sure.ned
 
+/-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
+def NoPNN : Need → Prop
+  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NoPNN p ∧ NoPNN q
+  | Need.both _ h t => NoPNN h ∧ NoPNN t
+  | Need.lax _ _ h t => NoPNN h ∧ NoPNN t
+  | _ => True
+
+/-- No entry of the need holds a `%pair` of two `%none`s. -/
+def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.ned
+
+/-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
+def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
+
+/-- (TAG): no two entries of the need are at the same block. -/
+def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
+
 /-- The counters of the state are above everything in it and in the needs `ls`: every label is below `bo-gen`,
 every register that a block defines or takes as a parameter, every proxy, and every register of `ls` is below
 `re-gen`, and every block that `ls` names exists.  The `%lax` parts of `ls` are as `laxIn` says. -/

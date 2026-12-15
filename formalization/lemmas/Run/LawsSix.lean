@@ -65,8 +65,15 @@ def eqCopy (w : World σ) (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS
     (f f' : Form) : Eqn :=
   RunNex w s' nex v f ≐ RunNex w s first v f' (about v first.th.there second f')
 
+/-- Corrected on 2026-12-16 to what the tower proves (`copy_law` of `lemmas/RunS/RunCopyLaw.lean`): the law as
+first written was false of hand-built needs.  The premises are invariants of the needs of the compiler: (TAG) of
+both needs (no two entries of one need at one block), no pair of two `%none`s in the second need (two such pairs
+merge into `%none`, which an atom meets and the two needs do not), and no register named twice by the two needs.
+(LAXIN) of both is in `World.ok`.  The theorem has in addition the well-formedness of the state and of the `next`
+as Props (`StOK`, `GoalN`), where `World.ok` has their executable part. -/
 def lawCopy : Prop :=
   ∀ (s s' : GenSf TM) (first nex : NextL LS) (second : Lazy LS), copyLS first second s = some (nex, s') →
+    KeysOK first.laz → KeysOK second → NormA second → (lazyRegs first.laz ++ lazyRegs second).Nodup →
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form), w.ok s [first.laz, second] = true →
       ∃ f', (eqCopy w s s' first second nex v f f').holdsIn w s'
 
@@ -100,9 +107,13 @@ def eqCopyNeed (w : World σ) (s s' : GenSf TM) (o : Nat) (l r ned : Need) (v : 
     (f f' : Form) : Eqn :=
   Run w s' j (⟨o, nedS ned, v, f⟩ :: rq) ≐ Run w s j (⟨o, nedS l, v, f'⟩ :: ⟨o, nedS r, v, f'⟩ :: rq)
 
+/-- Corrected on 2026-12-16 to what the tower proves (`copyNeed_sem` of `lemmas/RunS/RunCopyNeed.lean`): no pair
+of two `%none`s in either need (the theorem asks only that no two such pairs meet, `PairOK`), and no register
+named twice by the two needs.  (LAXIN) of both is in `World.ok`. -/
 def lawCopyNeed : Prop :=
   ∀ (s s' : GenSf TM) (o : Nat) (l r ned : Need) (ops : List Pole),
     liftS (do let x ← copyNeed l r []; addOps o x.2; pure x) s = some ((ned, ops), s') →
+    NoPNN l → NoPNN r → (flattenNeed l ++ flattenNeed r).Nodup →
     ∀ {σ : Type} (w : World σ) (v : Noun) (j : Jmp) (rq : List Req) (f : Form),
       w.ok s [ofSure (nedS l), ofSure (nedS r)] = true →
       ∃ f', (eqCopyNeed w s s' o l r ned v j rq f f').holdsIn w s'
@@ -153,8 +164,13 @@ def eqMeet (w : World σ) (s s' : GenSf TM) (o : Nat) (l t : Need) (v : Noun) (j
     (f f' : Form) : Eqn :=
   Run (w.having l v f) s' j rq ≐ Run (w.having l v f) s j (⟨o, nedS t, v, f'⟩ :: rq)
 
+/-- Corrected on 2026-12-16 to what the tower proves (`meet_law` of `lemmas/RunS/RunMeetLax.lean`, premises
+`MPre`): the registers of `t` are named once, none is a proxy, and none is a register of `l`.  (LAXIN) of `t` is in
+`World.ok`. -/
 def lawMeet : Prop :=
   ∀ (s s' : GenSf TM) (o : Nat) (l t : Need), liftS (meet o l t) s = some ((), s') →
+    (flattenNeed t).Nodup → (∀ x ∈ flattenNeed t, HoonMap.get s.g.cond x = none) →
+    (∀ x ∈ flattenNeed l, x ∉ flattenNeed t) →
     ∀ {σ : Type} (w : World σ) (v : Noun) (j : Jmp) (rq : List Req) (f : Form),
       (w.having l v f).ok s [ofSure (nedS t)] = true → laxIn false l = true → hasParts (nedS l) v = true →
       ∃ f', (eqMeet w s s' o l t v j rq f f').holdsIn w s'

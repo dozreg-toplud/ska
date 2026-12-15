@@ -94,21 +94,8 @@ def PickT : CGoalL LS → Nat → Prop
   | CGoalL.pick z o, t => t = z.there ∨ t = o.there
   | _, _ => False
 
-/-- No place of the need holds a `%pair` of two `%none`s (`+cons-need` never makes one). -/
-def NoPNN : Need → Prop
-  | Need.pair p q => ¬(p = Need.none ∧ q = Need.none) ∧ NoPNN p ∧ NoPNN q
-  | Need.both _ h t => NoPNN h ∧ NoPNN t
-  | Need.lax _ _ h t => NoPNN h ∧ NoPNN t
-  | _ => True
-
-/-- No entry of the need holds a `%pair` of two `%none`s. -/
-def NormE (l : Lazy LS) : Prop := ∀ q ∈ entries (A 0) l whole, NoPNN q.sur.ned
-
-/-- No request of the need holds a `%pair` of two `%none`s: the sure part and every entry. -/
-def NormA (l : Lazy LS) : Prop := NoPNN l.sure.ned ∧ NormE l
-
-/-- (TAG): no two entries of the need are at the same block. -/
-def KeysOK (l : Lazy LS) : Prop := ((entries (A 0) l whole).map (·.o)).Nodup
+/-! `NoPNN`, `NormE`, `NormA`, `KeysOK` are in `lemmas/Run/Run.lean` since 2026-12-16: the Props of `LawsSix.lean`
+take them as premises. -/
 
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
