@@ -3,7 +3,7 @@ import lemmas.Run.RunEquiv
 /-! # (RUN) for `[%1 p]` toward a goal without a need (track RN1, 2026-12-10)
 
 The case `[%1 *]` of `$` of `+run` (Hoon lines 3924 to 3936 for a goal `%done` or `%pick`).  It is the base case
-that shows the hypotheses of `six_flat` (`RunSixS.lean`) can be met: `RunLaw` and `RunLawH` hold of `[%1 k]` for every `k`.
+that shows the hypotheses of `six_flat` (`RunSix.lean`) can be met: `RunLaw` and `RunLawH` hold of `[%1 k]` for every `k`.
 
 * `%done` (3927): a new register, the block `[~ [%imm k r]~ %don r]`.  The riders' sure parts are fetched at that
   block: under `%done` their nouns have the parts (`DoneRiders`), so the block returns `k`.

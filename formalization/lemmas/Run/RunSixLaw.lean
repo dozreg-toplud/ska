@@ -19,7 +19,7 @@ goals without a need (`RunLawG`) and toward goals with a need (`RunLawNG`), each
    that asks, it is the one fork (`six_next_simple`).  With one, `+lerf` answers a need without entries
    (`lerf_law`: it never answers `~` in a state with no soft label, so the path of `+kerf` is not taken), and the
    case is the one fork toward that need.
-5. `Law`, `law_six`, `law_six_H`.
+5. `Law`, `law_one`, `law_one_H` (the law of `[%1 k]`, no premise), `law_six`, `law_six_H`.
 -/
 
 set_option maxRecDepth 8000
@@ -254,7 +254,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         norm := hP.norm
         keys := hP.keys }
   · intro σ w subj rs fuel f hW hN hRA hO hFit hRide hSome
-    have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs := List.pairwise_cons.1 hRA
+    have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
+      List.pairwise_cons.1 hRA
     have hW1 : WOld w s1 (ofSure sur :: rs.map (·.1)) := by
       refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
       obtain ⟨hyo, hyr⟩ := hW.frames y hy
@@ -435,6 +436,16 @@ structure Law (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEn
     (nm : Nomm) : Prop where
   flat : RunLawG run env code nm
   next : RunLawNG run env code nm
+
+/-- **The law of `[%1 k]`, `mono` `|`**, with no premise: the base of the induction. -/
+theorem law_one (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (k : Noun) : Law (runLCS2 env snd sup (Nomm.n1 k)) env code (Nomm.n1 k) :=
+  ⟨run_one_flat env snd code sup k, one_next_S env snd code sup k⟩
+
+/-- **The law of `[%1 k]`, `mono` `&`**, with no premise. -/
+theorem law_one_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (k : Noun) : Law (runH env snd sup (Nomm.n1 k)) env code (Nomm.n1 k) :=
+  ⟨run_one_flat_H env snd code sup k, one_next_H env snd code sup k⟩
 
 /-- **The law of `[%6 p q r]` from the laws of `p`, `q` and `r`, `mono` `|`** (`runLCS2`). -/
 theorem law_six (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
