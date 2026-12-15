@@ -1,4 +1,5 @@
 import lemmas.Run.RunStep
+import lemmas.Run.RunMerge
 
 /-! # The moves of `+meet-moves` (track RN1, 2026-12-15)
 
@@ -96,12 +97,6 @@ structure MovesOut (g g' : Gen TM) (o : Nat) (l t : Need) (K : List Pole) : Prop
   /-- read through a renaming that keeps the registers of `t` and reads each new proxy as its register -/
   sem : ∀ u : Nat → Nat, (∀ x ∈ flattenNeed t, u x = x) →
     (∀ k e, g.re ≤ k → HoonMap.get g'.cond k = some e → u k = e.1) → MovesDo l t (K.map (renPole u))
-
-theorem pureC_some {α : Type} {a b : α} {g g' : Gen TM} (h : (pure a : CM TM α) g = some (b, g')) :
-    a = b ∧ g = g' := by
-  have h' : some (a, g) = some (b, g') := h
-  cases h'
-  exact ⟨rfl, rfl⟩
 
 theorem noneC_some {α : Type} {r : α × Gen TM} {g : Gen TM} (h : (fun _ => Option.none : CM TM α) g = some r) :
     False := by
