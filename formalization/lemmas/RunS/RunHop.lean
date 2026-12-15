@@ -1,0 +1,536 @@
+import lemmas.RunS.RunBase
+
+/-! # The law of an emitted hop block (track RN1, 2026-12-10)
+
+`=^  o  gen  (emit ~ ~ %hop t)` is the first line of `+copy` (Hoon line 6329), of `+kerf` (5080), of `+split`
+and `+into`, and the two blocks `yes` and `nuh` of the `%6` case under `%done` and `%pick` (4263, 4264) are made
+by it.
+
+* `StOK s`: the state emits code (`mode.gen` is `%run`, Hoon line 4415), every label and every jump target of
+  its blocks is below `bo-gen`, the blocks do not jump in a circle, and the registers of the blocks and of `cond`
+  are below `re-gen`.  The premise `stateOK` of the laws of `lemmas/Run` has the labels and the registers only;
+  (RUN) is false without the rest (report of track RN1, section 4).
+* `emitS`: the state after `+emit` of a block.
+* `Run_emit_hop`: the run from the new block `o` is the requests at `o`, honoured on the store, then the run of
+  the old state from the target, with the requests at `o` gone: a request at `o` that cannot be honoured is a
+  crash with the trace of the world.
+* `StOK_emit`: `StOK` after `+emit`.
+-/
+
+set_option maxRecDepth 8000
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+variable {σ : Type}
+
+/-- The open soft calls of a well formed state (`softOK` of `RunSoft.lean`, as a Prop). -/
+structure SoftInv (s : GenSf TM) : Prop where
+  /-- the block of the bond of an open soft call is a block -/
+  key : ∀ o e, HoonMap.get s.soft o = some e → (HoonMap.get s.g.blocks o).isSome = true
+  /-- where a call or a deferred `%mean` goes on is below `bo-gen` -/
+  out : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → e.out < s.g.bo
+  /-- the registers of the callee's need, and `pro` of a call, are below `re-gen` -/
+  regs : ∀ o e, HoonMap.get s.soft o = some e →
+    (∀ r ∈ flattenNeed e.ned, r < s.g.re) ∧ (e.kin = 0 → e.pro < s.g.re)
+  /-- a recorded request reads a register below `re-gen`, and its need names registers below `re-gen` -/
+  req : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ e.req, x.1 < s.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s.g.re
+  /-- a soft label is below `bo-gen` and is not a block -/
+  lab : ∀ l p, HoonMap.get s.sofp l = some p → l < s.g.bo ∧ HoonMap.get s.g.blocks l = none
+
+/-- The state emits code; every label and every jump target of its blocks is below `bo-gen`; the blocks do not
+jump in a circle, and a soft call goes on (`out`) below the block of its bond; every register that a block defines
+or takes as a parameter and every proxy is below `re-gen`; a soft label names an open call; the open soft calls
+are well placed (`SoftInv`). -/
+structure StOK (s : GenSf TM) : Prop where
+  nodrop : s.g.drop = false
+  lab : ∀ o b, HoonMap.get s.g.blocks o = some b → o < s.g.bo ∧ ∀ t ∈ finTargets b.fin, t < s.g.bo
+  acyc : ∃ rank : Nat → Nat,
+    (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o) ∧
+    ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → rank e.out < rank o
+  defs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re
+  cond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
+  uses : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re
+  sofp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true
+  soft : SoftInv s
+
+/-- The block of the bond of an open soft call is below `bo-gen`. -/
+theorem StOK.key_lt {s : GenSf TM} (h : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
+    o < s.g.bo := by
+  have := h.soft.key o e he
+  cases hb : HoonMap.get s.g.blocks o with
+  | none => rw [hb] at this; cases this
+  | some b => exact (h.lab o b hb).1
+
+/-- At and above `bo-gen` no soft call has the block of its bond. -/
+theorem StOK.soft_none {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : HoonMap.get s.soft o = none := by
+  cases he : HoonMap.get s.soft o with
+  | none => rfl
+  | some e => exact absurd (h.key_lt he) (Nat.not_lt.2 ho)
+
+/-- `SoftInv` of a state with the same soft calls and labels, counters that did not fall, the old blocks still
+blocks and no label a block. -/
+theorem SoftInv.mono {s s' : GenSf TM} (h : SoftInv s) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp)
+    (hbo : s.g.bo ≤ s'.g.bo) (hre : s.g.re ≤ s'.g.re)
+    (hk : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → (HoonMap.get s'.g.blocks o).isSome = true)
+    (hl : ∀ l, l < s.g.bo → HoonMap.get s.g.blocks l = none → HoonMap.get s'.g.blocks l = none) : SoftInv s' := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro o e he; rw [hso] at he; exact hk o (h.key o e he)
+  · intro o e he hk1; rw [hso] at he; exact Nat.lt_of_lt_of_le (h.out o e he hk1) hbo
+  · intro o e he; rw [hso] at he
+    exact ⟨fun r hr => Nat.lt_of_lt_of_le ((h.regs o e he).1 r hr) hre,
+      fun hk0 => Nat.lt_of_lt_of_le ((h.regs o e he).2 hk0) hre⟩
+  · intro o e he x hx; rw [hso] at he
+    exact ⟨Nat.lt_of_lt_of_le (h.req o e he x hx).1 hre,
+      fun r hr => Nat.lt_of_lt_of_le ((h.req o e he x hx).2 r hr) hre⟩
+  · intro l p hp; rw [hsp] at hp
+    exact ⟨Nat.lt_of_lt_of_le (h.lab l p hp).1 hbo, hl l (h.lab l p hp).1 (h.lab l p hp).2⟩
+
+/-- With no soft call open no soft label is alive: a label names a part of an open call. -/
+theorem StOK.noLabel {s : GenSf TM} (h : StOK s) (hsf : softFree s = true) : NoLabel s := by
+  intro o
+  cases hg : HoonMap.get s.sofp o with
+  | none => rfl
+  | some p =>
+    have := h.sofp o p hg
+    rw [get_soft_of_softFree hsf] at this
+    cases this
+
+/-- The state after `+emit` of the block `b` (in a state that emits code). -/
+def emitS (s : GenSf TM) (b : Blob) : GenSf TM :=
+  ⟨{ s.g with bo := s.g.bo + 1, blocks := HoonMap.put s.g.blocks s.g.bo b }, s.soft, s.sofp⟩
+
+/-- `+emit` in a state that emits code. -/
+theorem emit_eq (s : GenSf TM) (b : Blob) (h : s.g.drop = false) :
+    liftS (emit b) s = some (s.g.bo, emitS s b) := by
+  simp [liftS, emit, oo, emir, emitS, h, bind, StateT.bind, pure, StateT.pure]
+
+theorem finTargets_renFin (u : Nat → Nat) (f : Termin) : finTargets (renFin u f) = finTargets f := by
+  cases f <;> rfl
+
+/-- The open code below `bo-gen` is closed under its jumps, and keeps its labels below `bo-gen`. -/
+theorem unpM_closed {s : GenSf TM} (h : StOK s) (o : Nat) (b : Blob) (ho : o < s.g.bo)
+    (hb : HoonMap.get (unpM s.g) o = some b) : ∀ t ∈ finTargets b.fin, t < s.g.bo := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    rw [← hb]
+    simp only [renBlob, finTargets_renFin]
+    exact (h.lab o b0 hg).2
+
+/-- The open code of the state after `+emit` is the old one below `bo-gen`. -/
+theorem get_unpM_emitS (s : GenSf TM) (b : Blob) (o : Nat) :
+    HoonMap.get (unpM (emitS s b).g) o =
+      if o = s.g.bo then some (renBlob (unproxy s.g.cond) b) else HoonMap.get (unpM s.g) o := by
+  rw [get_unpM, get_unpM]
+  simp only [emitS, HoonMap.get_put]
+  split <;> rfl
+
+theorem softFree_emitS (s : GenSf TM) (b : Blob) : softFree (emitS s b) = softFree s := rfl
+
+theorem le_sum_map (f : Nat → Nat) : ∀ (l : List Nat) (t : Nat), t ∈ l → f t ≤ (l.map f).sum
+  | [], _, h => by cases h
+  | a :: l, t, h => by
+    simp only [List.map_cons, List.sum_cons]
+    cases h with
+    | head => omega
+    | tail _ h => have := le_sum_map f l t h; omega
+
+/-- `StOK` after `+emit` of a block whose jumps go below `bo-gen` and whose registers are below `re-gen`. -/
+theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
+    (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOK (emitS s b) := by
+  obtain ⟨rank, hrank, hrankS⟩ := h.acyc
+  refine ⟨h.nodrop, ?lab, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?rk, ?rkS⟩,
+    ?defs, h.cond, ?uses, h.sofp, ?soft⟩
+  case soft =>
+    refine h.soft.mono rfl rfl (Nat.le_succ _) (Nat.le_refl _) (fun o ho => ?_) (fun l hl hn => ?_)
+    · simp only [emitS, HoonMap.get_put]
+      split
+      · rfl
+      · exact ho
+    · simp only [emitS, HoonMap.get_put, Nat.ne_of_lt hl, if_false]
+      exact hn
+  case rkS =>
+    intro o e he hk
+    have he' : HoonMap.get s.soft o = some e := he
+    have h1 : o ≠ s.g.bo := Nat.ne_of_lt (h.key_lt he')
+    have h2 : e.out ≠ s.g.bo := Nat.ne_of_lt (h.soft.out o e he' hk)
+    simp only [h1, h2, if_false]
+    exact hrankS o e he' hk
+  case uses =>
+    intro o b' hg
+    simp only [emitS, HoonMap.get_put] at hg
+    split at hg
+    · simp only [Option.some.injEq] at hg
+      rw [← hg]; exact hu
+    · exact h.uses o b' hg
+  case lab =>
+    intro o b' hg
+    simp only [emitS, HoonMap.get_put] at hg
+    show o < s.g.bo + 1 ∧ ∀ t ∈ finTargets b'.fin, t < s.g.bo + 1
+    split at hg
+    · rename_i ho
+      simp only [Option.some.injEq] at hg
+      rw [← hg]
+      exact ⟨by omega, fun t ht => by have := hb t ht; omega⟩
+    · have := h.lab o b' hg
+      exact ⟨by omega, fun t ht => by have := this.2 t ht; omega⟩
+  case rk =>
+    intro o b' hg t ht
+    simp only [emitS, HoonMap.get_put] at hg
+    split at hg
+    · rename_i ho
+      simp only [Option.some.injEq] at hg
+      subst hg
+      have h1 : t ≠ s.g.bo := Nat.ne_of_lt (hb t ht)
+      have h2 := le_sum_map rank _ t ht
+      simp only [h1, ho, if_true, if_false]
+      omega
+    · rename_i ho
+      have h1 : t ≠ s.g.bo := Nat.ne_of_lt ((h.lab o b' hg).2 t ht)
+      simp only [h1, ho, if_false]
+      exact hrank o b' hg t ht
+  case defs =>
+    intro o b' hg
+    simp only [emitS, HoonMap.get_put] at hg
+    split at hg
+    · simp only [Option.some.injEq] at hg
+      rw [← hg]; exact hd
+    · exact h.defs o b' hg
+
+/-! ## The hooks of a state (Phase E) -/
+
+/-- At a block that is not the block of the bond of an open soft call the hook does nothing. -/
+theorem softX_inert {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List Req} {o : Nat}
+    (h : HoonMap.get s.soft o = none) : (softX O scry s rq).Inert o := by
+  constructor
+  · intro m; simp only [softX, h]
+  · intro st m tr; simp only [softX, h]
+
+/-- Where the step after the body of the block of a bond goes on: a call or a deferred `%mean`, from `out`. -/
+theorem softJump_target {O : Oracle σ} {scry : Noun} {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall}
+    {st : σ} {m : Regs} {tr : Trace} {st' : σ} {m' : Regs} {tr' : Trace} {j' : Jmp}
+    (h : softJump O scry s rq o e st m tr = some (some (.inr (st', m', tr', j')))) :
+    e.kin ≠ 1 ∧ j' = jmp0 e.out := by
+  unfold softJump at h
+  cases h1 : takenAt s rq o e m with
+  | none => rw [h1] at h; cases h
+  | some ts =>
+    rw [h1] at h
+    simp only [Option.bind_some] at h
+    cases h2 : cutAll e.sur e.b.less ts with
+    | none => rw [h2] at h; cases h
+    | some c =>
+      rw [h2] at h
+      simp only [Option.bind_some] at h
+      split at h
+      · cases h
+      · cases h3 : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 e.b.less with
+        | none => rw [h3] at h; cases h
+        | some S =>
+          rw [h3] at h
+          simp only [Option.bind_some] at h
+          by_cases hk1 : e.kin = 1
+          · rw [if_pos hk1] at h
+            cases hc : O.call st e.b true [S] tr scry with
+            | none => rw [hc] at h; cases h
+            | some r => rw [hc] at h; cases h
+          · rw [if_neg hk1] at h
+            refine ⟨hk1, ?_⟩
+            by_cases hk0 : e.kin = 0
+            · rw [if_pos hk0] at h
+              cases hc : O.call st e.b true [S] tr scry with
+              | none => rw [hc] at h; cases h
+              | some r =>
+                rw [hc] at h
+                simp only [Option.bind_some] at h
+                cases ha : afterCall r.2 m tr e.pro r.1 with
+                | none => rw [ha] at h; cases h
+                | some x =>
+                  rw [ha] at h
+                  simp only [Option.map_some, Option.some.injEq] at h
+                  split at h
+                  · simp only [Sum.inr.injEq, Prod.mk.injEq] at h
+                    exact h.2.2.2.symm
+                  · cases h
+            · rw [if_neg hk0] at h
+              by_cases hk2 : e.kin = 2
+              · rw [if_pos hk2] at h
+                simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h
+                exact h.2.2.2.symm
+              · rw [if_neg hk2] at h; cases h
+
+/-- The hook of a well formed state sends the run to a block below `bo-gen` that is below the block of the bond
+in the rank. -/
+theorem softX_target {s : GenSf TM} (hok : StOK s) (rank : Nat → Nat)
+    (hrankS : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → rank e.out < rank o)
+    {O : Oracle σ} {scry : Noun} {rq : List Req} {o : Nat} {st : σ} {m : Regs} {tr : Trace} {st' : σ} {m' : Regs}
+    {tr' : Trace} {j' : Jmp}
+    (h : (softX O scry s rq).jump o st m tr = some (some (.inr (st', m', tr', j')))) :
+    j'.there < s.g.bo ∧ rank j'.there < rank o := by
+  simp only [softX] at h
+  cases he : HoonMap.get s.soft o with
+  | none => rw [he] at h; cases h
+  | some e =>
+    rw [he] at h
+    obtain ⟨hk, rfl⟩ := softJump_target h
+    exact ⟨hok.soft.out o e he hk, hrankS o e he hk⟩
+
+/-- The hook of a well formed state keeps the run below `bo-gen`. -/
+theorem softX_closed {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) (rq : List Req) :
+    (softX O scry s rq).Closed (fun x => x < s.g.bo) := by
+  obtain ⟨rank, _, hrankS⟩ := hok.acyc
+  intro o _ st m tr st' m' tr' j' h
+  exact (softX_target hok rank hrankS h).1
+
+/-- The requests at the soft labels of the call `o`, each with its place: `none` when one holds a `%lax`. -/
+def pend (s : GenSf TM) (rq : List Req) (o : Nat) : Option (List Taken) := (rq.filter (atBond s o)).mapM (takePend s)
+
+theorem takenAt_eq (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (m : Regs) :
+    takenAt s rq o e m = (e.req.reverse.mapM (takeRec (unproxy s.g.cond) m)).bind fun a =>
+      (pend s rq o).map fun b => a ++ b := rfl
+
+theorem mapM_congr_mem {α β : Type} {f g : α → Option β} : ∀ {l : List α}, (∀ x ∈ l, f x = g x) →
+    l.mapM f = l.mapM g
+  | [], _ => rfl
+  | a :: l, h => by
+    rw [List.mapM_cons, List.mapM_cons, h a (List.mem_cons_self ..),
+      mapM_congr_mem (fun x hx => h x (List.mem_cons_of_mem _ hx))]
+
+theorem mapM_mem {α β : Type} {f : α → Option β} : ∀ {l : List α} {ys : List β}, l.mapM f = some ys →
+    ∀ y ∈ ys, ∃ x ∈ l, f x = some y
+  | [], ys, h, y, hy => by
+    simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h
+    subst h; cases hy
+  | a :: l, ys, h, y, hy => by
+    rw [List.mapM_cons] at h
+    cases ha : f a with
+    | none => rw [ha] at h; cases h
+    | some b =>
+      cases hl : l.mapM f with
+      | none => rw [ha, hl] at h; cases h
+      | some bs =>
+        rw [ha, hl] at h
+        simp only [Option.pure_def, Option.bind_eq_bind, Option.bind_some, Option.some.injEq] at h
+        subst h
+        rcases List.mem_cons.1 hy with rfl | hy
+        · exact ⟨a, List.mem_cons_self .., ha⟩
+        · obtain ⟨x, hx, hfx⟩ := mapM_mem hl y hy
+          exact ⟨x, List.mem_cons_of_mem _ hx, hfx⟩
+
+/-- **The hooks of two states under two request lists do the same at the block `o`**: the same soft call, the
+same registers behind the sources of its recorded requests, the same requests at its labels. -/
+def HSame (s' s : GenSf TM) (rq' rq : List Req) (o : Nat) : Prop :=
+  HoonMap.get s'.soft o = HoonMap.get s.soft o ∧
+  ∀ e, HoonMap.get s.soft o = some e →
+    (∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) ∧ pend s' rq' o = pend s rq o
+
+theorem HSame.same {s' s : GenSf TM} {rq' rq : List Req} {o : Nat} (h : HSame s' s rq' rq o) (O : Oracle σ)
+    (scry : Noun) : Hook.Same (softX O scry s' rq') (softX O scry s rq) o := by
+  have key : ∀ e, HoonMap.get s.soft o = some e → ∀ m, takenAt s' rq' o e m = takenAt s rq o e m := by
+    intro e he m
+    obtain ⟨hu, hp⟩ := h.2 e he
+    rw [takenAt_eq, takenAt_eq, hp]
+    congr 1
+    refine mapM_congr_mem (fun x hx => ?_)
+    unfold takeRec
+    rw [hu x (List.mem_reverse.1 hx)]
+  constructor
+  · intro m
+    simp only [softX, h.1]
+    cases he : HoonMap.get s.soft o with
+    | none => rfl
+    | some e => simp only [softFill, key e he m]
+  · intro st m tr
+    simp only [softX, h.1]
+    cases he : HoonMap.get s.soft o with
+    | none => rfl
+    | some e => simp only [softJump, key e he m]
+
+theorem HSame.refl (s : GenSf TM) (rq : List Req) (o : Nat) : HSame s s rq rq o := ⟨rfl, fun _ _ => ⟨fun _ _ => rfl, rfl⟩⟩
+
+/-- No soft call has the block of its bond at `o` in either state. -/
+theorem HSame.of_none {s' s : GenSf TM} {rq' rq : List Req} {o : Nat} (h' : HoonMap.get s'.soft o = none)
+    (h : HoonMap.get s.soft o = none) : HSame s' s rq' rq o :=
+  ⟨h'.trans h.symm, fun e he => by rw [h] at he; cases he⟩
+
+/-- The requests that are at no soft label of the call `o` do not count. -/
+theorem pend_filter (s : GenSf TM) (rq : List Req) (o : Nat) :
+    pend s rq o = pend s (rq.filter (atBond s o)) o := by
+  unfold pend; rw [List.filter_filter]; simp
+
+/-- Two states with the same soft labels read the requests at them the same. -/
+theorem pend_sofp {s' s : GenSf TM} (h : s'.sofp = s.sofp) (rq : List Req) (o : Nat) : pend s' rq o = pend s rq o := by
+  unfold pend
+  have h1 : atBond s' o = atBond s o := by funext q; simp only [atBond, h]
+  have h2 : takePend s' = takePend s := by funext q; simp only [takePend, h]
+  rw [h1, h2]
+
+/-- The requests at soft labels. -/
+def labs (s : GenSf TM) (rq : List Req) : List Req := rq.filter fun q => (HoonMap.get s.sofp q.o).isSome
+
+theorem labs_append (s : GenSf TM) (a b : List Req) : labs s (a ++ b) = labs s a ++ labs s b := by
+  simp [labs]
+
+theorem labs_nil_of {s : GenSf TM} {rq : List Req} (h : ∀ q ∈ rq, HoonMap.get s.sofp q.o = none) : labs s rq = [] := by
+  unfold labs
+  exact List.filter_eq_nil_iff.2 fun q hq => by rw [h q hq]; simp
+
+/-- Only the requests at soft labels count. -/
+theorem pend_labs (s : GenSf TM) (rq : List Req) (o : Nat) : pend s rq o = pend s (labs s rq) o := by
+  unfold pend labs
+  rw [List.filter_filter]
+  congr 1
+  refine List.filter_congr fun q _ => ?_
+  simp only [atBond]
+  cases HoonMap.get s.sofp q.o <;> simp
+
+theorem pend_of_labs {s : GenSf TM} {rq' rq : List Req} (h : labs s rq' = labs s rq) (o : Nat) :
+    pend s rq' o = pend s rq o := by
+  rw [pend_labs s rq', pend_labs s rq, h]
+
+/-- A request without its form. -/
+def unform (q : Req) : Nat × Sure LS × Noun := (q.o, q.sur, q.v)
+
+/-- The requests at soft labels, without their forms: the need of a request at a soft label holds no `%lax`
+part, so its form says nothing. -/
+def labsU (s : GenSf TM) (rq : List Req) : List (Nat × Sure LS × Noun) := (labs s rq).map unform
+
+theorem labsU_append (s : GenSf TM) (a b : List Req) : labsU s (a ++ b) = labsU s a ++ labsU s b := by
+  simp [labsU, labs_append]
+
+theorem labsU_of_labs {s : GenSf TM} {a b : List Req} (h : labs s a = labs s b) : labsU s a = labsU s b := by
+  unfold labsU; rw [h]
+
+theorem labsU_nil_of {s : GenSf TM} {rq : List Req} (h : ∀ q ∈ rq, HoonMap.get s.sofp q.o = none) :
+    labsU s rq = [] := by
+  unfold labsU; rw [labs_nil_of h]; rfl
+
+theorem mapM_filter_map {α β γ : Type} (A : β → Bool) (T : β → Option γ) (u : α → β) :
+    ∀ L : List α, (L.filter (fun q => A (u q))).mapM (fun q => T (u q)) = ((L.map u).filter A).mapM T
+  | [] => rfl
+  | q :: L => by
+    rw [List.map_cons, List.filter_cons, List.filter_cons]
+    by_cases h : A (u q) = true
+    · rw [if_pos h, if_pos h, List.mapM_cons, List.mapM_cons, mapM_filter_map A T u L]
+    · rw [if_neg h, if_neg h, mapM_filter_map A T u L]
+
+/-- Only the block, the need and the noun of a request at a soft label count. -/
+theorem pend_of_labsU {s : GenSf TM} {rq' rq : List Req} (h : labsU s rq' = labsU s rq) (o : Nat) :
+    pend s rq' o = pend s rq o := by
+  have key : ∀ L : List Req, pend s L o =
+      (((labs s L).map unform).filter (fun x : Nat × Sure LS × Noun =>
+        match HoonMap.get s.sofp x.1 with
+        | some p => p.o == o
+        | Option.none => false)).mapM (fun x : Nat × Sure LS × Noun =>
+          (HoonMap.get s.sofp x.1).bind fun p =>
+            if noLax x.2.1.ned then some (⟨x.2.2, x.2.1.ned, HoonSet.toList x.2.1.lok, p.node, p.pre⟩ : Taken)
+            else Option.none) := by
+    intro L
+    rw [pend_labs, ← mapM_filter_map]
+    rfl
+  rw [key, key]
+  show ((labsU s rq').filter _).mapM _ = ((labsU s rq).filter _).mapM _
+  rw [h]
+
+/-- **The hooks of a later state are the hooks of the state** at a block of the state, when the soft calls and
+the proxies of the state stay and the requests at the labels of each call are the same. -/
+theorem HSame.of_old {s' s : GenSf TM} {rq' rq : List Req} (hok : StOK s) {o : Nat}
+    (hso : HoonMap.get s'.soft o = HoonMap.get s.soft o)
+    (hc : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hp : ∀ e, HoonMap.get s.soft o = some e → pend s' rq' o = pend s rq o) : HSame s' s rq' rq o := by
+  refine ⟨hso, fun e he => ⟨fun x hx => ?_, hp e he⟩⟩
+  unfold unproxy
+  rw [hc x.1 (hok.soft.req o e he x hx).1]
+
+/-- The hooks of a state with the soft calls, soft labels and proxies of another, under requests that are the
+same at the soft labels. -/
+theorem HSame.of_labs {s' s : GenSf TM} {rq' rq : List Req} (h1 : s'.soft = s.soft) (h2 : s'.sofp = s.sofp)
+    (h3 : s'.g.cond = s.g.cond) (hl : labs s rq' = labs s rq) (o : Nat) : HSame s' s rq' rq o :=
+  ⟨by rw [h1], fun _ _ => ⟨fun _ _ => by rw [h3], by rw [pend_sofp h2, pend_of_labs hl]⟩⟩
+
+theorem HSame.of_labsU {s' s : GenSf TM} {rq' rq : List Req} (h1 : s'.soft = s.soft) (h2 : s'.sofp = s.sofp)
+    (h3 : s'.g.cond = s.g.cond) (hl : labsU s rq' = labsU s rq) (o : Nat) : HSame s' s rq' rq o :=
+  ⟨by rw [h1], fun _ _ => ⟨fun _ _ => by rw [h3], by rw [pend_sofp h2, pend_of_labsU hl]⟩⟩
+
+/-- A noun that is taken apart for a request at a soft label has the need of that request. -/
+theorem pend_regs {s : GenSf TM} {rq : List Req} {o : Nat} {ts : List Taken} (h : pend s rq o = some ts) :
+    ∀ t ∈ ts, ∃ q ∈ labs s rq, t.ned = q.sur.ned := by
+  intro t ht
+  unfold pend at h
+  obtain ⟨q, hq, hf⟩ := mapM_mem h t ht
+  obtain ⟨hq1, hq2⟩ := List.mem_filter.1 hq
+  unfold takePend at hf
+  cases hp : HoonMap.get s.sofp q.o with
+  | none => rw [hp] at hf; cases hf
+  | some p =>
+    rw [hp] at hf
+    simp only [Option.bind_some] at hf
+    split at hf
+    · simp only [Option.some.injEq] at hf
+      subst hf
+      exact ⟨q, List.mem_filter.2 ⟨hq1, by rw [hp]; rfl⟩, rfl⟩
+    · cases hf
+
+/-- The hooks of a state read its soft calls, its soft labels and its proxies only. -/
+theorem softX_congr (O : Oracle σ) (scry : Noun) {s' s : GenSf TM} (h1 : s'.soft = s.soft) (h2 : s'.sofp = s.sofp)
+    (h3 : s'.g.cond = s.g.cond) (rq : List Req) : softX O scry s' rq = softX O scry s rq := by
+  have h1' : atBond s' = atBond s := by funext o q; simp only [atBond, h2]
+  have h2' : takePend s' = takePend s := by funext q; simp only [takePend, h2]
+  simp only [softX, softFill, softJump, takenAt, h1, h3, h1', h2']
+
+theorem RunS_eq (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) :
+    RunS w s t rq = (runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st
+      w.store w.trace t).map (·.1) := rfl
+
+/-- **The law of an emitted hop block.**  The run from the new block is the requests at it, honoured on the
+store, then the run of the old state from the target of the hop. -/
+theorem RunS_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (ht : t.there < s.g.bo)
+    (w : World σ) (rq : List Req) :
+    RunS w (emitS s ⟨[], [], Termin.hop t⟩) (jmp0 s.g.bo) rq =
+      match ((rq ++ w.frames).filter (·.o == s.g.bo)).foldlM fillReq w.store with
+      | Option.none => some (Tone.two w.trace)
+      | some regs2 => RunS { w with store := regs2 } s (renJmp (unproxy s.g.cond) t) rq := by
+  have hXe : softX w.O (A 0) (emitS s ⟨[], [], Termin.hop t⟩) (rq ++ w.frames) = softX w.O (A 0) s (rq ++ w.frames) :=
+    softX_congr _ _ rfl rfl rfl _
+  rw [RunS_eq, hXe, runSoft_eq]
+  have hget : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop t⟩).g) (jmp0 s.g.bo).there =
+      some ⟨[], [], Termin.hop (renJmp (unproxy s.g.cond) t)⟩ := by
+    rw [get_unpM_emitS]; simp [jmp0, renBlob, renFin]
+  rw [hget]
+  simp only [Option.bind_some]
+  rw [stepX_inert (softX_inert (hok.soft_none (Nat.le_refl _)))]
+  have hstep : blockStep w.O (A 0) ⟨[], [], Termin.hop (renJmp (unproxy s.g.cond) t)⟩
+      ((rq ++ w.frames).filter (·.o == (jmp0 s.g.bo).there)) w.st w.store w.trace (jmp0 s.g.bo) =
+      match ((rq ++ w.frames).filter (·.o == s.g.bo)).foldlM fillReq w.store with
+      | Option.none => some (.inl (Tone.two w.trace, w.st))
+      | some regs2 => some (.inr (w.st, regs2, w.trace, renJmp (unproxy s.g.cond) t)) := by
+    simp only [blockStep, jmp0, evalPass, evalPassLoop, List.all_nil, if_true, Option.bind_some]
+    cases List.foldlM fillReq w.store ((rq ++ w.frames).filter (·.o == s.g.bo)) with
+    | none => rfl
+    | some regs2 => rfl
+  rw [hstep]
+  cases hf : List.foldlM fillReq w.store ((rq ++ w.frames).filter (·.o == s.g.bo)) with
+  | none => rfl
+  | some regs2 =>
+    simp only [Option.bind_some, runCont]
+    rw [RunS_eq]
+    congr 1
+    exact runSoft_frame (fun o => o < s.g.bo)
+      (fun o ho => by rw [get_unpM_emitS]; simp [Nat.ne_of_lt ho])
+      (fun _ _ _ => rfl)
+      (fun o _ => Hook.Same.refl _ o)
+      (fun o b ho hb => unpM_closed hok o b ho hb)
+      (softX_closed hok _ _ _)
+      w.st regs2 w.trace _ ht
+
+end Formalization.SkaModel.RunSpec

@@ -1,0 +1,1085 @@
+import lemmas.RunS.RunSim
+import lemmas.RunS.RunLaw
+import lemmas.RunS.RunLook
+
+/-! # Ops put in front of blocks against requests (track RN1, 2026-12-10)
+
+An arm that meets a need by code (`+mede`, `+kern`, `+copy`) puts ops in front of the lazy blocks of the need
+(`+add-ops`).  The law of such an arm is one equation: the new code does without the requests of the need what
+the old code does with them.  This file has the part that the arms share.
+
+* `OpsSem N K L`: the ops `K` do to a store what the requests `L` do, on stores that agree below `N` (a request
+  that cannot be honoured is a crash of `K`).  `OpsSem.append`: two lists of ops for two lists of requests apart
+  in their registers.  `entryRel_of_sem`: the entry of a block, with other requests `M` on both sides.
+* `runFrom_prep`: **the run of a code with the ops `K o` in front of each block `o` of a closed set**, against the
+  run of the code without them, when the entries are related at every block of the set.
+* `Prep K g g'`: the state `g'` is `g` with the ops `K o` in front of block `o`, and more registers.
+  `Prep.refl`, `Prep.trans`, `prep_addOps` (`+add-ops`), `unpM_prep` (the open code of such a state).
+* `RegsBelow`, `unpM_regs`: the blocks of the open code of a state with `StOK` name registers below `re-gen`.
+-/
+
+set_option maxRecDepth 8000
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+variable {σ : Type}
+
+/-! ## 1. Registers and jumps of a renamed block -/
+
+theorem poleRegs_renPole (u : Nat → Nat) (p : Pole) : Opt.poleRegs (renPole u p) = (Opt.poleRegs p).map u := by
+  cases p <;> simp [renPole, Opt.poleRegs]
+
+theorem jmpRegs_renJmp (u : Nat → Nat) (j : Jmp) : Opt.jmpRegs (renJmp u j) = (Opt.jmpRegs j).map u := by
+  simp only [Opt.jmpRegs, renJmp]
+  induction j.args with
+  | nil => rfl
+  | cons a t ih => cases a <;> simp [List.filterMap_cons, ih]
+
+theorem finRegs_renFin (u : Nat → Nat) (f : Termin) : Opt.finRegs (renFin u f) = (Opt.finRegs f).map u := by
+  cases f <;> simp [renFin, Opt.finRegs, jmpRegs_renJmp]
+
+theorem finTargets_getJmps (f : Termin) : finTargets f = (Opt.getJmps f).map (·.there) := by
+  cases f <;> rfl
+
+theorem jmpRegs_finRegs {f : Termin} {j : Jmp} (hj : j ∈ Opt.getJmps f) : ∀ r ∈ Opt.jmpRegs j, r ∈ Opt.finRegs f := by
+  intro r hr
+  cases f <;> simp only [Opt.getJmps, List.mem_cons, List.not_mem_nil, or_false] at hj <;>
+    first
+    | (rcases hj with rfl | rfl <;> simp [Opt.finRegs, hr])
+    | (subst hj; simpa [Opt.finRegs] using hr)
+    | exact hj.elim
+
+theorem map_fix {u : Nat → Nat} : ∀ {v : List Nat}, (∀ x ∈ v, u x = x) → v.map u = v
+  | [], _ => rfl
+  | a :: t, h => by
+    rw [List.map_cons, h a (by simp), map_fix (fun x hx => h x (by simp [hx]))]
+
+theorem renPole_id (u : Nat → Nat) (p : Pole) (h : ∀ x ∈ Opt.poleRegs p, u x = x) : renPole u p = p := by
+  cases p <;> simp only [renPole] <;>
+    repeat (first
+      | rfl
+      | rw [h _ (by simp [Opt.poleRegs])]
+      | rw [map_fix (fun x hx => h x (by simp [Opt.poleRegs, hx]))])
+
+theorem renPole_congr (u u' : Nat → Nat) (p : Pole) (h : ∀ x ∈ Opt.poleRegs p, u x = u' x) :
+    renPole u p = renPole u' p := by
+  cases p <;> simp only [renPole] <;>
+    repeat (first
+      | rfl
+      | rw [h _ (by simp [Opt.poleRegs])]
+      | rw [List.map_congr_left (fun x hx => h x (by simp [Opt.poleRegs, hx]))])
+
+theorem renJmp_congr (u u' : Nat → Nat) (j : Jmp) (h : ∀ x ∈ Opt.jmpRegs j, u x = u' x) :
+    renJmp u j = renJmp u' j := by
+  simp only [renJmp, Jmp.mk.injEq, and_true]
+  refine List.map_congr_left fun a ha => ?_
+  cases a with
+  | none => rfl
+  | some x => simp only [Option.map_some]; rw [h x (by simp only [Opt.jmpRegs, List.mem_filterMap]; exact ⟨_, ha, rfl⟩)]
+
+theorem renFin_congr (u u' : Nat → Nat) (f : Termin) (h : ∀ x ∈ Opt.finRegs f, u x = u' x) :
+    renFin u f = renFin u' f := by
+  cases f <;> simp only [renFin] <;>
+    repeat (first
+      | rfl
+      | rw [h _ (by simp [Opt.finRegs])]
+      | rw [renJmp_congr u u' _ (fun x hx => h x (by simp [Opt.finRegs, hx]))]
+      | rw [List.map_congr_left (fun x hx => h x (by simp [Opt.finRegs, hx]))])
+
+/-- Two renamings that agree on the registers of a block rename it alike. -/
+theorem renBlob_congr (u u' : Nat → Nat) (b : Blob) (hp : ∀ x ∈ b.par, u x = u' x)
+    (hb : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, u x = u' x) (hf : ∀ x ∈ Opt.finRegs b.fin, u x = u' x) :
+    renBlob u b = renBlob u' b := by
+  simp only [renBlob]
+  rw [List.map_congr_left hp, List.map_congr_left (fun p hp' => renPole_congr u u' p (hb p hp')),
+    renFin_congr u u' b.fin hf]
+
+theorem unproxy_congr {c c' : TM (Nat × List Nat)} {x : Nat} (h : HoonMap.get c' x = HoonMap.get c x) :
+    unproxy c' x = unproxy c x := by
+  unfold unproxy; rw [h]
+
+/-- A block names registers below `N` only. -/
+structure RegsBelow (N : Nat) (b : Blob) : Prop where
+  par : ∀ p ∈ b.par, p < N
+  body : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N
+  fin : ∀ x ∈ Opt.finRegs b.fin, x < N
+
+theorem unproxy_lt {s : GenSf TM} (h : StOK s) {x : Nat} (hx : x < s.g.re) : unproxy s.g.cond x < s.g.re := by
+  unfold unproxy
+  cases e : HoonMap.get s.g.cond x with
+  | none => exact hx
+  | some v => exact (h.cond x v e).2
+
+/-- **The blocks of the open code of a state name registers below `re-gen`.** -/
+theorem unpM_regs {s : GenSf TM} (h : StOK s) {o : Nat} {b : Blob} (hb : HoonMap.get (unpM s.g) o = some b) :
+    RegsBelow s.g.re b := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    subst hb
+    refine ⟨?_, ?_, ?_⟩
+    · intro p hp
+      simp only [renBlob, List.mem_map] at hp
+      obtain ⟨x, hx, rfl⟩ := hp
+      exact unproxy_lt h (h.defs o b0 hg x (by simp [hx]))
+    · intro p hp x hx
+      simp only [renBlob, List.mem_map] at hp
+      obtain ⟨p0, hp0, rfl⟩ := hp
+      rw [poleRegs_renPole] at hx
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+      exact unproxy_lt h (h.uses o b0 hg y (by
+        simp only [List.mem_append, List.mem_flatMap]; exact Or.inl ⟨p0, hp0, hy⟩))
+    · intro x hx
+      simp only [renBlob] at hx
+      rw [finRegs_renFin] at hx
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.1 hx
+      exact unproxy_lt h (h.uses o b0 hg y (by simp [hy]))
+
+/-! ## 2. Ops that do what requests do -/
+
+/-- The ops `K` do to a store what the requests `L` do: where `L` cannot be honoured `K` crashes with the trace,
+and where `L` gives a store `K` gives one that agrees with it below `N`.  The two start from stores that agree
+below `N`; the store of `K` meets `P`, before and after. -/
+def OpsSem (N : Nat) (P : Regs → Prop) (K : List Pole) (L : List Req) : Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (m m' : Regs), Agree N m m' → P m' →
+    match fills m L with
+    | none => ∃ m3', runOps O scry st m' tr K = some (Tone.two tr, m3', tr, st)
+    | some m2 => ∃ m3', runOps O scry st m' tr K = some (Tone.zero (A 0), m3', tr, st) ∧ Agree N m2 m3' ∧ P m3'
+
+theorem OpsSem.nil (N : Nat) (P : Regs → Prop) : OpsSem N P [] [] := fun _ _ _ _ _ _ h hp => ⟨_, rfl, h, hp⟩
+
+/-- **Two lists of ops for two lists of requests apart in their registers**: the ops put later run first. -/
+theorem OpsSem.append {N : Nat} {P : Regs → Prop} {K1 K2 : List Pole} {L1 L2 : List Req} (h1 : OpsSem N P K1 L1)
+    (h2 : OpsSem N P K2 L2)
+    (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
+    OpsSem N P (K2 ++ K1) (L1 ++ L2) := by
+  intro σ O scry st tr m m' hA hp
+  rw [fills_swap L1 L2 m hap, fills_append, runOps_append]
+  have a := h2 O scry st tr m m' hA hp
+  cases e2 : fills m L2 with
+  | none =>
+    rw [e2] at a
+    obtain ⟨m3', hk⟩ := a
+    exact ⟨m3', by rw [hk]; rfl⟩
+  | some m2 =>
+    rw [e2] at a
+    obtain ⟨m3', hk, hA2, hp2⟩ := a
+    rw [hk]
+    simp only [Option.bind_some]
+    exact h1 O scry st tr m2 m3' hA2 hp2
+
+/-- The entry of a block from `OpsSem`: the reference side honours `M` then `L`, the code side honours `M'` (which
+does what `M` does, and gives a store that meets `P`) and runs `K`. -/
+theorem entryRel_of_sem {N : Nat} {P : Regs → Prop} {K : List Pole} {L : List Req} (h : OpsSem N P K L)
+    (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (rqs M M' : List Req) (a a' : Regs)
+    (hM : FRel N (fills a M) (fills a' M')) (hPM : ∀ y, fills a' M' = some y → P y)
+    (hrq : fills a rqs = fills a (M ++ L)) :
+    EntryRel O scry N P K st tr (fills a rqs) a' M' := by
+  unfold EntryRel
+  rw [hrq, fills_append]
+  cases e1 : fills a M with
+  | none =>
+    rw [e1] at hM
+    exact Or.inl (FRel.none_left hM)
+  | some x =>
+    cases e2 : fills a' M' with
+    | none => rw [e1, e2] at hM; exact hM.elim
+    | some y =>
+      rw [e1, e2] at hM
+      have hk := h O scry st tr x y hM (hPM y e2)
+      simp only [Option.bind_some]
+      cases e3 : fills x L with
+      | none =>
+        rw [e3] at hk
+        obtain ⟨m3', hk⟩ := hk
+        exact Or.inr ⟨y, m3', rfl, hk⟩
+      | some m2 =>
+        rw [e3] at hk
+        obtain ⟨m3', hk, hA3, hp3⟩ := hk
+        exact ⟨y, m3', rfl, hk, hA3, hp3⟩
+
+/-- Requests honoured on two stores that agree below `N`: both fail, or both give stores that agree below `N`. -/
+theorem FRel.fills {N : Nat} (l : List Req) {m m' : Regs} (h : Agree N m m') :
+    FRel N (RunSpec.fills m l) (RunSpec.fills m' l) := by
+  have := fills_agree l m m' h
+  cases e1 : RunSpec.fills m l <;> cases e2 : RunSpec.fills m' l <;> rw [e1, e2] at this <;> exact this
+
+/-! ## 3. The run of a code with ops in front of its blocks -/
+
+/-- **The run of a code with the ops `K o` in front of each block `o` of a closed set `C`**, on a store that
+agrees below `N` with the store of the run of the code without them: the same run, when the blocks of `C` name
+registers below `N` and at each of them the entry of the one side is the entry of the other (`EntryRel`). -/
+theorem runFrom_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
+    {bl bl' : TM Blob} (K : Nat → List Pole) {rq rq' : List Req}
+    (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ o, C o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
+      EntryRel O scry N P (K o) st tr (fills a (rq.filter (·.o == o))) a' (rq'.filter (·.o == o)))
+    (st : σ) (m m' : Regs) (tr : Trace) (j : Jmp) (hj : C j.there) (hja : ∀ r ∈ j.args.filterMap id, r < N)
+    (hA : Agree N m m') (hPm : P m') :
+    runFrom O bl rq scry st m tr j = runFrom O bl' rq' scry st m' tr j := by
+  refine runFrom_sim (fun j => C j.there ∧ ∀ r ∈ j.args.filterMap id, r < N) (fun a a' => Agree N a a' ∧ P a')
+    ?_ st m m' tr j ⟨hj, hja⟩ ⟨hA, hPm⟩
+  intro j hC st m m' tr hR
+  rw [hbl _ hC.1]
+  cases hb : HoonMap.get bl j.there with
+  | none => trivial
+  | some b =>
+    obtain ⟨hrb, hcl⟩ := hreg _ b hC.1 hb
+    simp only [Option.map_some, Option.bind_some]
+    refine ORel.mono (fun _ _ h => h) (fun j' hj' => ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩)
+      (blockStep_pre hP O scry b (K j.there) hrb.par hrb.body hrb.fin _ _ st tr m m' j hC.2 hR.1 hR.2
+        (fun a a' hA' hP' => hE _ hC.1 st tr a a' hA' hP'))
+
+/-! ## 4. States with ops in front of blocks -/
+
+/-- The state `g'` is `g` with the ops `K o` in front of the body of each block `o`, and a counter of registers
+that may have grown. -/
+structure Prep (K : Nat → List Pole) (g g' : Gen TM) : Prop where
+  blocks : ∀ o, HoonMap.get g'.blocks o = (HoonMap.get g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩
+  rest : g' = { g with blocks := g'.blocks, re := g'.re }
+  re_le : g.re ≤ g'.re
+
+theorem Prep.refl (g : Gen TM) : Prep (fun _ => []) g g :=
+  ⟨fun o => by cases HoonMap.get g.blocks o <;> rfl, rfl, Nat.le_refl _⟩
+
+theorem Prep.trans {K1 K2 : Nat → List Pole} {g g' g'' : Gen TM} (h1 : Prep K1 g g') (h2 : Prep K2 g' g'') :
+    Prep (fun o => K2 o ++ K1 o) g g'' := by
+  refine ⟨fun o => ?_, ?_, Nat.le_trans h1.re_le h2.re_le⟩
+  · rw [h2.blocks, h1.blocks]
+    cases HoonMap.get g.blocks o with
+    | none => rfl
+    | some b => simp [List.append_assoc]
+  · rw [h2.rest, h1.rest]
+
+/-- The same ops in front of the same blocks, whatever the proxies. -/
+theorem Prep.recond {K : Nat → List Pole} {g g' : Gen TM} (h : Prep K g g') (c : TM (Nat × List Nat)) :
+    Prep K { g with cond := c } { g' with cond := c } :=
+  ⟨h.blocks, congrArg (fun x : Gen TM => { x with cond := c }) h.rest, h.re_le⟩
+
+/-- A state with a greater counter of registers. -/
+theorem Prep.re (g : Gen TM) (n : Nat) (h : g.re ≤ n) : Prep (fun _ => []) g { g with re := n } :=
+  ⟨fun o => by show HoonMap.get g.blocks o = _; cases HoonMap.get g.blocks o <;> rfl, rfl, h⟩
+
+/-- `+add-ops` in a state that emits code, at a block that is there. -/
+theorem prep_addOps (g g' : Gen TM) (o : Nat) (ops : List Pole) (hd : g.drop = false)
+    (h : addOps o ops g = some ((), g')) : Prep (fun x => if x = o then ops else []) g g' := by
+  simp only [addOps, hd] at h
+  cases hb : HoonMap.get g.blocks o with
+  | none => rw [hb] at h; simp at h
+  | some b =>
+    rw [hb] at h
+    simp only [Bool.false_eq_true, if_false, Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at h
+    subst h
+    refine ⟨fun x => ?_, by cases g; simp only at hd; subst hd; rfl, Nat.le_refl _⟩
+    simp only [HoonMap.get_put]
+    by_cases hx : x = o
+    · subst hx; simp [hb]
+    · simp only [hx, if_false]
+      cases HoonMap.get g.blocks x <;> rfl
+
+/-- **The open code of a state with ops in front of its blocks**, when no register of the ops is a proxy. -/
+theorem unpM_prep {K : Nat → List Pole} {g g' : Gen TM} (h : Prep K g g')
+    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, HoonMap.get g.cond x = none) (o : Nat) :
+    HoonMap.get (unpM g') o = (HoonMap.get (unpM g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩ := by
+  have hc : g'.cond = g.cond := by rw [h.rest]
+  rw [get_unpM, get_unpM, h.blocks, hc]
+  cases HoonMap.get g.blocks o with
+  | none => rfl
+  | some b =>
+    simp only [Option.map_some, renBlob, List.map_append, Option.some.injEq, Blob.mk.injEq, true_and, and_true]
+    congr 1
+    refine (List.map_congr_left (g := id) fun p hp => ?_).trans (List.map_id _)
+    exact renPole_id _ p fun x hx => by simp [unproxy, hK o p hp x hx]
+
+/-! ## 5. The first block -/
+
+/-- **From a block `t` on, a code with ops in front of its blocks against the code without them**, when the entry
+of `t` on the one side is its entry on the other from a store `a1'` (`EntryRel`), and so at every block of a
+closed set that holds what `t` jumps to.  The store `a1'` need not meet `P`: the entry of `t` gives it. -/
+theorem runFrom_tail_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ}
+    {scry : Noun} {bl bl' : TM Blob}
+    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
+    (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
+    (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
+    (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
+    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
+    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ x, C x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
+      EntryRel O scry N P (K x) st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
+    (st : σ) (m a1' : Regs) (tr : Trace)
+    (hE2 : EntryRel O scry N P (K t) st tr (fills m (rq.filter (·.o == t))) a1' (rq'.filter (·.o == t))) :
+    runFrom O bl rq scry st m tr ⟨[], t⟩ = runFrom O bl' rq' scry st a1' tr ⟨[], t⟩ := by
+  refine runFrom_step_rel (R := fun a a' => Agree N a a' ∧ P a') (J := fun j => j ∈ Opt.getJmps bt.fin)
+    (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
+  · rw [blockStep_nopar O scry _ hpar, blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
+    exact blockRest_pre hP O scry bt (K t) hrt.body hrt.fin _ _ st tr m a1' hE2
+  · intro st1 a a' tr1 j1 hR hJ
+    exact runFrom_prep hP C K hbl hreg hE st1 a a' tr1 j1 (hsucc j1 hJ)
+      (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 hR.2
+
+/-- **A new block with ops in front of a code with ops in front of its blocks.**  The code side `bl'` enters at
+the new block `o`, which is `[~ K_o %hop t]`; the reference side `bl` enters at `t`.  `X` is what a first part of
+the requests of the reference side at `t` gives: the block `o` does it (`hT1`).  The block `t` of the code side
+does the rest (`hT2`).  From there on the two codes are as in `runFrom_prep`, on a set `C` closed under the jumps
+that holds what `t` jumps to. -/
+theorem runFrom_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
+    (K : Nat → List Pole) {rq rq' : List Req} (o t : Nat) (Ko : List Pole) (bt : Blob)
+    (ho : HoonMap.get bl' o = some ⟨[], Ko, Termin.hop ⟨[], t⟩⟩)
+    (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
+    (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
+    (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
+    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
+    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ x, C x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' →
+      EntryRel O scry N (fun _ => True) (K x) st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
+    (st : σ) (m : Regs) (tr : Trace) (X : Option Regs)
+    (hT1 : EntryRel O scry N (fun _ => True) Ko st tr X m (rq'.filter (·.o == o)))
+    (hT2 : match X with
+      | none => fills m (rq.filter (·.o == t)) = none
+      | some a1 => ∀ a1', Agree N a1 a1' →
+          EntryRel O scry N (fun _ => True) (K t) st tr (fills m (rq.filter (·.o == t))) a1' (rq'.filter (·.o == t))) :
+    runFrom O bl' rq' scry st m tr ⟨[], o⟩ = runFrom O bl rq scry st m tr ⟨[], t⟩ := by
+  have hL : runFrom O bl' rq' scry st m tr ⟨[], o⟩ =
+      match fills m (rq'.filter (·.o == o)) with
+      | none => some (Tone.two tr, st)
+      | some m0 => (runOps O scry st m0 tr Ko).bind fun x =>
+          match x.1 with
+          | Tone.zero _ => runFrom O bl' rq' scry x.2.2.2 x.2.1 x.2.2.1 ⟨[], t⟩
+          | _ => some (x.1, x.2.2.2) := by
+    rw [runFrom_eq]
+    show (HoonMap.get bl' o).bind _ = _
+    rw [ho]
+    simp only [Option.bind_some]
+    rw [blockStep_nopar O scry _ rfl]
+    unfold blockRest fills
+    cases List.foldlM fillReq m (rq'.filter (·.o == o)) with
+    | none => rfl
+    | some m0 =>
+      simp only
+      cases runOps O scry st m0 tr Ko with
+      | none => rfl
+      | some x =>
+        obtain ⟨ton, a, tr1, st1⟩ := x
+        cases ton <;> rfl
+  have hRcrash : fills m (rq.filter (·.o == t)) = none → runFrom O bl rq scry st m tr ⟨[], t⟩ = some (Tone.two tr, st) := by
+    intro hf
+    rw [runFrom_eq]
+    show (HoonMap.get bl t).bind _ = _
+    rw [hbt]
+    simp only [Option.bind_some]
+    rw [blockStep_nopar O scry _ hpar]
+    unfold blockRest
+    unfold fills at hf
+    rw [hf]; rfl
+  rw [hL]
+  unfold EntryRel at hT1
+  revert hT1 hT2
+  cases X with
+  | none =>
+    intro hT1 hT2
+    have hT2' : fills m (rq.filter (·.o == t)) = none := hT2
+    rw [hRcrash hT2']
+    rcases hT1 with h1 | ⟨m0, m1, h1, h2⟩
+    · rw [h1]
+    · rw [h1]; simp only [h2, Option.bind_some]
+  | some a1 =>
+    intro hT1 hT2
+    obtain ⟨m0, m1, h1, h2, hA, _⟩ := hT1
+    rw [h1]
+    simp only [h2, Option.bind_some]
+    exact (runFrom_tail_prep (Stable.true N) C K t bt hbt hpar hbt' hrt hsucc hbl hreg
+      (fun x hx st tr a a' hA' _ => hE x hx st tr a a' hA') st m m1 tr (hT2 m1 hA)).symm
+
+/-! ## 6. `StOK` of a state with ops in front of blocks -/
+
+theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ Opt.poleRegs p := by
+  cases p <;> simp [Opt.aliasDst] at h <;> subst h <;> simp [Opt.poleRegs]
+
+/-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
+theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')
+    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) : StOK ⟨g', s.soft, s.sofp⟩ := by
+  have hrest := hp.rest
+  have hbo : g'.bo = s.g.bo := by rw [hrest]
+  have hdrop : g'.drop = s.g.drop := by rw [hrest]
+  have hcond : g'.cond = s.g.cond := by rw [hrest]
+  have hblk : ∀ o b', HoonMap.get g'.blocks o = some b' →
+      ∃ b, HoonMap.get s.g.blocks o = some b ∧ b' = ⟨b.par, K o ++ b.body, b.fin⟩ := by
+    intro o b' hb'
+    rw [hp.blocks] at hb'
+    cases hb : HoonMap.get s.g.blocks o with
+    | none => rw [hb] at hb'; cases hb'
+    | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
+  obtain ⟨rank, hrank, hrankS⟩ := h.acyc
+  refine ⟨by show g'.drop = false; rw [hdrop]; exact h.nodrop, ?_, ⟨rank, ?_, hrankS⟩, ?_, ?_, ?_, h.sofp, ?_⟩
+  rotate_right
+  · refine h.soft.mono rfl rfl (Nat.le_of_eq hbo.symm) hp.re_le (fun o ho => ?_) (fun l _ hn => ?_)
+    · show (HoonMap.get g'.blocks o).isSome = true
+      rw [hp.blocks]
+      cases hb : HoonMap.get s.g.blocks o with
+      | none => rw [hb] at ho; cases ho
+      | some b => rfl
+    · show HoonMap.get g'.blocks l = none
+      rw [hp.blocks, hn]; rfl
+  · intro o b' hb'
+    obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
+    show o < g'.bo ∧ _
+    rw [hbo]; exact h.lab o b hb
+  · intro o b' hb'
+    obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
+    exact hrank o b hb
+  · intro o b' hb' x hx
+    obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
+    show x < g'.re
+    simp only [Opt.blockDefs, List.filterMap_append, List.mem_append, List.mem_filterMap] at hx
+    rcases hx with hx | hx | ⟨p, hpK, hd⟩ | ⟨p, hpb, hd⟩
+    · exact Nat.lt_of_lt_of_le (h.defs o b hb x (by simp [hx])) hp.re_le
+    · exact Nat.lt_of_lt_of_le (h.defs o b hb x (by simp [hx])) hp.re_le
+    · exact hK o p hpK x (aliasDst_mem hd)
+    · exact Nat.lt_of_lt_of_le (h.defs o b hb x (by
+        simp only [Opt.blockDefs, List.mem_append, List.mem_filterMap]; exact Or.inr (Or.inr ⟨p, hpb, hd⟩))) hp.re_le
+  · intro k e hk
+    show k < g'.re ∧ e.1 < g'.re
+    rw [show g'.cond = s.g.cond from hcond] at hk
+    exact ⟨Nat.lt_of_lt_of_le (h.cond k e hk).1 hp.re_le, Nat.lt_of_lt_of_le (h.cond k e hk).2 hp.re_le⟩
+  · intro o b' hb' x hx
+    obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
+    show x < g'.re
+    simp only [List.flatMap_append, List.mem_append, List.mem_flatMap] at hx
+    rcases hx with (⟨p, hpK, hx⟩ | ⟨p, hpb, hx⟩) | hx
+    · exact hK o p hpK x hx
+    · exact Nat.lt_of_lt_of_le (h.uses o b hb x (by
+        simp only [List.mem_append, List.mem_flatMap]; exact Or.inl ⟨p, hpb, hx⟩)) hp.re_le
+    · exact Nat.lt_of_lt_of_le (h.uses o b hb x (by simp [hx])) hp.re_le
+
+/-! ## 7. `runSoft` on a code with ops in front of its blocks (Phase E)
+
+The principles of sections 3 and 5 for `runSoft`, with a hook on each side.  At a block the two hooks do nothing
+(then the block is as in `blockStep_pre`), or no op is put in front of the block and the two hooks respect stores
+that agree below `N` (`Hook.Resp`). -/
+
+/-- A block of `runSoft` after its parameters: the requests, then the hook, the body, and the hook or the
+terminator. -/
+def blockRestX (O : Oracle σ) (scry : Noun) (X : Hook σ) (o : Nat) (b : Blob) (rqs : List Req) (st : σ)
+    (tr : Trace) (a : Regs) : Option (BOut σ) :=
+  match rqs.foldlM fillReq a with
+  | Option.none => some (.inl (Tone.two tr, st))
+  | some regs2 => restX O scry X o b st regs2 tr
+
+theorem stepX_rest (O : Oracle σ) (scry : Noun) (X : Hook σ) (b : Blob) (rqs : List Req) (st : σ) (m : Regs)
+    (tr : Trace) (j : Jmp) :
+    stepX O scry X b rqs st m tr j = (evalPass j.args b.par m).bind (blockRestX O scry X j.there b rqs st tr) :=
+  rfl
+
+theorem blockRestX_inert {X : Hook σ} {o : Nat} (h : X.Inert o) (O : Oracle σ) (scry : Noun) (b : Blob)
+    (rqs : List Req) (st : σ) (tr : Trace) (a : Regs) :
+    blockRestX O scry X o b rqs st tr a = blockRest O scry b rqs st tr a := by
+  unfold blockRestX blockRest restX
+  cases List.foldlM fillReq a rqs with
+  | none => rfl
+  | some regs2 =>
+    simp only [h.1, Option.bind_some]
+    cases runOps O scry st regs2 tr b.body with
+    | none => rfl
+    | some x =>
+      simp only [Option.bind_some]
+      cases x.1 with
+      | zero p => simp only [h.2, Option.bind_some]
+      | _ => rfl
+
+/-- What the hooks of the two sides give on entry: both stuck, both a crash, or stores that agree below `N`, the
+code side's meeting `P`. -/
+def FillRel (N : Nat) (P : Regs → Prop) : Option (Option Regs) → Option (Option Regs) → Prop
+  | none, none => True
+  | some none, some none => True
+  | some (some b), some (some b') => Agree N b b' ∧ P b'
+  | _, _ => False
+
+/-- What the hooks of the two sides give after the body. -/
+def JumpRel (N : Nat) (P : Regs → Prop) (J : Jmp → Prop) :
+    Option (Option (BOut σ)) → Option (Option (BOut σ)) → Prop
+  | none, none => True
+  | some none, some none => True
+  | some (some x), some (some x') => BRel (fun b b' => Agree N b b' ∧ P b') J x x'
+  | _, _ => False
+
+/-- **The hooks of the two sides respect stores that agree below `N`** at the block `o`: on such stores, the
+code side's meeting `P`, they give the same on entry and after the body, up to stores that agree below `N`. -/
+structure Hook.Resp (N : Nat) (P : Regs → Prop) (J : Jmp → Prop) (X X' : Hook σ) (o : Nat) : Prop where
+  fill : ∀ a a', Agree N a a' → P a' → FillRel N P (X.fill o a) (X'.fill o a')
+  jump : ∀ (st : σ) (tr : Trace) a a', Agree N a a' → P a' → JumpRel N P J (X.jump o st a tr) (X'.jump o st a' tr)
+
+/-- **A block with no op in front, with hooks that respect the stores.**  The block names registers below `N`
+only. -/
+theorem blockRestX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) {J : Jmp → Prop} (O : Oracle σ)
+    (scry : Noun) {X X' : Hook σ} {o : Nat} (hX : Hook.Resp N P J X X' o) (b : Blob)
+    (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
+    (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
+    (hE : EntryRel O scry N P [] st tr (fills a rqs) a' rqs') :
+    ORel (fun x x' => Agree N x x' ∧ P x') (fun j => j ∈ Opt.getJmps b.fin ∨ J j)
+      (blockRestX O scry X o b rqs st tr a) (blockRestX O scry X' o b rqs' st tr a') := by
+  unfold blockRestX
+  unfold EntryRel at hE
+  unfold fills at hE
+  cases e : List.foldlM fillReq a rqs with
+  | none =>
+    rw [e] at hE
+    rcases hE with h1 | ⟨m2', m3', h1, h2⟩
+    · rw [h1]; exact rfl
+    · simp [runOps] at h2
+  | some m2 =>
+    rw [e] at hE
+    obtain ⟨m2', m3', h1, h2, hA, hPm⟩ := hE
+    have e3 : m3' = m2' := by
+      simp only [runOps, Option.some.injEq, Prod.mk.injEq] at h2
+      exact h2.2.1.symm
+    subst e3
+    rw [h1]
+    simp only
+    unfold restX
+    have hf := hX.fill m2 m3' hA hPm
+    cases f1 : X.fill o m2 with
+    | none =>
+      cases f2 : X'.fill o m3' with
+      | none => trivial
+      | some y => rw [f1, f2] at hf; exact hf.elim
+    | some en =>
+      cases f2 : X'.fill o m3' with
+      | none => rw [f1, f2] at hf; cases en <;> exact hf.elim
+      | some en' =>
+        rw [f1, f2] at hf
+        simp only [Option.bind_some]
+        cases en with
+        | none =>
+          cases en' with
+          | none => exact rfl
+          | some _ => exact hf.elim
+        | some r3 =>
+          cases en' with
+          | none => exact hf.elim
+          | some r3' =>
+            obtain ⟨hA3, hP3⟩ := hf
+            simp only
+            rcases (runOps_agree O scry b.body hbody st r3 r3' tr hA3).cases with
+              ⟨g1, g2⟩ | ⟨t, c, c', tr1, st1, g1, g2, hC, hV, hV'⟩
+            · rw [g1, g2]; trivial
+            · rw [g1, g2]
+              simp only [Option.bind_some]
+              cases t with
+              | zero v =>
+                simp only
+                have hPc : P c' := hP _ _ hP3 hV'
+                have hj := hX.jump st1 tr1 c c' hC hPc
+                cases j1 : X.jump o st1 c tr1 with
+                | none =>
+                  cases j2 : X'.jump o st1 c' tr1 with
+                  | none => trivial
+                  | some y => rw [j1, j2] at hj; exact hj.elim
+                | some w =>
+                  cases j2 : X'.jump o st1 c' tr1 with
+                  | none => rw [j1, j2] at hj; cases w <;> exact hj.elim
+                  | some w' =>
+                    rw [j1, j2] at hj
+                    simp only [Option.bind_some]
+                    cases w with
+                    | none =>
+                      cases w' with
+                      | none =>
+                        exact ORel.mono (fun x x' hx => by rw [hx.1, hx.2]; exact ⟨hC, hPc⟩) (fun _ hj => Or.inl hj)
+                          (finStep_agree hC O scry b.fin st1 tr1 hfin)
+                      | some _ => exact hj.elim
+                    | some y =>
+                      cases w' with
+                      | none => exact hj.elim
+                      | some y' =>
+                        exact ORel.mono (R := fun b b' => Agree N b b' ∧ P b') (J := J) (fun _ _ h => h)
+                          (fun _ h => Or.inr h) (x := some y) (y := some y') hj
+              | one v => exact rfl
+              | two v => exact rfl
+
+/-- At a block of the code: the two hooks do nothing, or no op is put in front and the two hooks respect the
+stores, their jumps staying in `C` without arguments. -/
+def HookOK (N : Nat) (P : Regs → Prop) (C : Nat → Prop) (K : Nat → List Pole) (X X' : Hook σ) (x : Nat) : Prop :=
+  (X.Inert x ∧ X'.Inert x) ∨ (K x = [] ∧ Hook.Resp N P (fun j => C j.there ∧ j.args = []) X X' x)
+
+/-- One block of the two codes after its parameters, from `EntryRel` and `HookOK`. -/
+theorem blockRestX_pre {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) (O : Oracle σ) (scry : Noun)
+    {X X' : Hook σ} (K : Nat → List Pole) (o : Nat) (hX : HookOK N P C K X X' o) (b : Blob)
+    (hbody : ∀ p ∈ b.body, ∀ x ∈ Opt.poleRegs p, x < N) (hfin : ∀ x ∈ Opt.finRegs b.fin, x < N)
+    (rqs rqs' : List Req) (st : σ) (tr : Trace) (a a' : Regs)
+    (hE : EntryRel O scry N P (K o) st tr (fills a rqs) a' rqs') :
+    ORel (fun x x' => Agree N x x' ∧ P x') (fun j => j ∈ Opt.getJmps b.fin ∨ (C j.there ∧ j.args = []))
+      (blockRestX O scry X o b rqs st tr a) (blockRestX O scry X' o ⟨b.par, K o ++ b.body, b.fin⟩ rqs' st tr a') := by
+  rcases hX with ⟨h1, h2⟩ | ⟨hK, hR⟩
+  · rw [blockRestX_inert h1, blockRestX_inert h2]
+    exact ORel.mono (fun _ _ h => h) (fun _ h => Or.inl h)
+      (blockRest_pre hP O scry b (K o) hbody hfin rqs rqs' st tr a a' hE)
+  · rw [hK] at hE ⊢
+    exact blockRestX_resp hP O scry hR b hbody hfin rqs rqs' st tr a a' hE
+
+/-- **`runFrom_prep` for `runSoft`.** -/
+theorem runSoft_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ} {scry : Noun}
+    {bl bl' : TM Blob} {X X' : Hook σ} (K : Nat → List Pole) {rq rq' : List Req}
+    (hbl : ∀ o, C o → HoonMap.get bl' o = (HoonMap.get bl o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hreg : ∀ o b, C o → HoonMap.get bl o = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ o, C o → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
+      EntryRel O scry N P (K o) st tr (fills a (rq.filter (·.o == o))) a' (rq'.filter (·.o == o)))
+    (hXC : ∀ o, C o → HookOK N P C K X X' o)
+    (st : σ) (m m' : Regs) (tr : Trace) (j : Jmp) (hj : C j.there) (hja : ∀ r ∈ j.args.filterMap id, r < N)
+    (hA : Agree N m m') (hPm : P m') :
+    runSoft O bl X rq scry st m tr j = runSoft O bl' X' rq' scry st m' tr j := by
+  refine runSoft_sim (fun j => C j.there ∧ ∀ r ∈ j.args.filterMap id, r < N) (fun a a' => Agree N a a' ∧ P a')
+    ?_ st m m' tr j ⟨hj, hja⟩ ⟨hA, hPm⟩
+  intro j hC st m m' tr hR
+  rw [hbl _ hC.1]
+  cases hb : HoonMap.get bl j.there with
+  | none => trivial
+  | some b =>
+    obtain ⟨hrb, hcl⟩ := hreg _ b hC.1 hb
+    simp only [Option.map_some, Option.bind_some]
+    rw [stepX_rest, stepX_rest]
+    rcases (evalPass_agree j.args b.par m m' hR.1 hC.2 hrb.par).cases with ⟨e1, e2⟩ | ⟨a, a', e1, e2, hA', hV, hV'⟩
+    · rw [e1, e2]; trivial
+    · rw [e1, e2]
+      refine ORel.mono (fun _ _ h => h) (fun j' hj' => ?_)
+        (blockRestX_pre hP C O scry K j.there (hXC _ hC.1) b hrb.body hrb.fin _ _ st tr a a'
+          (hE _ hC.1 st tr a a' hA' (hP _ _ hR.2 hV')))
+      rcases hj' with hj' | ⟨hj', ha⟩
+      · exact ⟨hcl j' hj', fun r hr => hrb.fin r (jmpRegs_finRegs hj' r hr)⟩
+      · exact ⟨hj', fun r hr => by rw [ha] at hr; cases hr⟩
+
+/-- **`runFrom_tail_prep` for `runSoft`**: the hooks do nothing at the first block `t`. -/
+theorem runSoft_tail_prep {N : Nat} {P : Regs → Prop} (hP : Stable N P) (C : Nat → Prop) {O : Oracle σ}
+    {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
+    (K : Nat → List Pole) {rq rq' : List Req} (t : Nat) (bt : Blob)
+    (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
+    (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
+    (hXt : X.Inert t ∧ X'.Inert t)
+    (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
+    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
+    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ x, C x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → P a' →
+      EntryRel O scry N P (K x) st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
+    (hXC : ∀ x, C x → HookOK N P C K X X' x)
+    (st : σ) (m a1' : Regs) (tr : Trace)
+    (hE2 : EntryRel O scry N P (K t) st tr (fills m (rq.filter (·.o == t))) a1' (rq'.filter (·.o == t))) :
+    runSoft O bl X rq scry st m tr ⟨[], t⟩ = runSoft O bl' X' rq' scry st a1' tr ⟨[], t⟩ := by
+  refine runSoft_step_rel (R := fun a a' => Agree N a a' ∧ P a') (J := fun j => j ∈ Opt.getJmps bt.fin)
+    (j := ⟨[], t⟩) (j' := ⟨[], t⟩) hbt hbt' ?_ ?_
+  · rw [stepX_inert (j := ⟨[], t⟩) hXt.1, stepX_inert (j := ⟨[], t⟩) hXt.2, blockStep_nopar O scry _ hpar,
+      blockStep_nopar O scry ⟨bt.par, K t ++ bt.body, bt.fin⟩ hpar]
+    exact blockRest_pre hP O scry bt (K t) hrt.body hrt.fin _ _ st tr m a1' hE2
+  · intro st1 a a' tr1 j1 hR hJ
+    exact runSoft_prep hP C K hbl hreg hE hXC st1 a a' tr1 j1 (hsucc j1 hJ)
+      (fun r hr => hrt.fin r (jmpRegs_finRegs hJ r hr)) hR.1 hR.2
+
+/-- **`runFrom_hop_prep` for `runSoft`**: the hooks do nothing at the new block `o` and at `t`. -/
+theorem runSoft_hop_prep {N : Nat} (C : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob}
+    {X X' : Hook σ}
+    (K : Nat → List Pole) {rq rq' : List Req} (o t : Nat) (Ko : List Pole) (bt : Blob)
+    (ho : HoonMap.get bl' o = some ⟨[], Ko, Termin.hop ⟨[], t⟩⟩) (hXo : X'.Inert o)
+    (hbt : HoonMap.get bl t = some bt) (hpar : bt.par = [])
+    (hbt' : HoonMap.get bl' t = some ⟨bt.par, K t ++ bt.body, bt.fin⟩) (hrt : RegsBelow N bt)
+    (hXt : X.Inert t ∧ X'.Inert t)
+    (hsucc : ∀ j ∈ Opt.getJmps bt.fin, C j.there)
+    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
+    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hE : ∀ x, C x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' →
+      EntryRel O scry N (fun _ => True) (K x) st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
+    (hXC : ∀ x, C x → HookOK N (fun _ => True) C K X X' x)
+    (st : σ) (m : Regs) (tr : Trace) (Y : Option Regs)
+    (hT1 : EntryRel O scry N (fun _ => True) Ko st tr Y m (rq'.filter (·.o == o)))
+    (hT2 : match Y with
+      | none => fills m (rq.filter (·.o == t)) = none
+      | some a1 => ∀ a1', Agree N a1 a1' →
+          EntryRel O scry N (fun _ => True) (K t) st tr (fills m (rq.filter (·.o == t))) a1' (rq'.filter (·.o == t))) :
+    runSoft O bl' X' rq' scry st m tr ⟨[], o⟩ = runSoft O bl X rq scry st m tr ⟨[], t⟩ := by
+  have hL : runSoft O bl' X' rq' scry st m tr ⟨[], o⟩ =
+      match fills m (rq'.filter (·.o == o)) with
+      | none => some (Tone.two tr, st)
+      | some m0 => (runOps O scry st m0 tr Ko).bind fun x =>
+          match x.1 with
+          | Tone.zero _ => runSoft O bl' X' rq' scry x.2.2.2 x.2.1 x.2.2.1 ⟨[], t⟩
+          | _ => some (x.1, x.2.2.2) := by
+    rw [runSoft_eq]
+    show (HoonMap.get bl' o).bind _ = _
+    rw [ho]
+    simp only [Option.bind_some]
+    rw [stepX_inert (j := ⟨[], o⟩) hXo, blockStep_nopar O scry _ rfl]
+    unfold blockRest fills
+    cases List.foldlM fillReq m (rq'.filter (·.o == o)) with
+    | none => rfl
+    | some m0 =>
+      simp only
+      cases runOps O scry st m0 tr Ko with
+      | none => rfl
+      | some x =>
+        obtain ⟨ton, a, tr1, st1⟩ := x
+        cases ton <;> rfl
+  have hRcrash : fills m (rq.filter (·.o == t)) = none → runSoft O bl X rq scry st m tr ⟨[], t⟩ = some (Tone.two tr, st) := by
+    intro hf
+    rw [runSoft_eq]
+    show (HoonMap.get bl t).bind _ = _
+    rw [hbt]
+    simp only [Option.bind_some]
+    rw [stepX_inert (j := ⟨[], t⟩) hXt.1, blockStep_nopar O scry _ hpar]
+    unfold blockRest
+    unfold fills at hf
+    rw [hf]; rfl
+  rw [hL]
+  unfold EntryRel at hT1
+  revert hT1 hT2
+  cases Y with
+  | none =>
+    intro hT1 hT2
+    have hT2' : fills m (rq.filter (·.o == t)) = none := hT2
+    rw [hRcrash hT2']
+    rcases hT1 with h1 | ⟨m0, m1, h1, h2⟩
+    · rw [h1]
+    · rw [h1]; simp only [h2, Option.bind_some]
+  | some a1 =>
+    intro hT1 hT2
+    obtain ⟨m0, m1, h1, h2, hA, _⟩ := hT1
+    rw [h1]
+    simp only [h2, Option.bind_some]
+    exact (runSoft_tail_prep (Stable.true N) C K t bt hbt hpar hbt' hrt hXt hsucc hbl hreg
+      (fun x hx st tr a a' hA' _ => hE x hx st tr a a' hA') hXC st m m1 tr (hT2 m1 hA)).symm
+
+/-! ## 8. The hooks of a state on two stores (Phase E) -/
+
+/-- The registers that the cut of a noun names are registers of its need. -/
+theorem softCut_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (node pre : Nat) (c : Cut),
+    softCut sur k ned v node pre = some c →
+      (∀ x ∈ c.own, x.1 ∈ flattenNeed ned) ∧ ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, r ∈ flattenNeed ned
+  | Need.none, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun _ hx => (by cases hx), fun _ ht => (by cases ht)⟩
+  | Need.lax _ _ _ _, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun _ hx => (by cases hx), fun _ ht => (by cases ht)⟩
+  | Need.this r, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun x hx => (by rw [List.mem_singleton.1 hx]; simp [flattenNeed]), fun _ ht => (by cases ht)⟩
+  | Need.pair hh tt, v, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      exact ⟨fun _ hx => (by cases hx), fun t ht r hr => (by rw [List.mem_singleton.1 ht] at hr; exact hr)⟩
+    · cases v with
+      | atom _ => cases h
+      | cell a b =>
+        simp only at h
+        cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+        | none => rw [hx] at h; cases h
+        | some x =>
+          cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+          | none => rw [hx, hy] at h; cases h
+          | some y =>
+            rw [hx, hy] at h
+            simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+            subst h
+            have ih1 := softCut_regs sur k hh a _ _ x hx
+            have ih2 := softCut_regs sur k tt b _ _ y hy
+            constructor
+            · intro z hz
+              simp only [flattenNeed, List.mem_append] at hz ⊢
+              rcases hz with hz | hz
+              · exact Or.inl (ih1.1 z hz)
+              · exact Or.inr (ih2.1 z hz)
+            · intro t ht r hr
+              simp only [flattenNeed, List.mem_append] at ht ⊢
+              rcases ht with ht | ht
+              · exact Or.inl (ih1.2 t ht r hr)
+              · exact Or.inr (ih2.2 t ht r hr)
+  | Need.both rr hh tt, v, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      refine ⟨fun x hx => (by rw [List.mem_singleton.1 hx]; simp [flattenNeed]), fun t ht r hr => ?_⟩
+      rw [List.mem_singleton.1 ht] at hr
+      simp only [flattenNeed, List.mem_cons, List.mem_append] at hr ⊢
+      exact Or.inr hr
+    · cases v with
+      | atom _ => cases h
+      | cell a b =>
+        simp only at h
+        cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+        | none => rw [hx] at h; cases h
+        | some x =>
+          cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+          | none => rw [hx, hy] at h; cases h
+          | some y =>
+            rw [hx, hy] at h
+            simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+            subst h
+            have ih1 := softCut_regs sur k hh a _ _ x hx
+            have ih2 := softCut_regs sur k tt b _ _ y hy
+            constructor
+            · intro z hz
+              simp only [flattenNeed, List.mem_cons, List.mem_append] at hz ⊢
+              rcases hz with hz | hz | hz
+              · exact Or.inl (by rw [hz])
+              · exact Or.inr (Or.inl (ih1.1 z hz))
+              · exact Or.inr (Or.inr (ih2.1 z hz))
+            · intro t ht r hr
+              simp only [flattenNeed, List.mem_cons, List.mem_append] at ht ⊢
+              rcases ht with ht | ht
+              · exact Or.inr (Or.inl (ih1.2 t ht r hr))
+              · exact Or.inr (Or.inr (ih2.2 t ht r hr))
+
+/-- The registers that the cut of a list of nouns names are registers of their needs. -/
+theorem cutAll_regs {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (h : cutAll sur k ts = some c) :
+    ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, ∃ tk ∈ ts, r ∈ flattenNeed tk.ned := by
+  unfold cutAll at h
+  cases hm : ts.mapM (cutOne sur k) with
+  | none => rw [hm] at h; cases h
+  | some cs =>
+    rw [hm] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    intro t ht r hr
+    simp only [List.mem_flatMap] at ht
+    obtain ⟨c0, hc0, ht⟩ := ht
+    obtain ⟨tk, htk, hcut⟩ := mapM_mem hm c0 hc0
+    unfold cutOne at hcut
+    split at hcut
+    · exact ⟨tk, htk, (softCut_regs sur k _ _ _ _ c0 hcut).2 t ht r hr⟩
+    · cases hcut
+
+theorem fillOwn_agree {N : Nat} (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m m' : Regs), Agree N m m' →
+    Agree N (fillOwn cal own m) (fillOwn cal own m')
+  | [], _, _, h => h
+  | x :: own, m, m', h => by
+    unfold fillOwn
+    simp only [List.foldl_cons]
+    split
+    · exact fillOwn_agree cal own _ _ (h.put _ _)
+    · exact fillOwn_agree cal own _ _ h
+
+theorem fillOwn_above {N : Nat} (cal : List Nat) (hc : ∀ r ∈ cal, r < N) : ∀ (own : List (Nat × Noun)) (m : Regs),
+    Above N m (fillOwn cal own m)
+  | [], m => Above.refl N m
+  | x :: own, m => by
+    unfold fillOwn
+    simp only [List.foldl_cons]
+    split
+    · rename_i hx
+      exact (Above.put N m x.1 _ (hc _ (List.contains_iff_mem.1 hx))).trans (fillOwn_above cal hc own _)
+    · exact fillOwn_above cal hc own _
+
+theorem rests_above {N : Nat} (d : Nat → Noun) : ∀ (rs : List Nat) (m : Regs), (∀ r ∈ rs, r < N) →
+    Above N m (rests d rs m) := by
+  intro rs m h x hx
+  exact rests_get d rs m x (fun hm => absurd (h x hm) (by omega))
+
+theorem fillTries_agree {N : Nat} : ∀ (tries : List (Nat × Noun × Need)) (m m' : Regs), Agree N m m' →
+    Agree N (fillTries tries m) (fillTries tries m')
+  | [], _, _, h => h
+  | t :: tries, m, m', h => by
+    unfold fillTries
+    simp only [List.foldl_cons]
+    have := fillNeed_agree whole t.2.2 t.2.1 m m' h
+    cases e1 : fillNeed whole t.2.2 t.2.1 m with
+    | none =>
+      cases e2 : fillNeed whole t.2.2 t.2.1 m' with
+      | none => exact fillTries_agree tries _ _ (rests_agree _ _ _ _ h)
+      | some b => rw [e1, e2] at this; exact this.elim
+    | some a =>
+      cases e2 : fillNeed whole t.2.2 t.2.1 m' with
+      | none => rw [e1, e2] at this; exact this.elim
+      | some b =>
+        rw [e1, e2] at this
+        exact fillTries_agree tries _ _ this
+
+theorem fillTries_above {N : Nat} : ∀ (tries : List (Nat × Noun × Need)) (m : Regs),
+    (∀ t ∈ tries, ∀ r ∈ flattenNeed t.2.2, r < N) → Above N m (fillTries tries m)
+  | [], m, _ => Above.refl N m
+  | t :: tries, m, h => by
+    unfold fillTries
+    simp only [List.foldl_cons]
+    have ht := h t (List.mem_cons_self ..)
+    have ih := fun m1 => fillTries_above tries m1 (fun t' ht' => h t' (List.mem_cons_of_mem _ ht'))
+    cases e1 : fillNeed whole t.2.2 t.2.1 m with
+    | none => exact (rests_above _ _ m ht).trans (ih _)
+    | some a =>
+      refine Above.trans (fun x hx => ?_) (ih _)
+      exact fillNeed_get whole t.2.2 t.2.1 m a e1 x (fun hm => absurd (ht x hm) (by omega))
+
+theorem subjectOf_agree {N : Nat} {m m' : Regs} (h : Agree N m m') (tom : List (Nat × Noun)) :
+    ∀ (ned : Need) (axe : Nat) (k : Sock), (∀ r ∈ flattenNeed ned, r < N) →
+      subjectOf tom m' ned axe k = subjectOf tom m ned axe k
+  | Need.none, axe, k, _ => by unfold subjectOf; rfl
+  | Need.lax _ _ _ _, axe, k, _ => by unfold subjectOf; rfl
+  | Need.this r, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [read_agree h (hr r (by simp [flattenNeed]))]
+  | Need.both r _ _, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [read_agree h (hr r (by simp [flattenNeed]))]
+  | Need.pair hh tt, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [subjectOf_agree h tom hh _ _ (fun r hx => hr r (by simp [flattenNeed, hx])),
+      subjectOf_agree h tom tt _ _ (fun r hx => hr r (by simp [flattenNeed, hx]))]
+
+/-- The nouns taken apart at the block of a bond are the same on two stores that agree below `N`, in two states
+whose hooks do the same there. -/
+theorem takenAt_agree {N : Nat} {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall}
+    (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
+    (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N) {a a' : Regs} (hA : Agree N a a') :
+    takenAt s' rq' o e a' = takenAt s rq o e a := by
+  rw [takenAt_eq, takenAt_eq, hp]
+  congr 1
+  refine mapM_congr_mem (fun x hx => ?_)
+  unfold takeRec
+  rw [hu x (List.mem_reverse.1 hx), read_agree hA (hsrc x (List.mem_reverse.1 hx))]
+
+/-- The needs of the nouns taken apart are the needs of the recorded requests and of the requests at the
+labels. -/
+theorem takenAt_regs {N : Nat} {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {a : Regs}
+    (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
+    (hpend : ∀ ts, pend s rq o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
+    {ts : List Taken} (h : takenAt s rq o e a = some ts) : ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N := by
+  rw [takenAt_eq] at h
+  cases h1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a) with
+  | none => rw [h1] at h; cases h
+  | some A =>
+    cases h2 : pend s rq o with
+    | none => rw [h1, h2] at h; cases h
+    | some B =>
+      rw [h1, h2] at h
+      simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+      subst h
+      intro t ht r hr
+      rcases List.mem_append.1 ht with ht | ht
+      · obtain ⟨x, hx, hf⟩ := mapM_mem h1 t ht
+        unfold takeRec at hf
+        split at hf
+        · cases hv : read (unproxy s.g.cond x.1) a with
+          | none => rw [hv] at hf; cases hf
+          | some v =>
+            rw [hv] at hf
+            simp only [Option.map_some, Option.some.injEq] at hf
+            subst hf
+            exact hreq x (List.mem_reverse.1 hx) r hr
+        · cases hf
+      · exact hpend B h2 t ht r hr
+
+/-- **The hooks of two states respect stores that agree below `N`** at the block of the bond of a soft call that
+both have, when the hooks read the same (the registers behind the recorded sources, the requests at the labels)
+and every register that they read or write is below `N`. -/
+theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun)
+    {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e)
+    (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
+    (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
+    (hpend : ∀ ts, pend s rq o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
+    (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
+    Hook.Resp N P J (softX O scry s rq) (softX O scry s' rq') o := by
+  constructor
+  · intro a a' hA hPa
+    simp only [softX, he, he', softFill]
+    rw [takenAt_agree hu hp hsrc hA]
+    cases ht : takenAt s rq o e a with
+    | none => trivial
+    | some ts =>
+      simp only [Option.map_some]
+      cases hc : cutAll e.sur e.b.less ts with
+      | none => trivial
+      | some c =>
+        simp only [Option.map_some]
+        refine ⟨fillTries_agree _ _ _ (fillOwn_agree _ _ _ _ hA), hP _ _ hPa ?_⟩
+        refine (fillOwn_above _ hned _ a').trans (fillTries_above _ _ (fun t htt r hr => ?_))
+        obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t htt r hr
+        exact takenAt_regs hreq hpend ht tk htk r hr'
+  · intro st tr a a' hA hPa
+    simp only [softX, he, he', softJump]
+    rw [takenAt_agree hu hp hsrc hA]
+    cases ht : takenAt s rq o e a with
+    | none => trivial
+    | some ts =>
+      simp only [Option.bind_some]
+      cases hc : cutAll e.sur e.b.less ts with
+      | none => trivial
+      | some c =>
+        simp only [Option.bind_some]
+        split
+        · trivial
+        · rw [subjectOf_agree hA _ e.ned 1 e.b.less hned]
+          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+          | none => trivial
+          | some S =>
+            simp only [Option.bind_some]
+            by_cases hk1 : e.kin = 1
+            · simp only [if_pos hk1]
+              cases O.call st e.b true [S] tr scry with
+              | none => trivial
+              | some r => exact rfl
+            · simp only [if_neg hk1]
+              by_cases hk0 : e.kin = 0
+              · simp only [if_pos hk0]
+                cases O.call st e.b true [S] tr scry with
+                | none => trivial
+                | some r =>
+                  simp only [Option.bind_some]
+                  rcases (afterCall_agree hA r.2 tr (hpro hk0) r.1).cases with
+                    ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, hV, hV'⟩
+                  · rw [g1, g2]; trivial
+                  · rw [g1, g2]
+                    simp only [Option.map_some]
+                    cases t with
+                    | zero v => exact ⟨rfl, rfl, rfl, ⟨hB, hP _ _ hPa hV'⟩, hJ hk1⟩
+                    | one v => exact rfl
+                    | two v => exact rfl
+              · simp only [if_neg hk0]
+                by_cases hk2 : e.kin = 2
+                · simp only [if_pos hk2]
+                  exact ⟨rfl, rfl, rfl, ⟨hA, hPa⟩, hJ hk1⟩
+                · simp only [if_neg hk2]; trivial
+
+/-- **The hooks of a state and of a later state that has ops in front of blocks**, on a set `C` of blocks of the
+first state: `HookOK`, when the soft calls with a bond in `C` and the old proxies are the same, no op is in front
+of the block of a bond, the requests at the labels of each call are the same, and the registers of the requests
+at soft labels are below `N`. -/
+theorem hookOK_of {s s' : GenSf TM} (hok : StOK s) {N : Nat} (hN : s.g.re ≤ N) {P : Regs → Prop} (hP : Stable N P)
+    (C : Nat → Prop) (K : Nat → List Pole) (O : Oracle σ) (scry : Noun) {rq rq' : List Req}
+    (hsoft : ∀ x, C x → HoonMap.get s'.soft x = HoonMap.get s.soft x)
+    (hcond : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hK : ∀ x e, C x → HoonMap.get s.soft x = some e → K x = [])
+    (hp : ∀ x e, C x → HoonMap.get s.soft x = some e → pend s' rq' x = pend s rq x)
+    (hreg : ∀ q ∈ labs s rq, ∀ r ∈ flattenNeed q.sur.ned, r < N)
+    (hC : ∀ x e, C x → HoonMap.get s.soft x = some e → e.kin ≠ 1 → C e.out)
+    (x : Nat) (hx : C x) : HookOK N P C K (softX O scry s rq) (softX O scry s' rq') x := by
+  cases he : HoonMap.get s.soft x with
+  | none => exact Or.inl ⟨softX_inert he, softX_inert (by rw [hsoft x hx]; exact he)⟩
+  | some e =>
+    refine Or.inr ⟨hK x e hx he, softX_resp hP O scry he (by rw [hsoft x hx]; exact he) (fun y hy => ?_)
+      (hp x e hx he) (fun y hy => ?_) (fun r hr => ?_) (fun hk => ?_) (fun y hy r hr => ?_) (fun ts hts t ht r hr => ?_)
+      _ (fun hk => ⟨hC x e hx he hk, rfl⟩)⟩
+    · exact unproxy_congr (hcond _ (hok.soft.req x e he y hy).1)
+    · exact Nat.lt_of_lt_of_le (unproxy_lt hok (hok.soft.req x e he y hy).1) hN
+    · exact Nat.lt_of_lt_of_le ((hok.soft.regs x e he).1 r hr) hN
+    · exact Nat.lt_of_lt_of_le ((hok.soft.regs x e he).2 hk) hN
+    · exact Nat.lt_of_lt_of_le ((hok.soft.req x e he y hy).2 r hr) hN
+    · obtain ⟨q, hq, hn⟩ := pend_regs hts t ht
+      rw [hn] at hr
+      exact hreg q hq r hr
+
+end Formalization.SkaModel.RunSpec
