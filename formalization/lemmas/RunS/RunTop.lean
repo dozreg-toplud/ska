@@ -22,6 +22,9 @@ of `p`, `q` and `r` alone.  **`six_lawRUNS0`**: the instance of `six_lawRUNS` fo
 at a soft label (milestone M1), with no premise `LabApart` and no premise `SoftPiece`.
 
 `needsOK_of_okS`, `wOld_of_old`: the shared premise `w.okS` of `lawRUNS` gives `NeedsOK` and `WOld`.
+
+**`six_lawRUN`**, **`six_lawRUN_H`** (last section): the statements in the shape of `lawRUN` (`Run`, which closes
+the soft calls, no soft call open at the end), as instances of `six_lawRUNS0` and `six_lawRUNS_H`.
 -/
 
 set_option maxRecDepth 8000
@@ -195,5 +198,196 @@ theorem six_lawRUNS_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial hp0 hok hg hpre w subj rs fuel f hw hA hD hO hF hrd hs
   | pick z o =>
     exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial hp0 hok hg hpre w subj rs fuel f hw hA hD hO hF hrd hs
+
+/-! ## The same in the shape of `lawRUN`: no soft call open at the end
+
+`lawRUN` (`lemmas/Run/LawRun.lean`) is (RUN) with `Run`, which closes the soft calls by `+soft-done`.  With no soft
+call open `RunS` is `Run` (`RunS_free`), so `eqRUNS` is `eqRUN` (`eqRUNS_free`).  No soft call open at the end
+means none before: `+run` closes no soft call (`Post.soft_old`, `PostN.soft_old`; at `mono` `&` the model keeps
+`soft.gen`).  And an entry of a need of `World.ok` is at a block, so at no soft label.  So the statements of the
+tower without soft calls, **`six_lawRUN`** and **`six_lawRUN_H`**, are instances of `six_lawRUNS0` and
+`six_lawRUNS_H`. -/
+
+theorem softFree_of_none {s : GenSf TM} (h : SoftNone s) : softFree s = true := by
+  unfold softFree
+  cases ht : TreapMap.tap s.soft with
+  | nil => rfl
+  | cons a l =>
+    have hm : (a.1, a.2) ∈ TreapMap.tap s.soft := by rw [ht]; simp
+    have hg : HoonMap.get s.soft a.1 = some a.2 := (TreapMap.mem_tap _ _ _).1 hm
+    rw [h a.1] at hg; cases hg
+
+/-- **With no soft call open `RunS` is `Run`** (`RunSFree` of `RunSoft.lean`). -/
+theorem RunS_free (w : World σ) {s : GenSf TM} (hok : StOK s) (hsf : softFree s = true) (t : Jmp) (rq : List Req) :
+    RunS w s t rq = Run w s t rq := by
+  rw [Run_softFree w s t rq hsf (hok.noLabel hsf)]
+  unfold RunS
+  rw [← runSoft_idle]
+  congr 1
+  exact runSoft_frame (fun _ => True) (fun _ _ => rfl) (fun _ _ _ => rfl)
+    (fun o _ => (softX_inert (get_soft_of_softFree hsf o)).same (Hook.idle_inert o)) (fun _ _ _ _ _ _ => trivial)
+    (fun _ _ _ _ _ _ _ _ _ _ => trivial) _ _ _ _ trivial
+
+theorem KS_free (w : World σ) {s : GenSf TM} (hok : StOK s) (hsf : softFree s = true) (goal : CGoalL LS) (v : Noun)
+    (f : Form) (rs : List Rider) : KS w s goal v f rs = K w s goal v f rs := by
+  cases goal with
+  | next laz th => exact RunS_free w hok hsf _ _
+  | done => rfl
+  | pick z o => simp only [KS, K, RunS_free w hok hsf]
+
+/-- **With no soft call open before and after, (RUN) with `RunS` is (RUN) with `Run`.** -/
+theorem eqRUNS_free (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) {s0 s1 : GenSf TM} (hok0 : StOK s0)
+    (hok1 : StOK s1) (h0 : softFree s0 = true) (h1 : softFree s1 = true) (nm : Nomm) (goal : CGoalL LS)
+    (nex : NextL LS) (subj : Noun) (f f' : Form) (rs : List Rider) :
+    eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs = eqRUN w code fuel s0 s1 nm goal nex subj f f' rs := by
+  unfold eqRUNS eqRUN RunNexS RunNex
+  rw [RunS_free w hok1 h1]
+  cases nommF libT (A 0) code fuel w.trace subj nm with
+  | none => rfl
+  | some t =>
+    cases t with
+    | zero v => simp only [KS_free w hok0 h0]
+    | one b => rfl
+    | two tr => rfl
+
+/-- The premise `World.ok` of `lawRUN` gives the premise `World.okS` of `lawRUNS` in a state with no soft call
+open. -/
+theorem okS_of_ok {w : World σ} {s : GenSf TM} {ls : List (Lazy LS)} (hok : StOK s) (hsf : softFree s = true)
+    (h : w.ok s ls = true) : w.okS s ls = true := by
+  have hsn := get_soft_of_softFree hsf
+  have ht : TreapMap.tap s.soft = [] := by
+    unfold softFree at hsf
+    cases ht : TreapMap.tap s.soft with
+    | nil => rfl
+    | cons a l => rw [ht] at hsf; cases hsf
+  have hso : softOK s = true := by
+    unfold softOK
+    rw [ht]
+    simp only [List.all_nil, Bool.true_and, List.all_eq_true]
+    intro x hx
+    have hg : HoonMap.get s.sofp x.1 = some x.2 := (TreapMap.mem_tap _ _ _).1 hx
+    exact hok.sofp x.1 x.2 hg
+  unfold World.ok at h
+  unfold World.okS
+  rw [Bool.and_eq_true] at h ⊢
+  refine ⟨?_, h.2⟩
+  have h1 := h.1
+  unfold stateOK at h1
+  unfold stateOKS
+  simp only [Bool.and_eq_true] at h1 ⊢
+  refine ⟨⟨⟨h1.1.1, h1.1.2⟩, hso⟩, ?_⟩
+  have h2 := h1.2
+  rw [List.all_eq_true] at h2 ⊢
+  intro l hl
+  have h3 := h2 l hl
+  simp only [Bool.and_eq_true, List.all_eq_true] at h3 ⊢
+  refine ⟨h3.1, fun q hq => ?_⟩
+  rw [h3.2 q hq, hsn q.o]
+  rfl
+
+/-- An entry of a need of `stateOK` is at a block, so at no soft label. -/
+theorem noSoftEnt_of_ok {s : GenSf TM} {ls : List (Lazy LS)} (hok : StOK s) (h : stateOK s ls = true) :
+    ∀ laz ∈ ls, NoSoftEnt s laz := by
+  unfold stateOK at h
+  simp only [Bool.and_eq_true, List.all_eq_true] at h
+  intro laz hl e he
+  exact hok.not_label (by
+    rw [isSome_unpM]
+    exact (h.2 laz hl).2 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
+
+/-- **`lawRUN` at `[%6 p q r]`, `mono` `|`, toward every goal, with no soft call open at the end**, from the laws
+of `p`, `q` and `r`: the statement of the tower without soft calls, as an instance of `six_lawRUNS0`. -/
+theorem six_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q r : Nomm) (hp : Law NoSoftEnt AnySoft (runLCS2 env snd sup p) env code p)
+    (hq : Law NoSoftEnt AnySoft (runLCS2 env snd sup q) env code q)
+    (hr : Law NoSoftEnt AnySoft (runLCS2 env snd sup r) env code r)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
+    (hok : StOK s0)
+    (hg : GoalW s0 goal)
+    (hpre : StatPre s0 goal region) (hsf : softFree s1 = true)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    ∃ f', (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 := by
+  have h' : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have L := law_sixS env snd code sup p q r hp hq hr
+  have hst : stateOK s0 (goalNeeds goal ++ rs.map (·.1)) = true := by
+    unfold World.ok at hw
+    rw [Bool.and_eq_true] at hw
+    exact hw.1
+  have hns : ∀ laz ∈ goalNeeds goal, NoSoftEnt s0 laz := fun laz hl =>
+    noSoftEnt_of_ok hok hst laz (List.mem_append_left _ hl)
+  -- the state after is well formed, and no soft call was open before: `+run` closes none
+  have hpost : StOK s1 ∧ SoftNone s0 := by
+    have hfree := get_soft_of_softFree hsf
+    cases goal with
+    | next laz th =>
+      have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
+      obtain ⟨_, P, _⟩ := L.next laz th region s0 s1 nex h' trivial hok hg (SoftPiece.of_noSoft (hns laz hm)) hpre
+      refine ⟨P.ok, fun o => ?_⟩
+      by_cases ho : o < s0.g.bo
+      · rw [← P.soft_old o ho (fun q hq p hp => by rw [(hns laz hm).entries hq] at hp; cases hp)]
+        exact hfree o
+      · exact hok.soft_none (by omega)
+    | done =>
+      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial trivial hok hg hpre
+      refine ⟨P.ok, fun o => ?_⟩
+      by_cases ho : o < s0.g.bo
+      · rw [← P.soft_old o ho]; exact hfree o
+      · exact hok.soft_none (by omega)
+    | pick z o' =>
+      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial trivial hok hg hpre
+      refine ⟨P.ok, fun o => ?_⟩
+      by_cases ho : o < s0.g.bo
+      · rw [← P.soft_old o ho]; exact hfree o
+      · exact hok.soft_none (by omega)
+  have hsf0 := softFree_of_none hpost.2
+  obtain ⟨f', hE⟩ := six_lawRUNS0 env snd code sup p q r hp hq hr s0 s1 goal region nex h hok hg hns hpre w subj
+    rs fuel f (okS_of_ok hok hsf0 hw) hA hD hO hF hrd hs
+  refine ⟨f', ?_⟩
+  unfold Eqn.holdsIn
+  rw [if_pos hsf, ← eqRUNS_free w code fuel hok hpost.1 hsf0 hsf]
+  exact hE
+
+/-- **`lawRUN` at `[%6 p q r]`, `mono` `&`, toward every goal, with no soft call open at the end**: the statement
+of the tower without soft calls, as an instance of `six_lawRUNS_H`. -/
+theorem six_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q r : Nomm) (hp : Law AnyEnt SoftNone (runH env snd sup p) env code p)
+    (hq : Law AnyEnt SoftNone (runH env snd sup q) env code q)
+    (hr : Law AnyEnt SoftNone (runH env snd sup r) env code r)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel true env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
+    (hok : StOK s0)
+    (hg : GoalW s0 goal)
+    (hpre : StatPre s0 goal region) (hsf : softFree s1 = true)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
+    ∃ f', (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 := by
+  have h' : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1) := by
+    simpa [runModel, runH] using h
+  have hso : s1.soft = s0.soft := (liftS_soft h').1
+  have hsf0 : softFree s0 = true := by rw [← softFree_congr hso]; exact hsf
+  have hsn : SoftNone s0 := get_soft_of_softFree hsf0
+  have L := law_six_H env snd code sup p q r hp hq hr
+  have hok1 : StOK s1 := by
+    cases goal with
+    | next laz th => exact (L.next laz th region s0 s1 nex h' hsn hok hg trivial hpre).2.1.ok
+    | done => exact (L.flat _ region s0 s1 nex h' trivial hsn hok hg hpre).2.1.ok
+    | pick z o => exact (L.flat _ region s0 s1 nex h' trivial hsn hok hg hpre).2.1.ok
+  obtain ⟨f', hE⟩ := six_lawRUNS_H env snd code sup p q r hp hq hr s0 s1 goal region nex h hsn hok hg hpre w subj
+    rs fuel f (okS_of_ok hok hsf0 hw) hA hD hO hF hrd hs
+  refine ⟨f', ?_⟩
+  unfold Eqn.holdsIn
+  rw [if_pos hsf, ← eqRUNS_free w code fuel hok hok1 hsf0 hsf]
+  exact hE
 
 end Formalization.SkaModel.RunSpec
