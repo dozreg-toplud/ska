@@ -560,6 +560,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [get_unpM_emit_old _ _ (Nat.lt_succ_self _), hblkS] at hbS
     have hfS' := hfS (Nat.ne_of_lt (Nat.lt_succ_self _))
     have hne : sH.g.bo + 1 ≠ o := by omega
+    rw [eSo] at h1 ⊢
     rw [runSoft_stepI (j := ⟨[], sH.g.bo + 1⟩) hbC hIC, blockStep_fills _ _ _ rfl _ _ _ _ _ _ (h1 hne),
       blockStep_clq _ _ _ _ _ _ _ _ _ x hx]
     cases x with
@@ -691,6 +692,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [get_unpM_emit_old _ _ (Nat.lt_succ_self _), hblkS] at hbS
     have hfS' := hfS (Nat.ne_of_lt (Nat.lt_succ_self _))
     have hne : sH.g.bo + 1 ≠ o := by omega
+    rw [eSo] at h1 ⊢
     rw [runSoft_stepI (j := ⟨[], sH.g.bo + 1⟩) hbC hIC, blockStep_fills _ _ _ rfl _ _ _ _ _ _ (h1 hne),
       blockStep_clq _ _ _ _ _ _ _ _ _ x hx]
     cases x with
