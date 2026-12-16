@@ -774,4 +774,133 @@ theorem cutRel_cell {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q : Need} {a
   exact CutRel.comb c1 c2 (D1 := (· ∈ flattenNeed p)) (D2 := (· ∈ flattenNeed q)) (Dp := Dp) hd hdp1 hdp2 hk1 hk2
     hkp softCut_own_in softCut_own_in (cutAll_own_in r1) (cutAll_own_in r2) hpre
 
+theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd pr : Nat) (sp : SoftPart)
+    (c : SoftCall) (s : GenSf TM) (hc : HoonMap.get s.soft sp.o = some c) :
+    LoopS cal sur kk Need.none som nd pr sp c s s [] [] [] := by
+  refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, fun y => ?_, fun q hq => (by cases hq),
+    fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
+    fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl⟩⟩⟩
+  · by_cases h1 : y = sp.o
+    · simp [h1, immOps]
+    · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
+  · by_cases h1 : y = sp.o
+    · subst h1; rw [if_pos rfl, hc]; simp
+    · rw [if_neg h1]
+
+theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som : Noun} {nd pr : Nat}
+    {sp : SoftPart} {c : SoftCall} {s s' : GenSf TM} (hc : HoonMap.get s.soft sp.o = some c)
+    (h : liftS (addOps sp.o [Pole.imm som r]) s = some ((), s')) (hd : s.g.drop = false) :
+    LoopS cal sur kk (Need.this r) som nd pr sp c s s' [(r, som)] [] [] := by
+  obtain ⟨g', h', rfl⟩ := liftS_some h
+  refine ⟨(prep_addOps _ _ _ _ hd h').congr (fun y => ?_), rfl, fun y => ?_, fun q hq => ?_,
+    fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
+    fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_⟩⟩⟩
+  · by_cases h1 : y = sp.o
+    · simp [h1, immOps]
+    · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
+  · by_cases h1 : y = sp.o
+    · subst h1; rw [if_pos rfl, hc]; simp
+    · rw [if_neg h1]
+  · simp only [List.mem_singleton] at hq; subst hq; simp [flattenNeed]
+  · show HoonMap.get (HoonMap.put (fillOwn cal [] m) r (some som)) y =
+      HoonMap.get (if cal.contains r then HoonMap.put m r (some som) else m) y
+    by_cases hy' : y = r
+    · subst hy'
+      have : cal.contains y = true := List.contains_iff_mem.2 hy
+      rw [if_pos this]; rfl
+    · rw [HoonMap.get_put, if_neg hy']
+      split
+      · rw [HoonMap.get_put, if_neg hy']; rfl
+      · rfl
+
+/-- **The loop of the gate of `+mede` at a soft label** (Hoon line 5991, `+crash-need` line 6086): what it leaves
+(`LoopS`), from the place `(nd, pr)` of the axis `x` of the constant. -/
+theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp : SoftPart} :
+    ∀ (ned : Need) (som : Noun) (x nd pr : Nat) (s s' : GenSf TM) (c : SoftCall),
+    medeLoopS o sp.o true som ned x s = some ((), s') → s.g.drop = false → HoonMap.get s.sofp o = some sp →
+    HoonMap.get s.soft sp.o = some c → c.head ≠ sp.o → 1 ≤ x →
+    (softRel sp.node sp.pre x = some (nd, pr) ∨ (sp.node ≠ 0 ∧ sp.pre = 0)) →
+    noLax ned = true → (flattenNeed ned).Nodup →
+    ∃ KB KH R, LoopS cal sur kk ned som nd pr sp c s s' KB KH R
+  | Need.none, som, x, nd, pr, s, s', c, h, _, _, hc, _, _, _, _, _ => by
+    have h' : some ((), s) = some ((), s') := by rw [← h]; cases som <;> rfl
+    cases h'
+    exact ⟨[], [], [], loopS_nil cal sur kk som nd pr sp c s hc⟩
+  | Need.this r, som, x, nd, pr, s, s', c, h, hd, _, hc, _, _, _, _, _ => by
+    have h' : liftS (addOps sp.o [Pole.imm som r]) s = some ((), s') := by rw [← h]; cases som <;> rfl
+    exact ⟨_, _, _, loopS_this cal sur kk hc h' hd⟩
+  | Need.lax _ _ _ _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hl, _ => by simp [noLax] at hl
+  | Need.pair p q, Noun.atom n, x, nd, pr, s, s', c, h, hd, hp, hc, hne, _, hpl, hl, _ =>
+    ⟨_, _, _, loopS_atom cal sur kk h hd hp hc hne hpl hl⟩
+  | Need.both r p q, Noun.atom n, x, nd, pr, s, s', c, h, hd, hp, hc, hne, _, hpl, hl, _ =>
+    ⟨_, _, _, loopS_atom cal sur kk h hd hp hc hne hpl hl⟩
+  | Need.pair p q, Noun.cell a b, x, nd, pr, s, s', c, h, hd, hp, hc, hne, hx, hpl, hl, hnd => by
+    have h' : (medeLoopS o sp.o true a p (Hoon.pegF x 2) >>= fun _ => medeLoopS o sp.o true b q (Hoon.pegF x 3)) s =
+        some ((), s') := h
+    obtain ⟨u, s1, h1, h2⟩ := bind_some h'
+    rw [pegF_two x hx] at h1
+    rw [pegF_three x hx] at h2
+    simp only [noLax, Bool.and_eq_true] at hl
+    simp only [flattenNeed] at hnd
+    obtain ⟨nd1, nh1, hdj⟩ := List.nodup_append.1 hnd
+    obtain ⟨KB1, KH1, R1, L1⟩ := medeLoop_soft cal sur kk p a (2 * x + 0) (descend (nd, pr) 0).1
+      (descend (nd, pr) 0).2 s s1 c h1 hd hp hc hne (by omega) (place_step hx hpl (by omega)) hl.1 nd1
+    have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd
+    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+    obtain ⟨KB2, KH2, R2, L2⟩ := medeLoop_soft cal sur kk q b (2 * x + 1) (descend (nd, pr) 1).1
+      (descend (nd, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 hne (by omega)
+      (place_step hx hpl (by omega)) hl.2 nh1
+    refine ⟨KB2 ++ KB1 ++ [], KH2 ++ KH1, R2 ++ R1, loopS_seq ((Prep.refl s.g).congr (fun y => ?_)) rfl rfl rfl
+      hne L1 L2 (fun r hr => List.mem_append.2 (Or.inl hr)) (fun r hr => List.mem_append.2 (Or.inr hr))
+      (fun x hx => by cases hx) (fun AR1 AR2 r1 r2 c1 c2 => ?_)⟩
+    · by_cases h1 : y = sp.o <;> simp [h1, immOps]
+    · refine cutRel_cell (np := (nd, pr)) (pre := []) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (fun _ => False)
+        (fun _ h => h.elim) (fun _ h => h.elim) (fun _ h => by cases h) (fun _ _ _ _ h => h.elim)
+        L1.kb L2.kb r1 r2 c1 c2
+      obtain ⟨e0, e1⟩ := descend_halves (nd, pr)
+      rw [e0, e1]
+      rfl
+  | Need.both r p q, Noun.cell a b, x, nd, pr, s, s', c, h, hd, hp, hc, hne, hx, hpl, hl, hnd => by
+    have h' : (liftS (addOps sp.o [Pole.imm (C a b) r]) >>= fun _ =>
+        (medeLoopS o sp.o true a p (Hoon.pegF x 2) >>= fun _ => medeLoopS o sp.o true b q (Hoon.pegF x 3))) s =
+        some ((), s') := h
+    obtain ⟨u0, s0, h0, h'⟩ := bind_some h'
+    obtain ⟨g0, h0', rfl⟩ := liftS_some h0
+    have hp0 := prep_addOps _ _ _ _ hd h0'
+    obtain ⟨u, s1, h1, h2⟩ := bind_some h'
+    rw [pegF_two x hx] at h1
+    rw [pegF_three x hx] at h2
+    simp only [noLax, Bool.and_eq_true] at hl
+    simp only [flattenNeed, List.nodup_cons] at hnd
+    obtain ⟨hr, hnd⟩ := hnd
+    obtain ⟨nd1, nh1, hdj⟩ := List.nodup_append.1 hnd
+    have hd0 : g0.drop = false := by have := congrArg Gen.drop hp0.rest; rw [this]; exact hd
+    obtain ⟨KB1, KH1, R1, L1⟩ := medeLoop_soft cal sur kk p a (2 * x + 0) (descend (nd, pr) 0).1
+      (descend (nd, pr) 0).2 ⟨g0, s.soft, s.sofp⟩ s1 c h1 hd0 hp hc hne (by omega) (place_step hx hpl (by omega))
+      hl.1 nd1
+    have hd1 : s1.g.drop = false := by have := congrArg Gen.drop L1.prep.rest; rw [this]; exact hd0
+    have hc1 : HoonMap.get s1.soft sp.o = some { c with req := R1 ++ c.req } := by rw [L1.soft, if_pos rfl]
+    obtain ⟨KB2, KH2, R2, L2⟩ := medeLoop_soft cal sur kk q b (2 * x + 1) (descend (nd, pr) 1).1
+      (descend (nd, pr) 1).2 s1 s' _ h2 hd1 (by rw [L1.sofp]; exact hp) hc1 hne (by omega)
+      (place_step hx hpl (by omega)) hl.2 nh1
+    refine ⟨KB2 ++ KB1 ++ [(r, C a b)], KH2 ++ KH1, R2 ++ R1, loopS_seq (s0 := s) (s := ⟨g0, s.soft, s.sofp⟩) (hp0.congr (fun y => ?_))
+      (addOps_re h0') rfl rfl hne L1 L2 (fun r hr => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inl hr)))
+      (fun r hr => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inr hr)))
+      (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact List.mem_cons_self ..)
+      (fun AR1 AR2 r1 r2 c1 c2 => ?_)⟩
+    · by_cases h1 : y = sp.o <;> simp [h1, immOps]
+    · refine cutRel_cell (np := (nd, pr)) (pre := [(r, C a b)]) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (· = r)
+        (fun y hy hy' => hr (by rw [← hy]; exact List.mem_append.2 (Or.inl hy')))
+        (fun y hy hy' => hr (by rw [← hy]; exact List.mem_append.2 (Or.inr hy')))
+        (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; rfl) (fun m m' y hy hyr => ?_)
+        L1.kb L2.kb r1 r2 c1 c2
+      · obtain ⟨e0, e1⟩ := descend_halves (nd, pr)
+        rw [e0, e1]
+        rfl
+      · subst hyr
+        have : cal.contains y = true := List.contains_iff_mem.2 hy
+        show HoonMap.get (HoonMap.put m y (some (C a b))) y =
+          HoonMap.get (if cal.contains y then HoonMap.put m' y (some (C a b)) else m') y
+        rw [if_pos this, HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
+
 end Formalization.SkaModel.RunSpec
