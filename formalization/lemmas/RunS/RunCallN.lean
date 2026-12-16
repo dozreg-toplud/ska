@@ -1018,7 +1018,7 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
     (hmd : made p sup = p)
     (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.pick z o) region sa = some (nex, sb))
-    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o))
+    (_hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o))
     (hst : StatPre sa (CGoalL.pick z o) region) :
     AnySoft sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEq env code (Nomm.n2 p q (some (b, none))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
