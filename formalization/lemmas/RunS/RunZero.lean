@@ -540,4 +540,328 @@ theorem softCut_fromSure (sur0 : NeedOrd) (k : Sock) {ax : Nat} (hax : 2 ≤ ax)
   · rw [h1, h2, softCut_none, softCut_none]
   · rw [h2]; exact softCut_fromRec sur0 k sur.ned node pre ax (by omega) s v hs
 
+/-! ## 4. `+soft-from` and `+from` on the entries of a need -/
+
+/-- Two lists related element by element. -/
+inductive Rel2 {α β : Type} (R : α → β → Prop) : List α → List β → Prop
+  | nil : Rel2 R [] []
+  | cons {a : α} {b : β} {l : List α} {l' : List β} : R a b → Rel2 R l l' → Rel2 R (a :: l) (b :: l')
+
+theorem Rel2.imp {α β : Type} {R Q : α → β → Prop} : ∀ {l : List α} {l' : List β}, Rel2 R l l' →
+    (∀ a b, a ∈ l → b ∈ l' → R a b → Q a b) → Rel2 Q l l'
+  | _, _, Rel2.nil, _ => Rel2.nil
+  | _, _, Rel2.cons h t, hi =>
+    Rel2.cons (hi _ _ (List.mem_cons_self ..) (List.mem_cons_self ..) h)
+      (Rel2.imp t (fun a b ha hb => hi a b (List.mem_cons_of_mem _ ha) (List.mem_cons_of_mem _ hb)))
+
+theorem Rel2.comp {α β γ : Type} {R : α → β → Prop} {Q : β → γ → Prop} {T : α → γ → Prop}
+    (hT : ∀ a b c, R a b → Q b c → T a c) : ∀ {l : List α} {l' : List β} {l'' : List γ}, Rel2 R l l' →
+    Rel2 Q l' l'' → Rel2 T l l''
+  | _, _, _, Rel2.nil, Rel2.nil => Rel2.nil
+  | _, _, _, Rel2.cons h t, Rel2.cons h' t' => Rel2.cons (hT _ _ _ h h') (Rel2.comp hT t t')
+
+theorem Rel2.map {α β α' β' : Type} {R : α → β → Prop} {Q : α' → β' → Prop} (f : α → α') (g : β → β')
+    (h : ∀ a b, R a b → Q (f a) (g b)) : ∀ {l : List α} {l' : List β}, Rel2 R l l' → Rel2 Q (l.map f) (l'.map g)
+  | _, _, Rel2.nil => Rel2.nil
+  | _, _, Rel2.cons hh t => Rel2.cons (h _ _ hh) (Rel2.map f g h t)
+
+theorem Rel2.append {α β : Type} {R : α → β → Prop} : ∀ {l1 : List α} {l1' : List β} {l2 : List α} {l2' : List β},
+    Rel2 R l1 l1' → Rel2 R l2 l2' → Rel2 R (l1 ++ l2) (l1' ++ l2')
+  | _, _, _, _, Rel2.nil, h2 => h2
+  | _, _, _, _, Rel2.cons h t, h2 => Rel2.cons h (Rel2.append t h2)
+
+theorem Rel2.same {α : Type} {R : α → α → Prop} : ∀ (l : List α), (∀ a ∈ l, R a a) → Rel2 R l l
+  | [], _ => Rel2.nil
+  | a :: l, h => Rel2.cons (h a (List.mem_cons_self ..)) (Rel2.same l (fun x hx => h x (List.mem_cons_of_mem _ hx)))
+
+/-- Every element of the left list has its partner in the right list. -/
+theorem Rel2.left {α β : Type} {R : α → β → Prop} : ∀ {l : List α} {l' : List β}, Rel2 R l l' →
+    ∀ a ∈ l, ∃ b ∈ l', R a b
+  | _, _, Rel2.nil, a, ha => by cases ha
+  | _, _, Rel2.cons h t, a, ha => by
+    rcases List.mem_cons.1 ha with rfl | ha
+    · exact ⟨_, List.mem_cons_self .., h⟩
+    · obtain ⟨b, hb, hr⟩ := Rel2.left t a ha
+      exact ⟨b, List.mem_cons_of_mem _ hb, hr⟩
+
+theorem oo_eq (s : GenSf TM) :
+    liftS oo s = some (s.g.bo, (⟨{ s.g with bo := s.g.bo + 1 }, s.soft, s.sofp⟩ : GenSf TM)) := rfl
+
+/-- The record that `+soft-from` gives the new label. -/
+def fromPart (ax : Nat) (p : SoftPart) : SoftPart := ⟨p.o, p.node, if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩
+
+/-- **The gate of `+soft-from`**: an entry at a block is as it was; an entry at a soft label is at the fresh label
+`bo-gen`, the old label retired. -/
+theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : softFromEnt ax e s = some (e', s1)) :
+    (HoonMap.get s.sofp e.o = none ∧ e' = e ∧ s1 = s) ∨
+    (∃ p, HoonMap.get s.sofp e.o = some p ∧ e' = { e with o := s.g.bo } ∧
+      s1 = ⟨{ s.g with bo := s.g.bo + 1 }, s.soft, HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)⟩) := by
+  unfold softFromEnt at h
+  obtain ⟨p0, s0, hp, h⟩ := bind_some h
+  have hp' : some (HoonMap.get s.sofp e.o, s) = some (p0, s0) := hp
+  cases hp'
+  cases hg : HoonMap.get s.sofp e.o with
+  | none =>
+    rw [hg] at h
+    have h' : some (e, s) = some (e', s1) := h
+    cases h'
+    exact Or.inl ⟨rfl, rfl, rfl⟩
+  | some p =>
+    rw [hg] at h
+    obtain ⟨x, s2, h2, hb⟩ := bind_some h
+    have e2 : s2 = s := by
+      unfold softSaneGot at h2
+      rw [hg] at h2
+      simp only [Option.bind_some] at h2
+      split at h2
+      · cases h2; rfl
+      · cases h2
+    subst e2
+    obtain ⟨u, s3, h3, hc⟩ := bind_some hb
+    have h3' : some ((), (⟨s2.g, s2.soft, HoonMap.del s2.sofp e.o⟩ : GenSf TM)) = some (u, s3) := h3
+    cases h3'
+    obtain ⟨n, s4, h4, hd⟩ := bind_some hc
+    have h4' : some (s2.g.bo, (⟨{ s2.g with bo := s2.g.bo + 1 }, s2.soft,
+        HoonMap.put (HoonMap.del s2.sofp e.o) s2.g.bo (fromPart ax p)⟩ : GenSf TM)) = some (n, s4) := h4
+    cases h4'
+    have h' : some (({ e with o := s2.g.bo } : LazyEnt LS), (⟨{ s2.g with bo := s2.g.bo + 1 }, s2.soft,
+        HoonMap.put (HoonMap.del s2.sofp e.o) s2.g.bo (fromPart ax p)⟩ : GenSf TM)) = some (e', s1) := hd
+    cases h'
+    exact Or.inr ⟨p, rfl, rfl, rfl⟩
+
+/-- An entry after `+soft-from`, against the entry before: the way and the need are the same; an entry at a block
+is at its block, an entry at a soft label is at a new label with the record `fromPart`. -/
+def SF (ax : Nat) (s s' : GenSf TM) (e' e : LazyEnt LS) : Prop :=
+  e'.way = e.way ∧ e'.sure = e.sure ∧
+    ((HoonMap.get s.sofp e.o = none ∧ e'.o = e.o) ∨
+      ∃ p, HoonMap.get s.sofp e.o = some p ∧ s.g.bo ≤ e'.o ∧ HoonMap.get s'.sofp e'.o = some (fromPart ax p))
+
+/-- What `+soft-from` does to the state, for the entries `es` handed back as `es'`. -/
+structure SFInv (ax : Nat) (es : List (LazyEnt LS)) (s s' : GenSf TM) (es' : List (LazyEnt LS)) : Prop where
+  /-- the code is the same: only `bo-gen` moves -/
+  g : s'.g = { s.g with bo := s'.g.bo }
+  bo : s.g.bo ≤ s'.g.bo
+  soft : s'.soft = s.soft
+  /-- an old label that is no entry's is as it was -/
+  keep : ∀ l, l < s.g.bo → (∀ e ∈ es, e.o ≠ l) → HoonMap.get s'.sofp l = HoonMap.get s.sofp l
+  /-- an old label that is alive after was alive before, with its record -/
+  old : ∀ l p, l < s.g.bo → HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
+  /-- the label of an entry at a soft label is retired -/
+  gone : ∀ e ∈ es, (HoonMap.get s.sofp e.o).isSome = true → HoonMap.get s'.sofp e.o = none
+  /-- a new label is below the new `bo-gen` and names the call of an entry at a soft label -/
+  new : ∀ l p', s.g.bo ≤ l → HoonMap.get s'.sofp l = some p' →
+    l < s'.g.bo ∧ ∃ e ∈ es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p'.o = p.o
+  rel : Rel2 (SF ax s s') es' es
+
+/-- A state against itself, when no entry is at a soft label. -/
+theorem SFInv.refl (ax : Nat) (es : List (LazyEnt LS)) (s : GenSf TM)
+    (hn : ∀ e ∈ es, HoonMap.get s.sofp e.o = none) (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) :
+    SFInv ax es s s es :=
+  ⟨rfl, Nat.le_refl _, rfl, fun _ _ _ => rfl, fun _ _ _ h => h,
+    fun e he h => (by rw [hn e he] at h; cases h),
+    fun l p' hl h => (by rw [hnew l hl] at h; cases h),
+    Rel2.same es (fun e he => ⟨rfl, rfl, Or.inl ⟨hn e he, rfl⟩⟩)⟩
+
+/-- An old label that is the label of no entry at a soft label is as it was. -/
+theorem SFInv.same {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') {l : Nat}
+    (hl : l < s.g.bo) (h : ∀ e ∈ es, (HoonMap.get s.sofp e.o).isSome = true → e.o ≠ l) :
+    HoonMap.get s'.sofp l = HoonMap.get s.sofp l := by
+  by_cases hex : ∃ e ∈ es, e.o = l
+  · obtain ⟨e, he, rfl⟩ := hex
+    have hn : HoonMap.get s.sofp e.o = none := by
+      cases hg : HoonMap.get s.sofp e.o with
+      | none => rfl
+      | some p => exact absurd rfl (h e he (by rw [hg]; rfl))
+    rw [hn]
+    cases hg : HoonMap.get s'.sofp e.o with
+    | none => rfl
+    | some p => rw [I.old _ p hl hg] at hn; cases hn
+  · exact I.keep l hl (fun e he heq => hex ⟨e, he, heq⟩)
+
+/-- **The `spin` of `+soft-from`.** -/
+theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM) (es' : List (LazyEnt LS)),
+    softFromEnts ax es s = some (es', s') →
+    (∀ e ∈ es, e.o < s.g.bo) → (es.map (·.o)).Nodup → (∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) →
+    SFInv ax es s s' es'
+  | [], s, s', es', h, _, _, hnew => by
+    have h' : some (([] : List (LazyEnt LS)), s) = some (es', s') := h
+    cases h'
+    exact SFInv.refl ax [] s (fun e he => by cases he) hnew
+  | e :: rest, s, s', es', h, hlt, hnd, hnew => by
+    unfold softFromEnts at h
+    obtain ⟨e', s1, h1, h⟩ := bind_some h
+    obtain ⟨r, sX, h2, h⟩ := bind_some h
+    have h' : some (e' :: r, sX) = some (es', s') := h
+    cases h'
+    have hnd' : (rest.map (·.o)).Nodup := (List.nodup_cons.1 hnd).2
+    have hne : ∀ x ∈ rest, x.o ≠ e.o := fun x hx heq =>
+      (List.nodup_cons.1 hnd).1 (List.mem_map.2 ⟨x, hx, heq⟩)
+    have hlt' : ∀ x ∈ rest, x.o < s.g.bo := fun x hx => hlt x (List.mem_cons_of_mem _ hx)
+    rcases softFromEnt_spec h1 with ⟨hn, rfl, rfl⟩ | ⟨p, hp, rfl, rfl⟩
+    · have I := softFromEnts_spec ax rest s1 s' r h2 hlt' hnd' hnew
+      refine ⟨I.g, I.bo, I.soft, fun l hl hall => I.keep l hl (fun x hx => hall x (List.mem_cons_of_mem _ hx)),
+        I.old, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inl ⟨hn, rfl⟩⟩ I.rel⟩
+      · intro x hx hsome
+        rcases List.mem_cons.1 hx with rfl | hx
+        · rw [hn] at hsome; cases hsome
+        · exact I.gone x hx hsome
+      · intro l p' hl hsome
+        obtain ⟨a, x, hx, q, hq, hpo⟩ := I.new l p' hl hsome
+        exact ⟨a, x, List.mem_cons_of_mem _ hx, q, hq, hpo⟩
+    · -- the state after the first entry
+      have hs1 : ∀ l, HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l =
+          if l = s.g.bo then some (fromPart ax p) else if l = e.o then none else HoonMap.get s.sofp l := by
+        intro l; rw [HoonMap.get_put, HoonMap.get_del]
+      have heo : e.o < s.g.bo := hlt e (List.mem_cons_self ..)
+      have I := softFromEnts_spec ax rest _ s' r h2 (fun x hx => Nat.lt_succ_of_lt (hlt' x hx)) hnd'
+        (fun l hl => by
+          have hl' : s.g.bo + 1 ≤ l := hl
+          show HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l = none
+          rw [hs1, if_neg (by omega)]
+          split
+          · rfl
+          · exact hnew l (by omega))
+      have Ibo : s.g.bo + 1 ≤ s'.g.bo := I.bo
+      have Ikeep : ∀ l, l < s.g.bo + 1 → (∀ x ∈ rest, x.o ≠ l) → HoonMap.get s'.sofp l =
+          HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l := I.keep
+      have Iold : ∀ l q, l < s.g.bo + 1 → HoonMap.get s'.sofp l = some q →
+          HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l = some q := I.old
+      have hnewl : HoonMap.get s'.sofp s.g.bo = some (fromPart ax p) := by
+        rw [Ikeep s.g.bo (by omega) (fun x hx => Nat.ne_of_lt (hlt' x hx)), hs1, if_pos rfl]
+      refine ⟨I.g, by omega, I.soft, ?_, ?_, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inr ⟨p, hp, Nat.le_refl _, hnewl⟩⟩ ?_⟩
+      · intro l hl hall
+        rw [Ikeep l (by omega) (fun x hx => hall x (List.mem_cons_of_mem _ hx)), hs1, if_neg (by omega),
+          if_neg (fun h => hall e (List.mem_cons_self ..) h.symm)]
+      · intro l q hl hsome
+        have := Iold l q (by omega) hsome
+        rw [hs1, if_neg (by omega)] at this
+        split at this
+        · cases this
+        · exact this
+      · intro x hx hsome
+        rcases List.mem_cons.1 hx with rfl | hx
+        · cases hg : HoonMap.get s'.sofp x.o with
+          | none => rfl
+          | some q =>
+            have := Iold x.o q (by omega) hg
+            rw [hs1, if_neg (by omega), if_pos rfl] at this
+            cases this
+        · refine I.gone x hx ?_
+          show (HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) x.o).isSome = true
+          rw [hs1, if_neg (Nat.ne_of_lt (hlt' x hx)), if_neg (hne x hx)]
+          exact hsome
+      · intro l p' hl hsome
+        by_cases hlb : l = s.g.bo
+        · subst hlb
+          rw [hnewl] at hsome
+          cases hsome
+          exact ⟨by omega, e, List.mem_cons_self .., p, hp, rfl⟩
+        · obtain ⟨a, x, hx, q, hq, hpo⟩ := I.new l p' (by show s.g.bo + 1 ≤ l; omega) hsome
+          have hq' : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) x.o = some q := hq
+          rw [hs1, if_neg (Nat.ne_of_lt (hlt' x hx)), if_neg (hne x hx)] at hq'
+          exact ⟨a, x, List.mem_cons_of_mem _ hx, q, hq', hpo⟩
+      · refine Rel2.imp I.rel (fun a b _ hb hab => ?_)
+        obtain ⟨hw, hsu, hcase⟩ := hab
+        refine ⟨hw, hsu, ?_⟩
+        have hbo : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) b.o =
+            HoonMap.get s.sofp b.o := by
+          rw [hs1, if_neg (Nat.ne_of_lt (hlt' b hb)), if_neg (hne b hb)]
+        rcases hcase with ⟨h1', h2'⟩ | ⟨q, h1', h2', h3'⟩
+        · exact Or.inl ⟨by rw [← hbo]; exact h1', h2'⟩
+        · exact Or.inr ⟨q, by rw [← hbo]; exact h1', by have : s.g.bo + 1 ≤ a.o := h2'; omega, h3'⟩
+
+/-- **`+soft-from`.** -/
+theorem softFrom_spec {ax : Nat} {laz laz1 : Lazy LS} {s s1 : GenSf TM} (h : softFrom ax laz s = some (laz1, s1))
+    (hlt : ∀ e ∈ laz.ents, e.o < s.g.bo) (hnd : (laz.ents.map (·.o)).Nodup)
+    (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) :
+    laz1.sure = laz.sure ∧ SFInv ax laz.ents s s1 laz1.ents := by
+  unfold softFrom at h
+  by_cases he : laz.ents.isEmpty = true
+  · rw [if_pos he] at h
+    cases h
+    refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew⟩
+    rw [List.isEmpty_iff] at he
+    rw [he] at hin; cases hin
+  · rw [if_neg he] at h
+    by_cases ha : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
+    · rw [if_pos ha] at h
+      cases h
+      refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew⟩
+      cases hg : HoonMap.get s.sofp e.o with
+      | none => rfl
+      | some p =>
+        have : (laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome) = true :=
+          List.any_eq_true.2 ⟨e, hin, by rw [hg]; rfl⟩
+        rw [this] at ha; cases ha
+    · rw [if_neg ha] at h
+      cases hx : softFromEnts ax laz.ents s with
+      | none =>
+        have h' : (softFromEnts ax laz.ents s).bind (fun p => some ((⟨laz.sure, p.1⟩ : Lazy LS), p.2)) = some (laz1, s1) := h
+        rw [hx] at h'; cases h'
+      | some r =>
+        have h' : (softFromEnts ax laz.ents s).bind (fun p => some ((⟨laz.sure, p.1⟩ : Lazy LS), p.2)) = some (laz1, s1) := h
+        rw [hx] at h'
+        cases h'
+        exact ⟨rfl, softFromEnts_spec ax laz.ents s r.2 r.1 hx hlt hnd hnew⟩
+
+/-- An entry after `+from`, against the entry before. -/
+def FR (ax : Nat) (e' e : LazyEnt LS) : Prop := e'.o = e.o ∧ e'.way = e.way ∧ fromSure ax e.sure = some e'.sure
+
+theorem fromEnts_rel (ax : Nat) : ∀ (es es' : List (LazyEnt LS)), fromEnts ax es = some es' → Rel2 (FR ax) es' es
+  | [], es', h => by
+    have h' : some ([] : List (LazyEnt LS)) = some es' := h
+    cases h'; exact Rel2.nil
+  | e :: rest, es', h => by
+    unfold fromEnts at h
+    cases h1 : fromSure ax e.sure with
+    | none => rw [h1] at h; cases h
+    | some s' =>
+      rw [h1] at h
+      simp only [Option.bind_some] at h
+      unfold entNe at h
+      split at h
+      · cases h
+      · simp only [Option.bind_some] at h
+        cases h2 : fromEnts ax rest with
+        | none => rw [h2] at h; cases h
+        | some r =>
+          rw [h2] at h
+          cases h
+          exact Rel2.cons ⟨rfl, rfl, h1⟩ (fromEnts_rel ax rest r h2)
+
+/-- **An entry after `+soft-from` and `+from`, against the entry of the goal's need**: its need is
+`(from-sure ax)` of the need; an entry at a block is at its block; an entry at a soft label is at a new label with
+the record `fromPart`. -/
+def ER (ax : Nat) (s s' : GenSf TM) (e' e : LazyEnt LS) : Prop :=
+  e'.way = e.way ∧ fromSure ax e.sure = some e'.sure ∧
+    ((HoonMap.get s.sofp e.o = none ∧ e'.o = e.o) ∨
+      ∃ p, HoonMap.get s.sofp e.o = some p ∧ s.g.bo ≤ e'.o ∧ HoonMap.get s'.sofp e'.o = some (fromPart ax p))
+
+/-- **`+soft-from`, then `+from`.** -/
+theorem softFrom_from {ax : Nat} {laz laz1 laz2 : Lazy LS} {s s1 : GenSf TM}
+    (h : softFrom ax laz s = some (laz1, s1)) (h2 : fromL ax laz1 = some laz2)
+    (hlt : ∀ e ∈ laz.ents, e.o < s.g.bo) (hnd : (laz.ents.map (·.o)).Nodup)
+    (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) :
+    fromSure ax laz.sure = some laz2.sure ∧ SFInv ax laz.ents s s1 laz1.ents ∧ Rel2 (ER ax s s1) laz2.ents laz.ents := by
+  obtain ⟨hs, I⟩ := softFrom_spec h hlt hnd hnew
+  unfold fromL at h2
+  cases h3 : fromSure ax laz1.sure with
+  | none => rw [h3] at h2; cases h2
+  | some su =>
+    rw [h3] at h2
+    simp only [Option.bind_some] at h2
+    cases h4 : fromEnts ax laz1.ents with
+    | none => rw [h4] at h2; cases h2
+    | some es =>
+      rw [h4] at h2
+      cases h2
+      refine ⟨by rw [← hs]; exact h3, I, ?_⟩
+      refine Rel2.comp (fun a b c hab hbc => ?_) (fromEnts_rel ax _ _ h4) I.rel
+      obtain ⟨ho, hw, hf⟩ := hab
+      obtain ⟨hw', hsu, hcase⟩ := hbc
+      refine ⟨hw.trans hw', by rw [← hsu]; exact hf, ?_⟩
+      rcases hcase with ⟨c1, c2⟩ | ⟨p, c1, c2, c3⟩
+      · exact Or.inl ⟨c1, ho.trans c2⟩
+      · exact Or.inr ⟨p, c1, by rw [ho]; exact c2, by rw [ho]; exact c3⟩
+
 end Formalization.SkaModel.RunSpec
