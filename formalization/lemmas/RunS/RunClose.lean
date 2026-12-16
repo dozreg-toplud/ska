@@ -9,6 +9,7 @@ import lemmas.RunS.RunMedeLaw
 import lemmas.RunS.RunHint
 import lemmas.RunS.RunHintStat
 import lemmas.RunS.RunHintDyn
+import lemmas.RunS.RunHintDrop
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -142,6 +143,13 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
   | hintDyn {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
       hintDynamic tag = true → Cls env m sf sup h → Cls env m sf sup q →
         Cls env m sf sup (Nomm.n11d tag h q body)
+  /-- `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not accepted by `+safe-nomm`: the hint
+  formula runs and its product is dropped (form 3 of SPEC-CASES 6.0, Hoon lines 4284 to 4288).  With
+  `Cls.hintSafe` and `Cls.hintDyn`, every hint with a cell over nomms of the class is in the class
+  (`Cls.hintCell`). -/
+  | hintDrop {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
+      hintDynamic tag = false → safeNomm h = false → Cls env m sf sup h → Cls env m sf sup q →
+        Cls env m sf sup (Nomm.n11d tag h q body)
 
 /-- **Every hint with an atom tag is in `Cls`** when the hinted formula is, in both modes: with an effect
 (`Cls.hintStat`) or without one (`Cls.hintPlain`). -/
@@ -150,6 +158,17 @@ theorem Cls.hintAtom {env : CallEnv} {m sf : Bool} {sup : Option Nomm} (tag : Na
   cases h : hintStatic tag
   · exact Cls.hintPlain body h hq
   · exact Cls.hintStat body h hq
+
+/-- **Every hint with a cell `[tag h]` over nomms of the class is in the class**: with a frame
+(`Cls.hintDyn`), without one and with a hint formula that `+safe-nomm` accepts (`Cls.hintSafe`), or without one
+and with a hint formula that runs and is dropped (`Cls.hintDrop`).  With `Cls.hintAtom`: `[%11 p q]` is closed. -/
+theorem Cls.hintCell {env : CallEnv} {m sf : Bool} {sup : Option Nomm} (tag : Nat) {h q : Nomm} (body : Noun)
+    (hh : Cls env m sf sup h) (hq : Cls env m sf sup q) : Cls env m sf sup (Nomm.n11d tag h q body) := by
+  cases hd : hintDynamic tag
+  · cases hs : safeNomm h
+    · exact Cls.hintDrop body hd hs hh hq
+    · exact Cls.hintSafe body hd hs hq
+  · exact Cls.hintDyn body hd hh hq
 
 /-- **Every `%2` at `mono` `|` is in `Cls`** (Opus 5.5, 2026-12-16), at the index `sf` true (a soft call may
 occur), from its parts: the indirect call, and every direct call whose callee has a need in `env` or whose memo key
@@ -212,6 +231,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | hintStat body ht _ ihq => exact fun hm => law_hintStat env snd code hen _ _ _ body hE ht (ihq hS hm)
   | hintDyn body ht _ _ ihh ihq =>
     exact fun hm => law_hintDyn env snd code hen _ _ _ _ body hE ht (ihh hS hm) (ihq hS hm)
+  | hintDrop body ht hs _ _ ihh ihq =>
+    exact fun hm => law_hintDrop env snd code _ _ _ _ body hE ht hs (ihh hS hm) (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class, for the nomms with no soft direct call (`sf` false). -/
@@ -257,6 +278,8 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | hintStat body ht _ ihq => exact fun hm => law_hintStat_H env snd code hen _ _ _ body hE ht (ihq hm)
   | hintDyn body ht _ _ ihh ihq =>
     exact fun hm => law_hintDyn_H env snd code hen _ _ _ _ body hE ht (ihh hm) (ihq hm)
+  | hintDrop body ht hs _ _ ihh ihq =>
+    exact fun hm => law_hintDrop_H env snd code _ _ _ _ body hE ht hs (ihh hm) (ihq hm)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
