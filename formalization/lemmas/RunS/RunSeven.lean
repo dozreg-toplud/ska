@@ -21,7 +21,7 @@ No class is named, no `EntClass` is asked.  This is what the restatement of 2026
 Two things are needed beside the two laws, and both are said here plainly.
 
 1. **`CodeOK libT code`, a premise on the table.**  The law of `q` is used at the subject `v` that `p` yields
-   under `nommF`, and takes `Fits code q v`: the annotation of `q` holds on `v`.  From `Fits code [%7 p q] subj`
+   under `nommF`, and takes `FitsS code sup q v`: the annotation of `q` holds on `v`.  From `FitsS code sup [%7 p q] subj`
    the annotation of `q` is on the products of the FORMULA of `p` under `+mink` (`Img`, `Img8`), so one needs that
    a product of `p` under `nommF` is a product of its formula under `+mink`.  That is `nomm_agree`
    (`lemmas/Ska/NommAgree.lean`), which holds of a table whose every nomm is annotated (`CodeOK`); it is false of
@@ -163,6 +163,15 @@ theorem Fits.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : 
       ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → FolAt code q v := by
     simpa only [FolAt] using hF
   exact ⟨⟨⟨P, gp, hAp, hP⟩, hF'.1⟩, fun m t v hv => ⟨⟨Q, gq, hAq, hQ subj (A 0) m t v hP hv⟩, hF'.2 m t v hv⟩⟩
+
+/-- **`FitsS` of `[%7 p q]`**: the head under the same `sup`, and the tail, compiled under the head, on every
+product of the head: such a product is a product of the head on a subject that fits it, which is (SUP) for the
+tail. -/
+theorem FitsS.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {sup : Option Nomm} {p q : Nomm}
+    {subj : Noun} (h : FitsS code sup (Nomm.n7 p q) subj) : FitsS code sup p subj ∧
+      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → FitsS code (some p) q v :=
+  ⟨⟨(h.1.seven hc).1, h.2⟩, fun m t v hv => ⟨(h.1.seven hc).2 m t v hv, fun p0 e => by
+    cases e; exact ⟨subj, m, t, (h.1.seven hc).1, hv⟩⟩⟩
 
 /-- `+hinted` of a `%7` is false only when it is false of both parts. -/
 theorem hinted_seven (cod : Bell → Option Bool) (p q : Nomm) (h : hinted cod (Nomm.n7 p q) = some false) :
@@ -409,8 +418,8 @@ theorem seven_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 s
 `[%next nex]`, in one class `G`. -/
 theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code p) (hq : RunLawG G pre rq env code q) :
-    RunLawG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code
+    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawG G pre rq env code (some p) q) :
+    RunLawG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
       (Nomm.n7 p q) := by
   intro goal region sa sb nex hr hflat hpre hok hG hst
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
@@ -456,8 +465,8 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
 /-- **(RUN) at `[%7 p q]` toward a goal with a need in the class `G`.** -/
 theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code p) (hq : RunLawNG G pre rq env code q) :
-    RunLawNG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code
+    (hc : CodeOK libT code) (hp : RunLawNG G pre rp env code sup p) (hq : RunLawNG G pre rq env code (some p) q) :
+    RunLawNG G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup
       (Nomm.n7 p q) := by
   intro laz th region sa sb nex hr hpre hok hG hg hst
   obtain ⟨nq, s1, hrq, hrp⟩ := bind_some hr
@@ -521,8 +530,8 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
 on the soft calls the two are stated in.**  The only other premise is on the table: `CodeOK`. -/
 theorem seven_law {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {p q : Nomm}
-    (hc : CodeOK libT code) (hp : Law G pre rp env code p) (hq : Law G pre rq env code q) :
-    Law G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code (Nomm.n7 p q) :=
+    (hc : CodeOK libT code) (hp : Law G pre rp env code sup p) (hq : Law G pre rq env code (some p) q) :
+    Law G pre (fun goal region => rq goal region >>= fun nex => rp nex.goal region) env code sup (Nomm.n7 p q) :=
   ⟨seven_flat hc hp.next hq.flat, seven_next hc hp.next hq.next⟩
 
 /-- The model of `$` at `[%7 p q]`, `mono` `|`: `q` with `sup` set to `p`, then `p` toward what `q` handed
@@ -547,18 +556,18 @@ theorem runH_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opti
 of `p` and the law of `q` compiled with `sup` set to `p`. -/
 theorem law_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G AnySoft (runLCS2 env snd sup p) env code p)
-    (hq : Law G AnySoft (runLCS2 env snd (some p) q) env code q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n7 p q)) env code (Nomm.n7 p q) := by
+    (hp : Law G AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law G AnySoft (runLCS2 env snd (some p) q) env code (some p) q) :
+    Law G AnySoft (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runLCS2_seven]
   exact seven_law hc hp hq
 
 /-- **The law of `[%7 p q]`, `mono` `&`**, from a state with no soft call open. -/
 theorem law_seven_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G SoftNone (runH env snd sup p) env code p)
-    (hq : Law G SoftNone (runH env snd (some p) q) env code q) :
-    Law G SoftNone (runH env snd sup (Nomm.n7 p q)) env code (Nomm.n7 p q) := by
+    (hp : Law G SoftNone (runH env snd sup p) env code sup p)
+    (hq : Law G SoftNone (runH env snd (some p) q) env code (some p) q) :
+    Law G SoftNone (runH env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runH_seven]
   exact seven_law hc hp hq
 

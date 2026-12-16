@@ -118,7 +118,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {G : GenSf TM → Lazy LS → Prop}
     (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawG G pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code
+    RunLawG G pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
       (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat hps hok hG _
   refine ⟨hpre.same (liftS_soft h).1 hps, ?_⟩

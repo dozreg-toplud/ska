@@ -157,6 +157,34 @@ theorem Fits.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q :
   obtain ⟨x, gul, hx, hm⟩ := img_nomm hc hAp hP hv
   exact hfit x gul vp hx hm
 
+/-- **`FitsS` of a direct call**: its two parts under the same `sup`, and the rest as `Fits.direct`. -/
+theorem FitsS.direct {code : Bell → Option Nomm} (hc : CodeOK libT code) {sup : Option Nomm} {p q : Nomm}
+    {bl : Bell} {k : Option Noun} {subj : Noun} (h : FitsS code sup (Nomm.n2 p q (some (bl, k))) subj) :
+    FitsS code sup p subj ∧ FitsS code sup q subj ∧
+      (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) ∧
+      ∃ nb, code bl = some nb ∧
+        ∀ m t vp, nommF libT (A 0) code m t subj p = some (Tone.zero vp) → SkaModel.Fits bl.less vp := by
+  obtain ⟨a, c, d, e⟩ := h.1.direct hc
+  exact ⟨⟨a, h.2⟩, ⟨c, h.2⟩, d, e⟩
+
+/-- **(SUP) at the subject part of a direct call** (`+made`, Hoon line 5232): a product of the subject part is
+a product of the nomm that `+sound-far` looks at, on a subject that fits it.  The nomm is the subject part
+itself, or, when the subject part is `[%0 1]` and the call is compiled under `sup = [~ s]`, the nomm `s`, whose
+product the subject is. -/
+theorem made_product {code : Bell → Option Nomm} {sup : Option Nomm} {p : Nomm} {subj vp : Noun} {m : Nat}
+    {t : Trace} (h : FitsS code sup p subj) (hv : nommF libT (A 0) code m t subj p = some (Tone.zero vp)) :
+    ∃ x m' t', Fits code (made p sup) x ∧ nommF libT (A 0) code m' t' x (made p sup) = some (Tone.zero vp) := by
+  unfold made
+  split
+  · rename_i s
+    cases m with
+    | zero => simp [nommF] at hv
+    | succ n =>
+      rw [nommF_zero_some code n t subj subj 1 (slot?_one subj)] at hv
+      cases hv
+      exact h.2 s rfl
+  · exact ⟨subj, m, t, h.1, hv⟩
+
 /-- `+hinted` of a direct call is false only when it is false of both parts. -/
 theorem hinted_direct (cod : Bell → Option Bool) (p q : Nomm) (b : Bell) (k : Option Noun)
     (h : hinted cod (Nomm.n2 p q (some (b, k))) = some false) :
@@ -189,7 +217,7 @@ otherwise.  The need of the call must be able to ride on the run of `q` (`hrq`).
 theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
@@ -207,7 +235,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     pre sb ∧ (∀ surG thG, PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → Fits code p subj → Fits code q subj →
+      OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
       (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
       (∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
@@ -225,11 +253,11 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr)⟩
   -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
   obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
-      RunEqN env code qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
+      RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
       (∀ {σ : Type} (w : World σ) (subj : Noun) (rs' : List Rider) (fc : Form) (n : Nat) {s5' : GenSf TM}
-          {nf : NextL LS}, RunEqN env code qe (ofSure Sure.bunt) thA s3 s5' nf →
+          {nf : NextL LS}, RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s5' nf →
         WOld w s3 (ofSure Sure.bunt :: rs'.map (·.1)) → NeedsOK s3 (rs'.map (·.1)) →
-        RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleOK w.O code env.need → Fits code q subj →
+        RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleOK w.O code env.need → FitsS code sup q subj →
         (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
         (∀ x ∈ rs', ridesOn env.cod q x.1 x.2.1 = true) →
         (nommF libT (A 0) code n w.trace subj q).isSome = true →
@@ -250,7 +278,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
       have hz1 : nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) = some (Tone.zero subj) :=
         nommF_zero_some code 0 w.trace subj subj 1 (slot?_one subj)
-      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) hO (Fits.simple code 1 subj)
+      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) hO ⟨Fits.simple code 1 subj, hFq.2⟩
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hE' : RunSpec.blur (RunNexS w s5' nf subj fc (riders nf.th.there rs')) =
           RunSpec.blur (match nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) with
@@ -411,7 +439,7 @@ code is that of `p` and `q` toward a need that asks nothing, and no call is made
 theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s4 s5 s6 sb : GenSf TM} (hok : StOK sa) (hps : pre sa)
     (hG : GoalN sa laz th) (hpure : env.pure b = true) (hnone : noneEquivalentL laz = true)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -421,7 +449,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have X : CallExt sa sa region :=
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
       fun _ _ h => Or.inl h, fun _ _ => rfl⟩
@@ -543,13 +571,13 @@ theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (sup : Option Nomm) (hp : RunLawNG (Ents E) AnySoft rp env code p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
+    (sup : Option Nomm) (hp : RunLawNG (Ents E) AnySoft rp env code sup p)
+    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) {laz : Lazy LS} {th : Jmp} {region : List Nat}
     {sa sb : GenSf TM} {nex : NextL LS} (hpure : env.pure b = true) (hnone : noneEquivalentL laz = true)
     (h : callLS env rp rq p q (some (b, key)) sup (CGoalL.next laz th) region sa = some (nex, sb))
     (hps : AnySoft sa) (hok : StOK sa) (hG : GoalN sa laz th) :
     AnySoft sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
   simp only [hpure, hnone, Bool.and_self, if_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
@@ -563,14 +591,14 @@ theorem two_dropH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
-    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code p)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code q) {laz : Lazy LS} {th : Jmp}
+    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
+    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) {laz : Lazy LS} {th : Jmp}
     {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS} (hpure : env.pure b = true)
     (hnone : noneEquivalentL laz = true)
     (h : liftS (callDMR env rp rq p q b key (CGoalL.next laz th) region) sa = some (nex, sb))
     (hps : SoftNone sa) (hok : StOK sa) (hG : GoalN sa laz th) :
     SoftNone sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callDMR at h
   simp only [hpure, hnone, Bool.and_self, if_true] at h
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h

@@ -214,12 +214,12 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in
 registers from each other and from the goal's need, and the premises of `lawRUN`. -/
-def RunEqN (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (laz : Lazy LS) (th : Jmp) (sa sb : GenSf TM)
-    (nex : NextL LS) : Prop :=
+def RunEqN (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (laz : Lazy LS) (th : Jmp)
+    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
     LabApart sa laz (ridersE rs ++ w.frames) →
-    OracleOK w.O code env.need → Fits code nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleOK w.O code env.need → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUNS w code fuel sa sb nm (CGoalL.next laz th) nex subj f f' rs).blur.holds
 
@@ -258,31 +258,31 @@ theorem NoSoftEnt.of_none {s : GenSf TM} (hok : StOK s) (h : SoftNone s) (laz : 
 well-formed state and goal that meets `pre` (`AnySoft` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
 meets `pre`, `PostN` and `RunEqN`, and the need handed back is in the class `G` again. -/
 def RunLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS))
-    (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
+    (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
   ∀ (laz : Lazy LS) (th : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run (CGoalL.next laz th) region sa = some (nex, sb) →
     pre sa → StOK sa → GoalN sa laz th → G sa laz → StatPre sa (CGoalL.next laz th) region →
-      pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex ∧ G sb nex.laz
+      pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup nm laz th sa sb nex ∧ G sb nex.laz
 
 /-- **(RUN) for a nomm toward every goal with a need**, `mono` `|` (`runLCS2`), whatever soft calls are open. -/
 def RunLawN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNG AnyEnt AnySoft (runLCS2 env snd sup nm) env code nm
+  RunLawNG AnyEnt AnySoft (runLCS2 env snd sup nm) env code sup nm
 
 /-- The same toward the goals whose need has no entry at a soft label. -/
 def RunLawN0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNG NoSoftEnt AnySoft (runLCS2 env snd sup nm) env code nm
+  RunLawNG NoSoftEnt AnySoft (runLCS2 env snd sup nm) env code sup nm
 
 /-- The same at `mono` `&` (`runLCHR`), from a state with no soft call open. -/
 def RunLawNH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNG AnyEnt SoftNone (runH env snd sup nm) env code nm
+  RunLawNG AnyEnt SoftNone (runH env snd sup nm) env code sup nm
 
 /-- With no soft call open the law toward the needs with no entry at a soft label is the law. -/
 theorem RunLawNG.of_none {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
-    {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code nm) :
-    RunLawNG AnyEnt SoftNone run env code nm :=
+    {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code sup nm) :
+    RunLawNG AnyEnt SoftNone run env code sup nm :=
   fun laz th region sa sb nex hr hp hok hG _ hst => by
     obtain ⟨a, b, c, _⟩ := h laz th region sa sb nex hr hp hok hG (NoSoftEnt.of_none hok hp laz) hst
     exact ⟨a, b, c, trivial⟩
@@ -290,7 +290,7 @@ theorem RunLawNG.of_none {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {e
 /-- The law toward the goals with a need, for an equivalent class. -/
 theorem RunLawNG.congr {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
-    (hc : ∀ s l, G s l ↔ G' s l) (h : RunLawNG G pre run env code nm) : RunLawNG G' pre run env code nm :=
+    (hc : ∀ s l, G s l ↔ G' s l) (h : RunLawNG G pre run env code sup nm) : RunLawNG G' pre run env code sup nm :=
   fun laz th region sa sb nex hr hp hok hG hg hst => by
     obtain ⟨a, b, c, d⟩ := h laz th region sa sb nex hr hp hok hG ((hc _ _).2 hg) hst
     exact ⟨a, b, c, (hc _ _).1 d⟩
@@ -299,8 +299,8 @@ theorem RunLawNG.congr {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM �
 of needs that is given entry by entry. -/
 theorem RunLawNG.of_noneE {E : GenSf TM → Req → Prop} (hE : EntClass E)
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
-    {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code nm) :
-    RunLawNG (Ents E) SoftNone run env code nm :=
+    {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code sup nm) :
+    RunLawNG (Ents E) SoftNone run env code sup nm :=
   fun laz th region sa sb nex hr hp hok hG _ hst => by
     obtain ⟨a, b, c, _⟩ := h laz th region sa sb nex hr hp hok hG (NoSoftEnt.of_none hok hp laz) hst
     exact ⟨a, b, c, fun q hq => hE.blk _ _ ((NoSoftEnt.of_none b.ok a nex.laz).entries hq)⟩

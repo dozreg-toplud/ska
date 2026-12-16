@@ -229,9 +229,9 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     {region : List Nat} {s0 s1 s7 : GenSf TM} {lo : NeedOrd} {sur : Sure LS} {nex : NextL LS}
     (hlo : loOf laz q r = some lo) (L : LerfPost s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
-    (hR : RunEqN env code (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
+    (hR : RunEqN env code sup (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
     (hth : s1.g.bo ≤ nex.th.there) :
-    PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex := by
+    PostN s0 s7 laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th s0 s7 nex := by
   have hbo := L.bo_lt
   have hre := L.re_le
   have hbo7 := hP.bo_le
@@ -378,13 +378,13 @@ are open, for a need with no entry at a soft label, from (RUN) for `p`, and for 
 theorem sixNextLCS_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) AnySoft rp env code p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code q) (hr : RunLawNG (Ents E) AnySoft rr env code r) (laz : Lazy LS)
+    (hp : RunLawG (Ents E) AnySoft rp env code sup p)
+    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) (hr : RunLawNG (Ents E) AnySoft rr env code sup r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hok : StOK sa) (hG : GoalN sa laz th)
     (hns : NoSoftEnt sa laz) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
+    PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [if_pos hne] at h
@@ -410,13 +410,13 @@ call open. -/
 theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CM TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) SoftNone (fun g rg => liftS (rp g rg)) env code p)
-    (hq : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rq g rg)) env code q)
-    (hr : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rr g rg)) env code r) (laz : Lazy LS) (th : Jmp)
+    (hp : RunLawG (Ents E) SoftNone (fun g rg => liftS (rp g rg)) env code sup p)
+    (hq : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rq g rg)) env code sup q)
+    (hr : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rr g rg)) env code sup r) (laz : Lazy LS) (th : Jmp)
     (region : List Nat)
     (sa sb : GenSf TM) (nex : NextL LS) (h : liftS (sixNextLC rp rq rr q r laz th region) sa = some (nex, sb))
     (hp0 : SoftNone sa) (hok : StOK sa) (hG : GoalN sa laz th) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    SoftNone sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex ∧
+    SoftNone sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧
       Ents E sb nex.laz := by
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hp0 laz
   unfold sixNextLC at h
@@ -449,31 +449,31 @@ call hands back (`Post`, `PostN`), with `pre` of the state after, and with `G` o
 two calls compose with no premise). -/
 structure Law (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv) (code : Bell → Option Nomm)
-    (nm : Nomm) : Prop where
-  flat : RunLawG G pre run env code nm
-  next : RunLawNG G pre run env code nm
+    (sup : Option Nomm) (nm : Nomm) : Prop where
+  flat : RunLawG G pre run env code sup nm
+  next : RunLawNG G pre run env code sup nm
 
 /-- **The law of `[%1 k]`, `mono` `|`**, with no premise, whatever soft calls are open, in the class of the
 needs with no entry at a soft label. -/
 theorem law_one (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (k : Noun) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code (Nomm.n1 k) :=
+    (k : Noun) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
   ⟨run_one_flat env snd code sup k (Ents.ofSure NoSoftQ),
     (one_next_S env snd code sup k).congr (fun _ _ => Ents.noSoft_iff.symm)⟩
 
 /-- **The law of `[%1 k]`, `mono` `&`**, with no premise, in every class of needs given entry by entry. -/
 theorem law_one_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (k : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n1 k)) env code (Nomm.n1 k) :=
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
   ⟨run_one_flat_H env snd code sup k (Ents.ofSure E), one_next_H env snd code sup k hE⟩
 
 /-- **The law of `[%6 p q r]` from the laws of `p`, `q` and `r`, `mono` `|`** (`runLCS2`), whatever soft calls are
 open, in the class of the needs with no entry at a soft label.  (The law in the class of the round, (PIECE), is
 `law_sixS` of `RunSixSoft.lean`.) -/
 theorem law_six (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (p q r : Nomm) (hp : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup p) env code p)
-    (hq : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup q) env code q)
-    (hr : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup r) env code r) :
-    Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
+    (p q r : Nomm) (hp : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup q) env code sup q)
+    (hr : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup r) env code sup r) :
+    Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code sup (Nomm.n6 p q r) :=
   ⟨six_flat env snd code sup p q r EntClass.noSoft hp.flat hq.flat hr.flat,
     fun laz th region sa sb nex h _ hok hG hns hpre => by
     have h' : sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th
@@ -485,10 +485,10 @@ theorem law_six (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
 every class of needs given entry by entry. -/
 theorem law_six_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code q)
-    (hr : Law (Ents E) SoftNone (runH env snd sup r) env code r) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
+    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q)
+    (hr : Law (Ents E) SoftNone (runH env snd sup r) env code sup r) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n6 p q r)) env code sup (Nomm.n6 p q r) :=
   ⟨six_flat_H env snd code sup p q r hE hp.flat hq.flat hr.flat,
     fun laz th region sa sb nex h hp0 hok hG _ hpre => by
     have h' : liftS (sixNextLC (runLCHR env snd true sup p) (runLCHR env snd true sup q)

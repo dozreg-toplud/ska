@@ -74,6 +74,14 @@ theorem Fits.two {code : Bell → Option Nomm} {p q : Nomm} {subj : Noun}
 theorem Fits.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : Fits code (Nomm.n0 ax) v :=
   ⟨⟨fun _ => True, _, Annot.n0, trivial⟩, by simp only [FolAt]⟩
 
+theorem FitsS.two {code : Bell → Option Nomm} {sup : Option Nomm} {p q : Nomm} {subj : Noun}
+    (h : FitsS code sup (Nomm.n2 p q none) subj) : FitsS code sup p subj ∧ FitsS code sup q subj :=
+  ⟨⟨h.1.two.1, h.2⟩, ⟨h.1.two.2, h.2⟩⟩
+
+/-- Every noun fits `[%0 ax]` compiled under no `sup`. -/
+theorem FitsS.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : FitsS code none (Nomm.n0 ax) v :=
+  FitsS.ofNone (Fits.simple code ax v)
+
 /-- `+hinted` is true of an indirect call, so a need that rides on one is about a noun that has every part that
 its sure part names. -/
 theorem hasParts_two (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v : Noun)
@@ -112,14 +120,14 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     {code : Bell → Option Nomm} {nm : Nomm}
     (hrun : ∀ goal region sa r, run goal region sa = some r →
       ∃ nz s1, liftS (simpleNextL goal) sa = some (nz, s1) ∧ run (CGoalL.next nz.laz nz.th) region s1 = some r)
-    (hn : RunLawNG G pre run env code nm) : RunLawG G pre run env code nm := by
+    (hn : RunLawNG G pre run env code sup nm) : RunLawG G pre run env code sup nm := by
   intro goal region sa sb nex hr hflat hps hok hG hst
   obtain ⟨nz, s1, hsn, hrn⟩ := hrun goal region sa _ hr
   have hz : zeroRun 1 goal sa = some (nz, s1) := by
     unfold zeroRun
     rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
     rfl
-  obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
+  obtain ⟨hpre1, Pq, Eq, g1⟩ := zero_flat (sup := none) hG0 hpre env code 1 goal region sa s1 nz hz hflat hps hok hG hst
   obtain ⟨hpreb, Pp, Ep, gb⟩ := hn nz.laz nz.th region s1 sb nex hrn hpre1 Pq.ok (Pq.goalN hok hG) g1
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
@@ -158,7 +166,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     | zero v =>
       have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
         nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
-      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD hO (Fits.simple code 1 v)
+      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD hO (FitsS.simple code 1 v)
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hqE : RunSpec.blur (RunNexS w s1 nz v f1 (riders nz.th.there rs)) =
           RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -232,7 +240,7 @@ the laws of `p` and `q`, in one class of needs given entry by entry and under on
 theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (out pro : Nat)
     (hG : GoalN s1 (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out))
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -243,7 +251,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN s1 sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
-      RunEqN env code (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
+      RunEqN env code sup (Nomm.n2 p q none) (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) s1 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s1.g) out = some bt := hbt
@@ -463,7 +471,7 @@ of the indirect call toward the goal's need, from the state before `+kerf`. -/
 theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {s0 s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s0) (hp0 : pre s0)
     {out pro : Nat} (KF : KerfPostS s0 s1 laz th out pro)
     {nexFol0 nexFol nexSub nex : NextL LS}
@@ -473,7 +481,7 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqN env code (Nomm.n2 p q none) laz th s0 sb nex ∧
+    pre sb ∧ PostN s0 sb laz th region nex ∧ RunEqN env code sup (Nomm.n2 p q none) laz th s0 sb nex ∧
       Ents E sb nex.laz := by
   obtain ⟨hG1, _⟩ := kerf_mid (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := two_core env code hpre hE rp rq p q hp hq region KF.ok
@@ -514,8 +522,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
 open, the entries of the need at blocks or at soft labels. -/
 theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) AnySoft rp env code p) (hq : RunLawNG (Ents E) AnySoft rq env code q) :
-    RunLawNG (Ents E) AnySoft (callLS env rp rq p q none sup) env code (Nomm.n2 p q none) := by
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
+    RunLawNG (Ents E) AnySoft (callLS env rp rq p q none sup) env code sup (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   unfold callLS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -539,9 +547,9 @@ theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
 not read `sofp.gen`, and no entry of the goal's need is at a soft label. -/
 theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm) (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code p)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code q) :
-    RunLawNG (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none sup g r)) env code
+    (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code sup p)
+    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
+    RunLawNG (Ents E) SoftNone (fun g r => liftS (callLR env rp rq p q none sup g r)) env code sup
       (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   have h : liftS (callLR env rp rq p q none sup (CGoalL.next laz th) region) sa = some (nex, sb) := h
@@ -568,9 +576,9 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
 needs given entry by entry: from the laws of `p` and `q`.  No premise on `env`, on `sup` or on the class. -/
 theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n2 p q none)) env code (Nomm.n2 p q none) := by
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
   have e : (runLCS2 env snd sup (Nomm.n2 p q none) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q none sup := by
     funext goal region
@@ -589,9 +597,9 @@ theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
 class of needs given entry by entry. -/
 theorem law_two_none_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n2 p q none)) env code (Nomm.n2 p q none) := by
+    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
   have e : runH env snd sup (Nomm.n2 p q none) = fun goal region =>
       liftS (callLR env (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q none sup goal region) := by
     funext goal region

@@ -25,7 +25,11 @@ The premises beside the class: `CodeOK libT code`, on the table (`[%7 p q]` and 
 `mono` `|` `EnvOK env snd code`, the promises of the analysis that builds `env` (the direct call needs it).
 
 The tops for a nomm of the class: `cls_lawRUNS0` (`mono` `|`, soft calls open), `cls_lawRUNS_H` (`mono` `&`),
-`cls_lawRUN`, `cls_lawRUN_H` (the shape of `lawRUN`, no soft call open at the end).
+`cls_lawRUN`, `cls_lawRUN_H` (the shape of `lawRUN`, no soft call open at the end).  Each takes, beside
+`Fits code nm subj`, the premise (SUP) `SupOK code sup subj`: when `sup` is `[~ p0]`, the subject is a product of
+`p0` on a subject that fits it (Hoon line 4251 sets `sup` so, and nothing else sets it).  At `sup` `~`, which is
+how a function's body is compiled, it holds with no proof obligation.  (SUP) is what lets `+sound-far` look at
+the head of a `%7` in place of a subject part `[%0 1]` (`made`, Hoon line 4020).
 -/
 
 set_option maxRecDepth 8000
@@ -55,12 +59,11 @@ inductive Cls (env : CallEnv) : Bool → Option Nomm → Nomm → Prop where
       Cls env m sup p → Cls env m sup q → Cls env m sup (Nomm.n2 p q none)
   /-- the direct call that is not soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4019 is false
   for the callee's need.  Dropped when the callee is pure and the product is not used (line 3983), a tail call
-  toward `%done` (line 4035), a call op otherwise.  Third condition: the nomm that `+sound-far` looked at
-  (`made`, line 4020) is the subject part itself, which is so unless the subject part is `[%0 1]` in the tail
-  of a `%7`; that case waits for (SUP) in the statement of (RUN). -/
+  toward `%done` (line 4035), a call op otherwise.  The nomm that `+sound-far` looked at is `made p sup` (line
+  4020): the subject part, or the head of the enclosing `%7` when the subject part is `[%0 1]`. -/
   | direct {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} :
       Cls env false sup p → Cls env false sup q → env.need b = some bNed →
-      env.sof (made p sup) p q b bNed = false → made p sup = p →
+      env.sof (made p sup) p q b bNed = false →
       Cls env false sup (Nomm.n2 p q (some (b, none)))
 
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
@@ -68,9 +71,9 @@ nomm of the class has `Law`. -/
 theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hPc : ∀ s q, E s q → PieceQ s q)
-    (hone : ∀ sup k, Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code (Nomm.n1 k))
+    (hone : ∀ sup k, Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k))
     {m : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env m sup nm) :
-    m = false → Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code nm := by
+    m = false → Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code sup nm := by
   induction h with
   | zero ax => exact fun _ => law_zero env snd code _ ax hE
   | one k => exact fun _ => hone _ k
@@ -78,14 +81,14 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_sixS env snd code _ _ _ _ hE hPc (ihp hm) (ihq hm) (ihr hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven env snd code _ _ _ hc (ihp hm) (ihq hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none env snd code _ _ _ hE (ihp hm) (ihq hm)
-  | direct _ _ hbn hsof hmd ihp ihq =>
-    exact fun hm => law_two_direct env snd code hc hen _ _ _ _ hbn hsof hmd hE (ihp hm) (ihq hm)
+  | direct _ _ hbn hsof ihp ihq =>
+    exact fun hm => law_two_direct env snd code hc hen _ _ _ _ hbn hsof hE (ihp hm) (ihq hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class. -/
 theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {sup : Option Nomm} {nm : Nomm}
-    (h : Cls env false sup nm) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup nm) env code nm :=
+    (h : Cls env false sup nm) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
   closesE env snd code hc hen EntClass.noSoft
     (fun s q (h : HoonMap.get s.sofp q.o = none) p hp => by rw [h] at hp; cases hp)
     (fun sup k => law_one env snd code sup k) h rfl
@@ -94,21 +97,21 @@ theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
 entry. -/
 theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {m : Bool} {sup : Option Nomm}
-    {nm : Nomm} (h : Cls env m sup nm) : m = true → Law (Ents E) SoftNone (runH env snd sup nm) env code nm := by
+    {nm : Nomm} (h : Cls env m sup nm) : m = true → Law (Ents E) SoftNone (runH env snd sup nm) env code sup nm := by
   induction h with
   | zero ax => exact fun _ => law_zero_H env snd code _ ax hE
   | one k => exact fun _ => law_one_H env snd code _ k hE
   | six _ _ _ ihp ihq ihr => exact fun hm => law_six_H env snd code _ _ _ _ hE (ihp hm) (ihq hm) (ihr hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven_H env snd code _ _ _ hc (ihp hm) (ihq hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
-  | direct _ _ _ _ _ _ _ => exact fun hm => by cases hm
+  | direct _ _ _ _ _ _ => exact fun hm => by cases hm
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (sup : Option Nomm) :
     Law (Ents NoSoftQ) AnySoft
-      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
   closes0 env snd code hc hen (by repeat constructor)
 
@@ -116,7 +119,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (sup : Option Nomm) :
     Law (Ents (PieceE env.need)) SoftNone
-      (runH env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
+      (runH env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
   closes_H env snd code hc (EntClass.piece env.need) (m := true) (by repeat constructor) rfl
 
@@ -125,14 +128,14 @@ of a formula and a subject, and runs the formula on the subject: the callee is n
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (sup : Option Nomm) :
     Law (Ents NoSoftQ) AnySoft
-      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none))) env code
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none)) :=
   closes0 env snd code hc hen (by repeat constructor)
 
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (sup : Option Nomm) :
     Law (Ents (PieceE env.need)) SoftNone
-      (runH env snd sup (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n0 6) none) (Nomm.n1 (A 0)))) env code
+      (runH env snd sup (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n0 6) none) (Nomm.n1 (A 0)))) env code sup
       (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n0 6) none) (Nomm.n1 (A 0))) :=
   closes_H env snd code hc (EntClass.piece env.need) (m := true) (by repeat constructor) rfl
 
@@ -144,9 +147,22 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hbn : env.need b = some bNed)
     (hsof : env.sof (Nomm.n0 3) (Nomm.n0 3) (Nomm.n1 fol) b bNed = false) :
     Law (Ents NoSoftQ) AnySoft
-      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none))))) env code
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none))))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none)))) :=
-  closes0 env snd code hc hen (Cls.seven (Cls.zero 3) (Cls.direct (Cls.zero 3) (Cls.one fol) hbn hsof rfl))
+  closes0 env snd code hc hen (Cls.seven (Cls.zero 3) (Cls.direct (Cls.zero 3) (Cls.one fol) hbn hsof))
+
+/-- With a direct call on the whole subject under a `%7`.  The formula `[%7 [%0 3] [%2 [%0 1] [%1 fol] ~ b ~]]`
+takes the tail of the subject and calls the bell `b` on it.  The subject part of the call is `[%0 1]`, so the
+nomm that `+sound-far` looks at is the head `[%0 3]` of the `%7` (`made`, Hoon line 4020), and `sof` is asked
+about that nomm. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (hen : EnvOK env snd code) (sup : Option Nomm) (b : Bell) (fol : Noun) (bNed : NeedOrd)
+    (hbn : env.need b = some bNed)
+    (hsof : env.sof (Nomm.n0 3) (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
+    Law (Ents NoSoftQ) AnySoft
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none))))) env code sup
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none)))) :=
+  closes0 env snd code hc hen (Cls.seven (Cls.zero 3) (Cls.direct (Cls.zero 1) (Cls.one fol) hbn hsof))
 
 /-! ## The tops for a nomm of the class -/
 
@@ -165,11 +181,11 @@ theorem cls_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
     (hO : OracleOK w.O code env.need)
-    (hF : Fits code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
   law_lawRUNS env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
-    (fun laz hl => Ents.noSoft_iff.2 (hG laz hl)) hpre w subj rs fuel f hw hA hD hLA hO hF hrd hs
+    (fun laz hl => Ents.noSoft_iff.2 (hG laz hl)) hpre w subj rs fuel f hw hA hD hLA hO ⟨hF, hSup⟩ hrd hs
 
 /-- **`lawRUNS` at every nomm of `Cls`, `mono` `&`, toward every goal**, from a state with no soft call open. -/
 theorem cls_lawRUNS_H (env : CallEnv)
@@ -184,11 +200,11 @@ theorem cls_lawRUNS_H (env : CallEnv)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleOK w.O code env.need)
-    (hF : Fits code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
   law_lawRUNS_H EntClass.noSoft env snd code sup nm (closes_H env snd code hc EntClass.noSoft hcl rfl) s0 s1 goal
-    region nex h hp0 hok hg hpre w subj rs fuel f hw hA hD hO hF hrd hs
+    region nex h hp0 hok hg hpre w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
 
 /-- **`lawRUN` at every nomm of `Cls`, `mono` `|`**: the shape of `lawRUN` of `LawRun.lean` (the world and the
 state as `World.ok` has them, no soft call open at the end), with the premises that `lawRUN` does not have. -/
@@ -204,11 +220,11 @@ theorem cls_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleOK w.O code env.need)
-    (hF : Fits code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN EntClass.noSoft env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
-    hpre hsf w subj rs fuel f hw hA hD hO hF hrd hs
+    hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
 
 /-- **`lawRUN` at every nomm of `Cls`, `mono` `&`.** -/
 theorem cls_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
@@ -223,10 +239,10 @@ theorem cls_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleOK w.O code env.need)
-    (hF : Fits code nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN_H EntClass.noSoft env snd code sup nm (closes_H env snd code hc EntClass.noSoft hcl rfl) s0 s1 goal
-    region nex h hok hg hpre hsf w subj rs fuel f hw hA hD hO hF hrd hs
+    region nex h hok hg hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
 
 end Formalization.SkaModel.RunSpec
