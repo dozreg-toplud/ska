@@ -703,4 +703,527 @@ theorem IntoL.sem (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (fd fr : 
                   show C ++ (Mu ++ c) ++ mm = (C ++ Mu) ++ (c ++ mm) by simp]
                 exact tot
 
+/-! ## 4. The model's arms give the relation -/
+
+/-- The register of `+must-at` is not below the own register of the new need. -/
+theorem MustL.top {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh)
+    (hnd : (flattenNeed h).Nodup) (hlt : ∀ z ∈ flattenNeed h, z < N) : hr ∉ innerRegs nh := by
+  cases M with
+  | both _ h t =>
+    simp only [flattenNeed] at hnd
+    exact (List.nodup_cons.1 hnd).1
+  | this _ => exact fun h' => (by cases h')
+  | pair p q _ hw =>
+    intro h'
+    have := hlt hr h'
+    omega
+  | none _ hw => exact fun h' => (by cases h')
+  | lax g r h t _ hw => exact fun h' => (by cases h')
+
+set_option maxHeartbeats 1600000 in
+/-- **The loop of `+into-need`** (Hoon line 6366) on any need, in a state that emits code: `IntoL`, the need of
+the edited noun is `rollTack` of the siblings, and in front of the body of the block `o` stand the ops kept to
+the end, then those given to the loop, then those of `+must-at`. -/
+theorem intoLoop_specL (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole)
+    (g g' : Gen TM) (nd nr : Need), intoLoop o axe ned tack ops g = some ((nd, nr), g') → g.drop = false →
+    (flattenNeed ned).Nodup → (∀ r ∈ flattenNeed ned, r < g.re) →
+    ∃ sibs C Mu, IntoL g.re g'.re axe ned nd sibs C Mu ∧ nr = rollTack (sibs.reverse ++ tack) ∧
+      Prep (fun x => if x = o then C ++ ops ++ Mu else []) g g' := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro ned tack ops g g' nd nr h hd hnd hreg
+    have pnil : Prep (fun x => if x = o then ([] : List Pole) else []) g g :=
+      (Prep.refl g).congr (fun y => by split <;> rfl)
+    by_cases h1 : axe ≤ 1
+    · unfold intoLoop at h
+      rw [dif_pos h1] at h
+      obtain ⟨u, g1, e1, h⟩ := bindC_some h
+      have h' : some ((ned, rollTack tack), g1) = some ((nd, nr), g') := h
+      cases h'
+      have hre : g'.re = g.re := addOps_re e1
+      refine ⟨[], [], [], ?_, rfl,
+        (prep_addOps g g' o ops hd e1).congr (fun y => by by_cases hy : y = o <;> simp [hy])⟩
+      rw [hre]; exact IntoL.stop _ _ _ h1
+    · have h2 : 2 ≤ axe := by omega
+      unfold intoLoop at h
+      rw [dif_neg h1] at h
+      have fin : ∀ (hb : Bool) (nh nt : Need) (c mm : List Pole) (g2 : Gen TM), hb = decide (cap axe = 2) →
+          SplitL g.re ned nh nt (c ++ mm) → Prep (fun x => if x = o then mm else []) g g2 →
+          (flattenNeed nh ++ flattenNeed nt).Nodup → (∀ z ∈ flattenNeed nh ++ flattenNeed nt, z < g2.re) →
+          (∀ p ∈ c ++ mm, ∀ z ∈ Opt.poleRegs p, z < g2.re) →
+          (∀ p ∈ c, ∀ z ∈ Opt.poleRegs p, z ∉ innerRegs nh ∧ z ∉ innerRegs nt) →
+          (∀ q ∈ mm, ∀ z ∈ Opt.poleRegs q, g.re ≤ z ∨ z ∈ innerRegs ned) →
+          intoLoop o (mas axe) (if hb then nh else nt) ((hb, if hb then nt else nh) :: tack) (c ++ ops) g2 =
+            some ((nd, nr), g') →
+          ∃ sibs C Mu, IntoL g.re g'.re axe ned nd sibs C Mu ∧ nr = rollTack (sibs.reverse ++ tack) ∧
+            Prep (fun x => if x = o then C ++ ops ++ Mu else []) g g' := by
+        intro hb nh nt c mm g2 ehb S P1 hnd' hregs hK hc hm hrun
+        have hd2 : g2.drop = false := by rw [P1.drop]; exact hd
+        obtain ⟨sibs, C, Mu, I, enr, hp⟩ := ih (mas axe) (mas_lt axe h2) (if hb then nh else nt) _ _ g2 g' nd nr
+          hrun hd2
+          (by
+            cases hb
+            · exact (List.nodup_append.1 hnd').2.1
+            · exact (List.nodup_append.1 hnd').1)
+          (fun r hr => by
+            cases hb
+            · exact hregs r (List.mem_append_right _ hr)
+            · exact hregs r (List.mem_append_left _ hr))
+        refine ⟨(hb, if hb then nt else nh) :: sibs, C ++ c, Mu ++ mm,
+          IntoL.step _ g2.re _ _ hb _ nh nt c mm _ _ _ _ h2 ehb S P1.re_le hnd' hregs hK hc hm I, ?_, ?_⟩
+        · rw [enr, List.reverse_cons, List.append_assoc]; rfl
+        · exact (P1.trans hp).congr (fun y => by by_cases hy : y = o <;> simp [hy])
+      cases ned with
+      | none =>
+        have h' : intoLoop o (mas axe) Need.none ((decide (cap axe = 2), Need.none) :: tack) ops g =
+            some ((nd, nr), g') := h
+        refine fin (decide (cap axe = 2)) Need.none Need.none [] [] g rfl SplitL.none pnil
+          List.nodup_nil (fun r hr => by cases hr) (fun p hp => by cases hp) (fun p hp => by cases hp)
+          (fun p hp => by cases hp) ?_
+        revert h'; generalize decide (cap axe = 2) = hb; intro h'
+        cases hb <;> exact h'
+      | pair p q =>
+        simp only [flattenNeed] at hnd hreg
+        exact fin (decide (cap axe = 2)) p q [] [] g rfl (SplitL.pair p q) pnil hnd hreg
+          (fun p hp => by cases hp) (fun p hp => by cases hp) (fun p hp => by cases hp) h
+      | lax g0 r0 hh t =>
+        simp only [flattenNeed] at hnd hreg
+        obtain ⟨hg0, hnd1⟩ := List.nodup_cons.1 hnd
+        obtain ⟨hr0, hnd2⟩ := List.nodup_cons.1 hnd1
+        have hin : ∀ p ∈ laxPartsOps g0 r0, ∀ z ∈ Opt.poleRegs p, z = g0 ∨ z = r0 := by
+          intro p hp z hz
+          simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
+          rcases hp with rfl | rfl
+          · exact Or.inl (by simpa [Opt.poleRegs] using hz)
+          · exact Or.inr (by simpa [Opt.poleRegs] using hz)
+        have hout : ∀ z, z = g0 ∨ z = r0 → z ∉ flattenNeed hh ++ flattenNeed t := by
+          intro z hz hin'
+          rcases hz with rfl | rfl
+          · exact hg0 (List.mem_cons_of_mem _ hin')
+          · exact hr0 hin'
+        refine fin (decide (cap axe = 2)) hh t (laxPartsOps g0 r0) [] g rfl ?_ pnil hnd2
+          (fun z hz => hreg z (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hz))) (fun p hp z hz => ?_)
+          (fun p hp z hz => ?_) (fun p hp => by cases hp) h
+        · rw [List.append_nil]; exact SplitL.lax g0 r0 hh t
+        · rw [List.append_nil] at hp
+          rcases hin p hp z hz with rfl | rfl
+          · exact hreg _ (List.mem_cons_self ..)
+          · exact hreg _ (List.mem_cons_of_mem _ (List.mem_cons_self ..))
+        · have ho := hout z (hin p hp z hz)
+          exact ⟨fun h' => ho (List.mem_append_left _ (inner_sub _ z h')),
+            fun h' => ho (List.mem_append_right _ (inner_sub _ z h'))⟩
+      | this r =>
+        obtain ⟨l, g1, e1, h⟩ := bindC_some h
+        have e1' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (l, g1) := e1
+        cases e1'
+        obtain ⟨r', g2, e2, h⟩ := bindC_some h
+        have e2' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (r', g2) := e2
+        cases e2'
+        have hrN : r < g.re := hreg r (by simp [flattenNeed])
+        have h' : intoLoop o (mas axe) (Need.this (if decide (cap axe = 2) then g.re else g.re + 1))
+            ((decide (cap axe = 2), Need.this (if decide (cap axe = 2) then g.re + 1 else g.re)) :: tack)
+            (Pole.con g.re (g.re + 1) r :: ops) ({ g with re := g.re + 1 + 1 } : Gen TM) =
+            some ((nd, nr), g') := h
+        have P1 : Prep (fun x => if x = o then ([] : List Pole) else []) g ({ g with re := g.re + 1 + 1 } : Gen TM) :=
+          (Prep.re g _ (by omega)).congr (fun y => by split <;> rfl)
+        refine fin (decide (cap axe = 2)) (Need.this g.re) (Need.this (g.re + 1)) [Pole.con g.re (g.re + 1) r] []
+          ({ g with re := g.re + 1 + 1 } : Gen TM) rfl (SplitL.this r _ _ (Nat.le_refl _) (by omega) (by omega))
+          P1 (by simp [flattenNeed]) (fun x hx => ?_) (fun p hp x hx => ?_)
+          (fun p hp z hz => ⟨by simp [innerRegs], by simp [innerRegs]⟩) (fun p hp => by cases hp) ?_
+        · simp only [flattenNeed, List.cons_append, List.nil_append, List.mem_cons, List.not_mem_nil,
+            or_false] at hx
+          show x < g.re + 1 + 1
+          rcases hx with rfl | rfl <;> omega
+        · rw [List.append_nil, List.mem_singleton] at hp
+          rw [hp] at hx
+          simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+          show x < g.re + 1 + 1
+          rcases hx with rfl | rfl | rfl <;> omega
+        · revert h'; generalize decide (cap axe = 2) = hb; intro h'
+          cases hb <;> exact h'
+      | both r h0 t0 =>
+        obtain ⟨⟨hr, nh0⟩, g1, e1, h⟩ := bindC_some h
+        obtain ⟨⟨tl, nt0⟩, g2, e2, h⟩ := bindC_some h
+        simp only [flattenNeed] at hnd hreg
+        obtain ⟨hrn, hnd0⟩ := List.nodup_cons.1 hnd
+        obtain ⟨hndh, hndt, n3⟩ := List.nodup_append.1 hnd0
+        have hrN : r < g.re := hreg r (List.mem_cons_self ..)
+        have hregh : ∀ z ∈ flattenNeed h0, z < g.re := fun z hz =>
+          hreg z (List.mem_cons_of_mem _ (List.mem_append_left _ hz))
+        have hregt : ∀ z ∈ flattenNeed t0, z < g.re := fun z hz =>
+          hreg z (List.mem_cons_of_mem _ (List.mem_append_right _ hz))
+        obtain ⟨Kh, M1, P1, hh⟩ := mustAt_specL e1 hd hregh
+        have hd1 : g1.drop = false := by rw [P1.drop]; exact hd
+        have hle1 := P1.re_le
+        have hregt1 : ∀ z ∈ flattenNeed t0, z < g1.re := fun z hz => Nat.lt_of_lt_of_le (hregt z hz) hle1
+        obtain ⟨Kt, M2, P2, ht⟩ := mustAt_specL e2 hd1 hregt1
+        have hle2 := P2.re_le
+        obtain ⟨hh1, hh2, hh3, _⟩ := M1.facts
+        obtain ⟨ht1, ht2, ht3, _⟩ := M2.facts
+        have hne : hr ≠ tl := by
+          intro e
+          rcases hh1 with a | a <;> rcases ht1 with b | b
+          · exact n3 hr a tl b e
+          · have := hregh hr a; omega
+          · have := hregt tl b; omega
+          · omega
+        have hhrt : hr ∉ flattenNeed t0 := fun e => by
+          rcases hh1 with a | a
+          · exact n3 hr a hr e rfl
+          · have := hregt hr e; omega
+        have htlh : tl ∉ flattenNeed h0 := fun e => by
+          rcases ht1 with b | b
+          · exact n3 tl e tl b rfl
+          · have := hregh tl e; omega
+        have hrh : r ∉ flattenNeed h0 := fun e => hrn (List.mem_append_left _ e)
+        have hrt : r ∉ flattenNeed t0 := fun e => hrn (List.mem_append_right _ e)
+        refine fin (decide (cap axe = 2)) nh0 nt0 [Pole.con hr tl r] (Kt ++ Kh) g2 rfl
+          (show SplitL g.re (Need.both r h0 t0) nh0 nt0 (Pole.con hr tl r :: (Kt ++ Kh)) from
+            SplitL.both r M1 (M2.mono hle1) hne)
+          ((P1.trans P2).congr (fun y => by by_cases hy : y = o <;> simp [hy])) ?_ (fun z hz => ?_)
+          (fun p hp x hx => ?_) (fun p hp z hz => ?_) (fun q hq z hz => ?_) h
+        · refine List.nodup_append.2 ⟨M1.nodup hndh hregh, M2.nodup hndt hregt1, fun a ha b hb e => ?_⟩
+          subst e
+          rcases hh3 a ha with rfl | ha' <;> rcases ht3 a hb with hb' | hb'
+          · exact hne hb'
+          · exact hhrt hb'
+          · exact htlh (hb' ▸ ha')
+          · exact n3 a ha' a hb' rfl
+        · rcases List.mem_append.1 hz with hz | hz
+          · rcases hh3 z hz with rfl | h'
+            · omega
+            · have := hregh z h'; omega
+          · rcases ht3 z hz with rfl | h'
+            · omega
+            · have := hregt z h'; omega
+        · have hp0 : p ∈ Pole.con hr tl r :: (Kt ++ Kh) := hp
+          rcases List.mem_cons.1 hp0 with rfl | hp
+          · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+            rcases hx with rfl | rfl | rfl <;> omega
+          · rcases List.mem_append.1 hp with hp | hp
+            · rcases ht2 p hp x hx with rfl | h'
+              · omega
+              · have := hregt x h'; omega
+            · rcases hh2 p hp x hx with rfl | h'
+              · omega
+              · have := hregh x h'; omega
+        · rw [List.mem_singleton] at hp
+          rw [hp] at hz
+          simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hz
+          rcases hz with rfl | rfl | rfl
+          · exact ⟨M1.top hndh hregh, fun h' => hhrt (M2.inner _ h')⟩
+          · exact ⟨fun h' => htlh (M1.inner _ h'), M2.top hndt hregt1⟩
+          · exact ⟨fun h' => hrh (M1.inner _ h'), fun h' => hrt (M2.inner _ h')⟩
+        · rcases List.mem_append.1 hq with hq | hq
+          · rcases ht2 q hq z hz with rfl | h'
+            · rcases ht1 with b | b
+              · exact Or.inr (List.mem_append_right _ b)
+              · exact Or.inl (by omega)
+            · exact Or.inr (List.mem_append_right _ h')
+          · rcases hh2 q hq z hz with rfl | h'
+            · rcases hh1 with a | a
+              · exact Or.inr (List.mem_append_left _ a)
+              · exact Or.inl a
+            · exact Or.inr (List.mem_append_left _ h')
+
+/-- **`+into-need`** (Hoon line 6366) on any need: the axis is not 0, and `IntoL`. -/
+theorem intoNeed_specL {axe : Nat} {ned nd nr : Need} {o : Nat} {g g' : Gen TM}
+    (h : intoNeed axe ned o g = some ((nd, nr), g')) (hd : g.drop = false)
+    (hnd : (flattenNeed ned).Nodup) (hreg : ∀ r ∈ flattenNeed ned, r < g.re) :
+    1 ≤ axe ∧ ∃ sibs C Mu, IntoL g.re g'.re axe ned nd sibs C Mu ∧ nr = rollSibs sibs ∧
+      Prep (fun x => if x = o then C ++ Mu else []) g g' := by
+  unfold intoNeed at h
+  by_cases h0 : axe = 0
+  · rw [if_pos h0] at h; cases h
+  rw [if_neg h0] at h
+  refine ⟨by omega, ?_⟩
+  by_cases h1 : axe = 1
+  · rw [if_pos h1] at h
+    have h' : some ((ned, Need.none), g) = some ((nd, nr), g') := h
+    cases h'
+    exact ⟨[], [], [], IntoL.stop _ _ _ (by omega), rfl,
+      (Prep.refl g).congr (fun y => by split <;> rfl)⟩
+  · rw [if_neg h1] at h
+    obtain ⟨sibs, C, Mu, I, enr, hp⟩ := intoLoop_specL o axe ned [] [] g g' nd nr h hd hnd hreg
+    refine ⟨sibs, C, Mu, I, ?_, hp.congr (fun y => by by_cases hy : y = o <;> simp [hy])⟩
+    rw [enr, List.append_nil, rollTack_rev]
+
+/-- `+into-sure` that gives: the looks taken apart, with the look at the axis for the edited noun, and the need
+taken apart. -/
+theorem intoSure_some {axe : Nat} {sur sd sr : Sure LS} {o : Nat} {g g' : Gen TM}
+    (h : intoSure axe sur o g = some ((sd, sr), g')) :
+    ∃ lr, intoLok axe sur.lok = some (sd.lok, lr) ∧ sr.lok = (if axe = 1 then lr else HoonSet.put lr axe) ∧
+      intoNeed axe sur.ned o g = some ((sd.ned, sr.ned), g') := by
+  unfold intoSure at h
+  cases hk : intoLok axe sur.lok with
+  | none => rw [hk] at h; cases h
+  | some ll =>
+    obtain ⟨ld, lr⟩ := ll
+    rw [hk] at h
+    simp only [Option.bind_some] at h
+    cases hn : intoNeed axe sur.ned o g with
+    | none => rw [hn] at h; cases h
+    | some r =>
+      obtain ⟨⟨nd, nr⟩, g1⟩ := r
+      rw [hn] at h
+      have h' : some (((⟨nd, ld⟩ : Sure LS), (⟨nr, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS)), g1) =
+          some ((sd, sr), g') := h
+      cases h'
+      exact ⟨lr, rfl, rfl, rfl⟩
+
+/-- **The looks of the edited noun are there exactly when those of the new part and of the noun that is edited
+are**, with the look at the axis that `+into-sure` adds (Hoon line 6356). -/
+theorem intoLok_all {axe : Nat} {lok ld lr : LS} (h : intoLok axe lok = some (ld, lr)) {x d r : Noun}
+    (he : edit? axe d r = some x) :
+    (HoonSet.toList lok).all (fun a => (slot? a x).isSome) =
+      ((HoonSet.toList ld).all (fun a => (slot? a d).isSome) &&
+        (HoonSet.toList (if axe = 1 then lr else HoonSet.put lr axe)).all (fun a => (slot? a r).isSome)) := by
+  rw [recLok_all (IntoLook.slot_edit he).2, Bool.eq_iff_iff, Bool.and_eq_true, List.all_eq_true,
+    List.all_eq_true, List.all_eq_true]
+  exact IntoLook.intoLok_looks h he
+
+/-! ## 5. The entry of the block -/
+
+set_option maxHeartbeats 800000 in
+/-- **The entry of a block whose need is taken apart by `+into-sure`.**  Before: the request of the need about
+the noun `x` that is `r` with `d` at `axe`, in the form `intoForm fd fr`.  After: the requests of the need of the
+new part about `d` and of the need of the edited noun about `r`, in the forms `fd` and `fr`, and the ops of
+`+into-need` in front of the body.  The other requests `RS` of the block name other registers. -/
+theorem into_entry {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {C Mu : List Pole}
+    (I : IntoL N M axe ned nd sibs C Mu)
+    (hnd : (flattenNeed ned).Nodup) (hlt : ∀ z ∈ flattenNeed ned, z < N) (hlax : laxIn false ned = true)
+    {lok ld lr : LS} (hl : intoLok axe lok = some (ld, lr)) {x d r : Noun} (he : edit? axe d r = some x)
+    (o : Nat) (fd fr : Form) (RS : List Req)
+    (hap : ∀ q ∈ RS, ∀ z ∈ flattenNeed q.sur.ned, z < N ∧ z ∉ flattenNeed ned)
+    (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (a a' : Regs) (hA : Agree N a a') :
+    EntryRel O scry N (fun _ => True) (C ++ Mu) st tr
+      (fills a (⟨o, ⟨ned, lok⟩, x, intoForm fd fr axe ned⟩ :: RS)) a'
+      (⟨o, ⟨nd, ld⟩, d, fd⟩ :: ⟨o, ⟨rollSibs sibs, if axe = 1 then lr else HoonSet.put lr axe⟩, r, fr⟩ :: RS) := by
+  have sem := fun b => I.sem O scry st tr fd fr hnd hlt hlax x d r he b
+  obtain ⟨_, _, hreg3, _, _⟩ := I.facts hnd hlt
+  have hlook := intoLok_all hl he
+  generalize hF : intoForm fd fr axe ned = F at sem ⊢
+  generalize (if axe = 1 then lr else HoonSet.put lr axe) = lr' at hlook ⊢
+  have e1 : fills a (⟨o, ⟨ned, lok⟩, x, F⟩ :: RS) =
+      (fills a RS).bind (fillReq · ⟨o, ⟨ned, lok⟩, x, F⟩) := by
+    have := fills_swap [⟨o, ⟨ned, lok⟩, x, F⟩] RS a (fun q hq e he z hz hz' => by
+      simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+      subst hq
+      exact (hap e he z hz').2 hz)
+    rw [List.singleton_append] at this
+    rw [this, fills_append]
+    congr 1; funext b; exact fills_one b _
+  have e2 : fills a' (⟨o, ⟨nd, ld⟩, d, fd⟩ :: ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩ :: RS) =
+      (fills a' RS).bind (fills · [⟨o, ⟨nd, ld⟩, d, fd⟩, ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩]) := by
+    rw [← fills_append]
+    exact fills_swap [⟨o, ⟨nd, ld⟩, d, fd⟩, ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩] RS a' (fun q hq e he z hz hz' => by
+      have h1 := hap e he z hz'
+      have h2 : z ∈ flattenNeed nd ++ flattenNeed (rollSibs sibs) := by
+        simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+        rcases hq with rfl | rfl
+        · exact List.mem_append_left _ hz
+        · exact List.mem_append_right _ hz
+      rcases (hreg3 z h2).2 with h3 | h3
+      · exact h1.2 h3
+      · omega)
+  -- the block's own requests, on two stores that agree below `N`
+  have core : ∀ b b', Agree N b b' →
+      (fillReq b ⟨o, ⟨ned, lok⟩, x, F⟩ = Option.none →
+        fills b' [⟨o, ⟨nd, ld⟩, d, fd⟩, ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩] = Option.none) ∧
+      ∀ m2, fillReq b ⟨o, ⟨ned, lok⟩, x, F⟩ = some m2 →
+        ∃ m2' m3', fills b' [⟨o, ⟨nd, ld⟩, d, fd⟩, ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩] = some m2' ∧
+          runOps O scry st m2' tr (C ++ Mu) = some (Tone.zero (A 0), m3', tr, st) ∧ Agree N m2 m3' := by
+    intro b b' hAb
+    have hq : fillReq b ⟨o, ⟨ned, lok⟩, x, F⟩ =
+        if ((HoonSet.toList ld).all (fun a => (slot? a d).isSome) &&
+          (HoonSet.toList lr').all (fun a => (slot? a r).isSome)) then fillNeed F ned (x) b
+        else Option.none := by
+      show (if (HoonSet.toList lok).all (fun a => (slot? a (x)).isSome) then _ else _) = _
+      rw [hlook]
+    have hc : fills b' [⟨o, ⟨nd, ld⟩, d, fd⟩, ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩] =
+        (if (HoonSet.toList ld).all (fun a => (slot? a d).isSome) then fillNeed fd nd d b' else Option.none).bind
+          (fun z => if (HoonSet.toList lr').all (fun a => (slot? a r).isSome) then fillNeed fr (rollSibs sibs) r z
+            else Option.none) := by
+      rw [fills_cons]
+      show (fillReq b' ⟨o, ⟨nd, ld⟩, d, fd⟩).bind (fun z => fills z [⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩]) =
+        (fillReq b' ⟨o, ⟨nd, ld⟩, d, fd⟩).bind (fun z => fillReq z ⟨o, ⟨(rollSibs sibs), lr'⟩, r, fr⟩)
+      congr 1; funext z; exact fills_one z _
+    rw [hq, hc]
+    cases c1 : (HoonSet.toList ld).all (fun a => (slot? a d).isSome) with
+    | false => exact ⟨fun _ => rfl, fun m2 e => by simp at e⟩
+    | true =>
+      cases c2 : (HoonSet.toList lr').all (fun a => (slot? a r).isSome) with
+      | false =>
+        refine ⟨fun _ => ?_, fun m2 e => by simp at e⟩
+        show (fillNeed fd nd d b').bind (fun _ => Option.none) = Option.none
+        cases fillNeed fd nd d b' <;> rfl
+      | true =>
+        show (fillNeed F ned (x) b = Option.none →
+            (fillNeed fd nd d b').bind (fillNeed fr (rollSibs sibs) r) = Option.none) ∧
+          ∀ m2, fillNeed F ned (x) b = some m2 →
+            ∃ m2' m3', (fillNeed fd nd d b').bind (fillNeed fr (rollSibs sibs) r) = some m2' ∧
+              runOps O scry st m2' tr (C ++ Mu) = some (Tone.zero (A 0), m3', tr, st) ∧ Agree N m2 m3'
+        obtain ⟨s1, s2⟩ := sem b'
+        have hfr := FRel.fillNeed F ned (x) hAb
+        refine ⟨fun e => ?_, fun m2 e => ?_⟩
+        · rw [e] at hfr
+          exact s1 (FRel.none_left hfr)
+        · rw [e] at hfr
+          obtain ⟨mb, emb, hAm⟩ := FRel.some_left hfr
+          obtain ⟨m2', m3', f1, f2, f3⟩ := s2 mb emb
+          exact ⟨m2', m3', f1, f2, hAm.trans f3⟩
+  have hR := FRel.fills RS hA
+  refine entryRel_intro O scry (C ++ Mu) st tr _ _ _ (fun e => ?_) (fun m2 e => ?_)
+  · rw [e1] at e
+    rw [e2]
+    cases eb : fills a RS with
+    | none =>
+      rw [eb] at hR
+      rw [FRel.none_left hR]
+      rfl
+    | some b =>
+      rw [eb] at hR e
+      obtain ⟨b', eb', hAb⟩ := FRel.some_left hR
+      rw [eb']
+      exact (core b b' hAb).1 e
+  · rw [e1] at e
+    rw [e2]
+    cases eb : fills a RS with
+    | none => rw [eb] at e; cases e
+    | some b =>
+      rw [eb] at hR e
+      obtain ⟨b', eb', hAb⟩ := FRel.some_left hR
+      rw [eb']
+      exact (core b b' hAb).2 m2 e
+
+
+/-! ## 6. One `+into-sure` as an equation of runs -/
+
+theorem intoSure_ax {axe : Nat} {sur sd sr : Sure LS} {o : Nat} {g g' : Gen TM}
+    (h : intoSure axe sur o g = some ((sd, sr), g')) : 1 ≤ axe := by
+  obtain ⟨_, _, _, hn⟩ := intoSure_some h
+  unfold intoNeed at hn
+  by_cases h0 : axe = 0
+  · rw [if_pos h0] at hn; cases hn
+  · omega
+
+set_option maxHeartbeats 1600000 in
+/-- **One `+into-sure`** (Hoon line 6345) of the sure need `sur` at the block `o`, which is no soft label.  The
+state after is well formed, with the ops in front of the block; the two needs name registers of the need or new
+ones, none twice.  For the noun `x` that is `r` with `d` at `axe`: the run of the state after, with the requests
+of the need of the new part about `d` and of the need of the edited noun about `r`, is the run of the state
+before with the request of the need about `x`, in the form `intoForm fd fr`; the other requests (`L1`, `L2` and
+those of the other frames) name other registers. -/
+theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure LS} (hok : StOK s)
+    (hs : intoSure axe sur o s.g = some ((sd, sr), gb)) (hlax : laxIn false sur.ned = true)
+    (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
+    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
+    (hto : HoonMap.get s.sofp o = none) (hts : HoonMap.get s.soft o = none) :
+    ∃ K, Prep (at1 o K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
+    (flattenNeed sd.ned ++ flattenNeed sr.ned).Nodup ∧
+    (∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned, z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z)) ∧
+    (∀ x, HoonMap.get (unpM gb) x =
+      (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, at1 o K x ++ b.body, b.fin⟩) ∧
+    ∀ {σ : Type} (w : World σ) (o0 : Nat) (x d r : Noun) (fd fr : Form) (L1 L2 : List Req),
+      edit? axe d r = some x →
+      HoonMap.get s.soft o0 = none →
+      (∃ b, HoonMap.get (unpM s.g) o0 = some b ∧ b.par = []) →
+      (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ flattenNeed sur.ned) →
+      RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ ⟨o, sd, d, fd⟩ :: ⟨o, sr, r, fr⟩ :: L2) =
+        RunS w s (jmp0 o0) (L1 ++ ⟨o, sur, x, intoForm fd fr axe sur.ned⟩ :: L2) := by
+  obtain ⟨lr, hl, hlr, hn⟩ := intoSure_some hs
+  obtain ⟨_, sibs, C, Mu, I, enr, P0⟩ := intoNeed_specL hn hok.nodrop hnd hlt
+  obtain ⟨_, hndn0, hregn0, hKf, _⟩ := I.facts hnd hlt
+  have esr : sr = ⟨rollSibs sibs, if axe = 1 then lr else HoonSet.put lr axe⟩ := by
+    obtain ⟨n, l⟩ := sr
+    have e1 : n = rollSibs sibs := enr
+    have e2 : l = if axe = 1 then lr else HoonSet.put lr axe := hlr
+    rw [e1, e2]
+  have hndn : (flattenNeed sd.ned ++ flattenNeed sr.ned).Nodup := by rw [enr]; exact hndn0
+  have hregn : ∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned,
+      z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) := by rw [enr]; exact hregn0
+  have P : Prep (at1 o (C ++ Mu)) s.g gb := P0
+  have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, ∀ y ∈ Opt.poleRegs p, p ∈ C ++ Mu := fun x p hp y _ => by
+    unfold at1 at hp
+    by_cases hx : x = o
+    · rw [if_pos hx] at hp; exact hp
+    · rw [if_neg hx] at hp; cases hp
+  have hunp := unpM_prep P (fun x p hp y hy => by
+    rcases ((hKf p (hcK x p hp y hy)).2 y hy).2 with h | h
+    · exact hnc y h
+    · exact cond_none_of_ge hok h)
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ :=
+    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp y hy)).2 y hy).1)
+  refine ⟨C ++ Mu, P, hok', hndn, hregn, hunp, ?_⟩
+  intro σ w o0 x d r fd fr L1 L2 hedit hso hb hctx
+  generalize hF : intoForm fd fr axe sur.ned = F
+  have hA : ∀ q ∈ L1, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ flattenNeed sur.ned :=
+    fun q hq z hz => hctx q (by simp [hq]) z hz
+  have e1 : ReqEq (L1 ++ (⟨o, sd, d, fd⟩ : Req) :: ⟨o, sr, r, fr⟩ :: L2)
+      ((⟨o, sd, d, fd⟩ : Req) :: ⟨o, sr, r, fr⟩ :: (L1 ++ L2)) :=
+    ReqEq.swap3 (A := L1) (B := [⟨o, sd, d, fd⟩, ⟨o, sr, r, fr⟩]) L2 (fun q hq e he z hz hz' => by
+      obtain ⟨h1, h2⟩ := hA q hq z hz
+      have h3 : z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned := by
+        simp only [List.mem_cons, List.mem_nil_iff, or_false] at he
+        rcases he with rfl | rfl
+        · exact List.mem_append_left _ hz'
+        · exact List.mem_append_right _ hz'
+      rcases (hregn z h3).2 with h4 | h4
+      · exact h2 h4
+      · omega)
+  have e2 : ReqEq (L1 ++ (⟨o, sur, x, F⟩ : Req) :: L2)
+      ((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) :=
+    ReqEq.swap3 (A := L1) (B := [⟨o, sur, x, F⟩]) L2 (fun q hq e he z hz hz' => by
+      simp only [List.mem_singleton] at he
+      subst he
+      exact (hA q hq z hz).2 hz')
+  rw [RunS_reqEq (s := ⟨gb, s.soft, s.sofp⟩) w _ e1
+      (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]),
+    RunS_reqEq w _ e2 (by simp [labs, List.filter_cons, hto])]
+  have claim : ∀ x0 (st0 : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
+      EntryRel w.O (A 0) s.g.re (fun _ => True) (at1 o (C ++ Mu) x0) st0 tr
+        (fills a ((((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0))) a'
+        ((((⟨o, sd, d, fd⟩ : Req) :: ⟨o, sr, r, fr⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0)) := by
+    intro x0 st0 tr a a' hAg
+    by_cases hx : x0 = o
+    · subst hx
+      rw [show at1 x0 (C ++ Mu) x0 = (C ++ Mu) from if_pos rfl]
+      have f1 : (((⟨x0, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
+          ⟨x0, sur, x, F⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
+        filter_cons_eq (⟨x0, sur, x, F⟩ : Req) _
+      have f2 : (((⟨x0, sd, d, fd⟩ : Req) :: ⟨x0, sr, r, fr⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
+          ⟨x0, sd, d, fd⟩ :: ⟨x0, sr, r, fr⟩ :: ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
+        (filter_cons_eq (⟨x0, sd, d, fd⟩ : Req) _).trans (congrArg _ (filter_cons_eq (⟨x0, sr, r, fr⟩ : Req) _))
+      rw [f1, f2]
+      subst hF
+      rw [esr]
+      exact into_entry I hnd hlt hlax hl hedit x0 fd fr _
+        (fun q hq z hz => hctx q (List.mem_filter.1 hq).1 z hz) w.O (A 0) st0 tr a a' hAg
+    · rw [show at1 o (C ++ Mu) x0 = [] from if_neg hx]
+      have f1 : (((⟨o, sur, x, F⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
+          ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
+        filter_cons_ne (q := (⟨o, sur, x, F⟩ : Req)) (Ne.symm hx)
+      have f2 : (((⟨o, sd, d, fd⟩ : Req) :: ⟨o, sr, r, fr⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x0) =
+          ((L1 ++ L2) ++ w.frames).filter (·.o == x0) :=
+        (filter_cons_ne (q := (⟨o, sd, d, fd⟩ : Req)) (Ne.symm hx)).trans
+          (filter_cons_ne (q := (⟨o, sr, r, fr⟩ : Req)) (Ne.symm hx))
+      rw [f1, f2]
+      exact entryRel_same w.O (A 0) st0 tr rfl hAg
+  have hcd : gb.cond = s.g.cond := by
+    have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+  exact RunS_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o (C ++ Mu)) hunp rfl rfl
+    (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
+    (fun x0 e he => if_neg (fun h => by rw [h, hts] at he; cases he)) o0 hb hso w _ _
+    (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto]))
+    (fun q hq z hz => by
+      have hq' := (List.mem_filter.1 hq).1
+      simp only [List.cons_append, List.mem_cons] at hq'
+      rcases hq' with rfl | hq'
+      · exact hlt z hz
+      · exact (hctx q hq' z hz).1)
+    (fun x0 _ st0 tr a a' hAg _ => claim x0 st0 tr a a' hAg)
+    (claim o0 w.st w.trace w.store w.store (Agree.refl _ _))
+
+
 end Formalization.SkaModel.RunSpec
