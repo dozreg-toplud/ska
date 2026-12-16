@@ -599,4 +599,179 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
         · have := hg2 y hy'; omega
         · omega
 
+/-! ## 4. The state after a walk, and the walk over a need (Fable 5.2, 2026-12-16) -/
+
+namespace WkM
+
+variable {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole} {H KB : Nat → List (Nat × Noun)}
+  {R : Nat → List Rec}
+
+/-- A soft label of the state after a walk is one of the state before, and no label of the walk. -/
+theorem sofp_some (w : WkM N s s' L K H KB R) {l : Nat} {p : SoftPart} (hl : HoonMap.get s'.sofp l = some p) :
+    HoonMap.get s.sofp l = some p ∧ l ∉ L.map (·.o) := by
+  rw [w.sofp] at hl
+  split at hl
+  · cases hl
+  · exact ⟨hl, by assumption⟩
+
+/-- `StOK` of the state that a walk of `+mede` leaves. -/
+theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) : StOK s' := by
+  have h := StOK_prep hok w.prep w.regs
+  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl, ?_, ?_, ?_, ?_, ?_⟩
+  · obtain ⟨rank, h1, h2⟩ := h.acyc
+    refine ⟨rank, h1, fun o e he hk => ?_⟩
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h2 o e0 he0 hk
+  · intro k e hk
+    rw [w.cond] at hk
+    exact ⟨Nat.lt_of_lt_of_le (hok.cond k e hk).1 w.re_le, Nat.lt_of_lt_of_le (hok.cond k e hk).2 w.re_le⟩
+  · intro l p hl
+    have := hok.sofp l p (w.sofp_some hl).1
+    rw [w.soft]
+    cases hs : HoonMap.get s.soft p.o with
+    | none => rw [hs] at this; cases this
+    | some _ => rfl
+  · intro o e he
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.key o e0 he0
+  · intro o e he hk
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.out o e0 he0 hk
+  · intro o e he
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.regs o e0 he0
+  · intro o e he x hx
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    rcases List.mem_append.1 hx with hx | hx
+    · exact w.rreg o x hx
+    · exact h.soft.req o e0 he0 x hx
+  · intro l p hl
+    exact h.soft.lab l p (w.sofp_some hl).1
+
+/-- The open code of the state that a walk of `+mede` leaves. -/
+theorem unpM (w : WkM N s s' L K H KB R) (o : Nat) :
+    HoonMap.get (unpM s'.g) o = (HoonMap.get (unpM s.g) o).map fun b =>
+      ⟨b.par, (K o).map (renPole (unproxy s.g.cond)) ++ b.body, b.fin⟩ := by
+  rw [get_unpM, get_unpM, w.unp]
+  have hb : HoonMap.get s'.g.blocks o =
+      (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩ := w.prep.blocks o
+  rw [hb]
+  cases HoonMap.get s.g.blocks o with
+  | none => rfl
+  | some b => simp [renBlob]
+
+end WkM
+
+/-- The walk over no request. -/
+theorem WkM.none (N : Nat) (s : GenSf TM) :
+    WkM N s s [] (fun _ => []) (fun _ => []) (fun _ => []) (fun _ => []) := by
+  refine ⟨Prep.refl s.g, fun _ => rfl, fun _ p hp => (by cases hp), fun _ _ => rfl, fun _ _ _ => OpsSem.nil N _,
+    fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
+    fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
+    fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
+      ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩⟩
+  rw [cutAll_nil]
+  exact CutRel.nil_some _ ⟨[], []⟩
+
+/-- After a walk of `+mede` over the first requests, the state is good for a walk over the rest. -/
+theorem WalkPre.nextM {N : Nat} {s s1 : GenSf TM} {L1 L2 : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (h : WalkPre N s.g (L1 ++ L2))
+    (w : WkM N s s1 L1 K H KB R) : WalkPre N s1.g L2 := by
+  refine ⟨by rw [w.drop]; exact h.drop, Nat.le_trans h.re w.re_le, (nodup_regsOf_append h.nodup).2.1,
+    fun r hr => h.lt r (mem_regsOf_right hr), ?_, ?_⟩
+  · intro k e hk
+    rw [w.cond] at hk
+    exact Nat.lt_of_lt_of_le (h.ck k e hk) w.re_le
+  · intro r hr
+    rw [w.cond]
+    exact h.nc r (mem_regsOf_right hr)
+
+/-- **What the gate of `+mede` asks of the place of a request**: a block that is no soft label and no block of a
+bond, or a soft label of an open call whose head is another block than the block of its bond and is no block of
+a bond (the clause `lab` of `SoftDom`), with a need without a `%lax` part ((PIECE)). -/
+def EntM (s : GenSf TM) (q : Req) : Prop :=
+  (HoonMap.get s.sofp q.o = none ∧ HoonMap.get s.soft q.o = none) ∨
+  ∃ sp c, HoonMap.get s.sofp q.o = some sp ∧ HoonMap.get s.soft sp.o = some c ∧ c.head ≠ sp.o ∧
+    HoonMap.get s.soft c.head = none ∧ noLax q.sur.ned = true
+
+/-- A walk over other places keeps it. -/
+theorem EntM.next {N : Nat} {s s1 : GenSf TM} {L1 : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s1 L1 K H KB R) {q : Req} (h : EntM s q)
+    (hq : q.o ∉ L1.map (·.o)) : EntM s1 q := by
+  rcases h with ⟨h1, h2⟩ | ⟨sp, c, h1, h2, h3, h4, h5⟩
+  · exact Or.inl ⟨by rw [w.sofp, if_neg hq]; exact h1, w.soft_none h2⟩
+  · exact Or.inr ⟨sp, { c with req := R sp.o ++ c.req }, by rw [w.sofp, if_neg hq]; exact h1,
+      by rw [w.soft, h2]; rfl, h3, w.soft_none h4, h5⟩
+
+/-- **The gate of `+mede` at one request**, at a block or at a soft label. -/
+theorem wkM_gate {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM}
+    (h : medeGateS k x su s = some ((), s')) (hok : StOK s) (hw : WalkPre N s.g [⟨x, su, k, whole⟩])
+    (he : EntM s ⟨x, su, k, whole⟩) : ∃ K H KB R, WkM N s s' [⟨x, su, k, whole⟩] K H KB R := by
+  have hr : ∀ r ∈ flattenNeed su.ned, r ∈ regsOf [(⟨x, su, k, whole⟩ : Req)] := fun r hr => by
+    simpa [regsOf] using hr
+  rcases he with ⟨h1, h2⟩ | ⟨sp, c, h1, h2, h3, h4, h5⟩
+  · obtain ⟨K, w⟩ := wkM_block k h h1 h2 hw
+    exact ⟨K, _, _, _, w⟩
+  · exact wkM_label k h hok hw.re h1 h2 h3 h4 h5 (by have := hw.nodup; simpa [regsOf] using this)
+      (fun r hr' => hw.lt r (hr r hr')) (fun r hr' => hw.nc r (hr r hr'))
+
+/-- A gate, then a walk: the step of the walk over a need. -/
+theorem wkM_cons {N : Nat} {s s1 s' : GenSf TM} {q : Req} {L2 : List Req} {K1 K2 : Nat → List Pole}
+    {H1 H2 KB1 KB2 : Nat → List (Nat × Noun)} {R1 R2 : Nat → List Rec} (hok : StOK s)
+    (hw : WalkPre N s.g ([q] ++ L2)) (hno : ∀ e ∈ L2, e.o ∉ [q].map (·.o)) (w1 : WkM N s s1 [q] K1 H1 KB1 R1)
+    (w2 : WkM N s1 s' L2 K2 H2 KB2 R2) : ∃ K H KB R, WkM N s s' (q :: L2) K H KB R :=
+  ⟨_, _, _, _, w1.append w2 hok hw.re hw.apart (fun e he r hr => hw.lt r (List.mem_flatMap.2 ⟨e, he, hr⟩)) hno⟩
+
+/-- **The `roll` of `+walk-lazy` with the gate of `+mede`**, over entries at different places, each at a block
+or at a soft label (`EntM`). -/
+theorem walkEntsM {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
+    walkEntsS (medeGateS k) es s = some ((), s') → StOK s →
+    WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
+    (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
+    ∃ K H KB R, WkM N s s' (es.map fun e => ⟨e.o, e.sure, k, whole⟩) K H KB R
+  | [], s, s', h, _, _, _, _ => by
+    simp only [walkEntsS] at h
+    have h' : some ((), s) = some ((), s') := h
+    cases h'
+    exact ⟨_, _, _, _, WkM.none N s⟩
+  | e :: rest, s, s', h, hok, hw, hE, hnd => by
+    simp only [walkEntsS] at h
+    obtain ⟨u1, s1, h1, h2⟩ := bind_some h
+    have hw' : WalkPre N s.g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++ rest.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
+    obtain ⟨K1, H1, KB1, R1, w1⟩ := wkM_gate k h1 hok hw'.left (hE e List.mem_cons_self)
+    rw [List.map_cons, List.nodup_cons] at hnd
+    have hno : ∀ q ∈ rest.map (fun e => (⟨e.o, e.sure, k, whole⟩ : Req)),
+        q.o ∉ [(⟨e.o, e.sure, k, whole⟩ : Req)].map (·.o) := by
+      intro q hq hm
+      obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
+      simp only [List.map_cons, List.map_nil, List.mem_singleton] at hm
+      exact hnd.1 (by rw [← hm]; exact List.mem_map_of_mem he')
+    obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k rest s1 s' h2 (w1.ok hok) (hw'.nextM w1)
+      (fun e' he' => (hE e' (List.mem_cons_of_mem _ he')).next w1 (hno _ (List.mem_map_of_mem he'))) hnd.2
+    exact wkM_cons hok hw' hno w1 w2
+
+/-- **`+walk-lazy` with the gate of `+mede`** over a need: the request of the sure part at the block `o`, then
+the entries, at different places, each at a block or at a soft label. -/
+theorem walkM {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf TM)
+    (h : walkLazyS (medeGateS k) o l s = some ((), s')) (hok : StOK s) (hw : WalkPre N s.g (about k o l whole))
+    (hE : ∀ q ∈ about k o l whole, EntM s q) (hnd : ((about k o l whole).map (·.o)).Nodup) :
+    ∃ K H KB R, WkM N s s' (about k o l whole) K H KB R := by
+  unfold walkLazyS at h
+  obtain ⟨u1, s1, h1, h2⟩ := bind_some h
+  have hw' : WalkPre N s.g ([(⟨o, l.sure, k, whole⟩ : Req)] ++ l.ents.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
+  obtain ⟨K1, H1, KB1, R1, w1⟩ := wkM_gate k h1 hok hw'.left (hE _ List.mem_cons_self)
+  have hnd' : (o :: (l.ents.map fun e => (⟨e.o, e.sure, k, whole⟩ : Req)).map (·.o)).Nodup := hnd
+  rw [List.nodup_cons] at hnd'
+  have hno : ∀ q ∈ l.ents.map (fun e => (⟨e.o, e.sure, k, whole⟩ : Req)),
+      q.o ∉ [(⟨o, l.sure, k, whole⟩ : Req)].map (·.o) := by
+    intro q hq hm
+    simp only [List.map_cons, List.map_nil, List.mem_singleton] at hm
+    exact hnd'.1 (by rw [← hm]; exact List.mem_map_of_mem hq)
+  obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k l.ents s1 s' h2 (w1.ok hok) (hw'.nextM w1)
+    (fun e' he' => (hE _ (List.mem_cons_of_mem _ (List.mem_map_of_mem he'))).next w1
+      (hno _ (List.mem_map_of_mem he'))) (by
+      have := hnd'.2
+      rwa [List.map_map] at this)
+  exact wkM_cons hok hw' hno w1 w2
+
 end Formalization.SkaModel.RunSpec
