@@ -747,4 +747,434 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       rw [e1, r2, ← p2, e2, g1, e3, ← p1]
       rfl
 
+/-! ## 4. The model's `+split` is such a walk -/
+
+/-- The gate of `+split` at an entry at a soft label is `+soft-split`. -/
+theorem splitEntS_soft {e : LazyEnt LS} {s s' : GenSf TM} {b c : List (LazyEnt LS)}
+    (h : splitEntS e s = some ((b, c), s')) (hl : (HoonMap.get s.sofp e.o).isSome = true) :
+    softSplit e s = some ((b, c), s') := by
+  unfold splitEntS at h
+  obtain ⟨sof, s1, h1, h⟩ := bind_some h
+  have h1' : some (HoonMap.get s.sofp e.o, s) = some (sof, s1) := h1
+  obtain ⟨p, hp⟩ := isSome_get hl
+  rw [hp] at h1'
+  cases h1'
+  exact h
+
+/-- **The walk of `+split` over the entries of a need** is a walk `SplW`: at an entry that is no soft label in
+the state it is reached in, `+split-sure` at its block, a half that asks nothing left out; at an entry at a soft
+label, `+soft-split`.  The halves handed back are the halves of the steps, in the order of the entries. -/
+theorem spinSplit_splW : ∀ (es : List (LazyEnt LS)) {s s' : GenSf TM} {hs ts : List (List (LazyEnt LS))},
+    spinSplit splitEntS es s = some ((hs, ts), s') →
+    ∃ T, SplW s s' T ∧ T.map (fun t => (t.o, t.sur)) = entKeys es ∧
+      entKeys hs.flatten = T.flatMap Wst.hs ∧ entKeys ts.flatten = T.flatMap Wst.ts
+  | [], s, s', hs, ts, h => by
+    have h' : some ((([] : List (List (LazyEnt LS))), ([] : List (List (LazyEnt LS)))), s) = some ((hs, ts), s') := h
+    cases h'
+    exact ⟨[], SplW.nil _, rfl, rfl, rfl⟩
+  | e :: es, s, s', hs, ts, h => by
+    have h0 : (splitEntS e >>= fun bc => spinSplit splitEntS es >>= fun r =>
+        (pure (bc.1 :: r.1, bc.2 :: r.2) : CMS TM _)) s = some ((hs, ts), s') := h
+    obtain ⟨⟨b, c⟩, s1, h1, h⟩ := bind_some h0
+    obtain ⟨⟨bs, cs⟩, s2, h2, h⟩ := bind_some h
+    have h' : some ((b :: bs, c :: cs), s2) = some ((hs, ts), s') := h
+    cases h'
+    obtain ⟨T, M, k1, k2, k3⟩ := spinSplit_splW es h2
+    cases hsf : HoonMap.get s.sofp e.o with
+    | none =>
+      obtain ⟨sh, st, g1, hsp, rfl, rfl, rfl⟩ := splitEntS_plain h1 hsf
+      refine ⟨⟨e.o, e.sure, if sureEmpty sh then [] else [(e.o, sh)], if sureEmpty st then [] else [(e.o, st)]⟩ :: T,
+        SplW.blk hsf hsp ?_ ?_ M, ?_, ?_, ?_⟩
+      · cases hse : sureEmpty sh
+        · exact Or.inl rfl
+        · exact Or.inr ⟨rfl, rfl⟩
+      · cases hse : sureEmpty st
+        · exact Or.inl rfl
+        · exact Or.inr ⟨rfl, rfl⟩
+      · show (e.o, e.sure) :: T.map (fun t => (t.o, t.sur)) = (e.o, e.sure) :: entKeys es
+        rw [k1]
+      · show entKeys (entIf e.o e.way sh ++ bs.flatten) = _
+        rw [entKeys_entIf, k2]; rfl
+      · show entKeys (entIf e.o e.way st ++ cs.flatten) = _
+        rw [entKeys_entIf, k3]; rfl
+    | some p =>
+      have hl : (HoonMap.get s.sofp e.o).isSome = true := by rw [hsf]; rfl
+      refine ⟨⟨e.o, e.sure, entKeys b, entKeys c⟩ :: T, SplW.lab hl (splitEntS_soft h1 hl) M, ?_, ?_, ?_⟩
+      · show (e.o, e.sure) :: T.map (fun t => (t.o, t.sur)) = (e.o, e.sure) :: entKeys es
+        rw [k1]
+      · show entKeys (b ++ bs.flatten) = entKeys b ++ T.flatMap Wst.hs
+        rw [← k2]; unfold entKeys; rw [List.map_append]
+      · show entKeys (c ++ cs.flatten) = entKeys c ++ T.flatMap Wst.ts
+        rw [← k3]; unfold entKeys; rw [List.map_append]
+
+/-- **`+split`** (Hoon line 6499) of any need: a new block that hops to the `then` of the `next`, the split of
+the sure need at it, and a walk over the entries. -/
+theorem splitLS_splW {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) :
+    o = s.g.bo ∧ ∃ T, SplW (hopS s nex.th) s'
+        ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) ∧
+      T.map (fun t => (t.o, t.sur)) = entKeys nex.laz.ents ∧
+      entKeys hed.ents = T.flatMap Wst.hs ∧ entKeys tel.ents = T.flatMap Wst.ts := by
+  have hn : HoonMap.get (hopS s nex.th).sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
+  unfold splitLS at h
+  obtain ⟨o1, s1, he, h⟩ := bind_some h
+  rw [emit_eq s _ hok.nodrop] at he
+  cases he
+  obtain ⟨⟨hd, tl⟩, s2, hl, h⟩ := bind_some h
+  have h' : some ((hd, tl, s.g.bo), s2) = some ((hed, tel, o), s') := h
+  cases h'
+  unfold splitLoopS at hl
+  obtain ⟨⟨sh, st⟩, s3, h1, hl⟩ := bind_some hl
+  obtain ⟨g1, hg, rfl⟩ := liftS_some h1
+  have hl : (if nex.laz.ents.isEmpty = true then
+        (pure ((⟨sh, []⟩ : Lazy LS), (⟨st, []⟩ : Lazy LS)) : CMS TM (Lazy LS × Lazy LS))
+      else (spinSplit splitEntS nex.laz.ents >>= fun r =>
+        (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _)))
+      (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((hed, tel), s') := hl
+  by_cases hE : nex.laz.ents.isEmpty = true
+  · rw [if_pos hE] at hl
+    have hl' : some (((⟨sh, []⟩ : Lazy LS), (⟨st, []⟩ : Lazy LS)),
+        (⟨g1, s.soft, s.sofp⟩ : GenSf TM)) = some ((hed, tel), s') := hl
+    cases hl'
+    have he0 : nex.laz.ents = [] := List.isEmpty_iff.1 hE
+    exact ⟨rfl, [], SplW.blk hn hg (Or.inl rfl) (Or.inl rfl) (SplW.nil _), by rw [he0]; rfl, rfl, rfl⟩
+  · rw [if_neg hE] at hl
+    have hl2 : (spinSplit splitEntS nex.laz.ents >>= fun r =>
+        (pure ((⟨sh, r.1.flatten⟩ : Lazy LS), (⟨st, r.2.flatten⟩ : Lazy LS)) : CMS TM _))
+        (⟨g1, s.soft, s.sofp⟩ : GenSf TM) = some ((hed, tel), s') := hl
+    obtain ⟨⟨hs, ts⟩, s4, h2, hl⟩ := bind_some hl2
+    have hl' : some (((⟨sh, hs.flatten⟩ : Lazy LS), (⟨st, ts.flatten⟩ : Lazy LS)), s4) = some ((hed, tel), s') := hl
+    cases hl'
+    obtain ⟨T, M, k1, k2, k3⟩ := spinSplit_splW nex.laz.ents h2
+    exact ⟨rfl, T, SplW.blk hn hg (Or.inl rfl) (Or.inl rfl) M, k1, k2, k3⟩
+
+/-! ## 5. (SPLIT) for a need with entries at soft labels -/
+
+/-- A step as a split of `RunSplit`, for the form. -/
+def Wst.spt (t : Wst) : Spt := ⟨t.o, t.sur, t.sur, t.sur⟩
+
+theorem labsU_eq (s : GenSf TM) (L : List Req) :
+    labsU s L = (L.map unform).filter (fun u => (HoonMap.get s.sofp u.1).isSome) := by
+  unfold labsU labs
+  rw [List.filter_map]
+  rfl
+
+theorem labs_flatMap {α : Type} (s : GenSf TM) (f : α → List Req) : ∀ L : List α,
+    labs s (L.flatMap f) = L.flatMap (fun a => labs s (f a))
+  | [] => rfl
+  | a :: L => by rw [List.flatMap_cons, labs_append, labs_flatMap s f L]; rfl
+
+theorem regsOf_flatMap {α : Type} (f : α → List Req) : ∀ L : List α,
+    regsOf (L.flatMap f) = L.flatMap (fun a => regsOf (f a))
+  | [] => rfl
+  | a :: L => by rw [List.flatMap_cons, regsOf_append, regsOf_flatMap f L]; rfl
+
+theorem perm_regsOf {L L' : List Req} (h : L.Perm L') : (regsOf L).Perm (regsOf L') := by
+  induction h with
+  | nil => exact List.Perm.refl _
+  | @cons a l1 l2 _ ih =>
+    show (flattenNeed a.sur.ned ++ regsOf l1).Perm (flattenNeed a.sur.ned ++ regsOf l2)
+    exact List.Perm.append_left _ ih
+  | swap a b l =>
+    show (flattenNeed b.sur.ned ++ (flattenNeed a.sur.ned ++ regsOf l)).Perm
+      (flattenNeed a.sur.ned ++ (flattenNeed b.sur.ned ++ regsOf l))
+    rw [← List.append_assoc, ← List.append_assoc]
+    exact List.Perm.append_right _ List.perm_append_comm
+  | trans _ _ ih1 ih2 => exact ih1.trans ih2
+
+set_option maxHeartbeats 6400000 in
+/-- **(SPLIT), the law of `+split`** (Hoon line 6499) **for any need of the class (PIECE)**: entries at blocks
+and at soft labels.  The state after is well formed with the same soft calls; the registers of the two needs
+handed back are new or those of the need, none twice; an old label that is no entry of the need is as it was;
+an entry of a half is at the block of an entry of the need that is no soft label, or at a new label of the call
+of an entry at a soft label.  The run of the new code from the new block under the needs of the halves about
+`x` and `y` is the run of the old code from the target of the `next` under the need about `[x y]`, when no
+entry of a rider and no request of a frame is at a soft label of the need (`LabApart`). -/
+theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz) (hSP : SoftPiece s nex.laz) :
+    StOK s' ∧ s'.soft = s.soft ∧ o = s.g.bo ∧ s.g.bo < s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
+    (∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz)) ∧
+    (lazyRegs hed ++ lazyRegs tel).Nodup ∧
+    (∀ l, l < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ l) →
+      HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
+    (∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) nex.laz whole,
+      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
+      ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
+        HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o) ∧
+    ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
+      WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
+      RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
+      ∃ f', RunS w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+        RunS w s nex.th (riders nex.th.there ((nex.laz, Noun.cell x y, f') :: rs)) := by
+  obtain ⟨rfl, T, M, k1, k2, k3⟩ := splitLS_splW h hok
+  clear h
+  obtain ⟨bt, hbt, hpar⟩ := G.th_blk
+  have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s nex.th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, G.th_args]) (by simp [finTargets]; exact G.th_soft)
+  obtain ⟨lx0, lxe⟩ := laxOK_iff.1 hlax
+  have hTk : ∀ t ∈ T, ∃ e ∈ nex.laz.ents, e.o = t.o ∧ e.sure = t.sur := fun t ht => by
+    have hm : (t.o, t.sur) ∈ entKeys nex.laz.ents := by rw [← k1]; exact List.mem_map.2 ⟨t, ht, rfl⟩
+    obtain ⟨e, he, hee⟩ := List.mem_map.1 hm
+    exact ⟨e, he, congrArg Prod.fst hee, congrArg Prod.snd hee⟩
+  have hTq : ∀ t ∈ T, (⟨t.o, t.sur, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := fun t ht => by
+    obtain ⟨e, he, h1, h2⟩ := hTk t ht
+    rw [← h1, ← h2]; exact List.mem_map.2 ⟨e, he, rfl⟩
+  have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs = lazyRegs nex.laz := by
+    rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
+    congr 1
+    unfold regsOf
+    rw [List.map_map, List.flatMap_map]
+    rfl
+  have hTlt : ∀ t ∈ T, t.o < s.g.bo := fun t ht => EntAt.lt hok (G.ent _ (hTq t ht))
+  have hbo_no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
+  have hTT : ∀ t ∈ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T), t.o < (hopS s nex.th).g.bo ∧
+      (HoonMap.get (hopS s nex.th).sofp t.o = none → HoonMap.get (hopS s nex.th).soft t.o = none) := by
+    intro t ht
+    rcases List.mem_cons.1 ht with rfl | ht
+    · exact ⟨Nat.lt_succ_self _, fun _ => hok.soft_none (Nat.le_refl _)⟩
+    · refine ⟨Nat.lt_succ_of_lt (hTlt t ht), fun hno => ?_⟩
+      rcases G.ent _ (hTq t ht) with ⟨_, hs⟩ | hs
+      · exact hs
+      · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
+        have hno' : HoonMap.get s.sofp t.o = none := hno
+        rw [hno'] at hs'; cases hs'
+  have hlabsT : (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (·.o)).Nodup := by
+    have e1 : T.map (·.o) = (entries (A 0) nex.laz whole).map (·.o) := by
+      rw [entries_keys, ← k1, List.map_map, List.map_map]; rfl
+    show (s.g.bo :: T.map (·.o)).Nodup
+    refine List.nodup_cons.2 ⟨fun hm => ?_, by rw [e1]; exact hkeys⟩
+    obtain ⟨t, ht, e⟩ := List.mem_map.1 hm
+    have := hTlt t ht
+    have e' : t.o = s.g.bo := e
+    omega
+  obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hrun⟩ :=
+    splW_law ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
+    (fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · exact lx0
+      · obtain ⟨e, he, _, hes⟩ := hTk t ht
+        rw [← hes]; exact lxe e he)
+    (by rw [hTr]; exact G.nodup)
+    (fun x hx => G.regs x (by rw [← hTr]; exact hx))
+    (fun x hx => G.ncond x (by rw [← hTr]; exact hx))
+    hTT hlabsT
+    (fun t ht p c hp hc => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
+        rw [hbo_no] at hp'; cases hp'
+      · exact hSP _ (hTq t ht) p hp c hc)
+  have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
+  have hre1 : s.g.re ≤ s'.g.re := hre'
+  have hso1 : s'.soft = s.soft := hso'
+  have hcd1 : s'.g.cond = s.g.cond := hcd'
+  have hEntH : ∀ (v : Noun) (f : Form), entries v hed f =
+      T.flatMap (fun t => t.hs.map (fun b => (⟨b.1, b.2, v, f⟩ : Req))) := by
+    intro v f; rw [entries_keys, k2, List.map_flatMap]
+  have hEntT : ∀ (v : Noun) (f : Form), entries v tel f =
+      T.flatMap (fun t => t.ts.map (fun b => (⟨b.1, b.2, v, f⟩ : Req))) := by
+    intro v f; rw [entries_keys, k3, List.map_flatMap]
+  have hperm : ∀ (x y : Noun) (fh ft : Form), (about x s.g.bo hed fh ++ about y s.g.bo tel ft).Perm
+      (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft)) := by
+    intro x y fh ft
+    rw [about_eq, about_eq, hEntH, hEntT, List.flatMap_cons]
+    exact List.Perm.cons _ (List.perm_middle.trans (List.Perm.cons _ (perm_flatMap_append _ _ T)))
+  have hNR : ∀ (x y : Noun) (fh ft : Form), regsOf (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft)) =
+      ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.nregs := by
+    intro x y fh ft
+    rw [regsOf_flatMap]
+    exact flatMap_congr_mem (fun t _ => regsOf_newsW x y fh ft t)
+  have hPerm : (lazyRegs hed ++ lazyRegs tel).Perm (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.nregs) := by
+    rw [← hNR (A 0) (A 0) whole whole, ← regsOf_about (A 0) s.g.bo hed whole,
+      ← regsOf_about (A 0) s.g.bo tel whole, ← regsOf_append]
+    exact perm_regsOf (hperm (A 0) (A 0) whole whole)
+  have hregs : ∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz) :=
+    fun x hx => by
+      obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 (hPerm.mem_iff.1 hx)
+      obtain ⟨h1, h2⟩ := rN t ht x hxt
+      exact ⟨h1, h2.imp_right (fun h3 => by rw [← hTr]; exact List.mem_flatMap.2 ⟨t, ht, h3⟩)⟩
+  have hP1 : ∀ l, l < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ l) →
+      HoonMap.get s'.sofp l = HoonMap.get s.sofp l := fun l hl hne =>
+    sO l (Nat.lt_succ_of_lt hl) (fun t ht e => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have e' : s.g.bo = l := e
+        omega
+      · exact hne _ (hTq t ht) e)
+  have hH : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole,
+      ∃ t ∈ T, ∃ b ∈ t.hs ++ t.ts, q.o = b.1 ∧ q.sur = b.2 := by
+    intro q hq
+    rcases List.mem_append.1 hq with hq | hq
+    · rw [hEntH] at hq
+      obtain ⟨t, ht, hq⟩ := List.mem_flatMap.1 hq
+      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hq
+      exact ⟨t, ht, b, List.mem_append_left _ hb, rfl, rfl⟩
+    · rw [hEntT] at hq
+      obtain ⟨t, ht, hq⟩ := List.mem_flatMap.1 hq
+      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hq
+      exact ⟨t, ht, b, List.mem_append_right _ hb, rfl, rfl⟩
+  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_⟩
+  · intro q hq
+    obtain ⟨t, ht, b, hb, e1, _⟩ := hH q hq
+    refine ⟨_, hTq t ht, ?_⟩
+    rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5⟩
+    · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
+    · exact Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5⟩
+  · intro σ w x y fh ft rs hW hN' hRA hLA
+    refine ⟨splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt), ?_⟩
+    generalize hFd : splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt) = F
+    have hRA' : RidersApart ((nex.laz, Noun.cell x y, F) :: rs) :=
+      (ridersApart_iff ((nex.laz, Noun.cell x y, F) :: rs)).2
+        ((ridersApart_iff ((nex.laz, A 0, whole) :: rs)).1 hRA)
+    have bF : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
+    have hE : ∀ q ∈ ridersE ((nex.laz, Noun.cell x y, F) :: rs), q.o < s.g.bo := by
+      intro q hq
+      rw [ridersE_cons] at hq
+      rcases List.mem_append.1 hq with h | h
+      · obtain ⟨q', hq', ho, _⟩ := entries_o h
+        rw [← ho]; exact EntAt.lt hok (G.ent q' hq')
+      · exact hN'.ridersE_lt hok q h
+    rw [← hop_law hok nex.th G.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF]
+    have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
+        if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
+        else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
+    have hctx : ∀ q ∈ [] ++ riders s.g.bo rs ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned,
+        z < s.g.re ∧ z ∉ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs := by
+      intro q hq z hz
+      rw [hTr]
+      rw [List.nil_append] at hq
+      rcases List.mem_append.1 hq with hq | hq
+      · obtain ⟨r, hr, hreg⟩ := riders_regs hq
+        have hzr := hreg z hz
+        exact ⟨(hN' r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 z hzr,
+          fun hzl => (List.pairwise_cons.1 hRA).1 r hr z hzl hzr⟩
+      · obtain ⟨_, h2⟩ := hW.frames q hq
+        obtain ⟨h3, h4⟩ := h2 z hz
+        exact ⟨h3, h4 nex.laz (by simp)⟩
+    have key : ∀ t ∈ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T), (HoonMap.get s.sofp t.o).isSome = true → t ∈ T := by
+      intro t ht hs
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have hs' : (HoonMap.get s.sofp s.g.bo).isSome = true := hs
+        rw [hbo_no] at hs'; cases hs'
+      · exact ht
+    have hlab5 : ∀ q ∈ [] ++ riders s.g.bo rs ++ w.frames, q.o < (hopS s nex.th).g.bo ∧
+        ∀ t ∈ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T), (HoonMap.get (hopS s nex.th).sofp t.o).isSome = true → q.o ≠ t.o := by
+      intro q hq
+      rw [List.nil_append] at hq
+      have hEf : q.o = s.g.bo ∨ q ∈ ridersE rs ++ w.frames := by
+        rcases List.mem_append.1 hq with hq | hq
+        · rcases mem_riders hq with h | h
+          · exact Or.inl h
+          · exact Or.inr (List.mem_append_left _ h)
+        · exact Or.inr (List.mem_append_right _ hq)
+      rcases hEf with h | h
+      · refine ⟨by rw [h]; exact Nat.lt_succ_self _, fun t ht hs e => ?_⟩
+        have := hTlt t (key t ht hs)
+        omega
+      · refine ⟨?_, fun t ht hs e => hLA _ (hTq t (key t ht hs)) hs q h e⟩
+        rcases List.mem_append.1 h with h | h
+        · exact Nat.lt_succ_of_lt (hN'.ridersE_lt hok q h)
+        · exact Nat.lt_succ_of_lt (bF q h)
+    have r := hrun w s.g.bo x y fh ft [] (riders s.g.bo rs) (hok.soft_none (Nat.le_refl _))
+      ⟨_, by rw [U1, if_pos rfl], rfl⟩ hctx hlab5 List.Pairwise.nil (SoftReqs.nil _)
+      (fun q _ r _ h => by simp [labs, regsOf] at h)
+    rw [List.nil_append, List.nil_append] at r
+    -- the side of the need
+    have eR : RunS w (hopS s nex.th) (jmp0 s.g.bo)
+          (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.old x y fh ft) ++ riders s.g.bo rs) =
+        RunS w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
+          (riders s.g.bo ((nex.laz, Noun.cell x y, F) :: rs)) := by
+      have e0 : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (Wst.old x y fh ft) = (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt).map
+          (fun t => (⟨t.o, t.sur, Noun.cell x y, splitForm fh ft t.sur.ned⟩ : Req)) := by
+        rw [List.map_map]; rfl
+      have e1 : about (Noun.cell x y) s.g.bo nex.laz F = (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt).map
+          (fun t => (⟨t.o, t.sur, Noun.cell x y, F⟩ : Req)) := by
+        rw [about_eq, entries_keys, ← k1]
+        simp only [List.map_map]
+        rfl
+      have hndS : ((((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt).flatMap Spt.regs).Nodup := by
+        rw [List.flatMap_map]
+        exact (by rw [hTr]; exact G.nodup : (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs).Nodup)
+      rw [riders_cons, e0, e1]
+      refine RunS_reqEqU w _ (ReqEq.append ?_ (ReqEq.refl _)) ?_
+      · subst hFd
+        exact reqEq_forms _ _ _ _ (splitFormL_in fh ft _ hndS)
+      · rw [labsU_append, labsU_append]
+        congr 1
+        rw [labsU_eq, labsU_eq]
+        simp only [List.map_map]
+        rfl
+    -- the side of the halves
+    have hlabB : ∀ t ∈ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T), labs s' (Wst.news x y fh ft t) =
+        if (HoonMap.get s.sofp t.o).isSome = true then Wst.news x y fh ft t else [] := by
+      intro t ht
+      by_cases hs : (HoonMap.get s.sofp t.o).isSome = true
+      · rw [if_pos hs]
+        unfold labs
+        refine List.filter_eq_self.2 (fun q hq => ?_)
+        obtain ⟨b, hb, e1, _⟩ := mem_newsW hq
+        rcases hB t ht b hb with ⟨h1, _, _⟩ | ⟨_, p', _, _, _, h4, _⟩
+        · have h1' : HoonMap.get s.sofp t.o = none := h1
+          rw [h1'] at hs; cases hs
+        · rw [e1, h4]; rfl
+      · rw [if_neg hs]
+        refine labs_nil_of (fun q hq => ?_)
+        obtain ⟨b, hb, e1, _⟩ := mem_newsW hq
+        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p, _, h1, _⟩
+        · rw [e1]; exact h3
+        · exfalso; apply hs
+          have h1' : HoonMap.get s.sofp t.o = some p := h1
+          rw [h1']; rfl
+    have hlabsB : (labs s' (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft))).map (·.o) =
+        ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.labs (hopS s nex.th)) := by
+      rw [labs_flatMap, List.map_flatMap]
+      refine flatMap_congr_mem (fun t ht => ?_)
+      rw [hlabB t ht]
+      show _ = if (HoonMap.get s.sofp t.o).isSome = true then (t.hs ++ t.ts).map (·.1) else []
+      by_cases hs : (HoonMap.get s.sofp t.o).isSome = true
+      · rw [if_pos hs, if_pos hs]
+        unfold Wst.news
+        rw [List.map_append, List.map_append, List.map_map, List.map_map]
+        rfl
+      · rw [if_neg hs, if_neg hs]; rfl
+    have hSB : SoftReqs s' (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft)) := by
+      refine ⟨by rw [hlabsB]; exact lN,
+        (sublist_regsOf List.filter_sublist).nodup (by rw [hNR]; exact nN), ?_, ?_⟩
+      · intro q hq r hr
+        obtain ⟨t, ht, hqt⟩ := List.mem_flatMap.1 (mem_labs hq)
+        exact (rN t ht r (regs_newsW hqt r hr)).1
+      · intro q hq p c hp hc z hz r hr hrz
+        obtain ⟨t, ht, hqt⟩ := List.mem_flatMap.1 (mem_labs hq)
+        obtain ⟨b, hb, e1, _⟩ := mem_newsW hqt
+        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p0, p', h1, _, _, h4, h5⟩
+        · rw [e1, h3] at hp; cases hp
+        · rw [e1, h4] at hp
+          cases hp
+          rw [hso1, h5] at hc
+          have h1' : HoonMap.get s.sofp t.o = some p0 := h1
+          rcases (rN t ht r (regs_newsW hqt r hr)).2 with h | h
+          · have := (hok.soft.req p0.o c hc z hz).2 r hrz
+            have h' : s.g.re ≤ r := h
+            omega
+          · exact (hSP _ (hTq t (key t ht (by rw [h1']; rfl))) p0 h1' c hc).2 z hz r h hrz
+    have hTB : ∀ q ∈ labs s' (riders s.g.bo rs ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned,
+        r < s'.g.re ∧ r ∉ regsOf (labs s' (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft))) := by
+      intro q hq r hr
+      obtain ⟨h1, h2⟩ := hctx q (by rw [List.nil_append]; exact mem_labs hq) r hr
+      refine ⟨by omega, fun h => ?_⟩
+      obtain ⟨a, ha, hra⟩ := List.mem_flatMap.1 h
+      obtain ⟨t, ht, hat⟩ := List.mem_flatMap.1 (mem_labs ha)
+      rcases (rN t ht r (regs_newsW hat r hra)).2 with h3 | h3
+      · have h3' : s.g.re ≤ r := h3
+        omega
+      · exact h2 (List.mem_flatMap.2 ⟨t, ht, h3⟩)
+    have eL : RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+        RunS w s' (jmp0 s.g.bo) (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft) ++ riders s.g.bo rs) := by
+      rw [riders_cons, riders_cons, ← List.append_assoc]
+      exact RunS_perm w hok' _ (hperm x y fh ft) (pairwise_of_nodup (by rw [hNR]; exact nN)) hSB hTB
+        s.g.bo hbo1 (by rw [hso1]; exact hok.soft_none (Nat.le_refl _))
+    rw [eL, r]
+    exact eR
+
 end Formalization.SkaModel.RunSpec
