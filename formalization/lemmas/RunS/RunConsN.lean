@@ -353,11 +353,11 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
 /-! ## 3. The cons toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 3917 to 3929), in a class of needs with (PIECE)
-(`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
+/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 3917 to 3929), in a class of needs with (PIECE) at the states
+of the run (`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
 laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, E s q → PieceQ s q)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
@@ -375,7 +375,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
-  have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ (gE q hq)
+  have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
   obtain ⟨ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
     hNrm, run2⟩ := split_runS h1 hok G hlax hkeys hSP1
   obtain ⟨nh, nt⟩ := hNrm hnorm
@@ -669,7 +669,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               RunNexS w s3 nexh vp fP (riders nexh.th.there ((tel, vq, fq) :: rs)) :=
             RunS_swapN w Fh3.ok Fh3.th_args nlt (unpM_lt Fh3.ok (by rw [hbk]; rfl)) Fh3.th_soft
               Ft3.keys Fh3.keys Ft3.nodup Fh3.nodup (fun r hr => (Ft3.regs r hr).2) (fun r hr => (Fh3.regs r hr).2)
-              (fun q hq => hEP _ _ (gt3 q hq)) (fun q hq => hEP _ _ (gh3 q hq))
+              (fun q hq => hEP _ _ hp3 Fh3.ok (gt3 q hq)) (fun q hq => hEP _ _ hp3 Fh3.ok (gh3 q hq))
               (fun a ha b hb heq => by have := hsh b hb a ha heq.symm; rw [heq]; exact this)
               rs
               (wold s3 tel nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Ft3.regs x hx).1)

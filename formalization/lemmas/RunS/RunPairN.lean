@@ -16,7 +16,7 @@ of the goal, and that need may hold entries.  `pair_tail` of `RunPair.lean` and 
 `RunPairGoal.lean` are stated for a part toward a sure need.
 
 `pair_tailN` is `pair_tailGoal` for a part toward a need `lazP` with entries, at blocks and at soft labels, in
-a class of needs with (PIECE) (`hEP`): the entries of `lazP` are at new blocks or at blocks of entries of the
+a class of needs with (PIECE) at the states of the run (`hEP`): the entries of `lazP` are at new blocks or at blocks of entries of the
 goal's need (`hPe`), its registers are new or the goal's (`hPr`), and the tag at an entry of it, or at the
 block of the bond of its call, is one that the goal allows (`hPt`); the blocks of the bonds and the heads of
 the calls of its labels are new or those of the goal's need (`hPb`, `hPl`), and an old label of it was a label
@@ -136,7 +136,7 @@ set_option maxHeartbeats 3200000 in
 riding, and `+copy`**, in a class of needs with (PIECE), when what came before was a call
 toward a goal `[%next lazG thG]` from the state `s1` (`PQ`). -/
 theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, E s q → PieceQ s q)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
@@ -516,9 +516,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         -- the two needs change places: (PERM), the requests at the labels of one call in either order
         have hnl : HoonMap.get s5.sofp nexFol.th.there = none := PQ.ok.not_label (by rw [hbk]; rfl)
         have hSP : SoftReqs s5 (about vp nexFol.th.there lazP fp) :=
-          softReqs_about hnl hPk hPn (fun r hr => (hPr r hr).2) (fun q hq => hEP _ _ (gPE q hq)) vp fp
+          softReqs_about hnl hPk hPn (fun r hr => (hPr r hr).2) (fun q hq => hEP _ _ hp5 PQ.ok (gPE q hq)) vp fp
         have hSF : SoftReqs s5 (about subj nexFol.th.there nexFol.laz fc) :=
-          softReqs_about hnl PQ.keys PQ.nodup (fun r hr => (rFol r hr).2) (fun q hq => hEP _ _ (gQ q hq)) subj fc
+          softReqs_about hnl PQ.keys PQ.nodup (fun r hr => (rFol r hr).2) (fun q hq => hEP _ _ hp5 PQ.ok (gQ q hq)) subj fc
         have hSS : SoftReqs s5 (about vp nexFol.th.there lazP fp ++ about subj nexFol.th.there nexFol.laz fc) := by
           refine hSP.append hSF (fun a ha b hb heq => ?_)
             (fun a ha b hb r hr hr' => dPF r (about_regs (mem_labs ha) r hr) (about_regs (mem_labs hb) r hr'))
