@@ -11,6 +11,7 @@ import lemmas.RunS.RunHintStat
 import lemmas.RunS.RunHintDyn
 import lemmas.RunS.RunHintDrop
 import lemmas.RunS.RunMeanMono
+import lemmas.RunS.RunMeanKonst
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -152,11 +153,16 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
       hintDynamic tag = false → safeNomm h = false → Cls env m sf sup h → Cls env m sf sup q →
         Cls env m sf sup (Nomm.n11d tag h q body)
   /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (sub-form 1 of SPEC-CASES 6.9,
-  Hoon line 4310): compiled as the dynamic hint `[%11 [%mean p] q]`.  The two other sub-forms of `%mean` are
-  not in the class. -/
+  Hoon line 4310): compiled as the dynamic hint `[%11 [%mean p] q]`. -/
   | meanMono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} :
       meanKonst env b k = none → Cls env true sf sup p → Cls env true sf sup q →
         Cls env true sf sup (Nomm.mean p b q body k)
+  /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (sub-form 2 of SPEC-CASES 6.9, Hoon lines
+  4303 to 4343 at `konst` `[~ n]`), in both modes: the trap formula runs toward an empty need, the ops are
+  `%hcp n` and `%hce n`.  Since 2026-12-16 (Fable). -/
+  | meanKonst {m sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
+      (n : Noun) : meanKonst env b k = some n → Cls env m sf sup p → Cls env m sf sup q →
+        Cls env m sf sup (Nomm.mean p b q body k)
 
 /-- **Every hint with an atom tag is in `Cls`** when the hinted formula is, in both modes: with an effect
 (`Cls.hintStat`) or without one (`Cls.hintPlain`). -/
@@ -241,6 +247,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | hintDrop body ht hs _ _ ihh ihq =>
     exact fun hm => law_hintDrop env snd code _ _ _ _ body hE ht hs (ihh hS hm) (ihq hS hm)
   | meanMono _ _ _ _ _ => exact fun hm => by cases hm
+  | meanKonst n hk _ _ ihp ihq =>
+    exact fun hm => law_meanKonst env snd code hen _ _ _ _ _ _ n hE hk (ihp hS hm) (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class, for the nomms with no soft direct call (`sf` false). -/
@@ -290,6 +298,8 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     exact fun hm => law_hintDrop_H env snd code _ _ _ _ body hE ht hs (ihh hm) (ihq hm)
   | meanMono hk _ _ ihp ihq =>
     exact fun hm => law_meanMono_H env snd code hen _ _ _ _ _ _ hE hk (ihp hm) (ihq hm)
+  | meanKonst n hk _ _ ihp ihq =>
+    exact fun hm => law_meanKonst_H env snd code hen _ _ _ _ _ _ n hE hk (ihp hm) (ihq hm)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
