@@ -24,33 +24,10 @@ def Req.never (o : Nat) : Req := ⟨o, ⟨Need.pair Need.none Need.none, HoonSet
 /-- A crash on entry to the target of the jump `t`. -/
 def crashAt (w : World σ) (s : GenSf TM) (t : Jmp) : Option Tone := Run w s t [Req.never t.there]
 
-/-- Law 9, `simple-next`. -/
-def eqSimpleNext (w : World σ) (s s' : GenSf TM) (goal : CGoalL LS) (nex : NextL LS) (v : Noun) : Eqn :=
-  RunNex w s' nex v ≐ K w s goal v
-
-def lawSimpleNext : Prop :=
-  ∀ (s s' : GenSf TM) (goal : CGoalL LS) (nex : NextL LS), liftS (simpleNextL goal) s = some (nex, s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s (goalNeeds goal) = true → (eqSimpleNext w s s' goal nex v).holdsIn w s'
-
-/-- Law 10, `+bomb`. -/
-def eqBomb (w : World σ) (s' : GenSf TM) (nex : NextL LS) (v : Noun) : Eqn :=
-  RunNex w s' nex v ≐ crash w
-
-def lawBomb : Prop :=
-  ∀ (s s' : GenSf TM) (miss : Option Nat) (nex : NextL LS), liftS (bombL miss) s = some (nex, s') →
-    ∀ {σ : Type} (w : World σ) (v : Noun), w.ok s [] = true → (eqBomb w s' nex v).holdsIn w s'
-
-/-- Law 11, `+from`. -/
-def eqFrom (w : World σ) (s : GenSf TM) (t : Jmp) (axe : Nat) (laz laz' : Lazy LS) (v : Noun) : Eqn :=
-  Run w s t (about v t.there laz') ≐
-  match slot? axe v with
-  | some u => Run w s t (about u t.there laz)
-  | Option.none => crashAt w s t
-
-def lawFrom : Prop :=
-  ∀ (axe : Nat) (laz laz' : Lazy LS), fromL axe laz = some laz' →
-    ∀ {σ : Type} (w : World σ) (s : GenSf TM) (t : Jmp) (v : Noun), w.ok s [laz] = true →
-      (eqFrom w s t axe laz laz' v).holdsIn w s
+/-! Laws 9, 10 and 11 (`+simple-next`, `+bomb`, `+from`) were here.  They are proved since 2026-12-16 as parts of
+the case `[%0 ax]`, restated in `lemmas/RunS/RunZero.lean`: `+bomb` as `bomb_eq` and `bomb_run`, `+simple-next`
+as `simple_done`, `simple_pick` and `zero_via_run`, `+from` as `fillReq_from`, `fillReq_from_none` (one request)
+and `zero_next_run`, `zero_next_crash` (a need, with `+soft-from`).  The law of the case is `law_zero`. -/
 
 /-- Law 12, `+split`. -/
 def eqSplit (w : World σ) (s s' : GenSf TM) (nex : NextL LS) (hed tel : Lazy LS) (o : Nat) (a b : Noun) : Eqn :=

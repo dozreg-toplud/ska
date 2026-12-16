@@ -10,6 +10,18 @@ at a soft label is named anew with a longer prefix (`+soft-from`).  The laws are
 1. Axes: `Hoon.pegF` against `slot?`, `cap` and `mas`.
 2. (FROM) for one request: `fromPath`, `fromSure`, the looks, `fillReq_from`, `fillReq_from_none`.
 3. (SOFT-FROM-CUT): `softCut_from`, `softCut_fromRec`.
+4. `+soft-from` and `+from` on the entries of a need: `softFromEnts_spec` (`SFInv`: what the `spin` does to the
+   state and to the entries), `softFrom_from` (`ER`: an entry handed back against the entry of the goal's need).
+5. The state after `+soft-from` is well formed (`SFInv.ok`); the requests of the two needs do the same at every
+   block (`fills_ER`) and hand nouns with the same cuts to every open call (`pend_ER`).
+6. The run toward a need: `zero_next_run` (the axis in the subject), `zero_next_crash` (not in it).
+7. The case toward a need: `zeroRun` (the model, `runLCS2_zero`), `zero_next`.
+8. The case toward a goal without a need: `ZSure`, `RunS_via_at`, `RunS_drop_fresh`, `zero_via_run`, `zero_flat`.
+9. The law, both modes: `zero_law`, `law_zero`, `runH_zero`, `law_zero_H`.
+
+The law holds in EVERY class of needs given entry by entry (`EntClass`), with no premise: an entry at a soft label
+stays in its class under `+soft-from` by the field `relab` of `EntClass`, since the new label names the same call
+and the need has the same registers.  Nothing of (DOM) and nothing of the oracle is used.
 -/
 
 set_option maxRecDepth 8000
@@ -1924,5 +1936,93 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
                 have hr := zfills_get hN _ _ _ v hf
                 simp only [finStep, read, hr, KS, if_neg hv0, if_neg hv1, crash, Option.bind_some]
                 rfl
+
+/-! ## 9. The law, both modes -/
+
+/-- **The law of `[%0 ax]`** over the model `zeroRun`, in every class of needs given entry by entry, whatever
+the premise on the soft calls. -/
+theorem zero_law {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    (env : CallEnv) (code : Bell → Option Nomm) (ax : Nat) :
+    Law (Ents E) pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) :=
+  ⟨zero_flat (fun s sur => Ents.ofSure E s sur) hpre env code ax, zero_next hE hpre env code ax⟩
+
+/-- **The law of `[%0 ax]`, `mono` `|`**, whatever soft calls are open, in every class of needs given entry by
+entry. -/
+theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n0 ax)) env code (Nomm.n0 ax) := by
+  rw [runLCS2_zero]
+  exact zero_law hE PreOK.any env code ax
+
+theorem cms_bind_congr {α β : Type} (m : CMS TM α) (f g : α → CMS TM β) (s : GenSf TM)
+    (h : ∀ a s', m s = some (a, s') → f a s' = g a s') : (m >>= f) s = (m >>= g) s := by
+  show (m s).bind (fun p => f p.1 p.2) = (m s).bind (fun p => g p.1 p.2)
+  cases hm : m s with
+  | none => rfl
+  | some p => exact h p.1 p.2 hm
+
+theorem cms_bind_some {α β : Type} {m : CMS TM α} (f : α → CMS TM β) {s s' : GenSf TM} {a : α}
+    (h : m s = some (a, s')) : (m >>= f) s = f a s' := by
+  show (m s).bind (fun p => f p.1 p.2) = _
+  rw [h]; rfl
+
+/-- `+soft-from` of a need with no entry at a soft label does nothing. -/
+theorem softFrom_noSoft (ax : Nat) {laz : Lazy LS} {s : GenSf TM} (h : NoSoftEnt s laz) :
+    softFrom ax laz s = some (laz, s) := by
+  unfold softFrom
+  by_cases he : laz.ents.isEmpty = true
+  · rw [if_pos he]
+  · rw [if_neg he]
+    have ha : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true := by
+      rw [Bool.not_eq_true', List.any_eq_false]
+      intro e he'
+      rw [h e he']; simp
+    rw [if_pos ha]
+
+/-- **The model of `$` at `[%0 ax]`, `mono` `&`**, toward a goal whose need has no entry at a soft label, is the
+model at `mono` `|`: `+soft-from` does nothing there. -/
+theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+    (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) (hok : StOK sa)
+    (hns : ∀ laz th, goal = CGoalL.next laz th → NoSoftEnt sa laz) :
+    runH env snd sup (Nomm.n0 ax) goal region sa = zeroRun ax goal sa := by
+  unfold zeroRun
+  simp only [runH, runLCHR, runLCHG, runLCX]
+  by_cases h0 : ax = 0
+  · simp only [if_pos h0]
+    cases goal <;> rfl
+  · simp only [if_neg h0]
+    rw [liftS_bind]
+    refine cms_bind_congr _ _ _ _ (fun nex0 s1 hsn => ?_)
+    have hno : NoSoftEnt s1 nex0.laz := by
+      cases goal with
+      | next laz th =>
+        have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nex0, s1) := hsn
+        cases hsn'
+        exact hns laz th rfl
+      | done =>
+        obtain ⟨_, rfl⟩ := simple_done hok hsn
+        exact NoSoftEnt.ofSure _ _
+      | pick z o =>
+        obtain ⟨_, rfl⟩ := simple_pick hok z o hsn
+        exact NoSoftEnt.ofSure _ _
+    by_cases h1 : ax = 1
+    · simp only [if_pos h1]
+      rfl
+    · simp only [if_neg h1]
+      rw [cms_bind_some _ (softFrom_noSoft ax hno)]
+      cases fromL ax nex0.laz <;> rfl
+
+/-- **The law of `[%0 ax]`, `mono` `&`**, from a state with no soft call open, in every class of needs given entry
+by entry. -/
+theorem law_zero_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n0 ax)) env code (Nomm.n0 ax) := by
+  have L := zero_law hE PreOK.none env code ax
+  refine ⟨fun goal region sa sb nex h hflat hps hok hG hst => ?_, fun laz th region sa sb nex h hps hok hG hcl hst => ?_⟩
+  · rw [runH_zero env snd sup ax goal region sa hok (fun laz th e => by rw [e] at hflat; cases hflat)] at h
+    exact L.flat goal region sa sb nex h hflat hps hok hG hst
+  · rw [runH_zero env snd sup ax _ region sa hok (fun laz' th' e => by
+      cases e; exact NoSoftEnt.of_none hok hps laz)] at h
+    exact L.next laz th region sa sb nex h hps hok hG hcl hst
 
 end Formalization.SkaModel.RunSpec

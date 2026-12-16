@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSeven
+import lemmas.RunS.RunZero
 import lemmas.RunS.RunTop
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
@@ -6,7 +7,7 @@ import lemmas.RunS.RunTop
 `Cls nm`: every case of `$` that the run of `nm` goes through is a proved case.  ONE CONSTRUCTOR PER PROVED CASE:
 the class grows by a constructor when a case is proved, and `closes` grows by one line.
 
-As it stands (2026-12-16): `[%1 k]`, `[%6 p q r]`, `[%7 p q]`.
+As it stands (2026-12-16): `[%0 ax]`, `[%1 k]`, `[%6 p q r]`, `[%7 p q]`.
 
 * `closesE`: `Cls nm → Law .. nm` for every `sup`, `mono` `|`, in a class `Ents E` of needs given entry by entry
   that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but what
@@ -34,6 +35,7 @@ variable {σ : Type}
 
 /-- **The nomms whose every case of `$` is proved.**  One constructor per proved case. -/
 inductive Cls : Nomm → Prop where
+  | zero (ax : Nat) : Cls (Nomm.n0 ax)
   | one (k : Noun) : Cls (Nomm.n1 k)
   | six {p q r : Nomm} : Cls p → Cls q → Cls r → Cls (Nomm.n6 p q r)
   | seven {p q : Nomm} : Cls p → Cls q → Cls (Nomm.n7 p q)
@@ -45,6 +47,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     (hone : ∀ sup k, Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code (Nomm.n1 k))
     {nm : Nomm} (h : Cls nm) : ∀ sup, Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code nm := by
   induction h with
+  | zero ax => exact fun sup => law_zero env snd code sup ax hE
   | one k => exact fun sup => hone sup k
   | six _ _ _ ihp ihq ihr =>
     exact fun sup => law_sixS env snd code sup _ _ _ hE hPc (ihp sup) (ihq sup) (ihr sup)
@@ -65,9 +68,27 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hc : CodeOK libT code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {nm : Nomm} (h : Cls nm) :
     ∀ sup, Law (Ents E) SoftNone (runH env snd sup nm) env code nm := by
   induction h with
+  | zero ax => exact fun sup => law_zero_H env snd code sup ax hE
   | one k => exact fun sup => law_one_H env snd code sup k hE
   | six _ _ _ ihp ihq ihr => exact fun sup => law_six_H env snd code sup _ _ _ hE (ihp sup) (ihq sup) (ihr sup)
   | seven _ _ ihp ihq => exact fun sup => law_seven_H env snd code sup _ _ hc (ihp sup) (ihq _)
+
+/-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
+subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (sup : Option Nomm) :
+    Law (Ents NoSoftQ) AnySoft
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
+  closes0 env snd code hc (by repeat constructor) sup
+
+/-- The same at `mono` `&`, in the class of the round. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (sup : Option Nomm) :
+    Law (Ents (PieceE env.need)) SoftNone
+      (runH env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
+  closes_H env snd code hc (EntClass.piece env.need) (by repeat constructor) sup
 
 /-! ## The tops for a nomm of the class -/
 
