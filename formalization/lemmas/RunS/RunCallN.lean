@@ -428,14 +428,14 @@ is a product of that nomm (`made_product`, from (SUP), the second half of `FitsS
 theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun) (sup : Option Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {sa s1 s4 s5 s6 sb : GenSf TM} {M : Nat} (hok : StOK sa)
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) {out pro : Nat} (MID : CallMid sa M s1 out pro) (hp1 : pre s1)
-    (pl : Pole) (hpl : pl = Pole.cal b (flattenNeed subNed) pro ∨ ∃ n, pl = Pole.caf b (flattenNeed subNed) pro n)
+    (pl : Pole) (hpl : pl = Pole.cal b (flattenNeed subNed) pro ∨ (∃ n, pl = Pole.caf b (flattenNeed subNed) pro n) ∨ ∃ k, pl = Pole.cam b (flattenNeed subNed) pro k)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 s1.g.bo⟩ : CMS TM (NextL LS))
       else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 s1.g.bo)) region)
@@ -448,15 +448,15 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
         WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
-        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, none))) subj →
-        (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, none))) r.1 r.2.1 = true) →
-        (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, none)))).isSome = true →
+        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
+        (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, key))) r.1 r.2.1 = true) →
+        (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key)))).isSome = true →
         (∀ v vp fP, fits subNed vp = true → (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
           RunSpec.blur (RunS w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, whole) ::
             (ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs))) = RunSpec.blur (Kont v)) →
         ((∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) → ∀ v, Kont v = some (Tone.two w.trace)) →
         RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
-          RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, none))) with
+          RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key))) with
             | some (Tone.zero v) => Kont v
             | x => x) := by
   have hbo1 : sa.g.bo ≤ s1.g.bo := MID.bo
@@ -496,12 +496,12 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   cases fuel with
   | zero => simp [nommF] at hS
   | succ n =>
-  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
       tbind (nommF libT (A 0) code n w.trace subj p) fun s' =>
         tbind (nommF libT (A 0) code n w.trace subj q) fun _ =>
           (code b).bind fun nb => nommF libT (A 0) code n w.trace s' nb := rfl
   rw [hn2] at hS
-  have hh := hinted_direct env.cod p q b none
+  have hh := hinted_direct env.cod p q b key
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
   have hsofc := hen.sof (made p sup) p q b bNed hbn hsof
   -- the world and the riders, old for the state `s1` with `re-gen` set back
@@ -534,12 +534,12 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     rw [hpv] at hE1 hS
     cases tp with
     | one x =>
-      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
           some (Tone.one x) := by rw [hn2, hpv]; rfl
       rw [e2']
       exact hE1
     | two x =>
-      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
           some (Tone.two x) := by rw [hn2, hpv]; rfl
       rw [e2']
       exact hE1
@@ -552,12 +552,12 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [hqv] at hE1 hS2
         cases tq with
         | one x =>
-          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
               some (Tone.one x) := by rw [hn2, hpv, hqv]; rfl
           rw [e2']
           exact hE1
         | two x =>
-          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
               some (Tone.two x) := by rw [hn2, hpv, hqv]; rfl
           rw [e2']
           exact hE1
@@ -569,7 +569,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
           cases hcv : nommF libT (A 0) code n w.trace vp nb with
           | none => rw [hcv] at hS3; cases hS3
           | some r =>
-            have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) = some r := by
+            have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) = some r := by
               rw [hn2, hpv, hqv]
               show ((code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb) = _
               rw [hnb]
@@ -634,10 +634,10 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
                   | false => exact (hne ⟨y, hy, hy'⟩).elim
                 rw [call_block_crash hok1 out pro hpc b pl subNed hpl hsc w vp fP rs hW1 hN1 hRA' (Or.inr hex)]
                 obtain ⟨y, hy, hyf⟩ := hex
-                have hnh : hinted env.cod (Nomm.n2 p q (some (b, none))) = some false := by
+                have hnh : hinted env.cod (Nomm.n2 p q (some (b, key))) = some false := by
                   have := hR y hy
                   simpa [ridesOn, hyf] using this
-                obtain ⟨v, rfl⟩ := hen.pure b nb (Or.inr (hinted_direct_cod env.cod p q b none hnh)) hnb vp hbfit
+                obtain ⟨v, rfl⟩ := hen.pure b nb (Or.inr (hinted_direct_cod env.cod p q b key hnh)) hnb vp hbfit
                   n w.trace r hcv
                 show _ = RunSpec.blur (Kont v)
                 rw [e2 ⟨y, hy, hyf⟩ v]
@@ -652,7 +652,7 @@ dropped in the state `sa`, where its registers are new. -/
 theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun) (sup : Option Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s1 s4 s5 s6 sb : GenSf TM} {M : Nat}
     (hok : StOK sa) (hps : pre sa) (hG : GoalN sa laz th)
@@ -660,7 +660,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
     (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
     (hnn : NoPNN subNed) {out pro : Nat} (KF : KerfPostS (rew sa M) s1 laz th out pro)
-    (pl : Pole) (hpl : pl = Pole.cal b (flattenNeed subNed) pro ∨ ∃ n, pl = Pole.caf b (flattenNeed subNed) pro n)
+    (pl : Pole) (hpl : pl = Pole.cal b (flattenNeed subNed) pro ∨ (∃ n, pl = Pole.caf b (flattenNeed subNed) pro n) ∨ ∃ k, pl = Pole.cam b (flattenNeed subNed) pro k)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 s1.g.bo⟩ : CMS TM (NextL LS))
       else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 s1.g.bo)) region)
@@ -669,9 +669,9 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h6 : rp (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code sup (Nomm.n2 p q (some (b, none))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : pre s1 := hpre sa s1 (fun o ho' => KF.soft_keys o ho') hps
-  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen hpre hE rp rq p q b sup hp hq region hok hbn hsof
+  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hbn hsof
     hM hnd hreg hord hnn (CallMid.of_kerf KF) hp1 pl hpl h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
@@ -730,10 +730,11 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 the callee has a ring. -/
 theorem callOpR_cases (b : Bell) (rin : Option Noun) (subV : List Nat) (pro : Nat) :
     callOpR b rin none none subV pro = Pole.cal b subV pro ∨
-      ∃ n, callOpR b rin none none subV pro = Pole.caf b subV pro n := by
+      (∃ n, callOpR b rin none none subV pro = Pole.caf b subV pro n) ∨
+      ∃ k, callOpR b rin none none subV pro = Pole.cam b subV pro k := by
   cases rin with
   | none => exact Or.inl rfl
-  | some u => exact Or.inr ⟨_, rfl⟩
+  | some u => exact Or.inr (Or.inl ⟨_, rfl⟩)
 
 /-- `+need-ord-alloc-regs` in the terms of `rew`. -/
 theorem alloc_rew' {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
@@ -747,6 +748,84 @@ theorem alloc_rew' {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
 theorem GoalN.rew {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) {M : Nat} (hM : s.g.re ≤ M) :
     GoalN (rew s M) laz th :=
   ⟨hG.th_args, hG.th_blk, hG.th_soft, hG.ent, fun r hr => Nat.lt_of_lt_of_le (hG.regs r hr) hM, hG.nodup, hG.ncond⟩
+
+/-- The block of a call that is not a tail call (Hoon lines 4036 to 4053, with no `+soft-new`): `+simple-next`,
+`+kerf`, and the block of the call op `plf pro`, which hops to the block that `+kerf` made.  A name for a part of
+the model `callLS`, so that the call with a memo key and the call without one share their proofs. -/
+def callBlk (plf : Nat → Pole) (goal : CGoalL LS) : CMS TM Nat :=
+  liftS (simpleNextL goal) >>= fun nx => kerfS nx >>= fun (out, pro) =>
+    liftS (emit ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) >>= fun o => pure o
+
+/-- What follows the block of the call in `callLS` (Hoon lines 4091 to 4106): `+soft-bond` when the block is
+soft, the formula part, `+past`, the subject part toward the need of the call, `+copy`. -/
+def callEnd (env : CallEnv) (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (subNed : Need)
+    (region : List Nat) (callBlock : Nat) : CMS TM (NextL LS) := do
+  let nexArg ← withSoft fun sf => if sf callBlock
+    then softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩ : NextL LS) region
+    else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩ : NextL LS)
+  let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+    else rq (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+  let nexFol ← liftS (pastL env.cod nexFol p region)
+  let nexSub ← rp (CGoalL.next nexArg.laz nexFol.th) region
+  copyLS nexSub nexFol.laz
+
+set_option maxHeartbeats 1600000 in
+/-- **A direct call that is not soft and is made by a call op, toward a goal with a need, `mono` `|`**, with or
+without a memo key: from the registers of the need of the call on (`callBlk`, `callEnd`). -/
+theorem call_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s3 sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
+    {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    (hnn : NoPNN subNed) (plf : Nat → Pole)
+    (hpl : ∀ pro, plf pro = Pole.cal b (flattenNeed subNed) pro ∨
+      (∃ n, plf pro = Pole.caf b (flattenNeed subNed) pro n) ∨ ∃ k, plf pro = Pole.cam b (flattenNeed subNed) pro k)
+    {callBlock : Nat} (hblk : callBlk plf (CGoalL.next laz th) (rew sa M) = some (callBlock, s3))
+    (hrest : callEnd env rp rq p q subNed region callBlock s3 = some (nex, sb))
+    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) :
+    AnySoft sb ∧ PostN sa sb laz th region nex ∧
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callBlk at hblk
+  unfold callEnd at hrest
+  have hcb := hblk
+  have h := hrest
+  obtain ⟨nx, s0', hsn, hcb⟩ := bind_some hcb
+  have hsn' : some ((⟨laz, th⟩ : NextL LS), rew sa M) = some (nx, s0') := hsn
+  cases hsn'
+  obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
+  have KF := kerf_lawS hk (StOK_rew hok hM) (hG.rew hM) hkeys
+  obtain ⟨o, s3', he, hcb⟩ := bind_some hcb
+  cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
+  have hcb' : some (s1.g.bo, emitS s1 ⟨[], [plf pro],
+      Termin.hop (jmp0 out)⟩) = some (callBlock, s3) := hcb
+  cases hcb'
+  obtain ⟨nexArg, s3'', hw, h⟩ := bind_some h
+  have hns : (emitS s1 ⟨[], [plf pro],
+      Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = false := by
+    show (HoonMap.get s1.soft s1.g.bo).isSome = false
+    rw [KF.ok.soft_none (Nat.le_refl _)]; rfl
+  have hw2 : (if (emitS s1 ⟨[], [plf pro],
+        Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = true then
+        softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS) region
+      else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS))
+      (emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
+        some (nexArg, s3'') := hw
+  rw [hns, if_neg (by decide)] at hw2
+  have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS),
+      emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
+        some (nexArg, s3'') := hw2
+  cases hw'
+  obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
+  obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
+  obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
+  exact call_core env snd code hc hen PreOK.any hE rp rq p q b key sup hp hq region hok hps hG hbn hsof hM hnd
+    hreg hord hnn KF _ (hpl pro) h4 h5 h6
+    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 set_option maxHeartbeats 1600000 in
 /-- **The direct call that is not soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo
@@ -768,38 +847,9 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨subNed, s0, ha, h⟩ := bind_some h
   obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
   obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
-  obtain ⟨nx, s0', hsn, hcb⟩ := bind_some hcb
-  have hsn' : some ((⟨laz, th⟩ : NextL LS), rew sa M) = some (nx, s0') := hsn
-  cases hsn'
-  obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
-  have KF := kerf_lawS hk (StOK_rew hok hM) (hG.rew hM) hkeys
-  obtain ⟨o, s3', he, hcb⟩ := bind_some hcb
-  cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
-  have hcb' : some (s1.g.bo, emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
-      Termin.hop (jmp0 out)⟩) = some (callBlock, s3) := hcb
-  cases hcb'
-  obtain ⟨nexArg, s3'', hw, h⟩ := bind_some h
-  have hns : (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
-      Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = false := by
-    show (HoonMap.get s1.soft s1.g.bo).isSome = false
-    rw [KF.ok.soft_none (Nat.le_refl _)]; rfl
-  have hw2 : (if (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
-        Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = true then
-        softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS) region
-      else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS))
-      (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) =
-        some (nexArg, s3'') := hw
-  rw [hns, if_neg (by decide)] at hw2
-  have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS),
-      emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) =
-        some (nexArg, s3'') := hw2
-  cases hw'
-  obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
-  obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
-  obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact call_core env snd code hc hen PreOK.any hE rp rq p q b sup hp hq region hok hps hG hbn hsof hM hnd
-    hreg hord hnn KF _ (callOpR_cases b (env.ring b) (flattenNeed subNed) pro) h4 h5 h6
-    ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+  exact call_next env snd code hc hen hE rp rq p q b none sup hp hq hbn hsof hM hnd hreg hord hnn
+    (fun pro => callOpR b (env.ring b) none none (flattenNeed subNed) pro)
+    (fun pro => callOpR_cases b (env.ring b) (flattenNeed subNed) pro) hcb h hps hok hG hkeys
 
 /-! ## 8. Toward `%pick` -/
 
@@ -1002,61 +1052,97 @@ theorem new_rider_old {sa : GenSf TM} {M : Nat} (hM : sa.g.re ≤ M) {subNed : N
     have := (hreg x hx).1
     have := (hN y.1 (List.mem_map_of_mem hy)).1 x hx'; omega
 
+/-- What a goal does with a product does not read `re-gen`. -/
+theorem KS_rew (w : World σ) (s : GenSf TM) (N : Nat) (goal : CGoalL LS) (v : Noun) (f : Form) (rs : List Rider) :
+    KS w (rew s N) goal v f rs = KS w s goal v f rs := by
+  cases goal <;> rfl
+
+/-- What a goal without a need does with a product does not see a rider whose registers are all new and whose
+noun has the parts asked for.  (Toward `%done` no rider is fetched at all.) -/
+theorem KS_flat_drop {s : GenSf TM} (hok : StOK s) {goal : CGoalL LS} (hflat : Flat goal) (hG : GoalOK s goal)
+    (w : World σ) (v : Noun) (f f' : Form) (ned : Need) (x : Noun) (fP : Form) (rs : List Rider)
+    (hW : WOld w s (rs.map (·.1))) (hN : NeedsOK s (rs.map (·.1)))
+    (hnew : ∀ r ∈ flattenNeed ned, s.g.re ≤ r) (hfx : fits ned x = true) :
+    KS w s goal v f ((ofSure ⟨ned, HoonSet.empty⟩, x, fP) :: rs) = KS w s goal v f' rs := by
+  cases goal with
+  | next laz th => exact hflat.elim
+  | done => rfl
+  | pick z o => exact KS_pick_drop hok hG w v f f' ned x fP rs hW hN hnew hfx
+
+/-- What a goal without a need does with a product, when a rider lacks a part of its sure need: a crash with
+the trace of the entry.  Toward `%done` there is no such rider (`DoneRiders`). -/
+theorem KS_flat_crash {s : GenSf TM} {goal : CGoalL LS} (hflat : Flat goal) (hG : GoalOK s goal) (w : World σ)
+    (v : Noun) (f : Form) (rs : List Rider) (hD : DoneRiders goal rs)
+    (h : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) : KS w s goal v f rs = some (Tone.two w.trace) := by
+  cases goal with
+  | next laz th => exact hflat.elim
+  | done =>
+    obtain ⟨r, hr, hf⟩ := h
+    rw [hD rfl r hr] at hf
+    cases hf
+  | pick z o => exact KS_pick_crash hG w v f rs h
+
 set_option maxHeartbeats 3200000 in
-/-- **The direct call that is not soft, toward `%pick`, `mono` `|`** (the model `callLS` at no memo key and
-`sof` false), whatever soft calls are open.  The registers of the need of the call, then `+simple-next`, which
-emits the block that branches on one new register, `+kerf` toward that register, and the block of the call
-(`call_mid`).  On a product, `+kerf` and the block of `+simple-next` hand it to the `%pick`, and the request of
-the need of the call is dropped at the target, in the state before its registers were made. -/
-theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+/-- **A direct call that is not soft and is made by a call op, toward a goal without a need, `mono` `|`**, with
+or without a memo key: from the registers of the need of the call on (`callBlk`, `callEnd`).  `+simple-next`
+emits the block of the goal on one new register (the branch of a `%pick`, or the return of a `%done` when the
+call is not a tail call), `+kerf` goes toward that register, then the block of the call (`call_mid`).  On a
+product, `+kerf` and the block of `+simple-next` hand it to the goal, and the request of the need of the call
+is dropped there, in the state before its registers were made. -/
+theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (sup : Option Nomm)
     (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
-    {z o : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {goal : CGoalL LS} (hflat : Flat goal) {region : List Nat} {sa s3 sb : GenSf TM} {nex : NextL LS}
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
-    (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.pick z o) region sa = some (nex, sb))
-    (_hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o))
-    (hst : StatPre sa (CGoalL.pick z o) region) :
-    AnySoft sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
-      RunEq env code sup (Nomm.n2 p q (some (b, none))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
-  unfold callLS at h
-  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
-  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
-  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
-  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+    {subNed : Need} {M : Nat} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    (hnn : NoPNN subNed) (plf : Nat → Pole)
+    (hpl : ∀ pro, plf pro = Pole.cal b (flattenNeed subNed) pro ∨
+      (∃ n, plf pro = Pole.caf b (flattenNeed subNed) pro n) ∨ ∃ k, plf pro = Pole.cam b (flattenNeed subNed) pro k)
+    {callBlock : Nat} (hblk : callBlk plf goal (rew sa M) = some (callBlock, s3))
+    (hrest : callEnd env rp rq p q subNed region callBlock s3 = some (nex, sb))
+    (hok : StOK sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region) :
+    AnySoft sb ∧ Post sa sb goal region nex ∧
+      RunEq env code sup (Nomm.n2 p q (some (b, key))) goal sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callBlk at hblk
+  unfold callEnd at hrest
+  have hcb := hblk
+  have h := hrest
   obtain ⟨nz, sx, hsn, hcb⟩ := bind_some hcb
   -- `+simple-next` toward the `%pick`, as the case `[%0 1]`
-  have hz : zeroRun 1 (CGoalL.pick z o) (rew sa M) = some (nz, sx) := by
+  have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
     unfold zeroRun
     rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
-  have hG0 : GoalOK (rew sa M) (CGoalL.pick z o) := hG
+  have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
   obtain ⟨_, Pq, Eq, _⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.any env code 1
-    (CGoalL.pick z o) region (rew sa M) sx nz hz trivial trivial hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
+    goal region (rew sa M) sx nz hz hflat trivial hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS hk Pq.ok hGz Pq.keys
   obtain ⟨o', s3', he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
-  have hcb' : some (s1.g.bo, emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+  have hcb' : some (s1.g.bo, emitS s1 ⟨[], [plf pro],
       Termin.hop (jmp0 out)⟩) = some (callBlock, s3) := hcb
   cases hcb'
   obtain ⟨nexArg, s3'', hw, h⟩ := bind_some h
-  have hns : (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+  have hns : (emitS s1 ⟨[], [plf pro],
       Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = false := by
     show (HoonMap.get s1.soft s1.g.bo).isSome = false
     rw [KF.ok.soft_none (Nat.le_refl _)]; rfl
-  have hw2 : (if (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+  have hw2 : (if (emitS s1 ⟨[], [plf pro],
         Termin.hop (jmp0 out)⟩).isSoft s1.g.bo = true then
         softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS) region
       else pure (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS))
-      (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) =
+      (emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw
   rw [hns, if_neg (by decide)] at hw2
   have hw' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS),
-      emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) =
+      emitS s1 ⟨[], [plf pro], Termin.hop (jmp0 out)⟩) =
         some (nexArg, s3'') := hw2
   cases hw'
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
@@ -1078,8 +1164,8 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       cond_old := fun k hk => by
         rw [KF.cond_old k (by omega)]
         exact Pq.cond_old k hk }
-  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen PreOK.any hE rp rq p q b sup hp hq region hok hbn hsof
-    hM hnd hreg hord hnn MID trivial _ (callOpR_cases b (env.ring b) (flattenNeed subNed) pro) h4 h5 h6
+  obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen PreOK.any hE rp rq p q b key sup hp hq region hok hbn hsof
+    hM hnd hreg hord hnn MID trivial _ (hpl pro) h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
   have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
     exact kerf_then_rew (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
@@ -1087,8 +1173,8 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   refine ⟨whole, ?_⟩
-  refine RUN w subj rs fuel f (fun v => KS w sa (CGoalL.pick z o) v whole rs) hW hN hRA hO hF hR hS
-    (fun v vp fP hfx _ => ?_) (fun hex v => KS_pick_crash hG w v whole rs hex)
+  refine RUN w subj rs fuel f (fun v => KS w sa goal v whole rs) hW hN hRA hO hF hR hS
+    (fun v vp fP hfx _ => ?_) (fun hex v => KS_flat_crash hflat hG w v whole rs hD hex)
   obtain ⟨hW0, hN0, hRA0⟩ := new_rider_old hM hreg w rs vp fP hW hN hRA
   -- `+kerf` hands the product to the register of `+simple-next`
   have hW1 : WOld w sx (nz.laz :: ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs : List Rider).map (·.1)) :=
@@ -1126,20 +1212,47 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
     nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
   obtain ⟨f', hqE0⟩ := Eq w v ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs) 1 whole hW0 hN0 hRA0
-    (fun e => by cases e) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+    (fun e r hr => by
+      rcases List.mem_cons.1 hr with rfl | hr
+      · exact hasParts_fits subNed vp hfx
+      · exact hD e r hr) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS w sx nz v whole
         (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs))) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
-        | some (Tone.zero u) => KS w (rew sa M) (CGoalL.pick z o) u f'
+        | some (Tone.zero u) => KS w (rew sa M) goal u f'
             ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs)
         | r => r) := hqE0
   rw [hz1] at hqE
   rw [J, hqE]
   -- the request of the need of the call is dropped at the target of the `%pick`
-  have hd : KS w (rew sa M) (CGoalL.pick z o) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs) =
-      KS w sa (CGoalL.pick z o) v whole rs :=
-    KS_pick_drop hok hG w v f' whole subNed vp fP rs hW hN (fun y hy => (hreg y hy).1) hfx
+  have hd : KS w (rew sa M) goal v f' ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs) =
+      KS w sa goal v whole rs :=
+    (KS_rew w sa M goal v f' _).trans
+      (KS_flat_drop hok hflat hG w v f' whole subNed vp fP rs hW hN (fun y hy => (hreg y hy).1) hfx)
   exact congrArg RunSpec.blur hd
+
+/-- **The direct call that is not soft, toward `%pick`, `mono` `|`** (the model `callLS` at no memo key and
+`sof` false), whatever soft calls are open: `call_flat`. -/
+theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {z o : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
+    (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.pick z o) region sa = some (nex, sb))
+    (_hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o))
+    (hst : StatPre sa (CGoalL.pick z o) region) :
+    AnySoft sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
+      RunEq env code sup (Nomm.n2 p q (some (b, none))) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+  exact call_flat env snd code hc hen hE rp rq p q b none sup hp hq (goal := CGoalL.pick z o) trivial hbn hsof hM hnd hreg hord hnn
+    (fun pro => callOpR b (env.ring b) none none (flattenNeed subNed) pro)
+    (fun pro => callOpR_cases b (env.ring b) (flattenNeed subNed) pro) hcb h hok hG hst
 
 /-! ## 9. The tail call: toward `%done` -/
 
@@ -1559,6 +1672,104 @@ theorem law_two_direct (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     · rw [Bool.and_eq_true] at hd
       exact two_dropS env snd code hc hen hE _ _ p q b none sup hp.next hq.next hd.1 hd.2 hr hps hok hG
     · exact two_callS env snd code hc hen hE _ _ p q b sup hp.next hq.next hbn hsof
+        (Bool.not_eq_true _ ▸ hd) hr hps hok hG (hst.keys laz (List.mem_singleton.2 rfl))
+
+/-! ## 11. The call with a memo key that is an atom
+
+The need of the call is the callee's need (`b-ned`, Hoon lines 3956 to 3960: only a cell key takes the subject
+whole), the op is `%cam` on the registers of that need, and the call is never a tail call: toward `%done` the
+block of the call hops to the block of `+simple-next`, which returns.  The run does with `%cam` what it does
+with `%cal`: the memo cache is the oracle's. -/
+
+/-- The call op of a call with an atom key. -/
+theorem callOp_atom (b : Bell) (a : Nat) (subV : List Nat) (pro : Nat) :
+    callOp b (some (Noun.atom a)) none subV pro = Pole.cam b subV pro (Noun.atom a) := rfl
+
+/-- **The direct call with an atom memo key that is not soft, toward a goal with a need, `mono` `|`** (the
+model `callLS`, when the call is not dropped and `sof` is false). -/
+theorem two_camS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (a : Nat) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
+    (hdrop : (env.pure b && noneEquivalentL laz) = false)
+    (h : callLS env rp rq p q (some (b, some (Noun.atom a))) sup (CGoalL.next laz th) region sa = some (nex, sb))
+    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) :
+    AnySoft sb ∧ PostN sa sb laz th region nex ∧
+      RunEqN env code sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  simp only [hdrop, hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+  unfold keyBlockS at hcb
+  exact call_next env snd code hc hen hE rp rq p q b _ sup hp hq hbn hsof hM hnd hreg hord hnn
+    (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a)) (fun _ => Or.inr (Or.inr ⟨_, rfl⟩))
+    hcb h hps hok hG hkeys
+
+/-- **The direct call with an atom memo key that is not soft, toward a goal without a need, `mono` `|`.** -/
+theorem two_camS_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (a : Nat) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {goal : CGoalL LS} (hflat : Flat goal) {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
+    (h : callLS env rp rq p q (some (b, some (Noun.atom a))) sup goal region sa = some (nex, sb))
+    (hok : StOK sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region) :
+    AnySoft sb ∧ Post sa sb goal region nex ∧
+      RunEq env code sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) goal sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  cases goal with
+  | next laz th => exact hflat.elim
+  | done =>
+    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+    obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+    unfold keyBlockS at hcb
+    exact call_flat env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.done) trivial hbn hsof hM hnd
+      hreg hord hnn (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
+      (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hok hG hst
+  | pick z o =>
+    simp only [hbn, memoNeed, hsof, Bool.false_eq_true, if_false] at h
+    obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+    obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+    obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+    unfold keyBlockS at hcb
+    exact call_flat env snd code hc hen hE rp rq p q b _ sup hp hq (goal := CGoalL.pick z o) trivial hbn hsof hM
+      hnd hreg hord hnn (fun pro => Pole.cam b (flattenNeed subNed) pro (Noun.atom a))
+      (fun _ => Or.inr (Or.inr ⟨_, rfl⟩)) hcb h hok hG hst
+
+/-- **The law of the direct call `[%2 p q ~ b ~ k]` with a memo key `k` that is an atom, `mono` `|`, when the
+call is not soft** (`sof` of Hoon line 4019 is false), whatever soft calls are open, in every class of needs
+given entry by entry: from the laws of `p` and `q`, `CodeOK` and `EnvOK`.  Toward a goal with a need the call
+is dropped when the callee is pure and the need asks nothing (`two_dropS`); otherwise it is made by `%cam`,
+toward every goal.  What the memo cache does is the oracle's business: the run does with `%cam` what it does
+with `%cal`. -/
+theorem law_two_cam (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (sup : Option Nomm) (p q : Nomm) (b : Bell) (a : Nat)
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = false)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n2 p q (some (b, some (Noun.atom a))))) env code sup
+      (Nomm.n2 p q (some (b, some (Noun.atom a)))) := by
+  have e : (runLCS2 env snd sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) :
+        CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q (some (b, some (Noun.atom a))) sup := by
+    funext goal region
+    rw [runLCS2]
+  rw [e]
+  refine ⟨fun goal region sa sb nex hr hflat hps hok hG hst => ?_,
+    fun laz th region sa sb nex hr hps hok hG hg hst => ?_⟩
+  · exact two_camS_flat env snd code hc hen hE _ _ p q b a sup hp.next hq.next hflat hbn hsof hr hok hG hst
+  · by_cases hd : (env.pure b && noneEquivalentL laz) = true
+    · rw [Bool.and_eq_true] at hd
+      exact two_dropS env snd code hc hen hE _ _ p q b _ sup hp.next hq.next hd.1 hd.2 hr hps hok hG
+    · exact two_camS env snd code hc hen hE _ _ p q b a sup hp.next hq.next hbn hsof
         (Bool.not_eq_true _ ▸ hd) hr hps hok hG (hst.keys laz (List.mem_singleton.2 rfl))
 
 end Formalization.SkaModel.RunSpec
