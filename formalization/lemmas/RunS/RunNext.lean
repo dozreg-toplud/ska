@@ -104,6 +104,13 @@ structure EntClass (E : GenSf TM → Req → Prop) : Prop where
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
     flattenNeed q'.sur.ned = flattenNeed q.sur.ned → E s' q'
+  /-- `part` (since 2026-12-17, for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft
+  label): an entry at another label of the same call, with the same record, with no `%lax` part, stays in the
+  class when every register of it that a recorded request of the call names is a register of the old entry -/
+  part : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
+    p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = true →
+    (∀ c, HoonMap.get s.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed q'.sur.ned, r ∈ flattenNeed x.2.1 →
+      r ∈ flattenNeed q.sur.ned) → E s' q'
   /-- `grow` (since 2026-12-16 23:30, for the clause of SPEC-CASES 7.4 (b)): an entry stays in the class when the
   record of its call keeps its bell, need and kind and gains only requests that name no register of the entry -/
   grow : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
@@ -114,11 +121,12 @@ structure EntClass (E : GenSf TM → Req → Prop) : Prop where
 theorem EntClass.noSoft : EntClass NoSoftQ :=
   ⟨fun _ _ h => h, fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h),
     fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
+    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
     fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h)⟩
 
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) := by
   refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl => ?_,
-    fun s s' q h e hg => ?_⟩
+    fun s s' q q' p p' h hp hp' hpo hso hnl hreg => ?_, fun s s' q h e hg => ?_⟩
   · constructor
     · intro p hp; rw [h] at hp; cases hp
     · intro p hp; rw [h] at hp; cases hp
@@ -140,6 +148,16 @@ theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need)
       rw [hpo, hso] at hc
       exact h.2 p hp c hc
   · constructor
+    · intro p0 hp0 c hc
+      rw [hp'] at hp0; cases hp0
+      rw [hpo, hso] at hc
+      obtain ⟨_, a2⟩ := h.1 p hp c hc
+      exact ⟨hnl, fun x hx r hr hr' => a2 x hx r (hreg c hc x hx r hr hr') hr'⟩
+    · intro p0 hp0 c hc
+      rw [hp'] at hp0; cases hp0
+      rw [hpo, hso] at hc
+      exact h.2 p hp c hc
+  · constructor
     · intro p hp c' hc'
       rw [e] at hp
       obtain ⟨c, hc, _, _, _, r1⟩ := hg p hp c' hc'
@@ -156,7 +174,7 @@ theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need)
 
 theorem EntClass.any : EntClass (fun _ _ => True) :=
   ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial,
-    fun _ _ _ _ _ _ => trivial⟩
+    fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ => trivial⟩
 
 /-- A need without entries is in every class. -/
 theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=

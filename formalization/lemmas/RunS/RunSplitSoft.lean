@@ -321,7 +321,8 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     s'.g.tags = s.g.tags ∧
     ((T.flatMap Wst.hs).map (·.1)).Nodup ∧ ((T.flatMap Wst.ts).map (·.1)).Nodup ∧
     (∀ a ∈ T.flatMap Wst.hs, ∀ b ∈ T.flatMap Wst.ts, a.1 = b.1 → HoonMap.get s'.sofp a.1 = none) ∧
-    (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts, laxIn false b.2.ned = true ∧ (NoPNN t.sur.ned → NoPNN b.2.ned)) ∧
+    (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts, laxIn false b.2.ned = true ∧ (NoPNN t.sur.ned → NoPNN b.2.ned) ∧
+      (b.1 ≠ t.o → noLax b.2.ned = true)) ∧
     ∀ {σ : Type} (w : World σ) (o : Nat) (x y : Noun) (fh ft : Form) (L1 L2 : List Req),
       HoonMap.get s.soft o = none → (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ T.flatMap Wst.regs) →
@@ -471,13 +472,23 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     · intro t' ht' b hb
       rcases List.mem_cons.1 ht' with rfl | ht'
       · have hl2 := S.laxH (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp))
-        rcases List.mem_append.1 hb with hb | hb
-        · rcases hh with rfl | ⟨_, rfl⟩
-          · rw [List.mem_singleton.1 hb]; exact ⟨hl2.1, fun hn => (S.noPNN hn).1⟩
-          · cases hb
-        · rcases ht with rfl | ⟨_, rfl⟩
-          · rw [List.mem_singleton.1 hb]; exact ⟨hl2.2, fun hn => (S.noPNN hn).2⟩
-          · cases hb
+        have hbo : b.1 = o := hbs b hb
+        refine ⟨?_, ?_, fun hne => (hne hbo).elim⟩
+        · rcases List.mem_append.1 hb with hb | hb
+          · rcases hh with rfl | ⟨_, rfl⟩
+            · rw [List.mem_singleton.1 hb]; exact hl2.1
+            · cases hb
+          · rcases ht with rfl | ⟨_, rfl⟩
+            · rw [List.mem_singleton.1 hb]; exact hl2.2
+            · cases hb
+        · intro hn
+          rcases List.mem_append.1 hb with hb | hb
+          · rcases hh with rfl | ⟨_, rfl⟩
+            · rw [List.mem_singleton.1 hb]; exact (S.noPNN hn).1
+            · cases hb
+          · rcases ht with rfl | ⟨_, rfl⟩
+            · rw [List.mem_singleton.1 hb]; exact (S.noPNN hn).2
+            · cases hb
       · exact hT1 t' ht' b hb
     · intro σ w o0 x y fh ft L1 L2 hsf hb hctx hlab hA hS hL2
       obtain ⟨b, hb1, hb2⟩ := hb
@@ -741,7 +752,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       rcases List.mem_cons.1 ht' with rfl | ht'
       · obtain ⟨b', hb', _, e2⟩ := hkeys b hb
         rw [← e2]
-        exact ⟨laxIn_noLax _ (hpn1 b' hb').1, (hpn1 b' hb').2⟩
+        exact ⟨laxIn_noLax _ (hpn1 b' hb').1, (hpn1 b' hb').2, fun _ => (hpn1 b' hb').1⟩
       · exact hT1 t' ht' b hb
     · intro σ w o0 x y fh ft L1 L2 hsf hb hctx hlab hA hS hL2
       obtain ⟨b, hb1, hb2⟩ := hb
@@ -1095,7 +1106,8 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     (∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) nex.laz whole,
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
-        HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o) ∧
+        HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
+        ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
@@ -1259,21 +1271,29 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     have hTn : ∀ t ∈ T, NoPNN t.sur.ned := fun t ht => by
       obtain ⟨e, he, _, hes⟩ := hTk t ht
       rw [← hes]; exact hn.2 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
-    refine ⟨⟨h0h.2 hn.1, normE_iff.2 (fun e he => ?_)⟩, ⟨h0t.2 hn.1, normE_iff.2 (fun e he => ?_)⟩⟩
+    refine ⟨⟨h0h.2.1 hn.1, normE_iff.2 (fun e he => ?_)⟩, ⟨h0t.2.1 hn.1, normE_iff.2 (fun e he => ?_)⟩⟩
     · obtain ⟨t, ht, hm⟩ := hT1h e he
-      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_left _ hm)).2 (hTn t ht)
+      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_left _ hm)).2.1 (hTn t ht)
     · obtain ⟨t, ht, hm⟩ := hT1t e he
-      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).2 (hTn t ht)
+      exact (hT1 t (List.mem_cons_of_mem _ ht) (e.o, e.sure) (List.mem_append_right _ hm)).2.1 (hTn t ht)
   have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
   refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, hKh, hKt, hApart, hLh, hLt, hNrm, ?_⟩
   · intro q hq
-    obtain ⟨t, ht, b, hb, e1, _⟩ := hH q hq
+    obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
     rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5⟩
     · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
-    · exact Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5⟩
+    · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_⟩
+      · rw [e2]
+        refine (hT1 t (List.mem_cons_of_mem _ ht) b hb).2.2 (fun hbt => ?_)
+        have h2' : s.g.bo + 1 ≤ b.1 := h2
+        have := hTlt t ht
+        omega
+      · intro r hr
+        rw [e2] at hr
+        exact (rN t (List.mem_cons_of_mem _ ht) r (List.mem_flatMap.2 ⟨b, hb, hr⟩)).2
   · intro x b hb
     have hx := unpM_lt hok (by rw [hb]; rfl)
     exact hKp x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)

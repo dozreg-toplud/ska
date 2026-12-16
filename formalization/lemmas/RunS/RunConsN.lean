@@ -7,7 +7,7 @@ import lemmas.RunS.RunSeven
 import lemmas.RunS.RunHintCore
 import lemmas.RunS.RunMeanSoft
 
-/-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need with no entry at a soft label
+/-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3917 to 3929:
 
@@ -24,7 +24,11 @@ Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3917
    of two `%none`s, each block once, no pair in a `%lax` part).
 2. `PostN.ofFront`: `+split` with one of its halves is what a call toward the goal hands back (`PostN`), so the
    steps after it compose by `PostN.then`.
-3. `cons_next`: the law, from the laws of `p` and `q`, in a class of needs with no entry at a soft label.
+3. `PostN.ofFrontS`: the same for `split_runS` and `into_runS`, with entries at soft labels.
+4. `cons_next`: the law, from the laws of `p` and `q`, in a class of needs with (PIECE) (`hEP`).  Since
+   2026-12-17 (it was stated with no entry at a soft label, `hNS`): `+split` is `split_runS`, a piece of an
+   entry at a soft label is in the class by `EntClass.part`, the head need after the run of `q` by
+   `EntClass.grow` with `PostN.req_old`, and the two halves change places by `RunS_swapN`.
 -/
 
 set_option maxRecDepth 8000
@@ -257,15 +261,103 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     obtain ⟨e, he, heo⟩ := ent q hq
     rw [sofp, ← heo, hN.entries he] at hp; cases hp
 
+/-- **`PostN.ofFront` for a need with entries at soft labels**: the step puts ops in front of the blocks of the
+entries of the goal's need and of the blocks of the bonds of their calls, and makes one new block `o`; an entry
+of the need `X` is at the block of an entry of the goal's need that is no soft label, or at a new label of the
+call of an entry at a soft label.  (`+split` and `+into` of a need of the class (PIECE), `split_runS` and
+`into_runS`, with either of the two needs they make.) -/
+theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) {X : Lazy LS} {o : Nat}
+    (hok : StOK s) (G : GoalN s laz th)
+    (ok' : StOK s') (soft : s'.soft = s.soft) (o_eq : o = s.g.bo)
+    (bo_lt : s.g.bo < s'.g.bo) (re_le : s.g.re ≤ s'.g.re) (cond_eq : s'.g.cond = s.g.cond)
+    (tags : s'.g.tags = s.g.tags)
+    (sofp_old : ∀ l, l < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ l) →
+      HoonMap.get s'.sofp l = HoonMap.get s.sofp l)
+    (frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
+    (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par)
+    (o_blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = [])
+    (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole,
+      (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
+      ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
+        HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o)
+    (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
+    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true) :
+    PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  ok := ok'
+  bo_le := by omega
+  re_le := re_le
+  frame := frame
+  soft_keys := fun x _ h => by rw [soft]; exact h
+  soft_old := fun x _ _ => by rw [soft]
+  req_old := ReqOld.of_eq (fun x _ => by rw [soft])
+  sofp_old := sofp_old
+  cond_old := fun k _ => by rw [cond_eq]
+  keep := keep
+  th_args := rfl
+  th_new := Or.inl (by show s.g.bo ≤ o; omega)
+  th_blk := o_blk
+  ent := fun q hq => by
+    obtain ⟨e, he, h | ⟨p, p', hp, h1, h2, hp', hpo⟩⟩ := ent q hq
+    · obtain ⟨hn, heo, hn'⟩ := h
+      refine ⟨Or.inr ⟨e, he, heo.symm⟩, ?_⟩
+      rcases G.ent e he with ⟨hb, hs⟩ | hl
+      · cases hbb : HoonMap.get (unpM s.g) e.o with
+        | none => rw [hbb] at hb; cases hb
+        | some b =>
+          obtain ⟨b', hb', _⟩ := keep e.o b hbb
+          exact Or.inl ⟨by rw [heo, hb']; rfl, by rw [soft, heo]; exact hs⟩
+      · rw [hn] at hl; cases hl
+    · exact ⟨Or.inl (by omega), Or.inr (by rw [hp']; rfl)⟩
+  th_soft := by
+    show HoonMap.get s'.soft o = none
+    rw [soft, o_eq]; exact hok.soft_none (Nat.le_refl _)
+  regs := fun r hr => ⟨(regs r hr).2, (regs r hr).1⟩
+  nodup := nodup
+  ncond := fun r hr => by
+    rw [cond_eq]
+    rcases (regs r hr).2 with h | h
+    · cases hc : HoonMap.get s.g.cond r with
+      | none => rfl
+      | some e => have := (hok.cond r e hc).1; omega
+    · exact G.ncond r h
+  cond := fun k e h => Or.inl (by rw [cond_eq] at h; exact h)
+  tags := fun x _ => by rw [tags]
+  ent_tag := fun q hq t ht => by
+    rw [tags] at ht
+    obtain ⟨e, he, h | ⟨p, p', hp, h1, h2, hp', hpo⟩⟩ := ent q hq
+    · obtain ⟨hn, heo, hn'⟩ := h
+      rcases ht with ht | ⟨p2, hp2, _⟩
+      · exact Or.inr ⟨e, he, Or.inl (by rw [← heo]; exact ht)⟩
+      · rw [hn'] at hp2; cases hp2
+    · rcases ht with ht | ⟨p2, hp2, ht⟩
+      · have := hok.tagl q.o t ht; omega
+      · rw [hp'] at hp2; cases hp2
+        exact Or.inr ⟨e, he, Or.inr ⟨p, hp, by rw [← hpo]; exact ht⟩⟩
+  blk := fun x _ hb => by
+    obtain ⟨q, hq, p2, hp2, hb⟩ := hb
+    obtain ⟨e, he, h | ⟨p, p', hp, h1, h2, hp', hpo⟩⟩ := ent q hq
+    · rw [h.2.2] at hp2; cases hp2
+    · rw [hp'] at hp2; cases hp2
+      rw [soft, hpo] at hb
+      exact ⟨e, he, p, hp, hb⟩
+  lax := lax
+  norm := norm
+  keys := keys
+  lab_new := fun q hq p2 hp2 => by
+    obtain ⟨e, he, h | ⟨p, p', hp, h1, h2, hp', hpo⟩⟩ := ent q hq
+    · rw [h.2.2] at hp2; cases hp2
+    · rw [hp'] at hp2; cases hp2
+      exact Or.inr ⟨e, he, p, hp, hpo.symm⟩
+
 /-! ## 3. The cons toward a goal with a need -/
 
 set_option maxHeartbeats 3200000 in
-/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 3917 to 3929), in a class of needs with no entry at
-a soft label (`hNS`): `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
+/-- **The cons `[p q]` toward `[%next laz th]`** (Hoon lines 3917 to 3929), in a class of needs with (PIECE)
+(`hEP`), entries at blocks and at soft labels: `+split`, `+past`, `q` toward the tail, `+past`, `p` toward the head, `+copy`.  From the
 laws of `p` and `q`. -/
 theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hNS : ∀ s q, pre s → StOK s → E s q → HoonMap.get s.sofp q.o = none)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, E s q → PieceQ s q)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
     (region : List Nat) {s1 s2 s3 s4 s5 s6 s7 : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
@@ -280,41 +372,56 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h6 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
     pre s7 ∧ PostN s1 s7 laz th region nex ∧ RunEqN env code sup (Nomm.cons p q) laz th s1 s7 nex ∧
       Ents E s7 nex.laz := by
-  have hN : NoSoftEnt s1 laz := fun e he =>
-    hNS s1 ⟨e.o, e.sure, A 0, whole⟩ hp1 hok (gE _ (List.mem_map.2 ⟨e, he, rfl⟩))
   have hnorm : NormA laz := hst.norm laz (List.mem_singleton.2 rfl)
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
-  have SP := split_law h1 hok G hN hlax
-  obtain ⟨⟨nh, kh, lh⟩, ⟨nt, kt, lt⟩⟩ := split_tidy h1 hok G hN hlax hnorm hkeys
-  obtain ⟨ndh, ndt, ndht⟩ := List.nodup_append.1 SP.nodup
-  have eH : ∀ q ∈ entries (A 0) hed whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o :=
-    fun q hq => SP.ent q (List.mem_append_left _ hq)
-  have eT : ∀ q ∈ entries (A 0) tel whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o :=
-    fun q hq => SP.ent q (List.mem_append_right _ hq)
+  have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ (gE q hq)
+  obtain ⟨ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
+    hNrm, run2⟩ := split_runS h1 hok G hlax hkeys hSP1
+  obtain ⟨nh, nt⟩ := hNrm hnorm
+  obtain ⟨ndh, ndt, ndht⟩ := List.nodup_append.1 nd2
+  have entW : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) laz whole,
+      (HoonMap.get s1.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s2.sofp q.o = none) ∨
+      ∃ p p', HoonMap.get s1.sofp e.o = some p ∧ s1.g.bo < q.o ∧ q.o < s2.g.bo ∧
+        HoonMap.get s2.sofp q.o = some p' ∧ p'.o = p.o := fun q hq => by
+    obtain ⟨e, he, h⟩ := entC q hq
+    exact ⟨e, he, h.imp id (fun ⟨p, p', a, b, c, d, f, _⟩ => ⟨p, p', a, b, c, d, f⟩)⟩
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
-    PostN.ofFront region hok G hN SP.ok SP.soft SP.sofp SP.o_eq SP.bo_eq SP.re_le SP.cond_eq SP.tags SP.frame
-      SP.keep SP.o_blk eH (fun x hx => SP.regs x (List.mem_append_left _ hx)) ndh nh kh lh
+    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+      (fun q hq => entW q (List.mem_append_left _ hq))
+      (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
-    PostN.ofFront region hok G hN SP.ok SP.soft SP.sofp SP.o_eq SP.bo_eq SP.re_le SP.cond_eq SP.tags SP.frame
-      SP.keep SP.o_blk eT (fun x hx => SP.regs x (List.mem_append_right _ hx)) ndt nt kt lt
-  have hp2 : pre s2 := hpre.same SP.soft hp1
-  have nsX : ∀ (X : Lazy LS), (∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o) →
-      ∀ q ∈ entries (A 0) X whole, HoonMap.get s2.sofp q.o = none := fun X hX q hq => by
-    obtain ⟨e, he, heo⟩ := hX q hq
-    rw [SP.sofp, ← heo]; exact hN.entries he
-  have gh2 : Ents E s2 hed := fun q hq => hE.blk _ _ (nsX hed eH q hq)
+    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+      (fun q hq => entW q (List.mem_append_right _ hq))
+      (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt
+  have hp2 : pre s2 := hpre.same so2 hp1
+  -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
+  have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
+    obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg⟩⟩ := entC q hq
+    · exact hE.blk _ _ h.2.2
+    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
+      rcases hrg r hr with h | h
+      · have := (hok.soft.req p.o c hc x hx).2 r hrx; omega
+      · exact h
+  have gh2 : Ents E s2 hed := fun q hq => gX q (List.mem_append_left _ hq)
+  have gt2 : Ents E s2 tel := fun q hq => gX q (List.mem_append_right _ hq)
+  -- an entry of a half below `bo-gen` of `s1` is at a block
+  have oldX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, q.o < s1.g.bo →
+      HoonMap.get s2.sofp q.o = none := fun q hq hlt => by
+    obtain ⟨e, he, h | ⟨p, p', _, h1, _⟩⟩ := entW q hq
+    · exact h.2.2
+    · omega
   -- the first `+past`
   have P0 : PostN s2 s2 hed (jmp0 o) region ⟨hed, jmp0 o⟩ :=
-    PostN.same region SP.ok Fh.goalN
+    PostN.same region ok2 Fh.goalN
       ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nh), fun l h => (by rw [List.mem_singleton.1 h]; exact kh),
         fun l h => (by rw [List.mem_singleton.1 h]; exact lh)⟩ rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
   obtain ⟨Pst, _, gh3, hrideh, e32, p32⟩ := past_thenN (env := env) (code := code) (sup := none)
-    (nm := Nomm.n0 1) hE q SP.ok P0 (RunEqN.id env code s2 hed (jmp0 o)) gh2 h2
+    (nm := Nomm.n0 1) hE q ok2 P0 (RunEqN.id env code s2 hed (jmp0 o)) gh2 h2
   have Fh3 : PostN s1 s3 laz th region nexh := Fh.then Pst
   have hp3 : pre s3 := hpre.same e32 hp2
   obtain ⟨Ft3, hrh⟩ : PostN s1 s3 laz th region ⟨tel, nexh.th⟩ ∧ lazyRegs nexh.laz = lazyRegs hed := by
-    rcases pastL_cases _ _ _ _ _ _ _ SP.ok.nodrop h2 with ⟨rfl, rfl, _⟩ | ⟨_, _, rfl, rfl⟩
+    rcases pastL_cases _ _ _ _ _ _ _ ok2.nodrop h2 with ⟨rfl, rfl, _⟩ | ⟨_, _, rfl, rfl⟩
     · exact ⟨Ft, rfl⟩
     · refine ⟨?_, lazyRegs_past s2 ⟨hed, jmp0 o⟩⟩
       have X : CallExt s2 (pastS s2 (jmp0 o) region) region :=
@@ -328,10 +435,14 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           cond := fun _ _ h => Or.inl h
           tags := fun x hx => by rw [pastS_tags, if_neg (by omega)] }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft
-  have ns3 : ∀ (X : Lazy LS), (∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o) →
-      ∀ q ∈ entries (A 0) X whole, HoonMap.get s3.sofp q.o = none := fun X hX q hq => by
-    rw [p32]; exact nsX X hX q hq
-  have gt3 : Ents E s3 tel := fun q hq => hE.blk _ _ (ns3 tel eT q hq)
+  have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
+  -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
+  have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
+      HoonMap.get s3.sofp q.o = none := fun q hq e he heq => by
+    have elt : e.o < s2.g.bo := (Ft.ent e he).2.lt ok2
+    rcases (Pst.ent q hq).1 with h | ⟨e', he', h'⟩
+    · omega
+    · rw [p32, ← h']; exact aHT e' he' e he (h'.trans heq)
   -- `q` toward the tail, and the second `+past`
   obtain ⟨hp4, Pq, EQ0, gQ0⟩ := hq tel nexh.th region s3 s4 nexFol0 h3 hp3 Fh3.ok Ft3.goalN gt3
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact nt), fun l h => (by rw [List.mem_singleton.1 h]; exact kt),
@@ -339,15 +450,33 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨PQ3, EQ, gQ, hride, e54, _⟩ := past_thenN hE p Fh3.ok Pq EQ0 gQ0 h4
   have hp5 : pre s5 := hpre.same e54 hp4
   have PQ1 : PostN s1 s5 laz th region nexFol := Ft3.then PQ3
-  have nh3 : ∀ q ∈ entries (A 0) nexh.laz whole, HoonMap.get s3.sofp q.o = none :=
-    fun q hq => hNS s3 q hp3 Fh3.ok (gh3 q hq)
-  have eh5 : ∀ q ∈ entries (A 0) nexh.laz whole, EntAt s5 q.o ∧ HoonMap.get s5.sofp q.o = none :=
-    fun q hq => EntAt.keepN Fh3.ok PQ3 (Fh3.ent q hq).2 (nh3 q hq)
   have r35 := PQ3.re_le
   have dHT : ∀ x, x ∈ lazyRegs nexh.laz → x ∈ lazyRegs tel → False := fun x h1 h2 => by
     rw [hrh] at h1; exact ndht x h1 x h2 rfl
+  have hlt3 : ∀ q ∈ entries (A 0) nexh.laz whole, q.o < s3.g.bo := fun q hq => (Fh3.ent q hq).2.lt Fh3.ok
+  -- the labels of the head need after the run of `q`
+  have tr35 : ∀ q ∈ entries (A 0) nexh.laz whole, HoonMap.get s5.sofp q.o = HoonMap.get s3.sofp q.o :=
+    fun q hq => by
+      by_cases hex : ∃ e ∈ entries (A 0) tel whole, e.o = q.o
+      · obtain ⟨e, he, heq⟩ := hex
+        have h3 := hsh q hq e he heq.symm
+        rw [h3]; exact (EntAt.keepN Fh3.ok PQ3 (Fh3.ent q hq).2 h3).2
+      · exact PQ3.sofp_old q.o (hlt3 q hq) (fun e he h => hex ⟨e, he, h⟩)
+  have eh5 : ∀ q ∈ entries (A 0) nexh.laz whole, EntAt s5 q.o := fun q hq => by
+    cases h3 : HoonMap.get s3.sofp q.o with
+    | none => exact (EntAt.keepN Fh3.ok PQ3 (Fh3.ent q hq).2 h3).1
+    | some p0 => exact Or.inr (by rw [tr35 q hq, h3]; rfl)
+  -- the class of the head need after the run of `q`: the clause of SPEC-CASES 7.4 (b)
+  have gPE : Ents E s5 nexh.laz := fun q hq => by
+    refine hE.grow s3 s5 q (gh3 q hq) (tr35 q hq) (fun p hp c' hc' => ?_)
+    obtain ⟨c, hc, hb, hn, hk, _, hr⟩ := PQ3.req_old p.o (Fh3.ok.lab_lt hp) c' hc'
+    refine ⟨c, hc, hb, hn, hk, fun y hy => (hr y hy).imp id (fun h r hr1 hr2 => ?_)⟩
+    have hrH : r ∈ lazyRegs nexh.laz := entries_regs hq r hr2
+    rcases h r hr1 with h | h
+    · have := (Fh3.regs r hrH).2; omega
+    · exact dHT r hrH h
   -- `p` toward the head, and `+copy`
-  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN env code hpre hE hNS rp p hp region PQ1
+  obtain ⟨hp7, PP, gb, RUN⟩ := pair_tailN env code hpre hE hEP rp p hp region PQ1
     (fun r hr => ⟨(Fh3.regs r hr).1, by have := (Fh3.regs r hr).2; omega⟩)
     Fh3.nodup
     (fun r hr => by rw [PQ3.cond_old r (Fh3.regs r hr).2]; exact Fh3.ncond r hr)
@@ -355,13 +484,36 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       rcases (PQ3.regs r hr').1 with h | h
       · have := (Fh3.regs r hr).2; omega
       · exact dHT r hr h)
-    (fun x hx => ⟨(Fh3.ent x hx).1, (eh5 x hx).1⟩)
-    (fun x hx t ht => Fh3.ent_tag x hx t
-      (Or.inl (by rw [← PQ3.tags x.o ((Fh3.ent x hx).2.lt Fh3.ok)]; exact ht)))
-    Fh3.norm Fh3.keys Fh3.lax (fun x hx => hE.blk _ _ (eh5 x hx).2) gQ hride hp5 h5 h6
+    (fun x hx => ⟨(Fh3.ent x hx).1, eh5 x hx⟩)
+    (fun x hx t ht => Fh3.ent_tag x hx t (by
+      rcases ht with ht | ⟨p0, hp0, ht⟩
+      · exact Or.inl (by rw [← PQ3.tags x.o (hlt3 x hx)]; exact ht)
+      · rw [tr35 x hx] at hp0
+        exact Or.inr ⟨p0, hp0, by rw [← PQ3.tags p0.o (Fh3.ok.lab_lt hp0)]; exact ht⟩))
+    (fun o' ho' ⟨x, hx, p0, hp0, hb⟩ => by
+      rw [tr35 x hx] at hp0
+      refine Fh3.blk o' ho' ⟨x, hx, p0, hp0, ?_⟩
+      rcases hb with hb | ⟨c', hc', hd⟩
+      · exact Or.inl hb
+      · obtain ⟨c, hc, _, _, _, hh, _⟩ := PQ3.req_old p0.o (Fh3.ok.lab_lt hp0) c' hc'
+        exact Or.inr ⟨c, hc, by rw [← hh]; exact hd⟩)
+    (fun x hx p0 hp0 => Fh3.lab_new x hx p0 (by rw [← tr35 x hx]; exact hp0))
+    (fun x hx hlt hs => by
+      exfalso
+      rw [tr35 x hx, p32] at hs
+      rcases (Pst.ent x hx).1 with h | ⟨e', he', h'⟩
+      · have := Fh.bo_le; omega
+      · rw [← h', oldX e' (List.mem_append_left _ he') (by omega)] at hs; cases hs)
+    (fun x hx e he heq => by
+      have h3 : HoonMap.get s3.sofp x.o = none := by
+        rcases (PQ3.ent e he).1 with h | ⟨e2, he2, h2⟩
+        · have := hlt3 x hx; omega
+        · exact hsh x hx e2 he2 (heq.trans h2.symm)
+      rw [tr35 x hx]; exact h3)
+    Fh3.norm Fh3.keys Fh3.lax gPE gQ hride hp5 h5 h6
   refine ⟨hp7, PP, ?_, gb⟩
   -- (RUN)
-  intro σ w subj rs fuel f hW hNd hRA _ hO hF hR hS
+  intro σ w subj rs fuel f hW hNd hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.cons
   cases fuel with
   | zero => simp [nommF] at hS
@@ -371,7 +523,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommF libT (A 0) code n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hO hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hLA hO hFp
     (fun r hr => (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).1) hSp
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hNd l hl).1
   -- the world, the riders and the needs of the two halves, in a state after `s1`
@@ -447,8 +599,25 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have hS2 : (tbind (nommF libT (A 0) code n w.trace subj q) fun b =>
           some (Tone.zero (C vp b))).isSome = true := hS
       have hSq := tbind_isSome _ _ hS2
-      have hLA3 : LabApart s3 tel (ridersE ((nexh.laz, vp, fP) :: rs) ++ w.frames) := fun y hy hs => by
-        rw [ns3 tel eT y hy] at hs; cases hs
+      have hLA3 : LabApart s3 tel (ridersE ((nexh.laz, vp, fP) :: rs) ++ w.frames) := by
+        intro y hy hs e he heq
+        have he' : e ∈ entries vp nexh.laz fP ++ (ridersE rs ++ w.frames) := by
+          have h0 : ridersE ((nexh.laz, vp, fP) :: rs) = entries vp nexh.laz fP ++ ridersE rs := by
+            simp [ridersE]
+          rw [h0, List.append_assoc] at he; exact he
+        rcases List.mem_append.1 he' with he1 | he1
+        · obtain ⟨q', hq', ho', _⟩ := entries_o he1
+          have h3 := hsh q' hq' y hy (ho'.trans heq)
+          rw [ho', heq] at h3
+          rw [h3] at hs; cases hs
+        · have hlt : e.o < s1.g.bo := by
+            rcases List.mem_append.1 he1 with he2 | he2
+            · obtain ⟨r, hr, hre⟩ := List.mem_flatMap.1 he2
+              obtain ⟨q', hq', ho', _⟩ := entries_o hre
+              have := (hNd r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).2 q' hq'
+              omega
+            · exact (hW.frames e he2).1
+          rw [p32, oldX y (List.mem_append_right _ hy) (by omega)] at hs; cases hs
       obtain ⟨fq, hE2⟩ := EQ w subj ((nexh.laz, vp, fP) :: rs) n fc
         (wold s3 tel nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Ft3.regs x hx).1) (fun x hx => (Fh3.regs x hx).1))
         (needs s3 nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Fh3.regs x hx).2)
@@ -496,35 +665,26 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           -- the two halves at the block of `+split` are the need of the goal about the cell
           obtain ⟨bk, hbk, hpar⟩ := Fh3.th_blk
           have nlt : HoonMap.get s3.sofp nexh.th.there = none := Fh3.ok.not_label (by rw [hbk]; rfl)
-          have z1 : labs s3 (about vq nexh.th.there tel fq) = [] :=
-            labs_nil_of (fun y hy => by
-              rcases List.mem_cons.1 hy with hy' | hy'
-              · rw [hy']; exact nlt
-              · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy'
-                exact ns3 tel eT ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
-          have z2 : labs s3 (about vp nexh.th.there nexh.laz fP) = [] :=
-            labs_nil_of (fun y hy => by
-              rcases List.mem_cons.1 hy with hy' | hy'
-              · rw [hy']; exact nlt
-              · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hy'
-                exact nh3 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
           have st1 : KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
-              RunNexS w s3 nexh vp fP (riders nexh.th.there ((tel, vq, fq) :: rs)) := by
-            show RunS w s3 nexh.th (about vq nexh.th.there tel fq ++
-                riders nexh.th.there ((nexh.laz, vp, fP) :: rs)) =
-              RunS w s3 nexh.th (about vp nexh.th.there nexh.laz fP ++
-                riders nexh.th.there ((tel, vq, fq) :: rs))
-            rw [← riders_cons, ← riders_cons]
-            refine RunS_reqEq w _ (riders_swap nexh.th.there tel vq fq nexh.laz vp fP rs
-              (fun x hx hx' => dHT x hx' hx)) ?_
-            simp only [riders_cons, labs_append, z1, z2, List.nil_append]
-          have st2 := past_run (cod := env.cod) q SP.ok P0 h2 w vp fP ((tel, vq, fq) :: rs)
+              RunNexS w s3 nexh vp fP (riders nexh.th.there ((tel, vq, fq) :: rs)) :=
+            RunS_swapN w Fh3.ok Fh3.th_args nlt (unpM_lt Fh3.ok (by rw [hbk]; rfl)) Fh3.th_soft
+              Ft3.keys Fh3.keys Ft3.nodup Fh3.nodup (fun r hr => (Ft3.regs r hr).2) (fun r hr => (Fh3.regs r hr).2)
+              (fun q hq => hEP _ _ (gt3 q hq)) (fun q hq => hEP _ _ (gh3 q hq))
+              (fun a ha b hb heq => by have := hsh b hb a ha heq.symm; rw [heq]; exact this)
+              rs
+              (wold s3 tel nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Ft3.regs x hx).1)
+                (fun x hx => (Fh3.regs x hx).1))
+              (fun l hl => needs s3 nexh.laz Fh3.bo_le Fh3.re_le (fun x hx => (Fh3.regs x hx).2)
+                (fun y hy => (Fh3.ent y hy).2.lt Fh3.ok) l (List.mem_cons_of_mem _ hl))
+              (apart tel nexh.laz vp fP (fun x hx => (Ft3.regs x hx).1) (fun x hx => (Fh3.regs x hx).1)
+                (fun x hx hx' => dHT x hx' hx)) vq fq vp fP
+          have st2 := past_run (cod := env.cod) q ok2 P0 h2 w vp fP ((tel, vq, fq) :: rs)
             (wold s2 hed tel Fh.bo_le Fh.re_le (fun x hx => (Fh.regs x hx).1) (fun x hx => (Ft.regs x hx).1))
             (needs s2 tel Fh.bo_le Fh.re_le (fun x hx => (Ft.regs x hx).2)
-              (fun y hy => (Ft.ent y hy).2.lt SP.ok))
+              (fun y hy => (Ft.ent y hy).2.lt ok2))
             (apart hed tel vq fq (fun x hx => (Fh.regs x hx).1) (fun x hx => (Ft.regs x hx).1)
               (fun x hx hx' => ndht x hx x hx' rfl))
-          obtain ⟨f', st3⟩ := SP.run w vp vq fP fq rs hW hNd hRA
+          obtain ⟨f', st3⟩ := run2 w vp vq fP fq rs hW hNd hRA hLA
           have hfr : KS w s3 (CGoalL.next tel nexh.th) vq fq ((nexh.laz, vp, fP) :: rs) =
               KS w s1 (CGoalL.next laz th) (C vp vq) f' rs := by
             rw [st1, st2]
