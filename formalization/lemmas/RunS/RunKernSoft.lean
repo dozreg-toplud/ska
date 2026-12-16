@@ -488,7 +488,7 @@ theorem WkS.reqOld {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
     rw [hs] at hc'
     simp only [Option.map_some, Option.some.injEq] at hc'
     subst hc'
-    refine ⟨c, rfl, rfl, rfl, rfl, fun x hx => ?_⟩
+    refine ⟨c, rfl, rfl, rfl, rfl, rfl, fun x hx => ?_⟩
     rcases List.mem_append.1 hx with hx | hx
     · exact Or.inr (fun r hr => (w.rnew o x hx r hr).imp id (fun ⟨q, hq, hrq⟩ => List.mem_flatMap.2 ⟨q, hq, hrq⟩))
     · exact Or.inl hx

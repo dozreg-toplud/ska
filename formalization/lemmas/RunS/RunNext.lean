@@ -186,21 +186,21 @@ above) or registers of `R`.  In `PostN`, `R` are the registers of the goal's nee
 old and apart from the goal's, keeps (PIECE) under the run. -/
 def ReqOld (sa sb : GenSf TM) (R : List Nat) : Prop :=
   ∀ o, o < sa.g.bo → ∀ c', HoonMap.get sb.soft o = some c' → ∃ c, HoonMap.get sa.soft o = some c ∧
-    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧
+    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧ c'.head = c.head ∧
     ∀ x ∈ c'.req, x ∈ c.req ∨ ∀ r ∈ flattenNeed x.2.1, sa.g.re ≤ r ∨ r ∈ R
 
 /-- No old soft call changes. -/
 theorem ReqOld.of_eq {sa sb : GenSf TM} {R : List Nat}
     (h : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : ReqOld sa sb R :=
-  fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, fun x hx => Or.inl hx⟩
+  fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, rfl, fun x hx => Or.inl hx⟩
 
 theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
     (hbo : sa.g.bo ≤ sm.g.bo) (hre : sa.g.re ≤ sm.g.re)
     (hR1 : ∀ r ∈ R1, sa.g.re ≤ r ∨ r ∈ R) (hR2 : ∀ r ∈ R2, sa.g.re ≤ r ∨ r ∈ R) : ReqOld sa sb R := by
   intro o ho c'' hc''
-  obtain ⟨c', hc', b2, n2, k2, r2⟩ := h2 o (by omega) c'' hc''
-  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h1 o ho c' hc'
-  refine ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1, fun x hx => ?_⟩
+  obtain ⟨c', hc', b2, n2, k2, d2, r2⟩ := h2 o (by omega) c'' hc''
+  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h1 o ho c' hc'
+  refine ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1, d2.trans d1, fun x hx => ?_⟩
   rcases r2 x hx with h | h
   · rcases r1 x h with h' | h'
     · exact Or.inl h'
@@ -211,15 +211,15 @@ theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa 
 theorem ReqOld.base {sa sa' sb : GenSf TM} {R : List Nat} (h : ReqOld sa' sb R) (hbo : sa.g.bo ≤ sa'.g.bo)
     (hre : sa.g.re ≤ sa'.g.re) (hs : sa'.soft = sa.soft) : ReqOld sa sb R := by
   intro o ho c' hc'
-  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h o (by omega) c' hc'
-  exact ⟨c, by rw [← hs]; exact hc, b1, n1, k1,
+  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h o (by omega) c' hc'
+  exact ⟨c, by rw [← hs]; exact hc, b1, n1, k1, d1,
     fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).imp (fun h3 => by omega) id)⟩
 
 theorem ReqOld.mono {sa sb : GenSf TM} {R R' : List Nat} (h : ReqOld sa sb R)
     (hR : ∀ r ∈ R, sa.g.re ≤ r ∨ r ∈ R') : ReqOld sa sb R' := by
   intro o ho c' hc'
-  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h o ho c' hc'
-  exact ⟨c, hc, b1, n1, k1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
+  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h o ho c' hc'
+  exact ⟨c, hc, b1, n1, k1, d1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
