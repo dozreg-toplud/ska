@@ -26,7 +26,7 @@ Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.4.  Hoon lines 3917
    steps after it compose by `PostN.then`.
 3. `PostN.ofFrontS`: the same for `split_runS` and `into_runS`, with entries at soft labels.
 4. `cons_next`: the law, from the laws of `p` and `q`, in a class of needs with (PIECE) (`hEP`).  Since
-   2026-12-17 (it was stated with no entry at a soft label, `hNS`): `+split` is `split_runS`, a piece of an
+   2026-12-16 (it was stated with no entry at a soft label, `hNS`): `+split` is `split_runS`, a piece of an
    entry at a soft label is in the class by `EntClass.part`, the head need after the run of `q` by
    `EntClass.grow` with `PostN.req_old`, and the two halves change places by `RunS_swapN`.
 -/

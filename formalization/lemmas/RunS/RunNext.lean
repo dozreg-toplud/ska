@@ -104,7 +104,7 @@ structure EntClass (E : GenSf TM → Req → Prop) : Prop where
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
     flattenNeed q'.sur.ned = flattenNeed q.sur.ned → E s' q'
-  /-- `part` (since 2026-12-17, for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft
+  /-- `part` (since 2026-12-16, for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft
   label): an entry at another label of the same call, with the same record, with no `%lax` part, stays in the
   class when every register of it that a recorded request of the call names is a register of the old entry -/
   part : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →

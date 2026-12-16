@@ -24,7 +24,7 @@ the calls of its labels are new or those of the goal's need (`hPb`, `hPl`), and 
 goal, SPEC-CASES section 7.4 (a)): `+copy` merges them (`mergeOK_of_tidy`), and a block that holds an entry of
 both is no soft label (`hAp`).
 
-Since 2026-12-17 (it was stated with no entry at a soft label, `hNS`): the two needs may hold entries at
+Since 2026-12-16 (it was stated with no entry at a soft label, `hNS`): the two needs may hold entries at
 DIFFERENT labels of ONE soft call (the pieces that `+soft-split` makes of one entry).  The run of `p` then
 gives requests to a call that a label of the need that rides names: the class of that need after the run is
 `EntClass.grow` with the clause of SPEC-CASES section 7.4 (b) (`PostN.req_old`), the fields `blk` and `ent_tag`

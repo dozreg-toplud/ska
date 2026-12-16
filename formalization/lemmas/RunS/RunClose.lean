@@ -18,6 +18,7 @@ import lemmas.RunS.RunSplit
 import lemmas.RunS.RunConsN
 import lemmas.RunS.RunSplitSoft
 import lemmas.RunS.RunIntoSoft
+import lemmas.RunS.RunConsLaw
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -90,6 +91,11 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   | one {m sf : Bool} {sup : Option Nomm} (k : Noun) : Cls env snd code m sf sup (Nomm.n1 k)
   | six {m sf : Bool} {sup : Option Nomm} {p q r : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup r → Cls env snd code m sf sup (Nomm.n6 p q r)
+  /-- the cons (Hoon lines 3900 to 3929), at `mono` `|` (since 2026-12-16, Fable): toward a goal with a need
+  it calls `+split`, whose law with entries at soft labels is `split_runS`; at `mono` `&` the law is not proved -/
+  | cons {sf : Bool} {sup : Option Nomm} {p q : Nomm} :
+      Cls env snd code false sf sup p → Cls env snd code false sf sup q →
+      Cls env snd code false sf sup (Nomm.cons p q)
   /-- the tail of a `%7` is compiled under its head (Hoon line 4251) -/
   | seven {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf (some p) q → Cls env snd code m sf sup (Nomm.n7 p q)
@@ -278,6 +284,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | one k => exact fun _ => hone _ k
   | six _ _ _ ihp ihq ihr =>
     exact fun hm => law_sixS env snd code _ _ _ _ hE hPc (ihp hS hm) (ihq hS hm) (ihr hS hm)
+  | cons _ _ ihp ihq => exact fun hm => law_cons env snd code _ _ _ hE hPc (ihp hS hm) (ihq hS hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven env snd code _ _ _ hc (ihp hS hm) (ihq hS hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
   | direct _ _ hbn hsof ihp ihq =>
@@ -341,6 +348,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | zero ax => exact fun _ => law_zero_H env snd code _ ax hE
   | one k => exact fun _ => law_one_H env snd code _ k hE
   | six _ _ _ ihp ihq ihr => exact fun hm => law_six_H env snd code _ _ _ _ hE (ihp hm) (ihq hm) (ihr hm)
+  | cons _ _ _ _ => exact fun hm => by cases hm
   | seven _ _ ihp ihq => exact fun hm => law_seven_H env snd code _ _ _ hc (ihp hm) (ihq hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | direct _ _ _ _ _ _ => exact fun hm => by cases hm
