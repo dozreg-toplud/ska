@@ -1058,4 +1058,88 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       · exact (hN r.1 (List.mem_map_of_mem hr)).1 y (hrg y hy)
     · exact ((hW.frames e he).2 y hy).1
 
+/-! ## The model: `callLS` at a soft direct call toward a goal with a need -/
+
+/-- `+soft-bond` of a call whose callee needs nothing crashes (`+ent-ne` is `~`, the `need` fails). -/
+theorem softBond_empty (s : GenSf TM) (hd : s.g.drop = false) (call : Nat) (c : SoftCall)
+    (hc : HoonMap.get s.soft call = some c) (sur : Sure LS) (hne : sureEmpty sur = true) (region : List Nat) :
+    softBond (⟨ofSure sur, jmp0 call⟩ : NextL LS) region s = none := by
+  unfold softBond
+  have hc' : HoonMap.get s.soft (jmp0 call).there = some c := hc
+  have hne' : sureEmpty (ofSure sur).sure = true := hne
+  simp [bind, StateT.bind, liftS, emit, oo, emir, setTag, softName, liftO, entNe, hne', hd, pure, StateT.pure,
+    emitS, hc']
+
+set_option maxHeartbeats 1600000 in
+/-- **The direct call that is soft, toward a goal with a need, `mono` `|`** (the model `callLS` at no memo key,
+when the call is not dropped and `sof` is true): `+soft-new` at the block of the call (kind 0), `+soft-bond`,
+then `soft_core`.  The callee's need is not empty: the model crashes at `+ent-ne` otherwise. -/
+theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
+    (hdrop : (env.pure b && noneEquivalentL laz) = false)
+    (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.next laz th) region sa = some (nex, sb))
+    (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) :
+    AnySoft sb ∧ PostN sa sb laz th region nex ∧
+      RunEqN env code sup (Nomm.n2 p q (some (b, none))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  simp only [hdrop, hbn, hsof, Bool.false_eq_true, if_false] at h
+  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+  obtain ⟨nx, s0', hsn, hcb⟩ := bind_some hcb
+  have hsn' : some ((⟨laz, th⟩ : NextL LS), rew sa M) = some (nx, s0') := hsn
+  cases hsn'
+  obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
+  have KF := kerf_lawS hk (StOK_rew hok hM) (hG.rew hM) hkeys
+  obtain ⟨o, s2, he, hcb⟩ := bind_some hcb
+  cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
+  obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
+  rw [softNew_eq] at hn
+  cases hn
+  have hcb' : some (s1.g.bo, newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+      Termin.hop (jmp0 out)⟩) s1.g.bo
+        (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)) = some (callBlock, s3) := hcb
+  cases hcb'
+  obtain ⟨nexArg, s3x, hw, h⟩ := bind_some h
+  have hsoft : HoonMap.get (newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+      Termin.hop (jmp0 out)⟩) s1.g.bo
+        (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)).soft s1.g.bo =
+      some (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none) := by
+    simp [newS, HoonMap.get_put]
+  have hw2 : softBond (⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 s1.g.bo⟩ : NextL LS) region
+      (newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+        Termin.hop (jmp0 out)⟩) s1.g.bo
+          (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)) = some (nexArg, s3x) := by
+    unfold withSoft at hw
+    have hs : (newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+        Termin.hop (jmp0 out)⟩) s1.g.bo
+          (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)).isSoft s1.g.bo = true := by
+      simp only [GenSf.isSoft, hsoft, Option.isSome_some]
+    simp only [hs, ↓reduceIte] at hw
+    exact hw
+  cases hse : sureEmpty (⟨subNed, HoonSet.empty⟩ : Sure LS) with
+  | true =>
+    rw [softBond_empty (newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+        Termin.hop (jmp0 out)⟩) s1.g.bo
+          (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)) KF.ok.nodrop _ _ hsoft _ hse region] at hw2
+    cases hw2
+  | false =>
+    rw [softBond_eq (newS (emitS s1 ⟨[], [callOpR b (env.ring b) none none (flattenNeed subNed) pro],
+        Termin.hop (jmp0 out)⟩) s1.g.bo
+          (newRec s1.g.bo 0 b (env.ring b) subNed (env.sure b) pro out none none)) KF.ok.nodrop _ _ hsoft _ hse region] at hw2
+    cases hw2
+    obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
+    obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
+    obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
+    obtain ⟨PP, R, gb⟩ := soft_core env snd code hc hen hsr hE hEB rp rq p q b none sup hp hq region hok hG hM
+      hnd hreg (by rw [hord]; exact hbn) hnn KF (callOpR b (env.ring b) none none (flattenNeed subNed) pro)
+      (callOpR_cases b (env.ring b) (flattenNeed subNed) pro) (env.ring b) none none h4 h5 h6
+      ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
+    exact ⟨trivial, PP, R, gb⟩
+
 end Formalization.SkaModel.RunSpec
