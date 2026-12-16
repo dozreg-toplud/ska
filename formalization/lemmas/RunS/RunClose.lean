@@ -6,6 +6,7 @@ import lemmas.RunS.RunTop
 import lemmas.RunS.RunMonoCall
 import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunMedeLaw
+import lemmas.RunS.RunHint
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -119,6 +120,16 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
   `env` is never called. -/
   | mono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun} :
       Cls env true sf sup p → Cls env true sf sup q → Cls env true sf sup (Nomm.n2 p q (some (b, key)))
+  /-- **(HINT-PLAIN)**, since 2026-12-16 (Fable): a hint with an atom tag outside `$hint-static` is compiled as
+  the hinted formula (Hoon line 4274), in both modes. -/
+  | hintPlain {m sf : Bool} {sup : Option Nomm} {tag : Nat} {q : Nomm} (body : Noun) :
+      hintStatic tag = false → Cls env m sf sup q → Cls env m sf sup (Nomm.n11s tag q body)
+  /-- **(HINT-SAFE)**, since 2026-12-16 (Fable): a hint with a cell `[tag h]`, `tag` outside `$hint-dynamic` and
+  `h` accepted by `+safe-nomm`, is compiled as the hinted formula (Hoon line 4283), in both modes: `h` is not
+  compiled, so nothing is asked of it. -/
+  | hintSafe {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
+      hintDynamic tag = false → safeNomm h = true → Cls env m sf sup q →
+      Cls env m sf sup (Nomm.n11d tag h q body)
 
 /-- **Every `%2` at `mono` `|` is in `Cls`** (Opus 5.5, 2026-12-16), at the index `sf` true (a soft call may
 occur), from its parts: the indirect call, and every direct call whose callee has a need in `env` or whose memo key
@@ -176,6 +187,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_two_csm env snd code hc hen _ _ _ _ kh kt (hen.sofThis _ _ _ _) hE (ihp hS hm)
       (ihq hS hm)
   | mono _ _ _ _ => exact fun hm => by cases hm
+  | hintPlain body ht _ ihq => exact fun hm => law_hintPlain env snd code _ _ _ body ht (ihq hS hm)
+  | hintSafe body ht hs _ ihq => exact fun hm => law_hintSafe env snd code _ _ _ _ body ht hs (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class, for the nomms with no soft direct call (`sf` false). -/
@@ -216,6 +229,8 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | memo _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | memoCell _ _ _ _ _ _ => exact fun hm => by cases hm
   | mono _ _ ihp ihq => exact fun hm => law_two_mono_H env snd code hc hen _ _ _ _ _ hE (ihp hm) (ihq hm)
+  | hintPlain body ht _ ihq => exact fun hm => law_hintPlain_H env snd code _ _ _ body ht (ihq hm)
+  | hintSafe body ht hs _ ihq => exact fun hm => law_hintSafe_H env snd code _ _ _ _ body ht hs (ihq hm)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
