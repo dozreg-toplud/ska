@@ -1,4 +1,6 @@
 import lemmas.RunS.RunSoftRun
+import lemmas.RunS.RunHintStep
+import lemmas.RunS.RunHintCore
 
 /-! # The entry of a block whose need `+split-need` takes apart (track RN1, 2026-12-16) (Fable)
 
@@ -1290,5 +1292,377 @@ theorem splitLS_spl {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : 
     cases hl'
     obtain ⟨i1, i2, T, M, k1, k2, k3⟩ := spinSplit_spl nex.laz.ents h2 hN
     exact ⟨rfl, i1, i2, T, Spl.cons hg M, k1, k2, k3⟩
+
+/-! ## 9. (SPLIT): the law of `+split` for a need with no soft entry -/
+
+/-- One form for all the needs of a list of splits: at each register, the form of the split that names it. -/
+def splitFormL (fh ft : Form) : List Spt → Form
+  | [] => fh
+  | t :: T => pickF t.regs (splitForm fh ft t.sur.ned) (splitFormL fh ft T)
+
+theorem splitFormL_in (fh ft : Form) : ∀ (T : List Spt), (T.flatMap Spt.regs).Nodup → ∀ t ∈ T, ∀ z ∈ t.regs,
+    (splitForm fh ft t.sur.ned).isWhole z = (splitFormL fh ft T).isWhole z ∧
+    (splitForm fh ft t.sur.ned).rest z = (splitFormL fh ft T).rest z
+  | [], _, t, ht, _, _ => by cases ht
+  | t0 :: T, hnd, t, ht, z, hz => by
+    have hnd' : (t0.regs ++ T.flatMap Spt.regs).Nodup := hnd
+    obtain ⟨_, nd2, nd3⟩ := List.nodup_append.1 hnd'
+    show _ = (pickF t0.regs (splitForm fh ft t0.sur.ned) (splitFormL fh ft T)).isWhole z ∧
+      _ = (pickF t0.regs (splitForm fh ft t0.sur.ned) (splitFormL fh ft T)).rest z
+    rcases List.mem_cons.1 ht with e | ht
+    · rw [e] at hz ⊢
+      obtain ⟨a, b⟩ := pickF_in t0.regs (splitForm fh ft t0.sur.ned) (splitFormL fh ft T) hz
+      exact ⟨a.symm, b.symm⟩
+    · obtain ⟨a, b⟩ := pickF_out t0.regs (splitForm fh ft t0.sur.ned) (splitFormL fh ft T)
+        (fun h => nd3 z h z (List.mem_flatMap.2 ⟨t, ht, hz⟩) rfl)
+      obtain ⟨c, d⟩ := splitFormL_in fh ft T nd2 t ht z hz
+      exact ⟨c.trans a.symm, d.trans b.symm⟩
+
+/-- Requests of the same needs about the same noun, in forms that are the same on the registers of each. -/
+theorem reqEq_forms (c : Noun) (F : Spt → Form) (f' : Form) : ∀ (T : List Spt),
+    (∀ t ∈ T, ∀ z ∈ t.regs, (F t).isWhole z = f'.isWhole z ∧ (F t).rest z = f'.rest z) →
+    ReqEq (T.map fun t => (⟨t.o, t.sur, c, F t⟩ : Req)) (T.map fun t => (⟨t.o, t.sur, c, f'⟩ : Req))
+  | [], _ => ReqEq.refl _
+  | t :: T, h => by
+    show ReqEq ((⟨t.o, t.sur, c, F t⟩ : Req) :: T.map fun t => (⟨t.o, t.sur, c, F t⟩ : Req))
+      ((⟨t.o, t.sur, c, f'⟩ : Req) :: T.map fun t => (⟨t.o, t.sur, c, f'⟩ : Req))
+    exact ReqEq.cons_fill rfl (fun m => fillReq_congr m _ _ _ _ _ _ (h t (by simp)))
+      (reqEq_forms c F f' T (fun t' ht' => h t' (List.mem_cons_of_mem _ ht')))
+
+/-- Requests that do nothing can be left out. -/
+theorem reqEq_filter (p : Req → Bool) : ∀ (L : List Req),
+    (∀ q ∈ L, p q = false → ∀ m, fillReq m q = some m) → ReqEq (L.filter p) L
+  | [], _ => ReqEq.refl _
+  | q :: L, h => by
+    have ih := reqEq_filter p L (fun q' hq' => h q' (List.mem_cons_of_mem _ hq'))
+    rw [List.filter_cons]
+    cases hp : p q with
+    | true =>
+      show ReqEq (q :: L.filter p) (q :: L)
+      exact ReqEq.cons_fill rfl (fun _ => rfl) ih
+    | false =>
+      show ReqEq (L.filter p) (q :: L)
+      exact ih.trans (ReqEq.drop_nop q L (h q (by simp) hp)).symm
+
+theorem perm_news (x y : Noun) (fh ft : Form) : ∀ (T : List Spt),
+    (T.flatMap (Spt.news x y fh ft)).Perm
+      ((T.map fun t => (⟨t.o, t.sh, x, fh⟩ : Req)) ++ (T.map fun t => (⟨t.o, t.st, y, ft⟩ : Req)))
+  | [] => List.Perm.refl _
+  | t :: T => by
+    show ((⟨t.o, t.sh, x, fh⟩ : Req) :: ⟨t.o, t.st, y, ft⟩ :: T.flatMap (Spt.news x y fh ft)).Perm
+      ((⟨t.o, t.sh, x, fh⟩ : Req) :: ((T.map fun t => (⟨t.o, t.sh, x, fh⟩ : Req)) ++
+        (⟨t.o, t.st, y, ft⟩ : Req) :: (T.map fun t => (⟨t.o, t.st, y, ft⟩ : Req))))
+    exact (((perm_news x y fh ft T).cons _).trans List.perm_middle.symm).cons _
+
+theorem regsOf_news (x y : Noun) (fh ft : Form) : ∀ T : List Spt,
+    regsOf (T.flatMap (Spt.news x y fh ft)) = T.flatMap Spt.nregs
+  | [] => rfl
+  | t :: T => by
+    rw [List.flatMap_cons, List.flatMap_cons, regsOf_append, regsOf_news x y fh ft T]
+    congr 1
+    simp [regsOf, Spt.news, Spt.nregs]
+
+theorem entries_keys (v : Noun) (l : Lazy LS) (f : Form) :
+    entries v l f = (entKeys l.ents).map fun p => (⟨p.1, p.2, v, f⟩ : Req) := by
+  unfold entries entKeys
+  rw [List.map_map]
+  rfl
+
+theorem flatMap_filter_nil {α β : Type} (p : α → Bool) (f : α → List β) : ∀ (L : List α),
+    (∀ a ∈ L, p a = false → f a = []) → (L.filter p).flatMap f = L.flatMap f
+  | [], _ => rfl
+  | a :: L, h => by
+    have ih := flatMap_filter_nil p f L (fun a' ha' => h a' (List.mem_cons_of_mem _ ha'))
+    rw [List.filter_cons]
+    cases hp : p a with
+    | true =>
+      show (a :: L.filter p).flatMap f = _
+      rw [List.flatMap_cons, List.flatMap_cons, ih]
+    | false =>
+      show (L.filter p).flatMap f = _
+      rw [List.flatMap_cons, h a (by simp) hp, ih]
+      rfl
+
+theorem perm_flatMap_append {α β : Type} (f g : α → List β) : ∀ (L : List α),
+    (L.flatMap f ++ L.flatMap g).Perm (L.flatMap fun a => f a ++ g a)
+  | [] => List.Perm.refl _
+  | a :: L => by
+    rw [List.flatMap_cons, List.flatMap_cons, List.flatMap_cons]
+    have ih := perm_flatMap_append f g L
+    have e1 : ((f a ++ L.flatMap f) ++ (g a ++ L.flatMap g)).Perm ((f a ++ g a) ++ (L.flatMap f ++ L.flatMap g)) :=
+      perm_4 _ _ _ _
+    exact e1.trans (List.Perm.append_left _ ih)
+
+theorem sureEmpty_ned {sur : Sure LS} (h : sureEmpty sur = true) : sur.ned = Need.none := by
+  unfold sureEmpty at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  exact h.1
+
+/-- The registers of a need handed back by `+split`: those of the halves of its splits. -/
+theorem regs_half (sel : Spt → Sure LS) (l : Lazy LS) (t0 : Spt) (T : List Spt) (h0 : l.sure = sel t0)
+    (k : entKeys l.ents = (T.filter fun t => !sureEmpty (sel t)).map (fun t => (t.o, sel t))) :
+    lazyRegs l = (t0 :: T).flatMap fun t => flattenNeed (sel t).ned := by
+  rw [lazyRegs_eq, entries_keys, k, List.flatMap_cons, h0]
+  congr 1
+  unfold regsOf
+  rw [List.map_map, List.flatMap_map]
+  exact flatMap_filter_nil _ (fun t => flattenNeed (sel t).ned) T (fun t _ ht => by
+    have : sureEmpty (sel t) = true := by simpa using ht
+    rw [sureEmpty_ned this]; rfl)
+
+/-- What `+split` hands back, from the state `s` to `s'` with the needs `hed` and `tel` of the halves at the
+new block `o`. -/
+structure SplitPost (s s' : GenSf TM) (nex : NextL LS) (hed tel : Lazy LS) (o : Nat) : Prop where
+  ok : StOK s'
+  soft : s'.soft = s.soft
+  sofp : s'.sofp = s.sofp
+  o_eq : o = s.g.bo
+  bo_eq : s'.g.bo = s.g.bo + 1
+  re_le : s.g.re ≤ s'.g.re
+  cond_eq : s'.g.cond = s.g.cond
+  tags : s'.g.tags = s.g.tags
+  /-- frame: an old block that holds no entry of the need has the same open code -/
+  frame : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) →
+    HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x
+  /-- every old block stays, with its parameters -/
+  keep : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par
+  /-- `o` is a new block without parameters -/
+  o_blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []
+  /-- the entries of the halves are at blocks of entries of the need -/
+  ent : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, ∃ e ∈ entries (A 0) nex.laz whole, e.o = q.o
+  /-- their registers are new or those of the need, none twice -/
+  regs : ∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz)
+  nodup : (lazyRegs hed ++ lazyRegs tel).Nodup
+  /-- (RUN): the new code from the new block under the halves about `x` and `y`, against the old code from the
+  target of the `next` under the need about `[x y]`, in one form -/
+  run : ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
+    WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
+    RidersApart ((nex.laz, A 0, whole) :: rs) →
+    ∃ f', RunS w s' (jmp0 o) (riders o ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+      RunS w s nex.th (riders nex.th.there ((nex.laz, Noun.cell x y, f') :: rs))
+
+set_option maxHeartbeats 1600000 in
+/-- **(SPLIT), the law of `+split`** (Hoon line 6499) for a need with no entry at a soft label: the run of the
+new code from the new block under the needs of the halves about `x` and `y` is the run of the old code from the
+target of the `next` under the need about `[x y]`. -/
+theorem split_law {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hN : NoSoftEnt s nex.laz) (hlax : laxOK nex.laz = true) : SplitPost s s' nex hed tel o := by
+  obtain ⟨rfl, i1, i2, T, M, k1, k2, k3⟩ := splitLS_spl h hok hN
+  obtain ⟨g', so, sp⟩ := s'
+  have i1' : so = s.soft := i1
+  have i2' : sp = s.sofp := i2
+  subst i1' i2'
+  have M' : Spl (hopS s nex.th).g g' (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T) := M
+  clear M h
+  obtain ⟨bt, hbt, hpar⟩ := G.th_blk
+  have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s nex.th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, G.th_args]) (by simp [finTargets]; exact G.th_soft)
+  obtain ⟨lx0, lxe⟩ := laxOK_iff.1 hlax
+  -- the splits and the entries of the need
+  have hTk : ∀ t ∈ T, ∃ e ∈ nex.laz.ents, e.o = t.o ∧ e.sure = t.sur := fun t ht => by
+    have hm : (t.o, t.sur) ∈ entKeys nex.laz.ents := by rw [← k1]; exact List.mem_map.2 ⟨t, ht, rfl⟩
+    obtain ⟨e, he, hee⟩ := List.mem_map.1 hm
+    exact ⟨e, he, congrArg Prod.fst hee, congrArg Prod.snd hee⟩
+  have hTr : (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap Spt.regs = lazyRegs nex.laz := by
+    rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
+    congr 1
+    unfold regsOf
+    rw [List.map_map, List.flatMap_map]
+    rfl
+  have hTo : ∀ t ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt),
+      HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none := by
+    intro t ht
+    rcases List.mem_cons.1 ht with rfl | ht
+    · exact ⟨hok.sofp_none (Nat.le_refl _), hok.soft_none (Nat.le_refl _)⟩
+    · obtain ⟨e, he, heo, _⟩ := hTk t ht
+      have hno : HoonMap.get s.sofp t.o = none := by rw [← heo]; exact hN e he
+      refine ⟨hno, ?_⟩
+      rcases G.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) with ⟨_, hs⟩ | hs
+      · rw [← heo]; exact hs
+      · have hs' : (HoonMap.get s.sofp e.o).isSome = true := hs
+        rw [heo, hno] at hs'; cases hs'
+  have hlaxT : ∀ t ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt), laxIn false t.sur.ned = true := by
+    intro t ht
+    rcases List.mem_cons.1 ht with rfl | ht
+    · exact lx0
+    · obtain ⟨e, he, _, hes⟩ := hTk t ht
+      rw [← hes]; exact lxe e he
+  have hndT : ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap Spt.regs).Nodup := by
+    rw [hTr]; exact G.nodup
+  obtain ⟨KK, hok', P, hunp, hKK, nN, rN, lN, hrun⟩ := spl_law _ (s := hopS s nex.th) M' hok1 hlaxT hndT
+    (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
+  have hbo : g'.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
+  have hcd : g'.cond = s.g.cond := by
+    have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+  have htg : g'.tags = s.g.tags := by
+    have e := congrArg (fun g : Gen TM => g.tags) P.rest; exact e
+  have hre' : s.g.re ≤ g'.re := P.re_le
+  have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
+      if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
+      else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
+  have frm : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) →
+      HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x := fun x hx hno => by
+    rw [hunp x, U1, if_neg (Nat.ne_of_lt hx), hKK x (fun t ht e => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have e' : s.g.bo = x := e
+        omega
+      · obtain ⟨e0, he0, heo, _⟩ := hTk t ht
+        exact hno ⟨e0.o, e0.sure, A 0, whole⟩ (List.mem_map.2 ⟨e0, he0, rfl⟩) (heo.trans e))]
+    cases HoonMap.get (unpM s.g) x <;> rfl
+  have keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ b', HoonMap.get (unpM g') x = some b' ∧ b'.par = b.par := fun x b hb => by
+    have hx := unpM_lt hok (by rw [hb]; rfl)
+    refine ⟨⟨b.par, KK x ++ b.body, b.fin⟩, ?_, rfl⟩
+    rw [hunp x, U1, if_neg (Nat.ne_of_lt hx), hb]; rfl
+  -- the registers of the two needs handed back
+  have rH := regs_half (fun t => t.sh) hed ⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ T rfl k2
+  have rT := regs_half (fun t => t.st) tel ⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ T rfl k3
+  have hPerm : (lazyRegs hed ++ lazyRegs tel).Perm
+      ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap Spt.nregs) := by
+    rw [rH, rT]
+    exact perm_flatMap_append _ _ _
+  have hregs : ∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < g'.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz) := fun x hx => by
+    obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 (hPerm.mem_iff.1 hx)
+    obtain ⟨h1, h2⟩ := rN t ht x hxt
+    exact ⟨h1, h2.imp_right (fun h3 => by rw [← hTr]; exact List.mem_flatMap.2 ⟨t, ht, h3⟩)⟩
+  -- the requests of the halves at the splits of the entries
+  have hEnt : ∀ (sel : Spt → Sure LS) (l : Lazy LS) (v : Noun) (f : Form),
+      entKeys l.ents = (T.filter fun t => !sureEmpty (sel t)).map (fun t => (t.o, sel t)) →
+      entries v l f = (T.map fun t => (⟨t.o, sel t, v, f⟩ : Req)).filter (fun q => !sureEmpty q.sur) := by
+    intro sel l v f k
+    rw [entries_keys, k, List.map_map, List.filter_map]
+    rfl
+  refine ⟨hok', rfl, rfl, rfl, hbo, hre', hcd, htg, frm, keep,
+    ⟨_, by show HoonMap.get (unpM g') s.g.bo = _; rw [hunp, U1, if_pos rfl]; rfl, rfl⟩, ?_, hregs,
+    hPerm.nodup_iff.2 nN, ?_⟩
+  · -- the entries of the halves
+    intro q hq
+    have hq' : ∃ t ∈ T, t.o = q.o := by
+      rcases List.mem_append.1 hq with hq | hq
+      · rw [hEnt (fun t => t.sh) hed _ _ k2] at hq
+        obtain ⟨t, ht, rfl⟩ := List.mem_map.1 (List.mem_filter.1 hq).1
+        exact ⟨t, ht, rfl⟩
+      · rw [hEnt (fun t => t.st) tel _ _ k3] at hq
+        obtain ⟨t, ht, rfl⟩ := List.mem_map.1 (List.mem_filter.1 hq).1
+        exact ⟨t, ht, rfl⟩
+    obtain ⟨t, ht, hto⟩ := hq'
+    obtain ⟨e, he, heo, _⟩ := hTk t ht
+    exact ⟨⟨e.o, e.sure, A 0, whole⟩, List.mem_map.2 ⟨e, he, rfl⟩, heo.trans hto⟩
+  · -- (RUN)
+    intro σ w x y fh ft rs hW hN' hRA
+    refine ⟨splitFormL fh ft (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T), ?_⟩
+    generalize hFd : splitFormL fh ft (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T) = F
+    have hRA' : RidersApart ((nex.laz, Noun.cell x y, F) :: rs) :=
+      (ridersApart_iff ((nex.laz, Noun.cell x y, F) :: rs)).2
+        ((ridersApart_iff ((nex.laz, A 0, whole) :: rs)).1 hRA)
+    have bF : ∀ q ∈ w.frames, q.o < s.g.bo := fun q hq => (hW.frames q hq).1
+    have hE : ∀ q ∈ ridersE ((nex.laz, Noun.cell x y, F) :: rs), q.o < s.g.bo := by
+      intro q hq
+      rw [ridersE_cons] at hq
+      rcases List.mem_append.1 hq with h | h
+      · obtain ⟨q', hq', ho, _⟩ := entries_o h
+        rw [← ho]; exact EntAt.lt hok (G.ent q' hq')
+      · exact hN'.ridersE_lt hok q h
+    rw [← hop_law hok nex.th G.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF]
+    have hctx : ∀ q ∈ [] ++ riders s.g.bo rs ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned,
+        z < s.g.re ∧ z ∉ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap Spt.regs := by
+      intro q hq z hz
+      rw [hTr]
+      rw [List.nil_append] at hq
+      rcases List.mem_append.1 hq with hq | hq
+      · obtain ⟨r, hr, hreg⟩ := riders_regs hq
+        have hzr := hreg z hz
+        exact ⟨(hN' r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 z hzr,
+          fun hzl => (List.pairwise_cons.1 hRA).1 r hr z hzl hzr⟩
+      · obtain ⟨_, h2⟩ := hW.frames q hq
+        obtain ⟨h3, h4⟩ := h2 z hz
+        exact ⟨h3, h4 nex.laz (by simp)⟩
+    have r := hrun w s.g.bo x y fh ft [] (riders s.g.bo rs) (hok.soft_none (Nat.le_refl _))
+      ⟨_, by rw [U1, if_pos rfl], rfl⟩ hctx
+    rw [List.nil_append, List.nil_append] at r
+    -- no request of a split is at a soft label
+    have hlabN : ∀ q ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap (Spt.news x y fh ft),
+        HoonMap.get s.sofp q.o = none := by
+      intro q hq
+      obtain ⟨t, ht, hq⟩ := List.mem_flatMap.1 hq
+      simp only [Spt.news, List.mem_cons, List.mem_nil_iff, or_false] at hq
+      rcases hq with rfl | rfl <;> exact (hTo t ht).1
+    have hlabT : ∀ (sel : Spt → Sure LS) (v : Noun) (f : Form),
+        ∀ q ∈ (T.map fun t => (⟨t.o, sel t, v, f⟩ : Req)), HoonMap.get s.sofp q.o = none := by
+      intro sel v f q hq
+      obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hq
+      exact (hTo t (List.mem_cons_of_mem _ ht)).1
+    have hbo_no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
+    have nop : ∀ (L : List Req), ∀ q ∈ L, (!sureEmpty q.sur) = false → ∀ m, fillReq m q = some m :=
+      fun L q _ hq m => fillReq_empty m q.o q.sur q.v q.f (by simpa using hq)
+    -- the side of the halves
+    have eL : RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo) (riders s.g.bo ((hed, x, fh) :: (tel, y, ft) :: rs)) =
+        RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 s.g.bo)
+          ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap (Spt.news x y fh ft) ++
+            riders s.g.bo rs) := by
+      rw [riders_cons, riders_cons, about_eq, about_eq, hEnt (fun t => t.sh) hed x fh k2,
+        hEnt (fun t => t.st) tel y ft k3]
+      refine RunS_reqEq w _ ?_ ?_
+      · have a1 : ReqEq
+            (((⟨s.g.bo, hed.sure, x, fh⟩ : Req) ::
+                (T.map fun t => (⟨t.o, t.sh, x, fh⟩ : Req)).filter (fun q => !sureEmpty q.sur)) ++
+              (((⟨s.g.bo, tel.sure, y, ft⟩ : Req) ::
+                (T.map fun t => (⟨t.o, t.st, y, ft⟩ : Req)).filter (fun q => !sureEmpty q.sur)) ++
+                riders s.g.bo rs))
+            (((⟨s.g.bo, hed.sure, x, fh⟩ : Req) :: (T.map fun t => (⟨t.o, t.sh, x, fh⟩ : Req))) ++
+              (((⟨s.g.bo, tel.sure, y, ft⟩ : Req) :: (T.map fun t => (⟨t.o, t.st, y, ft⟩ : Req))) ++
+                riders s.g.bo rs)) :=
+          ReqEq.append (ReqEq.cons_fill rfl (fun _ => rfl) (reqEq_filter _ _ (nop _)))
+            (ReqEq.append (ReqEq.cons_fill rfl (fun _ => rfl) (reqEq_filter _ _ (nop _))) (ReqEq.refl _))
+        have a2 : ReqEq
+            (((⟨s.g.bo, hed.sure, x, fh⟩ : Req) :: (T.map fun t => (⟨t.o, t.sh, x, fh⟩ : Req))) ++
+              ((⟨s.g.bo, tel.sure, y, ft⟩ : Req) :: (T.map fun t => (⟨t.o, t.st, y, ft⟩ : Req))))
+            ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).flatMap (Spt.news x y fh ft)) :=
+          (reqEq_of_perm (perm_news x y fh ft (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T))
+            (pairwise_of_nodup (by rw [regsOf_news]; exact nN))).symm
+        refine a1.trans ?_
+        rw [← List.append_assoc]
+        exact ReqEq.append a2 (ReqEq.refl _)
+      · show labs s _ = labs s _
+        rw [labs_append, labs_append, labs_append,
+          labs_nil_of (rq := (⟨s.g.bo, hed.sure, x, fh⟩ : Req) :: _) (fun q hq => by
+            rcases List.mem_cons.1 hq with rfl | hq
+            · exact hbo_no
+            · exact hlabT _ _ _ q (List.mem_filter.1 hq).1),
+          labs_nil_of (rq := (⟨s.g.bo, tel.sure, y, ft⟩ : Req) :: _) (fun q hq => by
+            rcases List.mem_cons.1 hq with rfl | hq
+            · exact hbo_no
+            · exact hlabT _ _ _ q (List.mem_filter.1 hq).1),
+          labs_nil_of hlabN]
+        rfl
+    -- the side of the need
+    have eR : RunS w (hopS s nex.th) (jmp0 s.g.bo)
+          ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).map (Spt.old x y fh ft) ++
+            riders s.g.bo rs) =
+        RunS w (emitS s ⟨[], [], Termin.hop nex.th⟩) (jmp0 s.g.bo)
+          (riders s.g.bo ((nex.laz, Noun.cell x y, F) :: rs)) := by
+      rw [riders_cons, about_eq, entries_keys, ← k1, List.map_map]
+      refine RunS_reqEq w _ (ReqEq.append ?_ (ReqEq.refl _)) ?_
+      · show ReqEq ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).map fun t =>
+            (⟨t.o, t.sur, Noun.cell x y, splitForm fh ft t.sur.ned⟩ : Req))
+          ((⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).map fun t =>
+            (⟨t.o, t.sur, Noun.cell x y, F⟩ : Req))
+        subst hFd
+        exact reqEq_forms _ _ _ _ (splitFormL_in fh ft _ hndT)
+      · show labs s _ = labs s _
+        rw [labs_append, labs_append,
+          labs_nil_of (rq := (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt).map
+            (Spt.old x y fh ft)) (fun q hq => by
+            obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hq
+            exact (hTo t ht).1),
+          labs_nil_of (rq := (⟨s.g.bo, nex.laz.sure, Noun.cell x y, F⟩ : Req) :: _) (fun q hq => by
+            rcases List.mem_cons.1 hq with rfl | hq
+            · exact hbo_no
+            · obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hq
+              exact (hTo t (List.mem_cons_of_mem _ ht)).1)]
+    exact eL.trans (r.trans eR)
 
 end Formalization.SkaModel.RunSpec
