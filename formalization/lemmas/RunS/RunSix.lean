@@ -210,13 +210,14 @@ theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
   rw [HoonMap.get_put, HoonMap.get_put]
 
 /-- The blocks `yes` and `nuh` are a goal `%pick` of the state `sixMid`. -/
-theorem sixMid_goal (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
+theorem sixMid_goal {s : GenSf TM} (hok : StOK s) (j0 j1 : Jmp) (region : List Nat) :
     GoalOK (sixMid s j0 j1 region) (CGoalL.pick (jmp0 s.g.bo) (jmp0 (s.g.bo + 1)) : CGoalL LS) :=
   ⟨rfl, rfl,
     ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) s.g.bo = _
            rw [sixMid_get, if_neg (by omega), if_pos rfl], rfl⟩,
     ⟨_, by show HoonMap.get (unpM (sixMid s j0 j1 region).g) (s.g.bo + 1) = _
-           rw [sixMid_get, if_pos rfl], rfl⟩⟩
+           rw [sixMid_get, if_pos rfl], rfl⟩,
+    hok.soft_none (Nat.le_refl _), hok.soft_none (Nat.le_succ _)⟩
 
 /-! ## The need of the fork -/
 
@@ -985,7 +986,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ rb
   have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok B.ok _ _ rb ht0 ht1 ha0 ha1
   have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) := by
-    rw [hs5]; exact sixMid_goal s2 _ _ rb
+    rw [hs5]; exact sixMid_goal B.ok _ _ rb
   obtain ⟨hp6, PC, EC, gC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
     hp5 hok5 hG5 (StatPre.of_flat rfl)
   have hlast' := hlast
@@ -1433,7 +1434,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     pre s7 ∧ Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
   obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
-  have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame
+  have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old
   obtain ⟨hp2, P0, E0, g0⟩ := hq goal region s1 s2 nex0 h0 hflat hp1 P1.ok hG1 (StatPre.of_flat hflat.needs)
   obtain ⟨hy, hn, hs5⟩ := hmid.eval P0.ok.nodrop
   subst hy hn
@@ -1539,7 +1540,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         | next laz th => cases hflat
         | done => rfl
         | pick z o =>
-          obtain ⟨_, _, ⟨bz, hbz, _⟩, ⟨bo, hbo, _⟩⟩ := hG
+          obtain ⟨_, _, ⟨bz, hbz, _⟩, ⟨bo, hbo, _⟩, _⟩ := hG
           have hz : z.there < s0.g.bo := unpM_lt hok0 (by rw [hbz]; rfl)
           have ho' : o.there < s0.g.bo := unpM_lt hok0 (by rw [hbo]; rfl)
           have fr : ∀ (t : Jmp), t.there < s0.g.bo →

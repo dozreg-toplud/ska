@@ -174,8 +174,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           rfl
   | pick z o =>
     simp only [runLCX] at h
-    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩ := hG
-    have hG' : GoalOK sa (CGoalL.pick z o) := ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩
+    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩, hsz, hsoo⟩ := hG
+    have hG' : GoalOK sa (CGoalL.pick z o) := ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩, hsz, hsoo⟩
     -- `then.nex` is a target of the goal: the request of `*sure` in front of the riders does nothing
     have old : ∀ (t : Jmp), t.there < sa.g.bo → HoonMap.get sa.sofp t.there = none →
         ∀ {σ : Type} (w : World σ) (subj : Noun) (f : Form) (rs : List Rider),

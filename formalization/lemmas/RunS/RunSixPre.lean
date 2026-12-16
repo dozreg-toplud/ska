@@ -128,7 +128,7 @@ theorem GoalOK.pickT_lt {s : GenSf TM} {goal : CGoalL LS} (hok : StOK s) (hG : G
     (h : PickT goal t) : t < s.g.bo := by
   cases goal with
   | pick z o =>
-    obtain ⟨_, _, ⟨bz, hbz, _⟩, ⟨bo, hbo, _⟩⟩ := hG
+    obtain ⟨_, _, ⟨bz, hbz, _⟩, ⟨bo, hbo, _⟩, _⟩ := hG
     rcases h with h | h
     · rw [h]; exact unpM_lt hok (by rw [hbz]; rfl)
     · rw [h]; exact unpM_lt hok (by rw [hbo]; rfl)
@@ -137,12 +137,15 @@ theorem GoalOK.pickT_lt {s : GenSf TM} {goal : CGoalL LS} (hok : StOK s) (hG : G
 
 /-- A goal that is in a state is in a later state with the same old open code. -/
 theorem GoalOK.frame {sa sb : GenSf TM} {goal : CGoalL LS} (hok : StOK sa) (hG : GoalOK sa goal)
-    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o) : GoalOK sb goal := by
+    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
+    (hso : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : GoalOK sb goal := by
   cases goal with
   | pick z o =>
-    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩⟩ := hG
-    exact ⟨hza, hoa, ⟨bz, by rw [hfr _ (unpM_lt hok (by rw [hbz]; rfl))]; exact hbz, hpz⟩,
-      ⟨bo, by rw [hfr _ (unpM_lt hok (by rw [hbo]; rfl))]; exact hbo, hpo⟩⟩
+    obtain ⟨hza, hoa, ⟨bz, hbz, hpz⟩, ⟨bo, hbo, hpo⟩, hsz, hso'⟩ := hG
+    have hz := unpM_lt hok (show (HoonMap.get (unpM sa.g) z.there).isSome = true by rw [hbz]; rfl)
+    have ho := unpM_lt hok (show (HoonMap.get (unpM sa.g) o.there).isSome = true by rw [hbo]; rfl)
+    exact ⟨hza, hoa, ⟨bz, by rw [hfr _ hz]; exact hbz, hpz⟩,
+      ⟨bo, by rw [hfr _ ho]; exact hbo, hpo⟩, by rw [hso _ hz]; exact hsz, by rw [hso _ ho]; exact hso'⟩
   | done => trivial
   | next laz th => trivial
 

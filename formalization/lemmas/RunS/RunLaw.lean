@@ -82,11 +82,14 @@ def Flat : CGoalL LS → Prop
   | CGoalL.next _ _ => False
   | _ => True
 
-/-- The targets of a `%pick` are blocks without parameters, jumped to without arguments. -/
+/-- The targets of a `%pick` are blocks without parameters, jumped to without arguments, and no blocks of a bond
+(since 2026-12-16: `[%7 p q]` compiles `p` toward `[%next nex then]` where `then` may be a target of the
+`%pick`, when `q` is `[%1 0]` or `[%1 1]`, and `GoalN` asks that of the target of a `%next`). -/
 def GoalOK (s : GenSf TM) : CGoalL LS → Prop
   | CGoalL.pick z o => z.args = [] ∧ o.args = [] ∧
       (∃ b, HoonMap.get (unpM s.g) z.there = some b ∧ b.par = []) ∧
-      (∃ b, HoonMap.get (unpM s.g) o.there = some b ∧ b.par = [])
+      (∃ b, HoonMap.get (unpM s.g) o.there = some b ∧ b.par = []) ∧
+      HoonMap.get s.soft z.there = none ∧ HoonMap.get s.soft o.there = none
   | _ => True
 
 /-- `t` is a target of the goal `%pick`. -/
