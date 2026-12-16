@@ -1400,6 +1400,53 @@ theorem IntoN.facts : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × 
         exact ⟨by have := (hregs z hz').1; omega, (hregs z hz').2⟩
       · exact ⟨(f4 y hy).1, fun z hz => conv z ((f4 y hy).2 z hz)⟩
 
+theorem MustN.noPNN {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (hn : NoPNN h) : NoPNN nh := by
+  cases M with
+  | both _ h t => exact hn
+  | this _ => exact hn
+  | pair p q _ hw => exact hn.2
+  | none _ hw => trivial
+
+theorem SplitN.noPNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
+    (hn : NoPNN ned) : NoPNN nh ∧ NoPNN nt := by
+  cases S with
+  | pair _ _ => exact hn.2
+  | none => exact ⟨trivial, trivial⟩
+  | this r h t hh ht hne => exact ⟨trivial, trivial⟩
+  | both r h t hr tr nh nt mh mt => exact ⟨mh.noPNN hn.1, mt.noPNN hn.2⟩
+
+/-- `+into-need` keeps "no pair of two `%none`s": the need of the new part and the need of every sibling of the
+way. -/
+theorem IntoN.noPNN : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
+    IntoN N M axe ned nd sibs K → NoPNN ned → NoPNN nd ∧ ∀ y ∈ sibs, NoPNN y.2 := by
+  intro N M axe ned nd sibs K I
+  induction I with
+  | stop N axe ned h1 => intro hn; exact ⟨hn, fun y hy => (by cases hy)⟩
+  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
+    intro hn
+    obtain ⟨a, b⟩ := S.noPNN hn
+    obtain ⟨f1, f2⟩ := ih (by cases h <;> simp [a, b])
+    refine ⟨f1, fun y hy => ?_⟩
+    rcases List.mem_cons.1 hy with rfl | hy
+    · cases h <;> simp [a, b]
+    · exact f2 y hy
+
+/-- The pieces that the loop of `+soft-into` makes of siblings with no pair of two `%none`s have none. -/
+theorem SibL.noPNN {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L →
+    1 ≤ s → (∀ y ∈ sibs, NoPNN y.2) → ∀ x ∈ L, NoPNN x.2.1.ned := by
+  intro s sibs L hL
+  induction hL with
+  | nil s => intro _ _ x hx; cases hx
+  | cons s h off rest L pl b hpl hrest ih =>
+    intro hs hn x hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · show NoPNN (if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0)))
+      by_cases ho : off = Need.none
+      · rw [if_pos ho]; trivial
+      · rw [if_neg ho]
+        exact noPNN_fromPath off ho (hn (h, off) List.mem_cons_self) _ (by omega)
+    · exact ih (by omega) (fun y hy => hn y (List.mem_cons_of_mem _ hy)) x hx
+
 theorem SibL.needs {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L →
     1 ≤ s → ∀ x ∈ L, x.2.1.ned = Need.none ∨ ∃ y ∈ sibs, ∃ a, 1 ≤ a ∧ x.2.1.ned = fromPath y.2 a := by
   intro s sibs L hL
@@ -1504,7 +1551,8 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
             [⟨x, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩]
             (softG s' p.o d bd ++ softG s' p.o r out)) ∧
       (∀ (sur : NeedOrd) (k : Sock) (d r : Noun), edit? axe d r = Option.none →
-        cutAll sur k (softG s' p.o d bd ++ softG s' p.o r out) = Option.none) := by
+        cutAll sur k (softG s' p.o d bd ++ softG s' p.o r out) = Option.none) ∧
+      (NoPNN e.sure.ned → ∀ x ∈ Lf, NoPNN x.2.1.ned) := by
   obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, hg, hl, hs, e3, hdd, e4, hdl, hloop⟩ := softInto_eq h
   unfold intoSure at hs
   cases hk : intoLok axe e.sure.lok with
@@ -1576,7 +1624,7 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
           · exact Or.inr (Or.inl (by rw [hdl he2]))
           · exact (SP.1 y hy he2).2 _ (hDD he1)
         · exact Or.inl (by rw [hdl he1])
-      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, hPl, ?_, f2, ?_, ?_, ?_⟩
+      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, hPl, ?_, f2, ?_, ?_, ?_, ?_⟩
       · rw [List.flatMap_cons, List.flatMap_cons]
         exact List.Perm.append_left bd (List.perm_append_comm.trans
           (List.Perm.append_left bl ((List.reverse_perm L).flatMap_right _)))
@@ -1646,6 +1694,13 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
         simp only [cutOne]
         rw [a3]
         simp only [Bool.false_eq_true, if_false, cutApp_none_right]
+      · intro hn x hx
+        obtain ⟨n1, n2⟩ := I.noPNN hn
+        rcases List.mem_cons.1 hx with rfl | hx
+        · exact n1
+        · rcases List.mem_cons.1 hx with rfl | hx
+          · trivial
+          · exact sL.noPNN (Nat.le_refl 1) n2 x hx
 
 /-! ## 7. The state after `+soft-into`, and the law of the gate -/
 
@@ -1785,7 +1840,7 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m =
               (takenAt s' (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m).map fun _ => Option.none) := by
-  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash⟩ :=
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, _⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
     mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm

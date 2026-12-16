@@ -106,21 +106,6 @@ theorem SplitL.noPNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N 
   | both r mh mt hne => exact ⟨mh.noPNN hn.1, mt.noPNN hn.2⟩
   | lax g r h t => exact hn
 
-theorem MustN.noPNN {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (hn : NoPNN h) : NoPNN nh := by
-  cases M with
-  | both _ h t => exact hn
-  | this _ => exact hn
-  | pair p q _ hw => exact hn.2
-  | none _ hw => trivial
-
-theorem SplitN.noPNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
-    (hn : NoPNN ned) : NoPNN nh ∧ NoPNN nt := by
-  cases S with
-  | pair _ _ => exact hn.2
-  | none => exact ⟨trivial, trivial⟩
-  | this r h t hh ht hne => exact ⟨trivial, trivial⟩
-  | both r h t hr tr nh nt mh mt => exact ⟨mh.noPNN hn.1, mt.noPNN hn.2⟩
-
 /-! ## 2. The state after `+soft-split` of one entry -/
 
 set_option maxHeartbeats 800000 in
