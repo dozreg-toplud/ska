@@ -1026,4 +1026,230 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
   · rw [if_pos (by simp [hl0])] at h
     cases h
 
+/-! ## 5. The hooks at the block of a bond, records and immediates for some of the nouns -/
+
+theorem fillOwn_out_cal (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs) (x : Nat), x ∉ cal →
+    HoonMap.get (fillOwn cal own m) x = HoonMap.get m x
+  | [], _, _, _ => rfl
+  | y :: own, m, x, hx => by
+    rw [fillOwn_cons, fillOwn_out_cal cal own _ x hx]
+    split
+    · rw [HoonMap.get_put, if_neg (fun e => hx (by rw [e]; exact List.contains_iff_mem.1 (by assumption)))]
+    · rfl
+
+theorem Loc.top {D : Nat → Prop} {f : Regs → Regs} (h : Loc D f) : Loc (fun _ => True) f :=
+  h.mono (fun _ _ => trivial)
+
+/-- **The store after the cut at the block of a bond, two sides**: on the first side the cut of the recorded
+nouns `A`, of the nouns `G` and of the rest; on the second side the same with the records whose cut is that of
+`G` up to the immediates `KB`, which run after it.  Below `N` the two agree. -/
+theorem fill_rec {N : Nat} {cal : List Nat} {KB : List (Nat × Noun)} {a a' : Regs} (hA : Agree N a a')
+    {cA cG cAR cR : Cut} {DA DR TG : Nat → Prop}
+    (lOA : Loc DA (fillOwn cal cA.own)) (lTA : Loc DA (fillTries cA.tries))
+    (lOR : Loc DR (fillOwn cal cR.own)) (lTR : Loc DR (fillTries cR.tries))
+    (lOG : Loc TG (fillOwn cal cG.own)) (lTG : Loc TG (fillTries cG.tries))
+    (lOAR : Loc (fun x => TG x ∨ N ≤ x) (fillOwn cal cAR.own)) (lKB : Loc (fun x => TG x ∨ N ≤ x) (wr KB))
+    (hDA : ∀ x, DA x → ¬ TG x) (hDR : ∀ x, DR x → ¬ TG x)
+    (hown : ∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwn cal cAR.own m)) y = HoonMap.get (fillOwn cal cG.own m) y)
+    (hkt : ∀ t ∈ cG.tries, ∀ r ∈ flattenNeed t.2.2, ∀ q ∈ KB, q.1 ≠ r)
+    (hKN : ∀ q ∈ KB, q.1 ∈ cal ∨ N ≤ q.1) :
+    Agree N (fillTries (cA.tries ++ (cG.tries ++ cR.tries)) (fillOwn cal (cA.own ++ (cG.own ++ cR.own)) a))
+      (wr KB (fillTries ((cA.tries ++ cG.tries) ++ cR.tries) (fillOwn cal ((cA.own ++ cAR.own) ++ cR.own) a'))) := by
+  intro x hx
+  simp only [fillTries_append, fillOwn_append]
+  have lt := fillTries_loc cG.tries
+  by_cases hg : TG x
+  · have nA : ¬ DA x := fun h => hDA x h hg
+    have nR : ¬ DR x := fun h => hDR x h hg
+    -- the first side: only the parts of `G` write `x`
+    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
+        (fillOwn cal cG.own (fillOwn cal cA.own a)))))) x = HoonMap.get (fillTries cG.tries (fillOwn cal cG.own a)) x := by
+      rw [lTR.out _ x nR]
+      refine lTG.loc _ _ x ?_
+      rw [lTA.out _ x nA, lOR.out _ x nR]
+      exact lOG.loc _ _ x (lOA.out a x nA)
+    have e2 : HoonMap.get (wr KB (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
+        (fillOwn cal cAR.own (fillOwn cal cA.own a'))))))) x =
+        HoonMap.get (wr KB (fillTries cG.tries (fillOwn cal cAR.own a'))) x := by
+      refine lKB.loc _ _ x ?_
+      rw [lTR.out _ x nR]
+      refine lTG.loc _ _ x ?_
+      rw [lTA.out _ x nA, lOR.out _ x nR]
+      exact lOAR.loc _ _ x (lOA.out a' x nA)
+    rw [e1, e2]
+    have hag : HoonMap.get (fillOwn cal cG.own a') x = HoonMap.get (fillOwn cal cG.own a) x :=
+      lOG.loc _ _ x (hA x hx)
+    have nK : x ∈ cal ∨ ¬ ∃ q ∈ KB, q.1 = x := by
+      by_cases xc : x ∈ cal
+      · exact Or.inl xc
+      · exact Or.inr (fun ⟨q, hq, e⟩ => by
+          rcases hKN q hq with h | h
+          · exact xc (by rw [← e]; exact h)
+          · omega)
+    by_cases ht : ∃ t ∈ cG.tries, x ∈ flattenNeed t.2.2
+    · have nk : ¬ ∃ q ∈ KB, q.1 = x := fun ⟨q, hq, e⟩ => by
+        obtain ⟨t, htt, hr⟩ := ht
+        exact hkt t htt x hr q hq e
+      rw [(wr_loc KB).out _ x nk]
+      refine lt.loc _ _ x ?_
+      by_cases xc : x ∈ cal
+      · rw [← hag, ← hown a' x xc, (wr_loc KB).out _ x nk]
+      · rw [fillOwn_out_cal cal _ _ x xc, fillOwn_out_cal cal _ _ x xc]; exact hA x hx
+    · have e3 : HoonMap.get (wr KB (fillTries cG.tries (fillOwn cal cAR.own a'))) x =
+          HoonMap.get (wr KB (fillOwn cal cAR.own a')) x :=
+        (wr_loc KB).loc _ _ x (lt.out _ x ht)
+      rw [e3, lt.out _ x ht]
+      rcases nK with xc | nk
+      · rw [hown a' x xc, hag]
+      · by_cases xc : x ∈ cal
+        · rw [hown a' x xc, hag]
+        · rw [(wr_loc KB).out _ x nk, fillOwn_out_cal cal _ _ x xc, fillOwn_out_cal cal _ _ x xc]; exact hA x hx
+  · have ng : ¬ (TG x ∨ N ≤ x) := fun h => h.elim hg (by omega)
+    rw [lKB.out _ x ng]
+    have F := ((lOR.top.comp lTA.top).comp lTR.top)
+    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
+        (fillOwn cal cG.own (fillOwn cal cA.own a)))))) x =
+        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwn cal cR.own (fillOwn cal cA.own a)))) x := by
+      rw [lTR.loc _ _ x (lTG.out _ x hg)]
+      exact F.loc _ _ x (lOG.out _ x hg)
+    have e2 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
+        (fillOwn cal cAR.own (fillOwn cal cA.own a')))))) x =
+        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwn cal cR.own (fillOwn cal cA.own a')))) x := by
+      rw [lTR.loc _ _ x (lTG.out _ x hg)]
+      exact F.loc _ _ x (lOAR.out _ x ng)
+    rw [e1, e2]
+    exact fillTries_agree _ _ _ (fillTries_agree _ _ _ (fillOwn_agree _ _ _ _ (fillOwn_agree _ _ _ _ hA))) x hx
+
+/-- **The hooks of two states at the block of the bond of a soft call**, the first with the nouns `G` among
+the requests at its labels, the second without them, with the records `R` more at the call and the
+immediates `KB` in front of the body of the block, when the cut of the recorded nouns is that of `G` up to `KB`
+(`CutRel`), on every store that meets `P`. -/
+theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun)
+    {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall} {KB : List (Nat × Noun)} {G : List Taken}
+    {R : List Rec}
+    (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some { e with req := R ++ e.req })
+    (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1)
+    (hp : pend s rq o = (pend s' rq' o).map fun L => G ++ L)
+    (hsrc : ∀ x ∈ e.req, unproxy s.g.cond x.1 < N)
+    (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
+    (hreq : ∀ x ∈ e.req, ∀ r ∈ flattenNeed x.2.1, r < N)
+    (hpend : ∀ ts, pend s' rq' o = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
+    (hGN : ∀ x, TReg G x → x < N)
+    (hR : ∀ a', P a' → ∃ AR, R.reverse.mapM (takeRec (unproxy s'.g.cond) a') = some AR ∧
+      (∀ x, TReg AR x → TReg G x ∨ N ≤ x) ∧
+      CutRel (flattenNeed e.ned) KB (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR))
+    (hKB : ∀ q ∈ KB, TReg G q.1 ∨ N ≤ q.1) (hKN : ∀ q ∈ KB, q.1 ∈ flattenNeed e.ned ∨ N ≤ q.1)
+    (hPK : ∀ m, P m → P (wr KB m))
+    (hGr : ∀ x, TReg G x → ∀ y ∈ e.req, x ∉ flattenNeed y.2.1)
+    (hGp : ∀ ts, pend s' rq' o = some ts → ∀ x, TReg G x → ¬ TReg ts x)
+    (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
+    Hook.RespK O scry N P J (immOps KB) (softX O scry s rq) (softX O scry s' rq') o := by
+  have hrec : ∀ a a', Agree N a a' → e.req.reverse.mapM (takeRec (unproxy s'.g.cond) a') =
+      e.req.reverse.mapM (takeRec (unproxy s.g.cond) a) := by
+    intro a a' hA
+    refine mapM_congr_mem (fun x hx => ?_)
+    unfold takeRec
+    rw [hu x (List.mem_reverse.1 hx), read_agree hA (hsrc x (List.mem_reverse.1 hx))]
+  have hsb : ∀ a', takenAt s' rq' o { e with req := R ++ e.req } a' =
+      ((e.req.reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun x =>
+        (R.reverse.mapM (takeRec (unproxy s'.g.cond) a')).map fun y => x ++ y).bind fun x =>
+          (pend s' rq' o).map fun b => x ++ b := by
+    intro a'
+    rw [takenAt_eq]
+    show (((R ++ e.req).reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun x =>
+      (pend s' rq' o).map fun b => x ++ b) = _
+    rw [List.reverse_append, mapM_append_opt]
+  constructor
+  · intro st tr a a' hA hPa
+    obtain ⟨AR, hAR, hARr, hcr⟩ := hR a' hPa
+    simp only [softX, he, he', softFill]
+    rw [hsb, takenAt_eq, hrec a a' hA, hp, hAR]
+    cases hA1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a) with
+    | none => trivial
+    | some A1 =>
+      cases hRr : pend s' rq' o with
+      | none => trivial
+      | some Rr =>
+        simp only [Option.map_some, Option.bind_some]
+        rw [cutAll_append, cutAll_append, cutAll_append, cutAll_append]
+        cases hcA : cutAll e.sur e.b.less A1 with
+        | none => trivial
+        | some cA =>
+          cases hcG : cutAll e.sur e.b.less G with
+          | none =>
+            rw [hcG] at hcr
+            cases hcAR : cutAll e.sur e.b.less AR with
+            | none => trivial
+            | some _ => rw [hcAR] at hcr; exact hcr.elim
+          | some cG =>
+            rw [hcG] at hcr
+            cases hcAR : cutAll e.sur e.b.less AR with
+            | none => rw [hcAR] at hcr; exact hcr.elim
+            | some cAR =>
+              rw [hcAR] at hcr
+              obtain ⟨ht, ho, hk⟩ := hcr
+              cases hcR : cutAll e.sur e.b.less Rr with
+              | none => trivial
+              | some cR =>
+                simp only [Option.map_some, Option.bind_some]
+                refine ⟨_, A 0, runOps_lopS O scry st tr _ _ _ (lopS_immOps KB _), ?_, ?_⟩
+                · rw [ht]
+                  have hAr : ∀ x, TReg A1 x → x < N ∧ ¬ TReg G x := by
+                    intro x ⟨t, htt, hx⟩
+                    obtain ⟨y, hy, hn⟩ := takeRec_regs hA1 t htt
+                    rw [hn] at hx
+                    exact ⟨hreq y (List.mem_reverse.1 hy) x hx, fun hg => hGr x hg y (List.mem_reverse.1 hy) hx⟩
+                  refine fill_rec hA (cut_own_loc _ hcA) (cut_tries_loc hcA) (cut_own_loc _ hcR) (cut_tries_loc hcR)
+                    (cut_own_loc _ hcG) (cut_tries_loc hcG)
+                    ((cut_own_loc _ hcAR).mono (fun x hx => hARr x hx))
+                    ((wr_loc KB).mono (fun x ⟨q, hq, e⟩ => by rw [← e]; exact hKB q hq))
+                    (fun x hx => (hAr x hx).2) (fun x hx hg => hGp Rr hRr x hg hx) ho hk hKN
+                · refine hPK _ (hP _ _ hPa ((fillOwn_above _ hned _ a').trans (fillTries_above _ _ ?_)))
+                  intro t htt r hr
+                  rw [ht] at htt
+                  rcases List.mem_append.1 htt with htt | htt
+                  · rcases List.mem_append.1 htt with htt | htt
+                    · obtain ⟨tk, htk, hr'⟩ := cutAll_regs hcA t htt r hr
+                      obtain ⟨y, hy, hn⟩ := takeRec_regs hA1 tk htk
+                      rw [hn] at hr'
+                      exact hreq y (List.mem_reverse.1 hy) r hr'
+                    · obtain ⟨tk, htk, hr'⟩ := cutAll_regs hcG t htt r hr
+                      exact hGN r ⟨tk, htk, hr'⟩
+                  · obtain ⟨tk, htk, hr'⟩ := cutAll_regs hcR t htt r hr
+                    exact hpend Rr hRr tk htk r hr'
+  · intro st tr a a' hA hPa
+    obtain ⟨AR, hAR, _, hcr⟩ := hR a' hPa
+    simp only [softX, he, he']
+    rw [softJump_eq, softJump_eq, hsb, takenAt_eq, hrec a a' hA, hp, hAR]
+    cases hA1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a) with
+    | none => trivial
+    | some A1 =>
+      cases hRr : pend s' rq' o with
+      | none => trivial
+      | some Rr =>
+        simp only [Option.map_some, Option.bind_some]
+        rw [cutAll_append, cutAll_append, cutAll_append, cutAll_append]
+        cases hcA : cutAll e.sur e.b.less A1 with
+        | none => trivial
+        | some cA =>
+          cases hcG : cutAll e.sur e.b.less G with
+          | none =>
+            rw [hcG] at hcr
+            cases hcAR : cutAll e.sur e.b.less AR with
+            | none => trivial
+            | some _ => rw [hcAR] at hcr; exact hcr.elim
+          | some cG =>
+            rw [hcG] at hcr
+            cases hcAR : cutAll e.sur e.b.less AR with
+            | none => rw [hcAR] at hcr; exact hcr.elim
+            | some cAR =>
+              rw [hcAR] at hcr
+              obtain ⟨ht, _, _⟩ := hcr
+              cases hcR : cutAll e.sur e.b.less Rr with
+              | none => trivial
+              | some cR =>
+                simp only [Option.map_some, Option.bind_some]
+                rw [ht, List.append_assoc]
+                exact jumpTom_rel hP O scry e hned hpro J hJ st tr a a' hA hPa _
+
 end Formalization.SkaModel.RunSpec
