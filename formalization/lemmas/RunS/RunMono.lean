@@ -361,10 +361,10 @@ theorem MonoExt.trans {s s' s'' : GenSf TM} (h1 : MonoExt s s') (h2 : MonoExt s'
 theorem MonoExt.re {s : GenSf TM} (h : StOK s) : MonoExt s (reS s) :=
   ⟨StOK_re h, Nat.le_refl _, Nat.le_succ _, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
 
-theorem MonoExt.emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
+theorem MonoExt.emit {s : GenSf TM} (h : StOK s) (hsn : ∀ t, HoonMap.get s.soft t = none) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : MonoExt s (emitS s b) :=
-  ⟨StOK_emit h b hb hd hu, Nat.le_succ _, Nat.le_refl _, rfl, rfl, rfl, rfl, fun o ho => by
+  ⟨StOK_emit h b hb hd hu (fun t _ => hsn t), Nat.le_succ _, Nat.le_refl _, rfl, rfl, rfl, rfl, fun o ho => by
     rw [get_unpM_emitS]
     show (if o = s.g.bo then _ else _) = _
     rw [if_neg (Nat.ne_of_lt ho)]⟩
@@ -432,7 +432,8 @@ and no request at them but at `o'`: the run from `o'`, with the noun `x` in the 
 at `o'` are honoured, is the run from `o` when `x` has every part of the need, and from `fail` otherwise, with
 a store `m'` that agrees below `re-gen` of `s` with the need filled as far as the blocks went (`trim`). -/
 theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
-    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → r < s.g.re →
+    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → (∀ t, HoonMap.get s.soft t = none) →
+    r < s.g.re →
     (∀ k ∈ flattenNeed ned, k < s.g.re) → HoonMap.get s.g.cond r = none →
     (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) → o < s.g.bo → fail < s.g.bo →
     MonoExt s s' ∧
@@ -446,7 +447,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
         ∃ m' mF, runSoft O bl X rq scry st m0 tr ⟨[], o'⟩ =
             runSoft O bl X rq scry st m' tr ⟨[], if fits ned x = true then o else fail⟩ ∧
           fillNeed whole (trim ned x) x m = some mF ∧ Agree s.g.re mF m'
-  | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _ => by
+  | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _, _ => by
     have h' : some (o, s) = some (o', s') := hrun
     cases h'
     refine ⟨MonoExt.refl hok, Or.inl ⟨rfl, rfl⟩, ?_⟩
@@ -454,16 +455,16 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     refine ⟨m0, m, by simp [fits], by simp [trim, fillNeed], ?_⟩
     rw [h0 rfl]
     exact Agree.refl _ _
-  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _ => by
+  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _ => by
     simp [monoTryLoop, liftS, crashM] at hrun
-  | Need.this rn, r, o, s, s', o', hrun, hok, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.this rn, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
     by_cases hrn : r = rn
     · simp [monoTryLoop, hrn, liftS, crashM] at hrun
     · have hrun' : liftS (emit ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩) s = some (o', s') := by
         simpa [monoTryLoop, hrn] using hrun
       cases (emit_eq s _ hok.nodrop).symm.trans hrun'
       have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
-      have hX := MonoExt.emit hok ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩
+      have hX := MonoExt.emit hok hsn ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩
         (by intro t ht; simp [finTargets, jmp0] at ht; omega)
         (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
         (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
@@ -482,7 +483,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rw [runSoft_stepI (j := ⟨[], s.g.bo⟩) hb hI, blockStep_fills _ _ _ rfl _ _ _ _ _ _ (h1 hne),
         blockStep_mov _ _ _ _ _ _ _ _ _ _ hx]
       simp [runCont, fits, jmp0]
-  | Need.pair h t, r, o, s, s', o', hrun, hok, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
     cases (re_eq s).symm.trans h1
@@ -496,7 +497,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok))
+    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
@@ -506,7 +507,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (by omega)
+    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
       (fun k hk => by have := hrh k hk; omega)
       (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
@@ -519,14 +520,14 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       · exact h'
     obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
     cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
-    have XS := MonoExt.emit Xh.ok ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩
+    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t) ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩
       (by intro t ht; simp [finTargets, jmp0] at ht; omega)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
     have eSo : (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩).g.bo =
         sH.g.bo + 1 := rfl
-    have XC := MonoExt.emit XS.ok ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+    have XC := MonoExt.emit XS.ok (fun t => by rw [XS.soft, Xh.soft, Xt.soft]; exact hsn t) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [eSo]; omega)
       (by intro x hx; simp [Opt.blockDefs] at hx)
       (by intro x hx
@@ -606,7 +607,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       show runSoft O bl X rq scry st m tr ⟨[], sH.g.bo⟩ = _
       rw [hstepS, e]
       rfl
-  | Need.both rn h t, r, o, s, s', o', hrun, hok, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
     cases (re_eq s).symm.trans h1
@@ -621,7 +622,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok))
+    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
@@ -631,7 +632,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (by omega)
+    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
       (fun k hk => by have := hrh k hk; omega)
       (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
@@ -647,7 +648,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [if_neg hrn] at hrun
     obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
     cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
-    have XS := MonoExt.emit Xh.ok
+    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t)
       ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn], Termin.hop (jmp0 oh)⟩
       (by intro t ht; simp [finTargets, jmp0] at ht; omega)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
@@ -655,7 +656,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
     have eSo : (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
         Termin.hop (jmp0 oh)⟩).g.bo = sH.g.bo + 1 := rfl
-    have XC := MonoExt.emit XS.ok ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+    have XC := MonoExt.emit XS.ok (fun t => by rw [XS.soft, Xh.soft, Xt.soft]; exact hsn t) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [eSo]; omega)
       (by intro x hx; simp [Opt.blockDefs] at hx)
       (by intro x hx

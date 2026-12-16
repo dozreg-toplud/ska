@@ -369,6 +369,8 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
     · cases hx
     · exact hx
   exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
+    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl⟩) (fun o ho => ho)
+      (fun l sp hl => ⟨l, sp, hg hl, rfl⟩),
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp)⟩⟩
 
 /-- What the gate of `+lerf` may assume at an entry at the soft label `x`, whose record is `sp` and whose call is
@@ -958,7 +960,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
   have hok2 : StOK s2 := by
     rw [hs2]
     exact StOK_emit hok1 _ (by simp [finTargets]; omega) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have U2 : ∀ x, HoonMap.get (unpM s2.g) x =
       if x = s.g.bo then some bt0 else HoonMap.get (unpM s.g) x := by
     intro x
@@ -1201,7 +1203,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     intro x; rw [hbt0]; exact get_unpM_emitS s _ x
   have hokh : StOK (emitS s ⟨[], [], Termin.hop th⟩) :=
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have hbR : HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) s.g.bo = some bt0 := by
     rw [UR, if_pos rfl]
   have hregR : RegsBelow s.g.re bt0 := unpM_regs hokh hbR

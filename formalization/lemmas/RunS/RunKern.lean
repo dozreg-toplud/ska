@@ -1029,7 +1029,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hok1 : StOK (hopS s th) :=
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have U1 : ∀ x, HoonMap.get (unpM (hopS s th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _

@@ -479,12 +479,20 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
       ((s.g.bo ≤ o ∧ o < s'.g.bo) ∧ (∀ t ∈ finTargets b.fin, t < s.g.bo ∨ (t < s'.g.bo ∧ rk t < rk o)) ∧
         (∀ x ∈ b.par ++ Opt.blockDefs b, x < s'.g.re) ∧
         ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s'.g.re))
-    (htagl : ∀ x t, HoonMap.get s'.g.tags x = some t → x < s'.g.bo) : StOK s' := by
+    (htagl : ∀ x t, HoonMap.get s'.g.tags x = some t → x < s'.g.bo)
+    (hnb : ∀ o b, HoonMap.get s'.g.blocks o = some b → s.g.bo ≤ o →
+      ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none)
+    (htgo : ∀ x, x < s.g.bo → (HoonMap.get s'.g.tags x).isSome = true →
+      (HoonMap.get s.g.tags x).isSome = true) : StOK s' := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   obtain ⟨M, hM⟩ : ∃ M, ∀ t, t < s.g.bo → rank t ≤ M :=
     ⟨_, fun t ht => le_sum_map rank (List.range s.g.bo) t (List.mem_range.2 ht)⟩
   refine ⟨hd, ?lab, ⟨fun x => if x < s.g.bo then rank x else M + 1 + rk x, ?acyc, ?acycS⟩, ?defs, ?cond, ?uses,
     fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp, htagl,
+    h.dom.blocks hbo hso hsp (fun x b' hb' => by
+      rcases hb x b' hb' with h1 | ⟨⟨h2, _⟩, _⟩
+      · exact Or.inl ⟨b', h1, rfl, htgo x (h.lab x b' h1).1⟩
+      · exact Or.inr (hnb x b' hb' h2)),
     h.soft.mono hso hsp hbo hre hkeep ?softl⟩
   case lab =>
     intro o b hg
@@ -617,6 +625,25 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
         | none => rw [hb] at ho; cases ho
         | some b => rw [gold o (hok.lab o b hb).1, hb]; rfl) ?_
       (fun x t ht => by rw [htg] at ht; have := hok.tagl x t ht; omega)
+      (fun o b hg ho t ht => by
+        rw [hget] at hg
+        by_cases h1 : o = s0.g.bo + 1
+        · rw [if_pos h1] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht
+          subst ht; exact hok.soft_none (by omega)
+        rw [if_neg h1] at hg
+        by_cases h2 : o = s0.g.bo
+        · rw [if_pos h2] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht
+          subst ht; exact hok.soft_none (by omega)
+        rw [if_neg h2] at hg
+        by_cases h3 : o = s0.g.bo + 2
+        · rw [if_pos h3] at hg; cases hg
+          simp only [finTargets, List.mem_singleton] at ht
+          subst ht; exact hG.th_soft
+        rw [if_neg h3] at hg
+        have := (hok.lab o b hg).1; omega)
+      (fun x _ h => by rw [htg] at h; exact h)
     intro o b hg
     rw [hget] at hg
     by_cases h1 : o = s0.g.bo + 1
@@ -971,7 +998,9 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · exact h
       · cases hq
   have B : Branches s0 s3 nex0 nex1 :=
-    { ok := P0.ok
+    { ns0 := P0.th_soft
+      ns1 := P0.soft_keys _ ht1 P1.th_soft
+      ok := P0.ok
       bo_le := by omega
       re_le := by omega
       keep := fun o h => by

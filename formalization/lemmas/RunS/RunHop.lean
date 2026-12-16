@@ -29,6 +29,112 @@ open Lazy
 
 variable {σ : Type}
 
+/-- **(DOM)** of SPEC-SOFT section 4, a state invariant of the soft arms (accepted by the coordinator on
+2026-12-16), a field of `StOK` since the fold of 2026-12-16 (Fable 5.2).  `+soft-bond` (Hoon lines 5257 to 5268)
+emits `last`, the block of the bond `o` and the head `h`, each a hop to the next, each fresh, rekeys the call at
+`o` with `head` `h`, and only then names the label of the call (`+soft-name o 1 1`).
+
+* `pred` (clauses (a) and (b)): a block that jumps to the block of the bond of an open call is the head of that
+  call, and no block of a bond.  Executed: harness H9, row `stPred`.
+* `out` (clause (c)): where a call or a deferred `%mean` goes on is no block of a bond.  Executed: row `stOutNB`.
+* `lab` (track RN1, Opus 5.5): the head of a call that a live label names is not the block of its bond, and no
+  block of a bond.  A call before `+soft-bond` has `head` its own key (`+soft-new`, line 5251), but no label
+  names it.  PROVED where the call is born (`StOK_bornS`), no premise.
+* `tag` (Fable 5.2, the fold): a block with a tag jumps to no block of a bond.  It is what keeps `pred` when
+  `+meet-lax` cuts a tagged block in two (`StOK_cut`: the new block that holds the old terminator would else be
+  a second block that jumps to the bond).  `+soft-bond` tags the block of the bond (line 5263), which hops to
+  `last`, and does not tag the head.  PROVED at every `+set-tag`, no premise.
+
+Stated over `blocks.gen` (the jump targets of a block do not depend on `cond.gen`); `SoftDom.predU` is `pred`
+over the open code. -/
+structure SoftDom (s : GenSf TM) : Prop where
+  pred : ∀ x b, HoonMap.get s.g.blocks x = some b → ∀ t ∈ finTargets b.fin, ∀ c,
+    HoonMap.get s.soft t = some c → c.head = x ∧ HoonMap.get s.soft x = none
+  out : ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 1 → HoonMap.get s.soft c.out = none
+  lab : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c →
+    c.head ≠ sp.o ∧ HoonMap.get s.soft c.head = none
+  tag : ∀ x b, HoonMap.get s.g.blocks x = some b → (HoonMap.get s.g.tags x).isSome = true →
+    ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none
+  /-- the head of a call that a live label names is a label below `bo-gen` (Hoon line 5262: `+emit` gave it).
+  Kept so that `lab` holds on when a later call is born: the block of the new bond is at or above the old
+  `bo-gen`, so it is no old head. -/
+  hlt : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c → c.head < s.g.bo
+
+/-- **(DOM) of a later state**: every block is an old block with the same jump targets, tagged only if it was,
+or jumps to no block of a bond; every open call is an old one with the same `head`, `out` and kind; no block of a bond is new; every
+label names a call that an old label names. -/
+theorem SoftDom.mono {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo)
+    (hb : ∀ x b', HoonMap.get s'.g.blocks x = some b' →
+      (∃ b, HoonMap.get s.g.blocks x = some b ∧ finTargets b'.fin = finTargets b.fin ∧
+          ((HoonMap.get s'.g.tags x).isSome = true → (HoonMap.get s.g.tags x).isSome = true)) ∨
+        ∀ t ∈ finTargets b'.fin, HoonMap.get s.soft t = none)
+    (hs : ∀ o c', HoonMap.get s'.soft o = some c' →
+      ∃ c, HoonMap.get s.soft o = some c ∧ c'.head = c.head ∧ c'.out = c.out ∧ c'.kin = c.kin)
+    (hn : ∀ o, HoonMap.get s.soft o = none → HoonMap.get s'.soft o = none)
+    (hp : ∀ l sp', HoonMap.get s'.sofp l = some sp' → ∃ l0 sp, HoonMap.get s.sofp l0 = some sp ∧ sp.o = sp'.o) :
+    SoftDom s' := by
+  refine ⟨fun x b' hb' t ht c' hc' => ?_, fun o c' hc' hk => ?_, fun l sp' c' hl hc' => ?_,
+    fun x b' hb' htg t ht => ?_, fun l sp' c' hl hc' => ?_⟩
+  · obtain ⟨c, hc, e1, _, _⟩ := hs t c' hc'
+    rcases hb x b' hb' with ⟨b, hb0, e, _⟩ | hno
+    · rw [e] at ht
+      obtain ⟨d1, d2⟩ := h.pred x b hb0 t ht c hc
+      exact ⟨e1.trans d1, hn x d2⟩
+    · rw [hno t ht] at hc; cases hc
+  · obtain ⟨c, hc, _, e2, e3⟩ := hs o c' hc'
+    rw [e2]
+    exact hn _ (h.out o c hc (by rw [← e3]; exact hk))
+  · obtain ⟨l0, sp, hl0, e⟩ := hp l sp' hl
+    obtain ⟨c, hc, e1, _, _⟩ := hs sp'.o c' hc'
+    obtain ⟨d1, d2⟩ := h.lab l0 sp c hl0 (by rw [e]; exact hc)
+    rw [e1, ← e]
+    exact ⟨d1, hn _ d2⟩
+  · rcases hb x b' hb' with ⟨b, hb0, e, h0⟩ | hno
+    · rw [e] at ht
+      exact hn t (h.tag x b hb0 (h0 htg) t ht)
+    · exact hn t (hno t ht)
+  · obtain ⟨l0, sp, hl0, e⟩ := hp l sp' hl
+    obtain ⟨c, hc, e1, _, _⟩ := hs sp'.o c' hc'
+    rw [e1]
+    exact Nat.lt_of_lt_of_le (h.hlt l0 sp c hl0 (by rw [e]; exact hc)) hbo
+
+/-- (DOM) of a state with the same soft calls and labels whose blocks have the old jump targets or are new and
+jump to no block of a bond. -/
+theorem SoftDom.blocks {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo) (hso : s'.soft = s.soft)
+    (hsp : s'.sofp = s.sofp)
+    (hb : ∀ x b', HoonMap.get s'.g.blocks x = some b' →
+      (∃ b, HoonMap.get s.g.blocks x = some b ∧ finTargets b'.fin = finTargets b.fin ∧
+          ((HoonMap.get s'.g.tags x).isSome = true → (HoonMap.get s.g.tags x).isSome = true)) ∨
+        ∀ t ∈ finTargets b'.fin, HoonMap.get s.soft t = none) : SoftDom s' :=
+  h.mono hbo hb (fun o c hc => ⟨c, by rw [← hso]; exact hc, rfl, rfl, rfl⟩) (fun o ho => by rw [hso]; exact ho)
+    (fun l sp hl => ⟨l, sp, by rw [← hsp]; exact hl, rfl⟩)
+
+/-- (DOM) of a state with the same blocks, tags, soft calls and labels. -/
+theorem SoftDom.same {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo) (hg : s'.g.blocks = s.g.blocks)
+    (ht : s'.g.tags = s.g.tags) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) : SoftDom s' :=
+  h.blocks hbo hso hsp (fun x b' hb' => Or.inl ⟨b', by rw [← hg]; exact hb', rfl, by rw [ht]; exact id⟩)
+
+/-- (DOM) after `+set-tag` of a label whose block, if it is one, jumps to no block of a bond. -/
+theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List Nat)
+    (ho : ∀ b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none) :
+    SoftDom ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft, s.sofp⟩ :=
+  h.blocks (Nat.le_refl _) rfl rfl (fun x b' hb' => by
+    by_cases hx : x = o
+    · subst hx; exact Or.inr (ho b' hb')
+    · refine Or.inl ⟨b', hb', rfl, fun htg => ?_⟩
+      have htg' : (HoonMap.get (HoonMap.put s.g.tags o region) x).isSome = true := htg
+      rw [HoonMap.get_put, if_neg hx] at htg'
+      exact htg')
+
+/-- With no soft call open (DOM) says nothing. -/
+theorem SoftDom.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : SoftDom s := by
+  refine ⟨fun _ _ _ t _ c hc => ?_, fun o c hc => ?_, fun _ sp c _ hc => ?_, fun _ _ _ _ t _ => h t,
+    fun _ sp c _ hc => ?_⟩
+  · rw [h t] at hc; cases hc
+  · rw [h o] at hc; cases hc
+  · rw [h sp.o] at hc; cases hc
+  · rw [h sp.o] at hc; cases hc
+
 /-- The open soft calls of a well formed state (`softOK` of `RunSoft.lean`, as a Prop). -/
 structure SoftInv (s : GenSf TM) : Prop where
   /-- the block of the bond of an open soft call is a block -/
@@ -61,7 +167,39 @@ structure StOK (s : GenSf TM) : Prop where
   or `+emit` gave.  So a label that `+oo` gives next has no tag (`+soft-name` makes a soft label so, and a tag at
   an entry of a need is read only where the entry is at a block). -/
   tagl : ∀ o t, HoonMap.get s.g.tags o = some t → o < s.g.bo
+  /-- (DOM), since the fold of 2026-12-16 (Fable 5.2): proved at every step of the compiler, no premise -/
+  dom : SoftDom s
   soft : SoftInv s
+
+/-- `StOK` without (DOM): what the steps inside `+soft-new` and `+soft-bond` keep.  Between the two the record
+of the call is at the block of the call, which `last` jumps to, so (DOM) does not hold there; it holds again when
+`+soft-bond` is done (`StOK_bornS`). -/
+structure StOKw (s : GenSf TM) : Prop where
+  nodrop : s.g.drop = false
+  lab : ∀ o b, HoonMap.get s.g.blocks o = some b → o < s.g.bo ∧ ∀ t ∈ finTargets b.fin, t < s.g.bo
+  acyc : ∃ rank : Nat → Nat,
+    (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o) ∧
+    ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → rank e.out < rank o
+  defs : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re
+  cond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
+  uses : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re
+  sofp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true
+  tagl : ∀ o t, HoonMap.get s.g.tags o = some t → o < s.g.bo
+  soft : SoftInv s
+
+theorem StOK.w {s : GenSf TM} (h : StOK s) : StOKw s :=
+  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, h.soft⟩
+
+theorem StOKw.ok {s : GenSf TM} (h : StOKw s) (hd : SoftDom s) : StOK s :=
+  ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, h.tagl, hd, h.soft⟩
+
+/-- The block of the bond of an open soft call is below `bo-gen`. -/
+theorem StOKw.key_lt {s : GenSf TM} (h : StOKw s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
+    o < s.g.bo := by
+  have := h.soft.key o e he
+  cases hb : HoonMap.get s.g.blocks o with
+  | none => rw [hb] at this; cases this
+  | some b => exact (h.lab o b hb).1
 
 /-- The block of the bond of an open soft call is below `bo-gen`. -/
 theorem StOK.key_lt {s : GenSf TM} (h : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
@@ -148,10 +286,10 @@ theorem le_sum_map (f : Nat → Nat) : ∀ (l : List Nat) (t : Nat), t ∈ l →
     | head => omega
     | tail _ h => have := le_sum_map f l t h; omega
 
-/-- `StOK` after `+emit` of a block whose jumps go below `bo-gen` and whose registers are below `re-gen`. -/
-theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
+/-- `StOKw` after `+emit` of a block whose jumps go below `bo-gen` and whose registers are below `re-gen`. -/
+theorem StOKw_emit {s : GenSf TM} (h : StOKw s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
-    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOK (emitS s b) := by
+    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOKw (emitS s b) := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   refine ⟨h.nodrop, ?lab, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?rk, ?rkS⟩,
     ?defs, h.cond, ?uses, h.sofp, fun o t ht => Nat.lt_succ_of_lt (h.tagl o t ht), ?soft⟩
@@ -210,6 +348,19 @@ theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTarg
     · simp only [Option.some.injEq] at hg
       rw [← hg]; exact hd
     · exact h.defs o b' hg
+
+/-- `StOK` after `+emit` of a block whose jumps go below `bo-gen`, to no block of a bond, and whose registers are
+below `re-gen`. -/
+theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
+    (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re)
+    (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none) : StOK (emitS s b) := by
+  refine (StOKw_emit h.w b hb hd hu).ok (h.dom.blocks (Nat.le_succ _) rfl rfl (fun x b' hg => ?_))
+  simp only [emitS, HoonMap.get_put] at hg
+  split at hg
+  · simp only [Option.some.injEq] at hg
+    rw [← hg]; exact Or.inr hnb
+  · exact Or.inl ⟨b', hg, rfl, id⟩
 
 /-! ## The hooks of a state (Phase E) -/
 

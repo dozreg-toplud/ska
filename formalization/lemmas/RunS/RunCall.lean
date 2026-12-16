@@ -171,10 +171,12 @@ theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v :
 /-- The state after the block of the call: well formed, and nothing old is changed. -/
 theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
-    {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat) :
+    {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat)
+    (houts : HoonMap.get s1.soft out = none) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit hok _ ?_ ?_ ?_
+      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hout

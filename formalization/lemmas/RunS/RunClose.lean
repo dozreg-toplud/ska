@@ -5,6 +5,7 @@ import lemmas.RunS.RunCallN
 import lemmas.RunS.RunTop
 import lemmas.RunS.RunMonoCall
 import lemmas.RunS.RunBornTail
+import lemmas.RunS.RunMedeLaw
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -30,8 +31,8 @@ condition and `Cls` covers every `%2` in both modes.
   the entry a soft call is born with) and `SureRead env code` (both in `RunS/RunBornTail.lean`).
 * `closes0`: the instance at the class of the needs with no entry at a soft label, where `[%1 k]` is `law_one`,
   at `sf` false only: that class does not hold the entry of a soft call.
-* `closesP`: the instance at the class of the round, `PieceE env.need`, at every `sf`, from (SURE-READ) and the
-  law of `[%1 k]` in that class (M4, not proved).
+* `closesP`: the instance at the class of the round, `PieceE env.need`, at every `sf`, from (SURE-READ).  The
+  law of `[%1 k]` in that class is `law_oneP` of `RunMedeLaw.lean` (M4, proved 2026-12-16, Fable 5.2).
 * `closes_H`: the twin at `mono` `&`, in every class given entry by entry, with no premise on the class.
   Since the direct call at `mono` `&` (2026-12-16, Opus) it takes `EnvOK` as `closes0` does.
 
@@ -186,16 +187,15 @@ theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     (fun sup k => law_one env snd code sup k) (fun h => absurd h Bool.false_ne_true) h rfl
 
 /-- **The closure, `mono` `|`, in the class of the round** (`PieceE env.need`, the needs whose entries have
-(PIECE) and their record against `env`), at every `sf`: the soft direct call included.  What it still takes on
-the class is the law of `[%1 k]` in it (M4: `+mede` toward an entry at a soft label); `BornIn` holds of the class
-(`BornIn.piece`).  Beside `CodeOK` and `EnvOK` it takes (SURE-READ). -/
+(PIECE) and their record against `env`), at every `sf`: the soft direct call included.  The law of `[%1 k]` in
+the class is `law_oneP` (M4: `+mede` toward an entry at a soft label); `BornIn` holds of the class
+(`BornIn.piece`).  Beside `CodeOK` and `EnvOK` it takes (SURE-READ), and nothing on the class. -/
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
-    (hone : ∀ sup k, Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup
-      (Nomm.n1 k))
     {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env false sf sup nm) :
     Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
-  closesE env snd code hc hen (EntClass.piece env.need) (fun _ _ hq => hq.1) hone
+  closesE env snd code hc hen (EntClass.piece env.need) (fun _ _ hq => hq.1)
+    (fun sup k => law_oneP env snd code sup k)
     (fun _ => ⟨BornIn.piece env.need, hsr⟩) h rfl
 
 /-- **The closure, `mono` `&`**, from a state with no soft call open, in every class of needs given entry by

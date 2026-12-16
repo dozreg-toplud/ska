@@ -21,10 +21,10 @@ immediates.
    other with records and immediates (`Hook.RespK`).
 6. `runSoft_heads`: the run with ops in front of the heads of soft calls, against the run without them, when
    the block of a bond is entered from its head only.
-7. `SoftDom`: (DOM) of SPEC-SOFT section 4, with the clause `lab` (not executed).
+7. `SoftDom.predU`: the clause `pred` of (DOM) over the open code.  (DOM) itself, `SoftDom`, is in `RunHop.lean`,
+   a field of `StOK` since the fold (Fable 5.2, 2026-12-16).
 
-Left for M4 (RESUME 000 of the report): the walk over all entries of the need (blocks and labels), the
-premises of `runSoft_heads` from `SoftDom` and the walk, `PostN`, and the law; then the closure without `hone`.
+The walk over all entries of the need is in `RunMedeWalk.lean`, the law (M4) in `RunMedeLaw.lean`.
 -/
 
 set_option maxRecDepth 8000
@@ -1405,24 +1405,21 @@ theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Nou
 
 /-! ## 7. (DOM) -/
 
-/-- **(DOM)** of SPEC-SOFT section 4, a state invariant of the soft arms (accepted by the coordinator on
-2026-12-16).  `+soft-bond` (Hoon line 5257) emits `last`, the block of the bond `o` and the head `h`, each a hop
-to the next, rekeys the call at `o` with `head` `h`, and only then names the label of the call
-(`+soft-name o 1 1`).
-
-* `pred` (clauses (a) and (b)): a block that jumps to the block of the bond of an open call is the head of that
-  call, and no block of a bond.  Executed: harness H9, row `stPred`.
-* `out` (clause (c)): where a call or a deferred `%mean` goes on is no block of a bond.  Executed: row
-  `stOutNB`.
-* `lab` (added 2026-12-16 by track RN1, Opus 5.5, NOT executed, a statement about the meaning of the Hoon for
-  the coordinator): the head of a call that a live label names is not the block of its bond, and no block of a
-  bond.  Hoon lines 5262 to 5268: `h` is emitted fresh after `o`, put as `head`, and the label is made after
-  that; a call before `+soft-bond` has `head` its own key, but no label names it. -/
-structure SoftDom (s : GenSf TM) : Prop where
-  pred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, ∀ c,
-    HoonMap.get s.soft j.there = some c → c.head = x ∧ HoonMap.get s.soft x = none
-  out : ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 1 → HoonMap.get s.soft c.out = none
-  lab : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c →
-    c.head ≠ sp.o ∧ HoonMap.get s.soft c.head = none
+/-- **(DOM)** of SPEC-SOFT section 4 is the structure `SoftDom` of `RunHop`, a field of `StOK` since the fold
+(Fable, 2026-12-16).  Its clause `pred`, read over the unproxied code and the jumps of a terminator, as the run
+of the machine sees them. -/
+theorem SoftDom.predU {s : GenSf TM} (h : SoftDom s) (x : Nat) (b : Blob)
+    (hb : HoonMap.get (unpM s.g) x = some b) (j : Jmp) (hj : j ∈ Opt.getJmps b.fin) (c : SoftCall)
+    (hc : HoonMap.get s.soft j.there = some c) : c.head = x ∧ HoonMap.get s.soft x = none := by
+  rw [get_unpM] at hb
+  cases hb0 : HoonMap.get s.g.blocks x with
+  | none => rw [hb0] at hb; cases hb
+  | some b0 =>
+    rw [hb0] at hb
+    have hbe : renBlob (unproxy s.g.cond) b0 = b := Option.some.inj hb
+    refine h.pred x b0 hb0 j.there ?_ c hc
+    have : j.there ∈ finTargets b.fin := by rw [finTargets_getJmps]; exact List.mem_map_of_mem hj
+    rw [← hbe] at this
+    simpa only [renBlob, finTargets_renFin] using this
 
 end Formalization.SkaModel.RunSpec

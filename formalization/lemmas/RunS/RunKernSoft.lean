@@ -390,7 +390,10 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
+    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl⟩)
+      (fun o ho => by rw [w.soft, ho]; rfl) (fun l sp hl => ⟨l, sp, hsp l sp hl, rfl⟩), ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -819,7 +822,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hok1 : StOK (hopS s th) :=
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args])
+      (by simp [Opt.finRegs, Opt.jmpRegs, hG.th_args]) (by simp [finTargets]; exact hG.th_soft)
   have U1 : ∀ x, HoonMap.get (unpM (hopS s th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _

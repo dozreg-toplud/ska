@@ -938,7 +938,16 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
   have er := I.re
   have et := I.tags
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
-  refine ⟨by rw [I.drop]; exact hok.nodrop, ?_, ⟨rank, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  refine ⟨by rw [I.drop]; exact hok.nodrop, ?_, ⟨rank, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
+    hok.dom.mono I.bo (fun x b' hb' => Or.inl ⟨b', by rw [← eb]; exact hb', rfl, fun h => by rw [← et]; exact h⟩)
+      (fun o c' hc' => ⟨c', by rw [← I.soft]; exact hc', rfl, rfl, rfl⟩)
+      (fun o ho => by rw [I.soft]; exact ho)
+      (fun l p hp => by
+        by_cases hl : l < s.g.bo
+        · exact ⟨l, p, I.old l p hl hp, rfl⟩
+        · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
+          exact ⟨e.o, q, hq, hpo.symm⟩),
+    ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro o b hb; rw [eb] at hb
     exact ⟨Nat.lt_of_lt_of_le (hok.lab o b hb).1 I.bo, fun t ht => Nat.lt_of_lt_of_le ((hok.lab o b hb).2 t ht) I.bo⟩
   · intro o b hb; rw [eb] at hb; exact hrank o b hb
@@ -1435,7 +1444,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
       some ⟨[], [], Termin.bom miss⟩ := by
     rw [get_unpM_emitS]; exact if_pos rfl
   refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom miss⟩) rfl hps,
-    ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
+    ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
     Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_, rfl,
     Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, fun q hq => (by cases hq), hok.soft_none (Nat.le_refl _),
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
@@ -1740,9 +1749,10 @@ theorem zero_via_run {sa sb : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure 
 /-- What `+simple-next` toward a goal without a need leaves, whatever the terminator of its block. -/
 theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure LS} (hZ : ZSure ax sa.g.re sur')
     (goal : CGoalL LS) (region : List Nat) (fin : Termin) (hT : ∀ t ∈ finTargets fin, t < sa.g.bo)
-    (hU : ∀ x ∈ Opt.finRegs fin, x < sa.g.re + 1) :
+    (hU : ∀ x ∈ Opt.finRegs fin, x < sa.g.re + 1)
+    (hTs : ∀ t ∈ finTargets fin, HoonMap.get sa.soft t = none) :
     Post sa (emitS (reS sa) ⟨[], [], fin⟩) goal region ⟨ofSure sur', jmp0 sa.g.bo⟩ := by
-  refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)),
+  refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)) hTs,
     Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _),
     ⟨renBlob (unproxy sa.g.cond) ⟨[], [], fin⟩, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩,
     fun q hq => (by cases hq), ?_, ?_, ?_, fun _ _ h => Or.inl h, fun _ _ => rfl,
@@ -1775,7 +1785,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
     subst h0
     obtain ⟨rfl, rfl⟩ := bomb_eq hok _ h'
     refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom _⟩) rfl hps,
-      ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
+      ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
       Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl,
       Or.inl (Nat.le_refl _), ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩, fun q hq => (by cases hq),
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
@@ -1832,7 +1842,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         show (if sa.g.bo = sa.g.bo then some (⟨[], [], Termin.don (unproxy sa.g.cond sa.g.re)⟩ : Blob) else _) = _
         rw [if_pos rfl, hu]
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.don sa.g.re⟩) rfl hps,
-        zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]), ?_, hG0 _ _⟩
+        zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets]),
+        ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
       refine ⟨f, ?_⟩
       cases fuel with
@@ -1889,7 +1900,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.brn sa.g.re z o⟩) rfl hps,
         zero_flat_post hok hZ _ region _
           (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
-          (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs, hza, hoa] at hx; omega), ?_, hG0 _ _⟩
+          (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs, hza, hoa] at hx; omega)
+          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption), ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN hRA _ _ _ _ hS
       refine ⟨f, ?_⟩
       cases fuel with

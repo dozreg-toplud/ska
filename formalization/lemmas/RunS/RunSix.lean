@@ -194,13 +194,32 @@ theorem sixMid_get (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
   rfl
 
 theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
-    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = []) : StOK (sixMid s j0 j1 region) := by
+    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = [])
+    (hs0 : HoonMap.get s.soft j0.there = none) (hs1 : HoonMap.get s.soft j1.there = none) :
+    StOK (sixMid s j0 j1 region) := by
   have a := StOK_emit h ⟨[], [], Termin.hop j0⟩ (by simp [finTargets]; exact h0) (by simp [Opt.blockDefs])
-    (by simp [Opt.finRegs, Opt.jmpRegs, a0])
+    (by simp [Opt.finRegs, Opt.jmpRegs, a0]) (by simp [finTargets]; exact hs0)
   have b := StOK_emit a ⟨[], [], Termin.hop j1⟩
     (by simp [finTargets]; show j1.there < s.g.bo + 1; omega) (by simp [Opt.blockDefs])
-    (by simp [Opt.finRegs, Opt.jmpRegs, a1])
-  exact ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp,
+    (by simp [Opt.finRegs, Opt.jmpRegs, a1]) (by simp [finTargets]; exact hs1)
+  have d1 := b.dom.tagged s.g.bo region (fun b0 hb t' ht' => by
+    have hb' : HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop j0⟩) (s.g.bo + 1)
+      ⟨[], [], Termin.hop j1⟩) s.g.bo = some b0 := hb
+    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_pos rfl] at hb'
+    cases hb'
+    simp [finTargets] at ht'
+    subst ht'; exact hs0)
+  have d2 := d1.tagged (s.g.bo + 1) region (fun b0 hb t' ht' => by
+    have hb' : HoonMap.get (HoonMap.put (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop j0⟩) (s.g.bo + 1)
+      ⟨[], [], Termin.hop j1⟩) (s.g.bo + 1) = some b0 := hb
+    rw [HoonMap.get_put, if_pos rfl] at hb'
+    cases hb'
+    simp [finTargets] at ht'
+    subst ht'; exact hs1)
+  refine ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp, ?_, d2, ?_⟩
+  rotate_left
+  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab⟩
+  exact
     (fun o t ht => by
       have ht' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = some t := ht
       rw [HoonMap.get_put, HoonMap.get_put] at ht'
@@ -210,8 +229,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
       · by_cases h2' : o = s.g.bo
         · omega
         · rw [if_neg h1', if_neg h2'] at ht'
-          have := h.tagl o t ht'; omega),
-    ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab⟩⟩
+          have := h.tagl o t ht'; omega)
 
 theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
     HoonMap.get (sixMid s j0 j1 region).g.tags o =
@@ -496,6 +514,9 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   t1 : Tidy nex1.laz
   l0 : laxOK nex0.laz = true
   l1 : laxOK nex1.laz = true
+  /-- the two targets are no blocks of a bond (since the fold of (DOM), 2026-12-16) -/
+  ns0 : HoonMap.get s2.soft nex0.th.there = none
+  ns1 : HoonMap.get s2.soft nex1.th.there = none
 
 /-- What the rest of the case hands back, from the state `s2` after the branches to `s7` with `nex`.  An old
 block that holds no entry of the needs of the branches has the same open code; a new proxy has a tag that ends
@@ -1008,7 +1029,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       if o = s2.g.bo + 1 then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex1.th⟩)
       else if o = s2.g.bo then some (renBlob (unproxy s2.g.cond) ⟨[], [], Termin.hop nex0.th⟩)
       else HoonMap.get (unpM s2.g) o := by rw [hs5]; exact sixMid_get s2 _ _ rb
-  have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok B.ok _ _ rb ht0 ht1 ha0 ha1
+  have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok B.ok _ _ rb ht0 ht1 ha0 ha1 B.ns0 B.ns1
   have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) := by
     rw [hs5]; exact sixMid_goal B.ok _ _ rb
   obtain ⟨hp6, PC, EC, gC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
@@ -1400,7 +1421,14 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
   have eb0 : ∀ v f q, q ∈ entries v nex0.laz f → s1.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v f q hq => P0.ent_o v f q hq
   have eb1 : ∀ v f q, q ∈ entries v nex1.laz f → s0.g.bo ≤ q.o ∧ q.o < s1.g.bo := fun v f q hq => P1.ent_o v f q hq
   exact
-    { ok := P0.ok
+    { ns0 := by
+        rcases P0.th_new with h | h
+        · exact P0.th_soft h
+        · have := GoalOK.pickT_lt hok0 hG h
+          rw [P0.soft_old _ (by omega), P1.soft_old _ this]
+          exact GoalOK.pickT_soft hG h
+      ns1 := by rw [P0.soft_old _ ht1]; exact P1.th_softU hok0 hG
+      ok := P0.ok
       bo_le := by omega
       re_le := by omega
       keep := fun o h => by

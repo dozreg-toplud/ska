@@ -123,6 +123,18 @@ theorem unpM_lt {s : GenSf TM} (h : StOK s) {o : Nat} (ho : (HoonMap.get (unpM s
   | none => rw [hg] at ho; cases ho
   | some b => exact (h.lab o b hg).1
 
+/-- A target of a goal `%pick` is no block of a bond. -/
+theorem GoalOK.pickT_soft {s : GenSf TM} {goal : CGoalL LS} (hG : GoalOK s goal) {t : Nat}
+    (h : PickT goal t) : HoonMap.get s.soft t = none := by
+  cases goal with
+  | pick z o =>
+    obtain ⟨_, _, _, _, hz, ho⟩ := hG
+    rcases h with h | h
+    · rw [h]; exact hz
+    · rw [h]; exact ho
+  | next _ _ => exact h.elim
+  | done => exact h.elim
+
 /-- A target of a `%pick` goal is an old block. -/
 theorem GoalOK.pickT_lt {s : GenSf TM} {goal : CGoalL LS} (hok : StOK s) (hG : GoalOK s goal) {t : Nat}
     (h : PickT goal t) : t < s.g.bo := by
@@ -134,6 +146,16 @@ theorem GoalOK.pickT_lt {s : GenSf TM} {goal : CGoalL LS} (hok : StOK s) (hG : G
     · rw [h]; exact unpM_lt hok (by rw [hbo]; rfl)
   | done => cases h
   | next laz th => cases h
+
+/-- `then.nex` of a call toward a goal without a need is no block of a bond: a new block, or a target of the
+goal `%pick`. -/
+theorem Post.th_softU {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hok : StOK sa) (hG : GoalOK sa goal) :
+    HoonMap.get sb.soft nex.th.there = none := by
+  rcases P.th_new with h | h
+  · exact P.th_soft h
+  · rw [P.soft_old _ (GoalOK.pickT_lt hok hG h)]
+    exact GoalOK.pickT_soft hG h
 
 /-- A goal that is in a state is in a later state with the same old open code. -/
 theorem GoalOK.frame {sa sb : GenSf TM} {goal : CGoalL LS} (hok : StOK sa) (hG : GoalOK sa goal)

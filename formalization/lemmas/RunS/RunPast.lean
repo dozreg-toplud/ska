@@ -82,10 +82,19 @@ theorem pastS_tags (s : GenSf TM) (t : Jmp) (region : List Nat) (o : Nat) :
   rw [HoonMap.get_put]
 
 theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht : t.there < s.g.bo)
-    (ha : t.args = []) : StOK (pastS s t region) := by
+    (ha : t.args = []) (hts : HoonMap.get s.soft t.there = none) : StOK (pastS s t region) := by
   have a := StOK_emit h ⟨[], [], Termin.hop t⟩ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-    (by simp [Opt.finRegs, Opt.jmpRegs, ha])
-  exact ⟨a.nodrop, a.lab, a.acyc, a.defs, a.cond, a.uses, a.sofp,
+    (by simp [Opt.finRegs, Opt.jmpRegs, ha]) (by simp [finTargets]; exact hts)
+  have d1 := a.dom.tagged s.g.bo region (fun b0 hb t' ht' => by
+    have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop t⟩) s.g.bo = some b0 := hb
+    rw [HoonMap.get_put, if_pos rfl] at hb'
+    cases hb'
+    simp [finTargets] at ht'
+    subst ht'; exact hts)
+  refine ⟨a.nodrop, a.lab, a.acyc, a.defs, a.cond, a.uses, a.sofp, ?_, d1, ?_⟩
+  rotate_left
+  · exact ⟨a.soft.key, a.soft.out, a.soft.regs, a.soft.req, a.soft.lab⟩
+  exact
     (fun o x hx => by
       have hx' : HoonMap.get (HoonMap.put s.g.tags s.g.bo region) o = some x := hx
       rw [HoonMap.get_put] at hx'
@@ -93,8 +102,7 @@ theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht :
       by_cases h1 : o = s.g.bo
       · omega
       · rw [if_neg h1] at hx'
-        have := h.tagl o x hx'; omega),
-    ⟨a.soft.key, a.soft.out, a.soft.regs, a.soft.req, a.soft.lab⟩⟩
+        have := h.tagl o x hx'; omega)
 
 /-- The registers of the need that `+past` hands back are those of its argument, in the same order. -/
 theorem lazyRegs_past (s : GenSf TM) (nex : NextL LS) : lazyRegs (pastNex s nex).laz = lazyRegs nex.laz := by
@@ -207,7 +215,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
     · unfold rides; rw [hc]; simp
   · obtain ⟨bk, hbk, hpar⟩ := P.th_blk
     have ht : nex0.th.there < s4.g.bo := unpM_lt P.ok (by rw [hbk]; rfl)
-    have ok5 := pastS_ok P.ok nex0.th region ht P.th_args
+    have ok5 := pastS_ok P.ok nex0.th region ht P.th_args P.th_soft
     have hbo := P.bo_le
     have hre := P.re_le
     have eo : ∀ q ∈ entries (A 0) nex0.laz whole, q.o < s4.g.bo := fun q hq => (P.ent q hq).2.lt P.ok

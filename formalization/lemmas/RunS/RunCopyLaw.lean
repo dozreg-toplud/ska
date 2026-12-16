@@ -169,7 +169,7 @@ theorem CopyMer.pre {s : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   have ht : first.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hok1 : StOK (hopS s first.th) :=
     StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
-      (by simp [Opt.finRegs, Opt.jmpRegs, C.goal.th_args])
+      (by simp [Opt.finRegs, Opt.jmpRegs, C.goal.th_args]) (by simp [finTargets]; exact C.goal.th_soft)
   have hP : (lazyRegs first.laz ++ lazyRegs second).Perm (T.flatMap Tri.regs ++ regsOf U) := by
     have := regsOf_perm X.olds
     rwa [regsOf_append, regsOf_about, regsOf_about, regsOf_append, regsOf_triOldW] at this

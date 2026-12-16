@@ -617,7 +617,10 @@ theorem sofp_some (w : WkM N s s' L K H KB R) {l : Nat} {p : SoftPart} (hl : Hoo
 /-- `StOK` of the state that a walk of `+mede` leaves. -/
 theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) : StOK s' := by
   have h := StOK_prep hok w.prep w.regs
-  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
+    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl⟩)
+      (fun o ho => w.soft_none ho) (fun l sp hl => ⟨l, sp, (w.sofp_some hl).1, rfl⟩), ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he

@@ -50,6 +50,7 @@ theorem rew_self (s : GenSf TM) : rew s s.g.re = s := rfl
 /-- A well-formed state with `re-gen` higher is well formed. -/
 theorem StOK_rew {s : GenSf TM} (h : StOK s) {M : Nat} (hM : s.g.re ≤ M) : StOK (rew s M) :=
   StOK_grow h h.nodrop (Nat.le_refl _) hM rfl rfl rfl id (fun _ h => h) (fun _ _ hb => Or.inl hb) h.tagl
+    (fun o b hb ho => by have := (h.lab o b hb).1; omega) (fun _ _ h => h)
 
 /-- What `+need-ord-alloc-regs` does to the state: `re-gen` grows, and nothing else changes. -/
 theorem alloc_rew {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
@@ -439,10 +440,13 @@ structure CallMid (sa : GenSf TM) (M : Nat) (s1 : GenSf TM) (out pro : Nat) : Pr
   pro_lt : pro < s1.g.re
   ncond : HoonMap.get s1.g.cond pro = none
   cond_old : ∀ k, k < M → HoonMap.get s1.g.cond k = HoonMap.get sa.g.cond k
+  /-- the block that the block of the call jumps to is no block of a bond ((DOM), for `SoftDom` of the state
+  after) -/
+  nsoft : HoonMap.get s1.soft out = none
 
 /-- `+kerf` after the registers of the need of the call. -/
 theorem CallMid.of_kerf {sa s1 : GenSf TM} {M out pro : Nat} {laz : Lazy LS} {th : Jmp}
-    (KF : KerfPostS (rew sa M) s1 laz th out pro) : CallMid sa M s1 out pro where
+    (KF : KerfPostS (rew sa M) s1 laz th out pro) (hok : StOK (rew sa M)) : CallMid sa M s1 out pro where
   ok := KF.ok
   bo := by have h : s1.g.bo = sa.g.bo + 1 := KF.bo; omega
   blk := KF.blk
@@ -450,6 +454,7 @@ theorem CallMid.of_kerf {sa s1 : GenSf TM} {M out pro : Nat} {laz : Lazy LS} {th
   pro_lt := by have h : pro = M := KF.r_eq; have h2 : M < s1.g.re := KF.re_lt; omega
   ncond := KF.ncond
   cond_old := KF.cond_old
+  nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (hok.soft_none (Nat.le_refl _))
 
 set_option maxHeartbeats 3200000 in
 /-- **The direct call that is not soft, `mono` `|`** (Hoon lines 3994 to 4106 at `sof` false and no memo key),
@@ -515,7 +520,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have X0 : CallExt s1 s3 region := by
     rw [hs3]
     exact call_ext hok1 out pro hout hre1 pl b (flattenNeed subNed)
-      (fun x hx => by have := (hreg x hx).2; omega) hpl region
+      (fun x hx => by have := (hreg x hx).2; omega) hpl region MID.nsoft
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   have hso3 : s3.soft = s1.soft := by rw [hs3]; rfl
   have hco3 : s3.g.cond = s1.g.cond := by rw [hs3]; rfl
@@ -711,7 +716,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : pre s1 := hpre sa s1 (fun o ho' => KF.soft_keys o ho') hps
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
-    hM hnd hreg hord hnn (CallMid.of_kerf KF) hp1 pl hpl h4 h5 h6 h7
+    hM hnd hreg hord hnn (CallMid.of_kerf KF (StOK_rew hok hM)) hp1 pl hpl h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
@@ -1200,7 +1205,8 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       ncond := KF.ncond
       cond_old := fun k hk => by
         rw [KF.cond_old k (by omega)]
-        exact Pq.cond_old k hk }
+        exact Pq.cond_old k hk
+      nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen PreOK.any hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn MID trivial _ (hpl pro) h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
@@ -1367,6 +1373,7 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
     (region : List Nat) : CallExt sa (emitS (rew sa M) ⟨[], [], fin⟩) region := by
   have ok3 : StOK (emitS (rew sa M) ⟨[], [], fin⟩) := by
     refine StOK_emit (StOK_rew hok hM) _ ?_ ?_ ?_
+      (by intro t ht; rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [finTargets] at ht)
     · intro t ht
       rcases hfin with rfl | ⟨n, rfl⟩ <;> simp [finTargets] at ht
     · intro x hx

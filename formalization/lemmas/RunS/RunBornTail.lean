@@ -696,10 +696,12 @@ theorem BornIn.any (need : Bell → Option NeedOrd) : BornIn need (fun _ _ => Tr
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
     (hpro : pro < s1.g.re) (pl : Pole) (bl : Bell) (subNed : Need) (hv : ∀ x ∈ flattenNeed subNed, x < s1.g.re)
     (hpl : CallOp pl bl (flattenNeed subNed) pro false) (rin : Option Noun) (sur : NeedOrd)
-    (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat) :
+    (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (houts : HoonMap.get s1.soft out = none) :
     CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region := by
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
+    (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -774,7 +776,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have X0 : CallExt s1 s3 region := by
     rw [hs3]
     exact born_ext_call hok1 out pro hout hre1 pl b subNed
-      (fun x hx => by have := (hreg x hx).2; omega) hpl rin _ aux ckey region
+      (fun x hx => by have := (hreg x hx).2; omega) hpl rin _ aux ckey region hso
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   rw [← hs3] at h4
   have hbo3 : s3.g.bo = s1.g.bo + 5 := by rw [hs3]; rfl
@@ -1013,7 +1015,7 @@ theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ ((StOK_rew hok hM).soft_none (Nat.le_refl _))
   obtain ⟨PP, gb, RUN⟩ := soft_mid env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
-    hM hnd hreg hneed hnn (CallMid.of_kerf KF) hso pl hpl rin aux ckey h4 h5 h6 h7
+    hM hnd hreg hneed hnn (CallMid.of_kerf KF (StOK_rew hok hM)) hso pl hpl rin aux ckey h4 h5 h6 h7
   refine ⟨kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
@@ -1270,7 +1272,8 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       ncond := KF.ncond
       cond_old := fun k hk => by
         rw [KF.cond_old k (by omega)]
-        exact Pq.cond_old k hk }
+        exact Pq.cond_old k hk
+      nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _))
   obtain ⟨PP, gb, RUN⟩ := soft_mid env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
@@ -1407,7 +1410,8 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       ncond := KF.ncond
       cond_old := fun k hk => by
         rw [KF.cond_old k (by omega)]
-        exact Pq.cond_old k hk }
+        exact Pq.cond_old k hk
+      nsoft := by rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _)) }
   have hso : HoonMap.get s1.soft out = none := by
     rw [KF.o_eq]; exact KF.soft_keys _ (Pq.ok.soft_none (Nat.le_refl _))
   obtain ⟨PP, gb, RUN⟩ := soft_mid env snd code hc hen hsr hE hEB rp rq p q b none sup hp hq region hok
@@ -1833,6 +1837,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     rw [hs3]
     refine born_ext hok0 _ ?_ ?_ ?_ _ (fun h1 => absurd rfl h1) (fun x hx => (hreg x hx).2)
       (fun h0 => by simp [newRec] at h0) rfl region
+      (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx

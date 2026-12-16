@@ -484,7 +484,7 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
 theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) : StOK ⟨g', s.soft, s.sofp⟩ := by
   have h := StOK_prep hok w.prep w.regs
-  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl,
+  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl, h.dom.same (Nat.le_refl _) rfl rfl rfl rfl,
     h.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ ho => ho) (fun _ _ hn => hn)⟩
   intro k e hk
   rcases w.cond_new k e hk with h' | ⟨_, b, c, _⟩
@@ -803,6 +803,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
   have hok1 : StOK (hopS sa ⟨[], tt⟩) := StOK_emit hok _
     (by intro t ht; simp [finTargets] at ht; subst ht; exact htlt)
     (by simp [Opt.blockDefs]) (by simp [Opt.finRegs, Opt.jmpRegs])
+    (by intro t ht; simp [finTargets] at ht; subst ht; exact hG.th_soft)
   -- `+mede`: the new block, then the walk
   have hm' : walkLazy (medeGate k) sa.g.bo laz (hopS sa ⟨[], tt⟩).g = some ((), gb) ∧ o = sa.g.bo := by
     unfold medeL at hm
