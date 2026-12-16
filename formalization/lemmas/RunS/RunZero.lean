@@ -584,6 +584,11 @@ theorem Rel2.left {α β : Type} {R : α → β → Prop} : ∀ {l : List α} {l
     · obtain ⟨b, hb, hr⟩ := Rel2.left t a ha
       exact ⟨b, List.mem_cons_of_mem _ hb, hr⟩
 
+theorem Rel2.map_eq {α β γ : Type} {R : α → β → Prop} {f : α → γ} {g : β → γ} :
+    ∀ {l : List α} {l' : List β}, Rel2 R l l' → (∀ a b, R a b → f a = g b) → l.map f = l'.map g
+  | _, _, Rel2.nil, _ => rfl
+  | _, _, Rel2.cons h t, hi => by rw [List.map_cons, List.map_cons, hi _ _ h, Rel2.map_eq t hi]
+
 theorem oo_eq (s : GenSf TM) :
     liftS oo s = some (s.g.bo, (⟨{ s.g with bo := s.g.bo + 1 }, s.soft, s.sofp⟩ : GenSf TM)) := rfl
 
@@ -652,15 +657,18 @@ structure SFInv (ax : Nat) (es : List (LazyEnt LS)) (s s' : GenSf TM) (es' : Lis
   new : ∀ l p', s.g.bo ≤ l → HoonMap.get s'.sofp l = some p' →
     l < s'.g.bo ∧ ∃ e ∈ es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p'.o = p.o
   rel : Rel2 (SF ax s s') es' es
+  /-- the entries are at different places still -/
+  nodup : (es'.map (·.o)).Nodup
 
 /-- A state against itself, when no entry is at a soft label. -/
 theorem SFInv.refl (ax : Nat) (es : List (LazyEnt LS)) (s : GenSf TM)
-    (hn : ∀ e ∈ es, HoonMap.get s.sofp e.o = none) (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) :
+    (hn : ∀ e ∈ es, HoonMap.get s.sofp e.o = none) (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none)
+    (hnd : (es.map (·.o)).Nodup) :
     SFInv ax es s s es :=
   ⟨rfl, Nat.le_refl _, rfl, fun _ _ _ => rfl, fun _ _ _ h => h,
     fun e he h => (by rw [hn e he] at h; cases h),
     fun l p' hl h => (by rw [hnew l hl] at h; cases h),
-    Rel2.same es (fun e he => ⟨rfl, rfl, Or.inl ⟨hn e he, rfl⟩⟩)⟩
+    Rel2.same es (fun e he => ⟨rfl, rfl, Or.inl ⟨hn e he, rfl⟩⟩), hnd⟩
 
 /-- An old label that is the label of no entry at a soft label is as it was. -/
 theorem SFInv.same {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') {l : Nat}
@@ -686,7 +694,7 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
   | [], s, s', es', h, _, _, hnew => by
     have h' : some (([] : List (LazyEnt LS)), s) = some (es', s') := h
     cases h'
-    exact SFInv.refl ax [] s (fun e he => by cases he) hnew
+    exact SFInv.refl ax [] s (fun e he => by cases he) hnew List.nodup_nil
   | e :: rest, s, s', es', h, hlt, hnd, hnew => by
     unfold softFromEnts at h
     obtain ⟨e', s1, h1, h⟩ := bind_some h
@@ -700,7 +708,7 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
     rcases softFromEnt_spec h1 with ⟨hn, rfl, rfl⟩ | ⟨p, hp, rfl, rfl⟩
     · have I := softFromEnts_spec ax rest s1 s' r h2 hlt' hnd' hnew
       refine ⟨I.g, I.bo, I.soft, fun l hl hall => I.keep l hl (fun x hx => hall x (List.mem_cons_of_mem _ hx)),
-        I.old, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inl ⟨hn, rfl⟩⟩ I.rel⟩
+        I.old, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inl ⟨hn, rfl⟩⟩ I.rel, ?_⟩
       · intro x hx hsome
         rcases List.mem_cons.1 hx with rfl | hx
         · rw [hn] at hsome; cases hsome
@@ -708,6 +716,15 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
       · intro l p' hl hsome
         obtain ⟨a, x, hx, q, hq, hpo⟩ := I.new l p' hl hsome
         exact ⟨a, x, List.mem_cons_of_mem _ hx, q, hq, hpo⟩
+      · rw [List.map_cons]
+        refine List.nodup_cons.2 ⟨fun hmem => ?_, I.nodup⟩
+        obtain ⟨x', hx', heq⟩ := List.mem_map.1 hmem
+        obtain ⟨x, hx, _, _, hc⟩ := Rel2.left I.rel x' hx'
+        rcases hc with ⟨_, c2⟩ | ⟨q, _, c2, _⟩
+        · exact hne x hx (by rw [← c2]; exact heq)
+        · have := hlt e'  (List.mem_cons_self ..)
+          have h3 : x'.o = e'.o := heq
+          omega
     · -- the state after the first entry
       have hs1 : ∀ l, HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l =
           if l = s.g.bo then some (fromPart ax p) else if l = e.o then none else HoonMap.get s.sofp l := by
@@ -728,7 +745,8 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
           HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) l = some q := I.old
       have hnewl : HoonMap.get s'.sofp s.g.bo = some (fromPart ax p) := by
         rw [Ikeep s.g.bo (by omega) (fun x hx => Nat.ne_of_lt (hlt' x hx)), hs1, if_pos rfl]
-      refine ⟨I.g, by omega, I.soft, ?_, ?_, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inr ⟨p, hp, Nat.le_refl _, hnewl⟩⟩ ?_⟩
+      refine ⟨I.g, by omega, I.soft, ?_, ?_, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inr ⟨p, hp, Nat.le_refl _, hnewl⟩⟩ ?_,
+        ?_⟩
       · intro l hl hall
         rw [Ikeep l (by omega) (fun x hx => hall x (List.mem_cons_of_mem _ hx)), hs1, if_neg (by omega),
           if_neg (fun h => hall e (List.mem_cons_self ..) h.symm)]
@@ -769,6 +787,16 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
         rcases hcase with ⟨h1', h2'⟩ | ⟨q, h1', h2', h3'⟩
         · exact Or.inl ⟨by rw [← hbo]; exact h1', h2'⟩
         · exact Or.inr ⟨q, by rw [← hbo]; exact h1', by have : s.g.bo + 1 ≤ a.o := h2'; omega, h3'⟩
+      · rw [List.map_cons]
+        refine List.nodup_cons.2 ⟨fun hmem => ?_, I.nodup⟩
+        obtain ⟨x', hx', heq⟩ := List.mem_map.1 hmem
+        obtain ⟨x, hx, _, _, hc⟩ := Rel2.left I.rel x' hx'
+        have h3 : x'.o = s.g.bo := heq
+        rcases hc with ⟨_, c2⟩ | ⟨q, _, c2, _⟩
+        · have := hlt' x hx
+          omega
+        · have c2' : s.g.bo + 1 ≤ x'.o := c2
+          omega
 
 /-- **`+soft-from`.** -/
 theorem softFrom_spec {ax : Nat} {laz laz1 : Lazy LS} {s s1 : GenSf TM} (h : softFrom ax laz s = some (laz1, s1))
@@ -779,14 +807,14 @@ theorem softFrom_spec {ax : Nat} {laz laz1 : Lazy LS} {s s1 : GenSf TM} (h : sof
   by_cases he : laz.ents.isEmpty = true
   · rw [if_pos he] at h
     cases h
-    refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew⟩
+    refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew hnd⟩
     rw [List.isEmpty_iff] at he
     rw [he] at hin; cases hin
   · rw [if_neg he] at h
     by_cases ha : (!(laz.ents.any fun e => (HoonMap.get s.sofp e.o).isSome)) = true
     · rw [if_pos ha] at h
       cases h
-      refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew⟩
+      refine ⟨rfl, SFInv.refl ax _ s (fun e hin => ?_) hnew hnd⟩
       cases hg : HoonMap.get s.sofp e.o with
       | none => rfl
       | some p =>
@@ -842,7 +870,8 @@ theorem softFrom_from {ax : Nat} {laz laz1 laz2 : Lazy LS} {s s1 : GenSf TM}
     (h : softFrom ax laz s = some (laz1, s1)) (h2 : fromL ax laz1 = some laz2)
     (hlt : ∀ e ∈ laz.ents, e.o < s.g.bo) (hnd : (laz.ents.map (·.o)).Nodup)
     (hnew : ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none) :
-    fromSure ax laz.sure = some laz2.sure ∧ SFInv ax laz.ents s s1 laz1.ents ∧ Rel2 (ER ax s s1) laz2.ents laz.ents := by
+    fromSure ax laz.sure = some laz2.sure ∧ SFInv ax laz.ents s s1 laz1.ents ∧
+      Rel2 (ER ax s s1) laz2.ents laz.ents ∧ (laz2.ents.map (·.o)).Nodup := by
   obtain ⟨hs, I⟩ := softFrom_spec h hlt hnd hnew
   unfold fromL at h2
   cases h3 : fromSure ax laz1.sure with
@@ -855,14 +884,18 @@ theorem softFrom_from {ax : Nat} {laz laz1 laz2 : Lazy LS} {s s1 : GenSf TM}
     | some es =>
       rw [h4] at h2
       cases h2
-      refine ⟨by rw [← hs]; exact h3, I, ?_⟩
-      refine Rel2.comp (fun a b c hab hbc => ?_) (fromEnts_rel ax _ _ h4) I.rel
-      obtain ⟨ho, hw, hf⟩ := hab
-      obtain ⟨hw', hsu, hcase⟩ := hbc
-      refine ⟨hw.trans hw', by rw [← hsu]; exact hf, ?_⟩
-      rcases hcase with ⟨c1, c2⟩ | ⟨p, c1, c2, c3⟩
-      · exact Or.inl ⟨c1, ho.trans c2⟩
-      · exact Or.inr ⟨p, c1, by rw [ho]; exact c2, by rw [ho]; exact c3⟩
+      refine ⟨by rw [← hs]; exact h3, I, ?_, ?_⟩
+      · refine Rel2.comp (fun a b c hab hbc => ?_) (fromEnts_rel ax _ _ h4) I.rel
+        obtain ⟨ho, hw, hf⟩ := hab
+        obtain ⟨hw', hsu, hcase⟩ := hbc
+        refine ⟨hw.trans hw', by rw [← hsu]; exact hf, ?_⟩
+        rcases hcase with ⟨c1, c2⟩ | ⟨p, c1, c2, c3⟩
+        · exact Or.inl ⟨c1, ho.trans c2⟩
+        · exact Or.inr ⟨p, c1, by rw [ho]; exact c2, by rw [ho]; exact c3⟩
+      · have e : es.map (·.o) = laz1.ents.map (·.o) :=
+          Rel2.map_eq (fromEnts_rel ax _ _ h4) (fun a b hab => hab.1)
+        show (es.map (·.o)).Nodup
+        rw [e]; exact I.nodup
 
 /-! ## 5. The state after `+soft-from`, and the requests of the two needs -/
 
@@ -1133,5 +1166,316 @@ theorem zero_next_crash {ax : Nat} (hax : 2 ≤ ax) {sb : GenSf TM} {sur : Sure 
   unfold blockRest
   rw [e]
   rfl
+
+/-! ## 7. The case toward a need -/
+
+theorem Rel2.flatMap_eq {α β γ : Type} {R : α → β → Prop} {f : α → List γ} {g : β → List γ} :
+    ∀ {l : List α} {l' : List β}, Rel2 R l l' → (∀ a b, R a b → f a = g b) → l.flatMap f = l'.flatMap g
+  | _, _, Rel2.nil, _ => rfl
+  | _, _, Rel2.cons h t, hi => by rw [List.flatMap_cons, List.flatMap_cons, hi _ _ h, Rel2.flatMap_eq t hi]
+
+theorem lazyRegs_split (l : Lazy LS) :
+    lazyRegs l = flattenNeed l.sure.ned ++ l.ents.flatMap (fun e => flattenNeed e.sure.ned) := by
+  simp [lazyRegs, about, entries, List.flatMap_map]
+
+/-- `+from` and `+soft-from` keep the registers of a need. -/
+theorem lazyRegs_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz2 : Lazy LS}
+    (hsu : fromSure ax laz.sure = some laz2.sure) (R : Rel2 (ER ax sa sb) laz2.ents laz.ents) :
+    lazyRegs laz2 = lazyRegs laz := by
+  rw [lazyRegs_split, lazyRegs_split, flatten_fromSure hax hsu]
+  congr 1
+  exact Rel2.flatMap_eq R (fun a b hab => flatten_fromSure hax hab.2.1)
+
+/-- **The model of `$` at `[%0 ax]`, `mono` `|`** (Hoon lines 3920 to 3931): `+bomb` at axis 0, else
+`+simple-next`, and at an axis above 1 `+soft-from` and `+from` of the need. -/
+def zeroRun (ax : Nat) (goal : CGoalL LS) : CMS TM (NextL LS) :=
+  if ax = 0 then liftS (bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none))
+  else do
+    let nex ← liftS (simpleNextL goal)
+    if ax = 1 then pure nex else do
+    let laz ← softFrom ax nex.laz
+    match fromL ax laz with
+    | some laz => pure ⟨laz, nex.th⟩
+    | Option.none => fun _ => Option.none
+
+theorem runLCS2_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat) :
+    (runLCS2 env snd sup (Nomm.n0 ax) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      fun goal _ => zeroRun ax goal := by
+  funext goal region
+  cases goal <;> rw [runLCS2] <;> first
+    | (intro _ _ h; cases h)
+    | (unfold zeroRun
+       refine ite_congr rfl (fun _ => rfl) (fun _ => bind_congr (fun nex => ?_))
+       refine ite_congr rfl (fun _ => rfl) (fun _ => bind_congr (fun laz => ?_))
+       cases fromL ax laz <;> rfl)
+
+theorem nommF_zero_some (code : Bell → Option Nomm) (n : Nat) (tr : Trace) (subj v : Noun) (ax : Nat)
+    (h : slot? ax subj = some v) : nommF libT (A 0) code (n + 1) tr subj (Nomm.n0 ax) = some (Tone.zero v) := by
+  show (match slot? ax subj with
+    | Option.none => some (Tone.two tr)
+    | some p => some (Tone.zero p)) = _
+  rw [h]
+
+theorem nommF_zero_none (code : Bell → Option Nomm) (n : Nat) (tr : Trace) (subj : Noun) (ax : Nat)
+    (h : slot? ax subj = none) : nommF libT (A 0) code (n + 1) tr subj (Nomm.n0 ax) = some (Tone.two tr) := by
+  show (match slot? ax subj with
+    | Option.none => some (Tone.two tr)
+    | some p => some (Tone.zero p)) = _
+  rw [h]
+
+set_option maxHeartbeats 1600000 in
+/-- **`[%0 ax]` toward `[%next laz th]`, the axis above 1.** -/
+theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    (env : CallEnv) (code : Bell → Option Nomm) {ax : Nat} (hax : 2 ≤ ax) {laz laz1 laz2 : Lazy LS} {th : Jmp}
+    (region : List Nat) {sa sb : GenSf TM}
+    (hsf : softFrom ax laz sa = some (laz1, sb)) (hfl : fromL ax laz1 = some laz2)
+    (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hcl : Ents E sa laz)
+    (hst : StatPre sa (CGoalL.next laz th) region) :
+    pre sb ∧ PostN sa sb laz th region ⟨laz2, th⟩ ∧ RunEqN env code (Nomm.n0 ax) laz th sa sb ⟨laz2, th⟩ ∧
+      Ents E sb laz2 := by
+  have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
+  have mem1 : ∀ e ∈ laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole :=
+    fun e he => List.mem_map.2 ⟨e, he, rfl⟩
+  have mem2 : ∀ q ∈ entries (A 0) laz2 whole, ∃ e2 ∈ laz2.ents, q = ⟨e2.o, e2.sure, A 0, whole⟩ := fun q hq => by
+    obtain ⟨e2, he2, rfl⟩ := List.mem_map.1 hq
+    exact ⟨e2, he2, rfl⟩
+  have hentlt : ∀ e ∈ laz.ents, e.o < sa.g.bo := fun e he => (hG.ent _ (mem1 e he)).lt hok
+  obtain ⟨hsu, I, R, hnd2⟩ := softFrom_from hsf hfl hentlt (keysOK_iff.1 (hst.keys laz hmem))
+    (fun l hl => hok.sofp_none hl)
+  have hent : ∀ e2 ∈ laz2.ents, ∃ e ∈ laz.ents, fromSure ax e.sure = some e2.sure ∧
+      ((HoonMap.get sa.sofp e.o = none ∧ e2.o = e.o ∧ HoonMap.get sb.sofp e2.o = none) ∨
+       ∃ p, HoonMap.get sa.sofp e.o = some p ∧ sa.g.bo ≤ e2.o ∧
+        HoonMap.get sb.sofp e2.o = some (fromPart ax p)) := by
+    intro e2 he2
+    obtain ⟨e, he, _, hfs, hc⟩ := Rel2.left R e2 he2
+    refine ⟨e, he, hfs, ?_⟩
+    rcases hc with ⟨c1, c2⟩ | ⟨p, c1, c2, c3⟩
+    · refine Or.inl ⟨c1, c2, ?_⟩
+      rw [c2]
+      cases hg : HoonMap.get sb.sofp e.o with
+      | none => rfl
+      | some q => rw [I.old e.o q (hentlt e he) hg] at c1; cases c1
+    · exact Or.inr ⟨p, c1, c2, c3⟩
+  have hregs : lazyRegs laz2 = lazyRegs laz := lazyRegs_ER hax hsu R
+  refine ⟨hpre.same I.soft hps, ⟨I.ok hok, I.bo, (by rw [I.re]; exact Nat.le_refl _), fun o _ _ _ => I.unp o,
+      fun o _ h => (by rw [I.soft]; exact h), fun o _ _ => (by rw [I.soft]),
+      fun l hl h => I.keep l hl (fun e he => h _ (mem1 e he)), fun k _ => (by rw [I.cond]),
+      fun o b hb => ⟨b, (by rw [I.unp]; exact hb), rfl⟩, hG.th_args, Or.inr rfl,
+      (by obtain ⟨b, hb, hp⟩ := hG.th_blk; exact ⟨b, (by rw [I.unp]; exact hb), hp⟩),
+      ?ent, (by rw [I.soft]; exact hG.th_soft), ?regs, (by rw [hregs]; exact hG.nodup), ?ncond,
+      fun k e hk => Or.inl (by rw [I.cond] at hk; exact hk), fun o _ => (by rw [I.tags]), ?ent_tag, ?blk, ?lax,
+      ?norm, keysOK_iff.2 hnd2, ?lab_new⟩, ?eq, ?cls⟩
+  case ent =>
+    intro q hq
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, _, hc⟩ := hent e2 he2
+    rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
+    · refine ⟨Or.inr ⟨_, mem1 e he, c2.symm⟩, ?_⟩
+      rcases hG.ent _ (mem1 e he) with ⟨hb, hs⟩ | hl
+      · exact Or.inl ⟨(by show (HoonMap.get (unpM sb.g) e2.o).isSome = true; rw [c2, I.unp]; exact hb),
+          (by show HoonMap.get sb.soft e2.o = none; rw [c2, I.soft]; exact hs)⟩
+      · have hl' : (HoonMap.get sa.sofp e.o).isSome = true := hl
+        rw [c1] at hl'; cases hl'
+    · exact ⟨Or.inl c2, Or.inr (by show (HoonMap.get sb.sofp e2.o).isSome = true; rw [c3]; rfl)⟩
+  case regs =>
+    intro r hr; rw [hregs] at hr; exact ⟨Or.inr hr, by rw [I.re]; exact hG.regs r hr⟩
+  case ncond =>
+    intro r hr; rw [hregs] at hr; rw [I.cond]; exact hG.ncond r hr
+  case ent_tag =>
+    intro q hq t ht
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, _, hc⟩ := hent e2 he2
+    refine Or.inr ⟨_, mem1 e he, ?_⟩
+    rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
+    · rcases ht with ht | ⟨p', hp', _⟩
+      · have ht' : HoonMap.get sb.g.tags e2.o = some t := ht
+        rw [I.tags, c2] at ht'; exact Or.inl ht'
+      · have hp'' : HoonMap.get sb.sofp e2.o = some p' := hp'
+        rw [c3] at hp''; cases hp''
+    · rcases ht with ht | ⟨p', hp', ht⟩
+      · have ht' : HoonMap.get sb.g.tags e2.o = some t := ht
+        rw [I.tags] at ht'
+        have := hok.tagl _ _ ht'
+        omega
+      · have hp'' : HoonMap.get sb.sofp e2.o = some p' := hp'
+        rw [c3] at hp''; cases hp''
+        rw [I.tags] at ht
+        exact Or.inr ⟨p, c1, ht⟩
+  case blk =>
+    intro o _ hsb
+    obtain ⟨q, hq, p', hp', hor⟩ := hsb
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, _, hc⟩ := hent e2 he2
+    have hp'' : HoonMap.get sb.sofp e2.o = some p' := hp'
+    rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
+    · rw [c3] at hp''; cases hp''
+    · rw [c3] at hp''; cases hp''
+      rw [I.soft] at hor
+      exact ⟨_, mem1 e he, p, c1, hor⟩
+  case lax =>
+    have hl := laxOK_iff.1 (hst.lax laz hmem)
+    refine laxOK_iff.2 ⟨by rw [laxIn_fromSure hax hsu]; exact hl.1, fun e2 he2 => ?_⟩
+    obtain ⟨e, he, hfs, _⟩ := hent e2 he2
+    rw [laxIn_fromSure hax hfs]; exact hl.2 e he
+  case norm =>
+    have hn := hst.norm laz hmem
+    refine ⟨noPNN_fromSure hax hsu hn.1, fun q hq => ?_⟩
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, hfs, _⟩ := hent e2 he2
+    exact noPNN_fromSure hax hfs (hn.2 _ (mem1 e he))
+  case lab_new =>
+    intro q hq p' hp'
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, _, hc⟩ := hent e2 he2
+    have hp'' : HoonMap.get sb.sofp e2.o = some p' := hp'
+    rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
+    · rw [c3] at hp''; cases hp''
+    · rw [c3] at hp''; cases hp''
+      exact Or.inr ⟨_, mem1 e he, p, c1, rfl⟩
+  case cls =>
+    intro q hq
+    obtain ⟨e2, he2, rfl⟩ := mem2 q hq
+    obtain ⟨e, he, hfs, hc⟩ := hent e2 he2
+    rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
+    · exact hE.blk _ _ c3
+    · exact hE.relab sa sb ⟨e.o, e.sure, A 0, whole⟩ _ p (fromPart ax p) (hcl _ (mem1 e he)) c1 c3 rfl
+        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs)
+  case eq =>
+    intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
+    refine ⟨f, ?_⟩
+    cases fuel with
+    | zero => simp [nommF] at hS
+    | succ n =>
+      show RunSpec.blur (RunS w sb th (about subj th.there laz2 f ++ riders th.there rs)) =
+        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n0 ax) with
+          | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
+          | x => x)
+      have hj : th = jmp0 th.there := jmp_eta th hG.th_args
+      have e1 : ∀ (s : GenSf TM) (X : List Req), RunS w s th X = RunS w s (jmp0 th.there) X :=
+        fun s X => congrArg (fun j => RunS w s j X) hj
+      cases hs : slot? ax subj with
+      | none =>
+        rw [nommF_zero_none code n w.trace subj ax hs]
+        obtain ⟨b, hb, hp⟩ := hG.th_blk
+        rw [e1, zero_next_crash hax hsu b (by rw [I.unp]; exact hb) hp (by rw [I.soft]; exact hG.th_soft) w subj hs
+          (riders th.there rs) f]
+      | some v =>
+        rw [nommF_zero_some code n w.trace subj v ax hs]
+        show RunSpec.blur (RunS w sb th (about subj th.there laz2 f ++ riders th.there rs)) =
+          RunSpec.blur (RunS w sa th (about v th.there laz f ++ riders th.there rs))
+        rw [e1, e1, zero_next_run hax hok hG hsu I R w subj v hs rs f hW hN hL]
+
+/-- **`[%0 1]` toward `[%next laz th]`**: the goal itself is handed back, and nothing is emitted. -/
+theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} (env : CallEnv)
+    (code : Bell → Option Nomm) {laz : Lazy LS} {th : Jmp} (region : List Nat) {sa : GenSf TM}
+    (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hcl : Ents E sa laz)
+    (hst : StatPre sa (CGoalL.next laz th) region) :
+    pre sa ∧ PostN sa sa laz th region ⟨laz, th⟩ ∧ RunEqN env code (Nomm.n0 1) laz th sa sa ⟨laz, th⟩ ∧
+      Ents E sa laz := by
+  have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
+  refine ⟨hps, ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ _ _ => rfl, fun _ _ h => h, fun _ _ _ => rfl,
+    fun _ _ _ => rfl, fun _ _ => rfl, fun o b hb => ⟨b, hb, rfl⟩, hG.th_args, Or.inr rfl, hG.th_blk,
+    fun q hq => ⟨Or.inr ⟨q, hq, rfl⟩, hG.ent q hq⟩, hG.th_soft, fun r hr => ⟨Or.inr hr, hG.regs r hr⟩, hG.nodup,
+    hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
+    hst.lax laz hmem, hst.norm laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩⟩, ?_, hcl⟩
+  intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
+  refine ⟨f, ?_⟩
+  cases fuel with
+  | zero => simp [nommF] at hS
+  | succ n =>
+    show RunSpec.blur (RunS w sa th (about subj th.there laz f ++ riders th.there rs)) =
+      RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n0 1) with
+        | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
+        | x => x)
+    rw [nommF_zero_some code n w.trace subj subj 1 (slot?_one subj)]
+    rfl
+
+/-- The state after `+bomb`: one new block that crashes. -/
+theorem bomb_eq {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (miss : Option Nat)
+    (h : liftS (bombL miss) sa = some (nex, sb)) :
+    sb = emitS sa ⟨[], [], Termin.bom miss⟩ ∧ nex = ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
+  simp only [bombL] at h
+  rw [liftS_bind] at h
+  obtain ⟨ob, s2, hob, h⟩ := bind_some h
+  rw [emit_eq sa _ hok.nodrop] at hob
+  cases hob
+  simp only [liftS, pure, StateT.pure, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  exact ⟨rfl, rfl⟩
+
+/-- The run from the block of `+bomb` is a crash with the trace of the entry. -/
+theorem bomb_run {sa : GenSf TM} (hok : StOK sa) (miss : Option Nat) (w : World σ) (rq : List Req) :
+    RunS w (emitS sa ⟨[], [], Termin.bom miss⟩) ⟨[], sa.g.bo⟩ rq = some (Tone.two w.trace) := by
+  have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom miss⟩).g) sa.g.bo =
+      some ⟨[], [], Termin.bom miss⟩ := by
+    rw [get_unpM_emitS]; exact if_pos rfl
+  rw [RunS_block w _ _ _ hb (hok.soft_none (Nat.le_refl _)), blockStep_bom]
+  rfl
+
+/-- **`[%0 0]` toward `[%next laz th]`**: `+bomb`. -/
+theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} (hpre : PreOK pre) (env : CallEnv)
+    (code : Bell → Option Nomm) {laz : Lazy LS} {th : Jmp} (region : List Nat) {sa sb : GenSf TM} {nex : NextL LS}
+    (miss : Option Nat) (h : liftS (bombL miss) sa = some (nex, sb))
+    (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) :
+    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n0 0) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  obtain ⟨rfl, rfl⟩ := bomb_eq hok miss h
+  have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom miss⟩).g) sa.g.bo =
+      some ⟨[], [], Termin.bom miss⟩ := by
+    rw [get_unpM_emitS]; exact if_pos rfl
+  refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom miss⟩) rfl hps,
+    ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]),
+    Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_, rfl,
+    Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, fun q hq => (by cases hq), hok.soft_none (Nat.le_refl _),
+    (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
+    (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
+    fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
+    ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq)⟩, ?_, Ents.ofSure _ _ _⟩
+  · intro o ho _ _
+    rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
+  · intro o b hb'
+    refine ⟨b, ?_, rfl⟩
+    rw [get_unpM_emitS, if_neg (Nat.ne_of_lt (unpM_lt hok (by rw [hb']; rfl)))]
+    exact hb'
+  · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
+    refine ⟨f, ?_⟩
+    cases fuel with
+    | zero => simp [nommF] at hS
+    | succ n =>
+      show RunSpec.blur (RunS w _ ⟨[], sa.g.bo⟩ (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs)) =
+        RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n0 0) with
+          | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f rs
+          | x => x)
+      rw [nommF_zero_none code n w.trace subj 0 (slot?_zero subj), bomb_run hok]
+
+/-- **(RUN) for `[%0 ax]` toward every goal with a need**, in every class of needs given entry by entry. -/
+theorem zero_next {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    (env : CallEnv) (code : Bell → Option Nomm) (ax : Nat) :
+    RunLawNG (Ents E) pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) := by
+  intro laz th region sa sb nex h hps hok hG hcl hst
+  have h' : zeroRun ax (CGoalL.next laz th) sa = some (nex, sb) := h
+  unfold zeroRun at h'
+  by_cases h0 : ax = 0
+  · rw [if_pos h0] at h'
+    subst h0
+    exact zero_next_bomb hpre env code region _ h' hps hok hG
+  · rw [if_neg h0] at h'
+    obtain ⟨nex0, s1, hn, h'⟩ := bind_some h'
+    have hn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nex0, s1) := hn
+    cases hn'
+    by_cases h1 : ax = 1
+    · rw [if_pos h1] at h'
+      have h'' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nex, sb) := h'
+      cases h''
+      subst h1
+      exact zero_next_one env code region hps hok hG hcl hst
+    · rw [if_neg h1] at h'
+      obtain ⟨laz1, s2, hsf, h'⟩ := bind_some h'
+      cases hfl : fromL ax laz1 with
+      | none => rw [hfl] at h'; cases h'
+      | some laz2 =>
+        rw [hfl] at h'
+        have h'' : some ((⟨laz2, th⟩ : NextL LS), s2) = some (nex, sb) := h'
+        cases h''
+        exact zero_next_from hE hpre env code (by omega) region hsf hfl hps hok hG hcl hst
 
 end Formalization.SkaModel.RunSpec

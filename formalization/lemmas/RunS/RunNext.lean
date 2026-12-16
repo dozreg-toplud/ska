@@ -88,17 +88,23 @@ def PieceE (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop := P
 def NoSoftQ (s : GenSf TM) (q : Req) : Prop := HoonMap.get s.sofp q.o = none
 
 /-- A predicate of entries that makes a class of needs: it holds of an entry at a block, and of an entry at a
-soft label it depends only on the label and on the record of the call that the label names. -/
+soft label it depends only on the label and on the record of the call that the label names.  `relab` (since
+2026-12-16, for `+soft-from`): an entry that gets another label which names the same call, and a need with the
+same registers and no `%lax` part more, stays in the class. -/
 structure EntClass (E : GenSf TM → Req → Prop) : Prop where
   blk : ∀ s q, HoonMap.get s.sofp q.o = none → E s q
   mono : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
     (∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) → E s' q
+  relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
+    p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
+    flattenNeed q'.sur.ned = flattenNeed q.sur.ned → E s' q'
 
 theorem EntClass.noSoft : EntClass NoSoftQ :=
-  ⟨fun _ _ h => h, fun _ _ _ h e _ => by unfold NoSoftQ at *; rw [e]; exact h⟩
+  ⟨fun _ _ h => h, fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h),
+    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp)⟩
 
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) := by
-  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_⟩
+  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl => ?_⟩
   · constructor
     · intro p hp; rw [h] at hp; cases hp
     · intro p hp; rw [h] at hp; cases hp
@@ -109,8 +115,19 @@ theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need)
     · intro p hp c hc
       rw [e] at hp; rw [hs p hp] at hc
       exact h.2 p hp c hc
+  · constructor
+    · intro p0 hp0 c hc
+      rw [hp'] at hp0; cases hp0
+      rw [hpo, hso] at hc
+      have := h.1 p hp c hc
+      rw [hnl, hfl]; exact this
+    · intro p0 hp0 c hc
+      rw [hp'] at hp0; cases hp0
+      rw [hpo, hso] at hc
+      exact h.2 p hp c hc
 
-theorem EntClass.any : EntClass (fun _ _ => True) := ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial⟩
+theorem EntClass.any : EntClass (fun _ _ => True) :=
+  ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
 
 /-- A need without entries is in every class. -/
 theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=
