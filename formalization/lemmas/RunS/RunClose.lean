@@ -21,7 +21,8 @@ is an atom, `Cls.memoCell` for a key that is a cell), and every direct call `[%2
 (`Cls.mono`, every key, the dropped call included; track RN1, Opus, 2026-12-16), and the soft direct call
 `[%2 p q ~ b ~]` with no memo key at `mono` `|` (`Cls.soft`, toward every goal: next, pick, done; Opus 5.5,
 2026-12-16) or with a memo key that is an atom (`Cls.memoSoft`), which set the second index `sf` of `Cls` to
-true.  Not covered: the soft call with a memo key that is a cell.
+true.  The soft call with a memo key that is a cell never occurs (`EnvOK.sofThis`), so `Cls.memoCell` has no side
+condition and `Cls` covers every `%2` in both modes.
 
 * `closesE`: `Cls env false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
@@ -103,12 +104,13 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
       Cls env false sf sup p → Cls env false sf sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = false →
       Cls env false sf sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
-  /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`, when `sof` is
-  false of the need `this`: the op is `%csm` on one register that holds the subject whole (Hoon lines 4004 to
-  4006), and it calls the subject version of the callee.  The callee's need is not read. -/
+  /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`: the op is `%csm`
+  on one register that holds the subject whole (Hoon lines 4003 to 4006), and it calls the subject version of the
+  callee.  The callee's need is not read.  No side condition (Opus 5.5, 2026-12-16): `sof` is false of the need
+  `this` (`EnvOK.sofThis`, Hoon lines 4003 and 8002), so the soft call with a cell key never occurs, and with this
+  constructor `Cls` covers every `%2` at `mono` `|`. -/
   | memoCell {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} (kh kt : Noun) :
       Cls env false sf sup p → Cls env false sf sup q →
-      env.sof (made p sup) p q b NeedOrd.this = false →
       Cls env false sf sup (Nomm.n2 p q (some (b, some (Noun.cell kh kt))))
   /-- the direct call at `mono` `&`, every memo key (Hoon lines 3983 to 4106 at `mono` `&`): dropped when the
   callee is pure and the product is not used, the tail blocks toward `%done` with no key, the blocks `opt` and
@@ -116,6 +118,31 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
   `env` is never called. -/
   | mono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun} :
       Cls env true sf sup p → Cls env true sf sup q → Cls env true sf sup (Nomm.n2 p q (some (b, key)))
+
+/-- **Every `%2` at `mono` `|` is in `Cls`** (Opus 5.5, 2026-12-16), at the index `sf` true (a soft call may
+occur), from its parts: the indirect call, and every direct call whose callee has a need in `env` or whose memo key
+is a cell, by the value of `sof` and the shape of the key.  (A direct call whose callee has no need in `env` and no
+cell key reads `env.need` of nothing: the model fails unless the call is dropped.) -/
+theorem Cls.two_any {env : CallEnv} {sup : Option Nomm} {p q : Nomm} (hp : Cls env false true sup p)
+    (hq : Cls env false true sup q) (info : Option (Bell × Option Noun))
+    (hn : ∀ b key, info = some (b, key) → (∃ kh kt, key = some (Noun.cell kh kt)) ∨ ∃ n, env.need b = some n) :
+    Cls env false true sup (Nomm.n2 p q info) := by
+  rcases info with _ | ⟨b, key⟩
+  · exact Cls.two hp hq
+  · rcases key with _ | k
+    · obtain ⟨kh, kt, hk⟩ | ⟨n, hb⟩ := hn b none rfl
+      · cases hk
+      · cases hs : env.sof (made p sup) p q b n
+        · exact Cls.direct hp hq hb hs
+        · exact Cls.soft hp hq hb hs
+    · cases k with
+      | cell kh kt => exact Cls.memoCell kh kt hp hq
+      | atom a =>
+        obtain ⟨kh, kt, hk⟩ | ⟨n, hb⟩ := hn b (some (Noun.atom a)) rfl
+        · cases hk
+        · cases hs : env.sof (made p sup) p q b n
+          · exact Cls.memo a hp hq hb hs
+          · exact Cls.memoSoft a hp hq hb hs
 
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of the class has `Law`.  When the soft direct call may occur (`sf`), the class holds the born entry
@@ -144,8 +171,9 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
       (ihq hS hm)
   | memo a _ _ hbn hsof ihp ihq =>
     exact fun hm => law_two_cam env snd code hc hen _ _ _ _ a hbn hsof hE (ihp hS hm) (ihq hS hm)
-  | memoCell kh kt _ _ hsof ihp ihq =>
-    exact fun hm => law_two_csm env snd code hc hen _ _ _ _ kh kt hsof hE (ihp hS hm) (ihq hS hm)
+  | memoCell kh kt _ _ ihp ihq =>
+    exact fun hm => law_two_csm env snd code hc hen _ _ _ _ kh kt (hen.sofThis _ _ _ _) hE (ihp hS hm)
+      (ihq hS hm)
   | mono _ _ _ _ => exact fun hm => by cases hm
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
@@ -186,7 +214,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | soft _ _ _ _ _ _ => exact fun hm => by cases hm
   | memoSoft _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | memo _ _ _ _ _ _ _ => exact fun hm => by cases hm
-  | memoCell _ _ _ _ _ _ _ => exact fun hm => by cases hm
+  | memoCell _ _ _ _ _ _ => exact fun hm => by cases hm
   | mono _ _ ihp ihq => exact fun hm => law_two_mono_H env snd code hc hen _ _ _ _ _ hE (ihp hm) (ihq hm)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
@@ -261,12 +289,11 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 /-- With a memo key that is a cell: persistent memoization.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ [7 8]]`
 calls the subject version of the bell `b` on the subject whole.  Nothing is asked of the callee's need. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
-    (hen : EnvOK env snd code) (b : Bell) (fol : Noun)
-    (hsof : env.sof (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 fol) b NeedOrd.this = false) :
+    (hen : EnvOK env snd code) (b : Bell) (fol : Noun) :
     Law (Ents NoSoftQ) AnySoft
       (runLCS2 env snd none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)))))) env
       code none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8))))) :=
-  closes0 env snd code hc hen (Cls.memoCell (A 7) (A 8) (Cls.zero 1) (Cls.one fol) hsof)
+  closes0 env snd code hc hen (Cls.memoCell (A 7) (A 8) (Cls.zero 1) (Cls.one fol))
 
 /-- With a direct call at `mono` `&`, every key, no side condition.  The formula
 `[%7 [%0 3] [%2 [%0 1] [%1 fol] ~ b key]]` takes the tail of the subject and calls the bell `b` on it. -/

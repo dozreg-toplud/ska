@@ -412,7 +412,11 @@ where `env` is built from the real `long-ska`.  `snd` is the model's `+sound`, a
   holds of `(made p sup)`, or `+need-soft` is false and neither `p` nor `q` is hinted.  `env.sof` is a function
   in the model, so this is a fact about how `env` is built, true by unfolding there.
 * `nolax`: the need of a callee holds no `%lax` (`+lax-out`): the oracle is asked with the parts that `split`
-  gives, and `split` gives none at a `%lax`. -/
+  gives, and `split` gives none at a `%lax`.
+* `sofThis` (Opus 5.5, 2026-12-16, a sharpening of `sof`): `sof` is false at the need `this`.  A call with a
+  memo key that is a cell asks `sof` of `b-ned` = `this` (Hoon line 4003), and `+sound-far` of `%this` is `&`
+  (line 8002), so the first conjunct of `sof` (line 4019) is false.  So a soft call with a cell key never
+  occurs. -/
 structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop where
   pure : PureOK env code
   sound : ∀ nom ned, snd nom ned = true → SoundAt code nom ned
@@ -421,6 +425,7 @@ structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     snd nom ned = true ∨ (needSoft ned (env.sure b) b.less = some false ∧ hinted env.cod p = some false ∧
       hinted env.cod q = some false)
   nolax : ∀ b ned, env.need b = some ned → ordNoLax ned = true
+  sofThis : ∀ nom p q b, env.sof nom p q b NeedOrd.this = false
 
 theorem tbind_isSome2 (x y : Option Tone) (k : Noun → Noun → Option Tone)
     (h : (tbind x fun a => tbind y fun b => k a b).isSome = true) : (tbind x fun _ => y).isSome = true := by
