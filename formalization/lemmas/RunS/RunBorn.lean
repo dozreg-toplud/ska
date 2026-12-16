@@ -1,4 +1,5 @@
 import lemmas.RunS.RunMonoCall
+import lemmas.RunS.RunBornCut
 
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond` (track RN1, Opus 5.5, 2026-12-16)
 
@@ -329,5 +330,253 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
   cond_old := fun k _ => by rw [bornS_cond]
   cond := fun k e he => Or.inl (by rw [bornS_cond] at he; exact he)
   tags := fun o ho => by rw [bornS_tags, if_neg (by omega)]
+
+/-! ## 2. The run of the head, the block of the bond and the block of the call -/
+
+/-- **The need that `+soft-bond` hands back**: no sure part, one entry at the label `l` with the need of the
+callee. -/
+def softLaz (l : Nat) (subNed : Need) : Lazy LS := ⟨Sure.bunt, [⟨l, [], ⟨subNed, HoonSet.empty⟩⟩]⟩
+
+/-- A block `[~ ~ %hop j]` with its hooks: the requests at it, the hook on entry, the hook after the empty body,
+the hop. -/
+theorem runSoft_hookHop {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq : List Req} (o : Nat)
+    (j : Jmp) (ho : HoonMap.get bl o = some ⟨[], [], Termin.hop j⟩) (st : σ) (m : Regs) (tr : Trace) :
+    runSoft O bl X rq scry st m tr ⟨[], o⟩ =
+      match fills m (rq.filter (·.o == o)) with
+      | none => some (Tone.two tr, st)
+      | some m0 => (X.fill o m0).bind fun en => match en with
+        | none => some (Tone.two tr, st)
+        | some m1 => (X.jump o st m1 tr).bind fun y => match y with
+          | some (Sum.inl r) => some r
+          | some (Sum.inr (st', m', tr', j')) => runSoft O bl X rq scry st' m' tr' j'
+          | none => runSoft O bl X rq scry st m1 tr j := by
+  rw [runSoft_eq]
+  show (HoonMap.get bl o).bind _ = _
+  rw [ho]
+  simp only [Option.bind_some]
+  have e0 : evalPass [] [] m = some m := by simp [evalPass, evalPassLoop]
+  unfold stepX restX fills
+  simp only [e0, Option.bind_some]
+  cases List.foldlM fillReq m (rq.filter (·.o == o)) with
+  | none => rfl
+  | some m0 =>
+    simp only [Option.bind_some]
+    cases X.fill o m0 with
+    | none => rfl
+    | some en =>
+      cases en with
+      | none => rfl
+      | some m1 =>
+        simp only [Option.bind_some, runOps]
+        cases X.jump o st m1 tr with
+        | none => rfl
+        | some y =>
+          cases y with
+          | none => rfl
+          | some z => cases z <;> rfl
+
+section bornRun
+variable {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
+
+/-- Away from the main label, the born state has the soft labels of `s1`. -/
+theorem bornS_sofp_ne {k : Nat} (hk : k ≠ s1.g.bo + 4) :
+    HoonMap.get (bornS s1 B c region).sofp k = HoonMap.get s1.sofp k := by
+  rw [bornS_sofp, if_neg hk]
+
+/-- A request away from the main label is at no label of the call at the block of the bond. -/
+theorem atBond_born_ne (hok : StOK s1) (q : Req) (hq : q.o ≠ s1.g.bo + 4) :
+    atBond (bornS s1 B c region) (s1.g.bo + 2) q = false := by
+  unfold atBond
+  rw [bornS_sofp_ne B c region hq]
+  cases hp : HoonMap.get s1.sofp q.o with
+  | none => rfl
+  | some p =>
+    have := hok.lab_lt hp
+    simp only [beq_eq_false_iff_ne]
+    omega
+
+/-- **The bond reads the request at the main label**, and nothing else, when no other request is at the main
+label. -/
+theorem pend_born (hok : StOK s1) (P L : List Req) (q : Req) (hq : q.o = s1.g.bo + 4)
+    (hP : ∀ q' ∈ P, q'.o ≠ s1.g.bo + 4) (hL : ∀ q' ∈ L, q'.o ≠ s1.g.bo + 4) (hnl : noLax q.sur.ned = true) :
+    pend (bornS s1 B c region) (P ++ q :: L) (s1.g.bo + 2) =
+      some [⟨q.v, q.sur.ned, HoonSet.toList q.sur.lok, 1, 1⟩] := by
+  unfold pend
+  have h1 : atBond (bornS s1 B c region) (s1.g.bo + 2) q = true := by
+    unfold atBond; rw [hq, bornS_sofp, if_pos rfl]; simp
+  have h2 : L.filter (atBond (bornS s1 B c region) (s1.g.bo + 2)) = [] :=
+    List.filter_eq_nil_iff.2 (fun q' hq' => by rw [atBond_born_ne B c region hok q' (hL q' hq')]; simp)
+  have h0 : P.filter (atBond (bornS s1 B c region) (s1.g.bo + 2)) = [] :=
+    List.filter_eq_nil_iff.2 (fun q' hq' => by rw [atBond_born_ne B c region hok q' (hP q' hq')]; simp)
+  rw [List.filter_append, h0, List.nil_append, List.filter_cons, if_pos h1, h2]
+  show (takePend (bornS s1 B c region) q).bind (fun a => some [a]) = _
+  unfold takePend
+  rw [hq, bornS_sofp, if_pos rfl]
+  simp [hnl]
+
+/-- Away from the block of the bond, the born state's bonds read the requests as those of `s1`. -/
+theorem pend_born_ne (hok : StOK s1) (L : List Req) {o : Nat} (ho : o ≠ s1.g.bo + 2) :
+    pend (bornS s1 B c region) L o = pend s1 L o := by
+  unfold pend
+  have hA : ∀ q, atBond (bornS s1 B c region) o q = atBond s1 o q := by
+    intro q
+    by_cases hq : q.o = s1.g.bo + 4
+    · unfold atBond
+      rw [hq, bornS_sofp, if_pos rfl, hok.sofp_none (by omega)]
+      simp only [beq_eq_false_iff_ne]
+      omega
+    · unfold atBond; rw [bornS_sofp_ne B c region hq]
+  have hF : L.filter (atBond (bornS s1 B c region) o) = L.filter (atBond s1 o) :=
+    List.filter_congr (fun q _ => hA q)
+  rw [hF]
+  refine mapM_congr_mem (fun q hq => ?_)
+  have hb := (List.mem_filter.1 hq).2
+  have hq4 : q.o ≠ s1.g.bo + 4 := fun e => by
+    unfold atBond at hb; rw [e, hok.sofp_none (by omega)] at hb; cases hb
+  unfold takePend
+  rw [bornS_sofp_ne B c region hq4]
+
+end bornRun
+
+section bornRunEq
+variable {s1 : GenSf TM}
+
+set_option maxHeartbeats 1600000 in
+/-- **The run from the head of a born call, through the block of the bond, to the block of the call**: the
+requests at the head (the sure parts of the riders), then the cut of the noun of the entry at the main label.
+A rider that lacks a part, or a cut that fetches a missing cell, is a crash with the trace of the entry.  With no
+try the run goes on at the block of the call with the store that the cut gives; with tries the callee is called
+in its subject version on `subjectOf`, its product put in `pro`, and the run goes on from `out`. -/
+theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin : Option Noun) (subNed : Need)
+    (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
+    (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
+    {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
+      (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
+    {LL : List Req} (hLL : LL = riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) :
+    RunS w s3 (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+      match fills w.store (ridersS (s1.g.bo + 3) rs) with
+      | none => some (Tone.two w.trace)
+      | some m1 => match softCut sur bl.less subNed x 1 1 with
+        | none => some (Tone.two w.trace)
+        | some ct =>
+          if ct.tries = [] then
+            (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
+              (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
+          else
+            (((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
+                (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less).bind fun S =>
+              (w.O.call w.st bl true [S] w.trace (A 0)).bind fun r =>
+                match r.1 with
+                | Tone.zero v => runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) r.2
+                    (store pro v (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))) w.trace (jmp0 out)
+                | t => some (t, r.2)).map (·.1)) := by
+  -- the blocks and the hooks of the born state
+  have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
+    rw [hs3, bornS_unpM, if_pos rfl]; rfl
+  have hb2 : HoonMap.get (unpM s3.g) (s1.g.bo + 2) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
+    rw [hs3, bornS_unpM, if_neg (by omega), if_pos rfl]; rfl
+  have hb1 : HoonMap.get (unpM s3.g) (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
+    rw [hs3, bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+  have hso3 : HoonMap.get s3.soft (s1.g.bo + 3) = none := by
+    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+  have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
+    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+  have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
+      some (bornRec (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) s1.g.bo) := by
+    rw [hs3, bornS_soft, if_pos rfl]
+  -- where the requests are
+  have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
+    rcases mem_riders hq with h | h
+    · exact Or.inl h
+    · exact Or.inr (hE q h)
+  have hLL' : LL = (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) :: (⟨s1.g.bo + 4, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) ::
+      (riders (s1.g.bo + 3) rs ++ w.frames) := by
+    rw [hLL, riders_cons]; rfl
+  have hrest : ∀ q ∈ riders (s1.g.bo + 3) rs ++ w.frames, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
+    rcases List.mem_append.1 hq with hq | hq
+    · exact hR q hq
+    · exact Or.inr (hF q hq)
+  have f3 : LL.filter (·.o == s1.g.bo + 3) = ⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ :: ridersS (s1.g.bo + 3) rs := by
+    rw [hLL', List.filter_cons, List.filter_cons, List.filter_append, riders_at_self _ rs
+      (fun q hq => by have := hE q hq; omega), filter_o_nil (fun q hq => by have := hF q hq; omega)]
+    simp
+  have fN : ∀ k, k ≠ s1.g.bo + 3 → k ≠ s1.g.bo + 4 → s1.g.bo ≤ k → LL.filter (·.o == k) = [] := by
+    intro k h3 h4 hk
+    rw [hLL', List.filter_cons, List.filter_cons, filter_o_nil (fun q hq => by
+      rcases hrest q hq with h | h <;> omega)]
+    simp only [beq_iff_eq]
+    rw [if_neg (by intro e; exact h3 e.symm), if_neg (by intro e; exact h4 e.symm)]
+  have fill_bunt : ∀ m, fillReq m (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) = some m := fun m => by
+    show fillReq m ⟨s1.g.bo + 3, ⟨Need.none, HoonSet.empty⟩, x, fP⟩ = some m
+    rw [fillReq_nolook]; rfl
+  -- the head
+  rw [RunS_eq, ← hLL]
+  show (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st w.store w.trace ⟨[], s1.g.bo + 3⟩).map _ = _
+  rw [runSoft_hookHop (s1.g.bo + 3) _ hb3, f3, fills_cons, fill_bunt, Option.bind_some]
+  cases hm1 : fills w.store (ridersS (s1.g.bo + 3) rs) with
+  | none => rfl
+  | some m1 =>
+  simp only [(softX_inert hso3).1, (softX_inert hso3).2, Option.bind_some]
+  -- the block of the bond
+  rw [show jmp0 (s1.g.bo + 2) = ⟨[], s1.g.bo + 2⟩ from rfl]
+  rw [runSoft_hookHop (s1.g.bo + 2) _ hb2, fN _ (by omega) (by omega) (by omega)]
+  have hpend : pend s3 LL (s1.g.bo + 2) = some [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] := by
+    rw [hLL', hs3]
+    exact pend_born _ _ region hok [_] _ _ rfl (fun q hq => by rw [List.mem_singleton.1 hq]; simp)
+      (fun q hq => by rcases hrest q hq with h | h <;> omega) hnl
+  have htk : ∀ m, takenAt s3 LL (s1.g.bo + 2) (bornRec (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) s1.g.bo) m =
+      some [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] := fun m => by
+    rw [takenAt_eq, hpend]; rfl
+  have hcut : cutAll sur bl.less [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] =
+      (softCut sur bl.less subNed x 1 1).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
+    rw [cutAll_one]
+    unfold cutOne
+    rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
+  have hfill : (softX w.O (A 0) s3 LL).fill (s1.g.bo + 2) m1 =
+      some ((softCut sur bl.less subNed x 1 1).map fun c =>
+        fillTries (c.tries ++ []) (fillOwn (flattenNeed subNed) (c.own ++ []) m1)) := by
+    simp only [softX, hso2, softFill, htk, Option.map_some]
+    show some ((cutAll sur bl.less _).map _) = _
+    rw [hcut, Option.map_map]
+    rfl
+  rw [show fills m1 ([] : List Req) = some m1 from rfl]
+  dsimp only
+  rw [hfill, Option.bind_some]
+  cases hct : softCut sur bl.less subNed x 1 1 with
+  | none => rfl
+  | some ct =>
+  simp only [Option.map_some, List.append_nil]
+  have hjump : ∀ st m tr, (softX w.O (A 0) s3 LL).jump (s1.g.bo + 2) st m tr =
+      softJump w.O (A 0) s3 LL (s1.g.bo + 2)
+        (bornRec (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) s1.g.bo) st m tr := fun st m tr => by
+    simp only [softX, hso2]
+  rw [hjump]
+  unfold softJump
+  rw [htk, Option.bind_some]
+  show ((Option.bind (cutAll sur bl.less _) _).bind _).map _ = _
+  rw [hcut, hct, Option.map_some, Option.bind_some]
+  simp only [List.append_nil, filter_tryFails hct]
+  by_cases hnil : ct.tries = []
+  · rw [if_pos hnil]
+    rw [if_pos (by rw [hnil]; rfl), Option.bind_some]
+    rw [show jmp0 (s1.g.bo + 1) = ⟨[], s1.g.bo + 1⟩ from rfl]
+    rw [runSoft_hop_block (s1.g.bo + 1) _ hb1 (softX_inert hso1), fN _ (by omega) (by omega) (by omega)]
+    rfl
+  · rw [if_neg hnil]
+    rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
+    simp only [newRec, bornRec]
+    cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
+        (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less with
+    | none => rfl
+    | some S =>
+      simp only [Option.bind_some, Nat.zero_ne_one, if_false, if_true, ite_true]
+      cases hc : w.O.call w.st bl true [S] w.trace (A 0) with
+      | none => rfl
+      | some r =>
+        obtain ⟨t, st'⟩ := r
+        cases t <;> rfl
+
+end bornRunEq
 
 end Formalization.SkaModel.RunSpec
