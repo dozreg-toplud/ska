@@ -369,4 +369,16 @@ theorem law_meanKonst_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
   rw [liftS_bind, cms_bind_some _ (show liftS (simpleNextL (CGoalL.next nz.laz nz.th)) s1 = some (nz, s1) from rfl)]
   exact h
 
+/-- **(MEAN)** (SPEC-CASES 6.9; reading confirmed by the author on 2026-12-16: "the constant is the product of
+the trap for all valid bells for that trap"): the constant that `+mean-konst` (Hoon line 4602) gives for a
+`%mean` with the bell `b` is the product of the code of `b` on every subject that fits the sock of `b`.
+
+A statement, NOT a premise: no theorem of this track takes it, because (RUN) is stated up to the content of
+mean frames and the constant is nowhere else.  It is not proved here: the field `k` of the nomm is written by
+the analysis (the fol loop at `%mean`, Hoon lines 2699 to 2708, from the product sock of the direct call of the
+arm), and its truth is the soundness of that sock, which this track does not have. -/
+def MeanOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (k : Option Noun) : Prop :=
+  ∀ n, meanKonst env b k = some n → ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x →
+    ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.zero n
+
 end Formalization.SkaModel.RunSpec
