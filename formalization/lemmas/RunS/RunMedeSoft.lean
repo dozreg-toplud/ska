@@ -968,6 +968,8 @@ structure GateS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (T : Taken) (o : Na
   kb : ∀ q ∈ KB, D q.1
   kh : ∀ q ∈ KH, s.g.re ≤ q.1 ∧ q.1 < s'.g.re
   khnd : (KH.map (·.1)).Nodup
+  /-- the immediates in front of the block of the bond are into other registers than those in front of the head -/
+  kbkh : ∀ q ∈ KB, ∀ q' ∈ KH, q.1 < q'.1
   recs : ∀ z ∈ R, (∃ q ∈ KH, q.1 = z.1) ∧ ∀ r ∈ flattenNeed z.2.1, D r
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ q ∈ KH, u q.1 = q.1 ∧ read q.1 m = some q.2) →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
@@ -1026,11 +1028,17 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       · exact Or.inl h'
       · exact Or.inr ⟨h'.1, by simp only at hre5; omega⟩
     refine ⟨KB, KH, R, ⟨?_, by rw [L.sofp], L.soft, fun q hq => hD _ (L.kb q hq), fun q hq => ?_, L.khnd,
+      fun q hq q' hq' => ?_,
       fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hm => ?_⟩⟩
     · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
       have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
       exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
     · have := L.kh q hq; simp only at this ⊢; omega
+    · have h1 := L.kh q' hq'
+      simp only at h1
+      rcases hreg' _ (L.kb q hq) with h' | h'
+      · have := hlt _ h'; omega
+      · omega
     · obtain ⟨AR, e, r, cr⟩ := L.cut u m hm
       refine ⟨AR, e, fun t ht x hx => hD _ (r t ht x hx), ?_⟩
       rw [hcutnp] at cr
