@@ -945,4 +945,218 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
               show _ = RunSpec.blur (Kont v)
               rw [e2 ⟨y, hy, hyf⟩ v]
 
+/-! ## 6. Toward a goal with a need, and toward a goal without one -/
+
+set_option maxHeartbeats 1600000 in
+/-- **The direct call at `mono` `&` toward a goal with a need**, from the state `sa` before
+`+need-ord-alloc-regs`: the registers of the need of the call up to `M`, `+kerf` from there (`KF`), then
+`mono_mid`.  On a product, `+kerf` hands it to the goal's need, and the request of the trimmed need of the
+call is dropped in the state `sa`, where its registers are new. -/
+theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) SoftNone rp env code sup p) (hq : RunLawNG (Ents E) SoftNone rq env code sup q)
+    (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s1 s3 s4 s5 s6 sb : GenSf TM} {M : Nat}
+    (hok : StOK sa) (hps : SoftNone sa) (hG : GoalN sa laz th)
+    {bNed : NeedOrd} {mdO : Bool} (hmn : MonoNeedOK env code b mdO bNed)
+    {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    {out pro : Nat} (KF : KerfPostS (rew sa M) s1 laz th out pro)
+    (plO : Nat → Pole) (plP : Nat → Nat → Pole)
+    (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure (lazyReg subPes)) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    SoftNone sb ∧ PostN sa sb laz th region nex ∧
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  have hp1 : SoftNone s1 := PreOK.none sa s1 (fun o ho' => KF.soft_keys o ho') hps
+  obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
+    hM hnd hreg hord (CallMid.of_kerf KF) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
+  refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
+  have hRAl : ∀ r ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs r.1 := (List.pairwise_cons.1 hRA).1
+  have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
+  have hWs : WOld w sa (rs.map (·.1)) :=
+    ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+  refine ⟨whole, ?_⟩
+  refine RUN w subj rs fuel f (fun v => KS w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
+    (fun v vp _ => ?_) (fun hex v => KS_rider_crash hG w v whole rs hex)
+  -- a product: `+kerf`, and the request of the trimmed need of the call is dropped where its registers are new
+  have hreg' : ∀ x ∈ flattenNeed (trim subNed vp), sa.g.re ≤ x ∧ x < M := fun x hx => hreg x (trim_regs _ _ x hx)
+  have hW0 : WOld w (rew sa M) (laz ::
+      (((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1))) :=
+    ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hM, fun e he => by
+      obtain ⟨heo, hrg⟩ := hW.frames e he
+      refine ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, fun l hl => ?_⟩⟩
+      simp only [List.map_cons, List.mem_cons] at hl
+      rcases hl with rfl | rfl | hl
+      · exact (hrg y hy).2 _ List.mem_cons_self
+      · intro hx; rw [lazyRegs_ofSure] at hx
+        have := (hreg' y hx).1; have := (hrg y hy).1; omega
+      · exact (hrg y hy).2 l (List.mem_cons_of_mem _ hl)⟩
+  have hN0 : NeedsOK (rew sa M)
+      (((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1)) := fun l hl => by
+    simp only [List.map_cons, List.mem_cons] at hl
+    rcases hl with rfl | hl
+    · refine ⟨fun y hy => ?_, fun e he => by cases he⟩
+      rw [lazyRegs_ofSure] at hy
+      exact (hreg' y hy).2
+    · exact ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
+  have hRA0 : RidersApart ((laz, A 0, whole) :: (ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) := by
+    refine List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_,
+      List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_, hRA'⟩⟩
+    · rcases List.mem_cons.1 hy with rfl | hy
+      · have hx' : x ∈ lazyRegs (ofSure (⟨trim subNed vp, HoonSet.empty⟩ : Sure LS)) := hx'
+        rw [lazyRegs_ofSure] at hx'
+        have := (hreg' x hx').1; have := hG.regs x hx; omega
+      · exact hRAl y hy x hx hx'
+    · have hx : x ∈ lazyRegs (ofSure (⟨trim subNed vp, HoonSet.empty⟩ : Sure LS)) := hx
+      rw [lazyRegs_ofSure] at hx
+      have := (hreg' x hx).1
+      have := rlt y.1 (List.mem_map_of_mem hy) x hx'; omega
+  have J : RunS w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, whole) ::
+        (ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs)) =
+      RunS w sa th (riders th.there ((laz, v, whole) ::
+        (ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs)) :=
+    KF.run w v whole ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) hW0 hN0 hRA0 hLA
+  rw [J]
+  exact congrArg RunSpec.blur
+    (KS_drop_new hok hG w v whole (trim subNed vp) vp whole rs hW hN (fun y hy => (hreg' y hy).1)
+      (fits_trim subNed vp))
+
+set_option maxHeartbeats 3200000 in
+/-- **The direct call at `mono` `&` toward a goal without a need** (`%pick`, or `%done` with a memo key), from
+the state `sa` before `+need-ord-alloc-regs`: `+simple-next` toward the goal, `+kerf`, then `mono_mid`.  On a
+product the block of `+simple-next` hands it to the goal, and the request of the trimmed need of the call is
+dropped. -/
+theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) SoftNone rp env code sup p) (hq : RunLawNG (Ents E) SoftNone rq env code sup q)
+    {goal : CGoalL LS} (hflat : Flat goal) (region : List Nat) {sa sx s1 s3 s4 s5 s6 sb : GenSf TM} {M : Nat}
+    (hok : StOK sa) (hps : SoftNone sa) (hG : GoalOK sa goal) (hst : StatPre sa goal region)
+    {bNed : NeedOrd} {mdO : Bool} (hmn : MonoNeedOK env code b mdO bNed)
+    {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    {nz : NextL LS} (hsn : liftS (simpleNextL goal) (rew sa M) = some (nz, sx))
+    {out pro : Nat} (hk : liftS (kerf nz) sx = some ((out, pro), s1))
+    (plO : Nat → Pole) (plP : Nat → Nat → Pole)
+    (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure (lazyReg subPes)) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    SoftNone sb ∧ Post sa sb goal region nex ∧
+      RunEq env code sup (Nomm.n2 p q (some (b, key))) goal sa sb nex ∧ Ents E sb nex.laz := by
+  -- `+simple-next` toward the goal, as the case `[%0 1]`
+  have hz : zeroRun 1 goal (rew sa M) = some (nz, sx) := by
+    unfold zeroRun
+    rw [if_neg (by decide), cms_bind_some _ hsn, if_pos rfl]
+    rfl
+  have hok0 : StOK (rew sa M) := StOK_rew hok hM
+  have hps0 : SoftNone (rew sa M) := hps
+  have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
+  obtain ⟨hpx, Pq, Eq, _⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.none
+    env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
+  have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
+  have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
+  have KF := (kerf_law hk Pq.ok hGz hns).toS hns
+  have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
+  -- the state in which the blocks of the call are emitted
+  have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
+  have hrex : M ≤ sx.g.re := Pq.re_le
+  have hbo1 : s1.g.bo = sx.g.bo + 1 := KF.bo
+  have hpro : pro = sx.g.re := KF.r_eq
+  have hre1 : sx.g.re < s1.g.re := KF.re_lt
+  have MID : CallMid sa M s1 out pro :=
+    { ok := KF.ok
+      bo := by omega
+      blk := KF.blk
+      pro_ge := by omega
+      pro_lt := by omega
+      ncond := KF.ncond
+      cond_old := fun k hk => by
+        rw [KF.cond_old k (by omega)]
+        exact Pq.cond_old k hk }
+  obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
+    hM hnd hreg hord MID hp1 plO plP hplO hplP h3 h4 h5 h6 h7
+  have Pk : PostN (rew sx sa.g.re) sb nz.laz nz.th region nex := by
+    exact kerf_then_rew (sa := rew sx sa.g.re) (M := sx.g.re) (Nat.le_trans hM hrex) KF PP
+  refine ⟨hpb, Post.then_rew hM Pq Pk, ?_, gb⟩
+  -- (RUN)
+  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  refine ⟨whole, ?_⟩
+  refine RUN w subj rs fuel f (fun v => KS w sa goal v whole rs) hW hN hRA hO hF hR hS
+    (fun v vp _ => ?_) (fun hex v => KS_flat_crash hflat hG w v whole rs hD hex)
+  have hreg' : ∀ x ∈ flattenNeed (trim subNed vp), sa.g.re ≤ x ∧ x < M := fun x hx => hreg x (trim_regs _ _ x hx)
+  have hfx := fits_trim subNed vp
+  obtain ⟨hW0, hN0, hRA0⟩ := new_rider_old hM hreg' w rs vp whole hW hN hRA
+  -- `+kerf` hands the product to the register of `+simple-next`
+  have hW1 : WOld w sx (nz.laz ::
+      ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1)) :=
+    ⟨fun k x hk => Nat.lt_of_lt_of_le (hW0.store k x hk) Pq.re_le, fun e he => by
+      obtain ⟨ho, hrg⟩ := hW0.frames e he
+      refine ⟨Nat.lt_of_lt_of_le ho Pq.bo_le, fun r hr => ?_⟩
+      obtain ⟨hlt, hne⟩ := hrg r hr
+      refine ⟨Nat.lt_of_lt_of_le hlt Pq.re_le, fun l hl => ?_⟩
+      rcases List.mem_cons.1 hl with rfl | hl
+      · intro hx; have h1 : M ≤ r := (Pq.regs r hx).1; have h2 : r < M := hlt; omega
+      · exact hne l hl⟩
+  have hN1 : NeedsOK sx (((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs : List Rider).map (·.1)) :=
+    fun l hl => ⟨fun r hr => Nat.lt_of_lt_of_le ((hN0 l hl).1 r hr) Pq.re_le,
+      fun e he => Nat.lt_of_lt_of_le ((hN0 l hl).2 e he) Pq.bo_le⟩
+  have hA1 : RidersApart ((nz.laz, A 0, whole) :: (ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) :=
+    List.pairwise_cons.2 ⟨fun y hy x hx hx' => by
+      have a : x < M := (hN0 y.1 (List.mem_map.2 ⟨y, hy, rfl⟩)).1 x hx'
+      have c : M ≤ x := (Pq.regs x hx).1
+      omega, hRA0⟩
+  have hL1 : LabApart sx nz.laz
+      (ridersE ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) ++ w.frames) :=
+    fun e he _ x hx hxe => by
+      have h1 : sa.g.bo ≤ e.o := (Pq.ent e he).1
+      rcases List.mem_append.1 hx with hx | hx
+      · have h2 : x.o < sa.g.bo := hN0.ridersE_lt hok0 x hx
+        omega
+      · have h2 : x.o < sa.g.bo := (hW0.frames x hx).1
+        omega
+  have J : RunS w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, whole) ::
+        (ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs)) =
+      RunNexS w sx nz v whole (riders nz.th.there ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs)) := by
+    have J0 := KF.run w v whole ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) hW1 hN1 hA1 hL1
+    rw [riders_cons nz.th.there nz.laz] at J0
+    exact J0
+  -- the block of `+simple-next` hands it to the goal
+  have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
+    nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
+  obtain ⟨f', hqE0⟩ := Eq w v ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) 1 whole hW0 hN0 hRA0
+    (fun e r hr => by
+      rcases List.mem_cons.1 hr with rfl | hr
+      · exact hasParts_fits (trim subNed vp) vp hfx
+      · exact hD e r hr) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+  have hqE : RunSpec.blur (RunNexS w sx nz v whole
+        (riders nz.th.there ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs))) =
+      RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
+        | some (Tone.zero u) => KS w (rew sa M) goal u f'
+            ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs)
+        | r => r) := hqE0
+  rw [hz1] at hqE
+  rw [J, hqE]
+  -- the request of the trimmed need of the call is dropped at the goal
+  have hd : KS w (rew sa M) goal v f' ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs) =
+      KS w sa goal v whole rs :=
+    (KS_rew w sa M goal v f' _).trans
+      (KS_flat_drop hok hflat hG w v f' whole (trim subNed vp) vp whole rs hW hN (fun y hy => (hreg' y hy).1) hfx)
+  exact congrArg RunSpec.blur hd
+
 end Formalization.SkaModel.RunSpec
