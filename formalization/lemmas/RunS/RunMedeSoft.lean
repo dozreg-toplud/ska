@@ -458,16 +458,18 @@ theorem wr_loc : ∀ (K : List (Nat × Noun)), Loc (fun x => ∃ y ∈ K, y.1 = 
       · exact h
 
 /-- **Two cuts, up to immediates `KB`**: both crash, or they have the same tries, and on the registers of the
-callee's need the first one's nouns are those of the second one with the immediates after them. -/
+callee's need the first one's nouns are those of the second one with the immediates after them, and no
+immediate is into a register of a try. -/
 def CutRel (cal : List Nat) (KB : List (Nat × Noun)) : Option Cut → Option Cut → Prop
   | Option.none, Option.none => True
   | some cG, some cR => cR.tries = cG.tries ∧
-      ∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwn cal cR.own m)) y = HoonMap.get (fillOwn cal cG.own m) y
+      (∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwn cal cR.own m)) y = HoonMap.get (fillOwn cal cG.own m) y) ∧
+      ∀ t ∈ cG.tries, ∀ r ∈ flattenNeed t.2.2, ∀ q ∈ KB, q.1 ≠ r
   | _, _ => False
 
 theorem CutRel.nil_some (cal : List Nat) (c : Cut) :
     CutRel cal [] (some c) (some ⟨c.own ++ [], c.tries ++ []⟩) :=
-  ⟨by simp, fun m y _ => by simp [wr]⟩
+  ⟨by simp, fun m y _ => by simp [wr], fun _ _ _ _ q hq => by cases hq⟩
 
 theorem CutRel.nil (cal : List Nat) (x : Option Cut) :
     CutRel cal [] x (x.map fun c => ⟨c.own ++ [], c.tries ++ []⟩) := by
@@ -483,6 +485,8 @@ theorem CutRel.comb {cal : List Nat} {KB1 KB2 pre : List (Nat × Noun)} {X1 X2 Y
     (hk1 : ∀ q ∈ KB1, D1 q.1) (hk2 : ∀ q ∈ KB2, D2 q.1) (hkp : ∀ q ∈ pre, Dp q.1)
     (hx1 : ∀ c, X1 = some c → ∀ q ∈ c.own, D1 q.1) (hx2 : ∀ c, X2 = some c → ∀ q ∈ c.own, D2 q.1)
     (hy1 : ∀ c, Y1 = some c → ∀ q ∈ c.own, D1 q.1) (hy2 : ∀ c, Y2 = some c → ∀ q ∈ c.own, D2 q.1)
+    (ht1 : ∀ c, X1 = some c → ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, D1 r)
+    (ht2 : ∀ c, X2 = some c → ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, D2 r)
     (hpre : ∀ m m' y, y ∈ cal → Dp y → HoonMap.get (wr pre m) y = HoonMap.get (fillOwn cal pre m') y) :
     CutRel cal (KB2 ++ KB1 ++ pre)
       (X1.bind fun x => X2.map fun y => ⟨pre ++ (x.own ++ y.own), x.tries ++ y.tries⟩)
@@ -505,9 +509,24 @@ theorem CutRel.comb {cal : List Nat} {KB1 KB2 pre : List (Nat × Noun)} {X1 X2 Y
         cases Y2 with
         | none => exact h2.elim
         | some y2 =>
-          obtain ⟨t1, o1⟩ := h1
-          obtain ⟨t2, o2⟩ := h2
-          refine ⟨by simp only; rw [t1, t2], fun m y hy => ?_⟩
+          obtain ⟨t1, o1, k1⟩ := h1
+          obtain ⟨t2, o2, k2⟩ := h2
+          refine ⟨by simp only; rw [t1, t2], fun m y hy => ?_, fun t ht r hr q hq e => ?_⟩
+          rotate_left
+          · simp only at ht
+            rcases List.mem_append.1 ht with ht | ht
+            · have d1 := ht1 x1 rfl t ht r hr
+              rcases List.mem_append.1 hq with hq | hq
+              · rcases List.mem_append.1 hq with hq | hq
+                · exact hd12 r d1 (by rw [← e]; exact hk2 q hq)
+                · exact k1 t ht r hr q hq e
+              · exact hdp1 r (by rw [← e]; exact hkp q hq) d1
+            · have d2 := ht2 x2 rfl t ht r hr
+              rcases List.mem_append.1 hq with hq | hq
+              · rcases List.mem_append.1 hq with hq | hq
+                · exact k2 t ht r hr q hq e
+                · exact hd12 r (by rw [← e]; exact hk1 q hq) d2
+              · exact hdp2 r (by rw [← e]; exact hkp q hq) d2
           simp only
           have lK1 := (wr_loc KB1).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hk1 q hq)
           have lK2 := (wr_loc KB2).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hk2 q hq)
@@ -772,14 +791,16 @@ theorem cutRel_cell {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q : Need} {a
     CutRel cal (KB2 ++ KB1 ++ pre) X (cutAll sur kk (AR1 ++ AR2)) := by
   rw [hX, cutAll_append]
   exact CutRel.comb c1 c2 (D1 := (· ∈ flattenNeed p)) (D2 := (· ∈ flattenNeed q)) (Dp := Dp) hd hdp1 hdp2 hk1 hk2
-    hkp softCut_own_in softCut_own_in (cutAll_own_in r1) (cutAll_own_in r2) hpre
+    hkp softCut_own_in softCut_own_in (cutAll_own_in r1) (cutAll_own_in r2)
+    (fun c hc t ht r hr => (softCut_regs sur kk p _ _ _ c hc).2 t ht r hr)
+    (fun c hc t ht r hr => (softCut_regs sur kk q _ _ _ c hc).2 t ht r hr) hpre
 
 theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd pr : Nat) (sp : SoftPart)
     (c : SoftCall) (s : GenSf TM) (hc : HoonMap.get s.soft sp.o = some c) :
     LoopS cal sur kk Need.none som nd pr sp c s s [] [] [] := by
   refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, fun y => ?_, fun q hq => (by cases hq),
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
-    fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl⟩⟩⟩
+    fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -794,7 +815,7 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
   obtain ⟨g', h', rfl⟩ := liftS_some h
   refine ⟨(prep_addOps _ _ _ _ hd h').congr (fun y => ?_), rfl, fun y => ?_, fun q hq => ?_,
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
-    fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_⟩⟩⟩
+    fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -920,8 +941,8 @@ theorem CutRel.of_cutR {cal : List Nat} {KB : List (Nat × Noun)} {X Z Y : Optio
       | none => exact h2.elim
       | some cy =>
         obtain ⟨t1, o1⟩ := h1
-        obtain ⟨t2, o2⟩ := h2
-        refine ⟨by rw [t2, t1], fun m y hy => ?_⟩
+        obtain ⟨t2, o2, k2⟩ := h2
+        refine ⟨by rw [t2, t1], fun m y hy => ?_, fun t ht => k2 t (by rw [t1]; exact ht)⟩
         rw [o2 m y hy, fillOwn_ownC cal cz.own, o1, ← fillOwn_ownC]
 
 /-- What the gate of `+mede` leaves at an entry at the soft label `o`: as `LoopS`, the label retired, and the
