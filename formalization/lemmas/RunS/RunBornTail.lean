@@ -1803,4 +1803,38 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
               (fun z a hz hza => hsr b nb hnb vp hbfit z a hz hza n w.trace r hcv)).trans ?_
             cases r <;> rfl
 
+/-! ## The law of the soft direct call -/
+
+/-- **The law of the direct call that is soft, without a memo key, `mono` `|`** (`[%2 p q ~ b ~]` when `sof` of
+Hoon line 4019 is true), whatever soft calls are open, in every class of needs given entry by entry that holds
+the born entry (`BornIn`): from the laws of `p` and `q`, `CodeOK`, `EnvOK` and (SURE-READ).  Toward a goal
+with a need the call is dropped when the callee is pure and the need asks nothing (`two_dropS`, as when not
+soft), and made otherwise (`two_callS_soft`); toward `%pick` it is made (`two_callS_pick_soft`); toward `%done`
+it is the tail call (`two_callS_done_soft`). -/
+theorem law_two_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) (sup : Option Nomm) (p q : Nomm)
+    (b : Bell) {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n2 p q (some (b, none)))) env code sup
+      (Nomm.n2 p q (some (b, none))) := by
+  have e : (runLCS2 env snd sup (Nomm.n2 p q (some (b, none))) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q (some (b, none)) sup := by
+    funext goal region
+    rw [runLCS2]
+  rw [e]
+  refine ⟨fun goal region sa sb nex hr hflat hps hok hG hst => ?_,
+    fun laz th region sa sb nex hr hps hok hG hg hst => ?_⟩
+  · cases goal with
+    | next laz th => exact hflat.elim
+    | done => exact two_callS_done_soft env snd code hc hen hsr hE hEB _ _ p q b sup hp.next hq.next hbn hsof hr hok
+    | pick z o =>
+      exact two_callS_pick_soft env snd code hc hen hsr hE hEB _ _ p q b sup hp.next hq.next hbn hsof hr hok hG hst
+  · by_cases hd : (env.pure b && noneEquivalentL laz) = true
+    · rw [Bool.and_eq_true] at hd
+      exact two_dropS env snd code hc hen hE _ _ p q b none sup hp.next hq.next hd.1 hd.2 hr hps hok hG
+    · exact two_callS_soft env snd code hc hen hsr hE hEB _ _ p q b sup hp.next hq.next hbn hsof
+        (Bool.not_eq_true _ ▸ hd) hr hok hG (hst.keys laz (List.mem_singleton.2 rfl))
+
 end Formalization.SkaModel.RunSpec
