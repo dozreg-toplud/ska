@@ -21,6 +21,7 @@ model (`CollapseSpecSoft.lean`), what `softX_respKS` of `RunSoftSplit.lean` asks
    against its halves.
 6. `softSplit_ok`: the state after is well formed; its labels.
 7. `softSplit_law`: **the law of the gate**: `Hook.RespK` at the block of the bond, through `softX_respKS`.
+8. `splitCut_perm`: the cut of the same nouns in another order, given that the tries are at different nodes.
 -/
 
 set_option maxRecDepth 8000
@@ -1191,5 +1192,62 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     rcases hGG z hz with h1 | h1
     · exact h2.2 h1
     · omega
+
+/-! ## 8. The requests at the labels of a call in another order -/
+
+/-- `mapM` into `Option` over a permutation: both fail, or the results are a permutation. -/
+theorem mapM_perm_opt {α β : Type} (f : α → Option β) {l l' : List α} (h : l'.Perm l) :
+    (l'.mapM f = none ∧ l.mapM f = none) ∨
+      ∃ cs cs', l.mapM f = some cs ∧ l'.mapM f = some cs' ∧ cs'.Perm cs := by
+  induction h with
+  | nil => exact Or.inr ⟨[], [], rfl, rfl, List.Perm.refl _⟩
+  | cons a _ ih =>
+    rw [List.mapM_cons, List.mapM_cons]
+    cases f a with
+    | none => exact Or.inl ⟨rfl, rfl⟩
+    | some b =>
+      rcases ih with ⟨e1, e2⟩ | ⟨cs, cs', e1, e2, hp⟩
+      · rw [e1, e2]; exact Or.inl ⟨rfl, rfl⟩
+      · rw [e1, e2]; exact Or.inr ⟨b :: cs, b :: cs', rfl, rfl, hp.cons b⟩
+  | swap a b l =>
+    simp only [List.mapM_cons]
+    cases f a <;> cases f b <;> cases l.mapM f <;>
+      first
+      | exact Or.inl ⟨rfl, rfl⟩
+      | exact Or.inr ⟨_, _, rfl, rfl, List.Perm.swap _ _ _⟩
+  | trans _ _ ih1 ih2 =>
+    rcases ih1 with ⟨e1, e2⟩ | ⟨cs, cs', e1, e2, hp⟩
+    · rcases ih2 with ⟨e3, e4⟩ | ⟨ds, ds', e3, e4, hq⟩
+      · exact Or.inl ⟨e1, e4⟩
+      · rw [e2] at e4; cases e4
+    · rcases ih2 with ⟨e3, e4⟩ | ⟨ds, ds', e3, e4, hq⟩
+      · rw [e1] at e3; cases e3
+      · rw [e1] at e4; cases e4
+        exact Or.inr ⟨ds, cs', e3, e2, hp.trans hq⟩
+
+/-- **The cut of the same nouns in another order does what the cut does**, with no op, when the tries of the
+cut are at different nodes (the fact (NODES) of SPEC-SOFT section 4, for the entries of one call), the cut names
+its registers once and none of them in a try.  This is what puts the pieces of several entries into the order
+of the law (the heads' pieces, then the tails'). -/
+theorem splitCut_perm {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (sur : NeedOrd) (k : Sock)
+    {G G' : List Taken} (hp : G'.Perm G)
+    (hG : ∀ c, cutAll sur k G = some c → (c.tries.map (·.1)).Nodup ∧ (c.own.map (·.1)).Nodup ∧
+      ∀ o ∈ c.own, ∀ t ∈ c.tries, o.1 ∉ flattenNeed t.2.2) :
+    SplitCut O scry N P sur k [] G G' := by
+  unfold SplitCut
+  rcases mapM_perm_opt (cutOne sur k) hp with ⟨e1, e2⟩ | ⟨cs, cs', e1, e2, hpp⟩
+  · unfold cutAll; rw [e1, e2]; trivial
+  · have hc := hG ⟨cs.flatMap (·.own), cs.flatMap (·.tries)⟩ (by unfold cutAll; rw [e1]; rfl)
+    have po : (cs'.flatMap (·.own)).Perm (cs.flatMap (·.own)) := hpp.flatMap_right _
+    have pt : (cs'.flatMap (·.tries)).Perm (cs.flatMap (·.tries)) := hpp.flatMap_right _
+    unfold cutAll; rw [e1, e2]
+    show SplitRel O scry N P [] (some ⟨cs.flatMap (·.own), cs.flatMap (·.tries)⟩)
+      (some ⟨cs'.flatMap (·.own), cs'.flatMap (·.tries)⟩)
+    refine ⟨pt, hc.1, hc.2.1, ?_, hc.2.2, ?_, ?_, ?_⟩
+    · exact ((po.map _).nodup_iff).2 hc.2.1
+    · intro o ho; exact hc.2.2 o (po.subset ho)
+    · intro y hy _; exact ⟨y, po.subset hy, rfl⟩
+    · intro st tr m' hPm hown
+      exact ⟨m', A 0, rfl, hPm, fun y hy _ => hown y (po.symm.subset hy), fun _ _ _ => rfl⟩
 
 end Formalization.SkaModel.RunSpec
