@@ -563,4 +563,49 @@ theorem subjectOf_same (sur : NeedOrd) (k0 : Sock) (X : Noun) (tom : List (Nat �
             unfold read
             rw [hg]
 
+/-- **A cut that crashes fetches a missing cell that the callee reads first thing**: from a node with the prefix
+1, the cut is `none` only at an atom against a pair at a node where `+sure-at` holds. -/
+theorem softCut_none_sure (sur : NeedOrd) (k : Sock) (X : Noun) : ∀ (ned : Need) (v : Noun) (node : Nat),
+    node ≠ 0 → slot? node X = some v → softCut sur k ned v node 1 = none →
+      ∃ z a, sureAt z sur k = some true ∧ slot? z X = some (Noun.atom a)
+  | Need.none, _, _, _, _, h => by simp [softCut] at h
+  | Need.lax _ _ _ _, _, _, _, _, h => by simp [softCut] at h
+  | Need.this _, _, _, _, _, h => by simp [softCut] at h
+  | Need.pair hh tt, Noun.atom n, node, hn, hs, h => by
+    unfold softCut at h
+    split at h
+    · cases h
+    · rename_i hc
+      refine ⟨node, n, ?_, hs⟩
+      by_cases e : sureAt node sur k = some true
+      · exact e
+      · exact (hc ⟨hn, rfl, e⟩).elim
+  | Need.pair hh tt, Noun.cell a b, node, hn, hs, h => by
+    unfold softCut at h
+    simp only [softHalves_one hn] at h
+    cases hx : softCut sur k hh a (2 * node) 1 with
+    | none => exact softCut_none_sure sur k X hh a _ (by omega) (slot?_left hs) hx
+    | some x =>
+      cases hy : softCut sur k tt b (2 * node + 1) 1 with
+      | none => exact softCut_none_sure sur k X tt b _ (by omega) (slot?_right hs) hy
+      | some y => rw [hx, hy] at h; cases h
+  | Need.both r hh tt, Noun.atom n, node, hn, hs, h => by
+    unfold softCut at h
+    split at h
+    · cases h
+    · rename_i hc
+      refine ⟨node, n, ?_, hs⟩
+      by_cases e : sureAt node sur k = some true
+      · exact e
+      · exact (hc ⟨hn, rfl, e⟩).elim
+  | Need.both r hh tt, Noun.cell a b, node, hn, hs, h => by
+    unfold softCut at h
+    simp only [softHalves_one hn] at h
+    cases hx : softCut sur k hh a (2 * node) 1 with
+    | none => exact softCut_none_sure sur k X hh a _ (by omega) (slot?_left hs) hx
+    | some x =>
+      cases hy : softCut sur k tt b (2 * node + 1) 1 with
+      | none => exact softCut_none_sure sur k X tt b _ (by omega) (slot?_right hs) hy
+      | some y => rw [hx, hy] at h; cases h
+
 end Formalization.SkaModel.RunSpec
