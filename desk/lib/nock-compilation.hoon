@@ -476,10 +476,13 @@
     ^-  sock
     ?:  =(1 axe)  two
     ?:  |(=(%void one) =(%void two))  %void
-    ?:  &(?=([%| *] one) ?=([%| *] two))  *sock
+    ::  an edit takes its target apart down to .axe: the product is a cell
+    ::  along the path even where nothing is known (the cells of two
+    ::  unknown halves are kept, see +knit)
+    ::
     =|  acc=(list (pair ?(%2 %3) sock))
     |-  ^-  sock
-    ?.  |(=(1 axe) &(?=([%| *] one) ?=([%| *] two)))
+    ?.  =(1 axe)
       ?-  (cap axe)
           %2  $(one (hed one), acc [[%2 (tel one)] acc], axe (mas axe))
           %3  $(one (tel one), acc [[%3 (hed one)] acc], axe (mas axe))
