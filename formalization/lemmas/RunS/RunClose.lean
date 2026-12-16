@@ -19,6 +19,7 @@ import lemmas.RunS.RunConsN
 import lemmas.RunS.RunSplitSoft
 import lemmas.RunS.RunIntoSoft
 import lemmas.RunS.RunConsLaw
+import lemmas.RunS.RunTenLaw
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -44,6 +45,12 @@ sound trap (`Cls.meanSound`) or with a soft call of kind `%mean` (`Cls.meanSoft`
 puts the three forms of `mono` `|` together.  `Cls.meanSoft` carries two facts of the analysis as premises,
 (TRAP-CELL) and a bell sock that is not `%void`; for (TRAP-CELL), which speaks of the plain interpreter, `Cls`
 has the argument `code`.
+
+The cons `[p q]` (`Cls.cons`) and the edit `[%10 [a v] q]` (`Cls.ten`) are covered in both modes and toward
+every goal (Fable, 2026-12-17; SPEC-CASES section 7).  With them the forms of Nock that `Cls` covers in both
+modes are: the cons, `%0`, `%1`, `%2` (every form of `info`), `%6`, `%7`, `%10`, `%11` (every form) and
+`[%mean ...]`.  NOT covered, in either mode: `%3` (`Nomm.n3`), `%4` (`Nomm.n4`), `%5` (`Nomm.n5`) and `%12`
+(`Nomm.n12`); a nomm that holds one of them anywhere is not in `Cls`.
 
 * `closesE`: `Cls env snd code false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
@@ -95,6 +102,10 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   whose law with entries at soft labels is `split_runS` -/
   | cons {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.cons p q)
+  /-- the edit `[%10 [a v] q]` (Hoon lines 4254 to 4266; since 2026-12-17, Fable): `+simple-next`, then `+into`,
+  whose law with entries at soft labels is `into_runS`; `v` is the new part, `q` the edited noun -/
+  | ten {m sf : Bool} {sup : Option Nomm} {v q : Nomm} (a : Nat) :
+      Cls env snd code m sf sup v → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n10 a v q)
   /-- the tail of a `%7` is compiled under its head (Hoon line 4251) -/
   | seven {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf (some p) q → Cls env snd code m sf sup (Nomm.n7 p q)
@@ -284,6 +295,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | six _ _ _ ihp ihq ihr =>
     exact fun hm => law_sixS env snd code _ _ _ _ hE hPc (ihp hS hm) (ihq hS hm) (ihr hS hm)
   | cons _ _ ihp ihq => exact fun hm => law_cons env snd code _ _ _ hE hPc (ihp hS hm) (ihq hS hm)
+  | ten a _ _ ihv ihq => exact fun hm => law_ten env snd code _ a _ _ hE hPc (ihv hS hm) (ihq hS hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven env snd code _ _ _ hc (ihp hS hm) (ihq hS hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
   | direct _ _ hbn hsof ihp ihq =>
@@ -348,6 +360,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | one k => exact fun _ => law_one_H env snd code _ k hE
   | six _ _ _ ihp ihq ihr => exact fun hm => law_six_H env snd code _ _ _ _ hE (ihp hm) (ihq hm) (ihr hm)
   | cons _ _ ihp ihq => exact fun hm => law_cons_H env snd code _ _ _ hE (ihp hm) (ihq hm)
+  | ten a _ _ ihv ihq => exact fun hm => law_ten_H env snd code _ a _ _ hE (ihv hm) (ihq hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven_H env snd code _ _ _ hc (ihp hm) (ihq hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | direct _ _ _ _ _ _ => exact fun hm => by cases hm
@@ -385,6 +398,22 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     Law (Ents (PieceE env.need)) SoftNone
       (runH env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
+  closes_H env snd code hc hen (EntClass.piece env.need) (m := true) (sf := false) (by repeat constructor) rfl
+
+/-- With the cons and the edit.  The formula `[%10 [2 [%0 3]] [[%0 2] [%0 1]]]` makes the cell of the head of
+the subject and the subject, and puts the tail of the subject in the place of its head. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (hen : EnvOK env snd code) (sup : Option Nomm) :
+    Law (Ents NoSoftQ) AnySoft
+      (runLCS2 env snd sup (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1)))) env code sup
+      (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1))) :=
+  closes0 env snd code hc hen (by repeat constructor)
+
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (hen : EnvOK env snd code) (sup : Option Nomm) :
+    Law (Ents (PieceE env.need)) SoftNone
+      (runH env snd sup (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1)))) env code sup
+      (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1))) :=
   closes_H env snd code hc hen (EntClass.piece env.need) (m := true) (sf := false) (by repeat constructor) rfl
 
 /-- With the indirect call.  The formula `[%7 [%0 3] [%2 [%0 3] [%0 2]]]` takes the tail of the subject, a pair
