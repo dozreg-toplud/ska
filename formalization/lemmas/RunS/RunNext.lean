@@ -104,13 +104,21 @@ structure EntClass (E : GenSf TM → Req → Prop) : Prop where
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
     flattenNeed q'.sur.ned = flattenNeed q.sur.ned → E s' q'
+  /-- `grow` (since 2026-12-16 23:30, for the clause of SPEC-CASES 7.4 (b)): an entry stays in the class when the
+  record of its call keeps its bell, need and kind and gains only requests that name no register of the entry -/
+  grow : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
+    (∀ p, HoonMap.get s.sofp q.o = some p → ∀ c', HoonMap.get s'.soft p.o = some c' →
+      ∃ c, HoonMap.get s.soft p.o = some c ∧ c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧
+        ∀ x ∈ c'.req, x ∈ c.req ∨ ∀ r ∈ flattenNeed x.2.1, r ∉ flattenNeed q.sur.ned) → E s' q
 
 theorem EntClass.noSoft : EntClass NoSoftQ :=
   ⟨fun _ _ h => h, fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h),
-    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp)⟩
+    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
+    fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h)⟩
 
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) := by
-  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl => ?_⟩
+  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl => ?_,
+    fun s s' q h e hg => ?_⟩
   · constructor
     · intro p hp; rw [h] at hp; cases hp
     · intro p hp; rw [h] at hp; cases hp
@@ -131,9 +139,24 @@ theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need)
       rw [hp'] at hp0; cases hp0
       rw [hpo, hso] at hc
       exact h.2 p hp c hc
+  · constructor
+    · intro p hp c' hc'
+      rw [e] at hp
+      obtain ⟨c, hc, _, _, _, r1⟩ := hg p hp c' hc'
+      obtain ⟨a1, a2⟩ := h.1 p hp c hc
+      refine ⟨a1, fun x hx r hr hr' => ?_⟩
+      rcases r1 x hx with h1 | h1
+      · exact a2 x h1 r hr hr'
+      · exact h1 r hr' hr
+    · intro p hp c' hc' hk
+      rw [e] at hp
+      obtain ⟨c, hc, b1, n1, k1, _⟩ := hg p hp c' hc'
+      rw [b1, n1]
+      exact h.2 p hp c hc (by rw [← k1]; exact hk)
 
 theorem EntClass.any : EntClass (fun _ _ => True) :=
-  ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial⟩
+  ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial,
+    fun _ _ _ _ _ _ => trivial⟩
 
 /-- A need without entries is in every class. -/
 theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=
@@ -155,6 +178,48 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   regs : ∀ r ∈ lazyRegs laz, r < s.g.re
   nodup : (lazyRegs laz).Nodup
   ncond : ∀ r ∈ lazyRegs laz, HoonMap.get s.g.cond r = none
+
+/-- **The clause of SPEC-CASES 7.4 (b)** (executed: harness H19, row `nReqs`): from the state `sa` to `sb`, every
+old soft call that is open in `sb` was open in `sa` with the same bell, need and kind, and every recorded request
+of it in `sb` is a recorded request of it in `sa`, or names only registers that are new (`re-gen` of `sa` or
+above) or registers of `R`.  In `PostN`, `R` are the registers of the goal's need: a rider, whose registers are
+old and apart from the goal's, keeps (PIECE) under the run. -/
+def ReqOld (sa sb : GenSf TM) (R : List Nat) : Prop :=
+  ∀ o, o < sa.g.bo → ∀ c', HoonMap.get sb.soft o = some c' → ∃ c, HoonMap.get sa.soft o = some c ∧
+    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧
+    ∀ x ∈ c'.req, x ∈ c.req ∨ ∀ r ∈ flattenNeed x.2.1, sa.g.re ≤ r ∨ r ∈ R
+
+/-- No old soft call changes. -/
+theorem ReqOld.of_eq {sa sb : GenSf TM} {R : List Nat}
+    (h : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : ReqOld sa sb R :=
+  fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, fun x hx => Or.inl hx⟩
+
+theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
+    (hbo : sa.g.bo ≤ sm.g.bo) (hre : sa.g.re ≤ sm.g.re)
+    (hR1 : ∀ r ∈ R1, sa.g.re ≤ r ∨ r ∈ R) (hR2 : ∀ r ∈ R2, sa.g.re ≤ r ∨ r ∈ R) : ReqOld sa sb R := by
+  intro o ho c'' hc''
+  obtain ⟨c', hc', b2, n2, k2, r2⟩ := h2 o (by omega) c'' hc''
+  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h1 o ho c' hc'
+  refine ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1, fun x hx => ?_⟩
+  rcases r2 x hx with h | h
+  · rcases r1 x h with h' | h'
+    · exact Or.inl h'
+    · exact Or.inr (fun r hr => (h' r hr).elim Or.inl (hR1 r))
+  · exact Or.inr (fun r hr => (h r hr).elim (fun h3 => Or.inl (by omega)) (hR2 r))
+
+/-- From an earlier base state with the same soft calls. -/
+theorem ReqOld.base {sa sa' sb : GenSf TM} {R : List Nat} (h : ReqOld sa' sb R) (hbo : sa.g.bo ≤ sa'.g.bo)
+    (hre : sa.g.re ≤ sa'.g.re) (hs : sa'.soft = sa.soft) : ReqOld sa sb R := by
+  intro o ho c' hc'
+  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h o (by omega) c' hc'
+  exact ⟨c, by rw [← hs]; exact hc, b1, n1, k1,
+    fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).imp (fun h3 => by omega) id)⟩
+
+theorem ReqOld.mono {sa sb : GenSf TM} {R R' : List Nat} (h : ReqOld sa sb R)
+    (hR : ∀ r ∈ R, sa.g.re ≤ r ∨ r ∈ R') : ReqOld sa sb R' := by
+  intro o ho c' hc'
+  obtain ⟨c, hc, b1, n1, k1, r1⟩ := h o ho c' hc'
+  exact ⟨c, hc, b1, n1, k1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
@@ -216,6 +281,9 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   the goal's need names -/
   lab_new : ∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get sb.sofp q.o = some p →
     sa.g.bo ≤ p.o ∨ ∃ e ∈ entries (A 0) laz whole, ∃ p', HoonMap.get sa.sofp e.o = some p' ∧ p'.o = p.o
+  /-- the clause of SPEC-CASES 7.4 (b): the record of an old soft call gains only requests on registers that are
+  new or the goal's -/
+  req_old : ReqOld sa sb (lazyRegs laz)
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

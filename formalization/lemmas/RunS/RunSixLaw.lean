@@ -252,6 +252,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]
+        req_old := ReqOld.of_eq (fun o ho => by
+          rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft])
         sofp_old := fun l hl hne => by
           rw [hP.sofp_old l (by omega) (fun x hx => (noE hx).elim), L.sofp_old l hne]
         cond_old := fun k hk => by

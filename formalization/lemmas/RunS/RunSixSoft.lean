@@ -186,6 +186,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         frame := fun o ho _ _ => P.frame o ho (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
+        req_old := ReqOld.of_eq (fun o ho => P.soft_old o ho (fun x hx => (noE hx).elim))
         sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
         cond_old := P.cond_old
         keep := P.keep
@@ -300,6 +301,9 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
         soft_old := fun x hx hno => by
           rw [P.soft_old x (by omega) (fun y hy => (noE hy).elim)]
           exact KF.soft_old x hno
+        req_old := KF.req_old.trans (R2 := [])
+          (ReqOld.of_eq (fun x hx => P.soft_old x hx (fun y hy => (noE hy).elim)))
+          (by omega) (by omega) (fun r hr => Or.inr hr) (fun r hr => by cases hr)
         sofp_old := fun l hl hno => by
           rw [P.sofp_old l (by omega) (fun y hy => (noE hy).elim), KF.sofp l,
             if_neg (fun hmem => by

@@ -59,6 +59,7 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   frame := P.frame
   soft_keys := P.soft_keys
   soft_old := P.soft_old
+  req_old := P.req_old.base (sa := rew sa R) (Nat.le_refl _) hR rfl
   sofp_old := P.sofp_old
   cond_old := fun k hk => P.cond_old k (Nat.lt_of_lt_of_le hk hR)
   keep := P.keep

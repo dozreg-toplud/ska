@@ -136,9 +136,11 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   soft : ∀ o, HoonMap.get s'.soft o = (HoonMap.get s.soft o).map fun e => { e with req := R o ++ e.req }
   rnil : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ o) → R o = [] ∧ KB o = []
   rreg : ∀ o, ∀ x ∈ R o, x.1 < s'.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s'.g.re
-  /-- a register of the need of a record is below `N` or new, and is no register of an immediate in front of a
-  head (since 2026-12-16 17:53 it may receive a noun at the block of the bond) -/
-  rh : ∀ o, ∀ z ∈ R o, ∀ r ∈ flattenNeed z.2.1, (r < N ∨ (s.g.re ≤ r ∧ r < s'.g.re)) ∧ ∀ x, ∀ q' ∈ H x, r ≠ q'.1
+  /-- a register of the need of a record is below `N` and a register of a request of `L` (since 2026-12-16
+  23:20, for the clause of SPEC-CASES 7.4 (b)), or new, and is no register of an immediate in front of a head
+  (since 2026-12-16 17:53 it may receive a noun at the block of the bond) -/
+  rh : ∀ o, ∀ z ∈ R o, ∀ r ∈ flattenNeed z.2.1,
+    ((r < N ∧ ∃ q ∈ L, r ∈ flattenNeed q.sur.ned) ∨ (s.g.re ≤ r ∧ r < s'.g.re)) ∧ ∀ x, ∀ q' ∈ H x, r ≠ q'.1
   cut : ∀ o e, HoonMap.get s.soft o = some e → ∃ G, pend s L o = some G ∧
     (∀ q ∈ KB o, TReg G q.1 ∨ (s.g.re ≤ q.1 ∧ q.1 < s'.g.re)) ∧
     ∀ a', (∀ q ∈ H e.head, read q.1 a' = some q.2) →
@@ -176,6 +178,18 @@ theorem soft_some (w : WkM N s s' L K H KB R) {o : Nat} {e : SoftCall} (he : Hoo
 theorem soft_none (w : WkM N s s' L K H KB R) {o : Nat} (h : HoonMap.get s.soft o = none) :
     HoonMap.get s'.soft o = none := by
   rw [w.soft, h]; rfl
+
+/-- A walk of `+mede` meets the clause of SPEC-CASES 7.4 (b) for the registers of its requests. -/
+theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
+  intro o _ c' hc'
+  obtain ⟨c, hc, rfl⟩ := w.soft_some hc'
+  refine ⟨c, hc, rfl, rfl, rfl, fun x hx => ?_⟩
+  rcases List.mem_append.1 hx with hx | hx
+  · refine Or.inr (fun r hr => ?_)
+    rcases (w.rh o x hx r hr).1 with ⟨_, q, hq, hrq⟩ | h
+    · exact Or.inr (List.mem_flatMap.2 ⟨q, hq, hrq⟩)
+    · exact Or.inl h.1
+  · exact Or.inl hx
 
 end WkM
 
@@ -355,7 +369,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
     · rw [if_pos h1] at hz
       refine ⟨?_, fun x q' hq' => ?_⟩
       · rcases (g.recs z hz).2 r hr with h' | h'
-        · exact Or.inl (hlt r h')
+        · exact Or.inl ⟨hlt r h', _, List.mem_singleton_self _, h'⟩
         · exact Or.inr h'
       · by_cases h2 : x = c.head
         · rw [if_pos h2] at hq'
@@ -575,17 +589,23 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
   · intro o z hz r hr
     rcases List.mem_append.1 hz with hz | hz
     · obtain ⟨a, b⟩ := h2.rh o z hz r hr
-      refine ⟨by rcases a with a | a <;> omega, fun x q' hq' => ?_⟩
+      refine ⟨?_, fun x q' hq' => ?_⟩
+      · rcases a with ⟨a, q, hq, hrq⟩ | a
+        · exact Or.inl ⟨a, q, List.mem_append_right _ hq, hrq⟩
+        · exact Or.inr (by omega)
       rcases List.mem_append.1 hq' with hq' | hq'
       · exact b x q' hq'
       · have := (h1.hreg x q' hq').2
         have := (h1.hreg x q' hq').1
-        rcases a with a | a <;> omega
+        rcases a with ⟨a, _⟩ | a <;> omega
     · obtain ⟨a, b⟩ := h1.rh o z hz r hr
-      refine ⟨by rcases a with a | a <;> omega, fun x q' hq' => ?_⟩
+      refine ⟨?_, fun x q' hq' => ?_⟩
+      · rcases a with ⟨a, q, hq, hrq⟩ | a
+        · exact Or.inl ⟨a, q, List.mem_append_left _ hq, hrq⟩
+        · exact Or.inr (by omega)
       rcases List.mem_append.1 hq' with hq' | hq'
       · have := (h2.hreg x q' hq').1
-        rcases a with a | a <;> omega
+        rcases a with ⟨a, _⟩ | a <;> omega
       · exact b x q' hq'
   -- cut
   · intro o e he

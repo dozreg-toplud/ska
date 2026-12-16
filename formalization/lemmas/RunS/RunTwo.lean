@@ -517,6 +517,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   soft_keys := fun x h => by rw [K.soft]; exact h
   soft_some := fun x e h => by rw [K.soft, h]; rfl
   soft_old := fun x _ => by rw [K.soft]
+  req_old := ReqOld.of_eq (fun x _ => by rw [K.soft])
   run := fun w v f rs hW hN hRA _ => K.run w v f rs hW hN hRA
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are

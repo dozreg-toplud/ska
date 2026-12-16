@@ -883,7 +883,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
-      fun q hq => (by cases hq)⟩
+      fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl)⟩
     case tags =>
       intro o _
       show HoonMap.get gb.tags o = _

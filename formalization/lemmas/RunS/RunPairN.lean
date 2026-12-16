@@ -161,6 +161,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         soft_old := fun o ho hc => by
           rw [L.soft, PP.soft_old o (by omega) (fun q hq p hp => by rw [nS5 q hq] at hp; cases hp),
             PQ.soft_old o ho hc]
+        req_old := PQ.req_old.trans (R2 := []) (ReqOld.of_eq (fun o ho => by
+            rw [L.soft, PP.soft_old o ho (fun q hq p hp => by rw [nS5 q hq] at hp; cases hp)])) PQ.bo_le
+          PQ.re_le (fun r hr => Or.inr hr) (fun r hr => by cases hr)
         sofp_old := fun l hl hc => by
           rw [L.sofp, PP.sofp_old l (by omega) (fun q hq => oldP q hq l hl hc), PQ.sofp_old l hl hc]
         cond_old := fun k hk => by

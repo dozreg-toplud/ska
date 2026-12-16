@@ -63,6 +63,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
       frame := fun o ho hne hnb => by rw [X.frame o (by omega), P.frame o ho hne hnb]
       soft_keys := fun o ho h => by rw [X.soft_old o (by omega)]; exact P.soft_keys o ho h
       soft_old := fun o ho hc => by rw [X.soft_old o (by omega), P.soft_old o ho hc]
+      req_old := fun o ho c' hc' => P.req_old o ho c' (by rw [← X.soft_old o (by omega)]; exact hc')
       sofp_old := fun l hl hc => by rw [X.sofp_old l (by omega), P.sofp_old l hl hc]
       cond_old := fun k hk => by rw [X.cond_old k (by omega), P.cond_old k hk]
       keep := fun o b hb => by

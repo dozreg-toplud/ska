@@ -45,6 +45,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   frame := fun o _ _ _ => hU o
   soft_keys := fun o _ h => by rw [hsoft]; exact h
   soft_old := fun o _ _ => by rw [hsoft]
+  req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
   sofp_old := fun l _ _ => by rw [hsofp]
   cond_old := fun k _ => by rw [hcond]
   keep := fun o b hb => ⟨b, by rw [hU o]; exact hb, rfl⟩
@@ -95,6 +96,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       frame := fun o ho _ _ => hU o ho
       soft_keys := fun o _ h => by rw [hsoft]; exact h
       soft_old := fun o _ _ => by rw [hsoft]
+      req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
       sofp_old := fun l _ _ => by rw [hsofp]
       cond_old := fun k _ => by rw [hcond]
       keep := fun o b hb => ⟨b, by rw [hU o (unpM_lt hok (by rw [hb]; rfl))]; exact hb, rfl⟩

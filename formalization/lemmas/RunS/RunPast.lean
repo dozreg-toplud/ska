@@ -239,6 +239,8 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
           frame := fun x hx h1 h2 => by rw [U x (by omega)]; exact P.frame x hx h1 h2
           soft_keys := P.soft_keys
           soft_old := P.soft_old
+          req_old := P.req_old.trans (R2 := []) (ReqOld.of_eq (fun _ _ => rfl)) hbo hre (fun r hr => Or.inr hr)
+            (fun r hr => by cases hr)
           sofp_old := P.sofp_old
           cond_old := P.cond_old
           keep := fun x b hb => by

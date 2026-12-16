@@ -159,6 +159,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           rw [L.soft]
           exact PP.soft_keys o (by omega) (PQ.soft_keys o ho h)
         soft_old := fun o ho hc => by rw [L.soft, so56 o (by omega), PQ.soft_old o ho hc]
+        req_old := fun o ho c' hc' => PQ.req_old o ho c' (by rw [← so56 o (by omega), ← L.soft]; exact hc')
         sofp_old := fun l hl hc => by rw [L.sofp, sp56 l (by omega), PQ.sofp_old l hl hc]
         cond_old := fun k hk => by
           rw [L.cond_eq, PP.cond_old k (by omega), PQ.cond_old k hk]

@@ -134,6 +134,10 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
           P.soft_old x (by show x < s1.g.bo; omega) (fun y hy => (noE hy).elim)
         rw [e1]
         exact KF.soft_old x hno
+      req_old := ReqOld.trans (sa := sa) (sm := s1) (R2 := []) (KF.req_old.base (sa := sa) (Nat.le_refl _) hM rfl)
+        (ReqOld.of_eq (fun x hx => P.soft_old x hx (fun y hy => (noE hy).elim)))
+        (by show sa.g.bo ≤ s1.g.bo; omega) (by show sa.g.re ≤ s1.g.re; omega) (fun r hr => Or.inr hr)
+        (fun r hr => by cases hr)
       sofp_old := fun l hl hno => by
         have e1 : HoonMap.get s7.sofp l = HoonMap.get s1.sofp l :=
           P.sofp_old l (by show l < s1.g.bo; omega) (fun y hy => (noE hy).elim)

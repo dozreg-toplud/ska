@@ -1076,7 +1076,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   refine ⟨hp7, ⟨T.ok, by omega, by omega, fun o ho _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
-    ?blk, T.lax, T.norm, T.keys, ?lab⟩, ?run, g7, by have := T.th_new; omega⟩
+    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

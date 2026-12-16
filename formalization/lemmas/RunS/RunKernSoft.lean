@@ -148,7 +148,8 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     subst hne
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
-    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx)⟩,
+      Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -199,7 +200,15 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       · have := hw.lt y (hin y h'); have := hw.re; omega
       · exact h'.2
     refine ⟨⟨fun x => if x = p.o then [(g1.re, ned', node', pre')] else [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-      ?_⟩, ?_, ?_⟩
+      ?_, (fun o0 x hx y hy => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx'] at hy
+          rcases hreg' y hy with h' | h'
+          · exact Or.inr ⟨_, List.mem_singleton_self _, h'⟩
+          · exact Or.inl h'.1
+        · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -468,6 +477,22 @@ theorem riders_mem {t : Nat} {rs : List Rider} {q : Req} (h : q ∈ riders t rs)
   · exact Or.inl rfl
   · exact Or.inr (List.mem_flatMap.2 ⟨r, hr, hq⟩)
 
+/-- A walk with records meets the clause of SPEC-CASES 7.4 (b) for the registers of its requests. -/
+theorem WkS.reqOld {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) : ReqOld s s' (regsOf L) := by
+  intro o _ c' hc'
+  rw [w.soft] at hc'
+  cases hs : HoonMap.get s.soft o with
+  | none => rw [hs] at hc'; cases hc'
+  | some c =>
+    rw [hs] at hc'
+    simp only [Option.map_some, Option.some.injEq] at hc'
+    subst hc'
+    refine ⟨c, rfl, rfl, rfl, rfl, fun x hx => ?_⟩
+    rcases List.mem_append.1 hx with hx | hx
+    · exact Or.inr (fun r hr => (w.rnew o x hx r hr).imp id (fun ⟨q, hq, hrq⟩ => List.mem_flatMap.2 ⟨q, hq, hrq⟩))
+    · exact Or.inl hx
+
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `s'` with the register `r`, the entries of the
 need at blocks or at soft labels. -/
 structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop where
@@ -497,6 +522,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   soft_some : ∀ x e, HoonMap.get s.soft x = some e → (HoonMap.get s'.soft x).isSome = true
   soft_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ x) →
     HoonMap.get s'.soft x = HoonMap.get s.soft x
+  /-- the clause of SPEC-CASES 7.4 (b) -/
+  req_old : ReqOld s s' (lazyRegs laz)
 
 set_option maxHeartbeats 1600000 in
 /-- **The law of `+kern`** (Hoon line 5106), whatever soft calls are open, at a block `o` without parameters
@@ -575,7 +602,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
     refine ⟨hwk.ok hok1, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
-      fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_⟩
+      fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
+      (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -819,6 +847,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
   soft_some : ∀ x e, HoonMap.get s.soft x = some e → (HoonMap.get s'.soft x).isSome = true
   soft_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ x) →
     HoonMap.get s'.soft x = HoonMap.get s.soft x
+  /-- the clause of SPEC-CASES 7.4 (b) -/
+  req_old : ReqOld s s' (lazyRegs laz)
   /-- the run from `o` with the request that `r` holds `v` is the run of the old code from `th` with the requests
   of the need about `v` -/
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
@@ -859,7 +889,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hG.regs, hG.nodup, hG.ncond⟩
   obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
-    KP.soft_some, KP.soft_old, ?_⟩
+    KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

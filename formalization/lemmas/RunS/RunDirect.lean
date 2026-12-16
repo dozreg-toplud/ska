@@ -102,6 +102,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     frame := fun o ho _ _ => P.frame o ho (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
     soft_keys := P.soft_keys
     soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
+    req_old := ReqOld.of_eq (fun o ho => P.soft_old o ho (fun x hx => (noE hx).elim))
     sofp_old := fun l hl _ => P.sofp_old l hl (fun x hx => (noE hx).elim)
     cond_old := P.cond_old
     keep := P.keep

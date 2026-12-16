@@ -225,6 +225,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   frame := fun x hx hne _ => frame x hx hne
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
+  req_old := ReqOld.of_eq (fun x _ => by rw [soft])
   sofp_old := fun l _ _ => by rw [sofp]
   cond_old := fun k _ => by rw [cond_eq]
   keep := keep
