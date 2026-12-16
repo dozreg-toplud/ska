@@ -12,12 +12,15 @@ model (`CollapseSpecSoft.lean`), what `softX_respKS` of `RunSoftSplit.lean` asks
 
 1. `SplitN`, `MustN`: what `+split-need` (line 6452) and `+must` (line 6477) give for a need with no `%lax`, as a
    relation: the halves and the ops.  `MustN.cut`: the cut against the need that `+must` gives.
-2. `splitCut_need`: **`SplitCut` for every need with no `%lax`** (`%pair` and `%none`: no op, the cut of a cell
+2. `splitRel_same`, `HalfG`, `splitCut_need`: **`SplitCut` for every need with no `%lax`** (`%pair` and `%none`: no op, the cut of a cell
    goes into both halves; `%this`: `con h t r`, the finding F-H; `%both`: `con` of the registers that `+must`
    gives the halves).
-4. `splitLok_looks`: the looks of the whole are there exactly when those of the halves are.
-5. `splitNeed_spec`: `+split-need` of the model gives `SplitN`, and puts the ops in front of the body of the block.
-6. `softSplit_gate`: **the gate**: the state after, and `SplitCut` for the entry against its halves.
+3. `splitLok_looks`: the looks of the whole are there exactly when those of the halves are.
+4. `splitNeed_spec`: `+split-need` of the model gives `SplitN`, and puts the ops in front of the body of the block.
+5. `softSplit_eq`, `softSplit_gate`: **the gate**: the state after (`mkPiece`), and `SplitCut` for the entry
+   against its halves.
+6. `softSplit_ok`: the state after is well formed; its labels.
+7. `softSplit_law`: **the law of the gate**: `Hook.RespK` at the block of the bond, through `softX_respKS`.
 -/
 
 set_option maxRecDepth 8000
@@ -675,5 +678,518 @@ theorem splitNeed_spec {ned nh nt : Need} {o : Nat} {g g' : Gen TM}
       · have := (hregs.2 _ (List.mem_append_left _ M1.reg)).1; omega
       · have := (hregs.2 _ (List.mem_append_right _ M2.reg)).1; omega
       · omega
+
+/-! ## 5. The gate of `+soft-split` -/
+
+theorem zpeg_one_left (b : Nat) : Hoon.pegF 1 b = b := by
+  by_cases h : 1 ≤ b
+  · exact zpeg_left b h
+  · have h0 : b = 0 := by omega
+    subst h0; exact zpeg_zero 1
+
+/-- A half of a place whose node is 0 has the prefix 1. -/
+theorem descend_zero_one (np : Nat × Nat) (i : Nat) (h : (descend np i).1 = 0) : (descend np i).2 = 1 := by
+  obtain ⟨node, pre⟩ := np
+  by_cases hn : node = 0
+  · subst hn; rw [descend_zero]
+  · unfold descend softHalves at h ⊢
+    simp only [if_neg hn] at h ⊢
+    by_cases h1 : pre = 1
+    · simp only [if_pos h1, Option.getD_some] at h ⊢; split <;> rfl
+    · simp only [if_neg h1] at h ⊢
+      by_cases h0 : pre = 0
+      · simp only [if_pos h0, Option.getD_none] at h ⊢; split <;> rfl
+      · simp only [if_neg h0] at h ⊢
+        by_cases hc : cap pre = 2
+        · simp only [if_pos hc, Option.getD_some] at h ⊢
+          by_cases hi : i = 0
+          · simp only [if_pos hi] at h ⊢; exact absurd h hn
+          · simp only [if_neg hi] at h ⊢
+        · simp only [if_neg hc, Option.getD_some] at h ⊢
+          by_cases hi : i = 0
+          · simp only [if_pos hi] at h ⊢
+          · simp only [if_neg hi] at h ⊢; exact absurd h hn
+
+/-- The prefix that `+soft-make` (Hoon line 5320) records for a half is the prefix of the half of the place. -/
+theorem descend_fix (np : Nat × Nat) (i : Nat) :
+    (if (descend np i).1 = 0 then 1 else Hoon.pegF 1 (descend np i).2) = (descend np i).2 := by
+  rw [zpeg_one_left]
+  by_cases h : (descend np i).1 = 0
+  · rw [if_pos h, descend_zero_one np i h]
+  · rw [if_neg h]
+
+/-- The place that `+soft-rel` (Hoon line 5292) gives at the axis 2 or 3 is the half of the place. -/
+theorem softRel_half {node pre : Nat} {i : Nat} (hi : i < 2) {np : Nat × Nat}
+    (h : softRel node pre (2 + i) = some np) : np = descend (node, pre) i := by
+  by_cases hn : node = 0
+  · subst hn
+    unfold softRel at h; rw [if_pos rfl] at h
+    rw [descend_zero]; exact (Option.some.inj h).symm
+  · by_cases hp : pre = 0
+    · subst hp; rw [softRel_pre0 hn] at h; cases h
+    · have h1 : softRel node pre 1 = some (node, pre) := by
+        unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
+      have h2 := softRel_step hn (by omega) (Nat.le_refl 1) hi h1
+      rw [show 2 * 1 + i = 2 + i from by omega] at h2
+      rw [h2] at h; exact (Option.some.inj h).symm
+
+/-- What `+soft-make` does for a half: nothing for a half that asks nothing, else an entry at the fresh label
+`bo-gen` that names the place `d` of the call `j`. -/
+def mkPiece (j : Nat) (d : Nat × Nat) (way : LazyWay) (sur : Sure LS) (s : GenSf TM) :
+    List (LazyEnt LS) × GenSf TM :=
+  if sureEmpty sur then ([], s)
+  else ([⟨s.g.bo, way, sur⟩],
+    ⟨{ s.g with bo := s.g.bo + 1 }, s.soft, HoonMap.put s.sofp s.g.bo ⟨j, d.1, d.2⟩⟩)
+
+/-- `+soft-make` at the axis 2 or 3 with the axis 1 in the noun of the half. -/
+theorem softMake_half {p : SoftPart} {i : Nat} (hi : i < 2) {way : LazyWay} {sur : Sure LS} {s s' : GenSf TM}
+    {b : List (LazyEnt LS)} (h : softMake p (2 + i) 1 way sur s = some (b, s')) :
+    (b, s') = mkPiece p.o (descend (p.node, p.pre) i) way sur s := by
+  unfold softMake at h
+  unfold mkPiece
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h ⊢
+    have h' : some (([] : List (LazyEnt LS)), s) = some (b, s') := h
+    cases h'; rfl
+  · rw [if_neg he] at h ⊢
+    cases hr : softRel p.node p.pre (2 + i) with
+    | none =>
+      rw [hr] at h
+      have h' : (Option.none : Option (List (LazyEnt LS) × GenSf TM)) = some (b, s') := h
+      cases h'
+    | some np =>
+      have enp := softRel_half hi hr
+      obtain ⟨nd, pr⟩ := np
+      rw [hr] at h
+      obtain ⟨n, s4, h4, hd⟩ := bind_some h
+      have h4' : some (s.g.bo, (⟨{ s.g with bo := s.g.bo + 1 }, s.soft,
+          HoonMap.put s.sofp s.g.bo ⟨p.o, nd, if nd = 0 then 1 else Hoon.pegF 1 pr⟩⟩ : GenSf TM)) =
+          some (n, s4) := h4
+      cases h4'
+      have hd' : some (([⟨s.g.bo, way, sur⟩] : List (LazyEnt LS)), (⟨{ s.g with bo := s.g.bo + 1 }, s.soft,
+          HoonMap.put s.sofp s.g.bo ⟨p.o, nd, if nd = 0 then 1 else Hoon.pegF 1 pr⟩⟩ : GenSf TM)) =
+          some (b, s') := hd
+      cases hd'
+      have fx := descend_fix (p.node, p.pre) i
+      rw [← enp] at fx ⊢
+      simp only at fx
+      rw [fx]
+
+/-- **`+soft-split` of the model, step by step**: the label of the entry has a record `p` and the looks pass
+`+soft-look`; `+split-sure` runs at the block of the bond `p.o`; the label is retired; each half that asks
+something gets a fresh label at the half of the place. -/
+theorem softSplit_eq {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) :
+    ∃ p sh st g1, HoonMap.get s.sofp e.o = some p ∧ softLook p e.sure.lok = some true ∧
+      splitSure e.sure p.o s.g = some ((sh, st), g1) ∧
+      ∃ s3, (bh, s3) = mkPiece p.o (descend (p.node, p.pre) 0) e.way sh ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ ∧
+        (bt, s') = mkPiece p.o (descend (p.node, p.pre) 1) e.way st s3 := by
+  unfold softSplit at h
+  obtain ⟨p, s0, hp, ha⟩ := bind_some h
+  have hp' : HoonMap.get s.sofp e.o = some p ∧ softLook p e.sure.lok = some true ∧ s0 = s := by
+    unfold softSaneGot at hp
+    cases hg : HoonMap.get s.sofp e.o with
+    | none => rw [hg] at hp; cases hp
+    | some q =>
+      rw [hg] at hp
+      simp only [Option.bind_some] at hp
+      split at hp
+      · rename_i hl; cases hp; exact ⟨rfl, hl, rfl⟩
+      · cases hp
+  obtain ⟨hg, hl, e0⟩ := hp'
+  rw [e0] at ha
+  obtain ⟨u, s1, h1, hb⟩ := bind_some ha
+  have e1 := softEnd_some h1
+  rw [e1] at hb
+  obtain ⟨ht, s2, h2, hc⟩ := bind_some hb
+  obtain ⟨sh, st⟩ := ht
+  obtain ⟨g1, hs, e2⟩ := liftS_some h2
+  rw [e2] at hc
+  obtain ⟨bh', s3, h3, hd⟩ := bind_some hc
+  obtain ⟨bt', s4, h4, he⟩ := bind_some hd
+  have h' : some ((bh', bt'), s4) = some ((bh, bt), s') := he
+  cases h'
+  exact ⟨p, sh, st, g1, hg, hl, hs, s3, softMake_half (i := 0) (by omega) h3,
+    softMake_half (i := 1) (by omega) h4⟩
+
+/-- The nouns of a half that `+soft-make` named, read in a state that has the record of its label. -/
+theorem mkPiece_half {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s3 s' : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s3) = mkPiece j d way sur s)
+    (hs : sureEmpty sur = false → HoonMap.get s'.sofp s.g.bo = HoonMap.get s3.sofp s.g.bo) (v : Noun) :
+    HalfG (softG s' j v b) v sur.ned (HoonSet.toList sur.lok) d := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h
+    cases h
+    unfold sureEmpty at he
+    simp only [Bool.and_eq_true, decide_eq_true_eq] at he
+    exact Or.inr ⟨rfl, he.1, (HoonSet.small_iff _).1 he.2⟩
+  · have hs' := hs (by simpa using he)
+    rw [if_neg he] at h
+    cases h
+    left
+    have hg : HoonMap.get s'.sofp s.g.bo = some ⟨j, d.1, d.2⟩ := by
+      rw [hs']; show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
+      rw [HoonMap.get_put, if_pos rfl]
+    rw [softG_cons_some (e := ⟨s.g.bo, way, sur⟩) hg]
+    simp [softG]
+
+/-- **The gate of `+soft-split`** (Hoon line 5356).  From a run of the model on an entry whose need has no `%lax`,
+names no register twice and has its registers below `re-gen`: the record `p` of the label, the ops `K` that
+`+split-need` puts in front of the body of the block of the bond `p.o`, the state after (`mkPiece` twice on the
+state with the label retired), and `SplitCut` for the noun `[x y]` of the entry against `x` for the head's pieces
+and `y` for the tail's, read in the state after. -/
+theorem softSplit_gate {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
+    ∃ p sh st g1 K, HoonMap.get s.sofp e.o = some p ∧ softLook p e.sure.lok = some true ∧
+      splitSure e.sure p.o s.g = some ((sh, st), g1) ∧
+      (∃ s3, (bh, s3) = mkPiece p.o (descend (p.node, p.pre) 0) e.way sh ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ ∧
+        (bt, s') = mkPiece p.o (descend (p.node, p.pre) 1) e.way st s3) ∧
+      SplitN s.g.re e.sure.ned sh.ned st.ned K ∧ Prep (fun x => if x = p.o then K else []) s.g g1 ∧
+      (flattenNeed sh.ned ++ flattenNeed st.ned).Nodup ∧
+      (∀ r ∈ flattenNeed sh.ned ++ flattenNeed st.ned, r < g1.re ∧ (r ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ r)) ∧
+      (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re) ∧ noLax sh.ned = true ∧ noLax st.ned = true ∧
+      ∀ (τ : Type) (O : Oracle τ) (scry : Noun) (P : Regs → Prop), Stable s.g.re P →
+        ∀ (sur : NeedOrd) (k : Sock) (x y : Noun),
+          SplitCut O scry s.g.re P sur k K
+            [⟨Noun.cell x y, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩]
+            (softG s' p.o x bh ++ softG s' p.o y bt) := by
+  obtain ⟨p, sh, st, g1, hg, hl, hs, s3, e3, e4⟩ := softSplit_eq h
+  have hs' := hs
+  unfold splitSure at hs'
+  cases hk : splitLok e.sure.lok with
+  | none => rw [hk] at hs'; cases hs'
+  | some ll =>
+    obtain ⟨lh, lt⟩ := ll
+    rw [hk] at hs'
+    simp only [Option.bind_some] at hs'
+    cases hn : splitNeed e.sure.ned p.o s.g with
+    | none => rw [hn] at hs'; cases hs'
+    | some r =>
+      obtain ⟨⟨nh, nt⟩, g2⟩ := r
+      rw [hn] at hs'
+      simp only [Option.map_some] at hs'
+      cases hs'
+      obtain ⟨K, S, hprep, hnd', hregs, hK, nl1, nl2⟩ := splitNeed_spec hn hd hnl hnd hreg
+      refine ⟨p, _, _, _, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, ?_⟩
+      intro τ O scry P hP sur k x y
+      refine splitCut_need hP O scry sur k S hnd hnd' hreg x y _ _ _ (p.node, p.pre) (splitLok_looks hk x y)
+        (mkPiece_half e3 ?_ x) (mkPiece_half e4 (fun _ => rfl) y)
+      intro hne
+      unfold mkPiece at e3 e4
+      rw [if_neg (by rw [hne]; simp)] at e3
+      cases e3
+      by_cases he : sureEmpty (⟨nt, lt⟩ : Sure LS) = true
+      · rw [if_pos he] at e4; cases e4; rfl
+      · rw [if_neg he] at e4; cases e4
+        show HoonMap.get (HoonMap.put _ (_ + 1) _) _ = _
+        rw [HoonMap.get_put, if_neg (Nat.succ_ne_self _).symm]
+
+/-! ## 6. The state after `+soft-split` -/
+
+/-- What `mkPiece` does to the state. -/
+theorem mkPiece_st {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) :
+    s1.soft = s.soft ∧ s1.g = { s.g with bo := s1.g.bo } ∧ s.g.bo ≤ s1.g.bo ∧
+    (∀ l, l ≠ s.g.bo → HoonMap.get s1.sofp l = HoonMap.get s.sofp l) ∧
+    ((b = [] ∧ s1 = s) ∨
+      (b = [⟨s.g.bo, way, sur⟩] ∧ s1.g.bo = s.g.bo + 1 ∧
+        HoonMap.get s1.sofp s.g.bo = some ⟨j, d.1, d.2⟩)) := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h
+    cases h
+    exact ⟨rfl, rfl, Nat.le_refl _, fun _ _ => rfl, Or.inl ⟨rfl, rfl⟩⟩
+  · rw [if_neg he] at h
+    cases h
+    refine ⟨rfl, rfl, Nat.le_succ _, fun l hl => ?_, Or.inr ⟨rfl, rfl, ?_⟩⟩
+    · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) l = _
+      rw [HoonMap.get_put, if_neg hl]
+    · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
+      rw [HoonMap.get_put, if_pos rfl]
+
+/-- `mkPiece` keeps a state well formed but for (DOM), when the call is open. -/
+theorem mkPiece_w {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) (hw : StOKw s)
+    (hj : (HoonMap.get s.soft j).isSome = true) : StOKw s1 := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h; cases h; exact hw
+  · rw [if_neg he] at h; cases h
+    exact StOK_name hw ⟨j, d.1, d.2⟩ hj
+
+/-- **The state after `+soft-split` is well formed**, and its labels: the label of the entry is retired, every
+other old label is as it was, the new labels are those of the pieces and name the call of the entry. -/
+theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEnt LS)} {p : SoftPart}
+    {sh st : Sure LS} {g1 : Gen TM} {K : List Pole} {d0 d1 : Nat × Nat}
+    (hok : StOK s) (hg : HoonMap.get s.sofp e.o = some p)
+    (hprep : Prep (fun x => if x = p.o then K else []) s.g g1)
+    (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re)
+    (e3 : (bh, s3) = mkPiece p.o d0 e.way sh ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩)
+    (e4 : (bt, s') = mkPiece p.o d1 e.way st s3) :
+    StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
+    HoonMap.get s'.sofp e.o = none ∧
+    (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
+    (∀ l q, s.g.bo ≤ l → HoonMap.get s'.sofp l = some q →
+      q.o = p.o ∧ l < s'.g.bo ∧ ∃ x ∈ bh ++ bt, x.o = l) ∧
+    (∀ x ∈ bh ++ bt, s.g.bo ≤ x.o ∧ x.o < s'.g.bo ∧ x.way = e.way ∧
+      ∃ q, HoonMap.get s'.sofp x.o = some q ∧ q.o = p.o) ∧
+    ((bh ++ bt).map (·.o)).Nodup := by
+  have hbo1 : g1.bo = s.g.bo := by rw [hprep.rest]
+  have hA : StOK (⟨g1, s.soft, s.sofp⟩ : GenSf TM) :=
+    StOK_prep hok hprep (fun o q hq x hx => by
+      by_cases ho : o = p.o
+      · rw [if_pos ho] at hq; exact hK q hq x hx
+      · rw [if_neg ho] at hq; cases hq)
+  have hB : StOK (⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ : GenSf TM) := hA.retire e.o
+  have hj : (HoonMap.get s.soft p.o).isSome = true := hok.sofp e.o p hg
+  obtain ⟨a1, a2, a3, a4, a5⟩ := mkPiece_st e3
+  obtain ⟨b1, b2, b3, b4, b5⟩ := mkPiece_st e4
+  have a1' : s3.soft = s.soft := a1
+  have a3' : s.g.bo ≤ s3.g.bo := by rw [← hbo1]; exact a3
+  have a4' : ∀ l, l ≠ s.g.bo → HoonMap.get s3.sofp l = HoonMap.get (HoonMap.del s.sofp e.o) l := by
+    intro l hl; exact a4 l (by rw [← hbo1] at hl; exact hl)
+  have hw3 : StOKw s3 := mkPiece_w e3 hB.w hj
+  have hw' : StOKw s' := mkPiece_w e4 hw3 (by rw [a1']; exact hj)
+  have hsoft : s'.soft = s.soft := by rw [b1, a1']
+  have hgg : s'.g = { g1 with bo := s'.g.bo } := by
+    rw [b2]
+    have a2' : s3.g = { g1 with bo := s3.g.bo } := a2
+    rw [a2']
+  have hle : s.g.bo ≤ s'.g.bo := Nat.le_trans a3' b3
+  have helt : e.o < s.g.bo := (hok.soft.lab e.o p hg).1
+  have hold : ∀ l, l < s.g.bo → HoonMap.get s'.sofp l = HoonMap.get (HoonMap.del s.sofp e.o) l := by
+    intro l hl
+    rw [b4 l (by omega), a4' l (by omega)]
+  -- a label of the state after: an old one, or the label of a piece
+  have hlab : ∀ l q, HoonMap.get s'.sofp l = some q →
+      (l < s.g.bo ∧ l ≠ e.o ∧ HoonMap.get s.sofp l = some q) ∨
+      (s.g.bo ≤ l ∧ q.o = p.o ∧ l < s'.g.bo ∧ ∃ x ∈ bh ++ bt, x.o = l) := by
+    intro l q hq
+    by_cases hl : l < s.g.bo
+    · rw [hold l hl, HoonMap.get_del] at hq
+      by_cases hle : l = e.o
+      · rw [if_pos hle] at hq; cases hq
+      · rw [if_neg hle] at hq; exact Or.inl ⟨hl, hle, hq⟩
+    · right
+      refine ⟨by omega, ?_⟩
+      by_cases hl3 : l = s3.g.bo
+      · rcases b5 with ⟨_, rfl⟩ | ⟨eb, ebo, hgt⟩
+        · -- the tail has no piece: the label is the head's
+          by_cases hl0 : l = s.g.bo
+          · rcases a5 with ⟨_, e3'⟩ | ⟨ea, eao, hgh⟩
+            · rw [e3'] at hq
+              have hq' : HoonMap.get (HoonMap.del s.sofp e.o) l = some q := hq
+              rw [HoonMap.get_del] at hq'
+              by_cases hle : l = e.o
+              · omega
+              · rw [if_neg hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
+            · have eao' : _ = g1.bo + 1 := eao
+              exfalso; omega
+          · rw [a4' l hl0, HoonMap.get_del] at hq
+            by_cases hle : l = e.o
+            · omega
+            · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
+        · rw [hl3, hgt] at hq
+          cases hq
+          exact ⟨rfl, by omega, ⟨_, List.mem_append_right _ (by rw [eb]; exact List.mem_singleton.2 rfl), hl3.symm⟩⟩
+      · rw [b4 l hl3] at hq
+        by_cases hl0 : l = s.g.bo
+        · rcases a5 with ⟨_, e3'⟩ | ⟨ea, eao, hgh⟩
+          · rw [e3'] at hq
+            have hq' : HoonMap.get (HoonMap.del s.sofp e.o) l = some q := hq
+            rw [HoonMap.get_del] at hq'
+            by_cases hle : l = e.o
+            · omega
+            · rw [if_neg hle] at hq'; exact absurd (hok.soft.lab l q hq').1 hl
+          · have hgh' : HoonMap.get s3.sofp s.g.bo = some ⟨p.o, d0.1, d0.2⟩ := by rw [← hbo1]; exact hgh
+            rw [hl0, hgh'] at hq
+            cases hq
+            have : s3.g.bo = s.g.bo + 1 := by rw [← hbo1]; exact eao
+            exact ⟨rfl, by omega,
+              ⟨_, List.mem_append_left _ (by rw [ea]; exact List.mem_singleton.2 rfl), by rw [hl0, ← hbo1]⟩⟩
+        · rw [a4' l hl0, HoonMap.get_del] at hq
+          by_cases hle : l = e.o
+          · omega
+          · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
+  have hdom : SoftDom s' := by
+    refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl⟩)
+      (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
+    · rw [hgg] at hb'; exact hb'
+    · rw [hgg] at h; exact h
+    · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩
+      · exact ⟨l, q, h1, rfl⟩
+      · exact ⟨e.o, p, hg, h1.symm⟩
+  refine ⟨hw'.ok hdom, hsoft, hgg, hle, ?_, ?_, ?_, ?_, ?_⟩
+  · rw [hold e.o helt, HoonMap.get_del, if_pos rfl]
+  · intro l hl hne
+    rw [hold l hl, HoonMap.get_del, if_neg hne]
+  · intro l q hl hq
+    rcases hlab l q hq with ⟨h1, _, _⟩ | ⟨_, h1, h2, h3⟩
+    · omega
+    · exact ⟨h1, h2, h3⟩
+  · intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · rcases a5 with ⟨ea, _⟩ | ⟨ea, eao, hgh⟩
+      · rw [ea] at hx; cases hx
+      · rw [ea] at hx
+        have hx' := List.mem_singleton.1 hx
+        subst hx'
+        have e30 : s3.g.bo = s.g.bo + 1 := by rw [← hbo1]; exact eao
+        refine ⟨by show s.g.bo ≤ g1.bo; omega, by show g1.bo < s'.g.bo; omega, rfl,
+          ⟨⟨p.o, d0.1, d0.2⟩, ?_, rfl⟩⟩
+        show HoonMap.get s'.sofp g1.bo = some ⟨p.o, d0.1, d0.2⟩
+        rw [b4 g1.bo (by omega)]; exact hgh
+    · rcases b5 with ⟨eb, _⟩ | ⟨eb, ebo, hgt⟩
+      · rw [eb] at hx; cases hx
+      · rw [eb] at hx
+        have hx' := List.mem_singleton.1 hx
+        subst hx'
+        exact ⟨a3', by show s3.g.bo < s'.g.bo; omega, rfl, ⟨⟨p.o, d1.1, d1.2⟩, hgt, rfl⟩⟩
+  · rcases a5 with ⟨ea, _⟩ | ⟨ea, eao, _⟩
+    · rcases b5 with ⟨eb, _⟩ | ⟨eb, _, _⟩ <;> rw [ea, eb] <;> simp
+    · rcases b5 with ⟨eb, _⟩ | ⟨eb, _, _⟩
+      · rw [ea, eb]; simp
+      · rw [ea, eb]
+        have : s3.g.bo = g1.bo + 1 := eao
+        simp only [List.cons_append, List.nil_append, List.map_cons, List.map_nil, List.nodup_cons,
+          List.mem_singleton, List.not_mem_nil, not_false_eq_true, List.nodup_nil, and_true]
+        omega
+
+/-! ## 7. The hooks before and after `+soft-split` -/
+
+set_option maxHeartbeats 800000 in
+/-- **The law of the gate of `+soft-split`** (Hoon line 5356), for one entry at a soft label.  The state after is
+well formed; its code is the code before with the ops `K` in front of the body of the block of the bond `p.o`;
+and at that block the hooks of the state before, with the noun `[x y]` requested at the label of the entry in
+front of the requests `R`, and the hooks of the state after, with `x` requested at the labels of the head's
+pieces and `y` at those of the tail's in its place, do the same (`Hook.RespK`).
+
+Asked of the entry: its need has no `%lax`, names no register twice, its registers are below `re-gen`.  Asked of
+the other requests `R`: none is at the label of the entry, their labels are below `bo-gen`, their registers are
+below `re-gen` and are no registers of the entry.  Asked of the records of the call: no register of the entry is
+in the need of a recorded request.  Asked of `P`: a write into a new register keeps it. -/
+theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
+    {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hP : Stable s.g.re P)
+    (hPw : ∀ m r v, P m → s.g.re ≤ r → P (HoonMap.put m r (some v)))
+    (R : List Req) (hRo : ∀ q ∈ R, q.o ≠ e.o ∧ q.o < s.g.bo)
+    (hRr : ∀ q ∈ R, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ flattenNeed e.sure.ned)
+    (x y : Noun) (f fh ft : Form) :
+    ∃ p K g1 sh st, HoonMap.get s.sofp e.o = some p ∧
+      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re) ∧
+      StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
+      HoonMap.get s'.sofp e.o = none ∧
+      (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
+      (∀ l q, s.g.bo ≤ l → HoonMap.get s'.sofp l = some q →
+        q.o = p.o ∧ l < s'.g.bo ∧ ∃ b ∈ bh ++ bt, b.o = l) ∧
+      (∀ b ∈ bh ++ bt, s.g.bo ≤ b.o ∧ b.o < s'.g.bo ∧ b.way = e.way ∧
+        ∃ q, HoonMap.get s'.sofp b.o = some q ∧ q.o = p.o) ∧
+      ((bh ++ bt).map (·.o)).Nodup ∧
+      (∀ b ∈ bh, b.sure = sh) ∧ (∀ b ∈ bt, b.sure = st) ∧
+      (flattenNeed sh.ned ++ flattenNeed st.ned).Nodup ∧
+      (∀ r ∈ flattenNeed sh.ned ++ flattenNeed st.ned, r < g1.re ∧ (r ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ r)) ∧
+      noLax sh.ned = true ∧ noLax st.ned = true ∧
+      ∀ c, HoonMap.get s.soft p.o = some c →
+        (∀ z ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed z.2.1) →
+        ∀ (J : Jmp → Prop), (c.kin ≠ 1 → J (jmp0 c.out)) →
+          Hook.RespK O scry s.g.re P J K
+            (softX O scry s ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R))
+            (softX O scry s' (bh.map (fun b => (⟨b.o, b.sure, x, fh⟩ : Req)) ++
+              bt.map (fun b => (⟨b.o, b.sure, y, ft⟩ : Req)) ++ R)) p.o := by
+  obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
+    softSplit_gate h hok.nodrop hnl hnd hreg
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+  have hsh : ∀ b ∈ bh, b.sure = sh := by
+    intro b hb
+    rcases (mkPiece_st e3).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb; rw [List.mem_singleton.1 hb]
+  have hst : ∀ b ∈ bt, b.sure = st := by
+    intro b hb
+    rcases (mkPiece_st e4).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb; rw [List.mem_singleton.1 hb]
+  refine ⟨p, K, g1, sh, st, hg, hprep, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsh, hst,
+    hnd', hregs, nl1, nl2, ?_⟩
+  intro c hc hreq0 J hJ
+  have hcond : s'.g.cond = s.g.cond := by
+    rw [hgg]; show g1.cond = _; rw [hprep.rest]
+  -- the requests at the labels of the call
+  have hpR : pend s' R p.o = pend s R p.o :=
+    pend_congr_sofp R (fun q hq => hkeep q.o (hRo q hq).2 (hRo q hq).1) p.o
+  have hp : pend s ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R) p.o = (pend s R p.o).map fun R' =>
+      [(⟨Noun.cell x y, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩ : Taken)] ++ R' := by
+    have e0 : ((⟨e.o, e.sure, Noun.cell x y, f⟩ : Req) :: R) = [(⟨e.o, e.sure, Noun.cell x y, f⟩ : Req)] ++ R := rfl
+    have hq : HoonMap.get s.sofp (⟨e.o, e.sure, Noun.cell x y, f⟩ : Req).o = some p := hg
+    rw [e0, pend_append, pend_one, atBond_at hq, takePend_at hq]
+    simp only [beq_self_eq_true, if_true]
+    rw [if_pos hnl]
+    cases pend s R p.o <;> rfl
+  have hp' : pend s' (bh.map (fun b => (⟨b.o, b.sure, x, fh⟩ : Req)) ++
+      bt.map (fun b => (⟨b.o, b.sure, y, ft⟩ : Req)) ++ R) p.o = (pend s R p.o).map fun R' =>
+      (softG s' p.o x bh ++ softG s' p.o y bt) ++ R' := by
+    rw [pend_append, pend_append,
+      pend_entries s' p.o x fh bh (fun b hb _ _ => by rw [hsh b hb]; exact nl1),
+      pend_entries s' p.o y ft bt (fun b hb _ _ => by rw [hst b hb]; exact nl2), hpR]
+    cases pend s R p.o <;> rfl
+  -- the registers of the entry and of its pieces
+  have hG : ∀ z, TReg [(⟨Noun.cell x y, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩ : Taken)] z →
+      z ∈ flattenNeed e.sure.ned := by
+    intro z ⟨t, ht, hz⟩
+    rw [List.mem_singleton.1 ht] at hz; exact hz
+  have hG' : ∀ z, TReg (softG s' p.o x bh ++ softG s' p.o y bt) z →
+      z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z := by
+    intro z ⟨t, ht, hz⟩
+    rcases List.mem_append.1 ht with ht | ht
+    · obtain ⟨b, hb, _, _, _, hzb⟩ := softG_treg ⟨t, ht, hz⟩
+      rw [hsh b hb] at hzb
+      exact (hregs z (List.mem_append_left _ hzb)).2
+    · obtain ⟨b, hb, _, _, _, hzb⟩ := softG_treg ⟨t, ht, hz⟩
+      rw [hst b hb] at hzb
+      exact (hregs z (List.mem_append_right _ hzb)).2
+  have hGG : ∀ z, TReg [(⟨Noun.cell x y, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩ : Taken)] z ∨
+      TReg (softG s' p.o x bh ++ softG s' p.o y bt) z → z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z := by
+    intro z hz
+    rcases hz with hz | hz
+    · exact Or.inl (hG z hz)
+    · exact hG' z hz
+  have hRreg : ∀ R', pend s R p.o = some R' → ∀ t ∈ R', ∃ q ∈ R, t.ned = q.sur.ned := by
+    intro R' hR' t ht
+    obtain ⟨q, hq, e1⟩ := pend_regs hR' t ht
+    exact ⟨q, (List.mem_filter.1 hq).1, e1⟩
+  refine softX_respKS hP O scry (pend s R p.o) hc (by rw [hsoft]; exact hc) (fun z _ => by rw [hcond]) hp hp'
+    ?_ (hok.soft.regs p.o c hc).1 (hok.soft.regs p.o c hc).2 (fun z hz => (hok.soft.req p.o c hc z hz).2)
+    ?_ (fun z hz => hreg z (hG z hz)) (hcut σ O scry P hP c.sur c.b.less x y) ?_ ?_ ?_ J hJ
+  · intro z hz
+    have h1 := (hok.soft.req p.o c hc z hz).1
+    unfold unproxy
+    cases hcz : HoonMap.get s.g.cond z.1 with
+    | none => exact h1
+    | some w => exact (hok.cond _ w hcz).2
+  · intro R' hR' t ht r hr
+    obtain ⟨q, hq, e1⟩ := hRreg R' hR' t ht
+    rw [e1] at hr
+    exact (hRr q hq r hr).1
+  · intro m z v hm hz
+    rcases hG' z hz with h1 | h1
+    · exact hP _ _ hm (Above.put _ m z (some v) (hreg z h1))
+    · exact hPw m z v hm h1
+  · intro z hz w hw hzw
+    rcases hGG z hz with h1 | h1
+    · exact hreq0 w hw z h1 hzw
+    · have := (hok.soft.req p.o c hc w hw).2 z hzw
+      omega
+  · intro R' hR' z hz ⟨t, ht, hzt⟩
+    obtain ⟨q, hq, e1⟩ := hRreg R' hR' t ht
+    rw [e1] at hzt
+    have h2 := hRr q hq z hzt
+    rcases hGG z hz with h1 | h1
+    · exact h2.2 h1
+    · omega
 
 end Formalization.SkaModel.RunSpec
