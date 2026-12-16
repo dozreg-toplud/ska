@@ -43,7 +43,7 @@ set_option maxHeartbeats 1600000 in
 riding, and `+copy`**, in a class of needs with no entry at a soft label, when what came before was a call
 toward a goal `[%next lazG thG]` from the state `s1` (`PQ`). -/
 theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hNS : ∀ s q, E s q → HoonMap.get s.sofp q.o = none)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hNS : ∀ s q, pre s → StOK s → E s q → HoonMap.get s.sofp q.o = none)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
@@ -73,9 +73,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           | some (Tone.zero vp) =>
               RunNexS w s5 nexFol subj fc (riders nexFol.th.there ((lazP, vp, fP) :: rs))
           | x => x)) := by
-  have nS5 : ∀ q ∈ entries (A 0) lazP whole, HoonMap.get s5.sofp q.o = none := fun q hq => hNS s5 q (gPE q hq)
+  have nS5 : ∀ q ∈ entries (A 0) lazP whole, HoonMap.get s5.sofp q.o = none := fun q hq => hNS s5 q hp5 PQ.ok (gPE q hq)
   have nSF5 : ∀ q ∈ entries (A 0) nexFol.laz whole, HoonMap.get s5.sofp q.o = none :=
-    fun q hq => hNS s5 q (gQ q hq)
+    fun q hq => hNS s5 q hp5 PQ.ok (gQ q hq)
   have noB : ∀ {o : Nat}, SoftBlk s5 lazP o → False := fun ⟨x, hx, p, hp, _⟩ => by
     rw [nS5 x hx] at hp; cases hp
   have b35 := PQ.bo_le
@@ -88,7 +88,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPk),
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPlax)⟩
   have nS6 : ∀ q ∈ entries (A 0) nexSub.laz whole, HoonMap.get s6.sofp q.o = none :=
-    fun q hq => hNS s6 q (gP q hq)
+    fun q hq => hNS s6 q hp6 PP.ok (gP q hq)
   have b56 := PP.bo_le
   have r56 := PP.re_le
   -- where the entries and the registers are
