@@ -963,4 +963,99 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
               show _ = RunSpec.blur (Kont v)
               rw [e2 ⟨y, hy, hyf⟩ v]
 
+/-- **Two stores that agree below `re-gen` run the same** from a block without parameters that is no block of a
+bond, under riders whose registers are below `re-gen`. -/
+theorem RunS_agree_riders {s : GenSf TM} (hok : StOK s) (t : Nat)
+    (hb : ∃ b, HoonMap.get (unpM s.g) t = some b ∧ b.par = []) (hso : HoonMap.get s.soft t = none)
+    (w : World σ) (a' : Regs) (rs : List Rider) (hRA : RidersApart rs) (hAg : Agree s.g.re w.store a')
+    (hreg : ∀ e ∈ ridersE rs ++ w.frames, ∀ x ∈ flattenNeed e.sur.ned, x < s.g.re) :
+    RunS { w with store := a' } s (jmp0 t) (riders t rs) = RunS w s (jmp0 t) (riders t rs) := by
+  obtain ⟨bt, hbt, hpt⟩ := hb
+  have n2 : HoonMap.get s.sofp t = none := hok.not_label (by rw [hbt]; rfl)
+  have hl : labs s (riders t rs) = labs s (ridersS t rs ++ ridersE rs) := by
+    rw [labs_append, labs_ridersS n2, labs_riders n2, List.nil_append]
+  have eq : ∀ (w0 : World σ), RunS w0 s (jmp0 t) (riders t rs) =
+      RunS w0 s (jmp0 t) (ridersS t rs ++ ridersE rs) :=
+    fun w0 => RunS_reqEq w0 _ (riders_split t rs hRA) hl
+  rw [eq, eq]
+  exact RunS_agreeW hok t ⟨bt, hbt, hpt⟩ hso w a' (ridersS t rs) (ridersS t rs) (ridersE rs)
+    (fun q hq => by simp only [ridersS, List.mem_map] at hq; obtain ⟨r, _, rfl⟩ := hq; rfl)
+    (fun q hq => by simp only [ridersS, List.mem_map] at hq; obtain ⟨r, _, rfl⟩ := hq; rfl)
+    (FRel.fills _ hAg) hreg
+
+set_option maxHeartbeats 1600000 in
+/-- **The direct call that is soft, kind 0, toward a goal with a need, `mono` `|`**, from the state `sa` before
+`+need-ord-alloc-regs`: the registers of the need of the call up to `M`, `+kerf` from there (`KF`), then
+`soft_mid`.  On a product, `+kerf` hands it to the goal's need; the store that the cut filled differs from the
+world's only at the registers of the callee's need, which are new in `sa`. -/
+theorem soft_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    (region : List Nat) {laz : Lazy LS} {th : Jmp} {sa s1 s4 s5 s6 sb : GenSf TM} {M : Nat}
+    (hok : StOK sa) (hG : GoalN sa laz th)
+    {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hneed : env.need b = some (needToOrd subNed))
+    (hnn : NoPNN subNed) {out pro : Nat} (KF : KerfPostS (rew sa M) s1 laz th out pro)
+    (pl : Pole) (hpl : CallOp pl b (flattenNeed subNed) pro false)
+    (rin : Option Noun) (aux : Option (Nat × Noun)) (ckey : Option Noun)
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 (s1.g.bo + 3)⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 (s1.g.bo + 3))) region)
+        (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
+          (newRec s1.g.bo 0 b rin subNed (env.sure b) pro out aux ckey) region) = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (softLaz (s1.g.bo + 4) subNed) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    PostN sa sb laz th region nex ∧
+      RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  have hso : HoonMap.get s1.soft out = none := by
+    rw [KF.o_eq]; exact KF.soft_keys _ ((StOK_rew hok hM).soft_none (Nat.le_refl _))
+  obtain ⟨PP, gb, RUN⟩ := soft_mid env snd code hc hen hsr hE hEB rp rq p q b key sup hp hq region hok
+    hM hnd hreg hneed hnn (CallMid.of_kerf KF) hso pl hpl rin aux ckey h4 h5 h6 h7
+  refine ⟨kerf_then_rew hM KF PP, ?_, gb⟩
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
+  have hWs : WOld w sa (rs.map (·.1)) :=
+    ⟨hW.store, fun e he => ⟨(hW.frames e he).1, fun r hr =>
+      ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
+  refine ⟨whole, ?_⟩
+  refine RUN w subj rs fuel f (fun v => KS w sa (CGoalL.next laz th) v whole rs) hWs hN hRA' hO hF hR hS
+    (fun v mK hmK _ => ?_) (fun hex v => KS_rider_crash hG w v whole rs hex)
+  -- a product: `+kerf`, then the store that the cut filled is the world's below `re-gen` of `sa`
+  have hW0 : WOld { w with store := mK } (rew sa M) (laz :: rs.map (·.1)) :=
+    ⟨fun k x hk => by
+      by_cases hkS : k ∈ flattenNeed subNed
+      · exact (hreg k hkS).2
+      · have hk' : HoonMap.get w.store k = some x := by rw [← hmK k hkS]; exact hk
+        exact Nat.lt_of_lt_of_le (hW.store k x hk') hM,
+     fun e he => by
+      obtain ⟨heo, hrg⟩ := hW.frames e he
+      exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+  have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
+    ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
+  have J := KF.run { w with store := mK } v whole rs hW0 hN0 hRA hLA
+  rw [J, RunS_rew]
+  have hta : th = jmp0 th.there := by
+    cases th with
+    | mk ta tt =>
+      have : ta = [] := hG.th_args
+      subst this; rfl
+  show RunSpec.blur (RunS { w with store := mK } sa th (riders th.there ((laz, v, whole) :: rs))) =
+    RunSpec.blur (RunS w sa th (about v th.there laz whole ++ riders th.there rs))
+  rw [← riders_cons, hta]
+  congr 1
+  refine RunS_agree_riders hok _ hG.th_blk hG.th_soft w mK _
+    (List.pairwise_cons.2 ⟨(List.pairwise_cons.1 hRA).1, hRA'⟩) (fun x hx => ?_) ?_
+  · refine hmK x fun hxS => ?_
+    have := (hreg x hxS).1; omega
+  · intro e he y hy
+    rcases List.mem_append.1 he with he | he
+    · obtain ⟨r, hr, hrg⟩ := ridersE_regs he
+      rcases List.mem_cons.1 hr with rfl | hr
+      · exact hG.regs y (hrg y hy)
+      · exact (hN r.1 (List.mem_map_of_mem hr)).1 y (hrg y hy)
+    · exact ((hW.frames e he).2 y hy).1
+
 end Formalization.SkaModel.RunSpec
