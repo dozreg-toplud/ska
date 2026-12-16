@@ -903,4 +903,106 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
           HoonMap.get (if cal.contains y then HoonMap.put m' y (some (C a b)) else m') y
         rw [if_pos this, HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
 
+/-! ## 4. The gate of `+mede` at a soft label -/
+
+theorem CutRel.of_cutR {cal : List Nat} {KB : List (Nat × Noun)} {X Z Y : Option Cut} (h1 : CutR cal X Z)
+    (h2 : CutRel cal KB Z Y) : CutRel cal KB X Y := by
+  cases X with
+  | none =>
+    cases Z with
+    | none => exact h2
+    | some _ => exact h1.elim
+  | some cx =>
+    cases Z with
+    | none => exact h1.elim
+    | some cz =>
+      cases Y with
+      | none => exact h2.elim
+      | some cy =>
+        obtain ⟨t1, o1⟩ := h1
+        obtain ⟨t2, o2⟩ := h2
+        refine ⟨by rw [t2, t1], fun m y hy => ?_⟩
+        rw [o2 m y hy, fillOwn_ownC cal cz.own, o1, ← fillOwn_ownC]
+
+/-- What the gate of `+mede` leaves at an entry at the soft label `o`: as `LoopS`, the label retired, and the
+cut of the noun of the entry (the request at the label, `takePend`) against the recorded atoms up to `KB`. -/
+structure GateS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (T : Taken) (o : Nat) (sp : SoftPart) (c : SoftCall)
+    (s s' : GenSf TM) (KB KH : List (Nat × Noun)) (R : List Rec) (D : Nat → Prop) : Prop where
+  prep : Prep (fun y => if y = sp.o then immOps KB else if y = c.head then immOps KH else []) s.g s'.g
+  sofp : s'.sofp = HoonMap.del s.sofp o
+  soft : ∀ y, HoonMap.get s'.soft y = if y = sp.o then some { c with req := R ++ c.req } else HoonMap.get s.soft y
+  kb : ∀ q ∈ KB, D q.1
+  kh : ∀ q ∈ KH, s.g.re ≤ q.1 ∧ q.1 < s'.g.re
+  khnd : (KH.map (·.1)).Nodup
+  recs : ∀ z ∈ R, (∃ q ∈ KH, q.1 = z.1) ∧ ∀ r ∈ flattenNeed z.2.1, D r
+  cut : ∀ (u : Nat → Nat) (m : Regs), (∀ q ∈ KH, u q.1 = q.1 ∧ read q.1 m = some q.2) →
+    ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
+      CutRel cal KB (cutOne sur kk T) (cutAll sur kk AR)
+
+/-- **The gate of `+mede` at an entry at a soft label** (Hoon line 5975): `GateS` for the request at the label,
+whose registers are those of the entry's need or new ones. -/
+theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} {o : Nat} {su : Sure LS}
+    {s s' : GenSf TM} {sp : SoftPart} {c : SoftCall} (h : medeGateS som o su s = some ((), s'))
+    (hd : s.g.drop = false) (hp : HoonMap.get s.sofp o = some sp) (hc : HoonMap.get s.soft sp.o = some c)
+    (hne : c.head ≠ sp.o) (hnl : noLax su.ned = true) (hnd : (flattenNeed su.ned).Nodup)
+    (hlt : ∀ x ∈ flattenNeed su.ned, x < s.g.re) (hcal : ∀ r ∈ cal, r < s.g.re) :
+    ∃ KB KH R, GateS cal sur kk ⟨som, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩ o sp c s s' KB KH R
+      (fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) := by
+  unfold medeGateS at h
+  obtain ⟨sof, s1, h0, h⟩ := bind_some h
+  have h0' : some (HoonMap.get s.sofp o, s) = some (sof, s1) := h0
+  rw [hp] at h0'
+  cases h0'
+  obtain ⟨u, s2, hl, h⟩ := bind_some h
+  obtain ⟨hlook, hs2⟩ := softLookA_some hl
+  rw [hs2] at h
+  obtain ⟨⟨ned', lop⟩, s3, h3, h⟩ := bind_some h
+  obtain ⟨g1, h3', rfl⟩ := liftS_some h3
+  dsimp only at h
+  obtain ⟨hg1, hre1, hnd', hreg', _⟩ := sureRequireLook_sem su s.g g1 ned' lop h3' hnd hlt
+  by_cases hl0 : lop = []
+  · subst hl0
+    rw [if_neg (by simp)] at h
+    obtain ⟨u1, s4, h4, h⟩ := bind_some h
+    obtain ⟨g4, h4', rfl⟩ := liftS_some h4
+    have hd1 : g1.drop = false := by rw [hg1]; exact hd
+    have hp4 := prep_addOps _ _ _ _ hd1 h4'
+    have hd4 : g4.drop = false := by have := congrArg Gen.drop hp4.rest; rw [this]; exact hd1
+    have hre4 : g4.re = g1.re := addOps_re h4'
+    obtain ⟨u2, s5, h5, h⟩ := bind_some h
+    obtain rfl := softEnd_some h
+    obtain ⟨hcut, hnl'⟩ := sureRequireLook_cut cal sur kk su s.g g1 ned' h3' hcal sp hlook som
+    rw [hnl] at hnl'
+    -- the place at the axis 1
+    obtain ⟨np, hnp, hcutnp⟩ : ∃ np : Nat × Nat, (softRel sp.node sp.pre 1 = some np ∨ (sp.node ≠ 0 ∧ sp.pre = 0)) ∧
+        softCut sur kk ned' som np.1 np.2 = softCut sur kk ned' som sp.node sp.pre := by
+      by_cases hn : sp.node = 0
+      · refine ⟨(0, 1), Or.inl (by unfold softRel; rw [if_pos hn]), ?_⟩
+        rw [hn, softCut_zero sur kk ned' som sp.pre]
+      · by_cases h0 : sp.pre = 0
+        · exact ⟨(sp.node, sp.pre), Or.inr ⟨hn, h0⟩, rfl⟩
+        · refine ⟨(sp.node, sp.pre), Or.inl ?_, rfl⟩
+          unfold softRel; rw [if_neg hn, gep_one (by omega)]; rfl
+    obtain ⟨KB, KH, R, L⟩ := medeLoop_soft cal sur kk ned' som 1 np.1 np.2 ⟨g4, s.soft, s.sofp⟩ s5 c h5 hd4 hp hc
+      hne (Nat.le_refl _) hnp hnl' hnd'
+    have hre5 := L.prep.re_le
+    have hD : ∀ x ∈ flattenNeed ned', x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s5.g.re) := by
+      intro x hx
+      rcases hreg' x hx with h' | h'
+      · exact Or.inl h'
+      · exact Or.inr ⟨h'.1, by simp only at hre5; omega⟩
+    refine ⟨KB, KH, R, ⟨?_, by rw [L.sofp], L.soft, fun q hq => hD _ (L.kb q hq), fun q hq => ?_, L.khnd,
+      fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hm => ?_⟩⟩
+    · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
+      have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
+      exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
+    · have := L.kh q hq; simp only at this ⊢; omega
+    · obtain ⟨AR, e, r, cr⟩ := L.cut u m hm
+      refine ⟨AR, e, fun t ht x hx => hD _ (r t ht x hx), ?_⟩
+      rw [hcutnp] at cr
+      refine CutRel.of_cutR hcut ?_
+      simpa only [cutOne, List.all_nil, if_true] using cr
+  · rw [if_pos (by simp [hl0])] at h
+    cases h
+
 end Formalization.SkaModel.RunSpec
