@@ -853,6 +853,25 @@ theorem mkPiece_half {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} 
     rw [softG_cons_some (e := ⟨s.g.bo, way, sur⟩) hg]
     simp [softG]
 
+/-- The registers of the ops of a step of `+split-need` are registers of the need or of its halves. -/
+theorem SplitN.opRegs {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K) :
+    ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x ∈ flattenNeed ned ∨ x ∈ flattenNeed nh ++ flattenNeed nt := by
+  intro q hq x hx
+  cases S with
+  | pair _ _ => cases hq
+  | none => cases hq
+  | this r h t _ _ _ =>
+    rw [List.mem_singleton.1 hq] at hx
+    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl <;> simp [flattenNeed]
+  | both r h t hr tr nh nt M1 M2 =>
+    rw [List.mem_singleton.1 hq] at hx
+    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+    rcases hx with rfl | rfl | rfl
+    · exact Or.inr (List.mem_append_left _ M1.reg)
+    · exact Or.inr (List.mem_append_right _ M2.reg)
+    · exact Or.inl (by simp [flattenNeed])
+
 /-- **The gate of `+soft-split`** (Hoon line 5356).  From a run of the model on an entry whose need has no `%lax`,
 names no register twice and has its registers below `re-gen`: the record `p` of the label, the ops `K` that
 `+split-need` puts in front of the body of the block of the bond `p.o`, the state after (`mkPiece` twice on the
@@ -1100,7 +1119,7 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     (hRr : ∀ q ∈ R, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ flattenNeed e.sure.ned)
     (x y : Noun) (f fh ft : Form) :
     ∃ p K g1 sh st, HoonMap.get s.sofp e.o = some p ∧
-      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re) ∧
+      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
       StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
       HoonMap.get s'.sofp e.o = none ∧
       (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1133,7 +1152,8 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     rcases (mkPiece_st e4).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
     · rw [ea] at hb; cases hb
     · rw [ea] at hb; rw [List.mem_singleton.1 hb]
-  refine ⟨p, K, g1, sh, st, hg, hprep, hK, hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsh, hst,
+  refine ⟨p, K, g1, sh, st, hg, hprep, (fun q hq z hz => ⟨hK q hq z hz,
+      (S.opRegs q hq z hz).elim Or.inl (fun h1 => (hregs z h1).2)⟩), hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsh, hst,
     hnd', hregs, nl1, nl2, ?_⟩
   intro c hc hreq0 J hJ
   have hcond : s'.g.cond = s.g.cond := by

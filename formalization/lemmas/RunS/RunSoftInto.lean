@@ -1278,29 +1278,11 @@ theorem sibL_cut (sur : NeedOrd) (k : Sock) {p : SoftPart} {s' : GenSf TM} (r : 
 
 /-! ## 6. The gate of `+soft-into` -/
 
-theorem SplitN.opRegs {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K) :
-    ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x ∈ flattenNeed ned ∨ x ∈ flattenNeed nh ++ flattenNeed nt := by
-  intro q hq x hx
-  cases S with
-  | pair _ _ => cases hq
-  | none => cases hq
-  | this r h t _ _ _ =>
-    rw [List.mem_singleton.1 hq] at hx
-    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl <;> simp [flattenNeed]
-  | both r h t hr tr nh nt M1 M2 =>
-    rw [List.mem_singleton.1 hq] at hx
-    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl | rfl
-    · exact Or.inr (List.mem_append_left _ M1.reg)
-    · exact Or.inr (List.mem_append_right _ M2.reg)
-    · exact Or.inl (by simp [flattenNeed])
-
 /-- The registers that `+into-need` leaves: those of the ops are below the counter after, and the need of the new
 part and those of the siblings hold no `%lax` and name registers of the need or new ones. -/
 theorem IntoN.facts : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
     IntoN N M axe ned nd sibs K → (∀ r ∈ flattenNeed ned, r < N) → noLax ned = true →
-    N ≤ M ∧ (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < M) ∧
+    N ≤ M ∧ (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < M ∧ (x ∈ flattenNeed ned ∨ N ≤ x)) ∧
     (noLax nd = true ∧ ∀ z ∈ flattenNeed nd, z < M ∧ (z ∈ flattenNeed ned ∨ N ≤ z)) ∧
     (∀ y ∈ sibs, noLax y.2 = true ∧ ∀ z ∈ flattenNeed y.2, z < M ∧ (z ∈ flattenNeed ned ∨ N ≤ z)) := by
   intro N M axe ned nd sibs K I
@@ -1327,10 +1309,10 @@ theorem IntoN.facts : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × 
       fun z hz => ⟨hz.1, hz.2.elim (hon z) (fun h1 => Or.inr (Nat.le_trans hN h1))⟩
     refine ⟨Nat.le_trans hN f1, fun q hq x hx => ?_, ⟨f3.1, fun z hz => conv z (f3.2 z hz)⟩, fun y hy => ?_⟩
     · rcases List.mem_append.1 hq with hq | hq
-      · exact f2 q hq x hx
+      · exact conv x (f2 q hq x hx)
       · rcases S.opRegs q hq x hx with h1 | h1
-        · have := hreg x h1; omega
-        · have := (hregs x h1).1; omega
+        · exact ⟨by have := hreg x h1; omega, Or.inl h1⟩
+        · exact ⟨by have := (hregs x h1).1; omega, (hregs x h1).2⟩
     · rcases List.mem_cons.1 hy with rfl | hy
       · refine ⟨by cases h <;> simp [l1, l2], fun z hz => ?_⟩
         have hz' : z ∈ flattenNeed nh ++ flattenNeed nt := by
@@ -1433,7 +1415,7 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
       Prep (fun x => if x = p.o then K else []) s.g g1 ∧
       Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ Lf s' ∧
       (bd ++ out).Perm (Lf.flatMap (·.2.2)) ∧
-      (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re) ∧
+      (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re ∧ (x ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ x)) ∧
       (∀ x ∈ Lf, noLax x.2.1.ned = true ∧
         ∀ z ∈ flattenNeed x.2.1.ned, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
       (∀ (τ : Type) (O : Oracle τ) (scry : Noun) (P : Regs → Prop),
@@ -1667,7 +1649,7 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
     (hRr : ∀ q ∈ R, ∀ r ∈ flattenNeed q.sur.ned, r < s.g.re ∧ r ∉ flattenNeed e.sure.ned)
     (d r : Noun) (f fd fr : Form) :
     ∃ p K g1, HoonMap.get s.sofp e.o = some p ∧ 1 ≤ axe ∧
-      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re) ∧
+      Prep (fun z => if z = p.o then K else []) s.g g1 ∧ (∀ q ∈ K, ∀ z ∈ Opt.poleRegs q, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z)) ∧
       StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
       HoonMap.get s'.sofp e.o = none ∧
       (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1692,7 +1674,8 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
               (takenAt s' (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m).map fun _ => Option.none) := by
   obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hperm, hK, hLf, hcut, hcrash⟩ := softInto_gate h hok hnl hnd hreg
-  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ := mk_ok hok hg hprep hK hmk hperm
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hperm
   have hpc : ∀ b ∈ bd ++ out, noLax b.sure.ned = true ∧
       ∀ z ∈ flattenNeed b.sure.ned, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z) := by
     intro b hb
