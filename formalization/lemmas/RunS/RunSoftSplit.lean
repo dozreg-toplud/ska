@@ -42,6 +42,347 @@ open Lazy
 
 variable {σ : Type}
 
+/-! ## 0. The registers, the tries and the nodes of a cut -/
+
+theorem softCut_both_cell (sur : NeedOrd) (k : Sock) (r : Nat) (h t : Need) (a b : Noun) (node pre : Nat) :
+    softCut sur k (Need.both r h t) (Noun.cell a b) node pre =
+      (softCut sur k h a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2).bind fun x =>
+        (softCut sur k t b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2).map fun y =>
+          ⟨(r, Noun.cell a b) :: (x.own ++ y.own), x.tries ++ y.tries⟩ := rfl
+
+/-- A failed try, as a cut makes it: an atom against a cell of the need. -/
+def FailT (t : Nat × Noun × Need) : Prop := ∃ n h' t', t.2.1 = Noun.atom n ∧ t.2.2 = Need.pair h' t'
+
+/-- What a cut is against its need: the registers that receive a noun are named in the order of the need, the
+registers of the failed tries are registers of the need, every try is an atom against a cell of the need, and
+when the need names no register twice no register that receives a noun is in the need of a failed try. -/
+structure CutOK (ned : Need) (c : Cut) : Prop where
+  sub : (c.own.map (·.1)).Sublist (flattenNeed ned)
+  tries : ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, r ∈ flattenNeed ned
+  fail : ∀ t ∈ c.tries, FailT t
+  apart : (flattenNeed ned).Nodup → ∀ o ∈ c.own, ∀ t ∈ c.tries, o.1 ∉ flattenNeed t.2.2
+
+theorem CutOK.mem {ned : Need} {c : Cut} (h : CutOK ned c) {o : Nat × Noun} (ho : o ∈ c.own) :
+    o.1 ∈ flattenNeed ned := h.sub.subset (List.mem_map_of_mem ho)
+
+theorem CutOK.nodup {ned : Need} {c : Cut} (h : CutOK ned c) (hnd : (flattenNeed ned).Nodup) :
+    (c.own.map (·.1)).Nodup := h.sub.nodup hnd
+
+/-- Two cuts side by side. -/
+theorem CutOK.pair {p q : Need} {x y : Cut} (hx : CutOK p x) (hy : CutOK q y) :
+    CutOK (Need.pair p q) ⟨x.own ++ y.own, x.tries ++ y.tries⟩ := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · simp only [List.map_append, flattenNeed]
+    exact hx.sub.append hy.sub
+  · intro t ht r hr
+    simp only [flattenNeed, List.mem_append] at ht ⊢
+    rcases ht with ht | ht
+    · exact Or.inl (hx.tries t ht r hr)
+    · exact Or.inr (hy.tries t ht r hr)
+  · intro t ht
+    rcases List.mem_append.1 ht with ht | ht
+    · exact hx.fail t ht
+    · exact hy.fail t ht
+  · intro hnd o ho t ht hin
+    simp only [flattenNeed] at hnd
+    obtain ⟨n1, n2, hd⟩ := List.nodup_append.1 hnd
+    simp only [List.mem_append] at ho ht
+    rcases ho with ho | ho <;> rcases ht with ht | ht
+    · exact hx.apart n1 o ho t ht hin
+    · exact hd _ (hx.mem ho) _ (hy.tries t ht _ hin) rfl
+    · exact hd _ (hx.tries t ht _ hin) _ (hy.mem ho) rfl
+    · exact hy.apart n2 o ho t ht hin
+
+theorem softCut_ok (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (node pre : Nat) (c : Cut),
+    softCut sur k ned v node pre = some c → CutOK ned c
+  | Need.none, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨List.Sublist.refl _, fun _ ht => (by cases ht), fun _ ht => (by cases ht), fun _ _ ho => (by cases ho)⟩
+  | Need.lax _ _ _ _, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨List.nil_sublist _, fun _ ht => (by cases ht), fun _ ht => (by cases ht), fun _ _ ho => (by cases ho)⟩
+  | Need.this r, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨List.Sublist.refl _, fun _ ht => (by cases ht), fun _ ht => (by cases ht),
+      fun _ _ _ _ ht => (by cases ht)⟩
+  | Need.pair hh tt, Noun.atom n, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      exact ⟨List.nil_sublist _, fun t ht r hr => (by rw [List.mem_singleton.1 ht] at hr; exact hr),
+        fun t ht => (by rw [List.mem_singleton.1 ht]; exact ⟨n, hh, tt, rfl, rfl⟩), fun _ _ ho => (by cases ho)⟩
+    · cases h
+  | Need.pair hh tt, Noun.cell a b, node, pre, c, h => by
+    rw [softCut_pair_cell] at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        exact (softCut_ok sur k hh a _ _ x hx).pair (softCut_ok sur k tt b _ _ y hy)
+  | Need.both rr hh tt, Noun.atom n, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · simp only [Option.some.injEq] at h; subst h
+      refine ⟨?_, fun t ht r hr => ?_, fun t ht => ?_, fun hnd o ho t ht hin => ?_⟩
+      · simp only [List.map_cons, List.map_nil, flattenNeed]
+        exact List.Sublist.cons_cons _ (List.nil_sublist _)
+      · rw [List.mem_singleton.1 ht] at hr
+        simp only [flattenNeed, List.mem_cons, List.mem_append] at hr ⊢
+        exact Or.inr hr
+      · rw [List.mem_singleton.1 ht]; exact ⟨n, hh, tt, rfl, rfl⟩
+      · rw [List.mem_singleton.1 ho, List.mem_singleton.1 ht] at hin
+        simp only [flattenNeed] at hnd hin
+        exact (List.nodup_cons.1 hnd).1 hin
+    · cases h
+  | Need.both rr hh tt, Noun.cell a b, node, pre, c, h => by
+    rw [softCut_both_cell] at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        have P := (softCut_ok sur k hh a _ _ x hx).pair (softCut_ok sur k tt b _ _ y hy)
+        refine ⟨?_, fun t ht r hr => ?_, P.fail, fun hnd o ho t ht hin => ?_⟩
+        · simp only [List.map_cons, flattenNeed]
+          exact List.Sublist.cons_cons _ P.sub
+        · simp only [flattenNeed, List.mem_cons]
+          exact Or.inr (P.tries t ht r hr)
+        · simp only [flattenNeed] at hnd
+          obtain ⟨hr1, hnd'⟩ := List.nodup_cons.1 hnd
+          rcases List.mem_cons.1 ho with rfl | ho
+          · exact hr1 (P.tries t ht _ hin)
+          · exact P.apart hnd' o ho t ht hin
+
+/-- Every try of the cut of a list of nouns is an atom against a cell of a need. -/
+theorem cutAll_fail {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (h : cutAll sur k ts = some c) :
+    ∀ t ∈ c.tries, FailT t := by
+  unfold cutAll at h
+  cases hm : ts.mapM (cutOne sur k) with
+  | none => rw [hm] at h; cases h
+  | some cs =>
+    rw [hm] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    intro t ht
+    simp only [List.mem_flatMap] at ht
+    obtain ⟨c0, hc0, ht⟩ := ht
+    obtain ⟨tk, _, hcut⟩ := mapM_mem hm c0 hc0
+    unfold cutOne at hcut
+    split at hcut
+    · exact (softCut_ok sur k _ _ _ _ c0 hcut).fail t ht
+    · cases hcut
+
+/-- **The store after failed tries**: a register of the need of a try holds 0, any other is as it was.  So the
+order of the tries does not matter. -/
+theorem fillTries_fail : ∀ (T : List (Nat × Noun × Need)) (m : Regs) (x : Nat), (∀ t ∈ T, FailT t) →
+    HoonMap.get (fillTries T m) x =
+      if ∃ t ∈ T, x ∈ flattenNeed t.2.2 then some (some (A 0)) else HoonMap.get m x
+  | [], m, x, _ => by simp [fillTries]
+  | t :: T, m, x, h => by
+    rw [fillTries_cons, fillTries_fail T _ x (fun t' ht' => h t' (List.mem_cons_of_mem _ ht'))]
+    obtain ⟨n, h', t', e1, e2⟩ := h t (List.mem_cons_self ..)
+    have hs : tryStep t m = rests (fun _ => A 0) (flattenNeed t.2.2) m := by
+      unfold tryStep
+      rw [e1, e2]
+      rfl
+    by_cases hT : ∃ t' ∈ T, x ∈ flattenNeed t'.2.2
+    · obtain ⟨t0, ht0, hx0⟩ := hT
+      rw [if_pos ⟨t0, ht0, hx0⟩, if_pos ⟨t0, List.mem_cons_of_mem _ ht0, hx0⟩]
+    · rw [if_neg hT, hs]
+      by_cases hx : x ∈ flattenNeed t.2.2
+      · rw [rests_get_mem _ _ _ _ hx, if_pos ⟨t, List.mem_cons_self .., hx⟩]
+      · rw [rests_get _ _ _ _ hx, if_neg]
+        rintro ⟨t0, ht0, hx0⟩
+        rcases List.mem_cons.1 ht0 with rfl | ht0
+        · exact hx hx0
+        · exact hT ⟨t0, ht0, hx0⟩
+
+theorem fillTries_perm {T T' : List (Nat × Noun × Need)} (hp : T'.Perm T) (hf : ∀ t ∈ T, FailT t) (m : Regs)
+    (x : Nat) : HoonMap.get (fillTries T' m) x = HoonMap.get (fillTries T m) x := by
+  rw [fillTries_fail T' m x (fun t ht => hf t (hp.mem_iff.1 ht)), fillTries_fail T m x hf]
+  by_cases h : ∃ t ∈ T, x ∈ flattenNeed t.2.2
+  · obtain ⟨t, ht, hx⟩ := h
+    rw [if_pos ⟨t, hp.mem_iff.2 ht, hx⟩, if_pos ⟨t, ht, hx⟩]
+  · rw [if_neg (fun ⟨t, ht, hx⟩ => h ⟨t, hp.mem_iff.1 ht, hx⟩), if_neg h]
+
+/-- With different keys, a pair is looked up exactly when it is in the list. -/
+theorem lookup_iff_mem : ∀ (l : List (Nat × Noun)), (l.map (·.1)).Nodup → ∀ (a : Nat) (b : Noun),
+    l.lookup a = some b ↔ (a, b) ∈ l
+  | [], _, a, b => by simp
+  | (a', b') :: l, hnd, a, b => by
+    obtain ⟨h1, h2⟩ := List.nodup_cons.1 hnd
+    by_cases e : a = a'
+    · subst e
+      simp only [List.lookup, beq_self_eq_true, Option.some.injEq, List.mem_cons, Prod.mk.injEq, true_and]
+      constructor
+      · intro h; exact Or.inl h.symm
+      · rintro (h | h)
+        · exact h.symm
+        · exact absurd (List.mem_map_of_mem (f := (·.1)) h) h1
+    · have hb : (a == a') = false := by simpa using e
+      simp only [List.lookup, hb, List.mem_cons, Prod.mk.injEq, e, false_and, false_or]
+      exact lookup_iff_mem l h2 a b
+
+/-- With different keys, the order of the list does not matter to a lookup. -/
+theorem lookup_perm {l l' : List (Nat × Noun)} (hp : l'.Perm l) (hnd : (l.map (·.1)).Nodup) (a : Nat) :
+    l'.lookup a = l.lookup a := by
+  have hnd' : (l'.map (·.1)).Nodup := (hp.map _).nodup_iff.2 hnd
+  apply Option.ext
+  intro b
+  rw [lookup_iff_mem l' hnd', lookup_iff_mem l hnd, hp.mem_iff]
+
+theorem subjectOf_congr {tom tom' : List (Nat × Noun)} (h : ∀ a, tom'.lookup a = tom.lookup a) (m : Regs) :
+    ∀ (ned : Need) (axe : Nat) (k : Sock), subjectOf tom' m ned axe k = subjectOf tom m ned axe k
+  | Need.none, axe, k => by unfold subjectOf; rw [h axe]
+  | Need.lax _ _ _ _, axe, k => by unfold subjectOf; rw [h axe]
+  | Need.this r, axe, k => by unfold subjectOf; rw [h axe]
+  | Need.both r _ _, axe, k => by unfold subjectOf; rw [h axe]
+  | Need.pair hh tt, axe, k => by
+    unfold subjectOf
+    rw [h axe]
+    dsimp only
+    rw [subjectOf_congr h m hh _ _, subjectOf_congr h m tt _ _]
+
+theorem jumpTom_congr (O : Oracle σ) (scry : Noun) (e : SoftCall) (st : σ) (m : Regs) (tr : Trace)
+    {tom tom' : List (Nat × Noun)} (h : ∀ a, tom'.lookup a = tom.lookup a) (hn : tom' = [] ↔ tom = []) :
+    jumpTom O scry e st m tr tom' = jumpTom O scry e st m tr tom := by
+  unfold jumpTom
+  rw [subjectOf_congr h]
+  by_cases h0 : tom = []
+  · rw [if_pos h0, if_pos (hn.2 h0)]
+  · rw [if_neg h0, if_neg (fun h1 => h0 (hn.1 h1))]
+
+/-- The nodes of the two halves of a place: both none of the callee's, the two nodes below the node, or the node
+on one side and none on the other. -/
+theorem halves_cases (node pre : Nat) :
+    (((softHalves node pre).getD ((0, 1), (0, 1))).1.1 = 0 ∧ ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = 0) ∨
+    (node ≠ 0 ∧ ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 = 2 * node + 0 ∧
+      ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = 2 * node + 1) ∨
+    (node ≠ 0 ∧ ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 = node ∧
+      ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = 0) ∨
+    (node ≠ 0 ∧ ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 = 0 ∧
+      ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = node) := by
+  unfold softHalves
+  by_cases hn : node = 0
+  · rw [if_pos hn]; exact Or.inl ⟨rfl, rfl⟩
+  rw [if_neg hn]
+  by_cases hp1 : pre = 1
+  · rw [if_pos hp1]
+    exact Or.inr (Or.inl ⟨hn, pegF_two node (by omega), pegF_three node (by omega)⟩)
+  rw [if_neg hp1]
+  by_cases hp0 : pre = 0
+  · rw [if_pos hp0]; exact Or.inl ⟨rfl, rfl⟩
+  rw [if_neg hp0]
+  by_cases hc : cap pre = 2
+  · rw [if_pos hc]; exact Or.inr (Or.inr (Or.inl ⟨hn, rfl, rfl⟩))
+  · rw [if_neg hc]; exact Or.inr (Or.inr (Or.inr ⟨hn, rfl, rfl⟩))
+
+/-- The tries of the two halves of a cell, each at nodes under its own and different, are at nodes under the
+node and different. -/
+theorem nodes_halves {node pre : Nat} {X Y : List (Nat × Noun × Need)}
+    (hx : (∀ t ∈ X, ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 ≠ 0 ∧
+      under ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 t.1) ∧ (X.map (·.1)).Nodup)
+    (hy : (∀ t ∈ Y, ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ≠ 0 ∧
+      under ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 t.1) ∧ (Y.map (·.1)).Nodup) :
+    (∀ t ∈ X ++ Y, node ≠ 0 ∧ under node t.1) ∧ ((X ++ Y).map (·.1)).Nodup := by
+  have nilX : ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 = 0 → X = [] := fun e =>
+    List.eq_nil_iff_forall_not_mem.2 fun t ht => (hx.1 t ht).1 e
+  have nilY : ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 = 0 → Y = [] := fun e =>
+    List.eq_nil_iff_forall_not_mem.2 fun t ht => (hy.1 t ht).1 e
+  rcases halves_cases node pre with ⟨e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩
+  · rw [nilX e1, nilY e2]; exact ⟨fun _ ht => (by cases ht), List.nodup_nil⟩
+  · rw [e1] at hx; rw [e2] at hy
+    have hn1 : 1 ≤ node := by omega
+    refine ⟨fun t ht => ?_, ?_⟩
+    · rcases List.mem_append.1 ht with ht | ht
+      · exact ⟨hn, under_of_child hn1 (by omega) (hx.1 t ht).2⟩
+      · exact ⟨hn, under_of_child hn1 (by omega) (hy.1 t ht).2⟩
+    · rw [List.map_append]
+      refine List.nodup_append.2 ⟨hx.2, hy.2, fun a ha b hb e => ?_⟩
+      obtain ⟨t1, ht1, rfl⟩ := List.mem_map.1 ha
+      obtain ⟨t2, ht2, rfl⟩ := List.mem_map.1 hb
+      have h2 := (hy.1 t2 ht2).2
+      rw [← e] at h2
+      have := under_sib hn1 t1.1 (by omega) (by omega) (hx.1 t1 ht1).2 h2
+      omega
+  · rw [e1] at hx
+    rw [nilY e2, List.append_nil]
+    exact ⟨fun t ht => ⟨hn, (hx.1 t ht).2⟩, hx.2⟩
+  · rw [e2] at hy
+    rw [nilX e1, List.nil_append]
+    exact ⟨fun t ht => ⟨hn, (hy.1 t ht).2⟩, hy.2⟩
+
+/-- **The failed tries of one cut are at different nodes**, all under the node of the noun. -/
+theorem softCut_nodes (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (node pre : Nat) (c : Cut),
+    softCut sur k ned v node pre = some c →
+      (∀ t ∈ c.tries, node ≠ 0 ∧ under node t.1) ∧ (c.tries.map (·.1)).Nodup
+  | Need.none, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun _ ht => (by cases ht), List.nodup_nil⟩
+  | Need.lax _ _ _ _, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun _ ht => (by cases ht), List.nodup_nil⟩
+  | Need.this r, v, node, pre, c, h => by
+    simp only [softCut, Option.some.injEq] at h; subst h
+    exact ⟨fun _ ht => (by cases ht), List.nodup_nil⟩
+  | Need.pair hh tt, Noun.atom n, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · rename_i hc
+      simp only [Option.some.injEq] at h; subst h
+      exact ⟨fun t ht => (by rw [List.mem_singleton.1 ht]; exact ⟨hc.1, under_refl _⟩), by simp⟩
+    · cases h
+  | Need.pair hh tt, Noun.cell a b, node, pre, c, h => by
+    rw [softCut_pair_cell] at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        exact nodes_halves (softCut_nodes sur k hh a _ _ x hx) (softCut_nodes sur k tt b _ _ y hy)
+  | Need.both rr hh tt, Noun.atom n, node, pre, c, h => by
+    unfold softCut at h
+    split at h
+    · rename_i hc
+      simp only [Option.some.injEq] at h; subst h
+      exact ⟨fun t ht => (by rw [List.mem_singleton.1 ht]; exact ⟨hc.1, under_refl _⟩), by simp⟩
+    · cases h
+  | Need.both rr hh tt, Noun.cell a b, node, pre, c, h => by
+    rw [softCut_both_cell] at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        exact nodes_halves (softCut_nodes sur k hh a _ _ x hx) (softCut_nodes sur k tt b _ _ y hy)
+
 /-! ## 1. The store that a cut fills -/
 
 /-- A register of the cut `OG`, named once in it, in no later cut and in no try, holds its noun. -/
@@ -71,13 +412,16 @@ theorem fill_get_rest {N : Nat} (O1 OG OG' O2 : List (Nat × Noun)) (T : List (N
 /-! ## 2. Ops after the cut of the pieces that do what the cut of the whole does -/
 
 /-- Two cuts, of the whole (`c`) and of its pieces (`c'`), and the ops `K`: both crash, or they have the same
-tries, each names its registers once and none of them in a try, a register of `c'` below `N` is one of `c`, and
+tries, IN ANY ORDER (`+soft-into` hands the piece of the new part back first, so its tries come first: harness
+H17, row `igCut`, 2026-12-16), the tries of `c` are at different nodes, each cut names its registers once and
+none of them in a try, a register of `c'` below `N` is one of `c`, and
 on a store that meets `P` where the registers of `c'` hold their nouns the ops return, with a store that meets
 `P`, where the registers of `c` below `N` hold their nouns and no other register below `N` has changed. -/
 def SplitRel (O : Oracle σ) (scry : Noun) (N : Nat) (P : Regs → Prop) (K : List Pole) :
     Option Cut → Option Cut → Prop
   | Option.none, Option.none => True
-  | some c, some c' => c'.tries = c.tries ∧ (c.own.map (·.1)).Nodup ∧ (c'.own.map (·.1)).Nodup ∧
+  | some c, some c' => c'.tries.Perm c.tries ∧ (c.tries.map (·.1)).Nodup ∧
+      (c.own.map (·.1)).Nodup ∧ (c'.own.map (·.1)).Nodup ∧
       (∀ o ∈ c.own, ∀ t ∈ c.tries, o.1 ∉ flattenNeed t.2.2) ∧
       (∀ o ∈ c'.own, ∀ t ∈ c.tries, o.1 ∉ flattenNeed t.2.2) ∧
       (∀ y ∈ c'.own, y.1 < N → ∃ z ∈ c.own, z.1 = y.1) ∧
@@ -151,12 +495,21 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
             | none => rw [hcG'] at hK; exact hK.elim
             | some cG' =>
               rw [hcG'] at hK
-              obtain ⟨ht, hndG, hndG', hotG, hotG', hlow, hsem⟩ := hK
+              obtain ⟨ht, _, hndG, hndG', hotG, hotG', hlow, hsem⟩ := hK
               cases hcR : cutAll e.sur e.b.less R with
               | none => trivial
               | some cR =>
                 simp only [Option.map_some, Option.bind_some]
-                rw [ht]
+                -- the tries of the two sides are the same in another order, and every one has failed
+                have hTP : (cA.tries ++ (cG'.tries ++ cR.tries)).Perm (cA.tries ++ (cG.tries ++ cR.tries)) :=
+                  (ht.append_right _).append_left _
+                have hTF : ∀ t ∈ cA.tries ++ (cG.tries ++ cR.tries), FailT t := by
+                  intro t htt
+                  rcases List.mem_append.1 htt with htt | htt
+                  · exact cutAll_fail hcA t htt
+                  · rcases List.mem_append.1 htt with htt | htt
+                    · exact cutAll_fail hcG t htt
+                    · exact cutAll_fail hcR t htt
                 have hAr : ∀ x, TReg A1 x → x < N ∧ ¬ TReg G x ∧ ¬ TReg G' x := by
                   intro x ⟨t, htt, hx⟩
                   obtain ⟨y, hy, hn⟩ := takeRec_regs hA1 t htt
@@ -180,9 +533,10 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                     · have := cutAll_regs hcR t htt r hr
                       exact ⟨(hRr r this).1, Or.inr (Or.inl this)⟩
                 -- the code side's store after the cut: the registers of the pieces hold their nouns
-                have hF1 : ∀ y ∈ cG'.own, HoonMap.get (fillTries (cA.tries ++ (cG.tries ++ cR.tries))
+                have hF1 : ∀ y ∈ cG'.own, HoonMap.get (fillTries (cA.tries ++ (cG'.tries ++ cR.tries))
                     (fillOwn (cA.own ++ (cG'.own ++ cR.own)) a')) y.1 = some (some y.2) := by
                   intro y hy
+                  rw [fillTries_perm hTP hTF]
                   have hyG : TReg G' y.1 := cutAll_own_regs hcG' y hy
                   refine fill_get_own _ _ _ _ a' y hy hndG' (fun z hz e => ?_) (fun t htt hin => ?_)
                   · exact (hRr z.1 (cutAll_own_regs hcR z hz)).2.2 (e ▸ hyG)
@@ -190,9 +544,9 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                     · exact (hAr _ h1).2.2 hyG
                     · exact (hRr _ h1).2.2 hyG
                     · exact hotG' y hy t h1 hin
-                have hPm : P (fillTries (cA.tries ++ (cG.tries ++ cR.tries))
+                have hPm : P (fillTries (cA.tries ++ (cG'.tries ++ cR.tries))
                     (fillOwn (cA.own ++ (cG'.own ++ cR.own)) a')) := by
-                  refine hP _ _ ?_ (fillTries_above _ _ (fun t htt r hr => (hT t htt r hr).1))
+                  refine hP _ _ ?_ (fillTries_above _ _ (fun t htt r hr => (hT t (hTP.mem_iff.1 htt) r hr).1))
                   refine fillOwn_keeps (D := fun y => y < N ∨ TReg G' y) (fun m y v hm hy => ?_) _ a'
                     (fun y hy => ?_) hPa
                   · rcases hy with hy | hy
@@ -221,7 +575,7 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                   have hne' : ∀ y ∈ cG'.own, y.1 ≠ x := fun y hy e => by
                     obtain ⟨z, hz, e'⟩ := hlow y hy (e ▸ hx)
                     exact hne z hz (e'.trans e)
-                  rw [hrest x hx hne]
+                  rw [hrest x hx hne, fillTries_perm hTP hTF]
                   exact fill_get_rest _ _ _ _ _ hA x hx hne hne'
   · intro st tr a a' hA hPa
     simp only [softX, he, he']
@@ -253,7 +607,21 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
               | none => trivial
               | some cR =>
                 simp only [Option.map_some, Option.bind_some]
-                rw [hK.1]
+                -- the failed tries of the two sides are looked up the same: those of `G` are at different nodes
+                have hpm : (((cA.tries ++ (cG'.tries ++ cR.tries)).filter tryFails).map fun t => (t.1, t.2.1)).Perm
+                    (((cA.tries ++ (cG.tries ++ cR.tries)).filter tryFails).map fun t => (t.1, t.2.1)) :=
+                  ((((hK.1.append_right _).append_left _).filter _).map _)
+                have hlk : ∀ x, List.lookup x
+                    (((cA.tries ++ (cG'.tries ++ cR.tries)).filter tryFails).map fun t => (t.1, t.2.1)) =
+                    List.lookup x
+                      (((cA.tries ++ (cG.tries ++ cR.tries)).filter tryFails).map fun t => (t.1, t.2.1)) := by
+                  intro x
+                  simp only [List.filter_append, List.map_append, List.lookup_append]
+                  rw [lookup_perm (((hK.1.filter _).map _)) ?_ x]
+                  rw [List.map_map]
+                  exact (List.Sublist.map _ List.filter_sublist).nodup hK.2.1
+                rw [jumpTom_congr O scry e st a' tr hlk
+                  ⟨fun h => (h ▸ hpm).symm.eq_nil, fun h => (h ▸ hpm).eq_nil⟩]
                 exact jumpTom_rel hP O scry e hned hpro J hJ st tr a a' hA hPa _
 
 /-! ## 4. A register taken apart: `con h t r` (finding F-H) -/
@@ -284,7 +652,7 @@ theorem splitCut_this {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
     | true =>
       simp only [Bool.and_self, if_true, Option.map_some, Option.bind_some, List.append_nil, List.nil_append,
         List.cons_append, SplitRel]
-      refine ⟨trivial, by simp, by simp [hne], fun _ _ _ ht' => (by cases ht'),
+      refine ⟨List.Perm.refl _, List.nodup_nil, by simp, by simp [hne], fun _ _ _ ht' => (by cases ht'),
         fun _ _ _ ht' => (by cases ht'), ?_, ?_⟩
       · intro z hz hlt
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
