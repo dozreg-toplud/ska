@@ -12,7 +12,8 @@ steps of its own (`SPEC-SOFT-2026-12-15.md`):
    (`softCut`).  A cell that is this function's own, or one that the callee reads first thing, is fetched: when it
    is not there the run crashes with the trace there, and so it does when the noun of a request lacks a part
    that the request looks at.  Any other cell of the callee's is tried: the registers below it receive their parts
-   when the noun has them all, and 0 when it has not.  Only the registers of the callee's need receive a noun.
+   when the noun has them all, and 0 when it has not.  Every `%this` and `%both` register that a need names
+   receives its noun (since 2026-12-16 17:53, repair (A) of F-H; see `fillOwn`).
 2. AFTER THE BODY of the block of the bond, when a try has failed, the callee runs in its subject version on the
    subject that has each noun of a failed try whole at its node and the callee's other registers at their places
    (`subjectOf`).  A tail call ends there, a call puts the product in `pro` and goes on from `out`, a deferred
@@ -170,11 +171,15 @@ def cutOne (sur : NeedOrd) (k : Sock) (t : Taken) : Option Cut :=
 def cutAll (sur : NeedOrd) (k : Sock) (ts : List Taken) : Option Cut :=
   (ts.mapM (cutOne sur k)).map fun cs => ⟨cs.flatMap (·.own), cs.flatMap (·.tries)⟩
 
-/-- The registers of `own` that are registers of the callee's need (`cal`) receive their nouns.  (Any other
-register in the need of a recorded request is one that `+sure-require-look` made for a look: it stands for the
-look and receives nothing.) -/
-def fillOwn (cal : List Nat) (own : List (Nat × Noun)) (m : Regs) : Regs :=
-  own.foldl (fun m x => if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) m
+/-- Every register of `own` receives its noun, as the real `+soft-cut` moves the noun into every `%this` and
+`%both` register that the need of a request names (Hoon line 5754), the callee's or not.  (Until 2026-12-16
+17:53 only the registers of the callee's need received a noun.  That was false of a soft entry whose register a
+cons or an edit had split: `+soft-split` and `+soft-into` put `con h t r` into the block of the bond with two
+new registers `h` and `t`, which are no registers of the callee's need and are the needs of the halves; finding
+F-H, SPEC-CASES-2026-12-16 section 7.5, repair (A).  A register that `+sure-require-look` made for a look of a
+recorded request now receives the part of the noun that the look names.  Nothing reads it.) -/
+def fillOwn (own : List (Nat × Noun)) (m : Regs) : Regs :=
+  own.foldl (fun m x => HoonMap.put m x.1 (some x.2)) m
 
 /-- The try has failed: its noun lacks a part that its need names. -/
 def tryFails (t : Nat × Noun × Need) : Bool := (fillNeed whole t.2.2 t.2.1 HoonMap.empty).isNone
@@ -214,7 +219,7 @@ def takenAt (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (m : Regs) :
 is a crash (`some none`), else the registers receive their nouns and the tries are made. -/
 def softFill (s : GenSf TM) (rq : List Req) (o : Nat) (e : SoftCall) (m : Regs) : Option (Option Regs) :=
   (takenAt s rq o e m).map fun ts =>
-    (cutAll e.sur e.b.less ts).map fun c => fillTries c.tries (fillOwn (flattenNeed e.ned) c.own m)
+    (cutAll e.sur e.b.less ts).map fun c => fillTries c.tries (fillOwn c.own m)
 
 /-- The subject of the callee of a soft call (`+soft-cons`, Hoon line 5807, as a meaning): the noun of a failed
 try whole at its node (`tom`: node, noun), a register of the callee's need at its place, the cons of the two halves

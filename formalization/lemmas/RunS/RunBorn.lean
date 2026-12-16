@@ -560,14 +560,14 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
         | some ct =>
           if ct.tries = [] then
             (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
-              (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
+              (fillTries ct.tries (fillOwn ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
           else
             (((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-                (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less).bind fun S =>
+                (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less).bind fun S =>
               (w.O.call w.st bl true [S] w.trace (A 0)).bind fun r =>
                 match r.1 with
                 | Tone.zero v => runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) r.2
-                    (store pro v (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))) w.trace (jmp0 out)
+                    (store pro v (fillTries ct.tries (fillOwn ct.own m1))) w.trace (jmp0 out)
                 | t => some (t, r.2)).map (·.1)) := by
   -- the blocks and the hooks of the born state
   have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
@@ -633,7 +633,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
   have hfill : (softX w.O (A 0) s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
-        fillTries (c.tries ++ []) (fillOwn (flattenNeed subNed) (c.own ++ []) m1)) := by
+        fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
     simp only [softX, hso2, softFill, htk, Option.map_some]
     show some ((cutAll sur bl.less _).map _) = _
     rw [hcut, Option.map_map]
@@ -665,7 +665,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
     simp only [newRec, bornRec]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-        (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less with
+        (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
     | none => rfl
     | some S =>
       simp only [Option.bind_some, Nat.zero_ne_one, if_false, if_true, ite_true]
@@ -846,8 +846,8 @@ theorem sameAnswer_symm {a b : Option (Tone × σ)} (h : sameAnswer a b) : sameA
 /-- The cut writes the registers of the callee's need. -/
 theorem cut_loc {sur : NeedOrd} {k : Sock} {subNed : Need} {x : Noun} {ct : Cut}
     (hct : softCut sur k subNed x 1 1 = some ct) :
-    Loc (fun y => y ∈ flattenNeed subNed) (fun m => fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m)) :=
-  Loc.comp ((fillOwn_loc _ ct.own).mono (fun y ⟨z, hz, e⟩ => by
+    Loc (fun y => y ∈ flattenNeed subNed) (fun m => fillTries ct.tries (fillOwn ct.own m)) :=
+  Loc.comp ((fillOwn_loc ct.own).mono (fun y ⟨z, hz, e⟩ => by
       rw [← e]; exact (softCut_regs sur k subNed x 1 1 ct hct).1 z hz))
     ((fillTries_loc ct.tries).mono (fun y ⟨t, ht, hy⟩ => (softCut_regs sur k subNed x 1 1 ct hct).2 t ht y hy))
 
@@ -957,10 +957,13 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       (holds_fill whole subNed x HoonMap.empty m0 hm0 hnd) hnd
     rw [hct] at hct'
     cases hct'
-    have hrd : (flattenNeed subNed).mapM (fun y => read y (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)))
+    have hrd : (flattenNeed subNed).mapM (fun y => read y (fillTries ct.tries (fillOwn ct.own m1)))
         = some vals := by
       rw [← hrd0]
-      exact mapM_congr_mem (fun y hy => by unfold read; rw [hget m1 y hy hy])
+      exact mapM_congr_mem (fun y hy => by
+        unfold read
+        rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
+          hget m1 y hy hy])
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
       ((hO.1 w.st bl nb x vals w.trace (A 0) r n hnb (by rw [hneed]; exact hvals) hr).1)
     -- the block of the call
@@ -991,8 +994,8 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
           · have := hE q h; omega
       · have := hF q hq; omega
     have hst := blockStep_call w.O (A 0) pl bl (flattenNeed subNed) pro s1.g.bo out [] w.st w.st
-      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))
-      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace vals ton hpl rfl hrd hcall
+      (fillTries ct.tries (fillOwn ct.own m1))
+      (fillTries ct.tries (fillOwn ct.own m1)) w.trace vals ton hpl rfl hrd hcall
     rw [runSoft_eq]
     show RunSpec.blur (Option.map _ ((HoonMap.get _ s1.g.bo).bind _)) = _
     rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
@@ -1003,7 +1006,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   · rw [if_neg hnil]
     -- tries: the subject version on `subjectOf`
     obtain ⟨S, hS, hsame⟩ := subjectOf_same sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
-      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))
+      (fillTries ct.tries (fillOwn ct.own m1))
       (fun p hp => by
         obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hp
         exact softCut_slot sur bl.less x subNed x 1 ct (by omega) hx1 hct t ht)
@@ -1012,8 +1015,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       (fun o ho => by
         rw [(fillTries_loc ct.tries).out _ o.1 (fun ⟨t, ht, hin⟩ =>
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
-        exact fillOwn_get_mem _ ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd)
-          ((softCut_regs sur bl.less subNed x 1 1 ct hct).1 o ho))
+        exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
     have hblind := (hO.2.2.1).1 w.st bl (needToOrd subNed) x S w.trace (A 0) hneed hsame
     have hsub := hO.2.2.2 w.st bl nb x w.trace (A 0) r n hnb hfit hr

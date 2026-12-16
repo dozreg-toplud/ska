@@ -476,7 +476,7 @@ immediate is into a register of a try. -/
 def CutRel (cal : List Nat) (KB : List (Nat × Noun)) : Option Cut → Option Cut → Prop
   | Option.none, Option.none => True
   | some cG, some cR => cR.tries = cG.tries ∧
-      (∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwn cal cR.own m)) y = HoonMap.get (fillOwn cal cG.own m) y) ∧
+      (∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwnC cal cR.own m)) y = HoonMap.get (fillOwnC cal cG.own m) y) ∧
       ∀ t ∈ cG.tries, ∀ r ∈ flattenNeed t.2.2, ∀ q ∈ KB, q.1 ≠ r
   | _, _ => False
 
@@ -500,7 +500,7 @@ theorem CutRel.comb {cal : List Nat} {KB1 KB2 pre : List (Nat × Noun)} {X1 X2 Y
     (hy1 : ∀ c, Y1 = some c → ∀ q ∈ c.own, D1 q.1) (hy2 : ∀ c, Y2 = some c → ∀ q ∈ c.own, D2 q.1)
     (ht1 : ∀ c, X1 = some c → ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, D1 r)
     (ht2 : ∀ c, X2 = some c → ∀ t ∈ c.tries, ∀ r ∈ flattenNeed t.2.2, D2 r)
-    (hpre : ∀ m m' y, y ∈ cal → Dp y → HoonMap.get (wr pre m) y = HoonMap.get (fillOwn cal pre m') y) :
+    (hpre : ∀ m m' y, y ∈ cal → Dp y → HoonMap.get (wr pre m) y = HoonMap.get (fillOwnC cal pre m') y) :
     CutRel cal (KB2 ++ KB1 ++ pre)
       (X1.bind fun x => X2.map fun y => ⟨pre ++ (x.own ++ y.own), x.tries ++ y.tries⟩)
       (Y1.bind fun x => Y2.map fun y => ⟨x.own ++ y.own, x.tries ++ y.tries⟩) := by
@@ -544,24 +544,24 @@ theorem CutRel.comb {cal : List Nat} {KB1 KB2 pre : List (Nat × Noun)} {X1 X2 Y
           have lK1 := (wr_loc KB1).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hk1 q hq)
           have lK2 := (wr_loc KB2).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hk2 q hq)
           have lKp := (wr_loc pre).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hkp q hq)
-          have lX1 := (fillOwn_loc cal x1.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hx1 x1 rfl q hq)
-          have lX2 := (fillOwn_loc cal x2.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hx2 x2 rfl q hq)
-          have lY1 := (fillOwn_loc cal y1.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hy1 y1 rfl q hq)
-          have lY2 := (fillOwn_loc cal y2.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hy2 y2 rfl q hq)
-          have lP := (fillOwn_loc cal pre).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hkp q hq)
-          rw [wr_append, wr_append, fillOwn_append, fillOwn_append, fillOwn_append]
+          have lX1 := (fillOwnC_loc cal x1.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hx1 x1 rfl q hq)
+          have lX2 := (fillOwnC_loc cal x2.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hx2 x2 rfl q hq)
+          have lY1 := (fillOwnC_loc cal y1.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hy1 y1 rfl q hq)
+          have lY2 := (fillOwnC_loc cal y2.own).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hy2 y2 rfl q hq)
+          have lP := (fillOwnC_loc cal pre).mono (fun z ⟨q, hq, e⟩ => by rw [← e]; exact hkp q hq)
+          rw [wr_append, wr_append, fillOwnC_append, fillOwnC_append, fillOwnC_append]
           by_cases yp : Dp y
-          · rw [hpre _ (fillOwn cal x2.own (fillOwn cal x1.own m)) y hy yp]
+          · rw [hpre _ (fillOwnC cal x2.own (fillOwnC cal x1.own m)) y hy yp]
             -- the part is written last on the first side; on the second side nothing after it writes `y`
-            have e1 : HoonMap.get (fillOwn cal x2.own (fillOwn cal x1.own (fillOwn cal pre m))) y =
-                HoonMap.get (fillOwn cal pre m) y := by
+            have e1 : HoonMap.get (fillOwnC cal x2.own (fillOwnC cal x1.own (fillOwnC cal pre m))) y =
+                HoonMap.get (fillOwnC cal pre m) y := by
               rw [lX2.out _ y (hdp2 y yp), lX1.out _ y (hdp1 y yp)]
             rw [e1]
             exact lP.loc _ _ y (by rw [lX2.out _ y (hdp2 y yp), lX1.out _ y (hdp1 y yp)])
           · rw [lKp.out _ y yp]
             by_cases y1' : D1 y
             · have n2 : ¬ D2 y := hd12 y y1'
-              rw [lK1.loc _ (fillOwn cal y1.own m) y (by rw [lK2.out _ y n2, lY2.out _ y n2]), o1 m y hy,
+              rw [lK1.loc _ (fillOwnC cal y1.own m) y (by rw [lK2.out _ y n2, lY2.out _ y n2]), o1 m y hy,
                 lX2.out _ y n2]
               exact lX1.loc _ _ y (lP.out m y yp).symm
             · rw [lK1.out _ y y1']
@@ -796,7 +796,7 @@ theorem cutRel_cell {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q : Need} {a
       (softCut sur kk q b (descend np 1).1 (descend np 1).2).map fun y => ⟨pre ++ (x.own ++ y.own), x.tries ++ y.tries⟩)
     (hd : ∀ r ∈ flattenNeed p, r ∉ flattenNeed q) (Dp : Nat → Prop) (hdp1 : ∀ y, Dp y → y ∉ flattenNeed p)
     (hdp2 : ∀ y, Dp y → y ∉ flattenNeed q) (hkp : ∀ x ∈ pre, Dp x.1)
-    (hpre : ∀ m m' y, y ∈ cal → Dp y → HoonMap.get (wr pre m) y = HoonMap.get (fillOwn cal pre m') y)
+    (hpre : ∀ m m' y, y ∈ cal → Dp y → HoonMap.get (wr pre m) y = HoonMap.get (fillOwnC cal pre m') y)
     (hk1 : ∀ x ∈ KB1, x.1 ∈ flattenNeed p) (hk2 : ∀ x ∈ KB2, x.1 ∈ flattenNeed q)
     (r1 : ∀ t ∈ AR1, ∀ r ∈ flattenNeed t.ned, r ∈ flattenNeed p) (r2 : ∀ t ∈ AR2, ∀ r ∈ flattenNeed t.ned, r ∈ flattenNeed q)
     (c1 : CutRel cal KB1 (softCut sur kk p a (descend np 0).1 (descend np 0).2) (cutAll sur kk AR1))
@@ -836,7 +836,7 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
     · subst h1; rw [if_pos rfl, hc]; simp
     · rw [if_neg h1]
   · simp only [List.mem_singleton] at hq; subst hq; simp [flattenNeed]
-  · show HoonMap.get (HoonMap.put (fillOwn cal [] m) r (some som)) y =
+  · show HoonMap.get (HoonMap.put (fillOwnC cal [] m) r (some som)) y =
       HoonMap.get (if cal.contains r then HoonMap.put m r (some som) else m) y
     by_cases hy' : y = r
     · subst hy'
@@ -956,7 +956,7 @@ theorem CutRel.of_cutR {cal : List Nat} {KB : List (Nat × Noun)} {X Z Y : Optio
         obtain ⟨t1, o1⟩ := h1
         obtain ⟨t2, o2, k2⟩ := h2
         refine ⟨by rw [t2, t1], fun m y hy => ?_, fun t ht => k2 t (by rw [t1]; exact ht)⟩
-        rw [o2 m y hy, fillOwn_ownC cal cz.own, o1, ← fillOwn_ownC]
+        rw [o2 m y hy, fillOwnC_ownC cal cz.own, o1, ← fillOwnC_ownC]
 
 /-- What the gate of `+mede` leaves at an entry at the soft label `o`: as `LoopS`, the label retired, and the
 cut of the noun of the entry (the request at the label, `takePend`) against the recorded atoms up to `KB`. -/
@@ -971,6 +971,9 @@ structure GateS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (T : Taken) (o : Na
   /-- the immediates in front of the block of the bond are into other registers than those in front of the head -/
   kbkh : ∀ q ∈ KB, ∀ q' ∈ KH, q.1 < q'.1
   recs : ∀ z ∈ R, (∃ q ∈ KH, q.1 = z.1) ∧ ∀ r ∈ flattenNeed z.2.1, D r
+  /-- the registers of the needs of the records are other registers than those in front of the head (since
+  2026-12-16 17:53 a register that `+sure-require-look` made receives a noun at the block of the bond) -/
+  rkh : ∀ z ∈ R, ∀ r ∈ flattenNeed z.2.1, ∀ q' ∈ KH, r < q'.1
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ q ∈ KH, u q.1 = q.1 ∧ read q.1 m = some q.2) →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
       CutRel cal KB (cutOne sur kk T) (cutAll sur kk AR)
@@ -1029,7 +1032,8 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       · exact Or.inr ⟨h'.1, by simp only at hre5; omega⟩
     refine ⟨KB, KH, R, ⟨?_, by rw [L.sofp], L.soft, fun q hq => hD _ (L.kb q hq), fun q hq => ?_, L.khnd,
       fun q hq q' hq' => ?_,
-      fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun u m hm => ?_⟩⟩
+      fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun z hz r hr q' hq' => ?_,
+      fun u m hm => ?_⟩⟩
     · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
       have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
       exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])
@@ -1037,6 +1041,11 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     · have h1 := L.kh q' hq'
       simp only at h1
       rcases hreg' _ (L.kb q hq) with h' | h'
+      · have := hlt _ h'; omega
+      · omega
+    · have h1 := L.kh q' hq'
+      simp only at h1
+      rcases hreg' _ ((L.recs z hz).2 r hr) with h' | h'
       · have := hlt _ h'; omega
       · omega
     · obtain ⟨AR, e, r, cr⟩ := L.cut u m hm
@@ -1049,11 +1058,11 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
 
 /-! ## 5. The hooks at the block of a bond, records and immediates for some of the nouns -/
 
-theorem fillOwn_out_cal (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs) (x : Nat), x ∉ cal →
-    HoonMap.get (fillOwn cal own m) x = HoonMap.get m x
+theorem fillOwnC_out_cal (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs) (x : Nat), x ∉ cal →
+    HoonMap.get (fillOwnC cal own m) x = HoonMap.get m x
   | [], _, _, _ => rfl
   | y :: own, m, x, hx => by
-    rw [fillOwn_cons, fillOwn_out_cal cal own _ x hx]
+    rw [fillOwnC_cons, fillOwnC_out_cal cal own _ x hx]
     split
     · rw [HoonMap.get_put, if_neg (fun e => hx (by rw [e]; exact List.contains_iff_mem.1 (by assumption)))]
     · rfl
@@ -1061,44 +1070,58 @@ theorem fillOwn_out_cal (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : R
 theorem Loc.top {D : Nat → Prop} {f : Regs → Regs} (h : Loc D f) : Loc (fun _ => True) f :=
   h.mono (fun _ _ => trivial)
 
+theorem wr_agree {N : Nat} : ∀ (K : List (Nat × Noun)) (m m' : Regs), Agree N m m' → Agree N (wr K m) (wr K m')
+  | [], _, _, h => h
+  | x :: K, m, m', h => wr_agree K _ _ (h.put _ _)
+
+/-- A predicate of stores that is kept by a write into a register of `D` is kept by the nouns of a cut whose
+registers are in `D`. -/
+theorem fillOwn_keeps {D : Nat → Prop} {P : Regs → Prop}
+    (h : ∀ m y v, P m → D y → P (HoonMap.put m y (some v))) : ∀ (own : List (Nat × Noun)) (m : Regs),
+    (∀ x ∈ own, D x.1) → P m → P (fillOwn own m)
+  | [], _, _, hm => hm
+  | x :: own, m, hx, hm =>
+    fillOwn_keeps h own _ (fun y hy => hx y (List.mem_cons_of_mem _ hy))
+      (h m x.1 x.2 hm (hx x (List.mem_cons_self ..)))
+
 /-- **The store after the cut at the block of a bond, two sides**: on the first side the cut of the recorded
 nouns `A`, of the nouns `G` and of the rest; on the second side the same with the records whose cut is that of
 `G` up to the immediates `KB`, which run after it.  Below `N` the two agree. -/
 theorem fill_rec {N : Nat} {cal : List Nat} {KB : List (Nat × Noun)} {a a' : Regs} (hA : Agree N a a')
     {cA cG cAR cR : Cut} {DA DR TG : Nat → Prop}
-    (lOA : Loc DA (fillOwn cal cA.own)) (lTA : Loc DA (fillTries cA.tries))
-    (lOR : Loc DR (fillOwn cal cR.own)) (lTR : Loc DR (fillTries cR.tries))
-    (lOG : Loc TG (fillOwn cal cG.own)) (lTG : Loc TG (fillTries cG.tries))
-    (lOAR : Loc (fun x => TG x ∨ N ≤ x) (fillOwn cal cAR.own)) (lKB : Loc (fun x => TG x ∨ N ≤ x) (wr KB))
+    (lOA : Loc DA (fillOwnC cal cA.own)) (lTA : Loc DA (fillTries cA.tries))
+    (lOR : Loc DR (fillOwnC cal cR.own)) (lTR : Loc DR (fillTries cR.tries))
+    (lOG : Loc TG (fillOwnC cal cG.own)) (lTG : Loc TG (fillTries cG.tries))
+    (lOAR : Loc (fun x => TG x ∨ N ≤ x) (fillOwnC cal cAR.own)) (lKB : Loc (fun x => TG x ∨ N ≤ x) (wr KB))
     (hDA : ∀ x, DA x → ¬ TG x) (hDR : ∀ x, DR x → ¬ TG x)
-    (hown : ∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwn cal cAR.own m)) y = HoonMap.get (fillOwn cal cG.own m) y)
+    (hown : ∀ m y, y ∈ cal → HoonMap.get (wr KB (fillOwnC cal cAR.own m)) y = HoonMap.get (fillOwnC cal cG.own m) y)
     (hkt : ∀ t ∈ cG.tries, ∀ r ∈ flattenNeed t.2.2, ∀ q ∈ KB, q.1 ≠ r)
     (hKN : ∀ q ∈ KB, q.1 ∈ cal ∨ N ≤ q.1) :
-    Agree N (fillTries (cA.tries ++ (cG.tries ++ cR.tries)) (fillOwn cal (cA.own ++ (cG.own ++ cR.own)) a))
-      (wr KB (fillTries ((cA.tries ++ cG.tries) ++ cR.tries) (fillOwn cal ((cA.own ++ cAR.own) ++ cR.own) a'))) := by
+    Agree N (fillTries (cA.tries ++ (cG.tries ++ cR.tries)) (fillOwnC cal (cA.own ++ (cG.own ++ cR.own)) a))
+      (wr KB (fillTries ((cA.tries ++ cG.tries) ++ cR.tries) (fillOwnC cal ((cA.own ++ cAR.own) ++ cR.own) a'))) := by
   intro x hx
-  simp only [fillTries_append, fillOwn_append]
+  simp only [fillTries_append, fillOwnC_append]
   have lt := fillTries_loc cG.tries
   by_cases hg : TG x
   · have nA : ¬ DA x := fun h => hDA x h hg
     have nR : ¬ DR x := fun h => hDR x h hg
     -- the first side: only the parts of `G` write `x`
-    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
-        (fillOwn cal cG.own (fillOwn cal cA.own a)))))) x = HoonMap.get (fillTries cG.tries (fillOwn cal cG.own a)) x := by
+    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwnC cal cR.own
+        (fillOwnC cal cG.own (fillOwnC cal cA.own a)))))) x = HoonMap.get (fillTries cG.tries (fillOwnC cal cG.own a)) x := by
       rw [lTR.out _ x nR]
       refine lTG.loc _ _ x ?_
       rw [lTA.out _ x nA, lOR.out _ x nR]
       exact lOG.loc _ _ x (lOA.out a x nA)
-    have e2 : HoonMap.get (wr KB (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
-        (fillOwn cal cAR.own (fillOwn cal cA.own a'))))))) x =
-        HoonMap.get (wr KB (fillTries cG.tries (fillOwn cal cAR.own a'))) x := by
+    have e2 : HoonMap.get (wr KB (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwnC cal cR.own
+        (fillOwnC cal cAR.own (fillOwnC cal cA.own a'))))))) x =
+        HoonMap.get (wr KB (fillTries cG.tries (fillOwnC cal cAR.own a'))) x := by
       refine lKB.loc _ _ x ?_
       rw [lTR.out _ x nR]
       refine lTG.loc _ _ x ?_
       rw [lTA.out _ x nA, lOR.out _ x nR]
       exact lOAR.loc _ _ x (lOA.out a' x nA)
     rw [e1, e2]
-    have hag : HoonMap.get (fillOwn cal cG.own a') x = HoonMap.get (fillOwn cal cG.own a) x :=
+    have hag : HoonMap.get (fillOwnC cal cG.own a') x = HoonMap.get (fillOwnC cal cG.own a) x :=
       lOG.loc _ _ x (hA x hx)
     have nK : x ∈ cal ∨ ¬ ∃ q ∈ KB, q.1 = x := by
       by_cases xc : x ∈ cal
@@ -1115,31 +1138,31 @@ theorem fill_rec {N : Nat} {cal : List Nat} {KB : List (Nat × Noun)} {a a' : Re
       refine lt.loc _ _ x ?_
       by_cases xc : x ∈ cal
       · rw [← hag, ← hown a' x xc, (wr_loc KB).out _ x nk]
-      · rw [fillOwn_out_cal cal _ _ x xc, fillOwn_out_cal cal _ _ x xc]; exact hA x hx
-    · have e3 : HoonMap.get (wr KB (fillTries cG.tries (fillOwn cal cAR.own a'))) x =
-          HoonMap.get (wr KB (fillOwn cal cAR.own a')) x :=
+      · rw [fillOwnC_out_cal cal _ _ x xc, fillOwnC_out_cal cal _ _ x xc]; exact hA x hx
+    · have e3 : HoonMap.get (wr KB (fillTries cG.tries (fillOwnC cal cAR.own a'))) x =
+          HoonMap.get (wr KB (fillOwnC cal cAR.own a')) x :=
         (wr_loc KB).loc _ _ x (lt.out _ x ht)
       rw [e3, lt.out _ x ht]
       rcases nK with xc | nk
       · rw [hown a' x xc, hag]
       · by_cases xc : x ∈ cal
         · rw [hown a' x xc, hag]
-        · rw [(wr_loc KB).out _ x nk, fillOwn_out_cal cal _ _ x xc, fillOwn_out_cal cal _ _ x xc]; exact hA x hx
+        · rw [(wr_loc KB).out _ x nk, fillOwnC_out_cal cal _ _ x xc, fillOwnC_out_cal cal _ _ x xc]; exact hA x hx
   · have ng : ¬ (TG x ∨ N ≤ x) := fun h => h.elim hg (by omega)
     rw [lKB.out _ x ng]
     have F := ((lOR.top.comp lTA.top).comp lTR.top)
-    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
-        (fillOwn cal cG.own (fillOwn cal cA.own a)))))) x =
-        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwn cal cR.own (fillOwn cal cA.own a)))) x := by
+    have e1 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwnC cal cR.own
+        (fillOwnC cal cG.own (fillOwnC cal cA.own a)))))) x =
+        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwnC cal cR.own (fillOwnC cal cA.own a)))) x := by
       rw [lTR.loc _ _ x (lTG.out _ x hg)]
       exact F.loc _ _ x (lOG.out _ x hg)
-    have e2 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwn cal cR.own
-        (fillOwn cal cAR.own (fillOwn cal cA.own a')))))) x =
-        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwn cal cR.own (fillOwn cal cA.own a')))) x := by
+    have e2 : HoonMap.get (fillTries cR.tries (fillTries cG.tries (fillTries cA.tries (fillOwnC cal cR.own
+        (fillOwnC cal cAR.own (fillOwnC cal cA.own a')))))) x =
+        HoonMap.get (fillTries cR.tries (fillTries cA.tries (fillOwnC cal cR.own (fillOwnC cal cA.own a')))) x := by
       rw [lTR.loc _ _ x (lTG.out _ x hg)]
       exact F.loc _ _ x (lOAR.out _ x ng)
     rw [e1, e2]
-    exact fillTries_agree _ _ _ (fillTries_agree _ _ _ (fillOwn_agree _ _ _ _ (fillOwn_agree _ _ _ _ hA))) x hx
+    exact fillTries_agree _ _ _ (fillTries_agree _ _ _ (fillOwnC_agree _ _ _ _ (fillOwnC_agree _ _ _ _ hA))) x hx
 
 /-- **The hooks of two states at the block of the bond of a soft call**, the first with the nouns `G` among
 the requests at its labels, the second without them, with the records `R` more at the call and the
@@ -1158,9 +1181,10 @@ theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
     (hGN : ∀ x, TReg G x → x < N)
     (hR : ∀ a', P a' → ∃ AR, R.reverse.mapM (takeRec (unproxy s'.g.cond) a') = some AR ∧
       (∀ x, TReg AR x → TReg G x ∨ N ≤ x) ∧
-      CutRel (flattenNeed e.ned) KB (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR))
-    (hKB : ∀ q ∈ KB, TReg G q.1 ∨ N ≤ q.1) (hKN : ∀ q ∈ KB, q.1 ∈ flattenNeed e.ned ∨ N ≤ q.1)
+      CutRel (List.range N) KB (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR))
+    (hKB : ∀ q ∈ KB, TReg G q.1 ∨ N ≤ q.1)
     (hPK : ∀ m, P m → P (wr KB m))
+    (hPR : ∀ m y v, P m → (∃ z ∈ R, y ∈ flattenNeed z.2.1) → P (HoonMap.put m y (some v)))
     (hGr : ∀ x, TReg G x → ∀ y ∈ e.req, x ∉ flattenNeed y.2.1)
     (hGp : ∀ ts, pend s' rq' o = some ts → ∀ x, TReg G x → ¬ TReg ts x)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
@@ -1220,12 +1244,33 @@ theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                     obtain ⟨y, hy, hn⟩ := takeRec_regs hA1 t htt
                     rw [hn] at hx
                     exact ⟨hreq y (List.mem_reverse.1 hy) x hx, fun hg => hGr x hg y (List.mem_reverse.1 hy) hx⟩
-                  refine fill_rec hA (cut_own_loc _ hcA) (cut_tries_loc hcA) (cut_own_loc _ hcR) (cut_tries_loc hcR)
+                  have hfr := fill_rec (cal := List.range N) hA (cut_own_loc _ hcA) (cut_tries_loc hcA)
+                    (cut_own_loc _ hcR) (cut_tries_loc hcR)
                     (cut_own_loc _ hcG) (cut_tries_loc hcG)
                     ((cut_own_loc _ hcAR).mono (fun x hx => hARr x hx))
                     ((wr_loc KB).mono (fun x ⟨q, hq, e⟩ => by rw [← e]; exact hKB q hq))
-                    (fun x hx => (hAr x hx).2) (fun x hx hg => hGp Rr hRr x hg hx) ho hk hKN
-                · refine hPK _ (hP _ _ hPa ((fillOwn_above _ hned _ a').trans (fillTries_above _ _ ?_)))
+                    (fun x hx => (hAr x hx).2) (fun x hx hg => hGp Rr hRr x hg hx) ho hk
+                    (fun q _ => (Nat.lt_or_ge q.1 N).imp List.mem_range.2 id)
+                  exact ((fillTries_agree _ _ _ (fillOwn_C _ a)).trans hfr).trans
+                    (wr_agree KB _ _ (fillTries_agree _ _ _ (fillOwn_C _ a').symm))
+                · refine hPK _ (hP _ _ ?_ (fillTries_above _ _ ?_))
+                  · refine fillOwn_keeps (D := fun y => y < N ∨ ∃ z ∈ R, y ∈ flattenNeed z.2.1)
+                      (fun m y v hm hy => ?_) _ a' (fun y hy => ?_) hPa
+                    · rcases hy with hy | hy
+                      · exact hP _ _ hm (Above.put N m y _ hy)
+                      · exact hPR m y v hm hy
+                    · rcases List.mem_append.1 hy with hy | hy
+                      · rcases List.mem_append.1 hy with hy | hy
+                        · obtain ⟨tk, htk, hr'⟩ := cutAll_own_regs hcA y hy
+                          obtain ⟨z, hz, hn⟩ := takeRec_regs hA1 tk htk
+                          rw [hn] at hr'
+                          exact Or.inl (hreq z (List.mem_reverse.1 hz) _ hr')
+                        · obtain ⟨tk, htk, hr'⟩ := cutAll_own_regs hcAR y hy
+                          obtain ⟨z, hz, hn⟩ := takeRec_regs hAR tk htk
+                          rw [hn] at hr'
+                          exact Or.inr ⟨z, List.mem_reverse.1 hz, hr'⟩
+                      · obtain ⟨tk, htk, hr'⟩ := cutAll_own_regs hcR y hy
+                        exact Or.inl (hpend Rr hRr tk htk _ hr')
                   intro t htt r hr
                   rw [ht] at htt
                   rcases List.mem_append.1 htt with htt | htt

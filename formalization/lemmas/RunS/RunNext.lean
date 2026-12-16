@@ -45,14 +45,21 @@ def LabApart (s : GenSf TM) (laz : Lazy LS) (others : List Req) : Prop :=
 
 /-- **(PIECE)** (SPEC-SOFT section 4): the live soft entries of a call and its recorded requests hold disjoint
 pieces of the callee's need.  For every entry of the need at a soft label, with the open call `c` that the label
-names: the need of the entry holds no `%lax` part (a callee's need is a function shape, which holds none); every
-register of it is a register of the callee's need; and no register of it is in the need of a recorded request of
-the call.  (That no register is in the needs of two live entries is `GoalN.nodup` and `RidersApart`.  That a
-label is one entry of one need is `LabApart`, clause 1 of (LABEL).) -/
+names: the need of the entry holds no `%lax` part (a callee's need is a function shape, which holds none), and
+no register of it is in the need of a recorded request of the call.  (That no register is in the needs of two
+live entries is `GoalN.nodup` and `RidersApart`.  That a label is one entry of one need is `LabApart`, clause 1
+of (LABEL).)
+
+Until 2026-12-16 17:53 there was a clause (b) between the two: every register of the entry's need is a register
+of the callee's need.  It is false of the halves that `+soft-split` and `+soft-into` make of a register (finding
+F-H, SPEC-CASES-2026-12-16 section 7.5), and under repair (A), `fillOwn` giving a noun to every register of a
+cut, no law reads it: the clause is gone from the class.  (PIECE) (b) of the spec, "a register of the callee's
+need, or an operand of a `con` that a soft arm put into the block of the bond", is about the block of the bond,
+which a class of entries does not see (`EntClass.mono`); it is executed (harness H16, rows `piece*`), and it is
+what (SOFT-EMIT) will need, not (RUN-S). -/
 def SoftPiece (s : GenSf TM) (laz : Lazy LS) : Prop :=
   ∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-    noLax q.sur.ned = true ∧ (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) ∧
-    ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
+    noLax q.sur.ned = true ∧ ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
 
 /-! ## Classes of needs, entry by entry
 
@@ -68,8 +75,7 @@ def Ents (E : GenSf TM → Req → Prop) (s : GenSf TM) (laz : Lazy LS) : Prop :
 /-- (PIECE) of one entry. -/
 def PieceQ (s : GenSf TM) (q : Req) : Prop :=
   ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-    noLax q.sur.ned = true ∧ (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) ∧
-    ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
+    noLax q.sur.ned = true ∧ ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
 
 theorem softPiece_iff (s : GenSf TM) (laz : Lazy LS) : SoftPiece s laz ↔ Ents PieceQ s laz := Iff.rfl
 

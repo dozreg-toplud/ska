@@ -867,26 +867,103 @@ theorem cutAll_regs {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (h : 
     · exact ⟨tk, htk, (softCut_regs sur k _ _ _ _ c0 hcut).2 t ht r hr⟩
     · cases hcut
 
-theorem fillOwn_agree {N : Nat} (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m m' : Regs), Agree N m m' →
-    Agree N (fillOwn cal own m) (fillOwn cal own m')
+theorem cutAll_own_regs {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (h : cutAll sur k ts = some c) :
+    ∀ x ∈ c.own, ∃ tk ∈ ts, x.1 ∈ flattenNeed tk.ned := by
+  unfold cutAll at h
+  cases hm : ts.mapM (cutOne sur k) with
+  | none => rw [hm] at h; cases h
+  | some cs =>
+    rw [hm] at h
+    simp only [Option.map_some, Option.some.injEq] at h
+    subst h
+    intro x hx
+    simp only [List.mem_flatMap] at hx
+    obtain ⟨c0, hc0, hx⟩ := hx
+    obtain ⟨tk, htk, hcut⟩ := mapM_mem hm c0 hc0
+    unfold cutOne at hcut
+    split at hcut
+    · exact ⟨tk, htk, (softCut_regs sur k _ _ _ _ c0 hcut).1 x hx⟩
+    · cases hcut
+
+theorem fillOwn_agree {N : Nat} : ∀ (own : List (Nat × Noun)) (m m' : Regs), Agree N m m' →
+    Agree N (fillOwn own m) (fillOwn own m')
   | [], _, _, h => h
   | x :: own, m, m', h => by
     unfold fillOwn
     simp only [List.foldl_cons]
-    split
-    · exact fillOwn_agree cal own _ _ (h.put _ _)
-    · exact fillOwn_agree cal own _ _ h
+    exact fillOwn_agree own _ _ (h.put _ _)
 
-theorem fillOwn_above {N : Nat} (cal : List Nat) (hc : ∀ r ∈ cal, r < N) : ∀ (own : List (Nat × Noun)) (m : Regs),
-    Above N m (fillOwn cal own m)
+/-- `fillOwn` (since 2026-12-16 17:53 every register of the cut receives its noun) writes below `N` when every
+register of the cut is below `N`. -/
+theorem fillOwn_above {N : Nat} : ∀ (own : List (Nat × Noun)) (m : Regs), (∀ x ∈ own, x.1 < N) →
+    Above N m (fillOwn own m)
+  | [], m, _ => Above.refl N m
+  | x :: own, m, hc => by
+    unfold fillOwn
+    simp only [List.foldl_cons]
+    exact (Above.put N m x.1 _ (hc x (List.mem_cons_self ..))).trans
+      (fillOwn_above own _ (fun y hy => hc y (List.mem_cons_of_mem _ hy)))
+
+/-! ### `fillOwnC`: the cut below a bound, a device of the proofs
+
+Until 2026-12-16 17:53 `fillOwn` took a list `cal` (the registers of the callee's need) and gave a noun to the
+registers of the cut that are in it.  Repair (A) of the finding F-H (SPEC-CASES-2026-12-16 section 7.5) took the
+list away: every register of the cut receives its noun.  The lemmas about the cut that are generic in `cal` are
+kept, about `fillOwnC`, and are now read with `cal` the registers below `N` (`List.range N`): below `N` the two
+are the same store (`fillOwn_C`), and they are the same store outright when every register of the cut is in
+`cal` (`fillOwnC_all`). -/
+
+/-- The registers of `own` that are in `cal` receive their nouns. -/
+def fillOwnC (cal : List Nat) (own : List (Nat × Noun)) (m : Regs) : Regs :=
+  own.foldl (fun m x => if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) m
+
+theorem fillOwnC_agree {N : Nat} (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m m' : Regs), Agree N m m' →
+    Agree N (fillOwnC cal own m) (fillOwnC cal own m')
+  | [], _, _, h => h
+  | x :: own, m, m', h => by
+    unfold fillOwnC
+    simp only [List.foldl_cons]
+    split
+    · exact fillOwnC_agree cal own _ _ (h.put _ _)
+    · exact fillOwnC_agree cal own _ _ h
+
+theorem fillOwnC_above {N : Nat} (cal : List Nat) (hc : ∀ r ∈ cal, r < N) : ∀ (own : List (Nat × Noun)) (m : Regs),
+    Above N m (fillOwnC cal own m)
   | [], m => Above.refl N m
   | x :: own, m => by
-    unfold fillOwn
+    unfold fillOwnC
     simp only [List.foldl_cons]
     split
     · rename_i hx
-      exact (Above.put N m x.1 _ (hc _ (List.contains_iff_mem.1 hx))).trans (fillOwn_above cal hc own _)
-    · exact fillOwn_above cal hc own _
+      exact (Above.put N m x.1 _ (hc _ (List.contains_iff_mem.1 hx))).trans (fillOwnC_above cal hc own _)
+    · exact fillOwnC_above cal hc own _
+
+/-- When every register of the cut is in `cal`, `fillOwnC cal` is `fillOwn`. -/
+theorem fillOwnC_all (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs), (∀ x ∈ own, x.1 ∈ cal) →
+    fillOwnC cal own m = fillOwn own m
+  | [], _, _ => rfl
+  | x :: own, m, h => by
+    show fillOwnC cal own (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
+      fillOwn own (HoonMap.put m x.1 (some x.2))
+    rw [if_pos (List.contains_iff_mem.2 (h x (List.mem_cons_self ..)))]
+    exact fillOwnC_all cal own _ (fun y hy => h y (List.mem_cons_of_mem _ hy))
+
+/-- **Below `N`, `fillOwn` is `fillOwnC` of the registers below `N`.** -/
+theorem fillOwn_C {N : Nat} : ∀ (own : List (Nat × Noun)) (m : Regs),
+    Agree N (fillOwn own m) (fillOwnC (List.range N) own m)
+  | [], m => Agree.refl N m
+  | x :: own, m => by
+    show Agree N (fillOwn own (HoonMap.put m x.1 (some x.2)))
+      (fillOwnC (List.range N) own (if (List.range N).contains x.1 then HoonMap.put m x.1 (some x.2) else m))
+    by_cases hc : (List.range N).contains x.1 = true
+    · rw [if_pos hc]; exact fillOwn_C own _
+    · rw [if_neg hc]
+      have hx : N ≤ x.1 := by
+        apply Nat.le_of_not_lt
+        intro h
+        exact hc (List.contains_iff_mem.2 (List.mem_range.2 h))
+      exact (fillOwn_C own _).trans
+        (fillOwnC_agree _ own _ _ (Agree.put_right (Agree.refl N m) x.1 (some x.2) hx).symm)
 
 theorem rests_above {N : Nat} (d : Nat → Noun) : ∀ (rs : List Nat) (m : Regs), (∀ r ∈ rs, r < N) →
     Above N m (rests d rs m) := by
@@ -1013,10 +1090,12 @@ theorem softX_resp {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle �
       | none => trivial
       | some c =>
         simp only [Option.map_some]
-        refine ⟨fillTries_agree _ _ _ (fillOwn_agree _ _ _ _ hA), hP _ _ hPa ?_⟩
-        refine (fillOwn_above _ hned _ a').trans (fillTries_above _ _ (fun t htt r hr => ?_))
-        obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t htt r hr
-        exact takenAt_regs hreq hpend ht tk htk r hr'
+        refine ⟨fillTries_agree _ _ _ (fillOwn_agree _ _ _ hA), hP _ _ hPa ?_⟩
+        refine (fillOwn_above _ a' (fun y hy => ?_)).trans (fillTries_above _ _ (fun t htt r hr => ?_))
+        · obtain ⟨tk, htk, hr'⟩ := cutAll_own_regs hc y hy
+          exact takenAt_regs hreq hpend ht tk htk _ hr'
+        · obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t htt r hr
+          exact takenAt_regs hreq hpend ht tk htk r hr'
   · intro st tr a a' hA hPa
     simp only [softX, he, he', softJump]
     rw [takenAt_agree hu hp hsrc hA]

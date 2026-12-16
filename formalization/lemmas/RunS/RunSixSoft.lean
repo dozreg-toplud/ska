@@ -104,7 +104,7 @@ theorem RunS_dropE {s : GenSf TM} (hok : StOK s) (o : Nat)
     w (L1 ++ (D ++ L2)) (L1 ++ L2) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
   · refine softX_resp_cut (Stable.true _) w.O (A 0) he he rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) ?_ J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a') =
@@ -120,30 +120,10 @@ theorem RunS_dropE {s : GenSf TM} (hok : StOK s) (o : Nat)
       have e2 : pend s (L2 ++ w.frames) x =
           (some ([] : List Taken)).bind fun a => (pend s (L2 ++ w.frames) x).map fun b => a ++ b := by
         cases pend s (L2 ++ w.frames) x <;> rfl
-      have hy := TakenR.append (pend_empty (s := s) (flattenNeed e.ned) e.sur e.b.less x D hD)
-        (TakenR.refl (flattenNeed e.ned) e.sur e.b.less (pend s (L2 ++ w.frames) x))
+      have hy := TakenR.append (pend_empty (s := s) (List.range s.g.re) e.sur e.b.less x D hD)
+        (TakenR.refl (List.range s.g.re) e.sur e.b.less (pend s (L2 ++ w.frames) x))
       rw [← e2] at hy
       exact hy
-    · intro a ts hts
-      refine takenAt_regs (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) (fun ts' hts' t ht r hr => ?_) hts
-      obtain ⟨q, hq, hn⟩ := pend_regs hts' t ht
-      rw [hn] at hr
-      have hq' := mem_labs hq
-      have hin : q ∈ D ∨ q ∈ (L1 ++ L2) ++ w.frames := by
-        rcases List.mem_append.1 hq' with h1 | h1
-        · rcases List.mem_append.1 h1 with h2 | h2
-          · exact Or.inr (List.mem_append_left _ (List.mem_append_left _ h2))
-          · rcases List.mem_append.1 h2 with h3 | h3
-            · exact Or.inl h3
-            · exact Or.inr (List.mem_append_left _ (List.mem_append_right _ h3))
-        · exact Or.inr (List.mem_append_right _ h1)
-      rcases hin with hqD | hqO
-      · have hE := hD q hqD
-        unfold sureEmpty at hE
-        simp only [Bool.and_eq_true, decide_eq_true_eq] at hE
-        rw [hE.1] at hr
-        simp [flattenNeed] at hr
-      · exact hreg q hqO r hr
   · intro x _ _ st tr a a' hA _
     refine entryRel_nil w.O (A 0) st tr _ a' _ ?_
     rw [fills_dropE L1 D L2 w.frames hnoop x a]

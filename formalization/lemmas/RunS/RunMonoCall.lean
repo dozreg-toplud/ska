@@ -107,7 +107,7 @@ theorem RunS_agreeW {s : GenSf TM} (hok : StOK s) (t : Nat)
     ⟨bt, hbt, hpt⟩ hso w a' (Q ++ L) (Q' ++ L) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
   · refine softX_resp_cut (Stable.true _) w.O (A 0) he he rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) ?_ J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a2 hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a2) =
@@ -118,12 +118,6 @@ theorem RunS_agreeW {s : GenSf TM} (hok : StOK s) (t : Nat)
         rw [read_agree hA (unproxy_lt hok hy'.1)]
       rw [e1, List.append_assoc, List.append_assoc, pend_append_none Q hql, pend_append_none Q' hql']
       exact TakenR.refl _ _ _ _
-    · intro a ts hts
-      refine takenAt_regs (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) (fun ts' hts' t' ht' r' hr' => ?_) hts
-      rw [List.append_assoc, pend_append_none Q hql] at hts'
-      obtain ⟨q', hq', hn⟩ := pend_regs hts' t' ht'
-      rw [hn] at hr'
-      exact hreg q' (mem_labs hq') r' hr'
   · intro x hxt hx st tr a a2 hA _
     refine entryRel_nil w.O (A 0) st tr _ a2 _ ?_
     simp only [List.append_assoc, List.filter_append, fQ x hxt, fQ' x hxt, List.nil_append]

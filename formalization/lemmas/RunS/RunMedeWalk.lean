@@ -136,12 +136,15 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   soft : ∀ o, HoonMap.get s'.soft o = (HoonMap.get s.soft o).map fun e => { e with req := R o ++ e.req }
   rnil : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ o) → R o = [] ∧ KB o = []
   rreg : ∀ o, ∀ x ∈ R o, x.1 < s'.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s'.g.re
+  /-- a register of the need of a record is below `N` or new, and is no register of an immediate in front of a
+  head (since 2026-12-16 17:53 it may receive a noun at the block of the bond) -/
+  rh : ∀ o, ∀ z ∈ R o, ∀ r ∈ flattenNeed z.2.1, (r < N ∨ (s.g.re ≤ r ∧ r < s'.g.re)) ∧ ∀ x, ∀ q' ∈ H x, r ≠ q'.1
   cut : ∀ o e, HoonMap.get s.soft o = some e → ∃ G, pend s L o = some G ∧
     (∀ q ∈ KB o, TReg G q.1 ∨ (s.g.re ≤ q.1 ∧ q.1 < s'.g.re)) ∧
     ∀ a', (∀ q ∈ H e.head, read q.1 a' = some q.2) →
       ∃ AR, (R o).reverse.mapM (takeRec (unproxy s.g.cond) a') = some AR ∧
         (∀ x, TReg AR x → TReg G x ∨ (s.g.re ≤ x ∧ x < s'.g.re)) ∧
-        CutRel (flattenNeed e.ned) (KB o) (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR)
+        CutRel (List.range N) (KB o) (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR)
 
 namespace WkM
 
@@ -205,7 +208,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
   refine ⟨K, ⟨w.prep, hcond, w.regs, fun y hy => w.nil y (hfil y (hy _ (List.mem_singleton_self _)).1.symm),
     fun y _ _ => (by rw [← hU]; exact w.sem y), fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq),
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
-    fun _ y hy => (by cases hy), fun o e he => ?_⟩⟩
+    fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -234,8 +237,8 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
     (hnd : (flattenNeed su.ned).Nodup) (hlt : ∀ x ∈ flattenNeed su.ned, x < N)
     (hnc : ∀ x ∈ flattenNeed su.ned, HoonMap.get s.g.cond x = none) :
     ∃ K H KB R, WkM N s s' [⟨l, su, k, whole⟩] K H KB R := by
-  obtain ⟨KB, KH, R, g⟩ := medeGate_soft (flattenNeed c.ned) c.sur c.b.less h hok.nodrop hp hc hne hnl hnd
-    (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN) (fun r hr => (hok.soft.regs sp.o c hc).1 r hr)
+  obtain ⟨KB, KH, R, g⟩ := medeGate_soft (List.range N) c.sur c.b.less h hok.nodrop hp hc hne hnl hnd
+    (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN) (fun r hr => Nat.lt_of_lt_of_le (List.mem_range.1 hr) hN)
   have hrest := g.prep.rest
   have hcond : s'.g.cond = s.g.cond := by rw [hrest]
   have hre : s.g.re ≤ s'.g.re := g.prep.re_le
@@ -257,7 +260,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
   refine ⟨fun y => if y = sp.o then immOps KB else if y = c.head then immOps KH else [],
     fun y => if y = c.head then KH else [], fun o => if o = sp.o then KB else [],
     fun o => if o = sp.o then R else [], ⟨by rw [hg]; exact g.prep, fun k0 => by rw [hcond], ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   -- regs
   · intro x p hp r hr
     by_cases h1 : x = sp.o
@@ -346,6 +349,19 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       obtain ⟨⟨q, hq, e⟩, hr⟩ := g.recs x hx
       refine ⟨by rw [← e]; exact (g.kh q hq).2, fun r hr' => (hD _ (hr r hr')).2⟩
     · rw [if_neg h1] at hx; cases hx
+  -- rh
+  · intro o z hz r hr
+    by_cases h1 : o = sp.o
+    · rw [if_pos h1] at hz
+      refine ⟨?_, fun x q' hq' => ?_⟩
+      · rcases (g.recs z hz).2 r hr with h' | h'
+        · exact Or.inl (hlt r h')
+        · exact Or.inr h'
+      · by_cases h2 : x = c.head
+        · rw [if_pos h2] at hq'
+          exact Nat.ne_of_lt (g.rkh z hz r hr q' hq')
+        · rw [if_neg h2] at hq'; cases hq'
+    · rw [if_neg h1] at hz; cases hz
   -- cut
   · intro o e he
     by_cases h1 : o = sp.o
@@ -468,7 +484,7 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
     · exact Nat.lt_of_lt_of_le (unproxy_lt hok hr0) hre1
     · rw [unproxy_fix (cond_none_of_ge hok (Nat.not_lt.1 hr0))]; exact hr
   refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), fun k => (h2.cond k).trans (h1.cond k), ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- regs
   · intro x p hp r hr
     rcases List.mem_append.1 hp with hp | hp
@@ -555,6 +571,22 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
     · exact h2.rreg o x hx
     · exact ⟨Nat.lt_of_lt_of_le (h1.rreg o x hx).1 hre2,
         fun r hr => Nat.lt_of_lt_of_le ((h1.rreg o x hx).2 r hr) hre2⟩
+  -- rh
+  · intro o z hz r hr
+    rcases List.mem_append.1 hz with hz | hz
+    · obtain ⟨a, b⟩ := h2.rh o z hz r hr
+      refine ⟨by rcases a with a | a <;> omega, fun x q' hq' => ?_⟩
+      rcases List.mem_append.1 hq' with hq' | hq'
+      · exact b x q' hq'
+      · have := (h1.hreg x q' hq').2
+        have := (h1.hreg x q' hq').1
+        rcases a with a | a <;> omega
+    · obtain ⟨a, b⟩ := h1.rh o z hz r hr
+      refine ⟨by rcases a with a | a <;> omega, fun x q' hq' => ?_⟩
+      rcases List.mem_append.1 hq' with hq' | hq'
+      · have := (h2.hreg x q' hq').1
+        rcases a with a | a <;> omega
+      · exact b x q' hq'
   -- cut
   · intro o e he
     have he1 : HoonMap.get s1.soft o = some { e with req := R1 o ++ e.req } := by rw [h1.soft, he]; rfl
@@ -671,7 +703,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
   refine ⟨Prep.refl s.g, fun _ => rfl, fun _ p hp => (by cases hp), fun _ _ => rfl, fun _ _ _ => OpsSem.nil N _,
     fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
-    fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
+    fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩

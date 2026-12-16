@@ -209,9 +209,11 @@ theorem softX_resp_rec {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
     {s s' : GenSf TM} (hok : StOK s) (hN : s.g.re ≤ N) {rq rq' : List Req} {o : Nat} {e : SoftCall} {R : List Rec}
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some { e with req := R ++ e.req })
     (hcond : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
-    (hT : ∀ a', P a' → TakenR (flattenNeed e.ned) e.sur e.b.less (pend s rq o)
+    (hT : ∀ a', P a' → TakenR (List.range N) e.sur e.b.less (pend s rq o)
       ((R.reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind fun a => (pend s' rq' o).map fun b => a ++ b))
-    (hreg : ∀ q ∈ labs s rq, ∀ r ∈ flattenNeed q.sur.ned, r < N)
+    (hPN : ∀ a a', P a → HoonMap.get a' N = HoonMap.get a N → P a')
+    (hRN : ∀ x ∈ R, N ∉ flattenNeed x.2.1)
+    (hreg' : ∀ q ∈ labs s' rq', N ∉ flattenNeed q.sur.ned)
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
     Hook.Resp N P J (softX O scry s rq) (softX O scry s' rq') o := by
   refine softX_resp_cut hP O scry he he' rfl rfl rfl rfl rfl rfl ?_
@@ -246,12 +248,37 @@ theorem softX_resp_rec {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
           | some z => simp [List.append_assoc]
       rw [e2]
       exact TakenR.append (X := some x) (X' := some x) (TakenR.refl _ _ _ _) hT'
-  · intro a ts hts
-    refine takenAt_regs (fun x hx r hr => Nat.lt_of_lt_of_le ((hok.soft.req o e he x hx).2 r hr) hN)
-      (fun ts' hts' t ht r hr => ?_) hts
-    obtain ⟨q, hq, hn⟩ := pend_regs hts' t ht
-    rw [hn] at hr
-    exact hreg q hq r hr
+  · intro a' ts' c' hts' hc' hPa
+    refine hPN _ _ hPa (cut_get_out hc' a' N (fun t ht hm => ?_))
+    rw [takenAt_eq] at hts'
+    change ((R ++ e.req).reverse.mapM (takeRec (unproxy s'.g.cond) a')).bind (fun x =>
+      (pend s' rq' o).map fun b => x ++ b) = some ts' at hts'
+    cases h1 : (R ++ e.req).reverse.mapM (takeRec (unproxy s'.g.cond) a') with
+    | none => rw [h1] at hts'; cases hts'
+    | some A =>
+      cases h2 : pend s' rq' o with
+      | none => rw [h1, h2] at hts'; cases hts'
+      | some B =>
+        rw [h1, h2] at hts'
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at hts'
+        subst hts'
+        rcases List.mem_append.1 ht with ht | ht
+        · obtain ⟨x, hx, hf⟩ := mapM_mem h1 t ht
+          unfold takeRec at hf
+          split at hf
+          · cases hv : read (unproxy s'.g.cond x.1) a' with
+            | none => rw [hv] at hf; cases hf
+            | some v =>
+              rw [hv] at hf
+              simp only [Option.map_some, Option.some.injEq] at hf
+              subst hf
+              rcases List.mem_append.1 (List.mem_reverse.1 hx) with hx | hx
+              · exact hRN x hx hm
+              · exact absurd ((hok.soft.req o e he x hx).2 N hm) (by omega)
+          · cases hf
+        · obtain ⟨q, hq, hn⟩ := pend_regs h2 t ht
+          rw [hn] at hm
+          exact hreg' q hq hm
 
 /-! ## 4. What a walk leaves, with records -/
 
@@ -274,8 +301,9 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   soft : ∀ o, HoonMap.get s'.soft o = (HoonMap.get s.soft o).map fun e => { e with req := R o ++ e.req }
   rnil : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ o) → R o = []
   rreg : ∀ o, ∀ x ∈ R o, x.1 < s'.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s'.g.re
+  rne : ∀ o, ∀ x ∈ R o, N ∉ flattenNeed x.2.1
   taken : ∀ o e, HoonMap.get s.soft o = some e → ∀ a', P a' →
-    TakenR (flattenNeed e.ned) e.sur e.b.less (pend s L o)
+    TakenR (List.range N) e.sur e.b.less (pend s L o)
       ((R o).reverse.mapM (takeRec (unproxy s'.g.cond) a'))
 
 namespace WkS
@@ -298,7 +326,7 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by
   refine ⟨Prep.refl s.g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
-    fun o e _ a' _ => TakenR.refl _ _ _ (some [])⟩
+    fun _ x hx => (by cases hx), fun o e _ a' _ => TakenR.refl _ _ _ (some [])⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -306,7 +334,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hno : ∀ q ∈ L, HoonMap.get s.sofp q.o = none) :
     WkS N P Q s ⟨g', s.soft, s.sofp⟩ L K (fun _ => []) := by
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
-    fun _ x hx => (by cases hx), fun o e _ a' _ => ?_⟩
+    fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e _ a' _ => ?_⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -347,7 +375,7 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk
@@ -398,6 +426,10 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     · exact h2.rreg o x hx
     · exact ⟨Nat.lt_of_lt_of_le (h1.rreg o x hx).1 h2.re_le,
         fun r hr => Nat.lt_of_lt_of_le ((h1.rreg o x hx).2 r hr) h2.re_le⟩
+  · intro o x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · exact h2.rne o x hx
+    · exact h1.rne o x hx
   · intro o e he a' hPa
     show TakenR _ _ _ (pend s (L1 ++ L2) o) ((R2 o ++ R1 o).reverse.mapM (takeRec (unproxy s2.g.cond) a'))
     rw [pend_append, List.reverse_append, mapM_append_opt]

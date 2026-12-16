@@ -148,7 +148,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     subst hne
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
-    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -163,11 +163,12 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       cases HoonMap.get s.soft x <;> rfl
     · intro _ _; rfl
     · intro _ x hx; cases hx
+    · intro _ x hx; cases hx
     · intro x e he a' hPa
       show TakenR _ _ _ (pend s [⟨oL, sur, v, whole⟩] x) (some [])
       rw [pend_one]
-      have hcut := sureRequireLook_cut (flattenNeed e.ned) e.sur e.b.less sur s.g g1 Need.none h3' (hcal x e he) p
-        hlook v
+      have hcut := sureRequireLook_cut (List.range r) e.sur e.b.less sur s.g g1 Need.none h3'
+        (fun y hy => Nat.lt_trans (List.mem_range.1 hy) hJ.1) p hlook v
       by_cases hb : atBond s x ⟨oL, sur, v, whole⟩ = true
       · rw [if_pos hb, takePend_at (q := ⟨oL, sur, v, whole⟩) hp, if_pos (by rw [← hcut.2]; rfl)]
         exact TakenR.one_nil hcut.1
@@ -197,8 +198,8 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       rcases hreg' y hy with h' | h'
       · have := hw.lt y (hin y h'); have := hw.re; omega
       · exact h'.2
-    refine ⟨⟨fun x => if x = p.o then [(g1.re, ned', node', pre')] else [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩,
-      ?_, ?_⟩
+    refine ⟨⟨fun x => if x = p.o then [(g1.re, ned', node', pre')] else [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+      ?_⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -239,13 +240,23 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
         exact ⟨by show g1.re < g1.re + 1; omega, fun y hy => by
           have := hregn y hy; show y < g1.re + 1; omega⟩
       · rw [if_neg hx] at hy; cases hy
+    · intro x y hy
+      by_cases hx : x = p.o
+      · rw [if_pos hx] at hy
+        rw [List.mem_singleton] at hy
+        subst hy
+        intro hm
+        rcases hreg' r hm with h' | h'
+        · exact Nat.lt_irrefl _ (hw.lt r (hin r h'))
+        · have := h'.1; have := hJ.1; omega
+      · rw [if_neg hx] at hy; cases hy
     · intro x e he a' hPa
       show TakenR _ _ _ (pend s [⟨oL, sur, v, whole⟩] x)
         ((if x = p.o then [(g1.re, ned', node', pre')] else []).reverse.mapM
           (takeRec (unproxy (HoonMap.put g1.cond g1.re (r, tag))) a'))
       rw [pend_one, atBond_at (q := ⟨oL, sur, v, whole⟩) hp]
-      have hcut := sureRequireLook_cut (flattenNeed e.ned) e.sur e.b.less sur s.g g1 ned' h3' (hcal x e he) p
-        hlook v
+      have hcut := sureRequireLook_cut (List.range r) e.sur e.b.less sur s.g g1 ned' h3'
+        (fun y hy => Nat.lt_trans (List.mem_range.1 hy) hJ.1) p hlook v
       by_cases hx : x = p.o
       · subst hx
         rw [if_pos rfl, if_pos (by simp), takePend_at (q := ⟨oL, sur, v, whole⟩) hp]
@@ -717,10 +728,12 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
           rw [← hqx, ← ho, hnb q' hq'] at he; cases he))]
       rfl
     · refine softX_resp_rec (R := R x) hStable w.O (A 0) hok (Nat.le_refl _) he
-        (by rw [hsoftX hwk x, he]; rfl) (fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)) ?_ ?_ J hJ
+        (by rw [hsoftX hwk x, he]; rfl) (fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)) ?_
+        (fun a a' ha e => by show read s.g.re a' = some v; rw [read_congr e]; exact ha)
+        (fun y hy => hwk.rne x y hy) ?_ J hJ
       · intro a' hPa
         have h1 := hwk.taken x e he a' hPa
-        have h1' : TakenR (flattenNeed e.ned) e.sur e.b.less (pend s (about v o laz whole) x)
+        have h1' : TakenR (List.range s.g.re) e.sur e.b.less (pend s (about v o laz whole) x)
             ((R x).reverse.mapM (takeRec (unproxy s'.g.cond) a')) := h1
         have e0 : pend s' (about v o (ofSure ⟨Need.this s.g.re, HoonSet.empty⟩) f) x = some [] := by
           rw [habout, pend_one]
@@ -739,12 +752,21 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
           cases pend s (riders o rs ++ w.frames) x <;> rfl
         rw [eL, eR]
         exact TakenR.append h1' (TakenR.refl _ _ _ _)
-      · intro q hq y hy
-        rcases List.mem_append.1 (List.mem_filter.1 hq).1 with hq | hq
-        · rcases List.mem_append.1 hq with hq | hq
-          · exact hG.regs y (inLaz q hq y hy)
-          · exact (outR o q hq y hy).1
-        · exact (outF q hq y hy).1
+      · intro q hq hm
+        have hq' := List.mem_filter.1 hq
+        rcases List.mem_append.1 hq'.1 with h1 | h1
+        · rcases List.mem_append.1 h1 with h1 | h1
+          · rw [habout, List.mem_singleton] at h1
+            subst h1
+            have hno' : HoonMap.get s'.sofp o = none := by
+              rw [hwk.sofp o]; split
+              · rfl
+              · exact hno
+            have h2 := hq'.2
+            simp only [hno'] at h2
+            cases h2
+          · exact Nat.lt_irrefl _ (outR o q h1 _ hm).1
+        · exact Nat.lt_irrefl _ (outF q h1 _ hm).1
   · intro x hxo hbx st tr a a' hA hp
     rw [fq'x x hxo]
     refine entryRel_of_sem (hsemK x (hok.not_label hbx)) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)

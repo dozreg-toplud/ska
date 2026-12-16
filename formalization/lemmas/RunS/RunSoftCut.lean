@@ -788,37 +788,97 @@ theorem TakenR.append {cal : List Nat} {sur : NeedOrd} {k : Sock} {X X' Y Y' : O
           rw [cutAll_append, cutAll_append]
           exact CutR.bind2 hx hy []
 
-theorem fillOwn_ownC (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs),
-    fillOwn cal own m = fillOwn cal (ownC cal own) m
+theorem fillOwnC_ownC (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs),
+    fillOwnC cal own m = fillOwnC cal (ownC cal own) m
   | [], _ => rfl
   | x :: rest, m => by
     by_cases hc : cal.contains x.1 = true
     · have e : ownC cal (x :: rest) = x :: ownC cal rest := by
         unfold ownC; rw [List.filter_cons]; simp only [hc, if_true]
       rw [e]
-      show fillOwn cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
-        fillOwn cal (ownC cal rest) (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m)
-      exact fillOwn_ownC cal rest _
+      show fillOwnC cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
+        fillOwnC cal (ownC cal rest) (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m)
+      exact fillOwnC_ownC cal rest _
     · have e : ownC cal (x :: rest) = ownC cal rest := by
         unfold ownC; rw [List.filter_cons]; simp only [hc]; rfl
       rw [e]
-      show fillOwn cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
-        fillOwn cal (ownC cal rest) m
+      show fillOwnC cal rest (if cal.contains x.1 then HoonMap.put m x.1 (some x.2) else m) =
+        fillOwnC cal (ownC cal rest) m
       rw [if_neg hc]
-      exact fillOwn_ownC cal rest m
+      exact fillOwnC_ownC cal rest m
+
+/-- Below `N` the nouns that a cut gives are those that it gives to the registers below `N`.  (Since 2026-12-16
+17:53 `fillOwn` gives a noun to every register of the cut; until then this was an equation of stores for the
+registers of the callee's need.) -/
+theorem fillOwn_ownC {N : Nat} : ∀ (own : List (Nat × Noun)) (m : Regs),
+    Agree N (fillOwn own m) (fillOwn (ownC (List.range N) own) m)
+  | [], m => Agree.refl N m
+  | x :: rest, m => by
+    by_cases hc : (List.range N).contains x.1 = true
+    · have e : ownC (List.range N) (x :: rest) = x :: ownC (List.range N) rest := by
+        unfold ownC; rw [List.filter_cons]; simp only [hc, if_true]
+      rw [e]
+      exact fillOwn_ownC rest _
+    · have e : ownC (List.range N) (x :: rest) = ownC (List.range N) rest := by
+        unfold ownC; rw [List.filter_cons]; simp only [hc]; rfl
+      rw [e]
+      have hx : N ≤ x.1 := by
+        apply Nat.le_of_not_lt
+        intro h
+        exact hc (List.contains_iff_mem.2 (List.mem_range.2 h))
+      show Agree N (fillOwn rest (HoonMap.put m x.1 (some x.2))) (fillOwn (ownC (List.range N) rest) m)
+      exact (fillOwn_ownC rest _).trans
+        (fillOwn_agree _ _ _ (Agree.put_right (Agree.refl N m) x.1 (some x.2) hx).symm)
+
+/-- `fillOwn` leaves a register that is not in the cut as it was. -/
+theorem fillOwn_get_out : ∀ (own : List (Nat × Noun)) (m : Regs) (x : Nat), (∀ y ∈ own, y.1 ≠ x) →
+    HoonMap.get (fillOwn own m) x = HoonMap.get m x
+  | [], _, _, _ => rfl
+  | y :: own, m, x, h => by
+    show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) x = _
+    rw [fillOwn_get_out own _ x (fun z hz => h z (List.mem_cons_of_mem _ hz)), HoonMap.get_put,
+      if_neg (fun e => h y (List.mem_cons_self ..) e.symm)]
+
+/-- `fillTries` leaves a register that is in no need of a try as it was. -/
+theorem fillTries_get_out : ∀ (tries : List (Nat × Noun × Need)) (m : Regs) (x : Nat),
+    (∀ t ∈ tries, x ∉ flattenNeed t.2.2) → HoonMap.get (fillTries tries m) x = HoonMap.get m x
+  | [], _, _, _ => rfl
+  | t :: tries, m, x, h => by
+    unfold fillTries
+    simp only [List.foldl_cons]
+    have ht := h t (List.mem_cons_self ..)
+    have ih := fun m1 => fillTries_get_out tries m1 x (fun t' ht' => h t' (List.mem_cons_of_mem _ ht'))
+    cases e1 : fillNeed whole t.2.2 t.2.1 m with
+    | none => exact (ih _).trans (rests_get _ _ m x ht)
+    | some a => exact (ih _).trans (fillNeed_get whole t.2.2 t.2.1 m a e1 x ht)
+
+/-- The store that a cut fills is the store before at a register that no need of the nouns taken apart
+names. -/
+theorem cut_get_out {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (hc : cutAll sur k ts = some c)
+    (m : Regs) (x : Nat) (hx : ∀ t ∈ ts, x ∉ flattenNeed t.ned) :
+    HoonMap.get (fillTries c.tries (fillOwn c.own m)) x = HoonMap.get m x := by
+  rw [fillTries_get_out _ _ x (fun t ht hm => by
+    obtain ⟨tk, htk, hr⟩ := cutAll_regs hc t ht x hm
+    exact hx tk htk hr)]
+  exact fillOwn_get_out _ _ x (fun y hy e => by
+    obtain ⟨tk, htk, hr⟩ := cutAll_own_regs hc y hy
+    exact hx tk htk (e ▸ hr))
 
 /-- **The hooks of two states respect stores that agree below `N`** at the block of the bond of a soft call that
-both have, up to its recorded requests, when the nouns that the two take apart have the same cuts and every
-register that they write is below `N`. -/
+both have, up to its recorded requests, when the nouns that the two take apart have the same cuts below `N`
+(`TakenR (List.range N)`) and the cut of the second state keeps `P` (`hPf`; since 2026-12-16 17:53, when the
+registers that `+sure-require-look` made for the looks of a record began to receive nouns: they are not below
+`N`). -/
 theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun)
     {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e e' : SoftCall}
     (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e')
     (hkin : e'.kin = e.kin) (hb : e'.b = e.b) (hnd : e'.ned = e.ned) (hsu : e'.sur = e.sur) (hpr : e'.pro = e.pro)
     (hou : e'.out = e.out)
     (hT : ∀ a a', Agree N a a' → P a' →
-      TakenR (flattenNeed e.ned) e.sur e.b.less (takenAt s rq o e a) (takenAt s' rq' o e' a'))
+      TakenR (List.range N) e.sur e.b.less (takenAt s rq o e a) (takenAt s' rq' o e' a'))
     (hned : ∀ r ∈ flattenNeed e.ned, r < N) (hpro : e.kin = 0 → e.pro < N)
-    (hreg : ∀ a ts, takenAt s rq o e a = some ts → ∀ t ∈ ts, ∀ r ∈ flattenNeed t.ned, r < N)
+    (hPf : ∀ a' ts' c', takenAt s' rq' o e' a' = some ts' → cutAll e.sur e.b.less ts' = some c' → P a' →
+      P (fillTries c'.tries (fillOwn c'.own a')))
     (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
     Hook.Resp N P J (softX O scry s rq) (softX O scry s' rq') o := by
   constructor
@@ -838,7 +898,7 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
       | some ts' =>
         rw [ht'] at hT'
         simp only [Option.map_some]
-        have hT'' : CutR (flattenNeed e.ned) (cutAll e.sur e.b.less ts) (cutAll e.sur e.b.less ts') := hT'
+        have hT'' : CutR (List.range N) (cutAll e.sur e.b.less ts) (cutAll e.sur e.b.less ts') := hT'
         cases hc : cutAll e.sur e.b.less ts with
         | none =>
           rw [hc] at hT''
@@ -853,12 +913,14 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
             rw [hc'] at hT''
             obtain ⟨h1, h2⟩ := hT''
             simp only [Option.map_some]
-            show Agree N _ (fillTries c'.tries (fillOwn (flattenNeed e.ned) c'.own a')) ∧ P _
-            rw [h1, fillOwn_ownC _ c'.own, h2, ← fillOwn_ownC _ c.own]
-            refine ⟨fillTries_agree _ _ _ (fillOwn_agree _ _ _ _ hA), hP _ _ hPa ?_⟩
-            refine (fillOwn_above _ hned _ a').trans (fillTries_above _ _ (fun t htt r hr => ?_))
-            obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t htt r hr
-            exact hreg a ts ht tk htk r hr'
+            show Agree N _ (fillTries c'.tries (fillOwn c'.own a')) ∧ P _
+            refine ⟨?_, hPf a' ts' c' ht' hc' hPa⟩
+            rw [h1]
+            refine fillTries_agree _ _ _ ?_
+            have e1 := fillOwn_ownC (N := N) c.own a
+            have e2 := fillOwn_ownC (N := N) c'.own a'
+            rw [h2] at e2
+            exact (e1.trans (fillOwn_agree _ _ _ hA)).trans e2.symm
   · intro st tr a a' hA hPa
     simp only [softX, he, he', softJump, hnd, hsu, hb, hkin, hpr, hou]
     have hT' := hT a a' hA hPa
@@ -875,7 +937,7 @@ theorem softX_resp_cut {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Orac
       | some ts' =>
         rw [ht'] at hT'
         simp only [Option.bind_some]
-        have hT'' : CutR (flattenNeed e.ned) (cutAll e.sur e.b.less ts) (cutAll e.sur e.b.less ts') := hT'
+        have hT'' : CutR (List.range N) (cutAll e.sur e.b.less ts) (cutAll e.sur e.b.less ts') := hT'
         cases hc : cutAll e.sur e.b.less ts with
         | none =>
           rw [hc] at hT''

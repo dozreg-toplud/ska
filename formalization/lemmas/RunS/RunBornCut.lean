@@ -392,17 +392,16 @@ theorem softCut_own_tries (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Nou
             ((softCut_regs sur k tt b _ _ y hy).1 o ho) rfl
         · exact softCut_own_tries sur k tt b _ _ y hy n2 o ho t ht hin
 
-/-- A register named once in `own` and one of the callee's holds its noun after `fillOwn`. -/
-theorem fillOwn_get_mem (cal : List Nat) : ∀ (own : List (Nat × Noun)) (m : Regs) (o : Nat × Noun), o ∈ own →
-    (own.map (·.1)).Nodup → o.1 ∈ cal → HoonMap.get (fillOwn cal own m) o.1 = some (some o.2)
-  | [], _, _, ho, _, _ => by cases ho
-  | y :: own, m, o, ho, hnd, hc => by
-    rw [fillOwn_cons]
+/-- A register named once in `own` holds its noun after `fillOwn`. -/
+theorem fillOwn_get_mem : ∀ (own : List (Nat × Noun)) (m : Regs) (o : Nat × Noun), o ∈ own →
+    (own.map (·.1)).Nodup → HoonMap.get (fillOwn own m) o.1 = some (some o.2)
+  | [], _, _, ho, _ => by cases ho
+  | y :: own, m, o, ho, hnd => by
+    show HoonMap.get (fillOwn own (HoonMap.put m y.1 (some y.2))) o.1 = _
     obtain ⟨hy, hnd'⟩ := List.nodup_cons.1 (by simpa only [List.map_cons] using hnd)
     rcases List.mem_cons.1 ho with rfl | ho
-    · rw [(fillOwn_loc cal own).out _ _ (fun ⟨z, hz, e⟩ => hy (List.mem_map.2 ⟨z, hz, e⟩)),
-        if_pos (List.contains_iff_mem.2 hc), HoonMap.get_put, if_pos rfl]
-    · exact fillOwn_get_mem cal own _ o ho hnd' hc
+    · rw [fillOwn_get_out own _ _ (fun z hz e => hy (List.mem_map.2 ⟨z, hz, e⟩)), HoonMap.get_put, if_pos rfl]
+    · exact fillOwn_get_mem own _ o ho hnd'
 
 /-! ## 3. The subject of the callee -/
 

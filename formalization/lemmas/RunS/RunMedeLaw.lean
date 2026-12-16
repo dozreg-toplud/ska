@@ -555,7 +555,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           obtain ⟨q, hq, hr⟩ := treg_pend hG0 hy
           rw [← hregs]
           exact List.mem_flatMap.2 ⟨q, hq, hr⟩
-        have hGpiece : ∀ y, TReg G y → y ∈ flattenNeed e.ned ∧ ∀ z ∈ e.req, y ∉ flattenNeed z.2.1 := by
+        have hGpiece : ∀ y, TReg G y → ∀ z ∈ e.req, y ∉ flattenNeed z.2.1 := by
           rintro y ⟨t, ht, hy⟩
           obtain ⟨q, hq, p, hp, hpo, hn⟩ := pend_regsB hG0 t ht
           rw [hn] at hy
@@ -564,8 +564,8 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           · rw [e', hbo_p] at hp0; cases hp0
           · have hp' : HoonMap.get sa.sofp q'.o = some p := by rw [ho]; exact hp0
             have he' : HoonMap.get sa.soft p.o = some e := by rw [hpo]; exact he
-            obtain ⟨_, a, b⟩ := hpc q' hq' p hp' e he'
-            exact ⟨a y (by rw [hs]; exact hy), fun z hz => b z hz y (by rw [hs]; exact hy)⟩
+            obtain ⟨_, b⟩ := hpc q' hq' p hp' e he'
+            exact fun z hz => b z hz y (by rw [hs]; exact hy)
         have hpend_eq : pend sa Q x = (pend sb Q' x).map fun L => G ++ L := by
           have e1 : pend sa Q x = (pend sa (riders tt rs ++ w.frames) x).map fun L => G ++ L := by
             rw [hQ, List.append_assoc, pend_append, hGa]; rfl
@@ -588,7 +588,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           (fun y hy => by
             obtain ⟨q, hq, hr⟩ := treg_pend hG0 hy
             exact hwp.lt y (List.mem_flatMap.2 ⟨q, hq, hr⟩)) ?hR
-          (fun q hq => (hkb q hq).imp id (fun h => h.1)) ?hKN ?hPK (fun y hy z hz => (hGpiece y hy).2 z hz) ?hGp
+          (fun q hq => (hkb q hq).imp id (fun h => h.1)) ?hPK ?hPR (fun y hy z hz => hGpiece y hy z hz) ?hGp
           _ ?hJ
         case hpend =>
           intro ts hts t ht r hr
@@ -599,11 +599,13 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           intro a' hPa
           obtain ⟨AR, h1, h2, h3⟩ := hcut a' (hPa e he)
           exact ⟨AR, by rw [wk.unp]; exact h1, fun y hy => (h2 y hy).imp id (fun h => h.1), h3⟩
-        case hKN =>
-          intro q hq
-          rcases hkb q hq with h | h
-          · exact Or.inl (hGpiece _ h).1
-          · exact Or.inr h.1
+        case hPR =>
+          intro m y v hP hy e' he' q hq
+          obtain ⟨z, hz, hy⟩ := hy
+          have := hP e' he' q hq
+          unfold read at this ⊢
+          rw [HoonMap.get_put, if_neg (fun e0 => (wk.rh x z hz y hy).2 e'.head q hq e0.symm)]
+          exact this
         case hPK =>
           intro m hP e' he' q hq
           have := hP e' he' q hq

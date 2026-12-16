@@ -1126,7 +1126,7 @@ theorem zero_next_run {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz1 l
   · rw [I.unp]; cases HoonMap.get (unpM sa.g) x <;> rfl
   · have he' : HoonMap.get sb.soft x = some e := by rw [I.soft]; exact he
     refine softX_resp_cut (Stable.true _) w.O (A 0) he he' rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) ?_ J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy sb.g.cond) a') =
@@ -1145,22 +1145,6 @@ theorem zero_next_run {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz1 l
       refine TakenR.append (pend_ER hax subj v hs f _ _ _ x I.old R hentlt) ?_
       rw [pend_congr_sofp _ hsame x]
       exact TakenR.refl _ _ _ _
-    · intro a ts hts
-      refine takenAt_regs (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) (fun ts' hts' t ht r hr => ?_) hts
-      obtain ⟨q, hq, hn⟩ := pend_regs hts' t ht
-      rw [hn] at hr
-      have hq' := mem_labs hq
-      rcases List.mem_append.1 hq' with h1 | h1
-      · rcases List.mem_append.1 h1 with h2 | h2
-        · refine hG.regs r (mem_lazyRegs.2 ?_)
-          rw [about_eq] at h2
-          rcases List.mem_cons.1 h2 with h3 | h3
-          · rw [h3] at hr; exact Or.inl hr
-          · obtain ⟨q', hq'', _, hsq⟩ := entries_o h3
-            exact Or.inr ⟨q', hq'', by rw [hsq]; exact hr⟩
-        · obtain ⟨rd, hrd, hall⟩ := riders_regs h2
-          exact (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 r (hall r hr)
-      · exact ((hW.frames q h1).2 r hr).1
   · intro x _ hx st tr a a' hA _
     refine entryRel_nil w.O (A 0) st tr _ a' _ ?_
     rw [hfill x hx a']
@@ -1672,7 +1656,7 @@ theorem RunS_drop_fresh {s : GenSf TM} (hok : StOK s) (t : Nat)
     ⟨bt, hbt, hpt⟩ hso w L (q :: L) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
   · refine softX_resp_cut (Stable.true _) w.O (A 0) he he rfl rfl rfl rfl rfl rfl ?_
-      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) ?_ J hJ
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
       have e1 : e.req.reverse.mapM (takeRec (unproxy s.g.cond) a') =
@@ -1683,11 +1667,6 @@ theorem RunS_drop_fresh {s : GenSf TM} (hok : StOK s) (t : Nat)
         rw [read_agree hA (unproxy_lt hok hy'.1)]
       rw [e1, List.cons_append, pend_cons_none hql]
       exact TakenR.refl _ _ _ _
-    · intro a ts hts
-      refine takenAt_regs (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) (fun ts' hts' t' ht' r' hr' => ?_) hts
-      obtain ⟨q', hq', hn⟩ := pend_regs hts' t' ht'
-      rw [hn] at hr'
-      exact hreg q' (mem_labs hq') r' hr'
   · intro x hxt hx st tr a a' hA _
     refine entryRel_nil w.O (A 0) st tr _ a' _ ?_
     rw [List.cons_append, List.filter_cons_of_neg (by simpa [hqo] using fun h => hxt h.symm)]

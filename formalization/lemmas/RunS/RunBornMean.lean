@@ -207,12 +207,12 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
         | some ct =>
           if ct.tries = [] then
             (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
-              (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
+              (fillTries ct.tries (fillOwn ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
           else
             ((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-                (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less).bind fun S =>
+                (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less).bind fun S =>
               runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
-                (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) ((Tag.mean, S) :: w.trace)
+                (fillTries ct.tries (fillOwn ct.own m1)) ((Tag.mean, S) :: w.trace)
                 (jmp0 out)).map (·.1) := by
   -- the blocks and the hooks of the born state
   have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
@@ -278,7 +278,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
   have hfill : (softX w.O (A 0) s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
-        fillTries (c.tries ++ []) (fillOwn (flattenNeed subNed) (c.own ++ []) m1)) := by
+        fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
     simp only [softX, hso2, softFill, htk, Option.map_some]
     show some ((cutAll sur bl.less _).map _) = _
     rw [hcut, Option.map_map]
@@ -310,7 +310,7 @@ theorem born_run_eq2 (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (ri
     rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
     simp only [newRec, bornRec]
     cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
-        (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less with
+        (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less with
     | none => rfl
     | some S => rfl
 
@@ -451,10 +451,13 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
       (holds_fill whole subNed x HoonMap.empty m0 hm0 hnd) hnd
     rw [hct] at hct'
     cases hct'
-    have hrd : (flattenNeed subNed).mapM (fun y => read y (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)))
+    have hrd : (flattenNeed subNed).mapM (fun y => read y (fillTries ct.tries (fillOwn ct.own m1)))
         = some vals := by
       rw [← hrd0]
-      exact mapM_congr_mem (fun y hy => by unfold read; rw [hget m1 y hy hy])
+      exact mapM_congr_mem (fun y hy => by
+        unfold read
+        rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
+          hget m1 y hy hy])
     have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).g) s1.g.bo =
         some ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop ⟨[], out⟩⟩ := by
@@ -482,15 +485,15 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
           · have := hE q h; omega
       · have := hF q hq; omega
     have hexec : execPole libT w.O (A 0) w.st (Pole.hmp bl (flattenNeed subNed) body)
-        (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace =
-        some (Tone.zero (A 0), fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1),
+        (fillTries ct.tries (fillOwn ct.own m1)) w.trace =
+        some (Tone.zero (A 0), fillTries ct.tries (fillOwn ct.own m1),
           (Tag.meaf, C bl.toNoun (listNoun id vals)) :: w.trace, w.st) := by
-      have hm2 : List.mapM (fun y => read y (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)))
+      have hm2 : List.mapM (fun y => read y (fillTries ct.tries (fillOwn ct.own m1)))
           (flattenNeed subNed) = some vals := hrd
       simp [execPole, localPole, hm2]
     have hst : blockStep w.O (A 0) ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop ⟨[], out⟩⟩ []
-        w.st (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace ⟨[], s1.g.bo⟩ =
-        some (.inr (w.st, fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1),
+        w.st (fillTries ct.tries (fillOwn ct.own m1)) w.trace ⟨[], s1.g.bo⟩ =
+        some (.inr (w.st, fillTries ct.tries (fillOwn ct.own m1),
           (Tag.meaf, C bl.toNoun (listNoun id vals)) :: w.trace, ⟨[], out⟩)) := by
       simp [blockStep, evalPass, evalPassLoop, runOps, hexec, finStep]
     refine ⟨(Tag.meaf, C bl.toNoun (listNoun id vals)), _, blurFrame_meaf _, fun k hk => hFl.out _ k hk, ?_⟩
@@ -501,13 +504,12 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
   · rw [if_neg hnil]
     -- a failed try: the subject taken back from the pieces is pushed as the trap, `[%mean S]`
     obtain ⟨S, hS⟩ := subjectOf_some sur bl.less (ct.tries.map fun t => (t.1, t.2.1))
-      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed x 1 bl.less ct (by omega) hct hnl
+      (fillTries ct.tries (fillOwn ct.own m1)) subNed x 1 bl.less ct (by omega) hct hnl
       hvoid (fun t ht => List.mem_map.2 ⟨t, ht, rfl⟩)
       (fun o ho => by
         rw [(fillTries_loc ct.tries).out _ o.1 (fun ⟨t, ht, hin⟩ =>
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
-        exact fillOwn_get_mem _ ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd)
-          ((softCut_regs sur bl.less subNed x 1 1 ct hct).1 o ho))
+        exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
     exact ⟨(Tag.mean, S), _, blurFrame_mean S, fun k hk => hFl.out _ k hk, hcont _ hFl (Tag.mean, S)⟩
 
