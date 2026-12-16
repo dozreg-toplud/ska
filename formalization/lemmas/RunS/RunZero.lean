@@ -864,4 +864,274 @@ theorem softFrom_from {ax : Nat} {laz laz1 laz2 : Lazy LS} {s s1 : GenSf TM}
       · exact Or.inl ⟨c1, ho.trans c2⟩
       · exact Or.inr ⟨p, c1, by rw [ho]; exact c2, by rw [ho]; exact c3⟩
 
+/-! ## 5. The state after `+soft-from`, and the requests of the two needs -/
+
+theorem SFInv.blocks {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    s'.g.blocks = s.g.blocks := congrArg (·.blocks) I.g
+
+theorem SFInv.cond {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    s'.g.cond = s.g.cond := congrArg (·.cond) I.g
+
+theorem SFInv.re {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    s'.g.re = s.g.re := congrArg (·.re) I.g
+
+theorem SFInv.tags {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    s'.g.tags = s.g.tags := congrArg (·.tags) I.g
+
+theorem SFInv.drop {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    s'.g.drop = s.g.drop := congrArg (·.drop) I.g
+
+theorem SFInv.unp {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') (o : Nat) :
+    HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o := by
+  rw [get_unpM, get_unpM, I.blocks, I.cond]
+
+/-- **The state after `+soft-from` is well formed.** -/
+theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
+    (hok : StOK s) : StOK s' := by
+  have eb := I.blocks
+  have ec := I.cond
+  have er := I.re
+  have et := I.tags
+  obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
+  refine ⟨by rw [I.drop]; exact hok.nodrop, ?_, ⟨rank, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  · intro o b hb; rw [eb] at hb
+    exact ⟨Nat.lt_of_lt_of_le (hok.lab o b hb).1 I.bo, fun t ht => Nat.lt_of_lt_of_le ((hok.lab o b hb).2 t ht) I.bo⟩
+  · intro o b hb; rw [eb] at hb; exact hrank o b hb
+  · intro o e he; rw [I.soft] at he; exact hrankS o e he
+  · intro o b hb; rw [eb] at hb; rw [er]; exact hok.defs o b hb
+  · intro k e hk; rw [ec] at hk; rw [er]; exact hok.cond k e hk
+  · intro o b hb; rw [eb] at hb; rw [er]; exact hok.uses o b hb
+  · intro l p hp
+    rw [I.soft]
+    by_cases hl : l < s.g.bo
+    · exact hok.sofp l p (I.old l p hl hp)
+    · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
+      rw [hpo]; exact hok.sofp e.o q hq
+  · intro o t ht; rw [et] at ht; exact Nat.lt_of_lt_of_le (hok.tagl o t ht) I.bo
+  · intro o e he; rw [I.soft] at he; rw [eb]; exact hok.soft.key o e he
+  · intro o e he hk; rw [I.soft] at he; exact Nat.lt_of_lt_of_le (hok.soft.out o e he hk) I.bo
+  · intro o e he; rw [I.soft] at he; rw [er]; exact hok.soft.regs o e he
+  · intro o e he; rw [I.soft] at he; rw [er]; exact hok.soft.req o e he
+  · intro l p hp
+    rw [eb]
+    by_cases hl : l < s.g.bo
+    · exact ⟨Nat.lt_of_lt_of_le hl I.bo, (hok.soft.lab l p (I.old l p hl hp)).2⟩
+    · refine ⟨(I.new l p (Nat.le_of_not_lt hl) hp).1, ?_⟩
+      cases hb : HoonMap.get s.g.blocks l with
+      | none => rfl
+      | some b => exact absurd (hok.lab l b hb).1 hl
+
+/-- The requests of the entries of the two needs do the same at a block: an entry at a block asks at its block
+for the part at `ax` what it asked for the whole, and an entry at a soft label is at no block on either side. -/
+theorem fills_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} (subj v : Noun) (hs : slot? ax subj = some v)
+    (f : Form) (x : Nat) (hx : HoonMap.get sa.sofp x = none) (hxlt : x < sa.g.bo) :
+    ∀ {es2 es : List (LazyEnt LS)}, Rel2 (ER ax sa sb) es2 es → ∀ m,
+      fills m ((es2.map fun e => (⟨e.o, e.sure, subj, f⟩ : Req)).filter (·.o == x)) =
+        fills m ((es.map fun e => (⟨e.o, e.sure, v, f⟩ : Req)).filter (·.o == x))
+  | _, _, Rel2.nil, _ => rfl
+  | _, _, @Rel2.cons _ _ _ e2 e l2 l hR t, m => by
+    obtain ⟨_, hsu, hcase⟩ := hR
+    have ih := fills_ER hax subj v hs f x hx hxlt t
+    rw [List.map_cons, List.map_cons]
+    rcases hcase with ⟨_, ho⟩ | ⟨p, hp, hge, _⟩
+    · by_cases hxo : e.o = x
+      · rw [List.filter_cons_of_pos (by simp [ho, hxo]), List.filter_cons_of_pos (by simp [hxo]), fills_cons,
+          fills_cons, fillReq_from hax hsu subj v hs m e2.o e.o f]
+        congr 1; funext m1; exact ih m1
+      · rw [List.filter_cons_of_neg (by simp [ho, hxo]), List.filter_cons_of_neg (by simp [hxo])]
+        exact ih m
+    · have h1 : e.o ≠ x := fun h => by rw [h, hx] at hp; cases hp
+      have h2 : e2.o ≠ x := by omega
+      rw [List.filter_cons_of_neg (by simp [h2]), List.filter_cons_of_neg (by simp [h1])]
+      exact ih m
+
+/-- The requests at soft labels count through the records of the labels only. -/
+theorem pend_congr_sofp {s s' : GenSf TM} (M : List Req)
+    (h : ∀ q ∈ M, HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o) (x : Nat) : pend s' M x = pend s M x := by
+  unfold pend
+  have e1 : M.filter (atBond s' x) = M.filter (atBond s x) :=
+    List.filter_congr (fun q hq => by simp only [atBond, h q hq])
+  rw [e1]
+  exact mapM_congr_mem (fun q hq => by unfold takePend; rw [h q (List.mem_filter.1 hq).1])
+
+/-- **(SOFT-FROM-CUT) for the entries of a need**: the nouns that the soft labels of the two needs hand to the
+call `x` have the same cuts. -/
+theorem pend_ER {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} (subj v : Noun) (hs : slot? ax subj = some v)
+    (f : Form) (cal : List Nat) (sur : NeedOrd) (k : Sock) (x : Nat)
+    (hold : ∀ l p, l < sa.g.bo → HoonMap.get sb.sofp l = some p → HoonMap.get sa.sofp l = some p) :
+    ∀ {es2 es : List (LazyEnt LS)}, Rel2 (ER ax sa sb) es2 es → (∀ e ∈ es, e.o < sa.g.bo) →
+      TakenR cal sur k (pend sa (es.map fun e => (⟨e.o, e.sure, v, f⟩ : Req)) x)
+        (pend sb (es2.map fun e => (⟨e.o, e.sure, subj, f⟩ : Req)) x)
+  | _, _, Rel2.nil, _ => TakenR.refl _ _ _ _
+  | _, _, @Rel2.cons _ _ _ e2 e l2 l hR t, hlt => by
+    obtain ⟨_, hsu, hcase⟩ := hR
+    have ih := pend_ER hax subj v hs f cal sur k x hold t (fun y hy => hlt y (List.mem_cons_of_mem _ hy))
+    rw [List.map_cons, List.map_cons]
+    show TakenR cal sur k (pend sa ([_] ++ _) x) (pend sb ([_] ++ _) x)
+    rw [pend_append, pend_append]
+    refine TakenR.append ?_ ih
+    rw [pend_one, pend_one]
+    rcases hcase with ⟨hn, ho⟩ | ⟨p, hp, hge, hp2⟩
+    · have hn2 : HoonMap.get sb.sofp e2.o = none := by
+        rw [ho]
+        cases hg : HoonMap.get sb.sofp e.o with
+        | none => rfl
+        | some q => rw [hold e.o q (hlt e (List.mem_cons_self ..)) hg] at hn; cases hn
+      have b1 : atBond sa x ⟨e.o, e.sure, v, f⟩ = false := by simp only [atBond, hn]
+      have b2 : atBond sb x ⟨e2.o, e2.sure, subj, f⟩ = false := by simp only [atBond, hn2]
+      rw [b1, b2]
+      exact TakenR.refl _ _ _ _
+    · have b1 : atBond sa x ⟨e.o, e.sure, v, f⟩ = (p.o == x) := by simp only [atBond, hp]
+      have b2 : atBond sb x ⟨e2.o, e2.sure, subj, f⟩ = (p.o == x) := by simp only [atBond, hp2, fromPart]
+      rw [b1, b2]
+      by_cases hpx : (p.o == x) = true
+      · rw [if_pos hpx, if_pos hpx]
+        have t1 : takePend sa ⟨e.o, e.sure, v, f⟩ =
+            if noLax e.sure.ned then some ⟨v, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩
+            else Option.none := by simp only [takePend, hp, Option.bind_some]
+        have t2 : takePend sb ⟨e2.o, e2.sure, subj, f⟩ =
+            if noLax e.sure.ned then some ⟨subj, e2.sure.ned, HoonSet.toList e2.sure.lok, p.node,
+              if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩
+            else Option.none := by
+          simp only [takePend, hp2, Option.bind_some, fromPart, noLax_fromSure hax hsu]
+        rw [t1, t2]
+        by_cases hnl : noLax e.sure.ned = true
+        · rw [if_pos hnl, if_pos hnl]
+          show CutR cal (cutAll sur k [_]) (cutAll sur k [_])
+          rw [cutAll_one, cutAll_one]
+          have ec : cutOne sur k ⟨subj, e2.sure.ned, HoonSet.toList e2.sure.lok, p.node,
+              if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩ =
+              cutOne sur k ⟨v, e.sure.ned, HoonSet.toList e.sure.lok, p.node, p.pre⟩ := by
+            simp only [cutOne]
+            rw [looks_from hax hsu subj v hs, softCut_fromSure sur k hax hsu p.node p.pre subj v hs]
+          rw [ec]
+          exact CutR.refl _ _
+        · rw [if_neg hnl, if_neg hnl]
+          trivial
+      · rw [if_neg hpx, if_neg hpx]
+        exact TakenR.refl _ _ _ _
+
+/-! ## 6. The run toward a need: the goal's target under the need handed back -/
+
+set_option maxHeartbeats 1600000 in
+/-- **`[%0 ax]` toward `[%next laz th]`, the axis in the subject.**  The run of the state after `+soft-from` from
+`then` under the need handed back about the subject is the run of the state before under the goal's need about
+the part at `ax`. -/
+theorem zero_next_run {ax : Nat} (hax : 2 ≤ ax) {sa sb : GenSf TM} {laz laz1 laz2 : Lazy LS} {th : Jmp}
+    (hok : StOK sa) (hG : GoalN sa laz th)
+    (hsu : fromSure ax laz.sure = some laz2.sure) (I : SFInv ax laz.ents sa sb laz1.ents)
+    (R : Rel2 (ER ax sa sb) laz2.ents laz.ents)
+    (w : World σ) (subj v : Noun) (hs : slot? ax subj = some v) (rs : List Rider) (f : Form)
+    (hW : WOld w sa (laz :: rs.map (·.1))) (hN : NeedsOK sa (rs.map (·.1)))
+    (hL : LabApart sa laz (ridersE rs ++ w.frames)) :
+    RunS w sb (jmp0 th.there) (about subj th.there laz2 f ++ riders th.there rs) =
+      RunS w sa (jmp0 th.there) (about v th.there laz f ++ riders th.there rs) := by
+  obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
+  have hth : th.there < sa.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hthl : HoonMap.get sa.sofp th.there = none := hok.not_label (by rw [hbt]; rfl)
+  have hentlt : ∀ e ∈ laz.ents, e.o < sa.g.bo := fun e he =>
+    (hG.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).lt hok
+  have hkeep : ∀ l, l < sa.g.bo → (∀ e ∈ laz.ents, (HoonMap.get sa.sofp e.o).isSome = true → e.o ≠ l) →
+      HoonMap.get sb.sofp l = HoonMap.get sa.sofp l := fun l hl h => I.same hl h
+  have hthb : HoonMap.get sb.sofp th.there = none := by
+    rw [hkeep th.there hth (fun e he hsome heq => by rw [heq, hthl] at hsome; cases hsome)]; exact hthl
+  have hsame : ∀ q ∈ riders th.there rs ++ w.frames, HoonMap.get sb.sofp q.o = HoonMap.get sa.sofp q.o := by
+    intro q hq
+    rcases List.mem_append.1 hq with h1 | h1
+    · rcases mem_riders h1 with h2 | h2
+      · rw [h2, hthb, hthl]
+      · exact hkeep q.o (hN.ridersE_lt hok q h2) (fun e he hsome heq =>
+          hL ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) hsome q (List.mem_append_left _ h2) heq.symm)
+    · exact hkeep q.o (hW.frames q h1).1 (fun e he hsome heq =>
+        hL ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) hsome q (List.mem_append_right _ h1) heq.symm)
+  have shape : ∀ (q : Req) (E : List Req), ((q :: E ++ riders th.there rs) ++ w.frames) =
+      q :: (E ++ (riders th.there rs ++ w.frames)) := by intro q E; simp
+  have hfill : ∀ x, (HoonMap.get (unpM sa.g) x).isSome = true → ∀ m,
+      fills m (((about subj th.there laz2 f ++ riders th.there rs) ++ w.frames).filter (·.o == x)) =
+        fills m (((about v th.there laz f ++ riders th.there rs) ++ w.frames).filter (·.o == x)) := by
+    intro x hx m
+    have hE : ∀ m, fills m ((entries subj laz2 f).filter (·.o == x)) =
+        fills m ((entries v laz f).filter (·.o == x)) :=
+      fills_ER hax subj v hs f x (hok.not_label hx) (unpM_lt hok hx) R
+    have split : ∀ (E : List Req) (m : Regs),
+        fills m ((E ++ (riders th.there rs ++ w.frames)).filter (·.o == x)) =
+          (fills m (E.filter (·.o == x))).bind
+            (fills · ((riders th.there rs ++ w.frames).filter (·.o == x))) := by
+      intro E m; rw [List.filter_append, fills_append]
+    rw [about_eq, about_eq, shape, shape]
+    by_cases hxt : th.there = x
+    · rw [List.filter_cons_of_pos (by simp [hxt]), List.filter_cons_of_pos (by simp [hxt]), fills_cons, fills_cons,
+        fillReq_from hax hsu subj v hs m th.there th.there f]
+      congr 1; funext m1
+      rw [split, split, hE m1]
+    · rw [List.filter_cons_of_neg (by simp [hxt]), List.filter_cons_of_neg (by simp [hxt]), split, split, hE m]
+  refine RunS_prepX (s := sa) (s' := sb) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun x => ?_)
+    th.there ⟨bt, hbt, hpt⟩ hG.th_soft w (about v th.there laz f ++ riders th.there rs)
+    (about subj th.there laz2 f ++ riders th.there rs) (fun x h => by rw [I.soft]; exact h)
+    (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
+  · rw [I.unp]; cases HoonMap.get (unpM sa.g) x <;> rfl
+  · have he' : HoonMap.get sb.soft x = some e := by rw [I.soft]; exact he
+    refine softX_resp_cut (Stable.true _) w.O (A 0) he he' rfl rfl rfl rfl rfl rfl ?_
+      (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) ?_ J hJ
+    · intro a a' hA _
+      rw [takenAt_eq, takenAt_eq]
+      have e1 : e.req.reverse.mapM (takeRec (unproxy sb.g.cond) a') =
+          e.req.reverse.mapM (takeRec (unproxy sa.g.cond) a) := by
+        rw [I.cond]
+        refine mapM_congr_mem (fun y hy => ?_)
+        have hy' := hok.soft.req x e he y (List.mem_reverse.1 hy)
+        unfold takeRec
+        rw [read_agree hA (unproxy_lt hok hy'.1)]
+      rw [e1]
+      refine TakenR.append (TakenR.refl _ _ _ _) ?_
+      rw [about_eq, about_eq, shape, shape,
+        pend_cons_none (s := sa) (q := ⟨th.there, laz.sure, v, f⟩) hthl,
+        pend_cons_none (s := sb) (q := ⟨th.there, laz2.sure, subj, f⟩) hthb,
+        pend_append sa (entries v laz f), pend_append sb (entries subj laz2 f)]
+      refine TakenR.append (pend_ER hax subj v hs f _ _ _ x I.old R hentlt) ?_
+      rw [pend_congr_sofp _ hsame x]
+      exact TakenR.refl _ _ _ _
+    · intro a ts hts
+      refine takenAt_regs (fun y hy r hr => (hok.soft.req x e he y hy).2 r hr) (fun ts' hts' t ht r hr => ?_) hts
+      obtain ⟨q, hq, hn⟩ := pend_regs hts' t ht
+      rw [hn] at hr
+      have hq' := mem_labs hq
+      rcases List.mem_append.1 hq' with h1 | h1
+      · rcases List.mem_append.1 h1 with h2 | h2
+        · refine hG.regs r (mem_lazyRegs.2 ?_)
+          rw [about_eq] at h2
+          rcases List.mem_cons.1 h2 with h3 | h3
+          · rw [h3] at hr; exact Or.inl hr
+          · obtain ⟨q', hq'', _, hsq⟩ := entries_o h3
+            exact Or.inr ⟨q', hq'', by rw [hsq]; exact hr⟩
+        · obtain ⟨rd, hrd, hall⟩ := riders_regs h2
+          exact (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 r (hall r hr)
+      · exact ((hW.frames q h1).2 r hr).1
+  · intro x _ hx st tr a a' hA _
+    refine entryRel_nil w.O (A 0) st tr _ a' _ ?_
+    rw [hfill x hx a']
+    exact FRel.fills _ hA
+  · refine entryRel_nil w.O (A 0) w.st w.trace _ w.store _ ?_
+    rw [hfill th.there (by rw [hbt]; rfl) w.store]
+    exact FRel.fills _ (Agree.refl _ _)
+
+/-- **`[%0 ax]` toward `[%next laz th]`, the axis not in the subject.**  The request of the sure part of the
+need handed back fails at `then`, which is a crash with the trace of the entry. -/
+theorem zero_next_crash {ax : Nat} (hax : 2 ≤ ax) {sb : GenSf TM} {sur : Sure LS} {laz2 : Lazy LS} {t : Nat}
+    (hsu : fromSure ax sur = some laz2.sure) (b : Blob) (hb : HoonMap.get (unpM sb.g) t = some b)
+    (hpar : b.par = []) (hso : HoonMap.get sb.soft t = none)
+    (w : World σ) (subj : Noun) (hs : slot? ax subj = none) (more : List Req) (f : Form) :
+    RunS w sb (jmp0 t) (about subj t laz2 f ++ more) = some (Tone.two w.trace) := by
+  show RunS w sb ⟨[], t⟩ _ = _
+  rw [RunS_block w _ _ _ hb hso, blockStep_nopar _ _ _ hpar]
+  have e : List.foldlM fillReq w.store (((about subj t laz2 f ++ more) ++ w.frames).filter (·.o == t)) =
+      none := by
+    show fills w.store _ = none
+    rw [about_eq, List.cons_append, List.cons_append, List.filter_cons_of_pos (by simp), fills_cons,
+      fillReq_from_none hax hsu subj hs]
+    rfl
+  unfold blockRest
+  rw [e]
+  rfl
+
 end Formalization.SkaModel.RunSpec
