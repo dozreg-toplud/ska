@@ -389,4 +389,214 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       rw [if_neg h1, cutAll_nil]
       exact CutRel.nil_some _ ⟨[], []⟩
 
+/-! ## 3. Two walks, and the walk over a need -/
+
+theorem treg_append {A B : List Taken} {x : Nat} : TReg (A ++ B) x ↔ TReg A x ∨ TReg B x := by
+  constructor
+  · rintro ⟨t, ht, hx⟩
+    rcases List.mem_append.1 ht with ht | ht
+    · exact Or.inl ⟨t, ht, hx⟩
+    · exact Or.inr ⟨t, ht, hx⟩
+  · rintro (⟨t, ht, hx⟩ | ⟨t, ht, hx⟩)
+    · exact ⟨t, List.mem_append.2 (Or.inl ht), hx⟩
+    · exact ⟨t, List.mem_append.2 (Or.inr ht), hx⟩
+
+/-- A register of the nouns of the requests at the labels of a call is a register of a request. -/
+theorem treg_pend {s : GenSf TM} {L : List Req} {o : Nat} {G : List Taken} (h : pend s L o = some G) {x : Nat}
+    (hx : TReg G x) : ∃ q ∈ L, x ∈ flattenNeed q.sur.ned := by
+  obtain ⟨t, ht, hx⟩ := hx
+  obtain ⟨q, hq, hn⟩ := pend_regs h t ht
+  rw [hn] at hx
+  exact ⟨q, (List.mem_filter.1 hq).1, hx⟩
+
+/-- The immediates in front of the block of a bond are into registers of the requests or new ones. -/
+theorem WkM.kb_lt {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole} {H KB : Nat → List (Nat × Noun)}
+    {R : Nat → List Rec} (w : WkM N s s' L K H KB R)
+    (hsp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true)
+    (hlt : ∀ q ∈ L, ∀ r ∈ flattenNeed q.sur.ned, r < N) :
+    ∀ o, ∀ q ∈ KB o, q.1 < N ∨ (s.g.re ≤ q.1 ∧ q.1 < s'.g.re) := by
+  intro o q hq
+  cases he : HoonMap.get s.soft o with
+  | none =>
+    rw [(w.rnil o (fun q' _ p hp e => by
+      have := hsp _ p hp; rw [e, he] at this; cases this)).2] at hq
+    cases hq
+  | some e =>
+    obtain ⟨G, hG, hkb, _⟩ := w.cut o e he
+    rcases hkb q hq with h | h
+    · obtain ⟨q', hq', hr⟩ := treg_pend hG h
+      exact Or.inl (hlt q' hq' _ hr)
+    · exact Or.inr h
+
+/-- **Two walks one after the other**, over requests apart in their registers, at different blocks and labels. -/
+theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Nat → List Pole}
+    {H1 H2 KB1 KB2 : Nat → List (Nat × Noun)} {R1 R2 : Nat → List Rec}
+    (h1 : WkM N s s1 L1 K1 H1 KB1 R1) (h2 : WkM N s1 s2 L2 K2 H2 KB2 R2) (hok : StOK s) (hN : N ≤ s.g.re)
+    (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned)
+    (hlt : ∀ q ∈ L1 ++ L2, ∀ r ∈ flattenNeed q.sur.ned, r < N)
+    (hlab : ∀ q ∈ L2, q.o ∉ L1.map (·.o)) :
+    WkM N s s2 (L1 ++ L2) (fun x => K2 x ++ K1 x) (fun x => H2 x ++ H1 x) (fun o => KB2 o ++ KB1 o)
+      (fun o => R2 o ++ R1 o) := by
+  have hre1 := h1.re_le
+  have hre2 := h2.re_le
+  have hsp : ∀ q ∈ L2, HoonMap.get s1.sofp q.o = HoonMap.get s.sofp q.o := by
+    intro q hq
+    rw [h1.sofp, if_neg (hlab q hq)]
+  have hsp' : ∀ l p, HoonMap.get s1.sofp l = some p → HoonMap.get s.sofp l = some p := by
+    intro l p hl
+    rw [h1.sofp] at hl
+    split at hl
+    · cases hl
+    · exact hl
+  have hss : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true := hok.sofp
+  have hss1 : ∀ l p, HoonMap.get s1.sofp l = some p → (HoonMap.get s1.soft p.o).isSome = true := by
+    intro l p hl
+    have := hss l p (hsp' l p hl)
+    rw [h1.soft]
+    cases hs : HoonMap.get s.soft p.o with
+    | none => rw [hs] at this; cases this
+    | some _ => rfl
+  have hU1 := h1.unp
+  have hlt1 : ∀ q ∈ L1, ∀ r ∈ flattenNeed q.sur.ned, r < N := fun q hq => hlt q (List.mem_append.2 (Or.inl hq))
+  have hlt2 : ∀ q ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r < N := fun q hq => hlt q (List.mem_append.2 (Or.inr hq))
+  have kb1 := h1.kb_lt hss hlt1
+  have kb2 := h2.kb_lt hss1 hlt2
+  -- the registers of the ops of the first walk, through the proxies, are below the counter after it
+  have hU : ∀ r, r < s1.g.re → unproxy s.g.cond r < s1.g.re := by
+    intro r hr
+    by_cases hr0 : r < s.g.re
+    · exact Nat.lt_of_lt_of_le (unproxy_lt hok hr0) hre1
+    · rw [unproxy_fix (cond_none_of_ge hok (Nat.not_lt.1 hr0))]; exact hr
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), fun k => (h2.cond k).trans (h1.cond k), ?_, ?_, ?_, ?_, ?_,
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  -- regs
+  · intro x p hp r hr
+    rcases List.mem_append.1 hp with hp | hp
+    · exact h2.regs x p hp r hr
+    · exact Nat.lt_of_lt_of_le (h1.regs x p hp r hr) hre2
+  -- nil
+  · intro x hx
+    show K2 x ++ K1 x = []
+    rw [h1.nil x (fun q hq => hx q (List.mem_append.2 (Or.inl hq))), h2.nil x (fun q hq => ?_)]
+    · rfl
+    obtain ⟨a, b⟩ := hx q (List.mem_append.2 (Or.inr hq))
+    refine ⟨a, fun p hp => ?_⟩
+    rw [hsp q hq] at hp
+    obtain ⟨b1, b2⟩ := b p hp
+    refine ⟨b1, fun c hc => ?_⟩
+    obtain ⟨c0, hc0, rfl⟩ := h1.soft_some hc
+    exact b2 c0 hc0
+  -- sem
+  · intro x hxs hxp
+    have hxs1 : HoonMap.get s1.soft x = none := h1.soft_none hxs
+    have hxp1 : HoonMap.get s1.sofp x = none := by
+      rw [h1.sofp]; split
+      · rfl
+      · exact hxp
+    have a2 : OpsSem N (fun _ => True) _ _ := @WkM.sem N s1 s2 L2 K2 H2 KB2 R2 h2 x hxs1 hxp1
+    rw [hU1] at a2
+    rw [List.map_append, List.filter_append]
+    exact @OpsSem.append N _ _ _ _ _ (h1.sem x hxs hxp) a2
+      (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
+  -- imm
+  · intro x hxs
+    have a2 : ImmAt _ _ := @WkM.imm N s1 s2 L2 K2 H2 KB2 R2 h2 x (h1.soft_none hxs)
+    rw [hU1] at a2
+    rw [List.map_append]
+    refine @ImmAt.append _ _ _ _ (h1.imm x hxs) a2 (fun p hp r hr q hq => ?_)
+    obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+    rw [poleRegs_renPole] at hr
+    obtain ⟨r0, hr0, rfl⟩ := List.mem_map.1 hr
+    have := hU r0 (h1.regs x p0 hp0 r0 hr0)
+    have := (h2.hreg x q hq).1
+    omega
+  -- hreg
+  · intro x q hq
+    rcases List.mem_append.1 hq with hq | hq
+    · exact ⟨Nat.le_trans hre1 (h2.hreg x q hq).1, (h2.hreg x q hq).2⟩
+    · exact ⟨(h1.hreg x q hq).1, Nat.lt_of_lt_of_le (h1.hreg x q hq).2 hre2⟩
+  -- bond
+  · intro o e he
+    have he1 : HoonMap.get s1.soft o = some { e with req := R1 o ++ e.req } := by rw [h1.soft, he]; rfl
+    have b2 := h2.bond o _ he1
+    rw [hU1] at b2
+    show (K2 o ++ K1 o).map _ = immOps (KB2 o ++ KB1 o)
+    rw [List.map_append, b2, h1.bond o e he, immOps_append]
+  -- kbh
+  · intro o x q hq q' hq'
+    rcases List.mem_append.1 hq with hq | hq <;> rcases List.mem_append.1 hq' with hq' | hq'
+    · exact h2.kbh o x q hq q' hq'
+    · have := (h1.hreg x q' hq').2
+      have := (h1.hreg x q' hq').1
+      rcases kb2 o q hq with h | h <;> omega
+    · have := (h2.hreg x q' hq').1
+      rcases kb1 o q hq with h | h <;> omega
+    · exact h1.kbh o x q hq q' hq'
+  -- sofp
+  · intro l
+    rw [h2.sofp, h1.sofp, List.map_append]
+    by_cases a : l ∈ L1.map (·.o) <;> by_cases b : l ∈ L2.map (·.o) <;> simp [a, b]
+  -- soft
+  · intro o
+    rw [h2.soft, h1.soft]
+    cases HoonMap.get s.soft o with
+    | none => rfl
+    | some e => simp [List.append_assoc]
+  -- rnil
+  · intro o ho
+    obtain ⟨r1, k1⟩ := h1.rnil o (fun q hq => ho q (List.mem_append.2 (Or.inl hq)))
+    obtain ⟨r2, k2⟩ := h2.rnil o (fun q hq p hp => ho q (List.mem_append.2 (Or.inr hq)) p (hsp' _ _ hp))
+    show R2 o ++ R1 o = [] ∧ KB2 o ++ KB1 o = []
+    rw [r1, r2, k1, k2]
+    exact ⟨rfl, rfl⟩
+  -- rreg
+  · intro o x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · exact h2.rreg o x hx
+    · exact ⟨Nat.lt_of_lt_of_le (h1.rreg o x hx).1 hre2,
+        fun r hr => Nat.lt_of_lt_of_le ((h1.rreg o x hx).2 r hr) hre2⟩
+  -- cut
+  · intro o e he
+    have he1 : HoonMap.get s1.soft o = some { e with req := R1 o ++ e.req } := by rw [h1.soft, he]; rfl
+    obtain ⟨G1, hG1, hkb1, hc1⟩ := h1.cut o e he
+    obtain ⟨G2, hG2, hkb2, hc2⟩ := h2.cut o _ he1
+    have hG2' : pend s L2 o = some G2 := by rw [← pend_congr hsp o]; exact hG2
+    have hG : pend s (L1 ++ L2) o = some (G1 ++ G2) := by rw [pend_append, hG1, hG2']; rfl
+    have hg1 : ∀ x, TReg G1 x → x < N := fun x hx => by
+      obtain ⟨q, hq, hr⟩ := treg_pend hG1 hx; exact hlt1 q hq x hr
+    have hg2 : ∀ x, TReg G2 x → x < N := fun x hx => by
+      obtain ⟨q, hq, hr⟩ := treg_pend hG2' hx; exact hlt2 q hq x hr
+    refine ⟨G1 ++ G2, hG, fun q hq => ?_, fun a' ha' => ?_⟩
+    · rcases List.mem_append.1 hq with hq | hq
+      · rcases hkb2 q hq with h | h
+        · exact Or.inl (treg_append.2 (Or.inr h))
+        · exact Or.inr ⟨Nat.le_trans hre1 h.1, h.2⟩
+      · rcases hkb1 q hq with h | h
+        · exact Or.inl (treg_append.2 (Or.inl h))
+        · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 hre2⟩
+    · obtain ⟨AR1, hAR1, ha1, cr1⟩ := hc1 a' (fun q hq => ha' q (List.mem_append.2 (Or.inr hq)))
+      obtain ⟨AR2, hAR2, ha2, cr2⟩ := hc2 a' (fun q hq => ha' q (List.mem_append.2 (Or.inl hq)))
+      rw [hU1] at hAR2
+      refine ⟨AR1 ++ AR2, ?_, fun x hx => ?_, ?_⟩
+      · show (R2 o ++ R1 o).reverse.mapM _ = _
+        rw [List.reverse_append, mapM_append_opt, hAR1, hAR2]
+        rfl
+      · rcases treg_append.1 hx with hx | hx
+        · rcases ha1 x hx with h | h
+          · exact Or.inl (treg_append.2 (Or.inl h))
+          · exact Or.inr ⟨h.1, Nat.lt_of_lt_of_le h.2 hre2⟩
+        · rcases ha2 x hx with h | h
+          · exact Or.inl (treg_append.2 (Or.inr h))
+          · exact Or.inr ⟨Nat.le_trans hre1 h.1, h.2⟩
+      · refine CutRel.append (D1 := fun y => TReg G1 y ∨ (s.g.re ≤ y ∧ y < s1.g.re))
+          (D2 := fun y => TReg G2 y ∨ (s1.g.re ≤ y ∧ y < s2.g.re)) cr1 cr2 ?_ hkb1 hkb2
+          (fun x hx => Or.inl hx) (fun x hx => Or.inl hx) ha1 ha2
+        rintro y (hy | hy) (hy' | hy')
+        · obtain ⟨q, hq, hr⟩ := treg_pend hG1 hy
+          obtain ⟨q', hq', hr'⟩ := treg_pend hG2' hy'
+          exact hap q hq q' hq' y hr hr'
+        · have := hg1 y hy; omega
+        · have := hg2 y hy'; omega
+        · omega
+
 end Formalization.SkaModel.RunSpec
