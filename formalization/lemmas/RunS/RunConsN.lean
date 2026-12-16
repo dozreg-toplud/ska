@@ -1,4 +1,6 @@
 import lemmas.RunS.RunPairN
+import lemmas.RunS.RunSplitSoft
+import lemmas.RunS.RunIntoSoft
 import lemmas.RunS.RunInto
 import lemmas.RunS.RunCons
 import lemmas.RunS.RunSeven
@@ -38,24 +40,6 @@ open Lazy
 variable {σ : Type}
 
 /-! ## 1. The halves of a tidy need are tidy -/
-
-theorem MustL.noPNN {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh)
-    (hn : NoPNN h) : NoPNN nh := by
-  cases M with
-  | both _ h t => exact hn
-  | this _ => exact hn
-  | pair p q _ hw => exact hn.2
-  | none _ hw => trivial
-  | lax g r h t _ hw => trivial
-
-theorem SplitL.noPNN {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ned nh nt K)
-    (hn : NoPNN ned) : NoPNN nh ∧ NoPNN nt := by
-  cases S with
-  | pair _ _ => exact hn.2
-  | none => exact ⟨trivial, trivial⟩
-  | this r h t hh ht hne => exact ⟨trivial, trivial⟩
-  | both r mh mt hne => exact ⟨mh.noPNN hn.1, mt.noPNN hn.2⟩
-  | lax g r h t => exact hn
 
 /-- Every split of a list of splits is a `SplitL`. -/
 theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T → StOK s →
