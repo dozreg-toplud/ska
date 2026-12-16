@@ -328,6 +328,52 @@ theorem cls_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   law_lawRUNS env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
     (fun laz hl => Ents.noSoft_iff.2 (hG laz hl)) hpre w subj rs fuel f hw hA hD hLA hO ⟨hF, hSup⟩ hrd hs
 
+/-- **`lawRUNS` at every nomm of `Cls`, `mono` `|`, the soft direct call included (every `sf`), toward every goal
+whose need is in the class of the round** (`Ents (PieceE env.need)`: (PIECE) entry by entry, the record of the
+call against `env`), whatever soft calls are open before and after (Fable 5.2, 2026-12-16).  The top over
+`closesP`, as `cls_lawRUNS0` is over `closes0`: the compiled code equals the plain interpreter, up to the content
+of mean frames.  Beside the premises of `cls_lawRUNS0` it takes (SURE-READ). -/
+theorem cls_lawRUNSP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env false sf sup nm)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
+    (hok : StOK s0)
+    (hg : GoalW s0 goal) (hG : ∀ laz ∈ goalNeeds goal, Ents (PieceE env.need) s0 laz)
+    (hpre : StatPre s0 goal region)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
+  law_lawRUNS env snd code sup nm (closesP env snd code hc hen hsr hcl) s0 s1 goal region nex h hok hg hG hpre w
+    subj rs fuel f hw hA hD hLA hO ⟨hF, hSup⟩ hrd hs
+
+/-- **The body of a function, `mono` `|`, soft calls included**: `cls_lawRUNSP` as `+run` is entered for a
+function body (Hoon lines 3439, 3531, 3551): toward `%done`, under `sup` `~`, with no rider.  Nothing is asked
+of a need, of (SUP) or of the riders.  The soft calls that the body opens are open in `s1`: the left side is the
+reading `RunS` of the open code, which `+soft-emit` closes at the finish of the function. -/
+theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env false sf none nm)
+    (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
+    (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 [] = true)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUNS w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
+  cls_lawRUNSP env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok trivial
+    (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
+    (fun _ hl => by cases hl) hO hF (fun _ e => by cases e) (fun _ hx => by cases hx) hs
+
 /-- **`lawRUNS` at every nomm of `Cls`, `mono` `&`, toward every goal**, from a state with no soft call open. -/
 theorem cls_lawRUNS_H (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
@@ -366,6 +412,28 @@ theorem cls_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
   law_lawRUN EntClass.noSoft env snd code sup nm (closes0 env snd code hc hen hcl) s0 s1 goal region nex h hok hg
     hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
+
+/-- **`lawRUN` at every nomm of `Cls`, `mono` `|`, the soft direct call included**: the shape of `lawRUN`
+over `closesP` (Fable 5.2, 2026-12-16).  It asks `softFree s1`, no soft call open at the end, so it speaks of
+the runs in which every soft call that was born is closed again; a run that leaves one open is `cls_lawRUNSP`. -/
+theorem cls_lawRUNP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env false sf sup nm)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
+    (hok : StOK s0)
+    (hg : GoalW s0 goal)
+    (hpre : StatPre s0 goal region) (hsf : softFree s1 = true)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
+  law_lawRUN (EntClass.piece env.need) env snd code sup nm (closesP env snd code hc hen hsr hcl) s0 s1 goal region
+    nex h hok hg hpre hsf w subj rs fuel f hw hA hD hO ⟨hF, hSup⟩ hrd hs
 
 /-- **`lawRUN` at every nomm of `Cls`, `mono` `&`.** -/
 theorem cls_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
