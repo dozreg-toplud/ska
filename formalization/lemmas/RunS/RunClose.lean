@@ -20,7 +20,8 @@ direct call `[%2 p q ~ b ~ k]` that is not soft and has a memo key, at `mono` `|
 is an atom, `Cls.memoCell` for a key that is a cell), and every direct call `[%2 p q ~ b key]` at `mono` `&`
 (`Cls.mono`, every key, the dropped call included; track RN1, Opus, 2026-12-16), and the soft direct call
 `[%2 p q ~ b ~]` with no memo key at `mono` `|` (`Cls.soft`, toward every goal: next, pick, done; Opus 5.5,
-2026-12-16), which sets the second index `sf` of `Cls` to true.
+2026-12-16) or with a memo key that is an atom (`Cls.memoSoft`), which set the second index `sf` of `Cls` to
+true.  Not covered: the soft call with a memo key that is a cell.
 
 * `closesE`: `Cls env false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
@@ -86,6 +87,13 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
       Cls env false true sup p → Cls env false true sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = true →
       Cls env false true sup (Nomm.n2 p q (some (b, none)))
+  /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4019 is true for
+  the callee's need.  The block of the call is `+key-block` of `%cam` with `+soft-new` (kind 0, the key in the
+  record), never a tail call; `+soft-bond`, then as `Cls.soft`. -/
+  | memoSoft {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} (a : Nat) :
+      Cls env false true sup p → Cls env false true sup q → env.need b = some bNed →
+      env.sof (made p sup) p q b bNed = true →
+      Cls env false true sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
   /-- the direct call with a memo key that is an atom, at `mono` `|`, when `sof` is false: the op is `%cam` on
   the registers of the callee's need (Hoon lines 3956 to 3960: only a cell key takes the subject whole), and the
   call is never a tail call.  Dropped as any other when the callee is pure and the product is not used. -/
@@ -129,6 +137,9 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | soft _ _ hbn hsof ihp ihq =>
     exact fun hm => law_two_soft env snd code hc hen (hS rfl).2 _ _ _ _ hbn hsof hE (hS rfl).1 (ihp hS hm)
       (ihq hS hm)
+  | memoSoft a _ _ hbn hsof ihp ihq =>
+    exact fun hm => law_two_cam_soft env snd code hc hen (hS rfl).2 _ _ _ _ a hbn hsof hE (hS rfl).1 (ihp hS hm)
+      (ihq hS hm)
   | memo a _ _ hbn hsof ihp ihq =>
     exact fun hm => law_two_cam env snd code hc hen _ _ _ _ a hbn hsof hE (ihp hS hm) (ihq hS hm)
   | memoCell kh kt _ _ hsof ihp ihq =>
@@ -158,6 +169,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | direct _ _ _ _ _ _ => exact fun hm => by cases hm
   | soft _ _ _ _ _ _ => exact fun hm => by cases hm
+  | memoSoft _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | memo _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | memoCell _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | mono _ _ ihp ihq => exact fun hm => law_two_mono_H env snd code hc hen _ _ _ _ _ hE (ihp hm) (ihq hm)
