@@ -390,7 +390,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he

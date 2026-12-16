@@ -57,6 +57,10 @@ structure StOK (s : GenSf TM) : Prop where
   cond : ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
   uses : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re
   sofp : ∀ l p, HoonMap.get s.sofp l = some p → (HoonMap.get s.soft p.o).isSome = true
+  /-- (TAGL, since 2026-12-16) every tag is at a label below `bo-gen`: `+set-tag` is called on labels that `+oo`
+  or `+emit` gave.  So a label that `+oo` gives next has no tag (`+soft-name` makes a soft label so, and a tag at
+  an entry of a need is read only where the entry is at a block). -/
+  tagl : ∀ o t, HoonMap.get s.g.tags o = some t → o < s.g.bo
   soft : SoftInv s
 
 /-- The block of the bond of an open soft call is below `bo-gen`. -/
@@ -150,7 +154,7 @@ theorem StOK_emit {s : GenSf TM} (h : StOK s) (b : Blob) (hb : ∀ t ∈ finTarg
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : StOK (emitS s b) := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   refine ⟨h.nodrop, ?lab, ⟨fun x => if x = s.g.bo then ((finTargets b.fin).map rank).sum + 1 else rank x, ?rk, ?rkS⟩,
-    ?defs, h.cond, ?uses, h.sofp, ?soft⟩
+    ?defs, h.cond, ?uses, h.sofp, fun o t ht => Nat.lt_succ_of_lt (h.tagl o t ht), ?soft⟩
   case soft =>
     refine h.soft.mono rfl rfl (Nat.le_succ _) (Nat.le_refl _) (fun o ho => ?_) (fun l hl hn => ?_)
     · simp only [emitS, HoonMap.get_put]

@@ -267,7 +267,8 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         (∀ t ∈ finTargets b.fin, (s.g.bo ≤ t ∧ t < s'.g.bo ∧ (x = o ∨ rk t < rk x)) ∨
           (x ≠ o ∧ t ∈ finTargets bo.fin)) ∧
         (∀ y ∈ b.par ++ Opt.blockDefs b, y < s'.g.re) ∧
-        ∀ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, y < s'.g.re)) : StOK s' := by
+        ∀ y ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, y < s'.g.re))
+    (htagl : ∀ x t, HoonMap.get s'.g.tags x = some t → x < s'.g.bo) : StOK s' := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   have ho : o < s.g.bo := (h.lab o bo hbo).1
   obtain ⟨rank', hr'⟩ : ∃ rank' : Nat → Nat, ∀ x, rank' x =
@@ -278,7 +279,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
   have r_old : ∀ x, x ≠ o → x < s.g.bo → rank' x = 6 * rank x := fun x h1 h2 => by
     rw [hr', if_neg h1, if_neg (by omega)]
   refine ⟨hd, ?_, ⟨rank', ?_, ?acycS⟩, ?_, hcond, ?_,
-    fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp,
+    fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp, htagl,
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk
@@ -412,7 +413,16 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
             have := (hs.lab x bx hbx).1
             rw [if_neg hxo, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
               if_neg (by omega)]; rfl)
-      (cutRk s.g.bo) (cutRk_lt s.g.bo) ?_
+      (cutRk s.g.bo) (cutRk_lt s.g.bo) ?_ (fun x t' htg => by
+        have h' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo tag) (s.g.bo + 1) tag) x = some t' := htg
+        rw [HoonMap.get_put, HoonMap.get_put] at h'
+        show x < s.g.bo + 5
+        by_cases h1 : x = s.g.bo + 1
+        · omega
+        · by_cases h2 : x = s.g.bo
+          · omega
+          · rw [if_neg h1, if_neg h2] at h'
+            have := hs.tagl x t' h'; omega)
     · intro k e hk
       have hk' : HoonMap.get (HoonMap.put s.g.cond R (g, tag)) k = some e := hk
       show k < R + 1 ∧ e.1 < R + 1

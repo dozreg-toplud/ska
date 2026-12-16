@@ -201,6 +201,16 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     (by simp [finTargets]; show j1.there < s.g.bo + 1; omega) (by simp [Opt.blockDefs])
     (by simp [Opt.finRegs, Opt.jmpRegs, a1])
   exact ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp,
+    (fun o t ht => by
+      have ht' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = some t := ht
+      rw [HoonMap.get_put, HoonMap.get_put] at ht'
+      show o < s.g.bo + 1 + 1
+      by_cases h1' : o = s.g.bo + 1
+      · omega
+      · by_cases h2' : o = s.g.bo
+        · omega
+        · rw [if_neg h1', if_neg h2'] at ht'
+          have := h.tagl o t ht'; omega),
     ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab⟩⟩
 
 theorem sixMid_tags (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :

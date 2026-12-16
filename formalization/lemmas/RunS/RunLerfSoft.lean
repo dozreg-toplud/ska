@@ -368,7 +368,7 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
     split at hx
     · cases hx
     · exact hx
-  exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp),
+  exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp)⟩⟩
 
 /-- What the gate of `+lerf` may assume at an entry at the soft label `x`, whose record is `sp` and whose call is

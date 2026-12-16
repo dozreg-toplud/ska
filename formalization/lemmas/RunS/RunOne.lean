@@ -37,7 +37,7 @@ theorem re_eq (s : GenSf TM) : liftS re s = some (s.g.re, reS s) := rfl
 theorem StOK_re {s : GenSf TM} (h : StOK s) : StOK (reS s) :=
   ⟨h.nodrop, h.lab, h.acyc, fun o b hb x hx => Nat.lt_succ_of_lt (h.defs o b hb x hx),
     fun k e hk => ⟨Nat.lt_succ_of_lt (h.cond k e hk).1, Nat.lt_succ_of_lt (h.cond k e hk).2⟩,
-    fun o b hb x hx => Nat.lt_succ_of_lt (h.uses o b hb x hx), h.sofp,
+    fun o b hb x hx => Nat.lt_succ_of_lt (h.uses o b hb x hx), h.sofp, h.tagl,
     h.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h)⟩
 
 /-! ## A request that can be honoured -/

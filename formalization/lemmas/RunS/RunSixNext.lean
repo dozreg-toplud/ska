@@ -478,12 +478,13 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
     (hb : ∀ o b, HoonMap.get s'.g.blocks o = some b → HoonMap.get s.g.blocks o = some b ∨
       ((s.g.bo ≤ o ∧ o < s'.g.bo) ∧ (∀ t ∈ finTargets b.fin, t < s.g.bo ∨ (t < s'.g.bo ∧ rk t < rk o)) ∧
         (∀ x ∈ b.par ++ Opt.blockDefs b, x < s'.g.re) ∧
-        ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s'.g.re)) : StOK s' := by
+        ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s'.g.re))
+    (htagl : ∀ x t, HoonMap.get s'.g.tags x = some t → x < s'.g.bo) : StOK s' := by
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
   obtain ⟨M, hM⟩ : ∃ M, ∀ t, t < s.g.bo → rank t ≤ M :=
     ⟨_, fun t ht => le_sum_map rank (List.range s.g.bo) t (List.mem_range.2 ht)⟩
   refine ⟨hd, ?lab, ⟨fun x => if x < s.g.bo then rank x else M + 1 + rk x, ?acyc, ?acycS⟩, ?defs, ?cond, ?uses,
-    fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp,
+    fun l p hp => by rw [hso]; rw [hsp] at hp; exact h.sofp l p hp, htagl,
     h.soft.mono hso hsp hbo hre hkeep ?softl⟩
   case lab =>
     intro o b hg
@@ -615,6 +616,7 @@ theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (
         cases hb : HoonMap.get s0.g.blocks o with
         | none => rw [hb] at ho; cases ho
         | some b => rw [gold o (hok.lab o b hb).1, hb]; rfl) ?_
+      (fun x t ht => by rw [htg] at ht; have := hok.tagl x t ht; omega)
     intro o b hg
     rw [hget] at hg
     by_cases h1 : o = s0.g.bo + 1

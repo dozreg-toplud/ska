@@ -118,6 +118,10 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
   obtain ⟨rank, hr, hrS⟩ := hs.acyc
   refine ⟨by show g2.drop = false; rw [hd, ← hsg]; exact hs.nodrop, ?_, ⟨rank, fun o b h => hr o b (by rw [← hb']; exact h),
     hrS⟩, ?_, ?_, ?_, hs.sofp,
+    (fun o t h => by
+      have h' : HoonMap.get s.g.tags o = some t := by rw [hsg, ← ht]; exact h
+      show o < g2.bo
+      rw [hbo, ← hsg]; exact hs.tagl o t h'),
     hs.soft.mono rfl rfl (by show s.g.bo ≤ g2.bo; rw [hbo, hsg]; exact Nat.le_refl _)
       (by show s.g.re ≤ g2.re; rw [hsg]; exact hre) (fun o h => by show (HoonMap.get g2.blocks o).isSome = true; rw [hb']; exact h)
       (fun l _ h => by show HoonMap.get g2.blocks l = none; rw [hb']; exact h)⟩

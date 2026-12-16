@@ -420,7 +420,12 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
     | none => rw [hb] at hb'; cases hb'
     | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
   obtain ⟨rank, hrank, hrankS⟩ := h.acyc
-  refine ⟨by show g'.drop = false; rw [hdrop]; exact h.nodrop, ?_, ⟨rank, ?_, hrankS⟩, ?_, ?_, ?_, h.sofp, ?_⟩
+  have htags : g'.tags = s.g.tags := by rw [hrest]
+  refine ⟨by show g'.drop = false; rw [hdrop]; exact h.nodrop, ?_, ⟨rank, ?_, hrankS⟩, ?_, ?_, ?_, h.sofp,
+    (fun o t ht => by
+      have ht' : HoonMap.get s.g.tags o = some t := by rw [← htags]; exact ht
+      show o < g'.bo
+      rw [hbo]; exact h.tagl o t ht'), ?_⟩
   rotate_right
   · refine h.soft.mono rfl rfl (Nat.le_of_eq hbo.symm) hp.re_le (fun o ho => ?_) (fun l _ hn => ?_)
     · show (HoonMap.get g'.blocks o).isSome = true

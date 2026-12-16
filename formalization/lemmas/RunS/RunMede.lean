@@ -484,7 +484,7 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
 theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) : StOK ⟨g', s.soft, s.sofp⟩ := by
   have h := StOK_prep hok w.prep w.regs
-  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp,
+  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl,
     h.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_refl _) (fun _ ho => ho) (fun _ _ hn => hn)⟩
   intro k e hk
   rcases w.cond_new k e hk with h' | ⟨_, b, c, _⟩
