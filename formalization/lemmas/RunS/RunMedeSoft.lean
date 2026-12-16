@@ -12,6 +12,19 @@ immediates.
 
 1. Axes: `under`, `+peg` facts, `softRel_step`: the place that `+soft-ask` records at the axis `x` of the noun
    of an entry is the place that the cut reaches by going down the halves (`descend`).
+2. `wr`, `immOps`, `CutRel`: two cuts up to immediates (same tries, the same nouns in the registers of the
+   callee's need once the immediates have run, no immediate into a register of a try).  `CutRel.comb`: a cell.
+3. `crashNeedS_soft`, `LoopS`, `medeLoop_soft`: **the loop of the gate at a soft label, exact per cell**: the
+   cut of the constant at the place of the axis is the cut of the recorded atoms up to the immediates.
+4. `GateS`, `medeGate_soft`: the gate at a soft label, against the request at the label (`takePend`).
+5. `fill_rec`, `softX_respKR`: the hooks at the block of a bond, one side with the requests at its labels, the
+   other with records and immediates (`Hook.RespK`).
+6. `runSoft_heads`: the run with ops in front of the heads of soft calls, against the run without them, when
+   the block of a bond is entered from its head only.
+7. `SoftDom`: (DOM) of SPEC-SOFT section 4, with the clause `lab` (not executed).
+
+Left for M4 (RESUME 000 of the report): the walk over all entries of the need (blocks and labels), the
+premises of `runSoft_heads` from `SoftDom` and the walk, `PostN`, and the law; then the closure without `hone`.
 -/
 
 set_option maxRecDepth 8000
@@ -1341,5 +1354,27 @@ theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Nou
         · exact ⟨rfl, hcl j1 hJ, fun r hr => hrb.fin r (jmpRegs_finRegs hJ r hr), hR.1,
             fun hb1 => hsucc _ b hC hB hb j1 hJ hb1 _ hR.2⟩
         · exact hJ.1.elim
+
+/-! ## 7. (DOM) -/
+
+/-- **(DOM)** of SPEC-SOFT section 4, a state invariant of the soft arms (accepted by the coordinator on
+2026-12-16).  `+soft-bond` (Hoon line 5257) emits `last`, the block of the bond `o` and the head `h`, each a hop
+to the next, rekeys the call at `o` with `head` `h`, and only then names the label of the call
+(`+soft-name o 1 1`).
+
+* `pred` (clauses (a) and (b)): a block that jumps to the block of the bond of an open call is the head of that
+  call, and no block of a bond.  Executed: harness H9, row `stPred`.
+* `out` (clause (c)): where a call or a deferred `%mean` goes on is no block of a bond.  Executed: row
+  `stOutNB`.
+* `lab` (added 2026-12-16 by track RN1, Opus 5.5, NOT executed, a statement about the meaning of the Hoon for
+  the coordinator): the head of a call that a live label names is not the block of its bond, and no block of a
+  bond.  Hoon lines 5262 to 5268: `h` is emitted fresh after `o`, put as `head`, and the label is made after
+  that; a call before `+soft-bond` has `head` its own key, but no label names it. -/
+structure SoftDom (s : GenSf TM) : Prop where
+  pred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, ∀ c,
+    HoonMap.get s.soft j.there = some c → c.head = x ∧ HoonMap.get s.soft x = none
+  out : ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 1 → HoonMap.get s.soft c.out = none
+  lab : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c →
+    c.head ≠ sp.o ∧ HoonMap.get s.soft c.head = none
 
 end Formalization.SkaModel.RunSpec
