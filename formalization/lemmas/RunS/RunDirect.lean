@@ -24,10 +24,10 @@ so `direct_tail` treats the two branches alike: `q` compiled by its law, or `[%0
 
 The dropped call (Hoon lines 3983 to 3993): the callee is pure and the goal's need asks nothing, so the block of
 the call is the goal's target and the need of the call is empty.  `drop_core` is its law, from (PURE)
-(`PureOK`: a pure callee returns on every subject that fits its bell), in both modes (`two_dropS`, `two_dropH`).
+(`PureOK`, the field `pure` of `EnvOK`: a pure callee returns on every subject that fits its bell), in both modes (`two_dropS`, `two_dropH`).
 
 Contents: `KS_none`, `PostN.unsure`, `annot_direct`, `Fits.direct`, `hinted_direct`, `direct_tail`, `PureOK`,
-`drop_core`, `two_dropS`, `two_dropH`.
+`EnvOK`, `drop_core`, `two_dropS`, `two_dropH`.
 -/
 
 set_option maxRecDepth 8000
@@ -341,15 +341,57 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
 
 /-! ## 4. The dropped call -/
 
-/-- **(PURE)** (SPEC-CASES section 5.4; NEW on 2026-12-16, the Hoon's comment at lines 1937 and 1938, to be
-confirmed by the author).  A callee whose flag `pure` is set returns on every subject that fits its bell: when
-the plain interpreter has an outcome for its nomm on such a subject, the outcome is a product, and not a crash
-or a block.  (That it leaves no trace frame and no effect is not asked: (RUN) compares outcomes.)  It is a
-premise on `env` and the table, owed where `env` is built, from what `pure` is computed from (`+eval-finalized`,
-Hoon lines 1942 to 2040). -/
+/-- **(PURE)** (SPEC-CASES section 5.4; the Hoon's comment at lines 1937 and 1938, to be confirmed by the
+author).  A callee whose flag `pure` is set returns on every subject that fits its bell: when the plain
+interpreter has an outcome for its nomm on such a subject, the outcome is a product, and not a crash or a block.
+(That it leaves no trace frame and no effect is not asked: (RUN) compares outcomes.)  The flag is read twice in
+the model, as the Hoon reads it twice: `env.pure` by the case `%2` (line 3983) and `env.cod` by `+hinted`.  What
+`pure` is computed from: `+eval-finalized`, Hoon lines 1942 to 2040. -/
 def PureOK (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
-  ∀ b nb, env.pure b = true → code b = some nb → ∀ x, SkaModel.Fits b.less x →
+  ∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x, SkaModel.Fits b.less x →
     ∀ m t r, nommF libT (A 0) code m t x nb = some r → ∃ v, r = Tone.zero v
+
+/-- A need in the order of its registers that holds no `%lax`. -/
+def ordNoLax : NeedOrd → Bool
+  | NeedOrd.none => true
+  | NeedOrd.this => true
+  | NeedOrd.pair p q => ordNoLax p && ordNoLax q
+  | NeedOrd.both p q => ordNoLax p && ordNoLax q
+  | NeedOrd.lax _ _ => false
+
+/-- **(SOUND) at a nomm and a need** (`+sound-far`, Hoon line 7998): every product of the nomm, on a subject
+that fits it, has the parts of the need. -/
+def SoundAt (code : Bell → Option Nomm) (nom : Nomm) (ned : NeedOrd) : Prop :=
+  ∀ x m t v, Fits code nom x → nommF libT (A 0) code m t x nom = some (Tone.zero v) → hasPartsOrd ned v = true
+
+/-- **(SURE) at a callee and its need** (`+need-soft`, Hoon line 7984, with `+callee-sure`, line 4569): a subject
+that fits the bell and lacks a part of the need crashes the callee at once, with the trace that the callee was
+entered with. -/
+def SureAt (code : Bell → Option Nomm) (b : Bell) (ned : NeedOrd) : Prop :=
+  ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → hasPartsOrd ned x = false →
+    ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.two t
+
+/-- **What the case `%2` takes of the analysis that builds `env`** (ruling of the coordinator, 2026-12-16: ONE
+bundle, a hypothesis of the laws of the direct call and of the closure beside `CodeOK`, outside `Fits`, which is
+about the subject, and outside `OracleOK`, which is about what a call does).  It is discharged in one place,
+where `env` is built from the real `long-ska`.  `snd` is the model's `+sound`, as `runLCS2` takes it.
+
+* `pure`: (PURE), `+eval-finalized`, Hoon lines 1937 to 2040.
+* `sound`: (SOUND), `+sound-far`, Hoon line 7998.  With F-E it is asked of `(made p sup)`.
+* `sure`: (SURE), `+need-soft` and `+callee-sure`, Hoon lines 7984 and 4569.
+* `sof`: the push of `sof` is as the Hoon has it (lines 4019 to 4025): a call is not soft only when `+sound`
+  holds of `(made p sup)`, or `+need-soft` is false and neither `p` nor `q` is hinted.  `env.sof` is a function
+  in the model, so this is a fact about how `env` is built, true by unfolding there.
+* `nolax`: the need of a callee holds no `%lax` (`+lax-out`): the oracle is asked with the parts that `split`
+  gives, and `split` gives none at a `%lax`. -/
+structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop where
+  pure : PureOK env code
+  sound : ∀ nom ned, snd nom ned = true → SoundAt code nom ned
+  sure : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false → SureAt code b ned
+  sof : ∀ nom p q b ned, env.need b = some ned → env.sof nom p q b ned = false →
+    snd nom ned = true ∨ (needSoft ned (env.sure b) b.less = some false ∧ hinted env.cod p = some false ∧
+      hinted env.cod q = some false)
+  nolax : ∀ b ned, env.need b = some ned → ordNoLax ned = true
 
 theorem tbind_isSome2 (x y : Option Tone) (k : Noun → Noun → Option Tone)
     (h : (tbind x fun a => tbind y fun b => k a b).isSome = true) : (tbind x fun _ => y).isSome = true := by
@@ -469,7 +511,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
           cases hcv : nommF libT (A 0) code n w.trace vp nb with
           | none => rw [hcv] at hS3; cases hS3
           | some r =>
-            obtain ⟨v, rfl⟩ := hpu b nb hpure hnb vp (hfit n w.trace vp hpv) n w.trace r hcv
+            obtain ⟨v, rfl⟩ := hpu b nb (Or.inl hpure) hnb vp (hfit n w.trace vp hpv) n w.trace r hcv
             have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
                 some (Tone.zero v) := by
               rw [hn2, hpv, hqv]
@@ -496,7 +538,8 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
 
 /-- **The dropped call at `mono` `|`** (the model `callLS`), whatever soft calls are open: (RUN) of a direct call
 toward a goal whose need asks nothing, when the callee is pure. -/
-theorem two_dropS (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
+theorem two_dropS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
     (sup : Option Nomm) (hp : RunLawNG (Ents E) AnySoft rp env code p)
@@ -511,11 +554,12 @@ theorem two_dropS (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact drop_core env code hc hpu PreOK.any hE rp rq p q b key hp hq region hok hps hG hpure hnone h4 h5 h6
+  exact drop_core env code hc hen.pure PreOK.any hE rp rq p q b key hp hq region hok hps hG hpure hnone h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The dropped call at `mono` `&`** (the model `callDMR`, lifted), from a state with no soft call open. -/
-theorem two_dropH (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
+theorem two_dropH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CM TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
     (hp : RunLawNG (Ents E) SoftNone (fun g r => liftS (rp g r)) env code p)
@@ -531,7 +575,7 @@ theorem two_dropH (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
-  refine drop_core env code hc hpu PreOK.none hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q b key
+  refine drop_core env code hc hen.pure PreOK.none hE (fun g r => liftS (rp g r)) (fun g r => liftS (rq g r)) p q b key
     hp hq region hok hps hG hpure hnone ?_ h5 h6 h7
   by_cases hs : safeFolFol q = true
   · rw [if_pos hs] at h4 ⊢
