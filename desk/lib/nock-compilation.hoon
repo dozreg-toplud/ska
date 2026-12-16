@@ -7844,8 +7844,14 @@
 ::  and a branch that makes it of parts conses it.  Of the rest, a part
 ::  that both branches have whole is asked for whole; one that both make of
 ::  parts, in parts; any other is %lax, whichever each branch has.  Where
-::  a block wants a noun whole and its parts too, the parts are asked for,
-::  and the block conses them if it runs.
+::  a block wants a noun whole and its parts too, and both branches make it
+::  of parts, the parts are asked for, and the block conses them if it
+::  runs.  Where a branch does not make such a noun of parts, it is asked
+::  for whole, and the blocks that read its parts fetch them: a noun used
+::  whole on some path is taken whole.  As %lax it would come in parts
+::  with a flag from the other branch: every block that reads a part tests
+::  the flag, and the block that wants the noun conses it, so the cons is
+::  put off, and saved only on the paths that never want the noun.
 ::
 ++  lax-ord
   ~%  %lax-ord  ..ride  ~
@@ -7869,6 +7875,7 @@
   ?:  &(?=(^ a) ?=(^ b))
     =/  x  (cons-need $(s sh, a h.a, b h.b) $(s st, a t.a, b t.b))
     ?:(?=(%none -.x) [%this ~] x)
+  ?:  whole  [%this ~]
   :+  %lax
     $(s sh, a (lay-hed a), b (lay-hed b))
   $(s st, a (lay-tel a), b (lay-tel b))
