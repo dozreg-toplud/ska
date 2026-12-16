@@ -1252,4 +1252,94 @@ theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                 rw [ht, List.append_assoc]
                 exact jumpTom_rel hP O scry e hned hpro J hJ st tr a a' hA hPa _
 
+/-! ## 6. The run with ops in front of the heads of soft calls -/
+
+theorem ORel.toQ {R : Regs → Regs → Prop} {J : Jmp → Prop} {Q : Regs → Jmp → Regs → Jmp → Prop}
+    (hQ : ∀ m j m', R m m' → J j → Q m j m' j) {a b : Option (BOut σ)} (h : ORel R J a b) : ORel2 Q a b := by
+  cases a with
+  | none =>
+    cases b with
+    | none => trivial
+    | some y => exact h.elim
+  | some x =>
+    cases b with
+    | none => exact h.elim
+    | some y =>
+      cases x with
+      | inl r =>
+        cases y with
+        | inl r' => exact h
+        | inr _ => exact h.elim
+      | inr x =>
+        obtain ⟨st, m, tr, j⟩ := x
+        cases y with
+        | inl _ => exact h.elim
+        | inr y =>
+          obtain ⟨st', m', tr', j'⟩ := y
+          obtain ⟨e1, e2, e3, hR, hJ⟩ := h
+          subst e1; subst e2; subst e3
+          exact ⟨rfl, rfl, hQ m j m' hR hJ⟩
+
+/-- **The run of a code with ops `K` in front of its blocks against the run of the code without them, when a
+block of a bond (`B`) is entered from the head of its call only**: at a block `x` that is no block of a bond the
+hooks do nothing and the ops `K x` meet the requests at `x` and leave `Pout x`; a jump from `x` to the block of a
+bond `y` carries `Pout x` to `PB y`; at the block of a bond the hooks respect the stores up to `K y` (`Hook.RespK`)
+on stores that meet `PB y`, and no jump leaves it for the block of a bond. -/
+theorem runSoft_heads {N : Nat} (C B : Nat → Prop) {O : Oracle σ} {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ}
+    (K : Nat → List Pole) {rq rq' : List Req} (PB Pout : Nat → Regs → Prop)
+    (hPB : ∀ x, Stable N (PB x)) (hPout : ∀ x, Stable N (Pout x))
+    (hbl : ∀ x, C x → HoonMap.get bl' x = (HoonMap.get bl x).map fun b => ⟨b.par, K x ++ b.body, b.fin⟩)
+    (hreg : ∀ x b, C x → HoonMap.get bl x = some b → RegsBelow N b ∧ ∀ j ∈ Opt.getJmps b.fin, C j.there)
+    (hsucc : ∀ x b, C x → ¬ B x → HoonMap.get bl x = some b → ∀ j ∈ Opt.getJmps b.fin, B j.there →
+      ∀ m, Pout x m → PB j.there m)
+    (hE : ∀ x, C x → ¬ B x → (HoonMap.get bl x).isSome = true → ∀ (st : σ) (tr : Trace) (a a' : Regs),
+      Agree N a a' → EntryRel O scry N (Pout x) (K x) st tr (fills a (rq.filter (·.o == x))) a'
+        (rq'.filter (·.o == x)))
+    (hX : ∀ x, C x → ¬ B x → X.Inert x ∧ X'.Inert x)
+    (hXB : ∀ x, C x → B x → Hook.RespK O scry N (PB x) (fun j => C j.there ∧ j.args = [] ∧ ¬ B j.there) (K x) X X' x)
+    (hEB : ∀ x, C x → B x → ∀ (st : σ) (tr : Trace) (a a' : Regs), Agree N a a' → PB x a' →
+      EntryRel O scry N (PB x) [] st tr (fills a (rq.filter (·.o == x))) a' (rq'.filter (·.o == x)))
+    (hBs : ∀ x b, C x → B x → HoonMap.get bl x = some b → ∀ j ∈ Opt.getJmps b.fin, ¬ B j.there)
+    (st : σ) (m m' : Regs) (tr : Trace) (j : Jmp) (hj : C j.there) (hja : ∀ r ∈ j.args.filterMap id, r < N)
+    (hA : Agree N m m') (hPj : B j.there → PB j.there m') :
+    runSoft O bl X rq scry st m tr j = runSoft O bl' X' rq' scry st m' tr j := by
+  refine runSoft_sim2 (fun a i a' i' => i' = i ∧ C i.there ∧ (∀ r ∈ i.args.filterMap id, r < N) ∧ Agree N a a' ∧
+    (B i.there → PB i.there a')) ?_ st m m' tr j j ⟨rfl, hj, hja, hA, hPj⟩
+  intro a i a' i' hQ st tr
+  obtain ⟨e, hC, hia, hA, hPi⟩ := hQ
+  rw [e, hbl _ hC]
+  cases hb : HoonMap.get bl i.there with
+  | none => trivial
+  | some b =>
+    obtain ⟨hrb, hcl⟩ := hreg _ b hC hb
+    simp only [Option.map_some, Option.bind_some]
+    rw [stepX_rest, stepX_rest]
+    by_cases hB : B i.there
+    · have hP0 := hPi hB
+      rcases (evalPass_agree i.args b.par a a' hA hia hrb.par).cases with ⟨e1, e2⟩ | ⟨c, c', e1, e2, hA', _, hV'⟩
+      · rw [e1, e2]; trivial
+      · rw [e1, e2]
+        have h := blockRestX_respK (hPB _) O scry (hXB _ hC hB) b hrb.body hrb.fin _ _ st tr c c'
+          (hEB _ hC hB st tr c c' hA' ((hPB _) _ _ hP0 hV'))
+        refine ORel.toQ (fun m1 j1 m1' hR hJ => ⟨rfl, ?_, ?_, hR.1, fun hb1 => ?_⟩) h
+        · rcases hJ with hJ | hJ
+          · exact hcl j1 hJ
+          · exact hJ.1
+        · rcases hJ with hJ | hJ
+          · exact fun r hr => hrb.fin r (jmpRegs_finRegs hJ r hr)
+          · intro r hr; rw [hJ.2.1] at hr; cases hr
+        · rcases hJ with hJ | hJ
+          · exact absurd hb1 (hBs _ b hC hB hb j1 hJ)
+          · exact absurd hb1 hJ.2.2
+    · rcases (evalPass_agree i.args b.par a a' hA hia hrb.par).cases with ⟨e1, e2⟩ | ⟨c, c', e1, e2, hA', _, _⟩
+      · rw [e1, e2]; trivial
+      · rw [e1, e2]
+        have h := blockRestX_pre (hPout i.there) (fun _ => False) O scry K i.there (Or.inl (hX _ hC hB)) b hrb.body
+          hrb.fin _ _ st tr c c' (hE _ hC hB (by rw [hb]; rfl) st tr c c' hA')
+        refine ORel.toQ (fun m1 j1 m1' hR hJ => ?_) h
+        rcases hJ with hJ | hJ
+        · exact ⟨rfl, hcl j1 hJ, fun r hr => hrb.fin r (jmpRegs_finRegs hJ r hr), hR.1,
+            fun hb1 => hsucc _ b hC hB hb j1 hJ hb1 _ hR.2⟩
+        · exact hJ.1.elim
+
 end Formalization.SkaModel.RunSpec
