@@ -1,4 +1,5 @@
 import lemmas.RunS.RunMono
+import lemmas.RunS.RunCallN
 
 /-! # The direct call at `mono` `&`: the blocks of the call, from `+mono-try-call` to the block of `+kerf`
 
@@ -620,5 +621,328 @@ theorem mono_block {s1 s3 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       exact hrx
     exact core (s1.g.bo + 2) (s1.g.re + 3) (plP (s1.g.re + 1) (s1.g.re + 3)) true [x] tonP hbP3 (by omega)
       (by omega) (by omega) ⟨_, hplP _ _, by simp [List.mapM_cons, hrx']⟩ (hP hfx) hf0
+
+/-- **A rider that lacks a part, at the blocks of the call at `mono` `&`**: the run from the block that
+`+mono-try-call` hands back crashes on entry, with the trace of the entry. -/
+theorem mono_block_crash {s1 s3 : GenSf TM} (hok : StOK s1) (out pro : Nat)
+    (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = [])
+    (hpro : pro < s1.g.re) (hpc : HoonMap.get s1.g.cond pro = none)
+    (bl : Bell) (plO : Nat → Pole) (plP : Nat → Nat → Pole) (subNed : Need) {mdO : Bool}
+    (hplO : ∀ d, CallOp (plO d) bl (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
+    (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
+    (hex : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
+    RunS w s3 (jmp0 o) (riders o ((ofSure (lazyReg subPes), x, fP) :: rs)) = some (Tone.two w.trace) := by
+  obtain ⟨bt, hbt, hpt⟩ := hout
+  have hout : out < s1.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  obtain ⟨rfl, X2, hlt, hbM, hbO, hbP⟩ := monoMid_cases hok hout hpro hpc hplO hplP hsr hsc h
+  have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
+  have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
+  obtain ⟨XL, DL, _⟩ := mono_loop (s1.g.bo + 2) subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
+    (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+    (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega))
+    (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+  have X3 : MonoExt s1 s3 := X2.trans XL
+  have hfr3 : ∀ y, y < s1.g.bo + 3 → HoonMap.get (unpM s3.g) y = HoonMap.get (unpM (monoS2 plO plP s1 out pro).g) y :=
+    fun y hy => XL.frame y (by rw [e2bo]; exact hy)
+  have hoge : s1.g.bo + 1 ≤ o := by
+    rcases DL with ⟨e, _⟩ | ⟨h1, _, _⟩
+    · omega
+    · rw [e2bo] at h1; omega
+  have hbo : ∃ b, HoonMap.get (unpM s3.g) o = some b ∧ b.par = [] := by
+    rcases DL with ⟨e, _⟩ | ⟨_, _, hb⟩
+    · rw [e, hfr3 _ (by omega), hbO]; exact ⟨_, rfl, rfl⟩
+    · exact hb
+  obtain ⟨r, hr, hno⟩ := hex
+  exact RunS_rider_crash o hbo (by rw [X3.soft]; exact hok.soft_none (by omega)) w _
+    ⟨r, List.mem_cons_of_mem _ hr, hno⟩
+
+/-! ## 5. The call at `mono` `&` from the blocks of the call on -/
+
+/-- The frame facts of `MonoExt` are those of `CallExt`: nothing in the conditions is new. -/
+theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (region : List Nat) : CallExt s s' region where
+  ok := X.ok
+  bo_le := X.bo_le
+  re_le := X.re_le
+  frame := X.frame
+  soft_old := fun o _ => by rw [X.soft]
+  sofp_old := fun l _ => by rw [X.sofp]
+  cond_old := fun k _ => by rw [X.cond]
+  cond := fun k e h => Or.inl (by rw [X.cond] at h; exact h)
+  tags := fun o _ => by rw [X.tags]
+
+/-- **The blocks of the call at `mono` `&`, as the ending of a direct call sees them**: `sub-pes` is the
+register after the one of the merge, the frame facts hold from `s1`, and the block handed back by
+`+mono-try-call` has no parameters. -/
+theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) {out pro : Nat} (hout : out < s1.g.bo)
+    (hpro : pro < s1.g.re) (hpc : HoonMap.get s1.g.cond pro = none)
+    {bl : Bell} {plO : Nat → Pole} {plP : Nat → Nat → Pole} {subNed : Need} {mdO : Bool}
+    (hplO : ∀ d, CallOp (plO d) bl (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) bl [s] d true)
+    (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3)) :
+    subPes = s1.g.re + 1 ∧ MonoExt s1 s3 ∧ s1.g.re + 4 ≤ s3.g.re ∧ s1.g.bo + 1 ≤ o ∧
+      ∃ b, HoonMap.get (unpM s3.g) o = some b ∧ b.par = [] := by
+  obtain ⟨rfl, X2, hlt, _, hbO, _⟩ := monoMid_cases hok hout hpro hpc hplO hplP hsr hsc h
+  have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
+  have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
+  obtain ⟨XL, DL, _⟩ := mono_loop (s1.g.bo + 2) subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
+    (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+    (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega))
+    (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+  refine ⟨rfl, X2.trans XL, by have := XL.re_le; omega, ?_, ?_⟩
+  · rcases DL with ⟨e, _⟩ | ⟨h1, _, _⟩
+    · omega
+    · rw [e2bo] at h1; omega
+  · rcases DL with ⟨e, _⟩ | ⟨_, _, hb⟩
+    · rw [e, XL.frame _ (by rw [e2bo]; omega), hbO]; exact ⟨_, rfl, rfl⟩
+    · exact hb
+
+/-- **What the proof of the call at `mono` `&` takes of the need of the call and of the op of its first block**
+(the block `opt`, entered when the product of the subject part has the parts of the need).  `md` false: the op
+is on the registers of the need `bNed`, the callee's need (`%cal`, `%caf`, `%cam`).  `md` true: the op hands the
+subject whole to the subject version of the callee, and `bNed` is `this` (`%csm` of a memo key that is a cell).
+The fields: the need holds no `%lax`, and the oracle answers the op as the code table does on a subject that
+fits the bell and has the parts.  The second block (`pes`) calls the subject version on the subject whole, which
+(ORACLE-S) answers on every subject that fits the bell. -/
+structure MonoNeedOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (md : Bool) (bNed : NeedOrd) :
+    Prop where
+  nolax : ordNoLax bNed = true
+  oracle : ∀ {σ : Type} (O : Oracle σ), OracleOK O code env.need → ∀ st nb x vals t r n, code b = some nb →
+    SkaModel.Fits b.less x → split bNed x = some vals → nommF libT (A 0) code n t x nb = some r →
+    sameAnswer (O.call st b md vals t (A 0)) (some (r, st))
+
+/-- The op on the registers of the callee's need. -/
+theorem MonoNeedOK.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    (hen : EnvOK env snd code) {b : Bell} {bNed : NeedOrd} (hbn : env.need b = some bNed) :
+    MonoNeedOK env code b false bNed where
+  nolax := hen.nolax b bNed hbn
+  oracle := fun O hO st nb x vals t r n hnb _ hv hr =>
+    (hO.1 st b nb x vals t (A 0) r n hnb (by rw [hbn]; exact hv) hr).1
+
+/-- The op of the subject version on the subject whole: (ORACLE-S). -/
+theorem MonoNeedOK.whole {env : CallEnv} {code : Bell → Option Nomm} {b : Bell} :
+    MonoNeedOK env code b true NeedOrd.this where
+  nolax := rfl
+  oracle := fun O hO st nb x vals t r n hnb hfit hv hr => by
+    have e : vals = [x] := by cases hv; rfl
+    rw [e]
+    exact hO.2.2.2 st b nb x t (A 0) r n hnb hfit hr
+
+set_option maxHeartbeats 3200000 in
+/-- **The direct call at `mono` `&`, from the blocks of the call on** (Hoon lines 4054 to 4090 and the ending
+4091 to 4106), from a state with no soft call open: the blocks `merge`, `opt`, `pes` and those of
+`+mono-try-call` in the state `s1` (`monoMidG`), then the ending shared by the paths of a direct call
+(`direct_tail`) toward the need `this sub-pes`.  `sa` is the state before `+need-ord-alloc-regs`.  (RUN) is in
+the form of `call_mid`, and the product of the subject part rides on toward `out` with the part of the need of
+the call that it has (`trim`): the call is made whether or not it has every part, by `opt` on the registers of
+the need, by `pes` on the subject whole.  No (SOUND) and no (SURE) is used.  A rider that lacks a part of its
+need rides on a call that is not hinted only, whose callee returns ((PURE)). -/
+theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT code) (hpu : PureOK env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (key : Option Noun)
+    (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) SoftNone rp env code sup p) (hq : RunLawNG (Ents E) SoftNone rq env code sup q)
+    (region : List Nat) {sa s1 s3 s4 s5 s6 sb : GenSf TM} {M : Nat} (hok : StOK sa)
+    {bNed : NeedOrd} {mdO : Bool} (hmn : MonoNeedOK env code b mdO bNed)
+    {subNed : Need} (hM : sa.g.re ≤ M) (hnd : (flattenNeed subNed).Nodup)
+    (hreg : ∀ x ∈ flattenNeed subNed, sa.g.re ≤ x ∧ x < M) (hord : needToOrd subNed = bNed)
+    {out pro : Nat} (MID : CallMid sa M s1 out pro) (hp1 : SoftNone s1)
+    (plO : Nat → Pole) (plP : Nat → Nat → Pole)
+    (hplO : ∀ d, CallOp (plO d) b (flattenNeed subNed) d mdO) (hplP : ∀ s d, CallOp (plP s d) b [s] d true)
+    {subPes o : Nat} (h3 : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3))
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure (lazyReg subPes)) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    SoftNone sb ∧ PostN (rew s1 sa.g.re) sb (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region nex ∧
+      Ents E sb nex.laz ∧
+      ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+        (Kont : Noun → Option Tone),
+        WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
+        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
+        (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, key))) r.1 r.2.1 = true) →
+        (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key)))).isSome = true →
+        (∀ v x, (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
+          RunSpec.blur (RunS w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, whole) ::
+            (ofSure ⟨trim subNed x, HoonSet.empty⟩, x, whole) :: rs))) = RunSpec.blur (Kont v)) →
+        ((∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) → ∀ v, Kont v = some (Tone.two w.trace)) →
+        RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key))) with
+            | some (Tone.zero v) => Kont v
+            | x => x) := by
+  have hbo1 : sa.g.bo ≤ s1.g.bo := MID.bo
+  have hprM : M ≤ pro := MID.pro_ge
+  have hre1 : pro < s1.g.re := MID.pro_lt
+  have hok1 : StOK s1 := MID.ok
+  have hpc : HoonMap.get s1.g.cond pro = none := MID.ncond
+  obtain ⟨bo', hbo', hpo'⟩ := MID.blk
+  have hout : out < s1.g.bo := unpM_lt hok1 (by rw [hbo']; rfl)
+  have hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none := fun r hr' => by
+    rw [MID.cond_old r (hreg r hr').2]
+    exact cond_none_of_ge hok (hreg r hr').1
+  have hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re := fun r hr' => by have := (hreg r hr').2; omega
+  have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hmn.nolax
+  obtain ⟨eP, X3, hre3, hoge, hbo⟩ := monoMid_ext hok1 hout hre1 hpc hplO hplP hsr hsc h3
+  subst eP
+  have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt region).rew (by omega)
+  have hp3 : SoftNone s3 := PreOK.none.same X3.soft hp1
+  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code PreOK.none hE rp rq p q hp hq region
+    (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X hp3 (thA := jmp0 o) rfl
+    hbo (hp3 o) (surP := lazyReg (s1.g.re + 1))
+    (fun r hr' => by
+      have e : r = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hr'
+      subst e; exact ⟨by show sa.g.re ≤ _; omega, by omega⟩)
+    (by simp [lazyReg, flattenNeed])
+    (fun r hr' => by
+      have e : r = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hr'
+      subst e; rw [X3.cond]; exact cond_none_of_ge hok1 (by omega))
+    (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
+  refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out), gb, ?_⟩
+  -- (RUN)
+  intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
+  obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
+  cases fuel with
+  | zero => simp [nommF] at hS
+  | succ n =>
+  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
+      tbind (nommF libT (A 0) code n w.trace subj p) fun s' =>
+        tbind (nommF libT (A 0) code n w.trace subj q) fun _ =>
+          (code b).bind fun nb => nommF libT (A 0) code n w.trace s' nb := rfl
+  rw [hn2] at hS
+  have hh := hinted_direct env.cod p q b key
+  have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < sa.g.re := fun l hl => (hN l hl).1
+  have hWr : WOld w (rew s1 sa.g.re) (rs.map (·.1)) :=
+    ⟨hW.store, fun e he => ⟨by have := (hW.frames e he).1; show e.o < s1.g.bo; omega, (hW.frames e he).2⟩⟩
+  have hNr : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) := fun l hl =>
+    ⟨(hN l hl).1, fun e he => by have := (hN l hl).2 e he; show e.o < s1.g.bo; omega⟩
+  have hW1 : WOld w s1 (rs.map (·.1)) :=
+    ⟨fun k x hk => by have := hW.store k x hk; omega, fun e he =>
+      ⟨by have := (hW.frames e he).1; omega, fun r hr' =>
+        ⟨by have := ((hW.frames e he).2 r hr').1; omega, ((hW.frames e he).2 r hr').2⟩⟩⟩
+  have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl =>
+    ⟨fun x hx => by have := (hN l hl).1 x hx; omega, fun e he => by have := (hN l hl).2 e he; omega⟩
+  -- the need of the call, one register, rides on every run of `q`
+  have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
+      ridesOn env.cod q (ofSure (lazyReg (s1.g.re + 1))) vp = true := fun vp _ =>
+    ridesOn_parts env.cod q _ vp (hasParts_fits (Need.this (s1.g.re + 1)) vp (by simp [fits]))
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO hFp hFq hfol
+    (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
+    (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
+    hrq (tbind_isSome2 _ _ _ hS)
+  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  | none => rw [hpv] at hS; cases hS
+  | some tp =>
+    rw [hpv] at hE1 hS
+    cases tp with
+    | one x =>
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
+          some (Tone.one x) := by rw [hn2, hpv]; rfl
+      rw [e2']
+      exact hE1
+    | two x =>
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
+          some (Tone.two x) := by rw [hn2, hpv]; rfl
+      rw [e2']
+      exact hE1
+    | zero vp =>
+      have hS2 : (tbind (nommF libT (A 0) code n w.trace subj q) fun _ =>
+          (code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb).isSome = true := hS
+      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      | none => rw [hqv] at hS2; cases hS2
+      | some tq =>
+        rw [hqv] at hE1 hS2
+        cases tq with
+        | one x =>
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
+              some (Tone.one x) := by rw [hn2, hpv, hqv]; rfl
+          rw [e2']
+          exact hE1
+        | two x =>
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) =
+              some (Tone.two x) := by rw [hn2, hpv, hqv]; rfl
+          rw [e2']
+          exact hE1
+        | zero g =>
+          have hS3 : (nommF libT (A 0) code n w.trace vp nb).isSome = true := by
+            have hS2' : ((code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb).isSome = true := hS2
+            rw [hnb] at hS2'
+            exact hS2'
+          cases hcv : nommF libT (A 0) code n w.trace vp nb with
+          | none => rw [hcv] at hS3; cases hS3
+          | some r =>
+            have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, key))) = some r := by
+              rw [hn2, hpv, hqv]
+              show ((code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb) = _
+              rw [hnb]
+              exact hcv
+            have hE1' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+                RunSpec.blur (RunS w s3 (jmp0 o)
+                  (riders o ((ofSure (lazyReg (s1.g.re + 1)), vp, fP) :: rs))) := hE1
+            rw [e2', hE1']
+            have hbfit := hfit n w.trace vp hpv
+            by_cases hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true
+            · -- every request at the blocks can be honoured: the oracle is asked, on `opt` or on `pes`
+              have hRAc : RidersApart ((ofSure ⟨Need.this pro, HoonSet.empty⟩, A 0, whole) ::
+                  (ofSure ⟨subNed, HoonSet.empty⟩, A 0, whole) :: rs) := by
+                refine List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_,
+                  List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_, hRA'⟩⟩
+                · have e1 := mem_regs_thisS hx
+                  rcases List.mem_cons.1 hy with rfl | hy
+                  · have hx' : x ∈ lazyRegs (ofSure (⟨subNed, HoonSet.empty⟩ : Sure LS)) := hx'
+                    rw [lazyRegs_ofSure] at hx'
+                    have := (hreg x hx').2; omega
+                  · have := rlt y.1 (List.mem_map_of_mem hy) x hx'; omega
+                · have hx : x ∈ lazyRegs (ofSure (⟨subNed, HoonSet.empty⟩ : Sure LS)) := hx
+                  rw [lazyRegs_ofSure] at hx
+                  have := (hreg x hx).1
+                  have := rlt y.1 (List.mem_map_of_mem hy) x hx'; omega
+              obtain ⟨tonR, hcR, hcP, hbl⟩ : ∃ tonR, (∀ vals, fits subNed vp = true →
+                  split (needToOrd subNed) vp = some vals → w.O.call w.st b mdO vals w.trace (A 0) =
+                    some (tonR, w.st)) ∧ (fits subNed vp = false →
+                  w.O.call w.st b true [vp] w.trace (A 0) = some (tonR, w.st)) ∧
+                  RunSpec.blur (some tonR) = RunSpec.blur (some r) := by
+                cases hfx : fits subNed vp with
+                | true =>
+                  obtain ⟨m1, hm1⟩ : ∃ m1, fillNeed whole subNed vp HoonMap.empty = some m1 := by
+                    have := fillNeed_isSome whole subNed vp HoonMap.empty
+                    rw [hfx] at this
+                    cases hf : fillNeed whole subNed vp HoonMap.empty with
+                    | none => rw [hf] at this; cases this
+                    | some m1 => exact ⟨m1, rfl⟩
+                  obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
+                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
+                    (hmn.oracle w.O hO w.st nb vp vals w.trace r n hnb hbfit (by rw [← hord]; exact hvals) hcv)
+                  exact ⟨ton, fun vals' _ hv' => by rw [hvals] at hv'; cases hv'; exact hcall,
+                    fun h => (by cases h), hbl⟩
+                | false =>
+                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.2.2.2 w.st b nb vp w.trace (A 0) r n hnb hbfit hcv)
+                  exact ⟨ton, fun _ h => (by cases h), fun _ => hcall, hbl⟩
+              have hMB := mono_block hok1 out pro ⟨bo', hbo', hpo'⟩ (hp1 out) hre1 hpc b plO plP subNed hplO hplP
+                hnl hnd hsr hsc h3 w vp fP rs hW1 hN1 hRAc hH tonR tonR (fun hfx vals hv => hcR vals hfx hv) hcP
+              rw [hMB, ite_self]
+              rcases blur_cases hbl with ⟨v, rfl, rfl⟩ | ⟨v, rfl, rfl⟩ | ⟨t, t', rfl, rfl⟩
+              · exact e1 v vp hH
+              · rfl
+              · exact hbl
+            · -- a rider lacks a part of its need: the first block crashes on entry; the call is not hinted,
+              -- so the callee returns ((PURE)), and the rider crashes where the goal takes the product
+              have hex : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false := by
+                refine Classical.byContradiction fun hne => hH (fun y hy => ?_)
+                cases hy' : hasParts y.1.sure y.2.1 with
+                | true => rfl
+                | false => exact (hne ⟨y, hy, hy'⟩).elim
+              rw [mono_block_crash hok1 out pro ⟨bo', hbo', hpo'⟩ hre1 hpc b plO plP subNed hplO hplP hsr hsc h3
+                w vp fP rs hex]
+              obtain ⟨y, hy, hyf⟩ := hex
+              have hnh : hinted env.cod (Nomm.n2 p q (some (b, key))) = some false := by
+                have := hR y hy
+                simpa [ridesOn, hyf] using this
+              obtain ⟨v, rfl⟩ := hpu b nb (Or.inr (hinted_direct_cod env.cod p q b key hnh)) hnb vp hbfit
+                n w.trace r hcv
+              show _ = RunSpec.blur (Kont v)
+              rw [e2 ⟨y, hy, hyf⟩ v]
 
 end Formalization.SkaModel.RunSpec
