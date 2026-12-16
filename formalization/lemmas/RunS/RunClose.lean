@@ -14,7 +14,8 @@ the Hoon's terms, that says which part of a case it is.
 As it stands (2026-12-16): `[%0 ax]`, `[%1 k]`, `[%6 p q r]`, `[%7 p q]` (the tail is compiled under the head,
 Hoon line 4251), the indirect call `[%2 p q ~]` (`info` is `~`: the callee is not known at compile time), and
 the direct call `[%2 p q ~ b ~]` that is not soft and has no memo key, at `mono` `|` (`Cls.direct`), and the
-direct call `[%2 p q ~ b ~ k]` that is not soft and has a memo key that is an atom, at `mono` `|` (`Cls.memo`).
+direct call `[%2 p q ~ b ~ k]` that is not soft and has a memo key, at `mono` `|` (`Cls.memo` for a key that
+is an atom, `Cls.memoCell` for a key that is a cell).
 
 * `closesE`: `Cls env false sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by entry
   that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but what
@@ -73,6 +74,13 @@ inductive Cls (env : CallEnv) : Bool → Option Nomm → Nomm → Prop where
       Cls env false sup p → Cls env false sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = false →
       Cls env false sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
+  /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`, when `sof` is
+  false of the need `this`: the op is `%csm` on one register that holds the subject whole (Hoon lines 4004 to
+  4006), and it calls the subject version of the callee.  The callee's need is not read. -/
+  | memoCell {sup : Option Nomm} {p q : Nomm} {b : Bell} (kh kt : Noun) :
+      Cls env false sup p → Cls env false sup q →
+      env.sof (made p sup) p q b NeedOrd.this = false →
+      Cls env false sup (Nomm.n2 p q (some (b, some (Noun.cell kh kt))))
 
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of the class has `Law`. -/
@@ -93,6 +101,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_two_direct env snd code hc hen _ _ _ _ hbn hsof hE (ihp hm) (ihq hm)
   | memo a _ _ hbn hsof ihp ihq =>
     exact fun hm => law_two_cam env snd code hc hen _ _ _ _ a hbn hsof hE (ihp hm) (ihq hm)
+  | memoCell kh kt _ _ hsof ihp ihq =>
+    exact fun hm => law_two_csm env snd code hc hen _ _ _ _ kh kt hsof hE (ihp hm) (ihq hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class. -/
@@ -116,6 +126,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | direct _ _ _ _ _ _ => exact fun hm => by cases hm
   | memo _ _ _ _ _ _ _ => exact fun hm => by cases hm
+  | memoCell _ _ _ _ _ _ _ => exact fun hm => by cases hm
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
@@ -185,6 +196,16 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
       (runLCS2 env snd none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7))))) env code none
       (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7)))) :=
   closes0 env snd code hc hen (Cls.memo 7 (Cls.zero 1) (Cls.one fol) hbn hsof)
+
+/-- With a memo key that is a cell: persistent memoization.  The formula `[%2 [%0 1] [%1 fol] ~ b ~ [7 8]]`
+calls the subject version of the bell `b` on the subject whole.  Nothing is asked of the callee's need. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (hen : EnvOK env snd code) (b : Bell) (fol : Noun)
+    (hsof : env.sof (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 fol) b NeedOrd.this = false) :
+    Law (Ents NoSoftQ) AnySoft
+      (runLCS2 env snd none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)))))) env
+      code none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8))))) :=
+  closes0 env snd code hc hen (Cls.memoCell (A 7) (A 8) (Cls.zero 1) (Cls.one fol) hsof)
 
 /-! ## The tops for a nomm of the class -/
 

@@ -417,7 +417,7 @@ structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   pure : PureOK env code
   sound : ∀ nom ned, snd nom ned = true → SoundAt code nom ned
   sure : ∀ b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false → SureAt code b ned
-  sof : ∀ nom p q b ned, env.need b = some ned → env.sof nom p q b ned = false →
+  sof : ∀ nom p q b ned, env.sof nom p q b ned = false →
     snd nom ned = true ∨ (needSoft ned (env.sure b) b.less = some false ∧ hinted env.cod p = some false ∧
       hinted env.cod q = some false)
   nolax : ∀ b ned, env.need b = some ned → ordNoLax ned = true

@@ -80,16 +80,28 @@ def OracleBlind (O : Oracle σ) (need : Bell → Option NeedOrd) : Prop :=
   (∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul))
 
+/-- **(ORACLE-S)** (finding F-F of track RN1, 2026-12-16; the ops `%csl`, `%csf`, `%csm` of Hoon lines 4026 to
+4037, the second block of a call at `mono` `&`, lines 4069 to 4080, and `+soft-cons`).  A callee called in its
+subject version answers as the code table does on EVERY subject that fits its bell, up to the content of mean
+frames, whether or not the subject has the parts of the callee's need.  (The first clause of `OracleOK` says it
+of the subjects that have those parts only.)  The subject version is the code that takes the subject whole and
+takes it apart itself: a persistently memoized call (a memo key that is a cell) calls it, and so does a call at
+`mono` `&` whose subject lacks a part of the need. -/
+def OracleSub (O : Oracle σ) (code : Bell → Option Nomm) : Prop :=
+  ∀ st b nm x t gul r m, code b = some nm → SkaModel.Fits b.less x → nommF libT gul code m t x nm = some r →
+    sameAnswer (O.call st b true [x] t gul) (some (r, st))
+
 /-- The oracle answers a direct call as the code table does, on the subject `x` whose parts are the arguments, up
 to the content of mean frames (a trap of `+mink` holds the whole subject, and the arguments do not determine it),
-and an indirect call as `+mink`; and it is blind where (RUN) is (`OracleBlind`, since 2026-12-16). -/
+and an indirect call as `+mink`; it is blind where (RUN) is (`OracleBlind`, since 2026-12-16); and its subject
+version answers on every subject that fits the bell (`OracleSub`, since 2026-12-16). -/
 def OracleOK (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
   (∀ st b nm x vals t gul r m, code b = some nm → (need b).bind (fun nd => split nd x) = some vals →
     nommF libT gul code m t x nm = some r →
     sameAnswer (O.call st b false vals t gul) (some (r, st)) ∧
     sameAnswer (O.call st b true [x] t gul) (some (r, st))) ∧
   (∀ st u f gul r m, minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st)) ∧
-  OracleBlind O need
+  OracleBlind O need ∧ OracleSub O code
 
 /-- The model of `$` of `+run`: `runLCS2` for `mono` `|`, `runLCHR` for `mono` `&`, the two runs that the link
 files tie to the pill (`comp_run_softChain2` of `Compiler/CompRunSoftChain2.lean`, `cu_gate_hintM` of

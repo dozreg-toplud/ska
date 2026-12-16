@@ -132,26 +132,46 @@ theorem RunS_entry_crash {s : GenSf TM} (w : World σ) (t : Nat) (b : Blob) (rq 
 
 /-! ## 2. The block -/
 
+/-- **The call op of a direct call** (Hoon lines 4026 to 4037): on the registers `v` of the need of the call
+(`%cal`, `%caf` with a ring, `%cam` with a memo key that is an atom), or, in the subject version (`md` true), on
+the one register that holds the subject whole (`%csl`, `%csf` with a ring, `%csm` with a memo key).  The run
+does the same with the three ops of a version. -/
+def CallOp (pl : Pole) (a : Bell) (v : List Nat) (d : Nat) : Bool → Prop
+  | false => pl = Pole.cal a v d ∨ (∃ n, pl = Pole.caf a v d n) ∨ ∃ k, pl = Pole.cam a v d k
+  | true => ∃ s, v = [s] ∧ (pl = Pole.csl a s d ∨ (∃ n, pl = Pole.csf a s d n) ∨ ∃ k, pl = Pole.csm a s d k)
+
 /-- The step of the block `[~ [op]~ %hop t]` for a call op with arguments, `%cal` or `%caf`, when its requests
 can be honoured and its argument registers hold nouns: the oracle's answer. -/
 theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v : List Nat) (d o t : Nat)
     (rqs : List Req) (st st' : σ) (regs m1 : Regs) (trace : Trace) (vs : List Noun) (ton : Tone)
-    (hpl : pl = Pole.cal a v d ∨ (∃ n, pl = Pole.caf a v d n) ∨ ∃ k, pl = Pole.cam a v d k)
+    {md : Bool} (hpl : CallOp pl a v d md)
     (h : fills regs rqs = some m1) (hv : v.mapM (fun r => read r m1) = some vs)
-    (hO : O.call st a false vs trace scry = some (ton, st')) :
+    (hO : O.call st a md vs trace scry = some (ton, st')) :
     blockStep O scry ⟨[], [pl], Termin.hop ⟨[], t⟩⟩ rqs st regs trace ⟨[], o⟩ =
       match ton with
       | Tone.zero p => some (.inr (st', store d p m1, trace, ⟨[], t⟩))
       | Tone.one b => some (.inl (Tone.one b, st'))
       | Tone.two tr => some (.inl (Tone.two tr, st')) := by
   have h' : rqs.foldlM fillReq regs = some m1 := h
-  rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
-    simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hv, hO, afterCall, finStep]
+  cases md with
+  | false =>
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
+      simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hv, hO, afterCall, finStep]
+  | true =>
+    obtain ⟨s, rfl, hpl⟩ := hpl
+    obtain ⟨x, hx, rfl⟩ : ∃ x, read s m1 = some x ∧ vs = [x] := by
+      cases hx : read s m1 with
+      | none => simp [List.mapM_cons, hx] at hv
+      | some x =>
+        simp [List.mapM_cons, List.mapM_nil, hx] at hv
+        exact ⟨x, rfl, hv.symm⟩
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
+      simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hx, hO, afterCall, finStep]
 
 /-- The state after the block of the call: well formed, and nothing old is changed. -/
 theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)
-    (hpl : pl = Pole.cal bl v pro ∨ (∃ n, pl = Pole.caf bl v pro n) ∨ ∃ k, pl = Pole.cam bl v pro k) (region : List Nat) :
+    {md : Bool} (hpl : CallOp pl bl v pro md) (region : List Nat) :
     CallExt s1 (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) region := by
   have ok3 : StOK (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) := by
     refine StOK_emit hok _ ?_ ?_ ?_
@@ -159,12 +179,28 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
       simp [finTargets, jmp0] at ht
       rw [ht]; exact hout
     · intro x hx
-      rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;> (rw [hx]; exact hpro)
+      cases md with
+      | false =>
+        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;>
+          (rw [hx]; exact hpro)
+      | true =>
+        obtain ⟨s, rfl, hpl⟩ := hpl
+        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;>
+          (rw [hx]; exact hpro)
     · intro x hx
-      rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx <;>
-        (rcases hx with h | h
-         · rw [h]; exact hpro
-         · exact hv x h)
+      cases md with
+      | false =>
+        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx <;>
+          (rcases hx with h | h
+           · rw [h]; exact hpro
+           · exact hv x h)
+      | true =>
+        obtain ⟨s, rfl, hpl⟩ := hpl
+        rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx <;>
+          (rcases hx with h | h <;>
+            first
+            | (rw [h]; exact hpro)
+            | (rw [h]; exact hv s List.mem_cons_self))
   exact
     { ok := ok3
       bo_le := Nat.le_succ _
@@ -181,7 +217,7 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
 
 /-- The block of the call in the open code: no register of it is a proxy. -/
 theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed : Need)
-    (hpl : pl = Pole.cal bl (flattenNeed subNed) pro ∨ (∃ n, pl = Pole.caf bl (flattenNeed subNed) pro n) ∨ ∃ k, pl = Pole.cam bl (flattenNeed subNed) pro k)
+    {md : Bool} (hpl : CallOp pl bl (flattenNeed subNed) pro md)
     (hpc : HoonMap.get s1.g.cond pro = none) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) :
     HoonMap.get (unpM (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩).g) s1.g.bo =
       some ⟨[], [pl], Termin.hop ⟨[], out⟩⟩ := by
@@ -198,7 +234,15 @@ theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed
   rw [get_unpM_emitS]
   show (if s1.g.bo = s1.g.bo then some (renBlob (unproxy s1.g.cond) ⟨[], [pl], Termin.hop (jmp0 out)⟩) else _) = _
   rw [if_pos rfl]
-  rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, hu3, huv]
+  cases md with
+  | false =>
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;>
+      simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, hu3, huv]
+  | true =>
+    obtain ⟨s, hs, hpl⟩ := hpl
+    have hus : unproxy s1.g.cond s = s := unproxy_fix (hsc s (by rw [hs]; exact List.mem_cons_self))
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;>
+      simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, hu3, hus]
 
 set_option maxHeartbeats 1600000 in
 /-- **(CALL), the block of a direct call when every request at it can be honoured.**  In the state after the
@@ -210,7 +254,7 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = [])
     (hpc : HoonMap.get s1.g.cond pro = none)
     (bl : Bell) (pl : Pole) (subNed : Need)
-    (hpl : pl = Pole.cal bl (flattenNeed subNed) pro ∨ (∃ n, pl = Pole.caf bl (flattenNeed subNed) pro n) ∨ ∃ k, pl = Pole.cam bl (flattenNeed subNed) pro k)
+    {md : Bool} (hpl : CallOp pl bl (flattenNeed subNed) pro md)
     (hnl : ordNoLax (needToOrd subNed) = true) (hnd : (flattenNeed subNed).Nodup)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (w : World σ) (x : Noun) (fP f : Form) (rs : List Rider)
@@ -220,7 +264,7 @@ theorem call_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hfx : fits subNed x = true) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (ton : Tone)
     (hO : ∀ vals, split (needToOrd subNed) x = some vals →
-      w.O.call w.st bl false vals w.trace (A 0) = some (ton, w.st)) :
+      w.O.call w.st bl md vals w.trace (A 0) = some (ton, w.st)) :
     RunS w (emitS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩) (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, x, fP) :: rs)) =
       match ton with
@@ -341,7 +385,7 @@ entry, and the call is not made. -/
 theorem call_block_crash {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hpc : HoonMap.get s1.g.cond pro = none)
     (bl : Bell) (pl : Pole) (subNed : Need)
-    (hpl : pl = Pole.cal bl (flattenNeed subNed) pro ∨ (∃ n, pl = Pole.caf bl (flattenNeed subNed) pro n) ∨ ∃ k, pl = Pole.cam bl (flattenNeed subNed) pro k)
+    {md : Bool} (hpl : CallOp pl bl (flattenNeed subNed) pro md)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
