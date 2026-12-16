@@ -72,9 +72,6 @@ theorem mpeg_assoc (a : Nat) {b : Nat} (hb : 1 ≤ b) : ∀ c, 1 ≤ c →
       rw [e, mpeg_step _ (by omega) (by omega), mpeg_step _ (by omega) (by omega),
         ih (c / 2) (by omega) (by omega), mpeg_step _ (mpeg_pos hb (by omega)) (by omega)]
 
-/-- `b` is a part of `a` (the axis `b` is the axis `r` of `a` for some `r`). -/
-def under (a b : Nat) : Prop := ∃ r, 1 ≤ r ∧ b = Hoon.pegF a r
-
 theorem under_refl (a : Nat) : under a a := ⟨1, Nat.le_refl _, (zpeg_one a).symm⟩
 
 theorem under_le {a b : Nat} (h : under a b) : a ≤ b := by

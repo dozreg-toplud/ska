@@ -29,6 +29,71 @@ open Lazy
 
 variable {σ : Type}
 
+/-- `b` is a part of `a` (the axis `b` is the axis `r` of `a` for some `r`).  (Moved here from `RunMedeSoft.lean`
+for (NODES); its lemmas are there.) -/
+def under (a b : Nat) : Prop := ∃ r, 1 ≤ r ∧ b = Hoon.pegF a r
+
+/-- Two nodes of the subject of a callee are apart: one of them is no node (0: no part of the noun is the
+callee's), or none of the two holds the other. -/
+def NApart (a b : Nat) : Prop := a = 0 ∨ b = 0 ∨ (¬ under a b ∧ ¬ under b a)
+
+theorem NApart.symm {a b : Nat} (h : NApart a b) : NApart b a := by
+  rcases h with h | h | ⟨h1, h2⟩
+  · exact Or.inr (Or.inl h)
+  · exact Or.inl h
+  · exact Or.inr (Or.inr ⟨h2, h1⟩)
+
+/-- **(NODES)**, the place face of (PIECE) (SPEC-SOFT section 4; OURS, decided by the coordinator on 2026-12-16):
+two live soft labels of one call name parts of the callee's subject of which none holds the other.  So two
+failing tries of two entries of one call are never at the same node (`nodes_tries` of `RunSoftRun.lean`), and
+`RunS`, which reads the tries by node, does not depend on the order of the requests at the labels of a call.
+A clause of `SoftDom`, so of `StOK`, since 2026-12-16 (Fable 5.2); proved at every arm that names a label:
+`+soft-bond` (line 5257: the first label of a new call), `+soft-from` (5330: the same node under a new name),
+`+soft-split` (5356) and `+soft-into` (5372: the places that `+soft-rel`, line 5292, gives the pieces of one
+label are apart and inside the place of the label); the arms that retire a label (`+kern`, `+lerf`, `+mede`,
+`+collapse-lazy-atom` at a soft entry) keep it.  Executed first: harness H18, row `stNodes`. -/
+def NodesOK (sofp : TM SoftPart) : Prop :=
+  ∀ l1 l2 p1 p2, HoonMap.get sofp l1 = some p1 → HoonMap.get sofp l2 = some p2 → l1 ≠ l2 → p1.o = p2.o →
+    NApart p1.node p2.node
+
+/-- (NODES) of fewer labels. -/
+theorem NodesOK.sub {M M' : TM SoftPart} (h : NodesOK M)
+    (hs : ∀ l p, HoonMap.get M' l = some p → HoonMap.get M l = some p) : NodesOK M' :=
+  fun l1 l2 p1 p2 h1 h2 hne ho => h l1 l2 p1 p2 (hs l1 p1 h1) (hs l2 p2 h2) hne ho
+
+/-- (NODES) after a label is retired (`+soft-end`, Hoon line 5283). -/
+theorem NodesOK.del {M : TM SoftPart} (h : NodesOK M) (l : Nat) : NodesOK (HoonMap.del M l) :=
+  h.sub (fun x p hx => by
+    rw [HoonMap.get_del] at hx
+    split at hx
+    · cases hx
+    · exact hx)
+
+/-- (NODES) after a label is named (`+soft-name`, Hoon line 5274) for a part that is apart from the parts of the
+other labels of its call. -/
+theorem NodesOK.put {M : TM SoftPart} (h : NodesOK M) (n : Nat) (q : SoftPart)
+    (hq : ∀ l p, l ≠ n → HoonMap.get M l = some p → p.o = q.o → NApart q.node p.node) :
+    NodesOK (HoonMap.put M n q) := by
+  intro l1 l2 p1 p2 h1 h2 hne ho
+  rw [HoonMap.get_put] at h1 h2
+  by_cases e1 : l1 = n
+  · rw [if_pos e1] at h1
+    have e2 : l2 ≠ n := fun e => hne (e1.trans e.symm)
+    rw [if_neg e2] at h2
+    cases h1
+    exact hq l2 p2 e2 h2 ho.symm
+  · rw [if_neg e1] at h1
+    by_cases e2 : l2 = n
+    · rw [if_pos e2] at h2
+      cases h2
+      exact (hq l1 p1 e1 h1 ho).symm
+    · rw [if_neg e2] at h2
+      exact h l1 l2 p1 p2 h1 h2 hne ho
+
+/-- (NODES) with no label alive. -/
+theorem NodesOK.ofNone {M : TM SoftPart} (h : ∀ l, HoonMap.get M l = none) : NodesOK M :=
+  fun l1 _ p1 _ h1 _ _ _ => by rw [h l1] at h1; cases h1
+
 /-- **(DOM)** of SPEC-SOFT section 4, a state invariant of the soft arms (accepted by the coordinator on
 2026-12-16), a field of `StOK` since the fold of 2026-12-16 (Fable 5.2).  `+soft-bond` (Hoon lines 5257 to 5268)
 emits `last`, the block of the bond `o` and the head `h`, each a hop to the next, each fresh, rekeys the call at
@@ -59,6 +124,8 @@ structure SoftDom (s : GenSf TM) : Prop where
   Kept so that `lab` holds on when a later call is born: the block of the new bond is at or above the old
   `bo-gen`, so it is no old head. -/
   hlt : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c → c.head < s.g.bo
+  /-- (NODES), since 2026-12-16 (Fable 5.2): two labels of one call name parts of which none holds the other -/
+  nodes : NodesOK s.sofp
 
 /-- **(DOM) of a later state**: every block is an old block with the same jump targets, tagged only if it was,
 or jumps to no block of a bond; every open call is an old one with the same `head`, `out` and kind; no block of a bond is new; every
@@ -71,10 +138,11 @@ theorem SoftDom.mono {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo
     (hs : ∀ o c', HoonMap.get s'.soft o = some c' →
       ∃ c, HoonMap.get s.soft o = some c ∧ c'.head = c.head ∧ c'.out = c.out ∧ c'.kin = c.kin)
     (hn : ∀ o, HoonMap.get s.soft o = none → HoonMap.get s'.soft o = none)
-    (hp : ∀ l sp', HoonMap.get s'.sofp l = some sp' → ∃ l0 sp, HoonMap.get s.sofp l0 = some sp ∧ sp.o = sp'.o) :
+    (hp : ∀ l sp', HoonMap.get s'.sofp l = some sp' → ∃ l0 sp, HoonMap.get s.sofp l0 = some sp ∧ sp.o = sp'.o)
+    (hN : NodesOK s'.sofp) :
     SoftDom s' := by
   refine ⟨fun x b' hb' t ht c' hc' => ?_, fun o c' hc' hk => ?_, fun l sp' c' hl hc' => ?_,
-    fun x b' hb' htg t ht => ?_, fun l sp' c' hl hc' => ?_⟩
+    fun x b' hb' htg t ht => ?_, fun l sp' c' hl hc' => ?_, hN⟩
   · obtain ⟨c, hc, e1, _, _⟩ := hs t c' hc'
     rcases hb x b' hb' with ⟨b, hb0, e, _⟩ | hno
     · rw [e] at ht
@@ -107,7 +175,7 @@ theorem SoftDom.blocks {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.
           ((HoonMap.get s'.g.tags x).isSome = true → (HoonMap.get s.g.tags x).isSome = true)) ∨
         ∀ t ∈ finTargets b'.fin, HoonMap.get s.soft t = none) : SoftDom s' :=
   h.mono hbo hb (fun o c hc => ⟨c, by rw [← hso]; exact hc, rfl, rfl, rfl⟩) (fun o ho => by rw [hso]; exact ho)
-    (fun l sp hl => ⟨l, sp, by rw [← hsp]; exact hl, rfl⟩)
+    (fun l sp hl => ⟨l, sp, by rw [← hsp]; exact hl, rfl⟩) (by rw [hsp]; exact h.nodes)
 
 /-- (DOM) of a state with the same blocks, tags, soft calls and labels. -/
 theorem SoftDom.same {s s' : GenSf TM} (h : SoftDom s) (hbo : s.g.bo ≤ s'.g.bo) (hg : s'.g.blocks = s.g.blocks)
@@ -127,9 +195,10 @@ theorem SoftDom.tagged {s : GenSf TM} (h : SoftDom s) (o : Nat) (region : List N
       exact htg')
 
 /-- With no soft call open (DOM) says nothing. -/
-theorem SoftDom.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : SoftDom s := by
+theorem SoftDom.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none)
+    (hl : ∀ l, HoonMap.get s.sofp l = none) : SoftDom s := by
   refine ⟨fun _ _ _ t _ c hc => ?_, fun o c hc => ?_, fun _ sp c _ hc => ?_, fun _ _ _ _ t _ => h t,
-    fun _ sp c _ hc => ?_⟩
+    fun _ sp c _ hc => ?_, NodesOK.ofNone hl⟩
   · rw [h t] at hc; cases hc
   · rw [h o] at hc; cases hc
   · rw [h sp.o] at hc; cases hc

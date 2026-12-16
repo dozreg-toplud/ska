@@ -874,6 +874,30 @@ theorem Mk.st {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h : Mk j
           have ey2 : l = s.g.bo := ey
           omega
 
+/-- The places of the pieces of one label whose node is `n`: the node of each piece that asks something is inside
+`n` or no node, and the nodes of two of them are apart. -/
+def PlOK (n : Nat) (L : PieceL) : Prop :=
+  (∀ x ∈ L, sureEmpty x.2.1 = false → Sub n x.1.1) ∧
+  L.Pairwise (fun x y => sureEmpty x.2.1 = false → sureEmpty y.2.1 = false → NApart x.1.1 y.1.1)
+
+/-- **(NODES) after a run of `+soft-make`s** whose pieces are apart from each other and from the labels of the
+call. -/
+theorem Mk.nodes {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h : Mk j way s L s2) :
+    NodesOK s.sofp →
+    (∀ x ∈ L, sureEmpty x.2.1 = false → ∀ l q, HoonMap.get s.sofp l = some q → q.o = j → NApart x.1.1 q.node) →
+    L.Pairwise (fun x y => sureEmpty x.2.1 = false → sureEmpty y.2.1 = false → NApart x.1.1 y.1.1) →
+    NodesOK s2.sofp := by
+  induction h with
+  | nil s => exact fun hN _ _ => hN
+  | @cons s s1 s2 d sur b L e hrest ih =>
+    intro hN hold hpw
+    have hpw' := List.pairwise_cons.1 hpw
+    refine ih (mkPiece_nodes e hN (fun he l q hq ho => hold _ (List.mem_cons_self ..) he l q hq ho))
+      (fun x hx hxe l q hq ho => ?_) hpw'.2
+    rcases mkPiece_labs e hq with h1 | ⟨h1, h2⟩
+    · exact hold x (List.mem_cons_of_mem _ hx) hxe l q h1 ho
+    · rw [h2]; exact (hpw'.1 x hx h1 hxe).symm
+
 theorem Mk.w {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h : Mk j way s L s2) :
     StOKw s → (HoonMap.get s.soft j).isSome = true → StOKw s2 := by
   induction h with
@@ -1057,6 +1081,17 @@ inductive SibL (p : SoftPart) : Nat → List (Bool × Need) → PieceL → Prop
         ((pl, (⟨if off = Need.none then Need.none else fromPath off (2 * s + (if h then 1 else 0)),
           HoonSet.empty⟩ : Sure LS), b) :: L)
 
+/-- The node of the place down the way is inside the node of the place, or no node. -/
+theorem wayPl_sub : ∀ (sibs : List (Bool × Need)) (np : Nat × Nat), Sub np.1 (wayPl np sibs).1
+  | [], np => Sub.refl _
+  | (_, _) :: rest, np => (descend_sub np _).trans (wayPl_sub rest _)
+
+theorem descend_apartB (np : Nat × Nat) (h : Bool) {a b : Nat} (ha : Sub (descend np (if h then 0 else 1)).1 a)
+    (hb : Sub (descend np (if h then 1 else 0)).1 b) : NApart a b := by
+  cases h
+  · exact (descend_apart np hb ha).symm
+  · exact descend_apart np ha hb
+
 theorem sureEmpty_none : sureEmpty (⟨Need.none, HoonSet.empty⟩ : Sure LS) = true := by
   unfold sureEmpty
   simp only [decide_true, Bool.true_and]
@@ -1186,6 +1221,49 @@ theorem softIntoLoop_spec (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)
       obtain ⟨L, e1, m1, s1⟩ := ih (2 * s + (if h then 0 else 1)) (b ++ out) st1 st' res (by omega) hrest
       refine ⟨(d, _, b) :: L, ?_, Mk.cons e m1, SibL.cons s h _ sibs L d b hd s1⟩
       rw [e1]; simp
+
+/-- At an axis that is 1 the way has no step. -/
+theorem IntoN.nil_of_le {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole}
+    (I : IntoN N M axe ned nd sibs K) (h : axe ≤ 1) : sibs = [] := by
+  cases I with
+  | stop _ _ _ _ => rfl
+  | step _ _ _ _ _ _ _ _ _ _ _ _ h2' => omega
+
+/-- **The places of the pieces of the siblings** (the loop of `+soft-into`, Hoon lines 5381 to 5390): the node of
+each is inside the node of the place at `s`, apart from everything inside the place down the way, and apart from
+the nodes of the others. -/
+theorem SibL.places {p : SoftPart} : ∀ {s : Nat} {sibs : List (Bool × Need)} {L : PieceL}, SibL p s sibs L →
+    1 ≤ s → ∀ np : Nat × Nat, Jp p.node p.pre s np →
+    (∀ x ∈ L, sureEmpty x.2.1 = false →
+      Sub np.1 x.1.1 ∧ ∀ n, Sub (wayPl np sibs).1 n → NApart n x.1.1) ∧
+    L.Pairwise (fun x y => sureEmpty x.2.1 = false → sureEmpty y.2.1 = false → NApart x.1.1 y.1.1) := by
+  intro s sibs L h
+  induction h with
+  | nil s => exact fun _ _ _ => ⟨fun x hx => (by cases hx), List.Pairwise.nil⟩
+  | cons s h off rest L pl b hpl hrest ih =>
+    intro hs np hJ
+    have hJ' := hJ.step hs (j := if h then 0 else 1) (by cases h <;> simp)
+    obtain ⟨i1, i2⟩ := ih (by cases h <;> simp <;> omega) _ hJ'
+    -- the place of the head piece, when it asks something
+    have hhead : sureEmpty (⟨if off = Need.none then Need.none else
+        fromPath off (2 * s + (if h then 1 else 0)), HoonSet.empty⟩ : Sure LS) = false →
+        pl.1 = (descend np (if h then 1 else 0)).1 := by
+      intro he
+      have hoff : off ≠ Need.none := by
+        intro e0
+        rw [if_pos e0, sureEmpty_none] at he
+        cases he
+      obtain ⟨node, pre, hr, rfl⟩ := hpl hoff
+      have := hJ _ (by cases h <;> simp : (if h then 1 else 0) < 2) (node, pre) hr
+      rw [← this]
+    refine ⟨fun x hx he => ?_, List.pairwise_cons.2 ⟨fun y hy he1 he2 => ?_, i2⟩⟩
+    · rcases List.mem_cons.1 hx with rfl | hx
+      · rw [hhead he]
+        exact ⟨descend_sub np _, fun n hn =>
+          descend_apartB np h ((wayPl_sub rest _).trans hn) (Sub.refl _)⟩
+      · exact ⟨(descend_sub np _).trans (i1 x hx he).1, (i1 x hx he).2⟩
+    · rw [hhead he1]
+      exact (descend_apartB np h (i1 y hy he2).1 (Sub.refl _)).symm
 
 /-- The edited noun has a cell at every step of the way. -/
 def Cells : Noun → List (Bool × Need) → Prop
@@ -1413,7 +1491,7 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
     ∃ (p : SoftPart) (g1 : Gen TM) (K : List Pole) (Lf : PieceL),
       HoonMap.get s.sofp e.o = some p ∧ 1 ≤ axe ∧
       Prep (fun x => if x = p.o then K else []) s.g g1 ∧
-      Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ Lf s' ∧
+      Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ Lf s' ∧ PlOK p.node Lf ∧
       (bd ++ out).Perm (Lf.flatMap (·.2.2)) ∧
       (∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re ∧ (x ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ x)) ∧
       (∀ x ∈ Lf, noLax x.2.1.ned = true ∧
@@ -1467,7 +1545,38 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
       have cL : ∀ (sur : NeedOrd) (k : Sock) (r : Noun), cutAll sur k (softG s' p.o r bl) =
           cutOne sur k ⟨r, Need.none, HoonSet.toList (if axe = 1 then lr else HoonSet.put lr axe), dl.1, dl.2⟩ :=
         fun sur k r => (hH _ (List.mem_cons_of_mem _ List.mem_cons_self) r).cut sur k
-      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, ?_, f2, ?_, ?_, ?_⟩
+      -- (NODES): the places of the pieces
+      have SP := sL.places (Nat.le_refl 1) (p.node, p.pre) (Jp.base _ _)
+      have hDD : sureEmpty (⟨nd, ld⟩ : Sure LS) = false → Sub (wayPl (p.node, p.pre) sibs).1 dd.1 := by
+        intro he
+        obtain ⟨node, pre, hr, edd⟩ := hdd he
+        rw [edd]
+        show Sub _ node
+        by_cases h1 : axe = 1
+        · subst h1
+          have hsib : sibs = [] := I.nil_of_le (Nat.le_refl 1)
+          subst hsib
+          show Sub p.node node
+          rcases softRel_one hr with ⟨_, h0, _⟩ | ⟨_, h0, _⟩
+          · exact Or.inl h0
+          · rw [h0]; exact Sub.refl _
+        · obtain ⟨e1, _⟩ := wayPl_rel I (by omega) 1 (p.node, p.pre) (Nat.le_refl 1) (Jp.base _ _) (node, pre)
+            (by rw [zpeg_one_left]; exact hr)
+          rw [← e1]; exact Sub.refl _
+      have hPl : PlOK p.node ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
+          (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L) := by
+        refine ⟨fun x hx he => ?_, List.pairwise_cons.2 ⟨fun y hy he1 he2 => ?_,
+          List.pairwise_cons.2 ⟨fun y hy he1 he2 => ?_, SP.2⟩⟩⟩
+        · rcases List.mem_cons.1 hx with rfl | hx
+          · exact (wayPl_sub sibs (p.node, p.pre)).trans (hDD he)
+          · rcases List.mem_cons.1 hx with rfl | hx
+            · exact Or.inl (by rw [hdl he])
+            · exact (SP.1 x hx he).1
+        · rcases List.mem_cons.1 hy with rfl | hy
+          · exact Or.inr (Or.inl (by rw [hdl he2]))
+          · exact (SP.1 y hy he2).2 _ (hDD he1)
+        · exact Or.inl (by rw [hdl he1])
+      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, hPl, ?_, f2, ?_, ?_, ?_⟩
       · rw [List.flatMap_cons, List.flatMap_cons]
         exact List.Perm.append_left bd (List.perm_append_comm.trans
           (List.Perm.append_left bl ((List.reverse_perm L).flatMap_right _)))
@@ -1549,7 +1658,8 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
     (hok : StOK s) (hg : HoonMap.get s.sofp e.o = some p)
     (hprep : Prep (fun x => if x = p.o then K else []) s.g g1)
     (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re)
-    (hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ L s') (hE : E.Perm (L.flatMap (·.2.2))) :
+    (hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ L s') (hPl : PlOK p.node L)
+    (hE : E.Perm (L.flatMap (·.2.2))) :
     StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
     HoonMap.get s'.sofp e.o = none ∧
     (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1597,6 +1707,8 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
       (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
+      (hmk.nodes (hok.dom.nodes.del e.o)
+        (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩
@@ -1673,9 +1785,10 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m =
               (takenAt s' (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m).map fun _ => Option.none) := by
-  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hperm, hK, hLf, hcut, hcrash⟩ := softInto_gate h hok hnl hnd hreg
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash⟩ :=
+    softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
-    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hperm
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm
   have hpc : ∀ b ∈ bd ++ out, noLax b.sure.ned = true ∧
       ∀ z ∈ flattenNeed b.sure.ned, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z) := by
     intro b hb

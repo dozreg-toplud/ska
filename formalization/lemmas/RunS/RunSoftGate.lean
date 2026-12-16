@@ -752,6 +752,99 @@ theorem softRel_half {node pre : Nat} {i : Nat} (hi : i < 2) {np : Nat × Nat}
       rw [show 2 * 1 + i = 2 + i from by omega] at h2
       rw [h2] at h; exact (Option.some.inj h).symm
 
+/-! ### (NODES): the places of the pieces of one label are apart, and inside the place of the label -/
+
+/-- Two axes that hold a common part: one of them holds the other. -/
+theorem under_comp {a b : Nat} (ha : 1 ≤ a) (hb : 1 ≤ b) : ∀ c, under a c → under b c → under a b ∨ under b a := by
+  intro c
+  induction c using Nat.strongRecOn with
+  | ind c ih =>
+    intro h1 h2
+    rcases (under_iff ha c).1 h1 with e1 | ⟨c2, u1⟩
+    · rcases (under_iff hb c).1 h2 with e2 | ⟨c2, u2⟩
+      · rw [← e1, ← e2]; exact Or.inl (under_refl c)
+      · right
+        have hb2 : 1 ≤ c / 2 := Nat.le_trans hb (under_le u2)
+        have hc : under (c / 2) c := by
+          have := under_child hb2 (i := c % 2) (by omega)
+          rw [show 2 * (c / 2) + c % 2 = c from by omega] at this
+          exact this
+        rw [← e1]; exact under_trans u2 hc
+    · rcases (under_iff hb c).1 h2 with e2 | ⟨_, u2⟩
+      · left
+        have ha2 : 1 ≤ c / 2 := Nat.le_trans ha (under_le u1)
+        have hc : under (c / 2) c := by
+          have := under_child ha2 (i := c % 2) (by omega)
+          rw [show 2 * (c / 2) + c % 2 = c from by omega] at this
+          exact this
+        rw [← e2]; exact under_trans u1 hc
+      · exact ih (c / 2) (by omega) u1 u2
+
+/-- The node `n` is inside the node `a`, or is no node (0). -/
+def Sub (a n : Nat) : Prop := n = 0 ∨ (a ≠ 0 ∧ under a n)
+
+theorem Sub.refl (a : Nat) : Sub a a := by
+  by_cases h : a = 0
+  · exact Or.inl h
+  · exact Or.inr ⟨h, under_refl a⟩
+
+theorem Sub.trans {a b c : Nat} (h1 : Sub a b) (h2 : Sub b c) : Sub a c := by
+  rcases h2 with h | ⟨hb, h2⟩
+  · exact Or.inl h
+  · rcases h1 with h | ⟨ha, h1⟩
+    · exact absurd h hb
+    · exact Or.inr ⟨ha, under_trans h1 h2⟩
+
+/-- A node inside a node that is apart from `b` is apart from `b`. -/
+theorem NApart.sub {a b n : Nat} (h : NApart a b) (hn : Sub a n) : NApart n b := by
+  rcases hn with hn | ⟨ha, hu⟩
+  · exact Or.inl hn
+  · rcases h with h | h | ⟨h1, h2⟩
+    · exact absurd h ha
+    · exact Or.inr (Or.inl h)
+    · by_cases hb : b = 0
+      · exact Or.inr (Or.inl hb)
+      · refine Or.inr (Or.inr ⟨fun hnb => h1 (under_trans hu hnb), fun hbn => ?_⟩)
+        rcases under_comp (by omega) (by omega) n hu hbn with h | h
+        · exact h1 h
+        · exact h2 h
+
+/-- The node of a half of a place is inside the node of the place, or no node. -/
+theorem descend_sub (np : Nat × Nat) (i : Nat) : Sub np.1 (descend np i).1 := by
+  have key : Sub np.1 (descend np 0).1 ∧ Sub np.1 (descend np 1).1 := by
+    rw [(descend_halves np).1, (descend_halves np).2]
+    rcases halves_cases np.1 np.2 with ⟨e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩
+    · exact ⟨Or.inl e1, Or.inl e2⟩
+    · rw [e1, e2]
+      exact ⟨Or.inr ⟨hn, under_child (by omega) (by omega)⟩, Or.inr ⟨hn, under_child (by omega) (by omega)⟩⟩
+    · rw [e1, e2]; exact ⟨Sub.refl _, Or.inl rfl⟩
+    · rw [e1, e2]; exact ⟨Or.inl rfl, Sub.refl _⟩
+  by_cases hi : i = 0
+  · subst hi; exact key.1
+  · have e : descend np i = descend np 1 := by unfold descend; rw [if_neg hi, if_neg (by omega)]
+    rw [e]; exact key.2
+
+/-- **The two halves of a place are apart**, with everything inside them (`+soft-rel`, Hoon line 5292, at the
+axes 2 and 3: the two nodes below a node, or the node on one side and no node on the other). -/
+theorem descend_apart (np : Nat × Nat) {n0 n1 : Nat} (h0 : Sub (descend np 0).1 n0)
+    (h1 : Sub (descend np 1).1 n1) : NApart n0 n1 := by
+  rw [(descend_halves np).1] at h0
+  rw [(descend_halves np).2] at h1
+  rcases h0 with h0 | ⟨a0, u0⟩
+  · exact Or.inl h0
+  rcases h1 with h1 | ⟨a1, u1⟩
+  · exact Or.inr (Or.inl h1)
+  rcases halves_cases np.1 np.2 with ⟨e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩ | ⟨hn, e1, e2⟩
+  · exact absurd e1 a0
+  · rw [e1] at u0; rw [e2] at u1
+    refine Or.inr (Or.inr ⟨fun h => ?_, fun h => ?_⟩)
+    · have := under_sib (by omega : 1 ≤ np.1) n1 (by omega : 0 < 2) (by omega : 1 < 2) (under_trans u0 h) u1
+      omega
+    · have := under_sib (by omega : 1 ≤ np.1) n0 (by omega : 0 < 2) (by omega : 1 < 2) u0 (under_trans u1 h)
+      omega
+  · exact absurd e2 a1
+  · exact absurd e1 a0
+
 /-- What `+soft-make` does for a half: nothing for a half that asks nothing, else an entry at the fresh label
 `bo-gen` that names the place `d` of the call `j`. -/
 def mkPiece (j : Nat) (d : Nat × Nat) (way : LazyWay) (sur : Sure LS) (s : GenSf TM) :
@@ -947,6 +1040,44 @@ theorem mkPiece_st {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s
     · show HoonMap.get (HoonMap.put s.sofp s.g.bo _) s.g.bo = _
       rw [HoonMap.get_put, if_pos rfl]
 
+/-- The labels after `mkPiece`: the old ones, and the label of the piece when it asks something. -/
+theorem mkPiece_labs {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) {l : Nat} {q : SoftPart}
+    (hq : HoonMap.get s1.sofp l = some q) :
+    HoonMap.get s.sofp l = some q ∨ (sureEmpty sur = false ∧ q = ⟨j, d.1, d.2⟩) := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h; cases h; exact Or.inl hq
+  · rw [if_neg he] at h; cases h
+    have hq' : HoonMap.get (HoonMap.put s.sofp s.g.bo (⟨j, d.1, d.2⟩ : SoftPart)) l = some q := hq
+    rw [HoonMap.get_put] at hq'
+    by_cases hl : l = s.g.bo
+    · rw [if_pos hl] at hq'; cases hq'; exact Or.inr ⟨Bool.eq_false_iff.2 he, rfl⟩
+    · rw [if_neg hl] at hq'; exact Or.inl hq'
+
+/-- **(NODES) after `+soft-make`** (Hoon line 5320) of a piece whose node is apart from the nodes of the labels
+of its call. -/
+theorem mkPiece_nodes {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) (hN : NodesOK s.sofp)
+    (hd : sureEmpty sur = false → ∀ l q, HoonMap.get s.sofp l = some q → q.o = j → NApart d.1 q.node) :
+    NodesOK s1.sofp := by
+  unfold mkPiece at h
+  by_cases he : sureEmpty sur = true
+  · rw [if_pos he] at h; cases h; exact hN
+  · rw [if_neg he] at h; cases h
+    exact hN.put _ _ (fun l q _ hq ho => hd (Bool.eq_false_iff.2 he) l q hq ho)
+
+/-- The labels of the call of a label `eo` that stay when it is retired are apart from every node inside its
+node. -/
+theorem nodes_rest {M : TM SoftPart} (hN : NodesOK M) {eo : Nat} {p : SoftPart} (hg : HoonMap.get M eo = some p)
+    {l : Nat} {q : SoftPart} (hq : HoonMap.get (HoonMap.del M eo) l = some q) (ho : q.o = p.o) {n : Nat}
+    (hn : Sub p.node n) : NApart n q.node := by
+  rw [HoonMap.get_del] at hq
+  by_cases hle : l = eo
+  · rw [if_pos hle] at hq; cases hq
+  · rw [if_neg hle] at hq
+    exact (hN eo l p q hg hq (fun e => hle e.symm) ho.symm).sub hn
+
 /-- `mkPiece` keeps a state well formed but for (DOM), when the call is open. -/
 theorem mkPiece_w {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
     {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) (hw : StOKw s)
@@ -965,7 +1096,8 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
     (hprep : Prep (fun x => if x = p.o then K else []) s.g g1)
     (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re)
     (e3 : (bh, s3) = mkPiece p.o d0 e.way sh ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩)
-    (e4 : (bt, s') = mkPiece p.o d1 e.way st s3) :
+    (e4 : (bt, s') = mkPiece p.o d1 e.way st s3)
+    (hd0 : Sub p.node d0.1) (hd1 : Sub p.node d1.1) (hd : NApart d0.1 d1.1) :
     StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
     HoonMap.get s'.sofp e.o = none ∧
     (∀ l, l < s.g.bo → l ≠ e.o → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
@@ -1055,6 +1187,12 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
       (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
+      (mkPiece_nodes e4
+        (mkPiece_nodes e3 (hok.dom.nodes.del e.o) (fun _ l q hq ho => nodes_rest hok.dom.nodes hg hq ho hd0))
+        (fun _ l q hq ho => by
+          rcases mkPiece_labs e3 hq with h1 | ⟨_, h1⟩
+          · exact nodes_rest hok.dom.nodes hg h1 ho hd1
+          · rw [h1]; exact hd.symm))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩
@@ -1142,6 +1280,8 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+    (descend_sub (p.node, p.pre) 0) (descend_sub (p.node, p.pre) 1)
+    (descend_apart (p.node, p.pre) (Sub.refl _) (Sub.refl _))
   have hsh : ∀ b ∈ bh, b.sure = sh := by
     intro b hb
     rcases (mkPiece_st e3).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩

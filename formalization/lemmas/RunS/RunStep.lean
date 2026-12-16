@@ -64,7 +64,7 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
   have n2 : ∀ {o : Nat} {e : SoftPart} {P : Prop}, HoonMap.get (HoonMap.empty : TM SoftPart) o = some e → P :=
     fun he => by rw [e2] at he; cases he
   exact ⟨hs.nodrop, hs.lab, ⟨rank, hr, fun o e he => n1 he⟩, hs.defs, hs.cond, hs.uses, fun l p hp => n2 hp,
-    hs.tagl, SoftDom.ofNone e1, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp⟩⟩
+    hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp⟩⟩
 
 theorem Step.ok {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g) :
     GOK g' :=

@@ -322,7 +322,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     | none => rfl
     | some t => have := h.tagl k t ht; omega
   refine h6'.ok ⟨fun x b hx t ht c' hc' => ?_, fun o c' hc' hk => ?_, fun l sp c' hl hc' => ?_,
-    fun x b hx htg t ht => ?_, fun l sp c' hl hc' => ?_⟩
+    fun x b hx htg t ht => ?_, fun l sp c' hl hc' => ?_, ?_⟩
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
@@ -409,6 +409,25 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       have hlt : sp.o < s1.g.bo := h.lab_lt hl
       rw [bornS_soft, if_neg (by omega), if_neg (by omega)] at hc'
       have := h.dom.hlt l sp c' hl hc'; omega
+  · -- (NODES): the main label is the one label of the new call (Hoon line 5266)
+    intro l1 l2 p1 p2 h1 h2 hne ho
+    rw [bornS_sofp] at h1 h2
+    by_cases e1 : l1 = s1.g.bo + 4
+    · rw [if_pos e1] at h1; cases h1
+      by_cases e2 : l2 = s1.g.bo + 4
+      · exact absurd (e1.trans e2.symm) hne
+      · rw [if_neg e2] at h2
+        have := h.lab_lt h2
+        have ho' : s1.g.bo + 2 = p2.o := ho
+        omega
+    · rw [if_neg e1] at h1
+      by_cases e2 : l2 = s1.g.bo + 4
+      · rw [if_pos e2] at h2; cases h2
+        have := h.lab_lt h1
+        have ho' : p1.o = s1.g.bo + 2 := ho
+        omega
+      · rw [if_neg e2] at h2
+        exact h.dom.nodes l1 l2 p1 p2 h1 h2 hne ho
 
 /-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`. -/
 theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTargets B.fin, t < s1.g.bo)

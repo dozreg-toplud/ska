@@ -454,4 +454,144 @@ theorem splitCut_two_law {N N1 : Nat} {P : Regs → Prop} (O : Oracle σ) (scry 
     SplitCut O scry N P sur k (K2 ++ K1) (G1 ++ G2) ((A1 ++ A2) ++ (B1 ++ B2)) :=
   splitCut_permR O scry sur k (splitCut_two O scry sur k h1 h2 hN hF h1') (perm_4 A1 A2 B1 B2)
 
+/-! ## 6. (NODES): the failing tries of the requests at the labels of one call are at different nodes
+
+`NodesOK` (a clause of `SoftDom`, so of `StOK`; `RunHop.lean`) says that two live labels of one call name parts
+of the callee's subject of which none holds the other.  The tries of one cut are under the node of its noun
+(`softCut_nodes`).  So the tries of the cut of the nouns at different labels of one call are at different nodes:
+the hypothesis `hG` of `splitCut_perm` and the first clause of `hF` of `splitCut_two`, for the requests of the
+goal's need in the state before `+split` or `+into`. -/
+
+/-- The tries of the cut of nouns whose nodes are apart are at different nodes, each under the node of its
+noun. -/
+theorem cutAll_nodes (sur : NeedOrd) (k : Sock) : ∀ (ts : List Taken) (c : Cut),
+    ts.Pairwise (fun a b => NApart a.node b.node) → cutAll sur k ts = some c →
+    (∀ t ∈ c.tries, ∃ a ∈ ts, a.node ≠ 0 ∧ under a.node t.1) ∧ (c.tries.map (·.1)).Nodup
+  | [], c, _, h => by
+    rw [cutAll_nil] at h; cases h
+    exact ⟨fun t ht => (by cases ht), List.nodup_nil⟩
+  | a :: rest, c, hp, h => by
+    have hp' := List.pairwise_cons.1 hp
+    rw [show a :: rest = [a] ++ rest from rfl, cutAll_append] at h
+    cases ha : cutAll sur k [a] with
+    | none => rw [ha] at h; cases h
+    | some x =>
+      cases hr : cutAll sur k rest with
+      | none => rw [ha, hr] at h; cases h
+      | some y =>
+        rw [ha, hr] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        obtain ⟨i1, i2⟩ := cutAll_nodes sur k rest y hp'.2 hr
+        rw [cutAll_one] at ha
+        cases hc1 : cutOne sur k a with
+        | none => rw [hc1] at ha; cases ha
+        | some c0 =>
+          rw [hc1] at ha
+          simp only [Option.map_some, Option.some.injEq] at ha
+          subst ha
+          have hsc : softCut sur k a.ned a.v a.node a.pre = some c0 := by
+            unfold cutOne at hc1
+            split at hc1
+            · exact hc1
+            · cases hc1
+          obtain ⟨s1, s2⟩ := softCut_nodes sur k a.ned a.v a.node a.pre c0 hsc
+          show (∀ t ∈ (c0.tries ++ []) ++ y.tries, ∃ a' ∈ a :: rest, a'.node ≠ 0 ∧ under a'.node t.1) ∧
+            (((c0.tries ++ []) ++ y.tries).map (fun (t : Nat × Noun × Need) => t.1)).Nodup
+          rw [List.append_nil]
+          refine ⟨fun t ht => ?_, ?_⟩
+          · rcases List.mem_append.1 ht with ht | ht
+            · exact ⟨a, List.mem_cons_self .., s1 t ht⟩
+            · obtain ⟨b, hb, r⟩ := i1 t ht
+              exact ⟨b, List.mem_cons_of_mem _ hb, r⟩
+          · rw [List.map_append]
+            refine List.nodup_append.2 ⟨s2, i2, fun u hu v hv e => ?_⟩
+            obtain ⟨t1, ht1, rfl⟩ := List.mem_map.1 hu
+            obtain ⟨t2, ht2, rfl⟩ := List.mem_map.1 hv
+            obtain ⟨b, hb, hb0, hbu⟩ := i1 t2 ht2
+            obtain ⟨ha0, hau⟩ := s1 t1 ht1
+            rw [← e] at hbu
+            rcases hp'.1 b hb with h0 | h0 | ⟨n1, n2⟩
+            · exact ha0 h0
+            · exact hb0 h0
+            · rcases under_comp (by omega) (by omega) t1.1 hau hbu with h3 | h3
+              · exact n1 h3
+              · exact n2 h3
+
+/-- The nouns of requests at different labels of one call have nodes that are apart: each is the node of the
+label of its request. -/
+theorem pend_nodes {s : GenSf TM} (hN : NodesOK s.sofp) (o : Nat) : ∀ (rq : List Req) (ts : List Taken),
+    (rq.map (·.o)).Nodup → pend s rq o = some ts →
+    ts.Pairwise (fun a b => NApart a.node b.node) ∧
+    ∀ a ∈ ts, ∃ q ∈ rq, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ a.node = p.node
+  | [], ts, _, h => by
+    have h' : some ([] : List Taken) = some ts := h
+    cases h'
+    exact ⟨List.Pairwise.nil, fun a ha => (by cases ha)⟩
+  | q :: L, ts, hnd, h => by
+    have hnd' := List.nodup_cons.1 (show (q.o :: L.map (·.o)).Nodup from hnd)
+    have skip : pend s L o = some ts →
+        ts.Pairwise (fun a b => NApart a.node b.node) ∧
+        ∀ a ∈ ts, ∃ q' ∈ q :: L, ∃ p, HoonMap.get s.sofp q'.o = some p ∧ p.o = o ∧ a.node = p.node := by
+      intro h1
+      obtain ⟨i1, i2⟩ := pend_nodes hN o L ts hnd'.2 h1
+      exact ⟨i1, fun a ha => by
+        obtain ⟨q', hq', r⟩ := i2 a ha
+        exact ⟨q', List.mem_cons_of_mem _ hq', r⟩⟩
+    cases hq : HoonMap.get s.sofp q.o with
+    | none => rw [pend_cons_none hq] at h; exact skip h
+    | some p =>
+      by_cases hpo : p.o = o
+      · have hb : atBond s o q = true := by rw [atBond_at hq o]; simp [hpo]
+        unfold pend at h
+        rw [List.filter_cons_of_pos hb, List.mapM_cons] at h
+        cases ht : takePend s q with
+        | none =>
+          rw [ht] at h
+          have h' : (Option.none : Option (List Taken)) = some ts := h
+          cases h'
+        | some t =>
+          cases hr : (L.filter (atBond s o)).mapM (takePend s) with
+          | none =>
+            rw [ht, hr] at h
+            have h' : (Option.none : Option (List Taken)) = some ts := h
+            cases h'
+          | some R =>
+            rw [ht, hr] at h
+            have h' : some (t :: R) = some ts := h
+            cases h'
+            obtain ⟨i1, i2⟩ := pend_nodes hN o L R hnd'.2 hr
+            have etn : t.node = p.node := by
+              unfold takePend at ht
+              rw [hq] at ht
+              simp only [Option.bind_some] at ht
+              split at ht
+              · cases ht; rfl
+              · cases ht
+            refine ⟨List.pairwise_cons.2 ⟨fun b hb' => ?_, i1⟩, fun a ha => ?_⟩
+            · obtain ⟨q', hq', p', hp', ho', en'⟩ := i2 b hb'
+              rw [etn, en']
+              exact hN q.o q'.o p p' hq hp' (fun e => hnd'.1 (List.mem_map.2 ⟨q', hq', e.symm⟩))
+                (hpo.trans ho'.symm)
+            · rcases List.mem_cons.1 ha with rfl | ha
+              · exact ⟨q, List.mem_cons_self .., p, hq, hpo, etn⟩
+              · obtain ⟨q', hq', r⟩ := i2 a ha
+                exact ⟨q', List.mem_cons_of_mem _ hq', r⟩
+      · rw [pend_cons_other hq hpo] at h; exact skip h
+
+/-- **(NODES) as the laws read it**: in a well formed state the failing tries of the requests at different
+labels of one call are at different nodes.  No premise: `NodesOK` is a clause of `StOK`. -/
+theorem nodes_tries {s : GenSf TM} (hok : StOK s) (sur : NeedOrd) (k : Sock) (o : Nat) {rq : List Req}
+    (hnd : (rq.map (·.o)).Nodup) {ts : List Taken} (hp : pend s rq o = some ts) {c : Cut}
+    (hc : cutAll sur k ts = some c) : (c.tries.map (·.1)).Nodup :=
+  (cutAll_nodes sur k ts c (pend_nodes hok.dom.nodes o rq ts hnd hp).1 hc).2
+
+/-- The same for the nouns in two lists: the first clause of `hF` of `splitCut_two` and `splitCut_two_law`. -/
+theorem nodes_tries_two {s : GenSf TM} (hok : StOK s) (sur : NeedOrd) (k : Sock) (o : Nat) {rq : List Req}
+    (hnd : (rq.map (·.o)).Nodup) {G1 G2 : List Taken} (hp : pend s rq o = some (G1 ++ G2)) (x y : Cut)
+    (hx : cutAll sur k G1 = some x) (hy : cutAll sur k G2 = some y) :
+    ((x.tries ++ y.tries).map (·.1)).Nodup :=
+  nodes_tries hok sur k o hnd hp (c := ⟨x.own ++ y.own, x.tries ++ y.tries⟩)
+    (by rw [cutAll_append, hx, hy]; rfl)
+
 end Formalization.SkaModel.RunSpec

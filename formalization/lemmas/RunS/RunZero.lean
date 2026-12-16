@@ -671,6 +671,8 @@ structure SFInv (ax : Nat) (es : List (LazyEnt LS)) (s s' : GenSf TM) (es' : Lis
   rel : Rel2 (SF ax s s') es' es
   /-- the entries are at different places still -/
   nodup : (es'.map (·.o)).Nodup
+  /-- (NODES) is kept: a label named anew names the node that it named (`fromPart`) -/
+  nodes : NodesOK s.sofp → NodesOK s'.sofp
 
 /-- A state against itself, when no entry is at a soft label. -/
 theorem SFInv.refl (ax : Nat) (es : List (LazyEnt LS)) (s : GenSf TM)
@@ -680,7 +682,7 @@ theorem SFInv.refl (ax : Nat) (es : List (LazyEnt LS)) (s : GenSf TM)
   ⟨rfl, Nat.le_refl _, rfl, fun _ _ _ => rfl, fun _ _ _ h => h,
     fun e he h => (by rw [hn e he] at h; cases h),
     fun l p' hl h => (by rw [hnew l hl] at h; cases h),
-    Rel2.same es (fun e he => ⟨rfl, rfl, Or.inl ⟨hn e he, rfl⟩⟩), hnd⟩
+    Rel2.same es (fun e he => ⟨rfl, rfl, Or.inl ⟨hn e he, rfl⟩⟩), hnd, id⟩
 
 /-- An old label that is the label of no entry at a soft label is as it was. -/
 theorem SFInv.same {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') {l : Nat}
@@ -720,7 +722,7 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
     rcases softFromEnt_spec h1 with ⟨hn, rfl, rfl⟩ | ⟨p, hp, rfl, rfl⟩
     · have I := softFromEnts_spec ax rest s1 s' r h2 hlt' hnd' hnew
       refine ⟨I.g, I.bo, I.soft, fun l hl hall => I.keep l hl (fun x hx => hall x (List.mem_cons_of_mem _ hx)),
-        I.old, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inl ⟨hn, rfl⟩⟩ I.rel, ?_⟩
+        I.old, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inl ⟨hn, rfl⟩⟩ I.rel, ?_, I.nodes⟩
       · intro x hx hsome
         rcases List.mem_cons.1 hx with rfl | hx
         · rw [hn] at hsome; cases hsome
@@ -758,7 +760,14 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
       have hnewl : HoonMap.get s'.sofp s.g.bo = some (fromPart ax p) := by
         rw [Ikeep s.g.bo (by omega) (fun x hx => Nat.ne_of_lt (hlt' x hx)), hs1, if_pos rfl]
       refine ⟨I.g, by omega, I.soft, ?_, ?_, ?_, ?_, Rel2.cons ⟨rfl, rfl, Or.inr ⟨p, hp, Nat.le_refl _, hnewl⟩⟩ ?_,
-        ?_⟩
+        ?_, fun hN => I.nodes ((hN.del e.o).put s.g.bo (fromPart ax p) (fun l q hl hq ho => ?_))⟩
+      rotate_right
+      · -- (NODES): the new name has the node of the label that is retired
+        rw [HoonMap.get_del] at hq
+        by_cases hle : l = e.o
+        · rw [if_pos hle] at hq; cases hq
+        · rw [if_neg hle] at hq
+          exact (hN l e.o q p hq hp hle ho).symm
       · intro l hl hall
         rw [Ikeep l (by omega) (fun x hx => hall x (List.mem_cons_of_mem _ hx)), hs1, if_neg (by omega),
           if_neg (fun h => hall e (List.mem_cons_self ..) h.symm)]
@@ -946,7 +955,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         by_cases hl : l < s.g.bo
         · exact ⟨l, p, I.old l p hl hp, rfl⟩
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
-          exact ⟨e.o, q, hq, hpo.symm⟩),
+          exact ⟨e.o, q, hq, hpo.symm⟩) (I.nodes hok.dom.nodes),
     ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro o b hb; rw [eb] at hb
     exact ⟨Nat.lt_of_lt_of_le (hok.lab o b hb).1 I.bo, fun t ht => Nat.lt_of_lt_of_le ((hok.lab o b hb).2 t ht) I.bo⟩
