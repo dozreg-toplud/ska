@@ -495,4 +495,158 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           (about subj nexFol.th.there nexFol.laz fc) (riders nexFol.th.there rs ++ w.frames) o hh
       | _ => rfl
 
+set_option maxHeartbeats 3200000 in
+/-- **`direct_tail` toward a need of the subject with entries** (`NewNeed`).  `s1` is
+the state before the blocks of the call and `s3` the state after them (`CallExt`), `thA` the block of the call,
+`surP` the need of the call, with registers made since `s1`.  From the laws of `p` and `q`: the frame facts from
+`s1`, and (RUN) in this form: the run from what `+copy` hands back is, when `p` returns `vp` and `q` returns,
+the run from `thA` with the need of the call about `vp` and the riders; and the outcome of `p` or of `q`
+otherwise.  The need of the call must be able to ride on the run of `q` (`hrq`). -/
+theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
+    (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
+    (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
+    (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
+    (hts : HoonMap.get s3.soft thA.there = none) {lazP : Lazy LS} (NP : NewNeed E s1 s3 region lazP)
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
+      else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    pre sb ∧ (∀ surG thG, PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
+    ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
+      WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
+      OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
+      (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
+      (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
+      (∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
+        ridesOn env.cod q lazP vp = true) →
+      (tbind (nommF libT (A 0) code n w.trace subj p) fun _ =>
+        nommF libT (A 0) code n w.trace subj q).isSome = true →
+      ∃ fP, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
+          | some (Tone.zero vp) => (match nommF libT (A 0) code n w.trace subj q with
+              | some (Tone.zero _) => RunS w s3 thA (riders thA.there ((lazP, vp, fP) :: rs))
+              | x => x)
+          | x => x) := by
+  have hG3 : GoalN s3 (ofSure Sure.bunt) thA :=
+    ⟨hta, htb, hts, fun x hx => (by cases hx), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
+      (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr)⟩
+  -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
+  obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
+      RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
+      (∀ {σ : Type} (w : World σ) (subj : Noun) (rs' : List Rider) (fc : Form) (n : Nat) {s5' : GenSf TM}
+          {nf : NextL LS}, RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s5' nf →
+        WOld w s3 (ofSure Sure.bunt :: rs'.map (·.1)) → NeedsOK s3 (rs'.map (·.1)) →
+        RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleOK w.O code env.need → FitsS code sup q subj →
+        (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
+        (∀ x ∈ rs', ridesOn env.cod q x.1 x.2.1 = true) →
+        (nommF libT (A 0) code n w.trace subj q).isSome = true →
+        RunSpec.blur (RunNexS w s5' nf subj fc (riders nf.th.there rs')) =
+          RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
+            | some (Tone.zero _) => RunS w s3 thA (riders thA.there rs')
+            | x => x)) := by
+    by_cases hsf : safeFolFol q = true
+    · rw [if_pos hsf] at h4
+      have hz : zeroRun 1 (CGoalL.next (ofSure Sure.bunt) thA) s3 = some (nexFol0, s4) := by
+        unfold zeroRun
+        rw [if_neg (by decide), cms_bind_some _ (show liftS (simpleNextL (CGoalL.next (ofSure Sure.bunt) thA)) s3 =
+          some (⟨ofSure Sure.bunt, thA⟩, s3) from rfl), if_pos rfl]
+        exact h4
+      obtain ⟨a, b, c, d⟩ := zero_next hE hpre env code 1 (ofSure Sure.bunt) thA region s3 s4 nexFol0 hz hp3 X.ok
+        hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
+      refine ⟨Nomm.n0 1, a, b, c, d, ?_⟩
+      intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
+      have hz1 : nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) = some (Tone.zero subj) :=
+        nommF_zero_some code 0 w.trace subj subj 1 (slot?_one subj)
+      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) hO ⟨Fits.simple code 1 subj, hFq.2⟩
+        (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+      have hE' : RunSpec.blur (RunNexS w s5' nf subj fc (riders nf.th.there rs')) =
+          RunSpec.blur (match nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) with
+            | some (Tone.zero u) => KS w s3 (CGoalL.next (ofSure Sure.bunt) thA) u f' rs'
+            | r => r) := hE0
+      rw [hz1] at hE'
+      have hK := KS_none X.ok noneEq_bunt hta htb hts w subj f' rs'
+        (fun e he r hr => ((hW.frames e he).2 r hr).1) hN
+      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      | none => rw [hqv] at hSq; cases hSq
+      | some r =>
+        obtain ⟨g, rfl⟩ := hfol hsf n w.trace r hqv
+        show _ = RunSpec.blur (RunS w s3 thA (riders thA.there rs'))
+        rw [← hK]
+        exact hE'
+    · rw [if_neg hsf] at h4
+      obtain ⟨a, b, c, d⟩ := hq (ofSure Sure.bunt) thA region s3 s4 nexFol0 h4 hp3 X.ok hG3 (Ents.ofSure E s3 _)
+        (StatPre.of_sure trivial rfl)
+      refine ⟨q, a, b, c, d, ?_⟩
+      intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
+      obtain ⟨f', hE0⟩ := R5 w subj rs' n fc hW hN hRA (fun e he => by cases he) hO hFq hR hSq
+      have hE' : RunSpec.blur (RunNexS w s5' nf subj fc (riders nf.th.there rs')) =
+          RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
+            | some (Tone.zero u) => KS w s3 (CGoalL.next (ofSure Sure.bunt) thA) u f' rs'
+            | r => r) := hE0
+      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      | none => rw [hqv] at hSq; cases hSq
+      | some r =>
+        rw [hqv] at hE'
+        cases r with
+        | zero u =>
+          show _ = RunSpec.blur (RunS w s3 thA (riders thA.there rs'))
+          rw [← KS_none X.ok noneEq_bunt hta htb hts w u f' rs' (fun e he r hr => ((hW.frames e he).2 r hr).1) hN]
+          exact hE'
+        | one x => exact hE'
+        | two x => exact hE'
+  -- `+past`, `p` toward the need of the call, `+copy`
+  obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
+  have hp5 : pre s5 := hpre.same e54 hp4
+  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tailG env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt)
+    (fun r hr => by cases hr) NP (fun r _ hr' => by cases hr') PQ gQ hride hp5 h6 h7
+  refine ⟨hpb, PP, gb, ?_⟩
+  intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
+  have hSp := tbind_isSome _ _ hS
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp
+  refine ⟨fP, ?_⟩
+  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  | none => rw [hpv] at hSp; cases hSp
+  | some tp =>
+    rw [hpv] at hE1 hS
+    cases tp with
+    | one x => exact hE1
+    | two x => exact hE1
+    | zero vp =>
+      have hSq : (nommF libT (A 0) code n w.trace subj q).isSome = true := hS
+      have hW3 : WOld w s3 (ofSure Sure.bunt :: (((lazP, vp, fP) :: rs : List Rider).map (·.1))) :=
+        ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) X.re_le, fun e he => by
+          obtain ⟨ho, hrg⟩ := hW.frames e he
+          refine ⟨Nat.lt_of_lt_of_le ho X.bo_le, fun r hr => ?_⟩
+          obtain ⟨hlt', hne⟩ := hrg r hr
+          refine ⟨Nat.lt_of_lt_of_le hlt' X.re_le, fun l hl => ?_⟩
+          simp only [List.map_cons, List.mem_cons] at hl
+          rcases hl with rfl | rfl | hl
+          · intro hx; rw [lazyRegs_bunt] at hx; cases hx
+          · intro hx; have := (NP.regs r hx).1; omega
+          · exact hne l hl⟩
+      have hN3 : NeedsOK s3 (((lazP, vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
+        simp only [List.map_cons, List.mem_cons] at hl
+        rcases hl with rfl | hl
+        · exact ⟨fun r hr => (NP.regs r hr).2, fun e he => (NP.ent e he).2.lt X.ok⟩
+        · exact ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) X.re_le,
+            fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) X.bo_le⟩
+      have hRA3 : RidersApart ((ofSure Sure.bunt, A 0, whole) :: (lazP, vp, fP) :: rs) := by
+        refine List.pairwise_cons.2 ⟨fun b hb x hx hx' => ?_, List.pairwise_cons.2 ⟨fun b hb x hx hx' => ?_, hRA⟩⟩
+        · have hx : x ∈ lazyRegs (ofSure (Sure.bunt : Sure LS)) := hx
+          rw [lazyRegs_bunt] at hx; cases hx
+        · have := (NP.regs x hx).1
+          have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'
+          omega
+      have h2 := QF w subj ((lazP, vp, fP) :: rs) fc n EQ hW3 hN3 hRA3 hO hFq hfol (fun x hx => by
+        rcases List.mem_cons.1 hx with rfl | hx
+        · exact hrq vp hpv
+        · exact hRq x hx) hSq
+      exact hE1.trans h2
+
 end Formalization.SkaModel.RunSpec
