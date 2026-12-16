@@ -42,7 +42,7 @@ emits `last`, the block of the bond `o` and the head `h`, each a hop to the next
   names it.  PROVED where the call is born (`StOK_bornS`), no premise.
 * `tag` (Fable 5.2, the fold): a block with a tag jumps to no block of a bond.  It is what keeps `pred` when
   `+meet-lax` cuts a tagged block in two (`StOK_cut`: the new block that holds the old terminator would else be
-  a second block that jumps to the bond).  `+soft-bond` tags the block of the bond (line 5263), which hops to
+  a second block that jumps to the bond).  `+soft-bond` tags the block of the bond (line 5264), which hops to
   `last`, and does not tag the head.  PROVED at every `+set-tag`, no premise.
 
 Stated over `blocks.gen` (the jump targets of a block do not depend on `cond.gen`); `SoftDom.predU` is `pred`
@@ -55,7 +55,7 @@ structure SoftDom (s : GenSf TM) : Prop where
     c.head ≠ sp.o ∧ HoonMap.get s.soft c.head = none
   tag : ∀ x b, HoonMap.get s.g.blocks x = some b → (HoonMap.get s.g.tags x).isSome = true →
     ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none
-  /-- the head of a call that a live label names is a label below `bo-gen` (Hoon line 5262: `+emit` gave it).
+  /-- the head of a call that a live label names is a label below `bo-gen` (Hoon line 5263: `+emit` gave it).
   Kept so that `lab` holds on when a later call is born: the block of the new bond is at or above the old
   `bo-gen`, so it is no old head. -/
   hlt : ∀ l sp c, HoonMap.get s.sofp l = some sp → HoonMap.get s.soft sp.o = some c → c.head < s.g.bo
