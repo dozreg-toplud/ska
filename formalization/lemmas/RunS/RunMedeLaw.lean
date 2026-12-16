@@ -701,4 +701,18 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       exact EntryRel.imm (entryRel_of_sem (hs_x tt httbo hts htno) w.O (A 0) w.st w.trace _ _ _ a1 a1'
         (FRel.fills _ hA) (fun _ _ => trivial) rfl) (hImm tt hts)
 
+/-- **M4: (RUN) for `[%1 k]` toward a goal with a need in the class of the round** ((PIECE), and the record of
+each call against `env`), `mono` `|`, from the states with (DOM), which the new state has again. -/
+theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (k : Noun) :
+    RunLawNG (Ents (PieceE env.need)) SoftDom (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
+  intro laz th region sa sb nex h hd hok hG hE hpre
+  simp only [runLCS2] at h
+  obtain ⟨o, s2, h1, h2⟩ := bind_some h
+  have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
+  cases h2'
+  obtain ⟨hA, hB, hC⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hd hE.piece
+    (hpre.keys laz (by simp [goalNeeds])) region
+  exact ⟨hC, hA, hB, Ents.ofSure _ _ _⟩
+
 end Formalization.SkaModel.RunSpec
