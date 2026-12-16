@@ -12,11 +12,12 @@ import lemmas.RunS.RunHintDyn
 import lemmas.RunS.RunHintDrop
 import lemmas.RunS.RunMeanMono
 import lemmas.RunS.RunMeanDefer
+import lemmas.RunS.RunMeanSoft
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
-`Cls env snd mono sup nm`: every case of `$` that the run of `nm`, compiled under `sup`, goes through is a proved
-case, in the mode `mono` and for the analysis `env`.  ONE CONSTRUCTOR PER PROVED CASE: the class grows by a
+`Cls env snd code mono sf sup nm`: every case of `$` that the run of `nm`, compiled under `sup`, goes through is
+a proved case, in the mode `mono` and for the analysis `env`.  ONE CONSTRUCTOR PER PROVED CASE: the class grows by a
 constructor when a case is proved, and `closes` grows by one line.  A constructor may carry a side condition, in
 the Hoon's terms, that says which part of a case it is.
 
@@ -31,7 +32,14 @@ is an atom, `Cls.memoCell` for a key that is a cell), and every direct call `[%2
 true.  The soft call with a memo key that is a cell never occurs (`EnvOK.sofThis`), so `Cls.memoCell` has no side
 condition and `Cls` covers every `%2` in both modes.
 
-* `closesE`: `Cls env snd false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
+`[%mean p b q body k]` (SPEC-CASES 6.9; Fable, 2026-12-16) is covered in every form: at `mono` `&` with no
+constant (`Cls.meanMono`), with a constant in both modes (`Cls.meanKonst`), and deferred at `mono` `|` with a
+sound trap (`Cls.meanSound`) or with a soft call of kind `%mean` (`Cls.meanSoft`, at `sf` true); `Cls.mean_any`
+puts the three forms of `mono` `|` together.  `Cls.meanSoft` carries two facts of the analysis as premises,
+(TRAP-CELL) and a bell sock that is not `%void`; for (TRAP-CELL), which speaks of the plain interpreter, `Cls`
+has the argument `code`.
+
+* `closesE`: `Cls env snd code false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
   what `law_sixS` asks.  At `sf` true (a soft call may occur) it asks besides `BornIn env.need E` (the class holds
   the entry a soft call is born with) and `SureRead env code` (both in `RunS/RunBornTail.lean`).
@@ -71,110 +79,125 @@ variable {σ : Type}
 since 2026-12-16, Opus) may occur: its proof runs the subject part toward a need with an entry at a soft label,
 so it closes only in a class of needs that holds that entry (`closesE` with `BornIn`), not in the class of the
 needs with no entry at a soft label (`closes0`, at `sf` false). -/
-inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Bool → Bool → Option Nomm → Nomm → Prop where
-  | zero {m sf : Bool} {sup : Option Nomm} (ax : Nat) : Cls env snd m sf sup (Nomm.n0 ax)
-  | one {m sf : Bool} {sup : Option Nomm} (k : Noun) : Cls env snd m sf sup (Nomm.n1 k)
+inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) :
+    Bool → Bool → Option Nomm → Nomm → Prop where
+  | zero {m sf : Bool} {sup : Option Nomm} (ax : Nat) : Cls env snd code m sf sup (Nomm.n0 ax)
+  | one {m sf : Bool} {sup : Option Nomm} (k : Noun) : Cls env snd code m sf sup (Nomm.n1 k)
   | six {m sf : Bool} {sup : Option Nomm} {p q r : Nomm} :
-      Cls env snd m sf sup p → Cls env snd m sf sup q → Cls env snd m sf sup r → Cls env snd m sf sup (Nomm.n6 p q r)
+      Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup r → Cls env snd code m sf sup (Nomm.n6 p q r)
   /-- the tail of a `%7` is compiled under its head (Hoon line 4251) -/
   | seven {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
-      Cls env snd m sf sup p → Cls env snd m sf (some p) q → Cls env snd m sf sup (Nomm.n7 p q)
+      Cls env snd code m sf sup p → Cls env snd code m sf (some p) q → Cls env snd code m sf sup (Nomm.n7 p q)
   /-- the indirect call: `info` is `~` (Hoon line 3962) -/
   | two {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
-      Cls env snd m sf sup p → Cls env snd m sf sup q → Cls env snd m sf sup (Nomm.n2 p q none)
+      Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n2 p q none)
   /-- the direct call that is not soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4019 is false
   for the callee's need.  Dropped when the callee is pure and the product is not used (line 3983), a tail call
   toward `%done` (line 4035), a call op otherwise.  The nomm that `+sound-far` looked at is `made p sup` (line
   4020): the subject part, or the head of the enclosing `%7` when the subject part is `[%0 1]`. -/
   | direct {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} :
-      Cls env snd false sf sup p → Cls env snd false sf sup q → env.need b = some bNed →
+      Cls env snd code false sf sup p → Cls env snd code false sf sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = false →
-      Cls env snd false sf sup (Nomm.n2 p q (some (b, none)))
+      Cls env snd code false sf sup (Nomm.n2 p q (some (b, none)))
   /-- the direct call that IS soft, at `mono` `|` and without a memo key: `sof` of Hoon line 4019 is true.
   `+soft-new` at the block of the call (kind 0, or kind 1 for the tail call toward `%done`), `+soft-bond`, and
   the subject part toward the callee's need as one entry at the main label (Hoon lines 4035 to 4106). -/
   | soft {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} :
-      Cls env snd false true sup p → Cls env snd false true sup q → env.need b = some bNed →
+      Cls env snd code false true sup p → Cls env snd code false true sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = true →
-      Cls env snd false true sup (Nomm.n2 p q (some (b, none)))
+      Cls env snd code false true sup (Nomm.n2 p q (some (b, none)))
   /-- the soft direct call with a memo key that is an atom, at `mono` `|`: `sof` of Hoon line 4019 is true for
   the callee's need.  The block of the call is `+key-block` of `%cam` with `+soft-new` (kind 0, the key in the
   record), never a tail call; `+soft-bond`, then as `Cls.soft`. -/
   | memoSoft {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} (a : Nat) :
-      Cls env snd false true sup p → Cls env snd false true sup q → env.need b = some bNed →
+      Cls env snd code false true sup p → Cls env snd code false true sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = true →
-      Cls env snd false true sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
+      Cls env snd code false true sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
   /-- the direct call with a memo key that is an atom, at `mono` `|`, when `sof` is false: the op is `%cam` on
   the registers of the callee's need (Hoon lines 3956 to 3960: only a cell key takes the subject whole), and the
   call is never a tail call.  Dropped as any other when the callee is pure and the product is not used. -/
   | memo {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {bNed : NeedOrd} (a : Nat) :
-      Cls env snd false sf sup p → Cls env snd false sf sup q → env.need b = some bNed →
+      Cls env snd code false sf sup p → Cls env snd code false sf sup q → env.need b = some bNed →
       env.sof (made p sup) p q b bNed = false →
-      Cls env snd false sf sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
+      Cls env snd code false sf sup (Nomm.n2 p q (some (b, some (Noun.atom a))))
   /-- the direct call with a memo key that is a cell (persistent memoization), at `mono` `|`: the op is `%csm`
   on one register that holds the subject whole (Hoon lines 4003 to 4006), and it calls the subject version of the
   callee.  The callee's need is not read.  No side condition (Opus 5.5, 2026-12-16): `sof` is false of the need
   `this` (`EnvOK.sofThis`, Hoon lines 4003 and 8002), so the soft call with a cell key never occurs, and with this
   constructor `Cls` covers every `%2` at `mono` `|`. -/
   | memoCell {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} (kh kt : Noun) :
-      Cls env snd false sf sup p → Cls env snd false sf sup q →
-      Cls env snd false sf sup (Nomm.n2 p q (some (b, some (Noun.cell kh kt))))
+      Cls env snd code false sf sup p → Cls env snd code false sf sup q →
+      Cls env snd code false sf sup (Nomm.n2 p q (some (b, some (Noun.cell kh kt))))
   /-- the direct call at `mono` `&`, every memo key (Hoon lines 3983 to 4106 at `mono` `&`): dropped when the
   callee is pure and the product is not used, the tail blocks toward `%done` with no key, the blocks `opt` and
   `pes` that merge otherwise.  No side condition: `mono` `&` does not look at `sof`, and a callee with no need in
   `env` is never called. -/
   | mono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {key : Option Noun} :
-      Cls env snd true sf sup p → Cls env snd true sf sup q → Cls env snd true sf sup (Nomm.n2 p q (some (b, key)))
+      Cls env snd code true sf sup p → Cls env snd code true sf sup q → Cls env snd code true sf sup (Nomm.n2 p q (some (b, key)))
   /-- **(HINT-PLAIN)**, since 2026-12-16 (Fable): a hint with an atom tag outside `$hint-static` is compiled as
   the hinted formula (Hoon line 4274), in both modes. -/
   | hintPlain {m sf : Bool} {sup : Option Nomm} {tag : Nat} {q : Nomm} (body : Noun) :
-      hintStatic tag = false → Cls env snd m sf sup q → Cls env snd m sf sup (Nomm.n11s tag q body)
+      hintStatic tag = false → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n11s tag q body)
   /-- **(HINT-SAFE)**, since 2026-12-16 (Fable): a hint with a cell `[tag h]`, `tag` outside `$hint-dynamic` and
   `h` accepted by `+safe-nomm`, is compiled as the hinted formula (Hoon line 4283), in both modes: `h` is not
   compiled, so nothing is asked of it. -/
   | hintSafe {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
-      hintDynamic tag = false → safeNomm h = true → Cls env snd m sf sup q →
-      Cls env snd m sf sup (Nomm.n11d tag h q body)
+      hintDynamic tag = false → safeNomm h = true → Cls env snd code m sf sup q →
+      Cls env snd code m sf sup (Nomm.n11d tag h q body)
   /-- **(HINT-STAT)**, since 2026-12-16 (Fable): a hint with an atom tag in `$hint-static` (`%bout`, `%xray`):
   the blocks `prol` and `epil` around the code of the hinted formula (Hoon lines 4275 to 4281), in both modes.
   With `Cls.hintPlain`, every hint with an atom tag over a nomm of the class is in the class. -/
   | hintStat {m sf : Bool} {sup : Option Nomm} {tag : Nat} {q : Nomm} (body : Noun) :
-      hintStatic tag = true → Cls env snd m sf sup q → Cls env snd m sf sup (Nomm.n11s tag q body)
+      hintStatic tag = true → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n11s tag q body)
   /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (form 5 of SPEC-CASES
   6.0, Hoon lines 4290 to 4302).  The hint formula `h` is in the class as the hinted formula is. -/
   | hintDyn {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
-      hintDynamic tag = true → Cls env snd m sf sup h → Cls env snd m sf sup q →
-        Cls env snd m sf sup (Nomm.n11d tag h q body)
+      hintDynamic tag = true → Cls env snd code m sf sup h → Cls env snd code m sf sup q →
+        Cls env snd code m sf sup (Nomm.n11d tag h q body)
   /-- `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not accepted by `+safe-nomm`: the hint
   formula runs and its product is dropped (form 3 of SPEC-CASES 6.0, Hoon lines 4284 to 4288).  With
   `Cls.hintSafe` and `Cls.hintDyn`, every hint with a cell over nomms of the class is in the class
   (`Cls.hintCell`). -/
   | hintDrop {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
-      hintDynamic tag = false → safeNomm h = false → Cls env snd m sf sup h → Cls env snd m sf sup q →
-        Cls env snd m sf sup (Nomm.n11d tag h q body)
+      hintDynamic tag = false → safeNomm h = false → Cls env snd code m sf sup h → Cls env snd code m sf sup q →
+        Cls env snd code m sf sup (Nomm.n11d tag h q body)
   /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (sub-form 1 of SPEC-CASES 6.9,
   Hoon line 4310): compiled as the dynamic hint `[%11 [%mean p] q]`. -/
   | meanMono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} :
-      meanKonst env b k = none → Cls env snd true sf sup p → Cls env snd true sf sup q →
-        Cls env snd true sf sup (Nomm.mean p b q body k)
+      meanKonst env b k = none → Cls env snd code true sf sup p → Cls env snd code true sf sup q →
+        Cls env snd code true sf sup (Nomm.mean p b q body k)
   /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (sub-form 2 of SPEC-CASES 6.9, Hoon lines
   4303 to 4343 at `konst` `[~ n]`), in both modes: the trap formula runs toward an empty need, the ops are
   `%hcp n` and `%hce n`.  Since 2026-12-16 (Fable). -/
   | meanKonst {m sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
-      (n : Noun) : meanKonst env b k = some n → Cls env snd m sf sup p → Cls env snd m sf sup q →
-        Cls env snd m sf sup (Nomm.mean p b q body k)
+      (n : Noun) : meanKonst env b k = some n → Cls env snd code m sf sup p → Cls env snd code m sf sup q →
+        Cls env snd code m sf sup (Nomm.mean p b q body k)
   /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (sub-form 3 of SPEC-CASES 6.9, Hoon
   lines 4303 to 4343 at `konst` `~`, when `+sound` of `p` and the need of the arm holds): no soft call; the trap
   formula runs toward the need of the arm, the ops are `%hmp` and `%hme` on its registers.  Since 2026-12-16
   (Fable).  The class has the argument `snd` since then: `+sound` is asked of the trap formula itself. -/
   | meanSound {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b k = none → env.need b = some bNed → snd p bNed = true →
-        Cls env snd false sf sup p → Cls env snd false sf sup q → Cls env snd false sf sup (Nomm.mean p b q body k)
+        Cls env snd code false sf sup p → Cls env snd code false sf sup q → Cls env snd code false sf sup (Nomm.mean p b q body k)
+  /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (sub-form 3 of SPEC-CASES 6.9,
+  Hoon lines 4329 to 4336, when `+sound` of `p` and the need of the arm is false): a soft call of kind `%mean`,
+  (BORN-MEAN).  The parts of the trap are fetched softly; the push never crashes.  At `sf` true: the trap formula
+  runs toward a need with an entry at a soft label.  It carries two FACTS OF THE ANALYSIS, which are premises
+  and not parts of the case: (TRAP-CELL) (`TrapCell`: where the sock of the bell knows a cell, the trap is no
+  atom; the bell is made from the sock of the product of `p`, Hoon lines 2699 to 2708) and that the sock of the
+  bell is not `%void` (Hoon lines 1939 and 2700).  `Cls` has the argument `code` since then: (TRAP-CELL) speaks
+  of the plain interpreter.  Since 2026-12-16 (Fable). -/
+  | meanSoft {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
+      (bNed : NeedOrd) : meanKonst env b k = none → env.need b = some bNed → snd p bNed = false →
+        TrapCell code p b → b.less ≠ Sock.void →
+        Cls env snd code false true sup p → Cls env snd code false true sup q →
+        Cls env snd code false true sup (Nomm.mean p b q body k)
 
 /-- **Every hint with an atom tag is in `Cls`** when the hinted formula is, in both modes: with an effect
 (`Cls.hintStat`) or without one (`Cls.hintPlain`). -/
-theorem Cls.hintAtom {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m sf : Bool} {sup : Option Nomm} (tag : Nat) {q : Nomm} (body : Noun)
-    (hq : Cls env snd m sf sup q) : Cls env snd m sf sup (Nomm.n11s tag q body) := by
+theorem Cls.hintAtom {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {m sf : Bool}
+    {sup : Option Nomm} (tag : Nat) {q : Nomm} (body : Noun)
+    (hq : Cls env snd code m sf sup q) : Cls env snd code m sf sup (Nomm.n11s tag q body) := by
   cases h : hintStatic tag
   · exact Cls.hintPlain body h hq
   · exact Cls.hintStat body h hq
@@ -182,8 +205,9 @@ theorem Cls.hintAtom {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m sf : B
 /-- **Every hint with a cell `[tag h]` over nomms of the class is in the class**: with a frame
 (`Cls.hintDyn`), without one and with a hint formula that `+safe-nomm` accepts (`Cls.hintSafe`), or without one
 and with a hint formula that runs and is dropped (`Cls.hintDrop`).  With `Cls.hintAtom`: `[%11 p q]` is closed. -/
-theorem Cls.hintCell {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m sf : Bool} {sup : Option Nomm} (tag : Nat) {h q : Nomm} (body : Noun)
-    (hh : Cls env snd m sf sup h) (hq : Cls env snd m sf sup q) : Cls env snd m sf sup (Nomm.n11d tag h q body) := by
+theorem Cls.hintCell {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {m sf : Bool}
+    {sup : Option Nomm} (tag : Nat) {h q : Nomm} (body : Noun)
+    (hh : Cls env snd code m sf sup h) (hq : Cls env snd code m sf sup q) : Cls env snd code m sf sup (Nomm.n11d tag h q body) := by
   cases hd : hintDynamic tag
   · cases hs : safeNomm h
     · exact Cls.hintDrop body hd hs hh hq
@@ -194,10 +218,11 @@ theorem Cls.hintCell {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {m sf : B
 occur), from its parts: the indirect call, and every direct call whose callee has a need in `env` or whose memo key
 is a cell, by the value of `sof` and the shape of the key.  (A direct call whose callee has no need in `env` and no
 cell key reads `env.need` of nothing: the model fails unless the call is dropped.) -/
-theorem Cls.two_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {p q : Nomm} (hp : Cls env snd false true sup p)
-    (hq : Cls env snd false true sup q) (info : Option (Bell × Option Noun))
+theorem Cls.two_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} {sup : Option Nomm}
+    {p q : Nomm} (hp : Cls env snd code false true sup p)
+    (hq : Cls env snd code false true sup q) (info : Option (Bell × Option Noun))
     (hn : ∀ b key, info = some (b, key) → (∃ kh kt, key = some (Noun.cell kh kt)) ∨ ∃ n, env.need b = some n) :
-    Cls env snd false true sup (Nomm.n2 p q info) := by
+    Cls env snd code false true sup (Nomm.n2 p q info) := by
   rcases info with _ | ⟨b, key⟩
   · exact Cls.two hp hq
   · rcases key with _ | k
@@ -215,6 +240,24 @@ theorem Cls.two_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Opt
           · exact Cls.memo a hp hq hb hs
           · exact Cls.memoSoft a hp hq hb hs
 
+/-- **Every `[%mean p b q body k]` at `mono` `|` is in `Cls`** (Fable, 2026-12-16), at the index `sf` true,
+from its parts: with a constant (`Cls.meanKonst`), deferred with a sound trap (`Cls.meanSound`), deferred with a
+soft call (`Cls.meanSoft`).  The deferred form asks that the arm has a need in `env` (the model fails
+otherwise), and, when the trap is not sound, the two facts of the analysis that `Cls.meanSoft` carries. -/
+theorem Cls.mean_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    {sup : Option Nomm} {p q : Nomm} (hp : Cls env snd code false true sup p)
+    (hq : Cls env snd code false true sup q) (b : Bell) (body : Noun) (k : Option Noun)
+    (hn : Comp.meanKonst env b k = none → ∃ n, env.need b = some n ∧
+      (snd p n = false → TrapCell code p b ∧ b.less ≠ Sock.void)) :
+    Cls env snd code false true sup (Nomm.mean p b q body k) := by
+  cases hk : Comp.meanKonst env b k with
+  | some n => exact Cls.meanKonst n hk hp hq
+  | none =>
+    obtain ⟨n, hb, hT⟩ := hn hk
+    cases hs : snd p n
+    · exact Cls.meanSoft n hk hb hs (hT hs).1 (hT hs).2 hp hq
+    · exact Cls.meanSound n hk hb hs hp hq
+
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of the class has `Law`.  When the soft direct call may occur (`sf`), the class holds the born entry
 (`BornIn`) and the analysis has (SURE-READ). -/
@@ -223,7 +266,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     (hPc : ∀ s q, E s q → PieceQ s q)
     (hone : ∀ sup k, Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k))
     {m sf : Bool} (hS : sf = true → BornIn env.need E ∧ SureRead env code)
-    {sup : Option Nomm} {nm : Nomm} (h : Cls env snd m sf sup nm) :
+    {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code m sf sup nm) :
     m = false → Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code sup nm := by
   induction h with
   | zero ax => exact fun _ => law_zero env snd code _ ax hE
@@ -258,12 +301,15 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_meanKonst env snd code hen _ _ _ _ _ _ n hE hk (ihp hS hm) (ihq hS hm)
   | meanSound bNed hk hbn hs _ _ ihp ihq =>
     exact fun hm => law_meanDefer_sound env snd code hen _ _ _ _ _ _ bNed hE hk hbn hs (ihp hS hm) (ihq hS hm)
+  | meanSoft bNed hk hbn hs htc hvoid _ _ ihp ihq =>
+    exact fun hm => law_meanDefer_soft env snd code hen _ _ _ _ _ _ bNed hE (hS rfl).1 hk hbn hs htc hvoid
+      (ihp hS hm) (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class, for the nomms with no soft direct call (`sf` false). -/
 theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {sup : Option Nomm} {nm : Nomm}
-    (h : Cls env snd false false sup nm) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
+    (h : Cls env snd code false false sup nm) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
   closesE env snd code hc hen EntClass.noSoft
     (fun s q (h : HoonMap.get s.sofp q.o = none) p hp => by rw [h] at hp; cases hp)
     (fun sup k => law_one env snd code sup k) (fun h => absurd h Bool.false_ne_true) h rfl
@@ -274,7 +320,7 @@ the class is `law_oneP` (M4: `+mede` toward an entry at a soft label); `BornIn` 
 (`BornIn.piece`).  Beside `CodeOK` and `EnvOK` it takes (SURE-READ), and nothing on the class. -/
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
-    {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env snd false sf sup nm) :
+    {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code false sf sup nm) :
     Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
   closesE env snd code hc hen (EntClass.piece env.need) (fun _ _ hq => hq.1)
     (fun sup k => law_oneP env snd code sup k)
@@ -284,7 +330,7 @@ theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
 entry. -/
 theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E) {m sf : Bool}
-    {sup : Option Nomm} {nm : Nomm} (h : Cls env snd m sf sup nm) :
+    {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code m sf sup nm) :
     m = true → Law (Ents E) SoftNone (runH env snd sup nm) env code sup nm := by
   induction h with
   | zero ax => exact fun _ => law_zero_H env snd code _ ax hE
@@ -310,6 +356,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | meanKonst n hk _ _ ihp ihq =>
     exact fun hm => law_meanKonst_H env snd code hen _ _ _ _ _ _ n hE hk (ihp hm) (ihq hm)
   | meanSound _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
+  | meanSoft _ _ _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
@@ -405,7 +452,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 whatever soft calls are open before and after. -/
 theorem cls_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hcl : Cls env snd false false sup nm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hcl : Cls env snd code false false sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -430,7 +477,7 @@ of mean frames.  Beside the premises of `cls_lawRUNS0` it takes (SURE-READ). -/
 theorem cls_lawRUNSP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd false sf sup nm)
+    (hcl : Cls env snd code false sf sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -454,7 +501,7 @@ reading `RunS` of the open code, which `+soft-emit` closes at the finish of the 
 theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd false sf none nm)
+    (hcl : Cls env snd code false sf none nm)
     (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
@@ -471,7 +518,7 @@ theorem cls_lawRUNSP_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
 /-- **`lawRUNS` at every nomm of `Cls`, `mono` `&`, toward every goal**, from a state with no soft call open. -/
 theorem cls_lawRUNS_H (env : CallEnv)
     (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {sf : Bool} (hcl : Cls env snd true sf sup nm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) {sf : Bool} (hcl : Cls env snd code true sf sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel true env snd sup nm goal region s0 = some (nex, s1))
     (hp0 : SoftNone s0) (hok : StOK s0)
@@ -491,7 +538,7 @@ theorem cls_lawRUNS_H (env : CallEnv)
 state as `World.ok` has them, no soft call open at the end), with the premises that `lawRUN` does not have. -/
 theorem cls_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hcl : Cls env snd false false sup nm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hcl : Cls env snd code false false sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -513,7 +560,7 @@ the runs in which every soft call that was born is closed again; a run that leav
 theorem cls_lawRUNP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd false sf sup nm)
+    (hcl : Cls env snd code false sf sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -532,7 +579,7 @@ theorem cls_lawRUNP (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
 /-- **`lawRUN` at every nomm of `Cls`, `mono` `&`.** -/
 theorem cls_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) {sf : Bool} (hcl : Cls env snd true sf sup nm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) {sf : Bool} (hcl : Cls env snd code true sf sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel true env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
