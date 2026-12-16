@@ -42,7 +42,9 @@ set_option maxHeartbeats 3200000 in
 `+copy`**, when what came before was a run toward a goal `[%next lazG thG]` from the state `s1` (`PQ`), and
 `lazP` is new since the state `sK` between `s1` and `s5` (`NP`).  The entries of the need that rides and the
 soft calls of their labels are below `bo-gen` of `sK`; the registers of `lazP` are not in the need that
-rides. -/
+rides.  The equation ends at the target of the born need with the product `vp` of `p` requested there and the
+need of what came before riding FIRST among the riders (the order in which the law of the born blocks,
+`born_law2`, takes them): `pair_tailGoal` and `pair_tailG` go on to swap the two. -/
 theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
@@ -67,7 +69,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
           | some (Tone.zero vp) =>
-              RunNexS w s5 nexFol subj fc (riders nexFol.th.there ((lazP, vp, fP) :: rs))
+              KS w s5 (CGoalL.next lazP nexFol.th) vp fP ((nexFol.laz, subj, fc) :: rs)
           | x => x)) := by
   have b35 := PQ.bo_le
   have r35 := PQ.re_le
@@ -346,48 +348,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           | x => x) :=
       EP w subj ((nexFol.laz, subj, fc) :: rs) fuel fc hW5 hN5 hA5 hLA hO hF hRp hS
     refine ⟨fc, fp, ?_⟩
-    have lhsE : RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
-        RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj p with
-          | some (Tone.zero v) => KS w s5 (CGoalL.next lazP nexFol.th) v fp ((nexFol.laz, subj, fc) :: rs)
-          | x => x) := by
-      rw [← hpE]
-      congr 1
-    rw [lhsE]
-    obtain ⟨bk, hbk, hpar⟩ := PQ.th_blk
-    have hnl : HoonMap.get s5.sofp nexFol.th.there = none := PQ.ok.not_label (by rw [hbk]; rfl)
-    cases hpv : nommF libT (A 0) code fuel w.trace subj p with
-    | none => rfl
-    | some tp =>
-      cases tp with
-      | zero vp =>
-        show RunSpec.blur (RunS w s5 nexFol.th (about vp nexFol.th.there lazP fp ++
-            riders nexFol.th.there ((nexFol.laz, subj, fc) :: rs))) =
-          RunSpec.blur (RunS w s5 nexFol.th (about subj nexFol.th.there nexFol.laz fc ++
-            riders nexFol.th.there ((lazP, vp, fp) :: rs)))
-        congr 1
-        rw [← riders_cons, ← riders_cons]
-        refine RunS_reqEqP w _ (riders_swap nexFol.th.there lazP vp fp nexFol.laz subj fc rs
-          (fun x hx hx' => dPF x hx hx')) (fun o => ?_)
-        simp only [riders_cons, List.append_assoc]
-        have hh : (about vp nexFol.th.there lazP fp).filter (atBond s5 o) = [] ∨
-            (about subj nexFol.th.there nexFol.laz fc).filter (atBond s5 o) = [] := by
-          by_cases ho : o < sK.g.bo
-          · refine Or.inl (atBond_nil fun q hq p hp => ?_)
-            rw [about_eq] at hq
-            rcases List.mem_cons.1 hq with rfl | hq
-            · rw [hnl] at hp; cases hp
-            · obtain ⟨q', hq', ho', _⟩ := entries_o hq
-              rw [← ho'] at hp
-              have := (pS q' hq' p hp).1; omega
-          · refine Or.inr (atBond_nil fun q hq p hp => ?_)
-            rw [about_eq] at hq
-            rcases List.mem_cons.1 hq with rfl | hq
-            · rw [hnl] at hp; cases hp
-            · obtain ⟨q', hq', ho', _⟩ := entries_o hq
-              rw [← ho'] at hp
-              have := hFp q' hq' p hp; omega
-        exact pend_swap (s := s5) [] (about vp nexFol.th.there lazP fp)
-          (about subj nexFol.th.there nexFol.laz fc) (riders nexFol.th.there rs ++ w.frames) o hh
-      | _ => rfl
+    rw [← hpE]
+    congr 1
 
 end Formalization.SkaModel.RunSpec

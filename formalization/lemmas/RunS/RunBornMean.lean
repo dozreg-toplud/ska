@@ -23,8 +23,9 @@ The run from the head, with the entry requested about a noun `x`:
 * a try fails: `softJump` at kind 2 pushes `[%mean S]`, `S` the subject that `subjectOf` takes back from the
   pieces, and jumps to `out` past the prologue block.
 
-Either way the run from the head is the run of the old code from `out` in the trace with ONE mean frame pushed,
-on a store that differs from the world's only at the registers of the need (`born_law2`).  Two premises, both
+Either way the run from the head IS the run of the old code from `out` in the trace with ONE mean frame pushed,
+on a store that differs from the world's only at the registers of the need (`born_law2`, an exact equation: no
+blur).  Two premises, both
 facts of the analysis that this track cannot prove:
 
 * (TRAP-CELL) at `x`: `x` is no atom where `+cell-sure` says the sock of the bell knows a cell (there the cut
@@ -379,7 +380,7 @@ set_option maxHeartbeats 3200000 in
 having its parts, with the entry at the main label requested about `x`, is the run of the old code from `out`
 in the trace with one mean frame pushed (`[%meaf bell parts]` by the prologue block when no try fails,
 `[%mean S]` by the bond when one does), on a store `mK` that differs from the world's only at the registers of
-the need of the arm.  `Kont` is asked for every such frame and store.
+the need of the arm.  An exact equation; the frame is a mean frame, and its content is not said.
 
 Premises: (TRAP-CELL) at `x` (`hcell`: the cut does not fetch a missing cell that the sock of the bell knows),
 and the sock of the bell is not `%void` (`hvoid`: `+soft-cons` has what the bell knows where the need has
@@ -398,16 +399,13 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
     (hvoid : bl.less ≠ Sock.void)
-    (hcell : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → False)
-    (Kont : Option Tone)
-    (eK : ∀ (fr : Frame) (mK : Regs), blurFrame fr = (Tag.mean, A 0) →
-      (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) →
-      RunSpec.blur (RunS { w with store := mK, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs)) =
-        RunSpec.blur Kont) :
-    RunSpec.blur (RunS w (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
-        (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
-      (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))) =
-      RunSpec.blur Kont := by
+    (hcell : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → False) :
+    ∃ (fr : Frame) (mK : Regs), blurFrame fr = (Tag.mean, A 0) ∧
+      (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) ∧
+      RunS w (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
+          (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
+        (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+      RunS { w with store := mK, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := by
   have hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
   have hF : ∀ q ∈ w.frames, q.o < s1.g.bo := fun q hq => (hW.frames q hq).1
   have hob : out < s1.g.bo := by obtain ⟨b, hb, _⟩ := hout; exact unpM_lt hok (by rw [hb]; rfl)
@@ -417,22 +415,21 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
   dsimp only
   -- what the run from `out` is, in the trace with the frame `fr`
   have hcont : ∀ (F : Regs → Regs), Loc (fun y => y ∈ flattenNeed subNed) F → ∀ fr : Frame,
-      blurFrame fr = (Tag.mean, A 0) →
-      RunSpec.blur ((runSoft w.O (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body],
+      ((runSoft w.O (unpM (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body],
             Termin.hop (jmp0 out)⟩ (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region).g)
         (softX w.O (A 0) (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
           (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region)
           (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames))
         (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) (A 0) w.st
-        (F m1) (fr :: w.trace) (jmp0 out)).map (·.1)) = RunSpec.blur Kont := by
-    intro F hFl fr hfr
+        (F m1) (fr :: w.trace) (jmp0 out)).map (·.1)) =
+        RunS { w with store := F w.store, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := by
+    intro F hFl fr
     rw [born_out hok _ _ region X out hob w x fP subNed rs hE w.st (F m1) (fr :: w.trace)]
     have e := born_kont2 hok out hout hso { w with trace := fr :: w.trace } rs hRA' ⟨hW.store, hW.frames⟩ hN hH
       subNed F hFl hdis (s1.g.bo + 3) m1 hm1
     have e' : RunS { w with st := w.st, store := F m1, trace := fr :: w.trace } s1 (jmp0 out) (ridersE rs) =
         RunS { w with store := F w.store, trace := fr :: w.trace } s1 (jmp0 out) (riders out rs) := e
     rw [e']
-    exact eK fr (F w.store) hfr (fun k hk => hFl.out _ k hk)
   have hx1 : slot? 1 x = some x := slot?_one x
   cases hct : softCut sur bl.less subNed x 1 1 with
   | none =>
@@ -496,10 +493,11 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
         some (.inr (w.st, fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1),
           (Tag.meaf, C bl.toNoun (listNoun id vals)) :: w.trace, ⟨[], out⟩)) := by
       simp [blockStep, evalPass, evalPassLoop, runOps, hexec, finStep]
+    refine ⟨(Tag.meaf, C bl.toNoun (listNoun id vals)), _, blurFrame_meaf _, fun k hk => hFl.out _ k hk, ?_⟩
     rw [runSoft_eq]
-    show RunSpec.blur (Option.map _ ((HoonMap.get _ s1.g.bo).bind _)) = _
+    show Option.map _ ((HoonMap.get _ s1.g.bo).bind _) = _
     rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
-    exact hcont _ hFl (Tag.meaf, C bl.toNoun (listNoun id vals)) (blurFrame_meaf _)
+    exact hcont _ hFl (Tag.meaf, C bl.toNoun (listNoun id vals))
   · rw [if_neg hnil]
     -- a failed try: the subject taken back from the pieces is pushed as the trap, `[%mean S]`
     obtain ⟨S, hS⟩ := subjectOf_some sur bl.less (ct.tries.map fun t => (t.1, t.2.1))
@@ -511,7 +509,7 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
         exact fillOwn_get_mem _ ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd)
           ((softCut_regs sur bl.less subNed x 1 1 ct hct).1 o ho))
     rw [hS, Option.bind_some]
-    exact hcont _ hFl (Tag.mean, S) (blurFrame_mean S)
+    exact ⟨(Tag.mean, S), _, blurFrame_mean S, fun k hk => hFl.out _ k hk, hcont _ hFl (Tag.mean, S)⟩
 
 end Formalization.SkaModel.RunSpec
 

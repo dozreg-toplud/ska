@@ -142,8 +142,10 @@ theorem runLCS2_meanDefer (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup
   rfl
 
 /-- **The equation of the deferred `%mean` after `+simple-next`**, from `sx` to `sb` with `nex`: the code is
-the plain interpreter on the `%mean`, then what the goal does with the product while the request of `subNed`
-about a noun that has its parts still rides. -/
+the plain interpreter on the `%mean`, then what the goal does with the product.  What the goal does is asked in
+the two forms that the registers of `subNed` may be left in: the request of `subNed` about a noun that has its
+parts still rides (a sound trap: `%hmp` read the registers that the request fills); or the store differs from
+the world's only at the registers of `subNed` (a soft call: the bond wrote them, a failed try wrote 0). -/
 def DeferEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subNed : Need)
     (laz : Lazy LS) (th : Jmp) (R : Nat) (sx sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
@@ -155,6 +157,8 @@ def DeferEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (n
       (∀ v trap fP, fits subNed trap = true →
         RunSpec.blur (KS w sx (CGoalL.next laz th) v f' ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs)) =
           RunSpec.blur (K v)) →
+      (∀ v (mK : Regs), (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) →
+        RunSpec.blur (KS { w with store := mK } sx (CGoalL.next laz th) v f' rs) = RunSpec.blur (K v)) →
       RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj nm with
           | some (Tone.zero v) => K v
@@ -255,10 +259,10 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       rw [hcv] at hT' hSome
       cases tc with
       | one x =>
-        refine ⟨f, fun K _ => ?_⟩
+        refine ⟨f, fun K _ _ => ?_⟩
         rw [hn, hcv]; exact hT'
       | two x =>
-        refine ⟨f, fun K _ => ?_⟩
+        refine ⟨f, fun K _ _ => ?_⟩
         rw [hn, hcv]; exact hT'
       | zero c =>
         have hSq : (nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q).isSome = true := hSome
@@ -360,7 +364,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
         have e2 : nommF libT (A 0) code (m + 1) w.trace subj (Nomm.mean p b q body k) =
             nommF libT (A 0) code m ((Tag.mean, c) :: w.trace) subj q := by
           rw [hn, hcv]; rfl
-        refine ⟨f', fun K hK => ?_⟩
+        refine ⟨f', fun K hK _ => ?_⟩
         rw [e2]
         refine hT2.trans (hB2.trans ?_)
         exact blur_match2 hbl _ _ (fun v => hK v c fP hfx)
@@ -397,14 +401,33 @@ theorem defer_next (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.mean p b q body k) with
       | some (Tone.zero v) => KS w sa (CGoalL.next laz th) v f' rs
       | r => r)
-  refine hK (fun v => KS w sa (CGoalL.next laz th) v f' rs) (fun v trap fP hfx => ?_)
-  rw [KS_rew]
-  congr 1
   obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
   have hta : th = jmp0 th.there := by
     have ha := hG.th_args
     cases th with
     | mk a t => cases ha; rfl
+  refine hK (fun v => KS w sa (CGoalL.next laz th) v f' rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
+  case refine_2 =>
+    -- the store that a bond wrote: it is the world's below `re-gen` of `sa`
+    rw [KS_rew]
+    congr 1
+    have e3 : ∀ w0 : World σ, KS w0 sa (CGoalL.next laz th) v f' rs =
+        RunS w0 sa (jmp0 th.there) (riders th.there ((laz, v, f') :: rs)) := fun w0 => by
+      rw [riders_cons, ← hta]; rfl
+    rw [e3, e3]
+    refine RunS_agree_riders hok _ hG.th_blk hG.th_soft w mK _
+      (List.pairwise_cons.2 ⟨(List.pairwise_cons.1 hRA).1, (List.pairwise_cons.1 hRA).2⟩) (fun x hx => ?_) ?_
+    · refine hmK x fun hxS => ?_
+      have := (hreg x hxS).1; omega
+    · intro e he y hy
+      rcases List.mem_append.1 he with he | he
+      · obtain ⟨r, hr, hrg⟩ := ridersE_regs he
+        rcases List.mem_cons.1 hr with rfl | hr
+        · exact hG.regs y (hrg y hy)
+        · exact (hN r.1 (List.mem_map_of_mem hr)).1 y (hrg y hy)
+      · exact ((hW.frames e he).2 y hy).1
+  rw [KS_rew]
+  congr 1
   have no : HoonMap.get sa.sofp th.there = none := hok.not_label (by rw [hbt]; rfl)
   have z : labs sa (about trap th.there (ofSure ⟨subNed, HoonSet.empty⟩) fP) = [] :=
     labs_nil_of (fun e he => by
@@ -495,7 +518,43 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     RunSpec.blur (match nommF libT (A 0) code fuel w.trace subj (Nomm.mean p b q body k) with
       | some (Tone.zero u) => KS w sa goal u whole rs
       | r => r)
-  refine hK (fun v => KS w sa goal v whole rs) (fun v trap fP hfx => ?_)
+  refine hK (fun v => KS w sa goal v whole rs) (fun v trap fP hfx => ?_) (fun v mK hmK => ?_)
+  case refine_2 =>
+    -- the store that a bond wrote: `+simple-next` in the world with that store, then the goal, which reads
+    -- nothing at or above `re-gen` of `sa`
+    have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
+      nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
+    have hWm : WOld { w with store := mK } (rew sa M) (rs.map (·.1)) :=
+      ⟨fun k x hk => by
+        by_cases hkS : k ∈ flattenNeed subNed
+        · exact (hreg k hkS).2
+        · have hk' : HoonMap.get w.store k = some x := by rw [← hmK k hkS]; exact hk
+          exact Nat.lt_of_lt_of_le (hW.store k x hk') hM,
+       fun e he => by
+        obtain ⟨heo, hrg⟩ := hW.frames e he
+        exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
+    have hNm : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
+      ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
+    obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 f1 hWm hNm hRA (fun e r hr => hD e r hr) hO
+      (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+    have hqE : RunSpec.blur (RunNexS { w with store := mK } sx nz v f1 (riders nz.th.there rs)) =
+        RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
+          | some (Tone.zero u) => KS { w with store := mK } (rew sa M) goal u f' rs
+          | r => r) := hqE0
+    rw [hz1] at hqE
+    have hd : KS { w with store := mK } (rew sa M) goal v f' rs = KS w sa goal v whole rs :=
+      (KS_rew { w with store := mK } sa M goal v f' rs).trans
+        (KS_flat_agree hok hflat hG w mK v f' whole rs hRA
+          (fun x hx => hmK x (fun hxS => by have := (hreg x hxS).1; omega))
+          (fun e he y hy => by
+            rcases List.mem_append.1 he with he | he
+            · obtain ⟨r, hr, hrg⟩ := ridersE_regs he
+              exact (hN r.1 (List.mem_map_of_mem hr)).1 y (hrg y hy)
+            · exact ((hW.frames e he).2 y hy).1))
+    have e0 : KS { w with store := mK } sx (CGoalL.next nz.laz nz.th) v f1 rs =
+        RunNexS { w with store := mK } sx nz v f1 (riders nz.th.there rs) := rfl
+    rw [e0]
+    exact hqE.trans (congrArg RunSpec.blur hd)
   obtain ⟨hW0, hN0, hRA0⟩ := new_rider_old hM hreg w rs trap fP hW hN hRA
   have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
     nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
