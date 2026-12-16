@@ -21,9 +21,40 @@ variable {σ : Type}
 
 /-! ## 5. (RUN) -/
 
-/-- The annotation of `nm` holds on the subject: every direct call of `nm` meets a subject that fits its bell. -/
+/-- **(FOL)** at the subject `x` (SPEC-CASES section 5.5, finding F-G of 2026-12-16): at every direct call of
+`nm` that a run from `x` meets, a formula part that is `+safe-fol-fol` returns.  The code of a direct call does
+not run such a formula part (Hoon line 4092: the product is not used, the formula is the bell's), and the plain
+interpreter runs it, so (RUN) needs that it does not crash.  The Hoon says why it does not at line 1040: "Nomm 0
+is safe for fol-fol, since all executable code is required to be present in the subject".  The guard
+`+safe-fol-fol` stays: a formula part that is not safe is run by the code too.
+
+The walk is the walk of the plain interpreter: every part of a nomm is run on the subject of the nomm, but the
+tail of a `%7`, which is run on the products of its head. -/
+def FolAt (code : Bell → Option Nomm) : Nomm → Noun → Prop
+  | Nomm.cons p q, x => FolAt code p x ∧ FolAt code q x
+  | Nomm.n0 _, _ => True
+  | Nomm.n1 _, _ => True
+  | Nomm.n2 p q Option.none, x => FolAt code p x ∧ FolAt code q x
+  | Nomm.n2 p q (some _), x => FolAt code p x ∧ FolAt code q x ∧
+      (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t x q = some r → ∃ g, r = Tone.zero g)
+  | Nomm.n3 p, x => FolAt code p x
+  | Nomm.n4 p, x => FolAt code p x
+  | Nomm.n5 p q, x => FolAt code p x ∧ FolAt code q x
+  | Nomm.n6 p q r, x => FolAt code p x ∧ FolAt code q x ∧ FolAt code r x
+  | Nomm.n7 p q, x => FolAt code p x ∧
+      ∀ m t v, nommF libT (A 0) code m t x p = some (Tone.zero v) → FolAt code q v
+  | Nomm.n10 _ v q, x => FolAt code v x ∧ FolAt code q x
+  | Nomm.n11s _ q _, x => FolAt code q x
+  | Nomm.n11d _ h q _, x => FolAt code h x ∧ FolAt code q x
+  | Nomm.n12 p q, x => FolAt code p x ∧ FolAt code q x
+  | Nomm.mean p _ q _ _, x => FolAt code p x ∧ FolAt code q x
+
+/-- **What (RUN) takes of the subject.**  The annotation of `nm` holds on it: every direct call of `nm` meets a
+subject that fits its bell, and its formula part returns the formula of the bell when it returns.  And (FOL),
+since 2026-12-16: a formula part that the code does not run returns (`FolAt`).  Take the parts of a `Fits` by
+the lemmas `Fits.six`, `Fits.seven`, `Fits.two`, `Fits.simple`, not by its definition. -/
 def Fits (code : Bell → Option Nomm) (nm : Nomm) (subj : Noun) : Prop :=
-  ∃ (P : Noun → Prop) (f : Noun), Annot libT code P f nm ∧ P subj
+  (∃ (P : Noun → Prop) (f : Noun), Annot libT code P f nm ∧ P subj) ∧ FolAt code nm subj
 
 /-- **The oracle is blind where (RUN) is** (the second half of what (RUN) takes of the oracle, decided on
 2026-12-16 after the witnesses `X1-blind.lean` and `X2-mean.lean` of track RN1).

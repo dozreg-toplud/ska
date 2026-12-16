@@ -439,6 +439,15 @@ theorem annot_six {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
   | six1 _ _ ih => exact ih
   | _ => intro e; cases e
 
+/-- `Fits` of a `%6` gives `Fits` of its three parts on the same subject. -/
+theorem Fits.six {code : Bell → Option Nomm} {p q r : Nomm} {subj : Noun}
+    (h : Fits code (Nomm.n6 p q r) subj) : Fits code p subj ∧ Fits code q subj ∧ Fits code r subj := by
+  obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
+  obtain ⟨⟨_, hAp⟩, ⟨_, hAq⟩, _, hAr⟩ := annot_six hA rfl
+  have hF' : FolAt code p subj ∧ FolAt code q subj ∧ FolAt code r subj := by
+    simpa only [FolAt] using hF
+  exact ⟨⟨⟨P, _, hAp, hP⟩, hF'.1⟩, ⟨⟨P, _, hAq, hP⟩, hF'.2.1⟩, ⟨⟨P, _, hAr, hP⟩, hF'.2.2⟩⟩
+
 /-! ## The two branches and the rest of the case
 
 After its two branches, the case goes on in the same way under every goal: the blocks `yes` and `nuh`, the need of
@@ -1231,9 +1240,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     -- the blocks `yes` and `nuh`
     obtain ⟨yesEq, nuhEq⟩ := mid_runs hok0 B hs5 w subj fc rs hN bF hRA
     -- the premises of the call on the test
-    obtain ⟨Pp, fa, hA, hPs⟩ := hF
-    obtain ⟨⟨_, hAp⟩, _, _⟩ := annot_six hA rfl
-    have hFp : Fits code p subj := ⟨Pp, _, hAp, hPs⟩
+    have hFp : Fits code p subj := hF.six.1
     have hRp : ∀ x ∈ (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs,
         ridesOn env.cod p x.1 x.2.1 = true := fun x hx => by
       rw [List.mem_cons] at hx
@@ -1574,9 +1581,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
                 filter_o_nil (fun y hy => by have := eb1 _ _ y hy; omega)
               rw [List.filter_append, List.filter_append, List.filter_append, z1, List.nil_append]) t ht
           simp only [KS, fr z hz, fr o ho', crash]
-      obtain ⟨Pp, fa, hA, hPs⟩ := hF
-      obtain ⟨_, ⟨_, hAq⟩, _⟩ := annot_six hA rfl
-      have hFq : Fits code q subj := ⟨Pp, _, hAq, hPs⟩
+      have hFq : Fits code q subj := hF.six.2.1
       have hRq : ∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ q x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.1) (hR x hx)
       have hWq : WOld ({ w with frames := entries subj nex1.laz fb ++ w.frames } : World σ) s1
@@ -1611,9 +1616,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         | _ => rfl
     · -- the no branch: the entries of the yes branch are at blocks made after it
       intro n fb _ hSr
-      obtain ⟨Pp, fa, hA, hPs⟩ := hF
-      obtain ⟨_, _, ⟨_, hAr⟩⟩ := annot_six hA rfl
-      have hFr : Fits code r subj := ⟨Pp, _, hAr, hPs⟩
+      have hFr : Fits code r subj := hF.six.2.2
       have hRr : ∀ x ∈ rs, ridesOn env.cod r x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ r x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.2) (hR x hx)
       have tr : RunNexS { w with frames := entries subj nex0.laz fb ++ w.frames } s2 nex1 subj fb

@@ -1136,9 +1136,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     refine ET w subj rs fuel f hW0 hN hRt hO hF hR hS ?_ ?_
     · -- the yes branch: (RUN) for `q` in the state after the no branch, then the join
       intro n fb _ hSq
-      obtain ⟨Pp, fa, hA, hPs⟩ := hF
-      obtain ⟨_, ⟨_, hAq⟩, _⟩ := annot_six hA rfl
-      have hFq : Fits code q subj := ⟨Pp, _, hAq, hPs⟩
+      have hFq : Fits code q subj := hF.six.2.1
       have hRq : ∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ q x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.1) (hR x hx)
       have hE1 : ∀ y ∈ entries subj nex1.laz fb, sF.g.bo ≤ y.o ∧ y.o < s2.g.bo := fun y hy => by
@@ -1207,9 +1205,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         | _ => exact ⟨whole, rfl⟩
     · -- the no branch: the entries of the yes branch are at blocks made after it; (RUN) for `r`, then the join
       intro n fb _ hSr
-      obtain ⟨Pp, fa, hA, hPs⟩ := hF
-      obtain ⟨_, _, ⟨_, hAr⟩⟩ := annot_six hA rfl
-      have hFr : Fits code r subj := ⟨Pp, _, hAr, hPs⟩
+      have hFr : Fits code r subj := hF.six.2.2
       have hRr : ∀ x ∈ rs, ridesOn env.cod r x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ r x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.2) (hR x hx)
       have tr : RunNexS { w with frames := entries subj nex0.laz fb ++ w.frames } s3 nex1 subj fb

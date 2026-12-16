@@ -62,6 +62,18 @@ theorem annot_two {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} {
   | six1 _ _ ih => exact ih
   | _ => intro e; cases e
 
+/-- `Fits` of an indirect call gives `Fits` of its two parts on the same subject. -/
+theorem Fits.two {code : Bell → Option Nomm} {p q : Nomm} {subj : Noun}
+    (h : Fits code (Nomm.n2 p q none) subj) : Fits code p subj ∧ Fits code q subj := by
+  obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
+  obtain ⟨⟨_, hAp⟩, _, hAq⟩ := annot_two hA rfl
+  have hF' : FolAt code p subj ∧ FolAt code q subj := by simpa only [FolAt] using hF
+  exact ⟨⟨⟨P, _, hAp, hP⟩, hF'.1⟩, ⟨⟨P, _, hAq, hP⟩, hF'.2⟩⟩
+
+/-- Every noun fits `[%0 ax]`: it holds no call. -/
+theorem Fits.simple (code : Bell → Option Nomm) (ax : Nat) (v : Noun) : Fits code (Nomm.n0 ax) v :=
+  ⟨⟨fun _ => True, _, Annot.n0, trivial⟩, by simp only [FolAt]⟩
+
 /-- `+hinted` is true of an indirect call, so a need that rides on one is about a noun that has every part that
 its sure part names. -/
 theorem hasParts_two (cod : Bell → Option Bool) (p q : Nomm) (l : Lazy LS) (v : Noun)
@@ -146,7 +158,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     | zero v =>
       have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
         nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
-      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD hO ⟨fun _ => True, _, Annot.n0, trivial⟩
+      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD hO (Fits.simple code 1 v)
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hqE : RunSpec.blur (RunNexS w s1 nz v f1 (riders nz.th.there rs)) =
           RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -281,8 +293,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   refine ⟨hpb, PP _ _, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
-  obtain ⟨P, ff, hA, hPs⟩ := hF
-  obtain ⟨⟨gp, hAp⟩, gq, hAq⟩ := annot_two hA rfl
+  obtain ⟨hFp, hFq⟩ := hF.two
   cases fuel with
   | zero => simp [nommF] at hS
   | succ n =>
@@ -297,7 +308,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO ⟨P, gp, hAp, hPs⟩
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO hFp
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSp
   cases hpv : nommF libT (A 0) code n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
@@ -367,7 +378,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       have hLA3 : LabApart s3 (ofSure (lazyReg (s1.g.re + 1)))
           (ridersE ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
       obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO
-        ⟨P, gq, hAq, hPs⟩ (fun r hr => by
+        hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
           · exact ridesOn_parts env.cod q r.1 r.2.1 (hH r hr)) hSq

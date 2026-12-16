@@ -152,6 +152,18 @@ theorem annot_seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : N
   | six1 _ _ ih => exact ih
   | _ => intro p q e; cases e
 
+/-- `Fits` of a `%7` gives `Fits` of its head on the same subject, and `Fits` of its tail on every product of
+the head under `nommF`. -/
+theorem Fits.seven {code : Bell → Option Nomm} (hc : CodeOK libT code) {p q : Nomm} {subj : Noun}
+    (h : Fits code (Nomm.n7 p q) subj) : Fits code p subj ∧
+      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → Fits code q v := by
+  obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
+  obtain ⟨⟨gp, hAp⟩, Q, gq, hAq, hQ⟩ := annot_seven hc hA p q rfl
+  have hF' : FolAt code p subj ∧
+      ∀ m t v, nommF libT (A 0) code m t subj p = some (Tone.zero v) → FolAt code q v := by
+    simpa only [FolAt] using hF
+  exact ⟨⟨⟨P, gp, hAp, hP⟩, hF'.1⟩, fun m t v hv => ⟨⟨Q, gq, hAq, hQ subj (A 0) m t v hP hv⟩, hF'.2 m t v hv⟩⟩
+
 /-- `+hinted` of a `%7` is false only when it is false of both parts. -/
 theorem hinted_seven (cod : Bell → Option Bool) (p q : Nomm) (h : hinted cod (Nomm.n7 p q) = some false) :
     hinted cod p = some false ∧ hinted cod q = some false := by
@@ -407,8 +419,7 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
-  obtain ⟨P, ff, hA, hPs⟩ := hF
-  obtain ⟨⟨gp, hAp⟩, Q, gq, hAq, hQ⟩ := annot_seven hc hA p q rfl
+  obtain ⟨hFp, hFq⟩ := hF.seven hc
   cases fuel with
   | zero => simp [nommF] at hS
   | succ n =>
@@ -437,9 +448,9 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     · have := (hW.frames x hx).1; omega
   refine seven_eq w code n sa s1 sb p q goal nq nex subj f rs hS ?_
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO ⟨P, gp, hAp, hPs⟩
+  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hD hO ⟨Q, gq, hAq, hQ subj (A 0) n w.trace v hPs hpv⟩
+  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hD hO (hFq n w.trace v hpv)
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
 
 /-- **(RUN) at `[%7 p q]` toward a goal with a need in the class `G`.** -/
@@ -455,8 +466,7 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     (StatPre.of_next Pq.norm Pq.keys Pq.lax)
   refine ⟨hpreb, Pq.then Pp, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
-  obtain ⟨P, ff, hA, hPs⟩ := hF
-  obtain ⟨⟨gp, hAp⟩, Q, gq, hAq, hQ⟩ := annot_seven hc hA p q rfl
+  obtain ⟨hFp, hFq⟩ := hF.seven hc
   cases fuel with
   | zero => simp [nommF] at hS
   | succ n =>
@@ -502,9 +512,9 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
       exact hL e0 he0 hs0 x hx (hxe.trans heq.symm)
   refine seven_eq w code n sa s1 sb p q (CGoalL.next laz th) nq nex subj f rs hS ?_
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO ⟨P, gp, hAp, hPs⟩
+  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hL hO ⟨Q, gq, hAq, hQ subj (A 0) n w.trace v hPs hpv⟩
+  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hL hO (hFq n w.trace v hpv)
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
 
 /-- **The law of `[%7 p q]` from the laws of `p` and `q`, in whatever class of needs and under whatever premise
