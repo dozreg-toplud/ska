@@ -579,4 +579,163 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
 
 end bornRunEq
 
+/-! ## 3. From `out` on: the old code -/
+
+theorem riders_filter_ne {t x : Nat} (hx : x ≠ t) : ∀ (rs : List Rider),
+    (riders t rs).filter (·.o == x) = (ridersE rs).filter (·.o == x)
+  | [] => rfl
+  | (l, v, f) :: rs => by
+    rw [riders_cons, about_eq, List.cons_append, List.filter_cons, List.filter_append]
+    have : (ridersE ((l, v, f) :: rs)) = entries v l f ++ ridersE rs := by simp [ridersE]
+    rw [this, List.filter_append, riders_filter_ne hx rs]
+    simp only [beq_iff_eq]
+    rw [if_neg (fun e => hx e.symm)]
+
+/-- Requests honoured on two stores that agree at a register leave them agreeing there. -/
+theorem fills_loc : ∀ (l : List Req) (m m' a a' : Regs), fills m l = some a → fills m' l = some a' →
+    ∀ x, HoonMap.get m x = HoonMap.get m' x → HoonMap.get a x = HoonMap.get a' x
+  | [], m, m', a, a', h, h', x, hx => by cases h; cases h'; exact hx
+  | q :: l, m, m', a, a', h, h', x, hx => by
+    rw [fills_cons] at h h'
+    cases e1 : fillReq m q with
+    | none => rw [e1] at h; cases h
+    | some y =>
+      cases e2 : fillReq m' q with
+      | none => rw [e2] at h'; cases h'
+      | some y' =>
+        rw [e1] at h; rw [e2] at h'
+        refine fills_loc l y y' a a' h h' x ?_
+        unfold fillReq at e1 e2
+        split at e1
+        · rw [if_pos (by assumption)] at e2
+          exact fillNeed_rel q.f q.sur.ned q.v m m' y y' e1 e2 x (Or.inr hx)
+        · cases e1
+
+/-- **From `out` on, the born state runs the old code**: the requests at the head and at the main label are at
+no block and no label of `s1`, and the sure parts of the riders at the head are not at `out`. -/
+theorem born_out {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)
+    (X : CallExt s1 (bornS s1 B c region) region) (out : Nat) (hout : out < s1.g.bo)
+    (w : World σ) (x : Noun) (fP : Form) (subNed : Need) (rs : List Rider)
+    (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (st : σ) (m : Regs) (tr : Trace) :
+    (runSoft w.O (unpM (bornS s1 B c region).g)
+      (softX w.O (A 0) (bornS s1 B c region)
+        (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames))
+      (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) (A 0) st m tr
+      (jmp0 out)).map (·.1) =
+      RunS { w with st := st, store := m, trace := tr } s1 (jmp0 out) (ridersE rs) := by
+  have e := RunS_frame (s := s1) (s' := bornS s1 B c region) hok (fun o ho => X.frame o ho)
+    { w with st := st, store := m, trace := tr } { w with st := st, store := m, trace := tr } rfl rfl rfl rfl
+    (ridersE rs) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))
+    (fun o ho => HSame.of_old hok (X.soft_old o ho) X.cond_old (fun _ _ => by
+      rw [pend_born_ne B c region hok _ (by omega)]
+      refine pend_of_labs ?_ o
+      have l1 : labs s1 (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+          labs s1 (ridersE rs) := by
+        rw [riders_cons]
+        show labs s1 ([⟨s1.g.bo + 3, Sure.bunt, x, fP⟩, ⟨s1.g.bo + 4, ⟨subNed, HoonSet.empty⟩, x, fP⟩] ++
+          riders (s1.g.bo + 3) rs) = _
+        rw [labs_append, labs_riders (hok.sofp_none (by omega)),
+          labs_nil_of (fun q hq => by
+            simp only [List.mem_cons, List.mem_nil_iff, or_false] at hq
+            rcases hq with rfl | rfl <;> exact hok.sofp_none (by simp)), List.nil_append]
+      show labs s1 (_ ++ w.frames) = labs s1 (_ ++ w.frames)
+      rw [labs_append, labs_append, l1]))
+    (fun o ho m' => by
+      congr 1
+      show (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter _ =
+        (ridersE rs ++ w.frames).filter _
+      rw [List.filter_append, List.filter_append, riders_filter_ne (by omega)]
+      have : ridersE ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) =
+          ⟨s1.g.bo + 4, ⟨subNed, HoonSet.empty⟩, x, fP⟩ :: ridersE rs := by simp [ridersE, entries, softLaz]
+      rw [this, List.filter_cons, if_neg (by simp; omega)])
+    (jmp0 out) hout
+  rw [← e, RunS_eq]
+
+set_option maxHeartbeats 800000 in
+/-- **The store after the call is the store that the requests at `out` give** to the store that the cut fills
+on the world's store: the cut (`F`, which writes the registers of the callee's need) and the sure parts of the
+riders write registers apart, and `pro` is written by neither.  So the run from `out` is the run of (RUN) at
+`out`, on the world whose store the cut has filled. -/
+theorem born_kont {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
+    (hout : ∃ b, HoonMap.get (unpM s1.g) out = some b ∧ b.par = []) (hso : HoonMap.get s1.soft out = none)
+    (pro : Nat) (hpro : pro < s1.g.re) (w : World σ) (rs : List Rider) (hRA' : RidersApart rs)
+    (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
+    (subNed : Need) (F : Regs → Regs) (hF : Loc (fun y => y ∈ flattenNeed subNed) F)
+    (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed ∧ y ≠ pro) (hpS : pro ∉ flattenNeed subNed)
+    (t : Nat) (m1 : Regs) (hm1 : fills w.store (ridersS t rs) = some m1) (v : Noun) (f : Form) :
+    RunS { w with store := store pro v (F m1) } s1 (jmp0 out) (ridersE rs) =
+      RunS { w with store := F w.store } s1 (jmp0 out)
+        (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) :: rs)) := by
+  obtain ⟨bt, hbt, hpt⟩ := hout
+  have n2 : HoonMap.get s1.sofp out = none := hok.not_label (by rw [hbt]; rfl)
+  -- the requests at `out` on the cut store
+  have hsome := fills_ridersS_isSome out rs (HoonMap.put (F w.store) pro (some v)) hH
+  obtain ⟨R, hR⟩ := Option.isSome_iff_exists.1 hsome
+  have hG : ∀ q ∈ ridersS t rs ++ ridersS out rs, ∀ y ∈ flattenNeed q.sur.ned,
+      y ∉ flattenNeed subNed ∧ y ≠ pro := by
+    intro q hq y hy
+    rcases List.mem_append.1 hq with hq | hq <;>
+    · simp only [ridersS, List.mem_map] at hq
+      obtain ⟨r, hr, rfl⟩ := hq
+      exact hdis r hr y (mem_lazyRegs.2 (Or.inl hy))
+  have gOut : ∀ y, (y ∈ flattenNeed subNed ∨ y = pro) → HoonMap.get m1 y = HoonMap.get w.store y := fun y hy =>
+    fills_get _ _ _ hm1 y (fun q hq hin => by
+      rcases hy with hy | rfl
+      · exact (hG q (List.mem_append_left _ hq) y hin).1 hy
+      · exact (hG q (List.mem_append_left _ hq) _ hin).2 rfl)
+  have gOut' : ∀ y, (y ∈ flattenNeed subNed ∨ y = pro) →
+      HoonMap.get R y = HoonMap.get (HoonMap.put (F w.store) pro (some v)) y := fun y hy =>
+    fills_get _ _ _ hR y (fun q hq hin => by
+      rcases hy with hy | rfl
+      · exact (hG q (List.mem_append_right _ hq) y hin).1 hy
+      · exact (hG q (List.mem_append_right _ hq) _ hin).2 rfl)
+  have hAg : Agree s1.g.re R (store pro v (F m1)) := by
+    intro y _
+    show HoonMap.get (HoonMap.put (F m1) pro (some v)) y = HoonMap.get R y
+    by_cases hyp : y = pro
+    · subst hyp
+      rw [gOut' _ (Or.inr rfl), HoonMap.get_put, HoonMap.get_put, if_pos rfl, if_pos rfl]
+    · rw [HoonMap.get_put, if_neg hyp]
+      by_cases hyS : y ∈ flattenNeed subNed
+      · rw [gOut' _ (Or.inl hyS), HoonMap.get_put, if_neg hyp]
+        exact hF.loc _ _ y (gOut y (Or.inl hyS))
+      · rw [hF.out _ y hyS]
+        have h1 := fills_loc (ridersS out rs) w.store (HoonMap.put (F w.store) pro (some v)) m1 R
+          (by rw [← ridersS_atO out t rs, fills_atO]; exact hm1) hR y
+          (by rw [HoonMap.get_put, if_neg hyp, hF.out _ y hyS])
+        exact h1
+  -- the run
+  have stepA := RunS_agreeW hok out ⟨bt, hbt, hpt⟩ hso { w with store := F w.store } (store pro v (F m1))
+    ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ ridersS out rs) [] (ridersE rs)
+    (fun q hq => by
+      rcases List.mem_append.1 hq with hq | hq
+      · rw [List.mem_singleton.1 hq]
+      · simp only [ridersS, List.mem_map] at hq
+        obtain ⟨r, _, rfl⟩ := hq; rfl)
+    (fun q hq => by cases hq)
+    (by
+      show FRel s1.g.re (fills (F w.store) ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ ridersS out rs))
+        (some (store pro v (F m1)))
+      rw [fills_append, show fills (F w.store) [⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] =
+        some (HoonMap.put (F w.store) pro (some v)) from by
+          rw [fills_cons, fillReq_this]; rfl, Option.bind_some, hR]
+      exact hAg)
+    (fun e he y hy => by
+      rcases List.mem_append.1 he with he | he
+      · obtain ⟨r, hr, hreg⟩ := ridersE_regs he
+        exact (hN r.1 (List.mem_map.2 ⟨r, hr, rfl⟩)).1 y (hreg y hy)
+      · exact ((hW.frames e he).2 y hy).1)
+  rw [show ridersE rs = [] ++ ridersE rs from rfl]
+  refine stepA.trans ?_
+  refine RunS_reqEq _ _ ?_ ?_
+  · rw [riders_cons]
+    show ReqEq ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ ridersS out rs ++ ridersE rs)
+      ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ riders out rs)
+    rw [List.append_assoc]
+    exact (ReqEq.refl _).append (riders_split _ rs hRA').symm
+  · rw [riders_cons]
+    show labs s1 ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ ridersS out rs ++ ridersE rs) =
+      labs s1 ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ riders out rs)
+    rw [labs_append, labs_append, labs_append, labs_ridersS n2, labs_riders n2, List.append_nil]
+
 end Formalization.SkaModel.RunSpec
