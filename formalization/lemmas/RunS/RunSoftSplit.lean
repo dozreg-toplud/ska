@@ -630,11 +630,12 @@ theorem softX_respKS {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
 the whole is the noun `[x y]` for the register `r`, the pieces are `x` for `h` and `y` for `t`, the op is
 `con h t r`.  The register `r` is below `N`, the registers `h` and `t` are new and differ, and the looks of the
 whole are there exactly when those of the pieces are. -/
-theorem splitCut_this {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
+theorem splitCut_thisW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
     (k : Sock) (x y : Noun) (r h t : Nat) (lok lh lt : List Nat) (nd pr nh ph nt pt : Nat)
     (hr : r < N) (hh : N ≤ h) (ht : N ≤ t) (hne : h ≠ t)
     (hlok : lok.all (fun a => (slot? a (Noun.cell x y)).isSome) =
-      (lh.all (fun a => (slot? a x).isSome) && lt.all (fun a => (slot? a y).isSome))) :
+      (lh.all (fun a => (slot? a x).isSome) && lt.all (fun a => (slot? a y).isSome)))
+    (hW : ∀ (m : Regs) (v : Noun), P m → P (HoonMap.put m r (some v))) :
     SplitCut O scry N P sur k [Pole.con h t r] [⟨Noun.cell x y, Need.this r, lok, nd, pr⟩]
       [⟨x, Need.this h, lh, nh, ph⟩, ⟨y, Need.this t, lt, nt, pt⟩] := by
   unfold SplitCut
@@ -665,13 +666,26 @@ theorem splitCut_this {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
         have rh : read h m' = some x := by simp only [read, gh]
         have rt : read t m' = some y := by simp only [read, gt]
         refine ⟨HoonMap.put m' r (some (Noun.cell x y)), A 0, runOps_con O scry st tr h t r m' x y rh rt,
-          hP _ _ hPm (Above.put N m' r _ hr), ?_, ?_⟩
+          hW _ _ hPm, ?_, ?_⟩
         · intro z hz _
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hz
           subst hz
           rw [HoonMap.get_put, if_pos rfl]
         · intro z _ hz
           rw [HoonMap.get_put, if_neg (fun e => hz (r, Noun.cell x y) (by simp) e.symm)]
+
+/-- `splitCut_thisW` for a `P` that every write below `N` keeps.  (`splitCut_thisW` asks only that a write into
+`r` keeps `P`: so it can be used at a register at or above `N`, as the steps of `+into-need` below the first
+need it.) -/
+theorem splitCut_this {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
+    (k : Sock) (x y : Noun) (r h t : Nat) (lok lh lt : List Nat) (nd pr nh ph nt pt : Nat)
+    (hr : r < N) (hh : N ≤ h) (ht : N ≤ t) (hne : h ≠ t)
+    (hlok : lok.all (fun a => (slot? a (Noun.cell x y)).isSome) =
+      (lh.all (fun a => (slot? a x).isSome) && lt.all (fun a => (slot? a y).isSome))) :
+    SplitCut O scry N P sur k [Pole.con h t r] [⟨Noun.cell x y, Need.this r, lok, nd, pr⟩]
+      [⟨x, Need.this h, lh, nh, ph⟩, ⟨y, Need.this t, lt, nt, pt⟩] :=
+  splitCut_thisW O scry sur k x y r h t lok lh lt nd pr nh ph nt pt hr hh ht hne hlok
+    (fun m v hm => hP _ _ hm (Above.put N m r _ hr))
 
 /-! ## 5. The hooks for a register taken apart -/
 

@@ -22,6 +22,8 @@ model (`CollapseSpecSoft.lean`), what `softX_respKS` of `RunSoftSplit.lean` asks
 6. `softSplit_ok`: the state after is well formed; its labels.
 7. `softSplit_law`: **the law of the gate**: `Hook.RespK` at the block of the bond, through `softX_respKS`.
 8. `splitCut_perm`: the cut of the same nouns in another order, given that the tries are at different nodes.
+9. `splitRel_trans`, `splitRel_perm`, `splitRel_frame`: two steps one after the other, in another order, beside
+   other nouns (for the gate of `+soft-into`, not yet written).
 -/
 
 set_option maxRecDepth 8000
@@ -165,10 +167,11 @@ set_option maxHeartbeats 800000 in
 `y` for the tail's at the two halves of the place (none for a half that asks nothing); the ops are those of
 `SplitN`.  The need names no register twice and its registers are below `N`; the two halves together name no
 register twice; the looks of the whole are there exactly when those of the pieces are. -/
-theorem splitCut_need {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
+theorem splitCut_needW {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
     (k : Sock) {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
     (hnd : (flattenNeed ned).Nodup) (hnd' : (flattenNeed nh ++ flattenNeed nt).Nodup)
     (hreg : ∀ r ∈ flattenNeed ned, r < N)
+    (hW : ∀ (m : Regs) (r : Nat) (v : Noun), P m → r ∈ flattenNeed ned → P (HoonMap.put m r (some v)))
     (x y : Noun) (lok lh lt : List Nat) (np : Nat × Nat) {Gh Gt : List Taken}
     (hlok : lok.all (fun a => (slot? a (Noun.cell x y)).isSome) =
       (lh.all (fun a => (slot? a x).isSome) && lt.all (fun a => (slot? a y).isSome)))
@@ -233,8 +236,8 @@ theorem splitCut_need {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
       · exact e
       · cases e
     rw [eh, et]
-    exact splitCut_this hP O scry sur k x y r h t lok lh lt np.1 np.2 _ _ _ _
-      (hreg r (by simp [flattenNeed])) hh ht hne hlok
+    exact splitCut_thisW O scry sur k x y r h t lok lh lt np.1 np.2 _ _ _ _
+      (hreg r (by simp [flattenNeed])) hh ht hne hlok (fun m v hm => hW m r v hm (by simp [flattenNeed]))
   | both r h t hr tr nh nt Mh Mt =>
     refine key _ _ rfl rfl ?_
     rw [softCut_both_cell, hd0, hd1]
@@ -318,7 +321,7 @@ theorem splitCut_need {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
           have rt : read tr m' = some y := by simp only [read, gt]
           have hrN : r < N := hreg r (by simp [flattenNeed])
           refine ⟨HoonMap.put m' r (some (Noun.cell x y)), A 0, runOps_con O scry st tc hr tr r m' x y rh rt,
-            hP _ _ hPm (Above.put N m' r _ hrN), ?_, ?_⟩
+            hW _ r _ hPm (by simp [flattenNeed]), ?_, ?_⟩
           · intro z hz _
             rcases List.mem_cons.1 hz with rfl | hz
             · rw [HoonMap.get_put, if_pos rfl]
@@ -329,6 +332,21 @@ theorem splitCut_need {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracl
               · exact hown z (List.mem_append_right _ (hsuby z hz))
           · intro z _ hz
             rw [HoonMap.get_put, if_neg (fun e => hz (r, Noun.cell x y) (List.mem_cons_self ..) e.symm)]
+
+/-- `splitCut_needW` for a `P` that every write below `N` keeps.  (`splitCut_needW` asks only that a write into a
+register of the need keeps `P`: so its steps can be chained along the way of `+into-need`, where the need of a
+step holds registers that the step before made.) -/
+theorem splitCut_need {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle σ) (scry : Noun) (sur : NeedOrd)
+    (k : Sock) {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
+    (hnd : (flattenNeed ned).Nodup) (hnd' : (flattenNeed nh ++ flattenNeed nt).Nodup)
+    (hreg : ∀ r ∈ flattenNeed ned, r < N)
+    (x y : Noun) (lok lh lt : List Nat) (np : Nat × Nat) {Gh Gt : List Taken}
+    (hlok : lok.all (fun a => (slot? a (Noun.cell x y)).isSome) =
+      (lh.all (fun a => (slot? a x).isSome) && lt.all (fun a => (slot? a y).isSome)))
+    (hGh : HalfG Gh x nh lh (descend np 0)) (hGt : HalfG Gt y nt lt (descend np 1)) :
+    SplitCut O scry N P sur k K [⟨Noun.cell x y, ned, lok, np.1, np.2⟩] (Gh ++ Gt) :=
+  splitCut_needW O scry sur k S hnd hnd' hreg
+    (fun m r v hm hr => hP _ _ hm (Above.put N m r _ (hreg r hr))) x y lok lh lt np hlok hGh hGt
 
 /-! ## 3. The looks of the halves -/
 
@@ -1249,5 +1267,138 @@ theorem splitCut_perm {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun
     · intro y hy _; exact ⟨y, po.subset hy, rfl⟩
     · intro st tr m' hPm hown
       exact ⟨m', A 0, rfl, hPm, fun y hy _ => hown y (po.symm.subset hy), fun _ _ _ => rfl⟩
+
+/-! ## 9. Two steps one after the other -/
+
+/-- **`SplitRel` of two steps**: the whole `c` is taken apart into `c'` with the ops `K1` (registers below `N`),
+and `c'` into `c''` with the ops `K2` (registers below `N1`, which holds every register of `c'`): then `c` is
+taken apart into `c''` with `K2 ++ K1`.  This chains the steps of `+into-need` (Hoon line 6435) along the way to
+the axis: each step is a step of `+split-need` (`splitCut_needW`), and the ops of a deeper step run first. -/
+theorem splitRel_trans {N N1 : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) {K1 K2 : List Pole}
+    {c c' c'' : Option Cut} (h1 : SplitRel O scry N P K1 c c') (h2 : SplitRel O scry N1 P K2 c' c'')
+    (hN : N ≤ N1) (hc' : ∀ x, c' = some x → ∀ y ∈ x.own, y.1 < N1) :
+    SplitRel O scry N P (K2 ++ K1) c c'' := by
+  cases c with
+  | none =>
+    cases c' with
+    | none =>
+      cases c'' with
+      | none => trivial
+      | some _ => exact h2.elim
+    | some _ => exact h1.elim
+  | some a =>
+    cases c' with
+    | none => exact h1.elim
+    | some b =>
+      cases c'' with
+      | none => exact h2.elim
+      | some d =>
+        obtain ⟨p1, n1, o1, o1', a1, a1', l1, s1⟩ := h1
+        obtain ⟨p2, n2, o2, o2', a2, a2', l2, s2⟩ := h2
+        have hb := hc' b rfl
+        refine ⟨p2.trans p1, n1, o1, o2', a1, ?_, ?_, ?_⟩
+        · intro o ho t ht
+          exact a2' o ho t (p1.symm.subset ht)
+        · intro y hy hyN
+          obtain ⟨z, hz, ez⟩ := l2 y hy (by omega)
+          obtain ⟨w, hw, ew⟩ := l1 z hz (by omega)
+          exact ⟨w, hw, by omega⟩
+        · intro st tr m' hPm hown
+          obtain ⟨m2, u2, r2, hP2, f2, k2⟩ := s2 st tr m' hPm hown
+          obtain ⟨m3, u3, r3, hP3, f3, k3⟩ := s1 st tr m2 hP2 (fun y hy => f2 y hy (hb y hy))
+          refine ⟨m3, u3, ?_, hP3, f3, ?_⟩
+          · rw [runOps_append, r2]; exact r3
+          · intro x hx hxa
+            rw [k3 x hx hxa]
+            refine k2 x (by omega) (fun y hy e => ?_)
+            obtain ⟨w, hw, ew⟩ := l1 y hy (by omega)
+            exact hxa w hw (by omega)
+
+/-- `SplitRel` reads the registers and the tries of the two cuts as sets: each cut may be put in another
+order. -/
+theorem splitRel_perm {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) {K : List Pole}
+    {c c' d d' : Cut} (h : SplitRel O scry N P K (some c) (some c'))
+    (po : d.own.Perm c.own) (pt : d.tries.Perm c.tries) (po' : d'.own.Perm c'.own)
+    (pt' : d'.tries.Perm c'.tries) : SplitRel O scry N P K (some d) (some d') := by
+  obtain ⟨p1, n1, o1, o1', a1, a1', l1, s1⟩ := h
+  refine ⟨pt'.trans (p1.trans pt.symm), ((pt.map _).nodup_iff).2 n1, ((po.map _).nodup_iff).2 o1,
+    ((po'.map _).nodup_iff).2 o1', ?_, ?_, ?_, ?_⟩
+  · intro o ho t ht; exact a1 o (po.subset ho) t (pt.subset ht)
+  · intro o ho t ht; exact a1' o (po'.subset ho) t (pt.subset ht)
+  · intro y hy hyN
+    obtain ⟨z, hz, ez⟩ := l1 y (po'.subset hy) hyN
+    exact ⟨z, po.symm.subset hz, ez⟩
+  · intro st tr m' hPm hown
+    obtain ⟨m3, u, r, hP3, f3, k3⟩ := s1 st tr m' hPm (fun y hy => hown y (po'.symm.subset hy))
+    exact ⟨m3, u, r, hP3, fun y hy => f3 y (po.subset hy),
+      fun x hx hxa => k3 x hx (fun y hy => hxa y (po.symm.subset hy))⟩
+
+/-- Two cuts one after the other, as `cutAll` of two lists of nouns gives them (`cutAll_append`). -/
+def cutApp (a b : Option Cut) : Option Cut :=
+  a.bind fun x => b.map fun y => ⟨x.own ++ y.own, x.tries ++ y.tries⟩
+
+/-- **`SplitRel` beside other nouns**: the whole `c` is taken apart into `c'` while the cut `f` of other nouns
+stays, when the cuts of `c` and `f` together have their tries at different nodes, name their registers once and
+none in a try, and the registers of `f` and of the needs of its tries are below `N`. -/
+theorem splitRel_frame {N : Nat} {P : Regs → Prop} (O : Oracle σ) (scry : Noun) {K : List Pole}
+    {c c' f : Option Cut} (h : SplitRel O scry N P K c c')
+    (hF : ∀ x y, c = some x → f = some y →
+      ((x.tries ++ y.tries).map (·.1)).Nodup ∧ ((x.own ++ y.own).map (·.1)).Nodup ∧
+      (∀ o ∈ x.own ++ y.own, ∀ t ∈ x.tries ++ y.tries, o.1 ∉ flattenNeed t.2.2) ∧
+      (∀ z ∈ y.own, z.1 < N) ∧ (∀ t ∈ y.tries, ∀ r ∈ flattenNeed t.2.2, r < N)) :
+    SplitRel O scry N P K (cutApp c f) (cutApp c' f) := by
+  cases c with
+  | none =>
+    cases c' with
+    | none => trivial
+    | some _ => exact h.elim
+  | some a =>
+    cases c' with
+    | none => exact h.elim
+    | some b =>
+      cases f with
+      | none => trivial
+      | some y =>
+        obtain ⟨p1, n1, o1, o1', a1, a1', l1, s1⟩ := h
+        obtain ⟨g1, g2, g3, g4, g5⟩ := hF a y rfl rfl
+        rw [List.map_append] at g2
+        obtain ⟨g2a, g2b, g2c⟩ := List.nodup_append.1 g2
+        have hdis : ∀ o ∈ b.own, ∀ z ∈ y.own, o.1 ≠ z.1 := by
+          intro o ho z hz e
+          obtain ⟨w, hw, ew⟩ := l1 o ho (by rw [e]; exact g4 z hz)
+          exact g2c w.1 (List.mem_map.2 ⟨w, hw, rfl⟩) z.1 (List.mem_map.2 ⟨z, hz, rfl⟩) (by omega)
+        show SplitRel O scry N P K (some ⟨a.own ++ y.own, a.tries ++ y.tries⟩)
+          (some ⟨b.own ++ y.own, b.tries ++ y.tries⟩)
+        refine ⟨p1.append_right _, g1, by rw [List.map_append]; exact g2, ?_, g3, ?_, ?_, ?_⟩
+        · rw [List.map_append]
+          refine List.nodup_append.2 ⟨o1', g2b, ?_⟩
+          intro u hu v hv e
+          obtain ⟨o, ho, rfl⟩ := List.mem_map.1 hu
+          obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hv
+          exact hdis o ho z hz e
+        · intro o ho t ht hot
+          rcases List.mem_append.1 ho with ho | ho
+          · rcases List.mem_append.1 ht with ht | ht
+            · exact a1' o ho t ht hot
+            · obtain ⟨w, hw, ew⟩ := l1 o ho (g5 t ht _ hot)
+              exact g3 w (List.mem_append_left _ hw) t (List.mem_append_right _ ht) (by rw [ew]; exact hot)
+          · exact g3 o (List.mem_append_right _ ho) t ht hot
+        · intro z hz hzN
+          rcases List.mem_append.1 hz with hz | hz
+          · obtain ⟨w, hw, ew⟩ := l1 z hz hzN
+            exact ⟨w, List.mem_append_left _ hw, ew⟩
+          · exact ⟨z, List.mem_append_right _ hz, rfl⟩
+        · intro st tr m' hPm hown
+          obtain ⟨m3, u, r, hP3, f3, k3⟩ :=
+            s1 st tr m' hPm (fun z hz => hown z (List.mem_append_left _ hz))
+          refine ⟨m3, u, r, hP3, ?_, ?_⟩
+          · intro z hz hzN
+            rcases List.mem_append.1 hz with hz | hz
+            · exact f3 z hz hzN
+            · rw [k3 z.1 hzN (fun w hw e =>
+                g2c w.1 (List.mem_map.2 ⟨w, hw, rfl⟩) z.1 (List.mem_map.2 ⟨z, hz, rfl⟩) e)]
+              exact hown z (List.mem_append_right _ hz)
+          · intro x hx hxa
+            exact k3 x hx (fun w hw => hxa w (List.mem_append_left _ hw))
 
 end Formalization.SkaModel.RunSpec
