@@ -1,5 +1,6 @@
 import lemmas.RunS.RunSeven
 import lemmas.RunS.RunZero
+import lemmas.RunS.RunTwo
 import lemmas.RunS.RunTop
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
@@ -7,7 +8,8 @@ import lemmas.RunS.RunTop
 `Cls nm`: every case of `$` that the run of `nm` goes through is a proved case.  ONE CONSTRUCTOR PER PROVED CASE:
 the class grows by a constructor when a case is proved, and `closes` grows by one line.
 
-As it stands (2026-12-16): `[%0 ax]`, `[%1 k]`, `[%6 p q r]`, `[%7 p q]`.
+As it stands (2026-12-16): `[%0 ax]`, `[%1 k]`, `[%6 p q r]`, `[%7 p q]`, and the indirect call `[%2 p q ~]`
+(`info` is `~`: the callee is not known at compile time).
 
 * `closesE`: `Cls nm → Law .. nm` for every `sup`, `mono` `|`, in a class `Ents E` of needs given entry by entry
   that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but what
@@ -39,6 +41,8 @@ inductive Cls : Nomm → Prop where
   | one (k : Noun) : Cls (Nomm.n1 k)
   | six {p q r : Nomm} : Cls p → Cls q → Cls r → Cls (Nomm.n6 p q r)
   | seven {p q : Nomm} : Cls p → Cls q → Cls (Nomm.n7 p q)
+  /-- the indirect call: `info` is `~` (Hoon line 3962) -/
+  | two {p q : Nomm} : Cls p → Cls q → Cls (Nomm.n2 p q none)
 
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of `Cls` has `Law`, for every `sup`. -/
@@ -52,6 +56,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | six _ _ _ ihp ihq ihr =>
     exact fun sup => law_sixS env snd code sup _ _ _ hE hPc (ihp sup) (ihq sup) (ihr sup)
   | seven _ _ ihp ihq => exact fun sup => law_seven env snd code sup _ _ hc (ihp sup) (ihq _)
+  | two _ _ ihp ihq => exact fun sup => law_two_none env snd code sup _ _ hE (ihp sup) (ihq sup)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class. -/
@@ -72,6 +77,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | one k => exact fun sup => law_one_H env snd code sup k hE
   | six _ _ _ ihp ihq ihr => exact fun sup => law_six_H env snd code sup _ _ _ hE (ihp sup) (ihq sup) (ihr sup)
   | seven _ _ ihp ihq => exact fun sup => law_seven_H env snd code sup _ _ hc (ihp sup) (ihq _)
+  | two _ _ ihp ihq => exact fun sup => law_two_none_H env snd code sup _ _ hE (ihp sup) (ihq sup)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
@@ -88,6 +94,22 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     Law (Ents (PieceE env.need)) SoftNone
       (runH env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code
       (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
+  closes_H env snd code hc (EntClass.piece env.need) (by repeat constructor) sup
+
+/-- With the indirect call.  The formula `[%7 [%0 3] [%2 [%0 3] [%0 2]]]` takes the tail of the subject, a pair
+of a formula and a subject, and runs the formula on the subject: the callee is not known at compile time. -/
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (sup : Option Nomm) :
+    Law (Ents NoSoftQ) AnySoft
+      (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none))) env code
+      (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none)) :=
+  closes0 env snd code hc (by repeat constructor) sup
+
+example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
+    (sup : Option Nomm) :
+    Law (Ents (PieceE env.need)) SoftNone
+      (runH env snd sup (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n0 6) none) (Nomm.n1 (A 0)))) env code
+      (Nomm.n6 (Nomm.n0 2) (Nomm.n2 (Nomm.n0 1) (Nomm.n0 6) none) (Nomm.n1 (A 0))) :=
   closes_H env snd code hc (EntClass.piece env.need) (by repeat constructor) sup
 
 /-! ## The tops for a nomm of the class -/

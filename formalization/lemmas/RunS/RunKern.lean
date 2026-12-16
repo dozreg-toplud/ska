@@ -756,6 +756,8 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
   ncond : HoonMap.get gb.cond r = none
   cond : ∀ k e, HoonMap.get gb.cond k = some e → HoonMap.get s.g.cond k = some e ∨
     (s.g.re < k ∧ ∃ q ∈ entries (A 0) laz whole, q.o ≠ o ∧ HoonMap.get s.g.tags q.o = some e.2)
+  /-- an old register is a proxy after as before -/
+  cond_old : ∀ k, k < s.g.re → HoonMap.get gb.cond k = HoonMap.get s.g.cond k
 
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
@@ -813,7 +815,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
     refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1, rfl, by omega, hwk.bo, hwk.tags,
-      ?_, ?_, ?_, hnc, ?_⟩
+      ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1010,6 +1012,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
   ncond : HoonMap.get s'.g.cond r = none
   cond : ∀ k e, HoonMap.get s'.g.cond k = some e → HoonMap.get s.g.cond k = some e ∨
     (s.g.re < k ∧ ∃ q ∈ entries (A 0) laz whole, HoonMap.get s.g.tags q.o = some e.2)
+  /-- an old register is a proxy after as before -/
+  cond_old : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k
   /-- the run from `o` with the request that `r` holds `v` is the run of the old code from `th` with the requests
   of the need about `v` -/
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
@@ -1038,7 +1042,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond⟩
   obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
-  refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, ?_⟩
+  refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
