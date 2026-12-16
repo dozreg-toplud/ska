@@ -1344,4 +1344,244 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       · exact ((hW.frames e he).2 y hy).1))
   exact congrArg RunSpec.blur hd
 
+/-! ## The tail call: toward `%done` (kind 1) -/
+
+section bornRunEq1
+variable {s1 : GenSf TM}
+
+set_option maxHeartbeats 1600000 in
+/-- **`born_run_eq` for a tail call (kind 1)**: the block of the call is the jump op `fin` alone.  With tries the
+callee is called in its subject version on `subjectOf`, and its answer is the outcome of the run. -/
+theorem born_run_eq1 (hok : StOK s1) (fin : Termin) (bl : Bell) (rin : Option Noun) (subNed : Need)
+    (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
+    (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
+    {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [], fin⟩
+      (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region)
+    {LL : List Req} (hLL : LL = riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) :
+    RunS w s3 (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+      match fills w.store (ridersS (s1.g.bo + 3) rs) with
+      | none => some (Tone.two w.trace)
+      | some m1 => match softCut sur bl.less subNed x 1 1 with
+        | none => some (Tone.two w.trace)
+        | some ct =>
+          if ct.tries = [] then
+            (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
+              (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
+          else
+            (((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
+                (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less).bind fun S =>
+              w.O.call w.st bl true [S] w.trace (A 0)).map (·.1)) := by
+  -- the blocks and the hooks of the born state
+  have hb3 : HoonMap.get (unpM s3.g) (s1.g.bo + 3) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 2))⟩ := by
+    rw [hs3, bornS_unpM, if_pos rfl]; rfl
+  have hb2 : HoonMap.get (unpM s3.g) (s1.g.bo + 2) = some ⟨[], [], Termin.hop (jmp0 (s1.g.bo + 1))⟩ := by
+    rw [hs3, bornS_unpM, if_neg (by omega), if_pos rfl]; rfl
+  have hb1 : HoonMap.get (unpM s3.g) (s1.g.bo + 1) = some ⟨[], [], Termin.hop (jmp0 s1.g.bo)⟩ := by
+    rw [hs3, bornS_unpM, if_neg (by omega), if_neg (by omega), if_pos rfl]; rfl
+  have hso3 : HoonMap.get s3.soft (s1.g.bo + 3) = none := by
+    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+  have hso1 : HoonMap.get s3.soft (s1.g.bo + 1) = none := by
+    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]; exact hok.soft_none (by omega)
+  have hso2 : HoonMap.get s3.soft (s1.g.bo + 2) =
+      some (bornRec (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) s1.g.bo) := by
+    rw [hs3, bornS_soft, if_pos rfl]
+  -- where the requests are
+  have hR : ∀ q ∈ riders (s1.g.bo + 3) rs, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
+    rcases mem_riders hq with h | h
+    · exact Or.inl h
+    · exact Or.inr (hE q h)
+  have hLL' : LL = (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) :: (⟨s1.g.bo + 4, ⟨subNed, HoonSet.empty⟩, x, fP⟩ : Req) ::
+      (riders (s1.g.bo + 3) rs ++ w.frames) := by
+    rw [hLL, riders_cons]; rfl
+  have hrest : ∀ q ∈ riders (s1.g.bo + 3) rs ++ w.frames, q.o = s1.g.bo + 3 ∨ q.o < s1.g.bo := fun q hq => by
+    rcases List.mem_append.1 hq with hq | hq
+    · exact hR q hq
+    · exact Or.inr (hF q hq)
+  have f3 : LL.filter (·.o == s1.g.bo + 3) = ⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ :: ridersS (s1.g.bo + 3) rs := by
+    rw [hLL', List.filter_cons, List.filter_cons, List.filter_append, riders_at_self _ rs
+      (fun q hq => by have := hE q hq; omega), filter_o_nil (fun q hq => by have := hF q hq; omega)]
+    simp
+  have fN : ∀ k, k ≠ s1.g.bo + 3 → k ≠ s1.g.bo + 4 → s1.g.bo ≤ k → LL.filter (·.o == k) = [] := by
+    intro k h3 h4 hk
+    rw [hLL', List.filter_cons, List.filter_cons, filter_o_nil (fun q hq => by
+      rcases hrest q hq with h | h <;> omega)]
+    simp only [beq_iff_eq]
+    rw [if_neg (by intro e; exact h3 e.symm), if_neg (by intro e; exact h4 e.symm)]
+  have fill_bunt : ∀ m, fillReq m (⟨s1.g.bo + 3, Sure.bunt, x, fP⟩ : Req) = some m := fun m => by
+    show fillReq m ⟨s1.g.bo + 3, ⟨Need.none, HoonSet.empty⟩, x, fP⟩ = some m
+    rw [fillReq_nolook]; rfl
+  -- the head
+  rw [RunS_eq, ← hLL]
+  show (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st w.store w.trace ⟨[], s1.g.bo + 3⟩).map _ = _
+  rw [runSoft_hookHop (s1.g.bo + 3) _ hb3, f3, fills_cons, fill_bunt, Option.bind_some]
+  cases hm1 : fills w.store (ridersS (s1.g.bo + 3) rs) with
+  | none => rfl
+  | some m1 =>
+  simp only [(softX_inert hso3).1, (softX_inert hso3).2, Option.bind_some]
+  -- the block of the bond
+  rw [show jmp0 (s1.g.bo + 2) = ⟨[], s1.g.bo + 2⟩ from rfl]
+  rw [runSoft_hookHop (s1.g.bo + 2) _ hb2, fN _ (by omega) (by omega) (by omega)]
+  have hpend : pend s3 LL (s1.g.bo + 2) = some [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] := by
+    rw [hLL', hs3]
+    exact pend_born _ _ region hok [_] _ _ rfl (fun q hq => by rw [List.mem_singleton.1 hq]; simp)
+      (fun q hq => by rcases hrest q hq with h | h <;> omega) hnl
+  have htk : ∀ m, takenAt s3 LL (s1.g.bo + 2) (bornRec (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) s1.g.bo) m =
+      some [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] := fun m => by
+    rw [takenAt_eq, hpend]; rfl
+  have hcut : cutAll sur bl.less [⟨x, subNed, HoonSet.toList (HoonSet.empty : LS), 1, 1⟩] =
+      (softCut sur bl.less subNed x 1 1).map fun c => ⟨c.own ++ [], c.tries ++ []⟩ := by
+    rw [cutAll_one]
+    unfold cutOne
+    rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
+  have hfill : (softX w.O (A 0) s3 LL).fill (s1.g.bo + 2) m1 =
+      some ((softCut sur bl.less subNed x 1 1).map fun c =>
+        fillTries (c.tries ++ []) (fillOwn (flattenNeed subNed) (c.own ++ []) m1)) := by
+    simp only [softX, hso2, softFill, htk, Option.map_some]
+    show some ((cutAll sur bl.less _).map _) = _
+    rw [hcut, Option.map_map]
+    rfl
+  rw [show fills m1 ([] : List Req) = some m1 from rfl]
+  dsimp only
+  rw [hfill, Option.bind_some]
+  cases hct : softCut sur bl.less subNed x 1 1 with
+  | none => rfl
+  | some ct =>
+  simp only [Option.map_some, List.append_nil]
+  have hjump : ∀ st m tr, (softX w.O (A 0) s3 LL).jump (s1.g.bo + 2) st m tr =
+      softJump w.O (A 0) s3 LL (s1.g.bo + 2)
+        (bornRec (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) s1.g.bo) st m tr := fun st m tr => by
+    simp only [softX, hso2]
+  rw [hjump]
+  unfold softJump
+  rw [htk, Option.bind_some]
+  show ((Option.bind (cutAll sur bl.less _) _).bind _).map _ = _
+  rw [hcut, hct, Option.map_some, Option.bind_some]
+  simp only [List.append_nil, filter_tryFails hct]
+  by_cases hnil : ct.tries = []
+  · rw [if_pos hnil]
+    rw [if_pos (by rw [hnil]; rfl), Option.bind_some]
+    rw [show jmp0 (s1.g.bo + 1) = ⟨[], s1.g.bo + 1⟩ from rfl]
+    rw [runSoft_hop_block (s1.g.bo + 1) _ hb1 (softX_inert hso1), fN _ (by omega) (by omega) (by omega)]
+    rfl
+  · rw [if_neg hnil]
+    rw [if_neg (by intro e; exact hnil (List.map_eq_nil_iff.1 e))]
+    simp only [newRec, bornRec]
+    cases hS : subjectOf (ct.tries.map fun t => (t.1, t.2.1))
+        (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) subNed 1 bl.less with
+    | none => rfl
+    | some S =>
+      simp only [Option.bind_some, if_true, ite_true]
+      cases hc : w.O.call w.st bl true [S] w.trace (A 0) with
+      | none => rfl
+      | some r => rfl
+
+end bornRunEq1
+
+set_option maxHeartbeats 3200000 in
+/-- **(BORN), a tail call (kind 1)**: the run from the head of a born tail call, every rider having its parts, is
+what the callee does on the product `x` of the subject part, up to the content of mean frames: a cut that
+crashes is (SURE-READ) (`hsure`); no try is the jump op on the parts, which the oracle answers as the code table
+does (`OracleOK`, first clause); tries are the subject version on `subjectOf` ((BLIND), (ORACLE-S)). -/
+theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (subNed : Need)
+    (hfin : fin = Termin.jmp bl (flattenNeed subNed) ∨ ∃ n, fin = Termin.jmf bl (flattenNeed subNed) n)
+    (hnlo : ordNoLax (needToOrd subNed) = true) (hnl : noLax subNed = true) (hnd : (flattenNeed subNed).Nodup)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    (rin : Option Noun) (sur : NeedOrd) (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
+    (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
+    (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
+    (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
+    (hO : OracleOK w.O code need) (hneed : need bl = some (needToOrd subNed)) {nb : Nomm} (hnb : code bl = some nb)
+    (hfit : SkaModel.Fits bl.less x) {n : Nat} {r : Tone} (hr : nommF libT (A 0) code n w.trace x nb = some r)
+    (hsure : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → r = Tone.two w.trace) :
+    RunSpec.blur (RunS w (bornS s1 ⟨[], [], fin⟩ (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region)
+      (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))) =
+      RunSpec.blur (some r) := by
+  have hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo := hN.ridersE_lt hok
+  have hF : ∀ q ∈ w.frames, q.o < s1.g.bo := fun q hq => (hW.frames q hq).1
+  rw [born_run_eq1 hok fin bl rin subNed sur aux key region hnl w x fP rs hE hF rfl rfl]
+  obtain ⟨m1, hm1⟩ := Option.isSome_iff_exists.1 (fills_ridersS_isSome (s1.g.bo + 3) rs w.store hH)
+  rw [hm1]
+  dsimp only
+  have hx1 : slot? 1 x = some x := slot?_one x
+  cases hct : softCut sur bl.less subNed x 1 1 with
+  | none =>
+    obtain ⟨z, a, hz, hza⟩ := softCut_none_sure sur bl.less x subNed x 1 (by omega) hx1 hct
+    obtain rfl := hsure z a hz hza
+    rfl
+  | some ct =>
+  dsimp only
+  by_cases hnil : ct.tries = []
+  · rw [if_pos hnil]
+    -- no try: the noun fits, and the jump op asks the oracle on the parts
+    have hfx : fits subNed x = true := softCut_nil_fits sur bl.less subNed x 1 1 ct hct hnil
+    obtain ⟨m0, hm0⟩ : ∃ m0, fillNeed whole subNed x HoonMap.empty = some m0 := by
+      have := fillNeed_isSome whole subNed x HoonMap.empty
+      rw [hfx] at this
+      exact Option.isSome_iff_exists.1 this
+    obtain ⟨vals, hvals, hrd0⟩ := fill_split whole subNed x HoonMap.empty m0 hnlo hnd hm0
+    obtain ⟨ct', hct', _, hget⟩ := softCut_holds (flattenNeed subNed) sur bl.less subNed x 1 1 m0 hnl
+      (holds_fill whole subNed x HoonMap.empty m0 hm0 hnd) hnd
+    rw [hct] at hct'
+    cases hct'
+    have hrd : (flattenNeed subNed).mapM (fun y => read y (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)))
+        = some vals := by
+      rw [← hrd0]
+      exact mapM_congr_mem (fun y hy => by unfold read; rw [hget m1 y hy hy])
+    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
+      ((hO.1 w.st bl nb x vals w.trace (A 0) r n hnb (by rw [hneed]; exact hvals) hr).1)
+    -- the block of the call
+    have hblk0 := jump_blk (s0 := s1) bl fin subNed hfin hsc
+    rw [get_unpM_emitS, if_pos rfl] at hblk0
+    have hbc : HoonMap.get (unpM (bornS s1 ⟨[], [], fin⟩
+        (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region).g) s1.g.bo = some ⟨[], [], fin⟩ := by
+      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+      exact hblk0
+    have hsoc : HoonMap.get (bornS s1 ⟨[], [], fin⟩
+        (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region).soft s1.g.bo = none := by
+      rw [bornS_soft, if_neg (by omega), if_pos rfl]
+    have hfc : (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames).filter
+        (·.o == s1.g.bo) = [] := by
+      refine filter_o_nil (fun q hq => ?_)
+      rcases List.mem_append.1 hq with hq | hq
+      · rw [riders_cons] at hq
+        rcases List.mem_append.1 hq with hq | hq
+        · simp only [about_eq, List.mem_cons] at hq
+          rcases hq with rfl | hq
+          · simp
+          · simp only [entries, softLaz, List.map_cons, List.map_nil, List.mem_cons, List.mem_nil_iff,
+              or_false] at hq
+            rw [hq]; simp
+        · rcases mem_riders hq with h | h
+          · omega
+          · have := hE q h; omega
+      · have := hF q hq; omega
+    have hst := blockStep_jump w.O (A 0) fin bl (flattenNeed subNed) s1.g.bo [] w.st w.st
+      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))
+      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1)) w.trace vals ton hfin rfl hrd hcall
+    rw [runSoft_eq]
+    show RunSpec.blur (Option.map _ ((HoonMap.get _ s1.g.bo).bind _)) = _
+    rw [hbc, Option.bind_some, stepX_inert (softX_inert hsoc), hfc, hst]
+    exact hbl
+  · rw [if_neg hnil]
+    -- tries: the subject version on `subjectOf`
+    obtain ⟨S, hS, hsame⟩ := subjectOf_same sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
+      (fillTries ct.tries (fillOwn (flattenNeed subNed) ct.own m1))
+      (fun p hp => by
+        obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hp
+        exact softCut_slot sur bl.less x subNed x 1 ct (by omega) hx1 hct t ht)
+      subNed x 1 bl.less ct (by omega) hx1 hct hnl hfit
+      (fun t ht => List.mem_map.2 ⟨t, ht, rfl⟩)
+      (fun o ho => by
+        rw [(fillTries_loc ct.tries).out _ o.1 (fun ⟨t, ht, hin⟩ =>
+          softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
+        exact fillOwn_get_mem _ ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd)
+          ((softCut_regs sur bl.less subNed x 1 1 ct hct).1 o ho))
+    rw [hS, Option.bind_some]
+    have hblind := (hO.2.2.1).1 w.st bl (needToOrd subNed) x S w.trace (A 0) hneed hsame
+    have hsub := hO.2.2.2 w.st bl nb x w.trace (A 0) r n hnb hfit hr
+    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (sameAnswer_trans (sameAnswer_symm hblind) hsub)
+    rw [hcall]
+    exact hbl
+
 end Formalization.SkaModel.RunSpec
