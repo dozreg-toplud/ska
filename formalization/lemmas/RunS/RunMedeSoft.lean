@@ -1265,6 +1265,46 @@ theorem softX_respKR {N : Nat} {P : Regs → Prop} (hP : Stable N P) (O : Oracle
                 rw [ht, List.append_assoc]
                 exact jumpTom_rel hP O scry e hned hpro J hJ st tr a a' hA hPa _
 
+/-- **The nouns of two requests at labels of one call**, apart in their registers: the relation of the cuts of
+the lists from those of the parts (for the walk over the entries of a need). -/
+theorem CutRel.append {cal : List Nat} {sur : NeedOrd} {k : Sock} {KB1 KB2 : List (Nat × Noun)}
+    {G1 G2 AR1 AR2 : List Taken} {D1 D2 : Nat → Prop}
+    (h1 : CutRel cal KB1 (cutAll sur k G1) (cutAll sur k AR1))
+    (h2 : CutRel cal KB2 (cutAll sur k G2) (cutAll sur k AR2)) (hd : ∀ y, D1 y → ¬ D2 y)
+    (hk1 : ∀ q ∈ KB1, D1 q.1) (hk2 : ∀ q ∈ KB2, D2 q.1)
+    (hg1 : ∀ x, TReg G1 x → D1 x) (hg2 : ∀ x, TReg G2 x → D2 x)
+    (ha1 : ∀ x, TReg AR1 x → D1 x) (ha2 : ∀ x, TReg AR2 x → D2 x) :
+    CutRel cal (KB2 ++ KB1) (cutAll sur k (G1 ++ G2)) (cutAll sur k (AR1 ++ AR2)) := by
+  rw [cutAll_append, cutAll_append]
+  have h := CutRel.comb (pre := []) (Dp := fun _ => False) h1 h2 hd (fun _ h => h.elim) (fun _ h => h.elim) hk1 hk2
+    (fun _ h => by cases h)
+    (fun c hc q hq => by obtain ⟨t, ht, hr⟩ := cutAll_own_regs hc q hq; exact hg1 _ ⟨t, ht, hr⟩)
+    (fun c hc q hq => by obtain ⟨t, ht, hr⟩ := cutAll_own_regs hc q hq; exact hg2 _ ⟨t, ht, hr⟩)
+    (fun c hc q hq => by obtain ⟨t, ht, hr⟩ := cutAll_own_regs hc q hq; exact ha1 _ ⟨t, ht, hr⟩)
+    (fun c hc q hq => by obtain ⟨t, ht, hr⟩ := cutAll_own_regs hc q hq; exact ha2 _ ⟨t, ht, hr⟩)
+    (fun c hc t ht r hr => by obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t ht r hr; exact hg1 _ ⟨tk, htk, hr'⟩)
+    (fun c hc t ht r hr => by obtain ⟨tk, htk, hr'⟩ := cutAll_regs hc t ht r hr; exact hg2 _ ⟨tk, htk, hr'⟩)
+    (fun _ _ _ _ h => h.elim)
+  rw [List.append_nil] at h
+  exact h
+
+/-- One request at a label: the cut of the list of its noun is that of its noun. -/
+theorem CutRel.one {cal : List Nat} {sur : NeedOrd} {k : Sock} {KB : List (Nat × Noun)} {T : Taken}
+    {AR : List Taken} (h : CutRel cal KB (cutOne sur k T) (cutAll sur k AR)) :
+    CutRel cal KB (cutAll sur k [T]) (cutAll sur k AR) := by
+  rw [cutAll_one]
+  cases hT : cutOne sur k T with
+  | none => rw [hT] at h; exact h
+  | some c =>
+    rw [hT] at h
+    cases hA : cutAll sur k AR with
+    | none => rw [hA] at h; exact h.elim
+    | some cA =>
+      rw [hA] at h
+      obtain ⟨t, o, kt⟩ := h
+      exact ⟨by simp [t], fun m y hy => by simp only [List.append_nil]; exact o m y hy,
+        fun t' ht' => kt t' (by simpa using ht')⟩
+
 /-! ## 6. The run with ops in front of the heads of soft calls -/
 
 theorem ORel.toQ {R : Regs → Regs → Prop} {J : Jmp → Prop} {Q : Regs → Jmp → Regs → Jmp → Prop}
