@@ -97,6 +97,12 @@ def PickT : CGoalL LS → Nat → Prop
 /-! `NoPNN`, `NormE`, `NormA`, `KeysOK` are in `lemmas/Run/Run.lean` since 2026-12-16: the Props of `LawsSix.lean`
 take them as premises. -/
 
+/-- The block `o` is the block of the bond or the head of the soft call that an entry of the need is a label
+of. -/
+def SoftBlk (s : GenSf TM) (laz : Lazy LS) (o : Nat) : Prop :=
+  ∃ q ∈ entries (A 0) laz whole, ∃ p, HoonMap.get s.sofp q.o = some p ∧
+    (p.o = o ∨ ∃ e, HoonMap.get s.soft p.o = some e ∧ e.head = o)
+
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
@@ -127,10 +133,15 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   the call -/
   cond : ∀ k e, HoonMap.get sb.g.cond k = some e →
     HoonMap.get sa.g.cond k = some e ∨ (sa.g.re ≤ k ∧ region <:+ e.2)
-  /-- the tag of an old block stays; the block of every entry of the need handed back has a tag that ends in the
-  region of the call -/
-  tags : ∀ o t, o < sa.g.bo → HoonMap.get sa.g.tags o = some t → HoonMap.get sb.g.tags o = some t
-  ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧ region <:+ t
+  /-- the tag of an old block is the same; a tag at an entry of the need handed back, or at the block of the bond
+  of the soft call that the entry is a label of, ends in the region of the call.  (Restated on 2026-12-16: until
+  then the field said that the block of every entry HAS a tag, which is false of an entry at a soft label, a
+  label being no block.) -/
+  tags : ∀ o, o < sa.g.bo → HoonMap.get sb.g.tags o = HoonMap.get sa.g.tags o
+  ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∀ t, (HoonMap.get sb.g.tags q.o = some t ∨
+    ∃ p, HoonMap.get sb.sofp q.o = some p ∧ HoonMap.get sb.g.tags p.o = some t) → region <:+ t
+  /-- no old block is the block of the bond or the head of the soft call of an entry of the need handed back -/
+  blk : ∀ o, o < sa.g.bo → ¬ SoftBlk sb nex.laz o
   /-- the `%lax` parts of the need handed back hold no pair -/
   lax : laxOK nex.laz = true
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
@@ -206,20 +217,31 @@ theorem PreOK.same {pre : GenSf TM → Prop} (hp : PreOK pre) {s s' : GenSf TM} 
     pre s' := hp s s' (fun o ho => by rw [h]; exact ho) hs
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need, from every well-formed state
-(`StOK`, `GoalOK`, `StatPre`) that meets `pre`: the final state meets `pre`, `Post` and `RunEq`.  `pre` is
-`AnySoft` at `mono` `|` and `SoftNone` at `mono` `&`, which opens no soft call and does not read `sofp.gen`. -/
-def RunLawG (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
+(`StOK`, `GoalOK`, `StatPre`) that meets `pre`: the final state meets `pre`, `Post` and `RunEq`, and the need
+handed back is in the class `G` of the needs that a call may be given (since 2026-12-16: what a call assumes of
+its goal's need is what it concludes of the need that it hands back).  `pre` is `AnySoft` at `mono` `|` and
+`SoftNone` at `mono` `&`, which opens no soft call and does not read `sofp.gen`. -/
+def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
+    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
     (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
   ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run goal region sa = some (nex, sb) → Flat goal →
     pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
-      pre sb ∧ Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex
+      pre sb ∧ Post sa sb goal region nex ∧ RunEq env code nm goal sa sb nex ∧ G sb nex.laz
+
+/-- The law toward the goals without a need, in a wider class of the need handed back. -/
+theorem RunLawG.mono {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hc : ∀ s l, G s l → G' s l) (h : RunLawG G pre run env code nm) : RunLawG G' pre run env code nm :=
+  fun goal region sa sb nex hr hf hp hok hG hst => by
+    obtain ⟨a, b, c, d⟩ := h goal region sa sb nex hr hf hp hok hG hst
+    exact ⟨a, b, c, hc _ _ d⟩
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`), whatever soft calls are open. -/
-def RunLaw (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (nm : Nomm) : Prop :=
-  RunLawG AnySoft (runLCS2 env snd sup nm) env code nm
+def RunLaw (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+  RunLawG G AnySoft (runLCS2 env snd sup nm) env code nm
 
 /-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
 kept. -/
@@ -228,9 +250,9 @@ def runH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (
   fun goal region => liftS (runLCHR env snd true sup nm goal region)
 
 /-- The same at `mono` `&` (`runLCHR`), from a state with no soft call open. -/
-def RunLawH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (nm : Nomm) : Prop :=
-  RunLawG SoftNone (runH env snd sup nm) env code nm
+def RunLawH (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+  RunLawG G SoftNone (runH env snd sup nm) env code nm
 
 /-! ## `Run` across a hop and across a frame -/
 

@@ -39,12 +39,6 @@ open Lazy
 
 variable {σ : Type}
 
-/-- The block `o` is the block of the bond or the head of the soft call that an entry of the need is a label
-of. -/
-def SoftBlk (s : GenSf TM) (laz : Lazy LS) (o : Nat) : Prop :=
-  ∃ q ∈ entries (A 0) laz whole, ∃ p, HoonMap.get s.sofp q.o = some p ∧
-    (p.o = o ∨ ∃ e, HoonMap.get s.soft p.o = some e ∧ e.head = o)
-
 /-- Clause 1 of (LABEL): no other request is at a soft label that an entry of the need is at. -/
 def LabApart (s : GenSf TM) (laz : Lazy LS) (others : List Req) : Prop :=
   ∀ q ∈ entries (A 0) laz whole, (HoonMap.get s.sofp q.o).isSome = true → ∀ e ∈ others, e.o ≠ q.o
@@ -59,6 +53,71 @@ def SoftPiece (s : GenSf TM) (laz : Lazy LS) : Prop :=
   ∀ q ∈ entries (A 0) laz whole, ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     noLax q.sur.ned = true ∧ (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) ∧
     ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
+
+/-! ## Classes of needs, entry by entry
+
+Since 2026-12-16 a law concludes of the need that it hands back what it assumes of the need of its goal: the
+class `G` of `RunLawG` and `RunLawNG`.  The classes in use are given entry by entry (`Ents E`), by a predicate
+that holds of every entry at a block and that looks at an entry at a soft label only through its label and the
+record of its call (`EntClass`). -/
+
+/-- The class of the needs whose every entry meets `E`. -/
+def Ents (E : GenSf TM → Req → Prop) (s : GenSf TM) (laz : Lazy LS) : Prop :=
+  ∀ q ∈ entries (A 0) laz whole, E s q
+
+/-- (PIECE) of one entry. -/
+def PieceQ (s : GenSf TM) (q : Req) : Prop :=
+  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    noLax q.sur.ned = true ∧ (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) ∧
+    ∀ x ∈ c.req, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed x.2.1
+
+theorem softPiece_iff (s : GenSf TM) (laz : Lazy LS) : SoftPiece s laz ↔ Ents PieceQ s laz := Iff.rfl
+
+/-- The record of the soft call of one entry against `env`: the need in the record of a call (kind 0 or 1) is
+the need of its callee in `env`.  This is what ties an open call to the premise `OracleBlind` of the oracle,
+which speaks of `env` alone.  (A deferred `%mean`, kind 2, calls nothing: after a failed try its subject is
+pushed as the trap.) -/
+def EnvQ (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop :=
+  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    c.kin ≠ 2 → need c.b = some (needToOrd c.ned)
+
+/-- **The class of the round of 2026-12-16**, of one entry: (PIECE), and the record of its call against `env`. -/
+def PieceE (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop := PieceQ s q ∧ EnvQ need s q
+
+/-- The entry is at no soft label. -/
+def NoSoftQ (s : GenSf TM) (q : Req) : Prop := HoonMap.get s.sofp q.o = none
+
+/-- A predicate of entries that makes a class of needs: it holds of an entry at a block, and of an entry at a
+soft label it depends only on the label and on the record of the call that the label names. -/
+structure EntClass (E : GenSf TM → Req → Prop) : Prop where
+  blk : ∀ s q, HoonMap.get s.sofp q.o = none → E s q
+  mono : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
+    (∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) → E s' q
+
+theorem EntClass.noSoft : EntClass NoSoftQ :=
+  ⟨fun _ _ h => h, fun _ _ _ h e _ => by unfold NoSoftQ at *; rw [e]; exact h⟩
+
+theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) := by
+  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_⟩
+  · constructor
+    · intro p hp; rw [h] at hp; cases hp
+    · intro p hp; rw [h] at hp; cases hp
+  · constructor
+    · intro p hp c hc
+      rw [e] at hp; rw [hs p hp] at hc
+      exact h.1 p hp c hc
+    · intro p hp c hc
+      rw [e] at hp; rw [hs p hp] at hc
+      exact h.2 p hp c hc
+
+theorem EntClass.any : EntClass (fun _ _ => True) := ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial⟩
+
+/-- A need without entries is in every class. -/
+theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=
+  fun q hq => by cases hq
+
+theorem Ents.piece {need : Bell → Option NeedOrd} {s : GenSf TM} {laz : Lazy LS} (h : Ents (PieceE need) s laz) :
+    SoftPiece s laz := fun q hq => (h q hq).1
 
 /-- What a call of `$` toward `[%next laz th]` may assume of the goal in the state `s`. -/
 structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
@@ -114,11 +173,17 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   cond : ∀ k e, HoonMap.get sb.g.cond k = some e → HoonMap.get sa.g.cond k = some e ∨
     (sa.g.re ≤ k ∧ (region <:+ e.2 ∨ ∃ q ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q.o = some e.2 ∨
       ∃ p, HoonMap.get sa.sofp q.o = some p ∧ HoonMap.get sa.g.tags p.o = some e.2))
-  /-- the tag of an old block stays; the block of every entry of the need handed back has a tag that ends in the
-  region of the call or is the tag of the block of an entry of the goal's need -/
-  tags : ∀ o t, o < sa.g.bo → HoonMap.get sa.g.tags o = some t → HoonMap.get sb.g.tags o = some t
-  ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∃ t, HoonMap.get sb.g.tags q.o = some t ∧
-    (region <:+ t ∨ ∃ q' ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q'.o = some t)
+  /-- the tag of an old block is the same; a tag at an entry of the need handed back, or at the block of the bond
+  of the soft call that the entry is a label of, ends in the region of the call or is such a tag of an entry of
+  the goal's need.  (Restated on 2026-12-16, as in `Post`.) -/
+  tags : ∀ o, o < sa.g.bo → HoonMap.get sb.g.tags o = HoonMap.get sa.g.tags o
+  ent_tag : ∀ q ∈ entries (A 0) nex.laz whole, ∀ t, (HoonMap.get sb.g.tags q.o = some t ∨
+      ∃ p, HoonMap.get sb.sofp q.o = some p ∧ HoonMap.get sb.g.tags p.o = some t) →
+    region <:+ t ∨ ∃ q' ∈ entries (A 0) laz whole, HoonMap.get sa.g.tags q'.o = some t ∨
+      ∃ p', HoonMap.get sa.sofp q'.o = some p' ∧ HoonMap.get sa.g.tags p'.o = some t
+  /-- an old block that is the block of the bond or the head of the soft call of an entry of the need handed back
+  is that of an entry of the goal's need (so the frame of the next call excludes no more than this one's) -/
+  blk : ∀ o, o < sa.g.bo → SoftBlk sb nex.laz o → SoftBlk sa laz o
   /-- the `%lax` parts of the need handed back hold no pair -/
   lax : laxOK nex.laz = true
   /-- the need handed back holds no pair of two `%none`s, and no two of its entries are at one block ((TAG)) -/
@@ -154,6 +219,9 @@ theorem NoSoftEnt.entries {s : GenSf TM} {laz : Lazy LS} (h : NoSoftEnt s laz) {
 
 theorem NoSoftEnt.ofSure (s : GenSf TM) (sur : Sure LS) : NoSoftEnt s (ofSure sur) := fun e he => by cases he
 
+theorem Ents.noSoft_iff {s : GenSf TM} {laz : Lazy LS} : Ents NoSoftQ s laz ↔ NoSoftEnt s laz :=
+  ⟨fun h e he => h ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩), fun h q hq => h.entries hq⟩
+
 /-- A need with no entry at a soft label has (PIECE) for nothing. -/
 theorem SoftPiece.of_noSoft {s : GenSf TM} {laz : Lazy LS} (h : NoSoftEnt s laz) : SoftPiece s laz :=
   fun q hq p hp => by rw [h.entries hq] at hp; cases hp
@@ -169,15 +237,15 @@ theorem NoSoftEnt.of_none {s : GenSf TM} (hok : StOK s) (h : SoftNone s) (laz : 
     have := hok.sofp _ p hp
     rw [h p.o] at this; cases this
 
-/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal with a need that meets `G` (`AnyEnt`, or
-`NoSoftEnt`: no entry at a soft label), from every well-formed state and goal that meets `pre` (`AnySoft` at
-`mono` `|`, `SoftNone` at `mono` `&`): the final state meets `pre`, `PostN` and `RunEqN`. -/
+/-- (RUN) for the nomm `nm` compiled by `run`, toward every goal with a need in the class `G`, from every
+well-formed state and goal that meets `pre` (`AnySoft` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
+meets `pre`, `PostN` and `RunEqN`, and the need handed back is in the class `G` again. -/
 def RunLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS))
     (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) : Prop :=
   ∀ (laz : Lazy LS) (th : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
     run (CGoalL.next laz th) region sa = some (nex, sb) →
     pre sa → StOK sa → GoalN sa laz th → G sa laz → StatPre sa (CGoalL.next laz th) region →
-      pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex
+      pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code nm laz th sa sb nex ∧ G sb nex.laz
 
 /-- **(RUN) for a nomm toward every goal with a need**, `mono` `|` (`runLCS2`), whatever soft calls are open. -/
 def RunLawN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
@@ -198,7 +266,26 @@ def RunLawNH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → 
 theorem RunLawNG.of_none {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
     {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code nm) :
     RunLawNG AnyEnt SoftNone run env code nm :=
-  fun laz th region sa sb nex hr hp hok hG _ hst =>
-    h laz th region sa sb nex hr hp hok hG (NoSoftEnt.of_none hok hp laz) hst
+  fun laz th region sa sb nex hr hp hok hG _ hst => by
+    obtain ⟨a, b, c, _⟩ := h laz th region sa sb nex hr hp hok hG (NoSoftEnt.of_none hok hp laz) hst
+    exact ⟨a, b, c, trivial⟩
+
+/-- The law toward the goals with a need, for an equivalent class. -/
+theorem RunLawNG.congr {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
+    (hc : ∀ s l, G s l ↔ G' s l) (h : RunLawNG G pre run env code nm) : RunLawNG G' pre run env code nm :=
+  fun laz th region sa sb nex hr hp hok hG hg hst => by
+    obtain ⟨a, b, c, d⟩ := h laz th region sa sb nex hr hp hok hG ((hc _ _).2 hg) hst
+    exact ⟨a, b, c, (hc _ _).1 d⟩
+
+/-- With no soft call open the law toward the needs with no entry at a soft label is the law toward every class
+of needs that is given entry by entry. -/
+theorem RunLawNG.of_noneE {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv}
+    {code : Bell → Option Nomm} {nm : Nomm} (h : RunLawNG NoSoftEnt SoftNone run env code nm) :
+    RunLawNG (Ents E) SoftNone run env code nm :=
+  fun laz th region sa sb nex hr hp hok hG _ hst => by
+    obtain ⟨a, b, c, _⟩ := h laz th region sa sb nex hr hp hok hG (NoSoftEnt.of_none hok hp laz) hst
+    exact ⟨a, b, c, fun q hq => hE.blk _ _ ((NoSoftEnt.of_none b.ok a nex.laz).entries hq)⟩
 
 end Formalization.SkaModel.RunSpec

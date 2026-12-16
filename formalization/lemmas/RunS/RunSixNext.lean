@@ -809,9 +809,11 @@ The three runs `rp`, `rq`, `rr` are any runs that have (RUN): `p` toward a goal 
 toward a goal with one that meets `G`, which every need without entries does.  The `then` handed back is a new
 block. -/
 theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {G : GenSf TM → Lazy LS → Prop} (hGs : ∀ s sur, G s (ofSure sur))
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG pre rp env code p)
-    (hq : RunLawNG G pre rq env code q) (hr : RunLawNG G pre rr env code r) (laz : Lazy LS) (th : Jmp)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (Ents E) pre rp env code p)
+    (hq : RunLawNG (Ents E) pre rq env code q) (hr : RunLawNG (Ents E) pre rr env code r) (laz : Lazy LS)
+    (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     {s0 : GenSf TM} {o0 o1 : Nat} {sur0 sur1 : Sure LS} {rid : Nat} {sF : GenSf TM} {nex1 : NextL LS}
@@ -823,7 +825,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
     pre s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
-      s0.g.bo ≤ nex.th.there := by
+      Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨hf, h1, h0, hsect, hc⟩ := st
   -- `+fork-sure`
   obtain ⟨F, hrid, hidF⟩ := hf.eval hok0 hG
@@ -848,7 +850,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         rw [lazyRegs_ofSure] at hx
         rw [F.cond]
         exact cond_none_of_ge hok0 (F.fresh x (Or.inr hx)).1 }
-  obtain ⟨hp2, P1, E1⟩ := hr _ _ _ sF s2 nex1 h1 hpF F.ok G1 (hGs _ _)
+  obtain ⟨hp2, P1, E1, g1⟩ := hr _ _ _ sF s2 nex1 h1 hpF F.ok G1 (Ents.ofSure _ _ _)
     (StatPre.of_sure (F.sh1.noPNN hnl) (F.sh1.laxIn false hxl))
   have hle1 := P1.bo_le
   have hre1 := P1.re_le
@@ -888,7 +890,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           rcases c1 x v e with h | h
           · rw [cond_none_of_ge hok0 hfx.1] at h; cases h
           · omega }
-  obtain ⟨hp3, P0, E0⟩ := hq _ _ _ s2 s3 nex0 h0 hp2 P1.ok G0 (hGs _ _)
+  obtain ⟨hp3, P0, E0, g0⟩ := hq _ _ _ s2 s3 nex0 h0 hp2 P1.ok G0 (Ents.ofSure _ _ _)
     (StatPre.of_sure (F.sh0.noPNN hnl) (F.sh0.laxIn false hxl))
   have hle0 := P0.bo_le
   have hre0 := P0.re_le
@@ -953,18 +955,18 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have reg0 : ∀ x ∈ lazyRegs nex0.laz, (s2.g.re ≤ x ∨ x ∈ flattenNeed sur0.ned) ∧ x < s3.g.re := fun x hx => by
     have := P0.regs x hx
     rwa [lazyRegs_ofSure] at this
-  -- the block of every entry of the branches' needs has a tag inside their region
-  have tag0 : ∀ x ∈ entries (A 0) nex0.laz whole,
-      ∃ t, HoonMap.get s3.g.tags x.o = some t ∧ (rid :: region) <:+ t :=
-    fun x hx => by
-      obtain ⟨t, ht, h | ⟨q, hq, _⟩⟩ := P0.ent_tag x hx
-      · exact ⟨t, ht, h⟩
+  -- a tag at an entry of the branches' needs, or at the block of the bond of its call, is inside their region
+  have et0 : ∀ x ∈ entries (A 0) nex0.laz whole, ∀ t, (HoonMap.get s3.g.tags x.o = some t ∨
+      ∃ p, HoonMap.get s3.sofp x.o = some p ∧ HoonMap.get s3.g.tags p.o = some t) → (rid :: region) <:+ t :=
+    fun x hx t h => by
+      rcases P0.ent_tag x hx t h with h | ⟨q, hq, _⟩
+      · exact h
       · cases hq
-  have tag1 : ∀ x ∈ entries (A 0) nex1.laz whole,
-      ∃ t, HoonMap.get s3.g.tags x.o = some t ∧ (rid :: region) <:+ t :=
-    fun x hx => by
-      obtain ⟨t, ht, h | ⟨q, hq, _⟩⟩ := P1.ent_tag x hx
-      · exact ⟨t, P0.tags _ t (ent1 x hx).2 ht, h⟩
+  have et1 : ∀ x ∈ entries (A 0) nex1.laz whole, ∀ t, (HoonMap.get s2.g.tags x.o = some t ∨
+      ∃ p, HoonMap.get s2.sofp x.o = some p ∧ HoonMap.get s2.g.tags p.o = some t) → (rid :: region) <:+ t :=
+    fun x hx t h => by
+      rcases P1.ent_tag x hx t h with h | ⟨q, hq, _⟩
+      · exact h
       · cases hq
   have B : Branches s0 s3 nex0 nex1 :=
     { ok := P0.ok
@@ -1019,14 +1021,14 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           rcases c0 x v e with h | h
           · rw [P1.ncond x hx] at h; cases h
           · have := (reg1 x hx).2; omega
-      tg0 := fun x hx => by obtain ⟨t, ht, _⟩ := tag0 x hx; rw [ht]; rfl
-      tg1 := fun x hx => by obtain ⟨t, ht, _⟩ := tag1 x hx; rw [ht]; rfl
       t0 := ⟨P0.keys, P0.norm⟩
       t1 := ⟨P1.keys, P1.norm⟩
       l0 := P0.lax
       l1 := P1.lax }
-  obtain ⟨hp7, T, ET⟩ := six_tail env code hpre rp p q r hp (CGoalL.next laz th) region (rid :: region) hok0 B
-    hs5 hp5 hc nex s7 hlast (List.suffix_cons _ _)
+  have g1' : Ents E s3 nex1.laz := fun x hx =>
+    hE.mono s2 s3 x (g1 x hx) (hsp0 _ (ent1 x hx).2) (fun p hp => hso0 _ (P1.ok.lab_lt hp))
+  obtain ⟨hp7, T, g7, ET⟩ := six_tail env code hpre hE rp p q r hp (CGoalL.next laz th) region (rid :: region)
+    hok0 B g0 g1' hs5 hp5 hc nex s7 hlast (List.suffix_cons _ _)
   have hle7 := T.bo_le
   have hre7 := T.re_le
   have hsuf : ∀ {l : List Nat}, (rid :: region) <:+ l → region <:+ l := fun h =>
@@ -1043,7 +1045,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   refine ⟨hp7, ⟨T.ok, by omega, by omega, fun o ho _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
-    T.lax, T.norm, T.keys, ?lab⟩, ?run, by have := T.th_new; omega⟩
+    ?blk, T.lax, T.norm, T.keys, ?lab⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_
@@ -1081,29 +1083,35 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · exact Or.inr ⟨by omega, Or.inl (hsuf h.2)⟩
       · exact Or.inr ⟨by omega, Or.inl (hsuf h.2)⟩
     · exact Or.inr ⟨by omega, Or.inl h⟩
-    · obtain ⟨t, ht, hreg⟩ := tag0 q hq
-      rw [ht] at htag
-      exact Or.inr ⟨by omega, Or.inl (by rw [← Option.some.inj htag]; exact hsuf hreg)⟩
-    · obtain ⟨t, ht, hreg⟩ := tag1 q hq
-      rw [ht] at htag
-      exact Or.inr ⟨by omega, Or.inl (by rw [← Option.some.inj htag]; exact hsuf hreg)⟩
+    · exact Or.inr ⟨by omega, Or.inl (hsuf (et0 q hq _ (Or.inl htag)))⟩
+    · exact Or.inr ⟨by omega, Or.inl (hsuf (et1 q hq _
+        (Or.inl (by rw [← P0.tags _ (ent1 q hq).2]; exact htag))))⟩
   case tags =>
-    intro o t ho h
-    exact T.tags o t (by omega) (P0.tags o t (by omega) (P1.tags o t (by omega) (by rw [F.tags]; exact h)))
+    intro o ho
+    rw [T.tags o (by omega), P0.tags o (by omega), P1.tags o (by omega), F.tags]
   case enttag =>
-    intro x hx
-    obtain ⟨t, ht, h⟩ := T.ent_tag x hx
-    refine ⟨t, ht, Or.inl ?_⟩
-    rcases h with h | ⟨e, he | he, heo⟩
+    intro x hx t ht
+    refine Or.inl ?_
+    rcases T.ent_tag x hx t ht with h | ⟨e, he | he, h⟩
     · exact h
-    · obtain ⟨t0, ht0, hreg⟩ := tag0 e he
-      have h7 := T.tags e.o t0 (ent0 e he).2 ht0
-      rw [heo, ht] at h7
-      rw [Option.some.inj h7]; exact hsuf hreg
-    · obtain ⟨t1, ht1', hreg⟩ := tag1 e he
-      have h7 := T.tags e.o t1 (by have := ent1 e he; omega) ht1'
-      rw [heo, ht] at h7
-      rw [Option.some.inj h7]; exact hsuf hreg
+    · exact hsuf (et0 e he t h)
+    · refine hsuf (et1 e he t ?_)
+      have hlt := (ent1 e he).2
+      rcases h with h | ⟨p, hp, h⟩
+      · exact Or.inl (by rw [← P0.tags _ hlt]; exact h)
+      · rw [hsp0 _ hlt] at hp
+        exact Or.inr ⟨p, hp, by rw [← P0.tags _ (P1.ok.lab_lt hp)]; exact h⟩
+  case blk =>
+    intro o ho hb
+    exfalso
+    rcases T.blk o (by omega) hb with ⟨x, hx, p, hp, h⟩ | ⟨x, hx, p, hp, h⟩
+    · obtain ⟨y, hy, _⟩ := P0.blk o (by omega) ⟨x, hx, p, hp, h⟩
+      cases hy
+    · have hlt := (ent1 x hx).2
+      rw [hsp0 _ hlt] at hp
+      rw [hso0 _ (P1.ok.lab_lt hp)] at h
+      obtain ⟨y, hy, _⟩ := P1.blk o (by omega) ⟨x, hx, p, hp, h⟩
+      cases hy
   case run =>
     intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
     have hW0 : WOld w s0 (rs.map (·.1)) := ⟨hW.store, fun y hy => ⟨(hW.frames y hy).1, fun x hx =>
@@ -1272,10 +1280,12 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]` on the path without lazy needs, `mono` `|`**, whatever soft
 calls are open, for a goal whose need has no entry at a soft label: `PostN` and `RunEqN` from (RUN) for `p`,
 `q` and `r`, and the `then` handed back is a new block. -/
-theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf TM → Lazy LS → Prop}
-    (hGs : ∀ s sur, G s (ofSure sur))
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG AnySoft rp env code p)
-    (hq : RunLawNG G AnySoft rq env code q) (hr : RunLawNG G AnySoft rr env code r) (laz : Lazy LS) (th : Jmp)
+theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+    (hE : EntClass E)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (Ents E) AnySoft rp env code p)
+    (hq : RunLawNG (Ents E) AnySoft rq env code q) (hr : RunLawNG (Ents E) AnySoft rr env code r) (laz : Lazy LS)
+    (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (s0 s7 : GenSf TM) (nex : NextL LS)
@@ -1283,29 +1293,29 @@ theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
     PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
-      s0.g.bo ≤ nex.th.there := by
+      Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps rp rq rr laz th region s0 s7 nex h
-  exact (six_next_main env code PreOK.any hGs rp rq rr p q r hp hq hr laz th region hnone st nex s7
+  exact (six_next_main env code PreOK.any hE rp rq rr p q r hp hq hr laz th region hnone st nex s7
     ((twin_copyLS _ _).toLift hb) trivial hok0 hG hns hst).2
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
-theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf TM → Lazy LS → Prop}
-    (hGs : ∀ s sur, G s (ofSure sur))
+theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+    (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CM TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG SoftNone (fun g rg => liftS (rp g rg)) env code p)
-    (hq : RunLawNG G SoftNone (fun g rg => liftS (rq g rg)) env code q)
-    (hr : RunLawNG G SoftNone (fun g rg => liftS (rr g rg)) env code r) (laz : Lazy LS) (th : Jmp)
+    (hp : RunLawG (Ents E) SoftNone (fun g rg => liftS (rp g rg)) env code p)
+    (hq : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rq g rg)) env code q)
+    (hr : RunLawNG (Ents E) SoftNone (fun g rg => liftS (rr g rg)) env code r) (laz : Lazy LS) (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (s0 s7 : GenSf TM) (nex : NextL LS)
     (h : liftS (sixNextSimpleC rp rq rr laz th region) s0 = some (nex, s7)) (hp0 : SoftNone s0)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hst : StatPre s0 (CGoalL.next laz th) region) :
     SoftNone s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th s0 s7 nex ∧
-      s0.g.bo ≤ nex.th.there := by
+      Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps_H rp rq rr laz th region s0 s7 nex h
-  exact six_next_main env code PreOK.none hGs _ _ _ p q r hp hq hr laz th region hnone st nex s7 hb hp0 hok0 hG
+  exact six_next_main env code PreOK.none hE _ _ _ p q r hp hq hr laz th region hnone st nex s7 hb hp0 hok0 hG
     (NoSoftEnt.of_none hok0 hp0 laz) hst
 
 end Formalization.SkaModel.RunSpec

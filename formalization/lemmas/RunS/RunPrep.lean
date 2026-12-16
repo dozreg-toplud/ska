@@ -769,40 +769,40 @@ theorem softCut_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (n
   | Need.this r, v, node, pre, c, h => by
     simp only [softCut, Option.some.injEq] at h; subst h
     exact ⟨fun x hx => (by rw [List.mem_singleton.1 hx]; simp [flattenNeed]), fun _ ht => (by cases ht)⟩
-  | Need.pair hh tt, v, node, pre, c, h => by
+  | Need.pair hh tt, Noun.atom n, node, pre, c, h => by
     unfold softCut at h
     split at h
     · simp only [Option.some.injEq] at h; subst h
       exact ⟨fun _ hx => (by cases hx), fun t ht r hr => (by rw [List.mem_singleton.1 ht] at hr; exact hr)⟩
-    · cases v with
-      | atom _ => cases h
-      | cell a b =>
-        simp only at h
-        cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
-            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
-        | none => rw [hx] at h; cases h
-        | some x =>
-          cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
-              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
-          | none => rw [hx, hy] at h; cases h
-          | some y =>
-            rw [hx, hy] at h
-            simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
-            subst h
-            have ih1 := softCut_regs sur k hh a _ _ x hx
-            have ih2 := softCut_regs sur k tt b _ _ y hy
-            constructor
-            · intro z hz
-              simp only [flattenNeed, List.mem_append] at hz ⊢
-              rcases hz with hz | hz
-              · exact Or.inl (ih1.1 z hz)
-              · exact Or.inr (ih2.1 z hz)
-            · intro t ht r hr
-              simp only [flattenNeed, List.mem_append] at ht ⊢
-              rcases ht with ht | ht
-              · exact Or.inl (ih1.2 t ht r hr)
-              · exact Or.inr (ih2.2 t ht r hr)
-  | Need.both rr hh tt, v, node, pre, c, h => by
+    · cases h
+  | Need.pair hh tt, Noun.cell a b, node, pre, c, h => by
+    unfold softCut at h
+    simp only at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        have ih1 := softCut_regs sur k hh a _ _ x hx
+        have ih2 := softCut_regs sur k tt b _ _ y hy
+        constructor
+        · intro z hz
+          simp only [flattenNeed, List.mem_append] at hz ⊢
+          rcases hz with hz | hz
+          · exact Or.inl (ih1.1 z hz)
+          · exact Or.inr (ih2.1 z hz)
+        · intro t ht r hr
+          simp only [flattenNeed, List.mem_append] at ht ⊢
+          rcases ht with ht | ht
+          · exact Or.inl (ih1.2 t ht r hr)
+          · exact Or.inr (ih2.2 t ht r hr)
+  | Need.both rr hh tt, Noun.atom n, node, pre, c, h => by
     unfold softCut at h
     split at h
     · simp only [Option.some.injEq] at h; subst h
@@ -810,35 +810,35 @@ theorem softCut_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (v : Noun) (n
       rw [List.mem_singleton.1 ht] at hr
       simp only [flattenNeed, List.mem_cons, List.mem_append] at hr ⊢
       exact Or.inr hr
-    · cases v with
-      | atom _ => cases h
-      | cell a b =>
-        simp only at h
-        cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
-            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
-        | none => rw [hx] at h; cases h
-        | some x =>
-          cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
-              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
-          | none => rw [hx, hy] at h; cases h
-          | some y =>
-            rw [hx, hy] at h
-            simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
-            subst h
-            have ih1 := softCut_regs sur k hh a _ _ x hx
-            have ih2 := softCut_regs sur k tt b _ _ y hy
-            constructor
-            · intro z hz
-              simp only [flattenNeed, List.mem_cons, List.mem_append] at hz ⊢
-              rcases hz with hz | hz | hz
-              · exact Or.inl (by rw [hz])
-              · exact Or.inr (Or.inl (ih1.1 z hz))
-              · exact Or.inr (Or.inr (ih2.1 z hz))
-            · intro t ht r hr
-              simp only [flattenNeed, List.mem_cons, List.mem_append] at ht ⊢
-              rcases ht with ht | ht
-              · exact Or.inr (Or.inl (ih1.2 t ht r hr))
-              · exact Or.inr (Or.inr (ih2.2 t ht r hr))
+    · cases h
+  | Need.both rr hh tt, Noun.cell a b, node, pre, c, h => by
+    unfold softCut at h
+    simp only at h
+    cases hx : softCut sur k hh a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+    | none => rw [hx] at h; cases h
+    | some x =>
+      cases hy : softCut sur k tt b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+          ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+      | none => rw [hx, hy] at h; cases h
+      | some y =>
+        rw [hx, hy] at h
+        simp only [Option.bind_some, Option.map_some, Option.some.injEq] at h
+        subst h
+        have ih1 := softCut_regs sur k hh a _ _ x hx
+        have ih2 := softCut_regs sur k tt b _ _ y hy
+        constructor
+        · intro z hz
+          simp only [flattenNeed, List.mem_cons, List.mem_append] at hz ⊢
+          rcases hz with hz | hz | hz
+          · exact Or.inl (by rw [hz])
+          · exact Or.inr (Or.inl (ih1.1 z hz))
+          · exact Or.inr (Or.inr (ih2.1 z hz))
+        · intro t ht r hr
+          simp only [flattenNeed, List.mem_cons, List.mem_append] at ht ⊢
+          rcases ht with ht | ht
+          · exact Or.inr (Or.inl (ih1.2 t ht r hr))
+          · exact Or.inr (Or.inr (ih2.2 t ht r hr))
 
 /-- The registers that the cut of a list of nouns names are registers of their needs. -/
 theorem cutAll_regs {sur : NeedOrd} {k : Sock} {ts : List Taken} {c : Cut} (h : cutAll sur k ts = some c) :

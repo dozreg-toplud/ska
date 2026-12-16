@@ -17,8 +17,10 @@ The case `[%6 p q r]` toward `[%next laz th]` (`sixNextLCS`, Hoon lines 4201 to 
    (`SoftPiece`): the live soft entries of a call and its recorded requests hold disjoint pieces of the callee's
    need.  Every need with no entry at a soft label has it (`SoftPiece.of_noSoft`).
 
-**`sixNextLCS_lawS`**, **`law_sixS`**: `Law NoSoftEnt p → Law NoSoftEnt q → Law NoSoftEnt r →
-Law SoftPiece [%6 p q r]`, at `mono` `|`.
+**`sixNextLCS_lawS`**, **`law_sixS`**: `Law (Ents E) p → Law (Ents E) q → Law (Ents E) r →
+Law (Ents E) [%6 p q r]`, at `mono` `|`, for every class `E` of entries with (PIECE) (since 2026-12-16 one class
+for the premises and the conclusion; until then the premises were laws toward the needs with no entry at a soft
+label, which no case that hands a soft entry back could meet).
 -/
 
 set_option maxRecDepth 8000
@@ -164,16 +166,18 @@ theorem lazyRegs_sure {laz : Lazy LS} {x : Nat} (h : x ∈ lazyRegs (ofSure laz.
 set_option maxHeartbeats 800000 in
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]` where every entry asks for nothing**, `mono` `|`, whatever
 soft calls are open, the entries at blocks or at soft labels: the one fork toward the sure part of the need. -/
-theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf TM → Lazy LS → Prop}
-    (hGs : ∀ s sur, G s (ofSure sur))
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG AnySoft rp env code p)
-    (hq : RunLawNG G AnySoft rq env code q) (hr : RunLawNG G AnySoft rr env code r) (laz : Lazy LS) (th : Jmp)
+theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+    (hE : EntClass E)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (Ents E) AnySoft rp env code p)
+    (hq : RunLawNG (Ents E) AnySoft rq env code q) (hr : RunLawNG (Ents E) AnySoft rr env code r) (laz : Lazy LS)
+    (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextSimpleCS rp rq rr laz th region sa = some (nex, sb))
     (hok : StOK sa) (hG : GoalN sa laz th) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex := by
+    PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   have h' : sixNextSimpleCS rp rq rr (ofSure laz.sure) th region sa = some (nex, sb) := h
@@ -192,9 +196,9 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf 
     exact this.1
   have hpre' : StatPre sa (CGoalL.next (ofSure laz.sure) th) region :=
     StatPre.of_sure (hpre.norm laz hm).1 hlax
-  obtain ⟨P, R, _⟩ := six_next_simple env code hGs rp rq rr p q r hp hq hr (ofSure laz.sure) th region rfl sa sb nex
-    h' hok hG' (NoSoftEnt.ofSure _ _) hpre'
-  refine ⟨?_, ?_⟩
+  obtain ⟨P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure laz.sure) th region rfl sa sb
+    nex h' hok hG' (NoSoftEnt.ofSure _ _) hpre'
+  refine ⟨?_, ?_, g⟩
   · exact
       { ok := P.ok
         bo_le := P.bo_le
@@ -216,9 +220,10 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf 
         cond := fun k e hk => (P.cond k e hk).imp id
           (fun hh => ⟨hh.1, hh.2.imp id (fun ⟨x, hx, _⟩ => (noE hx).elim)⟩)
         tags := P.tags
-        ent_tag := fun x hx => by
-          obtain ⟨t, h1, h2⟩ := P.ent_tag x hx
-          exact ⟨t, h1, h2.imp id (fun ⟨y, hy, _⟩ => (noE hy).elim)⟩
+        ent_tag := fun x hx t ht => (P.ent_tag x hx t ht).imp id (fun ⟨y, hy, _⟩ => (noE hy).elim)
+        blk := fun o ho hb => by
+          obtain ⟨y, hy, _⟩ := P.blk o ho hb
+          exact (noE hy).elim
         lax := P.lax
         norm := P.norm
         keys := P.keys
@@ -359,13 +364,14 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
             rcases h2 with h2 | ⟨x, hx, _⟩
             · exact Or.inl h2
             · exact (noE hx).elim
-        tags := fun x t hx ht => P.tags x t (by omega) (by rw [KF.tags]; exact ht)
-        ent_tag := fun x hx => by
-          obtain ⟨t, h1, h2⟩ := P.ent_tag x hx
-          refine ⟨t, h1, ?_⟩
-          rcases h2 with h2 | ⟨y, hy, _⟩
+        tags := fun x hx => by rw [P.tags x (by omega), KF.tags]
+        ent_tag := fun x hx t ht => by
+          rcases P.ent_tag x hx t ht with h2 | ⟨y, hy, _⟩
           · exact Or.inl h2
           · exact (noE hy).elim
+        blk := fun x hx hb => by
+          obtain ⟨y, hy, _⟩ := P.blk x (by omega) hb
+          exact (noE hy).elim
         lax := P.lax
         norm := P.norm
         keys := P.keys
@@ -436,14 +442,16 @@ set_option maxHeartbeats 800000 in
 /-- **(RUN) for `[%6 p q r]` toward `[%next laz th]`, `mono` `|`** (the model `sixNextLCS`), whatever soft calls
 are open, the entries of the need at blocks or at soft labels, from (RUN) for `p`, and for `q` and `r` toward the
 needs without entries.  The need is one that (PIECE) holds of (`SoftPiece`). -/
-theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf TM → Lazy LS → Prop}
-    (hGs : ∀ s sur, G s (ofSure sur))
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG AnySoft rp env code p)
-    (hq : RunLawNG G AnySoft rq env code q) (hr : RunLawNG G AnySoft rr env code r) (laz : Lazy LS) (th : Jmp)
+theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
+    (hE : EntClass E)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (Ents E) AnySoft rp env code p)
+    (hq : RunLawNG (Ents E) AnySoft rq env code q) (hr : RunLawNG (Ents E) AnySoft rr env code r) (laz : Lazy LS)
+    (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hok : StOK sa) (hG : GoalN sa laz th)
     (hpc : SoftPiece sa laz) (hpre : StatPre sa (CGoalL.next laz th) region) :
-    PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex := by
+    PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
   · rw [if_pos hne] at h
@@ -458,9 +466,10 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf
       subst he ht
       have h2 : sixNextSimpleCS rp rq rr (ofSure sur) (jmp0 sa.g.bo) region s1 = some (nex, sb) := h2
       obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
-      obtain ⟨P, R, hth⟩ := six_next_simple env code hGs rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo) region
-        hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-      exact lerf_then hlo L P R hth
+      obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
+        region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
+      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+      exact ⟨P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl
       rw [hs1] at h2
@@ -469,29 +478,34 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {G : GenSf
           some (nex, sb) := h3
       have KF := kerf_lawS hk hok hG (hpre.keys laz (List.mem_singleton.2 rfl))
       obtain ⟨hG1, hpre1⟩ := kerf_mid (region := region) hok KF
-      obtain ⟨P, R, _⟩ := six_next_simple env code hGs rp rq rr p q r hp hq hr
+      obtain ⟨P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr
         (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region rfl s2 sb nex h3' KF.ok hG1
         (NoSoftEnt.ofSure _ _) hpre1
-      exact kerf_thenS KF P R
+      obtain ⟨P', R'⟩ := kerf_thenS KF P R
+      exact ⟨P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
-    exact six_next_noneS env code hGs rp rq rr p q r hp hq hr laz th region hnone sa sb nex h hok hG hpre
+    exact six_next_noneS env code hE rp rq rr p q r hp hq hr laz th region hnone sa sb nex h hok hG hpre
 
 /-! ## 6. The step of the induction at `[%6 p q r]` -/
 
 /-- **The law of `[%6 p q r]` from the laws of `p`, `q` and `r`, `mono` `|`** (`runLCS2`), whatever soft calls are
-open, toward the goals whose need (PIECE) holds of (`SoftPiece`): every need with no entry at a soft label, and
-every need whose entries at soft labels hold pieces of the needs of their callees, without `%lax`, apart from the
-recorded requests. -/
+open, in ONE class of needs for the three premises and for the conclusion: any class given entry by entry
+(`EntClass E`) whose entries have (PIECE) (`PieceQ`: an entry at a soft label holds a piece of the need of its
+callee, without `%lax`, apart from the recorded requests).  The class of the round, `PieceE need`, is one, and
+the class of the needs with no entry at a soft label is another.  Since 2026-12-16 the law concludes the class
+of the need handed back, so it composes with the laws of the other cases with no premise. -/
 theorem law_sixS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
-    (p q r : Nomm) (hp : Law NoSoftEnt AnySoft (runLCS2 env snd sup p) env code p)
-    (hq : Law NoSoftEnt AnySoft (runLCS2 env snd sup q) env code q)
-    (hr : Law NoSoftEnt AnySoft (runLCS2 env snd sup r) env code r) :
-    Law SoftPiece AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
-  ⟨six_flat env snd code sup p q r hp.flat hq.flat hr.flat, fun laz th region sa sb nex h _ hok hG hpc hpre => by
+    (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hPc : ∀ s q, E s q → PieceQ s q)
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code p)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code q)
+    (hr : Law (Ents E) AnySoft (runLCS2 env snd sup r) env code r) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n6 p q r)) env code (Nomm.n6 p q r) :=
+  ⟨six_flat env snd code sup p q r hE hp.flat hq.flat hr.flat,
+    fun laz th region sa sb nex h _ hok hG hg hpre => by
     have h' : sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th
         region sa = some (nex, sb) := by simpa only [runLCS2] using h
-    exact ⟨trivial, sixNextLCS_lawS env code NoSoftEnt.ofSure _ _ _ p q r hp.flat hq.next hr.next laz th region sa
-      sb nex h' hok hG hpc hpre⟩⟩
+    exact ⟨trivial, sixNextLCS_lawS env code hE _ _ _ p q r hp.flat hq.next hr.next laz th region sa
+      sb nex h' hok hG (fun x hx => hPc _ _ (hg x hx)) hpre⟩⟩
 
 end Formalization.SkaModel.RunSpec

@@ -467,8 +467,6 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   apart : ∀ x ∈ lazyRegs nex0.laz, x ∉ lazyRegs nex1.laz
   nc0 : ∀ x ∈ lazyRegs nex0.laz, HoonMap.get s2.g.cond x = none
   nc1 : ∀ x ∈ lazyRegs nex1.laz, HoonMap.get s2.g.cond x = none
-  tg0 : ∀ q ∈ entries (A 0) nex0.laz whole, (HoonMap.get s2.g.tags q.o).isSome = true
-  tg1 : ∀ q ∈ entries (A 0) nex1.laz whole, (HoonMap.get s2.g.tags q.o).isSome = true
   t0 : Tidy nex0.laz
   t1 : Tidy nex1.laz
   l0 : laxOK nex0.laz = true
@@ -496,9 +494,17 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     (s2.g.re ≤ k ∧ (region <:+ e.2 ∨
       ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧
         HoonMap.get s2.g.tags q.o = some e.2))
-  tags : ∀ o t, o < s2.g.bo → HoonMap.get s2.g.tags o = some t → HoonMap.get s7.g.tags o = some t
-  ent_tag : ∀ x ∈ entries (A 0) nex.laz whole, ∃ t, HoonMap.get s7.g.tags x.o = some t ∧
-    (region <:+ t ∨ ∃ e, (e ∈ entries (A 0) nex0.laz whole ∨ e ∈ entries (A 0) nex1.laz whole) ∧ e.o = x.o)
+  tags : ∀ o, o < s2.g.bo → HoonMap.get s7.g.tags o = HoonMap.get s2.g.tags o
+  /-- a tag at an entry of the need handed back, or at the block of the bond of the soft call that the entry is
+  a label of, ends in the region or is such a tag of an entry of a branch -/
+  ent_tag : ∀ x ∈ entries (A 0) nex.laz whole, ∀ t, (HoonMap.get s7.g.tags x.o = some t ∨
+      ∃ p, HoonMap.get s7.sofp x.o = some p ∧ HoonMap.get s7.g.tags p.o = some t) →
+    region <:+ t ∨ ∃ e, (e ∈ entries (A 0) nex0.laz whole ∨ e ∈ entries (A 0) nex1.laz whole) ∧
+      (HoonMap.get s2.g.tags e.o = some t ∨
+        ∃ p, HoonMap.get s2.sofp e.o = some p ∧ HoonMap.get s2.g.tags p.o = some t)
+  /-- an old block that is the block of the bond or the head of the soft call of an entry of the need handed back
+  is that of an entry of a branch -/
+  blk : ∀ o, o < s2.g.bo → SoftBlk s7 nex.laz o → SoftBlk s2 nex0.laz o ∨ SoftBlk s2 nex1.laz o
   lax : laxOK nex.laz = true
   norm : NormA nex.laz
   keys : KeysOK nex.laz
@@ -929,15 +935,18 @@ set_option maxHeartbeats 1600000 in
 `next` in the state `s2` with its requests in any form (the entries of the other branch held by another frame):
 the reference of the branch, then the goal in the state `s0`. -/
 theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS))
-    (p q r : Nomm) (hp : RunLawG pre rp env code p) (goal : CGoalL LS) (region rb : List Nat) {s0 s2 : GenSf TM}
-    (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) {s5 : GenSf TM}
+    (p q r : Nomm) (hp : RunLawG (Ents E) pre rp env code p) (goal : CGoalL LS) (region rb : List Nat)
+    {s0 s2 : GenSf TM}
+    (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1)
+    (g0 : Ents E s2 nex0.laz) (g1 : Ents E s2 nex1.laz) {s5 : GenSf TM}
     {nexCond : NextL LS} {s6 : GenSf TM} (hs5 : s5 = sixMid s2 nex0.th nex1.th rb) (hp5 : pre s5)
     (hc : rp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 = some (nexCond, s6))
     (nex : NextL LS) (s7 : GenSf TM)
     (hlast : liftS (copyL nexCond (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz)) s6 = some (nex, s7))
     (hrb : region <:+ rb) :
-    pre s7 ∧ Tail s2 s7 nex0 nex1 region nex ∧
+    pre s7 ∧ Tail s2 s7 nex0 nex1 region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s0 (rs.map (·.1)) → NeedsOK s0 (rs.map (·.1)) → RidersApart rs →
       OracleOK w.O code env.need → Fits code (Nomm.n6 p q r) subj →
@@ -977,7 +986,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hok5 : StOK s5 := by rw [hs5]; exact sixMid_ok B.ok _ _ rb ht0 ht1 ha0 ha1
   have hG5 : GoalOK s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) := by
     rw [hs5]; exact sixMid_goal s2 _ _ rb
-  obtain ⟨hp6, PC, EC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
+  obtain ⟨hp6, PC, EC, gC⟩ := hp (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) region s5 s6 nexCond hc trivial
     hp5 hok5 hG5 (StatPre.of_flat rfl)
   have hlast' := hlast
   obtain ⟨bkC, hbkC, hparC⟩ := PC.th_blk
@@ -1017,11 +1026,11 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     · have := eb1 _ _ y h; omega
   have T5 : ∀ o, HoonMap.get s5.g.tags o = if o = s2.g.bo + 1 then some rb else if o = s2.g.bo then some rb
       else HoonMap.get s2.g.tags o := by rw [hs5]; exact sixMid_tags s2 _ _ rb
-  have tag26 : ∀ o t, o < s2.g.bo → HoonMap.get s2.g.tags o = some t → HoonMap.get s6.g.tags o = some t :=
-    fun o t ho h => PC.tags o t (by omega) (by rw [T5, if_neg (by omega), if_neg (by omega)]; exact h)
-  have tagY : HoonMap.get s6.g.tags s2.g.bo = some rb :=
-    PC.tags _ rb (by omega) (by rw [T5, if_neg (by omega), if_pos rfl])
-  have tagN : HoonMap.get s6.g.tags (s2.g.bo + 1) = some rb := PC.tags _ rb (by omega) (by rw [T5, if_pos rfl])
+  have tag26 : ∀ o, o < s2.g.bo → HoonMap.get s6.g.tags o = HoonMap.get s2.g.tags o :=
+    fun o ho => by rw [PC.tags o (by omega), T5, if_neg (by omega), if_neg (by omega)]
+  have tagY : HoonMap.get s6.g.tags s2.g.bo = some rb := by
+    rw [PC.tags _ (by omega), T5, if_neg (by omega), if_pos rfl]
+  have tagN : HoonMap.get s6.g.tags (s2.g.bo + 1) = some rb := by rw [PC.tags _ (by omega), T5, if_pos rfl]
   -- the last step
   have CP : CopyPre s6 nexCond (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) :=
     tail_copyPre B hs5 hok5 PC
@@ -1031,8 +1040,8 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hre67 : s6.g.re ≤ s7.g.re := L.re_le
   have hth7 : s6.g.bo ≤ nex.th.there := L.th_new
   refine ⟨hpre.same L.soft hp6,
-    ⟨L.ok, by omega, by omega, ?_, ?_, L.th_args, by omega, L.th_blk, ?_, ?_, L.nodup, L.ncond, ?_, ?_, ?_,
-    TY.2, TY.1.2, TY.1.1, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
+    ⟨L.ok, by omega, by omega, ?_, ?_, L.th_args, by omega, L.th_blk, ?_, ?_, L.nodup, L.ncond, ?_, ?_, ?_, ?_,
+    TY.2, TY.1.2, TY.1.1, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1078,31 +1087,61 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         exact Or.inl (by rw [← Option.some.inj htag]; exact hrb)
       · rw [ho, tagN] at htag
         exact Or.inl (by rw [← Option.some.inj htag]; exact hrb)
-      · obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (B.tg0 q h0)
-        have h6 := tag26 q.o t (eb0 _ _ q h0).2 ht
-        rw [h6] at htag
-        exact Or.inr ⟨q, Or.inl h0, by rw [ht]; exact htag⟩
-      · obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (B.tg1 q h1)
-        have h6 := tag26 q.o t (eb1 _ _ q h1).2 ht
-        rw [h6] at htag
-        exact Or.inr ⟨q, Or.inr h1, by rw [ht]; exact htag⟩
+      · rw [tag26 q.o (eb0 _ _ q h0).2] at htag
+        exact Or.inr ⟨q, Or.inl h0, htag⟩
+      · rw [tag26 q.o (eb1 _ _ q h1).2] at htag
+        exact Or.inr ⟨q, Or.inr h1, htag⟩
   · -- the tags of old blocks
-    intro o t ho h
-    rw [L.tags]; exact tag26 o t ho h
-  · -- the tags of the blocks of the entries
-    intro x hx
+    intro o ho
+    rw [L.tags]; exact tag26 o ho
+  · -- the tags at the entries and at the blocks of the bonds of their calls
+    intro x hx t ht
     obtain ⟨_, e, he, heo⟩ := L.ent x hx
-    rw [← heo, L.tags]
+    rw [← heo, L.tags, L.sofp] at ht
     rcases he with he | he
-    · obtain ⟨t, ht, hreg⟩ := PC.ent_tag e he
-      exact ⟨t, ht, Or.inl hreg⟩
+    · exact Or.inl (PC.ent_tag e he t ht)
     · rcases entL _ _ e he with ho | ho | h0 | h1
-      · exact ⟨rb, by rw [ho]; exact tagY, Or.inl hrb⟩
-      · exact ⟨rb, by rw [ho]; exact tagN, Or.inl hrb⟩
-      · obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (B.tg0 e h0)
-        exact ⟨t, tag26 e.o t (eb0 _ _ e h0).2 ht, Or.inr ⟨e, Or.inl h0, rfl⟩⟩
-      · obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 (B.tg1 e h1)
-        exact ⟨t, tag26 e.o t (eb1 _ _ e h1).2 ht, Or.inr ⟨e, Or.inr h1, rfl⟩⟩
+      · rw [ho] at ht
+        rcases ht with ht | ⟨p, hp, _⟩
+        · rw [tagY] at ht; exact Or.inl (by rw [← Option.some.inj ht]; exact hrb)
+        · rw [PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_refl _)] at hp; cases hp
+      · rw [ho] at ht
+        rcases ht with ht | ⟨p, hp, _⟩
+        · rw [tagN] at ht; exact Or.inl (by rw [← Option.some.inj ht]; exact hrb)
+        · rw [PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_succ _)] at hp; cases hp
+      · refine Or.inr ⟨e, Or.inl h0, ?_⟩
+        have hlt := (eb0 _ _ e h0).2
+        rcases ht with ht | ⟨p, hp, ht⟩
+        · exact Or.inl (by rw [← tag26 _ hlt]; exact ht)
+        · rw [PC.sofp_old _ (by omega), sp5] at hp
+          exact Or.inr ⟨p, hp, by rw [← tag26 _ (B.ok.lab_lt hp)]; exact ht⟩
+      · refine Or.inr ⟨e, Or.inr h1, ?_⟩
+        have hlt := (eb1 _ _ e h1).2
+        rcases ht with ht | ⟨p, hp, ht⟩
+        · exact Or.inl (by rw [← tag26 _ hlt]; exact ht)
+        · rw [PC.sofp_old _ (by omega), sp5] at hp
+          exact Or.inr ⟨p, hp, by rw [← tag26 _ (B.ok.lab_lt hp)]; exact ht⟩
+  · -- the blocks of the bonds and the heads of the calls of the entries
+    intro o ho hb
+    obtain ⟨x, hx, p, hp, hb⟩ := hb
+    have hs : (HoonMap.get s6.sofp x.o).isSome = true := by rw [← L.sofp, hp]; rfl
+    rw [L.sofp] at hp
+    rw [L.soft] at hb
+    rcases copy_softs hlast' PC.ok CP x hx hs with he | he
+    · exact absurd ⟨x, he, p, hp, hb⟩ (PC.blk o (by omega))
+    · rcases entL _ _ x he with h | h | h0 | h1
+      · rw [h, PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_refl _)] at hp; cases hp
+      · rw [h, PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_succ _)] at hp; cases hp
+      · have hlt := (eb0 _ _ x h0).2
+        rw [PC.sofp_old _ (by omega), sp5] at hp
+        have hpl := B.ok.lab_lt hp
+        rw [PC.soft_old _ (by omega), so5] at hb
+        exact Or.inl ⟨x, h0, p, hp, hb⟩
+      · have hlt := (eb1 _ _ x h1).2
+        rw [PC.sofp_old _ (by omega), sp5] at hp
+        have hpl := B.ok.lab_lt hp
+        rw [PC.soft_old _ (by omega), so5] at hb
+        exact Or.inr ⟨x, h1, p, hp, hb⟩
   · -- an old soft call
     intro o ho
     rw [L.soft, PC.soft_old o (by omega), so5]
@@ -1126,6 +1165,23 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       · rw [h, PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_succ _)] at hp; cases hp
       · exact Or.inr ⟨e, Or.inl h, heo⟩
       · exact Or.inr ⟨e, Or.inr h, heo⟩
+  · -- the class of the need handed back
+    intro x hx
+    cases hs : HoonMap.get s7.sofp x.o with
+    | none => exact hE.blk _ _ hs
+    | some p0 =>
+      have hs6 : (HoonMap.get s6.sofp x.o).isSome = true := by rw [← L.sofp, hs]; rfl
+      rcases copy_softs hlast' PC.ok CP x hx hs6 with he | he
+      · exact hE.mono s6 s7 x (gC x he) (by rw [L.sofp]) (fun p _ => by rw [L.soft])
+      · rcases entL _ _ x he with h | h | h0 | h1
+        · rw [L.sofp, h, PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_refl _)] at hs; cases hs
+        · rw [L.sofp, h, PC.sofp_old _ (by omega), sp5, B.ok.sofp_none (Nat.le_succ _)] at hs; cases hs
+        · have hlt := (eb0 _ _ x h0).2
+          exact hE.mono s2 s7 x (g0 x h0) (by rw [L.sofp, PC.sofp_old _ (by omega), sp5])
+            (fun p hp => by rw [L.soft, PC.soft_old _ (by have := B.ok.lab_lt hp; omega), so5])
+        · have hlt := (eb1 _ _ x h1).2
+          exact hE.mono s2 s7 x (g1 x h1) (by rw [L.sofp, PC.sofp_old _ (by omega), sp5])
+            (fun p hp => by rw [L.soft, PC.soft_old _ (by have := B.ok.lab_lt hp; omega), so5])
   · -- (RUN)
     intro σ w subj rs fuel f hW hN hRA hO hF hR hS HQ HR
     have bR := hN.ridersE_lt hok0
@@ -1354,12 +1410,6 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
           rcases P0.cond x v e with h | h
           · rw [P1.ncond x hx] at h; cases h
           · have := (P1.regs x hx).2; omega
-      tg0 := fun x hx => by
-        obtain ⟨t, ht, _⟩ := P0.ent_tag x hx
-        rw [ht]; rfl
-      tg1 := fun x hx => by
-        obtain ⟨t, ht, _⟩ := P1.ent_tag x hx
-        rw [P0.tags _ t (eb1 _ _ x hx).2 ht]; rfl
       t0 := ⟨P0.keys, P0.norm⟩
       t1 := ⟨P1.keys, P1.norm⟩
       l0 := P0.lax
@@ -1370,18 +1420,21 @@ set_option maxHeartbeats 800000 in
 `rq`, `rr` of the parts are any runs that have (RUN): the proof reads only `SixSteps`, the last step and the
 three hypotheses. -/
 theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm) (hp : RunLawG pre rp env code p)
-    (hq : RunLawG pre rq env code q) (hr : RunLawG pre rr env code r) (goal : CGoalL LS) (region : List Nat)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
+    (hp : RunLawG (Ents E) pre rp env code p)
+    (hq : RunLawG (Ents E) pre rq env code q) (hr : RunLawG (Ents E) pre rr env code r) (goal : CGoalL LS)
+    (region : List Nat)
     (s0 : GenSf TM) (hflat : Flat goal) (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS}
     {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {yes nuh : Nat} {nexCond : NextL LS} {s6 : GenSf TM}
     (st : SixSteps rp rq rr goal region s0 nex1 s1 nex0 s2 s5 yes nuh nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM)
     (hlast : liftS (copyL nexCond (sideNeed yes nuh nex0.laz nex1.laz)) s6 = some (nex, s7)) :
-    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex := by
+    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
-  obtain ⟨hp1, P1, E1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
+  obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
   have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame
-  obtain ⟨hp2, P0, E0⟩ := hq goal region s1 s2 nex0 h0 hflat hp1 P1.ok hG1 (StatPre.of_flat hflat.needs)
+  obtain ⟨hp2, P0, E0, g0⟩ := hq goal region s1 s2 nex0 h0 hflat hp1 P1.ok hG1 (StatPre.of_flat hflat.needs)
   obtain ⟨hy, hn, hs5⟩ := hmid.eval P0.ok.nodrop
   subst hy hn
   have hp5 : pre s5 := hpre.same (by rw [hs5]; rfl) hp2
@@ -1396,8 +1449,10 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have eb0 : ∀ v f q, q ∈ entries v nex0.laz f → s1.g.bo ≤ q.o ∧ q.o < s2.g.bo := fun v f q hq => P0.ent_o v f q hq
   have eb1 : ∀ v f q, q ∈ entries v nex1.laz f → s0.g.bo ≤ q.o ∧ q.o < s1.g.bo := fun v f q hq => P1.ent_o v f q hq
   have B : Branches s0 s2 nex0 nex1 := branches_flat hok0 hG P1 P0
-  obtain ⟨hp7, T, ET⟩ := six_tail env code hpre rp p q r hp goal region region hok0 B hs5 hp5 hc nex s7 hlast
-    (List.suffix_refl _)
+  have g1' : Ents E s2 nex1.laz := fun x hx =>
+    hE.mono s1 s2 x (g1 x hx) (P0.sofp_old _ (eb1 _ _ x hx).2) (fun p hp => P0.soft_old _ (P1.ok.lab_lt hp))
+  obtain ⟨hp7, T, g7, ET⟩ := six_tail env code hpre hE rp p q r hp goal region region hok0 B g0 g1' hs5 hp5 hc
+    nex s7 hlast (List.suffix_refl _)
   have bR1 : ∀ {rs : List Rider}, NeedsOK s0 (rs.map (·.1)) → ∀ (t : Nat), t < s0.g.bo →
       ∀ q ∈ riders t rs, q.o < s0.g.bo := fun hN t ht q hq => by
     rcases mem_riders hq with h | h
@@ -1406,8 +1461,8 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hle27 := T.bo_le
   have hre27 := T.re_le
   refine ⟨hp7, ⟨T.ok, by omega, by omega, ?_, ?_, ?_, ?_, T.th_args,
-    Or.inl (by have := T.th_new; omega), T.th_blk, ?_, ?_, T.nodup, T.ncond, ?_, ?_, ?_, T.lax, T.norm, T.keys,
-    ?_, fun _ => T.th_soft⟩, ?_⟩
+    Or.inl (by have := T.th_new; omega), T.th_blk, ?_, ?_, T.nodup, T.ncond, ?_, ?_, ?_, ?_, T.lax, T.norm, T.keys,
+    ?_, fun _ => T.th_soft⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]
@@ -1439,27 +1494,28 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · exact Or.inr h
       · exact Or.inr ⟨by omega, h.2⟩
     · exact Or.inr ⟨by omega, h⟩
-    · obtain ⟨t, ht, hreg⟩ := P0.ent_tag q hq
-      rw [ht] at htag
-      exact Or.inr ⟨by omega, by rw [← Option.some.inj htag]; exact hreg⟩
-    · obtain ⟨t, ht, hreg⟩ := P1.ent_tag q hq
-      rw [P0.tags _ t (eb1 _ _ q hq).2 ht] at htag
-      exact Or.inr ⟨by omega, by rw [← Option.some.inj htag]; exact hreg⟩
-  · intro o t ho h
-    exact T.tags o t (by omega) (P0.tags o t (by omega) (P1.tags o t ho h))
-  · intro x hx
-    obtain ⟨t, ht, h⟩ := T.ent_tag x hx
-    refine ⟨t, ht, ?_⟩
-    rcases h with h | ⟨e, he | he, heo⟩
+    · exact Or.inr ⟨by omega, P0.ent_tag q hq _ (Or.inl htag)⟩
+    · exact Or.inr ⟨by omega, P1.ent_tag q hq _ (Or.inl (by rw [← P0.tags _ (eb1 _ _ q hq).2]; exact htag))⟩
+  · intro o ho
+    rw [T.tags o (by omega), P0.tags o (by omega), P1.tags o ho]
+  · intro x hx t ht
+    rcases T.ent_tag x hx t ht with h | ⟨e, he | he, h⟩
     · exact h
-    · obtain ⟨t0, ht0, hreg⟩ := P0.ent_tag e he
-      have h7 := T.tags e.o t0 (eb0 _ _ e he).2 ht0
-      rw [heo, ht] at h7
-      rw [Option.some.inj h7]; exact hreg
-    · obtain ⟨t1, ht1', hreg⟩ := P1.ent_tag e he
-      have h7 := T.tags e.o t1 (by have := eb1 _ _ e he; omega) (P0.tags _ t1 (eb1 _ _ e he).2 ht1')
-      rw [heo, ht] at h7
-      rw [Option.some.inj h7]; exact hreg
+    · exact P0.ent_tag e he t h
+    · refine P1.ent_tag e he t ?_
+      have hlt := (eb1 _ _ e he).2
+      rcases h with h | ⟨p, hp, h⟩
+      · exact Or.inl (by rw [← P0.tags _ hlt]; exact h)
+      · rw [P0.sofp_old _ hlt] at hp
+        exact Or.inr ⟨p, hp, by rw [← P0.tags _ (P1.ok.lab_lt hp)]; exact h⟩
+  · -- no old block is the block of the bond or the head of the call of an entry handed back
+    intro o ho hb
+    rcases T.blk o (by omega) hb with ⟨x, hx, p, hp, h⟩ | ⟨x, hx, p, hp, h⟩
+    · exact P0.blk o (by omega) ⟨x, hx, p, hp, h⟩
+    · have hlt := (eb1 _ _ x hx).2
+      rw [P0.sofp_old _ hlt] at hp
+      rw [P0.soft_old _ (P1.ok.lab_lt hp)] at h
+      exact P1.blk o ho ⟨x, hx, p, hp, h⟩
   · -- the calls that the soft labels of the need handed back name
     intro x hx p hp
     rcases T.lab_new x hx p hp with h | ⟨e, he | he, heo⟩
@@ -1584,21 +1640,23 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 /-- **(RUN) for `[%6 p q r]` toward every goal without a need, `mono` `|`**, whatever soft calls are open, from
 (RUN) for `p`, `q` and `r` toward the goals without a need. -/
 theorem six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q r : Nomm) (hp : RunLaw env snd code sup p) (hq : RunLaw env snd code sup q)
-    (hr : RunLaw env snd code sup r) : RunLaw env snd code sup (Nomm.n6 p q r) := by
+    (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLaw (Ents E) env snd code sup p) (hq : RunLaw (Ents E) env snd code sup q)
+    (hr : RunLaw (Ents E) env snd code sup r) : RunLaw (Ents E) env snd code sup (Nomm.n6 p q r) := by
   intro goal region s0 s7 nex h hflat hp0 hok hG _
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
     six_steps env snd sup p q r goal region s0 s7 nex h hflat
-  exact six_main env code PreOK.any _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
+  exact six_main env code PreOK.any hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
     ((twin_copyLS _ _).toLift hb)
 
 /-- **The same at `mono` `&`** (`runLCHR`), from a state with no soft call open. -/
 theorem six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q r : Nomm) (hp : RunLawH env snd code sup p) (hq : RunLawH env snd code sup q)
-    (hr : RunLawH env snd code sup r) : RunLawH env snd code sup (Nomm.n6 p q r) := by
+    (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawH (Ents E) env snd code sup p) (hq : RunLawH (Ents E) env snd code sup q)
+    (hr : RunLawH (Ents E) env snd code sup r) : RunLawH (Ents E) env snd code sup (Nomm.n6 p q r) := by
   intro goal region s0 s7 nex h hflat hp0 hok hG _
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
     six_steps_H env snd sup p q r goal region s0 s7 nex h hflat
-  exact six_main env code PreOK.none _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7 hb
+  exact six_main env code PreOK.none hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7 hb
 
 end Formalization.SkaModel.RunSpec

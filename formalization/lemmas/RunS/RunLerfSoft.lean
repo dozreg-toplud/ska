@@ -206,61 +206,49 @@ theorem softCut_holds (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (t : Nee
     exact hh.symm
   | Need.pair hd tl, v, node, pre, m3, hnl, hh, hnd => by
     have hnl' : noLax hd = true ∧ noLax tl = true := by simpa [noLax] using hnl
-    by_cases htry : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true
-    · refine ⟨⟨[], [(node, v, Need.pair hd tl)]⟩, by unfold softCut; rw [if_pos htry], ?_, ?_⟩
+    cases v with
+    | atom j => exact hh.elim
+    | cell a b =>
+      obtain ⟨h1, h2⟩ : Holds hd a m3 ∧ Holds tl b m3 := hh
+      have hnd' : (flattenNeed hd ++ flattenNeed tl).Nodup := hnd
+      obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+      obtain ⟨x, hx, fx, vx⟩ := softCut_holds cal sur k hd a
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 m3
+        hnl'.1 h1 n1
+      obtain ⟨y, hy, fy, vy⟩ := softCut_holds cal sur k tl b
+        ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 m3
+        hnl'.2 h2 n2
+      refine ⟨⟨x.own ++ y.own, x.tries ++ y.tries⟩, ?_, ?_, ?_⟩
+      · unfold softCut
+        simp only [hx, hy, Option.bind_some, Option.map_some]
       · intro tr htr
-        rw [List.mem_singleton.1 htr]
-        exact tryFails_fits (Holds.fits _ v m3 hh)
-      · intro m x hx _
-        obtain ⟨a, ea, hv⟩ := fill_holds (m := m) hnl hh hnd
-        show HoonMap.get (tryStep (node, v, Need.pair hd tl) m) x = _
-        unfold tryStep
-        rw [ea]
-        exact hv x hx
-    · cases v with
-      | atom j => exact hh.elim
-      | cell a b =>
-        obtain ⟨h1, h2⟩ : Holds hd a m3 ∧ Holds tl b m3 := hh
-        have hnd' : (flattenNeed hd ++ flattenNeed tl).Nodup := hnd
-        obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
-        obtain ⟨x, hx, fx, vx⟩ := softCut_holds cal sur k hd a
-          ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 m3
-          hnl'.1 h1 n1
-        obtain ⟨y, hy, fy, vy⟩ := softCut_holds cal sur k tl b
-          ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 m3
-          hnl'.2 h2 n2
-        refine ⟨⟨x.own ++ y.own, x.tries ++ y.tries⟩, ?_, ?_, ?_⟩
-        · unfold softCut
-          rw [if_neg htry]
-          simp only [hx, hy, Option.bind_some, Option.map_some]
-        · intro tr htr
-          rcases List.mem_append.1 htr with h | h
-          · exact fx tr h
-          · exact fy tr h
-        · intro m z hz hc
-          have rx := softCut_regs sur k hd a _ _ x hx
-          have ry := softCut_regs sur k tl b _ _ y hy
-          have oy : Loc (fun z => z ∈ flattenNeed tl) (fillOwn cal y.own) :=
-            (fillOwn_loc cal y.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact ry.1 w hw)
-          have ty : Loc (fun z => z ∈ flattenNeed tl) (fillTries y.tries) :=
-            (fillTries_loc y.tries).mono (fun z ⟨w, hw, e⟩ => ry.2 w hw z e)
-          have tx : Loc (fun z => z ∈ flattenNeed hd) (fillTries x.tries) :=
-            (fillTries_loc x.tries).mono (fun z ⟨w, hw, e⟩ => rx.2 w hw z e)
-          have hap : ∀ z, z ∈ flattenNeed tl → ¬ z ∈ flattenNeed hd := fun z h2 h1 => n3 z h1 z h2 rfl
-          have a1 : ∀ w, HoonMap.get (fillTries x.tries (fillOwn cal y.own (fillOwn cal x.own m))) w =
-              HoonMap.get (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m))) w :=
-            fun w => Loc.swap oy tx hap _ w
-          have E : HoonMap.get (fillTries (x.tries ++ y.tries) (fillOwn cal (x.own ++ y.own) m)) z =
-              HoonMap.get (fillTries y.tries (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m)))) z := by
-            rw [fillTries_append, fillOwn_append]
-            exact Loc.ctx ty a1 z
-          show HoonMap.get (fillTries (x.tries ++ y.tries) (fillOwn cal (x.own ++ y.own) m)) z = _
-          rw [E]
-          have hz' : z ∈ flattenNeed hd ∨ z ∈ flattenNeed tl := List.mem_append.1 hz
-          rcases hz' with hz' | hz'
-          · rw [(oy.comp ty).out _ z (fun h => hap z h hz')]
-            exact vx m z hz' hc
-          · exact vy _ z hz' hc
+        rcases List.mem_append.1 htr with h | h
+        · exact fx tr h
+        · exact fy tr h
+      · intro m z hz hc
+        have rx := softCut_regs sur k hd a _ _ x hx
+        have ry := softCut_regs sur k tl b _ _ y hy
+        have oy : Loc (fun z => z ∈ flattenNeed tl) (fillOwn cal y.own) :=
+          (fillOwn_loc cal y.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact ry.1 w hw)
+        have ty : Loc (fun z => z ∈ flattenNeed tl) (fillTries y.tries) :=
+          (fillTries_loc y.tries).mono (fun z ⟨w, hw, e⟩ => ry.2 w hw z e)
+        have tx : Loc (fun z => z ∈ flattenNeed hd) (fillTries x.tries) :=
+          (fillTries_loc x.tries).mono (fun z ⟨w, hw, e⟩ => rx.2 w hw z e)
+        have hap : ∀ z, z ∈ flattenNeed tl → ¬ z ∈ flattenNeed hd := fun z h2 h1 => n3 z h1 z h2 rfl
+        have a1 : ∀ w, HoonMap.get (fillTries x.tries (fillOwn cal y.own (fillOwn cal x.own m))) w =
+            HoonMap.get (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m))) w :=
+          fun w => Loc.swap oy tx hap _ w
+        have E : HoonMap.get (fillTries (x.tries ++ y.tries) (fillOwn cal (x.own ++ y.own) m)) z =
+            HoonMap.get (fillTries y.tries (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m)))) z := by
+          rw [fillTries_append, fillOwn_append]
+          exact Loc.ctx ty a1 z
+        show HoonMap.get (fillTries (x.tries ++ y.tries) (fillOwn cal (x.own ++ y.own) m)) z = _
+        rw [E]
+        have hz' : z ∈ flattenNeed hd ∨ z ∈ flattenNeed tl := List.mem_append.1 hz
+        rcases hz' with hz' | hz'
+        · rw [(oy.comp ty).out _ z (fun h => hap z h hz')]
+          exact vx m z hz' hc
+        · exact vy _ z hz' hc
   | Need.both r hd tl, v, node, pre, m3, hnl, hh, hnd => by
     have hnl' : noLax hd = true ∧ noLax tl = true := by simpa [noLax] using hnl
     have hnd0 : (r :: (flattenNeed hd ++ flattenNeed tl)).Nodup := hnd
@@ -269,77 +257,57 @@ theorem softCut_holds (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (t : Nee
     | atom j => exact hh.elim
     | cell a b =>
       obtain ⟨h0, h1, h2⟩ : HoonMap.get m3 r = some (some (Noun.cell a b)) ∧ Holds hd a m3 ∧ Holds tl b m3 := hh
-      by_cases htry : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true
-      · refine ⟨⟨[(r, Noun.cell a b)], [(node, Noun.cell a b, Need.pair hd tl)]⟩,
-          by unfold softCut; rw [if_pos htry], ?_, ?_⟩
-        · intro tr htr
-          rw [List.mem_singleton.1 htr]
-          exact tryFails_fits (Holds.fits (Need.pair hd tl) (Noun.cell a b) m3 ⟨h1, h2⟩)
-        · intro m x hx hc
-          have hp : Holds (Need.pair hd tl) (Noun.cell a b) m3 := ⟨h1, h2⟩
-          obtain ⟨a', ea, hv⟩ := fill_holds (m := fillOwn cal [(r, Noun.cell a b)] m)
-            (n := Need.pair hd tl) (by simpa [noLax] using hnl) hp hnd'
-          show HoonMap.get (tryStep (node, Noun.cell a b, Need.pair hd tl) (fillOwn cal [(r, Noun.cell a b)] m)) x = _
-          unfold tryStep
-          rw [ea]
-          have hx' : x = r ∨ x ∈ flattenNeed hd ++ flattenNeed tl := List.mem_cons.1 hx
-          rcases hx' with hx' | hx'
-          · subst hx'
-            rw [fillNeed_get whole _ _ _ a' ea x hr, fillOwn_one_in cal x _ m hc, HoonMap.get_put, if_pos rfl]
-            exact h0.symm
-          · exact hv x hx'
-      · obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
-        obtain ⟨x, hx, fx, vx⟩ := softCut_holds cal sur k hd a
-          ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 m3
-          hnl'.1 h1 n1
-        obtain ⟨y, hy, fy, vy⟩ := softCut_holds cal sur k tl b
-          ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 m3
-          hnl'.2 h2 n2
-        refine ⟨⟨(r, Noun.cell a b) :: (x.own ++ y.own), x.tries ++ y.tries⟩, ?_, ?_, ?_⟩
-        · unfold softCut
-          rw [if_neg htry]
-          simp only [hx, hy, Option.bind_some, Option.map_some]
-        · intro tr htr
-          rcases List.mem_append.1 htr with h | h
-          · exact fx tr h
-          · exact fy tr h
-        · intro m z hz hc
-          have rx := softCut_regs sur k hd a _ _ x hx
-          have ry := softCut_regs sur k tl b _ _ y hy
-          have ox : Loc (fun z => z ∈ flattenNeed hd) (fillOwn cal x.own) :=
-            (fillOwn_loc cal x.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact rx.1 w hw)
-          have oy : Loc (fun z => z ∈ flattenNeed tl) (fillOwn cal y.own) :=
-            (fillOwn_loc cal y.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact ry.1 w hw)
-          have ty : Loc (fun z => z ∈ flattenNeed tl) (fillTries y.tries) :=
-            (fillTries_loc y.tries).mono (fun z ⟨w, hw, e⟩ => ry.2 w hw z e)
-          have tx : Loc (fun z => z ∈ flattenNeed hd) (fillTries x.tries) :=
-            (fillTries_loc x.tries).mono (fun z ⟨w, hw, e⟩ => rx.2 w hw z e)
-          have hap : ∀ z, z ∈ flattenNeed tl → ¬ z ∈ flattenNeed hd := fun z h2 h1 => n3 z h1 z h2 rfl
-          obtain ⟨m0, hm0⟩ : ∃ m0 : Regs, m0 = (if cal.contains r then HoonMap.put m r (some (Noun.cell a b)) else m) :=
-            ⟨_, rfl⟩
-          have a1 : ∀ w, HoonMap.get (fillTries x.tries (fillOwn cal y.own (fillOwn cal x.own m0))) w =
-              HoonMap.get (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m0))) w :=
-            fun w => Loc.swap oy tx hap _ w
-          have E : HoonMap.get (fillTries (x.tries ++ y.tries)
-                (fillOwn cal ((r, Noun.cell a b) :: (x.own ++ y.own)) m)) z =
-              HoonMap.get (fillTries y.tries (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m0)))) z := by
-            rw [fillTries_append, fillOwn_cons, fillOwn_append, ← hm0]
-            exact Loc.ctx ty a1 z
-          show HoonMap.get (fillTries (x.tries ++ y.tries)
-            (fillOwn cal ((r, Noun.cell a b) :: (x.own ++ y.own)) m)) z = _
-          rw [E]
-          have hz' : z = r ∨ z ∈ flattenNeed hd ++ flattenNeed tl := List.mem_cons.1 hz
-          rcases hz' with hz' | hz'
-          · subst hz'
-            have nh : ¬ z ∈ flattenNeed hd := fun h => hr (List.mem_append_left _ h)
-            have nt : ¬ z ∈ flattenNeed tl := fun h => hr (List.mem_append_right _ h)
-            rw [(oy.comp ty).out _ z nt, (ox.comp tx).out _ z nh, hm0, if_pos (List.contains_iff_mem.2 hc),
-              HoonMap.get_put, if_pos rfl]
-            exact h0.symm
-          · rcases List.mem_append.1 hz' with hz' | hz'
-            · rw [(oy.comp ty).out _ z (fun h => hap z h hz')]
-              exact vx m0 z hz' hc
-            · exact vy _ z hz' hc
+      obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+      obtain ⟨x, hx, fx, vx⟩ := softCut_holds cal sur k hd a
+        ((softHalves node pre).getD ((0, 1), (0, 1))).1.1 ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 m3
+        hnl'.1 h1 n1
+      obtain ⟨y, hy, fy, vy⟩ := softCut_holds cal sur k tl b
+        ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 m3
+        hnl'.2 h2 n2
+      refine ⟨⟨(r, Noun.cell a b) :: (x.own ++ y.own), x.tries ++ y.tries⟩, ?_, ?_, ?_⟩
+      · unfold softCut
+        simp only [hx, hy, Option.bind_some, Option.map_some]
+      · intro tr htr
+        rcases List.mem_append.1 htr with h | h
+        · exact fx tr h
+        · exact fy tr h
+      · intro m z hz hc
+        have rx := softCut_regs sur k hd a _ _ x hx
+        have ry := softCut_regs sur k tl b _ _ y hy
+        have ox : Loc (fun z => z ∈ flattenNeed hd) (fillOwn cal x.own) :=
+          (fillOwn_loc cal x.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact rx.1 w hw)
+        have oy : Loc (fun z => z ∈ flattenNeed tl) (fillOwn cal y.own) :=
+          (fillOwn_loc cal y.own).mono (fun z ⟨w, hw, e⟩ => by rw [← e]; exact ry.1 w hw)
+        have ty : Loc (fun z => z ∈ flattenNeed tl) (fillTries y.tries) :=
+          (fillTries_loc y.tries).mono (fun z ⟨w, hw, e⟩ => ry.2 w hw z e)
+        have tx : Loc (fun z => z ∈ flattenNeed hd) (fillTries x.tries) :=
+          (fillTries_loc x.tries).mono (fun z ⟨w, hw, e⟩ => rx.2 w hw z e)
+        have hap : ∀ z, z ∈ flattenNeed tl → ¬ z ∈ flattenNeed hd := fun z h2 h1 => n3 z h1 z h2 rfl
+        obtain ⟨m0, hm0⟩ : ∃ m0 : Regs, m0 = (if cal.contains r then HoonMap.put m r (some (Noun.cell a b)) else m) :=
+          ⟨_, rfl⟩
+        have a1 : ∀ w, HoonMap.get (fillTries x.tries (fillOwn cal y.own (fillOwn cal x.own m0))) w =
+            HoonMap.get (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m0))) w :=
+          fun w => Loc.swap oy tx hap _ w
+        have E : HoonMap.get (fillTries (x.tries ++ y.tries)
+              (fillOwn cal ((r, Noun.cell a b) :: (x.own ++ y.own)) m)) z =
+            HoonMap.get (fillTries y.tries (fillOwn cal y.own (fillTries x.tries (fillOwn cal x.own m0)))) z := by
+          rw [fillTries_append, fillOwn_cons, fillOwn_append, ← hm0]
+          exact Loc.ctx ty a1 z
+        show HoonMap.get (fillTries (x.tries ++ y.tries)
+          (fillOwn cal ((r, Noun.cell a b) :: (x.own ++ y.own)) m)) z = _
+        rw [E]
+        have hz' : z = r ∨ z ∈ flattenNeed hd ++ flattenNeed tl := List.mem_cons.1 hz
+        rcases hz' with hz' | hz'
+        · subst hz'
+          have nh : ¬ z ∈ flattenNeed hd := fun h => hr (List.mem_append_left _ h)
+          have nt : ¬ z ∈ flattenNeed tl := fun h => hr (List.mem_append_right _ h)
+          rw [(oy.comp ty).out _ z nt, (ox.comp tx).out _ z nh, hm0, if_pos (List.contains_iff_mem.2 hc),
+            HoonMap.get_put, if_pos rfl]
+          exact h0.symm
+        · rcases List.mem_append.1 hz' with hz' | hz'
+          · rw [(oy.comp ty).out _ z (fun h => hap z h hz')]
+            exact vx m0 z hz' hc
+          · exact vy _ z hz' hc
 
 /-- **Moves for one entry.**  The ops `K` are moves from registers of `l` into registers of `t`, and on a store
 where `l` holds the noun `v` they leave `t` holding it.  The need `t` holds no `%lax`, its registers below `N` are

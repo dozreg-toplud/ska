@@ -106,8 +106,11 @@ structure Taken where
   node : Nat
   pre : Nat
 
-/-- What the cut of a noun gives: the registers that receive a noun (`own`: register, noun), and the tries
-(`tries`: the node, the noun there, and the need that its parts meet all at once or not at all). -/
+/-- What the cut of a noun gives: the registers that receive a noun (`own`: register, noun), and the failed tries
+(`tries`: the node, the atom there, and the need whose registers receive 0).  (Until 2026-12-16 `tries` held
+every try, failed or not: the node, the noun there, and the need that its parts met all at once or not at all.
+`fillTries` and `tryFails` are as they were: of a failed try, whose noun is an atom against a cell of the need,
+`fillTries` gives 0 to the registers and `tryFails` is true.) -/
 structure Cut where
   own : List (Nat × Noun)
   tries : List (Nat × Noun × Need)
@@ -120,31 +123,43 @@ def noLax : Need → Bool
   | Need.both _ h t => noLax h && noLax t
   | Need.lax _ _ _ _ => false
 
-/-- **The cut of a noun** (`+soft-cut`, Hoon line 5716, as a meaning): the noun `v` is to meet `ned`, the part of
-`v` at `pre` being the node `node` of the callee's subject.  A cell above the node or beside the way to it is this
-function's own, and a cell at a node that the callee reads first thing (`+sure-at`) is the callee's first read:
-`none`, a crash, when it is not there.  Any other cell at a node is a try.  The register of a `%this` and of a
-`%both` receives its noun whole. -/
+/-- **The cut of a noun** (the meaning of a request at a soft label), with a try PER CELL (since 2026-12-16):
+the noun `v` is to meet `ned`, the part of `v` at `pre` being the node `node` of the callee's subject.  The
+register of a `%this` and of a `%both` receives its noun whole.  Where the need has a cell and the noun has one,
+the cut goes into both halves, each on its own.  Where the need has a cell and the noun has an atom: a cell above
+the node or beside the way to it is this function's own, and a cell at a node that the callee reads first thing
+(`+sure-at`) is the callee's first read, so the cut is `none`, a crash.  At any other node it is a FAILED TRY at
+that node: the registers below that cell receive 0, and the callee will get the atom whole at that node.
+
+So the cut is a homomorphism in the noun: the cut of `[a b]` against `[h t]` is the cut of `a` against `h`
+together with the cut of `b` against `t`.  That is what makes the arms that go into a cell statically exact
+(`+mede` into a constant, `+soft-split` into a cons).  Until 2026-12-16 a try was all or nothing below its node
+(a cell at a node that is not read first thing was ONE try, whatever the noun), as the closed code of
+`+soft-emit` tries a recorded noun.  Under that reading (RUN) was false of `[%1 [1 2]]` toward a soft entry with
+the need `[[r0 r1] ~]` for an oracle that sees its subject outside the need (witness `X1-blind.lean` of track
+RN1), and with the need `[[r0 r1] r2]` in a state whose code reads `r2` after the call (witness
+`X3-reads-mirrors.lean.txt`).  The difference between the two readings is paid once, in (SOFT-EMIT) and where a
+soft call is born. -/
 def softCut (sur : NeedOrd) (k : Sock) : Need → Noun → Nat → Nat → Option Cut
   | Need.none, _, _, _ => some ⟨[], []⟩
   | Need.lax _ _ _ _, _, _, _ => some ⟨[], []⟩
   | Need.this r, v, _, _ => some ⟨[(r, v)], []⟩
-  | Need.pair h t, v, node, pre =>
-    if node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true then some ⟨[], [(node, v, Need.pair h t)]⟩ else
-    match v with
-    | Noun.atom _ => Option.none
-    | Noun.cell a b =>
-      let hv := (softHalves node pre).getD ((0, 1), (0, 1))
-      (softCut sur k h a hv.1.1 hv.1.2).bind fun x =>
-        (softCut sur k t b hv.2.1 hv.2.2).map fun y => ⟨x.own ++ y.own, x.tries ++ y.tries⟩
-  | Need.both r h t, v, node, pre =>
-    if node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true then some ⟨[(r, v)], [(node, v, Need.pair h t)]⟩ else
-    match v with
-    | Noun.atom _ => Option.none
-    | Noun.cell a b =>
-      let hv := (softHalves node pre).getD ((0, 1), (0, 1))
-      (softCut sur k h a hv.1.1 hv.1.2).bind fun x =>
-        (softCut sur k t b hv.2.1 hv.2.2).map fun y => ⟨(r, v) :: (x.own ++ y.own), x.tries ++ y.tries⟩
+  | Need.pair h t, Noun.atom n, node, pre =>
+    if node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true then some ⟨[], [(node, Noun.atom n, Need.pair h t)]⟩
+    else Option.none
+  | Need.pair h t, Noun.cell a b, node, pre =>
+    let hv := (softHalves node pre).getD ((0, 1), (0, 1))
+    (softCut sur k h a hv.1.1 hv.1.2).bind fun x =>
+      (softCut sur k t b hv.2.1 hv.2.2).map fun y => ⟨x.own ++ y.own, x.tries ++ y.tries⟩
+  | Need.both r h t, Noun.atom n, node, pre =>
+    if node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k ≠ some true then
+      some ⟨[(r, Noun.atom n)], [(node, Noun.atom n, Need.pair h t)]⟩
+    else Option.none
+  | Need.both r h t, Noun.cell a b, node, pre =>
+    let hv := (softHalves node pre).getD ((0, 1), (0, 1))
+    (softCut sur k h a hv.1.1 hv.1.2).bind fun x =>
+      (softCut sur k t b hv.2.1 hv.2.2).map fun y =>
+        ⟨(r, Noun.cell a b) :: (x.own ++ y.own), x.tries ++ y.tries⟩
 
 /-- The cut of one taken noun: a crash too when the noun lacks a part at an axis that is looked at (as `fillReq`
 has it for a request at a block). -/

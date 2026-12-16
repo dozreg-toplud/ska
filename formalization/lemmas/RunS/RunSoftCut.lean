@@ -307,44 +307,41 @@ def optOwn : Option Nat → Noun → List (Nat × Noun)
   | Option.none, _ => []
   | some r, v => [(r, v)]
 
-/-- The cut of a cell for a need that is no `%lax`, where the noun is not at a node: by the parts of the need. -/
-theorem softCut_split3 (sur : NeedOrd) (k : Sock) (n : Need) (hn : n.isLax = false) (a b : Noun) (node pre : Nat)
-    (ht : ¬ (node ≠ 0 ∧ pre = 1)) :
+/-- The cut of a cell for a need that is no `%lax`: by the parts of the need (at every place, since the cut has a
+try per cell). -/
+theorem softCut_split3 (sur : NeedOrd) (k : Sock) (n : Need) (hn : n.isLax = false) (a b : Noun) (node pre : Nat) :
     softCut sur k n (Noun.cell a b) node pre =
       (softCut sur k (split3 n).2.1 a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
         ((softHalves node pre).getD ((0, 1), (0, 1))).1.2).bind fun x =>
         (softCut sur k (split3 n).2.2 b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
           ((softHalves node pre).getD ((0, 1), (0, 1))).2.2).map fun y =>
           ⟨optOwn (split3 n).1 (Noun.cell a b) ++ (x.own ++ y.own), x.tries ++ y.tries⟩ := by
-  have ht' : ∀ c : Prop, ¬ (node ≠ 0 ∧ pre = 1 ∧ c) := fun c h => ht ⟨h.1, h.2.1⟩
   cases n with
   | none => simp [softCut, split3, optOwn]
   | this r => simp [softCut, split3, optOwn]
   | pair p q =>
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut]
     rfl
   | both r p q =>
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut]
     rfl
   | lax g r p q => simp [Need.isLax] at hn
 
-theorem softCut_wrapN (sur : NeedOrd) (k : Sock) (o : Option Nat) (x t : Need) (a b : Noun) (node pre : Nat)
-    (ht : ¬ (node ≠ 0 ∧ pre = 1)) :
+theorem softCut_wrapN (sur : NeedOrd) (k : Sock) (o : Option Nat) (x t : Need) (a b : Noun) (node pre : Nat) :
     softCut sur k (wrapN o (Need.pair x t)) (Noun.cell a b) node pre =
       (softCut sur k x a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
         ((softHalves node pre).getD ((0, 1), (0, 1))).1.2).bind fun x' =>
         (softCut sur k t b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
           ((softHalves node pre).getD ((0, 1), (0, 1))).2.2).map fun y =>
           ⟨optOwn o (Noun.cell a b) ++ (x'.own ++ y.own), x'.tries ++ y.tries⟩ := by
-  have ht' : ∀ c : Prop, ¬ (node ≠ 0 ∧ pre = 1 ∧ c) := fun c h => ht ⟨h.1, h.2.1⟩
   cases o with
   | none =>
     simp only [wrapN]
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut]
     rfl
   | some r =>
     simp only [wrapN]
-    rw [softCut, if_neg (ht' _)]
+    rw [softCut]
     rfl
 
 theorem softCut_wrapN_atom (sur : NeedOrd) (k : Sock) (o : Option Nat) (x t : Need) (j : Nat) (node pre : Nat)
@@ -486,7 +483,7 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
           | cell a b =>
             rw [slot?_cap h2]
             simp only [hc, if_true]
-            rw [softCut_wrapN sur k _ _ _ _ _ _ _ htop, softCut_split3 sur k n hnl a b node pre htop]
+            rw [softCut_wrapN sur k _ _ _ _ _ _ _, softCut_split3 sur k n hnl a b node pre]
             have IH := ih (mas axe) hml hm _ lop1 g g1 x hx hcal a _ _ (hlk.head h2 hc)
             have := CutR.bind2 IH (CutR.refl cal (softCut sur k (split3 n).2.2 b
               ((softHalves node pre).getD ((0, 1), (0, 1))).2.1 ((softHalves node pre).getD ((0, 1), (0, 1))).2.2))
@@ -510,7 +507,7 @@ theorem lookPath_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) : ∀ (axe : Na
           | cell a b =>
             rw [slot?_cap h2]
             simp only [hc, if_false]
-            rw [softCut_wrapN sur k _ _ _ _ _ _ _ htop, softCut_split3 sur k n hnl a b node pre htop]
+            rw [softCut_wrapN sur k _ _ _ _ _ _ _, softCut_split3 sur k n hnl a b node pre]
             have IH := ih (mas axe) hml hm _ lop1 g g1 x hx hcal b _ _ (hlk.tail h2 hc3)
             cases hA : softCut sur k (split3 n).2.1 a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
                 ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
@@ -731,7 +728,7 @@ theorem softRel_one {node pre node' pre' : Nat} (h : softRel node pre 1 = some (
 /-- Where no part of the noun is the callee's the prefix says nothing. -/
 theorem softCut_zero (sur : NeedOrd) (k : Sock) (n : Need) (v : Noun) (pre : Nat) :
     softCut sur k n v 0 pre = softCut sur k n v 0 1 := by
-  cases n <;> simp [softCut, softHalves]
+  cases n <;> cases v <;> simp [softCut, softHalves]
 
 /-- The cut at the place that `+soft-ask` records is the cut at the place of the label. -/
 theorem softCut_rel (sur : NeedOrd) (k : Sock) (n : Need) (v : Noun) {node pre node' pre' : Nat}

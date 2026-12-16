@@ -25,15 +25,40 @@ variable {σ : Type}
 def Fits (code : Bell → Option Nomm) (nm : Nomm) (subj : Noun) : Prop :=
   ∃ (P : Noun → Prop) (f : Noun), Annot libT code P f nm ∧ P subj
 
+/-- **The oracle is blind where (RUN) is** (the second half of what (RUN) takes of the oracle, decided on
+2026-12-16 after the witnesses `X1-blind.lean` and `X2-mean.lean` of track RN1).
+
+(a) A callee called in its subject version does not see its subject outside its need: on two subjects that have
+the same parts at the need of the bell in `env` it answers the same, up to the content of mean frames.  A failed
+try of an open soft call hands the callee a subject that `+soft-cons` builds from the registers of the callee's
+need and, where the need has nothing, from what the bell knows.  Which nodes are tried depends on how the noun
+reached the soft entry (`+mede` goes into a constant, `+kern` records it whole), so two sides of (RUN) may build
+two subjects that differ where the need has nothing.  The clause is not restricted to subjects that fit the
+bell: the compiled subject version reads its subject only through the registers of its need whatever the subject
+is, and the law of `[%1 k]` does not know that the constant fits the bell.
+
+(b) The oracle does not see the content of mean frames: on two traces that are the same up to that content it
+answers the same, up to that content.  (RUN) is up to the content of mean frames, and after a failed try of a
+deferred `%mean` the two sides hold two such traces.
+
+Both clauses are owed where `OracleOK` is discharged, at the finish of a function, from the callee's own law: its
+code reads only the registers of its need, and reads no trace. -/
+def OracleBlind (O : Oracle σ) (need : Bell → Option NeedOrd) : Prop :=
+  (∀ st b nd x y t gul, need b = some nd → sameOn nd x y = true →
+    sameAnswer (O.call st b true [x] t gul) (O.call st b true [y] t gul)) ∧
+  (∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
+    sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul))
+
 /-- The oracle answers a direct call as the code table does, on the subject `x` whose parts are the arguments, up
 to the content of mean frames (a trap of `+mink` holds the whole subject, and the arguments do not determine it),
-and an indirect call as `+mink`. -/
+and an indirect call as `+mink`; and it is blind where (RUN) is (`OracleBlind`, since 2026-12-16). -/
 def OracleOK (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Option NeedOrd) : Prop :=
   (∀ st b nm x vals t gul r m, code b = some nm → (need b).bind (fun nd => split nd x) = some vals →
     nommF libT gul code m t x nm = some r →
     sameAnswer (O.call st b false vals t gul) (some (r, st)) ∧
     sameAnswer (O.call st b true [x] t gul) (some (r, st))) ∧
-  (∀ st u f gul r m, minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st))
+  (∀ st u f gul r m, minkF libT gul m [] u f = some r → O.nok st u f gul = some (r, st)) ∧
+  OracleBlind O need
 
 /-- The model of `$` of `+run`: `runLCS2` for `mono` `|`, `runLCHR` for `mono` `&`, the two runs that the link
 files tie to the pill (`comp_run_softChain2` of `Compiler/CompRunSoftChain2.lean`, `cu_gate_hintM` of

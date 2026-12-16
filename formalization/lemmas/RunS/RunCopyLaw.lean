@@ -414,4 +414,23 @@ theorem copyPost_tidy {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {n
     (X1 : laxOK first.laz = true) (X2 : laxOK second = true) : Tidy nex.laz ∧ laxOK nex.laz = true :=
   copyL_tidy (liftS_soft h).2 T1 T2 X1 X2
 
+/-- **An entry at a soft label of the need that `+copy` hands back is an entry of one of the two needs**, with
+its need: no soft label holds an entry of both needs (`CopyPre.apart`, `+merge-ent` crashes there), so `+copy`
+merges nothing at a soft label. -/
+theorem copy_softs {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second) :
+    ∀ q ∈ entries (A 0) nex.laz whole, (HoonMap.get s.sofp q.o).isSome = true →
+      q ∈ entries (A 0) first.laz whole ∨ q ∈ entries (A 0) second whole := by
+  obtain ⟨gb, hc, rfl⟩ := liftS_some h
+  obtain ⟨T, U, X⟩ := copy_mer hc hok C
+  intro q hq hs
+  obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+  have hf : e ∈ nex.laz.ents.filter (fun e => (HoonMap.get s.sofp e.o).isSome) :=
+    List.mem_filter.2 ⟨he, hs⟩
+  rw [X.labs (fun o => (HoonMap.get s.sofp o).isSome)
+    (fun e he m hm hem => by rw [C.apart e he m hm hem]; rfl)] at hf
+  rcases List.mem_append.1 hf with h1 | h1
+  · exact Or.inl (List.mem_map.2 ⟨e, (List.mem_filter.1 h1).1, rfl⟩)
+  · exact Or.inr (List.mem_map.2 ⟨e, (List.mem_filter.1 h1).1, rfl⟩)
+
 end Formalization.SkaModel.RunSpec
