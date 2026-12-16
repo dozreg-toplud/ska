@@ -1584,4 +1584,223 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     rw [hcall]
     exact hbl
 
+/-- **The need that a born call hands to its subject part is new** (`NewNeed`) for the state `s0` before the
+registers of the call, when the block of the call is emitted in `s1`, at the `bo-gen` of `s0`. -/
+theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → Prop} (hEB : BornIn need E)
+    {s0 s1 : GenSf TM} (hok1 : StOK s1) (h01 : s0.g.bo = s1.g.bo) (B : Blob) (c : SoftCall) (region : List Nat)
+    (subNed : Need) (hreg : ∀ r ∈ flattenNeed subNed, s0.g.re ≤ r ∧ r < s1.g.re) (hnd : (flattenNeed subNed).Nodup)
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) (hnn : NoPNN subNed)
+    (hnlo : ordNoLax (needToOrd subNed) = true) (hcq : c.req = []) (hcn : c.ned = subNed)
+    (hcb : need c.b = some (needToOrd subNed)) :
+    NewNeed E s0 (bornS s1 B c region) region (softLaz (s1.g.bo + 4) subNed) := by
+  have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
+  have hsp3 : HoonMap.get (bornS s1 B c region).sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by
+    rw [bornS_sofp, if_pos rfl]
+  have hsf3 : HoonMap.get (bornS s1 B c region).soft (s1.g.bo + 2) = some (bornRec c s1.g.bo) := by
+    rw [bornS_soft, if_pos rfl]
+  have htg3 : HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 2) = some region := by
+    rw [bornS_tags, if_pos rfl]
+  have htg4 : HoonMap.get (bornS s1 B c region).g.tags (s1.g.bo + 4) = none := by
+    rw [bornS_tags, if_neg (by omega)]
+    cases ht : HoonMap.get s1.g.tags (s1.g.bo + 4) with
+    | none => rfl
+    | some t => have := hok1.tagl _ t ht; omega
+  exact
+    { regs := fun r hr => by
+        rw [lazyRegs_softLaz] at hr
+        exact ⟨(hreg r hr).1, (hreg r hr).2⟩
+      nodup := by rw [lazyRegs_softLaz]; exact hnd
+      ncond := fun r hr => by rw [lazyRegs_softLaz] at hr; rw [bornS_cond]; exact hsc r hr
+      norm := ⟨trivial, fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        rw [hq]; exact hnn⟩
+      keys := by
+        show ((entries (A 0) (softLaz (s1.g.bo + 4) subNed) whole).map (·.o)).Nodup
+        rw [entries_softLaz]
+        exact List.nodup_cons.2 ⟨List.not_mem_nil, List.nodup_nil⟩
+      lax := by
+        have hlax : laxIn false subNed = true := by
+          rw [laxIn_ord]; exact laxInO_noLax _ hnlo
+        simp [laxOK, softLaz, Sure.bunt, laxIn, hlax]
+      cls := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        exact hEB _ _ _ _ hsp3 hsf3 hcq hnl (fun r hr => by
+          show r ∈ flattenNeed c.ned
+          rw [hcn]; exact hr) (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
+      ent := fun q hq => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        exact ⟨by show s0.g.bo ≤ s1.g.bo + 4; omega, Or.inr (by rw [hsp3]; rfl)⟩
+      sofp := fun q hq p' hp' => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        rw [hsp3] at hp'; cases hp'
+        refine ⟨by show s0.g.bo ≤ s1.g.bo + 2; omega, fun e he => ?_⟩
+        rw [hsf3] at he; cases he
+        exact ⟨by show s0.g.bo ≤ s1.g.bo + 3; omega, by show s1.g.bo + 3 < s1.g.bo + 5; omega⟩
+      tag := fun q hq t ht => by
+        rw [entries_softLaz, List.mem_singleton] at hq
+        subst hq
+        rcases ht with ht | ⟨p', hp', ht⟩
+        · rw [htg4] at ht; cases ht
+        · rw [hsp3] at hp'; cases hp'
+          rw [htg3] at ht; cases ht
+          exact List.suffix_refl _ }
+
+set_option maxHeartbeats 3200000 in
+/-- **The direct call that is soft, toward `%done`, `mono` `|`** (the model `callLS` at no memo key and `sof`
+true; Hoon lines 4035 to 4045): the tail call, `+soft-new` of kind 1 at its block, `+soft-bond`, then the ending
+shared by the paths of a direct call toward the callee's need at the main label.  The riders of a run toward
+`%done` have their parts (`DoneRiders`), and (BORN) of a tail call (`born_law1`) is the outcome. -/
+theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEB : BornIn env.need E)
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (b : Bell) (sup : Option Nomm)
+    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q)
+    {region : List Nat} {sa sb : GenSf TM} {nex : NextL LS}
+    {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
+    (h : callLS env rp rq p q (some (b, none)) sup CGoalL.done region sa = some (nex, sb))
+    (hok : StOK sa) :
+    AnySoft sb ∧ Post sa sb CGoalL.done region nex ∧
+      RunEq env code sup (Nomm.n2 p q (some (b, none))) CGoalL.done sa sb nex ∧ Ents E sb nex.laz := by
+  unfold callLS at h
+  simp only [hbn, hsof, Bool.false_eq_true, if_false] at h
+  obtain ⟨subNed, s0, ha, h⟩ := bind_some h
+  obtain ⟨M, rfl, hM, hnd, hreg, hord, hnn⟩ := alloc_rew' ha
+  obtain ⟨callBlock, s3, hcb, h⟩ := bind_some h
+  obtain ⟨o', s3', he, hcb⟩ := bind_some hcb
+  cases (emit_eq (rew sa M) _ hok.nodrop).symm.trans he
+  obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
+  rw [softNew_eq] at hn
+  cases hn
+  have hcb' : some (sa.g.bo, newS (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
+      sa.g.bo (newRec sa.g.bo 1 b (env.ring b) subNed (env.sure b) 0 0 none none)) = some (callBlock, s3) := hcb
+  cases hcb'
+  obtain ⟨nexFol0, s4, nexFol, s5, nexSub, s6, h4, h5, h6, h7⟩ :=
+    born_end env rp rq p q subNed region (rew sa M) hok.nodrop _ _ h
+  have hfin := jumpOpR_cases b (env.ring b) (flattenNeed subNed)
+  have hok0 : StOK (rew sa M) := StOK_rew hok hM
+  have hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get (rew sa M).g.cond r = none := fun r hr' =>
+    cond_none_of_ge hok (hreg r hr').1
+  have hnlo : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hen.nolax b bNed hbn
+  have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
+  have hneed : env.need b = some (needToOrd subNed) := by rw [hord]; exact hbn
+  obtain ⟨s3, hs3⟩ : ∃ s3 : GenSf TM, s3 = bornS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩
+      (newRec sa.g.bo 1 b (env.ring b) subNed (env.sure b) 0 0 none none) region := ⟨_, rfl⟩
+  have X0 : CallExt (rew sa M) s3 region := by
+    rw [hs3]
+    refine born_ext hok0 _ ?_ ?_ ?_ _ (fun h1 => absurd rfl h1) (fun x hx => (hreg x hx).2)
+      (fun h0 => by simp [newRec] at h0) rfl region
+    · intro t ht
+      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
+    · intro x hx
+      simp [Opt.blockDefs] at hx
+    · intro x hx
+      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simp [Opt.finRegs] at hx <;> exact (hreg x hx).2
+  have X : CallExt sa s3 region := X0.rew (N := sa.g.re) hM
+  rw [← hs3] at h4
+  have NP : NewNeed E sa s3 region (softLaz (sa.g.bo + 4) subNed) := by
+    rw [hs3]
+    exact born_newNeed (s0 := sa) (s1 := rew sa M) hEB hok0 rfl _ _ region subNed (fun r hr => hreg r hr) hnd hsc hnn
+      hnlo rfl rfl hneed
+  have htb3 : ∃ bk, HoonMap.get (unpM s3.g) (jmp0 (sa.g.bo + 3)).there = some bk ∧ bk.par = [] := by
+    refine ⟨hopB (sa.g.bo + 2), ?_, rfl⟩
+    show HoonMap.get (unpM s3.g) ((rew sa M).g.bo + 3) = _
+    rw [hs3, bornS_unpM, if_pos rfl]
+    rfl
+  have hts3 : HoonMap.get s3.soft (jmp0 (sa.g.bo + 3)).there = none := by
+    show HoonMap.get s3.soft ((rew sa M).g.bo + 3) = none
+    rw [hs3, bornS_soft, if_neg (by omega), if_neg (by omega)]
+    exact hok0.soft_none (by omega)
+  obtain ⟨_, PP, gb, RUN⟩ := direct_tailG env code PreOK.any hE rp rq p q hp hq region
+    (s1 := sa) (fun o h => unpM_lt hok h) X trivial (thA := jmp0 (sa.g.bo + 3)) rfl htb3 hts3 NP h4 h5 h6 h7
+  refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩), ?_, gb⟩
+  -- (RUN)
+  intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+  have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl
+  obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
+  cases fuel with
+  | zero => simp [nommF] at hS
+  | succ n =>
+  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+      tbind (nommF libT (A 0) code n w.trace subj p) fun s' =>
+        tbind (nommF libT (A 0) code n w.trace subj q) fun _ =>
+          (code b).bind fun nb => nommF libT (A 0) code n w.trace s' nb := rfl
+  rw [hn2] at hS
+  have hh := hinted_direct env.cod p q b none
+  have hW0 : WOld w (rew sa M) (rs.map (·.1)) :=
+    ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hM, fun e he =>
+      ⟨(hW.frames e he).1, fun r hr' =>
+        ⟨Nat.lt_of_lt_of_le ((hW.frames e he).2 r hr').1 hM, ((hW.frames e he).2 r hr').2⟩⟩⟩
+  have hN0 : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
+    ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
+  have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
+      ridesOn env.cod q (softLaz (sa.g.bo + 4) subNed) vp = true := fun vp _ => by
+    simp [ridesOn, softLaz, hasParts_bunt]
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq hfol
+    (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
+    (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
+    hrq (tbind_isSome2 _ _ _ hS)
+  refine ⟨whole, ?_⟩
+  show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+    RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) with
+      | some (Tone.zero u) => KS w sa CGoalL.done u whole rs
+      | r => r)
+  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  | none => rw [hpv] at hS; cases hS
+  | some tp =>
+    rw [hpv] at hE1 hS
+    cases tp with
+    | one x =>
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+          some (Tone.one x) := by rw [hn2, hpv]; rfl
+      rw [e2']
+      exact hE1
+    | two x =>
+      have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+          some (Tone.two x) := by rw [hn2, hpv]; rfl
+      rw [e2']
+      exact hE1
+    | zero vp =>
+      have hS2 : (tbind (nommF libT (A 0) code n w.trace subj q) fun _ =>
+          (code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb).isSome = true := hS
+      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      | none => rw [hqv] at hS2; cases hS2
+      | some tq =>
+        rw [hqv] at hE1 hS2
+        cases tq with
+        | one x =>
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+              some (Tone.one x) := by rw [hn2, hpv, hqv]; rfl
+          rw [e2']
+          exact hE1
+        | two x =>
+          have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) =
+              some (Tone.two x) := by rw [hn2, hpv, hqv]; rfl
+          rw [e2']
+          exact hE1
+        | zero g =>
+          have hS3 : (nommF libT (A 0) code n w.trace vp nb).isSome = true := by
+            have hS2' : ((code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb).isSome = true := hS2
+            rw [hnb] at hS2'
+            exact hS2'
+          cases hcv : nommF libT (A 0) code n w.trace vp nb with
+          | none => rw [hcv] at hS3; cases hS3
+          | some r =>
+            have e2' : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q (some (b, none))) = some r := by
+              rw [hn2, hpv, hqv]
+              show ((code b).bind fun nb => nommF libT (A 0) code n w.trace vp nb) = _
+              rw [hnb]
+              exact hcv
+            have hE1' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+                RunSpec.blur (RunS w s3 (jmp0 (sa.g.bo + 3))
+                  (riders (sa.g.bo + 3) ((softLaz (sa.g.bo + 4) subNed, vp, fP) :: rs))) := hE1
+            rw [e2', hE1', hs3]
+            have hbfit := hfit n w.trace vp hpv
+            refine (born_law1 (s1 := rew sa M) hok0 _ b subNed hfin hnlo hnl hnd hsc (env.ring b) (env.sure b) none
+              none region w vp fP rs hW0 hN0 hH hO hneed hnb hbfit hcv
+              (fun z a hz hza => hsr b nb hnb vp hbfit z a hz hza n w.trace r hcv)).trans ?_
+            cases r <;> rfl
+
 end Formalization.SkaModel.RunSpec
