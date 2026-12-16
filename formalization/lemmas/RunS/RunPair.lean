@@ -117,12 +117,15 @@ theorem past_run {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s4 s5 : GenS
 set_option maxHeartbeats 1600000 in
 /-- **The run of `p` toward the need of the subject, with the need of `q` riding, and `+copy`.**  `s1` is the
 state before the blocks of the call, `s3` the state after them (`CallExt`), `s5` the state after the run of `q` and
-`+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`. -/
+`+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`.  Of `s1` itself the theorem takes
+only that its blocks are below `bo-gen` (`hlt1`), so that `s1` may be a state whose `re-gen` is set back to before
+the registers of the need of the subject (the direct call makes them before `+kerf`). -/
 theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code p) (region : List Nat)
-    {s1 s3 s5 s6 s7 : GenSf TM} (hok1 : StOK s1) (X : CallExt s1 s3 region)
+    {s1 s3 s5 s6 s7 : GenSf TM} (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
+    (X : CallExt s1 s3 region)
     {surQ surP : Sure LS} {thQ : Jmp}
     (hQr : ∀ r ∈ flattenNeed surQ.ned, s1.g.re ≤ r)
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re)
@@ -250,7 +253,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         cond_old := fun k hk => by
           rw [L.cond_eq, PP.cond_old k (by omega), PQ.cond_old k (by omega), X.cond_old k hk]
         keep := fun o b hb => by
-          have ho := unpM_lt hok1 (by rw [hb]; rfl)
+          have ho := hlt1 _ (by rw [hb]; rfl)
           exact L.keep o b (by rw [U56 o (by omega), U35 o (by omega), X.frame o ho]; exact hb)
         th_args := L.th_args
         th_new := Or.inl (by omega)

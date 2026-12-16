@@ -282,7 +282,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward the register of the subject, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region hok X
+  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := lazyReg (s1.g.re + 1)) (surP := lazyReg s1.g.re)
     (fun r hr => by rw [rQ r hr]; omega)
     (fun r hr => by rw [rP r hr, hre3]; omega)

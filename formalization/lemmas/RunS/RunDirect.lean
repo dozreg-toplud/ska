@@ -190,7 +190,8 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
     (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
-    (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM} (hok1 : StOK s1) (X : CallExt s1 s3 region)
+    (region : List Nat) {s1 s3 s4 s5 s6 sb : GenSf TM}
+    (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo) (X : CallExt s1 s3 region)
     (hp3 : pre s3) {thA : Jmp} (hta : thA.args = [])
     (htb : ∃ b, HoonMap.get (unpM s3.g) thA.there = some b ∧ b.par = [])
     (hts : HoonMap.get s3.soft thA.there = none) {surP : Sure LS}
@@ -289,7 +290,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   -- `+past`, `p` toward the need of the call, `+copy`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region hok1 X (surQ := Sure.bunt) (surP := surP)
+  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
     (fun r hr => by cases hr) hPr hPn hPc (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
@@ -424,7 +425,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have X : CallExt sa sa region :=
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
       fun _ _ h => Or.inl h, fun _ _ => rfl⟩
-  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code hpre hE rp rq p q hp hq region hok X hps hG.th_args hG.th_blk
+  obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
     hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr) trivial rfl
     h4 h5 h6 h7
   refine ⟨hpb, (PP laz.sure th).unsure, ?_, gb⟩
