@@ -17,6 +17,7 @@ import lemmas.RunS.RunCons
 import lemmas.RunS.RunSplit
 import lemmas.RunS.RunConsN
 import lemmas.RunS.RunSplitSoft
+import lemmas.RunS.RunIntoSoft
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 

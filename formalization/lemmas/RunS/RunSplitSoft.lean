@@ -80,7 +80,8 @@ set_option maxHeartbeats 800000 in
 /-- **The state after `+soft-split`** (Hoon line 5356) of the entry `e` at a soft label of the call `p.o`: well
 formed, the same soft calls and proxies, every old block with its parameters; the label of the entry is retired
 and every other old label is as it was; the pieces are at new labels of the same call, each once; their
-registers are those of the entry or new, each named once. -/
+registers are those of the entry or new, each named once; the tags are as they were, and the open code of
+every block but that of the bond of the call is as it was. -/
 theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
     (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
@@ -92,7 +93,9 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
       (∀ b ∈ bh ++ bt, s.g.bo ≤ b.o ∧ b.o < s'.g.bo ∧ ∃ q, HoonMap.get s'.sofp b.o = some q ∧ q.o = p.o) ∧
       ((bh ++ bt).map (·.o)).Nodup ∧
       ((bh ++ bt).flatMap fun b => flattenNeed b.sure.ned).Nodup ∧
-      (∀ b ∈ bh ++ bt, ∀ r ∈ flattenNeed b.sure.ned, r < s'.g.re ∧ (r ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ r)) := by
+      (∀ b ∈ bh ++ bt, ∀ r ∈ flattenNeed b.sure.ned, r < s'.g.re ∧ (r ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ r)) ∧
+      s'.g.tags = s.g.tags ∧
+      (∀ x, x ≠ p.o → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) := by
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
@@ -113,10 +116,7 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
     rcases (mkPiece_st e4).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
     · rw [ea] at hb; cases hb
     · rw [ea] at hb; rw [List.mem_singleton.1 hb]
-  refine ⟨p, hg, hok', hsoft, hcond, hle, by rw [hre]; exact hprep.re_le, ?_, hkeep,
-    fun b hb => by obtain ⟨h1, h2, _, h4⟩ := hents b hb; exact ⟨h1, h2, h4⟩, hndl, ?_, ?_⟩
-  · intro x b hb
-    have hu := unpM_prep hprep (fun z q hq y hy => by
+  have hu := unpM_prep hprep (fun z q hq y hy => by
       by_cases hz : z = p.o
       · rw [if_pos hz] at hq
         rcases S.opRegs q hq y hy with h1 | h1
@@ -124,8 +124,12 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
         · rcases (hregs y h1).2 with h2 | h2
           · exact hnc y h2
           · exact cond_none_of_ge hok h2
-      · rw [if_neg hz] at hq; cases hq) x
-    rw [hunp1, hu, hb]
+      · rw [if_neg hz] at hq; cases hq)
+  refine ⟨p, hg, hok', hsoft, hcond, hle, by rw [hre]; exact hprep.re_le, ?_, hkeep,
+    fun b hb => by obtain ⟨h1, h2, _, h4⟩ := hents b hb; exact ⟨h1, h2, h4⟩, hndl, ?_, ?_,
+    by rw [hgg]; show g1.tags = _; rw [hprep.rest], ?_⟩
+  · intro x b hb
+    rw [hunp1, hu x, hb]
     exact ⟨_, rfl, rfl⟩
   · rcases (mkPiece_st e3).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩ <;>
       rcases (mkPiece_st e4).2.2.2.2 with ⟨eb, _⟩ | ⟨eb, _, _⟩ <;> rw [ea, eb]
@@ -138,6 +142,11 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
     rcases List.mem_append.1 hb with hb | hb
     · rw [hsh b hb] at hr; exact hregs r (List.mem_append_left _ hr)
     · rw [hst b hb] at hr; exact hregs r (List.mem_append_right _ hr)
+  · intro x hx
+    rw [hunp1, hu x]
+    cases HoonMap.get (unpM s.g) x with
+    | none => rfl
+    | some b => simp only [Option.map_some, if_neg hx, List.nil_append]
 
 /-! ## 3. The walk -/
 
@@ -231,7 +240,9 @@ set_option maxHeartbeats 6400000 in
 /-- **The law of a walk of `+split`** over entries at blocks and at soft labels.  The state after is well formed,
 with the same soft calls and proxies.  The halves name registers of the needs they split or new ones, none
 twice.  An old label that is no entry is as it was; a half is at the block of its entry, or at a new label of the
-call of its entry, each new label once.  The run of the state after under the requests of the halves about `x`
+call of its entry, each new label once.  Every old block stays with its parameters; the open code of a block
+that is no block of an entry and no block of the bond of the call of an entry is as it was; the tags are as they
+were.  The run of the state after under the requests of the halves about `x`
 and `y` is the run of the state before under the requests of the needs about `[x y]`.  The requests `L1` in
 front are apart in registers pairwise and those at soft labels meet `SoftReqs`; no request of `L1`, `L2` and of
 the frames names a register of the needs or is at the soft label of an entry. -/
@@ -252,6 +263,10 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
         HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
+    (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
+    (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
+    s'.g.tags = s.g.tags ∧
     ∀ {σ : Type} (w : World σ) (o : Nat) (x y : Noun) (fh ft : Form) (L1 L2 : List Req),
       HoonMap.get s.soft o = none → (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ T.flatMap Wst.regs) →
@@ -265,6 +280,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     cases M
     exact ⟨hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
       (fun l _ _ => rfl), (fun t ht => by cases ht), List.nodup_nil,
+      (fun x b hb => ⟨b, hb, rfl⟩), (fun _ _ => rfl), rfl,
       fun w o x y fh ft L1 L2 _ _ _ _ _ _ _ => rfl⟩
   | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc => by
     cases M with
@@ -287,7 +303,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     have hlabs' : (o :: T.map (·.o)).Nodup := hlabs
     have hkT : ∀ t' ∈ T, t'.o ≠ o := fun t' ht' e =>
       (List.nodup_cons.1 hlabs').1 (List.mem_map.2 ⟨t', ht', e⟩)
-    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hrun⟩ := splW_law T (s := ⟨gb, s.soft, s.sofp⟩) rest
+    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, hrun⟩ := splW_law T (s := ⟨gb, s.soft, s.sofp⟩) rest
       hok1 (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
       (fun x hx => by have := hlt2 x hx; show x < gb.re; omega)
       (fun x hx => by
@@ -316,7 +332,9 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     have hso0 : HoonMap.get s'.sofp o = none := by
       have := sO o (by show o < gb.bo; omega) hkT
       rw [this]; exact hn
-    refine ⟨hok', hso', by omega, by omega, hcd'.trans hcd, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    have hTg0 : gb.tags = s.g.tags := by
+      have e := congrArg (fun g : Gen TM => g.tags) P.rest; exact e
+    refine ⟨hok', hso', by omega, by omega, hcd'.trans hcd, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans hTg0, ?_⟩
     · show (Wst.nregs (⟨o, sur, hs, ts⟩ : Wst) ++ T.flatMap Wst.nregs).Nodup
       refine List.nodup_append.2 ⟨hsub.nodup hndn, nN, fun x hx y hy e => ?_⟩
       subst e
@@ -354,6 +372,16 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         unfold Wst.labs
         rw [if_neg (by rw [hn]; simp)]
       rw [e0]; exact lN
+    · intro x b hb
+      obtain ⟨b', hb', hp'⟩ := hKp x ⟨b.par, at1 o K x ++ b.body, b.fin⟩ (by rw [hunp1 x, hb]; rfl)
+      exact ⟨b', hb', hp'⟩
+    · intro x hx
+      have e1 := hFr x (fun t' ht' => hx t' (List.mem_cons_of_mem _ ht'))
+      have ho : x ≠ o := fun e => (hx (⟨o, sur, hs, ts⟩ : Wst) (by simp)).1 e.symm
+      rw [e1, hunp1 x]
+      cases HoonMap.get (unpM s.g) x with
+      | none => rfl
+      | some b => simp only [Option.map_some, at1, if_neg ho, List.nil_append]
     · intro σ w o0 x y fh ft L1 L2 hsf hb hctx hlab hA hS hL2
       obtain ⟨b, hb1, hb2⟩ := hb
       have hctx1 : ∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧
@@ -459,7 +487,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     obtain ⟨p, hg⟩ := isSome_get hl
     obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp e.o p hg)
     obtain ⟨hnl, hrec0⟩ := hpc (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp) p c0 hg hc0
-    obtain ⟨p1, hg1, hok1, hsoft, hcond, hle, hre1, hkeepB, hkeep, hents, hndl, hndr, hregs⟩ :=
+    obtain ⟨p1, hg1, hok1, hsoft, hcond, hle, hre1, hkeepB, hkeep, hents, hndl, hndr, hregs, htg1, hfr1⟩ :=
       softSplit_st step hok hnl nd1 hlt1 hnc1
     have hpp : p = p1 := by rw [hg] at hg1; exact Option.some.inj hg1
     subst hpp
@@ -469,7 +497,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     have hTo : ∀ t' ∈ T, t'.o < s.g.bo := fun t' ht' => (hT t' (List.mem_cons_of_mem _ ht')).1
     have hsp1 : ∀ t' ∈ T, HoonMap.get s1.sofp t'.o = HoonMap.get s.sofp t'.o :=
       fun t' ht' => hkeep t'.o (hTo t' ht') (hkT t' ht')
-    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hrun⟩ := splW_law T (s := s1) rest hok1
+    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, hrun⟩ := splW_law T (s := s1) rest hok1
       (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
       (fun x hx => by have := hlt2 x hx; omega)
       (fun x hx => by rw [hcond]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
@@ -494,7 +522,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       rw [hnr] at hx
       obtain ⟨b, hb, hxb⟩ := List.mem_flatMap.1 hx
       exact hregs b hb x hxb
-    refine ⟨hok', hso'.trans hsoft, by omega, by omega, hcd'.trans hcond, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨hok', hso'.trans hsoft, by omega, by omega, hcd'.trans hcond, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans htg1, ?_⟩
     · show (Wst.nregs (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ T.flatMap Wst.nregs).Nodup
       refine List.nodup_append.2 ⟨by rw [hnr]; exact hndr, nN, fun x hx y hy e0 => ?_⟩
       subst e0
@@ -551,6 +579,14 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         · rw [h3] at hs1; cases hs1
         · omega
       · rw [if_neg hs1] at hv'; cases hv'
+    · intro x b hb
+      obtain ⟨b1, hb1, hp1⟩ := hkeepB x b hb
+      obtain ⟨b', hb', hp'⟩ := hKp x b1 hb1
+      exact ⟨b', hb', hp'.trans hp1⟩
+    · intro x hx
+      rw [hFr x (fun t' ht' => ⟨(hx t' (List.mem_cons_of_mem _ ht')).1, fun p' hp' =>
+          (hx t' (List.mem_cons_of_mem _ ht')).2 p' (by rw [← hsp1 t' ht']; exact hp')⟩),
+        hfr1 x (fun e0 => (hx (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp)).2 p hg e0.symm)]
     · intro σ w o0 x y fh ft L1 L2 hsf hb hctx hlab hA hS hL2
       obtain ⟨b, hb1, hb2⟩ := hb
       have ho0 : o0 < s.g.bo := unpM_lt hok (by rw [hb1]; rfl)
@@ -887,7 +923,9 @@ set_option maxHeartbeats 6400000 in
 and at soft labels.  The state after is well formed with the same soft calls; the registers of the two needs
 handed back are new or those of the need, none twice; an old label that is no entry of the need is as it was;
 an entry of a half is at the block of an entry of the need that is no soft label, or at a new label of the call
-of an entry at a soft label.  The run of the new code from the new block under the needs of the halves about
+of an entry at a soft label.  Every old block stays with its parameters, the new block has none; the open code
+of an old block that is no block of an entry, and no block of the bond of the call of an entry, is as it was; the
+tags are as they were.  The run of the new code from the new block under the needs of the halves about
 `x` and `y` is the run of the old code from the target of the `next` under the need about `[x y]`, when no
 entry of a rider and no request of a frame is at a soft label of the need (`LabApart`). -/
 theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
@@ -902,6 +940,11 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o) ∧
+    (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
+    (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
+    (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
+      HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
+    s'.g.tags = s.g.tags ∧
     ∀ {σ : Type} (w : World σ) (x y : Noun) (fh ft : Form) (rs : List Rider),
       WOld w s (nex.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart ((nex.laz, A 0, whole) :: rs) → LabApart s nex.laz (ridersE rs ++ w.frames) →
@@ -950,7 +993,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     have := hTlt t ht
     have e' : t.o = s.g.bo := e
     omega
-  obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hrun⟩ :=
+  obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, hrun⟩ :=
     splW_law ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
     (fun t ht => by
       rcases List.mem_cons.1 ht with rfl | ht
@@ -1014,13 +1057,29 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       obtain ⟨t, ht, hq⟩ := List.mem_flatMap.1 hq
       obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hq
       exact ⟨t, ht, b, List.mem_append_right _ hb, rfl, rfl⟩
-  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_⟩
+  have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
+      if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
+      else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
+  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, ?_⟩
   · intro q hq
     obtain ⟨t, ht, b, hb, e1, _⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
     rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5⟩
     · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
     · exact Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5⟩
+  · intro x b hb
+    have hx := unpM_lt hok (by rw [hb]; rfl)
+    exact hKp x b (by rw [U1, if_neg (Nat.ne_of_lt hx)]; exact hb)
+  · obtain ⟨b', hb', hp'⟩ := hKp s.g.bo _ (by rw [U1, if_pos rfl])
+    exact ⟨b', hb', hp'⟩
+  · intro x hx hne hnS
+    rw [hFr x (fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · refine ⟨fun e => by have e' : s.g.bo = x := e; omega, fun p hp => ?_⟩
+        have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
+        rw [hbo_no] at hp'; cases hp'
+      · exact ⟨hne _ (hTq t ht), fun p hp e => hnS ⟨_, hTq t ht, p, hp, Or.inl e⟩⟩), U1,
+      if_neg (Nat.ne_of_lt hx)]
   · intro σ w x y fh ft rs hW hN' hRA hLA
     refine ⟨splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt), ?_⟩
     generalize hFd : splitFormL fh ft (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map Wst.spt) = F
@@ -1036,9 +1095,6 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
         rw [← ho]; exact EntAt.lt hok (G.ent q' hq')
       · exact hN'.ridersE_lt hok q h
     rw [← hop_law hok nex.th G.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF]
-    have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
-        if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
-        else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
     have hctx : ∀ q ∈ [] ++ riders s.g.bo rs ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned,
         z < s.g.re ∧ z ∉ ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs := by
       intro q hq z hz
