@@ -8,6 +8,7 @@ import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunMedeLaw
 import lemmas.RunS.RunHint
 import lemmas.RunS.RunHintStat
+import lemmas.RunS.RunHintDyn
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -136,6 +137,11 @@ inductive Cls (env : CallEnv) : Bool → Bool → Option Nomm → Nomm → Prop 
   With `Cls.hintPlain`, every hint with an atom tag over a nomm of the class is in the class. -/
   | hintStat {m sf : Bool} {sup : Option Nomm} {tag : Nat} {q : Nomm} (body : Noun) :
       hintStatic tag = true → Cls env m sf sup q → Cls env m sf sup (Nomm.n11s tag q body)
+  /-- `[%11 [tag h] q]` with `tag` in `$hint-dynamic`: a dynamic hint that keeps a frame (form 5 of SPEC-CASES
+  6.0, Hoon lines 4290 to 4302).  The hint formula `h` is in the class as the hinted formula is. -/
+  | hintDyn {m sf : Bool} {sup : Option Nomm} {tag : Nat} {h q : Nomm} (body : Noun) :
+      hintDynamic tag = true → Cls env m sf sup h → Cls env m sf sup q →
+        Cls env m sf sup (Nomm.n11d tag h q body)
 
 /-- **Every hint with an atom tag is in `Cls`** when the hinted formula is, in both modes: with an effect
 (`Cls.hintStat`) or without one (`Cls.hintPlain`). -/
@@ -204,6 +210,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | hintPlain body ht _ ihq => exact fun hm => law_hintPlain env snd code _ _ _ body ht (ihq hS hm)
   | hintSafe body ht hs _ ihq => exact fun hm => law_hintSafe env snd code _ _ _ _ body ht hs (ihq hS hm)
   | hintStat body ht _ ihq => exact fun hm => law_hintStat env snd code hen _ _ _ body hE ht (ihq hS hm)
+  | hintDyn body ht _ _ ihh ihq =>
+    exact fun hm => law_hintDyn env snd code hen _ _ _ _ body hE ht (ihh hS hm) (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on
 the class, for the nomms with no soft direct call (`sf` false). -/
@@ -247,6 +255,8 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | hintPlain body ht _ ihq => exact fun hm => law_hintPlain_H env snd code _ _ _ body ht (ihq hm)
   | hintSafe body ht hs _ ihq => exact fun hm => law_hintSafe_H env snd code _ _ _ _ body ht hs (ihq hm)
   | hintStat body ht _ ihq => exact fun hm => law_hintStat_H env snd code hen _ _ _ body hE ht (ihq hm)
+  | hintDyn body ht _ _ ihh ihq =>
+    exact fun hm => law_hintDyn_H env snd code hen _ _ _ _ body hE ht (ihh hm) (ihq hm)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
