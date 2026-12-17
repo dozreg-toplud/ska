@@ -43,11 +43,11 @@ theorem d784297 : Dec pill KV 784297 s784297 790443 4133 4178 := by cue_dec
 theorem d740328 : Dec pill KV 740328 s740328 802583 3962 4205 := by cue_dec
 theorem d696544 : Dec pill KV 696544 s696544 802583 3733 4205 := by cue_dec
 theorem d4171166 : Dec pill KV 4171166 s4171166 4187912 16839 16890 := by cue_dec
-theorem d4168852 : Dec pill KV 4168852 k16916 4198922 16824 16917 := by cue_dec
-theorem d4214933 : Dec pill KV 4214933 s4214933 4226365 16982 17015 := by cue_dec
-theorem d4230683 : Dec pill KV 4230683 s4230683 4242777 17042 17066 := by cue_dec
-theorem d4198922 : Dec pill KV 4198922 k17066 4242840 16917 17067 := by cue_dec
-theorem d1140 : Dec pill KV 1140 k17067 4242840 21 17068 := by cue_dec
+theorem d4168852 : Dec pill KV 4168852 k16917 4198922 16824 16918 := by cue_dec
+theorem d4214933 : Dec pill KV 4214933 s4214933 4226365 16983 17016 := by cue_dec
+theorem d4230683 : Dec pill KV 4230683 s4230683 4242777 17043 17067 := by cue_dec
+theorem d4198922 : Dec pill KV 4198922 k17067 4242840 16918 17068 := by cue_dec
+theorem d1140 : Dec pill KV 1140 k17068 4242840 21 17069 := by cue_dec
 
 end Cue
 end Pill
