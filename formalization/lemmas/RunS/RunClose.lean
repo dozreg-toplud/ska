@@ -975,4 +975,81 @@ theorem cls_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr) hO hF (fun _ e => by cases e)
     (fun _ hx => by cases hx) hs
 
+/-! ## The tops at `mono` `&` for every nomm (since 2026-12-17, Fable, sixteenth run)
+
+`Cls.all_H` puts every nomm into `Cls` at `mono` `&`, so the four tops at `mono` `&` hold with no hypothesis on
+the nomm.  They are `cls_lawRUNS_H`, `cls_lawRUN_H` and their twins toward `%done` with `Cls` discharged. -/
+
+/-- **`lawRUNS` at `mono` `&` for EVERY nomm, toward every goal**, from a state with no soft call open. -/
+theorem all_lawRUNS_H (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel true env snd sup nm goal region s0 = some (nex, s1))
+    (hp0 : SoftNone s0) (hok : StOK s0)
+    (hg : GoalW s0 goal)
+    (hpre : StatPre s0 goal region)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds :=
+  cls_lawRUNS_H env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hp0 hok hg hpre w subj
+    rs fuel f hw hA hD hO hF hSup hrd hs
+
+/-- **`lawRUN` at `mono` `&` for EVERY nomm.** -/
+theorem all_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
+    (h : runModel true env snd sup nm goal region s0 = some (nex, s1))
+    (hok : StOK s0)
+    (hg : GoalW s0 goal)
+    (hpre : StatPre s0 goal region) (hsf : softFree s1 = true)
+    (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
+    (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
+    (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 :=
+  cls_lawRUN_H env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hok hg hpre hsf w subj
+    rs fuel f hw hA hD hO hF hSup hrd hs
+
+/-- **The body of a function at `mono` `&`, EVERY nomm** (`all_lawRUNS_H` toward `%done`, under `sup` `~`, with
+no rider). -/
+theorem all_lawRUNS_H_done (env : CallEnv)
+    (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel true env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hp0 : SoftNone s0) (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
+    (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 [] = true)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUNS w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds :=
+  cls_lawRUNS_H_done env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hp0 hok hpre w subj fuel
+    f hw hO hF hs
+
+/-- **The body of a function at `mono` `&`, EVERY nomm, in the shape of `lawRUN`** (`all_lawRUN_H` toward
+`%done`, under `sup` `~`, with no rider). -/
+theorem all_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code)
+    (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel true env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hsf : softFree s1 = true)
+    (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
+    (hw : w.ok s0 [] = true)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
+    ∃ f', (eqRUN w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
+  cls_lawRUN_H_done env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hok hpre hsf w subj fuel
+    f hw hO hF hs
+
 end Formalization.SkaModel.RunSpec
