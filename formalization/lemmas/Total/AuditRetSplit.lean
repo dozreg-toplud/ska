@@ -9,3 +9,8 @@ open Formalization.SkaModel.Total
 #print axioms splitSure_keeps
 #print axioms look0_half
 #print axioms softLook_half
+#print axioms softMake_sharp
+#print axioms splitEntS_sharp
+#print axioms spinSplitS_sharp
+#print axioms goalOK_half
+#print axioms splitLS_keeps
