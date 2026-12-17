@@ -121,7 +121,7 @@ theorem caOf_lib : CaOf lib :=
 
 theorem soOf_lib : SoOf lib :=
   ⟨so.lib.arm, C so.battery lib, so.lib.arm_at, so_lib_arm, so.knit.arm_at lib,
-    so.hed.arm_at lib, so.tel.arm_at lib, Hoon.Below.cell caOf_lib⟩
+    so.hed.arm_at lib, so.tel.arm_at lib, so.knit_fold.arm_at lib, Hoon.Below.cell caOf_lib⟩
 
 theorem axisOf_lib : AxisOf lib := by
   obtain ⟨ha, _, hm, _, _, _, _, _, _, _, hdv, hmd⟩ := Hoon.arith_layer1

@@ -52,7 +52,7 @@ abbrev SoPullOf (lib : Noun) : Prop :=
     slot? so.pull.axis k = some so.pull.arm ∧ AxisIn k
 
 theorem soKnitOf_of_soOf {lib : Noun} (h : SoOf lib) : SoKnitOf lib := by
-  obtain ⟨f, k, hf, hk, hknit, _, _, hkc⟩ := h
+  obtain ⟨f, k, hf, hk, hknit, _, _, _, hkc⟩ := h
   exact ⟨f, k, hf, hk, hknit, hkc⟩
 
 theorem piConsOf_of_piOf {lib : Noun} (h : PiOf lib) : PiConsOf lib := by
@@ -123,7 +123,7 @@ theorem patch_prod_gate (ctx : Noun) (hc : PatchProdIn ctx) (new : Sock) :
       = some (patchProd s src new).toNoun := by
   obtain ⟨hka, lib, hlib, hso, hpi, f', k', hf', hk', hpull, hax⟩ := hc
   have hkn : KnitAnnoIn ctx := ⟨lib, hlib, soKnitOf_of_soOf hso, piConsOf_of_piOf hpi⟩
-  obtain ⟨f, k, hf, hk, hknit, hshed, hstel, hkc⟩ := hso
+  obtain ⟨f, k, hf, hk, hknit, hshed, hstel, hknitf, hkc⟩ := hso
   obtain ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩ := hpi
   obtain rfl : f = f' := Option.some.inj (hf.symm.trans hf')
   obtain rfl : k = k' := Option.some.inj (hk.symm.trans hk')
@@ -292,7 +292,7 @@ theorem msg_anno_gate (ctx : Noun) (hc : MsgAnnoIn ctx) : ∀ (n : Nat) (a b : A
       = some (msgAnno a b).toNoun := by
   obtain ⟨hka, lib, hlib, hso, hpi⟩ := hc
   have hkn : KnitAnnoIn ctx := ⟨lib, hlib, soKnitOf_of_soOf hso, piConsOf_of_piOf hpi⟩
-  obtain ⟨f, k, hf, hk, hknit, hshed, hstel, hkc⟩ := hso
+  obtain ⟨f, k, hf, hk, hknit, hshed, hstel, hknitf, hkc⟩ := hso
   obtain ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩ := hpi
   intro n
   induction n with
