@@ -46,7 +46,7 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 /-- **The direct calls of a nomm**, under hints too: the callee and the memo key. -/
 def callInfos : Nomm → List (Bell × Option Noun)
   | Nomm.cons p q => callInfos p ++ callInfos q
-  | Nomm.n2 p q info => (match info with | some i => [i] | Option.none => []) ++ callInfos p ++ callInfos q
+  | Nomm.n2 p q info => (match info with | some i => [(i.1, i.2.1)] | Option.none => []) ++ callInfos p ++ callInfos q
   | Nomm.n3 p => callInfos p
   | Nomm.n4 p => callInfos p
   | Nomm.n5 p q => callInfos p ++ callInfos q

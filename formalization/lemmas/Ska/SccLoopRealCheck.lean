@@ -51,6 +51,11 @@ def capeOf : Noun → Cape
   | Noun.atom _ => Cape.no
   | Noun.cell h t => Cape.cell (capeOf h) (capeOf t)
 
+/-- A sock from its noun (`%void` is an atom). -/
+def sockOfN : Noun → Option Sock
+  | Noun.cell c d => (Cape.ofNoun? c).map fun c' => Sock.mk c' d
+  | Noun.atom _ => some Sock.void
+
 def ordOf : Noun → Option NeedOrd
   | Noun.cell (Noun.atom t) (Noun.atom _) =>
     if t = Tag.this then some NeedOrd.this else if t = Tag.none then some NeedOrd.none else none
@@ -126,11 +131,11 @@ def nommOf : Noun → Option Nomm
   | Noun.cell (Noun.atom 1) x => some (Nomm.n1 x)
   | Noun.cell (Noun.atom 2) (Noun.cell p (Noun.cell q (Noun.atom 0))) =>
     (nommOf p).bind fun x => (nommOf q).map fun y => Nomm.n2 x y none
-  | Noun.cell (Noun.atom 2) (Noun.cell p (Noun.cell q (Noun.cell (Noun.atom 0) (Noun.cell b k)))) =>
-    (nommOf p).bind fun x => (nommOf q).bind fun y => (bellOf b).bind fun bl =>
+  | Noun.cell (Noun.atom 2) (Noun.cell p (Noun.cell q (Noun.cell (Noun.atom 0) (Noun.cell b (Noun.cell k a))))) =>
+    (nommOf p).bind fun x => (nommOf q).bind fun y => (bellOf b).bind fun bl => (sockOfN a).bind fun s =>
       match k with
-      | Noun.atom 0 => some (Nomm.n2 x y (some (bl, none)))
-      | Noun.cell (Noun.atom 0) v => some (Nomm.n2 x y (some (bl, some v)))
+      | Noun.atom 0 => some (Nomm.n2 x y (some (bl, none, s)))
+      | Noun.cell (Noun.atom 0) v => some (Nomm.n2 x y (some (bl, some v, s)))
       | _ => none
   | Noun.cell (Noun.atom 3) p => (nommOf p).map Nomm.n3
   | Noun.cell (Noun.atom 4) p => (nommOf p).map Nomm.n4
@@ -188,7 +193,7 @@ def envOf (mem out : List Ent) : CallEnv :=
 /-- `memDoneM` over `LS`, `FM`, with `sureOfS`, returning the run and `ned-final` too. -/
 def memDoneLS (env : CallEnv) (nm : Nomm) (cape : Cape) (data : Noun) :
     Option (NextL LS × NeedOrd × Need × Out NeedOrd) :=
-  (runLC (S := LS) (Map := FM) env Option.none nm CGoalL.done [] gen0).bind fun (nex, g1) =>
+  (runLC (S := LS) (Map := FM) env nm CGoalL.done [] gen0).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
     (shapeColT nex.laz cape).bind fun ord =>
       (needOrdAllocRegs ord g1).bind fun (nedF, _) =>

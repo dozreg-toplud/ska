@@ -433,41 +433,37 @@ theorem envT_need (s : TabSrc) (rk : Bell → Nat) (b c : Bell) (h : s.below b c
 
 /-! ## The test `sof` at the callees' sure needs -/
 
-/-- **`sof`** (lines 3976 to 3983) on `(made p sup)`, `p`, `q`, the callee and `b-ned`, with no
-memo key: `+sound` fails, and `+need-soft` at `b-sur` (`sure c`) and `less.b-callee` holds or `p` or
-`q` is hinted.  A crash of `+need-soft` (the sock `%void`) or of `+hinted` reads as `|`. -/
-def sofTest (snd : Nomm → NeedOrd → Bool) (cod : Bell → Option Bool) (sure : Bell → NeedOrd) :
-    Nomm → Nomm → Nomm → Bell → NeedOrd → Bool :=
-  fun m p q c nd => !(snd m nd) && (orB (needSoft nd (sure c) c.less) (orB (hinted cod p) (hinted cod q))).getD false
+/-- **`sof`** (the soft test of `%2` in `+run`) on the sock `a` of the call's info (the product of
+the formula of the call's subject, as the scan saw it), `p`, `q`, the callee and `b-ned`, with no
+memo key: `+cell-sound` fails, and `+need-soft` at `b-sur` (`sure c`) and `less.b-callee` holds or
+`p` or `q` is hinted.  A crash of `+need-soft` (the sock `%void`) or of `+hinted` reads as `|`.
+(Until the round of 2026-12-17 the first test was `+sound` on `(made p sup)`.) -/
+def sofTest (cod : Bell → Option Bool) (sure : Bell → NeedOrd) :
+    Sock → Nomm → Nomm → Bell → NeedOrd → Bool :=
+  fun a p q c nd => !(cellSound a nd) && (orB (needSoft nd (sure c) c.less) (orB (hinted cod p) (hinted cod q))).getD false
 
 /-- **The test on the part of the table that a bell reaches** (`r c`: the bell reaches `c` through
-`calls`): `sofTest` with `+sound-far` at depth 3 on the nomms `cod` of the reached bells, `+hinted`
-on their flags `pur`, and their sure needs.  A compile of the bell passes the test only nomms whose
+`calls`): `sofTest` with `+hinted` on the flags `pur` of the reached bells, and their sure needs.  A compile of the bell passes the test only nomms whose
 bells it reaches, so the mask changes nothing there (RUN: `Ska/TabModelCheck.lean` evaluates the
 masked test and gives the compiler's data at every key); and as a FUNCTION the masked test is kept
 by a poke that adds entries, which the test on the whole table is not (`sofTest .. madeW ..` in
 `Ska/TabModelCheck.lean`). -/
-def sofMask (r : Bell → Bool) (cod : Bell → Option Nomm) (pur : Bell → Option Bool) (sure : Bell → NeedOrd) :
-    Nomm → Nomm → Nomm → Bell → NeedOrd → Bool :=
-  sofTest (fun m d => (soundFar (fun c => if r c then cod c else Option.none) 3 m d).getD false)
-    (fun c => if r c then pur c else Option.none) (fun c => if r c then sure c else NeedOrd.none)
+def sofMask (r : Bell → Bool) (pur : Bell → Option Bool) (sure : Bell → NeedOrd) :
+    Sock → Nomm → Nomm → Bell → NeedOrd → Bool :=
+  sofTest (fun c => if r c then pur c else Option.none) (fun c => if r c then sure c else NeedOrd.none)
 
 /-- The masked test reads the sure needs at the callee only. -/
-theorem sofMask_at (r : Bell → Bool) (cod : Bell → Option Nomm) (pur : Bell → Option Bool) {sure sure' : Bell → NeedOrd}
-    {c : Bell} (h : sure c = sure' c) (m p q : Nomm) (nd : NeedOrd) :
-    sofMask r cod pur sure m p q c nd = sofMask r cod pur sure' m p q c nd := by
+theorem sofMask_at (r : Bell → Bool) (pur : Bell → Option Bool) {sure sure' : Bell → NeedOrd}
+    {c : Bell} (h : sure c = sure' c) (a : Sock) (p q : Nomm) (nd : NeedOrd) :
+    sofMask r pur sure a p q c nd = sofMask r pur sure' a p q c nd := by
   simp only [sofMask, sofTest, h]
 
 /-- The masked test on two tables that agree where the mask holds. -/
-theorem sofMask_congr {r r' : Bell → Bool} {cod cod' : Bell → Option Nomm} {pur pur' : Bell → Option Bool}
-    {sure sure' : Bell → NeedOrd} (hr : r' = r) (hc : ∀ c, r c = true → cod' c = cod c)
+theorem sofMask_congr {r r' : Bell → Bool} {pur pur' : Bell → Option Bool}
+    {sure sure' : Bell → NeedOrd} (hr : r' = r)
     (hp : ∀ c, r c = true → pur' c = pur c) (hs : ∀ c, r c = true → sure' c = sure c) :
-    sofMask r' cod' pur' sure' = sofMask r cod pur sure := by
+    sofMask r' pur' sure' = sofMask r pur sure := by
   subst hr
-  have h1 : (fun c => if r' c then cod' c else Option.none) = (fun c => if r' c then cod c else Option.none) := by
-    funext c; by_cases h : r' c = true
-    · rw [if_pos h, if_pos h, hc c h]
-    · rw [if_neg h, if_neg h]
   have h2 : (fun c => if r' c then pur' c else Option.none) = (fun c => if r' c then pur c else Option.none) := by
     funext c; by_cases h : r' c = true
     · rw [if_pos h, if_pos h, hp c h]
@@ -477,7 +473,7 @@ theorem sofMask_congr {r r' : Bell → Bool} {cod cod' : Bell → Option Nomm} {
     · rw [if_pos h, if_pos h, hs c h]
     · rw [if_neg h, if_neg h]
   unfold sofMask
-  rw [h1, h2, h3]
+  rw [h2, h3]
 
 /-- What the members read first thing after a run `s1`, and the environment's elsewhere. -/
 def sureIn (scc : List Noun) (env : CallEnv) (s1 : Option (St Noun NeedOrd)) : Bell → NeedOrd :=
@@ -486,13 +482,13 @@ def sureIn (scc : List Noun) (env : CallEnv) (s1 : Option (St Noun NeedOrd)) : B
 /-- **The environment with the test `sof` of the final pass**: `tst sure` is the test at the
 callees' sure needs `sure`, `mk e` the configuration at the environment `e`.  A first run (the test
 at the environment's sure needs) finds what the members read first thing; the test is at those. -/
-def envSof (scc : List Noun) (tst : (Bell → NeedOrd) → Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
+def envSof (scc : List Noun) (tst : (Bell → NeedOrd) → Sock → Nomm → Nomm → Bell → NeedOrd → Bool)
     (mk : CallEnv → Cfg Noun NeedOrd) (done : Bool) (fuel : Nat) (env : CallEnv) : CallEnv :=
   let s1 := compileSccIn (mk { env with sof := tst env.sure }) done fuel St.empty
   { env with sof := tst (sureIn scc env s1) }
 
 /-- **The configuration with the test `sof` of the final pass.** -/
-def cfgSof (scc : List Noun) (tst : (Bell → NeedOrd) → Nomm → Nomm → Nomm → Bell → NeedOrd → Bool)
+def cfgSof (scc : List Noun) (tst : (Bell → NeedOrd) → Sock → Nomm → Nomm → Bell → NeedOrd → Bool)
     (mk : CallEnv → Cfg Noun NeedOrd) (done : Bool) (fuel : Nat) (env : CallEnv) : Cfg Noun NeedOrd :=
   mk (envSof scc tst mk done fuel env)
 
@@ -605,16 +601,13 @@ theorem soundFar_mask (r : Bell → Bool) (cod : Bell → Option Nomm)
       (fun c n hc hn nd => soundFar_mask r cod hcl d n nd (hcl c n hc hn)) m nd h
 
 /-- **The masked test is the test on the whole table** at every argument whose direct calls the
-mask covers: the nomm `m` that `+sound` is asked about (`made`), the formulas `p` and `q` of the
-call, and the callee `c`.  (`hcl`: the mask is closed under the direct calls of the nomms it
-covers; for `reachB L b` it is the fact that the `calls` of an entry hold the direct calls of its
-nomm.) -/
-theorem sofMask_eq (r : Bell → Bool) (cod : Bell → Option Nomm) (pur : Bell → Option Bool) (sure : Bell → NeedOrd)
-    (hcl : ∀ c n, r c = true → cod c = some n → ∀ c' ∈ callBells n, r c' = true) {m p q : Nomm} {c : Bell}
-    (hm : ∀ c ∈ callBells m, r c = true) (hp : ∀ c ∈ callBells p, r c = true) (hq : ∀ c ∈ callBells q, r c = true)
-    (hc : r c = true) (nd : NeedOrd) :
-    sofMask r cod pur sure m p q c nd = sofTest (fun m d => (soundFar cod 3 m d).getD false) pur sure m p q c nd := by
-  simp only [sofMask, sofTest, soundFar_mask r cod hcl 3 m nd hm, hinted_mask r pur p hp, hinted_mask r pur q hq, hc,
-    if_true]
+mask covers: the formulas `p` and `q` of the call, and the callee `c`.  (The sock `a` of the info is
+read by `+cell-sound` alone, which reads no table.) -/
+theorem sofMask_eq (r : Bell → Bool) (pur : Bell → Option Bool) (sure : Bell → NeedOrd)
+    {p q : Nomm} {c : Bell}
+    (hp : ∀ c ∈ callBells p, r c = true) (hq : ∀ c ∈ callBells q, r c = true)
+    (hc : r c = true) (a : Sock) (nd : NeedOrd) :
+    sofMask r pur sure a p q c nd = sofTest pur sure a p q c nd := by
+  simp only [sofMask, sofTest, hinted_mask r pur p hp, hinted_mask r pur q hq, hc, if_true]
 
 end Formalization.SkaModel.SccLoop

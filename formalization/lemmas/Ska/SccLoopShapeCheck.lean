@@ -97,7 +97,7 @@ def decode (r : ShapeRec) : Option Dec :=
 /-- The model's run of `+run-shape` on a compile, over the set `S`, with the code tables `cds`. -/
 def runOf (S : Type) [HoonSet S] (cds : List (String × List String)) (r : ShapeRec) (d : Dec) :
     Option (Laze S × RSt S) :=
-  runShape (S := S) (shapeEnvOf (shapeXOf cds r.cs d.mem d.out) (envOf d.mem d.out)) Option.none d.nm GoalS.done rsSt0
+  runShape (S := S) (shapeEnvOf (shapeXOf cds r.cs d.mem d.out) (envOf d.mem d.out)) d.nm GoalS.done rsSt0
 
 /-- **The run**: the dumped `laze` (its sets through `nrm`, see `lazeN`), `id-gen` and `sofs`. -/
 def runOk (S : Type) [HoonSet S] (nrm : List Nat → List Nat) (cds : List (String × List String))

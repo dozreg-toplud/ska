@@ -48,7 +48,7 @@ def envView (e : CallEnv) (scc : List Noun) (vn vs : Noun → NeedOrd) : CallEnv
 
 /-- **The `%done` compile of a member** (lines 3530 to 3539): `need-new` and the raw `sur`. -/
 noncomputable def memDoneM (env : CallEnv) (m : MemInfo) : Option (Out NeedOrd) :=
-  (runLC (S := CSet) (Map := TreapMap mugF) env Option.none m.nm CGoalL.done [] gen0).bind
+  (runLC (S := CSet) (Map := TreapMap mugF) env m.nm CGoalL.done [] gen0).bind
     fun (nex, g1) =>
       if nex.th.args ≠ [] then Option.none else
       (shapeColT nex.laz m.cape).bind fun ord =>
@@ -174,7 +174,7 @@ theorem toStraightF_need {Map : Type → Type} [HoonMap Map] [HoonMapKeys Map] (
 residual of the bake. -/
 theorem finishLFC_need (env : CallEnv) (nm : Nomm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun)) (nex : NextL CSet) (g1 : SkaModel.Comp.Gen (TreapMap mugF))
-    (hrunL : runLC env Option.none nm (CGoalL.done : CGoalL CSet) [] (gen0 : SkaModel.Comp.Gen (TreapMap mugF)) = some (nex, g1))
+    (hrunL : runLC env nm (CGoalL.done : CGoalL CSet) [] (gen0 : SkaModel.Comp.Gen (TreapMap mugF)) = some (nex, g1))
     (nedF : Need) (g2 : SkaModel.Comp.Gen (TreapMap mugF)) (hnoar : needOrdAllocRegs ord g1 = some (nedF, g2))
     (s : Straight (TreapMap mugF))
     (h : finishLFC (S := CSet) (Map := TreapMap mugF) env nm ord less bake = some s) :

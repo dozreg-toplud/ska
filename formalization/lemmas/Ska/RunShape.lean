@@ -336,9 +336,9 @@ def lazePastIf (env : ShapeEnv) (laz : Laze S) (nom : Nomm) : SM S (Laze S) := d
   pure ⟨SureO.bunt, e :: laz.ents⟩
 
 /-- The test of the soft branch of a direct call (Hoon lines 4461 to 4466). -/
-def softTest (env : ShapeEnv) (p q : Nomm) (b : Bell) (_k : Option Noun) (ned sur : NeedOrd)
-    (sup : Option Nomm) : Option Bool :=
-  (soundS env (made p sup) ned).bind fun s => if s then some false else
+def softTest (env : ShapeEnv) (p q : Nomm) (b : Bell) (_k : Option Noun) (a : Sock) (ned sur : NeedOrd) :
+    Option Bool :=
+  if cellSound a ned then some false else
     orB (needSoft ned sur b.less) (orB (hinted env.pure p) (hinted env.pure q))
 
 /-- `?^ (mean-konst b k)`. -/
@@ -410,90 +410,90 @@ def sixShape (rp rq rr : GoalS S → SM S (Laze S)) (q r : Nomm) (laz : Laze S) 
     | Option.none => sixBranch rp rq rr (GoalS.next thisL)
   else sixBranch rp rq rr (GoalS.next ⟨laz.sure, []⟩)
 
-/-- **`+run-shape`** (Hoon line 4397) with `sup`. -/
-def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze S)
-  | sup, Nomm.cons p q, goal =>
+/-- **`+run-shape`** (the soft test of `%2` reads the `.a` of the info, `+cell-sound`; no `sup`). -/
+def runShape (env : ShapeEnv) : Nomm → GoalS S → SM S (Laze S)
+  | Nomm.cons p q, goal =>
     match goal with
     | GoalS.pick => do
-      let l2 ← runShape env sup q (GoalS.next noneL)
+      let l2 ← runShape env q (GoalS.next noneL)
       let l2 ← lazePast env l2 p
-      let l1 ← runShape env sup p (GoalS.next noneL)
+      let l1 ← runShape env p (GoalS.next noneL)
       lazeCopyM l1 l2
-    | GoalS.done => consNext env (runShape env sup p) (runShape env sup q) p q thisL
-    | GoalS.next laz => consNext env (runShape env sup p) (runShape env sup q) p q laz
-  | _, Nomm.n0 ax, goal =>
+    | GoalS.done => consNext env (runShape env p) (runShape env q) p q thisL
+    | GoalS.next laz => consNext env (runShape env p) (runShape env q) p q laz
+  | Nomm.n0 ax, goal =>
     if ax = 0 then pure noneL else if ax = 1 then pure (simpleS goal) else shLiftS (lazeFrom ax (simpleS goal))
-  | _, Nomm.n1 _, _ => pure noneL
-  | sup, Nomm.n2 p q info, goal =>
+  | Nomm.n1 _, _ => pure noneL
+  | Nomm.n2 p q info, goal =>
     match info with
     | Option.none => do
-      let lf ← runShape env sup q (GoalS.next thisL)
+      let lf ← runShape env q (GoalS.next thisL)
       let lf ← lazePast env lf p
-      let ls ← runShape env sup p (GoalS.next thisL)
+      let ls ← runShape env p (GoalS.next thisL)
       lazeCopyM ls lf
-    | some (b, k) => do
+    | some (b, k, a) => do
       let pu ← shLiftS (env.pure b)
       let drop := pu && (match goal with | GoalS.next l => noneEq l | _ => false)
-      let lf ← (if safeFolFol q then pure noneL else runShape env sup q (GoalS.next noneL) : SM S (Laze S))
+      let lf ← (if safeFolFol q then pure noneL else runShape env q (GoalS.next noneL) : SM S (Laze S))
       let lf ← lazePast env lf p
-      let ls ← (if drop then runShape env sup p (GoalS.next noneL) else do
+      let ls ← (if drop then runShape env p (GoalS.next noneL) else do
         let ned ← (match k with
           | some (Noun.cell _ _) => pure NeedOrd.this
           | _ => shLiftS (env.need b) : SM S NeedOrd)
         let sur := if env.jet b then NeedOrd.none else env.sure b
-        let soft ← shLiftS (softTest env p q b k ned sur sup)
-        if !soft then runShape env sup p (GoalS.next (nedL ned)) else do
+        let soft ← shLiftS (softTest env p q b k a ned sur)
+        if !soft then runShape env p (GoalS.next (nedL ned)) else do
           let i ← idS
           putSofs i
           let e ← shLiftS (lazeEntNe ⟨i, [], ⟨ned, HoonSet.empty⟩⟩)
-          runShape env sup p (GoalS.next ⟨SureO.bunt, [e]⟩) : SM S (Laze S))
+          runShape env p (GoalS.next ⟨SureO.bunt, [e]⟩) : SM S (Laze S))
       lazeCopyM ls lf
-  | sup, Nomm.n3 p, goal =>
+  | Nomm.n3 p, goal =>
     match goal with
-    | GoalS.next l => if noneEq l then runShape env sup p goal else runShape env sup p (GoalS.next thisL)
-    | _ => runShape env sup p (GoalS.next thisL)
-  | sup, Nomm.n4 p, _ => runShape env sup p (GoalS.next thisL)
-  | sup, Nomm.n5 p q, _ => do
-    let lq ← runShape env sup q (GoalS.next thisL)
+    | GoalS.next l => if noneEq l then runShape env p goal else runShape env p (GoalS.next thisL)
+    | _ => runShape env p (GoalS.next thisL)
+  | Nomm.n4 p, _ => runShape env p (GoalS.next thisL)
+  | Nomm.n5 p q, _ => do
+    let lq ← runShape env q (GoalS.next thisL)
     let lq ← lazePast env lq p
-    let lp ← runShape env sup p (GoalS.next thisL)
+    let lp ← runShape env p (GoalS.next thisL)
     lazeCopyM lp lq
-  | sup, Nomm.n6 p q r, goal =>
+  | Nomm.n6 p q r, goal =>
     match goal with
-    | GoalS.next laz => sixShape (runShape env sup p) (runShape env sup q) (runShape env sup r) q r laz
-    | g => sixBranch (runShape env sup p) (runShape env sup q) (runShape env sup r) g
-  | sup, Nomm.n7 p q, goal => do
-    let l ← runShape env (some p) q goal
-    runShape env sup p (GoalS.next l)
-  | sup, Nomm.n10 a v q, goal => do
+    | GoalS.next laz => sixShape (runShape env p) (runShape env q) (runShape env r) q r laz
+    | g => sixBranch (runShape env p) (runShape env q) (runShape env r) g
+  | Nomm.n7 p q, goal => do
+    let l ← runShape env q goal
+    runShape env p (GoalS.next l)
+  | Nomm.n10 a v q, goal => do
     let (don, rec) ← shLiftS (lazeInto a (simpleS goal))
     let rec ← lazePast env rec v
-    let lDon ← runShape env sup v (GoalS.next don)
+    let lDon ← runShape env v (GoalS.next don)
     let lDon ← lazePast env lDon q
-    let lRec ← runShape env sup q (GoalS.next rec)
+    let lRec ← runShape env q (GoalS.next rec)
     lazeCopyM lRec lDon
-  | sup, Nomm.n11s tag q _, goal =>
-    if !hintStatic tag then runShape env sup q goal else do
+  | Nomm.n11s tag q _, goal =>
+    if !hintStatic tag then runShape env q goal else do
     let gol ← lazePastIf env (simpleS goal) q
-    let lf ← runShape env sup q (GoalS.next gol)
+    let lf ← runShape env q (GoalS.next gol)
     let i ← idS
     pure (lazeBound i lf)
-  | sup, Nomm.n11d tag h q _, goal =>
+  | Nomm.n11d tag h q _, goal =>
     if !hintDynamic tag then do
-      let lf ← runShape env sup q goal
+      let lf ← runShape env q goal
       if safeNomm h then pure lf else do
       let lf ← lazePast env lf h
-      let lt ← runShape env sup h (GoalS.next noneL)
+      let lt ← runShape env h (GoalS.next noneL)
       lazeCopyM lt lf
     else do
       let gol ← lazePastIf env (simpleS goal) q
-      let lf ← runShape env sup q (GoalS.next gol)
+      let lf ← runShape env q (GoalS.next gol)
       let i ← idS
-      let lt ← runShape env sup h (GoalS.next thisL)
+      let lt ← runShape env h (GoalS.next thisL)
       lazeCopyM lt (lazeBound i lf)
-  | sup, Nomm.mean p b q _ k, goal => do
+  | Nomm.mean p b q _ k, goal => do
     let gol ← lazePastIf env (simpleS goal) q
-    let lf ← runShape env sup q (GoalS.next gol)
+    let lf ← runShape env q (GoalS.next gol)
     let i ← idS
     let kon ← shLiftS (meanKonstS env b k)
     let ned ← (if kon then pure NeedOrd.none else shLiftS (env.need b) : SM S NeedOrd)
@@ -503,12 +503,12 @@ def runShape (env : ShapeEnv) : Option Nomm → Nomm → GoalS S → SM S (Laze 
       putSofs j
       let e ← shLiftS (lazeEntNe ⟨j, [], ⟨ned, HoonSet.empty⟩⟩)
       pure ⟨SureO.bunt, [e]⟩ : SM S (Laze S))
-    let lt ← runShape env sup p (GoalS.next la)
+    let lt ← runShape env p (GoalS.next la)
     lazeCopyM lt (lazeBound i lf)
-  | sup, Nomm.n12 p q, _ => do
-    let lq ← runShape env sup q (GoalS.next thisL)
+  | Nomm.n12 p q, _ => do
+    let lq ← runShape env q (GoalS.next thisL)
     let lq ← lazePast env lq p
-    let lp ← runShape env sup p (GoalS.next thisL)
+    let lp ← runShape env p (GoalS.next thisL)
     lazeCopyM lp lq
 
 /-! ## `+laze-to-inter1`, `+laze-collapse`, `+laze-may` -/

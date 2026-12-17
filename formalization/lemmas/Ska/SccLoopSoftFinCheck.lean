@@ -36,7 +36,7 @@ def blockDump (r : DoneRec) : List Noun :=
 /-- The run and `+coerce-lazy` of `finishLFCS`, returning the soft map after it. -/
 def coerceSoft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (ord : NeedOrd)
     (less : Cape) : Option (FM SoftCall) :=
-  (runLCS (S := LS) (Map := FM) env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+  (runLCS (S := LS) (Map := FM) env snd nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) =>
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
       (coerceLazyLS nedFinal less nex.th.there nex.laz ⟨g2, g1.soft⟩).map fun (_, g3) => g3.soft

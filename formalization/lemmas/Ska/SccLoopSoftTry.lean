@@ -150,7 +150,7 @@ def finishLFCS2 [HoonMapKeys Map] (env : CallEnv) (snd : Nomm → NeedOrd → Bo
     (tapS : Map SoftCall → List (Nat × SoftCall)) (nm : Nomm) (ord : NeedOrd) (less : Cape)
     (bake : Need → Need × List (Nat × Noun)) (pes : Option (Bell × NeedOrd) := Option.none) :
     Option (Straight Map) :=
-  (runLCS2 env snd Option.none nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
+  (runLCS2 env snd nm (CGoalL.done : CGoalL S) [] (GenSf.ofGen gen0)).bind fun (nex, g1) =>
     if nex.th.args ≠ [] then Option.none else
     (needOrdAllocRegs ord g1.g).bind fun (nedFinal, g2) =>
       let bak := bake nedFinal
