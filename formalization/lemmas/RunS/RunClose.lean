@@ -21,6 +21,7 @@ import lemmas.RunS.RunIntoSoft
 import lemmas.RunS.RunConsLaw
 import lemmas.RunS.RunTenLaw
 import lemmas.RunS.RunSpy
+import lemmas.RunS.RunLoob
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -52,7 +53,11 @@ every goal (Fable, 2026-12-17; SPEC-CASES section 7).  With them the forms of No
 modes are: the cons, `%0`, `%1`, `%2` (every form of `info`), `%6`, `%7`, `%10`, `%11` (every form) and
 `[%mean ...]`, and since the tenth Fable run (2026-12-17, SPEC-CASES section 8) `%12` (`Cls.twelve`; in the world
 of (RUN), which has no scry gate).  NOT covered, in either mode: `%3` (`Nomm.n3`), `%4` (`Nomm.n4`), `%5`
-(`Nomm.n5`); a nomm that holds one of them anywhere is not in `Cls`.
+(`Nomm.n5`); a nomm that holds one of them anywhere is not in `Cls`.  They CANNOT get a constructor as `Law`
+stands: toward `%next`, `+collapse-lazy-atom` adds ops to the goal's target block in place (Hoon lines 6021 and
+6029), so the clause `frame` of `PostN` is false for them (SPEC-CASES 8.9, finding F-K; harness H21 and H22,
+rows `nFrame`, `nFrameT`).  What is proved of them is in `RunLoob.lean`: `[%3 p]` toward `%done` and `%pick`,
+`[%5 p q]` toward `%pick`.
 
 * `closesE`: `Cls env snd code false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
