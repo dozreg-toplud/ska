@@ -68,6 +68,13 @@ def tel : Sock → Sock
     | Cape.yes, Noun.cell _ t => Sock.mk Cape.yes t
     | Cape.cell _ ct, Noun.cell _ t => Sock.mk ct t
 
+/-- `+cell:so` (round of 2026-12-17): a cell is known (a cell cape, or a
+known cell). -/
+def cell : Sock → Bool
+  | Sock.mk (Cape.cell _ _) _ => true
+  | Sock.mk Cape.yes (Noun.cell _ _) => true
+  | _ => false
+
 end So
 
 end SkaModel

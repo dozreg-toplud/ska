@@ -51,13 +51,34 @@ def Sock.isNo : Sock → Bool
 
 namespace So
 
-/-- `+knit:so`: the cons of two socks. -/
+/-- `+knit:so` (since the round of 2026-12-17): the cons of two socks.  The
+cape is the cell of the two capes: `[| |]` is kept (a cons of unknown parts
+is a cell), and `[& &]` is not folded either. -/
 def knit (one two : Sock) : Sock :=
+  match one, two with
+  | Sock.mk l d1, Sock.mk r d2 => Sock.mk (Cape.cell l r) (C d1 d2)
+  | _, _ => Sock.void
+
+/-- `+knit-fold:so`: the cons that folds its cape with `+con:ca` (`[| |]`
+into `|`, `[& &]` into `&`); the `+knit:so` of before 2026-12-17.  Used by
+`+app:ca`, `+msg-sock` and the cons case of `+eval-finalized`. -/
+def knitFold (one two : Sock) : Sock :=
   match one, two with
   | Sock.mk l d1, Sock.mk r d2 =>
     let c := Ca.con l r
     if c = Cape.no then Sock.dunno else Sock.mk c (C d1 d2)
   | _, _ => Sock.void
+
+/-- The loop of `+dark:so` on a cape: every leaf is `|`. -/
+def capeDark : Cape → Bool
+  | Cape.cell a b => capeDark a && capeDark b
+  | Cape.no => true
+  | Cape.yes => false
+
+/-- `+dark:so`: nothing is known but that it is a cell, at some depth. -/
+def dark : Sock → Bool
+  | Sock.mk (Cape.cell a b) _ => capeDark a && capeDark b
+  | _ => false
 
 
 
@@ -112,7 +133,7 @@ def app (c : Cape) (s : Sock) : Sock :=
     else
     match c with
     | Cape.yes => s
-    | Cape.cell ch ct => So.knit (app ch (So.hed s)) (app ct (So.tel s))
+    | Cape.cell ch ct => So.knitFold (app ch (So.hed s)) (app ct (So.tel s))
     | Cape.no => s
 
 /-- `+uni:ca`: union. -/
@@ -272,6 +293,11 @@ theorem depth_tel_lt {ch ct : Cape} {d : Noun} :
     depth (tel (Sock.mk (Cape.cell ch ct) d)) < depth (Sock.mk (Cape.cell ch ct) d) := by
   cases d <;> simp [tel, depth, capeDepth, Sock.dunno] <;> omega
 
+/-- `.?` negated: the noun is an atom. -/
+def atomB : Noun → Bool
+  | Noun.atom _ => true
+  | Noun.cell _ _ => false
+
 /-- The inner loop of `+purr:so`, where both capes are `&`. -/
 def purrData (d1 d2 : Noun) : Sock :=
   if d1 = d2 then Sock.mk Cape.yes d1 else
@@ -287,6 +313,9 @@ def purr (one two : Sock) : Sock :=
   | _, Sock.void => one
   | Sock.mk c1 d1, Sock.mk c2 d2 =>
     if c1 = Cape.no ∨ c2 = Cape.no then Sock.dunno else
+    -- a cell against an atom (round of 2026-12-17): nothing in common
+    if atomB d1 || atomB d2 then
+      (if c1 = Cape.yes ∧ c2 = Cape.yes ∧ d1 = d2 then one else Sock.dunno) else
     match c1, c2 with
     | Cape.yes, Cape.yes => purrData d1 d2
     | Cape.cell ch ct, c2 =>
@@ -311,10 +340,11 @@ def darnUp (two : Sock) : List (Nat × Sock) → Sock
   | (2, s) :: acc => darnUp (knit two s) acc
   | (_, s) :: acc => darnUp (knit s two) acc
 
-/-- The downward loop of `+darn:so`: it stops at the axis, or where both
-socks are unknown.  A crash at axis `0` (`+cap`). -/
+/-- The downward loop of `+darn:so`: it stops at the axis (since the round
+of 2026-12-17 nowhere else: the product is a cell along the path even where
+nothing is known).  A crash at axis `0` (`+cap`). -/
 def darnDown (one : Sock) (axe : Nat) (two : Sock) (acc : List (Nat × Sock)) : Option Sock :=
-  if axe = 1 ∨ (one.isNo ∧ two.isNo) then
+  if axe = 1 then
     some (darnUp two acc)
   else if axe = 0 then none
   else if cap axe = 2 then darnDown (hed one) (mas axe) two ((2, tel one) :: acc)
@@ -326,10 +356,27 @@ decreasing_by all_goals exact mas_lt axe (by omega)
 def darn (one : Sock) (axe : Nat) (two : Sock) : Option Sock :=
   if axe = 1 then some two
   else if one = Sock.void ∨ two = Sock.void then some Sock.void
-  else if one.isNo ∧ two.isNo then some Sock.dunno
   else darnDown one axe two []
 
 end So
+
+/-- The walk of `+fold-dark` on the cape and the data of a sock whose cape
+is a cell.  `none` where the Hoon crashes (the data of a cell cape is an
+atom). -/
+def foldDarkGo : Cape → Noun → Option (Cape × Noun)
+  | Cape.cell ch ct, Noun.cell dh dt =>
+    (foldDarkGo ch dh).bind fun l => (foldDarkGo ct dt).map fun r =>
+      if l.1 = Cape.no ∧ r.1 = Cape.no then (Cape.no, A 0)
+      else if l.1 = ch ∧ r.1 = ct then (Cape.cell ch ct, Noun.cell dh dt)
+      else (Cape.cell l.1 r.1, C l.2 r.2)
+  | Cape.cell _ _, Noun.atom _ => none
+  | c, d => some (c, d)
+
+/-- `+fold-dark`: `[| |]` folded into `|`, `[& &]` kept: the sock as the
+analysis knew it before `+knit:so` kept `[| |]`. -/
+def foldDark : Sock → Option Sock
+  | Sock.void => some Sock.void
+  | Sock.mk c d => (foldDarkGo c d).map fun r => Sock.mk r.1 r.2
 
 end SkaModel
 end Formalization

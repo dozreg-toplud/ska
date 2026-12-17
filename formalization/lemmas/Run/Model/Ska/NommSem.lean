@@ -14,12 +14,14 @@ namespace SkaModel
 
 open Nock
 
-/-- `+$nomm`.  `info` is `info-2`: the callee and a memoization key. -/
+/-- `+$nomm`.  `info` is `info-2`: the callee, a memoization key, and (since
+the round of 2026-12-17) `a`, what the call site knows of the callee's
+subject (`+know` writes it; the analysis leaves it `*sock`). -/
 inductive Nomm where
   | cons (p q : Nomm)
   | n0 (p : Nat)
   | n1 (p : Noun)
-  | n2 (p q : Nomm) (info : Option (Bell × Option Noun))
+  | n2 (p q : Nomm) (info : Option (Bell × Option Noun × Sock))
   | n3 (p : Nomm)
   | n4 (p : Nomm)
   | n5 (p q : Nomm)

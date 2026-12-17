@@ -106,9 +106,9 @@ the hint cases of `+run` at `hint = some (snd, mono)` (`none` at `hint = none`).
 `runLCG` (no hint case: `runLC`, `runLCM`, `runLCMR`) and `runLCHG` (`runLCH`, `runLCHR`). -/
 def runLCX [HoonMapKeys Map] (env : CallEnv)
     (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL S → List Nat → CM Map (NextL S)) :
-    Option ((Nomm → NeedOrd → Bool) × Bool) → Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S)
-  | hint, sup, Nomm.cons p q, goal, region => do
+      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)) :
+    Option ((Nomm → NeedOrd → Bool) × Bool) → Nomm → CGoalL S → List Nat → CM Map (NextL S)
+  | hint, Nomm.cons p q, goal, region => do
       let goal ← (match goal with
         | CGoalL.done => do
             let r ← re
@@ -118,19 +118,19 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
       match goal with
       | CGoalL.pick _ _ => do
           let o ← emit ⟨[], [], Termin.bom Option.none⟩
-          let nex2 ← runLCX env call hint sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← runLCX env call hint q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
           let nex2 ← pastL env.cod nex2 p region
-          let nex1 ← runLCX env call hint sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          let nex1 ← runLCX env call hint p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
           copyL nex1 nex2.laz
       | CGoalL.next laz th => do
           let (hed, tel, o) ← splitL ⟨laz, th⟩
           let nexh ← pastL env.cod ⟨hed, jmp0 o⟩ q region
-          let nex2 ← runLCX env call hint sup q (CGoalL.next tel nexh.th) region
+          let nex2 ← runLCX env call hint q (CGoalL.next tel nexh.th) region
           let nex2 ← pastL env.cod nex2 p region
-          let nex1 ← runLCX env call hint sup p (CGoalL.next nexh.laz nex2.th) region
+          let nex1 ← runLCX env call hint p (CGoalL.next nexh.laz nex2.th) region
           copyL nex1 nex2.laz
       | CGoalL.done => fun _ => Option.none
-  | _, _, Nomm.n0 ax, goal, _ =>
+  | _, Nomm.n0 ax, goal, _ =>
       if ax = 0 then bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none)
       else do
         let nex ← simpleNextL goal
@@ -138,7 +138,7 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
         match fromL ax nex.laz with
         | some laz => pure ⟨laz, nex.th⟩
         | Option.none => fun _ => Option.none
-  | _, _, Nomm.n1 k, goal, _ =>
+  | _, Nomm.n1 k, goal, _ =>
       match goal with
       | CGoalL.done => do
           let r ← re
@@ -151,10 +151,10 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
       | CGoalL.next laz th => do
           let o ← medeL th k laz
           pure ⟨ofSure Sure.bunt, jmp0 o⟩
-  | hint, sup, Nomm.n3 p, goal, region =>
+  | hint, Nomm.n3 p, goal, region =>
       match goal with
       | CGoalL.next laz th =>
-          if noneEquivalentL laz then runLCX env call hint sup p (CGoalL.next laz th) region else do
+          if noneEquivalentL laz then runLCX env call hint p (CGoalL.next laz th) region else do
             let a ← collapseLazyAtomL ⟨laz, th⟩
             match a with
             | Option.none => fun _ => Option.none
@@ -162,28 +162,28 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
                 let (z, o') ← forl r o
                 let r' ← re
                 let oc ← emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩
-                runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+                runLCX env call hint p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
       | CGoalL.pick z o => do
           let r ← re
           let oc ← emit ⟨[], [], Termin.clq r z o⟩
-          runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+          runLCX env call hint p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
       | CGoalL.done => do
           let (o0, o1) ← doneBlocks
           let r ← re
           let oc ← emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩
-          runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
-  | hint, sup, Nomm.n4 p, goal, region =>
+          runLCX env call hint p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+  | hint, Nomm.n4 p, goal, region =>
       match goal with
       | CGoalL.done => do
           let pro ← re
           let arg ← re
           let o ← emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩
-          runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+          runLCX env call hint p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
       | CGoalL.pick z o => do
           let pro ← re
           let arg ← re
           let o' ← emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩
-          runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+          runLCX env call hint p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
       | CGoalL.next laz th => do
           let a ← collapseLazyAtomL ⟨laz, th⟩
           let (pro, th') ← (match a with
@@ -193,8 +193,8 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
                 if th.args = [] then pure (r, th.there) else fun _ => Option.none : CM Map (Nat × Nat))
           let arg ← re
           let o ← emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩
-          runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
-  | hint, sup, Nomm.n5 p q, goal, region => do
+          runLCX env call hint p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+  | hint, Nomm.n5 p q, goal, region => do
       let rp ← re
       let rq ← re
       let o ← (match goal with
@@ -211,16 +211,16 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
             | some (r, o) => do
                 let (z, o') ← forl r o
                 emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩ : CM Map Nat)
-      let nexq ← runLCX env call hint sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← runLCX env call hint q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
       let nexq ← pastL env.cod nexq p region
-      let nexp ← runLCX env call hint sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      let nexp ← runLCX env call hint p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
       copyL nexp nexq.laz
-  | hint, sup, Nomm.n6 p q r, goal, region =>
+  | hint, Nomm.n6 p q r, goal, region =>
       match goal with
-      | CGoalL.next laz th => sixNextLC (runLCX env call hint sup p) (runLCX env call hint sup q) (runLCX env call hint sup r) q r laz th region
+      | CGoalL.next laz th => sixNextLC (runLCX env call hint p) (runLCX env call hint q) (runLCX env call hint r) q r laz th region
       | _ => do
-          let nex1 ← runLCX env call hint sup r goal region
-          let nex0 ← runLCX env call hint sup q goal region
+          let nex1 ← runLCX env call hint r goal region
+          let nex0 ← runLCX env call hint q goal region
           let yes ← emit ⟨[], [], Termin.hop nex0.th⟩
           let nuh ← emit ⟨[], [], Termin.hop nex1.th⟩
           setTag yes region
@@ -228,48 +228,48 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
           if nex0.th.args ≠ [] then fun _ => Option.none else
           if nex1.th.args ≠ [] then fun _ => Option.none else
           let lazy : Lazy S := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
-          let nexCond ← runLCX env call hint sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          let nexCond ← runLCX env call hint p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
           copyL nexCond lazy
-  | hint, sup, Nomm.n7 p q, goal, region => do
-      let nex ← runLCX env call hint (some p) q goal region
-      runLCX env call hint sup p nex.goal region
-  | hint, sup, Nomm.n10 a v q, goal, region => do
+  | hint, Nomm.n7 p q, goal, region => do
+      let nex ← runLCX env call hint q goal region
+      runLCX env call hint p nex.goal region
+  | hint, Nomm.n10 a v q, goal, region => do
       let next ← simpleNextL goal
       let (don, rec, o) ← intoL next a
       let nexR ← pastL env.cod ⟨rec, jmp0 o⟩ v region
-      let nexDon ← runLCX env call hint sup v (CGoalL.next don nexR.th) region
+      let nexDon ← runLCX env call hint v (CGoalL.next don nexR.th) region
       let nexDon ← pastL env.cod nexDon q region
-      let nexRec ← runLCX env call hint sup q (CGoalL.next nexR.laz nexDon.th) region
+      let nexRec ← runLCX env call hint q (CGoalL.next nexR.laz nexDon.th) region
       copyL nexRec nexDon.laz
-  | hint, sup, Nomm.n2 p q info, goal, region =>
-      call (runLCX env call hint sup p) (runLCX env call hint sup q) p q info sup goal region
-  | some (snd, mono), sup, Nomm.n11s tag q body, goal, region =>
-      if !(hintStatic tag) then runLCX env call (some (snd, mono)) sup q goal region else do
+  | hint, Nomm.n2 p q info, goal, region =>
+      call (runLCX env call hint p) (runLCX env call hint q) p q info goal region
+  | some (snd, mono), Nomm.n11s tag q body, goal, region =>
+      if !(hintStatic tag) then runLCX env call (some (snd, mono)) q goal region else do
       let nex ← simpleNextL goal
       let nex ← pastIfL snd nex q region
       let epil ← emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩
-      let nexFol ← runLCX env call (some (snd, mono)) sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol ← lazyBound nexFol region
       let prol ← emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩
       pure ⟨nexFol.laz, jmp0 prol⟩
-  | some (snd, mono), sup, Nomm.n11d tag h q body, goal, region =>
+  | some (snd, mono), Nomm.n11d tag h q body, goal, region =>
       if !(hintDynamic tag) then do
-        let nexFol ← runLCX env call (some (snd, mono)) sup q goal region
+        let nexFol ← runLCX env call (some (snd, mono)) q goal region
         if safeNomm h then pure nexFol else do
         let nexFol ← pastL env.cod nexFol h region
-        let nexToke ← runLCX env call (some (snd, mono)) sup h (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        let nexToke ← runLCX env call (some (snd, mono)) h (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
         copyL nexToke nexFol.laz
       else do
       let nex ← simpleNextL goal
       let nex ← pastIfL snd nex q region
       let toke ← re
       let epil ← emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩
-      let nexFol1 ← runLCX env call (some (snd, mono)) sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
       let nexFol2 ← lazyBound nexFol1 region
       let prol ← emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩
-      let nexToke ← runLCX env call (some (snd, mono)) sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+      let nexToke ← runLCX env call (some (snd, mono)) h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyL nexToke nexFol2.laz
-  | some (snd, mono), sup, Nomm.mean p b q body k, goal, region =>
+  | some (snd, mono), Nomm.mean p b q body k, goal, region =>
       match meanKonst env b k with
       | Option.none =>
           if mono then do
@@ -277,10 +277,10 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
             let nex ← pastIfL snd nex q region
             let toke ← re
             let epil ← emit ⟨[], [Pole.hde Tag.mean toke body], Termin.hop nex.th⟩
-            let nexFol1 ← runLCX env call (some (snd, mono)) sup q (CGoalL.next nex.laz (jmp0 epil)) region
+            let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
             let nexFol2 ← lazyBound nexFol1 region
             let prol ← emit ⟨[], [Pole.hdp Tag.mean toke body], Termin.hop nexFol2.th⟩
-            let nexToke ← runLCX env call (some (snd, mono)) sup p (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+            let nexToke ← runLCX env call (some (snd, mono)) p (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
             copyL nexToke nexFol2.laz
           else fun _ => Option.none
       | some n => do
@@ -288,34 +288,34 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
           let nex ← simpleNextL goal
           let nex ← pastIfL snd nex q region
           let epil ← emit ⟨[], [Pole.hce n body], Termin.hop nex.th⟩
-          let nexFol1 ← runLCX env call (some (snd, mono)) sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol1 ← runLCX env call (some (snd, mono)) q (CGoalL.next nex.laz (jmp0 epil)) region
           let nexFol2 ← lazyBound nexFol1 region
           let prol ← emit ⟨[], [Pole.hcp n body], Termin.hop nexFol2.th⟩
           if !(snd p NeedOrd.none) then fun _ => Option.none else do
-          let nexTrap ← runLCX env call (some (snd, mono)) sup p (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
+          let nexTrap ← runLCX env call (some (snd, mono)) p (CGoalL.next (ofSure ⟨subNed, HoonSet.empty⟩) (jmp0 prol)) region
           copyL nexTrap nexFol2.laz
-  | some (snd, mono), sup, Nomm.n12 p q, goal, region => do
+  | some (snd, mono), Nomm.n12 p q, goal, region => do
       let nex ← simpleNextL goal
       let (out, pro) ← kerf nex
       let rPath ← re
       let rRef ← re
       let oSpy ← emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩
-      let nexPath ← runLCX env call (some (snd, mono)) sup q (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
+      let nexPath ← runLCX env call (some (snd, mono)) q (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
       let nexPath ← pastL env.cod nexPath p region
-      let nexRef ← runLCX env call (some (snd, mono)) sup p (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      let nexRef ← runLCX env call (some (snd, mono)) p (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
       copyL nexRef nexPath.laz
-  | _, _, _, _, _ => fun _ => Option.none
+  | _, _, _, _ => fun _ => Option.none
 
 /-- **`runLCG env call`**: the run over the call law `call` with no hint case (`runLCX` at
 `none`).  Its abbrevs: `runLC`, `runLCM`, `runLCMR`. -/
 abbrev runLCG [HoonMapKeys Map] (env : CallEnv)
     (call : (CGoalL S → List Nat → CM Map (NextL S)) → (CGoalL S → List Nat → CM Map (NextL S)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL S → List Nat → CM Map (NextL S)) :
-    Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
+      Option (Bell × Option Noun × Sock) → CGoalL S → List Nat → CM Map (NextL S)) :
+    Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
   runLCX env call Option.none
 
 /-- **`runLC env`**: the run over a call law at `callL env` (`CompCall.lean`). -/
-abbrev runLC [HoonMapKeys Map] (env : CallEnv) : Option Nomm → Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
+abbrev runLC [HoonMapKeys Map] (env : CallEnv) : Nomm → CGoalL S → List Nat → CM Map (NextL S) :=
   runLCG env (callL env)
 
 end Comp

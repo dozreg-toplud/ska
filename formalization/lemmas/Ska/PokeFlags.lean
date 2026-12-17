@@ -12,7 +12,9 @@ is not there).
 
 * `haveAx`: the arm `+have` of `+eval-finalized` (its assert `axe ≠ 0` is
   `haveO`);
-* `efGo`: the trap `nomm-loop` on the sock `sub`, `[s pure total]`; the
+* `efGo`: the trap `nomm-loop` on the sock `sub`, `[s pure total]` (since
+  the round of 2026-12-17 a cons is `+knit-fold:so`, and the socks of `%6` and
+  `%10` go through `+fold-dark`: `[| |]` is not kept here); the
   `?&` of the `%2` and `%5` cases stop at the first `|` (the later parts are
   not run, so their crashes do not count), the other conjunctions are of
   values already computed;
@@ -64,7 +66,7 @@ def andS (a b : Option Bool) : Option Bool :=
 def efGo (ft : FlagTab) : Sock → Nomm → Option (Sock × Bool × Bool)
   | sub, Nomm.cons p q =>
     (efGo ft sub p).bind fun rp => (efGo ft sub q).map fun rq =>
-      (So.knit rp.1 rq.1, rp.2.1 && rq.2.1, rp.2.2 && rq.2.2)
+      (So.knitFold rp.1 rq.1, rp.2.1 && rq.2.1, rp.2.2 && rq.2.2)
   | sub, Nomm.n0 p =>
     if p = 0 then some (Sock.void, false, false) else
     (So.pull sub p).bind fun s => (haveO sub p).map fun h => (s, h, h)
@@ -86,13 +88,14 @@ def efGo (ft : FlagTab) : Sock → Nomm → Option (Sock × Bool × Bool)
     (andS ((efGo ft sub p).map (·.2.2)) ((efGo ft sub q).map (·.2.2))).map fun to =>
       (Sock.dunno, pu, to)
   | sub, Nomm.n6 _ q r =>
-    (efGo ft sub q).bind fun y => (efGo ft sub r).map fun n => (So.purr y.1 n.1, false, false)
+    (efGo ft sub q).bind fun y => (efGo ft sub r).bind fun n =>
+      (foldDark (So.purr y.1 n.1)).map fun s => (s, false, false)
   | sub, Nomm.n7 p q =>
     (efGo ft sub p).bind fun rp => (efGo ft rp.1 q).map fun rq =>
       (rq.1, rp.2.1 && rq.2.1, rp.2.2 && rq.2.2)
   | sub, Nomm.n10 a v q =>
     (efGo ft sub v).bind fun don => (efGo ft sub q).bind fun rec => (haveO rec.1 a).bind fun got =>
-    (So.darn rec.1 a don.1).map fun s =>
+    ((So.darn rec.1 a don.1).bind foldDark).map fun s =>
       (s, rec.2.1 && don.2.1 && got, rec.2.2 && don.2.2 && got)
   | sub, Nomm.n11s _ q _ => (efGo ft sub q).map fun r => (r.1, false, r.2.2)
   | sub, Nomm.n11d tag h q _ =>
