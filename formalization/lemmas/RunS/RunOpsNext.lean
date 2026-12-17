@@ -1077,4 +1077,36 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       exact three_next env code PreOK.none (runH env snd sup p) p hp region r o P1
         (PreOK.none.same hso1 hps) R1 h
 
+/-! ## 6. The laws of `[%3 p]` and `[%4 p]` -/
+
+/-- **The law of `[%3 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
+class of needs. -/
+theorem law_three (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) :=
+  ⟨three_flatS env snd code sup p hp.next, three_nextS env snd code sup p hp.next⟩
+
+/-- **The law of `[%3 p]` from the law of `p`, `mono` `&`** (`runH`). -/
+theorem law_three_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) :=
+  ⟨three_flatH env snd code sup p hp.next, three_nextH env snd code sup p hp.next⟩
+
+/-- **The law of `[%4 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
+class of needs. -/
+theorem law_four (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) :=
+  ⟨four_flatS env snd code sup p hp.next, four_nextS env snd code sup p hp.next⟩
+
+/-- **The law of `[%4 p]` from the law of `p`, `mono` `&`** (`runH`). -/
+theorem law_four_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) :=
+  ⟨four_flatH env snd code sup p hp.next, four_nextH env snd code sup p hp.next⟩
+
 end Formalization.SkaModel.RunSpec

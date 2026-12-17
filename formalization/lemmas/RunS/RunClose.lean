@@ -24,6 +24,7 @@ import lemmas.RunS.RunSpy
 import lemmas.RunS.RunLoob
 import lemmas.RunS.RunInc
 import lemmas.RunS.RunForl
+import lemmas.RunS.RunOpsNext
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
@@ -54,12 +55,13 @@ The cons `[p q]` (`Cls.cons`) and the edit `[%10 [a v] q]` (`Cls.ten`) are cover
 every goal (Fable, 2026-12-17; SPEC-CASES section 7).  With them the forms of Nock that `Cls` covers in both
 modes are: the cons, `%0`, `%1`, `%2` (every form of `info`), `%6`, `%7`, `%10`, `%11` (every form) and
 `[%mean ...]`, and since the tenth Fable run (2026-12-17, SPEC-CASES section 8) `%12` (`Cls.twelve`; in the world
-of (RUN), which has no scry gate).  NOT covered, in either mode: `%3` (`Nomm.n3`), `%4` (`Nomm.n4`), `%5`
-(`Nomm.n5`); a nomm that holds one of them anywhere is not in `Cls`.  They CANNOT get a constructor as `Law`
-stands: toward `%next`, `+collapse-lazy-atom` adds ops to the goal's target block in place (Hoon lines 6021 and
-6029), so the clause `frame` of `PostN` is false for them (SPEC-CASES 8.9, finding F-K; harness H21 and H22,
-rows `nFrame`, `nFrameT`).  What is proved of them is in `RunLoob.lean`: `[%3 p]` toward `%done` and `%pick`,
-`[%5 p q]` toward `%pick`.
+of (RUN), which has no scry gate).  Since the fifteenth Fable run (2026-12-17, SPEC-CASES 8.15) `%3`
+(`Cls.three`) and `%4` (`Cls.four`) are covered in both modes: toward `%next` they go through
+`+collapse-lazy-atom` (Hoon line 6012), whose law is `collapse_lawS` of `RunCollapseLaw.lean`; the laws are
+`law_three`, `law_four` of `RunOpsNext.lean`.  (`PostN` was restated for them on 2026-12-17: findings F-K, F-L,
+F-M of SPEC-CASES 8.9 to 8.12.)  NOT covered, in either mode: `%5` (`Nomm.n5`); a nomm that holds one anywhere
+is not in `Cls`.  What is proved of it is in `RunLoob.lean` and `RunInc.lean`: `[%5 p q]` toward `%pick` and
+`%done`.
 
 * `closesE`: `Cls env snd code false sf sup nm → Law .. nm`, `mono` `|`, in a class `Ents E` of needs given entry by
   entry that has (PIECE), FROM the law of `[%1 k]` in that class.  The other cases ask nothing of the class but
@@ -120,6 +122,14 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   scry gate: the law says that the nomm crashes after its two parts (SPEC-CASES 8.4, finding F-J) -/
   | twelve {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n12 p q)
+  /-- `[%3 p]` (Hoon lines 4119 to 4134; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
+  `+collapse-lazy-atom`, `+forl` and the block of `%clq`; the law of `+collapse-lazy-atom` is `collapse_lawS` -/
+  | three {m sf : Bool} {sup : Option Nomm} {p : Nomm} :
+      Cls env snd code m sf sup p → Cls env snd code m sf sup (Nomm.n3 p)
+  /-- `[%4 p]` (Hoon lines 4135 to 4160; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
+  `+collapse-lazy-atom` and the block of `%inc` -/
+  | four {m sf : Bool} {sup : Option Nomm} {p : Nomm} :
+      Cls env snd code m sf sup p → Cls env snd code m sf sup (Nomm.n4 p)
   /-- the tail of a `%7` is compiled under its head (Hoon line 4251) -/
   | seven {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf (some p) q → Cls env snd code m sf sup (Nomm.n7 p q)
@@ -295,8 +305,8 @@ theorem Cls.mean_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : B
 
 /-! ## Which nomms are in the class
 
-`clsForms nm`: no `%3`, `%4`, `%5` anywhere in `nm`.  These three forms have no constructor in `Cls`, so a
-nomm that holds one of them where the compiler compiles it is not in `Cls` in either mode.
+`clsForms nm`: no `%5` anywhere in `nm`.  This form has no constructor in `Cls`, so a nomm that holds it where
+the compiler compiles it is not in `Cls` in either mode.
 
 * `Cls.of_forms_H`: at `mono` `&` every nomm with `clsForms` is in `Cls`, with no side condition.
 * `Cls.of_side`: at `mono` `|` every nomm with `ClsSide` is in `Cls` (at `sf` true).  `ClsSide` is `clsForms`
@@ -305,14 +315,14 @@ nomm that holds one of them where the compiler compiles it is not in `Cls` in ei
   not sound the two facts of the analysis, (TRAP-CELL) and (BELL-SOCK).
 -/
 
-/-- The forms of Nock that `Cls` has a constructor for: no `%3`, `%4`, `%5` anywhere in the nomm. -/
+/-- The forms of Nock that `Cls` has a constructor for: no `%5` anywhere in the nomm. -/
 def clsForms : Nomm → Bool
   | Nomm.cons p q => clsForms p && clsForms q
   | Nomm.n0 _ => true
   | Nomm.n1 _ => true
   | Nomm.n2 p q _ => clsForms p && clsForms q
-  | Nomm.n3 _ => false
-  | Nomm.n4 _ => false
+  | Nomm.n3 p => clsForms p
+  | Nomm.n4 p => clsForms p
   | Nomm.n5 _ _ => false
   | Nomm.n6 p q r => clsForms p && clsForms q && clsForms r
   | Nomm.n7 p q => clsForms p && clsForms q
@@ -322,7 +332,7 @@ def clsForms : Nomm → Bool
   | Nomm.n12 p q => clsForms p && clsForms q
   | Nomm.mean p _ q _ _ => clsForms p && clsForms q
 
-/-- **At `mono` `&` every nomm with no `%3`, `%4`, `%5` is in `Cls`**, compiled under any `sup`. -/
+/-- **At `mono` `&` every nomm with no `%5` is in `Cls`**, compiled under any `sup`. -/
 theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} :
     ∀ (nm : Nomm), clsForms nm = true → ∀ (sf : Bool) (sup : Option Nomm), Cls env snd code true sf sup nm
   | Nomm.cons p q, h, sf, sup => by
@@ -336,8 +346,12 @@ theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code :
   | Nomm.n2 p q (some (b, key)), h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
     exact Cls.mono (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
-  | Nomm.n3 _, h, _, _ => by simp [clsForms] at h
-  | Nomm.n4 _, h, _, _ => by simp [clsForms] at h
+  | Nomm.n3 p, h, sf, sup => by
+    simp only [clsForms] at h
+    exact Cls.three (Cls.of_forms_H p h sf sup)
+  | Nomm.n4 p, h, sf, sup => by
+    simp only [clsForms] at h
+    exact Cls.four (Cls.of_forms_H p h sf sup)
   | Nomm.n5 _ _, h, _, _ => by simp [clsForms] at h
   | Nomm.n6 p q r, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
@@ -363,7 +377,7 @@ theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code :
     | none => exact Cls.meanMono hk (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
     | some n => exact Cls.meanKonst n hk (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
 
-/-- The nomms of `Cls` at `mono` `|`: no `%3`, `%4`, `%5` anywhere, the callee of every direct call
+/-- The nomms of `Cls` at `mono` `|`: no `%5` anywhere, the callee of every direct call
 without a cell key has a need in `env`, and every `%mean` without a constant has a need of its arm in `env` and,
 when its trap is not sound, (TRAP-CELL) and a bell sock that is not `%void`. -/
 def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Nomm → Prop
@@ -372,8 +386,8 @@ def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → O
   | Nomm.n1 _ => True
   | Nomm.n2 p q info => ClsSide env snd code p ∧ ClsSide env snd code q ∧
       ∀ b key, info = some (b, key) → (∃ kh kt, key = some (Noun.cell kh kt)) ∨ ∃ n, env.need b = some n
-  | Nomm.n3 _ => False
-  | Nomm.n4 _ => False
+  | Nomm.n3 p => ClsSide env snd code p
+  | Nomm.n4 p => ClsSide env snd code p
   | Nomm.n5 _ _ => False
   | Nomm.n6 p q r => ClsSide env snd code p ∧ ClsSide env snd code q ∧ ClsSide env snd code r
   | Nomm.n7 p q => ClsSide env snd code p ∧ ClsSide env snd code q
@@ -396,8 +410,12 @@ theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
   | Nomm.n2 p q info, h, sup => by
     simp only [ClsSide] at h
     exact Cls.two_any (Cls.of_side p h.1 sup) (Cls.of_side q h.2.1 sup) info h.2.2
-  | Nomm.n3 _, h, _ => by simp [ClsSide] at h
-  | Nomm.n4 _, h, _ => by simp [ClsSide] at h
+  | Nomm.n3 p, h, sup => by
+    simp only [ClsSide] at h
+    exact Cls.three (Cls.of_side p h sup)
+  | Nomm.n4 p, h, sup => by
+    simp only [ClsSide] at h
+    exact Cls.four (Cls.of_side p h sup)
   | Nomm.n5 _ _, h, _ => by simp [ClsSide] at h
   | Nomm.n6 p q r, h, sup => by
     simp only [ClsSide] at h
@@ -439,6 +457,8 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | cons _ _ ihp ihq => exact fun hm => law_cons env snd code _ _ _ hE hPc (ihp hS hm) (ihq hS hm)
   | ten a _ _ ihv ihq => exact fun hm => law_ten env snd code _ a _ _ hE hPc (ihv hS hm) (ihq hS hm)
   | twelve _ _ ihp ihq => exact fun hm => law_twelve env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
+  | three _ ihp => exact fun hm => law_three env snd code _ _ (ihp hS hm)
+  | four _ ihp => exact fun hm => law_four env snd code _ _ (ihp hS hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven env snd code _ _ _ hc (ihp hS hm) (ihq hS hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
   | direct _ _ hbn hsof ihp ihq =>
@@ -505,6 +525,8 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | cons _ _ ihp ihq => exact fun hm => law_cons_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | ten a _ _ ihv ihq => exact fun hm => law_ten_H env snd code _ a _ _ hE (ihv hm) (ihq hm)
   | twelve _ _ ihp ihq => exact fun hm => law_twelve_H env snd code _ _ _ hE (ihp hm) (ihq hm)
+  | three _ ihp => exact fun hm => law_three_H env snd code _ _ (ihp hm)
+  | four _ ihp => exact fun hm => law_four_H env snd code _ _ (ihp hm)
   | seven _ _ ihp ihq => exact fun hm => law_seven_H env snd code _ _ _ hc (ihp hm) (ihq hm)
   | two _ _ ihp ihq => exact fun hm => law_two_none_H env snd code _ _ _ hE (ihp hm) (ihq hm)
   | direct _ _ _ _ _ _ => exact fun hm => by cases hm
@@ -527,7 +549,7 @@ theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   | meanSound _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
   | meanSoft _ _ _ _ _ _ _ _ _ _ => exact fun hm => by cases hm
 
-/-- **The law at `mono` `&` for every nomm with no `%3`, `%4`, `%5`**, in every class of needs given entry
+/-- **The law at `mono` `&` for every nomm with no `%5`**, in every class of needs given entry
 by entry, from a state with no soft call open. -/
 theorem forms_law_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
