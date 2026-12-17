@@ -1,4 +1,5 @@
 import lemmas.Fin.FinCompose
+import lemmas.RunS.RunSoftEmitFree0
 
 /-! # What the states of a member compile are asked to hold (track FIN, 2026-12-17)
 
@@ -33,8 +34,12 @@ structure RunLeaves (s1 : GenSf TM) (o : Nat) : Prop where
   /-- R2 (rows `lvRunNoBack`, `lvDoneNoBack`): `o` is no jump target.  The loads of the baked registers and the
   deconsing code are put in front of the block `o` and must run once. -/
   jmpO : NoJmp s1 o
-  /-- R3 (row `Plain0` of the soft-call track): `plain` of an open soft call of kind 0 is a block. -/
-  plain : ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 → (HoonMap.get s1.g.blocks e.plain).isSome = true
+  /-- R3 (row `Plain0` of the soft-call track; row `aPlain0` of part 8 of the harness of track FIN): `plain` of
+  EVERY open soft call of kind 0, with a request recorded or not, is the block of the call by subject that hops to
+  `out`.  The clause `plain0` of the soft-call track's `SOK` asks it of the calls with a request only, and
+  `+coerce-lazy` gives a call its first request (309,518 compiles of the sets). -/
+  plain0 : ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 → HoonMap.get s1.g.blocks e.plain =
+    some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (Comp.jmp0 e.out)⟩
 
 /-- **What `+coerce-lazy` and then `+soft-done` leave** in the blocks `g3`, `nedF` being `ned-final` and `o` the
 block of `then.nex`.  A THEOREM from `RunLeaves` and D6 since run three (`MemberSteps.doneLeaves_of`). -/

@@ -6,7 +6,7 @@ import lemmas.RunS.RunSoftRecord
 
 `DoneLeaves` (D1 to D5 of `FinLeaves.lean`: what the blocks behind `+coerce-lazy` and `+soft-done` are asked to
 hold by (BAKE) and (STRAIGHT)) from `S.runLeaves`, which is three facts of the state `s1` behind `+run` (`NoJmp s1
-0`, `NoJmp s1 then.nex`, `plain` of an open soft call of kind 0 is a block) and D6.
+0`, `NoJmp s1 then.nex`, `plain` of every open soft call of kind 0 is the block of its call by subject) and D6.
 
 * D1 (`drop`) and D2 (no register of `ned-final` is a proxy) take NO field: `softDone_keeps` (the soft-call
   track: `+soft-done` keeps `cond.gen` and `drop`), `MemberSteps.run_to_done` (`+coerce-lazy` keeps them),
@@ -53,10 +53,7 @@ theorem MemberSteps.doneLeaves_of {env : CallEnv} {snd : Nomm → NeedOrd → Bo
   have hpl : ∀ p ∈ TreapMap.tap S.s3.soft, p.2.kin = 0 → Blk S.s3.g p.2.plain := fun p hp hk => by
     obtain ⟨c, rq, hc1, e⟩ := hsoft p.1 p.2 ((TreapMap.mem_tap _ _ _).1 hp)
     rw [e] at hk ⊢
-    have hb := L.1.plain p.1 c hc1 hk
-    cases hb1 : HoonMap.get S.s1.g.blocks c.plain with
-    | none => rw [hb1] at hb; cases hb
-    | some b0 => exact hkeep _ b0 hb1
+    exact hkeep _ _ (L.1.plain0 p.1 c hc1 hk)
   have noT : ∀ z, z < S.s1.g.bo → NoJmp S.s1 z →
       ∀ x b', HoonMap.get S.g3.blocks x = some b' → z ∉ finTargets b'.fin := fun z hz hj =>
     softDone_noTarget TreapMap.tap S.done z (by rw [hbo]; exact hz) hlab
