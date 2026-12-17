@@ -62,4 +62,29 @@ theorem MemberSteps.th_args {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b
   · rename_i hn
     exact Classical.not_not.mp hn
 
+/-- **THE ADAPTER of `alloc_sem`** (`RunS/RunLaxOrd.lean`) at a compile: `+collapse-shape` changes `re-gen` only,
+and the registers of `ned-final` are new (at or above `re-gen` of the state after `+run`), none is named twice,
+and `ned-final` holds no pair of two `%none`s (`+need-ord-alloc-regs` crashes on one, Hoon 6743). -/
+theorem MemberSteps.alloc {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm}
+    {pes : Option NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm pes str) :
+    S.g2 = { S.s1.g with re := S.g2.re } ∧ S.s1.g.re ≤ S.g2.re ∧ (flattenNeed S.nedF).Nodup ∧
+    (∀ x ∈ flattenNeed S.nedF, S.s1.g.re ≤ x ∧ x < S.g2.re) ∧ NoPNN S.nedF := by
+  have h := S.col
+  unfold collapseShapeS at h
+  split at h
+  · cases h
+  · cases hs : shapeColT S.nex.laz S.cape with
+    | none => rw [hs] at h; cases h
+    | some ord =>
+      rw [hs] at h
+      cases ha : needOrdAllocRegs ord S.s1.g with
+      | none => simp [ha] at h
+      | some x =>
+        obtain ⟨l, g'⟩ := x
+        simp [ha] at h
+        obtain ⟨e1, e2⟩ := h
+        have key := alloc_sem ord S.s1.g g' l ha
+        rw [e1, e2] at key
+        exact ⟨key.1, key.2.1, key.2.2.1, key.2.2.2.1, key.2.2.2.2.2⟩
+
 end Formalization.SkaModel.RunSpec
