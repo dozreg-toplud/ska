@@ -1,5 +1,6 @@
 import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunHold
+import lemmas.RunS.RunCallN
 
 /-! # The gate of `+collapse-lazy-atom` at an entry at a block (track RN1, 2026-12-17, Fable 5.2)
 
@@ -1352,5 +1353,151 @@ theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (
   intro σ w n f rs hW hN hRA hLA
   rw [riders_cons, riders_cons]
   exact hlaw.2 w n f rs hW hN hRA hLA
+
+/-! ## 9. The law for the head `%none` with no look into the noun -/
+
+set_option maxHeartbeats 1600000 in
+/-- **The law of `+collapse-lazy-atom`** (Hoon line 6012) **for a need whose sure part is `%none` with no look
+into the noun** (Hoon line 6037: a new register): the register handed back is `re-gen`, the block is the
+target, and the run of the new code from the target with the request that the register holds the atom `n` is the
+run of the old code toward the need about `n`.  Its statement is row `collapseR` of harness H28. -/
+theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (LazyEnt LS)) (r o : Nat)
+    (s' : GenSf TM)
+    (h : collapseLazyAtomLS ⟨⟨⟨Need.none, lok⟩, ents⟩, jmp0 th⟩ s = some (some (r, o), s')) (hok : StOK s)
+    (hG : GoalN s ⟨⟨Need.none, lok⟩, ents⟩ (jmp0 th)) (hkeys : KeysOK (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS))
+    (hones : ∀ a ∈ HoonSet.toList lok, a = 1) :
+    r = s.g.re ∧ o = th ∧ StOK s' ∧
+    ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider),
+      WOld w s ((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) →
+      NeedsOK s (rs.map (·.1)) → RidersApart (((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) →
+      LabApart s ⟨⟨Need.none, lok⟩, ents⟩ (ridersE rs ++ w.frames) →
+      RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
+        RunS w s (jmp0 th) (riders th (((⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
+  unfold collapseLazyAtomLS at h
+  rw [if_neg (fun h => h rfl)] at h
+  by_cases hne : noneEquivalentL (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) = true
+  · rw [if_pos hne] at h
+    have h' : some ((none : Option (Nat × Nat)), s) = some (some (r, o), s') := h
+    cases h'
+  rw [if_neg hne] at h
+  obtain ⟨⟨nedSure, lop⟩, s1, e1, h1⟩ := bind_some h
+  clear h
+  obtain ⟨g1, e1', hs1⟩ := liftS_some e1
+  rw [sureRequireLook_eq, lookFold_ones _ _ hones] at e1'
+  have e1'' : some ((Need.none, ([] : List Pole)), s.g) = some ((nedSure, lop), g1) := e1'
+  cases e1''
+  have hs1' : s1 = s := hs1
+  subst hs1'
+  obtain ⟨u, s2, e2, h2⟩ := bind_some h1
+  clear h1
+  obtain ⟨g2, e2', hs2⟩ := liftS_some e2
+  have hg2 := addOps_nil _ _ _ hok.nodrop e2'
+  subst hg2
+  have hs2' : s2 = s1 := hs2
+  subst hs2'
+  obtain ⟨⟨r', o'⟩, s3, e3, h3⟩ := bind_some h2
+  clear h2
+  obtain ⟨g3, e3', hs3⟩ := liftS_some e3
+  have e3'' : some ((s2.g.re, th), ({ s2.g with re := s2.g.re + 1 } : Gen TM)) = some ((r', o'), g3) := e3'
+  cases e3''
+  obtain ⟨sx, s4, eg, h4⟩ := bind_some h3
+  clear h3
+  have eg' : some (s3, s3) = some (sx, s4) := eg
+  cases eg'
+  have hd3 : s3.g.drop = false := by rw [hs3]; exact hok.nodrop
+  rw [if_neg (by show ¬ s3.g.drop = true; rw [hd3]; simp)] at h4
+  obtain ⟨u2, s5, hw, hp⟩ := bind_some h4
+  have hp' : some (some (s2.g.re, th), s5) = some (some (r, o), s') := hp
+  have hro : r = s2.g.re ∧ th = o ∧ s' = s5 := by cases hp'; exact ⟨rfl, rfl, rfl⟩
+  obtain ⟨hr, ho, hs'⟩ := hro
+  subst hr
+  subst ho
+  subst hs'
+  subst hs3
+  have e1 : lazyRegs (⟨⟨Need.this s2.g.re, lok⟩, ents⟩ : Lazy LS) =
+      s2.g.re :: lazyRegs (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) := rfl
+  have hok3 : StOK (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM) :=
+    StOK_prep hok (Prep.re s2.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
+  have hG3 : GoalN (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM)
+      ⟨⟨Need.this s2.g.re, lok⟩, ents⟩ (jmp0 th) := by
+    refine ⟨rfl, hG.th_blk, hG.th_soft, hG.ent, ?_, ?_, ?_, ?_⟩
+    · intro x hx
+      rw [e1] at hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact Nat.lt_succ_self _
+      · exact Nat.lt_succ_of_lt (hG.regs x hx)
+    · rw [e1]
+      exact List.nodup_cons.2 ⟨fun hx => Nat.lt_irrefl _ (hG.regs _ hx), hG.nodup⟩
+    · intro x hx
+      rw [e1] at hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact cond_none_of_ge hok (Nat.le_refl _)
+      · exact hG.ncond x hx
+    · intro x hx
+      rw [e1] at hx
+      rcases List.mem_cons.1 hx with rfl | hx
+      · exact (NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl
+      · exact (hG.once x hx).same rfl rfl rfl
+  have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok3 hG3 hkeys
+  refine ⟨rfl, rfl, hlaw.1, ?_⟩
+  intro σ w n f rs hW hN hRA hLA
+  obtain ⟨hRl, hRt⟩ := List.pairwise_cons.1 hRA
+  have hW3 : WOld w (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM)
+      ((⟨⟨Need.this s2.g.re, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) := by
+    refine ⟨fun k x hk => Nat.lt_succ_of_lt (hW.store k x hk), fun q hq => ⟨(hW.frames q hq).1, fun x hx =>
+      ⟨Nat.lt_succ_of_lt ((hW.frames q hq).2 x hx).1, fun l hl => ?_⟩⟩⟩
+    rcases List.mem_cons.1 hl with rfl | hl
+    · rw [e1]
+      intro hm
+      rcases List.mem_cons.1 hm with e | hm
+      · exact absurd e (Nat.ne_of_lt ((hW.frames q hq).2 x hx).1)
+      · exact ((hW.frames q hq).2 x hx).2 _ List.mem_cons_self hm
+    · exact ((hW.frames q hq).2 x hx).2 l (List.mem_cons_of_mem _ hl)
+  have hN3 : NeedsOK (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM) (rs.map (·.1)) :=
+    fun l hl => ⟨fun x hx => Nat.lt_succ_of_lt ((hN l hl).1 x hx), (hN l hl).2⟩
+  have hRA3 : RidersApart (((⟨⟨Need.this s2.g.re, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) := by
+    refine List.pairwise_cons.2 ⟨fun b hb x hx => ?_, hRt⟩
+    have hx' : x ∈ s2.g.re :: lazyRegs (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) := hx
+    rcases List.mem_cons.1 hx' with rfl | hx'
+    · intro hm
+      exact Nat.lt_irrefl _ ((hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 _ hm)
+    · exact hRl b hb x hx'
+  have run := hlaw.2 w n f rs hW3 hN3 hRA3 hLA
+  rw [riders_cons, riders_cons]
+  refine run.trans ?_
+  have hfit : (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) = true := by
+    rw [List.all_eq_true]
+    intro a ha
+    rw [hones a ha]
+    rfl
+  have hqr : ∀ m : Regs, fillReq m ⟨th, ⟨Need.this s2.g.re, lok⟩, A n, whole⟩ =
+      some (HoonMap.put m s2.g.re (some (A n))) := by
+    intro m
+    show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
+      fillNeed whole (Need.this s2.g.re) (A n) m else none) = _
+    rw [if_pos hfit, fillNeed_this]
+  have hqn : ∀ m : Regs, fillReq m ⟨th, ⟨Need.none, lok⟩, A n, whole⟩ = some m := by
+    intro m
+    show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
+      fillNeed whole Need.none (A n) m else none) = _
+    rw [if_pos hfit]
+    rfl
+  have hreg : ∀ e ∈ (entries (A n) (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs) ++ w.frames,
+      ∀ x ∈ flattenNeed e.sur.ned, x < s2.g.re := by
+    intro e he x hx
+    rcases List.mem_append.1 he with he | he
+    · rcases List.mem_append.1 he with he | he
+      · obtain ⟨q', hq', _, hsur⟩ := entries_o he
+        exact hG.regs x (mem_lazyRegs.2 (Or.inr ⟨q', hq', by rw [hsur]; exact hx⟩))
+      · obtain ⟨r1, hr1, hin⟩ := riders_regs he
+        exact (hN r1.1 (List.mem_map.2 ⟨r1, hr1, rfl⟩)).1 x (hin x hx)
+    · exact ((hW.frames e he).2 x hx).1
+  have d1 := RunS_drop_freshN hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.this s2.g.re, lok⟩, A n, whole⟩ rfl
+    (entries (A n) (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs)
+    (fun m => ⟨_, hqr m, Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _)⟩) hreg
+  have d2 := RunS_drop_freshN hok th hG.th_blk hG.th_soft w ⟨th, ⟨Need.none, lok⟩, A n, whole⟩ rfl
+    (entries (A n) (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) whole ++ riders th rs)
+    (fun m => ⟨m, hqn m, Agree.refl _ _⟩) hreg
+  exact d1.trans d2.symm
 
 end Formalization.SkaModel.RunSpec
