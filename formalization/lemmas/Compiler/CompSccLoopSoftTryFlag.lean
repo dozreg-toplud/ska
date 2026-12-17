@@ -59,7 +59,7 @@ def tyT19 : Noun :=
   (C (A 7) (C tyTH19 tyT20))
 
 def tyTH18 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x157ff) (C (A 0) (A 255))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabff) (C (A 0) (A 255))))))
 
 def tyT18 : Noun :=
   (C (A 8) (C tyTH18 tyT19))
@@ -77,7 +77,7 @@ def tyT15 : Noun :=
   (C (A 7) (C tyTH15 tyT16))
 
 def tyTH14 : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x157ff) (C (A 0) (A 127))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabff) (C (A 0) (A 127))))))
 
 def tyT14 : Noun :=
   (C (A 8) (C tyTH14 tyT15))

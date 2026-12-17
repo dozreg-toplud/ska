@@ -29,7 +29,7 @@ def lzpHi : Noun :=
   (C (A 8) (C (C (A 9) (C (A 0x5f5c) (C (A 0) (A 127)))) (C (A 9) (C (A 2) (C (A 10) (C (C (A 6) (C (C (A 0) (A 29)) (C (A 0) (A 2036)))) (C (A 0) (A 2))))))))
 
 def lzpId : Noun :=
-  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0x157df7) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (C (A 0) (A 2)) (C (C (A 1) (A 0)) (C (A 0) (A 56)))) (C (A 0) (A 57)))) (C (A 0) (A 62)))))))))))
+  (C (A 7) (C (C (A 0) (A 1)) (C (A 8) (C (C (A 7) (C (C (A 0) (A 1)) (C (A 9) (C (A 0xabef7) (C (A 0) (A 7)))))) (C (A 7) (C (C (A 10) (C (C (A 62) (C (A 0) (A 5))) (C (A 0) (A 1)))) (C (A 7) (C (C (C (A 0) (A 4)) (C (A 0) (A 3))) (C (C (C (A 1) (C (C (A 0x656e6f6e) (A 0)) (A 0))) (C (C (C (A 0) (A 2)) (C (C (A 1) (A 0)) (C (A 0) (A 56)))) (C (A 0) (A 57)))) (C (A 0) (A 62)))))))))))
 
 def lzpGate : Noun :=
   (C (A 6) (C lzpTest (C (C (C (A 0) (A 12)) (C (A 0) (A 30))) (C (A 6) (C lzpHi (C lzpId (C (C (A 0) (A 12)) (C (A 0) (A 30)))))))))

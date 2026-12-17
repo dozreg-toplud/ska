@@ -1,5 +1,5 @@
-Part A (lemmas/Pill/Facts.lean): 190 ok, 0 mismatched, 8 unmapped
-Part B (texts): 216 distinct (name, axis) mentions: 71 ok, 131 mismatched, 14 with no arm of that name
+Part A (lemmas/Pill/Facts.lean): 193 ok, 0 mismatched, 8 unmapped
+Part B (texts): 216 distinct (name, axis) mentions: 69 ok, 132 mismatched, 15 with no arm of that name
 
 A  ok    dec                                2398  s16/dec
 A  ok    add                                  36  s16/add
@@ -128,13 +128,16 @@ A  ok    ca.pat                               46  s10/ca/pat
 A  ok    ca.tel                               94  s10/ca/tel
 A  ok    ca.lot                               95  s10/ca/lot
 A  ok    so.jibe                               4  s10/so/jibe
-A  ok    so.huge                              20  s10/so/huge
-A  ok    so.purr                              42  s10/so/purr
-A  ok    so.knit                              86  s10/so/knit
-A  ok    so.pull                             174  s10/so/pull
-A  ok    so.hed                              175  s10/so/hed
+A  ok    so.dark                              20  s10/so/dark
+A  ok    so.huge                              84  s10/so/huge
+A  ok    so.knit                             170  s10/so/knit
+A  ok    so.pull                             342  s10/so/pull
+A  ok    so.hed                              686  s10/so/hed
+A  ok    so.knit_fold                        687  s10/so/knit-fold
+A  ok    so.purr                              43  s10/so/purr
 A  ok    so.darn                              22  s10/so/darn
-A  ok    so.tel                               23  s10/so/tel
+A  ok    so.cell                              46  s10/so/cell
+A  ok    so.tel                               47  s10/so/tel
 A  ok    pi.edit                               4  s10/pi/edit
 A  ok    pi.hed                               20  s10/pi/hed
 A  ok    pi.prune                             42  s10/pi/prune
@@ -153,10 +156,10 @@ A  ok    patch_prod                           22  s8/patch-prod
 A  ok    msg_anno                           2746  s8/msg-anno
 A  ok    knit_anno                            92  s8/knit-anno
 A  ok    knit_anno.lib                         7  s10 in s8
-A  ok    msg_sock                           5502  s8/msg-sock
+A  ok    msg_sock                          11006  s8/msg-sock
 A  ok    safe_nomm                          1372  s8/safe-nomm
 A  ok    safe_fol_fol                        767  s8/safe-fol-fol
-A  ok    he_sock                            1374  s8/he-sock
+A  ok    he_sock                            2750  s8/he-sock
 A  ok    cape_size                         22495  s8/cape-size
 A  ok    recursive_call                      342  s8/recursive-call
 A  ok    git_g                                 4  s8/git-g
@@ -171,7 +174,7 @@ A  ok    ident_mold                          186  s9/identity
 A  ok    msg_ca                              187  s8/msg-ca
 A  ok    silt                                767  s15/silt
 A  ok    in.bif                               86  s15/in/bif
-A  ok    prune_cg                          22007  s8/prune-callgraph
+A  ok    prune_cg                          44023  s8/prune-callgraph
 A  ok    mfe                                 340  s8/memo-final-entry
 A  ok    ska_poke                             20  s8/ska-poke
 A  ok    comp.emit                          2730  s6/comp/$/emit
@@ -182,11 +185,11 @@ A  ok    comp.from                         11262  s6/comp/$/from
 A  ok    comp.from_sure                     5629  s6/comp/$/from-sure
 A  ok    comp.split                      2812668  s6/comp/$/split
 A  ok    comp.split_sure                  175807  s6/comp/$/split-sure
-A  ok    comp.split_need                    5502  s6/comp/$/split-need
+A  ok    comp.split_need                   22012  s6/comp/$/split-need
 A  ok    comp.must                         87894  s6/comp/$/must
-A  ok    comp.re                           88063  s6/comp/$/re
+A  ok    comp.re                           44031  s6/comp/$/re
 A  ok    comp.oo                            1366  s6/comp/$/oo
-A  ok    comp.id                         1408503  s6/comp/$/id
+A  ok    comp.id                          704247  s6/comp/$/id
 A  ok    comp.set_tag                      21974  s6/comp/$/set-tag
 A  ok    comp.copy_tag                     22014  s6/comp/$/copy-tag
 A  ok    read.layer2                     4194303  s15 in s1
@@ -210,16 +213,16 @@ B  ok    +cull                             10  s8/ska-callgraph/$/^0/cull cax  (
 B  ok    +pop                               4  s8/ska-callgraph/$/^0/pop cax  (arm: README.md:190)
 B  ok    +analyze                          92  s8/ska-callgraph/$/^0/analyze cax  (arm: README.md:191)
 B  ok    +ska-callgraph                   341  s8/ska-callgraph cax  (arm: README.md:194)
-B  ok    +prune-callgraph               22007  s8/prune-callgraph cax  (arm: README.md:195)
+B  MISS  +prune-callgraph               22007  table: s8/prune-callgraph bax 27639 cax 44023  (arm: README.md:195)
 B  ok    +memo-final-entry                340  s8/memo-final-entry cax  (arm: README.md:196)
 B  ok    +ska-poke                         20  s8/ska-poke cax  (arm: README.md:196)
 B  ok    +vi                            22526  s13/vi cax  (arm: README.md:197)
 B  ok    +mean                           2558  s12/mean cax  (arm: README.md:197)
 B  MISS  +mas                          524287  table: s16/mas bax 31 cax 47  (axis: README.md:206)
-B  MISS  +forl                         442362  table: s6/comp/$/forl bax 442111 cax 704255  (door axis: README.md:209)
+B  MISS  +forl                         442362  table: s6/comp/$/forl bax 221055 cax 352127  (door axis: README.md:209)
 B  ok    +flatten-need                    220  s6/comp/$/flatten-need bax  (door axis: README.md:210)
 B  MISS  +crash-need                    27310  table: s6/comp/$/crash-need bax 6844 cax 10940  (door axis: README.md:211)
-B  MISS  +collapse-lazy-atom            13822  table: s6/comp/$/collapse-lazy-atom bax 1768442 cax 2817018  (door axis: README.md:213)
+B  MISS  +collapse-lazy-atom            13822  table: s6/comp/$/collapse-lazy-atom bax 884218 cax 1408506  (door axis: README.md:213)
 B  MISS  +none-equivalent                2811  table: s6/none-equivalent bax 28415 cax 44799  (arm: README.md:213)
 B  ok    +run                            2047  s6/comp/$/run bax  (door axis: README.md:214)
 B  MISS  +hinted                        96116  table: s6/hinted bax 16220 cax 24412  (arm: README.md:215)
@@ -251,10 +254,10 @@ B  none  +lazy-empty                       54  no arm of that name  (door arm: R
 B  none  +lazy-prune                   874364  no arm of that name  (door arm: README.md:300)
 B  MISS  +spin-split                      372  table: s6/spin-split bax 60 cax 92  (arm: README.md:305)
 B  MISS  +run                      68709908471  table: s15/by/run bax 510 cax 766, s15/in/run bax 254 cax 382, s15/run bax 830 cax 1342, s15/to/run bax 255 cax 383  (door axis: README.md:322)
-B  MISS  +made                          13814  table: s6/comp/$/made bax 27630 cax 44014  (door arm: README.md:323)
+B  none  +made                          13814  no arm of that name  (door arm: README.md:323)
 B  MISS  +callee-sure                    4060  table: s6/comp/$/callee-sure bax 2030 cax 3054  (door arm: README.md:327)
 B  MISS  +callee-compiled               13791  table: s6/comp/$/callee-compiled bax 441343 cax 703487  (door arm: README.md:327)
-B  MISS  +callee-need                  221180  table: s6/comp/$/callee-need bax 7073774 cax 11268078  (door arm: README.md:327)
+B  MISS  +callee-need                  221180  table: s6/comp/$/callee-need bax 3536878 cax 5634030  (door arm: README.md:327)
 B  MISS  +mono-try-call                437183  table: s6/comp/$/mono-try-call bax 110270 cax 175806  (door arm: README.md:328)
 B  MISS  +sound                         13654  table: s6/comp/$/sound bax 1710 cax 2734  (door arm: README.md:342)
 B  MISS  +sound-far                      5467  table: s6/sound-far bax 1707 cax 2731  (arm: README.md:342)
@@ -265,7 +268,7 @@ B  MISS  +sect                           6906  table: s6/comp/$/sect bax 13814 c
 B  none  +whole                          1372  no arm of that name  (arm: README.md:474)
 B  none  +soft-fork                    221182  no arm of that name  (door arm: README.md:475)
 B  MISS  +fork                            862  table: s12/fork bax 2036 cax 3060  (door arm: README.md:476)
-B  MISS  +run-shape                     27630  table: s6/comp/$/run-shape bax 442106 cax 704250  (arm: README.md:506)
+B  MISS  +run-shape                     27630  table: s6/comp/$/run-shape bax 221050 cax 352122  (arm: README.md:506)
 B  MISS  +laze-to-inter1                 5598  table: s6/laze-to-inter1 bax 56822 cax 89590  (arm: README.md:531)
 B  ok    +uni-ju                         1404  s8/uni-ju cax  (arm: README.md:608)
 B  ok    +remove-useless-branching        363  s5/remove-useless-branching cax  (arm: README.md:650)
@@ -304,22 +307,22 @@ B  ok    +mean-konst                      252  s6/comp/$/mean-konst bax  (door a
 B  ok    +mean-konst                      380  s6/comp/$/mean-konst cax  (arm: README.md:10977)
 B  MISS  +norm-sock                       109  table: s8/norm-sock bax 506 cax 762  (axis: lemmas/Compiler/BakeCut.lean:175)
 B  MISS  +uni-sock                        109  table: s8/uni-sock bax 122 cax 186  (axis: lemmas/Compiler/BakeCut.lean:177)
-B  MISS  +know                            109  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:179)
-B  MISS  +know                            254  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:183)
-B  MISS  +know                           2046  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:185)
-B  MISS  +know                          16382  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:187)
-B  MISS  +know                         131070  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:189)
-B  MISS  +know                        1048574  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:191)
-B  MISS  +know                        8388606  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:193)
-B  MISS  +know                       67108862  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:195)
-B  MISS  +know                      536870910  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:197)
-B  MISS  +know                     4294967294  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:199)
-B  MISS  +know                     34359738366  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:201)
-B  MISS  +know                     274877906942  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:203)
-B  MISS  +know                     2199023255550  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:205)
-B  MISS  +know                     2199023255551  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:207)
-B  MISS  +know                             14  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:209)
-B  MISS  +know                             15  table: s8/know bax 13814 cax 22006  (axis: lemmas/Compiler/BakeCut.lean:211)
+B  MISS  +know                            109  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:179)
+B  MISS  +know                            254  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:183)
+B  MISS  +know                           2046  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:185)
+B  MISS  +know                          16382  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:187)
+B  MISS  +know                         131070  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:189)
+B  MISS  +know                        1048574  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:191)
+B  MISS  +know                        8388606  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:193)
+B  MISS  +know                       67108862  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:195)
+B  MISS  +know                      536870910  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:197)
+B  MISS  +know                     4294967294  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:199)
+B  MISS  +know                     34359738366  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:201)
+B  MISS  +know                     274877906942  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:203)
+B  MISS  +know                     2199023255550  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:205)
+B  MISS  +know                     2199023255551  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:207)
+B  MISS  +know                             14  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:209)
+B  MISS  +know                             15  table: s8/know bax 27638 cax 44022  (axis: lemmas/Compiler/BakeCut.lean:211)
 B  MISS  +double-int                     4095  table: s10/double-int bax 2 cax 4  (axis: lemmas/Compiler/BakeCut.lean:219)
 B  MISS  +mole                         524286  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: lemmas/Compiler/BakeCut.lean:221)
 B  MISS  +mole                           4061  table: s13/mole bax 1787 cax 2811, s13/vi/mole bax 14 cax 22  (axis: lemmas/Compiler/BakeCut.lean:227)
@@ -342,7 +345,7 @@ B  MISS  +dropping                       1398  table: s6/comp/$/dropping bax 892
 B  MISS  +soft-done                     54644  table: s6/comp/$/soft-done bax 441020 cax 703164  (door battery axis: lemmas/Compiler/CompFinish.lean:14)
 B  MISS  +from                           3582  table: s6/comp/$/from bax 7166 cax 11262  (door arm: lemmas/Compiler/CompFromGen.lean:7)
 B  MISS  +oo                                6  table: s6/comp/$/oo bax 854 cax 1366  (axis: lemmas/Compiler/CompGen.lean:94)
-B  MISS  +id                               14  table: s6/comp/$/id bax 884215 cax 1408503  (axis: lemmas/Compiler/CompGen.lean:100)
+B  MISS  +id                               14  table: s6/comp/$/id bax 442103 cax 704247  (axis: lemmas/Compiler/CompGen.lean:100)
 B  MISS  +gep                            5597  table: s6/gep bax 227286 cax 358358  (arm: lemmas/Compiler/CompInto.lean:32)
 B  MISS  +cons-need                       350  table: s6/cons-need bax 54 cax 86  (arm: lemmas/Compiler/CompInto.lean:35)
 B  none  +leap                         441179  no arm of that name  (door arm: lemmas/Compiler/CompLeapGate.lean:7)
@@ -354,17 +357,17 @@ B  ok    +need-from                        14  s6/comp/$/need-from bax  (door ar
 B  MISS  +mede                          27307  table: s6/comp/$/mede bax 1707 cax 2731  (door arm: lemmas/Compiler/CompMedeGen.lean:6)
 B  ok    +walk-lazy                        30  s6/comp/$/walk-lazy bax  (door axis: lemmas/Compiler/CompMedeLink.lean:243)
 B  MISS  +proxy                        441178  table: s6/comp/$/proxy bax 220667 cax 351739  (door axis: lemmas/Compiler/CompMedeLink.lean:581)
-B  MISS  +lazy-bound                   884726  table: s6/comp/$/lazy-bound bax 13820 cax 22012  (door axis: lemmas/Compiler/CompMedeLink.lean:584)
+B  MISS  +lazy-bound                   884726  table: s6/comp/$/lazy-bound bax 55284 cax 88052  (door axis: lemmas/Compiler/CompMedeLink.lean:584)
 B  MISS  +past-if                      882366  table: s6/comp/$/past-if bax 7061462 cax 11255766  (door arm: lemmas/Compiler/CompRunHintPI.lean:8)
-B  MISS  +run-shape                       127  table: s6/comp/$/run-shape bax 442106 cax 704250  (axis: lemmas/Compiler/CompRunShapeBranch.lean:466)
-B  MISS  +laze-into                         0  table: s6/comp/$/laze-into bax 55292 cax 88060  (axis: lemmas/Compiler/CompRunShapeInto.lean:543)
+B  MISS  +run-shape                       127  table: s6/comp/$/run-shape bax 221050 cax 352122  (axis: lemmas/Compiler/CompRunShapeBranch.lean:466)
+B  MISS  +laze-into                         0  table: s6/comp/$/laze-into bax 55286 cax 88054  (axis: lemmas/Compiler/CompRunShapeInto.lean:543)
 B  none  +laze-leap                         0  no arm of that name  (axis: lemmas/Compiler/CompRunShapeLeaps.lean:574)
 B  none  +laze-leaps                        0  no arm of that name  (axis: lemmas/Compiler/CompRunShapeLeaps.lean:785)
-B  MISS  +run-shape                         0  table: s6/comp/$/run-shape bax 442106 cax 704250  (axis: lemmas/Compiler/CompRunShapeNorm.lean:8)
+B  MISS  +run-shape                         0  table: s6/comp/$/run-shape bax 221050 cax 352122  (axis: lemmas/Compiler/CompRunShapeNorm.lean:8)
 B  ok    +laze-sect                       762  s6/comp/$/laze-sect cax  (door arm: lemmas/Compiler/CompRunShapeSix.lean:14)
-B  MISS  +laze-split                        0  table: s6/comp/$/laze-split bax 3536886 cax 5634038  (axis: lemmas/Compiler/CompRunShapeSplit.lean:515)
-B  MISS  +run-shape                463566536702  table: s6/comp/$/run-shape bax 442106 cax 704250  (battery axis: lemmas/Compiler/CompRunShapeTwoCut.lean:6)
-B  MISS  +run-shape                      1372  table: s6/comp/$/run-shape bax 442106 cax 704250  (arm: lemmas/Compiler/CompRunShapeWhole.lean:48)
+B  MISS  +laze-split                        0  table: s6/comp/$/laze-split bax 1768438 cax 2817014  (axis: lemmas/Compiler/CompRunShapeSplit.lean:515)
+B  MISS  +run-shape                463566536702  table: s6/comp/$/run-shape bax 221050 cax 352122  (battery axis: lemmas/Compiler/CompRunShapeTwoCut.lean:6)
+B  MISS  +run-shape                      1372  table: s6/comp/$/run-shape bax 221050 cax 352122  (arm: lemmas/Compiler/CompRunShapeWhole.lean:48)
 B  ok    +soft-new                        254  s6/comp/$/soft-new bax  (door axis: lemmas/Compiler/CompRunSoftArms.lean:9)
 B  MISS  +soft-bond                       442  table: s6/comp/$/soft-bond bax 1772 cax 2796  (door axis: lemmas/Compiler/CompRunSoftArms.lean:11)
 B  MISS  +copy                              0  table: s6/comp/$/copy bax 3530730 cax 5627882  (axis: lemmas/Compiler/CompRunStSix.lean:77)
@@ -376,13 +379,13 @@ B  MISS  +inter2-collapse                1406  table: s6/inter2-collapse bax 222
 B  MISS  +uni-need-ord                   2794  table: s6/uni-need-ord bax 884 cax 1396  (arm: lemmas/Compiler/CompShapeCol.lean:27)
 B  MISS  +inter2-orig                    1367  table: s6/inter2-orig bax 427 cax 683  (arm: lemmas/Compiler/CompShapeCol.lean:29)
 B  ok    +fork-need                        62  s6/comp/$/fork-need bax  (door arm: lemmas/Compiler/CompSixFork.lean:9)
-B  MISS  +fork-sure                    884727  table: s6/comp/$/fork-sure bax 13821 cax 22013  (door arm: lemmas/Compiler/CompSixFork.lean:16)
+B  MISS  +fork-sure                    884727  table: s6/comp/$/fork-sure bax 55285 cax 88053  (door arm: lemmas/Compiler/CompSixFork.lean:16)
 B  none  +past-fork                      4061  no arm of that name  (door arm: lemmas/Compiler/CompSixHelp.lean:14)
 B  none  +soft-less                        52  no arm of that name  (door arm: lemmas/Compiler/CompSixHelp.lean:18)
 B  none  +lazy-shut                    218495  no arm of that name  (door arm: lemmas/Compiler/CompSixHelp.lean:22)
 B  MISS  +hed-need-ord                    374  table: s6/hed-need-ord bax 62 cax 94  (K arm: lemmas/Compiler/CompSofSoft.lean:13)
 B  MISS  +tel-need-ord                     92  table: s6/tel-need-ord bax 14 cax 22  (K arm: lemmas/Compiler/CompSofSoft.lean:13)
-B  MISS  +split-need                    88062  table: s6/comp/$/split-need bax 3454 cax 5502  (arm: lemmas/Compiler/CompSplit.lean:7)
+B  MISS  +split-need                    88062  table: s6/comp/$/split-need bax 13820 cax 22012  (arm: lemmas/Compiler/CompSplit.lean:7)
 B  MISS  +split-sure                     6831  table: s6/comp/$/split-sure bax 110271 cax 175807  (door arm: lemmas/Compiler/CompSplitGen.lean:163)
 B  MISS  +compile-unary            1508993103871  table: s6/compile-unary bax 28414 cax 44798  (axis: lemmas/Compiler/CompUnary.lean:45)
 B  MISS  +compile-unary                  4094  table: s6/compile-unary bax 28414 cax 44798  (axis: lemmas/Compiler/CompUnaryEnd.lean:31)
@@ -400,7 +403,7 @@ B  MISS  +compiled-nary                    29  table: s3/compiled-nary bax 7 cax
 B  MISS  +compile-scc                     109  table: s6/compile-scc bax 4062 cax 6110  (axis: lemmas/Compiler/PokeLinkDire.lean:64)
 B  MISS  +compiled-nary                     3  table: s3/compiled-nary bax 7 cax 11  (axis: lemmas/Compiler/PokeLinkDire.lean:89)
 B  MISS  +have                            125  table: s8/eval-finalized/$/^0/have bax 2 cax 4  (axis: lemmas/Compiler/PokeLinkEvalCut.lean:40)
-B  MISS  +register-template                53  table: s8/register-template bax 3455 cax 5503  (axis: lemmas/Compiler/PokeLinkFast.lean:47)
+B  MISS  +register-template                53  table: s8/register-template bax 6911 cax 11007  (axis: lemmas/Compiler/PokeLinkFast.lean:47)
 B  MISS  +ska-cole-restore                 29  table: s8/ska-cole-restore bax 110 cax 174  (axis: lemmas/Compiler/PokeLinkFast.lean:79)
 B  MISS  +lest                             29  table: s16/lest bax 894 cax 1406  (axis: lemmas/Compiler/PokeLinkFast.lean:105)
 B  ok    +bake-graph                     5622  s8/bake-graph cax  (arm: lemmas/Compiler/PokeLinkRest.lean:27)
@@ -413,5 +416,5 @@ B  MISS  +pass                              0  table: s12/pass bax 2044 cax 3068
 B  MISS  +bomb                              0  table: s6/comp/$/bomb bax 27562 cax 43946  (axis: lemmas/Ska/RunAsserts.lean:385)
 B  MISS  +need-ord-edit                     0  table: s6/need-ord-edit bax 113642 cax 179178  (axis: lemmas/Ska/SofModel.lean:142)
 B  MISS  +soft-cons                         1  table: s6/comp/$/soft-cons bax 12 cax 20  (axis: lemmas/Ska/SoftDonePreOf.lean:158)
-B  ok    +know                          13814  s8/know bax  (arm: tools/pillswitch-dab8478.md:19)
+B  MISS  +know                          13814  table: s8/know bax 27638 cax 44022  (arm: tools/pillswitch-dab8478.md:19)
 B  MISS  +hinted                        63348  table: s6/hinted bax 16220 cax 24412  (battery axis: tools/pillswitch-dab8478.md:21)
