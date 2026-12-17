@@ -338,7 +338,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have X : CallExt s4 S5 region := by
     rw [hS5]
     refine born_ext PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
-      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft)
+      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ht4

@@ -1775,6 +1775,8 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (hmk.nodes (hok.dom.nodes.del e.o)
         (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)
+      (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩

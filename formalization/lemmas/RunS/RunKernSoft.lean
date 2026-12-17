@@ -402,7 +402,18 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
   refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
       (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl⟩)
-      (fun o ho => by rw [w.soft, ho]; rfl) (fun l sp hl => ⟨l, sp, hsp l sp hl, rfl⟩) (hok.dom.nodes.sub hsp),
+      (fun o ho => by rw [w.soft, ho]; rfl) (fun l sp hl => ⟨l, sp, hsp l sp hl, rfl⟩) (hok.dom.nodes.sub hsp)
+      (h.dom.shape.mono (s' := s') (fun o c' hc' => by
+          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
+        (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
+        (fun o c hc r hr hn => by
+          cases hk : HoonMap.get s'.g.cond r with
+          | none => rfl
+          | some e =>
+            rcases w.cond_new r e hk with h' | ⟨h', _⟩
+            · have hn' : HoonMap.get s.g.cond r = Option.none := hn
+              rw [hn'] at h'; cases h'
+            · have := hok.ned_lt o c hc r hr; omega)),
     ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩

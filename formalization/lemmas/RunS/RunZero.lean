@@ -955,7 +955,8 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         by_cases hl : l < s.g.bo
         · exact ⟨l, p, I.old l p hl hp, rfl⟩
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
-          exact ⟨e.o, q, hq, hpo.symm⟩) (I.nodes hok.dom.nodes),
+          exact ⟨e.o, q, hq, hpo.symm⟩) (I.nodes hok.dom.nodes)
+      (hok.dom.shape.same eb et I.soft hok.ned_lt (fun r _ hx => by rw [ec]; exact hx)),
     ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro o b hb; rw [eb] at hb
     exact ⟨Nat.lt_of_lt_of_le (hok.lab o b hb).1 I.bo, fun t ht => Nat.lt_of_lt_of_le ((hok.lab o b hb).2 t ht) I.bo⟩

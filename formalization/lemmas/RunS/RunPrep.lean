@@ -428,7 +428,12 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
       rw [hbo]; exact h.tagl o t ht'),
     h.dom.blocks (Nat.le_of_eq hbo.symm) rfl rfl (fun x b' hb' => by
       obtain ⟨b, hb, rfl⟩ := hblk x b' hb'
-      exact Or.inl ⟨b, hb, rfl, by rw [htags]; exact id⟩), ?_⟩
+      exact Or.inl ⟨b, hb, rfl, by rw [htags]; exact id⟩)
+      (h.dom.shape.blocks rfl (fun x b hx => ⟨⟨b.par, K x ++ b.body, b.fin⟩, by
+          show HoonMap.get g'.blocks x = _
+          rw [hp.blocks, hx]; rfl, rfl, rfl⟩)
+        (fun x b _ hx => by show HoonMap.get g'.tags x = none; rw [htags]; exact hx) h.ned_lt
+        (fun r _ hx => by show HoonMap.get g'.cond r = none; rw [hcond]; exact hx)), ?_⟩
   rotate_right
   · refine h.soft.mono rfl rfl (Nat.le_of_eq hbo.symm) hp.re_le (fun o ho => ?_) (fun l _ hn => ?_)
     · show (HoonMap.get g'.blocks o).isSome = true

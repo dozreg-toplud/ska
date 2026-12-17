@@ -370,7 +370,7 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
     · exact hx
   exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl⟩) (fun o ho => ho)
-      (fun l sp hl => ⟨l, sp, hg hl, rfl⟩) (h.dom.nodes.del l),
+      (fun l sp hl => ⟨l, sp, hg hl, rfl⟩) (h.dom.nodes.del l) h.dom.shape,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp)⟩⟩
 
 /-- What the gate of `+lerf` may assume at an entry at the soft label `x`, whose record is `sp` and whose call is
