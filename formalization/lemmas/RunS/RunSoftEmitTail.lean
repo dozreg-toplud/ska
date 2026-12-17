@@ -9,7 +9,9 @@ parameter, no request and no hook; this file runs them as equations of `runSoft`
    a hop), `runSoft_hop_stop` (a body that crashes or exits), `runSoft_brz`, `runSoft_jumpS` (the jump to the
    subject version of a callee).
 2. `fit_run` (from `last`, the flag 0: on to where `last` went), `fail_run1` (from `last` of a tail call, the
-   flag not 0: `fail` makes the subject, `pes` jumps to the callee with it). -/
+   flag not 0: `fail` makes the subject, `pes` jumps to the callee with it).
+3. `softFlag_static`: `flag` of `+soft-emit` unfolded (the registers of the flags, the loop, the head and `last`
+   rewritten), with `reN_spec`. -/
 
 set_option maxRecDepth 8000
 
@@ -118,5 +120,58 @@ theorem fit_run {O : Oracle σ} {scry : Noun} {bl : TM Blob} {X : Hook σ} {rq :
     (st : σ) {m : Regs} (tr : Trace) (hf : read f m = some (A 0)) :
     runSoft O bl X rq scry st m tr ⟨[], last⟩ = runSoft O bl X rq scry st m tr lt := by
   rw [runSoft_brz hbL hXL hrL st tr hf, if_pos rfl]
+
+/-! ## 3. `flag` of `+soft-emit`, unfolded -/
+
+/-- `n` fresh registers: the next `n`, in order. -/
+theorem reN_spec : ∀ (n : Nat) (g g' : Gen TM) (l : List Nat), reN n g = some (l, g') →
+    g' = { g with re := g.re + n } ∧ l = List.range' g.re n
+  | 0, g, g', l, h => by
+    have e : some (([] : List Nat), g) = some (l, g') := h
+    cases e
+    exact ⟨rfl, rfl⟩
+  | n + 1, g, g', l, h => by
+    rw [reN] at h
+    obtain ⟨r, g1, h1, ha⟩ := bindC_some h
+    obtain ⟨rest, g2, h2, hb⟩ := bindC_some ha
+    have e1 : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := h1
+    cases e1
+    have e : some (g.re :: rest, g2) = some (l, g') := hb
+    cases e
+    obtain ⟨e2, e3⟩ := reN_spec n _ _ _ h2
+    subst e2; subst e3
+    refine ⟨?_, by simp [List.range'_succ]⟩
+    show ({ g with re := g.re + 1 + n } : Gen TM) = { g with re := g.re + (n + 1) }
+    rw [Nat.add_assoc, Nat.add_comm 1 n]
+
+/-- **`flag` of `+soft-emit` (Hoon lines 5504 to 5532), unfolded**: the first flag `f0` is the next register,
+the flags of the tries the next `n`, the loop of the tries makes its blocks toward the block of the bond, then
+the head gets the ops and `[%imm 0 f0]` and hops to the first try, and `last` tests the last flag. -/
+theorem softFlag_static {c : SoftCall} {ops : List Pole} {tries : List (Nat × Nat × Need)} {ht lt : Jmp}
+    {fail f : Nat} {g g' : Gen TM}
+    (h : softFlag c ops tries ht lt fail g = some (f, g')) :
+    ∃ first gL, softFlagLoop g.re tries.reverse (List.range' (g.re + 1) tries.length).reverse ht.there
+        { g with re := g.re + 1 + tries.length } = some ((first, f), gL) ∧
+      (gL.drop = false →
+        g' = { gL with blocks := HoonMap.put (HoonMap.put gL.blocks c.head (Blob.mk [] (ops ++ [Pole.imm (A 0) g.re]) (Termin.hop (jmp0 first)))) c.last (Blob.mk [] [] (Termin.brz f lt (jmp0 fail))) }) := by
+  unfold softFlag at h
+  obtain ⟨f0, g1, h1, ha⟩ := bindC_some h
+  have e1 : some (g.re, { g with re := g.re + 1 }) = some (f0, g1) := h1
+  cases e1
+  obtain ⟨fla, g2, h2, hb⟩ := bindC_some ha
+  obtain ⟨e2, e3⟩ := reN_spec _ _ _ _ h2
+  subst e2; subst e3
+  obtain ⟨⟨first, f'⟩, gL, h3, hc⟩ := bindC_some hb
+  obtain ⟨u1, g4, h4, hd4⟩ := bindC_some hc
+  obtain ⟨u2, g5, h5, he5⟩ := bindC_some hd4
+  have e : some (f', g5) = some (f, g') := he5
+  cases e
+  refine ⟨first, gL, h3, fun hd => ?_⟩
+  have h4' : some ((), if gL.drop then gL else { gL with blocks := HoonMap.put gL.blocks c.head (Blob.mk [] (ops ++ [Pole.imm (A 0) g.re]) (Termin.hop (jmp0 first))) }) = some (u1, g4) := h4
+  have e4 := (Prod.mk.inj (Option.some.inj h4')).2
+  have h5' : some ((), if g4.drop then g4 else { g4 with blocks := HoonMap.put g4.blocks c.last (Blob.mk [] [] (Termin.brz f lt (jmp0 fail))) }) = some (u2, g') := h5
+  have e5 := (Prod.mk.inj (Option.some.inj h5')).2
+  rw [← e5, ← e4]
+  simp [hd]
 
 end Formalization.SkaModel.RunSpec
