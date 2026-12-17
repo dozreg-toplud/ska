@@ -4,12 +4,12 @@ import lemmas.Run.Model.Ska.SccLoopSoftTry
 
 (Track RN1, twenty-seventh run, Fable 5.2, 2026-12-17.)  This file imports the model of `+soft-emit` and no law.
 
-`Keeps m`: the step `m` of the compile monad leaves `cond.gen` and the flag `drop` as they were.  It is closed
+`KeepsCD m` (`Keeps` is a name of `RunOps.lean`): the step `m` of the compile monad leaves `cond.gen` and the flag `drop` as they were.  It is closed
 under `bind`; one lemma per function of the text of `+soft-emit` (`softEmit` of `SccLoopSoftTry.lean`), with no
 hypothesis on the state; then the fold of `+soft-done`:
 
-* `softEmit_keeps : Keeps (softEmit o s)`;
-* `softDoneL_keeps : Keeps (softDoneL softEmit l)`;
+* `softEmit_keeps : KeepsCD (softEmit o s)`;
+* `softDoneL_keeps : KeepsCD (softDoneL softEmit l)`;
 * `softDone_keeps`: `softDone softEmit tapS st = some g'` gives `g'.cond = st.g.cond` and `g'.drop = st.g.drop`.
 
 No primitive of the text writes `cond.gen` or `drop`: `+re` writes `re`, `+oo` writes `bo`, `+emir` writes
@@ -23,15 +23,15 @@ open Lazy
 variable {Map : Type → Type} [HoonMap Map]
 
 /-- The step keeps `cond.gen` and `drop`. -/
-def Keeps {α : Type} (m : CM Map α) : Prop :=
+def KeepsCD {α : Type} (m : CM Map α) : Prop :=
   ∀ g a g', m g = some (a, g') → g'.cond = g.cond ∧ g'.drop = g.drop
 
-theorem Keeps.pure {α : Type} (a : α) : Keeps (Map := Map) (Pure.pure a : CM Map α) := fun g a' g' h => by
+theorem KeepsCD.pure {α : Type} (a : α) : KeepsCD (Map := Map) (Pure.pure a : CM Map α) := fun g a' g' h => by
   have h' : some (a, g) = some (a', g') := h
   cases h'; exact ⟨rfl, rfl⟩
 
-theorem Keeps.bind {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : Keeps m) (hf : ∀ a, Keeps (f a)) :
-    Keeps (m >>= f) := fun g b g' h => by
+theorem KeepsCD.bind {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : KeepsCD m) (hf : ∀ a, KeepsCD (f a)) :
+    KeepsCD (m >>= f) := fun g b g' h => by
   have h' : (m g).bind (fun p => f p.1 p.2) = some (b, g') := h
   cases hmg : m g with
   | none => rw [hmg] at h'; cases h'
@@ -41,17 +41,17 @@ theorem Keeps.bind {α β : Type} {m : CM Map α} {f : α → CM Map β} (hm : K
     obtain ⟨c2, d2⟩ := hf p.1 p.2 b g' h'
     exact ⟨c2.trans c1, d2.trans d1⟩
 
-theorem Keeps.crash {α : Type} : Keeps (Map := Map) (crashM : CM Map α) := fun g a g' h => by cases h
+theorem KeepsCD.crash {α : Type} : KeepsCD (Map := Map) (crashM : CM Map α) := fun g a g' h => by cases h
 
-theorem Keeps.re : Keeps (Map := Map) (re : CM Map Nat) := fun g a g' h => by
+theorem KeepsCD.re : KeepsCD (Map := Map) (re : CM Map Nat) := fun g a g' h => by
   have h' : some (g.re, ({ g with re := g.re + 1 } : Gen Map)) = some (a, g') := h
   cases h'; exact ⟨rfl, rfl⟩
 
-theorem Keeps.oo : Keeps (Map := Map) (oo : CM Map Nat) := fun g a g' h => by
+theorem KeepsCD.oo : KeepsCD (Map := Map) (oo : CM Map Nat) := fun g a g' h => by
   have h' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen Map)) = some (a, g') := h
   cases h'; exact ⟨rfl, rfl⟩
 
-theorem Keeps.emir (o : Nat) (b : Blob) : Keeps (Map := Map) (emir o b : CM Map Unit) := fun g a g' h => by
+theorem KeepsCD.emir (o : Nat) (b : Blob) : KeepsCD (Map := Map) (emir o b : CM Map Unit) := fun g a g' h => by
   have h' : some ((), if g.drop then g else ({ g with blocks := HoonMap.put g.blocks o b } : Gen Map)) =
       some (a, g') := h
   cases h'
@@ -59,25 +59,25 @@ theorem Keeps.emir (o : Nat) (b : Blob) : Keeps (Map := Map) (emir o b : CM Map 
   · rw [if_pos hd]; exact ⟨rfl, rfl⟩
   · rw [if_neg hd]; exact ⟨rfl, rfl⟩
 
-theorem Keeps.emit (b : Blob) : Keeps (Map := Map) (emit b : CM Map Nat) :=
-  Keeps.bind Keeps.oo fun o => Keeps.bind (Keeps.emir o b) fun _ => Keeps.pure o
+theorem KeepsCD.emit (b : Blob) : KeepsCD (Map := Map) (emit b : CM Map Nat) :=
+  KeepsCD.bind KeepsCD.oo fun o => KeepsCD.bind (KeepsCD.emir o b) fun _ => KeepsCD.pure o
 
-theorem Keeps.get : Keeps (Map := Map) (get : CM Map (Gen Map)) := fun g a g' h => by
+theorem KeepsCD.get : KeepsCD (Map := Map) (get : CM Map (Gen Map)) := fun g a g' h => by
   have h' : some (g, g) = some (a, g') := h
   cases h'; exact ⟨rfl, rfl⟩
 
 /-- A step that reads the state and does not write it. -/
-theorem Keeps.read {α : Type} (f : Gen Map → Option α) :
-    Keeps (Map := Map) (fun g => (f g).map fun b => (b, g) : CM Map α) := fun g a g' h => by
+theorem KeepsCD.read {α : Type} (f : Gen Map → Option α) :
+    KeepsCD (Map := Map) (fun g => (f g).map fun b => (b, g) : CM Map α) := fun g a g' h => by
   cases hf : f g with
   | none => simp [hf] at h
   | some b =>
     simp only [hf, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨_, rfl⟩ := h; exact ⟨rfl, rfl⟩
 
-theorem Keeps.blobAt (o : Nat) : Keeps (Map := Map) (blobAt o : CM Map Blob) := Keeps.read _
+theorem KeepsCD.blobAt (o : Nat) : KeepsCD (Map := Map) (blobAt o : CM Map Blob) := KeepsCD.read _
 
-theorem Keeps.hopOf (o : Nat) (body : Bool) : Keeps (Map := Map) (hopOf o body : CM Map (Blob × Jmp)) :=
+theorem KeepsCD.hopOf (o : Nat) (body : Bool) : KeepsCD (Map := Map) (hopOf o body : CM Map (Blob × Jmp)) :=
   fun g a g' h => by
     unfold Comp.hopOf at h
     cases hb : HoonMap.get g.blocks o with
@@ -94,25 +94,25 @@ theorem Keeps.hopOf (o : Nat) (body : Bool) : Keeps (Map := Map) (hopOf o body :
 
 /-- One step of the walk over the text. -/
 macro "keeps_step" : tactic => `(tactic| first
-  | exact Keeps.pure _ | exact Keeps.crash | exact Keeps.re | exact Keeps.oo | exact Keeps.emit _
-  | exact Keeps.emir _ _ | exact Keeps.get | exact Keeps.blobAt _ | exact Keeps.hopOf _ _
-  | assumption | refine Keeps.bind ?_ (fun _ => ?_) | split)
+  | exact KeepsCD.pure _ | exact KeepsCD.crash | exact KeepsCD.re | exact KeepsCD.oo | exact KeepsCD.emit _
+  | exact KeepsCD.emir _ _ | exact KeepsCD.get | exact KeepsCD.blobAt _ | exact KeepsCD.hopOf _ _
+  | assumption | refine KeepsCD.bind ?_ (fun _ => ?_) | split)
 
-theorem Keeps.needOrdAllocRegs : ∀ n : NeedOrd, Keeps (Map := Map) (needOrdAllocRegs n : CM Map Need) := by
+theorem KeepsCD.needOrdAllocRegs : ∀ n : NeedOrd, KeepsCD (Map := Map) (needOrdAllocRegs n : CM Map Need) := by
   intro n
   induction n with
-  | none => unfold Comp.needOrdAllocRegs; exact Keeps.pure _
+  | none => unfold Comp.needOrdAllocRegs; exact KeepsCD.pure _
   | this => unfold Comp.needOrdAllocRegs; repeat keeps_step
   | pair p q ihp ihq => unfold Comp.needOrdAllocRegs; repeat keeps_step
   | both p q ihp ihq => unfold Comp.needOrdAllocRegs; repeat keeps_step
   | lax p q ihp ihq => unfold Comp.needOrdAllocRegs; repeat keeps_step
 
-theorem Keeps.monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat),
-    Keeps (Map := Map) (monoTryLoop fail ned r o : CM Map Nat) := by
+theorem KeepsCD.monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat),
+    KeepsCD (Map := Map) (monoTryLoop fail ned r o : CM Map Nat) := by
   intro ned
   induction ned with
-  | none => intro r o; unfold Comp.monoTryLoop; exact Keeps.pure _
-  | lax _ _ _ _ => intro r o; unfold Comp.monoTryLoop; exact Keeps.crash
+  | none => intro r o; unfold Comp.monoTryLoop; exact KeepsCD.pure _
+  | lax _ _ _ _ => intro r o; unfold Comp.monoTryLoop; exact KeepsCD.crash
   | this rn => intro r o; unfold Comp.monoTryLoop; repeat keeps_step
   | pair h t ihh iht =>
     intro r o; unfold Comp.monoTryLoop
@@ -121,11 +121,11 @@ theorem Keeps.monoTryLoop (fail : Nat) : ∀ (ned : Need) (r o : Nat),
     intro r o; unfold Comp.monoTryLoop
     repeat (first | exact ihh _ _ | exact iht _ _ | keeps_step)
 
-theorem Keeps.monoTryCall (ned : Need) (opt sub pes : Nat) :
-    Keeps (Map := Map) (monoTryCall ned opt sub pes : CM Map Nat) := Keeps.monoTryLoop pes ned sub opt
+theorem KeepsCD.monoTryCall (ned : Need) (opt sub pes : Nat) :
+    KeepsCD (Map := Map) (monoTryCall ned opt sub pes : CM Map Nat) := KeepsCD.monoTryLoop pes ned sub opt
 
-theorem Keeps.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
-    Keeps (Map := Map) (softConsM tom ned axe k : CM Map (List Pole × Nat)) := by
+theorem KeepsCD.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
+    KeepsCD (Map := Map) (softConsM tom ned axe k : CM Map (List Pole × Nat)) := by
   intro ned
   induction ned with
   | none => intro axe k; unfold Comp.softConsM; repeat keeps_step
@@ -136,14 +136,14 @@ theorem Keeps.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat)
     intro axe k; unfold Comp.softConsM
     repeat (first | exact ihh _ _ | exact iht _ _ | keeps_step)
 
-theorem Keeps.softCutM (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need) (src x node pre : Nat)
+theorem KeepsCD.softCutM (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need) (src x node pre : Nat)
     (got : SoftGot) (chk : SoftChk),
-    Keeps (Map := Map) (softCutM sur k org src ned x node pre got chk :
+    KeepsCD (Map := Map) (softCutM sur k org src ned x node pre got chk :
       CM Map (List Pole × List (Nat × Nat × Need) × SoftGot × SoftChk)) := by
   intro ned
   induction ned with
-  | none => intro src x node pre got chk; unfold Comp.softCutM; exact Keeps.pure _
-  | lax _ _ _ _ => intro src x node pre got chk; unfold Comp.softCutM; exact Keeps.crash
+  | none => intro src x node pre got chk; unfold Comp.softCutM; exact KeepsCD.pure _
+  | lax _ _ _ _ => intro src x node pre got chk; unfold Comp.softCutM; exact KeepsCD.crash
   | this r => intro src x node pre got chk; unfold Comp.softCutM; repeat keeps_step
   | pair h t ihh iht =>
     intro src x node pre got chk; unfold Comp.softCutM
@@ -152,84 +152,84 @@ theorem Keeps.softCutM (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need)
     intro src x node pre got chk; unfold Comp.softCutM
     repeat (first | exact ihh _ _ _ _ _ _ | exact iht _ _ _ _ _ _ | keeps_step)
 
-theorem Keeps.softCutsM (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
+theorem KeepsCD.softCutsM (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
     ∀ (reqs : List (Nat × Need × Nat × Nat)) (got : SoftGot) (chk : SoftChk)
       (acc : List Pole × List (Nat × Nat × Need)),
-    Keeps (Map := Map) (softCutsM axs sur k reqs got chk acc : CM Map (List Pole × List (Nat × Nat × Need))) := by
+    KeepsCD (Map := Map) (softCutsM axs sur k reqs got chk acc : CM Map (List Pole × List (Nat × Nat × Need))) := by
   intro reqs
   induction reqs with
-  | nil => intro got chk acc; unfold Comp.softCutsM; exact Keeps.pure _
+  | nil => intro got chk acc; unfold Comp.softCutsM; exact KeepsCD.pure _
   | cons q rest ih =>
     intro got chk acc
     obtain ⟨src, ned, node, pre⟩ := q
     unfold Comp.softCutsM
-    repeat (first | exact ih _ _ _ | exact Keeps.softCutM _ _ _ _ _ _ _ _ _ _ | keeps_step)
+    repeat (first | exact ih _ _ _ | exact KeepsCD.softCutM _ _ _ _ _ _ _ _ _ _ | keeps_step)
 
-theorem Keeps.softTry (src : Nat) (ned : Need) (pre f nxt : Nat) :
-    Keeps (Map := Map) (softTry src ned pre f nxt : CM Map Nat) := by
+theorem KeepsCD.softTry (src : Nat) (ned : Need) (pre f nxt : Nat) :
+    KeepsCD (Map := Map) (softTry src ned pre f nxt : CM Map Nat) := by
   unfold Comp.softTry
-  repeat (first | exact Keeps.needOrdAllocRegs _ | exact Keeps.monoTryCall _ _ _ _ | keeps_step)
+  repeat (first | exact KeepsCD.needOrdAllocRegs _ | exact KeepsCD.monoTryCall _ _ _ _ | keeps_step)
 
-theorem Keeps.reN : ∀ n : Nat, Keeps (Map := Map) (reN n : CM Map (List Nat)) := by
+theorem KeepsCD.reN : ∀ n : Nat, KeepsCD (Map := Map) (reN n : CM Map (List Nat)) := by
   intro n
   induction n with
-  | zero => unfold Comp.reN; exact Keeps.pure _
+  | zero => unfold Comp.reN; exact KeepsCD.pure _
   | succ n ih => unfold Comp.reN; repeat keeps_step
 
-theorem Keeps.softFlagLoop (f0 : Nat) : ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat),
-    Keeps (Map := Map) (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat)) := by
+theorem KeepsCD.softFlagLoop (f0 : Nat) : ∀ (tops : List (Nat × Nat × Need)) (fla : List Nat) (nxt : Nat),
+    KeepsCD (Map := Map) (softFlagLoop f0 tops fla nxt : CM Map (Nat × Nat)) := by
   intro tops
   induction tops with
-  | nil => intro fla nxt; unfold Comp.softFlagLoop; exact Keeps.pure _
+  | nil => intro fla nxt; unfold Comp.softFlagLoop; exact KeepsCD.pure _
   | cons t tops ih =>
     intro fla nxt
     obtain ⟨q, r, ned⟩ := t
     cases fla with
-    | nil => unfold Comp.softFlagLoop; exact Keeps.crash
+    | nil => unfold Comp.softFlagLoop; exact KeepsCD.crash
     | cons fl fla =>
       unfold Comp.softFlagLoop
-      repeat (first | exact ih _ _ | exact Keeps.softTry _ _ _ _ _ | keeps_step)
+      repeat (first | exact ih _ _ | exact KeepsCD.softTry _ _ _ _ _ | keeps_step)
 
-theorem Keeps.softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp)
-    (fail : Nat) : Keeps (Map := Map) (softFlag s ops tries ht lt fail : CM Map Nat) := by
+theorem KeepsCD.softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp)
+    (fail : Nat) : KeepsCD (Map := Map) (softFlag s ops tries ht lt fail : CM Map Nat) := by
   unfold Comp.softFlag
-  repeat (first | exact Keeps.reN _ | exact Keeps.softFlagLoop _ _ _ _ | keeps_step)
+  repeat (first | exact KeepsCD.reN _ | exact KeepsCD.softFlagLoop _ _ _ _ | keeps_step)
 
-theorem Keeps.softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
-    (kon : List Pole) (rub : Nat) (hf : ∀ fail, Keeps (flag fail)) :
-    Keeps (Map := Map) (softEmitMean aux out plain flag kon rub : CM Map Unit) := by
+theorem KeepsCD.softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
+    (kon : List Pole) (rub : Nat) (hf : ∀ fail, KeepsCD (flag fail)) :
+    KeepsCD (Map := Map) (softEmitMean aux out plain flag kon rub : CM Map Unit) := by
   unfold Comp.softEmitMean
   repeat (first | exact hf _ | keeps_step)
 
-theorem Keeps.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b a, Keeps (f b a)) :
-    ∀ (l : List α) (b : β), Keeps (Map := Map) (l.foldlM f b) := by
+theorem KeepsCD.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b a, KeepsCD (f b a)) :
+    ∀ (l : List α) (b : β), KeepsCD (Map := Map) (l.foldlM f b) := by
   intro l
   induction l with
-  | nil => intro b; exact Keeps.pure b
+  | nil => intro b; exact KeepsCD.pure b
   | cons a l ih =>
     intro b
     rw [List.foldlM_cons]
-    exact Keeps.bind (hf b a) fun b' => ih b'
+    exact KeepsCD.bind (hf b a) fun b' => ih b'
 
 /-- **`+soft-emit` keeps `cond.gen` and `drop`.**  No hypothesis on the state or on the call. -/
 theorem softEmit_keeps [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
-    Keeps (Map := Map) (softEmit o s : CM Map Unit) := by
+    KeepsCD (Map := Map) (softEmit o s : CM Map Unit) := by
   unfold Comp.softEmit
   repeat (first
-    | exact Keeps.softCutsM _ _ _ _ _ _ _ | exact Keeps.softConsM _ _ _ _ | exact Keeps.softFlag _ _ _ _ _ _
-    | exact Keeps.softEmitMean _ _ _ _ _ _ (fun _ => Keeps.softFlag _ _ _ _ _ _)
-    | exact Keeps.foldlM _ (fun _ _ => Keeps.monoTryCall _ _ _ _) _ _ | keeps_step)
+    | exact KeepsCD.softCutsM _ _ _ _ _ _ _ | exact KeepsCD.softConsM _ _ _ _ | exact KeepsCD.softFlag _ _ _ _ _ _
+    | exact KeepsCD.softEmitMean _ _ _ _ _ _ (fun _ => KeepsCD.softFlag _ _ _ _ _ _)
+    | exact KeepsCD.foldlM _ (fun _ _ => KeepsCD.monoTryCall _ _ _ _) _ _ | keeps_step)
 
 /-- The fold of `+soft-done` keeps `cond.gen` and `drop`, for every model `E` of `+soft-emit` that does. -/
-theorem softDoneL_keeps (E : Nat → SoftCall → CM Map Unit) (hE : ∀ o s, Keeps (E o s)) :
-    ∀ l : List (Nat × SoftCall), Keeps (Map := Map) (softDoneL E l : CM Map Unit) := by
+theorem softDoneL_keeps (E : Nat → SoftCall → CM Map Unit) (hE : ∀ o s, KeepsCD (E o s)) :
+    ∀ l : List (Nat × SoftCall), KeepsCD (Map := Map) (softDoneL E l : CM Map Unit) := by
   intro l
   induction l with
-  | nil => unfold Comp.softDoneL; exact Keeps.pure _
+  | nil => unfold Comp.softDoneL; exact KeepsCD.pure _
   | cons x rest ih =>
     obtain ⟨o, s⟩ := x
     unfold Comp.softDoneL
-    exact Keeps.bind (hE o s) fun _ => ih
+    exact KeepsCD.bind (hE o s) fun _ => ih
 
 /-- **`+soft-done` keeps `cond.gen` and `drop`.** -/
 theorem softDone_keeps [HoonMapKeys Map] (tapS : Map SoftCall → List (Nat × SoftCall)) {st : GenSf Map}
