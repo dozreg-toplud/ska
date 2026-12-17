@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftDone
+import lemmas.RunS.SoftBlocks
 
 /-! # `softRecord`: phase I of the fold of `+soft-done`
 
@@ -14,7 +15,9 @@ a soft entry (`+re`, then `kernGateS`), and its noun is put into the new registe
 3. `RecPre`, `recordLaw_of`: `RecordLaw` from `StOK` and the premises on the requests; `soft_done_rec`:
    `soft_done` without the hypothesis `RecordLaw`.
 4. `recPre_of_post`: `RecPre` behind `+run`, from its post; `cls_lawRUNP_done_rec`: the top of
-   `RunSoftDone.lean` without the hypothesis `RecordLaw`. -/
+   `RunSoftDone.lean` without the hypothesis `RecordLaw`.
+5. `softDone_noJmp`, `softDone_bext`: the statics of `SoftBlocks.lean` (D3, D4, D5 of the finish track) at a
+   state of the invariant, from `NoJmp`. -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -376,5 +379,27 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     exact wOld_of_old hw'.2
   exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hF hs
     hC1 (recordLaw_of w hP.ok (recPre_of_post hP w hW hfr subj f)) hH1
+
+/-! ## 5. The statics of `SoftBlocks.lean` at a state of the invariant -/
+
+/-- **D3 and D4 of the finish track at a state of the invariant**: a label below `bo-gen` that is no jump target
+of the state (`NoJmp`: no terminator names it, no open call that is no tail call goes on at it) is the target of
+no terminator behind `+soft-done`, when `plain` of every open call of kind 0 is a block (debt D25, row
+`Plain0`). -/
+theorem softDone_noJmp {st : GenSf TM} (hok : StOK st) {g' : Gen TM}
+    (h : softDone softEmit TreapMap.tap st = some g') {z : Nat} (hz : z < st.g.bo) (hj : NoJmp st z)
+    (hpl : ∀ o e, HoonMap.get st.soft o = some e → e.kin = 0 → Blk st.g e.plain) :
+    ∀ x b, HoonMap.get g'.blocks x = some b → z ∉ finTargets b.fin :=
+  softDone_noTarget TreapMap.tap h z hz (fun x b hb => (hok.lab x b hb).1) hj.blk
+    (fun p hp hk => hj.out p.1 p.2 ((TreapMap.mem_tap _ _ _).1 hp) hk)
+    (fun p hp hk => hpl p.1 p.2 ((TreapMap.mem_tap _ _ _).1 hp) hk)
+
+/-- **D4 (the blocks) and D5 of the finish track at a state of the invariant**: behind `+soft-done` no block is
+at a label below `bo-gen` that had none, and a block without parameters is one. -/
+theorem softDone_bext {st : GenSf TM} (hok : StOK st) {g' : Gen TM}
+    (h : softDone softEmit TreapMap.tap st = some g')
+    (hpl : ∀ o e, HoonMap.get st.soft o = some e → e.kin = 0 → Blk st.g e.plain) : BExt st.g g' :=
+  softDone_blocks TreapMap.tap h (fun x b hb => (hok.lab x b hb).1)
+    (fun p hp hk => hpl p.1 p.2 ((TreapMap.mem_tap _ _ _).1 hp) hk)
 
 end Formalization.SkaModel.RunSpec
