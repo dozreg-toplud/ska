@@ -137,27 +137,35 @@ theorem triesAt_of_eq {s : GenSf TM} {o : Nat} {e : SoftCall} (hsrc : ∀ q ∈ 
 
 /-! ## 2. The label sets of a state that differs in the recorded requests -/
 
-/-- `Reach` of a state with the same code whose open calls are the old ones with the same `out` and kind. -/
-theorem Reach.frame {s s' : GenSf TM} (hg : s'.g = s.g)
+/-- `Reach` of a state whose blocks are old blocks with the same terminator and whose open calls are old ones
+with the same `out` and kind. -/
+theorem Reach.frame {s s' : GenSf TM}
+    (hg : ∀ x b', HoonMap.get (unpM s'.g) x = some b' → ∃ b, HoonMap.get (unpM s.g) x = some b ∧ b'.fin = b.fin)
     (hs : ∀ x c', HoonMap.get s'.soft x = some c' →
       ∃ c, HoonMap.get s.soft x = some c ∧ c'.out = c.out ∧ c'.kin = c.kin)
     {a x : Nat} (h : Reach s' a x) : Reach s a x := by
   induction h with
   | refl => exact Reach.refl
-  | jmp _ hb hj ih => exact Reach.jmp ih (by rw [← hg]; exact hb) hj
+  | jmp _ hb hj ih =>
+    obtain ⟨b, hb0, e⟩ := hg _ _ hb
+    exact Reach.jmp ih hb0 (by rw [← e]; exact hj)
   | soft _ hc hk ih =>
     obtain ⟨c, hc0, e1, e2⟩ := hs _ _ hc
     rw [e1]
     exact Reach.soft ih hc0 (by rw [← e2]; exact hk)
 
-/-- `Before` of a state with the same code whose open calls are the old ones with the same `out` and kind. -/
-theorem Before.frame {s s' : GenSf TM} (hg : s'.g = s.g)
+/-- `Before` of a state whose blocks are old blocks with the same terminator and whose open calls are old ones
+with the same `out` and kind. -/
+theorem Before.frame {s s' : GenSf TM}
+    (hg : ∀ x b', HoonMap.get (unpM s'.g) x = some b' → ∃ b, HoonMap.get (unpM s.g) x = some b ∧ b'.fin = b.fin)
     (hs : ∀ x c', HoonMap.get s'.soft x = some c' →
       ∃ c, HoonMap.get s.soft x = some c ∧ c'.out = c.out ∧ c'.kin = c.kin)
     {o t x : Nat} (h : Before s' o t x) : Before s o t x := by
   induction h with
   | refl => exact Before.refl
-  | jmp hx hb hj _ ih => exact Before.jmp hx (by rw [← hg]; exact hb) hj ih
+  | jmp hx hb hj _ ih =>
+    obtain ⟨b, hb0, e⟩ := hg _ _ hb
+    exact Before.jmp hx hb0 (by rw [← e]; exact hj) ih
   | soft hx hc hk _ ih =>
     obtain ⟨c, hc0, e1, e2⟩ := hs _ _ hc
     rw [e1] at ih
@@ -201,7 +209,7 @@ theorem asked_some (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall}
 
 theorem asked_reach (hc : HoonMap.get s.soft o = some c) {a x : Nat} (h : Reach (asked s o c q) a x) :
     Reach s a x :=
-  Reach.frame (s := s) (s' := asked s o c q) rfl (fun _ _ h' => by
+  Reach.frame (s := s) (s' := asked s o c q) (fun _ b' hb' => ⟨b', hb', rfl⟩) (fun _ _ h' => by
     obtain ⟨e0, h0, e1, e2, _⟩ := asked_some hc h'
     exact ⟨e0, h0, e1, e2⟩) h
 
