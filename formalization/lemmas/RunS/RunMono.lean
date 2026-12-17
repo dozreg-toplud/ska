@@ -355,6 +355,21 @@ theorem MonoExt.trans {s s' s'' : GenSf TM} (h1 : MonoExt s s') (h2 : MonoExt s'
 theorem MonoExt.re {s : GenSf TM} (h : StOK s) : MonoExt s (reS s) :=
   ⟨StOK_re h, Nat.le_refl _, Nat.le_succ _, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
 
+/-- A block at or above `bo-gen` is no block of a bond. -/
+theorem soft_none_of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : HoonMap.get s.soft o = none := by
+  cases e : HoonMap.get s.soft o with
+  | none => rfl
+  | some c => exact absurd (h.w.key_lt e) (Nat.not_lt.mpr ho)
+
+/-- `MonoExt.emit` with other soft calls open: the targets of the block are no blocks of a bond. -/
+theorem MonoExt.emit' {s : GenSf TM} (h : StOK s) (b : Blob) (hnb : ∀ t ∈ finTargets b.fin, HoonMap.get s.soft t = none)
+    (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo) (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
+    (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : MonoExt s (emitS s b) :=
+  ⟨StOK_emit h b hb hd hu hnb, Nat.le_succ _, Nat.le_refl _, rfl, rfl, rfl, rfl, fun o ho => by
+    rw [get_unpM_emitS]
+    show (if o = s.g.bo then _ else _) = _
+    rw [if_neg (Nat.ne_of_lt ho)]⟩
+
 theorem MonoExt.emit {s : GenSf TM} (h : StOK s) (hsn : ∀ t, HoonMap.get s.soft t = none) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo)
     (hd : ∀ x ∈ b.par ++ Opt.blockDefs b, x < s.g.re)
     (hu : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < s.g.re) : MonoExt s (emitS s b) :=
@@ -412,6 +427,13 @@ theorem get_unpM_emit_self (s : GenSf TM) (b : Blob) (h : renBlob (unproxy s.g.c
   show (if s.g.bo = s.g.bo then some (renBlob (unproxy s.g.cond) b) else _) = _
   rw [if_pos rfl, h]
 
+/-- A block in the open code of the state that has just emitted it: its registers read through `cond.gen`. -/
+theorem get_unpM_emit_self' (s : GenSf TM) (b b' : Blob) (h : renBlob (unproxy s.g.cond) b = b') :
+    HoonMap.get (unpM (emitS s b).g) s.g.bo = some b' := by
+  rw [get_unpM_emitS]
+  show (if s.g.bo = s.g.bo then some (renBlob (unproxy s.g.cond) b) else _) = _
+  rw [if_pos rfl, h]
+
 theorem get_unpM_emit_old (s : GenSf TM) (b : Blob) {o : Nat} (h : o < s.g.bo) :
     HoonMap.get (unpM (emitS s b).g) o = HoonMap.get (unpM s.g) o := by
   rw [get_unpM_emitS]
@@ -424,11 +446,14 @@ set_option maxHeartbeats 3200000 in
 parameters, or it is `o` when the need is `%none`.  And in any code `bl` that has the new blocks, with no hook
 and no request at them but at `o'`: the run from `o'`, with the noun `x` in the register `r` once the requests
 at `o'` are honoured, is the run from `o` when `x` has every part of the need, and from `fail` otherwise, with
-a store `m'` that agrees below `re-gen` of `s` with the need filled as far as the blocks went (`trim`). -/
-theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
-    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → (∀ t, HoonMap.get s.soft t = none) →
+a store `m'` that agrees below `re-gen` of `s` with the need filled as far as the blocks went (`trim`).
+
+The general form (Fable 5.2, 2026-12-17): other soft calls may be open, only `o` and `fail` are no blocks of a
+bond; and `r` may be a proxy: the blocks of the open code read `unproxy cond r`, so that is where `x` is. -/
+theorem mono_loopU (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
+    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → (HoonMap.get s.soft o = none ∧ HoonMap.get s.soft fail = none) →
     r < s.g.re →
-    (∀ k ∈ flattenNeed ned, k < s.g.re) → HoonMap.get s.g.cond r = none →
+    (∀ k ∈ flattenNeed ned, k < s.g.re) →
     (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) → o < s.g.bo → fail < s.g.bo →
     (MonoExt s s' ∧ Jmps s s' (fun t => t = o ∨ t = fail)) ∧
     ((o' = o ∧ ned = Need.none) ∨
@@ -437,11 +462,11 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       (∀ y, s.g.bo ≤ y → y < s'.g.bo → HoonMap.get bl y = HoonMap.get (unpM s'.g) y ∧ X.Inert y ∧
         (y ≠ o' → rq.filter (·.o == y) = [])) →
       ∀ (st : σ) (m0 m : Regs) (tr : Trace) (x : Noun),
-        (o' = o → m0 = m) → (o' ≠ o → fills m0 (rq.filter (·.o == o')) = some m) → read r m = some x →
+        (o' = o → m0 = m) → (o' ≠ o → fills m0 (rq.filter (·.o == o')) = some m) → read (unproxy s.g.cond r) m = some x →
         ∃ m' mF, runSoft O bl X rq scry st m0 tr ⟨[], o'⟩ =
             runSoft O bl X rq scry st m' tr ⟨[], if fits ned x = true then o else fail⟩ ∧
           fillNeed whole (trim ned x) x m = some mF ∧ Agree s.g.re mF m'
-  | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _, _ => by
+  | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _ => by
     have h' : some (o, s) = some (o', s') := hrun
     cases h'
     refine ⟨⟨MonoExt.refl hok, Jmps.refl _ _⟩, Or.inl ⟨rfl, rfl⟩, ?_⟩
@@ -449,23 +474,24 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     refine ⟨m0, m, by simp [fits], by simp [trim, fillNeed], ?_⟩
     rw [h0 rfl]
     exact Agree.refl _ _
-  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _ => by
+  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _ => by
     simp [monoTryLoop, liftS, crashM] at hrun
-  | Need.this rn, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.this rn, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl => by
     by_cases hrn : r = rn
     · simp [monoTryLoop, hrn, liftS, crashM] at hrun
     · have hrun' : liftS (emit ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩) s = some (o', s') := by
         simpa [monoTryLoop, hrn] using hrun
       cases (emit_eq s _ hok.nodrop).symm.trans hrun'
       have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
-      have hX := MonoExt.emit hok hsn ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩
+      have hX := MonoExt.emit' hok ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩
+        (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact hsn.1)
         (by intro t ht; simp [finTargets, jmp0] at ht; omega)
         (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
         (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
       have hblk : HoonMap.get (unpM (emitS s ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩).g) s.g.bo =
-          some ⟨[], [Pole.mov r rn], Termin.hop ⟨[], o⟩⟩ :=
-        get_unpM_emit_self s _ (by
-          simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, unproxy_fix hcr,
+          some ⟨[], [Pole.mov (unproxy s.g.cond r) rn], Termin.hop ⟨[], o⟩⟩ :=
+        get_unpM_emit_self' s _ _ (by
+          simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map,
             unproxy_fix (hcn rn (by simp [flattenNeed]))])
       refine ⟨⟨hX, Jmps.emit _ _ (fun t ht => by
         simp [finTargets, jmp0] at ht; exact Or.inr (Or.inl ht))⟩,
@@ -479,7 +505,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rw [runSoft_stepI (j := ⟨[], s.g.bo⟩) hb hI, blockStep_fills _ _ _ rfl _ _ _ _ _ _ (h1 hne),
         blockStep_mov _ _ _ _ _ _ _ _ _ _ hx]
       simp [runCont, fits, jmp0]
-  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl => by
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
     cases (re_eq s).symm.trans h1
@@ -493,9 +519,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
-      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+      (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+    have hur : unproxy s.g.cond r < s.g.re := unproxy_lt' hok hr
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
     have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
     have hcT : sT.g.cond = s.g.cond := Xt.cond
@@ -503,9 +530,14 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+    have hsot : HoonMap.get sT.soft ot = none := by
+      rw [Xt.soft]
+      rcases Dt with ⟨e, _⟩ | ⟨h', _⟩
+      · rw [e]; exact hsn.1
+      · exact soft_none_of_ge hok h'
+    have hsfT : HoonMap.get sT.soft fail = none := by rw [Xt.soft]; exact hsn.2
+    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loopU fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ (by omega)
       (fun k hk => by have := hrh k hk; omega)
-      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
     have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
     have hboH : sT.g.bo ≤ sH.g.bo := Xh.bo_le
@@ -514,16 +546,28 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dh with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
+    have hsoh : HoonMap.get sH.soft oh = none := by
+      rw [Xh.soft]
+      rcases Dh with ⟨e, _⟩ | ⟨h', _⟩
+      · rw [e]; exact hsot
+      · exact soft_none_of_ge Xt.ok h'
+    have hsfH : HoonMap.get sH.soft fail = none := by rw [Xh.soft]; exact hsfT
     obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
     cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
-    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t) ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩
+    have XS := MonoExt.emit' Xh.ok ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩
+      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact hsoh)
       (by intro t ht; simp [finTargets, jmp0] at ht; omega)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
     have eSo : (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩).g.bo =
         sH.g.bo + 1 := rfl
-    have XC := MonoExt.emit XS.ok (fun t => by rw [XS.soft, Xh.soft, Xt.soft]; exact hsn t) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+    have XC := MonoExt.emit' XS.ok ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+      (by intro t ht
+          simp [finTargets, jmp0] at ht
+          rcases ht with e | e
+          · rw [e]; exact soft_none_of_ge Xh.ok (Nat.le_refl _)
+          · rw [e]; exact hsfH)
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [eSo]; omega)
       (by intro x hx; simp [Opt.blockDefs] at hx)
       (by intro x hx
@@ -531,23 +575,21 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
           have : sH.g.re ≤ (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re],
             Termin.hop (jmp0 oh)⟩).g.re := Nat.le_refl _
           omega)
-    have hcrH : HoonMap.get sH.g.cond r = none := by rw [hcH]; exact hcr
     have hblkS : HoonMap.get (unpM (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re],
           Termin.hop (jmp0 oh)⟩).g) sH.g.bo =
-        some ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop ⟨[], oh⟩⟩ :=
-      get_unpM_emit_self sH _ (by
-        simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, unproxy_fix hcrH,
-          unproxy_fix (show HoonMap.get sH.g.cond (s.g.re + 1) = none by
-            rw [hcH]; exact cond_none_of_ge hok (Nat.le_succ _)),
-          unproxy_fix (show HoonMap.get sH.g.cond s.g.re = none by
-            rw [hcH]; exact cond_none_of_ge hok (Nat.le_refl _))])
+        some ⟨[], [Pole.hed (unproxy s.g.cond r) (s.g.re + 1), Pole.tal (unproxy s.g.cond r) s.g.re],
+          Termin.hop ⟨[], oh⟩⟩ :=
+      get_unpM_emit_self' sH _ _ (by
+        simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map,
+          unproxy_fix (show HoonMap.get s.g.cond (s.g.re + 1) = none from cond_none_of_ge hok (Nat.le_succ _)),
+          unproxy_fix (show HoonMap.get s.g.cond s.g.re = none from cond_none_of_ge hok (Nat.le_refl _)), hcH])
     have hblkC : HoonMap.get (unpM (emitS (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re],
           Termin.hop (jmp0 oh)⟩) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩).g) (sH.g.bo + 1) =
-        some ⟨[], [], Termin.clq r ⟨[], sH.g.bo⟩ ⟨[], fail⟩⟩ :=
-      get_unpM_emit_self (emitS sH _) _ (by
+        some ⟨[], [], Termin.clq (unproxy s.g.cond r) ⟨[], sH.g.bo⟩ ⟨[], fail⟩⟩ :=
+      get_unpM_emit_self' (emitS sH _) _ _ (by
         simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map]
         rw [show (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re],
-          Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, unproxy_fix hcrH])
+          Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, hcH])
     refine ⟨⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
       fun x hx hnT hj => ?J⟩,
       Or.inr ⟨by omega, Nat.lt_succ_self _, _, hblkC, rfl⟩, ?_⟩
@@ -595,7 +637,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
             rcases Dh with ⟨e, _⟩ | ⟨hge, hlt', _⟩
             · exact (hno e).elim
             · rw [(H oh (by omega) (by show oh < sH.g.bo + 1 + 1; omega)).2.2 (by omega)]
-              rfl) hx
+              rfl) (by
+            have e : unproxy sT.g.cond (s.g.re + 1) = s.g.re + 1 := by
+              rw [hcT]; exact unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
+            rw [e]; exact hx)
       have Ht' : ∀ (st : σ) (m : Regs) (tr : Trace) (x : Noun), read s.g.re m = some x →
           ∃ m' mF, runSoft O bl X rq scry st m tr ⟨[], ot⟩ =
               runSoft O bl X rq scry st m' tr ⟨[], if fits t x = true then o else fail⟩ ∧
@@ -608,7 +653,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
             · exact (hno e).elim
             · rw [eBo] at hge
               rw [(H ot hge (by show ot < sH.g.bo + 1 + 1; omega)).2.2 (by omega)]
-              rfl) hx
+              rfl) (by
+            have e : unproxy (reS (reS s)).g.cond s.g.re = s.g.re :=
+              unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
+            rw [e]; exact hx)
       obtain ⟨m', mF, e, f, A⟩ := mono_seq (N := s.g.re) (h := h) (t := t) (by omega) (by rw [eB]; omega)
         (by omega : s.g.re < sT.g.re) (fun hk => Nat.lt_irrefl _ (hrh _ hk)) Hh' Ht' st m
         (HoonMap.put (HoonMap.put m (s.g.re + 1) (some a)) s.g.re (some b)) tr a b
@@ -618,7 +666,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       show runSoft O bl X rq scry st m tr ⟨[], sH.g.bo⟩ = _
       rw [hstepS, e]
       rfl
-  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl => by
+  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcn, ho, hfl => by
     unfold monoTryLoop at hrun
     obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
     cases (re_eq s).symm.trans h1
@@ -633,9 +681,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
-      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+      (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+    have hur : unproxy s.g.cond r < s.g.re := unproxy_lt' hok hr
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
     have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
     have hcT : sT.g.cond = s.g.cond := Xt.cond
@@ -643,9 +692,14 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+    have hsot : HoonMap.get sT.soft ot = none := by
+      rw [Xt.soft]
+      rcases Dt with ⟨e, _⟩ | ⟨h', _⟩
+      · rw [e]; exact hsn.1
+      · exact soft_none_of_ge hok h'
+    have hsfT : HoonMap.get sT.soft fail = none := by rw [Xt.soft]; exact hsn.2
+    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loopU fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok ⟨hsot, hsfT⟩ (by omega)
       (fun k hk => by have := hrh k hk; omega)
-      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
     have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
     have hboH : sT.g.bo ≤ sH.g.bo := Xh.bo_le
@@ -657,17 +711,29 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     by_cases hrn : r = rn
     · simp [hrn, liftS, crashM] at hrun
     rw [if_neg hrn] at hrun
+    have hsoh : HoonMap.get sH.soft oh = none := by
+      rw [Xh.soft]
+      rcases Dh with ⟨e, _⟩ | ⟨h', _⟩
+      · rw [e]; exact hsot
+      · exact soft_none_of_ge Xt.ok h'
+    have hsfH : HoonMap.get sH.soft fail = none := by rw [Xh.soft]; exact hsfT
     obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
     cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
-    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t)
+    have XS := MonoExt.emit' Xh.ok
       ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn], Termin.hop (jmp0 oh)⟩
+      (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact hsoh)
       (by intro t ht; simp [finTargets, jmp0] at ht; omega)
       (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
       (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
     cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
     have eSo : (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
         Termin.hop (jmp0 oh)⟩).g.bo = sH.g.bo + 1 := rfl
-    have XC := MonoExt.emit XS.ok (fun t => by rw [XS.soft, Xh.soft, Xt.soft]; exact hsn t) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+    have XC := MonoExt.emit' XS.ok ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩
+      (by intro t ht
+          simp [finTargets, jmp0] at ht
+          rcases ht with e | e
+          · rw [e]; exact soft_none_of_ge Xh.ok (Nat.le_refl _)
+          · rw [e]; exact hsfH)
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [eSo]; omega)
       (by intro x hx; simp [Opt.blockDefs] at hx)
       (by intro x hx
@@ -675,26 +741,23 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
           have : sH.g.re ≤ (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
             Termin.hop (jmp0 oh)⟩).g.re := Nat.le_refl _
           omega)
-    have hcrH : HoonMap.get sH.g.cond r = none := by rw [hcH]; exact hcr
     have hblkS : HoonMap.get (unpM (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
           Termin.hop (jmp0 oh)⟩).g) sH.g.bo =
-        some ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn], Termin.hop ⟨[], oh⟩⟩ :=
-      get_unpM_emit_self sH _ (by
-        simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, unproxy_fix hcrH,
-          unproxy_fix (show HoonMap.get sH.g.cond (s.g.re + 1) = none by
-            rw [hcH]; exact cond_none_of_ge hok (Nat.le_succ _)),
-          unproxy_fix (show HoonMap.get sH.g.cond s.g.re = none by
-            rw [hcH]; exact cond_none_of_ge hok (Nat.le_refl _)),
-          unproxy_fix (show HoonMap.get sH.g.cond rn = none by
-            rw [hcH]; exact hcn rn (by simp [flattenNeed]))])
+        some ⟨[], [Pole.hed (unproxy s.g.cond r) (s.g.re + 1), Pole.tal (unproxy s.g.cond r) s.g.re,
+          Pole.mov (unproxy s.g.cond r) rn], Termin.hop ⟨[], oh⟩⟩ :=
+      get_unpM_emit_self' sH _ _ (by
+        simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map,
+          unproxy_fix (show HoonMap.get s.g.cond (s.g.re + 1) = none from cond_none_of_ge hok (Nat.le_succ _)),
+          unproxy_fix (show HoonMap.get s.g.cond s.g.re = none from cond_none_of_ge hok (Nat.le_refl _)),
+          unproxy_fix (show HoonMap.get s.g.cond rn = none from hcn rn (by simp [flattenNeed])), hcH])
     have hblkC : HoonMap.get (unpM (emitS (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re,
           Pole.mov r rn], Termin.hop (jmp0 oh)⟩) ⟨[], [], Termin.clq r (jmp0 sH.g.bo) (jmp0 fail)⟩).g)
           (sH.g.bo + 1) =
-        some ⟨[], [], Termin.clq r ⟨[], sH.g.bo⟩ ⟨[], fail⟩⟩ :=
-      get_unpM_emit_self (emitS sH _) _ (by
+        some ⟨[], [], Termin.clq (unproxy s.g.cond r) ⟨[], sH.g.bo⟩ ⟨[], fail⟩⟩ :=
+      get_unpM_emit_self' (emitS sH _) _ _ (by
         simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map]
         rw [show (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
-          Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, unproxy_fix hcrH])
+          Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, hcH])
     refine ⟨⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
       fun x hx hnT hj => ?J⟩,
       Or.inr ⟨by omega, Nat.lt_succ_self _, _, hblkC, rfl⟩, ?_⟩
@@ -742,7 +805,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
             rcases Dh with ⟨e, _⟩ | ⟨hge, hlt', _⟩
             · exact (hno e).elim
             · rw [(H oh (by omega) (by show oh < sH.g.bo + 1 + 1; omega)).2.2 (by omega)]
-              rfl) hx
+              rfl) (by
+            have e : unproxy sT.g.cond (s.g.re + 1) = s.g.re + 1 := by
+              rw [hcT]; exact unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
+            rw [e]; exact hx)
       have Ht' : ∀ (st : σ) (m : Regs) (tr : Trace) (x : Noun), read s.g.re m = some x →
           ∃ m' mF, runSoft O bl X rq scry st m tr ⟨[], ot⟩ =
               runSoft O bl X rq scry st m' tr ⟨[], if fits t x = true then o else fail⟩ ∧
@@ -755,7 +821,10 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
             · exact (hno e).elim
             · rw [eBo] at hge
               rw [(H ot hge (by show ot < sH.g.bo + 1 + 1; omega)).2.2 (by omega)]
-              rfl) hx
+              rfl) (by
+            have e : unproxy (reS (reS s)).g.cond s.g.re = s.g.re :=
+              unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
+            rw [e]; exact hx)
       obtain ⟨m', mF, e, f, A⟩ := mono_seq (N := s.g.re) (h := h) (t := t) (by omega) (by rw [eB]; omega)
         (by omega : s.g.re < sT.g.re) (fun hk => Nat.lt_irrefl _ (hrh _ hk)) Hh' Ht' st
         (HoonMap.put m rn (some (Noun.cell a b)))
@@ -773,6 +842,29 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rfl
 
 set_option maxHeartbeats 1600000 in
+/-- **The law of `+mono-try-call` with no soft call open and a source that is no proxy** (the statement before
+2026-12-17): `mono_loopU` where `soft` is empty and `unproxy cond r = r`. -/
+theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
+    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → (∀ t, HoonMap.get s.soft t = none) →
+    r < s.g.re →
+    (∀ k ∈ flattenNeed ned, k < s.g.re) → HoonMap.get s.g.cond r = none →
+    (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) → o < s.g.bo → fail < s.g.bo →
+    (MonoExt s s' ∧ Jmps s s' (fun t => t = o ∨ t = fail)) ∧
+    ((o' = o ∧ ned = Need.none) ∨
+      (s.g.bo ≤ o' ∧ o' < s'.g.bo ∧ ∃ b, HoonMap.get (unpM s'.g) o' = some b ∧ b.par = [])) ∧
+    ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (bl : TM Blob) (X : Hook σ) (rq : List Req),
+      (∀ y, s.g.bo ≤ y → y < s'.g.bo → HoonMap.get bl y = HoonMap.get (unpM s'.g) y ∧ X.Inert y ∧
+        (y ≠ o' → rq.filter (·.o == y) = [])) →
+      ∀ (st : σ) (m0 m : Regs) (tr : Trace) (x : Noun),
+        (o' = o → m0 = m) → (o' ≠ o → fills m0 (rq.filter (·.o == o')) = some m) → read r m = some x →
+        ∃ m' mF, runSoft O bl X rq scry st m0 tr ⟨[], o'⟩ =
+            runSoft O bl X rq scry st m' tr ⟨[], if fits ned x = true then o else fail⟩ ∧
+          fillNeed whole (trim ned x) x m = some mF ∧ Agree s.g.re mF m' := by
+  intro ned r o s s' o' hrun hok hsn hr hreg hcr hcn ho hfl
+  have h := mono_loopU fail ned r o s s' o' hrun hok ⟨hsn o, hsn fail⟩ hr hreg hcn ho hfl
+  rw [unproxy_fix hcr] at h
+  exact h
+
 /-- **(DEFS) of `+mono-try-call`**: the blocks write the registers of the need and new registers only.  A
 register `x` below `re-gen` that is no register of the need and that nothing writes in `s` is written by nothing
 in `s'`. -/
