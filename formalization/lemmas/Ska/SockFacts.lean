@@ -894,5 +894,78 @@ theorem jibeMk_of_fits : ∀ (n : Noun) (c1 c2 : Cape) (d1 d2 : Noun), c1.Normal
       exact ⟨ih1 _ _ _ _ (Normal_hed hn1) (Normal_hed hn2) hh1 hh2,
         ih2 _ _ _ _ (Normal_tel hn1) (Normal_tel hn2) ht1 ht2⟩
 
+/-! ## `+fold-dark` (round of 2026-12-17): the same nouns in the weak reading -/
+
+theorem foldDarkGo_isNo : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
+    r.1.isNo = c.isNo ∧ (r.1.isNo = true → r.1 = Cape.no)
+  | Cape.yes, d, r, h => by simp [foldDarkGo] at h; subst h; simp [Cape.isNo]
+  | Cape.no, d, r, h => by simp [foldDarkGo] at h; subst h; simp [Cape.isNo]
+  | Cape.cell ch ct, Noun.atom _, r, h => by simp [foldDarkGo] at h
+  | Cape.cell ch ct, Noun.cell dh dt, r, h => by
+    simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, hl, r', hr, rfl⟩ := h
+    obtain ⟨l1, l2⟩ := foldDarkGo_isNo ch dh l hl
+    obtain ⟨r1, r2⟩ := foldDarkGo_isNo ct dt r' hr
+    split
+    · rename_i hno; simp [Cape.isNo, ← l1, ← r1, hno.1, hno.2]
+    · rename_i hno
+      have hn : (ch.isNo && ct.isNo) = false := by
+        rw [← l1, ← r1]
+        cases h1 : l.1.isNo <;> cases h2 : r'.1.isNo <;> simp
+        exact hno ⟨l2 h1, r2 h2⟩
+      split
+      · simp [Cape.isNo, hn]
+      · simp [Cape.isNo, l1, r1, hn]
+
+theorem foldDarkGo_fits : ∀ (c : Cape) (d : Noun) (r : Cape × Noun), foldDarkGo c d = some r →
+    ∀ n, FitsCape r.1 r.2 n ↔ FitsCape c d n
+  | Cape.yes, d, r, h, n => by simp [foldDarkGo] at h; subst h; exact Iff.rfl
+  | Cape.no, d, r, h, n => by simp [foldDarkGo] at h; subst h; exact Iff.rfl
+  | Cape.cell ch ct, Noun.atom _, r, h, n => by simp [foldDarkGo] at h
+  | Cape.cell ch ct, Noun.cell dh dt, r, h, n => by
+    simp only [foldDarkGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+    obtain ⟨l, hl, r', hr, rfl⟩ := h
+    obtain ⟨l1, l2⟩ := foldDarkGo_isNo ch dh l hl
+    obtain ⟨r1, r2⟩ := foldDarkGo_isNo ct dt r' hr
+    split
+    · rename_i hno
+      have : (ch.isNo && ct.isNo) = true := by rw [← l1, ← r1, hno.1, hno.2]; rfl
+      exact ⟨fun _ => Or.inl this, fun _ => trivial⟩
+    · rename_i hno
+      have hn : (ch.isNo && ct.isNo) = false := by
+        rw [← l1, ← r1]
+        cases h1 : l.1.isNo <;> cases h2 : r'.1.isNo <;> simp
+        exact hno ⟨l2 h1, r2 h2⟩
+      split
+      · exact Iff.rfl
+      · have hn' : (l.1.isNo && r'.1.isNo) = false := by rw [l1, r1]; exact hn
+        simp only [FitsCape, hn, hn', Bool.false_eq_true, false_or]
+        constructor
+        · rintro ⟨_, _, nh, nt, he, rfl, fh, ft⟩
+          cases he
+          exact ⟨_, _, nh, nt, rfl, rfl, (foldDarkGo_fits ch dh l hl nh).1 fh,
+            (foldDarkGo_fits ct dt r' hr nt).1 ft⟩
+        · rintro ⟨_, _, nh, nt, he, rfl, fh, ft⟩
+          cases he
+          exact ⟨_, _, nh, nt, rfl, rfl, (foldDarkGo_fits ch dh l hl nh).2 fh,
+            (foldDarkGo_fits ct dt r' hr nt).2 ft⟩
+
+/-- **`+fold-dark` keeps the nouns of a sock** (the weak reading reads `[| |]` as `|`). -/
+theorem foldDark_fits {s t : Sock} (h : foldDark s = some t) (n : Noun) : Fits t n ↔ Fits s n := by
+  cases s with
+  | void => simp [foldDark] at h; subst h; exact Iff.rfl
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    exact foldDarkGo_fits c d r hr n
+
+theorem foldDark_void {s t : Sock} (h : foldDark s = some t) : t = Sock.void ↔ s = Sock.void := by
+  cases s with
+  | void => simp [foldDark] at h; subst h; simp
+  | mk c d =>
+    simp only [foldDark, Option.map_eq_some_iff] at h
+    obtain ⟨r, hr, rfl⟩ := h
+    simp
+
 end SkaModel
 end Formalization

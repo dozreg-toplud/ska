@@ -406,7 +406,7 @@ theorem knit_ne_void {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.vo
   | mk l d1 =>
     cases Sr with
     | void => exact absurd rfl hr
-    | mk r d2 => simp only [So.knit]; split <;> simp [Sock.dunno]
+    | mk r d2 => simp [So.knit]
 
 theorem fitsOpt_knit_part {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) (b : Bool)
     (π : List Bool) (o : Option Noun) (h : FitsOpt (sockAt (if b then Sr else Sl) π) o) :
@@ -418,14 +418,9 @@ theorem fitsOpt_knit_part {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ So
     | void => exact absurd rfl hr
     | mk r d2 =>
       simp only [So.knit]
-      split
-      · show FitsOpt (sockAt Sock.dunno (b :: π)) o
-        rw [sockAt_dunno]; exact fitsOpt_dunno o
-      · rename_i hc
-        rw [con_ne_no hc]
-        cases b
-        · simpa [sockAt, So.hed] using h
-        · simpa [sockAt, So.tel] using h
+      cases b
+      · simpa [sockAt, So.hed] using h
+      · simpa [sockAt, So.tel] using h
 
 /-- **A cons keeps the invariant**: `+knit:so` with `+cons:pi`, on any part
 whose head and tail satisfy it, including the normalization
@@ -489,6 +484,7 @@ theorem provO_doubleInt_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hp
   | mk cb db =>
     apply doubleInt_cases (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
+      (provO_blank dark_blank (exactAt_zero y o))
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -516,6 +512,7 @@ theorem provO_doubleInt_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + S
   | void => rw [doubleInt_void_left rfl hab]; exact hp
   | mk ca da =>
     apply doubleInt_cases (fun r => ProvO y r.sock r.src o) hab (provO_dunno y o)
+      (provO_blank dark_blank (exactAt_zero y o))
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -664,26 +661,12 @@ theorem provO_darnDown : ∀ (ax : Nat) (y : Noun) (one two : Sock) (rec don : N
   · rename_i hstop
     simp only [Option.some.injEq] at hd
     subst hd
-    have hax1 : 1 ≤ ax := by
-      rcases hstop with h | _
-      · omega
-      · rcases Nat.lt_or_ge ax 1 with h | h
-        · have : ax = 0 := by omega
-          subst this; simp [edit?, axisPath_zero] at he
-        · exact h
-    rw [editDown_eq _ _ _ _ hax1]
+    subst hstop
+    rw [editDown_eq _ _ _ _ (Nat.le_refl 1)]
     apply provO_up hc
-    rcases hstop with rfl | ⟨_, hno⟩
-    · simp only [edit?_one, Option.some.injEq] at he
-      subst he
-      rw [editAt.eq_def]; simpa using h2
-    · apply provO_blank
-      · cases two with
-        | void => exact absurd rfl h2.nonvoid
-        | mk c d =>
-          refine ⟨c, d, rfl, ?_⟩
-          cases c <;> simp_all [Sock.isNo, Cape.isNo]
-      · exact exactAt_editAt ax y rec don n v n'' h1.exact h2.exact he
+    simp only [edit?_one, Option.some.injEq] at he
+    subst he
+    rw [editAt.eq_def]; simpa using h2
   · rename_i hstop
     split at hd
     · simp at hd
@@ -739,25 +722,16 @@ theorem provO_darn {y : Noun} {one two s : Sock} {rec don : Noun} {ax : Nat} {n 
       · exact absurd rfl h1.nonvoid
       · exact absurd rfl h2.nonvoid
     · rename_i hv
-      have hexact : ExactAt y (if rec = A 0 ∧ don = A 0 then A 0 else Pi.editDown rec ax don []) (some n'') := by
-        split
-        · exact exactAt_zero _ _
-        · rw [editDown_eq _ _ _ _ hax1]; exact exactAt_editAt ax y rec don n v n'' h1.exact h2.exact he
-      split at hd
-      · simp only [Option.some.injEq] at hd
-        subst hd
-        exact provO_blank dunno_blank hexact
-      · rename_i hno
-        split
-        · rename_i hz
-          obtain ⟨rfl, rfl⟩ := hz
-          have f1 : Fits one n := by simpa [FitsOpt, sockAt, slotO_nil] using h1.const [] rfl
-          have f2 : Fits two v := by simpa [FitsOpt, sockAt, slotO_nil] using h2.const [] rfl
-          have fs := darn_fits f1 f2 he (by unfold So.darn; rw [if_neg hax, if_neg hv, if_neg hno]; exact hd)
-          refine ⟨?_, exactAt_zero _ _, fun π _ => fitsOpt_sockAt π fs⟩
-          intro h; subst h; exact fs
-        · have := provO_darnDown ax y one two rec don [] [] [] n v n'' s h1 h2 he CtxProv.nil hd
-          simpa [plug] using this
+      split
+      · rename_i hz
+        obtain ⟨rfl, rfl⟩ := hz
+        have f1 : Fits one n := by simpa [FitsOpt, sockAt, slotO_nil] using h1.const [] rfl
+        have f2 : Fits two v := by simpa [FitsOpt, sockAt, slotO_nil] using h2.const [] rfl
+        have fs := darn_fits f1 f2 he (by unfold So.darn; rw [if_neg hax, if_neg hv]; exact hd)
+        refine ⟨?_, exactAt_zero _ _, fun π _ => fitsOpt_sockAt π fs⟩
+        intro h; subst h; exact fs
+      · have := provO_darnDown ax y one two rec don [] [] [] n v n'' s h1 h2 he CtxProv.nil hd
+        simpa [plug] using this
 
 /-! ## `+compose:pi`: the product of a direct call -/
 

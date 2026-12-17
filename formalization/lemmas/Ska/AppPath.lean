@@ -25,14 +25,24 @@ theorem has_nil_yes {c : Cape} (h : c.Has []) : c = Cape.yes := by
   | no => exact absurd h id
   | cell _ _ => exact absurd h id
 
-theorem knit_blank_inv {A B : Sock} (h : (So.knit A B).Blank) : A.Blank ∧ B.Blank := by
+/-- `+knit-fold:so` (the cons of `+app:ca`) of two socks that are not `%void` is not `%void`. -/
+theorem knitFold_ne_void {Sl Sr : Sock} (hl : Sl ≠ Sock.void) (hr : Sr ≠ Sock.void) :
+    So.knitFold Sl Sr ≠ Sock.void := by
+  cases Sl with
+  | void => exact absurd rfl hl
+  | mk l d1 =>
+    cases Sr with
+    | void => exact absurd rfl hr
+    | mk r d2 => simp only [So.knitFold]; split <;> simp [Sock.dunno]
+
+theorem knitFold_blank_inv {A B : Sock} (h : (So.knitFold A B).Blank) : A.Blank ∧ B.Blank := by
   cases A with
-  | void => exact absurd h (by simp [So.knit]; exact Sock.Blank.not_void)
+  | void => exact absurd h (by simp [So.knitFold]; exact Sock.Blank.not_void)
   | mk l d1 =>
     cases B with
-    | void => exact absurd h (by simp [So.knit]; exact Sock.Blank.not_void)
+    | void => exact absurd h (by simp [So.knitFold]; exact Sock.Blank.not_void)
     | mk r d2 =>
-      simp only [So.knit] at h
+      simp only [So.knitFold] at h
       split at h
       · rename_i hc
         unfold Ca.con at hc
@@ -74,17 +84,17 @@ theorem app_ne_void : ∀ (c : Cape) {s : Sock}, s ≠ Sock.void → Ca.app c s 
       · simp
       · split
         · simp [Sock.dunno]
-        · exact knit_ne_void (ih1 (hed_ne_void hs)) (ih2 (tel_ne_void hs))
+        · exact knitFold_ne_void (ih1 (hed_ne_void hs)) (ih2 (tel_ne_void hs))
 
-theorem hed_tel_knit {A B : Sock} (hA : A ≠ Sock.void) (hB : B ≠ Sock.void) (hn : ¬ (So.knit A B).Blank) :
-    So.hed (So.knit A B) = A ∧ So.tel (So.knit A B) = B := by
+theorem hed_tel_knitFold {A B : Sock} (hA : A ≠ Sock.void) (hB : B ≠ Sock.void) (hn : ¬ (So.knitFold A B).Blank) :
+    So.hed (So.knitFold A B) = A ∧ So.tel (So.knitFold A B) = B := by
   cases A with
   | void => exact absurd rfl hA
   | mk l d1 =>
     cases B with
     | void => exact absurd rfl hB
     | mk r d2 =>
-      simp only [So.knit] at hn ⊢
+      simp only [So.knitFold] at hn ⊢
       split
       · rename_i hc; rw [if_pos hc] at hn; exact absurd ⟨_, _, rfl, rfl⟩ hn
       · rename_i hc
@@ -130,7 +140,7 @@ theorem app_blank_part : ∀ (q : List Bool) (c : Cape) (t : Sock), (Ca.app c t)
           | yes => exact sockAt_blank _ hb
           | no => exact absurd (hc []) id
           | cell ch ct =>
-            obtain ⟨h1, h2⟩ := knit_blank_inv hb
+            obtain ⟨h1, h2⟩ := knitFold_blank_inv hb
             cases b
             · exact ih ch _ h1 (fun r => hc r)
             · exact ih ct _ h2 (fun r => hc r)
@@ -177,18 +187,18 @@ theorem fitsOpt_app_part : ∀ (q : List Bool) (W : Cape) (s : Sock) (o : Option
             simp only at h
             have hA := app_ne_void wh (hed_ne_void (s := Sock.mk cs d) (by simp))
             have hB := app_ne_void wt (tel_ne_void (s := Sock.mk cs d) (by simp))
-            by_cases hk : (So.knit (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d)))).Blank
-            · obtain ⟨h1, h2⟩ := knit_blank_inv hk
+            by_cases hk : (So.knitFold (Ca.app wh (So.hed (Sock.mk cs d))) (Ca.app wt (So.tel (Sock.mk cs d)))).Blank
+            · obtain ⟨h1, h2⟩ := knitFold_blank_inv hk
               apply fitsOpt_blank
               cases b
               · exact app_blank_part q wh _ h1 (fun r => hW r)
               · exact app_blank_part q wt _ h2 (fun r => hW r)
-            · obtain ⟨eh, et⟩ := hed_tel_knit hA hB hk
+            · obtain ⟨eh, et⟩ := hed_tel_knitFold hA hB hk
               cases b
-              · have h' : FitsOpt (sockAt (So.hed (So.knit _ _)) q) o := h
+              · have h' : FitsOpt (sockAt (So.hed (So.knitFold _ _)) q) o := h
                 rw [eh] at h'
                 exact ih wh _ o (fun r => hW r) h'
-              · have h' : FitsOpt (sockAt (So.tel (So.knit _ _)) q) o := h
+              · have h' : FitsOpt (sockAt (So.tel (So.knitFold _ _)) q) o := h
                 rw [et] at h'
                 exact ih wt _ o (fun r => hW r) h'
 

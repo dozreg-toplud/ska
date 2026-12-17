@@ -325,7 +325,7 @@ theorem good_call (hT : TabOK lib code tab) (IH : GoGood lib code go) {b c : Nou
           exact Gi.prod y gul p (Gs.prod x gul y hx m1) m3
       · -- a direct call
         simp only [Option.bind_eq_some_iff] at h
-        obtain ⟨d, hd, h⟩ := h
+        obtain ⟨idSock, hid, d, hd, h⟩ := h
         split at h
         · cases h
         · rename_i lc _ _
@@ -334,13 +334,15 @@ theorem good_call (hT : TabOK lib code tab) (IH : GoGood lib code go) {b c : Nou
           obtain ⟨nb, hnb⟩ := hT.code _ _ d hd
           have hg : ∀ x gul g, Fits sub.sock x → Mink lib gul [] x c (Tone.zero g) → g = C fa fb :=
             fun x gul g hx hm => by have := Gf.prod x gul g hx hm; rw [hfp] at this; exact this
-          refine Good.of_plain (Annot.direct (bl := ⟨d.less, C fa fb⟩) Gs.annot Gf.annot hnb ?_ hg)
-            ?_ rfl rfl rfl
-          · exact fun x gul y hx hm => hT.less _ _ d hd y (Gs.prod x gul y hx hm)
+          -- `.a` of the info is `*sock` here: the clause (CAPE) asks nothing
+          refine Good.of_plain (Annot.direct (bl := ⟨d.less, C fa fb⟩) Gs.annot Gf.annot hnb ?_
+            (fun _ _ _ _ _ => trivial) hg) ?_ rfl rfl rfl
+          · exact fun x gul y hx hm =>
+              hT.less _ _ d hd y ((foldDark_fits hid y).2 (Gs.prod x gul y hx hm))
           · intro x gul p hx hm
             obtain ⟨y, g, m1, m2, m3⟩ := mink_inv_n2 hm
             rw [hg x gul g hx m2] at m3
-            exact hT.prod _ _ d hd y gul p (Gs.prod x gul y hx m1) m3
+            exact hT.prod _ _ d hd y gul p ((foldDark_fits hid y).2 (Gs.prod x gul y hx m1)) m3
     · -- an indirect call
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h

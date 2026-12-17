@@ -105,6 +105,8 @@ theorem msgAnno_blank' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr 
       obtain ⟨rfl, rfl⟩ := heq2
       simp only [Cape.isNo, Bool.and_eq_true] at hc
       simp only at hk
+      split
+      · exact dark_blank
       exact knit_blank
         (ih _ _ (by have := msr_hed_lt (c := Cape.cell ah aT) (by simp) d
                     have := msr_hed_lt (c := Cape.cell bh bT) (by simp) db; simp only at hk ⊢; omega)
@@ -141,6 +143,8 @@ theorem msgAnno_fits_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.
       have h2 := msr_hed_lt (c := Cape.cell bh bT) (by simp) db
       have h3 := msr_tel_lt (c := Cape.cell ah aT) (by simp) da
       have h4 := msr_tel_lt (c := Cape.cell bh bT) (by simp) db
+      split
+      · exact dark_blank.fits n
       cases n with
       | cell n1 n2 =>
         exact knit_fits (ih _ _ (by simp only; omega) _ (hed_fits hf))
@@ -254,7 +258,7 @@ theorem msgSock_blank_left' : ∀ (k : Nat) (a b m : Sock), nsize a.data < k →
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at hm
       obtain ⟨h, hh, t, ht, rfl⟩ := hm
       simp only [Sock.data, nsize] at hk
-      exact knit_blank (ih _ _ _ (by simp only [Sock.data]; omega) ⟨_, _, rfl, hc.1⟩ hh)
+      exact knitFold_blank (ih _ _ _ (by simp only [Sock.data]; omega) ⟨_, _, rfl, hc.1⟩ hh)
         (ih _ _ _ (by simp only [Sock.data]; omega) ⟨_, _, rfl, hc.2⟩ ht)
     · cases hm
     · cases hm; exact dunno_blank
@@ -281,13 +285,13 @@ theorem msgSock_fits_left' : ∀ (k : Nat) (a b m : Sock) (n : Noun), nsize a.da
       simp only [Sock.data, nsize] at hk
       cases n with
       | cell n1 n2 =>
-        exact knit_fits (ih (Sock.mk ah ad1) _ _ _ (by simp only [Sock.data]; omega) (hed_fits hf) hh)
+        exact knitFold_fits (ih (Sock.mk ah ad1) _ _ _ (by simp only [Sock.data]; omega) (hed_fits hf) hh)
           (ih (Sock.mk aT ad2) _ _ _ (by simp only [Sock.data]; omega) (tel_fits hf) ht)
       | atom k =>
         simp only [Fits, FitsCape] at hf
         rcases hf with hno | ⟨_, _, _, _, _, hn, _⟩
         · simp only [Bool.and_eq_true] at hno
-          exact (knit_blank (msgSock_blank_left ⟨_, _, rfl, hno.1⟩ hh)
+          exact (knitFold_blank (msgSock_blank_left ⟨_, _, rfl, hno.1⟩ hh)
             (msgSock_blank_left ⟨_, _, rfl, hno.2⟩ ht)).fits _
         · cases hn
     · cases hm
