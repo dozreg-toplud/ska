@@ -374,7 +374,7 @@ theorem softMake_sharp {p : SoftPart} {x : Nat} (hx : x ≠ 0) (hp : p.node = 0 
     rw [hr]
     refine Ret.bind (softName_ret _ _) fun n s4 h4 => ?_
     obtain ⟨rfl, rfl⟩ := h4
-    refine Ret.pure ⟨⟨⟨rfl, fun _ hb => hb, fun _ ht => ht, Nat.le_succ _⟩, Nat.le_refl _⟩, rfl, fun l hl => ?_,
+    refine Ret.pure ⟨⟨Keeps.same rfl rfl rfl (Nat.le_succ _), Nat.le_refl _⟩, rfl, fun l hl => ?_,
       Nat.le_refl _, fun y hy => ?_⟩
     · have hne : l ≠ s.g.bo := by
         rcases hl with hl | hl
@@ -739,7 +739,8 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     · rw [h'] at hp; cases hp
   · have hl2 : s2.g.bo ≤ l := hl
     exact ⟨by rw [fr.high l hl2, hsofp1]; exact (hf l (by omega)).1,
-      by rw [fr.soft, hsoft1]; exact (hf l (by omega)).2⟩
+      by rw [fr.soft, hsoft1]; exact (hf l (by omega)).2.1,
+      (k1.trans fr.g).keep.untag l (Or.inr hl2) (hf l (by omega)).2.2⟩
   · cases hq : HoonMap.get s2.sofp x.o with
     | none => rfl
     | some p =>

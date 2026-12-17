@@ -29,11 +29,12 @@ open Lazy
 
 /-- `sofp.gen` names nothing at `bo-gen` or above. -/
 def Fresh (s : GenSf TM) : Prop :=
-  ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none ∧ HoonMap.get s.soft l = none
+  ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none ∧ HoonMap.get s.soft l = none ∧ HoonMap.get s.g.tags l = none
 
 theorem Fresh.keepM {s s' : GenSf TM} (h : Fresh s) (k : KeepsM s s') : Fresh s' :=
   fun l hl => ⟨k.none (h l (Nat.le_trans k.g.keep.bo hl)).1,
-    k.soft.2 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2⟩
+    k.soft.2 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2.1,
+    k.g.keep.untag l (Or.inr hl) (h l (Nat.le_trans k.g.keep.bo hl)).2.2⟩
 
 /-- An entry has a tag: at its block, or for a soft label at the block of its part. -/
 def EntTag (s : GenSf TM) (e : LazyEnt LS) : Prop :=

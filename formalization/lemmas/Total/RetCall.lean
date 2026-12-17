@@ -142,13 +142,13 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
   obtain ⟨rfl, k2, hb2, hre2, hbo2, hsoft2, hsofp2⟩ := h
   refine Ret.bind (emitS_retE _ s2) fun h s3 hh => ?_
   obtain ⟨rfl, k3, hb3, hre3, hbo3, hsoft3, hsofp3⟩ := hh
-  refine Ret.bind (Ret.liftS (setTag_retT s1.g.bo region s3.g)) fun _ s4 hh => ?_
-  obtain ⟨⟨k4, htag, hbo4⟩, hsoft4, hsofp4⟩ := hh
+  refine Ret.bind (Ret.liftS (setTag_retT ((k1.trans k2).trans k3) s1.g.bo region k1.keep.bo (by omega)))
+    fun _ s4 hh => ?_
+  obtain ⟨⟨kR, htag, hbo4, hre4, hbk4, -⟩, hsoft4, hsofp4⟩ := hh
   have hc4 : HoonMap.get s4.soft call = some c := by rw [hsoft4, hsoft3, hsoft2, hsoft1]; exact hc
   have es4 : s4.soft = s.soft := by rw [hsoft4, hsoft3, hsoft2, hsoft1]
   have ep4 : s4.sofp = s.sofp := by rw [hsofp4, hsofp3, hsofp2, hsofp1]
   have hbo4' : s4.g.bo = s.g.bo + 3 := by omega
-  have kR : KeepsR s.g s4.g := ((k1.trans k2).trans k3).trans k4
   refine Ret.bind (P := fun _ s5 => s5 = { s4 with soft := HoonMap.put (HoonMap.del s4.soft call) s1.g.bo ({ c with head := s2.g.bo, last := s.g.bo } : SoftCall) }) ⟨(), _, by simp [jmp0, hc4], rfl⟩ fun _ s5 h5 => ?_
   subst h5
   refine Ret.bind (softName_ret _ _) fun n s6 h6 => ?_
@@ -162,18 +162,19 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
   obtain ⟨rfl, rfl⟩ := h7
   have hsp : HoonMap.get (HoonMap.put s4.sofp s4.g.bo (⟨s1.g.bo, 1, 1⟩ : SoftPart)) s4.g.bo =
       some ⟨s1.g.bo, 1, 1⟩ := by rw [HoonMap.get_put, if_pos rfl]
-  have blkO : Blk s4.g s1.g.bo := ((hb2.keep k3.keep).keep k4.keep)
-  have blkH : Blk s4.g s2.g.bo := hb3.keep k4.keep
-  refine Ret.pure ⟨⟨⟨kR.keep.drop, kR.keep.blk, kR.keep.tag, Nat.le_succ_of_le kR.keep.bo⟩, kR.re⟩,
+  have blkO : Blk s4.g s1.g.bo := hbk4 _ (hb2.keep k3.keep)
+  have blkH : Blk s4.g s2.g.bo := hbk4 _ hb3
+  refine Ret.pure ⟨⟨kR.keep.trans (Keeps.same rfl rfl rfl (Nat.le_succ _)), kR.re⟩,
     fun l hl => ?fr, ?goal, ⟨rfl, blkH, ?plain, ?old⟩, by rw [hbo4'], fun l hl => ?sofp, fun l hl hl' => ?soft⟩
   case fr =>
     have hl' : s4.g.bo + 1 ≤ l := hl
-    refine ⟨?_, ?_⟩
+    refine ⟨?_, ?_, ?_⟩
     · show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) l = none
       rw [HoonMap.get_put, if_neg (by omega), ep4]; exact (hf l (by omega)).1
     · show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) l = none
       rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_neg (by omega), es4]
-      exact (hf l (by omega)).2
+      exact (hf l (by omega)).2.1
+    · exact kR.keep.untag l (Or.inr (by omega)) (hf l (by omega)).2.2
   case plain =>
     show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) s2.g.bo = none
     rw [HoonMap.get_put, if_neg (by omega), ep4]; exact (hf _ (by omega)).1
@@ -245,19 +246,19 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     ⟨(hf0 l hl).1, by
       show HoonMap.get (HoonMap.put s0.soft call c) l = none
       have hl' : s0.g.bo ≤ l := hl
-      rw [HoonMap.get_put, if_neg (by omega)]; exact (hf0 l hl).2⟩
+      rw [HoonMap.get_put, if_neg (by omega)]; exact (hf0 l hl).2.1, (hf0 l hl).2.2⟩
   have hc : HoonMap.get ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).soft call = some c := by
     show HoonMap.get (HoonMap.put s0.soft call c) call = some c
     rw [HoonMap.get_put, if_pos rfl]
   refine (softBond_keeps region hf hc hcl hreg hne hnp hnl).mono fun r s' h => ?_
   obtain ⟨kR, hf', hg, ht, el, hsofp, hsoft⟩ := h
-  refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2⟩⟩, hf', hg, ht,
+  refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2.1⟩⟩, hf', hg, ht,
     fun e he => ?_, fun x hx => ?_, fun l p hp => ?_⟩
   · have hl' : l < s0.g.bo := hl
     have := hsofp l (by show l ≠ s0.g.bo + 3; omega)
     rw [this] at hp; exact hp
   · have hlc : l ≠ call := fun e => by rw [e, h0c] at hc0; cases hc0
-    have hlo : l ≠ s0.g.bo + 1 := fun e => by rw [e, (hf0 _ (by omega)).2] at hc0; cases hc0
+    have hlo : l ≠ s0.g.bo + 1 := fun e => by rw [e, (hf0 _ (by omega)).2.1] at hc0; cases hc0
     refine ⟨c0, ?_, rfl⟩
     rw [hsoft l hlc hlo]
     show HoonMap.get (HoonMap.put s0.soft call c) l = some c0
@@ -381,7 +382,7 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
     have hne : subNed ≠ Need.none := fun e => hsn (by rw [← hto, e]; exact (hs p).1)
     refine Ret.bind (softNew_ret _ _ _ _ _ _ _ _ _ _ s6) fun _ s6a h6a => ?_
     obtain ⟨c, es⟩ := h6a
-    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2) (by omega) es hregs6 hne
+    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) es hregs6 hne
       hnp hnl
 
 /-- **`[%mean p b q]`**, the deferred trap, where the need of the arm is defined and is a shape with `ShapeOK`
@@ -452,7 +453,7 @@ theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) 
   refine (softIf_ret sof sA.g.bo 1 b rin ned sur 0 0 Option.none s0).mono fun cb s6 h6 => ?_
   obtain ⟨rfl, h6⟩ := h6
   exact ⟨s0, k.keepsM, hfA.keepM k.keepsM, by omega, ThOK.fresh hfA k hb (by omega), Retire.ofL k _,
-    by rw [hsoft]; exact (hfA _ (Nat.le_refl _)).2, h6⟩
+    by rw [hsoft]; exact (hfA _ (Nat.le_refl _)).2.1, h6⟩
 
 /-- The block of a call that returns: `+simple-next`, `+kerf`, the block. -/
 theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need)
@@ -478,7 +479,7 @@ theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin 
   refine (softIf_ret sof s2.g.bo 0 b rin ned sur pro out key s0).mono fun cb s6 h6 => ?_
   obtain ⟨rfl, h6⟩ := h6
   refine ⟨s0, k1.keepsM.trans (km.trans k.keepsM), hf2.keepM k.keepsM, by omega, ThOK.fresh hf2 k hb (by omega),
-    fun l p' hp' => ?_, by rw [hsoft]; exact (hf2 _ (Nat.le_refl _)).2, h6⟩
+    fun l p' hp' => ?_, by rw [hsoft]; exact (hf2 _ (Nat.le_refl _)).2.1, h6⟩
   rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
   · exact Or.inl (by rw [hsofp]; exact h)
   · exact Or.inr ⟨e, he1 e he, eo⟩

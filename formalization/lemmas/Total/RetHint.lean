@@ -117,10 +117,10 @@ theorem lazyBound_keeps {nex : NextL LS} (region : List Nat) {s : GenSf TM} (hf 
       refine Ret.bind (emit_retB _ s.g) fun o g1 h1 => ?_
       obtain ⟨k1, eo, eb, hbo⟩ := h1
       subst eo
-      refine Ret.bind (setTag_retT s.g.bo region g1) fun _ g2 h2 => ?_
-      obtain ⟨k2, -, hbo2⟩ := h2
+      refine Ret.bind (setTag_retT k1 s.g.bo region (Nat.le_refl _) (by omega)) fun _ g2 h2 => ?_
+      obtain ⟨k2, -, hbo2, -, hb2, -⟩ := h2
       rw [if_pos ht.args]
-      refine Ret.pure ⟨k1.trans k2, ?_, eb.keep k2.keep, by rw [hbo2, hbo]⟩
+      refine Ret.pure ⟨k2, ?_, hb2 _ eb, by rw [hbo2, hbo]⟩
       simp [entIf, he]
     refine (Ret.liftS core).mono fun r s' h => ?_
     obtain ⟨⟨kR, hr, hb, hbo⟩, hsoft, hsofp⟩ := h

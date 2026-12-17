@@ -407,8 +407,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
   have tagT : ∀ o, Tag s.g o → Tag s'.g o := fun o hb => by
     unfold Tag at hb ⊢; rw [fr.drop, fr.tags]; exact hb
   have kR : KeepsR s.g s'.g :=
-    ⟨⟨fr.drop, fun o hb => by rw [fr.blocks]; exact hb, fun o hb => by rw [fr.tags]; exact hb, fr.bo⟩,
-      Nat.le_of_eq fr.re.symm⟩
+    ⟨Keeps.same fr.drop fr.blocks fr.tags fr.bo, Nat.le_of_eq fr.re.symm⟩
   have plainN : ∀ e ∈ laz.ents, HoonMap.get s.sofp e.o = none → HoonMap.get s'.sofp e.o = none :=
     fun e he hn => by
       rcases fr.low e.o (hg.old e he) with h' | ⟨h', _⟩
@@ -428,7 +427,8 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     · exact Or.inr ⟨p, a, ⟨b, c⟩, d⟩
   refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, SoftHeads.of_eq (by rw [fr.soft])⟩,
     fun l hl => ⟨by rw [fr.high l hl]; exact (hf l (Nat.le_trans fr.bo hl)).1,
-      by rw [fr.soft]; exact (hf l (Nat.le_trans fr.bo hl)).2⟩, ?_,
+      by rw [fr.soft]; exact (hf l (Nat.le_trans fr.bo hl)).2.1,
+      kR.keep.untag l (Or.inr hl) (hf l (Nat.le_trans fr.bo hl)).2.2⟩, ?_,
     fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_, hT.2.1, hT.2.2⟩
   · rcases fr.low l hl with h' | ⟨h', _⟩
     · rw [h'] at hp; exact hp
