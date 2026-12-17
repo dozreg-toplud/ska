@@ -80,19 +80,24 @@ def BakeLaw (less : Sock) (nedF : Need) (bak : Need × List (Nat × Noun)) (o : 
       runFrom O (unpM g') [] scry st mB trace (jmp0 o) = runFrom O (unpM g) [] scry st mF trace (jmp0 o)
 
 /-- **(COERCE), the law of `+coerce-lazy`**: `s1` is the state after `+run` toward `%done` and `nex` what it
-hands back, `nedF` is `ned-final`, `s3` the state after `+coerce-lazy`.  When `+soft-done` closes `s3`, then for
-every subject with the parts of `ned-final`, in every form: `+soft-done` closes `s1` under the requests of the
+hands back, `nedF` is `ned-final`, `s3` the state after `+coerce-lazy`, `less` the sock of the bell.  When
+`+soft-done` closes `s3`, then for every subject THAT THE SOCK FITS with the parts of `ned-final`, in every form: `+soft-done` closes `s1` under the requests of the
 need about that subject, and the closed code of `s3`, from the store of the parts by `ned-final` and with NO
 request, does what the closed code of `s1` does under those requests.
 
 The crash order: a request of the need that the subject cannot honour is, in `Run`, a crash on entry to the block
 of the request with the trace there; the deconsing code of `+coerce-sure` is put in front of the body of that
 same block, so its crash has the same trace.  Executed: the two sides are EQUAL (row `finCoerce`, no difference
-even in the content of mean frames); the law asks for no more than (RUN) gives. -/
-def CoerceLaw (s1 : GenSf TM) (nex : NextL LS) (nedF : Need) (s3 : GenSf TM) : Prop :=
+even in the content of mean frames); the law asks for no more than (RUN) gives.
+
+`SkaModel.Fits less subj` is NEEDED (added 2026-12-17, run two): `+coerce-sure` drops a look that the cape of the
+bell knows (`coerceLok`, Hoon 6804 to 6810), so on a subject that does not fit the sock the code returns where the
+request crashes.  Executed on the hand-built nomm `[7 [0 6] [1 0]]` with the sock `[| [& |]]` and the subject `0`
+(`fin/laxrow/look2.out`).  Every point of the row `finCoerce` fits its sock. -/
+def CoerceLaw (less : Sock) (s1 : GenSf TM) (nex : NextL LS) (nedF : Need) (s3 : GenSf TM) : Prop :=
   (softDone softEmit TreapMap.tap s3).isSome = true →
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (mF : Regs) (f : Form),
-    fillNeed whole nedF subj HoonMap.empty = some mF →
+    SkaModel.Fits less subj → fillNeed whole nedF subj HoonMap.empty = some mF →
     Closes (World.enter O st trace) s1 (about subj nex.th.there nex.laz f) = true ∧
     blur (Run ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) []) =
       blur (Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f))

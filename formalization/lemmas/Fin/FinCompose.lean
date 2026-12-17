@@ -262,7 +262,7 @@ theorem fin_tail (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm pes str)
-    (hCo : CoerceLaw S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hE : SoftEmitAt env S.s1 S.nex)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (mB : Regs)
     (hO : OracleOK O code env.need) (hF : Fits code nm subj) (hB : SkaModel.Fits b.less subj)
@@ -271,7 +271,7 @@ theorem fin_tail (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     blur ((runFrom O (unpM S.g4) [] (A 0) st mB trace (jmp0 S.nex.th.there)).map (·.1)) =
       blur (nommF libT (A 0) code fuel trace subj nm) := by
   obtain ⟨mF, hmF, hbk⟩ := hBa O st trace (A 0) subj mB hB hmB
-  obtain ⟨hC1, hco⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF whole hmF
+  obtain ⟨hC1, hco⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF whole hB hmF
   rw [hbk, ← run_closed O st mF trace S.s3 S.g3 (jmp0 S.nex.th.there) S.done, hco]
   exact run_done_enter env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel whole hO hF hs hC1
     (hE _ subj whole)
@@ -282,7 +282,7 @@ theorem fin_of_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
-    (hCo : CoerceLaw S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str)
     (hE : SoftEmitAt env S.s1 S.nex) :
     Fin env code b nm str := by
@@ -301,7 +301,7 @@ theorem fin_of_steps_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
-    (hCo : CoerceLaw S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
+    (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
       toStraightF g'.cond g'.blocks nd first = some str →
       SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
