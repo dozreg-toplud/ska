@@ -204,6 +204,10 @@ def doubleInt (a b : Anno) : Anno :=
   | ⟨Sock.mk ca da, ra⟩, ⟨Sock.mk cb db, rb⟩ =>
     if hc : ca = Cape.no ∨ cb = Cape.no then Anno.dunno else
     if !(ca.isCellB || cb.isCellB || isCellN ra || isCellN rb) then Anno.dunno else
+    -- round of 2026-12-17: a cell in both is a cell; a side that knows only that gives `[[| |] 0 0]`
+    if !(So.cell (Sock.mk ca da) && So.cell (Sock.mk cb db)) then Anno.dunno else
+    if So.dark (Sock.mk ca da) || So.dark (Sock.mk cb db) then
+      ⟨Sock.mk (Cape.cell Cape.no Cape.no) (C (A 0) (A 0)), A 0⟩ else
     let h := doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩
     let t := doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
     ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩
