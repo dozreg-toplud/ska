@@ -1116,7 +1116,7 @@ structure EmitHyp (P : WPar) (e : SoftCall) : Prop where
   head : P.Own e.head
   last : P.Own e.last
   plain : P.Own e.plain
-  epil : ∀ epil body, e.aux = some (epil, body) → P.Own epil
+  epil : e.kin = 2 → ∀ epil body, e.aux = some (epil, body) → P.Own epil
   out_lt : e.kin ≠ 1 → e.out < P.bo0
   op_po : e.kin ≠ 1 → P.OP e.plain e.out
   op_lp : P.OP e.last e.plain
@@ -1179,13 +1179,15 @@ theorem cons_respec (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock
 set_option maxHeartbeats 3200000 in
 /-- **`+soft-emit` with an owner for every new block**: from a state of the invariant, `+soft-emit` of a call
 whose owners are as `EmitHyp` says leaves a state of the invariant. -/
-theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H : EmitHyp P e) :
+theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H0 : e.req ≠ [] → EmitHyp P e) :
     Wlk P (fun _ => False) (softEmit o e : CM TM Unit) (fun _ _ => False) := by
   refine Wlk.knowOld ?_
   unfold Comp.softEmit
   split
   · exact Wlk.pure _ (fun _ h => h.elim)
-  · split
+  · rename_i hreq
+    have H := H0 hreq
+    split
     · exact Wlk.crash
     · refine Wlk.bindR (cuts_respec _ e) (fun p hS => ?_)
       obtain ⟨opsC, topsC⟩ := p
@@ -1268,7 +1270,7 @@ theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H : EmitHyp P e) :
           split
           · rename_i hk2
             have hne : e.kin ≠ 1 := by rw [hk2]; decide
-            exact softEmitMean_wk hP K3 e.aux e.out e.plain e.last _ kon rub H.plain H.last H.epil
+            exact softEmitMean_wk hP K3 e.aux e.out e.plain e.last _ kon rub H.plain H.last (H.epil hk2)
               (H.out_lt hne) (H.op_po hne) H.op_lp hkon (hkr rub (Or.inr rfl))
               (fun fail K' hK' hfail => softFlag_wk hP K' e _ _ ht lt fail H.head H.last hargs'
                 (hK' _ (hK23 _ hth)) (hK' _ hlt) hfail
