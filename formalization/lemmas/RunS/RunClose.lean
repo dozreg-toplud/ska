@@ -22,6 +22,7 @@ import lemmas.RunS.RunConsLaw
 import lemmas.RunS.RunTenLaw
 import lemmas.RunS.RunSpy
 import lemmas.RunS.RunLoob
+import lemmas.RunS.RunInc
 
 /-! # The closure of (RUN) over the proved cases of `$` (track RN1, round of 2026-12-16)
 
