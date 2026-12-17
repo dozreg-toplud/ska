@@ -62,7 +62,7 @@ theorem KeepsR.trans {g g' g'' : Gen TM} (h : KeepsR g g') (h' : KeepsR g' g'') 
 
 theorem OnlyRe.keepsR {g g' : Gen TM} (h : OnlyRe g g') : KeepsR g g' := by
   obtain ⟨n, hn, rfl⟩ := h
-  exact ⟨⟨rfl, fun _ h => h, fun _ h => h⟩, hn⟩
+  exact ⟨⟨rfl, fun _ h => h, fun _ h => h, Nat.le_refl _⟩, hn⟩
 
 /-- The step returns, keeps the state in the sense of `Keeps`, and `re-gen` does not fall. -/
 def RetR {α : Type} (m : CM TM α) (g : Gen TM) : Prop := Ret m g (fun _ g' => KeepsR g g')

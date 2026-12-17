@@ -79,11 +79,13 @@ structure Keeps (g g' : Gen TM) : Prop where
   drop : g'.drop = g.drop
   blk : ∀ o, (HoonMap.get g.blocks o).isSome = true → (HoonMap.get g'.blocks o).isSome = true
   tag : ∀ o, (HoonMap.get g.tags o).isSome = true → (HoonMap.get g'.tags o).isSome = true
+  bo : g.bo ≤ g'.bo
 
-theorem Keeps.refl (g : Gen TM) : Keeps g g := ⟨rfl, fun _ h => h, fun _ h => h⟩
+theorem Keeps.refl (g : Gen TM) : Keeps g g := ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_refl _⟩
 
 theorem Keeps.trans {g g' g'' : Gen TM} (h : Keeps g g') (h' : Keeps g' g'') : Keeps g g'' :=
-  ⟨h'.drop.trans h.drop, fun o hb => h'.blk o (h.blk o hb), fun o ht => h'.tag o (h.tag o ht)⟩
+  ⟨h'.drop.trans h.drop, fun o hb => h'.blk o (h.blk o hb), fun o ht => h'.tag o (h.tag o ht),
+    Nat.le_trans h.bo h'.bo⟩
 
 /-- `+add-ops` at `o` returns: the state drops code, or `o` is a block. -/
 def Blk (g : Gen TM) (o : Nat) : Prop := g.drop = true ∨ (HoonMap.get g.blocks o).isSome = true
@@ -110,7 +112,7 @@ theorem RetK.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen T
 /-! ## The base arms -/
 
 /-- `+re` returns. -/
-theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, ⟨rfl, fun _ h => h, fun _ h => h⟩⟩
+theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_refl _⟩⟩
 
 /-- `+emit` returns, the label is `bo-gen`, and it is a block afterwards. -/
 theorem emit_ret (b : Blob) (g : Gen TM) :
@@ -118,10 +120,10 @@ theorem emit_ret (b : Blob) (g : Gen TM) :
   by_cases hd : g.drop = true
   · exact ⟨g.bo, { g with bo := g.bo + 1 },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
-      ⟨rfl, fun _ h => h, fun _ h => h⟩, rfl, Or.inl hd⟩
+      ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_succ _⟩, rfl, Or.inl hd⟩
   · refine ⟨g.bo, { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
-      ⟨rfl, fun o h => ?_, fun _ h => h⟩, rfl, Or.inr ?_⟩
+      ⟨rfl, fun o h => ?_, fun _ h => h, Nat.le_succ _⟩, rfl, Or.inr ?_⟩
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) o).isSome = true
       rw [HoonMap.get_put]; split
       · rfl
@@ -136,7 +138,7 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
   · have hb := h.resolve_left hd
     obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } },
-      by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h'⟩
+      by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h', Nat.le_refl _⟩
     show (HoonMap.get (HoonMap.put g.blocks o _) o').isSome = true
     rw [HoonMap.get_put]; split
     · rfl
@@ -145,12 +147,12 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
 /-- `+proxy` returns in a lazy block with a tag. -/
 theorem proxy_ret {g : Gen TM} {o : Nat} (h : Tag g o) (r : Nat) : RetK (proxy r o : CM TM Nat) g := by
   by_cases hd : g.drop = true
-  · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], rfl, fun _ h' => h', fun _ h' => h'⟩
+  · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], rfl, fun _ h' => h', fun _ h' => h', Nat.le_refl _⟩
   · have ht := h.resolve_left hd
     obtain ⟨t, et⟩ := Option.isSome_iff_exists.mp ht
     have hd' : g.drop = false := by simpa using hd
     exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) },
-      by simp [proxy, hd', et], rfl, fun _ h' => h', fun _ h' => h'⟩
+      by simp [proxy, hd', et], rfl, fun _ h' => h', fun _ h' => h', Nat.le_refl _⟩
 
 /-- `+crash-need` returns at a block. -/
 theorem crashNeed_ret {g : Gen TM} {o : Nat} (h : Blk g o) (atom : Sum Nat Nat) (ned : Need) :
