@@ -17,7 +17,7 @@ and a 1 for the flag.  `merge` goes on to `nxt`.
   `x` and the flag `f` holding what `pre` held, where `x` fits the need; the store before with 0 in every
   register of the need and 1 in `f`, where it does not.
 
-The premise `soft nxt = none`: `+soft-try` does not read the table of the open calls, so the law is to be used
+The premise `soft nxt = none`: `+soft-try` does not read the table of the open calls, so the law is used (`soft_try_noSoft`)
 on the state without the record of the call that is being closed (the last try of `flag` goes on to the block
 of the bond of that call). -/
 
@@ -587,5 +587,70 @@ theorem soft_try (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n
         · rw [if_neg hyn, putAll_get_notin _ _ _ y hyn, HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
             if_neg (by omega)]
           exact hAm y hy
+
+/-! ## 5. The law on a state with open soft calls
+
+`+soft-try` runs while a soft call is being closed, and the last try of `flag` goes on to the block of the bond
+of that call, so `soft nxt = none` does not hold of the state itself, and the state after is not well formed
+with the record still there (the block `merge` jumps to a block of a bond and is no head).  `+soft-try` does not
+read the tables of the open calls and labels: the law holds on the state without them (`noSoft`). -/
+
+/-- The state without its open soft calls and its soft labels. -/
+def noSoft (s : GenSf TM) : GenSf TM := ⟨s.g, HoonMap.empty, HoonMap.empty⟩
+
+/-- A well formed state without its open soft calls and labels is well formed. -/
+theorem StOK_noSoft {s : GenSf TM} (h : StOK s) : StOK (noSoft s) := by
+  have hs : ∀ o, HoonMap.get (noSoft s).soft o = none := fun o => HoonMap.get_empty o
+  have hp : ∀ l, HoonMap.get (noSoft s).sofp l = none := fun l => HoonMap.get_empty l
+  obtain ⟨rank, hr, _⟩ := h.acyc
+  exact ⟨h.nodrop, h.lab, ⟨rank, hr, fun o e he => (by rw [hs o] at he; cases he)⟩, h.defs, h.cond, h.uses,
+    fun l p hl => (by rw [hp l] at hl; cases hl), h.tagl,
+    ⟨fun x b _ t _ c hc => (by rw [hs t] at hc; cases hc),
+     fun o c hc => (by rw [hs o] at hc; cases hc),
+     fun l sp c hl => (by rw [hp l] at hl; cases hl),
+     fun x b _ _ t _ => hs t,
+     fun l sp c hl => (by rw [hp l] at hl; cases hl),
+     fun l1 l2 p1 p2 h1 => (by rw [hp l1] at h1; cases h1),
+     SoftShape.ofNone hs⟩,
+    ⟨fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
+     fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
+     fun l p hl => (by rw [hp l] at hl; cases hl)⟩⟩
+
+/-- **The law of `+soft-try` on a state with open soft calls**: `soft_try` of the state without its open calls
+and labels.  `nxt` may be the block of a bond.  The tables of the calls and labels are not changed. -/
+theorem soft_try_noSoft (src : Nat) (ned : Need) (pre f nxt : Nat) (s s' : GenSf TM) (n : Nat)
+    (hrun : liftS (softTry src ned pre f nxt) s = some (n, s')) (hok : StOK s) (hnxt : nxt < s.g.bo)
+    (hsrc : src < s.g.re) (hpre : pre < s.g.re) (hf : f < s.g.re)
+    (hreg : ∀ k ∈ flattenNeed ned, k < s.g.re)
+    (hcn : ∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) (hcf : HoonMap.get s.g.cond f = none)
+    (hpo : unproxy s.g.cond pre ∉ flattenNeed ned) (hpf : unproxy s.g.cond pre ≠ f) :
+    (MonoExt (noSoft s) (noSoft s') ∧ s'.soft = s.soft ∧ s'.sofp = s.sofp) ∧
+    (s.g.bo < n ∧ n < s'.g.bo ∧ ∃ b, HoonMap.get (unpM s'.g) n = some b ∧ b.par = []) ∧
+    ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (bl : TM Blob) (X : Hook σ) (rq : List Req),
+      (∀ y, s.g.bo ≤ y → y < s'.g.bo → HoonMap.get bl y = HoonMap.get (unpM s'.g) y ∧ X.Inert y ∧
+        (y ≠ n → rq.filter (·.o == y) = [])) →
+      ∀ (st : σ) (m0 m : Regs) (tr : Trace) (x v : Noun),
+        fills m0 (rq.filter (·.o == n)) = some m → read (unproxy s.g.cond src) m = some x →
+        (fits ned x = true → read (unproxy s.g.cond pre) m = some v) →
+        ∃ m', runSoft O bl X rq scry st m0 tr ⟨[], n⟩ = runSoft O bl X rq scry st m' tr ⟨[], nxt⟩ ∧
+          (fits ned x = true → ∃ mF, fillNeed whole ned x m = some mF ∧
+            ∀ y, y < s.g.re → HoonMap.get m' y = if y = f then some (some v) else HoonMap.get mF y) ∧
+          (fits ned x = false → ∀ y, y < s.g.re → HoonMap.get m' y =
+            if y = f then some (some (A 1)) else
+              if y ∈ flattenNeed ned then some (some (A 0)) else HoonMap.get m y) := by
+  have hg : ∃ g', softTry src ned pre f nxt s.g = some (n, g') ∧ s' = { s with g := g' } := by
+    cases e : softTry src ned pre f nxt s.g with
+    | none => simp [liftS, e] at hrun
+    | some p =>
+      simp [liftS, e] at hrun
+      obtain ⟨rfl, rfl⟩ := hrun
+      exact ⟨p.2, rfl, rfl⟩
+  obtain ⟨g', e, rfl⟩ := hg
+  have hrun0 : liftS (softTry src ned pre f nxt) (noSoft s) = some (n, noSoft { s with g := g' }) := by
+    show (softTry src ned pre f nxt s.g).map (fun p => (p.1, ({ noSoft s with g := p.2 } : GenSf TM))) = _
+    rw [e]; rfl
+  obtain ⟨X, D, P⟩ := soft_try src ned pre f nxt (noSoft s) (noSoft { s with g := g' }) n hrun0 (StOK_noSoft hok)
+    (HoonMap.get_empty _) hnxt hsrc hpre hf hreg hcn hcf hpo hpf
+  exact ⟨⟨X, rfl, rfl⟩, D, P⟩
 
 end Formalization.SkaModel.RunSpec
