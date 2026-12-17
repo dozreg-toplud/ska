@@ -234,11 +234,13 @@ def callStep (tab : Tab) (go : FolGo) (mk : Option Noun) (bc df : Bool) (s f : F
           { gen with want := Ca.uni gen.want (distribute Cape.yes f.prod.src) }).bind fun i =>
       some (⟨Nomm.n7 s.nomm i.1.nomm, i.1.prod, false⟩, i.2)
     else
-      (tab s.prod.sock (C fa fb)).bind fun d =>
+      -- an identity knows no `[| |]` (`+fold-dark`, round of 2026-12-17)
+      (foldDark s.prod.sock).bind fun idSock =>
+      (tab idSock (C fa fb)).bind fun d =>
       match d.less with
       | Sock.void => none
       | Sock.mk lc _ =>
-        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk)),
+        some (⟨Nomm.n2 s.nomm f.nomm (some (⟨d.less, C fa fb⟩, mk, Sock.dunno)),
             ⟨d.prod, Pi.compose d.map s.prod.src⟩, false⟩,
           { gen with
             want := Ca.uni gen.want (Ca.uni (distribute Cape.yes f.prod.src)

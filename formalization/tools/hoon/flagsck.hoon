@@ -1,7 +1,12 @@
 ::  The flags of code against the model of lemmas/Ska/PokeFlags.lean (track P,
 ::  README Gaps 23, sixth session).  Phase 0: the 32 mixed pokes of
 ::  invdump2.hoon; phase 1 (after [%r ~], a fresh state): the 21 %full pokes
-::  of sprestdump.hoon.  After each poke:
+::  of sprestdump.hoon; phase 2 (a fresh state, track RL, 2026-12-17): 26
+::  %full pokes aimed at +have of +eval-finalized (a fetch and an edit below a
+::  known atom, below a known cell, below a part that is not known, below the
+::  %void product of [0 0]; the callee of track ENV whose call is dropped; the
+::  sock of a root is [| 0], so each program makes its own known parts).
+::  After each poke:
 ::  [%nb ph i bell nomm]  for each key of code not seen before in the phase,
 ::                        its index i, bell and nomm (entries never change);
 ::  [%pk ph n sccs flags] the SCCs of the whole table, callees first
@@ -97,6 +102,40 @@
       [%f [[mc mb] [1 2 3 4 5 6 0]] [9 4 [0 1]]]
       [%f [[ma mb] [9 8 7 0]] [9 5 [0 1]]]
   ==
+::  phase 2: +have.  hx always crashes (axis 2 of the constant 5); hg is a
+::  callee that is no leaf, so the scan keeps the direct call of hc
+=/  hx=*  [7 [1 5] 0 2]
+=/  hg=*  [2 [0 1] 1 hx]
+=/  hc=*  [2 [[1 hg] 0 1] 1 hg]
+=/  cmds2=(list $%([%f s=* f=*] [%d k=@ m=?] [%a r=? p=(list [path sock])] [%j k=@]))
+  :~
+      [%f 0 hx]
+      [%f 0 hc]
+      [%f 0 [7 hc 1 0]]
+      [%f 0 [8 hc 0 3]]
+      [%f 0 [7 [1 5] 0 3]]
+      [%f 0 [7 [1 5] 0 4]]
+      [%f 0 [7 [1 1 2] 0 2]]
+      [%f 0 [7 [1 1 2] 0 6]]
+      [%f 0 [7 [1 1 2] 0 12]]
+      [%f 0 [0 2]]
+      [%f 0 [7 [[1 5] 0 1] 0 4]]
+      [%f 0 [7 [[1 5] 0 1] 0 6]]
+      [%f 0 [7 [[1 5] 0 1] 0 3]]
+      [%f 0 [7 [[[1 5] 0 1] 1 7] 0 2]]
+      [%f 0 [7 [[[1 5] 0 1] 1 7] 0 7]]
+      [%f 0 [7 [[[1 5] 0 1] 1 7] 0 8]]
+      [%f 0 [7 [0 0] 0 2]]
+      [%f 0 [7 [0 0] 10 [2 1 7] 0 1]]
+      [%f 0 [10 [2 1 7] 1 5]]
+      [%f 0 [10 [2 1 7] 1 1 2]]
+      [%f 0 [10 [6 1 7] 1 1 2]]
+      [%f 0 [10 [2 1 7] [1 5] 0 1]]
+      [%f 0 [10 [6 1 7] [0 1] 1 5]]
+      [%f 0 [10 [4 1 7] [0 1] 1 5]]
+      [%f 0 [10 [2 1 7] 0 1]]
+      [%f 0 [7 [[1 5] 4 0 1] 0 3]]
+  ==
 =/  sccs-of
   |=  lon=long-ska
   ^-  (list (set bell))
@@ -163,4 +202,5 @@
   ~&  [%pk ph n `*`sc `*`fs]
   $(cmds t.cmds, n +(n))
 =+  (run 0 cmds)
-(run 1 cmds1)
+=+  (run 1 cmds1)
+(run 2 cmds2)

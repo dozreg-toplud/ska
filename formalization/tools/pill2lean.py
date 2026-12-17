@@ -886,6 +886,14 @@ def main():
     # trap of its %mean hint), so that the arm's formula is written out down
     # to that name.
     unlabeled = {'ca': {95: 'lot', 171: 'lack', 87: 'dif'}, 'so': {4: 'jibe'}, 'pi': {}}
+    # the arms of +so without a jet label that came with the cell capes (2026-12-17): their axes from the arm table
+    import json as _json
+    _tab = _json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pillarms', 'armtab.json')))
+    _so = _tab['alias'].get('lib', 's10') + '/so/'
+    for _hoon, _lean in (('knit-fold', 'knit_fold'), ('cell', 'cell'), ('dark', 'dark')):
+        if _so + _hoon in _tab['arms']:
+            unlabeled['so'][_tab['arms'][_so + _hoon]['cax']] = _lean
+    assert _tab['arms'][_so + 'jibe']['cax'] == 4
     bulk_named = set(i for i, nm in names.items() if nm.split('.')[0] in
                      ('root', 'nok', 'trap', 'core', 'layer0', 'layer1', 'layer2',
                       'layer3', 'layer4'))
@@ -952,8 +960,11 @@ def main():
             x = tail(x)
             ax = 2 * ax + 1
         return ax
-    knit_battery = [i for i, nm in names.items() if nm == 'so.knit.battery'][0]
-    assert (ca_lib, 15) in pulls(knit_battery), (ca_lib, so_lib, spine_axis(core, lib), pulls(knit_battery))
+    # +knit-fold:so (the +knit:so of before 2026-12-17, which no longer folds its cape) pulls +con:ca
+    knit_battery = ([i for i, nm in names.items() if nm in ('so.knit_fold.battery', 'so.knit-fold.battery')]
+                    or [i for i, nm in names.items() if nm == 'so.knit.battery'])[0]
+    assert (ca_lib, 15) in pulls(knit_battery), (ca_lib, so_lib, spine_axis(core, lib), pulls(knit_battery),
+                                                 sorted(nm for nm in names.values() if nm.startswith('so.knit')))
     name(lib, 'lib')
     facts.append(('core_lib', 'slot? %d core = some lib' % spine_axis(core, lib)))
     for clabel, ax, arm8 in (('ca', ca_lib, ca_arm8), ('so', so_lib, so_arm8),
@@ -1033,7 +1044,9 @@ def main():
     # +msg-sock: the gate of `ana` that +recursive-call pulls and that pulls
     # nothing but +knit:so (the arm `knit` of the core of +so, at axis 31)
     (rc_arm,) = arms_of('recursive-call')
-    knit_so_ax = dict((nm, ax_) for nm, ax_, _ in axes)['so.knit']
+    _axd = dict((nm, ax_) for nm, ax_, _ in axes)
+    # since 2026-12-17 +msg-sock conses with +knit-fold:so (the cons that folds its cape)
+    knit_so_ax = _axd.get('so.knit_fold', _axd['so.knit'])
     cands = []
     for ax_, c in pulls(gate_battery(rc_arm)):
         try:

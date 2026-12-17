@@ -48,7 +48,7 @@ def msgSock (a b : Sock) : Option Sock :=
   | a, Sock.void => some a
   | Sock.mk (Cape.cell ah aT) (Noun.cell ad1 ad2), Sock.mk (Cape.cell bh bT) (Noun.cell bd1 bd2) =>
     (msgSock (Sock.mk ah ad1) (Sock.mk bh bd1)).bind fun h =>
-    (msgSock (Sock.mk aT ad2) (Sock.mk bT bd2)).map fun t => So.knit h t
+    (msgSock (Sock.mk aT ad2) (Sock.mk bT bd2)).map fun t => So.knitFold h t
   | Sock.mk (Cape.cell _ _) _, Sock.mk (Cape.cell _ _) _ => none
   | Sock.mk _ _, Sock.mk _ _ => some Sock.dunno
 
@@ -61,6 +61,9 @@ def msgAnno (a b : Anno) : Anno :=
   | ⟨Sock.void, _⟩, b => b
   | a, ⟨Sock.void, _⟩ => a
   | ⟨Sock.mk (Cape.cell ah aT) da, ra⟩, ⟨Sock.mk (Cape.cell bh bT) db, rb⟩ =>
+    -- round of 2026-12-17, as in `+double-int`: a side that knows only cells gives `[[| |] 0 0]`
+    if So.dark (Sock.mk (Cape.cell ah aT) da) || So.dark (Sock.mk (Cape.cell bh bT) db) then
+      ⟨Sock.mk (Cape.cell Cape.no Cape.no) (C (A 0) (A 0)), A 0⟩ else
     knitAnno
       (msgAnno ⟨So.hed (Sock.mk (Cape.cell ah aT) da), Pi.hed ra⟩ ⟨So.hed (Sock.mk (Cape.cell bh bT) db), Pi.hed rb⟩)
       (msgAnno ⟨So.tel (Sock.mk (Cape.cell ah aT) da), Pi.tel ra⟩ ⟨So.tel (Sock.mk (Cape.cell bh bT) db), Pi.tel rb⟩)

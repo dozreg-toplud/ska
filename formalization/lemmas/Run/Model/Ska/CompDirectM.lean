@@ -142,11 +142,11 @@ def callDM (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) 
 /-- **The case `%2` of `run` with `mono`**: a direct call with `mono` `&`
 is `callDM`; everything else (`mono` `|`, an indirect call) is `callL`. -/
 def callLM (env : CallEnv) (mono : Bool) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match mono, info with
-  | true, some (b, key) => callDM env rp rq p q b key goal region
-  | _, _ => callL env rp rq p q info sup goal region
+  | true, some (b, key, _) => callDM env rp rq p q b key goal region
+  | _, _ => callL env rp rq p q info goal region
 
 end Comp
 end SkaModel

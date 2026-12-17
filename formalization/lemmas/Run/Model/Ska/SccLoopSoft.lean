@@ -132,7 +132,7 @@ is a parameter of the direct call with no key (lines 3951, 3985 to 4006): the ca
 `jumpOpR` / `callOpR` of it (`%jmf` / `%caf` with a ring, `%jmp` / `%cal` without), and the entry
 of `+soft-new` holds it as `rin` (`tools/hoon/softring.hoon`). -/
 def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
     CMS Map (NextL S) :=
   match info with
   | Option.none => do
@@ -145,7 +145,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
       let nexFol ← liftS (pastL env.cod nexFol p region)
       let nexSub ← rp (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
       copyLS nexSub nexFol.laz
-  | some (b, key) =>
+  | some (b, key, a) =>
       let drop : Option Jmp := match goal with
         | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
         | _ => Option.none
@@ -159,7 +159,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
       | Option.none =>
           match key, env.need b with
           | Option.none, some bNed => do
-            let sof := env.sof (made p sup) p q b bNed
+            let sof := env.sof a p q b bNed
             let subNed ← liftS (needOrdAllocRegs bNed)
             let subV := flattenNeed subNed
             let callBlock ← (match goal with
@@ -185,7 +185,7 @@ def callLS (env : CallEnv) (rp rq : CGoalL S → List Nat → CMS Map (NextL S))
             match memoNeed (some k) need with
             | some bNed => do
               let subNed ← liftS (needOrdAllocRegs bNed)
-              let callBlock ← keyBlockS env (env.sof (made p sup) p q b bNed) b k subNed goal
+              let callBlock ← keyBlockS env (env.sof a p q b bNed) b k subNed goal
               let nexArg0 : NextL S := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 callBlock⟩
               let nexArg ← withSoft fun sf => if sf callBlock then softBond nexArg0 region else pure nexArg0
               let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩

@@ -46,6 +46,20 @@ namespace Comp
 
 open Nock Compiler
 
+/-- `+cell-sound` (round of 2026-12-17; it replaces `+sound` of `(made p sup)`
+at the two soft tests of `%2`): no noun of unknown shape is taken apart to
+meet the need `ned` of the subject of a call.  Where parts are wanted, the
+call site knows a cell (`k` is `a` of the info, the sock of the subject at
+the call site that `+know` wrote).  A `%void` sock: no execution reaches
+the call. -/
+def cellSound : Sock → NeedOrd → Bool
+  | _, NeedOrd.none => true
+  | _, NeedOrd.this => true
+  | _, NeedOrd.lax _ _ => true
+  | Sock.void, _ => true
+  | k, NeedOrd.both h t => So.cell k && (cellSound (So.hed k) h && cellSound (So.tel k) t)
+  | k, NeedOrd.pair h t => So.cell k && (cellSound (So.hed k) h && cellSound (So.tel k) t)
+
 /-- **`+cell-sure`**: `none` is `-.k` of the sock `%void`. -/
 def cellSure (sur : NeedOrd) (k : Sock) : Option Bool :=
   match sur with

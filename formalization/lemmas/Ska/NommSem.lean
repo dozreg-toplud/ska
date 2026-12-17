@@ -49,7 +49,7 @@ def Nomm.toNoun : Nomm → Noun
   | n0 p => C (A 0) (A p)
   | n1 p => C (A 1) p
   | n2 p q info =>
-      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (unitNoun id i.2)) info)))
+      C (A 2) (C p.toNoun (C q.toNoun (unitNoun (fun i => C i.1.toNoun (C (unitNoun id i.2.1) i.2.2.toNoun)) info)))
   | n3 p => C (A 3) p.toNoun
   | n4 p => C (A 4) p.toNoun
   | n5 p q => C (A 5) (C p.toNoun q.toNoun)

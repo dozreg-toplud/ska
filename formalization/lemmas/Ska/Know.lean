@@ -70,13 +70,13 @@ def knowGo (fold : Bool) (dat : Bell → Option Datum) (res : Bell → Sock → 
     (knowGo fold dat res q sub s.2).bind fun f =>
     match info with
     | none => some ((Nomm.n2 s.1.1 f.1.1 none, Anno.dunno), f.2)
-    | some (b, mk) =>
+    | some (b, mk, _) =>
       let k := s.1.2.sock
       (res b k).map fun v =>
       let prod : Anno := match dat b with
         | none => Anno.dunno
         | some d => let pp := patchProd d.prod d.map k; ⟨pp.sock, Pi.compose pp.src s.1.2.src⟩
-      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk)), prod), (b, k) :: f.2)
+      ((Nomm.n2 s.1.1 f.1.1 (some (v, mk, k)), prod), (b, k) :: f.2)
   | Nomm.n3 p, sub, st =>
     (knowGo fold dat res p sub st).map fun r =>
     match fold, known r.1.2.sock, safeNomm r.1.1 with

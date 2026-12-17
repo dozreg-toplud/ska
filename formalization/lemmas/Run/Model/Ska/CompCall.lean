@@ -58,17 +58,13 @@ structure CallEnv where
   ring : Bell → Option Noun
   /-- `+hinted` reads the code table through this. -/
   cod : Bell → Option Bool
-  /-- `sof` of lines 3967 to 3974, on `made p sup`, `p`, `q`, the callee and
-  `b-ned` (`+sound`, `+need-soft` and `+hinted` are not modelled yet). -/
-  sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool
+  /-- `sof` of the case `%2` of `+run` (Hoon 4103 to 4108), on `a` of the info
+  (what the call site knows of the callee's subject, read by `+cell-sound`
+  since the round of 2026-12-17; before it the first argument was the nomm
+  `(made p sup)`, read by `+sound`), `p`, `q`, the callee and `b-ned`. -/
+  sof : Sock → Nomm → Nomm → Bell → NeedOrd → Bool
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
-
-/-- `+made`: the formula that makes the product of `nom`, `sup` for `[0 1]`. -/
-def made (nom : Nomm) (sup : Option Nomm) : Nomm :=
-  match nom, sup with
-  | Nomm.n0 1, some s => s
-  | _, _ => nom
 
 /-- **`b-ned`** (lines 3956 to 3960): `this` on a cell memo key (persistent memoization: the
 subject whole), else `+callee-need`. -/
@@ -121,7 +117,7 @@ and the memo-keyed direct call (`b-ned` by `memoNeed`, no `sof`, never a tail
 call, any ring: `call-op` reads the key first).  `none` on the other direct
 calls (a ring with no key, `sof`, no need). -/
 def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (p q : Nomm)
-    (info : Option (Bell × Option Noun)) (sup : Option Nomm) (goal : CGoalL S) (region : List Nat) :
+    (info : Option (Bell × Option Noun × Sock)) (goal : CGoalL S) (region : List Nat) :
     CM Map (NextL S) :=
   match info with
   | Option.none => do
@@ -134,7 +130,7 @@ def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (
       let nexFol ← pastL env.cod nexFol p region
       let nexSub ← rp (CGoalL.next (ofSure (lazyReg rSub)) nexFol.th) region
       copyL nexSub nexFol.laz
-  | some (b, key) =>
+  | some (b, key, a) =>
       let drop : Option Jmp := match goal with
         | CGoalL.next laz th => if env.pure b && noneEquivalentL laz then some th else Option.none
         | _ => Option.none
@@ -148,7 +144,7 @@ def callL (env : CallEnv) (rp rq : CGoalL S → List Nat → CM Map (NextL S)) (
       | Option.none =>
           match key, env.ring b, env.need b with
           | Option.none, Option.none, some bNed =>
-            if env.sof (made p sup) p q b bNed then fun _ => Option.none else
+            if env.sof a p q b bNed then fun _ => Option.none else
             callPathL env rp rq p q b Option.none bNed goal region
           | some k, _, need =>
             match memoNeed (some k) need with
