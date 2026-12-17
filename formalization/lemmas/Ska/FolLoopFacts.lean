@@ -38,10 +38,10 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n0 => intro Q _; exact Annot.n0
   | n1 => intro Q _; exact Annot.n1
   | indirect _ _ ih1 ih2 => intro Q hQ; exact Annot.indirect (ih1 hQ) (ih2 hQ)
-  | direct _ _ hc hy hg ih1 ih2 =>
+  | direct _ _ hc hy hk hg ih1 ih2 =>
     intro Q hQ
     exact Annot.direct (ih1 hQ) (ih2 hQ) hc (fun x gul y hx => hy x gul y (hQ x hx))
-      (fun x gul g hx => hg x gul g (hQ x hx))
+      (fun x gul y hx => hk x gul y (hQ x hx)) (fun x gul g hx => hg x gul g (hQ x hx))
   | inline _ htot _ ih1 ih2 =>
     intro Q hQ
     exact Annot.inline (ih1 hQ) (fun x gul hx => htot x gul (hQ x hx)) (ih2 (Img_mono hQ))
@@ -473,12 +473,7 @@ theorem knit_ne_yes (one two : Sock) (d : Noun) : So.knit one two ≠ Sock.mk Ca
     | void => simp [So.knit]
     | mk r d2 =>
       simp only [So.knit]
-      split
-      · intro h; cases h
-      · intro h
-        injection h with h1 _
-        unfold Ca.con at h1
-        split at h1 <;> cases h1
+      intro h; cases h
 
 theorem fits_yes {d n : Noun} (h : Fits (Sock.mk Cape.yes d) n) : n = d := h
 

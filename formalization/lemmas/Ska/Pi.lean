@@ -237,11 +237,18 @@ theorem doubleInt_void_right {a b : Anno} (h : b.sock = Sock.void) (ha : a.sock 
   | void => exact absurd rfl ha
   | mk ca da => rw [doubleInt]; simp only [hne, if_false]; intro _ h; cases h
 
+/-- The join of two cells of which one knows only that it is a cell (round of 2026-12-17): `[[| |] 0 0]`. -/
+def Anno.dark : Anno := ⟨Sock.mk (Cape.cell Cape.no Cape.no) (C (A 0) (A 0)), A 0⟩
+
+theorem dark_blank : Anno.dark.sock.Blank := ⟨_, _, rfl, rfl⟩
+
 theorem doubleInt_mk {ca cb : Cape} {da db ra rb : Noun}
     (hne : (⟨Sock.mk ca da, ra⟩ : Anno) ≠ ⟨Sock.mk cb db, rb⟩) :
     doubleInt ⟨Sock.mk ca da, ra⟩ ⟨Sock.mk cb db, rb⟩ =
       if ca = Cape.no ∨ cb = Cape.no then Anno.dunno else
       if !(ca.isCellB || cb.isCellB || isCellN ra || isCellN rb) then Anno.dunno else
+      if !(So.cell (Sock.mk ca da) && So.cell (Sock.mk cb db)) then Anno.dunno else
+      if So.dark (Sock.mk ca da) || So.dark (Sock.mk cb db) then Anno.dark else
       let h := doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩
       let t := doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩
       ⟨So.knit h.sock t.sock, Pi.cons h.src t.src⟩ := by
@@ -255,7 +262,7 @@ theorem doubleInt_mk {ca cb : Cape} {da db ra rb : Noun}
 induction hypothesis on the recursive calls. -/
 theorem doubleInt_cases (P : Anno → Prop) {ca cb : Cape} {da db ra rb : Noun}
     (hne : (⟨Sock.mk ca da, ra⟩ : Anno) ≠ ⟨Sock.mk cb db, rb⟩)
-    (hd : P Anno.dunno)
+    (hd : P Anno.dunno) (hk : P Anno.dark)
     (hr : ¬ (ca = Cape.no ∨ cb = Cape.no) →
       P ⟨So.knit (doubleInt ⟨So.hed (Sock.mk ca da), Pi.hed ra⟩ ⟨So.hed (Sock.mk cb db), Pi.hed rb⟩).sock
           (doubleInt ⟨So.tel (Sock.mk ca da), Pi.tel ra⟩ ⟨So.tel (Sock.mk cb db), Pi.tel rb⟩).sock,
@@ -268,7 +275,11 @@ theorem doubleInt_cases (P : Anno → Prop) {ca cb : Cape} {da db ra rb : Noun}
   · rename_i hno
     split
     · exact hd
-    · exact hr hno
+    · split
+      · exact hd
+      · split
+        · exact hk
+        · exact hr hno
 
 theorem doubleInt_blank_left : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Sock.msr b.sock < k →
     a.sock.Blank → (doubleInt a b).sock.Blank := by
@@ -287,7 +298,7 @@ theorem doubleInt_blank_left : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Soc
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact ⟨c, d, rfl, hc⟩
   | mk cb db =>
-    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank
+    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank dark_blank
     intro hno
     simp only [not_or] at hno
     exact knit_blank
@@ -313,7 +324,7 @@ theorem doubleInt_blank_right : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact ⟨c, d, rfl, hc⟩
   | mk ca da =>
-    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank
+    apply doubleInt_cases (fun r => r.sock.Blank) hab dunno_blank dark_blank
     intro hno
     simp only [not_or] at hno
     exact knit_blank
@@ -340,7 +351,7 @@ theorem doubleInt_fits_left' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + Soc
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hf
   | mk cb db =>
-    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n)
+    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n) (dark_blank.fits n)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -373,7 +384,7 @@ theorem doubleInt_fits_right' : ∀ (k : Nat) (a b : Anno), Sock.msr a.sock + So
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact hf
   | mk ca da =>
-    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n)
+    apply doubleInt_cases (fun r => Fits r.sock n) hab (fits_dunno n) (dark_blank.fits n)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by

@@ -44,7 +44,7 @@ theorem callStep_mono {tab : Tab} {go : FolGo} (IH : GoMono go) {mk : Option Nou
         exact (WantLe.uni (g' := { gen with want := Ca.uni gen.want _ }) rfl).trans
           (IH _ _ _ _ _ _ _ _ hi)
       · simp only [Option.bind_eq_some_iff] at h
-        obtain ⟨d, _, h⟩ := h
+        obtain ⟨idSock, _, d, _, h⟩ := h
         split at h
         · cases h
         · simp only [Option.some.injEq, Prod.mk.injEq] at h
