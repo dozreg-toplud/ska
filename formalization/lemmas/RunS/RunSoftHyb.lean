@@ -1,5 +1,6 @@
 import lemmas.RunS.RunSoftDone
 import lemmas.RunS.SoftWalk
+import lemmas.Run.Model.Ska.Member
 
 /-! # The hybrid step: one invariant of the open calls that one `softEmit` keeps
 
@@ -79,6 +80,28 @@ structure AllOK (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop where
   call : ∀ o e, HoonMap.get s.soft o = some e → CallOK need s o e
   ex : Extra s
 
+/-- **The static part of the invariant**: what `+soft-emit` needs to leave a state of `StOK`.  No clause speaks
+of the body of the block of a bond: the kind of an open call is at most 2; `plain` of a call with a recorded
+request is the block of the call (kind 0) or a block that hops to `out` (kind 2); two open calls share none of
+their labels; the labels are below `bo-gen`. -/
+structure SOK (s : GenSf TM) : Prop where
+  ok : StOK s
+  kin : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≤ 2
+  plain0 : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 0 → e.req ≠ [] → HoonMap.get s.g.blocks e.plain =
+    some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩
+  plain2 : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → e.req ≠ [] →
+    ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
+  disj : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
+    ∀ x ∈ ownL o e, x ∉ ownL o' e'
+  lt : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo
+
+theorem AllOK.sok {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) : SOK s :=
+  ⟨hA.ok, fun o e h => (hA.call o e h).kin, fun o e h hk hr => ((hA.call o e h).k0 hk hr).plain,
+    fun o e h hk hr => by
+      obtain ⟨ep, body, K⟩ := (hA.call o e h).k2 hk hr
+      exact K.plain,
+    hA.ex.disj, hA.ex.lt⟩
+
 /-! ## 2. The walk at a state and a call -/
 
 /-- The registers that the new code of `head` and `last` names beside those of the old blocks: the sources and
@@ -115,9 +138,9 @@ theorem own_ne {s : GenSf TM} {o : Nat} {e : SoftCall} (hnd : (ownL o e).Nodup) 
   · simp [ownL, ← h] at hnd
   · simp [ownL, h] at hnd
 
-theorem wparOf_ok {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) {o : Nat} {e : SoftCall}
+theorem wparOf_ok {s : GenSf TM} (hA : SOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) : (wparOf s e).OK := by
-  refine ⟨fun R hR => hA.ex.lt o e he R (own_mem hR), fun R b _ hb t ht => ⟨(hA.ok.lab R b hb).2 t ht, b, hb, ht⟩,
+  refine ⟨fun R hR => hA.lt o e he R (own_mem hR), fun R b _ hb t ht => ⟨(hA.ok.lab R b hb).2 t ht, b, hb, ht⟩,
     fun R r h => h.1, fun R b _ hb r hr => ⟨hA.ok.uses R b hb r hr, Or.inl ⟨b, hb, hr⟩⟩⟩
 
 theorem softCallP_regs (e : SoftCall) (v : List Nat) (d : Nat) (r : Nat) (hr : r = d ∨ r ∈ v) :
@@ -127,15 +150,13 @@ theorem softCallP_regs (e : SoftCall) (v : List Nat) (d : Nat) (r : Nat) (hr : r
   | some k => simpa [Opt.poleRegs] using hr
   | none => cases e.rin <;> simpa [callOpR, Opt.poleRegs] using hr
 
-theorem emitHyp_of {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) {o : Nat} {e : SoftCall}
+theorem emitHyp_of {s : GenSf TM} (hA : SOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) (hreq : e.req ≠ []) : EmitHyp (wparOf s e) e := by
   have hok := hA.ok
-  have C := hA.call o e he
   have sh := hok.dom.shape o e he
   have hpl : ∀ r, e.kin = 0 → r = e.pro ∨ r ∈ flattenNeed e.ned → (wparOf s e).Old e.plain r := by
     intro r hk hr
-    have K := C.k0 hk hreq
-    refine ⟨?_, Or.inl ⟨_, K.plain, ?_⟩⟩
+    refine ⟨?_, Or.inl ⟨_, hA.plain0 o e he hk hreq, ?_⟩⟩
     · rcases hr with rfl | hr
       · exact (hok.soft.regs o e he).2 hk
       · exact (hok.soft.regs o e he).1 r hr
@@ -144,11 +165,10 @@ theorem emitHyp_of {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK n
     fun hk ep body ha => Or.inr (Or.inr (Or.inr ⟨hreq, mem_epiOf.2 ⟨hk, body, ha⟩⟩)),
     fun hk => hok.soft.out o e he hk, fun hk => ?_, ?_, fun q hq => ?_, fun q hq r hr => ?_, fun r hr => ?_,
     fun hk => hpl _ hk (Or.inl rfl)⟩
-  · have h2 := C.kin
+  · have h2 := hA.kin o e he
     by_cases hk0 : e.kin = 0
-    · exact ⟨_, (C.k0 hk0 hreq).plain, by simp [finTargets, jmp0]⟩
-    · obtain ⟨ep, body, K⟩ := C.k2 (by omega) hreq
-      obtain ⟨pla, hp, hf⟩ := K.plain
+    · exact ⟨_, hA.plain0 o e he hk0 hreq, by simp [finTargets, jmp0]⟩
+    · obtain ⟨pla, hp, hf⟩ := hA.plain2 o e he (by omega) hreq
       exact ⟨pla, hp, by rw [hf]; simp [finTargets, jmp0]⟩
   · obtain ⟨b, hb, _, hf⟩ := sh.last
     exact ⟨b, hb, by rw [hf]; simp [finTargets, jmp0]⟩
@@ -160,7 +180,7 @@ theorem emitHyp_of {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK n
 
 /-- **The walk of `softEmit o e` from a state of the invariant**: every label behind has an owner, the old
 labels themselves, and every block is an old block or a block of an owner (`WOK`). -/
-theorem softEmit_wok {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) {o : Nat} {e : SoftCall}
+theorem softEmit_wok {s : GenSf TM} (hA : SOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) :
     ∃ π : Nat → Nat, WOK (wparOf s e) π g' := by
   have hW0 : WOK (wparOf s e) id s.g :=
@@ -175,6 +195,12 @@ theorem softEmit_wok {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK
 
 /-- The setup of the step: a state of the invariant with no soft label, an open call, and the code behind its
 `softEmit` with the owners of the walk. -/
+structure SStep (s : GenSf TM) (o : Nat) (e : SoftCall) (π : Nat → Nat) (g' : Gen TM) : Prop where
+  sok : SOK s
+  he : HoonMap.get s.soft o = some e
+  nl : ∀ l, HoonMap.get s.sofp l = none
+  wok : WOK (wparOf s e) π g'
+
 structure HStep (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : SoftCall) (π : Nat → Nat)
     (g' : Gen TM) : Prop where
   all : AllOK need s
@@ -186,14 +212,14 @@ section step
 
 variable {need : Bell → Option NeedOrd} {s : GenSf TM} {o : Nat} {e : SoftCall} {π : Nat → Nat} {g' : Gen TM}
 
-theorem HStep.other (_H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall}
+theorem SStep.other (_H : SStep s o e π g') {o2 : Nat} {e2 : SoftCall}
     (h2 : HoonMap.get (hyb s o g').soft o2 = some e2) : o2 ≠ o ∧ HoonMap.get s.soft o2 = some e2 := by
   rw [hyb_soft] at h2
   by_cases h : o2 = o
   · rw [if_pos h] at h2; cases h2
   · rw [if_neg h] at h2; exact ⟨h, h2⟩
 
-theorem HStep.soft_none (_H : HStep need s o e π g') {x : Nat} (h : HoonMap.get s.soft x = none) :
+theorem SStep.soft_none (_H : SStep s o e π g') {x : Nat} (h : HoonMap.get s.soft x = none) :
     HoonMap.get (hyb s o g').soft x = none := by
   rw [hyb_soft]
   split
@@ -201,12 +227,12 @@ theorem HStep.soft_none (_H : HStep need s o e π g') {x : Nat} (h : HoonMap.get
   · exact h
 
 /-- A label of an open call other than the one closed is no owner. -/
-theorem HStep.notOwn (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne : o2 ≠ o)
+theorem SStep.notOwn (H : SStep s o e π g') {o2 : Nat} {e2 : SoftCall} (hne : o2 ≠ o)
     (h2 : HoonMap.get s.soft o2 = some e2) {x : Nat} (hx : x ∈ ownL o2 e2) : ¬ (wparOf s e).Own x :=
-  fun hO => H.all.ex.disj o2 e2 o e h2 H.he hne x hx (own_mem hO)
+  fun hO => H.sok.disj o2 e2 o e h2 H.he hne x hx (own_mem hO)
 
 /-- A block behind at a label below the old `bo-gen` that is no owner is the old block. -/
-theorem HStep.blk_old (H : HStep need s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get g'.blocks x = some b)
+theorem SStep.blk_old (H : SStep s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get g'.blocks x = some b)
     (hx : ¬ (wparOf s e).Own x) (hlt : x < s.g.bo) : HoonMap.get s.g.blocks x = some b := by
   rcases (H.wok.blk x b hb).2 with h | h
   · exact h
@@ -215,16 +241,34 @@ theorem HStep.blk_old (H : HStep need s o e π g') {x : Nat} {b : Blob} (hb : Ho
     exact absurd this hx
 
 /-- An old block at a label that is no owner is still there. -/
-theorem HStep.keep_old (H : HStep need s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get s.g.blocks x = some b)
+theorem SStep.keep_old (H : SStep s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get s.g.blocks x = some b)
     (hx : ¬ (wparOf s e).Own x) : HoonMap.get g'.blocks x = some b := by
   have h := H.wok.keep x b hb
   cases h' : HoonMap.get g'.blocks x with
   | none => rw [h'] at h; cases h
   | some b' =>
-    have := H.blk_old h' hx (H.all.ok.lab x b hb).1
+    have := H.blk_old h' hx (H.sok.ok.lab x b hb).1
     rw [hb] at this
     cases this
     rfl
+
+theorem HStep.toS (H : HStep need s o e π g') : SStep s o e π g' := ⟨H.all.sok, H.he, H.nl, H.wok⟩
+
+theorem HStep.other (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall}
+    (h2 : HoonMap.get (hyb s o g').soft o2 = some e2) : o2 ≠ o ∧ HoonMap.get s.soft o2 = some e2 := H.toS.other h2
+
+theorem HStep.soft_none (H : HStep need s o e π g') {x : Nat} (h : HoonMap.get s.soft x = none) :
+    HoonMap.get (hyb s o g').soft x = none := H.toS.soft_none h
+
+theorem HStep.notOwn (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne : o2 ≠ o)
+    (h2 : HoonMap.get s.soft o2 = some e2) {x : Nat} (hx : x ∈ ownL o2 e2) : ¬ (wparOf s e).Own x :=
+  H.toS.notOwn hne h2 hx
+
+theorem HStep.blk_old (H : HStep need s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get g'.blocks x = some b)
+    (hx : ¬ (wparOf s e).Own x) (hlt : x < s.g.bo) : HoonMap.get s.g.blocks x = some b := H.toS.blk_old hb hx hlt
+
+theorem HStep.keep_old (H : HStep need s o e π g') {x : Nat} {b : Blob} (hb : HoonMap.get s.g.blocks x = some b)
+    (hx : ¬ (wparOf s e).Own x) : HoonMap.get g'.blocks x = some b := H.toS.keep_old hb hx
 
 theorem HStep.fd (H : HStep need s o e π g') {e2 : SoftCall} {B : List Pole} {r : Nat} (h : FailD s e2 B r) :
     FailD (hyb s o g') e2 B r := ⟨Nat.lt_of_lt_of_le h.1 H.wok.re, h.2⟩
@@ -541,8 +585,8 @@ theorem HStep.call (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne 
 
 /-- **`StOK` behind the step.**  The rank of a label behind is the old rank of its owner, then the label
 itself among the labels of one owner (a block of the step jumps to blocks of its owner emitted before it). -/
-theorem HStep.stOK (H : HStep need s o e π g') : StOK (hyb s o g') := by
-  have hok := H.all.ok
+theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
+  have hok := H.sok.ok
   have hc : (hyb s o g').g.cond = s.g.cond := H.wok.cond
   have htg : g'.tags = s.g.tags := H.wok.tags
   have hbo : s.g.bo ≤ g'.bo := H.wok.bo
@@ -665,6 +709,19 @@ theorem HStep.stOK (H : HStep need s o e π g') : StOK (hyb s o g') := by
       have hl : HoonMap.get s.sofp l = some p := hl
       rw [H.nl l] at hl; cases hl
 
+theorem HStep.stOK (H : HStep need s o e π g') : StOK (hyb s o g') := H.toS.stOK
+
+/-- The static part of the invariant behind the step. -/
+theorem SStep.sok' (H : SStep s o e π g') : SOK (hyb s o g') := by
+  refine ⟨H.stOK, fun o2 e2 h2 => H.sok.kin o2 e2 (H.other h2).2, fun o2 e2 h2 hk hr => ?_, fun o2 e2 h2 hk hr => ?_,
+    fun o2 e2 o3 e3 h2 h3 => H.sok.disj o2 e2 o3 e3 (H.other h2).2 (H.other h3).2,
+    fun o2 e2 h2 x hx => Nat.lt_of_lt_of_le (H.sok.lt o2 e2 (H.other h2).2 x hx) H.wok.bo⟩
+  · obtain ⟨hne, h2'⟩ := H.other h2
+    exact H.keep_old (H.sok.plain0 o2 e2 h2' hk hr) (H.notOwn hne h2' (by simp [ownL]))
+  · obtain ⟨hne, h2'⟩ := H.other h2
+    obtain ⟨pla, hp, hf⟩ := H.sok.plain2 o2 e2 h2' hk hr
+    exact ⟨pla, H.keep_old hp (H.notOwn hne h2' (by simp [ownL])), hf⟩
+
 theorem HStep.extra (H : HStep need s o e π g') : Extra (hyb s o g') := by
   have E := H.all.ex
   refine ⟨fun o2 e2 h2 => E.nodup o2 e2 (H.other h2).2,
@@ -712,7 +769,7 @@ label, the invariant holds of the calls left open. -/
 theorem allOK_hyb {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s)
     (hnl : ∀ l, HoonMap.get s.sofp l = none) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
     {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) : AllOK need (hyb s o g') := by
-  obtain ⟨π, hW⟩ := softEmit_wok hA he hE
+  obtain ⟨π, hW⟩ := softEmit_wok hA.sok he hE
   exact (HStep.mk hA he hnl hW).allOK
 
 /-- **`HybOK` from the invariant**, the requests and the start jump at the one state behind `softRecord`. -/
@@ -728,7 +785,7 @@ theorem hybOK_of {need : Bell → Option NeedOrd} (rq : List Req) (t : Jmp) :
     intro s hA hnl hnd hmem hrq ht hst
     have he := hmem o e (List.mem_cons_self ..)
     refine ⟨hA.ok, hA.call o e he, hrq, hst o e he, fun g' hE => ?_⟩
-    obtain ⟨π, hW⟩ := softEmit_wok hA he hE
+    obtain ⟨π, hW⟩ := softEmit_wok hA.sok he hE
     have H : HStep need s o e π g' := ⟨hA, he, hnl, hW⟩
     have hnd' := List.nodup_cons.1 hnd
     refine ih (hyb s o g') H.allOK hnl hnd'.2 (fun x e' hx => ?_) (H.rq hrq) (Nat.lt_of_lt_of_le ht hW.bo)
@@ -773,7 +830,7 @@ theorem softDoneL_all {need : Bell → Option NeedOrd} : ∀ (l : List (Nat × S
     have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
     obtain ⟨⟨⟩, g1, e1, e2⟩ := bindC_some hD'
     have he := (hmem o e).2 (List.mem_cons_self ..)
-    obtain ⟨π, hW⟩ := softEmit_wok hA he e1
+    obtain ⟨π, hW⟩ := softEmit_wok hA.sok he e1
     have H : HStep need s o e π g1 := ⟨hA, he, hnl, hW⟩
     have hnd' := List.nodup_cons.1 hnd
     refine ih (hyb s o g1) gF H.allOK hnl hnd'.2 (fun x e' => ⟨fun h => ?_, fun hx => ?_⟩) e2
@@ -815,5 +872,121 @@ theorem softDone_regs {need : Bell → Option NeedOrd} {st : GenSf TM} (hA : All
     (∀ k v, HoonMap.get g'.cond k = some v → k < g'.re ∧ v.1 < g'.re) := by
   obtain ⟨sf, hS, _⟩ := softDone_stOK hA hnl h
   exact ⟨hS.defs, hS.uses, hS.cond⟩
+
+/-! ## 7. The invariant does not read the soft labels; the closed state from the static part -/
+
+theorem Reach.noLab {s : GenSf TM} {sp : TM SoftPart} {a x : Nat} (h : Reach ⟨s.g, s.soft, sp⟩ a x) :
+    Reach s a x := by
+  induction h with
+  | refl => exact Reach.refl
+  | @jmp x b j _ hb hj ih => exact Reach.jmp ih hb hj
+  | @soft x c _ hc hk ih => exact Reach.soft ih hc hk
+
+theorem K0OK.noLab {s : GenSf TM} {o : Nat} {e : SoftCall} (sp : TM SoftPart) (K : K0OK s o e) :
+    K0OK ⟨s.g, s.soft, sp⟩ o e :=
+  ⟨K.plain, K.proNP, K.plainNB, fun x h => K.aftN x h.noLab, fun bO hb x b h hx => K.live bO hb x b h.noLab hx,
+    fun bO hb x e' h he' => K.hooks bO hb x e' h.noLab he'⟩
+
+theorem K2OK.noLab {s : GenSf TM} {o : Nat} {e : SoftCall} {ep : Nat} {body : Noun} (sp : TM SoftPart)
+    (K : K2OK s o e ep body) : K2OK ⟨s.g, s.soft, sp⟩ o e ep body :=
+  ⟨K.aux, K.plain, K.epi, K.epiN, K.epiNB, K.plainNB, K.plainPred, K.outP, fun x h => K.aftN x h.noLab,
+    fun bO hb x b h hne hx => K.live bO hb x b h.noLab hne hx,
+    fun bO hb x e' h he' => K.hooks bO hb x e' h.noLab he'⟩
+
+theorem CallOK.noLab {need : Bell → Option NeedOrd} {s : GenSf TM} {o : Nat} {e : SoftCall} (sp : TM SoftPart)
+    (C : CallOK need s o e) : CallOK need ⟨s.g, s.soft, sp⟩ o e :=
+  ⟨⟨C.req.nprox, C.req.src, C.req.nodup⟩, C.kin, C.env, C.lastPred, C.nedNP, C.outL, C.bond, C.tries,
+    fun hk hr => (C.k0 hk hr).noLab sp, fun hk hr => by
+      obtain ⟨ep, body, K⟩ := C.k2 hk hr
+      exact ⟨ep, body, K.noLab sp⟩⟩
+
+theorem Extra.noLab {s : GenSf TM} (sp : TM SoftPart) (E : Extra s) : Extra ⟨s.g, s.soft, sp⟩ :=
+  ⟨E.nodup, E.disj, E.lt, fun o e h hk hr bO hb x e' hR he' => E.reqLive o e h hk hr bO hb x e' hR.noLab he',
+    E.tries⟩
+
+theorem StOK.noLab {s : GenSf TM} (h : StOK s) {sp : TM SoftPart} (hsp : ∀ l, HoonMap.get sp l = none) :
+    StOK ⟨s.g, s.soft, sp⟩ := by
+  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun l p hl => ?_, h.tagl,
+    ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape⟩,
+    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun l p hl => ?_⟩⟩
+  · have hl : HoonMap.get sp l = some p := hl
+    rw [hsp l] at hl; cases hl
+  · have hl : HoonMap.get sp l = some q := hl
+    rw [hsp l] at hl; cases hl
+  · have hl : HoonMap.get sp l = some q := hl
+    rw [hsp l] at hl; cases hl
+  · have hl : HoonMap.get sp l = some p := hl
+    rw [hsp l] at hl; cases hl
+
+/-- **The invariant with the soft labels dropped** (`CallOK` and `Extra` do not read `sofp.gen`). -/
+theorem AllOK.noLab {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK need s) {sp : TM SoftPart}
+    (hsp : ∀ l, HoonMap.get sp l = none) : AllOK need ⟨s.g, s.soft, sp⟩ :=
+  ⟨hA.ok.noLab hsp, fun o e h => (hA.call o e h).noLab sp, hA.ex.noLab sp⟩
+
+theorem SOK.noLab {s : GenSf TM} (h : SOK s) {sp : TM SoftPart} (hsp : ∀ l, HoonMap.get sp l = none) :
+    SOK ⟨s.g, s.soft, sp⟩ := ⟨h.ok.noLab hsp, h.kin, h.plain0, h.plain2, h.disj, h.lt⟩
+
+/-- `StOK` of the code of a state alone, with no soft call and no soft label. -/
+theorem StOK.ofGen {s : GenSf TM} (h : StOK s) : StOK (GenSf.ofGen s.g) := by
+  have hs : ∀ o, HoonMap.get (GenSf.ofGen s.g).soft o = none := fun o => HoonMap.get_empty o
+  have hl : ∀ l, HoonMap.get (GenSf.ofGen s.g).sofp l = none := fun l => HoonMap.get_empty l
+  obtain ⟨rank, hr1, _⟩ := h.acyc
+  refine ⟨h.nodrop, h.lab, ⟨rank, hr1, fun o e he => ?_⟩, h.defs, h.cond, h.uses, fun l p hp => ?_, h.tagl,
+    SoftDom.ofNone hs hl, ⟨fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun l p hp => ?_⟩⟩
+  · rw [hs o] at he; cases he
+  · rw [hl l] at hp; cases hp
+  · rw [hs o] at he; cases he
+  · rw [hs o] at he; cases he
+  · rw [hs o] at he; cases he
+  · rw [hs o] at he; cases he
+  · rw [hl l] at hp; cases hp
+
+/-- The fold of `+soft-done` over the open calls of a state of the static part leaves such a state. -/
+theorem softDoneL_sok : ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Gen TM),
+    SOK s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
+    (∀ x e, (x, e) ∈ l → HoonMap.get s.soft x = some e) → softDoneL softEmit l s.g = some ((), gF) →
+    ∃ sf : TM SoftCall, SOK ⟨gF, sf, s.sofp⟩ := by
+  intro l
+  induction l with
+  | nil =>
+    intro s gF hA _ _ _ hD
+    have hD' : some ((), s.g) = some ((), gF) := hD
+    cases hD'
+    exact ⟨s.soft, hA⟩
+  | cons a rest ih =>
+    obtain ⟨o, e⟩ := a
+    intro s gF hA hnl hnd hmem hD
+    have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
+    obtain ⟨⟨⟩, g1, e1, e2⟩ := bindC_some hD'
+    have he := hmem o e (List.mem_cons_self ..)
+    obtain ⟨π, hW⟩ := softEmit_wok hA he e1
+    have H : SStep s o e π g1 := ⟨hA, he, hnl, hW⟩
+    have hnd' := List.nodup_cons.1 hnd
+    refine ih (hyb s o g1) gF H.sok' hnl hnd'.2 (fun x e' hx => ?_) e2
+    rw [hyb_soft, if_neg (fun h => hnd'.1 (List.mem_map.2 ⟨(x, e'), hx, h⟩))]
+    exact hmem x e' (List.mem_cons_of_mem _ hx)
+
+/-- **For the finish track: the whole `StOK` of the closed state, from the static part of the invariant.**
+Behind `+soft-done` of a state of `SOK` (every call closed) the code alone is a state of `StOK`.  `SOK` has no
+clause about the body of the block of a bond, and none about the registers of the requests. -/
+theorem softDone_ofGen {st : GenSf TM} (hS : SOK st) {g' : Gen TM}
+    (h : softDone softEmit TreapMap.tap st = some g') : StOK (GenSf.ofGen g') := by
+  have hS' : SOK ⟨st.g, st.soft, HoonMap.empty⟩ := hS.noLab (fun l => HoonMap.get_empty l)
+  have h' : softDone softEmit TreapMap.tap (⟨st.g, st.soft, HoonMap.empty⟩ : GenSf TM) = some g' := h
+  unfold Comp.softDone at h'
+  rw [if_neg (by rw [hS.ok.nodrop]; exact Bool.false_ne_true)] at h'
+  cases hl : softDoneL softEmit (TreapMap.tap st.soft) st.g with
+  | none => rw [hl] at h'; cases h'
+  | some p =>
+    obtain ⟨⟨⟩, g⟩ := p
+    rw [hl] at h'
+    cases h'
+    obtain ⟨sf, hF⟩ := softDoneL_sok (TreapMap.tap st.soft) ⟨st.g, st.soft, HoonMap.empty⟩ g hS'
+      (fun l => HoonMap.get_empty l)
+      (by
+        rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+        exact (TreapMap.tap_pairwise st.soft).imp fun h => h.1)
+      (fun x e hx => (TreapMap.mem_tap st.soft x e).1 hx) hl
+    exact hF.ok.ofGen
 
 end Formalization.SkaModel.RunSpec
