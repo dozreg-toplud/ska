@@ -122,11 +122,11 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   scry gate: the law says that the nomm crashes after its two parts (SPEC-CASES 8.4, finding F-J) -/
   | twelve {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup q → Cls env snd code m sf sup (Nomm.n12 p q)
-  /-- `[%3 p]` (Hoon lines 4119 to 4134; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
+  /-- `[%3 p]` (Hoon lines 4108 to 4133; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
   `+collapse-lazy-atom`, `+forl` and the block of `%clq`; the law of `+collapse-lazy-atom` is `collapse_lawS` -/
   | three {m sf : Bool} {sup : Option Nomm} {p : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup (Nomm.n3 p)
-  /-- `[%4 p]` (Hoon lines 4135 to 4160; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
+  /-- `[%4 p]` (Hoon lines 4135 to 4159; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
   `+collapse-lazy-atom` and the block of `%inc` -/
   | four {m sf : Bool} {sup : Option Nomm} {p : Nomm} :
       Cls env snd code m sf sup p → Cls env snd code m sf sup (Nomm.n4 p)
