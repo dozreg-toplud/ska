@@ -481,7 +481,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
       · have hn' := plainN e he hn
         unfold EntTag
         rw [eo]
-        exact ⟨fun _ => tagT _ ((hg.tag e he).1 hn), fun p' hp' => by rw [hn'] at hp'; cases hp'⟩
+        exact ⟨fun _ => ((hg.tag e he).1 hn).keep kR.keep, fun p' hp' => by rw [hn'] at hp'; cases hp'⟩
       · refine ⟨fun hx => (by rw [hgp] at hx; cases hx), fun p' hp' => ?_⟩
         rw [hgp] at hp'
         cases hp'

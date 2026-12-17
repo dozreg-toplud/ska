@@ -66,7 +66,7 @@ theorem GoalOK.remap {s : GenSf TM} {S : Sure LS} {ents : List (LazyEnt LS)} (f 
 
 /-- **A need bound at a new block**: its sure part, where it asks something, is the entry of the block. -/
 theorem GoalOK.bound {s : GenSf TM} {laz : Lazy LS} {o : Nat} (h : GoalOK s laz)
-    (hn : HoonMap.get s.sofp o = none) (hb : Blk s.g o) (ht : Tag s.g o) (hlt : o < s.g.bo)
+    (hn : HoonMap.get s.sofp o = none) (hb : Blk s.g o) (ht : PlainOK s.g o) (hlt : o < s.g.bo)
     (hnew : ∀ e ∈ laz.ents, e.o < o) : GoalOK s ⟨Sure.bunt, entIf o [] laz.sure ++ laz.ents⟩ := by
   cases he : sureEmpty laz.sure with
   | true =>
@@ -103,7 +103,7 @@ theorem side_eq (f : Nat) (y : Bool) (o : Nat) (laz : Lazy LS) :
 
 /-- **`+side` of a need bound at a new block has the clauses.** -/
 theorem GoalOK.side {s : GenSf TM} {laz : Lazy LS} {o : Nat} (f : Nat) (y : Bool) (h : GoalOK s laz)
-    (hn : HoonMap.get s.sofp o = none) (hb : Blk s.g o) (ht : Tag s.g o) (hlt : o < s.g.bo)
+    (hn : HoonMap.get s.sofp o = none) (hb : Blk s.g o) (ht : PlainOK s.g o) (hlt : o < s.g.bo)
     (hnew : ∀ e ∈ laz.ents, e.o < o) : GoalOK s ⟨Sure.bunt, Lazy.side f y o laz⟩ := by
   rw [side_eq]; exact (h.bound hn hb ht hlt hnew).remap (sideWay f y) (fun _ => ⟨rfl, rfl⟩)
 
@@ -179,17 +179,23 @@ theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} 
   refine Ret.bind (hr hhr sup goal region s hf h0) fun nex1 s1 P1 => ?_
   refine Ret.bind (hq hhq sup goal region s1 P1.fresh (h01 s1 P1.keeps)) fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => (noG g hg).elim)
-  refine Ret.bind (emitS_ret _ s2) fun yes s3 h => ?_
-  obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
-  refine Ret.bind (emitS_ret _ s3) fun nuh s4 h => ?_
-  obtain ⟨rfl, k4, hb4, hre4, hbo4⟩ := h
+  refine Ret.bind (emitS_ret _ s2).eqn fun yes s3 h => ?_
+  obtain ⟨⟨rfl, k3, hb3, hre3, hbo3⟩, q3⟩ := h
+  refine Ret.bind (emitS_ret _ s3).eqn fun nuh s4 h => ?_
+  obtain ⟨⟨rfl, k4, hb4, hre4, hbo4⟩, q4⟩ := h
   have hbo3' : s3.g.bo = s2.g.bo + 1 := hbo3
   have hbo4' : s4.g.bo = s3.g.bo + 1 := hbo4
-  refine Ret.bind (Ret.liftS (setTag_retT (k3.trans k4).g s2.g.bo region (Nat.le_refl _) (by omega)))
+  refine Ret.bind (Ret.liftS (setTag_retT (k3.trans k4).g s2.g.bo region (Nat.le_refl _) (by omega))).eqn
     fun _ s5 h => ?_
-  obtain ⟨⟨kr5, htag5, hbo5, -, hbk5, -⟩, hsoft5, hsofp5⟩ := h
-  refine Ret.bind (Ret.liftS (setTag_retT kr5 s3.g.bo region (by omega) (by omega))) fun _ s6 h => ?_
-  obtain ⟨⟨kr6, htag6, hbo6, -, hbk6, htg6⟩, hsoft6, hsofp6⟩ := h
+  obtain ⟨⟨⟨kr5, htag5, hbo5, -, hbk5, -⟩, hsoft5, hsofp5⟩, q5⟩ := h
+  refine Ret.bind (Ret.liftS (setTag_retT kr5 s3.g.bo region (by omega) (by omega))).eqn fun _ s6 h => ?_
+  obtain ⟨⟨⟨kr6, htag6, hbo6, -, hbk6, htg6⟩, hsoft6, hsofp6⟩, q6⟩ := h
+  have PL : PlainOK s6.g s2.g.bo ∧ PlainOK s6.g (s2.g.bo + 1) := by
+    obtain ⟨g3, e3, rfl⟩ := liftS_law q3
+    obtain ⟨g4, e4, rfl⟩ := liftS_law q4
+    obtain ⟨g5, e5, rfl⟩ := liftS_law q5
+    obtain ⟨g6, e6, rfl⟩ := liftS_law q6
+    exact plainOK_lazy2 e3 e4 e5 e6 rfl rfl rfl rfl
   rw [if_neg (fun h => h P2.th.args), if_neg (fun h => h (P1.th.keepF P2.keeps).args)]
   have k26 : KeepsL s2 s6 := ⟨kr6, by rw [hsofp6, hsofp5, k4.sofp, k3.sofp],
     (k3.trans k4).soft.trans (SoftHeads.of_eq (by rw [hsoft6, hsoft5])) (by omega)⟩
@@ -202,8 +208,8 @@ theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} 
   have r01 : s.g.re ≤ s1.g.re := P1.keeps.g.re
   have blkY : Blk s6.g s2.g.bo := hbk6 _ (hbk5 _ (hb3.keep k4.g.keep))
   have blkN : Blk s6.g s3.g.bo := hbk6 _ (hbk5 _ hb4)
-  have tagY : Tag s6.g s2.g.bo := htg6 _ htag5
-  have tagN : Tag s6.g s3.g.bo := htag6
+  have tagY : PlainOK s6.g s2.g.bo := PL.1
+  have tagN : PlainOK s6.g s3.g.bo := by rw [hbo3']; exact PL.2
   have npY : HoonMap.get s6.sofp s2.g.bo = none := by rw [k26.sofp]; exact (hf2 _ (Nat.le_refl _)).1
   have npN : HoonMap.get s6.sofp s3.g.bo = none := by rw [k26.sofp]; exact (hf2 _ (by omega)).1
   have g0 : GoalOK s6 ⟨Sure.bunt, Lazy.side s2.g.bo true s2.g.bo nex0.laz⟩ :=
