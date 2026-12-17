@@ -327,10 +327,26 @@ theorem topsCut_low (sur : NeedOrd) (k : Sock) : ∀ (tops : List (Nat × Noun �
         gT (fun u hu => hall u (by simp [hu]))]
       rfl
 
-/-- **`hardCut` against `softCut`, for a request whose tops are low.**  Where the cut of the ops does not crash,
-the cut of the meaning does not crash; it has no try exactly when every top fits its need (no flag of the
-closed code is set); and then, for a need with no register twice, its registers hold what the closed code puts
-there: the registers of the cut of the ops, then every top filled whole. -/
+/-- **The relation for tops that are low.**  The cut of the meaning does not crash; it has no try exactly when
+every top fits its need (no flag of the closed code is set); and then, where no register receives a noun twice,
+its registers hold what the closed code puts there: the registers of the cut of the ops, then every top filled
+whole. -/
+theorem HardSoft.fit {sur : NeedOrd} {k : Sock} {H : HCut} {sc : Option Cut} (h : HardSoft sur k (some H) sc)
+    (hl : ∀ t ∈ H.tops, TopLow sur k t) :
+    ∃ C, sc = some C ∧
+      (C.tries = [] ↔ ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) ∧
+      ((∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true) → (C.own.map (·.1)).Nodup →
+        ∀ m, fillOwn C.own m = topsFill H.tops (fillOwn H.own m)) := by
+  obtain ⟨T, eT, fT, gT⟩ := topsCut_low sur k H.tops hl
+  cases h with
+  | low _ hx => rw [eT] at hx; cases hx
+  | ok _ T' C hx t1 p1 =>
+    rw [eT] at hx
+    cases hx
+    exact ⟨C, rfl, by rw [t1]; exact fT, fun hall hn m => by
+      rw [fillOwn_perm p1 hn m, fillOwn_append]; exact gT hall _⟩
+
+/-- **`hardCut` against `softCut`, for a request whose tops are low.** -/
 theorem softCut_fit {sur : NeedOrd} {k : Sock} (hk : ∀ a, a ≠ 0 → sureAt a sur k ≠ Option.none)
     {ned : Need} {v : Noun} {node pre : Nat} {H : HCut} (hH : hardCut sur k ned v node pre = some H)
     (hl : ∀ t ∈ H.tops, TopLow sur k t) :
@@ -338,22 +354,72 @@ theorem softCut_fit {sur : NeedOrd} {k : Sock} (hk : ∀ a, a ≠ 0 → sureAt a
       (C.tries = [] ↔ ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) ∧
       ((∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true) → (C.own.map (·.1)).Nodup →
         ∀ m, fillOwn C.own m = topsFill H.tops (fillOwn H.own m)) := by
-  obtain ⟨T, eT, fT, gT⟩ := topsCut_low sur k H.tops hl
   have h := softCut_hard sur k hk ned v node pre
   rw [hH] at h
-  cases hs : softCut sur k ned v node pre with
-  | none =>
-    rw [hs] at h
-    cases h with
-    | low _ hx => rw [eT] at hx; cases hx
-  | some C =>
-    rw [hs] at h
-    cases h with
-    | ok _ T' _ hx t1 p1 =>
-      rw [eT] at hx
-      cases hx
-      refine ⟨C, rfl, by rw [t1]; exact fT, fun hall hn m => ?_⟩
-      rw [fillOwn_perm p1 hn m, fillOwn_append]
-      exact gT hall _
+  exact h.fit hl
+
+/-! ## 4. The recorded requests of a call, in order -/
+
+/-- The cuts of the meaning of the recorded requests of a call, in order (`hardCuts` with `softCut`): the noun of
+the request with the source `src` is `V (og src)`. -/
+def softCuts (sur : NeedOrd) (k : Sock) (og : Nat → Nat) (V : Nat → Noun) :
+    List (Nat × Need × Nat × Nat) → Option Cut
+  | [] => some ⟨[], []⟩
+  | q :: rest => (softCut sur k q.2.1 (V (og q.1)) q.2.2.1 q.2.2.2).bind fun x =>
+      (softCuts sur k og V rest).map fun y => (⟨x.own ++ y.own, x.tries ++ y.tries⟩ : Cut)
+
+/-- **`hardCuts` against the cuts of the meaning**, for the recorded requests of a call in order. -/
+theorem softCuts_hard (sur : NeedOrd) (k : Sock) (hk : ∀ a, a ≠ 0 → sureAt a sur k ≠ Option.none)
+    (og : Nat → Nat) (V : Nat → Noun) : ∀ (reqs : List (Nat × Need × Nat × Nat)),
+    HardSoft sur k (hardCuts sur k og V reqs) (softCuts sur k og V reqs)
+  | [] => HardSoft.ok _ ⟨[], []⟩ _ rfl rfl (List.Perm.refl _)
+  | q :: rest =>
+    HardSoft.go [] (softCut_hard sur k hk q.2.1 (V (og q.1)) q.2.2.1 q.2.2.2) (softCuts_hard sur k hk og V rest)
+
+/-- **`hardCuts` against the cuts of the meaning, for requests whose tops are low**: where the ops of the loop of
+`+soft-emit` do not crash (`soft_cuts`), the cuts of the meaning do not crash; no try of the meaning fails exactly
+when every top fits (no flag is set); and then the store of the meaning is the store of the closed code. -/
+theorem softCuts_fit {sur : NeedOrd} {k : Sock} (hk : ∀ a, a ≠ 0 → sureAt a sur k ≠ Option.none)
+    {og : Nat → Nat} {V : Nat → Noun} {reqs : List (Nat × Need × Nat × Nat)} {H : HCut}
+    (hH : hardCuts sur k og V reqs = some H) (hl : ∀ t ∈ H.tops, TopLow sur k t) :
+    ∃ C, softCuts sur k og V reqs = some C ∧
+      (C.tries = [] ↔ ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) ∧
+      ((∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true) → (C.own.map (·.1)).Nodup →
+        ∀ m, fillOwn C.own m = topsFill H.tops (fillOwn H.own m)) := by
+  have h := softCuts_hard sur k hk og V reqs
+  rw [hH] at h
+  exact h.fit hl
+
+/-- The crash of the loop of the ops is a crash of the meaning. -/
+theorem softCuts_none {sur : NeedOrd} {k : Sock} (hk : ∀ a, a ≠ 0 → sureAt a sur k ≠ Option.none)
+    {og : Nat → Nat} {V : Nat → Noun} {reqs : List (Nat × Need × Nat × Nat)}
+    (hH : hardCuts sur k og V reqs = Option.none) : softCuts sur k og V reqs = Option.none := by
+  have h := softCuts_hard sur k hk og V reqs
+  rw [hH] at h
+  generalize softCuts sur k og V reqs = sc at h ⊢
+  cases h
+  rfl
+
+/-- `softCuts` is `cutAll` (the cut of `RunS` on entry to the block of the bond) of the recorded requests as
+taken nouns (`takeRec`: no looks). -/
+theorem cutAll_recs (sur : NeedOrd) (k : Sock) (og : Nat → Nat) (V : Nat → Noun) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)),
+      cutAll sur k (reqs.map fun q => (⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ : Taken)) =
+        softCuts sur k og V reqs
+  | [] => by simp [cutAll, softCuts]
+  | q :: rest => by
+    have ih := cutAll_recs sur k og V rest
+    unfold cutAll at ih ⊢
+    have e1 : cutOne sur k (⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ : Taken) =
+        softCut sur k q.2.1 (V (og q.1)) q.2.2.1 q.2.2.2 := by simp [cutOne]
+    rw [softCuts, ← ih]
+    simp only [List.map_cons, List.mapM_cons, e1]
+    cases softCut sur k q.2.1 (V (og q.1)) q.2.2.1 q.2.2.2 with
+    | none => simp
+    | some x =>
+      cases List.mapM (cutOne sur k)
+          (List.map (fun q => (⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ : Taken)) rest) with
+      | none => simp
+      | some cs => simp
 
 end Formalization.SkaModel.RunSpec
