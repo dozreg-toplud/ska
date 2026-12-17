@@ -12,6 +12,9 @@ try goes on to the one made before it; the last try goes on to the block of the 
 2. `soft_flag_loop`: the law of `softFlagLoop`, from `soft_try`, on a state with no soft call open (the state
    `noSoft s` of `RunSoftTry.lean`): the blocks run from the first try to `nxt` and leave, below the bound `B`,
    the store of `flagSem`.
+3. `freeSem`, `soft_free_loop`: the same for the tries that come last (`+soft-free` says yes: the fold of
+   `monoTryCall`), from `mono_loopU`: the blocks run to `nxt` when every noun fits and to `fail` when one does
+   not.
 
 The premises are the facts of the tries that the harness rows `eTryNedIn`, `eTrySrc`, `eTryApart` (H35) stand
 for, as hypotheses: OURS.  Nothing here is executed. -/
@@ -179,5 +182,98 @@ theorem soft_flag_loop (f0 B : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : L
         by_cases hin : y ∈ flattenNeed ned
         · rw [if_pos hin, rests_get_mem _ _ _ _ hin]
         · rw [if_neg hin, rests_get _ _ _ _ hin]; exact hag1 y hy
+
+/-! ## 3. The tries that come last (`+soft-free` says yes) -/
+
+/-- **What the tries of the free path do to the store**, in the order of the fold of `+soft-emit` (the head of
+the list is the try that runs LAST): each try fills its need as far as its noun goes (`trim`); the first one
+whose noun does not fit ends the walk (`false`: the run goes to `fail`). -/
+def freeSem (u : Nat → Nat) : List (Nat × Nat × Need) → Regs → Option (Regs × Bool)
+  | [], m => some (m, true)
+  | (_, r, ned) :: L, m =>
+    (freeSem u L m).bind fun p =>
+      if p.2 = true then
+        (read (u r) p.1).bind fun x => (fillNeed whole (trim ned x) x p.1).map fun mF => (mF, fits ned x)
+      else some p
+
+set_option maxHeartbeats 1600000 in
+/-- **The law of the tries that come last** (the fold of `monoTryCall` of `+soft-emit`), from `mono_loopU`.
+The blocks made run from `first` to `nxt` when every noun fits and to `fail` when one does not, and leave below
+`B` the store of `freeSem`. -/
+theorem soft_free_loop (fail B : Nat) : ∀ (L : List (Nat × Nat × Need)) (nxt : Nat) (s s' : GenSf TM)
+    (first : Nat),
+    liftS (L.foldlM (fun nx t => monoTryCall t.2.2 nx t.2.1 fail) nxt) s = some (first, s') → StOK s →
+    HoonMap.get s.soft nxt = none → HoonMap.get s.soft fail = none → nxt < s.g.bo → fail < s.g.bo →
+    B ≤ s.g.re →
+    (∀ t ∈ L, t.2.1 < s.g.re ∧ unproxy s.g.cond t.2.1 < B ∧
+      ∀ k ∈ flattenNeed t.2.2, k < B ∧ HoonMap.get s.g.cond k = none) →
+    MonoExt s s' ∧ (first = nxt ∨ (s.g.bo ≤ first ∧ first < s'.g.bo)) ∧
+    ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (bl : TM Blob) (X : Hook σ) (rq : List Req),
+      (∀ y, s.g.bo ≤ y → y < s'.g.bo → HoonMap.get bl y = HoonMap.get (unpM s'.g) y ∧ X.Inert y ∧
+        rq.filter (·.o == y) = []) →
+      ∀ (st : σ) (m mS mE : Regs) (tr : Trace) (ok : Bool), Agree B mS m →
+        freeSem (unproxy s.g.cond) L mS = some (mE, ok) →
+        ∃ m', runSoft O bl X rq scry st m tr ⟨[], first⟩ =
+            runSoft O bl X rq scry st m' tr ⟨[], if ok = true then nxt else fail⟩ ∧ Agree B mE m'
+  | [], nxt, s, s', first, h, hok, _, _, _, _, _, _ => by
+    have e : some (nxt, s) = some (first, s') := h
+    cases e
+    refine ⟨MonoExt.refl hok, Or.inl rfl, ?_⟩
+    intro σ O scry bl X rq _ st m mS mE tr ok hag hsem
+    have e : some (mS, true) = some (mE, ok) := hsem
+    cases e
+    exact ⟨m, rfl, hag⟩
+  | (q, r, ned) :: L, nxt, s, s', first, h, hok, hsn, hsf, hnxt, hfail, hB, hL => by
+    rw [List.foldlM_cons] at h
+    obtain ⟨o1, s1, h1, h2⟩ := liftS_bind_some h
+    have hT := hL (q, r, ned) (List.mem_cons_self ..)
+    obtain ⟨⟨X1, _⟩, ho1, P1⟩ := mono_loopU fail ned r nxt s s1 o1 h1 hok ⟨hsn, hsf⟩ hT.1
+      (fun k hk => Nat.lt_of_lt_of_le (hT.2.2 k hk).1 hB) (fun k hk => (hT.2.2 k hk).2) hnxt hfail
+    have ho1' : o1 < s1.g.bo ∧ HoonMap.get s1.soft o1 = none := by
+      rcases ho1 with ⟨e, _⟩ | ⟨a, b, _⟩
+      · rw [e, X1.soft]; exact ⟨Nat.lt_of_lt_of_le hnxt X1.bo_le, hsn⟩
+      · rw [X1.soft]; exact ⟨b, soft_none_of_ge hok a⟩
+    obtain ⟨X2, hfirst, P2⟩ := soft_free_loop fail B L o1 s1 s' first h2 X1.ok ho1'.2
+      (by rw [X1.soft]; exact hsf) ho1'.1 (Nat.lt_of_lt_of_le hfail X1.bo_le) (Nat.le_trans hB X1.re_le)
+      (fun t ht => by
+        have := hL t (List.mem_cons_of_mem _ ht)
+        rw [X1.cond]
+        exact ⟨Nat.lt_of_lt_of_le this.1 X1.re_le, this.2.1, this.2.2⟩)
+    refine ⟨X1.trans X2, ?_, ?_⟩
+    · rcases hfirst with e | ⟨a, b⟩
+      · rw [e]
+        rcases ho1 with ⟨e', _⟩ | ⟨a, b, _⟩
+        · exact Or.inl e'
+        · exact Or.inr ⟨a, Nat.lt_of_lt_of_le b X2.bo_le⟩
+      · exact Or.inr ⟨Nat.le_trans X1.bo_le a, b⟩
+    · intro σ O scry bl X rq hbl st m mS mE tr ok hag hsem
+      rw [freeSem] at hsem
+      obtain ⟨⟨m1, ok1⟩, e1, hsem⟩ := optB_some hsem
+      obtain ⟨m1', hr1, hag1⟩ := P2 O scry bl X rq (fun y hy1 hy2 => hbl y (Nat.le_trans X1.bo_le hy1) hy2) st m mS
+        m1 tr ok1 hag (by rw [X1.cond]; exact e1)
+      cases ok1 with
+      | false =>
+        have e : some (m1, false) = some (mE, ok) := hsem
+        cases e
+        exact ⟨m1', hr1, hag1⟩
+      | true =>
+        simp only [if_true] at hsem hr1
+        obtain ⟨x, ex, hsem⟩ := optB_some hsem
+        obtain ⟨mF, eF, hE⟩ := optM_some hsem
+        cases hE
+        have hrx : read (unproxy s.g.cond r) m1' = some x := (read_agree hag1 hT.2.1).trans ex
+        have hbl1 : ∀ y, s.g.bo ≤ y → y < s1.g.bo → HoonMap.get bl y = HoonMap.get (unpM s1.g) y ∧ X.Inert y ∧
+            (y ≠ o1 → rq.filter (·.o == y) = []) := fun y hy1 hy2 => by
+          obtain ⟨a, b, c⟩ := hbl y hy1 (Nat.lt_of_lt_of_le hy2 X2.bo_le)
+          exact ⟨a.trans (X2.frame y hy2), b, fun _ => c⟩
+        obtain ⟨m', mF', hr2, eF', hag2⟩ := P1 O scry bl X rq hbl1 st m1' m1' tr x (fun _ => rfl)
+          (fun hne => by
+            rcases ho1 with ⟨e, _⟩ | ⟨a, b, _⟩
+            · exact (hne e).elim
+            · rw [(hbl o1 a (Nat.lt_of_lt_of_le b X2.bo_le)).2.2]; rfl) hrx
+        obtain ⟨a, ea, haa⟩ := fillNeed_agree_some whole (trim ned x) x hag1 eF'
+        have hamF : a = mE := Option.some.inj (ea.symm.trans eF)
+        subst hamF
+        exact ⟨m', hr1.trans hr2, haa.trans (hag2.le hB)⟩
 
 end Formalization.SkaModel.RunSpec
