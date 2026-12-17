@@ -108,7 +108,7 @@ def means (env : CallEnv) : Nomm → List (Bool × Nomm)
   | Nomm.mean p b q bd k => ((meanKonst env b k).isSome, Nomm.mean p b q bd k) :: (means env p ++ means env q)
   | _ => []
 
-def bellsUnder (n : Nomm) : List Noun := (dirCallsL Option.none n).map fun (_, _, _, c, _) => c.toNoun
+def bellsUnder (n : Nomm) : List Noun := (dirCallsL n).map fun (_, _, _, c, _) => c.toNoun
 
 /-! ## The dump of the set `soft` -/
 
@@ -188,8 +188,8 @@ def mixedSof (g : RegRec) : Bool :=
   | Option.none => false
   | some d =>
     let e := envM g g.d d
-    let cs := ((dirCallsL Option.none d.nm).filter fun c => c.2.2.2.2.isNone).map fun (ms, p, q, b, _) =>
-      (b.toNoun, e.sof (made p ms) p q b ((e.need b).getD NeedOrd.none))
+    let cs := ((dirCallsL d.nm).filter fun c => c.2.2.2.2.isNone).map fun (a, p, q, b, _) =>
+      (b.toNoun, e.sof a p q b ((e.need b).getD NeedOrd.none))
     cs.any fun (b, s) => s && cs.any fun (b', s') => b' == b && !s'
 
 #guard regsM.length = 55
@@ -198,7 +198,7 @@ def mixedSof (g : RegRec) : Bool :=
 #guard ((regsM.filter fun g => !(softBells g.d).isEmpty).length, (regsM.filter ringed).length) = (18, 17)
 #guard regsM.all fun g => oneConjG (envM g) sndM g.d == [true, true, true, true, true, true, true, true]
 #guard regsM.all fun g => finOkG (envM g) sndM g.d == 0
-#guard (regsM.zipIdx.filter fun (g, _) => mixedSof g).map (fun (g, i) => (i, g.d.cs, g.d.b)) = [(40, "m6", 1143640407)]
+#guard (regsM.zipIdx.filter fun (g, _) => mixedSof g).map (fun (g, i) => (i, g.d.cs, g.d.b)) = []  -- track RL (2026-12-17): `[(40, "m6", 1143640407)]` before the cape check (`+cell-sound` in the soft test of `%2`)
 
 /-! ## The order of `+soft-done` (track X10): the set `order` (`y4`, `z3`)
 
@@ -215,7 +215,7 @@ open Formalization.Hoon (mugF) in
 /-- per soft entry, in the treap's order, each emitted from the state after `+coerce-lazy`: the
 label, and the registers and labels its `+soft-emit` allocates -/
 def allocs (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List (Nat × Nat × Nat)) :=
-  (runLCS2 (S := LS) (Map := TreapMap mugF) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+  (runLCS2 (S := LS) (Map := TreapMap mugF) env snd d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
       (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft, g1.sofp⟩).map fun (_, g3) =>
         (TreapMap.tap g3.soft).map fun (o, s) => match softEmit (Map := TreapMap mugF) o s g3.g with
@@ -228,7 +228,7 @@ def allocN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Nat :=
 
 /-- the soft map's walk, keys only: `FM` with `tapFM` (the old check) and the treap's `TreapMap.tap` -/
 def walks (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (d : Dec) : Option (List Nat) × Option (List Nat) :=
-  let f := (runLCS2 (S := LS) (Map := FM) env snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+  let f := (runLCS2 (S := LS) (Map := FM) env snd d.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) => (needOrdAllocRegs d.ord g1.g).bind fun (nedFinal, g2) =>
       (coerceLazyLS nedFinal d.cape nex.th.there nex.laz ⟨g2, g1.soft, g1.sofp⟩).map fun (_, g3) =>
         (tapFM g3.soft).map (·.1)
@@ -276,7 +276,7 @@ link's `hring` holds trivially); the nomm is of `softForm true true`. -/
     | Option.none => Option.none
     | some d => if g.d.soft.length < 2 then Option.none else
       some (i, allocN (envM g g.d d) sndM d, (walks (envM g g.d d) sndM d).1 == (walks (envM g g.d d) sndM d).2)) =
-  [(6, 1, false), (16, 1, true), (21, 1, false), (38, 0, false), (40, 0, true), (45, 0, false), (46, 0, true),
-   (52, 1, true)]
+  [(6, 1, false), (16, 1, true), (21, 1, false), (38, 0, false), (45, 0, false), (46, 0, true),
+   (52, 1, true)]  -- track RL (2026-12-17): also (40, 0, true) before the cape check
 
 end Formalization.SkaModel.SccLoop.HintSoftCheck

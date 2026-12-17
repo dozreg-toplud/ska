@@ -120,11 +120,16 @@ def unitOf : Noun → Option (Option Noun)
   | Noun.cell (Noun.atom 0) x => some (some x)
   | _ => none
 
-/-- The `info` of a `%2`: `(unit [bell (unit *)])`. -/
-def infoOf : Noun → Option (Option (Bell × Option Noun))
+/-- A sock from its noun (`%void` is an atom). -/
+def sockOfN : Noun → Option Sock
+  | Noun.cell c d => (Cape.ofNoun? c).map fun c' => Sock.mk c' d
+  | Noun.atom _ => some Sock.void
+
+/-- The `info` of a `%2`: `(unit [bell (unit *) sock])`. -/
+def infoOf : Noun → Option (Option (Bell × Option Noun × Sock))
   | Noun.atom 0 => some none
-  | Noun.cell (Noun.atom 0) (Noun.cell b k) =>
-    (Bell.ofNoun? b).bind fun bl => (unitOf k).map fun kk => some (bl, kk)
+  | Noun.cell (Noun.atom 0) (Noun.cell b (Noun.cell k a)) =>
+    (Bell.ofNoun? b).bind fun bl => (unitOf k).bind fun kk => (sockOfN a).map fun s => some (bl, kk, s)
   | _ => none
 
 /-- The nomm of a noun: the inverse of `Nomm.toNoun`. -/

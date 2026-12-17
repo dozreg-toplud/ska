@@ -60,7 +60,7 @@ def runOkE (ev : EnvF) (S : Type) [HoonSet S] (nrm : List Nat → List Nat) (cds
   match decode r with
   | none => false
   | some d =>
-    match runShape (S := S) (shapeEnvOf (shapeXOf cds r.cs d.mem d.out) (ev cds r.cs d.mem d.out)) Option.none
+    match runShape (S := S) (shapeEnvOf (shapeXOf cds r.cs d.mem d.out) (ev cds r.cs d.mem d.out))
         d.nm GoalS.done rsSt0 with
     | none => false
     | some (l, st) => lazeN nrm l == nounOfStr r.l && st.idg == r.idg && norm (HoonSet.toList st.sofs) == r.sofs
@@ -133,7 +133,7 @@ not exercised); the views' environment gives `none` at 458 (the `pure` of a bell
 
 /-! ## `mutsoft` (track X12): a soft call between members of a multi-bell SCC -/
 #guard allOk ShapeMutSoftData.recs ShapeMutSoftData.codes
-#guard pins ShapeMutSoftData.recs ShapeMutSoftData.codes = [204, 128, 54, 129, 0, 129]
+#guard pins ShapeMutSoftData.recs ShapeMutSoftData.codes = [204, 128, 46, 129, 0, 129]  -- track RL (2026-12-17): 54 before the cape check (`+cell-sound` in the soft test of `%2`)
 
 /-! ## `order` (track X10): two soft entries that allocate -/
 #guard allOk ShapeOrderData.recs ShapeOrderData.codes
@@ -153,7 +153,7 @@ not exercised); the views' environment gives `none` at 458 (the `pure` of a bell
 
 /-! ## `call` (track X11): the three forms of `%2` at a non-empty soft map, scry, kept hints -/
 #guard allOk ShapeCallData.recs ShapeCallData.codes
-#guard pins ShapeCallData.recs ShapeCallData.codes = [598, 396, 236, 112, 0, 27]  -- track RN1 (2026-12-10): 607, 402, 239 before the keyed and crash fixes
+#guard pins ShapeCallData.recs ShapeCallData.codes = [598, 396, 220, 112, 0, 27]  -- track RN1 (2026-12-10): 607, 402, 239 before the keyed and crash fixes; track RL (2026-12-17): 236 before the cape check
 
 /-! ## `regsmall` (track X7): hoon.hoon's gates `dec` .. `sum`, the made cores `u1` .. `u6` -/
 #guard allOk ShapeRegSmallData.recs ShapeRegSmallData.codes

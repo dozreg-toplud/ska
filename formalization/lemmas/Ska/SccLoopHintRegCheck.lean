@@ -79,7 +79,7 @@ def envR (tab : List (Noun × Nomm × Bool)) (rg : Option (List (Noun × Noun)))
       cod := fun b => match tab.find? (·.1 == b.toNoun) with
         | some x => some x.2.2
         | none => e.cod b }
-  let e : CallEnv := { e with sof := sofTest (sndOf tab) e.cod e.sure }
+  let e : CallEnv := { e with sof := sofTest e.cod e.sure }
   match rg with
   | Option.none => e
   | some l => { e with ring := fun b => (l.find? (·.1 == b.toNoun)).map (·.2) }
@@ -110,7 +110,7 @@ def oneConjG (env : DoneRec → Dec → CallEnv) (snd : Nomm → NeedOrd → Boo
   match decode r with
   | Option.none => []
   | some d =>
-    match runLCS2 (S := LS) (Map := FM) (env r d) snd Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    match runLCS2 (S := LS) (Map := FM) (env r d) snd d.nm CGoalL.done [] (GenSf.ofGen gen0) with
     | Option.none => [false]
     | some (nex, g1) =>
       [true, lazyN nex.laz == lazyN d.laz, nex.th.there == r.o, shapeCol 64 nex.laz d.cape == some d.ord,
@@ -157,7 +157,7 @@ def ringFlagOk (g : RegRec) : Bool :=
 def ringCalls (g : RegRec) : Nat :=
   match decode g.d with
   | Option.none => 0
-  | some d => ((HintCheck.dirCallsL Option.none d.nm).filter fun (_, _, _, c, _) =>
+  | some d => ((HintCheck.dirCallsL d.nm).filter fun (_, _, _, c, _) =>
       (ringsOf g).any (·.1 == c.toNoun)).length
 
 #guard regs.length = 257

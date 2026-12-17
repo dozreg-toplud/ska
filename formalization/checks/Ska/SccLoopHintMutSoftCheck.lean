@@ -62,13 +62,13 @@ the sample is not split). -/
 #guard regsX.length = 101
 #guard tabX.length = HintMutSoftData.codes.length
 #guard regsX.all ringFlagOk
-#guard (regsX.filter fun g => !(softBells g.d).isEmpty).length = 33
+#guard (regsX.filter fun g => !(softBells g.d).isEmpty).length = 25  -- track RL (2026-12-17): 33 before the cape check (`+cell-sound` in the soft test of `%2`)
 #guard regsX.all fun g => oneConjG (envX g) sndX g.d == [true, true, true, true, true, true, true, true]
 #guard regsX.all fun g => finOkG (envX g) sndX g.d == 0
-#guard memSoft.length = 23
+#guard memSoft.length = 15  -- track RL (2026-12-17): 23 before the cape check (`+cell-sound` in the soft test of `%2`)
 #guard (memSoft.filter fun (_, c, _, _, _) => c.startsWith "mx").map (fun (i, c, b, n, k) => (i, c, b, n, k)) =
   [(2, "mx1", 154941556, 2, [Noun.atom 1818845556]), (6, "mx2", 154941556, 2, [Noun.atom 1818845556]),
-   (10, "mx3", 1529769999, 2, [Noun.atom 1819042147]), (14, "mx4", 1741104120, 3, [Noun.atom 1818845556]),
-   (18, "mx5", 2095780565, 2, [Noun.atom 1818845556]), (23, "mx6", 2038103129, 2, [Noun.atom 1818845556])]
+   (10, "mx3", 1529769999, 2, [Noun.atom 1819042147]), (14, "mx4", 1741104120, 3, [Noun.atom 1818845556])]
+  -- track RL (2026-12-17): before the cape check also (18, "mx5", 2095780565, ..) and (23, "mx6", 2038103129, ..)
 
 end Formalization.SkaModel.SccLoop.HintMutSoftCheck

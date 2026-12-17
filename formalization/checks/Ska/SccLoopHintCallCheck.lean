@@ -44,10 +44,10 @@ partial def walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) :
   | sup, tail, soft, Nomm.n2 p q info =>
     let (frm, own) : Option Nat × Bool := match info with
       | Option.none => (some 0, false)
-      | some (_, some _) => (some 1, false)
-      | some (b, Option.none) =>
+      | some (_, some _, _) => (some 1, false)
+      | some (b, Option.none, a) =>
         let sof := match env.need b with
-          | some bn => env.sof (made p sup) p q b bn && (tail || !env.pure b)
+          | some bn => env.sof a p q b bn && (tail || !env.pure b)
           | Option.none => false
         ((match p, q with | Nomm.n0 1, Nomm.n1 _ => Option.none | _, _ => some 2), sof)
     let s0 := soft || own
@@ -114,7 +114,7 @@ def memoOps (r : DoneRec) : Nat :=
 
 /-- the memo keys of the nomm that are CELLS (`~>  %memo.[a b]`; `~+` gives an atom) -/
 def keyCells : Nomm → Nat
-  | Nomm.n2 p q info => (match info with | some (_, some (Noun.cell _ _)) => 1 | _ => 0) + keyCells p + keyCells q
+  | Nomm.n2 p q info => (match info with | some (_, some (Noun.cell _ _), _) => 1 | _ => 0) + keyCells p + keyCells q
   | Nomm.cons p q => keyCells p + keyCells q
   | Nomm.n3 p => keyCells p
   | Nomm.n4 p => keyCells p
@@ -145,7 +145,7 @@ entry, 73 ringed) -/
 #guard regs.length = 425
 #guard tab.length = HintCallData.codes.length
 #guard regs.all ringFlagOk
-#guard (regs.filter fun g => !(softBells g.d).isEmpty).length = 181
+#guard (regs.filter fun g => !(softBells g.d).isEmpty).length = 173  -- track RL (2026-12-17): 181 before the cape check (`+cell-sound` in the soft test of `%2`)
 #guard (regs.filter ringed).length = 73
 #guard regs.all fun g => oneConjG (envG g) snd g.d == [true, true, true, true, true, true, true, true]
 #guard regs.all fun g => finOkG (envG g) snd g.d == 0

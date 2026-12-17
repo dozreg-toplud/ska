@@ -11,7 +11,7 @@ of `member` (lines 3524 to 3533 of `desk/lib/nock-compilation.hoon`):
     [(bake-need-ord collapsed less.b) *need-lazy *need *baked 0 (sure-of sure.l cape.less.b)]
 
 Here it is instantiated with track A's models (`Ska/RunShape.lean`): `runShape` on `[%done ~]`
-with `sup` `~` from the state of the bunt `line-short` (`id-gen` `0`, `sofs` `~`), then
+from the state of the bunt `line-short` (`id-gen` `0`, `sofs` `~`), then
 `lazeCollapseT` (`%must`, to its fixed point: `Ska/ShapeColTot.lean`) or `lazeMay` (`%may`), and `sureOfS` of
 `sure.l` (`sureOf` over `CSet`, `sureOfS_eq`).  `+run-shape` reads, beside the views of the
 member's call environment (`need`, `sure`, and `cod` as the code table's `pure`), whether a callee
@@ -49,7 +49,7 @@ def collapseOf {S : Type} [HoonSet S] (mode : Mode) (l : Laze S) (cape : Cape) :
 /-- **`(collapsed, sur)` of the sweeps' compile**, over any set. -/
 def lazeRealG {S : Type} [HoonSet S] (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) :
     Option (NeedOrd × NeedOrd) :=
-  (runShape (S := S) (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0).bind fun p =>
+  (runShape (S := S) (shapeEnvOf x env) m.nm GoalS.done rsSt0).bind fun p =>
     (collapseOf mode p.1 m.cape).bind fun col =>
       (sureOfS p.1.sure.ned p.1.sure.lok m.cape).map fun sur => (col, sur)
 
@@ -75,7 +75,7 @@ theorem compReal_sweep (r : RealCfg) (x : ShapeX) (b : Noun) (mode : Mode) (hm :
 
 /-- `lazeReal` from the pieces: the run, `collapsed`, `sure-of`. -/
 theorem lazeReal_eq (x : ShapeX) (mode : Mode) (env : CallEnv) (m : MemInfo) (l : Laze CSet) (st : RSt CSet)
-    (hrun : runShape (shapeEnvOf x env) Option.none m.nm GoalS.done rsSt0 = some (l, st))
+    (hrun : runShape (shapeEnvOf x env) m.nm GoalS.done rsSt0 = some (l, st))
     (col : NeedOrd) (hcol : collapseOf mode l m.cape = some col)
     (sur : NeedOrd) (hsur : sureOfS l.sure.ned l.sure.lok m.cape = some sur) :
     lazeReal x mode env m = some (col, sur) := by

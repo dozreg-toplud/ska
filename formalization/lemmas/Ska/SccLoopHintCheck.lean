@@ -168,13 +168,13 @@ def dirNoHint (r : DoneRec) : Bool :=
 def plainNone (r : DoneRec) : Bool :=
   match decode r with
   | none => false
-  | some d => (runLC (S := LS) (Map := FM) (envT r d) Option.none d.nm CGoalL.done [] gen0).isNone
+  | some d => (runLC (S := LS) (Map := FM) (envT r d) d.nm CGoalL.done [] gen0).isNone
 
 /-- The hinted run through rings at `mono` `|` (`runLCHR env snd false`, no soft call) answers. -/
 def hardSome (r : DoneRec) : Bool :=
   match decode r with
   | none => false
-  | some d => (runLCHR (S := LS) (Map := FM) (envT r d) sndT false Option.none d.nm CGoalL.done [] gen0).isSome
+  | some d => (runLCHR (S := LS) (Map := FM) (envT r d) sndT false d.nm CGoalL.done [] gen0).isSome
 
 -- one-bell SCCs with no self call: 13 of the 21 compiles
 #guard HintData.recs.map oneNoSelf = [false, true, true, false, false, true, false, true, true, false, true, true,
@@ -227,7 +227,7 @@ def oneConj (r : DoneRec) : List Bool :=
   match decode r with
   | none => []
   | some d =>
-    match runLCS2 (S := LS) (Map := FM) (envT r d) sndT Option.none d.nm CGoalL.done [] (GenSf.ofGen gen0) with
+    match runLCS2 (S := LS) (Map := FM) (envT r d) sndT d.nm CGoalL.done [] (GenSf.ofGen gen0) with
     | none => [false]
     | some (nex, g1) =>
       [true, lazyN nex.laz == lazyN d.laz, nex.th.there == r.o, shapeCol 64 nex.laz d.cape == some d.ord,
@@ -268,23 +268,23 @@ flags and the sure needs of the views; `sof` is `|` (no soft event); the call ha
 What the dump cannot say: that the views are the caller's (`envb.need c = env.need c`, the views
 ARE the cache's entries), and the table's `D` and `ht`. -/
 
-/-- The direct calls of a nomm, under hints too, each with the `sup` its run gets (the recursion of
-`Compiler.HintAll`): `(sup, p, q, callee, key)`. -/
-def dirCallsL : Option Nomm → Nomm → List (Option Nomm × Nomm × Nomm × Bell × Option Noun)
-  | ms, Nomm.cons p q => dirCallsL ms p ++ dirCallsL ms q
-  | ms, Nomm.n2 p q Option.none => dirCallsL ms p ++ dirCallsL ms q
-  | ms, Nomm.n2 p q (some (b, k)) => (ms, p, q, b, k) :: (dirCallsL ms p ++ dirCallsL ms q)
-  | ms, Nomm.n3 p => dirCallsL ms p
-  | ms, Nomm.n4 p => dirCallsL ms p
-  | ms, Nomm.n5 p q => dirCallsL ms p ++ dirCallsL ms q
-  | ms, Nomm.n6 p q r => dirCallsL ms p ++ dirCallsL ms q ++ dirCallsL ms r
-  | ms, Nomm.n7 p q => dirCallsL ms p ++ dirCallsL (some p) q
-  | ms, Nomm.n10 _ v q => dirCallsL ms v ++ dirCallsL ms q
-  | ms, Nomm.n11s _ q _ => dirCallsL ms q
-  | ms, Nomm.n11d _ h q _ => dirCallsL ms h ++ dirCallsL ms q
-  | ms, Nomm.n12 p q => dirCallsL ms p ++ dirCallsL ms q
-  | ms, Nomm.mean p _ q _ _ => dirCallsL ms p ++ dirCallsL ms q
-  | _, _ => []
+/-- The direct calls of a nomm, under hints too (the recursion of `Compiler.HintAll`), each with the
+sock `.a` of its info: `(a, p, q, callee, key)`. -/
+def dirCallsL : Nomm → List (Sock × Nomm × Nomm × Bell × Option Noun)
+  | Nomm.cons p q => dirCallsL p ++ dirCallsL q
+  | Nomm.n2 p q Option.none => dirCallsL p ++ dirCallsL q
+  | Nomm.n2 p q (some (b, k, a)) => (a, p, q, b, k) :: (dirCallsL p ++ dirCallsL q)
+  | Nomm.n3 p => dirCallsL p
+  | Nomm.n4 p => dirCallsL p
+  | Nomm.n5 p q => dirCallsL p ++ dirCallsL q
+  | Nomm.n6 p q r => dirCallsL p ++ dirCallsL q ++ dirCallsL r
+  | Nomm.n7 p q => dirCallsL p ++ dirCallsL q
+  | Nomm.n10 _ v q => dirCallsL v ++ dirCallsL q
+  | Nomm.n11s _ q _ => dirCallsL q
+  | Nomm.n11d _ h q _ => dirCallsL h ++ dirCallsL q
+  | Nomm.n12 p q => dirCallsL p ++ dirCallsL q
+  | Nomm.mean p _ q _ _ => dirCallsL p ++ dirCallsL q
+  | _ => []
 
 /-- Per direct call of the compile's nomm: `[code entry, flag, no ring, not a member, need known,
 SofIsTest, sof is |, no memo key, less.callee is not %void, the call is [%2 [%0 1] [%1 f] ..],
@@ -297,17 +297,17 @@ def callConj (r : DoneRec) : List (List Bool) :=
   | none => []
   | some d =>
     let e := envT r d
-    (dirCallsL Option.none d.nm).map fun (ms, p, q, c, k) =>
+    (dirCallsL d.nm).map fun (a, p, q, c, k) =>
       [ (codeTab.find? (·.1 == c.toNoun)).isSome,
         e.cod c == some (e.pure c),
         (e.ring c).isNone,
         !(d.mem.any (·.bell == c.toNoun)),
         (e.need c).isSome,
         match k, e.need c with
-        | Option.none, some nb => e.sof (made p ms) p q c nb == sofTest sndT e.cod e.sure (made p ms) p q c nb
+        | Option.none, some nb => e.sof a p q c nb == sofTest e.cod e.sure a p q c nb
         | _, _ => true,
         match k, e.need c with
-        | Option.none, some nb => !(e.sof (made p ms) p q c nb)
+        | Option.none, some nb => !(e.sof a p q c nb)
         | _, _ => true,
         k.isNone,
         c.less != Sock.void,

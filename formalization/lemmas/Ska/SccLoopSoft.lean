@@ -199,7 +199,7 @@ open Nock Formalization.Hoon Formalization.SkaModel Formalization.SkaModel.Comp 
 from an empty `soft.gen`; the chain after the run does not read `soft.gen` (sentence 4). -/
 noncomputable def memDoneMS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (m : MemInfo) :
     Option (Out NeedOrd) :=
-  (runLCS (S := CSet) (Map := TreapMap mugF) env snd Option.none m.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
+  (runLCS (S := CSet) (Map := TreapMap mugF) env snd m.nm CGoalL.done [] (GenSf.ofGen gen0)).bind
     fun (nex, g1) =>
       if nex.th.args ≠ [] then Option.none else
       (shapeColT nex.laz m.cape).bind fun ord =>
