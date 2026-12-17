@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftHook
+import lemmas.RunS.RunClose
 import lemmas.RunS.SoftKeeps
 
 /-! # `+soft-done`: one call closed on a state with other calls open, and the fold
@@ -90,7 +91,7 @@ structure K2OK (s : GenSf TM) (o : Nat) (e : SoftCall) (epil : Nat) (body : Noun
 /-- **Debt D25 at one open call**: the premises of the four one-call laws of `+soft-emit` that are no clause of
 `StOK`, in the forms the laws take.  (F): `req` (`ReqOK`), `nedNP` (NED-NOPROXY), and with the cuts `free`
 ((FREE-YES), the `dfn` form), `cover` ((COVER)), `apart` ((TOPS-APART)).  (S): `kin` (`eKin012`), `lastPred`
-((LAST-PRED)), `bond` ((BOND-PURE), (REQ-NODEF), (SRC-BOND)), and per kind `k0`, `k2`.  `env`: the record of a
+((LAST-PRED)), `bond` ((BOND-PURE), (REQ-NODEF), (SRC-BOND), of a call with a recorded request), and per kind `k0`, `k2`.  `env`: the record of a
 call against the needs of the callees (`SoftEnvOK`, row `stEnvCall`).  `outL`: no open call goes on at `last`. -/
 structure CallOK (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
   req : ReqOK s e
@@ -99,7 +100,7 @@ structure CallOK (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : 
   lastPred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o
   nedNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1
   outL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last
-  bond : ∀ bO, HoonMap.get s.g.blocks o = some bO →
+  bond : e.req ≠ [] → ∀ bO, HoonMap.get s.g.blocks o = some bO →
     (∀ p ∈ bO.body, pureOp p = true) ∧
     (∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1,
       r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst) ∧
@@ -279,7 +280,6 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
     · rw [hxl]; exact Or.inl ⟨hin _ hsl, hin' _ (Or.inl hsl)⟩
     · exact hookOK_hyb hok hnl O scry hc rq _ (fun y hy => hy.1)
         (fun y e' _ hy hk => ⟨hout y e' hy hk, hC.outL y e' hy hk⟩) x ⟨hx, hxl⟩
-  have hBond := hC.bond bO hbO
   -- no try: the cuts hand on no cell, or no request is recorded
   have notry : (∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
@@ -298,6 +298,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
     simp only at this
     rw [this]; rfl
   obtain ⟨axs, opsC, topsC, g1, hax, hcu⟩ := softEmit_cuts hE hreq
+  have hBond := hC.bond hreq bO hbO
   by_cases hnt : softTriesP topsC = []
   · refine notry (fun axs' opsC' topsC' g1' hax' hcu' => ?_)
     rw [hax] at hax'; cases hax'
@@ -373,5 +374,230 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
       (fun x hx y hy => (softX_keep hok O scry hrq.regs x y hy).same
         (softX_same O scry hc rq (by rw [HoonMap.get_del, if_neg (K.aftN x hx).2.2.2])))
       hrq.regs st m tr j r hrun m ⟨hS.bond, hS.last, ⟨hD.1, hS.bond, hS.last, hD.2⟩, hS.args⟩ (Agree.refl _ _)
+
+/-! ## 4. The fold of `+soft-done` over the hybrid states (phases II and III) -/
+
+/-- **`CallOK` at every hybrid state of the fold** over the list `l` of the calls still open, from the state
+`s`: the state is `StOK`, the call closed next is `CallOK`, the requests are `RqOK`, the start jump is
+`StartOK`, and so on behind `softEmit`.  Executed with 0 false: rows `r*` (the recorded state) and `h*` (the
+hybrid states) of H47 / H48. -/
+def HybOK (need : Bell → Option NeedOrd) (rq : List Req) (t : Jmp) : GenSf TM → List (Nat × SoftCall) → Prop
+  | _, [] => True
+  | s, (o, e) :: rest => StOK s ∧ CallOK need s o e ∧ RqOK s rq ∧ StartOK s o e t ∧
+      ∀ g', softEmit o e s.g = some ((), g') → HybOK need rq t (hyb s o g') rest
+
+/-- With no call open the hooks of a state do nothing. -/
+theorem softX_idle (O : Oracle σ) (scry : Noun) {s : GenSf TM} (rq : List Req)
+    (h : ∀ x, HoonMap.get s.soft x = none) : softX O scry s rq = Hook.idle := by
+  unfold softX Hook.idle
+  congr 1
+  · funext o m; rw [h o]
+  · funext o st m tr; rw [h o]
+
+/-- **The fold of `+soft-done` (phases II and III)**: from a state without soft labels whose open calls are the
+list `l`, each once; a result of the open code with the calls open is a result of the code that `softDoneL
+softEmit l` leaves, run plainly, up to the content of mean frames.  Under `HybOK`. -/
+theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : Noun) (hB : OracleBlind O need)
+    (rq : List Req) (t : Jmp) : ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Gen TM),
+      (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
+      (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → HybOK need rq t s l →
+      softDoneL softEmit l s.g = some ((), gF) →
+      ∀ (st : σ) (m : Regs) (tr : Trace) (r : Tone × σ),
+        runSoft O (unpM s.g) (softX O scry s rq) rq scry st m tr t = some r →
+        ∃ r', runFrom O (unpM gF) rq scry st m tr t = some r' ∧ blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := by
+  intro l
+  induction l with
+  | nil =>
+    intro s gF _ _ hmem _ hD st m tr r hrun
+    have hD' : some ((), s.g) = some ((), gF) := hD
+    cases hD'
+    have hnone : ∀ x, HoonMap.get s.soft x = none := fun x => by
+      cases hx : HoonMap.get s.soft x with
+      | none => rfl
+      | some e => exact absurd ((hmem x e).1 hx) (by simp)
+    rw [softX_idle O scry rq hnone, runSoft_idle] at hrun
+    exact ⟨r, hrun, rfl, rfl⟩
+  | cons a rest ih =>
+    intro s gF hnl hnd hmem hH hD st m tr r hrun
+    obtain ⟨o, e⟩ := a
+    obtain ⟨hok, hC, hrq, hS, hnext⟩ := hH
+    have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
+    obtain ⟨u, g', e1, e2⟩ := bindC_some hD'
+    cases u
+    have he : HoonMap.get s.soft o = some e := (hmem o e).2 List.mem_cons_self
+    obtain ⟨r1, hr1, hb1, hs1⟩ := soft_emit_one hok hnl he hC e1 O scry hB rq hrq st m tr t r hrun hS
+    have hnd' : (rest.map (·.1)).Nodup ∧ o ∉ rest.map (·.1) := by
+      have := List.nodup_cons.1 (by simpa using hnd : (o :: rest.map (·.1)).Nodup)
+      exact ⟨this.2, this.1⟩
+    obtain ⟨r', hr', hb', hs'⟩ := ih (hyb s o g') gF hnl hnd'.1
+      (fun x e' => by
+        rw [hyb_soft]
+        by_cases hx : x = o
+        · rw [if_pos hx]
+          constructor
+          · intro h; cases h
+          · intro h; exact absurd (List.mem_map.2 ⟨(x, e'), h, hx⟩) hnd'.2
+        · rw [if_neg hx, hmem x e']
+          constructor
+          · intro h
+            rcases List.mem_cons.1 h with h | h
+            · exact absurd (congrArg Prod.fst h) hx
+            · exact h
+          · intro h; exact List.mem_cons_of_mem _ h)
+      (hnext g' e1) e2 st m tr r1 hr1
+    exact ⟨r', hr', hb1.trans hb', hs1.trans hs'⟩
+
+/-! ## 5. `soft_done`: (SOFT-EMIT) in the direction open => closed -/
+
+/-- The hooks of a state do not read `sofp.gen` when no request is at a soft label. -/
+theorem softX_strip (O : Oracle σ) (scry : Noun) (s : GenSf TM) {rq : List Req}
+    (h : ∀ q ∈ rq, HoonMap.get s.sofp q.o = none) :
+    softX O scry s rq = softX O scry ⟨s.g, s.soft, HoonMap.empty⟩ rq := by
+  have ht : ∀ o e m, takenAt s rq o e m = takenAt ⟨s.g, s.soft, HoonMap.empty⟩ rq o e m := by
+    intro o e m
+    unfold takenAt
+    have h1 : rq.filter (atBond s o) = [] := List.filter_eq_nil_iff.2 fun q hq => by
+      unfold atBond; rw [h q hq]; simp
+    have h2 : rq.filter (atBond (⟨s.g, s.soft, HoonMap.empty⟩ : GenSf TM) o) = [] :=
+      List.filter_eq_nil_iff.2 fun q _ => by
+        unfold atBond
+        rw [show HoonMap.get (⟨s.g, s.soft, HoonMap.empty⟩ : GenSf TM).sofp q.o = none from HoonMap.get_empty _]
+        simp
+    rw [h1, h2]; rfl
+  unfold softX
+  congr 1
+  · funext o m
+    cases HoonMap.get s.soft o with
+    | none => rfl
+    | some e => show softFill s rq o e m = softFill ⟨s.g, s.soft, HoonMap.empty⟩ rq o e m; unfold softFill; rw [ht]
+  · funext o st m tr
+    cases HoonMap.get s.soft o with
+    | none => rfl
+    | some e =>
+      show softJump O scry s rq o e st m tr = softJump O scry ⟨s.g, s.soft, HoonMap.empty⟩ rq o e st m tr
+      unfold softJump; rw [ht]
+
+/-- **Phase I of the fold, `softRecord`** (NOT proved here; executed, row `recRun` of H48): the state behind
+`softRecord` runs, with its calls open and under the requests left, as the state before it under all the
+requests; and no request left is at a soft label. -/
+def RecordLaw (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
+  ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
+    (∀ q ∈ rq1, HoonMap.get sR.sofp q.o = none) ∧
+    ∀ r, runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st w.store w.trace
+        t = some r →
+      runSoft w.O (unpM sR.g) (softX w.O (A 0) sR rq1) rq1 (A 0) w.st store1 w.trace t = some r
+
+/-- **`CallOK` at every hybrid state of `+soft-done`** on the state `s` under the requests `rq`: `HybOK` from
+the state behind `softRecord`, its soft labels forgotten, over `~(tap by soft.gen)`. -/
+def DoneOK (need : Bell → Option NeedOrd) (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req) : Prop :=
+  ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
+    HybOK need rq1 t ⟨sR.g, sR.soft, HoonMap.empty⟩ (TreapMap.tap sR.soft)
+
+/-- **(SOFT-EMIT), open => closed**: where `+soft-done` closes the state under the requests, a result of the
+open code with the soft steps (`RunS`) is a result of the closed code (`Run`), up to the content of mean frames,
+for a blind oracle.  Under `RecordLaw` (phase I) and `DoneOK` (`CallOK` at every hybrid state: debt D25). -/
+theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
+    (hR : RecordLaw w s t rq) (hH : DoneOK need w s t rq) (hCl : Closes w s rq = true)
+    (hB : OracleBlind w.O need) :
+    ∀ r, RunS w s t rq = some r → ∃ r', Run w s t rq = some r' ∧ blur (some r) = blur (some r') := by
+  intro r hr
+  unfold Closes at hCl
+  cases hrec : softRecord (rq ++ w.frames) s w.store [] with
+  | none => rw [hrec] at hCl; cases hCl
+  | some x =>
+    obtain ⟨sR, rq1, store1⟩ := x
+    rw [hrec] at hCl
+    cases hd : softDone softEmit TreapMap.tap sR with
+    | none => simp [hd] at hCl
+    | some g1 =>
+      obtain ⟨hnl, hrun⟩ := hR sR rq1 store1 hrec
+      have hH' := hH sR rq1 store1 hrec
+      unfold RunS at hr
+      cases h0 : runSoft w.O (unpM s.g) (softX w.O (A 0) s (rq ++ w.frames)) (rq ++ w.frames) (A 0) w.st w.store
+          w.trace t with
+      | none => rw [h0] at hr; cases hr
+      | some r0 =>
+        rw [h0] at hr
+        have hr0 : r0.1 = r := Option.some.inj hr
+        have h1 := hrun r0 h0
+        rw [softX_strip w.O (A 0) sR hnl] at h1
+        -- the fold
+        have hD : softDoneL softEmit (TreapMap.tap sR.soft) sR.g = some ((), g1) := by
+          unfold softDone at hd
+          by_cases hdr : sR.g.drop = true
+          · cases ht : TreapMap.tap sR.soft with
+            | nil =>
+              rw [if_pos hdr] at hd; cases hd; rfl
+            | cons a l =>
+              obtain ⟨o, e⟩ := a
+              rw [ht] at hH'
+              exact absurd hH'.1.nodrop (by
+                show ¬ sR.g.drop = false
+                rw [hdr]; simp)
+          · rw [if_neg hdr] at hd
+            cases hl : softDoneL softEmit (TreapMap.tap sR.soft) sR.g with
+            | none => rw [hl] at hd; cases hd
+            | some p =>
+              rw [hl] at hd
+              obtain ⟨u, g⟩ := p
+              cases hd; rfl
+        obtain ⟨r', hr', hb, _⟩ := softDoneL_run w.O (A 0) hB rq1 t (TreapMap.tap sR.soft)
+          ⟨sR.g, sR.soft, HoonMap.empty⟩ g1 (fun x => HoonMap.get_empty x)
+          (by
+            rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
+            exact (TreapMap.tap_pairwise sR.soft).imp fun h => h.1)
+          (fun x e => (TreapMap.mem_tap sR.soft x e).symm) hH' hD w.st store1 w.trace r0 h1
+        refine ⟨r'.1, ?_, by rw [← hr0]; exact hb⟩
+        unfold Run
+        rw [hrec]
+        simp only [Option.bind_some, hd, hr', Option.map_some]
+
+/-- **The body of a function at `mono` `|`, CLOSED, without `SoftEmit`** (`cls_lawRUNP_closed_done` with law 5.7
+replaced by its two parts in the direction open => closed): the code that `+soft-done` makes of the state after
+`+run` gives what the plain interpreter gives, up to the content of mean frames.  Beyond the premises of
+`cls_lawRUNSP_done`: `+soft-done` closes `s1` under the requests of the need handed back (`hC1`), `RecordLaw`
+there (phase I, NOT proved) and `DoneOK` there (debt D25, the tower pass). -/
+theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+    (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm)
+    (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
+    (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
+    (hw : w.okS s0 [] = true)
+    (hO : OracleOK w.O code env.need)
+    (hF : Fits code nm subj)
+    (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
+    (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
+    (hR1 : RecordLaw w s1 nex.th (about subj nex.th.there nex.laz f))
+    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
+      blur (nommF libT (A 0) code fuel w.trace subj nm) := by
+  obtain ⟨f', he⟩ := cls_lawRUNSP_done env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw
+    hO hF hs
+  have he' : blur (RunS w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
+      blur (match nommF libT (A 0) code fuel w.trace subj nm with
+        | some (Tone.zero v) => KS w s0 CGoalL.done v f' []
+        | r => r) := he
+  have e1 : about subj nex.th.there nex.laz f ++ riders nex.th.there [] = about subj nex.th.there nex.laz f := by
+    simp [riders]
+  rw [e1] at he'
+  have e2 : blur (match nommF libT (A 0) code fuel w.trace subj nm with
+        | some (Tone.zero v) => KS w s0 CGoalL.done v f' []
+        | r => r) = blur (nommF libT (A 0) code fuel w.trace subj nm) := by
+    cases hn : nommF libT (A 0) code fuel w.trace subj nm with
+    | none => rfl
+    | some r => cases r <;> rfl
+  rw [e2] at he'
+  cases hrs : RunS w s1 nex.th (about subj nex.th.there nex.laz f) with
+  | none =>
+    rw [hrs] at he'
+    cases hn : nommF libT (A 0) code fuel w.trace subj nm with
+    | none => rw [hn] at hs; cases hs
+    | some r => rw [hn] at he'; cases r <;> cases he'
+  | some r =>
+    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hC1 hO.2.2.1 r hrs
+    rw [hr', ← hb, ← hrs]; exact he'
 
 end Formalization.SkaModel.RunSpec
