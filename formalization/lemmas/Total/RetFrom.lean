@@ -395,7 +395,8 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     (hg : GoalOK s laz) :
     Ret (softFrom ax laz : CMS TM (Lazy LS)) s (fun laz' s' => ∃ laz'', fromL ax laz' = some laz'' ∧
       KeepsF s s' ∧ Fresh s' ∧ GoalOK s' laz'' ∧
-      ∀ l, l < s.g.bo → HoonMap.get s'.sofp l = HoonMap.get s.sofp l ∨ ∃ e ∈ laz.ents, e.o = l) := by
+      (∀ l, l < s.g.bo → HoonMap.get s'.sofp l = HoonMap.get s.sofp l ∨ ∃ e ∈ laz.ents, e.o = l) ∧
+      ∀ e'' ∈ laz''.ents, (∃ p, HoonMap.get s'.sofp e''.o = some p) → s.g.bo ≤ e''.o) := by
   refine (softFrom_sharp (ax := ax) hg.sane hg.ents.2).mono fun laz' s' ⟨es, fr, hr, hd⟩ => ?_
   have hl' : Look0L laz' := ⟨by rw [es]; exact hg.look, fun e' he' => by
     obtain ⟨e, he, ee, _⟩ := hr e' he'
@@ -416,22 +417,26 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
       · exact h'
   have key : ∀ e'' ∈ laz''.ents, ∃ e ∈ laz.ents, fromSure ax e.sure = some e''.sure ∧
       ((HoonMap.get s.sofp e.o = none ∧ e''.o = e.o) ∨
-        ∃ p, HoonMap.get s.sofp e.o = some p ∧ e''.o < s'.g.bo ∧
+        ∃ p, HoonMap.get s.sofp e.o = some p ∧ (s.g.bo ≤ e''.o ∧ e''.o < s'.g.bo) ∧
           HoonMap.get s'.sofp e''.o = some ⟨p.o, p.node, if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩) := by
     intro e'' he''
     obtain ⟨e', he', eo, hfs⟩ := hents e'' he''
     obtain ⟨e, he, ee, hrel⟩ := hr e' he'
     refine ⟨e, he, by rw [← ee]; exact hfs, ?_⟩
     rw [eo]
-    rcases hrel with ⟨a, b⟩ | ⟨p, a, _, c, d⟩
+    rcases hrel with ⟨a, b⟩ | ⟨p, a, b, c, d⟩
     · exact Or.inl ⟨a, b⟩
-    · exact Or.inr ⟨p, a, c, d⟩
+    · exact Or.inr ⟨p, a, ⟨b, c⟩, d⟩
   refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, fun l c hc => ⟨c, by rw [fr.soft]; exact hc, rfl⟩⟩,
     fun l hl => by rw [fr.high l hl]; exact hf l (Nat.le_trans fr.bo hl), ?_,
-    fun l hl => (fr.low l hl).imp id (fun h => h.2)⟩
+    fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_⟩
   · rcases fr.low l hl with h' | ⟨h', _⟩
     · rw [h'] at hp; exact hp
     · rw [h'] at hp; cases hp
+  rotate_left
+  · obtain ⟨e, he, _, ⟨hn, eo⟩ | ⟨p, _, c, _⟩⟩ := key e'' he''
+    · rw [eo, plainN e he hn] at hq; cases hq
+    · exact c.1
   · refine ⟨hl''.1, by rw [fr.re]; exact needOK_fromSure hax hsure (by rw [es]; exact hg.regs),
       ⟨fun e'' he'' => ?_, ?_⟩, fun e'' he'' => ?_, fun e'' he'' => ?_⟩
     · -- the gate of `+mede` at the entry
@@ -471,7 +476,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
       exact List.pairwise_map.1 hm
     · obtain ⟨e, he, _, ⟨_, eo⟩ | ⟨p, _, c, _⟩⟩ := key e'' he''
       · rw [eo]; exact Nat.lt_of_lt_of_le (hg.old e he) fr.bo
-      · exact c
+      · exact c.2
     · obtain ⟨e, he, _, ⟨hn, eo⟩ | ⟨p, hp, _, hgp⟩⟩ := key e'' he''
       · have hn' := plainN e he hn
         unfold EntTag
@@ -507,7 +512,7 @@ theorem runLCS2_n0_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
       split
       · exfalso; omega
       · refine Ret.bind (softFrom_fromL_keeps (ax := ax) (by omega) hf1 hg1)
-          fun laz' s2 ⟨laz'', efr, kf, hf2, hg2, _⟩ => ?_
+          fun laz' s2 ⟨laz'', efr, kf, hf2, hg2, _, _⟩ => ?_
         rw [efr]
         exact Ret.pure ⟨kl.keepsM.keepsF.trans kf, hf2, hg2⟩
 
