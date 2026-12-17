@@ -70,18 +70,24 @@ theorem pastL_keeps {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinte
       GoalOK s' r.laz ∧ (r = nex ∨
         (r = ⟨⟨Sure.bunt, ⟨s.g.bo, [], nex.laz.sure⟩ :: nex.laz.ents⟩, jmp0 s.g.bo⟩ ∧
           s'.g.bo = s.g.bo + 1))) := by
-  refine (Ret.liftS (pastL_ret hh nex region s.g)).mono fun r s' h => ?_
-  obtain ⟨⟨kR, hcase⟩, hsoft, hsofp⟩ := h
+  refine (Ret.liftS (pastL_ret hh nex region s.g).eqn).mono fun r s' h => ?_
+  obtain ⟨⟨⟨kR, hcase⟩, eqn⟩, hsoft, hsofp⟩ := h
   have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
   have hg' : GoalOK s' nex.laz := hg.keepF kl.keepsM.keepsF fun e he p hp => by rw [hsofp]; exact hp
   rcases hcase with hr | ⟨hr, hb, ht, hbo⟩
   · rw [hr]
     exact ⟨kl, hg', Or.inl rfl⟩
   · have hn : HoonMap.get s'.sofp s.g.bo = none := by rw [hsofp]; exact hf _ (Nat.le_refl _)
+    have hne : sureEmpty nex.laz.sure = false := by
+      rcases pastL_law eqn with e | ⟨_, e⟩
+      · have e2 : nex.laz.ents = ⟨s.g.bo, [], nex.laz.sure⟩ :: nex.laz.ents :=
+          congrArg (fun x : NextL LS => x.laz.ents) (e.symm.trans hr)
+        exact absurd (congrArg List.length e2) (by simp)
+      · exact e
     rw [hr]
     refine ⟨kl, ⟨fun h => HoonSet.mem_empty 0 h,
       ⟨by simp [Sure.bunt, flattenNeed], fun x hx => by simp [Sure.bunt, flattenNeed] at hx⟩,
-      ⟨fun e he => ?_, ?_⟩, fun e he => ?_, fun e he => ?_⟩, Or.inr ⟨rfl, hbo⟩⟩
+      ⟨fun e he => ?_, ?_⟩, fun e he => ?_, fun e he => ?_, hg.tidy.past hne hg.old⟩, Or.inr ⟨rfl, hbo⟩⟩
     · rcases List.mem_cons.1 he with he | he
       · rw [he]
         exact ⟨hg'.look, hg'.regs, ⟨fun _ => hb, fun sp hsp => by rw [hn] at hsp; cases hsp⟩,

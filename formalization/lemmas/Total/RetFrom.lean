@@ -396,13 +396,15 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     Ret (softFrom ax laz : CMS TM (Lazy LS)) s (fun laz' s' => ∃ laz'', fromL ax laz' = some laz'' ∧
       KeepsF s s' ∧ Fresh s' ∧ GoalOK s' laz'' ∧
       (∀ l, l < s.g.bo → HoonMap.get s'.sofp l = HoonMap.get s.sofp l ∨ ∃ e ∈ laz.ents, e.o = l) ∧
-      ∀ e'' ∈ laz''.ents, (∃ p, HoonMap.get s'.sofp e''.o = some p) → s.g.bo ≤ e''.o) := by
-  refine (softFrom_sharp (ax := ax) hg.sane hg.ents.2).mono fun laz' s' ⟨es, fr, hr, hd⟩ => ?_
+      (∀ e'' ∈ laz''.ents, (∃ p, HoonMap.get s'.sofp e''.o = some p) → s.g.bo ≤ e''.o) ∧
+      OriginW s.g.bo laz.ents laz''.ents ∧ lazRegs laz'' = lazRegs laz) := by
+  refine (softFrom_sharp (ax := ax) hg.sane hg.ents.2).eqn.mono fun laz' s' ⟨⟨es, fr, hr, hd⟩, eqn⟩ => ?_
   have hl' : Look0L laz' := ⟨by rw [es]; exact hg.look, fun e' he' => by
     obtain ⟨e, he, ee, _⟩ := hr e' he'
     rw [ee]; exact (hg.ents.1 e he).look⟩
   obtain ⟨laz'', efr, hl'', hmap⟩ := fromL_ret hax hl'
   obtain ⟨hsure, hents⟩ := fromL_rel efr
+  have hT := from_tidy hax eqn efr hg.tidy hg.old
   have blkT : ∀ o, Blk s.g o → Blk s'.g o := fun o hb => by
     unfold Blk at hb ⊢; rw [fr.drop, fr.blocks]; exact hb
   have tagT : ∀ o, Tag s.g o → Tag s'.g o := fun o hb => by
@@ -429,7 +431,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     · exact Or.inr ⟨p, a, ⟨b, c⟩, d⟩
   refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, fun l c hc => ⟨c, by rw [fr.soft]; exact hc, rfl⟩⟩,
     fun l hl => by rw [fr.high l hl]; exact hf l (Nat.le_trans fr.bo hl), ?_,
-    fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_⟩
+    fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_, hT.2.1, hT.2.2⟩
   · rcases fr.low l hl with h' | ⟨h', _⟩
     · rw [h'] at hp; exact hp
     · rw [h'] at hp; cases hp
@@ -438,7 +440,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     · rw [eo, plainN e he hn] at hq; cases hq
     · exact c.1
   · refine ⟨hl''.1, by rw [fr.re]; exact needOK_fromSure hax hsure (by rw [es]; exact hg.regs),
-      ⟨fun e'' he'' => ?_, ?_⟩, fun e'' he'' => ?_, fun e'' he'' => ?_⟩
+      ⟨fun e'' he'' => ?_, ?_⟩, fun e'' he'' => ?_, fun e'' he'' => ?_, hT.1⟩
     · -- the gate of `+mede` at the entry
       obtain ⟨e, he, hfs, hcase⟩ := key e'' he''
       have G := hg.ents.1 e he
@@ -504,7 +506,7 @@ theorem runLCS2_n0_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
       have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
       have hf1 : Fresh s1 := hf.keepM kl.keepsM
       have hg1 : GoalOK s1 nex.laz := by
-        rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr⟩
+        rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr, _⟩
         · have es : s1 = s := by
             cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
           rw [el, es]; exact h0 laz th rfl

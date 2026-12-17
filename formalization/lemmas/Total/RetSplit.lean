@@ -654,13 +654,13 @@ theorem splitLoopS_sharp {laz : Lazy LS} {o : Nat} {s : GenSf TM} (hg : GoalOK s
 theorem goalOK_half {s s' : GenSf TM} {laz half : Lazy LS} (hg : GoalOK s laz)
     (fr : SplitFrame s s' laz.ents) (h0 : Look0 half.sure) (hn : NeedOK s'.g.re half.sure.ned)
     (hr : ∀ x ∈ half.ents, ∃ e ∈ laz.ents, SplitRel s s' e x)
-    (hc : ∀ l p, HoonMap.get s'.sofp l = some p → cntAt l half.ents ≤ 1) : GoalOK s' half := by
+    (hc : ∀ l p, HoonMap.get s'.sofp l = some p → cntAt l half.ents ≤ 1) (ht : NeedT half) : GoalOK s' half := by
   have plainN : ∀ e ∈ laz.ents, HoonMap.get s.sofp e.o = none → HoonMap.get s'.sofp e.o = none :=
     fun e he hn => by
       rcases fr.low e.o (hg.old e he) with h' | ⟨h', _⟩
       · rw [h']; exact hn
       · exact h'
-  refine ⟨h0, hn, ⟨fun x hx => ?_, sanePair_of_cnt hc⟩, fun x hx => ?_, fun x hx => ?_⟩
+  refine ⟨h0, hn, ⟨fun x hx => ?_, sanePair_of_cnt hc⟩, fun x hx => ?_, fun x hx => ?_, ht⟩
   · obtain ⟨e, he, x0, xn, hcase⟩ := hr x hx
     have G := hg.ents.1 e he
     rcases hcase with ⟨hpl, eo⟩ | ⟨p, p', hp, xlo, xhi, hp', po, pn, pl, nl⟩
@@ -700,18 +700,24 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     Ret (splitLS nex : CMS TM (Lazy LS × Lazy LS × Nat)) s (fun r s' => KeepsF s s' ∧ Fresh s' ∧
       GoalOK s' r.1 ∧ GoalOK s' r.2.1 ∧ SoftApart s' r.1.ents r.2.1.ents ∧ Retire s s' nex.laz.ents ∧
       Origin s s' nex.laz.ents r.1.ents ∧ Origin s s' nex.laz.ents r.2.1.ents ∧ r.2.2 = s.g.bo ∧
-      Blk s'.g r.2.2) := by
+      Blk s'.g r.2.2 ∧ ApartT r.1 r.2.1 ∧ OriginW s.g.bo nex.laz.ents r.1.ents ∧
+      OriginW s.g.bo nex.laz.ents r.2.1.ents ∧
+      (∀ x ∈ lazRegs r.1 ++ lazRegs r.2.1, (s.g.re ≤ x ∧ x < s'.g.re) ∨ x ∈ lazRegs nex.laz) ∧
+      HoonMap.get s'.sofp s.g.bo = none ∧ s.g.bo < s'.g.bo) := by
   unfold splitLS
   refine Ret.bind (Ret.liftS (emit_retB _ s.g)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, eo, eb, hbo⟩, hsoft1, hsofp1⟩ := h1
   subst eo
   have kl : KeepsL s s1 := ⟨k1, hsofp1, fun _ c hc => ⟨c, by rw [hsoft1]; exact hc, rfl⟩⟩
   have hg1 : GoalOK s1 nex.laz := hg.keepF kl.keepsM.keepsF fun e he p hp => by rw [hsofp1]; exact hp
-  refine Ret.bind (splitLoopS_sharp hg1 eb) fun r s2 h2 => ?_
+  refine Ret.bind (splitLoopS_sharp hg1 eb).eqn fun r s2 h2 => ?_
   obtain ⟨h, t⟩ := r
-  obtain ⟨fr, h0, t0, hn, tn, hr, hc⟩ := h2
+  obtain ⟨⟨fr, h0, t0, hn, tn, hr, hc⟩, eqn⟩ := h2
   have hb2 : s1.g.bo ≤ s2.g.bo := fr.g.keep.bo
   have hb1 : s.g.bo ≤ s1.g.bo := k1.keep.bo
+  obtain ⟨sm, m1, m2, m3, m4, m5⟩ := splitLoopS_tidy eqn
+  have hT := halves_tidy (s := s) (s1 := sm) hg.tidy hg.old hg.regsLt (by omega) (Nat.le_trans k1.re m2)
+    (m3.mono k1.re (Nat.le_refl _)) m4 m5
   have orig : ∀ x, x ∈ h.ents ∨ x ∈ t.ents → s.g.bo ≤ x.o ∨ ∃ e ∈ nex.laz.ents, e.o = x.o := fun x hx => by
     obtain ⟨e, he, _, _, hcase⟩ := hr x hx
     rcases hcase with ⟨_, eo⟩ | ⟨p, p', _, xlo, _⟩
@@ -721,12 +727,13 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     fun l hl => ?_,
     goalOK_half (half := h) hg1 fr h0 hn (fun x hx => hr x (Or.inl hx)) (fun l p hp => by
       have hc' : cntAt l h.ents + cntAt l t.ents ≤ 1 := hc l p hp
-      omega),
+      omega) hT.1,
     goalOK_half (half := t) hg1 fr t0 tn (fun x hx => hr x (Or.inr hx)) (fun l p hp => by
       have hc' : cntAt l h.ents + cntAt l t.ents ≤ 1 := hc l p hp
-      omega),
+      omega) hT.2.1,
     fun x hx y hy eq => ?_, fun l p hp => ?_, fun x hx _ => orig x (Or.inl hx),
-    fun x hx _ => orig x (Or.inr hx), rfl, eb.keep fr.g.keep⟩
+    fun x hx _ => orig x (Or.inr hx), rfl, eb.keep fr.g.keep, hT.2.2.1, hT.2.2.2.1, hT.2.2.2.2.1,
+    hT.2.2.2.2.2, ?_, by omega⟩
   · rcases fr.low l (by omega) with h' | ⟨h', _⟩
     · rw [h', hsofp1] at hp; exact hp
     · rw [h'] at hp; cases hp
@@ -747,6 +754,9 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     rcases fr.low l (by omega) with h' | ⟨_, e, he, eo⟩
     · exact Or.inl (by rw [h', hsofp1]; exact hp)
     · exact Or.inr ⟨e, he, eo⟩
+  · rcases fr.low s.g.bo (by omega) with h' | ⟨h', _⟩
+    · rw [h', hsofp1]; exact hf _ (Nat.le_refl _)
+    · exact h'
 
 /-! ## (REGS) of the halves of a sure need
 
