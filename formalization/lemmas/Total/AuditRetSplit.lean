@@ -14,3 +14,4 @@ open Formalization.SkaModel.Total
 #print axioms spinSplitS_sharp
 #print axioms goalOK_half
 #print axioms splitLS_keeps
+#print axioms splitNeed_regs

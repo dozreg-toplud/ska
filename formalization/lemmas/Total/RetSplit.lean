@@ -748,4 +748,89 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     · exact Or.inl (by rw [h', hsofp1]; exact hp)
     · exact Or.inr ⟨e, he, eo⟩
 
+/-! ## (REGS) of the halves of a sure need
+
+For the cons (report 6.5): the two halves of `+split-need` together name every register once, and each register
+is new or a register of the need.  So two needs made of the halves name no register in common, which is what
+`+copy-need-make-ops` needs for the need it makes to name every register once. -/
+
+/-- The registers of the need that `+must-at` hands back: each is new or a register of the need. -/
+theorem mustAt_regs {h : Need} {o : Nat} {g : Gen TM} (hb : Blk g o) (hk : NeedOK g.re h) :
+    Ret (mustAt o h : CM TM (Nat × Need)) g (fun r g' => KeepsR g g' ∧ NeedOK g'.re r.2 ∧
+      ∀ x ∈ flattenNeed r.2, (g.re ≤ x ∧ x < g'.re) ∨ x ∈ flattenNeed h) := by
+  cases h with
+  | lax g0 r h1 t1 =>
+    refine Ret.bind (re_retN g) fun w g1 ⟨k1, ew, e1⟩ => ?_
+    refine Ret.bind (addOps_retRR (hb.keep k1.keep) _) fun _ g2 k2 => ?_
+    have h2 := k2.re
+    refine Ret.pure ⟨k1.trans k2, needOK_this (by omega), fun x hx => Or.inl ?_⟩
+    simp [flattenNeed] at hx
+    constructor <;> omega
+  | none =>
+    refine Ret.bind (re_retN g) fun w g1 ⟨k1, ew, e1⟩ => ?_
+    refine Ret.pure ⟨k1, needOK_this (by omega), fun x hx => Or.inl ?_⟩
+    simp [flattenNeed] at hx
+    constructor <;> omega
+  | this r => exact Ret.pure ⟨KeepsR.refl g, hk, fun x hx => Or.inr hx⟩
+  | both r p q => exact Ret.pure ⟨KeepsR.refl g, hk, fun x hx => Or.inr hx⟩
+  | pair p q =>
+    refine Ret.bind (re_retN g) fun w g1 ⟨k1, ew, e1⟩ => ?_
+    refine Ret.pure ⟨k1, ⟨?_, fun x hx => ?_⟩, fun x hx => ?_⟩
+    · exact List.nodup_cons.2 ⟨fun hm => by have := hk.2 _ hm; omega, hk.1⟩
+    · rcases List.mem_cons.1 hx with rfl | hx
+      · omega
+      · have := hk.2 x hx; omega
+    · rcases List.mem_cons.1 hx with hx | hx
+      · left; constructor <;> omega
+      · exact Or.inr hx
+
+/-- **(REGS) under `+split-need`**: the halves together name every register once, and each register of a half is
+new or a register of the need. -/
+theorem splitNeed_regs {ned : Need} {o : Nat} {g : Gen TM} (hb : Blk g o) (hk : NeedOK g.re ned) :
+    Ret (splitNeed ned o : CM TM (Need × Need)) g (fun r g' => KeepsR g g' ∧
+      (flattenNeed r.1 ++ flattenNeed r.2).Nodup ∧
+      ∀ x ∈ flattenNeed r.1 ++ flattenNeed r.2, (g.re ≤ x ∧ x < g'.re) ∨ x ∈ flattenNeed ned) := by
+  cases ned with
+  | pair p q => exact Ret.pure ⟨KeepsR.refl g, hk.1, fun x hx => Or.inr hx⟩
+  | none => exact Ret.pure ⟨KeepsR.refl g, by simp [flattenNeed], fun x hx => by simp [flattenNeed] at hx⟩
+  | this r =>
+    refine Ret.bind (re_retN g) fun h g1 ⟨k1, eh, e1⟩ => ?_
+    refine Ret.bind (re_retN g1) fun t g2 ⟨k2, et, e2⟩ => ?_
+    refine Ret.bind (addOps_retRR ((hb.keep k1.keep).keep k2.keep) _) fun _ g3 k3 => ?_
+    have h3 := k3.re
+    have hne : h ≠ t := by omega
+    refine Ret.pure ⟨(k1.trans k2).trans k3, by simp [flattenNeed, hne], fun x hx => Or.inl ?_⟩
+    simp [flattenNeed] at hx
+    constructor <;> omega
+  | both r h t =>
+    have hnd := (List.nodup_cons.1 hk.1).2
+    have hht : NeedOK g.re h ∧ NeedOK g.re t :=
+      needOK_pair ⟨hnd, fun x hx => hk.2 x (List.mem_cons_of_mem _ hx)⟩
+    obtain ⟨_, _, hdis⟩ := List.nodup_append.1 hnd
+    refine Ret.bind (mustAt_regs hb hht.1) fun hd g1 ⟨k1, n1, o1⟩ => ?_
+    refine Ret.bind (mustAt_regs (hb.keep k1.keep) (hht.2.le k1.re)) fun tl g2 ⟨k2, n2, o2⟩ => ?_
+    refine Ret.bind (addOps_retRR ((hb.keep k1.keep).keep k2.keep) _) fun _ g3 k3 => ?_
+    have r1 := k1.re
+    have r2 := k2.re
+    have r3 := k3.re
+    refine Ret.pure ⟨(k1.trans k2).trans k3, List.nodup_append.2 ⟨n1.1, n2.1, fun a ha b hb' eq => ?_⟩,
+      fun x hx => ?_⟩
+    · subst eq
+      rcases o1 a ha with ⟨a1, a2⟩ | a1 <;> rcases o2 a hb' with ⟨b1, b2⟩ | b1
+      · omega
+      · have := hht.2.2 a b1; omega
+      · have := hht.1.2 a a1; omega
+      · exact hdis a a1 a b1 rfl
+    · rcases List.mem_append.1 hx with hx | hx
+      · rcases o1 x hx with ⟨a1, a2⟩ | a1
+        · left; constructor <;> omega
+        · right; exact List.mem_cons_of_mem _ (List.mem_append_left _ a1)
+      · rcases o2 x hx with ⟨a1, a2⟩ | a1
+        · left; constructor <;> omega
+        · right; exact List.mem_cons_of_mem _ (List.mem_append_right _ a1)
+  | lax g0 r h t =>
+    have hnd := (List.nodup_cons.1 (List.nodup_cons.1 hk.1).2).2
+    refine Ret.bind (addOps_retRR hb _) fun _ g1 k1 => ?_
+    exact Ret.pure ⟨k1, hnd, fun x hx => Or.inr (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx))⟩
+
 end Formalization.SkaModel.Total
