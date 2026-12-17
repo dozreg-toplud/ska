@@ -427,7 +427,14 @@ where `env` is built from the real `long-ska`.  `snd` is the model's `+sound`, a
 * `sofThis` (Opus 5.5, 2026-12-16, a sharpening of `sof`): `sof` is false at the need `this`.  A call with a
   memo key that is a cell asks `sof` of `b-ned` = `this` (Hoon line 4003), and `+sound-far` of `%this` is `&`
   (line 8002), so the first conjunct of `sof` (line 4019) is false.  So a soft call with a cell key never
-  occurs. -/
+  occurs.
+* `surNoLax` (Fable 5.2, twenty-first run, 2026-12-17; (SUR-NOLAX)): the sure need of a callee that has a need
+  holds no `%lax`.  `+callee-sure` (Hoon line 4569) is `sure.cache.gen`, made by `+sure-of` (Hoon comment at
+  7960), which gives no `%lax`, or `[%none ~]` when absent.  Read, not proved; executed at every open call:
+  harness H37, row `eSurNoLax`, 74,930 calls, 0 false.
+* `bell` (the same run): the sock of a callee that has a need is not `%void` (as the premise of the `%mean`
+  case, Hoon lines 1939 and 2700, and as `SoftCases` of `lemmas/Ska/RunTotalSoft.lean` has it for the callees of
+  a nomm).  Executed at every open call: harness H37, row `eSurBell`, 0 false. -/
 structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop where
   pure : PureOK env code
   sound : ∀ nom ned, snd nom ned = true → SoundAt code nom ned
@@ -437,6 +444,8 @@ structure EnvOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
       hinted env.cod q = some false)
   nolax : ∀ b ned, env.need b = some ned → ordNoLax ned = true
   sofThis : ∀ nom p q b, env.sof nom p q b NeedOrd.this = false
+  surNoLax : ∀ b ned, env.need b = some ned → sureNoLax (env.sure b) = true
+  bell : ∀ b ned, env.need b = some ned → b.less ≠ Sock.void
 
 theorem tbind_isSome2 (x y : Option Tone) (k : Noun → Noun → Option Tone)
     (h : (tbind x fun a => tbind y fun b => k a b).isSome = true) : (tbind x fun _ => y).isSome = true := by

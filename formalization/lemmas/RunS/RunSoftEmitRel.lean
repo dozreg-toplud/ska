@@ -499,13 +499,8 @@ theorem softJump_fit (O : Oracle σ) (scry : Noun) {s : GenSf TM} {rq : List Req
 
 /-! ## 6. (SURE-LOW): the tops of a cut are low, for a sure need with no `%lax` -/
 
-/-- The sure need holds no `%lax` (`+sure-of` makes none). -/
-def sureNoLax : NeedOrd → Bool
-  | NeedOrd.pair h t => sureNoLax h && sureNoLax t
-  | NeedOrd.both h t => sureNoLax h && sureNoLax t
-  | NeedOrd.lax _ _ => false
-  | NeedOrd.none => true
-  | NeedOrd.this => true
+/-! `sureNoLax` (the sure need holds no `%lax`) is defined in `RunHop.lean` since the twenty-first Fable run: it
+is a clause of `CallShape`. -/
 
 theorem sureNoLax_hed {sur : NeedOrd} (h : sureNoLax sur = true) : sureNoLax (ordHed sur) = true := by
   cases sur <;> simp_all [sureNoLax, ordHed]

@@ -749,11 +749,12 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
     (hpl : CallOp pl bl (flattenNeed subNed) pro false) (rin : Option Noun) (sur : NeedOrd)
     (aux : Option (Nat × Noun)) (key : Option Noun) (region : List Nat)
     (houts : HoonMap.get s1.soft out = none) (hnd : (flattenNeed subNed).Nodup)
-    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) :
+    (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
+    (hsl : sureNoLax sur = true) (hbv : bl.less ≠ Sock.void) :
     CallExt s1 (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region) region := by
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
-    (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc
+    (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc hsl hbv
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -829,6 +830,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     rw [hs3]
     exact born_ext_call hok1 out pro hout hre1 pl b subNed
       (fun x hx => by have := (hreg x hx).2; omega) hpl rin _ aux ckey region hso hnd hsc
+      (hen.surNoLax b _ hneed) (hen.bell b _ hneed)
   have X : CallExt (rew s1 sa.g.re) s3 region := X0.rew (by omega)
   rw [← hs3] at h4
   have hbo3 : s3.g.bo = s1.g.bo + 5 := by rw [hs3]; rfl
@@ -1916,6 +1918,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     refine born_ext hok0 _ ?_ ?_ ?_ _ (fun h1 => absurd rfl h1) (fun x hx => (hreg x hx).2)
       (fun h0 => by simp [newRec] at h0) rfl region
       (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht) rfl hnd hsc
+      (hen.surNoLax b _ hneed) (hen.bell b _ hneed)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx

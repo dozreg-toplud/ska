@@ -729,7 +729,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) : StOK s' := by
       (fun o ho => w.soft_none ho) (fun l sp hl => ⟨l, sp, (w.sofp_some hl).1, rfl⟩)
       (hok.dom.nodes.sub (fun l p hl => (w.sofp_some hl).1))
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
-          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
+          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
         (fun o c hc r hr hn => by rw [w.cond]; exact hn)), ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc

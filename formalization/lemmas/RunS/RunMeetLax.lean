@@ -323,7 +323,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         rcases h2 t ht with ⟨h3, _⟩ | ⟨_, h3⟩
         · exact h.soft_none h3
         · exact h.dom.tag o bo hbo htg t h3)
-      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl⟩)
+      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun k c hc x hx b hxb => by
           have hxo : x ≠ o := by
             intro e
