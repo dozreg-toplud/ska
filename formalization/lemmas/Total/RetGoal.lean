@@ -36,9 +36,10 @@ theorem Fresh.keepM {s s' : GenSf TM} (h : Fresh s) (k : KeepsM s s') : Fresh s'
     k.soft.2 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2.1,
     k.g.keep.untag l (Or.inr hl) (h l (Nat.le_trans k.g.keep.bo hl)).2.2⟩
 
-/-- An entry has a tag: at its block, or for a soft label at the block of its part. -/
+/-- An entry has a tag: at its block, or for a soft label at the block of its part.  Run six: the block of an
+entry that is no soft label has no parameter, ends in a hop and is below `bo-gen` (`PlainOK`; row `totEntHop`). -/
 def EntTag (s : GenSf TM) (e : LazyEnt LS) : Prop :=
-  (HoonMap.get s.sofp e.o = none → Tag s.g e.o) ∧ ∀ p, HoonMap.get s.sofp e.o = some p → Tag s.g p.o
+  (HoonMap.get s.sofp e.o = none → PlainOK s.g e.o) ∧ ∀ p, HoonMap.get s.sofp e.o = some p → Tag s.g p.o
 
 /-- **The clauses on the need of a goal.** -/
 structure GoalOK (s : GenSf TM) (laz : Lazy LS) : Prop where

@@ -279,7 +279,7 @@ theorem walkEntsCollapse_sharp (r o : Nat) : ∀ (es : List (LazyEnt LS)) (s : G
     intro s h htag
     obtain ⟨hp1, hp2⟩ := List.pairwise_cons.1 h.2
     have te := htag e List.mem_cons_self
-    refine Ret.bind (collapseGateS_ret (h.1 e List.mem_cons_self) (fun hn => Or.inr (te.1 hn)) te.2)
+    refine Ret.bind (collapseGateS_ret (h.1 e List.mem_cons_self) (fun hn => Or.inr ((te.1 hn).1)) te.2)
       fun _ s1 h1 => ?_
     obtain ⟨k1, hsame⟩ := h1
     have hrest : EntsOK s rest := ⟨fun e2 he2 => h.1 e2 (List.mem_cons_of_mem _ he2), hp2⟩
