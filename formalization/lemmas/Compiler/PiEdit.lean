@@ -262,7 +262,7 @@ theorem double_int_gate (lib : Noun) (hc : DoubleIntOf lib) : ∀ (n : Nat) (a b
     Sock.msr a.sock + Sock.msr b.sock < n →
     nock (C double_int.battery (C (C a.toNoun b.toNoun) lib)) double_int.battery
       = some (doubleInt a b).toNoun := by
-  obtain ⟨⟨f, k, hf, hk, hknit, hshed, hstel, hkc⟩, ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩⟩ := hc
+  obtain ⟨⟨f, k, hf, hk, hknit, hshed, hstel, hknitf, hkc⟩, ⟨g, p, hg, hp, hphed, hptel, hpcons, hpeg⟩⟩ := hc
   intro n
   induction n with
   | zero => intro a b h; omega

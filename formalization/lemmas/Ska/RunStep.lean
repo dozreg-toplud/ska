@@ -54,20 +54,28 @@ datum, whether it joins `moved`, and `changed`.  `callees` and `area` are not
 in `Datum`.  The code requirement is `want` united with the old entry's cape
 before the mask (`(app:ca (uni:ca want old) bus)` with
 `old=?@(less-code.data | cape.less-code.data)`, that is `darkOf old.less`),
-so it only grows across the passes of a loop. -/
+so it only grows across the passes of a loop.
+
+Since the round of 2026-12-17 (the cape check): the test of `moved` and the
+two tricks of `indi` and `seek` compare the products through `+fold-dark`
+(`pf`: the products as they were before `[| |]` was kept); `changed` compares
+them as they are.  `none` where `+fold-dark` crashes (a cell cape over atom
+data).  Both products are folded in the Hoon whatever the tests say (the
+first conjunct of the `indi` trick is `=((pf data-new) (pf data))`). -/
 def runDatum (moved : Bool) (bus : Sock) (out : FolOut) (gen' : Gen) (old : Datum) :
-    Datum × Bool × Bool :=
+    Option (Datum × Bool × Bool) :=
   let less := Ca.app (Ca.uni gen'.want (darkOf old.less)) bus
   let dark := darkOf bus
   let indi := Ca.lack gen'.indi dark
   let pm := mergeProd moved out.prod ⟨old.prod, old.map⟩
-  let moved' := moved || (decide (old.prod ≠ Sock.void) && decide (pm ≠ ⟨old.prod, old.map⟩))
+  (foldDark pm.sock).bind fun pmF => (foldDark old.prod).map fun oldF =>
+  let moved' := moved || (decide (old.prod ≠ Sock.void) && decide ((pmF, pm.src) ≠ (oldF, old.map)))
   let indi' :=
-    if (less, pm.sock, pm.src) = (old.less, old.prod, old.map) ∧ indi ≠ old.indi then
+    if (less, pmF, pm.src) = (old.less, oldF, old.map) ∧ indi ≠ old.indi then
       Ca.lack (msgCa indi old.indi) dark
     else indi
   let seek' :=
-    if (less, pm.sock, pm.src, indi') = (old.less, old.prod, old.map, old.indi) ∧ gen'.seek ≠ old.seek then
+    if (less, pmF, pm.src, indi') = (old.less, oldF, old.map, old.indi) ∧ gen'.seek ≠ old.seek then
       msgCa gen'.seek old.seek
     else gen'.seek
   let d : Datum := ⟨out.nomm, less, indi', seek', pm.sock, pm.src⟩

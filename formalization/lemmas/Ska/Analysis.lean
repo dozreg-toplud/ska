@@ -512,8 +512,8 @@ def genInit (index : Nat) (st : SkaState M R) : GenS M R :=
 /-- What `+run` makes of the result of `fol-loop` on the identity `id`, whose
 datum was `data` when the run began: `[low back changed]` and the state. -/
 def runEnd (id : Ident) (data : FDatum M) (out : FolOut) (gen : GenS M R) :
-    (Nat × Bool × Bool) × SkaState M R :=
-  let rd := runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core
+    Option ((Nat × Bool × Bool) × SkaState M R) :=
+  (runDatum (Treap.has gen.st.moved id) id.1 out gen.gen data.core).map fun rd =>
   let dn : FDatum M := ⟨gen.callees, rd.1.nomm, rd.1.less, rd.1.indi, rd.1.seek, rd.1.prod, rd.1.map, gen.area⟩
   let st := gen.st
   -- when `id` is in `moved` already, the `put` changes nothing (`Treap.ext`)
@@ -529,7 +529,7 @@ def runStep (fol : FolGoS M R) (id : Ident) (index : Nat) (st : SkaState M R) :
     Option ((Nat × Bool × Bool) × SkaState M R) :=
   let st := { st with stats := { st.stats with runs := st.stats.runs + 1 } }
   let data := gitG st.g id
-  (fol id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).map fun r =>
+  (fol id.2 ⟨id.1, A 1⟩ none none false false (genInit index st)).bind fun r =>
     runEnd id data r.1 r.2
 
 /-! ## The arms around a component -/
