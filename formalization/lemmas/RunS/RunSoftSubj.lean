@@ -1203,9 +1203,194 @@ theorem subj_free_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
   obtain ⟨S, eS, m2, S', h1, h2, h3⟩ := F mE hEfr w hw
   exact ⟨S, eS, A 0, mc3, mE, m2, S', e2, hsem, h1, h2, h3⟩
 
-/-! ## 9. The three laws of `+soft-emit` with tries, (SUBJ) discharged -/
+/-! ## 9. `hsrc` is a fact of the text of `+soft-cut`
 
-/-- **`+soft-emit` for a tail call with tries (kind 1), on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free1` without `hSubj`, under
+The source of every part that the cuts hand on is a register below `re-gen` behind the cuts: it is the source
+of a request, or a register that `+re` gave during the cuts (row `eTrySrc` of the harness).  A static induction
+over `softCutM`; no premise beyond `SoftInv.req`. -/
+
+/-- The static fact of one cut: with the source and the registers of the table `got` below `re-gen`, `re-gen`
+does not fall, the table stays below it, and so does the source of every part handed on. -/
+def SrcSpec (f : Nat → Nat → Nat → Nat → SoftGot → SoftChk → CutM) : Prop :=
+  ∀ (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+    (tops : List (Nat × Nat × Need)) (got' : SoftGot) (chk' : SoftChk),
+    f src x node pre got chk g = some ((ops, tops, got', chk'), g') →
+    src < g.re → (∀ e ∈ got, e.2 < g.re) →
+    g.re ≤ g'.re ∧ (∀ e ∈ got', e.2 < g'.re) ∧ ∀ t ∈ tops, t.2.1 < g'.re
+
+theorem got_ite {c : Bool} {a : (Nat × Nat) × Nat} {l : SoftGot} {N : Nat} (ha : a.2 < N)
+    (hl : ∀ e ∈ l, e.2 < N) : ∀ e ∈ (if c then a :: l else l), e.2 < N := by
+  intro e he
+  cases c with
+  | false => exact hl e (by simpa using he)
+  | true =>
+    rcases (by simpa using he : e = a ∨ e ∈ l) with h | h
+    · rw [h]; exact ha
+    · exact hl e h
+
+theorem cutGo_src (org : Nat) {fh ft : Nat → Nat → Nat → Nat → SoftGot → SoftChk → CutM}
+    (hh : SrcSpec fh) (ht : SrcSpec ft) (pfx : List Pole) (useH useT : Bool)
+    (src x : Nat) (ph pt : Nat × Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+    (tops : List (Nat × Nat × Need)) (got' : SoftGot) (chk' : SoftChk)
+    (hk : cutGo org pfx useH useT fh ft src x ph pt got chk g = some ((ops, tops, got', chk'), g'))
+    (hgot : ∀ e ∈ got, e.2 < g.re) :
+    g.re ≤ g'.re ∧ (∀ e ∈ got', e.2 < g'.re) ∧ ∀ t ∈ tops, t.2.1 < g'.re := by
+  unfold cutGo at hk
+  obtain ⟨rh, g1, e1, hk⟩ := bindC_some hk
+  obtain ⟨rt, g2, e2, hk⟩ := bindC_some hk
+  obtain ⟨⟨oa, ta, got3, chk2⟩, g3, eh, hk⟩ := bindC_some hk
+  obtain ⟨⟨ob, tb, gotZ, chkZ⟩, gZ, et, hk⟩ := bindC_some hk
+  have hk' := Option.some.inj hk
+  cases hk'
+  have c1 := gotReg_cases _ g g1 rh e1
+  have c2 := gotReg_cases _ g1 g2 rt e2
+  have G1 : g.re ≤ g1.re ∧ rh < g1.re := by
+    rcases c1 with ⟨e, e'⟩ | ⟨_, e', e⟩
+    · subst e'; exact ⟨Nat.le_refl _, hgot _ (lookup_mem _ _ _ e)⟩
+    · subst e; subst e'; exact ⟨Nat.le_succ _, Nat.lt_succ_self _⟩
+  have G2 : g1.re ≤ g2.re ∧ rt < g2.re := by
+    rcases c2 with ⟨e, e'⟩ | ⟨_, e', e⟩
+    · subst e'
+      refine ⟨Nat.le_refl _, ?_⟩
+      have := hgot _ (lookup_mem _ _ _ e)
+      omega
+    · subst e; subst e'; exact ⟨Nat.le_succ _, Nat.lt_succ_self _⟩
+  have hgot2 : ∀ e ∈ got, e.2 < g2.re := fun e he => by have := hgot e he; omega
+  obtain ⟨r3, hg3, ht3⟩ := hh rh _ ph.1 ph.2 _ _ g2 g3 oa ta got3 chk2 eh (by omega)
+    (got_ite (by show rt < g2.re; exact G2.2) (got_ite (by show rh < g2.re; omega) hgot2))
+  obtain ⟨r4, hg4, ht4⟩ := ht rt _ pt.1 pt.2 got3 chk2 g3 g' ob tb got' chk' et (by omega) hg3
+  refine ⟨by omega, hg4, fun t htm => ?_⟩
+  rcases List.mem_append.1 htm with h | h
+  · have := ht3 t h; omega
+  · exact ht4 t h
+
+theorem cutGoH_src (sur : NeedOrd) (k : Sock) (org : Nat) (pfx : List Pole) {h t : Need}
+    (hh : SrcSpec (fun s x n p g c => softCutM sur k org s h x n p g c))
+    (ht : SrcSpec (fun s x n p g c => softCutM sur k org s t x n p g c))
+    (src x node pre : Nat) (got : SoftGot) (chk : SoftChk) (g g' : Gen TM) (ops : List Pole)
+    (tops : List (Nat × Nat × Need)) (got' : SoftGot) (chk' : SoftChk)
+    (hk : cutGoH sur k org pfx h t src x node pre got chk g = some ((ops, tops, got', chk'), g'))
+    (hgot : ∀ e ∈ got, e.2 < g.re) :
+    g.re ≤ g'.re ∧ (∀ e ∈ got', e.2 < g'.re) ∧ ∀ t ∈ tops, t.2.1 < g'.re := by
+  unfold cutGoH at hk
+  cases hp : softHalves node pre with
+  | none => rw [hp] at hk; simp [crashM] at hk
+  | some pp =>
+    obtain ⟨ph, pt⟩ := pp
+    rw [hp] at hk
+    exact cutGo_src org hh ht pfx _ _ src x ph pt got chk g g' ops tops got' chk' hk hgot
+
+/-- **The sources of the parts that one cut hands on are below `re-gen` behind it.** -/
+theorem softCutM_src (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need),
+    SrcSpec (fun src x node pre got chk => softCutM sur k org src ned x node pre got chk)
+  | Need.none => by
+    intro src x node pre got chk g g' ops tops got' chk' hk _ hgot
+    have hk' := Option.some.inj hk
+    cases hk'
+    exact ⟨Nat.le_refl _, hgot, fun t ht => by cases ht⟩
+  | Need.lax _ _ _ _ => by
+    intro src x node pre got chk g g' ops tops got' chk' hk
+    simp [softCutM, crashM] at hk
+  | Need.this r => by
+    intro src x node pre got chk g g' ops tops got' chk' hk hs hgot
+    replace hk : softCutM (Map := TM) sur k org src (Need.this r) x node pre got chk g =
+      some ((ops, tops, got', chk'), g') := hk
+    rw [softCutM] at hk
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop] at hk
+      have hk' := Option.some.inj hk
+      cases hk'
+      refine ⟨Nat.le_refl _, hgot, fun t ht => ?_⟩
+      rw [List.mem_singleton.1 ht]; exact hs
+    · rw [if_neg htop] at hk
+      have hk' := Option.some.inj hk
+      cases hk'
+      exact ⟨Nat.le_refl _, hgot, fun t ht => by cases ht⟩
+  | Need.pair h t => by
+    have IHh := softCutM_src sur k org h
+    have IHt := softCutM_src sur k org t
+    intro src x node pre got chk g g' ops tops got' chk' hk hs hgot
+    replace hk : softCutM (Map := TM) sur k org src (Need.pair h t) x node pre got chk g =
+      some ((ops, tops, got', chk'), g') := hk
+    rw [softCutM_pair] at hk
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop] at hk
+      cases hsu : sureAt node sur k with
+      | none => rw [hsu] at hk; simp [crashM] at hk
+      | some bb =>
+        cases bb with
+        | false =>
+          rw [hsu] at hk
+          have hk' := Option.some.inj hk
+          cases hk'
+          refine ⟨Nat.le_refl _, hgot, fun t ht => ?_⟩
+          rw [List.mem_singleton.1 ht]; exact hs
+        | true =>
+          rw [hsu] at hk
+          exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
+    · rw [if_neg htop] at hk
+      exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
+  | Need.both r h t => by
+    have IHh := softCutM_src sur k org h
+    have IHt := softCutM_src sur k org t
+    intro src x node pre got chk g g' ops tops got' chk' hk hs hgot
+    replace hk : softCutM (Map := TM) sur k org src (Need.both r h t) x node pre got chk g =
+      some ((ops, tops, got', chk'), g') := hk
+    rw [softCutM_both] at hk
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop] at hk
+      cases hsu : sureAt node sur k with
+      | none => rw [hsu] at hk; simp [crashM] at hk
+      | some bb =>
+        cases bb with
+        | false =>
+          rw [hsu] at hk
+          have hk' := Option.some.inj hk
+          cases hk'
+          refine ⟨Nat.le_refl _, hgot, fun t ht => ?_⟩
+          rw [List.mem_singleton.1 ht]; exact hs
+        | true =>
+          rw [hsu] at hk
+          exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
+    · rw [if_neg htop] at hk
+      exact cutGoH_src sur k org _ IHh IHt src x node pre got chk g g' ops tops got' chk' hk hgot
+
+/-- The loop over the requests: the sources of the parts handed on are below `re-gen` behind the cuts. -/
+theorem softCutsM_src (axs : List (Nat × Nat)) (sur : NeedOrd) (k : Sock) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)) (got : SoftGot) (chk : SoftChk)
+      (acc : List Pole × List (Nat × Nat × Need)) (g g' : Gen TM) (ops : List Pole)
+      (tops : List (Nat × Nat × Need)),
+    softCutsM axs sur k reqs got chk acc g = some ((ops, tops), g') →
+    (∀ q ∈ reqs, q.1 < g.re) → (∀ e ∈ got, e.2 < g.re) → (∀ t ∈ acc.2, t.2.1 < g.re) →
+    ∀ t ∈ tops, t.2.1 < g'.re
+  | [], got, chk, acc, g, g', ops, tops, hk, _, _, hacc => by
+    have hk' : (some (acc, g) : Option ((List Pole × List (Nat × Nat × Need)) × Gen TM)) =
+        some ((ops, tops), g') := hk
+    cases hk'
+    exact hacc
+  | (src, ned, node, pre) :: rest, got, chk, acc, g, g', ops, tops, hk, hq, hgot, hacc => by
+    obtain ⟨o, t, got1, chk1, g1, e1, e2⟩ := softCutsM_cons hk
+    obtain ⟨r1, hg1, ht1⟩ := softCutM_src sur k _ ned src 1 node pre got chk g g1 o t got1 chk1 e1
+      (hq _ (List.mem_cons_self ..)) hgot
+    refine softCutsM_src axs sur k rest got1 chk1 _ g1 g' ops tops e2
+      (fun q hq' => by have := hq q (List.mem_cons_of_mem _ hq'); omega) hg1 (fun t' ht' => ?_)
+    rcases List.mem_append.1 ht' with h | h
+    · have := hacc t' h; omega
+    · exact ht1 t' h
+
+/-- **`hsrc` (row `eTrySrc`) is a lemma**: the source of every part that the cuts of an open call hand on is
+below `re-gen` behind the cuts. -/
+theorem cuts_src {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1)) :
+    ∀ t ∈ topsC, t.2.1 < g1.re :=
+  softCutsM_src axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g g1 opsC topsC hc
+    (fun q hq => (hok.soft.req o e he q (List.mem_reverse.1 hq)).1) (fun _ h => by cases h)
+    (fun _ h => by cases h)
+
+/-! ## 10. The three laws of `+soft-emit` with tries, (SUBJ) and `hsrc` discharged -/
+
+/-- **`+soft-emit` for a tail call with tries (kind 1), on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free1` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
@@ -1213,7 +1398,7 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
-    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    (hnt : softTriesP topsC ≠ [])
     {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
     (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
     (hPure : ∀ p ∈ bO.body, pureOp p = true)
@@ -1240,13 +1425,13 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
       ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_free1 hok he hR hE hk hax hc hnt hsrc hbO hFY O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl'
+  soft_emit_free1 hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hFY O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl'
     hrql hXn hLP hSB hNP
-    (fun kon rub g2 hk' => subj_free_ok hok he hR hc hsrc hbO
+    (fun kon rub g2 hk' => subj_free_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
 
-/-- **`+soft-emit` for a call of kind 0 with tries, on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free0` without `hSubj`, under
+/-- **`+soft-emit` for a call of kind 0 with tries, on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free0` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
@@ -1254,7 +1439,7 @@ theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
-    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    (hnt : softTriesP topsC ≠ [])
     {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain =
       some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩)
@@ -1293,14 +1478,14 @@ theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
       ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_free0 hok he hR hE hk hax hc hnt hsrc hbO hbP hFY hPN O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo'
+  soft_emit_free0 hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hFY hPN O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo'
     hXl hXl' hrql hXp hXp' hrqp hXn hLP hSB hNP
-    (fun kon rub g2 hk' => subj_free_ok hok he hR hc hsrc hbO
+    (fun kon rub g2 hk' => subj_free_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
     Aft hAo hAn hAj hLive hXD
 
-/-- **`+soft-emit` for a deferred `%mean` (kind 2) with tries, on the flag path, with (SUBJ) a lemma** (`subj_ok`): `soft_emit_mean` without `hSubj`, under
+/-- **`+soft-emit` for a deferred `%mean` (kind 2) with tries, on the flag path, with (SUBJ) a lemma** (`subj_ok`): `soft_emit_mean` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
@@ -1308,7 +1493,7 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
-    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    (hnt : softTriesP topsC ≠ [])
     {bO pla epi : Blob} {epil : Nat} {body : Noun}
     (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
@@ -1360,9 +1545,9 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_mean hok he hR hE hk hax hc hnt hsrc hbO hbP hfP haux hbE hEp hEn O scry need hB X X' rq hp hrqo hXo Bef Aft hBn
+  soft_emit_mean hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hfP haux hbE hEp hEn O scry need hB X X' rq hp hrqo hXo Bef Aft hBn
     hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXe hXe' hXn hLP hSB
-    (fun kon rub g2 hk' => subj_ok hok he hR hc hsrc hbO
+    (fun kon rub g2 hk' => subj_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
     hAo hAn hAj hLive hLiveE hXD hXB hXK hrqN
