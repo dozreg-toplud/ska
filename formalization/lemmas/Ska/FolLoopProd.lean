@@ -63,6 +63,12 @@ theorem RProd.of_dunno {lib : Lib} {bus : Sock} {W : Cape} {K : Nat} {fol : Noun
   RProd.of_plain (fun X' _ _ _ hz _ => by
     rw [hd]; exact ⟨hz.req, provO_iff.mp (provO_dunno X' _), statOK_dunno _ _⟩) hsaf
 
+/-- A result of a formula that crashes at once: it has no product, whatever the sock of the result says. -/
+theorem RProd.of_crash {lib : Lib} {bus : Sock} {W : Cape} {K : Nat} {fol : Noun} {sub : Anno}
+    {out : FolOut} (hc : CrashesAtOnce lib fol) (hsaf : out.saf = false) :
+    RProd lib bus W K fol sub out :=
+  RProd.of_plain (fun _ z gul _ _ hm => by cases Mink.det ⟨_, hm⟩ (hc gul [] z)) hsaf
+
 /-- A `%bare` call, the call with `bc` set: its product is not known, or a
 side is `%void`, and it is not safe. -/
 theorem callStep_bare_prod {tab : Tab} {go : FolGo} {mk : Option Noun} {df : Bool}
@@ -91,7 +97,7 @@ theorem rprod_other (hs : shape fol = Shape.other)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RProd lib bus W K fol sub out := by
   simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  exact RProd.of_dunno rfl rfl
+  exact RProd.of_crash (shape_other_crashes hs lib) rfl
 
 theorem rprod_op1 {p : Noun} (hs : shape fol = Shape.op1 p)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RProd lib bus W K fol sub out := by
@@ -330,9 +336,11 @@ theorem rprod_op10 (IH : GoRProd lib bus W K go) (hM : GoMono go) {ax : Nat} {do
   subst hf
   simp only [folStep, hs] at h
   split at h
-  · simp only [Option.some.injEq, Prod.mk.injEq] at h
+  · rename_i hax
+    subst hax
+    simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact RProd.of_dunno rfl rfl
+    exact RProd.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩) rfl
   · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, sk, hd, rfl, rfl⟩ := h
     have Gd := IH _ _ _ _ _ _ _ _ h1 (hW.of_le (hM _ _ _ _ _ _ _ _ h2))

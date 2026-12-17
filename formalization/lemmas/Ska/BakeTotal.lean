@@ -274,7 +274,7 @@ theorem knowGo_tp (fold : Bool) {dat : Bell → Option Datum} (res : Bell → So
     intro sub st r h hs
     simp only [knowGo] at h
     split at h
-    · cases h; exact ⟨annoTP_dunno, SitesIn.refl _ _⟩
+    · cases h; exact ⟨annoTP_void, SitesIn.refl _ _⟩
     · simp only [Option.map_eq_some_iff] at h
       obtain ⟨prod, hprod, h⟩ := h
       have hp : AnnoTP prod := by

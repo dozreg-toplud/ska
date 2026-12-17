@@ -514,27 +514,48 @@ theorem knowGo_n0_read {fold : Bool} {dat : Bell → Option Datum} {res : Bell �
     obtain ⟨s', hs', rfl⟩ := hprod
     exact hs'
 
-/-- **The run under a bake against the run without folding.**  If the two
+/-- **No `[%0 0]` in a nomm.**  The product of `[%0 0]` under `+know` is `%void` (Hoon line 1522), which
+shares a noun with no sock, so `knowGo_meets` below holds only of a nomm without it: of the nomm
+`[%2 [%0 0] [%1 f] info]` with a bell the site has the sock `%void`.  Real nomm has `[%0 0]` (every crash),
+so the theorems below that take `NoRead0` say nothing of a real poke; `SitesMeet` has not been needed since
+the guard of Hoon commit 8f2162e (see `SitesMeetFalse.lean`). -/
+def NoRead0 : Nomm → Prop
+  | Nomm.cons p q => NoRead0 p ∧ NoRead0 q
+  | Nomm.n0 p => p ≠ 0
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q _ => NoRead0 p ∧ NoRead0 q
+  | Nomm.n3 p => NoRead0 p
+  | Nomm.n4 p => NoRead0 p
+  | Nomm.n5 p q => NoRead0 p ∧ NoRead0 q
+  | Nomm.n6 p q r => NoRead0 p ∧ NoRead0 q ∧ NoRead0 r
+  | Nomm.n7 p q => NoRead0 p ∧ NoRead0 q
+  | Nomm.n10 _ v q => NoRead0 v ∧ NoRead0 q
+  | Nomm.n11s _ q _ => NoRead0 q
+  | Nomm.n11d _ h q _ => NoRead0 h ∧ NoRead0 q
+  | Nomm.n12 p q => NoRead0 p ∧ NoRead0 q
+  | Nomm.mean p _ q _ _ => NoRead0 p ∧ NoRead0 q
+
+/-- **The run under a bake against the run without folding**, of a nomm with no `[%0 0]`.  If the two
 subject socks share a noun, so do the two products, and every site of the
 first run has a site of the same callee in the second whose sock shares a
 noun with it.  `fold` is the first run's flag; the second never folds. -/
 theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
     (hdat : ∀ b d, dat b = some d → ∃ y, Fits d.prod y) :
-    ∀ (nm : Nomm) (sub sub' : Anno) (st st' : List Site) (r r' : (Nomm × Anno) × List Site),
+    ∀ (nm : Nomm), NoRead0 nm → ∀ (sub sub' : Anno) (st st' : List Site) (r r' : (Nomm × Anno) × List Site),
       knowGo fold dat idc nm sub st = some r → knowGo false dat idc nm sub' st' = some r' →
       Meets sub.sock sub'.sock → SitesRel st st' →
       Meets r.1.2.sock r'.1.2.sock ∧ SitesRel r.2 r'.2 := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff] at h h'
     obtain ⟨l, hl, r1, hr1, h⟩ := h
     obtain ⟨l', hl', r1', hr1', h'⟩ := h'
     simp only [Option.some.injEq] at h'
     subst h'
-    obtain ⟨ml, sl⟩ := ihp sub sub' st st' l l' hl hl' hs hst
-    obtain ⟨mr, sr⟩ := ihq sub sub' l.2 l'.2 r1 r1' hr1 hr1' hs sl
+    obtain ⟨ml, sl⟩ := ihp hz.1 sub sub' st st' l l' hl hl' hs hst
+    obtain ⟨mr, sr⟩ := ihq hz.2 sub sub' l.2 l'.2 r1 r1' hr1 hr1' hs sl
     split at h
     · rename_i x y hx hy
       cases h
@@ -543,12 +564,9 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
     · cases h
       exact ⟨meets_knit ml mr, sr⟩
   | n0 p =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     by_cases hp0 : p = 0
-    · subst hp0
-      simp only [knowGo, if_pos, Option.some.injEq] at h h'
-      subst h; subst h'
-      exact ⟨meets_dunno_dunno, hst⟩
+    · exact absurd hp0 hz
     · obtain ⟨e1, e2⟩ := knowGo_n0_read hp0 h
       obtain ⟨e1', e2'⟩ := knowGo_n0_read hp0 h'
       rw [e1, e1']
@@ -560,17 +578,17 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
       · rw [if_neg hp1] at e2 e2'
         exact meets_pull hs hp0 e2 e2'
   | n1 p =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.some.injEq] at h h'
     subst h; subst h'
     exact ⟨⟨p, rfl, rfl⟩, hst⟩
   | n2 p q info ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff] at h h'
     obtain ⟨s, hs1, f, hf, h⟩ := h
     obtain ⟨s', hs1', f', hf', h'⟩ := h'
-    obtain ⟨ms, ss⟩ := ihp sub sub' st st' s s' hs1 hs1' hs hst
-    obtain ⟨-, sf⟩ := ihq sub sub' s.2 s'.2 f f' hf hf' hs ss
+    obtain ⟨ms, ss⟩ := ihp hz.1 sub sub' st st' s s' hs1 hs1' hs hst
+    obtain ⟨-, sf⟩ := ihq hz.2 sub sub' s.2 s'.2 f f' hf hf' hs ss
     cases info with
     | none =>
       simp only [Option.some.injEq] at h h'
@@ -585,56 +603,56 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
       | none => exact meets_dunno_dunno
       | some d => exact meets_patchProd ms d.map d.prod (hdat b d hd)
   | n3 p ih =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, h⟩ := h
     obtain ⟨a', ha', h'⟩ := h'
     subst h'
-    obtain ⟨-, sa⟩ := ih sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨-, sa⟩ := ih hz sub sub' st st' a a' ha ha' hs hst
     split at h <;> (subst h; first | exact ⟨meets_lit_dunno _, sa⟩ | exact ⟨meets_dunno_dunno, sa⟩)
   | n4 p ih =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, h⟩ := h
     obtain ⟨a', ha', h'⟩ := h'
     subst h'
-    obtain ⟨-, sa⟩ := ih sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨-, sa⟩ := ih hz sub sub' st st' a a' ha ha' hs hst
     split at h <;> (subst h; first | exact ⟨meets_lit_dunno _, sa⟩ | exact ⟨meets_dunno_dunno, sa⟩)
   | n5 p q ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, b, hb, h⟩ := h
     obtain ⟨a', ha', b', hb', h'⟩ := h'
     subst h'
-    obtain ⟨-, sa⟩ := ihp sub sub' st st' a a' ha ha' hs hst
-    obtain ⟨-, sb⟩ := ihq sub sub' a.2 a'.2 b b' hb hb' hs sa
+    obtain ⟨-, sa⟩ := ihp hz.1 sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨-, sb⟩ := ihq hz.2 sub sub' a.2 a'.2 b b' hb hb' hs sa
     split at h <;> (subst h; first | exact ⟨meets_lit_dunno _, sb⟩ | exact ⟨meets_dunno_dunno, sb⟩)
   | n6 p q r0 ihp ihq ihr =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h'
     obtain ⟨a', ha', b', hb', c', hc', h'⟩ := h'
     subst h'
     simp only [knowGo, Option.bind_eq_some_iff] at h
     obtain ⟨a, ha, h⟩ := h
-    obtain ⟨-, sa⟩ := ihp sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨-, sa⟩ := ihp hz.1 sub sub' st st' a a' ha ha' hs hst
     split at h
-    · obtain ⟨mq, sq⟩ := ihq sub sub' a.2 a'.2 r b' h hb' hs sa
+    · obtain ⟨mq, sq⟩ := ihq hz.2.1 sub sub' a.2 a'.2 r b' h hb' hs sa
       exact ⟨meets_doubleInt_left mq, sq.mono (knowGo_suffix _ _ _ _ _ _ c' hc')⟩
-    · obtain ⟨mr, sr⟩ := ihr sub sub' a.2 b'.2 r c' h hc' hs (sa.mono (knowGo_suffix _ _ _ _ _ _ _ hb'))
+    · obtain ⟨mr, sr⟩ := ihr hz.2.2 sub sub' a.2 b'.2 r c' h hc' hs (sa.mono (knowGo_suffix _ _ _ _ _ _ _ hb'))
       exact ⟨meets_doubleInt_right mr, sr⟩
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
       obtain ⟨b, hb, c, hc, rfl⟩ := h
-      obtain ⟨mq, sq⟩ := ihq sub sub' a.2 a'.2 b b' hb hb' hs sa
-      obtain ⟨-, sr⟩ := ihr sub sub' b.2 b'.2 c c' hc hc' hs sq
+      obtain ⟨mq, sq⟩ := ihq hz.2.1 sub sub' a.2 a'.2 b b' hb hb' hs sa
+      obtain ⟨-, sr⟩ := ihr hz.2.2 sub sub' b.2 b'.2 c c' hc hc' hs sq
       exact ⟨meets_doubleInt mq, sr⟩
   | n7 p q ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, b, hb, h⟩ := h
     obtain ⟨a', ha', b', hb', h'⟩ := h'
     subst h'
-    obtain ⟨ma, sa⟩ := ihp sub sub' st st' a a' ha ha' hs hst
-    obtain ⟨mb, sb⟩ := ihq a.1.2 a'.1.2 a.2 a'.2 b b' hb hb' ma sa
+    obtain ⟨ma, sa⟩ := ihp hz.1 sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨mb, sb⟩ := ihq hz.2 a.1.2 a'.1.2 a.2 a'.2 b b' hb hb' ma sa
     split at h
     · rename_i x hx _
       subst h
@@ -642,12 +660,12 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
     · subst h
       exact ⟨mb, sb⟩
   | n10 ax v q ihv ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff] at h h'
     obtain ⟨a, ha, b, hb, h⟩ := h
     obtain ⟨a', ha', b', hb', h'⟩ := h'
-    obtain ⟨ma, sa⟩ := ihv sub sub' st st' a a' ha ha' hs hst
-    obtain ⟨mb, sb⟩ := ihq sub sub' a.2 a'.2 b b' hb hb' hs sa
+    obtain ⟨ma, sa⟩ := ihv hz.1 sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨mb, sb⟩ := ihq hz.2 sub sub' a.2 a'.2 b b' hb hb' hs sa
     simp only [Option.map_eq_some_iff] at h'
     obtain ⟨s', hs', rfl⟩ := h'
     split at h
@@ -662,12 +680,12 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
       obtain ⟨s, hs1, rfl⟩ := h
       exact ⟨meets_darn mb ma hs1 hs', sb⟩
   | n11s tag q body ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, h⟩ := h
     obtain ⟨a', ha', h'⟩ := h'
     subst h'
-    obtain ⟨ma, sa⟩ := ihq sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨ma, sa⟩ := ihq hz sub sub' st st' a a' ha ha' hs hst
     split at h
     · rename_i x _ hx
       subst h
@@ -675,13 +693,13 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
     · subst h
       exact ⟨ma, sa⟩
   | n11d tag hh q body ihh ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, b, hb, h⟩ := h
     obtain ⟨a', ha', b', hb', h'⟩ := h'
     subst h'
-    obtain ⟨-, sa⟩ := ihh sub sub' st st' a a' ha ha' hs hst
-    obtain ⟨mb, sb⟩ := ihq sub sub' a.2 a'.2 b b' hb hb' hs sa
+    obtain ⟨-, sa⟩ := ihh hz.1 sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨mb, sb⟩ := ihq hz.2 sub sub' a.2 a'.2 b b' hb hb' hs sa
     split at h
     · rename_i x _ _ hx
       subst h
@@ -689,20 +707,20 @@ theorem knowGo_meets (fold : Bool) (dat : Bell → Option Datum)
     · subst h
       exact ⟨mb, sb⟩
   | n12 p q ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, b, hb, rfl⟩ := h
     obtain ⟨a', ha', b', hb', rfl⟩ := h'
-    obtain ⟨-, sa⟩ := ihp sub sub' st st' a a' ha ha' hs hst
-    obtain ⟨-, sb⟩ := ihq sub sub' a.2 a'.2 b b' hb hb' hs sa
+    obtain ⟨-, sa⟩ := ihp hz.1 sub sub' st st' a a' ha ha' hs hst
+    obtain ⟨-, sb⟩ := ihq hz.2 sub sub' a.2 a'.2 b b' hb hb' hs sa
     exact ⟨meets_dunno_dunno, sb⟩
   | mean p b q body k ihp ihq =>
-    intro sub sub' st st' r r' h h' hs hst
+    intro hz sub sub' st st' r r' h h' hs hst
     simp only [knowGo, idc, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h h'
     obtain ⟨a, ha, c, hc, rfl⟩ := h
     obtain ⟨a', ha', c', hc', rfl⟩ := h'
-    obtain ⟨ma, sa⟩ := ihp sub sub' st st' a a' ha ha' hs hst
-    exact ihq sub sub' _ _ c c' hc hc' hs (sa.cons ma)
+    obtain ⟨ma, sa⟩ := ihp hz.1 sub sub' st st' a a' ha ha' hs hst
+    exact ihq hz.2 sub sub' _ _ c c' hc hc' hs (sa.cons ma)
 
 /-! ## `KnowMeetsNF` -/
 
@@ -720,11 +738,14 @@ def LessInhab (E : BEnv M) : Prop := ∀ cur d, E.dat cur = some d → ∃ y, Fi
 /-- **No `%10` of a datum's nomm has axis `0`.** -/
 def NoAx0Dat (E : BEnv M) : Prop := ∀ cur d, E.dat cur = some d → NoAx0 d.nomm
 
+/-- **No datum's nomm has `[%0 0]`.**  False of a real poke whose code has a crash; see `NoRead0`. -/
+def NoRead0Dat (E : BEnv M) : Prop := ∀ cur d, E.dat cur = some d → NoRead0 d.nomm
+
 omit [Treap M] in
 /-- **`KnowMeetsNF` from three facts about the datums**: products and code
 requirements have nouns, and no `%10` has axis `0`. -/
-theorem knowMeetsNF_of {E : BEnv M} (hp : DatInhab E) (hl : LessInhab E) (hn : NoAx0Dat E) :
-    KnowMeetsNF E := by
+theorem knowMeetsNF_of {E : BEnv M} (hp : DatInhab E) (hl : LessInhab E) (hn : NoAx0Dat E)
+    (hz : NoRead0Dat E) : KnowMeetsNF E := by
   intro cur s d out sites hb hd hk
   obtain ⟨rB, hrB⟩ := knowGo_nf_some false E.dat d.nomm (hn cur d hd) ⟨cur.less, A 1⟩ []
   simp only [know, Option.map_eq_some_iff] at hk
@@ -732,7 +753,7 @@ theorem knowMeetsNF_of {E : BEnv M} (hp : DatInhab E) (hl : LessInhab E) (hn : N
   simp only [Prod.mk.injEq] at he
   obtain ⟨rfl, rfl⟩ := he
   refine ⟨rB.1.1, rB.2, by simp [know, hrB], ?_⟩
-  obtain ⟨-, hs⟩ := knowGo_meets E.fold E.dat hp d.nomm _ _ [] [] rA rB hrA hrB
+  obtain ⟨-, hs⟩ := knowGo_meets E.fold E.dat hp d.nomm (hz cur d hd) _ _ [] [] rA rB hrA hrB
     (meets_of_bakeOK hb (hl cur d hd)) (fun _ _ h => by simp at h)
   intro c k hck _
   exact hs c k hck
@@ -741,8 +762,8 @@ omit [Treap M] in
 /-- **`SitesMeet` from `LessProvidesNF` and the three facts about the
 datums.** -/
 theorem sitesMeet_of_lessNF {E : BEnv M} (hlp : LessProvidesNF E) (hp : DatInhab E) (hl : LessInhab E)
-    (hn : NoAx0Dat E) : SitesMeet E :=
-  sitesMeet_of_nf hlp (knowMeetsNF_of hp hl hn)
+    (hn : NoAx0Dat E) (hz : NoRead0Dat E) : SitesMeet E :=
+  sitesMeet_of_nf hlp (knowMeetsNF_of hp hl hn hz)
 
 end Env
 
@@ -838,14 +859,23 @@ def PokeNF (lib : Lib) (env : Env R) (jet : H → J → (Bell → Option Datum) 
     let E := anaEnv jet fold frozen s f L j hot dats memo' rd reg'
     LessProvidesNF E ∧ DatInhab E ∧ LessInhab E ∧ NoAx0Dat E
 
-/-- **`PokeSites` from `PokeNF`**, so `gap_of_meet` holds with `PokeNF` in
+/-- **No datum of any poke has `[%0 0]` in its nomm.**  False of the real compiler (see `NoRead0`): the
+premise under which the old route to `PokeSites` still goes through. -/
+def PokeNoRead0 (env : Env R) (jet : H → J → (Bell → Option Datum) → R → Bell → Bool)
+    (fold frozen : Bool) (fuel : Noun → Noun → LongB M → J → Nat) (regOf : J → R) : Prop :=
+  ∀ s f (L : LongB M) j hot pr dats memo' rd reg',
+    skaPoke env (fuel s f L j) (Sock.mk Cape.yes s, f) L.memo (regOf j) = some (pr, dats, memo', rd, reg') →
+    NoRead0Dat (anaEnv jet fold frozen s f L j hot dats memo' rd reg')
+
+/-- **`PokeSites` from `PokeNF`** and no `[%0 0]`, so `gap_of_meet` holds with `PokeNF` in
 place of `PokeSites`. -/
 theorem pokeSites_of_nf {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : PokeNF lib env jet fold frozen fuel regOf) : PokeSites lib env jet fold frozen fuel regOf :=
+    (h : PokeNF lib env jet fold frozen fuel regOf) (hz : PokeNoRead0 env jet fold frozen fuel regOf) :
+    PokeSites lib env jet fold frozen fuel regOf :=
   fun s f L j hot pr dats memo' rd reg' hI hs =>
     let ⟨hl, hp, hi, hn⟩ := h s f L j hot pr dats memo' rd reg' hI hs
-    sitesMeet_of_lessNF hl hp hi hn
+    sitesMeet_of_lessNF hl hp hi hn (hz s f L j hot pr dats memo' rd reg' hs)
 
 /-! ## The three facts about the datums, proved
 
@@ -926,8 +956,9 @@ theorem pokeNF_of_lessNF {lib : Lib} {env : Env R} {jet : H → J → (Bell → 
 /-- **`PokeSites` from `LessProvidesNF` alone.** -/
 theorem pokeSites_of_lessNF {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : PokeLessNF lib env jet fold frozen fuel regOf) : PokeSites lib env jet fold frozen fuel regOf :=
-  pokeSites_of_nf (pokeNF_of_lessNF h)
+    (h : PokeLessNF lib env jet fold frozen fuel regOf) (hz : PokeNoRead0 env jet fold frozen fuel regOf) :
+    PokeSites lib env jet fold frozen fuel regOf :=
+  pokeSites_of_nf (pokeNF_of_lessNF h) hz
 
 end PokeM
 

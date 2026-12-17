@@ -440,7 +440,7 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
       rw [if_pos hx]
       simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact ⟨wf_dunno, rfl⟩
+      exact ⟨wf_void, rfl⟩
     · rename_i hx
       rw [if_neg hx]
       simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h ⊢
@@ -487,7 +487,7 @@ theorem folStep_wf {tab : Tab} {go go' : FolGo} (htab : TabWF tab) (IH : GoWF go
   | other =>
     simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h ⊢
     obtain ⟨rfl, rfl⟩ := h
-    exact ⟨wf_dunno, rfl, rfl⟩
+    exact ⟨wf_void, rfl, rfl⟩
 
 /-- **`fol-loop` on a well-formed subject sock**, with a table whose answers
 at well-formed subject socks have well-formed products: every product is

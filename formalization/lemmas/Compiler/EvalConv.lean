@@ -246,6 +246,7 @@ theorem needOrd_this {n : NeedOrd} (h : ¬ n = NeedOrd.this) :
   | both _ _ => simp [NeedOrd.toNoun, Tag.this, Tag.both]
   | this => exact absurd rfl h
   | none => simp [NeedOrd.toNoun, Tag.this, Tag.none]
+  | lax _ _ => simp [NeedOrd.toNoun, Tag.this, Tag.lax]
 
 /-- `+eval-pole`, run on a hypothesis under `hyb k`. -/
 macro "pole_simp_at" h:ident "[" ts:Lean.Parser.Tactic.simpLemma,* "]" : tactic => `(tactic|
