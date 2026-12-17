@@ -1,0 +1,14 @@
+import lemmas.Total.RetRun
+
+/-! Axioms of the theorems of `RetRun.lean` (track TOT, run three, 2026-12-17). -/
+
+open Formalization.SkaModel.Total
+
+#print axioms GoalOK.across
+#print axioms SoftApart.post
+#print axioms medeLS_sharp
+#print axioms runKeeps_n1
+#print axioms runKeeps_n0
+#check @runKeeps_n0
+#print RunKeeps
+#print RunPost
