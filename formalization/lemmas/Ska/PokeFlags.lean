@@ -33,12 +33,17 @@ namespace PokeF
 open Nock Bake
 
 /-- `+have` of `+eval-finalized` past its assert: whether the sock knows the
-cells down to `axe`. -/
+cells down to `axe`.  The loop of the Hoon, line by line (round of
+2026-12-17): `?:  =(1 axe)  &`, then `?@  sock  &` (`%void`), then
+`?:  |(?=(%| cape.sock) ?=(@ data.sock))  |` (nothing known here, or a known
+atom: a fetch below it crashes), then the descent by `+cap`. -/
 def haveAx (s : Sock) (axe : Nat) : Bool :=
   if axe ≤ 1 then true else
   match s with
+  | Sock.void => true
   | Sock.mk Cape.no _ => false
-  | _ => if cap axe = 2 then haveAx (So.hed s) (mas axe) else haveAx (So.tel s) (mas axe)
+  | Sock.mk _ (Noun.atom _) => false
+  | Sock.mk _ _ => if cap axe = 2 then haveAx (So.hed s) (mas axe) else haveAx (So.tel s) (mas axe)
 termination_by axe
 decreasing_by all_goals exact mas_lt axe (by omega)
 

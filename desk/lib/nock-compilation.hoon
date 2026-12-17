@@ -2031,7 +2031,8 @@
     ?<  =(0 axe)
     |-  ^-  ?
     ?:  =(1 axe)  &
-    ?:  ?=([%| *] sock)  |
+    ?@  sock  &
+    ?:  |(?=(%| cape.sock) ?=(@ data.sock))  |
     ?-  (cap axe)
       %2  $(sock (hed:so sock), axe (mas axe))
       %3  $(sock (tel:so sock), axe (mas axe))
