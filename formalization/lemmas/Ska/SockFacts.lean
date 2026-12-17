@@ -108,7 +108,13 @@ theorem con_ne_no {l r : Cape} (h : Ca.con l r ≠ Cape.no) : Ca.con l r = Cape.
 theorem knit_blank {one two : Sock} (h1 : one.Blank) (h2 : two.Blank) : (So.knit one two).Blank := by
   obtain ⟨l, d1, rfl, hl⟩ := h1
   obtain ⟨r, d2, rfl, hr⟩ := h2
-  simp only [So.knit]
+  exact ⟨_, _, rfl, by simp [Cape.isNo, hl, hr]⟩
+
+theorem knitFold_blank {one two : Sock} (h1 : one.Blank) (h2 : two.Blank) :
+    (So.knitFold one two).Blank := by
+  obtain ⟨l, d1, rfl, hl⟩ := h1
+  obtain ⟨r, d2, rfl, hr⟩ := h2
+  simp only [So.knitFold]
   split
   · exact dunno_blank
   · exact ⟨_, _, rfl, con_isNo hl hr⟩
@@ -161,7 +167,17 @@ theorem knit_fits {one two : Sock} {a b : Noun} (h1 : Fits one a) (h2 : Fits two
     cases two with
     | void => exact absurd h2 id
     | mk r d2 =>
-      simp only [So.knit]
+      exact Or.inr ⟨d1, d2, a, b, rfl, rfl, h1, h2⟩
+
+theorem knitFold_fits {one two : Sock} {a b : Noun} (h1 : Fits one a) (h2 : Fits two b) :
+    Fits (So.knitFold one two) (C a b) := by
+  cases one with
+  | void => exact absurd h1 id
+  | mk l d1 =>
+    cases two with
+    | void => exact absurd h2 id
+    | mk r d2 =>
+      simp only [So.knitFold]
       split
       · exact fits_dunno _
       · rename_i hne
@@ -309,18 +325,20 @@ theorem purr_blank_left (one two : Sock) (h : one.Blank) : (So.purr one two).Bla
   | case2 => exact absurd h Sock.Blank.not_void
   | case3 => exact h
   | case4 => exact dunno_blank
-  | case5 =>
+  | case5 => exact h
+  | case6 => exact dunno_blank
+  | case7 =>
     obtain ⟨c, d, hs, hc⟩ := h
     cases hs; simp [Cape.isNo] at hc
-  | case6 _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
-  | case7 _ _ c1 _ _ hcell hno _ _ _ =>
+  | case8 _ _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
+  | case9 _ _ _ c1 _ _ hcell hno _ _ _ =>
     obtain ⟨c, d, hs, hc⟩ := h
     cases hs
     cases c1 with
     | yes => simp [Cape.isNo] at hc
     | no => exact absurd (Or.inl rfl) hno
     | cell ch ct => exact absurd rfl (hcell ch ct)
-  | case8 => exact dunno_blank
+  | case10 => exact dunno_blank
 
 theorem purr_blank_right (one two : Sock) (h : two.Blank) : (So.purr one two).Blank := by
   fun_induction So.purr one two with
@@ -328,12 +346,16 @@ theorem purr_blank_right (one two : Sock) (h : two.Blank) : (So.purr one two).Bl
   | case2 => exact h
   | case3 => exact absurd h Sock.Blank.not_void
   | case4 => exact dunno_blank
-  | case5 =>
+  | case5 _ _ _ _ _ _ hy =>
+    obtain ⟨c, d, hs, hc⟩ := h
+    cases hs; obtain ⟨_, rfl, _⟩ := hy; simp [Cape.isNo] at hc
+  | case6 => exact dunno_blank
+  | case7 =>
     obtain ⟨c, d, hs, hc⟩ := h
     cases hs; simp [Cape.isNo] at hc
-  | case6 _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
-  | case7 _ _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
-  | case8 => exact dunno_blank
+  | case8 _ _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
+  | case9 _ _ _ _ _ _ _ _ _ ih2 ih1 => exact knit_blank (ih2 (hed_blank h)) (ih1 (tel_blank h))
+  | case10 => exact dunno_blank
 
 /-- The knit of the meets of the heads and of the tails of two socks keeps a
 noun of the first. -/
@@ -368,14 +390,16 @@ theorem purr_fits_left (one two : Sock) : ∀ n, Fits one n → Fits (So.purr on
   | case2 => exact fun _ h => absurd h id
   | case3 => exact fun _ h => h
   | case4 => exact fun n _ => fits_dunno n
-  | case5 d1 d2 =>
+  | case5 => exact fun _ h => h
+  | case6 => exact fun n _ => fits_dunno n
+  | case7 d1 d2 =>
     intro n h
     simp only [Fits, FitsCape] at h
     subst h
     exact purrData_fits_left _ _
-  | case6 _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits rfl h ih2 ih1
-  | case7 _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits rfl h ih2 ih1
-  | case8 => exact fun n _ => fits_dunno n
+  | case8 _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits rfl h ih2 ih1
+  | case9 _ _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits rfl h ih2 ih1
+  | case10 => exact fun n _ => fits_dunno n
 
 /-- **`+purr:so` knows no more than its second sock.** -/
 theorem purr_fits_right (one two : Sock) : ∀ n, Fits two n → Fits (So.purr one two) n := by
@@ -384,14 +408,19 @@ theorem purr_fits_right (one two : Sock) : ∀ n, Fits two n → Fits (So.purr o
   | case2 => exact fun _ h => h
   | case3 => exact fun _ h => absurd h id
   | case4 => exact fun n _ => fits_dunno n
-  | case5 d1 d2 =>
+  | case5 _ _ _ _ _ _ hy =>
+    intro n h
+    obtain ⟨rfl, rfl, rfl⟩ := hy
+    exact h
+  | case6 => exact fun n _ => fits_dunno n
+  | case7 d1 d2 =>
     intro n h
     simp only [Fits, FitsCape] at h
     subst h
     exact purrData_fits_right _ _
-  | case6 _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits_right rfl h ih2 ih1
-  | case7 _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits_right rfl h ih2 ih1
-  | case8 => exact fun n _ => fits_dunno n
+  | case8 _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits_right rfl h ih2 ih1
+  | case9 _ _ _ _ _ _ _ _ _ ih2 ih1 => exact fun n h => purr_knit_fits_right rfl h ih2 ih1
+  | case10 => exact fun n _ => fits_dunno n
 
 /-! ## `+darn:so` -/
 
@@ -441,15 +470,10 @@ theorem darnDown_fits : ∀ (axe : Nat) (one two : Sock) (acc : List (Nat × Soc
   · rename_i hstop
     simp only [Option.some.injEq] at hd
     subst hd
-    rcases hstop with rfl | ⟨_, hno⟩
-    · simp only [edit?_one, Option.some.injEq] at he
-      subst he
-      exact darnUp_fits hc h2
-    · cases two with
-      | void => exact absurd h2 id
-      | mk c d =>
-        cases c <;> simp [Sock.isNo] at hno
-        exact darnUp_fits hc trivial
+    subst hstop
+    simp only [edit?_one, Option.some.injEq] at he
+    subst he
+    exact darnUp_fits hc h2
   · rename_i hstop
     split at hd
     · simp at hd
@@ -492,11 +516,7 @@ theorem darn_fits {one two s : Sock} {axe : Nat} {n v n' : Noun} (h1 : Fits one 
       rcases hv with rfl | rfl
       · exact absurd h1 id
       · exact absurd h2 id
-    · split at hd
-      · simp only [Option.some.injEq] at hd
-        subst hd
-        exact fits_dunno _
-      · exact darnDown_fits axe one two [] [] n v n' s h1 h2 he Forall2.nil hd
+    · exact darnDown_fits axe one two [] [] n v n' s h1 h2 he Forall2.nil hd
 
 /-! ## Splitting a cape -/
 
@@ -657,7 +677,7 @@ theorem app_blank : ∀ (c : Cape) (s : Sock), s.Blank → (Ca.app c s).Blank :=
     · exact ⟨cs, ds, rfl, hcs⟩
     · split
       · exact dunno_blank
-      · exact knit_blank (ih1 _ (hed_blank hs')) (ih2 _ (tel_blank hs'))
+      · exact knitFold_blank (ih1 _ (hed_blank hs')) (ih2 _ (tel_blank hs'))
 
 /-- **`+app:ca` only forgets.**  A noun of a sock is a noun of the sock
 masked by any cape. -/
@@ -695,10 +715,10 @@ theorem app_fits : ∀ (c : Cape) (s : Sock) (n : Noun), Fits s n → Fits (Ca.a
       · split
         · exact fits_dunno _
         · cases n with
-          | cell a b => exact knit_fits (ih1 _ _ (hed_fits hf)) (ih2 _ _ (tel_fits hf))
+          | cell a b => exact knitFold_fits (ih1 _ _ (hed_fits hf)) (ih2 _ _ (tel_fits hf))
           | atom k =>
             obtain ⟨hh, ht⟩ := hed_tel_blank_of_atom (k := k) hf
-            exact (knit_blank (app_blank _ _ hh) (app_blank _ _ ht)).fits _
+            exact (knitFold_blank (app_blank _ _ hh) (app_blank _ _ ht)).fits _
 
 /-! ## `+all:ca` -/
 

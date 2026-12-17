@@ -75,7 +75,7 @@ def CodeOK (lib : Lib) (code : Bell → Option Nomm) : Prop :=
 /-- **The bell of a direct call has a nomm**: a nomm `[%2 p q `[bl k]]` that
 satisfies `Annot` calls a bell of the table. -/
 theorem Annot.n2_code {lib : Lib} {code : Bell → Option Nomm} :
-    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun},
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun × Sock},
       n = Nomm.n2 p q (some (bl, k)) → ∃ nb, code bl = some nb := by
   intro P f n h
   induction h with
