@@ -114,11 +114,11 @@ theorem new_block_reqs {s : GenSf TM} (hok : StOK s) (w : World σ) (subj : Noun
 /-- **(RUN) for `[%1 k]` toward a goal without a need**, for `runLCX` over any call law and hint setting. -/
 theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
     (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-      Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun)
+      Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+    (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (k : Noun)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {G : GenSf TM → Lazy LS → Prop}
     (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawG G pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
+    RunLawG G pre (fun goal region => liftS (runLCX env call hint (Nomm.n1 k) goal region)) env code
       (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat hps hok hG _
   refine ⟨hpre.same (liftS_soft h).1 hps, ?_⟩
@@ -275,21 +275,19 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
             rfl
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/
-theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLaw G env snd code sup (Nomm.n1 k) := by
+theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
+    RunLaw G env snd code (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat
-  have h' : liftS (runLCX env (callL env) Option.none sup (Nomm.n1 k) goal region) sa = some (nex, sb) := by
+  have h' : liftS (runLCX env (callL env) Option.none (Nomm.n1 k) goal region) sa = some (nex, sb) := by
     cases goal with
     | next laz th => cases hflat
     | done => simpa [runLCS2, runLC, runLCG] using h
     | pick z o => simpa [runLCS2, runLC, runLCG] using h
-  exact one_flat env code _ _ sup k PreOK.any hG0 goal region sa sb nex h' hflat
+  exact one_flat env code _ _ k PreOK.any hG0 goal region sa sb nex h' hflat
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `&`.** -/
-theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLawH G env snd code sup (Nomm.n1 k) :=
-  one_flat env code _ _ sup k PreOK.none hG0
+theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
+    RunLawH G env snd code (Nomm.n1 k) :=
+  one_flat env code _ _ k PreOK.none hG0
 
 end Formalization.SkaModel.RunSpec

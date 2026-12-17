@@ -223,6 +223,68 @@ theorem tel_fits {s : Sock} {a b : Noun} (h : Fits s (C a b)) : Fits (So.tel s) 
         | cell _ dt => exact FitsCape_isNo hno.2 _ _
       · cases hn; exact ht
 
+/-! ## The strict reading (round of 2026-12-17: `+knit:so` keeps `[| |]`) -/
+
+/-- The strict reading gives the old one: a cell cape that says a cell says at most what `FitsCape` reads. -/
+theorem CellFitsCape.fits : ∀ {c : Cape} {d n : Noun}, CellFitsCape c d n → FitsCape c d n
+  | Cape.yes, _, _, h => h
+  | Cape.no, _, _, _ => trivial
+  | Cape.cell _ _, _, _, ⟨dh, dt, nh, nt, e1, e2, f1, f2⟩ =>
+    Or.inr ⟨dh, dt, nh, nt, e1, e2, CellFitsCape.fits f1, CellFitsCape.fits f2⟩
+
+/-- **A noun of a sock in the strict reading is a noun of the sock.** -/
+theorem CellFits.fits {s : Sock} {n : Noun} (h : CellFits s n) : Fits s n := by
+  cases s with
+  | void => exact h
+  | mk c d => exact CellFitsCape.fits h
+
+/-- `+hed:so` in the strict reading. -/
+theorem CellFits.hed {s : Sock} {a b : Noun} (h : CellFits s (C a b)) : CellFits (So.hed s) a := by
+  cases s with
+  | void => exact h
+  | mk c d =>
+    cases c with
+    | no => exact trivial
+    | yes =>
+      have e : C a b = d := h
+      subst e
+      exact rfl
+    | cell ch ct =>
+      obtain ⟨dh, dt, nh, nt, rfl, hn, hh, _⟩ := h
+      cases hn; exact hh
+
+/-- `+tel:so` in the strict reading. -/
+theorem CellFits.tel {s : Sock} {a b : Noun} (h : CellFits s (C a b)) : CellFits (So.tel s) b := by
+  cases s with
+  | void => exact h
+  | mk c d =>
+    cases c with
+    | no => exact trivial
+    | yes =>
+      have e : C a b = d := h
+      subst e
+      exact rfl
+    | cell ch ct =>
+      obtain ⟨dh, dt, nh, nt, rfl, hn, _, ht⟩ := h
+      cases hn; exact ht
+
+/-- **`+cell:so`**: where it holds, every noun of the sock in the strict reading is a cell. -/
+theorem CellFits.cell {s : Sock} {v : Noun} (hc : So.cell s = true) (h : CellFits s v) : ∃ a b, v = C a b := by
+  cases s with
+  | void => exact absurd h id
+  | mk c d =>
+    cases c with
+    | no => simp [So.cell] at hc
+    | yes =>
+      have e : v = d := h
+      subst e
+      cases v with
+      | atom k => simp [So.cell] at hc
+      | cell a b => exact ⟨a, b, rfl⟩
+    | cell ch ct =>
+      obtain ⟨_, _, nh, nt, _, hn, _, _⟩ := h
+      exact ⟨nh, nt, hn⟩
+
 /-! ## `+pull:so` -/
 
 theorem pullLoop_fits : ∀ (axe : Nat) (c : Cape) (d n m : Noun), 1 ≤ axe →

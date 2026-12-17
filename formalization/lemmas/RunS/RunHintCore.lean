@@ -39,7 +39,7 @@ variable {σ : Type}
 /-- (RUN) of the run that does nothing, for the nomm `[%0 1]`: used to read `past_thenN` as a step from a
 goal. -/
 theorem RunEqN.id (env : CallEnv) (code : Bell → Option Nomm) (s : GenSf TM) (laz : Lazy LS) (th : Jmp) :
-    RunEqN env code none (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
+    RunEqN env code (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
@@ -63,7 +63,7 @@ theorem past_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
       Ents E (pastS s th region) (pastNex s ⟨laz, th⟩).laz := by
   have P0 : PostN s s laz th region ⟨laz, th⟩ :=
     PostN.same region hok hG hst rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨P, _, g', _⟩ := past_thenN (env := env) (code := code) (sup := none) (nm := Nomm.n0 1) hE
+  obtain ⟨P, _, g', _⟩ := past_thenN (env := env) (code := code) (nm := Nomm.n0 1) hE
     (Nomm.n12 (Nomm.n0 1) (Nomm.n0 1)) hok P0 (RunEqN.id env code s laz th) g
     (pastL_emit env.cod ⟨laz, th⟩ _ region s hok.nodrop he rfl)
   exact ⟨P, g'⟩

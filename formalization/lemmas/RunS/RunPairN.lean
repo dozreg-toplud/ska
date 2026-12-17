@@ -138,7 +138,7 @@ toward a goal `[%next lazG thG]` from the state `s1` (`PQ`). -/
 theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hEP : ∀ s q, pre s → StOK s → E s q → PieceQ s q)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNG (Ents E) pre rp env code p) (region : List Nat)
     {s1 s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hPr : ∀ r ∈ lazyRegs lazP, (s1.g.re ≤ r ∨ r ∈ lazyRegs lazG) ∧ r < s5.g.re)
@@ -168,7 +168,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
       LabApart s1 lazG (ridersE rs ++ w.frames) →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleOK w.O code env.need → Fits code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =

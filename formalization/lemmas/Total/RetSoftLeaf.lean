@@ -166,11 +166,11 @@ theorem softFrom_ret {ax : Nat} {laz : Lazy LS} {s : GenSf TM}
 
 /-- **`[%0 ax]` returns at mono `|`** toward every goal whose need has (LOOK0), (SOFT-SANE) at every entry, and
 every entry at a label below `bo-gen`. -/
-theorem runLCS2_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+theorem runLCS2_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
       Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) :
-    Ret (runLCS2 env snd sup (Nomm.n0 ax) goal region) s (fun _ s' => KeepsS s s') := by
+    Ret (runLCS2 env snd (Nomm.n0 ax) goal region) s (fun _ s' => KeepsS s s') := by
   simp only [runLCS2]
   split
   · exact (Ret.liftS (bombL_retB _ s.g)).mono fun _ s' h => KeepsS.of_lift h.1.1 h.1.2 h.2.2
@@ -198,12 +198,12 @@ theorem runLCS2_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : 
       exact Ret.pure (ks1.trans k2)
 
 /-- **`runModel` at mono `|` returns on `[%0 ax]`**. -/
-theorem runModel_soft_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+theorem runModel_soft_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
       Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) :
-    ∃ r, runModel false env snd sup (Nomm.n0 ax) goal region s = some r := by
-  show ∃ r, runLCS2 env snd sup (Nomm.n0 ax) goal region s = some r
-  exact (runLCS2_n0_ret env snd sup ax goal region s h0).some
+    ∃ r, runModel false env snd (Nomm.n0 ax) goal region s = some r := by
+  show ∃ r, runLCS2 env snd (Nomm.n0 ax) goal region s = some r
+  exact (runLCS2_n0_ret env snd ax goal region s h0).some
 
 end Formalization.SkaModel.Total

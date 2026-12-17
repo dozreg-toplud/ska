@@ -1213,8 +1213,8 @@ def zeroRun (ax : Nat) (goal : CGoalL LS) : CMS TM (NextL LS) :=
     | some laz => pure ⟨laz, nex.th⟩
     | Option.none => fun _ => Option.none
 
-theorem runLCS2_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat) :
-    (runLCS2 env snd sup (Nomm.n0 ax) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+theorem runLCS2_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat) :
+    (runLCS2 env snd (Nomm.n0 ax) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       fun goal _ => zeroRun ax goal := by
   funext goal region
   cases goal <;> rw [runLCS2] <;> first
@@ -1246,7 +1246,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     (hsf : softFrom ax laz sa = some (laz1, sb)) (hfl : fromL ax laz1 = some laz2)
     (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hcl : Ents E sa laz)
     (hst : StatPre sa (CGoalL.next laz th) region) :
-    pre sb ∧ PostN sa sb laz th region ⟨laz2, th⟩ ∧ RunEqN env code sup (Nomm.n0 ax) laz th sa sb ⟨laz2, th⟩ ∧
+    pre sb ∧ PostN sa sb laz th region ⟨laz2, th⟩ ∧ RunEqN env code (Nomm.n0 ax) laz th sa sb ⟨laz2, th⟩ ∧
       Ents E sb laz2 := by
   have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
   have mem1 : ∀ e ∈ laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole :=
@@ -1389,7 +1389,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     (code : Bell → Option Nomm) {laz : Lazy LS} {th : Jmp} (region : List Nat) {sa : GenSf TM}
     (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hcl : Ents E sa laz)
     (hst : StatPre sa (CGoalL.next laz th) region) :
-    pre sa ∧ PostN sa sa laz th region ⟨laz, th⟩ ∧ RunEqN env code sup (Nomm.n0 1) laz th sa sa ⟨laz, th⟩ ∧
+    pre sa ∧ PostN sa sa laz th region ⟨laz, th⟩ ∧ RunEqN env code (Nomm.n0 1) laz th sa sa ⟨laz, th⟩ ∧
       Ents E sa laz := by
   have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
   refine ⟨hps, ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ _ _ _ => rfl, fun _ _ h => h, fun _ _ _ => rfl,
@@ -1437,7 +1437,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     (code : Bell → Option Nomm) {laz : Lazy LS} {th : Jmp} (region : List Nat) {sa sb : GenSf TM} {nex : NextL LS}
     (miss : Option Nat) (h : liftS (bombL miss) sa = some (nex, sb))
     (hps : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n0 0) laz th sa sb nex ∧ Ents E sb nex.laz := by
+    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code (Nomm.n0 0) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨rfl, rfl⟩ := bomb_eq hok miss h
   have hb : HoonMap.get (unpM (emitS sa ⟨[], [], Termin.bom miss⟩).g) sa.g.bo =
       some ⟨[], [], Termin.bom miss⟩ := by
@@ -1472,7 +1472,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
 /-- **(RUN) for `[%0 ax]` toward every goal with a need**, in every class of needs given entry by entry. -/
 theorem zero_next {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     (env : CallEnv) (code : Bell → Option Nomm) (ax : Nat) :
-    RunLawNG (Ents E) pre (fun goal _ => zeroRun ax goal) env code sup (Nomm.n0 ax) := by
+    RunLawNG (Ents E) pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) := by
   intro laz th region sa sb nex h hps hok hG hcl hst
   have h' : zeroRun ax (CGoalL.next laz th) sa = some (nex, sb) := h
   unfold zeroRun at h'
@@ -1779,7 +1779,7 @@ set_option maxHeartbeats 1600000 in
 /-- **(RUN) for `[%0 ax]` toward every goal without a need.** -/
 theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) {pre : GenSf TM → Prop}
     (hpre : PreOK pre) (env : CallEnv) (code : Bell → Option Nomm) (ax : Nat) :
-    RunLawG G pre (fun goal _ => zeroRun ax goal) env code sup (Nomm.n0 ax) := by
+    RunLawG G pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) := by
   intro goal region sa sb nex h hflat hps hok hG hst
   have h' : zeroRun ax goal sa = some (nex, sb) := h
   unfold zeroRun at h'
@@ -1962,14 +1962,14 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
 the premise on the soft calls. -/
 theorem zero_law {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     (env : CallEnv) (code : Bell → Option Nomm) (ax : Nat) :
-    Law (Ents E) pre (fun goal _ => zeroRun ax goal) env code sup (Nomm.n0 ax) :=
+    Law (Ents E) pre (fun goal _ => zeroRun ax goal) env code (Nomm.n0 ax) :=
   ⟨zero_flat (fun s sur => Ents.ofSure E s sur) hpre env code ax, zero_next hE hpre env code ax⟩
 
 /-- **The law of `[%0 ax]`, `mono` `|`**, whatever soft calls are open, in every class of needs given entry by
 entry. -/
-theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n0 ax)) env code sup (Nomm.n0 ax) := by
+    Law (Ents E) AnySoft (runLCS2 env snd (Nomm.n0 ax)) env code (Nomm.n0 ax) := by
   rw [runLCS2_zero]
   exact zero_law hE PreOK.any env code ax
 
@@ -2000,10 +2000,10 @@ theorem softFrom_noSoft (ax : Nat) {laz : Lazy LS} {s : GenSf TM} (h : NoSoftEnt
 
 /-- **The model of `$` at `[%0 ax]`, `mono` `&`**, toward a goal whose need has no entry at a soft label, is the
 model at `mono` `|`: `+soft-from` does nothing there. -/
-theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) (hok : StOK sa)
     (hns : ∀ laz th, goal = CGoalL.next laz th → NoSoftEnt sa laz) :
-    runH env snd sup (Nomm.n0 ax) goal region sa = zeroRun ax goal sa := by
+    runH env snd (Nomm.n0 ax) goal region sa = zeroRun ax goal sa := by
   unfold zeroRun
   simp only [runH, runLCHR, runLCHG, runLCX]
   by_cases h0 : ax = 0
@@ -2033,14 +2033,14 @@ theorem runH_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
 
 /-- **The law of `[%0 ax]`, `mono` `&`**, from a state with no soft call open, in every class of needs given entry
 by entry. -/
-theorem law_zero_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+theorem law_zero_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n0 ax)) env code sup (Nomm.n0 ax) := by
-  have L := zero_law (sup := sup) hE PreOK.none env code ax
+    Law (Ents E) SoftNone (runH env snd (Nomm.n0 ax)) env code (Nomm.n0 ax) := by
+  have L := zero_law hE PreOK.none env code ax
   refine ⟨fun goal region sa sb nex h hflat hps hok hG hst => ?_, fun laz th region sa sb nex h hps hok hG hcl hst => ?_⟩
-  · rw [runH_zero env snd sup ax goal region sa hok (fun laz th e => by rw [e] at hflat; cases hflat)] at h
+  · rw [runH_zero env snd ax goal region sa hok (fun laz th e => by rw [e] at hflat; cases hflat)] at h
     exact L.flat goal region sa sb nex h hflat hps hok hG hst
-  · rw [runH_zero env snd sup ax _ region sa hok (fun laz' th' e => by
+  · rw [runH_zero env snd ax _ region sa hok (fun laz' th' e => by
       cases e; exact NoSoftEnt.of_none hok hps laz)] at h
     exact L.next laz th region sa sb nex h hps hok hG hcl hst
 

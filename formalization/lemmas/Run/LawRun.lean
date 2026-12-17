@@ -107,9 +107,9 @@ def OracleOK (O : Oracle σ) (code : Bell → Option Nomm) (need : Bell → Opti
 files tie to the pill (`comp_run_softChain2` of `Compiler/CompRunSoftChain2.lean`, `cu_gate_hintM` of
 `Compiler/CompUnaryHint.lean`).  Track SR1 had `runLCH` for `mono` `&`, which is `runLCHR` where no callee has a
 ring (`runLCHR_noRing`): at a callee with a ring the call op is `%caf` / `%jmf`, and only `runLCHR` emits it. -/
-def runModel (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+def runModel (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm)
     (goal : CGoalL LS) (region : List Nat) : CMS TM (NextL LS) :=
-  if mono then liftS (runLCHR env snd true sup nm goal region) else runLCS2 env snd sup nm goal region
+  if mono then liftS (runLCHR env snd true nm goal region) else runLCS2 env snd nm goal region
 
 /-- **(RUN)**, with the riders `rs`: on the left their sure parts are fetched at `then.nex`, on the right at the
 target of the goal.  The need handed back is met in the form `f`, the goal's need in the form `f'`. -/
@@ -121,8 +121,8 @@ def eqRUN (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : Gen
   | r => r
 
 def lawRUN (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
-  ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
-    runModel mono env snd sup nm goal region s0 = some (nex, s1) →
+  ∀ (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
+    runModel mono env snd nm goal region s0 = some (nex, s1) →
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleOK w.O code env.need → Fits code nm subj →
       (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
@@ -148,8 +148,8 @@ def frameOK (s s' : GenSf TM) (goal : CGoalL LS) : Bool :=
 
 /-- **Law 8, frame.** -/
 def lawFrame (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
-  ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
-    runModel mono env snd sup nm goal region s0 = some (nex, s1) → stateOK s0 (goalNeeds goal) = true →
+  ∀ (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
+    runModel mono env snd nm goal region s0 = some (nex, s1) → stateOK s0 (goalNeeds goal) = true →
     frameOK s0 s1 goal = true
 
 end Formalization.SkaModel.RunSpec

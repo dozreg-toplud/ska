@@ -442,12 +442,12 @@ section Cases
 
 variable (env : CallEnv)
   (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-    Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (region : List Nat)
+    Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
 
 /-- `[%1 k]` toward a goal with no need returns, with `re-gen`. -/
 theorem runLCX_n1_retR (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
-    RetR (runLCX env call hint sup (Nomm.n1 k) goal region) g := by
+    RetR (runLCX env call hint (Nomm.n1 k) goal region) g := by
   simp only [runLCX]
   cases goal with
   | done =>
@@ -465,30 +465,30 @@ end Cases
 
 /-- **`[%1 k]` returns at mono `|`** toward every goal whose need has (LOOK0), its registers below `re-gen`,
 `EntsOK` of its entries, where `bo-gen` is no soft label. -/
-theorem runLCS2_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
+theorem runLCS2_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
       Look0 laz.sure ∧ NeedOK s.g.re laz.sure.ned ∧ HoonMap.get s.sofp s.g.bo = none ∧ EntsOK s laz.ents) :
-    Ret (runLCS2 env snd sup (Nomm.n1 k) goal region) s (fun _ s' => KeepsM s s') := by
+    Ret (runLCS2 env snd (Nomm.n1 k) goal region) s (fun _ s' => KeepsM s s') := by
   simp only [runLCS2]
   cases goal with
   | next laz th =>
     obtain ⟨hl, hr, hf, he⟩ := h0 laz th rfl
     exact Ret.bind (medeLS_ret hl hr hf he th k) fun o s' h => Ret.pure h.1
   | done =>
-    exact (Ret.liftL (runLCX_n1_retR env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
+    exact (Ret.liftL (runLCX_n1_retR env _ _ region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
       fun _ _ kk => kk.keepsM
   | pick z o =>
-    exact (Ret.liftL (runLCX_n1_retR env _ _ sup region k (CGoalL.pick z o) s.g (fun _ _ e => by cases e))).mono
+    exact (Ret.liftL (runLCX_n1_retR env _ _ region k (CGoalL.pick z o) s.g (fun _ _ e => by cases e))).mono
       fun _ _ kk => kk.keepsM
 
 /-- **`runModel` at mono `|` returns on `[%1 k]`**. -/
-theorem runModel_soft_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
+theorem runModel_soft_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
       Look0 laz.sure ∧ NeedOK s.g.re laz.sure.ned ∧ HoonMap.get s.sofp s.g.bo = none ∧ EntsOK s laz.ents) :
-    ∃ r, runModel false env snd sup (Nomm.n1 k) goal region s = some r := by
-  show ∃ r, runLCS2 env snd sup (Nomm.n1 k) goal region s = some r
-  exact (runLCS2_n1_ret env snd sup k goal region s h0).some
+    ∃ r, runModel false env snd (Nomm.n1 k) goal region s = some r := by
+  show ∃ r, runLCS2 env snd (Nomm.n1 k) goal region s = some r
+  exact (runLCS2_n1_ret env snd k goal region s h0).some
 
 end Formalization.SkaModel.Total

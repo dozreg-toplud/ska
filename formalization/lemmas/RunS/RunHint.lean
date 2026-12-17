@@ -55,20 +55,19 @@ variable {σ : Type}
 runs `q` (with some fuel, in the same trace, wherever `nm` returns anything), `nm` fits only where `q` fits,
 and `nm` is `+hinted` when `q` is. -/
 theorem Law.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
-    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
-    {sup : Option Nomm} {nm q : Nomm}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm q : Nomm}
     (hF : ∀ subj, Fits code nm subj → Fits code q subj)
     (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
     (hS : ∀ n t s, (nommF libT (A 0) code n t s nm).isSome = true →
       ∃ m, nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s nm)
-    (h : Law G pre run env code sup q) : Law G pre run env code sup nm := by
+    (h : Law G pre run env code q) : Law G pre run env code nm := by
   refine ⟨?_, ?_⟩
   · intro goal region sa sb nex hr hflat hpre hok hG hst
     obtain ⟨a, b, c, d⟩ := h.flat goal region sa sb nex hr hflat hpre hok hG hst
     refine ⟨a, b, ?_, d⟩
     intro σ w subj rs fuel f hW hN hRA hD hO hFs hR hSome
     obtain ⟨m, hm⟩ := hS fuel w.trace subj hSome
-    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hD hO ⟨hF subj hFs.1, hFs.2⟩
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hD hO (hF subj hFs)
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (by rw [hm]; exact hSome)
     refine ⟨f', ?_⟩
     simp only [eqRUNS] at hf' ⊢
@@ -79,7 +78,7 @@ theorem Law.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     refine ⟨a, b, ?_, d⟩
     intro σ w subj rs fuel f hW hN hRA hL hO hFs hR hSome
     obtain ⟨m, hm⟩ := hS fuel w.trace subj hSome
-    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hL hO ⟨hF subj hFs.1, hFs.2⟩
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hL hO (hF subj hFs)
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (by rw [hm]; exact hSome)
     refine ⟨f', ?_⟩
     simp only [eqRUNS] at hf' ⊢
@@ -210,18 +209,18 @@ theorem stopTag_dynamic {tag : Nat} (h : hintDynamic tag = false) : stopTag tag 
 /-! ## 4. The model of `$` at the two forms -/
 
 /-- The model of `$` at `[%11 tag q]` with `tag` not in `$hint-static`, `mono` `|`: `$(nomm q.nomm)`. -/
-theorem runLCS2_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat) (q : Nomm)
+theorem runLCS2_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (q : Nomm)
     (body : Noun) (h : hintStatic tag = false) :
-    (runLCS2 env snd sup (Nomm.n11s tag q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
-      runLCS2 env snd sup q := by
+    (runLCS2 env snd (Nomm.n11s tag q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      runLCS2 env snd q := by
   funext goal region
   rw [runLCS2, h]
   rfl
 
 /-- The same at `mono` `&`. -/
-theorem runH_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat) (q : Nomm)
+theorem runH_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (q : Nomm)
     (body : Noun) (h : hintStatic tag = false) :
-    runH env snd sup (Nomm.n11s tag q body) = runH env snd sup q := by
+    runH env snd (Nomm.n11s tag q body) = runH env snd q := by
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, h]
@@ -229,23 +228,23 @@ theorem runH_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : 
 
 /-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` safe, `mono` `|`: the run of
 `q`, and nothing of `h`. -/
-theorem runLCS2_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat) (hh q : Nomm)
+theorem runLCS2_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (hh q : Nomm)
     (body : Noun) (h : hintDynamic tag = false) (hs : safeNomm hh = true) :
-    (runLCS2 env snd sup (Nomm.n11d tag hh q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
-      runLCS2 env snd sup q := by
+    (runLCS2 env snd (Nomm.n11d tag hh q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      runLCS2 env snd q := by
   funext goal region
   rw [runLCS2, h]
   simp only [Bool.not_false, if_true, hs]
   funext s
   simp only [bind, StateT.bind]
-  cases runLCS2 env snd sup q goal region s with
+  cases runLCS2 env snd q goal region s with
   | none => rfl
   | some r => rfl
 
 /-- The same at `mono` `&`. -/
-theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat) (hh q : Nomm)
+theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat) (hh q : Nomm)
     (body : Noun) (h : hintDynamic tag = false) (hs : safeNomm hh = true) :
-    runH env snd sup (Nomm.n11d tag hh q body) = runH env snd sup q := by
+    runH env snd (Nomm.n11d tag hh q body) = runH env snd q := by
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, h]
@@ -253,7 +252,7 @@ theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : O
   congr 1
   funext g
   simp only [bind, StateT.bind]
-  cases runLCX env _ (some (snd, true)) sup q goal region g with
+  cases runLCX env _ (some (snd, true)) q goal region g with
   | none => rfl
   | some r => rfl
 
@@ -312,38 +311,36 @@ theorem hinted_hintD (cod : Bell → Option Bool) (tag : Nat) (hh q : Nomm) (bod
 
 /-- **(HINT-PLAIN), `mono` `|`**: the law of `[%11 tag q]` with `tag` not in `$hint-static` is the law of
 `q`. -/
-theorem law_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+theorem law_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (tag : Nat) (q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintStatic tag = false)
-    (hq : Law G AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
-  rw [runLCS2_hintPlain env snd sup tag q body ht]
+    (hq : Law G AnySoft (runLCS2 env snd q) env code q) :
+    Law G AnySoft (runLCS2 env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body) := by
+  rw [runLCS2_hintPlain env snd tag q body ht]
   exact Law.sameAs (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommF_hintS code tag q body) hq
 
 /-- **(HINT-PLAIN), `mono` `&`.** -/
-theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop}
-    (ht : hintStatic tag = false) (hq : Law G SoftNone (runH env snd sup q) env code sup q) :
-    Law G SoftNone (runH env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
-  rw [runH_hintPlain env snd sup tag q body ht]
+theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop}
+    (ht : hintStatic tag = false) (hq : Law G SoftNone (runH env snd q) env code q) :
+    Law G SoftNone (runH env snd (Nomm.n11s tag q body)) env code (Nomm.n11s tag q body) := by
+  rw [runH_hintPlain env snd tag q body ht]
   exact Law.sameAs (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommF_hintS code tag q body) hq
 
 /-- **(HINT-SAFE), `mono` `|`**: the law of `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` safe is
 the law of `q`: the code does not run `h`, which returns by (SAFE). -/
-theorem law_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+theorem law_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (tag : Nat) (hh q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintDynamic tag = false)
-    (hs : safeNomm hh = true) (hq : Law G AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
-  rw [runLCS2_hintSafe env snd sup tag hh q body ht hs]
+    (hs : safeNomm hh = true) (hq : Law G AnySoft (runLCS2 env snd q) env code q) :
+    Law G AnySoft (runLCS2 env snd (Nomm.n11d tag hh q body)) env code (Nomm.n11d tag hh q body) := by
+  rw [runLCS2_hintSafe env snd tag hh q body ht hs]
   exact Law.sameAs (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
     (nommF_hintSafe code tag hh q body ht hs) hq
 
 /-- **(HINT-SAFE), `mono` `&`.** -/
-theorem law_hintSafe_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop}
+theorem law_hintSafe_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop}
     (ht : hintDynamic tag = false) (hs : safeNomm hh = true)
-    (hq : Law G SoftNone (runH env snd sup q) env code sup q) :
-    Law G SoftNone (runH env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
-  rw [runH_hintSafe env snd sup tag hh q body ht hs]
+    (hq : Law G SoftNone (runH env snd q) env code q) :
+    Law G SoftNone (runH env snd (Nomm.n11d tag hh q body)) env code (Nomm.n11d tag hh q body) := by
+  rw [runH_hintSafe env snd tag hh q body ht hs]
   exact Law.sameAs (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
     (nommF_hintSafe code tag hh q body ht hs) hq
 

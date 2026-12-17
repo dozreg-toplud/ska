@@ -331,8 +331,8 @@ def eqRUNS (w : World σ) (code : Bell → Option Nomm) (fuel : Nat) (s0 s1 : Ge
 /-- **(RUN) at every state**: `lawRUN` with `RunS`, the conclusion up to the content of mean frames whether or not
 a soft call is open. -/
 def lawRUNS (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Prop :=
-  ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
-    runModel mono env snd sup nm goal region s0 = some (nex, s1) →
+  ∀ (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
+    runModel mono env snd nm goal region s0 = some (nex, s1) →
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleOK w.O code env.need → Fits code nm subj →
       (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
@@ -358,8 +358,8 @@ def frameOKS (s s' : GenSf TM) (goal : CGoalL LS) : Bool :=
 
 /-- **Law 8, frame, with soft labels.** -/
 def lawFrameS (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
-  ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
-    runModel mono env snd sup nm goal region s0 = some (nex, s1) → stateOKS s0 (goalNeeds goal) = true →
+  ∀ (s0 s1 : GenSf TM) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
+    runModel mono env snd nm goal region s0 = some (nex, s1) → stateOKS s0 (goalNeeds goal) = true →
     frameOKS s0 s1 goal = true ∧ softOK s1 = true
 
 /-- The state can be closed under the requests: `+soft-done` does not crash on it. -/

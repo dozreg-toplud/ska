@@ -204,9 +204,9 @@ handed back may ride on the run of `nom`. -/
 theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E : GenSf TM → Req → Prop}
     (hE : EntClass E) {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s4 s5 : GenSf TM} {nex0 nex : NextL LS}
     (nom : Nomm) (hoka : StOK sa)
-    (P : PostN sa s4 laz th region nex0) (R : RunEqN env code sup nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
+    (P : PostN sa s4 laz th region nex0) (R : RunEqN env code nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
     (h : liftS (pastL env.cod nex0 nom region) s4 = some (nex, s5)) :
-    PostN sa s5 laz th region nex ∧ RunEqN env code sup nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
+    PostN sa s5 laz th region nex ∧ RunEqN env code nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
       rides env.cod nom nex.laz = true ∧ s5.soft = s4.soft ∧ s5.sofp = s4.sofp := by
   rcases pastL_cases _ _ _ _ _ _ _ P.ok.nodrop h with ⟨rfl, rfl, hc⟩ | ⟨he, hh, rfl, rfl⟩
   · refine ⟨P, R, g, ?_, rfl, rfl⟩

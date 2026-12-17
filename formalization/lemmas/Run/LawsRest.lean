@@ -232,10 +232,11 @@ def lawCalleeSure (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
     ∀ {σ : Type} (w : World σ) (x : Noun) (fuel : Nat), bellFits b x = true → split ord x = Option.none →
       (callOf w code fuel b x).isSome = true → callOf w code fuel b x = crash w
 
-/-- `sof` of lines 4001 to 4008 for a call with no key. -/
-def sofOf (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q : Nomm) (sup : Option Nomm) (b : Bell) (ord : NeedOrd) :
+/-- `sof` of the case `%2` of `+run` for a call with no key (since the round of 2026-12-17 on `a` of the info,
+through `+cell-sound`). -/
+def sofOf (env : CallEnv) (a : Sock) (p q : Nomm) (b : Bell) (ord : NeedOrd) :
     Bool :=
-  !(snd (made p sup) ord) && (needSoft ord (env.sure b) b.less != some false || hinted env.cod p != some false ||
+  !(cellSound a ord) && (needSoft ord (env.sure b) b.less != some false || hinted env.cod p != some false ||
     hinted env.cod q != some false)
 
 /-- **Law 25, `+sound`**: when it holds of a nomm and a need, every product of the nomm has the parts of the

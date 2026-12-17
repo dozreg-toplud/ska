@@ -48,7 +48,7 @@ need of what came before riding FIRST among the riders (the order in which the l
 theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (region : List Nat)
+    (hp : RunLawNG (Ents E) pre rp env code p) (region : List Nat)
     {s1 sK s5 s6 s7 : GenSf TM} {lazG : Lazy LS} {thG : Jmp} {lazP : Lazy LS}
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hK1 : s1.g.bo ≤ sK.g.bo) (hK5 : sK.g.bo ≤ s5.g.bo) (hKr : s1.g.re ≤ sK.g.re)
@@ -64,7 +64,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleOK w.O code env.need → Fits code p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =

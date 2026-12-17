@@ -98,10 +98,10 @@ steps of its run.  The product `c` of the hint formula is in the register `toke`
 trace, as in Nock. -/
 theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {pre : GenSf TM → Prop} (hpre : PreOK pre) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hen : EnvOK env snd code) {sup : Option Nomm}
+    (hen : EnvOK env snd code)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hdy : hintDynamic tag = true)
-    (hh : RunLawNG (Ents E) pre rh env code sup h) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hh : RunLawNG (Ents E) pre rh env code h) (hq : RunLawNG (Ents E) pre rq env code q)
     {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s2 s3 s4 s5 s6 sb : GenSf TM}
     {n1 nf nb nt nex : NextL LS} {epil prol : Nat}
     (hpa : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hg : Ents E sa laz)
@@ -114,7 +114,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (h6 : rh (CGoalL.next (ofSure (lazyReg s1.g.re)) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqN env code sup (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
+      RunEqN env code (Nomm.n11d tag h q body) laz th sa sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨h1', hre1⟩ := pastIfL_re snd ⟨laz, th⟩ q region sa s1 n1 hok.nodrop h1
   rw [hre1] at h2 h5 h6
   have ok0 : StOK (reS sa) := StOK_re hok
@@ -170,13 +170,13 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     have hhd : hinted env.cod (Nomm.n11d tag h q body) = some true := by rw [hinted, hdy]; rfl
     have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
       hasParts_hinted env.cod _ r.1 r.2.1 hhd (hR r hr)
-    have hFh := hF.1.hintD
+    have hFh := hF.hintD
     rw [hn] at hSome
     have hSh : (nommF libT (A 0) code n w.trace subj h).isSome = true := by
       cases hx : nommF libT (A 0) code n w.trace subj h with
       | none => rw [hx] at hSome; cases hSome
       | some _ => rfl
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO hFh.1
       (fun r hr => ridesOn_parts env.cod h r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code n w.trace subj h with
@@ -264,7 +264,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
           (fun m hm => by
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, hm])
-          hWb hNb hRAb hLAb hO ⟨hFh.2, hF.2⟩ hHb hRDb hSq
+          hWb hNb hRAb hLAb hO hFh.2 hHb hRDb hSq
         have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))) := hT'
@@ -331,10 +331,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
 /-- **(RUN) at the dynamic hint that keeps a frame toward a goal with a need, `mono` `|`.** -/
 theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
-    (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm)
-    (hdy : hintDynamic tag = true) (hh : RunLawNG (Ents E) AnySoft rh env code sup h)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
-    RunLawNG (Ents E) AnySoft (hintDynS snd rh rq tag q body) env code sup (Nomm.n11d tag h q body) := by
+    (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
+    (hdy : hintDynamic tag = true) (hh : RunLawNG (Ents E) AnySoft rh env code h)
+    (hq : RunLawNG (Ents E) AnySoft rq env code q) :
+    RunLawNG (Ents E) AnySoft (hintDynS snd rh rq tag q body) env code (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   unfold hintDynS at hr
   obtain ⟨nx, s0, hsn, hr⟩ := bind_some hr
@@ -354,11 +354,11 @@ theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem dyn_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
-    (rh rq : CGoalL LS → List Nat → CM TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm)
+    (rh rq : CGoalL LS → List Nat → CM TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun)
     (hdy : hintDynamic tag = true)
-    (hh : RunLawNG (Ents E) SoftNone (fun g r => liftS (rh g r)) env code sup h)
-    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code sup q) :
-    RunLawNG (Ents E) SoftNone (fun g r => liftS (hintDynR snd rh rq tag q body g r)) env code sup
+    (hh : RunLawNG (Ents E) SoftNone (fun g r => liftS (rh g r)) env code h)
+    (hq : RunLawNG (Ents E) SoftNone (fun g r => liftS (rq g r)) env code q) :
+    RunLawNG (Ents E) SoftNone (fun g r => liftS (hintDynR snd rh rq tag q body g r)) env code
       (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   have hr : liftS (hintDynR snd rh rq tag q body (CGoalL.next laz th) region) sa = some (nex, sb) := hr
@@ -378,19 +378,19 @@ theorem dyn_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6 h7
 
 /-- The model of `$` at a dynamic hint that keeps a frame, `mono` `|`. -/
-theorem runLCS2_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat)
+theorem runLCS2_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat)
     (hh q : Nomm) (body : Noun) (h : hintDynamic tag = true) :
-    (runLCS2 env snd sup (Nomm.n11d tag hh q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
-      hintDynS snd (runLCS2 env snd sup hh) (runLCS2 env snd sup q) tag q body := by
+    (runLCS2 env snd (Nomm.n11d tag hh q body) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
+      hintDynS snd (runLCS2 env snd hh) (runLCS2 env snd q) tag q body := by
   funext goal region
   rw [runLCS2, h]
   rfl
 
 /-- The same at `mono` `&`. -/
-theorem runH_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (tag : Nat)
+theorem runH_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (tag : Nat)
     (hh q : Nomm) (body : Noun) (h : hintDynamic tag = true) :
-    runH env snd sup (Nomm.n11d tag hh q body) = fun goal region =>
-      liftS (hintDynR snd (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag q body goal region) := by
+    runH env snd (Nomm.n11d tag hh q body) = fun goal region =>
+      liftS (hintDynR snd (runLCHR env snd true hh) (runLCHR env snd true q) tag q body goal region) := by
   funext goal region
   simp only [runH, runLCHR, runLCHG]
   rw [runLCX, h]
@@ -400,14 +400,14 @@ theorem runH_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Op
 whatever soft calls are open, in every class of needs given entry by entry: from the laws of `h` and `q`.  Of
 `env` it takes (SOUND) only (`EnvOK`), for the sure part that `+past-if` leaves at the epilogue. -/
 theorem law_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
+    (hen : EnvOK env snd code) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hdy : hintDynamic tag = true)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd hh) env code hh)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd q) env code q) :
+    Law (Ents E) AnySoft (runLCS2 env snd (Nomm.n11d tag hh q body)) env code
       (Nomm.n11d tag hh q body) := by
-  rw [runLCS2_hintDyn env snd sup tag hh q body hdy]
-  have hn := dyn_nextS env snd code hE hen _ _ tag hh q body sup hdy hp.next hq.next
+  rw [runLCS2_hintDyn env snd tag hh q body hdy]
+  have hn := dyn_nextS env snd code hE hen _ _ tag hh q body hdy hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any (fun goal region sa r h => ?_) hn, hn⟩
   unfold hintDynS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
@@ -418,16 +418,16 @@ theorem law_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem law_hintDyn_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
+    (hen : EnvOK env snd code) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hdy : hintDynamic tag = true)
-    (hp : Law (Ents E) SoftNone (runH env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
-  rw [runH_hintDyn env snd sup tag hh q body hdy]
-  have hn := dyn_nextH env snd code hE hen (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag hh q
-    body sup hdy hp.next hq.next
+    (hp : Law (Ents E) SoftNone (runH env snd hh) env code hh)
+    (hq : Law (Ents E) SoftNone (runH env snd q) env code q) :
+    Law (Ents E) SoftNone (runH env snd (Nomm.n11d tag hh q body)) env code (Nomm.n11d tag hh q body) := by
+  rw [runH_hintDyn env snd tag hh q body hdy]
+  have hn := dyn_nextH env snd code hE hen (runLCHR env snd true hh) (runLCHR env snd true q) tag hh q
+    body hdy hp.next hq.next
   refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.none (fun goal region sa r h => ?_) hn, hn⟩
-  have h : liftS (hintDynR snd (runLCHR env snd true sup hh) (runLCHR env snd true sup q) tag q body goal region)
+  have h : liftS (hintDynR snd (runLCHR env snd true hh) (runLCHR env snd true q) tag q body goal region)
       sa = some r := h
   unfold hintDynR at h
   obtain ⟨nz, s1, hsn, h⟩ := liftS_bind_some h

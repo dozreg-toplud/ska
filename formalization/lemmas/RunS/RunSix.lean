@@ -398,11 +398,11 @@ structure SixSteps (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS))
   hc : rp (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region s5 = some (nexCond, s6)
 
 /-- The case `[%6 p q r]` of the model under a goal without a need, step by step. -/
-theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
+theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runLCS2 env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
+    (h : runLCS2 env snd (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
     ∃ nex1 s1 nex0 s2 s5 yes nuh nexCond s6,
-      SixSteps (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) goal region s0 nex1 s1
+      SixSteps (runLCS2 env snd p) (runLCS2 env snd q) (runLCS2 env snd r) goal region s0 nex1 s1
         nex0 s2 s5 yes nuh nexCond s6 ∧
       copyLS nexCond (sideNeed yes nuh nex0.laz nex1.laz) s6 = some (nex, s7) := by
   cases goal
@@ -426,11 +426,11 @@ theorem six_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Optio
       ⟨h1, h0, ⟨s3, s4, s4a, hy, hn, ht1, ht2⟩, Classical.not_not.1 ha0, Classical.not_not.1 ha1, hc⟩, h⟩
 
 /-- The same at `mono` `&` (`runLCHR`): the last step is `+copy` on the code alone. -/
-theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p q r : Nomm)
+theorem six_steps_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q r : Nomm)
     (goal : CGoalL LS) (region : List Nat) (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : runH env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
+    (h : runH env snd (Nomm.n6 p q r) goal region s0 = some (nex, s7)) (hflat : Flat goal) :
     ∃ nex1 s1 nex0 s2 s5 yes nuh nexCond s6,
-      SixSteps (runH env snd sup p) (runH env snd sup q) (runH env snd sup r) goal region s0 nex1 s1
+      SixSteps (runH env snd p) (runH env snd q) (runH env snd r) goal region s0 nex1 s1
         nex0 s2 s5 yes nuh nexCond s6 ∧
       liftS (copyL nexCond (sideNeed yes nuh nex0.laz nex1.laz)) s6 = some (nex, s7) := by
   cases goal
@@ -480,11 +480,6 @@ theorem Fits.six {code : Bell → Option Nomm} {p q r : Nomm} {subj : Noun}
   have hF' : FolAt code p subj ∧ FolAt code q subj ∧ FolAt code r subj := by
     simpa only [FolAt] using hF
   exact ⟨⟨⟨P, _, hAp, hP⟩, hF'.1⟩, ⟨⟨P, _, hAq, hP⟩, hF'.2.1⟩, ⟨⟨P, _, hAr, hP⟩, hF'.2.2⟩⟩
-
-theorem FitsS.six {code : Bell → Option Nomm} {sup : Option Nomm} {p q r : Nomm} {subj : Noun}
-    (h : FitsS code sup (Nomm.n6 p q r) subj) :
-    FitsS code sup p subj ∧ FitsS code sup q subj ∧ FitsS code sup r subj :=
-  ⟨⟨h.1.six.1, h.2⟩, ⟨h.1.six.2.1, h.2⟩, ⟨h.1.six.2.2, h.2⟩⟩
 
 /-! ## The two branches and the rest of the case
 
@@ -1013,7 +1008,7 @@ the reference of the branch, then the goal in the state `s0`. -/
 theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS))
-    (p q r : Nomm) (hp : RunLawG (Ents E) pre rp env code sup p) (goal : CGoalL LS) (region rb : List Nat)
+    (p q r : Nomm) (hp : RunLawG (Ents E) pre rp env code p) (goal : CGoalL LS) (region rb : List Nat)
     {s0 s2 : GenSf TM}
     (hok0 : StOK s0) {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1)
     (g0 : Ents E s2 nex0.laz) (g1 : Ents E s2 nex1.laz) {s5 : GenSf TM}
@@ -1025,7 +1020,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     pre s7 ∧ Tail s2 s7 nex0 nex1 region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s0 (rs.map (·.1)) → NeedsOK s0 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup (Nomm.n6 p q r) subj →
+      OracleOK w.O code env.need → Fits code (Nomm.n6 p q r) subj →
       (∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true →
       (∀ n fb, fuel = n + 1 → (nommF libT (A 0) code n w.trace subj q).isSome = true →
@@ -1305,7 +1300,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     -- the blocks `yes` and `nuh`
     obtain ⟨yesEq, nuhEq⟩ := mid_runs hok0 B hs5 w subj fc rs hN bF hRA
     -- the premises of the call on the test
-    have hFp : FitsS code sup p subj := hF.six.1
+    have hFp : Fits code p subj := hF.six.1
     have hRp : ∀ x ∈ (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs,
         ridesOn env.cod p x.1 x.2.1 = true := fun x hx => by
       rw [List.mem_cons] at hx
@@ -1514,15 +1509,15 @@ three hypotheses. -/
 theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) pre rp env code sup p)
-    (hq : RunLawG (Ents E) pre rq env code sup q) (hr : RunLawG (Ents E) pre rr env code sup r) (goal : CGoalL LS)
+    (hp : RunLawG (Ents E) pre rp env code p)
+    (hq : RunLawG (Ents E) pre rq env code q) (hr : RunLawG (Ents E) pre rr env code r) (goal : CGoalL LS)
     (region : List Nat)
     (s0 : GenSf TM) (hflat : Flat goal) (hp0 : pre s0) (hok0 : StOK s0) (hG : GoalOK s0 goal) {nex1 : NextL LS}
     {s1 : GenSf TM} {nex0 : NextL LS} {s2 s5 : GenSf TM} {yes nuh : Nat} {nexCond : NextL LS} {s6 : GenSf TM}
     (st : SixSteps rp rq rr goal region s0 nex1 s1 nex0 s2 s5 yes nuh nexCond s6)
     (nex : NextL LS) (s7 : GenSf TM)
     (hlast : liftS (copyL nexCond (sideNeed yes nuh nex0.laz nex1.laz)) s6 = some (nex, s7)) :
-    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEq env code sup (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
+    pre s7 ∧ Post s0 s7 goal region nex ∧ RunEq env code (Nomm.n6 p q r) goal s0 s7 nex ∧ Ents E s7 nex.laz := by
   obtain ⟨h1, h0, hmid, ha0, ha1, hc⟩ := st
   obtain ⟨hp1, P1, E1, g1⟩ := hr goal region s0 s1 nex1 h1 hflat hp0 hok0 hG (StatPre.of_flat hflat.needs)
   have hG1 : GoalOK s1 goal := GoalOK.frame hok0 hG P1.frame P1.soft_old
@@ -1664,7 +1659,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
                 filter_o_nil (fun y hy => by have := eb1 _ _ y hy; omega)
               rw [List.filter_append, List.filter_append, List.filter_append, z1, List.nil_append]) t ht
           simp only [KS, fr z hz, fr o ho', crash]
-      have hFq : FitsS code sup q subj := hF.six.2.1
+      have hFq : Fits code q subj := hF.six.2.1
       have hRq : ∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ q x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.1) (hR x hx)
       have hWq : WOld ({ w with frames := entries subj nex1.laz fb ++ w.frames } : World σ) s1
@@ -1699,7 +1694,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         | _ => rfl
     · -- the no branch: the entries of the yes branch are at blocks made after it
       intro n fb _ hSr
-      have hFr : FitsS code sup r subj := hF.six.2.2
+      have hFr : Fits code r subj := hF.six.2.2
       have hRr : ∀ x ∈ rs, ridesOn env.cod r x.1 x.2.1 = true := fun x hx =>
         ridesOn_sub env.cod _ r x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.2) (hR x hx)
       have tr : RunNexS { w with frames := entries subj nex0.laz fb ++ w.frames } s2 nex1 subj fb
@@ -1736,24 +1731,22 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 
 /-- **(RUN) for `[%6 p q r]` toward every goal without a need, `mono` `|`**, whatever soft calls are open, from
 (RUN) for `p`, `q` and `r` toward the goals without a need. -/
-theorem six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLaw (Ents E) env snd code sup p) (hq : RunLaw (Ents E) env snd code sup q)
-    (hr : RunLaw (Ents E) env snd code sup r) : RunLaw (Ents E) env snd code sup (Nomm.n6 p q r) := by
+theorem six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLaw (Ents E) env snd code p) (hq : RunLaw (Ents E) env snd code q)
+    (hr : RunLaw (Ents E) env snd code r) : RunLaw (Ents E) env snd code (Nomm.n6 p q r) := by
   intro goal region s0 s7 nex h hflat hp0 hok hG _
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
-    six_steps env snd sup p q r goal region s0 s7 nex h hflat
+    six_steps env snd p q r goal region s0 s7 nex h hflat
   exact six_main env code PreOK.any hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
     ((twin_copyLS _ _).toLift hb)
 
 /-- **The same at `mono` `&`** (`runLCHR`), from a state with no soft call open. -/
-theorem six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawH (Ents E) env snd code sup p) (hq : RunLawH (Ents E) env snd code sup q)
-    (hr : RunLawH (Ents E) env snd code sup r) : RunLawH (Ents E) env snd code sup (Nomm.n6 p q r) := by
+theorem six_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawH (Ents E) env snd code p) (hq : RunLawH (Ents E) env snd code q)
+    (hr : RunLawH (Ents E) env snd code r) : RunLawH (Ents E) env snd code (Nomm.n6 p q r) := by
   intro goal region s0 s7 nex h hflat hp0 hok hG _
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
-    six_steps_H env snd sup p q r goal region s0 s7 nex h hflat
+    six_steps_H env snd p q r goal region s0 s7 nex h hflat
   exact six_main env code PreOK.none hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7 hb
 
 end Formalization.SkaModel.RunSpec

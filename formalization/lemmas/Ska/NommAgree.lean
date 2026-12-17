@@ -238,8 +238,8 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     simp only [nommStep]
     exact ev_tbind (fun _ e1 => IH hp hP e1) (fun _ _ _ e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun _ _ _ e3 => Ev.minkF e3) e1) hrun'
-  | direct hp hq hcode hy hg =>
-    rename_i p' q' bl k nb
+  | direct hp hq hcode hy _ hg =>
+    rename_i p' q' bl k ka nb
     simp only [nommStep]
     refine ev_tbind (fun _ e1 => IH hp hP e1) (fun y _ hxy e1 => ev_tbind (fun _ e2 => IH hq hP e2)
       (fun g r2 hxg e2 => ?_) e1) hrun'
@@ -247,7 +247,7 @@ theorem two_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     have hfit := hy x gul y hP ⟨_, mink_nil_of_zero hxy⟩
     subst hgf
     simp only [hcode, Option.bind_some]
-    exact IH (hc bl nb hcode) hfit e2
+    exact IH (hc _ _ hcode) hfit e2
   | inline hp htot hq =>
     rename_i g p' q'
     simp only [nommStep]
@@ -306,7 +306,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     simp only [nommStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => Ev.minkF h3) h1) h
-  | direct hA1 hA2 hcode hy hg =>
+  | direct hA1 hA2 hcode hy _ hg =>
     rename_i b c p q bl k nb
     simp only [minkStep] at h
     simp only [nommStep]
@@ -316,7 +316,7 @@ theorem nomm_fwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     have hfit := hy x gul y hP ⟨n, mink_nil_of_zero hxy⟩
     subst hgf
     simp only [hcode, Option.bind_some]
-    exact IH (hc bl nb hcode) hfit h2
+    exact IH (hc _ _ hcode) hfit h2
   | inline hA1 htot hA2 =>
     rename_i b c g p q
     simp only [minkStep] at h
@@ -574,8 +574,8 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     simp only [minkStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => Ev.minkF h3) h1) h
-  | direct hA1 hA2 hcode hy hg =>
-    rename_i p q bl k nb
+  | direct hA1 hA2 hcode hy _ hg =>
+    rename_i p q bl k ka nb
     simp only [nommStep] at h
     simp only [minkStep]
     refine ev_tbind (fun _ h1 => IH hA1 hP h1) (fun y _ hxy h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
@@ -584,7 +584,7 @@ theorem two_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Cod
     have hfit := hy x gul y hP (IH hA1 hP hxy).mink_nil
     subst hgf
     simp only [hcode, Option.bind_some] at h2
-    exact IH (hc bl nb hcode) hfit h2
+    exact IH (hc _ _ hcode) hfit h2
   | inline hA1 htot hA2 =>
     rename_i g p q
     simp only [nommStep] at h
@@ -651,7 +651,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     simp only [minkStep]
     exact ev_tbind (fun _ h1 => IH hA1 hP h1) (fun _ _ _ h1 => ev_tbind (fun _ h2 => IH hA2 hP h2)
       (fun _ _ _ h3 => Ev.minkF h3) h1) h
-  | direct hA1 hA2 hcode hy hg _ih1 _ih2 =>
+  | direct hA1 hA2 hcode hy _ hg _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     rename_i b c p q bl k nb
     simp only [nommStep] at h
@@ -662,7 +662,7 @@ theorem nomm_bwd (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
     have hfit := hy x gul y hP (IH hA1 hP hxy).mink_nil
     subst hgf
     simp only [hcode, Option.bind_some] at h2
-    exact IH (hc bl nb hcode) hfit h2
+    exact IH (hc _ _ hcode) hfit h2
   | inline hA1 htot hA2 _ih1 _ih2 =>
     intro hP h; have h0 := h; rw [nommF_succ] at h; apply Ev.succ; simp only [minkF_succ_eq]
     rename_i b c g p q

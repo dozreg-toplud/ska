@@ -149,14 +149,14 @@ section Cases
 
 variable (env : CallEnv)
   (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-    Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (region : List Nat)
+    Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
 
 /-- **`[%0 ax]` returns** toward every goal whose need has (LOOK0), from every state.  At the axis 0 the code is
 a `%bom`.  At an axis above 1 the only crash sites are in `+from`, which returns (`fromL_ret`). -/
 theorem runLCX_n0_ret (ax : Nat) (goal : CGoalL LS) (g : Gen TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
-    RetK (runLCX env call hint sup (Nomm.n0 ax) goal region) g := by
+    RetK (runLCX env call hint (Nomm.n0 ax) goal region) g := by
   simp only [runLCX]
   split
   · exact bombL_ret _ g
@@ -173,7 +173,7 @@ theorem runLCX_n0_ret (ax : Nat) (goal : CGoalL LS) (g : Gen TM)
 are those of `+mede`: `+sure-require-look` (excluded by (LOOK0)) and `+add-ops` at the block of each entry. -/
 theorem runLCX_n1_ret (k : Noun) (goal : CGoalL LS) (g : Gen TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk g e.o) :
-    RetK (runLCX env call hint sup (Nomm.n1 k) goal region) g := by
+    RetK (runLCX env call hint (Nomm.n1 k) goal region) g := by
   simp only [runLCX]
   cases goal with
   | done =>
@@ -194,20 +194,20 @@ end Cases
 /-! ## The model of `+run` at mono `&` -/
 
 /-- **`runModel` at mono `&` returns on `[%0 ax]`** toward every goal whose need has (LOOK0), from every state. -/
-theorem runModel_mono_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+theorem runModel_mono_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
-    ∃ r, runModel true env snd sup (Nomm.n0 ax) goal region s = some r := by
-  show ∃ r, liftS (runLCHR env snd true sup (Nomm.n0 ax) goal region) s = some r
-  exact (Ret.liftS (s := s) (runLCX_n0_ret env _ _ sup region ax goal s.g h0)).some
+    ∃ r, runModel true env snd (Nomm.n0 ax) goal region s = some r := by
+  show ∃ r, liftS (runLCHR env snd true (Nomm.n0 ax) goal region) s = some r
+  exact (Ret.liftS (s := s) (runLCX_n0_ret env _ _ region ax goal s.g h0)).some
 
 /-- **`runModel` at mono `&` returns on `[%1 k]`** toward every goal whose need has (LOOK0) and has its entries
 at blocks. -/
-theorem runModel_mono_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
+theorem runModel_mono_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk s.g e.o) :
-    ∃ r, runModel true env snd sup (Nomm.n1 k) goal region s = some r := by
-  show ∃ r, liftS (runLCHR env snd true sup (Nomm.n1 k) goal region) s = some r
-  exact (Ret.liftS (s := s) (runLCX_n1_ret env _ _ sup region k goal s.g h0)).some
+    ∃ r, runModel true env snd (Nomm.n1 k) goal region s = some r := by
+  show ∃ r, liftS (runLCHR env snd true (Nomm.n1 k) goal region) s = some r
+  exact (Ret.liftS (s := s) (runLCX_n1_ret env _ _ region k goal s.g h0)).some
 
 end Formalization.SkaModel.Total

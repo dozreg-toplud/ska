@@ -15,7 +15,7 @@ and the same with `%brn pro [z o]:goal` toward `%pick`.  What is here is the hal
 `PostN` is false there as it stands (SPEC-CASES 8.9, finding F-K, and 8.10, finding F-L).
 Contents: `CallExt.post` (a state that only adds blocks and registers, as what a call toward a goal without a
 need hands back with a new register at a new block), `oneB_flat` (one part toward the register of a block, toward
-a goal without a need), `blockStep_inc_atom`, `blockStep_inc_cell`, `annot_four`, `Fits.four`, `FitsS.four`,
+a goal without a need), `blockStep_inc_atom`, `blockStep_inc_cell`, `annot_four`, `Fits.four`,
 `four_done`, `four_pick`, `four_flatS`, `four_flatH`.
 -/
 
@@ -82,9 +82,9 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
 that holds the block, which `s1` was extended to.  The run of the code handed back is the run of `p` and then
 the run of `s3` from the block with the product in `rA`. -/
 theorem oneB_flat (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop}
-    {E : GenSf TM → Req → Prop} {sup : Option Nomm}
+    {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p)
+    (hp : RunLawNG (Ents E) pre rp env code p)
     (region : List Nat) {s1 s3 sb : GenSf TM} (hok : StOK s1) (goal : CGoalL LS) (hG : GoalOK s1 goal)
     (rA ob : Nat) (Pq : Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩) (hp3 : pre s3)
     {nex : NextL LS}
@@ -92,7 +92,7 @@ theorem oneB_flat (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     pre sb ∧ Post s1 sb goal region nex ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleOK w.O code env.need → Fits code p subj →
       (∀ r ∈ rs, ridesOn env.cod p r.1 r.2.1 = true) →
       (nommF libT (A 0) code n w.trace subj p).isSome = true →
       ∃ f1, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -158,9 +158,6 @@ theorem Fits.four {code : Bell → Option Nomm} {p : Nomm} {subj : Noun}
   obtain ⟨_, hAp⟩ := annot_four hA rfl
   have hF' : FolAt code p subj := by simpa only [FolAt] using hF
   exact ⟨⟨P, _, hAp, hP⟩, hF'⟩
-
-theorem FitsS.four {code : Bell → Option Nomm} {sup : Option Nomm} {p : Nomm} {subj : Noun}
-    (h : FitsS code sup (Nomm.n4 p) subj) : FitsS code sup p subj := ⟨h.1.four, h.2⟩
 
 /-- The requests at the block of `%4`: the product in `arg`, then the sure parts of the riders. -/
 theorem inc_reqs {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (v : Noun) (f1 : Form) (rs : List Rider)
@@ -232,14 +229,14 @@ theorem inc_don_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (v : Noun) (f
 /-- **`[%4 p]` toward `%done`** (Hoon lines 4136 to 4141), from the state `s1`: the block
 `[~ [%inc arg pro]~ %don pro]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} {sup : Option Nomm}
+    {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p)
+    (hp : RunLawNG (Ents E) pre rp env code p)
     (region : List Nat) {s1 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) {nex : NextL LS}
     (h : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) region
       (emitS (reS (reS s1)) ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.don s1.g.re⟩) = some (nex, sb)) :
     pre sb ∧ Post s1 sb CGoalL.done region nex ∧
-      RunEq env code sup (Nomm.n4 p) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
+      RunEq env code (Nomm.n4 p) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
   have X0 : CallExt s1 (emitS (reS (reS s1))
       ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.don s1.g.re⟩) region := by
     refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_
@@ -484,15 +481,15 @@ theorem inc_brn_run {s1 : GenSf TM} (hok : StOK s1) (zt ot : Nat) (bz bo' : Blob
 /-- **`[%4 p]` toward `%pick`** (Hoon lines 4143 to 4147), from the state `s1`: the block
 `[~ [%inc arg pro]~ %brn pro z o]` and `p` toward `arg` at it.  From the law of `p` toward `%next`. -/
 theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} {sup : Option Nomm}
+    {E : GenSf TM → Req → Prop}
     (rp : CGoalL LS → List Nat → CMS TM (NextL LS)) (p : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p)
+    (hp : RunLawNG (Ents E) pre rp env code p)
     (region : List Nat) {s1 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1) (z o : Jmp)
     (hG : GoalOK s1 (CGoalL.pick z o)) {nex : NextL LS}
     (h : rp (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo)) region
       (emitS (reS (reS s1)) ⟨[], [Pole.inc (s1.g.re + 1) s1.g.re], Termin.brn s1.g.re z o⟩) = some (nex, sb)) :
     pre sb ∧ Post s1 sb (CGoalL.pick z o) region nex ∧
-      RunEq env code sup (Nomm.n4 p) (CGoalL.pick z o) s1 sb nex ∧ Ents E sb nex.laz := by
+      RunEq env code (Nomm.n4 p) (CGoalL.pick z o) s1 sb nex ∧ Ents E sb nex.laz := by
   obtain ⟨za, zt⟩ := z
   obtain ⟨oa, ot⟩ := o
   have hG0 := hG
@@ -578,10 +575,9 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **(RUN) for `[%4 p]` toward every goal without a need, `mono` `|`** (`runLCS2`), whatever soft calls are
 open: from the law of `p` toward `%next`.  The half `flat` of the law of `[%4 p]`; the half `next` is not
 proved (SPEC-CASES 8.9 and 8.10, findings F-K and F-L). -/
-theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
-    RunLawG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
+theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd p) env code p) :
+    RunLawG (Ents E) AnySoft (runLCS2 env snd (Nomm.n4 p)) env code (Nomm.n4 p) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
@@ -605,15 +601,14 @@ theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     exact four_done env code PreOK.any _ p hp region hok hps h
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
-theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p) :
-    RunLawG (Ents E) SoftNone (runH env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
+theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (hp : RunLawNG (Ents E) SoftNone (runH env snd p) env code p) :
+    RunLawG (Ents E) SoftNone (runH env snd (Nomm.n4 p)) env code (Nomm.n4 p) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
   | pick z o =>
-    have h : liftS (runLCHR env snd true sup (Nomm.n4 p) (CGoalL.pick z o) region) sa = some (nex, sb) := h
+    have h : liftS (runLCHR env snd true (Nomm.n4 p) (CGoalL.pick z o) region) sa = some (nex, sb) := h
     simp only [runLCHR, runLCHG, runLCX] at h
     obtain ⟨pro, s2, h1, h⟩ := liftS_bind_some h
     cases (re_eq sa).symm.trans h1
@@ -621,9 +616,9 @@ theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := liftS_bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_pick env code PreOK.none (runH env snd sup p) p hp region hok hps z o hG h
+    exact four_pick env code PreOK.none (runH env snd p) p hp region hok hps z o hG h
   | done =>
-    have h : liftS (runLCHR env snd true sup (Nomm.n4 p) CGoalL.done region) sa = some (nex, sb) := h
+    have h : liftS (runLCHR env snd true (Nomm.n4 p) CGoalL.done region) sa = some (nex, sb) := h
     simp only [runLCHR, runLCHG, runLCX] at h
     obtain ⟨pro, s2, h1, h⟩ := liftS_bind_some h
     cases (re_eq sa).symm.trans h1
@@ -631,7 +626,7 @@ theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := liftS_bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_done env code PreOK.none (runH env snd sup p) p hp region hok hps h
+    exact four_done env code PreOK.none (runH env snd p) p hp region hok hps h
 
 /-! ## 6. `[%5 p q]` toward `%done` -/
 
@@ -833,9 +828,9 @@ theorem eqq_done_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (vq vp : Nou
 
 /-- **`[%5 p q]` toward `%done`**, from the laws of `p` and `q` toward `%next`. -/
 theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
-    {E : GenSf TM → Req → Prop} (hE : EntClass E) {sup : Option Nomm}
+    {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
-    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (hp : RunLawNG (Ents E) pre rp env code p) (hq : RunLawNG (Ents E) pre rq env code q)
     (region : List Nat) {s1 s4 s5 s6 sb : GenSf TM} (hok : StOK s1) (hp1 : pre s1)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : rq (CGoalL.next (ofSure (lazyReg (s1.g.re + 1))) (jmp0 (s1.g.bo + 2))) region (fiveS s1) =
@@ -844,7 +839,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (h6 : rp (CGoalL.next (ofSure (lazyReg s1.g.re)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ Post s1 sb CGoalL.done region nex ∧
-      RunEq env code sup (Nomm.n5 p q) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
+      RunEq env code (Nomm.n5 p q) CGoalL.done s1 sb nex ∧ Ents E sb nex.laz := by
   have X0 := fiveS_ext hok region
   have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
   have hre3 : (fiveS s1).g.re = s1.g.re + 1 + 1 + 1 + 1 := rfl
@@ -919,15 +914,14 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **(RUN) for `[%5 p q]` toward every goal without a need, `mono` `|`** (`runLCS2`), whatever soft calls are
 open: from the laws of `p` and `q` toward `%next`.  The half `flat` of the law of `[%5 p q]`; the half `next` is
 not proved (SPEC-CASES 8.9, 8.10). -/
-theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    RunLawG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
+theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd p) env code p)
+    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd q) env code q) :
+    RunLawG (Ents E) AnySoft (runLCS2 env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
-  | pick z o => exact five_pickS env snd code sup p q hE hp hq z o region sa sb nex h hps hok hG
+  | pick z o => exact five_pickS env snd code p q hE hp hq z o region sa sb nex h hps hok hG
   | done =>
     rw [runLCS2] at h
     obtain ⟨rP, s2, h1, h⟩ := bind_some h
@@ -946,17 +940,16 @@ theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
-theorem five_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    RunLawG (Ents E) SoftNone (runH env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
+theorem five_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawNG (Ents E) SoftNone (runH env snd p) env code p)
+    (hq : RunLawNG (Ents E) SoftNone (runH env snd q) env code q) :
+    RunLawG (Ents E) SoftNone (runH env snd (Nomm.n5 p q)) env code (Nomm.n5 p q) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
-  | pick z o => exact five_pickH env snd code sup p q hE hp hq z o region sa sb nex h hps hok hG
+  | pick z o => exact five_pickH env snd code p q hE hp hq z o region sa sb nex h hps hok hG
   | done =>
-    have h : liftS (runLCHR env snd true sup (Nomm.n5 p q) CGoalL.done region) sa = some (nex, sb) := h
+    have h : liftS (runLCHR env snd true (Nomm.n5 p q) CGoalL.done region) sa = some (nex, sb) := h
     simp only [runLCHR, runLCHG, runLCX] at h
     obtain ⟨rP, s2, h1, h⟩ := liftS_bind_some h
     cases (re_eq sa).symm.trans h1
@@ -970,7 +963,7 @@ theorem five_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
     obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
     obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
-    exact five_done env code PreOK.none hE (runH env snd sup p) (runH env snd sup q) p q hp hq region hok hps
+    exact five_done env code PreOK.none hE (runH env snd p) (runH env snd q) p q hp hq region hok hps
       h4 h5 h6 h7
 
 end Formalization.SkaModel.RunSpec

@@ -111,12 +111,12 @@ section Cases
 
 variable (env : CallEnv)
   (call : (CGoalL LS → List Nat → CM TM (NextL LS)) → (CGoalL LS → List Nat → CM TM (NextL LS)) → Nomm → Nomm →
-    Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
-  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (region : List Nat)
+    Option (Bell × Option Noun × Sock) → CGoalL LS → List Nat → CM TM (NextL LS))
+  (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (region : List Nat)
 
 /-- `[%1 k]` toward a goal with no need hands back the empty need. -/
 theorem runLCX_n1_bunt (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th, goal ≠ CGoalL.next laz th) :
-    Ret (runLCX env call hint sup (Nomm.n1 k) goal region) g
+    Ret (runLCX env call hint (Nomm.n1 k) goal region) g
       (fun r g' => KeepsR g g' ∧ r.laz = ofSure Sure.bunt) := by
   simp only [runLCX]
   cases goal with
@@ -136,10 +136,10 @@ end Cases
 
 /-- **`[%1 k]` keeps the clauses**: from a state with `Fresh`, toward every goal whose need has `GoalOK`, it
 returns, the state has `Fresh`, and the need handed back has `GoalOK`. -/
-theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
+theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM) (hf : Fresh s)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) :
-    Ret (runLCS2 env snd sup (Nomm.n1 k) goal region) s
+    Ret (runLCS2 env snd (Nomm.n1 k) goal region) s
       (fun r s' => KeepsM s s' ∧ Fresh s' ∧ GoalOK s' r.laz) := by
   simp only [runLCS2]
   cases goal with
@@ -148,18 +148,18 @@ theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
     exact Ret.bind (medeLS_ret h.look h.regs (hf _ (Nat.le_refl _)) h.ents th k) fun o s' h' =>
       Ret.pure ⟨h'.1, hf.keepM h'.1, GoalOK.bunt s'⟩
   | done =>
-    exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
+    exact (Ret.liftLQ (runLCX_n1_bunt env _ _ region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
       fun r s' h => ⟨h.1.keepsM, hf.keepM h.1.keepsM, by rw [h.2]; exact GoalOK.bunt s'⟩
   | pick z o =>
-    exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k (CGoalL.pick z o) s.g
+    exact (Ret.liftLQ (runLCX_n1_bunt env _ _ region k (CGoalL.pick z o) s.g
       (fun _ _ e => by cases e))).mono
       fun r s' h => ⟨h.1.keepsM, hf.keepM h.1.keepsM, by rw [h.2]; exact GoalOK.bunt s'⟩
 
 /-- **`[%0 ax]` at the axes 0 and 1 keeps the clauses.** -/
-theorem runLCS2_n0_keeps_low (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
+theorem runLCS2_n0_keeps_low (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM) (hax : ax ≤ 1) (hf : Fresh s)
     (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) :
-    Ret (runLCS2 env snd sup (Nomm.n0 ax) goal region) s
+    Ret (runLCS2 env snd (Nomm.n0 ax) goal region) s
       (fun r s' => KeepsM s s' ∧ Fresh s' ∧ GoalOK s' r.laz) := by
   simp only [runLCS2]
   split
