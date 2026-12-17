@@ -1,4 +1,4 @@
-import lemmas.Total.RetSoftMede
+import lemmas.Total.Tidy
 
 /-! # The clauses on a goal as ONE bundle that the arms keep (track TOT, 2026-12-17)
 
@@ -10,7 +10,8 @@ by `[%0 ax]` at the axes 0 and 1.
 * `Fresh s`: `sofp.gen` names nothing at `bo-gen` or above (row `totSofpFresh`).
 * `GoalOK s laz`: (LOOK0) and the registers of the sure part, `EntsOK` of the entries ((LOOK0), registers,
   `LoopOK`, (SOFT-SANE), no `%lax` at a soft label, no two entries at one soft label), every entry below
-  `bo-gen`, every entry with a tag (at its block, or at the block of its part).  Each clause is a row of the
+  `bo-gen`, every entry with a tag (at its block, or at the block of its part), and (run four) `tidy`: the five
+  clauses that `+copy` wants, `NeedT` of `Tidy.lean` ((TAG), (REGS), (NE), (NORM)).  Each clause is a row of the
   harness HT1 on the goal of every sub-run: 73,909 of 73,909 in each mode (report, section 5.3).
 
 Not yet proved kept: `[%0 ax]` at an axis above 1 (the need after `+soft-from` and `+from`: it needs
@@ -42,6 +43,7 @@ structure GoalOK (s : GenSf TM) (laz : Lazy LS) : Prop where
   ents : EntsOK s laz.ents
   old : ∀ e ∈ laz.ents, e.o < s.g.bo
   tag : ∀ e ∈ laz.ents, EntTag s e
+  tidy : NeedT laz
 
 theorem GoalOK.look0L {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) : Look0L laz :=
   ⟨h.look, fun e he => (h.ents.1 e he).look⟩
@@ -54,17 +56,18 @@ theorem GoalOK.sane {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
   fun e he => ⟨fun p hp => ((h.ents.1 e he).soft p hp).1, h.old e he⟩
 
 /-- A need with no entry. -/
-theorem GoalOK.of_sure {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (hr : NeedOK s.g.re sur.ned) :
-    GoalOK s (ofSure sur) :=
-  ⟨h0, hr, ⟨fun _ h => (by cases h), List.Pairwise.nil⟩, fun _ h => (by cases h), fun _ h => (by cases h)⟩
+theorem GoalOK.of_sure {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (hr : NeedOK s.g.re sur.ned)
+    (hp : NoPNN sur.ned) : GoalOK s (ofSure sur) :=
+  ⟨h0, hr, ⟨fun _ h => (by cases h), List.Pairwise.nil⟩, fun _ h => (by cases h), fun _ h => (by cases h),
+    NeedT.of_sure hr.1 hp⟩
 
 theorem GoalOK.bunt (s : GenSf TM) : GoalOK s (ofSure Sure.bunt) :=
   GoalOK.of_sure (fun h => HoonSet.mem_empty 0 h)
-    ⟨by simp [Sure.bunt, flattenNeed], fun x hx => by simp [Sure.bunt, flattenNeed] at hx⟩
+    ⟨by simp [Sure.bunt, flattenNeed], fun x hx => by simp [Sure.bunt, flattenNeed] at hx⟩ trivial
 
 theorem GoalOK.reg {s : GenSf TM} {r : Nat} (hr : r < s.g.re) : GoalOK s (ofSure (lazyReg r)) :=
   GoalOK.of_sure (fun h => HoonSet.mem_empty 0 h)
-    ⟨by simp [lazyReg, flattenNeed], fun x hx => by simp [lazyReg, flattenNeed] at hx; omega⟩
+    ⟨by simp [lazyReg, flattenNeed], fun x hx => by simp [lazyReg, flattenNeed] at hx; omega⟩ trivial
 
 /-- The hypotheses of the leaf lemmas follow from the bundle. -/
 theorem GoalOK.n0 {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
@@ -91,7 +94,7 @@ theorem bombL_bunt (miss : Option Nat) (g : Gen TM) :
 theorem simpleNextL_retG (goal : CGoalL LS) (g : Gen TM) :
     Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧
       ((∃ laz th, goal = CGoalL.next laz th ∧ nex.laz = laz ∧ g' = g) ∨
-        ∃ r, nex.laz = ofSure (lazyReg r) ∧ r < g'.re)) := by
+        ∃ r, nex.laz = ofSure (lazyReg r) ∧ r < g'.re ∧ g.re ≤ r)) := by
   cases goal with
   | next laz th => exact Ret.pure ⟨KeepsR.refl g, Or.inl ⟨laz, th, rfl, rfl, rfl⟩⟩
   | done =>
@@ -99,13 +102,13 @@ theorem simpleNextL_retG (goal : CGoalL LS) (g : Gen TM) :
     obtain ⟨rfl, rfl⟩ := h1
     refine Ret.bind (emit_retR _ _) fun o g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1,
-      Or.inr ⟨g.re, rfl, by rw [h2.2.2.2]; exact Nat.lt_succ_self _⟩⟩
+      Or.inr ⟨g.re, rfl, (by rw [h2.2.2.2]; exact Nat.lt_succ_self _), Nat.le_refl _⟩⟩
   | pick z o =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
     refine Ret.bind (emit_retR _ _) fun o' g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1,
-      Or.inr ⟨g.re, rfl, by rw [h2.2.2.2]; exact Nat.lt_succ_self _⟩⟩
+      Or.inr ⟨g.re, rfl, (by rw [h2.2.2.2]; exact Nat.lt_succ_self _), Nat.le_refl _⟩⟩
 
 section Cases
 
@@ -170,7 +173,7 @@ theorem runLCS2_n0_keeps_low (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
     have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
     split
     · refine Ret.pure ⟨kl.keepsM, hf.keepM kl.keepsM, ?_⟩
-      rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr⟩
+      rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr, _⟩
       · have es : s1 = s := by
           cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
         rw [el, es]; exact h0 laz th rfl

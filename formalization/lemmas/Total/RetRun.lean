@@ -49,17 +49,64 @@ def Origin (s s' : GenSf TM) (es es' : List (LazyEnt LS)) : Prop :=
 def SoftApart (s : GenSf TM) (es gs : List (LazyEnt LS)) : Prop :=
   ∀ e ∈ es, ∀ g ∈ gs, e.o = g.o → HoonMap.get s.sofp e.o = none
 
-/-- What a case of `+run` leaves. -/
+/-- The registers of the need of a goal. -/
+def goalRegs : CGoalL LS → List Nat
+  | CGoalL.next laz _ => lazRegs laz
+  | _ => []
+
+/-- What a case of `+run` leaves.  Run four: `originW` (every entry of the need handed back is at a new label, or
+has the label and the way of an entry of the goal: rows `totOriginW`, run T11) and `regOrigin` (every register of
+the need handed back is new or a register of the goal: `totRegOrigin`, run T8). -/
 structure RunPost (s : GenSf TM) (goal : CGoalL LS) (r : NextL LS) (s' : GenSf TM) : Prop where
   keeps : KeepsF s s'
   fresh : Fresh s'
   need : GoalOK s' r.laz
   retire : Retire s s' (goalEnts goal)
   origin : Origin s s' (goalEnts goal) r.laz.ents
+  originW : OriginW s.g.bo (goalEnts goal) r.laz.ents
+  regOrigin : ∀ x ∈ lazRegs r.laz, s.g.re ≤ x ∨ x ∈ goalRegs goal
 
-/-- **The statement of the induction for one nomm**: the case returns and keeps the clauses. -/
+/-- (HINTED), the static hypothesis: `+hinted` is defined at the formula and at every formula inside it (`+past`
+asks it of each formula that `+run` is called on; `orB` does not look at its second argument after a `&`, so
+the clause is said of every sub-formula).  Row `totHinted` (run T8): 87,933 of 87,933 sub-runs in each mode.
+It follows from the closedness of the code table (A3): `+hinted` crashes only at `pure:(~(got by cod) b)` of a
+direct callee. -/
+def Hinted (cod : Bell → Option Bool) : Nomm → Prop
+  | Nomm.cons p q => (∃ b, hinted cod (Nomm.cons p q) = some b) ∧ Hinted cod p ∧ Hinted cod q
+  | Nomm.n0 _ => True
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q info => (∃ b, hinted cod (Nomm.n2 p q info) = some b) ∧ Hinted cod p ∧ Hinted cod q
+  | Nomm.n3 p => Hinted cod p
+  | Nomm.n4 p => Hinted cod p
+  | Nomm.n5 p q => (∃ b, hinted cod (Nomm.n5 p q) = some b) ∧ Hinted cod p ∧ Hinted cod q
+  | Nomm.n6 p q r => (∃ b, hinted cod (Nomm.n6 p q r) = some b) ∧ Hinted cod p ∧ Hinted cod q ∧ Hinted cod r
+  | Nomm.n7 p q => (∃ b, hinted cod (Nomm.n7 p q) = some b) ∧ Hinted cod p ∧ Hinted cod q
+  | Nomm.n10 a v q => (∃ b, hinted cod (Nomm.n10 a v q) = some b) ∧ Hinted cod v ∧ Hinted cod q
+  | Nomm.n11s tag q body => (∃ b, hinted cod (Nomm.n11s tag q body) = some b) ∧ Hinted cod q
+  | Nomm.n11d tag h q body => (∃ b, hinted cod (Nomm.n11d tag h q body) = some b) ∧ Hinted cod h ∧ Hinted cod q
+  | Nomm.n12 p q => Hinted cod p ∧ Hinted cod q
+  | Nomm.mean p _ q _ _ => Hinted cod p ∧ Hinted cod q
+
+/-- `+hinted` is defined at a formula with (HINTED). -/
+theorem Hinted.some {cod : Bell → Option Bool} : ∀ {nm : Nomm}, Hinted cod nm → ∃ b, hinted cod nm = Option.some b
+  | Nomm.cons _ _, h => h.1
+  | Nomm.n0 _, _ => ⟨false, rfl⟩
+  | Nomm.n1 _, _ => ⟨false, rfl⟩
+  | Nomm.n2 _ _ _, h => h.1
+  | Nomm.n3 p, h => Hinted.some (nm := p) h
+  | Nomm.n4 p, h => Hinted.some (nm := p) h
+  | Nomm.n5 _ _, h => h.1
+  | Nomm.n6 _ _ _, h => h.1
+  | Nomm.n7 _ _, h => h.1
+  | Nomm.n10 _ _ _, h => h.1
+  | Nomm.n11s _ _ _, h => h.1
+  | Nomm.n11d _ _ _ _, h => h.1
+  | Nomm.n12 _ _, _ => ⟨true, rfl⟩
+  | Nomm.mean _ _ _ _ _, _ => ⟨true, rfl⟩
+
+/-- **The statement of the induction for one nomm**: under (HINTED) the case returns and keeps the clauses. -/
 def RunKeeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
-  ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), Fresh s →
+  Hinted env.cod nm → ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), Fresh s →
     (∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) →
     Ret (runLCS2 env snd sup nm goal region) s (RunPost s goal)
 
@@ -77,7 +124,7 @@ theorem GoalOK.keepF {s s' : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) (k : K
       | none => rfl
       | some p => rw [hsur e he p hg] at hn; cases hn
   refine ⟨h.look, h.regs.le k.g.re, ⟨fun e he => ?_, ?_⟩,
-    fun e he => Nat.lt_of_lt_of_le (h.old e he) k.g.keep.bo, fun e he => ?_⟩
+    fun e he => Nat.lt_of_lt_of_le (h.old e he) k.g.keep.bo, fun e he => ?_, h.tidy⟩
   · have G := h.ents.1 e he
     refine ⟨G.look, G.regs.le k.g.re,
       ⟨fun hn => (G.loop.plain (noneT e he hn)).keep k.g.keep, fun sp hsp => ?_⟩, fun sp hsp => ?_⟩
@@ -114,6 +161,26 @@ theorem SoftApart.post {s s' : GenSf TM} {es gs rs : List (LazyEnt LS)} (ha : So
     · have := hold e he; omega
     · have hn := ha e he g hgm (eq.trans ego.symm)
       rw [k.sofp e.o (hold e he) p hg] at hn; cases hn
+
+/-- The registers of a need with `GoalOK` are below `re-gen`. -/
+theorem GoalOK.regsLt {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) : ∀ x ∈ lazRegs laz, x < s.g.re := by
+  intro x hx
+  rcases List.mem_append.1 hx with hx | hx
+  · exact h.regs.2 x hx
+  · obtain ⟨e, he, hxe⟩ := List.mem_flatMap.1 hx
+    exact (h.ents.1 e he).regs.2 x hxe
+
+/-- **A need that waits stays apart** from the need that the step hands back: one way at one label ((WAY)), no
+register in common. -/
+theorem ApartT.post {s : GenSf TM} {w g r : Lazy LS} (ha : ApartT w g) (hw : GoalOK s w)
+    (ho : OriginW s.g.bo g.ents r.ents) (hr : ∀ x ∈ lazRegs r, s.g.re ≤ x ∨ x ∈ lazRegs g) : ApartT w r := by
+  refine ⟨fun e he x hx eq => ?_, fun x hx hx' => ?_⟩
+  · rcases ho x hx with lo | ⟨y, hy, eo, ew⟩
+    · have := hw.old e he; omega
+    · exact (ha.way e he y hy (eq.trans eo.symm)).trans ew
+  · rcases hr x hx' with lo | hg
+    · have := hw.regsLt x hx; omega
+    · exact ha.regs x hx hg
 
 /-! ## `+mede` with the labels it retires -/
 
@@ -177,37 +244,42 @@ theorem medeLS_sharp {laz : Lazy LS} {s : GenSf TM} (h0 : Look0 laz.sure) (hreg 
 
 /-- A step that leaves `sofp.gen` as it is and hands back a need with no entry. -/
 theorem RunPost.of_lift {s s' : GenSf TM} {goal : CGoalL LS} {r : NextL LS} (hf : Fresh s) (k : KeepsL s s')
-    (hg : GoalOK s' r.laz) (he : r.laz.ents = []) : RunPost s goal r s' :=
+    (hg : GoalOK s' r.laz) (he : r.laz.ents = []) (hr : lazRegs r.laz = []) : RunPost s goal r s' :=
   ⟨k.keepsM.keepsF, hf.keepM k.keepsM, hg, fun l p hp => Or.inl (by rw [k.sofp]; exact hp),
-    fun e' he' _ => by rw [he] at he'; cases he'⟩
+    fun e' he' _ => (by rw [he] at he'; cases he'), fun e' he' => (by rw [he] at he'; cases he'),
+    fun x hx => (by rw [hr] at hx; cases hx)⟩
 
 /-- **`[%1 k]`**: the case returns and keeps the clauses. -/
 theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun) : RunKeeps env snd (Nomm.n1 k) := by
-  intro sup goal region s hf h0
+  intro _ sup goal region s hf h0
   simp only [runLCS2]
   cases goal with
   | next laz th =>
     have h := h0 laz th rfl
     refine Ret.bind (medeLS_sharp h.look h.regs (hf _ (Nat.le_refl _)) h.ents th k) fun o s' h' => ?_
-    refine Ret.pure ⟨h'.1.keepsF, hf.keepM h'.1, GoalOK.bunt s', fun l p hp => ?_, fun e' he' _ => (by cases he')⟩
+    refine Ret.pure ⟨h'.1.keepsF, hf.keepM h'.1, GoalOK.bunt s', fun l p hp => ?_, fun e' he' _ => (by cases he'),
+      fun e' he' => (by cases he'), fun x hx => (by rw [lazRegs_bunt] at hx; cases hx)⟩
     by_cases hl : ∃ e ∈ laz.ents, e.o = l
     · exact Or.inr hl
     · exact Or.inl (by rw [h'.2.2 l (fun e he eq => hl ⟨e, he, eq⟩)]; exact hp)
   | done =>
     exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
       fun r s' h => RunPost.of_lift hf h.1 (by rw [h.2]; exact GoalOK.bunt s') (by rw [h.2]; rfl)
+        (by rw [h.2]; exact lazRegs_bunt)
   | pick z o =>
     exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k (CGoalL.pick z o) s.g
       (fun _ _ e => by cases e))).mono
       fun r s' h => RunPost.of_lift hf h.1 (by rw [h.2]; exact GoalOK.bunt s') (by rw [h.2]; rfl)
+        (by rw [h.2]; exact lazRegs_bunt)
 
 /-- **`[%0 ax]`**: the case returns and keeps the clauses, at every axis. -/
 theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat) : RunKeeps env snd (Nomm.n0 ax) := by
-  intro sup goal region s hf h0
+  intro _ sup goal region s hf h0
   simp only [runLCS2]
   split
   · exact (Ret.liftLQ (bombL_bunt _ s.g)).mono
       fun r s' h => RunPost.of_lift hf h.1 (by rw [h.2]; exact GoalOK.bunt s') (by rw [h.2]; rfl)
+        (by rw [h.2]; exact lazRegs_bunt)
   · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
@@ -216,19 +288,31 @@ theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
       rcases hc with ⟨laz, th, rfl, el, _⟩ | ⟨r, el, _⟩
       · intro e he; rw [el] at he; exact he
       · intro e he; rw [el] at he; cases he
+    have hreg1 : ∀ x ∈ lazRegs nex.laz, s.g.re ≤ x ∨ x ∈ goalRegs goal := by
+      rcases hc with ⟨laz, th, rfl, el, _⟩ | ⟨r, el, _, hge⟩
+      · intro x hx; rw [el] at hx; exact Or.inr hx
+      · intro x hx
+        rw [el, lazRegs_reg] at hx
+        have hxr : x = r := by simpa using hx
+        exact Or.inl (by omega)
     have hg1 : GoalOK s1 nex.laz := by
-      rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr⟩
+      rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr, _⟩
       · have es : s1 = s := by
           cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
         rw [el, es]; exact h0 laz th rfl
       · rw [el]; exact GoalOK.reg hr
     split
     · exact Ret.pure ⟨kl.keepsM.keepsF, hf1, hg1, fun l p hp => Or.inl (by rw [hsofp]; exact hp),
-        fun e' he' _ => Or.inr ⟨e', hsub e' he', rfl⟩⟩
+        fun e' he' _ => Or.inr ⟨e', hsub e' he', rfl⟩, fun e' he' => Or.inr ⟨e', hsub e' he', rfl, rfl⟩, hreg1⟩
     · refine Ret.bind (softFrom_fromL_keeps (ax := ax) (by omega) hf1 hg1)
-        fun laz' s2 ⟨laz'', efr, kf, hf2, hg2, hlow, horig⟩ => ?_
+        fun laz' s2 ⟨laz'', efr, kf, hf2, hg2, hlow, horig, horW, hregs⟩ => ?_
       rw [efr]
-      refine Ret.pure ⟨kl.keepsM.keepsF.trans kf, hf2, hg2, fun l p hp => ?_, fun e'' he'' hsome => ?_⟩
+      refine Ret.pure ⟨kl.keepsM.keepsF.trans kf, hf2, hg2, fun l p hp => ?_, fun e'' he'' hsome => ?_,
+        fun e'' he'' => ?_, fun x hx => hreg1 x (by rw [← hregs]; exact hx)⟩
+      rotate_left 2
+      · rcases horW e'' he'' with lo | ⟨e, he, eq⟩
+        · exact Or.inl (Nat.le_trans k1.keep.bo lo)
+        · exact Or.inr ⟨e, hsub e he, eq⟩
       · have hl : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [hf l hle] at hp; cases hp
         rcases hlow l (Nat.lt_of_lt_of_le hl k1.keep.bo) with h' | ⟨e, he, eo⟩
         · exact Or.inl (by rw [h', hsofp]; exact hp)
