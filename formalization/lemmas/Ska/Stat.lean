@@ -47,7 +47,7 @@ theorem knit_void_inv {S1 S2 : Sock} (h : So.knit S1 S2 = Sock.void) :
   | mk l d1 =>
     cases S2 with
     | void => exact Or.inr rfl
-    | mk r d2 => simp only [So.knit] at h; split at h <;> simp [Sock.dunno] at h
+    | mk r d2 => simp [So.knit] at h
 
 /-- The head and the tail of a knit of socks that are not `%void`: the two
 socks, unless the knit knows nothing at all. -/
@@ -60,11 +60,7 @@ theorem knit_parts {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.void
     | void => exact absurd rfl h2
     | mk r d2 =>
       simp only [So.knit]
-      split
-      · exact Or.inl rfl
-      · rename_i hc
-        rw [con_ne_no hc]
-        exact Or.inr ⟨rfl, rfl⟩
+      exact Or.inr ⟨rfl, rfl⟩
 
 theorem sockAt_dunno_eq : ∀ π, sockAt Sock.dunno π = Sock.dunno := sockAt_dunno
 
@@ -87,11 +83,7 @@ theorem knit_cellish {S1 S2 : Sock} (h1 : S1 ≠ Sock.void) (h2 : S2 ≠ Sock.vo
     | void => exact absurd rfl h2
     | mk r d2 =>
       simp only [So.knit]
-      split
-      · exact trivial
-      · rename_i hc
-        rw [con_ne_no hc]
-        exact trivial
+      exact trivial
 
 theorem sockAt_no (d : Noun) : ∀ π, ∃ d', sockAt (Sock.mk Cape.no d) π = Sock.mk Cape.no d'
   | [] => ⟨d, rfl⟩
@@ -389,7 +381,7 @@ theorem statOK_doubleInt_left' {T : Sock} : ∀ (k : Nat) (a b : Anno),
   cases sb with
   | void => rw [doubleInt_void_right rfl (by simp) hab]; exact hp
   | mk cb db =>
-    apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _)
+    apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _) (statOK_zero _ _)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -417,7 +409,7 @@ theorem statOK_doubleInt_right' {T : Sock} : ∀ (k : Nat) (a b : Anno),
   cases sa with
   | void => rw [doubleInt_void_left rfl hab]; exact hp
   | mk ca da =>
-    apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _)
+    apply doubleInt_cases (fun r => StatOK T r.sock r.src) hab (statOK_dunno _ _) (statOK_zero _ _)
     intro hno
     simp only [not_or] at hno
     have h1 : Sock.msr (So.hed (Sock.mk ca da)) + Sock.msr (So.hed (Sock.mk cb db)) < k := by
@@ -468,22 +460,10 @@ theorem statOK_darnDown {T : Sock} : ∀ (ax : Nat) (one two : Sock) (rec don : 
   · rename_i hstop
     simp only [Option.some.injEq] at hd
     subst hd
-    rcases Nat.lt_or_ge ax 1 with h0 | hax1
-    · have : ax = 0 := by omega
-      subst this
-      rw [Pi.editDown.eq_def]; simp only [if_neg (by omega : (0 : Nat) ≠ 1), dif_pos (by omega : (0 : Nat) < 2)]
-      exact statOK_zero _ _
-    rw [editDown_eq _ _ _ _ hax1]
+    subst hstop
+    rw [editDown_eq _ _ _ _ (Nat.le_refl 1)]
     apply statOK_up hc
-    rcases hstop with rfl | ⟨_, hno⟩
-    · rw [editAt.eq_def]; simpa using h2
-    · cases two with
-      | void => exact statOK_void _ _
-      | mk c d =>
-        cases c with
-        | no => exact statOK_no _ _ _
-        | yes => simp [Sock.isNo] at hno
-        | cell _ _ => simp [Sock.isNo] at hno
+    rw [editAt.eq_def]; simpa using h2
   · rename_i hstop
     split at hd
     · simp at hd
@@ -517,11 +497,9 @@ theorem statOK_darn {T one two s : Sock} {rec don : Noun} {ax : Nat}
     rw [if_neg hax]
     split at hd
     · simp only [Option.some.injEq] at hd; subst hd; exact statOK_void _ _
-    · split at hd
-      · simp only [Option.some.injEq] at hd; subst hd; exact statOK_dunno _ _
-      · split
-        · exact statOK_zero _ _
-        · exact statOK_darnDown ax one two rec don [] [] s h1 h2 CtxStat.nil hd
+    · split
+      · exact statOK_zero _ _
+      · exact statOK_darnDown ax one two rec don [] [] s h1 h2 CtxStat.nil hd
 
 /-! ## `+patch-prod` -/
 
