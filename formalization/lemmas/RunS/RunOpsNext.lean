@@ -1625,4 +1625,371 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               (FR.2.trans ((RC w 1 _ hWC hNC hRAC hLAC).trans
                 (KS_two_new hok hG w (A 1) vq vp fq fP rs hW hN)))
 
+/-! ## 9. `[%5 p q]` toward a goal with a need that asks nothing: the block `[~ [%equ r-p r-q]~ %hop then]` -/
+
+/-- The body `[%equ l r]` reads the two registers and goes on. -/
+theorem blockStep_equ (O : Oracle σ) (scry : Noun) (l r o : Nat) (fin : Termin) (rqs : List Req) (st : σ)
+    (regs regs2 : Regs) (trace : Trace) (x y : Noun) (h : fills regs rqs = some regs2)
+    (hl : HoonMap.get regs2 l = some (some x)) (hr : HoonMap.get regs2 r = some (some y)) :
+    blockStep O scry ⟨[], [Pole.equ l r], fin⟩ rqs st regs trace ⟨[], o⟩ = finStep O scry fin st regs2 trace := by
+  have h' : rqs.foldlM fillReq regs = some regs2 := h
+  simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, localPole, read, hl, hr]
+
+/-- The two registers after the requests of the two riders in front and of the riders. -/
+theorem fills_two_get {s : GenSf TM} {rs : List Rider} (hN : NeedsOK s (rs.map (·.1))) (o : Nat) (m m2 : Regs)
+    (vq vp : Noun) (fq fP : Form)
+    (hf : fills m (ridersS o ((ofSure (lazyReg (s.g.re + 1)), vq, fq) ::
+      (ofSure (lazyReg s.g.re), vp, fP) :: rs)) = some m2) :
+    HoonMap.get m2 (s.g.re + 1) = some (some vq) ∧ HoonMap.get m2 s.g.re = some (some vp) := by
+  have hf1 : fills (HoonMap.put (HoonMap.put m (s.g.re + 1) (some vq)) s.g.re (some vp))
+      (ridersS o rs) = some m2 := by
+    have hf' : fills m ((⟨o, ⟨Need.this (s.g.re + 1), HoonSet.empty⟩, vq, fq⟩ : Req) ::
+        ⟨o, ⟨Need.this s.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS o rs) = some m2 := hf
+    rw [fills_cons, fillReq_this] at hf'
+    have hf'' : fills (HoonMap.put m (s.g.re + 1) (some vq))
+        ((⟨o, ⟨Need.this s.g.re, HoonSet.empty⟩, vp, fP⟩ : Req) :: ridersS o rs) = some m2 := hf'
+    rw [fills_cons, fillReq_this] at hf''
+    exact hf''
+  have hno : ∀ x, s.g.re ≤ x → ∀ q ∈ ridersS o rs, x ∉ flattenNeed q.sur.ned := by
+    intro x hx q hq hin
+    simp only [ridersS, List.mem_map] at hq
+    obtain ⟨rd, hrd, rfl⟩ := hq
+    have := hN.sure_lt rd hrd _ hin
+    omega
+  refine ⟨?_, ?_⟩
+  · rw [fills_get _ _ _ hf1 (s.g.re + 1) (hno _ (by omega)), HoonMap.get_put,
+      if_neg (by omega), HoonMap.get_put, if_pos rfl]
+  · rw [fills_get _ _ _ hf1 s.g.re (hno _ (Nat.le_refl _)), HoonMap.get_put, if_pos rfl]
+
+/-- **A new block with a body, under riders alone**, when the body and the end of the block leave the registers
+as the riders made them and jump to `t`: the riders are honoured at the block on the one side and at `t` on the
+other.  A rider that lacks a part crashes both runs on entry. -/
+theorem viaB_riders {sa sb : GenSf TM} (hok : StOK sa)
+    (hfr : ∀ o, o < sa.g.bo → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
+    (hsoft : sb.soft = sa.soft) (hsofp : sb.sofp = sa.sofp) (hcond : sb.g.cond = sa.g.cond)
+    (bo : Blob) (ho : HoonMap.get (unpM sb.g) sa.g.bo = some bo) (hpar : bo.par = [])
+    (t : Nat) (bt : Blob) (hbt : HoonMap.get (unpM sa.g) t = some bt) (hpt : bt.par = [])
+    (hst : HoonMap.get sa.soft t = none)
+    (w : World σ) (RS : List Rider) (hRA : RidersApart RS)
+    (hEl : ∀ q ∈ ridersE RS, q.o < sa.g.bo) (hFl : ∀ q ∈ w.frames, q.o < sa.g.bo)
+    (hstep : ∀ m2, fills w.store (ridersS sa.g.bo RS) = some m2 →
+      blockStep w.O (A 0) bo (ridersS sa.g.bo RS) w.st w.store w.trace ⟨[], sa.g.bo⟩ =
+        some (.inr (w.st, m2, w.trace, ⟨[], t⟩))) :
+    RunS w sb ⟨[], sa.g.bo⟩ (riders sa.g.bo RS) = RunS w sa ⟨[], t⟩ (riders t RS) := by
+  have hsoB : HoonMap.get sb.soft sa.g.bo = none := by rw [hsoft]; exact hok.soft_none (Nat.le_refl _)
+  by_cases hD : ∃ r ∈ RS, hasParts r.1.sure r.2.1 = false
+  · exact (RunS_rider_crashX w sa.g.bo bo ho hpar hsoB [] RS hD).trans
+      (RunS_rider_crashX w t bt hbt hpt hst [] RS hD).symm
+  · have hD' : ∀ r ∈ RS, hasParts r.1.sure r.2.1 = true := fun r hr => by
+      cases e : hasParts r.1.sure r.2.1 with
+      | true => rfl
+      | false => exact absurd ⟨r, hr, e⟩ hD
+    have hfs := fills_ridersS_isSome sa.g.bo RS w.store hD'
+    cases hf : fills w.store (ridersS sa.g.bo RS) with
+    | none => rw [hf] at hfs; cases hfs
+    | some m2 =>
+      have n1 : HoonMap.get sa.sofp sa.g.bo = none := hok.sofp_none (Nat.le_refl _)
+      have n2 : HoonMap.get sa.sofp t = none := hok.not_label (by rw [hbt]; rfl)
+      have eA : RunS w sb ⟨[], sa.g.bo⟩ (riders sa.g.bo RS) =
+          RunS w sb ⟨[], sa.g.bo⟩ ((ridersS 0 RS).map (atO sa.g.bo) ++ ridersE RS) := by
+        rw [ridersS_atO]
+        refine RunS_reqEq w _ (riders_split _ RS hRA) ?_
+        rw [labs_sofp (s' := sb) (s := sa) hsofp, labs_sofp (s' := sb) (s := sa) hsofp, labs_append,
+          labs_ridersS n1, labs_riders n1, List.nil_append]
+      have eC : RunS w sa ⟨[], t⟩ ((ridersS 0 RS).map (atO t) ++ ridersE RS) =
+          RunS w sa ⟨[], t⟩ (riders t RS) := by
+        rw [ridersS_atO]
+        refine RunS_reqEq w _ (riders_split _ RS hRA).symm ?_
+        rw [labs_append, labs_ridersS n2, labs_riders n2, List.nil_append]
+      rw [eA, ← eC]
+      exact RunS_viaB_at hok hfr hsoft hsofp hcond bo ho t bt hbt hpt w (ridersS 0 RS) (ridersS 0 RS)
+        (ridersE RS) hEl hFl m2 (by rw [ridersS_atO]; exact hstep m2 hf)
+        (by rw [fills_ridersS 0 sa.g.bo]; exact hf)
+
+set_option maxHeartbeats 1600000 in
+/-- **`[%5 p q]` toward a goal with a need that asks nothing** (Hoon lines 4163 to 4194, the case of lines 4178
+to 4181: `+collapse-lazy-atom` handed back `~`): the block `[~ [%equ r-p r-q]~ %hop then]`, `q` toward `r-q` at
+it, `+past`, `p` toward `r-p`, `+copy`.  The block reads the two registers and jumps to the goal's target; the
+answer of the comparison is not kept. -/
+theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM → Prop} (hpre : PreOK pre)
+    {E : GenSf TM → Req → Prop} (hE : EntClass E) {sup : Option Nomm}
+    (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm)
+    (hp : RunLawNG (Ents E) pre rp env code sup p) (hq : RunLawNG (Ents E) pre rq env code sup q)
+    (region : List Nat) {sa s4 s5 s6 sb : GenSf TM} {laz : Lazy LS} {th : Jmp}
+    (hok : StOK sa) (hps : pre sa) (hG : GoalN sa laz th) (hn : noneEquivalentL laz = true)
+    {nexFol0 nexFol nexSub nex : NextL LS}
+    (h4 : rq (CGoalL.next (ofSure (lazyReg (sa.g.re + 1))) (jmp0 sa.g.bo)) region
+      (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 th.there)⟩) =
+        some (nexFol0, s4))
+    (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
+    (h6 : rp (CGoalL.next (ofSure (lazyReg sa.g.re)) nexFol.th) region s5 = some (nexSub, s6))
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
+    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n5 p q) laz th sa sb nex ∧
+      Ents E sb nex.laz := by
+  obtain ⟨ta, tt⟩ := th
+  have hta : ta = [] := hG.th_args
+  subst hta
+  obtain ⟨bt, hbt, hpt⟩ := hG.th_blk
+  have hbt : HoonMap.get (unpM sa.g) tt = some bt := hbt
+  have hst1 : HoonMap.get sa.soft tt = none := hG.th_soft
+  have ht : tt < sa.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok2 : StOK (reS (reS sa)) := StOK_re (StOK_re hok)
+  have X0 : CallExt sa (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+      Termin.hop (jmp0 tt)⟩) region := by
+    refine ((CallExt.refl hok region).re.re).emit _ ?_ ?_ ?_ ?_
+    · intro x hx
+      simp [finTargets, jmp0] at hx
+      rw [hx]; exact ht
+    · intro x hx
+      simp [Opt.blockDefs, Opt.aliasDst] at hx
+    · intro x hx
+      simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+      show x < sa.g.re + 1 + 1
+      omega
+    · intro x hx
+      simp [finTargets, jmp0] at hx
+      rw [hx]; exact hst1
+  have hu0 : unproxy sa.g.cond sa.g.re = sa.g.re := unproxy_fix (cond_none_of_ge hok (Nat.le_refl _))
+  have hu1 : unproxy sa.g.cond (sa.g.re + 1) = sa.g.re + 1 := unproxy_fix (cond_none_of_ge hok (Nat.le_succ _))
+  have hb : HoonMap.get (unpM (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+      Termin.hop (jmp0 tt)⟩).g) sa.g.bo =
+      some ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩ := by
+    rw [get_unpM_emitS]
+    show (if sa.g.bo = sa.g.bo then some (⟨[], [Pole.equ (unproxy sa.g.cond sa.g.re)
+      (unproxy sa.g.cond (sa.g.re + 1))], Termin.hop (jmp0 tt)⟩ : Blob) else _) = _
+    rw [if_pos rfl, hu0, hu1]
+  have hfr : ∀ x, x < sa.g.bo → HoonMap.get (unpM (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+      Termin.hop (jmp0 tt)⟩).g) x = HoonMap.get (unpM (reS (reS sa)).g) x := by
+    intro x hx
+    rw [get_unpM_emitS]
+    show (if x = sa.g.bo then _ else _) = _
+    exact if_neg (Nat.ne_of_lt hx)
+  have hND : ∀ y, sa.g.re ≤ y → NoDef (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+      Termin.hop (jmp0 tt)⟩) y := fun y hy =>
+    NoDef.emitOf (sa := sa) (s := reS (reS sa)) hok hy rfl rfl rfl _ (by simp [Opt.blockDefs, Opt.aliasDst])
+  have hG3 : GoalN (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩)
+      (ofSure (lazyReg (sa.g.re + 1))) (jmp0 sa.g.bo) := by
+    refine ⟨rfl, ⟨_, hb, rfl⟩, hok.soft_none (Nat.le_refl _), fun x hx => (by cases hx), fun y hy => ?_, ?_,
+      fun y hy => ?_, fun y hy => ?_⟩
+    · rw [mem_regs_thisS hy]
+      show sa.g.re + 1 < sa.g.re + 1 + 1
+      omega
+    · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
+    · rw [mem_regs_thisS hy]; exact cond_none_of_ge hok (Nat.le_succ _)
+    · rw [mem_regs_thisS hy]; exact hND _ (Nat.le_succ _)
+  obtain ⟨hpb, PN, gb, RUN, _, _⟩ := pairB_core env code hpre hE rp rq p q hp hq region
+    (fun o h => unpM_lt hok h) X0 (hpre.same (s := sa) rfl hps) sa.g.re (sa.g.re + 1) sa.g.bo (Nat.le_succ _)
+    (Nat.le_refl _) (by show sa.g.re < sa.g.re + 1 + 1; omega) (by omega)
+    (cond_none_of_ge hok (Nat.le_refl _)) (hND _ (Nat.le_refl _)) hG3 h4 h5 h6 h7
+  have PB : PostN sa sb laz ⟨[], tt⟩ region nex :=
+    (PN laz.sure ⟨[], tt⟩
+      (Jmps.emitOf (sa := sa) (s := reS (reS sa)) rfl rfl (Nat.le_refl _) _
+        (fun t ht => Or.inr (by simpa [finTargets, jmp0] using ht)))
+      (Defs.emitOf (sa := sa) (s := reS (reS sa)) hok rfl rfl rfl _
+        (by simp [Opt.blockDefs, Opt.aliasDst]))
+      (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))).unsure
+  refine ⟨hpb, PB, ?_, gb⟩
+  -- (RUN)
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
+  obtain ⟨hFp, hFq⟩ := hF.five
+  cases fuel with
+  | zero => simp [nommF] at hS
+  | succ n =>
+  have hn2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n5 p q) =
+      tbind (nommF libT (A 0) code n w.trace subj p) fun x =>
+        tbind (nommF libT (A 0) code n w.trace subj q) fun y => some (Tone.zero (eqCode x y)) := rfl
+  rw [hn2] at hS
+  have hSp := tbind_isSome _ _ hS
+  have hRA1 : RidersApart rs := (List.pairwise_cons.1 hRA).2
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW.tail hN hRA1 hO hFp hFq
+    (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).1)
+    (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).2) hSp
+    (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
+  refine ⟨whole, ?_⟩
+  show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
+    RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n5 p q) with
+      | some (Tone.zero u) => KS w sa (CGoalL.next laz ⟨[], tt⟩) u whole rs
+      | r => r)
+  rw [hn2]
+  cases hpv : nommF libT (A 0) code n w.trace subj p with
+  | none => rw [hpv] at hSp; cases hSp
+  | some tp =>
+    rw [hpv] at hE1 hS
+    cases tp with
+    | one x => exact hE1
+    | two x => exact hE1
+    | zero vp =>
+      have hSq : (nommF libT (A 0) code n w.trace subj q).isSome = true := tbind_isSome _ _ hS
+      cases hqv : nommF libT (A 0) code n w.trace subj q with
+      | none => rw [hqv] at hSq; cases hSq
+      | some tq =>
+        rw [hqv] at hE1
+        cases tq with
+        | one x => exact hE1
+        | two x => exact hE1
+        | zero vq =>
+          refine hE1.trans ?_
+          show RunSpec.blur (RunS w (emitS (reS (reS sa)) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+              Termin.hop (jmp0 tt)⟩) (jmp0 sa.g.bo) (riders sa.g.bo
+                ((ofSure (lazyReg (sa.g.re + 1)), vq, fq) :: (ofSure (lazyReg sa.g.re), vp, fP) :: rs))) =
+            RunSpec.blur (KS w sa (CGoalL.next laz ⟨[], tt⟩) (eqCode vp vq) whole rs)
+          congr 1
+          rw [KS_none hok hn rfl ⟨bt, hbt, hpt⟩ hst1 w _ whole rs
+            (fun q hq r hr => ((hW.frames q hq).2 r hr).1) hN]
+          have rQe : ∀ y, y ∈ lazyRegs (ofSure (lazyReg (sa.g.re + 1) : Sure LS)) → y = sa.g.re + 1 :=
+            fun y hy => mem_regs_thisS hy
+          have rPe : ∀ y, y ∈ lazyRegs (ofSure (lazyReg sa.g.re : Sure LS)) → y = sa.g.re :=
+            fun y hy => mem_regs_thisS hy
+          have hmem : ∀ l ∈ ((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
+              (ofSure (lazyReg sa.g.re), vp, fP) :: rs : List Rider).map (·.1),
+              l = ofSure (lazyReg (sa.g.re + 1)) ∨ l = ofSure (lazyReg sa.g.re) ∨ l ∈ rs.map (·.1) := by
+            intro l hl
+            simp only [List.map_cons, List.mem_cons] at hl
+            exact hl
+          have hNC : NeedsOK (reS (reS sa)) (((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
+              (ofSure (lazyReg sa.g.re), vp, fP) :: rs : List Rider).map (·.1)) := fun l hl => by
+            rcases hmem l hl with rfl | rfl | hl
+            · exact ⟨fun y hy => by rw [rQe y hy]; show sa.g.re + 1 < sa.g.re + 1 + 1; omega,
+                fun e he => by cases he⟩
+            · exact ⟨fun y hy => by rw [rPe y hy]; show sa.g.re < sa.g.re + 1 + 1; omega,
+                fun e he => by cases he⟩
+            · exact ⟨fun y hy => by have := (hN l hl).1 y hy; show y < sa.g.re + 1 + 1; omega,
+                (hN l hl).2⟩
+          have hRA' : RidersApart ((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
+              (ofSure (lazyReg sa.g.re), vp, fP) :: rs) := by
+            refine List.pairwise_cons.2 ⟨fun b hb x hx hx' => ?_,
+              List.pairwise_cons.2 ⟨fun b hb x hx hx' => ?_, hRA1⟩⟩
+            · have e1 := rQe x hx
+              rcases List.mem_cons.1 hb with rfl | hb
+              · have := rPe x hx'; omega
+              · have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'; omega
+            · have e1 := rPe x hx
+              have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'; omega
+          have hstep : ∀ m2, fills w.store (ridersS sa.g.bo ((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
+                (ofSure (lazyReg sa.g.re), vp, fP) :: rs)) = some m2 →
+              blockStep w.O (A 0) ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)], Termin.hop (jmp0 tt)⟩
+                (ridersS sa.g.bo ((ofSure (lazyReg (sa.g.re + 1)), vq, fq) ::
+                  (ofSure (lazyReg sa.g.re), vp, fP) :: rs)) w.st w.store w.trace ⟨[], sa.g.bo⟩ =
+                some (.inr (w.st, m2, w.trace, ⟨[], tt⟩)) := by
+            intro m2 hf
+            obtain ⟨g1, g2⟩ := fills_two_get hN sa.g.bo w.store m2 vq vp fq fP hf
+            rw [blockStep_equ _ _ _ _ _ _ _ _ _ m2 _ vp vq hf g2 g1]
+            simp [finStep, jmp0]
+          refine (viaB_riders hok2 hfr rfl rfl rfl _ hb rfl tt bt hbt hpt hst1 w _ hRA'
+            (hNC.ridersE_lt hok2) (fun x hx => (hW.frames x hx).1) hstep).trans ?_
+          rw [RunS_reS (StOK_re hok) w ⟨[], tt⟩ ht, RunS_reS hok w ⟨[], tt⟩ ht]
+          refine (riders_two w sa ⟨[], tt⟩ (hok.not_label (by rw [hbt]; rfl)) [] _ _ vq vp fq fP rs).trans ?_
+          exact RunS_drop_rider hok tt ⟨bt, hbt, hpt⟩ hst1 w _ (Noun.cell vq vp) whole rs hW.tail hN
+            (fun r hr => by simp [flattenNeed] at hr; omega) rfl
+
+/-! ## 10. `[%5 p q]` toward a goal with a need, at both modes, and the law of `[%5 p q]` -/
+
+/-- **`[%5 p q]` toward a goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
+theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
+    RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
+  intro laz th region sa sb nex h hps hok hG hE' hst
+  rw [runLCS2] at h
+  obtain ⟨rP, s2, h1, h⟩ := bind_some h
+  cases (re_eq sa).symm.trans h1
+  obtain ⟨rQ, s2', h2, h⟩ := bind_some h
+  cases (re_eq (reS sa)).symm.trans h2
+  obtain ⟨ob, s3, h3, h⟩ := bind_some h
+  obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
+  obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
+  obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
+  have h7 := (twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7
+  have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
+    PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
+      (fun _ => rfl) rfl rfl rfl rfl
+  obtain ⟨a, s1, hc, h3⟩ := bind_some h3
+  cases a with
+  | none =>
+    obtain ⟨e1, hn⟩ := collapseS_none hc
+    rw [e1] at h3
+    have h3 : (if th.args = [] then liftS (emit ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+        Termin.hop (jmp0 th.there)⟩) else fun _ => Option.none : CMS TM Nat) (reS (reS sa)) =
+        some (ob, s3) := h3
+    rw [if_pos hG.th_args] at h3
+    cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
+    exact five_next_none env code PreOK.any hE _ _ p q hp hq region hok hps hG hn h4 h5 h6 h7
+  | some x =>
+    obtain ⟨r, o⟩ := x
+    obtain ⟨PC, RC⟩ := collapse_stepS region hc (StOK_re (StOK_re hok)) P0.goalN
+      (hst.keys laz (by simp [goalNeeds]))
+    obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := bind_some h3
+    obtain ⟨e1, e2⟩ := forl_some PC.ok h2
+    cases e1
+    subst e2
+    cases (emit_eq (forlS s1 r o) _ PC.ok.nodrop).symm.trans h3
+    exact five_next env code PreOK.any hE _ _ p q hp hq region r o hok hG hst PC trivial RC h4 h5 h6 h7
+
+/-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
+theorem five_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
+  intro laz th region sa sb nex h hps hok hG hE' hst
+  have h : liftS (runLCHR env snd true sup (Nomm.n5 p q) (CGoalL.next laz th) region) sa = some (nex, sb) := h
+  simp only [runLCHR, runLCHG, runLCX] at h
+  obtain ⟨rP, s2, h1, h⟩ := liftS_bind_some h
+  cases (re_eq sa).symm.trans h1
+  obtain ⟨rQ, s2', h2, h⟩ := liftS_bind_some h
+  cases (re_eq (reS sa)).symm.trans h2
+  obtain ⟨ob, s3, h3, h⟩ := liftS_bind_some h
+  obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
+  obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
+  obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
+  have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
+    PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
+      (fun _ => rfl) rfl rfl rfl rfl
+  have hps2 : SoftNone (reS (reS sa)) := PreOK.none.same (s := sa) rfl hps
+  obtain ⟨a, s1, hc, h3⟩ := liftS_bind_some h3
+  have hso1 : s1.soft = sa.soft := by
+    obtain ⟨g', _, e⟩ := liftS_some hc
+    rw [e]; rfl
+  have hc := collapse_of_lift (StOK_re (StOK_re hok)) hps2 hc
+  cases a with
+  | none =>
+    obtain ⟨e1, hn⟩ := collapseS_none hc
+    rw [e1] at h3
+    have h3 : liftS (if th.args = [] then emit ⟨[], [Pole.equ sa.g.re (sa.g.re + 1)],
+        Termin.hop (jmp0 th.there)⟩ else fun _ => Option.none : CM TM Nat) (reS (reS sa)) =
+        some (ob, s3) := h3
+    rw [if_pos hG.th_args] at h3
+    cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
+    exact five_next_none env code PreOK.none hE (runH env snd sup p) (runH env snd sup q) p q hp hq region
+      hok hps hG hn h4 h5 h6 h7
+  | some x =>
+    obtain ⟨r, o⟩ := x
+    obtain ⟨PC, RC⟩ := collapse_stepS region hc (StOK_re (StOK_re hok)) P0.goalN
+      (hst.keys laz (by simp [goalNeeds]))
+    obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := liftS_bind_some h3
+    obtain ⟨e1, e2⟩ := forl_some PC.ok h2
+    cases e1
+    subst e2
+    cases (emit_eq (forlS s1 r o) _ PC.ok.nodrop).symm.trans h3
+    exact five_next env code PreOK.none hE (runH env snd sup p) (runH env snd sup q) p q hp hq region r o
+      hok hG hst PC (PreOK.none.same hso1 hps) RC h4 h5 h6 h7
+
+/-- **The law of `[%5 p q]` from the laws of `p` and `q`, `mono` `|`** (`runLCS2`), whatever soft calls are
+open, in every class of needs. -/
+theorem law_five (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) :=
+  ⟨five_flatS env snd code sup p q hE hp.next hq.next, five_nextS env snd code sup p q hE hp.next hq.next⟩
+
+/-- **The law of `[%5 p q]` from the laws of `p` and `q`, `mono` `&`** (`runH`). -/
+theorem law_five_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
+    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    Law (Ents E) SoftNone (runH env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) :=
+  ⟨five_flatH env snd code sup p q hE hp.next hq.next, five_nextH env snd code sup p q hE hp.next hq.next⟩
+
 end Formalization.SkaModel.RunSpec
