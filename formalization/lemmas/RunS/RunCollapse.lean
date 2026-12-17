@@ -1256,4 +1256,101 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
         · rfl
       rw [e2]
 
+/-! ## 8. The law for the head `[%this r]` with no look into the noun -/
+
+/-- The fold of `+sure-require-look` over looks at the whole noun only: nothing. -/
+theorem lookFold_ones : ∀ (l : List Nat) (n : Need × List Pole), (∀ a ∈ l, a = 1) →
+    lookFold l n = (pure n : CM TM (Need × List Pole))
+  | [], n, _ => rfl
+  | a :: l, n, h => by
+    have ha : a = 1 := h a List.mem_cons_self
+    subst ha
+    simp only [lookFold, lookStep, if_true, pure_bind]
+    exact lookFold_ones l n (fun a ha => h a (List.mem_cons_of_mem _ ha))
+
+/-- `+add-ops` with no op changes nothing. -/
+theorem addOps_nil (g g' : Gen TM) (o : Nat) (hd : g.drop = false) (h : addOps o [] g = some ((), g')) :
+    g' = g := by
+  unfold addOps at h
+  rw [if_neg (by rw [hd]; simp)] at h
+  cases hb : HoonMap.get g.blocks o with
+  | none => rw [hb] at h; cases h
+  | some b =>
+    rw [hb] at h
+    have e : HoonMap.put g.blocks o b = g.blocks := by
+      apply TreapMap.ext
+      intro x
+      have e : ∀ (m : TM Blob) k, TreapMap.get m k = HoonMap.get m k := fun _ _ => rfl
+      rw [e, e, HoonMap.get_put]
+      split
+      · rename_i hx
+        first
+          | (rw [hx]; exact hb.symm)
+          | (rw [← hx]; exact hb.symm)
+      · rfl
+    have h' : some ((), ({ g with blocks := HoonMap.put g.blocks o b } : Gen TM)) = some ((), g') := h
+    rw [e] at h'
+    cases h'
+    rfl
+
+/-- **The law of `+collapse-lazy-atom`** (Hoon line 6012) **for a need whose sure part is `[%this r]` with no
+look into the noun** (every looked-at axis is 1): the register handed back is `r`, the block is the target, and
+the run of the new code from the target with the request that `r` holds the atom `n` is the run of the old code
+toward the need about `n`.  Its statement is row `collapseR` of harness H28.  The other heads (`%lax`, `%none`,
+`%pair`, `%both`) and a look into the noun are NOT covered here. -/
+theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (LazyEnt LS)) (r o : Nat)
+    (s' : GenSf TM)
+    (h : collapseLazyAtomLS ⟨⟨⟨Need.this r0, lok⟩, ents⟩, jmp0 th⟩ s = some (some (r, o), s')) (hok : StOK s)
+    (hG : GoalN s ⟨⟨Need.this r0, lok⟩, ents⟩ (jmp0 th)) (hkeys : KeysOK (⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS))
+    (hones : ∀ a ∈ HoonSet.toList lok, a = 1) :
+    r = r0 ∧ o = th ∧ StOK s' ∧
+    ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider),
+      WOld w s ((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) →
+      NeedsOK s (rs.map (·.1)) → RidersApart (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) →
+      LabApart s ⟨⟨Need.this r0, lok⟩, ents⟩ (ridersE rs ++ w.frames) →
+      RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, A n, f) :: rs)) =
+        RunS w s (jmp0 th) (riders th (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A n, whole) :: rs)) := by
+  unfold collapseLazyAtomLS at h
+  rw [if_neg (fun h => h rfl)] at h
+  by_cases hne : noneEquivalentL (⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) = true
+  · rw [if_pos hne] at h
+    have h' : some ((none : Option (Nat × Nat)), s) = some (some (r, o), s') := h
+    cases h'
+  rw [if_neg hne] at h
+  obtain ⟨⟨nedSure, lop⟩, s1, e1, h1⟩ := bind_some h
+  clear h
+  obtain ⟨g1, e1', hs1⟩ := liftS_some e1
+  rw [sureRequireLook_eq, lookFold_ones _ _ hones] at e1'
+  have e1'' : some ((Need.this r0, ([] : List Pole)), s.g) = some ((nedSure, lop), g1) := e1'
+  cases e1''
+  have hs1' : s1 = s := hs1
+  subst hs1'
+  obtain ⟨u, s2, e2, h2⟩ := bind_some h1
+  clear h1
+  obtain ⟨g2, e2', hs2⟩ := liftS_some e2
+  have hg2 := addOps_nil _ _ _ hok.nodrop e2'
+  subst hg2
+  have hs2' : s2 = s1 := hs2
+  subst hs2'
+  obtain ⟨⟨r', o'⟩, s3, e3, h3⟩ := bind_some h2
+  clear h2
+  obtain ⟨g3, e3', hs3⟩ := liftS_some e3
+  have e3'' : some ((r0, th), s2.g) = some ((r', o'), g3) := e3'
+  cases e3''
+  have hs3' : s3 = s2 := hs3
+  subst hs3'
+  obtain ⟨sx, s4, eg, h4⟩ := bind_some h3
+  clear h3
+  have eg' : some (s3, s3) = some (sx, s4) := eg
+  cases eg'
+  rw [if_neg (by show ¬ s3.g.drop = true; rw [hok.nodrop]; simp)] at h4
+  obtain ⟨u2, s5, hw, hp⟩ := bind_some h4
+  have hp' : some (some (r0, th), s5) = some (some (r, o), s') := hp
+  cases hp'
+  have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok hG hkeys
+  refine ⟨rfl, rfl, hlaw.1, ?_⟩
+  intro σ w n f rs hW hN hRA hLA
+  rw [riders_cons, riders_cons]
+  exact hlaw.2 w n f rs hW hN hRA hLA
+
 end Formalization.SkaModel.RunSpec
