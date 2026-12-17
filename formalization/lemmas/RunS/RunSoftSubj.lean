@@ -29,7 +29,10 @@ that the two are the same on the callee's need (`sameOn`), from two facts of the
 7. `subj_fail`: the common part of the two forms of (SUBJ).
 8. `subj_free_ok`, `subj_ok`: `SubjFreeOK` and `SubjOK` as lemmas, from `StOK`, `ReqOK`, `hsrc`, (SRC-BOND),
    (NED-NOPROXY), (FREE-YES) and four premises that are OURS and executed (0 false): (BOND-PURE) (row `eSubjPure`
-   of H38), (REQ-NODEF), (COVER), (TOPS-APART) (rows `eReqNoDef`, `eCover`, `eTopsApart` of H46). -/
+   of H38), (REQ-NODEF), (COVER), (TOPS-APART) (rows `eReqNoDef`, `eCover`, `eTopsApart` of H46).
+9. `cuts_src`: `hsrc` (row `eTrySrc`) is a fact of the text of `+soft-cut` (`softCutM_src`, `softCutsM_src`).
+10. `soft_emit_free1S`, `soft_emit_free0S`, `soft_emit_meanS`: the three laws of `+soft-emit` with tries,
+   without `hSubj` and `hsrc`. -/
 
 set_option maxRecDepth 8000
 
@@ -1390,7 +1393,8 @@ theorem cuts_src {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
 
 /-! ## 10. The three laws of `+soft-emit` with tries, (SUBJ) and `hsrc` discharged -/
 
-/-- **`+soft-emit` for a tail call with tries (kind 1), on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free1` without `hSubj` and `hsrc`, under
+/-- **`+soft-emit` for a tail call with tries (kind 1), on the free path, with (SUBJ) a lemma** (`subj_free_ok`):
+`soft_emit_free1` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
@@ -1431,7 +1435,8 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
 
-/-- **`+soft-emit` for a call of kind 0 with tries, on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free0` without `hSubj` and `hsrc`, under
+/-- **`+soft-emit` for a call of kind 0 with tries, on the free path, with (SUBJ) a lemma** (`subj_free_ok`):
+`soft_emit_free0` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
@@ -1485,7 +1490,8 @@ theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
     Aft hAo hAn hAj hLive hXD
 
-/-- **`+soft-emit` for a deferred `%mean` (kind 2) with tries, on the flag path, with (SUBJ) a lemma** (`subj_ok`): `soft_emit_mean` without `hSubj` and `hsrc`, under
+/-- **`+soft-emit` for a deferred `%mean` (kind 2) with tries, on the flag path, with (SUBJ) a lemma** (`subj_ok`):
+`soft_emit_mean` without `hSubj` and `hsrc`, under
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
