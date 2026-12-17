@@ -34,6 +34,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {σ : Type}
+
 /-! ## 1. The cut of the meaning is the cut of the ops, then the cut of the meaning of every top -/
 
 /-- The cut of the meaning of a top: the noun against the need at the node, with the prefix 1. -/
@@ -421,5 +423,78 @@ theorem cutAll_recs (sur : NeedOrd) (k : Sock) (og : Nat → Nat) (V : Nat → N
           (List.map (fun q => (⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ : Taken)) rest) with
       | none => simp
       | some cs => simp
+
+/-! ## 5. The hooks of `RunS` at the block of the bond, against the closed code -/
+
+/-- The recorded requests are taken: no `%lax` in a need, and the source of each, seen through `u`, holds its
+noun. -/
+theorem takeRec_recs (u : Nat → Nat) (m : Regs) (og : Nat → Nat) (V : Nat → Noun) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)),
+      (∀ q ∈ reqs, noLax q.2.1 = true ∧ read (u q.1) m = some (V (og q.1))) →
+      reqs.mapM (takeRec u m) =
+        some (reqs.map fun q => (⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ : Taken))
+  | [], _ => by simp
+  | q :: rest, h => by
+    have ih := takeRec_recs u m og V rest (fun q' hq' => h q' (List.mem_cons_of_mem _ hq'))
+    have e : takeRec u m q = some ⟨V (og q.1), q.2.1, [], q.2.2.1, q.2.2.2⟩ := by
+      obtain ⟨h1, h2⟩ := h q (List.mem_cons.2 (Or.inl rfl))
+      simp [takeRec, h1, h2]
+    simp [List.mapM_cons, ih, e]
+
+/-- **The entry to the block of the bond in `RunS`** (`softFill`), with no request at a soft label of the call:
+the cuts of the meaning of the recorded requests in order, then the registers and the tries. -/
+theorem softFill_recs {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {m : Regs} (og : Nat → Nat)
+    (V : Nat → Noun) (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1))) :
+    softFill s rq o e m =
+      some ((softCuts e.sur e.b.less og V e.req.reverse).map fun c => fillTries c.tries (fillOwn c.own m)) := by
+  unfold softFill takenAt
+  generalize e.req.reverse = reqs at hr ⊢
+  rw [takeRec_recs _ m og V reqs hr, hp]
+  simp [cutAll_recs]
+
+/-- **A crash of the cuts of the closed code is a crash of `RunS` on entry to the block of the bond.** -/
+theorem softFill_crash {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {m : Regs} {og : Nat → Nat}
+    {V : Nat → Noun} (hk : ∀ a, a ≠ 0 → sureAt a e.sur e.b.less ≠ Option.none)
+    (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = Option.none) :
+    softFill s rq o e m = some Option.none := by
+  rw [softFill_recs og V hp hr, softCuts_none hk hH]
+  rfl
+
+/-- **Where every top fits, `RunS` enters the block of the bond with the store of the closed code**: the
+registers of the cuts of the ops, then every top filled whole (the good path of every `+soft-try`). -/
+theorem softFill_fit {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {m : Regs} {og : Nat → Nat}
+    {V : Nat → Noun} {H : HCut} (hk : ∀ a, a ≠ 0 → sureAt a e.sur e.b.less ≠ Option.none)
+    (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = some H) (hl : ∀ t ∈ H.tops, TopLow e.sur e.b.less t)
+    (hall : ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true)
+    (hn : ∀ C, softCuts e.sur e.b.less og V e.req.reverse = some C → (C.own.map (·.1)).Nodup) :
+    softFill s rq o e m = some (some (topsFill H.tops (fillOwn H.own m))) := by
+  obtain ⟨C, eC, tC, fC⟩ := softCuts_fit hk hH hl
+  have t0 : C.tries = [] := tC.2 (fun t ht => (hall t ht).1)
+  rw [softFill_recs og V hp hr, eC]
+  show some (some (fillTries C.tries (fillOwn C.own m))) = _
+  rw [t0, fC hall (hn C eC) m]
+  rfl
+
+/-- **Where every top fits, `RunS` goes on to the plain call after the body of the block of the bond**
+(`softJump` answers that no try has failed), as the closed code does with no flag set.  `m`: the store after the
+body. -/
+theorem softJump_fit (O : Oracle σ) (scry : Noun) {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall}
+    (st : σ) {m : Regs} (tr : Trace) {og : Nat → Nat} {V : Nat → Noun} {H : HCut}
+    (hk : ∀ a, a ≠ 0 → sureAt a e.sur e.b.less ≠ Option.none) (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = some H) (hl : ∀ t ∈ H.tops, TopLow e.sur e.b.less t)
+    (hall : ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) :
+    softJump O scry s rq o e st m tr = some Option.none := by
+  obtain ⟨C, eC, tC, _⟩ := softCuts_fit hk hH hl
+  have t0 : C.tries = [] := tC.2 hall
+  unfold softJump takenAt
+  generalize e.req.reverse = reqs at hr eC ⊢
+  rw [takeRec_recs _ m og V reqs hr, hp]
+  simp [cutAll_recs, eC, t0]
 
 end Formalization.SkaModel.RunSpec
