@@ -213,18 +213,41 @@ theorem emitC_at {g g' : Gen TM} {b : Blob} {o : Nat} (hd : g.drop = false)
 theorem aliasDst_regs {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ Opt.poleRegs p := by
   cases p <;> simp_all [Opt.aliasDst, Opt.poleRegs]
 
-/-- The loop of `+mono-try-call` keeps a state that emits code so. -/
-theorem monoTryLoop_nodrop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : Gen TM) (o' : Nat),
-    monoTryLoop fail ned r o g = some (o', g') → g.drop = false → g'.drop = false
+/-- **A later state of `gen` that emits code, with the same `cond` and the old blocks**: what the loops of the
+tries do to `gen`, statically. -/
+structure GExt (g g' : Gen TM) : Prop where
+  drop : g'.drop = false
+  cond : g'.cond = g.cond
+  bo : g.bo ≤ g'.bo
+  blocks : ∀ k, k < g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k
+
+theorem GExt.refl {g : Gen TM} (hd : g.drop = false) : GExt g g := ⟨hd, rfl, Nat.le_refl _, fun _ _ => rfl⟩
+
+theorem GExt.trans {g g1 g2 : Gen TM} (h1 : GExt g g1) (h2 : GExt g1 g2) : GExt g g2 :=
+  ⟨h2.drop, h2.cond.trans h1.cond, Nat.le_trans h1.bo h2.bo,
+    fun k hk => (h2.blocks k (Nat.lt_of_lt_of_le hk h1.bo)).trans (h1.blocks k hk)⟩
+
+theorem GExt.emit {g : Gen TM} (hd : g.drop = false) (b : Blob) :
+    GExt g { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } :=
+  ⟨hd, rfl, Nat.le_succ _, fun k hk => by
+    show HoonMap.get (HoonMap.put g.blocks g.bo b) k = _
+    rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hk)]⟩
+
+theorem GExt.re {g : Gen TM} (hd : g.drop = false) (n : Nat) : GExt g { g with re := n } :=
+  ⟨hd, rfl, Nat.le_refl _, fun _ _ => rfl⟩
+
+/-- The loop of `+mono-try-call`, statically. -/
+theorem monoTryLoop_ext (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : Gen TM) (o' : Nat),
+    monoTryLoop fail ned r o g = some (o', g') → g.drop = false → GExt g g'
   | Need.none, r, o, g, g', o', h, hd => by
     have e : some (o, g) = some (o', g') := h
-    cases e; exact hd
+    cases e; exact GExt.refl hd
   | Need.lax _ _ _ _, r, o, g, g', o', h, hd => by simp [monoTryLoop, crashM] at h
   | Need.this rn, r, o, g, g', o', h, hd => by
     unfold monoTryLoop at h
     split at h
     · simp [crashM] at h
-    · obtain ⟨_, e⟩ := emitC_at hd h; rw [e]; exact hd
+    · obtain ⟨_, e⟩ := emitC_at hd h; rw [e]; exact GExt.emit hd _
   | Need.pair hh t, r, o, g, g', o', h, hd => by
     unfold monoTryLoop at h
     obtain ⟨rt, ga, h1, h⟩ := bindC_some h
@@ -234,14 +257,16 @@ theorem monoTryLoop_nodrop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : G
     have e2 : some (g.re + 1, { g with re := g.re + 1 + 1 }) = some (rh, gb) := h2
     cases e2
     obtain ⟨ot, gc, h3, h⟩ := bindC_some h
-    have d3 := monoTryLoop_nodrop fail t _ _ _ _ _ h3 hd
+    have d3 := monoTryLoop_ext fail t _ _ _ _ _ h3 hd
     obtain ⟨oh, gd, h4, h⟩ := bindC_some h
-    have d4 := monoTryLoop_nodrop fail hh _ _ _ _ _ h4 d3
+    have d4 := monoTryLoop_ext fail hh _ _ _ _ _ h4 d3.drop
     obtain ⟨os, ge, h5, h⟩ := bindC_some h
-    obtain ⟨_, e5⟩ := emitC_at d4 h5
-    have d5 : ge.drop = false := by rw [e5]; exact d4
-    obtain ⟨_, e6⟩ := emitC_at d5 h
-    rw [e6]; exact d5
+    obtain ⟨_, e5⟩ := emitC_at d4.drop h5
+    subst e5
+    obtain ⟨_, e6⟩ := emitC_at (g := { gd with bo := gd.bo + 1, blocks := HoonMap.put gd.blocks gd.bo _ }) d4.drop h
+    subst e6
+    exact ((((GExt.re hd (g.re + 1 + 1)).trans d3).trans d4).trans (GExt.emit d4.drop _)).trans
+      (GExt.emit (g := { gd with bo := gd.bo + 1, blocks := HoonMap.put gd.blocks gd.bo _ }) d4.drop _)
   | Need.both rn hh t, r, o, g, g', o', h, hd => by
     unfold monoTryLoop at h
     obtain ⟨rt, ga, h1, h⟩ := bindC_some h
@@ -251,35 +276,35 @@ theorem monoTryLoop_nodrop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g g' : G
     have e2 : some (g.re + 1, { g with re := g.re + 1 + 1 }) = some (rh, gb) := h2
     cases e2
     obtain ⟨ot, gc, h3, h⟩ := bindC_some h
-    have d3 := monoTryLoop_nodrop fail t _ _ _ _ _ h3 hd
+    have d3 := monoTryLoop_ext fail t _ _ _ _ _ h3 hd
     obtain ⟨oh, gd, h4, h⟩ := bindC_some h
-    have d4 := monoTryLoop_nodrop fail hh _ _ _ _ _ h4 d3
+    have d4 := monoTryLoop_ext fail hh _ _ _ _ _ h4 d3.drop
     split at h
     · simp [crashM] at h
     · obtain ⟨os, ge, h5, h⟩ := bindC_some h
-      obtain ⟨_, e5⟩ := emitC_at d4 h5
-      have d5 : ge.drop = false := by rw [e5]; exact d4
-      obtain ⟨_, e6⟩ := emitC_at d5 h
-      rw [e6]; exact d5
+      obtain ⟨_, e5⟩ := emitC_at d4.drop h5
+      subst e5
+      obtain ⟨_, e6⟩ := emitC_at (g := { gd with bo := gd.bo + 1, blocks := HoonMap.put gd.blocks gd.bo _ }) d4.drop h
+      subst e6
+      exact ((((GExt.re hd (g.re + 1 + 1)).trans d3).trans d4).trans (GExt.emit d4.drop _)).trans
+        (GExt.emit (g := { gd with bo := gd.bo + 1, blocks := HoonMap.put gd.blocks gd.bo _ }) d4.drop _)
 
-/-- `+soft-try` keeps a state that emits code so. -/
-theorem softTry_nodrop {src : Nat} {ned : Need} {pre f nxt n : Nat} {g g' : Gen TM}
-    (h : softTry src ned pre f nxt g = some (n, g')) (hd : g.drop = false) : g'.drop = false := by
+/-- `+soft-try`, statically. -/
+theorem softTry_ext {src : Nat} {ned : Need} {pre f nxt n : Nat} {g g' : Gen TM}
+    (h : softTry src ned pre f nxt g = some (n, g')) (hd : g.drop = false) : GExt g g' := by
   unfold softTry at h
   obtain ⟨merge, g1, h1, h⟩ := bindC_some h
   obtain ⟨_, e1⟩ := emitC_at hd h1
-  have d1 : g1.drop = false := by rw [e1]; exact hd
+  have x1 : GExt g g1 := by rw [e1]; exact GExt.emit hd _
   obtain ⟨tem, g2, h2, h⟩ := bindC_some h
   have h2' : liftS (needOrdAllocRegs (needToOrd ned)) ⟨g1, HoonMap.empty, HoonMap.empty⟩ =
       some (tem, ⟨g2, HoonMap.empty, HoonMap.empty⟩) := by
     unfold liftS; rw [h2]; rfl
-  have e2 := congrArg GenSf.g (alloc_rew h2').1
-  have d2 : g2.drop = false := by
-    have := congrArg Gen.drop e2
-    exact this.trans d1
+  have e2 : g2 = { g1 with re := g2.re } := congrArg GenSf.g (alloc_rew h2').1
+  have x2 : GExt g1 g2 := by rw [e2]; exact GExt.re x1.drop _
   obtain ⟨good, g3, h3, h⟩ := bindC_some h
-  obtain ⟨_, e3⟩ := emitC_at d2 h3
-  have d3 : g3.drop = false := by rw [e3]; exact d2
+  obtain ⟨_, e3⟩ := emitC_at x2.drop h3
+  have x3 : GExt g2 g3 := by rw [e3]; exact GExt.emit x2.drop _
   obtain ⟨zer, g4, h4, h⟩ := bindC_some h
   have e4 : some (g3.re, { g3 with re := g3.re + 1 }) = some (zer, g4) := h4
   cases e4
@@ -287,17 +312,19 @@ theorem softTry_nodrop {src : Nat} {ned : Need} {pre f nxt n : Nat} {g g' : Gen 
   have e5 : some (g3.re + 1, { g3 with re := g3.re + 1 + 1 }) = some (one, g5) := h5
   cases e5
   obtain ⟨bad, g6, h6, h⟩ := bindC_some h
-  obtain ⟨_, e6⟩ := emitC_at (g := { g3 with re := g3.re + 1 + 1 }) d3 h6
-  have d6 : g6.drop = false := by rw [e6]; exact d3
-  exact monoTryLoop_nodrop _ _ _ _ _ _ _ h d6
+  obtain ⟨_, e6⟩ := emitC_at (g := { g3 with re := g3.re + 1 + 1 }) x3.drop h6
+  have x6 : GExt { g3 with re := g3.re + 1 + 1 } g6 := by
+    rw [e6]; exact GExt.emit (g := { g3 with re := g3.re + 1 + 1 }) x3.drop _
+  exact ((((x1.trans x2).trans x3).trans (GExt.re x3.drop _)).trans x6).trans
+    (monoTryLoop_ext _ _ _ _ _ _ _ h x6.drop)
 
-/-- The loop of `flag` keeps a state that emits code so. -/
-theorem softFlagLoop_nodrop (f0 : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : List Nat) (nxt : Nat) (g g' : Gen TM)
-    (r : Nat × Nat), softFlagLoop f0 L F nxt g = some (r, g') → g.drop = false → g'.drop = false
+/-- The loop of `flag`, statically. -/
+theorem softFlagLoop_ext (f0 : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : List Nat) (nxt : Nat) (g g' : Gen TM)
+    (r : Nat × Nat), softFlagLoop f0 L F nxt g = some (r, g') → g.drop = false → GExt g g'
   | [], F, nxt, g, g', r, h, hd => by
     have e : some ((nxt, f0), g) = some (r, g') := h
     cases e
-    exact hd
+    exact GExt.refl hd
   | _ :: _, [], nxt, g, g', r, h, _ => by
     have e : (Option.none : Option ((Nat × Nat) × Gen TM)) = some (r, g') := h
     cases e
@@ -307,7 +334,8 @@ theorem softFlagLoop_nodrop (f0 : Nat) : ∀ (L : List (Nat × Nat × Need)) (F 
     obtain ⟨⟨fir', f'⟩, g2, h2, h⟩ := bindC_some h
     have e : some ((fir', fl), g2) = some (r, g') := h
     cases e
-    exact softFlagLoop_nodrop f0 tops fla n g1 g' _ h2 (softTry_nodrop h1 hd)
+    have x1 := softTry_ext h1 hd
+    exact x1.trans (softFlagLoop_ext f0 tops fla n g1 g' _ h2 x1.drop)
 
 set_option maxHeartbeats 1600000 in
 /-- **A tail call that `+soft-emit` closes with tries, up to `+soft-free`**: `+soft-cons` moves `re-gen` only,
