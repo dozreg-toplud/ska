@@ -689,4 +689,112 @@ theorem hardCuts_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) (og 
         · exact hardCut_low hs _ _ _ _ X hx t' h1
         · exact hardCuts_low hs og V rest Y hy t' h1
 
+/-! ## 7. (SURE-SOME) and (SURE-LOW) of an open call of a `StOK` state (Fable 5.2, twenty-first run)
+
+`CallShape` has the clauses `nolax` (`sureNoLax c.sur`) and `bell` (`c.b.less ≠ void`) since this run.  So, of an
+open call of a `StOK` state, `+sure-at` answers at every node not 0 ((SURE-SOME), `sureAt_ans`, the lemma
+`sureAt_some` of `lemmas/Ska/RunTotalEmit.lean` proved here again: that file is not below `RunS`), and every top
+of the cuts of the ops is low ((SURE-LOW), `hardCut_low`).  The theorems of sections 3 to 5 are restated with
+both discharged. -/
+
+/-- `+cell-sure` answers on a sock that is not void. -/
+theorem cellSure_ans (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) : ∃ c, cellSure sur k = some c := by
+  unfold cellSure
+  rcases k with _ | ⟨c, d⟩
+  · exact absurd rfl hk
+  · cases sur <;> simp only <;> first | exact ⟨_, rfl⟩ | (rcases c with _ | _ | _ <;> rcases d with _ | _ <;> simp)
+
+theorem soHed_nv {k : Sock} (hk : k ≠ Sock.void) : So.hed k ≠ Sock.void := by
+  rcases k with _ | ⟨c, d⟩
+  · exact absurd rfl hk
+  · rcases c with _ | _ | _ <;> rcases d with _ | _ <;> simp [So.hed, Sock.dunno]
+
+theorem soTel_nv {k : Sock} (hk : k ≠ Sock.void) : So.tel k ≠ Sock.void := by
+  rcases k with _ | ⟨c, d⟩
+  · exact absurd rfl hk
+  · rcases c with _ | _ | _ <;> rcases d with _ | _ <;> simp [So.tel, Sock.dunno]
+
+/-- **(SURE-SOME)**: `+sure-at` answers at an axis not 0 of a sock that is not void. -/
+theorem sureAt_ans (axe : Nat) (sur : NeedOrd) (k : Sock) (ha : axe ≠ 0) (hk : k ≠ Sock.void) :
+    ∃ b, sureAt axe sur k = some b := by
+  by_cases h1 : axe = 1
+  · subst h1; rw [sureAt_one]; exact cellSure_ans sur hk
+  · have ha2 : 2 ≤ axe := by omega
+    rw [sureAt_step ha2]
+    have hm : mas axe < axe := mas_lt axe ha2
+    have hp : mas axe ≠ 0 := by have := mas_pos axe ha2; omega
+    split
+    · exact sureAt_ans _ _ _ hp (soHed_nv hk)
+    · exact sureAt_ans _ _ _ hp (soTel_nv hk)
+termination_by axe
+decreasing_by all_goals first | assumption | omega
+
+/-- (SURE-SOME) in the form that `softCut_hard` takes. -/
+theorem sureAt_ne (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) :
+    ∀ a, a ≠ 0 → sureAt a sur k ≠ Option.none := by
+  intro a ha h
+  obtain ⟨b, hb⟩ := sureAt_ans a sur k ha hk
+  rw [hb] at h; cases h
+
+/-- (SURE-SOME) of an open call of a `StOK` state. -/
+theorem StOK.sure_some {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
+    ∀ a, a ≠ 0 → sureAt a e.sur e.b.less ≠ Option.none :=
+  sureAt_ne e.sur (hok.dom.shape o e he).bell
+
+/-- **`softCut_fit` at an open call of a `StOK` state**: no premise on `+sure-at` and none on the tops. -/
+theorem softCut_fitS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    {ned : Need} {v : Noun} {node pre : Nat} {H : HCut} (hH : hardCut e.sur e.b.less ned v node pre = some H) :
+    ∃ C, softCut e.sur e.b.less ned v node pre = some C ∧
+      (C.tries = [] ↔ ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) ∧
+      ((∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true) → (C.own.map (·.1)).Nodup →
+        ∀ m, fillOwn C.own m = topsFill H.tops (fillOwn H.own m)) :=
+  softCut_fit (hok.sure_some he) hH (hardCut_low (hok.dom.shape o e he).nolax _ _ _ _ H hH)
+
+/-- **`softCuts_fit` at an open call of a `StOK` state** (the recorded requests in order). -/
+theorem softCuts_fitS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    {og : Nat → Nat} {V : Nat → Noun} {reqs : List (Nat × Need × Nat × Nat)} {H : HCut}
+    (hH : hardCuts e.sur e.b.less og V reqs = some H) :
+    ∃ C, softCuts e.sur e.b.less og V reqs = some C ∧
+      (C.tries = [] ↔ ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) ∧
+      ((∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true) → (C.own.map (·.1)).Nodup →
+        ∀ m, fillOwn C.own m = topsFill H.tops (fillOwn H.own m)) :=
+  softCuts_fit (hok.sure_some he) hH (hardCuts_low (hok.dom.shape o e he).nolax og V reqs H hH)
+
+/-- **`softFill_fit` at an open call of a `StOK` state**: with no request at a soft label of the call, where every
+top of the cuts of the ops fits, `RunS` enters the block of the bond with the store of the closed code. -/
+theorem softFill_fitS {s : GenSf TM} (hok : StOK s) {rq : List Req} {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) {m : Regs} {og : Nat → Nat} {V : Nat → Noun} {H : HCut}
+    (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = some H)
+    (hall : ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true ∧ noLax t.2.2 = true)
+    (hn : ∀ C, softCuts e.sur e.b.less og V e.req.reverse = some C → (C.own.map (·.1)).Nodup) :
+    softFill s rq o e m = some (some (topsFill H.tops (fillOwn H.own m))) :=
+  softFill_fit (hok.sure_some he) hp hr hH (hardCuts_low (hok.dom.shape o e he).nolax og V _ H hH) hall hn
+
+/-- **`softJump_fit` at an open call of a `StOK` state**: where every top fits, `RunS` goes on to the plain call. -/
+theorem softJump_fitS (O : Oracle σ) (scry : Noun) {s : GenSf TM} (hok : StOK s) {rq : List Req} {o : Nat}
+    {e : SoftCall} (he : HoonMap.get s.soft o = some e) (st : σ) {m : Regs} (tr : Trace) {og : Nat → Nat}
+    {V : Nat → Noun} {H : HCut} (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = some H)
+    (hall : ∀ t ∈ H.tops, fits t.2.2 t.2.1 = true) :
+    softJump O scry s rq o e st m tr = some Option.none :=
+  softJump_fit O scry st tr (hok.sure_some he) hp hr hH (hardCuts_low (hok.dom.shape o e he).nolax og V _ H hH) hall
+
+/-- **A crash of the cuts of the ops at an open call of a `StOK` state is a crash of `RunS` there.** -/
+theorem softCuts_noneS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    {og : Nat → Nat} {V : Nat → Noun} {reqs : List (Nat × Need × Nat × Nat)}
+    (hH : hardCuts e.sur e.b.less og V reqs = Option.none) : softCuts e.sur e.b.less og V reqs = Option.none :=
+  softCuts_none (hok.sure_some he) hH
+
+/-- **A crash of the cuts of the ops of the recorded requests of an open call of a `StOK` state is a crash of
+`RunS` at the block of its bond** (`softFill_crash`), with no request at a soft label of the call. -/
+theorem softFill_crashS {s : GenSf TM} (hok : StOK s) {rq : List Req} {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) {m : Regs} {og : Nat → Nat} {V : Nat → Noun}
+    (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1)))
+    (hH : hardCuts e.sur e.b.less og V e.req.reverse = Option.none) : softFill s rq o e m = some Option.none :=
+  softFill_crash (hok.sure_some he) hp hr hH
+
 end Formalization.SkaModel.RunSpec
