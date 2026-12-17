@@ -606,22 +606,24 @@ theorem copyLazyLS_keeps {o : Nat} {first second : Lazy LS} {s : GenSf TM} (hb :
 
 /-- **`+copy` keeps the clauses** (mono `|`): from a state where the two needs have `GoalOK`, share no soft
 label, and are apart ((WAY), no register in common), it returns; `sofp.gen` is the same; the need made has
-`GoalOK`; each of its entries has the label and the way of an entry of one of the two; each of its registers is
+`GoalOK`, and its jump (TH); each of its entries has the label and the way of an entry of one of the two; each of its registers is
 new or a register of one of the two. -/
-theorem copyLS_keeps {first : NextL LS} {second : Lazy LS} {s : GenSf TM}
+theorem copyLS_keeps {first : NextL LS} {second : Lazy LS} {s : GenSf TM} (hf : Fresh s)
     (h1 : GoalOK s first.laz) (h2 : GoalOK s second) (hs : SoftApart s first.laz.ents second.ents)
     (ha : ApartT first.laz second) :
     Ret (copyLS first second : CMS TM (NextL LS)) s (fun r s' => KeepsL s s' ∧ GoalOK s' r.laz ∧
       (∀ e' ∈ r.laz.ents, ∃ e, (e ∈ first.laz.ents ∨ e ∈ second.ents) ∧ e.o = e'.o ∧ e.way = e'.way) ∧
-      ∀ x ∈ lazRegs r.laz, s.g.re ≤ x ∨ x ∈ lazRegs first.laz ∨ x ∈ lazRegs second) := by
+      (∀ x ∈ lazRegs r.laz, s.g.re ≤ x ∨ x ∈ lazRegs first.laz ∨ x ∈ lazRegs second) ∧ ThOK s' r.th) := by
   unfold copyLS
-  refine Ret.bind (Ret.liftS (emit_retR _ s.g)) fun o s1 hh => ?_
-  obtain ⟨⟨k1, rfl, hbo, hre⟩, hsoft, hsofp⟩ := hh
+  refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o s1 hh => ?_
+  obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := hh
+  have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
   have kl1 : KeepsL s s1 := ⟨k1, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
   have hre' : s1.g.re = s.g.re := hre
   refine Ret.bind (copyLazyLS_keeps (o := s.g.bo) hbo (h1.keepL kl1) (h2.keepL kl1)
     (fun e he g hg eq => by rw [hsofp]; exact hs e he g hg eq) ha) fun laz s2 h3 => ?_
   obtain ⟨k2, hg, horg, hregs⟩ := h3
-  exact Ret.pure ⟨kl1.trans k2, hg, horg, fun x hx => (hregs x hx).imp (fun h => by omega) id⟩
+  exact Ret.pure ⟨kl1.trans k2, hg, horg, fun x hx => (hregs x hx).imp (fun h => by omega) id,
+    ThOK.fresh hf (kl1.trans k2) (hbo.keep k2.g.keep) (by have := k2.g.keep.bo; omega)⟩
 
 end Formalization.SkaModel.Total

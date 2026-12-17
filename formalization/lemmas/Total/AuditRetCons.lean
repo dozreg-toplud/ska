@@ -10,3 +10,4 @@ open Formalization.SkaModel.Total
 #print axioms cons_next
 #print axioms RunPost.of_keepL
 #print axioms runKeeps_cons
+#print axioms past_th

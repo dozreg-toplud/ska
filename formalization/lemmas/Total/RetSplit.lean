@@ -702,7 +702,8 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
       Origin s s' nex.laz.ents r.1.ents ∧ Origin s s' nex.laz.ents r.2.1.ents ∧ r.2.2 = s.g.bo ∧
       Blk s'.g r.2.2 ∧ ApartT r.1 r.2.1 ∧ OriginW s.g.bo nex.laz.ents r.1.ents ∧
       OriginW s.g.bo nex.laz.ents r.2.1.ents ∧
-      ∀ x ∈ lazRegs r.1 ++ lazRegs r.2.1, (s.g.re ≤ x ∧ x < s'.g.re) ∨ x ∈ lazRegs nex.laz) := by
+      (∀ x ∈ lazRegs r.1 ++ lazRegs r.2.1, (s.g.re ≤ x ∧ x < s'.g.re) ∨ x ∈ lazRegs nex.laz) ∧
+      HoonMap.get s'.sofp s.g.bo = none ∧ s.g.bo < s'.g.bo) := by
   unfold splitLS
   refine Ret.bind (Ret.liftS (emit_retB _ s.g)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, eo, eb, hbo⟩, hsoft1, hsofp1⟩ := h1
@@ -732,7 +733,7 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
       omega) hT.2.1,
     fun x hx y hy eq => ?_, fun l p hp => ?_, fun x hx _ => orig x (Or.inl hx),
     fun x hx _ => orig x (Or.inr hx), rfl, eb.keep fr.g.keep, hT.2.2.1, hT.2.2.2.1, hT.2.2.2.2.1,
-    hT.2.2.2.2.2⟩
+    hT.2.2.2.2.2, ?_, by omega⟩
   · rcases fr.low l (by omega) with h' | ⟨h', _⟩
     · rw [h', hsofp1] at hp; exact hp
     · rw [h'] at hp; cases hp
@@ -753,6 +754,9 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     rcases fr.low l (by omega) with h' | ⟨_, e, he, eo⟩
     · exact Or.inl (by rw [h', hsofp1]; exact hp)
     · exact Or.inr ⟨e, he, eo⟩
+  · rcases fr.low s.g.bo (by omega) with h' | ⟨h', _⟩
+    · rw [h', hsofp1]; exact hf _ (Nat.le_refl _)
+    · exact h'
 
 /-! ## (REGS) of the halves of a sure need
 

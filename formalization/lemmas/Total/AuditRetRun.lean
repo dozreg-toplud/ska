@@ -15,3 +15,8 @@ open Formalization.SkaModel.Total
 #print axioms GoalOK.regsLt
 #print axioms ApartT.post
 #print axioms Hinted.some
+#print axioms emit_retT
+#print axioms ThOK.keepF
+#print axioms ThOK.fresh
+#print axioms simpleNextL_retT
+#print axioms runLCX_n1_th
