@@ -236,7 +236,15 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
         { ok := ok5
           bo_le := by show sa.g.bo ≤ s4.g.bo + 1; omega
           re_le := hre
-          frame := fun x hx h1 h2 => by rw [U x (by omega)]; exact P.frame x hx h1 h2
+          frame := fun x hx hl h1 h2 => by rw [U x (by omega)]; exact P.frame x hx hl h1 h2
+          th_lax := fun h _ => absurd h (Nat.not_lt.2 hbo)
+          jumps := fun t ht hn hj => NoJmp.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.jumps t ht hn hj).emit _ (by
+              simp [finTargets]
+              intro h'
+              rcases P.th_new with h2 | h2
+              · omega
+              · exact hn (h'.trans h2))) rfl rfl
           soft_keys := P.soft_keys
           soft_old := P.soft_old
           req_old := P.req_old.trans (R2 := []) (ReqOld.of_eq (fun _ _ => rfl)) hbo hre (fun r hr => Or.inr hr)

@@ -223,9 +223,18 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
   re_le := Nat.le_trans Pq.re_le Pp.re_le
   frame := fun o ho => by
-    rw [Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun q hq e => by have := (Pq.ent q hq).1; omega)
-      (Pq.blk o ho)]
+    rw [Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun h => Pq.th_lax (h ▸ ho))
+      (fun q hq e => by have := (Pq.ent q hq).1; omega) (Pq.blk o ho)]
     exact Pq.frame o ho
+  th_lax := fun h => by
+    have h1 : nex.th.there < s1.g.bo := Nat.lt_of_lt_of_le h Pq.bo_le
+    have h2 : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
+    exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h))
+  jumps := Pq.jumps.trans Pp.jumps Pq.bo_le (fun t ht h => by
+    have h' : t = nq.th.there := h
+    rcases Pq.th_new with h2 | h2
+    · omega
+    · rw [h']; exact h2)
   soft_old := fun o ho => by
     rw [Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le)
       (fun q hq p hp e => by have := Pq.lab_new q hq p hp; omega)]
@@ -285,12 +294,23 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
   ok := Pp.ok
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
   re_le := Nat.le_trans Pq.re_le Pp.re_le
-  frame := fun o ho hne hnb => by
-    rw [Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun q hq e => by
+  frame := fun o ho hl hne hnb => by
+    rw [Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun h => by
+        have h1 : nq.th.there < sa.g.bo := h ▸ ho
+        exact Pq.th_lax h1 (hl (h.trans (Pq.th_new.resolve_left (by omega))))) (fun q hq e => by
         rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩
         · omega
         · exact hne e' he' (heq.trans e)) (fun h => hnb (Pq.blk o ho h))]
-    exact Pq.frame o ho hne hnb
+    exact Pq.frame o ho hl hne hnb
+  th_lax := fun h hl => by
+    have h1 : nex.th.there < s1.g.bo := Nat.lt_of_lt_of_le h Pq.bo_le
+    have h2 : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
+    exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h) hl)
+  jumps := Pq.jumps.trans Pp.jumps Pq.bo_le (fun t ht h => by
+    have h' : t = nq.th.there := h
+    rcases Pq.th_new with h2 | h2
+    · omega
+    · exact h'.trans h2)
   soft_keys := fun o ho h => Pp.soft_keys o (Nat.lt_of_lt_of_le ho Pq.bo_le) (Pq.soft_keys o ho h)
   req_old := Pq.req_old.trans Pp.req_old Pq.bo_le Pq.re_le (fun r hr => Or.inr hr) (fun r hr => (Pq.regs r hr).1)
   soft_old := fun o ho hne => by

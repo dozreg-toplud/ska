@@ -95,6 +95,9 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
     RidersApart ((first.laz, A 0, whole) :: (second, A 0, whole) :: rs) →
     ∃ f', RunS w s' nex.th (riders nex.th.there ((nex.laz, v, f) :: rs)) =
       RunS w s first.th (riders first.th.there ((first.laz, v, f') :: (second, v, f') :: rs))
+  /-- (JUMPS), since 2026-12-17: the new block hops to the `then` of the `next`; the other blocks keep their
+  jump targets -/
+  jumps : Jmps s s' (fun t => t = first.th.there)
 
 /-- The entries of the two needs and of the riders are at old blocks. -/
 theorem CopyPre.ridersE_lt {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second)
@@ -258,7 +261,11 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
   rw [show nex = ⟨nex.laz, jmp0 s.g.bo⟩ from by rw [← X.th]]
   refine ⟨hok', rfl, rfl, by show s.g.bo ≤ gb.bo; omega, hre', htg, hcd, frm, keep, rfl, Nat.le_refl _,
     ⟨_, by show HoonMap.get (unpM gb) s.g.bo = _; rw [hunp, U1, if_pos rfl]; rfl, rfl⟩, ?_, hregs, hndN, ?_,
-    fun k e hke => Or.inl (by rw [← hcd]; exact hke), ?_⟩
+    fun k e hke => Or.inl (by rw [← hcd]; exact hke), ?_,
+    (Jmps.emit s (T := fun t => t = first.th.there) ⟨[], [], Termin.hop first.th⟩ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
+      (Jmps.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp) (Nat.le_succ _)
+      (fun _ _ h => h.elim)⟩
   · -- the entries of the need handed back
     intro q hq
     obtain ⟨e, he, heo⟩ := X.ent q hq

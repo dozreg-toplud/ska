@@ -879,11 +879,15 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         rw [← ho]; exact hq q' hq''))]
     rfl
   have hpost : PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
-    refine ⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
+    refine ⟨⟨?ok, ?bo, hre, ?frame, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl,
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
-      fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl)⟩
+      fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl⟩,
+      (Jmps.emit sa (T := fun t => t = tt) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun t ht => by
+        simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
+        (Jmps.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp) (Nat.le_succ _)
+        (fun _ _ h => h.elim)⟩
     case tags =>
       intro o _
       show HoonMap.get gb.tags o = _
@@ -897,7 +901,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     case ok => exact hwk.ok hok1
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
-      intro x hx hq _
+      intro x hx _ hq _
       show HoonMap.get (unpM gb) x = _
       rw [hget_old x (Nat.ne_of_lt hx), hnoK x hx hq]
       cases HoonMap.get (unpM sa.g) x <;> rfl

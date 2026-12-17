@@ -378,7 +378,30 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) :
     Step G (cutG G o b tag g t t0 t1 R) (· = o) (fun tg => HoonMap.get G.tags o = some tg) := by
   have hd := hok.nodrop
-  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp⟩
+  case jmp =>
+    -- (JUMPS): the new blocks jump among themselves; the block that holds the old terminator has its targets
+    intro t' ht' hj x bx hbx
+    rw [cutG_blocks] at hbx
+    by_cases h1 : x = o
+    · rw [if_pos h1] at hbx; cases hbx; simp [finTargets]; omega
+    rw [if_neg h1] at hbx
+    by_cases h2 : x = G.bo + 2
+    · rw [if_pos h2] at hbx; cases hbx; exact hj o b hb
+    rw [if_neg h2] at hbx
+    by_cases h3 : x = G.bo + 4
+    · rw [if_pos h3] at hbx; cases hbx; simp [finTargets, jmp0]; omega
+    rw [if_neg h3] at hbx
+    by_cases h4 : x = G.bo + 1
+    · rw [if_pos h4] at hbx; cases hbx; simp [finTargets]; omega
+    rw [if_neg h4] at hbx
+    by_cases h5 : x = G.bo
+    · rw [if_pos h5] at hbx; cases hbx; simp [finTargets]; omega
+    rw [if_neg h5] at hbx
+    by_cases h6 : x = G.bo + 3
+    · rw [if_pos h6] at hbx; cases hbx; simp [finTargets, jmp0]; omega
+    rw [if_neg h6] at hbx
+    exact hj x bx hbx
   · intro x hx
     show HoonMap.get (HoonMap.put (HoonMap.put G.tags G.bo tag) (G.bo + 1) tag) x = _
     rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega)]

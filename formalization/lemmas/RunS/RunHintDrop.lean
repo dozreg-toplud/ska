@@ -81,7 +81,7 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (by simp [Sure.bunt, flattenNeed])
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
     (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
-    trivial rfl g5 hride hp5 h6 h7
+    trivial rfl g5 hride hp5 h6 h7 (fun _ => rfl)
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs fuel f hW hN hRA hO hF hR hSome
   obtain ⟨fc, fP, hT⟩ := EQT w subj rs fuel f hW hN hRA hO hF hR hSome

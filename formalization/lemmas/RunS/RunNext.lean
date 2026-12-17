@@ -239,14 +239,20 @@ theorem ReqOld.mono {sa sb : GenSf TM} {R R' : List Nat} (h : ReqOld sa sb R)
   obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h o ho c' hc'
   exact ⟨c, hc, b1, n1, k1, d1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
 
-/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
-structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
+/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
+but (JUMPS).  (Apart since 2026-12-17: the ending shared by the calls of two parts hands these back toward any
+need and target, and (JUMPS) toward the targets that the blocks of the call jump to.) -/
+structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop where
   ok : StOK sb
   bo_le : sa.g.bo ≤ sb.g.bo
   re_le : sa.g.re ≤ sb.g.re
   /-- frame: an old block that holds no entry of the goal's need, and is neither the block of the bond nor the
-  head of the soft call of an entry of the goal's need, has the same open code -/
-  frame : ∀ o, o < sa.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ o) → ¬ SoftBlk sa laz o →
+  head of the soft call of an entry of the goal's need, has the same open code; the goal's TARGET is excused
+  when the sure part of the goal's need holds a `%lax` (since 2026-12-17, finding F-K: `+collapse-lazy-atom`
+  puts the ops of a `%lax` need in front of the target, Hoon lines 6021 and 6029).  Executed: harness H23,
+  row `nFrameL`. -/
+  frame : ∀ o, o < sa.g.bo → (o = th.there → noLax laz.sure.ned = true) →
+    (∀ q ∈ entries (A 0) laz whole, q.o ≠ o) → ¬ SoftBlk sa laz o →
     HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o
   /-- frame of the soft calls: no soft call is opened at an old block; a soft call that no entry of the goal's
   need is a label of is the same; an old soft label that is no entry of the goal's need is the same; an old
@@ -302,6 +308,18 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   /-- the clause of SPEC-CASES 7.4 (b): the record of an old soft call gains only requests on registers that are
   new or the goal's -/
   req_old : ReqOld sa sb (lazyRegs laz)
+  /-- when the goal's target is handed back (`then.nex` is an old block) and the sure part of the goal's need
+  holds no `%lax`, the sure part of the need handed back holds none (since 2026-12-17, with the excuse of
+  `frame`: a consumer that chains two calls needs the target of the first as it was).  Executed: harness H23,
+  row `nThLax`. -/
+  th_lax : nex.th.there < sa.g.bo → noLax laz.sure.ned = true → noLax nex.laz.sure.ned = true
+
+/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
+structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
+    extends PostN0 sa sb laz th region nex where
+  /-- (JUMPS), since 2026-12-17 (finding F-L): the call makes no jump to an old block that was no jump target
+  before, except to the goal's target.  Executed: harness H24, row `nJmp`. -/
+  jumps : Jmps sa sb (fun t => t = th.there)
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

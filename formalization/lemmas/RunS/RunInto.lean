@@ -1806,4 +1806,109 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
     rw [riders_cons, riders_cons, about_eq, about_eq]
     simp
 
+/-! ## (JUMPS) of `+into`: the steps keep the terminators (since 2026-12-17, Fable; `FinKeep` of `RunSplit.lean`) -/
+
+theorem FK.intoLoop (o : Nat) : ∀ (axe : Nat) (ned : Need) (tack : List (Bool × Need)) (ops : List Pole),
+    FK (intoLoop o axe ned tack ops : CM TM (Need × Need)) := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | _ axe ih =>
+    intro ned tack ops g a g' h
+    by_cases h1 : axe ≤ 1
+    · unfold Comp.intoLoop at h
+      rw [dif_pos h1] at h
+      obtain ⟨u, g1, e1, h⟩ := bindC_some h
+      have h' : some ((ned, rollTack tack), g1) = some (a, g') := h
+      cases h'
+      exact FK.addOps _ _ g u _ e1
+    · have hm : mas axe < axe := mas_lt axe (by omega)
+      unfold Comp.intoLoop at h
+      rw [dif_neg h1] at h
+      cases ned with
+      | none => exact ih _ hm _ _ _ g a g' h
+      | this r =>
+        obtain ⟨l, g1, e1, h⟩ := bindC_some h
+        obtain ⟨r', g2, e2, h⟩ := bindC_some h
+        exact ((FK.re g l g1 e1).trans (FK.re g1 r' g2 e2)).trans (ih _ hm _ _ _ g2 a g' h)
+      | pair p q => exact ih _ hm _ _ _ g a g' h
+      | both r hh t =>
+        obtain ⟨l, g1, e1, h⟩ := bindC_some h
+        obtain ⟨r', g2, e2, h⟩ := bindC_some h
+        exact ((FK.mustAt _ _ g l g1 e1).trans (FK.mustAt _ _ g1 r' g2 e2)).trans (ih _ hm _ _ _ g2 a g' h)
+      | lax g0 r hh t => exact ih _ hm _ _ _ g a g' h
+
+theorem FK.intoNeed (axe : Nat) (ned : Need) (o : Nat) : FK (intoNeed axe ned o : CM TM (Need × Need)) := by
+  intro g a g' h
+  unfold Comp.intoNeed at h
+  by_cases h0 : axe = 0
+  · rw [if_pos h0] at h
+    have h' : (none : Option ((Need × Need) × Gen TM)) = some (a, g') := h
+    cases h'
+  · rw [if_neg h0] at h
+    by_cases h1 : axe = 1
+    · rw [if_pos h1] at h
+      have h' : some ((ned, Need.none), g) = some (a, g') := h
+      cases h'; exact FinKeep.refl _
+    · rw [if_neg h1] at h
+      exact FK.intoLoop o axe ned [] [] g a g' h
+
+theorem FK.intoSure (axe : Nat) (sur : Sure LS) (o : Nat) : FK (intoSure axe sur o : CM TM (Sure LS × Sure LS)) :=
+  fun g a g' h => by
+    obtain ⟨_, _, _, hn⟩ := intoSure_some (axe := axe) (sur := sur) (sd := a.1) (sr := a.2) (o := o) (g := g)
+      (g' := g') h
+    exact FK.intoNeed _ _ _ g _ g' hn
+
+/-- The loop of `+soft-into` makes pieces at new labels: the blocks are as they were. -/
+theorem softIntoLoop_fk (p : SoftPart) (way : LazyWay) (bd : List (LazyEnt LS)) :
+    ∀ (rut : Nat) (ned : Need) (s : Nat) (out : List (LazyEnt LS)) (st st' : GenSf TM)
+      (res : List (LazyEnt LS) × List (LazyEnt LS)), 1 ≤ s →
+      softIntoLoop p way bd ned s rut out st = some (res, st') → FinKeep st.g.blocks st'.g.blocks := by
+  intro rut
+  induction rut using Nat.strongRecOn with
+  | _ rut ih =>
+    intro ned s out st st' res hs h
+    by_cases h1 : rut ≤ 1
+    · unfold softIntoLoop at h
+      rw [dif_pos h1] at h
+      have h' : some ((bd, out), st) = some (res, st') := h
+      cases h'; exact FinKeep.refl _
+    · cases ned with
+      | pair pn qn =>
+        obtain ⟨b, st1, d, e, _, hrest⟩ := softIntoLoop_pair (by omega) hs rfl h
+        have eb : st1.g.blocks = st.g.blocks := mkPiece_blocks e
+        have f := ih _ (mas_lt rut (by omega)) _ _ _ _ _ _
+          (Nat.le_trans (by omega : 1 ≤ 2 * s) (Nat.le_add_right _ _)) hrest
+        rw [eb] at f; exact f
+      | none =>
+        unfold softIntoLoop at h
+        rw [dif_neg h1] at h
+        have h' : some ((bd, out), st) = some (res, st') := h
+        cases h'; exact FinKeep.refl _
+      | this r =>
+        unfold softIntoLoop at h
+        rw [dif_neg h1] at h
+        have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
+        cases h'
+      | both r hh t =>
+        unfold softIntoLoop at h
+        rw [dif_neg h1] at h
+        have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
+        cases h'
+      | lax g r hh t =>
+        unfold softIntoLoop at h
+        rw [dif_neg h1] at h
+        have h' : (none : Option ((List (LazyEnt LS) × List (LazyEnt LS)) × GenSf TM)) = some (res, st') := h
+        cases h'
+
+/-- `+soft-into` keeps the terminators. -/
+theorem softInto_fk {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bd, out), s')) : FinKeep s.g.blocks s'.g.blocks := by
+  obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, _, _, hs, e3, _, e4, _, hl⟩ := softInto_eq h
+  have f1 := FK.intoSure axe e.sure p.o s.g (don, rec) g1 hs
+  have b3 : s3.g.blocks = g1.blocks := mkPiece_blocks e3
+  have b4 : sl.g.blocks = s3.g.blocks := mkPiece_blocks e4
+  have f2 := softIntoLoop_fk p e.way bd' axe rec.ned 1 bl sl s' (bd, out) (Nat.le_refl _) hl
+  rw [b4, b3] at f2
+  exact f1.trans f2
+
 end Formalization.SkaModel.RunSpec

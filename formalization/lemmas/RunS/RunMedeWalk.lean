@@ -191,6 +191,28 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
     · exact Or.inl h.1
   · exact Or.inl hx
 
+
+/-- (JUMPS) of the walk of `+mede`: it puts ops in front of blocks and requests in the records of the soft
+calls, so every block keeps its terminator and every soft call its `out` and kind. -/
+theorem noJmp (w : WkM N s s' L K H KB R) {t : Nat} (h : NoJmp s t) : NoJmp s' t := by
+  refine ⟨fun o b' hb' => ?_, fun o c' hc' hk => ?_⟩
+  · have hb'' : HoonMap.get ({ s'.g with cond := s.g.cond } : Gen TM).blocks o = some b' := hb'
+    rw [w.prep.blocks o] at hb''
+    cases hg : HoonMap.get s.g.blocks o with
+    | none => rw [hg] at hb''; cases hb''
+    | some b =>
+      rw [hg] at hb''
+      simp only [Option.map_some, Option.some.injEq] at hb''
+      rw [← hb'']; exact h.blk o b hg
+  · rw [w.soft] at hc'
+    cases hs : HoonMap.get s.soft o with
+    | none => rw [hs] at hc'; cases hc'
+    | some c =>
+      rw [hs] at hc'
+      simp only [Option.map_some, Option.some.injEq] at hc'
+      subst hc'
+      exact h.out o c hs hk
+
 end WkM
 
 /-- **The gate of `+mede` at an entry at a block** that is no soft label and no block of a bond: the walk of

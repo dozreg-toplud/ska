@@ -130,7 +130,7 @@ theorem step_reN (g : Gen TM) (hd : g.drop = false) (n : Nat) (hn : g.re ≤ n) 
     (Tg : List Nat → Prop) : Step g { g with re := n } T Tg :=
   ⟨hd, hn, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
     fun _ b h => ⟨b, h, rfl⟩, fun s e hs _ => by
-      subst e; exact StOK_prep hs (Prep.re s.g n hn) (fun _ p hp => by cases hp)⟩
+      subst e; exact StOK_prep hs (Prep.re s.g n hn) (fun _ p hp => by cases hp), fun _ _ h => h⟩
 
 /-- What the gate of `+lerf` may assume at the block `x` of an entry with the sure part `sur`: a well formed
 state that holds `x`; the registers of `l` at or above `N` and in the state; those of the entry below `N`, none

@@ -152,7 +152,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rcases (PB.regs _ hr').1 with hx | hx
       · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (Nat.lt_succ_self _) hx)
       · exact Nat.lt_irrefl _ (hG.regs _ hx))
-    trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7
+    trivial rfl gB (rides_of_empty env.cod h _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
   refine ⟨hpb, PP, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome

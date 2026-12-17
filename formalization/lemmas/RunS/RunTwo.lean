@@ -291,15 +291,18 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward the register of the subject, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
+  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := lazyReg (s1.g.re + 1)) (surP := lazyReg s1.g.re)
     (fun r hr => by rw [rQ r hr]; omega)
     (fun r hr => by rw [rP r hr, hre3]; omega)
     (by simp [lazyReg, flattenNeed])
     (fun r hr => by rw [rP r hr, hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
-    trivial rfl PQ gQ hride hp5 h6 h7
-  refine ⟨hpb, PP _ _, ?_, gb⟩
+    trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
+  refine ⟨hpb, PP _ _ (by
+    rw [hs3]
+    exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)) (fun h => absurd h (Nat.lt_irrefl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
@@ -519,6 +522,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   soft_old := fun x _ => by rw [K.soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [K.soft])
   run := fun w v f rs hW hN hRA _ => K.run w v f rs hW hN hRA
+  jumps := K.jumps
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
 open, the entries of the need at blocks or at soft labels. -/

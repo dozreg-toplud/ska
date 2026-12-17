@@ -246,9 +246,14 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
       { ok := hP.ok
         bo_le := by omega
         re_le := by omega
-        frame := fun o ho hne hsb => by
-          rw [hP.frame o (by omega) (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)]
+        frame := fun o ho _ hne hsb => by
+          rw [hP.frame o (by omega) (fun h => absurd h (Nat.ne_of_lt ho)) (fun x hx => (noE hx).elim)
+            (fun ⟨x, hx, _⟩ => noE hx)]
           exact L.frame o ho hne hsb
+        th_lax := fun h _ => absurd h (by omega)
+        jumps := L.jumps.trans hP.jumps (by omega) (fun t ht h => by
+          have h' : t = s0.g.bo := h
+          omega)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]

@@ -123,11 +123,22 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
     { ok := P.ok
       bo_le := by omega
       re_le := hre7
-      frame := fun x hx hne _ => by
+      frame := fun x hx _ hne _ => by
         have e1 : HoonMap.get (unpM s7.g) x = HoonMap.get (unpM s1.g) x :=
-          P.frame x (by show x < s1.g.bo; omega) (fun y hy => (noE hy).elim) (fun ⟨y, hy, _⟩ => noE hy)
+          P.frame x (by show x < s1.g.bo; omega) (fun h => absurd h (by show x ≠ o; omega))
+            (fun y hy => (noE hy).elim) (fun ⟨y, hy, _⟩ => noE hy)
         rw [e1]
         exact KF.frame x hx hne
+      th_lax := fun h _ => absurd h (by
+        rcases P.th_new with h1 | h1
+        · have h1' : s1.g.bo ≤ nex.th.there := h1
+          omega
+        · have h1' : nex.th.there = o := h1
+          omega)
+      jumps := (KF.jumps.base (sa := sa) (Nat.le_refl _) rfl rfl).trans
+        (P.jumps.base (sa := s1) (Nat.le_refl _) rfl rfl) (by omega) (fun t ht h => by
+          have h' : t = o := h
+          omega)
       soft_keys := fun x hx h => P.soft_keys x (by show x < s1.g.bo; omega) (KF.soft_keys x h)
       soft_old := fun x hx hno => by
         have e1 : HoonMap.get s7.soft x = HoonMap.get s1.soft x :=
@@ -534,7 +545,12 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (surP := ⟨subNed, HoonSet.empty⟩)
     (fun r hr' => ⟨(hreg r hr').1, by have := (hreg r hr').2; have := X0.re_le; omega⟩) hnd
     (fun r hr' => by rw [hco3]; exact hsc r hr') hnn hlax h4 h5 h6 h7
-  refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out), gb, ?_⟩
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
+  refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
+    rw [hs3]
+    exact Jmps.emitOf (sa := rew s1 sa.g.re) (s := s1) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht))
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -905,10 +921,23 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
   re_le := Pp.re_le
   frame := fun o ho => by
     have e1 : HoonMap.get (unpM sb.g) o = HoonMap.get (unpM s1.g) o :=
-      Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le)
+      Pp.frame o (Nat.lt_of_lt_of_le ho Pq.bo_le) (fun h => Pq.th_lax (h ▸ ho))
         (fun q hq e => by have h : sa.g.bo ≤ q.o := (Pq.ent q hq).1; omega) (Pq.blk o ho)
     rw [e1]
     exact Pq.frame o ho
+  th_lax := fun h => by
+    have h1 : nex.th.there < s1.g.bo := Nat.lt_of_lt_of_le h Pq.bo_le
+    have h2 : nex.th.there = nq.th.there := Pp.th_new.resolve_left (fun h3 => by
+      have h3' : s1.g.bo ≤ nex.th.there := h3
+      omega)
+    exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h))
+  jumps := (Pq.jumps.base (sa := sa) (Nat.le_refl _) rfl rfl).trans
+    (Pp.jumps.base (sa := s1) (Nat.le_refl _) rfl rfl) Pq.bo_le (fun t ht h => by
+      have h' : t = nq.th.there := h
+      rcases Pq.th_new with h2 | h2
+      · have h2' : sa.g.bo ≤ nq.th.there := h2
+        omega
+      · rw [h']; exact h2)
   soft_old := fun o ho => by
     have e1 : HoonMap.get sb.soft o = HoonMap.get s1.soft o :=
       Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le)
@@ -1301,12 +1330,15 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 
 /-- What a run toward a need that asks nothing and has no entry hands back, whatever its target, is what a run
 toward a goal without a need hands back, when the block handed back is new. -/
-theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
-    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) : Post sa sb goal region nex where
+theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
+    (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal)) :
+    Post sa sb goal region nex where
   ok := P.ok
   bo_le := P.bo_le
   re_le := P.re_le
-  frame := fun o ho => P.frame o ho (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
+  frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
+  th_lax := fun h => P.th_lax h rfl
+  jumps := hJ
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)
   sofp_old := fun l hl => P.sofp_old l hl (fun q hq => by cases hq)
   cond_old := P.cond_old
@@ -1353,6 +1385,13 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     · exact h
     · cases he
   th_soft := fun _ => P.th_soft
+
+/-- The same of a run that jumps to no old block. -/
+theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
+    (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) : Post sa sb goal region nex :=
+  P.toPostN0.toFlat goal (P.jumps.wide (fun t ht h => absurd h (by
+    show t ≠ sa.g.bo
+    omega)))
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1558,7 +1597,11 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     ⟨_, hblk, rfl⟩ (hok.soft_none (Nat.le_refl _))
     (surP := ⟨subNed, HoonSet.empty⟩) (fun r hr' => hreg r hr') hnd (fun r hr' => hsc r hr') hnn hlax h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
-  refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩), ?_, gb⟩
+    (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
+  refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
+    (Jmps.emitOf (sa := sa) (s := rew sa M) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+    (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

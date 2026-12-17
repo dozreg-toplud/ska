@@ -115,11 +115,13 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward a need that asks nothing, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
+  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := Sure.bunt) (surP := Sure.bunt)
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
-    (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7
-  refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩).toFlat _, ?_, gb⟩
+    (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+  refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by
+    rw [hs3]; exact Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht))
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))).toFlat _, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.cons

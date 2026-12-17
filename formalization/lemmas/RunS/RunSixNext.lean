@@ -578,6 +578,61 @@ structure Forked (s0 sF : GenSf TM) (laz : Lazy LS) (th : Jmp) (o0 o1 : Nat) (su
     else if o = s0.g.bo + 2 then some ⟨flattenNeed laz.sure.ned, [], Termin.hop ⟨[], th.there⟩⟩
     else HoonMap.get s0.g.blocks o
 
+/-- (JUMPS) of `+fork-sure`: the copies hop to the join, the join to the goal's target. -/
+theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) : Jmps s0 sF (fun t => t = th.there) := by
+  intro t ht hn h
+  refine ⟨fun o b hb => ?_, fun o e he => h.out o e (by rw [← F.soft]; exact he)⟩
+  rw [F.raw o] at hb
+  split at hb
+  · cases hb; simp [finTargets]; omega
+  · split at hb
+    · cases hb; simp [finTargets]; omega
+    · split at hb
+      · cases hb; simp [finTargets]; exact hn
+      · exact h.blk o b hb
+
+/-- After `+fork-sure` nothing jumps to the copy at `o-0`. -/
+theorem Forked.noJmp0 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hth : th.there < s0.g.bo) :
+    NoJmp sF s0.g.bo := by
+  refine ⟨fun o b hb => ?_, fun o e he hk => ?_⟩
+  · rw [F.raw o] at hb
+    split at hb
+    · cases hb; simp [finTargets]
+    · split at hb
+      · cases hb; simp [finTargets]
+      · split at hb
+        · cases hb; simp [finTargets]; omega
+        · intro hm; have := (hok0.lab o b hb).2 _ hm; omega
+  · rw [F.soft] at he; have := hok0.soft.out o e he hk; omega
+
+/-- **`RunS` across a frame on a closed set of blocks** (2026-12-17, finding F-L).  The state `s'` has the open
+code of `s` at the blocks of `C`, a set closed under the jumps of `s` and of its soft calls; the run from a block
+of `C` is the same in both. -/
+theorem RunS_frameC {s s' : GenSf TM} (C : Nat → Prop) (hC : ∀ x, C x → x < s.g.bo)
+    (hcl : ∀ o b, C o → HoonMap.get (unpM s.g) o = some b → ∀ t ∈ finTargets b.fin, C t)
+    (hXc : ∀ o e, C o → HoonMap.get s.soft o = some e → e.kin ≠ 1 → C e.out)
+    (hfr : ∀ o, C o → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
+    (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace)
+    (hsto : w'.store = w.store) (rq rq' : List Req)
+    (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w'.frames) (rq ++ w.frames) x)
+    (hrq : ∀ x, x < s.g.bo → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
+      fills m ((rq ++ w.frames).filter (·.o == x)))
+    (t : Jmp) (ht : C t.there) : RunS w' s' t rq' = RunS w s t rq := by
+  rw [RunS_eq, RunS_eq, hO, hst, htr, hsto]
+  congr 1
+  refine runSoft_frame C hfr (fun x hx => hrq x (hC x hx)) (fun x hx => (hX x (hC x hx)).same _ _) hcl ?_
+    _ _ _ _ ht
+  intro o ho st m tr st' m' tr' j' h
+  simp only [softX] at h
+  cases he : HoonMap.get s.soft o with
+  | none => rw [he] at h; cases h
+  | some e =>
+    rw [he] at h
+    obtain ⟨hk, rfl⟩ := softJump_target h
+    exact hXc o e ho he hk
+
 /-- `Forked` of a state with the three blocks. -/
 theorem forked_of {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {n0 n1 : Need} (hok : StOK s0)
     (hG : GoalN s0 laz th) (hdr : sF.g.drop = false) (hbo : sF.g.bo = s0.g.bo + 3)
@@ -883,8 +938,20 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (StatPre.of_sure (F.sh1.noPNN hnl) (F.sh1.laxIn false hxl))
   have hle1 := P1.bo_le
   have hre1 := P1.re_le
-  have hno1 : ∀ o, o < sF.g.bo → HoonMap.get (unpM s2.g) o = HoonMap.get (unpM sF.g) o :=
-    fun o ho => P1.frame o ho (fun q hq => by cases hq) (fun ⟨q, hq, _⟩ => by cases hq)
+  -- the target `o-1` of the no branch is excused in its frame, and `o-0` in the frame of the yes branch
+  have hno1 : ∀ o, o < sF.g.bo → o ≠ s0.g.bo + 1 → HoonMap.get (unpM s2.g) o = HoonMap.get (unpM sF.g) o :=
+    fun o ho hne => P1.frame o ho (fun h => absurd h hne) (fun q hq => by cases hq) (fun ⟨q, hq, _⟩ => by cases hq)
+  have hth0 : th.there < s0.g.bo := by
+    obtain ⟨bt, hbt, _⟩ := hG.th_blk
+    exact unpM_lt hok0 (by rw [hbt]; rfl)
+  -- (JUMPS): the code of the no branch makes no jump to `o-0`
+  have hNJ : NoJmp s2 s0.g.bo := P1.jumps s0.g.bo (by omega) (fun h => by
+    have h' : s0.g.bo = s0.g.bo + 1 := h
+    omega) (F.noJmp0 hok0 hth0)
+  have ht1n : s0.g.bo + 1 ≤ nex1.th.there := by
+    rcases P1.th_new with h | h
+    · omega
+    · rw [h]; exact Nat.le_refl _
   have hso1 : ∀ o, o < sF.g.bo → HoonMap.get s2.soft o = HoonMap.get sF.soft o :=
     fun o ho => P1.soft_old o ho (fun q hq => by cases hq)
   have hsp1 : ∀ l, l < sF.g.bo → HoonMap.get s2.sofp l = HoonMap.get sF.sofp l :=
@@ -901,7 +968,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     { th_args := rfl
       th_blk := ⟨_, by
         show HoonMap.get (unpM s2.g) s0.g.bo = _
-        rw [hno1 s0.g.bo (by omega)]; exact F.b0, rfl⟩
+        rw [hno1 s0.g.bo (by omega) (by omega)]; exact F.b0, rfl⟩
       th_soft := by
         show HoonMap.get s2.soft s0.g.bo = none
         rw [hso1 _ (by omega), F.soft]; exact hok0.soft_none (Nat.le_refl _)
@@ -923,8 +990,12 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (StatPre.of_sure (F.sh0.noPNN hnl) (F.sh0.laxIn false hxl))
   have hle0 := P0.bo_le
   have hre0 := P0.re_le
-  have hno0 : ∀ o, o < s2.g.bo → HoonMap.get (unpM s3.g) o = HoonMap.get (unpM s2.g) o :=
-    fun o ho => P0.frame o ho (fun q hq => by cases hq) (fun ⟨q, hq, _⟩ => by cases hq)
+  have hno0 : ∀ o, o < s2.g.bo → o ≠ s0.g.bo → HoonMap.get (unpM s3.g) o = HoonMap.get (unpM s2.g) o :=
+    fun o ho hne => P0.frame o ho (fun h => absurd h hne) (fun q hq => by cases hq) (fun ⟨q, hq, _⟩ => by cases hq)
+  have ht0n : s0.g.bo ≤ nex0.th.there := by
+    rcases P0.th_new with h | h
+    · omega
+    · rw [h]; exact Nat.le_refl _
   have hso0 : ∀ o, o < s2.g.bo → HoonMap.get s3.soft o = HoonMap.get s2.soft o :=
     fun o ho => P0.soft_old o ho (fun q hq => by cases hq)
   have hsp0 : ∀ l, l < s2.g.bo → HoonMap.get s3.sofp l = HoonMap.get s2.sofp l :=
@@ -976,7 +1047,10 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   have entAt0 : ∀ o, EntAt s2 o → EntAt s3 o := fun o h => by
     have ho := h.lt P1.ok
     rcases h with ⟨hb, hs⟩ | hl
-    · exact Or.inl ⟨by rw [hno0 o ho]; exact hb, by rw [hso0 o ho]; exact hs⟩
+    · refine Or.inl ⟨?_, by rw [hso0 o ho]; exact hs⟩
+      obtain ⟨b, hb'⟩ := Option.isSome_iff_exists.1 hb
+      obtain ⟨b', hb'', _⟩ := P0.keep o b hb'
+      rw [hb'']; rfl
     · exact Or.inr (by rw [hsp0 o ho]; exact hl)
   have reg1 : ∀ x ∈ lazyRegs nex1.laz, (sF.g.re ≤ x ∨ x ∈ flattenNeed sur1.ned) ∧ x < s2.g.re := fun x hx => by
     have := P1.regs x hx
@@ -1005,11 +1079,11 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       re_le := by omega
       keep := fun o h => by
         have := unpM_lt hok0 h
-        rw [hno0 o (by omega), hno1 o (by omega), F.frame o this]; exact h
+        rw [hno0 o (by omega) (by omega), hno1 o (by omega) (by omega), F.frame o this]; exact h
       a0 := P0.th_args
       a1 := P1.th_args
       b0 := P0.th_blk
-      b1 := ⟨bk1, by rw [hno0 _ ht1]; exact hbk1, hpar1⟩
+      b1 := ⟨bk1, by rw [hno0 _ ht1 (by omega)]; exact hbk1, hpar1⟩
       e0 := fun x hx => ⟨by have := ent0 x hx; omega, (P0.ent x hx).2⟩
       e1 := fun x hx => ⟨by have := ent1 x hx; omega, entAt0 _ (P1.ent x hx).2⟩
       sofp_old := fun l hl => by rw [hsp0 l (by omega), hsp1 l (by omega), F.sofp]
@@ -1066,17 +1140,23 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
     (List.suffix_cons rid region).trans h
   have fr : ∀ o, o < s0.g.bo → HoonMap.get (unpM s7.g) o = HoonMap.get (unpM s0.g) o := fun o ho => by
     rw [T.frame o (by omega) (fun q hq => by have := ent0 q hq; omega) (fun q hq => by have := ent1 q hq; omega),
-      hno0 o (by omega), hno1 o (by omega), F.frame o ho]
+      hno0 o (by omega) (by omega), hno1 o (by omega) (by omega), F.frame o ho]
   have so : ∀ o, o < s0.g.bo → HoonMap.get s7.soft o = HoonMap.get s0.soft o := fun o ho => by
     rw [T.soft_old o (by omega), hso0 o (by omega), hso1 o (by omega), F.soft]
   have sp : ∀ l, l < s0.g.bo → HoonMap.get s7.sofp l = HoonMap.get s0.sofp l := fun l hl => by
     rw [T.sofp_old l (by omega), hsp0 l (by omega), hsp1 l (by omega), F.sofp]
   have cd : ∀ k, k < s0.g.re → HoonMap.get s7.g.cond k = HoonMap.get s0.g.cond k := fun k hk => by
     rw [T.cond_old k (by omega), P0.cond_old k (by omega), P1.cond_old k (by omega), F.cond]
-  refine ⟨hp7, ⟨T.ok, by omega, by omega, fun o ho _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
+  refine ⟨hp7, ⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
-    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so⟩, ?run, g7, by have := T.th_new; omega⟩
+    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega)⟩,
+    ((F.jmps.trans P1.jumps (by omega) (fun t ht h => by
+        have h' : t = s0.g.bo + 1 := h
+        omega)).trans P0.jumps (by omega) (fun t ht h => by
+        have h' : t = s0.g.bo := h
+        omega)).trans T.jumps (by omega) (fun t ht h => by
+        rcases h with h | h <;> omega)⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_
@@ -1214,12 +1294,12 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         cases tq with
         | zero v' =>
           obtain ⟨f', J⟩ := RunS_join hok0 P1.ok
-            (fun o ho => by rw [hno1 o (by omega), F.frame o ho])
+            (fun o ho => by rw [hno1 o (by omega) (by omega), F.frame o ho])
             (fun o ho => by rw [hso1 o (by omega), F.soft])
             (fun k hk => by rw [P1.cond_old k (by omega), F.cond])
             (fun l hl => by rw [hsp1 l (by omega), F.sofp]) s0.g.bo
-            (s0.g.bo + 2) sur0 laz th F.lok0 (by rw [hno1 _ (by omega)]; exact F.b0)
-            (by rw [hno1 _ (by omega)]; exact F.bj)
+            (s0.g.bo + 2) sur0 laz th F.lok0 (by rw [hno1 _ (by omega) (by omega)]; exact F.b0)
+            (by rw [hno1 _ (by omega) (by omega)]; exact F.bj)
             (by rw [hso1 _ (by omega), F.soft]; exact hok0.soft_none (Nat.le_refl _))
             (by rw [hso1 _ (by omega), F.soft]; exact hok0.soft_none (by omega))
             (Nat.le_refl _) (by omega) (by omega) F.sh0 F.nd0
@@ -1239,7 +1319,10 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         ridesOn_sub env.cod _ r x.1 x.2.1 (fun h => (hinted_six env.cod p q r h).2.2) (hR x hx)
       have tr : RunNexS { w with frames := entries subj nex0.laz fb ++ w.frames } s3 nex1 subj fb
             (riders nex1.th.there rs) = RunNexS w s2 nex1 subj fb (riders nex1.th.there rs) :=
-        RunS_frame P1.ok hno0 w
+        RunS_frameC (s := s2) (s' := s3) (fun x => x < s2.g.bo ∧ x ≠ s0.g.bo) (fun x hx => hx.1)
+          (fun o b ho hb t ht => ⟨unpM_closed P1.ok o b ho.1 hb t ht, fun e => hNJ.opn hb (e ▸ ht)⟩)
+          (fun o e ho he hk => ⟨P1.ok.soft.out o e he hk, hNJ.out o e he hk⟩)
+          (fun o ho => hno0 o ho.1 ho.2) w
           { w with frames := entries subj nex0.laz fb ++ w.frames } rfl rfl rfl
           rfl _ _
           (fun x hx => HSame.of_old P1.ok (hso0 x hx) P0.cond_old (fun _ _ => by
@@ -1268,7 +1351,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             filter_o_nil (fun y hy => by
               obtain ⟨y', hy', ho, _⟩ := entries_o hy
               have := ent0 y' hy'; omega)
-          simp only [List.filter_append, z1, List.nil_append]) nex1.th ht1
+          simp only [List.filter_append, z1, List.nil_append]) nex1.th ⟨ht1, by omega⟩
       rw [tr]
       have hWr1 : WOld w sF (ofSure sur1 :: rs.map (·.1)) := by
         refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩

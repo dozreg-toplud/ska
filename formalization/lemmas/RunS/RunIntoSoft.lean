@@ -1496,4 +1496,24 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
     rw [riders_cons, riders_cons, about_eq, about_eq]
     simp
 
+/-! ## (JUMPS) of `+into` (since 2026-12-17, Fable) -/
+
+/-- A walk of `+into` keeps the terminators. -/
+theorem IntW.finKeep {axe : Nat} {s s' : GenSf TM} {T : List Wst} (M : IntW axe s s' T) :
+    FinKeep s.g.blocks s'.g.blocks := by
+  induction M with
+  | nil s => exact FinKeep.refl _
+  | blk hn step hh ht rest ih => exact (FK.intoSure _ _ _ _ _ _ step).trans ih
+  | lab hl step rest ih => exact (softInto_fk step).trans ih
+
+/-- **(JUMPS) of `+into`**: the new block hops to the target of the need, and every other block keeps its
+terminator; the soft calls are as they were (`hso`, from `into_runS`). -/
+theorem into_jmps {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft) :
+    Jmps s s' (fun t => t = nex.th.there) := by
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  intro t ht hn hj
+  have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
+  exact j1.finKeep M.finKeep hso
+
 end Formalization.SkaModel.RunSpec

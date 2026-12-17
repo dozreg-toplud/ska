@@ -757,4 +757,173 @@ theorem RunS_emit_hop (s : GenSf TM) (t : Jmp) (hok : StOK s) (ht : t.there < s.
       (softX_closed hok _ _ _)
       w.st regs2 w.trace _ ht
 
+/-! ## (JUMPS): the jump targets of a state (2026-12-17, Fable 5.2, the repair of the law for F-K and F-L)
+
+`+collapse-lazy-atom` puts ops in front of the goal's target (Hoon lines 6021 and 6029), so the frame of a call
+excuses that block when the sure need of the goal holds a `%lax`.  The fork then needs to know that the code of
+its no-branch never jumps to the target of its yes-branch (SPEC-CASES 8.10).  The clause: a call makes no jump to
+an old block that was no jump target before, except to the targets of its goal.  Executed: harness H24, rows
+`nJmp`, `pJmp`. -/
+
+/-- `t` is no jump target of the state: no terminator of a block names it, and no open soft call of kind other
+than 1 goes on from it (`out`).  The two clauses are those of `StOK.acyc`. -/
+structure NoJmp (s : GenSf TM) (t : Nat) : Prop where
+  blk : ∀ o b, HoonMap.get s.g.blocks o = some b → t ∉ finTargets b.fin
+  out : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → e.out ≠ t
+
+/-- **(JUMPS)** from `s` to `s'` with the excused targets `T`: an old block that is not in `T` and is no jump
+target of `s` is none of `s'`. -/
+def Jmps (s s' : GenSf TM) (T : Nat → Prop) : Prop := ∀ t, t < s.g.bo → ¬ T t → NoJmp s t → NoJmp s' t
+
+/-- No target is excused. -/
+def NoT : Nat → Prop := fun _ => False
+
+/-- A block at or above `bo-gen` is no jump target. -/
+theorem NoJmp.of_ge {s : GenSf TM} (h : StOK s) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp s t :=
+  ⟨fun o b hb hm => by have := (h.lab o b hb).2 t hm; omega,
+   fun o e he hk hm => by have := h.soft.out o e he hk; omega⟩
+
+/-- The open code has the jump targets of the blocks. -/
+theorem NoJmp.opn {s : GenSf TM} {t : Nat} (h : NoJmp s t) {o : Nat} {b : Blob}
+    (hb : HoonMap.get (unpM s.g) o = some b) : t ∉ finTargets b.fin := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    rw [← hb]
+    simp only [renBlob, finTargets_renFin]
+    exact h.blk o b0 hg
+
+/-- `NoJmp` of a state whose blocks have old jump targets or do not jump to `t`, and whose soft calls go on where
+old ones do or not from `t`. -/
+theorem NoJmp.mono {s s' : GenSf TM} {t : Nat} (h : NoJmp s t)
+    (hb : ∀ o b', HoonMap.get s'.g.blocks o = some b' →
+      (∃ o0 b, HoonMap.get s.g.blocks o0 = some b ∧ finTargets b'.fin = finTargets b.fin) ∨ t ∉ finTargets b'.fin)
+    (hs : ∀ o c', HoonMap.get s'.soft o = some c' → c'.kin ≠ 1 →
+      (∃ o0 c, HoonMap.get s.soft o0 = some c ∧ c'.out = c.out ∧ c'.kin = c.kin) ∨ c'.out ≠ t) : NoJmp s' t := by
+  refine ⟨fun o b' hb' => ?_, fun o c' hc' hk => ?_⟩
+  · rcases hb o b' hb' with ⟨o0, b, hb0, e⟩ | hn
+    · rw [e]; exact h.blk o0 b hb0
+    · exact hn
+  · rcases hs o c' hc' hk with ⟨o0, c, hc, e1, e2⟩ | hn
+    · rw [e1]; exact h.out o0 c hc (by rw [← e2]; exact hk)
+    · exact hn
+
+/-- The same over the open code. -/
+theorem NoJmp.monoU {s s' : GenSf TM} {t : Nat} (h : NoJmp s t)
+    (hb : ∀ o b', HoonMap.get (unpM s'.g) o = some b' →
+      (∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ finTargets b'.fin = finTargets b.fin) ∨ t ∉ finTargets b'.fin)
+    (hs : ∀ o c', HoonMap.get s'.soft o = some c' → c'.kin ≠ 1 →
+      (∃ o0 c, HoonMap.get s.soft o0 = some c ∧ c'.out = c.out ∧ c'.kin = c.kin) ∨ c'.out ≠ t) : NoJmp s' t := by
+  refine h.mono (fun o b' hb' => ?_) hs
+  have hu : HoonMap.get (unpM s'.g) o = some (renBlob (unproxy s'.g.cond) b') := by rw [get_unpM, hb']; rfl
+  rcases hb o _ hu with ⟨o0, b, hb0, e⟩ | hn
+  · rw [get_unpM] at hb0
+    cases hg : HoonMap.get s.g.blocks o0 with
+    | none => rw [hg] at hb0; cases hb0
+    | some b0 =>
+      rw [hg] at hb0
+      simp only [Option.map_some, Option.some.injEq] at hb0
+      refine Or.inl ⟨o0, b0, hg, ?_⟩
+      rw [← hb0] at e
+      simpa only [renBlob, finTargets_renFin] using e
+  · exact Or.inr (by simpa only [renBlob, finTargets_renFin] using hn)
+
+/-- The same soft calls. -/
+theorem NoJmp.soft_eq {s s' : GenSf TM} (hso : s'.soft = s.soft) (o : Nat) (c' : SoftCall)
+    (hc : HoonMap.get s'.soft o = some c') (_ : c'.kin ≠ 1) (t : Nat) :
+    (∃ o0 c, HoonMap.get s.soft o0 = some c ∧ c'.out = c.out ∧ c'.kin = c.kin) ∨ c'.out ≠ t :=
+  Or.inl ⟨o, c', by rw [← hso]; exact hc, rfl, rfl⟩
+
+/-- The same blocks and soft calls. -/
+theorem NoJmp.same {s s' : GenSf TM} {t : Nat} (h : NoJmp s t) (hg : s'.g.blocks = s.g.blocks)
+    (hso : s'.soft = s.soft) : NoJmp s' t :=
+  ⟨fun o b hb => h.blk o b (by rw [← hg]; exact hb), fun o e he => h.out o e (by rw [← hso]; exact he)⟩
+
+/-- After `+emit` of a block that does not jump to `t`. -/
+theorem NoJmp.emit {s : GenSf TM} {t : Nat} (h : NoJmp s t) (b : Blob) (hb : t ∉ finTargets b.fin) :
+    NoJmp (emitS s b) t := by
+  refine ⟨fun o b' hg => ?_, h.out⟩
+  simp only [emitS, HoonMap.get_put] at hg
+  split at hg
+  · simp only [Option.some.injEq] at hg
+    rw [← hg]; exact hb
+  · exact h.blk o b' hg
+
+theorem Jmps.refl (s : GenSf TM) (T : Nat → Prop) : Jmps s s T := fun _ _ _ h => h
+
+theorem Jmps.trans {s s' s'' : GenSf TM} {T T' : Nat → Prop} (h1 : Jmps s s' T) (h2 : Jmps s' s'' T')
+    (hbo : s.g.bo ≤ s'.g.bo) (hT : ∀ t, t < s.g.bo → T' t → T t) : Jmps s s'' T :=
+  fun t ht hn h => h2 t (by omega) (fun h' => hn (hT t ht h')) (h1 t ht hn h)
+
+theorem Jmps.wide {s s' : GenSf TM} {T T' : Nat → Prop} (h : Jmps s s' T) (hT : ∀ t, t < s.g.bo → T t → T' t) :
+    Jmps s s' T' := fun t ht hn => h t ht (fun h' => hn (hT t ht h'))
+
+/-- From an earlier base state with the same blocks and soft calls. -/
+theorem Jmps.base {sa sa' sb : GenSf TM} {T : Nat → Prop} (h : Jmps sa' sb T) (hbo : sa.g.bo ≤ sa'.g.bo)
+    (hg : sa'.g.blocks = sa.g.blocks) (hs : sa'.soft = sa.soft) : Jmps sa sb T :=
+  fun t ht hn hj => h t (by omega) hn (hj.same hg hs)
+
+/-- The same blocks and soft calls. -/
+theorem Jmps.same {s s' : GenSf TM} {T : Nat → Prop} (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft) :
+    Jmps s s' T := fun _ _ _ h => h.same hg hso
+
+/-- `+emit` of a block that jumps to excused targets only. -/
+theorem Jmps.emit (s : GenSf TM) {T : Nat → Prop} (b : Blob) (hb : ∀ t ∈ finTargets b.fin, s.g.bo ≤ t ∨ T t) :
+    Jmps s (emitS s b) T :=
+  fun t ht hn h => h.emit b (fun hm => by
+    rcases hb t hm with h' | h'
+    · omega
+    · exact hn h')
+
+/-- `+emit` from a state that has the blocks and the soft calls of `sa`. -/
+theorem Jmps.emitOf {sa s : GenSf TM} {T : Nat → Prop} (hg : s.g.blocks = sa.g.blocks) (hso : s.soft = sa.soft)
+    (hbo : sa.g.bo ≤ s.g.bo) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, sa.g.bo ≤ t ∨ T t) :
+    Jmps sa (emitS s b) T :=
+  fun t ht hn h => (h.same hg hso).emit b (fun hm => by
+    rcases hb t hm with h' | h'
+    · omega
+    · exact hn h')
+
+/-- (JUMPS) over the open code: every block of the state after has the jump targets of a block before, or jumps
+to new blocks and excused targets only; the same of the soft calls. -/
+theorem Jmps.ofU {s s' : GenSf TM} {T : Nat → Prop}
+    (hb : ∀ o b', HoonMap.get (unpM s'.g) o = some b' →
+      (∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ finTargets b'.fin = finTargets b.fin) ∨
+        ∀ t ∈ finTargets b'.fin, s.g.bo ≤ t ∨ T t)
+    (hs : ∀ o c', HoonMap.get s'.soft o = some c' → c'.kin ≠ 1 →
+      (∃ o0 c, HoonMap.get s.soft o0 = some c ∧ c'.out = c.out ∧ c'.kin = c.kin) ∨ s.g.bo ≤ c'.out ∨ T c'.out) :
+    Jmps s s' T := by
+  intro t ht hn h
+  refine h.monoU (fun o b' hb' => (hb o b' hb').imp id (fun h' hm => ?_))
+    (fun o c' hc' hk => (hs o c' hc' hk).imp id (fun h' e => ?_))
+  · rcases h' t hm with h2 | h2
+    · omega
+    · exact hn h2
+  · rcases h' with h2 | h2
+    · omega
+    · exact hn (e ▸ h2)
+
+/-- (JUMPS) over the open code when the old blocks keep their jump targets and the soft calls are the same. -/
+theorem Jmps.ofKeep {s s' : GenSf TM} {T : Nat → Prop} (hso : s'.soft = s.soft)
+    (hb : ∀ o b', HoonMap.get (unpM s'.g) o = some b' →
+      (∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ finTargets b'.fin = finTargets b.fin) ∨
+        ∀ t ∈ finTargets b'.fin, s.g.bo ≤ t ∨ T t) : Jmps s s' T :=
+  Jmps.ofU hb (fun o c' hc' _ => Or.inl ⟨o, c', by rw [← hso]; exact hc', rfl, rfl⟩)
+
+/-- A block with ops put in front has the same jump targets. -/
+theorem Jmps.prepU {s s' : GenSf TM} {T : Nat → Prop} (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩) : Jmps s s' T :=
+  Jmps.ofKeep hso (fun o b' hb' => by
+    rw [hb o] at hb'
+    cases hg : HoonMap.get (unpM s.g) o with
+    | none => rw [hg] at hb'; cases hb'
+    | some b =>
+      rw [hg] at hb'
+      simp only [Option.map_some, Option.some.injEq] at hb'
+      exact Or.inl ⟨o, b, hg, by rw [← hb']⟩)
+
 end Formalization.SkaModel.RunSpec

@@ -293,6 +293,9 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
     LabApart s laz (ridersE rs ++ w.frames) → hasPartsOrd lo v = true →
     ∃ f', RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((nex'.laz, v, f) :: rs)) =
       RunS w s th (riders th.there ((laz, v, f') :: rs))
+  /-- (JUMPS), since 2026-12-17: the new block hops to the target; a step at an entry makes no jump to an old
+  block that was no jump target -/
+  jumps : Jmps s s' (fun t => t = th.there)
 
 /-- **The law of `+lerf`** (Hoon line 4896), whatever soft calls are open, for a `next` that is a goal of the
 state and has no entry at a soft label, with (TAG), (LAXIN) and no pair of two `%none`s in its sure need. -/
@@ -482,6 +485,14 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         rw [hc5, hc4, sw.cond_old k (by rw [hre2]; omega), hc2]
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
+      jumps := fun t ht hn hj => by
+        have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) t := hj.same (by rw [hg1]) rfl
+        have h2 : NoJmp s2 t := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; exact hn)
+        have h3 : NoJmp (⟨g3, s.soft, s.sofp⟩ : GenSf TM) t := by
+          have := sw.noJmp (so := s2.soft) (sp := s2.sofp) (sp' := s.sofp) (t := t) (by rw [hbo2]; omega) h2
+          rw [hs2] at this; exact this
+        have h4 : NoJmp (⟨g4, s.soft, s.sofp⟩ : GenSf TM) t := h3.same (by rw [C.rest]) rfl
+        exact sa.noJmp (by rw [hbo4]; omega) h4
       run := ?_ }
   intro σ w v f rs hW hN hRA _ hparts
   -- the one need holds the noun

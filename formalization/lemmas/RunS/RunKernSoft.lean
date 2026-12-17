@@ -524,6 +524,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
     HoonMap.get s'.soft x = HoonMap.get s.soft x
   /-- the clause of SPEC-CASES 7.4 (b) -/
   req_old : ReqOld s s' (lazyRegs laz)
+  /-- (JUMPS), since 2026-12-17: `+kern` makes no jump -/
+  jumps : ∀ t, NoJmp s t → NoJmp s' t
 
 set_option maxHeartbeats 1600000 in
 /-- **The law of `+kern`** (Hoon line 5106), whatever soft calls are open, at a block `o` without parameters
@@ -603,7 +605,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
     refine ⟨hwk.ok hok1, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
-      (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl)⟩
+      (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
+      fun t hj => hwk.noJmp (hj.same rfl rfl)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -855,6 +858,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
     NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) → LabApart s laz (ridersE rs ++ w.frames) →
     RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
       RunS w s th (riders th.there ((laz, v, whole) :: rs))
+  /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` makes no jump -/
+  jumps : Jmps s s' (fun t => t = th.there)
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -889,7 +894,8 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hG.regs, hG.nodup, hG.ncond⟩
   obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
-    KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_⟩
+    KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
+    fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn))⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

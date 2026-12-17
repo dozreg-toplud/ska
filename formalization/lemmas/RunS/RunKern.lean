@@ -739,6 +739,24 @@ theorem riders_regs {t : Nat} {rs : List Rider} {e : Req} (he : e ∈ riders t r
   simp only [regsOf, List.mem_flatMap]
   exact ⟨e, he, hx⟩
 
+/-- (JUMPS) of a state whose blocks are the old ones with ops in front, with the old soft calls. -/
+theorem NoJmp.keepU {s : GenSf TM} {g' : Gen TM} {t : Nat} (h : NoJmp s t)
+    (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ K, HoonMap.get (unpM g') x = some ⟨b.par, K ++ b.body, b.fin⟩)
+    (absent : ∀ x, HoonMap.get (unpM s.g) x = none → HoonMap.get (unpM g') x = none) :
+    NoJmp (⟨g', s.soft, s.sofp⟩ : GenSf TM) t := by
+  refine h.monoU (fun o b' hb' => ?_) (fun o c' hc' _ => Or.inl ⟨o, c', hc', rfl, rfl⟩)
+  cases hg : HoonMap.get (unpM s.g) o with
+  | none =>
+    have hb'' : HoonMap.get (unpM g') o = some b' := hb'
+    rw [absent o hg] at hb''; cases hb''
+  | some b =>
+    obtain ⟨K, hK⟩ := keep o b hg
+    have hb'' : HoonMap.get (unpM g') o = some b' := hb'
+    rw [hK] at hb''
+    cases hb''
+    exact Or.inl ⟨o, b, hg, rfl⟩
+
 /-- **What `+kern` at the block `o` leaves**, from the state `s` to `gb` with the register `r`. -/
 structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop where
   ok : StOK ⟨gb, s.soft, s.sofp⟩
@@ -1020,6 +1038,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
     NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
     RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
       RunS w s th (riders th.there ((laz, v, whole) :: rs))
+  /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` puts ops in front of blocks -/
+  jumps : Jmps s s' (fun t => t = th.there)
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1042,7 +1062,8 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond⟩
   obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
-  refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_⟩
+  refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
+    fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

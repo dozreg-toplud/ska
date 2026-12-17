@@ -1271,14 +1271,16 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       | some q => rw [I.old e.o q (hentlt e he) hg] at c1; cases c1
     · exact Or.inr ⟨p, c1, c2, c3⟩
   have hregs : lazyRegs laz2 = lazyRegs laz := lazyRegs_ER hax hsu R
-  refine ⟨hpre.same I.soft hps, ⟨I.ok hok, I.bo, (by rw [I.re]; exact Nat.le_refl _), fun o _ _ _ => I.unp o,
+  refine ⟨hpre.same I.soft hps, ⟨⟨I.ok hok, I.bo, (by rw [I.re]; exact Nat.le_refl _), fun o _ _ _ _ => I.unp o,
       fun o _ h => (by rw [I.soft]; exact h), fun o _ _ => (by rw [I.soft]),
       fun l hl h => I.keep l hl (fun e he => h _ (mem1 e he)), fun k _ => (by rw [I.cond]),
       fun o b hb => ⟨b, (by rw [I.unp]; exact hb), rfl⟩, hG.th_args, Or.inr rfl,
       (by obtain ⟨b, hb, hp⟩ := hG.th_blk; exact ⟨b, (by rw [I.unp]; exact hb), hp⟩),
       ?ent, (by rw [I.soft]; exact hG.th_soft), ?regs, (by rw [hregs]; exact hG.nodup), ?ncond,
       fun k e hk => Or.inl (by rw [I.cond] at hk; exact hk), fun o _ => (by rw [I.tags]), ?ent_tag, ?blk, ?lax,
-      ?norm, keysOK_iff.2 hnd2, ?lab_new, ReqOld.of_eq (fun o _ => by rw [I.soft])⟩, ?eq, ?cls⟩
+      ?norm, keysOK_iff.2 hnd2, ?lab_new, ReqOld.of_eq (fun o _ => by rw [I.soft]),
+      fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl)⟩,
+      Jmps.same (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
   case ent =>
     intro q hq
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
@@ -1387,12 +1389,12 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     pre sa ∧ PostN sa sa laz th region ⟨laz, th⟩ ∧ RunEqN env code sup (Nomm.n0 1) laz th sa sa ⟨laz, th⟩ ∧
       Ents E sa laz := by
   have hmem : laz ∈ goalNeeds (CGoalL.next laz th) := by simp [goalNeeds]
-  refine ⟨hps, ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ _ _ => rfl, fun _ _ h => h, fun _ _ _ => rfl,
+  refine ⟨hps, ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ _ _ _ => rfl, fun _ _ h => h, fun _ _ _ => rfl,
     fun _ _ _ => rfl, fun _ _ => rfl, fun o b hb => ⟨b, hb, rfl⟩, hG.th_args, Or.inr rfl, hG.th_blk,
     fun q hq => ⟨Or.inr ⟨q, hq, rfl⟩, hG.ent q hq⟩, hG.th_soft, fun r hr => ⟨Or.inr hr, hG.regs r hr⟩, hG.nodup,
     hG.ncond, fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq t ht => Or.inr ⟨q, hq, ht⟩, fun _ _ h => h,
     hst.lax laz hmem, hst.norm laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
-    ReqOld.of_eq (fun _ _ => rfl)⟩, ?_, hcl⟩
+    ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl⟩, Jmps.refl _ _⟩, ?_, hcl⟩
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
@@ -1438,15 +1440,15 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
       some ⟨[], [], Termin.bom miss⟩ := by
     rw [get_unpM_emitS]; exact if_pos rfl
   refine ⟨hpre.same (s := sa) (s' := emitS sa ⟨[], [], Termin.bom miss⟩) rfl hps,
-    ⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
+    ⟨⟨StOK_emit hok _ (by simp [finTargets]) (by simp [Opt.blockDefs]) (by simp [Opt.finRegs]) (by simp [finTargets]),
     Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl, fun _ _ => rfl, ?_, rfl,
     Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, fun q hq => (by cases hq), hok.soft_none (Nat.le_refl _),
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), List.nodup_nil,
     (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
-    ReqOld.of_eq (fun _ _ => rfl)⟩, ?_, Ents.ofSure _ _ _⟩
-  · intro o ho _ _
+    ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl⟩, Jmps.emit _ _ (by simp [finTargets])⟩, ?_, Ents.ofSure _ _ _⟩
+  · intro o ho _ _ _
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
   · intro o b hb'
     refine ⟨b, ?_, rfl⟩
@@ -1740,7 +1742,8 @@ theorem zero_via_run {sa sb : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure 
 theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure LS} (hZ : ZSure ax sa.g.re sur')
     (goal : CGoalL LS) (region : List Nat) (fin : Termin) (hT : ∀ t ∈ finTargets fin, t < sa.g.bo)
     (hU : ∀ x ∈ Opt.finRegs fin, x < sa.g.re + 1)
-    (hTs : ∀ t ∈ finTargets fin, HoonMap.get sa.soft t = none) :
+    (hTs : ∀ t ∈ finTargets fin, HoonMap.get sa.soft t = none)
+    (hTj : ∀ t ∈ finTargets fin, PickT goal t) :
     Post sa (emitS (reS sa) ⟨[], [], fin⟩) goal region ⟨ofSure sur', jmp0 sa.g.bo⟩ := by
   refine ⟨StOK_emit (StOK_re hok) _ hT (by simp [Opt.blockDefs]) (fun x hx => hU x (by simpa using hx)) hTs,
     Nat.le_succ _, Nat.le_succ _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _),
@@ -1748,7 +1751,9 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
     fun q hq => (by cases hq), ?_, ?_, ?_, fun _ _ h => Or.inl h, fun _ _ => rfl,
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq),
     laxOK_iff.2 ⟨hZ.lax, fun e he => by cases he⟩, ⟨hZ.norm, fun q hq => by cases hq⟩, keysOK_ofSure _,
-    fun q hq => (by cases hq), fun _ => hok.soft_none (Nat.le_refl _)⟩
+    fun q hq => (by cases hq), fun _ => hok.soft_none (Nat.le_refl _),
+    fun h => absurd h (Nat.lt_irrefl _),
+    Jmps.emitOf (sa := sa) (s := reS sa) rfl rfl (Nat.le_refl _) _ (fun t ht => Or.inr (hTj t ht))⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -1782,7 +1787,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl,
       fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
       ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
-      fun _ => hok.soft_none (Nat.le_refl _)⟩, ?_, hG0 _ _⟩
+      fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl, Jmps.emit _ _ (by simp [finTargets])⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -1832,7 +1837,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         show (if sa.g.bo = sa.g.bo then some (⟨[], [], Termin.don (unproxy sa.g.cond sa.g.re)⟩ : Blob) else _) = _
         rw [if_pos rfl, hu]
       refine ⟨hpre.same (s := sa) (s' := emitS (reS sa) ⟨[], [], Termin.don sa.g.re⟩) rfl hps,
-        zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets]),
+        zero_flat_post hok hZ _ region _ (by simp [finTargets]) (by simp [Opt.finRegs]) (by simp [finTargets])
+          (by simp [finTargets]),
         ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN _ hDR _ _ _ hS
       refine ⟨f, ?_⟩
@@ -1891,7 +1897,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
         zero_flat_post hok hZ _ region _
           (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
           (by intro x hx; simp [Opt.finRegs, Opt.jmpRegs, hza, hoa] at hx; omega)
-          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption), ?_, hG0 _ _⟩
+          (by intro t ht; simp [finTargets] at ht; rcases ht with rfl | rfl <;> assumption)
+          (by intro t ht; simp [finTargets] at ht; exact ht), ?_, hG0 _ _⟩
       intro σ w subj rs fuel f hW hN hRA _ _ _ _ hS
       refine ⟨f, ?_⟩
       cases fuel with

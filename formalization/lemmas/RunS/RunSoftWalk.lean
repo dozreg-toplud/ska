@@ -324,6 +324,29 @@ theorem bo (w : WkS N P Q s s' L K R) : s'.g.bo = s.g.bo := by
 
 end WkS
 
+/-- (JUMPS) of a walk with records: the walk puts ops in front of blocks and requests in the records of the
+soft calls, so every block keeps its terminator and every soft call its `out` and kind. -/
+theorem WkS.noJmp {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) {t : Nat} (h : NoJmp s t) :
+    NoJmp s' t := by
+  refine ⟨fun o b' hb' => ?_, fun o c' hc' hk => ?_⟩
+  · have hb'' : HoonMap.get ({ s'.g with cond := s.g.cond } : Gen TM).blocks o = some b' := hb'
+    rw [w.prep.blocks o] at hb''
+    cases hg : HoonMap.get s.g.blocks o with
+    | none => rw [hg] at hb''; cases hb''
+    | some b =>
+      rw [hg] at hb''
+      simp only [Option.map_some, Option.some.injEq] at hb''
+      rw [← hb'']; exact h.blk o b hg
+  · rw [w.soft] at hc'
+    cases hs : HoonMap.get s.soft o with
+    | none => rw [hs] at hc'; cases hc'
+    | some c =>
+      rw [hs] at hc'
+      simp only [Option.map_some, Option.some.injEq] at hc'
+      subst hc'
+      exact h.out o c hs hk
+
 /-- Nothing walked. -/
 theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM) :
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by

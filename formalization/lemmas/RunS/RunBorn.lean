@@ -209,6 +209,40 @@ theorem bornS_tags (k : Nat) : HoonMap.get (bornS s1 B c region).g.tags k =
 
 end born
 
+/-- (JUMPS) of the born state: the hop blocks go to new blocks; the block of the call and the soft call go
+where `B` and `c` do. -/
+theorem bornS_jmps (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) {T : Nat → Prop}
+    (hb : ∀ t ∈ finTargets B.fin, s1.g.bo ≤ t ∨ T t) (hc : c.kin ≠ 1 → s1.g.bo ≤ c.out ∨ T c.out) :
+    Jmps s1 (bornS s1 B c region) T := by
+  intro t ht hn hj
+  refine hj.mono (fun o b' hb' => ?_) (fun o c' hc' hk => ?_)
+  · rw [bornS_blocks] at hb'
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'
+      refine Or.inr (fun hm => ?_)
+      rcases hb t hm with h | h
+      · omega
+      · exact hn h
+    · exact Or.inl ⟨o, b', hb', rfl⟩
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      refine Or.inr (fun e => ?_)
+      have hk' : c.kin ≠ 1 := hk
+      have e' : c.out = t := e
+      rcases hc hk' with h | h
+      · omega
+      · exact hn (e' ▸ h)
+    split at hc'
+    · cases hc'
+    · exact Or.inl ⟨o, c', hc', rfl, rfl⟩
+
 /-- The open code of the born state: the four new blocks and the old ones. -/
 theorem bornS_unpM (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) (k : Nat) :
     HoonMap.get (unpM (bornS s1 B c region).g) k =

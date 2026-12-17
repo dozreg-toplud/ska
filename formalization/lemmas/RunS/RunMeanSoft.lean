@@ -49,7 +49,8 @@ variable {σ : Type}
 target: still what a call toward the goal hands back. -/
 theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
     (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
-    (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none) :
+    (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
+    (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -60,7 +61,12 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     { ok := X.ok
       bo_le := by omega
       re_le := by omega
-      frame := fun o ho hne hnb => by rw [X.frame o (by omega), P.frame o ho hne hnb]
+      frame := fun o ho hl hne hnb => by rw [X.frame o (by omega), P.frame o ho hl hne hnb]
+      th_lax := fun h _ => absurd h (by show ¬ t < sa.g.bo; omega)
+      jumps := P.jumps.trans hJ P.bo_le (fun x hx h => by
+        have h' : x = nb.th.there := h
+        have h2 : nb.th.there = th.there := P.th_new.resolve_left (by omega)
+        exact h'.trans h2)
       soft_keys := fun o ho h => by rw [X.soft_old o (by omega)]; exact P.soft_keys o ho h
       soft_old := fun o ho hc => by rw [X.soft_old o (by omega), P.soft_old o ho hc]
       req_old := fun o ho c' hc' => P.req_old o ho c' (by rw [← X.soft_old o (by omega)]; exact hc')
@@ -349,7 +355,10 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5, bornS_soft, if_neg (by omega), if_neg (by omega)]
     exact PB.ok.soft_none (by omega)
   have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
-    (PB.rew_base hR).ext X (by omega) hb5 hso5
+    (PB.rew_base hR).ext X (by omega) hb5 hso5 (by
+      rw [hS5]
+      exact bornS_jmps s4 _ _ region (T := fun x => x = nb.th.there)
+        (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht) (fun _ => Or.inr rfl))
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
@@ -371,6 +380,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun x hx => hE.mono s4 S5 x (gB x hx) (X.sofp_old _ (eo4 x hx))
       (fun p' hp' => X.soft_old _ (PB.ok.lab_lt hp')))
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) trivial h6' h7
+    (fun h => absurd (show s4.g.bo + 3 < sx.g.bo from h) (by have h' : sx.g.bo ≤ s4.g.bo := PB.bo_le; omega))
   refine ⟨hpb, PP, gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome

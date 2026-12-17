@@ -159,10 +159,14 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_refl _)
-  obtain ⟨hpb, PP, gb, RUN⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) (s1.g.re + 1) s1.g.re s1.g.bo (Nat.le_refl _) (Nat.le_succ _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_succ _)) hG3 h4 h5 h6 h7
-  refine ⟨hpb, PP _ _, ?_, gb⟩
+  refine ⟨hpb, PP _ _ (by
+    rw [hs3]
+    exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+      simp [finTargets, jmp0] at ht; exact Or.inr ht))
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve

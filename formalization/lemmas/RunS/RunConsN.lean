@@ -205,12 +205,15 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (o_blk : ∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = [])
     (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
-    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true) :
+    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
+    (hJ : Jmps s s' (fun t => t = th.there)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   ok := ok'
   bo_le := by omega
   re_le := re_le
-  frame := fun x hx hne _ => frame x hx hne
+  frame := fun x hx _ hne _ => frame x hx hne
+  th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
+  jumps := hJ
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -282,12 +285,15 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
-    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true) :
+    (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
+    (hJ : Jmps s s' (fun t => t = th.there)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   ok := ok'
   bo_le := by omega
   re_le := re_le
-  frame := frame
+  frame := fun x hx _ => frame x hx
+  th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
+  jumps := hJ
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -389,11 +395,11 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
-      (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh
+      (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2)
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
-      (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt
+      (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2)
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
@@ -434,7 +440,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
           tags := fun x hx => by rw [pastS_tags, if_neg (by omega)] }
-      exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft
+      exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
+        (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
   have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
@@ -511,6 +518,12 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         · exact hsh x hx e2 he2 (heq.trans h2.symm)
       rw [tr35 x hx]; exact h3)
     Fh3.norm Fh3.keys Fh3.lax gPE gQ hride hp5 h5 h6
+    (fun h => absurd h (by
+      have h1 := PQ3.th_new
+      have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new
+      have b12 := bo_lt
+      have b23 := Pst.bo_le
+      omega))
   refine ⟨hp7, PP, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hNd hRA hLA hO hF hR hS

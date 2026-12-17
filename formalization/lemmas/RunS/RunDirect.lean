@@ -99,7 +99,9 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
   { ok := P.ok
     bo_le := P.bo_le
     re_le := P.re_le
-    frame := fun o ho _ _ => P.frame o ho (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
+    frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
+    th_lax := P.th_lax
+    jumps := P.jumps
     soft_keys := P.soft_keys
     soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
     req_old := ReqOld.of_eq (fun o ho => P.soft_old o ho (fun x hx => (noE hx).elim))
@@ -232,8 +234,10 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       else rq (CGoalL.next (ofSure Sure.bunt) thA) region) s3 = some (nexFol0, s4))
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
-    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ (∀ surG thG, PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
+    (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
+    (hAl : thA.there < s1.g.bo → noLax surP.ned = true) :
+    pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) → (thA.there < s1.g.bo → thA.there = thG.there) →
+      PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
@@ -319,8 +323,9 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   -- `+past`, `p` toward the need of the call, `+copy`
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
+  obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
     (fun r hr => by cases hr) hPr hPn hPc (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
+    (fun h => ⟨rfl, hAl h⟩)
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
   have hSp := tbind_isSome _ _ hS
@@ -461,8 +466,8 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       fun _ _ h => Or.inl h, fun _ _ => rfl⟩
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
     hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr) trivial rfl
-    h4 h5 h6 h7
-  refine ⟨hpb, (PP laz.sure th).unsure, ?_, gb⟩
+    h4 h5 h6 h7 (fun _ => rfl)
+  refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (fun _ => rfl)).unsure, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

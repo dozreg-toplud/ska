@@ -183,7 +183,9 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       { ok := P.ok
         bo_le := P.bo_le
         re_le := P.re_le
-        frame := fun o ho _ _ => P.frame o ho (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
+        frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
+        th_lax := P.th_lax
+        jumps := P.jumps
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
         req_old := ReqOld.of_eq (fun o ho => P.soft_old o ho (fun x hx => (noE hx).elim))
@@ -294,9 +296,17 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
       { ok := P.ok
         bo_le := by omega
         re_le := by omega
-        frame := fun x hx hne _ => by
-          rw [P.frame x (by omega) (fun y hy => (noE hy).elim) (fun ⟨y, hy, _⟩ => noE hy)]
+        frame := fun x hx _ hne _ => by
+          rw [P.frame x (by omega) (fun h => absurd h (by show x ≠ o; omega)) (fun y hy => (noE hy).elim)
+            (fun ⟨y, hy, _⟩ => noE hy)]
           exact KF.frame x hx hne
+        th_lax := fun h _ => absurd h (by
+          rcases P.th_new with h' | h'
+          · omega
+          · rw [h']; show ¬ o < s0.g.bo; omega)
+        jumps := KF.jumps.trans P.jumps (by omega) (fun t ht h => by
+          have h' : t = o := h
+          omega)
         soft_keys := fun x hx h => P.soft_keys x (by omega) (KF.soft_keys x h)
         soft_old := fun x hx hno => by
           rw [P.soft_old x (by omega) (fun y hy => (noE hy).elim)]

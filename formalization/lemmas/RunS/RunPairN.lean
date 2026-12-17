@@ -162,7 +162,8 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (gPE : Ents E s5 lazP) (gQ : Ents E s5 nexFol.laz)
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
-    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -264,12 +265,24 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       { ok := L.ok
         bo_le := by omega
         re_le := by omega
-        frame := fun o ho hne hnb => by
+        frame := fun o ho hl hne hnb => by
           rw [L.frame o (by omega) (fun q hq => by
               rcases (PQ.ent q hq).1 with h | ⟨e, he, heq⟩
               · omega
               · exact fun e' => hne e he (heq.trans e')),
-            PP.frame o (by omega) (fun q hq => oldP q hq o ho hne) (fun hb => hnb (hPb o ho hb)), PQ.frame o ho hne hnb]
+            PP.frame o (by omega) (fun h => by
+              have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
+              exact hPlx (h ▸ ho) (hl (h.trans h2)))
+              (fun q hq => oldP q hq o ho hne) (fun hb => hnb (hPb o ho hb)), PQ.frame o ho hl hne hnb]
+        th_lax := fun h _ => absurd h (by omega)
+        jumps := (PQ.jumps.trans PP.jumps PQ.bo_le (fun t ht h => by
+            have h' : t = nexFol.th.there := h
+            have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
+            exact h'.trans h2)).trans L.jumps (by omega) (fun t ht h => by
+            have h' : t = nexSub.th.there := h
+            have h0 : nexSub.th.there = nexFol.th.there := PP.th_new.resolve_left (by omega)
+            have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
+            exact h'.trans (h0.trans h2))
         soft_keys := fun o ho h => by
           rw [L.soft]
           exact PP.soft_keys o (by omega) (PQ.soft_keys o ho h)

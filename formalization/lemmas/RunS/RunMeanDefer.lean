@@ -72,6 +72,8 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   nodup := P.nodup
   ncond := P.ncond
   cond := fun k e h => (P.cond k e h).elim Or.inl (fun h' => Or.inr ⟨Nat.le_trans hR h'.1, h'.2⟩)
+  th_lax := P.th_lax
+  jumps := P.jumps.base (sa := rew sa R) (Nat.le_refl _) rfl rfl
   tags := P.tags
   ent_tag := P.ent_tag
   blk := P.blk
@@ -231,6 +233,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       · exact hnl r hr hx)
     hnn (by rw [laxIn_ord, hord]; exact laxInO_noLax bNed hnlo) gB
     (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7
+    (fun _ => by show noLax subNed = true; rw [noLax_ord, hord]; exact hnlo)
   refine ⟨hpb, PP, gb, ?_⟩
   -- the equation
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome

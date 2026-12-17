@@ -100,7 +100,9 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h5 : liftS (pastL env.cod nexFol0 p region) s4 = some (nexFol, s5))
     (h6 : rp (CGoalL.next (ofSure (lazyReg rP)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
-    pre sb ∧ (∀ (surG : Sure LS) (thG : Jmp), PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
+    pre sb ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
+      ((jmp0 ob).there < s1.g.bo → (jmp0 ob).there = thG.there) →
+      PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
       OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
@@ -115,7 +117,9 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               | some (Tone.zero vq) => RunS w s3 (jmp0 ob)
                   (riders ob ((ofSure (lazyReg rQ), vq, fq) :: (ofSure (lazyReg rP), vp, fP) :: rs))
               | x => x)
-          | x => x)) := by
+          | x => x)) ∧
+    (∀ (surG : Sure LS) (thG : Jmp), PostN0 s1 sb (ofSure surG) thG region nex) ∧
+    (∀ T : Nat → Prop, Jmps s1 s3 T → ((jmp0 ob).there < s1.g.bo → T (jmp0 ob).there) → Jmps s1 sb T) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by
@@ -127,15 +131,15 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward its register, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN⟩ := pair_tail env code hpre hE rp p hp region hlt1 X
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pair_tail env code hpre hE rp p hp region hlt1 X
     (surQ := lazyReg rQ) (surP := lazyReg rP)
     (fun r hr => by rw [rQe r hr]; exact hQ1)
     (fun r hr => by rw [rPe r hr]; exact ⟨hP1, hP3⟩)
     (by simp [lazyReg, flattenNeed])
     (fun r hr => by rw [rPe r hr]; exact hPc)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
-    trivial rfl PQ gQ hride hp5 h6 h7
-  refine ⟨hpb, PP, gb, ?_⟩
+    trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+  refine ⟨hpb, PP, gb, ?_, PN0, JT⟩
   -- (RUN)
   intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp

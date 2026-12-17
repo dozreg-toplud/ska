@@ -38,8 +38,10 @@ call toward a goal without a need hands back. -/
 theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (goal : CGoalL LS)
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
-    (hsoft : HoonMap.get s3.soft ob = none) :
+    (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  th_lax := fun _ => rfl
+  jumps := hJ
   ok := X.ok
   bo_le := X.bo_le
   re_le := X.re_le
@@ -250,6 +252,8 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     X0.post CGoalL.done (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+        simp [finTargets] at ht))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -514,6 +518,8 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     X0.post _ (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (by show s1.g.re + 1 < s1.g.re + 1 + 1; omega)
       (cond_none_of_ge hok (Nat.le_succ _)) (Nat.le_refl _)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
+      (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
+        simp [finTargets] at ht; exact Or.inr ht))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -822,10 +828,14 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) (s1.g.bo + 2) (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _)) hG3 h4 h5 h6 h7
-  refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩).toFlat _, ?_, gb⟩
+  refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (fun t ht _ hj => by
+      unfold fiveS doneS
+      exact (((hj.same (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
+        (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]; omega))
+    (fun h => absurd (show s1.g.bo + 2 < s1.g.bo from h) (by omega))).toFlat _, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with

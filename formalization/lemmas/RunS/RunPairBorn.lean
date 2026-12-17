@@ -59,7 +59,8 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (gQ : Ents E s5 nexFol.laz)
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
-    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7)) :
+    {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
+    (hPl : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = true) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -111,8 +112,9 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     · have := (PQ.regs x h2).2; omega
     · exact dPF x h h2
   -- the frames of the two runs, below the pivot
-  have U56 : ∀ o, o < sK.g.bo → HoonMap.get (unpM s6.g) o = HoonMap.get (unpM s5.g) o :=
-    fun o ho => PP.frame o (by omega) (fun q hq h => by have := (pO q hq).1; omega) (nSB o ho)
+  have U56 : ∀ o, o < s1.g.bo → HoonMap.get (unpM s6.g) o = HoonMap.get (unpM s5.g) o :=
+    fun o ho => PP.frame o (by omega) (fun h => hPl (h ▸ ho)) (fun q hq h => by have := (pO q hq).1; omega)
+      (nSB o (by omega))
   have so56 : ∀ o, o < sK.g.bo → HoonMap.get s6.soft o = HoonMap.get s5.soft o :=
     fun o ho => PP.soft_old o (by omega) (fun q hq p hp h => by have := (pS q hq p hp).1; omega)
   have sp56 : ∀ o, o < sK.g.bo → HoonMap.get s6.sofp o = HoonMap.get s5.sofp o :=
@@ -121,7 +123,10 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have T56 := PP.tags
   have up56 : ∀ o, o < sK.g.bo → EntAt s5 o → EntAt s6 o := fun o ho h => by
     rcases h with ⟨hb, hs⟩ | hl
-    · exact Or.inl ⟨by rw [U56 o ho]; exact hb, PP.soft_keys o (by omega) hs⟩
+    · refine Or.inl ⟨?_, PP.soft_keys o (by omega) hs⟩
+      obtain ⟨b, hb'⟩ := Option.isSome_iff_exists.1 hb
+      obtain ⟨b', hb'', _⟩ := PP.keep o b hb'
+      rw [hb'']; rfl
     · exact Or.inr (by rw [sp56 o ho]; exact hl)
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
@@ -150,11 +155,20 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       { ok := L.ok
         bo_le := by omega
         re_le := by omega
-        frame := fun o ho hne hnb => by
+        frame := fun o ho hl hne hnb => by
           rw [L.frame o (by omega) (fun q hq => by
               rcases (PQ.ent q hq).1 with h | ⟨e, he, heq⟩
               · omega
-              · exact fun e' => hne e he (heq.trans e')), U56 o (by omega), PQ.frame o ho hne hnb]
+              · exact fun e' => hne e he (heq.trans e')), U56 o ho, PQ.frame o ho hl hne hnb]
+        th_lax := fun h _ => absurd h (by omega)
+        jumps := (PQ.jumps.trans PP.jumps PQ.bo_le (fun t ht h => by
+            have h' : t = nexFol.th.there := h
+            have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
+            exact h'.trans h2)).trans L.jumps (by omega) (fun t ht h => by
+            have h' : t = nexSub.th.there := h
+            have h0 : nexSub.th.there = nexFol.th.there := PP.th_new.resolve_left (by omega)
+            have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
+            exact h'.trans (h0.trans h2))
         soft_keys := fun o ho h => by
           rw [L.soft]
           exact PP.soft_keys o (by omega) (PQ.soft_keys o ho h)

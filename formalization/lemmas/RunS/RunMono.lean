@@ -430,7 +430,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     r < s.g.re →
     (∀ k ∈ flattenNeed ned, k < s.g.re) → HoonMap.get s.g.cond r = none →
     (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) → o < s.g.bo → fail < s.g.bo →
-    MonoExt s s' ∧
+    (MonoExt s s' ∧ Jmps s s' (fun t => t = o ∨ t = fail)) ∧
     ((o' = o ∧ ned = Need.none) ∨
       (s.g.bo ≤ o' ∧ o' < s'.g.bo ∧ ∃ b, HoonMap.get (unpM s'.g) o' = some b ∧ b.par = [])) ∧
     ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (bl : TM Blob) (X : Hook σ) (rq : List Req),
@@ -444,7 +444,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
   | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _, _ => by
     have h' : some (o, s) = some (o', s') := hrun
     cases h'
-    refine ⟨MonoExt.refl hok, Or.inl ⟨rfl, rfl⟩, ?_⟩
+    refine ⟨⟨MonoExt.refl hok, Jmps.refl _ _⟩, Or.inl ⟨rfl, rfl⟩, ?_⟩
     intro σ O scry bl X rq _ st m0 m tr x h0 _ _
     refine ⟨m0, m, by simp [fits], by simp [trim, fillNeed], ?_⟩
     rw [h0 rfl]
@@ -467,7 +467,9 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
         get_unpM_emit_self s _ (by
           simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map, unproxy_fix hcr,
             unproxy_fix (hcn rn (by simp [flattenNeed]))])
-      refine ⟨hX, Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _, _, hblk, rfl⟩, ?_⟩
+      refine ⟨⟨hX, Jmps.emit _ _ (fun t ht => by
+        simp [finTargets, jmp0] at ht; exact Or.inr (Or.inl ht))⟩,
+        Or.inr ⟨Nat.le_refl _, Nat.lt_succ_self _, _, hblk, rfl⟩, ?_⟩
       intro σ O scry bl X rq H st m0 m tr x _ h1 hx
       obtain ⟨hb, hI, _⟩ := H s.g.bo (Nat.le_refl _) (Nat.lt_succ_self _)
       rw [hblk] at hb
@@ -491,7 +493,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
@@ -501,7 +503,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
       (fun k hk => by have := hrh k hk; omega)
       (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
@@ -546,8 +548,23 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
         simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map]
         rw [show (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re],
           Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, unproxy_fix hcrH])
-    refine ⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
+    refine ⟨⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
+      fun x hx hnT hj => ?J⟩,
       Or.inr ⟨by omega, Nat.lt_succ_self _, _, hblkC, rfl⟩, ?_⟩
+    case J =>
+      have j1 : NoJmp sT x := Jt x hx hnT (hj.same rfl rfl)
+      have hxot : x ≠ ot := by
+        rcases Dt with ⟨e, _⟩ | ⟨h', _, _⟩
+        · intro e'; exact hnT (Or.inl (e'.trans e))
+        · have h'' : s.g.bo ≤ ot := h'
+          omega
+      have j2 : NoJmp sH x := Jh x (by omega) (fun h' => h'.elim hxot (fun e => hnT (Or.inr e))) j1
+      have hxoh : x ≠ oh := by
+        rcases Dh with ⟨e, _⟩ | ⟨h', _, _⟩
+        · rw [e]; exact hxot
+        · omega
+      exact (j2.emit _ (by simp [finTargets, jmp0]; exact hxoh)).emit _ (by
+        simp [finTargets, jmp0]; exact ⟨by omega, fun e => hnT (Or.inr e)⟩)
     intro σ O scry bl X rq H st m0 m tr x _ h1 hx
     obtain ⟨hbC, hIC, _⟩ := H (sH.g.bo + 1) (by omega) (Nat.lt_succ_self _)
     rw [hblkC] at hbC
@@ -616,7 +633,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
-    obtain ⟨Xt, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+    obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
     have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
@@ -626,7 +643,7 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
       · omega
       · exact h'
-    obtain ⟨Xh, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+    obtain ⟨⟨Xh, Jh⟩, Dh, Ph⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
       (fun k hk => by have := hrh k hk; omega)
       (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
       (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
@@ -678,8 +695,23 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
         simp only [renBlob, renPole, renFin, renJmp, jmp0, List.map]
         rw [show (emitS sH ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn],
           Termin.hop ⟨[], oh⟩⟩).g.cond = sH.g.cond from rfl, unproxy_fix hcrH])
-    refine ⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
+    refine ⟨⟨(MonoExt.re hok).trans ((MonoExt.re (StOK_re hok)).trans (Xt.trans (Xh.trans (XS.trans XC)))),
+      fun x hx hnT hj => ?J⟩,
       Or.inr ⟨by omega, Nat.lt_succ_self _, _, hblkC, rfl⟩, ?_⟩
+    case J =>
+      have j1 : NoJmp sT x := Jt x hx hnT (hj.same rfl rfl)
+      have hxot : x ≠ ot := by
+        rcases Dt with ⟨e, _⟩ | ⟨h', _, _⟩
+        · intro e'; exact hnT (Or.inl (e'.trans e))
+        · have h'' : s.g.bo ≤ ot := h'
+          omega
+      have j2 : NoJmp sH x := Jh x (by omega) (fun h' => h'.elim hxot (fun e => hnT (Or.inr e))) j1
+      have hxoh : x ≠ oh := by
+        rcases Dh with ⟨e, _⟩ | ⟨h', _, _⟩
+        · rw [e]; exact hxot
+        · omega
+      exact (j2.emit _ (by simp [finTargets, jmp0]; exact hxoh)).emit _ (by
+        simp [finTargets, jmp0]; exact ⟨by omega, fun e => hnT (Or.inr e)⟩)
     intro σ O scry bl X rq H st m0 m tr x _ h1 hx
     obtain ⟨hbC, hIC, _⟩ := H (sH.g.bo + 1) (by omega) (Nat.lt_succ_self _)
     rw [hblkC] at hbC

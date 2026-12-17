@@ -42,7 +42,9 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   ok := ok'
   bo_le := by rw [hbo]; exact Nat.le_refl _
   re_le := hre
-  frame := fun o _ _ _ => hU o
+  frame := fun o _ _ _ _ => hU o
+  th_lax := fun _ h => h
+  jumps := Jmps.ofKeep hsoft (fun o b' hb' => Or.inl ⟨o, b', by rw [← hU o]; exact hb', rfl⟩)
   soft_keys := fun o _ h => by rw [hsoft]; exact h
   soft_old := fun o _ _ => by rw [hsoft]
   req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
@@ -85,7 +87,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp) (hcond : s'.g.cond = s.g.cond)
     (hT : ∀ x, x < s.g.bo → HoonMap.get s'.g.tags x = HoonMap.get s.g.tags x)
     (hents : laz'.ents = laz.ents) (hregs : ∀ r ∈ lazyRegs laz', r ∈ lazyRegs laz)
-    (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz') :
+    (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
+    (hJ : Jmps s s' (fun t => t = th.there)) :
     PostN s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
@@ -93,7 +96,9 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     { ok := ok'
       bo_le := by rw [hbo]; exact Nat.le_succ _
       re_le := by rw [hre]; exact Nat.le_refl _
-      frame := fun o ho _ _ => hU o ho
+      frame := fun o ho _ _ _ => hU o ho
+      th_lax := fun h _ => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _)
+      jumps := hJ
       soft_keys := fun o _ h => by rw [hsoft]; exact h
       soft_old := fun o _ _ => by rw [hsoft]
       req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
@@ -162,6 +167,7 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
     (hst.keys laz (List.mem_singleton.2 rfl))
+    (Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht))
 
 /-! ## 2. The branches of `+past-if`, `+lazy-bound` and `+past` -/
 

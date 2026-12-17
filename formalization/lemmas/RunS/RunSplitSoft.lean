@@ -1445,4 +1445,23 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     rw [eL, r]
     exact eR
 
+/-! ## (JUMPS) of `+split` (since 2026-12-17, Fable) -/
+
+/-- A walk of `+split` keeps the terminators. -/
+theorem SplW.finKeep {s s' : GenSf TM} {T : List Wst} (M : SplW s s' T) : FinKeep s.g.blocks s'.g.blocks := by
+  induction M with
+  | nil s => exact FinKeep.refl _
+  | blk hn step hh ht rest ih => exact (FK.splitSure _ _ _ _ _ step).trans ih
+  | lab hl step rest ih => exact (softSplit_fk step).trans ih
+
+/-- **(JUMPS) of `+split`**: the new block hops to the target of the need, and every other block keeps its
+terminator; the soft calls are as they were (`hso`, from `split_runS`). -/
+theorem split_jmps {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft) :
+    Jmps s s' (fun t => t = nex.th.there) := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  intro t ht hn hj
+  have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
+  exact j1.finKeep M.finKeep hso
+
 end Formalization.SkaModel.RunSpec

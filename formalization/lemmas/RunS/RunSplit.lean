@@ -1665,4 +1665,117 @@ theorem split_law {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Na
               exact (hTo t (List.mem_cons_of_mem _ ht)).1)]
     exact eL.trans (r.trans eR)
 
+/-! ## 7. (JUMPS) of `+split`: the steps put ops in front of blocks and change no terminator
+
+Since 2026-12-17 (Fable), for the clause (JUMPS) of `PostN`.  `FinKeep` is transitive, and the steps of the
+model that `+split` and `+into` are made of (`+re`, `+add-ops`, `+must`, `+must-at`, `+split-need`,
+`+split-sure`, `+soft-split`) keep it with no premise. -/
+
+/-- Every block after has the terminator of a block before. -/
+def FinKeep (bl bl' : TM Blob) : Prop :=
+  ∀ o b', HoonMap.get bl' o = some b' → ∃ b, HoonMap.get bl o = some b ∧ b'.fin = b.fin
+
+theorem FinKeep.refl (bl : TM Blob) : FinKeep bl bl := fun _ b' h => ⟨b', h, rfl⟩
+
+theorem FinKeep.trans {a b c : TM Blob} (h1 : FinKeep a b) (h2 : FinKeep b c) : FinKeep a c := fun o b' h => by
+  obtain ⟨b1, hb1, e1⟩ := h2 o b' h
+  obtain ⟨b0, hb0, e0⟩ := h1 o b1 hb1
+  exact ⟨b0, hb0, e1.trans e0⟩
+
+/-- A state whose blocks have the terminators of blocks of `s`, and whose soft calls are those of `s`, has no
+new jump target. -/
+theorem NoJmp.finKeep {s s' : GenSf TM} {t : Nat} (h : NoJmp s t) (fk : FinKeep s.g.blocks s'.g.blocks)
+    (hso : s'.soft = s.soft) : NoJmp s' t :=
+  h.mono (fun x b' hb' => by
+      obtain ⟨b, hb, e⟩ := fk x b' hb'
+      exact Or.inl ⟨x, b, hb, by rw [e]⟩)
+    (fun x c' hc' _ => Or.inl ⟨x, c', by rw [← hso]; exact hc', rfl, rfl⟩)
+
+/-- The steps of `CM` that keep the terminators. -/
+def FK {α : Type} (m : CM TM α) : Prop := ∀ g a g', m g = some (a, g') → FinKeep g.blocks g'.blocks
+
+theorem FK.pure {α : Type} (a : α) : FK (pure a : CM TM α) := fun g a' g' h => by
+  have h' : some (a, g) = some (a', g') := h
+  cases h'; exact FinKeep.refl _
+
+theorem FK.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} (hm : FK m) (hf : ∀ a, FK (f a)) :
+    FK (m >>= f) := fun g b g' h => by
+  obtain ⟨a, g1, e1, e2⟩ := bindC_some h
+  exact (hm g a g1 e1).trans (hf a g1 b g' e2)
+
+theorem FK.re : FK (re : CM TM Nat) := fun g a g' h => by
+  have h' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (a, g') := h
+  cases h'; exact FinKeep.refl _
+
+theorem FK.addOps (o : Nat) (K : List Pole) : FK (addOps o K : CM TM Unit) := fun g a g' h => by
+  unfold Comp.addOps at h
+  by_cases hd : g.drop = true
+  · rw [if_pos hd] at h
+    cases h; exact FinKeep.refl _
+  · rw [if_neg hd] at h
+    cases hb : HoonMap.get g.blocks o with
+    | none => rw [hb] at h; cases h
+    | some b =>
+      rw [hb] at h
+      simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+      obtain ⟨_, rfl⟩ := h
+      intro x b' hx
+      have hx' : HoonMap.get (HoonMap.put g.blocks o { b with body := K ++ b.body }) x = some b' := hx
+      rw [HoonMap.get_put] at hx'
+      split at hx'
+      · rename_i e
+        cases hx'
+        exact ⟨b, by rw [e]; exact hb, rfl⟩
+      · exact ⟨b', hx', rfl⟩
+
+theorem FK.must (ned : Need) : FK (must ned : CM TM (Nat × Need)) := by
+  cases ned with
+  | both r h t => exact FK.pure _
+  | this r => exact FK.pure _
+  | pair p q => exact FK.bind FK.re (fun r => FK.pure _)
+  | none => exact FK.bind FK.re (fun r => FK.pure _)
+  | lax g r h t =>
+    intro g0 a g' h
+    have h' : (none : Option ((Nat × Need) × Gen TM)) = some (a, g') := h
+    cases h'
+
+theorem FK.mustAt (o : Nat) (ned : Need) : FK (mustAt o ned : CM TM (Nat × Need)) := by
+  cases ned with
+  | lax g r h t => exact FK.bind FK.re (fun w => FK.bind (FK.addOps _ _) (fun _ => FK.pure _))
+  | both r h t => exact FK.must (Need.both r h t)
+  | this r => exact FK.must (Need.this r)
+  | pair p q => exact FK.must (Need.pair p q)
+  | none => exact FK.must Need.none
+
+theorem FK.splitNeed (ned : Need) (o : Nat) : FK (splitNeed ned o : CM TM (Need × Need)) := by
+  cases ned with
+  | pair p q => exact FK.pure _
+  | none => exact FK.pure _
+  | this r =>
+    exact FK.bind FK.re (fun h => FK.bind FK.re (fun t => FK.bind (FK.addOps _ _) (fun _ => FK.pure _)))
+  | both r h t =>
+    exact FK.bind (FK.mustAt _ _) (fun hed => FK.bind (FK.mustAt _ _) (fun tel =>
+      FK.bind (FK.addOps _ _) (fun _ => FK.pure _)))
+  | lax g r h t => exact FK.bind (FK.addOps _ _) (fun _ => FK.pure _)
+
+theorem FK.splitSure (sur : Sure LS) (o : Nat) : FK (splitSure sur o : CM TM (Sure LS × Sure LS)) :=
+  fun g a g' h => by
+    obtain ⟨_, hn⟩ := splitSure_some (sur := sur) (sh := a.1) (st := a.2) (o := o) (g := g) (g' := g') h
+    exact FK.splitNeed _ _ g _ g' hn
+
+/-- A piece at a new label: the blocks are as they were. -/
+theorem mkPiece_blocks {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS} {s s1 : GenSf TM}
+    {b : List (LazyEnt LS)} (h : (b, s1) = mkPiece j d way sur s) : s1.g.blocks = s.g.blocks := by
+  have h1 := (mkPiece_st h).2.1
+  rw [h1]
+
+/-- `+soft-split` keeps the terminators. -/
+theorem softSplit_fk {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) : FinKeep s.g.blocks s'.g.blocks := by
+  obtain ⟨p, sh, st, g1, _, _, hs, s3, e3, e4⟩ := softSplit_eq h
+  have f1 := FK.splitSure e.sure p.o s.g (sh, st) g1 hs
+  have b3 : s3.g.blocks = g1.blocks := mkPiece_blocks e3
+  have b4 : s'.g.blocks = s3.g.blocks := mkPiece_blocks e4
+  rw [b4, b3]; exact f1
+
 end Formalization.SkaModel.RunSpec

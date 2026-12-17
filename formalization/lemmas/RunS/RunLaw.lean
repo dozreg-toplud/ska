@@ -154,6 +154,13 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   lab_new : ∀ q ∈ entries (A 0) nex.laz whole, ∀ p, HoonMap.get sb.sofp q.o = some p → sa.g.bo ≤ p.o
   /-- `then.nex`, when it is a new block, is no block of a bond -/
   th_soft : sa.g.bo ≤ nex.th.there → HoonMap.get sb.soft nex.th.there = none
+  /-- when `then.nex` is an old block (a target of the goal `%pick`), the sure part of the need handed back
+  holds no `%lax` (since 2026-12-17, findings F-K and F-L: a later call toward that need may change its target
+  only when the sure part holds one, `PostN.frame`).  Executed: harness H23, row `pThLax`. -/
+  th_lax : nex.th.there < sa.g.bo → noLax nex.laz.sure.ned = true
+  /-- (JUMPS), since 2026-12-17: the call makes no jump to an old block that was no jump target before, except
+  to a target of the goal `%pick`.  Executed: harness H24, row `pJmp`. -/
+  jumps : Jmps sa sb (PickT goal)
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

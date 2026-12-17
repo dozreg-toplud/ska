@@ -1140,6 +1140,13 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         rw [hc5, hc4, sw.cond_old k (by rw [hre2]; omega), hc2]
       lax := cr.laxIn false hlaxs hlx
       norm := (cr.norm hnorm hlnorm).1
+      jumps := fun t ht hn hj => by
+        have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) t := hj.same (by rw [hg1]) rfl
+        have h2 : NoJmp s2 t := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; exact hn)
+        have h3 : NoJmp s3 t := ⟨sw.jmp t (by rw [hbo2]; omega) h2.blk,
+          fun o e he => h2.out o e (by rw [← W.soft]; exact he)⟩
+        have h4 : NoJmp (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) t := h3.same (by rw [C.rest]) rfl
+        exact sa.noJmp (by rw [hbo4]; omega) h4
       run := ?_ }
   intro σ w v f rs hW hN hRA hLA hparts
   -- the one need holds the noun
