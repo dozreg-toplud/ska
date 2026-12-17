@@ -72,8 +72,8 @@ inductive WFact where
   | lab (R t : Nat)
   /-- `t` is a fresh label with the owner `R` -/
   | own (R t : Nat)
-  /-- `r` is a fresh register -/
-  | reg (r : Nat)
+  /-- the owner `R` may name the register `r`: an old register of `R`, or a fresh one -/
+  | use (R r : Nat)
 
 /-- The owner `R` may jump to `t`: `t` is a fresh label of `R`, or the owner of `t` is below `R`. -/
 def LP (P : WPar) (π : Nat → Nat) (g : Gen TM) (R t : Nat) : Prop :=
@@ -82,7 +82,7 @@ def LP (P : WPar) (π : Nat → Nat) (g : Gen TM) (R t : Nat) : Prop :=
 def WHolds (P : WPar) (π : Nat → Nat) (g : Gen TM) : WFact → Prop
   | .lab R t => LP P π g R t
   | .own R t => P.bo0 ≤ t ∧ t < g.bo ∧ π t = R
-  | .reg r => P.re0 ≤ r ∧ r < g.re
+  | .use R r => P.Old R r ∨ (P.re0 ≤ r ∧ r < g.re)
 
 theorem WHolds.mono {P : WPar} {π π' : Nat → Nat} {g g' : Gen TM} {f : WFact} (h : WHolds P π g f)
     (hbo : g.bo ≤ g'.bo) (hre : g.re ≤ g'.re) (hπ : ∀ x, x < g.bo → π' x = π x) : WHolds P π' g' f := by
@@ -94,7 +94,7 @@ theorem WHolds.mono {P : WPar} {π π' : Nat → Nat} {g g' : Gen TM} {f : WFact
   | own R t =>
     obtain ⟨h1, h2, h3⟩ := h
     exact ⟨h1, Nat.lt_of_lt_of_le h2 hbo, by rw [hπ t h2]; exact h3⟩
-  | reg r => exact ⟨h.1, Nat.lt_of_lt_of_le h.2 hre⟩
+  | use R r => exact h.imp id fun h => ⟨h.1, Nat.lt_of_lt_of_le h.2 hre⟩
 
 /-- The block `b` at `x` is new or rewritten: its owner is an owner; every target stays with the owner or goes
 down from it; every register is below `re-gen`, and is one the owner may name or a fresh one. -/
@@ -212,10 +212,18 @@ theorem Wlk.know_via {α : Type} {m : CM TM α} {Q : α → WFact → Prop} (R R
     obtain ⟨_, h2, h3⟩ := hK _ hk
     exact show LP P π g R t from ⟨h2, Or.inr (by rw [h3]; exact hop)⟩) h
 
+/-- The old registers that an owner may name are known. -/
+theorem Wlk.knowOld {α : Type} {m : CM TM α} {Q : α → WFact → Prop}
+    (h : Wlk P (fun f => K f ∨ ∃ R r, f = WFact.use R r ∧ P.Old R r) m Q) : Wlk P K m Q := fun π g a g' hW hK hm =>
+  h π g a g' hW (fun f hf => by
+    rcases hf with hf | ⟨R, r, rfl, ho⟩
+    · exact hK f hf
+    · exact Or.inl ho) hm
+
 /-- `+emit` with the owner `R`: the targets are targets `R` may jump to, the registers are registers `R` may
 name or fresh ones.  The label is a fresh label of `R`. -/
 theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈ finTargets b.fin, K (WFact.lab R t))
-    (hr : ∀ r ∈ allRegs b, P.Old R r ∨ K (WFact.reg r)) :
+    (hr : ∀ r ∈ allRegs b, K (WFact.use R r)) :
     Wlk P K (emit b : CM TM Nat) (fun a f => f = WFact.own R a ∨ f = WFact.lab R a) := by
   intro π g a g' hW hK h
   obtain ⟨rfl, rfl⟩ := emitC_at hW.nodrop h
@@ -242,10 +250,9 @@ theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
         · exact Or.inl ⟨a1, a2, Or.inr h1⟩
         · exact Or.inr h2
       · rw [hself]
-        rcases hr r hr' with h1 | h1
+        rcases hK _ (hr r hr') with h1 | ⟨h2, h3⟩
         · exact ⟨Nat.lt_of_lt_of_le (hP.old_lt R r h1) hW.re, Or.inl h1⟩
-        · obtain ⟨h2, h3⟩ := hK _ h1
-          exact ⟨h3, Or.inr h2⟩
+        · exact ⟨h3, Or.inr h2⟩
     · rw [if_neg e] at hx'
       obtain ⟨h1, h2⟩ := hW.blk x b' hx'
       refine ⟨Nat.lt_succ_of_lt h1, h2.imp id fun hc => hc.mono h1 (Nat.le_succ _) (Nat.le_refl _) hπ⟩
@@ -261,7 +268,7 @@ theorem Wlk.emit (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
 
 /-- `+emir` of the owner `R`. -/
 theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈ finTargets b.fin, K (WFact.lab R t))
-    (hr : ∀ r ∈ allRegs b, P.Old R r ∨ K (WFact.reg r)) :
+    (hr : ∀ r ∈ allRegs b, K (WFact.use R r)) :
     Wlk P K (emir R b : CM TM Unit) (fun _ _ => False) := by
   intro π g a g' hW hK h
   have h' : some ((), if g.drop then g else ({ g with blocks := HoonMap.put g.blocks R b } : Gen TM)) =
@@ -287,10 +294,9 @@ theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
         · exact Or.inl ⟨a1, a2, Or.inl hRl⟩
         · exact Or.inr h2
       · rw [hπR]
-        rcases hr r hr' with h1 | h1
+        rcases hK _ (hr r hr') with h1 | ⟨h2, h3⟩
         · exact ⟨Nat.lt_of_lt_of_le (hP.old_lt x r h1) hW.re, Or.inl h1⟩
-        · obtain ⟨h2, h3⟩ := hK _ h1
-          exact ⟨h3, Or.inr h2⟩
+        · exact ⟨h3, Or.inr h2⟩
     · rw [if_neg e] at hx'
       obtain ⟨h1, h2⟩ := hW.blk x b' hx'
       exact ⟨h1, h2.imp id fun hc => hc.mono h1 (Nat.le_refl _) (Nat.le_refl _) (fun _ _ => rfl)⟩
@@ -305,10 +311,8 @@ theorem Wlk.emir (hP : P.OK) (R : Nat) (hR : P.Own R) (b : Blob) (ht : ∀ t ∈
 to, its registers are registers `R` may name or fresh ones. -/
 theorem Wlk.blobAt (hP : P.OK) (R : Nat) (hR : P.Own R) {β : Type} {f : Blob → CM TM β} {Q : β → WFact → Prop}
     (hf : ∀ b : Blob,
-      (∀ r ∈ useRegs b, P.Old R r ∨ ((∃ t ∈ finTargets b.fin, WFact.reg r = WFact.lab R t) ∨
-        ∃ r' ∈ useRegs b, WFact.reg r = WFact.reg r' ∧ P.re0 ≤ r')) →
       Wlk P (fun x => K x ∨ ((∃ t ∈ finTargets b.fin, x = WFact.lab R t) ∨
-        ∃ r ∈ useRegs b, x = WFact.reg r ∧ P.re0 ≤ r)) (f b) Q) :
+        ∃ r ∈ useRegs b, x = WFact.use R r)) (f b) Q) :
     Wlk P K (blobAt R >>= f) Q := by
   intro π g b g' hW hK h
   have h' : (Comp.blobAt R g).bind (fun p => f p.1 p.2) = some (b, g') := h
@@ -318,22 +322,18 @@ theorem Wlk.blobAt (hP : P.OK) (R : Nat) (hR : P.Own R) {β : Type} {f : Blob �
   | some b0 =>
     simp only [hb, Option.map_some, Option.bind_some] at h'
     obtain ⟨F1, F2⟩ := read_facts hP hW hR hb
-    refine hf b0 (fun r hr => (F2 r hr).imp id fun h2 => Or.inr ⟨r, hr, rfl, h2.1⟩) π g b g' hW (fun x hx => ?_) h'
-    rcases hx with hx | ⟨t, ht, rfl⟩ | ⟨r, hr, rfl, hge⟩
+    refine hf b0 π g b g' hW (fun x hx => ?_) h'
+    rcases hx with hx | ⟨t, ht, rfl⟩ | ⟨r, hr, rfl⟩
     · exact hK x hx
     · exact F1 t ht
-    · rcases F2 r hr with h2 | h2
-      · exact absurd (hP.old_lt R r h2) (Nat.not_lt.2 hge)
-      · exact h2
+    · exact F2 r hr
 
 /-- `+hop-of` of the block of the owner `R`, then the rest. -/
 theorem Wlk.hopOf (hP : P.OK) (R : Nat) (hR : P.Own R) (body : Bool) {β : Type} {f : Blob × Jmp → CM TM β}
     {Q : β → WFact → Prop}
     (hf : ∀ p : Blob × Jmp, p.1.par = [] → p.1.fin = Termin.hop p.2 → p.2.args = [] →
-      (∀ r ∈ useRegs p.1, P.Old R r ∨ ((∃ t ∈ finTargets p.1.fin, WFact.reg r = WFact.lab R t) ∨
-        ∃ r' ∈ useRegs p.1, WFact.reg r = WFact.reg r' ∧ P.re0 ≤ r')) →
       Wlk P (fun x => K x ∨ ((∃ t ∈ finTargets p.1.fin, x = WFact.lab R t) ∨
-        ∃ r ∈ useRegs p.1, x = WFact.reg r ∧ P.re0 ≤ r)) (f p) Q) :
+        ∃ r ∈ useRegs p.1, x = WFact.use R r)) (f p) Q) :
     Wlk P K (hopOf R body >>= f) Q := by
   intro π g b g' hW hK h
   have h' : (Comp.hopOf R body g).bind (fun p => f p.1 p.2) = some (b, g') := h
@@ -354,14 +354,11 @@ theorem Wlk.hopOf (hP : P.OK) (R : Nat) (hR : P.Own R) (body : Bool) {β : Type}
           · rename_i hargs
             cases hh
             obtain ⟨F1, F2⟩ := read_facts hP hW hR hb
-            refine hf (b0, t) hpar.1 hfin hargs (fun r hr => (F2 r hr).imp id fun h2 => Or.inr ⟨r, hr, rfl, h2.1⟩)
-              π g b g' hW (fun x hx => ?_) h'
-            rcases hx with hx | ⟨t', ht', rfl⟩ | ⟨r, hr, rfl, hge⟩
+            refine hf (b0, t) hpar.1 hfin hargs π g b g' hW (fun x hx => ?_) h'
+            rcases hx with hx | ⟨t', ht', rfl⟩ | ⟨r, hr, rfl⟩
             · exact hK x hx
             · exact F1 t' ht'
-            · rcases F2 r hr with h2 | h2
-              · exact absurd (hP.old_lt R r h2) (Nat.not_lt.2 hge)
-              · exact h2
+            · exact F2 r hr
           · cases hh
         · cases hh
       · cases hh
@@ -402,17 +399,18 @@ theorem WOK.re_only {P : WPar} {π : Nat → Nat} {g g' : Gen TM} (hW : WOK P π
 /-- A step that writes `re-gen` only, then the rest with its fresh registers. -/
 theorem Wlk.bindR {α β : Type} {m : CM TM α} {f : α → CM TM β} {F : α → Nat → Prop} {S : α → Prop}
     {Q : β → WFact → Prop} (hm : ReSpec m F S)
-    (hf : ∀ a, S a → Wlk P (fun x => K x ∨ ∃ r, x = WFact.reg r ∧ F a r) (f a) Q) : Wlk P K (m >>= f) Q := by
+    (hf : ∀ a, S a → Wlk P (fun x => K x ∨ ∃ R r, x = WFact.use R r ∧ F a r) (f a) Q) :
+    Wlk P K (m >>= f) Q := by
   intro π g b g' hW hK h
   obtain ⟨a, g1, e1, e2⟩ := bindC_some h
   obtain ⟨h1, h2, h3, h4⟩ := hm g a g1 e1
   have eo : g1.bo = g.bo := by rw [h1]
   have W1 := hW.re_only h1 h2
   obtain ⟨π2, a2, b2, r2, W2, q2⟩ := hf a h3 π g1 b g' W1 (fun x hx => by
-    rcases hx with hx | ⟨r, rfl, hr⟩
+    rcases hx with hx | ⟨R, r, rfl, hr⟩
     · exact (hK x hx).mono (by rw [eo]; exact Nat.le_refl _) h2 (fun _ _ => rfl)
     · obtain ⟨c1, c2⟩ := h4 r hr
-      exact ⟨Nat.le_trans hW.re c1, c2⟩) e2
+      exact Or.inr ⟨Nat.le_trans hW.re c1, c2⟩) e2
   exact ⟨π2, fun x hx => a2 x (by rw [eo]; exact hx), by rw [← eo]; exact b2, Nat.le_trans h2 r2, W2, q2⟩
 
 theorem ReSpec.re : ReSpec (re : CM TM Nat) (fun a r => r = a) (fun _ => True) := fun g a g' h => by
@@ -804,5 +802,544 @@ theorem softTriesP_cls (tops : List (Nat × Nat × Need)) :
     simp only [Option.some.injEq] at e
     subst e
     exact ⟨rfl, fun r hr => hr⟩
+
+/-! ## 4. The functions of the text of `+soft-emit` -/
+
+/-- A fact of the context of a walk, among the facts known. -/
+syntax "ctx_tac" : tactic
+macro_rules
+  | `(tactic| ctx_tac) => `(tactic| first
+      | assumption
+      | exact Or.inr rfl
+      | exact Or.inr (Or.inl rfl)
+      | exact Or.inr (Or.inr rfl)
+      | exact Or.inr ⟨_, rfl⟩
+      | exact Or.inr (Or.inr ⟨_, rfl⟩)
+      | exact Or.inr ⟨_, _, rfl, rfl⟩
+      | exact Or.inr ⟨_, _, rfl, by assumption⟩
+      | exact Or.inr (Or.inl ⟨_, by assumption, rfl⟩)
+      | exact Or.inr (Or.inr ⟨_, by assumption, rfl⟩)
+      | (refine Or.inl ?_; ctx_tac))
+
+/-- The targets of a terminator are targets the owner may jump to, from the facts known. -/
+macro "tgt_wk" : tactic => `(tactic|
+  (intro t ht; simp [finTargets, jmp0] at ht <;>
+    first | (subst ht; ctx_tac) | (rcases ht with h1 | h1 <;> (subst h1; ctx_tac))))
+
+theorem allRegs_of {Pr : Nat → Prop} (b : Blob) (h1 : ∀ r ∈ b.par, Pr r)
+    (h2 : ∀ p ∈ b.body, ∀ r ∈ Opt.poleRegs p, Pr r) (h3 : ∀ r ∈ Opt.finRegs b.fin, Pr r) :
+    ∀ r ∈ allRegs b, Pr r := by
+  intro r hr
+  unfold allRegs useRegs at hr
+  rcases List.mem_append.1 hr with h | h
+  · exact h1 r h
+  · rcases List.mem_append.1 h with h | h
+    · obtain ⟨p, hp, hrp⟩ := List.mem_flatMap.1 h
+      exact h2 p hp r hrp
+    · exact h3 r h
+
+theorem mem_const_args {l : List Nat} {z x : Nat} (h : x ∈ (l.map fun _ => some z).filterMap id) : x = z := by
+  induction l with
+  | nil => cases h
+  | cons a l ih =>
+    simp only [List.map_cons, List.filterMap_cons, id] at h
+    rcases List.mem_cons.1 h with h | h
+    · exact h
+    · exact ih h
+
+theorem mem_some_args {l : List Nat} {x : Nat} (h : x ∈ (l.map some).filterMap id) : x ∈ l := by
+  induction l with
+  | nil => cases h
+  | cons a l ih =>
+    simp only [List.map_cons, List.filterMap_cons, id] at h
+    rcases List.mem_cons.1 h with h | h
+    · rw [h]; exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (ih h)
+
+theorem finRegs_jumpOpR_some (b : Bell) (rin : Option Noun) (s : Nat) :
+    Opt.finRegs (jumpOpR b rin (some s) []) = [s] := by
+  cases rin <;> rfl
+
+theorem poleRegs_callP (b : Bell) (rin key : Option Noun) (v : List Nat) (d : Nat) :
+    ∀ r ∈ Opt.poleRegs (match key with
+      | some k => Pole.cam b v d k
+      | Option.none => callOpR b rin Option.none Option.none v d), r = d ∨ r ∈ v := by
+  intro r hr
+  cases key with
+  | some k => simpa [Opt.poleRegs] using hr
+  | none => cases rin <;> simpa [callOpR, Opt.poleRegs] using hr
+
+theorem poleRegs_callS (b : Bell) (rin key : Option Noun) (s d : Nat) :
+    ∀ r ∈ Opt.poleRegs (match key with
+      | some k => Pole.csm b s d k
+      | Option.none => callOpR b rin Option.none (some s) [] d), r = s ∨ r = d := by
+  intro r hr
+  cases key with
+  | some k => simpa [Opt.poleRegs] using hr
+  | none => cases rin <;> simpa [callOpR, Opt.poleRegs] using hr
+
+theorem monoTryLoop_wk (hP : P.OK) (R : Nat) (hR : P.Own R) : ∀ (ned : Need) (K : WFact → Prop) (fail r o : Nat),
+    K (WFact.lab R fail) → K (WFact.lab R o) → (∀ x ∈ flattenNeed ned, K (WFact.use R x)) →
+    K (WFact.use R r) →
+    Wlk P K (monoTryLoop fail ned r o : CM TM Nat) (fun a f => f = WFact.lab R a) := by
+  intro ned
+  induction ned with
+  | none =>
+    intro K fail r o hf ho hn hr; unfold Comp.monoTryLoop
+    exact Wlk.pure _ (fun f h => h ▸ ho)
+  | lax _ _ _ _ => intro K fail r o hf ho hn hr; unfold Comp.monoTryLoop; exact Wlk.crash
+  | this rn =>
+    intro K fail r o hf ho hn hr; unfold Comp.monoTryLoop
+    split
+    · exact Wlk.crash
+    · refine (Wlk.emit hP R hR _ (by tgt_wk) ?_).post (fun a f h => Or.inr h)
+      refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => by cases hx)
+      rw [List.mem_singleton.1 hp] at hx
+      simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+      rcases hx with rfl | rfl
+      · exact hr
+      · exact hn _ (by simp [flattenNeed])
+  | pair h t ihh iht =>
+    intro K fail r o hf ho hn hr; unfold Comp.monoTryLoop
+    refine Wlk.bindR ReSpec.re (fun rt _ => ?_)
+    refine Wlk.bindR ReSpec.re (fun rh _ => ?_)
+    refine Wlk.bind (iht _ fail rt o (by ctx_tac) (by ctx_tac)
+      (fun x hx => by have := hn x (by simp [flattenNeed, hx]); ctx_tac) (by ctx_tac)) (fun ot => ?_)
+    refine Wlk.bind (ihh _ fail rh ot (by ctx_tac) (by ctx_tac)
+      (fun x hx => by have := hn x (by simp [flattenNeed, hx]); ctx_tac) (by ctx_tac)) (fun oh => ?_)
+    refine Wlk.bind (Wlk.emit hP R hR _ (by tgt_wk) ?_) (fun os => ?_)
+    · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => by cases hx)
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;>
+        (simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+         rcases hx with rfl | rfl <;> ctx_tac)
+    · refine (Wlk.emit hP R hR _ (by tgt_wk) ?_).post (fun a f h => Or.inr h)
+      refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+      simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+      subst hx; ctx_tac
+  | both rn h t ihh iht =>
+    intro K fail r o hf ho hn hr; unfold Comp.monoTryLoop
+    refine Wlk.bindR ReSpec.re (fun rt _ => ?_)
+    refine Wlk.bindR ReSpec.re (fun rh _ => ?_)
+    refine Wlk.bind (iht _ fail rt o (by ctx_tac) (by ctx_tac)
+      (fun x hx => by have := hn x (by simp [flattenNeed, hx]); ctx_tac) (by ctx_tac)) (fun ot => ?_)
+    refine Wlk.bind (ihh _ fail rh ot (by ctx_tac) (by ctx_tac)
+      (fun x hx => by have := hn x (by simp [flattenNeed, hx]); ctx_tac) (by ctx_tac)) (fun oh => ?_)
+    split
+    · exact Wlk.crash
+    · refine Wlk.bind (Wlk.emit hP R hR _ (by tgt_wk) ?_) (fun os => ?_)
+      · have hrn := hn rn (by simp [flattenNeed])
+        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => by cases hx)
+        simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl | rfl <;>
+          (simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+           rcases hx with rfl | rfl <;> ctx_tac)
+      · refine (Wlk.emit hP R hR _ (by tgt_wk) ?_).post (fun a f h => Or.inr h)
+        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+        simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        subst hx; ctx_tac
+
+theorem softTry_wk (hP : P.OK) (R : Nat) (hR : P.Own R) (K : WFact → Prop) (src : Nat) (ned : Need)
+    (pre f nxt : Nat) (hn : K (WFact.lab R nxt)) (hned : ∀ x ∈ flattenNeed ned, K (WFact.use R x))
+    (hs : K (WFact.use R src)) (hp : K (WFact.use R pre)) (hf : K (WFact.use R f)) :
+    Wlk P K (softTry src ned pre f nxt : CM TM Nat) (fun a x => x = WFact.lab R a) := by
+  unfold Comp.softTry
+  refine Wlk.bind (Wlk.emit hP R hR _ (by tgt_wk) ?_) (fun merge => ?_)
+  · refine allRegs_of _ (fun x hx => ?_) (fun p hp => by cases hp) (fun x hx => ?_)
+    · rcases List.mem_append.1 hx with h | h
+      · exact hned x h
+      · rw [List.mem_singleton.1 h]; exact hf
+    · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+  refine Wlk.bindR (ReSpec.alloc _) (fun tem _ => ?_)
+  refine Wlk.bind (Wlk.emit hP R hR _ (by tgt_wk) ?_) (fun good => ?_)
+  · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+    have hx' : x ∈ ((flattenNeed tem).map some ++ [some pre]).filterMap id := hx
+    rw [List.filterMap_append] at hx'
+    rcases List.mem_append.1 hx' with h | h
+    · have := mem_some_args h; ctx_tac
+    · simp at h; subst h; ctx_tac
+  refine Wlk.bindR ReSpec.re (fun zero _ => ?_)
+  refine Wlk.bindR ReSpec.re (fun one _ => ?_)
+  refine Wlk.bind (Wlk.emit hP R hR _ (by tgt_wk) ?_) (fun bad => ?_)
+  · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+    · simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
+      rcases hp with rfl | rfl <;>
+        (simp only [Opt.poleRegs, List.mem_singleton] at hx
+         subst hx; ctx_tac)
+    · have hx' : x ∈ ((flattenNeed ned).map (fun _ => some zero) ++ [some one]).filterMap id := hx
+      rw [List.filterMap_append] at hx'
+      rcases List.mem_append.1 hx' with h | h
+      · rw [mem_const_args h]; ctx_tac
+      · simp at h; subst h; ctx_tac
+  exact monoTryLoop_wk hP R hR tem _ bad src good (by ctx_tac) (by ctx_tac) (fun x hx => by ctx_tac) (by ctx_tac)
+
+theorem softFlagLoop_wk (hP : P.OK) (R : Nat) (hR : P.Own R) (f0 : Nat) :
+    ∀ (tops : List (Nat × Nat × Need)) (K : WFact → Prop) (fla : List Nat) (nxt : Nat), K (WFact.lab R nxt) →
+    (∀ q ∈ tops, K (WFact.use R q.2.1) ∧ ∀ x ∈ flattenNeed q.2.2, K (WFact.use R x)) →
+    (∀ x ∈ fla, ∀ R', K (WFact.use R' x)) → (∀ R', K (WFact.use R' f0)) →
+    Wlk P K (softFlagLoop f0 tops fla nxt : CM TM (Nat × Nat))
+      (fun p x => x = WFact.lab R p.1 ∨ ∃ R', x = WFact.use R' p.2) := by
+  intro tops
+  induction tops with
+  | nil =>
+    intro K fla nxt hn _ _ h0; unfold Comp.softFlagLoop
+    exact Wlk.pure _ (fun f h => by
+      rcases h with rfl | ⟨R', rfl⟩
+      · exact hn
+      · exact h0 R')
+  | cons q tops ih =>
+    intro K fla nxt hn ht hfl h0
+    obtain ⟨a, r, ned⟩ := q
+    cases fla with
+    | nil => unfold Comp.softFlagLoop; exact Wlk.crash
+    | cons fl fla =>
+      unfold Comp.softFlagLoop
+      have hq := ht (a, r, ned) List.mem_cons_self
+      refine Wlk.bind (softTry_wk hP R hR K r ned _ fl nxt hn hq.2 hq.1 (by
+        cases fla with
+        | nil => exact h0 R
+        | cons p _ => exact hfl p (by simp) R) (hfl fl (by simp) R)) (fun n => ?_)
+      refine Wlk.bind (ih _ fla n (by ctx_tac)
+        (fun q' hq' => ⟨by have := (ht q' (List.mem_cons_of_mem _ hq')).1; ctx_tac,
+          fun x hx => by have := (ht q' (List.mem_cons_of_mem _ hq')).2 x hx; ctx_tac⟩)
+        (fun x hx R' => by have := hfl x (List.mem_cons_of_mem _ hx) R'; ctx_tac)
+        (fun R' => by have := h0 R'; ctx_tac)) (fun p => ?_)
+      obtain ⟨fir, x⟩ := p
+      exact Wlk.pure _ (fun f h => by
+        rcases h with rfl | ⟨R', rfl⟩
+        · ctx_tac
+        · have := hfl fl (by simp) R'; ctx_tac)
+
+theorem softFlag_wk (hP : P.OK) (K : WFact → Prop) (s : SoftCall) (ops : List Pole)
+    (tries : List (Nat × Nat × Need)) (ht lt : Jmp) (fail : Nat)
+    (hh : P.Own s.head) (hl : P.Own s.last) (hlt : lt.args = [])
+    (h1 : K (WFact.lab s.head ht.there)) (h2 : K (WFact.lab s.last lt.there)) (h3 : K (WFact.lab s.last fail))
+    (hops : ∀ p ∈ ops, ∀ r ∈ Opt.poleRegs p, K (WFact.use s.head r))
+    (htr : ∀ q ∈ tries, K (WFact.use s.head q.2.1) ∧ ∀ x ∈ flattenNeed q.2.2, K (WFact.use s.head x)) :
+    Wlk P K (softFlag s ops tries ht lt fail : CM TM Nat) (fun f x => ∃ R', x = WFact.use R' f) := by
+  unfold Comp.softFlag
+  refine Wlk.bindR ReSpec.re (fun f0 _ => ?_)
+  refine Wlk.bindR (ReSpec.reN _) (fun fla _ => ?_)
+  refine Wlk.bind (softFlagLoop_wk hP s.head hh f0 _ _ _ _ (by ctx_tac)
+    (fun q hq => ⟨by have := (htr q (List.mem_reverse.1 hq)).1; ctx_tac,
+      fun x hx => by have := (htr q (List.mem_reverse.1 hq)).2 x hx; ctx_tac⟩)
+    (fun x hx R' => by have hx' := List.mem_reverse.1 hx; ctx_tac) (fun R' => by ctx_tac)) (fun p => ?_)
+  obtain ⟨first, f⟩ := p
+  refine Wlk.bind (Wlk.emir hP _ hh _ (by tgt_wk) ?_) (fun _ => ?_)
+  · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+    · rcases List.mem_append.1 hp with h | h
+      · have := hops p h x hx; ctx_tac
+      · rw [List.mem_singleton.1 h] at hx
+        simp only [Opt.poleRegs, List.mem_singleton] at hx
+        subst hx; ctx_tac
+    · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+  refine Wlk.bind (Wlk.emir hP _ hl _ (by tgt_wk) ?_) (fun _ => ?_)
+  · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+    simp [Opt.finRegs, Opt.jmpRegs, jmp0, hlt] at hx
+    subst hx; ctx_tac
+  exact Wlk.pure _ (fun x h => by
+    obtain ⟨R', rfl⟩ := h
+    ctx_tac)
+
+theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × Noun)) (out plain last : Nat)
+    (flag : Nat → CM TM Nat) (kon : List Pole) (rub : Nat) (hpl : P.Own plain) (hla : P.Own last)
+    (hep : ∀ epil body, aux = some (epil, body) → P.Own epil)
+    (hout : out < P.bo0) (hpo : P.OP plain out) (hlp : P.OP last plain)
+    (hkon : ∀ p ∈ kon, ∀ r ∈ Opt.poleRegs p, K (WFact.use last r)) (hrub : K (WFact.use last rub))
+    (hflag : ∀ fail K', (∀ x, K x → K' x) → K' (WFact.lab last fail) →
+      Wlk P K' (flag fail) (fun f x => ∃ R', x = WFact.use R' f)) :
+    Wlk P K (softEmitMean aux out plain flag kon rub : CM TM Unit) (fun _ _ => False) := by
+  unfold Comp.softEmitMean
+  split
+  · exact Wlk.crash
+  · rename_i epil body
+    have hE := hep epil body rfl
+    refine Wlk.bindR ReSpec.re (fun rum _ => ?_)
+    refine Wlk.know_old plain out hout hpo ?_
+    refine Wlk.bind (Wlk.emit hP plain hpl _ (by tgt_wk) ?_) (fun join => ?_)
+    · refine allRegs_of _ (fun x hx => ?_) (fun p hp => by cases hp) (fun x hx => ?_)
+      · rw [List.mem_singleton.1 hx]; ctx_tac
+      · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+    refine Wlk.know_via last plain join (by ctx_tac) hlp ?_
+    refine Wlk.bind (Wlk.emit hP last hla _ (by tgt_wk) ?_) (fun fail => ?_)
+    · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+      · rcases List.mem_append.1 hp with h | h
+        · have := hkon p h x hx; ctx_tac
+        · rw [List.mem_singleton.1 h] at hx
+          simp only [Opt.poleRegs, List.mem_singleton] at hx
+          subst hx; ctx_tac
+      · simp [Opt.finRegs, Opt.jmpRegs] at hx
+        subst hx; ctx_tac
+    refine Wlk.blobAt hP plain hpl (fun pla => ?_)
+    split
+    · exact Wlk.crash
+    · refine Wlk.bind (Wlk.emir hP plain hpl _ (by tgt_wk) ?_) (fun _ => ?_)
+      · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+        · have : x ∈ useRegs pla := List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, hx⟩)
+          ctx_tac
+        · simp [Opt.finRegs, Opt.jmpRegs] at hx
+      refine Wlk.bind (hflag fail _ (fun x hx => by ctx_tac) (by ctx_tac)) (fun f => ?_)
+      refine Wlk.blobAt hP epil hE (fun epi => ?_)
+      split
+      · exact Wlk.crash
+      · rename_i hchk
+        have hpar : epi.par = [] := by
+          cases hp : epi.par with
+          | nil => rfl
+          | cons a l => exact absurd (Or.inl (by rw [hp]; simp)) hchk
+        refine Wlk.bind (Wlk.emit hP epil hE epi (fun t ht => by ctx_tac) ?_) (fun epa => ?_)
+        · intro x hx
+          unfold allRegs at hx
+          rw [hpar, List.nil_append] at hx
+          ctx_tac
+        refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epb => ?_)
+        · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+          · rw [List.mem_singleton.1 hp] at hx
+            simp only [Opt.poleRegs, List.mem_singleton] at hx
+            subst hx; ctx_tac
+          · have : x ∈ useRegs epi := List.mem_append_right _ hx
+            ctx_tac
+        refine Wlk.emir hP epil hE _ (by tgt_wk) ?_
+        refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+        simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        subst hx; ctx_tac
+
+/-- The facts known, under a name. -/
+theorem Wlk.gen {α : Type} {m : CM TM α} {Q : α → WFact → Prop}
+    (h : ∀ K' : WFact → Prop, (∀ f, K f → K' f) → Wlk P K' m Q) : Wlk P K m Q := h K (fun _ h => h)
+
+/-- What the walk of `+soft-emit` asks of the owners of a call: `head`, `last`, `plain` and the epilogue are
+owners; `out` is an old label below `plain`, `plain` is below `last`; the owners `head` and `last` may name the
+sources and the registers of the needs of the recorded requests, `last` the registers of the callee's need,
+`plain` of a call those and `pro`. -/
+structure EmitHyp (P : WPar) (e : SoftCall) : Prop where
+  head : P.Own e.head
+  last : P.Own e.last
+  plain : P.Own e.plain
+  epil : ∀ epil body, e.aux = some (epil, body) → P.Own epil
+  out_lt : e.kin ≠ 1 → e.out < P.bo0
+  op_po : e.kin ≠ 1 → P.OP e.plain e.out
+  op_lp : P.OP e.last e.plain
+  src : ∀ q ∈ e.req, P.Old e.head q.1 ∧ P.Old e.last q.1
+  rneed : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, P.Old e.head r ∧ P.Old e.last r
+  ned : ∀ r ∈ flattenNeed e.ned, P.Old e.last r ∧ (e.kin = 0 → P.Old e.plain r)
+  pro : e.kin = 0 → P.Old e.plain e.pro
+
+/-- The cuts of the recorded requests write `re-gen` only; a register of their ops or a source of a part handed
+on that is no source and no register of the need of a request is fresh; the need of a part handed on is in the
+need of a request. -/
+theorem cuts_respec (axs : List (Nat × Nat)) (e : SoftCall) :
+    ReSpec (softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) :
+        CM TM (List Pole × List (Nat × Nat × Need)))
+      (fun p r => (r ∈ p.1.flatMap Opt.poleRegs ∨ r ∈ p.2.map (·.2.1)) ∧
+        ¬ ((∃ q ∈ e.req, q.1 = r) ∨ ∃ q ∈ e.req, r ∈ flattenNeed q.2.1))
+      (fun p => ∀ t ∈ p.2, ∀ r ∈ flattenNeed t.2.2, ∃ q ∈ e.req, r ∈ flattenNeed q.2.1) := by
+  intro g p g' h
+  obtain ⟨ops, tops⟩ := p
+  obtain ⟨r1, l1, ho, ht⟩ := softCutsM_cls (fun r => ∃ q ∈ e.req, q.1 = r) g.re
+    (fun r => ∃ q ∈ e.req, r ∈ flattenNeed q.2.1)
+    axs e.sur e.b.less e.req.reverse [] [] ([], []) g g' ops tops h (Nat.le_refl _)
+    (fun q hq => ⟨⟨q, List.mem_reverse.1 hq, rfl⟩, fun r hr => ⟨q, List.mem_reverse.1 hq, hr⟩⟩)
+    (fun _ h => by cases h) (fun _ h => by cases h) (fun _ h => by cases h)
+  refine ⟨r1, l1, fun t ht' => (ht t ht').2, fun r hr => ?_⟩
+  obtain ⟨h1, h2⟩ := hr
+  rcases h1 with h1 | h1
+  · obtain ⟨p, hp, hrp⟩ := List.mem_flatMap.1 h1
+    rcases ho p hp r hrp with (h3 | h3) | h3
+    · exact absurd (Or.inl h3) h2
+    · exact h3
+    · exact absurd (Or.inr h3) h2
+  · obtain ⟨t, ht', rfl⟩ := List.mem_map.1 h1
+    rcases (ht t ht').1 with h3 | h3
+    · exact absurd (Or.inl h3) h2
+    · exact h3
+
+/-- `+soft-cons` writes `re-gen` only; a register of its ops, or the one it answers, that is no register of
+`tom` and none of the need is fresh. -/
+theorem cons_respec (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock) :
+    ReSpec (softConsM tom ned axe k : CM TM (List Pole × Nat))
+      (fun p r => (r ∈ p.1.flatMap Opt.poleRegs ∨ r = p.2) ∧ ¬ ((∃ q ∈ tom, q.2 = r) ∨ r ∈ flattenNeed ned))
+      (fun _ => True) := by
+  intro g p g' h
+  obtain ⟨kon, rub⟩ := p
+  obtain ⟨r1, l1, hr, hk⟩ := softConsM_cls (fun r => ∃ q ∈ tom, q.2 = r) (fun r => r ∈ flattenNeed ned) tom
+    (fun q hq => ⟨q, hq, rfl⟩) ned axe k g g' kon rub g.re h (fun _ h => h) (Nat.le_refl _)
+  refine ⟨r1, l1, trivial, fun r hr' => ?_⟩
+  obtain ⟨h1, h2⟩ := hr'
+  have key : (∃ q ∈ tom, q.2 = r) ∨ r ∈ flattenNeed ned ∨ (g.re ≤ r ∧ r < g'.re) := by
+    rcases h1 with h1 | h1
+    · obtain ⟨p, hp, hrp⟩ := List.mem_flatMap.1 h1
+      exact hk p hp r hrp
+    · rw [h1]; exact hr
+  rcases key with h3 | h3 | h3
+  · exact absurd (Or.inl h3) h2
+  · exact absurd (Or.inr h3) h2
+  · exact h3
+
+set_option maxHeartbeats 3200000 in
+/-- **`+soft-emit` with an owner for every new block**: from a state of the invariant, `+soft-emit` of a call
+whose owners are as `EmitHyp` says leaves a state of the invariant. -/
+theorem softEmit_wk (hP : P.OK) (o : Nat) (e : SoftCall) (H : EmitHyp P e) :
+    Wlk P (fun _ => False) (softEmit o e : CM TM Unit) (fun _ _ => False) := by
+  refine Wlk.knowOld ?_
+  unfold Comp.softEmit
+  split
+  · exact Wlk.pure _ (fun _ h => h.elim)
+  · split
+    · exact Wlk.crash
+    · refine Wlk.bindR (cuts_respec _ e) (fun p hS => ?_)
+      obtain ⟨opsC, topsC⟩ := p
+      dsimp only at hS ⊢
+      refine Wlk.gen (fun K1 hK1 => ?_)
+      have hU : ∀ R r, P.Old R r → K1 (WFact.use R r) := fun R r h => hK1 _ (Or.inl (Or.inr ⟨R, r, rfl, h⟩))
+      have hcls : ∀ r, (r ∈ opsC.flatMap Opt.poleRegs ∨ r ∈ topsC.map (·.2.1)) →
+          K1 (WFact.use e.head r) ∧ K1 (WFact.use e.last r) := fun r hr => by
+        by_cases hc : (∃ q ∈ e.req, q.1 = r) ∨ ∃ q ∈ e.req, r ∈ flattenNeed q.2.1
+        · rcases hc with ⟨q, hq, rfl⟩ | ⟨q, hq, hrq⟩
+          · exact ⟨hU _ _ (H.src q hq).1, hU _ _ (H.src q hq).2⟩
+          · exact ⟨hU _ _ (H.rneed q hq r hrq).1, hU _ _ (H.rneed q hq r hrq).2⟩
+        · exact ⟨hK1 _ (Or.inr ⟨_, r, rfl, hr, hc⟩), hK1 _ (Or.inr ⟨_, r, rfl, hr, hc⟩)⟩
+      have hneed : ∀ t ∈ topsC, ∀ r ∈ flattenNeed t.2.2,
+          K1 (WFact.use e.head r) ∧ K1 (WFact.use e.last r) := fun t ht r hr => by
+        obtain ⟨q, hq, hrq⟩ := hS t ht r hr
+        exact ⟨hU _ _ (H.rneed q hq r hrq).1, hU _ _ (H.rneed q hq r hrq).2⟩
+      have hsrc : ∀ t ∈ topsC, K1 (WFact.use e.head t.2.1) ∧ K1 (WFact.use e.last t.2.1) :=
+        fun t ht => hcls _ (Or.inr (List.mem_map.2 ⟨t, ht, rfl⟩))
+      have hopsC : ∀ p ∈ opsC, ∀ r ∈ Opt.poleRegs p, K1 (WFact.use e.head r) :=
+        fun p hp r hr => (hcls r (Or.inl (List.mem_flatMap.2 ⟨p, hp, hr⟩))).1
+      have hmov : ∀ p ∈ softMoves topsC, ∀ r ∈ Opt.poleRegs p, K1 (WFact.use e.head r) := fun p hp r hr => by
+        obtain ⟨t, ht, h⟩ := softMoves_regs topsC p hp r hr
+        rcases h with rfl | h
+        · exact (hsrc t ht).1
+        · exact (hneed t ht r h).1
+      have htries : ∀ q ∈ softTriesP topsC,
+          (K1 (WFact.use e.head q.2.1) ∧ ∀ x ∈ flattenNeed q.2.2, K1 (WFact.use e.head x)) ∧
+          (K1 (WFact.use e.last q.2.1) ∧ ∀ x ∈ flattenNeed q.2.2, K1 (WFact.use e.last x)) := fun q hq => by
+        obtain ⟨t0, ht0, e1, e2⟩ := softTriesP_cls topsC q hq
+        rw [e1]
+        exact ⟨⟨(hsrc t0 ht0).1, fun x hx => (hneed t0 ht0 x (e2 x hx)).1⟩,
+          ⟨(hsrc t0 ht0).2, fun x hx => (hneed t0 ht0 x (e2 x hx)).2⟩⟩
+      split
+      · exact Wlk.crash
+      · refine Wlk.hopOf hP e.head H.head true (fun p hpar hfin hargs => ?_)
+        obtain ⟨hed, ht⟩ := p
+        dsimp only at hpar hfin hargs ⊢
+        refine Wlk.gen (fun K2 hK2 => ?_)
+        have hK12 : ∀ f, K1 f → K2 f := fun f h => hK2 f (Or.inl h)
+        have hth : K2 (WFact.lab e.head ht.there) :=
+          hK2 _ (Or.inr (Or.inl ⟨_, by rw [hfin]; simp [finTargets], rfl⟩))
+        have hhedT : ∀ t ∈ finTargets hed.fin, K2 (WFact.lab e.head t) :=
+          fun t ht' => hK2 _ (Or.inr (Or.inl ⟨t, ht', rfl⟩))
+        have hhedR : ∀ r ∈ useRegs hed, K2 (WFact.use e.head r) :=
+          fun r hr => hK2 _ (Or.inr (Or.inr ⟨r, hr, rfl⟩))
+        have hopsAll : ∀ p ∈ hed.body ++ (opsC ++ softMoves topsC), ∀ r ∈ Opt.poleRegs p,
+            K2 (WFact.use e.head r) := fun p hp r hr => by
+          rcases List.mem_append.1 hp with h | h
+          · exact hhedR r (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, h, hr⟩))
+          · rcases List.mem_append.1 h with h | h
+            · exact hK12 _ (hopsC p h r hr)
+            · exact hK12 _ (hmov p h r hr)
+        have hheadB : ∀ r ∈ allRegs ⟨[], hed.body ++ (opsC ++ softMoves topsC), hed.fin⟩,
+            K2 (WFact.use e.head r) :=
+          allRegs_of _ (fun x hx => by cases hx) hopsAll (fun r hr => hhedR r (List.mem_append_right _ hr))
+        split
+        · exact Wlk.emir hP e.head H.head _ hhedT hheadB
+        · refine Wlk.hopOf hP e.last H.last false (fun p hpar' hfin' hargs' => ?_)
+          obtain ⟨xl, lt⟩ := p
+          dsimp only at hpar' hfin' hargs' ⊢
+          refine Wlk.bindR (cons_respec _ _ _ _) (fun p _ => ?_)
+          obtain ⟨kon, rub⟩ := p
+          dsimp only
+          refine Wlk.gen (fun K3 hK3 => ?_)
+          have hK23 : ∀ f, K2 f → K3 f := fun f h => hK3 f (Or.inl (Or.inl h))
+          have hlt : K3 (WFact.lab e.last lt.there) :=
+            hK3 _ (Or.inl (Or.inr (Or.inl ⟨_, by rw [hfin']; simp [finTargets], rfl⟩)))
+          have hkr : ∀ r, (r ∈ kon.flatMap Opt.poleRegs ∨ r = rub) → K3 (WFact.use e.last r) := fun r hr => by
+            by_cases hc : (∃ q ∈ (topsC.map fun ((q, r, _) : Nat × Nat × Need) => (q, r)).reverse, q.2 = r) ∨
+                r ∈ flattenNeed e.ned
+            · rcases hc with ⟨q, hq, rfl⟩ | hc
+              · obtain ⟨t, ht', rfl⟩ := List.mem_map.1 (List.mem_reverse.1 hq)
+                obtain ⟨a, b, c⟩ := t
+                exact hK23 _ (hK12 _ (hsrc _ ht').2)
+              · exact hK23 _ (hK12 _ (hU _ _ (H.ned r hc).1))
+            · exact hK3 _ (Or.inr ⟨_, r, rfl, hr, hc⟩)
+          have hkon : ∀ p ∈ kon, ∀ r ∈ Opt.poleRegs p, K3 (WFact.use e.last r) :=
+            fun p hp r hr => hkr r (Or.inl (List.mem_flatMap.2 ⟨p, hp, hr⟩))
+          split
+          · rename_i hk2
+            have hne : e.kin ≠ 1 := by rw [hk2]; decide
+            exact softEmitMean_wk hP K3 e.aux e.out e.plain e.last _ kon rub H.plain H.last H.epil
+              (H.out_lt hne) (H.op_po hne) H.op_lp hkon (hkr rub (Or.inr rfl))
+              (fun fail K' hK' hfail => softFlag_wk hP K' e _ _ ht lt fail H.head H.last hargs'
+                (hK' _ (hK23 _ hth)) (hK' _ hlt) hfail
+                (fun p hp r hr => hK' _ (hK23 _ (hopsAll p hp r hr)))
+                (fun q hq => ⟨hK' _ (hK23 _ (hK12 _ (htries q hq).1.1)),
+                  fun x hx => hK' _ (hK23 _ (hK12 _ ((htries q hq).1.2 x hx)))⟩))
+          · refine Wlk.bind (Q := fun pes x => x = WFact.lab e.last pes) ?_ (fun pes => ?_)
+            · split
+              · refine (Wlk.emit hP e.last H.last _
+                  (by intro t ht'; rw [finTargets_jumpOpR] at ht'; cases ht') ?_).post (fun a f h => Or.inr h)
+                refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+                have hx' : x ∈ Opt.finRegs (jumpOpR e.b e.rin (some rub) []) := hx
+                rw [finRegs_jumpOpR_some] at hx'
+                rw [List.mem_singleton.1 hx']; exact hkr rub (Or.inr rfl)
+              · split
+                · rename_i hk0
+                  have hne : e.kin ≠ 1 := by rw [hk0]; decide
+                  have hpro := hK23 _ (hK12 _ (hU _ _ (H.pro hk0)))
+                  have hrub := hkr rub (Or.inr rfl)
+                  refine Wlk.bindR ReSpec.re (fun proOpt _ => ?_)
+                  refine Wlk.bindR ReSpec.re (fun proPes _ => ?_)
+                  refine Wlk.bindR ReSpec.re (fun merged _ => ?_)
+                  refine Wlk.know_old e.plain e.out (H.out_lt hne) (H.op_po hne) ?_
+                  refine Wlk.bind (Wlk.emit hP e.plain H.plain _ (by tgt_wk) ?_) (fun merge => ?_)
+                  · refine allRegs_of _ (fun x hx => ?_) (fun p hp x hx => ?_) (fun x hx => ?_)
+                    · rw [List.mem_singleton.1 hx]; ctx_tac
+                    · rw [List.mem_singleton.1 hp] at hx
+                      simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hx
+                      rcases hx with rfl | rfl <;> ctx_tac
+                    · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+                  refine Wlk.know_via e.last e.plain merge (by ctx_tac) H.op_lp ?_
+                  refine Wlk.bind (Wlk.emir hP e.plain H.plain _ (by tgt_wk) ?_) (fun _ => ?_)
+                  · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+                    · rw [List.mem_singleton.1 hp] at hx
+                      rcases poleRegs_callP _ _ _ _ _ x hx with rfl | h
+                      · ctx_tac
+                      · have := hK23 _ (hK12 _ (hU _ _ ((H.ned x h).2 hk0))); ctx_tac
+                    · simp [Opt.finRegs, Opt.jmpRegs] at hx
+                      subst hx; ctx_tac
+                  refine (Wlk.emit hP e.last H.last _ (by tgt_wk) ?_).post (fun a f h => Or.inr h)
+                  refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+                  · rw [List.mem_singleton.1 hp] at hx
+                    rcases poleRegs_callS _ _ _ _ _ x hx with rfl | rfl <;> ctx_tac
+                  · simp [Opt.finRegs, Opt.jmpRegs] at hx
+                    subst hx; ctx_tac
+                · exact Wlk.crash
+            · refine Wlk.bind (Wlk.emit hP e.last H.last _ (by tgt_wk) ?_) (fun fail => ?_)
+              · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
+                · have := hkon p hp x hx; ctx_tac
+                · simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+              refine Wlk.bindR ReSpec.get (fun g _ => ?_)
+              split
+              · exact Wlk.crash
+              · refine Wlk.bind (softFlag_wk hP _ e _ _ ht lt fail H.head H.last hargs'
+                  (by have := hK23 _ hth; ctx_tac) (by have := hlt; ctx_tac) (by ctx_tac)
+                  (fun p hp r hr => by have := hK23 _ (hopsAll p hp r hr); ctx_tac)
+                  (fun q hq => ⟨by have := hK23 _ (hK12 _ (htries q hq).1.1); ctx_tac,
+                    fun x hx => by have := hK23 _ (hK12 _ ((htries q hq).1.2 x hx)); ctx_tac⟩)) (fun _ => ?_)
+                exact Wlk.pure _ (fun _ h => h.elim)
+              · refine Wlk.bind (Q := fun first x => x = WFact.lab e.last first)
+                  (Wlk.foldlM _ _ _ _ _ (fun x hx => by rw [hx]; have := hlt; ctx_tac)
+                    (fun K' nxt q hq hK' hnxt => ?_)) (fun first => ?_)
+                · obtain ⟨a, r, n⟩ := q
+                  exact monoTryLoop_wk hP e.last H.last n K' fail r nxt (hK' _ (by ctx_tac)) (hnxt _ rfl)
+                    (fun x hx => hK' _ (by have := hK23 _ (hK12 _ ((htries _ hq).2.2 x hx)); ctx_tac))
+                    (hK' _ (by have := hK23 _ (hK12 _ (htries _ hq).2.1); ctx_tac))
+                · refine Wlk.bind (Wlk.emir hP e.head H.head _
+                    (fun t ht' => by have := hK23 _ (hhedT t ht'); ctx_tac)
+                    (fun r hr => by have := hK23 _ (hheadB r hr); ctx_tac)) (fun _ => ?_)
+                  refine Wlk.emir hP e.last H.last _ (by tgt_wk) ?_
+                  refine allRegs_of _ (fun x hx => by cases hx) (fun p hp => by cases hp) (fun x hx => ?_)
+                  simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
 
 end Formalization.SkaModel.RunSpec
