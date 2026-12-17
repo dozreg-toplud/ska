@@ -36,15 +36,6 @@ structure RunLeaves (s1 : GenSf TM) (o : Nat) : Prop where
   /-- R3 (row `Plain0` of the soft-call track): `plain` of an open soft call of kind 0 is a block. -/
   plain : ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 → (HoonMap.get s1.g.blocks e.plain).isSome = true
 
-/-- **D6** (row `soRegs`, 2,099,484 pessimized compiles, 0 false; accepted by the coordinator on 2026-12-17): in
-the blocks `g` every parameter, every register that an op or a terminator defines or reads, every key and `def`
-of `cond.gen` is below `re-gen`.  These are the clauses `defs`, `uses`, `cond` of `StOK` (`RunS/RunHop.lean`),
-which the soft-call track exports of the state behind `+soft-done`; until then a field. -/
-structure RegsLt (g : Gen TM) : Prop where
-  defs : ∀ o b, HoonMap.get g.blocks o = some b → ∀ x ∈ b.par ++ Opt.blockDefs b, x < g.re
-  uses : ∀ o b, HoonMap.get g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, x < g.re
-  cond : ∀ k e, HoonMap.get g.cond k = some e → k < g.re ∧ e.1 < g.re
-
 /-- **What `+coerce-lazy` and then `+soft-done` leave** in the blocks `g3`, `nedF` being `ned-final` and `o` the
 block of `then.nex`.  A THEOREM from `RunLeaves` and D6 since run three (`MemberSteps.doneLeaves_of`). -/
 structure DoneLeaves (g3 : Gen TM) (nedF : Need) (o : Nat) : Prop where
@@ -60,14 +51,19 @@ structure DoneLeaves (g3 : Gen TM) (nedF : Need) (o : Nat) : Prop where
   tgt0 : ∀ k b, HoonMap.get g3.blocks k = some b → 0 ∉ finTargets b.fin
   /-- D5 (row `lvDonePar`): the block `o` is there and has no parameter. -/
   par : ∃ b, HoonMap.get g3.blocks o = some b ∧ b.par = []
-  /-- D6 (row `soRegs`) -/
-  regs : RegsLt g3
+  /-- D6 (row `lvDoneStOK`, 939,928 compiles, 0 false, every clause apart in `fin/hf/full6.sum`; its clauses
+  `defs`, `uses`, `cond` are the row `soRegs` that the coordinator accepted on 2026-12-17): the blocks behind
+  `+soft-done`, as a state with no soft call open, keep the invariant of the states.  (SOFT) reads `lab` (no old
+  block jumps into the labels that `+coerce-soft` emits), `defs`, `uses`, `cond` (the code names no register at or
+  above `re-gen`), and RN1's law of `+mono-try-call` (`mono_loop`) takes the whole.  The soft-call track exports
+  it; until then a field. -/
+  ok : StOK (GenSf.ofGen g3)
 
 /-- The leaves of a compile: `RunLeaves` at the state after `+run`, and D6 at the blocks behind `+soft-done`
 until the soft-call track exports it. -/
 def MemberSteps.runLeaves {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
     {str : Straight TM} (S : MemberSteps env snd b nm pes str) : Prop :=
-  RunLeaves S.s1 S.nex.th.there ∧ RegsLt S.g3
+  RunLeaves S.s1 S.nex.th.there ∧ StOK (GenSf.ofGen S.g3)
 
 def MemberSteps.doneLeaves {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
     {str : Straight TM} (S : MemberSteps env snd b nm pes str) : Prop := DoneLeaves S.g3 S.nedF S.nex.th.there
