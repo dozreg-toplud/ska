@@ -14,8 +14,11 @@ import lemmas.Run.Model.Ska.Member
 * (REQ-LIVE) `reqLive`: for a call of kind 0 or 2 with a recorded request and an open call whose bond is reached
   from its `out`, no register of the need of a recorded request of the second is written by the first.  Row
   `ReqLive`.
-* (TRIES-ANY-RE) `tries`: the clause `CallOK.tries` for the cuts made at any `re-gen` not below the state's.
-  Rows `TriesShift*`.
+* (TRIES-ANY-RE) `tries`: the clause `CallOK.tries` for the cuts made at any `re-gen` not below the state's and
+  any `cond.gen` that agrees with the state's below the state's `re-gen` (since the twenty-ninth run: a record
+  of `softRecord` makes a proxy above the old `re-gen`; the cuts read `cond.gen` at the sources of the recorded
+  requests only, `softCutsM_cond` of `RunSoftAsk.lean`, so the clause follows from its form with the state's own
+  `cond.gen`, `Extra.tries_of_eq` there).  Rows `TriesShift*`.
 
 `softEmit_wok`: the walk of `SoftWalk.lean` at a state and a call.  `allOK_hyb`: the step. -/
 
@@ -55,16 +58,17 @@ theorem mem_epiOf {e : SoftCall} {x : Nat} : x ∈ epiOf e ↔ e.kin = 2 ∧ ∃
       · intro h; cases h
       · rintro ⟨h, _⟩; exact absurd h hk
 
-/-- The clauses of the invariant beside `StOK` and `CallOK`. -/
-structure Extra (s : GenSf TM) : Prop where
-  nodup : ∀ o e, HoonMap.get s.soft o = some e → (ownL o e).Nodup
-  disj : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
-    ∀ x ∈ ownL o e, x ∉ ownL o' e'
-  lt : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo
-  reqLive : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → e.req ≠ [] →
+/-- (REQ-LIVE) of one open call `e` at `o`: every register of the need of a recorded request of an open call
+whose bond is reached from `e.out` is in `FailD` of `e`. -/
+def ReqLiveAt (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop :=
+  e.kin ≠ 1 → e.req ≠ [] →
     ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x e', Reach s e.out x → HoonMap.get s.soft x = some e' →
       ∀ q ∈ e'.req, ∀ r ∈ flattenNeed q.2.1, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r
-  tries : ∀ o e, HoonMap.get s.soft o = some e → ∀ g0 : Gen TM, g0.cond = s.g.cond → s.g.re ≤ g0.re →
+
+/-- (TRIES-ANY-RE) of one open call `e` at `o`: the clause `CallOK.tries` for the cuts made at any `g0` whose
+`re-gen` is not below the state's and whose `cond.gen` agrees with the state's below the state's `re-gen`. -/
+def TriesAt (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop :=
+  ∀ g0 : Gen TM, (∀ k, k < s.g.re → HoonMap.get g0.cond k = HoonMap.get s.g.cond k) → s.g.re ≤ g0.re →
     ∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
     softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) g0 = some ((opsC, topsC), g1) →
     softTriesP topsC ≠ [] →
@@ -73,6 +77,15 @@ structure Extra (s : GenSf TM) : Prop where
     coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true ∧
     (∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
+
+/-- The clauses of the invariant beside `StOK` and `CallOK`. -/
+structure Extra (s : GenSf TM) : Prop where
+  nodup : ∀ o e, HoonMap.get s.soft o = some e → (ownL o e).Nodup
+  disj : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
+    ∀ x ∈ ownL o e, x ∉ ownL o' e'
+  lt : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo
+  reqLive : ∀ o e, HoonMap.get s.soft o = some e → ReqLiveAt s o e
+  tries : ∀ o e, HoonMap.get s.soft o = some e → TriesAt s o e
 
 /-- **The invariant of the open calls.** -/
 structure AllOK (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop where
@@ -575,7 +588,8 @@ theorem HStep.call (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} (hne 
     rw [hc]
     exact C.bond hr bO (hbO bO hb)
   · intro axs opsC topsC g1 hax hcut hne'
-    obtain ⟨t1, t2, t3⟩ := H.all.ex.tries o2 e2 h2 g' H.wok.cond H.wok.re axs opsC topsC g1 hax hcut hne'
+    obtain ⟨t1, t2, t3⟩ := H.all.ex.tries o2 e2 h2 g' (fun k _ => by rw [← hc]; rfl) H.wok.re axs opsC topsC g1 hax
+      hcut hne'
     exact ⟨fun bO hb => t1 bO (hbO bO hb), t2, t3⟩
   · intro hk hr
     obtain ⟨ep, body, K⟩ := C.k2 hk hr
@@ -737,8 +751,10 @@ theorem HStep.extra (H : HStep need s o e π g') : Extra (hyb s o g') := by
     exact H.fd (E.reqLive o2 e2 h2' hk hr bO hbO' x e' hRs he's q hq r hrq)
   · intro o2 e2 h2 g0 hg0 hre0 axs opsC topsC g1 hax hcut hne'
     obtain ⟨hne, h2'⟩ := H.other h2
-    obtain ⟨t1, t2, t3⟩ := E.tries o2 e2 h2' g0 (hg0.trans H.wok.cond) (Nat.le_trans H.wok.re hre0) axs opsC topsC
-      g1 hax hcut hne'
+    obtain ⟨t1, t2, t3⟩ := E.tries o2 e2 h2' g0
+      (fun k hk => (hg0 k (Nat.lt_of_lt_of_le hk H.wok.re)).trans (by
+        rw [show (hyb s o g').g.cond = s.g.cond from H.wok.cond]))
+      (Nat.le_trans H.wok.re hre0) axs opsC topsC g1 hax hcut hne'
     exact ⟨fun bO hb => t1 bO (H.blk_old hb (H.notOwn hne h2' (by simp [ownL])) (H.all.ok.key_lt h2')), t2, t3⟩
 
 /-- **THE HYBRID STEP**: the invariant holds behind one `softEmit`, of the calls left open. -/
