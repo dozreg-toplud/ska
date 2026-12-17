@@ -1203,4 +1203,168 @@ theorem subj_free_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
   obtain ⟨S, eS, m2, S', h1, h2, h3⟩ := F mE hEfr w hw
   exact ⟨S, eS, A 0, mc3, mE, m2, S', e2, hsem, h1, h2, h3⟩
 
+/-! ## 9. The three laws of `+soft-emit` with tries, (SUBJ) discharged -/
+
+/-- **`+soft-emit` for a tail call with tries (kind 1), on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free1` without `hSubj`, under
+(BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
+`eCover`, `eTopsApart` of harness H46). -/
+theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hax : softAxes e.ned 1 [] = some axs)
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
+    (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
+    (hPure : ∀ p ∈ bO.body, pureOp p = true)
+    (hND : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1,
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hCov : coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
+      ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
+    (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
+    (O : Oracle σ) (scry : Noun) (need : Bell → Option NeedOrd) (hB : OracleBlind O need)
+    (hEnv : need e.b = some (needToOrd e.ned))
+    (X X' : Hook σ) (rq : List Req)
+    (hp : rq.filter (atBond s o) = []) (hrqo : rq.filter (·.o == o) = [])
+    (hXo : Hook.Same X (softX O scry s rq) o)
+    (hX : ∀ x, x ≠ o → HookOK s.g.re (fun _ => True) (fun y => y ≠ o ∧ y ≠ e.last) (fun _ => []) X X' x)
+    (hXh : X.Inert e.head) (hXh' : X'.Inert e.head) (hXo' : X'.Inert o)
+    (hXl : X.Inert e.last) (hXl' : X'.Inert e.last) (hrql : rq.filter (·.o == e.last) = [])
+    (hXn : ∀ y, s.g.bo ≤ y → X'.Inert y ∧ rq.filter (·.o == y) = [])
+    (hLP : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
+    (hSB : ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1) :
+    ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
+      runSoft O (unpM s.g) X rq scry st m tr j = some r →
+      ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
+        ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
+          blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
+  soft_emit_free1 hok he hR hE hk hax hc hnt hsrc hbO hFY O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl'
+    hrql hXn hLP hSB hNP
+    (fun kon rub g2 hk' => subj_free_ok hok he hR hc hsrc hbO
+      (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
+      hPure hSB hND hNP hCov hAp hk' O scry rq hp)
+
+/-- **`+soft-emit` for a call of kind 0 with tries, on the free path, with (SUBJ) a lemma** (`subj_free_ok`): `soft_emit_free0` without `hSubj`, under
+(BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
+`eCover`, `eTopsApart` of harness H46). -/
+theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 0)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hax : softAxes e.ned 1 [] = some axs)
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
+    (hbP : HoonMap.get s.g.blocks e.plain =
+      some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩)
+    (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
+    (hPN : HoonMap.get s.g.cond e.pro = none)
+    (hPure : ∀ p ∈ bO.body, pureOp p = true)
+    (hND : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1,
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hCov : coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
+      ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
+    (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
+    (O : Oracle σ) (scry : Noun) (need : Bell → Option NeedOrd) (hB : OracleBlind O need)
+    (hEnv : need e.b = some (needToOrd e.ned))
+    (X X' : Hook σ) (rq : List Req)
+    (hp : rq.filter (atBond s o) = []) (hrqo : rq.filter (·.o == o) = [])
+    (hXo : Hook.Same X (softX O scry s rq) o)
+    (hX : ∀ x, x ≠ o → HookOK s.g.re (fun _ => True) (fun y => y ≠ o ∧ y ≠ e.last) (fun _ => []) X X' x)
+    (hXh : X.Inert e.head) (hXh' : X'.Inert e.head) (hXo' : X'.Inert o)
+    (hXl : X.Inert e.last) (hXl' : X'.Inert e.last) (hrql : rq.filter (·.o == e.last) = [])
+    (hXp : X.Inert e.plain) (hXp' : X'.Inert e.plain) (hrqp : rq.filter (·.o == e.plain) = [])
+    (hXn : ∀ y, s.g.bo ≤ y → X'.Inert y ∧ rq.filter (·.o == y) = [])
+    (hLP : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
+    (hSB : ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
+    (Aft : Nat → Prop) (hAo : Aft e.out)
+    (hAn : ∀ x, Aft x → x ≠ e.head ∧ x ≠ e.last ∧ x ≠ e.plain)
+    (hAj : ∀ x b, Aft x → HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, Aft j.there)
+    (hLive : ∀ x b, Aft x → HoonMap.get (unpM s.g) x = some b →
+      (∀ p ∈ b.body, ∀ r ∈ Opt.poleRegs p, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r) ∧
+        ∀ r ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) r)
+    (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
+      (fun j' => Aft j'.there ∧ j'.args = []) X X' x) :
+    ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
+      runSoft O (unpM s.g) X rq scry st m tr j = some r →
+      ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
+        ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
+          blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
+  soft_emit_free0 hok he hR hE hk hax hc hnt hsrc hbO hbP hFY hPN O scry need hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo'
+    hXl hXl' hrql hXp hXp' hrqp hXn hLP hSB hNP
+    (fun kon rub g2 hk' => subj_free_ok hok he hR hc hsrc hbO
+      (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
+      hPure hSB hND hNP hCov hAp hk' O scry rq hp)
+    Aft hAo hAn hAj hLive hXD
+
+/-- **`+soft-emit` for a deferred `%mean` (kind 2) with tries, on the flag path, with (SUBJ) a lemma** (`subj_ok`): `soft_emit_mean` without `hSubj`, under
+(BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
+`eCover`, `eTopsApart` of harness H46). -/
+theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hax : softAxes e.ned 1 [] = some axs)
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    {bO pla epi : Blob} {epil : Nat} {body : Noun}
+    (hbO : HoonMap.get s.g.blocks o = some bO)
+    (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
+    (haux : e.aux = some (epil, body)) (hbE : HoonMap.get s.g.blocks epil = some epi)
+    (hEp : ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+    (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
+    (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
+    (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
+    (hPure : ∀ p ∈ bO.body, pureOp p = true)
+    (hND : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1,
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hCov : coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
+      ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
+    (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
+    (O : Oracle σ) (scry : Noun) (need : Bell → Option NeedOrd) (hB : OracleBlind O need)
+    (X X' : Hook σ) (rq : List Req)
+    (hp : rq.filter (atBond s o) = []) (hrqo : rq.filter (·.o == o) = [])
+    (hXo : Hook.Same X (softX O scry s rq) o)
+    (Bef Aft : Nat → Prop)
+    (hBn : ∀ x, Bef x → x ≠ e.plain ∧ x ≠ epil)
+    (hBj : ∀ x b, Bef x → x ≠ e.head → HoonMap.get (unpM s.g) x = some b →
+      ∀ j' ∈ Opt.getJmps b.fin, Bef j'.there)
+    (hX : ∀ x, Bef x → x ≠ o →
+      HookOK s.g.re (fun _ => True) (fun y => y ≠ o ∧ y ≠ e.last ∧ Bef y) (fun _ => []) X X' x)
+    (hXh : X.Inert e.head) (hXh' : X'.Inert e.head) (hXo' : X'.Inert o)
+    (hXl : X.Inert e.last) (hXl' : X'.Inert e.last) (hrql : rq.filter (·.o == e.last) = [])
+    (hXp : X.Inert e.plain) (hXp' : X'.Inert e.plain) (hrqp : rq.filter (·.o == e.plain) = [])
+    (hXe : X.Inert epil) (hXe' : X'.Inert epil)
+    (hXn : ∀ y, s.g.bo ≤ y → X'.Inert y ∧ rq.filter (·.o == y) = [])
+    (hLP : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
+    (hSB : ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hAo : Aft e.out)
+    (hAn : ∀ x, Aft x → x ≠ e.head ∧ x ≠ e.last ∧ x ≠ e.plain)
+    (hAj : ∀ x b, Aft x → HoonMap.get (unpM s.g) x = some b → ∀ j' ∈ Opt.getJmps b.fin, Aft j'.there)
+    (hLive : ∀ x b, Aft x → x ≠ epil → HoonMap.get (unpM s.g) x = some b →
+      (∀ p ∈ b.body, ∀ y ∈ Opt.poleRegs p, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y) ∧
+      ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveE : ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
+      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
+      (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
+    (hXB : ∀ x, Aft x → X'.Blur x)
+    (hXK : ∀ x, Aft x → ∀ y, s.g.re ≤ y → X'.Keep y x)
+    (hrqN : ∀ q ∈ rq, ∀ y ∈ flattenNeed q.sur.ned, y < s.g.re) :
+    ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
+      runSoft O (unpM s.g) X rq scry st m tr j = some r →
+      ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ Bef j.there ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) →
+        Agree s.g.re m m' →
+        ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
+          blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
+  soft_emit_mean hok he hR hE hk hax hc hnt hsrc hbO hbP hfP haux hbE hEp hEn O scry need hB X X' rq hp hrqo hXo Bef Aft hBn
+    hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXe hXe' hXn hLP hSB
+    (fun kon rub g2 hk' => subj_ok hok he hR hc hsrc hbO
+      (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
+      hPure hSB hND hNP hCov hAp hk' O scry rq hp)
+    hAo hAn hAj hLive hLiveE hXD hXB hXK hrqN
+
 end Formalization.SkaModel.RunSpec
