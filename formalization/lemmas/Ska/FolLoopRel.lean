@@ -113,6 +113,17 @@ theorem RGood.of_dunno {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W
   safe := fun h => by rw [hs] at h; cases h
   sff := fun _ d he _ _ _ => by rw [hd] at he; cases he
 
+/-- A result of a formula that crashes at once: the nomm is `[%0 0]` and the product is `%void`. -/
+theorem RGood.of_crash {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol : Noun}
+    {sub : Anno} {out : FolOut} (hc : CrashesAtOnce lib fol) (hn : out.nomm = Nomm.n0 0)
+    (hd : out.prod.sock = Sock.void) (hsaf : out.saf = false) :
+    RGood lib code bus W fol sub out where
+  annot := by rw [hn]; exact Annot.crash hc
+  prod := fun _ z gul _ _ hm => by cases Mink.det hm (hc gul [] z)
+  saf := fun h => by rw [hsaf] at h; cases h
+  safe := fun h => by rw [hn] at h; cases h
+  sff := fun _ d he _ _ _ => by rw [hd] at he; cases he
+
 theorem RGood.transfer {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : Cape} {fol fol' : Noun}
     {sub : Anno} {out : FolOut} (G : RGood lib code bus W fol' sub out)
     (heq : ∀ x gul p, Mink lib gul [] x fol (Tone.zero p) ↔ Mink lib gul [] x fol' (Tone.zero p))
@@ -148,7 +159,7 @@ theorem rgood_other (hs : shape fol = Shape.other)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RGood lib code bus W fol sub out := by
   simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
-  exact RGood.of_dunno (Annot.crash (shape_other_crashes hs lib)) rfl rfl rfl
+  exact RGood.of_crash (shape_other_crashes hs lib) rfl rfl rfl
 
 theorem rgood_op1 {p : Noun} (hs : shape fol = Shape.op1 p)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : RGood lib code bus W fol sub out := by
@@ -459,7 +470,7 @@ theorem rgood_op10 (IH : GoRGood lib code bus W go) (hM : GoMono go) {ax : Nat} 
     subst hax
     simp only [Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact RGood.of_dunno (Annot.crash fun gul t s => ⟨1, by simp [minkF, minkStep]⟩) rfl rfl rfl
+    exact RGood.of_crash (fun gul t s => ⟨1, by simp [minkF, minkStep]⟩) rfl rfl rfl
   · rename_i hax
     simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, sk, hd, rfl, rfl⟩ := h

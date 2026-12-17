@@ -490,6 +490,16 @@ theorem wut_eq (d : Noun) : wut d = A (if isCellN d = true then 0 else 1) := by
 theorem eqCode_eq (p q : Noun) : eqCode p q = A (if p = q then 0 else 1) := by
   unfold eqCode; split <;> rfl
 
+/-- The nomm `[%0 0]` has no product. -/
+theorem nommF_n0_zero {gul : Noun} {m : Nat} {t : Trace} {x y : Noun} :
+    nommF lib gul code m t x (Nomm.n0 0) ≠ some (Tone.zero y) := by
+  intro hm
+  obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
+  simp only [nommStep] at hm'
+  split at hm'
+  · cases hm'
+  · rename_i p hp; rw [slot?_zero] at hp; cases hp
+
 /-- `knowGo` on Nock 0: the sites are kept, and the read is the original or
 its literal. -/
 theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno) × List Site}
@@ -507,8 +517,10 @@ theorem knowGo_n0 {sub : Anno} {st : List Site} {axis : Nat} {r : (Nomm × Anno)
     · rename_i p hp; cases hm'; exact hp
   simp only [knowGo] at h
   split at h
-  · cases h
-    exact ⟨rfl, ⟨Annot.n0, fun _ _ _ _ _ _ _ => fits_dunno _⟩, Or.inl rfl⟩
+  · rename_i hax
+    cases h
+    subst hax
+    exact ⟨rfl, ⟨Annot.n0, fun _ _ _ _ _ _ hm => absurd hm nommF_n0_zero⟩, Or.inl rfl⟩
   · rename_i hax
     simp only [Option.map_eq_some_iff] at h
     obtain ⟨prod, hprod, h⟩ := h
@@ -1162,7 +1174,7 @@ theorem knowGo_sound (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResOK
     intro sub st r h hsuf Q hQ
     simp only [knowGo, if_true, Option.some.injEq] at h
     cases h
-    exact ⟨Annot.crash hcr, fun _ _ _ _ _ _ _ => fits_dunno _⟩
+    exact ⟨Annot.crash hcr, fun _ _ _ _ _ _ hm => absurd hm nommF_n0_zero⟩
   | fold hv =>
     rename_i P f0 v
     intro sub st r h hsuf Q hQ

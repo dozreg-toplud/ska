@@ -278,8 +278,9 @@ theorem pokeLessNF_of_cover {lib : Lib} {env : Env R} {jet : H → J → (Bell �
 /-- **`PokeSites` from `SiteCover` of every poke.** -/
 theorem pokeSites_of_cover {lib : Lib} {env : Env R} {jet : H → J → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel : Noun → Noun → LongB M → J → Nat} {regOf : J → R}
-    (h : PokeSiteCover lib env jet fold frozen fuel regOf) : PokeSites lib env jet fold frozen fuel regOf :=
-  pokeSites_of_lessNF (pokeLessNF_of_cover h)
+    (h : PokeSiteCover lib env jet fold frozen fuel regOf) (hz : PokeNoRead0 env jet fold frozen fuel regOf) :
+    PokeSites lib env jet fold frozen fuel regOf :=
+  pokeSites_of_lessNF (pokeLessNF_of_cover h) hz
 
 end PokeM
 

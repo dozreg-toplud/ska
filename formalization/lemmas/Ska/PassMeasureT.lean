@@ -266,6 +266,9 @@ def AnnoTP (a : Anno) : Prop := Tidy a.sock ∧ PiNorm a.src
 
 theorem annoTP_dunno : AnnoTP Anno.dunno := ⟨tidy_dunno, trivial⟩
 
+/-- The product of a crash, `[%void 0]`, is tidy with a normal map. -/
+theorem annoTP_void : AnnoTP ⟨Sock.void, A 0⟩ := ⟨tidy_void, trivial⟩
+
 theorem annoTP_hed {s : Sock} {r : Noun} (h : AnnoTP ⟨s, r⟩) : AnnoTP ⟨So.hed s, Pi.hed r⟩ :=
   ⟨tidy_hed h.1, piNorm_hed h.2⟩
 
@@ -425,7 +428,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
     simp only [folStep, hs, Option.map_eq_some_iff, Prod.mk.injEq] at h
     obtain ⟨pr, hpr, rfl, rfl⟩ := h
     split at hpr
-    · cases hpr; exact annoTP_dunno
+    · cases hpr; exact annoTP_void
     · split at hpr
       · cases hpr; exact hsub
       · simp only [Option.map_eq_some_iff] at hpr
@@ -471,7 +474,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
     split at h
     · simp only [Option.some.injEq, Prod.mk.injEq] at h
       obtain ⟨rfl, rfl⟩ := h
-      exact annoTP_dunno
+      exact annoTP_void
     · simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
       obtain ⟨⟨dn, g1⟩, h1, ⟨rc, g2⟩, h2, s', hd, rfl, rfl⟩ := h
       have w1 := IH _ _ _ _ _ _ _ _ hsub h1
@@ -504,7 +507,7 @@ theorem folStep_tp {tab : Tab} {go : FolGo} (htab : TabTP tab) (IH : GoTP go) :
   | other =>
     simp only [folStep, hs, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
-    exact annoTP_dunno
+    exact annoTP_void
 
 /-- **A run with answers in `P`** keeps a tidy subject's product tidy and its
 map normal, when the answers of `P` at tidy subject socks have tidy products. -/
