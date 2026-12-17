@@ -12,8 +12,10 @@ In the fold both are the hooks of a state (`softX`).  This file proves those fac
    registers of the needs of the requests, `softJump` of a call of kind 0 writes `pro`, and all of these are
    below `re-gen` (`SoftInv.req`, `SoftInv.regs`, `hrqN`).
 
-Still to prove here for the fold: `Hook.RespD (FailD ..)` of two states with the same call at a block (the
-`AgreeD` form of `softX_resp` of `RunPrep.lean`), under (SRC-LIVE) and (NED-LIVE). -/
+3. `softX_respD`: the hooks of two states with the same call at a block respect stores that agree on a set
+   `D` (`Hook.RespD`, the `AgreeD` form of `softX_resp` of `RunPrep.lean`), when the sources of the recorded
+   requests, the registers of the callee's need and `pro` are in `D`.  For `D = FailD ..` of ANOTHER call these
+   are (SRC-LIVE), (NED-LIVE) and (PRO-LIVE): rows `eSrcLive`, `eNedLive`, `eProLiveAll` of harness H40. -/
 
 set_option maxRecDepth 8000
 
@@ -127,5 +129,115 @@ theorem softX_keep {s : GenSf TM} (hok : StOK s) (O : Oracle σ) (scry : Noun) {
                     simp only [Option.some.injEq, Sum.inr.injEq, Prod.mk.injEq] at h'
                     rw [← h'.2.1]
                   · rw [if_neg hk2] at h'; cases h'
+
+/-! ## 3. The hooks of two states on stores that agree on a set -/
+
+theorem fillOwn_agreeD {D : Nat → Prop} : ∀ (own : List (Nat × Noun)) (m m' : Regs), AgreeD D m m' →
+    AgreeD D (fillOwn own m) (fillOwn own m')
+  | [], _, _, h => h
+  | a :: own, m, m', h => by
+    show AgreeD D (fillOwn own (HoonMap.put m a.1 (some a.2))) (fillOwn own (HoonMap.put m' a.1 (some a.2)))
+    exact fillOwn_agreeD own _ _ (h.put _ _)
+
+theorem fillTries_agreeD {D : Nat → Prop} (T : List (Nat × Noun × Need)) (m m' : Regs) (h : AgreeD D m m') :
+    AgreeD D (fillTries T m) (fillTries T m') :=
+  fun x hx => fillTries_rel T m' m x (Or.inr (h x hx))
+
+theorem subjectOf_agreeD {D : Nat → Prop} {m m' : Regs} (h : AgreeD D m m') (tom : List (Nat × Noun)) :
+    ∀ (ned : Need) (axe : Nat) (k : Sock), (∀ r ∈ flattenNeed ned, D r) →
+      subjectOf tom m' ned axe k = subjectOf tom m ned axe k
+  | Need.none, axe, k, _ => by unfold subjectOf; rfl
+  | Need.lax _ _ _ _, axe, k, _ => by unfold subjectOf; rfl
+  | Need.this r, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [read_agreeD h (hr r (by simp [flattenNeed]))]
+  | Need.both r _ _, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [read_agreeD h (hr r (by simp [flattenNeed]))]
+  | Need.pair hh tt, axe, k, hr => by
+    unfold subjectOf
+    dsimp only
+    rw [subjectOf_agreeD h tom hh _ _ (fun r hx => hr r (by simp [flattenNeed, hx])),
+      subjectOf_agreeD h tom tt _ _ (fun r hx => hr r (by simp [flattenNeed, hx]))]
+
+theorem takenAt_agreeD {D : Nat → Prop} {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall}
+    (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
+    (hsrc : ∀ x ∈ e.req, D (unproxy s.g.cond x.1)) {a a' : Regs} (hA : AgreeD D a a') :
+    takenAt s' rq' o e a' = takenAt s rq o e a := by
+  rw [takenAt_eq, takenAt_eq, hp]
+  congr 1
+  refine mapM_congr_mem (fun x hx => ?_)
+  unfold takeRec
+  rw [hu x (List.mem_reverse.1 hx), read_agreeD hA (hsrc x (List.mem_reverse.1 hx))]
+
+/-- **The hooks of two states respect stores that agree on `D`** at the block of the bond of a soft call that
+both have, when the hooks read the same and every register that they read, and `pro`, is in `D`. -/
+theorem softX_respD {D : Nat → Prop} (O : Oracle σ) (scry : Noun)
+    {s s' : GenSf TM} {rq rq' : List Req} {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s'.soft o = some e)
+    (hu : ∀ x ∈ e.req, unproxy s'.g.cond x.1 = unproxy s.g.cond x.1) (hp : pend s' rq' o = pend s rq o)
+    (hsrc : ∀ x ∈ e.req, D (unproxy s.g.cond x.1))
+    (hned : ∀ r ∈ flattenNeed e.ned, D r) (hpro : e.kin = 0 → D e.pro)
+    (J : Jmp → Prop) (hJ : e.kin ≠ 1 → J (jmp0 e.out)) :
+    Hook.RespD D J (softX O scry s rq) (softX O scry s' rq') o := by
+  constructor
+  · intro a a' hA
+    simp only [softX, he, he', softFill]
+    rw [takenAt_agreeD hu hp hsrc hA]
+    cases ht : takenAt s rq o e a with
+    | none => trivial
+    | some ts =>
+      simp only [Option.map_some]
+      cases hc : cutAll e.sur e.b.less ts with
+      | none => trivial
+      | some c =>
+        simp only [Option.map_some]
+        exact fillTries_agreeD _ _ _ (fillOwn_agreeD _ _ _ hA)
+  · intro st tr a a' hA
+    simp only [softX, he, he', softJump]
+    rw [takenAt_agreeD hu hp hsrc hA]
+    cases ht : takenAt s rq o e a with
+    | none => trivial
+    | some ts =>
+      simp only [Option.bind_some]
+      cases hc : cutAll e.sur e.b.less ts with
+      | none => trivial
+      | some c =>
+        simp only [Option.bind_some]
+        split
+        · trivial
+        · rw [subjectOf_agreeD hA _ e.ned 1 e.b.less hned]
+          cases hS : subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) a e.ned 1 e.b.less with
+          | none => trivial
+          | some S =>
+            simp only [Option.bind_some]
+            by_cases hk1 : e.kin = 1
+            · simp only [if_pos hk1]
+              cases O.call st e.b true [S] tr scry with
+              | none => trivial
+              | some r => exact rfl
+            · simp only [if_neg hk1]
+              by_cases hk0 : e.kin = 0
+              · simp only [if_pos hk0]
+                cases O.call st e.b true [S] tr scry with
+                | none => trivial
+                | some r =>
+                  simp only [Option.bind_some]
+                  rcases (afterCall_agreeD hA r.2 tr (hpro hk0) r.1).cases with
+                    ⟨g1, g2⟩ | ⟨t, b, b', tr1, st1, g1, g2, hB, _, _⟩
+                  · rw [g1, g2]; trivial
+                  · rw [g1, g2]
+                    simp only [Option.map_some]
+                    cases t with
+                    | zero v => exact ⟨rfl, rfl, rfl, hB, hJ hk1⟩
+                    | one v => exact rfl
+                    | two v => exact rfl
+              · simp only [if_neg hk0]
+                by_cases hk2 : e.kin = 2
+                · simp only [if_pos hk2]
+                  exact ⟨rfl, rfl, rfl, hA, hJ hk1⟩
+                · simp only [if_neg hk2]; trivial
 
 end Formalization.SkaModel.RunSpec
