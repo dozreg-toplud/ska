@@ -148,7 +148,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     subst hne
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
-    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
+    refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp)⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -163,7 +163,6 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     · intro x; show HoonMap.get s.soft x = _
       cases HoonMap.get s.soft x <;> rfl
     · intro _ _; rfl
-    · intro _ x hx; cases hx
     · intro _ x hx; cases hx
     · intro x e he a' hPa
       show TakenR _ _ _ (pend s [⟨oL, sur, v, whole⟩] x) (some [])
@@ -199,7 +198,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
       rcases hreg' y hy with h' | h'
       · have := hw.lt y (hin y h'); have := hw.re; omega
       · exact h'.2
-    refine ⟨⟨fun x => if x = p.o then [(g1.re, ned', node', pre')] else [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    refine ⟨⟨fun x => if x = p.o then [(g1.re, ned', node', pre')] else [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
       ?_, (fun o0 x hx y hy => by
         have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
         by_cases ho : o0 = p.o
@@ -248,16 +247,6 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
         subst hy
         exact ⟨by show g1.re < g1.re + 1; omega, fun y hy => by
           have := hregn y hy; show y < g1.re + 1; omega⟩
-      · rw [if_neg hx] at hy; cases hy
-    · intro x y hy
-      by_cases hx : x = p.o
-      · rw [if_pos hx] at hy
-        rw [List.mem_singleton] at hy
-        subst hy
-        intro hm
-        rcases hreg' r hm with h' | h'
-        · exact Nat.lt_irrefl _ (hw.lt r (hin r h'))
-        · have := h'.1; have := hJ.1; omega
       · rw [if_neg hx] at hy; cases hy
     · intro x e he a' hPa
       show TakenR _ _ _ (pend s [⟨oL, sur, v, whole⟩] x)
@@ -810,7 +799,10 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     · refine softX_resp_rec (R := R x) hStable w.O (A 0) hok (Nat.le_refl _) he
         (by rw [hsoftX hwk x, he]; rfl) (fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)) ?_
         (fun a a' ha e => by show read s.g.re a' = some v; rw [read_congr e]; exact ha)
-        (fun y hy => hwk.rne x y hy) ?_ J hJ
+        (fun y hy hm => by
+          rcases hwk.rnew x y hy _ hm with h | ⟨q, hq, h⟩
+          · exact Nat.lt_irrefl _ h
+          · exact Nat.lt_irrefl _ (hG.regs _ (inLaz q hq _ h))) ?_ J hJ
       · intro a' hPa
         have h1 := hwk.taken x e he a' hPa
         have h1' : TakenR (List.range s.g.re) e.sur e.b.less (pend s (about v o laz whole) x)

@@ -301,7 +301,6 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   soft : ∀ o, HoonMap.get s'.soft o = (HoonMap.get s.soft o).map fun e => { e with req := R o ++ e.req }
   rnil : ∀ o, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o ≠ o) → R o = []
   rreg : ∀ o, ∀ x ∈ R o, x.1 < s'.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s'.g.re
-  rne : ∀ o, ∀ x ∈ R o, N ∉ flattenNeed x.2.1
   taken : ∀ o e, HoonMap.get s.soft o = some e → ∀ a', P a' →
     TakenR (List.range N) e.sur e.b.less (pend s L o)
       ((R o).reverse.mapM (takeRec (unproxy s'.g.cond) a'))
@@ -356,7 +355,7 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by
   refine ⟨Prep.refl s.g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
-    fun _ x hx => (by cases hx), fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
+    fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
     fun _ p hp => (by cases hp)⟩
   cases HoonMap.get s.soft o <;> rfl
 
@@ -365,7 +364,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hno : ∀ q ∈ L, HoonMap.get s.sofp q.o = none) :
     WkS N P Q s ⟨g', s.soft, s.sofp⟩ L K (fun _ => []) := by
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
-    fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs⟩
+    fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -406,8 +405,8 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  rotate_left 12
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
     · obtain ⟨a, b⟩ := h2.dfs x p hp d hd
@@ -464,10 +463,6 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     · exact h2.rreg o x hx
     · exact ⟨Nat.lt_of_lt_of_le (h1.rreg o x hx).1 h2.re_le,
         fun r hr => Nat.lt_of_lt_of_le ((h1.rreg o x hx).2 r hr) h2.re_le⟩
-  · intro o x hx
-    rcases List.mem_append.1 hx with hx | hx
-    · exact h2.rne o x hx
-    · exact h1.rne o x hx
   · intro o e he a' hPa
     show TakenR _ _ _ (pend s (L1 ++ L2) o) ((R2 o ++ R1 o).reverse.mapM (takeRec (unproxy s2.g.cond) a'))
     rw [pend_append, List.reverse_append, mapM_append_opt]
