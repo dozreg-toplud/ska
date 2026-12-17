@@ -34,6 +34,22 @@ def Fits : Sock → Noun → Prop
   | Sock.void, _ => False
   | Sock.mk c d, n => FitsCape c d n
 
+/-- `FitsCape` in the strict reading (round of 2026-12-17, the cell capes): a
+cell cape says that the data and the noun are cells, also where it knows
+nothing more (`[| |]`, which `+knit:so` keeps).  `&` over data is the noun
+itself, a cell where the data is one, as `+cell:so` reads it. -/
+def CellFitsCape : Cape → Noun → Noun → Prop
+  | Cape.yes, d, n => n = d
+  | Cape.no, _, _ => True
+  | Cape.cell h t, d, n =>
+      ∃ dh dt nh nt, d = C dh dt ∧ n = C nh nt ∧ CellFitsCape h dh nh ∧ CellFitsCape t dt nt
+
+/-- The noun `n` is one of the nouns of the sock in the strict reading.
+`%void` has none. -/
+def CellFits : Sock → Noun → Prop
+  | Sock.void, _ => False
+  | Sock.mk c d, n => CellFitsCape c d n
+
 /-- The arguments of a function with the subject shape `need`, on the subject
 `n`: the leaves of the need in preorder.  A pair or a `%both` needs a cell. -/
 def split : NeedOrd → Noun → Option (List Noun)

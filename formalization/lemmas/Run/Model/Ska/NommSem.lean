@@ -116,11 +116,14 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
       Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q none)
   /-- A direct call of the bell `bl`, which has a nomm in the table (`CodeOK`
   says what it is). -/
-  | direct {P b c p q bl k nb} : Annot lib code P b p → Annot lib code P c q →
+  | direct {P b c p q bl k a nb} : Annot lib code P b p → Annot lib code P c q →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → Fits bl.less y) →
+      -- (CAPE), round of 2026-12-17: the subject of the callee is a noun of
+      -- `.a` of the info, a cell cape read as a cell
+      (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → CellFits a y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
-      Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k)))
+      Annot lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k, a)))
   /-- An inlined call of the formula `g`: the formula-formula `c` is dropped,
   so it must return `g` on every subject. -/
   | inline {P b c g p q} : Annot lib code P b p →
