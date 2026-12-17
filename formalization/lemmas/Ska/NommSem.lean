@@ -79,7 +79,7 @@ theorem Annot.n2_code {lib : Lib} {code : Bell → Option Nomm} :
       n = Nomm.n2 p q (some (bl, k)) → ∃ nb, code bl = some nb := by
   intro P f n h
   induction h with
-  | direct _ _ hc _ _ _ _ => intro p q bl k e; cases e; exact ⟨_, hc⟩
+  | direct _ _ hc _ _ _ _ _ => intro p q bl k e; cases e; exact ⟨_, hc⟩
   | memo _ _ ih => exact ih
   | six0 _ _ ih => exact ih
   | six1 _ _ ih => exact ih
