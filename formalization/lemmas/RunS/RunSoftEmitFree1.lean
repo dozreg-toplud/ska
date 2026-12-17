@@ -807,4 +807,103 @@ theorem free1_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
             st m m' tr hag r hrun)
     st m tr j r hrun (st, m', tr, j) ⟨rfl, rfl, rfl, hag, hC⟩
 
+/-! ## 5. A tail call with tries, from the text of `+soft-emit` -/
+
+/-- **`+soft-free` does not say no** of a block `[~ body %hop ~ las]` whose body names no register of `dfn`. -/
+theorem softFreeF_yes {blocks : TM Blob} {las o : Nat} {dfn : List Nat} {body : List Pole}
+    (hb : HoonMap.get blocks o = some ⟨[], body, Termin.hop (jmp0 las)⟩) (hol : o ≠ las)
+    (hfy : ∀ p ∈ body, ∀ x ∈ Opt.poleRegs p, x ∉ dfn) :
+    ∀ n, softFreeF blocks las dfn n [o] [] ≠ some false := by
+  have hany : (body.any fun op => (Opt.poleRegs op).any (· ∈ dfn)) = false := by
+    rw [Bool.eq_false_iff]
+    intro h
+    simp only [List.any_eq_true, decide_eq_true_eq] at h
+    obtain ⟨p, hp, x, hx, hd⟩ := h
+    exact hfy p hp x hx hd
+  intro n
+  cases n with
+  | zero => simp [softFreeF]
+  | succ n =>
+    rw [softFreeF, if_neg (by simp [hol])]
+    simp only [hb, hany]
+    cases n with
+    | zero => simp [softFreeF, finNext, jmp0]
+    | succ n =>
+      cases n with
+      | zero => simp [softFreeF, finNext, jmp0]
+      | succ n => simp [softFreeF, finNext, jmp0]
+
+set_option maxHeartbeats 1600000 in
+/-- **`+soft-emit` for a tail call with tries**, from the text, on the free path.  `hFY` ((FREE-YES), row
+`eFreeYes` of harness H41: no op of the body of the block of the bond names a register of the need of a try)
+makes `+soft-free` say yes; the rest is `free1_run`, with (SUBJ) on the free path for the ops that `+soft-cons`
+makes. -/
+theorem soft_emit_free1 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hax : softAxes e.ned 1 [] = some axs)
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    (hnt : softTriesP topsC ≠ []) (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    {bO : Blob} (hbO : HoonMap.get s.g.blocks o = some bO)
+    (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
+    (O : Oracle σ) (scry : Noun) (need : Bell → Option NeedOrd) (hB : OracleBlind O need)
+    (hEnv : need e.b = some (needToOrd e.ned))
+    (X X' : Hook σ) (rq : List Req)
+    (hp : rq.filter (atBond s o) = []) (hrqo : rq.filter (·.o == o) = [])
+    (hXo : Hook.Same X (softX O scry s rq) o)
+    (hX : ∀ x, x ≠ o → HookOK s.g.re (fun _ => True) (fun y => y ≠ o ∧ y ≠ e.last) (fun _ => []) X X' x)
+    (hXh : X.Inert e.head) (hXh' : X'.Inert e.head) (hXo' : X'.Inert o)
+    (hXl : X.Inert e.last) (hXl' : X'.Inert e.last) (hrql : rq.filter (·.o == e.last) = [])
+    (hXn : ∀ y, s.g.bo ≤ y → X'.Inert y ∧ rq.filter (·.o == y) = [])
+    (hLP : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
+    (hSB : ∀ q ∈ e.req,
+      unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
+    (hSubj : ∀ kon rub g2,
+      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
+      SubjFreeOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
+        (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub)) :
+    ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
+      runSoft O (unpM s.g) X rq scry st m tr j = some r →
+      ∀ m', (j.there ≠ o ∧ j.there ≠ e.last ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re) → Agree s.g.re m m' →
+        ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
+          blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := by
+  obtain ⟨bH, kon, rub, g2, hbH, hpH, hfH, hbL, hcons, hg2, hre2, hrub, hokP, hmatch⟩ :=
+    k1_static hok he hR hE hk hax hc hnt hsrc
+  obtain ⟨bO', hbO', hpO, hfO⟩ := (hok.dom.shape o e he).bond
+  rw [hbO] at hbO'
+  cases hbO'
+  obtain ⟨rank, hrank, _⟩ := hok.acyc
+  have r2 : rank e.last < rank o := hrank o bO hbO e.last (by rw [hfO]; simp [finTargets, jmp0])
+  have hol : o ≠ e.last := fun h => by rw [← h] at r2; exact Nat.lt_irrefl _ r2
+  have lO : o < s.g.bo := (hok.lab _ _ hbO).1
+  have ebO : bO = ⟨[], bO.body, Termin.hop (jmp0 e.last)⟩ := by
+    cases bO with
+    | mk p b f =>
+      simp only at hpO hfO
+      rw [hpO, hfO]
+  generalize hsP : emitS (emitS (rew (noSoft s) g2.re) ⟨[], [], jumpOpR e.b e.rin (some rub) []⟩)
+    ⟨[], kon, Termin.hop (jmp0 s.g.bo)⟩ = sP at hokP hmatch
+  have hbOP : HoonMap.get sP.g.blocks o = some ⟨[], bO.body, Termin.hop (jmp0 e.last)⟩ := by
+    rw [← hsP]
+    simp only [emitS, rew, noSoft, HoonMap.get_put]
+    rw [if_neg (by omega), if_neg (by omega), hbO]
+    exact congrArg some ebO
+  have hFY' : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p,
+      x ∉ ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten := by
+    intro p hp' x hx hd
+    obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd
+    exact hFY p hp' x hx t ht hy
+  cases hfr : softFreeF sP.g.blocks e.last ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten
+      (softFuel sP.g.blocks) [o] [] with
+  | none => rw [hfr] at hmatch; exact hmatch.elim
+  | some b =>
+    cases b with
+    | false => exact (softFreeF_yes hbOP hol hFY' _ hfr).elim
+    | true =>
+      rw [hfr] at hmatch
+      obtain ⟨first, gL, hfold, hg'⟩ := softFree_static hmatch
+      exact free1_run hok he hR hk hc hsrc hbH hpH hfH hbO hbL hre2 hrub hsP.symm hokP hfr hfold hg' O scry need
+        hB hEnv X X' rq hp hrqo hXo hX hXh hXh' hXo' hXl hXl' hrql hXn hLP hSB hNP (hSubj kon rub g2 hcons)
+
 end Formalization.SkaModel.RunSpec
