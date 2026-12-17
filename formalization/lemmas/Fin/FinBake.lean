@@ -1,6 +1,5 @@
 import lemmas.Fin.FinLeaves
-import lemmas.RunS.RunStepSet
-import lemmas.RunS.RunSimSet
+import lemmas.Fin.FinSame
 
 /-! # (BAKE): the law of `+bake-need` and of the `%imm` ops that load the baked registers (track FIN, 2026-12-17)
 
@@ -216,20 +215,32 @@ theorem needFits_both {r : Nat} {p q : Need} {d : Noun} (h : needFits (Need.both
 
 /-! ## 1. A part baked whole -/
 
+theorem nodup_two {n1 n2 : List (Nat × Noun)} {A B : List Nat} (h1 : (n1.map Prod.fst).Nodup)
+    (h2 : (n2.map Prod.fst).Nodup) (k1 : ∀ x ∈ n1, x.1 ∈ A) (k2 : ∀ x ∈ n2, x.1 ∈ B)
+    (hd : ∀ x ∈ A, ∀ y ∈ B, x ≠ y) : ((n2 ++ n1).map Prod.fst).Nodup := by
+  rw [List.map_append, List.nodup_append]
+  refine ⟨h2, h1, fun x hx y hy e => ?_⟩
+  obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.1 hy
+  exact hd _ (k1 q hq) _ (k2 p hp) e.symm
+
 /-- The trap `all` of `+bake-need` at a wholly known sock whose data fits the need: the data has the parts of the
 need, and the store by the need is the loads put on the store. -/
 theorem bakeAll_fill : ∀ (ned : Need) (c : Cape) (d : Noun) (imm i : List (Nat × Noun)),
     bakeAll ned (Sock.mk c d) imm = some i → Ca.all c = true → needFits ned d = some true →
-    ∀ m0 : Regs, ∃ new mF, i = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed ned) ∧
+    (flattenNeed ned).Nodup →
+    ∀ m0 : Regs, ∃ new mF, i = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed ned) ∧ (new.map Prod.fst).Nodup ∧
       fillNeed whole ned d m0 = some mF ∧ ∀ x, HoonMap.get mF x = HoonMap.get (puts new m0) x
-  | Need.none, c, d, imm, i, h, _, _, m0 => by
+  | Need.none, c, d, imm, i, h, _, _, _, m0 => by
     cases h
-    exact ⟨[], m0, rfl, fun x hx => (by cases hx), fillNeed_none _ _ _, fun _ => rfl⟩
-  | Need.this r, c, d, imm, i, h, _, _, m0 => by
+    exact ⟨[], m0, rfl, fun x hx => (by cases hx), List.nodup_nil, fillNeed_none _ _ _, fun _ => rfl⟩
+  | Need.this r, c, d, imm, i, h, _, _, _, m0 => by
     cases h
-    exact ⟨[(r, d)], _, rfl, fun x hx => (by simp at hx; rw [hx]; simp [flattenNeed]), rfl, fun _ => rfl⟩
-  | Need.lax _ _ _ _, c, d, imm, i, h, _, _, _ => by cases h
-  | Need.pair p q, c, d, imm, i, h, hc, hfit, m0 => by
+    exact ⟨[(r, d)], _, rfl, fun x hx => (by simp at hx; rw [hx]; simp [flattenNeed]), by simp, rfl, fun _ => rfl⟩
+  | Need.lax _ _ _ _, c, d, imm, i, h, _, _, _, _ => by cases h
+  | Need.pair p q, c, d, imm, i, h, hc, hfit, hnd, m0 => by
+    have hnd' : (flattenNeed p ++ flattenNeed q).Nodup := hnd
+    rw [List.nodup_append] at hnd'
     obtain ⟨a, b, rfl, hfa, hfb⟩ := needFits_pair hfit
     obtain ⟨c1, e1, hc1⟩ := hed_all a b hc
     obtain ⟨c2, e2, hc2⟩ := tel_all a b hc
@@ -240,14 +251,18 @@ theorem bakeAll_fill : ∀ (ned : Need) (c : Cape) (d : Noun) (imm i : List (Nat
       rw [hp] at h
       simp only [Option.bind_some] at h
       rw [e1] at hp; rw [e2] at h
-      obtain ⟨n1, mF1, rfl, hk1, hf1, hg1⟩ := bakeAll_fill p c1 a imm i1 hp hc1 hfa m0
-      obtain ⟨n2, mF2, rfl, hk2, hf2, hg2⟩ := bakeAll_fill q c2 b _ i h hc2 hfb mF1
-      refine ⟨n2 ++ n1, mF2, by simp, ?_, by simp [fillNeed, hf1, hf2], fun x => ?_⟩
+      obtain ⟨n1, mF1, rfl, hk1, hu1, hf1, hg1⟩ := bakeAll_fill p c1 a imm i1 hp hc1 hfa hnd'.1 m0
+      obtain ⟨n2, mF2, rfl, hk2, hu2, hf2, hg2⟩ := bakeAll_fill q c2 b _ i h hc2 hfb hnd'.2.1 mF1
+      refine ⟨n2 ++ n1, mF2, by simp, ?_, nodup_two hu1 hu2 hk1 hk2 hnd'.2.2, by simp [fillNeed, hf1, hf2],
+        fun x => ?_⟩
       · intro x hx
         simp only [flattenNeed, List.mem_append] at hx ⊢
         exact hx.elim (fun h => Or.inr (hk2 x h)) (fun h => Or.inl (hk1 x h))
       · rw [puts_append, hg2 x]; exact puts_congr n2 hg1 x
-  | Need.both r p q, c, d, imm, i, h, hc, hfit, m0 => by
+  | Need.both r p q, c, d, imm, i, h, hc, hfit, hnd, m0 => by
+    have hnd0 : (r :: (flattenNeed p ++ flattenNeed q)).Nodup := hnd
+    rw [List.nodup_cons, List.nodup_append] at hnd0
+    obtain ⟨hr, hnd'⟩ := hnd0
     obtain ⟨a, b, rfl, hfa, hfb⟩ := needFits_both hfit
     obtain ⟨c1, e1, hc1⟩ := hed_all a b hc
     obtain ⟨c2, e2, hc2⟩ := tel_all a b hc
@@ -258,10 +273,21 @@ theorem bakeAll_fill : ∀ (ned : Need) (c : Cape) (d : Noun) (imm i : List (Nat
       rw [hp] at h
       simp only [Option.bind_some] at h
       rw [e1] at hp; rw [e2] at h
-      obtain ⟨n1, mF1, rfl, hk1, hf1, hg1⟩ := bakeAll_fill p c1 a _ i1 hp hc1 hfa
+      obtain ⟨n1, mF1, rfl, hk1, hu1, hf1, hg1⟩ := bakeAll_fill p c1 a _ i1 hp hc1 hfa hnd'.1
         (HoonMap.put m0 r (some (Noun.cell a b)))
-      obtain ⟨n2, mF2, rfl, hk2, hf2, hg2⟩ := bakeAll_fill q c2 b _ i h hc2 hfb mF1
-      refine ⟨n2 ++ n1 ++ [(r, Noun.cell a b)], mF2, by simp, ?_, by simp [fillNeed, hf1, hf2], fun x => ?_⟩
+      obtain ⟨n2, mF2, rfl, hk2, hu2, hf2, hg2⟩ := bakeAll_fill q c2 b _ i h hc2 hfb hnd'.2.1 mF1
+      have hkk : ∀ x ∈ n2 ++ n1, x.1 ∈ flattenNeed p ++ flattenNeed q := by
+        intro x hx
+        simp only [List.mem_append] at hx ⊢
+        exact hx.elim (fun e => Or.inr (hk2 x e)) (fun e => Or.inl (hk1 x e))
+      have hu : ((n2 ++ n1 ++ [(r, Noun.cell a b)]).map Prod.fst).Nodup := by
+        rw [List.map_append, List.nodup_append]
+        refine ⟨nodup_two hu1 hu2 hk1 hk2 hnd'.2.2, by simp, fun x hx y hy e => ?_⟩
+        obtain ⟨z, hz, rfl⟩ := List.mem_map.1 hx
+        simp only [List.map_cons, List.map_nil, List.mem_singleton] at hy
+        subst hy
+        exact hr (e ▸ hkk z hz)
+      refine ⟨n2 ++ n1 ++ [(r, Noun.cell a b)], mF2, by simp, ?_, hu, by simp [fillNeed, hf1, hf2], fun x => ?_⟩
       · intro x hx
         simp only [flattenNeed, List.mem_append, List.mem_cons] at hx ⊢
         rcases hx with (h | h) | h | h
@@ -542,11 +568,11 @@ theorem bake_sub : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res :
 /-- What `bake_fill` says of one walk of the loop. -/
 def BakeFill (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res : Need × List (Nat × Noun)) : Prop :=
   ∀ subj, SkaModel.Fits k subj → ∀ m0 mB : Regs, fillNeed whole res.1 subj m0 = some mB →
-    ∃ new mF, res.2 = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed ned) ∧
+    ∃ new mF, res.2 = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed ned) ∧ (new.map Prod.fst).Nodup ∧
       fillNeed whole ned subj m0 = some mF ∧ ∀ x, HoonMap.get mF x = HoonMap.get (puts new mB) x
 
 theorem bake_whole {ned : Need} {k : Sock} {imm i : List (Nat × Noun)}
-    (ht : bakeTest (needFits ned) k = some true) (ha : bakeAll ned k imm = some i) :
+    (ht : bakeTest (needFits ned) k = some true) (ha : bakeAll ned k imm = some i) (hnd : (flattenNeed ned).Nodup) :
     BakeFill ned k imm (Need.none, i) := by
   obtain ⟨c, d, rfl, hc, hfit⟩ := bakeTest_true ht
   intro subj hf m0 mB hm
@@ -555,7 +581,7 @@ theorem bake_whole {ned : Need} {k : Sock} {imm i : List (Nat × Noun)}
   have hm' : fillNeed whole Need.none subj m0 = some mB := hm
   rw [fillNeed_none] at hm'
   cases hm'
-  exact bakeAll_fill ned c subj imm i ha hc hfit m0
+  exact bakeAll_fill ned c subj imm i ha hc hfit hnd m0
 
 /-- Two halves baked to `%none`, of which one was not `%none`: the subject is a cell. -/
 theorem bake_cell {p q : Need} {k : Sock} {imm : List (Nat × Noun)} {l rr : Need × List (Nat × Noun)}
@@ -579,15 +605,16 @@ theorem bake_two {p q : Need} {k : Sock} {imm : List (Nat × Noun)} {l rr : Need
     (hdis : ∀ x ∈ flattenNeed p, ∀ y ∈ flattenNeed q, x ≠ y) {a b : Noun}
     (hf : SkaModel.Fits k (Noun.cell a b))
     (M0 m1 mB : Regs) (h1 : fillNeed whole l.1 a M0 = some m1) (h2 : fillNeed whole rr.1 b m1 = some mB) :
-    ∃ new mF, rr.2 = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed p ++ flattenNeed q) ∧
+    ∃ new mF, rr.2 = new ++ imm ∧ (∀ x ∈ new, x.1 ∈ flattenNeed p ++ flattenNeed q) ∧ (new.map Prod.fst).Nodup ∧
       (fillNeed whole p a M0).bind (fillNeed whole q b) = some mF ∧
       ∀ x, HoonMap.get mF x = HoonMap.get (puts new mB) x := by
-  obtain ⟨n1, mF1, e1, hk1, hf1, hg1⟩ := hP a (hed_fits hf) M0 m1 h1
+  obtain ⟨n1, mF1, e1, hk1, hu1, hf1, hg1⟩ := hP a (hed_fits hf) M0 m1 h1
   have h2' : fillNeed whole rr.1 b (puts n1 m1) = some (puts n1 mB) := by
     rw [fillNeed_puts whole rr.1 b n1 m1 (fun x hx hin => hdis _ (hk1 x hx) _ (hsub _ hin) rfl), h2]; rfl
-  obtain ⟨n2, mF2, e2, hk2, hf2, hg2⟩ := hQ b (tel_fits hf) _ _ h2'
+  obtain ⟨n2, mF2, e2, hk2, hu2, hf2, hg2⟩ := hQ b (tel_fits hf) _ _ h2'
   obtain ⟨mF, hfF, hgF⟩ := fillNeed_same whole q b hg1 hf2
-  refine ⟨n2 ++ n1, mF, by rw [e2, e1, List.append_assoc], ?_, by rw [hf1]; exact hfF, fun x => ?_⟩
+  refine ⟨n2 ++ n1, mF, by rw [e2, e1, List.append_assoc], ?_, nodup_two hu1 hu2 hk1 hk2 hdis,
+    by rw [hf1]; exact hfF, fun x => ?_⟩
   · intro x hx
     simp only [List.mem_append] at hx ⊢
     exact hx.elim (fun e => Or.inr (hk2 x e)) (fun e => Or.inl (hk1 x e))
@@ -599,25 +626,25 @@ on the front of `imm` and load registers of the need, the subject has the parts 
 need is the store by the residual need with the new loads put on it. -/
 theorem bake_fill : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res : Need × List (Nat × Noun)),
     bakeGo ned k imm = some res → NoPNN ned → NoBNN ned → (flattenNeed ned).Nodup → BakeFill ned k imm res
-  | Need.none, k, imm, res, h, _, _, _ => by
+  | Need.none, k, imm, res, h, _, _, hd => by
     rcases bakeGo_inv h with ⟨ht, i, ha, rfl⟩ | ⟨_, hr⟩
-    · exact bake_whole ht ha
+    · exact bake_whole ht ha hd
     · cases hr
       intro subj _ m0 mB hm
-      exact ⟨[], mB, rfl, fun x hx => (by cases hx), hm, fun _ => rfl⟩
-  | Need.this r, k, imm, res, h, _, _, _ => by
+      exact ⟨[], mB, rfl, fun x hx => (by cases hx), List.nodup_nil, hm, fun _ => rfl⟩
+  | Need.this r, k, imm, res, h, _, _, hd => by
     rcases bakeGo_inv h with ⟨ht, i, ha, rfl⟩ | ⟨_, hr⟩
-    · exact bake_whole ht ha
+    · exact bake_whole ht ha hd
     · cases hr
       intro subj _ m0 mB hm
-      exact ⟨[], mB, rfl, fun x hx => (by cases hx), hm, fun _ => rfl⟩
-  | Need.lax _ _ _ _, k, imm, res, h, _, _, _ => by
+      exact ⟨[], mB, rfl, fun x hx => (by cases hx), List.nodup_nil, hm, fun _ => rfl⟩
+  | Need.lax _ _ _ _, k, imm, res, h, _, _, hd => by
     rcases bakeGo_inv h with ⟨ht, i, ha, rfl⟩ | ⟨_, hr⟩
-    · exact bake_whole ht ha
+    · exact bake_whole ht ha hd
     · exact hr.elim
   | Need.pair p q, k, imm, res, h, hn, hb, hd => by
     rcases bakeGo_inv h with ⟨ht, i, ha, rfl⟩ | ⟨_, hr⟩
-    · exact bake_whole ht ha
+    · exact bake_whole ht ha hd
     · obtain ⟨l, rr, hp, hq, rfl⟩ := hr
       have hd' : (flattenNeed p ++ flattenNeed q).Nodup := hd
       rw [List.nodup_append] at hd'
@@ -638,11 +665,11 @@ theorem bake_fill : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res 
       | none => rw [h1] at hm'; cases hm'
       | some m1 =>
         rw [h1] at hm'
-        obtain ⟨new, mF, e, hk, hfl, hg⟩ := bake_two hP hQ (bake_sub q _ _ _ hq) hd'.2.2 hf m0 m1 mB h1 hm'
-        exact ⟨new, mF, e, hk, hfl, hg⟩
+        obtain ⟨new, mF, e, hk, hu, hfl, hg⟩ := bake_two hP hQ (bake_sub q _ _ _ hq) hd'.2.2 hf m0 m1 mB h1 hm'
+        exact ⟨new, mF, e, hk, hu, hfl, hg⟩
   | Need.both r hh t, k, imm, res, h, hn, hb, hd => by
     rcases bakeGo_inv h with ⟨ht, i, ha, rfl⟩ | ⟨_, hr⟩
-    · exact bake_whole ht ha
+    · exact bake_whole ht ha hd
     · obtain ⟨l, rr, hp, hq, rfl⟩ := hr
       have hd0 : (r :: (flattenNeed hh ++ flattenNeed t)).Nodup := hd
       rw [List.nodup_cons, List.nodup_append] at hd0
@@ -670,7 +697,148 @@ theorem bake_fill : ∀ (ned : Need) (k : Sock) (imm : List (Nat × Noun)) (res 
             | none => rw [h1] at hm'; cases hm'
             | some m1 => rw [h1] at hm'; exact ⟨a, b, m1, rfl, h1, hm'⟩
       obtain ⟨a, b, m1, rfl, h1, h2⟩ := key
-      obtain ⟨new, mF, e, hk, hfl, hg⟩ := bake_two hP hQ (bake_sub t _ _ _ hq) hd'.2.2 hf _ m1 mB h1 h2
-      exact ⟨new, mF, e, fun x hx => List.mem_cons_of_mem _ (hk x hx), hfl, hg⟩
+      obtain ⟨new, mF, e, hk, hu, hfl, hg⟩ := bake_two hP hQ (bake_sub t _ _ _ hq) hd'.2.2 hf _ m1 mB h1 h2
+      exact ⟨new, mF, e, fun x hx => List.mem_cons_of_mem _ (hk x hx), hu, hfl, hg⟩
+
+/-! ## 5. The run -/
+
+/-- The loads as ops: each puts its value, in the order of the list. -/
+theorem runOps_imm (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) : ∀ (imm : List (Nat × Noun)) (m : Regs),
+    runOps O scry st m tr (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) =
+      some (Tone.zero (A 0), imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m, tr, st)
+  | [], m => rfl
+  | p :: l, m => by
+    simp only [List.map_cons, runOps, execPole, localPole, store, Option.map_some, Option.bind_some, List.foldl_cons]
+    exact runOps_imm O scry st tr l _
+
+theorem puts_put_comm : ∀ (l : List (Nat × Noun)) (m : Regs) (k : Nat) (v : Option Noun), k ∉ l.map Prod.fst →
+    Same (HoonMap.put (puts l m) k v) (puts l (HoonMap.put m k v))
+  | [], m, k, v, _ => Same.refl _
+  | p :: l, m, k, v, h => by
+    rw [List.map_cons, List.mem_cons, not_or] at h
+    intro x
+    show HoonMap.get (HoonMap.put (puts l (HoonMap.put m k v)) p.1 (some p.2)) x =
+      HoonMap.get (HoonMap.put (HoonMap.put (puts l m) p.1 (some p.2)) k v) x
+    rw [HoonMap.get_put, HoonMap.get_put, HoonMap.get_put, puts_put_comm l m k v h.2 x, HoonMap.get_put]
+    by_cases e1 : x = p.1
+    · have e2 : x ≠ k := fun e => h.1 (e ▸ e1.symm ▸ rfl)
+      rw [if_pos e1, if_neg e2, if_pos e1]
+    · rw [if_neg e1, if_neg e1]
+
+/-- With distinct registers, the loads in the order of the ops are the loads in the order of the list. -/
+theorem foldl_puts : ∀ (l : List (Nat × Noun)) (m : Regs), (l.map Prod.fst).Nodup →
+    Same (puts l m) (l.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m)
+  | [], m, _ => Same.refl m
+  | p :: l, m, h => by
+    rw [List.map_cons, List.nodup_cons] at h
+    exact (puts_put_comm l m p.1 (some p.2) h.1).trans (foldl_puts l _ h.2)
+
+/-- A block without requests whose body starts with the loads is the block without them on the loaded store. -/
+theorem blockRest_imm (O : Oracle σ) (scry : Noun) (b : Blob) (imm : List (Nat × Noun)) (st : σ) (tr : Trace)
+    (m : Regs) :
+    blockRest O scry ⟨b.par, (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ b.body, b.fin⟩ [] st tr m =
+      blockRest O scry b [] st tr (imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m) := by
+  show (runOps O scry st m tr ((imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ b.body)).bind _ =
+    (runOps O scry st (imm.foldl (fun m p => HoonMap.put m p.1 (some p.2)) m) tr b.body).bind _
+  rw [runOps_append, runOps_imm]
+  rfl
+
+/-- **`bake_run`**: the block code with the loads `imm` in front of the body of the block `o`, from a store `mB`,
+is the block code without them from any store with the content of `mB` after the loads.  The loaded registers are
+registers of `ned-final` (so none is a proxy), and none is loaded twice. -/
+theorem bake_run {g3 g4 : Gen TM} {nedF : Need} {o : Nat} (L : DoneLeaves g3 nedF o) (imm : List (Nat × Noun))
+    (himm : ∀ x ∈ imm, x.1 ∈ flattenNeed nedF) (hnd : (imm.map Prod.fst).Nodup)
+    (hadd : addOps o (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) g3 = some ((), g4))
+    (O : Oracle σ) (st : σ) (tr : Trace) (scry : Noun) (mB mF : Regs) (hag : Same (puts imm mB) mF) :
+    runFrom O (unpM g4) [] scry st mB tr (jmp0 o) = runFrom O (unpM g3) [] scry st mF tr (jmp0 o) := by
+  obtain ⟨b3, hb3, hpar⟩ := L.par
+  have hg4 : g4 = { g3 with blocks := (HoonMap.put g3.blocks o
+      ({ b3 with body := (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ b3.body } : Blob)) } := by
+    unfold addOps at hadd
+    rw [if_neg (by rw [L.drop]; exact Bool.false_ne_true), hb3] at hadd
+    simp only [Option.map_some, Option.some.injEq, Prod.mk.injEq, true_and] at hadd
+    exact hadd.symm
+  have hops : (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1).map (renPole (unproxy g3.cond)) =
+      imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1 := by
+    rw [List.map_map]
+    apply List.map_congr_left
+    intro x hx
+    show Pole.imm x.2 (unproxy g3.cond x.1) = Pole.imm x.2 x.1
+    unfold unproxy
+    rw [L.noProxy _ (himm x hx)]
+  have h3o : HoonMap.get (unpM g3) o = some (renBlob (unproxy g3.cond) b3) := by rw [get_unpM, hb3]; rfl
+  have h4o : HoonMap.get (unpM g4) o = some ⟨(renBlob (unproxy g3.cond) b3).par,
+      (imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ (renBlob (unproxy g3.cond) b3).body,
+      (renBlob (unproxy g3.cond) b3).fin⟩ := by
+    rw [get_unpM, hg4]
+    show (HoonMap.get (HoonMap.put g3.blocks o _) o).map (renBlob (unproxy g3.cond)) = _
+    rw [HoonMap.get_put, if_pos rfl]
+    simp only [Option.map_some, renBlob, List.map_append, hops]
+  have h4k : ∀ k, k ≠ o → HoonMap.get (unpM g4) k = HoonMap.get (unpM g3) k := by
+    intro k hk
+    rw [get_unpM, get_unpM, hg4]
+    show (HoonMap.get (HoonMap.put g3.blocks o _) k).map (renBlob (unproxy g3.cond)) = _
+    rw [HoonMap.get_put, if_neg hk]
+  have hnb : ∀ k b, HoonMap.get (unpM g3) k = some b → ∀ t ∈ finTargets b.fin, t ≠ o := by
+    intro k b hb t ht e
+    rw [get_unpM] at hb
+    cases hk : HoonMap.get g3.blocks k with
+    | none => rw [hk] at hb; cases hb
+    | some b0 =>
+      rw [hk] at hb
+      cases hb
+      have ht' : t ∈ finTargets (renFin (unproxy g3.cond) b0.fin) := ht
+      rw [finTargets_renFin] at ht'
+      exact L.noBack k b0 hk (e ▸ ht')
+  have hpar' : (renBlob (unproxy g3.cond) b3).par = [] := by simp [renBlob, hpar]
+  refine runFrom_step_rel (R := Same) (J := fun j => j.there ≠ o) h4o h3o ?_ ?_
+  · show ORel _ _ (blockStep O scry _ _ st mB tr ⟨[], o⟩) (blockStep O scry _ _ st mF tr ⟨[], o⟩)
+    have e4 := blockStep_nopar O scry (Blob.mk (renBlob (unproxy g3.cond) b3).par
+      ((imm.map fun (x : Nat × Noun) => Pole.imm x.2 x.1) ++ (renBlob (unproxy g3.cond) b3).body)
+      (renBlob (unproxy g3.cond) b3).fin) hpar' [] st mB tr o
+    rw [List.filter_nil, blockStep_nopar _ _ _ hpar', e4, blockRest_imm]
+    refine (blockRest_same O scry _ [] st tr ((foldl_puts imm mB hnd).symm.trans hag)).mono (fun _ _ hx => hx)
+      (fun i hi => ?_)
+    refine hnb o _ h3o i.there ?_
+    rw [finTargets_getJmps]
+    exact List.mem_map_of_mem hi
+  · intro st1 a a' tr1 j1 hR hJ
+    exact runFrom_same_on O (unpM g4) (unpM g3) [] scry (fun k => k ≠ o) (fun k hk => (h4k k hk).symm)
+      (fun k b hk hb t ht => hnb k b ((h4k k hk) ▸ hb) t ht) st1 a a' tr1 j1 hJ hR
+
+/-! ## 6. (BAKE) at the states of a compile -/
+
+/-- `ned-final` holds no `%both` of two `%none`s (`+need-ord-alloc-regs` crashes on one, Hoon 6743). -/
+theorem MemberSteps.noBNN {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm}
+    {pes : Option NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm pes str) : NoBNN S.nedF := by
+  have h := S.col
+  unfold collapseShapeS at h
+  split at h
+  · cases h
+  · cases hs : shapeColT S.nex.laz S.cape with
+    | none => rw [hs] at h; cases h
+    | some ord =>
+      rw [hs] at h
+      cases ha : needOrdAllocRegs ord S.s1.g with
+      | none => simp [ha] at h
+      | some x =>
+        obtain ⟨l, g'⟩ := x
+        simp [ha] at h
+        obtain ⟨e1, e2⟩ := h
+        have key := alloc_noBNN ord S.s1.g g' l ha
+        rw [e1] at key
+        exact key
+
+/-- **(BAKE), a theorem at the states of a compile**: from what `+soft-done` leaves (`DoneLeaves`). -/
+theorem bake_law {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
+    {str : Straight TM} (S : MemberSteps env snd b nm pes str) (L : S.doneLeaves) :
+    BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4 := by
+  intro σ O st trace scry subj mB hf hmB
+  obtain ⟨_, _, hnd, _, hpnn⟩ := S.alloc
+  obtain ⟨new, mF, e, hk, hu, hfl, hg⟩ :=
+    bake_fill S.nedF b.less [] S.bak S.bake hpnn S.noBNN hnd subj hf HoonMap.empty mB hmB
+  have e' : new = S.bak.2 := by rw [e, List.append_nil]
+  subst e'
+  exact ⟨mF, hfl, bake_run L S.bak.2 hk hu S.imm O st trace scry mB mF hg⟩
 
 end Formalization.SkaModel.RunSpec
