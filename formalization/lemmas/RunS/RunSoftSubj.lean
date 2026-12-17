@@ -710,4 +710,280 @@ theorem closedFill_out (tops : List (Nat × Noun × Need)) (m : Regs) (y : Nat)
   rw [e2] at hm
   exact hy c hc p hp hm
 
+/-! ## 7. The common part of the two forms of (SUBJ) -/
+
+/-- `softSubj` with no request at a soft label of the call: the cuts of the meaning of the recorded requests. -/
+theorem softSubj_recs {s : GenSf TM} {rq : List Req} {o : Nat} {e : SoftCall} {m : Regs} (og : Nat → Nat)
+    (V : Nat → Noun) (hp : rq.filter (atBond s o) = [])
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧ read (unproxy s.g.cond q.1) m = some (V (og q.1))) :
+    softSubj s rq o e m =
+      (softCuts e.sur e.b.less og V e.req.reverse).bind fun c =>
+        if (c.tries.filter tryFails).map (fun t => (t.1, t.2.1)) = [] then some Option.none else
+        (subjectOf ((c.tries.filter tryFails).map fun t => (t.1, t.2.1)) m e.ned 1 e.b.less).map some := by
+  unfold softSubj takenAt
+  generalize e.req.reverse = reqs at hr ⊢
+  rw [takeRec_recs _ m og V reqs hr, hp]
+  simp [cutAll_recs]
+
+set_option maxHeartbeats 3200000 in
+/-- **The two subjects behind the body of the block of the bond, where a part does not fit.**  `C` is the cut
+per cell of the recorded requests on the store `a`; the body `bodyU` ran on the open store and left `mo3`; `m0`
+is a store of the closed code that holds what `mo3` holds in the registers below `re-gen` that are in the need
+of no try, and in which the source of every static top holds the noun of its part.  Then `softSubj` answers a
+subject, and the ops of `+soft-cons` on `m0` leave in `rub` a noun that is the same on the callee's need. -/
+theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hR : ReqOK s e) {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
+    (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
+    (hsrc : ∀ t ∈ topsC, t.2.1 < g1.re)
+    {bodyU : List Pole}
+    (hSB : ∀ q ∈ e.req, unproxy s.g.cond q.1 ∉ bodyU.filterMap Opt.aliasDst)
+    (hND : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, r ∉ bodyU.filterMap Opt.aliasDst)
+    (hCov : coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
+      ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
+    (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
+    {kon : List Pole} {rub : Nat} {g2 : Gen TM}
+    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
+    (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = [])
+    (V : Nat → Noun) (H : HCut) (a : Regs)
+    (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧
+      read (unproxy s.g.cond q.1) a = some (V (condOrg s.g.cond q.1)))
+    (hH : hardCuts e.sur e.b.less (condOrg s.g.cond) V e.req.reverse = some H)
+    (hall : (H.tops.all fun c => fits c.2.2 c.2.1) = false)
+    {C : Cut} (eC : softCuts e.sur e.b.less (condOrg s.g.cond) V e.req.reverse = some C)
+    {mo3 m0 : Regs} {t : Tone} {st st2 : σ} {tr tr2 : Trace}
+    (hbo : runOps O scry st (fillTries C.tries (fillOwn C.own a)) tr bodyU = some (t, mo3, tr2, st2))
+    (hAg : ∀ y, y < s.g.re → (∀ t ∈ softTriesP topsC, y ∉ flattenNeed t.2.2) →
+      HoonMap.get m0 y = HoonMap.get mo3 y)
+    (htops0 : All2 (fun t c => t.1 = c.1 ∧ t.2.2 = c.2.2 ∧ read (unproxy s.g.cond t.2.1) m0 = some c.2.1)
+      topsC H.tops) :
+    ∀ w, softSubj s rq o e mo3 = some w → ∃ S, w = some S ∧
+      ∃ m2 S', runOps O scry st2 m0 tr2 (kon.map (renPole (unproxy s.g.cond))) =
+          some (Tone.zero (A 0), m2, tr2, st2) ∧
+        read (unproxy s.g.cond rub) m2 = some S' ∧ sameOn (needToOrd e.ned) S' S = true := by
+  have sh := hok.dom.shape o e he
+  have hreq := hok.soft.req o e he
+  obtain ⟨hg1, hre1⟩ := cuts_gen hok he hR hc
+  -- the two cuts
+  have hHS := softCuts_hard e.sur e.b.less (hok.sure_some he) (condOrg s.g.cond) V e.req.reverse
+  rw [hH, eC] at hHS
+  obtain ⟨T, hT, t1, p1⟩ : ∃ T, topsCut e.sur e.b.less H.tops = some T ∧ C.tries = T.tries ∧
+      C.own.Perm (H.own ++ T.own) := by
+    cases hHS with
+    | ok _ T _ hT t1 p1 => exact ⟨T, hT, t1, p1⟩
+  have hlow := hardCuts_low sh.nolax (condOrg s.g.cond) V _ H hH
+  have hn0 : ∀ c ∈ H.tops, c.1 ≠ 0 := fun c hc => (hlow c hc).1
+  have h1c : ∀ c ∈ H.tops, 1 ≤ c.1 := fun c hc => by have := hn0 c hc; omega
+  obtain ⟨ndC, ownC⟩ := softCuts_own_nodup _ _ _ _ _ C eC hR.nodup
+  obtain ⟨tm1, tm2⟩ := topsCut_mem _ _ H.tops T hT
+  have hTnd := (hardCuts_tops_nodup _ _ _ _ _ H hH).nodup hR.nodup
+  -- two tops of which one is under the other are one
+  have hU : ∀ c ∈ H.tops, ∀ c' ∈ H.tops, under c.1 c'.1 → c = c' := by
+    intro c hc c' hc' hu
+    obtain ⟨t, ht, r1, r2, r3⟩ := htops0.mem_right c hc
+    obtain ⟨t', ht', r1', r2', r3'⟩ := htops0.mem_right c' hc'
+    have e := hAp t ht t' ht' (by rw [r1, r1']; exact hu)
+    subst e
+    obtain ⟨c1, c2, c3⟩ := c
+    obtain ⟨c1', c2', c3'⟩ := c'
+    simp only at r1 r2 r3 r1' r2' r3'
+    rw [r3] at r3'
+    cases r3'
+    rw [← r1, ← r1', ← r2, ← r2']
+  -- a try of the whole under the node of a top is a try of the cut of that top
+  have hTry : ∀ t' ∈ C.tries, ∀ c ∈ H.tops, ∀ X, topCut e.sur e.b.less c = some X → under c.1 t'.1 →
+      t' ∈ X.tries := by
+    intro t' ht' c hc X hX hu
+    rw [t1] at ht'
+    obtain ⟨c', hc', X', hX', htX⟩ := tm2 t' ht'
+    have hXs' : softCut e.sur e.b.less c'.2.2 c'.2.1 c'.1 1 = some X' := hX'
+    have hu' := ((softCut_nodes e.sur e.b.less _ _ _ _ X' hXs').1 t' htX).2
+    have e : c = c' := by
+      rcases under_comp (h1c c hc) (h1c c' hc') t'.1 hu hu' with h | h
+      · exact hU c hc c' hc' h
+      · exact (hU c' hc' c hc h).symm
+    subst e
+    rw [hX] at hX'
+    cases hX'
+    exact htX
+  have hFail : ∀ t' ∈ C.tries, tryFails t' = true := by
+    intro t' ht'
+    rw [t1] at ht'
+    obtain ⟨c', hc', X', hX', htX⟩ := tm2 t' ht'
+    have hXs' : softCut e.sur e.b.less c'.2.2 c'.2.1 c'.1 1 = some X' := hX'
+    exact softCut_tries_fail hXs' t' htX
+  -- the sources behind the body
+  have hr3 : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧
+      read (unproxy s.g.cond q.1) mo3 = some (V (condOrg s.g.cond q.1)) := by
+    intro q hq
+    refine ⟨(hr q hq).1, ?_⟩
+    have hq' := List.mem_reverse.1 hq
+    have w := (runOps_wrote _ _ _ _ _ _ _ _ hbo).1 _ (hSB q hq')
+    rw [read_congr w, read_congr (fillTries_get_out C.tries _ _ (fun c hc' hm' => by
+      obtain ⟨q2, hq2, hm2⟩ := softCuts_tries_regs _ _ _ _ _ C eC c hc' _ hm'
+      exact hR.src q hq' q2 (List.mem_reverse.1 hq2) hm2)),
+      read_congr (fillOwn_get_notin C.own a _ (fun x hx' e2 => by
+        obtain ⟨q2, hq2, hm2⟩ := ownC x hx'
+        exact hR.src q hq' q2 (List.mem_reverse.1 hq2) (by rw [← e2]; exact hm2)))]
+    exact (hr q hq).2
+  intro w hw
+  rw [softSubj_recs (condOrg s.g.cond) V hp hr3, eC] at hw
+  simp only [Option.bind_some] at hw
+  generalize htF : (C.tries.filter tryFails).map (fun t => (t.1, t.2.1)) = tomF at hw
+  have memF : ∀ t' ∈ C.tries, (t'.1, t'.2.1) ∈ tomF := fun t' ht' => by
+    rw [← htF]; exact List.mem_map.2 ⟨t', List.mem_filter.2 ⟨ht', hFail t' ht'⟩, rfl⟩
+  have ofF : ∀ a' u', (a', u') ∈ tomF → ∃ t' ∈ C.tries, t'.1 = a' ∧ t'.2.1 = u' := fun a' u' hm => by
+    rw [← htF] at hm
+    obtain ⟨t', ht', e⟩ := List.mem_map.1 hm
+    exact ⟨t', (List.mem_filter.1 ht').1, congrArg Prod.fst e, congrArg Prod.snd e⟩
+  have hne : tomF ≠ [] := by
+    obtain ⟨C', eC', tC, _⟩ := softCuts_fitS hok he hH
+    rw [eC] at eC'
+    cases eC'
+    intro h0
+    cases hCt : C.tries with
+    | nil =>
+      have hfit := List.all_eq_true.2 (tC.1 hCt)
+      rw [hall] at hfit
+      cases hfit
+    | cons t' _ =>
+      have := memF t' (by rw [hCt]; exact List.mem_cons_self ..)
+      rw [h0] at this; cases this
+  rw [if_neg hne] at hw
+  obtain ⟨S, hS, eS⟩ := Option.map_eq_some_iff.1 hw
+  refine ⟨S, eS.symm, ?_⟩
+  -- the lists of the walk
+  obtain ⟨tomV, htV⟩ : ∃ l : List (Nat × Noun), l = (H.tops.map fun c => (c.1, c.2.1)).reverse := ⟨_, rfl⟩
+  have memV : ∀ c ∈ H.tops, (c.1, c.2.1) ∈ tomV := fun c hc => by
+    rw [htV]; exact List.mem_reverse.2 (List.mem_map.2 ⟨c, hc, rfl⟩)
+  have ofV : ∀ a' v, (a', v) ∈ tomV → ∃ c ∈ H.tops, c.1 = a' ∧ c.2.1 = v := fun a' v hm => by
+    rw [htV] at hm
+    obtain ⟨c, hc, e⟩ := List.mem_map.1 (List.mem_reverse.1 hm)
+    exact ⟨c, hc, congrArg Prod.fst e, congrArg Prod.snd e⟩
+  have lookV : ∀ c ∈ H.tops, tomV.lookup c.1 = some c.2.1 := fun c hc =>
+    lookup_fun (memV c hc) (fun b' hb' => by
+      obtain ⟨c', hc', e1, e2⟩ := ofV _ _ hb'
+      have := hU c' hc' c hc (by rw [e1]; exact under_refl _)
+      rw [← e2, this])
+  have hownT : ∀ c ∈ H.tops, ∀ X, topCut e.sur e.b.less c = some X → ∀ o' ∈ X.own,
+      read o'.1 mo3 = some o'.2 := by
+    intro c hc X hX o' ho'
+    have hXs : softCut e.sur e.b.less c.2.2 c.2.1 c.1 1 = some X := hX
+    obtain ⟨X0, hX0, a1, _⟩ := tm1 c hc
+    rw [hX] at hX0
+    cases hX0
+    have hoC : o' ∈ C.own := p1.mem_iff.2 (List.mem_append_right _ (a1 o' ho'))
+    obtain ⟨q, hq, hmq⟩ := ownC o' hoC
+    have w1 := (runOps_wrote _ _ _ _ _ _ _ _ hbo).1 o'.1 (hND q (List.mem_reverse.1 hq) _ hmq)
+    have w2 := fillTries_get_out C.tries (fillOwn C.own a) o'.1 (fun t' ht' hm' => by
+      rw [t1] at ht'
+      obtain ⟨c', hc', X', hX', htX⟩ := tm2 t' ht'
+      have hXs' : softCut e.sur e.b.less c'.2.2 c'.2.1 c'.1 1 = some X' := hX'
+      have r1 := (softCut_regs e.sur e.b.less _ _ _ _ X hXs).1 o' ho'
+      have r2 := (softCut_regs e.sur e.b.less _ _ _ _ X' hXs').2 t' htX _ hm'
+      have e := flatMap_nodup_uniq (fun t : Nat × Noun × Need => flattenNeed t.2.2) H.tops hTnd c hc c' hc'
+        o'.1 r1 r2
+      subst e
+      rw [hXs] at hXs'
+      cases hXs'
+      exact softCut_own_tries e.sur e.b.less _ _ _ _ X hXs
+        (flatMap_nodup_mem (fun t : Nat × Noun × Need => flattenNeed t.2.2) H.tops hTnd c hc) o' ho' t' htX hm')
+    have w3 := fillOwn_get_mem C.own a o' hoC ndC
+    have hg : HoonMap.get mo3 o'.1 = some (some o'.2) := by rw [w1, w2, w3]
+    unfold read
+    rw [hg]
+  have topsNmem : ∀ c ∈ H.tops, ((topsC.map fun t => (t.1, t.2.2)).reverse).lookup c.1 = some c.2.2 := by
+    intro c hc
+    obtain ⟨t0, ht0, r1, r2, _⟩ := htops0.mem_right c hc
+    refine lookup_fun (List.mem_reverse.2 (List.mem_map.2 ⟨t0, ht0, by rw [r1, r2]⟩)) (fun b' hb' => ?_)
+    obtain ⟨t0', ht0', e⟩ := List.mem_map.1 (List.mem_reverse.1 hb')
+    have e1 : t0'.1 = c.1 := congrArg Prod.fst e
+    have e2 : t0'.2.2 = b' := congrArg Prod.snd e
+    have := hAp t0 ht0 t0' ht0' (by rw [r1, e1]; exact under_refl _)
+    rw [← e2, ← this, r2]
+  have hV : ∀ a' v, tomV.lookup a' = some v → a' ≠ 0 ∧
+      ∃ tn, ((topsC.map fun t => (t.1, t.2.2)).reverse).lookup a' = some tn ∧
+        ∀ n k S, covers n tn = true → subjectOf tomF mo3 n a' k = some S → sameOn (needToOrd n) v S = true := by
+    intro a' v hl
+    obtain ⟨c, hc, e1, e2⟩ := ofV a' v (lookup_mem _ _ _ hl)
+    subst e1
+    subst e2
+    refine ⟨hn0 c hc, c.2.2, topsNmem c hc, fun n k S hcov hS => ?_⟩
+    obtain ⟨X, hX, _, a2⟩ := tm1 c hc
+    have hXs : softCut e.sur e.b.less c.2.2 c.2.1 c.1 1 = some X := hX
+    refine subj_top e.sur e.b.less tomF mo3 n c.2.2 c.2.1 c.1 k X S (hn0 c hc) hcov hXs (hownT c hc X hX) ?_ ?_ hS
+    · intro t' ht'
+      have htC : t' ∈ C.tries := by rw [t1]; exact a2 t' ht'
+      refine lookup_fun (memF t' htC) (fun b' hb' => ?_)
+      obtain ⟨t'', ht'', e1, e2⟩ := ofF _ _ hb'
+      have hin := hTry t'' ht'' c hc X hX (by
+        rw [e1]; exact ((softCut_nodes e.sur e.b.less _ _ _ _ X hXs).1 t' ht').2)
+      have := nodup_map_inj (fun x : Nat × Noun × Need => x.1) X.tries
+        (softCut_nodes e.sur e.b.less _ _ _ _ X hXs).2 t'' hin t' ht' e1
+      rw [← e2, this]
+    · intro a'' u' hu hl'
+      obtain ⟨t'', ht'', e1, e2⟩ := ofF _ _ (lookup_mem _ _ _ hl')
+      exact ⟨t'', hTry t'' ht'' c hc X hX (by rw [e1]; exact hu), e1, e2⟩
+  have hVn : ∀ a', tomV.lookup a' = none → ((topsC.map fun t => (t.1, t.2.2)).reverse).lookup a' = none := by
+    intro a' hl
+    cases hq : ((topsC.map fun t => (t.1, t.2.2)).reverse).lookup a' with
+    | none => rfl
+    | some tn =>
+      obtain ⟨t0, ht0, e⟩ := List.mem_map.1 (List.mem_reverse.1 (lookup_mem _ _ _ hq))
+      have e1 : t0.1 = a' := congrArg Prod.fst e
+      obtain ⟨c, hc, r1, _, _⟩ := htops0.mem_left t0 ht0
+      have := lookV c hc
+      rw [← r1, e1, hl] at this
+      cases this
+  have hF : ∀ a' u', tomF.lookup a' = some u' → ∃ nd, tomV.lookup nd ≠ none ∧ under nd a' := by
+    intro a' u' hl
+    obtain ⟨t', ht', e1, _⟩ := ofF _ _ (lookup_mem _ _ _ hl)
+    have ht'' := ht'
+    rw [t1] at ht''
+    obtain ⟨c, hc, X, hX, htX⟩ := tm2 t' ht''
+    have hXs : softCut e.sur e.b.less c.2.2 c.2.1 c.1 1 = some X := hX
+    refine ⟨c.1, by rw [lookV c hc]; exact fun h => (by cases h), ?_⟩
+    rw [← e1]
+    exact ((softCut_nodes e.sur e.b.less _ _ _ _ X hXs).1 t' htX).2
+  have hD : ∀ r, r < s.g.re → r ∉ ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten →
+      read r m0 = read r mo3 :=
+    fun r hr hd => read_congr (hAg r hr (fun t' ht' hm => hd (mem_dfn.2 ⟨t', ht', hm⟩)))
+  obtain ⟨S', hS', hsame⟩ := subj_walk tomV tomF _ _ m0 mo3 s.g.re hD hV hVn hF e.ned 1 e.b.less S (Nat.le_refl 1)
+    (fun nd hnd hu => by
+      have h1 := under_le hu
+      cases hq : tomV.lookup nd with
+      | none => exact absurd hq hnd
+      | some v => have := (hV nd v hq).1; omega)
+    hCov (hok.soft.regs o e he).1 hS
+  -- the ops of `+soft-cons`
+  obtain ⟨_, _, CC⟩ := soft_cons (unproxy s.g.cond) s.g.re (fun y hy => unproxy_ge hok hy) _ e.ned 1 e.b.less
+    g1 g2 kon rub hk
+  obtain ⟨_, m2, hrun, _, hrd⟩ := CC O scry st2 tr2 m0 m0 [] tomV g1.re S' hre1 (Nat.le_refl _)
+    (fun r hr => ⟨Nat.lt_of_lt_of_le ((hok.soft.regs o e he).1 r hr) hre1, unproxy_fix (sh.nprox r hr)⟩)
+    (fun a' r hl => by
+      obtain ⟨t0, ht0, e⟩ := List.mem_map.1 (List.mem_reverse.1 (lookup_mem _ _ _ hl))
+      obtain ⟨q0, r0, n0⟩ := t0
+      have e1 : q0 = a' := congrArg Prod.fst e
+      have e2 : r0 = r := congrArg Prod.snd e
+      subst e1
+      subst e2
+      obtain ⟨c, hc, r1, _, r3⟩ := htops0.mem_left _ ht0
+      refine ⟨?_, c.2.1, by rw [show q0 = c.1 from r1]; exact lookV c hc, r3⟩
+      by_cases hlt : r0 < s.g.re
+      · exact Nat.lt_of_lt_of_le (unproxy_lt hok hlt) hre1
+      · rw [unproxy_ge hok (by omega)]; exact hsrc _ ht0)
+    (fun a' hl => by
+      cases hq : tomV.lookup a' with
+      | none => rfl
+      | some v =>
+        obtain ⟨c, hc, e1, _⟩ := ofV _ _ (lookup_mem _ _ _ hq)
+        obtain ⟨t0, ht0, r1, _, _⟩ := htops0.mem_right c hc
+        obtain ⟨q0, r0, n0⟩ := t0
+        exact absurd hl (lookup_ne_none _ a' r0 (List.mem_reverse.2 (List.mem_map.2 ⟨(q0, r0, n0), ht0, by
+          show (q0, r0) = (a', r0)
+          rw [show q0 = c.1 from r1, e1]⟩))))
+    (fun _ _ => rfl) hS'
+  rw [List.append_nil] at hrun
+  have hnil : runOps O scry st2 m2 tr2 [] = some (Tone.zero (A 0), m2, tr2, st2) := by simp only [runOps]
+  exact ⟨m2, S', hrun.trans hnil, hrd, hsame⟩
+
 end Formalization.SkaModel.RunSpec
