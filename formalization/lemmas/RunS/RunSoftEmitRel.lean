@@ -497,4 +497,201 @@ theorem softJump_fit (O : Oracle σ) (scry : Noun) {s : GenSf TM} {rq : List Req
   rw [takeRec_recs _ m og V reqs hr, hp]
   simp [cutAll_recs, eC, t0]
 
+/-! ## 6. (SURE-LOW): the tops of a cut are low, for a sure need with no `%lax` -/
+
+/-- The sure need holds no `%lax` (`+sure-of` makes none). -/
+def sureNoLax : NeedOrd → Bool
+  | NeedOrd.pair h t => sureNoLax h && sureNoLax t
+  | NeedOrd.both h t => sureNoLax h && sureNoLax t
+  | NeedOrd.lax _ _ => false
+  | NeedOrd.none => true
+  | NeedOrd.this => true
+
+theorem sureNoLax_hed {sur : NeedOrd} (h : sureNoLax sur = true) : sureNoLax (ordHed sur) = true := by
+  cases sur <;> simp_all [sureNoLax, ordHed]
+
+theorem sureNoLax_tel {sur : NeedOrd} (h : sureNoLax sur = true) : sureNoLax (ordTel sur) = true := by
+  cases sur <;> simp_all [sureNoLax, ordTel]
+
+/-- `+cell-sure` is no of a sure need with no `%lax`: it is no of both halves. -/
+theorem cellSure_dry {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) (h : cellSure sur k = some false) :
+    cellSure (ordHed sur) (So.hed k) = some false ∧ cellSure (ordTel sur) (So.tel k) = some false := by
+  cases sur <;> cases k <;> simp_all [cellSure, sureNoLax, ordHed, ordTel]
+  all_goals (rename_i c d; cases c <;> cases d <;> simp_all [cellSure, So.hed, So.tel, Sock.dunno])
+
+theorem sureAt_one (sur : NeedOrd) (k : Sock) : sureAt 1 sur k = cellSure sur k := by
+  rw [sureAt]; simp
+
+theorem sureAt_step {a : Nat} (ha : 2 ≤ a) (sur : NeedOrd) (k : Sock) :
+    sureAt a sur k = if cap a = 2 then sureAt (mas a) (ordHed sur) (So.hed k)
+      else sureAt (mas a) (ordTel sur) (So.tel k) := by
+  rw [sureAt]; simp [show a ≠ 1 by omega, show a ≠ 0 by omega]
+
+theorem cap_child {a b : Nat} (ha : 2 ≤ a) (hb : b ≤ 1) : cap (2 * a + b) = cap a := by
+  have e : 2 * a + b = (2 * a + b - 4) + 4 := by omega
+  rw [e, cap]
+  congr 1
+  omega
+
+theorem mas_child {a b : Nat} (ha : 2 ≤ a) (hb : b ≤ 1) : mas (2 * a + b) = 2 * mas a + b := by
+  have e : 2 * a + b = (2 * a + b - 4) + 4 := by omega
+  rw [e, mas]
+  have e1 : (2 * a + b - 4 + 4) / 2 = a := by omega
+  have e2 : (2 * a + b - 4 + 4) % 2 = b := by omega
+  rw [e1, e2]
+  omega
+
+/-- **`+sure-at` goes down**, for a sure need with no `%lax`: no at a node is no at both nodes below it. -/
+theorem sureAt_down (b : Nat) (hb : b ≤ 1) (a : Nat) (sur : NeedOrd) (k : Sock) (ha : a ≠ 0)
+    (hs : sureNoLax sur = true) (h : sureAt a sur k = some false) : sureAt (2 * a + b) sur k = some false := by
+  by_cases h1 : a = 1
+  · subst h1
+    rw [sureAt_one] at h
+    obtain ⟨c1, c2⟩ := cellSure_dry hs h
+    rw [sureAt_step (by omega)]
+    have hb' : b = 0 ∨ b = 1 := by omega
+    rcases hb' with rfl | rfl
+    · simp [cap, mas, sureAt_one, c1]
+    · simp [cap, mas, sureAt_one, c2]
+  · have ha2 : 2 ≤ a := by omega
+    rw [sureAt_step ha2] at h
+    rw [sureAt_step (show 2 ≤ 2 * a + b by omega), cap_child ha2 hb, mas_child ha2 hb]
+    have hm : mas a < a := mas_lt a ha2
+    have hp : mas a ≠ 0 := by have := mas_pos a ha2; omega
+    by_cases hc : cap a = 2
+    · rw [if_pos hc] at h ⊢
+      exact sureAt_down b hb (mas a) _ _ hp (sureNoLax_hed hs) h
+    · rw [if_neg hc] at h ⊢
+      exact sureAt_down b hb (mas a) _ _ hp (sureNoLax_tel hs) h
+termination_by a
+decreasing_by all_goals first | assumption | omega
+
+/-- Every cell of a need at a node where `+sure-at` is no is at a node where it is no. -/
+theorem cellNodes_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) : ∀ (n : Need) (nd : Nat), nd ≠ 0 →
+    sureAt nd sur k = some false → ∀ a ∈ cellNodes n nd, sureAt a sur k = some false
+  | Need.pair h t, nd, hn, hf => by
+    intro a ha
+    simp only [cellNodes, List.mem_cons, List.mem_append] at ha
+    rcases ha with rfl | ha | ha
+    · exact hf
+    · exact cellNodes_low hs h (2 * nd) (by omega)
+        (by simpa using sureAt_down 0 (by omega) nd sur k hn hs hf) a ha
+    · exact cellNodes_low hs t (2 * nd + 1) (by omega) (sureAt_down 1 (by omega) nd sur k hn hs hf) a ha
+  | Need.both _ h t, nd, hn, hf => by
+    intro a ha
+    simp only [cellNodes, List.mem_cons, List.mem_append] at ha
+    rcases ha with rfl | ha | ha
+    · exact hf
+    · exact cellNodes_low hs h (2 * nd) (by omega)
+        (by simpa using sureAt_down 0 (by omega) nd sur k hn hs hf) a ha
+    · exact cellNodes_low hs t (2 * nd + 1) (by omega) (sureAt_down 1 (by omega) nd sur k hn hs hf) a ha
+  | Need.this _, _, _, _ => fun a ha => by simp [cellNodes] at ha
+  | Need.none, _, _, _ => fun a ha => by simp [cellNodes] at ha
+  | Need.lax _ _ _ _, _, _, _ => fun a ha => by simp [cellNodes] at ha
+
+/-- **(SURE-LOW) for one request**: for a sure need with no `%lax`, every top of the cut of the ops is low. -/
+theorem hardCut_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) :
+    ∀ (ned : Need) (v : Noun) (node pre : Nat) (H : HCut), hardCut sur k ned v node pre = some H →
+      ∀ t ∈ H.tops, TopLow sur k t
+  | Need.none, _, _, _, H, hH => by
+    simp only [hardCut, Option.some.injEq] at hH; subst hH
+    exact fun _ ht => (by cases ht)
+  | Need.lax _ _ _ _, _, _, _, H, hH => by
+    simp only [hardCut, Option.some.injEq] at hH; subst hH
+    exact fun _ ht => (by cases ht)
+  | Need.this r, v, node, pre, H, hH => by
+    by_cases hc : node ≠ 0 ∧ pre = 1
+    · rw [hardCut, if_pos hc] at hH
+      cases hH
+      intro t ht
+      have e : t = (node, v, Need.this r) := by simpa using ht
+      subst e
+      exact ⟨hc.1, fun a ha => by simp [cellNodes] at ha⟩
+    · rw [hardCut, if_neg hc] at hH
+      cases hH
+      exact fun _ ht => (by cases ht)
+  | Need.pair h t, v, node, pre, H, hH => by
+    by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · have e : hardCut sur k (Need.pair h t) v node pre = some ⟨[], [(node, v, Need.pair h t)]⟩ := by
+        cases v <;> rw [hardCut, if_pos hc]
+      rw [e] at hH
+      cases hH
+      intro t' ht
+      have e' : t' = (node, v, Need.pair h t) := by simpa using ht
+      subst e'
+      exact ⟨hc.1, cellNodes_low hs _ node hc.1 hc.2.2⟩
+    · cases v with
+      | atom n => rw [hardCut, if_neg hc] at hH; cases hH
+      | cell a b =>
+        rw [hardCut, if_neg hc] at hH
+        cases hx : hardCut sur k h a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+        | none => rw [hx] at hH; cases hH
+        | some X =>
+          cases hy : hardCut sur k t b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+          | none => rw [hx, hy] at hH; cases hH
+          | some Y =>
+            rw [hx, hy] at hH
+            have hH' : some (⟨X.own ++ Y.own, X.tops ++ Y.tops⟩ : HCut) = some H := hH
+            cases hH'
+            intro t' ht'
+            rcases List.mem_append.1 ht' with h1 | h1
+            · exact hardCut_low hs h a _ _ X hx t' h1
+            · exact hardCut_low hs t b _ _ Y hy t' h1
+  | Need.both r h t, v, node, pre, H, hH => by
+    by_cases hc : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · have e : hardCut sur k (Need.both r h t) v node pre = some ⟨[], [(node, v, Need.both r h t)]⟩ := by
+        cases v <;> rw [hardCut, if_pos hc]
+      rw [e] at hH
+      cases hH
+      intro t' ht
+      have e' : t' = (node, v, Need.both r h t) := by simpa using ht
+      subst e'
+      exact ⟨hc.1, cellNodes_low hs _ node hc.1 hc.2.2⟩
+    · cases v with
+      | atom n => rw [hardCut, if_neg hc] at hH; cases hH
+      | cell a b =>
+        rw [hardCut, if_neg hc] at hH
+        cases hx : hardCut sur k h a ((softHalves node pre).getD ((0, 1), (0, 1))).1.1
+            ((softHalves node pre).getD ((0, 1), (0, 1))).1.2 with
+        | none => rw [hx] at hH; cases hH
+        | some X =>
+          cases hy : hardCut sur k t b ((softHalves node pre).getD ((0, 1), (0, 1))).2.1
+              ((softHalves node pre).getD ((0, 1), (0, 1))).2.2 with
+          | none => rw [hx, hy] at hH; cases hH
+          | some Y =>
+            rw [hx, hy] at hH
+            have hH' : some (⟨(r, Noun.cell a b) :: (X.own ++ Y.own), X.tops ++ Y.tops⟩ : HCut) = some H := hH
+            cases hH'
+            intro t' ht'
+            rcases List.mem_append.1 ht' with h1 | h1
+            · exact hardCut_low hs h a _ _ X hx t' h1
+            · exact hardCut_low hs t b _ _ Y hy t' h1
+
+/-- **(SURE-LOW) for the recorded requests of a call**: for a sure need with no `%lax`, every top of the cuts of
+the ops is low. -/
+theorem hardCuts_low {sur : NeedOrd} {k : Sock} (hs : sureNoLax sur = true) (og : Nat → Nat) (V : Nat → Noun) :
+    ∀ (reqs : List (Nat × Need × Nat × Nat)) (H : HCut), hardCuts sur k og V reqs = some H →
+      ∀ t ∈ H.tops, TopLow sur k t
+  | [], H, hH => by
+    have hH' : some (⟨[], []⟩ : HCut) = some H := hH
+    cases hH'
+    exact fun _ ht => (by cases ht)
+  | q :: rest, H, hH => by
+    rw [hardCuts] at hH
+    cases hx : hardCut sur k q.2.1 (V (og q.1)) q.2.2.1 q.2.2.2 with
+    | none => rw [hx] at hH; cases hH
+    | some X =>
+      cases hy : hardCuts sur k og V rest with
+      | none => rw [hx, hy] at hH; cases hH
+      | some Y =>
+        rw [hx, hy] at hH
+        have hH' : some (⟨X.own ++ Y.own, X.tops ++ Y.tops⟩ : HCut) = some H := hH
+        cases hH'
+        intro t' ht'
+        rcases List.mem_append.1 ht' with h1 | h1
+        · exact hardCut_low hs _ _ _ _ X hx t' h1
+        · exact hardCuts_low hs og V rest Y hy t' h1
+
 end Formalization.SkaModel.RunSpec
