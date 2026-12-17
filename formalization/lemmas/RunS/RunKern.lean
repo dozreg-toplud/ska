@@ -513,6 +513,128 @@ theorem opsSem_of_kdo {N B r : Nat} {K lop : List Pole} {ned' : Need} {q : Req} 
         ((hA3 r hrB).trans (fillNeed_get whole ned' q.v m' m2' e2 r hrn)))]
       exact hp
 
+/-! ### (DEFS) of `+kern-need` (2026-12-17, Fable 5.2, finding F-M) -/
+
+theorem laxWholeOps_dfs {src g r : Nat} {h t : Need} {p : Pole} {x : Nat} (hp : p ∈ laxWholeOps src g r h t)
+    (hx : Opt.aliasDst p = some x) : x ∈ flattenNeed (Need.lax g r h t) := by
+  simp only [laxWholeOps, List.mem_cons, List.mem_map] at hp
+  rcases hp with rfl | rfl | ⟨y, hy, rfl⟩
+  · simp [Opt.aliasDst] at hx; simp [flattenNeed, hx]
+  · simp [Opt.aliasDst] at hx; simp [flattenNeed, hx]
+  · simp [Opt.aliasDst] at hx; subst hx; simp only [flattenNeed, List.mem_cons]; exact Or.inr (Or.inr hy)
+
+theorem mem_ite_cons {α : Type} {c : Prop} [Decidable c] {a : α} {l : List α} {p : α}
+    (h : p ∈ if c then a :: l else l) : p = a ∨ p ∈ l := by
+  split at h
+  · exact List.mem_cons.1 h
+  · exact Or.inr h
+
+/-- (DEFS) of `+kern-need`: an op that it adds defines a register of the need or a new one. -/
+def KernDfs (ned : Need) (k : Nat → List Pole → CM TM (List Pole)) : Prop :=
+  ∀ (r : Nat) (ops : List Pole) (g g' : Gen TM) (ops' : List Pole), k r ops g = some (ops', g') →
+    g.re ≤ g'.re ∧ ∀ p ∈ ops', p ∈ ops ∨
+      ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned ∨ (g.re ≤ d ∧ d < g'.re)
+
+theorem kernBoth_dfs {h t : Need} {kh kt : Nat → List Pole → CM TM (List Pole)}
+    (hh : KernDfs h kh) (ht : KernDfs t kt) (r d : Nat) (ops : List Pole) (g g' : Gen TM)
+    (ops' : List Pole) (hk : kernBoth r d kh kt ops g = some (ops', g')) :
+    g.re ≤ g'.re ∧ ∀ p ∈ ops', p ∈ ops ∨ ∀ x, Opt.aliasDst p = some x →
+      x = d ∨ x ∈ flattenNeed h ∨ x ∈ flattenNeed t ∨ (g.re ≤ x ∧ x < g'.re) := by
+  unfold kernBoth at hk
+  obtain ⟨rt, g1, e1, hk⟩ := bindC_some hk
+  have e1' : some (g.re, { g with re := g.re + 1 }) = some (rt, g1) := e1
+  cases e1'
+  obtain ⟨opsT, g2, eT, hk⟩ := bindC_some hk
+  obtain ⟨hre2, hT⟩ := ht g.re ops _ g2 opsT eT
+  obtain ⟨rh, g3, e3, hk⟩ := bindC_some hk
+  have e3' : some (g2.re, { g2 with re := g2.re + 1 }) = some (rh, g3) := e3
+  cases e3'
+  obtain ⟨opsH, g4, eH, hk⟩ := bindC_some hk
+  obtain ⟨hre4, hH⟩ := hh g2.re _ _ g4 opsH eH
+  have hre2' : g.re + 1 ≤ g2.re := hre2
+  have hre4' : g2.re + 1 ≤ g4.re := hre4
+  by_cases hrd : r = d
+  · rw [if_pos hrd] at hk; simp [crashM] at hk
+  · rw [if_neg hrd] at hk
+    have hk' : some ((_ : List Pole), g4) = some (ops', g') := hk
+    cases hk'
+    refine ⟨by omega, fun p hp => ?_⟩
+    rcases List.mem_cons.1 hp with rfl | hp
+    · exact Or.inr (fun x hx => by simp [Opt.aliasDst] at hx; exact Or.inl hx.symm)
+    rcases List.mem_cons.1 hp with rfl | hp
+    · exact Or.inr (fun x hx => by simp [Opt.aliasDst] at hx)
+    have hp1 : p = Pole.hed d g2.re ∨ p ∈ opsH := mem_ite_cons hp
+    rcases hp1 with rfl | hp1
+    · exact Or.inr (fun x hx => by
+        simp [Opt.aliasDst] at hx; exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
+    rcases hH p hp1 with hp2 | hd
+    · have hp3 : p = Pole.tal d g.re ∨ p ∈ opsT := mem_ite_cons hp2
+      rcases hp3 with rfl | hp3
+      · exact Or.inr (fun x hx => by
+          simp [Opt.aliasDst] at hx; exact Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))
+      rcases hT p hp3 with hp4 | hd
+      · exact Or.inl hp4
+      · exact Or.inr (fun x hx => (hd x hx).elim (fun h => Or.inr (Or.inr (Or.inl h)))
+          (fun h => Or.inr (Or.inr (Or.inr ⟨by have : g.re + 1 ≤ x := h.1; omega, by omega⟩))))
+    · exact Or.inr (fun x hx => (hd x hx).elim (fun h => Or.inr (Or.inl h))
+        (fun h => Or.inr (Or.inr (Or.inr ⟨by have : g2.re + 1 ≤ x := h.1; omega, h.2⟩))))
+
+theorem kernLoop_dfs : ∀ (ned : Need), KernDfs ned (fun r ops => kernLoop r ned ops)
+  | Need.none => by
+    intro r ops g g' ops' h
+    simp only [kernLoop] at h
+    have h' : some (ops, g) = some (ops', g') := h
+    cases h'
+    exact ⟨Nat.le_refl _, fun p hp => Or.inl hp⟩
+  | Need.this d => by
+    intro r ops g g' ops' h
+    simp only [kernLoop] at h
+    by_cases hrd : r = d
+    · rw [if_pos hrd] at h; simp [crashM] at h
+    · rw [if_neg hrd] at h
+      have h' : some (Pole.mov r d :: ops, g) = some (ops', g') := h
+      cases h'
+      refine ⟨Nat.le_refl _, fun p hp => ?_⟩
+      rcases List.mem_cons.1 hp with rfl | hp
+      · exact Or.inr (fun x hx => by simp [Opt.aliasDst] at hx; exact Or.inl (by simp [flattenNeed, hx]))
+      · exact Or.inl hp
+  | Need.pair p q => by
+    intro r ops g g' ops' h
+    simp only [kernLoop] at h
+    obtain ⟨rn, g0, e0, h⟩ := bindC_some h
+    have e0' : some (g.re, { g with re := g.re + 1 }) = some (rn, g0) := e0
+    cases e0'
+    obtain ⟨hre, hd⟩ := kernBoth_dfs (kernLoop_dfs p) (kernLoop_dfs q) r g.re ops _ g' ops' h
+    have hre' : g.re + 1 ≤ g'.re := hre
+    refine ⟨by omega, fun x hx => (hd x hx).imp id (fun h' d hdd => ?_)⟩
+    rcases h' d hdd with h1 | h1 | h1 | h1
+    · exact Or.inr ⟨by omega, by omega⟩
+    · exact Or.inl (by simp [flattenNeed, h1])
+    · exact Or.inl (by simp [flattenNeed, h1])
+    · exact Or.inr ⟨by have : g.re + 1 ≤ d := h1.1; omega, h1.2⟩
+  | Need.both d hh t => by
+    intro r ops g g' ops' h
+    simp only [kernLoop] at h
+    obtain ⟨hre, hd⟩ := kernBoth_dfs (kernLoop_dfs hh) (kernLoop_dfs t) r d ops g g' ops' h
+    refine ⟨hre, fun x hx => (hd x hx).imp id (fun h' y hy => ?_)⟩
+    rcases h' y hy with h1 | h1 | h1 | h1
+    · exact Or.inl (by simp [flattenNeed, h1])
+    · exact Or.inl (by simp [flattenNeed, h1])
+    · exact Or.inl (by simp [flattenNeed, h1])
+    · exact Or.inr h1
+  | Need.lax gg d hh t => by
+    intro r ops g g' ops' h
+    simp only [kernLoop] at h
+    by_cases hrd : r = d
+    · rw [if_pos hrd] at h; simp [crashM] at h
+    · rw [if_neg hrd] at h
+      have h' : some (laxWholeOps r gg d hh t ++ ops, g) = some (ops', g') := h
+      cases h'
+      refine ⟨Nat.le_refl _, fun p hp => ?_⟩
+      rcases List.mem_append.1 hp with hp | hp
+      · exact Or.inr (fun x hx => Or.inl (laxWholeOps_dfs hp hx))
+      · exact Or.inl hp
+
 /-- **The gate of `+kern` at one entry**: ops in front of the block of the entry that, in the open code, do what
 the request of the entry about `v` does with every `%lax` part whole, on a store where `r` holds `v`; and in a
 block other than `o` a proxy of `r` with the tag of the block. -/
@@ -561,7 +683,8 @@ theorem kern_gate (r o : Nat) (v : Noun) :
     subst hl
     have hg' : ({ g1 with cond := g.cond } : Gen TM) = g1 := by rw [← hc1]
     refine ⟨⟨whole, fun _ => [], rfl, by rw [hg', hg1]; exact Prep.re g _ hre1, fun _ _ => by rw [hc1],
-      fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_⟩,
+      fun _ _ h => Or.inl (by rw [hc1] at h; exact h), fun _ p hp => (by cases hp), fun _ _ => rfl, ?_,
+      fun _ p hp => (by cases hp)⟩,
       Nat.lt_of_lt_of_le hrk hre1, by rw [hc1]; exact hcrk⟩
     intro x
     by_cases hxo : x = oL
@@ -663,8 +786,38 @@ theorem kern_gate (r o : Nat) (v : Noun) :
       exact hfix x (by omega) this.2.1
     refine ⟨⟨whole, at1 oL (ops ++ lop), rfl,
       (((hPre0.trans hPa).trans hPre).trans (hP4.recond g.cond)).of_eq (fun x => by
-        simp only [at1]; split <;> simp), ?_, ?_, ?_, ?_, ?_⟩,
+        simp only [at1]; split <;> simp), ?_, ?_, ?_, ?_, ?_, ?_⟩,
       by omega, by rw [hc4, hco r (by omega)]; exact hcrk⟩
+    rotate_left 5
+    · intro x p hp d hd
+      have hp' : p ∈ ops ++ lop := by
+        unfold at1 at hp
+        split at hp
+        · exact hp
+        · cases hp
+      have hdd : d ∈ flattenNeed sur.ned ∨ (g.re ≤ d ∧ d < g1.re) ∨ g2.re ≤ d := by
+        rcases List.mem_append.1 hp' with hp' | hp'
+        · rcases (kernLoop_dfs ned' src [] g2 g3 ops h3).2 p hp' with h0 | h0
+          · cases h0
+          · rcases h0 d hd with h1 | h1
+            · exact (hreg' d h1).imp id Or.inl
+            · exact Or.inr (Or.inr h1.1)
+        · exact (hlreg p hp' d (aliasDst_mem hd)).imp id Or.inl
+      refine ⟨?_, hdd.elim (fun h => Or.inr (hin d h)) (fun h => Or.inl (h.elim (fun h => h.1) (fun h => by omega)))⟩
+      rw [hc4]
+      cases e : HoonMap.get g2.cond d with
+      | none => rfl
+      | some e' =>
+        exfalso
+        rcases hcn d e' e with h' | h'
+        · rcases hdd with h1 | h1 | h1
+          · rw [hw.nc d (hin d h1)] at h'; cases h'
+          · rw [hnone d h1.1] at h'; cases h'
+          · have := hw.ck d e' h'; omega
+        · rcases hdd with h1 | h1 | h1
+          · have := hw.lt d (hin d h1); omega
+          · omega
+          · omega
     · intro k hk
       rw [hc4, hco k (by omega)]
     · intro k e hk
@@ -776,6 +929,9 @@ structure KernPost (s : GenSf TM) (gb : Gen TM) (o : Nat) (laz : Lazy LS) (r : N
     (s.g.re < k ∧ ∃ q ∈ entries (A 0) laz whole, q.o ≠ o ∧ HoonMap.get s.g.tags q.o = some e.2)
   /-- an old register is a proxy after as before -/
   cond_old : ∀ k, k < s.g.re → HoonMap.get gb.cond k = HoonMap.get s.g.cond k
+  /-- (DEFS), since 2026-12-17: the ops of `+kern` define registers of the need and new ones, and not `r` -/
+  defs : Defs s ⟨gb, s.soft, s.sofp⟩ (fun x => x ∈ lazyRegs laz)
+  nodef : NoDef ⟨gb, s.soft, s.sofp⟩ r
 
 /-- **The law of `+kern`** (Hoon line 5109), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need with no entry at a soft label whose registers are in the state, none
@@ -833,7 +989,19 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
     refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1, rfl, by omega, hwk.bo, hwk.tags,
-      ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk)⟩
+      ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk),
+      (Defs.prepU (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp
+        (fun x p hp d hd => by
+          have := hwk.defsK x p hp d hd
+          rw [regsOf_about] at this; exact this)).base (Nat.le_succ _) rfl rfl rfl,
+      NoDef.prepU (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) (s' := ⟨gb, s.soft, s.sofp⟩)
+        ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl) rfl _ hunp (fun x p hp d hd e => by
+          have := hwk.defsK x p hp d hd
+          rw [regsOf_about] at this
+          rcases this with h | h
+          · have h' : s.g.re + 1 ≤ d := h
+            omega
+          · have := hG.regs d h; omega)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1040,6 +1208,9 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
       RunS w s th (riders th.there ((laz, v, whole) :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` puts ops in front of blocks -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (DEFS), since 2026-12-17: `+kerf` writes registers of the need and new ones, and not `r` -/
+  defs : Defs s s' (fun x => x ∈ lazyRegs laz)
+  nodef : NoDef s' r
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1060,10 +1231,12 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
     ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
-      hG.regs, hG.nodup, hG.ncond⟩
+      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs])⟩
   obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
-    fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent⟩
+    fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent,
+    (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
+      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

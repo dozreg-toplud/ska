@@ -106,6 +106,46 @@ def SoftBlk (s : GenSf TM) (laz : Lazy LS) (o : Nat) : Prop :=
   ∃ q ∈ entries (A 0) laz whole, ∃ p, HoonMap.get s.sofp q.o = some p ∧
     (p.o = o ∨ ∃ e, HoonMap.get s.soft p.o = some e ∧ e.head = o)
 
+/-- **(ONCE)** (since 2026-12-17, finding F-M, SPEC-CASES 8.12): nothing of the state writes a register of the
+need.  Executed: harness H28, rows `nOnceGW` (the goal's need, before a call), `nOnceW`, `pOnceW` (the need handed
+back, after it). -/
+def Once (s : GenSf TM) (laz : Lazy LS) : Prop := ∀ x ∈ lazyRegs laz, NoDef s x
+
+/-- A need whose registers are at or above `re-gen`. -/
+theorem Once.of_ge {s : GenSf TM} (h : StOK s) {laz : Lazy LS} (hl : ∀ x ∈ lazyRegs laz, s.g.re ≤ x) : Once s laz :=
+  fun x hx => NoDef.of_ge h (hl x hx)
+
+/-- (ONCE) across a step that writes none of the registers of the need. -/
+theorem Once.defs {s s' : GenSf TM} {laz : Lazy LS} {R : Nat → Prop} (h : Once s laz) (hD : Defs s s' R)
+    (hl : ∀ x ∈ lazyRegs laz, x < s.g.re ∧ ¬ R x) : Once s' laz :=
+  fun x hx => hD x (hl x hx).1 (hl x hx).2 (h x hx)
+
+/-- In a state with no block and no soft call open (the compiler's first state) nothing is written. -/
+theorem NoDef.of_empty {s : GenSf TM} (hb : ∀ o, HoonMap.get s.g.blocks o = none)
+    (hs : ∀ o, HoonMap.get s.soft o = none) (x : Nat) : NoDef s x :=
+  NoDef.of_raw (fun o b h => by rw [hb o] at h; cases h) (fun o c h => by rw [hs o] at h; cases h)
+    (fun o c h => by rw [hs o] at h; cases h)
+
+/-- A need without registers. -/
+theorem Once.nil {s : GenSf TM} {laz : Lazy LS} (h : lazyRegs laz = []) : Once s laz :=
+  fun x hx => by rw [h] at hx; cases hx
+
+theorem Once.bunt (s : GenSf TM) : Once s (ofSure (Sure.bunt : Sure LS)) := Once.nil rfl
+
+/-- (ONCE) after `+emit` of a block that defines no register that stands for a register of the need. -/
+theorem Once.emit {s : GenSf TM} {laz : Lazy LS} (h : Once s laz) (b : Blob)
+    (hb : ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy s.g.cond d ∉ lazyRegs laz) : Once (emitS s b) laz :=
+  fun x hx => (h x hx).emit b (fun d hd e => hb d hd (e ▸ hx))
+
+/-- (ONCE) in a state with the same blocks, proxies and soft calls. -/
+theorem Once.same {s s' : GenSf TM} {laz : Lazy LS} (h : Once s laz) (hg : s'.g.blocks = s.g.blocks)
+    (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) : Once s' laz :=
+  fun x hx => (h x hx).same hg hc hso
+
+theorem Once.of_empty {s : GenSf TM} (hb : ∀ o, HoonMap.get s.g.blocks o = none)
+    (hs : ∀ o, HoonMap.get s.soft o = none) (laz : Lazy LS) : Once s laz :=
+  fun x _ => NoDef.of_empty hb hs x
+
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
@@ -161,6 +201,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   /-- (JUMPS), since 2026-12-17: the call makes no jump to an old block that was no jump target before, except
   to a target of the goal `%pick`.  Executed: harness H24, row `pJmp`. -/
   jumps : Jmps sa sb (PickT goal)
+  /-- (DEFS), since 2026-12-17 (finding F-M): a register that the state after writes is written by the state
+  before or is new.  Executed: harness H28, row `pDefsW`. -/
+  defs : Defs sa sb NoT
+  /-- (ONCE) of the need handed back.  Executed: harness H28, row `pOnceW`. -/
+  once : Once sb nex.laz
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

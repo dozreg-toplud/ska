@@ -1552,7 +1552,10 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
             (softG s' p.o d bd ++ softG s' p.o r out)) ∧
       (∀ (sur : NeedOrd) (k : Sock) (d r : Noun), edit? axe d r = Option.none →
         cutAll sur k (softG s' p.o d bd ++ softG s' p.o r out) = Option.none) ∧
-      (NoPNN e.sure.ned → ∀ x ∈ Lf, NoPNN x.2.1.ned) := by
+      (NoPNN e.sure.ned → ∀ x ∈ Lf, NoPNN x.2.1.ned) ∧
+      (∃ (nd : Need) (sibs : List (Bool × Need)), IntoN s.g.re g1.re axe e.sure.ned nd sibs K ∧
+        ∀ x ∈ Lf, x.2.1.ned = nd ∨ flattenNeed x.2.1.ned = [] ∨
+          ∃ y ∈ sibs, flattenNeed x.2.1.ned = flattenNeed y.2) := by
   obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, hg, hl, hs, e3, hdd, e4, hdl, hloop⟩ := softInto_eq h
   unfold intoSure at hs
   cases hk : intoLok axe e.sure.lok with
@@ -1624,7 +1627,7 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
           · exact Or.inr (Or.inl (by rw [hdl he2]))
           · exact (SP.1 y hy he2).2 _ (hDD he1)
         · exact Or.inl (by rw [hdl he1])
-      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, hPl, ?_, f2, ?_, ?_, ?_, ?_⟩
+      refine ⟨p, g1, K, _, hg, ha, hprep, hmk, hPl, ?_, f2, ?_, ?_, ?_, ?_, ?_⟩
       · rw [List.flatMap_cons, List.flatMap_cons]
         exact List.Perm.append_left bd (List.perm_append_comm.trans
           (List.Perm.append_left bl ((List.reverse_perm L).flatMap_right _)))
@@ -1701,6 +1704,14 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
         · rcases List.mem_cons.1 hx with rfl | hx
           · trivial
           · exact sL.noPNN (Nat.le_refl 1) n2 x hx
+      · refine ⟨nd, sibs, I, fun x hx => ?_⟩
+        rcases List.mem_cons.1 hx with rfl | hx
+        · exact Or.inl rfl
+        · rcases List.mem_cons.1 hx with rfl | hx
+          · exact Or.inr (Or.inl rfl)
+          · rcases sL.needs (Nat.le_refl 1) x hx with h1 | ⟨y, hy, a, ha', e1⟩
+            · exact Or.inr (Or.inl (by rw [h1]; rfl))
+            · exact Or.inr (Or.inr ⟨y, hy, by rw [e1, flatten_fromPath _ a ha']⟩)
 
 /-! ## 7. The state after `+soft-into`, and the law of the gate -/
 
@@ -1840,7 +1851,7 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m =
               (takenAt s' (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m).map fun _ => Option.none) := by
-  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, _⟩ :=
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, _, _⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
     mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm

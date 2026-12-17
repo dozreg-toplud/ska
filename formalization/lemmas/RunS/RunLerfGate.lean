@@ -158,7 +158,8 @@ def GSem (N : Nat) (l : Need) (v : Noun) (ml : Regs) (g g' : Gen TM) (x : Nat) (
 theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure LS}
     (h : lerfGate l x sur g = some ((), g')) (pre : GPre N l g x sur) :
     Step g g' (· = x) (fun tag => HoonMap.get g.tags x = some tag) ∧
-    ∀ v ml, Holds l v ml → ∃ fe, GSem N l v ml g g' x sur fe := by
+    (∀ v ml, Holds l v ml → ∃ fe, GSem N l v ml g g' x sur fe) ∧
+    DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := by
   unfold lerfGate at h
   obtain ⟨⟨t, lop⟩, g1, h1, h⟩ := bindC_some h
   dsimp only at h
@@ -189,7 +190,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     subst hne
     have hl := sureRequireLook_none sur g g1 lop h1
     subst hl
-    refine ⟨s1, fun v ml hh => ⟨whole, ?_⟩⟩
+    refine ⟨s1, fun v ml hh => ⟨whole, ?_⟩, fun y _ _ hy => by rw [hg1]; exact hy⟩
     intro b hb
     refine ⟨b, by rw [hU1]; exact hb, ?_⟩
     intro σ O scry bl Xh rq _ st tr a a' hA hp
@@ -217,10 +218,16 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
         fun y hy => by rw [hre2, hc2]; exact ⟨(hreg1 y (hreg' y hy)).1, (hreg1 y (hreg' y hy)).2.1⟩,
         hnd', fun y hy hy' => (hreg1 y (hreg' y hy')).2.2 hy,
         sureRequireLook_lax sur g g1 t lop h1 pre.lax⟩
-    obtain ⟨s3, S3⟩ := meet_law x l t g2 g' hm mpre
+    obtain ⟨s3, S3, D3⟩ := meet_law x l t g2 g' hm mpre
+    have DF : DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := fun y hy hn hN =>
+      D3 y (by rw [hre2]; omega) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
+        (defsG_addOps ha ok1.nodrop g.re (fun y => y ∈ flattenNeed sur.ned) (fun p hp d hd => by
+          have hd' := hlreg p hp d (aliasDst_mem hd)
+          rw [unproxy_fix (hreg1 d hd').2.1]
+          exact hd'.elim Or.inr (fun h' => Or.inl h'.1)) y hy hn (by rw [hg1]; exact hN))
     have s3' : Step g2 g' (· = x) (fun tag => HoonMap.get g.tags x = some tag) :=
       s3.mono (fun _ _ h => h) (fun tg h => by rw [← ht2]; exact h)
-    refine ⟨(s1.trans s2 (fun _ _ h => h)).trans s3' (fun _ _ h => h), fun v ml hh => ?_⟩
+    refine ⟨(s1.trans s2 (fun _ _ h => h)).trans s3' (fun _ _ h => h), fun v ml hh => ?_, DF⟩
     obtain ⟨tv, sem⟩ := S3 v ml hh
     refine ⟨turnF (formTv tv) X, ?_⟩
     intro b hb
@@ -280,18 +287,20 @@ that the gate's law holds at every entry, in every code that holds the blocks th
 theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g' : Gen TM),
     walkEnts (lerfGate l) ents g = some ((), g') → WPre N l g ents →
     Step g g' (fun x => ∃ e ∈ ents, e.o = x) (fun tag => ∃ e ∈ ents, HoonMap.get g.tags e.o = some tag) ∧
-    ∀ v ml, Holds l v ml → ∃ F : Nat → Form, ∀ e ∈ ents, GSem N l v ml g g' e.o e.sure (F e.o)
+    (∀ v ml, Holds l v ml → ∃ F : Nat → Form, ∀ e ∈ ents, GSem N l v ml g g' e.o e.sure (F e.o)) ∧
+    DefsG g g' (fun y => ∃ e ∈ ents, y ∈ flattenNeed e.sure.ned)
   | [], g, g', h, pre => by
     obtain ⟨_, hgg⟩ := pureC_some h
     subst hgg
-    exact ⟨Step.refl g pre.ok.nodrop _ _, fun v ml _ => ⟨fun _ => whole, fun e he => by cases he⟩⟩
+    exact ⟨Step.refl g pre.ok.nodrop _ _, fun v ml _ => ⟨fun _ => whole, fun e he => by cases he⟩,
+      DefsG.refl _ _⟩
   | e :: rest, g, g', h, pre => by
     obtain ⟨u, g1, hg, hw⟩ := bindC_some h
     obtain ⟨hko, hkr⟩ := List.nodup_cons.1 pre.keys
     have gpre : GPre N l g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
         pre.lax e (by simp)⟩
-    obtain ⟨s1, S1⟩ := lerfGate_law hg gpre
+    obtain ⟨s1, S1, D1⟩ := lerfGate_law hg gpre
     have ok1 : GOK g1 := s1.ok pre.ok
     have wpre : WPre N l g1 rest :=
       ⟨ok1, Nat.le_trans pre.hN s1.re_le,
@@ -302,7 +311,7 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
           refine ⟨this.1, ?_⟩
           rw [s1.cond_old y (Nat.lt_of_lt_of_le this.1 pre.hN)]; exact this.2,
         fun e' he' => pre.nodup e' (by simp [he']), fun e' he' => pre.lax e' (by simp [he'])⟩
-    obtain ⟨s2, S2⟩ := lerfWalk_law rest g1 g' hw wpre
+    obtain ⟨s2, S2, D2⟩ := lerfWalk_law rest g1 g' hw wpre
     have hne : ∀ e' ∈ rest, e'.o ≠ e.o := fun e' he' heq =>
       hko (List.mem_map.2 ⟨e', he', heq⟩)
     have s1' : Step g g1 (fun x => ∃ e' ∈ e :: rest, e'.o = x)
@@ -316,7 +325,9 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
         rw [← s1.tags e'.o (pre.ho e' (by simp [he']))]; exact ht)
     refine ⟨s1'.trans s2' (fun y _ hy => by
       obtain ⟨e', he', rfl⟩ := hy
-      exact ⟨e', by simp [he'], rfl⟩), fun v ml hh => ?_⟩
+      exact ⟨e', by simp [he'], rfl⟩), fun v ml hh => ?_,
+      (D1.wide (fun y _ hy => ⟨e, by simp, hy⟩)).trans D2 s1.re_le
+        (fun y _ ⟨e', he', hy⟩ => ⟨e', by simp [he'], hy⟩)⟩
     obtain ⟨fe, G1⟩ := S1 v ml hh
     obtain ⟨F, G2⟩ := S2 v ml hh
     refine ⟨fun y => if y = e.o then fe else F y, fun e' he' => ?_⟩

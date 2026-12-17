@@ -143,7 +143,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     {nexFol : NextL LS} (PQ : PostN s1 s5 lazG thG region nexFol)
     (hPr : ∀ r ∈ lazyRegs lazP, (s1.g.re ≤ r ∨ r ∈ lazyRegs lazG) ∧ r < s5.g.re)
     (hPn : (lazyRegs lazP).Nodup)
-    (hPc : ∀ r ∈ lazyRegs lazP, HoonMap.get s5.g.cond r = none)
+    (hPc : ∀ r ∈ lazyRegs lazP, HoonMap.get s5.g.cond r = none) (hPon : Once s5 lazP)
     (hPF : ∀ r ∈ lazyRegs lazP, r ∉ lazyRegs nexFol.laz)
     (hPe : ∀ q ∈ entries (A 0) lazP whole,
       (s1.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) lazG whole, e.o = q.o) ∧ EntAt s5 q.o)
@@ -180,7 +180,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have r35 := PQ.re_le
   -- the run of `p`
   have hG5 : GoalN s5 lazP nexFol.th :=
-    ⟨PQ.th_args, PQ.th_blk, PQ.th_soft, fun q hq => (hPe q hq).2, fun r hr => (hPr r hr).2, hPn, hPc⟩
+    ⟨PQ.th_args, PQ.th_blk, PQ.th_soft, fun q hq => (hPe q hq).2, fun r hr => (hPr r hr).2, hPn, hPc, hPon⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 gPE
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact hPnorm),
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPk),
@@ -230,6 +230,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => by
         cases hn : HoonMap.get s5.sofp q.o with
         | none => exact (up56 _ (PQ.ent q hq).2 hn).1
@@ -263,6 +264,14 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        defs := (PQ.defs.trans PP.defs r35 (fun x hx h => (hPr x h).1.resolve_left (by omega))).trans L.defs
+          (by omega) (fun x hx h => by
+            rcases h with h | h
+            · rcases (PP.regs x h).1 with a | a
+              · omega
+              · exact (hPr x a).1.resolve_left (by omega)
+            · exact (PQ.regs x h).1.resolve_left (by omega))
+        once := L.once
         bo_le := by omega
         re_le := by omega
         frame := fun o ho hl hne hnb => by

@@ -308,7 +308,10 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
       ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
       (by have h := wk.reqOld; rw [regsOf_about] at h; exact h.base (Nat.le_succ _) (Nat.le_refl _) rfl),
-      (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega))⟩,
+      (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega)),
+      (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
+        (by have h := wk.defs; rw [regsOf_about] at h; exact h) (Nat.le_refl _) (fun _ _ h => h),
+      Once.bunt _⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn)))⟩
     case sold =>
       intro x hx hq

@@ -147,6 +147,10 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (fun r hr => by rw [rT r hr]; exact ⟨Nat.le_refl _, re5⟩)
     (by simp [lazyReg, flattenNeed])
     (fun r hr => by rw [rT r hr, PB.cond_old _ (Nat.lt_succ_self _)]; exact hcT)
+    (fun r hr => by
+      rw [rT r hr]
+      exact PB.defs _ (Nat.lt_succ_self _) (fun hl => Nat.lt_irrefl _ (hG.regs _ hl))
+        (NoDef.same (NoDef.of_ge hok (Nat.le_refl _)) rfl rfl rfl))
     (fun r hr hr' => by
       rw [rT r hr] at hr'
       rcases (PB.regs _ hr').1 with hx | hx

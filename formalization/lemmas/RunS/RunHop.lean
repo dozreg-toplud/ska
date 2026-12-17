@@ -926,4 +926,255 @@ theorem Jmps.prepU {s s' : GenSf TM} {T : Nat → Prop} (hso : s'.soft = s.soft)
       simp only [Option.map_some, Option.some.injEq] at hb'
       exact Or.inl ⟨o, b, hg, by rw [← hb']⟩)
 
+/-! ## (ONCE) and (DEFS): what the open code of a state writes (2026-12-17, Fable 5.2, finding F-M)
+
+`+collapse-lazy-atom` hands back an OLD register `r` of the goal's sure need, and the block of an entry of the need
+reads it later (through a proxy).  The law honours the entry's request with the noun itself, so it is true only
+when nothing writes `r` on the way (SPEC-CASES 8.12).  A register is written by a block of the open code (a
+parameter or the destination of an op), by the return of the callee of an open soft call of kind 0 (`pro`), or on
+entry to the block of the bond of an open soft call, where the nouns of its recorded requests are taken apart
+into the registers of their needs.  The clauses: (ONCE) nothing of the state writes a register of the goal's need;
+(DEFS) a register that the state after a call writes is written by the state before, is new, or is a register of
+the goal's need.  Executed: harness H28, rows `nOnceGW`, `nOnceW`, `nDefsW`, `pOnceW`, `pDefsW`. -/
+
+theorem defs_renBlob (u : Nat → Nat) (b : Blob) :
+    (renBlob u b).par ++ Opt.blockDefs (renBlob u b) = (b.par ++ Opt.blockDefs b).map u := by
+  have h : ∀ l : List Pole, (l.map (renPole u)).filterMap Opt.aliasDst = (l.filterMap Opt.aliasDst).map u := by
+    intro l
+    induction l with
+    | nil => rfl
+    | cons p l ih =>
+      have hp : Opt.aliasDst (renPole u p) = (Opt.aliasDst p).map u := by cases p <;> rfl
+      simp only [List.map_cons, List.filterMap_cons, hp]
+      cases Opt.aliasDst p <;> simp [ih]
+  simp only [renBlob, Opt.blockDefs, List.map_append, h]
+
+/-- A register at or above `re-gen` stands for itself; one below stands for one below. -/
+theorem unproxy_ge {s : GenSf TM} (h : StOK s) {d : Nat} (hd : s.g.re ≤ d) : unproxy s.g.cond d = d := by
+  unfold unproxy
+  cases e : HoonMap.get s.g.cond d with
+  | none => rfl
+  | some v => have := (h.cond d v e).1; omega
+
+theorem unproxy_lt' {s : GenSf TM} (h : StOK s) {x : Nat} (hx : x < s.g.re) : unproxy s.g.cond x < s.g.re := by
+  unfold unproxy
+  cases e : HoonMap.get s.g.cond x with
+  | none => exact hx
+  | some v => exact (h.cond x v e).2
+
+/-- Nothing of the state writes the register `x`: no block of the open code defines it, it is the `pro` of no
+open soft call of kind 0, and no recorded request of an open soft call names it in its need. -/
+structure NoDef (s : GenSf TM) (x : Nat) : Prop where
+  blk : ∀ o b, HoonMap.get (unpM s.g) o = some b → x ∉ b.par ++ Opt.blockDefs b
+  pro : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.pro ≠ x
+  req : ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, x ∉ flattenNeed q.2.1
+
+/-- **(DEFS)** from `s` to `s'` with the excused registers `R`: an old register that is not in `R` and that
+nothing of `s` writes is written by nothing of `s'`. -/
+def Defs (s s' : GenSf TM) (R : Nat → Prop) : Prop := ∀ x, x < s.g.re → ¬ R x → NoDef s x → NoDef s' x
+
+/-- The raw blocks: no block defines a register that stands for `x`. -/
+theorem NoDef.blk_raw {s : GenSf TM} {x : Nat} (h : NoDef s x) {o : Nat} {b : Blob}
+    (hb : HoonMap.get s.g.blocks o = some b) : ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy s.g.cond d ≠ x := by
+  intro d hd e
+  have hu : HoonMap.get (unpM s.g) o = some (renBlob (unproxy s.g.cond) b) := by rw [get_unpM, hb]; rfl
+  refine h.blk o _ hu ?_
+  rw [defs_renBlob]
+  exact e ▸ List.mem_map_of_mem hd
+
+/-- From the raw blocks. -/
+theorem NoDef.of_raw {s : GenSf TM} {x : Nat}
+    (hb : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy s.g.cond d ≠ x)
+    (hp : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.pro ≠ x)
+    (hr : ∀ o c, HoonMap.get s.soft o = some c → ∀ q ∈ c.req, x ∉ flattenNeed q.2.1) : NoDef s x := by
+  refine ⟨fun o b hu hx => ?_, hp, hr⟩
+  rw [get_unpM] at hu
+  cases hg : HoonMap.get s.g.blocks o with
+  | none => rw [hg] at hu; cases hu
+  | some b0 =>
+    rw [hg] at hu
+    simp only [Option.map_some, Option.some.injEq] at hu
+    rw [← hu, defs_renBlob] at hx
+    obtain ⟨d, hd, e⟩ := List.mem_map.1 hx
+    exact hb o b0 hg d hd e
+
+/-- Nothing writes a register at or above `re-gen`. -/
+theorem NoDef.of_ge {s : GenSf TM} (h : StOK s) {x : Nat} (hx : s.g.re ≤ x) : NoDef s x :=
+  NoDef.of_raw (fun o b hb d hd e => by
+      have h1 := h.defs o b hb d hd
+      have h2 := unproxy_lt' h h1
+      omega)
+    (fun o c hc hk e => by have := (h.soft.regs o c hc).2 hk; omega)
+    (fun o c hc q hq hm => by have := (h.soft.req o c hc q hq).2 x hm; omega)
+
+/-- The same open code and soft calls. -/
+theorem NoDef.sameU {s s' : GenSf TM} {x : Nat} (h : NoDef s x)
+    (hg : ∀ o, HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o) (hso : s'.soft = s.soft) : NoDef s' x :=
+  ⟨fun o b hb => h.blk o b (by rw [← hg]; exact hb), fun o c hc => h.pro o c (by rw [← hso]; exact hc),
+    fun o c hc => h.req o c (by rw [← hso]; exact hc)⟩
+
+/-- The same blocks, proxies and soft calls. -/
+theorem NoDef.same {s s' : GenSf TM} {x : Nat} (h : NoDef s x) (hg : s'.g.blocks = s.g.blocks)
+    (hc : s'.g.cond = s.g.cond) (hso : s'.soft = s.soft) : NoDef s' x :=
+  h.sameU (fun o => by rw [get_unpM, get_unpM, hg, hc]) hso
+
+/-- After `+emit` of a block that defines no register that stands for `x`. -/
+theorem NoDef.emit {s : GenSf TM} {x : Nat} (h : NoDef s x) (b : Blob)
+    (hb : ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy s.g.cond d ≠ x) : NoDef (emitS s b) x := by
+  refine ⟨fun o b' hg => ?_, h.pro, h.req⟩
+  rw [get_unpM_emitS] at hg
+  split at hg
+  · simp only [Option.some.injEq] at hg
+    rw [← hg, defs_renBlob]
+    intro hm
+    obtain ⟨d, hd, e⟩ := List.mem_map.1 hm
+    exact hb d hd e
+  · exact h.blk o b' hg
+
+/-- A register at or above `re-gen` of `sa`, after `+emit` of a block that does not define it, from a state with
+the blocks, proxies and soft calls of `sa`. -/
+theorem NoDef.emitOf {sa s : GenSf TM} (hok : StOK sa) {x : Nat} (hx : sa.g.re ≤ x)
+    (hg : s.g.blocks = sa.g.blocks) (hc : s.g.cond = sa.g.cond) (hso : s.soft = sa.soft) (b : Blob)
+    (hb : x ∉ b.par ++ Opt.blockDefs b) : NoDef (emitS s b) x := by
+  refine ((NoDef.of_ge hok hx).same hg hc hso).emit b (fun d hd e => ?_)
+  rw [hc] at e
+  by_cases hd' : sa.g.re ≤ d
+  · rw [unproxy_ge hok hd'] at e
+    exact hb (e ▸ hd)
+  · have := unproxy_lt' hok (Nat.lt_of_not_le hd')
+    omega
+
+theorem Defs.refl (s : GenSf TM) (R : Nat → Prop) : Defs s s R := fun _ _ _ h => h
+
+theorem Defs.trans {s s' s'' : GenSf TM} {R R' : Nat → Prop} (h1 : Defs s s' R) (h2 : Defs s' s'' R')
+    (hre : s.g.re ≤ s'.g.re) (hR : ∀ x, x < s.g.re → R' x → R x) : Defs s s'' R :=
+  fun x hx hn h => h2 x (by omega) (fun h' => hn (hR x hx h')) (h1 x hx hn h)
+
+theorem Defs.wide {s s' : GenSf TM} {R R' : Nat → Prop} (h : Defs s s' R) (hR : ∀ x, x < s.g.re → R x → R' x) :
+    Defs s s' R' := fun x hx hn => h x hx (fun h' => hn (hR x hx h'))
+
+/-- From an earlier base state with the same blocks, proxies and soft calls. -/
+theorem Defs.base {sa sa' sb : GenSf TM} {R : Nat → Prop} (h : Defs sa' sb R) (hre : sa.g.re ≤ sa'.g.re)
+    (hg : sa'.g.blocks = sa.g.blocks) (hc : sa'.g.cond = sa.g.cond) (hs : sa'.soft = sa.soft) : Defs sa sb R :=
+  fun x hx hn hj => h x (by omega) hn (hj.same hg hc hs)
+
+/-- The same blocks, proxies and soft calls. -/
+theorem Defs.same {s s' : GenSf TM} {R : Nat → Prop} (hg : s'.g.blocks = s.g.blocks) (hc : s'.g.cond = s.g.cond)
+    (hso : s'.soft = s.soft) : Defs s s' R := fun _ _ _ h => h.same hg hc hso
+
+/-- The same open code and soft calls. -/
+theorem Defs.sameU {s s' : GenSf TM} {R : Nat → Prop}
+    (hg : ∀ o, HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o) (hso : s'.soft = s.soft) : Defs s s' R :=
+  fun _ _ _ h => h.sameU hg hso
+
+/-- `+emit` of a block that defines new registers and excused registers that are no proxies. -/
+theorem Defs.emit {s : GenSf TM} (hok : StOK s) {R : Nat → Prop} (b : Blob)
+    (hb : ∀ d ∈ b.par ++ Opt.blockDefs b, s.g.re ≤ d ∨ (HoonMap.get s.g.cond d = none ∧ R d)) :
+    Defs s (emitS s b) R :=
+  fun x hx hn h => h.emit b (fun d hd e => by
+    rcases hb d hd with h' | ⟨h1, h2⟩
+    · rw [unproxy_ge hok h'] at e; omega
+    · have : unproxy s.g.cond d = d := by unfold unproxy; rw [h1]
+      rw [this] at e; exact hn (e ▸ h2))
+
+/-- `+emit` from a state that has the blocks, the proxies and the soft calls of `sa`. -/
+theorem Defs.emitOf {sa s : GenSf TM} (hok : StOK sa) {R : Nat → Prop} (hg : s.g.blocks = sa.g.blocks)
+    (hc : s.g.cond = sa.g.cond) (hso : s.soft = sa.soft) (b : Blob)
+    (hb : ∀ d ∈ b.par ++ Opt.blockDefs b, sa.g.re ≤ d ∨ (HoonMap.get sa.g.cond d = none ∧ R d)) :
+    Defs sa (emitS s b) R :=
+  fun x hx hn h => (h.same hg hc hso).emit b (fun d hd e => by
+    rw [hc] at e
+    rcases hb d hd with h' | ⟨h1, h2⟩
+    · rw [unproxy_ge hok h'] at e; omega
+    · have : unproxy sa.g.cond d = d := by unfold unproxy; rw [h1]
+      rw [this] at e; exact hn (e ▸ h2))
+
+/-- (DEFS) over the open code: every register that a block of the state after defines is defined by a block
+before, is new or is excused; the same of the `pro` of the soft calls of kind 0 and of the registers of the
+recorded requests. -/
+theorem Defs.ofU {s s' : GenSf TM} {R : Nat → Prop}
+    (hb : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∀ x ∈ b'.par ++ Opt.blockDefs b', s.g.re ≤ x ∨ R x ∨
+      ∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ x ∈ b.par ++ Opt.blockDefs b)
+    (hp : ∀ o c', HoonMap.get s'.soft o = some c' → c'.kin = 0 → s.g.re ≤ c'.pro ∨ R c'.pro ∨
+      ∃ o0 c, HoonMap.get s.soft o0 = some c ∧ c.kin = 0 ∧ c.pro = c'.pro)
+    (hr : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ q ∈ c'.req, ∀ x ∈ flattenNeed q.2.1, s.g.re ≤ x ∨ R x ∨
+      ∃ o0 c, HoonMap.get s.soft o0 = some c ∧ ∃ q0 ∈ c.req, x ∈ flattenNeed q0.2.1) : Defs s s' R := by
+  intro x hx hn h
+  refine ⟨fun o b' hb' hm => ?_, fun o c' hc' hk e => ?_, fun o c' hc' q hq hm => ?_⟩
+  · rcases hb o b' hb' x hm with h1 | h1 | ⟨o0, b, hb0, h1⟩
+    · omega
+    · exact hn h1
+    · exact h.blk o0 b hb0 h1
+  · rcases hp o c' hc' hk with h1 | h1 | ⟨o0, c, hc, hk0, h1⟩
+    · omega
+    · exact hn (e ▸ h1)
+    · exact h.pro o0 c hc hk0 (h1.trans e)
+  · rcases hr o c' hc' q hq x hm with h1 | h1 | ⟨o0, c, hc, q0, hq0, h1⟩
+    · omega
+    · exact hn h1
+    · exact h.req o0 c hc q0 hq0 h1
+
+/-- (DEFS) when the soft calls are the same. -/
+theorem Defs.ofKeep {s s' : GenSf TM} {R : Nat → Prop} (hso : s'.soft = s.soft)
+    (hb : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∀ x ∈ b'.par ++ Opt.blockDefs b', s.g.re ≤ x ∨ R x ∨
+      ∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ x ∈ b.par ++ Opt.blockDefs b) : Defs s s' R :=
+  Defs.ofU hb (fun o c' hc' hk => Or.inr (Or.inr ⟨o, c', by rw [← hso]; exact hc', hk, rfl⟩))
+    (fun o c' hc' q hq x hx => Or.inr (Or.inr ⟨o, c', by rw [← hso]; exact hc', q, hq, hx⟩))
+
+/-- The defs of a block with ops in front. -/
+theorem mem_defs_prep {b : Blob} {K : List Pole} {x : Nat}
+    (h : x ∈ b.par ++ Opt.blockDefs (⟨b.par, K ++ b.body, b.fin⟩ : Blob)) :
+    x ∈ b.par ++ Opt.blockDefs b ∨ ∃ p ∈ K, Opt.aliasDst p = some x := by
+  simp only [Opt.blockDefs, List.filterMap_append, List.mem_append, List.mem_filterMap] at h ⊢
+  rcases h with h | h | ⟨p, hp, e⟩ | h
+  · exact Or.inl (Or.inl h)
+  · exact Or.inl (Or.inl h)
+  · exact Or.inr ⟨p, hp, e⟩
+  · exact Or.inl (Or.inr (Or.inr h))
+
+/-- Ops put in front of the blocks of the open code: (DEFS) of the blocks when every op defines a new register
+or an excused one. -/
+theorem Defs.prepB {s s' : GenSf TM} {R : Nat → Prop} (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hK : ∀ o, ∀ p ∈ K o, ∀ d, Opt.aliasDst p = some d → s.g.re ≤ d ∨ R d) :
+    ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∀ x ∈ b'.par ++ Opt.blockDefs b', s.g.re ≤ x ∨ R x ∨
+      ∃ o0 b, HoonMap.get (unpM s.g) o0 = some b ∧ x ∈ b.par ++ Opt.blockDefs b := by
+  intro o b' hb' x hx
+  rw [hb o] at hb'
+  cases hg : HoonMap.get (unpM s.g) o with
+  | none => rw [hg] at hb'; cases hb'
+  | some b =>
+    rw [hg] at hb'
+    simp only [Option.map_some, Option.some.injEq] at hb'
+    rw [← hb'] at hx
+    rcases mem_defs_prep (b := b) (K := K o) hx with h | ⟨p, hp, e⟩
+    · exact Or.inr (Or.inr ⟨o, b, hg, h⟩)
+    · exact (hK o p hp x e).elim Or.inl (fun h => Or.inr (Or.inl h))
+
+/-- Ops put in front of the blocks, the soft calls the same. -/
+theorem Defs.prepU {s s' : GenSf TM} {R : Nat → Prop} (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hK : ∀ o, ∀ p ∈ K o, ∀ d, Opt.aliasDst p = some d → s.g.re ≤ d ∨ R d) : Defs s s' R :=
+  Defs.ofKeep hso (Defs.prepB K hb hK)
+
+/-- A register that nothing writes, after ops that do not define it are put in front of the blocks. -/
+theorem NoDef.prepU {s s' : GenSf TM} {x : Nat} (h : NoDef s x) (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩)
+    (hK : ∀ o, ∀ p ∈ K o, ∀ d, Opt.aliasDst p = some d → d ≠ x) : NoDef s' x := by
+  refine ⟨fun o b' hb' hx => ?_, fun o c hc => h.pro o c (by rw [← hso]; exact hc),
+    fun o c hc => h.req o c (by rw [← hso]; exact hc)⟩
+  rw [hb o] at hb'
+  cases hg : HoonMap.get (unpM s.g) o with
+  | none => rw [hg] at hb'; cases hb'
+  | some b =>
+    rw [hg] at hb'
+    simp only [Option.map_some, Option.some.injEq] at hb'
+    rw [← hb'] at hx
+    rcases mem_defs_prep (b := b) (K := K o) hx with h1 | ⟨p, hp, e⟩
+    · exact h.blk o b hg h1
+    · exact hK o p hp x e rfl
+
 end Formalization.SkaModel.RunSpec

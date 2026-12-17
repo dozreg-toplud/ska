@@ -592,6 +592,26 @@ theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} 
       · cases hb; simp [finTargets]; exact hn
       · exact h.blk o b hb
 
+/-- (DEFS) of `+fork-sure`: the join has the registers of the goal's sure need as its parameters, and nothing
+else is written. -/
+theorem Forked.nodef {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1)
+    (hnc : ∀ x ∈ flattenNeed laz.sure.ned, HoonMap.get s0.g.cond x = none) {x : Nat} (h : NoDef s0 x)
+    (hx : x ∉ flattenNeed laz.sure.ned) : NoDef sF x := by
+  refine NoDef.of_raw (fun o b hb d hd => ?_) (fun o c hc => h.pro o c (by rw [← F.soft]; exact hc))
+    (fun o c hc => h.req o c (by rw [← F.soft]; exact hc))
+  rw [F.raw o] at hb
+  split at hb
+  · cases hb; simp [Opt.blockDefs] at hd
+  · split at hb
+    · cases hb; simp [Opt.blockDefs] at hd
+    · split at hb
+      · cases hb
+        have hd' : d ∈ flattenNeed laz.sure.ned := by simpa [Opt.blockDefs] using hd
+        have : unproxy sF.g.cond d = d := by unfold unproxy; rw [F.cond, hnc d hd']
+        rw [this]; exact fun e => hx (e ▸ hd')
+      · rw [F.cond]; exact h.blk_raw hb d hd
+
 /-- After `+fork-sure` nothing jumps to the copy at `o-0`. -/
 theorem Forked.noJmp0 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hth : th.there < s0.g.bo) :
@@ -930,6 +950,11 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       ent := fun q hq => by cases hq
       regs := fun x hx => by rw [lazyRegs_ofSure] at hx; exact (F.fresh x (Or.inr hx)).2
       nodup := by rw [lazyRegs_ofSure]; exact F.nd1
+      once := fun x hx => by
+        rw [lazyRegs_ofSure] at hx
+        have hf := (F.fresh x (Or.inr hx)).1
+        exact F.nodef (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) (NoDef.of_ge hok0 hf)
+          (fun hy => by have := hG.regs x (mem_lazyRegs.2 (Or.inl hy)); omega)
       ncond := fun x hx => by
         rw [lazyRegs_ofSure] at hx
         rw [F.cond]
@@ -977,6 +1002,12 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         rw [lazyRegs_ofSure] at hx
         have := (F.fresh x (Or.inl hx)).2; omega
       nodup := by rw [lazyRegs_ofSure]; exact F.nd0
+      once := fun x hx => by
+        rw [lazyRegs_ofSure] at hx
+        have hf := F.fresh x (Or.inl hx)
+        exact P1.defs x hf.2 (fun hy => by rw [lazyRegs_ofSure] at hy; exact F.apart x hx hy)
+          (F.nodef (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) (NoDef.of_ge hok0 hf.1)
+            (fun hy => by have := hG.regs x (mem_lazyRegs.2 (Or.inl hy)); omega))
       ncond := fun x hx => by
         rw [lazyRegs_ofSure] at hx
         have hfx := F.fresh x (Or.inl hx)
@@ -1118,6 +1149,14 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         · rcases a' with a' | a'
           · have := (F.fresh x (Or.inl a)).2; omega
           · exact F.apart x a a'
+      o0 := P0.once
+      o1 := fun x hx => by
+        obtain ⟨a, b⟩ := reg1 x hx
+        exact P0.defs x b (fun hy => by
+          rw [lazyRegs_ofSure] at hy
+          rcases a with a | a
+          · have := (F.fresh x (Or.inl hy)).2; omega
+          · exact F.apart x hy a) (P1.once x hx)
       nc0 := P0.ncond
       nc1 := fun x hx => by
         cases e : HoonMap.get s3.g.cond x with
@@ -1150,7 +1189,22 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
   refine ⟨hp7, ⟨⟨T.ok, by omega, by omega, fun o ho _ _ _ => fr o ho, fun o ho h => by rw [so o ho]; exact h,
     fun o ho _ => so o ho, fun l hl _ => sp l hl, cd, ?keep, T.th_args,
     Or.inl (by have := T.th_new; omega), T.th_blk, ?ent, T.th_soft, ?regs, T.nodup, T.ncond, ?cond, ?tags, ?enttag,
-    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega)⟩,
+    ?blk, T.lax, T.norm, T.keys, ?lab, ReqOld.of_eq so, fun h => absurd h (by have := T.th_new; omega),
+    (((show Defs s0 sF (fun x => x ∈ lazyRegs laz) from fun x _ hn hd =>
+          F.nodef (fun y hy => hG.ncond y (mem_lazyRegs.2 (Or.inl hy))) hd
+            (fun hy => hn (mem_lazyRegs.2 (Or.inl hy)))).trans P1.defs (by omega) (fun x hx h => by
+        rw [lazyRegs_ofSure] at h
+        have := (F.fresh x (Or.inr h)).1; omega)).trans P0.defs (by omega) (fun x hx h => by
+        rw [lazyRegs_ofSure] at h
+        have := (F.fresh x (Or.inl h)).1; omega)).trans T.defs (by omega) (fun x hx h => by
+        rcases h with h | h
+        · rcases (reg0 x h).1 with a | a
+          · omega
+          · have := (F.fresh x (Or.inl a)).1; omega
+        · rcases (reg1 x h).1 with a | a
+          · omega
+          · have := (F.fresh x (Or.inr a)).1; omega),
+    T.once⟩,
     ((F.jmps.trans P1.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo + 1 := h
         omega)).trans P0.jumps (by omega) (fun t ht h => by

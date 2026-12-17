@@ -93,7 +93,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hlt1 : ∀ o, (HoonMap.get (unpM s1.g) o).isSome = true → o < s1.g.bo)
     (X : CallExt s1 s3 region) (hp3 : pre s3) (rP rQ ob : Nat)
     (hQ1 : s1.g.re ≤ rQ) (hP1 : s1.g.re ≤ rP) (hP3 : rP < s3.g.re) (hPQ : rP ≠ rQ)
-    (hPc : HoonMap.get s3.g.cond rP = none)
+    (hPc : HoonMap.get s3.g.cond rP = none) (hPo : NoDef s3 rP)
     (hG3 : GoalN s3 (ofSure (lazyReg rQ)) (jmp0 ob))
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : rq (CGoalL.next (ofSure (lazyReg rQ)) (jmp0 ob)) region s3 = some (nexFol0, s4))
@@ -101,6 +101,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (h6 : rp (CGoalL.next (ofSure (lazyReg rP)) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
+      Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       ((jmp0 ob).there < s1.g.bo → (jmp0 ob).there = thG.there) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
@@ -118,7 +119,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
                   (riders ob ((ofSure (lazyReg rQ), vq, fq) :: (ofSure (lazyReg rP), vp, fP) :: rs))
               | x => x)
           | x => x)) ∧
-    (∀ (surG : Sure LS) (thG : Jmp), PostN0 s1 sb (ofSure surG) thG region nex) ∧
+    (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
+      PostN0 s1 sb (ofSure surG) thG region nex) ∧
     (∀ T : Nat → Prop, Jmps s1 s3 T → ((jmp0 ob).there < s1.g.bo → T (jmp0 ob).there) → Jmps s1 sb T) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
@@ -137,6 +139,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact ⟨hP1, hP3⟩)
     (by simp [lazyReg, flattenNeed])
     (fun r hr => by rw [rPe r hr]; exact hPc)
+    (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
     trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
   refine ⟨hpb, PP, gb, ?_, PN0, JT⟩

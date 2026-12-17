@@ -318,7 +318,13 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have rQ : ∀ r, r ∈ flattenNeed (lazyReg (s1.g.re + 1) : Sure LS).ned → r = s1.g.re + 1 := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
-    refine ⟨rfl, ⟨_, hb, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_⟩
+    refine ⟨rfl, ⟨_, hb, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
+      fun r hr => ?_⟩
+    rotate_right 1
+    · rw [lazyRegs_ofSure] at hr
+      rw [rQ r hr, hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs])
     · show HoonMap.get s3.soft s1.g.bo = none
       rw [hso3]; exact hok.soft_none (Nat.le_refl _)
     · rw [lazyRegs_ofSure] at hr
@@ -328,8 +334,14 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
   obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
-    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _)) hG3 h4 h5 h6 h7
-  refine ⟨hpb, (PN0 Sure.bunt ⟨[], s1.g.bo⟩).toFlat _ (JT _ (by
+    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
+    (by
+      rw [hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_refl _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs])) hG3 h4 h5 h6 h7
+  refine ⟨hpb, (PN0 Sure.bunt ⟨[], s1.g.bo⟩ (by
+    rw [hs3]
+    exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (by simp [Opt.blockDefs]))).toFlat _ (JT _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       simp [finTargets] at ht; exact Or.inr ht))
@@ -699,8 +711,10 @@ targets of the `%pick` being among the new blocks, is what a call toward `%done`
 theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List Nat} {nex : NextL LS}
     (X : CallExt sa s2 region) (P : Post s2 sb goal' region nex)
     (hT : ∀ t, PickT goal' t → sa.g.bo ≤ t ∧ t < s2.g.bo ∧ HoonMap.get s2.soft t = none)
-    (hJ : Jmps sa s2 NoT) :
+    (hJ : Jmps sa s2 NoT) (hD : Defs sa s2 NoT) :
     Post sa sb CGoalL.done region nex where
+  defs := hD.trans P.defs X.re_le (fun _ _ h => h)
+  once := P.once
   th_lax := fun h => absurd h (by
     rcases P.th_new with h' | h'
     · have := X.bo_le; omega
@@ -750,7 +764,18 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
     Post s1 sb CGoalL.done region nex ∧ RunEq env code sup nm CGoalL.done s1 sb nex := by
   have X := doneS_ext hok region
   refine ⟨Post.after_ext X P (fun t ht => ?_) (fun t _ _ hj =>
-    ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _ (by simp [finTargets])), ?_⟩
+    ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _ (by simp [finTargets]))
+    (fun x hx _ h => ((NoDef.same (s' := reS (reS s1)) h rfl rfl rfl).emit _ (fun d hd e => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        subst hd
+        have e' : unproxy s1.g.cond s1.g.re = x := e
+        rw [unproxy_ge hok (Nat.le_refl _)] at e'
+        omega)).emit _ (fun d hd e => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        subst hd
+        have e' : unproxy s1.g.cond (s1.g.re + 1) = x := e
+        rw [unproxy_ge hok (Nat.le_succ _)] at e'
+        omega)), ?_⟩
   · rcases ht with rfl | rfl
     · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
         show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true

@@ -38,8 +38,14 @@ call toward a goal without a need hands back. -/
 theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (goal : CGoalL LS)
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
-    (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) :
+    (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
+    (hO : NoDef s3 rA) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  defs := hD
+  once := fun x hx => by
+    rw [lazyRegs_ofSure] at hx
+    have e : x = rA := by simpa [lazyReg, flattenNeed] using hx
+    rw [e]; exact hO
   th_lax := fun _ => rfl
   jumps := hJ
   ok := X.ok
@@ -254,6 +260,11 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht))
+      (Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        exact Or.inl (by omega)))
+      (NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -520,6 +531,11 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok.soft_none (Nat.le_refl _))
       (Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht))
+      (Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        exact Or.inl (by omega)))
+      (NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -625,6 +641,23 @@ the block that compares (Hoon lines 4163 to 4172).  The registers are taken BEFO
 def fiveS (s1 : GenSf TM) : GenSf TM :=
   emitS (doneS (reS (reS s1)))
     ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))⟩
+
+/-- The three blocks of `fiveS` write the two registers of the blocks of `%done` only. -/
+theorem fiveS_keep {s1 : GenSf TM} (hok : StOK s1) {x : Nat} (h : NoDef s1 x)
+    (hx : x ≠ s1.g.re + 2 ∧ x ≠ s1.g.re + 3) : NoDef (fiveS s1) x := by
+  have h0 := h.same (s' := reS (reS (reS (reS s1)))) rfl rfl rfl
+  refine ((h0.emit _ (fun d hd e => ?_)).emit _ (fun d hd e => ?_)).emit _ (fun d hd e => ?_)
+  · simp [Opt.blockDefs, Opt.aliasDst] at hd
+    subst hd
+    have e' : unproxy s1.g.cond (s1.g.re + 2) = x := e
+    rw [unproxy_ge hok (by omega)] at e'
+    omega
+  · simp [Opt.blockDefs, Opt.aliasDst] at hd
+    subst hd
+    have e' : unproxy s1.g.cond (s1.g.re + 3) = x := e
+    rw [unproxy_ge hok (by omega)] at e'
+    omega
+  · simp [Opt.blockDefs] at hd
 
 theorem fiveS_ext {s1 : GenSf TM} (hok : StOK s1) (region : List Nat) : CallExt s1 (fiveS s1) region := by
   have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
@@ -820,7 +853,12 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have rQ : ∀ r, r ∈ flattenNeed (lazyReg (s1.g.re + 1) : Sure LS).ned → r = s1.g.re + 1 := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN (fiveS s1) (ofSure (lazyReg (s1.g.re + 1))) (jmp0 (s1.g.bo + 2)) := by
-    refine ⟨rfl, ⟨_, fiveS_blk hok, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_⟩
+    refine ⟨rfl, ⟨_, fiveS_blk hok, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
+      fun r hr => ?_⟩
+    rotate_right 1
+    · rw [lazyRegs_ofSure] at hr
+      rw [rQ r hr]
+      exact fiveS_keep hok (NoDef.of_ge hok (Nat.le_succ _)) (by omega)
     · show HoonMap.get (fiveS s1).soft (s1.g.bo + 2) = none
       rw [hso3]; exact hok.soft_none (by omega)
     · rw [lazyRegs_ofSure] at hr
@@ -830,11 +868,13 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
   obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) (s1.g.bo + 2) (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
-    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _)) hG3 h4 h5 h6 h7
+    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
+    (fiveS_keep hok (NoDef.of_ge hok (Nat.le_refl _)) (by omega)) hG3 h4 h5 h6 h7
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (fun t ht _ hj => by
       unfold fiveS doneS
       exact (((hj.same (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]; omega))
+    (fun x hx _ h => fiveS_keep hok h (by omega))
     (fun h => absurd (show s1.g.bo + 2 < s1.g.bo from h) (by omega))).toFlat _, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five

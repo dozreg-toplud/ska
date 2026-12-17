@@ -463,6 +463,43 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       · rw [if_neg e2] at h2
         exact h.dom.nodes l1 l2 p1 p2 h1 h2 hne ho
 
+/-- (DEFS) of the born state: the hop blocks write nothing; the block of the call and the soft call write
+what `B` and `c` do. -/
+theorem NoDef.born {s1 : GenSf TM} {x : Nat} (h : NoDef s1 x) (B : Blob) (c : SoftCall) (region : List Nat)
+    (hB : ∀ d ∈ B.par ++ Opt.blockDefs B, unproxy s1.g.cond d ≠ x) (hp : c.kin = 0 → c.pro ≠ x)
+    (hq : c.req = []) : NoDef (bornS s1 B c region) x := by
+  refine ⟨fun o b hb => ?_, fun o c' hc' hk => ?_, fun o c' hc' q hq' => ?_⟩
+  · rw [bornS_unpM] at hb
+    split at hb
+    · cases hb; simp [hopB, Opt.blockDefs]
+    split at hb
+    · cases hb; simp [hopB, Opt.blockDefs]
+    split at hb
+    · cases hb; simp [hopB, Opt.blockDefs]
+    split at hb
+    · cases hb
+      rw [defs_renBlob]
+      intro hm
+      obtain ⟨d, hd, e⟩ := List.mem_map.1 hm
+      exact hB d hd e
+    · exact h.blk o b hb
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      exact hp hk
+    split at hc'
+    · cases hc'
+    · exact h.pro o c' hc' hk
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      have e : (bornRec c s1.g.bo).req = [] := hq
+      rw [e] at hq'
+      cases hq'
+    split at hc'
+    · cases hc'
+    · exact h.req o c' hc' q hq'
+
 /-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`. -/
 theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTargets B.fin, t < s1.g.bo)
     (hd : ∀ x ∈ B.par ++ Opt.blockDefs B, x < s1.g.re)

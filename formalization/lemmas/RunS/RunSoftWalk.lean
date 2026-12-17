@@ -308,6 +308,10 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   /-- a register of the need of a record is new or a register of a request of `L` (since 2026-12-16 23:20, for
   the clause of SPEC-CASES 7.4 (b)) -/
   rnew : ∀ o, ∀ x ∈ R o, ∀ r ∈ flattenNeed x.2.1, s.g.re ≤ r ∨ ∃ q ∈ L, r ∈ flattenNeed q.sur.ned
+  /-- an op put in front defines a register that is no proxy, new or a register of a request of `L` (since
+  2026-12-17, for (DEFS)) -/
+  dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d →
+    HoonMap.get s'.g.cond d = none ∧ (s.g.re ≤ d ∨ d ∈ regsOf L)
 
 namespace WkS
 
@@ -352,7 +356,8 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by
   refine ⟨Prep.refl s.g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
-    fun _ x hx => (by cases hx), fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
+    fun _ p hp => (by cases hp)⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -360,7 +365,7 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hno : ∀ q ∈ L, HoonMap.get s.sofp q.o = none) :
     WkS N P Q s ⟨g', s.soft, s.sofp⟩ L K (fun _ => []) := by
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
-    fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -401,7 +406,14 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 12
+  · intro x p hp d hd
+    rcases List.mem_append.1 hp with hp | hp
+    · obtain ⟨a, b⟩ := h2.dfs x p hp d hd
+      exact ⟨a, b.elim (fun h => Or.inl (Nat.le_trans h1.re_le h)) (fun h => Or.inr (mem_regsOf_right h))⟩
+    · obtain ⟨a, b⟩ := h1.dfs x p hp d hd
+      exact ⟨by rw [h2.cond_old d (h1.regs x p hp d (aliasDst_mem hd))]; exact a, b.imp id mem_regsOf_left⟩
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk

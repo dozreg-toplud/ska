@@ -147,6 +147,10 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
       ∃ AR, (R o).reverse.mapM (takeRec (unproxy s.g.cond) a') = some AR ∧
         (∀ x, TReg AR x → TReg G x ∨ (s.g.re ≤ x ∧ x < s'.g.re)) ∧
         CutRel (List.range N) (KB o) (cutAll e.sur e.b.less G) (cutAll e.sur e.b.less AR)
+  /-- an op put in front defines a register that is no proxy, new or a register of a request of `L` (since
+  2026-12-17, for (DEFS)) -/
+  dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d →
+    HoonMap.get s.g.cond d = none ∧ (s.g.re ≤ d ∨ d ∈ regsOf L)
 
 namespace WkM
 
@@ -244,7 +248,8 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
   refine ⟨K, ⟨w.prep, hcond, w.regs, fun y hy => w.nil y (hfil y (hy _ (List.mem_singleton_self _)).1.symm),
     fun y _ _ => (by rw [← hU]; exact w.sem y), fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq),
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
-    fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_⟩⟩
+    fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
+    fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -296,7 +301,26 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
   refine ⟨fun y => if y = sp.o then immOps KB else if y = c.head then immOps KH else [],
     fun y => if y = c.head then KH else [], fun o => if o = sp.o then KB else [],
     fun o => if o = sp.o then R else [], ⟨by rw [hg]; exact g.prep, fun k0 => by rw [hcond], ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  rotate_right 1
+  · intro y p hp d hd
+    have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
+        (∀ q ∈ Q, q.1 ∈ flattenNeed su.ned ∨ (s.g.re ≤ q.1 ∧ q.1 < s'.g.re)) →
+        HoonMap.get s.g.cond d = none ∧ (s.g.re ≤ d ∨ d ∈ regsOf [(⟨l, su, k, whole⟩ : Req)]) := by
+      intro Q hpQ hQ
+      obtain ⟨q, hq, rfl⟩ := mem_immOps hpQ
+      simp only [Opt.aliasDst, Option.some.injEq] at hd
+      subst hd
+      rcases hQ q hq with h1 | h1
+      · exact ⟨hnc _ h1, Or.inr (by simp [regsOf, h1])⟩
+      · exact ⟨cond_none_of_ge hok h1.1, Or.inl h1.1⟩
+    have hp' : p ∈ (if y = sp.o then immOps KB else if y = c.head then immOps KH else []) := hp
+    by_cases h1 : y = sp.o
+    · rw [if_pos h1] at hp'; exact key KB hp' (fun q hq => g.kb q hq)
+    · rw [if_neg h1] at hp'
+      by_cases h2 : y = c.head
+      · rw [if_pos h2] at hp'; exact key KH hp' (fun q hq => Or.inr (g.kh q hq))
+      · rw [if_neg h2] at hp'; cases hp'
   -- regs
   · intro x p hp r hr
     by_cases h1 : x = sp.o
@@ -520,7 +544,15 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
     · exact Nat.lt_of_lt_of_le (unproxy_lt hok hr0) hre1
     · rw [unproxy_fix (cond_none_of_ge hok (Nat.not_lt.1 hr0))]; exact hr
   refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), fun k => (h2.cond k).trans (h1.cond k), ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_right 1
+  · intro x p hp d hd
+    rcases List.mem_append.1 hp with hp | hp
+    · obtain ⟨a, b⟩ := h2.dfs x p hp d hd
+      exact ⟨by rw [← h1.cond d]; exact a,
+        b.elim (fun h => Or.inl (Nat.le_trans hre1 h)) (fun h => Or.inr (mem_regsOf_right h))⟩
+    · obtain ⟨a, b⟩ := h1.dfs x p hp d hd
+      exact ⟨a, b.imp id mem_regsOf_left⟩
   -- regs
   · intro x p hp r hr
     rcases List.mem_append.1 hp with hp | hp
@@ -738,6 +770,44 @@ theorem unpM (w : WkM N s s' L K H KB R) (o : Nat) :
   | none => rfl
   | some b => simp [renBlob]
 
+/-- (DEFS) of a walk of `+mede`: an op put in front defines a new register or a register of a request, and so
+does a record; no soft call changes its `pro`. -/
+theorem defs (w : WkM N s s' L K H KB R) : Defs s s' (fun x => x ∈ regsOf L) := by
+  refine Defs.ofU (Defs.prepB (fun o => (K o).map (renPole (unproxy s.g.cond))) w.unpM
+    (fun o p hp d hd => ?_)) (fun o c' hc' hk => ?_) (fun o c' hc' q hq x hx => ?_)
+  · obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+    have e : Opt.aliasDst (renPole (unproxy s.g.cond) p0) = (Opt.aliasDst p0).map (unproxy s.g.cond) := by
+      cases p0 <;> rfl
+    rw [e] at hd
+    cases hd0 : Opt.aliasDst p0 with
+    | none => rw [hd0] at hd; cases hd
+    | some d0 =>
+      rw [hd0] at hd
+      simp only [Option.map_some, Option.some.injEq] at hd
+      obtain ⟨a, b⟩ := w.dfs o p0 hp0 d0 hd0
+      have : unproxy s.g.cond d0 = d0 := by unfold unproxy; rw [a]
+      rw [← hd, this]; exact b
+  · rw [w.soft] at hc'
+    cases hc : HoonMap.get s.soft o with
+    | none => rw [hc] at hc'; cases hc'
+    | some c =>
+      rw [hc] at hc'
+      simp only [Option.map_some, Option.some.injEq] at hc'
+      subst hc'
+      exact Or.inr (Or.inr ⟨o, c, hc, hk, rfl⟩)
+  · rw [w.soft] at hc'
+    cases hc : HoonMap.get s.soft o with
+    | none => rw [hc] at hc'; cases hc'
+    | some c =>
+      rw [hc] at hc'
+      simp only [Option.map_some, Option.some.injEq] at hc'
+      subst hc'
+      rcases List.mem_append.1 hq with hq | hq
+      · rcases (w.rh o q hq x hx).1 with ⟨_, q0, hq0, h⟩ | h
+        · exact Or.inr (Or.inl (List.mem_flatMap.2 ⟨q0, hq0, h⟩))
+        · exact Or.inl h.1
+      · exact Or.inr (Or.inr ⟨o, c, hc, q, hq, hx⟩)
+
 end WkM
 
 /-- The walk over no request. -/
@@ -747,7 +817,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
-      ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩⟩
+      ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

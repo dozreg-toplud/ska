@@ -151,7 +151,12 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond)
         ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_⟩
+      fun r hr => ?_, fun r hr => ?_⟩
+    rotate_right 1
+    · rw [lazyRegs_ofSure] at hr
+      rw [rQ r hr, hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_refl _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]; omega)
     · show HoonMap.get s3.soft s1.g.bo = none
       rw [hso3]; exact hok.soft_none (Nat.le_refl _)
     · rw [lazyRegs_ofSure] at hr
@@ -161,11 +166,22 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_refl _)
   obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) (s1.g.re + 1) s1.g.re s1.g.bo (Nat.le_refl _) (Nat.le_succ _) (by rw [hre3]; omega)
-    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_succ _)) hG3 h4 h5 h6 h7
+    (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_succ _))
+    (by
+      rw [hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]; omega)) hG3 h4 h5 h6 h7
   refine ⟨hpb, PP _ _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       simp [finTargets, jmp0] at ht; exact Or.inr ht))
+    (by
+      rw [hs3]
+      exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        rw [hd]
+        exact Or.inr ⟨hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed]),
+          by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩))
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS

@@ -429,6 +429,9 @@ structure Wk (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g g' : Gen TM) (L
   regs : ∀ x, ∀ p ∈ K x, ∀ r ∈ Opt.poleRegs p, r < g'.re
   nil : ∀ x, L.filter (·.o == x) = [] → K x = []
   sem : ∀ x, OpsSem N P ((K x).map (renPole (unproxy g'.cond))) (L.filter (·.o == x))
+  /-- (DEFS), since 2026-12-17 (finding F-M): an op of the walk defines a register that is no proxy, and is new
+  or a register of a request of `L` -/
+  dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d → HoonMap.get g'.cond d = none ∧ (g.re ≤ d ∨ d ∈ regsOf L)
 
 namespace Wk
 
@@ -442,18 +445,42 @@ theorem tags (w : Wk N P Q g g' L K) : g'.tags = g.tags := by
 theorem bo (w : Wk N P Q g g' L K) : g'.bo = g.bo := by
   have := congrArg Gen.bo w.prep.rest; exact this
 
+/-- (DEFS) of the ops of a walk as the open code has them. -/
+theorem defsK (w : Wk N P Q g g' L K) : ∀ o, ∀ p ∈ (K o).map (renPole (unproxy g'.cond)), ∀ d,
+    Opt.aliasDst p = some d → g.re ≤ d ∨ d ∈ regsOf L := by
+  intro o p hp d hd
+  obtain ⟨p0, hp0, rfl⟩ := List.mem_map.1 hp
+  have e : Opt.aliasDst (renPole (unproxy g'.cond) p0) = (Opt.aliasDst p0).map (unproxy g'.cond) := by
+    cases p0 <;> rfl
+  rw [e] at hd
+  cases hd0 : Opt.aliasDst p0 with
+  | none => rw [hd0] at hd; cases hd
+  | some d0 =>
+    rw [hd0] at hd
+    simp only [Option.map_some, Option.some.injEq] at hd
+    obtain ⟨a, b⟩ := w.dfs o p0 hp0 d0 hd0
+    have : unproxy g'.cond d0 = d0 := by unfold unproxy; rw [a]
+    rw [← hd, this]; exact b
+
 end Wk
 
 theorem Wk.none (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (g : Gen TM) : Wk N P Q g g [] (fun _ => []) :=
   ⟨Prep.refl g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
-    fun _ => OpsSem.nil N P⟩
+    fun _ => OpsSem.nil N P, fun _ p hp => (by cases hp)⟩
 
 /-- Two walks one after the other, over requests apart in their registers. -/
 theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Gen TM} {L1 L2 : List Req}
     {K1 K2 : Nat → List Pole} (h1 : Wk N P Q g g1 L1 K1) (h2 : Wk N P Q g1 g2 L2 K2)
     (hap : ∀ q ∈ L1, ∀ e ∈ L2, ∀ r ∈ flattenNeed q.sur.ned, r ∉ flattenNeed e.sur.ned) :
     Wk N P Q g g2 (L1 ++ L2) (fun x => K2 x ++ K1 x) := by
-  refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond g.cond), ?_, ?_, ?_, ?_, ?_, ?_⟩
+  rotate_left 5
+  · intro x p hp d hd
+    rcases List.mem_append.1 hp with hp | hp
+    · obtain ⟨a, b⟩ := h2.dfs x p hp d hd
+      exact ⟨a, b.elim (fun h => Or.inl (Nat.le_trans h1.re_le h)) (fun h => Or.inr (mem_regsOf_right h))⟩
+    · obtain ⟨a, b⟩ := h1.dfs x p hp d hd
+      exact ⟨by rw [h2.cond_old d (h1.regs x p hp d (aliasDst_mem hd))]; exact a, b.imp id mem_regsOf_left⟩
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk
@@ -727,7 +754,17 @@ theorem mede_gate (N : Nat) (k : Noun) :
       · exact hnone x h'.1
     simp [unproxy, hn]
   refine ⟨whole, at1 o (K ++ lop), rfl, by rw [hg']; exact hP2, fun _ _ => by rw [hc],
-    fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_⟩
+    fun _ _ h => Or.inl (by rw [hc] at h; exact h), ?_, ?_, ?_, ?_⟩
+  rotate_left 3
+  · intro x p hp d hd
+    have hp' : p ∈ K ++ lop := by
+      unfold at1 at hp
+      split at hp
+      · exact hp
+      · cases hp
+    rcases hreg p hp' d (aliasDst_mem hd) with h' | h'
+    · exact ⟨by rw [hc]; exact hw.nc d (hin d h'), Or.inr (hin d h')⟩
+    · exact ⟨by rw [hc]; exact hnone d h'.1, Or.inl h'.1⟩
   · intro x p hp r hr
     have hp' : p ∈ K ++ lop := by
       unfold at1 at hp
@@ -883,7 +920,13 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       fun x hx => hwk.cond_old x hx, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       hok.soft_none (Nat.le_refl _), ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _,
-      fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl⟩,
+      fun q hq => (by cases hq), ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl,
+      (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
+        (Defs.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp (fun x p hp d hd => by
+          rw [hKdef] at hp
+          have := hwk.defsK x p hp d hd
+          rw [hregs] at this; exact this)) (Nat.le_refl _) (fun _ _ h => h),
+      Once.bunt _⟩,
       (Jmps.emit sa (T := fun t => t = tt) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
         (Jmps.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp) (Nat.le_succ _)

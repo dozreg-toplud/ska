@@ -81,6 +81,41 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
   exact ⟨hs.nodrop, hs.lab, ⟨rank, hr, fun o e he => n1 he⟩, hs.defs, hs.cond, hs.uses, fun l p hp => n2 hp,
     hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp⟩⟩
 
+/-! ### (DEFS) of the raw blocks, since 2026-12-17 -/
+
+/-- No raw block defines a register that stands for `x`. -/
+def NoDB (g : Gen TM) (x : Nat) : Prop :=
+  ∀ o b, HoonMap.get g.blocks o = some b → ∀ d ∈ b.par ++ Opt.blockDefs b, unproxy g.cond d ≠ x
+
+/-- (DEFS) of the raw blocks: a register of the state outside `R` that no block defined is defined by no
+block. -/
+def DefsG (g g' : Gen TM) (R : Nat → Prop) : Prop := ∀ x, x < g.re → ¬ R x → NoDB g x → NoDB g' x
+
+theorem DefsG.refl (g : Gen TM) (R : Nat → Prop) : DefsG g g R := fun _ _ _ h => h
+
+theorem DefsG.trans {g g1 g2 : Gen TM} {R R' : Nat → Prop} (h1 : DefsG g g1 R) (h2 : DefsG g1 g2 R')
+    (hre : g.re ≤ g1.re) (hR : ∀ x, x < g.re → R' x → R x) : DefsG g g2 R :=
+  fun x hx hn h => h2 x (Nat.lt_of_lt_of_le hx hre) (fun h' => hn (hR x hx h')) (h1 x hx hn h)
+
+theorem DefsG.wide {g g' : Gen TM} {R R' : Nat → Prop} (h : DefsG g g' R) (hR : ∀ x, x < g.re → R x → R' x) :
+    DefsG g g' R' := fun x hx hn => h x hx (fun h' => hn (hR x hx h'))
+
+/-- (DEFS) of the states, the soft calls kept. -/
+theorem DefsG.defs {s s' : GenSf TM} {R : Nat → Prop} (h : DefsG s.g s'.g R) (hso : s'.soft = s.soft) :
+    Defs s s' R :=
+  fun x hx hn hd => NoDef.of_raw (h x hx hn (fun _ _ hb => hd.blk_raw hb))
+    (fun o c hc => hd.pro o c (by rw [← hso]; exact hc)) (fun o c hc => hd.req o c (by rw [← hso]; exact hc))
+
+/-- New proxies and a greater counter of registers: no block changes, and no proxy of a register that a block
+defines. -/
+theorem defsG_cond {g g2 : Gen TM} (hok : GOK g) (hrest : g2 = { g with re := g2.re, cond := g2.cond })
+    (hco : ∀ k, k < g.re → HoonMap.get g2.cond k = HoonMap.get g.cond k) (R : Nat → Prop) : DefsG g g2 R := by
+  intro x _ _ h o b hb d hd
+  obtain ⟨s, rfl, hs⟩ := hok
+  have hb' : HoonMap.get s.g.blocks o = some b := by rw [hrest] at hb; exact hb
+  rw [unproxy_congr (hco d (hs.defs o b hb' d hd))]
+  exact h o b hb' d hd
+
 theorem Step.ok {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g) :
     GOK g' :=
   ⟨_, rfl, h.okS _ rfl hok.bare (fun x _ _ => HoonMap.get_empty x)⟩
@@ -301,6 +336,32 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
     simp only [Option.map_some, renBlob, List.map_append]
 
 /-! ## 2. What a step means at its block -/
+
+/-- `+add-ops`: the ops define registers that stand for new registers or registers of `R`. -/
+theorem defsG_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g'))
+    (hd : g.drop = false) (N : Nat) (R : Nat → Prop)
+    (hK : ∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → N ≤ unproxy g.cond d ∨ R (unproxy g.cond d)) :
+    ∀ x, x < N → ¬ R x → NoDB g x → NoDB g' x := by
+  obtain ⟨b0, hb0, rfl⟩ := addOps_inv h hd
+  intro x hx hn hN o' b hb d hdm
+  have hb' : HoonMap.get (HoonMap.put g.blocks o { b0 with body := K ++ b0.body }) o' = some b := hb
+  show unproxy g.cond d ≠ x
+  rw [HoonMap.get_put] at hb'
+  split at hb'
+  · cases hb'
+    rcases mem_defs_prep (b := b0) (K := K) hdm with h1 | ⟨p, hp, hpd⟩
+    · exact hN o b0 hb0 d h1
+    · rcases hK p hp d hpd with h2 | h2
+      · omega
+      · exact fun e => hn (e ▸ h2)
+  · exact hN o' b hb' d hdm
+
+/-- `+add-ops` with ops that define no register which stands for `x`. -/
+theorem noDB_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g = some ((), g'))
+    (hd : g.drop = false) {x : Nat} (hx : NoDB g x)
+    (hK : ∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → unproxy g.cond d ≠ x) : NoDB g' x :=
+  defsG_addOps h hd (x + 1) (· ≠ x) (fun p hp d hd' => Or.inr (hK p hp d hd')) x (Nat.lt_succ_self _)
+    (fun h' => h' rfl) hx
 
 /-- A code holds the blocks that the step made, no request is at one of them, and the hook does nothing at
 one of them (none is the block of a bond). -/

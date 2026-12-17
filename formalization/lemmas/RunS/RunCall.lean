@@ -168,6 +168,17 @@ theorem blockStep_call (O : Oracle σ) (scry : Noun) (pl : Pole) (a : Bell) (v :
     rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> cases ton <;>
       simp [blockStep, evalPass, evalPassLoop, h', runOps, execPole, hx, hO, afterCall, finStep]
 
+/-- (DEFS) of the block of a call: it defines the register of the product, and nothing else. -/
+theorem callOp_defs {pl : Pole} {bl : Bell} {v : List Nat} {pro : Nat} {md : Bool} (hpl : CallOp pl bl v pro md)
+    (fin : Termin) : ∀ x ∈ ([] : List Nat) ++ Opt.blockDefs ⟨[], [pl], fin⟩, x = pro := by
+  intro x hx
+  cases md with
+  | false =>
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;> exact hx
+  | true =>
+    obtain ⟨s, rfl, hpl⟩ := hpl
+    rcases hpl with rfl | ⟨n, rfl⟩ | ⟨n, rfl⟩ <;> simp [Opt.blockDefs, Opt.aliasDst] at hx <;> exact hx
+
 /-- The state after the block of the call: well formed, and nothing old is changed. -/
 theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo) (hpro : pro < s1.g.re)
     (pl : Pole) (bl : Bell) (v : List Nat) (hv : ∀ x ∈ v, x < s1.g.re)

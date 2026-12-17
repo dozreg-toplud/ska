@@ -126,7 +126,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   cases (emit_eq s1 _ F1.ok.nodrop).symm.trans h2
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
-  have P12 := emit_post region opE F1.ok G1 St1 ok2
+  have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
   have PA2 := F1.then P12
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
@@ -148,7 +148,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have ok5 : StOK (emitS s4 ⟨[], [opP], Termin.hop nb.th⟩) :=
     StOK_emitOp P34.ok G4.th_args ht4 G4.th_soft opP hdP
       (fun x hx => Nat.lt_of_lt_of_le (huP x hx).1 PA4.re_le)
-  have P45 := emit_post region opP P34.ok G4 St4 ok5
+  have P45 := emit_post region opP P34.ok G4 St4 ok5 hdP
   refine ⟨hpre.same (s := s3) hs43 hp3, PA4.then P45,
     fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
   intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome

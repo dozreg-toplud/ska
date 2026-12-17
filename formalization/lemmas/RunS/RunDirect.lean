@@ -97,6 +97,8 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (P : PostN sa sb (ofSure laz.sure) th region nex) : PostN sa sb laz th region nex :=
   have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure laz.sure) whole → False := fun hx => by cases hx
   { ok := P.ok
+    defs := P.defs.wide (fun x _ h => lazyRegs_sure h)
+    once := P.once
     bo_le := P.bo_le
     re_le := P.re_le
     frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
@@ -228,6 +230,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (hts : HoonMap.get s3.soft thA.there = none) {surP : Sure LS}
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re) (hPn : (flattenNeed surP.ned).Nodup)
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
     (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true)
     {nexFol0 nexFol nexSub nex : NextL LS}
     (h4 : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, thA⟩ : CMS TM (NextL LS))
@@ -236,7 +239,8 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
     (hAl : thA.there < s1.g.bo → noLax surP.ned = true) :
-    pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) → (thA.there < s1.g.bo → thA.there = thG.there) →
+    pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
+      Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -255,7 +259,8 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
           | x => x) := by
   have hG3 : GoalN s3 (ofSure Sure.bunt) thA :=
     ⟨hta, htb, hts, fun x hx => (by cases hx), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
-      (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr)⟩
+      (by rw [lazyRegs_bunt]; exact List.nodup_nil), fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr),
+      Once.bunt _⟩
   -- the stage of `q`: compiled by its law, or not run, which is the model of `[%0 1]`
   obtain ⟨qe, hp4, PQ0, EQ0, gQ0, QF⟩ : ∃ qe : Nomm, pre s4 ∧ PostN s3 s4 (ofSure Sure.bunt) thA region nexFol0 ∧
       RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s4 nexFol0 ∧ Ents E s4 nexFol0.laz ∧
@@ -324,7 +329,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
-    (fun r hr => by cases hr) hPr hPn hPc (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
+    (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
     (fun h => ⟨rfl, hAl h⟩)
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
@@ -465,9 +470,10 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     ⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl,
       fun _ _ h => Or.inl h, fun _ _ => rfl⟩
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X hps hG.th_args hG.th_blk
-    hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr) trivial rfl
+    hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
+    (fun r hr => by cases hr) trivial rfl
     h4 h5 h6 h7 (fun _ => rfl)
-  refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (fun _ => rfl)).unsure, ?_, gb⟩
+  refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl)).unsure, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
   cases fuel with

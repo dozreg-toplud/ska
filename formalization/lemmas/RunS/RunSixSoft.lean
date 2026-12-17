@@ -168,7 +168,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         rw [lazyRegs_eq] at this
         rw [lazyRegs_ofSure]
         exact (List.nodup_append.1 this).1,
-      fun x hx => hG.ncond x (lazyRegs_sure hx)⟩
+      fun x hx => hG.ncond x (lazyRegs_sure hx), fun x hx => hG.once x (lazyRegs_sure hx)⟩
   have hlax : laxIn false laz.sure.ned = true := by
     have := hpre.lax laz hm
     unfold laxOK at this
@@ -185,6 +185,8 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         re_le := P.re_le
         frame := fun o ho hl _ _ => P.frame o ho hl (fun x hx => (noE hx).elim) (fun ⟨x, hx, _⟩ => noE hx)
         th_lax := P.th_lax
+        defs := P.defs.wide (fun x _ h => lazyRegs_sure h)
+        once := P.once
         jumps := P.jumps
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
@@ -294,6 +296,8 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
   refine ⟨?_, ?_⟩
   · exact
       { ok := P.ok
+        defs := KF.defs.trans P.defs (by omega) (fun x hx h => by have := mem_regs_thisS h; omega)
+        once := P.once
         bo_le := by omega
         re_le := by omega
         frame := fun x hx _ hne _ => by
@@ -421,7 +425,8 @@ theorem kerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} {regi
     (hok0 : StOK s0) (KF : KerfPostS s0 s1 laz th o r) :
     GoalN s1 (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o) ∧
       StatPre s1 (CGoalL.next (ofSure ⟨Need.this r, HoonSet.empty⟩) (jmp0 o)) region := by
-  refine ⟨⟨rfl, KF.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_⟩,
+  refine ⟨⟨rfl, KF.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
+    fun x hx => by rw [mem_regs_thisS hx]; exact KF.nodef⟩,
     StatPre.of_sure trivial rfl⟩
   · show HoonMap.get s1.soft o = none
     rw [KF.o_eq]

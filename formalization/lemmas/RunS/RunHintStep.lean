@@ -39,6 +39,8 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
     (hU : ∀ x, HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x)
     (hsoft : s'.soft = s.soft) (hsofp : s'.sofp = s.sofp) (hcond : s'.g.cond = s.g.cond)
     (hT : s'.g.tags = s.g.tags) : PostN s s' laz th region ⟨laz, th⟩ where
+  defs := Defs.sameU hU hsoft
+  once := fun x hx => (hG.once x hx).sameU hU hsoft
   ok := ok'
   bo_le := by rw [hbo]; exact Nat.le_refl _
   re_le := hre
@@ -88,12 +90,14 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hT : ∀ x, x < s.g.bo → HoonMap.get s'.g.tags x = HoonMap.get s.g.tags x)
     (hents : laz'.ents = laz.ents) (hregs : ∀ r ∈ lazyRegs laz', r ∈ lazyRegs laz)
     (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
-    (hJ : Jmps s s' (fun t => t = th.there)) :
+    (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x) :
     PostN s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
   exact
     { ok := ok'
+      defs := fun x _ _ h => hN x h
+      once := fun x hx => hN x (hG.once x (hregs x hx))
       bo_le := by rw [hbo]; exact Nat.le_succ _
       re_le := by rw [hre]; exact Nat.le_refl _
       frame := fun o ho _ _ _ => hU o ho
@@ -161,13 +165,14 @@ theorem StOK_emitOp {s : GenSf TM} (hok : StOK s) {th : Jmp} (ha : th.args = [])
 block. -/
 theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) (op : Pole) (hok : StOK s)
     (hG : GoalN s laz th) (hst : StatPre s (CGoalL.next laz th) region)
-    (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) :
+    (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) (hd : Opt.aliasDst op = none) :
     PostN s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
   hop_post region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))
     (hst.keys laz (List.mem_singleton.2 rfl))
     (Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht))
+    (fun x h => h.emit _ (by simp [Opt.blockDefs, hd]))
 
 /-! ## 2. The branches of `+past-if`, `+lazy-bound` and `+past` -/
 

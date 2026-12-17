@@ -1911,4 +1911,104 @@ theorem softInto_fk {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : Lis
   rw [b4, b3] at f2
   exact f1.trans f2
 
+/-! ## (DEFS) of `+into` (since 2026-12-17, Fable) -/
+
+/-- **The ops of `+into-need` define registers of the need that is edited or new ones, and none of the two
+needs it gives.**  (A new register here was made by a split on the way down and is taken apart by a deeper
+one; no need that is handed back names it.) -/
+theorem IntoL.dfs : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {C Mu : List Pole},
+    IntoL N M axe ned nd sibs C Mu → (flattenNeed ned).Nodup → (∀ z ∈ flattenNeed ned, z < N) →
+    ∀ p ∈ C ++ Mu, ∀ d, Opt.aliasDst p = some d →
+      (d ∈ flattenNeed ned ∨ N ≤ d) ∧ d < M ∧ d ∉ flattenNeed nd ++ flattenNeed (rollSibs sibs) := by
+  intro N M axe ned nd sibs C Mu I
+  induction I with
+  | stop N axe ned h1 =>
+    intro hnd hreg p hp
+    cases hp
+  | step N N1 M axe hb ned nh nt c mm nd sibs C Mu h2 eh S hN hnd' hregs hK hc hm I ih =>
+    intro hnd hreg p hp d hd
+    obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+    have hcont : (flattenNeed (if hb then nh else nt)).Nodup ∧ (∀ z ∈ flattenNeed (if hb then nh else nt), z < N1) ∧
+        (∀ z ∈ flattenNeed (if hb then nh else nt), z ∈ flattenNeed ned ∨ N ≤ z) ∧
+        (∀ z ∈ flattenNeed (if hb then nh else nt), z ∈ flattenNeed nh ++ flattenNeed nt) ∧
+        (∀ z ∈ flattenNeed (if hb then nt else nh), z ∈ flattenNeed nh ++ flattenNeed nt) ∧
+        (∀ z ∈ flattenNeed (if hb then nt else nh), z < N1 ∧ z ∉ flattenNeed (if hb then nh else nt)) := by
+      cases hb
+      · exact ⟨n2, fun z hz => hregs z (List.mem_append_right _ hz), fun z hz => S.regs z (List.mem_append_right _ hz),
+          fun z hz => List.mem_append_right _ hz, fun z hz => List.mem_append_left _ hz,
+          fun z hz => ⟨hregs z (List.mem_append_left _ hz), fun h' => n3 z hz z h' rfl⟩⟩
+      · exact ⟨n1, fun z hz => hregs z (List.mem_append_left _ hz), fun z hz => S.regs z (List.mem_append_left _ hz),
+          fun z hz => List.mem_append_left _ hz, fun z hz => List.mem_append_right _ hz,
+          fun z hz => ⟨hregs z (List.mem_append_right _ hz), fun h' => n3 z h' z hz rfl⟩⟩
+    obtain ⟨c1, c2, c3, c4, c5, c6⟩ := hcont
+    obtain ⟨f1, _, f3, _, _⟩ := I.facts c1 c2
+    have hperm : (flattenNeed nd ++ flattenNeed (rollSibs ((hb, if hb then nt else nh) :: sibs))).Perm
+        ((flattenNeed nd ++ flattenNeed (rollSibs sibs)) ++ flattenNeed (if hb then nt else nh)) := by
+      rw [List.append_assoc]
+      exact List.Perm.append_left _ (side_perm hb (rollSibs sibs) _)
+    have hp' : p ∈ C ++ Mu ∨ p ∈ c ++ mm := by
+      simp only [List.mem_append] at hp ⊢
+      rcases hp with (hp | hp) | (hp | hp)
+      · exact Or.inl (Or.inl hp)
+      · exact Or.inr (Or.inl hp)
+      · exact Or.inl (Or.inr hp)
+      · exact Or.inr (Or.inr hp)
+    rcases hp' with hp' | hp'
+    · obtain ⟨g1, g2, g3⟩ := ih c1 c2 p hp' d hd
+      refine ⟨g1.elim (c3 d) (fun h1 => Or.inr (Nat.le_trans hN h1)), g2, fun hm => ?_⟩
+      rcases List.mem_append.1 (hperm.mem_iff.1 hm) with hm | hm
+      · exact g3 hm
+      · obtain ⟨h4, h5⟩ := c6 d hm
+        rcases g1 with g1 | g1
+        · exact h5 g1
+        · omega
+    · obtain ⟨g1, g2⟩ := S.dfs hnd hreg p hp' d hd
+      have hdN := hreg d g1
+      refine ⟨Or.inl g1, by omega, fun hm => ?_⟩
+      rcases List.mem_append.1 (hperm.mem_iff.1 hm) with hm | hm
+      · rcases (f3 d hm).2 with h3 | h3
+        · exact g2 (c4 d h3)
+        · omega
+      · exact g2 (c5 d hm)
+
+/-- **(DEFS) of one step of `+into`** at a block: the state after is well formed, and a register that nothing
+writes is written by nothing after, when it is a register of one of the two needs handed back, or an old
+register that the need does not name, or a register that the step did not make. -/
+theorem into_step_nodef {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : Sure LS} (hok : StOK s)
+    (hs : intoSure axe sur o s.g = some ((sd, sr), gb))
+    (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
+    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none) :
+    StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
+    (∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned, z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z)) ∧
+    ∀ x, NoDef s x → (x ∈ flattenNeed sd.ned ++ flattenNeed sr.ned ∨ (x < s.g.re ∧ x ∉ flattenNeed sur.ned) ∨
+        gb.re ≤ x) → NoDef ⟨gb, s.soft, s.sofp⟩ x := by
+  obtain ⟨lr, hl, hlr, hn⟩ := intoSure_some hs
+  obtain ⟨_, sibs, C, Mu, I, enr, P0⟩ := intoNeed_specL hn hok.nodrop hnd hlt
+  obtain ⟨_, _, hregn0, hKf, _⟩ := I.facts hnd hlt
+  have hregn : ∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned,
+      z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) := by rw [enr]; exact hregn0
+  have P : Prep (at1 o (C ++ Mu)) s.g gb := P0
+  have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
+    unfold at1 at hp
+    by_cases hx : x = o
+    · rw [if_pos hx] at hp; exact hp
+    · rw [if_neg hx] at hp; cases hp
+  have hunp := unpM_prep P (fun x p hp y hy => by
+    rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
+    · exact hnc y h
+    · exact cond_none_of_ge hok h)
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ :=
+    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp)).2 y hy).1)
+  refine ⟨hok', by have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e,
+    by have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e, P.re_le, hregn, fun x hN hx => ?_⟩
+  refine hN.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o (C ++ Mu)) hunp (fun o' p hp d hd e => ?_)
+  obtain ⟨h1, h2, h3⟩ := I.dfs hnd hlt p (hcK o' p hp) d hd
+  rw [e] at h1 h2 h3
+  rcases hx with hx | hx | hx
+  · rw [enr] at hx; exact h3 hx
+  · rcases h1 with h1 | h1
+    · exact hx.2 h1
+    · omega
+  · omega
+
 end Formalization.SkaModel.RunSpec

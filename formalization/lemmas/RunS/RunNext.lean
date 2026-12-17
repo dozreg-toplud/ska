@@ -196,6 +196,9 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   regs : ∀ r ∈ lazyRegs laz, r < s.g.re
   nodup : (lazyRegs laz).Nodup
   ncond : ∀ r ∈ lazyRegs laz, HoonMap.get s.g.cond r = none
+  /-- (ONCE), since 2026-12-17 (finding F-M): nothing of the state writes a register of the need.  Executed:
+  harness H28, row `nOnceGW`. -/
+  once : Once s laz
 
 /-- **The clause of SPEC-CASES 7.4 (b)** (executed: harness H19, row `nReqs`): from the state `sa` to `sb`, every
 old soft call that is open in `sb` was open in `sa` with the same bell, need and kind, and every recorded request
@@ -313,6 +316,11 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   `frame`: a consumer that chains two calls needs the target of the first as it was).  Executed: harness H23,
   row `nThLax`. -/
   th_lax : nex.th.there < sa.g.bo → noLax laz.sure.ned = true → noLax nex.laz.sure.ned = true
+  /-- (DEFS), since 2026-12-17 (finding F-M): a register that the state after writes is written by the state
+  before, is new, or is a register of the goal's need.  Executed: harness H28, row `nDefsW`. -/
+  defs : Defs sa sb (fun x => x ∈ lazyRegs laz)
+  /-- (ONCE) of the need handed back.  Executed: harness H28, row `nOnceW`. -/
+  once : Once sb nex.laz
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop

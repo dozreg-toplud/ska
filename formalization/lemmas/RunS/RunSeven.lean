@@ -190,7 +190,8 @@ theorem hinted_seven (cod : Bell → Option Bool) (p q : Nomm) (h : hinted cod (
 the state after.  The target, when it is a target of the goal `%pick`, is no block of a bond by `GoalOK`. -/
 theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS} (hok : StOK sa)
     (hG : GoalOK sa goal) (P : Post sa s1 goal region nex) : GoalN s1 nex.laz nex.th := by
-  refine ⟨P.th_args, P.th_blk, ?_, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond⟩
+  refine ⟨P.th_args, P.th_blk, ?_, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
+    P.once⟩
   rcases P.th_new with h | h
   · exact P.th_soft h
   · have hlt := GoalOK.pickT_lt hok hG h
@@ -207,7 +208,8 @@ theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {ne
 /-- The same of a call toward a goal with a need. -/
 theorem PostN.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
     (P : PostN sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
-  ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond⟩
+  ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
+    P.once⟩
 
 /-- `StatPre` toward a goal with a need, from the three facts that `Post` and `PostN` conclude of a need. -/
 theorem StatPre.of_next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} (hn : NormA laz)
@@ -219,6 +221,8 @@ theorem StatPre.of_next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List
 call toward the goal hands back. -/
 theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS}
     (Pq : Post sa s1 goal region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) : Post sa sb goal region nex where
+  defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => by have := (Pq.regs x h).1; omega)
+  once := Pp.once
   ok := Pp.ok
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
   re_le := Nat.le_trans Pq.re_le Pp.re_le
@@ -291,6 +295,8 @@ is what the fields `blk`, `lab_new` and the second halves of `cond` and `ent_tag
 theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
     PostN sa sb laz th region nex where
+  defs := Pq.defs.trans Pp.defs Pq.re_le (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
+  once := Pp.once
   ok := Pp.ok
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
   re_le := Nat.le_trans Pq.re_le Pp.re_le

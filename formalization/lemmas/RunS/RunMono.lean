@@ -772,4 +772,151 @@ theorem mono_loop (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) 
       rw [hstepS, e]
       rfl
 
+set_option maxHeartbeats 1600000 in
+/-- **(DEFS) of `+mono-try-call`**: the blocks write the registers of the need and new registers only.  A
+register `x` below `re-gen` that is no register of the need and that nothing writes in `s` is written by nothing
+in `s'`. -/
+theorem mono_loop_nodef (fail : Nat) (x : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM) (o' : Nat),
+    liftS (monoTryLoop fail ned r o) s = some (o', s') → StOK s → (∀ t, HoonMap.get s.soft t = none) →
+    r < s.g.re →
+    (∀ k ∈ flattenNeed ned, k < s.g.re) → HoonMap.get s.g.cond r = none →
+    (∀ k ∈ flattenNeed ned, HoonMap.get s.g.cond k = none) → o < s.g.bo → fail < s.g.bo →
+    x < s.g.re → x ∉ flattenNeed ned → NoDef s x → NoDef s' x
+  | Need.none, r, o, s, s', o', hrun, hok, _, _, _, _, _, _, _, _, _, hN => by
+    have h' : some (o, s) = some (o', s') := hrun
+    cases h'
+    exact hN
+  | Need.lax _ _ _ _, r, o, s, s', o', hrun, _, _, _, _, _, _, _, _, _, _, _ => by
+    simp [monoTryLoop, liftS, crashM] at hrun
+  | Need.this rn, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl, hx, hxn, hN => by
+    by_cases hrn : r = rn
+    · simp [monoTryLoop, hrn, liftS, crashM] at hrun
+    · have hrun' : liftS (emit ⟨[], [Pole.mov r rn], Termin.hop (jmp0 o)⟩) s = some (o', s') := by
+        simpa [monoTryLoop, hrn] using hrun
+      cases (emit_eq s _ hok.nodrop).symm.trans hrun'
+      refine hN.emit _ (fun d hd e => ?_)
+      have hd' : d = rn := by simpa [Opt.blockDefs, Opt.aliasDst] using hd
+      rw [hd', unproxy_fix (hcn rn (by simp [flattenNeed]))] at e
+      exact hxn (by rw [← e]; simp [flattenNeed])
+  | Need.pair h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl, hx, hxn, hN => by
+    unfold monoTryLoop at hrun
+    obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
+    cases (re_eq s).symm.trans h1
+    obtain ⟨rh, s2, h2, hrun⟩ := liftS_bind_some hrun
+    cases (re_eq (reS s)).symm.trans h2
+    obtain ⟨ot, sT, hlt, hrun⟩ := liftS_bind_some hrun
+    obtain ⟨oh, sH, hlh, hrun⟩ := liftS_bind_some hrun
+    have eB : (reS (reS s)).g.re = s.g.re + 2 := rfl
+    have eBo : (reS (reS s)).g.bo = s.g.bo := rfl
+    have eRh : (reS s).g.re = s.g.re + 1 := rfl
+    rw [eRh] at hlh hrun
+    have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
+      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+    have Nt := mono_loop_nodef fail x t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
+      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+      (by rw [eB]; omega) (fun hk => hxn (by simp [flattenNeed, hk])) (hN.same rfl rfl rfl)
+    have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
+    have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
+    have hcT : sT.g.cond = s.g.cond := Xt.cond
+    have hot : ot < sT.g.bo := by
+      rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
+      · omega
+      · exact h'
+    obtain ⟨⟨Xh, Jh⟩, Dh, _⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+      (fun k hk => by have := hrh k hk; omega)
+      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
+      (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
+    have Nh := mono_loop_nodef fail x h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+      (fun k hk => by have := hrh k hk; omega)
+      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
+      (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
+      (by omega) (fun hk => hxn (by simp [flattenNeed, hk])) Nt
+    have hcH : sH.g.cond = s.g.cond := Xh.cond.trans hcT
+    have hoh : oh < sH.g.bo := by
+      rcases Dh with ⟨e, _⟩ | ⟨_, h', _⟩
+      · have := Xh.bo_le; omega
+      · exact h'
+    have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
+    obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
+    cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
+    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t) ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re], Termin.hop (jmp0 oh)⟩
+      (by intro t ht; simp [finTargets, jmp0] at ht; omega)
+      (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
+      (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
+    cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
+    refine (Nh.emit _ (fun d hd e => ?_)).emit _ (by simp [Opt.blockDefs])
+    rw [hcH] at e
+    have hd' : d = s.g.re + 1 ∨ d = s.g.re := by simpa [Opt.blockDefs, Opt.aliasDst] using hd
+    rcases hd' with hd' | hd'
+    · rw [hd', unproxy_ge hok (Nat.le_succ _)] at e; omega
+    · rw [hd', unproxy_ge hok (Nat.le_refl _)] at e; omega
+  | Need.both rn h t, r, o, s, s', o', hrun, hok, hsn, hr, hreg, hcr, hcn, ho, hfl, hx, hxn, hN => by
+    unfold monoTryLoop at hrun
+    obtain ⟨rt, s1, h1, hrun⟩ := liftS_bind_some hrun
+    cases (re_eq s).symm.trans h1
+    obtain ⟨rh, s2, h2, hrun⟩ := liftS_bind_some hrun
+    cases (re_eq (reS s)).symm.trans h2
+    obtain ⟨ot, sT, hlt, hrun⟩ := liftS_bind_some hrun
+    obtain ⟨oh, sH, hlh, hrun⟩ := liftS_bind_some hrun
+    have eB : (reS (reS s)).g.re = s.g.re + 2 := rfl
+    have eBo : (reS (reS s)).g.bo = s.g.bo := rfl
+    have eRh : (reS s).g.re = s.g.re + 1 := rfl
+    rw [eRh] at hlh hrun
+    have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
+    have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
+      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+    have Nt := mono_loop_nodef fail x t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
+      (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
+      (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
+      (by rw [eB]; omega) (fun hk => hxn (by simp [flattenNeed, hk])) (hN.same rfl rfl rfl)
+    have hreT : s.g.re + 2 ≤ sT.g.re := Xt.re_le
+    have hboT : s.g.bo ≤ sT.g.bo := Xt.bo_le
+    have hcT : sT.g.cond = s.g.cond := Xt.cond
+    have hot : ot < sT.g.bo := by
+      rcases Dt with ⟨e, _⟩ | ⟨_, h', _⟩
+      · omega
+      · exact h'
+    obtain ⟨⟨Xh, Jh⟩, Dh, _⟩ := mono_loop fail h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+      (fun k hk => by have := hrh k hk; omega)
+      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
+      (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
+    have Nh := mono_loop_nodef fail x h (s.g.re + 1) ot sT sH oh hlh Xt.ok (fun t => by rw [Xt.soft]; exact hsn t) (by omega)
+      (fun k hk => by have := hrh k hk; omega)
+      (by rw [hcT]; exact cond_none_of_ge hok (Nat.le_succ _))
+      (fun k hk => by rw [hcT]; exact hcn k (by simp [flattenNeed, hk])) hot (by omega)
+      (by omega) (fun hk => hxn (by simp [flattenNeed, hk])) Nt
+    have hreH : sT.g.re ≤ sH.g.re := Xh.re_le
+    have hboH : sT.g.bo ≤ sH.g.bo := Xh.bo_le
+    have hcH : sH.g.cond = s.g.cond := Xh.cond.trans hcT
+    have hoh : oh < sH.g.bo := by
+      rcases Dh with ⟨e, _⟩ | ⟨_, h', _⟩
+      · omega
+      · exact h'
+    by_cases hrn : r = rn
+    · simp [hrn, liftS, crashM] at hrun
+    rw [if_neg hrn] at hrun
+    obtain ⟨os, sO, he, hrun⟩ := liftS_bind_some hrun
+    cases (emit_eq sH _ Xh.ok.nodrop).symm.trans he
+    have XS := MonoExt.emit Xh.ok (fun t => by rw [Xh.soft, Xt.soft]; exact hsn t)
+      ⟨[], [Pole.hed r (s.g.re + 1), Pole.tal r s.g.re, Pole.mov r rn], Termin.hop (jmp0 oh)⟩
+      (by intro t ht; simp [finTargets, jmp0] at ht; omega)
+      (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; omega)
+      (by intro x hx; simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx; omega)
+    cases (emit_eq _ _ XS.ok.nodrop).symm.trans hrun
+    refine (Nh.emit _ (fun d hd e => ?_)).emit _ (by simp [Opt.blockDefs])
+    rw [hcH] at e
+    have hd' : d = s.g.re + 1 ∨ d = s.g.re ∨ d = rn := by simpa [Opt.blockDefs, Opt.aliasDst] using hd
+    rcases hd' with hd' | hd' | hd'
+    · rw [hd', unproxy_ge hok (Nat.le_succ _)] at e; omega
+    · rw [hd', unproxy_ge hok (Nat.le_refl _)] at e; omega
+    · rw [hd', unproxy_fix (hcn rn (by simp [flattenNeed]))] at e
+      exact hxn (by rw [← e]; simp [flattenNeed])
+
 end Formalization.SkaModel.RunSpec

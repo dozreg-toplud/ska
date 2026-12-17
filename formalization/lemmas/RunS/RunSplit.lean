@@ -1778,4 +1778,136 @@ theorem softSplit_fk {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
   have b4 : s'.g.blocks = s3.g.blocks := mkPiece_blocks e4
   rw [b4, b3]; exact f1
 
+/-! ## (DEFS) of `+split` (since 2026-12-17, Fable) -/
+
+/-- The ops of `+must-at` define registers of the need, none of the need it gives. -/
+theorem MustL.dfs {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh)
+    (hreg : ∀ r ∈ flattenNeed h, r < N) :
+    ∀ p ∈ Kh, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed h ∧ d ∉ flattenNeed nh := by
+  intro p hp d hd
+  cases M with
+  | both r h t => cases hp
+  | this r => cases hp
+  | pair p' q' w hw => cases hp
+  | none w hw => cases hp
+  | lax g r h t w hw =>
+    have hin : d ∈ flattenNeed (Need.lax g r h t) := by
+      simp only [laxWholeOps, List.mem_cons, List.mem_map] at hp
+      rcases hp with rfl | rfl | ⟨x, hx, rfl⟩
+      · have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+        rw [e]; simp [flattenNeed]
+      · have e : d = g := by simpa [Opt.aliasDst] using hd.symm
+        rw [e]; simp [flattenNeed]
+      · have e : d = x := by simpa [Opt.aliasDst] using hd.symm
+        rw [e]
+        simp only [flattenNeed, List.mem_cons]
+        exact Or.inr (Or.inr hx)
+    refine ⟨hin, fun hm => ?_⟩
+    have e : d = hr := by simpa [flattenNeed] using hm
+    have := hreg d hin
+    omega
+
+/-- A register of the need that `+must-at` gives is one of the need or new. -/
+theorem MustL.nregs {N : Nat} {h nh : Need} {hr : Nat} {Kh : List Pole} (M : MustL N h hr nh Kh) :
+    ∀ z ∈ flattenNeed nh, z ∈ flattenNeed h ∨ N ≤ z := by
+  intro z hz
+  rcases M.facts.2.2.1 z hz with e | e
+  · rw [e]
+    rcases M.facts.1 with h1 | h1
+    · exact Or.inl h1
+    · exact Or.inr h1
+  · exact Or.inl e
+
+/-- **The ops of `+split-need` define registers of the need that is split, and none of the halves.** -/
+theorem SplitL.dfs {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitL N ned nh nt K)
+    (hnd : (flattenNeed ned).Nodup) (hreg : ∀ r ∈ flattenNeed ned, r < N) :
+    ∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned ∧ d ∉ flattenNeed nh ++ flattenNeed nt := by
+  intro p hp d hd
+  cases S with
+  | pair _ _ => cases hp
+  | none => cases hp
+  | this r h t hh ht hne =>
+    rw [List.mem_singleton.1 hp] at hd
+    have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+    rw [e]
+    have hr := hreg r (by simp [flattenNeed])
+    refine ⟨by simp [flattenNeed], fun hm => ?_⟩
+    simp only [flattenNeed, List.mem_append, List.mem_singleton] at hm
+    omega
+  | @both r h t nh' nt' hr tr Kh Kt mh mt hne =>
+    have hnd' : (r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    obtain ⟨hr1, hnd2⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨_, _, hdis⟩ := List.nodup_append.1 hnd2
+    have hrH : ∀ z ∈ flattenNeed h, z < N := fun z hz => hreg z (by simp [flattenNeed, hz])
+    have hrT : ∀ z ∈ flattenNeed t, z < N := fun z hz => hreg z (by simp [flattenNeed, hz])
+    have hrr : r < N := hreg r (by simp [flattenNeed])
+    simp only [List.mem_cons, List.mem_append] at hp
+    rcases hp with rfl | hp | hp
+    · have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+      rw [e]
+      refine ⟨by simp [flattenNeed], fun hm => ?_⟩
+      rcases List.mem_append.1 hm with hm | hm
+      · rcases mh.nregs r hm with h1 | h1
+        · exact hr1 (List.mem_append_left _ h1)
+        · omega
+      · rcases mt.nregs r hm with h1 | h1
+        · exact hr1 (List.mem_append_right _ h1)
+        · omega
+    · obtain ⟨h1, h2⟩ := mt.dfs hrT p hp d hd
+      refine ⟨by simp [flattenNeed, h1], fun hm => ?_⟩
+      rcases List.mem_append.1 hm with hm | hm
+      · rcases mh.nregs d hm with h3 | h3
+        · exact hdis d h3 d h1 rfl
+        · have := hrT d h1; omega
+      · exact h2 hm
+    · obtain ⟨h1, h2⟩ := mh.dfs hrH p hp d hd
+      refine ⟨by simp [flattenNeed, h1], fun hm => ?_⟩
+      rcases List.mem_append.1 hm with hm | hm
+      · exact h2 hm
+      · rcases mt.nregs d hm with h3 | h3
+        · exact hdis d h1 d h3 rfl
+        · have := hrH d h1; omega
+  | lax g r h t =>
+    have hnd' : (g :: r :: (flattenNeed nh ++ flattenNeed nt)).Nodup := hnd
+    obtain ⟨hg1, hnd2⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨hr1, _⟩ := List.nodup_cons.1 hnd2
+    simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
+    rcases hp with rfl | rfl
+    · have e : d = g := by simpa [Opt.aliasDst] using hd.symm
+      rw [e]
+      exact ⟨by simp [flattenNeed], fun hm => hg1 (List.mem_cons_of_mem _ hm)⟩
+    · have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+      rw [e]
+      exact ⟨by simp [flattenNeed], fun hm => hr1 hm⟩
+
+/-- **(DEFS) of one step of `+split`** at a block: the state after is well formed, and a register that nothing
+writes is written by nothing after, when it is no register of the need or is a register of a half. -/
+theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} (hok : StOK s)
+    (hs : splitSure sur o s.g = some ((sh, st), gb))
+    (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
+    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none) :
+    StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
+    (∀ z ∈ flattenNeed sh.ned ++ flattenNeed st.ned, z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) ∧
+    ∀ x, NoDef s x → (x ∈ flattenNeed sur.ned → x ∈ flattenNeed sh.ned ++ flattenNeed st.ned) →
+      NoDef ⟨gb, s.soft, s.sofp⟩ x := by
+  obtain ⟨hl, hn⟩ := splitSure_some hs
+  obtain ⟨K, S, P0, hndn, hregn, hKr⟩ := splitNeed_specL hn hok.nodrop hnd hlt
+  have P : Prep (at1 o K) s.g gb := P0
+  have hcK : ∀ x, ∀ p ∈ at1 o K x, p ∈ K := fun x p hp => by
+    unfold at1 at hp
+    by_cases hx : x = o
+    · rw [if_pos hx] at hp; exact hp
+    · rw [if_neg hx] at hp; cases hp
+  have hunp := unpM_prep P (fun x p hp y hy => by
+    rcases S.kregs p (hcK x p hp) y hy with h | h
+    · exact hnc y h
+    · exact cond_none_of_ge hok h)
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp) y hy)
+  refine ⟨hok', by have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e,
+    by have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e, P.re_le, S.regs, fun x hN hx => ?_⟩
+  refine hN.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o K) hunp (fun o' p hp d hd e => ?_)
+  obtain ⟨h1, h2⟩ := S.dfs hnd hlt p (hcK o' p hp) d hd
+  rw [e] at h1 h2
+  exact h2 (hx h1)
+
 end Formalization.SkaModel.RunSpec

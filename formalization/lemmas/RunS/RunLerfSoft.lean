@@ -394,6 +394,7 @@ theorem lerfGate_soft {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Su
     {c : SoftCall} (h : lerfGateS l x sur s = some ((), s')) (pre : GPreS N l s x sur sp c) :
     Step s.g s'.g (· = sp.o) (fun tag => HoonMap.get s.g.tags sp.o = some tag) ∧ StOK s' ∧
     s'.soft = s.soft ∧ s'.sofp = HoonMap.del s.sofp x ∧
+    DefsG s.g s'.g (fun y => y ∈ flattenNeed sur.ned) ∧
     ∃ K, (∀ b, HoonMap.get (unpM s.g) sp.o = some b →
         HoonMap.get (unpM s'.g) sp.o = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
       ∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K
@@ -439,7 +440,8 @@ theorem lerfGate_soft {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Su
     subst hlop
     have hs' := softEnd_some h
     subst hs'
-    refine ⟨st1, ok1S.retire x, rfl, rfl, [], fun b hb => ?_, fun v ml hh => ?_⟩
+    refine ⟨st1, ok1S.retire x, rfl, rfl, (fun y _ _ hy => (by rw [hg1]; exact hy : NoDB g1 y)), [],
+      fun b hb => ?_, fun v ml hh => ?_⟩
     · show HoonMap.get (unpM g1) sp.o = _
       rw [hU1, hb]
       rfl
@@ -481,7 +483,16 @@ theorem lerfGate_soft {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Su
       have D := M.sem (unproxy g2.cond)
         (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
         (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])
-      refine ⟨st1.trans st (fun _ _ hx => hx), ok3S.retire x, rfl, rfl, K.map (renPole (unproxy g2.cond)),
+      have DL : DefsG g1 g3 (fun y => y ∈ flattenNeed t) :=
+        leaf_dfs ok1 M.rest M.re_le M.cond_old ha' _ (fun p hp d hd => Or.inr
+          ((D.1 _ (List.mem_map_of_mem hp)).dst (by
+            have e : Opt.aliasDst (renPole (unproxy g2.cond) p) = (Opt.aliasDst p).map (unproxy g2.cond) := by
+              cases p <;> rfl
+            rw [e, hd]; rfl)))
+      have DG : DefsG s.g g3 (fun y => y ∈ flattenNeed sur.ned) := fun y hy hn hN =>
+        DL y (Nat.lt_of_lt_of_le hy hre1) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
+          (by rw [hg1]; exact hN)
+      refine ⟨st1.trans st (fun _ _ hx => hx), ok3S.retire x, rfl, rfl, DG, K.map (renPole (unproxy g2.cond)),
         fun b hb => hu b (by rw [hU1]; exact hb), fun v ml hh => ?_⟩
       have hcut := sureRequireLook_cut (List.range N) c.sur c.b.less sur s.g g1 t h3'
         (fun r hr => Nat.lt_of_lt_of_le (List.mem_range.1 hr) hN) sp hlook v
@@ -629,6 +640,8 @@ structure LerfW (N : Nat) (l : Need) (s s' : GenSf TM) (ents : List (LazyEnt LS)
     (∀ b, HoonMap.get (unpM s.g) j = some b →
       HoonMap.get (unpM s'.g) j = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
     ∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K (softG s j v ents)
+  /-- (DEFS), since 2026-12-17: the walk defines new registers and registers of the entries -/
+  dfs : DefsG s.g s'.g (fun y => ∃ e ∈ ents, y ∈ flattenNeed e.sure.ned)
 
 theorem WPreS.head {N : Nat} {l : Need} {s : GenSf TM} {e : LazyEnt LS} {rest : List (LazyEnt LS)}
     (pre : WPreS N l s (e :: rest)) : WPreS N l s [e] := by
@@ -670,7 +683,7 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
     obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
       (fun o ho => by rw [ho]; exact hp)
     obtain ⟨hlt, hso⟩ := pre.ho e hm hp
-    obtain ⟨st1, S1⟩ := lerfGate_law hg0
+    obtain ⟨st1, S1, D1⟩ := lerfGate_law hg0
       ⟨hok.gok, hlt, pre.hN, pre.lreg, pre.sreg e hm, pre.nodup e hm, pre.lax e hm⟩
     have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
       cases s1 with
@@ -682,7 +695,7 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
       rw [← es]; exact st1.okS s rfl hok (fun x _ hx => by rw [hx]; exact hso)
     refine ⟨st1.mono (fun x _ hx => ⟨e, hm, Or.inl ⟨hp, hx.symm⟩⟩) (fun t ht => ⟨e, hm, Or.inl ⟨hp, ht⟩⟩), ok1, e1,
       fun e' he' => by rw [List.mem_singleton.1 he', e2]; exact hp, fun x _ => by rw [e2],
-      fun v ml hh => ?_, fun j c hc => ?_⟩
+      fun v ml hh => ?_, fun j c hc => ?_, D1.wide (fun y _ hy => ⟨e, hm, hy⟩)⟩
     · obtain ⟨fe, G⟩ := S1 v ml hh
       exact ⟨fun _ => fe, fun e' he' _ => by rw [List.mem_singleton.1 he']; exact G⟩
     · have hj : j < s.g.bo := hok.key_lt hc
@@ -693,14 +706,15 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
   | some sp =>
     obtain ⟨c0, hc0⟩ := Option.isSome_iff_exists.1 (hok.sofp e.o sp hp)
     have hnl := pre.piece e hm sp hp c0 hc0
-    obtain ⟨st1, ok1, e1, e2, K1, hK1, M1⟩ := lerfGate_soft hg
+    obtain ⟨st1, ok1, e1, e2, DG1, K1, hK1, M1⟩ := lerfGate_soft hg
       ⟨hok, pre.hN, pre.lreg, pre.sreg e hm, pre.nodup e hm, hp, hc0, hnl⟩
     refine ⟨st1.mono (fun x _ hx => ⟨e, hm, Or.inr ⟨sp, hp, hx.symm⟩⟩)
         (fun t ht => ⟨e, hm, Or.inr ⟨sp, hp, ht⟩⟩), ok1, e1,
       fun e' he' => by rw [List.mem_singleton.1 he', e2, HoonMap.get_del, if_pos rfl],
       fun x hx => by rw [e2, HoonMap.get_del, if_neg (fun h => hx e hm h.symm)],
       fun v ml hh => ⟨fun _ => whole, fun e' he' hn => by
-        rw [List.mem_singleton.1 he', hp] at hn; cases hn⟩, fun j c hc => ?_⟩
+        rw [List.mem_singleton.1 he', hp] at hn; cases hn⟩, fun j c hc => ?_,
+      DG1.wide (fun y _ hy => ⟨e, hm, hy⟩)⟩
     by_cases hj : sp.o = j
     · subst hj
       rw [hc0] at hc
@@ -742,7 +756,9 @@ theorem LerfW.append {N : Nat} {l : Need} {s s1 s2 : GenSf TM} {A B : List (Lazy
     · have := hok.sofp e.o p hp
       rw [heq, hso] at this
       cases this
-  refine ⟨?_, w2.ok, w2.soft.trans w1.soft, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, w2.ok, w2.soft.trans w1.soft, ?_, ?_, ?_, ?_,
+    (w1.dfs.wide (fun y _ ⟨e, he, hy⟩ => ⟨e, List.mem_append_left _ he, hy⟩)).trans w2.dfs w1.step.re_le
+      (fun y _ ⟨e, he, hy⟩ => ⟨e, List.mem_append_right _ he, hy⟩)⟩
   · refine (w1.step.mono (fun x _ ⟨a, ha, r⟩ => ⟨a, List.mem_append_left _ ha, r⟩)
       (fun t ⟨a, ha, r⟩ => ⟨a, List.mem_append_left _ ha, r⟩)).trans
       (w2.step.mono (T' := WalkT s1 B) (fun _ _ hx => hx) (fun t ⟨b, hb, r⟩ => ?_)) (fun x _ hx => hT2 x hx)
@@ -824,7 +840,7 @@ theorem lerfWalkS_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (s s
     cases h'
     exact ⟨Step.refl s.g pre.ok.nodrop _ _, pre.ok, rfl, fun e he => (by cases he), fun _ _ => rfl,
       fun v ml _ => ⟨fun _ => whole, fun e he => (by cases he)⟩,
-      fun j c _ => ⟨[], fun b hb => (by rw [hb]; rfl), fun v ml _ => MovesCut.nil _ _ _ _ _⟩⟩
+      fun j c _ => ⟨[], fun b hb => (by rw [hb]; rfl), fun v ml _ => MovesCut.nil _ _ _ _ _⟩, DefsG.refl _ _⟩
   | e :: rest, s, s', h, pre => by
     have h' : (lerfGateS l e.o e.sure >>= fun _ => walkEntsS (lerfGateS l) rest) s = some ((), s') := h
     obtain ⟨u, s1, hg, hw⟩ := bind_some h'
@@ -1097,8 +1113,37 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     obtain ⟨b5, hb5, e5⟩ := sa.keepU ok4 x b3 (by rw [hU4]; exact hb3)
     exact ⟨b5, hb5, e5.trans e3⟩
   have cr := copyNeed_rel _ _ _ _ _ _ _ hc
+  -- (DEFS): the hop block, the walk, the moves
+  have ND2 : ∀ y, NoDef s y → NoDef s2 y := fun y h => by
+    rw [hs2]
+    exact (h.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1]) (by rw [hg1]) rfl).emit _ (by simp [Opt.blockDefs])
+  have ND3 : ∀ y, y < g1.re → (∀ e ∈ laz.ents, y ∉ flattenNeed e.sure.ned) → NoDef s2 y → NoDef s3 y :=
+    fun y hy hn h => DefsG.defs W.dfs W.soft y (by rw [hre2]; exact hy) (fun ⟨e, he, hm⟩ => hn e he hm) h
+  have ND5 : ∀ y, y ∉ K.filterMap Opt.aliasDst → NoDef s3 y →
+      NoDef (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) y := fun y hy h =>
+    NoDef.of_raw (s := ⟨g', s3.soft, s3.sofp⟩)
+      (noDB_addOps ha ok4.nodrop
+        (fun _ _ hb => (h.same (s' := ⟨g4, s3.soft, s3.sofp⟩) (by rw [C.rest]) hc4 rfl).blk_raw hb)
+        (fun p hp d hd => by
+          rw [unproxy_fix (hcn d (C.kregs p hp d (aliasDst_mem hd))).2]
+          exact fun e => hy (e ▸ List.mem_filterMap.2 ⟨p, hp, hd⟩)))
+      h.pro h.req
   refine
     { ok := ok5S
+      defs := fun y hy hn h => ND5 y (fun hm => by
+          obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
+          rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1
+          · exact hn (hsnreg y h1)
+          · have := (hlreg y h1).1; omega)
+        (ND3 y (by omega) (fun e he hm => hn (hentreg e he y hm)) (ND2 y h))
+      once := fun x hx => ND5 x (C.ndst x hx) (by
+        rcases C.regs x hx with h1 | h1 | h1
+        · exact ND3 x (by have := hG.regs x (hsnreg x h1); omega) (fun e he hm => hesn e he x hm h1)
+            (ND2 x (hG.once x (hsnreg x h1)))
+        · exact ND3 x (hlreg x h1).2 (fun e he hm => by
+            have := hG.regs x (hentreg e he x hm); have := (hlreg x h1).1; omega)
+            (ND2 x (NoDef.of_ge hok (hlreg x h1).1))
+        · exact NoDef.of_ge ok3S h1.1)
       soft := hsoL
       sofp_old := fun x hx => by
         show HoonMap.get s3.sofp x = HoonMap.get s.sofp x

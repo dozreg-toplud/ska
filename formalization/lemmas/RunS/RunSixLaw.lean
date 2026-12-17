@@ -212,7 +212,8 @@ theorem lerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {s
     (hok0 : StOK s0) (L : LerfPost s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩) :
     GoalN s1 (ofSure sur) (jmp0 s0.g.bo) ∧ StatPre s1 (CGoalL.next (ofSure sur) (jmp0 s0.g.bo)) region ∧
       noneEquivalentL (⟨Sure.bunt, (ofSure sur).ents⟩ : Lazy LS) = true := by
-  refine ⟨⟨rfl, L.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_⟩,
+  refine ⟨⟨rfl, L.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
+    fun x hx => L.once x (by rw [lazyRegs_ofSure] at hx; exact hx)⟩,
     StatPre.of_sure L.norm L.lax, rfl⟩
   · show HoonMap.get s1.soft s0.g.bo = none
     rw [L.soft]; exact hok0.soft_none (Nat.le_refl _)
@@ -251,6 +252,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
             (fun ⟨x, hx, _⟩ => noE hx)]
           exact L.frame o ho hne hsb
         th_lax := fun h _ => absurd h (by omega)
+        defs := L.defs.trans hP.defs (by omega) (fun x hx h => (hreg x h).1.resolve_left (by omega))
+        once := hP.once
         jumps := L.jumps.trans hP.jumps (by omega) (fun t ht h => by
           have h' : t = s0.g.bo := h
           omega)

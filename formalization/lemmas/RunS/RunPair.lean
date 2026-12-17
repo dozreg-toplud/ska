@@ -131,6 +131,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (hPr : ∀ r ∈ flattenNeed surP.ned, s1.g.re ≤ r ∧ r < s3.g.re)
     (hPn : (flattenNeed surP.ned).Nodup)
     (hPc : ∀ r ∈ flattenNeed surP.ned, HoonMap.get s3.g.cond r = none)
+    (hPo : ∀ r ∈ flattenNeed surP.ned, NoDef s3 r)
     (hPQ : ∀ r ∈ flattenNeed surP.ned, r ∉ flattenNeed surQ.ned)
     (hPnorm : NoPNN surP.ned) (hPlax : laxIn false surP.ned = true)
     {nexFol : NextL LS} (PQ : PostN s3 s5 (ofSure surQ) thQ region nexFol) (gQ : Ents E s5 nexFol.laz)
@@ -139,6 +140,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hQl : thQ.there < s1.g.bo → noLax surQ.ned = true ∧ noLax surP.ned = true) :
     pre s7 ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
+      Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
@@ -151,7 +153,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           | some (Tone.zero vp) =>
               RunNexS w s5 nexFol subj fc (riders nexFol.th.there ((ofSure surP, vp, fP) :: rs))
           | x => x)) ∧
-    (∀ (surG : Sure LS) (thG : Jmp), PostN0 s1 s7 (ofSure surG) thG region nex) ∧
+    (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
+      PostN0 s1 s7 (ofSure surG) thG region nex) ∧
     (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
@@ -167,7 +170,10 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       by rw [lazyRegs_ofSure]; exact hPn,
       fun r hr => by
         rw [lazyRegs_ofSure] at hr
-        rw [PQ.cond_old r (hPr r hr).2]; exact hPc r hr⟩
+        rw [PQ.cond_old r (hPr r hr).2]; exact hPc r hr,
+      fun r hr => by
+        rw [lazyRegs_ofSure] at hr
+        exact PQ.defs r (hPr r hr).2 (fun h => by rw [lazyRegs_ofSure] at h; exact hPQ r hr h) (hPo r hr)⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp (ofSure surP) nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5
     (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax)
   have b56 := PP.bo_le
@@ -234,6 +240,11 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => by
+        rw [lazyRegs_ofSure] at h
+        rcases (PQ.regs x hx).1 with a | a
+        · have := (hPr x h).2; omega
+        · rw [lazyRegs_ofSure] at a; exact hPQ x h a) (PQ.once x hx)
       ent := fun q hq => up56 _ (PQ.ent q hq).2
       apart := fun e he m hm hem => by
         have a := eS ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
@@ -266,8 +277,20 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have h1 : nexFol.th.there < s1.g.bo := by omega
       have h2 : nexFol.th.there = thQ.there := PQ.th_new.resolve_left (by omega)
       rw [h', h0, h2]; exact hG' (h2 ▸ h1))
-  have PN0 : ∀ (surG : Sure LS) (thG : Jmp), PostN0 s1 s7 (ofSure surG) thG region nex := fun surG thG =>
+  have PN0 : ∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
+      PostN0 s1 s7 (ofSure surG) thG region nex := fun surG thG hXd =>
       { ok := L.ok
+        defs := (((hXd.trans PQ.defs r13 (fun x hx h => by
+            rw [lazyRegs_ofSure] at h; have := hQr x h; omega)).trans PP.defs (by omega) (fun x hx h => by
+            rw [lazyRegs_ofSure] at h; have := (hPr x h).1; omega)).trans L.defs (by omega) (fun x hx h => by
+            rcases h with h | h
+            · rcases (PP.regs x h).1 with a | a
+              · omega
+              · rw [lazyRegs_ofSure] at a; have := (hPr x a).1; omega
+            · rcases (PQ.regs x h).1 with a | a
+              · omega
+              · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
+        once := L.once
         bo_le := by omega
         re_le := by omega
         frame := fun o ho _ _ _ => by
@@ -370,7 +393,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
             rcases PQ.lab_new x he p hp with h | ⟨e, he', _⟩
             · omega
             · exact (noE he').elim }
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hG' => ⟨PN0 surG thG, JT _ hJ hG'⟩, ?_, ?_, PN0, JT⟩
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' => ⟨PN0 surG thG hD, JT _ hJ hG'⟩, ?_, ?_, PN0, JT⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

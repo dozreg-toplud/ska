@@ -250,6 +250,38 @@ theorem cutG_blocks (G : Gen TM) (o : Nat) (b : Blob) (tag : List Nat) (g : Nat)
       if x = G.bo + 3 then some ⟨flattenNeed t, [], Termin.hop (jmp0 (G.bo + 2))⟩ else HoonMap.get G.blocks x := by
   simp only [cutG, HoonMap.get_put]
 
+/-- (DEFS) of the cut: the join has the registers of `t` as its parameters, the block `in` holds what `o` held,
+and no other new block defines a register. -/
+theorem cut_dfs {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
+    (hok : GOK G) (hb : HoonMap.get G.blocks o = some b) (hpar : b.par = []) (hR : G.re ≤ R)
+    (ht : ∀ x ∈ flattenNeed t, x < G.re ∧ HoonMap.get G.cond x = none) :
+    DefsG G (cutG G o b tag g t t0 t1 R) (fun x => x ∈ flattenNeed t) := by
+  intro x hx hn hN o' b' hb' d hd
+  obtain ⟨s, rfl, hs⟩ := hok
+  have hu : ∀ y, y < s.g.re → unproxy (cutG s.g o b tag g t t0 t1 R).cond y = unproxy s.g.cond y := fun y hy =>
+    unproxy_put_ne _ _ _ _ _ (by omega)
+  rw [cutG_blocks] at hb'
+  split at hb'
+  · cases hb'; simp [Opt.blockDefs, hpar] at hd
+  · split at hb'
+    · cases hb'
+      have hd' : d ∈ b.par ++ Opt.blockDefs b := by
+        have hd : d ∈ Opt.blockDefs b := by simpa [Opt.blockDefs, hpar] using hd
+        exact List.mem_append_right _ hd
+      rw [hu d (hs.defs o b hb d hd')]; exact hN o b hb d hd'
+    · split at hb'
+      · cases hb'; simp [Opt.blockDefs] at hd
+      · split at hb'
+        · cases hb'; simp [Opt.blockDefs] at hd
+        · split at hb'
+          · cases hb'; simp [Opt.blockDefs] at hd
+          · split at hb'
+            · cases hb'
+              have hd' : d ∈ flattenNeed t := by simpa [Opt.blockDefs] using hd
+              rw [hu d (ht d hd').1, unproxy_fix (ht d hd').2]
+              exact fun e => hn (e ▸ hd')
+            · rw [hu d (hs.defs o' b' hb' d hd)]; exact hN o' b' hb' d hd
+
 /-! ## 3. A well formed state with blocks in front of what one block held -/
 
 /-- **A well formed state stays well formed** when a block `o` that is no block of a bond gets new blocks in
@@ -680,7 +712,8 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
       have := hfresh x hx
       rw [hre3, hc3 x (by omega)]
       exact ⟨by omega, pre.ok.cond_none this.1⟩
-  obtain ⟨s0, S0⟩ := ih0 G.bo t0 G3 G4 hm0 ⟨ok3, by rw [hbo3]; omega,
+  have DC : DefsG G G3 (fun x => x ∈ flattenNeed t) := by rw [hG3]; exact cut_dfs pre.ok hb hpar hR pre.treg
+  obtain ⟨s0, S0, D0⟩ := ih0 G.bo t0 G3 G4 hm0 ⟨ok3, by rw [hbo3]; omega,
     fun x hx => by
       simp only [flattenNeed, List.mem_singleton] at hx
       rw [hx, hre3]; omega,
@@ -692,7 +725,7 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have ok4 := s0.ok ok3
   have hbo4 : G.bo + 5 ≤ G4.bo := by rw [← hbo3]; exact s0.bo_le
   have hre4 : R + 1 ≤ G4.re := by rw [← hre3]; exact s0.re_le
-  obtain ⟨s1, S1⟩ := ih1 (G.bo + 1) t1 G4 G' hm1 ⟨ok4, by omega,
+  obtain ⟨s1, S1, D1⟩ := ih1 (G.bo + 1) t1 G4 G' hm1 ⟨ok4, by omega,
     fun x hx => by
       have := pre.lreg x (hinl x hx); omega,
     fun x hx => s0.treg (fresh3 x (Or.inr hx)), nd1,
@@ -707,7 +740,9 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
       rw [s0.tags (G.bo + 1) (by rw [hbo3]; omega), tg1] at h; cases h; exact htag)
   have sAll : Step G G' (· = o) (fun tg => HoonMap.get G.tags o = some tg) :=
     (sC.trans s0' (fun x hx (e : x = G.bo) => by omega)).trans s1' (fun x hx (e : x = G.bo + 1) => by omega)
-  refine ⟨sAll, ?_⟩
+  refine ⟨sAll, ?_, (DC.trans D0 (by rw [hre3]; omega) (fun x hx h => by
+      have := hfresh x (Or.inl h); omega)).trans D1 (by omega) (fun x hx h => by
+      have := hfresh x (Or.inr h); omega)⟩
   -- the open code of the six blocks in the last state
   have fr : ∀ x, x < G3.bo → x ≠ G.bo → x ≠ G.bo + 1 → HoonMap.get (unpM G') x = HoonMap.get (unpM G3) x :=
     fun x hx a c => by

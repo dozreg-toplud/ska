@@ -276,7 +276,12 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_⟩
+      fun r hr => ?_, fun r hr => ?_⟩
+    rotate_right 1
+    · rw [lazyRegs_ofSure] at hr
+      rw [rQ r hr, hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]; omega)
     · show HoonMap.get s3.soft s1.g.bo = none
       rw [hso3]; exact hok.soft_none (Nat.le_refl _)
     · rw [lazyRegs_ofSure] at hr
@@ -297,12 +302,21 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (fun r hr => by rw [rP r hr, hre3]; omega)
     (by simp [lazyReg, flattenNeed])
     (fun r hr => by rw [rP r hr, hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
+    (fun r hr => by
+      rw [rP r hr, hs3]
+      exact NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_refl _) rfl rfl rfl _ (by
+        simp [Opt.blockDefs, Opt.aliasDst]; omega))
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
     trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
   refine ⟨hpb, PP _ _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
-      simp [finTargets] at ht; exact Or.inr ht)) (fun h => absurd h (Nat.lt_irrefl _)), ?_, gb⟩
+      simp [finTargets] at ht; exact Or.inr ht)) (by
+    rw [hs3]
+    exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
+      simp [Opt.blockDefs, Opt.aliasDst] at hd
+      rw [hd]
+      exact Or.inr ⟨hpc, by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩)) (fun h => absurd h (Nat.lt_irrefl _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
@@ -523,6 +537,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   req_old := ReqOld.of_eq (fun x _ => by rw [K.soft])
   run := fun w v f rs hW hN hRA _ => K.run w v f rs hW hN hRA
   jumps := K.jumps
+  defs := K.defs
+  nodef := K.nodef
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
 open, the entries of the need at blocks or at soft labels. -/

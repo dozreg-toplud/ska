@@ -197,6 +197,11 @@ theorem sixMid_get (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (o : Nat) :
 theorem pickT_new {a b t : Nat} (h : PickT (CGoalL.pick (jmp0 a) (jmp0 b) : CGoalL LS) t) : t = a ∨ t = b := h
 
 /-- (JUMPS) of the two blocks of the test. -/
+theorem sixMid_defs (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) (R : Nat → Prop) :
+    Defs s (sixMid s j0 j1 region) R :=
+  fun _ _ _ h => NoDef.same (s := emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩)
+    ((h.emit _ (by simp [Opt.blockDefs])).emit _ (by simp [Opt.blockDefs])) rfl rfl rfl
+
 theorem sixMid_jmps (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
     Jmps s (sixMid s j0 j1 region) (fun t => t = j0.there ∨ t = j1.there) :=
   fun t _ hn h => NoJmp.same (s := emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩)
@@ -527,6 +532,9 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   /-- the two targets are no blocks of a bond (since the fold of (DOM), 2026-12-16) -/
   ns0 : HoonMap.get s2.soft nex0.th.there = none
   ns1 : HoonMap.get s2.soft nex1.th.there = none
+  /-- (ONCE) of the needs of the two branches -/
+  o0 : Once s2 nex0.laz
+  o1 : Once s2 nex1.laz
 
 /-- What the rest of the case hands back, from the state `s2` after the branches to `s7` with `nex`.  An old
 block that holds no entry of the needs of the branches has the same open code; a new proxy has a tag that ends
@@ -574,6 +582,9 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     ∃ e, (e ∈ entries (A 0) nex0.laz whole ∨ e ∈ entries (A 0) nex1.laz whole) ∧ e.o = x.o
   /-- (JUMPS), since 2026-12-17: the two blocks of the test hop to the `then`s of the branches -/
   jumps : Jmps s2 s7 (fun t => t = nex0.th.there ∨ t = nex1.th.there)
+  /-- (DEFS) and (ONCE) -/
+  defs : Defs s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+  once : Once s7 nex.laz
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -957,7 +968,14 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
         · omega
   exact
     { goal := ⟨PC.th_args, PC.th_blk, thS, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
-        PC.ncond⟩
+        PC.ncond, PC.once⟩
+      once2 := fun x hx => by
+        rw [sideNeed_regs] at hx
+        have D : Defs s2 s6 NoT := (show Defs s2 s5 NoT from by rw [hs5]; exact sixMid_defs s2 _ _ rb _).trans
+          PC.defs (by omega) (fun _ _ h => h)
+        rcases List.mem_append.1 hx with h | h
+        · exact D x (B.r0 x h).2 (fun h => h) (B.o0 x h)
+        · exact D x (B.r1 x h).2 (fun h => h) (B.o1 x h)
       ent := fun q hq => PC.entAt hok5 (hL5 q hq)
       apart := fun e he m hm hem => by
         have a := ebC (A 0) whole ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
@@ -1102,7 +1120,13 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     TY.2, TY.1.2, TY.1.1, ?_, ?_, ?_, ?_, ?_,
     ((show Jmps s2 s5 _ from by rw [hs5]; exact sixMid_jmps s2 _ _ rb).trans PC.jumps (by omega)
       (fun t ht h => by have := pickT_new h; omega)).trans L.jumps (by omega)
-      (fun t ht h => by have h' : t = nexCond.th.there := h; omega)⟩, ?_, ?_⟩
+      (fun t ht h => by have h' : t = nexCond.th.there := h; omega),
+    (((show Defs s2 s5 NoT from by rw [hs5]; exact sixMid_defs s2 _ _ rb _).trans PC.defs (by omega)
+      (fun _ _ h => h)).wide (fun _ _ h => h.elim)).trans L.defs (by omega) (fun x hx h => by
+        rcases h with h | h
+        · have := (PC.regs x h).1; omega
+        · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
+    L.once⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1463,6 +1487,8 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
       x01 := fun x hx => by have := eb1 _ _ x hx; omega
       x10 := fun x hx => by have := eb0 _ _ x hx; omega
       xe := fun x hx e he => by have := eb0 _ _ x hx; have := eb1 _ _ e he; omega
+      o0 := P0.once
+      o1 := fun x hx => P0.defs x (P1.regs x hx).2 (fun h => h) (P1.once x hx)
       r0 := fun x hx => by have := P0.regs x hx; omega
       r1 := fun x hx => by have := P1.regs x hx; omega
       nd0 := P0.nodup
@@ -1532,7 +1558,12 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     ((P1.jumps.trans P0.jumps P1.bo_le (fun _ _ h => h)).trans T.jumps (by omega) (fun t ht h => by
       rcases h with h | h
       · exact P0.th_new.resolve_left (by omega) |> (h ▸ ·)
-      · exact P1.th_new.resolve_left (by omega) |> (h ▸ ·)))⟩, ?_, g7⟩
+      · exact P1.th_new.resolve_left (by omega) |> (h ▸ ·))),
+    ((P1.defs.trans P0.defs hre01 (fun _ _ h => h)).trans T.defs (by omega) (fun x hx h => by
+      rcases h with h | h
+      · have := (P0.regs x h).1; omega
+      · have := (P1.regs x h).1; omega)),
+    T.once⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]

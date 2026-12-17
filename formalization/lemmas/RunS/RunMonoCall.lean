@@ -248,6 +248,30 @@ theorem monoS2_jmps (plO : Nat → Pole) (plP : Nat → Nat → Pole) (s1 : GenS
       Termin.hop (jmp0 out)⟩))) t := j1.same rfl rfl
   exact (j2.emit _ (by simp [finTargets]; omega)).emit _ (by simp [finTargets]; omega)
 
+/-- (DEFS) of the three blocks of the call: they write `pro` and three of the four new registers, not
+`sub-pes`. -/
+theorem monoS2_nodef {s1 : GenSf TM} (hok : StOK s1) {bl : Bell} {plO : Nat → Pole} {plP : Nat → Nat → Pole}
+    {subV : List Nat} {mdO : Bool} (hplO : ∀ d, CallOp (plO d) bl subV d mdO)
+    (hplP : ∀ s d, CallOp (plP s d) bl [s] d true) {out pro x : Nat}
+    (hpc : HoonMap.get s1.g.cond pro = none) (hN : NoDef s1 x) (hxp : x ≠ pro)
+    (hx : x < s1.g.re ∨ x = s1.g.re + 1) : NoDef (monoS2 plO plP s1 out pro) x := by
+  have n0 : NoDef (reS (reS s1)) x := hN.same rfl rfl rfl
+  have n1 := n0.emit ⟨[s1.g.re], [Pole.mov s1.g.re pro], Termin.hop (jmp0 out)⟩ (fun d hd e => by
+    have e' : unproxy s1.g.cond d = x := e
+    have hd' : d = s1.g.re ∨ d = pro := by
+      simp [Opt.blockDefs, Opt.aliasDst] at hd
+      omega
+    rcases hd' with hd' | hd'
+    · rw [hd', unproxy_ge hok (Nat.le_refl _)] at e'; omega
+    · rw [hd', unproxy_fix hpc] at e'; exact hxp e'.symm)
+  have n2 : NoDef (reS (reS (emitS (reS (reS s1)) ⟨[s1.g.re], [Pole.mov s1.g.re pro],
+      Termin.hop (jmp0 out)⟩))) x := n1.same rfl rfl rfl
+  refine (n2.emit _ (fun d hd e => ?_)).emit _ (fun d hd e => ?_)
+  · have e' : unproxy s1.g.cond d = x := e
+    rw [callOp_defs (hplO _) _ d hd, unproxy_ge hok (by omega)] at e'; omega
+  · have e' : unproxy s1.g.cond d = x := e
+    rw [callOp_defs (hplP _ _) _ d hd, unproxy_ge hok (by omega)] at e'; omega
+
 set_option maxHeartbeats 1600000 in
 /-- **The state of the blocks of the call**: `monoMidG` from `s1` is the three blocks, then `+mono-try-call` from
 `monoS2`.  Nothing old is changed, and in the open code of `monoS2` the three blocks are as emitted. -/
@@ -687,17 +711,26 @@ theorem monoMid_ext {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1) {out
     (hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoMidG plO plP subNed out pro) s1 = some ((subPes, o), s3)) :
     subPes = s1.g.re + 1 ∧ MonoExt s1 s3 ∧ s1.g.re + 4 ≤ s3.g.re ∧ s1.g.bo + 1 ≤ o ∧
-      (∃ b, HoonMap.get (unpM s3.g) o = some b ∧ b.par = []) ∧ Jmps s1 s3 (fun t => t = out) := by
+      (∃ b, HoonMap.get (unpM s3.g) o = some b ∧ b.par = []) ∧ Jmps s1 s3 (fun t => t = out) ∧
+      ∀ x, NoDef s1 x → x ≠ pro → x ∉ flattenNeed subNed → (x < s1.g.re ∨ x = s1.g.re + 1) → NoDef s3 x := by
   obtain ⟨rfl, X2, hlt, _, hbO, _⟩ := monoMid_cases hok hsn0 hout hpro hpc hplO hplP hsr hsc h
   have e2re : (monoS2 plO plP s1 out pro).g.re = s1.g.re + 4 := rfl
   have e2bo : (monoS2 plO plP s1 out pro).g.bo = s1.g.bo + 3 := rfl
+  have N3 : ∀ x, NoDef s1 x → x ≠ pro → x ∉ flattenNeed subNed → (x < s1.g.re ∨ x = s1.g.re + 1) →
+      NoDef s3 x := fun x hN hxp hxn hx =>
+    mono_loop_nodef (s1.g.bo + 2) x subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok
+      (fun t => by rw [X2.soft]; exact hsn0 t)
+      (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+      (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega))
+      (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+      (by rw [e2re]; omega) hxn (monoS2_nodef hok hplO hplP hpc hN hxp hx)
   obtain ⟨⟨XL, JL⟩, DL, _⟩ := mono_loop (s1.g.bo + 2) subNed (s1.g.re + 1) (s1.g.bo + 1) _ s3 o hlt X2.ok (fun t => by rw [X2.soft]; exact hsn0 t)
     (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
     (by rw [monoS2_cond]; exact cond_none_of_ge hok (by omega))
     (fun k hk => by rw [monoS2_cond]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
   refine ⟨rfl, X2.trans XL, by have := XL.re_le; omega, ?_, ?_,
     (monoS2_jmps plO plP s1 out pro).trans JL (by rw [e2bo]; omega) (fun t ht h' => by
-      rcases h' with e | e <;> omega)⟩
+      rcases h' with e | e <;> omega), N3⟩
   · rcases DL with ⟨e, _⟩ | ⟨h1, _, _⟩
     · omega
     · rw [e2bo] at h1; omega
@@ -792,7 +825,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     exact cond_none_of_ge hok (hreg r hr').1
   have hsr : ∀ r ∈ flattenNeed subNed, r < s1.g.re := fun r hr' => by have := (hreg r hr').2; omega
   have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hmn.nolax
-  obtain ⟨eP, X3, hre3, hoge, hbo, J3⟩ := monoMid_ext hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3
+  obtain ⟨eP, X3, hre3, hoge, hbo, J3, N3⟩ := monoMid_ext hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3
   subst eP
   have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt region).rew (by omega)
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hp1
@@ -806,9 +839,17 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     (fun r hr' => by
       have e : r = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hr'
       subst e; rw [X3.cond]; exact cond_none_of_ge hok1 (by omega))
+    (fun r hr' => by
+      have e : r = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hr'
+      subst e
+      exact N3 _ (NoDef.of_ge hok1 (by omega)) (by omega) (fun hk => by have := hsr _ hk; omega) (Or.inr rfl))
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (J3.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
+    (fun x hx hn hN => N3 x (hN.same rfl rfl rfl)
+      (fun e => hn (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
+      (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega)
+      (Or.inl (by have h2 : x < sa.g.re := hx; omega)))
     (fun h => absurd (show o < s1.g.bo from h) (by omega)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
@@ -985,7 +1026,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   have hp1 : SoftNone s1 := PreOK.none sa s1 (fun o ho' => KF.soft_keys o ho') hps
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
-    hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM)) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
+    hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   have hRA' : RidersApart rs := (List.pairwise_cons.1 hRA).2
@@ -1090,6 +1131,8 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hre1 : sx.g.re < s1.g.re := KF.re_lt
   have MID : CallMid sa M s1 out pro :=
     { ok := KF.ok
+      nodef := fun r h1 h2 => KF.defs r (by omega) (fun hl => by have h3 : M ≤ r := (Pq.regs r hl).1; omega)
+        (Pq.defs r h2 (fun h => h) (NoDef.same (s := sa) (s' := rew sa M) (NoDef.of_ge hok h1) rfl rfl rfl))
       bo := by omega
       blk := KF.blk
       pro_ge := by omega
@@ -1566,18 +1609,27 @@ theorem monoTail_ext {s0 s3 : GenSf TM} (hok : StOK s0) (hsn0 : SoftNone s0) {b 
     (hsr : ∀ r ∈ flattenNeed subNed, r < s0.g.re) (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s0.g.cond r = none)
     {subPes o : Nat} (h : liftS (monoTailG b rin subNed) s0 = some ((subPes, o), s3)) :
     subPes = s0.g.re ∧ MonoExt s0 s3 ∧ s0.g.re + 1 ≤ s3.g.re ∧ s0.g.bo ≤ o ∧
-      (∃ bk, HoonMap.get (unpM s3.g) o = some bk ∧ bk.par = []) ∧ Jmps s0 s3 NoT := by
+      (∃ bk, HoonMap.get (unpM s3.g) o = some bk ∧ bk.par = []) ∧ Jmps s0 s3 NoT ∧
+      ∀ x, NoDef s0 x → x ∉ flattenNeed subNed → x < s0.g.re + 1 → NoDef s3 x := by
   obtain ⟨rfl, X2, hlt, hbO, _⟩ := monoTail_cases hok hsn0 hsr hsc h
   have e2re : (monoT2 b rin subNed s0).g.re = s0.g.re + 1 := rfl
   have e2bo : (monoT2 b rin subNed s0).g.bo = s0.g.bo + 2 := rfl
   have e2c : (monoT2 b rin subNed s0).g.cond = s0.g.cond := rfl
+  have N3 : ∀ x, NoDef s0 x → x ∉ flattenNeed subNed → x < s0.g.re + 1 → NoDef s3 x := fun x hN hxn hx =>
+    mono_loop_nodef (s0.g.bo + 1) x subNed s0.g.re s0.g.bo _ s3 o hlt X2.ok
+      (fun t => by rw [X2.soft]; exact hsn0 t)
+      (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
+      (by rw [e2c]; exact cond_none_of_ge hok (by omega))
+      (fun k hk => by rw [e2c]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
+      (by rw [e2re]; omega) hxn
+      (((hN.same (s' := reS s0) rfl rfl rfl).emit _ (by simp [Opt.blockDefs])).emit _ (by simp [Opt.blockDefs]))
   obtain ⟨⟨XL, JL⟩, DL, _⟩ := mono_loop (s0.g.bo + 1) subNed s0.g.re s0.g.bo _ s3 o hlt X2.ok (fun t => by rw [X2.soft]; exact hsn0 t)
     (by rw [e2re]; omega) (fun k hk => by rw [e2re]; have := hsr k hk; omega)
     (by rw [e2c]; exact cond_none_of_ge hok (by omega))
     (fun k hk => by rw [e2c]; exact hsc k hk) (by rw [e2bo]; omega) (by rw [e2bo]; omega)
   refine ⟨rfl, X2.trans XL, by have := XL.re_le; omega, ?_, ?_,
     (monoT2_jmps b rin subNed s0).trans JL (by rw [e2bo]; omega) (fun t ht h' => by
-      rcases h' with e | e <;> omega)⟩
+      rcases h' with e | e <;> omega), N3⟩
   · rcases DL with ⟨e, _⟩ | ⟨h1, _, _⟩
     · omega
     · rw [e2bo] at h1; omega
@@ -1630,7 +1682,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get (rew sa M).g.cond r = none := fun r hr' =>
     cond_none_of_ge hok (hreg r hr').1
   have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hen.nolax b bNed hbn
-  obtain ⟨eP, X3, hre3, hoge, hbo, J3⟩ := monoTail_ext hok0 hps hsr hsc hcb
+  obtain ⟨eP, X3, hre3, hoge, hbo, J3, N3⟩ := monoTail_ext hok0 hps hsr hsc hcb
   have eM : (rew sa M).g.re = M := rfl
   rw [eM] at eP
   subst eP
@@ -1654,10 +1706,18 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun r hr' => by
       have e : r = subPes := by simpa [lazyReg, flattenNeed] using hr'
       subst e; rw [X3.cond]; exact cond_none_of_ge hok hM)
+    (fun r hr' => by
+      have e : r = subPes := by simpa [lazyReg, flattenNeed] using hr'
+      subst e
+      exact N3 r (NoDef.of_ge hok0 (show (rew sa r).g.re ≤ r from Nat.le_refl _))
+        (fun hk => Nat.lt_irrefl _ (hreg _ hk).2) (Nat.lt_succ_self _))
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4' h5 h6 h7
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
   refine ⟨hpb, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     ((J3.base (sa := sa) (Nat.le_refl _) rfl rfl).wide (fun _ _ h => h.elim))
+    (fun x hx _ hN => N3 x (hN.same rfl rfl rfl)
+      (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega)
+      (Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le hx hM)))
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS

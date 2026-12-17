@@ -912,4 +912,56 @@ theorem triOld_glue (v : Noun) (f F : Form) : ∀ (T : List Tri),
         h t (by simp) x (List.mem_append_right _ hx)))
         (triOld_glue v f F T (fun t' ht' => h t' (List.mem_cons_of_mem _ ht'))))
 
+/-! ## (DEFS) of the merges (2026-12-17, Fable 5.2, finding F-M) -/
+
+/-- **What the ops of the merges define**: a register of a merged need is a register of the two needs of its
+merge or a new one; an op of a merge defines a register of the two needs of its merge, and no register of a
+merged need. -/
+theorem mer_dsts {g g' : Gen TM} {T : List Tri} (h : Mer g g' T) : g.drop = false →
+    (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < g.re) →
+    (∀ t ∈ T, ∀ x ∈ flattenNeed t.n, x ∈ t.regs ∨ g.re ≤ x) ∧
+    (∀ t ∈ T, ∀ d ∈ t.K.filterMap Opt.aliasDst, d ∈ t.regs ∧ ∀ t' ∈ T, d ∉ flattenNeed t'.n) := by
+  induction h with
+  | nil g => exact fun _ _ _ => ⟨fun t ht => (by cases ht), fun t ht => (by cases ht)⟩
+  | @cons g ga gb g' t T pair laxl laxr need ops rest ih =>
+    intro hd hnd hlt
+    have hnd' : (t.regs ++ T.flatMap Tri.regs).Nodup := by simpa [List.flatMap_cons] using hnd
+    obtain ⟨n1, n2, n3⟩ := List.nodup_append.1 hnd'
+    have hlt1 : ∀ x ∈ t.regs, x < g.re := fun x hx => hlt x (List.mem_flatMap.2 ⟨t, List.mem_cons_self, hx⟩)
+    have hlt2 : ∀ t' ∈ T, ∀ x ∈ t'.regs, x < g.re := fun t' ht' x hx =>
+      hlt x (List.mem_flatMap.2 ⟨t', List.mem_cons_of_mem _ ht', hx⟩)
+    obtain ⟨K, hK, C⟩ := copyNeed_sem t.l.ned t.r.ned [] g ga t.n t.K need pair laxl laxr n1 hlt1
+    rw [List.append_nil] at hK
+    rw [← hK] at C
+    have hda : ga.drop = false := by rw [C.rest]; exact hd
+    have hP := prep_addOps ga gb t.o t.K hda ops
+    have hdb : gb.drop = false := by rw [hP.rest]; exact hda
+    have hre : g.re ≤ gb.re := Nat.le_trans C.re_le hP.re_le
+    obtain ⟨i1, i2⟩ := ih hdb n2 (fun x hx => by
+      obtain ⟨t', ht', hx'⟩ := List.mem_flatMap.1 hx
+      exact Nat.lt_of_lt_of_le (hlt2 t' ht' x hx') hre)
+    refine ⟨fun t' ht' x hx => ?_, fun t' ht' d hdd => ?_⟩
+    · rcases List.mem_cons.1 ht' with rfl | ht'
+      · rcases C.regs x hx with h | h | h
+        · exact Or.inl (List.mem_append_left _ h)
+        · exact Or.inl (List.mem_append_right _ h)
+        · exact Or.inr h.1
+      · exact (i1 t' ht' x hx).imp id (fun h => Nat.le_trans hre h)
+    · rcases List.mem_cons.1 ht' with rfl | h2
+      · have hdr : d ∈ t'.regs := lop_dst C.lop d hdd
+        refine ⟨hdr, fun t'' ht'' hx => ?_⟩
+        rcases List.mem_cons.1 ht'' with rfl | ht''
+        · exact C.ndst d hx hdd
+        · rcases i1 t'' ht'' d hx with h | h
+          · exact n3 d hdr d (List.mem_flatMap.2 ⟨t'', ht'', h⟩) rfl
+          · have := hlt1 d hdr; omega
+      · obtain ⟨j1, j2⟩ := i2 t' h2 d hdd
+        refine ⟨j1, fun t'' ht'' hx => ?_⟩
+        rcases List.mem_cons.1 ht'' with rfl | ht''
+        · rcases C.regs d hx with h | h | h
+          · exact n3 d (List.mem_append_left _ h) d (List.mem_flatMap.2 ⟨t', h2, j1⟩) rfl
+          · exact n3 d (List.mem_append_right _ h) d (List.mem_flatMap.2 ⟨t', h2, j1⟩) rfl
+          · have := hlt2 t' h2 d j1; omega
+        · exact j2 t'' ht'' hx
+
 end Formalization.SkaModel.RunSpec

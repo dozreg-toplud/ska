@@ -296,6 +296,10 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- (JUMPS), since 2026-12-17: the new block hops to the target; a step at an entry makes no jump to an old
   block that was no jump target -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (DEFS) and (ONCE), since 2026-12-17: what `+lerf` writes is new or a register of the need; nothing writes
+  a register of the need handed back -/
+  defs : Defs s s' (fun x => x ∈ lazyRegs laz)
+  once : ∀ x ∈ flattenNeed nex'.laz.sure.ned, NoDef s' x
 
 /-- **The law of `+lerf`** (Hoon line 4896), whatever soft calls are open, for a `next` that is a goal of the
 state and has no entry at a soft label, with (TAG), (LAXIN) and no pair of two `%none`s in its sure need. -/
@@ -369,7 +373,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       fun e he => by rw [hbo2]; exact Nat.lt_succ_of_lt (hentlt e he),
       fun e he y hy => ⟨hG.regs y (hentreg e he y hy), by rw [hc2]; exact hG.ncond y (hentreg e he y hy)⟩,
       hend, hlaxe⟩
-  obtain ⟨sw, SW⟩ := lerfWalk_law (N := s.g.re) laz.ents s2.g g3 hw wpre
+  obtain ⟨sw, SW, DW⟩ := lerfWalk_law (N := s.g.re) laz.ents s2.g g3 hw wpre
   have ok3 : GOK g3 := sw.ok hok2.gok
   have h3re : g1.re ≤ g3.re := by have := sw.re_le; rw [hre2] at this; exact this
   have h3bo : s.g.bo + 1 ≤ g3.bo := by have := sw.bo_le; rw [hbo2] at this; exact this
@@ -447,8 +451,39 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     obtain ⟨b5, hb5, e5⟩ := sa.keepU ok4 x b3 (by rw [hU4]; exact hb3)
     exact ⟨b5, hb5, e5.trans e3⟩
   have cr := copyNeed_rel _ _ _ _ _ _ _ hc
+  -- (DEFS): the hop block, the walk, the moves
+  have ND2 : ∀ y, NoDef s y → NoDef s2 y := fun y h => by
+    rw [hs2]
+    exact (h.same (s' := ⟨g1, s.soft, s.sofp⟩) (by rw [hg1]) (by rw [hg1]) rfl).emit _ (by simp [Opt.blockDefs])
+  have ND3 : ∀ y, y < g1.re → (∀ e ∈ laz.ents, y ∉ flattenNeed e.sure.ned) → NoDef s2 y →
+      NoDef (⟨g3, s.soft, s.sofp⟩ : GenSf TM) y := fun y hy hn h =>
+    DefsG.defs (s := s2) (s' := ⟨g3, s.soft, s.sofp⟩) DW (by rw [hs2]; rfl) y (by rw [hre2]; exact hy)
+      (fun ⟨e, he, hm⟩ => hn e he hm) h
+  have ND5 : ∀ y, y ∉ K.filterMap Opt.aliasDst → NoDef (⟨g3, s.soft, s.sofp⟩ : GenSf TM) y →
+      NoDef (⟨g', s.soft, s.sofp⟩ : GenSf TM) y := fun y hy h =>
+    NoDef.of_raw (s := ⟨g', s.soft, s.sofp⟩)
+      (noDB_addOps ha ok4.nodrop
+        (fun _ _ hb => (h.same (s' := ⟨g4, s.soft, s.sofp⟩) (by rw [C.rest]) hc4 rfl).blk_raw hb)
+        (fun p hp d hd => by
+          rw [unproxy_fix (hcn d (C.kregs p hp d (aliasDst_mem hd))).2]
+          exact fun e => hy (e ▸ List.mem_filterMap.2 ⟨p, hp, hd⟩)))
+      h.pro h.req
   refine
     { ok := ok5S
+      defs := fun y hy hn h => ND5 y (fun hm => by
+          obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hm
+          rcases List.mem_append.1 ((C.lop p hp).dst hd) with h1 | h1
+          · exact hn (hsnreg y h1)
+          · have := (hlreg y h1).1; omega)
+        (ND3 y (by omega) (fun e he hm => hn (hentreg e he y hm)) (ND2 y h))
+      once := fun x hx => ND5 x (C.ndst x hx) (by
+        rcases C.regs x hx with h1 | h1 | h1
+        · exact ND3 x (by have := hG.regs x (hsnreg x h1); omega) (fun e he hm => hesn e he x hm h1)
+            (ND2 x (hG.once x (hsnreg x h1)))
+        · exact ND3 x (hlreg x h1).2 (fun e he hm => by
+            have := hG.regs x (hentreg e he x hm); have := (hlreg x h1).1; omega)
+            (ND2 x (NoDef.of_ge hok (hlreg x h1).1))
+        · exact NoDef.of_ge ok3S h1.1)
       soft := rfl
       sofp_old := fun _ _ => rfl
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]

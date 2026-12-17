@@ -58,6 +58,8 @@ structure CopyPre (s : GenSf TM) (first : NextL LS) (second : Lazy LS) : Prop wh
   nodup : (lazyRegs first.laz ++ lazyRegs second).Nodup
   ncond : ∀ r ∈ lazyRegs second, HoonMap.get s.g.cond r = none
   merge : MergeOK first.laz second
+  /-- (ONCE), since 2026-12-17 (finding F-M): nothing of the state writes a register of the second need -/
+  once2 : Once s second
 
 /-- What `+copy` hands back, from the state `s` to `s'` with `nex`. -/
 structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) : Prop where
@@ -98,6 +100,10 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   /-- (JUMPS), since 2026-12-17: the new block hops to the `then` of the `next`; the other blocks keep their
   jump targets -/
   jumps : Jmps s s' (fun t => t = first.th.there)
+  /-- (DEFS) and (ONCE), since 2026-12-17 (finding F-M): the ops of the merges define registers of the two needs
+  and no register of the need handed back -/
+  defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
+  once : Once s' nex.laz
 
 /-- The entries of the two needs and of the riders are at old blocks. -/
 theorem CopyPre.ridersE_lt {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second)
@@ -265,7 +271,30 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
     (Jmps.emit s (T := fun t => t = first.th.there) ⟨[], [], Termin.hop first.th⟩ (fun t ht => by
       simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
       (Jmps.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp) (Nat.le_succ _)
-      (fun _ _ h => h.elim)⟩
+      (fun _ _ h => h.elim),
+    (Defs.emit hok (R := fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second) ⟨[], [], Termin.hop first.th⟩
+      (by simp [Opt.blockDefs])).trans
+      (Defs.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp (fun x p hp d hd => by
+        obtain ⟨t, ht, _, hpt⟩ := mem_triK.1 hp
+        exact ((rK t ht p hpt d (aliasDst_mem hd)).2).imp id (fun h => hin d (List.mem_flatMap.2 ⟨t, ht, h⟩))))
+      (Nat.le_refl _) (fun _ _ h => h),
+    fun x hx => by
+      have hD := mer_dsts X.mer hok1.nodrop ndT (fun x hx => hlt x (hin x hx))
+      have base : NoDef (hopS s first.th) x := by
+        by_cases hge : s.g.re ≤ x
+        · exact NoDef.of_ge hok1 hge
+        · rcases (hregs x hx).2 with h | h | h
+          · exact absurd h hge
+          · exact (C.goal.once x h).emit _ (by simp [Opt.blockDefs])
+          · exact (C.once2 x h).emit _ (by simp [Opt.blockDefs])
+      refine NoDef.prepU (s' := ⟨gb, s.soft, s.sofp⟩) base rfl _ hunp (fun o p hp d hd e => ?_)
+      obtain ⟨t', ht', _, hpt⟩ := mem_triK.1 hp
+      obtain ⟨d1, d2⟩ := hD.2 t' ht' d (List.mem_filterMap.2 ⟨p, hpt, hd⟩)
+      subst e
+      rcases List.mem_append.1 (hPN.mem_iff.1 hx) with h | h
+      · obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 h
+        exact d2 t ht hxt
+      · exact ndTU d (List.mem_flatMap.2 ⟨t', ht', d1⟩) d h rfl⟩
   · -- the entries of the need handed back
     intro q hq
     obtain ⟨e, he, heo⟩ := X.ent q hq

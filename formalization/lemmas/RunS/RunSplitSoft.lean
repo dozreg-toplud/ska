@@ -1464,4 +1464,275 @@ theorem split_jmps {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-! ## (DEFS) and (ONCE) of `+split` (since 2026-12-17, Fable) -/
+
+/-- A register of the need that `+must` gives is one of the need or new. -/
+theorem MustN.nregs {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) :
+    ∀ z ∈ flattenNeed nh, z ∈ flattenNeed h ∨ N ≤ z := by
+  intro z hz
+  cases M with
+  | both _ h1 t1 => exact Or.inl hz
+  | this _ => exact Or.inl hz
+  | pair p q _ hw =>
+    simp only [flattenNeed, List.mem_cons] at hz ⊢
+    rcases hz with hz | hz
+    · rw [hz]; exact Or.inr hw
+    · exact Or.inl hz
+  | none _ hw =>
+    simp only [flattenNeed, List.mem_cons, List.not_mem_nil, or_false] at hz
+    rw [hz]; exact Or.inr hw
+
+/-- The op of `+split-need` on a need with no `%lax` defines a register of the need, none of the halves. -/
+theorem SplitN.dfs {N : Nat} {ned nh nt : Need} {K : List Pole} (S : SplitN N ned nh nt K)
+    (hnd : (flattenNeed ned).Nodup) (hreg : ∀ r ∈ flattenNeed ned, r < N) :
+    ∀ p ∈ K, ∀ d, Opt.aliasDst p = some d → d ∈ flattenNeed ned ∧ d ∉ flattenNeed nh ++ flattenNeed nt := by
+  intro p hp d hd
+  cases S with
+  | pair _ _ => cases hp
+  | none => cases hp
+  | this r h t hh ht hne =>
+    rw [List.mem_singleton.1 hp] at hd
+    have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+    rw [e]
+    have hr := hreg r (by simp [flattenNeed])
+    refine ⟨by simp [flattenNeed], fun hm => ?_⟩
+    simp only [flattenNeed, List.mem_append, List.mem_singleton] at hm
+    omega
+  | both r h t hr tr nh' nt' mh mt =>
+    rw [List.mem_singleton.1 hp] at hd
+    have e : d = r := by simpa [Opt.aliasDst] using hd.symm
+    rw [e]
+    have hnd' : (r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    have hr1 := (List.nodup_cons.1 hnd').1
+    have hrr := hreg r (by simp [flattenNeed])
+    refine ⟨by simp [flattenNeed], fun hm => ?_⟩
+    rcases List.mem_append.1 hm with hm | hm
+    · rcases mh.nregs r hm with h1 | h1
+      · exact hr1 (List.mem_append_left _ h1)
+      · omega
+    · rcases mt.nregs r hm with h1 | h1
+      · exact hr1 (List.mem_append_right _ h1)
+      · omega
+
+set_option maxHeartbeats 800000 in
+/-- **(DEFS) of `+soft-split`**: a register that nothing writes is written by nothing after, when it is no
+register of the need of the entry or is a register of a piece. -/
+theorem softSplit_nodef {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none) {x : Nat} (hN : NoDef s x)
+    (hx : x ∈ flattenNeed e.sure.ned → x ∈ (bh ++ bt).flatMap fun b => flattenNeed b.sure.ned) :
+    NoDef s' x := by
+  obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
+    softSplit_gate h hok.nodrop hnl hnd hreg
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+    (descend_sub (p.node, p.pre) 0) (descend_sub (p.node, p.pre) 1)
+    (descend_apart (p.node, p.pre) (Sub.refl _) (Sub.refl _))
+  have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
+  have hsh : ∀ b ∈ bh, b.sure = sh := by
+    intro b hb
+    rcases (mkPiece_st e3).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb; rw [List.mem_singleton.1 hb]
+  have hst : ∀ b ∈ bt, b.sure = st := by
+    intro b hb
+    rcases (mkPiece_st e4).2.2.2.2 with ⟨ea, _⟩ | ⟨ea, _, _⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb; rw [List.mem_singleton.1 hb]
+  have hu := unpM_prep hprep (fun z q hq y hy => by
+      by_cases hz : z = p.o
+      · rw [if_pos hz] at hq
+        rcases S.opRegs q hq y hy with h1 | h1
+        · exact hnc y h1
+        · rcases (hregs y h1).2 with h2 | h2
+          · exact hnc y h2
+          · exact cond_none_of_ge hok h2
+      · rw [if_neg hz] at hq; cases hq)
+  refine hN.prepU hsoft (fun z => if z = p.o then K else []) (fun o' => by rw [hunp1]; exact hu o')
+    (fun o' q hq d hd e' => ?_)
+  have hqK : q ∈ K := by
+    by_cases hz : o' = p.o
+    · rw [if_pos hz] at hq; exact hq
+    · rw [if_neg hz] at hq; cases hq
+  obtain ⟨h1, h2⟩ := S.dfs hnd hreg q hqK d hd
+  rw [e'] at h1 h2
+  obtain ⟨b, hb, hxb⟩ := List.mem_flatMap.1 (hx h1)
+  rcases List.mem_append.1 hb with hb | hb
+  · rw [hsh b hb] at hxb; exact h2 (List.mem_append_left _ hxb)
+  · rw [hst b hb] at hxb; exact h2 (List.mem_append_right _ hxb)
+
+set_option maxHeartbeats 1600000 in
+/-- **(DEFS) of a walk of `+split`**: a register of a half is new or a register of its need; and a register
+that nothing writes is written by nothing after the walk, when it is no register of the needs or is a register
+of the halves. -/
+theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s →
+    (T.flatMap Wst.regs).Nodup → (∀ x ∈ T.flatMap Wst.regs, x < s.g.re) →
+    (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
+    (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
+    (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
+    (∀ t ∈ T, ∀ z ∈ t.nregs, s.g.re ≤ z ∨ z ∈ t.regs) ∧
+    ∀ x, (x ∈ T.flatMap Wst.regs → x ∈ T.flatMap Wst.nregs) → NoDef s x → NoDef s' x
+  | [], s, s', M, hok, _, _, _, _, _, _ => by
+    cases M
+    exact ⟨fun t ht => (by cases ht), fun x _ h => h⟩
+  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc => by
+    have hnd' : (t.regs ++ T.flatMap Wst.regs).Nodup := hnd
+    obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+    have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx =>
+      hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+      hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hnc1 : ∀ x ∈ t.regs, HoonMap.get s.g.cond x = none := fun x hx =>
+      hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hnc2 : ∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none := fun x hx =>
+      hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hlabs' : (t.o :: T.map (·.o)).Nodup := hlabs
+    obtain ⟨hl1, hl2⟩ := List.nodup_cons.1 hlabs'
+    have key : ∀ (s1 : GenSf TM), SplW s1 s' T → StOK s1 → s1.g.cond = s.g.cond → s.g.bo ≤ s1.g.bo →
+        s.g.re ≤ s1.g.re →
+        (∀ l, l < s.g.bo → l ≠ t.o → HoonMap.get s1.sofp l = HoonMap.get s.sofp l) →
+        (∀ z ∈ t.nregs, s.g.re ≤ z ∨ z ∈ t.regs) →
+        (∀ x, NoDef s x → (x ∈ t.regs → x ∈ t.nregs) → NoDef s1 x) →
+        (∀ t' ∈ t :: T, ∀ z ∈ t'.nregs, s.g.re ≤ z ∨ z ∈ t'.regs) ∧
+        ∀ x, (x ∈ (t :: T).flatMap Wst.regs → x ∈ (t :: T).flatMap Wst.nregs) → NoDef s x → NoDef s' x := by
+      intro s1 rest hok1 hc1 hb1 hr1 hsp hreg1 hstep
+      obtain ⟨rNT, ndT⟩ := SplW.nodef T rest hok1 nd2 (fun x hx => Nat.lt_of_lt_of_le (hlt2 x hx) hr1)
+        (fun x hx => by rw [hc1]; exact hnc2 x hx)
+        (fun t' ht' => Nat.lt_of_lt_of_le (hT t' (List.mem_cons_of_mem _ ht')) hb1) hl2
+        (fun t' ht' hs => hpc t' (List.mem_cons_of_mem _ ht') (by
+          rw [← hsp t'.o (hT t' (List.mem_cons_of_mem _ ht'))
+            (fun e => hl1 (by rw [← e]; exact List.mem_map.2 ⟨t', ht', rfl⟩))]
+          exact hs))
+      refine ⟨fun t' ht' z hz => ?_, fun x hx hN => ?_⟩
+      · rcases List.mem_cons.1 ht' with rfl | ht'
+        · exact hreg1 z hz
+        · exact (rNT t' ht' z hz).imp_left (fun h => Nat.le_trans hr1 h)
+      · have hx' : x ∈ t.regs ++ T.flatMap Wst.regs → x ∈ t.nregs ++ T.flatMap Wst.nregs := hx
+        refine ndT x (fun hxT => ?_) (hstep x hN (fun hxt => ?_))
+        · rcases List.mem_append.1 (hx' (List.mem_append_right _ hxT)) with h | h
+          · rcases hreg1 x h with h2 | h2
+            · have := hlt2 x hxT; omega
+            · exact (nd3 x h2 x hxT rfl).elim
+          · exact h
+        · rcases List.mem_append.1 (hx' (List.mem_append_left _ hxt)) with h | h
+          · exact h
+          · obtain ⟨t2, ht2, hx2⟩ := List.mem_flatMap.1 h
+            rcases rNT t2 ht2 x hx2 with h2 | h2
+            · have := hlt1 x hxt; omega
+            · exact (nd3 x hxt x (List.mem_flatMap.2 ⟨t2, ht2, h2⟩) rfl).elim
+    cases M with
+    | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
+      obtain ⟨hok1, hcd, hbo, hre, hrg, hstp⟩ := split_step_nodef hok step nd1 hlt1 hnc1
+      have hsub : ∀ z ∈ (⟨o, sur, hs, ts⟩ : Wst).nregs, z ∈ flattenNeed sh.ned ++ flattenNeed st.ned := by
+        intro z hz
+        have hz' : z ∈ (hs ++ ts).flatMap (fun b => flattenNeed b.2.ned) := hz
+        rw [List.flatMap_append] at hz'
+        rcases List.mem_append.1 hz' with hz' | hz'
+        · rcases hh with rfl | ⟨_, rfl⟩
+          · exact List.mem_append_left _ (by simpa using hz')
+          · simp at hz'
+        · rcases ht with rfl | ⟨_, rfl⟩
+          · exact List.mem_append_right _ (by simpa using hz')
+          · simp at hz'
+      exact key ⟨gb, s.soft, s.sofp⟩ rest hok1 hcd (Nat.le_of_eq hbo.symm) hre (fun _ _ _ => rfl)
+        (fun z hz => (hrg z (hsub z hz)).symm) (fun x hN hx => hstp x hN (fun h => hsub x (hx h)))
+    | @lab _ s1 _ e bh bt _ hl step rest =>
+      have hnl : noLax e.sure.ned = true :=
+        hpc (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp) hl
+      obtain ⟨p, hp, hok1, hso, hcd, hbo, hre, _, hsp, _, _, _, hrg, _, _, _⟩ :=
+        softSplit_st step hok hnl nd1 hlt1 hnc1
+      have enr : (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst).nregs =
+          (bh ++ bt).flatMap (fun b => flattenNeed b.sure.ned) := by
+        simp [Wst.nregs, entKeys, List.flatMap_append, List.flatMap_map]
+      exact key s1 rest hok1 hcd hbo hre hsp (fun z hz => by
+          rw [enr] at hz
+          obtain ⟨b, hb, hzb⟩ := List.mem_flatMap.1 hz
+          exact ((hrg b hb z hzb).2).symm)
+        (fun x hN hx => softSplit_nodef step hok hnl nd1 hlt1 hnc1 hN (fun h => by rw [← enr]; exact hx h))
+
+set_option maxHeartbeats 1600000 in
+/-- **(DEFS) and (ONCE) of `+split`**: the ops define registers of the need that is split, and none of the
+registers of the halves. -/
+theorem split_defs {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz) (hSP : SoftPiece s nex.laz) :
+    Defs s s' (fun x => x ∈ lazyRegs nex.laz) ∧ ∀ x ∈ lazyRegs hed ++ lazyRegs tel, NoDef s' x := by
+  obtain ⟨rfl, T, M, k1, k2, k3⟩ := splitLS_splW h hok
+  clear h
+  obtain ⟨bt, hbt, hpar⟩ := G.th_blk
+  have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s nex.th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, G.th_args]) (by simp [finTargets]; exact G.th_soft)
+  have hTk : ∀ t ∈ T, ∃ e ∈ nex.laz.ents, e.o = t.o ∧ e.sure = t.sur := fun t ht => by
+    have hm : (t.o, t.sur) ∈ entKeys nex.laz.ents := by rw [← k1]; exact List.mem_map.2 ⟨t, ht, rfl⟩
+    obtain ⟨e, he, hee⟩ := List.mem_map.1 hm
+    exact ⟨e, he, congrArg Prod.fst hee, congrArg Prod.snd hee⟩
+  have hTq : ∀ t ∈ T, (⟨t.o, t.sur, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := fun t ht => by
+    obtain ⟨e, he, h1, h2⟩ := hTk t ht
+    rw [← h1, ← h2]; exact List.mem_map.2 ⟨e, he, rfl⟩
+  have hTr : ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.regs = lazyRegs nex.laz := by
+    rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
+    congr 1
+    unfold regsOf
+    rw [List.map_map, List.flatMap_map]
+    rfl
+  have hTlt : ∀ t ∈ T, t.o < s.g.bo := fun t ht => EntAt.lt hok (G.ent _ (hTq t ht))
+  have hbo_no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
+  have hlabsT : (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).map (·.o)).Nodup := by
+    have e1 : T.map (·.o) = (entries (A 0) nex.laz whole).map (·.o) := by
+      rw [entries_keys, ← k1, List.map_map, List.map_map]; rfl
+    show (s.g.bo :: T.map (·.o)).Nodup
+    refine List.nodup_cons.2 ⟨fun hm => ?_, by rw [e1]; exact hkeys⟩
+    obtain ⟨t, ht, e⟩ := List.mem_map.1 hm
+    have := hTlt t ht
+    have e' : t.o = s.g.bo := e
+    omega
+  have hEntH : ∀ (v : Noun) (f : Form), entries v hed f =
+      T.flatMap (fun t => t.hs.map (fun b => (⟨b.1, b.2, v, f⟩ : Req))) := by
+    intro v f; rw [entries_keys, k2, List.map_flatMap]
+  have hEntT : ∀ (v : Noun) (f : Form), entries v tel f =
+      T.flatMap (fun t => t.ts.map (fun b => (⟨b.1, b.2, v, f⟩ : Req))) := by
+    intro v f; rw [entries_keys, k3, List.map_flatMap]
+  have hperm : ∀ (x y : Noun) (fh ft : Form), (about x s.g.bo hed fh ++ about y s.g.bo tel ft).Perm
+      (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft)) := by
+    intro x y fh ft
+    rw [about_eq, about_eq, hEntH, hEntT, List.flatMap_cons]
+    exact List.Perm.cons _ (List.perm_middle.trans (List.Perm.cons _ (perm_flatMap_append _ _ T)))
+  have hNR : ∀ (x y : Noun) (fh ft : Form), regsOf (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap (Wst.news x y fh ft)) =
+      ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.nregs := by
+    intro x y fh ft
+    rw [regsOf_flatMap]
+    exact flatMap_congr_mem (fun t _ => regsOf_newsW x y fh ft t)
+  have hPerm : (lazyRegs hed ++ lazyRegs tel).Perm (((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T).flatMap Wst.nregs) := by
+    rw [← hNR (A 0) (A 0) whole whole, ← regsOf_about (A 0) s.g.bo hed whole,
+      ← regsOf_about (A 0) s.g.bo tel whole, ← regsOf_append]
+    exact perm_regsOf (hperm (A 0) (A 0) whole whole)
+  obtain ⟨rN, nD⟩ := SplW.nodef ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
+    (by rw [hTr]; exact G.nodup)
+    (fun x hx => G.regs x (by rw [← hTr]; exact hx))
+    (fun x hx => G.ncond x (by rw [← hTr]; exact hx))
+    (fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · exact Nat.lt_succ_self _
+      · exact Nat.lt_succ_of_lt (hTlt t ht))
+    hlabsT
+    (fun t ht hs => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have hs' : (HoonMap.get s.sofp s.g.bo).isSome = true := hs
+        rw [hbo_no] at hs'; cases hs'
+      · obtain ⟨p, hp⟩ := isSome_get hs
+        have hp' : HoonMap.get s.sofp t.o = some p := hp
+        obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp t.o p hp')
+        exact (hSP _ (hTq t ht) p hp' c0 hc0).1)
+  have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
+    hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
+  refine ⟨fun x hx hn hN => nD x (fun hm => absurd (by rw [← hTr]; exact hm) hn) (hN0 x hN), fun x hx => ?_⟩
+  have hm := hPerm.mem_iff.1 hx
+  refine nD x (fun _ => hm) (hN0 x ?_)
+  obtain ⟨t, ht, hxt⟩ := List.mem_flatMap.1 hm
+  rcases rN t ht x hxt with h2 | h2
+  · exact NoDef.of_ge hok h2
+  · exact G.once x (by rw [← hTr]; exact List.mem_flatMap.2 ⟨t, ht, h2⟩)
+
 end Formalization.SkaModel.RunSpec

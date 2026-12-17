@@ -107,7 +107,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hG3 : GoalN s3 (ofSure Sure.bunt) (jmp0 s1.g.bo) :=
     ⟨rfl, ⟨_, hb0, rfl⟩, (by rw [hso3]; exact hok.soft_none (Nat.le_refl _)), fun x hx => (by cases hx),
       fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr), (by rw [lazyRegs_bunt]; exact List.nodup_nil),
-      fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr)⟩
+      fun r hr => (by rw [lazyRegs_bunt] at hr; cases hr), Once.bunt _⟩
   have hp3 : pre s3 := hpre.same hso3 hp1
   obtain ⟨hp4, PQ0, EQ0, gQ0⟩ := hq (ofSure Sure.bunt) (jmp0 s1.g.bo) region s3 s4 nexFol0 h4 hp3
     X.ok hG3 (Ents.ofSure E s3 _) (StatPre.of_sure trivial rfl)
@@ -118,9 +118,10 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region (fun o h => unpM_lt hok h) X
     (surQ := Sure.bunt) (surP := Sure.bunt)
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
-    (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by
     rw [hs3]; exact Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht))
+    (by rw [hs3]; exact Defs.emit hok _ (by simp [Opt.blockDefs]))
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))).toFlat _, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS

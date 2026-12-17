@@ -238,6 +238,10 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
           re_le := hre
           frame := fun x hx hl h1 h2 => by rw [U x (by omega)]; exact P.frame x hx hl h1 h2
           th_lax := fun h _ => absurd h (Nat.not_lt.2 hbo)
+          defs := fun x hx hn hd => NoDef.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.defs x hx hn hd).emit _ (by simp [Opt.blockDefs])) rfl rfl rfl
+          once := fun x hx => NoDef.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.once x (by rw [lazyRegs_past] at hx; exact hx)).emit _ (by simp [Opt.blockDefs])) rfl rfl rfl
           jumps := fun t ht hn hj => NoJmp.same (s := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
             ((P.jumps t ht hn hj).emit _ (by
               simp [finTargets]
