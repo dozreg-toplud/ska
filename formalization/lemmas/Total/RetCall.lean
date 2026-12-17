@@ -406,4 +406,299 @@ theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : Sn
     exact mean_core hs hp hq hhp hhq sup region b body hsh
       (fun sub => Pole.hme b (flattenNeed sub) body) (fun sub => Pole.hmp b (flattenNeed sub) body) hf h0
 
+/-! ## The case `%2` -/
+
+/-- (SOF): the test `sof` of a direct call holds only where `+sound` fails (Hoon 4020: `?&  !(sound ..)  ..`).
+A hypothesis on the parameter `CallEnv.sof`, proved of the instance `sofTest` (`sofOK_sofTest`). -/
+def SofOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop :=
+  ∀ m p q b nd, env.sof m p q b nd = true → snd m nd = false
+
+theorem sofOK_sofTest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod : Bell → Option Bool}
+    {sure : Bell → NeedOrd} (h : env.sof = sofTest snd cod sure) : SofOK env snd := by
+  intro m p q b nd hh
+  rw [h] at hh
+  simp only [sofTest, Bool.and_eq_true, Bool.not_eq_true'] at hh
+  exact hh.1
+
+/-- What the block of a direct call leaves: the state `s0` past the `+emit` of the block `cb`, and the state
+with the entry of `+soft-new` where `sof` holds. -/
+def CallBlk (sof : Bool) (sA : GenSf TM) (goal : CGoalL LS) (cb : Nat) (s6 : GenSf TM) : Prop :=
+  ∃ s0, KeepsM sA s0 ∧ Fresh s0 ∧ cb < s0.g.bo ∧ ThOK s0 (jmp0 cb) ∧ Retire sA s0 (goalEnts goal) ∧
+    HoonMap.get s0.soft cb = none ∧
+    ((sof = false ∧ s6 = s0) ∨ (sof = true ∧ ∃ c : SoftCall, s6 = { s0 with soft := HoonMap.put s0.soft cb c }))
+
+/-- `if sof then +soft-new`, after the block of the call. -/
+theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+    (pro out : Nat) (key : Option Noun) (s0 : GenSf TM) :
+    Ret (do
+        if sof then softNew o kin b rin ned sur pro out Option.none key
+        pure o : CMS TM Nat) s0 (fun cb s6 => cb = o ∧
+      ((sof = false ∧ s6 = s0) ∨
+        (sof = true ∧ ∃ c : SoftCall, s6 = { s0 with soft := HoonMap.put s0.soft o c }))) := by
+  cases sof with
+  | false => exact ⟨o, s0, rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
+  | true => exact ⟨o, _, rfl, rfl, Or.inr ⟨rfl, _, rfl⟩⟩
+
+/-- The block of a tail call. -/
+theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
+    {sA : GenSf TM} (hfA : Fresh sA) :
+    Ret (do
+        let o ← liftS (emit blob)
+        if sof then softNew o 1 b rin ned sur 0 0 Option.none Option.none
+        pure o : CMS TM Nat) sA (CallBlk sof sA CGoalL.done) := by
+  refine Ret.bind (emitS_retE _ sA) fun o s0 h => ?_
+  obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp⟩ := h
+  have k : KeepsL sA s0 := ⟨kr, hsofp, SoftHeads.of_eq hsoft⟩
+  refine (softIf_ret sof sA.g.bo 1 b rin ned sur 0 0 Option.none s0).mono fun cb s6 h6 => ?_
+  obtain ⟨rfl, h6⟩ := h6
+  exact ⟨s0, k.keepsM, hfA.keepM k.keepsM, by omega, ThOK.fresh hfA k hb (by omega), Retire.ofL k _,
+    by rw [hsoft]; exact (hfA _ (Nat.le_refl _)).2, h6⟩
+
+/-- The block of a call that returns: `+simple-next`, `+kerf`, the block. -/
+theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need)
+    (sur : NeedOrd) (key : Option Noun) {goal : CGoalL LS} {sA : GenSf TM} (hfA : Fresh sA)
+    (h0 : GoalPre sA goal) :
+    Ret (do
+        let nex ← liftS (simpleNextL goal)
+        let (out, pro) ← kerfS nex
+        let o ← liftS (emit (mkB out pro))
+        if sof then softNew o 0 b rin ned sur pro out Option.none key
+        pure o : CMS TM Nat) sA (CallBlk sof sA goal) := by
+  refine Ret.bind (simpleNextS_keeps hfA h0) fun nex s1 h1 => ?_
+  obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+  have hf1 : Fresh s1 := hfA.keepM k1.keepsM
+  refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
+  obtain ⟨out, pro⟩ := x
+  obtain ⟨km, hsame⟩ := h2
+  dsimp only
+  have hf2 : Fresh s2 := hf1.keepM km
+  refine Ret.bind (emitS_retE _ s2) fun o s0 h => ?_
+  obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp⟩ := h
+  have k : KeepsL s2 s0 := ⟨kr, hsofp, SoftHeads.of_eq hsoft⟩
+  refine (softIf_ret sof s2.g.bo 0 b rin ned sur pro out key s0).mono fun cb s6 h6 => ?_
+  obtain ⟨rfl, h6⟩ := h6
+  refine ⟨s0, k1.keepsM.trans (km.trans k.keepsM), hf2.keepM k.keepsM, by omega, ThOK.fresh hf2 k hb (by omega),
+    fun l p' hp' => ?_, by rw [hsoft]; exact (hf2 _ (Nat.le_refl _)).2, h6⟩
+  rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
+  · exact Or.inl (by rw [hsofp]; exact h)
+  · exact Or.inr ⟨e, he1 e he, eo⟩
+
+/-- **The formula of the formula, `+past`, the argument toward its need, `+copy`**: the end of a direct call,
+from the need of the argument. -/
+theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
+    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+    (region : List Nat) {s s6 s7 : GenSf TM} {goal : CGoalL LS} {nexArg : NextL LS} {ned : Need} (hf : Fresh s)
+    (K : KeepsF s s6) (hret : Retire s s6 (goalEnts goal)) (A : ArgPost s6 s7 ned nexArg)
+    (hnew : ∀ x ∈ flattenNeed ned, s.g.re ≤ x) :
+    Ret (do
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+        let nexFol ← liftS (pastL env.cod nexFol p region)
+        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s7 (RunPost s goal) := by
+  have b06 : s.g.bo ≤ s6.g.bo := K.g.keep.bo
+  have hret7 : Retire s s7 (goalEnts goal) := fun l p' hl => (hret l p' hl).imp (fun h => A.stay l p' h) id
+  by_cases hsafe : safeFolFol q = true
+  · rw [if_pos hsafe]
+    refine Ret.bind (P := fun r s' => r = (⟨ofSure Sure.bunt, nexArg.th⟩ : NextL LS) ∧ s7 = s')
+      (Ret.pure ⟨rfl, rfl⟩) fun r s' h => ?_
+    obtain ⟨rfl, rfl⟩ := h
+    refine Ret.bind (pastL_keeps (Hinted.some hhp) region A.fresh (GoalOK.bunt s7)) fun nexFol s8 h8 => ?_
+    obtain ⟨k8, hg8, hpast⟩ := h8
+    have L8 : PastLike s7 s8 ⟨ofSure Sure.bunt, nexArg.th⟩ nexFol := PastLike.of_past A.fresh A.th k8 hg8 hpast
+    have hWe : ∀ e ∈ nexFol.laz.ents, e.o = s7.g.bo := fun e he =>
+      (L8.ents e he).elim (fun h => h.1) fun h => (by cases h)
+    have hWr : ∀ x ∈ lazRegs nexFol.laz, False := fun x hx => by
+      have := L8.regs x hx
+      rw [lazRegs_bunt] at this; cases this
+    refine (run_copy hp hhp sup region nexFol.th (A.fresh.keepM k8.keepsM) (A.need.keepL k8) hg8 L8.th
+      (fun e he g hg eq => by rw [hWe e he, k8.sofp]; exact (A.fresh _ (Nat.le_refl _)).1)
+      ⟨fun e he x hx eq => (by
+        exfalso; have := hWe e he; have := A.need.old x hx; omega), fun x hx _ => hWr x hx⟩).mono
+      fun r s9 C => ?_
+    refine C.seq hf ((K.trans A.keeps).trans k8.keepsM.keepsF) (hret7.thenL k8) (fun e' he' _ => ?_)
+      (fun e' he' => ?_) (fun e he => ?_) (fun x hx => ?_)
+    · rcases List.mem_append.1 he' with h | h
+      · exact Or.inl (Nat.le_trans b06 (A.ents e' h))
+      · exact Or.inl (by have := hWe e' h; have := A.keeps.g.keep.bo; omega)
+    · rcases List.mem_append.1 he' with h | h
+      · exact Or.inl (Nat.le_trans b06 (A.ents e' h))
+      · exact Or.inl (by have := hWe e' h; have := A.keeps.g.keep.bo; omega)
+    · rcases List.mem_append.1 he with h | h
+      · exact Nat.lt_of_lt_of_le (A.need.old e h) k8.g.keep.bo
+      · exact hg8.old e h
+    · rcases hx with h | h
+      · exact Or.inl (hnew x (A.regs x h))
+      · exact (hWr x h).elim
+  · rw [if_neg hsafe]
+    refine (cons_core hp hq hhp hhq sup region nexArg.th A.fresh A.need (GoalOK.bunt s7) A.th
+      (fun e he g hg => by cases hg)
+      ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩).mono
+      fun r s9 C => ?_
+    refine C.seq hf (K.trans A.keeps) hret7 (fun e' he' _ => ?_) (fun e' he' => ?_) (fun e he => ?_)
+      (fun x hx => ?_)
+    · rcases List.mem_append.1 he' with h | h
+      · exact Or.inl (Nat.le_trans b06 (A.ents e' h))
+      · cases h
+    · rcases List.mem_append.1 he' with h | h
+      · exact Or.inl (Nat.le_trans b06 (A.ents e' h))
+      · cases h
+    · rcases List.mem_append.1 he with h | h
+      · exact A.need.old e h
+      · cases h
+    · rcases hx with h | h
+      · exact Or.inl (hnew x (A.regs x h))
+      · rw [lazRegs_bunt] at h; cases h
+
+/-- **A direct call past its block**: `+soft-bond` where the block is in `soft.gen`, then `call_tail`. -/
+theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
+    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+    (region : List Nat) {s sA s6 : GenSf TM} {goal : CGoalL LS} {cb : Nat} {sof : Bool} {ned : Need}
+    (hf : Fresh s) (kA : KeepsL s sA) (hcb : CallBlk sof sA goal cb s6) (hsof : sof = true → ned ≠ Need.none)
+    (hnd : (flattenNeed ned).Nodup) (hrg : ∀ x ∈ flattenNeed ned, s.g.re ≤ x ∧ x < sA.g.re) (hnp : NoPNN ned)
+    (hnl : noLax ned = true) :
+    Ret (do
+        let nexArg ← withSoft fun sf => if sf cb then softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩ region
+          else pure ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+        let nexFol ← liftS (pastL env.cod nexFol p region)
+        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s6 (RunPost s goal) := by
+  obtain ⟨s0, km, hf0, hcl, ht0, hret0, hnone, hcase⟩ := hcb
+  have hreg0 : NeedOK s0.g.re ned := ⟨hnd, fun x hx => Nat.lt_of_lt_of_le (hrg x hx).2 km.g.re⟩
+  have K : KeepsF s s0 := kA.keepsM.keepsF.trans km.keepsF
+  have hret : Retire s s0 (goalEnts goal) := fun l p' hl => hret0 l p' (by rw [kA.sofp]; exact hl)
+  refine Ret.bind (P := fun nexArg s7 => ArgPost s0 s7 ned nexArg) ?_ fun nexArg s7 A =>
+    call_tail hp hq hhp hhq sup region hf K hret A (fun x hx => (hrg x hx).1)
+  show Ret (if s6.isSoft cb then softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩ region
+    else pure ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩) s6 _
+  rcases hcase with ⟨_, rfl⟩ | ⟨hs1, c, es⟩
+  · have : s6.isSoft cb = false := by simp [GenSf.isSoft, hnone]
+    rw [this]
+    exact Ret.pure (ArgPost.plain hf0 hreg0 hnp ht0)
+  · have : s6.isSoft cb = true := by
+      rw [es]; show (HoonMap.get (HoonMap.put s0.soft cb c) cb).isSome = true
+      rw [HoonMap.get_put, if_pos rfl]; rfl
+    rw [this]
+    exact softBond_arg region hf0 hnone hcl es hreg0 (hsof hs1) hnp hnl
+
+/-- **`[%2 p q]`**, where the need of a direct callee is defined and is a shape with `ShapeOK` (a static
+hypothesis: row `totNeedDef`), under (SND) and (SOF). -/
+theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
+    {p q : Nomm} {info : Option (Bell × Option Noun)}
+    (hb : ∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
+    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n2 p q info) := by
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhp, hhq⟩ := hh
+  simp only [runLCS2, callLS]
+  cases info with
+  | none =>
+    dsimp only
+    refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+    have hf1 : Fresh s1 := hf.keepM k1.keepsM
+    refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
+    obtain ⟨out, pro⟩ := x
+    obtain ⟨km, hsame⟩ := h2
+    dsimp only
+    have hf2 : Fresh s2 := hf1.keepM km
+    refine Ret.bind (reS_ret s2) fun rSub s3 h => ?_
+    obtain ⟨rfl, k3, hre3, hbo3⟩ := h
+    refine Ret.bind (reS_ret s3) fun rFol s4 h => ?_
+    obtain ⟨rfl, k4, hre4, hbo4⟩ := h
+    refine Ret.bind (emitS_ret _ s4) fun o s5 h => ?_
+    obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
+    have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
+    have hf5 : Fresh s5 := hf2.keepM k35.keepsM
+    have hH : GoalOK s5 (ofSure (lazyReg s2.g.re)) := GoalOK.reg (by omega)
+    have hT : GoalOK s5 (ofSure (lazyReg s3.g.re)) := GoalOK.reg (by omega)
+    have hsa : SoftApart s5 (ofSure (lazyReg s2.g.re) : Lazy LS).ents (ofSure (lazyReg s3.g.re) : Lazy LS).ents :=
+      fun e he => by cases he
+    have hap : ApartT (ofSure (lazyReg s2.g.re) : Lazy LS) (ofSure (lazyReg s3.g.re)) :=
+      ⟨fun e he => (by cases he), fun x hx hx' => (by
+        rw [lazRegs_reg] at hx hx'
+        have a : x = s2.g.re := by simpa using hx
+        have b : x = s3.g.re := by simpa using hx'
+        omega)⟩
+    refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
+      (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
+    have hre01 : s.g.re ≤ s1.g.re := k1.g.re
+    have hre12 : s1.g.re ≤ s2.g.re := km.g.re
+    refine C.toRun (k1.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
+      fun x hx => ?_
+    · rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
+      · exact Or.inl (by rw [k35.sofp]; exact h)
+      · exact Or.inr ⟨e, he1 e he, eo⟩
+    · rcases hx with hx | hx
+      · rw [lazRegs_reg] at hx
+        have a : x = s2.g.re := by simpa using hx
+        omega
+      · rw [lazRegs_reg] at hx
+        have a : x = s3.g.re := by simpa using hx
+        omega
+  | some bk =>
+    obtain ⟨b, key⟩ := bk
+    obtain ⟨bNed, hbn, hsh⟩ := hb b key rfl
+    dsimp only
+    -- the call that is dropped
+    by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+    · obtain ⟨laz, th, rfl, hd⟩ := hdrop
+      simp only [hd, if_true]
+      have A : ArgPost s s Need.none ⟨ofSure Sure.bunt, th⟩ :=
+        ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
+          fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩
+      exact call_tail hp hq hhp hhq sup region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
+        (fun x hx => by cases hx)
+    · split
+      · rename_i th heq
+        exfalso
+        cases goal with
+        | next laz th' =>
+          have hnd' : ¬ (env.pure b && noneEquivalentL laz) = true := fun h => hdrop ⟨laz, th', rfl, h⟩
+          simp [hnd'] at heq
+        | pick z o => simp at heq
+        | done => simp at heq
+      · have hsofne : ∀ {m : Nomm} {subNed : Need}, needToOrd subNed = bNed →
+            env.sof m p q b bNed = true → subNed ≠ Need.none := fun {m subNed} hto h e => by
+          have h1 := hso m p q b bNed h
+          rw [← hto, e] at h1
+          have h2 := (hs m).1
+          rw [show needToOrd Need.none = NeedOrd.none from rfl] at h1
+          rw [h1] at h2; cases h2
+        cases key with
+        | none =>
+          have hbn' : env.need b = some bNed := hbn
+          rw [hbn']
+          dsimp only
+          refine Ret.bind (Ret.liftS (allocRegs_ret bNed s.g hsh)) fun subNed sA hA => ?_
+          obtain ⟨⟨hor, hnd', hrg, hnp, hnl, hto⟩, hsoftA, hsofpA⟩ := hA
+          have kA : KeepsL s sA := ⟨hor.keepsR, hsofpA, SoftHeads.of_eq hsoftA⟩
+          have hfA : Fresh sA := hf.keepM kA.keepsM
+          refine Ret.bind (P := CallBlk (env.sof (made p sup) p q b bNed) sA goal) ?_ fun cb s6 hcb =>
+            call_rest hp hq hhp hhq sup region hf kA hcb (hsofne hto) hnd' hrg hnp hnl
+          cases goal with
+          | done => exact jumpBlock_ret _ _ b (env.ring b) subNed (env.sure b) hfA
+          | next laz th =>
+            exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
+              (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
+              hfA (h0.keepL kA)
+          | pick z o =>
+            exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
+              (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
+              hfA (h0.keepL kA)
+        | some k =>
+          dsimp only
+          rw [hbn]
+          dsimp only
+          refine Ret.bind (Ret.liftS (allocRegs_ret bNed s.g hsh)) fun subNed sA hA => ?_
+          obtain ⟨⟨hor, hnd', hrg, hnp, hnl, hto⟩, hsoftA, hsofpA⟩ := hA
+          have kA : KeepsL s sA := ⟨hor.keepsR, hsofpA, SoftHeads.of_eq hsoftA⟩
+          have hfA : Fresh sA := hf.keepM kA.keepsM
+          refine Ret.bind (P := CallBlk (env.sof (made p sup) p q b bNed) sA goal) ?_ fun cb s6 hcb =>
+            call_rest hp hq hhp hhq sup region hf kA hcb (hsofne hto) hnd' hrg hnp hnl
+          unfold keyBlockS
+          exact kerfBlock_ret (fun out pro => ⟨[], [callOp b (some k) Option.none (flattenNeed subNed) pro],
+            Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) (some k) hfA (h0.keepL kA)
+
 end Formalization.SkaModel.Total
