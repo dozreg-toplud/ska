@@ -1,10 +1,10 @@
-import lemmas.Total.RetCall
+import lemmas.Total.RetFork
 
 /-! # The induction on the nomm at mono `|`: what is proved and what is owed (track TOT, run four, 2026-12-17)
 
 `OpenCases env snd` lists the cases of `+run` at mono `|` that are NOT proved yet, each in the form the induction
 uses.  It is a work list, not a premise of the project: `runKeeps_of` shows that the cases proved so far
-(`[p q]`, `%0`, `%1`, `%3`, `%4`, `%5`, `%7`, %12) and the open ones together give `RunKeeps` of every nomm,
+(`[p q]`, `%0`, `%1`, `%2`, `%3`, `%4`, `%5`, `%6` but for `+lerf`, `%7`, `%11`, `%12`, `%mean`) and the open ones together give `RunKeeps` of every nomm,
 so each open case is owed as a theorem of exactly its field's statement.
 -/
 
@@ -41,9 +41,10 @@ def Called (env : CallEnv) : Nomm → Prop
   | Nomm.mean p b q _ k =>
       (meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n) ∧ Called env p ∧ Called env q
 
-/-- The cases of the induction that are still owed (2026-12-17, run five): `%6` and `%10`. -/
+/-- What of the induction is still owed (2026-12-17, run five): `+lerf` of the case `%6` at a goal `%next` whose
+need has entries (`LerfOK`, `RetFork.lean`), and the case `%10`. -/
 structure OpenCases (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop where
-  n6 : ∀ p q r, RunKeeps env snd p → RunKeeps env snd q → RunKeeps env snd r → RunKeeps env snd (Nomm.n6 p q r)
+  lerf : ∀ q r, LerfOK q r
   n10 : ∀ a v q, RunKeeps env snd v → RunKeeps env snd q → RunKeeps env snd (Nomm.n10 a v q)
 
 /-- The induction, over the cases proved and the cases owed: under (SND), (SOF) and (CALLED). -/
@@ -57,7 +58,8 @@ theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndO
   | Nomm.n4 p, c => runKeeps_n4 (runKeeps_of hs hso h p c)
   | Nomm.n5 p q, c => runKeeps_n5 (runKeeps_of hs hso h p c.1) (runKeeps_of hs hso h q c.2)
   | Nomm.n6 p q r, c =>
-      h.n6 p q r (runKeeps_of hs hso h p c.1) (runKeeps_of hs hso h q c.2.1) (runKeeps_of hs hso h r c.2.2)
+      runKeeps_n6 (h.lerf q r) (runKeeps_of hs hso h p c.1) (runKeeps_of hs hso h q c.2.1)
+        (runKeeps_of hs hso h r c.2.2)
   | Nomm.n7 p q, c => runKeeps_n7 (runKeeps_of hs hso h p c.1) (runKeeps_of hs hso h q c.2)
   | Nomm.n10 a v q, c => h.n10 a v q (runKeeps_of hs hso h v c.1) (runKeeps_of hs hso h q c.2)
   | Nomm.n11s tag q body, c => runKeeps_n11s hs (runKeeps_of hs hso h q c)
