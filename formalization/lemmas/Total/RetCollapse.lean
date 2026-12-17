@@ -34,14 +34,14 @@ theorem reS_ret (s : GenSf TM) :
   refine (Ret.liftS (re_retR s.g)).mono fun r s' h => ?_
   obtain ⟨⟨hr, hg⟩, hsoft, hsofp⟩ := h
   have kr : KeepsR s.g s'.g := by rw [hg]; exact (OnlyRe.step s.g).keepsR
-  exact ⟨hr, ⟨kr, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, (by rw [hg]), (by rw [hg])⟩
+  exact ⟨hr, ⟨kr, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, (by rw [hg]), (by rw [hg])⟩
 
 theorem emitS_ret (b : Blob) (s : GenSf TM) :
     Ret (Comp.liftS (emit b) : CMS TM Nat) s (fun o s' => o = s.g.bo ∧ KeepsL s s' ∧ Blk s'.g s.g.bo ∧
       s'.g.re = s.g.re ∧ s'.g.bo = s.g.bo + 1) := by
   refine (Ret.liftS (emit_retT b s.g)).mono fun o s' h => ?_
   obtain ⟨⟨k, ho, hb, hre, hbo⟩, hsoft, hsofp⟩ := h
-  exact ⟨ho, ⟨k, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, ho ▸ hb, hre, hbo⟩
+  exact ⟨ho, ⟨k, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, ho ▸ hb, hre, hbo⟩
 
 theorem forl_ret (r o : Nat) (g : Gen TM) : RetR (forl r o : CM TM (Nat × Nat)) g :=
   RetR.bind (re_retRR g) fun _ g1 _ => RetR.bind (re_retRR g1) fun _ g2 _ =>
@@ -86,7 +86,7 @@ theorem RunPost.seq {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : NextL LS}
   refine ⟨k.trans P.keeps, P.fresh, P.need, ?ret, ?org, ?orgW, ?regs, P.th⟩
   case ret =>
     intro l p hl
-    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [hf l hle] at hl; cases hl
+    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hl; cases hl
     rcases hret l p hl with h1 | hx
     · rcases P.retire l p h1 with h5 | ⟨e, he, eo⟩
       · exact Or.inl h5
@@ -158,7 +158,7 @@ theorem sureRequireLook_retN {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (ho
       (fun nl s' => KeepsL s s' ∧ NeedOK s'.g.re nl.1) := by
   refine (Ret.liftS (sureRequireLook_retR h0 hok)).mono fun nl s' h => ?_
   obtain ⟨⟨ho, nd, hx⟩, hsoft, hsofp⟩ := h
-  exact ⟨⟨ho.keepsR, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, nd, fun x hx' =>
+  exact ⟨⟨ho.keepsR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, nd, fun x hx' =>
     (hx x hx').elim (fun h => Nat.lt_of_lt_of_le (hok.2 x h) ho.le) (fun h => h.2)⟩
 
 /-- `+crash-need` with a register returns at a label with `LoopOK`, at an axis that is not 0. -/
@@ -348,7 +348,7 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
     have hr3' : r < s3.g.re := hr3
     have hb3' : Blk s3.g there := hb3
     have hth' : there = nex.th.there ∨ there = s2.g.bo := hth
-    have k3 : KeepsL s2 s3 := ⟨k3R, hsofp3, fun _ c hc => ⟨c, by rw [hsoft3]; exact hc, rfl⟩⟩
+    have k3 : KeepsL s2 s3 := ⟨k3R, hsofp3, SoftHeads.of_eq (by rw [hsoft3])⟩
     have k13 : KeepsL s s3 := (k1.trans k2).trans k3
     dsimp only
     refine Ret.bind (P := fun ss s' => s3 = ss ∧ s3 = s') ⟨s3, s3, rfl, rfl, rfl⟩ fun ss s4 h => ?_
@@ -359,7 +359,7 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
         rw [k13.sofp]
         rcases hth' with e | e
         · rw [e]; exact ht.plain
-        · rw [e]; exact hf _ (Nat.le_trans k1.g.keep.bo k2.g.keep.bo)
+        · rw [e]; exact (hf _ (Nat.le_trans k1.g.keep.bo k2.g.keep.bo)).1
       have hgate : GateOK s3 there (⟨Need.this r, nex.laz.sure.lok⟩ : Sure LS) :=
         ⟨hg.look, ⟨(by simp [flattenNeed]), fun x hx => (by simp [flattenNeed] at hx; omega)⟩,
           ⟨fun _ => hb3', fun sp hs => (by rw [hpl] at hs; cases hs)⟩,

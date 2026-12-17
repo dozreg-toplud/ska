@@ -114,9 +114,24 @@ theorem sureRequireLook_lop_noLax {sur : Sure LS} (hn : noLax sur.ned = true) {g
 
 /-! ## The frame of the loop: `sofp.gen` the same, the heads of `soft.gen` the same -/
 
-/-- Every entry of `soft.gen` is still there, with the same head block. -/
+/-- Every entry of `soft.gen` is still there, with the same head block; and (run five) a label at the new
+`bo-gen` or above that had no entry has none (`+soft-new` and `+soft-bond` put entries at blocks they have just
+made). -/
 def SoftHeads (s s' : GenSf TM) : Prop :=
-  ∀ l c, HoonMap.get s.soft l = some c → ∃ c', HoonMap.get s'.soft l = some c' ∧ c'.head = c.head
+  (∀ l c, HoonMap.get s.soft l = some c → ∃ c', HoonMap.get s'.soft l = some c' ∧ c'.head = c.head) ∧
+    ∀ l, s'.g.bo ≤ l → HoonMap.get s.soft l = none → HoonMap.get s'.soft l = none
+
+theorem SoftHeads.refl (s : GenSf TM) : SoftHeads s s := ⟨fun _ c h => ⟨c, h, rfl⟩, fun _ _ h => h⟩
+
+theorem SoftHeads.of_eq {s s' : GenSf TM} (e : s'.soft = s.soft) : SoftHeads s s' :=
+  ⟨fun _ c h => ⟨c, by rw [e]; exact h, rfl⟩, fun _ _ h => by rw [e]; exact h⟩
+
+theorem SoftHeads.trans {s s' s'' : GenSf TM} (h : SoftHeads s s') (h' : SoftHeads s' s'')
+    (hb : s'.g.bo ≤ s''.g.bo) : SoftHeads s s'' :=
+  ⟨fun l c hc => by
+    obtain ⟨c', hc', e'⟩ := h.1 l c hc
+    obtain ⟨c'', hc'', e''⟩ := h'.1 l c' hc'
+    exact ⟨c'', hc'', e''.trans e'⟩, fun l hl hn => h'.2 l hl (h.2 l (Nat.le_trans hb hl) hn)⟩
 
 /-- What the loop of `+mede` keeps: `KeepsR` of `gen`, `sofp.gen`, the heads of `soft.gen`. -/
 structure KeepsL (s s' : GenSf TM) : Prop where
@@ -124,18 +139,15 @@ structure KeepsL (s s' : GenSf TM) : Prop where
   sofp : s'.sofp = s.sofp
   soft : SoftHeads s s'
 
-theorem KeepsL.refl (s : GenSf TM) : KeepsL s s := ⟨KeepsR.refl _, rfl, fun _ c h => ⟨c, h, rfl⟩⟩
+theorem KeepsL.refl (s : GenSf TM) : KeepsL s s := ⟨KeepsR.refl _, rfl, SoftHeads.refl _⟩
 
 theorem KeepsL.trans {s s' s'' : GenSf TM} (h : KeepsL s s') (h' : KeepsL s' s'') : KeepsL s s'' :=
-  ⟨h.g.trans h'.g, h'.sofp.trans h.sofp, fun l c hc => by
-    obtain ⟨c', hc', e'⟩ := h.soft l c hc
-    obtain ⟨c'', hc'', e''⟩ := h'.soft l c' hc'
-    exact ⟨c'', hc'', e''.trans e'⟩⟩
+  ⟨h.g.trans h'.g, h'.sofp.trans h.sofp, h.soft.trans h'.soft h'.g.keep.bo⟩
 
 /-- A step of `CM` lifted keeps the soft maps. -/
 theorem Ret.liftL {α : Type} {m : CM TM α} {s : GenSf TM} (hm : RetR m s.g) :
     Ret (Comp.liftS m) s (fun _ s' => KeepsL s s') :=
-  (Ret.liftS hm).mono fun _ _ h => ⟨h.1, h.2.2, fun _ c hc => ⟨c, by rw [h.2.1]; exact hc, rfl⟩⟩
+  (Ret.liftS hm).mono fun _ _ h => ⟨h.1, h.2.2, SoftHeads.of_eq (by rw [h.2.1])⟩
 
 theorem re_retRR (g : Gen TM) : RetR (re : CM TM Nat) g :=
   (re_retR g).mono fun _ _ h => by obtain ⟨-, rfl⟩ := h; exact (OnlyRe.step g).keepsR
@@ -154,7 +166,7 @@ structure LoopOK (s : GenSf TM) (o : Nat) : Prop where
 theorem LoopOK.keep {s s' : GenSf TM} {o : Nat} (h : LoopOK s o) (k : KeepsL s s') : LoopOK s' o :=
   ⟨fun hn => (h.plain (by rw [← k.sofp]; exact hn)).keep k.g.keep, fun sp hs => by
     obtain ⟨c, hc, hb, hp⟩ := h.soft sp (by rw [← k.sofp]; exact hs)
-    obtain ⟨c', hc', eh⟩ := k.soft _ c hc
+    obtain ⟨c', hc', eh⟩ := k.soft.1 _ c hc
     exact ⟨c', hc', by rw [eh]; exact hb.keep k.g.keep, hp⟩⟩
 
 /-! ## `+soft-ask` and `+crash-need` -/
@@ -200,16 +212,21 @@ theorem softAsk_ret {s : GenSf TM} {l src x : Nat} {ned : Need} {p : SoftPart} {
   · let c' : SoftCall := { c with req := (src, ned, nd, pr) :: c.req }
     have e : softAsk l src ned x s = some ((), { s with soft := HoonMap.put s.soft p.o c' }) := by
       simp [softAsk, hd, hp, hr, hc, c']
-    refine ⟨(), _, e, KeepsR.refl _, rfl, fun l' c0 h0 => ?_⟩
-    show ∃ c', HoonMap.get (HoonMap.put s.soft p.o _) l' = some c' ∧ c'.head = c0.head
-    rw [HoonMap.get_put]
-    by_cases hl : l' = p.o
-    · rw [if_pos hl]
-      rw [hl, hc] at h0
-      cases h0
-      exact ⟨_, rfl, rfl⟩
-    · rw [if_neg hl]
-      exact ⟨c0, h0, rfl⟩
+    refine ⟨(), _, e, KeepsR.refl _, rfl, fun l' c0 h0 => ?_, fun l' _ hn => ?_⟩
+    · show ∃ c', HoonMap.get (HoonMap.put s.soft p.o _) l' = some c' ∧ c'.head = c0.head
+      rw [HoonMap.get_put]
+      by_cases hl : l' = p.o
+      · rw [if_pos hl]
+        rw [hl, hc] at h0
+        cases h0
+        exact ⟨_, rfl, rfl⟩
+      · rw [if_neg hl]
+        exact ⟨c0, h0, rfl⟩
+    · show HoonMap.get (HoonMap.put s.soft p.o _) l' = none
+      rw [HoonMap.get_put]
+      by_cases hl : l' = p.o
+      · rw [hl, hc] at hn; cases hn
+      · rw [if_neg hl]; exact hn
 
 /-- `+crash-need` with an immediate atom returns at a label with `LoopOK`, at an axis that is not 0. -/
 theorem crashNeedS_ret {s : GenSf TM} {o : Nat} (h : LoopOK s o) (n : Nat) (ned : Need) {x : Nat} (hx : x ≠ 0) :
@@ -227,7 +244,7 @@ theorem crashNeedS_ret {s : GenSf TM} {o : Nat} (h : LoopOK s o) (n : Nat) (ned 
       fun hd s2 h2 => ?_
     obtain ⟨rfl, rfl⟩ := h2
     refine Ret.bind (Ret.liftL (addOps_retRR hb _)) fun _ s3 k3 => ?_
-    obtain ⟨c3, hc3, -⟩ := k3.soft _ c hc
+    obtain ⟨c3, hc3, -⟩ := k3.soft.1 _ c hc
     exact (softAsk_ret (by rw [k3.sofp, k1.sofp]; exact hs) hc3 hx hp).mono fun _ s4 k4 =>
       (k1.trans k3).trans k4
 
@@ -283,13 +300,10 @@ structure KeepsM (s s' : GenSf TM) : Prop where
   sofp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
   soft : SoftHeads s s'
 
-theorem KeepsM.refl (s : GenSf TM) : KeepsM s s := ⟨KeepsR.refl _, fun _ _ h => h, fun _ c h => ⟨c, h, rfl⟩⟩
+theorem KeepsM.refl (s : GenSf TM) : KeepsM s s := ⟨KeepsR.refl _, fun _ _ h => h, SoftHeads.refl _⟩
 
 theorem KeepsM.trans {s s' s'' : GenSf TM} (h : KeepsM s s') (h' : KeepsM s' s'') : KeepsM s s'' :=
-  ⟨h.g.trans h'.g, fun l p hp => h.sofp l p (h'.sofp l p hp), fun l c hc => by
-    obtain ⟨c', hc', e'⟩ := h.soft l c hc
-    obtain ⟨c'', hc'', e''⟩ := h'.soft l c' hc'
-    exact ⟨c'', hc'', e''.trans e'⟩⟩
+  ⟨h.g.trans h'.g, fun l p hp => h.sofp l p (h'.sofp l p hp), h.soft.trans h'.soft h'.g.keep.bo⟩
 
 theorem KeepsL.keepsM {s s' : GenSf TM} (h : KeepsL s s') : KeepsM s s' :=
   ⟨h.g, fun _ _ hp => by rw [h.sofp] at hp; exact hp, h.soft⟩
@@ -315,7 +329,7 @@ theorem GateOK.keep {s s' : GenSf TM} {o : Nat} {sur : Sure LS} (h : GateOK s o 
   ⟨h.look, h.regs.le k.g.re,
     ⟨fun hn => (h.loop.plain (hdel hn)).keep k.g.keep, fun sp hs => by
       obtain ⟨c, hc, hb, hp⟩ := h.loop.soft sp (k.sofp o sp hs)
-      obtain ⟨c', hc', eh⟩ := k.soft _ c hc
+      obtain ⟨c', hc', eh⟩ := k.soft.1 _ c hc
       exact ⟨c', hc', by rw [eh]; exact hb.keep k.g.keep, hp⟩⟩,
     fun sp hs => by
       obtain ⟨h1, h2, h3⟩ := h.soft sp (k.sofp o sp hs)
@@ -328,7 +342,7 @@ theorem sureRequireLook_retL {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (ho
   refine (Ret.liftS ((sureRequireLook_retR h0 hok).of_law (Q := fun nl _ => noLax sur.ned = true → nl.2 = [])
     fun nl g' e hn => sureRequireLook_lop_noLax hn e)).mono fun nl s' h => ?_
   obtain ⟨⟨⟨ho, -⟩, hl⟩, hsoft, hsofp⟩ := h
-  exact ⟨⟨ho.keepsR, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, hl⟩
+  exact ⟨⟨ho.keepsR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, hl⟩
 
 /-- **The gate of `+mede` returns** at a label with `GateOK`.  Only the label `o` can stop naming a part. -/
 theorem medeGateS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} (h : GateOK s o sur) (som : Noun) :
@@ -416,7 +430,7 @@ theorem medeLS_ret {laz : Lazy LS} {s : GenSf TM} (h0 : Look0 laz.sure) (hreg : 
   unfold medeLS
   refine Ret.bind (Ret.liftS (emit_retR _ s.g)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, rfl, hbo, hre⟩, hsoft, hsofp⟩ := h1
-  have kl1 : KeepsL s s1 := ⟨k1, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl1 : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   refine Ret.bind (P := fun ss s' => s1 = ss ∧ s1 = s') ⟨s1, s1, rfl, rfl, rfl⟩ fun ss s2 h => ?_
   obtain ⟨rfl, rfl⟩ := h
   split

@@ -54,7 +54,7 @@ theorem past_softApart {s : GenSf TM} {nex r : NextL LS} {w : List (LazyEnt LS)}
     (hf : Fresh s) (ha : SoftApart s nex.laz.ents w) : SoftApart s r.laz.ents w := by
   intro e he g hg eq
   rcases past_ents h e he with eb | he
-  · rw [eb]; exact hf _ (Nat.le_refl _)
+  · rw [eb]; exact (hf _ (Nat.le_refl _)).1
   · exact ha e he g hg eq
 
 /-- The entry that `+past` adds is at no label of a need that is older, and names no register. -/
@@ -89,7 +89,7 @@ theorem past_th {s s' : GenSf TM} {nex r : NextL LS} (hf : Fresh s) (ht : ThOK s
   · rw [e]; exact ht.keepF k.keepsM.keepsF
   · rw [e] at hg ⊢
     refine ThOK.fresh hf k ?_ (by omega)
-    have hn : HoonMap.get s'.sofp s.g.bo = none := by rw [k.sofp]; exact hf _ (Nat.le_refl _)
+    have hn : HoonMap.get s'.sofp s.g.bo = none := by rw [k.sofp]; exact (hf _ (Nat.le_refl _)).1
     exact (hg.ents.1 ⟨s.g.bo, [], nex.laz.sure⟩ List.mem_cons_self).loop.plain hn
 
 /-- **The common part of the case `[p q]`**: `q` toward the need of the tail while the need of the head waits,
@@ -250,7 +250,7 @@ theorem cons_next {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
   refine ⟨kF, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩
   case ret =>
     intro l p' hl
-    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [hf l hle] at hl; cases hl
+    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hl; cases hl
     rcases hret1' l p' hl with h1 | hx
     · rcases C.retire l p' (by rw [e21]; exact h1) with h5 | ⟨e, he, eo⟩
       · exact Or.inl h5
@@ -324,7 +324,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : N
       have hre1 : s1.g.re = s0.g.re := hre
       have hbo1' : s1.g.bo = s0.g.bo + 1 := hbo1
       have kl : KeepsL s s1 := ⟨kr0.trans k1, hsofp1.trans hsofp0,
-        fun _ c hc => ⟨c, by rw [hsoft1, hsoft0]; exact hc, rfl⟩⟩
+        SoftHeads.of_eq (by rw [hsoft1, hsoft0])⟩
       refine Ret.pure ⟨_, _, rfl, kl, Nat.le_refl _, by omega, ?_⟩
       rw [hb0] at hbo ⊢
       exact ThOK.fresh hf kl hbo (by omega)
@@ -341,7 +341,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : N
     obtain ⟨rfl, rfl⟩ := h1
     refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o1 s1 h1 => ?_
     obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := h1
-    have kl : KeepsL s s1 := ⟨k1, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hre' : s1.g.re = s.g.re := hre
     have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
     have hnil : ∀ e, e ∈ (ofSure Sure.bunt : Lazy LS).ents ++ (ofSure Sure.bunt : Lazy LS).ents → False :=

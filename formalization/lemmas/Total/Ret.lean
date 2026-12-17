@@ -80,12 +80,36 @@ structure Keeps (g g' : Gen TM) : Prop where
   blk : ∀ o, (HoonMap.get g.blocks o).isSome = true → (HoonMap.get g'.blocks o).isSome = true
   tag : ∀ o, (HoonMap.get g.tags o).isSome = true → (HoonMap.get g'.tags o).isSome = true
   bo : g.bo ≤ g'.bo
+  /-- A block that hops keeps hopping, and to the same block unless it has a tag (`+insert-hop` of `+meet-lax`
+  is at a lazy block, which has one). -/
+  hop : ∀ o b t, o < g.bo → HoonMap.get g.blocks o = some b → b.fin = Termin.hop t →
+    ∃ b' t', HoonMap.get g'.blocks o = some b' ∧ b'.fin = Termin.hop t' ∧
+      (t'.there = t.there ∨ (HoonMap.get g'.tags o).isSome = true)
+  /-- A tag is put only at a label made by the step. -/
+  untag : ∀ o, (o < g.bo ∨ g'.bo ≤ o) → HoonMap.get g.tags o = none → HoonMap.get g'.tags o = none
 
-theorem Keeps.refl (g : Gen TM) : Keeps g g := ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_refl _⟩
+/-- The blocks and the tags are the same. -/
+theorem Keeps.same {g g' : Gen TM} (hd : g'.drop = g.drop) (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags)
+    (hbo : g.bo ≤ g'.bo) : Keeps g g' :=
+  ⟨hd, fun _ h => by rw [hb]; exact h, fun _ h => by rw [ht]; exact h, hbo,
+    fun o b t _ h hf => ⟨b, t, by rw [hb]; exact h, hf, Or.inl rfl⟩, fun _ _ h => by rw [ht]; exact h⟩
+
+theorem Keeps.refl (g : Gen TM) : Keeps g g := Keeps.same rfl rfl rfl (Nat.le_refl _)
 
 theorem Keeps.trans {g g' g'' : Gen TM} (h : Keeps g g') (h' : Keeps g' g'') : Keeps g g'' :=
   ⟨h'.drop.trans h.drop, fun o hb => h'.blk o (h.blk o hb), fun o ht => h'.tag o (h.tag o ht),
-    Nat.le_trans h.bo h'.bo⟩
+    Nat.le_trans h.bo h'.bo,
+    fun o b t ho hb hf => by
+      obtain ⟨b1, t1, hb1, hf1, h1⟩ := h.hop o b t ho hb hf
+      obtain ⟨b2, t2, hb2, hf2, h2⟩ := h'.hop o b1 t1 (Nat.lt_of_lt_of_le ho h.bo) hb1 hf1
+      refine ⟨b2, t2, hb2, hf2, ?_⟩
+      rcases h1 with h1 | h1
+      · rcases h2 with h2 | h2
+        · exact Or.inl (h2.trans h1)
+        · exact Or.inr h2
+      · exact Or.inr (h'.tag o h1),
+    fun o ho hn => h'.untag o (ho.elim (fun l => Or.inl (Nat.lt_of_lt_of_le l h.bo)) Or.inr)
+      (h.untag o (ho.elim Or.inl (fun l => Or.inr (Nat.le_trans h'.bo l))) hn)⟩
 
 /-- `+add-ops` at `o` returns: the state drops code, or `o` is a block. -/
 def Blk (g : Gen TM) (o : Nat) : Prop := g.drop = true ∨ (HoonMap.get g.blocks o).isSome = true
@@ -112,7 +136,7 @@ theorem RetK.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen T
 /-! ## The base arms -/
 
 /-- `+re` returns. -/
-theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_refl _⟩⟩
+theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, Keeps.same rfl rfl rfl (Nat.le_refl _)⟩
 
 /-- `+emit` returns, the label is `bo-gen`, and it is a block afterwards. -/
 theorem emit_ret (b : Blob) (g : Gen TM) :
@@ -120,14 +144,17 @@ theorem emit_ret (b : Blob) (g : Gen TM) :
   by_cases hd : g.drop = true
   · exact ⟨g.bo, { g with bo := g.bo + 1 },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
-      ⟨rfl, fun _ h => h, fun _ h => h, Nat.le_succ _⟩, rfl, Or.inl hd⟩
+      Keeps.same rfl rfl rfl (Nat.le_succ _), rfl, Or.inl hd⟩
   · refine ⟨g.bo, { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
-      ⟨rfl, fun o h => ?_, fun _ h => h, Nat.le_succ _⟩, rfl, Or.inr ?_⟩
+      ⟨rfl, fun o h => ?_, fun _ h => h, Nat.le_succ _, fun o b' t ho hb hf => ⟨b', t, ?_, hf, Or.inl rfl⟩,
+        fun _ _ h => h⟩, rfl, Or.inr ?_⟩
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) o).isSome = true
       rw [HoonMap.get_put]; split
       · rfl
       · exact h
+    · show HoonMap.get (HoonMap.put g.blocks g.bo b) o = some b'
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt ho)]; exact hb
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo).isSome = true
       rw [HoonMap.get_put, if_pos rfl]; rfl
 
@@ -138,21 +165,31 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
   · have hb := h.resolve_left hd
     obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } },
-      by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h', Nat.le_refl _⟩
-    show (HoonMap.get (HoonMap.put g.blocks o _) o').isSome = true
-    rw [HoonMap.get_put]; split
-    · rfl
-    · exact h'
+      by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h', Nat.le_refl _,
+      fun o' b' t _ hb' hf => ?_, fun _ _ h' => h'⟩
+    · show (HoonMap.get (HoonMap.put g.blocks o _) o').isSome = true
+      rw [HoonMap.get_put]; split
+      · rfl
+      · exact h'
+    · show ∃ b'' t', HoonMap.get (HoonMap.put g.blocks o { b with body := ops ++ b.body }) o' = some b'' ∧
+        b''.fin = Termin.hop t' ∧ (t'.there = t.there ∨ (HoonMap.get g.tags o').isSome = true)
+      rw [HoonMap.get_put]
+      by_cases e : o' = o
+      · rw [if_pos e]
+        rw [e, eb] at hb'
+        cases hb'
+        exact ⟨_, t, rfl, hf, Or.inl rfl⟩
+      · rw [if_neg e]; exact ⟨b', t, hb', hf, Or.inl rfl⟩
 
 /-- `+proxy` returns in a lazy block with a tag. -/
 theorem proxy_ret {g : Gen TM} {o : Nat} (h : Tag g o) (r : Nat) : RetK (proxy r o : CM TM Nat) g := by
   by_cases hd : g.drop = true
-  · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], rfl, fun _ h' => h', fun _ h' => h', Nat.le_refl _⟩
+  · exact ⟨g.re, { g with re := g.re + 1 }, by simp [proxy, hd], Keeps.same rfl rfl rfl (Nat.le_refl _)⟩
   · have ht := h.resolve_left hd
     obtain ⟨t, et⟩ := Option.isSome_iff_exists.mp ht
     have hd' : g.drop = false := by simpa using hd
     exact ⟨g.re, { g with re := g.re + 1, cond := HoonMap.put g.cond g.re (r, t) },
-      by simp [proxy, hd', et], rfl, fun _ h' => h', fun _ h' => h', Nat.le_refl _⟩
+      by simp [proxy, hd', et], Keeps.same rfl rfl rfl (Nat.le_refl _)⟩
 
 /-- `+crash-need` returns at a block. -/
 theorem crashNeed_ret {g : Gen TM} {o : Nat} (h : Blk g o) (atom : Sum Nat Nat) (ned : Need) :

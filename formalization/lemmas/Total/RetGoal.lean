@@ -7,7 +7,8 @@ the nomm the clauses have to be KEPT: an arm that is given a state and a goal wi
 state and a need with the clauses.  This file states the bundle and proves it kept by `[%1 k]` (every goal) and
 by `[%0 ax]` at the axes 0 and 1.
 
-* `Fresh s`: `sofp.gen` names nothing at `bo-gen` or above (row `totSofpFresh`).
+* `Fresh s`: `sofp.gen` names nothing at `bo-gen` or above (row `totSofpFresh`), and (run five) `soft.gen` has
+  no entry there (row `totSoftFresh`, run T16).
 * `GoalOK s laz`: (LOOK0) and the registers of the sure part, `EntsOK` of the entries ((LOOK0), registers,
   `LoopOK`, (SOFT-SANE), no `%lax` at a soft label, no two entries at one soft label), every entry below
   `bo-gen`, every entry with a tag (at its block, or at the block of its part), and (run four) `tidy`: the five
@@ -27,10 +28,13 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 /-- `sofp.gen` names nothing at `bo-gen` or above. -/
-def Fresh (s : GenSf TM) : Prop := ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none
+def Fresh (s : GenSf TM) : Prop :=
+  ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none ∧ HoonMap.get s.soft l = none ∧ HoonMap.get s.g.tags l = none
 
 theorem Fresh.keepM {s s' : GenSf TM} (h : Fresh s) (k : KeepsM s s') : Fresh s' :=
-  fun l hl => k.none (h l (Nat.le_trans k.g.keep.bo hl))
+  fun l hl => ⟨k.none (h l (Nat.le_trans k.g.keep.bo hl)).1,
+    k.soft.2 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2.1,
+    k.g.keep.untag l (Or.inr hl) (h l (Nat.le_trans k.g.keep.bo hl)).2.2⟩
 
 /-- An entry has a tag: at its block, or for a soft label at the block of its part. -/
 def EntTag (s : GenSf TM) (e : LazyEnt LS) : Prop :=
@@ -75,7 +79,7 @@ theorem GoalOK.n0 {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
 
 theorem GoalOK.n1 {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) (hf : Fresh s) :
     Look0 laz.sure ∧ NeedOK s.g.re laz.sure.ned ∧ HoonMap.get s.sofp s.g.bo = none ∧ EntsOK s laz.ents :=
-  ⟨h.look, h.regs, hf _ (Nat.le_refl _), h.ents⟩
+  ⟨h.look, h.regs, (hf _ (Nat.le_refl _)).1, h.ents⟩
 
 /-! ## The arms -/
 
@@ -83,7 +87,7 @@ theorem GoalOK.n1 {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) (hf : Fresh 
 theorem Ret.liftLQ {α : Type} {m : CM TM α} {s : GenSf TM} {Q : α → Prop}
     (hm : Ret m s.g (fun a g' => KeepsR s.g g' ∧ Q a)) :
     Ret (Comp.liftS m) s (fun a s' => KeepsL s s' ∧ Q a) :=
-  (Ret.liftS hm).mono fun _ _ h => ⟨⟨h.1.1, h.2.2, fun _ c hc => ⟨c, by rw [h.2.1]; exact hc, rfl⟩⟩, h.1.2⟩
+  (Ret.liftS hm).mono fun _ _ h => ⟨⟨h.1.1, h.2.2, SoftHeads.of_eq (by rw [h.2.1])⟩, h.1.2⟩
 
 /-- `+bomb` hands back the empty need. -/
 theorem bombL_bunt (miss : Option Nat) (g : Gen TM) :
@@ -148,7 +152,7 @@ theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
   cases goal with
   | next laz th =>
     have h := h0 laz th rfl
-    exact Ret.bind (medeLS_ret h.look h.regs (hf _ (Nat.le_refl _)) h.ents th k) fun o s' h' =>
+    exact Ret.bind (medeLS_ret h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k) fun o s' h' =>
       Ret.pure ⟨h'.1, hf.keepM h'.1, GoalOK.bunt s'⟩
   | done =>
     exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
@@ -170,7 +174,7 @@ theorem runLCS2_n0_keeps_low (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (
       fun r s' h => ⟨h.1.keepsM, hf.keepM h.1.keepsM, by rw [h.2]; exact GoalOK.bunt s'⟩
   · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     split
     · refine Ret.pure ⟨kl.keepsM, hf.keepM kl.keepsM, ?_⟩
       rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr, _⟩

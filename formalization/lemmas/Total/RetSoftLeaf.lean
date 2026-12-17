@@ -115,7 +115,7 @@ theorem softFromEnt_ret (ax : Nat) {e : LazyEnt LS} {s : GenSf TM} (h : SoftSane
     subst h3
     refine Ret.bind (softName_ret _ _) fun n s4 h4 => ?_
     obtain ⟨rfl, rfl⟩ := h4
-    refine Ret.pure ⟨rfl, ⟨⟨⟨rfl, fun _ hb => hb, fun _ ht => ht, Nat.le_succ _⟩, Nat.le_refl _⟩, Nat.le_succ _,
+    refine Ret.pure ⟨rfl, ⟨⟨Keeps.same rfl rfl rfl (Nat.le_succ _), Nat.le_refl _⟩, Nat.le_succ _,
       fun l hl p' hp' => ?_⟩⟩
     have hp'' : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo _) l = some p' := hp'
     rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hl), HoonMap.get_del] at hp''
