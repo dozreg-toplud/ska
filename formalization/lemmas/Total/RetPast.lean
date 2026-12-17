@@ -72,12 +72,12 @@ theorem pastL_keeps {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinte
           s'.g.bo = s.g.bo + 1))) := by
   refine (Ret.liftS (pastL_ret hh nex region s.g).eqn).mono fun r s' h => ?_
   obtain ⟨⟨⟨kR, hcase⟩, eqn⟩, hsoft, hsofp⟩ := h
-  have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   have hg' : GoalOK s' nex.laz := hg.keepF kl.keepsM.keepsF fun e he p hp => by rw [hsofp]; exact hp
   rcases hcase with hr | ⟨hr, hb, ht, hbo⟩
   · rw [hr]
     exact ⟨kl, hg', Or.inl rfl⟩
-  · have hn : HoonMap.get s'.sofp s.g.bo = none := by rw [hsofp]; exact hf _ (Nat.le_refl _)
+  · have hn : HoonMap.get s'.sofp s.g.bo = none := by rw [hsofp]; exact (hf _ (Nat.le_refl _)).1
     have hne : sureEmpty nex.laz.sure = false := by
       rcases pastL_law eqn with e | ⟨_, e⟩
       · have e2 : nex.laz.ents = ⟨s.g.bo, [], nex.laz.sure⟩ :: nex.laz.ents :=

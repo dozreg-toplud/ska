@@ -124,7 +124,7 @@ theorem lazyBound_keeps {nex : NextL LS} (region : List Nat) {s : GenSf TM} (hf 
       simp [entIf, he]
     refine (Ret.liftS core).mono fun r s' h => ?_
     obtain ⟨⟨kR, hr, hb, hbo⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hbo' : s'.g.bo = s.g.bo + 1 := hbo
     subst hr
     exact ⟨kl, (hg.keepL kl).dropSure hn, ThOK.fresh hf kl hb (by omega), fun e he => Or.inr he,
@@ -142,7 +142,7 @@ theorem simpleNextS_keeps {goal : CGoalL LS} {s : GenSf TM} (hf : Fresh s) (h0 :
       ∀ x ∈ lazRegs nex.laz, s.g.re ≤ x ∨ x ∈ goalRegs goal) := by
   refine (Ret.liftS (simpleNextL_retT goal s.g)).mono fun nex s1 h => ?_
   obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-  have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨r, rfl, hr, hge, hb, hbo⟩
   · have es : s1 = s := by
       cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
@@ -245,7 +245,7 @@ theorem ConsPost.seq {s s1 s' : GenSf TM} {goal : CGoalL LS} {H W : Lazy LS} {r 
   refine ⟨k.trans C.keeps, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩
   case ret =>
     intro l p hl
-    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [hf l hle] at hl; cases hl
+    have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hl; cases hl
     rcases hret l p hl with h1 | hx
     · rcases C.retire l p h1 with h5 | ⟨e, he, eo⟩
       · exact Or.inl h5

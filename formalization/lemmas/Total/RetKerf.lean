@@ -29,7 +29,7 @@ theorem sureRequireLook_retX {s : GenSf TM} {sur : Sure LS} (h0 : Look0 sur) (ho
   refine (Ret.liftS ((sureRequireLook_retR h0 hok).of_law (Q := fun nl _ => noLax sur.ned = true → nl.2 = [])
     fun nl g' e hn => sureRequireLook_lop_noLax hn e)).mono fun nl s' h => ?_
   obtain ⟨⟨⟨ho, -, hreg⟩, hl⟩, hsoft, hsofp⟩ := h
-  exact ⟨⟨ho.keepsR, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, hl, hreg⟩
+  exact ⟨⟨ho.keepsR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, hl, hreg⟩
 
 /-- The second half of the gate of `+kern` at a block that is no soft label. -/
 theorem kernTail_ret {ned : Need} {lop : List Pole} {g : Gen TM} {r o oLaz : Nat} (hr : r < g.re)
@@ -208,7 +208,7 @@ theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK 
   unfold kerfS
   refine Ret.bind (emitS_ret _ s) fun o s1 h => ?_
   obtain ⟨rfl, k1, hb1, hre1, hbo1⟩ := h
-  refine Ret.bind (kernS_keeps (hg.keepL k1) hb1 (by rw [k1.sofp]; exact hf _ (Nat.le_refl _)))
+  refine Ret.bind (kernS_keeps (hg.keepL k1) hb1 (by rw [k1.sofp]; exact (hf _ (Nat.le_refl _)).1))
     fun r s2 h2 => ?_
   exact Ret.pure ⟨k1.keepsM.trans h2.1, fun l hl => by rw [h2.2 l hl, k1.sofp]⟩
 
@@ -220,7 +220,7 @@ theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : No
   simp only [runLCS2]
   refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g)) fun nex s1 h => ?_
   obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-  have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   have hf1 : Fresh s1 := hf.keepM kl.keepsM
   have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧ GoalOK s1 nex.laz := by
     rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨r, rfl, hr, hge, hb, hbo⟩

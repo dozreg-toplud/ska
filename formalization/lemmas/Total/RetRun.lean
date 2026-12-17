@@ -90,7 +90,7 @@ theorem ThOK.keepF {s s' : GenSf TM} {th : Jmp} (h : ThOK s th) (k : KeepsF s s'
 /-- The jump to a block that has just been made. -/
 theorem ThOK.fresh {s s' : GenSf TM} (hf : Fresh s) (k : KeepsL s s') (hb : Blk s'.g s.g.bo)
     (hlt : s.g.bo < s'.g.bo) : ThOK s' (jmp0 s.g.bo) :=
-  ⟨rfl, hb, (by rw [k.sofp]; exact hf _ (Nat.le_refl _)), hlt⟩
+  ⟨rfl, hb, (by rw [k.sofp]; exact (hf _ (Nat.le_refl _)).1), hlt⟩
 
 /-- What a case of `+run` is given with its goal: `GoalOK` of the need and (TH) of the jump; (TH) of the two
 jumps of a goal `%pick`. -/
@@ -260,7 +260,7 @@ theorem GoalOK.keepF {s s' : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) (k : K
     refine ⟨G.look, G.regs.le k.g.re,
       ⟨fun hn => (G.loop.plain (noneT e he hn)).keep k.g.keep, fun sp hsp => ?_⟩, fun sp hsp => ?_⟩
     · obtain ⟨c, hc, hb, hp⟩ := G.loop.soft sp (back e he sp hsp)
-      obtain ⟨c', hc', eh⟩ := k.soft _ c hc
+      obtain ⟨c', hc', eh⟩ := k.soft.1 _ c hc
       exact ⟨c', hc', by rw [eh]; exact hb.keep k.g.keep, hp⟩
     · obtain ⟨a, b, c⟩ := G.soft sp (back e he sp hsp)
       exact ⟨a, b, c.keep k.g.keep⟩
@@ -347,7 +347,7 @@ theorem medeLS_sharp {laz : Lazy LS} {s : GenSf TM} (h0 : Look0 laz.sure) (hreg 
   refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := h1
   have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
-  have kl1 : KeepsL s s1 := ⟨k1, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl1 : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   refine Ret.bind (P := fun ss s' => s1 = ss ∧ s1 = s') ⟨s1, s1, rfl, rfl, rfl⟩ fun ss s2 h => ?_
   obtain ⟨rfl, rfl⟩ := h
   split
@@ -390,11 +390,11 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
   cases goal with
   | next laz th =>
     have h : GoalOK s laz := h0.1
-    refine Ret.bind (medeLS_sharp h.look h.regs (hf _ (Nat.le_refl _)) h.ents th k) fun o s' h' => ?_
+    refine Ret.bind (medeLS_sharp h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k) fun o s' h' => ?_
     obtain ⟨km, rfl, hsame, hb, hlt⟩ := h'
     refine Ret.pure ⟨km.keepsF, hf.keepM km, GoalOK.bunt s', fun l p hp => ?_, fun e' he' _ => (by cases he'),
       fun e' he' => (by cases he'), fun x hx => (by rw [lazRegs_bunt] at hx; cases hx),
-      ⟨rfl, hb, km.none (hf _ (Nat.le_refl _)), hlt⟩⟩
+      ⟨rfl, hb, km.none (hf _ (Nat.le_refl _)).1, hlt⟩⟩
     by_cases hl : ∃ e ∈ laz.ents, e.o = l
     · exact Or.inr hl
     · exact Or.inl (by rw [hsame l (fun e he eq => hl ⟨e, he, eq⟩)]; exact hp)
@@ -402,7 +402,7 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     refine (Ret.liftS (runLCX_n1_th env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
       fun r s' h => ?_
     obtain ⟨⟨kR, hl, hth⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     refine RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
       (by rw [hl]; exact lazRegs_bunt) ?_
     rcases hth with hn | ⟨z, o, eg, _⟩
@@ -412,7 +412,7 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
     refine (Ret.liftS (runLCX_n1_th env _ _ sup region k (CGoalL.pick z o) s.g
       (fun _ _ e => by cases e))).mono fun r s' h => ?_
     obtain ⟨⟨kR, hl, hth⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     refine RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
       (by rw [hl]; exact lazRegs_bunt) ?_
     rcases hth with hn | ⟨z', o', eg, hzo⟩
@@ -429,12 +429,12 @@ theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
   split
   · refine (Ret.liftS (bombL_th _ s.g)).mono fun r s' h => ?_
     obtain ⟨⟨kR, hl, hth⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s' := ⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     exact RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
       (by rw [hl]; exact lazRegs_bunt) (hth.ok hf kl)
   · refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-    have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+    have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hf1 : Fresh s1 := hf.keepM kl.keepsM
     have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧
         (∀ x ∈ lazRegs nex.laz, s.g.re ≤ x ∨ x ∈ goalRegs goal) ∧ GoalOK s1 nex.laz ∧ ThOK s1 nex.th := by
@@ -462,7 +462,7 @@ theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat)
       · rcases horW e'' he'' with lo | ⟨e, he, eq⟩
         · exact Or.inl (Nat.le_trans k1.keep.bo lo)
         · exact Or.inr ⟨e, hsub e he, eq⟩
-      · have hl : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [hf l hle] at hp; cases hp
+      · have hl : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hp; cases hp
         rcases hlow l (Nat.lt_of_lt_of_le hl k1.keep.bo) with h' | ⟨e, he, eo⟩
         · exact Or.inl (by rw [h', hsofp]; exact hp)
         · exact Or.inr ⟨e, hsub e he, eo⟩

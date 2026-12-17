@@ -708,7 +708,7 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
   refine Ret.bind (Ret.liftS (emit_retB _ s.g)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, eo, eb, hbo⟩, hsoft1, hsofp1⟩ := h1
   subst eo
-  have kl : KeepsL s s1 := ⟨k1, hsofp1, fun _ c hc => ⟨c, by rw [hsoft1]; exact hc, rfl⟩⟩
+  have kl : KeepsL s s1 := ⟨k1, hsofp1, SoftHeads.of_eq (by rw [hsoft1])⟩
   have hg1 : GoalOK s1 nex.laz := hg.keepF kl.keepsM.keepsF fun e he p hp => by rw [hsofp1]; exact hp
   refine Ret.bind (splitLoopS_sharp hg1 eb).eqn fun r s2 h2 => ?_
   obtain ⟨h, t⟩ := r
@@ -723,7 +723,7 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     rcases hcase with ⟨_, eo⟩ | ⟨p, p', _, xlo, _⟩
     · exact Or.inr ⟨e, he, eo.symm⟩
     · exact Or.inl (by omega)
-  refine Ret.pure ⟨⟨k1.trans fr.g, fun l hl p hp => ?_, fun l c hc' => ⟨c, by rw [fr.soft, hsoft1]; exact hc', rfl⟩⟩,
+  refine Ret.pure ⟨⟨k1.trans fr.g, fun l hl p hp => ?_, SoftHeads.of_eq (by rw [fr.soft, hsoft1])⟩,
     fun l hl => ?_,
     goalOK_half (half := h) hg1 fr h0 hn (fun x hx => hr x (Or.inl hx)) (fun l p hp => by
       have hc' : cntAt l h.ents + cntAt l t.ents ≤ 1 := hc l p hp
@@ -738,7 +738,8 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
     · rw [h', hsofp1] at hp; exact hp
     · rw [h'] at hp; cases hp
   · have hl2 : s2.g.bo ≤ l := hl
-    rw [fr.high l hl2, hsofp1]; exact hf l (by omega)
+    exact ⟨by rw [fr.high l hl2, hsofp1]; exact (hf l (by omega)).1,
+      by rw [fr.soft, hsoft1]; exact (hf l (by omega)).2⟩
   · cases hq : HoonMap.get s2.sofp x.o with
     | none => rfl
     | some p =>
@@ -750,12 +751,12 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
   · have hlt : l < s.g.bo := by
       rcases Nat.lt_or_ge l s.g.bo with h' | h'
       · exact h'
-      · rw [hf l h'] at hp; cases hp
+      · rw [(hf l h').1] at hp; cases hp
     rcases fr.low l (by omega) with h' | ⟨_, e, he, eo⟩
     · exact Or.inl (by rw [h', hsofp1]; exact hp)
     · exact Or.inr ⟨e, he, eo⟩
   · rcases fr.low s.g.bo (by omega) with h' | ⟨h', _⟩
-    · rw [h', hsofp1]; exact hf _ (Nat.le_refl _)
+    · rw [h', hsofp1]; exact (hf _ (Nat.le_refl _)).1
     · exact h'
 
 /-! ## (REGS) of the halves of a sure need

@@ -40,14 +40,11 @@ structure KeepsF (s s' : GenSf TM) : Prop where
   sofp : ∀ l, l < s.g.bo → ∀ p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
   soft : SoftHeads s s'
 
-theorem KeepsF.refl (s : GenSf TM) : KeepsF s s := ⟨KeepsR.refl _, fun _ _ _ h => h, fun _ c h => ⟨c, h, rfl⟩⟩
+theorem KeepsF.refl (s : GenSf TM) : KeepsF s s := ⟨KeepsR.refl _, fun _ _ _ h => h, SoftHeads.refl _⟩
 
 theorem KeepsF.trans {s s' s'' : GenSf TM} (h : KeepsF s s') (h' : KeepsF s' s'') : KeepsF s s'' :=
   ⟨h.g.trans h'.g, fun l hl p hp => h.sofp l hl p (h'.sofp l (Nat.lt_of_lt_of_le hl h.g.keep.bo) p hp),
-    fun l c hc => by
-      obtain ⟨c', hc', e'⟩ := h.soft l c hc
-      obtain ⟨c'', hc'', e''⟩ := h'.soft l c' hc'
-      exact ⟨c'', hc'', e''.trans e'⟩⟩
+    h.soft.trans h'.soft h'.g.keep.bo⟩
 
 theorem KeepsM.keepsF {s s' : GenSf TM} (h : KeepsM s s') : KeepsF s s' :=
   ⟨h.g, fun l _ p hp => h.sofp l p hp, h.soft⟩
@@ -429,8 +426,9 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
     rcases hrel with ⟨a, b⟩ | ⟨p, a, b, c, d⟩
     · exact Or.inl ⟨a, b⟩
     · exact Or.inr ⟨p, a, ⟨b, c⟩, d⟩
-  refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, fun l c hc => ⟨c, by rw [fr.soft]; exact hc, rfl⟩⟩,
-    fun l hl => by rw [fr.high l hl]; exact hf l (Nat.le_trans fr.bo hl), ?_,
+  refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, SoftHeads.of_eq (by rw [fr.soft])⟩,
+    fun l hl => ⟨by rw [fr.high l hl]; exact (hf l (Nat.le_trans fr.bo hl)).1,
+      by rw [fr.soft]; exact (hf l (Nat.le_trans fr.bo hl)).2⟩, ?_,
     fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_, hT.2.1, hT.2.2⟩
   · rcases fr.low l hl with h' | ⟨h', _⟩
     · rw [h'] at hp; exact hp
@@ -503,7 +501,7 @@ theorem runLCS2_n0_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
     · exfalso; omega
     · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g)) fun nex s1 h => ?_
       obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
-      have kl : KeepsL s s1 := ⟨k1, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+      have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
       have hf1 : Fresh s1 := hf.keepM kl.keepsM
       have hg1 : GoalOK s1 nex.laz := by
         rcases hc with ⟨laz, th, rfl, el, eg⟩ | ⟨r, el, hr, _⟩

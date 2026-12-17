@@ -360,7 +360,7 @@ theorem mergeEntS_keeps {idx : TM (LazyEnt LS)} {e : LazyEnt LS} {s : GenSf TM} 
     show Ret (Comp.liftS (mergeEnt idx e)) s _
     refine (Ret.liftS (mergeEnt_keeps hm hb hw hne hnm hemp)).mono fun e' s' hh => ?_
     obtain ⟨⟨kR, eo, ew, lk, ne, np, rg⟩, hsoft, hsofp⟩ := hh
-    refine ⟨⟨kR, hsofp, fun _ c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩, ⟨eo, ew, Or.inr ⟨m, hm, lk, ne, np⟩⟩,
+    refine ⟨⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, ⟨eo, ew, Or.inr ⟨m, hm, lk, ne, np⟩⟩,
       fun x => ?_⟩
     have := rg x
     simp only [regsE, List.flatMap_cons, List.flatMap_nil, List.filterMap_cons, hm, List.filterMap_nil,
@@ -514,11 +514,11 @@ theorem copyLazyLS_keeps {o : Nat} {first second : Lazy LS} {s : GenSf TM} (hb :
   refine Ret.bind (Ret.liftS (copyNeed_keeps first.sure.ned second.sure.ned [] s.g).eqn) fun x s1 hh => ?_
   obtain ⟨n, ops⟩ := x
   obtain ⟨⟨⟨hor, hr0⟩, eq0⟩, hsoft1, hsofp1⟩ := hh
-  have kl1 : KeepsL s s1 := ⟨hor.keepsR, hsofp1, fun l c hc => ⟨c, by rw [hsoft1]; exact hc, rfl⟩⟩
+  have kl1 : KeepsL s s1 := ⟨hor.keepsR, hsofp1, SoftHeads.of_eq (by rw [hsoft1])⟩
   dsimp only
   refine Ret.bind (Ret.liftS (addOps_retR (hb.keep hor.keepsR.keep) ops)) fun _ s2 hh2 => ?_
   obtain ⟨⟨k2, hre2⟩, hsoft2, hsofp2⟩ := hh2
-  have kl2 : KeepsL s1 s2 := ⟨k2, hsofp2, fun l c hc => ⟨c, by rw [hsoft2]; exact hc, rfl⟩⟩
+  have kl2 : KeepsL s1 s2 := ⟨k2, hsofp2, SoftHeads.of_eq (by rw [hsoft2])⟩
   have kl : KeepsL s s2 := kl1.trans kl2
   have hnp : NoPNN n := ((copyNeed_rel _ _ _ _ _ _ _ eq0).norm h1.tidy.norm.1 h2.tidy.norm.1).1
   have hr0' : RegsLe s.g.re s1.g.re (flattenNeed first.sure.ned ++ flattenNeed second.sure.ned)
@@ -618,7 +618,7 @@ theorem copyLS_keeps {first : NextL LS} {second : Lazy LS} {s : GenSf TM} (hf : 
   refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o s1 hh => ?_
   obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := hh
   have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
-  have kl1 : KeepsL s s1 := ⟨k1, hsofp, fun l c hc => ⟨c, by rw [hsoft]; exact hc, rfl⟩⟩
+  have kl1 : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   have hre' : s1.g.re = s.g.re := hre
   refine Ret.bind (copyLazyLS_keeps (o := s.g.bo) hbo (h1.keepL kl1) (h2.keepL kl1)
     (fun e he g hg eq => by rw [hsofp]; exact hs e he g hg eq) ha) fun laz s2 h3 => ?_
