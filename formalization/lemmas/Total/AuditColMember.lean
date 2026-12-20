@@ -6,5 +6,9 @@ open Formalization.SkaModel.Total
 
 #print axioms collapseShapeS_shape
 #print axioms coerceLazy_member
+#print axioms laxDeep_of_laxOn
+#print axioms coerceLazy_member_flat
 #check @LaxLookOK
+#check @LookFlat
+#check @coerceLazy_member_flat
 #check @coerceLazy_member
