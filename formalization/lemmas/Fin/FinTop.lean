@@ -1,6 +1,7 @@
 import lemmas.Fin.FinStraight
 import lemmas.Fin.FinNoLax
 import lemmas.Fin.FinLeavesT
+import lemmas.Fin.FinSoft
 
 /-! # (FIN) from the leaves (track FIN, 2026-12-17)
 
@@ -10,8 +11,9 @@ shape is pessimized, (STRAIGHT) (`straight_law`), both from `S.doneLeaves`, whic
 
 What is STILL a hypothesis here, beside what RN1's top takes (`CodeOK`, `EnvOK`, `SureRead`, `Cls`, `SoftEmitAt`):
 * `fin_of_leaves`: (COERCE) at the states of the compile;
-* `fin_of_leaves_pes`: (COERCE), and (SOFT) with (STRAIGHT) on the product of `+coerce-soft`; and the two
-  hypotheses on the bell that the ruling of run one keeps (`code b = some nm`, `env.need b = some str.need`). -/
+* `fin_of_leaves_pes`: (COERCE); and the two hypotheses on the bell that the ruling of run one keeps (`code b =
+  some nm`, `env.need b = some str.need`).  (SOFT), with (STRAIGHT) on the product of `+coerce-soft`, is a theorem
+  since run four (`soft_law`, `FinSoft.lean`). -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -30,19 +32,29 @@ theorem fin_of_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   have D := S.doneLeaves_of hc hen hsr hcl L
   fin_of_steps env snd code b nm hc hen hsr hcl S hCo (bake_law S D) (straight_law S D) hE
 
-/-- **(FIN) at a pessimized shape**, from the same and (SOFT). -/
+/-- **(FIN) at a pessimized shape**, from the same; (SOFT) is a theorem (`soft_law`, `FinSoft.lean`, run four), and
+(STRAIGHT) on the product of `+coerce-soft` comes from the four facts that `soft_law` gives. -/
 theorem fin_of_leaves_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3)
-    (hSo : ∀ nd first g', coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 = some ((nd, first), g') →
-      toStraightF g'.cond g'.blocks nd first = some str →
-      SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
     (hE : SoftEmitAt env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
     Fin env code b nm str :=
-  fin_of_steps_pes env snd code b nm hc hen hsr hcl S hCo (bake_law S (S.doneLeaves_of hc hen hsr hcl L)) hSo hE hcb
-    hnb
+  have D := S.doneLeaves_of hc hen hsr hcl L
+  fin_of_steps_pes env snd code b nm hc hen hsr hcl S hCo (bake_law S D)
+    (fun nd first g' hcs hts => by
+      obtain ⟨hok4, _⟩ := S.ok4 D
+      obtain ⟨_, ⟨b4, hb4, _⟩, h0, htgt0, hback, hnd, hlt, hnp⟩ := S.at4 D
+      have ho : S.nex.th.there < S.g4.bo := (hok4.lab _ b4 hb4).1
+      have ho0 : 0 < S.nex.th.there := by
+        cases e : S.nex.th.there with
+        | zero => rw [e] at hb4; rw [h0] at hb4; cases hb4
+        | succ k => exact Nat.succ_pos k
+      obtain ⟨hS, a1, a2, a3, a4⟩ :=
+        soft_law hok4 (bakeGo_noLax _ _ _ _ S.bake) hnd hlt hnp ho ho0 htgt0 hback hcs
+      exact ⟨hS, straight_law_of hts a1 a2 a3 a4⟩)
+    hE hcb hnb
 
 end Formalization.SkaModel.RunSpec
