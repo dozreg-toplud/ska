@@ -1099,9 +1099,9 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed ∧ y ≠ pro) (hpS : pro ∉ flattenNeed subNed)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
-    {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} (hO : OracleOK w.O code need)
+    {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n : Nat} (hO : OracleAt w.O code need (n + 1) 0)
     (hneed : need bl = some (needToOrd subNed))
-    {nb : Nomm} (hnb : code bl = some nb) (hfit : SkaModel.Fits bl.less x) {n : Nat} {r : Tone}
+    {nb : Nomm} (hnb : code bl = some nb) (hfit : SkaModel.Fits bl.less x) {r : Tone}
     (hr : nommF libT (A 0) code n w.trace x nb = some r)
     (hsure : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → r = Tone.two w.trace)
     (Kont : Noun → Option Tone)
@@ -1167,7 +1167,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
         rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
           hget m1 y hy hy])
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      ((hO.1 w.st bl nb x vals w.trace (A 0) r n hnb (by rw [hneed]; exact hvals) hr).1)
+      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr)
     -- the block of the call
     have hblk0 := call_blk (s1 := s1) out pro bl pl subNed hpl hpc hsc
     rw [get_unpM_emitS, if_pos rfl] at hblk0
@@ -1207,7 +1207,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     · exact hbl
   · rw [if_neg hnil]
     -- tries: the subject version on `subjectOf`
-    obtain ⟨S, hS, hsame⟩ := subjectOf_same sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
+    obtain ⟨S, hS, hreb⟩ := subjectOf_reb sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
       (fillTries ct.tries (fillOwn ct.own m1))
       (fun p hp => by
         obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hp
@@ -1219,9 +1219,8 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
         exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
-    have hblind := (hO.2.2.1).1 w.st bl (needToOrd subNed) x S w.trace (A 0) hneed hsame
-    have hsub := hO.2.2.2 w.st bl nb x w.trace (A 0) r n hnb hfit hr
-    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (sameAnswer_trans (sameAnswer_symm hblind) hsub)
+    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
+      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr)
     rw [hcall, Option.bind_some]
     rcases blur_cases hbl with ⟨v, rfl, rfl⟩ | ⟨v, rfl, rfl⟩ | ⟨t, t', rfl, rfl⟩
     · exact hcont _ hFl v

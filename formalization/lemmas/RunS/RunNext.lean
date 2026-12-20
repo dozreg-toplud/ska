@@ -367,7 +367,7 @@ def RunEqN (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
     LabApart sa laz (ridersE rs ++ w.frames) →
-    OracleOK w.O code env.need → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAt w.O code env.need fuel 0 → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     ∃ f', (eqRUNS w code fuel sa sb nm (CGoalL.next laz th) nex subj f f' rs).blur.holds
 

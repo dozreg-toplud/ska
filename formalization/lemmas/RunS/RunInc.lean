@@ -94,7 +94,7 @@ theorem oneB_flat (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     pre sb ∧ Post s1 sb goal region nex ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleAt w.O code env.need n 0 → FitsS code sup p subj →
       (∀ r ∈ rs, ridesOn env.cod p r.1 r.2.1 = true) →
       (nommF libT (A 0) code n w.trace subj p).isSome = true →
       ∃ f1, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -285,7 +285,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         | Noun.atom a => some (Tone.zero (A (a + 1))) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO hFp
+  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨f, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -563,7 +563,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         | Noun.atom a => some (Tone.zero (A (a + 1))) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO hFp
+  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨f, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -898,7 +898,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommF libT (A 0) code n w.trace subj q) fun y => some (Tone.zero (eqCode x y)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq
     (fun r hr => (ridesOn_five env.cod p q r.1 r.2.1 (hR r hr)).1)
     (fun r hr => (ridesOn_five env.cod p q r.1 r.2.1 (hR r hr)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)

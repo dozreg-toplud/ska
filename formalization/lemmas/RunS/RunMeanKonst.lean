@@ -159,7 +159,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have hFh := hF.1.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommF libT (A 0) code m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code m w.trace subj p with
@@ -196,7 +196,7 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meac, n) :: t) (fun _ => True) subj rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
           (fun m' _ => by simp [execPole, localPole])
-          hW hN hRA hLA hO ⟨hFh.2, hF.2⟩ hH (fun _ _ _ => trivial) hSq'
+          hW hN hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH (fun _ _ _ => trivial) hSq'
         -- the rider of the empty need does nothing
         obtain ⟨bk, hbk, hpar⟩ := PB.goalN.th_blk
         have no : HoonMap.get s5.sofp prol = none := PB.ok.not_label (by

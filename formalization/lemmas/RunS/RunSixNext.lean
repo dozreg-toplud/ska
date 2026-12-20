@@ -1369,7 +1369,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
                 (CGoalL.next (ofSure sur0) (jmp0 s0.g.bo)) v fq rs
             | x => x) :=
         E0 _ subj rs n fb hWq (needs s2 (by omega) (by omega))
-          (apartC sur0 (fun x hx => (F.fresh x (Or.inl hx)).1)) (fun y hy => by cases hy) hO hFq hRq hSq
+          (apartC sur0 (fun x hx => (F.fresh x (Or.inl hx)).1)) (fun y hy => by cases hy) (hO.weaken (by omega) (by omega)) hFq hRq hSq
       rw [hqE]
       cases nommF libT (A 0) code n w.trace subj q with
       | none => exact ⟨whole, rfl⟩
@@ -1452,7 +1452,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             | some (Tone.zero v) => KS w sF (CGoalL.next (ofSure sur1) (jmp0 (s0.g.bo + 1))) v fr' rs
             | x => x) :=
         E1 w subj rs n fb hWr1 (needs sF hreF (by omega)) (apartC sur1 (fun x hx => (F.fresh x (Or.inr hx)).1))
-          (fun y hy => by cases hy) hO hFr hRr hSr
+          (fun y hy => by cases hy) (hO.weaken (by omega) (by omega)) hFr hRr hSr
       rw [hrE]
       cases nommF libT (A 0) code n w.trace subj r with
       | none => exact ⟨whole, rfl⟩

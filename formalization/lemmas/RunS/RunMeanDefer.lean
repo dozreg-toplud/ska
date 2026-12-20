@@ -158,7 +158,7 @@ def DeferEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (n
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
     WOld w (rew sx R) (laz :: rs.map (·.1)) → NeedsOK (rew sx R) (rs.map (·.1)) →
     RidersApart ((laz, A 0, whole) :: rs) → LabApart sx laz (ridersE rs ++ w.frames) →
-    OracleOK w.O code env.need → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    OracleAt w.O code env.need fuel 0 → FitsS code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
     (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
     ∃ f', ∀ K : Noun → Option Tone,
       (∀ v trap fP, fits subNed trap = true →
@@ -255,7 +255,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     have hFh := hF.1.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommF libT (A 0) code m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code m w.trace subj p with
@@ -358,7 +358,7 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
           (fun m' hm => by
             have hm2 : List.mapM (fun x => read x m') (flattenNeed subNed) = some vals := hm
             simp [execPole, localPole, hm2])
-          hWb hNb hRAb hLAb hO ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
+          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
         have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) := hT'
@@ -547,7 +547,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         exact ⟨heo, fun y hy => ⟨Nat.lt_of_lt_of_le (hrg y hy).1 hM, (hrg y hy).2⟩⟩⟩
     have hNm : NeedsOK (rew sa M) (rs.map (·.1)) := fun l hl =>
       ⟨fun y hy => Nat.lt_of_lt_of_le ((hN l hl).1 y hy) hM, (hN l hl).2⟩
-    obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 f1 hWm hNm hRA (fun e r hr => hD e r hr) hO
+    obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 f1 hWm hNm hRA (fun e r hr => hD e r hr) (hO.oneS hS)
       (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
     have hqE : RunSpec.blur (RunNexS { w with store := mK } sx nz v f1 (riders nz.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -574,7 +574,7 @@ theorem defer_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (fun e r hr => by
       rcases List.mem_cons.1 hr with rfl | hr
       · exact hasParts_fits subNed trap hfx
-      · exact hD e r hr) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+      · exact hD e r hr) (hO.oneS hS) (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS w sx nz v f1
         (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, trap, fP) :: rs))) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with

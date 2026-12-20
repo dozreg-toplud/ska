@@ -334,7 +334,7 @@ def lawRUNS (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
   ∀ (s0 s1 : GenSf TM) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS),
     runModel mono env snd sup nm goal region s0 = some (nex, s1) →
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
-      w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleOK w.O code env.need → Fits code nm subj →
+      w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true → OracleAt w.O code env.need fuel 0 → Fits code nm subj →
       (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj nm).isSome = true →
       ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds

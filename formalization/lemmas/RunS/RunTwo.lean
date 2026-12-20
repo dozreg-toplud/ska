@@ -166,7 +166,7 @@ theorem flat_of_simple {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s
     | zero v =>
       have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
         nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
-      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD hO (FitsS.simple code 1 v)
+      obtain ⟨f', hqE0⟩ := Eq w v rs 1 f1 hW hN hRA hD (hO.one hv) (FitsS.simple code 1 v)
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hqE : RunSpec.blur (RunNexS w s1 nz v f1 (riders nz.th.there rs)) =
           RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -336,7 +336,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSp
   cases hpv : nommF libT (A 0) code n w.trace subj p with
   | none => rw [hpv] at hSp; cases hSp
@@ -405,7 +405,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           have := (hN b.1 (List.mem_map.2 ⟨b, hb, rfl⟩)).1 x hx'; omega
       have hLA3 : LabApart s3 (ofSure (lazyReg (s1.g.re + 1)))
           (ridersE ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
-      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO
+      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure (lazyReg s1.g.re), vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
         hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_lazyReg _ _)
@@ -450,7 +450,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           cases hm : minkF libT (A 0) n [] vp vq with
           | none => rw [hm] at hS3; cases hS3
           | some ton =>
-            have hOn : w.O.nok w.st vp vq (A 0) = some (ton, w.st) := hO.2.1 w.st vp vq (A 0) ton n hm
+            have hOn : w.O.nok w.st vp vq (A 0) = some (ton, w.st) := hO.nok w.st vp vq ton n (Nat.lt_succ_self n) hm
             have e2 : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n2 p q none) =
                 some (Tone.app w.trace ton) := by
               rw [hn2, hpv, hqv]

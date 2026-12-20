@@ -96,7 +96,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleAt w.O code env.need fuel 0 → FitsS code sup p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
@@ -585,7 +585,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
+      OracleAt w.O code env.need n 0 → FitsS code sup p subj → FitsS code sup q subj →
       (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
       (∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
@@ -608,7 +608,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
       (∀ {σ : Type} (w : World σ) (subj : Noun) (rs' : List Rider) (fc : Form) (n : Nat) {s5' : GenSf TM}
           {nf : NextL LS}, RunEqN env code sup qe (ofSure Sure.bunt) thA s3 s5' nf →
         WOld w s3 (ofSure Sure.bunt :: rs'.map (·.1)) → NeedsOK s3 (rs'.map (·.1)) →
-        RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleOK w.O code env.need → FitsS code sup q subj →
+        RidersApart ((ofSure Sure.bunt, A 0, whole) :: rs') → OracleAt w.O code env.need n 0 → FitsS code sup q subj →
         (safeFolFol q = true → ∀ m t r, nommF libT (A 0) code m t subj q = some r → ∃ g, r = Tone.zero g) →
         (∀ x ∈ rs', ridesOn env.cod q x.1 x.2.1 = true) →
         (nommF libT (A 0) code n w.trace subj q).isSome = true →
@@ -629,7 +629,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
       intro σ w subj rs' fc n s5' nf R5 hW hN hRA hO hFq hfol hR hSq
       have hz1 : nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) = some (Tone.zero subj) :=
         nommF_zero_some code 0 w.trace subj subj 1 (slot?_one subj)
-      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) hO ⟨Fits.simple code 1 subj, hFq.2⟩
+      obtain ⟨f', hE0⟩ := R5 w subj rs' 1 fc hW hN hRA (fun e he => by cases he) (hO.oneS hSq) ⟨Fits.simple code 1 subj, hFq.2⟩
         (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
       have hE' : RunSpec.blur (RunNexS w s5' nf subj fc (riders nf.th.there rs')) =
           RunSpec.blur (match nommF libT (A 0) code 1 w.trace subj (Nomm.n0 1) with
@@ -819,7 +819,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
         WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
-        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
+        OracleAt w.O code env.need fuel 0 → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
         (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, key))) r.1 r.2.1 = true) →
         (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key)))).isSome = true →
         (∀ v (mK : Regs), (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) →
@@ -971,7 +971,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (softLaz (s1.g.bo + 4) subNed) vp = true := fun vp _ => by
     simp [ridesOn, softLaz, hasParts_bunt]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -1437,7 +1437,7 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   -- the block of `+simple-next` hands it to the `%pick`
   have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
     nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
-  obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 whole hW0 hN0 hRA hD hO (FitsS.simple code 1 v)
+  obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 whole hW0 hN0 hRA hD (hO.oneS hS) (FitsS.simple code 1 v)
     (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS { w with store := mK } sx nz v whole (riders nz.th.there rs)) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -1579,7 +1579,7 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   -- the block of `+simple-next` hands it to the `%pick`
   have hz1 : nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) = some (Tone.zero v) :=
     nommF_zero_some code 0 w.trace v v 1 (slot?_one v)
-  obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 whole hW0 hN0 hRA hD hO (FitsS.simple code 1 v)
+  obtain ⟨f', hqE0⟩ := Eq { w with store := mK } v rs 1 whole hW0 hN0 hRA hD (hO.oneS hS) (FitsS.simple code 1 v)
     (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS { w with store := mK } sx nz v whole (riders nz.th.there rs)) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -1742,8 +1742,8 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) {code : Bell → Option Nomm} {need : Bell → Option NeedOrd}
-    (hO : OracleOK w.O code need) (hneed : need bl = some (needToOrd subNed)) {nb : Nomm} (hnb : code bl = some nb)
-    (hfit : SkaModel.Fits bl.less x) {n : Nat} {r : Tone} (hr : nommF libT (A 0) code n w.trace x nb = some r)
+    {n : Nat} (hO : OracleAt w.O code need (n + 1) 0) (hneed : need bl = some (needToOrd subNed)) {nb : Nomm} (hnb : code bl = some nb)
+    (hfit : SkaModel.Fits bl.less x) {r : Tone} (hr : nommF libT (A 0) code n w.trace x nb = some r)
     (hsure : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → r = Tone.two w.trace) :
     RunSpec.blur (RunS w (bornS s1 ⟨[], [], fin⟩ (newRec s1.g.bo 1 bl rin subNed sur 0 0 aux key) region)
       (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))) =
@@ -1783,7 +1783,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
         rw [← fillOwnC_all (flattenNeed subNed) ct.own m1 (softCut_regs sur bl.less subNed x 1 1 ct hct).1,
           hget m1 y hy hy])
     obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-      ((hO.1 w.st bl nb x vals w.trace (A 0) r n hnb (by rw [hneed]; exact hvals) hr).1)
+      (hO.args w.st bl nb x vals w.trace r n (Nat.lt_succ_self n) hnb hfit (by rw [hneed]; exact hvals) hr)
     -- the block of the call
     have hblk0 := jump_blk (s0 := s1) bl fin subNed hfin hsc
     rw [get_unpM_emitS, if_pos rfl] at hblk0
@@ -1819,7 +1819,7 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
     exact hbl
   · rw [if_neg hnil]
     -- tries: the subject version on `subjectOf`
-    obtain ⟨S, hS, hsame⟩ := subjectOf_same sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
+    obtain ⟨S, hS, hreb⟩ := subjectOf_reb sur bl.less x (ct.tries.map fun t => (t.1, t.2.1))
       (fillTries ct.tries (fillOwn ct.own m1))
       (fun p hp => by
         obtain ⟨t, ht, rfl⟩ := List.mem_map.1 hp
@@ -1831,9 +1831,8 @@ theorem born_law1 {s1 : GenSf TM} (hok : StOK s1) (fin : Termin) (bl : Bell) (su
           softCut_own_tries sur bl.less subNed x 1 1 ct hct hnd o ho t ht hin)]
         exact fillOwn_get_mem ct.own m1 o ho (softCut_own_nodup sur bl.less subNed x 1 1 ct hct hnd))
     rw [hS, Option.bind_some]
-    have hblind := (hO.2.2.1).1 w.st bl (needToOrd subNed) x S w.trace (A 0) hneed hsame
-    have hsub := hO.2.2.2 w.st bl nb x w.trace (A 0) r n hnb hfit hr
-    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (sameAnswer_trans (sameAnswer_symm hblind) hsub)
+    obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
+      (hO.soft w.st bl nb (needToOrd subNed) x S w.trace r n (by omega) hnb hneed hfit hreb hr)
     rw [hcall]
     exact hbl
 
@@ -2012,7 +2011,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (softLaz (sa.g.bo + 4) subNed) vp = true := fun vp _ => by
     simp [ridesOn, softLaz, hasParts_bunt]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)

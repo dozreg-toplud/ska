@@ -427,7 +427,7 @@ structure CallNeedOK (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   sof : snd (made p sup) bNed = true ∨ (needSoft bNed (env.sure b) b.less = some false ∧
     hinted env.cod p = some false ∧ hinted env.cod q = some false)
   sure : needSoft bNed (env.sure b) b.less = some false → (∃ x, hasPartsOrd bNed x = false) → SureAt code b bNed
-  oracle : ∀ {σ : Type} (O : Oracle σ), OracleOK O code env.need → ∀ st nb x vals t r n, code b = some nb →
+  oracle : ∀ {σ : Type} (O : Oracle σ) (n : Nat), OracleAt O code env.need (n + 1) 0 → ∀ st nb x vals t r, code b = some nb →
     SkaModel.Fits b.less x → split bNed x = some vals → nommF libT (A 0) code n t x nb = some r →
     sameAnswer (O.call st b md vals t (A 0)) (some (r, st))
 
@@ -439,8 +439,8 @@ theorem CallNeedOK.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod
   nolax := hen.nolax b bNed hbn
   sof := hen.sof (made p sup) p q b bNed hsof
   sure := fun hns _ => hen.sure b bNed hbn hns
-  oracle := fun O hO st nb x vals t r n hnb _ hv hr =>
-    (hO.1 st b nb x vals t (A 0) r n hnb (by rw [hbn]; exact hv) hr).1
+  oracle := fun O n hO st nb x vals t r hnb hfit hv hr =>
+    hO.args st b nb x vals t r n (Nat.lt_succ_self n) hnb hfit (by rw [hbn]; exact hv) hr
 
 /-- The call of the subject version on the subject whole, when `sof` is false: (ORACLE-S). -/
 theorem CallNeedOK.whole {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
@@ -450,10 +450,10 @@ theorem CallNeedOK.whole {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code
   nolax := rfl
   sof := hen.sof (made p sup) p q b NeedOrd.this hsof
   sure := fun _ ⟨x, hx⟩ => by cases x <;> cases hx
-  oracle := fun O hO st nb x vals t r n hnb hfit hv hr => by
+  oracle := fun O n hO st nb x vals t r hnb hfit hv hr => by
     have e : vals = [x] := by cases hv; rfl
     rw [e]
-    exact hO.2.2.2 st b nb x t (A 0) r n hnb hfit hr
+    exact hO.subj st b nb x t r n (by omega) hnb hfit hr
 
 /-! ## 5. The direct call that is not soft, from the block of the call on -/
 
@@ -528,7 +528,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
         WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
-        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
+        OracleAt w.O code env.need fuel 0 → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
         (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, key))) r.1 r.2.1 = true) →
         (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key)))).isSome = true →
         (∀ v vp fP, fits subNed vp = true → (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
@@ -621,7 +621,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rw [← hord, ← fits_ord] at h1
       exact ridesOn_parts env.cod q _ vp (hasParts_fits subNed vp h1)
     · simp [ridesOn, hhq]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -699,7 +699,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
                   | some m1 => exact ⟨m1, rfl⟩
                 obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
                 obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                  (hcn.oracle w.O hO w.st nb vp vals w.trace r n hnb hbfit (by rw [← hord]; exact hvals) hcv)
+                  (hcn.oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit (by rw [← hord]; exact hvals) hcv)
                 have hRAc : RidersApart ((ofSure ⟨Need.this pro, HoonSet.empty⟩, A 0, whole) ::
                     (ofSure ⟨subNed, HoonSet.empty⟩, A 0, whole) :: rs) := by
                   refine List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_,
@@ -1344,7 +1344,7 @@ theorem call_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (fun e r hr => by
       rcases List.mem_cons.1 hr with rfl | hr
       · exact hasParts_fits subNed vp hfx
-      · exact hD e r hr) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+      · exact hD e r hr) (hO.oneS hS) (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS w sx nz v whole
         (riders nz.th.there ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs))) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -1701,7 +1701,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       rw [← hord, ← fits_ord] at h1
       exact ridesOn_parts env.cod q _ vp (hasParts_fits subNed vp h1)
     · simp [ridesOn, hhq]
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -1786,7 +1786,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
               have hvals' : (env.need b).bind (fun nd => split nd vp) = some vals := by
                 rw [hbn, ← hord]; exact hvals
               obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                (hO.1 w.st b nb vp vals w.trace (A 0) r n hnb hvals' hcv).1
+                (hO.args w.st b nb vp vals w.trace r n (Nat.lt_succ_self n) hnb hbfit hvals' hcv)
               have hgo' : RunS w (emitS (rew sa M) ⟨[], [], jumpOpR b (env.ring b) none (flattenNeed subNed)⟩)
                   (jmp0 sa.g.bo) (riders sa.g.bo ((ofSure ⟨subNed, HoonSet.empty⟩, vp, fP) :: rs)) = some ton :=
                 hgo hfx ton (fun vals' hv' => by rw [hvals] at hv'; cases hv'; exact hcall)

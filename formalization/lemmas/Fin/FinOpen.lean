@@ -108,7 +108,7 @@ theorem runS_done_enter (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (nex : NextL LS) (s1 : GenSf TM)
     (h : runModel false env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (f : Form)
-    (hO : OracleOK O code env.need) (hF : Fits code nm subj)
+    (hO : OracleAt O code env.need fuel 0) (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel trace subj nm).isSome = true) :
     blur (RunS (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommF libT (A 0) code fuel trace subj nm) := by
@@ -139,13 +139,14 @@ theorem fin_tail1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hCo : CoerceLaw1 env.need b.less S.s1 S.nex S.nedF S.s3)
     (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (mB : Regs)
-    (hO : OracleOK O code env.need) (hF : Fits code nm subj) (hB : SkaModel.Fits b.less subj)
+    (hO : OracleAt O code env.need fuel 0) (hSame : OracleSame O env.need) (hF : Fits code nm subj)
+    (hB : SkaModel.Fits b.less subj)
     (hs : (nommF libT (A 0) code fuel trace subj nm).isSome = true)
     (hmB : fillNeed whole S.bak.1 subj HoonMap.empty = some mB) :
     blur ((runFrom O (unpM S.g4) [] (A 0) st mB trace (jmp0 S.nex.th.there)).map (·.1)) =
       blur (nommF libT (A 0) code fuel trace subj nm) := by
   obtain ⟨mF, hmF, hbk⟩ := hBa O st trace (A 0) subj mB hB hmB
-  obtain ⟨f, hf⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF hO.2.2.1 hB hmF
+  obtain ⟨f, hf⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF ⟨hSame, hO.trace⟩ hB hmF
   have hopen := runS_done_enter env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel f hO hF hs
   rw [hbk, ← run_closed O st mF trace S.s3 S.g3 (jmp0 S.nex.th.there) S.done]
   cases hr : RunS (World.enter O st trace) S.s1 S.nex.th (about subj S.nex.th.there S.nex.laz f) with
@@ -164,14 +165,15 @@ theorem fin_of_leaves1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hCo : CoerceLaw1 env.need b.less S.s1 S.nex S.nedF S.s3) :
-    Fin env code b nm str := by
+    FinAtS env.need code b nm str := by
   have D := S.doneLeaves_of hc hen hsr hcl L
-  intro σ O st trace subj vals fuel hO hF hB hs hsp
+  intro σ O st trace subj vals fuel hO hSame hF hB hs hsp
   obtain ⟨hneed, hrunS⟩ := straight_law S D
   rw [hneed] at hsp
   obtain ⟨mB, hmB⟩ := fill_of_split whole S.bak.1 subj vals HoonMap.empty hsp
   rw [hrunS O st trace (A 0) subj vals mB hsp hmB]
-  exact fin_tail1 env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB hO hF hB hs hmB
+  exact fin_tail1 env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB
+    (hO.weaken (Nat.le_refl _) (by omega)) hSame hF hB hs hmB
 
 /-- **(FIN) at a pessimized shape**, from the same; (SOFT) is `soft_law`. -/
 theorem fin_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -180,9 +182,9 @@ theorem fin_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hCo : CoerceLaw1 env.need b.less S.s1 S.nex S.nedF S.s3)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str := by
+    FinAtS env.need code b nm str := by
   have D := S.doneLeaves_of hc hen hsr hcl L
-  intro σ O st trace subj vals fuel hO hF hB hs hsp
+  intro σ O st trace subj vals fuel hO hSame hF hB hs hsp
   have hfin := S.fin
   simp only [Option.map_some, finPes] at hfin
   cases hcs : coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 with
@@ -210,7 +212,8 @@ theorem fin_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
     | some mB =>
       rw [hfb] at hS
       rw [hS]
-      exact fin_tail1 env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB hO hF hB hs hfb
+      exact fin_tail1 env snd code b nm hc hen hsr hcl S hCo (bake_law S D) O st trace subj fuel mB
+        (hO.weaken (Nat.le_refl _) (by omega)) hSame hF hB hs hfb
     | none =>
       rw [hfb] at hS
       obtain ⟨x, hx, hrun⟩ := hS
@@ -218,11 +221,7 @@ theorem fin_of_leaves_pes1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (co
       cases hr : nommF libT (A 0) code fuel trace subj nm with
       | none => rw [hr] at hs; cases hs
       | some r =>
-        have h1 : sameAnswer (O.call st b true [subj] trace (A 0)) (some (r, st)) :=
-          hO.2.2.2 st b nm subj trace (A 0) r fuel hcb hB hr
-        have h2 : sameAnswer (O.call st b true [x] trace (A 0)) (O.call st b true [subj] trace (A 0)) :=
-          hO.2.2.1.1 st b str.need x subj trace (A 0) hnb (hneed ▸ hx)
-        exact (sameAnswer_trans h2 h1).1
+        exact (hO.soft st b nm str.need subj x trace r fuel (by omega) hcb hnb hB (hneed ▸ hx) hr).1
 
 /-- **(FIN) at a shape that is not pessimized**, with the closing at s3 put in: from the leaves of `+run`, the
 simulation across `+coerce-lazy`, `StOK` of s3 and `DoneAt`. -/
@@ -232,7 +231,7 @@ theorem fin_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_leaves1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD)
 
 /-- **(FIN) at a pessimized shape**, with the closing at s3 put in. -/
@@ -243,7 +242,7 @@ theorem fin_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_leaves_pes1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD) hcb hnb
 
 /-! ## 4. From the pre-record invariant at s3; D6 is no hypothesis
@@ -279,7 +278,7 @@ theorem fin_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.s3.g.bo) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have hD := doneAt_of_preR hP hT hS hlab
   fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD
 
@@ -294,7 +293,7 @@ theorem fin_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.s3.g.bo)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have hD := doneAt_of_preR hP hT hS hlab
   fin_of_sim_pes env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hcb hnb
 

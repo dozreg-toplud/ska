@@ -562,6 +562,123 @@ theorem subjectOf_same (sur : NeedOrd) (k0 : Sock) (X : Noun) (tom : List (Nat �
             unfold read
             rw [hg]
 
+/-- **The subject of the callee after the cut is the noun at the node rebuilt** (`Reb`, `lemmas/Run/OracleAt.lean`;
+track FIN, run seven, 2026-12-20: the statement of `subjectOf_same` with `Reb` for `sameOn`, by the same
+induction).  With it a try of a soft call at its birth is the clause `soft` of `OracleAt`.  `X` is the noun at the node 1; `tom` holds the failed tries of the cut, each
+the atom at its axis in `X`; the registers that receive a noun hold it. -/
+theorem subjectOf_reb (sur : NeedOrd) (k0 : Sock) (X : Noun) (tom : List (Nat × Noun)) (m : Regs)
+    (htom : ∀ p ∈ tom, slot? p.1 X = some p.2) :
+    ∀ (ned : Need) (v : Noun) (node : Nat) (k : Sock) (c : Cut), node ≠ 0 → slot? node X = some v →
+      softCut sur k0 ned v node 1 = some c → noLax ned = true → SkaModel.Fits k v →
+      (∀ t ∈ c.tries, (t.1, t.2.1) ∈ tom) → (∀ o ∈ c.own, HoonMap.get m o.1 = some (some o.2)) →
+      ∃ S, subjectOf tom m ned node k = some S ∧ Reb (needToOrd ned) k v S := by
+  have hlk : ∀ (node : Nat) (v : Noun), slot? node X = some v → ∀ u, tom.lookup node = some u → u = v := by
+    intro node v hs u hu
+    have := htom _ (lookup_mem tom node u hu)
+    rw [hs] at this
+    exact (Option.some.inj this).symm
+  intro ned
+  induction ned with
+  | none =>
+    intro v node k c _ hs _ _ hk _ _
+    unfold subjectOf
+    cases hl : tom.lookup node with
+    | some u => exact ⟨u, rfl, Or.inl (hlk node v hs u hl)⟩
+    | none =>
+      obtain ⟨cp, d, rfl⟩ := fits_not_void hk
+      exact ⟨d, rfl, Or.inr ⟨cp, d, rfl, rfl⟩⟩
+  | lax g r h t _ _ => intro _ _ _ _ _ _ _ hnl; exact absurd hnl (by simp [noLax])
+  | this r =>
+    intro v node k c _ hs hc _ _ _ hown
+    simp only [softCut, Option.some.injEq] at hc
+    subst hc
+    unfold subjectOf
+    cases hl : tom.lookup node with
+    | some u => exact ⟨u, rfl, by rw [hlk node v hs u hl]; exact Reb.refl _ _ _⟩
+    | none =>
+      have hg := hown (r, v) (List.mem_singleton_self _)
+      refine ⟨v, ?_, Reb.refl _ _ _⟩
+      show read r m = some v
+      unfold read
+      rw [hg]
+  | pair h t ih1 ih2 =>
+    intro v node k c hn hs hc hnl hk htr hown
+    have hnl' : noLax h = true ∧ noLax t = true := by simpa [noLax] using hnl
+    cases v with
+    | atom n =>
+      unfold softCut at hc
+      split at hc
+      · simp only [Option.some.injEq] at hc; subst hc
+        have hm := htr _ (List.mem_singleton_self _)
+        have hl := lookup_ne_none tom node _ hm
+        unfold subjectOf
+        cases hl' : tom.lookup node with
+        | none => exact (hl hl').elim
+        | some u => exact ⟨u, rfl, by rw [hlk node _ hs u hl']; exact Reb.refl _ _ _⟩
+      · cases hc
+    | cell a b =>
+      unfold softCut at hc
+      simp only [softHalves_one hn] at hc
+      cases hx : softCut sur k0 h a (2 * node) 1 with
+      | none => rw [hx] at hc; cases hc
+      | some x =>
+        cases hy : softCut sur k0 t b (2 * node + 1) 1 with
+        | none => rw [hx, hy] at hc; cases hc
+        | some y =>
+          rw [hx, hy] at hc
+          simp only [Option.bind_some, Option.map_some, Option.some.injEq] at hc
+          subst hc
+          unfold subjectOf
+          cases hl : tom.lookup node with
+          | some u => exact ⟨u, rfl, by rw [hlk node _ hs u hl]; exact Reb.refl _ _ _⟩
+          | none =>
+            simp only
+            obtain ⟨Sa, ea, sa⟩ := ih1 a (2 * node) (So.hed k) x (by omega) (slot?_left hs) hx hnl'.1
+              (hed_fits hk) (fun t' ht' => htr t' (List.mem_append_left _ ht'))
+              (fun o ho => hown o (List.mem_append_left _ ho))
+            obtain ⟨Sb, eb, sb⟩ := ih2 b (2 * node + 1) (So.tel k) y (by omega) (slot?_right hs) hy hnl'.2
+              (tel_fits hk) (fun t' ht' => htr t' (List.mem_append_right _ ht'))
+              (fun o ho => hown o (List.mem_append_right _ ho))
+            have e2 : Hoon.pegF node 2 = 2 * node := by rw [Hoon.pegF]; simp; omega
+            have e3 : Hoon.pegF node 3 = 2 * node + 1 := by rw [Hoon.pegF]; simp; omega
+            rw [e2, e3, ea, eb]
+            exact ⟨Noun.cell Sa Sb, rfl, Or.inr ⟨Sa, Sb, rfl, sa, sb⟩⟩
+  | both r h t ih1 ih2 =>
+    intro v node k c hn hs hc hnl hk htr hown
+    cases v with
+    | atom n =>
+      unfold softCut at hc
+      split at hc
+      · simp only [Option.some.injEq] at hc; subst hc
+        have hm := htr _ (List.mem_singleton_self _)
+        have hl := lookup_ne_none tom node _ hm
+        unfold subjectOf
+        cases hl' : tom.lookup node with
+        | none => exact (hl hl').elim
+        | some u => exact ⟨u, rfl, by rw [hlk node _ hs u hl']; exact Reb.refl _ _ _⟩
+      · cases hc
+    | cell a b =>
+      unfold softCut at hc
+      simp only [softHalves_one hn] at hc
+      cases hx : softCut sur k0 h a (2 * node) 1 with
+      | none => rw [hx] at hc; cases hc
+      | some x =>
+        cases hy : softCut sur k0 t b (2 * node + 1) 1 with
+        | none => rw [hx, hy] at hc; cases hc
+        | some y =>
+          rw [hx, hy] at hc
+          simp only [Option.bind_some, Option.map_some, Option.some.injEq] at hc
+          subst hc
+          unfold subjectOf
+          cases hl : tom.lookup node with
+          | some u => exact ⟨u, rfl, by rw [hlk node _ hs u hl]; exact Reb.refl _ _ _⟩
+          | none =>
+            have hg := hown (r, Noun.cell a b) (List.mem_cons_self ..)
+            refine ⟨Noun.cell a b, ?_, Reb.refl _ _ _⟩
+            show read r m = some (Noun.cell a b)
+            unfold read
+            rw [hg]
+
 /-- **A cut that crashes fetches a missing cell that the callee reads first thing**: from a node with the prefix
 1, the cut is `none` only at an atom against a pair at a node where `+sure-at` holds. -/
 theorem softCut_none_sure (sur : NeedOrd) (k : Sock) (X : Noun) : ∀ (ned : Need) (v : Noun) (node : Nat),

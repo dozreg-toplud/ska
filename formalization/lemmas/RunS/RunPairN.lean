@@ -170,7 +170,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
       LabApart s1 lazG (ridersE rs ++ w.frames) →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleAt w.O code env.need fuel 0 → FitsS code sup p subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj p).isSome = true →
       ∃ fc fP, RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =

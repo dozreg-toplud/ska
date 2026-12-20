@@ -588,7 +588,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommF libT (A 0) code n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hLA hO hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hNd hRA hLA hO.pred hFp
     (fun r hr => (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).1) hSp
   have rlt : ∀ l ∈ rs.map (·.1), ∀ x ∈ lazyRegs l, x < s1.g.re := fun l hl => (hNd l hl).1
   -- the world, the riders and the needs of the two halves, in a state after `s1`
@@ -689,7 +689,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           (fun y hy => (Fh3.ent y hy).2.lt Fh3.ok))
         (apart tel nexh.laz vp fP (fun x hx => (Ft3.regs x hx).1) (fun x hx => (Fh3.regs x hx).1)
           (fun x hx hx' => dHT x hx' hx))
-        hLA3 hO hFq (fun r hr => by
+        hLA3 hO.pred hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_of_rides env.cod q nexh.laz vp hrideh
           · exact (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).2) hSq

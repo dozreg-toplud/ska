@@ -56,6 +56,16 @@ def FinMono (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (str : Str
     (nommF libT (A 0) code fuel trace subj nm).isSome = true →
     blur ((execEntry libT O st str [subj] trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
 
+/-- **(FIN) at `mono` `&`, the oracle by fuel.**  `FinMono` with `OracleAt O code need fuel 0`:
+the code by subject has no fall (`slackOf true` = 0).  (Moved here from `FinProgDef.lean` in run seven, the same text, so that
+`fin_mono` can conclude it.) -/
+def FinMonoAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : Nomm) (str : Straight TM) : Prop :=
+  str.need = NeedOrd.this ∧
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat),
+    OracleAt O code need fuel 0 → Fits code nm subj →
+    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
+    blur ((execEntry libT O st str [subj] trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+
 /-- **The post of (RUN) at `mono` `&` at the state that a compile starts from**, for every nomm. -/
 theorem post_gen0_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (nex : NextL LS) (s1 : GenSf TM)
@@ -70,7 +80,7 @@ theorem post_gen0_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 (`all_lawRUN_H_done`), the law of `+kerf` (`kerf_lawS`) and (STRAIGHT) (`straight_law_of`). -/
 theorem fin_mono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {str : Straight TM}
-    (h : unaryDone env snd nm = some str) : FinMono env code nm str := by
+    (h : unaryDone env snd nm = some str) : FinMonoAt env.need code nm str := by
   unfold unaryDone at h
   cases hr : runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) with
   | none => rw [hr] at h; cases h

@@ -28,7 +28,7 @@ theorem fin_of_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hE : SoftEmitAt env S.s1 S.nex) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have D := S.doneLeaves_of hc hen hsr hcl L
   fin_of_steps env snd code b nm hc hen hsr hcl S hCo (bake_law S D) (straight_law S D) hE
 
@@ -41,7 +41,7 @@ theorem fin_of_leaves_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (cod
     (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3)
     (hE : SoftEmitAt env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have D := S.doneLeaves_of hc hen hsr hcl L
   fin_of_steps_pes env snd code b nm hc hen hsr hcl S hCo (bake_law S D)
     (fun nd first g' hcs hts => by

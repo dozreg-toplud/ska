@@ -200,7 +200,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
       ⟨((hW.frames e he).2 r hr).1, fun l hl => ((hW.frames e he).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW1 hN hRA' hO.pred hFp hFq
     (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr))
     (fun r hr => ridesOn_parts env.cod q r.1 r.2.1 (hH r hr)) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)

@@ -1039,7 +1039,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     pre s7 ∧ Tail s2 s7 nex0 nex1 region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s0 (rs.map (·.1)) → NeedsOK s0 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup (Nomm.n6 p q r) subj →
+      OracleAt w.O code env.need fuel 0 → FitsS code sup (Nomm.n6 p q r) subj →
       (∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true →
       (∀ n fb, fuel = n + 1 → (nommF libT (A 0) code n w.trace subj q).isSome = true →
@@ -1374,7 +1374,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
               ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs)
           | x => x) :=
       EC w subj ((sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz, subj, fc) :: rs) n fc hW5 hN5 hA5
-        (fun h => by cases h) hO hFp hRp hSp
+        (fun h => by cases h) hO.pred hFp hRp hSp
     have lhsE : RunSpec.blur (RunNexS w s7 nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
           | some (Tone.zero v) => KS w s5 (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1))) v fp
@@ -1708,7 +1708,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           RunSpec.blur (match nommF libT (A 0) code n w.trace subj q with
             | some (Tone.zero v) => KS { w with frames := entries subj nex1.laz fb ++ w.frames } s1 goal v f' rs
             | x => x) :=
-        E0 _ subj rs n fb hWq hN1 hRA hDR hO hFq hRq hSq
+        E0 _ subj rs n fb hWq hN1 hRA hDR (hO.weaken (by omega) (by omega)) hFq hRq hSq
       refine ⟨f', ?_⟩
       rw [hqE]
       cases nommF libT (A 0) code n w.trace subj q with
@@ -1752,7 +1752,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
             filter_o_nil (fun y hy => by have := eb0 _ _ y hy; omega)
           simp only [List.filter_append, z1, List.nil_append]) nex1.th ht1
       rw [tr]
-      exact E1 w subj rs n fb hW hN hRA hDR hO hFr hRr hSr
+      exact E1 w subj rs n fb hW hN hRA hDR (hO.weaken (by omega) (by omega)) hFr hRr hSr
 
 /-- **(RUN) for `[%6 p q r]` toward every goal without a need, `mono` `|`**, whatever soft calls are open, from
 (RUN) for `p`, `q` and `r` toward the goals without a need. -/

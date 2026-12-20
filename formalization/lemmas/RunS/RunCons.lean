@@ -137,7 +137,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommF libT (A 0) code n w.trace subj q) fun b => some (Tone.zero (C a b)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp
+  obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
     (fun r hr => (ridesOn_cons env.cod p q r.1 r.2.1 (hR r hr)).1) hSp
   refine ⟨f, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -190,7 +190,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           rw [lazyRegs_bunt] at hx; cases hx
       have hLA3 : LabApart s3 (ofSure Sure.bunt)
           (ridersE ((ofSure Sure.bunt, vp, fP) :: rs) ++ w.frames) := fun e he => by cases he
-      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure Sure.bunt, vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO
+      obtain ⟨fq, hE2⟩ := EQ w subj ((ofSure Sure.bunt, vp, fP) :: rs) n fc hW3 hN3 hRA3 hLA3 hO.pred
         hFq (fun r hr => by
           rcases List.mem_cons.1 hr with rfl | hr
           · exact ridesOn_parts env.cod q _ _ (hasParts_bunt _)

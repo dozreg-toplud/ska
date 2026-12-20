@@ -58,6 +58,37 @@ def Fin (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (st
     split str.need subj = some vals →
     blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
 
+/-- **(FIN) at one straight, the oracle by fuel.**  `Fin` with `OracleAt O code need fuel 1` in place
+of `OracleOK O code env.need`: the oracle is asked to be right only on the calls by arguments that the reference
+runs with less than `fuel`, and on the calls by subject that it runs with `fuel` or less (the fall of
+`+coerce-soft` calls the bell itself by subject on the subject of the run: `slackOf false` = 1).  (Moved here from
+`FinProgDef.lean` in run seven, the same text, so that the tops of the track can conclude it.) -/
+def FinAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+    Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
+    OracleAt O code need fuel 1 → Fits code nm subj → SkaModel.Fits b.less subj →
+    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
+    split str.need subj = some vals →
+    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+
+/-- **`FinAt` with `OracleSame O need` added to what is taken of the oracle**: what the tops of the track conclude
+at `mono` `|` since run seven.  `OracleSame` (`lemmas/Run/OracleAt.lean`) is the ONE hypothesis that (SOFT-EMIT)
+still takes of the oracle beside `OracleAt`; the fall of `+coerce-soft` does not use it (`OracleAt.soft` at the
+subject of the run and its `Reb`).  `FinAt` implies `FinAtS` (`FinAt.toS`); the converse is the open point: the
+compiled program is not `OracleSame` on subjects that do not fit, so (PROG) cannot take `FinAtS`
+(`FinProgTop.lean`). -/
+def FinAtS (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
+    Prop :=
+  ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
+    OracleAt O code need fuel 1 → OracleSame O need → Fits code nm subj → SkaModel.Fits b.less subj →
+    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
+    split str.need subj = some vals →
+    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
+
+theorem FinAt.toS {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
+    {str : Straight TM} (h : FinAt need code b nm str) : FinAtS need code b nm str :=
+  fun O st trace subj vals fuel hO _ => h O st trace subj vals fuel hO
+
 /-- **(STRAIGHT), the law of `+to-straight` with `+chase`**: the straight `str` made of the blocks of `g` for the
 entry need `ned` and the block `o` has the shape of `ned` as its need, and, entered at block 0 on the split of a
 subject, does what the block code of `g` (every proxy read as its `def`) does from the block `o` on the store that
@@ -107,13 +138,15 @@ code (`ned.bak`) at its block `o`, `nd` the entry need by the pessimized shape a
 subject with the parts of `nd` and an oracle that answers a call of the bell itself by subject as `fall` says: the
 code of `g'` from `first` on the store of the parts by `nd` does what the code of `g` does from `o` on the store
 of the parts by `ned` when the subject has them, and is the fall (the bell called by subject on a subject with
-the same parts at the pessimized shape) when it has not. -/
+the same parts at the pessimized shape) when it has not.  Since run seven the subject of the fall is said to be a
+`Reb` of the subject of the run (what `+soft-cons` rebuilds of it: `Reb.sameOn`, `Reb.fits`), which is what the
+clause `soft` of `OracleAt` asks; before, `sameOn` only.  Executed: rows `fallReb`, `fallFit` (run six). -/
 def SoftLaw (b : Bell) (g : Gen TM) (ned : Need) (o : Nat) (g' : Gen TM) (nd : Need) (first : Nat) : Prop :=
   ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (scry subj : Noun) (m' : Regs),
     SkaModel.Fits b.less subj → fillNeed whole nd subj HoonMap.empty = some m' →
     match fillNeed whole ned subj HoonMap.empty with
     | some m => runFrom O (unpM g') [] scry st m' trace (jmp0 first) = runFrom O (unpM g) [] scry st m trace (jmp0 o)
-    | Option.none => ∃ x, sameOn (needToOrd nd) x subj = true ∧
+    | Option.none => ∃ x, Reb (needToOrd nd) b.less subj x ∧
         runFrom O (unpM g') [] scry st m' trace (jmp0 first) = O.call st b true [x] trace scry
 
 end Formalization.SkaModel.RunSpec

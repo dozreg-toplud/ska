@@ -60,15 +60,15 @@ theorem Law.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     (hF : ∀ subj, Fits code nm subj → Fits code q subj)
     (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
     (hS : ∀ n t s, (nommF libT (A 0) code n t s nm).isSome = true →
-      ∃ m, nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s nm)
+      ∃ m, m ≤ n ∧ nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s nm)
     (h : Law G pre run env code sup q) : Law G pre run env code sup nm := by
   refine ⟨?_, ?_⟩
   · intro goal region sa sb nex hr hflat hpre hok hG hst
     obtain ⟨a, b, c, d⟩ := h.flat goal region sa sb nex hr hflat hpre hok hG hst
     refine ⟨a, b, ?_, d⟩
     intro σ w subj rs fuel f hW hN hRA hD hO hFs hR hSome
-    obtain ⟨m, hm⟩ := hS fuel w.trace subj hSome
-    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hD hO ⟨hF subj hFs.1, hFs.2⟩
+    obtain ⟨m, hmn, hm⟩ := hS fuel w.trace subj hSome
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hD (hO.weaken hmn (by omega)) ⟨hF subj hFs.1, hFs.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (by rw [hm]; exact hSome)
     refine ⟨f', ?_⟩
     simp only [eqRUNS] at hf' ⊢
@@ -78,8 +78,8 @@ theorem Law.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     obtain ⟨a, b, c, d⟩ := h.next laz th region sa sb nex hr hpre hok hG hg hst
     refine ⟨a, b, ?_, d⟩
     intro σ w subj rs fuel f hW hN hRA hL hO hFs hR hSome
-    obtain ⟨m, hm⟩ := hS fuel w.trace subj hSome
-    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hL hO ⟨hF subj hFs.1, hFs.2⟩
+    obtain ⟨m, hmn, hm⟩ := hS fuel w.trace subj hSome
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hL (hO.weaken hmn (by omega)) ⟨hF subj hFs.1, hFs.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (by rw [hm]; exact hSome)
     refine ⟨f', ?_⟩
     simp only [eqRUNS] at hf' ⊢
@@ -262,21 +262,21 @@ theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : O
 /-- What `Law.sameAs` takes of the plain interpreter at `[%11 tag q]`. -/
 theorem nommF_hintS (code : Bell → Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) (n : Nat) (t : Trace)
     (s : Noun) (h : (nommF libT (A 0) code n t s (Nomm.n11s tag q body)).isSome = true) :
-    ∃ m, nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s (Nomm.n11s tag q body) := by
+    ∃ m, m ≤ n ∧ nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s (Nomm.n11s tag q body) := by
   cases n with
   | zero => simp [nommF] at h
-  | succ n => exact ⟨n, by simp only [nommF, nommStep, tbind_ret]⟩
+  | succ n => exact ⟨n, Nat.le_succ n, by simp only [nommF, nommStep, tbind_ret]⟩
 
 /-- What `Law.sameAs` takes of the plain interpreter at `[%11 [tag h] q]` with a safe `h` and a tag that keeps
 no frame. -/
 theorem nommF_hintSafe (code : Bell → Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     (hd : hintDynamic tag = false) (hs : safeNomm hh = true) (n : Nat) (t : Trace)
     (s : Noun) (h : (nommF libT (A 0) code n t s (Nomm.n11d tag hh q body)).isSome = true) :
-    ∃ m, nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s (Nomm.n11d tag hh q body) := by
+    ∃ m, m ≤ n ∧ nommF libT (A 0) code m t s q = nommF libT (A 0) code n t s (Nomm.n11d tag hh q body) := by
   cases n with
   | zero => simp [nommF] at h
   | succ n =>
-    refine ⟨n, ?_⟩
+    refine ⟨n, Nat.le_succ n, ?_⟩
     simp only [nommF, nommStep, tbind_ret, stopTag_dynamic hd] at h ⊢
     cases hp : nommF libT (A 0) code n t s hh with
     | none => rw [hp] at h; simp [tbind] at h

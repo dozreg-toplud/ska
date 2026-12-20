@@ -244,12 +244,12 @@ def Eqn.blur (e : Eqn) : Eqn := ⟨RunSpec.blur e.lhs, RunSpec.blur e.rhs⟩
 /-- No soft call is open in the state. -/
 def softFree (s : GenSf TM) : Bool := (TreapMap.tap s.soft).isEmpty
 
-/-- Two nouns have the same parts at a need (and are the same atom where the need asks for a cell). -/
+/-- Two nouns have the same parts at a need (and are the same atom where the need asks for a cell; at a `%both`
+the same noun: its whole is a register of the need, track FIN run seven, `Gap.not_same_was`). -/
 def sameOn : NeedOrd → Noun → Noun → Bool
   | NeedOrd.none, _, _ => true
   | NeedOrd.this, x, y => x == y
   | NeedOrd.pair p q, Noun.cell a b, Noun.cell c d => sameOn p a c && sameOn q b d
-  | NeedOrd.both p q, Noun.cell a b, Noun.cell c d => sameOn p a c && sameOn q b d
   | _, x, y => x == y
 
 /-- Two answers of the oracle are the same up to the content of mean frames. -/
