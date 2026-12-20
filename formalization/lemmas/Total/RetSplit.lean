@@ -507,11 +507,15 @@ theorem splitEntS_sharp {e : LazyEnt LS} {s : GenSf TM} (hG : GateOK s e.o e.sur
         show cntAt l bh + cntAt l bt ≤ 1
         omega
 
-/-- **The `spin` of `+split`, entry by entry**: under `GateOK` at every entry, with every entry below `bo-gen` and
+/-- **The `spin` of a gate of `+split` or `+into`, entry by entry**: under `GateOK` at every entry, with every entry below `bo-gen` and
 no two entries at one soft label. -/
-theorem spinSplitS_sharp : ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
+theorem spinS_sharp {f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (LazyEnt LS))}
+    (hf : ∀ (e : LazyEnt LS) (s : GenSf TM), GateOK s e.o e.sure → e.o < s.g.bo →
+      Ret (f e) s (fun r s' => SplitFrame s s' [e] ∧ (∀ x, x ∈ r.1 ∨ x ∈ r.2 → SplitRel s s' e x) ∧
+        ∀ l p, HoonMap.get s'.sofp l = some p → cntAt l r.1 + cntAt l r.2 ≤ 1)) :
+    ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
     (∀ e ∈ es, GateOK s e.o e.sure ∧ e.o < s.g.bo) → SanePair s es →
-    Ret (spinSplit splitEntS es : CMS TM (List (List (LazyEnt LS)) × List (List (LazyEnt LS)))) s
+    Ret (spinSplit f es : CMS TM (List (List (LazyEnt LS)) × List (List (LazyEnt LS)))) s
       (fun r s' => SplitFrame s s' es ∧
         (∀ x, x ∈ r.1.flatten ∨ x ∈ r.2.flatten → ∃ e ∈ es, SplitRel s s' e x) ∧
         ∀ l p, HoonMap.get s'.sofp l = some p → cntAt l r.1.flatten + cntAt l r.2.flatten ≤ 1) := by
@@ -526,7 +530,7 @@ theorem spinSplitS_sharp : ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
     simp only [spinSplit]
     have hpc := List.pairwise_cons.1 hp
     obtain ⟨hG, ho⟩ := h e List.mem_cons_self
-    refine Ret.bind (splitEntS_sharp hG ho) fun bc s1 h1 => ?_
+    refine Ret.bind (hf e s hG ho) fun bc s1 h1 => ?_
     obtain ⟨b, c⟩ := bc
     obtain ⟨fr1, hr1, hc1⟩ := h1
     have hb1 : s.g.bo ≤ s1.g.bo := fr1.g.keep.bo
@@ -611,6 +615,14 @@ theorem spinSplitS_sharp : ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
         have z2 : cntAt l c = 0 := cntAt_zero fun x hx => hz x (Or.inr hx)
         have hc2' : cntAt l bs.flatten + cntAt l cs.flatten ≤ 1 := hc2 l q hq
         omega
+
+theorem spinSplitS_sharp : ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
+    (∀ e ∈ es, GateOK s e.o e.sure ∧ e.o < s.g.bo) → SanePair s es →
+    Ret (spinSplit splitEntS es : CMS TM (List (List (LazyEnt LS)) × List (List (LazyEnt LS)))) s
+      (fun r s' => SplitFrame s s' es ∧
+        (∀ x, x ∈ r.1.flatten ∨ x ∈ r.2.flatten → ∃ e ∈ es, SplitRel s s' e x) ∧
+        ∀ l p, HoonMap.get s'.sofp l = some p → cntAt l r.1.flatten + cntAt l r.2.flatten ≤ 1) :=
+  spinS_sharp fun _ _ hG ho => splitEntS_sharp hG ho
 
 /-! ## `+split` keeps the bundle -/
 
