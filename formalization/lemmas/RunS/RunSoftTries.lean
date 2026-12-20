@@ -672,4 +672,40 @@ theorem softRel_apart {node pre x1 x2 n1 p1 n2 p2 : Nat} (h1 : softRel node pre 
       · exact Or.inr (Or.inl e2)
     · exact Or.inl e1
 
+/-! ## 7. The step on the model's text -/
+
+/-- The three facts of every open call. -/
+def ReqsAll (s : GenSf TM) : Prop := ∀ o e, HoonMap.get s.soft o = some e → ReqsOK s o e
+
+theorem ReqsAll.tries {s : GenSf TM} (H : ReqsAll s) : TriesAll s := fun o e he => (H o e he).tries
+
+/-- **The three facts behind `+soft-ask`** (`softAsk`, Hoon line 5397), when not dropping.  What the ask owes,
+with `p` the part of its label and `c` the call of the label: the node of the label is apart from the node of
+every recorded request of `c` (so the node of the new request is, `softRel_apart_of`); (COVER) of the parts of
+the new request alone; and no op of the body of the bond names a register of the need of one of its tries. -/
+theorem reqsAll_softAsk {s s' : GenSf TM} {l src x : Nat} {ned : Need}
+    (h : softAsk l src ned x s = some ((), s')) (hd : s.g.drop = false) (H : ReqsAll s)
+    (hH : ∀ p node pre c, HoonMap.get s.sofp l = some p → softRel p.node p.pre x = some (node, pre) →
+      HoonMap.get s.soft p.o = some c →
+      (∀ q' ∈ c.req, NApart node q'.2.2.1) ∧ ReqCov c (src, ned, node, pre) ∧
+        ReqFree s p.o c (src, ned, node, pre)) : ReqsAll s' := by
+  obtain ⟨p, node, pre, c, hp, hr, hc, e⟩ := softAsk_some h hd
+  obtain ⟨hN, hC, hF⟩ := hH p node pre c hp hr hc
+  subst e
+  intro o2 e2 h2
+  rcases asked_old (q := (src, ned, node, pre)) hc h2 with ⟨e1, e2'⟩ | ⟨_, h2'⟩
+  · rw [e1, e2']; exact (H p.o c hc).ask hN hC hF
+  · exact ReqsOK.other (o := p.o) (c := c) (q := (src, ned, node, pre)) (H o2 e2 h2')
+
+/-- The same with the fact of the node stated of the label: the node of the label is apart from the node of
+every recorded request of its call. -/
+theorem reqsAll_softAsk_lab {s s' : GenSf TM} {l src x : Nat} {ned : Need}
+    (h : softAsk l src ned x s = some ((), s')) (hd : s.g.drop = false) (H : ReqsAll s)
+    (hH : ∀ p node pre c, HoonMap.get s.sofp l = some p → softRel p.node p.pre x = some (node, pre) →
+      HoonMap.get s.soft p.o = some c →
+      (∀ q' ∈ c.req, NApart p.node q'.2.2.1) ∧ ReqCov c (src, ned, node, pre) ∧
+        ReqFree s p.o c (src, ned, node, pre)) : ReqsAll s' :=
+  reqsAll_softAsk h hd H fun p node pre c hp hr hc =>
+    ⟨fun q' hq' => softRel_apart_of hr ((hH p node pre c hp hr hc).1 q' hq'), (hH p node pre c hp hr hc).2⟩
+
 end Formalization.SkaModel.RunSpec
