@@ -9,7 +9,9 @@ the need that the run hands back, left with the round of 2026-12-20: `+lax-open`
 `ColLook.lean`):
 
 * `soft`, (SOFT-DONE): `+soft-done` returns at the state that `+coerce-lazy` hands on.  The soft-call track's.
-  It is FALSE on reachable hand-built inputs until a fix of the Hoon (`?>` at Hoon 5465; row `tailSoftDone`);
+  It was FALSE on reachable hand-built inputs before the round of 2026-12-20 (the `?>` of `+soft-emit`, then
+  Hoon 5465); with the one whole-register ask of `sure-loop` (`+uses-up`) the row `tailSoftDone` is 0 false on
+  every set of track TOT.  Not proved;
 * `straight`: the block graph that `+soft-done` hands on has `StraightPre` at the block of the `next`
   (`FinStraight.lean`; rows `tailCh*`).
 
