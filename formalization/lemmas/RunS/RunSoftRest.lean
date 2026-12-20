@@ -1,0 +1,329 @@
+import lemmas.RunS.RunSoftLeaves
+
+/-! # The rest of `S1Pre` at the state that `+run` hands back (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
+
+The finish track's `S1Rest need s nex` (`lemmas/Fin/FinAdapt.lean`) holds the five facts that its `S1Pre` takes
+beside `PreStS`: `pre` (`PreR` at the pending registers `PendP`), `tries` (`TriesAll`), `free` (the register
+half of `EntOK.free`), `epi` (the kind 2 half of `NoPE`), `before` (the `Before` half of `StartOK.dom`).  This
+file proves them at the state `s1` that `+run` toward `%done` hands back, in the forms of `S1Rest`, as far as
+the clauses of the law of `+run` give them.
+
+* `free` (PROVED, no new clause): `preStS_free`, `run_free`.  A register of the sure need or of the need of an
+  entry at a block is written by nothing of the state ((ONCE), `Post.once`): so it is in the need of no recorded
+  request and no op of the block of a bond defines it; it is no proxy (`Post.ncond`); and it is pending at no
+  call, because the registers of the need are named once (`Post.nodup`).  The conclusion holds of EVERY open
+  call, whether or not it reaches the block. -/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+/-- A register of the sure need or of the need of an entry is a register of the lazy need. -/
+theorem mem_lazyRegs_of {l : Lazy LS} {o x : Nat} {sur : Sure LS}
+    (hm : (x, sur) ∈ ((o, l.sure) :: l.ents.map fun e => (e.o, e.sure))) {d : Nat}
+    (hd : d ∈ flattenNeed sur.ned) : d ∈ lazyRegs l := by
+  have h2 : about (A 0) 0 l whole =
+      (⟨0, l.sure, A 0, whole⟩ : Req) :: l.ents.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req) := rfl
+  show d ∈ (about (A 0) 0 l whole).flatMap fun q => flattenNeed q.sur.ned
+  rw [h2]
+  rcases List.mem_cons.1 hm with e | hm
+  · cases e
+    exact List.mem_flatMap.2 ⟨_, List.mem_cons_self, hd⟩
+  · obtain ⟨e, he, e2⟩ := List.mem_map.1 hm
+    cases e2
+    exact List.mem_flatMap.2 ⟨_, List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩), hd⟩
+
+/-- Two different members of a list that is pairwise in a symmetric relation are related. -/
+theorem pairwise_sym_mem {α : Type} {R : α → α → Prop} (hs : ∀ a b, R a b → R b a) :
+    ∀ {l : List α}, l.Pairwise R → ∀ a ∈ l, ∀ b ∈ l, a ≠ b → R a b
+  | [], _, _, ha, _, _, _ => by cases ha
+  | x :: l, h, a, ha, b, hb, hne => by
+    obtain ⟨h1, h2⟩ := List.pairwise_cons.1 h
+    rcases List.mem_cons.1 ha with ea | ha'
+    · rcases List.mem_cons.1 hb with eb | hb'
+      · exact absurd (ea.trans eb.symm) hne
+      · rw [ea]; exact h1 b hb'
+    · rcases List.mem_cons.1 hb with eb | hb'
+      · rw [eb]; exact hs _ _ (h1 a ha')
+      · exact pairwise_sym_mem hs h2 a ha' b hb' hne
+
+/-- **The register half of `EntOK.free`** (`S1Rest.free` of the finish track, for every open call): a register
+of the sure need at `then.nex`, or of the need of an entry at a block, read through the proxies, is no recorded
+and no pending need register of an open call, and no op of the block of its bond defines it. -/
+theorem preStS_free {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Once s nex.laz) :
+    ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
+      HoonMap.get s.sofp x = none → ∀ d ∈ flattenNeed sur.ned, ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
+        ¬ NdP (PendP s nex.laz) o2 e2 (unproxy s.g.cond d) ∧ ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
+          unproxy s.g.cond d ∉ (bO2.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst := by
+  intro x sur hm hx d hd o2 e2 h2
+  have hmem : d ∈ lazyRegs nex.laz := mem_lazyRegs_of hm hd
+  have hN : NoDef s d := hO d hmem
+  have hu : unproxy s.g.cond d = d := by unfold unproxy; rw [R.ncond d hmem]
+  rw [hu]
+  refine ⟨fun hn => ?_, fun bO2 hb hin => ?_⟩
+  · rcases hn with ⟨q, hq, hdq⟩ | ⟨e, he, p, hp, _, hde⟩
+    · exact hN.req o2 e2 h2 q hq hdq
+    · have hne : (x, sur) ≠ (e.o, e.sure) := fun h => by
+        have h1 : x = e.o := congrArg Prod.fst h
+        rw [h1, hp] at hx; cases hx
+      have hsym : ∀ a b : Nat × Sure LS, (∀ r ∈ flattenNeed a.2.ned, r ∉ flattenNeed b.2.ned) →
+          ∀ r ∈ flattenNeed b.2.ned, r ∉ flattenNeed a.2.ned := fun a b h r hr hr' => h r hr' hr
+      exact pairwise_sym_mem hsym R.apart _ hm _
+        (List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩)) hne d hd hde
+  · have h3 : ∀ l : List Pole, (l.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst =
+        (l.filterMap Opt.aliasDst).map (unproxy s.g.cond) := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons p l ih =>
+        have hp : Opt.aliasDst (renPole (unproxy s.g.cond) p) = (Opt.aliasDst p).map (unproxy s.g.cond) := by
+          cases p <;> rfl
+        simp only [List.map_cons, List.filterMap_cons, hp]
+        cases Opt.aliasDst p <;> simp [ih]
+    rw [h3] at hin
+    obtain ⟨d', hd', e⟩ := List.mem_map.1 hin
+    exact hN.blk_raw hb d' (List.mem_append_right _ (List.mem_append_right _ hd')) e
+
+/-- `S1Rest.free` at the state that `+run` toward `%done` hands back, from `StOK s0` and the run of a nomm of
+`Cls`. -/
+theorem run_free (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
+      HoonMap.get s1.sofp x = none → ∀ d ∈ flattenNeed sur.ned, ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 →
+        ¬ NdP (PendP s1 nex.laz) o2 e2 (unproxy s1.g.cond d) ∧ ∀ bO2, HoonMap.get s1.g.blocks o2 = some bO2 →
+          unproxy s1.g.cond d ∉ (bO2.body.map (renPole (unproxy s1.g.cond))).filterMap Opt.aliasDst :=
+  preStS_free (run_preStS env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre)
+    (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1.once
+
+/-! ## 2. `PreR` from (HOME)
+
+The clauses of `CallP` that read the registers of the needs (`nprox`, `src`, `nedNP`, `bond`, `AftP.live`,
+`AftP.hooks`, `K2P.epi`) all say one thing of a register `x` that the call writes or will write (a register of
+the need of a recorded request, a pending register, a destination of an op of the block of the bond): `x` is
+named only AT HOME of the call.  `Home s o e x` is that, as one structure; `callP_of` gives `CallP` from it, the
+facts of the record that read no request (`CallS`), and three facts of the writes (the recorded needs name no
+register twice; no recorded register is a destination of the bond; a pending register is recorded nowhere, is
+no destination of the bond, and is pending at one call).  `AftApart` is a theorem here (`aftN_of`, from the
+ranks of `StOK.acyc` and (SHAPE)).  Executed: harness H55 / H56, rows `sPendUseBE`, `sReqUseBE`, `sD*`, `sq*`. -/
+
+/-- The block `y` is a home block of the call `e` at `o`: the block of the bond, `plain`, or the epilogue of a
+deferred `%mean`. -/
+def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
+  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body))
+
+/-- **(HOME)**: the register `x` is named only at home of the open call `e` at `o`.  No block of the open code
+but a home block names it (`blk`), nor does the terminator of the epilogue (`epi`); it is the source of no
+recorded request (`src`), in the need of no other callee (`ned`), the product of no call (`pro`), no proxy and
+what no proxy stands for (`nprox`, `ndef`), and in the need of no recorded request of another call (`oth`). -/
+structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
+  blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → ¬ HomeB o e y →
+    x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+  epi : ∀ ep body b, e.kin = 2 → e.aux = some (ep, body) → HoonMap.get (unpM s.g) ep = some b →
+    x ∉ Opt.finRegs b.fin
+  src : ∀ y e', HoonMap.get s.soft y = some e' → ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x
+  ned : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → x ∉ flattenNeed e'.ned
+  pro : ∀ y e', HoonMap.get s.soft y = some e' → e'.kin = 0 → e'.pro ≠ x
+  nprox : HoonMap.get s.g.cond x = none
+  ndef : ∀ k c, HoonMap.get s.g.cond k = some c → c.1 ≠ x
+  oth : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → ∀ q ∈ e'.req, x ∉ flattenNeed q.2.1
+
+/-- **The facts of one open call that read no request**: the clauses of `CallP`, `K0P`, `K2P` that are about
+the record and the jumps alone. -/
+structure CallS (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop where
+  kin : e.kin ≤ 2
+  env : e.kin ≠ 2 → need e.b = some (needToOrd e.ned)
+  lastPred : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o
+  outL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last
+  pure : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ p ∈ bO.body, pureOp p = true
+  proNP : e.kin = 0 → HoonMap.get s.g.cond e.pro = none
+  k2 : e.kin = 2 → ∃ epil body, e.aux = some (epil, body) ∧
+    (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) ∧
+    (∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
+      ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+    (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none ∧
+    (∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.plain → x = e.last) ∧
+    (∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain)
+
+/-- A block reached has a rank not above the rank of the block it is reached from. -/
+theorem reach_rank {s : GenSf TM} {rank : Nat → Nat}
+    (hr1 : ∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o)
+    (hr2 : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → rank e.out < rank o) {a x : Nat}
+    (h : Reach s a x) : rank x ≤ rank a := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | @jmp x b j _ hb hj ih =>
+    rw [get_unpM] at hb
+    cases hg : HoonMap.get s.g.blocks x with
+    | none => rw [hg] at hb; cases hb
+    | some b0 =>
+      rw [hg] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      have ht : j.there ∈ finTargets b0.fin := by
+        rw [← finTargets_renFin (unproxy s.g.cond) b0.fin, finTargets_getJmps]
+        have hf : (renBlob (unproxy s.g.cond) b0).fin = renFin (unproxy s.g.cond) b0.fin := rfl
+        rw [← hf, hb]
+        exact List.mem_map.2 ⟨j, hj, rfl⟩
+      have := hr1 x b0 hg _ ht
+      omega
+  | @soft x c _ hc hk ih =>
+    have := hr2 x c hc hk
+    omega
+
+/-- **`AftApart` is a theorem**: a block reached from `out` of an open call that is no tail call is not its
+head, its `last`, its `plain` or the block of its bond, when `plain` hops to `out`. -/
+theorem aftN_of {s : GenSf TM} (ok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (hk : e.kin ≠ 1)
+    (hpl : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) :
+    ∀ x, Reach s e.out x → x ≠ e.head ∧ x ≠ e.last ∧ x ≠ e.plain ∧ x ≠ o := by
+  obtain ⟨rank, hr1, hr2⟩ := ok.acyc
+  obtain ⟨pla, hp, hpf⟩ := hpl
+  obtain ⟨b1, g1, _, f1⟩ := (ok.dom.shape o e he).head
+  obtain ⟨b2, g2, _, f2⟩ := (ok.dom.shape o e he).bond
+  obtain ⟨b3, g3, _, f3⟩ := (ok.dom.shape o e he).last
+  have r1 : rank e.out < rank e.plain := hr1 _ pla hp _ (by rw [hpf]; simp [finTargets, jmp0])
+  have r2 : rank e.plain < rank e.last := hr1 _ b3 g3 _ (by rw [f3]; simp [finTargets, jmp0])
+  have r3 : rank e.last < rank o := hr1 _ b2 g2 _ (by rw [f2]; simp [finTargets, jmp0])
+  have r4 : rank o < rank e.head := hr1 _ b1 g1 _ (by rw [f1]; simp [finTargets, jmp0])
+  intro x hx
+  have h5 := reach_rank hr1 hr2 hx
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> (intro e'; rw [e'] at h5; omega)
+
+/-- The registers that a block of the open code names are below `re-gen`. -/
+theorem unp_regs_lt {s : GenSf TM} (ok : StOK s) {x : Nat} {b : Blob}
+    (hb : HoonMap.get (unpM s.g) x = some b) :
+    ∀ r ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, r < s.g.re := by
+  rw [get_unpM] at hb
+  cases hg : HoonMap.get s.g.blocks x with
+  | none => rw [hg] at hb; cases hb
+  | some b0 =>
+    rw [hg] at hb
+    simp only [Option.map_some, Option.some.injEq] at hb
+    subst hb
+    intro r hr
+    have hU := ok.uses x b0 hg
+    rcases List.mem_append.1 hr with h | h
+    · obtain ⟨p, hp, hrp⟩ := List.mem_flatMap.1 h
+      obtain ⟨p0, hp0, e0⟩ := List.mem_map.1 (show p ∈ b0.body.map (renPole (unproxy s.g.cond)) from hp)
+      rw [← e0, poleRegs_renPole] at hrp
+      obtain ⟨r0, hr0, e1⟩ := List.mem_map.1 hrp
+      rw [← e1]
+      exact unproxy_lt' ok (hU r0 (List.mem_append_left _ (List.mem_flatMap.2 ⟨p0, hp0, hr0⟩)))
+    · have h' : r ∈ Opt.finRegs (renFin (unproxy s.g.cond) b0.fin) := h
+      rw [finRegs_renFin] at h'
+      obtain ⟨r0, hr0, e1⟩ := List.mem_map.1 h'
+      rw [← e1]
+      exact unproxy_lt' ok (hU r0 (List.mem_append_right _ hr0))
+
+/-- **`CallP` of one open call from (HOME)** of the registers it writes or will write. -/
+theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {e : SoftCall}
+    (ok : StOK s) (he : HoonMap.get s.soft o = some e) (S : CallS need s o e)
+    (hH : ∀ x, NdP P o e x → Home s o e x)
+    (hA : ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      ∀ x ∈ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, Home s o e x)
+    (hnd : (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
+    (hRD : ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hPR : ∀ y r, P y r → ∀ q ∈ e.req, r ∉ flattenNeed q.2.1)
+    (hPD : ∀ y r, P y r → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hplt : ∀ y r, P y r → r < s.g.re) (hPP : ∀ y r, P y r → P o r → y = o) : CallP need s P o e := by
+  have hreq := ok.soft.req
+  have hF : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ x, x < s.g.re →
+      (∀ z, Home s o e z → z = x → False) →
+      FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) x :=
+    fun bO hb x hx hz => ⟨hx, fun hn => hz x (hH x hn) rfl, fun hm => hz x (hA bO hb x hm) rfl⟩
+  have hNlt : ∀ y e', HoonMap.get s.soft y = some e' → ∀ r, NdP P y e' r → r < s.g.re := by
+    intro y e' hy r hr
+    rcases hr with ⟨q, hq, hrq⟩ | hr
+    · exact (hreq y e' hy q hq).2 r hrq
+    · exact hplt y r hr
+  have hAft : ∀ skip : Nat → Prop,
+      (∀ x, e.kin = 2 → (∃ body, e.aux = some (x, body)) → skip x) → e.kin ≠ 1 →
+      (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) →
+      AftP s P o e skip := by
+    intro skip hs2 hk hpl
+    have hN := aftN_of ok he hk hpl
+    refine ⟨hN, fun bO hb x b hR hsk hx => ?_, fun bO hb x e' hR he' => ?_⟩
+    · have hnh : ¬ HomeB o e x := by
+        rintro (h | h | ⟨h1, h2⟩)
+        · exact (hN x hR).2.2.2 h
+        · exact (hN x hR).2.2.1 h
+        · exact hsk (hs2 x h1 h2)
+      have hlt := unp_regs_lt ok hx
+      refine ⟨fun p hp r hr => ?_, fun r hr => ?_⟩
+      · have hm : r ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin :=
+          List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, hr⟩)
+        exact hF bO hb r (hlt r hm) (fun z hz ez => by subst ez; exact hz.blk x b hx hnh hm)
+      · have hm : r ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin := List.mem_append_right _ hr
+        exact hF bO hb r (hlt r hm) (fun z hz ez => by subst ez; exact hz.blk x b hx hnh hm)
+    · have hxo : x ≠ o := (hN x hR).2.2.2
+      refine ⟨fun q hq => ?_, fun r hr => ?_, fun hk0 => ?_, fun r hr => ?_⟩
+      · exact hF bO hb _ (unproxy_lt' ok (hreq x e' he' q hq).1)
+          (fun z hz ez => hz.src x e' he' q hq ez.symm)
+      · exact hF bO hb r ((ok.soft.regs x e' he').1 r hr)
+          (fun z hz ez => by subst ez; exact hz.ned x e' he' hxo hr)
+      · exact hF bO hb _ ((ok.soft.regs x e' he').2 hk0) (fun z hz ez => hz.pro x e' he' hk0 ez.symm)
+      · refine ⟨hNlt x e' he' r hr, fun hn => ?_, fun hm => ?_⟩
+        · rcases hr with ⟨q, hq, hrq⟩ | hr
+          · exact (hH r hn).oth x e' he' hxo q hq hrq
+          · rcases hn with ⟨q, hq, hrq⟩ | hn
+            · exact hPR x r hr q hq hrq
+            · exact hxo (hPP x r hr hn)
+        · rcases hr with ⟨q, hq, hrq⟩ | hr
+          · exact (hA bO hb r hm).oth x e' he' hxo q hq hrq
+          · exact hPD x r hr bO hb hm
+  refine ⟨fun r hr => (hH r hr).nprox, fun q hq hn => (hH _ hn).src o e he q hq rfl, hnd,
+    fun r hr q hq => hPR o r hr q hq, fun r hr => hplt o r hr, S.kin, S.env, S.lastPred, S.outL,
+    fun k c hk hn => (hH _ hn).ndef k c hk rfl,
+    fun bO hb => ⟨S.pure bO hb, fun r hr => ?_, fun q hq hm => ?_⟩, fun hk0 => ?_, fun hk2 => ?_⟩
+  · rcases hr with ⟨q, hq, hrq⟩ | hr
+    · exact hRD q hq r hrq bO hb
+    · exact hPD o r hr bO hb
+  · exact (hA bO hb _ hm).src o e he q hq rfl
+  · have hpl := ok.plain0 he hk0
+    exact ⟨hpl, S.proNP hk0, ok.dom.plainNB o e he,
+      hAft (fun _ => False) (fun x h1 _ => by omega) (by omega) ⟨_, hpl, rfl⟩⟩
+  · obtain ⟨epil, body, ha, hpl, hepi, hepiN, hepiNB, hpp, hop⟩ := S.k2 hk2
+    refine ⟨epil, body, ha, hpl, ?_, hepiN, hepiNB, ok.dom.plainNB o e he, hpp, hop,
+      hAft (fun x => x = epil) (fun x _ hx => ?_) (by omega) hpl⟩
+    · obtain ⟨epi, hg, hsh⟩ := hepi
+      refine ⟨epi, hg, hsh, fun bO hb y hy => ?_⟩
+      have hu : HoonMap.get (unpM s.g) epil = some (renBlob (unproxy s.g.cond) epi) := by
+        rw [get_unpM, hg]; rfl
+      exact hF bO hb y (unp_regs_lt ok hu y (List.mem_append_right _ hy))
+        (fun z hz ez => by subst ez; exact hz.epi epil body _ hk2 ha hu hy)
+    · obtain ⟨b', hb'⟩ := hx
+      rw [ha] at hb'
+      exact (congrArg Prod.fst (Option.some.inj hb')).symm
+
+/-- **`PreR` from (HOME)**: the pre-record invariant of a state of `StOK` whose open calls have the facts
+`CallS`, whose written and pending registers are named only at home, and whose labels are apart. -/
+theorem preR_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat → Prop} (ok : StOK s)
+    (hS : ∀ o e, HoonMap.get s.soft o = some e → CallS need s o e)
+    (hH : ∀ o e, HoonMap.get s.soft o = some e → ∀ x, NdP P o e x → Home s o e x)
+    (hA : ∀ o e, HoonMap.get s.soft o = some e → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      ∀ x ∈ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, Home s o e x)
+    (hnd : ∀ o e, HoonMap.get s.soft o = some e → (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
+    (hRD : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, ∀ bO,
+      HoonMap.get s.g.blocks o = some bO →
+        r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hPR : ∀ y r, P y r → ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, r ∉ flattenNeed q.2.1)
+    (hPD : ∀ y r, P y r → ∀ o bO, HoonMap.get s.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hplt : ∀ y r, P y r → r < s.g.re) (hPP : ∀ y y' r, P y r → P y' r → y = y')
+    (hn : ∀ o e, HoonMap.get s.soft o = some e → (ownL o e).Nodup)
+    (hd : ∀ o e o' e', HoonMap.get s.soft o = some e → HoonMap.get s.soft o' = some e' → o ≠ o' →
+      ∀ x ∈ ownL o e, x ∉ ownL o' e')
+    (hl : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ ownL o e, x < s.g.bo) : PreR need s P :=
+  ⟨ok, fun o e he => callP_of ok he (hS o e he) (hH o e he) (hA o e he) (hnd o e he) (hRD o e he)
+    (fun y r hr => hPR y r hr o e he) (fun y r hr bO hb => hPD y r hr o bO hb) hplt
+    (fun y r h1 h2 => hPP y o r h1 h2), hn, hd, hl⟩
+
+end Formalization.SkaModel.RunSpec
