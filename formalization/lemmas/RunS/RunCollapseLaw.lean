@@ -212,6 +212,8 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
   old : ∀ x, x < s.g.bo → HoonMap.get (unpM s3.g) x =
     (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, (if x = th then Kh else []) ++ b.body, b.fin⟩
   jumps : Jmps s s3 NoT
+  /-- since 2026-12-20: no jump is made at all (for (TH-NOJMP)) -/
+  jall : ∀ t, NoJmp s t → NoJmp s3 t
   nodef : ∀ x, NoDef s x → (∀ p ∈ Kh, Opt.aliasDst p ≠ some x) → NoDef s3 x
 
 /-- Ops in front of the target, on registers that are no proxies. -/
@@ -229,7 +231,8 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
   have hU := unpM_prep hp (fun o p hp' x hx => (hK1 o p hp' x hx).2)
   have hbo : gp.bo = s.g.bo := by rw [hp.rest]
   refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
-    Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, fun x hx hd => ?_⟩
+    Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, fun t h => h.prepU rfl _ hU,
+    fun x hx hd => ?_⟩
   refine hx.prepU rfl _ hU (fun o p hp' d hd' e => ?_)
   have hp'' : p ∈ (if o = th then Kh else []) := hp'
   by_cases ho : o = th
@@ -244,6 +247,7 @@ theorem HeadOK.emitBom {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK
     (fun x hx => by simp [Opt.finRegs] at hx) (fun t ht => by simp [finTargets] at ht), H.soft, H.sofp, H.cond,
     H.tags, Nat.le_succ_of_le H.bo_le, H.re_le, fun x hx => ?_,
     fun t ht hn h => (H.jumps t ht hn h).emit _ (by simp [finTargets]),
+    fun t h => (H.jall t h).emit _ (by simp [finTargets]),
     fun x hx hd => (H.nodef x hx hd).emit _ (fun d hd' => by simp [Opt.blockDefs] at hd')⟩
   rw [get_unpM_emitS, if_neg (by have := H.bo_le; omega)]
   exact H.old x hx
@@ -304,6 +308,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   rw [hregsL] at hRO
   exact
     { ok := hwk.ok H.ok
+      th_nojmp := fun h => hwk.noJmp (H.jall _ h)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by
@@ -659,7 +664,7 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
 /-- One more register. -/
 theorem HeadOK.re {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK s s3 th Kh) : HeadOK s (reS s3) th Kh :=
   ⟨StOK_re H.ok, H.soft, H.sofp, H.cond, H.tags, H.bo_le, Nat.le_succ_of_le H.re_le, H.old,
-    fun t ht hn h => (H.jumps t ht hn h).same rfl rfl, fun x hx hd => (H.nodef x hx hd).same rfl rfl rfl⟩
+    fun t ht hn h => (H.jumps t ht hn h).same rfl rfl, fun t h => (H.jall t h).same rfl rfl, fun x hx hd => (H.nodef x hx hd).same rfl rfl rfl⟩
 
 /-- A request that can be honoured about an atom looks at the whole noun only. -/
 theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Form}

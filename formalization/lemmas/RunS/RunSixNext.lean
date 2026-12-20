@@ -1225,7 +1225,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         omega)).trans P0.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo := h
         omega)).trans T.jumps (by omega) (fun t ht h => by
-        rcases h with h | h <;> omega)⟩, ?run, g7, by have := T.th_new; omega⟩
+        rcases h with h | h <;> omega), fun _ => T.th_nojmp⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

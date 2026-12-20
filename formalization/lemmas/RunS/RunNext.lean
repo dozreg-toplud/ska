@@ -328,6 +328,10 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   /-- (JUMPS), since 2026-12-17 (finding F-L): the call makes no jump to an old block that was no jump target
   before, except to the goal's target.  Executed: harness H24, row `nJmp`. -/
   jumps : Jmps sa sb (fun t => t = th.there)
+  /-- (TH-NOJMP), since 2026-12-20 (Fable 5.2, thirtieth run): the call makes no jump to the block that it hands
+  back as `then.nex`, a new block or the goal's target.  Executed: harness H53, rows `sThNoJmpNew`,
+  `sThNoJmpOld`. -/
+  th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

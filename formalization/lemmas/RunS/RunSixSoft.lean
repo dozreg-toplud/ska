@@ -188,6 +188,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         defs := P.defs.wide (fun x _ h => lazyRegs_sure h)
         once := P.once
         jumps := P.jumps
+        th_nojmp := P.th_nojmp
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
         req_old := ReqOld.of_eq (fun o ho => P.soft_old o ho (fun x hx => (noE hx).elim))
@@ -311,6 +312,11 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
         jumps := KF.jumps.trans P.jumps (by omega) (fun t ht h => by
           have h' : t = o := h
           omega)
+        th_nojmp := fun h => P.th_nojmp (by
+          rcases P.th_new with h' | h'
+          · exact NoJmp.of_ge KF.ok h'
+          · have e : nex.th.there = o := h'
+            rw [e] at h ⊢; exact KF.nojmp h)
         soft_keys := fun x hx h => P.soft_keys x (by omega) (KF.soft_keys x h)
         soft_old := fun x hx hno => by
           rw [P.soft_old x (by omega) (fun y hy => (noE hy).elim)]

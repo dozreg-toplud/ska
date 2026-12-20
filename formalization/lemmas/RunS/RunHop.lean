@@ -1086,6 +1086,24 @@ theorem Jmps.prepU {s s' : GenSf TM} {T : Nat → Prop} (hso : s'.soft = s.soft)
       simp only [Option.map_some, Option.some.injEq] at hb'
       exact Or.inl ⟨o, b, hg, by rw [← hb']⟩)
 
+/-- A block with ops put in front has the same jump targets: `NoJmp` of every label holds on (thirtieth run). -/
+theorem NoJmp.prepU {s s' : GenSf TM} {t : Nat} (h : NoJmp s t) (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩) : NoJmp s' t :=
+  h.monoU (fun o b' hb' => by
+    rw [hb o] at hb'
+    cases hg : HoonMap.get (unpM s.g) o with
+    | none => rw [hg] at hb'; cases hb'
+    | some b =>
+      rw [hg] at hb'
+      simp only [Option.map_some, Option.some.injEq] at hb'
+      exact Or.inl ⟨o, b, hg, by rw [← hb']⟩) (fun o c' hc' hk => NoJmp.soft_eq hso o c' hc' hk t)
+
+/-- After `+emit` from a state that has the blocks and the soft calls of `sa`. -/
+theorem NoJmp.emitOf {sa s : GenSf TM} {t : Nat} (h : NoJmp sa t) (hg : s.g.blocks = sa.g.blocks)
+    (hso : s.soft = sa.soft) (b : Blob) (hb : t ∉ finTargets b.fin) : NoJmp (emitS s b) t :=
+  (h.same hg hso).emit b hb
+
 /-! ## (ONCE) and (DEFS): what the open code of a state writes (2026-12-17, Fable 5.2, finding F-M)
 
 `+collapse-lazy-atom` hands back an OLD register `r` of the goal's sure need, and the block of an entry of the need

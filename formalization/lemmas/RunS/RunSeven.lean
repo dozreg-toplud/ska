@@ -239,6 +239,10 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     rcases Pq.th_new with h2 | h2
     · omega
     · rw [h']; exact h2)
+  th_nojmp := fun h => Pp.th_nojmp (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok h'
+    · rw [h'] at h ⊢; exact Pq.th_nojmp h)
   soft_old := fun o ho => by
     rw [Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le)
       (fun q hq p hp e => by have := Pq.lab_new q hq p hp; omega)]
@@ -317,6 +321,10 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
+  th_nojmp := fun h => Pp.th_nojmp (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok h'
+    · rw [h'] at h ⊢; exact Pq.th_nojmp h)
   soft_keys := fun o ho h => Pp.soft_keys o (Nat.lt_of_lt_of_le ho Pq.bo_le) (Pq.soft_keys o ho h)
   req_old := Pq.req_old.trans Pp.req_old Pq.bo_le Pq.re_le (fun r hr => Or.inr hr) (fun r hr => (Pq.regs r hr).1)
   soft_old := fun o ho hne => by

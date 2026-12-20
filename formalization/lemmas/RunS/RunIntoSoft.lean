@@ -1516,6 +1516,15 @@ theorem into_jmps {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-- (TH-NOJMP) of `+into`, since 2026-12-20: a label that is not the target of the need is a jump target only
+if it was one. -/
+theorem into_noJmp {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft) {t : Nat}
+    (hj : NoJmp s t) (ht : t ≠ nex.th.there) : NoJmp s' t := by
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (fun hm => ht (List.mem_singleton.1 hm))
+  exact j1.finKeep M.finKeep hso
+
 /-! ## 7. (DEFS) and (ONCE) of `+into` (since 2026-12-17, Fable) -/
 
 /-- **The ops of `+into-need` on a need with no `%lax` define registers of the need or new ones, and none of

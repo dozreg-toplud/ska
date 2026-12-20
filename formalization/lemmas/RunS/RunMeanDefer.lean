@@ -56,6 +56,7 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   defs := P.defs.base (sa := rew sa R) hR rfl rfl rfl
   once := P.once
   ok := P.ok
+  th_nojmp := fun h => P.th_nojmp (NoJmp.same (s := rew sa R) (s' := sa) h rfl rfl)
   bo_le := P.bo_le
   re_le := Nat.le_trans hR P.re_le
   frame := P.frame

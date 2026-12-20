@@ -155,7 +155,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           | x => x)) ∧
     (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       PostN0 s1 s7 (ofSure surG) thG region nex) ∧
-    (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) := by
+    (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) ∧
+    NoJmp s7 nex.th.there := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -393,7 +394,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
             rcases PQ.lab_new x he p hp with h | ⟨e, he', _⟩
             · omega
             · exact (noE he').elim }
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' => ⟨PN0 surG thG hD, JT _ hJ hG'⟩, ?_, ?_, PN0, JT⟩
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)⟩, ?_, ?_, PN0, JT,
+    L.th_nojmp (NoJmp.of_ge PP.ok hth7)⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

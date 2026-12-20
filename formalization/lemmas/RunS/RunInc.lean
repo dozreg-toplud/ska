@@ -39,7 +39,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
-    (hO : NoDef s3 rA) :
+    (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   defs := hD
   once := fun x hx => by
@@ -48,6 +48,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     rw [e]; exact hO
   th_lax := fun _ => rfl
   jumps := hJ
+  th_nojmp := fun _ => hNJ
   ok := X.ok
   bo_le := X.bo_le
   re_le := X.re_le
@@ -265,6 +266,8 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         exact Or.inl (by omega)))
       (NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
         simp [Opt.blockDefs, Opt.aliasDst]))
+      (NoJmp.emitOf (sa := s1) (s := reS (reS s1)) (NoJmp.of_ge hok (Nat.le_refl _)) rfl rfl _
+        (by simp [finTargets]))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -536,6 +539,12 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         exact Or.inl (by omega)))
       (NoDef.emitOf (sa := s1) (s := reS (reS s1)) hok (Nat.le_succ _) rfl rfl rfl _ (by
         simp [Opt.blockDefs, Opt.aliasDst]))
+      (NoJmp.emitOf (sa := s1) (s := reS (reS s1)) (NoJmp.of_ge hok (Nat.le_refl _)) rfl rfl _ (fun hm => by
+        rcases List.mem_cons.1 hm with e | e
+        · have e' : s1.g.bo = zt := e
+          omega
+        · have e' : s1.g.bo = ot := List.mem_singleton.1 e
+          omega))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩

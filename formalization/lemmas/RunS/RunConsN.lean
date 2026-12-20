@@ -206,7 +206,8 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (ent : ∀ q ∈ entries (A 0) X whole, ∃ e ∈ entries (A 0) laz whole, e.o = q.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
-    (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X) :
+    (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
+    (hNJ : NoJmp s' o) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   defs := hD
   once := hO
@@ -216,6 +217,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   frame := fun x hx _ hne _ => frame x hx hne
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
+  th_nojmp := fun _ => hNJ
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -288,7 +290,8 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o)
     (regs : ∀ x ∈ lazyRegs X, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs laz))
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
-    (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X) :
+    (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
+    (hNJ : NoJmp s' o) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   defs := hD
   once := hO
@@ -298,6 +301,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   frame := fun x hx _ => frame x hx
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
+  th_nojmp := fun _ => hNJ
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -397,16 +401,20 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     obtain ⟨e, he, h⟩ := entC q hq
     exact ⟨e, he, h.imp id (fun ⟨p, p', a, b, c, d, f, _⟩ => ⟨p, p', a, b, c, d, f⟩)⟩
   obtain ⟨hD1, hO2⟩ := split_defs h1 hok G hlax hkeys hSP1
+  have hNJo : NoJmp s2 o := by
+    obtain ⟨b, hb, _⟩ := G.th_blk
+    have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
+    exact split_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_left _ hx))
+      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_right _ hx))
+      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
@@ -451,6 +459,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
           (hN.emit _ (by simp [Opt.blockDefs])) rfl rfl rfl)
+        (NoJmp.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
+          ((NoJmp.of_ge ok2 (Nat.le_refl _)).emit _ (fun hm => by
+            obtain ⟨b, hb, _⟩ := Fh.goalN.th_blk
+            have h2 : (HoonMap.get (unpM s2.g) (jmp0 o).there).isSome = true := by rw [hb]; rfl
+            have h3 : o < s2.g.bo := unpM_lt ok2 h2
+            have e : s2.g.bo = o := List.mem_singleton.1 hm
+            omega)) rfl rfl)
   have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
