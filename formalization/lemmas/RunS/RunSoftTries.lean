@@ -10,7 +10,7 @@ import lemmas.RunS.RunSoftAsk
    prefix alone (node and need of each part; no register, no table, no `gen`).  `softCutM_tops`,
    `softCutsM_tops`: the cuts hand on exactly these, in the order of the requests.
 2. `cutTops_under`: the parts of one request are parts of its node and pairwise apart; none when the node is 0.
-3. `coverAt_app`: (COVER) of two lists of parts is (COVER) of both together.
+3. `coverAtS_app`: (COVER) of two lists of parts is (COVER) of both together.
 4. `ReqsOK s o e`, the three facts: the nodes of the recorded requests are pairwise apart (`nodes`); (COVER)
    holds of the parts of each request alone (`cov`); no op of the body of the block of the bond names a register
    of the need of a try of a request (`free`).  **`ReqsOK.tries`: they give `TriesAt s o e`**, with no premise on
@@ -359,16 +359,16 @@ theorem reqs_apart (sur : NeedOrd) (k : Sock) : ∀ (R : List (Nat × Need × Na
 
 /-! ## 3. (COVER) of two lists of parts -/
 
-theorem coverAt_eq (L : List (Nat × Need)) (d : List Nat) (n : Need) (a : Nat) :
-    coverAt L d n a = match L.lookup a with
-      | some t => covers n t
+theorem coverAtS_eq (L : List (Nat × Need)) (d : List Nat) (n : Need) (a : Nat) :
+    coverAtS L d n a = match L.lookup a with
+      | some t => coversS n t
       | Option.none => match n with
         | Need.this r => !d.contains r
         | Need.both r _ _ => !d.contains r
         | Need.none => true
         | Need.lax _ _ _ _ => true
-        | Need.pair h t => coverAt L d h (Hoon.pegF a 2) && coverAt L d t (Hoon.pegF a 3) := by
-  cases n <;> rw [coverAt] <;> cases List.lookup a L <;> rfl
+        | Need.pair h t => coverAtS L d h (Hoon.pegF a 2) && coverAtS L d t (Hoon.pegF a 3) := by
+  cases n <;> rw [coverAtS] <;> cases List.lookup a L <;> rfl
 
 theorem not_contains_app {d1 d2 : List Nat} {r : Nat} (h1 : (!d1.contains r) = true) (h2 : (!d2.contains r) = true) :
     (!(d1 ++ d2).contains r) = true := by
@@ -376,37 +376,37 @@ theorem not_contains_app {d1 d2 : List Nat} {r : Nat} (h1 : (!d1.contains r) = t
   exact fun h => h.elim h1 h2
 
 /-- **(COVER) of two lists of parts is (COVER) of both together.** -/
-theorem coverAt_app (L1 L2 : List (Nat × Need)) (d1 d2 : List Nat) : ∀ (n : Need) (a : Nat),
-    coverAt L1 d1 n a = true → coverAt L2 d2 n a = true → coverAt (L2 ++ L1) (d1 ++ d2) n a = true := by
+theorem coverAtS_app (L1 L2 : List (Nat × Need)) (d1 d2 : List Nat) : ∀ (n : Need) (a : Nat),
+    coverAtS L1 d1 n a = true → coverAtS L2 d2 n a = true → coverAtS (L2 ++ L1) (d1 ++ d2) n a = true := by
   intro n
   induction n with
   | none =>
     intro a h1 h2
-    rw [coverAt_eq] at h1 h2 ⊢
+    rw [coverAtS_eq] at h1 h2 ⊢
     rw [List.lookup_append]
     cases e2 : L2.lookup a <;> cases e1 : L1.lookup a <;> simp only [e1, e2, Option.or] at h1 h2 ⊢ <;>
       first | exact h1 | exact h2 | rfl
   | lax _ _ _ _ _ _ =>
     intro a h1 h2
-    rw [coverAt_eq] at h1 h2 ⊢
+    rw [coverAtS_eq] at h1 h2 ⊢
     rw [List.lookup_append]
     cases e2 : L2.lookup a <;> cases e1 : L1.lookup a <;> simp only [e1, e2, Option.or] at h1 h2 ⊢ <;>
       first | exact h1 | exact h2 | rfl
   | this r =>
     intro a h1 h2
-    rw [coverAt_eq] at h1 h2 ⊢
+    rw [coverAtS_eq] at h1 h2 ⊢
     rw [List.lookup_append]
     cases e2 : L2.lookup a <;> cases e1 : L1.lookup a <;> simp only [e1, e2, Option.or] at h1 h2 ⊢ <;>
       first | exact not_contains_app h1 h2 | exact h1 | exact h2
   | both r h t _ _ =>
     intro a h1 h2
-    rw [coverAt_eq] at h1 h2 ⊢
+    rw [coverAtS_eq] at h1 h2 ⊢
     rw [List.lookup_append]
     cases e2 : L2.lookup a <;> cases e1 : L1.lookup a <;> simp only [e1, e2, Option.or] at h1 h2 ⊢ <;>
       first | exact not_contains_app h1 h2 | exact h1 | exact h2
   | pair h t ih1 ih2 =>
     intro a h1 h2
-    rw [coverAt_eq] at h1 h2 ⊢
+    rw [coverAtS_eq] at h1 h2 ⊢
     rw [List.lookup_append]
     cases e2 : L2.lookup a <;> cases e1 : L1.lookup a <;> simp only [e1, e2, Option.or] at h1 h2 ⊢
     · simp only [Bool.and_eq_true] at h1 h2 ⊢
@@ -415,17 +415,17 @@ theorem coverAt_app (L1 L2 : List (Nat × Need)) (d1 d2 : List Nat) : ∀ (n : N
     · exact h2
     · exact h2
 
-theorem coverAt_nil : ∀ (n : Need) (a : Nat), coverAt [] [] n a = true := by
+theorem coverAtS_nil : ∀ (n : Need) (a : Nat), coverAtS [] [] n a = true := by
   intro n
   induction n with
-  | none => intro a; rw [coverAt_eq]; rfl
-  | lax _ _ _ _ _ _ => intro a; rw [coverAt_eq]; rfl
-  | this r => intro a; rw [coverAt_eq]; rfl
-  | both r h t _ _ => intro a; rw [coverAt_eq]; rfl
+  | none => intro a; rw [coverAtS_eq]; rfl
+  | lax _ _ _ _ _ _ => intro a; rw [coverAtS_eq]; rfl
+  | this r => intro a; rw [coverAtS_eq]; rfl
+  | both r h t _ _ => intro a; rw [coverAtS_eq]; rfl
   | pair h t ih1 ih2 =>
     intro a
-    rw [coverAt_eq]
-    show (coverAt [] [] h (Hoon.pegF a 2) && coverAt [] [] t (Hoon.pegF a 3)) = true
+    rw [coverAtS_eq]
+    show (coverAtS [] [] h (Hoon.pegF a 2) && coverAtS [] [] t (Hoon.pegF a 3)) = true
     rw [ih1, ih2]; rfl
 
 theorem triesRegs_append (L1 L2 : List (Nat × Need)) : triesRegs (L1 ++ L2) = triesRegs L1 ++ triesRegs L2 := by
@@ -434,12 +434,12 @@ theorem triesRegs_append (L1 L2 : List (Nat × Need)) : triesRegs (L1 ++ L2) = t
 
 /-- (COVER) of the parts of each request alone is (COVER) of the parts of all. -/
 theorem reqs_cover (sur : NeedOrd) (k : Sock) (n : Need) (a : Nat) : ∀ (R : List (Nat × Need × Nat × Nat)),
-    (∀ q ∈ R, coverAt (reqTops sur k q).reverse (triesRegs (reqTops sur k q)) n a = true) →
-    coverAt (R.flatMap (reqTops sur k)).reverse (triesRegs (R.flatMap (reqTops sur k))) n a = true
-  | [], _ => coverAt_nil n a
+    (∀ q ∈ R, coverAtS (reqTops sur k q).reverse (triesRegs (reqTops sur k q)) n a = true) →
+    coverAtS (R.flatMap (reqTops sur k)).reverse (triesRegs (R.flatMap (reqTops sur k))) n a = true
+  | [], _ => coverAtS_nil n a
   | q :: R, h => by
     rw [List.flatMap_cons, List.reverse_append, triesRegs_append]
-    exact coverAt_app _ _ _ _ n a (h q List.mem_cons_self)
+    exact coverAtS_app _ _ _ _ n a (h q List.mem_cons_self)
       (reqs_cover sur k n a R fun q' hq' => h q' (List.mem_cons_of_mem _ hq'))
 
 /-- The registers of the needs of the tries of the tops are those of their parts. -/
@@ -472,7 +472,7 @@ theorem topTryS_need {t t0 : Nat × Nat × Need} (h : topTryS t = some t0) : try
 
 /-- (COVER) of the parts of one request alone, against the need `ned` of the callee. -/
 def ReqCov (e : SoftCall) (q : Nat × Need × Nat × Nat) : Prop :=
-  coverAt (reqTops e.sur e.b.less q).reverse (triesRegs (reqTops e.sur e.b.less q)) e.ned 1 = true
+  coverAtS (reqTops e.sur e.b.less q).reverse (triesRegs (reqTops e.sur e.b.less q)) e.ned 1 = true
 
 /-- No op of the body of the block of the bond names a register of the need of a try of the request. -/
 def ReqFree (s : GenSf TM) (o : Nat) (e : SoftCall) (q : Nat × Need × Nat × Nat) : Prop :=

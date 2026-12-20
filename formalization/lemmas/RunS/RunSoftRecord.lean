@@ -275,12 +275,12 @@ theorem softRecord_ok {s : GenSf TM} {L : List Req} {store : Regs} {t : Jmp} (ho
   exact ⟨h1, h2, h3⟩
 
 /-- **(SOFT-EMIT), open => closed, without `RecordLaw`**: `soft_done` from the invariant, `RecPre`, `CallOK`
-at every hybrid state, and `WalkLaw` (the walks of the round of 2026-12-20, debt (WALK-LAW)). -/
+at every hybrid state. -/
 theorem soft_done_rec {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
-    (hok : StOK s) (hpre : RecPre s t (rq ++ w.frames)) (hH : DoneOK need w s t rq) (hWk : WalkLaw w s rq)
-    (hCl : Closes w s rq = true) (hB : OracleBlind w.O need) :
+    (hok : StOK s) (hpre : RecPre s t (rq ++ w.frames)) (hH : DoneOK need w s t rq)
+    (hCl : Closes w s rq = true) (hB : OracleTrace w.O) :
     ∀ r, RunS w s t rq = some r → ∃ r', Run w s t rq = some r' ∧ blur (some r) = blur (some r') :=
-  soft_done w s t rq (recordLaw_of w hok hpre) hH hWk hCl hB
+  soft_done w s t rq (recordLaw_of w hok hpre) hH hCl hB
 
 /-! ## 4. `RecPre` behind `+run` -/
 
@@ -349,7 +349,7 @@ theorem recPre_of_post {s0 s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat}
 what the plain interpreter gives, up to the content of mean frames.  Beyond the premises of `cls_lawRUNSP_done`:
 no other frame is at a soft label of the state before (`hfr`: at the entry of a function body the state has no
 soft label), `+soft-done` closes `s1` under the requests of the need handed back (`hC1`), `DoneOK` there
-(debt D25, the tower pass) and `WalkLaw` there (the walks of the round of 2026-12-20, debt (WALK-LAW)). -/
+(debt D25, the tower pass). -/
 theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
@@ -359,13 +359,12 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleAt w.O code env.need fuel 0) (hSame : OracleSame w.O env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hfr : ∀ q ∈ w.frames, HoonMap.get s0.sofp q.o = none)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
-    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f))
-    (hW1 : WalkLaw w s1 (about subj nex.th.there nex.laz f)) :
+    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
     blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommF libT (A 0) code fuel w.trace subj nm) := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
@@ -378,8 +377,8 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     unfold World.okS at hw'
     rw [Bool.and_eq_true] at hw'
     exact wOld_of_old hw'.2
-  exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hSame hF hs
-    hC1 (recordLaw_of w hP.ok (recPre_of_post hP w hW hfr subj f)) hH1 hW1
+  exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hF hs
+    hC1 (recordLaw_of w hP.ok (recPre_of_post hP w hW hfr subj f)) hH1
 
 /-! ## 5. The statics of `SoftBlocks.lean` at a state of the invariant -/
 

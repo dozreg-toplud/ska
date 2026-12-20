@@ -35,14 +35,11 @@ variable {σ : Type}
 
 /-! ## 1. The clause `trace`: a code does not read the content of mean frames -/
 
-/-- The oracle does not read the content of mean frames (`OracleBlind` (b)). -/
+/-- The oracle does not read the content of mean frames (`OracleBlind` (b); the same statement as `OracleTrace`
+of `RunS/RunSoftEmit.lean`). -/
 def TraceBlind (O : Oracle σ) : Prop :=
   ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
     sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
-
-/-- `OracleBlind` at the need that has no bell asks clause (b) only. -/
-theorem oracleBlind_of_trace {O : Oracle σ} (h : TraceBlind O) : OracleBlind O (fun _ => Option.none) :=
-  ⟨fun _ _ _ _ _ _ _ hn _ => (nomatch hn), h⟩
 
 /-- **A straight does not read the content of mean frames** where its oracle does not: the adapter of
 `runSoft_blur` (`RunS/RunSoftBlur.lean`) through `execEntry_runFrom` and `runSoft_idle`. -/
@@ -50,7 +47,7 @@ theorem execEntry_trace {O : Oracle σ} (h : TraceBlind O) (st : σ) (c : Straig
     {t t' : Trace} (scry : Noun) (ht : t.map blurFrame = t'.map blurFrame) :
     sameAnswer (execEntry libT O st c vals t scry) (execEntry libT O st c vals t' scry) := by
   rw [execEntry_runFrom, execEntry_runFrom, ← runSoft_idle, ← runSoft_idle]
-  have hB := oracleBlind_of_trace h
+  have hB : OracleTrace O := h
   have hX : ∀ o, (Hook.idle : Hook σ).Blur o := fun o => Hook.Blur.inert (Hook.idle_inert o)
   have key : ∀ {t t' : Trace}, t.map blurFrame = t'.map blurFrame → ∀ r,
       runSoft O c.blocks Hook.idle [] scry st (SkaModel.regsOf vals) t (jmp0 0) = some r →

@@ -86,12 +86,6 @@ theorem finMonoAt_finMono {env : CallEnv} {code : Bell → Option Nomm} {nm : No
     (h : FinMonoAt env.need code nm str) : FinMono env code nm str :=
   ⟨h.1, fun O st trace subj fuel hO => h.2 O st trace subj fuel (hO.toAt fuel 0)⟩
 
-/-- What the tops conclude at `mono` `|` (`FinAtS`) implies the law as it was: `OracleOK` holds `OracleSame` (its
-clause (a) of `OracleBlind`). -/
-theorem finAtS_fin {env : CallEnv} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm} {str : Straight TM}
-    (h : FinAtS env.need code b nm str) : Fin env code b nm str :=
-  fun O st trace subj vals fuel hO => h O st trace subj vals fuel (hO.toAt fuel 1) hO.2.2.1.1
-
 /-! ## 3. The compiled program and its oracle -/
 
 /-- **The table of the compiled program**: the two caches of the state of the compiler, each with what a `%dire`

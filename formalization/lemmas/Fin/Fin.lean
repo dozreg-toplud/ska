@@ -71,24 +71,6 @@ def FinAt (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Be
     split str.need subj = some vals →
     blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
 
-/-- **`FinAt` with `OracleSame O need` added to what is taken of the oracle**: what the tops of the track conclude
-at `mono` `|` since run seven.  `OracleSame` (`lemmas/Run/OracleAt.lean`) is the ONE hypothesis that (SOFT-EMIT)
-still takes of the oracle beside `OracleAt`; the fall of `+coerce-soft` does not use it (`OracleAt.soft` at the
-subject of the run and its `Reb`).  `FinAt` implies `FinAtS` (`FinAt.toS`); the converse is the open point: the
-compiled program is not `OracleSame` on subjects that do not fit, so (PROG) cannot take `FinAtS`
-(`FinProgTop.lean`). -/
-def FinAtS (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
-    Prop :=
-  ∀ {σ : Type} (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (vals : List Noun) (fuel : Nat),
-    OracleAt O code need fuel 1 → OracleSame O need → Fits code nm subj → SkaModel.Fits b.less subj →
-    (nommF libT (A 0) code fuel trace subj nm).isSome = true →
-    split str.need subj = some vals →
-    blur ((execEntry libT O st str vals trace (A 0)).map (·.1)) = blur (nommF libT (A 0) code fuel trace subj nm)
-
-theorem FinAt.toS {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {b : Bell} {nm : Nomm}
-    {str : Straight TM} (h : FinAt need code b nm str) : FinAtS need code b nm str :=
-  fun O st trace subj vals fuel hO _ => h O st trace subj vals fuel hO
-
 /-- **(STRAIGHT), the law of `+to-straight` with `+chase`**: the straight `str` made of the blocks of `g` for the
 entry need `ned` and the block `o` has the shape of `ned` as its need, and, entered at block 0 on the split of a
 subject, does what the block code of `g` (every proxy read as its `def`) does from the block `o` on the store that

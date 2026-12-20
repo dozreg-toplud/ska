@@ -117,8 +117,8 @@ def PAft (D : Nat → Prop) (f : Nat) (C : Jmp → Prop) : Pt σ → Pt σ → P
 which does what the block `b` does (`hst`), and the closed code does from the label what `b` does (`hcl`); `b`
 names registers of `D` and does not define `f`; the hooks respect `D`, the closed one does not read the content
 of mean frames and does not write `f`; no request names `f`. -/
-theorem aft_step {D : Nat → Prop} {f : Nat} {O : Oracle σ} {need : Bell → Option NeedOrd}
-    (hB : OracleBlind O need) {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ} {rq : List Req}
+theorem aft_step {D : Nat → Prop} {f : Nat} {O : Oracle σ}
+    (hB : OracleTrace O) {scry : Noun} {bl bl' : TM Blob} {X X' : Hook σ} {rq : List Req}
     (P : Pt σ → Pt σ → Prop) (C J : Jmp → Prop) {j : Jmp} {b0 b : Blob}
     (hb : HoonMap.get bl j.there = some b0)
     (hst : ∀ (st : σ) (m : Regs) (tr : Trace), stepX O scry X b0 (rq.filter (·.o == j.there)) st m tr j =

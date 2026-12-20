@@ -179,12 +179,12 @@ theorem localPole_blur {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFram
   | csm a s d k => trivial
 
 /-- A call of the oracle in two traces, then `afterCall`. -/
-theorem call_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) {tr tr' : Trace}
+theorem call_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
     (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun)
     (m : Regs) (d : Nat) :
     TB ((O.call st a sub vs tr scry).bind fun (ton, st') => afterCall st' m tr d ton)
       ((O.call st a sub vs tr' scry).bind fun (ton, st') => afterCall st' m tr' d ton) := by
-  obtain ⟨h1, h2⟩ := hB.2 st a sub vs tr tr' scry h
+  obtain ⟨h1, h2⟩ := hB st a sub vs tr tr' scry h
   cases c1 : O.call st a sub vs tr scry with
   | none =>
     cases c2 : O.call st a sub vs tr' scry with
@@ -213,7 +213,7 @@ theorem call_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleB
         exact ⟨blur_two hbb, rfl, h, rfl⟩
 
 /-- **An op does not read the content of mean frames**, where the oracle does not. -/
-theorem execPole_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) {tr tr' : Trace}
+theorem execPole_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
     (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (p : Pole) (m : Regs) :
     TB (execPole libT O scry st p m tr) (execPole libT O scry st p m tr') := by
   cases p with
@@ -250,7 +250,7 @@ theorem execPole_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : Ora
   | spy e p d => exact TB.of_LB st (localPole_blur h scry (Pole.spy e p d) m)
 
 /-- **Ops do not read the content of mean frames.** -/
-theorem runOps_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) (scry : Noun) :
+theorem runOps_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun) :
     ∀ (ops : List Pole) (st : σ) (m : Regs) (tr tr' : Trace), tr.map blurFrame = tr'.map blurFrame →
       TB (runOps O scry st m tr ops) (runOps O scry st m tr' ops)
   | [], st, m, tr, tr', h => ⟨rfl, rfl, h, rfl⟩
@@ -307,10 +307,10 @@ theorem OB.bind {α : Type} (o : Option α) {f f' : α → Option (BOut σ)} (h 
   | some a => exact h a
 
 /-- A call of the oracle that ends the block, in two traces. -/
-theorem jump_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) {tr tr' : Trace}
+theorem jump_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
     (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (st : σ) (a : Bell) (sub : Bool) (vs : List Noun) :
     OB ((O.call st a sub vs tr scry).map Sum.inl) ((O.call st a sub vs tr' scry).map Sum.inl) := by
-  obtain ⟨h1, h2⟩ := hB.2 st a sub vs tr tr' scry h
+  obtain ⟨h1, h2⟩ := hB st a sub vs tr tr' scry h
   cases c1 : O.call st a sub vs tr scry with
   | none =>
     cases c2 : O.call st a sub vs tr' scry with
@@ -324,7 +324,7 @@ theorem jump_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleB
       exact ⟨h1, Option.some.inj h2⟩
 
 /-- **A terminator does not read the content of mean frames.** -/
-theorem finStep_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) {tr tr' : Trace}
+theorem finStep_blur {O : Oracle σ} (hB : OracleTrace O) {tr tr' : Trace}
     (h : tr.map blurFrame = tr'.map blurFrame) (scry : Noun) (fin : Termin) (st : σ) (m : Regs) :
     OB (finStep O scry fin st m tr) (finStep O scry fin st m tr') := by
   cases fin with
@@ -368,7 +368,7 @@ theorem Hook.Blur.inert {X : Hook σ} {o : Nat} (h : X.Inert o) : X.Blur o := by
   trivial
 
 /-- **A block does not read the content of mean frames.** -/
-theorem stepX_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) (scry : Noun)
+theorem stepX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
     {X : Hook σ} (b : Blob) (rqs : List Req) (j : Jmp) (hX : X.Blur j.there) (st : σ) (m : Regs)
     {tr tr' : Trace} (h : tr.map blurFrame = tr'.map blurFrame) :
     OB (stepX O scry X b rqs st m tr j) (stepX O scry X b rqs st m tr' j) := by
@@ -437,7 +437,7 @@ theorem stepX_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : Oracle
 
 /-- **`runSoft` does not read the content of mean frames**: a result of the code in one trace is a result in a
 trace that is the same up to that content, the same up to it. -/
-theorem runSoft_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) {scry : Noun}
+theorem runSoft_blur {O : Oracle σ} (hB : OracleTrace O) {scry : Noun}
     {bl : TM Blob} {X : Hook σ} {rq : List Req} (hX : ∀ o, X.Blur o) :
     ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
       runSoft O bl X rq scry st m tr j = some r →
@@ -488,7 +488,7 @@ theorem runSoft_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : Orac
 /-! ## 4. The hooks of a state -/
 
 /-- **The hooks of a state do not read the content of mean frames**, where the oracle does not. -/
-theorem softX_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : OracleBlind O need) (scry : Noun)
+theorem softX_blur {O : Oracle σ} (hB : OracleTrace O) (scry : Noun)
     (s : GenSf TM) (rq : List Req) (o : Nat) : (softX O scry s rq).Blur o := by
   intro st m tr tr' h
   show JB (match HoonMap.get s.soft o with
@@ -516,7 +516,7 @@ theorem softX_blur {O : Oracle σ} {need : Bell → Option NeedOrd} (hB : Oracle
           | none => trivial
           | some S =>
             simp only [Option.bind_some]
-            obtain ⟨h1, h2⟩ := hB.2 st e.b true [S] tr tr' scry h
+            obtain ⟨h1, h2⟩ := hB st e.b true [S] tr tr' scry h
             by_cases k1 : e.kin = 1
             · simp only [if_pos k1]
               cases c1 : O.call st e.b true [S] tr scry with

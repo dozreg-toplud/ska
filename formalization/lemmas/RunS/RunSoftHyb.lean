@@ -74,7 +74,7 @@ def TriesAt (s : GenSf TM) (o : Nat) (e : SoftCall) : Prop :=
     softTriesP topsC ≠ [] →
     (∀ bO, HoonMap.get s.g.blocks o = some bO →
       ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2) ∧
-    coverAt ((topsC.map fun t => (t.1, t.2.2)).reverse)
+    coverAtS ((topsC.map fun t => (t.1, t.2.2)).reverse)
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true ∧
     (∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
 

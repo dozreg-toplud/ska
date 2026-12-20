@@ -1,4 +1,5 @@
-import lemmas.RunS.RunSoftSubj
+import lemmas.RunS.RunSoftCover
+import lemmas.RunS.RunSoftWalkRun
 
 /-! # The subject of a soft call's cold path, with every part handed on WALKED along the callee's need
 
@@ -7,7 +8,7 @@ Track RN1, Fable 5.2, the thirty-second run (2026-12-20).  Groundwork for the Ho
 the emitted `+soft-cons` is to rebuild, below a part handed on, what the hook of `RunS` builds.  NOTHING here
 reads the model of `+soft-emit`: the file is about `subjectOf` and `softCut` of `lemmas/Run/RunSoft.lean`.
 
-Today (`subj_top` of `RunSoftSubj.lean`) the open subject under the node of a part handed on is the noun of the
+Today (`subj_top` of `RunSoftCover.lean`) the open subject under the node of a part handed on is the noun of the
 part only ON THE CALLEE'S NEED (`sameOn`), and the three sites of (SOFT-EMIT) pay for the difference with
 `OracleSame`.  Here:
 
@@ -33,36 +34,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
-
-/-- **The noun of a part handed on, walked along the callee's need there** (the cold path of a soft call after
-the Hoon change of section 4.88).  `none`: the sock is `void` where the need has nothing (`subjectOf` is stuck
-there too). -/
-def walkN : Need → Sock → Noun → Option Noun
-  | Need.none, k, _ => (match k with
-    | Sock.mk _ d => some d
-    | Sock.void => Option.none)
-  | Need.pair h t, k, Noun.cell x y =>
-    (walkN h (So.hed k) x).bind fun a => (walkN t (So.tel k) y).map fun b => Noun.cell a b
-  | _, _, v => some v
-
-/-! `needHasNone` (`+need-has-none`) is the model's since the Hoon round of 2026-12-20
-(`lemmas/Run/Model/Ska/CoerceSoft.lean`). -/
-
-/-- **Where the need has no part with nothing in it the walk is the identity**: the part is handed on whole, as
-today, and no test is emitted. -/
-theorem walkN_whole : ∀ (n : Need) (k : Sock) (v : Noun), needHasNone n = false → walkN n k v = some v := by
-  intro n
-  induction n with
-  | none => intro k v h; simp [needHasNone] at h
-  | this r => intro k v _; cases v <;> rfl
-  | both r h t _ _ => intro k v _; cases v <;> rfl
-  | lax g r h t _ _ => intro k v _; cases v <;> rfl
-  | pair h t ih1 ih2 =>
-    intro k v hn
-    simp only [needHasNone, Bool.or_eq_false_iff] at hn
-    cases v with
-    | atom m => rfl
-    | cell x y => simp [walkN, ih1 (So.hed k) x hn.1, ih2 (So.tel k) y hn.2]
 
 /-- **(COVER) in the strict form**: as `covers`, and where the callee needs nothing the part is not taken apart
 (no pair, no `%both`): no try fails at a node where the callee's need has nothing. -/
@@ -251,24 +222,7 @@ theorem subj_topV (sur : NeedOrd) (k0 : Sock) (tomF : List (Nat × Noun)) (mo : 
 
 /-! ## The walk from the node 1 -/
 
-/-- **The subject of the callee on the cold path after the change** (`+soft-cons` with the walks, as a
-meaning): `subjectOf` with the noun of every part handed on (`tomV`: node, noun) WALKED along the callee's need
-at its node, where `subjectOf` of the closed code of today has the noun whole. -/
-def subjectOfW (tomV : List (Nat × Noun)) (m : Regs) : Need → Nat → Sock → Option Noun
-  | ned, axe, k => match tomV.lookup axe with
-    | some v => walkN ned k v
-    | Option.none => match ned with
-      | Need.this r => read r m
-      | Need.both r _ _ => read r m
-      | Need.none => (match k with
-        | Sock.mk _ d => some d
-        | Sock.void => Option.none)
-      | Need.lax _ _ _ _ => Option.none
-      | Need.pair h t =>
-        (subjectOfW tomV m h (Hoon.pegF axe 2) (So.hed k)).bind fun a =>
-          (subjectOfW tomV m t (Hoon.pegF axe 3) (So.tel k)).map fun b => Noun.cell a b
-
-/-- (COVER) with `coversS` at the node of a part handed on (`coverAt` of `RunSoftSubj.lean`, strict). -/
+/-- (COVER) with `coversS` at the node of a part handed on (`coverAt` of `RunSoftCover.lean`, strict). -/
 def coverAtS (topsN : List (Nat × Need)) (dfn : List Nat) : Need → Nat → Bool
   | n, a => match topsN.lookup a with
     | some t => coversS n t
@@ -279,7 +233,7 @@ def coverAtS (topsN : List (Nat × Need)) (dfn : List Nat) : Need → Nat → Bo
       | Need.lax _ _ _ _ => true
       | Need.pair h t => coverAtS topsN dfn h (Hoon.pegF a 2) && coverAtS topsN dfn t (Hoon.pegF a 3)
 
-/-- **The two subjects are the same noun.**  `subj_walk` of `RunSoftSubj.lean` with the parts handed on walked:
+/-- **The two subjects are the same noun.**  `subj_walk` of `RunSoftCover.lean` with the parts handed on walked:
 under (COVER) strict, where the two stores hold the same in the registers below `N` that are in the need of no
 try, and under a part handed on the open subject is the walk of the noun of the part (`subj_topV`), the subject
 that the open code gives the callee (`subjectOf` over the failed tries `tomF`) IS the subject of the cold path

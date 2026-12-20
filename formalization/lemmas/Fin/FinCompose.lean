@@ -239,15 +239,15 @@ theorem run_done_enter (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (nex : NextL LS) (s1 : GenSf TM)
     (h : runModel false env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1))
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (f : Form)
-    (hO : OracleAt O code env.need fuel 0) (hSame : OracleSame O env.need) (hF : Fits code nm subj)
+    (hO : OracleAt O code env.need fuel 0) (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel trace subj nm).isSome = true)
     (hC1 : Closes (World.enter O st trace) s1 (about subj nex.th.there nex.laz f) = true)
-    (hE1 : SoftEmit env.need (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) :
+    (hE1 : SoftEmit (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) :
     blur (Run (World.enter O st trace) s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommF libT (A 0) code fuel trace subj nm) :=
   cls_lawRUNP_closed_done env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) s1 [] nex h stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
-    (World.enter O st trace) subj fuel f (okS_enter O st trace) hO hSame hF hs hC1 hE1
+    (World.enter O st trace) subj fuel f (okS_enter O st trace) hO hF hs hC1 hE1
 
 /-! ## 3. The composition -/
 
@@ -255,7 +255,7 @@ theorem run_done_enter (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 of the need, as `cls_lawRUNP_closed_done` takes it. -/
 def SoftEmitAt (env : CallEnv) (s1 : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (f : Form),
-    SoftEmit env.need w s1 nex.th (about subj nex.th.there nex.laz f)
+    SoftEmit w s1 nex.th (about subj nex.th.there nex.laz f)
 
 /-- **From the block code after the load of the baked registers to Nock**: (BAKE), (COERCE) and RN1's top. -/
 theorem fin_tail (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm)
@@ -265,7 +265,7 @@ theorem fin_tail (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hE : SoftEmitAt env S.s1 S.nex)
     (O : Oracle σ) (st : σ) (trace : Trace) (subj : Noun) (fuel : Nat) (mB : Regs)
-    (hO : OracleAt O code env.need fuel 0) (hSame : OracleSame O env.need) (hF : Fits code nm subj)
+    (hO : OracleAt O code env.need fuel 0) (hF : Fits code nm subj)
     (hB : SkaModel.Fits b.less subj)
     (hs : (nommF libT (A 0) code fuel trace subj nm).isSome = true)
     (hmB : fillNeed whole S.bak.1 subj HoonMap.empty = some mB) :
@@ -274,7 +274,7 @@ theorem fin_tail (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   obtain ⟨mF, hmF, hbk⟩ := hBa O st trace (A 0) subj mB hB hmB
   obtain ⟨hC1, hco⟩ := hCo (by rw [S.done]; rfl) O st trace subj mF whole hB hmF
   rw [hbk, ← run_closed O st mF trace S.s3 S.g3 (jmp0 S.nex.th.there) S.done, hco]
-  exact run_done_enter env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel whole hO hSame hF hs hC1
+  exact run_done_enter env snd code nm hc hen hsr hcl S.nex S.s1 S.run O st trace subj fuel whole hO hF hs hC1
     (hE _ subj whole)
 
 /-- **(FIN) at a shape that is not pessimized**, from RN1's top and the laws of the pieces at the states of the
@@ -286,14 +286,14 @@ theorem fin_of_steps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hCo : CoerceLaw b.less S.s1 S.nex S.nedF S.s3) (hBa : BakeLaw b.less S.nedF S.bak S.nex.th.there S.g3 S.g4)
     (hSt : StraightLaw S.g4 S.bak.1 S.nex.th.there str)
     (hE : SoftEmitAt env S.s1 S.nex) :
-    FinAtS env.need code b nm str := by
-  intro σ O st trace subj vals fuel hO hSame hF hB hs hsp
+    FinAt env.need code b nm str := by
+  intro σ O st trace subj vals fuel hO hF hB hs hsp
   obtain ⟨hneed, hrunS⟩ := hSt
   rw [hneed] at hsp
   obtain ⟨mB, hmB⟩ := fill_of_split whole S.bak.1 subj vals HoonMap.empty hsp
   rw [hrunS O st trace (A 0) subj vals mB hsp hmB]
   exact fin_tail env snd code b nm hc hen hsr hcl S hCo hBa hE O st trace subj fuel mB
-    (hO.weaken (Nat.le_refl _) (by omega)) hSame hF hB hs hmB
+    (hO.weaken (Nat.le_refl _) (by omega)) hF hB hs hmB
 
 /-- **(FIN) at a pessimized shape**, from the same and (SOFT).  The fall calls the bell itself by subject, so the
 oracle must know the bell: its nomm is `nm` (`hcb`) and its need is the need of the straight (`hnb`).  These two
@@ -309,8 +309,8 @@ theorem fin_of_steps_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
       SoftLaw b S.g4 S.bak.1 S.nex.th.there g' nd first ∧ StraightLaw g' nd first str)
     (hE : SoftEmitAt env S.s1 S.nex)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    FinAtS env.need code b nm str := by
-  intro σ O st trace subj vals fuel hO hSame hF hB hs hsp
+    FinAt env.need code b nm str := by
+  intro σ O st trace subj vals fuel hO hF hB hs hsp
   have hfin := S.fin
   simp only [Option.map_some, finPes] at hfin
   cases hcs : coerceSoftM b (env.ring b) np S.bak.1 S.nex.th.there S.g4 with
@@ -330,7 +330,7 @@ theorem fin_of_steps_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
       rw [hfb] at hS
       rw [hS]
       exact fin_tail env snd code b nm hc hen hsr hcl S hCo hBa hE O st trace subj fuel mB
-        (hO.weaken (Nat.le_refl _) (by omega)) hSame hF hB hs hfb
+        (hO.weaken (Nat.le_refl _) (by omega)) hF hB hs hfb
     | none =>
       rw [hfb] at hS
       obtain ⟨x, hx, hrun⟩ := hS
