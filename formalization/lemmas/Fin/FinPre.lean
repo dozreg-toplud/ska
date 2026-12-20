@@ -9,10 +9,10 @@ state in front of it (behind `+shape-collapse`), by the steps of `RunS/RunSoftPr
 grows (`+sure-require-look`, `+kern-need`).
 
 * Section 1: the registers of the ops of `+kern-need` (`kernLoop_regs`).
-* Section 2: the CHECKED walk `coerceLazyLT`: the model `coerceLazyLS` with two checks, (TRIES-ANY-RE) of every
-  open call behind each ask (`softAskT`), and no `%lax` in the need behind `+sure-require-look` at a soft label.
-  It gives the state of the model (`coerceLazyLT_model`).  "`TriesAt` at the asks" is the hypothesis that the
-  checked walk does not fail.
+* Section 2: the CHECKED walk `coerceLazyLT`: the model `coerceLazyLS` with ONE check, (TRIES-ANY-RE) of every
+  open call behind each ask (`softAskT`).  It gives the state of the model (`coerceLazyLT_model`).  "`TriesAt` at
+  the asks" is the hypothesis that the checked walk does not fail.  (`+sure-require-look` keeps "no `%lax`",
+  `sureRequireLook_noLax`, so "no `%lax` at a soft label" is a field of the entry invariant, `EntOK.nolax`.)
 * Section 3: the invariant of the walk (`WI`), what a step keeps (`WExt`), and the four steps.
 * Section 4: the loop `sure-loop` at a soft label and at a block, one entry, the fold (`walk_fold`) from the entry
   invariant `WalkIn`.
@@ -176,6 +176,115 @@ theorem kernNeed_regs {r : Nat} {ned : Need} {g g' : Gen TM} {ops : List Pole}
   obtain ⟨hg, hre, hr⟩ := kernLoop_regs ned r [] g g' ops h
   exact ⟨hg, hre, fun p hp => (hr p hp).elim (fun h => nomatch h) id⟩
 
+/-! ### `+sure-require-look` keeps "no `%lax`" -/
+
+theorem noLax_isLax (n : Need) (h : noLax n = true) : n.isLax = false := by
+  cases n <;> first | rfl | (simp [noLax] at h)
+
+theorem nolax_split3 (n : Need) (h : noLax n = true) :
+    noLax (split3 n).2.1 = true ∧ noLax (split3 n).2.2 = true := by
+  cases n with
+  | none => exact ⟨rfl, rfl⟩
+  | this r => exact ⟨rfl, rfl⟩
+  | pair p q => simpa [split3, noLax] using h
+  | both r p q => simpa [split3, noLax] using h
+  | lax g r p q => simp [noLax] at h
+
+theorem noLax_consNeed (a b : Need) (ha : noLax a = true) (hb : noLax b = true) : noLax (consNeed a b) = true := by
+  unfold consNeed
+  split
+  · rfl
+  · simp [noLax, ha, hb]
+
+theorem nolax_wrapN (o : Option Nat) (n : Need) (h : noLax n = true) : noLax (wrapN o n) = true := by
+  cases o with
+  | none => exact h
+  | some r =>
+    cases n with
+    | pair p q => simpa [wrapN, noLax] using h
+    | none => rfl
+    | this d => rfl
+    | both d p q => rfl
+    | lax g d p q => rfl
+
+/-- The loop of `+sure-require-look` at one axis, on a need with no `%lax`: the need returned has none, and no
+op is added. -/
+theorem lookPath_nolax : ∀ (axe : Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need)
+    (lop' : List Pole), lookPath n axe lop g = some ((n', lop'), g') → noLax n = true →
+    noLax n' = true ∧ lop' = lop
+  | axe, n, lop, g, g', n', lop', h, hn => by
+    by_cases h1 : axe ≤ 1
+    · rw [lookPath.eq_def] at h
+      simp only [h1, dite_true] at h
+      cases n with
+      | none =>
+        obtain ⟨r, g1, e1, h⟩ := bindC_some h
+        have h' : some ((Need.this r, lop), g1) = some ((n', lop'), g') := h
+        cases h'
+        exact ⟨rfl, rfl⟩
+      | this r =>
+        have h' : some ((Need.this r, lop), g) = some ((n', lop'), g') := h
+        cases h'
+        exact ⟨rfl, rfl⟩
+      | pair p q =>
+        have h' : some ((Need.pair p q, lop), g) = some ((n', lop'), g') := h
+        cases h'
+        exact ⟨hn, rfl⟩
+      | both r p q =>
+        have h' : some ((Need.both r p q, lop), g) = some ((n', lop'), g') := h
+        cases h'
+        exact ⟨hn, rfl⟩
+      | lax gg r p q => simp [noLax] at hn
+    · rw [lookPath_step n (noLax_isLax n hn) axe h1 lop] at h
+      obtain ⟨hs1, hs2⟩ := nolax_split3 n hn
+      by_cases hc : cap axe = 2
+      · rw [if_pos hc] at h
+        obtain ⟨xl, g1, e1, h⟩ := bindC_some h
+        obtain ⟨x, lop1⟩ := xl
+        have h' : some ((wrapN (split3 n).1 (consNeed x (split3 n).2.2), lop1), g1) = some ((n', lop'), g') := h
+        cases h'
+        obtain ⟨hx, rfl⟩ := lookPath_nolax (mas axe) _ lop g g' x _ e1 hs1
+        exact ⟨nolax_wrapN _ _ (noLax_consNeed _ _ hx hs2), rfl⟩
+      · rw [if_neg hc] at h
+        obtain ⟨xl, g1, e1, h⟩ := bindC_some h
+        obtain ⟨x, lop1⟩ := xl
+        have h' : some ((wrapN (split3 n).1 (consNeed (split3 n).2.1 x), lop1), g1) = some ((n', lop'), g') := h
+        cases h'
+        obtain ⟨hx, rfl⟩ := lookPath_nolax (mas axe) _ lop g g' x _ e1 hs2
+        exact ⟨nolax_wrapN _ _ (noLax_consNeed _ _ hs1 hx), rfl⟩
+termination_by axe => axe
+decreasing_by all_goals exact mas_lt axe (by omega)
+
+theorem lookFold_noLax : ∀ (l : List Nat) (n : Need) (lop : List Pole) (g g' : Gen TM) (n' : Need)
+    (lop' : List Pole), lookFold l (n, lop) g = some ((n', lop'), g') → noLax n = true →
+    noLax n' = true ∧ lop' = lop
+  | [], n, lop, g, g', n', lop', h, hn => by
+    have h' : some ((n, lop), g) = some ((n', lop'), g') := h
+    cases h'
+    exact ⟨hn, rfl⟩
+  | a :: l, n, lop, g, g', n', lop', h, hn => by
+    simp only [lookFold] at h
+    obtain ⟨⟨m, lop1⟩, g1, e1, h2⟩ := bindC_some h
+    unfold lookStep at e1
+    by_cases ha : a = 1
+    · rw [if_pos ha] at e1
+      have e1' : some ((n, lop), g) = some ((m, lop1), g1) := e1
+      cases e1'
+      exact lookFold_noLax l _ _ _ g' n' lop' h2 hn
+    · rw [if_neg ha] at e1
+      by_cases h0 : a = 0
+      · rw [if_pos h0] at e1; cases e1
+      · rw [if_neg h0] at e1
+        obtain ⟨hm, rfl⟩ := lookPath_nolax a n lop g g1 m _ e1 hn
+        exact lookFold_noLax l _ _ _ g' n' lop' h2 hm
+
+/-- **`+sure-require-look` keeps "no `%lax`"**, and on such a need it adds no op. -/
+theorem sureRequireLook_noLax {sur : Sure LS} {g g' : Gen TM} {n' : Need} {lop : List Pole}
+    (h : sureRequireLook sur g = some ((n', lop), g')) (hn : noLax sur.ned = true) :
+    noLax n' = true ∧ lop = [] := by
+  rw [sureRequireLook_eq] at h
+  exact lookFold_noLax _ _ _ g g' n' lop h hn
+
 /-! ## 2. The checked walk -/
 
 theorem bindS_mk {α β : Type} {x : CMS TM α} {f : α → CMS TM β} {s s1 : GenSf TM} {a : α} {r : β × GenSf TM}
@@ -256,8 +365,7 @@ noncomputable def sureLoopT (o blk : Nat) (sof : Option SoftPart) :
             sureLoopT o blk sof (some (r, 2, x)) (xDown sof x 2) h th
             sureLoopT o blk sof (some (r, 3, x)) (xDown sof x 3) t tt
 
-/-- **`+coerce-sure`, checked**: `coerceLazyS` with the checked ask and, at a soft label, the check that the
-need behind `+sure-require-look` holds no `%lax`. -/
+/-- **`+coerce-sure`, checked**: `coerceLazyS` with the checked ask. -/
 noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) : CMS TM Unit := do
   let sof ← sofpGet o
   let sane ← (match sof with
@@ -270,7 +378,6 @@ noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cap
   let lok ← liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS)
   let (tgt, lop) ← liftS (sureRequireLook ⟨sur.ned, lok⟩)
   if sof.isSome && !lop.isEmpty then crashS else do
-  if sof.isSome && !noLax tgt then crashS else do
   liftS (addOps blk lop)
   sureLoopT o blk sof Option.none 1 ned tgt
 
@@ -358,7 +465,7 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
       (∀ p, HoonMap.get s.sofp o = some p → softSane o sur s = some (true, s)) ∧
       coerceLok sur.lok less ned = some lok ∧
       sureRequireLook ⟨sur.ned, lok⟩ s.g = some ((tgt, lop), g1) ∧
-      ((HoonMap.get s.sofp o).isSome = true → lop = [] ∧ noLax tgt = true) ∧
+      ((HoonMap.get s.sofp o).isSome = true → lop = []) ∧
       liftS (addOps (match HoonMap.get s.sofp o with | Option.none => o | some p => p.o) lop)
         ⟨g1, s.soft, s.sofp⟩ = some ((), s2) ∧
       sureLoopT o (match HoonMap.get s.sofp o with | Option.none => o | some p => p.o) (HoonMap.get s.sofp o)
@@ -402,18 +509,13 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
       by_cases hc1 : ((HoonMap.get s0.sofp o).isSome && !lop.isEmpty) = true
       · rw [if_pos hc1] at h; exact (crashS_ne h).elim
       · rw [if_neg hc1] at h
-        by_cases hc2 : ((HoonMap.get s0.sofp o).isSome && !noLax tgt) = true
-        · rw [if_pos hc2] at h; exact (crashS_ne h).elim
-        · rw [if_neg hc2] at h
-          obtain ⟨u3, s3, h3, h⟩ := bindS_some h
-          refine ⟨lok, tgt, lop, g2, s3, hsane, rfl, h2', fun hsome => ?_, h3, h⟩
-          rw [hsome] at hc1 hc2
-          simp only [Bool.true_and, Bool.not_eq_true', Bool.not_eq_false] at hc1 hc2
-          refine ⟨?_, ?_⟩
-          · cases lop with
-            | nil => rfl
-            | cons a b => simp at hc1
-          · simpa using hc2
+        obtain ⟨u3, s3, h3, h⟩ := bindS_some h
+        refine ⟨lok, tgt, lop, g2, s3, hsane, rfl, h2', fun hsome => ?_, h3, h⟩
+        rw [hsome] at hc1
+        simp only [Bool.true_and, Bool.not_eq_true', Bool.not_eq_false] at hc1
+        cases lop with
+        | nil => rfl
+        | cons a b => simp at hc1
 
 /-- The checked `+coerce-sure` gives the state of the model. -/
 theorem coerceLazyT_model {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' : GenSf TM}
@@ -435,7 +537,7 @@ theorem coerceLazyT_model {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   rw [if_neg (by
     cases hp : HoonMap.get s.sofp o with
     | none => simp
-    | some p => have := (hsoft (by rw [hp]; rfl)).1; subst this; simp)]
+    | some p => have := hsoft (by rw [hp]; rfl); subst this; simp)]
   exact bindS_mk hadd (sureLoopT_model _ _ _ _ _ _ _ _ _ hloop)
 
 theorem walkEntsT_model {ned : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' : GenSf TM),
@@ -1099,17 +1201,19 @@ theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : O
         exact ⟨B.1, (F.2.trans A.2).trans B.2⟩
 
 /-- **The entry invariant of one entry** (`o`, `sur`) of the lazy need: its need names no register twice; at a
-soft label its registers are pending at the call of the label; at a block, the block is no block of a bond, no
+soft label it holds no `%lax` and its registers are pending at the call of the label; at a block, the block is no block of a bond, no
 plain block and no epilogue, and its registers are free of every open call that reaches the block. -/
 structure EntOK (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (sur : Sure LS) : Prop where
   nodup : (flattenNeed sur.ned).Nodup
+  nolax : ∀ p, HoonMap.get s.sofp o = some p → noLax sur.ned = true
   soft : ∀ p, HoonMap.get s.sofp o = some p → ∀ r ∈ flattenNeed sur.ned, P p.o r
   free : HoonMap.get s.sofp o = none → AtBlock s o ∧ ∀ d ∈ flattenNeed sur.ned, FreeAt s P o d
 
 theorem EntOK.ext {s s' : GenSf TM} {P P' : Nat → Nat → Prop} {o : Nat} {sur : Sure LS} (h : EntOK s P o sur)
     (hX : WExt s P s' P') (hsoft : ∀ p, HoonMap.get s.sofp o = some p → ∀ r ∈ flattenNeed sur.ned, P' p.o r) :
     EntOK s' P' o sur :=
-  ⟨h.nodup, fun p hp r hr => hsoft p (by rw [← hX.sofp]; exact hp) r hr, fun hn => by
+  ⟨h.nodup, fun p hp => h.nolax p (by rw [← hX.sofp]; exact hp),
+    fun p hp r hr => hsoft p (by rw [← hX.sofp]; exact hp) r hr, fun hn => by
     obtain ⟨hB, hf⟩ := h.free (by rw [← hX.sofp]; exact hn)
     exact ⟨hB.ext hX, fun d hd => hX.loc o d (hf d hd)⟩⟩
 
@@ -1132,7 +1236,9 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
   cases hp : HoonMap.get s.sofp o with
   | some p =>
     simp only [hp] at hadd hloop
-    obtain ⟨rfl, hnl⟩ := hsoftc (by rw [hp]; rfl)
+    have hl := hsoftc (by rw [hp]; rfl)
+    subst hl
+    have hnl := (sureRequireLook_noLax hsrl (hE.nolax p hp)).1
     have G := step_grow hW hg hre p.o ((flattenNeed tgt).filter fun r => decide (s.g.re ≤ r)) (fun r hr => by
       obtain ⟨h1, h2⟩ := List.mem_filter.1 hr
       have h2' : s.g.re ≤ r := of_decide_eq_true h2
@@ -1265,8 +1371,7 @@ theorem walk_s3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm
 /-- **(FIN) from the entry invariant of the walk.**  What it takes beside `Cls`: the three fields of
 `RunLeaves` at s1; the simulation across `+coerce-lazy` (`CoerceSim`); at the state in front of `+coerce-lazy`
 the entry invariant `WalkIn`, `StartOK` of every open call at the entry jump, and the entry label below
-`bo-gen`; and that the checked walk does not fail ((TRIES-ANY-RE) behind each ask, no `%lax` behind
-`+sure-require-look` at a soft label). -/
+`bo-gen`; and that the checked walk does not fail ((TRIES-ANY-RE) behind each ask). -/
 theorem fin_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
