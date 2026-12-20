@@ -1104,6 +1104,76 @@ theorem NoJmp.emitOf {sa s : GenSf TM} {t : Nat} (h : NoJmp sa t) (hg : s.g.bloc
     (hso : s.soft = sa.soft) (b : Blob) (hb : t ∉ finTargets b.fin) : NoJmp (emitS s b) t :=
   (h.same hg hso).emit b hb
 
+/-! ## (OWN): the blocks that an open call owns take no entry of a need in flight (2026-12-20, Fable 5.2)
+
+`+soft-bond` puts `last` between the block of the bond and the block of the call (`plain`).  Both belong to the
+call: `+soft-emit` rewrites them.  A need in flight puts ops in front of the blocks of its entries, and in front
+of the target when its sure part holds a `%lax`; were such a block `plain` of an open call, the call's block
+would no longer be the one op of the call (R3 of the finish track).  The clause is stated by identity, not by
+the order of the labels.  Executed: harness H53, rows `sGoalTOwn`, `sGoalEOwn`, `sNexTOwn`, `sNexEOwn`. -/
+
+/-- `plain` of an open soft call is below `bo-gen`: `last` hops to it ((SHAPE)). -/
+theorem StOK.plain_lt {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall} (hc : HoonMap.get s.soft o = some c) :
+    c.plain < s.g.bo := by
+  obtain ⟨b, g, _, f⟩ := (h.dom.shape o c hc).last
+  exact (h.lab _ b g).2 _ (by rw [f]; simp [finTargets, jmp0])
+
+/-- **(OWN)**: the label `o` is neither `last` nor `plain` of an open soft call. -/
+def Own (s : GenSf TM) (o : Nat) : Prop :=
+  ∀ x c, HoonMap.get s.soft x = some c → o ≠ c.last ∧ o ≠ c.plain
+
+/-- A label at or above `bo-gen` belongs to no call. -/
+theorem Own.of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : Own s o := fun x c hc => by
+  have h1 := h.last_lt hc
+  have h2 := h.plain_lt hc
+  exact ⟨by omega, by omega⟩
+
+/-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
+label is kept (the steps that open no call). -/
+def OwnAll (s s' : GenSf TM) : Prop :=
+  ∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
+    c'.plain = c.plain
+
+theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
+  obtain ⟨x0, c, hc, e1, e2⟩ := hA x c' hc'
+  rw [e1, e2]
+  exact h x0 c hc
+
+theorem OwnAll.refl (s : GenSf TM) : OwnAll s s := fun x c hc => ⟨x, c, hc, rfl, rfl⟩
+
+theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : OwnAll s s' :=
+  fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl⟩
+
+theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'') : OwnAll s s'' :=
+  fun x c'' hc'' => by
+    obtain ⟨x1, c', hc', e1, e2⟩ := h2 x c'' hc''
+    obtain ⟨x0, c, hc, d1, d2⟩ := h1 x1 c' hc'
+    exact ⟨x0, c, hc, e1.trans d1, e2.trans d2⟩
+
+theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.soft) : Own s' o :=
+  h.all (OwnAll.same hso)
+
+/-- **The frame of (OWN)**: an old label that belongs to no call of the state before belongs to none of the
+state after (a call that the step opens has `last` and `plain` at new blocks). -/
+def Owns (s s' : GenSf TM) : Prop := ∀ o, o < s.g.bo → Own s o → Own s' o
+
+theorem Owns.refl (s : GenSf TM) : Owns s s := fun _ _ h => h
+
+theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := fun _ _ ho => ho.all h
+
+theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : Owns s s' := (OwnAll.same hso).owns
+
+theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hbo : s.g.bo ≤ s'.g.bo) :
+    Owns s s'' := fun o ho h => h2 o (Nat.lt_of_lt_of_le ho hbo) (h1 o ho h)
+
+/-- From an earlier base state with the same soft calls. -/
+theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft) :
+    Owns sa sb := fun o ho ha => h o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs)
+
+/-- To a later state with the same soft calls. -/
+theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft) : Owns sa sb' :=
+  fun o ho ha => (h o ho ha).same hs
+
 /-! ## (ONCE) and (DEFS): what the open code of a state writes (2026-12-17, Fable 5.2, finding F-M)
 
 `+collapse-lazy-atom` hands back an OLD register `r` of the goal's sure need, and the block of an entry of the need

@@ -196,6 +196,11 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
   · exact Or.inl hx
 
 
+/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
+theorem ownAll (w : WkM N s s' L K H KB R) : OwnAll s s' := fun x c' hc' => by
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  exact ⟨x, e0, he0, rfl, rfl⟩
+
 /-- (JUMPS) of the walk of `+mede`: it puts ops in front of blocks and requests in the records of the soft
 calls, so every block keeps its terminator and every soft call its `out` and kind. -/
 theorem noJmp (w : WkM N s s' L K H KB R) {t : Nat} (h : NoJmp s t) : NoJmp s' t := by

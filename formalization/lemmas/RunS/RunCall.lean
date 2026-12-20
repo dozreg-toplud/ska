@@ -226,7 +226,8 @@ theorem call_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
       cond := fun _ _ h => Or.inl h
-      tags := fun _ _ => rfl }
+      tags := fun _ _ => rfl
+      owns := Owns.same rfl }
 
 /-- The block of the call in the open code: no register of it is a proxy. -/
 theorem call_blk {s1 : GenSf TM} (out pro : Nat) (bl : Bell) (pl : Pole) (subNed : Need)

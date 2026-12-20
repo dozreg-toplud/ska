@@ -309,6 +309,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   exact
     { ok := hwk.ok H.ok
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
+      own := hG.ownP hok ((OwnAll.same H.soft).trans hwk.ownAll) ho (fun _ _ => rfl) (fun q hq => by cases hq)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by
@@ -1024,7 +1025,8 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       fun hx => (List.nodup_append.1 hndL).2.2 r0 hr0 r0 hx rfl
     have hG3 : GoalN ⟨g3, s.soft, s.sofp⟩ ⟨⟨Need.this r0, lok⟩, ents⟩ (jmp0 th) := by
       refine ⟨rfl, hobOf H3, hso, fun q hq => ?_, fun x hx => Nat.lt_of_lt_of_le (hG.regs x (hsubW x hx)) P3.re_le,
-        ?_, fun x hx => by rw [H3.cond]; exact hG.ncond x (hsubW x hx), fun x hx => ?_⟩
+        ?_, fun x hx => by rw [H3.cond]; exact hG.ncond x (hsubW x hx), fun x hx => ?_,
+        ⟨fun h => Bool.noConfusion (show true = false from h), fun q hq => hG.own.ent q hq⟩⟩
       · refine (hG.ent q hq).imp (fun h => ⟨?_, h.2⟩) id
         have h1 := h.1
         rw [H3.old _ (unpM_lt hok h.1)]

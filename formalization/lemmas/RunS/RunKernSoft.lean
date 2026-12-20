@@ -334,6 +334,12 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
     simp only [Option.map_some, Option.some.injEq] at he
     exact ⟨e0, rfl, he.symm⟩
 
+/-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
+theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) : OwnAll s s' := fun x c' hc' => by
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  exact ⟨x, e0, he0, rfl, rfl⟩
+
 /-- The `roll` of `+walk-lazy` over the entries, with the gate of `+kern`. -/
 theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
     walkEntsS (kernGateS r o) es s = some ((), s') → (r < s.g.re ∧ HoonMap.get s.g.cond r = none) →
@@ -569,6 +575,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   /-- (DEFS), since 2026-12-17: what `+kern` writes is new or a register of the need; nothing writes `r` -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (OWN), since 2026-12-20: `+kern` opens no call and keeps `last` and `plain` of every call -/
+  ownA : OwnAll s s'
 
 set_option maxHeartbeats 1600000 in
 /-- **The law of `+kern`** (Hoon line 5106), whatever soft calls are open, at a block `o` without parameters
@@ -654,7 +662,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
       (by
         have h := hwk.defs hok1; rw [hregs] at h
         exact h s.g.re (Nat.lt_succ_self _) (fun hx => by have := hG.regs _ hx; omega)
-          ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl))⟩
+          ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl)),
+      OwnAll.trans (OwnAll.same (s := s) rfl) hwk.ownAll⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -916,6 +925,10 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
   nodef : NoDef s' r
   /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
   nojmp : NoJmp s o → NoJmp s' o
+  /-- (OWN), since 2026-12-20: `+kerf` opens no call and keeps `last` and `plain` of every call; the new block
+  belongs to no call -/
+  ownA : OwnAll s s'
+  own_o : Own s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -947,7 +960,8 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
-      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs])⟩
+      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
   obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
@@ -956,7 +970,8 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => KP.jumps _ (hj.emit _ (fun hm => by
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
-      omega))⟩
+      omega)), OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA,
+    (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

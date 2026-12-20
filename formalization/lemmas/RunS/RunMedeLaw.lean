@@ -311,7 +311,8 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega)),
       (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
         (by have h := wk.defs; rw [regsOf_about] at h; exact h) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _⟩,
+      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.same (s := sa) rfl) wk.ownAll) (fun _ => rfl)
+        (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm

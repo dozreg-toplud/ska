@@ -146,6 +146,115 @@ theorem Once.of_empty {s : GenSf TM} (hb : ∀ o, HoonMap.get s.g.blocks o = non
     (hs : ∀ o, HoonMap.get s.soft o = none) (laz : Lazy LS) : Once s laz :=
   fun x _ => NoDef.of_empty hb hs x
 
+/-- **(OWN) of a goal `[%next laz th]`** (since 2026-12-20, Fable 5.2, thirtieth run): no entry of the need is at
+`last` or `plain` of an open soft call, and the target is neither when the sure part of the need holds a `%lax`
+(only then ops are put in front of the target).  Executed: harness H53, rows `sGoalTOwn`, `sGoalEOwn`. -/
+structure OwnG (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
+  th : noLax laz.sure.ned = false → Own s th.there
+  ent : ∀ q ∈ entries (A 0) laz whole, Own s q.o
+
+/-- **(OWN) of what a call hands back**: the frame (`Owns`), `then.nex` when it is a new block (whatever the
+need), and (OWN) of the need handed back with `then.nex` as a goal in the state after.  Executed: harness H53,
+rows `sNexTOwn`, `sNexEOwn`. -/
+structure OwnP (sa sb : GenSf TM) (nex : NextL LS) : Prop where
+  old : Owns sa sb
+  th : sa.g.bo ≤ nex.th.there → Own sb nex.th.there
+  g : OwnG sb nex.laz nex.th
+
+theorem OwnG.ofSure {s : GenSf TM} (sur : Sure LS) {th : Jmp} (h : Own s th.there) : OwnG s (Lazy.ofSure sur) th :=
+  ⟨fun _ => h, fun q hq => by cases hq⟩
+
+/-- A need whose sure part holds no `%lax` and that has no entry. -/
+theorem OwnG.ofSureNoLax {s : GenSf TM} (sur : Sure LS) (th : Jmp) (h : noLax sur.ned = true) :
+    OwnG s (Lazy.ofSure sur) th :=
+  ⟨fun h' => (by rw [show (Lazy.ofSure sur).sure.ned = sur.ned from rfl, h] at h'; cases h'),
+    fun q hq => by cases hq⟩
+
+theorem OwnG.all {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th) (hA : OwnAll s s') :
+    OwnG s' laz th :=
+  ⟨fun h => (G.th h).all hA, fun q hq => (G.ent q hq).all hA⟩
+
+theorem OwnG.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th) (hso : s'.soft = s.soft) :
+    OwnG s' laz th := G.all (OwnAll.same hso)
+
+/-- Across a step with the frame of (OWN), for a goal whose target and entries are old. -/
+theorem OwnG.owns {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th) (hO : Owns s s')
+    (hth : th.there < s.g.bo) (hent : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo) : OwnG s' laz th :=
+  ⟨fun h => hO _ hth (G.th h), fun q hq => hO _ (hent q hq) (G.ent q hq)⟩
+
+/-- (OWN) of a need whose entries are new and whose target is new unless the sure part holds no `%lax`, in a
+state with the calls of `sa`. -/
+theorem OwnG.fresh {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)
+    (hlax : nex.th.there < sa.g.bo → noLax nex.laz.sure.ned = true)
+    (hent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o) : OwnG sb nex.laz nex.th :=
+  ⟨fun h => (by
+    by_cases hc : sa.g.bo ≤ nex.th.there
+    · exact (Own.of_ge hok hc).all hA
+    · rw [hlax (Nat.lt_of_not_le hc)] at h; cases h), fun q hq => (Own.of_ge hok (hent q hq)).all hA⟩
+
+/-- (OWN) of a need whose entries are new or entries of the goal's need, and whose target is new or the goal's,
+with a `%lax` in the sure part only if the goal's has one, in a state with the calls of `sa`. -/
+theorem OwnG.freshN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (hok : StOK sa)
+    (hA : OwnAll sa sb) (G : OwnG sa laz th) (hlt : th.there < sa.g.bo)
+    (hnew : sa.g.bo ≤ nex.th.there ∨ nex.th.there = th.there)
+    (hlax : nex.th.there < sa.g.bo → noLax laz.sure.ned = true → noLax nex.laz.sure.ned = true)
+    (hent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) laz whole, e.o = q.o) :
+    OwnG sb nex.laz nex.th :=
+  ⟨fun h => (by
+    rcases hnew with hc | hc
+    · exact (Own.of_ge hok hc).all hA
+    · have hl : noLax laz.sure.ned = false := by
+        cases hx : noLax laz.sure.ned with
+        | false => rfl
+        | true => rw [hlax (by rw [hc]; exact hlt) hx] at h; cases h
+      rw [hc]; exact (G.th hl).all hA), fun q hq => (by
+    rcases hent q hq with h | ⟨e, he, h⟩
+    · exact (Own.of_ge hok h).all hA
+    · rw [← h]; exact (G.ent e he).all hA)⟩
+
+/-- A step that opens no call, toward a goal without a need. -/
+theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)
+    (hlax : nex.th.there < sa.g.bo → noLax nex.laz.sure.ned = true)
+    (hent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o) : OwnP sa sb nex :=
+  ⟨hA.owns, fun h => (Own.of_ge hok h).all hA, OwnG.fresh hok hA hlax hent⟩
+
+/-- A step that opens no call, toward `[%next laz th]`. -/
+theorem OwnP.ofAllN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (hok : StOK sa)
+    (hA : OwnAll sa sb) (G : OwnG sa laz th) (hlt : th.there < sa.g.bo)
+    (hnew : sa.g.bo ≤ nex.th.there ∨ nex.th.there = th.there)
+    (hlax : nex.th.there < sa.g.bo → noLax laz.sure.ned = true → noLax nex.laz.sure.ned = true)
+    (hent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) laz whole, e.o = q.o) :
+    OwnP sa sb nex :=
+  ⟨hA.owns, fun h => (Own.of_ge hok h).all hA, OwnG.freshN hok hA G hlt hnew hlax hent⟩
+
+/-- Steps before: the frame of (OWN) from `sa` to `sm`; `then.nex`, where it is a block made by those steps,
+belongs to no call of `sm`. -/
+theorem OwnP.trans {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (P2 : OwnP sm sb nex)
+    (hbo : sa.g.bo ≤ sm.g.bo)
+    (hth : sa.g.bo ≤ nex.th.there → nex.th.there < sm.g.bo → Own sm nex.th.there) : OwnP sa sb nex :=
+  ⟨h1.trans P2.old hbo, fun h => (by
+    by_cases hc : sm.g.bo ≤ nex.th.there
+    · exact P2.th hc
+    · exact P2.old _ (Nat.lt_of_not_le hc) (hth h (Nat.lt_of_not_le hc))), P2.g⟩
+
+/-- Steps before, when `then.nex` is a block of the last step. -/
+theorem OwnP.transNew {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (P2 : OwnP sm sb nex)
+    (hbo : sa.g.bo ≤ sm.g.bo) (hth : sm.g.bo ≤ nex.th.there) : OwnP sa sb nex :=
+  OwnP.trans h1 P2 hbo (fun _ h => absurd hth (Nat.not_le.2 h))
+
+/-- An earlier base with the same soft calls. -/
+theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) (hbo : sa.g.bo ≤ sa'.g.bo)
+    (hs : sa'.soft = sa.soft) (hok : StOK sa) : OwnP sa sb nex :=
+  ⟨P.old.base hbo hs, fun h => (by
+    by_cases hc : sa'.g.bo ≤ nex.th.there
+    · exact P.th hc
+    · exact P.old _ (Nat.lt_of_not_le hc) ((Own.of_ge hok h).same hs)), P.g⟩
+
+/-- A later state with the same calls (`last` and `plain` kept). -/
+theorem OwnP.after {sa sb sb' : GenSf TM} {nex : NextL LS} (P : OwnP sa sb nex) (hA : OwnAll sb sb') :
+    OwnP sa sb' nex :=
+  ⟨fun o ho h => (P.old o ho h).all hA, fun h => (P.th h).all hA, P.g.all hA⟩
+
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where
   /-- the state is well formed -/
@@ -211,6 +320,10 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   target of the goal `%pick` that nothing jumped to), it is none after.  Executed: harness H53, rows
   `sThNoJmpNew`, `sThNoJmpOld`. -/
   th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
+  /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run; for R3 of the finish track): the call puts no call's
+  `last` or `plain` at an old label that was none, and `then.nex` (a new block) and the entries of the need
+  handed back are none.  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
+  own : OwnP sa sb nex
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
