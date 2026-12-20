@@ -1,4 +1,5 @@
 import lemmas.Total.PesShape
+import lemmas.Total.SoftRe
 
 /-! # `member` at `%done` returns, at a pessimized shape too (track TOT, run nine, 2026-12-20)
 
@@ -9,12 +10,12 @@ a pessimized shape returns by `finPes_some_ret` (`FinPes.lean`), whose premises 
   the previous shape (the hypothesis `hp`, in the place of "no `%lax`");
 * the registers of the baked need are below `re-gen`: they are registers of the function's need (`bakeGo_regs`),
   which `+collapse-shape` leaves below `re-gen` (`memberRes_ret`), and `re-gen` does not fall through
-  `+coerce-lazy` (`KeepsL`), `+soft-done` (clause `sre` of `PesHyp`) and `+add-ops`;
+  `+coerce-lazy` (`KeepsL`), `+soft-done` (`softDone_re` of `SoftRe.lean`) and `+add-ops`;
 * every block is below `bo-gen` behind `+soft-done` (clause `lab` of `PesHyp`), hence behind `+add-ops`;
 * the bell's sock is not `%void`.
 
-`PesHyp` holds the two clauses on the state behind `+soft-done` that are not proved here: `lab` (row `tailLab`)
-and `sre` (row `tailRegs` is its consequence on the registers of the baked need). -/
+`PesHyp` holds the one clause on the state behind `+soft-done` that is not proved here: `lab` (row `tailLab`).
+(The row `tailRegs`, the registers of the baked need below `re-gen`, is proved: it is not a premise.) -/
 
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
@@ -159,16 +160,12 @@ theorem finishS_pes_ret {ring : Bell → Option Noun} {b : Bell} {cape : Cape} {
 
 /-! ## `member` at `%done` -/
 
-/-- The two clauses on the state behind `+soft-done` that the finish at a pessimized shape needs beyond
-`TailHyp`, not proved in this track: every block is below `bo-gen` (row `tailLab`), and `re-gen` has not fallen
-through `+soft-done` (its consequence on the registers of the baked need is the row `tailRegs`). -/
+/-- The clause on the state behind `+soft-done` that the finish at a pessimized shape needs beyond `TailHyp`,
+not proved in this track: every block is below `bo-gen` (row `tailLab`). -/
 structure PesHyp (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (dat : Noun) : Prop where
   lab : ∀ (r : MemRes LS) st s3 g3, memberRes env snd nm (Sock.mk cape dat) = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
     softDone softEmit TreapMap.tap s3 = some g3 → ∀ x b, HoonMap.get g3.blocks x = some b → x < g3.bo
-  sre : ∀ (r : MemRes LS) st s3 g3, memberRes env snd nm (Sock.mk cape dat) = some (r, st) →
-    coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
-    softDone softEmit TreapMap.tap s3 = some g3 → s3.g.re ≤ g3.re
 
 /-- **`member` at `%done` returns**, with a previous shape or none, pessimized or not: under the static
 hypotheses, `TailHyp`, `PesHyp`, and a previous shape that is strictly normal (no `%lax`, no cell and no `%both`
@@ -190,6 +187,6 @@ theorem memberDone_pes_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : 
     (fun x hx' => (rg x (bakeGo_regs _ _ _ _ hbak x hx')).2)
     (msgOrdKept_pesW bak.1 p cape np (bakeNeed_norm hbak) (hp p hprev) hk) (by rw [hb]; intro e; cases e)
   obtain ⟨g3, ed⟩ := H.soft _ _ s3 hres' e3
-  exact ⟨g3, ed, H.straight _ _ s3 g3 hres' e3 ed, HP.lab _ _ s3 g3 hres' e3 ed, HP.sre _ _ s3 g3 hres' e3 ed⟩
+  exact ⟨g3, ed, H.straight _ _ s3 g3 hres' e3 ed, HP.lab _ _ s3 g3 hres' e3 ed, softDone_re TreapMap.tap ed⟩
 
 end Formalization.SkaModel.Total

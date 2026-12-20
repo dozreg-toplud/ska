@@ -4,6 +4,7 @@ import lemmas.Total.ColPes
 
 open Formalization.SkaModel.Total
 
+#print axioms softDone_re
 #print axioms bakeGo_regs
 #print axioms finishS_pes_ret
 #print axioms memberDone_pes_ret
