@@ -302,8 +302,8 @@ theorem memberDone_noLax {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : 
           | some s => rw [hf] at h; cases h; exact key _ _ _ _ _ hf
 
 /-- **`finish ~` of `member` returns** at the record `res`. -/
-theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm}
+    (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     (H : TailHyp env (sndOf code) nm cape dat) (b : Bell) :
     ∃ r st, memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st) ∧ NoLaxO r.needNew ∧
@@ -317,8 +317,8 @@ theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Be
 
 /-- **`member` at `%done` returns** when the function has no previous shape (`(~(get by map-local) b)` is `~`,
 Hoon 3613), at a sock that is not `%void`. -/
-theorem memberDone_first_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+theorem memberDone_first_ret {env : CallEnv} {code : Bell → Option Nomm}
+    (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     (H : TailHyp env (sndOf code) nm cape dat) {b : Bell} (hb : b.less = Sock.mk cape dat)
     (keep : Bool) (was : Option NeedOrd) (topB : NeedOrd) :
@@ -333,8 +333,8 @@ theorem memberDone_first_ret {env : CallEnv} {code : Bell → Option Nomm} {cod 
 previous shape with no `%lax` (`memberDone_noLax`: every shape that `member` hands back is one), and (PES): the
 finish at a PESSIMIZED shape returns (`+coerce-soft` and `+to-straight` of its product; NOT proved, rows
 `tailCoerceSoft`, `tailStraightP`). -/
-theorem memberDone_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+theorem memberDone_ret {env : CallEnv} {code : Bell → Option Nomm}
+    (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     (H : TailHyp env (sndOf code) nm cape dat) {b : Bell} (hb : b.less = Sock.mk cape dat)
     (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)

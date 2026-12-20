@@ -170,8 +170,8 @@ structure PesHyp (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (
 /-- **`member` at `%done` returns**, with a previous shape or none, pessimized or not: under the static
 hypotheses, `TailHyp`, `PesHyp`, and a previous shape that is strictly normal (no `%lax`, no cell and no `%both`
 of two `%none`). -/
-theorem memberDone_pes_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+theorem memberDone_pes_ret {env : CallEnv} {code : Bell → Option Nomm}
+    (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     (H : TailHyp env (sndOf code) nm cape dat) (HP : PesHyp env (sndOf code) nm cape dat)
     {b : Bell} (hb : b.less = Sock.mk cape dat) (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)

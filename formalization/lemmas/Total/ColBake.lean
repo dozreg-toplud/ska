@@ -198,8 +198,8 @@ theorem GoalOK.colPre {s : GenSf TM} {laz : Lazy LS} (h : GoalOK s laz) :
 
 /-- **The run of `member` up to its record `res` returns**: the run of the body toward `%done`, `+collapse-shape`,
 `+bake-need` and `+sure-of`, at every sock of the bell that is not `%void`. -/
-theorem memberRes_ret {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+theorem memberRes_ret {env : CallEnv} {code : Bell → Option Nomm}
+    (he : SofOK env (sndOf code))
     {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
     ∃ nex s1 nedF g2 bak sur,
       runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) ∧
