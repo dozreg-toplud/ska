@@ -670,7 +670,7 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
     have ht : HoonMap.get g'.tags x = some t := ht
     rw [htg] at ht
     exact Nat.lt_of_lt_of_le (hok.tagl x t ht) hbo
-  · refine ⟨?_, ?_, ?_, ?_, ?_, hok.dom.nodes, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, hok.dom.nodes, ?_, ?_⟩
     · intro x b hb t ht c hc'
       obtain ⟨_, hcs⟩ := H.other hc'
       rcases blk x b hb with h0 | hC
@@ -703,7 +703,10 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         ⟨b3, H.keep_old g3 (hno (by simp [ownL])), p3, f3⟩,
         (by show HoonMap.get g'.tags c.head = none; rw [htg]; exact S.htag),
         (by show HoonMap.get g'.tags c.last = none; rw [htg]; exact S.ltag),
-        S.nodup, (by rw [hc]; exact S.nprox), S.nolax, S.bell⟩
+        S.nodup, (by rw [hc]; exact S.nprox), S.nolax, S.bell,
+        fun hk => H.keep_old (S.plain0 hk) (hno (by simp [ownL]))⟩
+    · intro o2 c h2
+      exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
   · refine ⟨?_, ?_, ?_, ?_, ?_⟩
     · intro o2 e2 h2
       obtain ⟨_, h2'⟩ := H.other h2
@@ -923,7 +926,7 @@ theorem Extra.noLab {s : GenSf TM} (sp : TM SoftPart) (E : Extra s) : Extra ⟨s
 theorem StOK.noLab {s : GenSf TM} (h : StOK s) {sp : TM SoftPart} (hsp : ∀ l, HoonMap.get sp l = none) :
     StOK ⟨s.g, s.soft, sp⟩ := by
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun l p hl => ?_, h.tagl,
-    ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape⟩,
+    ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape, h.dom.plainNB⟩,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun l p hl => ?_⟩⟩
   · have hl : HoonMap.get sp l = some p := hl
     rw [hsp l] at hl; cases hl

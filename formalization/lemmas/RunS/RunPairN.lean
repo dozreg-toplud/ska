@@ -163,7 +163,9 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
-    (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true) :
+    (hPlx : nexFol.th.there < s1.g.bo → noLax lazG.sure.ned = true → noLax lazP.sure.ned = true)
+    (hOwE : ∀ q ∈ entries (A 0) lazP whole, Own s5 q.o)
+    (hOwT : nexFol.th.there < s1.g.bo → noLax lazP.sure.ned = false → Own s5 nexFol.th.there) :
     pre s7 ∧ PostN s1 s7 lazG thG region nex ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (lazG :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart ((lazG, A 0, whole) :: rs) →
@@ -180,7 +182,11 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have r35 := PQ.re_le
   -- the run of `p`
   have hG5 : GoalN s5 lazP nexFol.th :=
-    ⟨PQ.th_args, PQ.th_blk, PQ.th_soft, fun q hq => (hPe q hq).2, fun r hr => (hPr r hr).2, hPn, hPc, hPon⟩
+    ⟨PQ.th_args, PQ.th_blk, PQ.th_soft, fun q hq => (hPe q hq).2, fun r hr => (hPr r hr).2, hPn, hPc, hPon,
+      ⟨fun h => (by
+        by_cases hc : s1.g.bo ≤ nexFol.th.there
+        · exact PQ.own.th hc
+        · exact hOwT (Nat.lt_of_not_le hc) h), hOwE⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 gPE
     ⟨fun l h => (by rw [List.mem_singleton.1 h]; exact hPnorm),
       fun l h => (by rw [List.mem_singleton.1 h]; exact hPk),
@@ -230,6 +236,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      own2 := fun q hq => PP.own.old _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => by
         cases hn : HoonMap.get s5.sofp q.o with
@@ -265,6 +272,8 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
+        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft) (by omega),
+          fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => (hPr x h).1.resolve_left (by omega))).trans L.defs
           (by omega) (fun x hx h => by
             rcases h with h | h

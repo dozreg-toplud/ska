@@ -85,6 +85,8 @@ structure CallExt (s1 s3 : GenSf TM) (region : List Nat) : Prop where
   cond : ∀ k e, HoonMap.get s3.g.cond k = some e →
     HoonMap.get s1.g.cond k = some e ∨ (s1.g.re ≤ k ∧ region <:+ e.2)
   tags : ∀ o, o < s1.g.bo → HoonMap.get s3.g.tags o = HoonMap.get s1.g.tags o
+  /-- (OWN), since 2026-12-20: the frame.  A call that the blocks open has `last` and `plain` at new blocks. -/
+  owns : Owns s1 s3
 
 /-- **(PAST) at one run**: after `+past`, the code from the need handed back does what the code from the need
 before `+past` does, for riders and frames that are old for the state `sa` in which the run toward the goal's
@@ -138,7 +140,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (hride : rides env.cod p nexFol.laz = true) (hp5 : pre s5)
     {nexSub : NextL LS} (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
-    (hQl : thQ.there < s1.g.bo → noLax surQ.ned = true ∧ noLax surP.ned = true) :
+    (hQl : thQ.there < s1.g.bo → noLax surQ.ned = true ∧ noLax surP.ned = true)
+    (hXo : s1.g.bo ≤ thQ.there → noLax surP.ned = false → Own s3 thQ.there) :
     pre s7 ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
@@ -174,7 +177,15 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rw [PQ.cond_old r (hPr r hr).2]; exact hPc r hr,
       fun r hr => by
         rw [lazyRegs_ofSure] at hr
-        exact PQ.defs r (hPr r hr).2 (fun h => by rw [lazyRegs_ofSure] at h; exact hPQ r hr h) (hPo r hr)⟩
+        exact PQ.defs r (hPr r hr).2 (fun h => by rw [lazyRegs_ofSure] at h; exact hPQ r hr h) (hPo r hr),
+      ⟨fun h => (by
+        by_cases h1 : s3.g.bo ≤ nexFol.th.there
+        · exact PQ.own.th h1
+        · have h' : nexFol.th.there = thQ.there := PQ.th_new.resolve_left h1
+          by_cases hc : thQ.there < s1.g.bo
+          · have h2 : noLax surP.ned = false := h
+            rw [(hQl hc).2] at h2; cases h2
+          · rw [h']; exact PQ.own.old _ (by omega) (hXo (by omega) h)), fun q hq => (noE hq).elim⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp (ofSure surP) nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5
     (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax)
   have b56 := PP.bo_le
@@ -241,6 +252,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
+      own2 := fun q hq => PP.own.old _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => by
         rw [lazyRegs_ofSure] at h
         rcases (PQ.regs x hx).1 with a | a
@@ -292,6 +304,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               · omega
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
+        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft) (by omega),
+          fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega
         re_le := by omega
         frame := fun o ho _ _ _ => by

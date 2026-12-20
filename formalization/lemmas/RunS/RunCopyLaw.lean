@@ -60,6 +60,8 @@ structure CopyPre (s : GenSf TM) (first : NextL LS) (second : Lazy LS) : Prop wh
   merge : MergeOK first.laz second
   /-- (ONCE), since 2026-12-17 (finding F-M): nothing of the state writes a register of the second need -/
   once2 : Once s second
+  /-- (OWN), since 2026-12-20: no entry of the second need is at `last` or `plain` of an open soft call -/
+  own2 : ∀ q ∈ entries (A 0) second whole, Own s q.o
 
 /-- What `+copy` hands back, from the state `s` to `s'` with `nex`. -/
 structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex : NextL LS) : Prop where
@@ -106,6 +108,17 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   and no register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
   once : Once s' nex.laz
+
+/-- (OWN) of the need that `+copy` hands back: its target is a new block, its entries are at the places of the
+entries of the two needs, and `+copy` changes no soft call. -/
+theorem CopyPost.ownG {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (L : CopyPost s s' first second nex) (hok : StOK s) (C : CopyPre s first second) : OwnG s' nex.laz nex.th :=
+  ⟨fun _ => (Own.of_ge hok L.th_new).same L.soft, fun q hq => (by
+    obtain ⟨e, he, heo⟩ := (L.ent q hq).2
+    rw [← heo]
+    rcases he with he | he
+    · exact (C.goal.own.ent e he).same L.soft
+    · exact (C.own2 e he).same L.soft)⟩
 
 /-- The entries of the two needs and of the riders are at old blocks. -/
 theorem CopyPre.ridersE_lt {s : GenSf TM} {first : NextL LS} {second : Lazy LS} (C : CopyPre s first second)
@@ -224,6 +237,11 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         rw [hno] at hs'; cases hs'
   obtain ⟨hok', P, hunp, nN, rN, rK, cov, hrun⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases X.blk t ht with h | ⟨h1, _⟩
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        rw [h]; omega
+      · exact (C.goal.own.ent _ h1 o' c hc).2.symm)
   have hbo : gb.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e

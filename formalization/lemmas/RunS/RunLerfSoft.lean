@@ -369,7 +369,7 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
     · cases hx
     · exact hx
   exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
-    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl⟩) (fun o ho => ho)
+    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl, rfl⟩) (fun o ho => ho)
       (fun l sp hl => ⟨l, sp, hg hl, rfl⟩) (h.dom.nodes.del l) h.dom.shape,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp)⟩⟩
 
@@ -423,7 +423,7 @@ theorem lerfGate_soft {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Su
   have st1 : Step s.g g1 (· = sp.o) (fun tag => HoonMap.get s.g.tags sp.o = some tag) := by
     rw [hg1]; exact step_reN s.g hd _ hre1 _ _
   have ok1S : StOK (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := by
-    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp)
+    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hcalreg : ∀ r ∈ flattenNeed c.ned, r < s.g.re := (hok.soft.regs sp.o c pre.call).1
   have hspo : sp.o < s.g.bo := hok.key_lt pre.call
   have htreg : ∀ y ∈ flattenNeed t, y < g1.re ∧ HoonMap.get g1.cond y = none ∧ y ∉ flattenNeed l := by
@@ -480,6 +480,11 @@ theorem lerfGate_soft {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Su
           by_cases ho : o = sp.o
           · rw [if_pos ho] at hp; rw [hr3]; exact M.kregs p hp y hy
           · rw [if_neg ho] at hp; cases hp)
+          (NoPl.of_bond ok2S (fun x hx => by
+            by_cases ho : x = sp.o
+            · rw [ho]; show (HoonMap.get s.soft sp.o).isSome = true
+              rw [pre.call]; rfl
+            · exact absurd (if_neg ho) hx))
       have D := M.sem (unproxy g2.cond)
         (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
         (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])
@@ -613,6 +618,7 @@ structure WPreS (N : Nat) (l : Need) (s : GenSf TM) (ents : List (LazyEnt LS)) :
   apart : ents.Pairwise (fun a b => ∀ y ∈ flattenNeed a.sure.ned, y ∉ flattenNeed b.sure.ned)
   piece : ∀ e ∈ ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     noLax e.sure.ned = true
+  pl : ∀ e ∈ ents, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o
 
 /-- The blocks that the walk changes: the block of an entry at a block, and the block of the bond of the call of
 an entry at a soft label. -/
@@ -649,7 +655,8 @@ theorem WPreS.head {N : Nat} {l : Need} {s : GenSf TM} {e : LazyEnt LS} {rest : 
     rw [List.mem_singleton.1 he']; exact List.mem_cons_self ..
   exact ⟨pre.ok, pre.hN, pre.lreg, by simp, fun e' he' => pre.ho e' (hm e' he'),
     fun e' he' => pre.sreg e' (hm e' he'), fun e' he' => pre.nodup e' (hm e' he'),
-    fun e' he' => pre.lax e' (hm e' he'), List.pairwise_singleton _ _, fun e' he' => pre.piece e' (hm e' he')⟩
+    fun e' he' => pre.lax e' (hm e' he'), List.pairwise_singleton _ _, fun e' he' => pre.piece e' (hm e' he'),
+    fun e' he' => pre.pl e' (hm e' he')⟩
 
 theorem WPreS.tail {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS} {rest : List (LazyEnt LS)}
     (pre : WPreS N l s (e :: rest)) (w : LerfW N l s s1 [e]) : WPreS N l s1 rest := by
@@ -671,7 +678,8 @@ theorem WPreS.tail {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS} {rest
     fun e' he' => pre.lax e' (List.mem_cons_of_mem _ he'),
     (List.pairwise_cons.1 pre.apart).2,
     fun e' he' p hp c hc => pre.piece e' (List.mem_cons_of_mem _ he') p (by rw [← hsp e' he']; exact hp) c
-      (by rw [← w.soft]; exact hc)⟩
+      (by rw [← w.soft]; exact hc),
+    fun e' he' o c hc => pre.pl e' (List.mem_cons_of_mem _ he') o c (by rw [← w.soft]; exact hc)⟩
 
 /-- **The gate of `+lerf` at one entry**, at a block or at a soft label. -/
 theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
@@ -692,7 +700,7 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
         have e2' : b = s.sofp := e2
         subst e1' e2'; rfl
     have ok1 : StOK s1 := by
-      rw [← es]; exact st1.okS s rfl hok (fun x _ hx => by rw [hx]; exact hso)
+      rw [← es]; exact st1.okS s rfl hok (fun x _ hx => by rw [hx]; exact ⟨hso, pre.pl e hm⟩)
     refine ⟨st1.mono (fun x _ hx => ⟨e, hm, Or.inl ⟨hp, hx.symm⟩⟩) (fun t ht => ⟨e, hm, Or.inl ⟨hp, ht⟩⟩), ok1, e1,
       fun e' he' => by rw [List.mem_singleton.1 he', e2]; exact hp, fun x _ => by rw [e2],
       fun v ml hh => ?_, fun j c hc => ?_, D1.wide (fun y _ hy => ⟨e, hm, hy⟩)⟩
@@ -952,7 +960,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
   have hU1 : unpM g1 = unpM s.g := by rw [hg1]; rfl
   rw [hbo1] at ha
   have hok1 : StOK (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := by
-    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp)
+    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp) (NoPl.nil _)
   -- the hop block
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
@@ -1022,7 +1030,10 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       fun e he p hp c hc' => by
         have := hpc ⟨e.o, e.sure, A 0, whole⟩ (hentm e he) p (by rw [← hsp2]; exact hp) c
           (by rw [← hso2]; exact hc')
-        exact this.1⟩
+        exact this.1,
+      fun e he o c hc _ e' => by
+        rw [hso2] at hc
+        exact (hG.own.ent _ (hentm e he) o c hc).2 e'.symm⟩
   have W := lerfWalkS_law (N := s.g.re) laz.ents s2 s3 hw wpre
   have sw := W.step
   have hsoL : s3.soft = s.soft := W.soft.trans hso2
@@ -1084,11 +1095,15 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
   -- the state stays well formed with its soft calls
   have ok3S : StOK s3 := W.ok
   have ok4S : StOK (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) := by
-    rw [C.rest]; exact StOK_prep ok3S (Prep.re s3.g _ C.re_le) (fun _ p hp => by cases hp)
+    rw [C.rest]; exact StOK_prep ok3S (Prep.re s3.g _ C.re_le) (fun _ p hp => by cases hp) (NoPl.nil _)
   have ok5S : StOK (⟨g', s3.soft, s3.sofp⟩ : GenSf TM) :=
     sa.okS ⟨g4, s3.soft, s3.sofp⟩ rfl ok4S (fun x _ hx => by
-      show HoonMap.get s3.soft x = none
-      rw [hx, hsoL]; exact hok.soft_none (Nat.le_refl _))
+      show Bare s3 x
+      rw [hx]
+      exact ⟨by rw [hsoL]; exact hok.soft_none (Nat.le_refl _), fun o c hc _ e' => by
+        rw [hsoL] at hc
+        have := hok.plain_lt hc
+        omega⟩)
   -- the open code after `+lerf`
   have frB : ∀ x, x ≠ s.g.bo → x < s3.g.bo → HoonMap.get (unpM g') x = HoonMap.get (unpM s3.g) x := by
     intro x hx hlt

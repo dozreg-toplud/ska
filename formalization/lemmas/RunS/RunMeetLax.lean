@@ -292,6 +292,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
     (hcond : ∀ k e, HoonMap.get s'.g.cond k = some e → k < s'.g.re ∧ e.1 < s'.g.re)
     (hcn : ∀ r, r < s.g.re → HoonMap.get s.g.cond r = none → HoonMap.get s'.g.cond r = none)
     (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) (hno : HoonMap.get s.soft o = none)
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o)
     (hkeep : ∀ x, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s'.g.blocks x).isSome = true)
     (rk : Nat → Nat) (hrk : ∀ x, rk x < 5)
     (hb : ∀ x b, HoonMap.get s'.g.blocks x = some b →
@@ -323,7 +324,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         rcases h2 t ht with ⟨h3, _⟩ | ⟨_, h3⟩
         · exact h.soft_none h3
         · exact h.dom.tag o bo hbo htg t h3)
-      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
+      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun k c hc x hx b hxb => by
           have hxo : x ≠ o := by
             intro e
@@ -353,7 +354,17 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
           | some t =>
             have := htags x hxo hlt (by rw [ht]; rfl)
             rw [hn] at this; cases this)
-        (fun k c hc r hr hn => hcn r (h.ned_lt k c hc r hr) hn)),
+        (fun k c hc r hr hn => hcn r (h.ned_lt k c hc r hr) hn)
+        (fun k c hc hk b hxb => by
+          have hk' := hkeep c.plain (by rw [hxb]; rfl)
+          cases hx' : HoonMap.get s'.g.blocks c.plain with
+          | none => rw [hx'] at hk'; cases hk'
+          | some b' =>
+            rcases hb c.plain b' hx' with ⟨_, h1⟩ | ⟨h2, _⟩
+            · rw [hxb] at h1; cases h1; rfl
+            · rcases h2 with h2 | ⟨h2, _⟩
+              · exact absurd h2 (hpo k c hc hk)
+              · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))),
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk
@@ -502,7 +513,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       (fun r hr hx => by
         show HoonMap.get (HoonMap.put s.g.cond R (g, tag)) r = none
         rw [HoonMap.get_put, if_neg (by omega)]; exact hx) rfl rfl
-      (hn o ho rfl) (fun x hx => by
+      (hn o ho rfl).1 (hn o ho rfl).2 (fun x hx => by
         show (HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x).isSome = true
         rw [cutG_blocks]
         by_cases hxo : x = o

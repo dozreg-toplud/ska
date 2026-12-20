@@ -42,6 +42,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   bo_le := Nat.le_refl _
   re_le := Nat.le_refl _
   frame := fun _ _ => rfl
+  owns := Owns.refl _
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -55,6 +56,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
+  owns := X.owns.after rfl
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old
@@ -74,6 +76,7 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
   frame := fun o ho => by
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt (Nat.lt_of_lt_of_le ho X.bo_le))]
     exact X.frame o ho
+  owns := X.owns.after rfl
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old
@@ -143,6 +146,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
     trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
+    (fun _ h => Bool.noConfusion (show true = false from h))
   refine ⟨hpb, PP, gb, ?_, PN0, JT, NJ⟩
   -- (RUN)
   intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'

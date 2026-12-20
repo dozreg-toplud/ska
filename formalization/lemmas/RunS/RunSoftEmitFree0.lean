@@ -48,12 +48,7 @@ variable {σ : Type}
 
 /-! ## 1. The call ops and the block `merge` -/
 
-/-- The call op of `plain` of a call (kind 0), as `+soft-bond` and `+soft-emit` write it: the callee on the
-registers `v` of its need, the product into `d`. -/
-def softCallP (c : SoftCall) (v : List Nat) (d : Nat) : Pole :=
-  match c.key with
-  | some k => Pole.cam c.b v d k
-  | Option.none => callOpR c.b c.rin Option.none Option.none v d
+/-! `softCallP`, the call op of `plain` of a call (kind 0), is in `RunHop.lean` since the thirtieth Fable run. -/
 
 /-- The call op of `pes` of a call (kind 0), as `+soft-emit` writes it: the subject version of the callee on
 the noun in `s`, the product into `d`. -/

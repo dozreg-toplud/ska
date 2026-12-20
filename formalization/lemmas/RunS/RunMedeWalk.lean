@@ -196,6 +196,11 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
   · exact Or.inl hx
 
 
+/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
+theorem ownAll (w : WkM N s s' L K H KB R) : OwnAll s s' := fun x c' hc' => by
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  exact ⟨x, e0, he0, rfl, rfl⟩
+
 /-- (JUMPS) of the walk of `+mede`: it puts ops in front of blocks and requests in the records of the soft
 calls, so every block keeps its terminator and every soft call its `out` and kind. -/
 theorem noJmp (w : WkM N s s' L K H KB R) {t : Nat} (h : NoJmp s t) : NoJmp s' t := by
@@ -721,17 +726,17 @@ theorem sofp_some (w : WkM N s s' L K H KB R) {l : Nat} {p : SoftPart} (hl : Hoo
   · exact ⟨hl, by assumption⟩
 
 /-- `StOK` of the state that a walk of `+mede` leaves. -/
-theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) : StOK s' := by
-  have h := StOK_prep hok w.prep w.regs
+theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s' := by
+  have h := StOK_prep hok w.prep w.regs hK0
   refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
-      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
       (fun o ho => w.soft_none ho) (fun l sp hl => ⟨l, sp, (w.sofp_some hl).1, rfl⟩)
       (hok.dom.nodes.sub (fun l p hl => (w.sofp_some hl).1))
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
-          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
-        (fun o c hc r hr hn => by rw [w.cond]; exact hn)), ?_, ?_, ?_, ?_, ?_⟩
+        (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ _ b hb => hb)), ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -761,6 +766,22 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) : StOK s' := by
     · exact h.soft.req o e0 he0 x hx
   · intro l p hl
     exact h.soft.lab l p (w.sofp_some hl).1
+
+/-- **No op of a walk of `+mede` goes in front of the `plain` block of an open call of kind 0**, when no request
+is at one: `plain` is no block of a bond (PLAIN-NB) and no head. -/
+theorem noPl (w : WkM N s s' L K H KB R) (hok : StOK s)
+    (hpl : ∀ q ∈ L, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ q.o) : NoPl s K :=
+  fun o c hc hk => w.nil _ (fun q hq => ⟨fun e => hpl q hq o c hc hk e.symm, fun p hp => by
+    obtain ⟨c', hc'⟩ := Option.isSome_iff_exists.1 (hok.sofp q.o p hp)
+    exact ⟨fun e => (by have := hok.dom.plainNB o c hc; rw [← e, hc'] at this; cases this),
+      fun c2 hc2 => hok.plain_ne_head hc hk hc2⟩⟩)
+
+/-- The `plain` blocks of the open calls of kind 0 are the same after a walk of `+mede`. -/
+theorem plain_next (w : WkM N s s' L K H KB R) {x : Nat}
+    (h : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ x) :
+    ∀ o c, HoonMap.get s'.soft o = some c → c.kin = 0 → c.plain ≠ x := fun o c hc hk => by
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc
+  exact h o e0 he0 hk
 
 /-- The open code of the state that a walk of `+mede` leaves. -/
 theorem unpM (w : WkM N s s' L K H KB R) (o : Nat) :
@@ -880,13 +901,14 @@ theorem walkEntsM {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : Ge
     walkEntsS (medeGateS k) es s = some ((), s') → StOK s →
     WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
     (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
+    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o) →
     ∃ K H KB R, WkM N s s' (es.map fun e => ⟨e.o, e.sure, k, whole⟩) K H KB R
-  | [], s, s', h, _, _, _, _ => by
+  | [], s, s', h, _, _, _, _, _ => by
     simp only [walkEntsS] at h
     have h' : some ((), s) = some ((), s') := h
     cases h'
     exact ⟨_, _, _, _, WkM.none N s⟩
-  | e :: rest, s, s', h, hok, hw, hE, hnd => by
+  | e :: rest, s, s', h, hok, hw, hE, hnd, hpl => by
     simp only [walkEntsS] at h
     obtain ⟨u1, s1, h1, h2⟩ := bind_some h
     have hw' : WalkPre N s.g ([(⟨e.o, e.sure, k, whole⟩ : Req)] ++ rest.map fun e => ⟨e.o, e.sure, k, whole⟩) := hw
@@ -898,15 +920,19 @@ theorem walkEntsM {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : Ge
       obtain ⟨e', he', rfl⟩ := List.mem_map.1 hq
       simp only [List.map_cons, List.map_nil, List.mem_singleton] at hm
       exact hnd.1 (by rw [← hm]; exact List.mem_map_of_mem he')
-    obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k rest s1 s' h2 (w1.ok hok) (hw'.nextM w1)
+    obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k rest s1 s' h2
+      (w1.ok hok (w1.noPl hok (fun q hq => by cases List.mem_singleton.1 hq; exact hpl e List.mem_cons_self)))
+      (hw'.nextM w1)
       (fun e' he' => (hE e' (List.mem_cons_of_mem _ he')).next w1 (hno _ (List.mem_map_of_mem he'))) hnd.2
+      (fun e' he' => w1.plain_next (hpl e' (List.mem_cons_of_mem _ he')))
     exact wkM_cons hok hw' hno w1 w2
 
 /-- **`+walk-lazy` with the gate of `+mede`** over a need: the request of the sure part at the block `o`, then
 the entries, at different places, each at a block or at a soft label. -/
 theorem walkM {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf TM)
     (h : walkLazyS (medeGateS k) o l s = some ((), s')) (hok : StOK s) (hw : WalkPre N s.g (about k o l whole))
-    (hE : ∀ q ∈ about k o l whole, EntM s q) (hnd : ((about k o l whole).map (·.o)).Nodup) :
+    (hE : ∀ q ∈ about k o l whole, EntM s q) (hnd : ((about k o l whole).map (·.o)).Nodup)
+    (hpl : ∀ q ∈ about k o l whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ q.o) :
     ∃ K H KB R, WkM N s s' (about k o l whole) K H KB R := by
   unfold walkLazyS at h
   obtain ⟨u1, s1, h1, h2⟩ := bind_some h
@@ -919,11 +945,14 @@ theorem walkM {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf TM)
     intro q hq hm
     simp only [List.map_cons, List.map_nil, List.mem_singleton] at hm
     exact hnd'.1 (by rw [← hm]; exact List.mem_map_of_mem hq)
-  obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k l.ents s1 s' h2 (w1.ok hok) (hw'.nextM w1)
+  obtain ⟨K2, H2, KB2, R2, w2⟩ := walkEntsM k l.ents s1 s' h2
+    (w1.ok hok (w1.noPl hok (fun q hq => by cases List.mem_singleton.1 hq; exact hpl _ List.mem_cons_self)))
+    (hw'.nextM w1)
     (fun e' he' => (hE _ (List.mem_cons_of_mem _ (List.mem_map_of_mem he'))).next w1
       (hno _ (List.mem_map_of_mem he'))) (by
       have := hnd'.2
       rwa [List.map_map] at this)
+    (fun e' he' => w1.plain_next (hpl _ (List.mem_cons_of_mem _ (List.mem_map_of_mem he'))))
   exact wkM_cons hok hw' hno w1 w2
 
 end Formalization.SkaModel.RunSpec

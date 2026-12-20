@@ -51,9 +51,10 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
     (T.flatMap Spt.regs).Nodup → (∀ x ∈ T.flatMap Spt.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Spt.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
     ∀ t ∈ T, ∃ N K, SplitL N t.sur.ned t.sh.ned t.st.ned K
-  | [], _, _, _, _, _, _, _, _, _ => fun t ht => by cases ht
-  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT => by
+  | [], _, _, _, _, _, _, _, _, _, _ => fun t ht => by cases ht
+  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT, hPl => by
     cases M with
     | @cons _ gb _ _ _ step rest =>
     have hnd' : (t.regs ++ T.flatMap Spt.regs).Nodup := hnd
@@ -64,7 +65,7 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
     obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
-      (hT t (by simp)).1 (hT t (by simp)).2
+      (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := P.re_le
     have hcd : gb.cond = s.g.cond := by
       have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -75,6 +76,7 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
         show HoonMap.get gb.cond x = none
         rw [hcd]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
       (fun t' ht' => hT t' (List.mem_cons_of_mem _ ht'))
+      (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
     intro t' ht'
     rcases List.mem_cons.1 ht' with rfl | ht'
     · exact ⟨_, K, S⟩
@@ -131,6 +133,14 @@ theorem split_tidy {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     rw [hTr]; exact G.nodup
   have SS := spl_splits _ (s := hopS s nex.th) M' hok1 hlaxT hndT
     (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo
+        omega
+      · obtain ⟨e, he, heo, _⟩ := hTk t ht
+        rw [← heo]
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
   -- the facts of each split
   have hpn : ∀ t ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt),
       (NoPNN t.sh.ned ∧ NoPNN t.st.ned) ∧ laxIn false t.sh.ned = true ∧ laxIn false t.st.ned = true := by
@@ -218,6 +228,8 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
+  own := G.ownP hok (OwnAll.same soft) (Or.inl (by show s.g.bo ≤ o; omega))
+    (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => Or.inr (ent q hq))
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -302,6 +314,12 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
+  own := G.ownP hok (OwnAll.same soft) (Or.inl (by show s.g.bo ≤ o; omega))
+    (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => (by
+      obtain ⟨e, he, h⟩ := ent q hq
+      rcases h with ⟨_, h, _⟩ | ⟨p, p', _, h, _⟩
+      · exact Or.inr ⟨e, he, h.symm⟩
+      · exact Or.inl (Nat.le_of_lt h)))
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
   req_old := ReqOld.of_eq (fun x _ => by rw [soft])
@@ -454,7 +472,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           sofp_old := fun _ _ => rfl
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
-          tags := fun x hx => by rw [pastS_tags, if_neg (by omega)] }
+          tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
+          owns := Owns.same rfl }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
@@ -466,6 +485,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
             have h3 : o < s2.g.bo := unpM_lt ok2 h2
             have e : s2.g.bo = o := List.mem_singleton.1 hm
             omega)) rfl rfl)
+        ((Own.of_ge ok2 (Nat.le_refl _)).same rfl)
   have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →
@@ -543,6 +563,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         · exact hsh x hx e2 he2 (heq.trans h2.symm)
       rw [tr35 x hx]; exact h3)
     Fh3.norm Fh3.keys Fh3.lax gPE gQ hride hp5 h5 h6
+    (fun h => absurd h (by
+      have h1 := PQ3.th_new
+      have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new
+      have b12 := bo_lt
+      have b23 := Pst.bo_le
+      omega))
+    (fun q hq => PQ3.own.old _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

@@ -51,7 +51,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
-    (hNJ : NoJmp s5 t) :
+    (hNJ : NoJmp s5 t) (hOw : Own s5 t) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -61,6 +61,8 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
   exact
     { ok := X.ok
       th_nojmp := fun _ => hNJ
+      own := ⟨P.own.old.trans X.owns P.bo_le, fun _ => hOw,
+        ⟨fun _ => hOw, fun q hq => X.owns _ (eo q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
       once := fun x hx => hD x (P.regs x hx).2 (fun h => h) (P.once x hx)
       bo_le := by omega
@@ -341,6 +343,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5]
     refine born_ext PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
+      (fun hk => by cases hk)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ht4
@@ -376,6 +379,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           (fun _ e => by
             have e' : nb.th.there = s4.g.bo + 3 := e
             omega))
+      (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (by omega))
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
@@ -385,7 +389,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun r hr => by
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
-        exact h0)
+        exact h0) rfl
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB env code PreOK.any hE rp p hp region PQ
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4

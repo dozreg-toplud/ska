@@ -225,6 +225,7 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
         rw [if_neg (Nat.ne_of_lt ho)]; rfl
+      owns := Owns.same rfl
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -276,7 +277,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_, fun r hr => ?_⟩
+      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]
@@ -308,6 +309,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         simp [Opt.blockDefs, Opt.aliasDst]; omega))
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
     trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
+    (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same hso3)
   refine ⟨hpb, PP _ _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
@@ -540,6 +542,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   defs := K.defs
   nodef := K.nodef
   nojmp := K.nojmp
+  ownA := OwnAll.same K.soft
+  own_o := K.own_o
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
 open, the entries of the need at blocks or at soft labels. -/

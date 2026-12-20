@@ -39,7 +39,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
-    (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) :
+    (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   defs := hD
   once := fun x hx => by
@@ -49,6 +49,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
   th_lax := fun _ => rfl
   jumps := hJ
   th_nojmp := fun _ => hNJ
+  own := ⟨X.owns, fun _ => hOw, OwnG.ofSureNoLax _ _ rfl⟩
   ok := X.ok
   bo_le := X.bo_le
   re_le := X.re_le
@@ -268,6 +269,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [Opt.blockDefs, Opt.aliasDst]))
       (NoJmp.emitOf (sa := s1) (s := reS (reS s1)) (NoJmp.of_ge hok (Nat.le_refl _)) rfl rfl _
         (by simp [finTargets]))
+      ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -545,6 +547,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           omega
         · have e' : s1.g.bo = ot := List.mem_singleton.1 e
           omega))
+      ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -863,7 +866,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN (fiveS s1) (ofSure (lazyReg (s1.g.re + 1))) (jmp0 (s1.g.bo + 2)) := by
     refine ⟨rfl, ⟨_, fiveS_blk hok, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
-      fun r hr => ?_⟩
+      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_add_right _ 2)).same hso3)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr]

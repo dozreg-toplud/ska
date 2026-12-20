@@ -115,6 +115,32 @@ theorem run_jumpLeaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok⟩
 
+/-- (PLAIN0) of a well formed state: the raw block at `plain` of an open call of kind 0 is the block of the call
+op alone: no params, the one op `softCallP`, a hop to `out`.  A clause of `CallShape` since the thirtieth Fable
+run: `+soft-new` is handed that block (`StOK_bornS`), and no op goes in front of it afterwards, at every `Prep`
+by (OWN) (the block belongs to no call) or by (PLAIN-NB) (the block is the block of a bond). -/
+theorem StOK.plain0 {s : GenSf TM} (h : StOK s) {l : Nat} {e : SoftCall} (he : HoonMap.get s.soft l = some e)
+    (hk : e.kin = 0) :
+    HoonMap.get s.g.blocks e.plain =
+      some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩ :=
+  (h.dom.shape l e he).plain0 hk
+
+/-- **The three leaves of the finish track's `RunLeaves` as one theorem** (R1, R2 and R3), from `StOK s0` and
+the run toward `%done` of a nomm of `Cls`: the label 0 (when below `bo-gen` and no jump target before) and
+`then.nex` are no jump targets of the state handed back, and the raw block at `plain` of every open call of
+kind 0 is the block of its call op alone.  Rows `sThNoJmpNew`, `sPlain0`. -/
+theorem run_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hb : 0 < s0.g.bo) (h0 : NoJmp s0 0) :
+    NoJmp s1 0 ∧ NoJmp s1 nex.th.there ∧
+    ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 →
+      HoonMap.get s1.g.blocks e.plain =
+        some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩ := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok, fun l e he hk => hP.ok.plain0 he hk⟩
+
 /-- **The pending need registers of a need handed back**: `r` is a register of the need of an entry of `laz`
 at a soft label that names the call at `o`. -/
 def PendP (s : GenSf TM) (laz : Lazy LS) : Nat → Nat → Prop :=

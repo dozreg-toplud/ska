@@ -47,6 +47,12 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   frame := fun o _ _ _ _ => hU o
   th_lax := fun _ h => h
   jumps := Jmps.ofKeep hsoft (fun o b' hb' => Or.inl ⟨o, b', by rw [← hU o]; exact hb', rfl⟩)
+  own := ⟨Owns.same hsoft, fun h => (by
+    have h1 : s.g.bo ≤ th.there := h
+    have h2 : th.there < s'.g.bo := unpM_lt ok' (by
+      obtain ⟨b, hb, _⟩ := hG.th_blk
+      rw [hU, hb]; rfl)
+    rw [hbo] at h2; omega), hG.own.same hsoft⟩
   th_nojmp := fun h => h.monoU (fun o b' hb' => Or.inl ⟨o, b', by rw [← hU o]; exact hb', rfl⟩)
     (fun o c' hc' hk => NoJmp.soft_eq hsoft o c' hc' hk _)
   soft_keys := fun o _ h => by rw [hsoft]; exact h
@@ -107,6 +113,9 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       th_lax := fun h _ => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _)
       jumps := hJ
       th_nojmp := fun _ => hNJ
+      own := hG.ownP hok (OwnAll.same hsoft) (Or.inl (Nat.le_refl _))
+        (fun h => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _))
+        (fun q hq => Or.inr ⟨q, (by rw [← hE]; exact hq), rfl⟩)
       soft_keys := fun o _ h => by rw [hsoft]; exact h
       soft_old := fun o _ _ => by rw [hsoft]
       req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])

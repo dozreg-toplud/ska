@@ -219,7 +219,8 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
 /-- Ops in front of the target, on registers that are no proxies. -/
 theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {gp : Gen TM}
     (hp : Prep (fun x => if x = th then Kh else []) s.g gp)
-    (hK : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, x < gp.re ∧ HoonMap.get s.g.cond x = none) :
+    (hK : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, x < gp.re ∧ HoonMap.get s.g.cond x = none)
+    (hpl : Kh = [] ∨ Own s th) :
     HeadOK s ⟨gp, s.soft, s.sofp⟩ th Kh := by
   have hK1 : ∀ o, ∀ p ∈ (fun x => if x = th then Kh else []) o, ∀ x ∈ Opt.poleRegs p,
       x < gp.re ∧ HoonMap.get s.g.cond x = none := by
@@ -230,7 +231,13 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
     · rw [if_neg ho] at hp''; cases hp''
   have hU := unpM_prep hp (fun o p hp' x hx => (hK1 o p hp' x hx).2)
   have hbo : gp.bo = s.g.bo := by rw [hp.rest]
-  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
+  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (fun o' c hc _ => by
+      show (if c.plain = th then Kh else []) = []
+      by_cases ht : c.plain = th
+      · rcases hpl with h | h
+        · rw [if_pos ht, h]
+        · exact absurd ht.symm (h o' c hc).2
+      · rw [if_neg ht]), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, fun t h => h.prepU rfl _ hU,
     fun x hx hd => ?_⟩
   refine hx.prepU rfl _ hU (fun o p hp' d hd' e => ?_)
@@ -307,8 +314,17 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   have hRO := hwk.reqOld
   rw [hregsL] at hRO
   exact
-    { ok := hwk.ok H.ok
+    { ok := hwk.ok H.ok (fun o' c hc hk => by
+        have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
+        have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2
+        by_cases hco : c.plain = o
+        · have hth : o = th := ho.resolve_left (by have := hok.plain_lt hc'; omega)
+          rw [hco]
+          exact hK0 hth (fun e he heo =>
+            hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
+        · exact hwk.nil _ (hLo _ hco hE))
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
+      own := hG.ownP hok ((OwnAll.same H.soft).trans hwk.ownAll) ho (fun _ _ => rfl) (fun q hq => by cases hq)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by
@@ -682,18 +698,6 @@ theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Fo
       | succ a => rw [slot?_cap (by omega)] at h1; simp [A] at h1
   · rw [if_neg hall] at h'; cases h'
 
-/-- The request `[[%this r] lok]` about an atom, the looks at the whole noun only. -/
-theorem fillReq_this_ones (m : Regs) (o r : Nat) (lok : LS) (n : Nat) (hones : ∀ a ∈ HoonSet.toList lok, a = 1) :
-    fillReq m ⟨o, ⟨Need.this r, lok⟩, A n, whole⟩ = some (HoonMap.put m r (some (A n))) := by
-  have hfit : (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) = true := by
-    rw [List.all_eq_true]
-    intro a ha
-    rw [hones a ha]
-    rfl
-  show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
-    fillNeed whole (Need.this r) (A n) m else none) = _
-  rw [if_pos hfit, fillNeed_this]
-
 set_option maxHeartbeats 1600000 in
 /-- **The state half of (COLLAPSE), and the walk at every atom**, from the state `s3` after the head. -/
 theorem collapse_post {s s3 s' : GenSf TM} {ned0 : Need} {lok : LS} {ents : List (LazyEnt LS)} {th : Nat}
@@ -894,6 +898,10 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     rcases hlopreg p hp x hx with h | h
     · exact ⟨by have := hlt0 x h; have := P12.re_le; omega, hG.ncond x (hin0 x h)⟩
     · exact ⟨by omega, cond_none_of_ge hok h.1⟩)
+    (by
+      cases hl : noLax ned0 with
+      | true => exact Or.inl (hlopLax hl)
+      | false => exact Or.inr (hG.own.th hl))
   have hd2 : g2.drop = false := H2.ok.nodrop
   have hKdOf : ∀ r, (r ∈ flattenNeed nedSure ∨ s.g.re ≤ r) → ∀ p ∈ lop, ∀ d, Opt.aliasDst p = some d →
       d ∈ flattenNeed ned0 ∧ d ≠ r := by
@@ -985,7 +993,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       · exact h
     have H3 : HeadOK s ⟨g3, s.soft, s.sofp⟩ th (laxWholeOps r0 g0 r0 hh t).tail :=
       HeadOK.prep hok P3 (fun p hp x hx => ⟨by have := hlt0 x (hKreg p hp x hx); have := P3.re_le; omega,
-        hG.ncond x (hin0 x (hKreg p hp x hx))⟩)
+        hG.ncond x (hin0 x (hKreg p hp x hx))⟩) (Or.inr (hG.own.th (by simp [noLax])))
     have hKd : ∀ p ∈ (laxWholeOps r0 g0 r0 hh t).tail, ∀ d, Opt.aliasDst p = some d →
         d ∈ flattenNeed (Need.lax g0 r0 hh t) ∧ d ≠ r0 := by
       intro p hp d hd
@@ -1024,7 +1032,8 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       fun hx => (List.nodup_append.1 hndL).2.2 r0 hr0 r0 hx rfl
     have hG3 : GoalN ⟨g3, s.soft, s.sofp⟩ ⟨⟨Need.this r0, lok⟩, ents⟩ (jmp0 th) := by
       refine ⟨rfl, hobOf H3, hso, fun q hq => ?_, fun x hx => Nat.lt_of_lt_of_le (hG.regs x (hsubW x hx)) P3.re_le,
-        ?_, fun x hx => by rw [H3.cond]; exact hG.ncond x (hsubW x hx), fun x hx => ?_⟩
+        ?_, fun x hx => by rw [H3.cond]; exact hG.ncond x (hsubW x hx), fun x hx => ?_,
+        ⟨fun h => Bool.noConfusion (show true = false from h), fun q hq => hG.own.ent q hq⟩⟩
       · refine (hG.ent q hq).imp (fun h => ⟨?_, h.2⟩) id
         have h1 := h.1
         rw [H3.old _ (unpM_lt hok h.1)]
@@ -1051,6 +1060,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have hRA3 : RidersApart (((⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) :=
       List.pairwise_cons.2 ⟨fun b hb x hx => hRl b hb x (hsubW x hx), hRt⟩
     have hlaw := collapse_walk_law ⟨g3, s.soft, s.sofp⟩ th r0 lok ents _ rfl s' hw H3.ok hG3 hkeys
+      (fun m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl)
     rw [riders_cons, riders_cons]
     refine (hlaw.2 w n f rs hW3 hN3 hRA3 hLA).trans ?_
     exact collapse_lax_front hok hG P3 hones w n rs hW hN hRA
