@@ -141,6 +141,64 @@ theorem run_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok, fun l e he hk => hP.ok.plain0 he hk⟩
 
+/-! ### (LAXFLAT)
+
+The finish track's `flatN` and `laxFlat` (`lemmas/Fin/FinSure.lean`, the same namespace, so other names here)
+are `laxIn true` and `laxIn false` of `Run.lean`, and `laxOK` of the need handed back is a clause of `Post`
+since the law of `+lax-ord` (Hoon line 7757). -/
+
+/-- No cell: `%none`, `%this`, or a `%lax` of such (the finish track's `flatN`). -/
+def flatR : Need → Bool
+  | Need.none => true
+  | Need.this _ => true
+  | Need.lax _ _ h t => flatR h && flatR t
+  | _ => false
+
+/-- Below a `%lax` there is no cell (the finish track's `laxFlat`). -/
+def laxFlatR : Need → Bool
+  | Need.lax _ _ h t => flatR h && flatR t
+  | Need.pair p q => laxFlatR p && laxFlatR q
+  | Need.both _ h t => laxFlatR h && laxFlatR t
+  | _ => true
+
+theorem laxIn_true_flat : ∀ n : Need, laxIn true n = flatR n
+  | Need.none => rfl
+  | Need.this _ => rfl
+  | Need.pair _ _ => by simp [laxIn, flatR]
+  | Need.both _ _ _ => by simp [laxIn, flatR]
+  | Need.lax _ _ h t => by
+    have h1 := laxIn_true_flat h
+    have h2 := laxIn_true_flat t
+    simp [laxIn, flatR, h1, h2]
+
+theorem laxIn_false_flat : ∀ n : Need, laxIn false n = laxFlatR n
+  | Need.none => rfl
+  | Need.this _ => rfl
+  | Need.pair p q => by
+    have h1 := laxIn_false_flat p
+    have h2 := laxIn_false_flat q
+    simp [laxIn, laxFlatR, h1, h2]
+  | Need.both _ h t => by
+    have h1 := laxIn_false_flat h
+    have h2 := laxIn_false_flat t
+    simp [laxIn, laxFlatR, h1, h2]
+  | Need.lax _ _ h t => by
+    have h1 := laxIn_true_flat h
+    have h2 := laxIn_true_flat t
+    simp [laxIn, laxFlatR, h1, h2]
+
+/-- **(LAXFLAT) of the need that `+run` toward `%done` hands back**: below a `%lax` of the sure need and of the
+need of every entry there is no cell.  From `Post.lax`; no new clause. -/
+theorem run_laxFlat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    laxFlatR nex.laz.sure.ned = true ∧ ∀ e ∈ nex.laz.ents, laxFlatR e.sure.ned = true := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨h1, h2⟩ := laxOK_iff.1 hP.lax
+  exact ⟨by rw [← laxIn_false_flat]; exact h1, fun e he => by rw [← laxIn_false_flat]; exact h2 e he⟩
+
 /-- **The pending need registers of a need handed back**: `r` is a register of the need of an entry of `laz`
 at a soft label that names the call at `o`. -/
 def PendP (s : GenSf TM) (laz : Lazy LS) : Nat → Nat → Prop :=
