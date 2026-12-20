@@ -189,37 +189,124 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
     exact ⟨(R.thFree x e he).1, (R.thFree x e he).2.1, fun r hr => by simp [Comp.jmp0] at hr,
       fun hk epil body ha => ⟨W.before x e he hk epil body ha, (R.thFree x e he).2.2⟩⟩
 
-/-! ## 3. The tops from `Cls` -/
+/-! ## 3. The checked walk at blocks: with no soft label at the need no ask is made, so no check -/
 
-/-- **(FIN) from `Cls`, the leaves, (LAXFLAT) and the static part of `S1Pre` discharged.**  What it still takes:
-(CAPE-NORM) for the cape of the bell; `CoerceSim` where `then.nex` or an entry is at a soft label; the five facts
-of `S1Rest`; and that the checked walk does not fail. -/
+theorem sofpGet_bind {α : Type} (o : Nat) (k : Option SoftPart → CMS TM α) (s : GenSf TM) :
+    (sofpGet o >>= k) s = k (HoonMap.get s.sofp o) s := rfl
+
+theorem sureNoneT_none (o : Nat) (up : Option (Nat × Nat × Nat)) (tgt : Need) :
+    sureNoneT o Option.none up tgt = sureNoneS o Option.none up tgt := by
+  unfold sureNoneT sureNoneS
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht, if_pos ht]
+  · rw [if_neg ht, if_neg ht]
+    cases up with
+    | none => rfl
+    | some u => rfl
+
+/-- At a block that is no soft label the checked loop is the loop of the model: no ask, no check. -/
+theorem sureLoopT_none (o blk : Nat) : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat) (tgt : Need),
+    sureLoopT o blk Option.none up x nd tgt = sureLoopS o blk Option.none up x nd tgt
+  | Need.none, up, x, tgt => by simp only [sureLoopT, sureLoopS, sureNoneT_none]
+  | Need.lax _ _ _ _, up, x, tgt => by simp only [sureLoopT, sureLoopS]
+  | Need.this r, up, x, tgt => by simp only [sureLoopT, sureLoopS]
+  | Need.pair p q, up, x, tgt => by
+    cases tgt with
+    | none => simp only [sureLoopT, sureLoopS]
+    | this d => simp only [sureLoopT, sureLoopS, sureNoneT_none]
+    | both d th tt => simp only [sureLoopT, sureLoopS, sureNoneT_none]
+    | lax g r th tt =>
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk p _ _ th, sureLoopT_none o blk q _ _ tt]
+    | pair tp tq =>
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk p _ _ tp, sureLoopT_none o blk q _ _ tq]
+  | Need.both r h t, up, x, tgt => by
+    cases tgt with
+    | none => simp only [sureLoopT, sureLoopS]
+    | this d => simp only [sureLoopT, sureLoopS]
+    | lax g d th tt => simp only [sureLoopT, sureLoopS]
+    | pair tp tq =>
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ tp, sureLoopT_none o blk t _ _ tq]
+    | both d th tt =>
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ th, sureLoopT_none o blk t _ _ tt]
+
+theorem coerceLazyT_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s : GenSf TM}
+    (hp : HoonMap.get s.sofp o = none) : coerceLazyT ned o sur less s = coerceLazyS ned o sur less s := by
+  unfold coerceLazyT coerceLazyS
+  rw [sofpGet_bind, sofpGet_bind, hp]
+  simp only [sureLoopT_none]
+
+theorem walkEntsT_block {ned : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' : GenSf TM),
+    (∀ e ∈ L, HoonMap.get s.sofp e.o = none) →
+    walkEntsS (fun o su => coerceLazyS ned o su less) L s = some ((), s') →
+    walkEntsS (fun o su => coerceLazyT ned o su less) L s = some ((), s')
+  | [], s, s', _, h => h
+  | e :: rest, s, s', hn, h => by
+    simp only [walkEntsS] at h ⊢
+    obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+    obtain ⟨g1, _, e1⟩ := coerceLazyS_block (hn e (List.mem_cons_self ..)) h1
+    refine bindS_mk (by rw [coerceLazyT_block (hn e (List.mem_cons_self ..))]; exact h1)
+      (walkEntsT_block rest s1 s' (fun e' he' => by rw [e1]; exact hn e' (List.mem_cons_of_mem _ he')) h2)
+
+/-- **The checked walk at blocks does not fail where the walk of the model does not**: with no soft label at
+`o` and at the entries no ask is made, so nothing is checked. -/
+theorem coerceLazyLT_block {ned : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' : GenSf TM}
+    (hp : HoonMap.get s.sofp o = none) (hns : ∀ e ∈ laz.ents, HoonMap.get s.sofp e.o = none)
+    (h : coerceLazyLS ned less o laz s = some ((), s')) : coerceLazyLT ned less o laz s = some ((), s') := by
+  unfold coerceLazyLS at h
+  unfold coerceLazyLT
+  obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+  obtain ⟨g1, _, e1⟩ := coerceLazyS_block hp h1
+  exact bindS_mk (by rw [coerceLazyT_block hp]; exact h1)
+    (walkEntsT_block _ s1 s' (fun e he => by rw [e1]; exact hns e he) h2)
+
+/-! ## 4. The tops from `Cls` -/
+
+/-- **What the tops still take at a compile where an entry of the need is at a soft label** (task 3, on hold):
+the simulation across `+coerce-lazy` and that the checked walk does not fail.  Where no entry is at a soft label
+both are theorems (`coerceSim_block`, `coerceLazyLT_block`; `then.nex` is never one, `PreStS.thNoLab`). -/
+def SoftOwed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
+    {str : Straight TM} (S : MemberSteps env snd b nm pes str) : Prop :=
+  (¬ ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) →
+    CoerceSim b.less S.s1 S.nex S.nedF S.s3 ∧
+    (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true
+
+theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (S : MemberSteps env snd b nm pes str) (hcn : capeNorm S.cape = true) (hS : SoftOwed S) :
+    CoerceSim b.less S.s1 S.nex S.nedF S.s3 ∧
+    (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true := by
+  have R := S.preStS_of hc hen hsr hcl
+  by_cases hns : ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none
+  · refine ⟨coerceSim_block hc hen hsr hcl S R.thNoLab hns (S.laxFlat_of hc hen hsr hcl).1
+      (S.laxFlat_of hc hen hsr hcl).2 hcn, ?_⟩
+    rw [coerceLazyLT_block (s := ({ S.s1 with g := S.g2 } : GenSf TM)) R.thNoLab hns S.coerce]
+    rfl
+  · exact hS hns
+
+/-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, and at a compile with no entry at a
+soft label (COERCE) and the checked walk, all discharged.  What it still takes: (CAPE-NORM) for the cape of the
+bell; the five facts of `S1Rest`; and `SoftOwed`, where an entry of the need is at a soft label. -/
 theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
-    (hcn : capeNorm S.cape = true)
-    (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
-        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
-    (W : S1Rest env.need S.s1 S.nex)
-    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
+    (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S) :
     Fin env code b nm str :=
-  fin_of_run env snd code b nm hc hen hsr hcl S (S.laxFlat_of hc hen hsr hcl).1 (S.laxFlat_of hc hen hsr hcl).2
-    hcn hSimS (s1Pre_of (S.preStS_of hc hen hsr hcl) W) hT
+  have h := S.sim_T_of hc hen hsr hcl hcn hS
+  fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
+    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2
 
 /-- **(FIN) at a pessimized shape, from `Cls`**, the same discharged. -/
 theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
-    (hcn : capeNorm S.cape = true)
-    (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
-        ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
-    (W : S1Rest env.need S.s1 S.nex)
-    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
+    (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
     Fin env code b nm str :=
-  fin_of_run_pes env snd code b nm hc hen hsr hcl S (S.laxFlat_of hc hen hsr hcl).1
-    (S.laxFlat_of hc hen hsr hcl).2 hcn hSimS (s1Pre_of (S.preStS_of hc hen hsr hcl) W) hT hcb hnb
+  have h := S.sim_T_of hc hen hsr hcl hcn hS
+  fin_of_s1_pes env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
+    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2 hcb hnb
 
 end Formalization.SkaModel.RunSpec
