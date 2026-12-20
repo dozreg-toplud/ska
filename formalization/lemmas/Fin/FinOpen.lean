@@ -1,6 +1,7 @@
 import lemmas.Fin.FinTop
 import lemmas.RunS.RunSoftRecord
 import lemmas.RunS.RunSoftHyb
+import lemmas.RunS.RunSoftPre
 
 /-! # (FIN) on the OPEN law of `+run` (track FIN, run four, 2026-12-20)
 
@@ -244,5 +245,57 @@ theorem fin_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
     Fin env code b nm str :=
   fin_of_leaves_pes1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD) hcb hnb
+
+/-! ## 4. From the pre-record invariant at s3; D6 is no hypothesis
+
+`PreR need s3 P` (the soft-call track's `RunS/RunSoftPre.lean`; this track's fold over `+coerce-lazy` is to give
+it from `PreOK` at s1) with `TriesAll s3` gives `AllOK` at s3, with and without its soft labels, hence `DoneAt`
+(with `StartOK` at the entry jump), `StOK` of s3, and D6: `StOK (GenSf.ofGen g3)` by `softDone_ofGen`. -/
+
+/-- `DoneAt` from `PreR` and `TriesAll` at s3 and `StartOK` of the open calls at the entry jump. -/
+theorem doneAt_of_preR {need : Bell → Option NeedOrd} {s3 : GenSf TM} {P : Nat → Nat → Prop} {o : Nat}
+    (hP : PreR need s3 P) (hT : TriesAll s3)
+    (hS : ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 o))
+    (hlab : o < s3.g.bo) : DoneAt need s3 o :=
+  have hA : AllOK need s3 := hP.allOK hT
+  have hok0 : StOK ⟨s3.g, s3.soft, HoonMap.empty⟩ := (hA.sok.noLab (fun l => HoonMap.get_empty l)).ok
+  ⟨(hP.sofp hok0).allOK hT, hS, hlab⟩
+
+/-- **D6 from `DoneAt`**: the state that `+soft-done` leaves is well formed. -/
+theorem MemberSteps.d6_of_doneAt {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm}
+    {pes : Option NeedOrd} {str : Straight TM} (S : MemberSteps env snd b nm pes str)
+    {need : Bell → Option NeedOrd} {o : Nat} (hD : DoneAt need S.s3 o) : StOK (GenSf.ofGen S.g3) :=
+  softDone_ofGen (st := ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩) hD.all.sok S.done
+
+/-- **(FIN) at a shape that is not pessimized, without D6**: from the three facts of the state behind `+run`
+(`RunLeaves`), the simulation across `+coerce-lazy`, and at s3 `PreR`, `TriesAll`, `StartOK` of the open calls at
+the entry jump and the entry label below `bo-gen`. -/
+theorem fin_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {str : Straight TM}
+    (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
+    (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+    {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
+    (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
+      StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
+    (hlab : S.nex.th.there < S.s3.g.bo) :
+    Fin env code b nm str :=
+  have hD := doneAt_of_preR hP hT hS hlab
+  fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD
+
+/-- **(FIN) at a pessimized shape, without D6.** -/
+theorem fin_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
+    (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+    {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
+    (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
+      StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
+    (hlab : S.nex.th.there < S.s3.g.bo)
+    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    Fin env code b nm str :=
+  have hD := doneAt_of_preR hP hT hS hlab
+  fin_of_sim_pes env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hcb hnb
 
 end Formalization.SkaModel.RunSpec
