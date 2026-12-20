@@ -119,7 +119,7 @@ theorem ReLe.monoTryCall (ned : Need) (opt sub pes : Nat) :
     ReLe (Map := Map) (monoTryCall ned opt sub pes : CM Map Nat) := ReLe.monoTryLoop pes ned sub opt
 
 theorem ReLe.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
-    ReLe (Map := Map) (softConsM tom ned axe k : CM Map (List Pole × Nat)) := by
+    ReLe (Map := Map) (softConsM tom ned axe k : CM Map (List SoftWalk × List Pole × Nat)) := by
   intro ned
   induction ned with
   | none => intro axe k; unfold Comp.softConsM; repeat rele_step
@@ -129,6 +129,29 @@ theorem ReLe.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) 
   | pair h t ihh iht =>
     intro axe k; unfold Comp.softConsM
     repeat (first | exact ihh _ _ | exact iht _ _ | rele_step)
+
+theorem ReLe.softWalkM : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat),
+    ReLe (Map := Map) (Comp.softWalkM src ned k res nxt : CM Map Nat) := by
+  intro ned
+  induction ned with
+  | none => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | rele_step)
+  | lax _ _ _ _ => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | rele_step)
+  | this r => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | rele_step)
+  | both r h t _ _ => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | rele_step)
+  | pair h t ihh iht =>
+    intro src k res nxt; unfold Comp.softWalkM
+    repeat (first | exact ihh _ _ _ _ | exact iht _ _ _ _ | rele_step)
+
+theorem ReLe.softWalksM : ∀ (wal : List SoftWalk) (nxt : Nat),
+    ReLe (Map := Map) (Comp.softWalksM wal nxt : CM Map Nat) := by
+  intro wal
+  induction wal with
+  | nil => intro nxt; exact ReLe.pure nxt
+  | cons j wal ih =>
+    intro nxt
+    show ReLe (List.foldrM (fun (j : SoftWalk) n => Comp.softWalkM j.1 j.2.1 j.2.2.1 j.2.2.2 n) nxt (j :: wal))
+    rw [List.foldrM_cons]
+    exact ReLe.bind (ih nxt) fun n => ReLe.softWalkM _ _ _ _ _
 
 theorem ReLe.softCutM (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need) (src x node pre : Nat)
     (got : SoftGot) (chk : SoftChk),
@@ -190,10 +213,10 @@ theorem ReLe.softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat
   repeat (first | exact ReLe.reN _ | exact ReLe.softFlagLoop _ _ _ _ | rele_step)
 
 theorem ReLe.softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
-    (kon : List Pole) (rub : Nat) (hf : ∀ fail, ReLe (flag fail)) :
-    ReLe (Map := Map) (softEmitMean aux out plain flag kon rub : CM Map Unit) := by
+    (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (hf : ∀ fail, ReLe (flag fail)) :
+    ReLe (Map := Map) (softEmitMean aux out plain flag wal kon rub : CM Map Unit) := by
   unfold Comp.softEmitMean
-  repeat (first | exact hf _ | rele_step)
+  repeat (first | exact hf _ | exact ReLe.softWalksM _ _ | rele_step)
 
 theorem ReLe.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b a, ReLe (f b a)) :
     ∀ (l : List α) (b : β), ReLe (Map := Map) (l.foldlM f b) := by
@@ -211,7 +234,8 @@ theorem softEmit_re [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
   unfold Comp.softEmit
   repeat (first
     | exact ReLe.softCutsM _ _ _ _ _ _ _ | exact ReLe.softConsM _ _ _ _ | exact ReLe.softFlag _ _ _ _ _ _
-    | exact ReLe.softEmitMean _ _ _ _ _ _ (fun _ => ReLe.softFlag _ _ _ _ _ _)
+    | exact ReLe.softEmitMean _ _ _ _ _ _ _ (fun _ => ReLe.softFlag _ _ _ _ _ _)
+    | exact ReLe.softWalksM _ _
     | exact ReLe.foldlM _ (fun _ _ => ReLe.monoTryCall _ _ _ _) _ _ | rele_step)
 
 /-- The fold of `+soft-done` does not lower `re-gen`, for every model `E` of `+soft-emit` that does not. -/

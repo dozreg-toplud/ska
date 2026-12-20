@@ -89,7 +89,7 @@ theorem KeepsB.needOrdAllocRegs : ∀ n : NeedOrd, KeepsB (Map := Map) (needOrdA
   | lax p q ihp ihq => unfold Comp.needOrdAllocRegs; repeat keepsb_step
 
 theorem KeepsB.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
-    KeepsB (Map := Map) (softConsM tom ned axe k : CM Map (List Pole × Nat)) := by
+    KeepsB (Map := Map) (softConsM tom ned axe k : CM Map (List SoftWalk × List Pole × Nat)) := by
   intro ned
   induction ned with
   | none => intro axe k; unfold Comp.softConsM; repeat keepsb_step
@@ -427,17 +427,92 @@ theorem softFlag_tg (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat �
   refine Tg.bind (Tg.emir _ _ hl rfl (by tgt_tac)) (fun _ _ => ?_)
   exact Tg.pure _ trivial
 
+/-- **`+soft-walk-emit` on the blocks and the targets** (the round of 2026-12-20): the new blocks target one
+another and `nxt`; the block to enter has `T`. -/
+theorem softWalkM_tg : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat), T nxt →
+    Tg (Map := Map) T E (softWalkM src ned k res nxt : CM Map Nat) T := by
+  intro ned
+  induction ned with
+  | none =>
+    intro src k res nxt hn; unfold Comp.softWalkM
+    split
+    · exact Tg.pure _ hn
+    · split
+      · split
+        · exact Tg.emit _ (by tgt_tac)
+        · exact Tg.crash
+      · rename_i heq; cases heq
+      · rename_i hx _; exact (hx rfl).elim
+  | lax _ _ _ _ =>
+    intro src k res nxt hn; unfold Comp.softWalkM
+    split
+    · exact Tg.pure _ hn
+    · split
+      · rename_i heq; cases heq
+      · rename_i heq; cases heq
+      · exact Tg.crash
+  | this r =>
+    intro src k res nxt hn; unfold Comp.softWalkM
+    split
+    · exact Tg.pure _ hn
+    · split
+      · rename_i heq; cases heq
+      · rename_i heq; cases heq
+      · exact Tg.crash
+  | both r h t _ _ =>
+    intro src k res nxt hn; unfold Comp.softWalkM
+    split
+    · exact Tg.pure _ hn
+    · split
+      · rename_i heq; cases heq
+      · rename_i heq; cases heq
+      · exact Tg.crash
+  | pair h t ihh iht =>
+    intro src k res nxt hn; unfold Comp.softWalkM
+    split
+    · exact Tg.pure _ hn
+    · split
+      · rename_i heq; cases heq
+      · rename_i h' t' heq
+        cases heq
+        refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun mer hmer => ?_)
+        refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun atm hatm => ?_)
+        refine Tg.bindK KeepsB.re (fun rh => ?_)
+        refine Tg.bindK KeepsB.re (fun rt => ?_)
+        refine Tg.bindK (by split <;> first | exact KeepsB.re | exact KeepsB.pure _) (fun ph => ?_)
+        refine Tg.bindK (by split <;> first | exact KeepsB.re | exact KeepsB.pure _) (fun pt => ?_)
+        refine Tg.bindK KeepsB.re (fun c => ?_)
+        refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun con hcon => ?_)
+        refine Tg.bind (iht _ _ _ _ hcon) (fun wt hwt => ?_)
+        refine Tg.bind (ihh _ _ _ _ hwt) (fun wh hwh => ?_)
+        refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun cel hcel => ?_)
+        exact Tg.emit _ (by tgt_tac)
+      · rename_i hx; exact (hx _ _ rfl).elim
+
+/-- **`+soft-walks` on the blocks and the targets.** -/
+theorem softWalksM_tg : ∀ (wal : List SoftWalk) (nxt : Nat), T nxt →
+    Tg (Map := Map) T E (softWalksM wal nxt : CM Map Nat) T := by
+  intro wal
+  induction wal with
+  | nil => intro nxt hn; exact Tg.pure nxt hn
+  | cons j wal ih =>
+    intro nxt hn
+    show Tg T E (List.foldrM (fun (j : SoftWalk) n => softWalkM j.1 j.2.1 j.2.2.1 j.2.2.2 n) nxt (j :: wal)) T
+    rw [List.foldrM_cons]
+    exact Tg.bind (ih nxt hn) fun n hn' => softWalkM_tg _ _ _ _ _ hn'
+
 theorem softEmitMean_tg (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
-    (kon : List Pole) (rub : Nat) (ho : T out)
+    (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (ho : T out)
     (hflag : ∀ fail, T fail → Tg T E (flag fail) (fun _ => True)) :
-    Tg (Map := Map) T E (softEmitMean aux out plain flag kon rub : CM Map Unit) (fun _ => True) := by
+    Tg (Map := Map) T E (softEmitMean aux out plain flag wal kon rub : CM Map Unit) (fun _ => True) := by
   unfold Comp.softEmitMean
   split
   · exact Tg.crash
   · rename_i epil body
     refine Tg.bindK KeepsB.re (fun rum => ?_)
     refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun join hj => ?_)
-    refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail hfa => ?_)
+    refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail0 hfa0 => ?_)
+    refine Tg.bind (softWalksM_tg wal fail0 hfa0) (fun fail hfa => ?_)
     refine Tg.blobAt plain (fun pla hpla => ?_)
     split
     · exact Tg.crash
@@ -476,11 +551,11 @@ theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠
           obtain ⟨x, lt⟩ := p
           have hlt' : T lt.there := hlt
           refine Tg.bindK (KeepsB.softConsM _ _ _ _) (fun p => ?_)
-          obtain ⟨kon, rub⟩ := p
+          obtain ⟨wal, kon, rub⟩ := p
           dsimp only
           split
           · rename_i hk2
-            exact softEmitMean_tg _ _ _ _ _ _ (hout (by rw [hk2]; decide)) (fun fail hf =>
+            exact softEmitMean_tg _ _ _ _ _ _ _ (hout (by rw [hk2]; decide)) (fun fail hf =>
               softFlag_tg s _ _ ht lt fail (Or.inl (Or.inr rfl)) (Or.inr rfl) hth' hlt' hf)
           · refine Tg.bind (Q := T) ?_ (fun pes hpes => ?_)
             · split
@@ -495,7 +570,8 @@ theorem softEmit_tg [HoonMapKeys Map] (o : Nat) (s : SoftCall) (hout : s.kin ≠
                   refine Tg.bind (Tg.emir _ _ (Or.inl (Or.inl (hpl hk0))) rfl (by tgt_tac)) (fun _ _ => ?_)
                   exact Tg.emit _ (by tgt_tac)
                 · exact Tg.crash
-            · refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail hfa => ?_)
+            · refine Tg.bind (Tg.emit _ (by tgt_tac)) (fun fail0 hfa0 => ?_)
+              refine Tg.bind (softWalksM_tg wal fail0 hfa0) (fun fail hfa => ?_)
               refine Tg.bindK KeepsB.get (fun g => ?_)
               split
               · exact Tg.crash

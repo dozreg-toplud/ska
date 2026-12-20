@@ -66,13 +66,14 @@ def coerceSoftW : NeedOrd → Need → List (Nat × Need) → CM Map (Need × Li
     | Need.lax _ _ _ _ => crashM
     | Need.both r h t => go r h t
 
-/-- **`+coerce-soft`** (Hoon line 6673) of `[need-pessimized [%next [[ned ~] ~ ~] ~ o]]` in the door of
+/-- **`+coerce-soft`** (Hoon line 6772) of `[need-pessimized [%next [[ned ~] ~ ~] ~ o]]` in the door of
 the bell `b` whose ring in `call.cole` is `rin`: the entry need and the first block. -/
 def coerceSoftM (b : Bell) (rin : Option Noun) (np : NeedOrd) (ned : Need) (o : Nat) : CM Map (Need × Nat) := do
   let (nd, req) ← coerceSoftW np ned []
   let g ← get
   if req = [] ∨ g.drop = true then pure (nd, o) else do
-  let (kon, rub) ← softConsM [] nd 1 b.less
+  -- no noun of this function's is in the subject: the list of walks is empty and is ignored (Hoon 6903)
+  let (_, kon, rub) ← softConsM [] nd 1 b.less
   let fail ← emit ⟨[], kon, jumpOpR b rin (some rub) []⟩
   let first ← req.foldlM (fun nxt (r, n) => monoTryCall n nxt r fail) o
   pure (nd, first)

@@ -405,25 +405,26 @@ theorem read_frame {m m' : Regs} {r : Nat} (h : HoonMap.get m' r = HoonMap.get m
 the ops name registers of the need and new ones; on a store that holds the parts of a noun by the need they
 return, leave the store as it was below the old `re-gen`, and put in `rub` a noun with the same parts by the
 need (a part outside the need is what the sock has there). -/
-theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (kon : List Pole) (rub : Nat),
-    softConsM [] nd axe k g = some ((kon, rub), g') → (∀ r ∈ flattenNeed nd, r < g.re) →
+theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (wal : List SoftWalk)
+    (kon : List Pole) (rub : Nat),
+    softConsM [] nd axe k g = some ((wal, kon, rub), g') → (∀ r ∈ flattenNeed nd, r < g.re) →
     (∃ n, g' = { g with re := n }) ∧ g.re ≤ g'.re ∧ rub < g'.re ∧ (rub ∈ flattenNeed nd ∨ g.re ≤ rub) ∧
     (∀ p ∈ kon, ∀ x ∈ Opt.poleRegs p, x < g'.re ∧ (x ∈ flattenNeed nd ∨ g.re ≤ x)) ∧
     ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (v : Noun) (M : Regs), Holds nd v M →
       ∃ M2 x, runOps O scry st M tr kon = some (Tone.zero (A 0), M2, tr, st) ∧
         (∀ y, y < g.re → HoonMap.get M2 y = HoonMap.get M y) ∧ read rub M2 = some x ∧
         Reb (needToOrd nd) k v x
-  | Need.this r, axe, k, g, g', kon, rub, h, hlt => by
+  | Need.this r, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
-    have e : some ((([] : List Pole), r), g) = some ((kon, rub), g') := h
+    have e : some ((([] : List SoftWalk), ([] : List Pole), r), g) = some ((wal, kon, rub), g') := h
     cases e
     have hr : r < g.re := hlt r (by simp [flattenNeed])
     refine ⟨⟨g.re, rfl⟩, Nat.le_refl _, hr, Or.inl (by simp [flattenNeed]), (fun p hp => nomatch hp), ?_⟩
     intro σ O scry st tr v M hh
     exact ⟨M, v, rfl, fun _ _ => rfl, read_of_get hh, Reb.refl _ _ _⟩
-  | Need.both r hd tl, axe, k, g, g', kon, rub, h, hlt => by
+  | Need.both r hd tl, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
-    have e : some ((([] : List Pole), r), g) = some ((kon, rub), g') := h
+    have e : some ((([] : List SoftWalk), ([] : List Pole), r), g) = some ((wal, kon, rub), g') := h
     cases e
     have hr : r < g.re := hlt r (by simp [flattenNeed])
     refine ⟨⟨g.re, rfl⟩, Nat.le_refl _, hr, Or.inl (by simp [flattenNeed]), (fun p hp => nomatch hp), ?_⟩
@@ -431,17 +432,18 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
     cases v with
     | atom a => exact hh.elim
     | cell a b => exact ⟨M, _, rfl, fun _ _ => rfl, read_of_get hh.1, Reb.refl _ _ _⟩
-  | Need.lax _ _ _ _, axe, k, g, g', kon, rub, h, hlt => by
+  | Need.lax _ _ _ _, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
     simp [List.lookup, crashM] at h
-  | Need.none, axe, k, g, g', kon, rub, h, hlt => by
+  | Need.none, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
     cases k with
     | void =>
-      have e : (none : Option ((List Pole × Nat) × Gen TM)) = some ((kon, rub), g') := h
+      have e : (none : Option ((List SoftWalk × List Pole × Nat) × Gen TM)) = some ((wal, kon, rub), g') := h
       cases e
     | mk c d =>
-      have e : some (([Pole.imm d g.re], g.re), ({ g with re := g.re + 1 } : Gen TM)) = some ((kon, rub), g') := h
+      have e : some ((([] : List SoftWalk), [Pole.imm d g.re], g.re), ({ g with re := g.re + 1 } : Gen TM)) =
+          some ((wal, kon, rub), g') := h
       cases e
       refine ⟨⟨_, rfl⟩, Nat.le_succ _, Nat.lt_succ_self _, Or.inr (Nat.le_refl _), ?_, ?_⟩
       · intro p hp x hx
@@ -454,21 +456,22 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
         refine ⟨HoonMap.put M g.re (some d), d, rfl, fun y hy => ?_, ?_, Or.inr ⟨c, d, rfl, rfl⟩⟩
         · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hy)]
         · exact read_of_get (by rw [HoonMap.get_put, if_pos rfl])
-  | Need.pair hd tl, axe, k, g, g', kon, rub, h, hlt => by
+  | Need.pair hd tl, axe, k, g, g', wal, kon, rub, h, hlt => by
     unfold softConsM at h
     have h' : (softConsM [] hd (Hoon.pegF axe 2) (So.hed k) >>= fun x =>
         softConsM [] tl (Hoon.pegF axe 3) (So.tel k) >>= fun y => re >>= fun r =>
-          (pure (x.1 ++ y.1 ++ [Pole.con x.2 y.2 r], r) : CM TM (List Pole × Nat))) g = some ((kon, rub), g') := h
-    obtain ⟨⟨oh, rh⟩, g1, h1, h'⟩ := bindC_some h'
-    obtain ⟨⟨ot, rt⟩, g2, h2, h'⟩ := bindC_some h'
-    have e : some ((oh ++ ot ++ [Pole.con rh rt g2.re], g2.re), ({ g2 with re := g2.re + 1 } : Gen TM)) =
-        some ((kon, rub), g') := h'
+          (pure (x.1 ++ y.1, x.2.1 ++ y.2.1 ++ [Pole.con x.2.2 y.2.2 r], r) :
+            CM TM (List SoftWalk × List Pole × Nat))) g = some ((wal, kon, rub), g') := h
+    obtain ⟨⟨wh, oh, rh⟩, g1, h1, h'⟩ := bindC_some h'
+    obtain ⟨⟨wt, ot, rt⟩, g2, h2, h'⟩ := bindC_some h'
+    have e : some ((wh ++ wt, oh ++ ot ++ [Pole.con rh rt g2.re], g2.re), ({ g2 with re := g2.re + 1 } : Gen TM)) =
+        some ((wal, kon, rub), g') := h'
     cases e
     have hlt1 : ∀ r ∈ flattenNeed hd, r < g.re := fun r hr => hlt r (mem_pair_left hr)
-    obtain ⟨⟨n1, e1⟩, hre1, hrh, hrh', hk1, hs1⟩ := softCons_sem hd _ _ g g1 oh rh h1 hlt1
+    obtain ⟨⟨n1, e1⟩, hre1, hrh, hrh', hk1, hs1⟩ := softCons_sem hd _ _ g g1 wh oh rh h1 hlt1
     have hlt2 : ∀ r ∈ flattenNeed tl, r < g1.re :=
       fun r hr => Nat.lt_of_lt_of_le (hlt r (mem_pair_right hr)) hre1
-    obtain ⟨⟨n2, e2⟩, hre2, hrt, hrt', hk2, hs2⟩ := softCons_sem tl _ _ g1 g2 ot rt h2 hlt2
+    obtain ⟨⟨n2, e2⟩, hre2, hrt, hrt', hk2, hs2⟩ := softCons_sem tl _ _ g1 g2 wt ot rt h2 hlt2
     refine ⟨⟨g2.re + 1, by rw [e2, e1]⟩, by show g.re ≤ g2.re + 1; omega, Nat.lt_succ_self _,
       Or.inr (Nat.le_trans hre1 hre2), ?_, ?_⟩
     · intro p hp x hx
@@ -637,7 +640,7 @@ theorem soft_law {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o :
     exact (runFrom_agree_on (N := g.re) (fun k => k < g.bo) O scry (unpM g) (unpM g) [] (fun _ _ => rfl)
       (fun k b' _ hb' => hregs k b' hb') st a m' trace (jmp0 o) ho (fun r hr => nomatch hr) hAg).symm
   · rw [if_neg hc] at h
-    obtain ⟨⟨kon, rub⟩, g2, hsc, h⟩ := bindC_some h
+    obtain ⟨⟨wal, kon, rub⟩, g2, hsc, h⟩ := bindC_some h
     obtain ⟨fail, g3, hem, h⟩ := bindC_some h
     obtain ⟨first', g4, hfo, h⟩ := bindC_some h
     have e : some ((nd0, first'), g4) = some ((nd, first), g') := h
@@ -648,7 +651,7 @@ theorem soft_law {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : Need} {o :
     have ea2' := ea2.symm
     have eb' := eb.symm
     subst ea1' ea2' eb'
-    obtain ⟨⟨n2, e2⟩, hre2, hrub, hrub', hkon, hscs⟩ := softCons_sem nd 1 b.less _ g2 kon rub hsc hndlt
+    obtain ⟨⟨n2, e2⟩, hre2, hrub, hrub', hkon, hscs⟩ := softCons_sem nd 1 b.less _ g2 wal kon rub hsc hndlt
     subst e2
     have hn2 : n ≤ n2 := hre2
     obtain ⟨ef, e3⟩ := emitC_at (g := { { g with re := n } with re := n2 }) hd hem

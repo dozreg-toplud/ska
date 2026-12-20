@@ -314,9 +314,10 @@ theorem fin_of_s1_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
-    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
+    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
-  fin_of_s1 env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
+  fin_of_s1 env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT hWk
 
 /-- **(FIN) at a pessimized shape, from the state behind `+run`, with (COERCE) owed at soft labels only.** -/
 theorem fin_of_s1_pes_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -330,9 +331,10 @@ theorem fin_of_s1_pes_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
-    hcb hnb
+    hcb hnb hWk
 
 end Formalization.SkaModel.RunSpec

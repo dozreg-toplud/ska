@@ -506,6 +506,369 @@ theorem sureRequireLook_laxFlat {sur : Sure LS} {g g' : Gen TM} {n' : Need} {lop
   rw [sureRequireLook_eq] at h
   exact lookFold_laxFlat _ _ _ g g' n' lop h hn
 
+/-! ## 4b. The law of `+lax-open` (track RL2, the round of 2026-12-20, change (A))
+
+`+lax-open` (Hoon line 6225) opens the `%lax` needs of the need of an entry that a kept look goes into while
+the function's need is plain cells: the opened `%lax` is the cell of its halves, and `+lax-parts` (1 in the
+flag, 0 in the register of the whole noun) goes in front of the ops of the looks.  Under (LAXFLAT), for a noun
+that fits the function's need: filling the need of the entry in a form that takes the opened parts in parts is
+filling the opened need and then running the ops, to the same store. -/
+
+/-- Filling a need commutes with moves and immediates that name none of its registers. -/
+theorem fillNeed_lopS (f : Form) (n : Need) (v : Noun) (K : List Pole) (m : Regs)
+    (h : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, x ∉ flattenNeed n) :
+    (fillNeed f n v m).bind (lopS K) = (lopS K m).bind (fillNeed f n v) :=
+  fillNeed_comm f (lopS K) n v m (fun r hr x m => lopS_put r x K m (fun p hp hx => h p hp r hx hr))
+
+/-- The two puts of `+lax-parts`: 1 in the flag, 0 in the register of the whole noun. -/
+def putGR (g r : Nat) (m : Regs) : Regs := HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0))
+
+theorem fillNeed_putGR (f : Form) (g r : Nat) (n : Need) (v : Noun) (m : Regs) (hg : g ∉ flattenNeed n)
+    (hr : r ∉ flattenNeed n) : fillNeed f n v (putGR g r m) = (fillNeed f n v m).map (putGR g r) := by
+  unfold putGR
+  rw [fillNeed_put f r _ n v _ hr, fillNeed_put f g _ n v _ hg]
+  cases fillNeed f n v m <;> rfl
+
+theorem lopS_putGR (g r : Nat) (K : List Pole) (m : Regs) (hg : ∀ p ∈ K, g ∉ Opt.poleRegs p)
+    (hr : ∀ p ∈ K, r ∉ Opt.poleRegs p) : lopS K (putGR g r m) = (lopS K m).map (putGR g r) := by
+  unfold putGR
+  rw [lopS_put r _ K _ hr, lopS_put g _ K _ hg]
+  cases lopS K m <;> rfl
+
+theorem fits_consNeed (p q : Need) (a b : Noun) : fits (consNeed p q) (Noun.cell a b) = (fits p a && fits q b) := by
+  unfold consNeed
+  split
+  · rename_i h; rw [h.1, h.2]; rfl
+  · rfl
+
+/-- Immediates into registers that a list of moves and immediates does not name commute with the list. -/
+theorem lopS_imm_comm (K : List Pole) : ∀ (P : List Pole) (m : Regs),
+    (∀ p ∈ P, ∃ n d, p = Pole.imm n d ∧ ∀ q ∈ K, d ∉ Opt.poleRegs q) →
+    (lopS P m).bind (lopS K) = (lopS K m).bind (lopS P)
+  | [], m, _ => by
+    show lopS K m = (lopS K m).bind (lopS [])
+    rw [bind_lopS_nil]
+  | p :: P, m, h => by
+    obtain ⟨n, d, rfl, hd⟩ := h p (List.mem_cons_self ..)
+    simp only [lopS]
+    rw [lopS_imm_comm K P _ (fun p' hp' => h p' (List.mem_cons_of_mem _ hp')), lopS_put d _ K m hd]
+    cases lopS K m <;> rfl
+
+/-- What one look of `+lax-open` leaves, for the need `tgt` of the entry against the function's need `ned`. -/
+def OpenLaw (ned tgt opn : Need) (pre : List Pole) : Prop :=
+  laxFlat opn = true ∧
+  (∀ p ∈ pre, ∃ n d, p = Pole.imm n d ∧ d ∈ flattenNeed tgt ∧ d ∉ flattenNeed opn) ∧
+  (∀ v, fits ned v = true → fits opn v = fits tgt v) ∧
+  ∀ (f : Form), (∀ y ∈ flattenNeed tgt, y ∉ flattenNeed opn → f.isWhole y = false ∧ f.rest y = A 0) →
+    ∀ (v : Noun) (m : Regs), fits ned v = true → fillNeed f tgt v m = (fillNeed f opn v m).bind (lopS pre)
+
+theorem OpenLaw.refl (ned tgt : Need) (h : laxFlat tgt = true) : OpenLaw ned tgt tgt [] :=
+  ⟨h, (by intro p hp; cases hp), fun _ _ => rfl, fun _ _ _ _ _ => (bind_lopS_nil _).symm⟩
+
+/-- **One look of `+lax-open`**, under (LAXFLAT): the ops it puts in front of `lop` are immediates into
+registers of the need it is given that the opened need has no more, and they turn the opened need filled into
+the need filled, for a noun that fits the function's need. -/
+theorem laxOpenPath_sem (ned tgt : Need) (axe : Nat) (lop : List Pole)
+    (hf : laxFlat tgt = true) (hnd : (flattenNeed tgt).Nodup) :
+    ∃ pre, (laxOpenPath ned tgt axe lop).2 = pre ++ lop ∧ OpenLaw ned tgt (laxOpenPath ned tgt axe lop).1 pre := by
+  fun_induction laxOpenPath ned tgt axe lop with
+  | case1 => exact ⟨[], rfl, OpenLaw.refl _ _ hf⟩
+  | case2 p q g r h t axe lop _ _ kl ih =>
+    have hnd' : (g :: r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    obtain ⟨hg, hnd1⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨hr, hnd2⟩ := List.nodup_cons.1 hnd1
+    obtain ⟨hh, ht, hdj⟩ := List.nodup_append.1 hnd2
+    have hfl : flatN h = true ∧ flatN t = true := by simpa [laxFlat] using hf
+    obtain ⟨pre', hk, ihf, ihr, ihv, ihs⟩ := ih (flatN_laxFlat h hfl.1) hh
+    have hsub : ∀ x ∈ flattenNeed kl.1, x ∈ flattenNeed h := fun x hx =>
+      (laxOpenPath_sub p h (mas axe) (laxPartsOps g r ++ lop)).subset hx
+    have hgk : g ∉ flattenNeed kl.1 ++ flattenNeed t := fun e => hg (List.mem_cons_of_mem _ (by
+      rcases List.mem_append.1 e with e | e
+      · exact List.mem_append_left _ (hsub _ e)
+      · exact List.mem_append_right _ e))
+    have hrk : r ∉ flattenNeed kl.1 ++ flattenNeed t := fun e => hr (by
+      rcases List.mem_append.1 e with e | e
+      · exact List.mem_append_left _ (hsub _ e)
+      · exact List.mem_append_right _ e)
+    have hfo : flattenNeed (consNeed kl.1 t) = flattenNeed kl.1 ++ flattenNeed t := flatten_consNeedL _ _
+    refine ⟨pre' ++ laxPartsOps g r, ?_, laxFlat_consNeed _ _ ihf (flatN_laxFlat t hfl.2), ?_, ?_, ?_⟩
+    · show kl.2 = _
+      rw [hk, List.append_assoc]
+    · intro q' hq
+      show ∃ n d, q' = Pole.imm n d ∧ d ∈ g :: r :: (flattenNeed h ++ flattenNeed t) ∧
+        d ∉ flattenNeed (consNeed kl.1 t)
+      rw [hfo]
+      rcases List.mem_append.1 hq with hq | hq
+      · obtain ⟨n, d, e, h1, h2⟩ := ihr q' hq
+        refine ⟨n, d, e, by simp [h1], fun e' => ?_⟩
+        rcases List.mem_append.1 e' with e' | e'
+        · exact h2 e'
+        · exact hdj d h1 d e' rfl
+      · simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl
+        · exact ⟨_, _, rfl, by simp, hgk⟩
+        · exact ⟨_, _, rfl, by simp, hrk⟩
+    · intro v hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fits (consNeed kl.1 t) (Noun.cell a b) = true
+        rw [fits_consNeed, ihv a hv'.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2] <;> rfl
+    · intro f hfm v m hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fillNeed f (Need.lax g r h t) (Noun.cell a b) m =
+          (fillNeed f (consNeed kl.1 t) (Noun.cell a b) m).bind (lopS (pre' ++ laxPartsOps g r))
+        have hfg := hfm g (by simp [flattenNeed]) (by rw [hfo]; exact hgk)
+        have hfr := hfm r (by simp [flattenNeed]) (by rw [hfo]; exact hrk)
+        have e0 : ∀ m : Regs, HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)) = putGR g r m := fun _ => rfl
+        rw [fillNeed_lax_cell, if_neg (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
+          fillNeed_consNeed, bind_lopS_append,
+          ihs f (fun y hy hy' => hfm y (by simp [flattenNeed, hy]) (by
+            rw [hfo]; intro e
+            rcases List.mem_append.1 e with e | e
+            · exact hy' e
+            · exact hdj y hy y e rfl)) a _ hv'.1,
+          fillNeed_putGR f g r kl.1 a m (fun e => hgk (List.mem_append_left _ e))
+            (fun e => hrk (List.mem_append_left _ e))]
+        cases e1 : fillNeed f kl.1 a m with
+        | none => rfl
+        | some m1 =>
+          simp only [Option.map_some, Option.bind_some]
+          have hpg : ∀ q' ∈ pre', g ∉ Opt.poleRegs q' := fun q' hq e => by
+            obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+            simp only [Opt.poleRegs, List.mem_singleton] at e
+            subst e
+            exact hg (List.mem_cons_of_mem _ (List.mem_append_left _ h1))
+          have hpr : ∀ q' ∈ pre', r ∉ Opt.poleRegs q' := fun q' hq e => by
+            obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+            simp only [Opt.poleRegs, List.mem_singleton] at e
+            subst e
+            exact hr (List.mem_append_left _ h1)
+          have hpt : ∀ q' ∈ pre', ∀ x ∈ Opt.poleRegs q', x ∉ flattenNeed t := fun q' hq x hx e => by
+            obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+            simp only [Opt.poleRegs, List.mem_singleton] at hx
+            subst hx
+            exact hdj x h1 x e rfl
+          rw [lopS_putGR g r pre' m1 hpg hpr, fillNeed_lopS f t b pre' m1 hpt]
+          cases e2 : lopS pre' m1 with
+          | none => rfl
+          | some m2 =>
+            simp only [Option.map_some, Option.bind_some]
+            rw [fillNeed_putGR f g r t b m2 (fun e => hgk (List.mem_append_right _ e))
+              (fun e => hrk (List.mem_append_right _ e))]
+            cases fillNeed f t b m2 <;> rfl
+  | case3 p q g r h t axe lop _ _ kl ih =>
+    have hnd' : (g :: r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    obtain ⟨hg, hnd1⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨hr, hnd2⟩ := List.nodup_cons.1 hnd1
+    obtain ⟨hh, ht, hdj⟩ := List.nodup_append.1 hnd2
+    have hfl : flatN h = true ∧ flatN t = true := by simpa [laxFlat] using hf
+    obtain ⟨pre', hk, ihf, ihr, ihv, ihs⟩ := ih (flatN_laxFlat t hfl.2) ht
+    have hsub : ∀ x ∈ flattenNeed kl.1, x ∈ flattenNeed t := fun x hx =>
+      (laxOpenPath_sub q t (mas axe) (laxPartsOps g r ++ lop)).subset hx
+    have hgk : g ∉ flattenNeed h ++ flattenNeed kl.1 := fun e => hg (List.mem_cons_of_mem _ (by
+      rcases List.mem_append.1 e with e | e
+      · exact List.mem_append_left _ e
+      · exact List.mem_append_right _ (hsub _ e)))
+    have hrk : r ∉ flattenNeed h ++ flattenNeed kl.1 := fun e => hr (by
+      rcases List.mem_append.1 e with e | e
+      · exact List.mem_append_left _ e
+      · exact List.mem_append_right _ (hsub _ e))
+    have hfo : flattenNeed (consNeed h kl.1) = flattenNeed h ++ flattenNeed kl.1 := flatten_consNeedL _ _
+    refine ⟨pre' ++ laxPartsOps g r, ?_, laxFlat_consNeed _ _ (flatN_laxFlat h hfl.1) ihf, ?_, ?_, ?_⟩
+    · show kl.2 = _
+      rw [hk, List.append_assoc]
+    · intro q' hq
+      show ∃ n d, q' = Pole.imm n d ∧ d ∈ g :: r :: (flattenNeed h ++ flattenNeed t) ∧
+        d ∉ flattenNeed (consNeed h kl.1)
+      rw [hfo]
+      rcases List.mem_append.1 hq with hq | hq
+      · obtain ⟨n, d, e, h1, h2⟩ := ihr q' hq
+        refine ⟨n, d, e, by simp [h1], fun e' => ?_⟩
+        rcases List.mem_append.1 e' with e' | e'
+        · exact hdj d e' d h1 rfl
+        · exact h2 e'
+      · simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hq
+        rcases hq with rfl | rfl
+        · exact ⟨_, _, rfl, by simp, hgk⟩
+        · exact ⟨_, _, rfl, by simp, hrk⟩
+    · intro v hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fits (consNeed h kl.1) (Noun.cell a b) = true
+        rw [fits_consNeed, ihv b hv'.2, flatN_fits h a hfl.1, flatN_fits t b hfl.2] <;> rfl
+    · intro f hfm v m hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fillNeed f (Need.lax g r h t) (Noun.cell a b) m =
+          (fillNeed f (consNeed h kl.1) (Noun.cell a b) m).bind (lopS (pre' ++ laxPartsOps g r))
+        have hfg := hfm g (by simp [flattenNeed]) (by rw [hfo]; exact hgk)
+        have hfr := hfm r (by simp [flattenNeed]) (by rw [hfo]; exact hrk)
+        have e0 : ∀ m : Regs, HoonMap.put (HoonMap.put m g (some (A 1))) r (some (A 0)) = putGR g r m := fun _ => rfl
+        rw [fillNeed_lax_cell, if_neg (by simp [hfg.1, flatN_fits h a hfl.1, flatN_fits t b hfl.2]), hfr.2, e0,
+          fillNeed_consNeed, bind_lopS_append,
+          fillNeed_putGR f g r h a m (fun e => hgk (List.mem_append_left _ e))
+            (fun e => hrk (List.mem_append_left _ e))]
+        cases e1 : fillNeed f h a m with
+        | none => rfl
+        | some m1 =>
+          simp only [Option.map_some, Option.bind_some]
+          have hpg : ∀ q' ∈ pre', g ∉ Opt.poleRegs q' := fun q' hq e => by
+            obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+            simp only [Opt.poleRegs, List.mem_singleton] at e
+            subst e
+            exact hg (List.mem_cons_of_mem _ (List.mem_append_right _ h1))
+          have hpr : ∀ q' ∈ pre', r ∉ Opt.poleRegs q' := fun q' hq e => by
+            obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+            simp only [Opt.poleRegs, List.mem_singleton] at e
+            subst e
+            exact hr (List.mem_append_right _ h1)
+          rw [ihs f (fun y hy hy' => hfm y (by simp [flattenNeed, hy]) (by
+              rw [hfo]; intro e
+              rcases List.mem_append.1 e with e | e
+              · exact hdj y e y hy rfl
+              · exact hy' e)) b _ hv'.2,
+            fillNeed_putGR f g r kl.1 b m1 (fun e => hgk (List.mem_append_right _ e))
+              (fun e => hrk (List.mem_append_right _ e))]
+          cases e2 : fillNeed f kl.1 b m1 with
+          | none => rfl
+          | some m2 =>
+            simp only [Option.map_some, Option.bind_some]
+            rw [lopS_putGR g r pre' m2 hpg hpr]
+            cases lopS pre' m2 <;> rfl
+  | case4 => exact ⟨[], rfl, OpenLaw.refl _ _ hf⟩
+  | case5 p q tp tq axe lop _ _ kl ih =>
+    have hnd' : (flattenNeed tp ++ flattenNeed tq).Nodup := hnd
+    obtain ⟨hh, ht, hdj⟩ := List.nodup_append.1 hnd'
+    have hfl : laxFlat tp = true ∧ laxFlat tq = true := by simpa [laxFlat] using hf
+    obtain ⟨pre', hk, ihf, ihr, ihv, ihs⟩ := ih hfl.1 hh
+    have hfo : flattenNeed (consNeed kl.1 tq) = flattenNeed kl.1 ++ flattenNeed tq := flatten_consNeedL _ _
+    refine ⟨pre', hk, laxFlat_consNeed _ _ ihf hfl.2, ?_, ?_, ?_⟩
+    · intro q' hq
+      show ∃ n d, q' = Pole.imm n d ∧ d ∈ flattenNeed tp ++ flattenNeed tq ∧ d ∉ flattenNeed (consNeed kl.1 tq)
+      rw [hfo]
+      obtain ⟨n, d, e, h1, h2⟩ := ihr q' hq
+      refine ⟨n, d, e, List.mem_append_left _ h1, fun e' => ?_⟩
+      rcases List.mem_append.1 e' with e' | e'
+      · exact h2 e'
+      · exact hdj d h1 d e' rfl
+    · intro v hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fits (consNeed kl.1 tq) (Noun.cell a b) = fits (Need.pair tp tq) (Noun.cell a b)
+        rw [fits_consNeed, ihv a hv'.1] <;> rfl
+    · intro f hfm v m hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show (fillNeed f tp a m).bind (fillNeed f tq b) =
+          (fillNeed f (consNeed kl.1 tq) (Noun.cell a b) m).bind (lopS pre')
+        rw [fillNeed_consNeed, ihs f (fun y hy hy' => hfm y (List.mem_append_left _ hy) (by
+            rw [hfo]; intro e
+            rcases List.mem_append.1 e with e | e
+            · exact hy' e
+            · exact hdj y hy y e rfl)) a m hv'.1]
+        cases e1 : fillNeed f kl.1 a m with
+        | none => rfl
+        | some m1 =>
+          simp only [Option.bind_some]
+          refine (fillNeed_lopS f tq b pre' m1 (fun q' hq x hx e => ?_)).symm
+          obtain ⟨n, d, rfl, h1, _⟩ := ihr q' hq
+          simp only [Opt.poleRegs, List.mem_singleton] at hx
+          subst hx
+          exact hdj x h1 x e rfl
+  | case6 p q tp tq axe lop _ _ kl ih =>
+    have hnd' : (flattenNeed tp ++ flattenNeed tq).Nodup := hnd
+    obtain ⟨hh, ht, hdj⟩ := List.nodup_append.1 hnd'
+    have hfl : laxFlat tp = true ∧ laxFlat tq = true := by simpa [laxFlat] using hf
+    obtain ⟨pre', hk, ihf, ihr, ihv, ihs⟩ := ih hfl.2 ht
+    have hfo : flattenNeed (consNeed tp kl.1) = flattenNeed tp ++ flattenNeed kl.1 := flatten_consNeedL _ _
+    refine ⟨pre', hk, laxFlat_consNeed _ _ hfl.1 ihf, ?_, ?_, ?_⟩
+    · intro q' hq
+      show ∃ n d, q' = Pole.imm n d ∧ d ∈ flattenNeed tp ++ flattenNeed tq ∧ d ∉ flattenNeed (consNeed tp kl.1)
+      rw [hfo]
+      obtain ⟨n, d, e, h1, h2⟩ := ihr q' hq
+      refine ⟨n, d, e, List.mem_append_right _ h1, fun e' => ?_⟩
+      rcases List.mem_append.1 e' with e' | e'
+      · exact hdj d e' d h1 rfl
+      · exact h2 e'
+    · intro v hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show fits (consNeed tp kl.1) (Noun.cell a b) = fits (Need.pair tp tq) (Noun.cell a b)
+        rw [fits_consNeed, ihv b hv'.2] <;> rfl
+    · intro f hfm v m hv
+      cases v with
+      | atom k => simp [fits] at hv
+      | cell a b =>
+        have hv' : fits p a = true ∧ fits q b = true := by simpa [fits] using hv
+        show (fillNeed f tp a m).bind (fillNeed f tq b) =
+          (fillNeed f (consNeed tp kl.1) (Noun.cell a b) m).bind (lopS pre')
+        rw [fillNeed_consNeed]
+        cases e1 : fillNeed f tp a m with
+        | none => rfl
+        | some m1 =>
+          simp only [Option.bind_some]
+          exact ihs f (fun y hy hy' => hfm y (List.mem_append_right _ hy) (by
+            rw [hfo]; intro e
+            rcases List.mem_append.1 e with e | e
+            · exact hdj y e y hy rfl
+            · exact hy' e)) b m1 hv'.2
+  | case7 => exact ⟨[], rfl, OpenLaw.refl _ _ hf⟩
+
+/-- Two openings in a row. -/
+theorem OpenLaw.trans {ned tgt mid opn : Need} {pre1 pre2 : List Pole} (h1 : OpenLaw ned tgt mid pre1)
+    (h2 : OpenLaw ned mid opn pre2) (hs1 : ∀ x ∈ flattenNeed mid, x ∈ flattenNeed tgt)
+    (hs2 : ∀ x ∈ flattenNeed opn, x ∈ flattenNeed mid) : OpenLaw ned tgt opn (pre2 ++ pre1) := by
+  obtain ⟨_, r1, v1, s1⟩ := h1
+  obtain ⟨f2, r2, v2, s2⟩ := h2
+  refine ⟨f2, fun p hp => ?_, fun v hv => (v2 v hv).trans (v1 v hv), fun f hfm v m hv => ?_⟩
+  · rcases List.mem_append.1 hp with hp | hp
+    · obtain ⟨n, d, e, a, b⟩ := r2 p hp
+      exact ⟨n, d, e, hs1 d a, b⟩
+    · obtain ⟨n, d, e, a, b⟩ := r1 p hp
+      exact ⟨n, d, e, a, fun e' => b (hs2 d e')⟩
+  · rw [bind_lopS_append, s1 f (fun y hy hy' => hfm y hy (fun e => hy' (hs2 y e))) v m hv,
+      s2 f (fun y hy hy' => hfm y (hs1 y hy) hy') v m hv]
+
+theorem laxOpenFold_sem (ned : Need) : ∀ (lok : List Nat) (acc : Need × List Pole), laxFlat acc.1 = true →
+    (flattenNeed acc.1).Nodup →
+    ∃ pre, (lok.foldl (fun acc axe => laxOpenPath ned acc.1 axe acc.2) acc).2 = pre ++ acc.2 ∧
+      OpenLaw ned acc.1 (lok.foldl (fun acc axe => laxOpenPath ned acc.1 axe acc.2) acc).1 pre
+  | [], acc, hf, _ => ⟨[], rfl, OpenLaw.refl _ _ hf⟩
+  | a :: l, acc, hf, hnd => by
+    rw [List.foldl_cons]
+    obtain ⟨pre1, e1, o1⟩ := laxOpenPath_sem ned acc.1 a acc.2 hf hnd
+    have hsb := laxOpenPath_sub ned acc.1 a acc.2
+    obtain ⟨pre2, e2, o2⟩ := laxOpenFold_sem ned l (laxOpenPath ned acc.1 a acc.2) o1.1 (List.Nodup.sublist hsb hnd)
+    refine ⟨pre2 ++ pre1, ?_, o1.trans o2 (fun x hx => hsb.subset hx)
+      (fun x hx => (laxOpenFold_sub ned l _).subset hx)⟩
+    rw [e2, e1, List.append_assoc]
+
+/-- **The law of `+lax-open`**, under (LAXFLAT): the opened need meets (LAXFLAT); the ops are immediates into
+registers of the need of the entry that the opened need has no more; a noun that fits the function's need fits
+the two needs alike; and for such a noun, in a form that takes the opened parts in parts, filling the need of
+the entry is filling the opened need and then running the ops. -/
+theorem laxOpen_sem (ned tgt : Need) (lok : List Nat) (hf : laxFlat tgt = true) (hnd : (flattenNeed tgt).Nodup) :
+    OpenLaw ned tgt (laxOpen ned tgt lok).1 (laxOpen ned tgt lok).2 := by
+  obtain ⟨pre, e, o⟩ := laxOpenFold_sem ned lok (tgt, []) hf hnd
+  have e' : (laxOpen ned tgt lok).2 = pre := by rw [← List.append_nil pre]; exact e
+  rw [e']
+  exact o
+
 /-! ## 5. The law of the gate -/
 
 /-- The gate of `+coerce-lazy` at a block, on an entry whose need meets (LAXFLAT). -/
@@ -566,17 +929,40 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     | some l => rw [e] at h0''; cases h0''; exact ⟨rfl, rfl⟩
   obtain ⟨hlok, e0⟩ := h0'
   rw [e0] at h
-  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
-  dsimp only at h
-  obtain ⟨ua, g2, h2, h3⟩ := bindC_some h
   have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
   have hin : ∀ x ∈ flattenNeed sur.ned, x ∈ regsOf [(⟨o, sur, subj, whole⟩ : Req)] := fun x hx => by
     simp [regsOf, hx]
   have hsl : ∀ x ∈ flattenNeed sur.ned, x < N := fun x hx => hw.lt x (hin x hx)
-  obtain ⟨hg1, hre1, hnd', hreg', hlreg, hfitL, X, _, hsem⟩ :=
-    sureRequireLook_sem (⟨sur.ned, lok⟩ : Sure LS) g g1 ned' lop h1 hnd
-      (fun x hx => Nat.lt_of_lt_of_le (hsl x hx) hw.re)
-  have hlf' : laxFlat ned' = true := sureRequireLook_laxFlat (sur := ⟨sur.ned, lok⟩) h1 hlf
+  -- `+lax-open` (track RL2): the opened need and the ops of `+lax-parts`
+  have hopen := laxOpen_sem nedF sur.ned (HoonSet.toList lok) hlf hnd
+  have hsubO := laxOpen_sub nedF sur.ned (HoonSet.toList lok)
+  cases hop : laxOpen nedF sur.ned (HoonSet.toList lok) with
+  | mk opn pre =>
+  rw [hop] at h hopen hsubO
+  dsimp only at h hopen hsubO
+  obtain ⟨hlfO, hpreR, hfitO, hpreS⟩ := hopen
+  obtain ⟨⟨ned', lop0⟩, g1, h1, h⟩ := bindC_some h
+  dsimp only at h
+  obtain ⟨ua, g2, h2, h3⟩ := bindC_some h
+  obtain ⟨hg1, hre1, hnd', hreg'0, hlreg0, hfitL, X, _, hsem⟩ :=
+    sureRequireLook_sem (⟨opn, lok⟩ : Sure LS) g g1 ned' lop0 h1 (List.Nodup.sublist hsubO hnd)
+      (fun x hx => Nat.lt_of_lt_of_le (hsl x (hsubO.subset hx)) hw.re)
+  have hreg' : ∀ x ∈ flattenNeed ned', x ∈ flattenNeed sur.ned ∨ (g.re ≤ x ∧ x < g1.re) := fun x hx =>
+    (hreg'0 x hx).imp (fun h' => hsubO.subset h') id
+  have hlf' : laxFlat ned' = true := sureRequireLook_laxFlat (sur := ⟨opn, lok⟩) h1 hlfO
+  -- the ops in front of the block: those of `+lax-parts`, then those of the looks
+  have hlop : ∃ lop, lop = pre ++ lop0 := ⟨_, rfl⟩
+  obtain ⟨lop, elop⟩ := hlop
+  rw [← elop] at h2
+  have hlreg : ∀ p ∈ lop, ∀ x ∈ Opt.poleRegs p, x ∈ flattenNeed sur.ned ∨ (g.re ≤ x ∧ x < g1.re) := by
+    intro p hp x hx
+    rw [elop] at hp
+    rcases List.mem_append.1 hp with hp | hp
+    · obtain ⟨n, d, rfl, hd, _⟩ := hpreR p hp
+      simp only [Opt.poleRegs, List.mem_singleton] at hx
+      subst hx
+      exact Or.inl hd
+    · exact (hlreg0 p hp x hx).imp (fun h' => hsubO.subset h') id
   have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
   have hc1 : g1.cond = g.cond := by rw [hg1]
   have hP1 := prep_addOps g1 g2 o lop hd1 h2
@@ -622,7 +1008,27 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     · exact hp
     · cases hp
   have hlfix : lop.map (renPole (unproxy g.cond)) = lop := map_ren_id (fun p hp x hx => ufix x (hlopr p hp x hx).2.1)
-  refine ⟨⟨turnF (formParts (partFlags nedF ned')) X, at1 o (K ++ lop), trivial,
+  -- the form of the entry: the parts that `+lax-open` opened come in parts
+  have hFE : ∃ F : Form, F = ⟨fun y => (turnF (formParts (partFlags nedF ned')) X).isWhole y &&
+      decide (y ∈ flattenNeed opn), fun _ => A 0⟩ := ⟨_, rfl⟩
+  obtain ⟨F, eF⟩ := hFE
+  have hFo : ∀ (v : Noun) (m : Regs), fillNeed F opn v m = fillNeed (turnF (formParts (partFlags nedF ned')) X) opn v m :=
+    fun v m => fillNeed_congr _ _ opn v m (fun y hy => by
+      rw [eF]
+      refine ⟨by simp [hy], ?_⟩
+      simp only [turnF, formParts]
+      split <;> rfl)
+  have hFt : ∀ y ∈ flattenNeed sur.ned, y ∉ flattenNeed opn → F.isWhole y = false ∧ F.rest y = A 0 :=
+    fun y _ hy => by rw [eF]; exact ⟨by simp [hy], rfl⟩
+  have hopenReq : ∀ (x : Nat) (m : Regs), fits nedF subj = true →
+      fillReq m ⟨x, ⟨sur.ned, lok⟩, subj, F⟩ =
+        (fillReq m ⟨x, ⟨opn, lok⟩, subj, turnF (formParts (partFlags nedF ned')) X⟩).bind (lopS pre) := by
+    intro x m hft
+    simp only [fillReq]
+    split
+    · rw [hpreS F hFt subj m hft, hFo]
+    · rfl
+  refine ⟨⟨F, at1 o (K ++ lop), trivial,
     { prep := by rw [hg']; exact hP2
       cond_old := fun _ _ => by rw [hc]
       cond_new := fun _ _ h => Or.inl (by rw [hc] at h; exact h)
@@ -661,11 +1067,33 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
       (fun p hp y hy => ⟨by have := (hlopr p hp y hy).1; omega, (hlopr p hp y hy).2.2⟩)
       (fun m m' hp => ?_) (fun m m' hA hp => ?_)
     · show (fillNeed _ ned' subj m').isSome = (fillReq m ⟨x, sur, subj, _⟩).isSome
-      rw [hlk m _ (Holds.fits nedF subj m' hp)]
-      exact hfitL x _ _ subj m m'
+      rw [hlk m _ (Holds.fits nedF subj m' hp), hfitL x _ whole subj m m']
+      simp only [fillReq]
+      split
+      · rw [fillNeed_isSome, fillNeed_isSome, hfitO subj (Holds.fits nedF subj m' hp)]
+      · rfl
     · show FRel N (fillReq m ⟨x, sur, subj, _⟩) _
-      rw [hlk m _ (Holds.fits nedF subj m' hp)]
-      exact hsem N hw.re x _ subj m m' hA
+      rw [hlk m _ (Holds.fits nedF subj m' hp), hopenReq x m (Holds.fits nedF subj m' hp), elop, bind_lopS_append]
+      have hcm : ((fillNeed (formParts (partFlags nedF ned')) ned' subj m').bind (lopS pre)).bind (lopS lop0) =
+          ((fillNeed (formParts (partFlags nedF ned')) ned' subj m').bind (lopS lop0)).bind (lopS pre) := by
+        cases fillNeed (formParts (partFlags nedF ned')) ned' subj m' with
+        | none => rfl
+        | some m1 =>
+          simp only [Option.bind_some]
+          refine lopS_imm_comm lop0 pre m1 (fun p hp' => ?_)
+          obtain ⟨n, d, e, hd, hdo⟩ := hpreR p hp'
+          refine ⟨n, d, e, fun q hq hx => ?_⟩
+          rcases hlreg0 q hq d hx with h' | h'
+          · exact hdo h'
+          · have := hsl d hd
+            have := hw.re
+            omega
+      rw [hcm]
+      refine FRel.lopS pre (fun p hp' y hy => ?_) (hsem N hw.re x _ subj m m' hA)
+      obtain ⟨n, d, rfl, hd, _⟩ := hpreR p hp'
+      simp only [Opt.poleRegs, List.mem_singleton] at hy
+      subst hy
+      exact hsl y hd
   · intro x p hp dd hdd
     rcases List.mem_append.1 (hmem x p hp) with hp' | hp'
     · rcases hKd p hp' dd hdd with h' | h'

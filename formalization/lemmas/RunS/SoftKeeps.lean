@@ -125,7 +125,7 @@ theorem KeepsCD.monoTryCall (ned : Need) (opt sub pes : Nat) :
     KeepsCD (Map := Map) (monoTryCall ned opt sub pes : CM Map Nat) := KeepsCD.monoTryLoop pes ned sub opt
 
 theorem KeepsCD.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Nat) (k : Sock),
-    KeepsCD (Map := Map) (softConsM tom ned axe k : CM Map (List Pole × Nat)) := by
+    KeepsCD (Map := Map) (softConsM tom ned axe k : CM Map (List SoftWalk × List Pole × Nat)) := by
   intro ned
   induction ned with
   | none => intro axe k; unfold Comp.softConsM; repeat keeps_step
@@ -135,6 +135,29 @@ theorem KeepsCD.softConsM (tom : List (Nat × Nat)) : ∀ (ned : Need) (axe : Na
   | pair h t ihh iht =>
     intro axe k; unfold Comp.softConsM
     repeat (first | exact ihh _ _ | exact iht _ _ | keeps_step)
+
+theorem KeepsCD.softWalkM : ∀ (ned : Need) (src : Nat) (k : Sock) (res nxt : Nat),
+    KeepsCD (Map := Map) (softWalkM src ned k res nxt : CM Map Nat) := by
+  intro ned
+  induction ned with
+  | none => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | keeps_step)
+  | lax _ _ _ _ => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | keeps_step)
+  | this r => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | keeps_step)
+  | both r h t _ _ => intro src k res nxt; unfold Comp.softWalkM; repeat (first | contradiction | keeps_step)
+  | pair h t ihh iht =>
+    intro src k res nxt; unfold Comp.softWalkM
+    repeat (first | exact ihh _ _ _ _ | exact iht _ _ _ _ | keeps_step)
+
+theorem KeepsCD.softWalksM : ∀ (wal : List SoftWalk) (nxt : Nat),
+    KeepsCD (Map := Map) (Comp.softWalksM wal nxt : CM Map Nat) := by
+  intro wal
+  induction wal with
+  | nil => intro nxt; exact KeepsCD.pure nxt
+  | cons j wal ih =>
+    intro nxt
+    show KeepsCD (List.foldrM (fun (j : SoftWalk) n => Comp.softWalkM j.1 j.2.1 j.2.2.1 j.2.2.2 n) nxt (j :: wal))
+    rw [List.foldrM_cons]
+    exact KeepsCD.bind (ih nxt) fun n => KeepsCD.softWalkM _ _ _ _ _
 
 theorem KeepsCD.softCutM (sur : NeedOrd) (k : Sock) (org : Nat) : ∀ (ned : Need) (src x node pre : Nat)
     (got : SoftGot) (chk : SoftChk),
@@ -196,10 +219,10 @@ theorem KeepsCD.softFlag (s : SoftCall) (ops : List Pole) (tries : List (Nat × 
   repeat (first | exact KeepsCD.reN _ | exact KeepsCD.softFlagLoop _ _ _ _ | keeps_step)
 
 theorem KeepsCD.softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
-    (kon : List Pole) (rub : Nat) (hf : ∀ fail, KeepsCD (flag fail)) :
-    KeepsCD (Map := Map) (softEmitMean aux out plain flag kon rub : CM Map Unit) := by
+    (wal : List SoftWalk) (kon : List Pole) (rub : Nat) (hf : ∀ fail, KeepsCD (flag fail)) :
+    KeepsCD (Map := Map) (softEmitMean aux out plain flag wal kon rub : CM Map Unit) := by
   unfold Comp.softEmitMean
-  repeat (first | exact hf _ | keeps_step)
+  repeat (first | exact hf _ | exact KeepsCD.softWalksM _ _ | keeps_step)
 
 theorem KeepsCD.foldlM {α β : Type} (f : β → α → CM Map β) (hf : ∀ b a, KeepsCD (f b a)) :
     ∀ (l : List α) (b : β), KeepsCD (Map := Map) (l.foldlM f b) := by
@@ -217,7 +240,8 @@ theorem softEmit_keeps [HoonMapKeys Map] (o : Nat) (s : SoftCall) :
   unfold Comp.softEmit
   repeat (first
     | exact KeepsCD.softCutsM _ _ _ _ _ _ _ | exact KeepsCD.softConsM _ _ _ _ | exact KeepsCD.softFlag _ _ _ _ _ _
-    | exact KeepsCD.softEmitMean _ _ _ _ _ _ (fun _ => KeepsCD.softFlag _ _ _ _ _ _)
+    | exact KeepsCD.softEmitMean _ _ _ _ _ _ _ (fun _ => KeepsCD.softFlag _ _ _ _ _ _)
+    | exact KeepsCD.softWalksM _ _
     | exact KeepsCD.foldlM _ (fun _ _ => KeepsCD.monoTryCall _ _ _ _) _ _ | keeps_step)
 
 /-- The fold of `+soft-done` keeps `cond.gen` and `drop`, for every model `E` of `+soft-emit` that does. -/

@@ -1,13 +1,14 @@
 import lemmas.RunS.RunSoftEmitFlagSeg
+import lemmas.RunS.SoftEmitOld
 
 /-! # `+soft-emit` with tries, unfolded (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
-Item B of the plan, debt D23.  The static side of `+soft-emit` (the model `softEmit`) for a call whose cuts hand
+Item B of the plan, debt D23.  The static side of `+soft-emit` (the model `softEmitO`) for a call whose cuts hand
 on a cell: what the state is after each of its steps.
 
 1. `softConsM_static`: the registers of the ops of `+soft-cons` and the register it answers are below `re-gen`
    after.
-2. `softEmitRest`, `softEmit_tries`: `softEmit` up to `+soft-cons`, the rest as a term.
+2. `softEmitRest`, `softEmit_tries`: `softEmitO` up to `+soft-cons`, the rest as a term.
 3. `flag1_static`: a tail call (kind 1) on the flag path: the blocks `pes` and `fail`, the state of the loop of
    the tries (well formed, no call open), the loop, and the head and `last` rewritten.
 
@@ -35,33 +36,33 @@ theorem lookup_mem_pair {tom : List (Nat × Nat)} {a b : Nat} (h : tom.lookup a 
 register it answers and every register of its ops are below `re-gen` after. -/
 theorem softConsM_static (tom : List (Nat × Nat)) :
     ∀ (ned : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (kon : List Pole) (rub : Nat),
-      softConsM tom ned axe k g = some ((kon, rub), g') →
+      softConsO tom ned axe k g = some ((kon, rub), g') →
       (∀ r ∈ flattenNeed ned, r < g.re) → (∀ p ∈ tom, p.2 < g.re) →
       g.re ≤ g'.re ∧ rub < g'.re ∧ ∀ p ∈ kon, ∀ x ∈ Opt.poleRegs p, x < g'.re
   | ned, axe, k, g, g', kon, rub, hk, hn, ht => by
     cases hl : tom.lookup axe with
     | some r' =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       have hk' := Option.some.inj hk
       cases hk'
       exact ⟨Nat.le_refl _, ht _ (lookup_mem_pair hl), fun p hp => by cases hp⟩
     | none =>
       cases ned with
       | this r =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         have hk' := Option.some.inj hk
         cases hk'
         exact ⟨Nat.le_refl _, hn rub (by simp [flattenNeed]), fun p hp => by cases hp⟩
       | both r h t =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         have hk' := Option.some.inj hk
         cases hk'
         exact ⟨Nat.le_refl _, hn rub (by simp [flattenNeed]), fun p hp => by cases hp⟩
       | lax a b c d =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         simp [crashM] at hk
       | none =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         obtain ⟨r, g1, e1, hk⟩ := bindC_some hk
         have e1' : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := e1
         cases e1'
@@ -77,7 +78,7 @@ theorem softConsM_static (tom : List (Nat × Nat)) :
           subst hx
           exact Nat.lt_succ_self _
       | pair h t =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         obtain ⟨⟨oh, rh⟩, g1, e1, hk⟩ := bindC_some hk
         obtain ⟨⟨ot, rt⟩, g2, e2, hk⟩ := bindC_some hk
         obtain ⟨r, g3, e3, hk⟩ := bindC_some hk
@@ -102,12 +103,12 @@ theorem softConsM_static (tom : List (Nat × Nat)) :
 
 /-! ## 2. `+soft-emit` up to `+soft-cons` -/
 
-/-- **The rest of `+soft-emit` behind `+soft-cons`** (the text of `softEmit` from `if s.kin = 2`): the head's
+/-- **The rest of `+soft-emit` behind `+soft-cons`** (the text of `softEmitO` from `if s.kin = 2`): the head's
 ops `ops`, the tries, the jumps `ht` of the head and `lt` of `last`, the terminator `hfin` of the head, the ops
 `kon` of `+soft-cons` and their register `rub`. -/
 def softEmitRest (o : Nat) (s : SoftCall) (ops : List Pole) (tries : List (Nat × Nat × Need)) (ht lt : Jmp)
     (hfin : Termin) (kon : List Pole) (rub : Nat) : CM TM Unit :=
-  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
+  if s.kin = 2 then softEmitMeanO s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re
@@ -140,7 +141,7 @@ set_option maxHeartbeats 1600000 in
 /-- **`+soft-emit` of an open call whose cuts hand on a cell, up to `+soft-cons`**: the head and `last` are the
 hops of (SHAPE), `last` has no op, `+soft-cons` answers, and the rest is `softEmitRest`. -/
 theorem softEmit_tries {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g'))
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g'))
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -148,7 +149,7 @@ theorem softEmit_tries {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     ∃ bH kon rub g2,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
       softEmitRest o e (bH.body ++ (opsC ++ softMoves topsC)) (softTriesP topsC) (jmp0 o) (jmp0 e.plain) bH.fin
         kon rub g2 = some ((), g') := by
   have sh := hok.dom.shape o e he
@@ -162,7 +163,7 @@ theorem softEmit_tries {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     have e0 : some ((([] : List Pole), ([] : List (Nat × Nat × Need))), s.g) = some ((opsC, topsC), g1) := hc
     cases e0
     exact hnt rfl
-  unfold softEmit at hE
+  unfold softEmitO at hE
   rw [if_neg hreq, hax] at hE
   obtain ⟨⟨opsC', topsC'⟩, gc, hc', hE⟩ := bindC_some hE
   rw [hc] at hc'
@@ -343,7 +344,7 @@ the blocks `pes` (the jump to the subject version, at the old `bo-gen`) and `fai
 the next label) are emitted on a well formed state without the open calls, and the rest goes by `+soft-free`
 on the state `sP` after the two blocks: `flag` where it says no, the tries behind `last` where it says yes. -/
 theorem k1_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 1)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -351,7 +352,7 @@ theorem k1_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     ∃ bH kon rub g2,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
       g2 = { s.g with re := g2.re } ∧ g1.re ≤ g2.re ∧ rub < g2.re ∧
       StOK (emitS (emitS (rew (noSoft s) g2.re) ⟨[], [], jumpOpR e.b e.rin (some rub) []⟩)
         ⟨[], kon, Termin.hop (jmp0 s.g.bo)⟩) ∧

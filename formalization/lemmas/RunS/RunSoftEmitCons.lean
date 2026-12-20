@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitCut
+import lemmas.RunS.SoftEmitOld
 
 /-! # The law of `+soft-cons` (Hoon line 5807): its ops make the callee's subject
 
@@ -58,8 +59,8 @@ def ConsConc (u : Nat → Nat) (B : Nat) (tom : List (Nat × Nat)) (ned : Need) 
 /-- At a node of `tom`: no op, the register of the node. -/
 theorem soft_cons_hit (u : Nat → Nat) (B : Nat) (tom : List (Nat × Nat)) (ned : Need) (axe : Nat) (k : Sock)
     (g g' : Gen TM) (kon : List Pole) (rub r : Nat) (hl : tom.lookup axe = some r)
-    (hk : softConsM tom ned axe k g = some ((kon, rub), g')) : ConsConc u B tom ned axe k g g' kon rub := by
-  rw [softConsM.eq_def] at hk; simp only [hl] at hk
+    (hk : softConsO tom ned axe k g = some ((kon, rub), g')) : ConsConc u B tom ned axe k g g' kon rub := by
+  rw [softConsO.eq_def] at hk; simp only [hl] at hk
   have hk' := Option.some.inj hk
   cases hk'
   refine ⟨rfl, Nat.le_refl _, ?_⟩
@@ -74,12 +75,12 @@ set_option maxHeartbeats 1600000 in
 /-- **The law of `+soft-cons`** (Hoon line 5807), for a renaming `u` that keeps every register from `B` on. -/
 theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) (tom : List (Nat × Nat)) :
     ∀ (ned : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (kon : List Pole) (rub : Nat),
-      softConsM tom ned axe k g = some ((kon, rub), g') → ConsConc u B tom ned axe k g g' kon rub
+      softConsO tom ned axe k g = some ((kon, rub), g') → ConsConc u B tom ned axe k g g' kon rub
   | Need.this r, axe, k, g, g', kon, rub, hk => by
     cases hl : tom.lookup axe with
     | some r' => exact soft_cons_hit u B tom _ axe k g g' kon rub r' hl hk
     | none =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, ?_⟩
@@ -93,7 +94,7 @@ theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
     cases hl : tom.lookup axe with
     | some r' => exact soft_cons_hit u B tom _ axe k g g' kon rub r' hl hk
     | none =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       have hk' := Option.some.inj hk
       cases hk'
       refine ⟨rfl, Nat.le_refl _, ?_⟩
@@ -107,13 +108,13 @@ theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
     cases hl : tom.lookup axe with
     | some r' => exact soft_cons_hit u B tom _ axe k g g' kon rub r' hl hk
     | none =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       simp [crashM] at hk
   | Need.none, axe, k, g, g', kon, rub, hk => by
     cases hl : tom.lookup axe with
     | some r' => exact soft_cons_hit u B tom _ axe k g g' kon rub r' hl hk
     | none =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       obtain ⟨r, g1, e1, hk⟩ := bindC_some hk
       have e1' : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := e1
       cases e1'
@@ -138,7 +139,7 @@ theorem soft_cons (u : Nat → Nat) (B : Nat) (hu : ∀ y, B ≤ y → u y = y) 
     cases hl : tom.lookup axe with
     | some r' => exact soft_cons_hit u B tom _ axe k g g' kon rub r' hl hk
     | none =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       obtain ⟨⟨oh, rh⟩, g1, e1, hk⟩ := bindC_some hk
       obtain ⟨⟨ot, rt⟩, g2, e2, hk⟩ := bindC_some hk
       obtain ⟨r, g3, e3, hk⟩ := bindC_some hk

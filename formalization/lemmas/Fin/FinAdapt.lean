@@ -56,9 +56,10 @@ theorem fin_of_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hSimS : ¬ (HoonMap.get S.s1.sofp S.nex.th.there = none ∧
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
-    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
+    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
-  fin_of_s1_block env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT
+  fin_of_s1_block env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT hWk
 
 /-- **(FIN) at a pessimized shape, from the state behind `+run`, the leaves discharged, (COERCE) owed at soft
 labels only.** -/
@@ -73,10 +74,11 @@ theorem fin_of_run_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   fin_of_s1_pes_block env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT
-    hcb hnb
+    hcb hnb hWk
 
 /-! ## 2. (LAXFLAT) and the static part of `S1Pre` (the soft-call track's `run_laxFlat`, `run_preStS`) -/
 
@@ -225,9 +227,13 @@ theorem sureLoopT_none (o blk : Nat) : ∀ (nd : Need) (up : Option (Nat × Nat 
     | this d => simp only [sureLoopT, sureLoopS]
     | lax g d th tt => simp only [sureLoopT, sureLoopS]
     | pair tp tq =>
-      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ tp, sureLoopT_none o blk t _ _ tq]
+      have e : askWhole Option.none h t tp tq = false := by simp [askWhole]
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ tp, sureLoopT_none o blk t _ _ tq, e,
+        Bool.false_eq_true, if_false]
     | both d th tt =>
-      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ th, sureLoopT_none o blk t _ _ tt]
+      have e : askWhole Option.none h t th tt = false := by simp [askWhole]
+      simp only [sureLoopT, sureLoopS, sureLoopT_none o blk h _ _ th, sureLoopT_none o blk t _ _ tt, e,
+        Bool.false_eq_true, if_false]
 
 theorem coerceLazyT_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s : GenSf TM}
     (hp : HoonMap.get s.sofp o = none) : coerceLazyT ned o sur less s = coerceLazyS ned o sur less s := by
@@ -291,11 +297,12 @@ theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
-    (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S) :
+    (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
-    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2
+    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2 hWk
 
 /-- **(FIN) at a pessimized shape, from `Cls`**, the same discharged. -/
 theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -303,10 +310,10 @@ theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
     (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    (hcb : code b = some nm) (hnb : env.need b = some str.need) (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
-    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2 hcb hnb
+    (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2 hcb hnb hWk
 
 end Formalization.SkaModel.RunSpec

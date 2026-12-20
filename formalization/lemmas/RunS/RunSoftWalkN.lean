@@ -45,11 +45,8 @@ def walkN : Need → Sock → Noun → Option Noun
     (walkN h (So.hed k) x).bind fun a => (walkN t (So.tel k) y).map fun b => Noun.cell a b
   | _, _, v => some v
 
-/-- The need has a part with nothing in it below no `%this` and no `%both` (`+need-has-none` of the diff). -/
-def needHasNone : Need → Bool
-  | Need.none => true
-  | Need.pair h t => needHasNone h || needHasNone t
-  | _ => false
+/-! `needHasNone` (`+need-has-none`) is the model's since the Hoon round of 2026-12-20
+(`lemmas/Run/Model/Ska/CoerceSoft.lean`). -/
 
 /-- **Where the need has no part with nothing in it the walk is the identity**: the part is handed on whole, as
 today, and no test is emitted. -/

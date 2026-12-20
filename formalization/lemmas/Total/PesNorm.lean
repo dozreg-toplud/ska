@@ -192,7 +192,7 @@ theorem coerceSoftM_shape {b : Bell} {rin : Option Noun} {np : NeedOrd} {ned : N
   have hs := coerceSoftW_shape np ned [] g _ g1 e1
   obtain ⟨a, g2, -, h⟩ := st_bind_inv h
   have h' : (if req = [] ∨ a.drop = true then pure (nd, o) else do
-      let (kon, rub) ← softConsM [] nd 1 b.less
+      let (_, kon, rub) ← softConsM [] nd 1 b.less
       let fail ← emit ⟨[], kon, jumpOpR b rin (some rub) []⟩
       let first ← req.foldlM (fun nxt (x : Nat × Need) => match x with | (r, n) => monoTryCall n nxt r fail) o
       pure (nd, first) : CM TM (Need × Nat)) g2 = some (out, g') := h

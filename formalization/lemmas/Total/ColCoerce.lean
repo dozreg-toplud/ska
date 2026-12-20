@@ -1,4 +1,5 @@
 import lemmas.Total.ColCover
+import lemmas.RunS.LaxOpen
 
 /-! # `+coerce-lazy` returns (track TOT, run eight, 2026-12-20)
 
@@ -295,6 +296,14 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
       exact Ret.liftL (addOps_retRR h.hblk _)
     | pair tp tq =>
       simp only [sureLoopS]
+      by_cases haw : askWhole sof hh t tp tq = true
+      · rw [if_pos haw]
+        cases hs : sof with
+        | none => rw [hs] at haw; simp [askWhole] at haw
+        | some sp =>
+          obtain ⟨c, hc, -, hp⟩ := h.hloop.soft sp (by rw [h.hsof, hs])
+          exact softAsk_ret (by rw [h.hsof, hs]) hc h.hx hp
+      rw [if_neg haw]
       refine Ret.bind (ihh _ _ tp s (h.sub (KeepsL.refl s) (xDown_ne sof h.hx 2 (Or.inl rfl))
         (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
         (fun hu => by cases hu))) fun _ s1 k1 => ?_
@@ -304,6 +313,14 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
     | both d th tt =>
       simp only [sureLoopS]
       rw [if_neg (fun e => hr.2 (by simp [flattenNeed, e]))]
+      by_cases haw : askWhole sof hh t th tt = true
+      · rw [if_pos haw]
+        cases hs : sof with
+        | none => rw [hs] at haw; simp [askWhole] at haw
+        | some sp =>
+          obtain ⟨c, hc, -, hp⟩ := h.hloop.soft sp (by rw [h.hsof, hs])
+          exact softAsk_ret (by rw [h.hsof, hs]) hc h.hx hp
+      rw [if_neg haw]
       refine Ret.bind (Ret.liftL (addOps_retRR h.hblk _)) fun _ s0 k0 => ?_
       refine Ret.bind (ihh _ _ th s0 (h.sub k0 (xDown_ne sof h.hx 2 (Or.inl rfl))
         (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
@@ -312,13 +329,18 @@ theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (u
         (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.2 (hupn 3)
         (fun hu => by cases hu))).mono fun _ _ k2 => (k0.trans k1).trans k2
 
-/-! ## 3. `+coerce-sure` and `+coerce-lazy` -/
+/-! ## 3. `+lax-open` (the round of 2026-12-20): the registers and the ops
+
+The laws are in `lemmas/RunS/LaxOpen.lean` (`laxOpen_sub`, `laxOpen_noLax`), shared with the finish track. -/
+
+/-! ## 4. `+coerce-sure` and `+coerce-lazy` -/
 
 /-- **(COVER)** of one sure need under the registers `ned` of the collapsed shape, for a bell that knows `less`:
-the need with the looks that neither the cape nor the shape answers is under the shape. -/
+the need, opened by `+lax-open` along the looks that neither the cape nor the shape answers (the round of
+2026-12-20) and with those looks, is under the shape. -/
 def Cover (less : Cape) (ned : Need) (sur : Sure LS) : Prop :=
-  ∀ l : LS, coerceLok sur.lok less ned = some l → ∀ t, lookOrd (needToOrd sur.ned) l = some t →
-    LeO t (needToOrd ned)
+  ∀ l : LS, coerceLok sur.lok less ned = some l →
+    ∀ t, lookOrd (needToOrd (laxOpen ned sur.ned (HoonSet.toList l)).1) l = some t → LeO t (needToOrd ned)
 
 /-- What `+coerce-sure` needs of the registers of the shape, for the need `sur`: no `%lax`, defined registers
 that are no registers of `sur`, and (COVER). -/
@@ -350,13 +372,18 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     rw [if_neg (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
-    refine Ret.bind (sureRequireLook_retY (sur := ⟨sur.ned, l'⟩) h0 hg.regs) fun nl s1 h1 => ?_
+    have hsb := laxOpen_sub ned sur.ned (HoonSet.toList l')
+    cases hop : laxOpen ned sur.ned (HoonSet.toList l') with
+    | mk opn pre =>
+    rw [hop] at hsb
+    have hregs : NeedOK _ opn := ⟨hg.regs.1.sublist hsb, fun x hx => hg.regs.2 x (hsb.subset hx)⟩
+    refine Ret.bind (sureRequireLook_retY (sur := ⟨opn, l'⟩) h0 hregs) fun nl s1 h1 => ?_
     obtain ⟨tgt, lop⟩ := nl
     obtain ⟨k1, -, hreg, hord⟩ := h1
     show Ret (ite _ crashS _) s1 _
     rw [if_neg (by simp)]
     have hb1 : Blk s1.g o := (hg.loop.plain hsf).keep k1.g.keep
-    refine Ret.bind (Ret.liftL (addOps_retRR hb1 lop)) fun _ s2 k2 => ?_
+    refine Ret.bind (Ret.liftL (addOps_retRR hb1 _)) fun _ s2 k2 => ?_
     have k12 := k1.trans k2
     refine (sureLoopS_ret ned none 1 tgt s2 ?_).mono fun _ _ k3 => k12.trans k3
     exact
@@ -366,14 +393,14 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
         hx := Nat.one_ne_zero
         hup := fun u hu => by cases hu
         hnolax := hs.nolax
-        hle := fun _ => hs.cover l' hl _ hord
+        hle := fun _ => hs.cover l' hl (needToOrd tgt) (by rw [hop]; exact hord)
         hnd := fun r hr => ⟨Nat.lt_of_lt_of_le (hs.regs r hr).1 k12.g.re, fun c => by
           rcases hreg r c with c1 | c1
-          · exact (hs.regs r hr).2 c1
+          · exact (hs.regs r hr).2 (hsb.subset c1)
           · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hs.regs r hr).1 c1.1)⟩
         htgt := fun r hr => by
           rcases hreg r hr with c1 | c1
-          · exact Nat.lt_of_lt_of_le (hg.regs.2 r c1) k12.g.re
+          · exact Nat.lt_of_lt_of_le (hg.regs.2 r (hsb.subset c1)) k12.g.re
           · exact Nat.lt_of_lt_of_le c1.2 k2.g.re }
   | some sp =>
     obtain ⟨hlook, hnl, hbsp⟩ := hg.soft sp hsf
@@ -384,15 +411,24 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     rw [if_neg (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
-    refine Ret.bind (sureRequireLook_retY (sur := ⟨sur.ned, l'⟩) h0 hg.regs) fun nl s1 h1 => ?_
+    have hsb := laxOpen_sub ned sur.ned (HoonSet.toList l')
+    have hnx := laxOpen_noLax ned sur.ned (HoonSet.toList l') hnl
+    cases hop : laxOpen ned sur.ned (HoonSet.toList l') with
+    | mk opn pre =>
+    rw [hop] at hsb hnx
+    obtain ⟨hnlo, hpre⟩ := hnx
+    have hpre' : pre = [] := hpre
+    subst hpre'
+    have hregs : NeedOK _ opn := ⟨hg.regs.1.sublist hsb, fun x hx => hg.regs.2 x (hsb.subset hx)⟩
+    refine Ret.bind (sureRequireLook_retY (sur := ⟨opn, l'⟩) h0 hregs) fun nl s1 h1 => ?_
     obtain ⟨tgt, lop⟩ := nl
     obtain ⟨k1, hlop, hreg, hord⟩ := h1
-    have hlop' : lop = [] := hlop hnl
+    have hlop' : lop = [] := hlop hnlo
     subst hlop'
     show Ret (ite _ crashS _) s1 _
     rw [if_neg (by simp)]
     have hb1 : Blk s1.g sp.o := hbsp.keep k1.g.keep
-    refine Ret.bind (Ret.liftL (addOps_retRR hb1 [])) fun _ s2 k2 => ?_
+    refine Ret.bind (Ret.liftL (addOps_retRR hb1 _)) fun _ s2 k2 => ?_
     have k12 := k1.trans k2
     refine (sureLoopS_ret ned none 1 tgt s2 ?_).mono fun _ _ k3 => k12.trans k3
     exact
@@ -402,14 +438,14 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
         hx := Nat.one_ne_zero
         hup := fun u hu => by cases hu
         hnolax := hs.nolax
-        hle := fun _ => hs.cover l' hl _ hord
+        hle := fun _ => hs.cover l' hl (needToOrd tgt) (by rw [hop]; exact hord)
         hnd := fun r hr => ⟨Nat.lt_of_lt_of_le (hs.regs r hr).1 k12.g.re, fun c => by
           rcases hreg r c with c1 | c1
-          · exact (hs.regs r hr).2 c1
+          · exact (hs.regs r hr).2 (hsb.subset c1)
           · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hs.regs r hr).1 c1.1)⟩
         htgt := fun r hr => by
           rcases hreg r hr with c1 | c1
-          · exact Nat.lt_of_lt_of_le (hg.regs.2 r c1) k12.g.re
+          · exact Nat.lt_of_lt_of_le (hg.regs.2 r (hsb.subset c1)) k12.g.re
           · exact Nat.lt_of_lt_of_le c1.2 k2.g.re }
 
 /-- The walk of `+coerce-lazy` over the entries returns. -/

@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitMeanStep
+import lemmas.RunS.SoftEmitOld
 import lemmas.RunS.RunSoftEmitFlag1
 
 /-! # `+soft-emit` for a deferred `%mean` (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
@@ -698,7 +699,7 @@ epilogue are emitted behind `gF` and the epilogue is rewritten to the test of th
 for the order of the blocks of `sP`: `plain`, which now jumps to `join`, jumped to `out` before.  The tests of
 the text give that `plain` and the epilogue have no parameters. -/
 theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -710,7 +711,7 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     ∃ bH kon rub g2 sP gF f,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
       g1.re ≤ g2.re ∧ rub < g2.re ∧ pla.par = [] ∧ epi.par = [] ∧
       sP.g.re = g2.re + 1 ∧ sP.g.bo = s.g.bo + 2 ∧ sP.g.cond = s.g.cond ∧
       (∀ x, HoonMap.get sP.soft x = none) ∧ StOK sP ∧
@@ -754,7 +755,7 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
   -- the text, up to `flag`
   unfold softEmitRest at hrest
   rw [if_pos hk] at hrest
-  unfold softEmitMean at hrest
+  unfold softEmitMeanO at hrest
   rw [haux] at hrest
   dsimp only at hrest
   obtain ⟨rum, ga, ha, hrest⟩ := bindC_some hrest
@@ -1014,7 +1015,7 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
 /-- **`+soft-emit` for a deferred `%mean`, from the text.**  Hypotheses: those of `mean_run` that are no facts
 of the text; `hSubj` for whatever `+soft-cons` gives. -/
 theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -1044,7 +1045,7 @@ theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     (hSB : ∀ q ∈ e.req,
       unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hSubj : ∀ kon rub g2,
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
       SubjOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
         (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub))
     (hAo : Aft e.out)

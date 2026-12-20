@@ -349,11 +349,12 @@ theorem sureLoopS_keM (o blk : Nat) (sof : Option SoftPart) : ∀ (ned : Need) (
     | lax g d th tt => rw [sureLoopS]; exact KeM.addOps blk _
     | pair tp tq =>
       rw [sureLoopS]
-      exact KeM.bind (sureLoopS_keM o blk sof h _ _ tp) fun _ => sureLoopS_keM o blk sof t _ _ tq
+      exact KeM.ite (KeM.softAsk o r _ x)
+        (KeM.bind (sureLoopS_keM o blk sof h _ _ tp) fun _ => sureLoopS_keM o blk sof t _ _ tq)
     | both d th tt =>
       rw [sureLoopS]
-      exact KeM.ite KeM.crash (KeM.bind (KeM.addOps blk _) fun _ =>
-        KeM.bind (sureLoopS_keM o blk sof h _ _ th) fun _ => sureLoopS_keM o blk sof t _ _ tt)
+      exact KeM.ite KeM.crash (KeM.ite (KeM.softAsk o r _ x) (KeM.bind (KeM.addOps blk _) fun _ =>
+        KeM.bind (sureLoopS_keM o blk sof h _ _ th) fun _ => sureLoopS_keM o blk sof t _ _ tt))
 
 /-- `+coerce-sure`. -/
 theorem coerceLazyS_keM (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
@@ -382,9 +383,10 @@ theorem coerceLazyS_keM (ned : Need) (o : Nat) (sur : Sure LS) (less : Cape) :
       cases hc : coerceLok sur.lok less ned with
       | none => rw [hc] at h; cases h
       | some l => rw [hc] at h; cases h; exact ReUp.refl _) fun lok => ?_
+    split
     refine KeM.bind (KeM.liftRe (sureRequireLook_reM _)) fun tl => ?_
     obtain ⟨tgt, lop⟩ := tl
-    exact KeM.ite KeM.crash (KeM.bind (KeM.addOps _ lop) fun _ => sureLoopS_keM o _ sof ned _ _ tgt)
+    exact KeM.ite KeM.crash (KeM.bind (KeM.addOps _ _) fun _ => sureLoopS_keM o _ sof ned _ _ tgt)
 
 theorem walkEntsS_keM {f : Nat → Sure LS → CMS TM Unit} (hf : ∀ o s, KeM (f o s)) :
     ∀ es : List (LazyEnt LS), KeM (walkEntsS f es)

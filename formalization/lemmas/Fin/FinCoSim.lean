@@ -59,8 +59,9 @@ def sureLoopG (o : Nat) : Option (Nat × Nat × Nat) → Nat → Need → Need �
 label. -/
 def coerceGate (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) : CM TM Unit := do
   let lok ← (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS)
-  let (tgt, lop) ← sureRequireLook ⟨sur.ned, lok⟩
-  addOps o lop
+  let (opn, pre) := laxOpen ned sur.ned (HoonSet.toList lok)
+  let (tgt, lop) ← sureRequireLook ⟨opn, lok⟩
+  addOps o (pre ++ lop)
   sureLoopG o Option.none 1 ned tgt
 
 theorem liftS_pure' {α : Type} (a : α) : liftS (pure a : CM TM α) = (pure a : CMS TM α) := by
@@ -116,13 +117,15 @@ theorem sureLoopS_block (o : Nat) : ∀ (nd : Need) (up : Option (Nat × Nat × 
       · rw [if_neg hrd, if_neg hrd]
     | lax g d th tt => simp only [sureLoopS, sureLoopG]
     | pair tp tq =>
-      simp only [sureLoopS, sureLoopG, liftS_bind]
+      simp only [sureLoopS, sureLoopG]
+      rw [if_neg (by simp [askWhole])]
+      simp only [liftS_bind]
       rw [sureLoopS_block o hh, sureLoopS_block o t]
     | both d th tt =>
       simp only [sureLoopS, sureLoopG]
       by_cases hrd : r = d
       · rw [if_pos hrd, if_pos hrd]; exact liftS_crash'.symm
-      · rw [if_neg hrd, if_neg hrd]
+      · rw [if_neg hrd, if_neg hrd, if_neg (by simp [askWhole])]
         simp only [liftS_bind]
         rw [sureLoopS_block o hh, sureLoopS_block o t]
 
@@ -142,6 +145,10 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   obtain ⟨lok, s2, h2, hc⟩ := bindS_some hb
   obtain ⟨g2, h2', e2⟩ := liftS_some h2
   rw [e2] at hc
+  cases hop : laxOpen ned sur.ned (HoonSet.toList lok) with
+  | mk opn pre =>
+  rw [hop] at hc
+  dsimp only at hc
   obtain ⟨⟨tgt, lop⟩, s3, h3, hd⟩ := bindS_some hc
   obtain ⟨g3, h3', e3⟩ := liftS_some h3
   rw [e3] at hd
@@ -151,7 +158,14 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   obtain ⟨g4, h4', e4⟩ := liftS_some h4
   rw [e4, sureLoopS_block] at he
   obtain ⟨g5, h5, e5⟩ := liftS_some he
-  exact ⟨g5, bindC_mk h2' (bindC_mk h3' (bindC_mk h4' h5)), e5⟩
+  refine ⟨g5, bindC_mk h2' ?_, e5⟩
+  show (match laxOpen ned sur.ned (HoonSet.toList lok) with
+    | (opn, pre) => (do
+      let (tgt, lop) ← sureRequireLook ⟨opn, lok⟩
+      addOps o (pre ++ lop)
+      sureLoopG o Option.none 1 ned tgt : CM TM Unit)) g2 = some ((), g5)
+  rw [hop]
+  exact bindC_mk h3' (bindC_mk h4' h5)
 
 theorem walkEntsS_block {ned : Need} {less : Cape} : ∀ (L : List (LazyEnt LS)) (s s' : GenSf TM),
     (∀ e ∈ L, HoonMap.get s.sofp e.o = none) →

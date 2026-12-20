@@ -294,15 +294,17 @@ pushed whole.  `join` takes the pushed noun in `rum`; `fail` makes the trap `rub
 prologue (`%hmp`, asserted `[~ * %hop ~ *]`) goes on to `join` with no noun; the tries always take
 the flag path (`flag`, the arm of line 5361 at the entry: `softFlag`), and the epilogue `epil`
 (asserted `[~ * %hop *]`) takes its pick by the flag: its own block (`epa`, `%hme`) or the pop of
-the trap (`epb`, `%hde %mean`).  `aux`, `out`, `plain` are the entry's. -/
+the trap (`epb`, `%hde %mean`).  `aux`, `out`, `plain` are the entry's.  The walks `wal` of `+soft-cons` go in
+front of `fail` (`+soft-walks`, Hoon 5557; the round of 2026-12-20). -/
 def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
-    (kon : List Pole) (rub : Nat) : CM Map Unit :=
+    (wal : List SoftWalk) (kon : List Pole) (rub : Nat) : CM Map Unit :=
   match aux with
   | Option.none => crashM
   | some (epil, body) => do
     let rum ← re
     let join ← emit ⟨[rum], [], Termin.hop (jmp0 out)⟩
-    let fail ← emit ⟨[], kon ++ [Pole.hdp Tag.mean rub body], Termin.hop ⟨[some rub], join⟩⟩
+    let fail0 ← emit ⟨[], kon ++ [Pole.hdp Tag.mean rub body], Termin.hop ⟨[some rub], join⟩⟩
+    let fail ← softWalksM wal fail0
     let pla ← blobAt plain
     if pla.par ≠ [] ∨ (hopJmp pla.fin).map (·.args) ≠ some [] then crashM else do
     emir plain ⟨[], pla.body, Termin.hop ⟨[Option.none], join⟩⟩
@@ -313,9 +315,10 @@ def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → 
     let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
     emir epil ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩
 
-/-- **`+soft-emit`** (line 5324), the ring `rin.s` a parameter of the subject-version call of
+/-- **`+soft-emit`** (Hoon line 5437), the ring `rin.s` a parameter of the subject-version call of
 `%tail` and `%call`: `jumpOpR` / `callOpR` of it (`%jsp` / `%cal` / `%csl` without a ring, `%jsf` /
-`%caf` / `%csf` with one, lines 5435 to 5453); the kind `%mean` (2, track I9) by `softEmitMean`. -/
+`%caf` / `%csf` with one); the kind `%mean` (2, track I9) by `softEmitMean`.  The walks of `+soft-cons` go in
+front of the block `fail` (`softWalksM`, Hoon 5598; the round of 2026-12-20): the hot path is unchanged. -/
 def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if s.req = [] then pure () else
   match softAxes s.ned 1 [] with
@@ -331,8 +334,8 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
   if tries = [] then emir s.head ⟨[], ops, hed.fin⟩ else do
   let (_, lt) ← hopOf s.last false
   let tom := (topsC.map fun (q, r, _) => (q, r)).reverse
-  let (kon, rub) ← softConsM tom s.ned 1 s.b.less
-  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) kon rub else do
+  let (wal, kon, rub) ← softConsM tom s.ned 1 s.b.less
+  if s.kin = 2 then softEmitMean s.aux s.out s.plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub else do
   let pes ← (if s.kin = 1 then emit ⟨[], [], jumpOpR s.b s.rin (some rub) []⟩
     else if s.kin = 0 then do
       let proOpt ← re
@@ -348,7 +351,8 @@ def softEmit [HoonMapKeys Map] (o : Nat) (s : SoftCall) : CM Map Unit :=
           | Option.none => callOpR s.b s.rin Option.none (some rub) [] proPes],
         Termin.hop ⟨[some proPes], merge⟩⟩
     else crashM : CM Map Nat)
-  let fail ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
+  let fail0 ← emit ⟨[], kon, Termin.hop (jmp0 pes)⟩
+  let fail ← softWalksM wal fail0
   let dfn := (tries.map fun (_, _, n) => flattenNeed n).flatten
   let g ← get
   match softFreeF g.blocks s.last dfn (softFuel g.blocks) [o] [] with

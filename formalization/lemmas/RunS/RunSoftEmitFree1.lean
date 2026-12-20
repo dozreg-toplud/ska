@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSimSet
+import lemmas.RunS.SoftEmitOld
 
 /-! # `+soft-emit` for a tail call on the free path (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
@@ -398,32 +399,32 @@ theorem topMoves_get_out : ∀ (T : List (Nat × Noun × Need)) (m : Regs) (y : 
 before (the ops are `%imm`s and `%con`s into registers that `+re` gave). -/
 theorem softConsM_dst (tom : List (Nat × Nat)) :
     ∀ (ned : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (kon : List Pole) (rub : Nat),
-      softConsM tom ned axe k g = some ((kon, rub), g') →
+      softConsO tom ned axe k g = some ((kon, rub), g') →
       g.re ≤ g'.re ∧ ∀ d ∈ kon.filterMap Opt.aliasDst, g.re ≤ d ∧ d < g'.re
   | ned, axe, k, g, g', kon, rub, hk => by
     cases hl : tom.lookup axe with
     | some r' =>
-      rw [softConsM.eq_def] at hk; simp only [hl] at hk
+      rw [softConsO.eq_def] at hk; simp only [hl] at hk
       have hk' := Option.some.inj hk
       cases hk'
       exact ⟨Nat.le_refl _, fun d hd => by simp at hd⟩
     | none =>
       cases ned with
       | this r =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         have hk' := Option.some.inj hk
         cases hk'
         exact ⟨Nat.le_refl _, fun d hd => by simp at hd⟩
       | both r h t =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         have hk' := Option.some.inj hk
         cases hk'
         exact ⟨Nat.le_refl _, fun d hd => by simp at hd⟩
       | lax a b c d =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         simp [crashM] at hk
       | none =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         obtain ⟨r, g1, e1, hk⟩ := bindC_some hk
         have e1' : some (g.re, { g with re := g.re + 1 }) = some (r, g1) := e1
         cases e1'
@@ -437,7 +438,7 @@ theorem softConsM_dst (tom : List (Nat × Nat)) :
           subst hx
           exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
       | pair h t =>
-        rw [softConsM.eq_def] at hk; simp only [hl] at hk
+        rw [softConsO.eq_def] at hk; simp only [hl] at hk
         obtain ⟨⟨oh, rh⟩, g1, e1, hk⟩ := bindC_some hk
         obtain ⟨⟨ot, rt⟩, g2, e2, hk⟩ := bindC_some hk
         obtain ⟨r, g3, e3, hk⟩ := bindC_some hk
@@ -1104,7 +1105,7 @@ set_option maxHeartbeats 1600000 in
 makes `+soft-free` say yes; the rest is `free1_run`, with (SUBJ) on the free path for the ops that `+soft-cons`
 makes. -/
 theorem soft_emit_free1 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 1)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -1125,7 +1126,7 @@ theorem soft_emit_free1 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
     (hSubj : ∀ kon rub g2,
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
       SubjFreeOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
         (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub)) :
     ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),

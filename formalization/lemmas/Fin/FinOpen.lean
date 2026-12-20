@@ -84,9 +84,19 @@ theorem DoneAt.doneOK {need : Bell → Option NeedOrd} {s3 : GenSf TM} {o : Nat}
     cases e
     exact ⟨h.all, ⟨fun _ hq => (by cases hq), fun _ hq => (by cases hq), fun _ hq => (by cases hq)⟩, h.lab, h.start⟩)
 
-/-- **The closing at s3**: the one-directional (COERCE) from the simulation, `StOK` of s3 and `DoneAt`. -/
+/-- **(WALK-LAW) at s3**, for every blind oracle: `WalkOK` (`RunS/RunSoftDone.lean`) of the state with its soft
+labels forgotten, over `~(tap by soft.gen)`, with no request.  It speaks of the open calls of s3 whose fall walks
+a noun of the cuts along the callee's need (`+soft-walk-emit`, the round of 2026-12-20), and of no other; NOT
+proved (debt (WALK-LAW)); rows `eSubjEq`, `eFreeEq`, `nEmitVar`, `nEmitVarTaken` of H63. -/
+def WalkAt (need : Bell → Option NeedOrd) (s3 : GenSf TM) : Prop :=
+  ∀ {σ : Type} (O : Oracle σ), OracleBlind O need →
+    WalkOK O (A 0) [] ⟨s3.g, s3.soft, HoonMap.empty⟩ (TreapMap.tap s3.soft)
+
+/-- **The closing at s3**: the one-directional (COERCE) from the simulation, `StOK` of s3, `DoneAt`, and
+(WALK-LAW) at s3 (`WalkAt`, the walks of the round of 2026-12-20, debt (WALK-LAW)). -/
 theorem coerceLaw1_of_sim {need : Bell → Option NeedOrd} {less : Sock} {s1 s3 : GenSf TM} {nex : NextL LS}
-    {nedF : Need} (hSim : CoerceSim less s1 nex nedF s3) (hok : StOK s3) (hD : DoneAt need s3 nex.th.there) :
+    {nedF : Need} (hSim : CoerceSim less s1 nex nedF s3) (hok : StOK s3) (hD : DoneAt need s3 nex.th.there)
+    (hWk : WalkAt need s3) :
     CoerceLaw1 need less s1 nex nedF s3 := by
   intro hcl σ O st trace subj mF hB hfit hfill
   obtain ⟨f, hf⟩ := hSim O st trace subj mF hfit hfill
@@ -94,7 +104,13 @@ theorem coerceLaw1_of_sim {need : Bell → Option NeedOrd} {less : Sock} {s1 s3 
   obtain ⟨r3, hr3, hb3⟩ := hf r hr
   obtain ⟨r', hr', hb'⟩ := soft_done_rec (need := need) ⟨O, st, mF, [], trace⟩ s3 (jmp0 nex.th.there) [] hok
     ⟨fun _ hq => (by cases hq), fun _ hq => (by cases hq), List.Pairwise.nil, hD.lab, fun _ hq => (by cases hq)⟩
-    (hD.doneOK O st mF trace) (by simpa [Closes, softRecord] using hcl) hB r3 hr3
+    (hD.doneOK O st mF trace)
+    (by
+      intro sR rq1 store1 hrec
+      have e : some (s3, ([] : List Req), mF) = some (sR, rq1, store1) := hrec
+      cases e
+      exact hWk O hB)
+    (by simpa [Closes, softRecord] using hcl) hB r3 hr3
   exact ⟨r', hr', hb3.trans hb'⟩
 
 /-! ## 2. The adapter of the open law -/
@@ -230,9 +246,10 @@ theorem fin_of_sim (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str) (L : S.runLeaves)
     (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
-    (hD : DoneAt env.need S.s3 S.nex.th.there) :
+    (hD : DoneAt env.need S.s3 S.nex.th.there)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
-  fin_of_leaves1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD)
+  fin_of_leaves1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD hWk)
 
 /-- **(FIN) at a pessimized shape**, with the closing at s3 put in. -/
 theorem fin_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -241,9 +258,10 @@ theorem fin_of_sim_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (S : MemberSteps env snd b nm (some np) str) (L : S.runLeaves)
     (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3) (hok3 : StOK S.s3)
     (hD : DoneAt env.need S.s3 S.nex.th.there)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
-  fin_of_leaves_pes1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD) hcb hnb
+  fin_of_leaves_pes1 env snd code b nm hc hen hsr hcl S L (coerceLaw1_of_sim hSim hok3 hD hWk) hcb hnb
 
 /-! ## 4. From the pre-record invariant at s3; D6 is no hypothesis
 
@@ -277,10 +295,11 @@ theorem fin_of_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     {P : Nat → Nat → Prop} (hP : PreR env.need S.s3 P) (hT : TriesAll S.s3)
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
-    (hlab : S.nex.th.there < S.s3.g.bo) :
+    (hlab : S.nex.th.there < S.s3.g.bo)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   have hD := doneAt_of_preR hP hT hS hlab
-  fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD
+  fin_of_sim env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hWk
 
 /-- **(FIN) at a pessimized shape, without D6.** -/
 theorem fin_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -292,9 +311,10 @@ theorem fin_of_pre_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hS : ∀ x e, HoonMap.get S.s3.soft x = some e →
       StartOK ⟨S.s3.g, S.s3.soft, HoonMap.empty⟩ x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.s3.g.bo)
-    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    (hcb : code b = some nm) (hnb : env.need b = some str.need)
+    (hWk : WalkAt env.need S.s3) :
     FinAtS env.need code b nm str :=
   have hD := doneAt_of_preR hP hT hS hlab
-  fin_of_sim_pes env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hcb hnb
+  fin_of_sim_pes env snd code b nm hc hen hsr hcl S ⟨L, S.d6_of_doneAt hD⟩ hSim hP.ok hD hcb hnb hWk
 
 end Formalization.SkaModel.RunSpec

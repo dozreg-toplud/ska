@@ -183,7 +183,7 @@ theorem memberDone_pes_ret {env : CallEnv} {code : Bell → Option Nomm}
     memberRes_ret he hh hc hx cape dat
   rw [hres'] at hres
   cases hres
-  refine finishS_pes_ret (coerceLazy_member_flat P hcol ho rg ab (H.flat nex s1 hrun)) (fun s3 e3 => ?_) nb
+  refine finishS_pes_ret (coerceLazy_member P hcol ho rg ab) (fun s3 e3 => ?_) nb
     (fun x hx' => (rg x (bakeGo_regs _ _ _ _ hbak x hx')).2)
     (msgOrdKept_pesW bak.1 p cape np (bakeNeed_norm hbak) (hp p hprev) hk) (by rw [hb]; intro e; cases e)
   obtain ⟨g3, ed⟩ := H.soft _ _ s3 hres' e3

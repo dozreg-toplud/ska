@@ -4,10 +4,10 @@ import lemmas.Total.FinStraight
 
 `memberDone_first_ret`: the compile of a function body by `member` at `%done`, with no previous shape, returns
 at every sock that is not `%void`, under the three static hypotheses of `runBody_ret_inst` ((HINTED), (CALLED),
-(N10-AXIS)) and `TailHyp`, the three clauses on the tail that are NOT proved here:
+(N10-AXIS)) and `TailHyp`, the two clauses on the tail that are NOT proved here (a third, `flat`, (LOOK-FLAT) of
+the need that the run hands back, left with the round of 2026-12-20: `+lax-open`, `laxOn_laxOpen` of
+`ColLook.lean`):
 
-* `flat`, (LOOK-FLAT) of the need that the run hands back (`ColMember.lean`; rows `totLookFlat2`,
-  `tailLookFlat2`);
 * `soft`, (SOFT-DONE): `+soft-done` returns at the state that `+coerce-lazy` hands on.  The soft-call track's.
   It is FALSE on reachable hand-built inputs until a fix of the Hoon (`?>` at Hoon 5465; row `tailSoftDone`);
 * `straight`: the block graph that `+soft-done` hands on has `StraightPre` at the block of the `next`
@@ -116,8 +116,6 @@ theorem finishS_none_ret {ring : Bell → Option Noun} {b : Bell} {cape : Cape} 
 
 /-- The clauses on the tail of `member` that are not proved in this track (see the head of the file). -/
 structure TailHyp (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (cape : Cape) (dat : Noun) : Prop where
-  flat : ∀ nex s1, runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-    LookFlat nex.laz
   soft : ∀ (r : MemRes LS) st s3, memberRes env snd nm (Sock.mk cape dat) = some (r, st) →
     coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
     ∃ g3, softDone softEmit TreapMap.tap s3 = some g3
@@ -311,7 +309,7 @@ theorem memberFinish_ret {env : CallEnv} {code : Bell → Option Nomm}
   obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, -, rg, -, ab, -, nb, hres⟩ :=
     memberRes_ret he hh hc hx cape dat
   refine ⟨_, _, hres, noLaxO_of bak.1 nb, ?_⟩
-  refine finishS_none_ret (coerceLazy_member_flat P hcol ho rg ab (H.flat nex s1 hrun)) (fun s3 e3 => ?_) nb
+  refine finishS_none_ret (coerceLazy_member P hcol ho rg ab) (fun s3 e3 => ?_) nb
   obtain ⟨g3, ed⟩ := H.soft _ _ s3 hres e3
   exact ⟨g3, ed, H.straight _ _ s3 g3 hres e3 ed⟩
 

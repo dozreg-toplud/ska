@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitFree1
+import lemmas.RunS.SoftEmitOld
 import lemmas.RunS.RunStepSet
 
 /-! # `+soft-emit` for a call that is no tail call, on the free path (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
@@ -691,7 +692,7 @@ only; three registers are taken (`proOpt = g2.re`, `proPes`, `merged`); the bloc
 calls; the rest goes by `+soft-free` on `sP`.  (PLAIN) `hbP` is needed for the order of the blocks of `sP`:
 `plain`, which now jumps to `merge`, jumped to `out` before. -/
 theorem k0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 0)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 0)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -701,7 +702,7 @@ theorem k0_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     ∃ bH kon rub g2 sP,
       HoonMap.get s.g.blocks e.head = some bH ∧ bH.par = [] ∧ bH.fin = Termin.hop (jmp0 o) ∧
       HoonMap.get s.g.blocks e.last = some ⟨[], [], Termin.hop (jmp0 e.plain)⟩ ∧
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) ∧
       g1.re ≤ g2.re ∧ rub < g2.re ∧
       sP.g.re = g2.re + 3 ∧ sP.g.bo = s.g.bo + 3 ∧ sP.g.cond = s.g.cond ∧
       (∀ x, HoonMap.get sP.soft x = none) ∧ StOK sP ∧
@@ -1011,7 +1012,7 @@ set_option maxHeartbeats 3200000 in
 `eFreeYes` of harness H41) makes `+soft-free` say yes; the rest is `k0_static` and `free0_run`, with (SUBJ) on
 the free path for the ops that `+soft-cons` makes. -/
 theorem soft_emit_free0 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 0)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 0)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -1036,7 +1037,7 @@ theorem soft_emit_free0 {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       unproxy s.g.cond q.1 ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
     (hSubj : ∀ kon rub g2,
-      softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
+      softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2) →
       SubjFreeOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
         (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub))
     (Aft : Nat → Prop) (hAo : Aft e.out)

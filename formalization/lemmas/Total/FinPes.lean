@@ -236,7 +236,7 @@ theorem tel_ne_void {k : Sock} (h : k ≠ Sock.void) : So.tel k ≠ Sock.void :=
 /-- **`+soft-cons` with no `tom` returns** on a need with no `%lax` at a sock that is not `%void`; only `re-gen`
 moves. -/
 theorem softConsM_ret : ∀ (ned : Need) (axe : Nat) (k : Sock) (g : Gen TM), noLax ned = true → k ≠ Sock.void →
-    Ret (softConsM [] ned axe k : CM TM (List Pole × Nat)) g (fun _ g' => ReUp g g') := by
+    Ret (softConsM [] ned axe k : CM TM (List SoftWalk × List Pole × Nat)) g (fun _ g' => ReUp g g') := by
   intro ned
   induction ned with
   | none =>
@@ -254,9 +254,9 @@ theorem softConsM_ret : ∀ (ned : Need) (axe : Nat) (k : Sock) (g : Gen TM), no
     have hn' := noLax_pair hn
     simp only [softConsM, List.lookup]
     refine Ret.bind (ihh _ _ g hn'.1 (hed_ne_void hk)) fun o1 g1 u1 => ?_
-    obtain ⟨oh, rh⟩ := o1
+    obtain ⟨wh, oh, rh⟩ := o1
     refine Ret.bind (iht _ _ g1 hn'.2 (tel_ne_void hk)) fun o2 g2 u2 => ?_
-    obtain ⟨ot, rt⟩ := o2
+    obtain ⟨wt, ot, rt⟩ := o2
     exact Ret.bind (re_reup g2) fun r g3 hp => Ret.pure ((u1.trans u2).trans hp.2.1)
 
 /-! ## The blocks of `+mono-try-call` -/
@@ -611,7 +611,7 @@ theorem coerceSoftM_pes {g : Gen TM} {o : Nat} (h : StraightPre g o)
       have : req = req1 ++ [] := e1
       rw [this, List.append_nil]
     refine Ret.bind (softConsM_ret nd 1 b.less g1 nl hb) fun kr g2 u2 => ?_
-    obtain ⟨kon, rub⟩ := kr
+    obtain ⟨wal, kon, rub⟩ := kr
     have s2 := PStep.reup hP u2
     refine Ret.bind (emit_pstep s2.ext (b := ⟨[], kon, jumpOpR b rin (some rub) []⟩)
       ⟨rfl, ?_, ?_, ?_, ?_⟩) fun fail g3 hp3 => ?_

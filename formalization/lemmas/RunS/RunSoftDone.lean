@@ -1,6 +1,7 @@
 import lemmas.RunS.RunSoftHook
 import lemmas.RunS.RunClose
 import lemmas.RunS.SoftKeeps
+import lemmas.RunS.SoftEmitOld
 
 /-! # `+soft-done`: one call closed on a state with other calls open, and the fold
 
@@ -224,20 +225,34 @@ theorem softEmit_cuts {o : Nat} {e : SoftCall} {g g' : Gen TM} (hE : softEmit o 
     obtain ⟨⟨opsC, topsC⟩, g1, e1, _⟩ := bindC_some hE
     exact ⟨axs, opsC, topsC, g1, rfl, e1⟩
 
+/-- **One call closed, the others open**, the statement: a result of the open code of `s` from a start jump
+that is `StartOK` is a result of the code `g'` with the other calls open (the hybrid state), up to the content
+of mean frames. -/
+def OneOK (O : Oracle σ) (scry : Noun) (rq : List Req) (s : GenSf TM) (o : Nat) (e : SoftCall) (g' : Gen TM) :
+    Prop :=
+  ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
+    runSoft O (unpM s.g) (softX O scry s rq) rq scry st m tr j = some r → StartOK s o e j →
+      ∃ r', runSoft O (unpM g') (softX O scry (hyb s o g') rq) rq scry st m tr j = some r' ∧
+        blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2
+
 set_option maxHeartbeats 1600000 in
 /-- **One call closed, the others open**: the common conclusion of the four one-call laws of `+soft-emit`, at
 the hooks of the state `s` (no soft label left) and of the hybrid state behind `softEmit`.  A result of the open
 code of `s` from a start jump that is `StartOK` is a result of the code behind `softEmit` with the other calls
-open, up to the content of mean frames.  Under `StOK s` and `CallOK` of the call (debt D25). -/
+open, up to the content of mean frames.  Under `StOK s` and `CallOK` of the call (debt D25).
+
+The round of 2026-12-20: the four one-call laws are proved of the text of `+soft-emit` before the round
+(`softEmitO`, `lemmas/RunS/SoftEmitOld.lean`).  Where the text of the round gives the code of the text before
+it, they are the proof; where it gives another code (a walk of `+soft-walk-emit` in front of the block of the
+fall) the conclusion is the hypothesis `hW` (debt (WALK-LAW)). -/
 theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StOK s)
     (hnl : ∀ l, HoonMap.get s.sofp l = none) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
     (hC : CallOK need s o e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g'))
-    (O : Oracle σ) (scry : Noun) (hB : OracleBlind O need) (rq : List Req) (hrq : RqOK s rq) :
-    ∀ (st : σ) (m : Regs) (tr : Trace) (j : Jmp) (r : Tone × σ),
-      runSoft O (unpM s.g) (softX O scry s rq) rq scry st m tr j = some r → StartOK s o e j →
-        ∃ r', runSoft O (unpM g') (softX O scry (hyb s o g') rq) rq scry st m tr j = some r' ∧
-          blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := by
+    (O : Oracle σ) (scry : Noun) (hB : OracleBlind O need) (rq : List Req) (hrq : RqOK s rq)
+    (hW : softEmitO o e s.g ≠ some ((), g') → OneOK O scry rq s o e g') : OneOK O scry rq s o e g' := by
   intro st m tr j r hrun hS
+  by_cases hO : softEmitO o e s.g = some ((), g')
+  case neg => exact hW hO st m tr j r hrun hS
   have hc : g'.cond = s.g.cond := (softEmit_keeps o e s.g () g' hE).1
   have sh := hok.dom.shape o e he
   obtain ⟨bH, hbH, hpH, hfH⟩ := sh.head
@@ -285,7 +300,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = []) → ∃ r', runSoft O (unpM g') (softX O scry (hyb s o g') rq) rq scry st m tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 := fun hnt => by
-    obtain ⟨r', h1, h2⟩ := soft_emit_notry hok he hC.req hE hnt O scry _ _ rq hp hrqo hXo
+    obtain ⟨r', h1, h2⟩ := soft_emit_notry hok he hC.req hO hnt O scry _ _ rq hp hrqo hXo
       (fun x hx => hookOK_hyb hok hnl O scry hc rq _ (fun y hy => hy)
         (fun y e' _ hy hk => hout y e' hy hk) x hx)
       (hin _ hsh) (hin' _ (Or.inl hsh)) (hin' _ (Or.inr rfl)) st m tr j r hrun m ⟨hS.bond, hS.args⟩
@@ -308,7 +323,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
   have hk3 : e.kin = 1 ∨ e.kin = 0 ∨ e.kin = 2 := by have := hC.kin; omega
   rcases hk3 with hk | hk | hk
   · -- a tail call
-    exact soft_emit_free1S hok he hC.req hE hk hax hcu hnt hbO (hFY bO hbO) hBond.1 hBond.2.1 hCov hAp O scry need hB
+    exact soft_emit_free1S hok he hC.req hO hk hax hcu hnt hbO (hFY bO hbO) hBond.1 hBond.2.1 hCov hAp O scry need hB
       (hC.env (by omega)) _ _ rq hp hrqo hXo hX1 (hin _ hsh) (hin' _ (Or.inl hsh)) (hin' _ (Or.inr rfl))
       (hin _ hsl) (hin' _ (Or.inl hsl)) hrql hXn hC.lastPred hBond.2.2 hC.nedNP st m tr j r hrun m
       ⟨hS.bond, hS.last, hS.args⟩ (Agree.refl _ _)
@@ -325,7 +340,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
             (by rw [hyb_soft, if_neg (K.aftN x hx).2.2.2]; exact hsx)
             (fun q _ => by show unproxy g'.cond q.1 = _; rw [hc]) rfl h1 h2 h3 _
             (fun hk' => ⟨Reach.soft hx hsx hk', rfl⟩)
-    exact soft_emit_free0S hok he hC.req hE hk hax hcu hnt hbO K.plain (hFY bO hbO) K.proNP hBond.1 hBond.2.1 hCov
+    exact soft_emit_free0S hok he hC.req hO hk hax hcu hnt hbO K.plain (hFY bO hbO) K.proNP hBond.1 hBond.2.1 hCov
       hAp O scry need hB (hC.env (by omega)) _ _ rq hp hrqo hXo hX1 (hin _ hsh) (hin' _ (Or.inl hsh))
       (hin' _ (Or.inr rfl)) (hin _ hsl) (hin' _ (Or.inl hsl)) hrql (hin _ K.plainNB) (hin' _ (Or.inl K.plainNB))
       hrqp hXn hC.lastPred hBond.2.2 hC.nedNP (Reach s e.out) Reach.refl
@@ -363,7 +378,7 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
           fun hb' => hy.2.2.1 (Before.soft hy.1 hsy hk' hb'), hout y e' hsy hk', hC.outL y e' hsy hk',
           K.outP y e' hsy hk'⟩) x ⟨hxo, hx.2.2.1, hx⟩
     have hD := hS.dom hk epil body K.aux
-    exact soft_emit_meanS hok he hC.req hE hk hax hcu hnt hbO hbP hfP K.aux hbE hEp K.epiN (hFY bO hbO) hC.nedNP
+    exact soft_emit_meanS hok he hC.req hO hk hax hcu hnt hbO hbP hfP K.aux hbE hEp K.epiN (hFY bO hbO) hC.nedNP
       hBond.1 hBond.2.1 hCov hAp O scry need hB _ _ rq hp hrqo hXo Bef (Reach s e.out) hBn hBj hX2
       (hin _ hsh) (hin' _ (Or.inl hsh)) (hin' _ (Or.inr rfl)) (hin _ hsl) (hin' _ (Or.inl hsl)) hrql
       (hin _ K.plainNB) (hin' _ (Or.inl K.plainNB)) hrqp (hin _ K.epiNB) (hin' _ (Or.inl K.epiNB)) hXn
@@ -386,6 +401,16 @@ def HybOK (need : Bell → Option NeedOrd) (rq : List Req) (t : Jmp) : GenSf TM 
   | s, (o, e) :: rest => StOK s ∧ CallOK need s o e ∧ RqOK s rq ∧ StartOK s o e t ∧
       ∀ g', softEmit o e s.g = some ((), g') → HybOK need rq t (hyb s o g') rest
 
+/-- **(WALK-LAW) at every hybrid state of the fold** over the list `l` of the calls still open, from the state
+`s`: where `softEmit` of the call closed next gives another code than the text before the round of 2026-12-20
+(`softEmitO`), that is where a walk of `+soft-walk-emit` is emitted in front of the block of the fall, the call
+is closed as `OneOK` says.  NOT proved (a law of the code of the round; debt (WALK-LAW)); executed with 0 false:
+rows `eSubjEq`, `eFreeEq`, `nEmitVar`, `nEmitVarTaken` of H63. -/
+def WalkOK (O : Oracle σ) (scry : Noun) (rq : List Req) : GenSf TM → List (Nat × SoftCall) → Prop
+  | _, [] => True
+  | s, (o, e) :: rest => ∀ g', softEmit o e s.g = some ((), g') →
+      (softEmitO o e s.g ≠ some ((), g') → OneOK O scry rq s o e g') ∧ WalkOK O scry rq (hyb s o g') rest
+
 /-- With no call open the hooks of a state do nothing. -/
 theorem softX_idle (O : Oracle σ) (scry : Noun) {s : GenSf TM} (rq : List Req)
     (h : ∀ x, HoonMap.get s.soft x = none) : softX O scry s rq = Hook.idle := by
@@ -400,7 +425,7 @@ softEmit l` leaves, run plainly, up to the content of mean frames.  Under `HybOK
 theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : Noun) (hB : OracleBlind O need)
     (rq : List Req) (t : Jmp) : ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Gen TM),
       (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
-      (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → HybOK need rq t s l →
+      (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → HybOK need rq t s l → WalkOK O scry rq s l →
       softDoneL softEmit l s.g = some ((), gF) →
       ∀ (st : σ) (m : Regs) (tr : Trace) (r : Tone × σ),
         runSoft O (unpM s.g) (softX O scry s rq) rq scry st m tr t = some r →
@@ -408,7 +433,7 @@ theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : N
   intro l
   induction l with
   | nil =>
-    intro s gF _ _ hmem _ hD st m tr r hrun
+    intro s gF _ _ hmem _ _ hD st m tr r hrun
     have hD' : some ((), s.g) = some ((), gF) := hD
     cases hD'
     have hnone : ∀ x, HoonMap.get s.soft x = none := fun x => by
@@ -418,14 +443,15 @@ theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : N
     rw [softX_idle O scry rq hnone, runSoft_idle] at hrun
     exact ⟨r, hrun, rfl, rfl⟩
   | cons a rest ih =>
-    intro s gF hnl hnd hmem hH hD st m tr r hrun
+    intro s gF hnl hnd hmem hH hWk hD st m tr r hrun
     obtain ⟨o, e⟩ := a
     obtain ⟨hok, hC, hrq, hS, hnext⟩ := hH
     have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
     obtain ⟨u, g', e1, e2⟩ := bindC_some hD'
     cases u
     have he : HoonMap.get s.soft o = some e := (hmem o e).2 List.mem_cons_self
-    obtain ⟨r1, hr1, hb1, hs1⟩ := soft_emit_one hok hnl he hC e1 O scry hB rq hrq st m tr t r hrun hS
+    obtain ⟨hw1, hwn⟩ := hWk g' e1
+    obtain ⟨r1, hr1, hb1, hs1⟩ := soft_emit_one hok hnl he hC e1 O scry hB rq hrq hw1 st m tr t r hrun hS
     have hnd' : (rest.map (·.1)).Nodup ∧ o ∉ rest.map (·.1) := by
       have := List.nodup_cons.1 (by simpa using hnd : (o :: rest.map (·.1)).Nodup)
       exact ⟨this.2, this.1⟩
@@ -444,7 +470,7 @@ theorem softDoneL_run {need : Bell → Option NeedOrd} (O : Oracle σ) (scry : N
             · exact absurd (congrArg Prod.fst h) hx
             · exact h
           · intro h; exact List.mem_cons_of_mem _ h)
-      (hnext g' e1) e2 st m tr r1 hr1
+      (hnext g' e1) hwn e2 st m tr r1 hr1
     exact ⟨r', hr', hb1.trans hb', hs1.trans hs'⟩
 
 /-! ## 5. `soft_done`: (SOFT-EMIT) in the direction open => closed -/
@@ -493,11 +519,20 @@ def DoneOK (need : Bell → Option NeedOrd) (w : World σ) (s : GenSf TM) (t : J
   ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
     HybOK need rq1 t ⟨sR.g, sR.soft, HoonMap.empty⟩ (TreapMap.tap sR.soft)
 
+/-- **(WALK-LAW) of `+soft-done`** on the state `s` under the requests `rq`: `WalkOK` from the state behind
+`softRecord`, its soft labels forgotten, over `~(tap by soft.gen)`, at the oracle of the world.  A hypothesis of
+the laws of `+soft-done` since the round of 2026-12-20 (debt (WALK-LAW)): it speaks of the calls whose fall
+walks a noun of the cuts along the callee's need, and of no other. -/
+def WalkLaw (w : World σ) (s : GenSf TM) (rq : List Req) : Prop :=
+  ∀ sR rq1 store1, softRecord (rq ++ w.frames) s w.store [] = some (sR, rq1, store1) →
+    WalkOK w.O (A 0) rq1 ⟨sR.g, sR.soft, HoonMap.empty⟩ (TreapMap.tap sR.soft)
+
 /-- **(SOFT-EMIT), open => closed**: where `+soft-done` closes the state under the requests, a result of the
 open code with the soft steps (`RunS`) is a result of the closed code (`Run`), up to the content of mean frames,
-for a blind oracle.  Under `RecordLaw` (phase I) and `DoneOK` (`CallOK` at every hybrid state: debt D25). -/
+for a blind oracle.  Under `RecordLaw` (phase I), `DoneOK` (`CallOK` at every hybrid state: debt D25) and
+`WalkLaw` (the walks of the round of 2026-12-20: debt (WALK-LAW)). -/
 theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM) (t : Jmp) (rq : List Req)
-    (hR : RecordLaw w s t rq) (hH : DoneOK need w s t rq) (hCl : Closes w s rq = true)
+    (hR : RecordLaw w s t rq) (hH : DoneOK need w s t rq) (hWk : WalkLaw w s rq) (hCl : Closes w s rq = true)
     (hB : OracleBlind w.O need) :
     ∀ r, RunS w s t rq = some r → ∃ r', Run w s t rq = some r' ∧ blur (some r) = blur (some r') := by
   intro r hr
@@ -546,7 +581,7 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
           (by
             rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
             exact (TreapMap.tap_pairwise sR.soft).imp fun h => h.1)
-          (fun x e => (TreapMap.mem_tap sR.soft x e).symm) hH' hD w.st store1 w.trace r0 h1
+          (fun x e => (TreapMap.mem_tap sR.soft x e).symm) hH' (hWk sR rq1 store1 hrec) hD w.st store1 w.trace r0 h1
         refine ⟨r'.1, ?_, by rw [← hr0]; exact hb⟩
         unfold Run
         rw [hrec]
@@ -556,7 +591,8 @@ theorem soft_done {need : Bell → Option NeedOrd} (w : World σ) (s : GenSf TM)
 replaced by its two parts in the direction open => closed): the code that `+soft-done` makes of the state after
 `+run` gives what the plain interpreter gives, up to the content of mean frames.  Beyond the premises of
 `cls_lawRUNSP_done`: `+soft-done` closes `s1` under the requests of the need handed back (`hC1`), `RecordLaw`
-there (phase I, NOT proved) and `DoneOK` there (debt D25, the tower pass). -/
+there (phase I, NOT proved), `DoneOK` there (debt D25, the tower pass) and `WalkLaw` there (the walks of the round
+of 2026-12-20, debt (WALK-LAW)). -/
 theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
@@ -571,7 +607,8 @@ theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
     (hR1 : RecordLaw w s1 nex.th (about subj nex.th.there nex.laz f))
-    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f)) :
+    (hH1 : DoneOK env.need w s1 nex.th (about subj nex.th.there nex.laz f))
+    (hW1 : WalkLaw w s1 (about subj nex.th.there nex.laz f)) :
     blur (Run w s1 nex.th (about subj nex.th.there nex.laz f)) =
       blur (nommF libT (A 0) code fuel w.trace subj nm) := by
   obtain ⟨f', he⟩ := cls_lawRUNSP_done env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw
@@ -597,7 +634,7 @@ theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     | none => rw [hn] at hs; cases hs
     | some r => rw [hn] at he'; cases r <;> cases he'
   | some r =>
-    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hC1 ⟨hSame, hO.trace⟩ r hrs
+    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hW1 hC1 ⟨hSame, hO.trace⟩ r hrs
     rw [hr', ← hb, ← hrs]; exact he'
 
 end Formalization.SkaModel.RunSpec

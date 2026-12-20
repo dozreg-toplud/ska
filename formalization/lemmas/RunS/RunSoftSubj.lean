@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitMean
+import lemmas.RunS.SoftEmitOld
 import lemmas.RunS.RunSoftEmitFree0
 
 /-! # (SUBJ) as a lemma, part 1: the two subjects of a soft call whose try has failed
@@ -745,7 +746,7 @@ theorem subj_fail {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
+    (hk : softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = [])
     (V : Nat → Noun) (H : HCut) (a : Regs)
     (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧
@@ -1016,7 +1017,7 @@ theorem subj_body {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
+    (hk : softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = [])
     (V : Nat → Noun) (H : HCut) (st : σ) (tr : Trace) (a mo mK : Regs)
     (hr : ∀ q ∈ e.req.reverse, noLax q.2.1 = true ∧
@@ -1163,7 +1164,7 @@ theorem subj_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Hoo
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
+    (hk : softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = []) :
     SubjOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
       (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub) := by
@@ -1193,7 +1194,7 @@ theorem subj_free_ok {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he 
       ((softTriesP topsC).map fun (_, _, n) => flattenNeed n).flatten e.ned 1 = true)
     (hAp : ∀ t ∈ topsC, ∀ t' ∈ topsC, under t.1 t'.1 → t = t')
     {kon : List Pole} {rub : Nat} {g2 : Gen TM}
-    (hk : softConsM ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
+    (hk : softConsO ((topsC.map fun (q, r, _) => (q, r)).reverse) e.ned 1 e.b.less g1 = some ((kon, rub), g2))
     (O : Oracle σ) (scry : Noun) (rq : List Req) (hp : rq.filter (atBond s o) = []) :
     SubjFreeOK O scry s rq o e topsC (bO.body.map (renPole (unproxy s.g.cond)))
       (kon.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond rub) := by
@@ -1398,7 +1399,7 @@ theorem cuts_src {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 1)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 1)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -1440,7 +1441,7 @@ theorem soft_emit_free1S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 0)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 0)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
@@ -1495,7 +1496,7 @@ theorem soft_emit_free0S {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} 
 (BOND-PURE) `hPure`, (REQ-NODEF) `hND`, (COVER) `hCov` and (TOPS-APART) `hAp` (rows `eSubjPure`, `eReqNoDef`,
 `eCover`, `eTopsApart` of harness H46). -/
 theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g')) (hk : e.kin = 2)
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g')) (hk : e.kin = 2)
     {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))

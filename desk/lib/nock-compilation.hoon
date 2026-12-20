@@ -5536,7 +5536,8 @@
     =/  tom=(map @ @uvre)
       (malt (turn tops.cut |=([q=@ r=@uvre ned=need] [q r])))
     ::
-    =^  [kon=(list pole) rub=@uvre]  gen  (soft-cons ned.s tom less.b.s)
+    =^  [wal=(list soft-walk) kon=(list pole) rub=@uvre]  gen
+      (soft-cons ned.s tom less.b.s)
     ::  A trap whose arm lacks a part is pushed as the plain interpreter
     ::  pushes it: the trap itself, which is the subject of its arm, for
     ::  the renderer to run.  The epilogue of that frame is another: it
@@ -5551,7 +5552,9 @@
         %^  emit  ~
           (snoc kon `pole`[%hdp %mean rub body])
         [%hop ~[`rub] join]
+      ::  the nouns that are walked, first
       ::
+      =^  fail=@uwoo  gen  (soft-walks wal fail)
       =/  pla=blob  (~(got by blocks.gen) plain.s)
       ?>  ?=([~ * %hop ~ *] pla)
       =.  gen  (emir plain.s ~ body.pla %hop ~[~] join)
@@ -5590,6 +5593,9 @@
       [%hop ~[`pro-pes] merge]
     ::
     =^  fail=@uwoo  gen  (emit ~ kon %hop ~ pes)
+    ::  the nouns that are walked, first
+    ::
+    =^  fail=@uwoo  gen  (soft-walks wal fail)
     ::  the registers that the tries define
     ::
     =/  def=(set @uvre)
@@ -5800,35 +5806,103 @@
         chk.b
     ==
   ::  +soft-cons: the subject of a callee as a noun, from the registers of
-  ::  its need .ned: the nouns in .tops where they are (a noun that was
-  ::  tried is whole in its source), and what the callee's bell knows (.k)
-  ::  where the need has nothing: where the bell knows nothing either, the
-  ::  callee reads nothing
+  ::  its need .ned: the nouns in .tops where they are, and what the
+  ::  callee's bell knows (.k) where the need has nothing: where the bell
+  ::  knows nothing either, the callee reads nothing.  A noun of .tops is
+  ::  whole in its source.  Where the need below it has no part with
+  ::  nothing in it, the callee gets that noun as it is; else the noun is
+  ::  walked first (+soft-walk), and the walk is produced in .wal: this
+  ::  is the cold path, and the subject it makes is the same noun whatever
+  ::  was taken apart before the call and whatever was left whole
   ::
   ++  soft-cons
     |=  [ned=need tops=(map @ @uvre) k=sock]
-    ^-  [[(list pole) @uvre] _gen]
+    ^-  [[wal=(list soft-walk) (list pole) @uvre] _gen]
     =/  axe=@  1
-    |-  ^-  [[(list pole) @uvre] _gen]
-    ?^  t=(~(get by tops) axe)  [[~ u.t] gen]
-    ?:  ?=(%this -.ned)  [[~ r.ned] gen]
-    ?:  ?=(%both -.ned)  [[~ r.ned] gen]
+    |-  ^-  [[wal=(list soft-walk) (list pole) @uvre] _gen]
+    ?^  t=(~(get by tops) axe)
+      ?.  (need-has-none ned)  [[~ ~ u.t] gen]
+      =^  res  gen  re
+      [[[u.t ned k res]~ ~ res] gen]
+    ?:  ?=(%this -.ned)  [[~ ~ r.ned] gen]
+    ?:  ?=(%both -.ned)  [[~ ~ r.ned] gen]
     ::  nothing of the callee's below: the noun of its bell, which has
     ::  what the bell knows, and elsewhere what nothing reads
     ::
     ?:  ?=(%none -.ned)
       =^  r  gen  re
-      [[[%imm +.k r]~ r] gen]
+      [[~ [%imm +.k r]~ r] gen]
     ?:  ?=(%lax -.ned)  ~|(%lax-in-a-shape !!)
     =/  [h=need t=need]  ned
-    =^  [oh=(list pole) rh=@uvre]  gen
+    =^  [wh=(list soft-walk) oh=(list pole) rh=@uvre]  gen
       $(ned h, k (hed:so k), axe (peg axe 2))
     ::
-    =^  [ot=(list pole) rt=@uvre]  gen
+    =^  [wt=(list soft-walk) ot=(list pole) rt=@uvre]  gen
       $(ned t, k (tel:so k), axe (peg axe 3))
     ::
     =^  r  gen  re
-    [[:(weld oh ot `(list pole)`[%con rh rt r]~) r] gen]
+    [[(weld wh wt) :(weld oh ot `(list pole)`[%con rh rt r]~) r] gen]
+  ::  $soft-walk: a noun to walk on the cold path of a soft call: its
+  ::  register .src, the need .ned of the callee there, what the callee's
+  ::  bell knows there (.k), and the register .res of the result
+  ::
+  +$  soft-walk  [src=@uvre ned=need k=sock res=@uvre]
+  ::  +need-has-none: the need has a part with nothing in it.  A %this and
+  ::  a %both take their noun whole
+  ::
+  ++  need-has-none
+    |=  ned=need
+    ^-  ?
+    ?:  ?=(%none -.ned)  &
+    ?:  ?=(?(%this %both %lax) -.ned)  |
+    |($(ned -.ned) $(ned +.ned))
+  ::  +soft-walks: the walks .wal in front of the block .nxt.  Produces
+  ::  the block to enter
+  ::
+  ++  soft-walks
+    |=  [wal=(list soft-walk) nxt=@uwoo]
+    ^-  [@uwoo _gen]
+    =.  wal  (flop wal)
+    |-  ^-  [@uwoo _gen]
+    ?~  wal  [nxt gen]
+    =^  n  gen  (soft-walk-emit i.wal nxt)
+    $(wal t.wal, nxt n)
+  ::  +soft-walk-emit: the noun in .src as the callee gets it on the cold
+  ::  path, in .res: along the callee's need .ned a cell goes on into its
+  ::  halves and an atom is whole, as the noun of a failed try is; where
+  ::  the need has nothing, what the callee's bell knows (.k), as
+  ::  +soft-cons has it.  The blocks go on to .nxt; produces the first.
+  ::  Where no part of .ned has nothing there is no block, and .res is
+  ::  .src
+  ::
+  ++  soft-walk-emit
+    |=  [soft-walk nxt=@uwoo]
+    ^-  [@uwoo _gen]
+    ?.  (need-has-none ned)  [nxt gen]
+    ?:  ?=(%none -.ned)  (emit ~ [%imm +.k res]~ %hop ~ nxt)
+    ?:  ?=(?(%this %both %lax) -.ned)  !!
+    =/  [h=need t=need]  ned
+    ::  both ways meet in .mer with the result
+    ::
+    =^  mer=@uwoo  gen  (emit ~[res] ~ %hop ~ nxt)
+    =^  atm=@uwoo  gen  (emit ~ ~ %hop ~[`src] mer)
+    =^  rh  gen  re
+    =^  rt  gen  re
+    =^  ph=@uvre  gen  ?.((need-has-none h) [rh gen] re)
+    =^  pt=@uvre  gen  ?.((need-has-none t) [rt gen] re)
+    =^  c  gen  re
+    =^  con=@uwoo  gen  (emit ~ [%con ph pt c]~ %hop ~[`c] mer)
+    =^  wt=@uwoo  gen  $(src rt, ned t, k (tel:so k), res pt, nxt con)
+    =^  wh=@uwoo  gen  $(src rh, ned h, k (hed:so k), res ph, nxt wt)
+    =^  cel=@uwoo  gen
+      %^  emit  ~
+        ^-  (list pole)
+        %+  weld
+          `(list pole)`?:(?=(%none -.h) ~ [%hed src rh]~)
+        `(list pole)`?:(?=(%none -.t) ~ [%tal src rt]~)
+      [%hop ~ wh]
+    ::
+    (emit ~ ~ %clq src ~^cel ~^atm)
   ::  +past: the need of what runs after .nom is bound past it, when .nom
   ::  has a hint that keeps a trace frame or a call that may crash
   ::  (+hinted): where this function takes a noun apart for the code that
@@ -6144,6 +6218,31 @@
     ^-  (list pole)
     ?>  ?=(%lax -.ned)
     ~[[%imm 1 g.ned] [%imm 0 r.ned]]
+  ::  +lax-open: the %lax needs of .t that a look of .lok goes into at a
+  ::  place down to which .ned is cells with no register: met by their parts
+  ::  (+lax-parts), which is all that .ned has of them
+  ::
+  ++  lax-open
+    |=  [ned=need t=need lok=(set @)]
+    ^-  [need (list pole)]
+    %-  ~(rep in lok)
+    |=  [axe=@ t=_t lop=(list pole)]
+    |-  ^-  [need (list pole)]
+    ?:  (lte axe 1)  [t lop]
+    ?.  ?=(^ -.ned)  [t lop]
+    ?:  ?=(%lax -.t)
+      $(t [h.t t.t], lop (weld (lax-parts t) lop))
+    ?.  ?=(^ -.t)  [t lop]
+    =/  [kid=need l=(list pole)]
+      ?-  (cap axe)
+        %2  $(axe (mas axe), ned -.ned, t -.t)
+        %3  $(axe (mas axe), ned +.ned, t +.t)
+      ==
+    :_  l
+    ?-  (cap axe)
+      %2  (cons-need kid +.t)
+      %3  (cons-need -.t kid)
+    ==
   ::  fork CFG
   ::
   ::  Produces a pair of needs, emitting code into given o-0/1 provided by the
@@ -6727,7 +6826,9 @@
     ::
     ?:  |(?=(~ req) dropping)  [[%next [[ned ~] ~] [~ then.nex]] gen]
     =/  rin=(unit ring)  (~(get by call.cole.jets.long-ska) b)
-    =^  [kon=(list pole) rub=@uvre]  gen  (soft-cons ned ~ less.b)
+    ::  no noun of this function's is in the subject: nothing to walk
+    ::
+    =^  [* kon=(list pole) rub=@uvre]  gen  (soft-cons ned ~ less.b)
     =^  fail=@uwoo  gen
       (emit ~ kon ?~(rin [%jsp b rub] [%jsf b rub u.rin]))
     ::
@@ -6797,17 +6898,21 @@
     ?>  |(?=(~ sof) (soft-sane o sur))
     =/  blk=@uwoo  ?~(sof o o.u.sof)
     =.  gen
-      =^  [ned-target=need lop=(list pole)]  gen
-        %-  sure-require-look
-        %=    sur
-            lok
-          %-  ~(rep in lok.sur)
-          |=  [axe=@ acc=(set @)]
-          ?:  (axe-in-less-cape axe less)  acc
-          ?:  (axe-in-need axe ned)  acc
-          (~(put in acc) axe)
-        ==
+      =.  lok.sur
+        %-  ~(rep in lok.sur)
+        |=  [axe=@ acc=(set @)]
+        ?:  (axe-in-less-cape axe less)  acc
+        ?:  (axe-in-need axe ned)  acc
+        (~(put in acc) axe)
+      ::  a %lax need that a look goes into, at a place that the function
+      ::  takes in parts with no whole register above: the parts are what
+      ::  there is (as below), and the look goes into the part
       ::
+      =/  [open=need pre=(list pole)]  (lax-open ned ned.sur lok.sur)
+      =^  [ned-target=need lop=(list pole)]  gen
+        (sure-require-look sur(ned open))
+      ::
+      =.  lop  (weld pre lop)
       ::  .up: the nearest whole register above .ned, and the axis of .ned in
       ::  it.  A split of the collapse may leave out a part that this node
       ::  needs (+uni-need-ord of a capped %this with a cell is a %both with
@@ -6896,6 +7001,17 @@
           (add-ops blk (lax-whole r.ned ned-target))
         ::
             ^
+          ::  a soft entry with a part below that would be read from .up:
+          ::  the noun is asked for once, whole, from its register.  Parts
+          ::  asked for one by one through the same register would be two
+          ::  nouns for one node of the callee's subject (+soft-emit)
+          ::
+          ?:  ?&  ?=(^ sof)
+                  ?|  (uses-up h.ned -.ned-target)
+                      (uses-up t.ned +.ned-target)
+                  ==
+              ==
+            (soft-ask o r.ned ned-target x)
           =.  gen
             %=  sure-loop
               ned         h.ned
@@ -6912,6 +7028,14 @@
         ::
             %both
           ?<  =(r.ned r.ned-target)
+          ::  as above: the ask has the move of the whole too (+soft-cut)
+          ::
+          ?:  ?&  ?=(^ sof)
+                  ?|  (uses-up h.ned h.ned-target)
+                      (uses-up t.ned t.ned-target)
+                  ==
+              ==
+            (soft-ask o r.ned ned-target x)
           =.  gen  (add-ops blk [%mov r.ned r.ned-target]~)
           =.  gen
             %=  sure-loop
@@ -6930,6 +7054,23 @@
       ==
     ::
     gen
+  ::  +uses-up: the loop of +coerce-sure, on the part .ned of the
+  ::  function's need against the target .tar, reads the .up it is entered
+  ::  with: a part with nothing against a need, or cells against a noun
+  ::  that is wanted whole
+  ::
+  ++  uses-up
+    |=  [ned=need tar=need]
+    ^-  ?
+    ?:  ?=(%none -.ned)  !?=(%none -.tar)
+    ?.  ?=(^ -.ned)  |
+    ?-  -.tar
+      %none  |
+      %this  &
+      %both  &
+      %lax   |($(ned -.ned, tar h.tar) $(ned +.ned, tar t.tar))
+      ^      |($(ned -.ned, tar -.tar) $(ned +.ned, tar +.tar))
+    ==
   ::
   ::  NB: the block of an entry does not matter when it comes to figuring out
   ::  the shape of the need (its way does) but it does matter when it comes

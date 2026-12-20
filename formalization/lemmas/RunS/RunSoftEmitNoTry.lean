@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftEmitOne
+import lemmas.RunS.SoftEmitOld
 
 /-! # `+soft-emit` for a call with no try (Fable 5.2, 2026-12-17, track RN1, twenty-third run)
 
@@ -6,7 +7,7 @@ Item B of the plan, debt D23.  `emit_head_le` of `RunSoftEmitOne.lean` is the fr
 `K` behind the body of the head of a call, against the open code with the hooks of the call at the block of its
 bond.  Here its premises `hK` and `hJ` are proved for the ops of `+soft-emit` (the cuts of the recorded requests
 and the moves of the parts handed on whole), where the cuts hand on no cell (`softTriesP topsC = []`), and
-`softEmit` is unfolded there.
+`softEmitO` is unfolded there.
 
 1. Lists, tops, moves: `hardCut_tops`, `hardCuts_tops` (what a top is), `softCuts_own_nodup` ((REQ-NODUP) from
    the needs), `soft_moves_this` (the moves).
@@ -485,7 +486,7 @@ call with no recorded request): the closed code gives the result of the open cod
 open code gives one.  `X` has the hooks of the state at the block of the bond; `X'` has none there; at every
 other block the two respect the stores. -/
 theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e)
-    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmit o e s.g = some ((), g'))
+    (hR : ReqOK s e) {g' : Gen TM} (hE : softEmitO o e s.g = some ((), g'))
     (hnt : ∀ axs opsC topsC g1, softAxes e.ned 1 [] = some axs →
       softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) →
       softTriesP topsC = [])
@@ -532,7 +533,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         softJump O scry s rq o e st m tr = none ∨ softJump O scry s rq o e st m tr = some none := by
     by_cases hreq : e.req = []
     · have hg : g' = s.g := by
-        unfold softEmit at hE
+        unfold softEmitO at hE
         rw [if_pos hreq] at hE
         cases hE; rfl
       have hin := softX_noreq (O := O) (scry := scry) he hreq hp
@@ -545,7 +546,7 @@ theorem soft_emit_notry {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       · have := hin.2 st m tr
         simp only [softX, he] at this
         exact Or.inr this
-    · unfold softEmit at hE
+    · unfold softEmitO at hE
       rw [if_neg hreq] at hE
       cases hax : softAxes e.ned 1 [] with
       | none => rw [hax] at hE; cases hE

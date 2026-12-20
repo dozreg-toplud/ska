@@ -105,7 +105,8 @@ def MonoOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (nm : 
 
 /-- **An entry by arguments is the model's compile, with what the tops still take of it**: `memberDone` in such
 an environment, the closure of the cases of (RUN), and at the states of the compile (CAPE-NORM), `S1Rest`,
-`SoftOwed` and, at a pessimized shape, the need of the bell itself in the environment. -/
+`SoftOwed`, at a pessimized shape the need of the bell itself in the environment, and `WalkAt` (track RL2: the
+run law of the calls of `+soft-done` whose code the round of 2026-12-20 changed, debt (WALK-LAW)). -/
 def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (str : Straight TM) :
     Prop :=
   ∃ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sf : Bool) (keep : Bool) (was prev : Option NeedOrd)
@@ -115,7 +116,7 @@ def NaryOK (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : B
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
       capeNorm S.cape = true ∧ S1Rest env.need S.s1 S.nex ∧ SoftOwed S ∧
-      (pes.isSome = true → env.need b = some str.need)
+      (pes.isSome = true → env.need b = some str.need) ∧ WalkAt env.need S.s3
 
 /-- **(FIN) at `mono` `&` of an entry that is the model's compile**: `fin_mono` at the needs of the table. -/
 theorem finMonoAt_of_mono {need : Bell → Option NeedOrd} {code : Bell → Option Nomm} {nm : Nomm}
@@ -132,11 +133,11 @@ theorem finAtS_of_nary {need : Bell → Option NeedOrd} {code : Bell → Option 
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw⟩ := h
   subst hstr
   obtain ⟨pes, ⟨S⟩⟩ := memberDone_steps hm
-  obtain ⟨hcn, W, hS, hnb⟩ := hOw pes S
+  obtain ⟨hcn, W, hS, hnb, hWk⟩ := hOw pes S
   cases pes with
-  | none => exact FinAtS.need_le (fin_of_cls env snd code b nm hc hen hsr hcl S hcn W hS) hle
+  | none => exact FinAtS.need_le (fin_of_cls env snd code b nm hc hen hsr hcl S hcn W hS hWk) hle
   | some np =>
-    exact FinAtS.need_le (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn W hS hcb (hnb rfl)) hle
+    exact FinAtS.need_le (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn W hS hcb (hnb rfl) hWk) hle
 
 /-! ## 3. The table -/
 
