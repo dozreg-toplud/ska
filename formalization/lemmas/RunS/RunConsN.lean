@@ -51,9 +51,10 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
     (T.flatMap Spt.regs).Nodup → (∀ x ∈ T.flatMap Spt.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Spt.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
     ∀ t ∈ T, ∃ N K, SplitL N t.sur.ned t.sh.ned t.st.ned K
-  | [], _, _, _, _, _, _, _, _, _ => fun t ht => by cases ht
-  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT => by
+  | [], _, _, _, _, _, _, _, _, _, _ => fun t ht => by cases ht
+  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT, hPl => by
     cases M with
     | @cons _ gb _ _ _ step rest =>
     have hnd' : (t.regs ++ T.flatMap Spt.regs).Nodup := hnd
@@ -64,7 +65,7 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
     obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
-      (hT t (by simp)).1 (hT t (by simp)).2
+      (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := P.re_le
     have hcd : gb.cond = s.g.cond := by
       have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -75,6 +76,7 @@ theorem spl_splits : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g'
         show HoonMap.get gb.cond x = none
         rw [hcd]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
       (fun t' ht' => hT t' (List.mem_cons_of_mem _ ht'))
+      (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
     intro t' ht'
     rcases List.mem_cons.1 ht' with rfl | ht'
     · exact ⟨_, K, S⟩
@@ -131,6 +133,14 @@ theorem split_tidy {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     rw [hTr]; exact G.nodup
   have SS := spl_splits _ (s := hopS s nex.th) M' hok1 hlaxT hndT
     (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo
+        omega
+      · obtain ⟨e, he, heo, _⟩ := hTk t ht
+        rw [← heo]
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
   -- the facts of each split
   have hpn : ∀ t ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt),
       (NoPNN t.sh.ned ∧ NoPNN t.st.ned) ∧ laxIn false t.sh.ned = true ∧ laxIn false t.st.ned = true := by

@@ -930,7 +930,8 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     (hs : splitSure sur o s.g = some ((sh, st), gb)) (hlax : laxIn false sur.ned = true)
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
-    (hto : HoonMap.get s.sofp o = none) (hts : HoonMap.get s.soft o = none) :
+    (hto : HoonMap.get s.sofp o = none) (hts : HoonMap.get s.soft o = none)
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o) :
     ∃ K, SplitL s.g.re sur.ned sh.ned st.ned K ∧ splitLok sur.lok = some (sh.lok, st.lok) ∧
     Prep (at1 o K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (flattenNeed sh.ned ++ flattenNeed st.ned).Nodup ∧
@@ -955,7 +956,9 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     rcases S.kregs p (hcK x p hp y hy) y hy with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
-  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp y hy) y hy)
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp y hy) y hy) (fun o' c hc hk => by
+      show (if c.plain = _ then _ else []) = []
+      rw [if_neg (hpo o' c hc hk)])
   refine ⟨K, S, hl, P, hok', hndn, hregn, hunp, ?_⟩
   intro σ w o0 x y fh ft L1 L2 hso hb hctx
   generalize hF : splitForm fh ft sur.ned = F
@@ -1060,6 +1063,7 @@ theorem spl_law : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T 
     (T.flatMap Spt.regs).Nodup → (∀ x ∈ T.flatMap Spt.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Spt.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
     ∃ KK : Nat → List Pole, StOK ⟨g', s.soft, s.sofp⟩ ∧ Prep KK s.g g' ∧
     (∀ x, HoonMap.get (unpM g') x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, KK x ++ b.body, b.fin⟩) ∧
@@ -1073,12 +1077,12 @@ theorem spl_law : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T 
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ z ∈ flattenNeed q.sur.ned, z < s.g.re ∧ z ∉ T.flatMap Spt.regs) →
       RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.flatMap (Spt.news x y fh ft) ++ L2)) =
         RunS w s (jmp0 o) (L1 ++ (T.map (Spt.old x y fh ft) ++ L2))
-  | [], s, g', M, hok, _, _, _, _, _ => by
+  | [], s, g', M, hok, _, _, _, _, _, _ => by
     cases M
     refine ⟨fun _ => [], hok, Prep.refl s.g, fun x => ?_, fun _ _ => rfl, List.nodup_nil,
       (fun t ht => by cases ht), (fun t ht => by cases ht), fun w o x y fh ft L1 L2 _ _ _ => rfl⟩
     cases HoonMap.get (unpM s.g) x <;> rfl
-  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT => by
+  | t :: T, s, g', M, hok, hlax, hnd, hlt, hnc, hT, hPl => by
     cases M with
     | @cons _ gb _ _ _ step rest =>
     have hnd' : (t.regs ++ T.flatMap Spt.regs).Nodup := hnd
@@ -1089,7 +1093,7 @@ theorem spl_law : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T 
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
     obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step (hlax t (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx))
-      (hT t (by simp)).1 (hT t (by simp)).2
+      (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := P.re_le
     have hcd : gb.cond = s.g.cond := by
       have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -1100,6 +1104,7 @@ theorem spl_law : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T 
         show HoonMap.get gb.cond x = none
         rw [hcd]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
       (fun t' ht' => hT t' (List.mem_cons_of_mem _ ht'))
+      (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
     have hre3 : gb.re ≤ g'.re := P'.re_le
     have hreg1 : ∀ x ∈ t.nregs, x < gb.re ∧ (x ∈ t.regs ∨ s.g.re ≤ x) := fun x hx => ⟨hregn x hx, S.regs x hx⟩
     refine ⟨fun x => KK x ++ at1 t.o K x, hok', P.trans P', fun x => ?_, fun x hx => ?_, ?_, ?_, ?_, ?_⟩
@@ -1494,6 +1499,14 @@ theorem split_law {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Na
     rw [hTr]; exact G.nodup
   obtain ⟨KK, hok', P, hunp, hKK, nN, rN, lN, hrun⟩ := spl_law _ (s := hopS s nex.th) M' hok1 hlaxT hndT
     (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo
+        omega
+      · obtain ⟨e, he, heo, _⟩ := hTk t ht
+        rw [← heo]
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
   have hbo : g'.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : g'.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -1885,7 +1898,8 @@ writes is written by nothing after, when it is no register of the need or is a r
 theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} (hok : StOK s)
     (hs : splitSure sur o s.g = some ((sh, st), gb))
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
-    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none) :
+    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o) :
     StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
     (∀ z ∈ flattenNeed sh.ned ++ flattenNeed st.ned, z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) ∧
     ∀ x, NoDef s x → (x ∈ flattenNeed sur.ned → x ∈ flattenNeed sh.ned ++ flattenNeed st.ned) →
@@ -1902,7 +1916,9 @@ theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sur
     rcases S.kregs p (hcK x p hp) y hy with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
-  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp) y hy)
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp) y hy) (fun o' c hc hk => by
+      show (if c.plain = _ then _ else []) = []
+      rw [if_neg (hpo o' c hc hk)])
   refine ⟨hok', by have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e,
     by have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e, P.re_le, S.regs, fun x hN hx => ?_⟩
   refine hN.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o K) hunp (fun o' p hp d hd e => ?_)

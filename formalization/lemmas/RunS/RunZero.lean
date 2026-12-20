@@ -949,7 +949,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   refine ⟨by rw [I.drop]; exact hok.nodrop, ?_, ⟨rank, ?_, ?_⟩, ?_, ?_, ?_, ?_, ?_,
     hok.dom.mono I.bo (fun x b' hb' => Or.inl ⟨b', by rw [← eb]; exact hb', rfl, fun h => by rw [← et]; exact h⟩)
-      (fun o c' hc' => ⟨c', by rw [← I.soft]; exact hc', rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← I.soft]; exact hc', rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [I.soft]; exact ho)
       (fun l p hp => by
         by_cases hl : l < s.g.bo

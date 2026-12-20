@@ -407,7 +407,7 @@ theorem aliasDst_mem {p : Pole} {d : Nat} (h : Opt.aliasDst p = some d) : d ∈ 
 
 /-- `StOK` of a state with ops in front of its blocks, when the ops name registers below the new `re-gen`. -/
 theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen TM} (hp : Prep K s.g g')
-    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) : StOK ⟨g', s.soft, s.sofp⟩ := by
+    (hK : ∀ o, ∀ p ∈ K o, ∀ x ∈ Opt.poleRegs p, x < g'.re) (hK0 : NoPl s K) : StOK ⟨g', s.soft, s.sofp⟩ := by
   have hrest := hp.rest
   have hbo : g'.bo = s.g.bo := by rw [hrest]
   have hdrop : g'.drop = s.g.drop := by rw [hrest]
@@ -433,7 +433,12 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
           show HoonMap.get g'.blocks x = _
           rw [hp.blocks, hx]; rfl, rfl, rfl⟩)
         (fun x b _ hx => by show HoonMap.get g'.tags x = none; rw [htags]; exact hx) h.ned_lt
-        (fun r _ hx => by show HoonMap.get g'.cond r = none; rw [hcond]; exact hx)), ?_⟩
+        (fun r _ hx => by show HoonMap.get g'.cond r = none; rw [hcond]; exact hx)
+        (fun o c hc hk b hb => by
+          show HoonMap.get g'.blocks c.plain = some b
+          rw [hp.blocks, hb]
+          show some (⟨b.par, K c.plain ++ b.body, b.fin⟩ : Blob) = some b
+          rw [hK0 o c hc hk]; rfl)), ?_⟩
   rotate_right
   · refine h.soft.mono rfl rfl (Nat.le_of_eq hbo.symm) hp.re_le (fun o ho => ?_) (fun l _ hn => ?_)
     · show (HoonMap.get g'.blocks o).isSome = true

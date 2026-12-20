@@ -509,8 +509,9 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
 
 /-- `StOK` of the state that a walk leaves. -/
 theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
-    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) : StOK ⟨g', s.soft, s.sofp⟩ := by
-  have h := StOK_prep hok w.prep w.regs
+    {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (hK0 : NoPl s K) :
+    StOK ⟨g', s.soft, s.sofp⟩ := by
+  have h := StOK_prep hok w.prep w.regs hK0
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl, h.dom.same (Nat.le_refl _) rfl rfl rfl rfl hok.ned_lt (fun r hr hn => by
       show HoonMap.get g'.cond r = Option.none
       cases hk : HoonMap.get g'.cond r with
@@ -952,7 +953,12 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       rcases hwk.cond_new x e h with h' | ⟨_, _, _, _, _, hQ, _⟩
       · exact Or.inl h'
       · exact hQ.elim
-    case ok => exact hwk.ok hok1
+    case ok => exact hwk.ok hok1 (fun o c hc hk => hwk.nil _ (by
+      have hlt : c.plain < sa.g.bo := hok.plain_lt (o := o) hc
+      rw [fA _ (Nat.ne_of_lt hlt)]
+      exact filter_o_nil (fun q hq' => by
+        obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+        rw [← ho]; exact (hG.own.ent q' hq'' o c hc).2)))
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
       intro x hx _ hq _

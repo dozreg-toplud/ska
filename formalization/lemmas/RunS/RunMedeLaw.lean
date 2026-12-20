@@ -256,7 +256,15 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     · have e : (entries k laz whole).map (·.o) = (entries (A 0) laz whole).map (·.o) := by
         simp [entries, List.map_map]
       rw [e]; exact hkeys
-  obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd
+  have hplA : ∀ q ∈ about k sa.g.bo laz whole, ∀ o' c, HoonMap.get (hopS sa ⟨[], tt⟩).soft o' = some c → c.kin = 0 →
+      c.plain ≠ q.o := by
+    intro q hq o' c hc _ e'
+    have hc' : HoonMap.get sa.soft o' = some c := hc
+    rcases habout q hq with e | ⟨q', hq'', ho, _⟩
+    · have := hok.plain_lt hc'
+      omega
+    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2 e'.symm
+  obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
   have hre : sa.g.re ≤ sb.g.re := wk.re_le
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo
   have hsoft : ∀ x, HoonMap.get sb.soft x =
@@ -302,7 +310,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rw [hKdef, wk.nil x hU]
     rfl
   have hpost : PostN sa sb laz ⟨[], tt⟩ region ⟨ofSure Sure.bunt, jmp0 sa.g.bo⟩ := by
-    refine ⟨⟨wk.ok hok1, by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
+    refine ⟨⟨wk.ok hok1 (wk.noPl hok1 hplA), by omega, hre, ?frame, fun x _ h => wk.soft_none h, ?sold, ?spold,
       fun x _ => wk.cond x, ?keep, rfl, Or.inl (Nat.le_refl _), ⟨_, hget_new, rfl⟩, ?ent,
       wk.soft_none hbo_s, ?regs, ?nodup,
       ?ncond, ?cond, ?tags, ?enttag, (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,

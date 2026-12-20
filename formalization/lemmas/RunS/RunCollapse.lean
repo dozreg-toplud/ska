@@ -1035,6 +1035,18 @@ theorem fills_front_dup (a : Regs) (q0 : Req) (r : Nat) (v : Noun)
   | some m => exact (hsh m).symm
 
 set_option maxHeartbeats 1600000 in
+/-- The request `[[%this r] lok]` about an atom, the looks at the whole noun only. -/
+theorem fillReq_this_ones (m : Regs) (o r : Nat) (lok : LS) (n : Nat) (hones : ∀ a ∈ HoonSet.toList lok, a = 1) :
+    fillReq m ⟨o, ⟨Need.this r, lok⟩, A n, whole⟩ = some (HoonMap.put m r (some (A n))) := by
+  have hfit : (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) = true := by
+    rw [List.all_eq_true]
+    intro a ha
+    rw [hones a ha]
+    rfl
+  show (if (HoonSet.toList lok).all (fun a => (slot? a (A n)).isSome) then
+    fillNeed whole (Need.this r) (A n) m else none) = _
+  rw [if_pos hfit, fillNeed_this]
+
 /-- **The law of the walk of `+collapse-lazy-atom`** (Hoon lines 6048 to 6078), whatever soft calls are open, at a
 block `o` without parameters that is no block of a bond, for the need `[[%this r] lok] ents` whose entries are at
 blocks or at soft labels, no two at one, whose registers are in the state, none twice, none a proxy, none
@@ -1045,7 +1057,7 @@ label of an entry of the need.  `r` is an OLD register here: that it holds the a
 theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (LazyEnt LS)) (laz : Lazy LS)
     (hl : laz = ⟨⟨Need.this r, lok⟩, ents⟩) (s' : GenSf TM)
     (hw : walkLazyS (collapseGateS r o) o laz s = some ((), s')) (hok : StOK s) (hG : GoalN s laz (jmp0 o))
-    (hkeys : KeysOK laz) :
+    (hkeys : KeysOK laz) (hfill : ∀ m, (fillReq m ⟨o, ⟨Need.this r, lok⟩, A 0, whole⟩).isSome = true) :
     StOK s' ∧
     ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -1072,7 +1084,9 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
     rw [hl]; exact mem_lazyRegs.2 (Or.inl (by simp [flattenNeed]))
   have hndf : NoDef s r := hG.once r hrIn
   have walk : ∀ n : Nat, ∃ K0 R, WkS s.g.re (fun a => read r a = some (A n)) (fun x => x ≠ o) s s'
-      (about (A n) o laz whole) K0 R ∧ (∀ x, ∀ y ∈ R x, r ∉ flattenNeed y.2.1) := by
+      (about (A n) o laz whole) K0 R ∧ (∀ x, ∀ y ∈ R x, r ∉ flattenNeed y.2.1) ∧
+      ((∀ m, (fillReq m ⟨o, ⟨Need.this r, lok⟩, A n, whole⟩).isSome = true) → (∀ e ∈ ents, e.o ≠ o) →
+        K0 o = []) := by
     intro n
     have hW : WalkPre s.g.re s.g (about (A n) o laz whole) :=
       ⟨hok.nodrop, Nat.le_refl _, by rw [hregs]; exact hG.nodup, by rw [hregs]; exact hG.regs,
@@ -1080,16 +1094,24 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
     have hJ := hG.regs r hrIn
     have hJ2 := hG.ncond r hrIn
     subst hl
-    obtain ⟨⟨K0, R, hwk, _, hR, _⟩, _⟩ := collapse_walk s.g.re r o n lok ents s s' hw ⟨hJ, hJ2⟩ hW hkeys hno
-    exact ⟨K0, R, hwk, hR⟩
+    obtain ⟨⟨K0, R, hwk, _, hR, hK⟩, _⟩ := collapse_walk s.g.re r o n lok ents s s' hw ⟨hJ, hJ2⟩ hW hkeys hno
+    exact ⟨K0, R, hwk, hR, hK⟩
   have aboutAt : ∀ (v : Noun) (x : Nat), x ≠ o →
       (about v o laz whole).filter (·.o == x) = (entries v laz whole).filter (·.o == x) := by
     intro v x hx
     rw [about_eq, filter_cons_ne (Ne.symm hx)]
-  refine ⟨(by obtain ⟨K0, R, hwk, _⟩ := walk 0; exact hwk.ok hok), ?_⟩
+  refine ⟨(by
+    obtain ⟨K0, R, hwk, _, hK⟩ := walk 0
+    refine hwk.ok hok (fun o' c hc hk => ?_)
+    have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2
+    by_cases hco : c.plain = o
+    · rw [hco]
+      exact hK hfill (fun e he heo =>
+        hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, by rw [hl]; exact he, rfl⟩) (heo.trans hco.symm))
+    · exact hwk.nil _ (by rw [aboutAt _ _ hco]; exact filter_o_nil hE)), ?_⟩
   -- the run
   intro σ w n f rs hW hN hRA hLA
-  obtain ⟨K0, R, hwk, hRr⟩ := walk n
+  obtain ⟨K0, R, hwk, hRr, _⟩ := walk n
   obtain ⟨v, hv⟩ : ∃ v : Noun, v = A n := ⟨_, rfl⟩
   rw [← hv] at hwk ⊢
   have hsoftX : ∀ x, HoonMap.get s'.soft x = (HoonMap.get s.soft x).map fun e => { e with req := R x ++ e.req } :=
@@ -1349,6 +1371,7 @@ theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (
   have hp' : some (some (r0, th), s5) = some (some (r, o), s') := hp
   cases hp'
   have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok hG hkeys
+    (fun m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl)
   refine ⟨rfl, rfl, hlaw.1, ?_⟩
   intro σ w n f rs hW hN hRA hLA
   rw [riders_cons, riders_cons]
@@ -1417,7 +1440,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
   have e1 : lazyRegs (⟨⟨Need.this s2.g.re, lok⟩, ents⟩ : Lazy LS) =
       s2.g.re :: lazyRegs (⟨⟨Need.none, lok⟩, ents⟩ : Lazy LS) := rfl
   have hok3 : StOK (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM) :=
-    StOK_prep hok (Prep.re s2.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
+    StOK_prep hok (Prep.re s2.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hG3 : GoalN (⟨{ s2.g with re := s2.g.re + 1 }, s2.soft, s2.sofp⟩ : GenSf TM)
       ⟨⟨Need.this s2.g.re, lok⟩, ents⟩ (jmp0 th) := by
     refine ⟨rfl, hG.th_blk, hG.th_soft, hG.ent, ?_, ?_, ?_, ?_,
@@ -1440,6 +1463,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
       · exact (NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl
       · exact (hG.once x hx).same rfl rfl rfl
   have hlaw := collapse_walk_law _ _ _ lok ents _ rfl _ hw hok3 hG3 hkeys
+    (fun m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl)
   refine ⟨rfl, rfl, hlaw.1, ?_⟩
   intro σ w n f rs hW hN hRA hLA
   obtain ⟨hRl, hRt⟩ := List.pairwise_cons.1 hRA

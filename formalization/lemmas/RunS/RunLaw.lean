@@ -212,6 +212,40 @@ theorem OwnG.freshN {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL L
     · exact (Own.of_ge hok h).all hA
     · rw [← h]; exact (G.ent e he).all hA)⟩
 
+/-- `plain` of an open call of kind 0 against a need whose entries belong to no call: it is below `bo-gen`, it is
+no entry, and it is neither the block of the bond nor the head of the call of an entry at a soft label. -/
+theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
+    (hc : HoonMap.get s.soft o = some c) (hk : c.kin = 0) {laz : Lazy LS}
+    (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o) :
+    c.plain < s.g.bo ∧ (∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain) ∧ ¬ SoftBlk s laz c.plain :=
+  ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2, fun ⟨q, hq, p, hp, hb⟩ => by
+    rcases hb with e | ⟨c2, h2, e⟩
+    · have h1 := h.sofp _ p hp
+      rw [e, h.dom.plainNB o c hc] at h1; cases h1
+    · exact h.plain_ne_head hc hk h2 e⟩
+
+/-- Ops that go only in front of the entries of a need and of the blocks of the bond and the heads of its
+entries at soft labels, when the entries belong to no call. -/
+theorem NoPl.of_frame {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {K : Nat → List Pole}
+    (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o)
+    (hK : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = []) :
+    NoPl s K :=
+  fun o c hc hk => by
+    obtain ⟨a, b, d⟩ := hok.plain_free hc hk hE
+    exact hK _ a b d
+
+/-- The same when ops may go in front of the goal's target if the sure need holds `%lax`. -/
+theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th)
+    {K : Nat → List Pole}
+    (hK : ∀ x, x < s.g.bo → (x = th.there → noLax laz.sure.ned = true) →
+      (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = []) : NoPl s K :=
+  fun o c hc hk => by
+    obtain ⟨a, b, d⟩ := hok.plain_free hc hk G.ent
+    refine hK _ a (fun e => ?_) b d
+    cases hn : noLax laz.sure.ned with
+    | true => rfl
+    | false => exact absurd e.symm ((G.th hn o c hc).2)
+
 /-- A step that opens no call, toward a goal without a need. -/
 theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)
     (hlax : nex.th.there < sa.g.bo → noLax nex.laz.sure.ned = true)

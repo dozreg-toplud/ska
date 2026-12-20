@@ -237,6 +237,11 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         rw [hno] at hs'; cases hs'
   obtain ⟨hok', P, hunp, nN, rN, rK, cov, hrun⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
+    (fun t ht o' c hc _ => by
+      rcases X.blk t ht with h | ⟨h1, _⟩
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        rw [h]; omega
+      · exact (C.goal.own.ent _ h1 o' c hc).2.symm)
   have hbo : gb.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
