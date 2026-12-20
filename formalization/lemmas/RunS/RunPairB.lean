@@ -109,7 +109,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
-      OracleOK w.O code env.need → FitsS code sup p subj → FitsS code sup q subj →
+      OracleAt w.O code env.need n 0 → FitsS code sup p subj → FitsS code sup q subj →
       (∀ x ∈ rs, ridesOn env.cod p x.1 x.2.1 = true) → (∀ x ∈ rs, ridesOn env.cod q x.1 x.2.1 = true) →
       (nommF libT (A 0) code n w.trace subj p).isSome = true →
       (∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →

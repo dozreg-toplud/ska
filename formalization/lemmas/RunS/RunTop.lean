@@ -75,7 +75,7 @@ theorem law_flat_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (hp0 : pre s0) (hok : StOK s0) (hg : GoalOK s0 goal) (hpre : StatPre s0 goal region)
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true) (hA : RidersApart rs) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need) (hF : FitsS code sup nm subj)
+    (hO : OracleAt w.O code env.need fuel 0) (hF : FitsS code sup nm subj)
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
@@ -95,7 +95,7 @@ theorem law_next_lawRUNS {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM →
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds (CGoalL.next laz th) ++ rs.map (·.1)) = true)
     (hA : RidersApart ((laz, A 0, whole) :: rs)) (hLA : LabApart s0 laz (ridersE rs ++ w.frames))
-    (hO : OracleOK w.O code env.need) (hF : FitsS code sup nm subj)
+    (hO : OracleAt w.O code env.need fuel 0) (hF : FitsS code sup nm subj)
     (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm (CGoalL.next laz th) nex subj f f' rs).blur.holds := by
@@ -131,7 +131,7 @@ theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : N
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
@@ -163,7 +163,7 @@ theorem law_lawRUNS_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : C
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
@@ -195,7 +195,7 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
@@ -217,7 +217,7 @@ theorem six_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
@@ -240,7 +240,7 @@ theorem six_lawRUNS_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUNS w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holds :=
@@ -357,7 +357,7 @@ theorem law_lawRUN {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Call
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
@@ -415,7 +415,7 @@ theorem law_lawRUN_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Ca
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup nm subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
@@ -453,7 +453,7 @@ theorem six_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 :=
@@ -474,7 +474,7 @@ theorem six_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
     (hw : w.ok s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0)
     (hF : FitsS code sup (Nomm.n6 p q r) subj) (hrd : ∀ x ∈ rs, ridesOn env.cod (Nomm.n6 p q r) x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj (Nomm.n6 p q r)).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 (Nomm.n6 p q r) goal nex subj f f' rs).blur.holdsIn w s1 :=

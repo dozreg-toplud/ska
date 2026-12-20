@@ -107,7 +107,7 @@ theorem oneB_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     pre sb ∧ PostN sa sb laz th region nex ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-      OracleOK w.O code env.need → FitsS code sup p subj →
+      OracleAt w.O code env.need n 0 → FitsS code sup p subj →
       (∀ r ∈ rs, ridesOn env.cod p r.1 r.2.1 = true) →
       (nommF libT (A 0) code n w.trace subj p).isSome = true →
       ∃ f1, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -613,7 +613,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         | Noun.atom a => some (Tone.zero (A (a + 1))) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO hFp
+  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨whole, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -846,7 +846,7 @@ theorem RunEqN.loob_none {env : CallEnv} {code : Bell → Option Nomm} {sup : Op
       tbind (nommF libT (A 0) code n w.trace subj p) fun x => some (Tone.zero (wut x)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := E w subj rs n f hW hN hRA hLA hO hF.three
+  obtain ⟨f1, hpE⟩ := E w subj rs n f hW hN hRA hLA hO.pred hF.three
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   have hpE' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
       RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with
@@ -966,7 +966,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       tbind (nommF libT (A 0) code n w.trace subj p) fun x => some (Tone.zero (wut x)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO hFp
+  obtain ⟨f1, hpE⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   refine ⟨whole, ?_⟩
   show RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -1493,7 +1493,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         fun l hl => ((hW.frames e he).2 y hy).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
   have hNB : NeedsOK (rew s1 sa.g.re) (rs.map (·.1)) :=
     fun l hl => ⟨(hN l hl).1, fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) hbo1⟩
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hWB hNB hRA1 hO hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hWB hNB hRA1 hO.pred hFp hFq
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).1)
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
@@ -1841,7 +1841,7 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
   have hRA1 : RidersApart rs := (List.pairwise_cons.1 hRA).2
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW.tail hN hRA1 hO hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW.tail hN hRA1 hO.pred hFp hFq
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).1)
     (fun x hx => (ridesOn_five env.cod p q x.1 x.2.1 (hR x hx)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)

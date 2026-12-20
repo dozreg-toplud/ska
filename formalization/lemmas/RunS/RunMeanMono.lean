@@ -69,7 +69,7 @@ theorem law_meanMono_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     Law (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runH_meanMono env snd sup p b q body k hk]
-  refine Law.sameAs (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h) (fun n t s _ => ⟨n, ?_⟩)
+  refine Law.sameAs (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h) (fun n t s _ => ⟨n, Nat.le_refl n, ?_⟩)
     (law_hintDyn_H env snd code hen sup Tag.mean p q body hE rfl hp hq)
   cases n with
   | zero => rfl

@@ -103,7 +103,7 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       (∀ m : Regs, RD m →
         execPole libT w.O (A 0) w.st opP m w.trace = some (Tone.zero (A 0), m, T w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-      LabApart sa laz (ridersE rs ++ w.frames) → OracleOK w.O code env.need → FitsS code sup q subj →
+      LabApart sa laz (ridersE rs ++ w.frames) → OracleAt w.O code env.need n 0 → FitsS code sup q subj →
       (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
       (∀ m1 o, fills w.store (ridersS o rs) = some m1 → RD m1) →
       (nommF libT (A 0) code n (T w.trace) subj q).isSome = true →
@@ -302,7 +302,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
         nommF libT (A 0) code n w.trace subj q := by simp only [nommF, nommStep, tbind_ret]
     have hh : hinted env.cod (Nomm.n11s tag q body) = some true := by rw [hinted, hst]; rfl
     obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) subj rs n f (fun _ => rfl) (fun _ _ => rfl) hW hN hRA hLA
-      hO ⟨hF.1.hintS, hF.2⟩ (fun r hr => hasParts_hinted env.cod _ r.1 r.2.1 hh (hR r hr))
+      hO.pred ⟨hF.1.hintS, hF.2⟩ (fun r hr => hasParts_hinted env.cod _ r.1 r.2.1 hh (hR r hr))
       (fun _ _ _ => trivial) (by rw [← hn]; exact hSome)
     refine ⟨f', ?_⟩
     show RunSpec.blur (RunNexS w sb ⟨nb.laz, jmp0 prol⟩ subj f (riders prol rs)) =

@@ -315,7 +315,7 @@ theorem fin_of_s1_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_s1 env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
 
 /-- **(FIN) at a pessimized shape, from the state behind `+run`, with (COERCE) owed at soft labels only.** -/
@@ -331,7 +331,7 @@ theorem fin_of_s1_pes_block (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S L (coerceSim_split hc hen hsr hcl S hl0 hle hcn hSimS) h1 hT
     hcb hnb
 

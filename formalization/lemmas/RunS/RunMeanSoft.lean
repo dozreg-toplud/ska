@@ -149,7 +149,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O (A 0) w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-      LabApart sa laz (ridersE rs ++ w.frames) → OracleOK w.O code env.need → FitsS code sup q subj →
+      LabApart sa laz (ridersE rs ++ w.frames) → OracleAt w.O code env.need n 0 → FitsS code sup q subj →
       (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
       (nommF libT (A 0) code n (T w.trace) subj q).isSome = true →
       ∃ f', RunSpec.blur (RunS (w.tr (T w.trace)) s4 (jmp0 nb.th.there)
@@ -422,7 +422,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     have hFh := hF.1.meanDyn.hintD
     rw [hn] at hSome
     have hSh : (nommF libT (A 0) code m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code m w.trace subj p with
@@ -500,7 +500,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
               exact hWx.store k x hk', hWx.frames⟩
         obtain ⟨f', hB⟩ := EQB { w with store := mK } (fun t => fr :: t) subj rs m fc
           (fun m' => by simp [execPole, localPole, popTrace])
-          hWm hNx hRA hLA hO ⟨hFh.2, hF.2⟩ hH hSq'
+          hWm hNx hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH hSq'
         have hB2 : RunSpec.blur (RunS { w with store := mK, trace := fr :: w.trace } s4 (jmp0 nb.th.there)
               (riders nb.th.there ((nb.laz, subj, fc) :: rs))) =
             RunSpec.blur (match nommF libT (A 0) code m (fr :: w.trace) subj q with

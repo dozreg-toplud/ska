@@ -176,7 +176,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       cases hx : nommF libT (A 0) code n w.trace subj h with
       | none => rw [hx] at hSome; cases hSome
       | some _ => rfl
-    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs n f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_parts env.cod h r.1 r.2.1 (hH r hr)) hSh
     have hT' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
         RunSpec.blur (match nommF libT (A 0) code n w.trace subj h with
@@ -264,7 +264,7 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, popTrace])
           (fun m hm => by
             cases hs : stopTag tag <;> simp [execPole, localPole, hs, hm])
-          hWb hNb hRAb hLAb hO ⟨hFh.2, hF.2⟩ hHb hRDb hSq
+          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq
         have hT2 : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
             RunSpec.blur (RunS w s5 (jmp0 prol) (about subj prol nb.laz fc ++
               riders prol ((ofSure (lazyReg sa.g.re), c, fP) :: rs))) := hT'

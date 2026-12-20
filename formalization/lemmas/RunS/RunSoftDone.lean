@@ -566,7 +566,7 @@ theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0) (hSame : OracleSame w.O env.need)
     (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
@@ -597,7 +597,7 @@ theorem cls_lawRUNP_done_open (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     | none => rw [hn] at hs; cases hs
     | some r => rw [hn] at he'; cases r <;> cases he'
   | some r =>
-    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hC1 hO.2.2.1 r hrs
+    obtain ⟨r', hr', hb⟩ := soft_done w s1 nex.th _ hR1 hH1 hC1 ⟨hSame, hO.trace⟩ r hrs
     rw [hr', ← hb, ← hrs]; exact he'
 
 end Formalization.SkaModel.RunSpec

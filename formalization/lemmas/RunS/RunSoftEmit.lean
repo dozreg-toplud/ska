@@ -101,7 +101,7 @@ theorem cls_lawRUNP_closed (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.okS s0 (goalNeeds goal ++ rs.map (·.1)) = true)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hLA : ∀ laz ∈ goalNeeds goal, LabApart s0 laz (ridersE rs ++ w.frames))
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0) (hSame : OracleSame w.O env.need)
     (hF : Fits code nm subj) (hSup : SupOK code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f ++ riders nex.th.there rs) = true)
@@ -111,7 +111,7 @@ theorem cls_lawRUNP_closed (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
   obtain ⟨f', he⟩ := cls_lawRUNSP env snd code sup nm hc hen hsr hcl s0 s1 goal region nex h hok hg hG hpre w
     subj rs fuel f hw hA hD hLA hO hF hSup hrd hs
   refine ⟨f', ?_⟩
-  have hB : OracleBlind w.O env.need := hO.2.2.1
+  have hB : OracleBlind w.O env.need := ⟨hSame, hO.trace⟩
   have hL : blur (RunNex w s1 nex subj f (riders nex.th.there rs)) =
       blur (RunNexS w s1 nex subj f (riders nex.th.there rs)) := hE1 hC1 hB
   have hR : blur (match nommF libT (A 0) code fuel w.trace subj nm with
@@ -142,7 +142,7 @@ theorem cls_lawRUNP_closed_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0) (hSame : OracleSame w.O env.need)
     (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hC1 : Closes w s1 (about subj nex.th.there nex.laz f) = true)
@@ -151,7 +151,7 @@ theorem cls_lawRUNP_closed_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool
       blur (nommF libT (A 0) code fuel w.trace subj nm) := by
   obtain ⟨f', he⟩ := cls_lawRUNP_closed env snd code none nm hc hen hsr hcl s0 s1 CGoalL.done region nex h hok
     trivial (fun _ hl => by cases hl) hpre w subj [] fuel f hw List.Pairwise.nil (fun _ _ hr => by cases hr)
-    (fun _ hl => by cases hl) hO hF (fun _ e => by cases e) (fun _ hx => by cases hx) hs
+    (fun _ hl => by cases hl) hO hSame hF (fun _ e => by cases e) (fun _ hx => by cases hx) hs
     (by simpa [riders] using hC1) (by simpa [riders] using hE1) (fun _ _ x hx => by simp [kRuns] at hx)
   have he' : blur (Run w s1 nex.th (about subj nex.th.there nex.laz f ++ riders nex.th.there [])) =
       blur (match nommF libT (A 0) code fuel w.trace subj nm with

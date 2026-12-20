@@ -57,7 +57,7 @@ theorem fin_of_run (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
         ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_s1_block env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT
 
 /-- **(FIN) at a pessimized shape, from the state behind `+run`, the leaves discharged, (COERCE) owed at soft
@@ -74,7 +74,7 @@ theorem fin_of_run_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   fin_of_s1_pes_block env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) hl0 hle hcn hSimS h1 hT
     hcb hnb
 
@@ -292,7 +292,7 @@ theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
     (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2
@@ -304,7 +304,7 @@ theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (S : MemberSteps env snd b nm (some np) str)
     (hcn : capeNorm S.cape = true) (W : S1Rest env.need S.s1 S.nex) (hS : SoftOwed S)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) W) h.2 hcb hnb

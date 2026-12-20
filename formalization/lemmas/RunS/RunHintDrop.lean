@@ -51,7 +51,7 @@ theorem drop_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (nq.laz :: rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) →
       RidersApart ((nq.laz, A 0, whole) :: rs) →
-      OracleOK w.O code env.need → FitsS code sup h subj →
+      OracleAt w.O code env.need fuel 0 → FitsS code sup h subj →
       (∀ x ∈ rs, ridesOn env.cod h x.1 x.2.1 = true) →
       (nommF libT (A 0) code fuel w.trace subj h).isSome = true →
       ∃ fc, RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
@@ -227,9 +227,9 @@ theorem drop_coreN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     have hh' := hinted_hintD env.cod tag h q body
     refine drop_eq w code n sa s1 sb tag h q body hd (CGoalL.next laz th) nq nex subj f rs hSome ?_
     intro hSh
-    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).1) (hR r hr)) hSh
-    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hLA hO ⟨hFh.2, hF.2⟩
+    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hLA hO.pred ⟨hFh.2, hF.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).2) (hR r hr)) hSq⟩
 
 /-- **(HINT-DROP) toward a goal without a need** (`%done`, `%pick`), from the steps of the run. -/
@@ -274,9 +274,9 @@ theorem drop_coreF (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     have hh' := hinted_hintD env.cod tag h q body
     refine drop_eq w code n sa s1 sb tag h q body hd goal nq nex subj f rs hSome ?_
     intro hSh
-    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO ⟨hFh.1, hF.2⟩
+    obtain ⟨fc, hE1⟩ := ET w subj rs n f hW1 hN1 hA1 hO.pred ⟨hFh.1, hF.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).1) (hR r hr)) hSh
-    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hD hO ⟨hFh.2, hF.2⟩
+    exact ⟨fc, hE1, fun hSq => Eq w subj rs n fc hW hN hRA hD hO.pred ⟨hFh.2, hF.2⟩
       (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun e => (hh' e).2) (hR r hr)) hSq⟩
 
 /-- The model of `$` at a hint without a frame whose formula is not safe, `mono` `|`. -/

@@ -412,7 +412,7 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
     ∀ {σ : Type} (O : Oracle σ) (scry : Noun) (st : σ) (tr : Trace) (v : Noun) (M : Regs), Holds nd v M →
       ∃ M2 x, runOps O scry st M tr kon = some (Tone.zero (A 0), M2, tr, st) ∧
         (∀ y, y < g.re → HoonMap.get M2 y = HoonMap.get M y) ∧ read rub M2 = some x ∧
-        sameOn (needToOrd nd) x v = true
+        Reb (needToOrd nd) k v x
   | Need.this r, axe, k, g, g', kon, rub, h, hlt => by
     unfold softConsM at h
     have e : some ((([] : List Pole), r), g) = some ((kon, rub), g') := h
@@ -420,7 +420,7 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
     have hr : r < g.re := hlt r (by simp [flattenNeed])
     refine ⟨⟨g.re, rfl⟩, Nat.le_refl _, hr, Or.inl (by simp [flattenNeed]), (fun p hp => nomatch hp), ?_⟩
     intro σ O scry st tr v M hh
-    exact ⟨M, v, rfl, fun _ _ => rfl, read_of_get hh, sameOn_refl _ _⟩
+    exact ⟨M, v, rfl, fun _ _ => rfl, read_of_get hh, Reb.refl _ _ _⟩
   | Need.both r hd tl, axe, k, g, g', kon, rub, h, hlt => by
     unfold softConsM at h
     have e : some ((([] : List Pole), r), g) = some ((kon, rub), g') := h
@@ -430,7 +430,7 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
     intro σ O scry st tr v M hh
     cases v with
     | atom a => exact hh.elim
-    | cell a b => exact ⟨M, _, rfl, fun _ _ => rfl, read_of_get hh.1, sameOn_refl _ _⟩
+    | cell a b => exact ⟨M, _, rfl, fun _ _ => rfl, read_of_get hh.1, Reb.refl _ _ _⟩
   | Need.lax _ _ _ _, axe, k, g, g', kon, rub, h, hlt => by
     unfold softConsM at h
     simp [List.lookup, crashM] at h
@@ -451,7 +451,7 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
         subst hx
         exact ⟨Nat.lt_succ_self _, Or.inr (Nat.le_refl _)⟩
       · intro σ O scry st tr v M hh
-        refine ⟨HoonMap.put M g.re (some d), d, rfl, fun y hy => ?_, ?_, rfl⟩
+        refine ⟨HoonMap.put M g.re (some d), d, rfl, fun y hy => ?_, ?_, Or.inr ⟨c, d, rfl, rfl⟩⟩
         · rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hy)]
         · exact read_of_get (by rw [HoonMap.get_put, if_pos rfl])
   | Need.pair hd tl, axe, k, g, g', kon, rub, h, hlt => by
@@ -501,8 +501,7 @@ theorem softCons_sem : ∀ (nd : Need) (axe : Nat) (k : Sock) (g g' : Gen TM) (k
           simp [runOps, execPole, localPole, rd1', rd2, store]
         · rw [HoonMap.get_put, if_neg (by omega), f2 y (by omega), f1 y hy]
         · exact read_of_get (by rw [HoonMap.get_put, if_pos rfl])
-        · show (sameOn (needToOrd hd) xh a && sameOn (needToOrd tl) xt b) = true
-          rw [so1, so2]; rfl
+        · exact Or.inr ⟨xh, xt, rfl, so1, so2⟩
 
 /-! ## 5. The law of `+coerce-soft` -/
 

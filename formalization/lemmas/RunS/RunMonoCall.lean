@@ -749,7 +749,7 @@ fits the bell and has the parts.  The second block (`pes`) calls the subject ver
 structure MonoNeedOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (md : Bool) (bNed : NeedOrd) :
     Prop where
   nolax : ordNoLax bNed = true
-  oracle : ∀ {σ : Type} (O : Oracle σ), OracleOK O code env.need → ∀ st nb x vals t r n, code b = some nb →
+  oracle : ∀ {σ : Type} (O : Oracle σ) (n : Nat), OracleAt O code env.need (n + 1) 0 → ∀ st nb x vals t r, code b = some nb →
     SkaModel.Fits b.less x → split bNed x = some vals → nommF libT (A 0) code n t x nb = some r →
     sameAnswer (O.call st b md vals t (A 0)) (some (r, st))
 
@@ -758,17 +758,17 @@ theorem MonoNeedOK.ofNeed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {cod
     (hen : EnvOK env snd code) {b : Bell} {bNed : NeedOrd} (hbn : env.need b = some bNed) :
     MonoNeedOK env code b false bNed where
   nolax := hen.nolax b bNed hbn
-  oracle := fun O hO st nb x vals t r n hnb _ hv hr =>
-    (hO.1 st b nb x vals t (A 0) r n hnb (by rw [hbn]; exact hv) hr).1
+  oracle := fun O n hO st nb x vals t r hnb hfit hv hr =>
+    hO.args st b nb x vals t r n (Nat.lt_succ_self n) hnb hfit (by rw [hbn]; exact hv) hr
 
 /-- The op of the subject version on the subject whole: (ORACLE-S). -/
 theorem MonoNeedOK.whole {env : CallEnv} {code : Bell → Option Nomm} {b : Bell} :
     MonoNeedOK env code b true NeedOrd.this where
   nolax := rfl
-  oracle := fun O hO st nb x vals t r n hnb hfit hv hr => by
+  oracle := fun O n hO st nb x vals t r hnb hfit hv hr => by
     have e : vals = [x] := by cases hv; rfl
     rw [e]
-    exact hO.2.2.2 st b nb x t (A 0) r n hnb hfit hr
+    exact hO.subj st b nb x t r n (by omega) hnb hfit hr
 
 set_option maxHeartbeats 3200000 in
 /-- **The direct call at `mono` `&`, from the blocks of the call on** (Hoon lines 4054 to 4090 and the ending
@@ -803,7 +803,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form)
         (Kont : Noun → Option Tone),
         WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs →
-        OracleOK w.O code env.need → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
+        OracleAt w.O code env.need fuel 0 → FitsS code sup (Nomm.n2 p q (some (b, key))) subj →
         (∀ r ∈ rs, ridesOn env.cod (Nomm.n2 p q (some (b, key))) r.1 r.2.1 = true) →
         (nommF libT (A 0) code fuel w.trace subj (Nomm.n2 p q (some (b, key)))).isSome = true →
         (∀ v x, (∀ r ∈ rs, hasParts r.1.sure r.2.1 = true) →
@@ -880,7 +880,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
   have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (ofSure (lazyReg (s1.g.re + 1))) vp = true := fun vp _ =>
     ridesOn_parts env.cod q _ vp (hasParts_fits (Need.this (s1.g.re + 1)) vp (by simp [fits]))
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hWr hNr hRA' hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -966,11 +966,11 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
                     | some m1 => exact ⟨m1, rfl⟩
                   obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
                   obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                    (hmn.oracle w.O hO w.st nb vp vals w.trace r n hnb hbfit (by rw [← hord]; exact hvals) hcv)
+                    (hmn.oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit (by rw [← hord]; exact hvals) hcv)
                   exact ⟨ton, fun vals' _ hv' => by rw [hvals] at hv'; cases hv'; exact hcall,
                     fun h => (by cases h), hbl⟩
                 | false =>
-                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.2.2.2 w.st b nb vp w.trace (A 0) r n hnb hbfit hcv)
+                  obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv)
                   exact ⟨ton, fun _ h => (by cases h), fun _ => hcall, hbl⟩
               have hMB := mono_block hok1 hp1 out pro ⟨bo', hbo', hpo'⟩ (hp1 out) hre1 hpc b plO plP subNed hplO hplP
                 hnl hnd hsr hsc h3 w vp fP rs hW1 hN1 hRAc hH tonR tonR (fun hfx vals hv => hcR vals hfx hv) hcP
@@ -1198,7 +1198,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (fun e r hr => by
       rcases List.mem_cons.1 hr with rfl | hr
       · exact hasParts_fits (trim subNed vp) vp hfx
-      · exact hD e r hr) hO (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
+      · exact hD e r hr) (hO.oneS hS) (FitsS.simple code 1 v) (fun r _ => by simp [ridesOn, hinted]) (by rw [hz1]; rfl)
   have hqE : RunSpec.blur (RunNexS w sx nz v whole
         (riders nz.th.there ((ofSure ⟨trim subNed vp, HoonSet.empty⟩, vp, whole) :: rs))) =
       RunSpec.blur (match nommF libT (A 0) code 1 w.trace v (Nomm.n0 1) with
@@ -1744,7 +1744,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have hrq : ∀ vp, nommF libT (A 0) code n w.trace subj p = some (Tone.zero vp) →
       ridesOn env.cod q (ofSure (lazyReg subPes)) vp = true := fun vp _ =>
     ridesOn_parts env.cod q _ vp (hasParts_fits (Need.this subPes) vp (by simp [fits]))
-  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq hfol
+  obtain ⟨fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq hfol
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr'))
     (fun r hr' => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr'))
     hrq (tbind_isSome2 _ _ _ hS)
@@ -1819,12 +1819,12 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
                   | some m1 => exact ⟨m1, rfl⟩
                 obtain ⟨vals, hvals, _⟩ := fill_split whole subNed vp HoonMap.empty m1 hnl hnd hm1
                 obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some
-                  ((MonoNeedOK.ofNeed hen hbn).oracle w.O hO w.st nb vp vals w.trace r n hnb hbfit
+                  ((MonoNeedOK.ofNeed hen hbn).oracle w.O n hO w.st nb vp vals w.trace r hnb hbfit
                     (by rw [← hord]; exact hvals) hcv)
                 exact ⟨ton, fun vals' _ hv' => by rw [hvals] at hv'; cases hv'; exact hcall,
                   fun h => (by cases h), hbl⟩
               | false =>
-                obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.2.2.2 w.st b nb vp w.trace (A 0) r n hnb hbfit hcv)
+                obtain ⟨ton, hcall, hbl⟩ := sameAnswer_some (hO.subj w.st b nb vp w.trace r n (by omega) hnb hbfit hcv)
                 exact ⟨ton, fun _ h => (by cases h), fun _ => hcall, hbl⟩
             rw [mono_tail_block hok0 hps b (env.ring b) subNed hnl hnd hsr hsc hcb w vp fP rs hW0 hN0
               hRA hH tonR tonR (fun hfx vals hv => hcR vals hfx hv) hcP, ite_self]

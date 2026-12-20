@@ -1383,7 +1383,7 @@ theorem fin_of_walk (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (hS : ∀ x e, HoonMap.get S.s1.soft x = some e →
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.g2.bo) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   (walk_s3 S hPre hT hS hlab).elim fun P' h' =>
     fin_of_pre env snd code b nm hc hen hsr hcl S L hSim h'.1 h'.2.1 h'.2.2.1 h'.2.2.2
 
@@ -1400,7 +1400,7 @@ theorem fin_of_walk_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
       StartOK ({ S.s1 with g := S.g2 } : GenSf TM) x e (jmp0 S.nex.th.there))
     (hlab : S.nex.th.there < S.g2.bo)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   (walk_s3 S hPre hT hS hlab).elim fun P' h' =>
     fin_of_pre_pes env snd code b nm hc hen hsr hcl S L hSim h'.1 h'.2.1 h'.2.2.1 h'.2.2.2 hcb hnb
 
@@ -1536,7 +1536,7 @@ theorem fin_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3)
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have hf := collapseShapeS_fresh S.col
   have hw := walkIn_of_s1 (nedF := S.nedF) h1 hf.1 hf.2.1 hf.2.2
   fin_of_walk env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2
@@ -1550,7 +1550,7 @@ theorem fin_of_s1_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
     (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
-    Fin env code b nm str :=
+    FinAtS env.need code b nm str :=
   have hf := collapseShapeS_fresh S.col
   have hw := walkIn_of_s1 (nedF := S.nedF) h1 hf.1 hf.2.1 hf.2.2
   fin_of_walk_pes env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2 hcb hnb

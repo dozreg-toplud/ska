@@ -357,7 +357,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         tbind (nommF libT (A 0) code n w.trace subj q) fun y => some (Tone.zero (eqCode x y)) := rfl
   rw [hn2] at hS
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hFq
+  obtain ⟨fq, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO.pred hFp hFq
     (fun r hr => (ridesOn_five env.cod p q r.1 r.2.1 (hR r hr)).1)
     (fun r hr => (ridesOn_five env.cod p q r.1 r.2.1 (hR r hr)).2) hSp
     (fun vp hvp => by rw [hvp] at hS; exact tbind_isSome _ _ hS)
@@ -552,7 +552,7 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       have := (Pq.regs x hx).1; omega, hRA⟩
   have hL1 : LabApart (emitS (reS s1) ⟨[], [], Termin.clq s1.g.re ⟨[], zt⟩ ⟨[], ot⟩⟩)
       (ofSure (lazyReg s1.g.re)) (ridersE rs ++ w.frames) := fun e he => by cases he
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp
+  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO.pred hFp
     (fun r hr => by have := hR r hr; simpa only [ridesOn, hinted] using this) hSp
   have hpE' : RunSpec.blur (RunNexS w sb nex subj f (riders nex.th.there rs)) =
       RunSpec.blur (match nommF libT (A 0) code n w.trace subj p with

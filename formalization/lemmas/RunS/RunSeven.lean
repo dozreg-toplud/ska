@@ -498,9 +498,9 @@ theorem seven_flat {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     · have := (hW.frames x hx).1; omega
   refine seven_eq w code n sa s1 sb p q goal nq nex subj f rs hS ?_
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp
+  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO.pred hFp
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hD hO (hFq n w.trace v hpv)
+  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hD hO.pred (hFq n w.trace v hpv)
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
 
 /-- **(RUN) at `[%7 p q]` toward a goal with a need in the class `G`.** -/
@@ -562,9 +562,9 @@ theorem seven_next {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
       exact hL e0 he0 hs0 x hx (hxe.trans heq.symm)
   refine seven_eq w code n sa s1 sb p q (CGoalL.next laz th) nq nex subj f rs hS ?_
   have hSp := tbind_isSome _ _ hS
-  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO hFp
+  obtain ⟨f1, hpE⟩ := Ep w subj rs n f hW1 hN1 hA1 hL1 hO.pred hFp
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).1) (hR r hr)) hSp
-  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hL hO (hFq n w.trace v hpv)
+  exact ⟨f1, hpE, fun v hpv hSq => Eq w v rs n f1 hW hN hRA hL hO.pred (hFq n w.trace v hpv)
     (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 (fun h => (hh h).2) (hR r hr)) hSq⟩
 
 /-- **The law of `[%7 p q]` from the laws of `p` and `q`, in whatever class of needs and under whatever premise

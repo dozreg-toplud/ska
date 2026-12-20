@@ -359,7 +359,7 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
     (w : World σ) (subj : Noun) (fuel : Nat) (f : Form)
     (hw : w.okS s0 [] = true)
-    (hO : OracleOK w.O code env.need)
+    (hO : OracleAt w.O code env.need fuel 0) (hSame : OracleSame w.O env.need)
     (hF : Fits code nm subj)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true)
     (hfr : ∀ q ∈ w.frames, HoonMap.get s0.sofp q.o = none)
@@ -377,7 +377,7 @@ theorem cls_lawRUNP_done_rec (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     unfold World.okS at hw'
     rw [Bool.and_eq_true] at hw'
     exact wOld_of_old hw'.2
-  exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hF hs
+  exact cls_lawRUNP_done_open env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre w subj fuel f hw hO hSame hF hs
     hC1 (recordLaw_of w hP.ok (recPre_of_post hP w hW hfr subj f)) hH1
 
 /-! ## 5. The statics of `SoftBlocks.lean` at a state of the invariant -/
