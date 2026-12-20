@@ -23,9 +23,15 @@ The hypotheses, all in `RdHyp T`: `HotOK` (the jets, an input), (CAPE-NORM) of t
   `+sure-of` of `member` at `%done` (`.sur` of `memberRes`) satisfies (SURE-READ) of the bell.
 * `SureOfSweep T`: the same of `+run-shape` (`.sur` of `sweepRes`).
 
-Both are stated at EVERY state of the driver, not only at the states a run reaches (the laws of `+run` are
-stated at every environment with `EnvOK` too), and both carry (INLINE): the compile is of `T.inl b`, the claim is
-about the nomm of the code table.  They are hypotheses, not results. -/
+Both are stated at EVERY state of the driver that is under the two invariants of the induction (`StOK`: no
+`%lax` and the socks; `ReadOK`: (SURE-READ) of the entries of `sure.cache`) and whose environment has `EnvOK` and
+`SureRead`, NOT only at the states a run reaches (the laws of `+run` are stated at every environment with
+`EnvOK` too).  Both carry (INLINE): the compile is of `T.inl b`, the claim is about the nomm of the code table.
+They are hypotheses, not results, and `RdHyp T` has NO MODEL proved here: its conclusion was executed at the
+states that the runs of the tie reach (report, 49.2: `SureRead` 486 points, 0 false), nothing was executed at a
+state no run reaches.  If (SURE-OF) fails at such a state, the hypothesis is false and `env_of_run` is empty at
+that table; the remedy is to state it at the logged compiles only (the fold then has to carry that the log only
+grows). -/
 
 namespace Formalization.SkaModel.RunSpec
 namespace Drv
@@ -198,18 +204,21 @@ def PureTab (T : Tab) : Prop := PureOK (envOf T [] [] [] ⟨[], []⟩) T.code
 theorem pureOK_envOf {T : Tab} (h : PureTab T) (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) :
     PureOK (envOf T scc ml top c) T.code := h
 
+/-- Every entry of `sure.cache` satisfies (SURE-READ). -/
+abbrev ReadOK (T : Tab) (c : Cache) : Prop := ∀ b sur, get c.sure b = some sur → SureReadAt T.code b sur
+
 /-- **(SURE-OF) of `+run`**, OPEN: the `+sure-of` of a compile of the final pass is read first. -/
 def SureOfDone (T : Tab) : Prop :=
   ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm) (r : MemRes LS) (st : GenSf TM),
-    T.inl b = some nm → EnvOK (envOf T scc ml [] c) (sndOf T.code) T.code →
+    T.inl b = some nm → StOK scc ml [] c → ReadOK T c → EnvOK (envOf T scc ml [] c) (sndOf T.code) T.code →
     SureRead (envOf T scc ml [] c) T.code →
     memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st) → SureReadAt T.code b r.sur
 
 /-- **(SURE-OF) of `+run-shape`**, OPEN: the `+sure-of` of a compile of a sweep is read first. -/
 def SureOfSweep (T : Tab) : Prop :=
   ∀ (scc : List Bell) (ml top : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm) (must : Bool) (r : SweepRes),
-    T.inl b = some nm → EnvOK (envOf T scc ml top c) (sndOf T.code) T.code →
-    SureRead (envOf T scc ml top c) T.code →
+    T.inl b = some nm → StOK scc ml top c → ReadOK T c →
+    EnvOK (envOf T scc ml top c) (sndOf T.code) T.code → SureRead (envOf T scc ml top c) T.code →
     sweepRes (senvOf T scc ml top c) must nm b.less = some r → SureReadAt T.code b r.sur
 
 /-- What the induction takes of the table. -/
@@ -219,9 +228,6 @@ structure RdHyp (T : Tab) : Prop where
   pure : PureTab T
   done : SureOfDone T
   sweep : SureOfSweep T
-
-/-- Every entry of `sure.cache` satisfies (SURE-READ). -/
-abbrev ReadOK (T : Tab) (c : Cache) : Prop := ∀ b sur, get c.sure b = some sur → SureReadAt T.code b sur
 
 /-- (ENV) at a state under the two invariants. -/
 theorem st_env {T : Tab} (H : RdHyp T) {scc : List Bell} {ml top : Tbl NeedOrd} {c : Cache}
@@ -248,7 +254,7 @@ theorem sweepMember_read {T : Tab} (H : RdHyp T) {scc : List Bell} {must keep : 
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨nm, hnm, o', ho, rfl, rfl, rfl⟩ := h
   obtain ⟨r, hr', hsur⟩ := memberSweep_sur ho
-  have hraw := H.sweep scc ml top c b nm must r hnm hen hsr hr'
+  have hraw := H.sweep scc ml top c b nm must r hnm hs hr hen hsr hr'
   have key : SureReadAt T.code b o'.sur := by
     rw [hsur]
     exact sureReadAt_kept (fun w hw => ⟨hs.c.sure b w hw, hr b w hw⟩) hraw
@@ -263,7 +269,7 @@ theorem doneMember_read {T : Tab} (H : RdHyp T) {scc : List Bell} {keep : Bool} 
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h
   obtain ⟨nm, hnm, o', ho, rfl, rfl, rfl⟩ := h
   obtain ⟨r, st, hr', hsur⟩ := memberDone_sur ho
-  have hraw := H.done scc ml c b nm r st hnm hen hsr hr'
+  have hraw := H.done scc ml c b nm r st hnm hs hr hen hsr hr'
   have key : SureReadAt T.code b o'.sur := by
     rw [hsur]
     exact sureReadAt_kept (fun w hw => ⟨hs.c.sure b w hw, hr b w hw⟩) hraw
