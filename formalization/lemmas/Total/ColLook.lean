@@ -405,13 +405,13 @@ theorem cokFold_mem (less : Cape) (ned : Need) : ∀ (l : List Nat) (acc s : LS)
             · exact Or.inr ⟨List.mem_cons_of_mem _ h.1, h.2⟩
 
 /-- **(COVER) from three clauses on shapes**: the need is under the shape; the shape answers every look that
-the cape does not know; no such look goes through a `%lax` of the need at a place down to which the shape is
-cells. -/
+the cape does not know; no such look that `+coerce-lazy` keeps (the shape does not take the noun above it apart:
+`axIn` is `|`) goes through a `%lax` of the need at a place down to which the shape is cells. -/
 theorem cover_of {less : Cape} {ned : Need} {sur : Sure LS} (hn : noLax ned = true)
     (hle : LeO (needToOrd sur.ned) (needToOrd ned))
     (hin : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less = false → InO (needToOrd ned) a)
     (hlx : ∀ a ∈ HoonSet.toList sur.lok, a ≠ 0 → axeInCape a less = false →
-      ¬ LaxOn (needToOrd ned) (needToOrd sur.ned) a) :
+      axIn (needToOrd ned) a = false → ¬ LaxOn (needToOrd ned) (needToOrd sur.ned) a) :
     Cover less ned sur := by
   intro l hl t ht
   rw [coerceLok_eq] at hl
@@ -420,6 +420,7 @@ theorem cover_of {less : Cape} {ned : Need} {sur : Sure LS} (hn : noLax ned = tr
   rcases hm a ha with h | ⟨h1, h2, h3, h4⟩
   · exact absurd h (HoonSet.mem_empty a)
   · rw [axeInNeedL_ord ned a hn] at h4
-    exact ⟨hin a h1 h2 h3, by simpa using h4, hlx a h1 h2 h3⟩
+    have h5 : axIn (needToOrd ned) a = false := by simpa using h4
+    exact ⟨hin a h1 h2 h3, h5, hlx a h1 h2 h3 h5⟩
 
 end Formalization.SkaModel.Total
