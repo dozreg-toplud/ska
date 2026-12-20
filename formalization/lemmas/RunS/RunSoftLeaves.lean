@@ -141,6 +141,64 @@ theorem run_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok, fun l e he hk => hP.ok.plain0 he hk⟩
 
+/-! ### (LAXFLAT)
+
+The finish track's `flatN` and `laxFlat` (`lemmas/Fin/FinSure.lean`, the same namespace, so other names here)
+are `laxIn true` and `laxIn false` of `Run.lean`, and `laxOK` of the need handed back is a clause of `Post`
+since the law of `+lax-ord` (Hoon line 7757). -/
+
+/-- No cell: `%none`, `%this`, or a `%lax` of such (the finish track's `flatN`). -/
+def flatR : Need → Bool
+  | Need.none => true
+  | Need.this _ => true
+  | Need.lax _ _ h t => flatR h && flatR t
+  | _ => false
+
+/-- Below a `%lax` there is no cell (the finish track's `laxFlat`). -/
+def laxFlatR : Need → Bool
+  | Need.lax _ _ h t => flatR h && flatR t
+  | Need.pair p q => laxFlatR p && laxFlatR q
+  | Need.both _ h t => laxFlatR h && laxFlatR t
+  | _ => true
+
+theorem laxIn_true_flat : ∀ n : Need, laxIn true n = flatR n
+  | Need.none => rfl
+  | Need.this _ => rfl
+  | Need.pair _ _ => by simp [laxIn, flatR]
+  | Need.both _ _ _ => by simp [laxIn, flatR]
+  | Need.lax _ _ h t => by
+    have h1 := laxIn_true_flat h
+    have h2 := laxIn_true_flat t
+    simp [laxIn, flatR, h1, h2]
+
+theorem laxIn_false_flat : ∀ n : Need, laxIn false n = laxFlatR n
+  | Need.none => rfl
+  | Need.this _ => rfl
+  | Need.pair p q => by
+    have h1 := laxIn_false_flat p
+    have h2 := laxIn_false_flat q
+    simp [laxIn, laxFlatR, h1, h2]
+  | Need.both _ h t => by
+    have h1 := laxIn_false_flat h
+    have h2 := laxIn_false_flat t
+    simp [laxIn, laxFlatR, h1, h2]
+  | Need.lax _ _ h t => by
+    have h1 := laxIn_true_flat h
+    have h2 := laxIn_true_flat t
+    simp [laxIn, laxFlatR, h1, h2]
+
+/-- **(LAXFLAT) of the need that `+run` toward `%done` hands back**: below a `%lax` of the sure need and of the
+need of every entry there is no cell.  From `Post.lax`; no new clause. -/
+theorem run_laxFlat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    laxFlatR nex.laz.sure.ned = true ∧ ∀ e ∈ nex.laz.ents, laxFlatR e.sure.ned = true := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨h1, h2⟩ := laxOK_iff.1 hP.lax
+  exact ⟨by rw [← laxIn_false_flat]; exact h1, fun e he => by rw [← laxIn_false_flat]; exact h2 e he⟩
+
 /-- **The pending need registers of a need handed back**: `r` is a register of the need of an entry of `laz`
 at a soft label that names the call at `o`. -/
 def PendP (s : GenSf TM) (laz : Lazy LS) : Nat → Nat → Prop :=
@@ -183,6 +241,102 @@ structure PreSt (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS)
   thLt : nex.th.there < s.g.bo
   thPlain : ∀ o c, HoonMap.get s.soft o = some c → nex.th.there ≠ c.plain
   start : ∀ o c, HoonMap.get s.soft o = some c → StartOK s o c nex.th
+
+/-! ### The part of `PreSt` that the clauses of the law give
+
+Every field of `PreSt`, and of the finish track's `S1Pre` (`lemmas/Fin/FinPre.lean`), that is NOT the pre-record
+invariant of the open calls (`PreR`, with the register half of `EntOK.free`), (TRIES-ANY-RE), or (EPI-DOM) of
+the start jump: those are no clauses of the law of `+run` yet. -/
+
+theorem pairwise_of_nodup_flatMap {α : Type} (f : α → List Nat) : ∀ L : List α, (L.flatMap f).Nodup →
+    L.Pairwise (fun a b => ∀ r ∈ f a, r ∉ f b)
+  | [], _ => List.Pairwise.nil
+  | a :: L, h => by
+    rw [List.flatMap_cons] at h
+    obtain ⟨_, h2, h3⟩ := List.nodup_append.1 h
+    exact List.pairwise_cons.2 ⟨fun b hb r hr hrb => h3 r hr r (List.mem_flatMap.2 ⟨b, hb, hrb⟩) rfl,
+      pairwise_of_nodup_flatMap f L h2⟩
+
+/-- **The needs of a lazy need whose registers are named once are apart**, pair by pair, the sure need (at any
+block `o`) among them: more than the finish track's `ApartE` asks (which is of two entries at labels of one
+call only). -/
+theorem lazy_apart {l : Lazy LS} (h : (lazyRegs l).Nodup) (o : Nat) :
+    ((o, l.sure) :: l.ents.map fun e => (e.o, e.sure)).Pairwise
+      (fun a b : Nat × Sure LS => ∀ r ∈ flattenNeed a.2.ned, r ∉ flattenNeed b.2.ned) := by
+  have h0 : ((about (A 0) 0 l whole).flatMap fun q => flattenNeed q.sur.ned).Nodup := h
+  have h1 := pairwise_of_nodup_flatMap (fun q : Req => flattenNeed q.sur.ned) _ h0
+  have h2 : about (A 0) 0 l whole =
+      (⟨0, l.sure, A 0, whole⟩ : Req) :: l.ents.map fun e => (⟨e.o, e.sure, A 0, whole⟩ : Req) := rfl
+  rw [h2, List.pairwise_cons] at h1
+  refine List.pairwise_cons.2 ⟨fun b hb r hr => ?_, ?_⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.1 hb
+    exact h1.1 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) r hr
+  · rw [List.pairwise_map]
+    have h3 := h1.2
+    rw [List.pairwise_map] at h3
+    exact h3
+
+/-- **The static part of `PreSt`**: what the clauses of the law give of the state `s` and the need `nex` that
+`+run` toward `%done` hands back. -/
+structure PreStS (s : GenSf TM) (nex : NextL LS) : Prop where
+  ok : StOK s
+  /-- an entry at a block is below `bo-gen` and is no block of a bond, no `last` and no `plain` of an open
+  call (the finish track's `AtBlock.soft` and the kind 0 half of its `NoPE`) -/
+  entLt : ∀ e ∈ nex.laz.ents, HoonMap.get s.sofp e.o = none → e.o < s.g.bo
+  entFree : ∀ e ∈ nex.laz.ents, HoonMap.get s.sofp e.o = none → ∀ o c, HoonMap.get s.soft o = some c →
+    e.o ≠ o ∧ e.o ≠ c.last ∧ e.o ≠ c.plain
+  /-- the need of an entry at a soft label holds no `%lax` (`EntOK.nolax`) -/
+  entNoLax : ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s.sofp e.o = some p → noLax e.sure.ned = true
+  /-- the registers of the need: below `re-gen` (`plt`), no proxies, none twice (`EntOK.nodup`) -/
+  regs : ∀ r ∈ lazyRegs nex.laz, r < s.g.re
+  ncond : ∀ r ∈ lazyRegs nex.laz, HoonMap.get s.g.cond r = none
+  nodup : (lazyRegs nex.laz).Nodup
+  /-- no two entries are at one place -/
+  keys : KeysOK nex.laz
+  /-- the needs are apart, pair by pair (`S1Pre.apart`) -/
+  apart : ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)).Pairwise
+    (fun a b : Nat × Sure LS => ∀ r ∈ flattenNeed a.2.ned, r ∉ flattenNeed b.2.ned)
+  /-- (LAXFLAT) -/
+  laxFlat : laxFlatR nex.laz.sure.ned = true ∧ ∀ e ∈ nex.laz.ents, laxFlatR e.sure.ned = true
+  /-- `then.nex`: a block with no parameters below `bo-gen` (`S1Pre.lab`), no soft label, a jump with no
+  arguments, and no block of a bond, no `last`, no `plain` of an open call (`StartOK.bond`, `StartOK.last`,
+  `StartOK.args`, the second half of `StartOK.dom`, `AtBlock.soft` and the kind 0 half of `NoPE`) -/
+  thLt : nex.th.there < s.g.bo
+  thNoLab : HoonMap.get s.sofp nex.th.there = none
+  thArgs : nex.th.args = []
+  thFree : ∀ o c, HoonMap.get s.soft o = some c →
+    nex.th.there ≠ o ∧ nex.th.there ≠ c.last ∧ nex.th.there ≠ c.plain
+
+/-- **The static part of `PreSt` at the state that `+run` toward `%done` hands back**, from `StOK s0` and the
+run of a nomm of `Cls`.  No new clause: `Post` with (OWN), `Ents (PieceE ..)`. -/
+theorem run_preStS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) : PreStS s1 nex := by
+  obtain ⟨hP, hE⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)
+  have hq : ∀ e ∈ nex.laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole :=
+    fun e he => List.mem_map.2 ⟨e, he, rfl⟩
+  have hsoft : ∀ e ∈ nex.laz.ents, HoonMap.get s1.sofp e.o = none →
+      (HoonMap.get (unpM s1.g) e.o).isSome = true ∧ HoonMap.get s1.soft e.o = none := by
+    intro e he hn
+    rcases (hP.ent _ (hq e he)).2 with h1 | h1
+    · exact h1
+    · have h2 : (HoonMap.get s1.sofp e.o).isSome = true := h1
+      rw [hn] at h2; cases h2
+  obtain ⟨bt, hbt, _⟩ := hP.th_blk
+  obtain ⟨l1, l2⟩ := laxOK_iff.1 hP.lax
+  refine ⟨hP.ok, fun e he hn => unpM_lt hP.ok (hsoft e he hn).1, fun e he hn o c hc => ?_,
+    fun e he p hp => ?_, fun r hr => (hP.regs r hr).2, hP.ncond, hP.nodup, hP.keys, lazy_apart hP.nodup _,
+    ⟨by rw [← laxIn_false_flat]; exact l1, fun e he => by rw [← laxIn_false_flat]; exact l2 e he⟩,
+    unpM_lt hP.ok (by rw [hbt]; rfl), run_thNoLab hP, hP.th_args, fun o c hc => ?_⟩
+  · have ho := hP.own.g.ent _ (hq e he) o c hc
+    exact ⟨fun e' => (by have h2 := (hsoft e he hn).2; rw [e', hc] at h2; cases h2), ho.1, ho.2⟩
+  · obtain ⟨c, hc'⟩ := Option.isSome_iff_exists.1 (hP.ok.sofp e.o p hp)
+    exact ((hE _ (hq e he)).1 p hp c hc').1
+  · have ho := hP.own.th hnew o c hc
+    exact ⟨fun e' => (by have h2 := hP.th_soft hnew; rw [e', hc] at h2; cases h2), ho.1, ho.2⟩
 
 end Formalization.SkaModel.RunSpec
 
