@@ -1,11 +1,12 @@
 import lemmas.Total.RetLerf
+import lemmas.Total.RetTen
 
-/-! # The induction on the nomm at mono `|`: what is proved and what is owed (track TOT, run four, 2026-12-17)
+/-! # The induction on the nomm at mono `|` (track TOT; run four 2026-12-17, closed in run seven 2026-12-20)
 
-`OpenCases env snd` lists the cases of `+run` at mono `|` that are NOT proved yet, each in the form the induction
-uses.  It is a work list, not a premise of the project: `runKeeps_of` shows that the cases proved so far
-(`[p q]`, `%0`, `%1`, `%2`, `%3`, `%4`, `%5`, `%6`, `%7`, `%11`, `%12`, `%mean`) and the open ones together give `RunKeeps` of every nomm,
-so each open case is owed as a theorem of exactly its field's statement.
+`runKeeps_of`: every case of `+run` at mono `|` returns and keeps the clauses of the bundle, so `RunKeeps` holds
+of every nomm, under the static hypotheses (CALLED) and (N10-AXIS) (and (HINTED), which `RunKeeps` takes
+itself).  No case is open: the work list `OpenCases` of runs four to six is gone (`+lerf` is `lerfOK`,
+`RetLerf.lean`; the case `%10` is `runKeeps_n10`, `RetTen.lean`).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -41,32 +42,27 @@ def Called (env : CallEnv) : Nomm → Prop
   | Nomm.mean p b q _ k =>
       (meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n) ∧ Called env p ∧ Called env q
 
-/-- What of the induction is still owed (2026-12-20, run seven): the case `%10`.  (`+lerf` of the case `%6` is
-`lerfOK`, `RetLerf.lean`, under (N10-AXIS).) -/
-structure OpenCases (env : CallEnv) (snd : Nomm → NeedOrd → Bool) : Prop where
-  n10 : ∀ a v q, RunKeeps env snd v → RunKeeps env snd q → RunKeeps env snd (Nomm.n10 a v q)
-
-/-- The induction, over the cases proved and the cases owed: under (SND), (SOF), (CALLED) and (N10-AXIS). -/
-theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
-    (h : OpenCases env snd) : ∀ nm : Nomm, Called env nm → Axis10 nm → RunKeeps env snd nm
-  | Nomm.cons p q, c, x => runKeeps_cons (runKeeps_of hs hso h p c.1 x.1) (runKeeps_of hs hso h q c.2 x.2)
+/-- **The induction**: under (SND), (SOF), (CALLED) and (N10-AXIS), every nomm has `RunKeeps`. -/
+theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd) :
+    ∀ nm : Nomm, Called env nm → Axis10 nm → RunKeeps env snd nm
+  | Nomm.cons p q, c, x => runKeeps_cons (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
   | Nomm.n0 ax, _, _ => runKeeps_n0 env snd ax
   | Nomm.n1 k, _, _ => runKeeps_n1 env snd k
   | Nomm.n2 p q info, c, x =>
-      runKeeps_n2 hs hso c.1 (runKeeps_of hs hso h p c.2.1 x.1) (runKeeps_of hs hso h q c.2.2 x.2)
-  | Nomm.n3 p, c, x => runKeeps_n3 (runKeeps_of hs hso h p c x)
-  | Nomm.n4 p, c, x => runKeeps_n4 (runKeeps_of hs hso h p c x)
-  | Nomm.n5 p q, c, x => runKeeps_n5 (runKeeps_of hs hso h p c.1 x.1) (runKeeps_of hs hso h q c.2 x.2)
+      runKeeps_n2 hs hso c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2)
+  | Nomm.n3 p, c, x => runKeeps_n3 (runKeeps_of hs hso p c x)
+  | Nomm.n4 p, c, x => runKeeps_n4 (runKeeps_of hs hso p c x)
+  | Nomm.n5 p q, c, x => runKeeps_n5 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
   | Nomm.n6 p q r, c, x =>
-      runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeeps_of hs hso h p c.1 x.1) (runKeeps_of hs hso h q c.2.1 x.2.1)
-        (runKeeps_of hs hso h r c.2.2 x.2.2)
-  | Nomm.n7 p q, c, x => runKeeps_n7 (runKeeps_of hs hso h p c.1 x.1) (runKeeps_of hs hso h q c.2 x.2)
-  | Nomm.n10 a v q, c, x => h.n10 a v q (runKeeps_of hs hso h v c.1 x.2.1) (runKeeps_of hs hso h q c.2 x.2.2)
-  | Nomm.n11s tag q body, c, x => runKeeps_n11s hs (runKeeps_of hs hso h q c x)
+      runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2.1 x.2.1)
+        (runKeeps_of hs hso r c.2.2 x.2.2)
+  | Nomm.n7 p q, c, x => runKeeps_n7 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
+  | Nomm.n10 a v q, c, x => runKeeps_n10 x.1 (runKeeps_of hs hso v c.1 x.2.1) (runKeeps_of hs hso q c.2 x.2.2)
+  | Nomm.n11s tag q body, c, x => runKeeps_n11s hs (runKeeps_of hs hso q c x)
   | Nomm.n11d tag hh q body, c, x =>
-      runKeeps_n11d hs (runKeeps_of hs hso h hh c.1 x.1) (runKeeps_of hs hso h q c.2 x.2)
-  | Nomm.n12 p q, c, x => runKeeps_n12 (runKeeps_of hs hso h p c.1 x.1) (runKeeps_of hs hso h q c.2 x.2)
+      runKeeps_n11d hs (runKeeps_of hs hso hh c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
+  | Nomm.n12 p q, c, x => runKeeps_n12 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
   | Nomm.mean p b q body k, c, x =>
-      runKeeps_mean hs c.1 (runKeeps_of hs hso h p c.2.1 x.1) (runKeeps_of hs hso h q c.2.2 x.2)
+      runKeeps_mean hs c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2)
 
 end Formalization.SkaModel.Total
