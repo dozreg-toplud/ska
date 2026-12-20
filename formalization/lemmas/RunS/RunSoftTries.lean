@@ -557,4 +557,119 @@ theorem triesAll_asked {s : GenSf TM} {o : Nat} {c : SoftCall} {q : Nat × Need 
     TriesAll (asked s o c q) :=
   triesAll_ask hT hc (triesAt_ask H hN hC hF)
 
+/-! ## 6. The node of a request made at a soft label
+
+`+soft-ask` at a label whose part is (`node`, `pre`) records the request with the node and prefix
+`softRel node pre x`, `x` the axis of the asked part in the noun of the label.  Three facts of that node, from
+the text of `+soft-rel` alone: it is 0 or a part of the node of the label (`softRel_under`); so it is apart
+from every node that the node of the label is apart from (`softRel_apart_of`); and the nodes of two asks at
+axes none of which holds the other are apart (`softRel_apart`). -/
+
+/-- `+soft-rel` gives a value only at axes that are no 0, when the node is no 0. -/
+theorem softRel_pos {node pre x : Nat} {np : Nat × Nat} (hn : node ≠ 0) (h : softRel node pre x = some np) :
+    1 ≤ pre ∧ 1 ≤ x := by
+  unfold softRel at h
+  rw [if_neg hn] at h
+  refine ⟨?_, ?_⟩
+  · apply Classical.byContradiction
+    intro hc
+    rw [gep_crash'.2 (Or.inr (by omega))] at h
+    cases h
+  · apply Classical.byContradiction
+    intro hc
+    rw [gep_crash'.2 (Or.inl (by omega))] at h
+    cases h
+
+/-- The three cases of `+soft-rel` at a node that is no 0: the asked part holds the node; it is inside the
+node; it is beside the node. -/
+theorem softRel_cases {node pre x n' p' : Nat} (hn : node ≠ 0) (h : softRel node pre x = some (n', p')) :
+    (under x pre ∧ n' = node) ∨ (∃ y, 1 ≤ y ∧ x = Hoon.pegF pre y ∧ n' = Hoon.pegF node y) ∨
+      (¬ under x pre ∧ ¬ under pre x ∧ n' = 0) := by
+  obtain ⟨hp, hx⟩ := softRel_pos hn h
+  unfold softRel at h
+  rw [if_neg hn] at h
+  by_cases u1 : under x pre
+  · obtain ⟨d, hd, e⟩ := u1
+    rw [gep_under hx hd e] at h
+    have hu : under x pre := ⟨d, hd, e⟩
+    have h' : (some (node, d) : Option (Nat × Nat)) = some (n', p') := h
+    cases h'
+    exact Or.inl ⟨hu, rfl⟩
+  · rw [gep_not_under hx hp u1] at h
+    by_cases u2 : under pre x
+    · obtain ⟨y, hy, e⟩ := u2
+      rw [gep_under hp hy e] at h
+      have h' : (some (Hoon.pegF node y, 1) : Option (Nat × Nat)) = some (n', p') := h
+      cases h'
+      exact Or.inr (Or.inl ⟨y, hy, e, rfl⟩)
+    · rw [gep_not_under hp hx u2] at h
+      have h' : (some (0, 1) : Option (Nat × Nat)) = some (n', p') := h
+      cases h'
+      exact Or.inr (Or.inr ⟨u1, u2, rfl⟩)
+
+/-- At the node 0 every request has the node 0. -/
+theorem softRel_zero {pre x n' p' : Nat} (h : softRel 0 pre x = some (n', p')) : n' = 0 := by
+  unfold softRel at h
+  rw [if_pos rfl] at h
+  cases h; rfl
+
+/-- **The node of a request is 0 or a part of the node of its label.** -/
+theorem softRel_under {node pre x n' p' : Nat} (h : softRel node pre x = some (n', p')) :
+    n' = 0 ∨ under node n' := by
+  by_cases hn : node = 0
+  · subst hn; exact Or.inl (softRel_zero h)
+  · rcases softRel_cases hn h with ⟨_, e⟩ | ⟨y, hy, _, e⟩ | ⟨_, _, e⟩
+    · rw [e]; exact Or.inr (under_refl node)
+    · exact Or.inr ⟨y, hy, e⟩
+    · exact Or.inl e
+
+/-- **A node that is apart from the node of a label is apart from the node of every request made at it.** -/
+theorem softRel_apart_of {node pre x n' p' m : Nat} (h : softRel node pre x = some (n', p'))
+    (hm : NApart node m) : NApart n' m := by
+  rcases softRel_under h with e | hu
+  · exact Or.inl e
+  · by_cases m0 : m = 0
+    · exact Or.inr (Or.inl m0)
+    · by_cases hn : node = 0
+      · subst hn; exact Or.inl (softRel_zero h)
+      · have hA : ¬ under node m ∧ ¬ under m node := by
+          rcases hm with h1 | h1 | h1
+          · exact absurd h1 hn
+          · exact absurd h1 m0
+          · exact h1
+        refine Or.inr (Or.inr ⟨fun hc => hA.1 (under_trans hu hc), fun hc => ?_⟩)
+        rcases under_comp (by omega) (by omega) n' hc hu with h1 | h1
+        · exact hA.2 h1
+        · exact hA.1 h1
+
+/-- **The nodes of two requests made at one label, at axes none of which holds the other, are apart.** -/
+theorem softRel_apart {node pre x1 x2 n1 p1 n2 p2 : Nat} (h1 : softRel node pre x1 = some (n1, p1))
+    (h2 : softRel node pre x2 = some (n2, p2)) (hx : ¬ under x1 x2 ∧ ¬ under x2 x1) : NApart n1 n2 := by
+  by_cases hn : node = 0
+  · subst hn; exact Or.inl (softRel_zero h1)
+  · obtain ⟨hp, hx1⟩ := softRel_pos hn h1
+    obtain ⟨_, hx2⟩ := softRel_pos hn h2
+    have hnode : 1 ≤ node := by omega
+    have key : ∀ {xa xb ya yb : Nat}, 1 ≤ ya → 1 ≤ yb → xa = Hoon.pegF pre ya → xb = Hoon.pegF pre yb →
+        under (Hoon.pegF node ya) (Hoon.pegF node yb) → under xa xb := by
+      intro xa xb ya yb hya hyb ea eb hu
+      obtain ⟨r, hr, e⟩ := hu
+      rw [mpeg_assoc node hya r hr] at e
+      have hy : yb = Hoon.pegF ya r :=
+        mpeg_inj hnode yb hyb (Hoon.pegF ya r) (by have := zpeg_ge ya r hr; omega) e
+      exact ⟨r, hr, by rw [eb, hy, ea, mpeg_assoc pre hya r hr]⟩
+    rcases softRel_cases hn h1 with ⟨u1, e1⟩ | ⟨y1, hy1, ex1, e1⟩ | ⟨_, _, e1⟩
+    · rcases softRel_cases hn h2 with ⟨u2, _⟩ | ⟨y2, hy2, ex2, _⟩ | ⟨_, _, e2⟩
+      · rcases under_comp hx1 hx2 pre u1 u2 with h | h
+        · exact absurd h hx.1
+        · exact absurd h hx.2
+      · exact absurd (under_trans u1 ⟨y2, hy2, ex2⟩) hx.1
+      · exact Or.inr (Or.inl e2)
+    · rcases softRel_cases hn h2 with ⟨u2, _⟩ | ⟨y2, hy2, ex2, e2⟩ | ⟨_, _, e2⟩
+      · exact absurd (under_trans u2 ⟨y1, hy1, ex1⟩) hx.2
+      · rw [e1, e2]
+        exact Or.inr (Or.inr ⟨fun hc => hx.1 (key hy1 hy2 ex1 ex2 hc), fun hc => hx.2 (key hy2 hy1 ex2 ex1 hc)⟩)
+      · exact Or.inr (Or.inl e2)
+    · exact Or.inl e1
+
 end Formalization.SkaModel.RunSpec
