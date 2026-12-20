@@ -708,4 +708,88 @@ theorem reqsAll_softAsk_lab {s s' : GenSf TM} {l src x : Nat} {ned : Need}
   reqsAll_softAsk h hd H fun p node pre c hp hr hc =>
     ⟨fun q' hq' => softRel_apart_of hr ((hH p node pre c hp hr hc).1 q' hq'), (hH p node pre c hp hr hc).2⟩
 
+/-! ## 8. What a step that is no ask owes
+
+`nodes` and `cov` read the record of the call alone.  `free` reads the body of the block of the bond: a step
+keeps it when every op that it adds to that block names no register of the need of a try, and a register of
+the need of a try is a register of the need of the request (`triesRegs_sub`). -/
+
+/-- A call with no recorded request has the three facts. -/
+theorem ReqsOK.nil {s : GenSf TM} {o : Nat} {e : SoftCall} (h : e.req = []) : ReqsOK s o e :=
+  ⟨(by rw [h]; exact List.Pairwise.nil), fun q hq => (by rw [h] at hq; cases hq),
+    fun q hq => (by rw [h] at hq; cases hq)⟩
+
+/-- **The three facts behind a step that keeps the record of the call**: every op of the body of the block of
+the bond behind the step was there, or names no register of the need of a try of a recorded request. -/
+theorem ReqsOK.frame {s s' : GenSf TM} {o : Nat} {e : SoftCall} (H : ReqsOK s o e)
+    (hb : ∀ bO', HoonMap.get s'.g.blocks o = some bO' → ∃ bO, HoonMap.get s.g.blocks o = some bO ∧
+      ∀ p ∈ bO'.body, p ∈ bO.body ∨
+        ∀ x ∈ Opt.poleRegs p, ∀ q ∈ e.req, x ∉ triesRegs (reqTops e.sur e.b.less q)) : ReqsOK s' o e :=
+  ⟨H.nodes, H.cov, fun q hq bO' hb' p hp x hx => by
+    obtain ⟨bO, h1, h2⟩ := hb bO' hb'
+    rcases h2 p hp with h | h
+    · exact H.free q hq bO h1 p h x hx
+    · exact h x hx q hq⟩
+
+/-- The registers of the parts handed on for a need are registers of the need. -/
+theorem cutTops_regs (sur : NeedOrd) (k : Sock) : ∀ (ned : Need) (node pre : Nat),
+    ∀ p ∈ cutTops sur k ned node pre, ∀ x ∈ flattenNeed p.2, x ∈ flattenNeed ned
+  | Need.none, node, pre => fun p hp => by rw [cutTops] at hp; cases hp
+  | Need.lax _ _ _ _, node, pre => fun p hp => by rw [cutTops] at hp; cases hp
+  | Need.this r, node, pre => fun p hp x hx => by
+    rw [cutTops] at hp
+    by_cases htop : node ≠ 0 ∧ pre = 1
+    · rw [if_pos htop] at hp
+      rw [List.mem_singleton.1 hp] at hx; exact hx
+    · rw [if_neg htop] at hp; cases hp
+  | Need.pair h t, node, pre => fun p hp x hx => by
+    rw [cutTops] at hp
+    by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · rw [if_pos htop] at hp
+      rw [List.mem_singleton.1 hp] at hx; exact hx
+    · rw [if_neg htop] at hp
+      show x ∈ flattenNeed h ++ flattenNeed t
+      rcases List.mem_append.1 hp with h1 | h1
+      · exact List.mem_append_left _ (cutTops_regs sur k h _ _ p h1 x hx)
+      · exact List.mem_append_right _ (cutTops_regs sur k t _ _ p h1 x hx)
+  | Need.both r h t, node, pre => fun p hp x hx => by
+    rw [cutTops] at hp
+    by_cases htop : node ≠ 0 ∧ pre = 1 ∧ sureAt node sur k = some false
+    · rw [if_pos htop] at hp
+      rw [List.mem_singleton.1 hp] at hx; exact hx
+    · rw [if_neg htop] at hp
+      show x ∈ r :: (flattenNeed h ++ flattenNeed t)
+      refine List.mem_cons_of_mem _ ?_
+      rcases List.mem_append.1 hp with h1 | h1
+      · exact List.mem_append_left _ (cutTops_regs sur k h _ _ p h1 x hx)
+      · exact List.mem_append_right _ (cutTops_regs sur k t _ _ p h1 x hx)
+
+theorem tryNeed_sub {n n' : Need} (h : tryNeed n = some n') : ∀ x ∈ flattenNeed n', x ∈ flattenNeed n := by
+  cases n with
+  | none => cases h
+  | this d => cases h
+  | lax a b c d => cases h
+  | pair a b => have e := Option.some.inj h; subst e; exact fun x hx => hx
+  | both d a b =>
+    have e := Option.some.inj h
+    subst e
+    exact fun x hx => List.mem_cons_of_mem _ hx
+
+/-- **A register of the need of a try of a request is a register of the need of the request.** -/
+theorem triesRegs_sub (sur : NeedOrd) (k : Sock) (q : Nat × Need × Nat × Nat) {x : Nat}
+    (h : x ∈ triesRegs (reqTops sur k q)) : x ∈ flattenNeed q.2.1 := by
+  obtain ⟨p, hp, n, e, hx⟩ := mem_triesRegs.1 h
+  exact cutTops_regs sur k q.2.1 q.2.2.1 q.2.2.2 p hp x (tryNeed_sub e x hx)
+
+/-- The three facts behind a step that keeps the record of the call and adds to the body of the block of the
+bond only ops that name no register of the need of a recorded request. -/
+theorem ReqsOK.frame_rec {s s' : GenSf TM} {o : Nat} {e : SoftCall} (H : ReqsOK s o e)
+    (hb : ∀ bO', HoonMap.get s'.g.blocks o = some bO' → ∃ bO, HoonMap.get s.g.blocks o = some bO ∧
+      ∀ p ∈ bO'.body, p ∈ bO.body ∨ ∀ x ∈ Opt.poleRegs p, ∀ q ∈ e.req, x ∉ flattenNeed q.2.1) :
+    ReqsOK s' o e :=
+  H.frame fun bO' hb' => by
+    obtain ⟨bO, h1, h2⟩ := hb bO' hb'
+    exact ⟨bO, h1, fun p hp => (h2 p hp).imp id fun h x hx q hq hc =>
+      h x hx q hq (triesRegs_sub e.sur e.b.less q hc)⟩
+
 end Formalization.SkaModel.RunSpec
