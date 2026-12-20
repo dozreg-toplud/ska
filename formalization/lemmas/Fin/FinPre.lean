@@ -1225,16 +1225,16 @@ theorem walk_fold {nedIn : Need} {less : Cape} {o : Nat} {laz : Lazy LS} {s s' :
   exact ⟨P2, hW2, hX1.trans hX2⟩
 
 /-- `StartOK` of an open call behind the walk, with no soft label, from `StartOK` in front of it. -/
-theorem WExt.start {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hX : WExt s P s' P') {x : Nat} {e' : SoftCall}
-    {j : Jmp} (h' : HoonMap.get s'.soft x = some e') (hS : ∀ e, HoonMap.get s.soft x = some e → StartOK s x e j) :
-    StartOK ⟨s'.g, s'.soft, HoonMap.empty⟩ x e' j := by
+theorem WExt.start {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hX : WExt s P s' P') (sp : TM SoftPart) {x : Nat}
+    {e' : SoftCall} {j : Jmp} (h' : HoonMap.get s'.soft x = some e')
+    (hS : ∀ e, HoonMap.get s.soft x = some e → StartOK s x e j) : StartOK ⟨s'.g, s'.soft, sp⟩ x e' j := by
   obtain ⟨e, he, ek, eo, ep, ea, el⟩ := hX.calls x e' h'
   have h0 := hS e he
   refine ⟨h0.bond, by rw [el]; exact h0.last, fun r hr => Nat.lt_of_lt_of_le (h0.args r hr) hX.re,
     fun hk epil body ha => ?_⟩
   obtain ⟨d1, d2⟩ := h0.dom (by rw [← ek]; exact hk) epil body (by rw [← ea]; exact ha)
   refine ⟨fun hB => d1 ?_, by rw [ep]; exact d2⟩
-  exact Before.frame (s := s) (s' := ⟨s'.g, s'.soft, HoonMap.empty⟩) hX.fins (fun z c' hc' => by
+  exact Before.frame (s := s) (s' := ⟨s'.g, s'.soft, sp⟩) hX.fins (fun z c' hc' => by
     obtain ⟨c, hc, ck, co, _⟩ := hX.calls z c' hc'
     exact ⟨c, hc, co, ck⟩) hB
 
@@ -1260,7 +1260,7 @@ theorem walk_s3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm
     exact this
   subst e3
   obtain ⟨P', hW, hX⟩ := walk_fold hT' hPre
-  exact ⟨P', hW.pre, hW.tries, fun x e he => hX.start he (hS x), Nat.lt_of_lt_of_le hlab hX.bo⟩
+  exact ⟨P', hW.pre, hW.tries, fun x e he => hX.start HoonMap.empty he (hS x), Nat.lt_of_lt_of_le hlab hX.bo⟩
 
 /-- **(FIN) from the entry invariant of the walk.**  What it takes beside `Cls`: the three fields of
 `RunLeaves` at s1; the simulation across `+coerce-lazy` (`CoerceSim`); at the state in front of `+coerce-lazy`
@@ -1298,5 +1298,156 @@ theorem fin_of_walk_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     Fin env code b nm str :=
   (walk_s3 S hPre hT hS hlab).elim fun P' h' =>
     fin_of_pre_pes env snd code b nm hc hen hsr hcl S L hSim h'.1 h'.2.1 h'.2.2.1 h'.2.2.2 hcb hnb
+
+/-! ## 6. From the state behind `+run`: the registers of `ned-final` are new -/
+
+/-- `+need-ord-alloc-regs`: only `re-gen` grows, and every register of the need it returns is new. -/
+theorem allocRegs_fresh : ∀ (n : NeedOrd) (g g' : Gen TM) (nd : Need), needOrdAllocRegs n g = some (nd, g') →
+    g' = { g with re := g'.re } ∧ g.re ≤ g'.re ∧ ∀ r ∈ flattenNeed nd, g.re ≤ r ∧ r < g'.re
+  | NeedOrd.none, g, g', nd, h => by
+    simp only [needOrdAllocRegs] at h
+    have h' : some (Need.none, g) = some (nd, g') := h
+    cases h'
+    exact ⟨rfl, Nat.le_refl _, fun r hr => nomatch hr⟩
+  | NeedOrd.this, g, g', nd, h => by
+    simp only [needOrdAllocRegs] at h
+    have h' : some (Need.this g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (nd, g') := h
+    cases h'
+    refine ⟨rfl, Nat.le_succ _, fun r hr => ?_⟩
+    simp only [flattenNeed, List.mem_cons, List.not_mem_nil, or_false] at hr
+    subst hr
+    exact ⟨Nat.le_refl _, Nat.lt_succ_self _⟩
+  | NeedOrd.pair p q, g, g', nd, h => by
+    simp only [needOrdAllocRegs] at h
+    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
+    obtain ⟨t, g2, e2, h⟩ := bindC_some h
+    obtain ⟨a1, b1, c1⟩ := allocRegs_fresh p g g1 hh e1
+    obtain ⟨a2, b2, c2⟩ := allocRegs_fresh q g1 g2 t e2
+    by_cases hc : hh = Need.none ∧ t = Need.none
+    · rw [if_pos hc] at h; simp [crashM] at h
+    · rw [if_neg hc] at h
+      have h' : some (Need.pair hh t, g2) = some (nd, g') := h
+      cases h'
+      refine ⟨reOnly_trans a1 a2, by omega, fun r hr => ?_⟩
+      simp only [flattenNeed, List.mem_append] at hr
+      rcases hr with hr | hr
+      · have := c1 r hr; omega
+      · have := c2 r hr; omega
+  | NeedOrd.both p q, g, g', nd, h => by
+    simp only [needOrdAllocRegs] at h
+    obtain ⟨r0, g0, e0, h⟩ := bindC_some h
+    have e0' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (r0, g0) := e0
+    cases e0'
+    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
+    obtain ⟨t, g2, e2, h⟩ := bindC_some h
+    obtain ⟨a1, b1, c1⟩ := allocRegs_fresh p _ g1 hh e1
+    obtain ⟨a2, b2, c2⟩ := allocRegs_fresh q g1 g2 t e2
+    have b1' : g.re + 1 ≤ g1.re := b1
+    by_cases hc : hh = Need.none ∧ t = Need.none
+    · rw [if_pos hc] at h; simp [crashM] at h
+    · rw [if_neg hc] at h
+      have h' : some (Need.both g.re hh t, g2) = some (nd, g') := h
+      cases h'
+      refine ⟨reOnly_trans (g := g) (g1 := g1) a1 a2, by omega, fun r hr => ?_⟩
+      simp only [flattenNeed, List.mem_cons, List.mem_append] at hr
+      rcases hr with rfl | hr | hr
+      · omega
+      · have := c1 r hr; have : g.re + 1 ≤ r := this.1; omega
+      · have := c2 r hr; omega
+  | NeedOrd.lax p q, g, g', nd, h => by
+    simp only [needOrdAllocRegs] at h
+    obtain ⟨r0, g0, e0, h⟩ := bindC_some h
+    have e0' : some (g.re, ({ g with re := g.re + 1 } : Gen TM)) = some (r0, g0) := e0
+    cases e0'
+    obtain ⟨r1, g0', e0, h⟩ := bindC_some h
+    have e0' : some (g.re + 1, ({ g with re := g.re + 1 + 1 } : Gen TM)) = some (r1, g0') := e0
+    cases e0'
+    obtain ⟨hh, g1, e1, h⟩ := bindC_some h
+    obtain ⟨t, g2, e2, h⟩ := bindC_some h
+    obtain ⟨a1, b1, c1⟩ := allocRegs_fresh p _ g1 hh e1
+    obtain ⟨a2, b2, c2⟩ := allocRegs_fresh q g1 g2 t e2
+    have b1' : g.re + 1 + 1 ≤ g1.re := b1
+    have h' : some (Need.lax g.re (g.re + 1) hh t, g2) = some (nd, g') := h
+    cases h'
+    refine ⟨reOnly_trans (g := g) (g1 := g1) a1 a2, by omega, fun r hr => ?_⟩
+    simp only [flattenNeed, List.mem_cons, List.mem_append] at hr
+    rcases hr with rfl | rfl | hr | hr
+    · omega
+    · omega
+    · have := c1 r hr; have : g.re + 1 + 1 ≤ r := this.1; omega
+    · have := c2 r hr; omega
+
+/-- `+collapse-shape`: only `re-gen` grows, and every register of `ned-final` is new. -/
+theorem collapseShapeS_fresh {nex : NextL LS} {cape : Cape} {g g2 : Gen TM} {nedF : Need} {laz : Lazy LS} {o : Nat}
+    (h : collapseShapeS nex cape g = some ((nedF, laz, o), g2)) :
+    g2 = { g with re := g2.re } ∧ g.re ≤ g2.re ∧ ∀ r ∈ flattenNeed nedF, g.re ≤ r ∧ r < g2.re := by
+  unfold collapseShapeS at h
+  split at h
+  · cases h
+  · cases hs : shapeColT nex.laz cape with
+    | none => rw [hs] at h; cases h
+    | some ord =>
+      rw [hs] at h
+      cases ha : needOrdAllocRegs ord g with
+      | none => simp [ha] at h
+      | some x =>
+        obtain ⟨nd, g'⟩ := x
+        simp [ha] at h
+        obtain ⟨⟨rfl, _, _⟩, rfl⟩ := h
+        exact allocRegs_fresh ord g g' nd ha
+
+/-- **What the fold takes at the state behind `+run`** (`s1`, with the lazy need `laz` and the block `o` of the
+`next`): the invariant of the walk with the pending registers `P`, `EntOK` of the sure need at `o` and of every
+entry, `ApartE`, `StartOK` of every open call at the jump to `o`, and `o` below `bo-gen`.  Owed by the soft-call
+track (ruling of 2026-12-20), with `P` = the registers of the needs of the entries at soft labels, each at the
+call of its label. -/
+structure S1Pre (need : Bell → Option NeedOrd) (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (laz : Lazy LS) :
+    Prop where
+  wi : WI need s P
+  head : EntOK s P o laz.sure
+  ents : ∀ e ∈ laz.ents, EntOK s P e.o e.sure
+  apart : ((o, laz.sure) :: laz.ents.map fun e => (e.o, e.sure)).Pairwise (ApartE s.sofp)
+  start : ∀ x e, HoonMap.get s.soft x = some e → StartOK s x e (jmp0 o)
+  lab : o < s.g.bo
+
+/-- **The entry invariant of the walk from the state behind `+run`**: `+shape-collapse` only raises `re-gen`,
+and the registers of `ned-final` are new, so they are free of every open call. -/
+theorem walkIn_of_s1 {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {laz : Lazy LS} {g2 : Gen TM} {nedF : Need}
+    (h1 : S1Pre need s P o laz) (hg : g2 = { s.g with re := g2.re }) (hre : s.g.re ≤ g2.re)
+    (hnew : ∀ r ∈ flattenNeed nedF, s.g.re ≤ r ∧ r < g2.re) :
+    WalkIn need ⟨g2, s.soft, s.sofp⟩ P nedF o laz ∧
+      (∀ x e, HoonMap.get s.soft x = some e → StartOK ⟨g2, s.soft, s.sofp⟩ x e (jmp0 o)) ∧ o < g2.bo := by
+  have G := grow_free h1.wi hg hre
+  refine ⟨⟨G.1, fun r hr => freeAll_new h1.wi hg (hnew r hr).1 (hnew r hr).2,
+    h1.head.ext G.2 h1.head.soft, fun e he => (h1.ents e he).ext G.2 (h1.ents e he).soft, h1.apart⟩,
+    fun x e he => G.2.start s.sofp he (h1.start x), Nat.lt_of_lt_of_le h1.lab G.2.bo⟩
+
+/-- **(FIN) from the state behind `+run`.**  What it takes beside `Cls`: the three fields of `RunLeaves` at s1;
+the simulation across `+coerce-lazy` (`CoerceSim`); `S1Pre` at s1; and that the checked walk does not fail. -/
+theorem fin_of_s1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {str : Straight TM}
+    (S : MemberSteps env snd b nm Option.none str) (L : RunLeaves S.s1 S.nex.th.there)
+    (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+    {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
+    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true) :
+    Fin env code b nm str :=
+  have hf := collapseShapeS_fresh S.col
+  have hw := walkIn_of_s1 (nedF := S.nedF) h1 hf.1 hf.2.1 hf.2.2
+  fin_of_walk env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2
+
+/-- **(FIN) at a pessimized shape, from the state behind `+run`.** -/
+theorem fin_of_s1_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
+    (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
+    (S : MemberSteps env snd b nm (some np) str) (L : RunLeaves S.s1 S.nex.th.there)
+    (hSim : CoerceSim b.less S.s1 S.nex S.nedF S.s3)
+    {P : Nat → Nat → Prop} (h1 : S1Pre env.need S.s1 P S.nex.th.there S.nex.laz)
+    (hT : (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true)
+    (hcb : code b = some nm) (hnb : env.need b = some str.need) :
+    Fin env code b nm str :=
+  have hf := collapseShapeS_fresh S.col
+  have hw := walkIn_of_s1 (nedF := S.nedF) h1 hf.1 hf.2.1 hf.2.2
+  fin_of_walk_pes env snd code b nm hc hen hsr hcl S L hSim hw.1 hT hw.2.1 hw.2.2 hcb hnb
 
 end Formalization.SkaModel.RunSpec
