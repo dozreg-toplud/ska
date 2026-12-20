@@ -1211,6 +1211,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
   /-- (DEFS), since 2026-12-17: `+kerf` writes registers of the need and new ones, and not `r` -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
+  nojmp : NoJmp s o → NoJmp s' o
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1236,7 +1238,10 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
     fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent,
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
-      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef⟩
+      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
+    fun hj => (hj.emit _ (fun hm => by
+      have e : s.g.bo = th.there := List.mem_singleton.1 hm
+      omega)).keepU KP.keep KP.absent⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

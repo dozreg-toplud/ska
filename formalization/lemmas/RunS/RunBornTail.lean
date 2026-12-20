@@ -282,6 +282,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · omega
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
+        th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         bo_le := by omega
         re_le := by omega
         frame := fun o ho _ _ _ => by

@@ -152,6 +152,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
               · rw [lazyRegs_ofSure] at a; have := (hPr x a).1; omega
             · exact (PQ.regs x h).1.resolve_left (by omega))
         once := L.once
+        th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         bo_le := by omega
         re_le := by omega
         frame := fun o ho hl hne hnb => by

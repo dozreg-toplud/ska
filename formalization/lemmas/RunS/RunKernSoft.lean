@@ -914,6 +914,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
   /-- (DEFS), since 2026-12-17 -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
+  nojmp : NoJmp s o → NoJmp s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -951,7 +953,10 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
     fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn)),
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
-      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef⟩
+      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
+    fun hj => KP.jumps _ (hj.emit _ (fun hm => by
+      have e : s.g.bo = th.there := List.mem_singleton.1 hm
+      omega))⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

@@ -539,6 +539,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   jumps := K.jumps
   defs := K.defs
   nodef := K.nodef
+  nojmp := K.nojmp
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
 open, the entries of the need at blocks or at soft labels. -/

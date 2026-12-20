@@ -243,6 +243,29 @@ theorem bornS_jmps (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat)
     · cases hc'
     · exact Or.inl ⟨o, c', hc', rfl, rfl⟩
 
+/-- (TH-NOJMP) of the born state, since 2026-12-20: the hop blocks go to the three blocks below the head, so an
+old label and a label from the head up is a jump target only if `B` or `c` goes there. -/
+theorem bornS_noJmp (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) {t : Nat}
+    (hj : NoJmp s1 t) (ht : t < s1.g.bo ∨ s1.g.bo + 3 ≤ t)
+    (hb : t ∉ finTargets B.fin) (hc : c.kin ≠ 1 → c.out ≠ t) : NoJmp (bornS s1 B c region) t := by
+  refine hj.mono (fun o b' hb' => ?_) (fun o c' hc' hk => ?_)
+  · rw [bornS_blocks] at hb'
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'; exact Or.inr (by simp [hopB, finTargets, jmp0]; omega)
+    split at hb'
+    · cases hb'; exact Or.inr hb
+    · exact Or.inl ⟨o, b', hb', rfl⟩
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'; exact Or.inr (hc hk)
+    split at hc'
+    · cases hc'
+    · exact Or.inl ⟨o, c', hc', rfl, rfl⟩
+
 /-- The open code of the born state: the four new blocks and the old ones. -/
 theorem bornS_unpM (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat) (k : Nat) :
     HoonMap.get (unpM (bornS s1 B c region).g) k =

@@ -100,6 +100,8 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   /-- (JUMPS), since 2026-12-17: the new block hops to the `then` of the `next`; the other blocks keep their
   jump targets -/
   jumps : Jmps s s' (fun t => t = first.th.there)
+  /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
+  th_nojmp : NoJmp s nex.th.there → NoJmp s' nex.th.there
   /-- (DEFS) and (ONCE), since 2026-12-17 (finding F-M): the ops of the merges define registers of the two needs
   and no register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
@@ -272,6 +274,10 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
       (Jmps.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp) (Nat.le_succ _)
       (fun _ _ h => h.elim),
+    fun h => (h.emit ⟨[], [], Termin.hop first.th⟩ (fun hm => by
+      have e : s.g.bo = first.th.there := List.mem_singleton.1 hm
+      have := unpM_lt hok (show (HoonMap.get (unpM s.g) first.th.there).isSome = true by rw [hbt]; rfl)
+      omega)).prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp,
     (Defs.emit hok (R := fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second) ⟨[], [], Termin.hop first.th⟩
       (by simp [Opt.blockDefs])).trans
       (Defs.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp (fun x p hp d hd => by

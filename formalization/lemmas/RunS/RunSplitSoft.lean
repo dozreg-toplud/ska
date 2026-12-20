@@ -1464,6 +1464,15 @@ theorem split_jmps {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-- (TH-NOJMP) of `+split`, since 2026-12-20: a label that is not the target of the need is a jump target only
+if it was one. -/
+theorem split_noJmp {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft) {t : Nat}
+    (hj : NoJmp s t) (ht : t ≠ nex.th.there) : NoJmp s' t := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (fun hm => ht (List.mem_singleton.1 hm))
+  exact j1.finKeep M.finKeep hso
+
 /-! ## (DEFS) and (ONCE) of `+split` (since 2026-12-17, Fable) -/
 
 /-- A register of the need that `+must` gives is one of the need or new. -/

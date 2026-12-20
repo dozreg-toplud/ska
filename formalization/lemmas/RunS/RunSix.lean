@@ -582,6 +582,8 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     ∃ e, (e ∈ entries (A 0) nex0.laz whole ∨ e ∈ entries (A 0) nex1.laz whole) ∧ e.o = x.o
   /-- (JUMPS), since 2026-12-17: the two blocks of the test hop to the `then`s of the branches -/
   jumps : Jmps s2 s7 (fun t => t = nex0.th.there ∨ t = nex1.th.there)
+  /-- (TH-NOJMP), since 2026-12-20: `then.nex`, the new block of `+copy`, is no jump target -/
+  th_nojmp : NoJmp s7 nex.th.there
   /-- (DEFS) and (ONCE) -/
   defs : Defs s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
   once : Once s7 nex.laz
@@ -1121,6 +1123,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     ((show Jmps s2 s5 _ from by rw [hs5]; exact sixMid_jmps s2 _ _ rb).trans PC.jumps (by omega)
       (fun t ht h => by have := pickT_new h; omega)).trans L.jumps (by omega)
       (fun t ht h => by have h' : t = nexCond.th.there := h; omega),
+    L.th_nojmp (NoJmp.of_ge PC.ok hth7),
     (((show Defs s2 s5 NoT from by rw [hs5]; exact sixMid_defs s2 _ _ rb _).trans PC.defs (by omega)
       (fun _ _ h => h)).wide (fun _ _ h => h.elim)).trans L.defs (by omega) (fun x hx h => by
         rcases h with h | h
@@ -1563,7 +1566,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       rcases h with h | h
       · have := (P0.regs x h).1; omega
       · have := (P1.regs x h).1; omega)),
-    T.once⟩, ?_, g7⟩
+    T.once, fun _ => T.th_nojmp⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]

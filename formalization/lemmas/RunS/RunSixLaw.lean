@@ -257,6 +257,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         jumps := L.jumps.trans hP.jumps (by omega) (fun t ht h => by
           have h' : t = s0.g.bo := h
           omega)
+        th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]

@@ -50,7 +50,8 @@ target: still what a call toward the goal hands back. -/
 theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
     (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
-    (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT) :
+    (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
+    (hNJ : NoJmp s5 t) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -59,6 +60,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
   have eo : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt P.ok (P.ent q hq).2
   exact
     { ok := X.ok
+      th_nojmp := fun _ => hNJ
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
       once := fun x hx => hD x (P.regs x hx).2 (fun h => h) (P.once x hx)
       bo_le := by omega
@@ -365,6 +367,15 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       exact bornS_jmps s4 _ _ region (T := fun x => x = nb.th.there)
         (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht) (fun _ => Or.inr rfl))
       (fun x _ _ hN => hNB x hN)
+      (by
+        rw [hS5]
+        exact bornS_noJmp s4 _ _ region (NoJmp.of_ge PB.ok (by omega)) (Or.inr (Nat.le_refl _))
+          (fun hm => by
+            have e : s4.g.bo + 3 = nb.th.there := List.mem_singleton.1 hm
+            omega)
+          (fun _ e => by
+            have e' : nb.th.there = s4.g.bo + 3 := e
+            omega))
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]

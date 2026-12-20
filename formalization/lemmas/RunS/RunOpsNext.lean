@@ -47,9 +47,10 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (fun t => t = thG.there))
-    (hD : Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))) (hO : NoDef s3 rA) :
+    (hD : Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))) (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   ok := X.ok
+  th_nojmp := fun _ => hNJ
   bo_le := X.bo_le
   re_le := X.re_le
   frame := fun o ho _ _ _ => X.frame o ho
@@ -262,6 +263,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
   refine ⟨?_, ?_⟩
   · exact
       { ok := P0.ok
+        th_nojmp := P0.th_nojmp
         bo_le := P0.bo_le
         re_le := P0.re_le
         frame := P0.frame
@@ -589,6 +591,9 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         exact Or.inr ⟨by rw [hd]; exact hpc, by rw [hd]; exact hpm⟩))
       (NoDef.emitOf (sa := s1) (s := reS s1) hok1 (Nat.le_refl _) rfl rfl rfl _ (by
         simp [Opt.blockDefs, Opt.aliasDst]; omega))
+      (NoJmp.emitOf (sa := s1) (s := reS s1) (NoJmp.of_ge hok1 (Nat.le_refl _)) rfl rfl _ (fun hm => by
+        have e : s1.g.bo = t := List.mem_singleton.1 hm
+        omega))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -927,6 +932,23 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       (cond_none_of_ge hok2 (Nat.le_refl _)) (by omega)
       ⟨_, (by rw [get_unpM_emitS]; exact if_pos rfl), rfl⟩ (hok2.soft_none (Nat.le_refl _))
       F.1 F.2.1 (F.2.2 _ (by omega))
+      (by
+        have h0 : NoJmp (reS (reS s1)) (s1.g.bo + 3) := (NoJmp.of_ge hok1 (by omega)).same rfl rfl
+        have h1 : NoJmp (forlS s1 r o) (s1.g.bo + 3) :=
+          ((h0.emit ⟨[r], [], Termin.hop (jmp0 o)⟩ (fun hm => by
+            have e : s1.g.bo + 3 = o := List.mem_singleton.1 hm
+            omega)).emit ⟨[], [Pole.imm (A 0) s1.g.re], Termin.hop ⟨[some s1.g.re], s1.g.bo⟩⟩ (fun hm => by
+            have e : s1.g.bo + 3 = s1.g.bo := List.mem_singleton.1 hm
+            omega)).emit ⟨[], [Pole.imm (A 1) (s1.g.re + 1)], Termin.hop ⟨[some (s1.g.re + 1)], s1.g.bo⟩⟩
+            (fun hm => by
+              have e : s1.g.bo + 3 = s1.g.bo := List.mem_singleton.1 hm
+              omega)
+        exact NoJmp.emitOf (sa := forlS s1 r o) (s := reS (forlS s1 r o)) h1 rfl rfl _ (fun hm => by
+          rcases List.mem_cons.1 hm with e | e
+          · have e' : s1.g.bo + 3 = s1.g.bo + 1 := e
+            omega
+          · have e' : s1.g.bo + 3 = s1.g.bo + 2 := List.mem_singleton.1 e
+            omega))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1122,6 +1144,12 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     (NoDef.same (s := s1) (s' := rew s1 R) (Pq.defs x hx hn hd) rfl rfl rfl)
   once := Pp.once
   ok := Pp.ok
+  th_nojmp := fun h => Pp.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 R) (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok (show s1.g.bo ≤ nex.th.there from h')
+    · have e : nex.th.there = nq.th.there := h'
+      rw [e] at h ⊢
+      exact Pq.th_nojmp h) rfl rfl)
   bo_le := Nat.le_trans Pq.bo_le Pp.bo_le
   re_le := Nat.le_trans hR1 Pp.re_le
   frame := fun o ho hl hne hnb => by

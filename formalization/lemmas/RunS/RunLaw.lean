@@ -206,6 +206,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   defs : Defs sa sb NoT
   /-- (ONCE) of the need handed back.  Executed: harness H28, row `pOnceW`. -/
   once : Once sb nex.laz
+  /-- (TH-NOJMP), since 2026-12-20 (Fable 5.2, thirtieth run; R2 of the finish track): the call makes no jump to
+  the block that it hands back as `then.nex`: when the block was no jump target before (every new block; a
+  target of the goal `%pick` that nothing jumped to), it is none after.  Executed: harness H53, rows
+  `sThNoJmpNew`, `sThNoJmpOld`. -/
+  th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

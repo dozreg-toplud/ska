@@ -18,6 +18,10 @@ off here, with no clause added to `StOK`, `Post` or `PostN0`:
 * `run_thNoLab`: `then.nex` is no soft label (it is a block).  Row `sThNoLab`.
 * `run_noJmp0` (R1 of the finish track's `RunLeaves`): the label 0 is no jump target of `s1` when it is none
   of `s0` and is below `bo-gen` there ((JUMPS) of `Post` toward `%done` excuses no target).  Row `sNoJmp0`.
+* `run_noJmpTh` (R2): `then.nex` is no jump target of `s1`.  This one is a NEW clause of the law, (TH-NOJMP)
+  (`Post.th_nojmp`, `PostN.th_nojmp`, added in this run through the whole tower): a call makes no jump to the
+  block that it hands back as `then.nex`.  Rows `sThNoJmpNew`, `sThNoJmpOld`.  `run_jumpLeaves`: R1 and R2 as
+  one theorem from the run.
 * `PendP`, `PreSt`: the invariant `PreOK` of the brief (that name is taken by `RunLaw.lean`), STATED. -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -92,6 +96,24 @@ theorem StartOK.jmp0 {s : GenSf TM} {o : Nat} {e : SoftCall} {j : Jmp} (h : Star
     (sp : TM SoftPart) : StartOK ⟨s.g, s.soft, sp⟩ o e (jmp0 j.there) :=
   ⟨h.bond, h.last, fun r hr => by simp [Comp.jmp0] at hr, fun hk epil body ha =>
     ⟨fun hB => (h.dom hk epil body ha).1 hB.ofNoLab, (h.dom hk epil body ha).2⟩⟩
+
+/-- **R2**: `then.nex` is no jump target of the state that `+run` toward `%done` hands back ((TH-NOJMP) of
+`Post`, a clause of the law since this run: `then.nex` toward `%done` is a new block).  Row `sThNoJmpNew`. -/
+theorem run_noJmpTh {s0 s1 : GenSf TM} {region : List Nat} {nex : NextL LS}
+    (hP : Post s0 s1 CGoalL.done region nex) (hok : StOK s0) : NoJmp s1 nex.th.there :=
+  hP.th_nojmp (NoJmp.of_ge hok (hP.th_new.resolve_right (fun h => h)))
+
+/-- **The two jump leaves of the finish track's `RunLeaves` as one theorem** (R1 and R2), from `StOK s0` and
+the run toward `%done` of a nomm of `Cls`: the label 0 (when below `bo-gen` and no jump target before) and
+`then.nex` are no jump targets of the state handed back. -/
+theorem run_jumpLeaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hb : 0 < s0.g.bo) (h0 : NoJmp s0 0) :
+    NoJmp s1 0 ∧ NoJmp s1 nex.th.there := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok⟩
 
 /-- **The pending need registers of a need handed back**: `r` is a register of the need of an entry of `laz`
 at a soft label that names the call at `o`. -/

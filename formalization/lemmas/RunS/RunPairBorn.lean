@@ -154,6 +154,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by have := (NP.regs x h).1; omega)).trans L.defs
           (by omega) (fun x hx h => by
             rcases h with h | h
