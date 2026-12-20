@@ -506,4 +506,175 @@ theorem sureRequireLook_laxFlat {sur : Sure LS} {g g' : Gen TM} {n' : Need} {lop
   rw [sureRequireLook_eq] at h
   exact lookFold_laxFlat _ _ _ g g' n' lop h hn
 
+/-! ## 5. The law of the gate -/
+
+/-- The gate of `+coerce-lazy` at a block, on an entry whose need meets (LAXFLAT). -/
+def coerceGateF (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) : CM TM Unit :=
+  if laxFlat sur.ned = true then coerceGate ned less o sur else crashM
+
+theorem walkEnts_gateF (ned : Need) (less : Cape) : ∀ (L : List (LazyEnt LS)),
+    (∀ e ∈ L, laxFlat e.sure.ned = true) → walkEnts (coerceGate ned less) L = walkEnts (coerceGateF ned less) L
+  | [], _ => rfl
+  | e :: L, h => by
+    simp only [walkEnts]
+    rw [walkEnts_gateF ned less L (fun e' he' => h e' (List.mem_cons_of_mem _ he'))]
+    unfold coerceGateF
+    rw [if_pos (h e (List.mem_cons_self ..))]
+
+/-- Where the need meets (LAXFLAT) at its sure part and at every entry, the walk with the gate is the walk with
+the guarded gate. -/
+theorem walkLazy_gateF (ned : Need) (less : Cape) (o : Nat) (laz : Lazy LS) (h0 : laxFlat laz.sure.ned = true)
+    (h : ∀ e ∈ laz.ents, laxFlat e.sure.ned = true) :
+    walkLazy (coerceGate ned less) o laz = walkLazy (coerceGateF ned less) o laz := by
+  unfold walkLazy
+  rw [walkEnts_gateF ned less laz.ents h]
+  unfold coerceGateF
+  rw [if_pos h0]
+
+/-- What the gate assumes of the state and keeps: the registers of the input need are at or above `N`, below
+`re-gen`, and no proxies. -/
+def CoJ (N : Nat) (nedF : Need) (g : Gen TM) : Prop :=
+  ∀ y ∈ flattenNeed nedF, N ≤ y ∧ y < g.re ∧ HoonMap.get g.cond y = none
+
+/-- A request with the looks that `+coerce-sure` keeps is the request, where the looks dropped are there. -/
+theorem fillReq_lok {m : Regs} {o : Nat} {sur : Sure LS} {lok : LS} {v : Noun} {f : Form}
+    (h : (HoonSet.toList sur.lok).all (fun a => (slot? a v).isSome) =
+      (HoonSet.toList lok).all (fun a => (slot? a v).isSome)) :
+    fillReq m ⟨o, sur, v, f⟩ = fillReq m ⟨o, ⟨sur.ned, lok⟩, v, f⟩ := by
+  unfold fillReq
+  simp only [h]
+
+/-- **(B) The law of the gate of `+coerce-lazy` at one entry** (`+coerce-sure`, Hoon line 6790, at a block that
+is no soft label), for a subject that a sock with a normalized cape fits: ops in front of the block of the entry
+that, in the open code, do what the request of the entry about the subject does, in the form of the entry, on a
+store where the registers of the input need hold the parts of the subject; no proxy is made. -/
+theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn : capeNorm less = true)
+    (hfit : FitsCape less d subj) :
+    GateLaw N (fun a => Holds nedF subj a) (fun _ => False) (CoJ N nedF) (fun _ => True) subj
+      (coerceGateF nedF less) := by
+  intro o sur g g' h hJ hw
+  unfold coerceGateF at h
+  by_cases hlf : laxFlat sur.ned = true
+  case neg => rw [if_neg hlf] at h; simp [crashM] at h
+  rw [if_pos hlf] at h
+  unfold coerceGate at h
+  obtain ⟨lok, g0, h0, h⟩ := bindC_some h
+  have h0' : coerceLok sur.lok less nedF = some lok ∧ g0 = g := by
+    have h0'' : (coerceLok sur.lok less nedF).map (fun l => (l, g)) = some (lok, g0) := h0
+    cases e : coerceLok sur.lok less nedF with
+    | none => rw [e] at h0''; cases h0''
+    | some l => rw [e] at h0''; cases h0''; exact ⟨rfl, rfl⟩
+  obtain ⟨hlok, e0⟩ := h0'
+  rw [e0] at h
+  obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
+  dsimp only at h
+  obtain ⟨ua, g2, h2, h3⟩ := bindC_some h
+  have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
+  have hin : ∀ x ∈ flattenNeed sur.ned, x ∈ regsOf [(⟨o, sur, subj, whole⟩ : Req)] := fun x hx => by
+    simp [regsOf, hx]
+  have hsl : ∀ x ∈ flattenNeed sur.ned, x < N := fun x hx => hw.lt x (hin x hx)
+  obtain ⟨hg1, hre1, hnd', hreg', hlreg, hfitL, X, _, hsem⟩ :=
+    sureRequireLook_sem (⟨sur.ned, lok⟩ : Sure LS) g g1 ned' lop h1 hnd
+      (fun x hx => Nat.lt_of_lt_of_le (hsl x hx) hw.re)
+  have hlf' : laxFlat ned' = true := sureRequireLook_laxFlat (sur := ⟨sur.ned, lok⟩) h1 hlf
+  have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
+  have hc1 : g1.cond = g.cond := by rw [hg1]
+  have hP1 := prep_addOps g1 g2 o lop hd1 h2
+  have hd2 : g2.drop = false := by rw [hP1.rest]; exact hd1
+  have hre2 : g1.re ≤ g2.re := hP1.re_le
+  have hnone : ∀ x, g.re ≤ x → HoonMap.get g.cond x = none := by
+    intro x hx
+    cases e : HoonMap.get g.cond x with
+    | none => rfl
+    | some v => have := hw.ck x v e; omega
+  have ufix : ∀ x, HoonMap.get g.cond x = none → unproxy g.cond x = x := fun x hn => by simp [unproxy, hn]
+  -- the registers of the need returned
+  have hned : ∀ x ∈ flattenNeed ned', x < g1.re ∧ HoonMap.get g.cond x = none ∧ x ∉ flattenNeed nedF := by
+    intro x hx
+    rcases hreg' x hx with h' | h'
+    · have := hsl x h'
+      exact ⟨by have := hw.re; omega, hw.nc x (hin x h'), fun e => by have := (hJ x e).1; omega⟩
+    · exact ⟨h'.2, hnone x h'.1, fun e => by have := (hJ x e).2.1; omega⟩
+  have hI : SureIn (unproxy g.cond) g2 none nedF ned' :=
+    ⟨hd2, hnd', fun y hy => Nat.lt_of_lt_of_le (hned y hy).1 hre2,
+      fun y hy => ⟨by have := (hJ y hy).2.1; omega, fun e => (hned y e).2.2 hy, ufix y (hJ y hy).2.2⟩,
+      (fun u' hu' => by cases hu'), fun y hy => ufix y (hned y hy).2.1,
+      fun y hy => ufix y (hnone y (by omega)), hlf'⟩
+  obtain ⟨K, k, sK⟩ := sureLoopG_sem o (formParts (partFlags nedF ned')) (unproxy g.cond) nedF none 1 ned' g2 g' h3
+    hI (formFor_exists nedF ned' hnd')
+  obtain ⟨hPK, hKr, hKd⟩ := k
+  have hre3 : g2.re ≤ g'.re := hPK.re_le
+  have hPre : Prep (fun _ => []) g g1 := by rw [hg1]; exact Prep.re g _ hre1
+  have hP2 : Prep (at1 o (K ++ lop)) g g' := ((hPre.trans hP1).trans hPK).of_eq (fun x => by
+    simp only [at1]; split <;> simp)
+  have hc : g'.cond = g.cond := by rw [hP2.rest]
+  have hg' : ({ g' with cond := g.cond } : Gen TM) = g' := by rw [← hc]
+  have hlopr : ∀ p ∈ lop, ∀ x ∈ Opt.poleRegs p, x < g1.re ∧ HoonMap.get g.cond x = none ∧ x ∉ flattenNeed nedF := by
+    intro p hp x hx
+    rcases hlreg p hp x hx with h' | h'
+    · have := hsl x h'
+      exact ⟨by have := hw.re; omega, hw.nc x (hin x h'), fun e => by have := (hJ x e).1; omega⟩
+    · exact ⟨h'.2, hnone x h'.1, fun e => by have := (hJ x e).2.1; omega⟩
+  have hmem : ∀ x, ∀ p ∈ at1 o (K ++ lop) x, p ∈ K ++ lop := by
+    intro x p hp
+    unfold at1 at hp
+    split at hp
+    · exact hp
+    · cases hp
+  have hlfix : lop.map (renPole (unproxy g.cond)) = lop := map_ren_id (fun p hp x hx => ufix x (hlopr p hp x hx).2.1)
+  refine ⟨⟨turnF (formParts (partFlags nedF ned')) X, at1 o (K ++ lop), trivial,
+    { prep := by rw [hg']; exact hP2
+      cond_old := fun _ _ => by rw [hc]
+      cond_new := fun _ _ h => Or.inl (by rw [hc] at h; exact h)
+      regs := ?_
+      nil := ?_
+      sem := ?_
+      dfs := ?_ }⟩, fun y hy => ⟨(hJ y hy).1, by have := (hJ y hy).2.1; have := hP2.re_le; omega,
+        by rw [hc]; exact (hJ y hy).2.2⟩⟩
+  · intro x p hp r hr
+    rcases List.mem_append.1 (hmem x p hp) with hp' | hp'
+    · exact hKr p hp' r hr
+    · have := (hlopr p hp' r hr).1; omega
+  · intro x hx
+    by_cases hxo : x = o
+    · subst hxo
+      rw [filter_cons_eq (⟨x, sur, subj, _⟩ : Req) []] at hx
+      cases hx
+    · simp [at1, hxo]
+  · intro x
+    by_cases hxo : x = o
+    case neg =>
+      have e : at1 o (K ++ lop) x = [] := by simp [at1, hxo]
+      rw [e]
+      exact opsSem_other (q := ⟨o, sur, subj, _⟩) hxo
+    subst hxo
+    have e : at1 x (K ++ lop) x = K ++ lop := by simp [at1]
+    rw [e, filter_cons_eq (⟨x, sur, subj, _⟩ : Req) [], hc, List.map_append, hlfix]
+    have hlk : ∀ (m : Regs) (f : Form), fits nedF subj = true →
+        fillReq m ⟨x, sur, subj, f⟩ = fillReq m ⟨x, ⟨sur.ned, lok⟩, subj, f⟩ := fun m f hft =>
+      fillReq_lok (coerceLok_looks hlok d subj hcn hfit hft)
+    refine opsSem_of_sdo (q := ⟨x, sur, subj, _⟩) (nd := nedF) (ned' := ned')
+      (f := formParts (partFlags nedF ned'))
+      ((sK subj).weaken (Nat.le_refl _) (fun m hm => ⟨hm, fun u' hu' => by cases hu'⟩))
+      (by have := hw.re; omega)
+      (fun y hy => ⟨by have := (hJ y hy).2.1; omega, fun e => (hned y e).2.2 hy⟩)
+      (fun p hp y hy => ⟨by have := (hlopr p hp y hy).1; omega, (hlopr p hp y hy).2.2⟩)
+      (fun m m' hp => ?_) (fun m m' hA hp => ?_)
+    · show (fillNeed _ ned' subj m').isSome = (fillReq m ⟨x, sur, subj, _⟩).isSome
+      rw [hlk m _ (Holds.fits nedF subj m' hp)]
+      exact hfitL x _ _ subj m m'
+    · show FRel N (fillReq m ⟨x, sur, subj, _⟩) _
+      rw [hlk m _ (Holds.fits nedF subj m' hp)]
+      exact hsem N hw.re x _ subj m m' hA
+  · intro x p hp dd hdd
+    rcases List.mem_append.1 (hmem x p hp) with hp' | hp'
+    · rcases hKd p hp' dd hdd with h' | h'
+      · rcases hreg' dd h' with h'' | h''
+        · exact ⟨by rw [hc]; exact hw.nc dd (hin dd h''), Or.inr (hin dd h'')⟩
+        · exact ⟨by rw [hc]; exact hnone dd h''.1, Or.inl h''.1⟩
+      · exact ⟨by rw [hc]; exact hnone dd (by omega), Or.inl (by omega)⟩
+    · rcases hlreg p hp' dd (aliasDst_mem hdd) with h' | h'
+      · exact ⟨by rw [hc]; exact hw.nc dd (hin dd h'), Or.inr (hin dd h')⟩
+      · exact ⟨by rw [hc]; exact hnone dd h'.1, Or.inl h'.1⟩
+
 end Formalization.SkaModel.RunSpec
