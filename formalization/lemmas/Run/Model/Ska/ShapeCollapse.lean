@@ -454,10 +454,13 @@ def ordDepth : NeedOrd → Nat
   | NeedOrd.lax h t => max (ordDepth h) (ordDepth t) + 1
   | _ => 0
 
-/-- The most weight of a shape at depth `d`. -/
+/-- The most rank of a shape of depth at most `d`, for the rank that `+uni-need-ord` raises whenever it changes a
+shape (`rk`, `lemmas/Total/ColRank.lean`: a `%lax` gives way to `%this`, and `%this` to a `%both`, so at depth 1 the
+longest chain has 7 steps).  With it `fixFuel` is a PROVEN bound of the rounds (`fixLoop_fuel`,
+`lemmas/Total/ColFix.lean`).  Until 2026-12-20 this was `2 + 2 * wB d`, the bound of the order without `%lax`. -/
 def wB : Nat → Nat
   | 0 => 1
-  | d + 1 => 2 + 2 * wB d
+  | d + 1 => 3 + 4 * wB d
 
 mutual
 /-- The number of nodes. -/
