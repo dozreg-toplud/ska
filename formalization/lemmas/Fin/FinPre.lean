@@ -883,4 +883,198 @@ theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat �
           have := seq_soft (A := [d]) F AB
           exact this
 
+/-- A register made by a step that only raised `re-gen` is free of every open call. -/
+theorem freeAll_new {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI need s P)
+    (hg : g' = { s.g with re := g'.re }) {y : Nat} (hy1 : s.g.re ≤ y) (hy2 : y < g'.re) :
+    FreeAll ⟨g', s.soft, s.sofp⟩ P y := by
+  have hbl : g'.blocks = s.g.blocks := by rw [hg]
+  have hcond : g'.cond = s.g.cond := by rw [hg]
+  have hok := hW.pre.ok
+  refine ⟨hy2, fun o2 e2 h2 => ?_⟩
+  unfold FreeOf
+  show ¬ NdP P o2 e2 (unproxy g'.cond y) ∧ ∀ bO2, HoonMap.get g'.blocks o2 = some bO2 →
+    unproxy g'.cond y ∉ (bO2.body.map (renPole (unproxy g'.cond))).filterMap Opt.aliasDst
+  rw [hcond, hbl, unproxy_ge hok hy1]
+  refine ⟨fun hn => ?_, fun bO2 hb2 hin => ?_⟩
+  · rcases hn with ⟨q, hq, hyq⟩ | hn
+    · have := (hok.soft.req o2 e2 h2 q hq).2 y hyq
+      omega
+    · have := hW.plt o2 y hn
+      omega
+  · have := dst_lt hok hb2 y hin
+    omega
+
+/-- What the loop needs at a block that is no block of a bond. -/
+structure AtBlock (s : GenSf TM) (o : Nat) : Prop where
+  soft : HoonMap.get s.soft o = none
+  nope : NoPE s o
+
+theorem AtBlock.ext {s s' : GenSf TM} {P P' : Nat → Nat → Prop} {o : Nat} (h : AtBlock s o) (hE : WExt s P s' P') :
+    AtBlock s' o :=
+  ⟨hE.softN o h.soft, hE.nope o h.nope⟩
+
+/-- Ops in front of a block that is no block of a bond. -/
+theorem ops_free {s s' : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {ops : List Pole}
+    (h : liftS (addOps o ops) s = some ((), s')) (hW : WI need s P) (hB : AtBlock s o)
+    (hreg : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, FreeAt s P o y) : WI need s' P ∧ WExt s P s' P :=
+  step_ops hW h (Or.inl hB.soft) (fun _ => hB.nope) hreg
+
+theorem grow_free {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : WI need s P)
+    (hg : g' = { s.g with re := g'.re }) (hre : s.g.re ≤ g'.re) :
+    WI need ⟨g', s.soft, s.sofp⟩ P ∧ WExt s P ⟨g', s.soft, s.sofp⟩ P := by
+  have G := step_grow hW hg hre 0 [] (fun r hr => nomatch hr)
+  exact ⟨G.1.shrink (fun _ _ hh => Or.inl hh), G.2.shrink (fun _ _ hh => Or.inl hh)⟩
+
+/-- `+kern-need` and `+add-ops` at a block that is no block of a bond. -/
+theorem kern_free {s s' : GenSf TM} {P : Nat → Nat → Prop} {o r : Nat} {tgt : Need}
+    (h : liftS (do let ops ← kernNeed r tgt; addOps o ops) s = some ((), s')) (hW : WI need s P)
+    (hB : AtBlock s o) (hr : FreeAll s P r) (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) :
+    WI need s' P ∧ WExt s P s' P := by
+  obtain ⟨ops, s1, h1, h2⟩ := liftS_bind_some h
+  obtain ⟨g1, hk, rfl⟩ := liftS_some h1
+  obtain ⟨hg, hre, hregs⟩ := kernNeed_regs hk
+  have G := grow_free hW hg hre
+  have O := ops_free h2 G.1 (hB.ext G.2) (fun p hp y hy => by
+    rcases hregs p hp y hy with rfl | hin | ⟨h1, h2⟩
+    · exact (G.2.all _ hr).loc o
+    · exact G.2.loc o y (htgt y hin)
+    · exact (freeAll_new hW hg h1 h2).loc o)
+  exact ⟨O.1, G.2.trans O.2⟩
+
+/-- `sure-loop` at a `%none` part of the input need, at a block. -/
+theorem none_free {o : Nat} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s' : GenSf TM}
+    {P : Nat → Nat → Prop} (h : sureNoneT o Option.none up tgt s = some ((), s')) (hW : WI need s P)
+    (hB : AtBlock s o) (hup : ∀ r a pos, up = some (r, a, pos) → FreeAll s P r)
+    (htgt : ∀ d ∈ flattenNeed tgt, FreeAt s P o d) : WI need s' P ∧ WExt s P s' P := by
+  unfold sureNoneT at h
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht] at h
+    obtain ⟨_, rfl⟩ := pureS_some h
+    exact ⟨hW, WExt.refl _ P⟩
+  · rw [if_neg ht] at h
+    cases up with
+    | none => exact (crashS_ne h).elim
+    | some u =>
+      obtain ⟨r, a, pos⟩ := u
+      exact kern_free h hW hB (hup r a pos rfl) (by rw [flatten_fromPath0]; exact htgt)
+
+/-- **`sure-loop` at a block that is no block of a bond**: the invariant of the walk is kept, with the same
+pending registers. -/
+theorem loop_free {o : Nat} {P : Nat → Nat → Prop} : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat)
+    (tgt : Need) (s s' : GenSf TM),
+    sureLoopT o o Option.none up x nd tgt s = some ((), s') → WI need s P → AtBlock s o →
+    (∀ r ∈ flattenNeed nd, FreeAll s P r) → (∀ r a pos, up = some (r, a, pos) → FreeAll s P r) →
+    (∀ d ∈ flattenNeed tgt, FreeAt s P o d) → WI need s' P ∧ WExt s P s' P
+  | Need.none, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
+    simp only [sureLoopT] at h
+    exact none_free h hW hB hup htgt
+  | Need.lax _ _ _ _, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
+    simp only [sureLoopT] at h
+    exact (crashS_ne h).elim
+  | Need.this r, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
+    simp only [sureLoopT] at h
+    exact kern_free h hW hB (hned r (by simp [flattenNeed])) htgt
+  | Need.pair pp q, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
+    have hupS : ∀ k r a pos, upDownS up k = some (r, a, pos) → FreeAll s P r := fun k r a pos hu => by
+      obtain ⟨a0, rfl⟩ := upDown_src hu
+      exact hup r a0 pos rfl
+    cases tgt with
+    | none =>
+      simp only [sureLoopT] at h
+      obtain ⟨_, rfl⟩ := pureS_some h
+      exact ⟨hW, WExt.refl _ P⟩
+    | this d => simp only [sureLoopT] at h; exact none_free h hW hB hup htgt
+    | both d th tt => simp only [sureLoopT] at h; exact none_free h hW hB hup htgt
+    | pair tp tq =>
+      simp only [sureLoopT] at h
+      obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+      have A := loop_free pp (upDownS up 2) _ tp s s1 h1 hW hB
+        (fun r hr => hned r (by simp [flattenNeed, hr])) (hupS 2)
+        (fun r hr => htgt r (by simp [flattenNeed, hr]))
+      have B := loop_free q (upDownS up 3) _ tq s1 s' h2 A.1 (hB.ext A.2)
+        (fun r hr => A.2.all r (hned r (by simp [flattenNeed, hr])))
+        (fun r a pos hu => A.2.all r (hupS 3 r a pos hu))
+        (fun r hr => A.2.loc o r (htgt r (by simp [flattenNeed, hr])))
+      exact ⟨B.1, A.2.trans B.2⟩
+    | lax g r th tt =>
+      simp only [sureLoopT] at h
+      obtain ⟨u0, s0, h0, h⟩ := bindS_some h
+      obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+      have F := ops_free h0 hW hB (fun p hp y hy => by
+        simp only [laxPartsOps, List.mem_cons, List.not_mem_nil, or_false] at hp
+        rcases hp with rfl | rfl
+        · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+          subst hy; exact htgt _ (by simp [flattenNeed])
+        · simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+          subst hy; exact htgt _ (by simp [flattenNeed]))
+      have A := loop_free pp (upDownS up 2) _ th s0 s1 h1 F.1 (hB.ext F.2)
+        (fun y hy => F.2.all y (hned y (by simp [flattenNeed, hy])))
+        (fun y a pos hu => F.2.all y (hupS 2 y a pos hu))
+        (fun y hy => F.2.loc o y (htgt y (by simp [flattenNeed, hy])))
+      have B := loop_free q (upDownS up 3) _ tt s1 s' h2 A.1 ((hB.ext F.2).ext A.2)
+        (fun y hy => A.2.all y (F.2.all y (hned y (by simp [flattenNeed, hy]))))
+        (fun y a pos hu => A.2.all y (F.2.all y (hupS 3 y a pos hu)))
+        (fun y hy => A.2.loc o y (F.2.loc o y (htgt y (by simp [flattenNeed, hy]))))
+      exact ⟨B.1, (F.2.trans A.2).trans B.2⟩
+  | Need.both r hh t, up, x, tgt, s, s', h, hW, hB, hned, hup, htgt => by
+    have hr : FreeAll s P r := hned r (by simp [flattenNeed])
+    cases tgt with
+    | none =>
+      simp only [sureLoopT] at h
+      obtain ⟨_, rfl⟩ := pureS_some h
+      exact ⟨hW, WExt.refl _ P⟩
+    | this d =>
+      simp only [sureLoopT] at h
+      by_cases hrd : r = d
+      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
+      · rw [if_neg hrd] at h
+        exact ops_free h hW hB (fun p hp y hy => by
+          rw [List.mem_singleton] at hp
+          subst hp
+          simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+          rcases hy with rfl | rfl
+          · exact hr.loc o
+          · exact htgt _ (by simp [flattenNeed]))
+    | lax g d th tt =>
+      simp only [sureLoopT] at h
+      exact ops_free h hW hB (fun p hp y hy => by
+        rcases regs_laxWhole r g d th tt p hp y hy with rfl | hin
+        · exact hr.loc o
+        · exact htgt y hin)
+    | pair tp tq =>
+      simp only [sureLoopT] at h
+      obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+      have A := loop_free hh (some (r, 2, x)) _ tp s s1 h1 hW hB
+        (fun y hy => hned y (by simp [flattenNeed, hy]))
+        (fun r' a pos hu => by cases hu; exact hr)
+        (fun y hy => htgt y (by simp [flattenNeed, hy]))
+      have B := loop_free t (some (r, 3, x)) _ tq s1 s' h2 A.1 (hB.ext A.2)
+        (fun y hy => A.2.all y (hned y (by simp [flattenNeed, hy])))
+        (fun r' a pos hu => by cases hu; exact A.2.all _ hr)
+        (fun y hy => A.2.loc o y (htgt y (by simp [flattenNeed, hy])))
+      exact ⟨B.1, A.2.trans B.2⟩
+    | both d th tt =>
+      simp only [sureLoopT] at h
+      by_cases hrd : r = d
+      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
+      · rw [if_neg hrd] at h
+        obtain ⟨u0, s0, h0, h⟩ := bindS_some h
+        obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+        have F := ops_free h0 hW hB (fun p hp y hy => by
+          rw [List.mem_singleton] at hp
+          subst hp
+          simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+          rcases hy with rfl | rfl
+          · exact hr.loc o
+          · exact htgt _ (by simp [flattenNeed]))
+        have A := loop_free hh (some (r, 2, x)) _ th s0 s1 h1 F.1 (hB.ext F.2)
+          (fun y hy => F.2.all y (hned y (by simp [flattenNeed, hy])))
+          (fun r' a pos hu => by cases hu; exact F.2.all _ hr)
+          (fun y hy => F.2.loc o y (htgt y (by simp [flattenNeed, hy])))
+        have B := loop_free t (some (r, 3, x)) _ tt s1 s' h2 A.1 ((hB.ext F.2).ext A.2)
+          (fun y hy => A.2.all y (F.2.all y (hned y (by simp [flattenNeed, hy]))))
+          (fun r' a pos hu => by cases hu; exact A.2.all _ (F.2.all _ hr))
+          (fun y hy => A.2.loc o y (F.2.loc o y (htgt y (by simp [flattenNeed, hy]))))
+        exact ⟨B.1, (F.2.trans A.2).trans B.2⟩
+
 end Formalization.SkaModel.RunSpec
