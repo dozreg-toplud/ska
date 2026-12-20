@@ -1,0 +1,441 @@
+import lemmas.Total.ColCover
+
+/-! # `+coerce-lazy` returns (track TOT, run eight, 2026-12-20)
+
+`coerceLazyLS` (`lemmas/Run/Model/Ska/CoerceLazy.lean`; Hoon `++  coerce-lazy`, `++  coerce-sure`) meets the sure
+need of the `next` and of every entry from the registers `ned` of the collapsed shape.  Its crash sites, and what
+closes each:
+
+* `?>  |(?=(~ sof) (soft-sane o sur))`: (SOFT-SANE) of `GateOK`;
+* `+axe-in-less-cape` on the axis 0: (LOOK0); `+axe-in-need` on a `%lax`: the shape has none (`coerceLok_some`);
+* `+sure-require-look`: `sureRequireLook_retY` of run seven;
+* `?>  |(?=(~ sof) =(~ lop))`: the need of a soft entry has no `%lax` (`GateOK.soft`);
+* `+add-ops`: the block of the label, or of the part of a soft label (`LoopOK`, `GateOK.soft`);
+* the loop `sure-loop` (`sureLoopS_ret`): `%lax-in-a-shape` (the shape has none); `?>  ?=(^ up)`: the target wants
+  something where the shape has nothing and no whole register is above: excluded when the shape is ABOVE the
+  target in the order `LeO` (the hypothesis `le` of `LoopPre`, asked only while no whole register is above);
+  `+kern-need` and the `%mov`s: the registers of the shape are not registers of the target; `+soft-ask`:
+  `LoopOK`.
+
+`Cover` is the one clause that this file does not derive from the state behind `+run`: the target of an entry
+(its need with the looks that neither the cape nor the shape answers, `coerceLok`, `+look-ord`) is under the
+shape.  It is the row `tailCover` of the harness.  `lemmas/Total/ColCover.lean` has the half on shapes.
+-/
+
+namespace Formalization.SkaModel.Total
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.RunSpec
+open Formalization.Compiler (TreapMap)
+
+/-! ## 1. Small facts -/
+
+theorem flatten_fromPathT (ned : Need) : ∀ axe, flattenNeed (fromPath ned axe) = flattenNeed ned := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | _ axe ih =>
+    rw [fromPath]
+    split
+    · rfl
+    · have hm := mas_lt axe (by omega)
+      split <;> simp [flattenNeed, ih _ hm]
+
+theorem needToOrd_none {n : Need} (h : needToOrd n = NeedOrd.none) : n = Need.none := by
+  cases n <;> simp [needToOrd] at h ⊢
+
+/-- `+axe-in-need` is defined on a need with no `%lax`. -/
+theorem axeInNeedL_some : ∀ (ned : Need) (axe : Nat), noLax ned = true → ∃ b, axeInNeedL axe ned = some b
+  | Need.none, axe, _ => by rw [axeInNeedL]; split <;> exact ⟨_, rfl⟩
+  | Need.this _, axe, _ => by rw [axeInNeedL]; split <;> exact ⟨_, rfl⟩
+  | Need.lax _ _ _ _, axe, h => by simp [noLax] at h
+  | Need.pair p q, axe, h => by
+    simp only [noLax, Bool.and_eq_true] at h
+    rw [axeInNeedL]
+    split
+    · exact ⟨_, rfl⟩
+    · split
+      · exact axeInNeedL_some p _ h.1
+      · exact axeInNeedL_some q _ h.2
+  | Need.both _ p q, axe, h => by
+    simp only [noLax, Bool.and_eq_true] at h
+    rw [axeInNeedL]
+    split
+    · exact ⟨_, rfl⟩
+    · split
+      · exact axeInNeedL_some p _ h.1
+      · exact axeInNeedL_some q _ h.2
+
+/-- The gate of the fold of `coerceLok`. -/
+def cokStep (less : Cape) (ned : Need) (acc : Option LS) (axe : Nat) : Option LS :=
+  acc.bind fun s =>
+    (axeInLessCape axe less).bind fun inLess =>
+      if inLess then some s else
+      if axe = 0 then Option.none else
+      (axeInNeedL axe ned).map fun inNed => if inNed then s else HoonSet.put s axe
+
+theorem coerceLok_eq (lok : LS) (less : Cape) (ned : Need) :
+    coerceLok lok less ned = (HoonSet.toList lok).foldl (cokStep less ned) (some HoonSet.empty) := rfl
+
+theorem cokFold_some (less : Cape) {ned : Need} (hn : noLax ned = true) : ∀ (l : List Nat) (acc : LS), 0 ∉ l →
+    ∃ s, l.foldl (cokStep less ned) (some acc) = some s ∧
+      ∀ y ∈ HoonSet.toList s, y ∈ HoonSet.toList acc ∨ y ∈ l
+  | [], acc, _ => ⟨acc, rfl, fun y h => Or.inl h⟩
+  | a :: r, acc, h => by
+    have ha : a ≠ 0 := fun e => h (e ▸ List.mem_cons_self)
+    obtain ⟨b, hb⟩ := axeInNeedL_some ned a hn
+    have hstep : ∃ acc', cokStep less ned (some acc) a = some acc' ∧
+        ∀ y ∈ HoonSet.toList acc', y ∈ HoonSet.toList acc ∨ y = a := by
+      unfold cokStep axeInLessCape
+      rw [if_neg ha]
+      by_cases c : axeInCape a less = true
+      · exact ⟨acc, by simp [c], fun y hy => Or.inl hy⟩
+      · cases b with
+        | true => exact ⟨acc, by simp [c, ha, hb], fun y hy => Or.inl hy⟩
+        | false =>
+          refine ⟨HoonSet.put acc a, by simp [c, ha, hb], fun y hy => ?_⟩
+          rcases (HoonSet.mem_put _ _ _).1 hy with e | e
+          · exact Or.inr e
+          · exact Or.inl e
+    obtain ⟨acc', e1, m1⟩ := hstep
+    rw [List.foldl_cons, e1]
+    obtain ⟨s, hs, hm⟩ := cokFold_some less hn r acc' (fun h' => h (List.mem_cons_of_mem _ h'))
+    refine ⟨s, hs, fun y hy => ?_⟩
+    rcases hm y hy with h1 | h1
+    · rcases m1 y h1 with h2 | h2
+      · exact Or.inl h2
+      · exact Or.inr (h2 ▸ List.mem_cons_self)
+    · exact Or.inr (List.mem_cons_of_mem _ h1)
+
+/-- The looks of `+coerce-sure`: defined under (LOOK0) for a shape with no `%lax`, and looks of the entry. -/
+theorem coerceLok_some {lok : LS} (less : Cape) {ned : Need} (hn : noLax ned = true)
+    (h : 0 ∉ HoonSet.toList lok) :
+    ∃ l, coerceLok lok less ned = some l ∧ ∀ y ∈ HoonSet.toList l, y ∈ HoonSet.toList lok := by
+  obtain ⟨s, hs, hm⟩ := cokFold_some less hn (HoonSet.toList lok) (HoonSet.empty : LS) h
+  refine ⟨s, by rw [coerceLok_eq]; exact hs, fun y hy => ?_⟩
+  rcases hm y hy with h1 | h1
+  · exact absurd h1 (HoonSet.mem_empty y)
+  · exact h1
+
+/-! ## 2. The loop `sure-loop` -/
+
+/-- `+kern-need` from a register that the target does not hold, and the ops into a block. -/
+theorem kernAdd_ret {o r : Nat} {tgt : Need} {s : GenSf TM} (hb : Blk s.g o) (hr : r < s.g.re)
+    (hn : r ∉ flattenNeed tgt) (ht : ∀ x ∈ flattenNeed tgt, x < s.g.re) :
+    Ret (Comp.liftS (do let ops ← kernNeed r tgt; addOps o ops) : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  refine Ret.liftL ?_
+  unfold RetR
+  exact Ret.bind (kernNeed_ret hr hn ht) fun ops g1 h1 =>
+    (addOps_retRR (hb.keep h1.keepsR.keep) ops).mono fun _ _ h2 => h1.keepsR.trans h2
+
+/-- What the loop `sure-loop` needs at a state: the label and its block, the registers, and, while no whole
+register is above (`up` is `~`), the shape above the target. -/
+structure LoopPre (s : GenSf TM) (o blk : Nat) (sof : Option SoftPart) (up : Option (Nat × Nat × Nat)) (x : Nat)
+    (nd tgt : Need) : Prop where
+  hsof : HoonMap.get s.sofp o = sof
+  hblk : Blk s.g blk
+  hloop : LoopOK s o
+  hx : x ≠ 0
+  hup : ∀ u, up = some u → u.2.2 ≠ 0 ∧ u.1 < s.g.re ∧ u.1 ∉ flattenNeed tgt
+  hnolax : noLax nd = true
+  hle : up = none → LeO (needToOrd tgt) (needToOrd nd)
+  hnd : ∀ r ∈ flattenNeed nd, r < s.g.re ∧ r ∉ flattenNeed tgt
+  htgt : ∀ r ∈ flattenNeed tgt, r < s.g.re
+
+/-- The step down: to a part of the shape and a part of the target, at a later state. -/
+theorem LoopPre.sub {s s' : GenSf TM} {o blk : Nat} {sof : Option SoftPart} {up up' : Option (Nat × Nat × Nat)}
+    {x x' : Nat} {nd tgt nd' tgt' : Need} (h : LoopPre s o blk sof up x nd tgt) (k : KeepsL s s') (hx : x' ≠ 0)
+    (hnd : ∀ r ∈ flattenNeed nd', r ∈ flattenNeed nd) (htg : ∀ r ∈ flattenNeed tgt', r ∈ flattenNeed tgt)
+    (hnl : noLax nd' = true)
+    (hup : ∀ u, up' = some u → u.2.2 ≠ 0 ∧ (u.1 ∈ flattenNeed nd ∨ ∃ u0, up = some u0 ∧ u0.1 = u.1))
+    (hle : up' = none → up = none ∧ (LeO (needToOrd tgt) (needToOrd nd) → LeO (needToOrd tgt') (needToOrd nd'))) :
+    LoopPre s' o blk sof up' x' nd' tgt' where
+  hsof := by rw [k.sofp]; exact h.hsof
+  hblk := h.hblk.keep k.g.keep
+  hloop := h.hloop.keep k
+  hx := hx
+  hup := fun u hu => by
+    obtain ⟨h1, h2⟩ := hup u hu
+    refine ⟨h1, ?_⟩
+    rcases h2 with h2 | ⟨u0, e0, e1⟩
+    · exact ⟨Nat.lt_of_lt_of_le (h.hnd _ h2).1 k.g.re, fun c => (h.hnd _ h2).2 (htg _ c)⟩
+    · rw [← e1]
+      exact ⟨Nat.lt_of_lt_of_le (h.hup u0 e0).2.1 k.g.re, fun c => (h.hup u0 e0).2.2 (htg _ c)⟩
+  hnolax := hnl
+  hle := fun hu => (hle hu).2 (h.hle (hle hu).1)
+  hnd := fun r hr => ⟨Nat.lt_of_lt_of_le (h.hnd _ (hnd r hr)).1 k.g.re, fun c => (h.hnd _ (hnd r hr)).2 (htg _ c)⟩
+  htgt := fun r hr => Nat.lt_of_lt_of_le (h.htgt _ (htg r hr)) k.g.re
+
+theorem xDown_ne (sof : Option SoftPart) {x : Nat} (hx : x ≠ 0) (k : Nat) (hk : k = 2 ∨ k = 3) :
+    xDown sof x k ≠ 0 := by
+  unfold xDown
+  cases sof with
+  | none => exact Nat.one_ne_zero
+  | some _ =>
+    rcases hk with rfl | rfl
+    · show Hoon.pegF x 2 ≠ 0
+      rw [pegF_two]; omega
+    · show Hoon.pegF x 3 ≠ 0
+      rw [pegF_three]; omega
+
+theorem upDown_some {up : Option (Nat × Nat × Nat)} {k : Nat} {u : Nat × Nat × Nat} (h : upDownS up k = some u) :
+    ∃ u0, up = some u0 ∧ u0.1 = u.1 ∧ u0.2.2 = u.2.2 := by
+  unfold upDownS at h
+  cases up with
+  | none => cases h
+  | some u0 => cases h; exact ⟨u0, rfl, rfl, rfl⟩
+
+theorem upDown_none {up : Option (Nat × Nat × Nat)} {k : Nat} (h : upDownS up k = none) : up = none := by
+  unfold upDownS at h
+  cases up with
+  | none => rfl
+  | some u0 => cases h
+
+/-- `sure-loop` at a `%none` of the shape, or at a cell of it under a target that wants the noun whole. -/
+theorem sureNoneS_ret {o blk : Nat} {sof : Option SoftPart} {up : Option (Nat × Nat × Nat)} {x : Nat} {nd tgt : Need}
+    {s : GenSf TM} (h : LoopPre s o blk sof up x nd tgt)
+    (hu : tgt ≠ Need.none → up ≠ none) :
+    Ret (sureNoneS o sof up tgt : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  unfold sureNoneS
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht]; exact Ret.pure (KeepsL.refl s)
+  · rw [if_neg ht]
+    cases hup : up with
+    | none => exact absurd hup (hu ht)
+    | some u =>
+      obtain ⟨r, a, pos⟩ := u
+      obtain ⟨hpos, hr, hn⟩ := h.hup _ hup
+      dsimp only
+      cases hs : sof with
+      | some p =>
+        obtain ⟨c, hc, -, hp⟩ := h.hloop.soft p (by rw [h.hsof, hs])
+        exact softAsk_ret (by rw [h.hsof, hs]) hc hpos hp
+      | none =>
+        exact kernAdd_ret (h.hloop.plain (by rw [h.hsof, hs])) hr (by rw [flatten_fromPathT]; exact hn)
+          (by rw [flatten_fromPathT]; exact h.htgt)
+
+/-- **The loop `sure-loop` of `+coerce-sure` returns.** -/
+theorem sureLoopS_ret {o blk : Nat} {sof : Option SoftPart} : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat)
+    (tgt : Need) (s : GenSf TM), LoopPre s o blk sof up x nd tgt →
+    Ret (sureLoopS o blk sof up x nd tgt : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  intro nd
+  induction nd with
+  | none =>
+    intro up x tgt s h
+    simp only [sureLoopS]
+    refine sureNoneS_ret h fun ht hu => ht (needToOrd_none (leO_of_none (h.hle hu)))
+  | lax g r hh t _ _ => intro up x tgt s h; exact absurd h.hnolax (by simp [noLax])
+  | this r =>
+    intro up x tgt s h
+    simp only [sureLoopS]
+    have hr := h.hnd r (by simp [flattenNeed])
+    cases hs : sof with
+    | some p =>
+      obtain ⟨c, hc, -, hp⟩ := h.hloop.soft p (by rw [h.hsof, hs])
+      exact softAsk_ret (by rw [h.hsof, hs]) hc h.hx hp
+    | none => exact kernAdd_ret (h.hloop.plain (by rw [h.hsof, hs])) hr.1 hr.2 h.htgt
+  | pair p q ihp ihq =>
+    intro up x tgt s h
+    have hnl : noLax p = true ∧ noLax q = true := by simpa [noLax] using h.hnolax
+    have hupd : ∀ (k : Nat) (u : Nat × Nat × Nat), upDownS up k = some u →
+        u.2.2 ≠ 0 ∧ (u.1 ∈ flattenNeed (Need.pair p q) ∨ ∃ u0, up = some u0 ∧ u0.1 = u.1) := by
+      intro k u hu
+      obtain ⟨u0, e0, e1, e2⟩ := upDown_some hu
+      exact ⟨by rw [← e2]; exact (h.hup u0 e0).1, Or.inr ⟨u0, e0, e1⟩⟩
+    cases tgt with
+    | none => simp only [sureLoopS]; exact Ret.pure (KeepsL.refl s)
+    | this d =>
+      simp only [sureLoopS]
+      refine sureNoneS_ret h fun _ hu => ?_
+      have := h.hle hu
+      simp [needToOrd, LeO] at this
+    | both d th tt =>
+      simp only [sureLoopS]
+      refine sureNoneS_ret h fun _ hu => ?_
+      have := h.hle hu
+      simp [needToOrd, LeO] at this
+    | lax gg d th tt =>
+      simp only [sureLoopS]
+      refine Ret.bind (Ret.liftL (addOps_retRR h.hblk _)) fun _ s0 k0 => ?_
+      refine Ret.bind (ihp _ _ th s0 (h.sub k0 (xDown_ne sof h.hx 2 (Or.inl rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupd 2)
+        (fun hu => ⟨upDown_none hu, fun hle => by simp only [needToOrd, LeO] at hle; exact hle.1⟩)))
+        fun _ s1 k1 => ?_
+      exact (ihq _ _ tt s1 (h.sub (k0.trans k1) (xDown_ne sof h.hx 3 (Or.inr rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.2 (hupd 3)
+        (fun hu => ⟨upDown_none hu, fun hle => by simp only [needToOrd, LeO] at hle; exact hle.2⟩))).mono
+        fun _ _ k2 => (k0.trans k1).trans k2
+    | pair tp tq =>
+      simp only [sureLoopS]
+      refine Ret.bind (ihp _ _ tp s (h.sub (KeepsL.refl s) (xDown_ne sof h.hx 2 (Or.inl rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupd 2)
+        (fun hu => ⟨upDown_none hu, fun hle => by simp only [needToOrd, LeO] at hle; exact hle.1⟩)))
+        fun _ s1 k1 => ?_
+      exact (ihq _ _ tq s1 (h.sub k1 (xDown_ne sof h.hx 3 (Or.inr rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.2 (hupd 3)
+        (fun hu => ⟨upDown_none hu, fun hle => by simp only [needToOrd, LeO] at hle; exact hle.2⟩))).mono
+        fun _ _ k2 => k1.trans k2
+  | both r hh t ihh iht =>
+    intro up x tgt s h
+    have hnl : noLax hh = true ∧ noLax t = true := by simpa [noLax] using h.hnolax
+    have hr := h.hnd r (by simp [flattenNeed])
+    have hupn : ∀ (k : Nat) (u : Nat × Nat × Nat), (some (r, k, x) : Option (Nat × Nat × Nat)) = some u →
+        u.2.2 ≠ 0 ∧ (u.1 ∈ flattenNeed (Need.both r hh t) ∨ ∃ u0, up = some u0 ∧ u0.1 = u.1) := by
+      intro k u hu
+      cases hu
+      exact ⟨h.hx, Or.inl (by simp [flattenNeed])⟩
+    cases tgt with
+    | none => simp only [sureLoopS]; exact Ret.pure (KeepsL.refl s)
+    | this d =>
+      simp only [sureLoopS]
+      rw [if_neg (fun e => hr.2 (by simp [flattenNeed, e]))]
+      exact Ret.liftL (addOps_retRR h.hblk _)
+    | lax gg d th tt =>
+      simp only [sureLoopS]
+      exact Ret.liftL (addOps_retRR h.hblk _)
+    | pair tp tq =>
+      simp only [sureLoopS]
+      refine Ret.bind (ihh _ _ tp s (h.sub (KeepsL.refl s) (xDown_ne sof h.hx 2 (Or.inl rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
+        (fun hu => by cases hu))) fun _ s1 k1 => ?_
+      exact (iht _ _ tq s1 (h.sub k1 (xDown_ne sof h.hx 3 (Or.inr rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.2 (hupn 3)
+        (fun hu => by cases hu))).mono fun _ _ k2 => k1.trans k2
+    | both d th tt =>
+      simp only [sureLoopS]
+      rw [if_neg (fun e => hr.2 (by simp [flattenNeed, e]))]
+      refine Ret.bind (Ret.liftL (addOps_retRR h.hblk _)) fun _ s0 k0 => ?_
+      refine Ret.bind (ihh _ _ th s0 (h.sub k0 (xDown_ne sof h.hx 2 (Or.inl rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.1 (hupn 2)
+        (fun hu => by cases hu))) fun _ s1 k1 => ?_
+      exact (iht _ _ tt s1 (h.sub (k0.trans k1) (xDown_ne sof h.hx 3 (Or.inr rfl))
+        (fun r hr => by simp [flattenNeed, hr]) (fun r hr => by simp [flattenNeed, hr]) hnl.2 (hupn 3)
+        (fun hu => by cases hu))).mono fun _ _ k2 => (k0.trans k1).trans k2
+
+/-! ## 3. `+coerce-sure` and `+coerce-lazy` -/
+
+/-- **(COVER)** of one sure need under the registers `ned` of the collapsed shape, for a bell that knows `less`:
+the need with the looks that neither the cape nor the shape answers is under the shape. -/
+def Cover (less : Cape) (ned : Need) (sur : Sure LS) : Prop :=
+  ∀ l : LS, coerceLok sur.lok less ned = some l → ∀ t, lookOrd (needToOrd sur.ned) l = some t →
+    LeO t (needToOrd ned)
+
+/-- What `+coerce-sure` needs of the registers of the shape, for the need `sur`: no `%lax`, defined registers
+that are no registers of `sur`, and (COVER). -/
+structure CoShape (s : GenSf TM) (less : Cape) (ned : Need) (sur : Sure LS) : Prop where
+  nolax : noLax ned = true
+  regs : ∀ r ∈ flattenNeed ned, r < s.g.re ∧ r ∉ flattenNeed sur.ned
+  cover : Cover less ned sur
+
+theorem CoShape.keep {s s' : GenSf TM} {less : Cape} {ned : Need} {sur : Sure LS} (h : CoShape s less ned sur)
+    (k : KeepsL s s') : CoShape s' less ned sur :=
+  ⟨h.nolax, fun r hr => ⟨Nat.lt_of_lt_of_le (h.regs r hr).1 k.g.re, (h.regs r hr).2⟩, h.cover⟩
+
+/-- **`+coerce-sure` returns** at a label with `GateOK`, for a shape with `CoShape`. -/
+theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {ned : Need}
+    (hg : GateOK s o sur) (hs : CoShape s less ned sur) :
+    Ret (coerceLazyS ned o sur less : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  obtain ⟨l, hl, hsub⟩ := coerceLok_some less hs.nolax hg.look
+  have h0 : Look0 (⟨sur.ned, l⟩ : Sure LS) := fun c => hg.look (hsub 0 c)
+  have hlokR : Ret (Comp.liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS) : CMS TM LS) s
+      (fun l' s' => l' = l ∧ s' = s) := ⟨l, s, by simp [Comp.liftS, hl], rfl, rfl⟩
+  unfold coerceLazyS
+  refine Ret.bind (sofpGet_ret o s) fun sof s0 h0' => ?_
+  obtain ⟨rfl, rfl⟩ := h0'
+  cases hsf : HoonMap.get s.sofp o with
+  | none =>
+    refine Ret.bind (P := fun b s' => b = true ∧ s = s') ⟨true, s, rfl, rfl, rfl⟩ fun b s0 e0 => ?_
+    obtain ⟨rfl, rfl⟩ := e0
+    show Ret (ite _ crashS _) s _
+    rw [if_neg (by simp)]
+    refine Ret.bind hlokR fun l' s0 e0 => ?_
+    obtain ⟨rfl, rfl⟩ := e0
+    refine Ret.bind (sureRequireLook_retY (sur := ⟨sur.ned, l'⟩) h0 hg.regs) fun nl s1 h1 => ?_
+    obtain ⟨tgt, lop⟩ := nl
+    obtain ⟨k1, -, hreg, hord⟩ := h1
+    show Ret (ite _ crashS _) s1 _
+    rw [if_neg (by simp)]
+    have hb1 : Blk s1.g o := (hg.loop.plain hsf).keep k1.g.keep
+    refine Ret.bind (Ret.liftL (addOps_retRR hb1 lop)) fun _ s2 k2 => ?_
+    have k12 := k1.trans k2
+    refine (sureLoopS_ret ned none 1 tgt s2 ?_).mono fun _ _ k3 => k12.trans k3
+    exact
+      { hsof := by rw [k12.sofp]; exact hsf
+        hblk := hb1.keep k2.g.keep
+        hloop := hg.loop.keep k12
+        hx := Nat.one_ne_zero
+        hup := fun u hu => by cases hu
+        hnolax := hs.nolax
+        hle := fun _ => hs.cover l' hl _ hord
+        hnd := fun r hr => ⟨Nat.lt_of_lt_of_le (hs.regs r hr).1 k12.g.re, fun c => by
+          rcases hreg r c with c1 | c1
+          · exact (hs.regs r hr).2 c1
+          · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hs.regs r hr).1 c1.1)⟩
+        htgt := fun r hr => by
+          rcases hreg r hr with c1 | c1
+          · exact Nat.lt_of_lt_of_le (hg.regs.2 r c1) k12.g.re
+          · exact Nat.lt_of_lt_of_le c1.2 k2.g.re }
+  | some sp =>
+    obtain ⟨hlook, hnl, hbsp⟩ := hg.soft sp hsf
+    refine Ret.bind (P := fun b s' => b = true ∧ s = s')
+      ⟨true, s, by simp [softSane, hsf, hlook], rfl, rfl⟩ fun b s0 e0 => ?_
+    obtain ⟨rfl, rfl⟩ := e0
+    show Ret (ite _ crashS _) s _
+    rw [if_neg (by simp)]
+    refine Ret.bind hlokR fun l' s0 e0 => ?_
+    obtain ⟨rfl, rfl⟩ := e0
+    refine Ret.bind (sureRequireLook_retY (sur := ⟨sur.ned, l'⟩) h0 hg.regs) fun nl s1 h1 => ?_
+    obtain ⟨tgt, lop⟩ := nl
+    obtain ⟨k1, hlop, hreg, hord⟩ := h1
+    have hlop' : lop = [] := hlop hnl
+    subst hlop'
+    show Ret (ite _ crashS _) s1 _
+    rw [if_neg (by simp)]
+    have hb1 : Blk s1.g sp.o := hbsp.keep k1.g.keep
+    refine Ret.bind (Ret.liftL (addOps_retRR hb1 [])) fun _ s2 k2 => ?_
+    have k12 := k1.trans k2
+    refine (sureLoopS_ret ned none 1 tgt s2 ?_).mono fun _ _ k3 => k12.trans k3
+    exact
+      { hsof := by rw [k12.sofp]; exact hsf
+        hblk := hb1.keep k2.g.keep
+        hloop := hg.loop.keep k12
+        hx := Nat.one_ne_zero
+        hup := fun u hu => by cases hu
+        hnolax := hs.nolax
+        hle := fun _ => hs.cover l' hl _ hord
+        hnd := fun r hr => ⟨Nat.lt_of_lt_of_le (hs.regs r hr).1 k12.g.re, fun c => by
+          rcases hreg r c with c1 | c1
+          · exact (hs.regs r hr).2 c1
+          · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hs.regs r hr).1 c1.1)⟩
+        htgt := fun r hr => by
+          rcases hreg r hr with c1 | c1
+          · exact Nat.lt_of_lt_of_le (hg.regs.2 r c1) k12.g.re
+          · exact Nat.lt_of_lt_of_le c1.2 k2.g.re }
+
+/-- The walk of `+coerce-lazy` over the entries returns. -/
+theorem walkEntsCoerce_ret {less : Cape} {ned : Need} : ∀ (es : List (LazyEnt LS)) (s : GenSf TM),
+    (∀ e ∈ es, GateOK s e.o e.sure) → (∀ e ∈ es, CoShape s less ned e.sure) →
+    Ret (walkEntsS (fun o su => coerceLazyS ned o su less) es : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  intro es
+  induction es with
+  | nil => intro s _ _; exact Ret.pure (KeepsL.refl s)
+  | cons e r ih =>
+    intro s hg hs
+    simp only [walkEntsS]
+    refine Ret.bind (coerceLazyS_ret (hg e List.mem_cons_self) (hs e List.mem_cons_self)) fun _ s1 k1 => ?_
+    exact (ih s1 (fun e' he' => (hg e' (List.mem_cons_of_mem _ he')).keep k1.keepsM
+        (fun hn => by rw [k1.sofp] at hn; exact hn))
+      (fun e' he' => (hs e' (List.mem_cons_of_mem _ he')).keep k1)).mono fun _ _ k2 => k1.trans k2
+
+/-- **`+coerce-lazy` returns**: `GateOK` and `CoShape` at the block of the `next` and at every entry. -/
+theorem coerceLazyLS_ret {s : GenSf TM} {o : Nat} {laz : Lazy LS} {less : Cape} {ned : Need}
+    (hg : GateOK s o laz.sure) (hs : CoShape s less ned laz.sure)
+    (hge : ∀ e ∈ laz.ents, GateOK s e.o e.sure) (hse : ∀ e ∈ laz.ents, CoShape s less ned e.sure) :
+    Ret (coerceLazyLS ned less o laz : CMS TM Unit) s (fun _ s' => KeepsL s s') := by
+  unfold coerceLazyLS
+  refine Ret.bind (coerceLazyS_ret hg hs) fun _ s1 k1 => ?_
+  exact (walkEntsCoerce_ret laz.ents s1
+    (fun e he => (hge e he).keep k1.keepsM (fun hn => by rw [k1.sofp] at hn; exact hn))
+    (fun e he => (hse e he).keep k1)).mono fun _ _ k2 => k1.trans k2
+
+end Formalization.SkaModel.Total
