@@ -5,6 +5,8 @@ import lemmas.Total.RetInd
 open Formalization.SkaModel.Total
 
 #print axioms runKeeps_of
+#print axioms runKeeps_all
+#check @runKeeps_all
 #check @runKeeps_n10
 #check @lerfOK
 #print Axis10

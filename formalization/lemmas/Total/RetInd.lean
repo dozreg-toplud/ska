@@ -65,4 +65,8 @@ theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndO
   | Nomm.mean p b q body k, c, x =>
       runKeeps_mean hs c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2)
 
+/-- `runKeeps_of` under the name of the brief of run seven: every nomm, with no open case. -/
+theorem runKeeps_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
+    {nm : Nomm} (hc : Called env nm) (hx : Axis10 nm) : RunKeeps env snd nm := runKeeps_of hs hso nm hc hx
+
 end Formalization.SkaModel.Total
