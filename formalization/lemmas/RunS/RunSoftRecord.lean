@@ -63,7 +63,7 @@ theorem softRecord_step {s s1 : GenSf TM} (hok : StOK s) {q : Req} {p : SoftPart
   cases hpure'
   cases u
   have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
-    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
+    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hregs1 : regsOf [(⟨q.o, q.sur, q.v, whole⟩ : Req)] = flattenNeed q.sur.ned := by simp [regsOf]
   obtain ⟨⟨R, hwk⟩, _⟩ := kern_gate_soft s.g.re q.o q.v q.o q.sur _ s1 p hg hp
     ⟨Nat.lt_succ_self _, cond_none_of_ge hok (Nat.le_refl _)⟩
@@ -81,7 +81,7 @@ theorem softRecord_step {s s1 : GenSf TM} (hok : StOK s) {q : Req} {p : SoftPart
     · rw [if_neg hl, if_neg (by simpa using hl)]
   have hsoft : ∀ y, HoonMap.get s1.soft y = (HoonMap.get s.soft y).map fun e => { e with req := R y ++ e.req } :=
     fun y => hwk.soft y
-  refine ⟨rfl, hwk.ok hok1, by omega, hwk.bo, hcond, hsofp, ?_⟩
+  refine ⟨rfl, hwk.ok hok1 (NoPl.nil _), by omega, hwk.bo, hcond, hsofp, ?_⟩
   intro O scry A B hA hB hreg t ht hta st m tr
   obtain ⟨rank, hrank, _⟩ := hok.acyc
   have hStable : Stable s.g.re (fun a : Regs => read s.g.re a = some q.v) := by

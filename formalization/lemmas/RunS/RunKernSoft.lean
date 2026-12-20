@@ -334,6 +334,12 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
     simp only [Option.map_some, Option.some.injEq] at he
     exact ⟨e0, rfl, he.symm⟩
 
+/-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
+theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) : OwnAll s s' := fun x c' hc' => by
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  exact ⟨x, e0, he0, rfl, rfl⟩
+
 /-- The `roll` of `+walk-lazy` over the entries, with the gate of `+kern`. -/
 theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
     walkEntsS (kernGateS r o) es s = some ((), s') → (r < s.g.re ∧ HoonMap.get s.g.cond r = none) →
@@ -391,8 +397,9 @@ theorem walkS_wk (r o : Nat) (v : Noun) (l : Lazy LS) (s s' : GenSf TM)
 
 /-- `StOK` of the state that a walk with records leaves. -/
 theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hok : StOK s) : StOK s' := by
-  have h := StOK_prep hok w.prep w.regs
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hok : StOK s) (hK0 : NoPl s K) :
+    StOK s' := by
+  have h := StOK_prep hok w.prep w.regs hK0
   have hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p := by
     intro l p hl
     rw [w.sofp] at hl
@@ -401,10 +408,10 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
     · exact hl
   refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
-      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [w.soft, ho]; rfl) (fun l sp hl => ⟨l, sp, hsp l sp hl, rfl⟩) (hok.dom.nodes.sub hsp)
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
-          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
         (fun o c hc r hr hn => by
           cases hk : HoonMap.get s'.g.cond r with
@@ -413,7 +420,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
             rcases w.cond_new r e hk with h' | ⟨h', _⟩
             · have hn' : HoonMap.get s.g.cond r = Option.none := hn
               rw [hn'] at h'; cases h'
-            · have := hok.ned_lt o c hc r hr; omega)),
+            · have := hok.ned_lt o c hc r hr; omega) (fun o c _ _ b hb => hb)),
     ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
@@ -569,6 +576,8 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   /-- (DEFS), since 2026-12-17: what `+kern` writes is new or a register of the need; nothing writes `r` -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (OWN), since 2026-12-20: `+kern` opens no call and keeps `last` and `plain` of every call -/
+  ownA : OwnAll s s'
 
 set_option maxHeartbeats 1600000 in
 /-- **The law of `+kern`** (Hoon line 5106), whatever soft calls are open, at a block `o` without parameters
@@ -577,7 +586,8 @@ registers are in the state, none twice, none a proxy: the run of the new code fr
 holds `v` is the run of the old code from `o` with the requests of the need about `v`, when no other request is at
 a soft label of an entry of the need. -/
 theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf TM)
-    (hk : kernS o laz s = some (r, s')) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hkeys : KeysOK laz) :
+    (hk : kernS o laz s = some (r, s')) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hkeys : KeysOK laz)
+    (hOo : Own s o) :
     KernPostS s s' o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -620,7 +630,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     exact ⟨hw, rfl⟩
   obtain ⟨hw, rfl⟩ := hk'
   have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
-    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
+    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hregs : ∀ v, regsOf (about v o laz whole) = lazyRegs laz := fun v => regsOf_about v _ laz whole
   have walk : ∀ v, (∃ K0 R, WkS s.g.re (fun a => read s.g.re a = some v) (fun x => x ≠ o)
       ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ s' (about v o laz whole) K0 R) ∧
@@ -646,7 +656,12 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     obtain ⟨⟨K0, R, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
-    refine ⟨hwk.ok hok1, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
+    refine ⟨hwk.ok hok1 (fun o' c hc hk => hwk.nil _ (by
+        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2 e.symm
+        rw [aboutAt _ _ hne]
+        exact filter_o_nil (fun q hq' => by
+          obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2))), rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
       (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
       fun t hj => hwk.noJmp (hj.same rfl rfl),
@@ -654,7 +669,8 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
       (by
         have h := hwk.defs hok1; rw [hregs] at h
         exact h s.g.re (Nat.lt_succ_self _) (fun hx => by have := hG.regs _ hx; omega)
-          ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl))⟩
+          ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl)),
+      OwnAll.trans (OwnAll.same (s := s) rfl) hwk.ownAll⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -914,6 +930,12 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
   /-- (DEFS), since 2026-12-17 -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
+  nojmp : NoJmp s o → NoJmp s' o
+  /-- (OWN), since 2026-12-20: `+kerf` opens no call and keeps `last` and `plain` of every call; the new block
+  belongs to no call -/
+  ownA : OwnAll s s'
+  own_o : Own s' o
 
 /-- **The law of `+kerf` reading `soft.gen`** (Hoon line 5088), whatever soft calls are open, for a `next` that
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
@@ -945,13 +967,19 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
-      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs])⟩
+      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
   obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
+    ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
     fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn)),
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
-      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef⟩
+      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
+    fun hj => KP.jumps _ (hj.emit _ (fun hm => by
+      have e : s.g.bo = th.there := List.mem_singleton.1 hm
+      omega)), OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA,
+    (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

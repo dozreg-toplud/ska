@@ -213,7 +213,8 @@ theorem lerf_mid {s0 s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {s
     GoalN s1 (ofSure sur) (jmp0 s0.g.bo) ∧ StatPre s1 (CGoalL.next (ofSure sur) (jmp0 s0.g.bo)) region ∧
       noneEquivalentL (⟨Sure.bunt, (ofSure sur).ents⟩ : Lazy LS) = true := by
   refine ⟨⟨rfl, L.blk, ?_, fun x hx => (by cases hx), fun x hx => ?_, ?_, fun x hx => ?_,
-    fun x hx => L.once x (by rw [lazyRegs_ofSure] at hx; exact hx)⟩,
+    fun x hx => L.once x (by rw [lazyRegs_ofSure] at hx; exact hx),
+    OwnG.ofSure _ ((Own.of_ge hok0 (Nat.le_refl _)).same L.soft)⟩,
     StatPre.of_sure L.norm L.lax, rfl⟩
   · show HoonMap.get s1.soft s0.g.bo = none
     rw [L.soft]; exact hok0.soft_none (Nat.le_refl _)
@@ -257,6 +258,8 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         jumps := L.jumps.trans hP.jumps (by omega) (fun t ht h => by
           have h' : t = s0.g.bo := h
           omega)
+        th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
+        own := OwnP.transNew (Owns.same L.soft) hP.own (by omega) hth
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]

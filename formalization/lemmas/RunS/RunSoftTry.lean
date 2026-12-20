@@ -611,7 +611,7 @@ theorem StOK_noSoft {s : GenSf TM} (h : StOK s) : StOK (noSoft s) := by
      fun x b _ _ t _ => hs t,
      fun l sp c hl => (by rw [hp l] at hl; cases hl),
      fun l1 l2 p1 p2 h1 => (by rw [hp l1] at h1; cases h1),
-     SoftShape.ofNone hs⟩,
+     SoftShape.ofNone hs, fun o c hc => (by rw [hs o] at hc; cases hc)⟩,
     ⟨fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
      fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
      fun l p hl => (by rw [hp l] at hl; cases hl)⟩⟩

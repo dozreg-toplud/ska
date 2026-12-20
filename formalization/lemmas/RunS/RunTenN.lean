@@ -129,16 +129,20 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     obtain ⟨e, he, h⟩ := entC q hq
     exact ⟨e, he, h.imp id (fun ⟨p, p', a, b, c, d, f, _⟩ => ⟨p, p', a, b, c, d, f⟩)⟩
   obtain ⟨hD1, hO2⟩ := into_defs h1 hok G hlax hkeys hSP1
+  have hNJo : NoJmp s2 o := by
+    obtain ⟨b, hb, _⟩ := G.th_blk
+    have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
+    exact into_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_right _ hx))
+      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
     PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_left _ hx))
+      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) rcp whole ++ entries (A 0) don whole, E s2 q := fun q hq => by
@@ -178,11 +182,20 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           sofp_old := fun _ _ => rfl
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
-          tags := fun x hx => by rw [pastS_tags, if_neg (by omega)] }
+          tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
+          owns := Owns.same rfl }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
           (hN.emit _ (by simp [Opt.blockDefs])) rfl rfl rfl)
+        (NoJmp.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
+          ((NoJmp.of_ge ok2 (Nat.le_refl _)).emit _ (fun hm => by
+            obtain ⟨b, hb, _⟩ := Fh.goalN.th_blk
+            have h2 : (HoonMap.get (unpM s2.g) (jmp0 o).there).isSome = true := by rw [hb]; rfl
+            have h3 : o < s2.g.bo := unpM_lt ok2 h2
+            have e : s2.g.bo = o := List.mem_singleton.1 hm
+            omega)) rfl rfl)
+        ((Own.of_ge ok2 (Nat.le_refl _)).same rfl)
   have gt3 : Ents E s3 don := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the need of the edited noun and an entry of the need of the new part at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) don whole, q.o = e.o →
@@ -260,6 +273,13 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · exact hsh x hx e2 he2 (heq.trans h2.symm)
       rw [tr35 x hx]; exact h3)
     Fh3.norm Fh3.keys Fh3.lax gPE gQ hride hp5 h5 h6
+    (fun h => absurd h (by
+      have h1 := PQ3.th_new
+      have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new
+      have b12 := bo_lt
+      have b23 := Pst.bo_le
+      omega))
+    (fun q hq => PQ3.own.old _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

@@ -199,6 +199,30 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   /-- (ONCE), since 2026-12-17 (finding F-M): nothing of the state writes a register of the need.  Executed:
   harness H28, row `nOnceGW`. -/
   once : Once s laz
+  /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run): no entry of the need is at `last` or `plain` of an
+  open soft call, nor is the target when the sure part holds a `%lax`.  Executed: harness H53, rows `sGoalTOwn`,
+  `sGoalEOwn`. -/
+  own : OwnG s laz th
+
+/-- The target of a goal is a block, so below `bo-gen`. -/
+theorem GoalN.th_lt {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G : GoalN s laz th) :
+    th.there < s.g.bo := by
+  obtain ⟨b, hb, _⟩ := G.th_blk
+  have h : (HoonMap.get (unpM s.g) th.there).isSome = true := by rw [hb]; rfl
+  rw [isSome_unpM] at h
+  cases hb' : HoonMap.get s.g.blocks th.there with
+  | none => rw [hb'] at h; cases h
+  | some b' => exact (hok.lab _ b' hb').1
+
+/-- (OWN) of what a step toward `[%next laz th]` hands back when it opens no call: the entries of the need
+handed back are new or entries of the goal's need, `then.nex` is new or the goal's target, and the sure part
+has a `%lax` only if the goal's has one (three clauses of `PostN0`). -/
+theorem GoalN.ownP {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS} (hok : StOK sa)
+    (G : GoalN sa laz th) (hA : OwnAll sa sb) (hnew : sa.g.bo ≤ nex.th.there ∨ nex.th.there = th.there)
+    (hlax : nex.th.there < sa.g.bo → noLax laz.sure.ned = true → noLax nex.laz.sure.ned = true)
+    (hent : ∀ q ∈ entries (A 0) nex.laz whole, sa.g.bo ≤ q.o ∨ ∃ e ∈ entries (A 0) laz whole, e.o = q.o) :
+    OwnP sa sb nex :=
+  OwnP.ofAllN hok hA G.own (G.th_lt hok) hnew hlax hent
 
 /-- **The clause of SPEC-CASES 7.4 (b)** (executed: harness H19, row `nReqs`): from the state `sa` to `sb`, every
 old soft call that is open in `sb` was open in `sa` with the same bell, need and kind, and every recorded request
@@ -321,6 +345,8 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   defs : Defs sa sb (fun x => x ∈ lazyRegs laz)
   /-- (ONCE) of the need handed back.  Executed: harness H28, row `nOnceW`. -/
   once : Once sb nex.laz
+  /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run).  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
+  own : OwnP sa sb nex
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
@@ -328,6 +354,10 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   /-- (JUMPS), since 2026-12-17 (finding F-L): the call makes no jump to an old block that was no jump target
   before, except to the goal's target.  Executed: harness H24, row `nJmp`. -/
   jumps : Jmps sa sb (fun t => t = th.there)
+  /-- (TH-NOJMP), since 2026-12-20 (Fable 5.2, thirtieth run): the call makes no jump to the block that it hands
+  back as `then.nex`, a new block or the goal's target.  Executed: harness H53, rows `sThNoJmpNew`,
+  `sThNoJmpOld`. -/
+  th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

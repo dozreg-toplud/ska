@@ -53,7 +53,7 @@ structure Step (g g' : Gen TM) (T : Nat → Prop) (Tg : List Nat → Prop) : Pro
     (g.re ≤ k ∧ k < g'.re ∧ e.1 < g'.re ∧ Tg e.2)
   frame : ∀ x, x < g.bo → ¬ T x → HoonMap.get g'.blocks x = HoonMap.get g.blocks x
   keep : ∀ x b, HoonMap.get g.blocks x = some b → ∃ b', HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par
-  okS : ∀ s : GenSf TM, s.g = g → StOK s → (∀ x, x < g.bo → T x → HoonMap.get s.soft x = none) →
+  okS : ∀ s : GenSf TM, s.g = g → StOK s → (∀ x, x < g.bo → T x → Bare s x) →
     StOK ⟨g', s.soft, s.sofp⟩
   /-- (JUMPS), since 2026-12-17: a step makes no jump to an old block that no block jumped to -/
   jmp : ∀ t, t < g.bo → NoJB g.blocks t → NoJB g'.blocks t
@@ -118,7 +118,9 @@ theorem defsG_cond {g g2 : Gen TM} (hok : GOK g) (hrest : g2 = { g with re := g2
 
 theorem Step.ok {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g) :
     GOK g' :=
-  ⟨_, rfl, h.okS _ rfl hok.bare (fun x _ _ => HoonMap.get_empty x)⟩
+  ⟨_, rfl, h.okS _ rfl hok.bare (fun x _ _ => ⟨HoonMap.get_empty x, fun o c hc => by
+    have hc' : HoonMap.get (HoonMap.empty : TM SoftCall) o = some c := hc
+    rw [HoonMap.get_empty] at hc'; cases hc'⟩)⟩
 
 theorem Step.refl (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List Nat → Prop) : Step g g T Tg :=
   ⟨hd, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
@@ -131,7 +133,9 @@ theorem Step.trans {g g1 g2 : Gen TM} {T T' : Nat → Prop} {Tg : List Nat → P
     fun s e hs hn => h2.okS ⟨g1, s.soft, s.sofp⟩ rfl (h1.okS s e hs hn) (fun x _ hx' => by
       by_cases hx : x < g.bo
       · exact hn x hx (hT x hx hx')
-      · exact hs.soft_none (by rw [e]; omega)),
+      · exact ⟨hs.soft_none (by rw [e]; omega), fun o c hc _ he => by
+          have h3 := hs.plain_lt (o := o) (c := c) hc
+          rw [e] at h3; omega⟩),
     fun t ht h => h2.jmp t (Nat.lt_of_lt_of_le ht h1.bo_le) (h1.jmp t ht h)⟩
   · intro x hx
     rw [h2.tags x (Nat.lt_of_lt_of_le hx h1.bo_le), h1.tags x hx]
@@ -208,14 +212,14 @@ theorem GOK.nodrop {g : Gen TM} (h : GOK g) : g.drop = false := by
 /-- A well formed state with a greater counter of registers. -/
 theorem GOK.re {g : Gen TM} (h : GOK g) (n : Nat) (hn : g.re ≤ n) : GOK { g with re := n } := by
   obtain ⟨s, rfl, hs⟩ := h
-  exact ⟨_, rfl, StOK_prep hs (Prep.re s.g n hn) (fun _ p hp => by cases hp)⟩
+  exact ⟨_, rfl, StOK_prep hs (Prep.re s.g n hn) (fun _ p hp => by cases hp) (NoPl.nil _)⟩
 
 /-- `+re`. -/
 theorem step_re (g : Gen TM) (hd : g.drop = false) (T : Nat → Prop) (Tg : List Nat → Prop) :
     Step g { g with re := g.re + 1 } T Tg :=
   ⟨hd, Nat.le_succ _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ _ _ => rfl,
     fun _ b h => ⟨b, h, rfl⟩, fun s e hs _ => by
-      subst e; exact StOK_prep hs (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp), fun _ _ h => h⟩
+      subst e; exact StOK_prep hs (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _), fun _ _ h => h⟩
 
 /-- `+proxy` that returns: the block has a tag, the proxy is the next register, and it is recorded. -/
 theorem proxy_inv {r o p : Nat} {g g' : Gen TM} (h : proxy r o g = some (p, g')) (hd : g.drop = false) :
@@ -323,12 +327,14 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
       exact ⟨{ b0 with body := K ++ b0.body },
         by show HoonMap.get (HoonMap.put g.blocks x _) x = _; rw [HoonMap.get_put, if_pos rfl], rfl⟩
     · exact ⟨b, by show HoonMap.get (HoonMap.put g.blocks o _) x = _; rw [HoonMap.get_put, if_neg hx]; exact hb, rfl⟩
-  · intro s e hs _
+  · intro s e hs hn
     subst e
     exact StOK_prep hs hP (fun x p hp y hy => by
       by_cases hx : x = o
       · rw [if_pos hx] at hp; exact hK p hp y hy
-      · rw [if_neg hx] at hp; cases hp)
+      · rw [if_neg hx] at hp; cases hp) (fun o' c hc hk => by
+      show (if c.plain = o then K else []) = []
+      rw [if_neg ((hn o (hs.lab o b0 hb0).1 rfl).2 o' c hc hk)])
   · intro b hb
     rw [get_unpM] at hb ⊢
     rw [hb0] at hb

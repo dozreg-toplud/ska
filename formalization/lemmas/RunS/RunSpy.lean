@@ -151,7 +151,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     refine ⟨rfl, ⟨renBlob (unproxy s1.g.cond)
         ⟨[], [Pole.spy (s1.g.re + 1) s1.g.re pro], Termin.hop (jmp0 out)⟩,
       (by rw [hs3, get_unpM_emitS]; exact if_pos rfl), rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_,
-      fun r hr => ?_, fun r hr => ?_⟩
+      fun r hr => ?_, fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]

@@ -191,7 +191,7 @@ the state after.  The target, when it is a target of the goal `%pick`, is no blo
 theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS} (hok : StOK sa)
     (hG : GoalOK sa goal) (P : Post sa s1 goal region nex) : GoalN s1 nex.laz nex.th := by
   refine ⟨P.th_args, P.th_blk, ?_, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
-    P.once⟩
+    P.once, P.own.g⟩
   rcases P.th_new with h | h
   · exact P.th_soft h
   · have hlt := GoalOK.pickT_lt hok hG h
@@ -209,7 +209,7 @@ theorem Post.goalN {sa s1 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {ne
 theorem PostN.goalN {sa s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
     (P : PostN sa s1 laz th region nex) : GoalN s1 nex.laz nex.th :=
   ⟨P.th_args, P.th_blk, P.th_soft, fun q hq => (P.ent q hq).2, fun r hr => (P.regs r hr).2, P.nodup, P.ncond,
-    P.once⟩
+    P.once, P.own.g⟩
 
 /-- `StatPre` toward a goal with a need, from the three facts that `Post` and `PostN` conclude of a need. -/
 theorem StatPre.of_next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} (hn : NormA laz)
@@ -239,6 +239,13 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     rcases Pq.th_new with h2 | h2
     · omega
     · rw [h']; exact h2)
+  own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
+    have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
+    rw [e] at h1 ⊢; exact Pq.own.th h1)
+  th_nojmp := fun h => Pp.th_nojmp (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok h'
+    · rw [h'] at h ⊢; exact Pq.th_nojmp h)
   soft_old := fun o ho => by
     rw [Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le)
       (fun q hq p hp e => by have := Pq.lab_new q hq p hp; omega)]
@@ -317,6 +324,13 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
+  own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
+    have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
+    rw [e] at h1 ⊢; exact Pq.own.th h1)
+  th_nojmp := fun h => Pp.th_nojmp (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok h'
+    · rw [h'] at h ⊢; exact Pq.th_nojmp h)
   soft_keys := fun o ho h => Pp.soft_keys o (Nat.lt_of_lt_of_le ho Pq.bo_le) (Pq.soft_keys o ho h)
   req_old := Pq.req_old.trans Pp.req_old Pq.bo_le Pq.re_le (fun r hr => Or.inr hr) (fun r hr => (Pq.regs r hr).1)
   soft_old := fun o ho hne => by

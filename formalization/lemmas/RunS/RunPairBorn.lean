@@ -88,7 +88,11 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   -- the run of `p`
   have hG5 : GoalN s5 lazP nexFol.th :=
     ⟨PQ.th_args, PQ.th_blk, PQ.th_soft, fun q hq => (NP.ent q hq).2, fun r hr => (NP.regs r hr).2, NP.nodup,
-      NP.ncond, NP.once⟩
+      NP.ncond, NP.once,
+      ⟨fun h => (by
+        by_cases hc : s1.g.bo ≤ nexFol.th.there
+        · exact PQ.own.th hc
+        · rw [hPl (Nat.lt_of_not_le hc)] at h; cases h), NP.own⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp lazP nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5 NP.cls
     (StatPre.of_next NP.norm NP.keys NP.lax)
   have b56 := PP.bo_le
@@ -133,6 +137,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     { goal := PP.goalN
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => up56 _ (eF q hq) (PQ.ent q hq).2
+      own2 := fun q hq => PP.own.old _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
       apart := fun e he m hm hem => by
         have a := eS ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
         have b := eF ⟨m.o, m.sure, A 0, whole⟩ (List.mem_map.2 ⟨m, hm, rfl⟩)
@@ -154,6 +159,9 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
+        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft) (by omega),
+          fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by have := (NP.regs x h).1; omega)).trans L.defs
           (by omega) (fun x hx h => by
             rcases h with h | h

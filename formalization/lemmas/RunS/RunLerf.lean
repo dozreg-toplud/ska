@@ -317,7 +317,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   have hU1 : unpM g1 = unpM s.g := by rw [hg1]; rfl
   rw [hbo1] at ha
   have hok1 : StOK (⟨g1, s.soft, s.sofp⟩ : GenSf TM) := by
-    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp)
+    rw [hg1]; exact StOK_prep hok (Prep.re s.g _ hre1) (fun _ p hp => by cases hp) (NoPl.nil _)
   -- the hop block
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
@@ -423,13 +423,15 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
   -- the state stays well formed with its soft calls: no changed block is the block of a bond
   have ok3S : StOK (⟨g3, s.soft, s.sofp⟩ : GenSf TM) := by
     have h3 := sw.okS s2 rfl hok2 (fun x _ ⟨e, he, heq⟩ => by
-      rw [← heq, hs2]; exact hentso e he)
+      rw [← heq]; exact ⟨by rw [hs2]; exact hentso e he, fun o c hc _ e' => by
+        rw [hs2] at hc
+        exact (hG.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o c hc).2 e'.symm⟩)
     rw [hs2] at h3
     exact h3
   have ok4S : StOK (⟨g4, s.soft, s.sofp⟩ : GenSf TM) := by
-    rw [C.rest]; exact StOK_prep ok3S (Prep.re g3 _ C.re_le) (fun _ p hp => by cases hp)
+    rw [C.rest]; exact StOK_prep ok3S (Prep.re g3 _ C.re_le) (fun _ p hp => by cases hp) (NoPl.nil _)
   have ok5S : StOK (⟨g', s.soft, s.sofp⟩ : GenSf TM) :=
-    sa.okS ⟨g4, s.soft, s.sofp⟩ rfl ok4S (fun x _ hx => by rw [hx]; exact hok.soft_none (Nat.le_refl _))
+    sa.okS ⟨g4, s.soft, s.sofp⟩ rfl ok4S (fun x _ hx => by rw [hx]; exact Bare.of_ge hok (Nat.le_refl _))
   -- the open code after `+lerf`
   have frB : ∀ x, x ≠ s.g.bo → x < g3.bo → HoonMap.get (unpM g') x = HoonMap.get (unpM g3) x := by
     intro x hx hlt

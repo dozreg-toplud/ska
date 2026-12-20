@@ -700,6 +700,7 @@ theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (region : List Nat)
   cond_old := fun k _ => by rw [X.cond]
   cond := fun k e h => Or.inl (by rw [X.cond] at h; exact h)
   tags := fun o _ => by rw [X.tags]
+  owns := Owns.same X.soft
 
 /-- **The blocks of the call at `mono` `&`, as the ending of a direct call sees them**: `sub-pes` is the
 register after the one of the merge, the frame facts hold from `s1`, and the block handed back by
@@ -845,6 +846,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       exact N3 _ (NoDef.of_ge hok1 (by omega)) (by omega) (fun hk => by have := hsr _ hk; omega) (Or.inr rfl))
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
+    (fun _ h => Bool.noConfusion (show true = false from h))
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (J3.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
     (fun x hx hn hN => N3 x (hN.same rfl rfl rfl)
       (fun e => hn (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
@@ -1713,6 +1715,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
         (fun hk => Nat.lt_irrefl _ (hreg _ hk).2) (Nat.lt_succ_self _))
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4' h5 h6 h7
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
+    (fun _ h => Bool.noConfusion (show true = false from h))
   refine ⟨hpb, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     ((J3.base (sa := sa) (Nat.le_refl _) rfl rfl).wide (fun _ _ h => h.elim))
     (fun x hx _ hN => N3 x (hN.same rfl rfl rfl)

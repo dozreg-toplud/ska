@@ -161,6 +161,10 @@ theorem allOK_bondFront (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
         · exact hr
         · exact hd
       · rw [if_neg hx] at hp; cases hp)
+      (NoPl.of_bond hA.ok (fun x hx => by
+        by_cases hxo : x = o
+        · rw [hxo, he]; rfl
+        · exact absurd (if_neg hxo) hx))
   have hreach := fun (a x : Nat) (h : Reach (fronted s o bO [Pole.mov r d]) a x) => fronted_reach hbO _ h
   -- a block of the code behind that is not at `o` is an old block
   have hold : ∀ x b, x ≠ o → HoonMap.get (fronted s o bO [Pole.mov r d]).g.blocks x = some b →

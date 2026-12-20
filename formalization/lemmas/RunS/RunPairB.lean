@@ -42,6 +42,7 @@ theorem CallExt.refl {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt
   bo_le := Nat.le_refl _
   re_le := Nat.le_refl _
   frame := fun _ _ => rfl
+  owns := Owns.refl _
   soft_old := fun _ _ => rfl
   sofp_old := fun _ _ => rfl
   cond_old := fun _ _ => rfl
@@ -55,6 +56,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
+  owns := X.owns.after rfl
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old
@@ -74,6 +76,7 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
   frame := fun o ho => by
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt (Nat.lt_of_lt_of_le ho X.bo_le))]
     exact X.frame o ho
+  owns := X.owns.after rfl
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old
@@ -121,7 +124,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
           | x => x)) ∧
     (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       PostN0 s1 sb (ofSure surG) thG region nex) ∧
-    (∀ T : Nat → Prop, Jmps s1 s3 T → ((jmp0 ob).there < s1.g.bo → T (jmp0 ob).there) → Jmps s1 sb T) := by
+    (∀ T : Nat → Prop, Jmps s1 s3 T → ((jmp0 ob).there < s1.g.bo → T (jmp0 ob).there) → Jmps s1 sb T) ∧
+    NoJmp sb nex.th.there := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by
@@ -133,7 +137,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   obtain ⟨PQ, EQ, gQ, hride, e54, _⟩ := past_thenN hE p X.ok PQ0 EQ0 gQ0 h5
   have hp5 : pre s5 := hpre.same e54 hp4
   -- `p` toward its register, and `+copy`
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pair_tail env code hpre hE rp p hp region hlt1 X
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ⟩ := pair_tail env code hpre hE rp p hp region hlt1 X
     (surQ := lazyReg rQ) (surP := lazyReg rP)
     (fun r hr => by rw [rQe r hr]; exact hQ1)
     (fun r hr => by rw [rPe r hr]; exact ⟨hP1, hP3⟩)
@@ -142,7 +146,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (fun r hr => by rw [rPe r hr]; exact hPo)
     (fun r hr hr' => hPQ ((rPe r hr).symm.trans (rQe r hr')))
     trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
-  refine ⟨hpb, PP, gb, ?_, PN0, JT⟩
+    (fun _ h => Bool.noConfusion (show true = false from h))
+  refine ⟨hpb, PP, gb, ?_, PN0, JT, NJ⟩
   -- (RUN)
   intro σ w subj rs n f hW hN hRA hO hFp hFq hRp hRq hSp hSq'
   obtain ⟨fc, fP, hE1⟩ := RUN w subj rs n f hW hN hRA hO hFp hRp hSp

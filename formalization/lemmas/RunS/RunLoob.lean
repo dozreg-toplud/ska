@@ -319,7 +319,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     simpa [lazyReg, flattenNeed] using hr
   have hG3 : GoalN s3 (ofSure (lazyReg (s1.g.re + 1))) (jmp0 s1.g.bo) := by
     refine ⟨rfl, ⟨_, hb, rfl⟩, ?_, fun x hx => (by cases hx), fun r hr => ?_, ?_, fun r hr => ?_,
-      fun r hr => ?_⟩
+      fun r hr => ?_, OwnG.ofSure _ ((Own.of_ge hok (Nat.le_refl _)).same hso3)⟩
     rotate_right 1
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hs3]
@@ -332,7 +332,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -345,7 +345,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       simp [finTargets] at ht; exact Or.inr ht))
-    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))), ?_, gb⟩
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))) (fun _ => NJ), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -711,7 +711,8 @@ targets of the `%pick` being among the new blocks, is what a call toward `%done`
 theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List Nat} {nex : NextL LS}
     (X : CallExt sa s2 region) (P : Post s2 sb goal' region nex)
     (hT : ∀ t, PickT goal' t → sa.g.bo ≤ t ∧ t < s2.g.bo ∧ HoonMap.get s2.soft t = none)
-    (hJ : Jmps sa s2 NoT) (hD : Defs sa s2 NoT) :
+    (hJ : Jmps sa s2 NoT) (hD : Defs sa s2 NoT)
+    (hN : ∀ t, NoJmp sa t → NoJmp s2 t) (hO : ∀ t, PickT goal' t → Own s2 t) :
     Post sa sb CGoalL.done region nex where
   defs := hD.trans P.defs X.re_le (fun _ _ h => h)
   once := P.once
@@ -719,6 +720,8 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     rcases P.th_new with h' | h'
     · have := X.bo_le; omega
     · have := (hT _ h').1; omega)
+  th_nojmp := fun h => P.th_nojmp (hN _ h)
+  own := OwnP.trans X.owns P.own X.bo_le (fun _ h2 => hO _ (P.th_new.resolve_left (fun h3 => by omega)))
   jumps := (hJ.trans P.jumps X.bo_le (fun t ht h => absurd (hT t h).1 (by omega))).wide (fun _ _ h => h.elim)
   ok := P.ok
   bo_le := Nat.le_trans X.bo_le P.bo_le
@@ -775,7 +778,13 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
         subst hd
         have e' : unproxy s1.g.cond (s1.g.re + 1) = x := e
         rw [unproxy_ge hok (Nat.le_succ _)] at e'
-        omega)), ?_⟩
+        omega))
+    (fun t hj => ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _
+      (by simp [finTargets]))
+    (fun t ht => (Own.of_ge hok (show s1.g.bo ≤ t from (by
+      rcases ht with rfl | rfl
+      · exact Nat.le_refl _
+      · exact Nat.le_succ _))).same rfl), ?_⟩
   · rcases ht with rfl | rfl
     · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
         show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true

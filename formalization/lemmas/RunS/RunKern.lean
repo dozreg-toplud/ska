@@ -938,7 +938,8 @@ that is no block of a bond, for a need with no entry at a soft label whose regis
 twice, none a proxy: the run of the new code from `o` with the request that `r` holds `v` is the run of the old
 code from `o` with the requests of the need about `v`. -/
 theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM)
-    (hk : kern o laz s.g = some (r, gb)) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hns : NoSoftEnt s laz) :
+    (hk : kern o laz s.g = some (r, gb)) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hns : NoSoftEnt s laz)
+    (hOo : Own s o) :
     KernPost s gb o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -969,7 +970,7 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     exact ⟨hw, rfl⟩
   obtain ⟨hw, rfl⟩ := hk'
   have hok1 : StOK (⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩ : GenSf TM) :=
-    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp)
+    StOK_prep hok (Prep.re s.g _ (Nat.le_succ _)) (fun _ p hp => by cases hp) (NoPl.nil _)
   have hregs : ∀ v, regsOf (about v o laz whole) = lazyRegs laz := fun v => regsOf_about v _ laz whole
   have walk : ∀ v, (∃ K0, Wk s.g.re (fun a => read s.g.re a = some v) (fun x => x ≠ o)
       { s.g with re := s.g.re + 1 } gb (about v o laz whole) K0) ∧ HoonMap.get gb.cond s.g.re = none := by
@@ -988,7 +989,12 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     obtain ⟨⟨K0, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
-    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1, rfl, by omega, hwk.bo, hwk.tags,
+    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1 (fun o' c hc hk => hwk.nil _ (by
+        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2 e.symm
+        rw [aboutAt _ _ hne]
+        exact filter_o_nil (fun q hq' => by
+          obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2))), rfl, by omega, hwk.bo, hwk.tags,
       ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk),
       (Defs.prepU (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp
         (fun x p hp d hd => by
@@ -1211,6 +1217,10 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
   /-- (DEFS), since 2026-12-17: `+kerf` writes registers of the need and new ones, and not `r` -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
+  /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
+  nojmp : NoJmp s o → NoJmp s' o
+  /-- (OWN), since 2026-12-20: the new block belongs to no call -/
+  own_o : Own s' o
 
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
@@ -1231,12 +1241,17 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
     ⟨rfl, ⟨_, by show HoonMap.get (unpM (hopS s th).g) s.g.bo = _; rw [U1, if_pos rfl], rfl⟩,
       hok.soft_none (Nat.le_refl _),
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
-      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs])⟩
+      hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
+      ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
   obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
+    ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
     fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent,
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
-      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef⟩
+      KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
+    fun hj => (hj.emit _ (fun hm => by
+      have e : s.g.bo = th.there := List.mem_singleton.1 hm
+      omega)).keepU KP.keep KP.absent, (Own.of_ge hok (Nat.le_refl _)).same rfl⟩
   · intro x hx hno
     show HoonMap.get (unpM gb) x = _
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]

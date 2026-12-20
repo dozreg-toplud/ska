@@ -47,6 +47,14 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   frame := fun o _ _ _ _ => hU o
   th_lax := fun _ h => h
   jumps := Jmps.ofKeep hsoft (fun o b' hb' => Or.inl ⟨o, b', by rw [← hU o]; exact hb', rfl⟩)
+  own := ⟨Owns.same hsoft, fun h => (by
+    have h1 : s.g.bo ≤ th.there := h
+    have h2 : th.there < s'.g.bo := unpM_lt ok' (by
+      obtain ⟨b, hb, _⟩ := hG.th_blk
+      rw [hU, hb]; rfl)
+    rw [hbo] at h2; omega), hG.own.same hsoft⟩
+  th_nojmp := fun h => h.monoU (fun o b' hb' => Or.inl ⟨o, b', by rw [← hU o]; exact hb', rfl⟩)
+    (fun o c' hc' hk => NoJmp.soft_eq hsoft o c' hc' hk _)
   soft_keys := fun o _ h => by rw [hsoft]; exact h
   soft_old := fun o _ _ => by rw [hsoft]
   req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
@@ -90,7 +98,8 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hT : ∀ x, x < s.g.bo → HoonMap.get s'.g.tags x = HoonMap.get s.g.tags x)
     (hents : laz'.ents = laz.ents) (hregs : ∀ r ∈ lazyRegs laz', r ∈ lazyRegs laz)
     (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
-    (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x) :
+    (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
+    (hNJ : NoJmp s' s.g.bo) :
     PostN s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
@@ -103,6 +112,10 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       frame := fun o ho _ _ _ => hU o ho
       th_lax := fun h _ => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _)
       jumps := hJ
+      th_nojmp := fun _ => hNJ
+      own := hG.ownP hok (OwnAll.same hsoft) (Or.inl (Nat.le_refl _))
+        (fun h => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _))
+        (fun q hq => Or.inr ⟨q, (by rw [← hE]; exact hq), rfl⟩)
       soft_keys := fun o _ h => by rw [hsoft]; exact h
       soft_old := fun o _ _ => by rw [hsoft]
       req_old := ReqOld.of_eq (fun o _ => by rw [hsoft])
@@ -173,6 +186,11 @@ theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) 
     (hst.keys laz (List.mem_singleton.2 rfl))
     (Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht))
     (fun x h => h.emit _ (by simp [Opt.blockDefs, hd]))
+    ((NoJmp.of_ge hok (Nat.le_refl _)).emit _ (fun hm => by
+      obtain ⟨b, hb, _⟩ := hG.th_blk
+      have := unpM_lt hok (show (HoonMap.get (unpM s.g) th.there).isSome = true by rw [hb]; rfl)
+      have e : s.g.bo = th.there := List.mem_singleton.1 hm
+      omega))
 
 /-! ## 2. The branches of `+past-if`, `+lazy-bound` and `+past` -/
 

@@ -317,6 +317,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       noLax t.sur.ned = true ∧ ∀ z ∈ c.req, ∀ r ∈ t.regs, r ∉ flattenNeed z.2.1) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
     StOK s' ∧ s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (T.flatMap Wst.nregs).Nodup ∧
     (∀ t ∈ T, ∀ x ∈ t.nregs, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
@@ -344,14 +345,14 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       (∀ q ∈ labs s (L2 ++ w.frames), ∀ r ∈ flattenNeed q.sur.ned, r ∉ regsOf (labs s L1)) →
       RunS w s' (jmp0 o) (L1 ++ (T.flatMap (Wst.news dn rn fd fr) ++ L2)) =
         RunS w s (jmp0 o) (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
-  | [], s, s', M, hok, _, _, _, _, _, _, _ => by
+  | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
       (fun l _ _ => rfl), (fun t ht => by cases ht), List.nodup_nil,
       (fun x b hb => ⟨b, hb, rfl⟩), (fun _ _ => rfl), rfl,
       List.nodup_nil, List.nodup_nil, (fun a ha => by cases ha), (fun t ht => by cases ht),
       fun w o xn dn rn fd fr L1 L2 _ _ _ _ _ _ _ _ => rfl⟩
-  | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc => by
+  | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
     have hnd' : (flattenNeed sur.ned ++ T.flatMap Wst.regs).Nodup := hnd
@@ -364,6 +365,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     have hbo0 : o < s.g.bo := hbo0
     obtain ⟨K, P, hok1, hndn, hregn, hunp1, hrun1⟩ := into_step hok step (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
       (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
+      (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
     have hre1 : s.g.re ≤ gb.re := P.re_le
     have hcd : gb.cond = s.g.cond := by
       have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -383,6 +385,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         exact ⟨by show t'.o < gb.bo; omega, h2⟩)
       (List.nodup_cons.1 hlabs').2
       (fun t' ht' => hpc t' (List.mem_cons_of_mem _ ht'))
+      (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
     have hbo'' : gb.bo ≤ s'.g.bo := hbo'
     have hre'' : gb.re ≤ s'.g.re := hre'
     have hsub : (Wst.nregs (⟨o, sur, hs, ts⟩ : Wst)).Sublist (flattenNeed sh.ned ++ flattenNeed st.ned) := by
@@ -630,6 +633,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       (fun t' ht' p' c' hp' hc' => by
         rw [hsp1 t' ht'] at hp'; rw [hsoft] at hc'
         exact hpc t' (List.mem_cons_of_mem _ ht') p' c' hp' hc')
+      (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hsoft]; exact hc))
     have hkeys : ∀ b ∈ entKeys bh ++ entKeys bt, ∃ b' ∈ bh ++ bt, b'.o = b.1 ∧ b'.sure = b.2 := by
       intro b hb
       unfold entKeys at hb
@@ -1189,6 +1193,12 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
         rw [hbo_no] at hp'; cases hp'
       · exact hSP _ (hTq t ht) p hp c hc)
+    (fun t ht o' c hc _ => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo
+        omega
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
   have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
   have hre1 : s.g.re ≤ s'.g.re := hre'
   have hso1 : s'.soft = s.soft := hso'
@@ -1516,6 +1526,15 @@ theorem into_jmps {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-- (TH-NOJMP) of `+into`, since 2026-12-20: a label that is not the target of the need is a jump target only
+if it was one. -/
+theorem into_noJmp {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft) {t : Nat}
+    (hj : NoJmp s t) (ht : t ≠ nex.th.there) : NoJmp s' t := by
+  obtain ⟨_, T, M, _⟩ := intoLS_intW h hok
+  have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (fun hm => ht (List.mem_singleton.1 hm))
+  exact j1.finKeep M.finKeep hso
+
 /-! ## 7. (DEFS) and (ONCE) of `+into` (since 2026-12-17, Fable) -/
 
 /-- **The ops of `+into-need` on a need with no `%lax` define registers of the need or new ones, and none of
@@ -1627,13 +1646,14 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
     s.g.re ≤ s'.g.re ∧ (∀ t ∈ T, ∀ z ∈ t.nregs, z < s'.g.re ∧ (s.g.re ≤ z ∨ z ∈ t.regs)) ∧
     ∀ x, (x ∈ T.flatMap Wst.nregs ∨ (x < s.g.re ∧ x ∉ T.flatMap Wst.regs) ∨ s'.g.re ≤ x) →
       NoDef s x → NoDef s' x
-  | [], s, s', M, hok, _, _, _, _, _, _ => by
+  | [], s, s', M, hok, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨Nat.le_refl _, fun t ht => (by cases ht), fun x _ h => h⟩
-  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc => by
+  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
     have hnd' : (t.regs ++ T.flatMap Wst.regs).Nodup := hnd
     obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
     have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx =>
@@ -1647,14 +1667,14 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     have hlabs' : (t.o :: T.map (·.o)).Nodup := hlabs
     obtain ⟨hl1, hl2⟩ := List.nodup_cons.1 hlabs'
     have key : ∀ (s1 : GenSf TM), IntW axe s1 s' T → StOK s1 → s1.g.cond = s.g.cond → s.g.bo ≤ s1.g.bo →
-        s.g.re ≤ s1.g.re →
+        s.g.re ≤ s1.g.re → s1.soft = s.soft →
         (∀ l, l < s.g.bo → l ≠ t.o → HoonMap.get s1.sofp l = HoonMap.get s.sofp l) →
         (∀ z ∈ t.nregs, z < s1.g.re ∧ (s.g.re ≤ z ∨ z ∈ t.regs)) →
         (∀ x, NoDef s x → (x ∈ t.nregs ∨ (x < s.g.re ∧ x ∉ t.regs) ∨ s1.g.re ≤ x) → NoDef s1 x) →
         s.g.re ≤ s'.g.re ∧ (∀ t' ∈ t :: T, ∀ z ∈ t'.nregs, z < s'.g.re ∧ (s.g.re ≤ z ∨ z ∈ t'.regs)) ∧
         ∀ x, (x ∈ (t :: T).flatMap Wst.nregs ∨ (x < s.g.re ∧ x ∉ (t :: T).flatMap Wst.regs) ∨ s'.g.re ≤ x) →
           NoDef s x → NoDef s' x := by
-      intro s1 rest hok1 hc1 hb1 hr1 hsp hreg1 hstep
+      intro s1 rest hok1 hc1 hb1 hr1 hso1 hsp hreg1 hstep
       obtain ⟨hr2, rNT, ndT⟩ := IntW.nodef T rest hok1 nd2 (fun x hx => Nat.lt_of_lt_of_le (hlt2 x hx) hr1)
         (fun x hx => by rw [hc1]; exact hnc2 x hx)
         (fun t' ht' => Nat.lt_of_lt_of_le (hT t' (List.mem_cons_of_mem _ ht')) hb1) hl2
@@ -1662,6 +1682,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
           rw [← hsp t'.o (hT t' (List.mem_cons_of_mem _ ht'))
             (fun e => hl1 (by rw [← e]; exact List.mem_map.2 ⟨t', ht', rfl⟩))]
           exact hs))
+        (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hso1]; exact hc))
       refine ⟨Nat.le_trans hr1 hr2, fun t' ht' z hz => ?_, fun x hx hN => ?_⟩
       · rcases List.mem_cons.1 ht' with rfl | ht'
         · exact ⟨Nat.lt_of_lt_of_le (hreg1 z hz).1 hr2, (hreg1 z hz).2⟩
@@ -1687,6 +1708,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
       obtain ⟨hok1, hcd, hbo, hre, hrg, hstp⟩ := into_step_nodef hok step nd1 hlt1 hnc1
+        (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
       have hsub : ∀ z ∈ (⟨o, sur, hs, ts⟩ : Wst).nregs, z ∈ flattenNeed sh.ned ++ flattenNeed st.ned := by
         intro z hz
         have hz' : z ∈ (hs ++ ts).flatMap (fun b => flattenNeed b.2.ned) := hz
@@ -1698,7 +1720,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
         · rcases ht with rfl | ⟨_, rfl⟩
           · exact List.mem_append_right _ (by simpa using hz')
           · simp at hz'
-      exact key ⟨gb, s.soft, s.sofp⟩ rest hok1 hcd (Nat.le_of_eq hbo.symm) hre (fun _ _ _ => rfl)
+      exact key ⟨gb, s.soft, s.sofp⟩ rest hok1 hcd (Nat.le_of_eq hbo.symm) hre rfl (fun _ _ _ => rfl)
         (fun z hz => ⟨(hrg z (hsub z hz)).1, (hrg z (hsub z hz)).2.symm⟩)
         (fun x hN hx => hstp x hN (hx.imp_left (hsub x)))
     | @lab _ s1 _ e bh bt _ hl step rest =>
@@ -1709,7 +1731,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
       have enr : (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst).nregs =
           (bh ++ bt).flatMap (fun b => flattenNeed b.sure.ned) := by
         simp [Wst.nregs, entKeys, List.flatMap_append, List.flatMap_map]
-      exact key s1 rest hok1 hcd hbo hre hsp (fun z hz => by
+      exact key s1 rest hok1 hcd hbo hre hso hsp (fun z hz => by
           rw [enr] at hz
           obtain ⟨b, hb, hzb⟩ := List.mem_flatMap.1 hz
           exact ⟨(hrg b hb z hzb).1, ((hrg b hb z hzb).2).symm⟩)
@@ -1790,6 +1812,12 @@ theorem into_defs {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
         have hp' : HoonMap.get s.sofp t.o = some p := hp
         obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp t.o p hp')
         exact (hSP _ (hTq t ht) p hp' c0 hc0).1)
+    (fun t ht o' c hc _ => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · have h3 := hok.plain_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo
+        omega
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (Or.inr (Or.inl ⟨hx, fun hm => hn (by rw [← hTr]; exact hm)⟩)) (hN0 x hN),

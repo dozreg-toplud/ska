@@ -87,6 +87,7 @@ theorem CallExt.rew {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 re
   cond_old := fun k hk => X.cond_old k (Nat.lt_of_lt_of_le hk hN)
   cond := fun k e h => (X.cond k e h).imp id (fun ⟨h1, h2⟩ => ⟨Nat.le_trans hN h1, h2⟩)
   tags := X.tags
+  owns := fun o ho h => X.owns o ho h
 
 /-- A need without `%lax` holds no `%lax` part with a pair. -/
 theorem laxInO_noLax : ∀ (o : NeedOrd), ordNoLax o = true → laxInO false o = true
@@ -144,6 +145,19 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         (P.jumps.base (sa := s1) (Nat.le_refl _) rfl rfl) (by omega) (fun t ht h => by
           have h' : t = o := h
           omega)
+      own := OwnP.trans (show Owns sa (rew s1 sa.g.re) from KF.ownA.owns) P.own (by show sa.g.bo ≤ s1.g.bo; omega)
+        (fun h1 h2 => by
+          have h2x : nex.th.there < s1.g.bo := h2
+          have e : nex.th.there = o := P.th_new.resolve_left (fun h3 => by
+            have h3x : s1.g.bo ≤ nex.th.there := h3
+            omega)
+          rw [e]; exact KF.own_o)
+      th_nojmp := fun h => P.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 sa.g.re) (by
+        rcases P.th_new with h' | h'
+        · exact NoJmp.of_ge KF.ok (show s1.g.bo ≤ nex.th.there from h')
+        · have e : nex.th.there = o := h'
+          rw [e] at h ⊢
+          exact KF.nojmp (NoJmp.same (s := sa) (s' := rew sa M) h rfl rfl)) rfl rfl)
       soft_keys := fun x hx h => P.soft_keys x (by show x < s1.g.bo; omega) (KF.soft_keys x h)
       soft_old := fun x hx hno => by
         have e1 : HoonMap.get s7.soft x = HoonMap.get s1.soft x :=
@@ -561,6 +575,7 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [callOp_defs hpl _ d hd, unproxy_fix hpc]; have := (hreg r hr').2; omega))
     hnn hlax h4 h5 h6 h7
     (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
+    (fun _ _ => (Own.of_ge hok1 (Nat.le_refl _)).same hso3)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
     rw [hs3]
     exact Jmps.emitOf (sa := rew s1 sa.g.re) (s := s1) rfl rfl (Nat.le_refl _) _ (fun t ht => by
@@ -828,7 +843,8 @@ theorem alloc_rew' {lo : NeedOrd} {sa s0 : GenSf TM} {l : Need}
 theorem GoalN.rew {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) {M : Nat} (hM : s.g.re ≤ M) :
     GoalN (rew s M) laz th :=
   ⟨hG.th_args, hG.th_blk, hG.th_soft, hG.ent, fun r hr => Nat.lt_of_lt_of_le (hG.regs r hr) hM, hG.nodup, hG.ncond,
-    fun x hx => NoDef.same (s := s) (s' := RunSpec.rew s M) (hG.once x hx) rfl rfl rfl⟩
+    fun x hx => NoDef.same (s := s) (s' := RunSpec.rew s M) (hG.once x hx) rfl rfl rfl,
+    ⟨fun h => hG.own.th h, fun q hq => hG.own.ent q hq⟩⟩
 
 /-- The block of a call that is not a tail call (Hoon lines 4036 to 4053, with no `+soft-new`): `+simple-next`,
 `+kerf`, and the block of the call op `plf pro`, which hops to the block that `+kerf` made.  A name for a part of
@@ -965,6 +981,19 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
       · have h2' : sa.g.bo ≤ nq.th.there := h2
         omega
       · rw [h']; exact h2)
+  th_nojmp := fun h => Pp.th_nojmp (NoJmp.same (s := s1) (s' := rew s1 sa.g.re) (by
+    rcases Pp.th_new with h' | h'
+    · exact NoJmp.of_ge Pq.ok (show s1.g.bo ≤ nex.th.there from h')
+    · have e : nex.th.there = nq.th.there := h'
+      rw [e] at h ⊢
+      exact Pq.th_nojmp (NoJmp.same (s := sa) (s' := rew sa M) h rfl rfl)) rfl rfl)
+  own := OwnP.trans (show Owns sa (rew s1 sa.g.re) from Pq.own.old) Pp.own Pq.bo_le
+    (fun h1 h2 => by
+      have h2x : nex.th.there < s1.g.bo := h2
+      have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (fun h3 => by
+        have h3x : s1.g.bo ≤ nex.th.there := h3
+        omega)
+      rw [e] at h1 ⊢; exact Pq.own.th h1)
   soft_old := fun o ho => by
     have e1 : HoonMap.get sb.soft o = HoonMap.get s1.soft o :=
       Pp.soft_old o (Nat.lt_of_lt_of_le ho Pq.bo_le)
@@ -1360,7 +1389,8 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 /-- What a run toward a need that asks nothing and has no entry hands back, whatever its target, is what a run
 toward a goal without a need hands back, when the block handed back is new. -/
 theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
-    (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal)) :
+    (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal))
+    (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) :
     Post sa sb goal region nex where
   defs := P.defs.wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
   once := P.once
@@ -1370,6 +1400,8 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
   frame := fun o ho => P.frame o ho (fun _ => rfl) (fun q hq => by cases hq) (fun ⟨y, hy, _⟩ => by cases hy)
   th_lax := fun h => P.th_lax h rfl
   jumps := hJ
+  th_nojmp := hN
+  own := P.own
   soft_old := fun o ho => P.soft_old o ho (fun q hq => by cases hq)
   sofp_old := fun l hl => P.sofp_old l hl (fun q hq => by cases hq)
   cond_old := P.cond_old
@@ -1422,7 +1454,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     (P : PostN sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) : Post sa sb goal region nex :=
   P.toPostN0.toFlat goal (P.jumps.wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
-    omega)))
+    omega))) P.th_nojmp
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1462,7 +1494,8 @@ theorem jump_ext {sa : GenSf TM} (hok : StOK sa) {M : Nat} (hM : sa.g.re ≤ M) 
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
       cond := fun _ _ h => Or.inl h
-      tags := fun _ _ => rfl }
+      tags := fun _ _ => rfl
+      owns := Owns.same rfl }
 
 /-- The block of the tail call in the open code: no register of it is a proxy. -/
 theorem jump_blk {s0 : GenSf TM} (bl : Bell) (fin : Termin) (subNed : Need)
@@ -1632,6 +1665,7 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     hnn hlax h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
     (fun h => absurd (show sa.g.bo < sa.g.bo from h) (Nat.lt_irrefl _))
+    (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     (Jmps.emitOf (sa := sa) (s := rew sa M) rfl rfl (Nat.le_refl _) _ (fun t ht => by
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))

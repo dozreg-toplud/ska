@@ -1740,6 +1740,10 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       by_cases ho : o = p.o
       · rw [if_pos ho] at hq; exact hK q hq x hx
       · rw [if_neg ho] at hq; cases hq)
+      (NoPl.of_bond hok (fun x hx => by
+        by_cases ho : x = p.o
+        · rw [ho]; exact hok.sofp e.o p hg
+        · exact absurd (if_neg ho) hx))
   have hB : StOK (⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ : GenSf TM) := hA.retire e.o
   have hj : (HoonMap.get s.soft p.o).isSome = true := hok.sofp e.o p hg
   have hlabB : ∀ l q, HoonMap.get (HoonMap.del s.sofp e.o) l = some q → l < g1.bo := by
@@ -1771,12 +1775,13 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       exact Or.inr ⟨by omega, c1, c2, b, (hmem b).2 ⟨y, hy, hb⟩, eb⟩
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
-      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (hmk.nodes (hok.dom.nodes.del e.o)
         (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)
       (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
-        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx))
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx)
+        (fun o c _ _ b hb => by rw [hgg]; exact hb))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩

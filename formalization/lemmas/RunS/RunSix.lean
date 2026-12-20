@@ -535,6 +535,10 @@ structure Branches (s0 s2 : GenSf TM) (nex0 nex1 : NextL LS) : Prop where
   /-- (ONCE) of the needs of the two branches -/
   o0 : Once s2 nex0.laz
   o1 : Once s2 nex1.laz
+  /-- (OWN), since 2026-12-20: the frame, and the entries of the needs of the two branches -/
+  owns : Owns s0 s2
+  w0 : ∀ q ∈ entries (A 0) nex0.laz whole, Own s2 q.o
+  w1 : ∀ q ∈ entries (A 0) nex1.laz whole, Own s2 q.o
 
 /-- What the rest of the case hands back, from the state `s2` after the branches to `s7` with `nex`.  An old
 block that holds no entry of the needs of the branches has the same open code; a new proxy has a tag that ends
@@ -582,9 +586,13 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
     ∃ e, (e ∈ entries (A 0) nex0.laz whole ∨ e ∈ entries (A 0) nex1.laz whole) ∧ e.o = x.o
   /-- (JUMPS), since 2026-12-17: the two blocks of the test hop to the `then`s of the branches -/
   jumps : Jmps s2 s7 (fun t => t = nex0.th.there ∨ t = nex1.th.there)
+  /-- (TH-NOJMP), since 2026-12-20: `then.nex`, the new block of `+copy`, is no jump target -/
+  th_nojmp : NoJmp s7 nex.th.there
   /-- (DEFS) and (ONCE) -/
   defs : Defs s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
   once : Once s7 nex.laz
+  /-- (OWN), since 2026-12-20 -/
+  own : OwnP s2 s7 nex
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -968,7 +976,13 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
         · omega
   exact
     { goal := ⟨PC.th_args, PC.th_blk, thS, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
-        PC.ncond, PC.once⟩
+        PC.ncond, PC.once, PC.own.g⟩
+      own2 := fun q hq => PC.own.old _ (EntAt.lt hok5 (hL5 q hq)) (by
+        rcases sideNeed_blocks hq with h | h | h | h
+        · rw [h]; exact (Own.of_ge B.ok (Nat.le_refl _)).same so5
+        · rw [h]; exact (Own.of_ge B.ok (Nat.le_succ _)).same so5
+        · exact (B.w0 q h).same so5
+        · exact (B.w1 q h).same so5)
       once2 := fun x hx => by
         rw [sideNeed_regs] at hx
         have D : Defs s2 s6 NoT := (show Defs s2 s5 NoT from by rw [hs5]; exact sixMid_defs s2 _ _ rb _).trans
@@ -1121,12 +1135,15 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     ((show Jmps s2 s5 _ from by rw [hs5]; exact sixMid_jmps s2 _ _ rb).trans PC.jumps (by omega)
       (fun t ht h => by have := pickT_new h; omega)).trans L.jumps (by omega)
       (fun t ht h => by have h' : t = nexCond.th.there := h; omega),
+    L.th_nojmp (NoJmp.of_ge PC.ok hth7),
     (((show Defs s2 s5 NoT from by rw [hs5]; exact sixMid_defs s2 _ _ rb _).trans PC.defs (by omega)
       (fun _ _ h => h)).wide (fun _ _ h => h.elim)).trans L.defs (by omega) (fun x hx h => by
         rcases h with h | h
         · have := (PC.regs x h).1; omega
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
-    L.once⟩, ?_, ?_⟩
+    L.once,
+    ⟨((Owns.same so5).trans PC.own.old (by omega)).trans (Owns.same L.soft) (by omega),
+      fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1489,6 +1506,9 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
       xe := fun x hx e he => by have := eb0 _ _ x hx; have := eb1 _ _ e he; omega
       o0 := P0.once
       o1 := fun x hx => P0.defs x (P1.regs x hx).2 (fun h => h) (P1.once x hx)
+      owns := P1.own.old.trans P0.own.old P1.bo_le
+      w0 := P0.own.g.ent
+      w1 := fun q hq => P0.own.old _ (eb1 (A 0) whole q hq).2 (P1.own.g.ent q hq)
       r0 := fun x hx => by have := P0.regs x hx; omega
       r1 := fun x hx => by have := P1.regs x hx; omega
       nd0 := P0.nodup
@@ -1563,7 +1583,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       rcases h with h | h
       · have := (P0.regs x h).1; omega
       · have := (P1.regs x h).1; omega)),
-    T.once⟩, ?_, g7⟩
+    T.once, fun _ => T.th_nojmp, OwnP.transNew B.owns T.own B.bo_le T.th_new⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]
