@@ -710,4 +710,177 @@ theorem step_grow {s : GenSf TM} {P : Nat → Nat → Prop} {g' : Gen TM} (hW : 
     rw [get_unpM]
     exact hb''
 
+/-! ## 4. The loop, one entry, the fold -/
+
+theorem flatten_fromPath0 (ned : Need) (a : Nat) : flattenNeed (fromPath ned a) = flattenNeed ned := by
+  by_cases h : 1 ≤ a
+  · exact flatten_fromPath ned a h
+  · have : a = 0 := by omega
+    subst this
+    rw [fromPath]; simp
+
+theorem upDown_src {up : Option (Nat × Nat × Nat)} {k r a pos : Nat} (h : upDownS up k = some (r, a, pos)) :
+    ∃ a0, up = some (r, a0, pos) := by
+  cases up with
+  | none => cases h
+  | some u =>
+    obtain ⟨r0, a0, p0⟩ := u
+    simp only [upDownS, Option.map_some, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, _, rfl⟩ := h
+    exact ⟨a0, rfl⟩
+
+theorem cut_app {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat} :
+    ∀ o' r, cut P o (A ++ B) o' r → cut (cut P o A) o B o' r :=
+  fun o' r h => ⟨⟨h.1, fun hh => h.2 ⟨hh.1, List.mem_append_left _ hh.2⟩⟩,
+    fun hh => h.2 ⟨hh.1, List.mem_append_right _ hh.2⟩⟩
+
+theorem cut_nil {P : Nat → Nat → Prop} {o : Nat} : ∀ o' r, cut P o [] o' r → P o' r := fun _ _ h => h.1
+
+theorem seq_soft {s s1 s' : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat}
+    (h1 : WI need s1 (cut P o A) ∧ WExt s P s1 (cut P o A))
+    (h2 : WI need s' (cut (cut P o A) o B) ∧ WExt s1 (cut P o A) s' (cut (cut P o A) o B)) :
+    WI need s' (cut P o (A ++ B)) ∧ WExt s P s' (cut P o (A ++ B)) :=
+  ⟨h2.1.shrink cut_app, (h1.2.trans h2.2).shrink cut_app⟩
+
+theorem pend_cut {P : Nat → Nat → Prop} {o : Nat} {A B : List Nat} (hB : ∀ r ∈ B, P o r)
+    (hdis : ∀ r ∈ B, r ∉ A) : ∀ r ∈ B, cut P o A o r :=
+  fun r hr => ⟨hB r hr, fun hh => hdis r hr hh.2⟩
+
+theorem same_soft {s : GenSf TM} {P : Nat → Nat → Prop} {o : Nat} (hW : WI need s P) :
+    WI need s (cut P o []) ∧ WExt s P s (cut P o []) :=
+  ⟨hW.shrink cut_nil, (WExt.refl s P).shrink cut_nil⟩
+
+/-- `sure-loop` at a `%none` part of the input need, at a soft label. -/
+theorem none_soft {l : Nat} {p : SoftPart} {up : Option (Nat × Nat × Nat)} {tgt : Need} {s s' : GenSf TM}
+    {P : Nat → Nat → Prop} (h : sureNoneT l (some p) up tgt s = some ((), s')) (hW : WI need s P)
+    (hp : HoonMap.get s.sofp l = some p) (hup : ∀ r a pos, up = some (r, a, pos) → FreeAll s P r)
+    (hP : ∀ r ∈ flattenNeed tgt, P p.o r) (hnd : (flattenNeed tgt).Nodup) :
+    WI need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt)) := by
+  unfold sureNoneT at h
+  by_cases ht : tgt = Need.none
+  · rw [if_pos ht] at h
+    obtain ⟨_, rfl⟩ := pureS_some h
+    subst ht
+    exact same_soft hW
+  · rw [if_neg ht] at h
+    cases up with
+    | none => exact (crashS_ne h).elim
+    | some u =>
+      obtain ⟨r, a, pos⟩ := u
+      have := step_ask (need := need) (nd := fromPath tgt a) hW h hp (hup r a pos rfl)
+        (by rw [flatten_fromPath0]; exact hP) (by rw [flatten_fromPath0]; exact hnd)
+      rw [flatten_fromPath0] at this
+      exact this
+
+/-- **`sure-loop` at a soft label**: the registers of the need are asked for or moved into, each once. -/
+theorem loop_soft {l : Nat} {p : SoftPart} : ∀ (nd : Need) (up : Option (Nat × Nat × Nat)) (x : Nat) (tgt : Need)
+    (s s' : GenSf TM) (P : Nat → Nat → Prop),
+    sureLoopT l p.o (some p) up x nd tgt s = some ((), s') → WI need s P → HoonMap.get s.sofp l = some p →
+    (∀ r ∈ flattenNeed nd, FreeAll s P r) → (∀ r a pos, up = some (r, a, pos) → FreeAll s P r) →
+    (∀ r ∈ flattenNeed tgt, P p.o r) → (flattenNeed tgt).Nodup → noLax tgt = true →
+    WI need s' (cut P p.o (flattenNeed tgt)) ∧ WExt s P s' (cut P p.o (flattenNeed tgt))
+  | Need.none, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
+    simp only [sureLoopT] at h
+    exact none_soft h hW hp hup hP hnd
+  | Need.lax _ _ _ _, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
+    simp only [sureLoopT] at h
+    exact (crashS_ne h).elim
+  | Need.this r, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
+    simp only [sureLoopT] at h
+    exact step_ask hW h hp (hned r (by simp [flattenNeed])) hP hnd
+  | Need.pair pp q, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
+    cases tgt with
+    | none =>
+      simp only [sureLoopT] at h
+      obtain ⟨_, rfl⟩ := pureS_some h
+      exact same_soft hW
+    | this d => simp only [sureLoopT] at h; exact none_soft h hW hp hup hP hnd
+    | both d th tt => simp only [sureLoopT] at h; exact none_soft h hW hp hup hP hnd
+    | lax g r th tt => simp [noLax] at hnl
+    | pair tp tq =>
+      simp only [sureLoopT] at h
+      obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+      have hnd' : (flattenNeed tp ++ flattenNeed tq).Nodup := hnd
+      have hnl' : noLax tp = true ∧ noLax tq = true := by simpa [noLax] using hnl
+      have hupS : ∀ k r a pos, upDownS up k = some (r, a, pos) → FreeAll s P r := fun k r a pos hu => by
+        obtain ⟨a0, rfl⟩ := upDown_src hu
+        exact hup r a0 pos rfl
+      have A := loop_soft pp (upDownS up 2) _ tp s s1 P h1 hW hp
+        (fun r hr => hned r (by simp [flattenNeed, hr])) (hupS 2)
+        (fun r hr => hP r (by simp [flattenNeed, hr])) ((List.nodup_append.1 hnd').1) hnl'.1
+      have B := loop_soft q (upDownS up 3) _ tq s1 s' _ h2 A.1 (by rw [A.2.sofp]; exact hp)
+        (fun r hr => A.2.all r (hned r (by simp [flattenNeed, hr])))
+        (fun r a pos hu => A.2.all r (hupS 3 r a pos hu))
+        (pend_cut (fun r hr => hP r (by simp [flattenNeed, hr]))
+          (fun r hr hA => (List.nodup_append.1 hnd').2.2 r hA r hr rfl))
+        ((List.nodup_append.1 hnd').2.1) hnl'.2
+      exact seq_soft A B
+  | Need.both r hh t, up, x, tgt, s, s', P, h, hW, hp, hned, hup, hP, hnd, hnl => by
+    have hr : FreeAll s P r := hned r (by simp [flattenNeed])
+    cases tgt with
+    | none =>
+      simp only [sureLoopT] at h
+      obtain ⟨_, rfl⟩ := pureS_some h
+      exact same_soft hW
+    | lax g d th tt => simp [noLax] at hnl
+    | this d =>
+      simp only [sureLoopT] at h
+      by_cases hrd : r = d
+      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
+      · rw [if_neg hrd] at h
+        have hsome := hW.pre.ok.sofp l p hp
+        cases he : HoonMap.get s.soft p.o with
+        | none => rw [he] at hsome; cases hsome
+        | some e => exact step_front hW he h hr (hP d (by simp [flattenNeed]))
+    | pair tp tq =>
+      simp only [sureLoopT] at h
+      obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+      have hnd' : (flattenNeed tp ++ flattenNeed tq).Nodup := hnd
+      have hnl' : noLax tp = true ∧ noLax tq = true := by simpa [noLax] using hnl
+      have A := loop_soft hh (some (r, 2, x)) _ tp s s1 P h1 hW hp
+        (fun y hy => hned y (by simp [flattenNeed, hy]))
+        (fun r' a pos hu => by cases hu; exact hr)
+        (fun y hy => hP y (by simp [flattenNeed, hy])) ((List.nodup_append.1 hnd').1) hnl'.1
+      have B := loop_soft t (some (r, 3, x)) _ tq s1 s' _ h2 A.1 (by rw [A.2.sofp]; exact hp)
+        (fun y hy => A.2.all y (hned y (by simp [flattenNeed, hy])))
+        (fun r' a pos hu => by cases hu; exact A.2.all _ hr)
+        (pend_cut (fun y hy => hP y (by simp [flattenNeed, hy]))
+          (fun y hy hA => (List.nodup_append.1 hnd').2.2 y hA y hy rfl))
+        ((List.nodup_append.1 hnd').2.1) hnl'.2
+      exact seq_soft A B
+    | both d th tt =>
+      simp only [sureLoopT] at h
+      by_cases hrd : r = d
+      · rw [if_pos hrd] at h; exact (crashS_ne h).elim
+      · rw [if_neg hrd] at h
+        obtain ⟨u0, s0, h0, h⟩ := bindS_some h
+        obtain ⟨u1, s1, h1, h2⟩ := bindS_some h
+        have hnd0 : (d :: (flattenNeed th ++ flattenNeed tt)).Nodup := hnd
+        have hnd' : (flattenNeed th ++ flattenNeed tt).Nodup := (List.nodup_cons.1 hnd0).2
+        have hdn : d ∉ flattenNeed th ++ flattenNeed tt := (List.nodup_cons.1 hnd0).1
+        have hnl' : noLax th = true ∧ noLax tt = true := by simpa [noLax] using hnl
+        have hsome := hW.pre.ok.sofp l p hp
+        cases he : HoonMap.get s.soft p.o with
+        | none => rw [he] at hsome; cases hsome
+        | some e =>
+          have F := step_front hW he h0 hr (hP d (by simp [flattenNeed]))
+          have hp0 : HoonMap.get s0.sofp l = some p := by rw [F.2.sofp]; exact hp
+          have A := loop_soft hh (some (r, 2, x)) _ th s0 s1 _ h1 F.1 hp0
+            (fun y hy => F.2.all y (hned y (by simp [flattenNeed, hy])))
+            (fun r' a pos hu => by cases hu; exact F.2.all _ hr)
+            (pend_cut (fun y hy => hP y (by simp [flattenNeed, hy]))
+              (fun y hy hA => hdn (by rw [List.mem_singleton] at hA; subst hA; exact List.mem_append_left _ hy)))
+            ((List.nodup_append.1 hnd').1) hnl'.1
+          have hp1 : HoonMap.get s1.sofp l = some p := by rw [A.2.sofp]; exact hp0
+          have B := loop_soft t (some (r, 3, x)) _ tt s1 s' _ h2 A.1 hp1
+            (fun y hy => A.2.all y (F.2.all y (hned y (by simp [flattenNeed, hy]))))
+            (fun r' a pos hu => by cases hu; exact A.2.all _ (F.2.all _ hr))
+            (pend_cut (pend_cut (fun y hy => hP y (by simp [flattenNeed, hy]))
+                (fun y hy hA => hdn (by rw [List.mem_singleton] at hA; subst hA; exact List.mem_append_right _ hy)))
+              (fun y hy hA => (List.nodup_append.1 hnd').2.2 y hA y hy rfl))
+            ((List.nodup_append.1 hnd').2.1) hnl'.2
+          have AB := seq_soft A B
+          have := seq_soft (A := [d]) F AB
+          exact this
+
 end Formalization.SkaModel.RunSpec
