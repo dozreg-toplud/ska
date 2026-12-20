@@ -6,8 +6,8 @@ import lemmas.Ska.SockFacts
 
 `PureOK env code` (`RunS/RunDirect.lean`), the field `pure` of `EnvOK`, says of the driver's environment: a bell
 whose flag `pure` is `&` returns, on every subject that fits it, whenever its run ends.  It reads `T.flag` and
-`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 1884 to 1910), each by
-`+eval-finalized` (1914 to 2040) on the flags written so far; the model is `lemmas/Ska/PokeFlags.lean`
+`T.code` only.  The flags are written by the SCC loop at the end of `+ska-poke` (Hoon 1878 to 1910), each by
+`+eval-finalized` (1942 to 2040) on the flags written so far; the model is `lemmas/Ska/PokeFlags.lean`
 (`PokeF.sccLoop`, `efGo`, `haveAx`), tied to the Hoon by execution (report, section 56: the flags of 83 bells, 0
 different).
 
