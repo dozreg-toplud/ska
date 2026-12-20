@@ -501,10 +501,11 @@ theorem splitSure_cnt {sur : Sure LS} {o : Nat} {g g' : Gen TM} {h t : Sure LS}
 
 /-! ## `+split`: the entries -/
 
-/-- One half that a gate of `+split` or `+into` makes of the entry `e`: at most one entry, with the way of `e`,
-asking something, at the label of `e` or at a new label in `[b0, b1)`. -/
+/-- One half that a gate of `+split` or `+into` makes of the entry `e`: entries at labels that differ (one entry
+at most, but for the edited noun's half of `+soft-into`, which has one entry for each sibling of the way), with
+the way of `e`, asking something, at the label of `e` or at a new label in `[b0, b1)`. -/
 def HalfOf (b0 b1 : Nat) (e : LazyEnt LS) (xs : List (LazyEnt LS)) : Prop :=
-  xs.length ≤ 1 ∧ ∀ x ∈ xs, x.way = e.way ∧ sureEmpty x.sure = false ∧ (x.o = e.o ∨ (b0 ≤ x.o ∧ x.o < b1))
+  (xs.map fun x => x.o).Nodup ∧ ∀ x ∈ xs, x.way = e.way ∧ sureEmpty x.sure = false ∧ (x.o = e.o ∨ (b0 ≤ x.o ∧ x.o < b1))
 
 /-- What a gate of `+split` or `+into` leaves at one entry, for the clauses of `NeedT`. -/
 structure StepT (s s' : GenSf TM) (e : LazyEnt LS) (bh bt : List (LazyEnt LS)) : Prop where
@@ -741,12 +742,12 @@ theorem spinSplit_tidy {f : LazyEnt LS → CMS TM (List (LazyEnt LS) × List (La
           rcases hxx with eo | ⟨_, hi'⟩ <;> omega
       refine ⟨?_, ?_, ?_⟩
       · rw [List.map_append]
-        refine List.nodup_append.2 ⟨nodup_one b T.hed.1, k1, fun a ha a' ha' eq => ?_⟩
+        refine List.nodup_append.2 ⟨T.hed.1, k1, fun a ha a' ha' eq => ?_⟩
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
         obtain ⟨y, hy, rfl⟩ := List.mem_map.1 ha'
         exact sep x (Or.inl hx) y (Or.inl hy) eq
       · rw [List.map_append]
-        refine List.nodup_append.2 ⟨nodup_one c T.tel.1, k2, fun a ha a' ha' eq => ?_⟩
+        refine List.nodup_append.2 ⟨T.tel.1, k2, fun a ha a' ha' eq => ?_⟩
         obtain ⟨x, hx, rfl⟩ := List.mem_map.1 ha
         obtain ⟨y, hy, rfl⟩ := List.mem_map.1 ha'
         exact sep x (Or.inr hx) y (Or.inr hy) eq

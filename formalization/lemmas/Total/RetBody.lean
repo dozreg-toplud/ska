@@ -10,10 +10,12 @@ the goal `%done` asks nothing (`GoalPre` is `True`).  They are KEPT by the cases
 
 What `runBody_ret` still takes, each named once:
 
-* (HINTED) `Hinted env.cod nm` and (CALLED) `Called env nm`: static, on the nomm and the tables of `CallEnv`;
+* (HINTED) `Hinted env.cod nm`, (CALLED) `Called env nm` and (N10-AXIS) `Axis10 nm`: static, on the nomm and
+  the tables of `CallEnv`;
 * (SND) `SndOK snd`, (SOF) `SofOK env snd`: PROVED of the instances (`sndOK_sndOf`, `sofOK_sofTest`):
-  `runBody_ret_inst` has neither;
-* `OpenCases env snd`: the work list (`+lerf`, the case `%10`), which is not a premise of the project.
+  `runBody_ret_inst` has neither.
+
+Since run seven (2026-12-20) there is no work list: `OpenCases` is gone.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -29,17 +31,17 @@ theorem fresh_gen0 : Fresh (GenSf.ofGen (gen0 : Gen TM)) :=
 
 /-- **The run of a function body at mono `|` returns**, and hands back the bundle (`RunPost`). -/
 theorem runBody_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
-    (h : OpenCases env snd) {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) :
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) :
     ∃ r s', runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
-  runKeeps_of hs hso h nm hc hh Option.none CGoalL.done [] _ fresh_gen0 trivial
+  runKeeps_of hs hso nm hc hx hh Option.none CGoalL.done [] _ fresh_gen0 trivial
 
 /-- The same at the instances of `+sound` and of the test of a direct call: (SND) and (SOF) are gone. -/
 theorem runBody_ret_inst {env : CallEnv} {code : Bell → Option Nomm} {cod : Bell → Option Bool}
-    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure) (h : OpenCases env (sndOf code))
-    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) :
+    {sure : Bell → NeedOrd} (he : env.sof = sofTest (sndOf code) cod sure)
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) :
     ∃ r s', runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
       RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
-  runBody_ret (sndOK_sndOf code) (sofOK_sofTest he) h hh hc
+  runBody_ret (sndOK_sndOf code) (sofOK_sofTest he) hh hc hx
 
 end Formalization.SkaModel.Total
