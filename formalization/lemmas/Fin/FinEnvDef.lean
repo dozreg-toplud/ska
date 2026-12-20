@@ -27,8 +27,10 @@ What is modelled, with the Hoon lines:
 
 What is NOT modelled (each is a distance to the real driver, none is hidden in a hypothesis):
 
-* (INLINE) `+inlined` (3324): `member` compiles `(inlined b ..)`, the model compiles the nomm of the code
-  table (the Hoon with `inline-off`); section 37 of the report.
+* (INLINE) `+inlined` (3324) is not modelled: `member` compiles `(inlined b ..)` (3507), which is the parameter
+  `Tab.inl` here (the entry of `inl.cache`); `+compile-unary` compiles the nomm of the code table (3440),
+  `Tab.code`.  The per-function laws are about the nomm of the code table: they apply to the bells where the
+  two are the same nomm (report, section 51).
 * (ORDER) the Hoon compiles the SCC of a callee outside the SCC ON DEMAND, inside `+run` of the caller (4594 to
   4598).  The model takes the SCCs in a list, callees first; a callee that is not in the cache yet has no need
   (`none`) and the model's compile does not return.
@@ -59,10 +61,11 @@ def get {α : Type} : Tbl α → Bell → Option α
 def put {α : Type} (l : Tbl α) (b : Bell) (v : α) : Tbl α := (b, v) :: l
 
 /-- **What the driver reads of `long-ska` and of `jets-hot`.**  `code`, `flag`: the nomm and `pure` of an entry
-of `code.long-ska`; `cole`: `call.cole.jets.long-ska`; `hot`: the need of the hot jet of the bell's ring,
+of `code.long-ska`; `inl`: the nomm that `member` compiles, `(inlined b ..)`; `cole`: `call.cole.jets.long-ska`; `hot`: the need of the hot jet of the bell's ring,
 `(biff rin ~(get by jets-hot))`; `calls`: `calls.long-ska`. -/
 structure Tab where
   code : Bell → Option Nomm
+  inl : Bell → Option Nomm
   flag : Bell → Option Bool
   cole : Bell → Option Noun
   hot : Bell → Option NeedOrd
@@ -129,7 +132,7 @@ def Ev.env (T : Tab) (e : Ev) : CallEnv := envOf T e.scc e.ml e.top e.c
 /-- **`member` in a sweep** (`mode` `%may`: `must` false, `top` empty; `%must`: `must` true). -/
 def sweepMember (T : Tab) (scc : List Bell) (must keep : Bool) (top : Tbl NeedOrd) (b : Bell) (ml : Tbl NeedOrd)
     (c : Cache) : Option (SweepOut × Tbl NeedOrd × Cache) :=
-  (T.code b).bind fun nm =>
+  (T.inl b).bind fun nm =>
     (memberSweep (senvOf T scc ml top c) b nm must keep (get c.sure b) (get ml b)
       ((get top b).getD NeedOrd.none)).map fun o =>
       (o, put ml b o.need, { c with sure := put c.sure b o.sur })
@@ -137,7 +140,7 @@ def sweepMember (T : Tab) (scc : List Bell) (must keep : Bool) (top : Tbl NeedOr
 /-- **`member` at `%done`** (`top` is empty in the final pass, Hoon 3654). -/
 def doneMember (T : Tab) (scc : List Bell) (keep : Bool) (b : Bell) (ml : Tbl NeedOrd) (c : Cache) :
     Option (MemOut TM × Tbl NeedOrd × Cache) :=
-  (T.code b).bind fun nm =>
+  (T.inl b).bind fun nm =>
     (memberDone (envOf T scc ml [] c) (sndOf T.code) b nm keep (get c.sure b) (get ml b) NeedOrd.none).map fun o =>
       (o, put ml b o.str.need, { c with sure := put c.sure b o.sur })
 
