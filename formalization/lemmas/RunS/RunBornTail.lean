@@ -762,22 +762,19 @@ theorem BornIn.piece0 (need : Bell → Option NeedOrd) : BornIn need (PieceE0 ne
 theorem BornIn.any (need : Bell → Option NeedOrd) : BornIn need (fun _ _ => True) :=
   fun _ _ _ _ _ _ _ _ _ _ _ => trivial
 
-/-- The born entry is of (ENT-SHAPE): its need is the callee's need, at the node 1 with the prefix 1. -/
-theorem BornIn.shape (need : Bell → Option NeedOrd) : BornIn need ShapeQ :=
+/-- The born entry meets the three clauses (`EntR.born`): its need is the callee's need, at the node 1 with the
+prefix 1. -/
+theorem BornIn.ent (need : Bell → Option NeedOrd) : BornIn need EntQ :=
   fun _ _ p c hp hc _ _ _ hsh _ p' hp' c' hc' => by
     rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
     obtain ⟨e1, e2, e3⟩ := hsh
     rw [e1, e2, e3]
-    cases hcn : c.ned <;> (rw [ShapeE]; refine Or.inr (Or.inr ?_)) <;>
-      first
-        | exact ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
-        | exact Or.inl ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
-        | (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
+    exact EntR.born c.ned
 
 /-- The born entry is in the class of the round. -/
 theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
   fun s q p c hp hc hq hnl hfl hsh hn =>
-    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
+    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.ent need s q p c hp hc hq hnl hfl hsh hn⟩
 
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)

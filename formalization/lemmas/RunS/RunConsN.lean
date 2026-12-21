@@ -438,7 +438,8 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
     obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg, hTr⟩⟩ := entC q hq
     · exact hE.blk _ _ h.2.2
-    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_) hTr
+    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
+        (fun c hc => hTr c.ned (hok.soft.regs p.o c hc).1)
       rcases hrg r hr with h | h
       · have := (hok.soft.req p.o c hc x hx).2 r hrx; omega
       · exact h

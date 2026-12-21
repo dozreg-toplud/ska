@@ -327,7 +327,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts,
       (HoonMap.get s.sofp t.o = none ∧ b.1 = t.o ∧ HoonMap.get s'.sofp b.1 = none) ∨
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
-        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ ShapeTr p t.sur.ned q b.2.ned) ∧
+        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ EntTr s.g.re p t.sur.ned q b.2.ned) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
@@ -454,7 +454,8 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         exact Or.inl ⟨hn, hbo, by rw [hbo]; exact hso0⟩
       · rcases hB t' ht' b hb with h | ⟨p, q, h1, h2, h3, h4, h5⟩
         · exact Or.inl h
-        · exact Or.inr ⟨p, q, h1, by have : gb.bo ≤ b.1 := h2; omega, h3, h4, h5⟩
+        · exact Or.inr ⟨p, q, h1, by have : gb.bo ≤ b.1 := h2; omega, h3, h4, h5.1,
+            h5.2.mono (by show s.g.re ≤ gb.re; omega)⟩
     · show (Wst.labs s (⟨o, sur, hs, ts⟩ : Wst) ++ T.flatMap (Wst.labs s)).Nodup
       have e0 : Wst.labs s (⟨o, sur, hs, ts⟩ : Wst) = [] := by
         unfold Wst.labs
@@ -703,11 +704,11 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       · obtain ⟨b', hb', e1, e2⟩ := hkeys b hb
         obtain ⟨h1, h2, q, hq, hqo⟩ := hents b' hb'
         refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo,
-          by rw [← e2]; exact softInto_shape step hok hnl nd1 hlt1 p hg b' hb' q hq⟩
+          by rw [← e2]; exact softInto_entTr step hok hnl nd1 hlt1 p hg b' hb' q hq⟩
         rw [← e1, sO b'.o h2 (fun t'' ht'' => by have := hTo t'' ht''; omega)]; exact hq
       · rcases hB t' ht' b hb with ⟨h1, h2, h3⟩ | ⟨p', q, h1, h2, h3, h4, h5⟩
         · exact Or.inl ⟨by rw [← hsp1 t' ht']; exact h1, h2, h3⟩
-        · exact Or.inr ⟨p', q, by rw [← hsp1 t' ht']; exact h1, by omega, h3, h4, h5⟩
+        · exact Or.inr ⟨p', q, by rw [← hsp1 t' ht']; exact h1, by omega, h3, h4, h5.1, h5.2.mono (by omega)⟩
     · show (Wst.labs s (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ T.flatMap (Wst.labs s)).Nodup
       have e0 : Wst.labs s (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) = (bh ++ bt).map (·.o) := by
         unfold Wst.labs
@@ -1104,7 +1105,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
         (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
-        ShapeTr p e.sur.ned p' q.sur.ned) ∧
+        EntTr s.g.re p e.sur.ned p' q.sur.ned) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →

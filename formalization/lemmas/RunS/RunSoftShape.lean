@@ -518,16 +518,17 @@ theorem shape_reqTries {c : SoftCall} {q : Nat × Need × Nat × Nat} (hs : Shap
 
 /-! ## 4. (ENT-SHAPE) at the state that `+run` hands back -/
 
-/-- **(ENT-SHAPE) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back, at every nomm
-of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is of (ENT-SHAPE) at the part of its
-label, against the need in the record of its call.  From the closure in the class of the round (`closesP`). -/
-theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+/-- **THE THREE CLAUSES OF AN ENTRY ARE A THEOREM OF `+run`** (thirty-fourth run): in the state that `+run`
+toward `%done` hands back, at every nomm of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft
+label meets `EntR` ((ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)) at the part of its label, against the
+need in the record of its call.  From the closure in the class of the round (`closesP`). -/
+theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
-      ShapeE c.ned p.node e.sure.ned p.pre := by
+      EntR c.ned p.node e.sure.ned p.pre := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
@@ -535,6 +536,18 @@ theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   intro e he p hp c hc'
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
   exact (H.2.2.2 _ hq).2 p hp c hc'
+
+/-- **(ENT-SHAPE) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back, at every nomm
+of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is of (ENT-SHAPE) at the part of its
+label, against the need in the record of its call.  The first clause of `run_entR`. -/
+theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → ∀ c, HoonMap.get s1.soft p.o = some c →
+      ShapeE c.ned p.node e.sure.ned p.pre :=
+  fun e he p hp c hc' => (run_entR env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre e he p hp c hc').shape
 
 /-- **Fact (C) of an ask of the whole need of an entry that `+run` hands back**: the request that asks for the
 whole need of an entry of `nex.laz` at a soft label, at the part of the label, has (COVER) strict alone, and
