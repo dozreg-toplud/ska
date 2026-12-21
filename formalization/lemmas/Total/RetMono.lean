@@ -1,4 +1,4 @@
-import lemmas.Total.RetInd
+import lemmas.Total.RetBody
 import lemmas.Total.LiftS
 
 /-! # The run of a function body at mono `&` (track TOT, run eleven, 2026-12-21)
@@ -636,6 +636,174 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
           (fun x hx => by
             have : x = subPes := by simpa [flattenNeed] using hx
             omega))
+
+/-! ## `%mean` at mono `&`
+
+With a constant of `+mean-konst` the case is the text of `stepS` (the need of the arm is `[%none ~]`, which
+`+sound` passes, so there is no soft call).  With no constant it is the dynamic hint with the tag `%mean` (Hoon
+`+run`, the case `%mean`, `?:  mono`): the text of `stepS` at `[%11 [%mean p] q]`, so (CALLED) asks nothing of
+the bell there. -/
+
+theorem monoStep_meanK (hsnd : SndOK snd) (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
+    (k : Option Noun) {n : Noun} (hk : meanKonst env b k = some n) (goal : CGoalL LS) (region : List Nat)
+    (s : GenSf TM) (hs : NoPart s) :
+    stepS env snd (runMS env snd) sup (Nomm.mean p b q body k) goal region s =
+      liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
+  simp only [stepS, runLCHR, runLCHG, runLCX, hk]
+  refine lb (fun subNed s hs => ?_) s hs
+  refine lb (fun nex s hs => ?_) s hs
+  refine lb (fun nex' s hs => ?_) s hs
+  refine lb (fun epil s hs => ?_) s hs
+  refine rb (fun nexFol1 s hs => ?_) s hs
+  refine lb (fun nexFol2 s hs => ?_) s hs
+  refine lb (fun prol s hs => ?_) s hs
+  have hsn : snd p NeedOrd.none = true := (hsnd p).1
+  simp only [hsn, if_true, Bool.not_true, Bool.false_eq_true, if_false, pure_bind]
+  exact rcopy _ s hs
+
+theorem monoStep_meanD (sup : Option Nomm) (p q : Nomm) (b : Bell) (body : Noun)
+    (k : Option Noun) (hk : meanKonst env b k = Option.none) (goal : CGoalL LS) (region : List Nat)
+    (s : GenSf TM) (hs : NoPart s) :
+    stepS env snd (runMS env snd) sup (Nomm.n11d Tag.mean p q body) goal region s =
+      liftS (runLCHR env snd true sup (Nomm.mean p b q body k) goal region) s := by
+  have ht : (!(hintDynamic Tag.mean)) = false := by decide
+  simp only [stepS, runLCHR, runLCHG, runLCX, hk, ht, Bool.false_eq_true, if_false, if_true]
+  refine lb (fun nex s hs => ?_) s hs
+  refine lb (fun nex' s hs => ?_) s hs
+  refine lb (fun toke s hs => ?_) s hs
+  refine lb (fun epil s hs => ?_) s hs
+  refine rb (fun nexFol1 s hs => ?_) s hs
+  refine lb (fun nexFol2 s hs => ?_) s hs
+  refine lb (fun prol s hs => ?_) s hs
+  exact rcopy _ s hs
+
+/-- A case that is the text of `stepS`: from the case lemma at the mono run. -/
+theorem RunKeepsR.ofStep {nm : Nomm}
+    (e : ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), NoPart s →
+      stepS env snd (runMS env snd) sup nm goal region s = Comp.liftS (runLCHR env snd true sup nm goal region) s)
+    (h : StepKeeps env snd (runMS env snd) nm) : RunKeepsR env (runMS env snd) nm :=
+  runMS_keeps fun hh sup goal region s hs hf h0 =>
+    Ret.congrS (e sup goal region s hs).symm (h hh sup goal region s hf h0)
+
+/-- **`[%mean p b q]` at mono `&`**: no hypothesis on the bell. -/
+theorem monoKeeps_mean (hsnd : SndOK snd) {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
+    (hp : RunKeepsR env (runMS env snd) p) (hq : RunKeepsR env (runMS env snd) q) :
+    RunKeepsR env (runMS env snd) (Nomm.mean p b q body k) := by
+  cases hk : meanKonst env b k with
+  | some n =>
+    exact RunKeepsR.ofStep (fun sup goal region s hs => monoStep_meanK hsnd sup p q b body k hk goal region s hs)
+      (runKeeps_mean hsnd (fun h => by rw [hk] at h; cases h) hp hq)
+  | none =>
+    refine runMS_keeps fun hh sup goal region s hs hf h0 => ?_
+    exact Ret.congrS (monoStep_meanD sup p q b body k hk goal region s hs).symm
+      (runKeeps_n11d (tag := Tag.mean) (body := body) hsnd hp hq ⟨⟨true, rfl⟩, hh.1, hh.2⟩ sup goal region s hf h0)
+
+/-! ## The induction at mono `&` -/
+
+/-- (CALLED) at mono `&`: as `Called`, but `[%mean p b q]` asks nothing of the bell (with no constant the case
+is a dynamic hint: it never reads `+callee-need`; row `totNeedDef` at mono `&`, section 10.1 of the report). -/
+def CalledM (env : CallEnv) : Nomm → Prop
+  | Nomm.cons p q => CalledM env p ∧ CalledM env q
+  | Nomm.n0 _ => True
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q info =>
+      (∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n) ∧
+        CalledM env p ∧ CalledM env q
+  | Nomm.n3 p => CalledM env p
+  | Nomm.n4 p => CalledM env p
+  | Nomm.n5 p q => CalledM env p ∧ CalledM env q
+  | Nomm.n6 p q r => CalledM env p ∧ CalledM env q ∧ CalledM env r
+  | Nomm.n7 p q => CalledM env p ∧ CalledM env q
+  | Nomm.n10 _ v q => CalledM env v ∧ CalledM env q
+  | Nomm.n11s _ q _ => CalledM env q
+  | Nomm.n11d _ h q _ => CalledM env h ∧ CalledM env q
+  | Nomm.n12 p q => CalledM env p ∧ CalledM env q
+  | Nomm.mean p _ q _ _ => CalledM env p ∧ CalledM env q
+
+/-- (CALLED) of mono `|` gives (CALLED) of mono `&`. -/
+theorem Called.toM : ∀ {nm : Nomm}, Called env nm → CalledM env nm
+  | Nomm.cons _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.n0 _, _ => trivial
+  | Nomm.n1 _, _ => trivial
+  | Nomm.n2 _ _ _, c => ⟨c.1, Called.toM c.2.1, Called.toM c.2.2⟩
+  | Nomm.n3 p, c => Called.toM (nm := p) c
+  | Nomm.n4 p, c => Called.toM (nm := p) c
+  | Nomm.n5 _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.n6 _ _ _, c => ⟨Called.toM c.1, Called.toM c.2.1, Called.toM c.2.2⟩
+  | Nomm.n7 _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.n10 _ _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.n11s _ q _, c => Called.toM (nm := q) c
+  | Nomm.n11d _ _ _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.n12 _ _, c => ⟨Called.toM c.1, Called.toM c.2⟩
+  | Nomm.mean _ _ _ _ _, c => ⟨Called.toM c.2.1, Called.toM c.2.2⟩
+
+/-- **The induction at mono `&`**: under (SND), (CALLED) in the form `CalledM` and (N10-AXIS), the mono run has
+`RunKeepsR` at every nomm. -/
+theorem runKeepsM_of (hsnd : SndOK snd) :
+    ∀ nm : Nomm, CalledM env nm → Axis10 nm → RunKeepsR env (runMS env snd) nm
+  | Nomm.cons p q, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_cons sup p q goal region s hs)
+        (runKeeps_cons (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
+  | Nomm.n0 ax, _, _ =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n0 sup ax goal region s hs) (runKeeps_n0 env snd _ ax)
+  | Nomm.n1 k, _, _ =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n1 sup k goal region s hs) (runKeeps_n1 env snd _ k)
+  | Nomm.n2 p q Option.none, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n2i sup p q goal region s hs)
+        (runKeeps_n2i (runKeepsM_of hsnd p c.2.1 x.1) (runKeepsM_of hsnd q c.2.2 x.2))
+  | Nomm.n2 p q (some (b, key)), c, x =>
+      monoKeeps_n2d (c.1 b key rfl) (runKeepsM_of hsnd p c.2.1 x.1) (runKeepsM_of hsnd q c.2.2 x.2)
+  | Nomm.n3 p, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n3 sup p goal region s hs)
+        (runKeeps_n3 (runKeepsM_of hsnd p c x))
+  | Nomm.n4 p, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n4 sup p goal region s hs)
+        (runKeeps_n4 (runKeepsM_of hsnd p c x))
+  | Nomm.n5 p q, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n5 sup p q goal region s hs)
+        (runKeeps_n5 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
+  | Nomm.n6 p q r, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n6 sup p q r goal region s hs)
+        (runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2.1 x.2.1)
+          (runKeepsM_of hsnd r c.2.2 x.2.2))
+  | Nomm.n7 p q, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n7 sup p q goal region s hs)
+        (runKeeps_n7 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
+  | Nomm.n10 a v q, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n10 sup a v q goal region s hs)
+        (runKeeps_n10 x.1 (runKeepsM_of hsnd v c.1 x.2.1) (runKeepsM_of hsnd q c.2 x.2.2))
+  | Nomm.n11s tag q body, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n11s sup tag q body goal region s hs)
+        (runKeeps_n11s hsnd (runKeepsM_of hsnd q c x))
+  | Nomm.n11d tag hh q body, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n11d sup tag hh q body goal region s hs)
+        (runKeeps_n11d hsnd (runKeepsM_of hsnd hh c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
+  | Nomm.n12 p q, c, x =>
+      RunKeepsR.ofStep (fun sup goal region s hs => monoStep_n12 sup p q goal region s hs)
+        (runKeeps_n12 (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2))
+  | Nomm.mean p b q body k, c, x =>
+      monoKeeps_mean hsnd (runKeepsM_of hsnd p c.1 x.1) (runKeepsM_of hsnd q c.2 x.2)
+
+/-! ## The run of a function body at mono `&` returns -/
+
+theorem noPart_gen0 : NoPart (GenSf.ofGen (gen0 : Gen TM)) := fun l => HoonMap.get_empty l
+
+/-- **The run of a function body at mono `&` returns** (`+compile-unary`: `runModel true` on `[%done ~]` from
+the empty state), and hands back the bundle (`RunPost`).  The statics are those of mono `|`, with (CALLED) in
+the form `CalledM`; there is no (SOF): at mono `&` the test of a soft call is never read. -/
+theorem runBodyM_ret (hsnd : SndOK snd) {nm : Nomm} (hh : Hinted env.cod nm) (hc : CalledM env nm)
+    (hx : Axis10 nm) :
+    ∃ r s', runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
+      RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
+  Ret.congrS (runMS_at (env := env) (snd := snd) noPart_gen0).symm
+    (runKeepsM_of hsnd nm hc hx hh Option.none CGoalL.done [] _ fresh_gen0 trivial)
+
+/-- The same at the instance of `+sound`: (SND) is gone. -/
+theorem runBodyM_ret_inst {code : Bell → Option Nomm} {nm : Nomm} (hh : Hinted env.cod nm)
+    (hc : CalledM env nm) (hx : Axis10 nm) :
+    ∃ r s', runModel true env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (r, s') ∧
+      RunPost (GenSf.ofGen gen0) CGoalL.done r s' :=
+  runBodyM_ret (sndOK_sndOf code) hh hc hx
 
 end
 
