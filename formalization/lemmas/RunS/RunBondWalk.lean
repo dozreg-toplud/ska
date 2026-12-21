@@ -96,4 +96,43 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
         omega
       · rw [if_neg h4] at hp; exact hl l p hp hpo
 
+/-- **(BOND-POS) when a soft label is retired with ops in front of the block of its bond** (the shape of the
+gate of `+lerf` at a soft entry, Hoon lines 4912 to 4924, whose moves name registers of the entry and of the need
+met): the open calls are the same, the label `x` is gone, the body of the block of the bond `sp.o` has ops in
+front and no other block of a bond has; each of these ops names only registers of the part of the callee's
+need at the node of the label, or registers that are none of the callee's ((ENT-REG) of the entry, `RegsE`;
+for the need met, the rows `uGBlkOff`, `uNBlkOff` of the harness H69).  The nodes that are left, of the other
+labels of the call and of its recorded requests, are apart from the node of the label ((NODES), (LAB-REQ)). -/
+theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : ReqN s) {x : Nat} {sp : SoftPart}
+    {c : SoftCall} (hx : HoonMap.get s.sofp x = some sp) (hc : HoonMap.get s.soft sp.o = some c)
+    (hso : s'.soft = s.soft) (hsp : s'.sofp = HoonMap.del s.sofp x)
+    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+      b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
+      ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, RegAt c.ned 1 sp.node y ∨ y ∉ flattenNeed c.ned) : BondPos s' := by
+  have labs : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p ∧ l ≠ x := by
+    intro l p hl
+    rw [hsp, HoonMap.get_del] at hl
+    by_cases hle : l = x
+    · rw [if_pos hle] at hl; cases hl
+    · rw [if_neg hle] at hl; exact ⟨hl, hle⟩
+  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+    (fun l p hl => ⟨l, p, (labs l p hl).1, rfl, Sub.refl _⟩) ?_
+  intro o c' hc' b' hb'
+  rw [hso] at hc'
+  obtain ⟨b, K, hb, hbody, hK0, hK⟩ := hbl o b' hb'
+  refine ⟨b, K, hb, hbody, fun op hop y hy => ?_⟩
+  by_cases ho : o = sp.o
+  · subst ho
+    rw [hc] at hc'; cases hc'
+    have hnd := (hok.dom.shape sp.o c hc).nodup
+    have good : ∀ k, k ≠ 0 → NApart sp.node k → ¬ BelowAt c.ned 1 k y := by
+      intro k hk0 hap
+      rcases hK op hop y hy with hr | hno
+      · exact hr.not_below_apart hnd hk0 hap
+      · exact not_belowAt_of_not_mem hno
+    refine ⟨fun q hq hq0 => good _ hq0 (hR.2 x sp hx c hc q hq), fun l p hl hpo hp0 => ?_⟩
+    obtain ⟨hl', hne⟩ := labs l p hl
+    exact good _ hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
+  · rw [hK0 ho] at hop; cases hop
+
 end Formalization.SkaModel.RunSpec
