@@ -379,6 +379,264 @@ theorem monoStep_n2i (sup : Option Nomm) (p q : Nomm) (goal : CGoalL LS) (region
   refine lb (fun nexFol' s hs => ?_) s hs
   exact rcopy _ s hs
 
+/-! ## The direct call at mono `&` (`+mono-try-call`, Hoon `+run`, the case `%2` with a bell, `?:  mono`)
+
+`callDMR` (`lemmas/Run/Model/Ska/CompRingCall.lean`): the need of the callee gets registers, `monoBlocksR` makes
+the optimistic and the pessimistic call block and the blocks of `+mono-try-call`, which take the subject in
+`sub-pes` apart into those registers (a failed cell test goes to the pessimistic block); the argument is then
+compiled toward the ONE register `sub-pes`.  No soft call, so the end of the case is `call_tail` at the need
+`[%this sub-pes]`. -/
+
+theorem Ret.liftBind {α β : Type} {x : CM TM α} {f : α → CM TM β} {s : GenSf TM} {P : α → GenSf TM → Prop}
+    {Q : β → GenSf TM → Prop} (hx : Ret (Comp.liftS x) s P) (hf : ∀ a s', P a s' → Ret (Comp.liftS (f a)) s' Q) :
+    Ret (Comp.liftS (x >>= f)) s Q := by
+  rw [liftS_bind]
+  exact Ret.bind hx hf
+
+theorem re_retB (g : Gen TM) :
+    Ret (re : CM TM Nat) g (fun r g' => r = g.re ∧ KeepsR g g' ∧ g'.re = g.re + 1 ∧ g'.bo = g.bo) :=
+  (re_retR g).mono fun r g' h => by
+    obtain ⟨hr, hg⟩ := h
+    exact ⟨hr, by rw [hg]; exact (OnlyRe.step g).keepsR, by rw [hg], by rw [hg]⟩
+
+/-- **The loop of `+mono-try-call` returns** on a need with no `%lax` whose registers are below the register
+`r` that holds the noun (they were allocated before it): its two crash sites are `%lax-in-a-shape` and a move of
+a register into itself. -/
+theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM), noLax ned = true →
+    (∀ x ∈ flattenNeed ned, x < r) → r < g.re → Blk g o → o < g.bo →
+    Ret (monoTryLoop fail ned r o : CM TM Nat) g (fun o' g' => KeepsR g g' ∧ Blk g' o' ∧ o' < g'.bo) := by
+  intro ned
+  induction ned with
+  | none =>
+    intro r o g _ _ _ hb ho
+    exact Ret.pure ⟨KeepsR.refl g, hb, ho⟩
+  | this rn =>
+    intro r o g _ hx hr hb ho
+    simp only [monoTryLoop]
+    have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
+    rw [if_neg hne]
+    refine (emit_retT _ g).mono fun o' g' h => ?_
+    obtain ⟨k, ho', hb', -, hbo⟩ := h
+    exact ⟨k, hb', by omega⟩
+  | lax gg rr h t _ _ =>
+    intro r o g hl
+    simp [noLax] at hl
+  | pair h t ihh iht =>
+    intro r o g hl hx hr hb ho
+    simp only [noLax, Bool.and_eq_true] at hl
+    simp only [monoTryLoop]
+    refine Ret.bind (re_retB g) fun rt g1 h1 => ?_
+    obtain ⟨hrt, k1, hre1, hbo1⟩ := h1
+    refine Ret.bind (re_retB g1) fun rh g2 h2 => ?_
+    obtain ⟨hrh, k2, hre2, hbo2⟩ := h2
+    have k12 : KeepsR g g2 := k1.trans k2
+    refine Ret.bind (iht rt o g2 hl.2
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) (hb.keep k12.keep)
+      (by omega)) fun ot g3 h3 => ?_
+    obtain ⟨k3, hb3, ho3⟩ := h3
+    have r3 : g2.re ≤ g3.re := k3.re
+    refine Ret.bind (ihh rh ot g3 hl.1
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3) fun oh g4 h4 => ?_
+    obtain ⟨k4, hb4, ho4⟩ := h4
+    refine Ret.bind (emit_retT _ g4) fun os g5 h5 => ?_
+    obtain ⟨k5, hos, hb5, hre5, hbo5⟩ := h5
+    refine (emit_retT _ g5).mono fun o' g6 h6 => ?_
+    obtain ⟨k6, ho6, hb6, -, hbo6⟩ := h6
+    exact ⟨(((k12.trans k3).trans k4).trans k5).trans k6, hb6, by omega⟩
+  | both rn h t ihh iht =>
+    intro r o g hl hx hr hb ho
+    simp only [noLax, Bool.and_eq_true] at hl
+    simp only [monoTryLoop]
+    refine Ret.bind (re_retB g) fun rt g1 h1 => ?_
+    obtain ⟨hrt, k1, hre1, hbo1⟩ := h1
+    refine Ret.bind (re_retB g1) fun rh g2 h2 => ?_
+    obtain ⟨hrh, k2, hre2, hbo2⟩ := h2
+    have k12 : KeepsR g g2 := k1.trans k2
+    refine Ret.bind (iht rt o g2 hl.2
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) (hb.keep k12.keep)
+      (by omega)) fun ot g3 h3 => ?_
+    obtain ⟨k3, hb3, ho3⟩ := h3
+    have r3 : g2.re ≤ g3.re := k3.re
+    refine Ret.bind (ihh rh ot g3 hl.1
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3) fun oh g4 h4 => ?_
+    obtain ⟨k4, hb4, ho4⟩ := h4
+    have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
+    rw [if_neg hne]
+    refine Ret.bind (emit_retT _ g4) fun os g5 h5 => ?_
+    obtain ⟨k5, hos, hb5, hre5, hbo5⟩ := h5
+    refine (emit_retT _ g5).mono fun o' g6 h6 => ?_
+    obtain ⟨k6, ho6, hb6, -, hbo6⟩ := h6
+    exact ⟨(((k12.trans k3).trans k4).trans k5).trans k6, hb6, by omega⟩
+
+/-- What the call blocks at mono `&` leave: the register `sub-pes` is new, the call block is a block. -/
+def MonoBlk (g : Gen TM) (x : Nat × Nat) (g' : Gen TM) : Prop :=
+  KeepsR g g' ∧ g.re ≤ x.1 ∧ x.1 < g'.re ∧ Blk g' x.2 ∧ x.2 < g'.bo
+
+/-- The tail call at mono `&`: the two blocks and `+mono-try-call`. -/
+theorem monoJump_ret (b : Bell) (rin : Option Noun) {subNed : Need} (g : Gen TM) (hnl : noLax subNed = true)
+    (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) :
+    Ret (do
+        let subPes ← re
+        let opt ← emit ⟨[], [], jumpOpR b rin Option.none (flattenNeed subNed)⟩
+        let pes ← emit ⟨[], [], jumpOpR b rin (some subPes) (flattenNeed subNed)⟩
+        let o ← monoTryCall subNed opt subPes pes
+        pure (subPes, o) : CM TM (Nat × Nat)) g (MonoBlk g) := by
+  refine Ret.bind (re_retB g) fun subPes g1 h1 => ?_
+  obtain ⟨hsp, k1, hre1, hbo1⟩ := h1
+  refine Ret.bind (emit_retT _ g1) fun opt g2 h2 => ?_
+  obtain ⟨k2, hopt, hb2, hre2, hbo2⟩ := h2
+  refine Ret.bind (emit_retT _ g2) fun pes g3 h3 => ?_
+  obtain ⟨k3, -, -, hre3, hbo3⟩ := h3
+  refine Ret.bind (monoTryLoop_ret pes subNed subPes opt g3 hnl (fun x hx => by have := hrg x hx; omega)
+    (by omega) (hb2.keep k3.keep) (by omega)) fun o g4 h4 => ?_
+  obtain ⟨k4, hb4, ho4⟩ := h4
+  have r4 : g3.re ≤ g4.re := k4.re
+  exact Ret.pure ⟨((k1.trans k2).trans k3).trans k4, by show g.re ≤ subPes; omega,
+    by show subPes < g4.re; omega, hb4, ho4⟩
+
+/-- The call that returns at mono `&`, past `+kerf`: the merge block, the two call blocks, `+mono-try-call`. -/
+theorem monoKerf_ret (b : Bell) (rin key : Option Noun) {subNed : Need} (out pro : Nat) (g : Gen TM)
+    (hnl : noLax subNed = true) (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) :
+    Ret (do
+        let merged ← re
+        let subPes ← re
+        let merge ← emit ⟨[merged], [Pole.mov merged pro], Termin.hop (jmp0 out)⟩
+        let proOpt ← re
+        let proPes ← re
+        let opt ← emit ⟨[], [callOpR b rin key Option.none (flattenNeed subNed) proOpt],
+          Termin.hop ⟨[some proOpt], merge⟩⟩
+        let pes ← emit ⟨[], [callOpR b rin key (some subPes) (flattenNeed subNed) proPes],
+          Termin.hop ⟨[some proPes], merge⟩⟩
+        let o ← monoTryCall subNed opt subPes pes
+        pure (subPes, o) : CM TM (Nat × Nat)) g (MonoBlk g) := by
+  refine Ret.bind (re_retB g) fun merged g0 h0 => ?_
+  obtain ⟨-, k0, hre0, hbo0⟩ := h0
+  refine Ret.bind (re_retB g0) fun subPes g1 h1 => ?_
+  obtain ⟨hsp, k1, hre1, hbo1⟩ := h1
+  refine Ret.bind (emit_retT _ g1) fun merge g1a h => ?_
+  obtain ⟨k1a, -, -, hre1a, hbo1a⟩ := h
+  refine Ret.bind (re_retB g1a) fun proOpt g1b h => ?_
+  obtain ⟨-, k1b, hre1b, hbo1b⟩ := h
+  refine Ret.bind (re_retB g1b) fun proPes g1c h => ?_
+  obtain ⟨-, k1c, hre1c, hbo1c⟩ := h
+  refine Ret.bind (emit_retT _ g1c) fun opt g2 h2 => ?_
+  obtain ⟨k2, hopt, hb2, hre2, hbo2⟩ := h2
+  refine Ret.bind (emit_retT _ g2) fun pes g3 h3 => ?_
+  obtain ⟨k3, -, -, hre3, hbo3⟩ := h3
+  refine Ret.bind (monoTryLoop_ret pes subNed subPes opt g3 hnl (fun x hx => by have := hrg x hx; omega)
+    (by omega) (hb2.keep k3.keep) (by omega)) fun o g4 h4 => ?_
+  obtain ⟨k4, hb4, ho4⟩ := h4
+  have r4 : g3.re ≤ g4.re := k4.re
+  exact Ret.pure ⟨((((((k0.trans k1).trans k1a).trans k1b).trans k1c).trans k2).trans k3).trans k4,
+    by show g.re ≤ subPes; omega, by show subPes < g4.re; omega, hb4, ho4⟩
+
+/-- **The call blocks at mono `&` return**, from a state with no part. -/
+theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal : CGoalL LS} {sA : GenSf TM}
+    (hsA : NoPart sA) (hfA : Fresh sA) (h0 : GoalPre sA goal) (hnl : noLax subNed = true)
+    (hrg : ∀ x ∈ flattenNeed subNed, x < sA.g.re) :
+    Ret (Comp.liftS (monoBlocksR b rin key subNed goal) : CMS TM (Nat × Nat)) sA (fun x s6 => KeepsM sA s6 ∧
+      sA.g.re ≤ x.1 ∧ x.1 < s6.g.re ∧ Blk s6.g x.2 ∧ x.2 < s6.g.bo) := by
+  have jump : Ret (Comp.liftS (monoBlocksR b rin Option.none subNed (CGoalL.done : CGoalL LS)) : CMS TM (Nat × Nat)) sA
+      (fun x s6 => KeepsM sA s6 ∧ sA.g.re ≤ x.1 ∧ x.1 < s6.g.re ∧ Blk s6.g x.2 ∧ x.2 < s6.g.bo) := by
+    refine (Ret.liftS (monoJump_ret b rin sA.g hnl hrg)).mono fun x s6 h => ?_
+    obtain ⟨⟨k, h1, h2, h3, h4⟩, hsoft, hsofp⟩ := h
+    exact ⟨(KeepsL.mk k hsofp (SoftHeads.of_eq (by rw [hsoft]))).keepsM, h1, h2, h3, h4⟩
+  cases key <;> cases goal <;> first | exact jump | skip
+  all_goals
+    simp only [monoBlocksR]
+    refine Ret.liftBind (simpleNextS_keeps hfA h0) fun nex s1 h1 => ?_
+    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+    have hf1 : Fresh s1 := hfA.keepM k1.keepsM
+    have hs1 : NoPart s1 := fun l => by rw [k1.sofp]; exact hsA l
+    refine Ret.liftBind (Ret.congrS (kerfS_lift nex s1 hs1).symm (kerfS_keeps hf1 hg1)) fun x s2 h2 => ?_
+    obtain ⟨out, pro⟩ := x
+    obtain ⟨km, -⟩ := h2
+    have r1 : sA.g.re ≤ s1.g.re := k1.g.re
+    have r2 : s1.g.re ≤ s2.g.re := km.g.re
+    refine (Ret.liftS (monoKerf_ret b rin _ out pro s2.g hnl
+      (fun x hx => by have := hrg x hx; omega))).mono fun x s6 h => ?_
+    obtain ⟨⟨k, h1, h2, h3, h4⟩, hsoft, hsofp⟩ := h
+    exact ⟨(k1.keepsM.trans km).trans (KeepsL.mk k hsofp (SoftHeads.of_eq (by rw [hsoft]))).keepsM,
+      by omega, h2, h3, h4⟩
+
+/-- The end of a direct call (`call_tail`), lifted. -/
+theorem callTail_lift (sup : Option Nomm) (p q : Nomm) (region : List Nat) (nexArg : NextL LS) (s : GenSf TM)
+    (hs : NoPart s) :
+    (do
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else runMS env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+        let nexFol ← Comp.liftS (pastL env.cod nexFol p region)
+        let nexSub ← runMS env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s =
+      Comp.liftS (do
+        let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
+          else runLCHR env snd true sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CM TM (NextL LS))
+        let nexFol ← pastL env.cod nexFol p region
+        let nexSub ← runLCHR env snd true sup p (CGoalL.next nexArg.laz nexFol.th) region
+        copyL nexSub nexFol.laz) s := by
+  refine liftP_bind (fun s hs => ?_) (fun nexFol s hs => ?_) s hs
+  · by_cases hsafe : safeFolFol q = true
+    · rw [if_pos hsafe, if_pos hsafe]; rfl
+    · rw [if_neg hsafe, if_neg hsafe]; exact runMS_at hs
+  · refine lb (fun nexFol' s hs => ?_) s hs
+    exact rcopy _ s hs
+
+/-- **`[%2 p q [b key]]` at mono `&`**, where the need of the callee is defined and is a shape with `ShapeOK`
+(the same static clause as at mono `|`). -/
+theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
+    (hb : ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
+    (hp : RunKeepsR env (runMS env snd) p) (hq : RunKeepsR env (runMS env snd) q) :
+    RunKeepsR env (runMS env snd) (Nomm.n2 p q (some (b, key))) := by
+  refine runMS_keeps fun hh sup goal region s hs hf h0 => ?_
+  obtain ⟨-, hhp, hhq⟩ := hh
+  obtain ⟨bNed, hbn, hsh⟩ := hb
+  simp only [runLCHR, runLCHG, runLCX, callLMR, callDMR]
+  by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
+  · obtain ⟨laz, th, rfl, hd⟩ := hdrop
+    simp only [hd, if_true]
+    have A : ArgPost s s Need.none ⟨ofSure Sure.bunt, th⟩ :=
+      ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
+        fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩
+    exact Ret.congrS (callTail_lift sup p q region ⟨ofSure Sure.bunt, th⟩ s hs).symm
+      (call_tail hp hq hhp hhq sup region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
+        (fun x hx => by cases hx))
+  · split
+    · rename_i th heq
+      exfalso
+      cases goal with
+      | next laz th' =>
+        have hnd' : ¬ (env.pure b && noneEquivalentL laz) = true := fun h => hdrop ⟨laz, th', rfl, h⟩
+        simp [hnd'] at heq
+      | pick z o => simp at heq
+      | done => simp at heq
+    · rw [hbn]
+      dsimp only
+      refine Ret.liftBind (Ret.liftS (allocRegs_ret bNed s.g hsh)) fun subNed sA hA => ?_
+      obtain ⟨⟨hor, hnd', hrg, hnp, hnl, hto⟩, hsoftA, hsofpA⟩ := hA
+      have kA : KeepsL s sA := ⟨hor.keepsR, hsofpA, SoftHeads.of_eq hsoftA⟩
+      have hfA : Fresh sA := hf.keepM kA.keepsM
+      have hsA : NoPart sA := fun l => by rw [hsofpA]; exact hs l
+      refine Ret.liftBind (monoBlocksR_ret b (env.ring b) key hsA hfA (h0.keepL kA) hnl
+        (fun x hx => (hrg x hx).2)) fun x s6 h6 => ?_
+      obtain ⟨subPes, cb⟩ := x
+      obtain ⟨km, hlo, hhi, hblk, hcb⟩ := h6
+      have hlo' : sA.g.re ≤ subPes := hlo
+      have hhi' : subPes < s6.g.re := hhi
+      have hs6 : NoPart s6 := fun l => km.none (hsA l)
+      have hf6 : Fresh s6 := hfA.keepM km
+      have rA : s.g.re ≤ sA.g.re := kA.g.re
+      have A : ArgPost s6 s6 (Need.this subPes) ⟨ofSure ⟨Need.this subPes, HoonSet.empty⟩, jmp0 cb⟩ :=
+        ArgPost.plain hf6 ⟨by simp [flattenNeed], fun x hx => by
+          have : x = subPes := by simpa [flattenNeed] using hx
+          omega⟩ trivial ⟨rfl, hblk, hs6 cb, hcb⟩
+      dsimp only
+      exact Ret.congrS (callTail_lift sup p q region ⟨ofSure (lazyReg subPes), jmp0 cb⟩ s6 hs6).symm
+        (call_tail (goal := goal) hp hq hhp hhq sup region hf (kA.keepsM.keepsF.trans km.keepsF)
+          (fun l p' hp' => absurd hp' (by rw [hs l]; exact fun e => by cases e)) A
+          (fun x hx => by
+            have : x = subPes := by simpa [flattenNeed] using hx
+            omega))
+
 end
 
 end Formalization.SkaModel.Total

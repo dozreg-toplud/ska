@@ -584,64 +584,69 @@ theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
     rw [this]
     exact softBond_arg region hf0 hnone hcl es hreg0 (hsof hs1) hnp hnl
 
+/-- **`[%2 p q]` with no bell**, the indirect call: no hypothesis on the tables. -/
+theorem runKeeps_n2i {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n2 p q Option.none) := by
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhp, hhq⟩ := hh
+  simp only [stepS, callLS]
+  refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+  obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+  have hf1 : Fresh s1 := hf.keepM k1.keepsM
+  refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
+  obtain ⟨out, pro⟩ := x
+  obtain ⟨km, hsame⟩ := h2
+  dsimp only
+  have hf2 : Fresh s2 := hf1.keepM km
+  refine Ret.bind (reS_ret s2) fun rSub s3 h => ?_
+  obtain ⟨rfl, k3, hre3, hbo3⟩ := h
+  refine Ret.bind (reS_ret s3) fun rFol s4 h => ?_
+  obtain ⟨rfl, k4, hre4, hbo4⟩ := h
+  refine Ret.bind (emitS_ret _ s4) fun o s5 h => ?_
+  obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
+  have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
+  have hf5 : Fresh s5 := hf2.keepM k35.keepsM
+  have hH : GoalOK s5 (ofSure (lazyReg s2.g.re)) := GoalOK.reg (by omega)
+  have hT : GoalOK s5 (ofSure (lazyReg s3.g.re)) := GoalOK.reg (by omega)
+  have hsa : SoftApart s5 (ofSure (lazyReg s2.g.re) : Lazy LS).ents (ofSure (lazyReg s3.g.re) : Lazy LS).ents :=
+    fun e he => by cases he
+  have hap : ApartT (ofSure (lazyReg s2.g.re) : Lazy LS) (ofSure (lazyReg s3.g.re)) :=
+    ⟨fun e he => (by cases he), fun x hx hx' => (by
+      rw [lazRegs_reg] at hx hx'
+      have a : x = s2.g.re := by simpa using hx
+      have b : x = s3.g.re := by simpa using hx'
+      omega)⟩
+  refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
+    (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
+  have hre01 : s.g.re ≤ s1.g.re := k1.g.re
+  have hre12 : s1.g.re ≤ s2.g.re := km.g.re
+  refine C.toRun (k1.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
+    fun x hx => ?_
+  · rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
+    · exact Or.inl (by rw [k35.sofp]; exact h)
+    · exact Or.inr ⟨e, he1 e he, eo⟩
+  · rcases hx with hx | hx
+    · rw [lazRegs_reg] at hx
+      have a : x = s2.g.re := by simpa using hx
+      omega
+    · rw [lazRegs_reg] at hx
+      have a : x = s3.g.re := by simpa using hx
+      omega
+
 /-- **`[%2 p q]`**, where the need of a direct callee is defined and is a shape with `ShapeOK` (a static
 hypothesis: row `totNeedDef`), under (SND) and (SOF). -/
 theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) (hso : SofOK env snd)
     {p q : Nomm} {info : Option (Bell × Option Noun)}
     (hb : ∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n2 p q info) := by
-  intro hh sup goal region s hf h0
-  obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [stepS, callLS]
   cases info with
-  | none =>
-    dsimp only
-    refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
-    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
-    have hf1 : Fresh s1 := hf.keepM k1.keepsM
-    refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
-    obtain ⟨out, pro⟩ := x
-    obtain ⟨km, hsame⟩ := h2
-    dsimp only
-    have hf2 : Fresh s2 := hf1.keepM km
-    refine Ret.bind (reS_ret s2) fun rSub s3 h => ?_
-    obtain ⟨rfl, k3, hre3, hbo3⟩ := h
-    refine Ret.bind (reS_ret s3) fun rFol s4 h => ?_
-    obtain ⟨rfl, k4, hre4, hbo4⟩ := h
-    refine Ret.bind (emitS_ret _ s4) fun o s5 h => ?_
-    obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
-    have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
-    have hf5 : Fresh s5 := hf2.keepM k35.keepsM
-    have hH : GoalOK s5 (ofSure (lazyReg s2.g.re)) := GoalOK.reg (by omega)
-    have hT : GoalOK s5 (ofSure (lazyReg s3.g.re)) := GoalOK.reg (by omega)
-    have hsa : SoftApart s5 (ofSure (lazyReg s2.g.re) : Lazy LS).ents (ofSure (lazyReg s3.g.re) : Lazy LS).ents :=
-      fun e he => by cases he
-    have hap : ApartT (ofSure (lazyReg s2.g.re) : Lazy LS) (ofSure (lazyReg s3.g.re)) :=
-      ⟨fun e he => (by cases he), fun x hx hx' => (by
-        rw [lazRegs_reg] at hx hx'
-        have a : x = s2.g.re := by simpa using hx
-        have b : x = s3.g.re := by simpa using hx'
-        omega)⟩
-    refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
-      (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
-    have hre01 : s.g.re ≤ s1.g.re := k1.g.re
-    have hre12 : s1.g.re ≤ s2.g.re := km.g.re
-    refine C.toRun (k1.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
-      fun x hx => ?_
-    · rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
-      · exact Or.inl (by rw [k35.sofp]; exact h)
-      · exact Or.inr ⟨e, he1 e he, eo⟩
-    · rcases hx with hx | hx
-      · rw [lazRegs_reg] at hx
-        have a : x = s2.g.re := by simpa using hx
-        omega
-      · rw [lazRegs_reg] at hx
-        have a : x = s3.g.re := by simpa using hx
-        omega
+  | none => exact runKeeps_n2i hp hq
   | some bk =>
     obtain ⟨b, key⟩ := bk
+    intro hh sup goal region s hf h0
+    obtain ⟨-, hhp, hhq⟩ := hh
+    simp only [stepS, callLS]
     obtain ⟨bNed, hbn, hsh⟩ := hb b key rfl
-    dsimp only
     -- the call that is dropped
     by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
     · obtain ⟨laz, th, rfl, hd⟩ := hdrop
