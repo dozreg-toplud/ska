@@ -233,8 +233,10 @@ structure TabOK (T : Drv.Tab) : Prop where
   /-- (T-LESS), HOON (the assert `?>  ?=(^ less.b)`, line 3505, and `%void` is what the analysis gives a crash):
   the sock of a bell of the code table is not `%void`; row `swLess`. -/
   less : ∀ b m, T.code b = some m → b.less ≠ Sock.void
-  /-- (T-HOT), OURS, an input of the compile (`jets-hot`): the need of a hot jet is normal; row `swNeedNorm`. -/
-  hot : ∀ b nd, T.hot b = some nd → NormO nd
+  /-- (T-HOT), OURS, an input of the compile (`jets-hot`): the need of a hot jet is strictly normal (no `%lax`, no
+  cell and no `%both` of two `%none`: what `+need-ord-alloc-regs` of the call case takes).  NO EXECUTION: the tie
+  table has no hot jet. -/
+  hot : ∀ b nd, T.hot b = some nd → SNormO nd
 
 /-- **(T-MEMBER)**, OURS: every member of the SCC is a bell of the code table (`+scc-of` walks `calls.long-ska`
 from a bell of the table; row `mCode`), and `+inlined` returns on it, with a nomm that has no `%10` at the axis 0
@@ -246,14 +248,16 @@ def Members (T : Drv.Tab) (order : List Bell) : Prop :=
     ∃ nm, T.inl b = some nm ∧ Axis10 nm ∧ ∀ k, k ∈ callB nm → ∃ m', T.code k = some m'
 
 /-- **(ORDER)**, OURS (track FIN's, a clause of the model): a callee of a member whose need is asked (`needB`),
-that is not a hot jet and is not in the SCC, has its straight in `nary.cache`, with a normal need.  In the Hoon
+that is not a hot jet and is not in the SCC, has its straight in `nary.cache`, with a strictly normal need (row
+`oOrderS` of `total/sweep/Sw3.lean`; `compileAll_ret` of `DrvFinal.lean` derives the clause from the order of the
+list of SCCs).  In the Hoon
 `+callee-need` compiles such a callee on demand; the model takes the SCCs in a list, callees first.  Row `oOrder`
 (`total/sweep/Sw2.lean`): 0 false at the 146 compiles of the tie table; over ALL callees (`callB`) it is false at
 two (the bell of a `%mean` with a constant is never compiled), which is why `MeanOK` asks the need of such a bell
 only when `+mean-konst` gives nothing. -/
 def OrderOK (T : Drv.Tab) (scc order : List Bell) (nary : Drv.Tbl (Straight TM)) : Prop :=
   ∀ b, b ∈ order → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB T.flag nm → T.hot k = Option.none → k ∉ scc →
-    ∃ s, Drv.get nary k = some s ∧ NormO s.need
+    ∃ s, Drv.get nary k = some s ∧ SNormO s.need
 
 /-- (SOUND-COD) at every depth for a nomm of the code table. -/
 theorem sndD_code {T : Drv.Tab} (h : TabOK T) : ∀ (d : Nat) (b : Bell) (m : Nomm), T.code b = some m →
@@ -281,7 +285,7 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
     show ∃ n, Drv.needOf T scc ml top c k = some n ∧ NormO n
     unfold Drv.needOf
     cases hh : T.hot k with
-    | some nd => exact ⟨nd, rfl, ht.hot k nd hh⟩
+    | some nd => exact ⟨nd, rfl, snormO_normO nd (ht.hot k nd hh)⟩
     | none =>
       by_cases hs : k ∈ scc
       · simp only [if_pos hs]
@@ -295,7 +299,7 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
       · simp only [if_neg hs]
         obtain ⟨s, hs', hn⟩ := ho b hb nm hinl k hk hh hs
         rw [hc, hs']
-        exact ⟨s.need, rfl, hn⟩
+        exact ⟨s.need, rfl, snormO_normO _ hn⟩
   · exact ⟨h10, fun k hk => by
       obtain ⟨m', hm'⟩ := hcall k (infoB_sub_callB nm k hk)
       exact ⟨m', hm', sndD_code ht 2 k m' hm'⟩⟩
