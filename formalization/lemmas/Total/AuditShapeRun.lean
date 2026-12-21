@@ -17,6 +17,16 @@ open Formalization.SkaModel.Total
 #check @copy_node
 #check @runShape_ret
 #check @runShape_done
+#check @lazeCollapseT_ret
+#check @lazeMay_ret
+#check @bakeNeedOrd_ret
+#check @sweepRes_ret
+#check @memberSweep_ret
+#check @SndD
+#check @CalledS
+#check @soundFar_some
+#check @shOK_of
+#check @memberSweep_ret'
 
 #print axioms lazeSplit_ret
 #print axioms lazeInto_ret
@@ -30,3 +40,8 @@ open Formalization.SkaModel.Total
 #print axioms sixShape_ret
 #print axioms runShape_ret
 #print axioms runShape_done
+#print axioms sweepRes_ret
+#print axioms memberSweep_ret
+#print axioms soundFar_some
+#print axioms shOK_of
+#print axioms memberSweep_ret'

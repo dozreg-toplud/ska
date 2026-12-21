@@ -1508,4 +1508,219 @@ theorem memberSweep_ret {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bo
       obtain ⟨np, enp⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some r.shape p cape nr (hprev p rfl))
       exact ⟨_, by simp only [enp, Option.map_some]; rfl⟩
 
+/-! ## (S-STATIC) from clauses that are executed -/
+
+theorem needOrdEdit_some : ∀ (axe : Nat) (ned : NeedOrd), axe ≠ 0 → ∃ e, needOrdEdit axe ned = some e := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | _ axe ih =>
+    intro ned ha
+    rw [needOrdEdit.eq_def]
+    by_cases h1 : axe = 1
+    · rw [if_pos h1]; exact ⟨_, rfl⟩
+    · rw [if_neg h1]
+      cases ned with
+      | none => exact ⟨_, rfl⟩
+      | this => exact ⟨_, rfl⟩
+      | lax _ _ => exact ⟨_, rfl⟩
+      | pair h t =>
+        dsimp only
+        rw [dif_neg (by omega)]
+        split
+        · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) h (mas_ne0 (by omega))
+          exact ⟨_, by rw [ee]; rfl⟩
+        · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) t (mas_ne0 (by omega))
+          exact ⟨_, by rw [ee]; rfl⟩
+      | both h t =>
+        dsimp only
+        rw [dif_neg (by omega)]
+        split
+        · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) h (mas_ne0 (by omega))
+          exact ⟨_, by rw [ee]; rfl⟩
+        · obtain ⟨e, ee⟩ := ih _ (mas_lt axe (by omega)) t (mas_ne0 (by omega))
+          exact ⟨_, by rw [ee]; rfl⟩
+
+theorem andO_some {x y : Option Bool} (hx : ∃ a, x = some a) (hy : ∃ b, y = some b) : ∃ c, andO x y = some c := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  cases a <;> exact ⟨_, rfl⟩
+
+/-- The bells of the direct calls of a nomm (the `info` of its `%2`s). -/
+def infoB : Nomm → List Bell
+  | Nomm.cons p q => infoB p ++ infoB q
+  | Nomm.n0 _ => []
+  | Nomm.n1 _ => []
+  | Nomm.n2 p q (some (b, _)) => b :: (infoB p ++ infoB q)
+  | Nomm.n2 p q Option.none => infoB p ++ infoB q
+  | Nomm.n3 p => infoB p
+  | Nomm.n4 p => infoB p
+  | Nomm.n5 p q => infoB p ++ infoB q
+  | Nomm.n6 p q r => infoB p ++ (infoB q ++ infoB r)
+  | Nomm.n7 p q => infoB p ++ infoB q
+  | Nomm.n10 _ v q => infoB v ++ infoB q
+  | Nomm.n11s _ q _ => infoB q
+  | Nomm.n11d _ h q _ => infoB h ++ infoB q
+  | Nomm.n12 p q => infoB p ++ infoB q
+  | Nomm.mean p _ q _ _ => infoB p ++ infoB q
+
+/-- One depth of `+sound-far` returns: no `%10` at the axis 0, and code for every direct callee (unless the depth
+is 0) on which the next depth returns. -/
+theorem sfAt_some {cod : Bell → Option Nomm} {dep : Nat} {rec : Nomm → NeedOrd → Option Bool} :
+    ∀ (nm : Nomm) (ned : NeedOrd), Axis10 nm →
+      (∀ b ∈ infoB nm, dep = 0 ∨ ∃ m, cod b = some m ∧ ∀ ned, ∃ r, rec m ned = some r) →
+      ∃ r, sfAt cod dep rec nm ned = some r := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq =>
+    intro ned h10 hc
+    have h1 := fun n => ihp n h10.1 (fun b hb => hc b (List.mem_append_left _ hb))
+    have h2 := fun n => ihq n h10.2 (fun b hb => hc b (List.mem_append_right _ hb))
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact andO_some (h1 _) (h2 _)
+  | n0 a => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | n1 x => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | n2 p q info ihp ihq =>
+    intro ned h10 hc
+    cases info with
+    | none => cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+    | some bk =>
+      obtain ⟨b, k⟩ := bk
+      have hb := hc b List.mem_cons_self
+      cases ned <;> simp only [sfAt] <;> first
+        | exact ⟨_, rfl⟩
+        | (rcases hb with h0 | ⟨m, em, hm⟩
+           · rw [if_pos h0]; exact ⟨_, rfl⟩
+           · split
+             · exact ⟨_, rfl⟩
+             · rw [em]; exact hm _)
+  | n3 p ih => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | n4 p ih => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | n5 p q ihp ihq => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | n6 p q r ihp ihq ihr =>
+    intro ned h10 hc
+    have h2 := fun n => ihq n h10.2.1 (fun b hb => hc b (List.mem_append_right _ (List.mem_append_left _ hb)))
+    have h3 := fun n => ihr n h10.2.2 (fun b hb => hc b (List.mem_append_right _ (List.mem_append_right _ hb)))
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact andO_some (h2 _) (h3 _)
+  | n7 p q ihp ihq =>
+    intro ned h10 hc
+    have h2 := fun n => ihq n h10.2 (fun b hb => hc b (List.mem_append_right _ hb))
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact h2 _
+  | n10 a v q ihv ihq =>
+    intro ned h10 hc
+    have h1 := fun n => ihv n h10.2.1 (fun b hb => hc b (List.mem_append_left _ hb))
+    have h2 := fun n => ihq n h10.2.2 (fun b hb => hc b (List.mem_append_right _ hb))
+    cases ned <;> simp only [sfAt] <;> first
+      | exact ⟨_, rfl⟩
+      | (obtain ⟨e, ee⟩ := needOrdEdit_some a _ h10.1
+         rw [ee]
+         exact andO_some (h1 _) (h2 _))
+  | n11s tag q body ih =>
+    intro ned h10 hc
+    have h2 := fun n => ih n h10 hc
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact h2 _
+  | n11d tag h q body ihh ihq =>
+    intro ned h10 hc
+    have h2 := fun n => ihq n h10.2 (fun b hb => hc b (List.mem_append_right _ hb))
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact h2 _
+  | n12 p q ihp ihq => intro ned _ _; cases ned <;> simp only [sfAt] <;> exact ⟨_, rfl⟩
+  | mean p b q body k ihp ihq =>
+    intro ned h10 hc
+    have h2 := fun n => ihq n h10.2 (fun b hb => hc b (List.mem_append_right _ hb))
+    cases ned <;> simp only [sfAt] <;> first | exact ⟨_, rfl⟩ | exact h2 _
+
+/-- **(SOUND-COD)** to depth `d`: no `%10` at the axis 0, and every direct callee has code with the same one
+depth less.  Executable (the row `swSnd3`). -/
+def SndD (cod : Bell → Option Nomm) : Nat → Nomm → Prop
+  | 0, nm => Axis10 nm
+  | d + 1, nm => Axis10 nm ∧ ∀ b ∈ infoB nm, ∃ m, cod b = some m ∧ SndD cod d m
+
+/-- **`+sound-far` returns** under (SOUND-COD). -/
+theorem soundFar_some {cod : Bell → Option Nomm} : ∀ (d : Nat) (nm : Nomm), SndD cod d nm →
+    ∀ ned, ∃ r, soundFar cod d nm ned = some r
+  | 0, nm, h, ned => by
+    rw [soundFar]
+    exact sfAt_some nm ned h (fun _ _ => Or.inl rfl)
+  | d + 1, nm, h, ned => by
+    rw [soundFar]
+    exact sfAt_some nm ned h.1 (fun b hb => by
+      obtain ⟨m, em, hm⟩ := h.2 b hb
+      exact Or.inr ⟨m, em, soundFar_some d m hm⟩)
+
+theorem sndS_of {env : ShapeEnv} {nm : Nomm} (h : SndD env.cod 3 nm) : SndS env nm :=
+  fun ned => soundFar_some 3 nm h ned
+
+theorem SndD.sub {cod : Bell → Option Nomm} {d : Nat} {nm x : Nomm} (h : SndD cod (d + 1) nm)
+    (ha : Axis10 nm → Axis10 x) (hb : ∀ b ∈ infoB x, b ∈ infoB nm) : SndD cod (d + 1) x :=
+  ⟨ha h.1, fun b hx => h.2 b (hb b hx)⟩
+
+/-- **(S-CALLED)**: the callee of every direct call and of every `%mean` of the nomm has what `+run-shape` asks of
+the tables (`BellOK`).  Executable (the rows `swPure`, `swNeed`, `swNeedNorm`, `swLess`). -/
+def CalledS (env : ShapeEnv) : Nomm → Prop
+  | Nomm.cons p q => CalledS env p ∧ CalledS env q
+  | Nomm.n0 _ => True
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q info => (∀ b k, info = some (b, k) → BellOK env b) ∧ CalledS env p ∧ CalledS env q
+  | Nomm.n3 p => CalledS env p
+  | Nomm.n4 p => CalledS env p
+  | Nomm.n5 p q => CalledS env p ∧ CalledS env q
+  | Nomm.n6 p q r => CalledS env p ∧ CalledS env q ∧ CalledS env r
+  | Nomm.n7 p q => CalledS env p ∧ CalledS env q
+  | Nomm.n10 _ v q => CalledS env v ∧ CalledS env q
+  | Nomm.n11s _ q _ => CalledS env q
+  | Nomm.n11d _ h q _ => CalledS env h ∧ CalledS env q
+  | Nomm.n12 p q => CalledS env p ∧ CalledS env q
+  | Nomm.mean p b q _ _ => BellOK env b ∧ CalledS env p ∧ CalledS env q
+
+/-- **(S-STATIC) from (S-CALLED) and (SOUND-COD) at depth 3.** -/
+theorem shOK_of {env : ShapeEnv} : ∀ (nm : Nomm), CalledS env nm → SndD env.cod 3 nm → ShOK env nm
+  | Nomm.cons p q, hc, hd =>
+    ⟨shOK_of p hc.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.n0 _, _, _ => trivial
+  | Nomm.n1 _, _, _ => trivial
+  | Nomm.n2 p q Option.none, hc, hd =>
+    ⟨(fun _ _ e => nomatch e), shOK_of p hc.2.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.n2 p q (some (b, k)), hc, hd =>
+    have hp : SndD env.cod 3 p :=
+      hd.sub (·.1) (fun _ hb => List.mem_cons_of_mem _ (List.mem_append_left _ hb))
+    have hq : SndD env.cod 3 q :=
+      hd.sub (·.2) (fun _ hb => List.mem_cons_of_mem _ (List.mem_append_right _ hb))
+    ⟨fun b' k' e => ⟨hc.1 b' k' e, sndS_of hp⟩, shOK_of p hc.2.1 hp, shOK_of q hc.2.2 hq⟩
+  | Nomm.n3 p, hc, hd => shOK_of p hc (hd.sub (fun h => h) (fun _ hb => hb))
+  | Nomm.n4 p, hc, hd => shOK_of p hc (hd.sub (fun h => h) (fun _ hb => hb))
+  | Nomm.n5 p q, hc, hd =>
+    ⟨shOK_of p hc.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.n6 p q r, hc, hd =>
+    ⟨shOK_of p hc.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2.1 (hd.sub (·.2.1) (fun _ hb => List.mem_append_right _ (List.mem_append_left _ hb))),
+      shOK_of r hc.2.2 (hd.sub (·.2.2) (fun _ hb => List.mem_append_right _ (List.mem_append_right _ hb)))⟩
+  | Nomm.n7 p q, hc, hd =>
+    have hp : SndD env.cod 3 p := hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)
+    ⟨sndS_of hp, shOK_of p hc.1 hp, shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.n10 _ v q, hc, hd =>
+    ⟨hd.1.1, shOK_of v hc.1 (hd.sub (·.2.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2 (hd.sub (·.2.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.n11s _ q _, hc, hd =>
+    have hq : SndD env.cod 3 q := hd.sub (fun h => h) (fun _ hb => hb)
+    ⟨sndS_of hq, shOK_of q hc hq⟩
+  | Nomm.n11d _ h q _, hc, hd =>
+    have hq : SndD env.cod 3 q := hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb)
+    ⟨sndS_of hq, shOK_of h hc.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)), shOK_of q hc.2 hq⟩
+  | Nomm.n12 p q, hc, hd =>
+    ⟨shOK_of p hc.1 (hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)),
+      shOK_of q hc.2 (hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb))⟩
+  | Nomm.mean p _ q _ _, hc, hd =>
+    have hp : SndD env.cod 3 p := hd.sub (·.1) (fun _ hb => List.mem_append_left _ hb)
+    have hq : SndD env.cod 3 q := hd.sub (·.2) (fun _ hb => List.mem_append_right _ hb)
+    ⟨hc.1, sndS_of hp, sndS_of hq, shOK_of p hc.2.1 hp, shOK_of q hc.2.2 hq⟩
+
+/-- **`member` in a sweep returns**, from the executed statics: (S-CALLED), (SOUND-COD) at depth 3, a bell whose
+sock is not `%void`, a previous shape with no `%lax`. -/
+theorem memberSweep_ret' {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bool) (was prev : Option NeedOrd)
+    (topB : NeedOrd) (hb : b.less ≠ Sock.void) (hc : CalledS senv nm) (hd : SndD senv.cod 3 nm)
+    (hprev : ∀ p, prev = some p → NoLaxO p) :
+    ∃ o, memberSweep senv b nm must keep was prev topB = some o :=
+  memberSweep_ret must keep was prev topB hb (shOK_of nm hc hd) hprev
+
 end Formalization.SkaModel.Total
