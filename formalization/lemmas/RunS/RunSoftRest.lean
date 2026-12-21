@@ -123,6 +123,23 @@ theorem run_epi (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     cases hx
     exact Ne.symm ((hP.own.g.ent _ (List.mem_map.2 ⟨e, he, rfl⟩) o2 e2 he2).2.2 ep body hk ha)
 
+/-- **(EPI-DOM) at what `+run` hands back** (the `Before` half of `StartOK.dom`; since 2026-12-21, run 34, from
+the clause `born` of the law): from a state with no open call, `then.nex` is behind no epilogue of an open
+deferred `%mean`, that is, every way from `then.nex` to the epilogue passes the block of the bond.  Executed
+before in shadows: harness H71, rows `sEpiFrBorn`, `sEpiFrOld`, `sEpiFrRec`, 0 false. -/
+theorem run_before (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ∀ x, HoonMap.get s0.soft x = none) :
+    ∀ x e, HoonMap.get s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+      ¬ Before s1 x epil nex.th.there := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  intro x e he hk epil body ha
+  rcases Nat.lt_or_ge x s0.g.bo with hx | hx
+  · rw [hP.soft_old x hx, h0 x] at he; cases he
+  · exact (hP.born hok.softTop x e epil body he hk ha hx).1
+
 /-! ## 2. `PreR` from (HOME)
 
 The clauses of `CallP` that read the registers of the needs (`nprox`, `src`, `nedNP`, `bond`, `AftP.live`,

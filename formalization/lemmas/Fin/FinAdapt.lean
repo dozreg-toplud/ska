@@ -165,6 +165,17 @@ theorem MemberSteps.epi_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {co
   run_epi env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
 
+/-- **THE ADAPTER of (EPI-DOM)** (`run_before`, at the state `gen0`, where no call is open): `then.nex` is
+behind no epilogue of an open deferred `%mean`.  It was the field `before` of `S1Rest`. -/
+theorem MemberSteps.before_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (S : MemberSteps env snd b nm pes str) :
+    ∀ x e, HoonMap.get S.s1.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+      ¬ Before S.s1 x epil S.nex.th.there :=
+  run_before env snd code nm hc hen hsr hcl (GenSf.ofGen gen0) S.s1 [] S.nex S.run stOK_gen0
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩ (fun _ => rfl)
+
 /-- **THE ADAPTER of (LAXFLAT)** (`run_laxFlat`, here through `PreStS.laxFlat`): below a `%lax` of the need that
 `+run` hands back there is no cell, at the sure part and at every entry. -/
 theorem MemberSteps.laxFlat_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
@@ -184,21 +195,21 @@ theorem nodup_of_flatMap {α : Type} (f : α → List Nat) : ∀ L : List α, (L
     · exact h1
     · exact nodup_of_flatMap f L h2 a ha
 
-/-- **What `S1Pre` still takes beside `PreStS`** (the two facts that the soft-call track owes), at
+/-- **What `S1Pre` still takes beside `PreStS`** (the one fact that the soft-call track still owes), at
 the pending registers `PendP`: the pre-record invariant (the three facts behind (TRIES) of every open call are
 theorems of `+run`: the strict cover and the nodes apart since the thirty-third run, `MemberSteps.reqCov_of`,
 `MemberSteps.reqN_of`; the body of the bond free of the registers of the tries of the recorded requests since the
 thirty-fourth, `MemberSteps.reqFree_of`), and `then.nex` not behind an epilogue.  That no epilogue of a deferred
-`%mean` is at `then.nex` or at an entry is a theorem since the thirty-fourth run (`MemberSteps.epi_of`). -/
+`%mean` is at `then.nex` or at an entry is a theorem since the thirty-fourth run (`MemberSteps.epi_of`), and so
+is that `then.nex` is behind no epilogue (`MemberSteps.before_of`, the field `before` until then): ONE fact is
+left. -/
 structure S1Rest (need : Bell → Option NeedOrd) (s : GenSf TM) (nex : NextL LS) : Prop where
   /-- `WI.pre` -/
   pre : PreR need s (PendP s nex.laz)
-  /-- the `Before` half of `StartOK.dom` -/
-  before : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
-    ¬ Before s x epil nex.th.there
 
 /-- **THE ADAPTER of `PreStS`**: `S1Pre` at the pending registers `PendP` from the static part `PreStS` and the
-two facts of `S1Rest`.  Field by field: `lab` is `thLt`; `apart` from `apart`; `EntOK.nodup` from `nodup`;
+fact of `S1Rest` and the `Before` half of `StartOK.dom` (`hbef`).  Field by field: `lab` is `thLt`; `apart` from
+`apart`; `EntOK.nodup` from `nodup`;
 `EntOK.nolax` is `entNoLax` (vacuous at `then.nex`, `thNoLab`); `EntOK.soft` by the definition of `PendP`;
 `AtBlock.soft` and the kind 0 half of `NoPE` from `entFree`, `thFree`; `StartOK.bond`, `.last` and the second half
 of `.dom` from `thFree`, `.args` since the jump is `jmp0`; `WI.plt` from `regs`. -/
@@ -210,6 +221,8 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
         FreeOf s (PendP s nex.laz) o2 e2 d)
     (hepi : ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
       ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+    (hbef : ∀ x e, HoonMap.get s.soft x = some e → e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
+      ¬ Before s x epil nex.th.there)
     (W : S1Rest need s nex) : S1Pre need s (PendP s nex.laz) nex.th.there nex.laz := by
   have hq : ∀ e ∈ nex.laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole :=
     fun e he => List.mem_map.2 ⟨e, he, rfl⟩
@@ -248,7 +261,7 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
   · exact R.apart.imp (fun h _ _ _ _ _ => h)
   · intro x e he
     exact ⟨(R.thFree x e he).1, (R.thFree x e he).2.1, fun r hr => by simp [Comp.jmp0] at hr,
-      fun hk epil body ha => ⟨W.before x e he hk epil body ha, (R.thFree x e he).2.2⟩⟩
+      fun hk epil body ha => ⟨hbef x e he hk epil body ha, (R.thFree x e he).2.2⟩⟩
 
 /-! ## 3. The checked walk at blocks: with no soft label at the need no ask is made, so no check -/
 
@@ -351,7 +364,7 @@ theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
 
 /-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, and at a compile with no entry at a
 soft label (COERCE) and the checked walk, all discharged.  What it still takes: (CAPE-NORM) for the cape of the
-bell; the two facts of `S1Rest`; and `SoftOwed`, where an entry of the need is at a soft label. -/
+bell; the one fact of `S1Rest` (`pre`); and `SoftOwed`, where an entry of the need is at a soft label. -/
 theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
@@ -361,7 +374,8 @@ theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) (S.reqCov_of hc hen hsr hcl) (S.reqN_of hc hen hsr hcl)
-      (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl) W) h.2
+      (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl)
+      (S.before_of hc hen hsr hcl) W) h.2
 
 /-- **(FIN) at a pessimized shape, from `Cls`**, the same discharged. -/
 theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
@@ -374,6 +388,7 @@ theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have h := S.sim_T_of hc hen hsr hcl hcn hS
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) (S.reqCov_of hc hen hsr hcl) (S.reqN_of hc hen hsr hcl)
-      (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl) W) h.2 hcb hnb
+      (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl)
+      (S.before_of hc hen hsr hcl) W) h.2 hcb hnb
 
 end Formalization.SkaModel.RunSpec
