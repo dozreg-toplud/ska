@@ -1050,4 +1050,181 @@ theorem IntoN.opTopsP {cn : Need} : ∀ {N M axe : Nat} {ned nd : Need} {sibs : 
           rw [hk] at hu
           exact not_under_sib (by omega) hu
 
+theorem WayP.way : ∀ (sibs : List (Bool × Need)) (np : Nat × Nat), WayP np sibs (wayPl np sibs).1
+  | [], np => by rw [WayP, wayPl]
+  | (b, _) :: rest, np => by rw [WayP, wayPl]; exact Or.inr (WayP.way rest _)
+
+/-- The pieces of the siblings of the way are at nodes of `WayP`. -/
+theorem IntoN.sibWayP {p : SoftPart} :
+    ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
+    IntoN N M axe ned nd sibs K → ∀ (s : Nat) (np : Nat × Nat) (L : PieceL), 1 ≤ s → Jp p.node p.pre s np →
+    SibL p s sibs L → ∀ x ∈ L, sureEmpty x.2.1 = false → WayP np sibs x.1.1 := by
+  intro N M axe ned nd sibs K I
+  induction I with
+  | stop N axe ned h1 =>
+    intro s np L _ _ hL x hx
+    cases hL
+    cases hx
+  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
+    intro s np L hs hJ hL x hx he
+    cases hL with
+    | cons _ _ _ _ L' pl b hpl hrest =>
+      rw [WayP]
+      rcases List.mem_cons.1 hx with rfl | hx
+      · have hoff : (if h then nt else nh) ≠ Need.none := by
+          intro e0
+          have he' : sureEmpty (⟨if (if h then nt else nh) = Need.none then Need.none
+              else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0)), HoonSet.empty⟩ : Sure LS) =
+              false := he
+          rw [if_pos e0, sureEmpty_none] at he'
+          cases he'
+        obtain ⟨node, pre, hr, epl⟩ := hpl hoff
+        have hd := hJ (if h then 1 else 0) (by cases h <;> decide) (node, pre) hr
+        refine Or.inl ?_
+        show pl.1 = (descend np (if h then 1 else 0)).1
+        rw [epl]
+        show node = (descend np (if h then 1 else 0)).1
+        exact congrArg Prod.fst hd
+      · exact Or.inr (ih (2 * s + (if h then 0 else 1)) (descend np (if h then 0 else 1)) L' (by omega)
+          (Jp.step hJ hs (by cases h <;> decide)) hrest x hx he)
+
+set_option maxHeartbeats 1600000 in
+/-- **(BOND-POS) is kept by `+soft-into`** (Hoon line 5368) when the entry meets the three clauses against the
+need of its callee: the ops of `+into-need` name tops under the node of the label (`IntoN.opTopsP`), the label
+is retired, the pieces are at the nodes of `WayP` or at no node (`BondPos.gate`). -/
+theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hB : BondPos s) (hR : ReqN s)
+    (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
+      EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
+  obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, hg, hl, hs, e3, hdd, e4, hdl, hloop⟩ := softInto_eq h
+  unfold intoSure at hs
+  cases hk : intoLok axe e.sure.lok with
+  | none => rw [hk] at hs; cases hs
+  | some ll =>
+    obtain ⟨ld, lr⟩ := ll
+    rw [hk] at hs
+    simp only [Option.bind_some] at hs
+    cases hn : intoNeed axe e.sure.ned p.o s.g with
+    | none => rw [hn] at hs; cases hs
+    | some rr =>
+      obtain ⟨⟨nd, nr⟩, g2⟩ := rr
+      rw [hn] at hs
+      simp only [Option.map_some] at hs
+      cases hs
+      obtain ⟨ha, sibs, K, I, enr, hprep⟩ := intoNeed_spec hn hok.nodrop hnl hnd hreg
+      have hloop' : softIntoLoop p e.way bd' (rollSibs sibs) 1 axe bl sl = some ((bd, out), s') := by
+        rw [← enr]; exact hloop
+      obtain ⟨L, eres, mL, sL⟩ := softIntoLoop_spec p e.way bd' I 1 bl sl s' (bd, out) (Nat.le_refl 1) hloop'
+      cases eres
+      have hbo1 : g1.bo = s.g.bo := by rw [hprep.rest]
+      have hlabB : ∀ l q, HoonMap.get (HoonMap.del s.sofp e.o) l = some q → l < g1.bo := by
+        intro l q hq
+        rw [HoonMap.get_del] at hq
+        by_cases hl' : l = e.o
+        · rw [if_pos hl'] at hq; cases hq
+        · rw [if_neg hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
+      have hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩
+          ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
+            (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L) s' :=
+        Mk.cons e3 (Mk.cons e4 mL)
+      obtain ⟨hsoft, hgeq, _, hold, hnew, hP, _⟩ := hmk.st hlabB
+      have hNE := hmk.nonempty
+      have hsoft' : s'.soft = s.soft := hsoft
+      have hblk : s'.g.blocks = g1.blocks := congrArg (fun g => g.blocks) hgeq
+      have labs : ∀ l q, HoonMap.get s'.sofp l = some q →
+          (HoonMap.get s.sofp l = some q ∧ l ≠ e.o) ∨
+            (q.o = p.o ∧ Sub p.node q.node ∧ (q.node = 0 ∨ WayP (p.node, p.pre) sibs q.node)) := by
+        intro l q hlq
+        by_cases hlt : l < g1.bo
+        · have h1 : HoonMap.get (HoonMap.del s.sofp e.o) l = some q := by
+            have h0 := hold l hlt
+            rw [← h0]; exact hlq
+          rw [HoonMap.get_del] at h1
+          by_cases hle : l = e.o
+          · rw [if_pos hle] at h1; cases h1
+          · rw [if_neg hle] at h1; exact Or.inl ⟨h1, hle⟩
+        · obtain ⟨hqo, _, x, hx, b, hb, hbo⟩ := hnew l q (Nat.le_of_not_lt hlt) hlq
+          rcases hP x hx with ⟨e0, _⟩ | ⟨l', e1, _, _, hl1⟩
+          · rw [e0] at hb; cases hb
+          · have hne : sureEmpty x.2.1 = false := hNE x hx b hb
+            rw [e1] at hb
+            have hbe := List.mem_singleton.1 hb
+            subst hbe
+            have hll : l' = l := hbo
+            subst hll
+            have hq' : HoonMap.get s'.sofp l' = some q := hlq
+            rw [hl1] at hq'
+            cases hq'
+            have hw : x.1.1 = 0 ∨ WayP (p.node, p.pre) sibs x.1.1 := by
+              rcases List.mem_cons.1 hx with rfl | hx
+              · obtain ⟨node, pre, hr, edd⟩ := hdd hne
+                show dd.1 = 0 ∨ WayP (p.node, p.pre) sibs dd.1
+                rw [edd]
+                show node = 0 ∨ WayP (p.node, p.pre) sibs node
+                by_cases h1 : axe = 1
+                · subst h1
+                  obtain ⟨_, esib⟩ := I.stop_nd (Nat.le_refl 1)
+                  rw [esib, WayP]
+                  rcases softRel_one hr with ⟨_, h0, _⟩ | ⟨_, a1, _⟩
+                  · exact Or.inl h0
+                  · exact Or.inr a1
+                · obtain ⟨e1', _⟩ := wayPl_rel I (by omega) 1 (p.node, p.pre) (Nat.le_refl 1) (Jp.base _ _)
+                    (node, pre) (by rw [zpeg_one_left]; exact hr)
+                  refine Or.inr ?_
+                  rw [show node = (wayPl (p.node, p.pre) sibs).1 from congrArg Prod.fst e1']
+                  exact WayP.way sibs _
+              · rcases List.mem_cons.1 hx with rfl | hx
+                · refine Or.inl ?_
+                  show dl.1 = 0
+                  rw [hdl hne]
+                · exact Or.inr (I.sibWayP 1 (p.node, p.pre) L (Nat.le_refl 1) (Jp.base _ _) sL x hx hne)
+            refine Or.inr ⟨rfl, ?_, hw⟩
+            rcases hw with h0 | hw
+            · exact Or.inl h0
+            · exact WayP.sub sibs _ _ hw
+      have hbody : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b, HoonMap.get s.g.blocks o = some b ∧
+          b'.body = (if o = p.o then K else []) ++ b.body := by
+        intro o b' hb'
+        rw [hblk, hprep.blocks o] at hb'
+        cases hb0 : HoonMap.get s.g.blocks o with
+        | none => rw [hb0] at hb'; cases hb'
+        | some b =>
+          rw [hb0] at hb'
+          cases hb'
+          exact ⟨b, rfl, rfl⟩
+      cases hc : HoonMap.get s.soft p.o with
+      | none =>
+        refine hB.step (fun o c' hc' => ⟨c', by rw [hsoft'] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+          (fun l q hlq => ?_) ?_
+        · rcases labs l q hlq with ⟨h1, _⟩ | ⟨h1, h2, _⟩
+          · exact ⟨l, q, h1, rfl, Sub.refl _⟩
+          · exact ⟨e.o, p, hg, h1, h2⟩
+        · intro o c' hc' b' hb'
+          rw [hsoft'] at hc'
+          obtain ⟨b, hb, hbd⟩ := hbody o b' hb'
+          have ho : o ≠ p.o := fun e0 => by rw [e0, hc] at hc'; cases hc'
+          rw [if_neg ho] at hbd
+          exact ⟨b, [], hb, hbd, fun op hop => by cases hop⟩
+      | some c =>
+        have hcn : ∀ r ∈ flattenNeed c.ned, r < s.g.re := (hok.soft.regs p.o c hc).1
+        refine hB.gate hok hR (fun k => k = 0 ∨ WayP (p.node, p.pre) sibs k) hg hc hsoft'
+          (fun l q hlq => ?_) ?_
+        · rcases labs l q hlq with h1 | ⟨h1, h2, h3⟩
+          · exact Or.inl h1
+          · exact Or.inr ⟨h1, h2, h3⟩
+        · intro o b' hb'
+          obtain ⟨b, hb, hbd⟩ := hbody o b' hb'
+          refine ⟨b, if o = p.o then K else [], hb, hbd, fun ho => if_neg ho, fun op hop y hy => ?_⟩
+          by_cases ho : o = p.o
+          · rw [if_pos ho] at hop
+            rcases I.opTopsP hcn (p.node, p.pre) (hE p c hg hc) hnd op hop y hy with h0 | ⟨m, a1, a2, a3, a4⟩
+            · exact Or.inl h0
+            · refine Or.inr ⟨m, a1, a2, a3, fun k hk0 hpk => ?_⟩
+              rcases hpk with h0 | hpk
+              · exact absurd h0 hk0
+              · exact a4 k hk0 hpk
+          · rw [if_neg ho] at hop; cases hop
+
 end Formalization.SkaModel.RunSpec
