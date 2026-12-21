@@ -60,7 +60,7 @@ theorem run_entNoLax (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   intro e he p hp
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
   obtain ⟨c, hc'⟩ := Option.isSome_iff_exists.1 (hP.ok.sofp e.o p hp)
-  exact ((hE _ hq).1 p hp c hc').1
+  exact ((hE _ hq).1.1 p hp c hc').1
 
 /-- In the state that `+run` toward `%done` hands back, `then.nex` is no soft label. -/
 theorem run_thNoLab {s0 s1 : GenSf TM} {region : List Nat} {nex : NextL LS}
@@ -334,7 +334,7 @@ theorem run_preStS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   · have ho := hP.own.g.ent _ (hq e he) o c hc
     exact ⟨fun e' => (by have h2 := (hsoft e he hn).2; rw [e', hc] at h2; cases h2), ho.1, ho.2⟩
   · obtain ⟨c, hc'⟩ := Option.isSome_iff_exists.1 (hP.ok.sofp e.o p hp)
-    exact ((hE _ (hq e he)).1 p hp c hc').1
+    exact ((hE _ (hq e he)).1.1 p hp c hc').1
   · have ho := hP.own.th hnew o c hc
     exact ⟨fun e' => (by have h2 := hP.th_soft hnew; rw [e', hc] at h2; cases h2), ho.1, ho.2⟩
 

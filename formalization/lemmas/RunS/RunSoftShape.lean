@@ -520,7 +520,7 @@ theorem shape_reqTries {c : SoftCall} {q : Nat × Need × Nat × Nat} (hs : Shap
 
 /-- **(ENT-SHAPE) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back, at every nomm
 of `Cls`, `mono` `|`, the need of every entry of `nex.laz` at a soft label is of (ENT-SHAPE) at the part of its
-label, against the need in the record of its call.  From the closure in the class `PieceS` (`closesS`). -/
+label, against the need in the record of its call.  From the closure in the class of the round (`closesP`). -/
 theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
@@ -530,7 +530,7 @@ theorem run_entShape (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       ShapeE c.ned p.node e.sure.ned p.pre := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesS env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
   intro e he p hp c hc'
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩

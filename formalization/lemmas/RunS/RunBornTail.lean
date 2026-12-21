@@ -750,7 +750,7 @@ def BornIn (need : Bell → Option NeedOrd) (E : GenSf TM → Req → Prop) : Pr
     (q.sur.ned = c.ned ∧ p.node = 1 ∧ p.pre = 1) →
     need c.b = some (needToOrd c.ned) → E s q
 
-theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
+theorem BornIn.piece0 (need : Bell → Option NeedOrd) : BornIn need (PieceE0 need) :=
   fun _ _ p c hp hc hq hnl hfl _ hn =>
     ⟨fun p' hp' c' hc' => by
       rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
@@ -774,10 +774,10 @@ theorem BornIn.shape (need : Bell → Option NeedOrd) : BornIn need ShapeQ :=
         | exact Or.inl ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
         | (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
 
-/-- The born entry is in the class of the thirty-third run. -/
-theorem BornIn.pieceS (need : Bell → Option NeedOrd) : BornIn need (PieceS need) :=
+/-- The born entry is in the class of the round. -/
+theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
   fun s q p c hp hc hq hnl hfl hsh hn =>
-    ⟨BornIn.piece need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
+    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
 
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
