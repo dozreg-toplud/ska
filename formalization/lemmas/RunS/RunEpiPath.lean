@@ -949,6 +949,38 @@ theorem EJ.seq {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th1 : Nat} 
     · exact Or.inl ⟨by omega, by rw [h']; exact hnew.resolve_left (by omega)⟩
     · exact Or.inr ⟨by omega, by rw [h']; exact (hj a).noEdge⟩)
 
+/-- **Two steps in a row, the second toward a goal with several targets** (`%pick`; `BornP.seqE` is the case of
+one target): every target of the goal at or above `n` was free in `s1`, and `th0` is any label that was. -/
+theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : Nat} (hok1 : StOK s1)
+    (hn : n ≤ s1.g.bo) (h0 : BornP n s1 th0) (h1 : ∀ g, T1 g → n ≤ g → BornP n s1 g)
+    (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s') (hE : EJ s1.g.bo s1 s' T1)
+    (hnew : s1.g.bo ≤ th2 ∨ T1 th2) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 := by
+  have hP := hE.pfr
+  have hT : ThP s1.g.bo s1 s' T1 th2 := by
+    rcases Nat.lt_or_ge th2 s1.g.bo with a | a
+    · exact ThP.old hP (hnew.resolve_left (by omega)) a
+    · exact hE.thP a (hj a).noEdge
+  intro x c ep body hc hk ha hx
+  by_cases hx1 : x < s1.g.bo
+  · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
+    have hep : ep < s1.g.bo := hok1.soft.epi x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
+    obtain ⟨d1, d2⟩ := h0 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
+    refine ⟨fun hb => ?_, fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
+    obtain ⟨g, hg, hbg⟩ := hT x ep hep hb
+    rcases Nat.lt_or_ge g n with hg' | hg'
+    · exact d2 g hg' hbg
+    · exact (h1 g hg hg' x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx).1 hbg
+  · obtain ⟨d1, d2⟩ := h2 x c ep body hc hk ha (by omega)
+    exact ⟨d1, fun u hu => d2 u (by omega)⟩
+
+/-- **A gate behind a call** (`+copy`, `+lerf`, `+kerf`): no call is born, the records of the old calls keep
+kind and `aux`, and the gate hands back a new block that nothing jumps to, or the target it was given. -/
+theorem BornP.gate {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th1) (hnone : ∀ x, s1.g.bo ≤ x → HoonMap.get s'.soft x = Option.none)
+    (hR : RecFr s1.g.bo s1 s') (hE : EJ s1.g.bo s1 s' (fun t => t = th1))
+    (hnew : s1.g.bo ≤ th2 ∨ th2 = th1) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 :=
+  BornP.seqE hok1 hn h1 (BornP.none hnone) hR hE hnew hj
+
 /-- No edge of the state goes to a label at or above `bo-gen`: nothing jumps there. -/
 theorem NoJmp.of_elt {s : GenSf TM} (h : ELt s) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp s t :=
   ⟨fun o b hb hm => by have := (h o t (Edge.of_blk hb hm)).2; omega,
