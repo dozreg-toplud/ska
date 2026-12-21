@@ -439,4 +439,204 @@ theorem lazeFrom_ret {n ax : Nat} (hax : 2 ≤ ax) {laz : Laze LS} (h : LazeOK n
   exact ⟨⟨sur, ents⟩, by unfold lazeFrom; rw [es]; simp only [Option.bind_some, ee]; rfl,
     ⟨hs, fun e he => (q e he).1, wayFn_sub h.way fun e he => (q e he).2⟩, fun e he => (q e he).2⟩
 
+/-! ## `+laze-copy` -/
+
+/-- Entries of the two lists with one identifier have one way. -/
+def Compat (A B : List (LazeEnt LS)) : Prop := ∀ e1 ∈ A, ∀ e2 ∈ B, e1.o = e2.o → e1.way = e2.way
+
+theorem wayFn_append {A B : List (LazeEnt LS)} (hA : WayFn A) (hB : WayFn B) (hc : Compat A B) :
+    WayFn (A ++ B) := by
+  intro e1 h1 e2 h2 eo
+  rcases List.mem_append.1 h1 with h1 | h1 <;> rcases List.mem_append.1 h2 with h2 | h2
+  · exact hA e1 h1 e2 h2 eo
+  · exact hc e1 h1 e2 h2 eo
+  · exact (hc e2 h2 e1 h1 eo.symm).symm
+  · exact hB e1 h1 e2 h2 eo
+
+theorem uniOrd_ne_none {a b : NeedOrd} (ha : NormO a) (hb : NormO b) (hne : a ≠ NeedOrd.none) :
+    uniOrd a b ≠ NeedOrd.none := by
+  intro e
+  have h := (leO_uni a b ha hb).1.1
+  rw [e] at h
+  cases a <;> first | exact hne rfl | simp [LeO] at h
+
+theorem uniSure_ok {a b : SureO LS} (ha : SureOK a) (hb : SureOK b) :
+    SureOK (⟨uniOrd a.ned b.ned, HoonSet.uni a.lok b.lok⟩ : SureO LS) :=
+  ⟨normO_uni ha.1 hb.1, by
+    show 0 ∉ HoonSet.toList (HoonSet.uni a.lok b.lok)
+    rw [HoonSet.mem_uni]; rintro (h | h)
+    · exact ha.2 h
+    · exact hb.2 h⟩
+
+theorem uniSure_ne {a b : SureO LS} (ha : SureOK a) (hb : SureOK b) (hne : sureEmptyO a = false) :
+    sureEmptyO (⟨uniOrd a.ned b.ned, HoonSet.uni a.lok b.lok⟩ : SureO LS) = false := by
+  rw [Bool.eq_false_iff] at hne ⊢
+  intro h
+  apply hne
+  simp only [sureEmptyO, Bool.and_eq_true, decide_eq_true_eq] at h ⊢
+  obtain ⟨h1, h2⟩ := h
+  refine ⟨Classical.byContradiction fun hx => uniOrd_ne_none ha.1 hb.1 hx h1, ?_⟩
+  rw [HoonSet.small_iff] at h2 ⊢
+  exact fun x hx => h2 x ((HoonSet.mem_uni _ _ _).2 (Or.inl hx))
+
+theorem mem_of_getLast {α : Type} : ∀ (l : List α) (a : α), l.getLast? = some a → a ∈ l
+  | [], a, h => by simp at h
+  | [x], a, h => by simp at h; simp [h]
+  | x :: y :: r, a, h => by
+    rw [List.getLast?_cons_cons] at h
+    exact List.mem_cons_of_mem _ (mem_of_getLast (y :: r) a h)
+
+theorem lazeMergeEnt_ret {n : Nat} (sofs : LS) {sec : List (LazeEnt LS)} {e : LazeEnt LS} (he : EntOK n e)
+    (hsec : ∀ m ∈ sec, EntOK n m) (hc : ∀ m ∈ sec, e.o = m.o → e.way = m.way) :
+    ∃ e', lazeMergeEnt sofs sec e = some e' ∧ EntOK n e' ∧ e'.o = e.o ∧ e'.way = e.way := by
+  unfold lazeMergeEnt
+  split
+  · exact ⟨e, rfl, he, rfl, rfl⟩
+  · cases hl : lastE sec e.o with
+    | none => exact ⟨e, rfl, he, rfl, rfl⟩
+    | some m =>
+      have hm := List.mem_filter.1 (mem_of_getLast _ _ hl)
+      have hmo : m.o = e.o := by simpa using hm.2
+      have hw : e.way = m.way := hc m hm.1 hmo.symm
+      have hne := uniSure_ne he.1 (hsec m hm.1).1 he.2.1
+      refine ⟨⟨e.o, e.way, ⟨uniOrd e.sure.ned m.sure.ned, HoonSet.uni e.sure.lok m.sure.lok⟩⟩, ?_,
+        ⟨uniSure_ok he.1 (hsec m hm.1).1, hne, he.2.2⟩, rfl, rfl⟩
+      simp [hw, lazeEntNe, hne]
+
+/-- **`+laze-copy` returns** on two lazes whose entries with one identifier have one way (`%flat-tag-way` and
+`%flat-ne` are not reached); an entry of the result has the identifier and the way of an entry of one of them. -/
+theorem lazeCopy_ret {n : Nat} (sofs : LS) {a b : Laze LS} (ha : LazeOK n a) (hb : LazeOK n b)
+    (hc : Compat a.ents b.ents) :
+    ∃ l, lazeCopy sofs a b = some l ∧ LazeOK n l ∧ ∀ e ∈ l.ents, FromG (a.ents ++ b.ents) e := by
+  have hsur := uniSure_ok ha.sure hb.sure
+  have hw : WayFn (a.ents ++ b.ents) := wayFn_append ha.way hb.way hc
+  unfold lazeCopy
+  dsimp only
+  by_cases h2 : b.ents.isEmpty = true
+  · rw [if_pos h2]
+    exact ⟨_, rfl, ⟨hsur, ha.ent, ha.way⟩, fun e he => FromG.mem (List.mem_append_left _ he)⟩
+  · rw [if_neg h2]
+    by_cases h1 : a.ents.isEmpty = true
+    · rw [if_pos h1]
+      exact ⟨_, rfl, ⟨hsur, hb.ent, hb.way⟩, fun e he => FromG.mem (List.mem_append_right _ he)⟩
+    · rw [if_neg h1]
+      obtain ⟨ms, ems, q⟩ := mapM_some (lazeMergeEnt sofs b.ents) (fun y => EntOK n y ∧ FromG a.ents y) a.ents
+        (fun e he => by
+          obtain ⟨e', ee, q1, q2, q3⟩ := lazeMergeEnt_ret sofs (ha.ent e he) hb.ent (fun m hm => hc e he m hm)
+          exact ⟨e', ee, q1, e, he, q2.symm, q3.symm⟩)
+      rw [ems]
+      refine ⟨_, rfl, ?_⟩
+      have hsub : ∀ e ∈ ms ++ b.ents.filter (fun e =>
+          !((a.ents.any fun x => x.o == e.o) && !sofsHas sofs e.o)), EntOK n e ∧ FromG (a.ents ++ b.ents) e := by
+        intro e he
+        rcases List.mem_append.1 he with he | he
+        · obtain ⟨x, hx, e1, e2⟩ := (q e he).2
+          exact ⟨(q e he).1, x, List.mem_append_left _ hx, e1, e2⟩
+        · have hin := (List.mem_filter.1 he).1
+          exact ⟨hb.ent e hin, FromG.mem (List.mem_append_right _ hin)⟩
+      exact ⟨⟨hsur, fun e he => (hsub e he).1, wayFn_sub hw fun e he => (hsub e he).2⟩, fun e he => (hsub e he).2⟩
+
+theorem lazeCopyM_ret {a b : Laze LS} {st : RSt LS} (ha : LazeOK st.idg a) (hb : LazeOK st.idg b)
+    (hc : Compat a.ents b.ents) :
+    SR (lazeCopyM a b) st (fun l st' => st = st' ∧ LazeOK st.idg l ∧ ∀ e ∈ l.ents, FromG (a.ents ++ b.ents) e) := by
+  obtain ⟨l, e, q1, q2⟩ := lazeCopy_ret st.sofs ha hb hc
+  have h' : lazeCopyM a b st = (lazeCopy st.sofs a b).map (·, st) := rfl
+  exact ⟨l, st, by rw [h', e]; rfl, rfl, q1, q2⟩
+
+/-! ## The arms that take identifiers -/
+
+theorem lazeOK_cons {n i : Nat} {s : SureO LS} {w : LazeWay} {es : List (LazeEnt LS)} (hs : SureOK s)
+    (hne : sureEmptyO s = false) (hi : i < n) (hes : ∀ e ∈ es, EntOK i e) (hw : WayFn es) :
+    LazeOK n (⟨SureO.bunt, ⟨i, w, s⟩ :: es⟩ : Laze LS) := by
+  refine ⟨sureOK_bunt, ?_, ?_⟩
+  · intro e he
+    rcases List.mem_cons.1 he with rfl | he
+    · exact ⟨hs, hne, hi⟩
+    · exact (hes e he).mono (Nat.le_of_lt hi)
+  · intro e1 h1 e2 h2 eo
+    rcases List.mem_cons.1 h1 with rfl | h1 <;> rcases List.mem_cons.1 h2 with rfl | h2
+    · rfl
+    · have := (hes e2 h2).2.2; exact absurd eo (by show i ≠ e2.o; omega)
+    · have := (hes e1 h1).2.2; exact absurd eo (by show e1.o ≠ i; omega)
+    · exact hw e1 h1 e2 h2 eo
+
+/-- **`+laze-bound`** at a new identifier. -/
+theorem lazeBound_ok {i : Nat} {lf : Laze LS} (h : LazeOK i lf) :
+    LazeOK (i + 1) (lazeBound i lf) ∧ ∀ e ∈ (lazeBound i lf).ents, e.o = i ∨ e ∈ lf.ents := by
+  unfold lazeBound lazeEntIf
+  by_cases hs : sureEmptyO lf.sure = true
+  · rw [if_pos hs]
+    exact ⟨⟨sureOK_bunt, fun e he => (h.ent e he).mono (Nat.le_succ i), h.way⟩, fun e he => Or.inr he⟩
+  · rw [if_neg hs]
+    refine ⟨lazeOK_cons h.sure (by simpa using hs) (Nat.lt_succ_self i) h.ent h.way, ?_⟩
+    intro e he
+    rcases List.mem_cons.1 he with rfl | he
+    · exact Or.inl rfl
+    · exact Or.inr he
+
+/-- **`+laze-past` returns** where `+hinted` does. -/
+theorem lazePast_ret {env : ShapeEnv} {laz : Laze LS} {nom : Nomm} {st : RSt LS} (h : LazeOK st.idg laz)
+    (hh : ∃ b, hinted env.pure nom = some b) :
+    SR (lazePast env laz nom) st (fun l st' => st.idg ≤ st'.idg ∧ LazeOK st'.idg l ∧
+      ∀ e ∈ l.ents, st.idg ≤ e.o ∨ e ∈ laz.ents) := by
+  unfold lazePast
+  by_cases hs : sureEmptyO laz.sure = true
+  · rw [if_pos hs]; exact SR.pure ⟨Nat.le_refl _, h, fun e he => Or.inr he⟩
+  · rw [if_neg hs]
+    obtain ⟨b, eb⟩ := hh
+    refine SR.bind (SR.lift eb (Q := fun a st' => b = a ∧ st = st') ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    cases b with
+    | false => exact SR.pure ⟨Nat.le_refl _, h, fun e he => Or.inr he⟩
+    | true =>
+      refine SR.bind (SR.id st) ?_
+      rintro i st1 ⟨rfl, e1⟩
+      refine SR.pure ⟨by omega, ?_, ?_⟩
+      · exact lazeOK_cons h.sure (by simpa using hs) (by omega) h.ent h.way
+      · intro e he
+        rcases List.mem_cons.1 he with rfl | he
+        · exact Or.inl (Nat.le_refl _)
+        · exact Or.inr he
+
+theorem soundS_none (env : ShapeEnv) (nom : Nomm) : soundS env nom NeedOrd.none = some true := by
+  unfold soundS soundFar
+  cases nom <;> rfl
+
+/-- **`+laze-past-if` returns** where `+sound` does (`%flat-ne` is not reached: `+sound` holds of a need
+`%none`). -/
+theorem lazePastIf_ret {env : ShapeEnv} {laz : Laze LS} {nom : Nomm} {st : RSt LS} (h : LazeOK st.idg laz)
+    (hh : ∀ ned, ∃ b, soundS env nom ned = some b) :
+    SR (lazePastIf env laz nom) st (fun l st' => st.idg ≤ st'.idg ∧ LazeOK st'.idg l ∧
+      ∀ e ∈ l.ents, st.idg ≤ e.o ∨ e ∈ laz.ents) := by
+  unfold lazePastIf
+  have hk : SR (if HoonSet.small laz.sure.lok then shLiftS (soundS env nom laz.sure.ned) else Pure.pure false :
+      SM LS Bool) st (fun keep st' => st = st' ∧ (keep = false → sureEmptyO laz.sure = false)) := by
+    by_cases hs : HoonSet.small laz.sure.lok = true
+    · rw [if_pos hs]
+      obtain ⟨b, eb⟩ := hh laz.sure.ned
+      refine SR.lift eb ⟨rfl, fun hb => ?_⟩
+      subst hb
+      have hne : laz.sure.ned ≠ NeedOrd.none := fun e => by
+        rw [e, soundS_none] at eb; cases eb
+      simp [sureEmptyO, hne]
+    · rw [if_neg hs]
+      exact SR.pure ⟨rfl, fun _ => by simp [sureEmptyO, hs]⟩
+  refine SR.bind hk ?_
+  rintro keep _ ⟨rfl, hkeep⟩
+  cases keep with
+  | true => exact SR.pure ⟨Nat.le_refl _, h, fun e he => Or.inr he⟩
+  | false =>
+    have hne := hkeep rfl
+    refine SR.bind (SR.id st) ?_
+    rintro i st1 ⟨rfl, e1⟩
+    refine SR.bind (SR.lift (a := ⟨st.idg, [], laz.sure⟩) (Q := fun a st' => ⟨st.idg, [], laz.sure⟩ = a ∧ st1 = st')
+      (by simp [lazeEntNe, hne]) ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    refine SR.pure ⟨by omega, ?_, ?_⟩
+    · exact lazeOK_cons h.sure hne (by omega) h.ent h.way
+    · intro e he
+      rcases List.mem_cons.1 he with rfl | he
+      · exact Or.inl (Nat.le_refl _)
+      · exact Or.inr he
+
 end Formalization.SkaModel.Total
