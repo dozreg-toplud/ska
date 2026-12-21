@@ -219,7 +219,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
         fun y hy => by rw [hre2, hc2]; exact ⟨(hreg1 y (hreg' y hy)).1, (hreg1 y (hreg' y hy)).2.1⟩,
         hnd', fun y hy hy' => (hreg1 y (hreg' y hy')).2.2 hy,
         sureRequireLook_lax sur g g1 t lop h1 pre.lax⟩
-    obtain ⟨s3, S3, D3⟩ := meet_law x l t g2 g' hm mpre
+    obtain ⟨s3, S3, D3, U3⟩ := meet_law x l t g2 g' hm mpre
     have DF : DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := fun y hy hn hN =>
       D3 y (by rw [hre2]; omega) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
         (defsG_addOps ha ok1.nodrop g.re (fun y => y ∈ flattenNeed sur.ned) (fun p hp d hd => by

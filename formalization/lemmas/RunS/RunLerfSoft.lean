@@ -387,18 +387,6 @@ structure GPreS (N : Nat) (l : Need) (s : GenSf TM) (x : Nat) (sur : Sure LS) (s
   call : HoonMap.get s.soft sp.o = some c
   nolax : noLax sur.ned = true
 
-/-- The registers of a move or an immediate of `LopIn S D` are in `S` or in `D`. -/
-theorem LopIn.regs {S D : List Nat} {p : Pole} (h : LopIn S D p) : ∀ y ∈ Opt.poleRegs p, y ∈ S ∨ y ∈ D := by
-  intro y hy
-  cases p <;> first
-    | exact h.elim
-    | (simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
-       first
-        | (rcases hy with rfl | rfl
-           · exact Or.inl h.1
-           · exact Or.inr h.2)
-        | (subst hy; exact Or.inr h))
-
 /-- **The law of the gate of `+lerf` at an entry at a soft label** (Hoon lines 4912 to 4924), with the registers
 of the ops (thirty-fourth run, for (BOND-POS)): each is a register of the entry or at or above `N`.  The state takes a
 step that changes the block of the bond of the call only, the label is retired, and the block of the bond has ops

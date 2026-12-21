@@ -799,6 +799,50 @@ theorem cut_unp {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t 
     subst hpar
     rfl
 
+/-- **(USES) of the cut**: the block `o` names nothing, the test names the flag `g`, the two branches name the
+copies (new registers), the join names nothing, and the block `in` names what `o` named. -/
+theorem cut_use {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t t0 t1 : Need} {R : Nat}
+    (hok : GOK G) (hok' : GOK (cutG G o b tag g t t0 t1 R)) (ho : o < G.bo)
+    (hb : HoonMap.get G.blocks o = some b) (hpar : b.par = []) (hR : G.re ≤ R)
+    (ht : ∀ x ∈ flattenNeed t, x < G.re ∧ HoonMap.get G.cond x = none)
+    (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) (P : Nat → Prop) (hg : P g) :
+    UseG G (cutG G o b tag g t t0 t1 R) o P := by
+  obtain ⟨Uo, Uif, U0, U1, Uj, Uin⟩ := cut_unp (tag := tag) (g := g) (t := t) (t0 := t0) (t1 := t1) hok ho hb
+    hpar hR ht hfresh
+  obtain ⟨bu, hbu⟩ : ∃ bu, HoonMap.get (unpM G) o = some bu := ⟨_, by rw [get_unpM, hb]; rfl⟩
+  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_⟩
+  · have hlt : y < G.bo + 5 := hok'.unp_lt hb'
+    by_cases h0 : y = o
+    · rw [h0, Uo] at hb'; cases hb'
+      simp [bregs, Opt.finRegs, Opt.jmpRegs] at hx
+    by_cases h4 : y = G.bo + 4
+    · rw [h4, Uif] at hb'; cases hb'
+      simp [bregs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+      rw [hx]; exact Or.inr (Or.inl hg)
+    by_cases h1 : y = G.bo
+    · rw [h1, U0] at hb'; cases hb'
+      simp [bregs, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hx
+      exact Or.inl (hfresh x (Or.inl hx)).1
+    by_cases h2 : y = G.bo + 1
+    · rw [h2, U1] at hb'; cases hb'
+      simp [bregs, Opt.finRegs, Opt.jmpRegs, filterMap_id_map_some] at hx
+      exact Or.inl (hfresh x (Or.inr hx)).1
+    by_cases h3 : y = G.bo + 3
+    · rw [h3, Uj] at hb'; cases hb'
+      simp [bregs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+    by_cases h5 : y = G.bo + 2
+    · rw [h5, (Uin bu hbu).1] at hb'; cases hb'
+      exact Or.inr (Or.inr ⟨_, hbu, hx⟩)
+    · exfalso
+      rcases hy with hy | hy
+      · exact h0 hy
+      · omega
+  · have hk' : HoonMap.get (HoonMap.put G.cond R (g, tag)) k = some e := hk
+    rw [HoonMap.get_put] at hk'
+    by_cases hkR : k = R
+    · rw [if_pos hkR] at hk'; cases hk'; exact Or.inr ⟨by omega, Or.inr hg⟩
+    · rw [if_neg hkR] at hk'; exact Or.inl hk'
+
 /-! ## 4. The law of `+meet-lax` -/
 
 /-- **The law of `+meet-lax`** from the laws of its two arms: `+meet` from the register, `+meet` from the
@@ -843,7 +887,7 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
       rw [hre3, hc3 x (by omega)]
       exact ⟨by omega, pre.ok.cond_none this.1⟩
   have DC : DefsG G G3 (fun x => x ∈ flattenNeed t) := by rw [hG3]; exact cut_dfs pre.ok hb hpar hR pre.treg
-  obtain ⟨s0, S0, D0⟩ := ih0 G.bo t0 G3 G4 hm0 ⟨ok3, by rw [hbo3]; omega,
+  obtain ⟨s0, S0, D0, Y0⟩ := ih0 G.bo t0 G3 G4 hm0 ⟨ok3, by rw [hbo3]; omega,
     fun x hx => by
       simp only [flattenNeed, List.mem_singleton] at hx
       rw [hx, hre3]; omega,
@@ -855,7 +899,7 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
   have ok4 := s0.ok ok3
   have hbo4 : G.bo + 5 ≤ G4.bo := by rw [← hbo3]; exact s0.bo_le
   have hre4 : R + 1 ≤ G4.re := by rw [← hre3]; exact s0.re_le
-  obtain ⟨s1, S1, D1⟩ := ih1 (G.bo + 1) t1 G4 G' hm1 ⟨ok4, by omega,
+  obtain ⟨s1, S1, D1, Y1⟩ := ih1 (G.bo + 1) t1 G4 G' hm1 ⟨ok4, by omega,
     fun x hx => by
       have := pre.lreg x (hinl x hx); omega,
     fun x hx => s0.treg (fresh3 x (Or.inr hx)), nd1,
@@ -870,9 +914,24 @@ theorem meetLaxLaw {o g r : Nat} {h tt t : Need}
       rw [s0.tags (G.bo + 1) (by rw [hbo3]; omega), tg1] at h; cases h; exact htag)
   have sAll : Step G G' (· = o) (fun tg => HoonMap.get G.tags o = some tg) :=
     (sC.trans s0' (fun x hx (e : x = G.bo) => by omega)).trans s1' (fun x hx (e : x = G.bo + 1) => by omega)
+  have UC : UseG G G3 o (fun x => x ∈ flattenNeed (Need.lax g r h tt) ∨ x ∈ flattenNeed t) := by
+    rw [hG3]
+    exact cut_use pre.ok (by rw [← hG3]; exact ok3) pre.ho hb hpar hR pre.treg hfresh _
+      (Or.inl (by simp [flattenNeed]))
+  have UAll : UseG G G' o (fun x => x ∈ flattenNeed (Need.lax g r h tt) ∨ x ∈ flattenNeed t) :=
+    UseG.trans pre.ok
+      (UseG.trans pre.ok UC sC Y0 s0 (Or.inr (Nat.le_refl _)) (fun x hx => by
+        rcases hx with hx | hx
+        · simp only [flattenNeed, List.mem_singleton] at hx
+          exact Or.inr (Or.inl (by rw [hx]; simp [flattenNeed]))
+        · exact Or.inl (hfresh x (Or.inl hx)).1))
+      (sC.trans s0' (fun x hx (e : x = G.bo) => by omega)) Y1 s1 (Or.inr (by omega)) (fun x hx => by
+        rcases hx with hx | hx
+        · exact Or.inr (Or.inl (hinl x hx))
+        · exact Or.inl (hfresh x (Or.inr hx)).1)
   refine ⟨sAll, ?_, (DC.trans D0 (by rw [hre3]; omega) (fun x hx h => by
       have := hfresh x (Or.inl h); omega)).trans D1 (by omega) (fun x hx h => by
-      have := hfresh x (Or.inr h); omega)⟩
+      have := hfresh x (Or.inr h); omega), UAll⟩
   -- the open code of the six blocks in the last state
   have fr : ∀ x, x < G3.bo → x ≠ G.bo → x ≠ G.bo + 1 → HoonMap.get (unpM G') x = HoonMap.get (unpM G3) x :=
     fun x hx a c => by
