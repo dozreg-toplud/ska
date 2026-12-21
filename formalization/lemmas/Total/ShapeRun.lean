@@ -880,4 +880,187 @@ theorem softTest_some {env : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun}
     rw [e, soundS_none] at es
     cases es
 
+/-! ## The join of two sub-runs -/
+
+theorem fromG_nil {e : LazeEnt LS} : ¬ FromG [] e := fun ⟨_, h, _⟩ => nomatch h
+
+theorem FromG.of_eq {G : List (LazeEnt LS)} {x y : LazeEnt LS} (h : FromG G y) (eo : y.o = x.o)
+    (ew : y.way = x.way) : FromG G x := by
+  obtain ⟨z, hz, d1, d2⟩ := h
+  exact ⟨z, hz, d1.trans eo, d2.trans ew⟩
+
+/-- **`+laze-copy` of two sub-runs.**  The entries of the second are new within `[lo, hi)` or come from the goal
+`G`; those of the first are new outside `[lo, hi)` or come from `G`; the identifiers of `G` are below `n0`. -/
+theorem copy_node {G : List (LazeEnt LS)} {n0 lo hi : Nat} {l1 l2 : Laze LS} {st : RSt LS}
+    (hG : WayFn G) (hGlt : ∀ e ∈ G, e.o < n0) (hlo : n0 ≤ lo)
+    (h1 : LazeOK st.idg l1) (h2 : LazeOK st.idg l2)
+    (hA : ∀ e ∈ l1.ents, ((e.o < lo ∨ hi ≤ e.o) ∧ n0 ≤ e.o) ∨ FromG G e)
+    (hB : ∀ e ∈ l2.ents, (lo ≤ e.o ∧ e.o < hi) ∨ FromG G e) :
+    SR (lazeCopyM l1 l2) st (fun l st' => st = st' ∧ LazeOK st.idg l ∧ ∀ e ∈ l.ents, Old G n0 e) := by
+  have hc : Compat l1.ents l2.ents := by
+    intro e1 m1 e2 m2 eo
+    rcases hA e1 m1 with ⟨ha, hb⟩ | ⟨x, hx, a1, a2⟩ <;> rcases hB e2 m2 with ⟨hc, hd⟩ | ⟨y, hy, b1, b2⟩
+    · exfalso; omega
+    · have := hGlt y hy; exfalso; omega
+    · have := hGlt x hx; exfalso; omega
+    · rw [← a2, ← b2]; exact hG x hx y hy (by omega)
+  refine (lazeCopyM_ret h1 h2 hc).mono ?_
+  rintro l st' ⟨e, hl, hsub⟩
+  refine ⟨e, hl, fun x hx => ?_⟩
+  obtain ⟨y, hy, c1, c2⟩ := hsub x hx
+  rcases List.mem_append.1 hy with hy | hy
+  · rcases hA y hy with ⟨_, hb⟩ | hf
+    · exact Or.inl (c1 ▸ hb)
+    · exact Or.inr (hf.of_eq c1 c2)
+  · rcases hB y hy with ⟨hb, _⟩ | hf
+    · exact Or.inl (by omega)
+    · exact Or.inr (hf.of_eq c1 c2)
+
+/-- The same where every entry of the first is new, at or above `hi`, and the second was made below `hi`. -/
+theorem copy_new {G : List (LazeEnt LS)} {n0 hi : Nat} {l1 l2 : Laze LS} {st : RSt LS}
+    (hG : WayFn G) (hGlt : ∀ e ∈ G, e.o < n0) (hn : n0 ≤ hi) (hhi : hi ≤ st.idg)
+    (h1 : LazeOK st.idg l1) (h2 : LazeOK hi l2)
+    (hA : ∀ e ∈ l1.ents, hi ≤ e.o) (hB : ∀ e ∈ l2.ents, Old G n0 e) :
+    SR (lazeCopyM l1 l2) st (fun l st' => st = st' ∧ LazeOK st.idg l ∧ ∀ e ∈ l.ents, Old G n0 e) :=
+  copy_node (lo := n0) (hi := hi) hG hGlt (Nat.le_refl _) h1 (h2.mono hhi)
+    (fun e he => Or.inl ⟨Or.inr (hA e he), Nat.le_trans hn (hA e he)⟩)
+    (fun e he => by
+      rcases hB e he with h | h
+      · exact Or.inl ⟨h, (h2.ent e he).2.2⟩
+      · exact Or.inr h)
+
+/-- **What a sub-run gives back**: `id-gen` does not fall, the invariant, and every entry is new or has the
+identifier and the way of an entry of the goal. -/
+abbrev SRet (G : List (LazeEnt LS)) (m : SM LS (Laze LS)) (st : RSt LS) : Prop :=
+  SR m st (fun l st' => st.idg ≤ st'.idg ∧ LazeOK st'.idg l ∧ ∀ e ∈ l.ents, Old G st.idg e)
+
+/-- The clause of the induction for a sub-nomm: its run returns from every goal with the invariant. -/
+abbrev RunOK (r : GoalS LS → SM LS (Laze LS)) : Prop :=
+  ∀ (g : GoalS LS) (st : RSt LS), LazeOK st.idg (simpleS g) → SRet (simpleS g).ents (r g) st
+
+theorem SRet.weaken {G : List (LazeEnt LS)} {m : SM LS (Laze LS)} {st : RSt LS} (h : SRet [] m st) :
+    SRet G m st :=
+  SR.mono h fun l st' ⟨a, b, c⟩ => ⟨a, b, fun e he => by
+    rcases c e he with h | h
+    · exact Or.inl h
+    · exact absurd h fromG_nil⟩
+
+theorem old_nil {n : Nat} {e : LazeEnt LS} (h : Old [] n e) : n ≤ e.o := by
+  rcases h with h | h
+  · exact h
+  · exact absurd h fromG_nil
+
+/-- Two sub-runs from goals with no entry, `+laze-past` between them, `+laze-copy` (the cases `%5`, `%12`, `%2`
+with no bell, a cell under `%pick`). -/
+theorem bin_ret {env : ShapeEnv} {p : Nomm} {r1 r2 : SM LS (Laze LS)} {st : RSt LS}
+    (h2 : ∀ st, SRet [] r2 st) (h1 : ∀ st, SRet [] r1 st) (hh : ∃ b, hinted env.pure p = some b) :
+    SRet [] (do let l2 ← r2; let l2 ← lazePast env l2 p; let l1 ← r1; lazeCopyM l1 l2) st := by
+  refine SR.bind (h2 st) ?_
+  rintro l2 st1 ⟨m1, ok2, old2⟩
+  refine SR.bind (lazePast_ret ok2 hh) ?_
+  rintro l2' st2 ⟨m2, ok2', old2'⟩
+  refine SR.bind (h1 st2) ?_
+  rintro l1 st3 ⟨m3, ok1, old1⟩
+  refine (copy_new (G := []) (n0 := st.idg) (hi := st2.idg) (fun _ he => nomatch he) (fun _ he => nomatch he)
+    (by omega) m3 ok1 ok2' (fun e he => old_nil (old1 e he)) (fun e he => ?_)).mono ?_
+  · rcases old2' e he with h | h
+    · exact Or.inl (by omega)
+    · exact Or.inl (by have := old_nil (old2 e h); omega)
+  · rintro l st' ⟨rfl, hl, ho⟩
+    exact ⟨by omega, hl, ho⟩
+
+/-- The two halves of a goal: `+laze-past` of the first, the sub-run of the second, `+laze-past`, the sub-run of
+the first, `+laze-copy` (a cell under `%next`, the case `%10`). -/
+theorem split_node {env : ShapeEnv} {x y : Nomm} {r1 r2 : GoalS LS → SM LS (Laze LS)} {G : List (LazeEnt LS)}
+    {hed tel : Laze LS} {st : RSt LS} (hG : WayFn G) (hGlt : ∀ e ∈ G, e.o < st.idg)
+    (okh : LazeOK st.idg hed) (okt : LazeOK st.idg tel) (subh : ∀ e ∈ hed.ents, FromG G e)
+    (subt : ∀ e ∈ tel.ents, FromG G e) (h2 : RunOK r2) (h1 : RunOK r1)
+    (hx : ∃ b, hinted env.pure x = some b) (hy : ∃ b, hinted env.pure y = some b) :
+    SRet G (do
+      let hed ← lazePast env hed x
+      let l2 ← r2 (GoalS.next tel)
+      let l2 ← lazePast env l2 y
+      let l1 ← r1 (GoalS.next hed)
+      lazeCopyM l1 l2) st := by
+  refine SR.bind (lazePast_ret okh hx) ?_
+  rintro hed' st1 ⟨m1, okh', oldh'⟩
+  refine SR.bind (h2 (GoalS.next tel) st1 (okt.mono m1)) ?_
+  rintro l2 st2 ⟨m2, ok2, old2⟩
+  refine SR.bind (lazePast_ret ok2 hy) ?_
+  rintro l2' st3 ⟨m3, ok2', old2'⟩
+  refine SR.bind (h1 (GoalS.next hed') st3 (okh'.mono (by omega))) ?_
+  rintro l1 st4 ⟨m4, ok1, old1⟩
+  refine (copy_node (G := G) (n0 := st.idg) (lo := st1.idg) (hi := st3.idg) hG hGlt m1 ok1 (ok2'.mono m4)
+    (fun e he => ?_) (fun e he => ?_)).mono ?_
+  · rcases old1 e he with h | ⟨z, hz, a1, a2⟩
+    · exact Or.inl ⟨Or.inr h, by omega⟩
+    · rcases oldh' z hz with h | h
+      · have := (okh'.ent z hz).2.2
+        exact Or.inl ⟨Or.inl (by omega), by omega⟩
+      · exact Or.inr ((subh z h).of_eq a1 a2)
+  · rcases old2' e he with h | h
+    · exact Or.inl ⟨by omega, (ok2'.ent e he).2.2⟩
+    · rcases old2 e h with h' | h'
+      · exact Or.inl ⟨h', by have := (ok2.ent e h).2.2; omega⟩
+      · exact Or.inr (h'.trans subt)
+  · rintro l st' ⟨rfl, hl, ho⟩
+    exact ⟨by omega, hl, ho⟩
+
+/-- The case `[^ *]` under `[%next laz]`. -/
+theorem consNext_ret {env : ShapeEnv} {p q : Nomm} {rp rq : GoalS LS → SM LS (Laze LS)} {laz : Laze LS}
+    {st : RSt LS} (hl : LazeOK st.idg laz) (hq : RunOK rq) (hp : RunOK rp)
+    (hhp : ∃ b, hinted env.pure p = some b) (hhq : ∃ b, hinted env.pure q = some b) :
+    SRet laz.ents (consNext env rp rq p q laz) st := by
+  obtain ⟨hed, tel, es, okh, okt, subh, subt⟩ := lazeSplit_ret hl
+  unfold consNext
+  refine SR.bind (SR.lift es (Q := fun a st' => (hed, tel) = a ∧ st = st') ⟨rfl, rfl⟩) ?_
+  rintro _ _ ⟨rfl, rfl⟩
+  exact split_node hl.way (fun e he => (hl.ent e he).2.2) okh okt subh subt hq hp hhq hhp
+
+/-! ## The case `%6` -/
+
+/-- **The branches of a `%6`** under a goal with no entry: every entry of the result is new. -/
+theorem sixBranch_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {gb : GoalS LS} {st : RSt LS}
+    (hgb : (simpleS gb).ents = []) (hok : LazeOK st.idg (simpleS gb)) (hp : RunOK rp) (hq : RunOK rq)
+    (hr : RunOK rr) : SRet [] (sixBranch rp rq rr gb) st := by
+  unfold sixBranch
+  refine SR.bind (hr gb st hok) ?_
+  rintro l1 st1 ⟨m1, ok1, old1⟩
+  rw [hgb] at old1
+  refine SR.bind (hq gb st1 (hok.mono m1)) ?_
+  rintro l0 st2 ⟨m2, ok0, old0⟩
+  rw [hgb] at old0
+  refine SR.bind (lazeSect_ret ok0 (ok1.mono m2) (fun e0 h0 e1 h1 => by
+    have a := old_nil (old0 e0 h0)
+    have b := (ok1.ent e1 h1).2.2
+    omega)) ?_
+  rintro lz st3 ⟨e3, oklz, oldlz⟩
+  refine SR.bind (hp GoalS.pick st3 (lazeOK_this _)) ?_
+  rintro lc st4 ⟨m4, okc, oldc⟩
+  refine (copy_new (G := []) (n0 := st.idg) (hi := st3.idg) (fun _ he => nomatch he) (fun _ he => nomatch he)
+    (by omega) m4 okc oklz (fun e he => old_nil (oldc e he)) (fun e he => ?_)).mono ?_
+  · rcases oldlz e he with h | ⟨z, hz, a1⟩
+    · exact Or.inl (by omega)
+    · rcases List.mem_append.1 hz with hz | hz
+      · exact Or.inl (by have := old_nil (old0 z hz); omega)
+      · exact Or.inl (by have := old_nil (old1 z hz); omega)
+  · rintro l st' ⟨rfl, hl, ho⟩
+    exact ⟨by omega, hl, ho⟩
+
+/-- **The case `%6` under `[%next laz]`.** -/
+theorem sixShape_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz : Laze LS} {st : RSt LS}
+    (hl : LazeOK st.idg laz) (hq10 : Axis10 q) (hr10 : Axis10 r) (hp : RunOK rp) (hq : RunOK rq)
+    (hr : RunOK rr) : SRet [] (sixShape rp rq rr q r laz) st := by
+  unfold sixShape
+  split
+  · refine SR.bind (SR.get st) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    obtain ⟨o, eo, ho⟩ := lazeLerf_ret st.sofs hl hq10 hr10
+    refine SR.bind (SR.lift eo (Q := fun a st' => o = a ∧ st = st') ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    cases o with
+    | none => exact sixBranch_ret rfl (lazeOK_this _) hp hq hr
+    | some l => exact sixBranch_ret (ho l rfl).2 (ho l rfl).1 hp hq hr
+  · exact sixBranch_ret rfl ⟨hl.sure, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩ hp hq hr
+
 end Formalization.SkaModel.Total
