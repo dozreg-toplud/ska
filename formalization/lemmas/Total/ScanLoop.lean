@@ -16,7 +16,7 @@ state, and the scan arm that is `skaPokeB` followed by it:
   added are exactly these, `addCode_get`.)
 * `newJug`, `newGraph`: the jug that `+tarjan` is given (Hoon 1870 to 1875: each new bell with those of its `calls`
   that are new), as the graph of the model `tarjanM` (`lemmas/Ska/Tarjan.lean`): keys in the order of `~(rep by g)`,
-  kids in the order of `~(rep in kids)`.
+  kids in the order of `~(rep in kids)`.  `onceK` erases a second entry of a key: nothing on a treap.
 * `newSccs`: `sccs` (Hoon 1865 to 1869): `~` on an empty `new-code` (the Hoon tests `=(~ new-code)`), else the list
   of `tarjanM`, reversed, each component as a set.
 * `sccStepT`, `sccLoopT`: the SCC loop (Hoon 1877 to 1910) on the map of flags: the members of an SCC are put with
@@ -62,9 +62,15 @@ def newJug (nc : M Bell (VarEntry M)) : M Bell (M Bell Unit) :=
   (Treap.rap nc).foldl (fun acc p =>
     Treap.put acc p.1 (Treap.silt ((tapKeys p.2.calls).filter fun c => Treap.has nc c))) Treap.empty
 
+/-- A graph with the later entries of a key erased.  On a treap it changes nothing (`~(rep by g)` visits a key
+once); the class `Treap` has no law that says so, and `tarjanM_spec` asks for distinct keys. -/
+def onceK : Gr Bell → Gr Bell
+  | [] => []
+  | p :: G => p :: (onceK G).filter fun q => !decide (q.1 = p.1)
+
 /-- The graph of the model `tarjanM`: the keys of the jug in `rep` order, each with its kids in `rep` order. -/
 def newGraph (nc : M Bell (VarEntry M)) : Gr Bell :=
-  (Treap.rap (newJug nc)).map fun p => (p.1, rapKeys p.2)
+  onceK ((Treap.rap (newJug nc)).map fun p => (p.1, rapKeys p.2))
 
 /-- **`sccs`** (Hoon 1865 to 1875): `~` when there is no new code, else `+tarjan`'s list flopped, each component
 the set of its members. -/
