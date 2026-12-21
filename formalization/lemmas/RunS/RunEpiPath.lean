@@ -25,6 +25,9 @@ how `before` follows from them.
    the goal in `s`; `epiFree_top`: with no block before, from `BornP 0` alone; `BornP.seq`: two calls of `$` in
    a row.
 
+5. `EJ n s s' T` (THE FRAME OF THE EDGES, the clause for the laws): `EJ.pfr`, `EJ.thP`, `EJ.refl`, `EJ.wide`,
+   `EJ.emit`, `EJ.trans`.
+
 EXECUTED (harness H71 / H73, `S/relink/h71/`, at every sub-run): `sEpiFrOld`, `sEpiFrRec`, `sEpiFrBorn` (the
 frames at the epilogues), `sEdgeOld`, `sEdgeOldS`, `sEdgeOldCut`, `sEdgeNewT` (the edges); `eEpiDom`,
 `eEpiDomGoal` (the conclusion, H39 on). -/
@@ -325,5 +328,202 @@ theorem RecFr.trans {n n1 : Nat} {s s1 s' : GenSf TM} (h1 : RecFr n s s1) (h2 : 
 /-- No call is born: nothing to show. -/
 theorem BornP.none {n : Nat} {s' : GenSf TM} {th : Nat} (h : ∀ x, n ≤ x → HoonMap.get s'.soft x = none) :
     BornP n s' th := fun x c _ _ hc _ _ hx => by rw [h x hx] at hc; cases hc
+
+/-! ## 5. The frame of the edges, with homes (the clause that the laws will carry)
+
+`PFr` and `ThP` are what (EPI-DOM) reads, but neither is a frame that the steps prove alone: a way from a new
+block may go on from where an old block jumped (the blocks that `+meet-lax` puts in front of what one block held).
+`EJ n s s' T` is the frame of the EDGES that gives both: every new block has a home (an old block: it is one of
+the blocks in front of what its home held) or none (a block of the code toward the goal).  It composes
+(`EJ.trans`), and a block that nothing jumps to has no home, so the ways from it are those of `ThP` (`EJ.thP`). -/
+
+/-- The frame of the edges with the homes `h`. -/
+structure EJh (n : Nat) (s s' : GenSf TM) (T : Nat → Prop) (h : Nat → Option Nat) : Prop where
+  /-- an old block jumps where it jumped, or to a new block whose home it is -/
+  old : ∀ u t, u < n → Edge s' u t → (t < n ∧ Edge s u t) ∨ (n ≤ t ∧ h t = some u)
+  /-- a new block with a home jumps to new blocks of the same home, or where its home jumped -/
+  home : ∀ u t c, n ≤ u → h u = some c → Edge s' u t → (n ≤ t ∧ h t = some c) ∨ (t < n ∧ Edge s c t)
+  /-- a new block with no home jumps to new blocks with no home, or to a target of the goal -/
+  spine : ∀ u t, n ≤ u → h u = none → Edge s' u t → (n ≤ t ∧ h t = none) ∨ (t < n ∧ T t)
+  /-- a home is an old block, and a block with a home is jumped to -/
+  ent : ∀ u c, n ≤ u → h u = some c → c < n ∧ ∃ y, Edge s' y u
+  /-- a block that was jumped to is jumped to -/
+  keep : ∀ y t, Edge s y t → ∃ y', Edge s' y' t
+
+/-- **THE FRAME OF THE EDGES** below `n`, toward the targets `T`. -/
+def EJ (n : Nat) (s s' : GenSf TM) (T : Nat → Prop) : Prop := ∃ h, EJh n s s' T h
+
+theorem EJ.pfr {n : Nat} {s s' : GenSf TM} {T : Nat → Prop} (h : EJ n s s' T) : PFr n s s' := by
+  obtain ⟨f, H⟩ := h
+  exact pfr_of_home f H.old H.home
+
+/-- **The ways from a new block that nothing jumps to** go on from the targets of the goal. -/
+theorem EJ.thP {n : Nat} {s s' : GenSf TM} {T : Nat → Prop} (h : EJ n s s' T) {u : Nat} (hu : n ≤ u)
+    (hno : ∀ y, ¬ Edge s' y u) : ThP n s s' T u := by
+  have P := h.pfr
+  obtain ⟨f, H⟩ := h
+  have hfu : f u = none := by
+    cases hf : f u with
+    | none => rfl
+    | some c => exact absurd (H.ent u c hu hf).2 (fun ⟨y, hy⟩ => hno y hy)
+  intro o t ht hb
+  have key : ∀ x, Before s' o t x → n ≤ x → f x = none → ∃ g, T g ∧ Before s o t g := by
+    intro x hx
+    have stepK : ∀ x y, Edge s' x y → Before s' o t y →
+        (n ≤ y → f y = none → ∃ g, T g ∧ Before s o t g) →
+        n ≤ x → f x = none → ∃ g, T g ∧ Before s o t g := by
+      intro x y he hy ih hxn hfx
+      rcases H.spine x y hxn hfx he with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact ih h1 h2
+      · exact ⟨y, h2, P o t y h1 ht hy⟩
+    induction hx with
+    | refl => exact fun hge _ => absurd ht (by omega)
+    | jmp _ hb hj hy ih => exact stepK _ _ (Or.inl ⟨_, _, hb, hj, rfl⟩) hy ih
+    | soft _ hc hk hy ih => exact stepK _ _ (Or.inr ⟨_, hc, hk, rfl⟩) hy ih
+  exact key u hb hu hfu
+
+theorem EJ.refl {s : GenSf TM} (hok : StOK s) (T : Nat → Prop) : EJ s.g.bo s s T :=
+  ⟨fun _ => none,
+   ⟨fun u t _ he => Or.inl ⟨(Edge.lt hok he).2, he⟩, (fun _ _ _ _ hc _ => by cases hc),
+    (fun u t hu _ he => by have := (Edge.lt hok he).1; omega), (fun _ _ _ hc => by cases hc),
+    fun y t he => ⟨y, he⟩⟩⟩
+
+theorem EJ.wide {n : Nat} {s s' : GenSf TM} {T T' : Nat → Prop} (h : EJ n s s' T) (hT : ∀ t, t < n → T t → T' t) :
+    EJ n s s' T' := by
+  obtain ⟨f, H⟩ := h
+  exact ⟨f, ⟨H.old, H.home, fun u t hu hf he => (H.spine u t hu hf he).imp id (fun h => ⟨h.1, hT t h.1 h.2⟩),
+    H.ent, H.keep⟩⟩
+
+/-- The frame of the edges of an `+emit`: the new block jumps to new blocks or to targets of the goal. -/
+theorem EJ.emit {s : GenSf TM} (hok : StOK s) {T : Nat → Prop} (b : Blob)
+    (hb : ∀ t ∈ finTargets b.fin, s.g.bo ≤ t ∨ T t) : EJ s.g.bo s (emitS s b) T := by
+  have hold : ∀ u t, u < s.g.bo → Edge (emitS s b) u t → Edge s u t := by
+    intro u t hu he
+    rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
+    · rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hu)] at hb'
+      exact Or.inl ⟨b', j, hb', hj, e⟩
+    · exact Or.inr ⟨c, hc, hk, e⟩
+  refine ⟨fun _ => none, ⟨fun u t hu he => ?_, (fun _ _ _ _ hc _ => by cases hc), fun u t hu _ he => ?_,
+    (fun _ _ _ hc => by cases hc), fun y t he => ⟨y, ?_⟩⟩⟩
+  · have he0 := hold u t hu he
+    exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+  · rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, _, _⟩
+    · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) u = some b0 := hb0
+      rw [HoonMap.get_put] at hb0'
+      split at hb0'
+      · cases hb0'
+        rcases hb t ht with h1 | h1
+        · exact Or.inl ⟨h1, rfl⟩
+        · rcases Nat.lt_or_ge t s.g.bo with h2 | h2
+          · exact Or.inr ⟨h2, h1⟩
+          · exact Or.inl ⟨h2, rfl⟩
+      · have := (hok.lab u b0 hb0').1
+        omega
+    · have hc' : HoonMap.get s.soft u = some c := hc
+      rw [hok.soft_none hu] at hc'
+      cases hc'
+  · have hy := (Edge.lt hok he).1
+    rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
+    · exact Or.inl ⟨b', j, by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hy)]; exact hb', hj, e⟩
+    · exact Or.inr ⟨c, hc, hk, e⟩
+
+/-- **Two steps in a row.**  A target of the second step is a target of the first, or a new block of the first
+that nothing jumps to (what the first call handed back). -/
+theorem EJ.trans {n n1 : Nat} {s s1 s' : GenSf TM} {T T' : Nat → Prop} (h1 : EJ n s s1 T) (h2 : EJ n1 s1 s' T')
+    (hn : n ≤ n1) (hT : ∀ t, T' t → (t < n ∧ T t) ∨ (n ≤ t ∧ ∀ y, ¬ Edge s1 y t)) : EJ n s s' T := by
+  obtain ⟨f1, H1⟩ := h1
+  obtain ⟨f2, H2⟩ := h2
+  obtain ⟨h, hdef⟩ : ∃ h : Nat → Option Nat, ∀ u, h u = if u < n1 then f1 u else
+      (match f2 u with
+        | none => none
+        | some c => if c < n then some c else f1 c) := ⟨_, fun _ => rfl⟩
+  have F1 : ∀ t, t < n1 → h t = f1 t := fun t ht => by rw [hdef, if_pos ht]
+  have F2 : ∀ t c, n1 ≤ t → f2 t = some c → c < n → h t = some c := fun t c ht hf hc => by
+    rw [hdef, if_neg (by omega), hf]; exact if_pos hc
+  have F3 : ∀ t c, n1 ≤ t → f2 t = some c → n ≤ c → h t = f1 c := fun t c ht hf hc => by
+    rw [hdef, if_neg (by omega), hf]; exact if_neg (by omega)
+  have F4 : ∀ t, n1 ≤ t → f2 t = none → h t = none := fun t ht hf => by
+    rw [hdef, if_neg (by omega), hf]
+  refine ⟨h, ⟨fun u t hu he => ?_, fun u t c hu hc he => ?_, fun u t hu hc he => ?_, fun u c hu hc => ?_,
+    fun y t he => ?_⟩⟩
+  · rcases H2.old u t (by omega) he with ⟨ht, he1⟩ | ⟨ht, hf⟩
+    · rcases H1.old u t hu he1 with h3 | ⟨h3, h4⟩
+      · exact Or.inl h3
+      · exact Or.inr ⟨h3, by rw [F1 t ht]; exact h4⟩
+    · exact Or.inr ⟨by omega, F2 t u ht hf hu⟩
+  · rcases Nat.lt_or_ge u n1 with hu1 | hu1
+    · rw [F1 u hu1] at hc
+      rcases H2.old u t hu1 he with ⟨ht, he1⟩ | ⟨ht, hf⟩
+      · rcases H1.home u t c hu hc he1 with ⟨h3, h4⟩ | h3
+        · exact Or.inl ⟨h3, by rw [F1 t ht]; exact h4⟩
+        · exact Or.inr h3
+      · exact Or.inl ⟨by omega, by rw [F3 t u ht hf hu]; exact hc⟩
+    · cases hf2 : f2 u with
+      | none => rw [F4 u hu1 hf2] at hc; cases hc
+      | some c2 =>
+        rcases Nat.lt_or_ge c2 n with hc2 | hc2
+        · rw [F2 u c2 hu1 hf2 hc2] at hc
+          have hcc : c2 = c := Option.some.inj hc
+          subst hcc
+          rcases H2.home u t c2 hu1 hf2 he with ⟨ht, hf⟩ | ⟨ht, he1⟩
+          · exact Or.inl ⟨by omega, F2 t c2 ht hf hc2⟩
+          · rcases H1.old c2 t hc2 he1 with h3 | ⟨h3, h4⟩
+            · exact Or.inr h3
+            · exact Or.inl ⟨h3, by rw [F1 t ht]; exact h4⟩
+        · rw [F3 u c2 hu1 hf2 hc2] at hc
+          rcases H2.home u t c2 hu1 hf2 he with ⟨ht, hf⟩ | ⟨ht, he1⟩
+          · exact Or.inl ⟨by omega, by rw [F3 t c2 ht hf hc2]; exact hc⟩
+          · rcases H1.home c2 t c hc2 hc he1 with ⟨h3, h4⟩ | h3
+            · exact Or.inl ⟨h3, by rw [F1 t ht]; exact h4⟩
+            · exact Or.inr h3
+  · rcases Nat.lt_or_ge u n1 with hu1 | hu1
+    · rw [F1 u hu1] at hc
+      rcases H2.old u t hu1 he with ⟨ht, he1⟩ | ⟨ht, hf⟩
+      · rcases H1.spine u t hu hc he1 with ⟨h3, h4⟩ | h3
+        · exact Or.inl ⟨h3, by rw [F1 t ht]; exact h4⟩
+        · exact Or.inr h3
+      · exact Or.inl ⟨by omega, by rw [F3 t u ht hf hu]; exact hc⟩
+    · cases hf2 : f2 u with
+      | none =>
+        rcases H2.spine u t hu1 hf2 he with ⟨ht, hf⟩ | ⟨ht, hTt⟩
+        · exact Or.inl ⟨by omega, F4 t ht hf⟩
+        · rcases hT t hTt with h3 | ⟨h3, h4⟩
+          · exact Or.inr h3
+          · refine Or.inl ⟨h3, ?_⟩
+            rw [F1 t ht]
+            cases hf1 : f1 t with
+            | none => rfl
+            | some c' => exact absurd (H1.ent t c' h3 hf1).2 (fun ⟨y, hy⟩ => h4 y hy)
+      | some c2 =>
+        rcases Nat.lt_or_ge c2 n with hc2 | hc2
+        · rw [F2 u c2 hu1 hf2 hc2] at hc; cases hc
+        · rw [F3 u c2 hu1 hf2 hc2] at hc
+          rcases H2.home u t c2 hu1 hf2 he with ⟨ht, hf⟩ | ⟨ht, he1⟩
+          · exact Or.inl ⟨by omega, by rw [F3 t c2 ht hf hc2]; exact hc⟩
+          · rcases H1.spine c2 t hc2 hc he1 with ⟨h3, h4⟩ | h3
+            · exact Or.inl ⟨h3, by rw [F1 t ht]; exact h4⟩
+            · exact Or.inr h3
+  · rcases Nat.lt_or_ge u n1 with hu1 | hu1
+    · rw [F1 u hu1] at hc
+      obtain ⟨h3, y, hy⟩ := H1.ent u c hu hc
+      exact ⟨h3, H2.keep y u hy⟩
+    · cases hf2 : f2 u with
+      | none => rw [F4 u hu1 hf2] at hc; cases hc
+      | some c2 =>
+        obtain ⟨_, hy⟩ := H2.ent u c2 hu1 hf2
+        rcases Nat.lt_or_ge c2 n with hc2 | hc2
+        · rw [F2 u c2 hu1 hf2 hc2] at hc
+          cases hc
+          exact ⟨hc2, hy⟩
+        · rw [F3 u c2 hu1 hf2 hc2] at hc
+          exact ⟨(H1.ent c2 c hc2 hc).1, hy⟩
+  · obtain ⟨y1, hy1⟩ := H1.keep y t he
+    exact H2.keep y1 t hy1
+
+/-- `NoJmp` in terms of the edges: nothing jumps to the block. -/
+theorem NoJmp.noEdge {s : GenSf TM} {t : Nat} (h : NoJmp s t) : ∀ y, ¬ Edge s y t := fun y he => by
+  rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+  · exact h.blk y b0 hb0 ht
+  · exact h.out y c hc hk e
 
 end Formalization.SkaModel.RunSpec
