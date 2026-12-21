@@ -181,7 +181,7 @@ theorem FamHome.softAsk {s s' : GenSf TM} {l src : Nat} {ned : Need} {x : Nat} (
     (ha : softAsk l src ned x s = some ((), s')) (hsrc : NoFam s (unproxy s.g.cond src))
     (hned : ∀ p c, HoonMap.get s.sofp l = some p → HoonMap.get s.soft p.o = some c →
       ∀ y ∈ flattenNeed ned, Fam s p.o c y) :
-    FamHome s' ∧ FamFr s s' := by
+    FamHome s' ∧ FamFr s s' ∧ FamKeep s s' := by
   obtain ⟨p, node, pre, c, hp, _, hc, rfl⟩ := softAsk_some ha hok.nodrop
   exact h.record hok rfl (q := (src, ned, node, pre)) hc
     (by show HoonMap.get (HoonMap.put s.soft p.o _) p.o = _; rw [HoonMap.get_put, if_pos rfl])

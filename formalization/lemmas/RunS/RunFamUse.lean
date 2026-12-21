@@ -93,6 +93,13 @@ theorem FamHome.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {T
     · exact fun e' => by omega
     · exact fun e' => nf (e' ▸ hP _ h2)
 
+/-- A step at a block that is a home block of no open call makes no family grow. -/
+theorem FamKeep.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {Tg : List Nat → Prop} (hok : StOK s)
+    (st : Step s.g g' (· = o) Tg) (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o) :
+    FamKeep s ⟨g', s.soft, s.sofp⟩ :=
+  FamKeep.same rfl (fun o' c hc =>
+    st.frameU hok.gok o' (hok.key_lt hc) (fun (e : o' = o) => ho o' c hc (Or.inl e.symm)))
+
 /-- **(FAM-HOME) across `+meet`** at a block that is a home block of no open call, from a need to a need whose
 registers are in no family (the gate of `+lerf` at a block that is no soft label; every cut of `+meet-lax`
 inside). -/

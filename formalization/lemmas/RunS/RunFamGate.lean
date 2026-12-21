@@ -55,7 +55,7 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     (hpo : HoonMap.get sb.soft po = some { c with req := q :: c.req })
     (hoth : ∀ o, o ≠ po → HoonMap.get sb.soft o = HoonMap.get sa.soft o)
     (hsrc : NoFam sa (unproxy sa.g.cond q.1)) (hned : ∀ x ∈ flattenNeed q.2.1, Fam sa po c x) :
-    FamHome sb ∧ FamFr sa sb := by
+    FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   -- every call behind the step is a call before it with the same fields, its requests with `q` at `po`
   have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
       e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ e'.plain = e.plain ∧
@@ -89,7 +89,10 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
     · exact Or.inl (by rw [hn]; exact h1)
     · exact Or.inr (Or.inl ⟨q', hr q' hq', h1⟩)
     · exact Or.inr (Or.inr ⟨b, by rw [hg]; exact hb, h1⟩)
-  refine ⟨fun o e' he' x hf => ?_, ⟨fun o e' x he' hf _ => ?_, fun o e x he hf => ?_⟩⟩
+  have keep : FamKeep sa sb := fun o e' x he' hf => by
+    obtain ⟨e, he, hn, _, _, _, _, hr, _⟩ := key o e' he'
+    exact ⟨e, he, famB o e' e x he hn hr hf⟩
+  refine ⟨fun o e' he' x hf => ?_, ⟨fun o e' x he' hf _ => keep o e' x he' hf, fun o e x he hf => ?_⟩, keep⟩
   · obtain ⟨e, he, hn, hk, hp, ha, hpl, hr, hr2⟩ := key o e' he'
     have hf0 := famB o e' e x he hn hr hf
     have H := h o e he x hf0
@@ -122,8 +125,6 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
       · rw [h4]
         intro hx
         exact Fam.apart h hok he hc (fun e0 => hne (by rw [h2, e0])) hf0 (hned x hx)
-  · obtain ⟨e, he, hn, _, _, _, _, hr, _⟩ := key o e' he'
-    exact ⟨e, he, famB o e' e x he hn hr hf⟩
   · obtain ⟨e', he'⟩ := key2 o e he
     obtain ⟨e0, he0, hn, _, _, _, _, _, hr2⟩ := key o e' he'
     rw [he] at he0
@@ -143,7 +144,7 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
     (hcond : ∀ k e, HoonMap.get sb.g.cond k = some e →
       HoonMap.get sa.g.cond k = some e ∨ (NoFam sa k ∧ NoFam sa e.1))
     (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r) :
-    FamHome sb ∧ FamFr sa sb := by
+    FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
   have old : ∀ b', HoonMap.get (unpM sb.g) po = some b' →
       ∃ b, HoonMap.get (unpM sa.g) po = some b ∧ b' = ⟨b.par, K ++ b.body, b.fin⟩ := by
     intro b' hb'
@@ -181,7 +182,10 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
         rw [List.flatMap_append]
         exact List.mem_append_right _ h1
       · exact Or.inr (Or.inr ⟨b, by rw [hoth o ho]; exact hb, h1⟩)
-  refine ⟨fun o e he x hf => ?_, ⟨fun o e x he hf _ => ?_, fun o e x he hf => ?_⟩⟩
+  have keep : FamKeep sa sb := fun o e x he hf => by
+    rw [hso] at he
+    exact ⟨e, he, famB o e x he hf⟩
+  refine ⟨fun o e he x hf => ?_, ⟨fun o e x he hf _ => keep o e x he hf, fun o e x he hf => ?_⟩, keep⟩
   · rw [hso] at he
     have hf0 := famB o e x he hf
     have H := h o e he x hf0
@@ -224,8 +228,6 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
       · exact H.ndef k d h1
       · exact fun e0 => nf (e0 ▸ h2)
     · rw [hso] at he'; exact H.oth y e' he' hne
-  · rw [hso] at he
-    exact ⟨e, he, famB o e x he hf⟩
   · exact ⟨e, by rw [hso]; exact he, famF o e x hf⟩
 
 end Formalization.SkaModel.RunSpec

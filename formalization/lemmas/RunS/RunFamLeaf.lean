@@ -59,6 +59,12 @@ def NoFam (s : GenSf TM) (x : Nat) : Prop := ∀ o c, HoonMap.get s.soft o = som
 theorem NoFam.of_ge {s : GenSf TM} (h : StOK s) {x : Nat} (hx : s.g.re ≤ x) : NoFam s x :=
   fun o c hc hf => by have := Fam.lt h hc hf; omega
 
+/-- A register in no family stays in none across a step that makes no family grow. -/
+theorem FamKeep.noFam {sa sb : GenSf TM} (h : FamKeep sa sb) {x : Nat} (n : NoFam sa x) : NoFam sb x :=
+  fun o c' hc hf => by
+    obtain ⟨c, hc0, hf0⟩ := h o c' x hc hf
+    exact n o c hc0 hf0
+
 /-- A block register of a goal's need is in no family ((GOAL-FREE) read at one register). -/
 theorem GFree.noFam {s : GenSf TM} {laz : Lazy LS} (h : GFree s laz) {x : Nat} (hx : BlkReg s laz x) :
     NoFam s x := h x hx
