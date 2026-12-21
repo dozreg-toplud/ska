@@ -870,4 +870,50 @@ theorem IntoN.opTops {cn : Need} : ∀ {N M axe : Nat} {ned nd : Need} {sibs : L
       · exact Or.inr ⟨2 * np.1, hn, under_child (by omega) (i := 0) (by omega), h1⟩
       · exact Or.inr ⟨2 * np.1 + 1, hn, under_child (by omega) (i := 1) (by omega), h1⟩
 
+/-- **(BOND-POS) across a gate that retires a soft label, puts ops in front of its bond and makes pieces**
+(the shape of `+soft-split` and of `+soft-into`): the ops name only registers that are none of the callee's, or
+tops of the callee's need at nodes at or under the node of the label of which no piece's node is a strict
+ancestor (`Piece` is the set of the nodes of the pieces).  From `StOK` ((NODES): the other labels of the call
+are apart) and `ReqN` ((LAB-REQ): the recorded requests are apart from the label). -/
+theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : ReqN s) {x : Nat} {sp : SoftPart}
+    {c : SoftCall} (Piece : Nat → Prop) (hx : HoonMap.get s.sofp x = some sp)
+    (hc : HoonMap.get s.soft sp.o = some c) (hso : s'.soft = s.soft)
+    (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → (HoonMap.get s.sofp l = some p ∧ l ≠ x) ∨
+      (p.o = sp.o ∧ Sub sp.node p.node ∧ Piece p.node))
+    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+      b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
+      ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed c.ned ∨
+        ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧ ∀ k, Piece k → ¬ (under k m ∧ k ≠ m)) :
+    BondPos s' := by
+  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+    (fun l p hl => ?_) ?_
+  · rcases hsp l p hl with ⟨h1, _⟩ | ⟨h1, h2, _⟩
+    · exact ⟨l, p, h1, rfl, Sub.refl _⟩
+    · exact ⟨x, sp, hx, h1, h2⟩
+  intro o c' hc' b' hb'
+  rw [hso] at hc'
+  obtain ⟨b, K, hb, hbody, hK0, hK⟩ := hbl o b' hb'
+  refine ⟨b, K, hb, hbody, fun op hop y hy => ?_⟩
+  by_cases ho : o = sp.o
+  · subst ho
+    rw [hc] at hc'; cases hc'
+    have hnd := (hok.dom.shape sp.o c hc).nodup
+    rcases hK op hop y hy with hno | ⟨m, hn0, hum, htop, hpc⟩
+    · exact ⟨fun q hq hq0 => not_belowAt_of_not_mem hno, fun l p hl hpo hp0 => not_belowAt_of_not_mem hno⟩
+    · have cmp : ∀ k, k ≠ 0 → BelowAt c.ned 1 k y → (under k m ∧ k ≠ m) ∧ ¬ NApart sp.node k := by
+        intro k hk0 hb
+        have h1 := TopAt.below_strict c.ned 1 m k y hnd (Nat.le_refl 1) htop hb
+        refine ⟨h1, fun hap => ?_⟩
+        rcases hap with h | h | ⟨h2, h3⟩
+        · exact hn0 h
+        · exact hk0 h
+        · rcases under_comp (by omega) (by omega) m hum h1.1 with h4 | h4
+          · exact h2 h4
+          · exact h3 h4
+      refine ⟨fun q hq hq0 hb => (cmp _ hq0 hb).2 (hR.2 x sp hx c hc q hq), fun l p hl hpo hp0 hb => ?_⟩
+      rcases hsp l p hl with ⟨hl', hne⟩ | ⟨_, _, hpiece⟩
+      · exact (cmp _ hp0 hb).2 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
+      · exact hpc _ hpiece (cmp _ hp0 hb).1
+  · rw [hK0 ho] at hop; cases hop
+
 end Formalization.SkaModel.RunSpec
