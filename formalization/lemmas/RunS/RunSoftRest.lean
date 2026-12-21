@@ -364,4 +364,102 @@ theorem preR_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Nat
     (fun y r hr => hPR y r hr o e he) (fun y r hr bO hb => hPD y r hr o bO hb) hplt
     (fun y r h1 h2 => hPP y o r h1 h2), hn, hd, hl⟩
 
+/-! ## 3. The facts of the pending registers that `preR_of` takes (since 2026-12-21, run 34)
+
+Four of the hypotheses of `preR_of` read the pending registers alone (`hPR`, `hPD`, `hplt`, `hPP`).  At the
+state that `+run` hands back they are theorems: a pending register is a register of the need handed back, so
+(ONCE) says that no block writes it and no request records it, the static part says that it is below `re-gen`
+and that the needs of two entries are apart. -/
+
+/-- **The four facts of the pending registers** from the static part `PreStS` and (ONCE) of the need handed
+back: a pending register is in the need of no recorded request, is a destination of no op of a block, is below
+`re-gen`, and is pending at one call. -/
+theorem preStS_pend {s : GenSf TM} {nex : NextL LS} (R : PreStS s nex) (hO : Once s nex.laz) :
+    (∀ y r, PendP s nex.laz y r → ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, r ∉ flattenNeed q.2.1) ∧
+    (∀ y r, PendP s nex.laz y r → ∀ o bO, HoonMap.get s.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst) ∧
+    (∀ y r, PendP s nex.laz y r → r < s.g.re) ∧
+    (∀ y y' r, PendP s nex.laz y r → PendP s nex.laz y' r → y = y') := by
+  have hm : ∀ e ∈ nex.laz.ents,
+      (e.o, e.sure) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) :=
+    fun e he => List.mem_cons_of_mem _ (List.mem_map.2 ⟨e, he, rfl⟩)
+  have hmem : ∀ y r, PendP s nex.laz y r → r ∈ lazyRegs nex.laz := fun y r ⟨e, he, _, _, _, hr⟩ =>
+    mem_lazyRegs_of (hm e he) hr
+  refine ⟨fun y r hP o e h2 q hq hrq => (hO r (hmem y r hP)).req o e h2 q hq hrq,
+    fun y r hP o bO hb hin => ?_, fun y r hP => R.regs r (hmem y r hP), fun y y' r hP hP' => ?_⟩
+  · have hN : NoDef s r := hO r (hmem y r hP)
+    have h3 : ∀ l : List Pole, (l.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst =
+        (l.filterMap Opt.aliasDst).map (unproxy s.g.cond) := by
+      intro l
+      induction l with
+      | nil => rfl
+      | cons p l ih =>
+        have hp : Opt.aliasDst (renPole (unproxy s.g.cond) p) = (Opt.aliasDst p).map (unproxy s.g.cond) := by
+          cases p <;> rfl
+        simp only [List.map_cons, List.filterMap_cons, hp]
+        cases Opt.aliasDst p <;> simp [ih]
+    rw [h3] at hin
+    obtain ⟨d', hd', e⟩ := List.mem_map.1 hin
+    exact hN.blk_raw hb d' (List.mem_append_right _ (List.mem_append_right _ hd')) e
+  · obtain ⟨e, he, p, hp, hpo, hr⟩ := hP
+    obtain ⟨e', he', p', hp', hpo', hr'⟩ := hP'
+    by_cases hne : ((e.o, e.sure) : Nat × Sure LS) = (e'.o, e'.sure)
+    · have h1 : e.o = e'.o := congrArg Prod.fst hne
+      rw [h1, hp'] at hp
+      cases hp
+      rw [← hpo, ← hpo']
+    · have hsym : ∀ a b : Nat × Sure LS, (∀ r ∈ flattenNeed a.2.ned, r ∉ flattenNeed b.2.ned) →
+          ∀ r ∈ flattenNeed b.2.ned, r ∉ flattenNeed a.2.ned := fun a b h r hr hr' => h r hr' hr
+      exact absurd hr' (pairwise_sym_mem hsym R.apart _ (hm e he) _ (hm e' he') hne r hr)
+
+/-- The four facts of the pending registers at the state that `+run` toward `%done` hands back, from `StOK s0`
+and the run of a nomm of `Cls`: the hypotheses `hPR`, `hPD`, `hplt`, `hPP` of `preR_of`. -/
+theorem run_pend (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    (∀ y r, PendP s1 nex.laz y r → ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req,
+      r ∉ flattenNeed q.2.1) ∧
+    (∀ y r, PendP s1 nex.laz y r → ∀ o bO, HoonMap.get s1.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s1.g.cond))).filterMap Opt.aliasDst) ∧
+    (∀ y r, PendP s1 nex.laz y r → r < s1.g.re) ∧
+    (∀ y y' r, PendP s1 nex.laz y r → PendP s1 nex.laz y' r → y = y') :=
+  preStS_pend (run_preStS env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre)
+    (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1.once
+
+/-- **The labels of an open call are below `bo-gen`** (the hypothesis `hl` of `preR_of`): the head, the block
+of the bond, `last`, `plain` and the epilogue of a deferred `%mean`, from (SHAPE) and (EPI-LT) of `StOK`. -/
+theorem StOK.ownL_lt {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
+    ∀ x ∈ ownL o e, x < s.g.bo := by
+  intro x hx
+  rcases List.mem_append.1 hx with h | h
+  · simp only [List.mem_cons, List.mem_nil_iff, or_false] at h
+    rcases h with rfl | rfl | rfl | rfl
+    · exact hok.head_lt he
+    · exact hok.key_lt he
+    · exact hok.last_lt he
+    · exact hok.plain_lt he
+  · obtain ⟨hk, body, ha⟩ := mem_epiOf.1 h
+    exact hok.soft.epi o e he hk x body ha
+
+/-- **The four blocks of an open call are four** (the part of the hypothesis `hn` of `preR_of` that reads no
+epilogue): the head hops to the block of the bond, that to `last`, that to `plain` ((SHAPE)), and a hop goes down
+in the ranks of `StOK.acyc`. -/
+theorem StOK.own4_nodup {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : HoonMap.get s.soft o = some e) :
+    [e.head, o, e.last, e.plain].Nodup := by
+  obtain ⟨rank, hr, _⟩ := hok.acyc
+  have S := hok.dom.shape o e he
+  obtain ⟨b1, g1, _, f1⟩ := S.head
+  obtain ⟨b2, g2, _, f2⟩ := S.bond
+  obtain ⟨b3, g3, _, f3⟩ := S.last
+  have r1 : rank o < rank e.head := hr _ b1 g1 o (by rw [f1]; simp [finTargets, jmp0])
+  have r2 : rank e.last < rank o := hr _ b2 g2 e.last (by rw [f2]; simp [finTargets, jmp0])
+  have r3 : rank e.plain < rank e.last := hr _ b3 g3 e.plain (by rw [f3]; simp [finTargets, jmp0])
+  have ne : ∀ {a b : Nat}, rank a < rank b → a ≠ b := fun h e' => by rw [e'] at h; exact Nat.lt_irrefl _ h
+  simp only [List.nodup_cons, List.mem_cons, List.mem_nil_iff, or_false, not_or, List.nodup_nil, and_true,
+    not_false_eq_true]
+  exact ⟨⟨(ne r1).symm, (ne (Nat.lt_trans r2 r1)).symm, (ne (Nat.lt_trans r3 (Nat.lt_trans r2 r1))).symm⟩,
+    ⟨(ne r2).symm, (ne (Nat.lt_trans r3 r2)).symm⟩, (ne r3).symm⟩
+
 end Formalization.SkaModel.RunSpec
