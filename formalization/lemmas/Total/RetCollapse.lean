@@ -534,8 +534,8 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
         (ThOK.fresh (hf.keepM (km.trans (k2.trans k3).keepsM)) k4 hb4 (by omega))
 
 /-- **`[%5 p q]`**: two registers, a block that compares them, then the two sub-runs as in the case `[p q]`. -/
-theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n5 p q) := by
+theorem runKeepsE_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n5 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
@@ -599,8 +599,8 @@ theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
         have b : x = s0.g.re := by simpa using hx'
         omega)⟩
     refine (cons_core hp hq hhp hhq sup region (jmp0 o) hf3 hH hT hto hsa hap).mono fun r s5 C => ?_
-    refine C.toRun (k01.keepsM.keepsF.trans kF) (fun l p' hp' => hret3 l p' (by rw [k01.sofp]; exact hp'))
-      rfl rfl fun x hx => ?_
+    refine ⟨C.toRun (k01.keepsM.keepsF.trans kF) (fun l p' hp' => hret3 l p' (by rw [k01.sofp]; exact hp'))
+      rfl rfl fun x hx => ?_, (C.ent.mono (k01.keepsM.keepsF.trans kF).g.keep.bo).ent⟩
     rcases hx with hx | hx
     · rw [lazRegs_reg] at hx
       have a : x = s.g.re := by simpa using hx
@@ -608,5 +608,159 @@ theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     · rw [lazRegs_reg] at hx
       have a : x = s0.g.re := by simpa using hx
       omega
+
+/-- **`[%5 p q]`**. -/
+theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n5 p q) :=
+  (runKeepsE_n5 (snd := snd) hp hq).toR
+
+/-! ## Run thirteen: the cases that end with a sub-run, with (ENT) -/
+
+/-- `emitS_ret` at a state with (TERM): the new label is no target behind the `+emit`. -/
+theorem emitS_retH (b : Blob) (s : GenSf TM) (hf : FinB s.g b) (ht : TermOK s.g) :
+    Ret (Comp.liftS (emit b) : CMS TM Nat) s (fun o s' => (o = s.g.bo ∧ KeepsL s s' ∧ Blk s'.g s.g.bo ∧
+      s'.g.re = s.g.re ∧ s'.g.bo = s.g.bo + 1) ∧ ¬ Tgt s'.g.blocks s.g.bo) :=
+  (emitS_ret b s hf).of_law fun _ _ e => emitS_head e ht hf
+
+theorem goalTh_next {laz : Lazy LS} {th : Jmp} {t : Nat} (h : t ∈ goalTh (CGoalL.next laz th)) : t = th.there := by
+  simpa [goalTh] using h
+
+/-- `run_reg` with (ENT): the block the goal jumps to is new and no target in front of the sub-run. -/
+theorem run_regE {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsE env R p)
+    (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {s s1 : GenSf TM} {goal : CGoalL LS}
+    {r : Nat} {th : Jmp} (hf : Fresh s) (hf1 : Fresh s1) (k : KeepsF s s1) (hret : Retire s s1 (goalEnts goal))
+    (hge : s.g.re ≤ r) (hlt : r < s1.g.re) (ht : ThOK s1 th) (hbo : s.g.bo ≤ th.there)
+    (hhd : ¬ Tgt s1.g.blocks th.there) :
+    Ret (R sup p (CGoalL.next (ofSure (lazyReg r)) th) region) s1
+      (fun x s' => RunPost s goal x s' ∧ EntG s goal x s') :=
+  (hp hhp sup _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht)).mono fun x s' P =>
+    ⟨P.1.seq hf k hret (fun e he => (by cases he)) (fun e he => (by cases he)) (fun e he => (by cases he))
+      fun y hy => by
+        have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
+        rw [lazRegs_reg] at hy'
+        have : y = r := by simpa using hy'
+        exact Or.inl (by omega),
+     P.2.seq k.g.keep.bo (fun t ht' => by rw [goalTh_next ht']; exact Or.inl hbo)
+      (fun t ht' _ => by rw [goalTh_next ht']; exact hhd)⟩
+
+/-- **`[%7 p q]`** with (ENT): the block that `q` hands back is the block the goal of `p` jumps to. -/
+theorem runKeepsE_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsE env R p) (hq : RunKeepsE env R q) : StepKeepsE env snd R (Nomm.n7 p q) := by
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhp, hhq⟩ := hh
+  simp only [stepS]
+  refine Ret.bind (hq hhq (some p) goal region s hf h0) fun nex s1 P1 => ?_
+  refine (hp hhp sup nex.goal region s1 P1.1.fresh (GoalPre.next P1.1.need P1.1.th)).mono fun r s2 P2 => ?_
+  exact ⟨P2.1.seq hf P1.1.keeps P1.1.retire P1.1.origin P1.1.originW P1.1.need.old
+      (fun x hx => P1.1.regOrigin x hx),
+    P2.2.seq P1.1.keeps.g.keep.bo (fun t ht => by rw [goalTh_next ht]; exact P1.2.1)
+      (fun t ht => by rw [goalTh_next ht]; exact P1.2.2)⟩
+
+/-- **`[%3 p]`** with (ENT). -/
+theorem runKeepsE_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
+    (hp : RunKeepsE env R p) : StepKeepsE env snd R (Nomm.n3 p) := by
+  intro hh sup goal region s hf h0
+  have hhp : Hinted env.cod p := hh
+  simp only [stepS]
+  cases goal with
+  | next laz th =>
+    dsimp only
+    by_cases hne : noneEquivalentL laz = true
+    · rw [if_pos hne]; exact hp hhp sup _ region s hf h0
+    · rw [if_neg hne]
+      refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
+      obtain ⟨km, hsame, hsome, hblk⟩ := hc
+      obtain ⟨r, o, rfl⟩ := hsome (by simpa using hne)
+      dsimp only
+      refine Ret.bind (Ret.liftLG (forl_retB r o s1.g (hblk r o rfl))) fun x s2 hk2 => ?_
+      obtain ⟨k2, hz2, ho2⟩ := hk2
+      obtain ⟨z, o'⟩ := x
+      dsimp only
+      refine Ret.bind (reS_ret s2) fun r' s3 h => ?_
+      obtain ⟨rfl, k3, hre3, hbo3⟩ := h
+      refine Ret.bind (emitS_retH _ s3 (FinB.clq (hz2.keep k3.g.keep) rfl (ho2.keep k3.g.keep) rfl)
+        (hf.keepM (km.trans (k2.trans k3).keepsM)).term) fun oc s4 h4 => ?_
+      obtain ⟨⟨rfl, k4, hb4, hre4, hbo4⟩, hd4⟩ := h4
+      have kl : KeepsL s1 s4 := (k2.trans k3).trans k4
+      have hre : s.g.re ≤ s2.g.re := Nat.le_trans km.g.re k2.g.re
+      exact run_regE hp hhp sup region hf (hf.keepM (km.trans kl.keepsM)) (km.keepsF.trans kl.keepsM.keepsF)
+        ((Retire.of_same hsame).thenL kl) hre (by omega)
+        (ThOK.fresh (hf.keepM (km.trans (k2.trans k3).keepsM)) k4 hb4 (by omega))
+        (km.keepsF.trans (k2.trans k3).keepsM.keepsF).g.keep.bo hd4
+  | pick z o =>
+    refine Ret.bind (reS_ret s) fun r s0 h => ?_
+    obtain ⟨rfl, k0, hre0, hbo0⟩ := h
+    refine Ret.bind (emitS_retH _ s0 (GoalB.clq (h0.goalB.keep k0.g.keep)) (hf.keepM k0.keepsM).term)
+      fun oc s1 h1 => ?_
+    obtain ⟨⟨rfl, k1, hb1, hre1, hbo1⟩, hd1'⟩ := h1
+    have kl : KeepsL s s1 := k0.trans k1
+    exact run_regE hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (Nat.le_refl _)
+      (by omega) (ThOK.fresh (hf.keepM k0.keepsM) k1 hb1 (by omega)) k0.g.keep.bo hd1' 
+  | done =>
+    refine Ret.bind (Ret.liftLG (doneBlocks_retB s.g)) fun x s' hk' => ?_
+    obtain ⟨k', hd0, hd1⟩ := hk'
+    obtain ⟨o0, o1⟩ := x
+    dsimp only
+    refine Ret.bind (reS_ret s') fun r s0 h => ?_
+    obtain ⟨rfl, k0, hre0, hbo0⟩ := h
+    refine Ret.bind (emitS_retH _ s0 (FinB.clq (hd0.keep k0.g.keep) rfl (hd1.keep k0.g.keep) rfl)
+      (hf.keepM (k'.trans k0).keepsM).term) fun oc s1 h1 => ?_
+    obtain ⟨⟨rfl, k1, hb1, hre1, hbo1⟩, hd1'⟩ := h1
+    have kl : KeepsL s s1 := (k'.trans k0).trans k1
+    exact run_regE hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) k'.g.re
+      (by omega) (ThOK.fresh (hf.keepM (k'.trans k0).keepsM) k1 hb1 (by omega)) (k'.trans k0).g.keep.bo hd1' 
+
+/-- **`[%4 p]`** with (ENT). -/
+theorem runKeepsE_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
+    (hp : RunKeepsE env R p) : StepKeepsE env snd R (Nomm.n4 p) := by
+  intro hh sup goal region s hf h0
+  have hhp : Hinted env.cod p := hh
+  simp only [stepS]
+  cases goal with
+  | done =>
+    refine Ret.bind (reS_ret s) fun pro s0 h => ?_
+    obtain ⟨rfl, k0, hre0, hbo0⟩ := h
+    refine Ret.bind (reS_ret s0) fun arg s1 h => ?_
+    obtain ⟨rfl, k1, hre1, hbo1⟩ := h
+    refine Ret.bind (emitS_retH _ s1 (FinB.leaf rfl rfl) (hf.keepM (k0.trans k1).keepsM).term) fun o s2 h => ?_
+    obtain ⟨⟨rfl, k2, hb2, hre2, hbo2⟩, hd2⟩ := h
+    have kl : KeepsL s s2 := (k0.trans k1).trans k2
+    exact run_regE hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (by omega)
+      (by omega) (ThOK.fresh (hf.keepM (k0.trans k1).keepsM) k2 hb2 (by omega)) (k0.trans k1).g.keep.bo hd2
+  | pick z o =>
+    refine Ret.bind (reS_ret s) fun pro s0 h => ?_
+    obtain ⟨rfl, k0, hre0, hbo0⟩ := h
+    refine Ret.bind (reS_ret s0) fun arg s1 h => ?_
+    obtain ⟨rfl, k1, hre1, hbo1⟩ := h
+    refine Ret.bind (emitS_retH _ s1 (GoalB.brn (h0.goalB.keep (k0.trans k1).g.keep))
+      (hf.keepM (k0.trans k1).keepsM).term) fun o' s2 h => ?_
+    obtain ⟨⟨rfl, k2, hb2, hre2, hbo2⟩, hd2⟩ := h
+    have kl : KeepsL s s2 := (k0.trans k1).trans k2
+    exact run_regE hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (by omega)
+      (by omega) (ThOK.fresh (hf.keepM (k0.trans k1).keepsM) k2 hb2 (by omega)) (k0.trans k1).g.keep.bo hd2
+  | next laz th =>
+    refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
+    obtain ⟨km, hsame, -, hblk⟩ := hc
+    refine Ret.bind (P := fun x s2 => KeepsL s1 s2 ∧ Blk s2.g x.2) ?_ fun x s2 hk2 => ?_
+    · cases a with
+      | some x => exact Ret.pure ⟨KeepsL.refl s1, hblk x.1 x.2 rfl⟩
+      | none =>
+        refine Ret.bind (reS_ret s1) fun r s2 h => ?_
+        rw [if_pos h0.2.args]
+        exact Ret.pure ⟨h.2.1, ((h0.2.keepF km.keepsF).blk).keep h.2.1.g.keep⟩
+    · obtain ⟨k2, hbx⟩ := hk2
+      obtain ⟨pro, th'⟩ := x
+      dsimp only
+      refine Ret.bind (reS_ret s2) fun arg s3 h => ?_
+      obtain ⟨rfl, k3, hre3, hbo3⟩ := h
+      refine Ret.bind (emitS_retH _ s3 (FinB.hop0 (hbx.keep k3.g.keep))
+        (hf.keepM (km.trans (k2.trans k3).keepsM)).term) fun o s4 h => ?_
+      obtain ⟨⟨rfl, k4, hb4, hre4, hbo4⟩, hd4⟩ := h
+      have kl : KeepsL s1 s4 := (k2.trans k3).trans k4
+      have hre : s.g.re ≤ s2.g.re := Nat.le_trans km.g.re k2.g.re
+      exact run_regE hp hhp sup region hf (hf.keepM (km.trans kl.keepsM)) (km.keepsF.trans kl.keepsM.keepsF)
+        ((Retire.of_same hsame).thenL kl) hre (by omega)
+        (ThOK.fresh (hf.keepM (km.trans (k2.trans k3).keepsM)) k4 hb4 (by omega))
+        (km.keepsF.trans (k2.trans k3).keepsM.keepsF).g.keep.bo hd4
 
 end Formalization.SkaModel.Total

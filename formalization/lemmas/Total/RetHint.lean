@@ -192,12 +192,13 @@ theorem run_copy {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
   have hN4 : GoalOK s4 W := hW.across P4.keeps P4.retire hs
   have hs4 : SoftApart s4 W.ents nex1.laz.ents := hs.post hW.old P4.keeps P4.origin
   have ha4 : ApartT W nex1.laz := ha.post hW P4.originW (fun x hx => P4.regOrigin x hx)
-  refine (copyLS_keeps P4.fresh P4.need hN4 hs4.symm ha4.symm P4.th).mono fun r s5 P5 => ?_
-  obtain ⟨k5, hg5, horg5, hreg5, ht5⟩ := P5
+  refine (copyLS_keepsH P4.fresh P4.need hN4 hs4.symm ha4.symm P4.th).mono fun r s5 P5 => ?_
+  obtain ⟨⟨k5, hg5, horg5, hreg5, ht5⟩, hd5⟩ := P5
   have e53 : s5.sofp = s4.sofp := k5.sofp
   have b34 : s.g.bo ≤ s4.g.bo := P4.keeps.g.keep.bo
   have r34 : s.g.re ≤ s4.g.re := P4.keeps.g.re
-  refine ⟨P4.keeps.trans k5.keepsM.keepsF, P4.fresh.keepM k5.keepsM, hg5, ?ret, ?org, ?orgW, ?regs, ht5⟩
+  refine ⟨P4.keeps.trans k5.keepsM.keepsF, P4.fresh.keepM k5.keepsM, hg5, ?ret, ?org, ?orgW, ?regs, ht5,
+    ⟨by have := hd5.1; omega, hd5.2⟩⟩
   case ret =>
     intro l p' hl
     rcases P4.retire l p' hl with h4 | ⟨e, he, eo⟩
@@ -383,5 +384,90 @@ theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
         rw [lazRegs_reg] at hx
         have a : x = s2.g.re := by simpa using hx
         exact Or.inl (by omega))
+
+/-- **`[%11 tag q]`**, the static hint, with (ENT): the prologue is made last. -/
+theorem runKeepsE_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {q : Nomm}
+    {body : Noun} (hqE : RunKeepsE env R q) : StepKeepsE env snd R (Nomm.n11s tag q body) := by
+  have hq := hqE.toR
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhq⟩ := hh
+  simp only [stepS]
+  split
+  · exact hqE hhq sup goal region s hf h0
+  · refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+    refine Ret.bind (pastIfL_keeps hs q region (hf.keepM k1.keepsM) hg1 ht1) fun nex' s2 L2 => ?_
+    have hf2 : Fresh s2 := (hf.keepM k1.keepsM).keepM L2.keeps.keepsM
+    refine Ret.bind (emitS_ret _ s2 L2.th.hop) fun epil s3 h => ?_
+    obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
+    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k3.keepsM)
+      (GoalPre.next (L2.need.keepL k3) (ThOK.fresh hf2 k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
+    refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
+    refine Ret.bind (emitS_retH _ s5 L5.th.hop (P4.fresh.keepM L5.keeps.keepsM).term) fun prol s6 h => ?_
+    obtain ⟨⟨rfl, k6, hb6, hre6, hbo6⟩, hd6⟩ := h
+    have b05 : s.g.bo ≤ s5.g.bo := by
+      have := k1.g.keep.bo; have := L2.keeps.g.keep.bo; have := k3.g.keep.bo; have := P4.keeps.g.keep.bo
+      have := L5.keeps.g.keep.bo; omega
+    exact Ret.pure ⟨RunPost.hint hf k1 L2 he1 hr1 k3 P4 L5 k6
+      (ThOK.fresh (P4.fresh.keepM L5.keeps.keepsM) k6 hb6 (by omega)), EntG.new b05 hd6⟩
+
+/-- **`[%11 [tag h] q]`**, the dynamic hint, with (ENT). -/
+theorem runKeepsE_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {h q : Nomm}
+    {body : Noun} (hh' : RunKeepsR env R h) (hqE : RunKeepsE env R q) :
+    StepKeepsE env snd R (Nomm.n11d tag h q body) := by
+  have hq := hqE.toR
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhh, hhq⟩ := hh
+  simp only [stepS]
+  split
+  · refine Ret.bind (hqE hhq sup goal region s hf h0) fun nexFol s1 P1E => ?_
+    have P1 := P1E.1
+    split
+    · exact Ret.pure P1E
+    · refine Ret.bind (pastL_keeps (Hinted.some hhh) region P1.fresh P1.need P1.th) fun nexFol' s2 h2 => ?_
+      obtain ⟨k2, hg2, hpast⟩ := h2
+      have L2 : PastLike s1 s2 nexFol nexFol' := PastLike.of_past P1.fresh P1.th k2 hg2 hpast
+      have P2 : RunPost s goal nexFol' s2 := P1.past L2
+      refine (run_copy hh' hhh sup region nexFol'.th P2.fresh (GoalOK.bunt s2) hg2 P2.th
+        (fun e he g hg => by cases hg)
+        ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩).mono
+        fun r s3 C => ?_
+      exact ⟨C.afterRun hf P2 rfl (fun x hx => by rw [lazRegs_bunt] at hx; cases hx),
+        (C.ent.mono P2.keeps.g.keep.bo).ent⟩
+  · refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+    refine Ret.bind (pastIfL_keeps hs q region (hf.keepM k1.keepsM) hg1 ht1) fun nex' s2 L2 => ?_
+    have hf2 : Fresh s2 := (hf.keepM k1.keepsM).keepM L2.keeps.keepsM
+    refine Ret.bind (reS_ret s2) fun toke s2' h => ?_
+    obtain ⟨rfl, k2', hre2', hbo2'⟩ := h
+    refine Ret.bind (emitS_ret _ s2' (L2.th.keepF k2'.keepsM.keepsF).hop) fun epil s3 h => ?_
+    obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
+    have k23 : KeepsL s2 s3 := k2'.trans k3
+    have hf2' : Fresh s2' := hf2.keepM k2'.keepsM
+    refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k23.keepsM)
+      (GoalPre.next (L2.need.keepL k23) (ThOK.fresh hf2' k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
+    refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
+    refine Ret.bind (emitS_ret _ s5 L5.th.hop) fun prol s6 h => ?_
+    obtain ⟨rfl, k6, hb6, hre6, hbo6⟩ := h
+    have hf5 : Fresh s5 := P4.fresh.keepM L5.keeps.keepsM
+    have ht6 : ThOK s6 (jmp0 s5.g.bo) := ThOK.fresh hf5 k6 hb6 (by omega)
+    have P6 : RunPost s goal ⟨nexFol2.laz, jmp0 s5.g.bo⟩ s6 := RunPost.hint hf k1 L2 he1 hr1 k23 P4 L5 k6 ht6
+    have r34 : s3.g.re ≤ s4.g.re := P4.keeps.g.re
+    have r45 : s4.g.re ≤ s5.g.re := L5.keeps.g.re
+    have r01 : s.g.re ≤ s1.g.re := k1.g.re
+    have r12 : s1.g.re ≤ s2.g.re := L2.keeps.g.re
+    have hlt : s2.g.re < s6.g.re := by omega
+    refine (run_copy hh' hhh sup region (jmp0 s5.g.bo) P6.fresh (GoalOK.reg hlt) P6.need ht6
+      (fun e he g hg => by cases hg)
+      ⟨fun e he x hx => (by cases hx), fun x hx hx' => ?_⟩).mono fun r s7 C => ?_
+    · rw [lazRegs_reg] at hx'
+      have a : x = s2.g.re := by simpa using hx'
+      rcases P4.regOrigin x (L5.regs x hx) with lo | hm
+      · omega
+      · have := hg1.regsLt x (L2.regs x hm); omega
+    · exact ⟨C.afterRun hf P6 rfl (fun x hx => by
+        rw [lazRegs_reg] at hx
+        have a : x = s2.g.re := by simpa using hx
+        exact Or.inl (by omega)), (C.ent.mono P6.keeps.g.keep.bo).ent⟩
 
 end Formalization.SkaModel.Total

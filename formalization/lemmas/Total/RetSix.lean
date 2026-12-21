@@ -173,7 +173,7 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
         if nex1.th.args ≠ [] then fun _ => Option.none else
         let lazy : Lazy LS := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
         let nexCond ← R sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
-        copyLS nexCond lazy : CMS TM (NextL LS)) s (RunPost s goal) := by
+        copyLS nexCond lazy : CMS TM (NextL LS)) s (fun r s' => RunPost s goal r s' ∧ EntN s r s') := by
   have noG : ∀ e, e ∈ goalEnts goal → False := fun e he => by rw [hge] at he; cases he
   have noR : ∀ x, x ∈ goalRegs goal → False := fun x hx => by rw [hgr] at hx; cases hx
   refine Ret.bind (hr hhr sup goal region s hf h0) fun nex1 s1 P1 => ?_
@@ -261,8 +261,8 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
   have ha7 := ApartT.post (g := ofSure Sure.bunt)
     ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩ hW P7.originW
     (fun x hx => (P7.regOrigin x hx).imp id fun h => by cases h)
-  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
-  obtain ⟨k8, hg8, horg8, hreg8, ht8⟩ := P8
+  refine (copyLS_keepsH P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
+  obtain ⟨⟨k8, hg8, horg8, hreg8, ht8⟩, hd8⟩ := P8
   have r26 : s2.g.re ≤ s6.g.re := k26.g.re
   have r12 : s1.g.re ≤ s2.g.re := P2.keeps.g.re
   have r67 : s6.g.re ≤ s7.g.re := P7.keeps.g.re
@@ -275,9 +275,10 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
       · omega
       · cases h0'
     · exact hWo e he
-  refine ⟨P1.keeps.trans (P2.keeps.trans (k26.keepsM.keepsF.trans (P7.keeps.trans k8.keepsM.keepsF))),
+  refine ⟨⟨P1.keeps.trans (P2.keeps.trans (k26.keepsM.keepsF.trans (P7.keeps.trans k8.keepsM.keepsF))),
     P7.fresh.keepM k8.keepsM, hg8, fun l p' hl => ?_, fun e' he' _ => Or.inl (entsLo e' he'),
-    fun e' he' => Or.inl (entsLo e' he'), fun x hx => ?_, ht8⟩
+    fun e' he' => Or.inl (entsLo e' he'), fun x hx => ?_, ht8⟩,
+    ⟨by rw [hd8.1]; exact (P1.keeps.trans (P2.keeps.trans (k26.keepsM.keepsF.trans P7.keeps))).g.keep.bo, hd8.2⟩⟩
   · left
     have h1 := (P1.retire l p' hl).resolve_right fun ⟨e, he, _⟩ => noG e he
     have h2 := (P2.retire l p' h1).resolve_right fun ⟨e, he, _⟩ => noG e he
@@ -298,20 +299,31 @@ def SixNext (env : CallEnv) (R : RunFn) (p q r : Nomm) : Prop :=
   Hinted env.cod p → Hinted env.cod q → Hinted env.cod r → ∀ (sup : Option Nomm) (laz : Lazy LS) (th : Jmp)
     (region : List Nat) (s : GenSf TM), Fresh s → GoalPre s (CGoalL.next laz th) →
     Ret (sixNextLCS (R sup p) (R sup q) (R sup r) q r laz th region) s
-      (RunPost s (CGoalL.next laz th))
+      (fun x s' => RunPost s (CGoalL.next laz th) x s' ∧ EntN s x s')
+
+/-- **`[%6 p q r]`**, from the statement of its goal `%next`. -/
+theorem runKeepsE_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm}
+    (hnext : RunKeepsR env R p → RunKeepsR env R q → RunKeepsR env R r → SixNext env R p q r)
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
+    StepKeepsE env snd R (Nomm.n6 p q r) := by
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhp, hhq, hhr⟩ := hh
+  simp only [stepS]
+  cases goal with
+  | next laz th =>
+    exact (hnext hp hq hr hhp hhq hhr sup laz th region s hf h0).mono fun _ _ P => ⟨P.1, P.2.ent⟩
+  | done =>
+    exact (six_np hp hq hr hhp hhq hhr sup region rfl rfl hf h0 (fun _ _ => trivial)).mono
+      fun _ _ P => ⟨P.1, P.2.ent⟩
+  | pick z o =>
+    exact (six_np hp hq hr hhp hhq hhr sup region rfl rfl hf h0
+      (fun s' k => ⟨h0.1.keepF k, h0.2.keepF k⟩)).mono fun _ _ P => ⟨P.1, P.2.ent⟩
 
 /-- **`[%6 p q r]`**, from the statement of its goal `%next`. -/
 theorem runKeeps_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm}
     (hnext : RunKeepsR env R p → RunKeepsR env R q → RunKeepsR env R r → SixNext env R p q r)
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
-    StepKeeps env snd R (Nomm.n6 p q r) := by
-  intro hh sup goal region s hf h0
-  obtain ⟨-, hhp, hhq, hhr⟩ := hh
-  simp only [stepS]
-  cases goal with
-  | next laz th => exact hnext hp hq hr hhp hhq hhr sup laz th region s hf h0
-  | done => exact six_np hp hq hr hhp hhq hhr sup region rfl rfl hf h0 (fun _ _ => trivial)
-  | pick z o =>
-    exact six_np hp hq hr hhp hhq hhr sup region rfl rfl hf h0 (fun s' k => ⟨h0.1.keepF k, h0.2.keepF k⟩)
+    StepKeeps env snd R (Nomm.n6 p q r) :=
+  (runKeepsE_n6_of (snd := snd) hnext hp hq hr).toR
 
 end Formalization.SkaModel.Total

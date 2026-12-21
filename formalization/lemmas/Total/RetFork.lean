@@ -614,6 +614,8 @@ structure SimplePost (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop where
   ents : ∀ e ∈ r.laz.ents, s.g.bo ≤ e.o
   regs : ∀ x ∈ lazRegs r.laz, s.g.re ≤ x
   th : ThOK s' r.th
+  /-- Run thirteen, (ENT): the block handed back is the one `+copy` has made. -/
+  ent : EntN s r s'
 
 /-- **`sixNextSimpleCS` returns** (Hoon 4208 to 4249): from `Fresh`, with (LOOK-0) and the normal form of the
 sure need of the goal.  Its entries are not read. -/
@@ -796,8 +798,8 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
   have ha7 := ApartT.post (g := ofSure Sure.bunt)
     ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩ hW P7.originW
     (fun x hx => (P7.regOrigin x hx).imp id fun h => by cases h)
-  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
-  obtain ⟨k8, hg8, horg8, hreg8, ht8⟩ := P8
+  refine (copyLS_keepsH P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
+  obtain ⟨⟨k8, hg8, horg8, hreg8, ht8⟩, hd8⟩ := P8
   have r23 : s2.g.re ≤ s3.g.re := k23.g.re
   have r37 : s3.g.re ≤ s7.g.re := P7.keeps.g.re
   have b37 : s3.g.bo ≤ s7.g.bo := P7.keeps.g.keep.bo
@@ -811,7 +813,10 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
     · exact hWo e he
   refine ⟨kD.keepsM.keepsF.trans (P1.keeps.trans (P2.keeps.trans (k23.keepsM.keepsF.trans
       (P7.keeps.trans k8.keepsM.keepsF)))), P7.fresh.keepM k8.keepsM, hg8, fun l p' hl => ?_, entsLo,
-    fun x hx => ?_, ht8⟩
+    fun x hx => ?_, ht8, ⟨by
+      rw [hd8.1]
+      exact (kD.keepsM.keepsF.trans (P1.keeps.trans (P2.keeps.trans (k23.keepsM.keepsF.trans
+        P7.keeps)))).g.keep.bo, hd8.2⟩⟩
   · have h0 : HoonMap.get ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM).sofp l = some p' := by
       show HoonMap.get sc.sofp l = some p'
       rw [hsofp']; exact hl
@@ -854,9 +859,9 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
   | true =>
     rw [if_neg (by simp)]
     exact (six_simple hp hq hr hhp hhq hhr sup region laz th hf hg.look hg.tidy.norm.1 ht.blk).mono fun rr s' P =>
-      ⟨P.keeps, P.fresh, P.need, fun l p' hl' => Or.inl (P.stay l p' hl'),
+      ⟨⟨P.keeps, P.fresh, P.need, fun l p' hl' => Or.inl (P.stay l p' hl'),
         fun e' he' _ => Or.inl (P.ents e' he'), fun e' he' => Or.inl (P.ents e' he'),
-        fun x hx => Or.inl (P.regs x hx), P.th⟩
+        fun x hx => Or.inl (P.regs x hx), P.th⟩, P.ent⟩
   | false =>
     rw [if_pos (by simp)]
     refine Ret.bind (hlerf laz th s hf hg ht e) fun res s1 h1 => ?_
@@ -873,8 +878,9 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       have r2 : s1.g.re ≤ s2.g.re := k2.g.re
       refine (six_simple hp hq hr hhp hhq hhr sup region (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)
         ((hf.keepM k1.keepsM).keepM k2) (fun h => HoonSet.mem_empty 0 h) trivial hbo).mono fun rr s' P => ?_
-      refine ⟨k1.keepsM.keepsF.trans (k2.keepsF.trans P.keeps), P.fresh, P.need, fun l p' hl' => ?_,
-        fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩
+      refine ⟨⟨k1.keepsM.keepsF.trans (k2.keepsF.trans P.keeps), P.fresh, P.need, fun l p' hl' => ?_,
+        fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩,
+        P.ent.mono (Nat.le_trans b1 b2)⟩
       · by_cases hx : ∃ e ∈ laz.ents, e.o = l
         · exact Or.inr hx
         · refine Or.inl (P.stay l p' ?_)
@@ -887,8 +893,8 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       have b1 : s.g.bo ≤ s1.g.bo := k1.g.keep.bo
       have r1 : s.g.re ≤ s1.g.re := k1.g.re
       refine (six_simple hp hq hr hhp hhq hhr sup region n.laz n.th f1 l1 n1 hb1).mono fun rr s' P => ?_
-      refine ⟨k1.trans P.keeps, P.fresh, P.need, fun l p' hl' => (rt1 l p' hl').imp (P.stay l p') id,
-        fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩
+      refine ⟨⟨k1.trans P.keeps, P.fresh, P.need, fun l p' hl' => (rt1 l p' hl').imp (P.stay l p') id,
+        fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩, P.ent.mono b1⟩
       · have := P.ents e' he'; omega
       · have := P.ents e' he'; omega
       · have := P.regs x hx; omega
@@ -898,5 +904,11 @@ theorem runKeeps_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
     StepKeeps env snd R (Nomm.n6 p q r) :=
   runKeeps_n6_of (fun hp hq hr => sixNext_of hlerf hp hq hr) hp hq hr
+
+/-- **`[%6 p q r]`** with (ENT): the block handed back is the one the last `+copy` has made. -/
+theorem runKeepsE_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
+    StepKeepsE env snd R (Nomm.n6 p q r) :=
+  runKeepsE_n6_of (fun hp hq hr => sixNext_of hlerf hp hq hr) hp hq hr
 
 end Formalization.SkaModel.Total
