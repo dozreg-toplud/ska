@@ -36,7 +36,7 @@ the bells it is given have tidy socks and every template of `core` is the noun o
   `[bake fol]`, and a bake is the code requirement of a bell with a datum, or a `+norm-sock`).
 * `RegsOK RG X`: what the readers `X` of the registrations owe the invariant `RG` of the registrations: emptying
   `new` keeps `RG`, and under `RG` every template of `core` is the noun of a tidy sock.  It is a statement about
-  `+register-fast` (`+register-template` normalizes the template it stores, Hoon 1211 to 1225) and is owed where
+  `+register-fast` (`+register-template` normalizes the template it stores, Hoon 1205 to 1218) and is owed where
   `FastOK` is: where `+register-fast` is modelled.
 -/
 

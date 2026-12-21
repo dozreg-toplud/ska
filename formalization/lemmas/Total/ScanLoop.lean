@@ -97,7 +97,7 @@ def sccLoopT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) : List (M 
 def newSeeks (old new : M Bell (VarEntry M)) : List (Bell × Cape) :=
   (Treap.rap (newCodeOf old new)).map fun p => (p.1, p.2.seek)
 
-/-- **The gate `jetted`** of `+ska-poke` (Hoon 1846 to 1851): a bell with a ring, or one that `+cole-match` gives a
+/-- **The gate `jetted`** of `+ska-poke` (Hoon 1845 to 1850): a bell with a ring, or one that `+cole-match` gives a
 ring by the registrations so far, this poke's included; no ring is hot.  The gate has no crash channel in the scan
 model (`Bool`): where `+cole-match` would crash it answers "no". -/
 def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell → Bool :=
