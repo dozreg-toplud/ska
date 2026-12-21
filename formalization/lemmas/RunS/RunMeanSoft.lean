@@ -146,6 +146,7 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4)) :
     pre s4 ∧ PostN sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧ nb.laz.sure = Sure.bunt ∧
+    (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ ∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O (A 0) w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -188,7 +189,19 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
   have PA4 := PA3.then P34
   have G4 := P34.goalN
   have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
-  refine ⟨hpre.same (s := s3) hs43 hp3, PA4, g4, hbunt, ?_⟩
+  have hEp : sa.g.bo ≤ s1.g.bo ∧ s1.g.bo < s4.g.bo ∧ ∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ s1.g.bo := by
+    have b1 := F1.bo_le
+    have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le
+    have b3 := P34.bo_le
+    refine ⟨b1, by omega, fun q hq e => ?_⟩
+    rcases (P34.ent q hq).1 with h | ⟨e1, he1, ee⟩
+    · omega
+    · rcases (P23.ent e1 he1).1 with h | ⟨e2, he2, ee2⟩
+      · have h' : s1.g.bo + 1 ≤ e1.o := h
+        omega
+      · have := (G1.ent e2 he2).lt F1.ok
+        omega
+  refine ⟨hpre.same (s := s3) hs43 hp3, PA4, g4, hbunt, hEp, ?_⟩
   intro σ w T subj rs n f hopE hW hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
@@ -289,7 +302,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
-  obtain ⟨_, PB, gB, hbunt, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
+  obtain ⟨_, PB, gB, hbunt, ⟨hepA, hepB, hepE⟩, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
     (fun x hx => huX x hx)
     (fun c hc => by
@@ -343,7 +356,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5]
     refine born_ext PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
-      (fun hk => by cases hk)
+      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ht4

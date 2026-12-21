@@ -383,6 +383,9 @@ structure SoftInv (s : GenSf TM) : Prop where
   req : ∀ o e, HoonMap.get s.soft o = some e → ∀ x ∈ e.req, x.1 < s.g.re ∧ ∀ r ∈ flattenNeed x.2.1, r < s.g.re
   /-- a soft label is below `bo-gen` and is not a block -/
   lab : ∀ l p, HoonMap.get s.sofp l = some p → l < s.g.bo ∧ HoonMap.get s.g.blocks l = none
+  /-- (EPI-LT), since 2026-12-21 (Fable 5.2, run 34): the epilogue of an open deferred `%mean` is below
+  `bo-gen` (`+emit` gave it before the call was opened).  Executed: harness H56, row `sEpiLt`. -/
+  epi : ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo
 
 /-- The state emits code; every label and every jump target of its blocks is below `bo-gen`; the blocks do not
 jump in a circle, and a soft call goes on (`out`) below the block of its bond; every register that a block defines
@@ -472,7 +475,8 @@ theorem SoftInv.mono {s s' : GenSf TM} (h : SoftInv s) (hso : s'.soft = s.soft) 
     (hbo : s.g.bo ≤ s'.g.bo) (hre : s.g.re ≤ s'.g.re)
     (hk : ∀ o, (HoonMap.get s.g.blocks o).isSome = true → (HoonMap.get s'.g.blocks o).isSome = true)
     (hl : ∀ l, l < s.g.bo → HoonMap.get s.g.blocks l = none → HoonMap.get s'.g.blocks l = none) : SoftInv s' := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, fun o e he hk2 ep body ha =>
+    Nat.lt_of_lt_of_le (h.epi o e (by rw [← hso]; exact he) hk2 ep body ha) hbo⟩
   · intro o e he; rw [hso] at he; exact hk o (h.key o e he)
   · intro o e he hk1; rw [hso] at he; exact Nat.lt_of_lt_of_le (h.out o e he hk1) hbo
   · intro o e he; rw [hso] at he

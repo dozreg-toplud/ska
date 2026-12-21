@@ -707,7 +707,8 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         fun hk => H.keep_old (S.plain0 hk) (hno (by simp [ownL]))⟩
     · intro o2 c h2
       exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
-  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, fun o2 e2 h2 hk2 ep body ha =>
+      Nat.lt_of_lt_of_le (hok.soft.epi o2 e2 (H.other h2).2 hk2 ep body ha) hbo⟩
     · intro o2 e2 h2
       obtain ⟨_, h2'⟩ := H.other h2
       have := hok.soft.key o2 e2 h2'
@@ -927,7 +928,7 @@ theorem StOK.noLab {s : GenSf TM} (h : StOK s) {sp : TM SoftPart} (hsp : ∀ l, 
     StOK ⟨s.g, s.soft, sp⟩ := by
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun l p hl => ?_, h.tagl,
     ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape, h.dom.plainNB⟩,
-    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun l p hl => ?_⟩⟩
+    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun l p hl => ?_, h.soft.epi⟩⟩
   · have hl : HoonMap.get sp l = some p := hl
     rw [hsp l] at hl; cases hl
   · have hl : HoonMap.get sp l = some q := hl
@@ -951,7 +952,8 @@ theorem StOK.ofGen {s : GenSf TM} (h : StOK s) : StOK (GenSf.ofGen s.g) := by
   have hl : ∀ l, HoonMap.get (GenSf.ofGen s.g).sofp l = none := fun l => HoonMap.get_empty l
   obtain ⟨rank, hr1, _⟩ := h.acyc
   refine ⟨h.nodrop, h.lab, ⟨rank, hr1, fun o e he => ?_⟩, h.defs, h.cond, h.uses, fun l p hp => ?_, h.tagl,
-    SoftDom.ofNone hs hl, ⟨fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun l p hp => ?_⟩⟩
+    SoftDom.ofNone hs hl, ⟨fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun o e he => ?_, fun l p hp => ?_,
+      fun o e he => (by rw [hs o] at he; cases he)⟩⟩
   · rw [hs o] at he; cases he
   · rw [hl l] at hp; cases hp
   · rw [hs o] at he; cases he

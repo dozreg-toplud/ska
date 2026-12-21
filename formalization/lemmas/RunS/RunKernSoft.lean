@@ -459,7 +459,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
             · have hn' : HoonMap.get s.g.cond r = Option.none := hn
               rw [hn'] at h'; cases h'
             · have := hok.ned_lt o c hc r hr; omega) (fun o c _ _ b hb => hb)),
-    ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -490,6 +490,9 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
     · exact h.soft.req o e0 he0 x hx
   · intro l p hl
     exact h.soft.lab l p (hsp l p hl)
+  · intro o e he hk2 ep body ha
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.epi o e0 he0 hk2 ep body ha
 
 /-- The open code of the state that a walk with records leaves. -/
 theorem WkS.unpM {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}

@@ -93,7 +93,8 @@ def NewSoft (s : GenSf TM) (k : Nat) (e : SoftCall) : Prop :=
   (HoonMap.get s.g.blocks k).isSome = true ∧
   (e.kin ≠ 1 → e.out < s.g.bo ∧ ∀ rank : Nat → Nat,
     (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ t ∈ finTargets b.fin, rank t < rank o) → rank e.out < rank k) ∧
-  (∀ r ∈ flattenNeed e.ned, r < s.g.re) ∧ (e.kin = 0 → e.pro < s.g.re) ∧ e.req = []
+  (∀ r ∈ flattenNeed e.ned, r < s.g.re) ∧ (e.kin = 0 → e.pro < s.g.re) ∧ e.req = [] ∧
+  (e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo)
 
 /-- **`StOK` after the soft calls change**: every record is an old one or a new one that may be put there, and
 every soft label still names an open call. -/
@@ -106,7 +107,12 @@ theorem StOK_softMod {s : GenSf TM} (h : StOKw s) (soft' : TM SoftCall)
   · rcases hold o e he with he | ⟨_, ho, _⟩
     · exact hrankS o e he hk
     · exact (ho hk).2 rank hrank
-  · refine ⟨fun o e he => ?_, fun o e he hk => ?_, fun o e he => ?_, fun o e he x hx => ?_, h.soft.lab⟩
+  · refine ⟨fun o e he => ?_, fun o e he hk => ?_, fun o e he => ?_, fun o e he x hx => ?_, h.soft.lab,
+      fun o e he hk2 ep body ha => ?_⟩
+    rotate_right
+    · rcases hold o e he with he | ⟨_, _, _, _, _, hE⟩
+      · exact h.soft.epi o e he hk2 ep body ha
+      · exact hE hk2 ep body ha
     · rcases hold o e he with he | ⟨hb, _⟩
       · exact h.soft.key o e he
       · exact hb
@@ -116,7 +122,7 @@ theorem StOK_softMod {s : GenSf TM} (h : StOKw s) (soft' : TM SoftCall)
     · rcases hold o e he with he | ⟨_, _, hr, hpr, _⟩
       · exact h.soft.regs o e he
       · exact ⟨hr, hpr⟩
-    · rcases hold o e he with he | ⟨_, _, _, _, hq⟩
+    · rcases hold o e he with he | ⟨_, _, _, _, hq, _⟩
       · exact h.soft.req o e he x hx
       · rw [hq] at hx; cases hx
 
@@ -124,7 +130,7 @@ theorem StOK_softMod {s : GenSf TM} (h : StOKw s) (soft' : TM SoftCall)
 theorem StOK_tag {s : GenSf TM} (h : StOKw s) (o : Nat) (ho : o < s.g.bo) (region : List Nat) :
     StOKw ⟨{ s.g with tags := HoonMap.put s.g.tags o region }, s.soft, s.sofp⟩ := by
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, h.sofp, fun k t ht => ?_,
-    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, h.soft.lab⟩⟩
+    ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, h.soft.lab, h.soft.epi⟩⟩
   have ht' : HoonMap.get (HoonMap.put s.g.tags o region) k = some t := ht
   rw [HoonMap.get_put] at ht'
   split at ht'
@@ -145,7 +151,7 @@ theorem StOK_name {s : GenSf TM} (h : StOKw s) (p : SoftPart) (hp : (HoonMap.get
     · cases hq'; exact hp
     · exact h.sofp l q hq'
   · refine ⟨h.soft.key, fun o e he hk => Nat.lt_succ_of_lt (h.soft.out o e he hk), h.soft.regs, h.soft.req,
-      fun l q hq => ?_⟩
+      fun l q hq => ?_, fun o e he hk2 ep body ha => Nat.lt_succ_of_lt (h.soft.epi o e he hk2 ep body ha)⟩
     have hq' : HoonMap.get (HoonMap.put s.sofp s.g.bo p) l = some q := hq
     rw [HoonMap.get_put] at hq'
     split at hq'
@@ -295,7 +301,8 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     (hpl : c.plain = s1.g.bo) (hnd : (flattenNeed c.ned).Nodup)
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
-    (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩) :
+    (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
     StOK (bornS s1 B c region) := by
   have h1 : StOKw (emitS s1 B) := StOKw_emit h.w B hb hd hu
   have hB : HoonMap.get (emitS s1 B).g.blocks s1.g.bo = some B := by
@@ -309,7 +316,7 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       · rename_i ek
         subst ek; cases he'
         refine Or.inr ⟨by rw [hB]; rfl, fun hk => ⟨?_, fun rank hrank => hrank _ B hB _ (hout hk)⟩,
-          hr, hpro, hq⟩
+          hr, hpro, hq, fun hk2 ep body ha => Nat.lt_succ_of_lt (hep hk2 ep body ha)⟩
         have := hb _ (hout hk); show _ < s1.g.bo + 1; omega
       · exact Or.inl he'
     · show (HoonMap.get (HoonMap.put s1.soft s1.g.bo c) p.o).isSome = true
@@ -339,7 +346,10 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
       split at he
       · rename_i ek
         subst ek; cases he
-        refine Or.inr ⟨?_, fun hk => ⟨?_, fun rank hrank => ?_⟩, hr, hpro, hq⟩
+        refine Or.inr ⟨?_, fun hk => ⟨?_, fun rank hrank => ?_⟩, hr, hpro, hq, fun hk2 ep body ha => by
+          have := hep hk2 ep body ha
+          show ep < (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.bo
+          rw [bond3_g_bo, hn2]; omega⟩
         · show (HoonMap.get (bond3 (newS (emitS s1 B) s1.g.bo c) s1.g.bo).g.blocks (s1.g.bo + 2)).isSome = true
           rw [hk2, if_neg (by omega), if_pos rfl]; rfl
         · have := hb _ (hout hk)
@@ -677,9 +687,10 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     (hpl : c.plain = s1.g.bo) (hnd : (flattenNeed c.ned).Nodup)
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
-    (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩) :
+    (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
     CallExt s1 (bornS s1 B c region) region where
-  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
+  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by

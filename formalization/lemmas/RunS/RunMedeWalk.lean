@@ -870,7 +870,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
           obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
-        (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ _ b hb => hb)), ?_, ?_, ?_, ?_, ?_⟩
+        (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ _ b hb => hb)), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -900,6 +900,9 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
     · exact h.soft.req o e0 he0 x hx
   · intro l p hl
     exact h.soft.lab l p (w.sofp_some hl).1
+  · intro o e he hk2 ep body ha
+    obtain ⟨e0, he0, rfl⟩ := w.soft_some he
+    exact h.soft.epi o e0 he0 hk2 ep body ha
 
 /-- **No op of a walk of `+mede` goes in front of the `plain` block of an open call of kind 0**, when no request
 is at one: `plain` is no block of a bond (PLAIN-NB) and no head. -/

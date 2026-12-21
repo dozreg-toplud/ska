@@ -233,7 +233,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     subst ht'; exact hs1) (fun k c hc => Nat.ne_of_lt (Nat.lt_succ_of_lt (h.last_lt hc)))
   refine ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp, ?_, d2, ?_⟩
   rotate_left
-  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab⟩
+  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab, b.soft.epi⟩
   exact
     (fun o t ht => by
       have ht' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = some t := ht

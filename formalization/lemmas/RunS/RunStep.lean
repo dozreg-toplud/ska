@@ -79,7 +79,8 @@ theorem GOK.bare {g : Gen TM} (h : GOK g) : StOK (⟨g, HoonMap.empty, HoonMap.e
   have n2 : ∀ {o : Nat} {e : SoftPart} {P : Prop}, HoonMap.get (HoonMap.empty : TM SoftPart) o = some e → P :=
     fun he => by rw [e2] at he; cases he
   exact ⟨hs.nodrop, hs.lab, ⟨rank, hr, fun o e he => n1 he⟩, hs.defs, hs.cond, hs.uses, fun l p hp => n2 hp,
-    hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp⟩⟩
+    hs.tagl, SoftDom.ofNone e1 e2, ⟨fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun o e he => n1 he, fun l p hp => n2 hp,
+      fun o e he => n1 he⟩⟩
 
 /-! ### (DEFS) of the raw blocks, since 2026-12-17 -/
 
