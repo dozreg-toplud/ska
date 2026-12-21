@@ -1,6 +1,6 @@
 import lemmas.Total.SccOfSpec
 
-/-! Audit of `lemmas/Total/SccOfSpec.lean` (track TOT, run sixteen): the statements and their axioms. -/
+/-! Audit of `lemmas/Total/SccOfSpec.lean` (track TOT, runs sixteen and seventeen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total
 
@@ -12,6 +12,9 @@ open Formalization.SkaModel.Total
 #check @sccArmF_keeps
 #check @sccsOK_scan
 #check @sccFuelX_ok
+#check @sccArmF_hits
+#check @sccT_unique
+#check @sccX_sccT
 #check @sccX_is
 
 #print axioms callsN_get
@@ -22,4 +25,7 @@ open Formalization.SkaModel.Total
 #print axioms sccArmF_keeps
 #print axioms sccsOK_scan
 #print axioms sccFuelX_ok
+#print axioms sccArmF_hits
+#print axioms sccT_unique
+#print axioms sccX_sccT
 #print axioms sccX_is

@@ -19,7 +19,7 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- `FullAnswers` of the poke model with the fuelled `+optimize` (`pokeSF`, `optArm`), on `armsXC`, under
 (OPT-IN). -/
-theorem fullAnswers_fuelX [Opt.MapKeys TM] (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) (Ps : Nat → Opt.Passes TM)
+theorem fullAnswers_fuelX [Opt.MapKeys TM] (A0 : Arms M TM (JX M R) H (CRX M)) (Ps : Nat → Opt.Passes TM)
     {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
     {newOf : R → Noun} {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
     (hsoft : SoftRetX M R lib sccFuelX)

@@ -13,7 +13,7 @@ fuels chosen classically, and the readers of the state (`coleOf`, `sureOf`, `set
 computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of`, `fU` of the sweeps of the driver).
 
 * The state is concrete: the rest of `long-ska` is `JX` (`ScanLoop.lean`: registrations, `call.cole`, the flags of
-  the code table), the rest of the cache is `sure.cache`, a map from a bell to a need.
+  the code table), the rest of the cache is `CRX`: `sure.cache` and `inl.cache`.
 * **`sccArmF`**: `+scc-of` (Hoon 3265 to 3288): a hit of `sccs.cache`, else `scoMiss` (the noun model of the miss,
   `lemmas/Ska/TarjanSccOf.lean`) on the nouns of `calls.long-ska` and `sccs.cache`, at a fuel that is a parameter.
   The nouns it gives are read back against the bells of the state (`decSetC`, `decJugC`); `SccOfSpec.lean` shows
@@ -33,8 +33,12 @@ WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
    compiled callees first, and the cache keeps of them those that a compile ASKED the need of (`demandRun`,
    `Demand.lean`, run seventeen; a pure call whose product is not used is dropped before the ask, Hoon 3985).  The
    cache is the Hoon's (executed, both orders of the tie programs); that the two are one function is not proved.
-2. `inl.cache` is not in the state: `+inlined` is computed again where the Hoon reads its cache.
-3. `+scc-of` for a bell other than `func` does not write `sccs.cache` (the Hoon threads it; on a hit they agree).
+2. `inl.cache` IS in the state since run seventeen (`CRX.inl`): read first by `tabX`, written by `inlWrite`.  Where
+   the Hoon's `+inlined` reads its cache at a callee, the model computes the callee's nomm again (`InlInv`: one
+   nomm), and it writes an entry at a bell the Hoon found in the cache already (the same entry).
+3. `+scc-of` for a bell other than `func` is not threaded through the state, and need not be: after `+scc-of` of
+   `func` every bell `func` reaches is a key, so every such call is a hit that hands the cache back as it was, at
+   any fuel (`sccArmF_hits`, `SccOfSpec.lean`).  No difference from the Hoon is left here.
 4. `jets-hot` is read as empty (`scanTab`: no hot jet), and `+ska-cole-update` (Hoon 1935) is not modelled: `cole`
    is not written by the scan.
 5. `+optimize`, the jetted root, `%jets`, `%fast` are the arms of `A0`.
@@ -49,6 +53,11 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
+
+/-- **The rest of the cache in the instance**: `sure.cache` and `inl.cache` (Hoon 3049, 3050). -/
+structure CRX (M : Type → Type → Type) where
+  sure : M Bell NeedOrd
+  inl : M Bell Nomm
 
 /-- A set noun as a set of bells, read against the candidates `cands`: the members of the set that are nouns of
 candidates.  (`+validate-bell`, `Bell.ofNoun?`, is partial: it is not used to read the nouns back.) -/
@@ -112,54 +121,112 @@ def ordX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit
     Bell → List Bell × List Bell :=
   sccOrd (tab0X L j) (sccX fS L sccs scc)
 
-/-- **The table of the driver, read off the state**, with the model of `+inlined` at the depth "number of bells of
-the code table". -/
-def tabX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) : Drv.Tab :=
+/-- The table of the driver with the model of `+inlined` at the depth "number of bells of the code table", computed
+at every bell (what `+inlined` gives from an empty `inl.cache`). -/
+def tabX0 (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) : Drv.Tab :=
   withInl (tab0X L j) (ordX fS L j sccs scc) (fun _ => (Treap.tap L.code).length)
+
+/-- **The table of the driver, read off the state**: `+inlined` of a bell is its entry of `inl.cache` when it has
+one (Hoon 3333), else the model of the arm.  (Under `InlInv`, `InlCache.lean`, the two are one: `tabX_eq`.) -/
+def tabX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
+    (inl : M Bell Nomm) : Drv.Tab :=
+  { tabX0 fS L j sccs scc with
+    inl := fun b => (Treap.get inl b).or ((tabX0 fS L j sccs scc).inl b) }
+
+/-- The callees that the walk of `+inlined` goes into (`inlined-loop(b c)`, Hoon 3364): the direct calls that pass
+`inlTry`. -/
+def inlKids (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nomm → List Bell
+  | Nomm.cons p q => inlKids T S p ++ inlKids T S q
+  | Nomm.n0 _ => []
+  | Nomm.n1 _ => []
+  | Nomm.n2 p q info => inlKids T S p ++ inlKids T S q ++
+      (match info with
+       | some (c, k) => if inlTry T S q c k then [c] else []
+       | Option.none => [])
+  | Nomm.n3 p => inlKids T S p
+  | Nomm.n4 p => inlKids T S p
+  | Nomm.n5 p q => inlKids T S p ++ inlKids T S q
+  | Nomm.n6 p q r => inlKids T S p ++ inlKids T S q ++ inlKids T S r
+  | Nomm.n7 p q => inlKids T S p ++ inlKids T S q
+  | Nomm.n10 _ v q => inlKids T S v ++ inlKids T S q
+  | Nomm.n11s _ q _ => inlKids T S q
+  | Nomm.n11d _ h q _ => inlKids T S h ++ inlKids T S q
+  | Nomm.n12 p q => inlKids T S p ++ inlKids T S q
+  | Nomm.mean p _ q _ _ => inlKids T S p ++ inlKids T S q
+
+/-- **The bells that `+inlined` of `b` is entered at** (each gets an entry of `inl.cache`, Hoon 3339): the bell,
+and the callees its walk goes into, `n` deep. -/
+def inlVisit (T : Drv.Tab) (S : Bell → List Bell × List Bell) : Nat → Bell → List Bell
+  | 0, _ => []
+  | n + 1, b => b :: ((T.code b).map fun nm => (inlKids T S nm).flatMap (inlVisit T S n)).getD []
+
+/-- The entry of `inl.cache` of one bell: the nomm the table gives it. -/
+def inlPut (T : Drv.Tab) (acc : M Bell Nomm) (x : Bell) : M Bell Nomm :=
+  match T.inl x with
+  | some v => Treap.put acc x v
+  | Option.none => acc
+
+/-- **`inl.cache` after the compiles of the bells `bs`** (`member` calls `+inlined` first thing, Hoon 3507): an
+entry for every bell the arm was entered at, with the nomm `T` gives it. -/
+def inlWrite (T : Drv.Tab) (S : Bell → List Bell × List Bell) (n : Nat) (bs : List Bell) (inl : M Bell Nomm) :
+    M Bell Nomm :=
+  (bs.flatMap (inlVisit T S n)).foldl (inlPut T) inl
 
 /-- The driver of run sixteen at the fuel `n` of its sweeps: the whole plan, then `+compile-unary` of `func`.  Its
 cache holds every SCC of the plan (finding 17.2); `unaryRunX` is the run of the instance. -/
 def unaryRunP (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
-    (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
-  (Drv.compileAll (tabX fS L j sccs scc) n
-    (planU (tabX fS L j sccs scc) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c []).bind fun r =>
-    Drv.compileUnary (tabX fS L j sccs scc) n (tapKeys scc) (ordX fS L j sccs scc func).2 func r.1 r.2
+    (inl : M Bell Nomm) (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
+  (Drv.compileAll (tabX fS L j sccs scc inl) n
+    (planU (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c []).bind fun r =>
+    Drv.compileUnary (tabX fS L j sccs scc inl) n (tapKeys scc) (ordX fS L j sccs scc func).2 func r.1 r.2
 
 /-- **The driver at the fuel `n` of its sweeps**: `+compile-unary` of `func`, with of the plan only the SCCs that a
 compile asked the need of (`demandRun`, `Demand.lean`: the compile on demand of `+callee-compiled`, Hoon 4590). -/
 def unaryRunX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
-    (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
-  demandRun (tabX fS L j sccs scc) n
-    (planU (tabX fS L j sccs scc) (ordX fS L j sccs scc) (Treap.tap L.code).length func)
-    (asksU (tabX fS L j sccs scc) (ordX fS L j sccs scc) func ++
-      asksOf (tabX fS L j sccs scc) (ordX fS L j sccs scc func))
+    (inl : M Bell Nomm) (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
+  demandRun (tabX fS L j sccs scc inl) n
+    (planU (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) (Treap.tap L.code).length func)
+    (asksU (tabX fS L j sccs scc inl) (ordX fS L j sccs scc) func ++
+      asksOf (tabX fS L j sccs scc inl) (ordX fS L j sccs scc func))
     (tapKeys scc) (ordX fS L j sccs scc func).2 func c
 
 /-- The fuel of the sweeps of the driver, as a function of what `+compile-unary` is called with. -/
 abbrev UnaFuel (M : Type → Type → Type) (R : Type) :=
-  Bell → M Bell Unit → LongB M → JX M R → PokeM.Cache M TM (M Bell NeedOrd) → Nat
+  Bell → M Bell Unit → LongB M → JX M R → PokeM.Cache M TM (CRX M) → Nat
 
 /-- The write-back of a table of the driver into a map of the state. -/
 def writeBack {α : Type} (l : Drv.Tbl α) (m : M Bell α) : M Bell α := l.foldr (fun p acc => Treap.put acc p.1 p.2) m
 
+/-- The bells that the run compiled: those with a straight in the table the driver leaves and none in
+`nary.cache` before. -/
+def newBells (l : Drv.Tbl (Straight TM)) (nary : M Bell (Straight TM)) : List Bell :=
+  (l.map Prod.fst).filter fun b => !(Treap.has nary b)
+
 /-- **`+compile-unary`** (Hoon 3416) in the poke model: the straight by subject, the straights of the SCC it was
-handed, the cache with what was compiled. -/
+handed, the cache with what was compiled: `nary.cache`, `sure.cache`, and `inl.cache` with the bells `+inlined`
+was entered at from the members compiled. -/
 def unaryArmX (fS : SccFuel M) (fU : UnaFuel M R) :
-    Bell → M Bell Unit → LongB M → JX M R → H → PokeM.Cache M TM (M Bell NeedOrd) →
-      Option ((Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (M Bell NeedOrd)) :=
+    Bell → M Bell Unit → LongB M → JX M R → H → PokeM.Cache M TM (CRX M) →
+      Option ((Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)) :=
   fun func scc L j _ c =>
-    (unaryRunX fS L j c.sccs scc func ⟨Treap.tap c.nary, Treap.tap c.rest⟩ (fU func scc L j c)).map fun u =>
+    (unaryRunX fS L j c.sccs scc c.rest.inl func ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩
+        (fU func scc L j c)).map fun u =>
       ((u.1, (tapKeys scc).foldl (fun acc b => match Drv.get u.2.1.nary b with
           | some s => Treap.put acc b s
           | none => acc) Treap.empty),
-        { c with nary := writeBack u.2.1.nary c.nary, rest := writeBack u.2.1.sure c.rest })
+        { c with
+          nary := writeBack u.2.1.nary c.nary
+          rest :=
+            { sure := writeBack u.2.1.sure c.rest.sure
+              inl := inlWrite (tabX fS L j c.sccs scc c.rest.inl) (ordX fS L j c.sccs scc)
+                ((Treap.tap L.code).length + 1) (newBells u.2.1.nary c.nary) c.rest.inl } })
 
 /-- **The arms of the poke model, with nothing chosen but the fuels**: the scan with its `+tarjan` and SCC loop
 (`scanArmX`), `+scc-of` (`sccArmF`), `+compile-unary` (`unaryArmX`); the other arms are those of `A0`. -/
-def armsX (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) (env : Env R)
+def armsX (A0 : Arms M TM (JX M R) H (CRX M)) (env : Env R)
     (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
     (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (newOf : R → Noun)
-    (fS : SccFuel M) (fU : UnaFuel M R) : Arms M TM (JX M R) H (M Bell NeedOrd) :=
+    (fS : SccFuel M) (fU : UnaFuel M R) : Arms M TM (JX M R) H (CRX M) :=
   { A0 with
     skaPoke := scanArmX env jet fold frozen fuel bf newOf
     sccOf := fun b L sccs => sccArmF (fS b L sccs) b L sccs

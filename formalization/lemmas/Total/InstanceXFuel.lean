@@ -128,29 +128,39 @@ theorem unaryArmX_fuel {lib : Lib} {fS : SccFuel M} {fU : UnaFuel M R}
     {L : LongB M} {j : JX M R}
     (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
     {scc : M Bell Unit} {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm)
-    (c : PokeM.Cache M TM (M Bell NeedOrd)) (hS : SccsOK L.code c.sccs)
+    (c : PokeM.Cache M TM (CRX M)) (hS : SccsOK L.code c.sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) →
-      SoftRet (tabX sccFuelX L j c.sccs scc) (sccX sccFuelX L c.sccs scc b))
-    (hc : NaryOK (Treap.tap c.nary)) (h : H) :
+      SoftRet (tabX0 sccFuelX L j c.sccs scc) (sccX sccFuelX L c.sccs scc b))
+    (hinl : InlInv L j c.rest.inl) (hc : NaryOK (Treap.tap c.nary)) (h : H) :
     unaryArmX fS fU func scc L j h c = unaryArmX sccFuelX (unaFuelX sccFuelX) func scc L j h c := by
-  have hX : ∀ c0 n, unaryRunX fS L j c.sccs scc func c0 n = unaryRunX sccFuelX L j c.sccs scc func c0 n := by
-    intro c0 n
-    unfold unaryRunX tabX ordX
+  have hT : ∀ inl, tabX fS L j c.sccs scc inl = tabX sccFuelX L j c.sccs scc inl := by
+    intro inl
+    unfold tabX tabX0 ordX
     rw [sccX_fuel h3]
-  obtain ⟨fuel, u, -, hrun⟩ := unaryRunX_stable sccFuelX_ok hI hcov hin hfl hfunc hS hscc hsoft
-    ⟨Treap.tap c.nary, Treap.tap c.rest⟩ hc
-  have hP : ∃ n, UnaryFuelX sccFuelX L j c.sccs scc func ⟨Treap.tap c.nary, Treap.tap c.rest⟩ n :=
+  have hO : ordX fS L j c.sccs scc = ordX sccFuelX L j c.sccs scc := by
+    unfold ordX
+    rw [sccX_fuel h3]
+  have hX : ∀ c0 n, unaryRunX fS L j c.sccs scc c.rest.inl func c0 n =
+      unaryRunX sccFuelX L j c.sccs scc c.rest.inl func c0 n := by
+    intro c0 n
+    unfold unaryRunX
+    rw [hT, hO]
+  obtain ⟨fuel, u, -, hrun⟩ := unaryRunX_stable sccFuelX_ok hI hcov hin hfl hfunc hS hscc hsoft hinl
+    ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ hc
+  have hP : ∃ n, UnaryFuelX sccFuelX L j c.sccs scc c.rest.inl func
+      ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩ n :=
     ⟨fuel + 0, by rw [hrun 0]; rfl, fun k => by rw [Nat.add_assoc, hrun, hrun]⟩
   have hsp := fuelOf_spec hP
   have e0 : unaFuelX sccFuelX func scc L j c =
-      fuelOf (UnaryFuelX sccFuelX L j c.sccs scc func ⟨Treap.tap c.nary, Treap.tap c.rest⟩) := rfl
+      fuelOf (UnaryFuelX sccFuelX L j c.sccs scc c.rest.inl func
+        ⟨Treap.tap c.nary, Treap.tap c.rest.sure⟩) := rfl
   have e : fU func scc L j c = unaFuelX sccFuelX func scc L j c +
       (fU func scc L j c - unaFuelX sccFuelX func scc L j c) := by
     have := h4 func scc L j c
     omega
   unfold unaryArmX
-  rw [hX, e, e0, hsp.2]
+  rw [hX, hT, hO, e, e0, hsp.2]
 
 /-! ## The poke -/
 
@@ -186,7 +196,7 @@ theorem pokeS_full_congr {J CR : Type} (A B : Arms M TM J H CR) (st : CSt M TM J
 
 /-- **Past its bounds the instance does not depend on its fuels**: from a state where `InvX` holds, a `%full`
 poke of `armsX` at fuels past `anaFuel`, `bakeFuel`, `sccFuelX`, `unaFuelX sccFuelX` is the poke of `armsXC`. -/
-theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) {lib : Lib} {env : Env R}
+theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {newOf : R → Noun}
     {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
     (hsoft : SoftRetX M R lib sccFuelX)
@@ -194,7 +204,7 @@ theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) {lib : Lib} 
     (h1 : ∀ s f L j, anaFuel env JX.reg s f L j ≤ fuel s f L j) (h2 : ∀ E : BEnv M, bakeFuel E ≤ bf E)
     (h3 : ∀ b (L : LongB M) sccs, sccFuelX b L sccs ≤ fS b L sccs)
     (h4 : ∀ func scc L j c, unaFuelX (R := R) sccFuelX func scc L j c ≤ fU func scc L j c)
-    {st : CSt M TM (JX M R) H (M Bell NeedOrd)} (hI : InvX (M := M) (H := H) lib RG st) (s f : Noun) :
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvX (M := M) (H := H) lib RG st) (s f : Noun) :
     pokeS (armsX A0 env jet fold frozen fuel bf newOf fS fU) st (Ovum.full s f) =
       pokeS (armsXC A0 env jet fold frozen newOf) st (Ovum.full s f) := by
   obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen newOf hhe hfast hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
@@ -202,6 +212,8 @@ theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) {lib : Lib} 
   obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk
   have hS := sccsOK_scan hI.sccs hold
+  have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
+    inlInv_scan hI.scan.invB hI.callsIn hB hcov hold hI.inl
   have hbc : ∃ e, Treap.get r.2.1.code r.1 = some e := by
     obtain ⟨e, he, -⟩ := Option.map_eq_some_iff.mp hnb
     exact ⟨e, he⟩
@@ -214,7 +226,7 @@ theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (M Bell NeedOrd)) {lib : Lib} 
     have hq' : sccArmF (sccFuelX r.1 r.2.1 st.cache.sccs) r.1 r.2.1 st.cache.sccs = some q := hq
     obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hS hin hbc hq'
     exact unaryArmX_fuel h3 h4 hB hcov hin hfl hnb
-      ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (M Bell NeedOrd)) hS' hcls
-      (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hI.nary st.hot
+      ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
+      (fun b hb => hsoft _ _ _ _ hB hcov hin hfl hS' b hb) hinl hI.nary st.hot
 
 end Formalization.SkaModel.Total

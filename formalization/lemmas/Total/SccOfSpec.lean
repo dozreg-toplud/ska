@@ -495,6 +495,25 @@ theorem sccArmF_keeps {L : LongB M} {sccs : M Bell (M Bell Unit)} {b : Bell} {n 
     obtain ⟨s, hs⟩ := h4 b (NReach.refl b)
     simp [hs]
 
+/-- A hit of `sccs.cache` at any fuel: the entry, and the cache as it was. -/
+theorem sccArmF_hit {sccs : M Bell (M Bell Unit)} {k : Bell} {s : M Bell Unit} (h : Treap.get sccs k = some s)
+    (n : Nat) (L : LongB M) : sccArmF n k L sccs = some (s, sccs) := by
+  unfold sccArmF
+  simp only [h]
+
+/-- **After `+scc-of` of a bell, `+scc-of` of every bell it reaches is a hit that writes nothing** (Hoon 3265 to
+3270: the first branch hands back the entry and the cache), at any fuel.  This is why a call of `+scc-of` for a
+callee (Hoon 4594) or a candidate of `+inlined` (Hoon 3361) within the compile of `func` leaves `sccs.cache` as
+`+scc-of` of `func` left it. -/
+theorem sccArmF_hits {L : LongB M} {sccs : M Bell (M Bell Unit)} {b : Bell} {n : Nat}
+    {q : M Bell Unit × M Bell (M Bell Unit)} (hS : SccsOK L.code sccs) (hin : CallsIn L.code)
+    (hbc : ∃ e, Treap.get L.code b = some e) (h : sccArmF n b L sccs = some q) {k : Bell}
+    (hk : CReach L.code b k) (m : Nat) : ∃ s, sccArmF m k L q.2 = some (s, q.2) := by
+  have h4 := (sccArmF_keeps hS hin hbc h).2.2.2 k hk
+  cases hg : Treap.get q.2 k with
+  | none => exact absurd hg h4
+  | some s => exact ⟨s, sccArmF_hit hg m L⟩
+
 /-! ## `SccsOK` across the scan -/
 
 /-- **`SccsOK` is kept when the code table grows and keeps its old entries whole.** -/
@@ -561,14 +580,39 @@ theorem set_ext {t t' : M Bell Unit} (h : ∀ x, Treap.has t x = true ↔ Treap.
   unfold Treap.has at hk
   cases h1 : Treap.get t k <;> cases h2 : Treap.get t' k <;> simp [h1, h2] at hk ⊢
 
-/-- **(S-CLASS) and the class, of the SCCs that the driver takes**: `SccIs` of `sccX`, when `sccs.cache`
-satisfies `SccsOK`, (CALLS-IN) holds and the set handed is the class of `func`. -/
-theorem sccX_is {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {sccs : M Bell (M Bell Unit)}
+/-- **The SCC of every bell is `~(tap in s)` of a set that is its class.**  Two such functions are one
+(`sccT_unique`: a set is its members, `Treap.ext`). -/
+def SccT (code : M Bell (VarEntry M)) (sc : Bell → List Bell) : Prop :=
+  ∀ b, ∃ t : M Bell Unit, sc b = tapKeys t ∧ ∀ x, Treap.has t x = true ↔ CReach code b x ∧ CReach code x b
+
+theorem sccT_unique {code : M Bell (VarEntry M)} {sc sc' : Bell → List Bell} (h : SccT code sc)
+    (h' : SccT code sc') : sc = sc' := by
+  funext b
+  obtain ⟨t, e, ht⟩ := h b
+  obtain ⟨t', e', ht'⟩ := h' b
+  rw [e, e', set_ext (fun x => (ht x).trans (ht' x).symm)]
+
+theorem sccT_is {code : M Bell (VarEntry M)} {sc : Bell → List Bell} (key : SccT code sc) : SccIs code sc := by
+  constructor
+  · intro b x
+    obtain ⟨t, ht, hc⟩ := key b
+    rw [ht, mem_tapKeys, ← has_iff]
+    exact hc x
+  · intro b k hbk hkb
+    obtain ⟨t, ht, hc⟩ := key b
+    obtain ⟨t', ht', hc'⟩ := key k
+    rw [ht, ht']
+    congr 1
+    apply set_ext
+    intro x
+    rw [hc x, hc' x]
+    exact ⟨fun h => ⟨hbk.trans h.1, h.2.trans hkb⟩, fun h => ⟨hkb.trans h.1, h.2.trans hbk⟩⟩
+
+/-- `SccT` of the SCCs that the driver takes. -/
+theorem sccX_sccT {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {sccs : M Bell (M Bell Unit)}
     {scc : M Bell Unit} {func : Bell} (hS : SccsOK L.code sccs) (hin : CallsIn L.code)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func) :
-    SccIs L.code (sccX fS L sccs scc) := by
-  have key : ∀ b, ∃ t : M Bell Unit, sccX fS L sccs scc b = tapKeys t ∧
-      ∀ x, Treap.has t x = true ↔ CReach L.code b x ∧ CReach L.code x b := by
+    SccT L.code (sccX fS L sccs scc) := by
     intro b
     by_cases hb : b ∈ tapKeys scc
     · refine ⟨scc, by simp [sccX, hb], fun x => ?_⟩
@@ -587,19 +631,12 @@ theorem sccX_is {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {sccs : M Be
         subst e
         exact hS.cls b s hg
       | none => exact (sccArmF_miss hS.closed hin hg hq).1
-  constructor
-  · intro b x
-    obtain ⟨t, ht, hc⟩ := key b
-    rw [ht, mem_tapKeys, ← has_iff]
-    exact hc x
-  · intro b k hbk hkb
-    obtain ⟨t, ht, hc⟩ := key b
-    obtain ⟨t', ht', hc'⟩ := key k
-    rw [ht, ht']
-    congr 1
-    apply set_ext
-    intro x
-    rw [hc x, hc' x]
-    exact ⟨fun h => ⟨hbk.trans h.1, h.2.trans hkb⟩, fun h => ⟨hkb.trans h.1, h.2.trans hbk⟩⟩
+
+/-- **(S-CLASS) and the class, of the SCCs that the driver takes**: `SccIs` of `sccX`, when `sccs.cache`
+satisfies `SccsOK`, (CALLS-IN) holds and the set handed is the class of `func`. -/
+theorem sccX_is {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {sccs : M Bell (M Bell Unit)}
+    {scc : M Bell Unit} {func : Bell} (hS : SccsOK L.code sccs) (hin : CallsIn L.code)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func) :
+    SccIs L.code (sccX fS L sccs scc) := sccT_is (sccX_sccT hfS hS hin hscc)
 
 end Formalization.SkaModel.Total
