@@ -198,7 +198,10 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
     exact plainOK_lazy2 e3 e4 e5 e6 rfl rfl rfl rfl
   rw [if_neg (fun h => h P2.th.args), if_neg (fun h => h (P1.th.keepF P2.keeps).args)]
   have k26 : KeepsL s2 s6 := ⟨kr6, by rw [hsofp6, hsofp5, k4.sofp, k3.sofp],
-    (k3.trans k4).soft.trans (SoftHeads.of_eq (by rw [hsoft6, hsoft5])) (by omega)⟩
+    SoftHeads.of_eq (by
+      obtain ⟨g3, -, e3⟩ := liftS_law q3
+      obtain ⟨g4, -, e4⟩ := liftS_law q4
+      rw [hsoft6, hsoft5, e4, e3])⟩
   have hf2 : Fresh s2 := P2.fresh
   have hf6 : Fresh s6 := hf2.keepM k26.keepsM
   have hbo5' : s5.g.bo = s4.g.bo := hbo5

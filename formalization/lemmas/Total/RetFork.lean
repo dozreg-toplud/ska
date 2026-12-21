@@ -668,9 +668,9 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
         rw [e, HoonMap.get_put, if_neg (by omega), HoonMap.get_put, if_neg (by omega), HoonMap.get_put,
           if_pos rfl]
         rfl
-  have un0 : HoonMap.get sc.g.tags s.g.bo = none := by rw [htg']; exact (hf _ (Nat.le_refl _)).2.2
-  have un1 : HoonMap.get sc.g.tags (s.g.bo + 1) = none := by rw [htg']; exact (hf _ (Nat.le_succ _)).2.2
-  have un2 : HoonMap.get sc.g.tags (s.g.bo + 2) = none := by rw [htg']; exact (hf _ (by omega)).2.2
+  have un0 : HoonMap.get sc.g.tags s.g.bo = none := by rw [htg']; exact (hf _ (Nat.le_refl _)).2.2.1
+  have un1 : HoonMap.get sc.g.tags (s.g.bo + 1) = none := by rw [htg']; exact (hf _ (Nat.le_succ _)).2.2.1
+  have un2 : HoonMap.get sc.g.tags (s.g.bo + 2) = none := by rw [htg']; exact (hf _ (by omega)).2.2.1
   refine Ret.bind (P := fun rid s' => s' = ({ sc with g := { sc.g with id := sc.g.id + 1 } } : GenSf TM))
     ⟨_, _, rfl, rfl⟩ fun rid sd h => ?_
   subst h

@@ -28,7 +28,7 @@ open Formalization.Compiler (TreapMap)
 
 /-- **`Fresh` holds at the entry of a function body**: the empty state. -/
 theorem fresh_gen0 : Fresh (GenSf.ofGen (gen0 : Gen TM)) :=
-  fun l _ => ⟨HoonMap.get_empty l, HoonMap.get_empty l, HoonMap.get_empty l⟩
+  fun l _ => ⟨HoonMap.get_empty l, HoonMap.get_empty l, HoonMap.get_empty l, TermB.empty (Nat.succ_pos 0)⟩
 
 /-- **The run of a function body at mono `|` returns**, and hands back the bundle (`RunPost`). -/
 theorem runBody_ret {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)

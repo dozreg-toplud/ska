@@ -753,7 +753,7 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
   · have hl2 : s2.g.bo ≤ l := hl
     exact ⟨by rw [fr.high l hl2, hsofp1]; exact (hf l (by omega)).1,
       by rw [fr.soft, hsoft1]; exact (hf l (by omega)).2.1,
-      (k1.trans fr.g).keep.untag l (Or.inr hl2) (hf l (by omega)).2.2⟩
+      (k1.trans fr.g).keep.untag l (Or.inr hl2) (hf l (by omega)).2.2.1, (k1.trans fr.g).keep.term hf.term⟩
   · cases hq : HoonMap.get s2.sofp x.o with
     | none => rfl
     | some p =>

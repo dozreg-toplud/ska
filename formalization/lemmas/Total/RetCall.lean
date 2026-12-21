@@ -114,6 +114,40 @@ theorem emitS_retE (b : Blob) (s : GenSf TM) (hf : FinB s.g b) :
   obtain ⟨⟨k, ho, hb, hre, hbo⟩, hsoft, hsofp⟩ := h
   exact ⟨ho, k, ho ▸ hb, hre, hbo, hsoft, hsofp⟩
 
+/-- `+emit` where the state does not drop code: the block map and the tags afterwards. -/
+theorem emit_eqB {b : Blob} {g g' : Gen TM} {o : Nat} (h : (emit b : CM TM Nat) g = some (o, g'))
+    (hd : g.drop = false) : g'.blocks = HoonMap.put g.blocks g.bo b ∧ g'.tags = g.tags := by
+  have e : (emit b : CM TM Nat) g = some (g.bo, { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b }) := by
+    simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure]
+  rw [e] at h
+  cases h
+  exact ⟨rfl, rfl⟩
+
+/-- `emitS_retE` with the block map and the tags (run thirteen). -/
+theorem emitS_retX (b : Blob) (s : GenSf TM) (hf : FinB s.g b) :
+    Ret (Comp.liftS (emit b) : CMS TM Nat) s (fun o s' => o = s.g.bo ∧ KeepsR s.g s'.g ∧ Blk s'.g s.g.bo ∧
+      s'.g.re = s.g.re ∧ s'.g.bo = s.g.bo + 1 ∧ s'.soft = s.soft ∧ s'.sofp = s.sofp ∧
+      (s.g.drop = false → s'.g.blocks = HoonMap.put s.g.blocks s.g.bo b ∧ s'.g.tags = s.g.tags)) :=
+  (emitS_retE b s hf).eqn.mono fun o s' h => by
+    obtain ⟨⟨a1, a2, a3, a4, a5, a6, a7⟩, e⟩ := h
+    obtain ⟨g', eg, rfl⟩ := liftS_law e
+    exact ⟨a1, a2, a3, a4, a5, a6, a7, fun hd => emit_eqB eg hd⟩
+
+/-- **(SOFT-BLK) where the block of a soft call is made**: at a state with (TERM), the block just made at
+`bo-gen`, with no parameter and a hop to `out`, is `plain` and `last` of the entry. -/
+theorem SoftBlk.fresh {g g' : Gen TM} {b : Blob} {t : Jmp} {c : SoftCall} (hT : TermOK g)
+    (hb : g'.blocks = HoonMap.put g.blocks g.bo b) (ht : g'.tags = g.tags) (hbo : g'.bo = g.bo + 1)
+    (htag : HoonMap.get g.tags g.bo = none) (hp : b.par = []) (hf : b.fin = Termin.hop t)
+    (ho : t.there = c.out) (hpl : c.plain = g.bo) (hl : c.last = g.bo) : SoftBlk g' c := by
+  refine ⟨⟨b, t, by rw [hpl, hb, HoonMap.get_put, if_pos rfl], hp, hf, ho⟩, by rw [hpl, hbo]; exact Nat.lt_succ_self _,
+    by rw [hpl, ht]; exact htag, fun hj => ?_, Or.inl (hl.trans hpl.symm)⟩
+  obtain ⟨k, bk, tk, hk, hbk, hfk, etk, -⟩ := hj
+  rw [hpl] at hk etk
+  rw [hb, HoonMap.get_put, if_neg (Nat.ne_of_lt hk)] at hbk
+  have h1 := (hT.loc.fin k bk hbk).tgt tk.there (by rw [hfk]; simp [finTargets])
+  rw [etk, hT.fresh (Nat.le_refl _)] at h1
+  cases h1
+
 theorem softLook_empty (p : SoftPart) : softLook p (HoonSet.empty : LS) = some true := by
   have e : HoonSet.toList (HoonSet.empty : LS) = [] :=
     List.eq_nil_iff_forall_not_mem.2 fun x => HoonSet.mem_empty x
@@ -129,23 +163,43 @@ same but at `call` and at the block of the bond. -/
 theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (region : List Nat)
     (hf : Fresh s) (hc : HoonMap.get s.soft call = some c) (hcl : call < s.g.bo) (hcb : Blk s.g call)
     (hreg : NeedOK s.g.re ned)
-    (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true) :
+    (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true)
+    (hE : SoftBlkP s.g c) (hpc : c.kin ≠ 1 → c.plain = call) :
     Ret (softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 call⟩ region : CMS TM (NextL LS)) s (fun r s' =>
       KeepsR s.g s'.g ∧ Fresh s' ∧ GoalOK s' r.laz ∧ ThOK s' r.th ∧
       r.laz = ⟨Sure.bunt, [⟨s.g.bo + 3, [], ⟨ned, HoonSet.empty⟩⟩]⟩ ∧
       (∀ l, l ≠ s.g.bo + 3 → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
-      (∀ l, l ≠ call → l ≠ s.g.bo + 1 → HoonMap.get s'.soft l = HoonMap.get s.soft l)) := by
+      (∀ l, l ≠ call → l ≠ s.g.bo + 1 → HoonMap.get s'.soft l = HoonMap.get s.soft l) ∧
+      HoonMap.get s'.soft call = none ∧
+      ∃ c' : SoftCall, HoonMap.get s'.soft (s.g.bo + 1) = some c' ∧ SoftBlkP s'.g c') := by
   unfold softBond
   dsimp only
-  refine Ret.bind (emitS_retE _ s (FinB.hop0 hcb)) fun l s1 h => ?_
-  obtain ⟨rfl, k1, hb1, hre1, hbo1, hsoft1, hsofp1⟩ := h
-  refine Ret.bind (emitS_retE _ s1 (FinB.hop0 hb1)) fun o s2 h => ?_
-  obtain ⟨rfl, k2, hb2, hre2, hbo2, hsoft2, hsofp2⟩ := h
-  refine Ret.bind (emitS_retE _ s2 (FinB.hop0 hb2)) fun h s3 hh => ?_
-  obtain ⟨rfl, k3, hb3, hre3, hbo3, hsoft3, hsofp3⟩ := hh
-  refine Ret.bind (Ret.liftS (setTag_retT ((k1.trans k2).trans k3) s1.g.bo region k1.keep.bo (by omega)))
+  refine Ret.bind (emitS_retX _ s (FinB.hop0 hcb)) fun l s1 h => ?_
+  obtain ⟨rfl, k1, hb1, hre1, hbo1, hsoft1, hsofp1, hx1⟩ := h
+  refine Ret.bind (emitS_retX _ s1 (FinB.hop0 hb1)) fun o s2 h => ?_
+  obtain ⟨rfl, k2, hb2, hre2, hbo2, hsoft2, hsofp2, hx2⟩ := h
+  refine Ret.bind (emitS_retX _ s2 (FinB.hop0 hb2)) fun h s3 hh => ?_
+  obtain ⟨rfl, k3, hb3, hre3, hbo3, hsoft3, hsofp3, hx3⟩ := hh
+  refine Ret.bind (Ret.liftS (setTag_retT ((k1.trans k2).trans k3) s1.g.bo region k1.keep.bo (by omega))).eqn
     fun _ s4 hh => ?_
-  obtain ⟨⟨kR, htag, hbo4, hre4, hbk4, -⟩, hsoft4, hsofp4⟩ := hh
+  obtain ⟨⟨⟨kR, htag, hbo4, hre4, hbk4, -⟩, hsoft4, hsofp4⟩, eq4⟩ := hh
+  have hx4 : s.g.drop = false → HoonMap.get s4.g.blocks s.g.bo = some ⟨[], [], Termin.hop (jmp0 call)⟩ ∧
+      HoonMap.get s4.g.tags s.g.bo = none := fun hd => by
+    have d1 : s1.g.drop = false := k1.keep.drop.trans hd
+    have d2 : s2.g.drop = false := k2.keep.drop.trans d1
+    have d3 : s3.g.drop = false := k3.keep.drop.trans d2
+    obtain ⟨g4, e4, rfl⟩ := liftS_law eq4
+    have e4' : some ((), if s3.g.drop = true then s3.g else { s3.g with tags := HoonMap.put s3.g.tags s1.g.bo region }) =
+        some ((), g4) := e4
+    rw [if_neg (by rw [d3]; simp)] at e4'
+    cases e4'
+    refine ⟨?_, ?_⟩
+    · show HoonMap.get s3.g.blocks s.g.bo = _
+      rw [(hx3 d2).1, HoonMap.get_put, if_neg (by omega), (hx2 d1).1, HoonMap.get_put, if_neg (by omega),
+        (hx1 hd).1, HoonMap.get_put, if_pos rfl]
+    · show HoonMap.get (HoonMap.put s3.g.tags s1.g.bo region) s.g.bo = none
+      rw [HoonMap.get_put, if_neg (by omega), (hx3 d2).2, (hx2 d1).2, (hx1 hd).2]
+      exact (hf _ (Nat.le_refl _)).2.2.1
   have hc4 : HoonMap.get s4.soft call = some c := by rw [hsoft4, hsoft3, hsoft2, hsoft1]; exact hc
   have es4 : s4.soft = s.soft := by rw [hsoft4, hsoft3, hsoft2, hsoft1]
   have ep4 : s4.sofp = s.sofp := by rw [hsofp4, hsofp3, hsofp2, hsofp1]
@@ -166,7 +220,23 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
   have blkO : Blk s4.g s1.g.bo := hbk4 _ (hb2.keep k3.keep)
   have blkH : Blk s4.g s2.g.bo := hbk4 _ hb3
   refine Ret.pure ⟨⟨kR.keep.trans (Keeps.same rfl rfl rfl (Nat.le_succ _)), kR.re⟩,
-    fun l hl => ?fr, ?goal, ⟨rfl, blkH, ?plain, ?old⟩, by rw [hbo4'], fun l hl => ?sofp, fun l hl hl' => ?soft⟩
+    fun l hl => ?fr, ?goal, ⟨rfl, blkH, ?plain, ?old⟩, by rw [hbo4'], fun l hl => ?sofp, fun l hl hl' => ?soft,
+    ?gone, ⟨({ c with head := s2.g.bo, last := s.g.bo } : SoftCall), ?there, ?ent⟩⟩
+  case gone =>
+    show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) call = none
+    rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_pos rfl]
+  case there =>
+    show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) (s.g.bo + 1) = _
+    rw [HoonMap.get_put, if_pos hbo1.symm]
+  case ent =>
+    intro hd' hk
+    have K : Keeps s.g ({ s4.g with bo := s4.g.bo + 1 } : Gen TM) :=
+      kR.keep.trans (Keeps.same rfl rfl rfl (Nat.le_succ _))
+    have hd : s.g.drop = false := by rw [← K.drop]; exact hd'
+    have E := (hE hd hk).keep K
+    obtain ⟨hbl, htl⟩ := hx4 hd
+    exact ⟨E.plain, E.plt, E.ptag, E.nj, Or.inr ⟨(by show s.g.bo < s4.g.bo + 1; omega), htl,
+      ⟨[], [], Termin.hop (jmp0 call)⟩, jmp0 call, hbl, rfl, (hpc hk).symm⟩⟩
   case fr =>
     have hl' : s4.g.bo + 1 ≤ l := hl
     refine ⟨?_, ?_, ?_⟩
@@ -175,7 +245,8 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
     · show HoonMap.get (HoonMap.put (HoonMap.del s4.soft call) s1.g.bo _) l = none
       rw [HoonMap.get_put, if_neg (by omega), HoonMap.get_del, if_neg (by omega), es4]
       exact (hf l (by omega)).2.1
-    · exact kR.keep.untag l (Or.inr (by omega)) (hf l (by omega)).2.2
+    · exact ⟨kR.keep.untag l (Or.inr (by omega)) (hf l (by omega)).2.2.1,
+        (kR.keep.term hf.term).le (Nat.le_succ s4.g.bo)⟩
   case plain =>
     show HoonMap.get (HoonMap.put s4.sofp s4.g.bo _) s2.g.bo = none
     rw [HoonMap.get_put, if_neg (by omega), ep4]; exact (hf _ (by omega)).1
@@ -214,7 +285,8 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
 theorem softNew_ret (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd) (pro out : Nat)
     (aux : Option (Nat × Noun)) (key : Option Noun) (s : GenSf TM) :
     Ret (softNew o kin b rin ned sur pro out aux key : CMS TM Unit) s (fun _ s' =>
-      ∃ c : SoftCall, s' = { s with soft := HoonMap.put s.soft o c }) := ⟨(), _, rfl, _, rfl⟩
+      s' = { s with soft := HoonMap.put s.soft o ⟨kin, b, rin, ned, sur, o, o, o, pro, out, aux, key, []⟩ }) :=
+  ⟨(), _, rfl, rfl⟩
 
 /-- What the need of the argument of a call or of a trap is, with `+soft-new` and `+soft-bond` or without:
 `KeepsF`, `Fresh`, `GoalOK`, (TH); every entry is new, every register is a register of the callee's need, and
@@ -239,7 +311,8 @@ theorem ArgPost.plain {s : GenSf TM} {ned : Need} {o : Nat} (hf : Fresh s) (hreg
 theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (region : List Nat)
     (hf0 : Fresh s0) (h0c : HoonMap.get s0.soft call = none) (hcl : call < s0.g.bo) (hcb : Blk s0.g call)
     (es : s = { s0 with soft := HoonMap.put s0.soft call c })
-    (hreg : NeedOK s0.g.re ned) (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true) :
+    (hreg : NeedOK s0.g.re ned) (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true)
+    (hE : SoftBlkP s0.g c) (hpc : c.kin ≠ 1 → c.plain = call) :
     Ret (softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 call⟩ region : CMS TM (NextL LS)) s
       (fun r s' => ArgPost s0 s' ned r) := by
   subst es
@@ -248,13 +321,26 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
       show HoonMap.get (HoonMap.put s0.soft call c) l = none
       have hl' : s0.g.bo ≤ l := hl
       rw [HoonMap.get_put, if_neg (by omega)]; exact (hf0 l hl).2.1, (hf0 l hl).2.2⟩
+  have hbo0 : ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).g.bo = s0.g.bo := rfl
   have hc : HoonMap.get ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).soft call = some c := by
     show HoonMap.get (HoonMap.put s0.soft call c) call = some c
     rw [HoonMap.get_put, if_pos rfl]
-  refine (softBond_keeps region hf hc hcl hcb hreg hne hnp hnl).mono fun r s' h => ?_
-  obtain ⟨kR, hf', hg, ht, el, hsofp, hsoft⟩ := h
-  refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2.1⟩⟩, hf', hg, ht,
+  refine (softBond_keeps region hf hc hcl hcb hreg hne hnp hnl hE hpc).mono fun r s' h => ?_
+  obtain ⟨kR, hf', hg, ht, el, hsofp, hsoft, hgone, c', hc', hE'⟩ := h
+  refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2.1, fun l c1 hc1 => ?new⟩⟩, hf', hg, ht,
     fun e he => ?_, fun x hx => ?_, fun l p hp => ?_⟩
+  case new =>
+    by_cases hlo : l = s0.g.bo + 1
+    · rw [hlo] at hc1
+      have hc'' : HoonMap.get s'.soft (s0.g.bo + 1) = some c' := hc'
+      rw [hc''] at hc1
+      cases hc1
+      exact Or.inr hE'
+    · have hlc : l ≠ call := fun e => by rw [e, hgone] at hc1; cases hc1
+      rw [hsoft l hlc hlo] at hc1
+      have hc1' : HoonMap.get (HoonMap.put s0.soft call c) l = some c1 := hc1
+      rw [HoonMap.get_put, if_neg hlc] at hc1'
+      exact Or.inl ⟨l, c1, hc1', SameBlk.refl c1⟩
   · have hl' : l < s0.g.bo := hl
     have := hsofp l (by show l ≠ s0.g.bo + 3; omega)
     rw [this] at hp; exact hp
@@ -351,8 +437,8 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} 
     (GoalPre.next (L2.need.keepL k3) (ThOK.fresh hf2 k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
   refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
   have hf5 : Fresh s5 := P4.fresh.keepM L5.keeps.keepsM
-  refine Ret.bind (emitS_retE _ s5 L5.th.hop) fun prol s6 h => ?_
-  obtain ⟨rfl, kr6, hb6, hre6, hbo6, hsoft6, hsofp6⟩ := h
+  refine Ret.bind (emitS_retX _ s5 L5.th.hop) fun prol s6 h => ?_
+  obtain ⟨rfl, kr6, hb6, hre6, hbo6, hsoft6, hsofp6, hx6⟩ := h
   have k6 : KeepsL s5 s6 := ⟨kr6, hsofp6, SoftHeads.of_eq hsoft6⟩
   have hf6 : Fresh s6 := hf5.keepM k6.keepsM
   have ht6 : ThOK s6 (jmp0 s5.g.bo) := ThOK.fresh hf5 k6 hb6 (by omega)
@@ -382,9 +468,11 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} 
   · rw [if_neg hsn]
     have hne : subNed ≠ Need.none := fun e => hsn (by rw [← hto, e]; exact (hs p).1)
     refine Ret.bind (softNew_ret _ _ _ _ _ _ _ _ _ _ s6) fun _ s6a h6a => ?_
-    obtain ⟨c, es⟩ := h6a
-    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) ht6.blk es hregs6 hne
-      hnp hnl
+    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) ht6.blk h6a hregs6 hne
+      hnp hnl (fun hd _ => by
+        have hd5 : s5.g.drop = false := by rw [← kr6.keep.drop]; exact hd
+        exact SoftBlk.fresh hf5.term (hx6 hd5).1 (hx6 hd5).2 hbo6 (hf5 _ (Nat.le_refl _)).2.2.1 rfl rfl rfl rfl rfl)
+      (fun _ => rfl)
 
 /-- **`[%mean p b q]`**, the deferred trap, where the need of the arm is defined and is a shape with `ShapeOK`
 (a static hypothesis: row `totNeedDef`) and under (SND). -/
@@ -427,7 +515,8 @@ with the entry of `+soft-new` where `sof` holds. -/
 def CallBlk (sof : Bool) (sA : GenSf TM) (goal : CGoalL LS) (cb : Nat) (s6 : GenSf TM) : Prop :=
   ∃ s0, KeepsM sA s0 ∧ Fresh s0 ∧ cb < s0.g.bo ∧ ThOK s0 (jmp0 cb) ∧ Retire sA s0 (goalEnts goal) ∧
     HoonMap.get s0.soft cb = none ∧
-    ((sof = false ∧ s6 = s0) ∨ (sof = true ∧ ∃ c : SoftCall, s6 = { s0 with soft := HoonMap.put s0.soft cb c }))
+    ((sof = false ∧ s6 = s0) ∨ (sof = true ∧ ∃ c : SoftCall, s6 = { s0 with soft := HoonMap.put s0.soft cb c } ∧
+      SoftBlkP s0.g c ∧ (c.kin ≠ 1 → c.plain = cb)))
 
 /-- `if sof then +soft-new`, after the block of the call. -/
 theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
@@ -436,10 +525,11 @@ theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ne
         if sof then softNew o kin b rin ned sur pro out Option.none key
         pure o : CMS TM Nat) s0 (fun cb s6 => cb = o ∧
       ((sof = false ∧ s6 = s0) ∨
-        (sof = true ∧ ∃ c : SoftCall, s6 = { s0 with soft := HoonMap.put s0.soft o c }))) := by
+        (sof = true ∧ s6 = { s0 with soft := (HoonMap.put s0.soft o
+          (⟨kin, b, rin, ned, sur, o, o, o, pro, out, Option.none, key, []⟩ : SoftCall)) }))) := by
   cases sof with
   | false => exact ⟨o, s0, rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
-  | true => exact ⟨o, _, rfl, rfl, Or.inr ⟨rfl, _, rfl⟩⟩
+  | true => exact ⟨o, _, rfl, rfl, Or.inr ⟨rfl, rfl⟩⟩
 
 /-- The terminator of a tail call has no jump and no label. -/
 theorem FinB.jumpOp {g : Gen TM} {par : List Nat} {body : List Pole} (b : Bell) (rin : Option Noun)
@@ -459,12 +549,15 @@ theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) 
   refine (softIf_ret sof sA.g.bo 1 b rin ned sur 0 0 Option.none s0).mono fun cb s6 h6 => ?_
   obtain ⟨rfl, h6⟩ := h6
   exact ⟨s0, k.keepsM, hfA.keepM k.keepsM, by omega, ThOK.fresh hfA k hb (by omega), Retire.ofL k _,
-    by rw [hsoft]; exact (hfA _ (Nat.le_refl _)).2.1, h6⟩
+    by rw [hsoft]; exact (hfA _ (Nat.le_refl _)).2.1,
+    h6.imp id fun ⟨h1, h2⟩ => ⟨h1, (⟨1, b, rin, ned, sur, sA.g.bo, sA.g.bo, sA.g.bo, 0, 0, Option.none,
+      Option.none, []⟩ : SoftCall), h2, fun _ hk => absurd rfl hk, fun hk => absurd rfl hk⟩⟩
 
 /-- The block of a call that returns: `+simple-next`, `+kerf`, the block. -/
 theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need)
     (sur : NeedOrd) (key : Option Noun) {goal : CGoalL LS} {sA : GenSf TM} (hfA : Fresh sA)
-    (h0 : GoalPre sA goal) (hmk : ∀ (g : Gen TM) (out pro : Nat), Blk g out → FinB g (mkB out pro)) :
+    (h0 : GoalPre sA goal) (hmk : ∀ (g : Gen TM) (out pro : Nat), Blk g out → FinB g (mkB out pro))
+    (hmk2 : ∀ out pro, (mkB out pro).par = [] ∧ (mkB out pro).fin = Termin.hop (jmp0 out)) :
     Ret (do
         let nex ← liftS (simpleNextL goal)
         let (out, pro) ← kerfS nex
@@ -479,13 +572,18 @@ theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin 
   obtain ⟨km, hsame, hbo⟩ := h2
   dsimp only at hbo ⊢
   have hf2 : Fresh s2 := hf1.keepM km
-  refine Ret.bind (emitS_retE _ s2 (hmk _ _ _ hbo)) fun o s0 h => ?_
-  obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp⟩ := h
+  refine Ret.bind (emitS_retX _ s2 (hmk _ _ _ hbo)) fun o s0 h => ?_
+  obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp, hx⟩ := h
   have k : KeepsL s2 s0 := ⟨kr, hsofp, SoftHeads.of_eq hsoft⟩
   refine (softIf_ret sof s2.g.bo 0 b rin ned sur pro out key s0).mono fun cb s6 h6 => ?_
   obtain ⟨rfl, h6⟩ := h6
   refine ⟨s0, k1.keepsM.trans (km.trans k.keepsM), hf2.keepM k.keepsM, by omega, ThOK.fresh hf2 k hb (by omega),
-    fun l p' hp' => ?_, by rw [hsoft]; exact (hf2 _ (Nat.le_refl _)).2.1, h6⟩
+    fun l p' hp' => ?_, by rw [hsoft]; exact (hf2 _ (Nat.le_refl _)).2.1,
+    h6.imp id fun ⟨h1, h2⟩ => ⟨h1, (⟨0, b, rin, ned, sur, s2.g.bo, s2.g.bo, s2.g.bo, pro, out, Option.none,
+      key, []⟩ : SoftCall), h2, fun hd _ => (by
+      have hd2 : s2.g.drop = false := by rw [← kr.keep.drop]; exact hd
+      exact SoftBlk.fresh hf2.term (hx hd2).1 (hx hd2).2 hbo (hf2 _ (Nat.le_refl _)).2.2.1 (hmk2 out pro).1
+        (hmk2 out pro).2 rfl rfl rfl), fun _ => rfl⟩⟩
   rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
   · exact Or.inl (by rw [hsofp]; exact h)
   · exact Or.inr ⟨e, he1 e he, eo⟩
@@ -580,7 +678,7 @@ theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
     call_tail hp hq hhp hhq sup region hf K hret A (fun x hx => (hrg x hx).1)
   show Ret (if s6.isSoft cb then softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩ region
     else pure ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩) s6 _
-  rcases hcase with ⟨_, rfl⟩ | ⟨hs1, c, es⟩
+  rcases hcase with ⟨_, rfl⟩ | ⟨hs1, c, es, hE, hpc⟩
   · have : s6.isSoft cb = false := by simp [GenSf.isSoft, hnone]
     rw [this]
     exact Ret.pure (ArgPost.plain hf0 hreg0 hnp ht0)
@@ -588,7 +686,7 @@ theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R
       rw [es]; show (HoonMap.get (HoonMap.put s0.soft cb c) cb).isSome = true
       rw [HoonMap.get_put, if_pos rfl]; rfl
     rw [this]
-    exact softBond_arg region hf0 hnone hcl ht0.blk es hreg0 (hsof hs1) hnp hnl
+    exact softBond_arg region hf0 hnone hcl ht0.blk es hreg0 (hsof hs1) hnp hnl hE hpc
 
 /-- **`[%2 p q]` with no bell**, the indirect call: no hypothesis on the tables. -/
 theorem runKeeps_n2i {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
@@ -694,11 +792,11 @@ theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
           | next laz th =>
             exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
               (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
-              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h)
+              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h) (fun _ _ => ⟨rfl, rfl⟩)
           | pick z o =>
             exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
               (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
-              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h)
+              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h) (fun _ _ => ⟨rfl, rfl⟩)
         | some k =>
           dsimp only
           rw [hbn]
@@ -712,6 +810,6 @@ theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
           unfold keyBlockS
           exact kerfBlock_ret (fun out pro => ⟨[], [callOp b (some k) Option.none (flattenNeed subNed) pro],
             Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) (some k) hfA (h0.keepL kA)
-            (fun _ _ _ h => FinB.hop0 h)
+            (fun _ _ _ h => FinB.hop0 h) (fun _ _ => ⟨rfl, rfl⟩)
 
 end Formalization.SkaModel.Total
