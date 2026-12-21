@@ -1,9 +1,10 @@
-import lemmas.Total.EntCoerce
+import lemmas.Total.RetCopy
+import lemmas.Total.FinKeep
 
 /-!
 # Track TOT, run thirteen: the block that `+copy` hands back is no target
 
-Toward (ENTRY-RUN) of `EntCoerce.lean`.  Every case of `+run` but `%0`, `%1`, `%7`, `%3`, `%4`, the static
+Toward (ENTRY-RUN) of `EntCoerce.lean`; this file is in front of the case lemmas (`RetCons.lean` on).  Every case of `+run` but `%0`, `%1`, `%7`, `%3`, `%4`, the static
 `%11` and a `%11` that is no hint ends with `+copy` (the text `stepS` of `RetRun.lean`; `callLS` and `sixNextSimpleCS` of
 `lemmas/Run/Model/Ska/SccLoopSoft.lean` in every branch), and `+copy` hands back a block it has just made with
 `+emit`, then only puts ops into blocks (`+copy-lazy`).  So the block handed back is the label `bo-gen` of the
@@ -31,7 +32,9 @@ the new block. -/
 theorem emit_tgt {b : Blob} {g g' : Gen TM} {o : Nat} (h : (emit b : CM TM Nat) g = some (o, g')) :
     o = g.bo ∧ g'.bo = g.bo + 1 ∧
       ∀ t, Tgt g'.blocks t → Tgt g.blocks t ∨ t ∈ finTargets b.fin ∨ bomLabel b.fin = some t := by
-  rw [emit_eq] at h
+  have e : (emit b : CM TM Nat) g = some (g.bo, if g.drop = true then { g with bo := g.bo + 1 }
+      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b }) := rfl
+  rw [e] at h
   cases h
   refine ⟨rfl, by split <;> rfl, fun t ht => ?_⟩
   by_cases hd : g.drop = true
@@ -45,12 +48,15 @@ theorem emit_tgt {b : Blob} {g g' : Gen TM} {o : Nat} (h : (emit b : CM TM Nat) 
     · rw [if_neg e] at hk'; exact Or.inl ⟨k, bk, hk', hj⟩
 
 /-- `+copy-need-make-ops` writes no block (`copyNeed_keeps`: it moves only `re-gen`). -/
-theorem noB_copyNeed (l r : Need) (ops : List Pole) : NoB (copyNeed l r ops : CM TM (Need × List Pole)) := by
+theorem finC_copyNeed (l r : Need) (ops : List Pole) : FinC (copyNeed l r ops : CM TM (Need × List Pole)) := by
   intro g a g' h
   obtain ⟨x, g1, e, ⟨n, -, rfl⟩, -⟩ := copyNeed_keeps l r ops g
   rw [e] at h
   cases h
-  exact ⟨rfl, rfl, rfl⟩
+  exact SameFin.refl _
+
+macro "fins0" : tactic => `(tactic| first
+  | exact FinS.pure _ | exact FinS.crash | refine FinS.bind ?_ (fun _ => ?_) | split)
 
 theorem finC_const {α : Type} (x : Option α) : FinC (fun g => x.map fun a => (a, g) : CM TM α) := by
   intro g a g' h
@@ -64,10 +70,10 @@ theorem finC_none {α : Type} : FinC (fun _ => Option.none : CM TM α) := fun g 
 theorem finC_mergeEnt (idx : TM (LazyEnt LS)) (e : LazyEnt LS) : FinC (mergeEnt idx e : CM TM (LazyEnt LS)) := by
   unfold mergeEnt
   split
-  · exact FinC.of_nob (NoB.pure _)
+  · exact FinC.pure _
   · split
     · exact finC_none
-    · refine FinC.bind (FinC.of_nob (noB_copyNeed _ _ _)) fun x => ?_
+    · refine FinC.bind (finC_copyNeed _ _ _) fun x => ?_
       obtain ⟨ned, ops⟩ := x
       exact FinC.bind (FinC.addOps _ _) fun _ => finC_const _
 
@@ -90,10 +96,10 @@ theorem finS_mergeEntsS (idx : TM (LazyEnt LS)) : ∀ l : List (LazyEnt LS),
 theorem finS_copyLazyLS (o : Nat) (first second : Lazy LS) :
     FinS (copyLazyLS o first second : CMS TM (Lazy LS)) := by
   unfold copyLazyLS
-  refine FinS.bind (FinS.liftS (FinC.of_nob (noB_copyNeed _ _ _))) fun x => ?_
+  refine FinS.bind (FinS.liftS (finC_copyNeed _ _ _)) fun x => ?_
   obtain ⟨ned, ops⟩ := x
   refine FinS.bind (FinS.addOps _ _) fun _ => ?_
-  repeat (first | exact finS_mergeEntsS _ _ | fins_step | dsimp only)
+  repeat (first | exact finS_mergeEntsS _ _ | fins0 | dsimp only)
 
 /-- **`+copy`**: the block handed back is the label `bo-gen` of the state in front, and a target behind `+copy`
 was a target in front of it or is the block that the new block hops to. -/

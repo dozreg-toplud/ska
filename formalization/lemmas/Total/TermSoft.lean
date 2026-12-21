@@ -478,11 +478,6 @@ theorem triesFold_grow {P : Nat → Prop} {g0 : Gen TM} (fail : Nat) (f : Nat �
 def RankOK (bl : TM Blob) (r : Nat → Nat) : Prop :=
   ∀ o b, HoonMap.get bl o = some b → ∀ t ∈ finTargets b.fin, r t < r o
 
-/-- Run thirteen, toward the clause `entry`: `t` is a target in the block map: a terminator jumps to it or a
-`%bom` names it. -/
-def Tgt (bl : TM Blob) (t : Nat) : Prop :=
-  ∃ k b, HoonMap.get bl k = some b ∧ (t ∈ finTargets b.fin ∨ bomLabel b.fin = some t)
-
 /-- Every target of the block map is one of `Q`. -/
 def TgQ (Q : Nat → Prop) (bl : TM Blob) : Prop :=
   ∀ k b, HoonMap.get bl k = some b → (∀ t ∈ finTargets b.fin, Q t) ∧ (∀ t, bomLabel b.fin = some t → Q t)
