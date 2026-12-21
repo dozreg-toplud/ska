@@ -185,7 +185,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           by_cases hc : thQ.there < s1.g.bo
           · have h2 : noLax surP.ned = false := h
             rw [(hQl hc).2] at h2; cases h2
-          · rw [h']; exact PQ.own.old _ (by omega) (hXo (by omega) h)), fun q hq => (noE hq).elim⟩⟩
+          · rw [h']; exact PQ.own.old.1 _ (by omega) (hXo (by omega) h)), fun q hq => (noE hq).elim⟩⟩
   obtain ⟨hp6, PP, EP, gP⟩ := hp (ofSure surP) nexFol.th region s5 s6 nexSub h6 hp5 PQ.ok hG5
     (Ents.ofSure E s5 surP) (StatPre.of_sure hPnorm hPlax)
   have b56 := PP.bo_le
@@ -252,7 +252,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- the last step
   have CP : CopyPre s6 nexSub nexFol.laz :=
     { goal := PP.goalN
-      own2 := fun q hq => PP.own.old _ (eF q hq).2 (PQ.own.g.ent q hq)
+      own2 := fun q hq => PP.own.old.1 _ (eF q hq).2 (PQ.own.g.ent q hq)
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => by
         rw [lazyRegs_ofSure] at h
         rcases (PQ.regs x hx).1 with a | a
@@ -304,7 +304,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
               · omega
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
-        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft) (by omega),
+        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega
         re_le := by omega

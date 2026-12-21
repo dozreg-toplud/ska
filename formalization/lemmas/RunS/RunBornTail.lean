@@ -168,8 +168,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         · have h' : nexFol.th.there = thQ.there := PQ.th_new.resolve_left h1
           by_cases hc : thQ.there < s1.g.bo
           · rw [(hQl hc).2] at h; cases h
-          · rw [h']; exact PQ.own.old _ (by omega) (hXo (by omega) h)),
-        fun q hq => PQ.own.old _ (pO q hq).2 (NP.own q hq)⟩⟩
+          · rw [h']; exact PQ.own.old.1 _ (by omega) (hXo (by omega) h)),
+        fun q hq => PQ.own.old.1 _ (pO q hq).2 (NP.own q hq)⟩⟩
   have gP5 : Ents E s5 lazP := fun q hq =>
     hE.mono s3 s5 q (NP.cls q hq) (sp35 _ (pO q hq).2)
       (fun p hp => so35 _ (hok3.lab_lt hp))
@@ -261,7 +261,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         · have := (NP.regs x h).2; omega
         · rw [lazyRegs_ofSure] at a; exact hPQ x h a) (PQ.once x hx)
       ent := fun q hq => up56 q hq
-      own2 := fun q hq => PP.own.old _ (eF q hq).2 (PQ.own.g.ent q hq)
+      own2 := fun q hq => PP.own.old.1 _ (eF q hq).2 (PQ.own.g.ent q hq)
       apart := fun e he m hm hem => by
         have a := eS ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
         have b := eF ⟨m.o, m.sure, A 0, whole⟩ (List.mem_map.2 ⟨m, hm, rfl⟩)
@@ -295,7 +295,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft) (by omega),
+        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega
         re_le := by omega
@@ -741,14 +741,17 @@ def SureRead (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
     slot? z x = some (Noun.atom a) → ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.two t
 
 /-- A class of entries holds the entry that a soft call is born with (`+soft-bond`): at a label of a call with no
-recorded request, whose need it is, against `env` ((PIECE) and the record against `env`). -/
+recorded request, whose need it is, against `env` ((PIECE) and the record against `env`).  Since the
+thirty-third run (2026-12-21) with what makes the born entry of (ENT-SHAPE): its need IS the need in the record
+of the call, and the part of its label is the whole callee's need (node 1, prefix 1). -/
 def BornIn (need : Bell → Option NeedOrd) (E : GenSf TM → Req → Prop) : Prop :=
   ∀ s q p c, HoonMap.get s.sofp q.o = some p → HoonMap.get s.soft p.o = some c → c.req = [] →
     noLax q.sur.ned = true → (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) →
+    (q.sur.ned = c.ned ∧ p.node = 1 ∧ p.pre = 1) →
     need c.b = some (needToOrd c.ned) → E s q
 
-theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
-  fun _ _ p c hp hc hq hnl hfl hn =>
+theorem BornIn.piece0 (need : Bell → Option NeedOrd) : BornIn need (PieceE0 need) :=
+  fun _ _ p c hp hc hq hnl hfl _ hn =>
     ⟨fun p' hp' c' hc' => by
       rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
       exact ⟨hnl, fun x hx => by rw [hq] at hx; cases hx⟩,
@@ -757,7 +760,24 @@ theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need
       exact hn⟩
 
 theorem BornIn.any (need : Bell → Option NeedOrd) : BornIn need (fun _ _ => True) :=
-  fun _ _ _ _ _ _ _ _ _ _ => trivial
+  fun _ _ _ _ _ _ _ _ _ _ _ => trivial
+
+/-- The born entry is of (ENT-SHAPE): its need is the callee's need, at the node 1 with the prefix 1. -/
+theorem BornIn.shape (need : Bell → Option NeedOrd) : BornIn need ShapeQ :=
+  fun _ _ p c hp hc _ _ _ hsh _ p' hp' c' hc' => by
+    rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
+    obtain ⟨e1, e2, e3⟩ := hsh
+    rw [e1, e2, e3]
+    cases hcn : c.ned <;> (rw [ShapeE]; refine Or.inr (Or.inr ?_)) <;>
+      first
+        | exact ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
+        | exact Or.inl ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
+        | (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
+
+/-- The born entry is in the class of the round. -/
+theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
+  fun s q p c hp hc hq hnl hfl hsh hn =>
+    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
 
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
@@ -896,7 +916,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       cls := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
-        exact hEB s3 _ _ _ hsp3 hsf3 rfl hnl (fun r hr => hr) hneed
+        exact hEB s3 _ _ _ hsp3 hsf3 rfl hnl (fun r hr => hr) ⟨rfl, rfl, rfl⟩ hneed
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1183,7 +1203,7 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
     (h : callLS env rp rq p q (some (b, none)) sup (CGoalL.next laz th) region sa = some (nex, sb))
-    (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) :
+    (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz) :
     AnySoft sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, none))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
@@ -1196,6 +1216,7 @@ theorem two_callS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS hk (StOK_rew hok hM) (hG.rew hM) hkeys
+    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc)
   obtain ⟨o, s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -1342,11 +1363,11 @@ theorem soft_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) goal := by cases goal <;> exact hG
-  obtain ⟨_, Pq, Eq, _⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.any env
+  obtain ⟨_, Pq, Eq, gz⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.any env
     code 1 goal region (rew sa M) sx nz hz hflat trivial hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
-  have KF := kerf_lawS hk Pq.ok hGz Pq.keys
+  have KF := kerf_lawS hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq))
   obtain ⟨o', s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -1482,11 +1503,11 @@ theorem two_callS_pick_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     rfl
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hG0 : GoalOK (rew sa M) (CGoalL.pick z o) := hG
-  obtain ⟨_, Pq, Eq, _⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.any env
+  obtain ⟨_, Pq, Eq, gz⟩ := zero_flat (sup := none) (G := Ents E) (fun s sur => Ents.ofSure E s sur) PreOK.any env
     code 1 (CGoalL.pick z o) region (rew sa M) sx nz hz hflat trivial hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
-  have KF := kerf_lawS hk Pq.ok hGz Pq.keys
+  have KF := kerf_lawS hk Pq.ok hGz Pq.keys (fun q hq => hE.sh _ _ (gz q hq))
   obtain ⟨o', s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -1881,7 +1902,8 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
         subst hq
         exact hEB _ _ _ _ hsp3 hsf3 hcq hnl (fun r hr => by
           show r ∈ flattenNeed c.ned
-          rw [hcn]; exact hr) (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
+          rw [hcn]; exact hr) ⟨hcn.symm, rfl, rfl⟩
+          (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -2108,7 +2130,7 @@ theorem law_two_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     · rw [Bool.and_eq_true] at hd
       exact two_dropS env snd code hc hen hE _ _ p q b none sup hp.next hq.next hd.1 hd.2 hr hps hok hG
     · exact two_callS_soft env snd code hc hen hsr hE hEB _ _ p q b sup hp.next hq.next hbn hsof
-        (Bool.not_eq_true _ ▸ hd) hr hok hG (hst.keys laz (List.mem_singleton.2 rfl))
+        (Bool.not_eq_true _ ▸ hd) hr hok hG (hst.keys laz (List.mem_singleton.2 rfl)) hg
 
 /-! ## The soft call with a memo key that is an atom
 
@@ -2128,7 +2150,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     {bNed : NeedOrd} (hbn : env.need b = some bNed) (hsof : env.sof (made p sup) p q b bNed = true)
     (hdrop : (env.pure b && noneEquivalentL laz) = false)
     (h : callLS env rp rq p q (some (b, some (Noun.atom a))) sup (CGoalL.next laz th) region sa = some (nex, sb))
-    (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) :
+    (hok : StOK sa) (hG : GoalN sa laz th) (hkeys : KeysOK laz) (hg : Ents E sa laz) :
     AnySoft sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, some (Noun.atom a)))) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold callLS at h
@@ -2142,6 +2164,7 @@ theorem two_camS_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := bind_some hcb
   have KF := kerf_lawS hk (StOK_rew hok hM) (hG.rew hM) hkeys
+    (fun q hq p hp c hc => hE.sh sa q (hg q hq) p hp c hc)
   obtain ⟨o, s2, he, hcb⟩ := bind_some hcb
   cases (emit_eq s1 _ KF.ok.nodrop).symm.trans he
   obtain ⟨u, s2', hn, hcb⟩ := bind_some hcb
@@ -2244,6 +2267,6 @@ theorem law_two_cam_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     · rw [Bool.and_eq_true] at hd
       exact two_dropS env snd code hc hen hE _ _ p q b _ sup hp.next hq.next hd.1 hd.2 hr hps hok hG
     · exact two_camS_soft env snd code hc hen hsr hE hEB _ _ p q b a sup hp.next hq.next hbn hsof
-        (Bool.not_eq_true _ ▸ hd) hr hok hG (hst.keys laz (List.mem_singleton.2 rfl))
+        (Bool.not_eq_true _ ▸ hd) hr hok hG (hst.keys laz (List.mem_singleton.2 rfl)) hg
 
 end Formalization.SkaModel.RunSpec

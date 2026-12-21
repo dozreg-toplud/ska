@@ -461,7 +461,8 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
     (th : Jmp)
     (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : sixNextLCS rp rq rr q r laz th region sa = some (nex, sb)) (hok : StOK sa) (hG : GoalN sa laz th)
-    (hpc : SoftPiece sa laz) (hpre : StatPre sa (CGoalL.next laz th) region) :
+    (hpc : SoftPiece sa laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q)
+    (hpre : StatPre sa (CGoalL.next laz th) region) :
     PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th sa sb nex ∧ Ents E sb nex.laz := by
   unfold sixNextLCS at h
   by_cases hne : (!(noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS))) = true
@@ -487,7 +488,7 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       obtain ⟨⟨out, pro⟩, s2, hk, h3⟩ := bind_some h2
       have h3' : sixNextSimpleCS rp rq rr (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region s2 =
           some (nex, sb) := h3
-      have KF := kerf_lawS hk hok hG (hpre.keys laz (List.mem_singleton.2 rfl))
+      have KF := kerf_lawS hk hok hG (hpre.keys laz (List.mem_singleton.2 rfl)) hsh
       obtain ⟨hG1, hpre1⟩ := kerf_mid (region := region) hok KF
       obtain ⟨P, R, g, _⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr
         (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out) region rfl s2 sb nex h3' KF.ok hG1
@@ -517,6 +518,6 @@ theorem law_sixS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     have h' : sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th
         region sa = some (nex, sb) := by simpa only [runLCS2] using h
     exact ⟨trivial, sixNextLCS_lawS env code hE _ _ _ p q r hp.flat hq.next hr.next laz th region sa
-      sb nex h' hok hG (fun x hx => hPc _ _ (hg x hx)) hpre⟩⟩
+      sb nex h' hok hG (fun x hx => hPc _ _ (hg x hx)) (fun x hx => hE.sh _ _ (hg x hx)) hpre⟩⟩
 
 end Formalization.SkaModel.RunSpec

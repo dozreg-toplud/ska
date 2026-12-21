@@ -111,7 +111,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
   have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
   -- `+into` hands back the need of the new part first: here the need `rcp` of the edited noun stands first
-  obtain ⟨ok2, so2, o_eq, bo_lt, re2, cd2, regs2', nd2', sofpF, entC', keep2, oblk, frame2, tags2, kt, kh, aHT', hax,
+  obtain ⟨hLS, ok2, so2, o_eq, bo_lt, re2, cd2, regs2', nd2', sofpF, entC', keep2, oblk, frame2, tags2, kt, kh, aHT', hax,
     lt, lh, hNrm, run2, crash2⟩ := into_runS h1 hok G hlax hkeys hSP1
   obtain ⟨nt, nh⟩ := hNrm hnorm
   obtain ⟨ndt, ndh, ndth⟩ := List.nodup_append.1 nd2'
@@ -134,21 +134,21 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
     exact into_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) rcp whole ++ entries (A 0) don whole, E s2 q := fun q hq => by
-    obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg⟩⟩ := entC q hq
+    obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg, hTr⟩⟩ := entC q hq
     · exact hE.blk _ _ h.2.2
-    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
+    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_) hTr
       rcases hrg r hr with h | h
       · have := (hok.soft.req p.o c hc x hx).2 r hrx; omega
       · exact h
@@ -279,7 +279,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       have b12 := bo_lt
       have b23 := Pst.bo_le
       omega))
-    (fun q hq => PQ3.own.old _ (hlt3 q hq) (Fh3.own.g.ent q hq))
+    (fun q hq => PQ3.own.old.1 _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

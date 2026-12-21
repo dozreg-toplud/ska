@@ -62,7 +62,7 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     { ok := X.ok
       th_nojmp := fun _ => hNJ
       own := ⟨P.own.old.trans X.owns P.bo_le, fun _ => hOw,
-        ⟨fun _ => hOw, fun q hq => X.owns _ (eo q hq) (P.own.g.ent q hq)⟩⟩
+        ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
       once := fun x hx => hD x (P.regs x hx).2 (fun h => h) (P.once x hx)
       bo_le := by omega

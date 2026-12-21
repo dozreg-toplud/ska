@@ -175,12 +175,12 @@ theorem OwnG.all {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th
   ⟨fun h => (G.th h).all hA, fun q hq => (G.ent q hq).all hA⟩
 
 theorem OwnG.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th) (hso : s'.soft = s.soft) :
-    OwnG s' laz th := G.all (OwnAll.same hso)
+    OwnG s' laz th := ⟨fun h => (G.th h).same hso, fun q hq => (G.ent q hq).same hso⟩
 
 /-- Across a step with the frame of (OWN), for a goal whose target and entries are old. -/
 theorem OwnG.owns {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th) (hO : Owns s s')
     (hth : th.there < s.g.bo) (hent : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo) : OwnG s' laz th :=
-  ⟨fun h => hO _ hth (G.th h), fun q hq => hO _ (hent q hq) (G.ent q hq)⟩
+  ⟨fun h => hO.1 _ hth (G.th h), fun q hq => hO.1 _ (hent q hq) (G.ent q hq)⟩
 
 /-- (OWN) of a need whose entries are new and whose target is new unless the sure part holds no `%lax`, in a
 state with the calls of `sa`. -/
@@ -269,7 +269,7 @@ theorem OwnP.trans {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (P2 
   ⟨h1.trans P2.old hbo, fun h => (by
     by_cases hc : sm.g.bo ≤ nex.th.there
     · exact P2.th hc
-    · exact P2.old _ (Nat.lt_of_not_le hc) (hth h (Nat.lt_of_not_le hc))), P2.g⟩
+    · exact P2.old.1 _ (Nat.lt_of_not_le hc) (hth h (Nat.lt_of_not_le hc))), P2.g⟩
 
 /-- Steps before, when `then.nex` is a block of the last step. -/
 theorem OwnP.transNew {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (P2 : OwnP sm sb nex)
@@ -278,16 +278,18 @@ theorem OwnP.transNew {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (
 
 /-- An earlier base with the same soft calls. -/
 theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) (hbo : sa.g.bo ≤ sa'.g.bo)
-    (hs : sa'.soft = sa.soft) (hok : StOK sa) : OwnP sa sb nex :=
-  ⟨P.old.base hbo hs, fun h => (by
+    (hs : sa'.soft = sa.soft) (hok : StOK sa) (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
+    OwnP sa sb nex :=
+  ⟨P.old.base hbo hs hsp, fun h => (by
     by_cases hc : sa'.g.bo ≤ nex.th.there
     · exact P.th hc
-    · exact P.old _ (Nat.lt_of_not_le hc) ((Own.of_ge hok h).same hs)), P.g⟩
+    · exact P.old.1 _ (Nat.lt_of_not_le hc) ((Own.of_ge hok h).same hs)), P.g⟩
 
 /-- A later state with the same calls (`last` and `plain` kept). -/
 theorem OwnP.after {sa sb sb' : GenSf TM} {nex : NextL LS} (P : OwnP sa sb nex) (hA : OwnAll sb sb') :
     OwnP sa sb' nex :=
-  ⟨fun o ho h => (P.old o ho h).all hA, fun h => (P.th h).all hA, P.g.all hA⟩
+  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2 (P.old.2.2 h)⟩,
+    fun h => (P.th h).all hA, P.g.all hA⟩
 
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
 structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS) : Prop where

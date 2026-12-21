@@ -1067,6 +1067,25 @@ theorem mkPiece_nodes {j : Nat} {d : Nat × Nat} {way : LazyWay} {sur : Sure LS}
   · rw [if_neg he] at h; cases h
     exact hN.put _ _ (fun l q _ hq ho => hd (Bool.eq_false_iff.2 he) l q hq ho)
 
+/-- **The labels behind `+soft-split`** (since 2026-12-21, run 33, for (REQ-NODES)): an old label, or a piece at
+a node inside the node of the label of the entry, of the same call. -/
+theorem softSplit_labSub {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) : LabSub s s' := by
+  obtain ⟨p, sh, st, g1, hg, _, _, s3, e3, e4⟩ := softSplit_eq h
+  intro l q hl
+  have old : HoonMap.get (HoonMap.del s.sofp e.o) l = some q →
+      ∃ l0 p0, HoonMap.get s.sofp l0 = some p0 ∧ q.o = p0.o ∧ ∀ m, NApart p0.node m → NApart q.node m := by
+    intro h1
+    rw [HoonMap.get_del] at h1
+    split at h1
+    · cases h1
+    · exact ⟨l, q, h1, rfl, fun _ hm => hm⟩
+  rcases mkPiece_labs e4 hl with h1 | ⟨_, h1⟩
+  · rcases mkPiece_labs e3 h1 with h2 | ⟨_, h2⟩
+    · exact old h2
+    · rw [h2]; exact ⟨e.o, p, hg, rfl, fun m hm => hm.sub (descend_sub (p.node, p.pre) 0)⟩
+  · rw [h1]; exact ⟨e.o, p, hg, rfl, fun m hm => hm.sub (descend_sub (p.node, p.pre) 1)⟩
+
 /-- The labels of the call of a label `eo` that stay when it is retired are apart from every node inside its
 node. -/
 theorem nodes_rest {M : TM SoftPart} (hN : NodesOK M) {eo : Nat} {p : SoftPart} (hg : HoonMap.get M eo = some p)

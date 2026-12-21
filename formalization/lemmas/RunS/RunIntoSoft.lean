@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSplitSoft
+import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunInto
 
 /-! # (INTO) for a need with entries at soft labels: the walk
@@ -318,6 +319,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       noLax t.sur.ned = true ∧ ∀ z ∈ c.req, ∀ r ∈ t.regs, r ∉ flattenNeed z.2.1) →
     (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    LabSub s s' ∧
     StOK s' ∧ s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (T.flatMap Wst.nregs).Nodup ∧
     (∀ t ∈ T, ∀ x ∈ t.nregs, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
@@ -325,7 +327,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts,
       (HoonMap.get s.sofp t.o = none ∧ b.1 = t.o ∧ HoonMap.get s'.sofp b.1 = none) ∨
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
-        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o) ∧
+        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ ShapeTr p t.sur.ned q b.2.ned) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
@@ -347,7 +349,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
         RunS w s (jmp0 o) (L1 ++ (T.map (Wst.oldI axe xn fd fr) ++ L2))
   | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
-    exact ⟨hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
+    exact ⟨LabSub.of_eq rfl, hok, rfl, Nat.le_refl _, Nat.le_refl _, rfl, List.nodup_nil, (fun t ht => by cases ht),
       (fun l _ _ => rfl), (fun t ht => by cases ht), List.nodup_nil,
       (fun x b hb => ⟨b, hb, rfl⟩), (fun _ _ => rfl), rfl,
       List.nodup_nil, List.nodup_nil, (fun a ha => by cases ha), (fun t ht => by cases ht),
@@ -374,7 +376,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     have hlabs' : (o :: T.map (·.o)).Nodup := hlabs
     have hkT : ∀ t' ∈ T, t'.o ≠ o := fun t' ht' e =>
       (List.nodup_cons.1 hlabs').1 (List.mem_map.2 ⟨t', ht', e⟩)
-    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ := intW_law axe T (s := ⟨gb, s.soft, s.sofp⟩) rest
+    obtain ⟨hLS', hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ := intW_law axe T (s := ⟨gb, s.soft, s.sofp⟩) rest
       hok1 (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
       (fun x hx => by have := hlt2 x hx; show x < gb.re; omega)
       (fun x hx => by
@@ -420,7 +422,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       obtain ⟨t', ht', hb'⟩ := List.mem_flatMap.1 hb
       have h1 : a.1 = o := hbs a (hsel _ a ha)
       exact hrestK t' ht' b (hsel t' b hb') (e0.symm.trans h1)
-    refine ⟨hok', hso', by omega, by omega, hcd'.trans hcd, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans hTg0, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨(LabSub.of_eq rfl).trans hLS', hok', hso', by omega, by omega, hcd'.trans hcd, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans hTg0, ?_, ?_, ?_, ?_, ?_⟩
     · show (Wst.nregs (⟨o, sur, hs, ts⟩ : Wst) ++ T.flatMap Wst.nregs).Nodup
       refine List.nodup_append.2 ⟨hsub.nodup hndn, nN, fun x hx y hy e => ?_⟩
       subst e
@@ -621,7 +623,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     have hTo : ∀ t' ∈ T, t'.o < s.g.bo := fun t' ht' => (hT t' (List.mem_cons_of_mem _ ht')).1
     have hsp1 : ∀ t' ∈ T, HoonMap.get s1.sofp t'.o = HoonMap.get s.sofp t'.o :=
       fun t' ht' => hkeep t'.o (hTo t' ht') (hkT t' ht')
-    obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ := intW_law axe T (s := s1) rest hok1
+    obtain ⟨hLS', hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ := intW_law axe T (s := s1) rest hok1
       (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
       (fun x hx => by have := hlt2 x hx; omega)
       (fun x hx => by rw [hcond]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
@@ -671,7 +673,7 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
     have hndl' : (bh.map (·.o) ++ bt.map (·.o)).Nodup := by rw [← List.map_append]; exact hndl
     have hkm : ∀ (l : List (LazyEnt LS)), (entKeys l).map (·.1) = l.map (·.o) := fun l => by
       unfold entKeys; rw [List.map_map]; rfl
-    refine ⟨hok', hso'.trans hsoft, by omega, by omega, hcd'.trans hcond, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans htg1, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨(softInto_labSub step hok hnl nd1 hlt1).trans hLS', hok', hso'.trans hsoft, by omega, by omega, hcd'.trans hcond, ?_, ?_, ?_, ?_, ?_, ?_, ?_, hTg.trans htg1, ?_, ?_, ?_, ?_, ?_⟩
     · show (Wst.nregs (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ T.flatMap Wst.nregs).Nodup
       refine List.nodup_append.2 ⟨by rw [hnr]; exact hndr, nN, fun x hx y hy e0 => ?_⟩
       subst e0
@@ -698,9 +700,10 @@ theorem intW_law (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       exact hkeep l hl0 (fun e0 => hne (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp) e0.symm)
     · intro t' ht' b hb
       rcases List.mem_cons.1 ht' with rfl | ht'
-      · obtain ⟨b', hb', e1, _⟩ := hkeys b hb
+      · obtain ⟨b', hb', e1, e2⟩ := hkeys b hb
         obtain ⟨h1, h2, q, hq, hqo⟩ := hents b' hb'
-        refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo⟩
+        refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo,
+          by rw [← e2]; exact softInto_shape step hok hnl nd1 hlt1 p hg b' hb' q hq⟩
         rw [← e1, sO b'.o h2 (fun t'' ht'' => by have := hTo t'' ht''; omega)]; exact hq
       · rcases hB t' ht' b hb with ⟨h1, h2, h3⟩ | ⟨p', q, h1, h2, h3, h4, h5⟩
         · exact Or.inl ⟨by rw [← hsp1 t' ht']; exact h1, h2, h3⟩
@@ -1090,6 +1093,7 @@ this line asks nothing of the entries. -/
 theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
     (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz) (hSP : SoftPiece s nex.laz) :
+    LabSub s s' ∧
     StOK s' ∧ s'.soft = s.soft ∧ o = s.g.bo ∧ s.g.bo < s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz)) ∧
     (lazyRegs hed ++ lazyRegs tel).Nodup ∧
@@ -1099,7 +1103,8 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
-        ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
+        (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
+        ShapeTr p e.sur.ned p' q.sur.ned) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
@@ -1177,7 +1182,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
     have := hTlt t ht
     have e' : t.o = s.g.bo := e
     omega
-  obtain ⟨hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ :=
+  obtain ⟨hLS', hok', hso', hbo', hre', hcd', nN, rN, sO, hB, lN, hKp, hFr, hTg, kH, kT, aHT, hT1, hrun⟩ :=
     intW_law axe ((⟨s.g.bo, nex.laz.sure, [(s.g.bo, hed.sure)], [(s.g.bo, tel.sure)]⟩ : Wst) :: T) (s := hopS s nex.th) M hok1
     (fun t ht => by
       rcases List.mem_cons.1 ht with rfl | ht
@@ -1301,14 +1306,15 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
   have hoblk : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = [] := by
     obtain ⟨b', hb', hp'⟩ := hKp s.g.bo _ (by rw [U1, if_pos rfl])
     exact ⟨b', hb', hp'⟩
-  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, hoblk, ?_, hTg, hKh, hKt, hApart,
+  refine ⟨(LabSub.of_eq rfl).trans hLS', hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, hoblk, ?_, hTg, hKh, hKt, hApart,
     (by obtain ⟨gb0, hstep⟩ := hstep0; exact intoSure_ax hstep), hLh, hLt, hNrm, ?_, ?_⟩
   · intro q hq
     obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
-    rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5⟩
+    rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5, hT5⟩
     · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
-    · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_⟩
+    · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_,
+        by rw [e2]; exact hT5⟩
       · rw [e2]
         refine (hT1 t (List.mem_cons_of_mem _ ht) b hb).2.2 (fun hbt => ?_)
         have h2' : s.g.bo + 1 ≤ b.1 := h2
@@ -1451,7 +1457,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · intro q hq p c hp hc z hz r hr hrz
         obtain ⟨t, ht, hqt⟩ := List.mem_flatMap.1 (mem_labs hq)
         obtain ⟨b, hb, e1, _⟩ := mem_newsW hqt
-        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p0, p', h1, _, _, h4, h5⟩
+        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p0, p', h1, _, _, h4, h5, _⟩
         · rw [e1, h3] at hp; cases hp
         · rw [e1, h4] at hp
           cases hp

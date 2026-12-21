@@ -1021,7 +1021,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       th_soft := by
         show HoonMap.get s2.soft s0.g.bo = none
         rw [hso1 _ (by omega), F.soft]; exact hok0.soft_none (Nat.le_refl _)
-      own := OwnG.ofSure _ (P1.own.old _ (show s0.g.bo < sF.g.bo by omega)
+      own := OwnG.ofSure _ (P1.own.old.1 _ (show s0.g.bo < sF.g.bo by omega)
         ((Own.of_ge hok0 (Nat.le_refl _)).same F.soft))
       ent := fun q hq => by cases hq
       regs := fun x hx => by
@@ -1129,9 +1129,9 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · exact h
       · cases hq
   have B : Branches s0 s3 nex0 nex1 :=
-    { owns := ((Owns.same F.soft).trans P1.own.old (by omega)).trans P0.own.old (by omega)
+    { owns := ((Owns.same F.soft (LabSub.of_eq F.sofp)).trans P1.own.old (by omega)).trans P0.own.old (by omega)
       w0 := P0.own.g.ent
-      w1 := fun q hq => P0.own.old _ (ent1 q hq).2 (P1.own.g.ent q hq)
+      w1 := fun q hq => P0.own.old.1 _ (ent1 q hq).2 (P1.own.g.ent q hq)
       ns0 := P0.th_soft
       ns1 := P0.soft_keys _ ht1 P1.th_soft
       ok := P0.ok

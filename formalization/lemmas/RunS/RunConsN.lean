@@ -228,7 +228,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
-  own := G.ownP hok (OwnAll.same soft) (Or.inl (by show s.g.bo ≤ o; omega))
+  own := G.ownP hok (OwnAll.same soft (LabSub.of_eq sofp)) (Or.inl (by show s.g.bo ≤ o; omega))
     (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => Or.inr (ent q hq))
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
@@ -286,7 +286,7 @@ of the need `X` is at the block of an entry of the goal's need that is no soft l
 call of an entry at a soft label.  (`+split` and `+into` of a need of the class (PIECE), `split_runS` and
 `into_runS`, with either of the two needs they make.) -/
 theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) {X : Lazy LS} {o : Nat}
-    (hok : StOK s) (G : GoalN s laz th)
+    (hok : StOK s) (G : GoalN s laz th) (hLS : LabSub s s')
     (ok' : StOK s') (soft : s'.soft = s.soft) (o_eq : o = s.g.bo)
     (bo_lt : s.g.bo < s'.g.bo) (re_le : s.g.re ≤ s'.g.re) (cond_eq : s'.g.cond = s.g.cond)
     (tags : s'.g.tags = s.g.tags)
@@ -314,7 +314,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
-  own := G.ownP hok (OwnAll.same soft) (Or.inl (by show s.g.bo ≤ o; omega))
+  own := G.ownP hok (OwnAll.same soft hLS) (Or.inl (by show s.g.bo ≤ o; omega))
     (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => (by
       obtain ⟨e, he, h⟩ := ent q hq
       rcases h with ⟨_, h, _⟩ | ⟨p, p', _, h, _⟩
@@ -408,7 +408,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   have hkeys : KeysOK laz := hst.keys laz (List.mem_singleton.2 rfl)
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
   have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
-  obtain ⟨ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
+  obtain ⟨hLS, ok2, so2, o_eq, bo_lt, re2, cd2, regs2, nd2, sofpF, entC, keep2, oblk, frame2, tags2, kh, kt, aHT, lh, lt,
     hNrm, run2⟩ := split_runS h1 hok G hlax hkeys hSP1
   obtain ⟨nh, nt⟩ := hNrm hnorm
   obtain ⟨ndh, ndt, ndht⟩ := List.nodup_append.1 nd2
@@ -424,21 +424,21 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
     exact split_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
-    obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg⟩⟩ := entC q hq
+    obtain ⟨e, he, h | ⟨p, p', hp', _, _, hq', hpo, hnl, hrg, hTr⟩⟩ := entC q hq
     · exact hE.blk _ _ h.2.2
-    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_)
+    · refine hE.part s1 s2 e q p p' (gE e he) hp' hq' hpo (by rw [so2]) hnl (fun c hc x hx r hr hrx => ?_) hTr
       rcases hrg r hr with h | h
       · have := (hok.soft.req p.o c hc x hx).2 r hrx; omega
       · exact h
@@ -569,7 +569,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have b12 := bo_lt
       have b23 := Pst.bo_le
       omega))
-    (fun q hq => PQ3.own.old _ (hlt3 q hq) (Fh3.own.g.ent q hq))
+    (fun q hq => PQ3.own.old.1 _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

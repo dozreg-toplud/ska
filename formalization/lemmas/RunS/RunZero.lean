@@ -607,6 +607,50 @@ theorem oo_eq (s : GenSf TM) :
 /-- The record that `+soft-from` gives the new label. -/
 def fromPart (ax : Nat) (p : SoftPart) : SoftPart := ⟨p.o, p.node, if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩
 
+/-- **(ENT-SHAPE) of the need of the noun that holds the noun at `ax`** (`+from-sure`, `+need-from`), at the
+prefix grown by `ax` (`+soft-from`, `+soft-make`). -/
+theorem ShapeE.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hs : ShapeE cn node e pre) :
+    ∀ (ax : Nat), 1 ≤ ax → ShapeE cn node (fromPath e ax) (Hoon.pegF ax pre) := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | ind ax ih =>
+    intro ha
+    by_cases h1 : ax = 1
+    · subst h1
+      rw [zfromPath_one, zpeg_left pre hpre]; exact hs
+    · have h2 : 2 ≤ ax := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg ax h2 pre hpre
+      have hge := zpeg_ge ax pre hpre
+      have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
+      rw [zfromPath_step e h2]
+      by_cases hc : cap ax = 2
+      · rw [if_pos hc, ShapeE]
+        exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inl ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
+      · rw [if_neg hc, ShapeE]
+        exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inr ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
+
+/-- **`+soft-from` meets `ShapeTr`**: the need that `+from-sure` gives, at the label whose prefix is grown by the
+axis (`fromPart`), is of (ENT-SHAPE) against every callee's need that the need of the entry is. -/
+theorem shapeTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) : ShapeTr p sur.ned (fromPart ax p) sur'.ned := by
+  intro cn hs
+  show ShapeE cn p.node sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
+  by_cases hn : p.node = 0
+  · rw [hn]; exact ShapeE.zero _ _ _
+  rw [if_neg hn]
+  by_cases h0 : p.pre = 0
+  · rw [h0, zpeg_zero]; exact ShapeE.pre0 _ _ _
+  rcases fromSure_cases hax h with ⟨h1, h2, _⟩ | ⟨_, h2, _⟩
+  · rw [h1] at hs
+    rw [h2]
+    rw [ShapeE] at hs
+    rw [ShapeE]
+    rcases hs with h | h | h
+    · exact Or.inl h
+    · exact absurd h h0
+    · exact Or.inr (Or.inr h)
+  · rw [h2]; exact ShapeE.from (by omega) hs ax (by omega)
+
 /-- **The gate of `+soft-from`**: an entry at a block is as it was; an entry at a soft label is at the fresh label
 `bo-gen`, the old label retired. -/
 theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : softFromEnt ax e s = some (e', s1)) :
@@ -667,12 +711,20 @@ structure SFInv (ax : Nat) (es : List (LazyEnt LS)) (s s' : GenSf TM) (es' : Lis
   gone : ∀ e ∈ es, (HoonMap.get s.sofp e.o).isSome = true → HoonMap.get s'.sofp e.o = none
   /-- a new label is below the new `bo-gen` and names the call of an entry at a soft label -/
   new : ∀ l p', s.g.bo ≤ l → HoonMap.get s'.sofp l = some p' →
-    l < s'.g.bo ∧ ∃ e ∈ es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p'.o = p.o
+    l < s'.g.bo ∧ ∃ e ∈ es, ∃ p, HoonMap.get s.sofp e.o = some p ∧ p'.o = p.o ∧ p'.node = p.node
   rel : Rel2 (SF ax s s') es' es
   /-- the entries are at different places still -/
   nodup : (es'.map (·.o)).Nodup
   /-- (NODES) is kept: a label named anew names the node that it named (`fromPart`) -/
   nodes : NodesOK s.sofp → NodesOK s'.sofp
+
+/-- Every label behind `+soft-from` names the call and the node of a label before (since 2026-12-21, run 33). -/
+theorem SFInv.labSub {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    LabSub s s' := fun l p' hl => by
+  by_cases hlt : l < s.g.bo
+  · exact ⟨l, p', I.old l p' hlt hl, rfl, fun _ hm => hm⟩
+  · obtain ⟨_, e, _, p, hp, hpo, hnode⟩ := I.new l p' (Nat.le_of_not_lt hlt) hl
+    exact ⟨e.o, p, hp, hpo, fun m hm => by rw [hnode]; exact hm⟩
 
 /-- A state against itself, when no entry is at a soft label. -/
 theorem SFInv.refl (ax : Nat) (es : List (LazyEnt LS)) (s : GenSf TM)
@@ -794,7 +846,7 @@ theorem softFromEnts_spec (ax : Nat) : ∀ (es : List (LazyEnt LS)) (s s' : GenS
         · subst hlb
           rw [hnewl] at hsome
           cases hsome
-          exact ⟨by omega, e, List.mem_cons_self .., p, hp, rfl⟩
+          exact ⟨by omega, e, List.mem_cons_self .., p, hp, rfl, rfl⟩
         · obtain ⟨a, x, hx, q, hq, hpo⟩ := I.new l p' (by show s.g.bo + 1 ≤ l; omega) hsome
           have hq' : HoonMap.get (HoonMap.put (HoonMap.del s.sofp e.o) s.g.bo (fromPart ax p)) x.o = some q := hq
           rw [hs1, if_neg (Nat.ne_of_lt (hlt' x hx)), if_neg (hne x hx)] at hq'
@@ -955,7 +1007,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         by_cases hl : l < s.g.bo
         · exact ⟨l, p, I.old l p hl hp, rfl⟩
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
-          exact ⟨e.o, q, hq, hpo.symm⟩) (I.nodes hok.dom.nodes)
+          exact ⟨e.o, q, hq, hpo.1.symm⟩) (I.nodes hok.dom.nodes)
       (hok.dom.shape.same eb et I.soft hok.ned_lt (fun r _ hx => by rw [ec]; exact hx)),
     ⟨?_, ?_, ?_, ?_, ?_⟩⟩
   · intro o b hb; rw [eb] at hb
@@ -970,7 +1022,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
     by_cases hl : l < s.g.bo
     · exact hok.sofp l p (I.old l p hl hp)
     · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
-      rw [hpo]; exact hok.sofp e.o q hq
+      rw [hpo.1]; exact hok.sofp e.o q hq
   · intro o t ht; rw [et] at ht; exact Nat.lt_of_lt_of_le (hok.tagl o t ht) I.bo
   · intro o e he; rw [I.soft] at he; rw [eb]; exact hok.soft.key o e he
   · intro o e he hk; rw [I.soft] at he; exact Nat.lt_of_lt_of_le (hok.soft.out o e he hk) I.bo
@@ -1285,7 +1337,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
       Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
   case own =>
-    refine hG.ownP hok (OwnAll.same I.soft) (Or.inr rfl)
+    refine hG.ownP hok (OwnAll.same I.soft I.labSub) (Or.inr rfl)
       (fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl))
       (fun q hq => ?_)
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
@@ -1367,7 +1419,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
     · exact hE.blk _ _ c3
     · exact hE.relab sa sb ⟨e.o, e.sure, A 0, whole⟩ _ p (fromPart ax p) (hcl _ (mem1 e he)) c1 c3 rfl
-        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs)
+        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) (shapeTr_from hax hfs p)
   case eq =>
     intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
     refine ⟨f, ?_⟩

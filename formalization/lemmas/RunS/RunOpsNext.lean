@@ -218,7 +218,7 @@ jump): it hands back the need of the one register `r` at the block `o`, and the 
 the atom `n` is what the goal does with `n`. -/
 theorem collapse_stepS {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {r o : Nat} (region : List Nat)
     (h : collapseLazyAtomLS ⟨laz, th⟩ s = some (some (r, o), s1)) (hok : StOK s) (hG : GoalN s laz th)
-    (hkeys : KeysOK laz) :
+    (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
     PostN s s1 laz th region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩ ∧
     ∀ {σ : Type} (w : World σ) (n : Nat) (rs : List Rider),
       WOld w s (laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -228,7 +228,7 @@ theorem collapse_stepS {s s1 : GenSf TM} {laz : Lazy LS} {th : Jmp} {r o : Nat} 
   obtain ⟨ta, tt⟩ := th
   have hta : ta = [] := hG.th_args
   subst hta
-  obtain ⟨P, R⟩ := collapse_lawS s laz tt r o s1 region h hok hG hkeys
+  obtain ⟨P, R⟩ := collapse_lawS s laz tt r o s1 region h hok hG hkeys hsh
   refine ⟨P, fun w n rs hW hN hRA hLA => ?_⟩
   have J := R w n whole rs hW hN hRA hLA
   rw [riders_cons, riders_cons] at J
@@ -649,10 +649,10 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **(RUN) for `[%4 p]` toward every goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open:
 from the law of `p` toward `%next`.  The half `next` of the law of `[%4 p]`. -/
 theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
     RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
-  intro laz th region sa sb nex h hps hok hG _ hst
+  intro laz th region sa sb nex h hps hok hG hg hst
   rw [runLCS2] at h
   obtain ⟨a, s1, h1, h⟩ := bind_some h
   cases a with
@@ -665,6 +665,7 @@ theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq s1).symm.trans h3
     obtain ⟨oc, s4, h4, h⟩ := bind_some h
     obtain ⟨P1, R1⟩ := collapse_stepS region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
+      (fun q hq => hEc.sh _ _ (hg q hq))
     cases (emit_eq (reS s1) _ P1.ok.nodrop).symm.trans h4
     exact four_next env code PreOK.any _ p hp region r o P1 trivial R1 h
   | none =>
@@ -687,10 +688,10 @@ theorem four_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem four_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p) :
     RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
-  intro laz th region sa sb nex h hps hok hG _ hst
+  intro laz th region sa sb nex h hps hok hG hg hst
   have h : liftS (runLCHR env snd true sup (Nomm.n4 p) (CGoalL.next laz th) region) sa = some (nex, sb) := h
   simp only [runLCHR, runLCHG, runLCX] at h
   obtain ⟨a, s1, h1, h⟩ := liftS_bind_some h
@@ -708,6 +709,7 @@ theorem four_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq s1).symm.trans h3
     obtain ⟨oc, s4, h4, h⟩ := liftS_bind_some h
     obtain ⟨P1, R1⟩ := collapse_stepS region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
+      (fun q hq => hEc.sh _ _ (hg q hq))
     cases (emit_eq (reS s1) _ P1.ok.nodrop).symm.trans h4
     exact four_next env code PreOK.none (runH env snd sup p) p hp region r o P1
       (PreOK.none.same hso1 hps) R1 h
@@ -1040,7 +1042,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 /-- **(RUN) for `[%3 p]` toward every goal with a need, `mono` `|`** (`runLCS2`), whatever soft calls are open:
 from the law of `p` toward `%next`.  The half `next` of the law of `[%3 p]`. -/
 theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
     RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) := by
   intro laz th region sa sb nex h hps hok hG hE hst
@@ -1058,6 +1060,7 @@ theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     | some x =>
       obtain ⟨r, o⟩ := x
       obtain ⟨P1, R1⟩ := collapse_stepS region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
+        (fun q hq => hEc.sh _ _ (hE q hq))
       obtain ⟨⟨z, o'⟩, s2, h2, h⟩ := bind_some h
       obtain ⟨e1, e2⟩ := forl_some P1.ok h2
       cases e1
@@ -1070,7 +1073,7 @@ theorem three_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : RunLawNG (Ents E) SoftNone (runH env snd sup p) env code sup p) :
     RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) := by
   intro laz th region sa sb nex h hps hok hG hE hst
@@ -1093,6 +1096,7 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     | some x =>
       obtain ⟨r, o⟩ := x
       obtain ⟨P1, R1⟩ := collapse_stepS region h1 hok hG (hst.keys laz (by simp [goalNeeds]))
+        (fun q hq => hEc.sh _ _ (hE q hq))
       obtain ⟨⟨z, o'⟩, s2, h2, h⟩ := liftS_bind_some h
       obtain ⟨e1, e2⟩ := forl_some P1.ok h2
       cases e1
@@ -1109,32 +1113,32 @@ theorem three_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 /-- **The law of `[%3 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
 class of needs. -/
 theorem law_three (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
     Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) :=
-  ⟨three_flatS env snd code sup p hp.next, three_nextS env snd code sup p hp.next⟩
+  ⟨three_flatS env snd code sup p hp.next, three_nextS env snd code sup p hEc hp.next⟩
 
 /-- **The law of `[%3 p]` from the law of `p`, `mono` `&`** (`runH`). -/
 theorem law_three_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p) :
     Law (Ents E) SoftNone (runH env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) :=
-  ⟨three_flatH env snd code sup p hp.next, three_nextH env snd code sup p hp.next⟩
+  ⟨three_flatH env snd code sup p hp.next, three_nextH env snd code sup p hEc hp.next⟩
 
 /-- **The law of `[%4 p]` from the law of `p`, `mono` `|`** (`runLCS2`), whatever soft calls are open, in every
 class of needs. -/
 theorem law_four (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
     Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) :=
-  ⟨four_flatS env snd code sup p hp.next, four_nextS env snd code sup p hp.next⟩
+  ⟨four_flatS env snd code sup p hp.next, four_nextS env snd code sup p hEc hp.next⟩
 
 /-- **The law of `[%4 p]` from the law of `p`, `mono` `&`** (`runH`). -/
 theorem law_four_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
+    (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop} (hEc : EntClass E)
     (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p) :
     Law (Ents E) SoftNone (runH env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) :=
-  ⟨four_flatH env snd code sup p hp.next, four_nextH env snd code sup p hp.next⟩
+  ⟨four_flatH env snd code sup p hp.next, four_nextH env snd code sup p hEc hp.next⟩
 
 /-! ## 7. `[%5 p q]` toward a goal with a need: shared steps -/
 
@@ -1958,7 +1962,7 @@ theorem five_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   | some x =>
     obtain ⟨r, o⟩ := x
     obtain ⟨PC, RC⟩ := collapse_stepS region hc (StOK_re (StOK_re hok)) P0.goalN
-      (hst.keys laz (by simp [goalNeeds]))
+      (hst.keys laz (by simp [goalNeeds])) (fun q hq p hp c hc => hE.sh sa q (hE' q hq) p hp c hc)
     obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := bind_some h3
     obtain ⟨e1, e2⟩ := forl_some PC.ok h2
     cases e1
@@ -2006,7 +2010,7 @@ theorem five_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   | some x =>
     obtain ⟨r, o⟩ := x
     obtain ⟨PC, RC⟩ := collapse_stepS region hc (StOK_re (StOK_re hok)) P0.goalN
-      (hst.keys laz (by simp [goalNeeds]))
+      (hst.keys laz (by simp [goalNeeds])) (fun q hq p hp c hc => hE.sh sa q (hE' q hq) p hp c hc)
     obtain ⟨⟨z, o'⟩, s2, h2, h3⟩ := liftS_bind_some h3
     obtain ⟨e1, e2⟩ := forl_some PC.ok h2
     cases e1

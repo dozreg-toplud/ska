@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftWalk
+import lemmas.RunS.RunShapeLook
 
 /-! # The law of `+kern` with entries at soft labels (track RN1, 2026-12-15)
 
@@ -149,7 +150,9 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
-      fun _ p hp => (by cases hp)⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+      fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩,
+      Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -207,7 +210,34 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           rcases hreg' y hy with h' | h'
           · exact Or.inr ⟨_, List.mem_singleton_self _, h'⟩
           · exact Or.inl h'.1
-        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp)⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp), (fun o0 cn hL x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          exact look_rec_shape cn sur s.g g1 ned' h3' p hlook hrel
+            (hL _ (List.mem_singleton.2 rfl) p hp ho.symm)
+        · rw [if_neg ho] at hx'; cases hx'), (fun hN o0 => by
+        by_cases ho : o0 = p.o
+        · simp only [if_pos ho]
+          refine ⟨List.pairwise_singleton _ _, fun m hm x hx => ?_⟩
+          rw [List.mem_singleton.1 hx]
+          have hpm := hm _ (List.mem_singleton.2 rfl) p hp ho.symm
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · show NApart node' m
+            rw [e]; exact hpm
+        · simp only [if_neg ho]
+          exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          refine ⟨_, List.mem_singleton.2 rfl, p, hp, ho.symm, ?_⟩
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · exact Or.inr (Or.inl e)
+        · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -336,9 +366,16 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
 
 /-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
 theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) : OwnAll s s' := fun x c' hc' => by
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
+    (hN : NodesOK s.sofp) :
+    OwnAll s s' := by
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
+    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  exact ⟨x, e0, he0, rfl, rfl⟩
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
+  rcases List.mem_append.1 hq with hq | hq
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => hsh q0 hq0 p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inl hq
 
 /-- The `roll` of `+walk-lazy` over the entries, with the gate of `+kern`. -/
 theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
@@ -587,7 +624,7 @@ holds `v` is the run of the old code from `o` with the requests of the need abou
 a soft label of an entry of the need. -/
 theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf TM)
     (hk : kernS o laz s = some (r, s')) (hok : StOK s) (hG : GoalN s laz (jmp0 o)) (hkeys : KeysOK laz)
-    (hOo : Own s o) :
+    (hOo : Own s o) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
     KernPostS s s' o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -670,7 +707,12 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         have h := hwk.defs hok1; rw [hregs] at h
         exact h s.g.re (Nat.lt_succ_self _) (fun hx => by have := hG.regs _ hx; omega)
           ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl)),
-      OwnAll.trans (OwnAll.same (s := s) rfl) hwk.ownAll⟩
+      OwnAll.trans (OwnAll.same (s := s) rfl) (hwk.ownAll (fun q hq p hp => by
+        rw [about_eq] at hq
+        rcases List.mem_cons.1 hq with rfl | hq
+        · have hp' : HoonMap.get s.sofp o = some p := hp
+          rw [hno] at hp'; cases hp'
+        · exact hsh q hq p hp) hok.dom.nodes)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -941,7 +983,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
 is a goal of the state, the entries of its need at blocks or at soft labels, no two at one. -/
 theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (h : kerfS ⟨laz, th⟩ s = some ((o, r), s')) (hok : StOK s)
-    (hG : GoalN s laz th) (hkeys : KeysOK laz) : KerfPostS s s' laz th o r := by
+    (hG : GoalN s laz th) (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
+    KerfPostS s s' laz th o r := by
   have hk : kernS s.g.bo laz (hopS s th) = some (r, s') ∧ o = s.g.bo := by
     unfold kerfS at h
     obtain ⟨o', s1, he, h⟩ := bind_some h
@@ -970,7 +1013,7 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
       ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
   obtain ⟨KP, KR⟩ := kern_lawS (hopS s th) s.g.bo laz r s' hk hok1 hG1 hkeys
-    ((Own.of_ge hok (Nat.le_refl _)).same rfl)
+    ((Own.of_ge hok (Nat.le_refl _)).same rfl) (fun q hq => hsh q hq)
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
     fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn)),

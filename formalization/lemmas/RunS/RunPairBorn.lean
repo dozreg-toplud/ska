@@ -137,7 +137,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     { goal := PP.goalN
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => up56 _ (eF q hq) (PQ.ent q hq).2
-      own2 := fun q hq => PP.own.old _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
+      own2 := fun q hq => PP.own.old.1 _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
       apart := fun e he m hm hem => by
         have a := eS ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
         have b := eF ⟨m.o, m.sure, A 0, whole⟩ (List.mem_map.2 ⟨m, hm, rfl⟩)
@@ -160,7 +160,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft) (by omega),
+        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => by have := (NP.regs x h).1; omega)).trans L.defs
           (by omega) (fun x hx h => by

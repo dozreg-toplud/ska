@@ -311,6 +311,20 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   2026-12-17, for (DEFS)) -/
   dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d →
     HoonMap.get s'.g.cond d = none ∧ (s.g.re ≤ d ∨ d ∈ regsOf L)
+  /-- (REQ-SHAPE), since 2026-12-21 (run 33): a record at the call `o` is of (ENT-SHAPE) against a need and holds
+  no `%lax` when every request of `L` at a soft label of the call is and does -/
+  rsh : ∀ o cn, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
+      ShapeE cn p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true) →
+    ∀ x ∈ R o, ShapeE cn x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true
+  /-- (REQ-NODES), since 2026-12-21 (run 33): the nodes of the records at a call are apart, and a node that is
+  apart from the node of every soft label of `L` of the call is apart from the node of every record at it -/
+  rnd : NodesOK s.sofp → ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
+    ∀ m, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o → NApart p.node m) →
+      ∀ x ∈ R o, NApart x.2.2.1 m
+  /-- (BOND-POS), since 2026-12-21 (run 33): a record at the call `o` is at the node 0, or at or under the node
+  of a soft label of `L` of the call -/
+  rsb : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
+    (x.2.2.1 = 0 ∨ x.2.2.1 = p.node ∨ (p.node ≠ 0 ∧ under p.node x.2.2.1))
 
 namespace WkS
 
@@ -356,7 +370,8 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
   refine ⟨Prep.refl s.g, fun _ _ => rfl, fun _ _ h => Or.inl h, fun _ p hp => (by cases hp), fun _ _ => rfl,
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
     fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
-    fun _ p hp => (by cases hp)⟩
+    fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
+    fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -364,7 +379,9 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hno : ∀ q ∈ L, HoonMap.get s.sofp q.o = none) :
     WkS N P Q s ⟨g', s.soft, s.sofp⟩ L K (fun _ => []) := by
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
-    fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs⟩
+    fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -405,7 +422,13 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    (fun o x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h2.rsb o x hx
+        exact ⟨q, List.mem_append_right _ hq, p, hsp' _ _ hp, ho, hs⟩
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h1.rsb o x hx
+        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩)⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -413,6 +436,24 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
       exact ⟨a, b.elim (fun h => Or.inl (Nat.le_trans h1.re_le h)) (fun h => Or.inr (mem_regsOf_right h))⟩
     · obtain ⟨a, b⟩ := h1.dfs x p hp d hd
       exact ⟨by rw [h2.cond_old d (h1.regs x p hp d (aliasDst_mem hd))]; exact a, b.imp id mem_regsOf_left⟩
+  · intro o cn hL x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · exact h2.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+    · exact h1.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx
+  · intro hN o
+    have hN1 : NodesOK s1.sofp := hN.sub hsp'
+    obtain ⟨a1, b1⟩ := h1.rnd hN o
+    obtain ⟨a2, b2⟩ := h2.rnd hN1 o
+    refine ⟨List.pairwise_append.2 ⟨a2, a1, fun x2 hx2 x1 hx1 => ?_⟩, fun m hm x hx => ?_⟩
+    · refine b2 x1.2.2.1 (fun q hq p hp ho =>
+        NApart.symm (b1 p.node (fun q1 hq1 p1 hp1 ho1 => ?_) x1 hx1)) x2 hx2
+      refine hN q1.o q.o p1 p hp1 (hsp' _ _ hp) (fun e => ?_) (ho1.trans ho.symm)
+      have hno : HoonMap.get s1.sofp q.o = none := by
+        rw [h1.sofp, if_pos (List.mem_map.2 ⟨q1, hq1, e⟩)]
+      rw [hno] at hp; cases hp
+    · rcases List.mem_append.1 hx with hx | hx
+      · exact b2 m (fun q hq p hp ho => hm q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+      · exact b1 m (fun q hq p hp ho => hm q (List.mem_append_left _ hq) p hp ho) x hx
   · intro k hk
     rw [h2.cond_old k (Nat.lt_of_lt_of_le hk h1.re_le), h1.cond_old k hk]
   · intro k e hk

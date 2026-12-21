@@ -1,0 +1,68 @@
+import lemmas.RunS.RunShapeDef
+
+/-!
+# The clauses of an entry at a soft label: definitions (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
+
+The definitions only, on `RunShapeDef.lean` alone, so that the class of entries (`EntClass0` of `RunNext.lean`)
+can name them when the clauses go into the class: `RegAt` (a register of the part of the callee's need at a
+node), `RegsE` ((ENT-REG)), `PathE` ((ENT-PATH) with (ENT-OFF)), `EntR` (the three clauses together, with
+(ENT-SHAPE)) and the transfer `EntTr`.  Their theory is in `RunBondPos.lean` and `RunBondEnt.lean`.
+-/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+/-- **The register `y` is a register of the part of the callee's need at the node** (its top included), walked
+from the axis `a`. -/
+def RegAt : Need → Nat → Nat → Nat → Prop
+  | Need.pair h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.pair h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
+  | Need.both r h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.both r h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
+  | Need.this r, a, node, y => node = a ∧ y = r
+  | Need.none, _, _, _ => False
+  | Need.lax g r h t, a, node, y => node = a ∧ y ∈ flattenNeed (Need.lax g r h t)
+
+/-- **(ENT-REG)**, the one clause of the registers of an entry at a soft label against the callee's need that
+the gates use: every register of the entry's need is a register of the part of the callee's need at the node of
+the label, or no register of the callee's need.  (At a node 0 the first is impossible.)  A CANDIDATE clause of
+the class: from (ENT-SHAPE) and (ENT-DECOR) at the prefix 1 (`ShapeAt.regsE`); at another prefix it is
+(ENT-OFF) on top.  Rows: `uGEntDecor`, `uGEntOff`, `uGEntZero` and the `uN` ones (H66, H67). -/
+def RegsE (cn : Need) (node : Nat) (e : Need) : Prop :=
+  ∀ y ∈ flattenNeed e, RegAt cn 1 node y ∨ y ∉ flattenNeed cn
+
+/-- **(ENT-PATH) with (ENT-OFF)**: `PathE cn e pre`.  Along a prefix that is not 1 the need of the entry is
+pairs whose half beside the way has no register of the callee's need `cn`; nothing or a `%this` whose register
+is none of the callee's may end the way.  (The rows `uGEntPath` / `uNEntPath` of H67 say more: the half beside
+the way is `%none`.  At a prefix 0, which no row is known to meet, both halves are asked to be free.) -/
+def PathE (cn : Need) : Need → Nat → Prop
+  | Need.pair a b, pre => pre = 1 ∨
+      (pre = 0 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∨
+      (pre ≠ 0 ∧ pre ≠ 1 ∧
+        ((cap pre = 2 ∧ (∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∧ PathE cn a (mas pre)) ∨
+         (cap pre ≠ 2 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ PathE cn b (mas pre))))
+  | Need.none, _ => True
+  | Need.this r, pre => pre = 1 ∨ r ∉ flattenNeed cn
+  | Need.both _ _ _, pre => pre = 1
+  | Need.lax _ _ _ _, pre => pre = 1
+
+/-- **The clauses of an entry at a soft label against the need of its callee**: (ENT-SHAPE), which the class of
+the round has (`ShapeQ`), (ENT-REG) and (ENT-PATH) with (ENT-OFF), which are rows of the harness. -/
+structure EntR (cn : Need) (node : Nat) (e : Need) (pre : Nat) : Prop where
+  shape : ShapeE cn node e pre
+  regs : RegsE cn node e
+  path : PathE cn e pre
+
+/-- A step from an entry with the need `n` at the label `p` to an entry with the need `n'` at the label `p'`
+keeps the three clauses, against every callee's need whose registers are below `N`. -/
+def EntTr (N : Nat) (p : SoftPart) (n : Need) (p' : SoftPart) (n' : Need) : Prop :=
+  ∀ cn, (∀ r ∈ flattenNeed cn, r < N) → EntR cn p.node n p.pre → EntR cn p'.node n' p'.pre
+
+end Formalization.SkaModel.RunSpec

@@ -1,4 +1,5 @@
 import lemmas.RunS.RunMedeSoft
+import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunOps
 
 /-! # The walk of `+mede` over a need with entries at blocks and at soft labels (track RN1, Opus 5.5, 2026-12-16)
@@ -151,6 +152,20 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   2026-12-17, for (DEFS)) -/
   dfs : ∀ x, ∀ p ∈ K x, ∀ d, Opt.aliasDst p = some d →
     HoonMap.get s.g.cond d = none ∧ (s.g.re ≤ d ∨ d ∈ regsOf L)
+  /-- (REQ-SHAPE), since 2026-12-21 (run 33): a record at the call `o` is of (ENT-SHAPE) against a need and holds
+  no `%lax` when every request of `L` at a soft label of the call is and does -/
+  rsh : ∀ o cn, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
+      ShapeE cn p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true) →
+    ∀ x ∈ R o, ShapeE cn x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true
+  /-- (REQ-NODES), since 2026-12-21 (run 33): the nodes of the records at a call are apart, and a node that is
+  apart from the node of every soft label of `L` of the call is apart from the node of every record at it -/
+  rnd : NodesOK s.sofp → ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
+    ∀ m, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o → NApart p.node m) →
+      ∀ x ∈ R o, NApart x.2.2.1 m
+  /-- (BOND-POS), since 2026-12-21 (run 33): a record at the call `o` is at the node 0, or at or under the node
+  of a soft label of `L` of the call -/
+  rsb : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
+    (x.2.2.1 = 0 ∨ x.2.2.1 = p.node ∨ (p.node ≠ 0 ∧ under p.node x.2.2.1))
 
 namespace WkM
 
@@ -197,9 +212,14 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
 
 
 /-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
-theorem ownAll (w : WkM N s s' L K H KB R) : OwnAll s s' := fun x c' hc' => by
+theorem ownAll (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q) (hNo : NodesOK s.sofp) : OwnAll s s' := by
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
+    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  exact ⟨x, e0, he0, rfl, rfl⟩
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
+  rcases List.mem_append.1 hq with hq | hq
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => hsh q0 hq0 p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inl hq
 
 /-- (JUMPS) of the walk of `+mede`: it puts ops in front of blocks and requests in the records of the soft
 calls, so every block keeps its terminator and every soft call its `out` and kind. -/
@@ -254,7 +274,9 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun y _ _ => (by rw [← hU]; exact w.sem y), fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq),
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
     fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
-    fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this⟩⟩
+    fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -283,7 +305,7 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
     (hnd : (flattenNeed su.ned).Nodup) (hlt : ∀ x ∈ flattenNeed su.ned, x < N)
     (hnc : ∀ x ∈ flattenNeed su.ned, HoonMap.get s.g.cond x = none) :
     ∃ K H KB R, WkM N s s' [⟨l, su, k, whole⟩] K H KB R := by
-  obtain ⟨KB, KH, R, g⟩ := medeGate_soft (List.range N) c.sur c.b.less h hok.nodrop hp hc hne hnl hnd
+  obtain ⟨KB, KH, R, g, gsh⟩ := medeGate_soft (List.range N) c.sur c.b.less h hok.nodrop hp hc hne hnl hnd
     (fun x hx => Nat.lt_of_lt_of_le (hlt x hx) hN) (fun r hr => Nat.lt_of_lt_of_le (List.mem_range.1 hr) hN)
   have hrest := g.prep.rest
   have hcond : s'.g.cond = s.g.cond := by rw [hrest]
@@ -306,7 +328,34 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
   refine ⟨fun y => if y = sp.o then immOps KB else if y = c.head then immOps KH else [],
     fun y => if y = c.head then KH else [], fun o => if o = sp.o then KB else [],
     fun o => if o = sp.o then R else [], ⟨by rw [hg]; exact g.prep, fun k0 => by rw [hcond], ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (fun o0 cn hL x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
+        exact medeRec_shape cn h3 hlk F (hL _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx'
+      · rw [if_neg ho] at hx'; cases hx'), (fun hNo o0 => by
+      by_cases ho : o0 = sp.o
+      · simp only [if_pos ho]
+        obtain ⟨ned', g1, h3, hlk, F, hpw⟩ := gsh
+        exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (Or.inl rfl)
+          (hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
+      · simp only [if_neg ho]
+        exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
+        refine ⟨_, List.mem_singleton.2 rfl, sp, hp, ho.symm, ?_⟩
+        have base : sp.node = 0 ∨ (sp.node ≠ 0 ∧ under sp.node sp.node) := by
+          by_cases h0 : sp.node = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩
+        rcases F (fun nd _ _ => nd = 0 ∨ (sp.node ≠ 0 ∧ under sp.node nd)) (halvesClosed_under sp.node)
+          (Or.inl rfl) base x hx' with h' | h'
+        · exact Or.inl h'
+        · exact Or.inr (Or.inr h')
+      · rw [if_neg ho] at hx'; cases hx')⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -549,7 +598,32 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
     · exact Nat.lt_of_lt_of_le (unproxy_lt hok hr0) hre1
     · rw [unproxy_fix (cond_none_of_ge hok (Nat.not_lt.1 hr0))]; exact hr
   refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), fun k => (h2.cond k).trans (h1.cond k), ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, (fun o cn hL x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · refine h2.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_right _ hq) p ?_ ho) x hx
+        have := h1.sofp q.o
+        rw [this] at hp
+        split at hp
+        · cases hp
+        · exact hp
+      · exact h1.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun hNo o => by
+      have hN1 : NodesOK s1.sofp := hNo.sub hsp'
+      obtain ⟨a1, b1⟩ := h1.rnd hNo o
+      obtain ⟨a2, b2⟩ := h2.rnd hN1 o
+      refine ⟨List.pairwise_append.2 ⟨a2, a1, fun x2 hx2 x1 hx1 => ?_⟩, fun m hm x hx => ?_⟩
+      · refine b2 x1.2.2.1 (fun q hq p hp ho =>
+          NApart.symm (b1 p.node (fun q1 hq1 p1 hp1 ho1 => ?_) x1 hx1)) x2 hx2
+        refine hNo q1.o q.o p1 p hp1 (hsp' _ _ hp) (fun e => ?_) (ho1.trans ho.symm)
+        exact hlab q hq (List.mem_map.2 ⟨q1, hq1, e⟩)
+      · rcases List.mem_append.1 hx with hx | hx
+        · exact b2 m (fun q hq p hp ho => hm q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+        · exact b1 m (fun q hq p hp ho => hm q (List.mem_append_left _ hq) p hp ho) x hx),
+    (fun o x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h2.rsb o x hx
+        exact ⟨q, List.mem_append_right _ hq, p, hsp' _ _ hp, ho, hs⟩
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h1.rsb o x hx
+        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -842,7 +916,9 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun _ _ => ImmAt.nil _, fun _ q hq => (by cases hq), fun _ _ _ => rfl, fun _ _ q hq => (by cases hq),
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
-      ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp)⟩
+      ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

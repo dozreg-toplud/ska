@@ -1,4 +1,4 @@
-import lemmas.RunS.RunBase
+import lemmas.RunS.RunShapeDef
 
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 
@@ -28,10 +28,6 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
-
-/-- `b` is a part of `a` (the axis `b` is the axis `r` of `a` for some `r`).  (Moved here from `RunMedeSoft.lean`
-for (NODES); its lemmas are there.) -/
-def under (a b : Nat) : Prop := ∃ r, 1 ≤ r ∧ b = Hoon.pegF a r
 
 /-- Two nodes of the subject of a callee are apart: one of them is no node (0: no part of the noun is the
 callee's), or none of the two holds the other. -/
@@ -1166,51 +1162,145 @@ theorem Own.of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : Ow
   have h2 := h.plain_lt hc
   exact ⟨by omega, by omega⟩
 
+/-! ### (REQ-NODES): the nodes of the recorded requests (since 2026-12-21, run 33)
+
+The fact (N) behind (TRIES-ANY-RE) as a clause of the state, carried by the frame of (OWN) like (REQ-SHAPE): the
+nodes of the recorded requests of an open call are apart, and ((LAB-REQ)) the node of a soft label is apart from
+the node of every recorded request of its call.  A gate that records at a label retires the label.  Executed
+first: harness H57 and H64, rows `s7ReqNodes` (629,850 recorded requests) and `s7LabReq` (77,403), 0 false. -/
+
+/-- (REQ-NODES) of a state. -/
+def ReqN (s : GenSf TM) : Prop :=
+  (∀ o c, HoonMap.get s.soft o = some c → c.req.Pairwise fun a b => NApart a.2.2.1 b.2.2.1) ∧
+  ∀ l p, HoonMap.get s.sofp l = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    ∀ x ∈ c.req, NApart p.node x.2.2.1
+
+/-- Every soft label of the later state names the call of a label of the earlier state, at a node that is apart
+from whatever the node of that label is apart from (the same label; the same node under a new name, `+soft-from`;
+a piece, `+soft-split`, `+soft-into`). -/
+def LabSub (s s' : GenSf TM) : Prop :=
+  ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+    ∀ m, NApart p.node m → NApart p'.node m
+
+theorem LabSub.of_eq {s s' : GenSf TM} (h : s'.sofp = s.sofp) : LabSub s s' :=
+  fun l' p' hl => ⟨l', p', by rw [← h]; exact hl, rfl, fun _ hm => hm⟩
+
+theorem LabSub.of_sub {s s' : GenSf TM} (h : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p) :
+    LabSub s s' :=
+  fun l' p' hl => ⟨l', p', h l' p' hl, rfl, fun _ hm => hm⟩
+
+theorem LabSub.trans {s s' s'' : GenSf TM} (h1 : LabSub s s') (h2 : LabSub s' s'') : LabSub s s'' :=
+  fun l'' p'' hl => by
+    obtain ⟨l', p', hl', e1, f1⟩ := h2 l'' p'' hl
+    obtain ⟨l, p, hl0, e2, f2⟩ := h1 l' p' hl'
+    exact ⟨l, p, hl0, e1.trans e2, fun m hm => f1 m (f2 m hm)⟩
+
+/-- (REQ-NODES) behind a step that keeps the open calls. -/
+theorem ReqN.sub {s s' : GenSf TM} (h : ReqN s) (hso : s'.soft = s.soft) (hL : LabSub s s') : ReqN s' := by
+  refine ⟨fun o c hc => h.1 o c (by rw [← hso]; exact hc), fun l' p' hl c hc x hx => ?_⟩
+  obtain ⟨l, p, hl0, e, f⟩ := hL l' p' hl
+  exact f _ (h.2 l p hl0 c (by rw [← e, ← hso]; exact hc) x hx)
+
+/-- A state with no soft call open has (REQ-NODES). -/
+theorem ReqN.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : ReqN s :=
+  ⟨fun o c hc => (by rw [h o] at hc; cases hc), fun _ p _ c hc => (by rw [h p.o] at hc; cases hc)⟩
+
+/-- **(REQ-NODES) behind a walk that records**: the labels `Lo` are retired, the call `o` gets the records
+`R o` in front of its requests; the nodes of the records at a call are apart, and a node apart from the node of
+every label of `Lo` of the call is apart from the node of every record at it. -/
+theorem ReqN.walk {s s' : GenSf TM} {Lo : List Nat} {R : Nat → List (Nat × Need × Nat × Nat)} (h : ReqN s)
+    (hsofp : ∀ l, HoonMap.get s'.sofp l = if l ∈ Lo then none else HoonMap.get s.sofp l)
+    (hsoft : ∀ o, HoonMap.get s'.soft o = (HoonMap.get s.soft o).map fun e => { e with req := R o ++ e.req })
+    (hN : NodesOK s.sofp)
+    (hrnd : ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
+      ∀ m, (∀ l ∈ Lo, ∀ p, HoonMap.get s.sofp l = some p → p.o = o → NApart p.node m) →
+        ∀ x ∈ R o, NApart x.2.2.1 m) : ReqN s' := by
+  obtain ⟨hP, hLb⟩ := h
+  refine ⟨fun o c' hc' => ?_, fun l p' hl c' hc' x hx => ?_⟩
+  · rw [hsoft] at hc'
+    obtain ⟨c, hc0, rfl⟩ := Option.map_eq_some_iff.1 hc'
+    obtain ⟨a, b⟩ := hrnd o
+    exact List.pairwise_append.2 ⟨a, hP o c hc0, fun x hx y hy =>
+      b y.2.2.1 (fun l _ p hp ho => hLb l p hp c (by rw [ho]; exact hc0) y hy) x hx⟩
+  · rw [hsofp] at hl
+    by_cases hin : l ∈ Lo
+    · rw [if_pos hin] at hl; cases hl
+    · rw [if_neg hin] at hl
+      rw [hsoft] at hc'
+      obtain ⟨c, hc0, rfl⟩ := Option.map_eq_some_iff.1 hc'
+      rcases List.mem_append.1 hx with hx | hx
+      · exact NApart.symm ((hrnd p'.o).2 p'.node (fun l0 hl0 p hp ho =>
+          hN l0 l p p' hp hl (fun e => hin (by rw [← e]; exact hl0)) ho) x hx)
+      · exact hLb l p' hl c hc0 x hx
+
 /-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
-  ∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
-    c'.plain = c.plain
+  (∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
+    c'.plain = c.plain ∧ c'.ned = c.ned ∧ ∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ (ReqN s → ReqN s')
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
-  obtain ⟨x0, c, hc, e1, e2⟩ := hA x c' hc'
+  obtain ⟨x0, c, hc, e1, e2, _⟩ := hA.1 x c' hc'
   rw [e1, e2]
   exact h x0 c hc
 
-theorem OwnAll.refl (s : GenSf TM) : OwnAll s s := fun x c hc => ⟨x, c, hc, rfl, rfl⟩
+theorem OwnAll.refl (s : GenSf TM) : OwnAll s s :=
+  ⟨fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h⟩
 
-theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : OwnAll s s' :=
-  fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl⟩
+/-- The steps that keep the open calls; the soft labels are the same unless said otherwise (`LabSub`). -/
+theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft)
+    (hsp : LabSub s s' := by exact LabSub.of_eq rfl) : OwnAll s s' :=
+  ⟨fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h.sub hso hsp⟩
 
 theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'') : OwnAll s s'' :=
-  fun x c'' hc'' => by
-    obtain ⟨x1, c', hc', e1, e2⟩ := h2 x c'' hc''
-    obtain ⟨x0, c, hc, d1, d2⟩ := h1 x1 c' hc'
-    exact ⟨x0, c, hc, e1.trans d1, e2.trans d2⟩
+  ⟨fun x c'' hc'' => by
+    obtain ⟨x1, c', hc', e1, e2, e3, e4⟩ := h2.1 x c'' hc''
+    obtain ⟨x0, c, hc, d1, d2, d3, d4⟩ := h1.1 x1 c' hc'
+    refine ⟨x0, c, hc, e1.trans d1, e2.trans d2, e3.trans d3, fun q hq => ?_⟩
+    rcases e4 q hq with h | h
+    · rcases d4 q h with h' | h'
+      · exact Or.inl h'
+      · exact Or.inr (h'.ned e3.symm)
+    · exact Or.inr h, fun h => h2.2 (h1.2 h)⟩
+
+/-- **(REQ-SHAPE) is kept by a step that opens no call** and records only requests of the shape. -/
+theorem OwnAll.reqSh {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqShAll s) : ReqShAll s' := fun x c' hc' q hq => by
+  obtain ⟨x0, c, hc, _, _, e3, e4⟩ := h.1 x c' hc'
+  rcases e4 q hq with h' | h'
+  · exact (hR x0 c hc q h').ned e3.symm
+  · exact h'
 
 theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.soft) : Own s' o :=
-  h.all (OwnAll.same hso)
+  fun x c hc => h x c (by rw [← hso]; exact hc)
 
 /-- **The frame of (OWN)**: an old label that belongs to no call of the state before belongs to none of the
 state after (a call that the step opens has `last` and `plain` at new blocks). -/
-def Owns (s s' : GenSf TM) : Prop := ∀ o, o < s.g.bo → Own s o → Own s' o
+def Owns (s s' : GenSf TM) : Prop :=
+  (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s')
 
-theorem Owns.refl (s : GenSf TM) : Owns s s := fun _ _ h => h
+theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, fun h => h, fun h => h⟩
 
-theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := fun _ _ ho => ho.all h
+theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := ⟨fun _ _ ho => ho.all h, h.reqSh, h.2⟩
 
-theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : Owns s s' := (OwnAll.same hso).owns
+theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hsp : LabSub s s' := by exact LabSub.of_eq rfl) :
+    Owns s s' := (OwnAll.same hso hsp).owns
 
 theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hbo : s.g.bo ≤ s'.g.bo) :
-    Owns s s'' := fun o ho h => h2 o (Nat.lt_of_lt_of_le ho hbo) (h1 o ho h)
+    Owns s s'' :=
+  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
+    fun h => h2.2.2 (h1.2.2 h)⟩
 
 /-- From an earlier base state with the same soft calls. -/
-theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft) :
-    Owns sa sb := fun o ho ha => h o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs)
+theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft)
+    (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
+    Owns sa sb :=
+  ⟨fun o ho ha => h.1 o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs), fun hR => h.2.1 (hR.same hs),
+    fun hR => h.2.2 (hR.sub hs hsp)⟩
 
 /-- To a later state with the same soft calls. -/
-theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft) : Owns sa sb' :=
-  fun o ho ha => (h o ho ha).same hs
+theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft)
+    (hsp : LabSub sb sb' := by exact LabSub.of_eq rfl) : Owns sa sb' :=
+  ⟨fun o ho ha => (h.1 o ho ha).same hs, fun hR => (h.2.1 hR).same hs, fun hR => (h.2.2 hR).sub hs hsp⟩
 
 /-- The label `x` is no block of a bond and no `plain` block of an open call of kind 0: ops may go in front of
 its block. -/

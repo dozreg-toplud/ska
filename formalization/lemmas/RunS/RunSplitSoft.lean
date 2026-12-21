@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftPerm
+import lemmas.RunS.RunShapeStep
 import lemmas.RunS.RunInto
 
 /-! # (SPLIT) for a need with entries at soft labels: the walk
@@ -224,6 +225,14 @@ inductive SplW : GenSf TM → GenSf TM → List Wst → Prop
       (step : softSplit e s = some ((bh, bt), s1))
       (rest : SplW s1 s' T) : SplW s s' (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ :: T)
 
+/-- **The labels behind a walk of `+split`** (since 2026-12-21, run 33, for (REQ-NODES)). -/
+theorem SplW.labSub : ∀ {s s' : GenSf TM} {T : List Wst}, SplW s s' T → LabSub s s' := by
+  intro s s' T M
+  induction M with
+  | nil s => exact LabSub.of_eq rfl
+  | blk _ _ _ _ _ ih => exact (LabSub.of_eq rfl).trans ih
+  | lab _ step _ ih => exact (softSplit_labSub step).trans ih
+
 theorem regsOf_newsW (x y : Noun) (fh ft : Form) (t : Wst) : regsOf (t.news x y fh ft) = t.nregs := by
   simp [regsOf, Wst.news, Wst.nregs, List.flatMap_append, List.flatMap_map]
 
@@ -299,7 +308,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts,
       (HoonMap.get s.sofp t.o = none ∧ b.1 = t.o ∧ HoonMap.get s'.sofp b.1 = none) ∨
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
-        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o) ∧
+        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ ShapeTr p t.sur.ned q b.2.ned) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
@@ -670,9 +679,10 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       exact hkeep l hl0 (fun e0 => hne (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp) e0.symm)
     · intro t' ht' b hb
       rcases List.mem_cons.1 ht' with rfl | ht'
-      · obtain ⟨b', hb', e1, _⟩ := hkeys b hb
+      · obtain ⟨b', hb', e1, e2⟩ := hkeys b hb
         obtain ⟨h1, h2, q, hq, hqo⟩ := hents b' hb'
-        refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo⟩
+        refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo,
+          by rw [← e2]; exact softSplit_shape step hok.nodrop hnl nd1 hlt1 p hg b' hb' q hq⟩
         rw [← e1, sO b'.o h2 (fun t'' ht'' => by have := hTo t'' ht''; omega)]; exact hq
       · rcases hB t' ht' b hb with ⟨h1, h2, h3⟩ | ⟨p', q, h1, h2, h3, h4, h5⟩
         · exact Or.inl ⟨by rw [← hsp1 t' ht']; exact h1, h2, h3⟩
@@ -1087,6 +1097,7 @@ entry of a rider and no request of a frame is at a soft label of the need (`LabA
 theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
     (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz) (hSP : SoftPiece s nex.laz) :
+    LabSub s s' ∧
     StOK s' ∧ s'.soft = s.soft ∧ o = s.g.bo ∧ s.g.bo < s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz)) ∧
     (lazyRegs hed ++ lazyRegs tel).Nodup ∧
@@ -1096,7 +1107,8 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       (HoonMap.get s.sofp e.o = none ∧ q.o = e.o ∧ HoonMap.get s'.sofp q.o = none) ∨
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
-        ∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
+        (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
+        ShapeTr p e.sur.ned p' q.sur.ned) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
@@ -1274,13 +1286,14 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
-  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, hKh, hKt, hApart, hLh, hLt, hNrm, ?_⟩
+  refine ⟨(LabSub.of_eq rfl).trans M.labSub, hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, hKh, hKt, hApart, hLh, hLt, hNrm, ?_⟩
   · intro q hq
     obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩
-    rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5⟩
+    rcases hB t (List.mem_cons_of_mem _ ht) b hb with ⟨h1, h2, h3⟩ | ⟨p, p', h1, h2, h3, h4, h5, hT5⟩
     · exact Or.inl ⟨h1, by rw [e1]; exact h2, by rw [e1]; exact h3⟩
-    · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_⟩
+    · refine Or.inr ⟨p, p', h1, by rw [e1]; exact h2, by rw [e1]; exact h3, by rw [e1]; exact h4, h5, ?_, ?_,
+        by rw [e2]; exact hT5⟩
       · rw [e2]
         refine (hT1 t (List.mem_cons_of_mem _ ht) b hb).2.2 (fun hbt => ?_)
         have h2' : s.g.bo + 1 ≤ b.1 := h2
@@ -1425,7 +1438,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · intro q hq p c hp hc z hz r hr hrz
         obtain ⟨t, ht, hqt⟩ := List.mem_flatMap.1 (mem_labs hq)
         obtain ⟨b, hb, e1, _⟩ := mem_newsW hqt
-        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p0, p', h1, _, _, h4, h5⟩
+        rcases hB t ht b hb with ⟨_, _, h3⟩ | ⟨p0, p', h1, _, _, h4, h5, _⟩
         · rw [e1, h3] at hp; cases hp
         · rw [e1, h4] at hp
           cases hp

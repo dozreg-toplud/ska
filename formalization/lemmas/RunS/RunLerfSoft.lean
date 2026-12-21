@@ -1163,6 +1163,14 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       sofp_old := fun x hx => by
         show HoonMap.get s3.sofp x = HoonMap.get s.sofp x
         rw [W.sofp_out x (fun e he => hx ⟨e.o, e.sure, A 0, whole⟩ (hentm e he)), hsp2]
+      sofp_sub := fun l p hl => by
+        have hl' : HoonMap.get s3.sofp l = some p := hl
+        by_cases hx : ∀ e ∈ laz.ents, e.o ≠ l
+        · rw [W.sofp_out l hx, hsp2] at hl'; exact hl'
+        · have hex : ∃ e ∈ laz.ents, e.o = l :=
+            Classical.byContradiction fun hne => hx fun e he heq => hne ⟨e, he, heq⟩
+          obtain ⟨e, he, rfl⟩ := hex
+          rw [W.sofp_in e he] at hl'; cases hl'
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]
       ents := rfl
       lok := rfl

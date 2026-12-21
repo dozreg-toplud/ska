@@ -720,7 +720,10 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
     refine ⟨⟨fun _ => [], ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
-      fun _ p hp => (by cases hp)⟩, fun _ y hy => (by cases hy)⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+      fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩,
+      fun _ y hy => (by cases hy)⟩,
+      Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -778,7 +781,34 @@ theorem collapse_gate_soft (N r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (
           rcases hreg' y hy with h' | h'
           · exact Or.inr ⟨_, List.mem_singleton_self _, h'⟩
           · exact Or.inl h'.1
-        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp)⟩, ?_⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp), (fun o0 cn hL x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          exact look_rec_shape cn sur s.g g1 ned' h3' p hlook hrel
+            (hL _ (List.mem_singleton.2 rfl) p hp ho.symm)
+        · rw [if_neg ho] at hx'; cases hx'), (fun hN o0 => by
+        by_cases ho : o0 = p.o
+        · simp only [if_pos ho]
+          refine ⟨List.pairwise_singleton _ _, fun m hm x hx => ?_⟩
+          rw [List.mem_singleton.1 hx]
+          have hpm := hm _ (List.mem_singleton.2 rfl) p hp ho.symm
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · show NApart node' m
+            rw [e]; exact hpm
+        · simp only [if_neg ho]
+          exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          refine ⟨_, List.mem_singleton.2 rfl, p, hp, ho.symm, ?_⟩
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · exact Or.inr (Or.inl e)
+        · rw [if_neg ho] at hx'; cases hx')⟩, ?_⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
