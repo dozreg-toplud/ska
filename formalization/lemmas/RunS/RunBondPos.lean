@@ -319,6 +319,61 @@ def BondPos (s : GenSf TM) : Prop :=
       (∀ q ∈ c.req, q.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 q.2.2.1 y) ∧
       ∀ l p, HoonMap.get s.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node y
 
+/-- A state with no soft call open has (BOND-POS). -/
+theorem BondPos.none {s : GenSf TM} (h : SoftNone s) : BondPos s :=
+  fun o c hc => by rw [h o] at hc; cases hc
+
+theorem under_one_all : ∀ n, 1 ≤ n → under 1 n := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | _ n ih =>
+    intro hn
+    by_cases e : n = 1
+    · subst e; exact under_refl 1
+    · exact (under_iff (Nat.le_refl 1) n).2 (Or.inr ⟨by omega, ih (n / 2) (by omega) (by omega)⟩)
+
+/-- **What a step owes to (BOND-POS)** (the frame that the gates of a soft call are to pay; used by no law
+yet).  A step keeps (BOND-POS) when (1) every open call behind it is the open call at the same block before it,
+with the same callee's need, and each of its recorded requests is an old one or is at a node at or under the
+node of an old soft label of the call (`Sub`); (2) every soft label behind it names the call of an old soft
+label, at a node at or under the node of that label; (3) the body of the block of the bond of every open call
+is the old body with ops in front, and each of these ops names only registers that stand strictly below the top
+at no node of a recorded request and of a soft label of the call in the state behind. -/
+theorem BondPos.step {s s' : GenSf TM} (h : BondPos s)
+    (hso : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c ∧ c'.ned = c.ned ∧
+      ∀ q ∈ c'.req, q ∈ c.req ∨ ∃ l p, HoonMap.get s.sofp l = some p ∧ p.o = o ∧ Sub p.node q.2.2.1)
+    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+      Sub p.node p'.node)
+    (hbl : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ b', HoonMap.get s'.g.blocks o = some b' →
+      ∃ b K, HoonMap.get s.g.blocks o = some b ∧ b'.body = K ++ b.body ∧
+        ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op,
+          (∀ q ∈ c'.req, q.2.2.1 ≠ 0 → ¬ BelowAt c'.ned 1 q.2.2.1 y) ∧
+          ∀ l p, HoonMap.get s'.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c'.ned 1 p.node y) :
+    BondPos s' := by
+  intro o c' hc' b' hb' op hop y hy
+  obtain ⟨c, hc, hned, hreq⟩ := hso o c' hc'
+  obtain ⟨b, K, hb, hbody, hK⟩ := hbl o c' hc' b' hb'
+  rw [hbody] at hop
+  rcases List.mem_append.1 hop with hop | hop
+  · exact hK op hop y hy
+  · have h0 := h o c hc b hb op hop y hy
+    have up : ∀ (l : Nat) (p : SoftPart) (m : Nat), HoonMap.get s.sofp l = some p → p.o = o → Sub p.node m →
+        m ≠ 0 → ¬ BelowAt c.ned 1 m y := by
+      intro l p m hp hpo hsub hm hbel
+      rcases hsub with e | ⟨hp0, hu⟩
+      · exact hm e
+      · exact h0.2 l p hp hpo hp0
+          (BelowAt.up c.ned 1 p.node m y (Nat.le_refl 1) (under_one_all _ (by omega)) hu hbel)
+    refine ⟨fun q hq hq0 hbel => ?_, fun l' p' hp' ho' hn0 hbel => ?_⟩
+    · rw [hned] at hbel
+      rcases hreq q hq with hq' | ⟨l, p, hp, hpo, hsub⟩
+      · exact h0.1 q hq' hq0 hbel
+      · exact up l p _ hp hpo hsub hq0 hbel
+    · rw [hned] at hbel
+      obtain ⟨l, p, hp, hpo, hsub⟩ := hsp l' p' hp'
+      exact up l p _ hp (by rw [← hpo]; exact ho') hsub hn0 hbel
+
+
 /-- **Fact (F) of every recorded request from (BOND-POS) and (REQ-SHAPE)**: the field `rfree` of `S1Rest`
 (`lemmas/Fin/FinAdapt.lean`) at a state of (BOND-POS). -/
 theorem reqFree_of_bondPos {s : GenSf TM} (hB : BondPos s) (hS : ReqShAll s) :
