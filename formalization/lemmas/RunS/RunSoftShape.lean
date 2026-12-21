@@ -554,4 +554,42 @@ theorem run_entCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   exact ⟨shape_reqCov (q := (src, e.sure.ned, p.node, p.pre)) hs hnl hnd,
     shape_reqTries (q := (src, e.sure.ned, p.node, p.pre)) hs⟩
 
+/-- **(REQ-SHAPE) IS A THEOREM OF `+run`**: in the state that `+run` toward `%done` hands back, at every nomm
+of `Cls`, `mono` `|`, from a state whose recorded requests have it (the first state has no soft call), every
+recorded request of every open call is of (ENT-SHAPE) against the need in the record of its call, at its node and
+prefix, and holds no `%lax`.  From the (OWN) frame of the law (`Post.own.old`), in the class of the round. -/
+theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) : ReqShAll s1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+    trivial hpre
+  exact H.2.1.own.old.2 h0
+
+/-- A state with no soft call open has (REQ-SHAPE). -/
+theorem ReqShAll.none {s : GenSf TM} (h : SoftNone s) : ReqShAll s :=
+  fun o c hc => by rw [h o] at hc; cases hc
+
+/-- **THE STRICT COVER IS A THEOREM OF `+run`** (fact (C) of every recorded request): in the state that `+run`
+toward `%done` hands back, every recorded request of every open call has (COVER) strict of its parts alone
+(`ReqCov`), and the registers of its tries are registers of the callee's need.  From (REQ-SHAPE) (`run_reqSh`),
+`shape_reqCov` and (SHAPE) of the state (the callee's need names no register twice). -/
+theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) :
+    ∀ o c, HoonMap.get s1.soft o = some c → ∀ q ∈ c.req,
+      ReqCov c q ∧ ∀ x ∈ triesRegs (reqTops c.sur c.b.less q), x ∈ flattenNeed c.ned := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+    trivial hpre
+  intro o c hc' q hq
+  have hs := H.2.1.own.old.2 h0 o c hc' q hq
+  exact ⟨shape_reqCov hs.1 hs.2 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
+
 end Formalization.SkaModel.RunSpec
