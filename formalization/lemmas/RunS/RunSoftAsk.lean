@@ -212,10 +212,10 @@ theorem asked_shape (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall
     (h : HoonMap.get (asked s o c q).soft x = some e) :
     ∃ e0, HoonMap.get s.soft x = some e0 ∧ e.head = e0.head ∧ e.last = e0.last ∧ e.plain = e0.plain ∧
       e.ned = e0.ned ∧ e.sur = e0.sur ∧ e.b = e0.b ∧ e.kin = e0.kin ∧ e.key = e0.key ∧ e.rin = e0.rin ∧
-      e.pro = e0.pro ∧ e.out = e0.out := by
+      e.pro = e0.pro ∧ e.out = e0.out ∧ e.aux = e0.aux := by
   rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
-  · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact ⟨e, h', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨e, h', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem asked_reach (hc : HoonMap.get s.soft o = some c) {a x : Nat} (h : Reach (asked s o c q) a x) :
     Reach s a x :=
@@ -254,8 +254,10 @@ theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.
   · refine hok.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
       (fun x e h => ?_) (fun x hx => asked_none hc hx) (fun l sp hl => ⟨l, sp, hl, rfl⟩) hok.dom.nodes
       (hok.dom.shape.soft rfl (fun x e h => ?_))
-    · obtain ⟨e0, h0, e1, e2, e3, _, e5, _⟩ := hsome x e h
-      exact ⟨e0, h0, e3, e1, e2, e5⟩
+    · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, _, e11, e12⟩ := asked_shape hc h
+      obtain ⟨_, h0', e1, e2, e3, e4, e5, _⟩ := hsome x e h
+      rw [h0] at h0'; cases h0'
+      exact ⟨e0, h0, e3, e1, e2, e5, e4, e12⟩
     · exact asked_shape hc h
   · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h y hy => ?_, hok.soft.lab,
       fun x e h hk2 ep body ha => ?_⟩

@@ -164,7 +164,8 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4)) :
     pre s4 ∧ PostN sa s4 laz th region nb ∧ Ents E s4 nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (sa.g.bo ≤ epil ∧ epil < s4.g.bo ∧ (∀ q ∈ entries (A 0) nb.laz whole, q.o ≠ epil) ∧
-      ∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
+      (∀ u, u < sa.g.bo → ∀ o, ¬ Before s4 o epil u) ∧
+      ∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' epil) ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       (∀ m : Regs, execPole libT w.O (A 0) w.st opE m (T w.trace) = some (Tone.zero (A 0), m, w.trace, w.st)) →
       WOld w sa (laz :: rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
@@ -226,7 +227,29 @@ theorem bracket_pre (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
       ((NoJmp.of_ge F1.ok (Nat.le_refl _)).emit _ (fun hm => by
         have e : s1.g.bo = n1.th.there := List.mem_singleton.1 hm
         omega)) (Nat.lt_succ_self _) (by omega) (by omega)
-  refine ⟨hpre.same (s := s3) hs43 hp3, PA4, g4, hbunt, ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF⟩, ?_⟩
+  have hEpO : ∀ o' c', HoonMap.get s4.soft o' = some c' → ¬ OwnLab o' c' s1.g.bo := fun o' c' hc' hx => by
+    have b2 : s1.g.bo + 1 ≤ s3.g.bo := P23.bo_le
+    have b3 := P34.bo_le
+    have hown2 : Own (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) s1.g.bo :=
+      (Own.of_ge F1.ok (Nat.le_refl _)).same rfl
+    have hown4 : Own s4 s1.g.bo :=
+      P34.own.old.1 _ (by omega) (P23.own.old.1 _ (Nat.lt_succ_self _) hown2)
+    have hk : ∀ o, o < s1.g.bo + 1 → HoonMap.get s1.soft o = none → HoonMap.get s4.soft o = none :=
+      fun o ho hn => P34.soft_keys o (by omega) (P23.soft_keys o ho hn)
+    obtain ⟨n1', n2', n3'⟩ := hown4 o' c' hc'
+    rcases hx with e | e | e | e | ⟨hk2, body, ha⟩
+    · have hp := (P34.ok.dom.shape o' c' hc').pos
+      cases hs1 : HoonMap.get s1.soft o' with
+      | none => rw [hk o' (by omega) hs1] at hc'; cases hc'
+      | some c1 =>
+        have h1 := F1.ok.head_lt hs1
+        have hp1 := (F1.ok.dom.shape o' c1 hs1).pos
+        omega
+    · rw [hk o' (by omega) (F1.ok.soft_none (by omega))] at hc'; cases hc'
+    · exact n1' e
+    · exact n2' e
+    · exact n3' _ body hk2 ha rfl
+  refine ⟨hpre.same (s := s3) hs43 hp3, PA4, g4, hbunt, ⟨hEp.1, hEp.2.1, hEp.2.2, hEpF, hEpO⟩, ?_⟩
   intro σ w T subj rs n f hopE hW hN hRA hLA hO hF hH hSome
   have W1 := WOld.post F1 hW
   have N1 := NeedsOK.post F1 hN
@@ -327,7 +350,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have hnlo' : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hnlo
   have hnl' : noLax subNed = true := by rw [noLax_ord]; exact hnlo'
   -- the bracket, up to `+lazy-bound`
-  obtain ⟨_, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF⟩, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
+  obtain ⟨_, PB, gB, hbunt, ⟨hepA, hepB, hepE, hepF, hepO⟩, EQB⟩ := bracket_pre env snd code PreOK.any hE hen rq q hq
     (Pole.hme b (flattenNeed subNed) body) rfl hpa hok hG hg hS
     (fun x hx => huX x hx)
     (fun c hc => by
@@ -381,7 +404,9 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5]
     refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
-      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB)).mono
+      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB) (Nat.le_refl 2)
+      (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)
+      (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht

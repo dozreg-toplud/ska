@@ -324,15 +324,17 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         rcases h2 t ht with ⟨h3, _⟩ | ⟨_, h3⟩
         · exact h.soft_none h3
         · exact h.dom.tag o bo hbo htg t h3)
-      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun k c hc x hx b hxb => by
           have hxo : x ≠ o := by
             intro e
-            rcases hx with rfl | rfl | rfl
+            rcases hx with rfl | rfl | rfl | ⟨hk2, rfl⟩
             · have := (h.dom.shape k c hc).htag
               rw [e] at this; rw [this] at htg; cases htg
             · rw [e] at hc; rw [hno] at hc; cases hc
             · have := (h.dom.shape k c hc).ltag
+              rw [e] at this; rw [this] at htg; cases htg
+            · have := (h.dom.shape k c hc).ptag hk2
               rw [e] at this; rw [this] at htg; cases htg
           have hk := hkeep x (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks x with
@@ -346,15 +348,19 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         (fun k c hc x hx hn => by
           have hxo : x ≠ o := fun e => by rw [e] at hn; rw [hn] at htg; cases htg
           have hlt : x < s.g.bo := by
-            rcases hx with rfl | rfl
+            rcases hx with rfl | rfl | ⟨_, rfl⟩
             · exact h.head_lt hc
             · exact h.last_lt hc
+            · exact h.plain_lt hc
           cases ht : HoonMap.get s'.g.tags x with
           | none => rfl
           | some t =>
             have := htags x hxo hlt (by rw [ht]; rfl)
             rw [hn] at this; cases this)
-        (fun k c hc r hr hn => hcn r (h.ned_lt k c hc r hr) hn)
+        (fun k c hc r hr hn => hcn r (by
+          rcases hr with hr | ⟨hk0, rfl⟩
+          · exact h.ned_lt k c hc r hr
+          · exact (h.soft.regs k c hc).2 hk0) hn)
         (fun k c hc hk b hxb => by
           have hk' := hkeep c.plain (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks c.plain with
@@ -364,7 +370,13 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             · rw [hxb] at h1; cases h1; rfl
             · rcases h2 with h2 | ⟨h2, _⟩
               · exact absurd h2 (hpo k c hc hk)
-              · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))),
+              · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))
+        (fun k c hc b' hb' p hp' => by
+          rcases hb k b' hb' with ⟨_, h1⟩ | ⟨h2, _⟩
+          · exact Or.inr ⟨b', h1, hp'⟩
+          · rcases h2 with h2 | ⟨h2, _⟩
+            · rw [h2, hno] at hc; cases hc
+            · rw [h.soft_none h2] at hc; cases hc)),
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk

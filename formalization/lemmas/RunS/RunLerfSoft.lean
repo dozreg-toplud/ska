@@ -369,7 +369,7 @@ theorem StOK.retire {s : GenSf TM} (h : StOK s) (l : Nat) :
     · cases hx
     · exact hx
   exact ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun x p hp => h.sofp x p (hg hp), h.tagl,
-    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl, rfl⟩) (fun o ho => ho)
+    h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩) (fun o c hc => ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl⟩) (fun o ho => ho)
       (fun l sp hl => ⟨l, sp, hg hl, rfl⟩) (h.dom.nodes.del l) h.dom.shape,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun x p hp => h.soft.lab x p (hg hp), h.soft.epi⟩⟩
 
@@ -498,7 +498,17 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
             by_cases ho : x = sp.o
             · rw [ho]; show (HoonMap.get s.soft sp.o).isSome = true
               rw [pre.call]; rfl
-            · exact absurd (if_neg ho) hx))
+            · exact absurd (if_neg ho) hx) (fun o _ _ q hq => by
+            by_cases ho : o = sp.o
+            · rw [if_pos ho] at hq
+              have hL := (M.sem (unproxy g2.cond)
+                (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
+                (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])).1 _
+                (List.mem_map.2 ⟨q, hq, rfl⟩)
+              rw [← pureOp_ren (unproxy g2.cond)]
+              generalize renPole (unproxy g2.cond) q = q' at hL
+              cases q' <;> first | rfl | exact hL.elim
+            · rw [if_neg ho] at hq; cases hq))
       have D := M.sem (unproxy g2.cond)
         (fun y hy => unproxy_fix (by rw [M.cond_old y (htreg y hy).1]; exact (htreg y hy).2.1))
         (fun k e _ he => by show unproxy g2.cond k = e.1; unfold unproxy; rw [he])

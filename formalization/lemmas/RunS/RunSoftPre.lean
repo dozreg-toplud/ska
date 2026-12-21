@@ -439,13 +439,17 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       by_cases hy : y = x
       · rw [if_pos hy] at hp; exact hlt p hp z hz
       · rw [if_neg hy] at hp; cases hp)
-      (fun o2 e2 he hk => by
+      ⟨fun o2 e2 he hk => (by
         show (if e2.plain = x then ops else []) = []
         by_cases hx : e2.plain = x
         · cases hops : ops with
           | nil => rw [if_pos hx]
           | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).1 hk)
-        · rw [if_neg hx])
+        · rw [if_neg hx]), fun o2 e2 he p hp => (by
+        have hp' : p ∈ (if o2 = x then ops else []) := hp
+        by_cases hx : o2 = x
+        · rw [if_pos hx] at hp'; exact (hbond e2 (by rw [← hx]; exact he)).1 p hp'
+        · rw [if_neg hx] at hp'; cases hp')⟩
   have hreach := fun (a y : Nat) (h : Reach (fronted s x bX ops) a y) => fronted_reach hbX _ h
   have hold : ∀ y b, y ≠ x → HoonMap.get (fronted s x bX ops).g.blocks y = some b →
       HoonMap.get s.g.blocks y = some b := by
@@ -755,7 +759,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
     have I := hok.soft
     refine ⟨hok.nodrop, hok.lab, hok.acyc, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.defs o b hb x hx) hre,
       fun k c hk => ?_, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.uses o b hb x hx) hre, hok.sofp, hok.tagl,
-      ⟨D.pred, D.out, D.lab, D.tag, D.hlt, D.nodes, fun o c hc => ?_, D.plainNB⟩,
+      ⟨D.pred, D.out, D.lab, D.tag, D.hlt, D.nodes, fun o c hc => ?_, D.plainNB, D.apart⟩,
       ⟨I.key, I.out, fun o e he => ⟨fun r hr => Nat.lt_of_lt_of_le ((I.regs o e he).1 r hr) hre,
           fun hk => Nat.lt_of_lt_of_le ((I.regs o e he).2 hk) hre⟩,
         fun o e he x hx => ⟨Nat.lt_of_lt_of_le (I.req o e he x hx).1 hre,
@@ -768,7 +772,8 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
         exact ⟨h.1, h.2.2⟩
     · have S := D.shape o c hc
       exact ⟨S.head, S.bond, S.last, S.htag, S.ltag, S.nodup,
-        fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0⟩
+        fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0,
+        S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk), S.plain2, S.ptag, S.bpure⟩
   · have he' : HoonMap.get s.soft o = some e := he
     have C := hR.call o e he'
     refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env,

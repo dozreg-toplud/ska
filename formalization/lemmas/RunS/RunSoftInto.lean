@@ -389,6 +389,17 @@ inductive IntoN : Nat → Nat → Nat → Need → Need → List (Bool × Need) 
       IntoN N1 M (mas axe) (if h then nh else nt) nd sibs K →
       IntoN N M axe ned nd ((h, if h then nt else nh) :: sibs) (K ++ K0)
 
+/-- The ops of `+into-need` on a need without `%lax` are `%con`s. -/
+theorem IntoN.pure {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole}
+    (h : IntoN N M axe ned nd sibs K) : ∀ p ∈ K, pureOp p = true := by
+  induction h with
+  | stop _ _ _ _ => intro p hp; cases hp
+  | step N N1 M axe h ned nh nt K0 nd sibs K _ _ hS _ _ _ _ _ _ ih =>
+    intro p hp
+    rcases List.mem_append.1 hp with h1 | h1
+    · exact ih p h1
+    · exact hS.pure p h1
+
 /-- The need of the edited noun beside the way: `(roll tack ...)` of `+into-need`, from the siblings top down. -/
 def rollSibs : List (Bool × Need) → Need
   | [] => Need.none
@@ -1752,7 +1763,7 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
     {E : List (LazyEnt LS)}
     (hok : StOK s) (hg : HoonMap.get s.sofp e.o = some p)
     (hprep : Prep (fun x => if x = p.o then K else []) s.g g1)
-    (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re)
+    (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re) (hKp : ∀ q ∈ K, pureOp q = true)
     (hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ L s') (hPl : PlOK p.node L)
     (hE : E.Perm (L.flatMap (·.2.2))) :
     StOK s' ∧ s'.soft = s.soft ∧ s'.g = { g1 with bo := s'.g.bo } ∧ s.g.bo ≤ s'.g.bo ∧
@@ -1772,7 +1783,10 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       (NoPl.of_bond hok (fun x hx => by
         by_cases ho : x = p.o
         · rw [ho]; exact hok.sofp e.o p hg
-        · exact absurd (if_neg ho) hx))
+        · exact absurd (if_neg ho) hx) (fun o _ _ q hq => by
+        by_cases ho : o = p.o
+        · rw [if_pos ho] at hq; exact hKp q hq
+        · rw [if_neg ho] at hq; cases hq))
   have hB : StOK (⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ : GenSf TM) := hA.retire e.o
   have hj : (HoonMap.get s.soft p.o).isSome = true := hok.sofp e.o p hg
   have hlabB : ∀ l q, HoonMap.get (HoonMap.del s.sofp e.o) l = some q → l < g1.bo := by
@@ -1804,13 +1818,14 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       exact Or.inr ⟨by omega, c1, c2, b, (hmem b).2 ⟨y, hy, hb⟩, eb⟩
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
-      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (hmk.nodes (hok.dom.nodes.del e.o)
         (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)
       (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
-        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx)
-        (fun o c _ _ b hb => by rw [hgg]; exact hb))
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.soft.regs (fun r _ hx => by rw [hgg]; exact hx)
+        (fun o c _ _ b hb => by rw [hgg]; exact hb)
+        (fun o c _ b' hb' p hp' => Or.inr ⟨b', by rw [hgg] at hb'; exact hb', hp'⟩))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩
@@ -1887,10 +1902,10 @@ theorem softInto_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m =
               (takenAt s' (bd.map (fun b => (⟨b.o, b.sure, d, fd⟩ : Req)) ++
                 out.map (fun b => (⟨b.o, b.sure, r, fr⟩ : Req)) ++ R) p.o c m).map fun _ => Option.none) := by
-  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, _, _⟩ :=
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, _, _, _, hIN, _⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
-    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hIN.pure hmk hPl hperm
   have hpc : ∀ b ∈ bd ++ out, noLax b.sure.ned = true ∧
       ∀ z ∈ flattenNeed b.sure.ned, z < g1.re ∧ (z ∈ flattenNeed e.sure.ned ∨ s.g.re ≤ z) := by
     intro b hb

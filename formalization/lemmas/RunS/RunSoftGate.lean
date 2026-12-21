@@ -59,6 +59,16 @@ inductive SplitN (N : Nat) : Need → Need → Need → List Pole → Prop
   | both (r : Nat) (h t : Need) (hr tr : Nat) (nh nt : Need) : MustN N h hr nh → MustN N t tr nt →
       SplitN N (Need.both r h t) nh nt [Pole.con hr tr r]
 
+/-- The ops of `+split-need` on a need without `%lax` are `%con`s. -/
+theorem SplitN.pure {N : Nat} {ned nh nt : Need} {K : List Pole} (h : SplitN N ned nh nt K) :
+    ∀ p ∈ K, pureOp p = true := by
+  intro p hp
+  cases h with
+  | pair _ _ => cases hp
+  | none => cases hp
+  | this r h t _ _ _ => cases List.mem_singleton.1 hp; rfl
+  | both r h t hr tr nh nt _ _ => cases List.mem_singleton.1 hp; rfl
+
 /-- **The cut against the need that `+must` gives** has the tries of the cut against the need, and gives the
 noun whole to the register of `+must` beside what that cut gives. -/
 theorem MustN.cut {N : Nat} {h nh : Need} {hr : Nat} (M : MustN N h hr nh) (sur : NeedOrd) (k : Sock) (v : Noun)
@@ -1112,7 +1122,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
     {sh st : Sure LS} {g1 : Gen TM} {K : List Pole} {d0 d1 : Nat × Nat}
     (hok : StOK s) (hg : HoonMap.get s.sofp e.o = some p)
     (hprep : Prep (fun x => if x = p.o then K else []) s.g g1)
-    (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re)
+    (hK : ∀ q ∈ K, ∀ x ∈ Opt.poleRegs q, x < g1.re) (hKp : ∀ q ∈ K, pureOp q = true)
     (e3 : (bh, s3) = mkPiece p.o d0 e.way sh ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩)
     (e4 : (bt, s') = mkPiece p.o d1 e.way st s3)
     (hd0 : Sub p.node d0.1) (hd1 : Sub p.node d1.1) (hd : NApart d0.1 d1.1) :
@@ -1133,7 +1143,10 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
       (NoPl.of_bond hok (fun x hx => by
         by_cases ho : x = p.o
         · rw [ho]; exact hok.sofp e.o p hg
-        · exact absurd (if_neg ho) hx))
+        · exact absurd (if_neg ho) hx) (fun o _ _ q hq => by
+        by_cases ho : o = p.o
+        · rw [if_pos ho] at hq; exact hKp q hq
+        · rw [if_neg ho] at hq; cases hq))
   have hB : StOK (⟨g1, s.soft, HoonMap.del s.sofp e.o⟩ : GenSf TM) := hA.retire e.o
   have hj : (HoonMap.get s.soft p.o).isSome = true := hok.sofp e.o p hg
   obtain ⟨a1, a2, a3, a4, a5⟩ := mkPiece_st e3
@@ -1207,7 +1220,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
           · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
-      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (mkPiece_nodes e4
         (mkPiece_nodes e3 (hok.dom.nodes.del e.o) (fun _ l q hq ho => nodes_rest hok.dom.nodes hg hq ho hd0))
@@ -1216,8 +1229,9 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
           · exact nodes_rest hok.dom.nodes hg h1 ho hd1
           · rw [h1]; exact hd.symm))
       (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
-        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx)
-        (fun o c _ _ b hb => by rw [hgg]; exact hb))
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.soft.regs (fun r _ hx => by rw [hgg]; exact hx)
+        (fun o c _ _ b hb => by rw [hgg]; exact hb)
+        (fun o c _ b' hb' p hp' => Or.inr ⟨b', by rw [hgg] at hb'; exact hb', hp'⟩))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h
     · rcases hlab l q hq with ⟨_, _, h1⟩ | ⟨_, h1, _⟩
@@ -1304,7 +1318,7 @@ theorem softSplit_law {P : Regs → Prop} (O : Oracle σ) (scry : Noun)
               bt.map (fun b => (⟨b.o, b.sure, y, ft⟩ : Req)) ++ R)) p.o := by
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
-  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4
     (descend_sub (p.node, p.pre) 0) (descend_sub (p.node, p.pre) 1)
     (descend_apart (p.node, p.pre) (Sub.refl _) (Sub.refl _))
   have hsh : ∀ b ∈ bh, b.sure = sh := by

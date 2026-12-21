@@ -446,11 +446,12 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
     · exact hl
   refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
-      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [w.soft, ho]; rfl) (fun l sp hl => ⟨l, sp, hsp l sp hl, rfl⟩) (hok.dom.nodes.sub hsp)
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
-          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+          obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
+        (hq := fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩)
         (fun o c hc r hr hn => by
           cases hk : HoonMap.get s'.g.cond r with
           | none => rfl
@@ -458,7 +459,11 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
             rcases w.cond_new r e hk with h' | ⟨h', _⟩
             · have hn' : HoonMap.get s.g.cond r = Option.none := hn
               rw [hn'] at h'; cases h'
-            · have := hok.ned_lt o c hc r hr; omega) (fun o c _ _ b hb => hb)),
+            · have : r < s.g.re := by
+                rcases hr with hr | ⟨hk0, rfl⟩
+                · exact hok.ned_lt o c hc r hr
+                · exact (hok.soft.regs o c hc).2 hk0
+              omega) (fun o c _ _ b hb => hb)),
     ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
@@ -711,12 +716,13 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     obtain ⟨⟨K0, R, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
-    refine ⟨hwk.ok hok1 (fun o' c hc hk => hwk.nil _ (by
+    refine ⟨hwk.ok hok1 ⟨fun o' c hc hk => hwk.nil _ (by
         have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1))), rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)),
+        noPl2_of_nil hwk.nil (about_nb hG.th_soft (fun q hq => EntAt.soft_none hok (hG.ent q hq)) _ _)⟩, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
       (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
       fun t hj => hwk.noJmp (hj.same rfl rfl),

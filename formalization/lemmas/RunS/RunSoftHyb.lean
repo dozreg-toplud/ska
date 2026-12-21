@@ -670,7 +670,8 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
     have ht : HoonMap.get g'.tags x = some t := ht
     rw [htg] at ht
     exact Nat.lt_of_lt_of_le (hok.tagl x t ht) hbo
-  · refine ⟨?_, ?_, ?_, ?_, ?_, hok.dom.nodes, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_, hok.dom.nodes, ?_, ?_, fun o1 c1 o2 c2 h1 h2 hne x hx hx' =>
+      hok.dom.apart o1 c1 o2 c2 (H.other h1).2 (H.other h2).2 hne x hx hx'⟩
     · intro x b hb t ht c hc'
       obtain ⟨_, hcs⟩ := H.other hc'
       rcases blk x b hb with h0 | hC
@@ -704,7 +705,16 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         (by show HoonMap.get g'.tags c.head = none; rw [htg]; exact S.htag),
         (by show HoonMap.get g'.tags c.last = none; rw [htg]; exact S.ltag),
         S.nodup, (by rw [hc]; exact S.nprox), S.nolax, S.bell,
-        fun hk => H.keep_old (S.plain0 hk) (hno (by simp [ownL]))⟩
+        fun hk => H.keep_old (S.plain0 hk) (hno (by simp [ownL])), S.kin, S.pos, S.aux2,
+        fun hk => (by rw [hc]; exact S.pronp hk), fun hk => (by
+          obtain ⟨b, g, f⟩ := S.plain2 hk
+          exact ⟨b, H.keep_old g (hno (by simp [ownL])), f⟩),
+        fun hk => (by show HoonMap.get g'.tags c.plain = none; rw [htg]; exact S.ptag hk),
+        fun b hb p hp => (by
+          have h2k := H.keep_old g2 (hno (by simp [ownL]))
+          have hb' : HoonMap.get g'.blocks o2 = some b := hb
+          rw [h2k] at hb'; cases hb'
+          exact S.bpure b2 g2 p hp)⟩
     · intro o2 c h2
       exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
   · refine ⟨?_, ?_, ?_, ?_, ?_, fun o2 e2 h2 hk2 ep body ha =>
@@ -927,7 +937,8 @@ theorem Extra.noLab {s : GenSf TM} (sp : TM SoftPart) (E : Extra s) : Extra ⟨s
 theorem StOK.noLab {s : GenSf TM} (h : StOK s) {sp : TM SoftPart} (hsp : ∀ l, HoonMap.get sp l = none) :
     StOK ⟨s.g, s.soft, sp⟩ := by
   refine ⟨h.nodrop, h.lab, h.acyc, h.defs, h.cond, h.uses, fun l p hl => ?_, h.tagl,
-    ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape, h.dom.plainNB⟩,
+    ⟨h.dom.pred, h.dom.out, fun l q c hl => ?_, h.dom.tag, fun l q c hl => ?_, NodesOK.ofNone hsp, h.dom.shape, h.dom.plainNB,
+      h.dom.apart⟩,
     ⟨h.soft.key, h.soft.out, h.soft.regs, h.soft.req, fun l p hl => ?_, h.soft.epi⟩⟩
   · have hl : HoonMap.get sp l = some p := hl
     rw [hsp l] at hl; cases hl

@@ -956,9 +956,7 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     rcases S.kregs p (hcK x p hp y hy) y hy with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
-  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp y hy) y hy) (fun o' c hc hk => by
-      show (if c.plain = _ then _ else []) = []
-      rw [if_neg (hpo o' c hc hk)])
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp y hy) y hy) (NoPl.at1 hts hpo)
   refine ⟨K, S, hl, P, hok', hndn, hregn, hunp, ?_⟩
   intro σ w o0 x y fh ft L1 L2 hso hb hctx
   generalize hF : splitForm fh ft sur.ned = F
@@ -1899,6 +1897,7 @@ theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sur
     (hs : splitSure sur o s.g = some ((sh, st), gb))
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
+    (hts : HoonMap.get s.soft o = none)
     (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o) :
     StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
     (∀ z ∈ flattenNeed sh.ned ++ flattenNeed st.ned, z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) ∧
@@ -1916,9 +1915,7 @@ theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sur
     rcases S.kregs p (hcK x p hp) y hy with h | h
     · exact hnc y h
     · exact cond_none_of_ge hok h)
-  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp) y hy) (fun o' c hc hk => by
-      show (if c.plain = _ then _ else []) = []
-      rw [if_neg (hpo o' c hc hk)])
+  have hok' : StOK ⟨gb, s.soft, s.sofp⟩ := StOK_prep hok P (fun x p hp y hy => hKr p (hcK x p hp) y hy) (NoPl.at1 hts hpo)
   refine ⟨hok', by have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e,
     by have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e, P.re_le, S.regs, fun x hN hx => ?_⟩
   refine hN.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o K) hunp (fun o' p hp d hd e => ?_)
