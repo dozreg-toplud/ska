@@ -64,6 +64,92 @@ theorem ShapeE.zero (cn : Need) (e : Need) (pre : Nat) : ShapeE cn 0 e pre := by
 theorem ShapeE.pre0 (cn : Need) (node : Nat) (e : Need) : ShapeE cn node e 0 := by
   cases e <;> (rw [ShapeE]; exact Or.inr (Or.inl rfl))
 
+/-! ## Decorated tops -/
+
+theorem RootR.trans {a b c : Need} (h1 : RootR a b) (h2 : RootR b c) : RootR a c := by
+  rcases h1 with rfl | ⟨rfl, r, rfl⟩ | ⟨h, t, r, rfl, rfl⟩
+  · exact h2
+  · rcases h2 with rfl | ⟨e, _⟩ | ⟨h, t, r', e, _⟩
+    · exact Or.inr (Or.inl ⟨rfl, r, rfl⟩)
+    · cases e
+    · cases e
+  · rcases h2 with rfl | ⟨e, _⟩ | ⟨h', t', r', e, _⟩
+    · exact Or.inr (Or.inr ⟨h, t, r, rfl, rfl⟩)
+    · cases e
+    · cases e
+
+theorem ShapeAt.self (n : Need) (a : Nat) : ShapeAt n a a n := by
+  cases n <;> (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
+
+/-- A need with its top decorated is of the shape too. -/
+theorem ShapeAt.root : ∀ (cn : Need) (a node : Nat) (e e' : Need), ShapeAt cn a node e → RootR e e' →
+    ShapeAt cn a node e'
+  | Need.pair h t, a, node, e, e', hs, hr => by
+    rw [ShapeAt] at hs ⊢
+    rcases hs with ⟨h1, h2⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · exact Or.inl ⟨h1, h2.trans hr⟩
+    · exact Or.inr ⟨hne, Or.inl ⟨hu, ShapeAt.root h _ _ _ _ h1 hr⟩⟩
+    · exact Or.inr ⟨hne, Or.inr ⟨hu, ShapeAt.root t _ _ _ _ h1 hr⟩⟩
+  | Need.both r h t, a, node, e, e', hs, hr => by
+    rw [ShapeAt] at hs ⊢
+    rcases hs with ⟨h1, h2⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · exact Or.inl ⟨h1, h2.trans hr⟩
+    · exact Or.inr ⟨hne, Or.inl ⟨hu, ShapeAt.root h _ _ _ _ h1 hr⟩⟩
+    · exact Or.inr ⟨hne, Or.inr ⟨hu, ShapeAt.root t _ _ _ _ h1 hr⟩⟩
+  | Need.none, a, node, e, e', hs, hr => by
+    rw [ShapeAt] at hs ⊢
+    rcases hs with ⟨h1, h2⟩ | ⟨hne, h2⟩
+    · exact Or.inl ⟨h1, h2.trans hr⟩
+    · exact Or.inr ⟨hne, h2.trans hr⟩
+  | Need.this r, a, node, e, e', hs, hr => by
+    rw [ShapeAt] at hs ⊢
+    rcases hs with ⟨h1, h2⟩ | ⟨hne, h2⟩
+    · exact Or.inl ⟨h1, h2.trans hr⟩
+    · exact Or.inr ⟨hne, h2.trans hr⟩
+  | Need.lax g r h t, a, node, e, e', hs, hr => by
+    rw [ShapeAt] at hs ⊢
+    rcases hs with ⟨h1, h2⟩ | ⟨hne, h2⟩
+    · exact Or.inl ⟨h1, h2.trans hr⟩
+    · exact Or.inr ⟨hne, h2.trans hr⟩
+
+theorem ShapeE.of_at {cn : Need} {node : Nat} {e : Need} (hs : ShapeAt cn 1 node e) : ShapeE cn node e 1 := by
+  cases e with
+  | pair h t => rw [ShapeE]; exact Or.inr (Or.inr (Or.inl ⟨rfl, hs⟩))
+  | both r h t => rw [ShapeE]; exact Or.inr (Or.inr (Or.inl ⟨rfl, hs⟩))
+  | none => rw [ShapeE]; exact Or.inr (Or.inr hs)
+  | this r => rw [ShapeE]; exact Or.inr (Or.inr (Or.inl ⟨rfl, hs⟩))
+  | lax g r h t => rw [ShapeE]; exact Or.inr (Or.inr (Or.inl ⟨rfl, hs⟩))
+
+/-- Where the callee needs nothing at the node, a `%this` or nothing is of the shape at every prefix. -/
+theorem ShapeE.leaf {cn : Need} {node : Nat} {e0 : Need} (hs : ShapeAt cn 1 node Need.none)
+    (hr : RootR Need.none e0) (pre : Nat) : ShapeE cn node e0 pre := by
+  rcases hr with rfl | ⟨_, r, rfl⟩ | ⟨_, _, _, e1, _⟩
+  · rw [ShapeE]; exact Or.inr (Or.inr hs)
+  · rw [ShapeE]
+    by_cases h1 : pre = 1
+    · exact Or.inr (Or.inr (Or.inl ⟨h1, ShapeAt.root _ _ _ _ _ hs (Or.inr (Or.inl ⟨rfl, r, rfl⟩))⟩))
+    · exact Or.inr (Or.inr (Or.inr ⟨h1, hs⟩))
+  · cases e1
+
+/-- **A need of (ENT-SHAPE) with its top decorated is of (ENT-SHAPE)** (`+must`, `+sure-require-look` at the
+top). -/
+theorem ShapeE.root {cn : Need} {node : Nat} {e e' : Need} {pre : Nat} (hs : ShapeE cn node e pre)
+    (hr : RootR e e') : ShapeE cn node e' pre := by
+  rcases hr with rfl | ⟨rfl, r, rfl⟩ | ⟨h, t, r, rfl, rfl⟩
+  · exact hs
+  · rw [ShapeE] at hs
+    rcases hs with h0 | h0 | hs
+    · rw [ShapeE]; exact Or.inl h0
+    · rw [ShapeE]; exact Or.inr (Or.inl h0)
+    · exact ShapeE.leaf hs (Or.inr (Or.inl ⟨rfl, r, rfl⟩)) pre
+  · rw [ShapeE] at hs
+    rw [ShapeE]
+    rcases hs with h0 | h0 | ⟨h1, hs⟩ | hs
+    · exact Or.inl h0
+    · exact Or.inr (Or.inl h0)
+    · exact Or.inr (Or.inr (Or.inl ⟨h1, ShapeAt.root _ _ _ _ _ hs (Or.inr (Or.inr ⟨h, t, r, rfl, rfl⟩))⟩))
+    · exact Or.inr (Or.inr (Or.inr hs))
+
 /-- **What a step that makes an entry at a soft label from another owes**: the entry with the need `n'` at the
 label whose part is `p'`, made from the entry with the need `n` at the label whose part is `p`, is of
 (ENT-SHAPE) against every callee's need that the old one is of (ENT-SHAPE) against. -/
