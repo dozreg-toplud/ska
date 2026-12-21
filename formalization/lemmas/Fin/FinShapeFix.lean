@@ -1,6 +1,7 @@
 import lemmas.Fin.FinShapeBake
 import lemmas.Fin.FinShapeCong
 import lemmas.Total.PesNorm
+import lemmas.Total.DrvStatic
 
 /-!
 # (NEED-FIX) from (SHAPE-SIM): the final pass of a recursive SCC finds the shapes of the sweeps (track FIN, run ten)
@@ -161,6 +162,17 @@ theorem final_need {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Na
   simp only [Option.map_eq_some_iff] at hfin
   obtain ⟨⟨y1, y2, y3, y4⟩, hy, rfl⟩ := hfin
   exact (final_fixed hsim hord hso hcov hst hloop hy).2.2.2
+
+/-- `callsOf` of (ENV-CONG) is `callB` of the totality track, so the premise `hcov` of `sweep_fixed` and
+`final_fixed` is in the words of its (CALLS-COVER). -/
+theorem callsOf_eq : ∀ nm : Nomm, callsOf nm = Total.callB nm := by
+  intro nm
+  induction nm with
+  | n2 p q o ihp ihq =>
+    cases o with
+    | none => simp only [callsOf, Total.callB, ihp, ihq]
+    | some x => obtain ⟨b, y⟩ := x; simp only [callsOf, Total.callB, ihp, ihq]
+  | _ => simp only [callsOf, Total.callB, *]
 
 end Drv
 end Formalization.SkaModel.RunSpec
