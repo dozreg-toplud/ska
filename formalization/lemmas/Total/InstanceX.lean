@@ -15,13 +15,14 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
   the code table), the rest of the cache is `sure.cache`, a map from a bell to a need.
 * **`sccArmF`**: `+scc-of` (Hoon 3265 to 3288): a hit of `sccs.cache`, else `scoMiss` (the noun model of the miss,
   `lemmas/Ska/TarjanSccOf.lean`) on the nouns of `calls.long-ska` and `sccs.cache`, at a fuel that is a parameter.
+  The nouns it gives are read back against the bells of the state (`decSetC`, `decJugC`); `SccOfSpec.lean` shows
+  that the set is the class of the bell and what `sccs.cache` gains.
 * **`unaryArmX`**: `+compile-unary` (Hoon 3416).  It TAKES THE SCC IT IS HANDED: the members of the SCC of `func`
   are `~(tap in scc)` of its argument (`tapKeys scc`).  The SCC of another bell (a callee compiled on demand, Hoon
   4594; a candidate of `+inlined`, Hoon 3361) is what `+scc-of` gives on `sccs.cache` (`sccRead`).  The flags are
   READ FROM THE STATE (`JX.flags`, where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
   `nary.cache` and `sure.cache` from the cache, and written back.  The depth of `+inlined` and of the plan is the
-  number of bells of the code table (a bound of the rank `rkOf`; `InstanceXFuel.lean` shows that the result is the
-  one at the rank).
+  number of bells of the code table (a bound of the rank `rkOf`).
 * **`armsX`**: the scan `scanArmX` (`skaPokeB`, then `+tarjan` and the SCC loop), `+scc-of` = `sccArmF`,
   `+compile-unary` = `unaryArmX`; the other arms are those of `A0`.
 
@@ -48,7 +49,31 @@ open Formalization.Tarjan Formalization.Hoon
 
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
-/-- **`+scc-of`** (Hoon 3265 to 3288) at the fuel `n` of the trap that builds `sub`. -/
+/-- A set noun as a set of bells, read against the candidates `cands`: the members of the set that are nouns of
+candidates.  (`+validate-bell`, `Bell.ofNoun?`, is partial: it is not used to read the nouns back.) -/
+def decSetC (cands : List Bell) (S : Noun) : M Bell Unit :=
+  Treap.silt (cands.filter fun c => decide (c.toNoun ∈ preorder S))
+
+/-- The value of a key in a map noun, by a walk of its nodes. -/
+def jugGet (SC k : Noun) : Option Noun :=
+  (preorder SC).findSome? fun n => match n with
+    | Noun.cell k' v => if k' = k then some v else none
+    | Noun.atom _ => none
+
+/-- A pair put into a map, when there is a value. -/
+def putOpt {β : Type} (acc : M Bell β) (c : Bell) : Option β → M Bell β
+  | some v => Treap.put acc c v
+  | none => acc
+
+/-- `sccs.cache` with the pairs that the miss of `+scc-of` added: the old map, and for every candidate that was
+not a key the set that the map noun `SC` has for it. -/
+def decJugC (cands : List Bell) (sccs : M Bell (M Bell Unit)) (SC : Noun) : M Bell (M Bell Unit) :=
+  cands.foldl (fun acc c => if Treap.has sccs c then acc else
+    putOpt acc c ((jugGet SC c.toNoun).map (decSetC cands))) sccs
+
+/-- **`+scc-of`** (Hoon 3265 to 3288) at the fuel `n` of the trap that builds `sub`.  A hit of `sccs` is handed
+back; a miss is `scoMiss` on the nouns of `calls.long-ska` and `sccs.cache`, read back against the bell asked and
+the bells of the code table. -/
 def sccArmF (n : Nat) (b : Bell) (L : LongB M) (sccs : M Bell (M Bell Unit)) :
     Option (M Bell Unit × M Bell (M Bell Unit)) :=
   match Treap.get sccs b with
@@ -56,7 +81,7 @@ def sccArmF (n : Nat) (b : Bell) (L : LongB M) (sccs : M Bell (M Bell Unit)) :
   | none =>
     (scoMiss b.toNoun (callsN L.code) (sccsN sccs) n).bind fun r =>
       match r with
-      | Noun.cell S SC' => some (decSet S, decJug SC')
+      | Noun.cell S SC' => some (decSetC (b :: tapKeys L.code) S, decJugC (b :: tapKeys L.code) sccs SC')
       | Noun.atom _ => none
 
 /-- The fuel of `+scc-of`, as a function of what it is called with. -/
