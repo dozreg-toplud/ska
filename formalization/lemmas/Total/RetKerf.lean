@@ -213,11 +213,11 @@ theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK 
   exact Ret.pure ⟨k1.keepsM.trans h2.1, fun l hl => by rw [h2.2 l hl, k1.sofp]⟩
 
 /-- **`[%12 p q]`**. -/
-theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n12 p q) := by
+theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n12 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g)) fun nex s1 h => ?_
   obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
   have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩

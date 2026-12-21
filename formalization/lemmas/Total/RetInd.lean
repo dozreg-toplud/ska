@@ -45,25 +45,30 @@ def Called (env : CallEnv) : Nomm → Prop
 /-- **The induction**: under (SND), (SOF), (CALLED) and (N10-AXIS), every nomm has `RunKeeps`. -/
 theorem runKeeps_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd) :
     ∀ nm : Nomm, Called env nm → Axis10 nm → RunKeeps env snd nm
-  | Nomm.cons p q, c, x => runKeeps_cons (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
-  | Nomm.n0 ax, _, _ => runKeeps_n0 env snd ax
-  | Nomm.n1 k, _, _ => runKeeps_n1 env snd k
+  | Nomm.cons p q, c, x =>
+      StepKeeps.run (runKeeps_cons (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
+  | Nomm.n0 ax, _, _ => StepKeeps.run (runKeeps_n0 env snd _ ax)
+  | Nomm.n1 k, _, _ => StepKeeps.run (runKeeps_n1 env snd _ k)
   | Nomm.n2 p q info, c, x =>
-      runKeeps_n2 hs hso c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2)
-  | Nomm.n3 p, c, x => runKeeps_n3 (runKeeps_of hs hso p c x)
-  | Nomm.n4 p, c, x => runKeeps_n4 (runKeeps_of hs hso p c x)
-  | Nomm.n5 p q, c, x => runKeeps_n5 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
+      StepKeeps.run (runKeeps_n2 hs hso c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2))
+  | Nomm.n3 p, c, x => StepKeeps.run (runKeeps_n3 (runKeeps_of hs hso p c x))
+  | Nomm.n4 p, c, x => StepKeeps.run (runKeeps_n4 (runKeeps_of hs hso p c x))
+  | Nomm.n5 p q, c, x =>
+      StepKeeps.run (runKeeps_n5 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
   | Nomm.n6 p q r, c, x =>
-      runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2.1 x.2.1)
-        (runKeeps_of hs hso r c.2.2 x.2.2)
-  | Nomm.n7 p q, c, x => runKeeps_n7 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
-  | Nomm.n10 a v q, c, x => runKeeps_n10 x.1 (runKeeps_of hs hso v c.1 x.2.1) (runKeeps_of hs hso q c.2 x.2.2)
-  | Nomm.n11s tag q body, c, x => runKeeps_n11s hs (runKeeps_of hs hso q c x)
+      StepKeeps.run (runKeeps_n6 (lerfOK x.2.1 x.2.2) (runKeeps_of hs hso p c.1 x.1)
+        (runKeeps_of hs hso q c.2.1 x.2.1) (runKeeps_of hs hso r c.2.2 x.2.2))
+  | Nomm.n7 p q, c, x =>
+      StepKeeps.run (runKeeps_n7 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
+  | Nomm.n10 a v q, c, x =>
+      StepKeeps.run (runKeeps_n10 x.1 (runKeeps_of hs hso v c.1 x.2.1) (runKeeps_of hs hso q c.2 x.2.2))
+  | Nomm.n11s tag q body, c, x => StepKeeps.run (runKeeps_n11s hs (runKeeps_of hs hso q c x))
   | Nomm.n11d tag hh q body, c, x =>
-      runKeeps_n11d hs (runKeeps_of hs hso hh c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
-  | Nomm.n12 p q, c, x => runKeeps_n12 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2)
+      StepKeeps.run (runKeeps_n11d hs (runKeeps_of hs hso hh c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
+  | Nomm.n12 p q, c, x =>
+      StepKeeps.run (runKeeps_n12 (runKeeps_of hs hso p c.1 x.1) (runKeeps_of hs hso q c.2 x.2))
   | Nomm.mean p b q body k, c, x =>
-      runKeeps_mean hs c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2)
+      StepKeeps.run (runKeeps_mean hs c.1 (runKeeps_of hs hso p c.2.1 x.1) (runKeeps_of hs hso q c.2.2 x.2))
 
 /-- `runKeeps_of` under the name of the brief of run seven: every nomm, with no open case. -/
 theorem runKeeps_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)

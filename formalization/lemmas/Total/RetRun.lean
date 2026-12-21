@@ -236,10 +236,251 @@ theorem Hinted.some {cod : Bell → Option Bool} : ∀ {nm : Nomm}, Hinted cod n
   | Nomm.n12 _ _, _ => ⟨true, rfl⟩
   | Nomm.mean _ _ _ _ _, _ => ⟨true, rfl⟩
 
-/-- **The statement of the induction for one nomm**: under (HINTED) the case returns and keeps the clauses. -/
-def RunKeeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+open Lean Elab Tactic Meta in
+/-- Unfold every matcher of the goal.  Two copies of one text have two families of matchers, and `rfl` does not
+unfold a matcher at a variable; after this they are the same `casesOn` terms. -/
+elab "delta_matchers" : tactic => do
+  let g ← getMainGoal
+  let t ← instantiateMVars (← g.getType)
+  let env ← getEnv
+  let t' ← Core.transform t (pre := fun e => do
+    if let .const n _ := e.getAppFn then
+      if Lean.Meta.isMatcherCore env n then
+        if let some e' ← delta? e then return .visit e'
+    return .continue)
+  replaceMainGoal [← g.replaceTargetDefEq t']
+
+/-- The type of a run: `$` of `+run` as a function of `sup`, the nomm, the goal and the region. -/
+abbrev RunFn := Option Nomm → Nomm → CGoalL LS → List Nat → CMS TM (NextL LS)
+
+/-- **One case of `+run` at mono `|` over a sub-run `R`** (run eleven): the text of `runLCS2`
+(`lemmas/Run/Model/Ska/SccLoopSoft2.lean`) with every call of `$` replaced by `R`.  `runLCS2_step` is the proof
+that it is that text: `runLCS2 env snd` is `stepS env snd` of itself.  The case lemmas of this directory are
+stated of `stepS env snd R` under the statement of the induction at `R` (`RunKeepsR`), so that they serve the run
+at mono `|` (`R := runLCS2 env snd`) and the run at mono `&` (`R :=` the lifted `runLCHR`, `RetMono.lean`), whose
+cases are this text at a state where no label names a part. -/
+def stepS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) : RunFn
+  | sup, Nomm.cons p q, goal, region => do
+      let goal ← (match goal with
+        | CGoalL.done => do
+            let r ← liftS re
+            let o ← liftS (emit ⟨[], [], Termin.don r⟩)
+            pure (CGoalL.next (ofSure (lazyReg r)) (jmp0 o))
+        | g => pure g : CMS TM (CGoalL LS))
+      match goal with
+      | CGoalL.pick _ _ => do
+          let o ← liftS (emit ⟨[], [], Termin.bom Option.none⟩)
+          let nex2 ← R sup q (CGoalL.next (ofSure Sure.bunt) (jmp0 o)) region
+          let nex2 ← liftS (pastL env.cod nex2 p region)
+          let nex1 ← R sup p (CGoalL.next (ofSure Sure.bunt) nex2.th) region
+          copyLS nex1 nex2.laz
+      | CGoalL.next laz th => do
+          let (hed, tel, o) ← splitLS ⟨laz, th⟩
+          let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
+          let nex2 ← R sup q (CGoalL.next tel nexh.th) region
+          let nex2 ← liftS (pastL env.cod nex2 p region)
+          let nex1 ← R sup p (CGoalL.next nexh.laz nex2.th) region
+          copyLS nex1 nex2.laz
+      | CGoalL.done => fun _ => Option.none
+  | _, Nomm.n0 ax, goal, _ =>
+      if ax = 0 then liftS (bombL (match goal with | CGoalL.next _ th => some th.there | _ => Option.none))
+      else do
+        let nex ← liftS (simpleNextL goal)
+        if ax = 1 then pure nex else do
+        let laz ← softFrom ax nex.laz
+        match fromL ax laz with
+        | some laz => pure ⟨laz, nex.th⟩
+        | Option.none => fun _ => Option.none
+  | sup, Nomm.n1 k, goal, region =>
+      match goal with
+      | CGoalL.next laz th => do
+          let o ← medeLS th k laz
+          pure ⟨ofSure Sure.bunt, jmp0 o⟩
+      | g => liftS (runLC env sup (Nomm.n1 k) g region)
+  | sup, Nomm.n3 p, goal, region =>
+      match goal with
+      | CGoalL.next laz th =>
+          if noneEquivalentL laz then R sup p (CGoalL.next laz th) region else do
+            let a ← collapseLazyAtomLS ⟨laz, th⟩
+            match a with
+            | Option.none => fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← liftS (forl r o)
+                let r' ← liftS re
+                let oc ← liftS (emit ⟨[], [], Termin.clq r' (jmp0 z) (jmp0 o')⟩)
+                R sup p (CGoalL.next (ofSure (lazyReg r')) (jmp0 oc)) region
+      | CGoalL.pick z o => do
+          let r ← liftS re
+          let oc ← liftS (emit ⟨[], [], Termin.clq r z o⟩)
+          R sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+      | CGoalL.done => do
+          let (o0, o1) ← liftS doneBlocks
+          let r ← liftS re
+          let oc ← liftS (emit ⟨[], [], Termin.clq r (jmp0 o0) (jmp0 o1)⟩)
+          R sup p (CGoalL.next (ofSure (lazyReg r)) (jmp0 oc)) region
+  | sup, Nomm.n4 p, goal, region =>
+      match goal with
+      | CGoalL.done => do
+          let pro ← liftS re
+          let arg ← liftS re
+          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.don pro⟩)
+          R sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+      | CGoalL.pick z o => do
+          let pro ← liftS re
+          let arg ← liftS re
+          let o' ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.brn pro z o⟩)
+          R sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o')) region
+      | CGoalL.next laz th => do
+          let a ← collapseLazyAtomLS ⟨laz, th⟩
+          let (pro, th') ← (match a with
+            | some x => pure x
+            | Option.none => do
+                let r ← liftS re
+                if th.args = [] then pure (r, th.there) else fun _ => Option.none : CMS TM (Nat × Nat))
+          let arg ← liftS re
+          let o ← liftS (emit ⟨[], [Pole.inc arg pro], Termin.hop (jmp0 th')⟩)
+          R sup p (CGoalL.next (ofSure (lazyReg arg)) (jmp0 o)) region
+  | sup, Nomm.n5 p q, goal, region => do
+      let rp ← liftS re
+      let rq ← liftS re
+      let o ← (match goal with
+        | CGoalL.pick z o => liftS (emit ⟨[], [], Termin.eqq rp rq z o⟩)
+        | CGoalL.done => do
+            let (o0, o1) ← liftS doneBlocks
+            liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 o0) (jmp0 o1)⟩)
+        | CGoalL.next laz th => do
+            let a ← collapseLazyAtomLS ⟨laz, th⟩
+            match a with
+            | Option.none =>
+                if th.args = [] then liftS (emit ⟨[], [Pole.equ rp rq], Termin.hop (jmp0 th.there)⟩)
+                else fun _ => Option.none
+            | some (r, o) => do
+                let (z, o') ← liftS (forl r o)
+                liftS (emit ⟨[], [], Termin.eqq rp rq (jmp0 z) (jmp0 o')⟩) : CMS TM Nat)
+      let nexq ← R sup q (CGoalL.next (ofSure (lazyReg rq)) (jmp0 o)) region
+      let nexq ← liftS (pastL env.cod nexq p region)
+      let nexp ← R sup p (CGoalL.next (ofSure (lazyReg rp)) nexq.th) region
+      copyLS nexp nexq.laz
+  | sup, Nomm.n6 p q r, goal, region =>
+      match goal with
+      | CGoalL.next laz th => sixNextLCS (R sup p) (R sup q)
+          (R sup r) q r laz th region
+      | _ => do
+          let nex1 ← R sup r goal region
+          let nex0 ← R sup q goal region
+          let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
+          let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
+          liftS (setTag yes region)
+          liftS (setTag nuh region)
+          if nex0.th.args ≠ [] then fun _ => Option.none else
+          if nex1.th.args ≠ [] then fun _ => Option.none else
+          let lazy : Lazy LS := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
+          let nexCond ← R sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+          copyLS nexCond lazy
+  | sup, Nomm.n7 p q, goal, region => do
+      let nex ← R (some p) q goal region
+      R sup p nex.goal region
+  | sup, Nomm.n10 a v q, goal, region => do
+      let next ← liftS (simpleNextL goal)
+      let (don, rec, o) ← intoLS next a
+      let nexR ← liftS (pastL env.cod ⟨rec, jmp0 o⟩ v region)
+      let nexDon ← R sup v (CGoalL.next don nexR.th) region
+      let nexDon ← liftS (pastL env.cod nexDon q region)
+      let nexRec ← R sup q (CGoalL.next nexR.laz nexDon.th) region
+      copyLS nexRec nexDon.laz
+  | sup, Nomm.n2 p q info, goal, region =>
+      callLS env (R sup p) (R sup q) p q info sup goal region
+  | sup, Nomm.n11s tag q body, goal, region =>
+      if !(hintStatic tag) then R sup q goal region else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let epil ← liftS (emit ⟨[], [Pole.hse tag body], Termin.hop nex.th⟩)
+      let nexFol ← R sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol ← liftS (lazyBound nexFol region)
+      let prol ← liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nexFol.th⟩)
+      pure ⟨nexFol.laz, jmp0 prol⟩
+  | sup, Nomm.n11d tag h q body, goal, region =>
+      if !(hintDynamic tag) then do
+        let nexFol ← R sup q goal region
+        if safeNomm h then pure nexFol else do
+        let nexFol ← liftS (pastL env.cod nexFol h region)
+        let nexToke ← R sup h (CGoalL.next (ofSure Sure.bunt) nexFol.th) region
+        copyLS nexToke nexFol.laz
+      else do
+      let nex ← liftS (simpleNextL goal)
+      let nex ← liftS (pastIfL snd nex q region)
+      let toke ← liftS (re)
+      let epil ← liftS (emit ⟨[], [Pole.hde tag toke body], Termin.hop nex.th⟩)
+      let nexFol1 ← R sup q (CGoalL.next nex.laz (jmp0 epil)) region
+      let nexFol2 ← liftS (lazyBound nexFol1 region)
+      let prol ← liftS (emit ⟨[], [Pole.hdp tag toke body], Termin.hop nexFol2.th⟩)
+      let nexToke ← R sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
+      copyLS nexToke nexFol2.laz
+  | sup, Nomm.mean p b q body k, goal, region =>
+      let konst := meanKonst env b k
+      match (match konst with | some _ => some NeedOrd.none | Option.none => env.need b) with
+      | Option.none => fun _ => Option.none
+      | some bNed => do
+          let subNed ← liftS (needOrdAllocRegs bNed)
+          let subV := flattenNeed subNed
+          let nex ← liftS (simpleNextL goal)
+          let nex ← liftS (pastIfL snd nex q region)
+          let epil ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hce n body | Option.none => Pole.hme b subV body], Termin.hop nex.th⟩)
+          let nexFol1 ← R sup q (CGoalL.next nex.laz (jmp0 epil)) region
+          let nexFol2 ← liftS (lazyBound nexFol1 region)
+          let prol ← liftS (emit ⟨[], [match konst with
+            | some n => Pole.hcp n body | Option.none => Pole.hmp b subV body], Termin.hop nexFol2.th⟩)
+          let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
+          let nexArg ← (if snd p bNed then pure nexArg0 else do
+            softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
+            softBond nexArg0 region : CMS TM (NextL LS))
+          let nexTrap ← R sup p (CGoalL.next nexArg.laz nexArg.th) region
+          copyLS nexTrap nexFol2.laz
+  | sup, Nomm.n12 p q, goal, region => do
+      let nex ← liftS (simpleNextL goal)
+      let (out, pro) ← kerfS nex
+      let rPath ← liftS (re)
+      let rRef ← liftS (re)
+      let oSpy ← liftS (emit ⟨[], [Pole.spy rRef rPath pro], Termin.hop (jmp0 out)⟩)
+      let nexPath ← R sup q (CGoalL.next (ofSure (lazyReg rPath)) (jmp0 oSpy)) region
+      let nexPath ← liftS (pastL env.cod nexPath p region)
+      let nexRef ← R sup p (CGoalL.next (ofSure (lazyReg rRef)) nexPath.th) region
+      copyLS nexRef nexPath.laz
+
+/-- **`runLCS2` is `stepS` of itself**: the text of `stepS` is the text of the model. -/
+theorem runLCS2_step (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (nm : Nomm)
+    (goal : CGoalL LS) (region : List Nat) :
+    runLCS2 env snd sup nm goal region = stepS env snd (runLCS2 env snd) sup nm goal region := by
+  cases nm <;> simp only [runLCS2, stepS] <;> delta_matchers <;> rfl
+
+/-- **The statement of the induction for one nomm, over a run `R`** (run eleven): under (HINTED) the run `R`
+returns at the nomm and keeps the clauses.  At mono `|` the run is `runLCS2 env snd` (`RunKeeps`); at mono `&`
+it is the lifted `runLCHR` on the states where no label names a part (`RetMono.lean`). -/
+def RunKeepsR (env : CallEnv) (R : RunFn) (nm : Nomm) : Prop :=
   Hinted env.cod nm → ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), Fresh s →
-    GoalPre s goal → Ret (runLCS2 env snd sup nm goal region) s (RunPost s goal)
+    GoalPre s goal → Ret (R sup nm goal region) s (RunPost s goal)
+
+/-- **The statement of the induction for one nomm** at mono `|`: `RunKeepsR` at the run `runLCS2 env snd`. -/
+def RunKeeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
+  RunKeepsR env (runLCS2 env snd) nm
+
+/-- **What a case lemma proves**: the text of the case over the sub-run `R` returns and keeps the clauses. -/
+abbrev StepKeeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (nm : Nomm) : Prop :=
+  RunKeepsR env (stepS env snd R) nm
+
+/-- A case lemma at the run of mono `|` is the statement of the induction there. -/
+theorem StepKeeps.run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (h : StepKeeps env snd (runLCS2 env snd) nm) : RunKeeps env snd nm := by
+  intro hh sup goal region s hf h0
+  rw [runLCS2_step]
+  exact h hh sup goal region s hf h0
+
+/-- `Ret` reads the run at the one state. -/
+theorem Ret.congrS {σ α : Type} {m m' : StateT σ Option α} {s : σ} {Q : α → σ → Prop} (e : m s = m' s)
+    (h : Ret m' s Q) : Ret m s Q := by
+  obtain ⟨a, s', hm, hq⟩ := h
+  exact ⟨a, s', e.trans hm, hq⟩
 
 /-! ## A need that waits -/
 
@@ -384,9 +625,10 @@ theorem RunPost.of_lift {s s' : GenSf TM} {goal : CGoalL LS} {r : NextL LS} (hf 
     fun x hx => (by rw [hr] at hx; cases hx), ht⟩
 
 /-- **`[%1 k]`**: the case returns and keeps the clauses. -/
-theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun) : RunKeeps env snd (Nomm.n1 k) := by
+theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (k : Noun) :
+    StepKeeps env snd R (Nomm.n1 k) := by
   intro _ sup goal region s hf h0
-  simp only [runLCS2]
+  simp only [stepS]
   cases goal with
   | next laz th =>
     have h : GoalOK s laz := h0.1
@@ -423,9 +665,10 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (k : Noun)
       · rw [e]; exact ThOK.keepF h0.2 kl.keepsM.keepsF
 
 /-- **`[%0 ax]`**: the case returns and keeps the clauses, at every axis. -/
-theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (ax : Nat) : RunKeeps env snd (Nomm.n0 ax) := by
+theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (ax : Nat) :
+    StepKeeps env snd R (Nomm.n0 ax) := by
   intro _ sup goal region s hf h0
-  simp only [runLCS2]
+  simp only [stepS]
   split
   · refine (Ret.liftS (bombL_th _ s.g)).mono fun r s' h => ?_
     obtain ⟨⟨kR, hl, hth⟩, hsoft, hsofp⟩ := h

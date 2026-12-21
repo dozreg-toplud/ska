@@ -94,15 +94,15 @@ theorem past_th {s s' : GenSf TM} {nex r : NextL LS} (hf : Fresh s) (ht : ThOK s
 
 /-- **The common part of the case `[p q]`**: `q` toward the need of the tail while the need of the head waits,
 `+past`, `p` toward the need of the head while the need that `q` handed back waits, `+copy`. -/
-theorem cons_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (sup : Option Nomm) (region : List Nat) {H tel : Lazy LS} (thq : Jmp) {s : GenSf TM}
     (hf : Fresh s) (hH : GoalOK s H) (hT : GoalOK s tel) (htq : ThOK s thq)
     (hs : SoftApart s H.ents tel.ents) (ha : ApartT H tel) :
     Ret (do
-        let nex2 ← runLCS2 env snd sup q (CGoalL.next tel thq) region
+        let nex2 ← R sup q (CGoalL.next tel thq) region
         let nex2 ← liftS (pastL env.cod nex2 p region)
-        let nex1 ← runLCS2 env snd sup p (CGoalL.next H nex2.th) region
+        let nex1 ← R sup p (CGoalL.next H nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (ConsPost s H tel) := by
   refine Ret.bind (hq hhq sup (CGoalL.next tel thq) region s hf (GoalPre.next hT htq)) fun nex2 s2 P2 => ?_
   have hH2 : GoalOK s2 H := hH.across P2.keeps P2.retire hs
@@ -184,16 +184,16 @@ theorem cons_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
       · exact Or.inr (Or.inr h)
 
 /-- **The case `[p q]` toward a need.** -/
-theorem cons_next {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (sup : Option Nomm) (region : List Nat) {laz : Lazy LS} {th : Jmp} {s : GenSf TM}
     (hf : Fresh s) (hg : GoalOK s laz) (ht : ThOK s th) :
     Ret (do
         let (hed, tel, o) ← splitLS ⟨laz, th⟩
         let nexh ← liftS (pastL env.cod ⟨hed, jmp0 o⟩ q region)
-        let nex2 ← runLCS2 env snd sup q (CGoalL.next tel nexh.th) region
+        let nex2 ← R sup q (CGoalL.next tel nexh.th) region
         let nex2 ← liftS (pastL env.cod nex2 p region)
-        let nex1 ← runLCS2 env snd sup p (CGoalL.next nexh.laz nex2.th) region
+        let nex1 ← R sup p (CGoalL.next nexh.laz nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (RunPost s (CGoalL.next laz th)) := by
   refine Ret.bind (splitLS_keeps (nex := ⟨laz, th⟩) hf hg) fun x s1 P1 => ?_
   obtain ⟨hed, tel, o⟩ := x
@@ -300,11 +300,11 @@ theorem RunPost.of_keepL {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : Next
     fun x hx => (P.regOrigin x hx).elim (fun lo => Or.inl (Nat.le_trans k.g.re lo)) (hr x), P.th⟩
 
 /-- **`[p q]`**: the case returns and keeps the clauses, from the statement at `p` and at `q`. -/
-theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.cons p q) := by
+theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.cons p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases goal with
   | next laz th =>
     refine Ret.bind (P := fun goal' s1 => goal' = CGoalL.next laz th ∧ s = s1) (Ret.pure ⟨rfl, rfl⟩)

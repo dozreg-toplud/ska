@@ -181,12 +181,12 @@ theorem RunPost.past {s s1 s' : GenSf TM} {goal : CGoalL LS} {r r' : NextL LS} (
     (fun x hx => Or.inr (L.regs x hx))
 
 /-- **A sub-run toward the need `H` while the need `W` waits, then `+copy`.** -/
-theorem run_copy {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm} (hp : RunKeeps env snd p)
+theorem run_copy {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
     (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {H W : Lazy LS} (th : Jmp) {s : GenSf TM}
     (hf : Fresh s) (hH : GoalOK s H) (hW : GoalOK s W) (ht : ThOK s th) (hs : SoftApart s W.ents H.ents)
     (ha : ApartT W H) :
     Ret (do
-        let nex1 ← runLCS2 env snd sup p (CGoalL.next H th) region
+        let nex1 ← R sup p (CGoalL.next H th) region
         copyLS nex1 W : CMS TM (NextL LS)) s (ConsPost s H W) := by
   refine Ret.bind (hp hhp sup (CGoalL.next H th) region s hf (GoalPre.next hH ht)) fun nex1 s4 P4 => ?_
   have hN4 : GoalOK s4 W := hW.across P4.keeps P4.retire hs
@@ -307,11 +307,11 @@ theorem RunPost.hint {s s1 s2 s3 s4 s5 s6 : GenSf TM} {goal : CGoalL LS} {nex ne
 /-! ## The cases `%11` -/
 
 /-- **`[%11 tag q]`**, the static hint. -/
-theorem runKeeps_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {tag : Nat} {q : Nomm}
-    {body : Noun} (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n11s tag q body) := by
+theorem runKeeps_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {q : Nomm}
+    {body : Noun} (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n11s tag q body) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   split
   · exact hq hhq sup goal region s hf h0
   · refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
@@ -329,12 +329,12 @@ theorem runKeeps_n11s {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : Sn
       (ThOK.fresh (P4.fresh.keepM L5.keeps.keepsM) k6 hb6 (by omega)))
 
 /-- **`[%11 [tag h] q]`**, the dynamic hint. -/
-theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {tag : Nat} {h q : Nomm}
-    {body : Noun} (hh' : RunKeeps env snd h) (hq : RunKeeps env snd q) :
-    RunKeeps env snd (Nomm.n11d tag h q body) := by
+theorem runKeeps_n11d {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {tag : Nat} {h q : Nomm}
+    {body : Noun} (hh' : RunKeepsR env R h) (hq : RunKeepsR env R q) :
+    StepKeeps env snd R (Nomm.n11d tag h q body) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhh, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   split
   · refine Ret.bind (hq hhq sup goal region s hf h0) fun nexFol s1 P1 => ?_
     split

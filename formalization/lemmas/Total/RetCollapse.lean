@@ -117,11 +117,11 @@ theorem RunPost.seq {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : NextL LS}
     · exact hr x h
 
 /-- **A sub-run toward a new register**, after a step that retires only labels of the goal. -/
-theorem run_reg {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm} (hp : RunKeeps env snd p)
+theorem run_reg {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
     (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {s s1 : GenSf TM} {goal : CGoalL LS}
     {r : Nat} {th : Jmp} (hf : Fresh s) (hf1 : Fresh s1) (k : KeepsF s s1) (hret : Retire s s1 (goalEnts goal))
     (hge : s.g.re ≤ r) (hlt : r < s1.g.re) (ht : ThOK s1 th) :
-    Ret (runLCS2 env snd sup p (CGoalL.next (ofSure (lazyReg r)) th) region) s1 (RunPost s goal) :=
+    Ret (R sup p (CGoalL.next (ofSure (lazyReg r)) th) region) s1 (RunPost s goal) :=
   (hp hhp sup _ region s1 hf1 (GoalPre.next (GoalOK.reg hlt) ht)).mono fun x s' P =>
     P.seq hf k hret (fun e he => (by cases he)) (fun e he => (by cases he)) (fun e he => (by cases he))
       fun y hy => by
@@ -386,21 +386,21 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
 /-! ## The cases -/
 
 /-- **`[%7 p q]`**: the need that `q` hands back is the goal of `p`. -/
-theorem runKeeps_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n7 p q) := by
+theorem runKeeps_n7 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n7 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   refine Ret.bind (hq hhq (some p) goal region s hf h0) fun nex s1 P1 => ?_
   refine (hp hhp sup nex.goal region s1 P1.fresh (GoalPre.next P1.need P1.th)).mono fun r s2 P2 => ?_
   exact P2.seq hf P1.keeps P1.retire P1.origin P1.originW P1.need.old (fun x hx => P1.regOrigin x hx)
 
 /-- **`[%3 p]`**. -/
-theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm}
-    (hp : RunKeeps env snd p) : RunKeeps env snd (Nomm.n3 p) := by
+theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
+    (hp : RunKeepsR env R p) : StepKeeps env snd R (Nomm.n3 p) := by
   intro hh sup goal region s hf h0
   have hhp : Hinted env.cod p := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases goal with
   | next laz th =>
     dsimp only
@@ -444,11 +444,11 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm}
       (by omega) (ThOK.fresh (hf.keepM (k'.trans k0).keepsM) k1 hb1 (by omega))
 
 /-- **`[%4 p]`**. -/
-theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm}
-    (hp : RunKeeps env snd p) : RunKeeps env snd (Nomm.n4 p) := by
+theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p : Nomm}
+    (hp : RunKeepsR env R p) : StepKeeps env snd R (Nomm.n4 p) := by
   intro hh sup goal region s hf h0
   have hhp : Hinted env.cod p := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases goal with
   | done =>
     refine Ret.bind (reS_ret s) fun pro s0 h => ?_
@@ -493,11 +493,11 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm}
         (ThOK.fresh (hf.keepM (km.trans (k2.trans k3).keepsM)) k4 hb4 (by omega))
 
 /-- **`[%5 p q]`**: two registers, a block that compares them, then the two sub-runs as in the case `[p q]`. -/
-theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n5 p q) := by
+theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n5 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   refine Ret.bind (reS_ret s) fun rp s0 h => ?_
   obtain ⟨rfl, k0, hre0, hbo0⟩ := h
   refine Ret.bind (reS_ret s0) fun rq s1 h => ?_

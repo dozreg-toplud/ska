@@ -271,12 +271,12 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     rw [hsofp l (by show l ≠ s0.g.bo + 3; omega)]; exact hp
 
 /-- **The sub-run toward the need of the argument while the need `w` of a case waits, then `+copy`.** -/
-theorem arg_copy {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm} (hp : RunKeeps env snd p)
+theorem arg_copy {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
     (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {s s6 s7 : GenSf TM} {goal : CGoalL LS}
     {w nexArg : NextL LS} {ned : Need} (hf : Fresh s) (P6 : RunPost s goal w s6) (A : ArgPost s6 s7 ned nexArg)
     (hnew : ∀ x ∈ flattenNeed ned, s.g.re ≤ x) (hap : ∀ x ∈ lazRegs w.laz, x ∉ flattenNeed ned) :
     Ret (do
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← R sup p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap w.laz : CMS TM (NextL LS)) s7 (RunPost s goal) := by
   have b67 : s6.g.bo ≤ s7.g.bo := A.keeps.g.keep.bo
   have hW : GoalOK s7 w.laz := P6.need.keepF A.keeps fun e he p hp => A.stay _ p hp
@@ -318,8 +318,8 @@ theorem goalRegs_lt {s : GenSf TM} {goal : CGoalL LS} (h : GoalPre s goal) : ∀
   | done => intro x hx; cases hx
 
 /-- The case `%mean` past the need of the trap's arm, with the two ops of the hint as functions of that need. -/
-theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (sup : Option Nomm) (region : List Nat) (b : Bell) (body : Noun) {bNed : NeedOrd} (hsh : ShapeOK bNed)
     (ep pp : Need → Pole) {goal : CGoalL LS} {s : GenSf TM} (hf : Fresh s) (h0 : GoalPre s goal) :
     Ret (do
@@ -327,14 +327,14 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
         let nex ← liftS (simpleNextL goal)
         let nex ← liftS (pastIfL snd nex q region)
         let epil ← liftS (emit ⟨[], [ep subNed], Termin.hop nex.th⟩)
-        let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+        let nexFol1 ← R sup q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [pp subNed], Termin.hop nexFol2.th⟩)
         let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
         let nexArg ← (if snd p bNed then pure nexArg0 else do
           softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
           softBond nexArg0 region : CMS TM (NextL LS))
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← R sup p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) s (RunPost s goal) := by
   refine Ret.bind (Ret.liftS (allocRegs_ret bNed s.g hsh)) fun subNed sA hA => ?_
   obtain ⟨⟨hor, hnd, hrg, hnp, hnl, hto⟩, hsoftA, hsofpA⟩ := hA
@@ -387,13 +387,13 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
 
 /-- **`[%mean p b q]`**, the deferred trap, where the need of the arm is defined and is a shape with `ShapeOK`
 (a static hypothesis: row `totNeedDef`) and under (SND). -/
-theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {p q : Nomm} {b : Bell}
+theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
     (hb : meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.mean p b q body k) := by
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.mean p b q body k) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases hk : meanKonst env b k with
   | some x =>
     dsimp only
@@ -486,16 +486,16 @@ theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin 
 
 /-- **The formula of the formula, `+past`, the argument toward its need, `+copy`**: the end of a direct call,
 from the need of the argument. -/
-theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+theorem call_tail {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
     (region : List Nat) {s s6 s7 : GenSf TM} {goal : CGoalL LS} {nexArg : NextL LS} {ned : Need} (hf : Fresh s)
     (K : KeepsF s s6) (hret : Retire s s6 (goalEnts goal)) (A : ArgPost s6 s7 ned nexArg)
     (hnew : ∀ x ∈ flattenNeed ned, s.g.re ≤ x) :
     Ret (do
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+          else R sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
         let nexFol ← liftS (pastL env.cod nexFol p region)
-        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← R sup p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s7 (RunPost s goal) := by
   have b06 : s.g.bo ≤ s6.g.bo := K.g.keep.bo
   have hret7 : Retire s s7 (goalEnts goal) := fun l p' hl => (hret l p' hl).imp (fun h => A.stay l p' h) id
@@ -552,8 +552,8 @@ theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
       · rw [lazRegs_bunt] at h; cases h
 
 /-- **A direct call past its block**: `+soft-bond` where the block is in `soft.gen`, then `call_tail`. -/
-theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
     (region : List Nat) {s sA s6 : GenSf TM} {goal : CGoalL LS} {cb : Nat} {sof : Bool} {ned : Need}
     (hf : Fresh s) (kA : KeepsL s sA) (hcb : CallBlk sof sA goal cb s6) (hsof : sof = true → ned ≠ Need.none)
     (hnd : (flattenNeed ned).Nodup) (hrg : ∀ x ∈ flattenNeed ned, s.g.re ≤ x ∧ x < sA.g.re) (hnp : NoPNN ned)
@@ -562,9 +562,9 @@ theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
         let nexArg ← withSoft fun sf => if sf cb then softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩ region
           else pure ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+          else R sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
         let nexFol ← liftS (pastL env.cod nexFol p region)
-        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← R sup p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s6 (RunPost s goal) := by
   obtain ⟨s0, km, hf0, hcl, ht0, hret0, hnone, hcase⟩ := hcb
   have hreg0 : NeedOK s0.g.re ned := ⟨hnd, fun x hx => Nat.lt_of_lt_of_le (hrg x hx).2 km.g.re⟩
@@ -586,13 +586,13 @@ theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
 
 /-- **`[%2 p q]`**, where the need of a direct callee is defined and is a shape with `ShapeOK` (a static
 hypothesis: row `totNeedDef`), under (SND) and (SOF). -/
-theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
+theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) (hso : SofOK env snd)
     {p q : Nomm} {info : Option (Bell × Option Noun)}
     (hb : ∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n2 p q info) := by
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n2 p q info) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [runLCS2, callLS]
+  simp only [stepS, callLS]
   cases info with
   | none =>
     dsimp only

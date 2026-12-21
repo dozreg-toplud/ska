@@ -459,11 +459,11 @@ structure SimplePost (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop where
 
 /-- **`sixNextSimpleCS` returns** (Hoon 4208 to 4249): from `Fresh`, with (LOOK-0) and the normal form of the
 sure need of the goal.  Its entries are not read. -/
-theorem six_simple {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hr : RunKeeps env snd r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (hhr : Hinted env.cod r) (sup : Option Nomm) (region : List Nat) (laz : Lazy LS) (th : Jmp)
     {s : GenSf TM} (hf : Fresh s) (hl : Look0 laz.sure) (hn : NoPNN laz.sure.ned) :
-    Ret (sixNextSimpleCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) laz th region)
+    Ret (sixNextSimpleCS (R sup p) (R sup q) (R sup r) laz th region)
       s (SimplePost s) := by
   unfold sixNextSimpleCS
   refine Ret.bind (P := fun o s' => o = s.g.bo ∧ s' = ({ s with g := { s.g with bo := s.g.bo + 1 } } : GenSf TM))
@@ -682,8 +682,8 @@ def LerfOK (q r : Nomm) : Prop :=
       | some n => KeepsF s s' ∧ Fresh s' ∧ Look0 n.laz.sure ∧ NoPNN n.laz.sure.ned ∧ Retire s s' laz.ents)
 
 /-- **The goal `%next` of `[%6 p q r]`**, from what is owed of `+lerf`. -/
-theorem sixNext_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} (hlerf : LerfOK q r)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hr : RunKeeps env snd r) : SixNext env snd p q r := by
+theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) : SixNext env R p q r := by
   intro hhp hhq hhr sup laz th region s hf h0
   obtain ⟨hg, ht⟩ := h0
   unfold sixNextLCS
@@ -730,9 +730,9 @@ theorem sixNext_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : No
       · have := P.regs x hx; omega
 
 /-- **`[%6 p q r]`**, from what is owed of `+lerf`. -/
-theorem runKeeps_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} (hlerf : LerfOK q r)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hr : RunKeeps env snd r) :
-    RunKeeps env snd (Nomm.n6 p q r) :=
+theorem runKeeps_n6 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
+    StepKeeps env snd R (Nomm.n6 p q r) :=
   runKeeps_n6_of (fun hp hq hr => sixNext_of hlerf hp hq hr) hp hq hr
 
 end Formalization.SkaModel.Total
