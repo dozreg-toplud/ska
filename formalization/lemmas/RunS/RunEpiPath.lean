@@ -807,6 +807,61 @@ theorem EJ.trans {n n1 : Nat} {s s1 s' : GenSf TM} {T T' : Nat → Prop} (h1 : E
   · obtain ⟨y1, hy1⟩ := H1.keep y t he
     exact H2.keep y1 t hy1
 
+/-- **A hop block, then steps that keep the terminator of every block and lose no block** (`+split`, `+into`:
+the twin of `split_jmps` and `into_jmps`; `fk` is `FinKeep`, `keep` and `hnew` are conjuncts of `split_runS` and
+`into_runS`). -/
+theorem EJ.hopFin {s s' : GenSf TM} (hok : StOK s) (th : Jmp) (hth : th.there < s.g.bo)
+    (fk : ∀ o b', HoonMap.get s'.g.blocks o = some b' →
+      ∃ b, HoonMap.get (emitS s ⟨[], [], Termin.hop th⟩).g.blocks o = some b ∧ b'.fin = b.fin)
+    (hso : s'.soft = s.soft)
+    (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par)
+    (hnew : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = []) :
+    EJ s.g.bo s s' (fun t => t = th.there) := by
+  have e1 := EJ.emit hok (T := fun t => t = th.there) ⟨[], [], Termin.hop th⟩
+    (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)
+  have hl : ELt (emitS s ⟨[], [], Termin.hop th⟩) := by
+    intro u t he
+    show u < s.g.bo + 1 ∧ t < s.g.bo + 1
+    rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+    · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop th⟩) u = some b0 := hb0
+      rw [HoonMap.get_put] at hb0'
+      split at hb0'
+      · next hu =>
+        cases hb0'
+        simp [finTargets] at ht
+        omega
+      · have := hok.elt u t (Edge.of_blk hb0' ht); omega
+    · have := hok.elt u t (Or.inr ⟨c, hc, hk, e⟩); omega
+  have hU : ∀ (g : Gen TM) (o : Nat) (b : Blob), HoonMap.get (unpM g) o = some b →
+      (HoonMap.get g.blocks o).isSome = true := fun g o b hb => by
+    rw [get_unpM] at hb
+    cases hg : HoonMap.get g.blocks o with
+    | none => rw [hg] at hb; cases hb
+    | some _ => rfl
+  have hdom : ∀ o b, HoonMap.get (emitS s ⟨[], [], Termin.hop th⟩).g.blocks o = some b →
+      (HoonMap.get s'.g.blocks o).isSome = true := by
+    intro o b hb
+    have hb' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo ⟨[], [], Termin.hop th⟩) o = some b := hb
+    rw [HoonMap.get_put] at hb'
+    split at hb'
+    · next ho =>
+      obtain ⟨b1, hb1, _⟩ := hnew
+      rw [ho]; exact hU _ _ _ hb1
+    · obtain ⟨b1, hb1, _⟩ := keep o (renBlob (unproxy s.g.cond) b) (by rw [get_unpM, hb']; rfl)
+      exact hU _ _ _ hb1
+  have e2 : EJ (s.g.bo + 1) (emitS s ⟨[], [], Termin.hop th⟩) s' (fun _ => False) :=
+    EJ.sameFin hl _ hso (fun o => by
+      cases h' : HoonMap.get s'.g.blocks o with
+      | none =>
+        cases h0 : HoonMap.get (emitS s ⟨[], [], Termin.hop th⟩).g.blocks o with
+        | none => rfl
+        | some b => have := hdom o b h0; rw [h'] at this; cases this
+      | some b' =>
+        obtain ⟨b, hb, e⟩ := fk o b' h'
+        rw [hb]; simp [e])
+  exact e1.trans e2 (Nat.le_succ _) (fun _ hf => hf.elim)
+
 /-- `NoJmp` in terms of the edges: nothing jumps to the block. -/
 theorem NoJmp.noEdge {s : GenSf TM} {t : Nat} (h : NoJmp s t) : ∀ y, ¬ Edge s y t := fun y he => by
   rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩

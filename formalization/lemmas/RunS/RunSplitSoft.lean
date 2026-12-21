@@ -1489,6 +1489,17 @@ theorem split_jmps {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-- **(EPI-DOM) of `+split`** (the twin of `split_jmps`); `keep` and `hnew` are conjuncts of `split_runS`. -/
+theorem split_ej {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft)
+    (hth : nex.th.there < s.g.bo)
+    (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par)
+    (hnew : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = []) :
+    EJ s.g.bo s s' (fun t => t = nex.th.there) := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  exact EJ.hopFin hok nex.th hth M.finKeep hso keep hnew
+
 /-- (TH-NOJMP) of `+split`, since 2026-12-20: a label that is not the target of the need is a jump target only
 if it was one. -/
 theorem split_noJmp {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
