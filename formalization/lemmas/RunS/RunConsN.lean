@@ -221,6 +221,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   edges := fun _ => hEJ
+  born := fun hs => BornP.same hs soft _
   defs := hD
   once := hO
   ok := ok'
@@ -310,6 +311,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
   edges := fun _ => hEJ
+  born := fun hs => BornP.same hs soft _
   defs := hD
   once := hO
   ok := ok'
@@ -497,6 +499,11 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         ((Own.of_ge ok2 (Nat.le_refl _)).same rfl)
         (EJ.tail (sb := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)
           (EJ.emit ok2 _ (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht)) rfl rfl)
+        (fun h => (BornP.emit ok2 h ⟨[], [], Termin.hop (jmp0 o)⟩ (fun t ht => by
+          simp [finTargets, jmp0] at ht
+          obtain ⟨b, hb, _⟩ := Fh.goalN.th_blk
+          have h2 : (HoonMap.get (unpM s2.g) (jmp0 o).there).isSome = true := by rw [hb]; rfl
+          rw [ht]; exact ⟨unpM_lt ok2 h2, h⟩)).tail (s' := pastS s2 (jmp0 o) region) rfl rfl)
   have gt3 : Ents E s3 tel := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the head need and an entry of the tail half at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) tel whole, q.o = e.o →

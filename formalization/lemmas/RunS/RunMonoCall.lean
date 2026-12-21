@@ -892,7 +892,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega)
       (Or.inl (by have h2 : x < sa.g.re := hx; omega)))
     (fun h => absurd (show o < s1.g.bo from h) (by omega)) (E3.base (sa := rew s1 sa.g.re) rfl rfl)
-    (fun _ => NJ3), gb, ?_⟩
+    (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1809,7 +1809,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
       (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega)
       (Nat.lt_succ_of_lt (Nat.lt_of_lt_of_le hx hM)))
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
-    ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)), ?_, gb⟩
+    ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)
+    (fun hs => BornP.same (s := sa) hs X3.soft _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

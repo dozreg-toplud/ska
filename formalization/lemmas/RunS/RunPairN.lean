@@ -272,6 +272,8 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
+        born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft
+          L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
         edges := fun hok =>
           have t5 := PQ.tgt (n := s1.g.bo) (T := fun t => t = thG.there) hok (Nat.le_refl _)
             ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩

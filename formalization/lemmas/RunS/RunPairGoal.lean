@@ -159,6 +159,8 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             · exact (PQ.regs x h).1.resolve_left (by omega))
         once := L.once
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
+        born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft
+          L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
         own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.sameF L.soft (L.bfr PP.ok CP) L.sofp) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega

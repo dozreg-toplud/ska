@@ -253,6 +253,9 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
+          born := fun hs => (BornP.emit P.ok (P.born hs) ⟨[], [], Termin.hop nex0.th⟩ (fun t ht' => by
+            simp [finTargets] at ht'; rw [ht']; exact ⟨ht, P.born hs⟩)).tail
+            (s' := pastS s4 nex0.th region) rfl rfl
           edges := fun hok => EJ.tail (sb := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
             ((P.edges hok).seq (th1 := nex0.th.there) (EJ.emit P.ok ⟨[], [], Termin.hop nex0.th⟩
               (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) P.bo_le P.th_new

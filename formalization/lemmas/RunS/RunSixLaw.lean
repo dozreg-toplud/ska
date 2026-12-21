@@ -282,6 +282,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
         th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
         own := OwnP.transNew (Owns.same L.soft hbk (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
         edges := fun _ => L.edges.seq (hP.edges L.ok.elt) (by omega) (Or.inl (Nat.le_refl _)) (fun _ => L.nojmp)
+        born := fun hs => hP.bornAfter L.ok.lite (by omega) (BornP.same hs L.soft _)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]

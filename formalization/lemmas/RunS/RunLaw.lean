@@ -381,6 +381,23 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   block with a home jumps where its home jumped; a new block of the spine jumps to new blocks or to a target of
   the goal `%pick`.  Executed in shadows: harness H71, rows `sEdgeNewC`, `sEdgeOld`. -/
   edges : ELt sa → EJ sa.g.bo sa sb (PickT goal)
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): of the deferred `%mean`s that the call opens, `then.nex`
+  is behind no epilogue, and no old block is (`BornP`, `RunEpiPath.lean`).  Executed in shadows: harness H71,
+  rows `sEpiFrBorn`, `sEpiFrOld`. -/
+  born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+
+/-- The frame of the records of a call: the old calls are the same. -/
+theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) : RecFr sa.g.bo sa sb := RecFr.of_lt P.soft_old
+
+/-- **A call behind a step** (`BornP.seqP` in the terms of the law): the targets of the goal at or above `n`
+are behind no epilogue of a deferred `%mean` open at or above `n` (`th0`: any label that is behind none), so what
+the call hands back is behind none. -/
+theorem Post.bornAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post s1 s' goal region nex) (hl : Lite s1) {n th0 : Nat} (hn : n ≤ s1.g.bo) (h0 : BornP n s1 th0)
+    (h1 : ∀ g, PickT goal g → n ≤ g → BornP n s1 g) : BornP n s' nex.th.there :=
+  BornP.seqP hl.epi hn h0 h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
+    (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

@@ -943,7 +943,8 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       fun h => (h.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
-      fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp⟩
+      fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
+      fun hs => BornP.same hs (by rfl) _⟩
     case tags =>
       intro o _
       show HoonMap.get gb.tags o = _

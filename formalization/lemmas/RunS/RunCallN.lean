@@ -146,6 +146,8 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
         (P.jumps.base (sa := s1) (Nat.le_refl _) rfl rfl) (by omega) (fun t ht h => by
           have h' : t = o := h
           omega)
+      born := fun hs => P.bornAfter (KF.ok.lite.same rfl rfl rfl) (n := sa.g.bo) (by show sa.g.bo ≤ s1.g.bo; omega)
+        ((BornP.keys (s := sa) hs KF.soft_keys o).tail (s' := rew s1 sa.g.re) rfl rfl)
       edges := fun hok =>
         (KF.edges.base (sa := sa) rfl rfl).seq ((P.edges (KF.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl)
           (by show sa.g.bo ≤ s1.g.bo; omega) (Or.inl (by show sa.g.bo ≤ o; omega))
@@ -600,7 +602,8 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rw [hs3]
       exact (NoJmp.of_ge hok1 (Nat.le_refl _)).emit _ (fun hm => by
         have e : s1.g.bo = out := List.mem_singleton.1 hm
-        omega)), gb, ?_⟩
+        omega))
+    (fun hs => BornP.same (s := rew s1 sa.g.re) hs hso3 _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -989,6 +992,8 @@ theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Na
       have h3' : s1.g.bo ≤ nex.th.there := h3
       omega)
     exact Pp.th_lax h1 (Pq.th_lax (h2 ▸ h))
+  born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
+    ((Pq.born (hs.same (s' := rew sa M) rfl rfl)).tail (s' := rew s1 sa.g.re) rfl rfl)
   edges := fun hok =>
     ((Pq.edges (hok.same rfl rfl rfl)).base (sa := sa) rfl rfl).seq
       ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl) Pq.bo_le Pq.th_new
@@ -1409,9 +1414,11 @@ theorem two_callS_pick (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
 toward a goal without a need hands back, when the block handed back is new. -/
 theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (goal : CGoalL LS)
     (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal))
-    (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal)) :
+    (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
+    (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there) :
     Post sa sb goal region nex where
   edges := hE
+  born := hB
   defs := P.defs.wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
   once := P.once
   ok := P.ok
@@ -1476,7 +1483,7 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     show t ≠ sa.g.bo
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
-    omega)))
+    omega))) P.born
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1696,7 +1703,8 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (EJ.emitOf (sa := sa) (s := rew sa M) (StOK_rew hok hM) rfl rfl _ (fun t ht => by
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
     (fun _ => (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := rew sa M) rfl rfl _ (fun ht => by
-      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))), ?_, gb⟩
+      rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht))
+    (fun hs => BornP.same hs (by rfl) _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

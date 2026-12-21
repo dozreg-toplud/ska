@@ -45,6 +45,7 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   bo_le := by rw [hbo]; exact Nat.le_refl _
   re_le := hre
   frame := fun o _ _ _ _ => hU o
+  born := fun hs => BornP.same hs hsoft _
   edges := fun hok => EJ.prepU hok _ hsoft (fun _ => [])
     (fun o => by rw [hU o]; cases HoonMap.get (unpM s.g) o <;> rfl)
   th_lax := fun _ h => h
@@ -116,6 +117,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
       jumps := hJ
       th_nojmp := fun _ => hNJ
       edges := fun _ => hEJ
+      born := fun hs => BornP.same hs hsoft _
       own := hG.ownP hok (OwnAll.sameF hsoft (BFr.of_lt hok hU) hsofp) (Or.inl (Nat.le_refl _))
         (fun h => absurd (show s.g.bo < s.g.bo from h) (Nat.lt_irrefl _))
         (fun q hq => Or.inr ⟨q, (by rw [← hE]; exact hq), rfl⟩)

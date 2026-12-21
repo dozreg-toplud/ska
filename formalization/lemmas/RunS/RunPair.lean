@@ -176,6 +176,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
+      (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -191,7 +192,8 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       PostN0 s1 s7 (ofSure surG) thG region nex) ∧
     (∀ T : Nat → Prop, Jmps s1 s3 T → (thQ.there < s1.g.bo → T thQ.there) → Jmps s1 s7 T) ∧
     NoJmp s7 nex.th.there ∧
-    (∀ T : Nat → Prop, EJ s1.g.bo s1 s3 T → TgtOK s1.g.bo s3 T thQ.there → EJ s1.g.bo s1 s7 T) := by
+    (∀ T : Nat → Prop, EJ s1.g.bo s1 s3 T → TgtOK s1.g.bo s3 T thQ.there → EJ s1.g.bo s1 s7 T) ∧
+    (BornP s1.g.bo s3 thQ.there → BornP s1.g.bo s7 nex.th.there) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -445,9 +447,13 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
             rcases PQ.lab_new x he p hp with h | ⟨e, he', _⟩
             · omega
             · exact (noE he').elim }
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
-      fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩⟩, ?_, ?_, PN0, JT,
-    L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET⟩
+  have BT : BornP s1.g.bo s3 thQ.there → BornP s1.g.bo s7 nex.th.there := fun hB =>
+    BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite (by omega) (PQ.bornAfter X.ok.lite b13 hB)) L.soft
+      L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+      fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
+      fun hs => BT (hB hs)⟩, ?_, ?_, PN0, JT,
+    L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

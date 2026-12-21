@@ -125,6 +125,30 @@ def SoftLt (s : GenSf TM) : Prop :=
 theorem StOK.softLt {s : GenSf TM} (hok : StOK s) : SoftLt s :=
   fun u c hc hk => Edge.lt hok (Or.inr ⟨c, hc, hk, rfl⟩)
 
+/-- No call is open at a label at or above `bo-gen` (what `StOK` gives, and what stays when `re-gen` is set
+back). -/
+def SoftTop (s : GenSf TM) : Prop := ∀ x, s.g.bo ≤ x → HoonMap.get s.soft x = none
+
+theorem StOK.softTop {s : GenSf TM} (hok : StOK s) : SoftTop s := fun _ hx => hok.soft_none hx
+
+theorem SoftTop.same {s s' : GenSf TM} (h : SoftTop s) (hso : s'.soft = s.soft) (hbo : s'.g.bo = s.g.bo) :
+    SoftTop s' := fun x hx => by rw [hso]; exact h x (by rw [← hbo]; exact hx)
+
+/-- The epilogue of an open deferred `%mean` is below `bo-gen` ((EPI-LT) of `StOK`). -/
+def EpiLt (s : GenSf TM) : Prop :=
+  ∀ o e, HoonMap.get s.soft o = some e → e.kin = 2 → ∀ ep body, e.aux = some (ep, body) → ep < s.g.bo
+
+theorem StOK.epiLt {s : GenSf TM} (hok : StOK s) : EpiLt s := hok.soft.epi
+
+/-- **What the clauses of (EPI-DOM) read of the state before a call**: the part of `StOK` that stays when
+`re-gen` is set back (the base states of `RunCallN.lean` are no `StOK`). -/
+structure Lite (s : GenSf TM) : Prop where
+  elt : ELt s
+  top : SoftTop s
+  epi : EpiLt s
+
+theorem StOK.lite {s : GenSf TM} (hok : StOK s) : Lite s := ⟨hok.elt, hok.softTop, hok.epiLt⟩
+
 /-! ## 2. The path frame -/
 
 /-- **THE PATH FRAME** below `n`: a way of `s'` from a block below `n` to a block below `n` that passes no `o`
@@ -310,14 +334,14 @@ theorem epiFree_top {s' : GenSf TM} {th : Nat} (hB : BornP 0 s' th) : EpiFree s'
 
 /-- **Two calls of `$` in a row**: the first from `n` hands back `th1` in `s1`; the second, from `s1`, goes toward
 targets `T1`, each of which is `th1` or a block below `n`. -/
-theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Nat} (hok1 : StOK s1)
+theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Nat} (hok1 : EpiLt s1)
     (hn : n ≤ s1.g.bo) (h1 : BornP n s1 th1) (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s')
     (hP : PFr s1.g.bo s1 s') (hT : ThP s1.g.bo s1 s' T1 th2) (hT1 : ∀ g, T1 g → g = th1 ∨ g < n) :
     BornP n s' th2 := by
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1.soft.epi x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
     obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
     refine ⟨fun hb => ?_, fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
     obtain ⟨g, hg, hbg⟩ := hT x ep hep hb
@@ -329,13 +353,13 @@ theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Na
 
 /-- **What an earlier call handed back stays free behind a later call** (the two branches of `%6`: the first
 `then.nex` behind the run of the second branch). -/
-theorem BornP.keep {n : Nat} {s1 s' : GenSf TM} {th th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+theorem BornP.keep {n : Nat} {s1 s' : GenSf TM} {th th2 : Nat} (hok1 : EpiLt s1) (hn : n ≤ s1.g.bo)
     (h1 : BornP n s1 th) (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s') (hP : PFr s1.g.bo s1 s')
     (hth : th < s1.g.bo) : BornP n s' th := by
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1.soft.epi x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
     obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
     exact ⟨fun hb => d1 (hP x ep th hth hep hb), fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
   · obtain ⟨_, d2⟩ := h2 x c ep body hc hk ha (by omega)
@@ -928,7 +952,7 @@ theorem epi_fresh {s s' : GenSf TM} {n ep : Nat} (hP : PFr n s s') (hj : NoJmp s
 /-- **Two calls in a row, in the terms of the laws** (`BornP.seq` from `EJ`): the second call ran toward what
 the first handed back (`th1`); what it hands back (`th2`) is a new block that nothing jumps to (`th_nojmp`), or
 `th1` itself. -/
-theorem BornP.seqE {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+theorem BornP.seqE {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : EpiLt s1) (hn : n ≤ s1.g.bo)
     (h1 : BornP n s1 th1) (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s')
     (hE : EJ s1.g.bo s1 s' (fun t => t = th1))
     (hnew : s1.g.bo ≤ th2 ∨ th2 = th1) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 := by
@@ -951,7 +975,7 @@ theorem EJ.seq {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th1 : Nat} 
 
 /-- **Two steps in a row, the second toward a goal with several targets** (`%pick`; `BornP.seqE` is the case of
 one target): every target of the goal at or above `n` was free in `s1`, and `th0` is any label that was. -/
-theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : Nat} (hok1 : StOK s1)
+theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : Nat} (hok1 : EpiLt s1)
     (hn : n ≤ s1.g.bo) (h0 : BornP n s1 th0) (h1 : ∀ g, T1 g → n ≤ g → BornP n s1 g)
     (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s') (hE : EJ s1.g.bo s1 s' T1)
     (hnew : s1.g.bo ≤ th2 ∨ T1 th2) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 := by
@@ -963,7 +987,7 @@ theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : N
   intro x c ep body hc hk ha hx
   by_cases hx1 : x < s1.g.bo
   · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
-    have hep : ep < s1.g.bo := hok1.soft.epi x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
+    have hep : ep < s1.g.bo := hok1 x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
     obtain ⟨d1, d2⟩ := h0 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
     refine ⟨fun hb => ?_, fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
     obtain ⟨g, hg, hbg⟩ := hT x ep hep hb
@@ -975,11 +999,61 @@ theorem BornP.seqP {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th0 th2 : N
 
 /-- **A gate behind a call** (`+copy`, `+lerf`, `+kerf`): no call is born, the records of the old calls keep
 kind and `aux`, and the gate hands back a new block that nothing jumps to, or the target it was given. -/
-theorem BornP.gate {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+theorem BornP.gate {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : EpiLt s1) (hn : n ≤ s1.g.bo)
     (h1 : BornP n s1 th1) (hnone : ∀ x, s1.g.bo ≤ x → HoonMap.get s'.soft x = Option.none)
     (hR : RecFr s1.g.bo s1 s') (hE : EJ s1.g.bo s1 s' (fun t => t = th1))
     (hnew : s1.g.bo ≤ th2 ∨ th2 = th1) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 :=
   BornP.seqE hok1 hn h1 (BornP.none hnone) hR hE hnew hj
+
+/-- No deferred `%mean` is open at or above `n`: nothing to show. -/
+theorem BornP.of_kin {n : Nat} {s' : GenSf TM} {th : Nat}
+    (h : ∀ x c, n ≤ x → HoonMap.get s'.soft x = some c → c.kin ≠ 2) : BornP n s' th :=
+  fun x c _ _ hc hk _ hx => absurd hk (h x c hx hc)
+
+/-- No call is opened: none is born. -/
+theorem BornP.keys {s s' : GenSf TM} (hs : SoftTop s)
+    (hk : ∀ x, HoonMap.get s.soft x = Option.none → HoonMap.get s'.soft x = Option.none) (th : Nat) : BornP s.g.bo s' th :=
+  BornP.none fun x hx => hk x (hs x hx)
+
+/-- The calls are the same: none is born. -/
+theorem BornP.same {s s' : GenSf TM} (hs : SoftTop s) (hso : s'.soft = s.soft) (th : Nat) : BornP s.g.bo s' th :=
+  BornP.keys hs (fun x h => by rw [hso]; exact h) th
+
+/-- A way of a state with the same blocks and calls. -/
+theorem Before.same {s s' : GenSf TM} (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft) {o t x : Nat}
+    (h : Before s' o t x) : Before s o t x := by
+  induction h with
+  | refl => exact Before.refl
+  | jmp hx hb hj _ ih => exact Before.step hx (Edge.same hg hso (Or.inl ⟨_, _, hb, hj, rfl⟩)) ih
+  | soft hx hc hk _ ih => exact Before.step hx (Edge.same hg hso (Or.inr ⟨_, hc, hk, rfl⟩)) ih
+
+/-- To a state with the same blocks and calls. -/
+theorem BornP.tail {n : Nat} {s s' : GenSf TM} {th : Nat} (h : BornP n s th) (hg : s'.g.blocks = s.g.blocks)
+    (hso : s'.soft = s.soft) : BornP n s' th := fun x c ep body hc hk ha hx => by
+  obtain ⟨d1, d2⟩ := h x c ep body (by rw [← hso]; exact hc) hk ha hx
+  exact ⟨fun hb => d1 (hb.same hg hso), fun u hu hb => d2 u hu (hb.same hg hso)⟩
+
+/-- `RecFr` reads the calls only. -/
+theorem RecFr.base {n : Nat} {s s0 s' : GenSf TM} (h : RecFr n s0 s') (hso : s0.soft = s.soft) : RecFr n s s' :=
+  fun x c' hx hc' => by rw [← hso]; exact h x c' hx hc'
+
+/-- An old block that was free is free behind a block just emitted. -/
+theorem BornP.emitOld {n : Nat} {s : GenSf TM} {th : Nat} (hok : StOK s) (h0 : BornP n s th) (hth : th < s.g.bo)
+    (b : Blob) : BornP n (emitS s b) th := by
+  have P := PFr.emit hok b
+  intro x c ep body hc hk ha hx
+  have hc' : HoonMap.get s.soft x = some c := hc
+  have hep : ep < s.g.bo := hok.soft.epi x c hc' hk ep body ha
+  obtain ⟨d1, d2⟩ := h0 x c ep body hc' hk ha hx
+  exact ⟨fun hb => d1 (P x ep th hth hep hb),
+    fun u hu hb => d2 u hu (P x ep u (by have := hok.key_lt hc'; omega) hep hb)⟩
+
+/-- `BornP.gate` for a gate that leaves the calls as they are. -/
+theorem BornP.gateS {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th1) (hso : s'.soft = s1.soft) (hE : EJ s1.g.bo s1 s' (fun t => t = th1))
+    (hnew : s1.g.bo ≤ th2 ∨ th2 = th1) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 :=
+  BornP.gate hok1.epiLt hn h1 (fun x hx => by rw [hso]; exact hok1.soft_none hx)
+    (RecFr.of_lt (fun o _ => by rw [hso])) hE hnew hj
 
 /-- No edge of the state goes to a label at or above `bo-gen`: nothing jumps there. -/
 theorem NoJmp.of_elt {s : GenSf TM} (h : ELt s) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp s t :=
@@ -990,6 +1064,13 @@ theorem NoJmp.of_elt {s : GenSf TM} (h : ELt s) {t : Nat} (ht : s.g.bo ≤ t) : 
 theorem ELt.same {s s' : GenSf TM} (h : ELt s) (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft)
     (hbo : s'.g.bo = s.g.bo) : ELt s' := fun u t he => by
   have := h u t (he.same hg hso); rw [hbo]; exact this
+
+theorem EpiLt.same {s s' : GenSf TM} (h : EpiLt s) (hso : s'.soft = s.soft) (hbo : s'.g.bo = s.g.bo) : EpiLt s' :=
+  fun o e he hk ep body ha => by rw [hbo]; exact h o e (by rw [← hso]; exact he) hk ep body ha
+
+theorem Lite.same {s s' : GenSf TM} (h : Lite s) (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft)
+    (hbo : s'.g.bo = s.g.bo) : Lite s' :=
+  ⟨h.elt.same hg hso hbo, h.top.same hso hbo, h.epi.same hso hbo⟩
 
 /-- A target of the steps so far, seen from the base `n`: a target of the goal, or a new label that nothing jumps
 to. -/

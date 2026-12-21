@@ -446,6 +446,29 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   the spine jumps to new blocks or to the goal's target.  Executed in shadows: harness H71, rows `sEdgeNewC`,
   `sEdgeOld`; H73, rows `sEdgeNewT`, `sEdgeOldCut`. -/
   edges : ELt sa → EJ sa.g.bo sa sb (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): of the deferred `%mean`s that the call opens, `then.nex`
+  is behind no epilogue, and no old block is (`BornP`).  Executed in shadows: harness H71, rows `sEpiFrBorn`,
+  `sEpiFrOld`. -/
+  born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+
+/-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
+and `aux`. -/
+theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
+  fun x c' hx hc' => by
+    obtain ⟨c, hc, _, _, hk, _, ha, _, _⟩ := h x hx c' hc'
+    exact ⟨c, hc, hk, ha⟩
+
+/-- The frame of the records of a call toward a need. -/
+theorem PostN.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
+
+/-- **A call toward a need behind a step** (`BornP.seqE` in the terms of the law): the target of the call is
+behind no epilogue of a deferred `%mean` open at or above `n`, so what the call hands back is behind none. -/
+theorem PostN.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN s1 s' laz th region nex) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th.there) : BornP n s' nex.th.there :=
+  BornP.seqE hl.epi hn h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
+    (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
 
 /-- The target handed back by a call toward a need, seen from a base `n` at or below the call: the goal's target
 or a new label that nothing jumps to. -/

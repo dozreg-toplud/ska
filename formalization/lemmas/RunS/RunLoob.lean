@@ -332,7 +332,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -353,7 +353,8 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ⟨Or.inl (Nat.le_refl _), fun _ => by
         rw [hs3]
         exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
-          simp [finTargets] at hm; omega)⟩), ?_, gb⟩
+          simp [finTargets] at hm; omega)⟩)
+    (fun hs => BT (by rw [hs3]; exact BornP.same hs (by rfl) _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -720,8 +721,10 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (X : CallExt sa s2 region) (P : Post s2 sb goal' region nex)
     (hT : ∀ t, PickT goal' t → sa.g.bo ≤ t ∧ t < s2.g.bo ∧ HoonMap.get s2.soft t = none)
     (hJ : Jmps sa s2 NoT) (hD : Defs sa s2 NoT)
-    (hN : ∀ t, NoJmp sa t → NoJmp s2 t) (hO : ∀ t, PickT goal' t → Own s2 t) (hE : EJ sa.g.bo sa s2 NoT) :
+    (hN : ∀ t, NoJmp sa t → NoJmp s2 t) (hO : ∀ t, PickT goal' t → Own s2 t) (hE : EJ sa.g.bo sa s2 NoT)
+    (hB : SoftTop sa → ∀ t, BornP sa.g.bo s2 t) :
     Post sa sb CGoalL.done region nex where
+  born := fun hs => P.bornAfter X.ok.lite X.bo_le (hB hs 0) (fun g _ _ => hB hs g)
   edges := fun hok => (hE.trans (P.edges X.ok.elt) X.bo_le (fun t h => Or.inr ⟨(hT t h).1,
     (hN t (NoJmp.of_elt hok (hT t h).1)).noEdge⟩)).wide (fun _ _ h => h.elim)
   defs := hD.trans P.defs X.re_le (fun _ _ h => h)
@@ -803,7 +806,8 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
         · cases hb; simp [finTargets] at ht
         · split at hb
           · cases hb; simp [finTargets] at ht
-          · have := (hok.lab o b hb).1; omega)), ?_⟩
+          · have := (hok.lab o b hb).1; omega))
+    (fun hs t => BornP.same hs (by rfl) t), ?_⟩
   · rcases ht with rfl | rfl
     · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
         show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true

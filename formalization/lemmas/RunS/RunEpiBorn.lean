@@ -46,13 +46,6 @@ theorem CallExtX.pfr {ex : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat} 
 theorem CallExt.recFr {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) :
     RecFr s1.g.bo s1 s3 := RecFr.of_lt X.soft_old
 
-/-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
-and `aux`. -/
-theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
-  fun x c' hx hc' => by
-    obtain ⟨c, hc, _, _, hk, _, ha, _, _⟩ := h x hx c' hc'
-    exact ⟨c, hc, hk, ha⟩
-
 section born
 variable (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat)
 
@@ -214,6 +207,18 @@ theorem BornP.born (hok : StOK s1) {n th1 : Nat} (hn : n ≤ s1.g.bo) (h1 : Born
       rcases hg with hg | ⟨hk1, rfl⟩
       · rw [hT1 g hg] at hbg; exact d1 hbg
       · rw [hout hk1] at hbg; exact d1 hbg
+
+/-- **A birth of a call that is no deferred `%mean`** (the soft call of a direct call, kind 0; the tail call,
+kind 1): no deferred `%mean` is open at or above `bo-gen` of the state before, so nothing is to show. -/
+theorem BornP.bornK (hs : SoftTop s1) (hk : c.kin ≠ 2) (th : Nat) :
+    BornP s1.g.bo (bornS s1 B c region) th :=
+  BornP.of_kin fun x c' hx hc' => by
+    rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'; exact hk
+    · split at hc'
+      · cases hc'
+      · rw [hs x hx] at hc'; cases hc'
 
 end born
 

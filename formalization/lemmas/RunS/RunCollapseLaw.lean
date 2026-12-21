@@ -472,7 +472,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
       jumps := (H.jumps.wide (fun _ _ h => h.elim)).trans (T' := NoT) (fun t _ _ hj => hwk.noJmp hj) H.bo_le
         (fun _ _ h => h.elim)
       edges := fun _ => (H.edges.wide (fun _ _ h => h.elim)).trans (hwk.ej H.ok NoT) H.bo_le
-        (fun _ h => h.elim) }
+        (fun _ h => h.elim)
+      born := fun hs => BornP.keys hs (fun x h => by rw [hsoft' x, h]; rfl) _ }
 
 /-! ## 4. Where both sides crash -/
 

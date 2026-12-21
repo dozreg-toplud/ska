@@ -328,7 +328,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     rw [hs3]
     exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
       have e : s1.g.bo = out := List.mem_singleton.1 hm
-      omega)), ?_, gb⟩
+      omega)) (fun hs => BornP.same hs hso3 _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two

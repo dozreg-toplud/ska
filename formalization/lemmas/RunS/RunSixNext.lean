@@ -1296,7 +1296,20 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           rcases P1.th_new with a | a
           · exact NoJmp.of_ge F.ok a
           · have a' : nex1.th.there = s0.g.bo + 1 := a
-            rw [a']; exact F.noJmp1 hok0 hth0))⟩, ?run, g7, by have := T.th_new; omega⟩
+            rw [a']; exact F.noJmp1 hok0 hth0)),
+    fun hs => by
+      have hF := F.bo
+      have bF1 : BornP s0.g.bo s2 nex1.th.there :=
+        BornP.seqE F.ok.epiLt (by omega) (BornP.same hs F.soft (s0.g.bo + 1)) (P1.born F.ok.softTop) P1.recFr
+          (P1.edges F.ok.elt) P1.th_new (fun a => P1.th_nojmp (NoJmp.of_ge F.ok a))
+      have bF0 : BornP s0.g.bo s2 s0.g.bo :=
+        BornP.keep F.ok.epiLt (by omega) (BornP.same hs F.soft s0.g.bo) (P1.born F.ok.softTop) P1.recFr
+          (P1.edges F.ok.elt).pfr (by omega)
+      exact T.born s0.g.bo (by have := P1.bo_le; have := P0.bo_le; omega)
+        (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
+          (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
+        (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
+          (P0.edges P1.ok.elt).pfr ht1)⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

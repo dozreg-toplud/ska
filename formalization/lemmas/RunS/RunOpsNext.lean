@@ -48,9 +48,11 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (fun t => t = thG.there))
     (hD : Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))) (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob)
-    (hOw : Own s3 ob) (hEJ : EJ s1.g.bo s1 s3 (fun t => t = thG.there)) :
+    (hOw : Own s3 ob) (hEJ : EJ s1.g.bo s1 s3 (fun t => t = thG.there))
+    (hB : SoftTop s1 → BornP s1.g.bo s3 ob) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
   edges := fun _ => hEJ
+  born := hB
   ok := X.ok
   th_nojmp := fun _ => hNJ
   own := ⟨X.owns, fun _ => hOw, OwnG.ofSureNoLax _ _ rfl⟩
@@ -282,6 +284,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         defs := P0.defs
         jumps := P0.jumps
         edges := P0.edges
+        born := P0.born
         th_args := rfl
         th_new := Or.inr rfl
         th_blk := hG.th_blk
@@ -602,6 +605,7 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ((Own.of_ge hok1 (Nat.le_refl _)).same rfl)
       (EJ.emitOf (sa := s1) (s := reS s1) (StOK_re hok1) rfl rfl _ (fun x hx => by
         simp [finTargets, jmp0] at hx; exact Or.inr hx))
+      (fun hs => BornP.same hs (by rfl) _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -998,6 +1002,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       ((Own.of_ge hok2 (Nat.le_refl _)).same rfl)
       (forl_fin_ej hok1 r o (by omega) (reS (forlS s1 r o)) rfl rfl rfl _ (fun t ht => by
         simp [finTargets, jmp0] at ht; omega)).1
+      (fun hs => BornP.same hs (by rfl) _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1190,6 +1195,8 @@ above `re-gen` of the first base. -/
 theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
     (Pp : PostN (rew s1 R) sb nq.laz nq.th region nex) : PostN sa sb laz th region nex where
+  born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
+    ((Pq.born hs).tail (s' := rew s1 R) rfl rfl)
   edges := fun hok => (Pq.edges hok).seqT ((Pp.edges (Pq.ok.elt.same rfl rfl rfl)).base (sa := s1) rfl rfl)
     Pq.bo_le (Pq.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
   defs := fun x hx hn hd => Pp.defs x (Nat.lt_of_lt_of_le hx hR1)
@@ -1522,6 +1529,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         simp [finTargets, jmp0] at ht; omega)).1.base (sa := rew s1 sa.g.re) rfl rfl)
       (fun _ => (forl_fin_ej hok1 r o (by omega) (forlS s1 r o) rfl rfl rfl _ (fun t ht => by
         simp [finTargets, jmp0] at ht; omega)).2)
+      (fun hs => BornP.same (s := rew s1 sa.g.re) hs (by rfl) _)
   have P0 : PostN sa (reS (reS sa)) laz th region ⟨laz, th⟩ :=
     PostN.same region (StOK_re (StOK_re hok)) hG hst rfl (by show sa.g.re ≤ sa.g.re + 1 + 1; omega)
       (fun _ => rfl) rfl rfl rfl rfl
@@ -1885,7 +1893,8 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
       (fun _ => (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS sa)) rfl rfl _ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm
         have h1 : tt < sa.g.bo := hG.th_lt hok
-        omega))).unsure
+        omega))
+      (fun hs => BornP.same hs (by rfl) _)).unsure
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS

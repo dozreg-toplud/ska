@@ -191,6 +191,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         jumps := P.jumps
         th_nojmp := P.th_nojmp
         edges := P.edges
+        born := P.born
         own := P.own
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
@@ -318,6 +319,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
         jumps := KF.jumps.trans P.jumps (by omega) (fun t ht h => by
           have h' : t = o := h
           omega)
+        born := fun hs => P.bornAfter KF.ok.lite (by omega) (BornP.keys hs KF.soft_keys _)
         edges := fun hok0 => KF.edges.seq (P.edges KF.ok.elt) (by omega) (Or.inl (by show s0.g.bo ≤ o; omega)) (fun h => KF.nojmp (NoJmp.of_elt hok0 h))
         th_nojmp := fun h => P.th_nojmp (by
           rcases P.th_new with h' | h'
