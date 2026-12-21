@@ -412,7 +412,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       · have e65 := sp56F x he (Or.inl hs6)
         refine hE.mono s6 s7 x (hE.grow s5 s6 x (gQ x he) e65 (fun p hp c' hc' => ?_)) (by rw [L.sofp])
           (fun p _ => by rw [L.soft])
-        obtain ⟨c, hc, hb, hn, hk, _, hr⟩ := PP.req_old p.o (PQ.ok.lab_lt hp) c' hc'
+        obtain ⟨c, hc, hb, hn, hk, _, _, hr⟩ := PP.req_old p.o (PQ.ok.lab_lt hp) c' hc'
         refine ⟨c, hc, hb, hn, hk, fun y hy => (hr y hy).imp id (fun h r hr1 hr2 => ?_)⟩
         have hrF : r ∈ lazyRegs nexFol.laz := entries_regs he r hr2
         rcases h r hr1 with h | h

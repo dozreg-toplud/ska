@@ -524,7 +524,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   -- the class of the head need after the run of `q`: the clause of SPEC-CASES 7.4 (b)
   have gPE : Ents E s5 nexh.laz := fun q hq => by
     refine hE.grow s3 s5 q (gh3 q hq) (tr35 q hq) (fun p hp c' hc' => ?_)
-    obtain ⟨c, hc, hb, hn, hk, _, hr⟩ := PQ3.req_old p.o (Fh3.ok.lab_lt hp) c' hc'
+    obtain ⟨c, hc, hb, hn, hk, _, _, hr⟩ := PQ3.req_old p.o (Fh3.ok.lab_lt hp) c' hc'
     refine ⟨c, hc, hb, hn, hk, fun y hy => (hr y hy).imp id (fun h r hr1 hr2 => ?_)⟩
     have hrH : r ∈ lazyRegs nexh.laz := entries_regs hq r hr2
     rcases h r hr1 with h | h
