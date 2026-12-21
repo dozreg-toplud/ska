@@ -1361,4 +1361,151 @@ theorem runShape_done {env : ShapeEnv} {nm : Nomm} (hs : ShOK env nm) :
     (lazeOK_this _)
   exact ⟨l, st, e, ok⟩
 
+/-! ## The collapses and `member` in a sweep -/
+
+/-- **`+laze-to-inter1` returns** on a laze of the invariant. -/
+theorem lazeToI1_ok {n : Nat} {laz : Laze LS} (h : LazeOK n laz) : ∃ t, lazeToI1 laz = some t ∧ allN t := by
+  unfold lazeToI1 waysFuel
+  refine waysToI1_ok _ _ _ _ (fun e he => ?_) h.sure.1 h.sure.2
+  obtain ⟨x, hx, rfl⟩ := List.mem_map.1 he
+  exact ⟨Nat.lt_succ_of_le (le_foldl_max _ 0 _ (Or.inl (List.mem_map.2 ⟨_, he, rfl⟩))), (h.ent x hx).1.1,
+    (h.ent x hx).1.2⟩
+
+/-- **`+laze-collapse` returns**, to its fixed point within the model's fuel. -/
+theorem lazeCollapseT_ret {n : Nat} {laz : Laze LS} (less : Cape) (h : LazeOK n laz) :
+    ∃ o, lazeCollapseT laz less = some o ∧ AllocB o := by
+  obtain ⟨t1, h1, a1⟩ := lazeToI1_ok h
+  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  obtain ⟨o, ho⟩ := inter2Collapse_ret less t2 a2 (k := fixFuel t2)
+    (by unfold fixFuel; rw [hB_eq_wB]; exact Nat.le_refl _)
+  refine ⟨laxOut true o, ?_, laxOut_alloc _ _⟩
+  unfold lazeCollapseT lazeCollapse
+  rw [h1]
+  simp only [Option.bind_some, h2, colFuel, ho, Option.map_some]
+
+/-- **`+laze-may` returns.** -/
+theorem lazeMay_ret {n : Nat} {laz : Laze LS} (less : Cape) (h : LazeOK n laz) :
+    ∃ o, lazeMay laz less = some o ∧ AllocB o := by
+  obtain ⟨t1, h1, a1⟩ := lazeToI1_ok h
+  obtain ⟨t2, h2, a2⟩ := i12_ok less t1 a1
+  exact ⟨laxOut true (mayGo t2), by unfold lazeMay; rw [h1]; simp only [Option.bind_some, h2, Option.map_some],
+    laxOut_alloc _ _⟩
+
+theorem noLaxO_of_allocB : ∀ n : NeedOrd, AllocB n → NoLaxO n
+  | NeedOrd.pair p q, h => by
+    simp only [AllocB] at h
+    simp only [NoLaxO]
+    exact ⟨noLaxO_of_allocB p h.2.1, noLaxO_of_allocB q h.2.2⟩
+  | NeedOrd.both p q, h => by
+    simp only [AllocB] at h
+    simp only [NoLaxO]
+    exact ⟨noLaxO_of_allocB p h.2.1, noLaxO_of_allocB q h.2.2⟩
+  | NeedOrd.lax _ _, h => by simp only [AllocB] at h
+  | NeedOrd.none, _ => by simp [NoLaxO]
+  | NeedOrd.this, _ => by simp [NoLaxO]
+
+theorem ordFits_some : ∀ (n : NeedOrd) (d : Noun), NoLaxO n → ∃ b, ordFits n d = some b
+  | NeedOrd.none, _, _ => ⟨true, by simp [ordFits]⟩
+  | NeedOrd.this, _, _ => ⟨true, by simp [ordFits]⟩
+  | NeedOrd.lax _ _, _, h => by simp only [NoLaxO] at h
+  | NeedOrd.pair _ _, Noun.atom _, _ => ⟨false, by simp [ordFits]⟩
+  | NeedOrd.pair p q, Noun.cell a b, h => by
+    simp only [NoLaxO] at h
+    obtain ⟨x, ex⟩ := ordFits_some p a h.1
+    obtain ⟨y, ey⟩ := ordFits_some q b h.2
+    cases x
+    · exact ⟨false, by simp [ordFits, ex]⟩
+    · exact ⟨y, by simp [ordFits, ex, ey]⟩
+  | NeedOrd.both _ _, Noun.atom _, _ => ⟨false, by simp [ordFits]⟩
+  | NeedOrd.both p q, Noun.cell a b, h => by
+    simp only [NoLaxO] at h
+    obtain ⟨x, ex⟩ := ordFits_some p a h.1
+    obtain ⟨y, ey⟩ := ordFits_some q b h.2
+    cases x
+    · exact ⟨false, by simp [ordFits, ex]⟩
+    · exact ⟨y, by simp [ordFits, ex, ey]⟩
+
+theorem bakeTestO_some {n : NeedOrd} (h : NoLaxO n) (k : Sock) : ∃ b, bakeTest (ordFits n) k = some b := by
+  cases k with
+  | void => exact ⟨false, rfl⟩
+  | mk c d =>
+    simp only [bakeTest]
+    split
+    · exact ordFits_some n d h
+    · exact ⟨false, rfl⟩
+
+/-- **`+bake-need-ord` returns** on a shape with no `%lax` (`%lax-in-a-shape` is not reached). -/
+theorem bakeNeedOrd_ret : ∀ (n : NeedOrd) (k : Sock), NoLaxO n → ∃ r, bakeNeedOrd n k = some r ∧ NoLaxO r
+  | NeedOrd.none, k, h => by
+    obtain ⟨b, eb⟩ := bakeTestO_some h k
+    exact ⟨NeedOrd.none, by simp [bakeNeedOrd, eb], by simp [NoLaxO]⟩
+  | NeedOrd.this, k, h => by
+    obtain ⟨b, eb⟩ := bakeTestO_some h k
+    cases b
+    · exact ⟨NeedOrd.this, by simp [bakeNeedOrd, eb], by simp [NoLaxO]⟩
+    · exact ⟨NeedOrd.none, by simp [bakeNeedOrd, eb], by simp [NoLaxO]⟩
+  | NeedOrd.lax _ _, _, h => by simp only [NoLaxO] at h
+  | NeedOrd.pair p q, k, h => by
+    obtain ⟨b, eb⟩ := bakeTestO_some h k
+    have h' := h
+    simp only [NoLaxO] at h'
+    obtain ⟨l, el, nl⟩ := bakeNeedOrd_ret p (So.hed k) h'.1
+    obtain ⟨r, er, nr⟩ := bakeNeedOrd_ret q (So.tel k) h'.2
+    cases b
+    · refine ⟨Compiler.consOrd l r, by simp [bakeNeedOrd, eb, el, er], ?_⟩
+      unfold Compiler.consOrd
+      split
+      · simp [NoLaxO]
+      · simp only [NoLaxO]; exact ⟨nl, nr⟩
+    · exact ⟨NeedOrd.none, by simp [bakeNeedOrd, eb], by simp [NoLaxO]⟩
+  | NeedOrd.both p q, k, h => by
+    obtain ⟨b, eb⟩ := bakeTestO_some h k
+    have h' := h
+    simp only [NoLaxO] at h'
+    obtain ⟨l, el, nl⟩ := bakeNeedOrd_ret p (So.hed k) h'.1
+    obtain ⟨r, er, nr⟩ := bakeNeedOrd_ret q (So.tel k) h'.2
+    cases b
+    · by_cases hc : l = NeedOrd.none ∧ r = NeedOrd.none
+      · exact ⟨NeedOrd.this, by simp [bakeNeedOrd, eb, el, er, Compiler.consOrd, hc], by simp [NoLaxO]⟩
+      · exact ⟨NeedOrd.both l r, by simp [bakeNeedOrd, eb, el, er, Compiler.consOrd, hc],
+          by simp only [NoLaxO]; exact ⟨nl, nr⟩⟩
+    · exact ⟨NeedOrd.none, by simp [bakeNeedOrd, eb], by simp [NoLaxO]⟩
+
+/-- **The run of `member` in a sweep returns** (`+run-shape`, `+laze-collapse` or `+laze-may`, `+bake-need-ord`,
+`+sure-of`), under (S-STATIC) at a sock that is not `%void`; its shape has no `%lax`. -/
+theorem sweepRes_ret {senv : ShapeEnv} {nm : Nomm} (must : Bool) {less : Sock} (hl : less ≠ Sock.void)
+    (hs : ShOK senv nm) : ∃ r, sweepRes senv must nm less = some r ∧ NoLaxO r.shape := by
+  cases less with
+  | void => exact absurd rfl hl
+  | mk cape dat =>
+    obtain ⟨l, st, erun, ok⟩ := runShape_done hs
+    have hcol : ∃ col, (if must then lazeCollapseT l cape else lazeMay l cape) = some col ∧ AllocB col := by
+      cases must with
+      | true => exact lazeCollapseT_ret cape ok
+      | false => exact lazeMay_ret cape ok
+    obtain ⟨col, ecol, acol⟩ := hcol
+    obtain ⟨shape, eshape, nshape⟩ := bakeNeedOrd_ret col (Sock.mk cape dat) (noLaxO_of_allocB col acol)
+    obtain ⟨sur, esur⟩ := sureOfS_ret l.sure.ned l.sure.lok cape ok.sure.1 ok.sure.2
+    refine ⟨⟨shape, sur, l, st, col⟩, ?_, nshape⟩
+    unfold sweepRes
+    simp only [erun, Option.bind_some, ecol, eshape, esur, Option.map_some]
+
+/-- **`member` in a sweep returns** (the modes `%must` and `%may`): under (S-STATIC), at a bell whose sock is not
+`%void`, with a previous shape that has no `%lax`. -/
+theorem memberSweep_ret {senv : ShapeEnv} {b : Bell} {nm : Nomm} (must keep : Bool) (was prev : Option NeedOrd)
+    (topB : NeedOrd) (hb : b.less ≠ Sock.void) (hs : ShOK senv nm) (hprev : ∀ p, prev = some p → NoLaxO p) :
+    ∃ o, memberSweep senv b nm must keep was prev topB = some o := by
+  obtain ⟨r, er, nr⟩ := sweepRes_ret must hb hs
+  unfold memberSweep
+  cases hbl : b.less with
+  | void => exact absurd hbl hb
+  | mk cape dat =>
+    rw [hbl] at er
+    simp only [er, Option.bind_some]
+    cases prev with
+    | none => exact ⟨_, rfl⟩
+    | some p =>
+      obtain ⟨np, enp⟩ := Option.isSome_iff_exists.mp (msgOrdKept_some r.shape p cape nr (hprev p rfl))
+      exact ⟨_, by simp only [enp, Option.map_some]; rfl⟩
+
 end Formalization.SkaModel.Total
