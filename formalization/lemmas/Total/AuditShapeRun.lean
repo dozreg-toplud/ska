@@ -24,6 +24,7 @@ open Formalization.SkaModel.Total
 #check @memberSweep_ret
 #check @SndD
 #check @CalledS
+#check @MeanOK
 #check @soundFar_some
 #check @shOK_of
 #check @memberSweep_ret'

@@ -559,4 +559,19 @@ theorem sweepLoop_mono (T : Drv.Tab) (scc order : List Bell) (top : Drv.Tbl Need
       · rename_i hc; rw [if_pos hc] at h; exact h
       · rename_i hc; rw [if_neg hc] at h; exact sweepLoop_mono T scc order top k _ _ _ h
 
+/-- What the loop returns has the invariant: a `map-local` of strictly normal shapes, the `nary.cache` of the
+start. -/
+theorem sweepLoop_inv {T : Drv.Tab} {scc order : List Bell} {top : Drv.Tbl NeedOrd} {c0 : Drv.Cache}
+    (hret : MemberRet T scc order top c0) : ∀ (fuel : Nat) (st : Drv.Tick) (x r : Drv.SwSt),
+    SwInv c0 (st, x) → Drv.sweepLoop T scc order top fuel st x = some r →
+    (∀ k s, Drv.get r.1 k = some s → SNormO s) ∧ r.2.1.nary = c0.nary
+  | 0, _, _, _, _, h => by simp [Drv.sweepLoop] at h
+  | k + 1, st, x, r, hi, h => by
+    obtain ⟨y, hf, iy, _⟩ := sweepFold_step hret order (fun _ h => h) (st, x) hi
+    rw [Drv.sweepLoop, hf] at h
+    simp only [Option.bind_some] at h
+    split at h
+    · cases h; exact ⟨hi.norm, hi.nary⟩
+    · exact sweepLoop_inv hret k { y.1 with any := false } y.2 r ⟨iy.norm, iy.ned, iy.chg, iy.nary⟩ h
+
 end Formalization.SkaModel.Total

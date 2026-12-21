@@ -16,6 +16,7 @@ open Formalization.SkaModel.Total
 #check @sweepLoop_ends
 #check @sweepLoop_ends0
 #check @sweepLoop_mono
+#check @sweepLoop_inv
 
 #print axioms memberSweep_step
 #print axioms lt6_wf
@@ -25,3 +26,4 @@ open Formalization.SkaModel.Total
 #print axioms sweepLoop_ends
 #print axioms sweepLoop_ends0
 #print axioms sweepLoop_mono
+#print axioms sweepLoop_inv
