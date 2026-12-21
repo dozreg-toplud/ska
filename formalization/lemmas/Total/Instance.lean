@@ -1,4 +1,5 @@
 import lemmas.Total.ScanFlags
+import lemmas.Total.UnaryStable
 import lemmas.Total.Glue
 import lemmas.Ska.TarjanSccOfSem
 import lemmas.Ska.PokeAna
@@ -213,21 +214,51 @@ noncomputable def unaryRun (coleOf : J → Bell → Option Noun) (L : LongB M) (
     []).bind fun r =>
     Drv.compileUnary (tabOf coleOf L j) n (sccF L.code func) (sccOf coleOf L j func).2 func r.1 r.2
 
+/-- **The fuel `n` is enough**: the driver returns at `n`, and more fuel changes nothing. -/
+def UnaryFuel (coleOf : J → Bell → Option Noun) (L : LongB M) (j : J) (func : Bell) (c : Drv.Cache) (n : Nat) : Prop :=
+  (unaryRun coleOf L j func c n).isSome = true ∧ ∀ k, unaryRun coleOf L j func c (n + k) = unaryRun coleOf L j func c n
+
 /-- **`+compile-unary`** (Hoon 3416) in the poke model: the driver on the table of the state, from `nary.cache`
-and `sure.cache` (`sureOf` reads it out of the rest of the cache, `setSure` writes it back).  The straight by
-subject, the straights of the SCC, the cache with what was compiled. -/
+and `sure.cache` (`sureOf` reads it out of the rest of the cache, `setSure` writes it back), at a fuel that is
+enough (`UnaryFuel`).  The straight by subject, the straights of the SCC, the cache with what was compiled. -/
 noncomputable def unaryArm (coleOf : J → Bell → Option Noun) (sureOf : CR → Drv.Tbl NeedOrd)
     (setSure : CR → Drv.Tbl NeedOrd → CR) :
     Bell → M Bell Unit → LongB M → J → H → PokeM.Cache M TM CR →
       Option ((Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM CR) :=
   fun func _ L j _ c =>
     let c0 : Drv.Cache := ⟨Treap.tap c.nary, sureOf c.rest⟩
-    (unaryRun coleOf L j func c0 (fuelOf fun n => (unaryRun coleOf L j func c0 n).isSome = true)).map fun u =>
+    (unaryRun coleOf L j func c0 (fuelOf (UnaryFuel coleOf L j func c0))).map fun u =>
       ((u.1, (sccF L.code func).foldl (fun acc b => match Drv.get u.2.1.nary b with
           | some s => Treap.put acc b s
           | none => acc) Treap.empty),
         { c with nary := u.2.1.nary.foldr (fun p acc => Treap.put acc p.1 p.2) c.nary
                  rest := setSure c.rest u.2.1.sure })
+
+/-- **The driver at the fuel of `unaryArm`**: it returns, and the `nary` cache it leaves has strictly normal
+needs. -/
+theorem unaryRun_stable {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
+    (coleOf : J → Bell → Option Noun) (j : J)
+    (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabOf coleOf L j) (sccF L.code b))
+    {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm)
+    (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    ∃ u, NaryOK u.2.1.nary ∧
+      unaryRun coleOf L j func c0 (fuelOf (UnaryFuel coleOf L j func c0)) = some u := by
+  have hs := sccF_is L.code
+  obtain ⟨fuel, r, u, hn, hr⟩ := compileUnaryScan_stable hI hcov (fl := flagOf L.code (sccF L.code))
+    (cole := coleOf j) (scc := sccF L.code) (rk := rkOf L.code) (scan_flag hI hcov hs) (askRank_scan hI hcov hs _ _)
+    (sccIs_cls hs) (sccIs_code hs) hsoft hfunc (Nat.le_refl _) c0 [] hc
+  have hrun : ∀ k, unaryRun coleOf L j func c0 (fuel + k) = some u := fun k => by
+    unfold unaryRun
+    have e1 : Drv.compileAll (tabOf coleOf L j) (fuel + k)
+        (planU (tabOf coleOf L j) (sccOf coleOf L j) (rkOf L.code func) func) c0 [] = some r := (hr k).1
+    rw [e1]
+    exact (hr k).2
+  have hP : ∃ n, UnaryFuel coleOf L j func c0 n :=
+    ⟨fuel + 0, by rw [hrun 0]; rfl, fun k => by rw [Nat.add_assoc, hrun, hrun]⟩
+  have hsp := fuelOf_spec hP
+  refine ⟨u, hn, ?_⟩
+  rw [← hsp.2 fuel, Nat.add_comm]
+  exact hrun _
 
 /-- **`+compile-unary` returns** at every bell of the code table of a state of the scan, from `InvB`,
 (CALLS-COVER), (SOFT-RET) and strictly normal needs in `nary.cache`. -/
@@ -238,24 +269,85 @@ theorem unaryArm_ret {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCo
     {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) (scc : M Bell Unit)
     (c : PokeM.Cache M TM CR) (hc : NaryOK (Treap.tap c.nary)) :
     ∃ u, unaryArm coleOf sureOf setSure func scc L j h c = some u := by
-  have hs := sccF_is L.code
-  obtain ⟨fuel, r, hr⟩ := compileUnaryScan_ret hI hcov (fl := flagOf L.code (sccF L.code)) (cole := coleOf j)
-    (scc := sccF L.code) (rk := rkOf L.code) (scan_flag hI hcov hs) (askRank_scan hI hcov hs _ _)
-    (sccIs_cls hs) (sccIs_code hs) hsoft hfunc (Nat.le_refl _) ⟨Treap.tap c.nary, sureOf c.rest⟩ [] hc
-  have h0 := hr 0
-  have hP : ∃ n, (unaryRun coleOf L j func ⟨Treap.tap c.nary, sureOf c.rest⟩ n).isSome = true :=
-    ⟨fuel + 0, by
-      unfold unaryRun
-      have e1 : Drv.compileAll (tabOf coleOf L j) (fuel + 0)
-          (planU (tabOf coleOf L j) (sccOf coleOf L j) (rkOf L.code func) func)
-          ⟨Treap.tap c.nary, sureOf c.rest⟩ [] = some r := h0.1
-      rw [e1]
-      exact h0.2⟩
-  have hsp := fuelOf_spec hP
-  obtain ⟨u, hu⟩ := Option.isSome_iff_exists.mp hsp
+  obtain ⟨u, -, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc
   unfold unaryArm
   simp only [hu, Option.map_some]
   exact ⟨_, rfl⟩
+
+/-! ## The write-back keeps `NaryOK` -/
+
+theorem get_foldr_put {α : Type} (m : M Bell α) : ∀ (l : Drv.Tbl α) (k : Bell),
+    Treap.get (l.foldr (fun p acc => Treap.put acc p.1 p.2) m) k = (Drv.get l k).or (Treap.get m k)
+  | [], _ => rfl
+  | (k0, v) :: l, k => by
+    simp only [List.foldr_cons, Treap.get_put, Drv.get]
+    by_cases e : k = k0
+    · subst e
+      simp
+    · have e' : ¬ k0 = k := fun h => e h.symm
+      simp only [if_neg e, if_neg e']
+      exact get_foldr_put m l k
+
+theorem tbl_get_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), Drv.get l k = some v → (k, v) ∈ l
+  | [], _, _, h => by cases h
+  | (k0, v0) :: l, k, v, h => by
+    simp only [Drv.get] at h
+    by_cases e : k0 = k
+    · rw [if_pos e] at h
+      cases h
+      subst e
+      exact List.mem_cons_self ..
+    · rw [if_neg e] at h
+      exact List.mem_cons_of_mem _ (tbl_get_mem l k v h)
+
+theorem tbl_get_of_mem {α : Type} : ∀ (l : Drv.Tbl α) (k : Bell) (v : α), (k, v) ∈ l →
+    (∀ v', (k, v') ∈ l → v' = v) → Drv.get l k = some v
+  | [], _, _, h, _ => by cases h
+  | (k0, v0) :: l, k, v, h, hu => by
+    simp only [Drv.get]
+    by_cases e : k0 = k
+    · subst e
+      rw [if_pos rfl, hu v0 (List.mem_cons_self ..)]
+    · rw [if_neg e]
+      rcases List.mem_cons.mp h with h | h
+      · cases h
+        exact absurd rfl e
+      · exact tbl_get_of_mem l k v h (fun v' hv' => hu v' (List.mem_cons_of_mem _ hv'))
+
+/-- **The write-back of the driver's `nary` into the treap of the state keeps `NaryOK`.** -/
+theorem naryOK_write {m : M Bell (Straight TM)} {l : Drv.Tbl (Straight TM)} (hm : NaryOK (Treap.tap m))
+    (hl : NaryOK l) : NaryOK (Treap.tap (l.foldr (fun p acc => Treap.put acc p.1 p.2) m)) := by
+  intro k s hk
+  have h1 := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
+  rw [get_foldr_put] at h1
+  cases hg : Drv.get l k with
+  | some v =>
+    rw [hg] at h1
+    cases h1
+    exact hl k _ hg
+  | none =>
+    rw [hg] at h1
+    have h2 : Treap.get m k = some s := h1
+    exact hm k s (tbl_get_of_mem _ k s ((Treap.mem_tap m k s).mpr h2) (fun v' hv' => by
+      have h3 := (Treap.mem_tap m k v').mp hv'
+      rw [h2] at h3
+      cases h3
+      rfl))
+
+/-- **`+compile-unary` keeps `NaryOK` of `nary.cache`**: the clause `nary` of `InvC`, kept by the compile. -/
+theorem unaryArm_nary {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
+    (coleOf : J → Bell → Option Noun) (sureOf : CR → Drv.Tbl NeedOrd) (setSure : CR → Drv.Tbl NeedOrd → CR)
+    (j : J) (h : H)
+    (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabOf coleOf L j) (sccF L.code b))
+    {func : Bell} {nm : Nomm} (hfunc : realOf L.code func = some nm) (scc : M Bell Unit)
+    (c : PokeM.Cache M TM CR) (hc : NaryOK (Treap.tap c.nary))
+    {out : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM CR}
+    (hout : unaryArm coleOf sureOf setSure func scc L j h c = some out) : NaryOK (Treap.tap out.2.nary) := by
+  obtain ⟨u, hn, hu⟩ := unaryRun_stable hI hcov coleOf j hsoft hfunc ⟨Treap.tap c.nary, sureOf c.rest⟩ hc
+  unfold unaryArm at hout
+  simp only [hu, Option.map_some, Option.some.injEq] at hout
+  subst hout
+  exact naryOK_write hc hn
 
 /-! ## The arms, the invariant, `FullAnswers` -/
 
@@ -280,8 +372,10 @@ noncomputable def armsOf (A0 : Arms M TM J H CR) (env : Env R)
 * `cover` (CALLS-COVER): holds of the empty table (`callsCover_empty`); kept by the scan (`skaPokeB_cover`); the
   compile does not write `long-ska`.
 * `nary`: the needs of `nary.cache` are strictly normal (`NaryOK`): holds of the empty cache; the scan does not
-  write the cache; kept by the compile: OPEN for `unaryArm` (the driver keeps it: `compileAll_ret'` hands back
-  `NaryOK` of the cache it leaves, `DrvFinal.lean`; the decoding into the treap of the state is not proved). -/
+  write the cache; kept by the compile: `unaryArm_nary` (the driver leaves `NaryOK`, `compileUnaryScan_stable`; the
+  write-back into the treap keeps it, `naryOK_write`).
+
+`fullKeeps_inst`: a `%full` poke keeps `InvB`, (CALLS-COVER) and `nary`.  NOT in it: `MemoNoCallees` and `RG`. -/
 structure InvC (lib : Lib) (regOf : J → R) (RG : R → Prop) (st : CSt M TM J H CR) : Prop where
   scan : ScanInv lib regOf RG st
   cover : CallsCover st.long.code
@@ -316,5 +410,48 @@ theorem fullAnswers_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
     have hcov := skaPokeB_cover hI.cover hsk
     exact unaryArm_ret hB hcov coleOf sureOf setSure _ st.hot (fun b hb => hsoft L' _ hB hcov b hb) hnb q.1
       { st.cache with sccs := q.2 } hI.nary
+
+/-- **A `%full` poke keeps the invariant**, but for two clauses of `ScanInv` (`MemoNoCallees` of the memo, `RG` of
+the registrations): `InvB` of `long-ska`, (CALLS-COVER) and `NaryOK` of `nary.cache` hold of the state it leaves. -/
+theorem fullKeeps_inst (A0 : Arms M TM J H CR) {lib : Lib} {env : Env R}
+    {jet : H → J → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {regOf : J → R}
+    {jetsOf : J → R → J} {newOf : R → Noun} {RG : R → Prop} (coleOf : J → Bell → Option Noun)
+    (sureOf : CR → Drv.Tbl NeedOrd) (setSure : CR → Drv.Tbl NeedOrd → CR)
+    (hsoft : SoftRetAll M lib coleOf) {st : CSt M TM J H CR} {s f : Noun}
+    (hI : InvC (M := M) (H := H) (CR := CR) lib regOf RG st) {out : Prod TM} {st' : CSt M TM J H CR}
+    (hp : pokeS (armsOf A0 env jet fold frozen regOf jetsOf newOf coleOf sureOf setSure) st (Ovum.full s f)
+      = some (out, st')) :
+    InvB lib st'.long ∧ CallsCover st'.long.code ∧ NaryOK (Treap.tap st'.cache.nary) := by
+  simp only [pokeS] at hp
+  obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
+  have hk' : anaArm env jet fold frozen (anaFuel env regOf) bakeFuel regOf jetsOf newOf s f st.long st.jets
+      st.hot = some r := hk
+  simp only [anaArm, Option.map_eq_some_iff] at hk'
+  obtain ⟨⟨rb, L', reg'⟩, hsk, rfl⟩ := hk'
+  have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
+  obtain ⟨hB, nb, hnb⟩ := skaPokeB_sound env hI.scan.invB (wf_root s) (normSock_yes s) hroot (tidy_root s) hsk
+  have hcov := skaPokeB_cover hI.cover hsk
+  split at hp
+  · cases hp
+    exact ⟨hB, hcov, hI.nary⟩
+  · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+    cases hp2
+    simp only [compileStep] at hp1
+    obtain ⟨q, hq, hp1⟩ := Option.bind_eq_some_iff.mp hp1
+    obtain ⟨p0, hp0, hp1⟩ := Option.map_eq_some_iff.mp hp1
+    cases hp1
+    refine ⟨hB, hcov, ?_⟩
+    simp only [if_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact hI.nary
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      have hu' : unaryArm coleOf sureOf setSure rb q.1 L' (jetsOf st.jets reg') st.hot
+          ({ st.cache with sccs := q.2 } : PokeM.Cache M TM CR) = some u := hu
+      exact unaryArm_nary hB hcov coleOf sureOf setSure (jetsOf st.jets reg') st.hot
+        (fun b hb => hsoft L' _ hB hcov b hb) hnb q.1 ({ st.cache with sccs := q.2 } : PokeM.Cache M TM CR)
+        hI.nary hu'
 
 end Formalization.SkaModel.Total

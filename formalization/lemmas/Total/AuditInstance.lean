@@ -18,3 +18,16 @@ open Formalization.SkaModel.Total
 #print axioms sccF_is
 #print axioms unaryArm_ret
 #print axioms fullAnswers_inst
+
+/-! The clause `nary` kept by the compile, and what a `%full` poke keeps. -/
+
+#print UnaryFuel
+#check @unaryRun_stable
+#check @naryOK_write
+#check @unaryArm_nary
+#check @fullKeeps_inst
+
+#print axioms unaryRun_stable
+#print axioms naryOK_write
+#print axioms unaryArm_nary
+#print axioms fullKeeps_inst
