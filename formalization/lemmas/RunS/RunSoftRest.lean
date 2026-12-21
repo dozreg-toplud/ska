@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftLeaves
+import lemmas.RunS.RunFamDef
 
 /-! # The rest of `S1Pre` at the state that `+run` hands back (track RN1, thirty-first run, Fable 5.2, 2026-12-20)
 
@@ -150,27 +151,6 @@ facts of the record that read no request (`CallS`), and three facts of the write
 register twice; no recorded register is a destination of the bond; a pending register is recorded nowhere, is
 no destination of the bond, and is pending at one call).  `AftApart` is a theorem here (`aftN_of`, from the
 ranks of `StOK.acyc` and (SHAPE)).  Executed: harness H55 / H56, rows `sPendUseBE`, `sReqUseBE`, `sD*`, `sq*`. -/
-
-/-- The block `y` is a home block of the call `e` at `o`: the block of the bond, `plain`, or the epilogue of a
-deferred `%mean`. -/
-def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
-  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body))
-
-/-- **(HOME)**: the register `x` is named only at home of the open call `e` at `o`.  No block of the open code
-but a home block names it (`blk`), nor does the terminator of the epilogue (`epi`); it is the source of no
-recorded request (`src`), in the need of no other callee (`ned`), the product of no call (`pro`), no proxy and
-what no proxy stands for (`nprox`, `ndef`), and in the need of no recorded request of another call (`oth`). -/
-structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
-  blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → ¬ HomeB o e y →
-    x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
-  epi : ∀ ep body b, e.kin = 2 → e.aux = some (ep, body) → HoonMap.get (unpM s.g) ep = some b →
-    x ∉ Opt.finRegs b.fin
-  src : ∀ y e', HoonMap.get s.soft y = some e' → ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x
-  ned : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → x ∉ flattenNeed e'.ned
-  pro : ∀ y e', HoonMap.get s.soft y = some e' → e'.kin = 0 → e'.pro ≠ x
-  nprox : HoonMap.get s.g.cond x = none
-  ndef : ∀ k c, HoonMap.get s.g.cond k = some c → c.1 ≠ x
-  oth : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → ∀ q ∈ e'.req, x ∉ flattenNeed q.2.1
 
 /-- **The facts of one open call that read no request**: the clauses of `CallP`, `K0P`, `K2P` that are about
 the record and the jumps alone. -/
@@ -516,5 +496,47 @@ theorem StOK.epi_labels {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
   | some c' =>
     exact absurd (Or.inr (Or.inl rfl))
       (hok.dom.apart o e epil c' he hs (by omega) epil (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk, body, ha⟩)))))
+
+/-! ## 5. (HOME) from the families (since 2026-12-21, run 35)
+
+The hypotheses `hH` and `hA` of `preR_of` from (FAM-HOME) of the state and (PEND-FAM) of the need handed back
+(`RunFamDef.lean`); with `hn`, `hd`, `hl` of sections 3 and 4, `preR_of_fam` takes the clauses that no theorem
+gives yet. -/
+
+/-- **(HOME) of the registers that an open call writes or will write**, from (FAM-HOME) and (PEND-FAM): a
+register of the need of a recorded request, a pending register and a destination of an op of the block of the
+bond are in the family of the call. -/
+theorem home_of_fam {s : GenSf TM} {laz : Lazy LS} (hF : FamHome s) (hP : PendFam s laz) :
+    (∀ o e, HoonMap.get s.soft o = some e → ∀ x, NdP (PendP s laz) o e x → Home s o e x) ∧
+    (∀ o e, HoonMap.get s.soft o = some e → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      ∀ x ∈ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, Home s o e x) := by
+  refine ⟨fun o e he x hx => ?_, fun o e he bO hb x hx => ?_⟩
+  · rcases hx with hq | ⟨en, hen, p, hp, hpo, hr⟩
+    · exact hF o e he x (Or.inr (Or.inl hq))
+    · obtain ⟨c, hc, hf⟩ := hP en hen p hp x hr
+      subst hpo
+      rw [he] at hc; cases hc
+      exact hF _ e he x hf
+  · refine hF o e he x (Or.inr (Or.inr ⟨renBlob (unproxy s.g.cond) bO, by rw [get_unpM, hb]; rfl, ?_⟩))
+    obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hx
+    exact List.mem_flatMap.2 ⟨p, hp, mem_famOp_dst hd⟩
+
+/-- **`PreR` from the families**: `preR_of` with `hH`, `hA` from (FAM-HOME) and (PEND-FAM), and `hn`, `hd`,
+`hl` from `StOK`. -/
+theorem preR_of_fam {need : Bell → Option NeedOrd} {s : GenSf TM} {laz : Lazy LS} (ok : StOK s)
+    (hF : FamHome s) (hP : PendFam s laz)
+    (hS : ∀ o e, HoonMap.get s.soft o = some e → CallS need s o e)
+    (hnd : ∀ o e, HoonMap.get s.soft o = some e → (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
+    (hRD : ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, ∀ bO,
+      HoonMap.get s.g.blocks o = some bO →
+        r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hPR : ∀ y r, PendP s laz y r → ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, r ∉ flattenNeed q.2.1)
+    (hPD : ∀ y r, PendP s laz y r → ∀ o bO, HoonMap.get s.g.blocks o = some bO →
+      r ∉ (bO.body.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst)
+    (hplt : ∀ y r, PendP s laz y r → r < s.g.re) (hPP : ∀ y y' r, PendP s laz y r → PendP s laz y' r → y = y') :
+    PreR need s (PendP s laz) :=
+  preR_of ok hS (home_of_fam hF hP).1 (home_of_fam hF hP).2 hnd hRD hPR hPD hplt hPP
+    (fun _ _ he => ok.ownL_nodup he) (fun _ _ _ _ he he' hne => ok.ownL_apart he he' hne)
+    (fun _ _ he => ok.ownL_lt he)
 
 end Formalization.SkaModel.RunSpec
