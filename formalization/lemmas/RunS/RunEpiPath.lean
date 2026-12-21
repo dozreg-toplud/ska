@@ -13,11 +13,12 @@ how `before` follows from them.
 1. `Edge s u t`: one step of `Before` (a jump of the terminator of the open code, or the `out` of an open call
    that is no tail call); `Before.step`, `Before.inv`, `Edge.lt`.
 2. `PFr n s s'` (THE PATH FRAME): a way of `s'` between two blocks below `n` that passes no `o` is a way of `s`.
-   `pfr_of_home`: from the edges, when every new block that an old block reaches has ONE old block as its home
-   (`+meet-lax` puts new blocks in front of what one block held, `StOK_cut`); `pfr_of_old`, `PFr.of_lt`,
-   `PFr.emit`: no old block changes.
+   `pfr_of_home`: from the edges, when every new block that an old block reaches has ONE old block as its home;
+   `PFr.cut`: its instance at the hypotheses of `StOK_cut` (`+meet-lax` puts new blocks in front of what one
+   block held); `pfr_of_old`, `PFr.of_lt`, `PFr.emit`: no old block changes.
 3. `ThP n s s' T th` (THE WAYS FROM `then.nex`): a way of `s'` from `th` to a block below `n` goes on from a
-   block of `T` (the targets of the goal) by a way of `s`.  `ThP.old`, `ThP.succ`, `ThP.comp`, `ThP.frame`.
+   block of `T` (the targets of the goal) by a way of `s`.  `ThP.old`, `ThP.succ`, `ThP.comp`, `ThP.frame`,
+   `ThP.emit`.
 4. `EpiFree s u`: `u` is behind no epilogue.  `BornP n s' th`: of the calls at or above `n` (born since), `th`
    is behind no epilogue and no block below `n` is.  `RecFr n s s'`: a call open at a block below `n` was open
    there with the same kind and `aux`.  `epiFree_of`: (EPI-DOM) of `th` in `s'` from (EPI-DOM) of the targets of
@@ -76,6 +77,31 @@ theorem Edge.lt {s : GenSf TM} (hok : StOK s) {u t : Nat} (he : Edge s u t) : u 
       rw [← hb] at hm
       simpa only [renBlob, finTargets_renFin] using hm
   · exact ⟨hok.key_lt hc, hok.soft.out u c hc hk⟩
+
+/-- An edge read on `blocks.gen` (the jump targets do not depend on `cond.gen`). -/
+theorem Edge.blk {s : GenSf TM} {u t : Nat} (he : Edge s u t) :
+    (∃ b0, HoonMap.get s.g.blocks u = some b0 ∧ t ∈ finTargets b0.fin) ∨
+      (∃ c, HoonMap.get s.soft u = some c ∧ c.kin ≠ 1 ∧ c.out = t) := by
+  rcases he with ⟨b, j, hb, hj, rfl⟩ | h
+  · rw [get_unpM] at hb
+    cases hg : HoonMap.get s.g.blocks u with
+    | none => rw [hg] at hb; cases hb
+    | some b0 =>
+      rw [hg] at hb
+      simp only [Option.map_some, Option.some.injEq] at hb
+      have hm : j.there ∈ finTargets b.fin := by
+        rw [finTargets_jmps]; exact List.mem_map_of_mem hj
+      rw [← hb] at hm
+      exact Or.inl ⟨b0, rfl, by simpa only [renBlob, finTargets_renFin] using hm⟩
+  · exact Or.inr h
+
+theorem Edge.of_blk {s : GenSf TM} {u t : Nat} {b0 : Blob} (hb : HoonMap.get s.g.blocks u = some b0)
+    (ht : t ∈ finTargets b0.fin) : Edge s u t := by
+  have hm : t ∈ finTargets (renBlob (unproxy s.g.cond) b0).fin := by
+    simpa only [renBlob, finTargets_renFin] using ht
+  rw [finTargets_jmps] at hm
+  obtain ⟨j, hj, e⟩ := List.mem_map.1 hm
+  exact Or.inl ⟨_, j, by rw [get_unpM, hb]; rfl, hj, e⟩
 
 /-- A way from a label that is no block ends there. -/
 theorem Before.of_ge {s : GenSf TM} (hok : StOK s) {o t x : Nat} (hx : s.g.bo ≤ x) (h : Before s o t x) : x = t := by
@@ -150,6 +176,38 @@ theorem PFr.of_lt {s s' : GenSf TM} (hok : StOK s)
 theorem PFr.emit {s : GenSf TM} (hok : StOK s) (b : Blob) : PFr s.g.bo s (emitS s b) :=
   PFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]) (fun _ _ => rfl)
 
+/-- **The path frame of a cut** (the shape of `StOK_cut`, `RunMeetLax.lean`): one block `o` gets new blocks in
+front of what it held.  `o` jumps to new blocks only; a new block jumps to new blocks or where `o` jumped; every
+other old block is as it was; the calls are the same. -/
+theorem PFr.cut {s s' : GenSf TM} (hok : StOK s) (o : Nat) (bo : Blob) (hbo : HoonMap.get s.g.blocks o = some bo)
+    (hso : s'.soft = s.soft)
+    (hb : ∀ x b, HoonMap.get s'.g.blocks x = some b →
+      (x ≠ o ∧ HoonMap.get s.g.blocks x = some b) ∨
+      ((x = o ∨ s.g.bo ≤ x) ∧ ∀ t ∈ finTargets b.fin, s.g.bo ≤ t ∨ (x ≠ o ∧ t ∈ finTargets bo.fin))) :
+    PFr s.g.bo s s' := by
+  refine pfr_of_home (fun t => if s.g.bo ≤ t then some o else none) (fun u t hu he => ?_) (fun u t c hu hc he => ?_)
+  · rcases he.blk with ⟨b, hb', ht⟩ | ⟨c, hc, hk, e⟩
+    · rcases hb u b hb' with ⟨_, h1⟩ | ⟨h1, h2⟩
+      · have he0 : Edge s u t := Edge.of_blk h1 ht
+        exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+      · have huo : u = o := h1.resolve_right (by omega)
+        rcases h2 t ht with h3 | ⟨h3, _⟩
+        · exact Or.inr ⟨h3, by rw [if_pos h3, huo]⟩
+        · exact absurd huo h3
+    · have he0 : Edge s u t := Or.inr ⟨c, by rw [← hso]; exact hc, hk, e⟩
+      exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+  · rw [if_pos hu] at hc
+    cases hc
+    rcases he.blk with ⟨b, hb', ht⟩ | ⟨c', hc', _, _⟩
+    · rcases hb u b hb' with ⟨_, h1⟩ | ⟨_, h2⟩
+      · have := (hok.lab u b h1).1
+        omega
+      · rcases h2 t ht with h3 | ⟨_, h3⟩
+        · exact Or.inl ⟨h3, by rw [if_pos h3]⟩
+        · exact Or.inr ⟨(hok.lab o bo hbo).2 t h3, Edge.of_blk hbo h3⟩
+    · rw [hso, hok.soft_none hu] at hc'
+      cases hc'
+
 /-! ## 3. The ways from `then.nex` -/
 
 /-- **THE WAYS FROM `th`**: a way of `s'` from `th` to a block below `n` that passes no `o` goes on from a block
@@ -186,6 +244,21 @@ theorem ThP.comp {n n1 : Nat} {s s1 s' : GenSf TM} {T T1 : Nat → Prop} {th2 : 
 theorem ThP.frame {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th : Nat} (h1 : ThP n s s1 T th)
     (h2 : PFr n1 s1 s') (hth : th < n1) (hn : n ≤ n1) : ThP n s s' T th :=
   fun o t ht hb => h1 o t ht (h2 o t th hth (by omega) hb)
+
+/-- **The ways from a block just emitted** go on from its jump targets. -/
+theorem ThP.emit {s : GenSf TM} (hok : StOK s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo) :
+    ThP s.g.bo s (emitS s b) (fun g => g ∈ finTargets b.fin) s.g.bo :=
+  ThP.succ (Nat.le_refl _) (fun y he => by
+    have hy : y ∈ finTargets b.fin := by
+      rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, _, _⟩
+      · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo = some b0 := hb0
+        rw [HoonMap.get_put, if_pos rfl] at hb0'
+        cases hb0'
+        exact ht
+      · have hc' : HoonMap.get s.soft s.g.bo = some c := hc
+        rw [hok.soft_none (Nat.le_refl _)] at hc'
+        cases hc'
+    exact ThP.old (PFr.emit hok b) hy (hb y hy))
 
 /-! ## 4. (EPI-DOM) -/
 
@@ -238,6 +311,16 @@ theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Na
     · exact d2 g hg' hbg
   · obtain ⟨d1, d2⟩ := h2 x c ep body hc hk ha (by omega)
     exact ⟨d1, fun u hu => d2 u (by omega)⟩
+
+/-- The calls below `n` are the same. -/
+theorem RecFr.of_lt {n : Nat} {s s' : GenSf TM} (h : ∀ o, o < n → HoonMap.get s'.soft o = HoonMap.get s.soft o) :
+    RecFr n s s' := fun x c' hx hc' => ⟨c', by rw [← h x hx]; exact hc', rfl, rfl⟩
+
+theorem RecFr.trans {n n1 : Nat} {s s1 s' : GenSf TM} (h1 : RecFr n s s1) (h2 : RecFr n1 s1 s') (hn : n ≤ n1) :
+    RecFr n s s' := fun x c' hx hc' => by
+  obtain ⟨c1, hc1, e1, e2⟩ := h2 x c' (by omega) hc'
+  obtain ⟨c0, hc0, d1, d2⟩ := h1 x c1 hx hc1
+  exact ⟨c0, hc0, e1.trans d1, e2.trans d2⟩
 
 /-- No call is born: nothing to show. -/
 theorem BornP.none {n : Nat} {s' : GenSf TM} {th : Nat} (h : ∀ x, n ≤ x → HoonMap.get s'.soft x = none) :

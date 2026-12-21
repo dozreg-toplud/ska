@@ -9,7 +9,7 @@ The clauses of `RunEpiPath.lean` across `bornS s1 B c region` (the block of the 
 `+soft-bond`): the head at `bo-gen + 3` hops to the block of the bond at `bo-gen + 2`, which hops to `last` at
 `bo-gen + 1`, which hops to the block of the call at `bo-gen`; the call goes on at `c.out`.
 
-* `PFr.born`, `RecFr.born`: nothing old changes.
+* `CallExt.pfr`, `CallExt.recFr`, `PFr.born`, `RecFr.born`: nothing old changes.
 * `ThP.born`: a way from the head to an old block goes on from a target of `B` or from `c.out`.
 * `born_head_free`: the head is not behind the epilogue of the call just born (its one jump is to the block of
   the bond).
@@ -34,6 +34,16 @@ theorem Edge.targ {s : GenSf TM} {u y : Nat} (he : Edge s u y) :
   rcases he with ⟨b, j, hb, hj, rfl⟩ | h
   · exact Or.inl ⟨b, hb, by rw [finTargets_jmps]; exact List.mem_map_of_mem hj⟩
   · exact Or.inr h
+
+/-- **The path frame of blocks that change nothing old** (`CallExt`). -/
+theorem CallExt.pfr {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (hok : StOK s1) :
+    PFr s1.g.bo s1 s3 := PFr.of_lt hok X.frame X.soft_old
+
+theorem CallExtX.pfr {ex : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat} (X : CallExtX ex s1 s3 region)
+    (hok : StOK s1) : PFr s1.g.bo s1 s3 := PFr.of_lt hok X.frame X.soft_old
+
+theorem CallExt.recFr {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) :
+    RecFr s1.g.bo s1 s3 := RecFr.of_lt X.soft_old
 
 section born
 variable (s1 : GenSf TM) (B : Blob) (c : SoftCall) (region : List Nat)
