@@ -16,13 +16,14 @@ sweeps of the driver: a fuel past which the result does not move, chosen classic
   (`memoNoCallees_skaPoke`, `allRG` of the old layer);
 * **`InvX`**, the invariant: `ScanInv` (`InvB`, a memo with no callees, registrations in `RG`), (CALLS-COVER),
   (CALLS-IN), `FlagsOK`, `SccsOK` of `sccs.cache`, `NaryOK` of `nary.cache`, `InlInv` of
-  `inl.cache` (a cached entry is what `+inlined` computes now).  `invX_empty`: it holds of the empty
+  `inl.cache` (a cached entry is what `+inlined` computes now), `CodeTidy` (the bells have tidy socks).  `invX_empty`: it holds of the empty
   state;
 * **`fullAnswersX`**: `FullAnswers (pokeS (armsXC ..)) (InvX lib RG)`;
 * **`fullKeepsX`**: a `%full` poke keeps `InvX`, every clause.
 
-Premises: `env.he = heSock` and `FastOK env RG` (on `Env`), and (SOFT-RET) on the tables of the instance
-(`SoftRetX`, the other track's debt).
+Premises: `env.he = heSock` and `FastOK env RG` (on `Env`), `RegsOK RG X` (on the readers of the registrations:
+emptying `new` keeps `RG`, and under `RG` the templates of `core` are nouns of tidy socks; `+cole-match` crashes
+where `+huge:so` does), and (SOFT-RET) on the tables of the instance (`SoftRetX`, the other track's debt).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -142,38 +143,13 @@ theorem unaryArmX_spec {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : Lo
   simp only [hu, Option.map_some]
   exact ⟨_, rfl, naryOK_write hc hn, inlInv_write hinl (sccX_sccT hfS hS hin hscc) _ _ _, rfl, rfl⟩
 
-/-! ## The scan keeps the memo with no callees and `RG` -/
-
-theorem skaPoke_rg {env : Env R} {RG : R → Prop} (hF : FastKeep env RG) {n : Nat} {root : Ident} {memo : Memo M}
-    {reg : R} {r : Callgraph M × M Bell (FDatum M) × Memo M × FDatum M × R} (hr : RG reg)
-    (h : skaPoke env n root memo reg = some r) : RG r.2.2.2.2 := by
-  unfold skaPoke at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨gr, hg, pr, -, rd', -, rfl⟩ := h
-  unfold skaCallgraph at hg
-  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp hg
-  exact (allRG (M := M) env memo hF n).2.2.1 root (SkaState.init reg) hr p hp
-
-/-- **`+ska-poke` keeps a memo with no callees and registrations in `RG`** (task 4). -/
-theorem skaPokeB_memo_rg {env : Env R} {RG : R → Prop} (hF : FastKeep env RG)
-    {jet : (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat}
-    {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell} (hM : MemoNoCallees L.memo) (hR : RG reg)
-    (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
-    MemoNoCallees L'.memo ∧ RG reg' := by
-  unfold skaPokeB at h
-  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
-  simp only [Prod.mk.injEq] at he
-  obtain ⟨-, rfl, rfl⟩ := he
-  exact ⟨memoNoCallees_skaPoke hM hsk, skaPoke_rg hF hR hsk⟩
-
 /-! ## The instance at its fuels, the invariant, `FullAnswers` -/
 
 /-- **The instance at its fuels**: `armsX` with `anaFuel`, `bakeFuel`, `sccFuelX`, `unaFuelX`. -/
 noncomputable abbrev armsXC (A0 : Arms M TM (JX M R) H (CRX M)) (env : Env R)
-    (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool) (newOf : R → Noun) :
+    (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool) (X : RegsX R) :
     Arms M TM (JX M R) H (CRX M) :=
-  armsX A0 env jet fold frozen (anaFuel env JX.reg) bakeFuel newOf sccFuelX (unaFuelX sccFuelX)
+  armsX A0 env jet fold frozen (anaFuel env (regX X)) bakeFuel X sccFuelX (unaFuelX sccFuelX)
 
 /-- **The invariant of the instance**, clause by clause; every clause holds of the empty state (`invX_empty`) and
 is kept by a `%full` poke (`fullKeepsX`). -/
@@ -185,6 +161,7 @@ structure InvX (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) 
   sccs : SccsOK st.long.code st.cache.sccs
   nary : NaryOK (Treap.tap st.cache.nary)
   inl : InlInv st.long st.jets st.cache.rest.inl
+  tidy : CodeTidy st.long.code
 
 /-- **`InvX` holds of the empty state**, with registrations in `RG`. -/
 theorem invX_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
@@ -199,23 +176,24 @@ theorem invX_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : 
     have h1 := (Treap.mem_tap _ k s).mp (tbl_get_mem _ k s hk)
     simp [Treap.get_empty] at h1
   inl := inlInv_empty _ _
+  tidy := codeTidy_empty
 
 /-- **Every `%full` poke returns** on the instance with nothing chosen but fuel, from every state where `InvX`
 holds. -/
 theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
-    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {newOf : R → Noun}
-    {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
+    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
+    {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hX : RegsOK RG X)
     (hsoft : SoftRetX M R lib sccFuelX) :
-    FullAnswers (pokeS (armsXC A0 env jet fold frozen newOf)) (InvX (M := M) (H := H) lib RG) := by
+    FullAnswers (pokeS (armsXC A0 env jet fold frozen X)) (InvX (M := M) (H := H) lib RG) := by
   intro st s f1 f2 hI
-  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen newOf hhe hfast hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
-    hI.flags s (C f1 f2) st.hot
+  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hhe hfast hX hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
+    hI.flags hI.tidy s (C f1 f2) st.hot
   obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk
   have hS := sccsOK_scan hI.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hI.scan.invB hI.callsIn hB hcov hold hI.inl
-  have hk' : (armsXC A0 env jet fold frozen newOf).skaPoke s (C f1 f2) st.long st.jets st.hot = some r := hk
+  have hk' : (armsXC A0 env jet fold frozen X).skaPoke s (C f1 f2) st.long st.jets st.hot = some r := hk
   simp only [pokeS, hk', Option.bind_some]
   split
   · exact ⟨_, rfl⟩
@@ -224,7 +202,7 @@ theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env 
       obtain ⟨e, he, -⟩ := Option.map_eq_some_iff.mp hnb
       exact ⟨e, he⟩
     obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hS hin hbc hq
-    obtain ⟨p, hp⟩ := compileStep_mono_some (armsXC A0 env jet fold frozen newOf)
+    obtain ⟨p, hp⟩ := compileStep_mono_some (armsXC A0 env jet fold frozen X)
       ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) r.1 q hq (fun _ => by
         obtain ⟨u, hu, -⟩ := unaryArmX_spec sccFuelX_ok hB hcov hin hfl hnb
           ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)) hS' hcls
@@ -234,25 +212,26 @@ theorem fullAnswersX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env 
 
 /-- **A `%full` poke keeps the invariant**, every clause. -/
 theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
-    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {newOf : R → Noun}
-    {RG : R → Prop} (hfast : FastOK env RG) (hsoft : SoftRetX M R lib sccFuelX)
+    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
+    {RG : R → Prop} (hfast : FastOK env RG) (hX : RegsOK RG X) (hsoft : SoftRetX M R lib sccFuelX)
     {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvX (M := M) (H := H) lib RG st)
     {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
-    (hp : pokeS (armsXC A0 env jet fold frozen newOf) st (Ovum.full s f) = some (out, st')) :
+    (hp : pokeS (armsXC A0 env jet fold frozen X) st (Ovum.full s f) = some (out, st')) :
     InvX lib RG st' := by
   simp only [pokeS] at hp
   obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
-  have hk' : scanArmX env jet fold frozen (anaFuel env JX.reg) bakeFuel newOf s f st.long st.jets st.hot
+  have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
       = some r := hk
-  obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, hsk⟩ :=
+  obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, hTk, hsk⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk'
+  have hT := hTk hI.tidy
   have hS := sccsOK_scan hI.sccs hold
   have hinl : InlInv r.2.1 r.2.2.1 st.cache.rest.inl :=
     inlInv_scan hI.scan.invB hI.callsIn hB hcov hold hI.inl
-  obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hI.scan.memo hI.scan.rg hsk
+  obtain ⟨hM, hR⟩ := skaPokeB_memo_rg hfast.1 hI.scan.memo (hX.fresh _ hI.scan.rg) hsk
   split at hp
   · cases hp
-    exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hI.nary, hinl⟩
+    exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS, hI.nary, hinl, hT⟩
   · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
     cases hp2
     simp only [compileStep] at hp1
@@ -268,7 +247,7 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
     unfold compiledMono at hp0
     split at hp0
     · cases hp0
-      exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS', hI.nary, hinl⟩
+      exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, hS', hI.nary, hinl, hT⟩
     · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
       cases hp0
       obtain ⟨u', hu', hn, hil, hs, -⟩ := unaryArmX_spec sccFuelX_ok hB hcov hin hfl hnb
@@ -281,6 +260,6 @@ theorem fullKeepsX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
       exact ⟨⟨hB, hM, hR⟩, hcov, hin, hfl, by
         show SccsOK r.2.1.code u'.2.sccs
         rw [hs]
-        exact hS', hn, hil⟩
+        exact hS', hn, hil, hT⟩
 
 end Formalization.SkaModel.Total

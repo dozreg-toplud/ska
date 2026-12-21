@@ -8,6 +8,7 @@ open Formalization.SkaModel.Total
 #check @bakeGraph_callsIn
 #check @skaPokeB_callsIn
 #check @skaPokeB_old
+#check @skaPokeB_memo_rg
 #check @scanArmX_ret
 #check @scanArmX_keeps
 
@@ -15,5 +16,6 @@ open Formalization.SkaModel.Total
 #print axioms bakeGraph_callsIn
 #print axioms skaPokeB_callsIn
 #print axioms skaPokeB_old
+#print axioms skaPokeB_memo_rg
 #print axioms scanArmX_ret
 #print axioms scanArmX_keeps

@@ -1,5 +1,6 @@
 import lemmas.Total.ScanLoopRet
 import lemmas.Total.Glue
+import lemmas.Ska.RegsKeep
 
 /-!
 # The scan arm with the poke's `+tarjan` and SCC loop returns, and what it keeps (track TOT, run sixteen)
@@ -193,40 +194,85 @@ def FlagsOK (code : M Bell (VarEntry M)) (fl : M Bell (Bool × Bool)) : Prop :=
 theorem flagsOK_empty (fl : M Bell (Bool × Bool)) : FlagsOK (Treap.empty : M Bell (VarEntry M)) fl :=
   fun b e h => by simp [Treap.get_empty] at h
 
+/-! ## The scan keeps the memo with no callees and `RG` -/
+
+theorem skaPoke_rg {env : Env R} {RG : R → Prop} (hF : FastKeep env RG) {n : Nat} {root : Ident} {memo : Memo M}
+    {reg : R} {r : Callgraph M × M Bell (FDatum M) × Memo M × FDatum M × R} (hr : RG reg)
+    (h : skaPoke env n root memo reg = some r) : RG r.2.2.2.2 := by
+  unfold skaPoke at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨gr, hg, pr, -, rd', -, rfl⟩ := h
+  unfold skaCallgraph at hg
+  obtain ⟨p, hp, rfl⟩ := Option.map_eq_some_iff.mp hg
+  exact (allRG (M := M) env memo hF n).2.2.1 root (SkaState.init reg) hr p hp
+
+/-- **`+ska-poke` keeps a memo with no callees and registrations in `RG`** (task 4). -/
+theorem skaPokeB_memo_rg {env : Env R} {RG : R → Prop} (hF : FastKeep env RG)
+    {jet : (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {n : Nat} {bf : BEnv M → Nat}
+    {root : Ident} {L L' : LongB M} {reg reg' : R} {rb : Bell} (hM : MemoNoCallees L.memo) (hR : RG reg)
+    (h : skaPokeB env jet fold frozen n bf root L reg = some (rb, L', reg')) :
+    MemoNoCallees L'.memo ∧ RG reg' := by
+  unfold skaPokeB at h
+  simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
+  obtain ⟨⟨pr, dats, memo', rd, reg''⟩, hsk, ⟨baked, vars'⟩, hbg, he⟩ := h
+  simp only [Prod.mk.injEq] at he
+  obtain ⟨-, rfl, rfl⟩ := he
+  exact ⟨memoNoCallees_skaPoke hM hsk, skaPoke_rg hF hR hsk⟩
+
 /-! ## The scan arm -/
 
-/-- **The scan arm of `%full` returns** (with its `+tarjan` and SCC loop), at the fuels `anaFuel`, `bakeFuel`. -/
+/-- The new bells of a poke are bells of the new code table. -/
+theorem newSeeks_tidy {old new : M Bell (VarEntry M)} (hT : CodeTidy new) :
+    ∀ p ∈ newSeeks old new, Tidy p.1.less := by
+  intro p hp
+  obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hp
+  have h1 := (Treap.mem_rap _ _ _).mp hq
+  rw [get_newCodeOf] at h1
+  split at h1
+  · cases h1
+  · exact hT q.1 q.2 h1
+
+/-- **The scan arm of `%full` returns** (with its `+tarjan`, its SCC loop and `+ska-cole-update`), at the fuels
+`anaFuel`, `bakeFuel`. -/
 theorem scanArmX_ret {lib : Lib} {env : Env R} (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool)
-    (fold frozen : Bool) (newOf : R → Noun) {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
+    (fold frozen : Bool) (X : RegsX R) {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
+    (hX : RegsOK RG X)
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hM : MemoNoCallees L.memo) (hR : RG j.reg)
-    (hcov : CallsCover L.code) (hfl : FlagsOK L.code j.flags) (s f : Noun) (hot : H) :
-    ∃ r, scanArmX env jet fold frozen (anaFuel env JX.reg) bakeFuel newOf s f L j hot = some r := by
-  obtain ⟨⟨rb, L', reg'⟩, hk⟩ := skaPokeB_ret jet fold frozen JX.reg hhe hfast hB hM hR s f hot
+    (hcov : CallsCover L.code) (hfl : FlagsOK L.code j.flags) (hT : CodeTidy L.code) (s f : Noun) (hot : H) :
+    ∃ r, scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f L j hot = some r := by
+  obtain ⟨⟨rb, L', reg'⟩, hk⟩ := skaPokeB_ret jet fold frozen (regX X) hhe hfast hB hM (hX.fresh _ hR) s f hot
+  have hk' : skaPokeB env (jet hot j) fold frozen (anaFuel env (regX X) s f L j) bakeFuel (Sock.mk Cape.yes s, f) L
+      (X.fresh j.reg) = some (rb, L', reg') := hk
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
   obtain ⟨hB', -⟩ := skaPokeB_sound env hB (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
   have hcov' := skaPokeB_cover hcov hk
   obtain ⟨sccs, fl', h1, h2, -⟩ := scanTail_ret hB' hcov' j.flags (fun b hb => by
     obtain ⟨e, he⟩ := (has_iff L.code b).mp hb
     exact hfl b e he)
+  obtain ⟨-, hR'⟩ := skaPokeB_memo_rg hfast.1 hM (hX.fresh _ hR) hk'
+  obtain ⟨cole, h4⟩ := coleUpdate_ret (hX.core _ hR') (X.arms reg') (fun _ _ => false)
+    (newSeeks L.code L'.code) j.cole (newSeeks_tidy (skaPokeB_codeTidy env hB hT hk'))
   unfold scanArmX scanX
-  simp only [hk, Option.bind_some, h1, h2, Option.map_some]
+  simp only [hk', Option.bind_some, h1, h2, h4, Option.map_some]
   exact ⟨_, rfl⟩
 
 /-- **What the scan arm keeps**, at any fuels: `InvB`, (CALLS-COVER), (CALLS-IN), the flags; the root bell has
-code; an old entry is kept whole; `cole` is not written; the registrations are those of `skaPokeB`. -/
+code; an old entry is kept whole; the bells keep tidy socks; the registrations are those of `skaPokeB` from the
+registrations of the state with `new` emptied. -/
 theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
-    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {newOf : R → Noun}
+    {fold frozen : Bool} {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {X : RegsX R}
     {L : LongB M} {j : JX M R} (hB : InvB lib L) (hcov : CallsCover L.code) (hcin : CallsIn L.code)
     (hfl : FlagsOK L.code j.flags) {s f : Noun} {hot : H} {r : Bell × LongB M × JX M R × Noun}
-    (h : scanArmX env jet fold frozen fuel bf newOf s f L j hot = some r) :
+    (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
     InvB lib r.2.1 ∧ CallsCover r.2.1.code ∧ CallsIn r.2.1.code ∧ FlagsOK r.2.1.code r.2.2.1.flags ∧
       (∃ nb, realOf r.2.1.code r.1 = some nb) ∧
-      (∀ b e, Treap.get L.code b = some e → Treap.get r.2.1.code b = some e) ∧ r.2.2.1.cole = j.cole ∧
-      skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L j.reg
+      (∀ b e, Treap.get L.code b = some e → Treap.get r.2.1.code b = some e) ∧
+      (CodeTidy L.code → CodeTidy r.2.1.code) ∧
+      skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L (X.fresh j.reg)
         = some (r.1, r.2.1, r.2.2.1.reg) := by
   unfold scanArmX scanX at h
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
-  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, rfl⟩ := h
+  obtain ⟨⟨rb, L', reg'⟩, hk, sccs, h1, fl, h2, cole, h4, rfl⟩ := h
   have hroot : (Sock.mk Cape.yes s, f).1 ≠ Sock.void := Sock.noConfusion
   obtain ⟨hB', hnb⟩ := skaPokeB_sound env hB (wf_root s) (normSock_yes s) hroot (tidy_root s) hk
   have hcov' := skaPokeB_cover hcov hk
@@ -238,6 +284,7 @@ theorem scanArmX_keeps {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell �
   cases h1'
   rw [h2] at h2'
   cases h2'
-  exact ⟨hB', hcov', skaPokeB_callsIn hB hcin hk, fun b e he => h3 b ⟨e, he⟩, hnb, skaPokeB_old hk, rfl, hk⟩
+  exact ⟨hB', hcov', skaPokeB_callsIn hB hcin hk, fun b e he => h3 b ⟨e, he⟩, hnb, skaPokeB_old hk,
+    fun hT => skaPokeB_codeTidy env hB hT hk, hk⟩
 
 end Formalization.SkaModel.Total

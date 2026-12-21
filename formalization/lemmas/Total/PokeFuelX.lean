@@ -21,10 +21,10 @@ variable {M : Type → Type → Type} [Treap M] {H R : Type}
 (OPT-IN). -/
 theorem fullAnswers_fuelX [Opt.MapKeys TM] (A0 : Arms M TM (JX M R) H (CRX M)) (Ps : Nat → Opt.Passes TM)
     {lib : Lib} {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool}
-    {newOf : R → Noun} {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
+    {X : RegsX R} {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hX : RegsOK RG X)
     (hsoft : SoftRetX M R lib sccFuelX)
-    (hopt : OptInAll (armsXC A0 env jet fold frozen newOf) Ps (InvX (M := M) (H := H) lib RG)) :
-    FullAnswers (pokeSF (armsXC A0 env jet fold frozen newOf) (optArm Ps)) (InvX (M := M) (H := H) lib RG) :=
-  fullAnswers_fuel _ _ (fullAnswersX A0 hhe hfast hsoft) (optAnswers_of_in hopt)
+    (hopt : OptInAll (armsXC A0 env jet fold frozen X) Ps (InvX (M := M) (H := H) lib RG)) :
+    FullAnswers (pokeSF (armsXC A0 env jet fold frozen X) (optArm Ps)) (InvX (M := M) (H := H) lib RG) :=
+  fullAnswers_fuel _ _ (fullAnswersX A0 hhe hfast hX hsoft) (optAnswers_of_in hopt)
 
 end Formalization.SkaModel.Total

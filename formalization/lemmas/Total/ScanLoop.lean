@@ -2,6 +2,7 @@ import lemmas.Total.SccLoopRet
 import lemmas.Total.ScanTab
 import lemmas.Ska.Tarjan
 import lemmas.Ska.PokeAna
+import lemmas.Total.ColeMatch
 
 /-!
 # The scan with the poke's own `+tarjan` and SCC loop (track TOT, run sixteen, task 2): the model
@@ -23,8 +24,10 @@ state, and the scan arm that is `skaPokeB` followed by it:
   `[| |]` in the order of `~(rep in scc)`, then each gets `+eval-finalized` of the table so far, in the same order.
   The map of flags is the pair `pure`, `total` of the entries of `code.long-ska`; the nomms are those of the table
   the scan leaves (the loop reads the nomm of the member it evaluates, which is there, and the FLAGS of its callees).
-* `scanX`: `skaPokeB` at a root identity, then `newSccs`, then `sccLoopT` from the flags of the state; the flags it
-  leaves are WRITTEN INTO THE STATE (`JX.flags`).  `scanArmX` is `scanX` at the root `[&+sub fol]` of `%full`.
+* `scanX`: `skaPokeB` at a root identity from the registrations with `new` emptied, then `newSccs`, then `sccLoopT`
+  from the flags of the state, then `+ska-cole-update` on the new bells (`coleUpdate`, `ColeMatch.lean`, since run
+  seventeen); the flags and the rings it leaves are WRITTEN INTO THE STATE (`JX.flags`, `JX.cole`).  `scanArmX` is
+  `scanX` at the root `[&+sub fol]` of `%full`.  `jetX` is the gate `jetted` of `+ska-poke`.
 
 `JX` is the rest of `long-ska` as the instance has it: the registrations of the scan model (`reg`), the rings
 `call.cole.jets` (`cole`), and the flags of the code table (`flags`).
@@ -90,34 +93,42 @@ def sccLoopT (nm : Bell → Option Nomm) (fl : M Bell (Bool × Bool)) : List (M 
   | [] => some fl
   | s :: l => (sccStepT nm fl s).bind fun fl' => sccLoopT nm fl' l
 
-/-- **The scan with its `+tarjan` and SCC loop**, at a root identity: `skaPokeB`, the SCCs of the new code, the
-loop from the flags of the state.  The root bell, the new `LongB`, the rest of `long-ska` with the registrations and
-the flags written, and `new`. -/
+/-- The new bells of a poke with their `seek`, in the order of `~(rep in ~(key by new-code))`. -/
+def newSeeks (old new : M Bell (VarEntry M)) : List (Bell × Cape) :=
+  (Treap.rap (newCodeOf old new)).map fun p => (p.1, p.2.seek)
+
+/-- **The gate `jetted`** of `+ska-poke` (Hoon 1846 to 1851): a bell with a ring, or one that `+cole-match` gives a
+ring by the registrations so far, this poke's included; no ring is hot.  The gate has no crash channel in the scan
+model (`Bool`): where `+cole-match` would crash it answers "no". -/
+def jetX (X : RegsX R) : H → JX M R → (Bell → Option Datum) → R → Bell → Bool :=
+  fun _ j dat reg c =>
+    (Treap.get j.cole c).isSome ||
+      match coleMatch c (match dat c with | none => Cape.yes | some d => d.seek) (X.core reg) (X.arms reg)
+          (fun _ _ => false) with
+      | some (some _) => true
+      | _ => false
+
+/-- The registrations the analysis of a poke starts from: those of the state with `new` emptied (Hoon 1819). -/
+def regX (X : RegsX R) : JX M R → R := fun j => X.fresh j.reg
+
+/-- **The scan of a poke with its tail** (`+ska-poke`, Hoon 1812 to 1935): `skaPokeB` at a root identity from the
+registrations with `new` emptied, then `+tarjan` on `new-code` (`newSccs`), the SCC loop from the flags of the state
+(`sccLoopT`), and `+ska-cole-update` on the new bells (`coleUpdate`, with no ring hot).  The flags and `call.cole`
+are written into the state; the product carries `(flop new.regs)`. -/
 def scanX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
-    (n : Nat) (bf : BEnv M → Nat) (newOf : R → Noun) (root : Ident) (L : LongB M) (j : JX M R) (hot : H) :
+    (n : Nat) (bf : BEnv M → Nat) (X : RegsX R) (root : Ident) (L : LongB M) (j : JX M R) (hot : H) :
     Option (Bell × LongB M × JX M R × Noun) :=
-  (skaPokeB env (jet hot j) fold frozen n bf root L j.reg).bind fun r =>
+  (skaPokeB env (jet hot j) fold frozen n bf root L (X.fresh j.reg)).bind fun r =>
     (newSccs (newCodeOf L.code r.2.1.code)).bind fun sccs =>
-      (sccLoopT (realOf r.2.1.code) j.flags sccs).map fun fl =>
-        (r.1, r.2.1, { j with reg := r.2.2, flags := fl }, newOf r.2.2)
+      (sccLoopT (realOf r.2.1.code) j.flags sccs).bind fun fl =>
+        (coleUpdate (X.core r.2.2) (X.arms r.2.2) (fun _ _ => false) (newSeeks L.code r.2.1.code) j.cole).map
+          fun cole => (r.1, r.2.1, ({ reg := r.2.2, cole := cole, flags := fl } : JX M R), X.new r.2.2)
 
 /-- **The scan arm of `%full`**: `scanX` at the root `[&+sub fol]`, at the fuel `fuel s f L j` of the analysis. -/
 def scanArmX (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
-    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (newOf : R → Noun) :
+    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R) :
     Noun → Noun → LongB M → JX M R → H → Option (Bell × LongB M × JX M R × Noun) :=
-  fun s f L j hot => scanX env jet fold frozen (fuel s f L j) bf newOf (Sock.mk Cape.yes s, f) L j hot
-
-/-- `scanArmX` is `anaArm` followed by `newSccs` and the loop. -/
-theorem scanArmX_eq (env : Env R) (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
-    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (newOf : R → Noun)
-    (s f : Noun) (L : LongB M) (j : JX M R) (hot : H) :
-    scanArmX env jet fold frozen fuel bf newOf s f L j hot =
-      (anaArm env jet fold frozen fuel bf JX.reg (fun j r => { j with reg := r }) newOf s f L j hot).bind fun r =>
-        (newSccs (newCodeOf L.code r.2.1.code)).bind fun sccs =>
-          (sccLoopT (realOf r.2.1.code) j.flags sccs).map fun fl =>
-            (r.1, r.2.1, { r.2.2.1 with flags := fl }, r.2.2.2) := by
-  unfold scanArmX scanX anaArm
-  cases skaPokeB env (jet hot j) fold frozen (fuel s f L j) bf (Sock.mk Cape.yes s, f) L j.reg <;> rfl
+  fun s f L j hot => scanX env jet fold frozen (fuel s f L j) bf X (Sock.mk Cape.yes s, f) L j hot
 
 /-! ## The loop on the treap is the loop on the lookups -/
 

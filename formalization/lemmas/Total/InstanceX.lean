@@ -24,7 +24,7 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
   READ FROM THE STATE (`JX.flags`, where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
   `nary.cache` and `sure.cache` from the cache, and written back, of the plan only what was asked (`unaryRunX`).
   The depth of `+inlined` and of the plan is the number of bells of the code table (a bound of the rank `rkOf`).
-* **`armsX`**: the scan `scanArmX` (`skaPokeB`, then `+tarjan` and the SCC loop), `+scc-of` = `sccArmF`,
+* **`armsX`**: the scan `scanArmX` (`skaPokeB`, then `+tarjan`, the SCC loop and `+ska-cole-update`), `+scc-of` = `sccArmF`,
   `+compile-unary` = `unaryArmX`; the other arms are those of `A0`.
 
 WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
@@ -39,9 +39,14 @@ WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
 3. `+scc-of` for a bell other than `func` is not threaded through the state, and need not be: after `+scc-of` of
    `func` every bell `func` reaches is a key, so every such call is a hit that hands the cache back as it was, at
    any fuel (`sccArmF_hits`, `SccOfSpec.lean`).  No difference from the Hoon is left here.
-4. `jets-hot` is read as empty (`scanTab`: no hot jet), and `+ska-cole-update` (Hoon 1935) is not modelled: `cole`
-   is not written by the scan.
-5. `+optimize`, the jetted root, `%jets`, `%fast` are the arms of `A0`.
+4. `jets-hot` is read as empty (`scanTab`: no hot jet; `coleUpdate` and `jetX` with no ring hot).
+   `+ska-cole-update` (Hoon 1935) IS in the scan since run seventeen (`scanX`, `ColeMatch.lean`): `call.cole` is
+   written for the new bells of the poke.  `back.cole` and `pend.jets` are not in the state (a `%full` poke writes
+   them, Hoon 1921 and `+cole-put`, and does not read them).
+5. The registrations are the parameter `R` of the scan model, with `+register-fast` a field of `Env`; the tail of
+   `+ska-poke` reads them through `X : RegsX R` (`core`, `arms`, `(flop new)`, and `new` emptied).  The gate `jetted`
+   is the parameter `jet`: the Hoon's is `jetX X` (`ScanLoop.lean`); the theorems hold of every `jet`.
+6. `+optimize`, the jetted root, `%jets`, `%fast` are the arms of `A0`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -225,10 +230,10 @@ def unaryArmX (fS : SccFuel M) (fU : UnaFuel M R) :
 (`scanArmX`), `+scc-of` (`sccArmF`), `+compile-unary` (`unaryArmX`); the other arms are those of `A0`. -/
 def armsX (A0 : Arms M TM (JX M R) H (CRX M)) (env : Env R)
     (jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool) (fold frozen : Bool)
-    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (newOf : R → Noun)
+    (fuel : Noun → Noun → LongB M → JX M R → Nat) (bf : BEnv M → Nat) (X : RegsX R)
     (fS : SccFuel M) (fU : UnaFuel M R) : Arms M TM (JX M R) H (CRX M) :=
   { A0 with
-    skaPoke := scanArmX env jet fold frozen fuel bf newOf
+    skaPoke := scanArmX env jet fold frozen fuel bf X
     sccOf := fun b L sccs => sccArmF (fS b L sccs) b L sccs
     compileUnary := unaryArmX fS fU }
 

@@ -13,10 +13,11 @@ open Formalization.SkaModel.Total
 #print sccLoopT
 #print scanX
 #print scanArmX
-#check @scanArmX_eq
+#print newSeeks
+#print jetX
+#print regX
 #check @get_sccStepT
 #check @get_sccLoopT
 
-#print axioms scanArmX_eq
 #print axioms get_sccStepT
 #print axioms get_sccLoopT

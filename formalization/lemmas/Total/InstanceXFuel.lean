@@ -53,10 +53,10 @@ theorem skaPokeB_fuel {env : Env R} {jet : (Bell → Option Datum) → R → Bel
 /-- **More fuel gives the same scan.** -/
 theorem scanArmX_fuel {env : Env R} {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool}
     {fold frozen : Bool} {fuel fuel' : Noun → Noun → LongB M → JX M R → Nat} {bf bf' : BEnv M → Nat}
-    {newOf : R → Noun} {s f : Noun} {L : LongB M} {j : JX M R} {hot : H} {r : Bell × LongB M × JX M R × Noun}
+    {X : RegsX R} {s f : Noun} {L : LongB M} {j : JX M R} {hot : H} {r : Bell × LongB M × JX M R × Noun}
     (hn : fuel s f L j ≤ fuel' s f L j) (hb : ∀ E, bf E ≤ bf' E)
-    (h : scanArmX env jet fold frozen fuel bf newOf s f L j hot = some r) :
-    scanArmX env jet fold frozen fuel' bf' newOf s f L j hot = some r := by
+    (h : scanArmX env jet fold frozen fuel bf X s f L j hot = some r) :
+    scanArmX env jet fold frozen fuel' bf' X s f L j hot = some r := by
   unfold scanArmX scanX at h ⊢
   obtain ⟨a, ha, h⟩ := Option.bind_eq_some_iff.mp h
   rw [skaPokeB_fuel hn hb ha]
@@ -197,18 +197,18 @@ theorem pokeS_full_congr {J CR : Type} (A B : Arms M TM J H CR) (st : CSt M TM J
 /-- **Past its bounds the instance does not depend on its fuels**: from a state where `InvX` holds, a `%full`
 poke of `armsX` at fuels past `anaFuel`, `bakeFuel`, `sccFuelX`, `unaFuelX sccFuelX` is the poke of `armsXC`. -/
 theorem fullPoke_fuelX (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
-    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {newOf : R → Noun}
-    {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG)
+    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
+    {RG : R → Prop} (hhe : env.he = Compiler.heSock) (hfast : FastOK env RG) (hX : RegsOK RG X)
     (hsoft : SoftRetX M R lib sccFuelX)
     {fuel : Noun → Noun → LongB M → JX M R → Nat} {bf : BEnv M → Nat} {fS : SccFuel M} {fU : UnaFuel M R}
-    (h1 : ∀ s f L j, anaFuel env JX.reg s f L j ≤ fuel s f L j) (h2 : ∀ E : BEnv M, bakeFuel E ≤ bf E)
+    (h1 : ∀ s f L j, anaFuel env (regX X) s f L j ≤ fuel s f L j) (h2 : ∀ E : BEnv M, bakeFuel E ≤ bf E)
     (h3 : ∀ b (L : LongB M) sccs, sccFuelX b L sccs ≤ fS b L sccs)
     (h4 : ∀ func scc L j c, unaFuelX (R := R) sccFuelX func scc L j c ≤ fU func scc L j c)
     {st : CSt M TM (JX M R) H (CRX M)} (hI : InvX (M := M) (H := H) lib RG st) (s f : Noun) :
-    pokeS (armsX A0 env jet fold frozen fuel bf newOf fS fU) st (Ovum.full s f) =
-      pokeS (armsXC A0 env jet fold frozen newOf) st (Ovum.full s f) := by
-  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen newOf hhe hfast hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
-    hI.flags s f st.hot
+    pokeS (armsX A0 env jet fold frozen fuel bf X fS fU) st (Ovum.full s f) =
+      pokeS (armsXC A0 env jet fold frozen X) st (Ovum.full s f) := by
+  obtain ⟨r, hk⟩ := scanArmX_ret jet fold frozen X hhe hfast hX hI.scan.invB hI.scan.memo hI.scan.rg hI.cover
+    hI.flags hI.tidy s f st.hot
   obtain ⟨hB, hcov, hin, hfl, ⟨nb, hnb⟩, hold, -, -⟩ :=
     scanArmX_keeps hI.scan.invB hI.cover hI.callsIn hI.flags hk
   have hS := sccsOK_scan hI.sccs hold
