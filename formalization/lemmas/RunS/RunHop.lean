@@ -970,6 +970,22 @@ structure NoJmp (s : GenSf TM) (t : Nat) : Prop where
   blk : ∀ o b, HoonMap.get s.g.blocks o = some b → t ∉ finTargets b.fin
   out : ∀ o e, HoonMap.get s.soft o = some e → e.kin ≠ 1 → e.out ≠ t
 
+/-- The block `x` is reached from the block `a` in the open code: by the jumps of the terminators and, from the
+block of the bond of an open call that is no tail call, by its `out` (the soft jump). -/
+inductive Reach (s : GenSf TM) (a : Nat) : Nat → Prop
+  | refl : Reach s a a
+  | jmp {x : Nat} {b : Blob} {j : Jmp} : Reach s a x → HoonMap.get (unpM s.g) x = some b → j ∈ Opt.getJmps b.fin →
+      Reach s a j.there
+  | soft {x : Nat} {c : SoftCall} : Reach s a x → HoonMap.get s.soft x = some c → c.kin ≠ 1 → Reach s a c.out
+
+/-- The block `t` is reached from the block `x` without passing the block `o` (the edges of `Reach`). -/
+inductive Before (s : GenSf TM) (o t : Nat) : Nat → Prop
+  | refl : Before s o t t
+  | jmp {x : Nat} {b : Blob} {j : Jmp} : x ≠ o → HoonMap.get (unpM s.g) x = some b → j ∈ Opt.getJmps b.fin →
+      Before s o t j.there → Before s o t x
+  | soft {x : Nat} {c : SoftCall} : x ≠ o → HoonMap.get s.soft x = some c → c.kin ≠ 1 → Before s o t c.out →
+      Before s o t x
+
 /-- **(JUMPS)** from `s` to `s'` with the excused targets `T`: an old block that is not in `T` and is no jump
 target of `s` is none of `s'`. -/
 def Jmps (s s' : GenSf TM) (T : Nat → Prop) : Prop := ∀ t, t < s.g.bo → ¬ T t → NoJmp s t → NoJmp s' t
