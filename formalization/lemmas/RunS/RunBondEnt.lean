@@ -368,4 +368,19 @@ theorem softSplit_bondPos_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List 
     · exact Or.inr (Or.inr he)
   · rw [h1] at hs; exact ShapeE.at_one hn hs
 
+/-- A register of a need is a register of its part at its own node. -/
+theorem RegAt.self (n : Need) (a y : Nat) (hy : y ∈ flattenNeed n) : RegAt n a a y := by
+  cases n with
+  | pair h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
+  | both r h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
+  | this r =>
+    rw [RegAt]
+    exact ⟨rfl, by simpa [flattenNeed] using hy⟩
+  | none => simp [flattenNeed] at hy
+  | lax g r h t => rw [RegAt]; exact ⟨rfl, hy⟩
+
+/-- **The born entry meets the three clauses**: the callee's need itself, at the node 1 and the prefix 1. -/
+theorem EntR.born (cn : Need) : EntR cn 1 cn 1 :=
+  ⟨ShapeE.of_at (ShapeAt.self cn 1), fun y hy => Or.inl (RegAt.self cn 1 y hy), PathE.one cn cn⟩
+
 end Formalization.SkaModel.RunSpec
