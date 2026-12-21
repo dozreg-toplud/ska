@@ -321,6 +321,10 @@ structure WkS (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s s' : GenSf TM)
   rnd : NodesOK s.sofp → ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
     ∀ m, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o → NApart p.node m) →
       ∀ x ∈ R o, NApart x.2.2.1 m
+  /-- (BOND-POS), since 2026-12-21 (run 33): a record at the call `o` is at the node 0, or at or under the node
+  of a soft label of `L` of the call -/
+  rsb : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
+    (x.2.2.1 = 0 ∨ x.2.2.1 = p.node ∨ (p.node ≠ 0 ∧ under p.node x.2.2.1))
 
 namespace WkS
 
@@ -367,7 +371,7 @@ theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM)
     fun _ _ => OpsSem.nil N P, fun l => by simp, fun o => ?_, fun _ _ => rfl, fun _ x hx => (by cases hx),
     fun o e _ a' _ => TakenR.refl _ _ _ (some []), fun _ x hx => (by cases hx),
     fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
-    fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩
   cases HoonMap.get s.soft o <;> rfl
 
 /-- A walk that reads no soft label is a walk with no record. -/
@@ -376,7 +380,8 @@ theorem WkS.of_wk {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM
     WkS N P Q s ⟨g', s.soft, s.sofp⟩ L K (fun _ => []) := by
   refine ⟨w.prep, w.cond_old, ?_, w.regs, w.nil, fun x _ => w.sem x, fun l => ?_, fun o => ?_, fun _ _ => rfl,
     fun _ x hx => (by cases hx), fun o e _ a' _ => ?_, fun _ x hx => (by cases hx), w.dfs,
-    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩
   · intro k e hk
     rcases w.cond_new k e hk with h | ⟨a, b, c, q, hq, hQ, ht⟩
     · exact Or.inl h
@@ -417,7 +422,13 @@ theorem WkS.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s1 s2 : G
     split at hl
     · cases hl
     · exact hl
-  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h1.prep.trans (h2.prep.recond s.g.cond), ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    (fun o x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h2.rsb o x hx
+        exact ⟨q, List.mem_append_right _ hq, p, hsp' _ _ hp, ho, hs⟩
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h1.rsb o x hx
+        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩)⟩
   rotate_left 11
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp

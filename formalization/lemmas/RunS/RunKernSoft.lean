@@ -151,7 +151,8 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     subst hl0
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
-      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩,
+      Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -216,7 +217,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           rw [List.mem_singleton.1 hx']
           exact look_rec_shape cn sur s.g g1 ned' h3' p hlook hrel
             (hL _ (List.mem_singleton.2 rfl) p hp ho.symm)
-        · rw [if_neg ho] at hx'; cases hx'), fun hN o0 => by
+        · rw [if_neg ho] at hx'; cases hx'), (fun hN o0 => by
         by_cases ho : o0 = p.o
         · simp only [if_pos ho]
           refine ⟨List.pairwise_singleton _ _, fun m hm x hx => ?_⟩
@@ -227,7 +228,16 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           · show NApart node' m
             rw [e]; exact hpm
         · simp only [if_neg ho]
-          exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩, ?_, ?_⟩
+          exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
+        have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
+        by_cases ho : o0 = p.o
+        · rw [if_pos ho] at hx'
+          rw [List.mem_singleton.1 hx']
+          refine ⟨_, List.mem_singleton.2 rfl, p, hp, ho.symm, ?_⟩
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · exact Or.inr (Or.inl e)
+        · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]

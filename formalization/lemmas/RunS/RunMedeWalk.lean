@@ -162,6 +162,10 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   rnd : NodesOK s.sofp → ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
     ∀ m, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o → NApart p.node m) →
       ∀ x ∈ R o, NApart x.2.2.1 m
+  /-- (BOND-POS), since 2026-12-21 (run 33): a record at the call `o` is at the node 0, or at or under the node
+  of a soft label of `L` of the call -/
+  rsb : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
+    (x.2.2.1 = 0 ∨ x.2.2.1 = p.node ∨ (p.node ≠ 0 ∧ under p.node x.2.2.1))
 
 namespace WkM
 
@@ -271,7 +275,8 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
     fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
-    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩⟩
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -336,7 +341,21 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
         exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (Or.inl rfl)
           (hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
       · simp only [if_neg ho]
-        exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩)⟩⟩
+        exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩), (fun o0 x hx => by
+      have hx' : x ∈ (if o0 = sp.o then R else []) := hx
+      by_cases ho : o0 = sp.o
+      · rw [if_pos ho] at hx'
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
+        refine ⟨_, List.mem_singleton.2 rfl, sp, hp, ho.symm, ?_⟩
+        have base : sp.node = 0 ∨ (sp.node ≠ 0 ∧ under sp.node sp.node) := by
+          by_cases h0 : sp.node = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩
+        rcases F (fun nd _ _ => nd = 0 ∨ (sp.node ≠ 0 ∧ under sp.node nd)) (halvesClosed_under sp.node)
+          (Or.inl rfl) base x hx' with h' | h'
+        · exact Or.inl h'
+        · exact Or.inr (Or.inr h')
+      · rw [if_neg ho] at hx'; cases hx')⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -598,7 +617,13 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
         exact hlab q hq (List.mem_map.2 ⟨q1, hq1, e⟩)
       · rcases List.mem_append.1 hx with hx | hx
         · exact b2 m (fun q hq p hp ho => hm q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
-        · exact b1 m (fun q hq p hp ho => hm q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+        · exact b1 m (fun q hq p hp ho => hm q (List.mem_append_left _ hq) p hp ho) x hx),
+    (fun o x hx => by
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h2.rsb o x hx
+        exact ⟨q, List.mem_append_right _ hq, p, hsp' _ _ hp, ho, hs⟩
+      · obtain ⟨q, hq, p, hp, ho, hs⟩ := h1.rsb o x hx
+        exact ⟨q, List.mem_append_left _ hq, p, hp, ho, hs⟩)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -892,7 +917,8 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
-    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
+    fun _ x hx => (by cases hx)⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

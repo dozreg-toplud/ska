@@ -5,10 +5,10 @@ import lemmas.RunS.RunBondPos
 
 The gates that RECORD a request of an entry at a soft label (`kern_gate_soft`, `collapse_gate_soft`: `WkS` of
 `RunSoftWalk.lean`) put no op in front of the block of a bond: their ops go in front of the blocks of the
-requests (`WkS.nil`), and the block of a request is no block of a bond.  **`WkS.bondPos`**: such a walk keeps
-(BOND-POS) when every record is at or under the node of a label of the walk of its call (`hsub`).  `hsub` is NOT
-a field of `WkS` yet: the proofs of the field `rnd` ((REQ-NODES)) have the fact at hand (`softRel_one`,
-`descend_sub`).  Used by no law yet.
+requests (`WkS.nil`), and the block of a request is no block of a bond (`hnb`).  **`WkS.bondPos`**: such a walk
+keeps (BOND-POS), every record being at or under the node of a label of the walk of its call (the field `rsb`
+of `WkS`; `WkM` of `+mede` has the same field, but its walk also puts the `imm` ops of the known leaves in front
+of the bond, which are not treated here).  Used by no law yet.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -21,9 +21,15 @@ open Lazy
 
 theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
     {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hB : BondPos s)
-    (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none)
-    (hsub : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ Sub p.node x.2.2.1) :
-    BondPos s' := by
+    (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) : BondPos s' := by
+  have hsub : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ Sub p.node x.2.2.1 := by
+    intro o x hx
+    obtain ⟨q, hq, p, hp, ho, hs⟩ := W.rsb o x hx
+    refine ⟨q, hq, p, hp, ho, ?_⟩
+    rcases hs with e | e | h'
+    · exact Or.inl e
+    · rw [e]; exact Sub.refl _
+    · exact Or.inr h'
   have old : ∀ o c', HoonMap.get s'.soft o = some c' →
       ∃ c, HoonMap.get s.soft o = some c ∧ c' = { c with req := R o ++ c.req } := by
     intro o c' hc'
