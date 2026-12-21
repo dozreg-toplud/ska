@@ -28,3 +28,9 @@ open Formalization.SkaModel.Total
 #print axioms compileScc_ret
 #print axioms ListOrder.mono
 #print axioms compileAll_ret
+
+#check @compileUnary_ret
+#print axioms calledM_of
+#print axioms get_cached
+#print axioms get_map
+#print axioms compileUnary_ret
