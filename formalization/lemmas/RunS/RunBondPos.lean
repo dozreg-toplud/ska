@@ -462,6 +462,53 @@ theorem ShapeAt.regAt : ∀ (cn : Need) (a node : Nat) (e : Need), ShapeAt cn a 
         · cases hy'
       · cases hn
 
+theorem RootR.innerL {n e : Need} (h : RootR n e) : ∀ x ∈ innerRegs n, x ∈ innerRegs e := by
+  rcases h with rfl | ⟨rfl, r, rfl⟩ | ⟨h, t, r, rfl, rfl⟩
+  · exact fun x hx => hx
+  · intro x hx; cases hx
+  · intro x hx; exact hx
+
+/-- **A register strictly below the top of the callee's need at the node of a need of (ENT-SHAPE) is a register
+strictly below the top of that need** (the converse of `ShapeAt.belowAt`): what is `BelowAt` at the node of a
+soft label is a register of the entry at the label. -/
+theorem ShapeAt.below_inner : ∀ (cn : Need) (a node : Nat) (e : Need), 1 ≤ a → ShapeAt cn a node e →
+    ∀ x, BelowAt cn a node x → x ∈ innerRegs e
+  | Need.pair h t, a, node, e, ha, hs, x, hb => by
+    rw [ShapeAt] at hs; rw [BelowAt] at hb
+    rcases hs with ⟨hna, hr⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hb with ⟨_, hx⟩ | ⟨hne, _⟩
+      · exact hr.innerL x hx
+      · exact absurd hna hne
+    · rcases hb with ⟨hna, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨hu', _⟩⟩
+      · exact absurd hna hne
+      · exact ShapeAt.below_inner h _ _ _ (by omega) h1 x h2
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu hu') (by omega)
+    · rcases hb with ⟨hna, _⟩ | ⟨_, ⟨hu', _⟩ | ⟨_, h2⟩⟩
+      · exact absurd hna hne
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu' hu) (by omega)
+      · exact ShapeAt.below_inner t _ _ _ (by omega) h1 x h2
+  | Need.both r h t, a, node, e, ha, hs, x, hb => by
+    rw [ShapeAt] at hs; rw [BelowAt] at hb
+    rcases hs with ⟨hna, hr⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hb with ⟨_, hx⟩ | ⟨hne, _⟩
+      · exact hr.innerL x hx
+      · exact absurd hna hne
+    · rcases hb with ⟨hna, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨hu', _⟩⟩
+      · exact absurd hna hne
+      · exact ShapeAt.below_inner h _ _ _ (by omega) h1 x h2
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu hu') (by omega)
+    · rcases hb with ⟨hna, _⟩ | ⟨_, ⟨hu', _⟩ | ⟨_, h2⟩⟩
+      · exact absurd hna hne
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu' hu) (by omega)
+      · exact ShapeAt.below_inner t _ _ _ (by omega) h1 x h2
+  | Need.none, a, node, e, _, _, x, hb => by rw [BelowAt] at hb; cases hb
+  | Need.this r, a, node, e, _, _, x, hb => by rw [BelowAt] at hb; cases hb
+  | Need.lax g r h t, a, node, e, _, hs, x, hb => by
+    rw [ShapeAt] at hs; rw [BelowAt] at hb
+    rcases hs with ⟨_, hr⟩ | ⟨hne, _⟩
+    · exact hr.innerL x hb.2
+    · exact absurd hb.1 hne
+
 /-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
 strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
 the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
