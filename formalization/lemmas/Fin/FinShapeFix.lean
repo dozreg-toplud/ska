@@ -2,6 +2,7 @@ import lemmas.Fin.FinShapeBake
 import lemmas.Fin.FinShapeCong
 import lemmas.Total.PesNorm
 import lemmas.Total.DrvStatic
+import lemmas.Fin.FinShapeTop
 
 /-!
 # (NEED-FIX) from (SHAPE-SIM): the final pass of a recursive SCC finds the shapes of the sweeps (track FIN, run ten)
@@ -173,6 +174,16 @@ theorem callsOf_eq : ∀ nm : Nomm, callsOf nm = Total.callB nm := by
     | none => simp only [callsOf, Total.callB, ihp, ihq]
     | some x => obtain ⟨b, y⟩ := x; simp only [callsOf, Total.callB, ihp, ihq]
   | _ => simp only [callsOf, Total.callB, *]
+
+/-- **`env_of_run` with `SimSum T` in the place of `RdHyp T`**: of the laws of `+run-shape` only the simulation
+in its way-sum form is left as a hypothesis ((INLINE) and `HotOK` stand as before). -/
+theorem env_of_run_sim {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
+    (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
+    (hi : InlAnnot T) (hsim : SimSum T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
+    {log : List Ev} (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
+    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
+  env_of_run_shape hT hc hn hl hf hi (sureOfDone_of_sim hsim (sureOfSweep_of hc hn hi)) h
 
 end Drv
 end Formalization.SkaModel.RunSpec
