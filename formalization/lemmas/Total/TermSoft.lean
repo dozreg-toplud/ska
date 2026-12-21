@@ -1221,4 +1221,20 @@ theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env 
     (member_softEnt he hh hc hx hm h3 (rk := False) (rank := fun _ => 0) (fun hk => hk.elim))
   exact fun x b hb => (T.lab x b hb).2
 
+/-- **`PesHyp` is a theorem** under the statics (run thirteen): its one clause is `pesLab_of`. -/
+theorem pesHyp_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
+    PesHyp env (sndOf code) nm cape dat :=
+  ⟨fun _ _ _ _ hm h3 hs => pesLab_of he hh hc hx hm h3 hs⟩
+
+/-- **`member` at `%done` returns**, pessimized or not, under the statics, `TailHyp` and a strictly normal
+previous shape: `memberDone_pes_ret` without `PesHyp`. -/
+theorem memberDone_tail_ret {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code))
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    (H : TailHyp env (sndOf code) nm cape dat)
+    {b : Bell} (hb : b.less = Sock.mk cape dat) (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
+    (hp : ∀ p, prev = some p → SNormO p) :
+    (memberDone env (sndOf code) b nm keep was prev topB).isSome = true :=
+  memberDone_pes_ret he hh hc hx H (pesHyp_of he hh hc hx cape dat) hb keep was prev topB hp
+
 end Formalization.SkaModel.Total

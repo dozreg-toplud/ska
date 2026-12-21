@@ -17,6 +17,8 @@ open Formalization.SkaModel.Total
 #check @softEnt_of_blk
 #check @member_softBlk
 #check @member_softEnt
+#check @pesHyp_of
+#check @memberDone_tail_ret
 #check @SoftBlk
 #check @Join
 #check @tailStraight_of
@@ -40,5 +42,7 @@ open Formalization.SkaModel.Total
 #print axioms softEnt_of_blk
 #print axioms member_softBlk
 #print axioms member_softEnt
+#print axioms pesHyp_of
+#print axioms memberDone_tail_ret
 #print axioms tailStraight_of
 #print axioms pesLab_of
