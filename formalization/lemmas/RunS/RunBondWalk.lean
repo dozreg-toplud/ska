@@ -135,4 +135,26 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
     exact good _ hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
   · rw [hK0 ho] at hop; cases hop
 
+/-- **(BOND-POS) across a step that changes no block of a bond** (`Step` of `RunStep.lean`, the step that the
+laws take; `hT` is what `Step.okS` asks of a law already: the changed old blocks are `Bare`): the open calls are
+the same and every label behind is at or under an old label of its call.  This is the default of the carrier:
+a site of the law that emits only in front of the blocks of entries owes nothing more. -/
+theorem BondPos.ofStep {s s' : GenSf TM} {T : Nat → Prop} {Tg : List Nat → Prop} (hB : BondPos s) (hok : StOK s)
+    (st : Step s.g s'.g T Tg) (hT : ∀ x, x < s.g.bo → T x → Bare s x) (hso : s'.soft = s.soft)
+    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+      Sub p.node p'.node) : BondPos s' := by
+  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
+  intro o c' hc' b' hb'
+  rw [hso] at hc'
+  have hlt : o < s.g.bo := by
+    have hk := hok.soft.key o c' hc'
+    cases hb0 : HoonMap.get s.g.blocks o with
+    | none => rw [hb0] at hk; cases hk
+    | some b0 => exact (hok.lab o b0 hb0).1
+  have hnT : ¬ T o := fun h => by
+    have := (hT o hlt h).1
+    rw [hc'] at this; cases this
+  rw [st.frame o hlt hnT] at hb'
+  exact ⟨b', [], hb', rfl, fun op hop => by cases hop⟩
+
 end Formalization.SkaModel.RunSpec
