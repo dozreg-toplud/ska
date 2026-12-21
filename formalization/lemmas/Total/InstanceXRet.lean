@@ -174,16 +174,20 @@ def SoftRetX (M : Type → Type → Type) [Treap M] (R : Type) (lib : Lib) (fS :
     CallsCover L.code → CallsIn L.code → FlagsOK L.code j.flags → SccsOK L.code sccs →
     ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX fS L j sccs scc) (sccX fS L sccs scc b)
 
-/-- **The driver returns, and past a bound its result does not depend on the fuel**; the `nary` it leaves has
-strictly normal needs. -/
-theorem unaryRunX_stable {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
+/-- **The driver on the whole plan returns, and past a bound its results do not depend on the fuel**; the `nary`
+it leaves has strictly normal needs. -/
+theorem unaryRunP_parts {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
     (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
     {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {func : Bell} {nm : Nomm}
     (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
     (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
     (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX fS L j sccs scc) (sccX fS L sccs scc b))
     (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
-    ∃ fuel u, NaryOK u.2.1.nary ∧ ∀ k, unaryRunX fS L j sccs scc func c0 (fuel + k) = some u := by
+    ∃ fuel r u, NaryOK u.2.1.nary ∧ ∀ k,
+      Drv.compileAll (tabX fS L j sccs scc) (fuel + k)
+          (planU (tabX fS L j sccs scc) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c0 [] = some r ∧
+        Drv.compileUnary (tabX fS L j sccs scc) (fuel + k) (tapKeys scc) (ordX fS L j sccs scc func).2 func
+          r.1 r.2 = some u := by
   have hs : SccIs L.code (sccX fS L sccs scc) := sccX_is hfS hS hin hscc
   have e : tabX fS L j sccs scc =
       withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
@@ -208,12 +212,28 @@ theorem unaryRunX_stable {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : 
   have hfm : func ∈ tapKeys scc :=
     (mem_tapKeys scc func).mpr ((has_iff scc func).mp ((hscc func).mpr ⟨CReach.refl _, CReach.refl _⟩))
   have ef : tapKeys scc = sccX fS L sccs scc func := by simp [sccX, hfm]
-  refine ⟨fuel, u, hn, fun k => ?_⟩
+  refine ⟨fuel, r, u, hn, fun k => ?_⟩
   have e1 := (hr k).1
   have e2 := (hr k).2
-  unfold unaryRunX ordX tab0X
-  rw [e, ef, e1]
-  exact e2
+  unfold ordX tab0X
+  rw [e, ef]
+  exact ⟨e1, e2⟩
+
+/-- **The driver returns, and past a bound its result does not depend on the fuel**; the `nary` it leaves has
+strictly normal needs.  The run is `demandRun` (`Demand.lean`): of the plan it keeps the SCCs that were asked. -/
+theorem unaryRunX_stable {lib : Lib} {fS : SccFuel M} (hfS : SccFuelOK fS) {L : LongB M} {j : JX M R}
+    (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code) (hfl : FlagsOK L.code j.flags)
+    {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit} {func : Bell} {nm : Nomm}
+    (hfunc : realOf L.code func = some nm) (hS : SccsOK L.code sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hsoft : ∀ b, (∃ m, realOf L.code b = some m) → SoftRet (tabX fS L j sccs scc) (sccX fS L sccs scc b))
+    (c0 : Drv.Cache) (hc : NaryOK c0.nary) :
+    ∃ fuel u, NaryOK u.2.1.nary ∧ ∀ k, unaryRunX fS L j sccs scc func c0 (fuel + k) = some u := by
+  obtain ⟨N0, r, u, hn, hr⟩ := unaryRunP_parts hfS hI hcov hin hfl hfunc hS hscc hsoft c0 hc
+  obtain ⟨N, keep, hd⟩ := demandRun_stable
+    (cands := asksU (tabX fS L j sccs scc) (ordX fS L j sccs scc) func ++
+      asksOf (tabX fS L j sccs scc) (ordX fS L j sccs scc func)) hr
+  exact ⟨N, _, naryOK_prune keep hn, hd⟩
 
 /-- The fuel `n` of the sweeps is enough: the driver returns at `n`, and more fuel changes nothing. -/
 def UnaryFuelX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)

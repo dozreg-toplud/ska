@@ -6,6 +6,7 @@ open Formalization.SkaModel.Total
 
 #check @inlinedM_mono
 #check @withInl_const
+#check @unaryRunP_parts
 #check @unaryRunX_stable
 #check @unaryArmX_spec
 #check @skaPokeB_memo_rg

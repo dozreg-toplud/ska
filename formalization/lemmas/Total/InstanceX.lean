@@ -1,5 +1,6 @@
 import lemmas.Total.Instance
 import lemmas.Total.ScanLoop
+import lemmas.Total.Demand
 
 /-!
 # The instance that is the Hoon's function (track TOT, run sixteen, task 1): the definitions
@@ -21,17 +22,17 @@ computable; the fuels are parameters (`fuel`, `bf` of the scan, `fS` of `+scc-of
   are `~(tap in scc)` of its argument (`tapKeys scc`).  The SCC of another bell (a callee compiled on demand, Hoon
   4594; a candidate of `+inlined`, Hoon 3361) is what `+scc-of` gives on `sccs.cache` (`sccRead`).  The flags are
   READ FROM THE STATE (`JX.flags`, where the SCC loop of the scan wrote them), `call.cole` from `JX.cole`,
-  `nary.cache` and `sure.cache` from the cache, and written back.  The depth of `+inlined` and of the plan is the
-  number of bells of the code table (a bound of the rank `rkOf`).
+  `nary.cache` and `sure.cache` from the cache, and written back, of the plan only what was asked (`unaryRunX`).
+  The depth of `+inlined` and of the plan is the number of bells of the code table (a bound of the rank `rkOf`).
 * **`armsX`**: the scan `scanArmX` (`skaPokeB`, then `+tarjan` and the SCC loop), `+scc-of` = `sccArmF`,
   `+compile-unary` = `unaryArmX`; the other arms are those of `A0`.
 
 WHAT THE INSTANCE STILL DOES NOT FOLLOW IN THE HOON:
 
-1. The list `planU` in place of the compile on demand (`+callee-compiled`, Hoon 4590): the model compiles every SCC
-   that a member's nomm may ask the need of; the Hoon compiles a callee when `+callee-need` reaches it (a pure call
-   whose product is not used is dropped before that, Hoon 3985).  So the model's `nary.cache` and `sure.cache` may
-   hold bells the Hoon has not compiled yet.
+1. The compile on demand (`+callee-compiled`, Hoon 4590) is not run in place: the SCCs of the list `planU` are
+   compiled callees first, and the cache keeps of them those that a compile ASKED the need of (`demandRun`,
+   `Demand.lean`, run seventeen; a pure call whose product is not used is dropped before the ask, Hoon 3985).  The
+   cache is the Hoon's (executed, both orders of the tie programs); that the two are one function is not proved.
 2. `inl.cache` is not in the state: `+inlined` is computed again where the Hoon reads its cache.
 3. `+scc-of` for a bell other than `func` does not write `sccs.cache` (the Hoon threads it; on a hit they agree).
 4. `jets-hot` is read as empty (`scanTab`: no hot jet), and `+ska-cole-update` (Hoon 1935) is not modelled: `cole`
@@ -116,12 +117,23 @@ the code table". -/
 def tabX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit) : Drv.Tab :=
   withInl (tab0X L j) (ordX fS L j sccs scc) (fun _ => (Treap.tap L.code).length)
 
-/-- The driver at the fuel `n` of its sweeps: the plan, then `+compile-unary` of `func`. -/
-def unaryRunX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
+/-- The driver of run sixteen at the fuel `n` of its sweeps: the whole plan, then `+compile-unary` of `func`.  Its
+cache holds every SCC of the plan (finding 17.2); `unaryRunX` is the run of the instance. -/
+def unaryRunP (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
     (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
   (Drv.compileAll (tabX fS L j sccs scc) n
     (planU (tabX fS L j sccs scc) (ordX fS L j sccs scc) (Treap.tap L.code).length func) c []).bind fun r =>
     Drv.compileUnary (tabX fS L j sccs scc) n (tapKeys scc) (ordX fS L j sccs scc func).2 func r.1 r.2
+
+/-- **The driver at the fuel `n` of its sweeps**: `+compile-unary` of `func`, with of the plan only the SCCs that a
+compile asked the need of (`demandRun`, `Demand.lean`: the compile on demand of `+callee-compiled`, Hoon 4590). -/
+def unaryRunX (fS : SccFuel M) (L : LongB M) (j : JX M R) (sccs : M Bell (M Bell Unit)) (scc : M Bell Unit)
+    (func : Bell) (c : Drv.Cache) (n : Nat) : Option (Straight TM × Drv.Cache × List Drv.Ev) :=
+  demandRun (tabX fS L j sccs scc) n
+    (planU (tabX fS L j sccs scc) (ordX fS L j sccs scc) (Treap.tap L.code).length func)
+    (asksU (tabX fS L j sccs scc) (ordX fS L j sccs scc) func ++
+      asksOf (tabX fS L j sccs scc) (ordX fS L j sccs scc func))
+    (tapKeys scc) (ordX fS L j sccs scc func).2 func c
 
 /-- The fuel of the sweeps of the driver, as a function of what `+compile-unary` is called with. -/
 abbrev UnaFuel (M : Type → Type → Type) (R : Type) :=

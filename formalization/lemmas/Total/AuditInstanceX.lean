@@ -11,6 +11,7 @@ open Formalization.SkaModel.Total
 #print tab0X
 #print ordX
 #print tabX
+#print unaryRunP
 #print unaryRunX
 #print unaryArmX
 #print armsX
