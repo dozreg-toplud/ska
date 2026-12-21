@@ -1,5 +1,6 @@
 import lemmas.RunS.RunCollapse
 import lemmas.RunS.RunSplit
+import lemmas.RunS.RunEpiPath
 
 /-! # (COLLAPSE) for every need: the law of `+collapse-lazy-atom` (track RN1, 2026-12-17, Fable 5.2)
 
@@ -212,6 +213,8 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
   old : ∀ x, x < s.g.bo → HoonMap.get (unpM s3.g) x =
     (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, (if x = th then Kh else []) ++ b.body, b.fin⟩
   jumps : Jmps s s3 NoT
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; a new block jumps nowhere -/
+  edges : EJ s.g.bo s s3 NoT
   /-- since 2026-12-20: no jump is made at all (for (TH-NOJMP)) -/
   jall : ∀ t, NoJmp s t → NoJmp s3 t
   nodef : ∀ x, NoDef s x → (∀ p ∈ Kh, Opt.aliasDst p ≠ some x) → NoDef s3 x
@@ -238,7 +241,8 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
         · rw [if_pos ht, h]
         · exact absurd ht.symm (h o' c hc).2.1
       · rw [if_neg ht]), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
-    Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, fun t h => h.prepU rfl _ hU,
+    Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, EJ.prepU hok.elt _ rfl _ hU,
+    fun t h => h.prepU rfl _ hU,
     fun x hx hd => ?_⟩
   refine hx.prepU rfl _ hU (fun o p hp' d hd' e => ?_)
   have hp'' : p ∈ (if o = th then Kh else []) := hp'
@@ -254,6 +258,8 @@ theorem HeadOK.emitBom {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK
     (fun x hx => by simp [Opt.finRegs] at hx) (fun t ht => by simp [finTargets] at ht), H.soft, H.sofp, H.cond,
     H.tags, Nat.le_succ_of_le H.bo_le, H.re_le, fun x hx => ?_,
     fun t ht hn h => (H.jumps t ht hn h).emit _ (by simp [finTargets]),
+    H.edges.trans (EJ.emit H.ok (T := NoT) _ (fun t ht => by simp [finTargets] at ht)) H.bo_le
+      (fun _ hf => hf.elim),
     fun t h => (H.jall t h).emit _ (by simp [finTargets]),
     fun x hx hd => (H.nodef x hx hd).emit _ (fun d hd' => by simp [Opt.blockDefs] at hd')⟩
   rw [get_unpM_emitS, if_neg (by have := H.bo_le; omega)]
@@ -699,7 +705,8 @@ theorem collapse_lax_front {s : GenSf TM} (hok : StOK s) {th g0 r : Nat} {hh t :
 /-- One more register. -/
 theorem HeadOK.re {s s3 : GenSf TM} {th : Nat} {Kh : List Pole} (H : HeadOK s s3 th Kh) : HeadOK s (reS s3) th Kh :=
   ⟨StOK_re H.ok, H.soft, H.sofp, H.cond, H.tags, H.bo_le, Nat.le_succ_of_le H.re_le, H.old,
-    fun t ht hn h => (H.jumps t ht hn h).same rfl rfl, fun t h => (H.jall t h).same rfl rfl, fun x hx hd => (H.nodef x hx hd).same rfl rfl rfl⟩
+    fun t ht hn h => (H.jumps t ht hn h).same rfl rfl, H.edges.tail rfl rfl,
+    fun t h => (H.jall t h).same rfl rfl, fun x hx hd => (H.nodef x hx hd).same rfl rfl rfl⟩
 
 /-- A request that can be honoured about an atom looks at the whole noun only. -/
 theorem looks_one_of_fill {m : Regs} {o : Nat} {sur : Sure LS} {n : Nat} {f : Form}

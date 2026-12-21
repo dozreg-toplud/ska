@@ -542,6 +542,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   req_old := ReqOld.of_eq (fun x _ => by rw [K.soft])
   run := fun w v f rs hW hN hRA _ => K.run w v f rs hW hN hRA
   jumps := K.jumps
+  edges := K.edges
   defs := K.defs
   nodef := K.nodef
   nojmp := K.nojmp

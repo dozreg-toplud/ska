@@ -615,6 +615,22 @@ theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} 
       · cases hb; simp [finTargets]; exact hn
       · exact h.blk o b hb
 
+/-- (EPI-DOM) of `+fork-sure`: three blocks of the spine; the copies hop to the join, the join to the goal's
+target. -/
+theorem Forked.ej {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) : EJ s0.g.bo s0 sF (fun t => t = th.there) :=
+  EJ.news hok.elt F.soft
+    (fun o ho => by rw [F.raw o, if_neg (by omega), if_neg (by omega), if_neg (by omega)])
+    (fun o b ho hb t ht => by
+      rw [F.raw o] at hb
+      split at hb
+      · cases hb; simp [finTargets] at ht; left; omega
+      · split at hb
+        · cases hb; simp [finTargets] at ht; left; omega
+        · split at hb
+          · cases hb; simp [finTargets] at ht; exact Or.inr ht
+          · have := (hok.lab o b hb).1; omega)
+
 /-- (DEFS) of `+fork-sure`: the join has the registers of the goal's sure need as its parameters, and nothing
 else is written. -/
 theorem Forked.nodef {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}

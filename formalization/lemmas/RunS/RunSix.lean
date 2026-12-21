@@ -208,6 +208,20 @@ theorem sixMid_jmps (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
     ((h.emit _ (by simp [finTargets]; exact fun e => hn (Or.inl e))).emit _
       (by simp [finTargets]; exact fun e => hn (Or.inr e))) rfl rfl
 
+/-- (EPI-DOM) of the two blocks of the test: each hops to its target. -/
+theorem sixMid_ej {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
+    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (hs0 : HoonMap.get s.soft j0.there = none) :
+    EJ s.g.bo s (sixMid s j0 j1 region) (fun t => t = j0.there ∨ t = j1.there) := by
+  have a := StOK_emit h ⟨[], [], Termin.hop j0⟩ (by simp [finTargets]; exact h0) (by simp [Opt.blockDefs])
+    (by simp [Opt.finRegs, Opt.jmpRegs, a0]) (by simp [finTargets]; exact hs0)
+  have e1 := EJ.emit h (T := fun t => t = j0.there ∨ t = j1.there) ⟨[], [], Termin.hop j0⟩
+    (fun t ht => by simp [finTargets] at ht; exact Or.inr (Or.inl ht))
+  have e2 := EJ.emit a (T := fun t => t = j0.there ∨ t = j1.there) ⟨[], [], Termin.hop j1⟩
+    (fun t ht => by simp [finTargets] at ht; exact Or.inr (Or.inr ht))
+  exact (e1.trans e2 (Nat.le_succ _)
+    (fun t ht => Or.inl ⟨by rcases ht with e | e <;> rw [e] <;> assumption, ht⟩)).tail
+    (sb' := sixMid s j0 j1 region) rfl rfl
+
 theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
     (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = [])
     (hs0 : HoonMap.get s.soft j0.there = none) (hs1 : HoonMap.get s.soft j1.there = none) :

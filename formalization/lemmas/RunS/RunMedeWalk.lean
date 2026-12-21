@@ -2,6 +2,7 @@ import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunOps
 import lemmas.RunS.RunBondStep
+import lemmas.RunS.RunEpiPath
 
 /-! # The walk of `+mede` over a need with entries at blocks and at soft labels (track RN1, Opus 5.5, 2026-12-16)
 
@@ -239,6 +240,13 @@ theorem noJmp (w : WkM N s s' L K H KB R) {t : Nat} (h : NoJmp s t) : NoJmp s' t
       simp only [Option.map_some, Option.some.injEq] at hc'
       subst hc'
       exact h.out o c hs hk
+
+/-- (EPI-DOM) of the walk of `+mede`: every block keeps its terminator, every call its kind and `out`. -/
+theorem ej (w : WkM N s s' L K H KB R) (hok : StOK s) (T : Nat → Prop) : EJ s.g.bo s s' T :=
+  EJ.finS hok.elt T (fun o => by
+      show (HoonMap.get ({ s'.g with cond := s.g.cond } : Gen TM).blocks o).map (·.fin) = _
+      rw [w.prep.blocks o]; cases HoonMap.get s.g.blocks o <;> rfl)
+    (fun o => by rw [w.soft]; cases HoonMap.get s.soft o <;> rfl)
 
 end WkM
 

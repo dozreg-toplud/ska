@@ -620,6 +620,20 @@ structure KernPostS (s s' : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) : Prop
   /-- (OWN), since 2026-12-20: `+kern` opens no call and keeps `last` and `plain` of every call -/
   ownA : OwnAll s s'
 
+/-- (EPI-DOM): `+kern` keeps the edges.  It puts ops in front of blocks, and every call keeps its kind and its
+`out` (`ReqOld`). -/
+theorem KernPostS.ej {s s' : GenSf TM} {o : Nat} {laz : Lazy LS} {r : Nat} (KP : KernPostS s s' o laz r)
+    (hok : StOK s) (T : Nat → Prop) : EJ s.g.bo s s' T :=
+  EJ.keepS hok.elt T KP.keep KP.absent
+    (fun x c' hc' => by
+      have hx : x < s.g.bo := by
+        cases hs : HoonMap.get s.soft x with
+        | none => rw [KP.soft_keys x hs] at hc'; cases hc'
+        | some c0 => exact hok.key_lt hs
+      obtain ⟨c, hc, _, _, hk, _, _, ho, _⟩ := KP.req_old x hx c' hc'
+      exact ⟨c, hc, hk, ho⟩)
+    KP.soft_some
+
 set_option maxHeartbeats 1600000 in
 /-- **The law of `+kern`** (Hoon line 5106), whatever soft calls are open, at a block `o` without parameters
 that is no block of a bond, for a need whose entries are at blocks or at soft labels, no two at one, whose
@@ -977,6 +991,8 @@ structure KerfPostS (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : P
       RunS w s th (riders th.there ((laz, v, whole) :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` makes no jump -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; the one new block hops to the target -/
+  edges : EJ s.g.bo s s' (fun t => t = th.there)
   /-- (DEFS), since 2026-12-17 -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
@@ -1025,6 +1041,9 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
   refine ⟨KP.ok, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, KP.sofp, KP.soft_keys,
     KP.soft_some, KP.soft_old, KP.req_old.base (Nat.le_succ _) (Nat.le_refl _) rfl, ?_,
     fun t _ hn hj => KP.jumps t (hj.emit _ (by simp [finTargets]; exact hn)),
+    (EJ.emit hok (T := fun t => t = th.there) ⟨[], [], Termin.hop th⟩ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)).trans (KP.ej hok1 (fun _ => False)) (Nat.le_succ _)
+      (fun _ hf => hf.elim),
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => KP.jumps _ (hj.emit _ (fun hm => by

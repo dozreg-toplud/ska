@@ -365,6 +365,15 @@ theorem WkS.noJmp {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf
       subst hc'
       exact h.out o c hs hk
 
+/-- (EPI-DOM) of a walk with records: every block keeps its terminator, every call its kind and `out`. -/
+theorem WkS.ej {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hok : StOK s) (T : Nat → Prop) :
+    EJ s.g.bo s s' T :=
+  EJ.finS hok.elt T (fun o => by
+      show (HoonMap.get ({ s'.g with cond := s.g.cond } : Gen TM).blocks o).map (·.fin) = _
+      rw [w.prep.blocks o]; cases HoonMap.get s.g.blocks o <;> rfl)
+    (fun o => by rw [w.soft]; cases HoonMap.get s.soft o <;> rfl)
+
 /-- Nothing walked. -/
 theorem WkS.zero (N : Nat) (P : Regs → Prop) (Q : Nat → Prop) (s : GenSf TM) :
     WkS N P Q s s [] (fun _ => []) (fun _ => []) := by
