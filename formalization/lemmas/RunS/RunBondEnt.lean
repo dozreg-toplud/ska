@@ -883,7 +883,8 @@ theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : Req
     (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
       b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
       ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed c.ned ∨
-        ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧ ∀ k, Piece k → ¬ (under k m ∧ k ≠ m)) :
+        ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧
+          ∀ k, k ≠ 0 → Piece k → ¬ (under k m ∧ k ≠ m)) :
     BondPos s' := by
   refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
     (fun l p hl => ?_) ?_
@@ -913,7 +914,140 @@ theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : Req
       refine ⟨fun q hq hq0 hb => (cmp _ hq0 hb).2 (hR.2 x sp hx c hc q hq), fun l p hl hpo hp0 hb => ?_⟩
       rcases hsp l p hl with ⟨hl', hne⟩ | ⟨_, _, hpiece⟩
       · exact (cmp _ hp0 hb).2 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
-      · exact hpc _ hpiece (cmp _ hp0 hb).1
+      · exact hpc _ hp0 hpiece (cmp _ hp0 hb).1
   · rw [hK0 ho] at hop; cases hop
+
+/-! ## The nodes of the pieces of `+soft-into` against the tops that its ops name -/
+
+/-- The nodes of the places of the pieces along the way: the half beside the way at every step, and the place
+at the end of the way. -/
+def WayP : Nat × Nat → List (Bool × Need) → Nat → Prop
+  | np, [], k => k = np.1
+  | np, (h, _) :: rest, k =>
+    k = (descend np (if h then 1 else 0)).1 ∨ WayP (descend np (if h then 0 else 1)) rest k
+
+theorem WayP.sub : ∀ (sibs : List (Bool × Need)) (np : Nat × Nat) (k : Nat), WayP np sibs k → Sub np.1 k
+  | [], np, k, h => by rw [WayP] at h; rw [h]; exact Sub.refl _
+  | (b, _) :: rest, np, k, h => by
+    rw [WayP] at h
+    rcases h with h | h
+    · rw [h]; exact descend_sub np _
+    · exact Sub.trans (descend_sub np _) (WayP.sub rest _ k h)
+
+/-- **The ops of `+into-need` name only tops of which no piece's node is a strict ancestor**: `IntoN.opTops`
+with the nodes of the pieces (`WayP`). -/
+theorem IntoN.opTopsP {cn : Need} : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
+    IntoN N M axe ned nd sibs K → (∀ r ∈ flattenNeed cn, r < N) → ∀ np : Nat × Nat, EntR cn np.1 ned np.2 →
+    (flattenNeed ned).Nodup →
+    ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed cn ∨ ∃ m, np.1 ≠ 0 ∧ under np.1 m ∧ TopAt cn 1 m y ∧
+      ∀ k, k ≠ 0 → WayP np sibs k → ¬ (under k m ∧ k ≠ m) := by
+  intro N M axe ned nd sibs K I
+  induction I with
+  | stop N axe ned h1 => intro _ np _ _ op hop; cases hop
+  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
+    intro hcn np hE hnd op hop y hy
+    obtain ⟨n, pr⟩ := np
+    obtain ⟨S0, S1⟩ := EntR.split (node := n) (pre := pr) hE S hcn (fun r hr => (hregs r hr).2)
+    rcases List.mem_append.1 hop with hop | hop
+    · have hE' : EntR cn (descend (n, pr) (if h then 0 else 1)).1 (if h then nh else nt)
+          (descend (n, pr) (if h then 0 else 1)).2 := by
+        cases h
+        · exact S1
+        · exact S0
+      have hnd2 : (flattenNeed (if h then nh else nt)).Nodup := by
+        cases h
+        · exact (List.nodup_append.1 hnd').2.1
+        · exact (List.nodup_append.1 hnd').1
+      rcases ih (fun r hr => by have := hcn r hr; omega) (descend (n, pr) (if h then 0 else 1)) hE' hnd2 op hop y hy
+        with h0 | ⟨m, hm0, hmu, hmt, hmp⟩
+      · exact Or.inl h0
+      · rcases descend_sub (n, pr) (if h then 0 else 1) with hz | ⟨hn, hu⟩
+        · exact absurd hz hm0
+        · refine Or.inr ⟨m, hn, under_trans hu hmu, hmt, fun k hk0 hw hkm => ?_⟩
+          rw [WayP] at hw
+          rcases hw with hw | hw
+          · exfalso
+            rcases descend_nodes n pr with (h0 | h0) | ⟨hn0, e0, e1⟩
+            · cases h
+              · exact hk0 (by have hk : k = (descend (n, pr) 0).1 := hw
+                              rw [hk]; exact h0)
+              · exact (show (descend (n, pr) 0).1 ≠ 0 from hm0) h0
+            · cases h
+              · exact (show (descend (n, pr) 1).1 ≠ 0 from hm0) h0
+              · exact hk0 (by have hk : k = (descend (n, pr) 1).1 := hw
+                              rw [hk]; exact h0)
+            · cases h
+              · have hk : k = 2 * n := by
+                  have hk : k = (descend (n, pr) 0).1 := hw
+                  rw [hk]; exact e0
+                have hu' : under (2 * n + 1) m := by
+                  have hx : under (descend (n, pr) 1).1 m := hmu
+                  rw [e1] at hx; exact hx
+                have hkm1 := hkm.1
+                rw [hk] at hkm1
+                have := under_sib (by omega : 1 ≤ n) m (i := 0) (j := 1) (by omega) (by omega) hkm1 hu'
+                omega
+              · have hk : k = 2 * n + 1 := by
+                  have hk : k = (descend (n, pr) 1).1 := hw
+                  rw [hk]; exact e1
+                have hu' : under (2 * n) m := by
+                  have hx : under (descend (n, pr) 0).1 m := hmu
+                  rw [e0] at hx; exact hx
+                have hkm1 := hkm.1
+                rw [hk] at hkm1
+                have := under_sib (by omega : 1 ≤ n) m (i := 0) (j := 1) (by omega) (by omega) hu' hkm1
+                omega
+          · exact hmp k hk0 hw hkm
+    · rcases S.opTops hE hcn hnd op hop y hy with h0 | ⟨hn, hp1, htops⟩
+      · exact Or.inl h0
+      · have hn' : n ≠ 0 := hn
+        have hp1' : pr = 1 := hp1
+        subst hp1'
+        obtain ⟨d0, d1⟩ := descend_one' hn'
+        have hall : ∀ k, k ≠ 0 → WayP (n, 1) ((h, if h then nt else nh) :: sibs) k → 2 * n ≤ k := by
+          intro k hk0 hw
+          rw [WayP] at hw
+          rcases hw with hw | hw
+          · cases h
+            · have hk : k = (descend (n, 1) 0).1 := hw
+              rw [d0] at hk
+              have hk' : k = 2 * n := hk
+              omega
+            · have hk : k = (descend (n, 1) 1).1 := hw
+              rw [d1] at hk
+              have hk' : k = 2 * n + 1 := hk
+              omega
+          · have hs := WayP.sub sibs _ k hw
+            cases h
+            · have hs' : Sub (descend (n, 1) 1).1 k := hs
+              rw [d1] at hs'
+              rcases hs' with h0 | ⟨_, hu⟩
+              · exact absurd h0 hk0
+              · have hle : 2 * n + 1 ≤ k := under_le hu
+                omega
+            · have hs' : Sub (descend (n, 1) 0).1 k := hs
+              rw [d0] at hs'
+              rcases hs' with h0 | ⟨_, hu⟩
+              · exact absurd h0 hk0
+              · have hle : 2 * n ≤ k := under_le hu
+                omega
+        rcases htops with h1 | h1 | h1
+        · refine Or.inr ⟨n, hn, under_refl _, h1, fun k hk0 hw hkm => ?_⟩
+          have h2 := hall k hk0 hw
+          have h3 := under_le hkm.1
+          omega
+        · refine Or.inr ⟨2 * n, hn, under_child (by omega) (i := 0) (by omega), h1, fun k hk0 hw hkm => ?_⟩
+          have h2 := hall k hk0 hw
+          have h3 := under_le hkm.1
+          have h4 := hkm.2
+          omega
+        · refine Or.inr ⟨2 * n + 1, hn, under_child (by omega) (i := 1) (by omega), h1, fun k hk0 hw hkm => ?_⟩
+          have h2 := hall k hk0 hw
+          have h3 := under_le hkm.1
+          have h4 := hkm.2
+          have hk : k = 2 * n := by omega
+          have hu := hkm.1
+          rw [hk] at hu
+          exact not_under_sib (by omega) hu
 
 end Formalization.SkaModel.RunSpec
