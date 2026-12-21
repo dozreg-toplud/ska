@@ -309,6 +309,159 @@ theorem TopAt.below_strict : ∀ (cn : Need) (a n k y : Nat), (flattenNeed cn).N
   | Need.lax g r h t, a, n, k, y, _, _, ht, _ => by rw [TopAt] at ht; cases ht
 
 
+/-- **The register `y` is a register of the part of the callee's need at the node** (its top included), walked
+from the axis `a`. -/
+def RegAt : Need → Nat → Nat → Nat → Prop
+  | Need.pair h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.pair h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
+  | Need.both r h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.both r h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
+  | Need.this r, a, node, y => node = a ∧ y = r
+  | Need.none, _, _, _ => False
+  | Need.lax g r h t, a, node, y => node = a ∧ y ∈ flattenNeed (Need.lax g r h t)
+
+theorem RegAt.mem : ∀ (cn : Need) (a node y : Nat), RegAt cn a node y → y ∈ flattenNeed cn
+  | Need.pair h t, a, node, y, hr => by
+    rw [RegAt] at hr
+    rcases hr with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact hy
+    · exact List.mem_append_left _ (RegAt.mem h _ _ _ h1)
+    · exact List.mem_append_right _ (RegAt.mem t _ _ _ h1)
+  | Need.both r h t, a, node, y, hr => by
+    rw [RegAt] at hr
+    rcases hr with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact hy
+    · exact List.mem_cons_of_mem _ (List.mem_append_left _ (RegAt.mem h _ _ _ h1))
+    · exact List.mem_cons_of_mem _ (List.mem_append_right _ (RegAt.mem t _ _ _ h1))
+  | Need.this r, a, node, y, hr => by
+    rw [RegAt] at hr; rw [hr.2]; exact List.mem_cons_self
+  | Need.none, a, node, y, hr => by rw [RegAt] at hr; cases hr
+  | Need.lax g r h t, a, node, y, hr => by rw [RegAt] at hr; exact hr.2
+
+/-- **A register of the part at a node `n` stands strictly below the top only at nodes that hold `n` or that
+`n` holds**, when the callee's need names no register twice: an op that names registers of an entry at a soft
+label names no register strictly below the top at the node of another label or of a recorded request, these
+being apart from the node of the entry ((NODES), (LAB-REQ)). -/
+theorem RegAt.below_comp : ∀ (cn : Need) (a n k y : Nat), (flattenNeed cn).Nodup → 1 ≤ a →
+    RegAt cn a n y → BelowAt cn a k y → under k n ∨ under n k
+  | Need.pair h t, a, n, k, y, hnd, ha, hr, hb => by
+    have hnd' : (flattenNeed h ++ flattenNeed t).Nodup := hnd
+    obtain ⟨dh, dt, dx⟩ := List.nodup_append.1 hnd'
+    rw [RegAt] at hr; rw [BelowAt] at hb
+    rcases hr with ⟨rfl, _⟩ | ⟨_, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨hk, _⟩ | ⟨hk, _⟩⟩
+      · exact Or.inl (under_refl _)
+      · exact Or.inr (under_trans (under_child ha (i := 0) (by omega)) hk)
+      · exact Or.inr (under_trans (under_child ha (i := 1) (by omega)) hk)
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact Or.inl (under_trans (under_child ha (i := 0) (by omega)) hu)
+      · exact RegAt.below_comp h _ _ _ _ dh (by omega) h1 h2
+      · exact absurd rfl (dx y (RegAt.mem h _ _ _ h1) y (inner_sub t y (BelowAt.inner t _ _ _ h2)))
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact Or.inl (under_trans (under_child ha (i := 1) (by omega)) hu)
+      · exact absurd rfl (dx y (inner_sub h y (BelowAt.inner h _ _ _ h2)) y (RegAt.mem t _ _ _ h1))
+      · exact RegAt.below_comp t _ _ _ _ dt (by omega) h1 h2
+  | Need.both r h t, a, n, k, y, hnd, ha, hr, hb => by
+    have hnd' : (r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    obtain ⟨_, hnd''⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨dh, dt, dx⟩ := List.nodup_append.1 hnd''
+    rw [RegAt] at hr; rw [BelowAt] at hb
+    rcases hr with ⟨rfl, _⟩ | ⟨_, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨hk, _⟩ | ⟨hk, _⟩⟩
+      · exact Or.inl (under_refl _)
+      · exact Or.inr (under_trans (under_child ha (i := 0) (by omega)) hk)
+      · exact Or.inr (under_trans (under_child ha (i := 1) (by omega)) hk)
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact Or.inl (under_trans (under_child ha (i := 0) (by omega)) hu)
+      · exact RegAt.below_comp h _ _ _ _ dh (by omega) h1 h2
+      · exact absurd rfl (dx y (RegAt.mem h _ _ _ h1) y (inner_sub t y (BelowAt.inner t _ _ _ h2)))
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact Or.inl (under_trans (under_child ha (i := 1) (by omega)) hu)
+      · exact absurd rfl (dx y (inner_sub h y (BelowAt.inner h _ _ _ h2)) y (RegAt.mem t _ _ _ h1))
+      · exact RegAt.below_comp t _ _ _ _ dt (by omega) h1 h2
+  | Need.this r, a, n, k, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.none, a, n, k, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.lax g r h t, a, n, k, y, _, _, hr, hb => by
+    rw [RegAt] at hr; rw [BelowAt] at hb
+    rw [hr.1, hb.1]; exact Or.inl (under_refl _)
+
+/-- The register `y` is the register at the top of the need `e`. -/
+def TopReg (e : Need) (y : Nat) : Prop := e = Need.this y ∨ ∃ h t, e = Need.both y h t
+
+/-- **A register of a need of (ENT-SHAPE) at a node is a register of the part of the callee's need at the
+node, or the register at the top of the need** (which may be a decoration: no register of the callee's need,
+rows `uGEntDecor`, `uNEntDecor` of H66). -/
+theorem ShapeAt.regAt : ∀ (cn : Need) (a node : Nat) (e : Need), ShapeAt cn a node e →
+    ∀ y ∈ flattenNeed e, RegAt cn a node y ∨ TopReg e y
+  | Need.pair h t, a, node, e, hs, y, hy => by
+    rw [ShapeAt] at hs; rw [RegAt]
+    rcases hs with ⟨ha, hr⟩ | ⟨ha, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hr with rfl | ⟨hn, _⟩ | ⟨h', t', r, hn, rfl⟩
+      · exact Or.inl (Or.inl ⟨ha, hy⟩)
+      · cases hn
+      · cases hn
+        rcases List.mem_cons.1 hy with rfl | hy'
+        · exact Or.inr (Or.inr ⟨_, _, rfl⟩)
+        · exact Or.inl (Or.inl ⟨ha, hy'⟩)
+    · rcases ShapeAt.regAt h _ _ _ h1 y hy with h2 | h2
+      · exact Or.inl (Or.inr ⟨ha, Or.inl ⟨hu, h2⟩⟩)
+      · exact Or.inr h2
+    · rcases ShapeAt.regAt t _ _ _ h1 y hy with h2 | h2
+      · exact Or.inl (Or.inr ⟨ha, Or.inr ⟨hu, h2⟩⟩)
+      · exact Or.inr h2
+  | Need.both r h t, a, node, e, hs, y, hy => by
+    rw [ShapeAt] at hs; rw [RegAt]
+    rcases hs with ⟨ha, hr⟩ | ⟨ha, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hr with rfl | ⟨hn, _⟩ | ⟨h', t', r', hn, _⟩
+      · exact Or.inl (Or.inl ⟨ha, hy⟩)
+      · cases hn
+      · cases hn
+    · rcases ShapeAt.regAt h _ _ _ h1 y hy with h2 | h2
+      · exact Or.inl (Or.inr ⟨ha, Or.inl ⟨hu, h2⟩⟩)
+      · exact Or.inr h2
+    · rcases ShapeAt.regAt t _ _ _ h1 y hy with h2 | h2
+      · exact Or.inl (Or.inr ⟨ha, Or.inr ⟨hu, h2⟩⟩)
+      · exact Or.inr h2
+  | Need.none, a, node, e, hs, y, hy => by
+    rw [ShapeAt] at hs
+    have hr : RootR Need.none e := by rcases hs with ⟨_, hr⟩ | ⟨_, hr⟩ <;> exact hr
+    rcases hr with rfl | ⟨_, r, rfl⟩ | ⟨h', t', r', hn, _⟩
+    · cases hy
+    · rcases List.mem_cons.1 hy with rfl | hy'
+      · exact Or.inr (Or.inl rfl)
+      · cases hy'
+    · cases hn
+  | Need.this r, a, node, e, hs, y, hy => by
+    rw [ShapeAt] at hs
+    rcases hs with ⟨_, hr⟩ | ⟨_, hr⟩
+    · rcases hr with rfl | ⟨hn, _⟩ | ⟨h', t', r', hn, _⟩
+      · rcases List.mem_cons.1 hy with rfl | hy'
+        · exact Or.inr (Or.inl rfl)
+        · cases hy'
+      · cases hn
+      · cases hn
+    · rcases hr with rfl | ⟨_, r2, rfl⟩ | ⟨h', t', r', hn, _⟩
+      · cases hy
+      · rcases List.mem_cons.1 hy with rfl | hy'
+        · exact Or.inr (Or.inl rfl)
+        · cases hy'
+      · cases hn
+  | Need.lax g r h t, a, node, e, hs, y, hy => by
+    rw [ShapeAt] at hs; rw [RegAt]
+    rcases hs with ⟨ha, hr⟩ | ⟨_, hr⟩
+    · rcases hr with rfl | ⟨hn, _⟩ | ⟨h', t', r', hn, _⟩
+      · exact Or.inl ⟨ha, hy⟩
+      · cases hn
+      · cases hn
+    · rcases hr with rfl | ⟨_, r2, rfl⟩ | ⟨h', t', r', hn, _⟩
+      · cases hy
+      · rcases List.mem_cons.1 hy with rfl | hy'
+        · exact Or.inr (Or.inl rfl)
+        · cases hy'
+      · cases hn
+
 /-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
 strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
 the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
