@@ -1151,9 +1151,7 @@ theorem into_step {s : GenSf TM} {gb : Gen TM} {o axe : Nat} {sur sd sr : Sure L
     · exact hnc y h
     · exact cond_none_of_ge hok h)
   have hok' : StOK ⟨gb, s.soft, s.sofp⟩ :=
-    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp y hy)).2 y hy).1) (fun o' c hc hk => by
-      show (if c.plain = _ then _ else []) = []
-      rw [if_neg (hpo o' c hc hk)])
+    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp y hy)).2 y hy).1) (NoPl.at1 hts hpo)
   refine ⟨C ++ Mu, P, hok', hndn, hregn, hunp, ?_⟩
   intro σ w o0 x d r fd fr L1 L2 hedit hso hb hctx
   generalize hF : intoForm fd fr axe sur.ned = F
@@ -1987,6 +1985,7 @@ theorem into_step_nodef {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : 
     (hs : intoSure axe sur o s.g = some ((sd, sr), gb))
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
+    (hts : HoonMap.get s.soft o = none)
     (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o) :
     StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
     (∀ z ∈ flattenNeed sd.ned ++ flattenNeed sr.ned, z < gb.re ∧ (z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z)) ∧
@@ -2008,9 +2007,7 @@ theorem into_step_nodef {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : 
     · exact hnc y h
     · exact cond_none_of_ge hok h)
   have hok' : StOK ⟨gb, s.soft, s.sofp⟩ :=
-    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp)).2 y hy).1) (fun o' c hc hk => by
-      show (if c.plain = _ then _ else []) = []
-      rw [if_neg (hpo o' c hc hk)])
+    StOK_prep hok P (fun x p hp y hy => ((hKf p (hcK x p hp)).2 y hy).1) (NoPl.at1 hts hpo)
   refine ⟨hok', by have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e,
     by have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e, P.re_le, hregn, fun x hN hx => ?_⟩
   refine hN.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o (C ++ Mu)) hunp (fun o' p hp d hd e => ?_)

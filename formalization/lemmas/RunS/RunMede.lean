@@ -507,6 +507,26 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
     exact @OpsSem.append N P _ _ _ _ (h1.sem x) (h2.sem x)
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
 
+/-- **No op of a walk goes in front of the block of a bond**, when no request is at one (the second half of
+`NoPl`, for the clause `bpure` of `CallShape`; thirty-fifth Fable run). -/
+theorem noPl2_of_nil {s : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    (hnil : ∀ x, L.filter (·.o == x) = [] → K x = [])
+    (h : ∀ q ∈ L, HoonMap.get s.soft q.o = none) :
+    ∀ o c, HoonMap.get s.soft o = some c → ∀ p ∈ K o, pureOp p = true := fun o c hc p hp => by
+  rw [hnil o (filter_o_nil (fun q hq e => by have := h q hq; rw [e, hc] at this; cases this))] at hp
+  cases hp
+
+/-- No request about a need is at the block of a bond, when its block and its entries are at none. -/
+theorem about_nb {s : GenSf TM} {laz : Lazy LS} {o : Nat} (ho : HoonMap.get s.soft o = none)
+    (hE : ∀ q ∈ entries (A 0) laz whole, HoonMap.get s.soft q.o = none) (v : Noun) (f : Form) :
+    ∀ q ∈ about v o laz f, HoonMap.get s.soft q.o = none := by
+  intro q hq
+  rw [about_eq] at hq
+  rcases List.mem_cons.1 hq with rfl | hq
+  · exact ho
+  · obtain ⟨q', hq'', e, _⟩ := entries_o hq
+    rw [← e]; exact hE q' hq''
+
 /-- `StOK` of the state that a walk leaves. -/
 theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g' : Gen TM} {L : List Req}
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (hK0 : NoPl s K) :
@@ -955,12 +975,22 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       rcases hwk.cond_new x e h with h' | ⟨_, _, _, _, _, hQ, _⟩
       · exact Or.inl h'
       · exact hQ.elim
-    case ok => exact hwk.ok hok1 (fun o c hc hk => hwk.nil _ (by
+    case ok => exact hwk.ok hok1 ⟨fun o c hc hk => hwk.nil _ (by
       have hlt : c.plain < sa.g.bo := hok.plain_lt (o := o) hc
       rw [fA _ (Nat.ne_of_lt hlt)]
       exact filter_o_nil (fun q hq' => by
         obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-        rw [← ho]; exact (hG.own.ent q' hq'' o c hc).2.1)))
+        rw [← ho]; exact (hG.own.ent q' hq'' o c hc).2.1)), fun o c hc p hp => (by
+      have hc' : HoonMap.get sa.soft o = some c := hc
+      have hlt : o < sa.g.bo := Nat.lt_of_not_le (fun h => by rw [hok.soft_none h] at hc'; cases hc')
+      have e : K0 o = [] := hwk.nil _ (by
+        rw [fA _ (Nat.ne_of_lt hlt)]
+        exact filter_o_nil (fun q hq' => by
+          obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+          rw [← ho]; intro e
+          have := EntAt.soft_none hok (hG.ent q' hq'')
+          rw [e, hc'] at this; cases this))
+      rw [e] at hp; cases hp)⟩
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
       intro x hx _ hq _

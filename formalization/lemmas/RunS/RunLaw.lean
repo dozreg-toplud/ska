@@ -243,23 +243,25 @@ theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
 entries at soft labels, when the entries belong to no call. -/
 theorem NoPl.of_frame {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {K : Nat → List Pole}
     (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o)
-    (hK : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = []) :
+    (hK : ∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = [])
+    (hp : ∀ o c, HoonMap.get s.soft o = some c → ∀ p ∈ K o, pureOp p = true) :
     NoPl s K :=
-  fun o c hc hk => by
+  ⟨fun o c hc hk => (by
     obtain ⟨a, b, d⟩ := hok.plain_free hc hk hE
-    exact hK _ a b d
+    exact hK _ a b d), hp⟩
 
 /-- The same when ops may go in front of the goal's target if the sure need holds `%lax`. -/
 theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G : OwnG s laz th)
     {K : Nat → List Pole}
     (hK : ∀ x, x < s.g.bo → (x = th.there → noLax laz.sure.ned = true) →
-      (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = []) : NoPl s K :=
-  fun o c hc hk => by
+      (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → ¬ SoftBlk s laz x → K x = [])
+    (hp : ∀ o c, HoonMap.get s.soft o = some c → ∀ p ∈ K o, pureOp p = true) : NoPl s K :=
+  ⟨fun o c hc hk => (by
     obtain ⟨a, b, d⟩ := hok.plain_free hc hk G.ent
     refine hK _ a (fun e => ?_) b d
     cases hn : noLax laz.sure.ned with
     | true => rfl
-    | false => exact absurd e.symm ((G.th hn o c hc).2.1)
+    | false => exact absurd e.symm ((G.th hn o c hc).2.1)), hp⟩
 
 /-- A step that opens no call, toward a goal without a need. -/
 theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)

@@ -878,7 +878,8 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
           obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
-        (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ _ b hb => hb)), ?_, ?_, ?_, ?_, ?_, ?_⟩
+        (fun o c hc r hr hn => by rw [w.cond]; exact hn) (fun o c _ _ b hb => hb)
+        (fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩)), ?_, ?_, ?_, ?_, ?_, ?_⟩
   · obtain ⟨rank, h1, h2⟩ := h.acyc
     refine ⟨rank, h1, fun o e he hk => ?_⟩
     obtain ⟨e0, he0, rfl⟩ := w.soft_some he
@@ -916,10 +917,15 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
 is at one: `plain` is no block of a bond (PLAIN-NB) and no head. -/
 theorem noPl (w : WkM N s s' L K H KB R) (hok : StOK s)
     (hpl : ∀ q ∈ L, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ q.o) : NoPl s K :=
-  fun o c hc hk => w.nil _ (fun q hq => ⟨fun e => hpl q hq o c hc hk e.symm, fun p hp => by
+  ⟨fun o c hc hk => w.nil _ (fun q hq => ⟨fun e => hpl q hq o c hc hk e.symm, fun p hp => by
     obtain ⟨c', hc'⟩ := Option.isSome_iff_exists.1 (hok.sofp q.o p hp)
     exact ⟨fun e => (by have := hok.dom.plainNB o c hc; rw [← e, hc'] at this; cases this),
-      fun c2 hc2 => hok.plain_ne_head hc hk hc2⟩⟩)
+      fun c2 hc2 => hok.plain_ne_head hc hk hc2⟩⟩), fun o c hc p hp => (by
+    have h1 : renPole (unproxy s.g.cond) p ∈ immOps (KB o) := by
+      rw [← w.bond o c hc]; exact List.mem_map.2 ⟨p, hp, rfl⟩
+    rw [← pureOp_ren (unproxy s.g.cond)]
+    obtain ⟨q, _, hq⟩ := List.mem_map.1 h1
+    rw [← hq]; rfl)⟩
 
 /-- The `plain` blocks of the open calls of kind 0 are the same after a walk of `+mede`. -/
 theorem plain_next (w : WkM N s s' L K H KB R) {x : Nat}

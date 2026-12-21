@@ -541,14 +541,14 @@ theorem preR_of_fam {need : Bell → Option NeedOrd} {s : GenSf TM} {laz : Lazy 
 
 /-- **`CallS` of one open call from `StOK`** and the clauses that no theorem gives yet (run 35): the kind, the
 product, `aux`, the hop of `plain` of a deferred `%mean` and the label facts of its epilogue are clauses of
-(SHAPE) and (OWN-APART).  What is left: `env`, the two facts of `last` (`lastPred`, `outL`), `pure`, and of a
-deferred `%mean` the shape of the epilogue block and the two facts of `plain`. -/
+(SHAPE) and (OWN-APART), and so is `pure` (the clause `bpure`, proved at every step).  What is left: `env`, the
+two facts of `last` (`lastPred`, `outL`), and of a deferred `%mean` the shape of the epilogue block and the two
+facts of `plain`. -/
 theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) {o : Nat} {e : SoftCall}
     (he : HoonMap.get s.soft o = some e)
     (henv : e.kin ≠ 2 → need e.b = some (needToOrd e.ned))
     (hlast : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
     (houtL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last)
-    (hpure : ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ p ∈ bO.body, pureOp p = true)
     (hepi : e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
       ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
         ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
@@ -557,7 +557,7 @@ theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) {
     (houtP : e.kin = 2 → ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain) :
     CallS need s o e := by
   have S := ok.dom.shape o e he
-  refine ⟨S.kin, henv, hlast, houtL, hpure, S.pronp, fun hk => ?_⟩
+  refine ⟨S.kin, henv, hlast, houtL, S.bpure, S.pronp, fun hk => ?_⟩
   obtain ⟨ep, body, ha, _⟩ := S.aux2 hk
   obtain ⟨b, g, f⟩ := S.plain2 hk
   exact ⟨ep, body, ha, ⟨b, g, f⟩, hepi hk ep body ha, (ok.epi_labels he hk ha).1, (ok.epi_labels he hk ha).2,

@@ -223,7 +223,7 @@ structure HeadOK (s s3 : GenSf TM) (th : Nat) (Kh : List Pole) : Prop where
 theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {gp : Gen TM}
     (hp : Prep (fun x => if x = th then Kh else []) s.g gp)
     (hK : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, x < gp.re ∧ HoonMap.get s.g.cond x = none)
-    (hpl : Kh = [] ∨ Own s th) :
+    (hpl : Kh = [] ∨ Own s th) (hnb : HoonMap.get s.soft th = none) :
     HeadOK s ⟨gp, s.soft, s.sofp⟩ th Kh := by
   have hK1 : ∀ o, ∀ p ∈ (fun x => if x = th then Kh else []) o, ∀ x ∈ Opt.poleRegs p,
       x < gp.re ∧ HoonMap.get s.g.cond x = none := by
@@ -234,13 +234,7 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
     · rw [if_neg ho] at hp''; cases hp''
   have hU := unpM_prep hp (fun o p hp' x hx => (hK1 o p hp' x hx).2)
   have hbo : gp.bo = s.g.bo := by rw [hp.rest]
-  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (fun o' c hc _ => by
-      show (if c.plain = th then Kh else []) = []
-      by_cases ht : c.plain = th
-      · rcases hpl with h | h
-        · rw [if_pos ht, h]
-        · exact absurd ht.symm (h o' c hc).2.1
-      · rw [if_neg ht]), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
+  refine ⟨StOK_prep hok hp (fun o p hp' x hx => (hK1 o p hp' x hx).1) (NoPl.at1Or hnb (hpl.imp id (fun h o' c hc _ => ((h o' c hc).2.1).symm))), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, EJ.prepU hok.elt _ rfl _ hU,
     fun t h => h.prepU rfl _ hU,
     fun x hx hd => ?_⟩
@@ -321,7 +315,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   have hRO := hwk.reqOld
   rw [hregsL] at hRO
   exact
-    { ok := hwk.ok H.ok (fun o' c hc hk => by
+    { ok := hwk.ok H.ok ⟨fun o' c hc hk => (by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
         have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1
         by_cases hco : c.plain = o
@@ -329,7 +323,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
           rw [hco]
           exact hK0 hth (fun e he heo =>
             hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
-        · exact hwk.nil _ (hLo _ hco hE))
+        · exact hwk.nil _ (hLo _ hco hE)), noPl2_of_nil hwk.nil (about_nb hos
+          (fun q hq => by rw [H.soft]; exact EntAt.soft_none hok (hG.ent q hq)) _ _)⟩
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
       own := hG.ownP hok ((OwnAll.sameF H.soft (fun x c hc => by
           have hx := hok.key_lt hc
@@ -932,7 +927,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     (by
       cases hl : noLax ned0 with
       | true => exact Or.inl (hlopLax hl)
-      | false => exact Or.inr (hG.own.th hl))
+      | false => exact Or.inr (hG.own.th hl)) hG.th_soft
   have hd2 : g2.drop = false := H2.ok.nodrop
   have hKdOf : ∀ r, (r ∈ flattenNeed nedSure ∨ s.g.re ≤ r) → ∀ p ∈ lop, ∀ d, Opt.aliasDst p = some d →
       d ∈ flattenNeed ned0 ∧ d ≠ r := by
@@ -1024,7 +1019,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       · exact h
     have H3 : HeadOK s ⟨g3, s.soft, s.sofp⟩ th (laxWholeOps r0 g0 r0 hh t).tail :=
       HeadOK.prep hok P3 (fun p hp x hx => ⟨by have := hlt0 x (hKreg p hp x hx); have := P3.re_le; omega,
-        hG.ncond x (hin0 x (hKreg p hp x hx))⟩) (Or.inr (hG.own.th (by simp [noLax])))
+        hG.ncond x (hin0 x (hKreg p hp x hx))⟩) (Or.inr (hG.own.th (by simp [noLax]))) hG.th_soft
     have hKd : ∀ p ∈ (laxWholeOps r0 g0 r0 hh t).tail, ∀ d, Opt.aliasDst p = some d →
         d ∈ flattenNeed (Need.lax g0 r0 hh t) ∧ d ≠ r0 := by
       intro p hp d hd

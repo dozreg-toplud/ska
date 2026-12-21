@@ -370,7 +370,13 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             · rw [hxb] at h1; cases h1; rfl
             · rcases h2 with h2 | ⟨h2, _⟩
               · exact absurd h2 (hpo k c hc hk)
-              · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))),
+              · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))
+        (fun k c hc b' hb' p hp' => by
+          rcases hb k b' hb' with ⟨_, h1⟩ | ⟨h2, _⟩
+          · exact Or.inr ⟨b', h1, hp'⟩
+          · rcases h2 with h2 | ⟨h2, _⟩
+            · rw [h2, hno] at hc; cases hc
+            · rw [h.soft_none h2] at hc; cases hc)),
     h.soft.mono hso hsp hbol hre hkeep ?softl⟩
   case acycS =>
     intro x e he hk

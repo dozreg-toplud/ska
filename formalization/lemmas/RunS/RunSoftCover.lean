@@ -456,16 +456,6 @@ theorem subj_walk (tomV tomF : List (Nat × Noun)) (topsN : List (Nat × Need)) 
 
 /-! ## 5. Lists, pure ops, the cuts of the tops -/
 
-/-- An op that cannot crash on defined operands and calls nothing (`pureOp38` of harness H38, row
-`eSubjPure`). -/
-def pureOp : Pole → Bool
-  | Pole.imm _ _ => true
-  | Pole.mov _ _ => true
-  | Pole.con _ _ _ => true
-  | _ => false
-
-theorem pureOp_ren (u : Nat → Nat) (p : Pole) : pureOp (renPole u p) = pureOp p := by cases p <;> rfl
-
 theorem execPole_pure (O : Oracle σ) (scry : Noun) (st : σ) (p : Pole) (m : Regs) (tr : Trace)
     (hp : pureOp p = true) : ∀ (ton : Tone) (m' : Regs) (tr' : Trace) (st' : σ),
       execPole libT O scry st p m tr = some (ton, m', tr', st') → ton = Tone.zero (A 0) := by

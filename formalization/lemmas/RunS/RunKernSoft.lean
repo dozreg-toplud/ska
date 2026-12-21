@@ -451,6 +451,7 @@ theorem WkS.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by
           obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun o c hc x _ b hx => ⟨b, hx, rfl, rfl⟩) (fun o c hc x _ hx => hx)
+        (hq := fun o c _ b' hb' p hp' => Or.inr ⟨b', hb', hp'⟩)
         (fun o c hc r hr hn => by
           cases hk : HoonMap.get s'.g.cond r with
           | none => rfl
@@ -715,12 +716,13 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     obtain ⟨⟨K0, R, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
-    refine ⟨hwk.ok hok1 (fun o' c hc hk => hwk.nil _ (by
+    refine ⟨hwk.ok hok1 ⟨fun o' c hc hk => hwk.nil _ (by
         have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1))), rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)),
+        noPl2_of_nil hwk.nil (about_nb hG.th_soft (fun q hq => EntAt.soft_none hok (hG.ent q hq)) _ _)⟩, rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
       (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
       fun t hj => hwk.noJmp (hj.same rfl rfl),

@@ -510,9 +510,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     rcases hcK x p hp y hy with h | h | h
     · have := hlt' y (List.mem_append_left _ h); omega
     · have := hlt' y (List.mem_append_right _ h); omega
-    · omega) (fun o' c hc hk => by
-      show (if c.plain = _ then _ else []) = []
-      rw [if_neg (hpo o' c hc hk)])
+    · omega) (NoPl.at1 hts hpo)
   refine ⟨CO, hre2, P, hok', hunp, ?_⟩
   intro σ w o0 v f L1 L2 hso hb hctx
   have hto' : HoonMap.get s.sofp o = none := hto

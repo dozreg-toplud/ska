@@ -133,7 +133,7 @@ theorem softSplit_st {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt L
       (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧ (NoPNN e.sure.ned → NoPNN b.sure.ned)) := by
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
-  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4
     (descend_sub (p.node, p.pre) 0) (descend_sub (p.node, p.pre) 1)
     (descend_apart (p.node, p.pre) (Sub.refl _) (Sub.refl _))
   have hcond : s'.g.cond = s.g.cond := by
@@ -1570,7 +1570,7 @@ theorem softSplit_nodef {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
     NoDef s' x := by
   obtain ⟨p, sh, st, g1, K, hg, hl, hs, ⟨s3, e3, e4⟩, S, hprep, hnd', hregs, hK, nl1, nl2, hcut⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
-  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK e3 e4
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl⟩ := softSplit_ok hok hg hprep hK S.pure e3 e4
     (descend_sub (p.node, p.pre) 0) (descend_sub (p.node, p.pre) 1)
     (descend_apart (p.node, p.pre) (Sub.refl _) (Sub.refl _))
   have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
@@ -1616,12 +1616,13 @@ theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
     (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     (∀ t ∈ T, ∀ z ∈ t.nregs, s.g.re ≤ z ∨ z ∈ t.regs) ∧
     ∀ x, (x ∈ T.flatMap Wst.regs → x ∈ T.flatMap Wst.nregs) → NoDef s x → NoDef s' x
-  | [], s, s', M, hok, _, _, _, _, _, _, _ => by
+  | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨fun t ht => (by cases ht), fun x _ h => h⟩
-  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
+  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl, hNb => by
     have hnd' : (t.regs ++ T.flatMap Wst.regs).Nodup := hnd
     obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
     have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx =>
@@ -1650,6 +1651,7 @@ theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
             (fun e => hl1 (by rw [← e]; exact List.mem_map.2 ⟨t', ht', rfl⟩))]
           exact hs))
         (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hso1]; exact hc))
+        (fun t' ht' => by rw [hso1]; exact hNb t' (List.mem_cons_of_mem _ ht'))
       refine ⟨fun t' ht' z hz => ?_, fun x hx hN => ?_⟩
       · rcases List.mem_cons.1 ht' with rfl | ht'
         · exact hreg1 z hz
@@ -1670,7 +1672,7 @@ theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
       obtain ⟨hok1, hcd, hbo, hre, hrg, hstp⟩ := split_step_nodef hok step nd1 hlt1 hnc1
-        (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
+        (hNb (⟨o, sur, hs, ts⟩ : Wst) (by simp)) (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
       have hsub : ∀ z ∈ (⟨o, sur, hs, ts⟩ : Wst).nregs, z ∈ flattenNeed sh.ned ++ flattenNeed st.ned := by
         intro z hz
         have hz' : z ∈ (hs ++ ts).flatMap (fun b => flattenNeed b.2.ned) := hz
@@ -1779,6 +1781,10 @@ theorem split_defs {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
         show c.plain ≠ s.g.bo
         omega
       · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
+    (fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · exact hok.soft_none (Nat.le_refl _)
+      · exact EntAt.soft_none hok (G.ent _ (hTq t ht)))
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (fun hm => absurd (by rw [← hTr]; exact hm) hn) (hN0 x hN), fun x hx => ?_⟩

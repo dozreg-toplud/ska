@@ -221,10 +221,10 @@ theorem softInto_st {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : List
       s'.g.tags = s.g.tags ∧
       (∀ x, x ≠ p.o → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
       (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧ (NoPNN e.sure.ned → NoPNN b.sure.ned)) := by
-  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, _⟩ :=
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, _, _, hIN, _⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
-    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hIN.pure hmk hPl hperm
   have hcond : s'.g.cond = s.g.cond := by
     rw [hgg]; show g1.cond = _; rw [hprep.rest]
   have hre : s'.g.re = g1.re := by rw [hgg]
@@ -1623,7 +1623,7 @@ theorem softInto_nodef {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : L
   obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, nd, sibs, I, hLn⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
-    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) hmk hPl hperm
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) I.pure hmk hPl hperm
   have hre : s'.g.re = g1.re := by rw [hgg]
   have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
   have hu := unpM_prep hprep (fun z q hq y hy => by
@@ -1665,13 +1665,14 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
     (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     s.g.re ≤ s'.g.re ∧ (∀ t ∈ T, ∀ z ∈ t.nregs, z < s'.g.re ∧ (s.g.re ≤ z ∨ z ∈ t.regs)) ∧
     ∀ x, (x ∈ T.flatMap Wst.nregs ∨ (x < s.g.re ∧ x ∉ T.flatMap Wst.regs) ∨ s'.g.re ≤ x) →
       NoDef s x → NoDef s' x
-  | [], s, s', M, hok, _, _, _, _, _, _, _ => by
+  | [], s, s', M, hok, _, _, _, _, _, _, _, _ => by
     cases M
     exact ⟨Nat.le_refl _, fun t ht => (by cases ht), fun x _ h => h⟩
-  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
+  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl, hNb => by
     have hnd' : (t.regs ++ T.flatMap Wst.regs).Nodup := hnd
     obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
     have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx =>
@@ -1701,6 +1702,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
             (fun e => hl1 (by rw [← e]; exact List.mem_map.2 ⟨t', ht', rfl⟩))]
           exact hs))
         (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hso1]; exact hc))
+        (fun t' ht' => by rw [hso1]; exact hNb t' (List.mem_cons_of_mem _ ht'))
       refine ⟨Nat.le_trans hr1 hr2, fun t' ht' z hz => ?_, fun x hx hN => ?_⟩
       · rcases List.mem_cons.1 ht' with rfl | ht'
         · exact ⟨Nat.lt_of_lt_of_le (hreg1 z hz).1 hr2, (hreg1 z hz).2⟩
@@ -1726,7 +1728,7 @@ theorem IntW.nodef {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
     cases M with
     | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
       obtain ⟨hok1, hcd, hbo, hre, hrg, hstp⟩ := into_step_nodef hok step nd1 hlt1 hnc1
-        (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
+        (hNb (⟨o, sur, hs, ts⟩ : Wst) (by simp)) (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
       have hsub : ∀ z ∈ (⟨o, sur, hs, ts⟩ : Wst).nregs, z ∈ flattenNeed sh.ned ++ flattenNeed st.ned := by
         intro z hz
         have hz' : z ∈ (hs ++ ts).flatMap (fun b => flattenNeed b.2.ned) := hz
@@ -1836,6 +1838,10 @@ theorem into_defs {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
         show c.plain ≠ s.g.bo
         omega
       · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
+    (fun t ht => by
+      rcases List.mem_cons.1 ht with rfl | ht
+      · exact hok.soft_none (Nat.le_refl _)
+      · exact EntAt.soft_none hok (G.ent _ (hTq t ht)))
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (Or.inr (Or.inl ⟨hx, fun hm => hn (by rw [← hTr]; exact hm)⟩)) (hN0 x hN),

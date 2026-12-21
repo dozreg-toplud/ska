@@ -378,9 +378,7 @@ theorem step_addOps {o : Nat} {K : List Pole} {g g' : Gen TM} (h : addOps o K g 
     exact StOK_prep hs hP (fun x p hp y hy => by
       by_cases hx : x = o
       · rw [if_pos hx] at hp; exact hK p hp y hy
-      · rw [if_neg hx] at hp; cases hp) (fun o' c hc hk => by
-      show (if c.plain = o then K else []) = []
-      rw [if_neg ((hn o (hs.lab o b0 hb0).1 rfl).2 o' c hc hk)])
+      · rw [if_neg hx] at hp; cases hp) (NoPl.at1 (hn o (hs.lab o b0 hb0).1 rfl).1 (hn o (hs.lab o b0 hb0).1 rfl).2)
   · intro b hb
     rw [get_unpM] at hb ⊢
     rw [hb0] at hb

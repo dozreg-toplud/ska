@@ -490,7 +490,11 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl],
             hB2 hk⟩, fun _ => by
           show HoonMap.get (bornS s1 B c region).g.tags c.plain = none
-          rw [hpl, bornS_tags, if_neg (by omega)]; exact tagN _ (Nat.le_refl _)⟩
+          rw [hpl, bornS_tags, if_neg (by omega)]; exact tagN _ (Nat.le_refl _), fun b hb p hp => by
+          have hb' : HoonMap.get (bornS s1 B c region).g.blocks (s1.g.bo + 2) = some b := hb
+          rw [bornS_blocks, if_neg (by omega), if_pos rfl] at hb'
+          cases hb'
+          simp [hopB] at hp⟩
     · rw [if_neg h2] at hc'
       by_cases h0 : k = s1.g.bo
       · rw [if_pos h0] at hc'; cases hc'
@@ -505,7 +509,10 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
             show HoonMap.get (bornS s1 B c region).g.cond c'.pro = none
             rw [bornS_cond]; exact H.pronp hk, fun hk => by
             obtain ⟨b, g, f⟩ := H.plain2 hk
-            exact ⟨b, hold _ b g, f⟩, fun hk => told _ (h.plain_lt hc') (H.ptag hk)⟩
+            exact ⟨b, hold _ b g, f⟩, fun hk => told _ (h.plain_lt hc') (H.ptag hk), fun b hb p hp => by
+            have hk := h.key_lt hc'
+            rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb
+            exact H.bpure b hb p hp⟩
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
