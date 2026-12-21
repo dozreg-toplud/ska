@@ -288,14 +288,21 @@ def hopJmp : Termin → Option Jmp
   | Termin.hop t => some t
   | _ => Option.none
 
+/-- `?=([%hme *] p)`: the pop of a deferred `%mean`. -/
+def Pole.isHme : Pole → Bool
+  | Pole.hme _ _ _ => true
+  | _ => false
+
 /-- **The `%mean` branch of `+soft-emit`** (lines 5411 to 5431): a trap whose arm lacks a part is
 pushed whole.  `join` takes the pushed noun in `rum`; `fail` makes the trap `rub` (`kon`, of
 `+soft-cons`) and pushes it as the plain interpreter does (`%hdp %mean`); the block `plain` of the
 prologue (`%hmp`, asserted `[~ * %hop ~ *]`) goes on to `join` with no noun; the tries always take
 the flag path (`flag`, the arm of line 5361 at the entry: `softFlag`), and the epilogue `epil`
-(asserted `[~ * %hop *]`) takes its pick by the flag: its own block (`epa`, `%hme`) or the pop of
-the trap (`epb`, `%hde %mean`).  `aux`, `out`, `plain` are the entry's.  The walks `wal` of `+soft-cons` go in
-front of `fail` (`+soft-walks`, Hoon 5557; the round of 2026-12-20). -/
+(asserted `[~ * %hop *]`, and that its last op is the `%hme`) takes its pick by the flag: its own block
+(`epa`, `%hme`) or a copy of it whose last op is the pop of the trap (`epb`: the ops in front of the `%hme`,
+which are the goal's, then `%hde %mean`; the round of 2026-12-21, Hoon 5562 to 5571).  `aux`, `out`, `plain`
+are the entry's.  The walks `wal` of `+soft-cons` go in front of `fail` (`+soft-walks`, Hoon 5557; the round of
+2026-12-20). -/
 def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → CM Map Nat)
     (wal : List SoftWalk) (kon : List Pole) (rub : Nat) : CM Map Unit :=
   match aux with
@@ -311,8 +318,12 @@ def softEmitMean (aux : Option (Nat × Noun)) (out plain : Nat) (flag : Nat → 
     let f ← flag fail
     let epi ← blobAt epil
     if epi.par ≠ [] ∨ hopJmp epi.fin = Option.none then crashM else do
+    -- `?>  ?=([%hme *] (rear body.epi))`: the last op of the epilogue is the pop of the deferred frame
+    if epi.body.getLast?.map Pole.isHme ≠ some true then crashM else do
     let epa ← emit epi
-    let epb ← emit ⟨[], [Pole.hde Tag.mean rum body], epi.fin⟩
+    -- the ops in front of the pop are the goal's: the copy for the failed try keeps them (the round of
+    -- 2026-12-21; before it the copy held the `%hde` alone)
+    let epb ← emit ⟨[], epi.body.dropLast ++ [Pole.hde Tag.mean rum body], epi.fin⟩
     emir epil ⟨[], [], Termin.brz f (jmp0 epa) (jmp0 epb)⟩
 
 /-- **`+soft-emit`** (Hoon line 5437), the ring `rin.s` a parameter of the subject-version call of

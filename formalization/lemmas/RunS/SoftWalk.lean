@@ -1259,6 +1259,8 @@ theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × N
           cases hp : epi.par with
           | nil => rfl
           | cons a l => exact absurd (Or.inl (by rw [hp]; simp)) hchk
+        split
+        · exact Wlk.crash
         refine Wlk.bind (Wlk.emit hP epil hE epi (fun t ht => by ctx_tac) ?_) (fun epa => ?_)
         · intro x hx
           unfold allRegs at hx
@@ -1266,9 +1268,13 @@ theorem softEmitMean_wk (hP : P.OK) (K : WFact → Prop) (aux : Option (Nat × N
           ctx_tac
         refine Wlk.bind (Wlk.emit hP epil hE _ (fun t ht => by ctx_tac) ?_) (fun epb => ?_)
         · refine allRegs_of _ (fun x hx => by cases hx) (fun p hp x hx => ?_) (fun x hx => ?_)
-          · rw [List.mem_singleton.1 hp] at hx
-            simp only [Opt.poleRegs, List.mem_singleton] at hx
-            subst hx; ctx_tac
+          · rcases List.mem_append.1 hp with hp | hp
+            · have : x ∈ useRegs epi :=
+                List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hx⟩)
+              ctx_tac
+            · rw [List.mem_singleton.1 hp] at hx
+              simp only [Opt.poleRegs, List.mem_singleton] at hx
+              subst hx; ctx_tac
           · have : x ∈ useRegs epi := List.mem_append_right _ hx
             ctx_tac
         refine Wlk.emir hP epil hE _ (by tgt_wk) ?_

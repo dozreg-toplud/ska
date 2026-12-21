@@ -892,6 +892,8 @@ theorem softEmitMean_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat �
             fun hn => ⟨b', S.get hjl hb', hp' hn⟩⟩
         have hbm : bomLabel epi.fin = none := by rw [hfin]; rfl
         have hnl : ∀ n r z o, epi.fin ≠ Termin.lti n r z o := fun n r z o e => by rw [hfin] at e; cases e
+        split at h
+        · cases h
         obtain ⟨epa, g9, e9, h⟩ := bindC_some h
         obtain ⟨G9, S9, L9, -, -⟩ := emit_grow e9 G7 hbm hnl (key g7 (Stay.refl _))
         obtain ⟨epb, g10, e10, h⟩ := bindC_some h
