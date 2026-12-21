@@ -1,5 +1,6 @@
 import lemmas.Total.ColPes
 import lemmas.Total.UnaryRet
+import lemmas.Compiler.TreapList
 
 /-! # (TERM) through `+soft-done`, from its return (track TOT, run twelve, 2026-12-21)
 
@@ -1128,34 +1129,96 @@ theorem member_term {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK en
   have b3 : Blk s3.g nex.th.there := (P.th.blk.keep ho.keepsR.keep).keep k.g.keep
   refine ⟨T2, T3, d3, b3.resolve_left (by rw [d3]; simp)⟩
 
-/-- **What is left of `TailHyp.straight`**: (SOFT-ENT) with a rank at the state in front of `+soft-done`, and
-that no block behind `+soft-done` jumps to the entry block or names it in a `%bom`. -/
+/-- **(SOFT-ENT) from (SOFT-BLK)**: at a state that does not drop code, with (TERM) on single blocks and (where
+`rk`) any rank that falls along the jumps, an entry with (SOFT-BLK) has (SOFT-ENT): `plain` hops to `out`, and
+`last` is `plain` or hops to it, so the rank of `out` is below both. -/
+theorem softEnt_of_blk {rk : Prop} {g : Gen TM} {c : SoftCall} {r : Nat → Nat} (hd : g.drop = false)
+    (hl : TermL g.blocks g.bo) (hr : rk → RankOK g.blocks r) (h : SoftBlkP g c) : SoftEnt rk g r c := by
+  have key : c.kin ≠ 1 → ∃ b, HoonMap.get g.blocks c.plain = some b ∧ b.par = [] ∧ c.out ∈ finTargets b.fin ∧
+      (HoonMap.get g.blocks c.last).isSome = true ∧ (rk → r c.plain ≤ r c.last) := fun hk => by
+    have E := h hd hk
+    obtain ⟨b, t, hb, hp, hf, et⟩ := E.plain
+    refine ⟨b, hb, hp, by rw [hf, ← et]; exact hop_mem t, ?_, fun hrk => ?_⟩
+    · rcases E.last with e | ⟨-, -, bl, tl, hbl, -, -⟩
+      · rw [e, hb]; rfl
+      · rw [hbl]; rfl
+    · rcases E.last with e | ⟨-, -, bl, tl, hbl, hfl, etl⟩
+      · rw [e]; exact Nat.le_refl _
+      · exact Nat.le_of_lt (hr hrk _ bl hbl c.plain (by rw [hfl, ← etl]; exact hop_mem tl))
+  refine ⟨fun hk => ?_, fun hk => ?_, fun hk => ?_, fun hrk hk => ?_⟩
+  · obtain ⟨b, hb, -, ho, -, -⟩ := key hk
+    exact (hl.fin _ b hb).tgt c.out ho
+  · obtain ⟨b, hb, hp, -, -, -⟩ := key hk
+    exact ⟨b, hb, hp⟩
+  · exact (key hk).choose_spec.2.2.2.1
+  · obtain ⟨b, hb, -, ho, -, hle⟩ := key hk
+    have h1 : r c.out < r c.plain := hr hrk _ b hb c.out ho
+    exact ⟨Nat.lt_of_lt_of_le h1 (hle hrk), h1⟩
+
+/-- **(SOFT-BLK) at the state of `member` in front of `+soft-done`** (behind the run at mono `|`,
+`+collapse-shape`, `+bake-need`, `+coerce-lazy`): every entry of `soft.gen` has it. -/
+theorem member_softBlk {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    {r : MemRes LS} {st s3 : GenSf TM}
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) : SoftBlkOK s3 := by
+  obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
+    memberRes_ret he hh hc hx cape dat
+  rw [hres] at hm
+  cases hm
+  have S0 : SoftBlkOK (GenSf.ofGen (gen0 : Gen TM)) := fun l c hc => by
+    have hc' : HoonMap.get (HoonMap.empty : TM SoftCall) l = some c := hc
+    rw [HoonMap.get_empty] at hc'; cases hc'
+  have S1 : SoftBlkOK s1 := S0.keep P.keeps.g.keep P.keeps.soft
+  have S2 : SoftBlkOK ({ s1 with g := g2 } : GenSf TM) := fun l c hc => (S1 l c hc).keep ho.keepsR.keep
+  obtain ⟨u, s', e, k⟩ := coerceLazy_member P hcol ho rg ab
+  have h3' : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) := h3
+  rw [e] at h3'
+  cases h3'
+  exact S2.keep k.g.keep k.soft
+
+/-- **(SOFT-ENT) is a theorem** at the state of `member` in front of `+soft-done`: for every entry of
+`soft.gen`, with every rank that falls along the jumps of that state. -/
+theorem member_softEnt {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    {r : MemRes LS} {st s3 : GenSf TM}
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) {rk : Prop} {rank : Nat → Nat}
+    (hr : rk → RankOK s3.g.blocks rank) : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt rk s3.g rank x.2 := by
+  obtain ⟨-, T3, d3, -⟩ := member_term he hh hc hx hm h3
+  have S3 := member_softBlk he hh hc hx hm h3
+  intro x hx'
+  obtain ⟨l, c⟩ := x
+  exact softEnt_of_blk d3 T3.loc hr (S3 l c ((TreapMap.mem_tap _ _ _).1 hx'))
+
+/-- **What is left of `TailHyp.straight`** besides the return of `+soft-done`: that no block behind `+soft-done`
+jumps to the entry block or names it in a `%bom` (the clause `entry`).  (SOFT-ENT) is a theorem since run
+thirteen (`member_softEnt`). -/
 theorem tailStraight_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
     (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
     (hs : softDone softEmit TreapMap.tap s3 = some g3)
-    {rank : Nat → Nat} (hr : RankOK s3.g.blocks rank)
-    (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt True s3.g rank x.2)
     (hent : ∀ k b, HoonMap.get g3.blocks k = some b →
       (∀ t ∈ finTargets b.fin, t ≠ r.o) ∧ bomLabel b.fin ≠ some r.o) :
     StraightPre g3 r.o := by
   obtain ⟨-, T3, d3, b3⟩ := member_term he hh hc hx hm h3
-  obtain ⟨T, E⟩ := softDone_term hs T3 hr hE
+  obtain ⟨rank, hr⟩ := T3.acyc
+  obtain ⟨T, E⟩ := softDone_term hs T3 hr (member_softEnt he hh hc hx hm h3 (fun _ => hr))
   exact straightPre_of_term T (E.isSome b3) hent
 
-/-- **What is left of `PesHyp.lab`**: (SOFT-ENT) without ranks at the state in front of `+soft-done`. -/
+/-- **`PesHyp.lab` from the return of `+soft-done`**: every block behind it is below `bo-gen`. -/
 theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
     (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
-    (hs : softDone softEmit TreapMap.tap s3 = some g3)
-    (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt False s3.g (fun _ => 0) x.2) :
+    (hs : softDone softEmit TreapMap.tap s3 = some g3) :
     ∀ x b, HoonMap.get g3.blocks x = some b → x < g3.bo := by
   obtain ⟨-, T3, -, -⟩ := member_term he hh hc hx hm h3
-  obtain ⟨T, -⟩ := softDone_termL hs T3.loc hE
+  obtain ⟨T, -⟩ := softDone_termL hs T3.loc
+    (member_softEnt he hh hc hx hm h3 (rk := False) (rank := fun _ => 0) (fun hk => hk.elim))
   exact fun x b hb => (T.lab x b hb).2
 
 end Formalization.SkaModel.Total
