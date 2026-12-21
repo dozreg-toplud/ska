@@ -406,7 +406,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
       (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB) (Nat.le_refl 2)
       (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)
-      (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc')).mono
+      (fun _ ep body ha o' c' hc' => by cases ha; exact hepO o' c' hc') (fun _ => rfl)).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht

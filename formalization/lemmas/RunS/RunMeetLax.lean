@@ -328,11 +328,13 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         (fun k c hc x hx b hxb => by
           have hxo : x ≠ o := by
             intro e
-            rcases hx with rfl | rfl | rfl
+            rcases hx with rfl | rfl | rfl | ⟨hk2, rfl⟩
             · have := (h.dom.shape k c hc).htag
               rw [e] at this; rw [this] at htg; cases htg
             · rw [e] at hc; rw [hno] at hc; cases hc
             · have := (h.dom.shape k c hc).ltag
+              rw [e] at this; rw [this] at htg; cases htg
+            · have := (h.dom.shape k c hc).ptag hk2
               rw [e] at this; rw [this] at htg; cases htg
           have hk := hkeep x (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks x with
@@ -346,9 +348,10 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         (fun k c hc x hx hn => by
           have hxo : x ≠ o := fun e => by rw [e] at hn; rw [hn] at htg; cases htg
           have hlt : x < s.g.bo := by
-            rcases hx with rfl | rfl
+            rcases hx with rfl | rfl | ⟨_, rfl⟩
             · exact h.head_lt hc
             · exact h.last_lt hc
+            · exact h.plain_lt hc
           cases ht : HoonMap.get s'.g.tags x with
           | none => rfl
           | some t =>

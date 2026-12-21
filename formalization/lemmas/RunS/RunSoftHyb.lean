@@ -706,7 +706,10 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
         (by show HoonMap.get g'.tags c.last = none; rw [htg]; exact S.ltag),
         S.nodup, (by rw [hc]; exact S.nprox), S.nolax, S.bell,
         fun hk => H.keep_old (S.plain0 hk) (hno (by simp [ownL])), S.kin, S.pos, S.aux2,
-        fun hk => (by rw [hc]; exact S.pronp hk)⟩
+        fun hk => (by rw [hc]; exact S.pronp hk), fun hk => (by
+          obtain ⟨b, g, f⟩ := S.plain2 hk
+          exact ⟨b, H.keep_old g (hno (by simp [ownL])), f⟩),
+        fun hk => (by show HoonMap.get g'.tags c.plain = none; rw [htg]; exact S.ptag hk)⟩
     · intro o2 c h2
       exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
   · refine ⟨?_, ?_, ?_, ?_, ?_, fun o2 e2 h2 hk2 ep body ha =>
