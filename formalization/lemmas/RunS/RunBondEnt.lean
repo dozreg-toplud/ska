@@ -233,21 +233,6 @@ theorem softSplit_regsE {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
 
 /-! ## (ENT-PATH) with (ENT-OFF) as a clause, and the three clauses together -/
 
-/-- **(ENT-PATH) with (ENT-OFF)**: `PathE cn e pre`.  Along a prefix that is not 1 the need of the entry is
-pairs whose half beside the way has no register of the callee's need `cn`; nothing or a `%this` whose register
-is none of the callee's may end the way.  (The rows `uGEntPath` / `uNEntPath` of H67 say more: the half beside
-the way is `%none`.  At a prefix 0, which no row is known to meet, both halves are asked to be free.) -/
-def PathE (cn : Need) : Need → Nat → Prop
-  | Need.pair a b, pre => pre = 1 ∨
-      (pre = 0 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∨
-      (pre ≠ 0 ∧ pre ≠ 1 ∧
-        ((cap pre = 2 ∧ (∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∧ PathE cn a (mas pre)) ∨
-         (cap pre ≠ 2 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ PathE cn b (mas pre))))
-  | Need.none, _ => True
-  | Need.this r, pre => pre = 1 ∨ r ∉ flattenNeed cn
-  | Need.both _ _ _, pre => pre = 1
-  | Need.lax _ _ _ _, pre => pre = 1
-
 theorem PathE.one (cn e : Need) : PathE cn e 1 := by
   cases e <;> simp [PathE]
 
@@ -311,13 +296,6 @@ theorem PathE.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K :
   | this r h t hh ht hne =>
     exact ⟨by rw [PathE]; exact Or.inr (hnew _ hh), by rw [PathE]; exact Or.inr (hnew _ ht)⟩
   | both r h t hr tr nh nt M1 M2 => rw [PathE] at hP; exact absurd hP h1
-
-/-- **The clauses of an entry at a soft label against the need of its callee**: (ENT-SHAPE), which the class of
-the round has (`ShapeQ`), (ENT-REG) and (ENT-PATH) with (ENT-OFF), which are rows of the harness. -/
-structure EntR (cn : Need) (node : Nat) (e : Need) (pre : Nat) : Prop where
-  shape : ShapeE cn node e pre
-  regs : RegsE cn node e
-  path : PathE cn e pre
 
 /-- **`+split-need` hands the three clauses on to both halves.** -/
 theorem EntR.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
@@ -697,11 +675,6 @@ theorem softInto_entR {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
 `EntClass0` carries (ENT-SHAPE) by the rules `relab` and `part`, which take `ShapeTr`.  `EntTr` is what the
 same rules would take for the three clauses; the rules themselves are below as lemmas of `EntQ`, and the three
 makers of an entry at a soft label meet `EntTr`.  The class itself is not changed here. -/
-
-/-- A step from an entry with the need `n` at the label `p` to an entry with the need `n'` at the label `p'`
-keeps the three clauses, against every callee's need whose registers are below `N`. -/
-def EntTr (N : Nat) (p : SoftPart) (n : Need) (p' : SoftPart) (n' : Need) : Prop :=
-  ∀ cn, (∀ r ∈ flattenNeed cn, r < N) → EntR cn p.node n p.pre → EntR cn p'.node n' p'.pre
 
 /-- **The three clauses of one entry**: at a soft label, against the need in the record of its call. -/
 def EntQ (s : GenSf TM) (q : Req) : Prop :=

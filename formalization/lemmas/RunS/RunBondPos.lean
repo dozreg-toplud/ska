@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftShape
+import lemmas.RunS.RunEntDef
 
 /-!
 # (BOND-POS): fact (F) of the recorded requests, by position in the callee's need (track RN1, Fable 5.2,
@@ -309,19 +310,6 @@ theorem TopAt.below_strict : ∀ (cn : Need) (a n k y : Nat), (flattenNeed cn).N
   | Need.lax g r h t, a, n, k, y, _, _, ht, _ => by rw [TopAt] at ht; cases ht
 
 
-/-- **The register `y` is a register of the part of the callee's need at the node** (its top included), walked
-from the axis `a`. -/
-def RegAt : Need → Nat → Nat → Nat → Prop
-  | Need.pair h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.pair h t)) ∨
-      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
-        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
-  | Need.both r h t, a, node, y => (node = a ∧ y ∈ flattenNeed (Need.both r h t)) ∨
-      (node ≠ a ∧ ((under (2 * a) node ∧ RegAt h (2 * a) node y) ∨
-        (under (2 * a + 1) node ∧ RegAt t (2 * a + 1) node y)))
-  | Need.this r, a, node, y => node = a ∧ y = r
-  | Need.none, _, _, _ => False
-  | Need.lax g r h t, a, node, y => node = a ∧ y ∈ flattenNeed (Need.lax g r h t)
-
 theorem RegAt.mem : ∀ (cn : Need) (a node y : Nat), RegAt cn a node y → y ∈ flattenNeed cn
   | Need.pair h t, a, node, y, hr => by
     rw [RegAt] at hr
@@ -506,14 +494,6 @@ theorem RegAt.not_below_apart {cn : Need} {n k y : Nat} (hnd : (flattenNeed cn).
   · rcases RegAt.below_comp cn 1 n k y hnd (Nat.le_refl 1) hr hb with h' | h'
     · exact h2 h'
     · exact h1 h'
-
-/-- **(ENT-REG)**, the one clause of the registers of an entry at a soft label against the callee's need that
-the gates use: every register of the entry's need is a register of the part of the callee's need at the node of
-the label, or no register of the callee's need.  (At a node 0 the first is impossible.)  A CANDIDATE clause of
-the class: from (ENT-SHAPE) and (ENT-DECOR) at the prefix 1 (`ShapeAt.regsE`); at another prefix it is
-(ENT-OFF) on top.  Rows: `uGEntDecor`, `uGEntOff`, `uGEntZero` and the `uN` ones (H66, H67). -/
-def RegsE (cn : Need) (node : Nat) (e : Need) : Prop :=
-  ∀ y ∈ flattenNeed e, RegAt cn 1 node y ∨ y ∉ flattenNeed cn
 
 /-- An op that names only registers of an entry of (ENT-REG) names no register strictly below the top at a node
 apart from the node of the entry: the nodes of the other labels of the call and of its recorded requests. -/
