@@ -383,4 +383,98 @@ theorem RegAt.self (n : Need) (a y : Nat) (hy : y ∈ flattenNeed n) : RegAt n a
 theorem EntR.born (cn : Need) : EntR cn 1 cn 1 :=
   ⟨ShapeE.of_at (ShapeAt.self cn 1), fun y hy => Or.inl (RegAt.self cn 1 y hy), PathE.one cn cn⟩
 
+/-! ## `+soft-from`: the need of the noun that holds the noun at an axis -/
+
+/-- At a prefix 0 (ENT-PATH) with (ENT-OFF) says that no register of the entry is a register of the callee's
+need. -/
+theorem PathE.zero_off {cn e : Need} (hP : PathE cn e 0) : ∀ y ∈ flattenNeed e, y ∉ flattenNeed cn := by
+  cases e with
+  | pair a b =>
+    rw [PathE] at hP
+    rcases hP with h | ⟨_, ha, hb⟩ | ⟨h, _⟩
+    · omega
+    · intro y hy
+      rcases List.mem_append.1 (show y ∈ flattenNeed a ++ flattenNeed b from hy) with h | h
+      · exact ha y h
+      · exact hb y h
+    · exact absurd rfl h
+  | none => intro y hy; simp [flattenNeed] at hy
+  | this r =>
+    rw [PathE] at hP
+    rcases hP with h | h
+    · omega
+    · intro y hy
+      have hyr : y = r := by simpa [flattenNeed] using hy
+      subst hyr; exact h
+  | both r h t => rw [PathE] at hP; omega
+  | lax g r h t => rw [PathE] at hP; omega
+
+/-- **(ENT-PATH) with (ENT-OFF) of the need of the noun that holds the noun at `ax`** (`+from-sure`,
+`+need-from`), at the prefix grown by `ax`: the new pairs have `%none` beside the way. -/
+theorem PathE.from {cn e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hP : PathE cn e pre) :
+    ∀ (ax : Nat), 1 ≤ ax → PathE cn (fromPath e ax) (Hoon.pegF ax pre) := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | ind ax ih =>
+    intro ha
+    by_cases h1 : ax = 1
+    · subst h1
+      rw [zfromPath_one, zpeg_left pre hpre]; exact hP
+    · have h2 : 2 ≤ ax := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg ax h2 pre hpre
+      have hge := zpeg_ge ax pre hpre
+      have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
+      have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
+      rw [zfromPath_step e h2]
+      by_cases hc : cap ax = 2
+      · rw [if_pos hc, PathE]
+        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inl ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
+      · rw [if_neg hc, PathE]
+        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inr ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
+
+/-- (ENT-REG) of the need of the noun that holds the noun at `ax`: it has the same registers. -/
+theorem RegsE.from {cn : Need} {node : Nat} {e : Need} (hR : RegsE cn node e) (ax : Nat) (ha : 1 ≤ ax) :
+    RegsE cn node (fromPath e ax) := by
+  intro y hy
+  rw [flatten_fromPath e ax ha] at hy
+  exact hR y hy
+
+/-- The three clauses of the need of the noun that holds the noun at `ax`, at the prefix grown by `ax`. -/
+theorem EntR.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hE : EntR cn node e pre)
+    (ax : Nat) (ha : 1 ≤ ax) : EntR cn node (fromPath e ax) (Hoon.pegF ax pre) :=
+  ⟨ShapeE.from hpre hE.shape ax ha, RegsE.from hE.regs ax ha, PathE.from hpre hE.path ax ha⟩
+
+/-- **`+soft-from` hands the three clauses on**: the need that `+from-sure` gives, at the label whose prefix is
+grown by the axis (`fromPart`), meets `EntR` against every callee's need that the need of the entry does. -/
+theorem entR_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) (cn : Need) (hE : EntR cn p.node sur.ned p.pre) :
+    EntR cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := by
+  have hsh : ShapeE cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := shapeTr_from hax h p cn hE.shape
+  refine ⟨hsh, ?_, ?_⟩
+  · show RegsE cn p.node sur'.ned
+    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
+    · rw [h2]; intro y hy; simp [flattenNeed] at hy
+    · rw [h2]; exact RegsE.from hE.regs ax (by omega)
+  · show PathE cn sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
+    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
+    · rw [h2]; simp [PathE]
+    · rw [h2]
+      by_cases hn : p.node = 0
+      · rw [if_pos hn]; exact PathE.one _ _
+      rw [if_neg hn]
+      by_cases h0 : p.pre = 0
+      · have hp0 : PathE cn sur.ned 0 := by rw [← h0]; exact hE.path
+        have hoff := PathE.zero_off hp0
+        rw [h0, zpeg_zero, zfromPath_step _ hax]
+        have hfl := flatten_fromPath sur.ned (mas ax) (mas_pos ax hax)
+        have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
+        have hof : ∀ y ∈ flattenNeed (fromPath sur.ned (mas ax)), y ∉ flattenNeed cn := by
+          intro y hy
+          rw [hfl] at hy
+          exact hoff y hy
+        by_cases hc : cap ax = 2
+        · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
+        · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
+      · exact PathE.from (by omega) hE.path ax (by omega)
+
 end Formalization.SkaModel.RunSpec
