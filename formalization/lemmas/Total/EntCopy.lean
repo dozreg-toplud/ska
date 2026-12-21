@@ -3,8 +3,8 @@ import lemmas.Total.EntCoerce
 /-!
 # Track TOT, run thirteen: the block that `+copy` hands back is no target
 
-Toward (ENTRY-RUN) of `EntCoerce.lean`.  Every case of `+run` but `%0`, `%1`, `%7`, `%3`, `%4` and the static
-`%11` ends with `+copy` (the text `stepS` of `RetRun.lean`; `callLS` and `sixNextSimpleCS` of
+Toward (ENTRY-RUN) of `EntCoerce.lean`.  Every case of `+run` but `%0`, `%1`, `%7`, `%3`, `%4`, the static
+`%11` and a `%11` that is no hint ends with `+copy` (the text `stepS` of `RetRun.lean`; `callLS` and `sixNextSimpleCS` of
 `lemmas/Run/Model/Ska/SccLoopSoft.lean` in every branch), and `+copy` hands back a block it has just made with
 `+emit`, then only puts ops into blocks (`+copy-lazy`).  So the block handed back is the label `bo-gen` of the
 state in front of `+copy`, and behind it nothing jumps there, where every jump of the state in front went to a
