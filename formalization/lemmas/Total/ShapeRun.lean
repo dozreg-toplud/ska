@@ -60,7 +60,7 @@ theorem SR.lift {α : Type} {o : Option α} {a : α} {st : RSt LS} {Q : α → R
 theorem SR.id (st : RSt LS) :
     SR (idS : SM LS Nat) st (fun i st' => i = st.idg ∧ st'.idg = st.idg + 1) := ⟨_, _, rfl, rfl, rfl⟩
 
-theorem SR.get (st : RSt LS) : SR (get : SM LS (RSt LS)) st (fun a st' => a = st ∧ st' = st) :=
+theorem SR.get (st : RSt LS) : SR (get : SM LS (RSt LS)) st (fun a st' => st = a ∧ st = st') :=
   ⟨_, _, rfl, rfl, rfl⟩
 
 theorem SR.putSofs (i : Nat) (st : RSt LS) : SR (putSofs i : SM LS Unit) st (fun _ st' => st'.idg = st.idg) :=
@@ -638,5 +638,246 @@ theorem lazePastIf_ret {env : ShapeEnv} {laz : Laze LS} {nom : Nomm} {st : RSt L
       rcases List.mem_cons.1 he with rfl | he
       · exact Or.inl (Nat.le_refl _)
       · exact Or.inr he
+
+/-! ## `+laze-sect` -/
+
+theorem mem_side {f : Nat} {y : Bool} {o : Nat} {laz : Laze LS} {x : LazeEnt LS} (h : x ∈ lazeSide f y o laz) :
+    (x.o = o ∧ x.way = [(f, y)] ∧ x.sure = laz.sure ∧ sureEmptyO laz.sure = false) ∨
+      ∃ e ∈ laz.ents, x.o = e.o ∧ x.way = (f, y) :: e.way ∧ x.sure = e.sure := by
+  unfold lazeSide at h
+  rcases List.mem_append.1 h with h | h
+  · obtain ⟨rfl, hne⟩ := mem_entIf h
+    exact Or.inl ⟨rfl, rfl, rfl, hne⟩
+  · obtain ⟨e, he, rfl⟩ := List.mem_map.1 h
+    exact Or.inr ⟨e, he, rfl, rfl, rfl⟩
+
+/-- **`+laze-sect`** of two lazes with no identifier in common: the sides of the new fork. -/
+theorem lazeSect_ret {l0 l1 : Laze LS} {st : RSt LS} (h0 : LazeOK st.idg l0) (h1 : LazeOK st.idg l1)
+    (hd : ∀ e0 ∈ l0.ents, ∀ e1 ∈ l1.ents, e0.o ≠ e1.o) :
+    SR (lazeSect l0 l1) st (fun l st' => st'.idg = st.idg + 2 ∧ LazeOK st'.idg l ∧
+      ∀ e ∈ l.ents, st.idg ≤ e.o ∨ ∃ x ∈ l0.ents ++ l1.ents, x.o = e.o) := by
+  have key : ∀ x ∈ lazeSide st.idg true st.idg l0 ++ lazeSide st.idg false (st.idg + 1) l1,
+      EntOK (st.idg + 2) x ∧
+      ((x.o = st.idg ∧ x.way = [(st.idg, true)]) ∨
+       (∃ e ∈ l0.ents, x.o = e.o ∧ x.o < st.idg ∧ x.way = (st.idg, true) :: e.way) ∨
+       (x.o = st.idg + 1 ∧ x.way = [(st.idg, false)]) ∨
+       (∃ e ∈ l1.ents, x.o = e.o ∧ x.o < st.idg ∧ x.way = (st.idg, false) :: e.way)) := by
+    intro x hx
+    rcases List.mem_append.1 hx with hx | hx
+    · rcases mem_side hx with ⟨a, b, c, d⟩ | ⟨e, he, a, b, c⟩
+      · exact ⟨⟨by rw [c]; exact h0.sure, by rw [c]; exact d, by omega⟩, Or.inl ⟨a, b⟩⟩
+      · have hh := h0.ent e he
+        have hlt := hh.2.2
+        exact ⟨⟨by rw [c]; exact hh.1, by rw [c]; exact hh.2.1, by omega⟩,
+          Or.inr (Or.inl ⟨e, he, a, by omega, b⟩)⟩
+    · rcases mem_side hx with ⟨a, b, c, d⟩ | ⟨e, he, a, b, c⟩
+      · exact ⟨⟨by rw [c]; exact h1.sure, by rw [c]; exact d, by omega⟩, Or.inr (Or.inr (Or.inl ⟨a, b⟩))⟩
+      · have hh := h1.ent e he
+        have hlt := hh.2.2
+        exact ⟨⟨by rw [c]; exact hh.1, by rw [c]; exact hh.2.1, by omega⟩,
+          Or.inr (Or.inr (Or.inr ⟨e, he, a, by omega, b⟩))⟩
+  refine ⟨⟨SureO.bunt, lazeSide st.idg true st.idg l0 ++ lazeSide st.idg false (st.idg + 1) l1⟩,
+    ⟨st.idg + 2, st.sofs⟩, rfl, rfl, ⟨sureOK_bunt, fun e he => (key e he).1, ?_⟩, ?_⟩
+  · intro e1 m1 e2 m2 eo
+    rcases (key e1 m1).2 with ⟨a1, b1⟩ | ⟨u, hu, a1, c1, b1⟩ | ⟨a1, b1⟩ | ⟨u, hu, a1, c1, b1⟩ <;>
+      rcases (key e2 m2).2 with ⟨a2, b2⟩ | ⟨v, hv, a2, c2, b2⟩ | ⟨a2, b2⟩ | ⟨v, hv, a2, c2, b2⟩ <;>
+      first
+        | (rw [b1, b2]; done)
+        | (exfalso; omega)
+        | (rw [b1, b2, h0.way u hu v hv (by omega)]; done)
+        | (rw [b1, b2, h1.way u hu v hv (by omega)]; done)
+        | (exact absurd (by omega) (hd u hu v hv))
+        | (exact absurd (by omega) (hd v hv u hu))
+  · intro e he
+    rcases (key e he).2 with ⟨a1, b1⟩ | ⟨u, hu, a1, c1, b1⟩ | ⟨a1, b1⟩ | ⟨u, hu, a1, c1, b1⟩
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨u, List.mem_append_left _ hu, a1.symm⟩
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨u, List.mem_append_right _ hu, a1.symm⟩
+
+/-! ## `+laze-lerf` -/
+
+theorem lookOrdO_some {s : SureO LS} (h : SureOK s) : ∃ w, lookOrd s.ned s.lok = some w ∧ NormO w := by
+  obtain ⟨w, e⟩ := lookFold_some (HoonSet.toList s.lok) s.ned h.2
+  exact ⟨w, e, normO_lookOrd (lok := s.lok) e h.1⟩
+
+theorem lazeWantEnts_some {n : Nat} : ∀ (es : List (LazeEnt LS)) (acc : NeedOrd), (∀ e ∈ es, EntOK n e) →
+    NormO acc → ∃ w, lazeWantEnts es acc = some w ∧ NormO w
+  | [], acc, _, ha => ⟨acc, rfl, ha⟩
+  | e :: r, acc, he, ha => by
+    obtain ⟨w, ew, nw⟩ := lookOrdO_some (he e List.mem_cons_self).1
+    obtain ⟨w', ew', nw'⟩ := lazeWantEnts_some r (uniOrd acc w)
+      (fun x hx => he x (List.mem_cons_of_mem _ hx)) (normO_uni ha nw)
+    exact ⟨w', by rw [lazeWantEnts, ew]; exact ew', nw'⟩
+
+theorem lazeSoftOk_some {n : Nat} (sofs : LS) (lo : NeedOrd) : ∀ (es : List (LazeEnt LS)),
+    (∀ e ∈ es, EntOK n e) → ∃ b, lazeSoftOk sofs lo es = some b
+  | [], _ => ⟨true, rfl⟩
+  | e :: r, he => by
+    have ih := lazeSoftOk_some sofs lo r (fun x hx => he x (List.mem_cons_of_mem _ hx))
+    rw [lazeSoftOk]
+    split
+    · exact ih
+    · obtain ⟨w, ew, -⟩ := lookOrdO_some (he e List.mem_cons_self).1
+      rw [ew]
+      simp only [Option.bind_some]
+      split
+      · exact ih
+      · exact ⟨false, rfl⟩
+
+theorem normO_of_allocO : ∀ n : NeedOrd, AllocO n → NormO n
+  | NeedOrd.pair p q, h => by
+    simp only [AllocO] at h
+    simp only [NormO]
+    exact ⟨h.1, normO_of_allocO p h.2.1, normO_of_allocO q h.2.2⟩
+  | NeedOrd.both _ _, h => by simp only [AllocO] at h
+  | NeedOrd.lax a b, h => by
+    simp only [AllocO] at h
+    simp only [NormO]
+    exact ⟨normO_of_allocO a h.1, normO_of_allocO b h.2⟩
+  | NeedOrd.none, _ => by simp [NormO]
+  | NeedOrd.this, _ => by simp [NormO]
+
+/-- **`+laze-lerf` returns** (`+look-ord` under (LOOK0), `+lay-of` under (N10-AXIS)); its laze has no entry. -/
+theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} (h : LazeOK n laz) (hq : Axis10 q)
+    (hr : Axis10 r) : ∃ o, lazeLerf sofs laz q r = some o ∧ ∀ l, o = some l → LazeOK n l ∧ l.ents = [] := by
+  obtain ⟨w0, e0, n0⟩ := lookOrdO_some (s := (SureO.bunt : SureO LS)) sureOK_bunt
+  obtain ⟨w, ew, nw⟩ := lazeWantEnts_some laz.ents w0 h.ent n0
+  obtain ⟨a, ea⟩ := layOf_some q Lay.p hq
+  obtain ⟨b, eb⟩ := layOf_some r Lay.p hr
+  obtain ⟨ok, eok⟩ := lazeSoftOk_some sofs (laxOrd w a b) laz.ents h.ent
+  have hlo : NormO (laxOrd w a b) := normO_of_allocO _ (laxOrd_alloc _ w a b (Nat.le_refl _))
+  have hE : lazeLerf sofs laz q r = some (if !ok then Option.none else
+      some ⟨⟨uniOrd laz.sure.ned (laxOrd w a b), laz.sure.lok⟩, []⟩) := by
+    unfold lazeLerf lazeWant
+    simp only [e0, Option.bind_some, ew, ea, eb, eok, Option.map_some]
+  refine ⟨_, hE, ?_⟩
+  intro l hl
+  cases ok with
+  | false => simp at hl
+  | true =>
+    simp at hl
+    subst hl
+    exact ⟨⟨⟨normO_uni h.sure.1 hlo, h.sure.2⟩, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩, rfl⟩
+
+/-! ## The statics -/
+
+/-- What `+run-shape` asks of the tables for a callee: its flag `pure`, its need (normal), a sock that is not
+`%void`. -/
+def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
+  (∃ pu, env.pure b = some pu) ∧ (∃ n, env.need b = some n ∧ NormO n) ∧ b.less ≠ Sock.void
+
+/-- `+sound` returns on the nomm, whatever the need. -/
+def SndS (env : ShapeEnv) (x : Nomm) : Prop := ∀ ned, ∃ b, soundS env x ned = some b
+
+/-- **(S-STATIC)**: what `+run-shape` reads of the tables, at every node of the nomm: the callee of a direct call
+and of a `%mean` (`BellOK`), `+sound` where it is asked (the subject of a direct call, the first of a `%7`, which
+is `sup` below it, the body of a hint), the axis of a `%10` not 0. -/
+def ShOK (env : ShapeEnv) : Nomm → Prop
+  | Nomm.cons p q => ShOK env p ∧ ShOK env q
+  | Nomm.n0 _ => True
+  | Nomm.n1 _ => True
+  | Nomm.n2 p q info => (∀ b k, info = some (b, k) → BellOK env b ∧ SndS env p) ∧ ShOK env p ∧ ShOK env q
+  | Nomm.n3 p => ShOK env p
+  | Nomm.n4 p => ShOK env p
+  | Nomm.n5 p q => ShOK env p ∧ ShOK env q
+  | Nomm.n6 p q r => ShOK env p ∧ ShOK env q ∧ ShOK env r
+  | Nomm.n7 p q => SndS env p ∧ ShOK env p ∧ ShOK env q
+  | Nomm.n10 a v q => a ≠ 0 ∧ ShOK env v ∧ ShOK env q
+  | Nomm.n11s _ q _ => SndS env q ∧ ShOK env q
+  | Nomm.n11d _ h q _ => SndS env q ∧ ShOK env h ∧ ShOK env q
+  | Nomm.n12 p q => ShOK env p ∧ ShOK env q
+  | Nomm.mean p b q _ _ => BellOK env b ∧ SndS env p ∧ SndS env q ∧ ShOK env p ∧ ShOK env q
+
+/-- `sup` of `+run-shape`: `+sound` returns on it. -/
+def SupOK (env : ShapeEnv) (sup : Option Nomm) : Prop := ∀ s, sup = some s → SndS env s
+
+theorem ShOK.axis {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → Axis10 nm
+  | Nomm.cons _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
+  | Nomm.n0 _, _ => trivial
+  | Nomm.n1 _, _ => trivial
+  | Nomm.n2 _ _ _, h => ⟨ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n3 p, h => ShOK.axis (nm := p) h
+  | Nomm.n4 p, h => ShOK.axis (nm := p) h
+  | Nomm.n5 _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
+  | Nomm.n6 _ _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n7 _ _, h => ⟨ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n10 _ _ _, h => ⟨h.1, ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n11s _ q _, h => ShOK.axis (nm := q) h.2
+  | Nomm.n11d _ _ _ _, h => ⟨ShOK.axis h.2.1, ShOK.axis h.2.2⟩
+  | Nomm.n12 _ _, h => ⟨ShOK.axis h.1, ShOK.axis h.2⟩
+  | Nomm.mean _ _ _ _ _, h => ⟨ShOK.axis h.2.2.2.1, ShOK.axis h.2.2.2.2⟩
+
+theorem orB_some {x y : Option Bool} (hx : ∃ a, x = some a) (hy : ∃ b, y = some b) : ∃ c, orB x y = some c := by
+  obtain ⟨a, rfl⟩ := hx
+  obtain ⟨b, rfl⟩ := hy
+  cases a <;> exact ⟨_, rfl⟩
+
+theorem ShOK.hinted {env : ShapeEnv} : ∀ {nm : Nomm}, ShOK env nm → ∃ b, hinted env.pure nm = some b
+  | Nomm.cons _ _, h => orB_some (ShOK.hinted h.1) (ShOK.hinted h.2)
+  | Nomm.n0 _, _ => ⟨_, rfl⟩
+  | Nomm.n1 _, _ => ⟨_, rfl⟩
+  | Nomm.n2 _ _ Option.none, _ => ⟨_, rfl⟩
+  | Nomm.n2 _ _ (some (b, k)), h => by
+    obtain ⟨pu, epu⟩ := (h.1 b k rfl).1.1
+    exact orB_some ⟨!pu, by rw [epu]; rfl⟩ (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
+  | Nomm.n3 p, h => ShOK.hinted (nm := p) h
+  | Nomm.n4 p, h => ShOK.hinted (nm := p) h
+  | Nomm.n5 _ _, h => orB_some (ShOK.hinted h.1) (ShOK.hinted h.2)
+  | Nomm.n6 _ _ _, h => orB_some (ShOK.hinted h.1) (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
+  | Nomm.n7 _ _, h => orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2)
+  | Nomm.n10 _ _ _, h => orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2)
+  | Nomm.n11s _ _ _, h => orB_some ⟨_, rfl⟩ (ShOK.hinted h.2)
+  | Nomm.n11d _ _ _ _, h => orB_some ⟨_, rfl⟩ (orB_some (ShOK.hinted h.2.1) (ShOK.hinted h.2.2))
+  | Nomm.n12 _ _, _ => ⟨_, rfl⟩
+  | Nomm.mean _ _ _ _ _, _ => ⟨_, rfl⟩
+
+theorem cellSure_some (sur : NeedOrd) {k : Sock} (hk : k ≠ Sock.void) : ∃ c, cellSure sur k = some c := by
+  cases k with
+  | void => exact absurd rfl hk
+  | mk c d => cases sur <;> cases c <;> cases d <;> exact ⟨_, rfl⟩
+
+theorem needSoft_some : ∀ (ned sur : NeedOrd) (k : Sock), k ≠ Sock.void → ∃ b, needSoft ned sur k = some b
+  | NeedOrd.none, _, _, _ => ⟨_, rfl⟩
+  | NeedOrd.this, _, _, _ => ⟨_, rfl⟩
+  | NeedOrd.lax _ _, _, _, _ => ⟨_, rfl⟩
+  | NeedOrd.pair h t, sur, k, hk => by
+    obtain ⟨c, ec⟩ := cellSure_some sur hk
+    rw [needSoft, ec]
+    simp only [Option.bind_some]
+    split
+    · exact orB_some (needSoft_some h _ _ (hed_ne_void hk)) (needSoft_some t _ _ (tel_ne_void hk))
+    · exact ⟨_, rfl⟩
+  | NeedOrd.both h t, sur, k, hk => by
+    obtain ⟨c, ec⟩ := cellSure_some sur hk
+    rw [needSoft, ec]
+    simp only [Option.bind_some]
+    split
+    · exact orB_some (needSoft_some h _ _ (hed_ne_void hk)) (needSoft_some t _ _ (tel_ne_void hk))
+    · exact ⟨_, rfl⟩
+
+theorem sndS_made {env : ShapeEnv} {p : Nomm} {sup : Option Nomm} (hp : SndS env p) (hs : SupOK env sup) :
+    SndS env (made p sup) := by
+  unfold made
+  split
+  · exact hs _ rfl
+  · exact hp
+
+/-- The test of the soft branch returns; where it holds, the need is not `%none`. -/
+theorem softTest_some {env : ShapeEnv} {p q : Nomm} {b : Bell} {k : Option Noun} {ned sur : NeedOrd}
+    {sup : Option Nomm} (hs : SndS env (made p sup)) (hb : b.less ≠ Sock.void)
+    (hp : ∃ x, hinted env.pure p = some x) (hq : ∃ x, hinted env.pure q = some x) :
+    ∃ r, softTest env p q b k ned sur sup = some r ∧ (r = true → ned ≠ NeedOrd.none) := by
+  unfold softTest
+  obtain ⟨s, es⟩ := hs ned
+  rw [es]
+  simp only [Option.bind_some]
+  cases s with
+  | true => exact ⟨false, rfl, fun h => by cases h⟩
+  | false =>
+    obtain ⟨r, er⟩ := orB_some (needSoft_some ned sur b.less hb) (orB_some hp hq)
+    refine ⟨r, er, fun _ e => ?_⟩
+    rw [e, soundS_none] at es
+    cases es
 
 end Formalization.SkaModel.Total
