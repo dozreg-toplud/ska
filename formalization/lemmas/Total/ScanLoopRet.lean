@@ -6,8 +6,8 @@ import lemmas.Ska.TarjanSound
 
 The tail of `+ska-poke` (Hoon 1865 to 1910), in the model `newSccs` / `sccLoopT` of `ScanLoop.lean`:
 
-* `newGraph_nodup`, `newGraph_ne`, `mem_kids_new`: the graph of `new-code` has distinct keys, is not empty when
-  `new-code` is not, and the kids of a new bell are those of its `calls` that are new;
+* `newGraph_nodup`, `mem_kids_new`: the graph of `new-code` has distinct keys, and the kids of a new bell are
+  those of its `calls` that are new;
 * **`newSccs_ret`**: `+tarjan` returns on it (`tarjanM_spec`, `lemmas/Ska/TarjanSound.lean`), and the list it gives,
   flopped, is `TjSpec`: each component a class of the graph, each new bell in one component, no member of an earlier
   component with a kid in a later one, CALLEES FIRST (this is `TarjanSpec` of `lemmas/Ska/PokeFlagsOf.lean`, on the
@@ -15,8 +15,7 @@ The tail of `+ska-poke` (Hoon 1865 to 1910), in the model `newSccs` / `sccLoopT`
 * **`scanTail_ret`**: on the table a poke leaves (`InvB`, (CALLS-COVER)), from flags that cover the old table, the
   SCC loop returns, and the flags it WROTE cover the new table: every bell of `code.long-ska` has its `pure` and
   `total`.  This is (T-FLAG) of the flags of the state (`scan_flag` of run fifteen was about `flagOf`, a function of
-  the table);
-* `scanTail_old`: the loop does not move the flags of a bell that is not new.
+  the table).
 -/
 
 namespace Formalization.SkaModel.Total
