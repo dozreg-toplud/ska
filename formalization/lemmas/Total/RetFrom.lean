@@ -491,15 +491,15 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
 `GoalOK`, it returns, the state has `Fresh`, and the need handed back has `GoalOK`. -/
 theorem runLCS2_n0_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM) (hf : Fresh s)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) (hgb : GoalB s.g goal) :
     Ret (runLCS2 env snd sup (Nomm.n0 ax) goal region) s
       (fun r s' => KeepsF s s' ∧ Fresh s' ∧ GoalOK s' r.laz) := by
   by_cases hax : ax ≤ 1
-  · exact (runLCS2_n0_keeps_low env snd sup ax goal region s hax hf h0).mono fun r s' h => ⟨h.1.keepsF, h.2⟩
+  · exact (runLCS2_n0_keeps_low env snd sup ax goal region s hax hf h0 hgb).mono fun r s' h => ⟨h.1.keepsF, h.2⟩
   · simp only [runLCS2]
     split
     · exfalso; omega
-    · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g)) fun nex s1 h => ?_
+    · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g hgb)) fun nex s1 h => ?_
       obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
       have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
       have hf1 : Fresh s1 := hf.keepM kl.keepsM

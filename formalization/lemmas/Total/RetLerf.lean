@@ -452,7 +452,7 @@ theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
       fun l s2 h2 => ?_
     obtain ⟨⟨o2, nd2, rg2, pn2, el2⟩, hsoft2, hsofp2⟩ := h2
     have k2 : KeepsL s s2 := ⟨o2.keepsR, hsofp2, SoftHeads.of_eq (by rw [hsoft2])⟩
-    refine Ret.bind (emitS_ret _ s2) fun o s3 h3 => ?_
+    refine Ret.bind (emitS_ret _ s2 (hth.keepF k2.keepsM.keepsF).hop) fun o s3 h3 => ?_
     obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h3
     refine Ret.bind (P := fun ss s' => s3 = ss ∧ s3 = s') ⟨s3, s3, rfl, rfl, rfl⟩ fun ss s4 h4 => ?_
     obtain ⟨rfl, rfl⟩ := h4
@@ -483,8 +483,10 @@ theorem lerfOK {q r : Nomm} (hq : Axis10 q) (hr : Axis10 r) : LerfOK q r := by
     have k6 : KeepsL s5 s6 := ⟨o6.keepsR, hsofp6, SoftHeads.of_eq (by rw [hsoft6])⟩
     refine Ret.bind (Ret.liftL (addOps_retRR ((hb3.keep k5.g.keep).keep k6.g.keep) ops)) fun _ s7 k7 => ?_
     have kM : KeepsM s s7 := (k13.keepsM.trans k5).trans (k6.trans k7).keepsM
-    refine Ret.pure (show KeepsF s s7 ∧ Fresh s7 ∧ Look0 laz.sure ∧ NoPNN ned ∧ Retire s s7 laz.ents from
-      ⟨kM.keepsF, hf.keepM kM, hg.look, pn6, fun x p hx => ?_⟩)
+    refine Ret.pure (show KeepsF s s7 ∧ Fresh s7 ∧ Look0 laz.sure ∧ NoPNN ned ∧ Retire s s7 laz.ents ∧
+        Blk s7.g s2.g.bo from
+      ⟨kM.keepsF, hf.keepM kM, hg.look, pn6, fun x p hx => ?_,
+        ((hb3.keep k5.g.keep).keep k6.g.keep).keep k7.g.keep⟩)
     by_cases hxe : ∃ e ∈ laz.ents, e.o = x
     · exact Or.inr hxe
     · refine Or.inl ?_

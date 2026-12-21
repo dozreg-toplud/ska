@@ -35,11 +35,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 
-/-- The label of a `[%bom `o]`. -/
-def bomLabel : Termin → Option Nat
-  | Termin.bom (some x) => some x
-  | _ => none
-
 /-- The clauses of the block graph that `+chase` and `+chase-fin` need. -/
 structure ChaseOK (g : Gen TM) : Prop where
   tgt : ∀ o b, HoonMap.get g.blocks o = some b → ∀ t ∈ finTargets b.fin, (HoonMap.get g.blocks t).isSome = true

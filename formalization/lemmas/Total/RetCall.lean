@@ -107,10 +107,10 @@ theorem liftO_some_ret {α : Type} (x : α) (s : GenSf TM) :
     Ret (Comp.liftS (liftO (some x)) : CMS TM α) s (fun a s' => a = x ∧ s' = s) := ⟨x, s, rfl, rfl, rfl⟩
 
 /-- `+emit` in `CMS`, with `soft.gen` and `sofp.gen` as they were. -/
-theorem emitS_retE (b : Blob) (s : GenSf TM) :
+theorem emitS_retE (b : Blob) (s : GenSf TM) (hf : FinB s.g b) :
     Ret (Comp.liftS (emit b) : CMS TM Nat) s (fun o s' => o = s.g.bo ∧ KeepsR s.g s'.g ∧ Blk s'.g s.g.bo ∧
       s'.g.re = s.g.re ∧ s'.g.bo = s.g.bo + 1 ∧ s'.soft = s.soft ∧ s'.sofp = s.sofp) := by
-  refine (Ret.liftS (emit_retT b s.g)).mono fun o s' h => ?_
+  refine (Ret.liftS (emit_retT b s.g hf)).mono fun o s' h => ?_
   obtain ⟨⟨k, ho, hb, hre, hbo⟩, hsoft, hsofp⟩ := h
   exact ⟨ho, k, ho ▸ hb, hre, hbo, hsoft, hsofp⟩
 
@@ -127,7 +127,8 @@ theorem softLook_empty (p : SoftPart) : softLook p (HoonSet.empty : LS) = some t
 one entry at the new soft label `bo-gen + 3`; `sofp.gen` is the same at every other label; `soft.gen` is the
 same but at `call` and at the block of the bond. -/
 theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (region : List Nat)
-    (hf : Fresh s) (hc : HoonMap.get s.soft call = some c) (hcl : call < s.g.bo) (hreg : NeedOK s.g.re ned)
+    (hf : Fresh s) (hc : HoonMap.get s.soft call = some c) (hcl : call < s.g.bo) (hcb : Blk s.g call)
+    (hreg : NeedOK s.g.re ned)
     (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true) :
     Ret (softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 call⟩ region : CMS TM (NextL LS)) s (fun r s' =>
       KeepsR s.g s'.g ∧ Fresh s' ∧ GoalOK s' r.laz ∧ ThOK s' r.th ∧
@@ -136,11 +137,11 @@ theorem softBond_keeps {s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (
       (∀ l, l ≠ call → l ≠ s.g.bo + 1 → HoonMap.get s'.soft l = HoonMap.get s.soft l)) := by
   unfold softBond
   dsimp only
-  refine Ret.bind (emitS_retE _ s) fun l s1 h => ?_
+  refine Ret.bind (emitS_retE _ s (FinB.hop0 hcb)) fun l s1 h => ?_
   obtain ⟨rfl, k1, hb1, hre1, hbo1, hsoft1, hsofp1⟩ := h
-  refine Ret.bind (emitS_retE _ s1) fun o s2 h => ?_
+  refine Ret.bind (emitS_retE _ s1 (FinB.hop0 hb1)) fun o s2 h => ?_
   obtain ⟨rfl, k2, hb2, hre2, hbo2, hsoft2, hsofp2⟩ := h
-  refine Ret.bind (emitS_retE _ s2) fun h s3 hh => ?_
+  refine Ret.bind (emitS_retE _ s2 (FinB.hop0 hb2)) fun h s3 hh => ?_
   obtain ⟨rfl, k3, hb3, hre3, hbo3, hsoft3, hsofp3⟩ := hh
   refine Ret.bind (Ret.liftS (setTag_retT ((k1.trans k2).trans k3) s1.g.bo region k1.keep.bo (by omega)))
     fun _ s4 hh => ?_
@@ -236,7 +237,7 @@ theorem ArgPost.plain {s : GenSf TM} {ned : Need} {o : Nat} (hf : Fresh s) (hreg
 /-- **`+soft-bond` after `+soft-new`**: from the state `s0` with `Fresh` where the block `call` had no entry in
 `soft.gen`, with the entry put there. -/
 theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} (region : List Nat)
-    (hf0 : Fresh s0) (h0c : HoonMap.get s0.soft call = none) (hcl : call < s0.g.bo)
+    (hf0 : Fresh s0) (h0c : HoonMap.get s0.soft call = none) (hcl : call < s0.g.bo) (hcb : Blk s0.g call)
     (es : s = { s0 with soft := HoonMap.put s0.soft call c })
     (hreg : NeedOK s0.g.re ned) (hne : ned ≠ Need.none) (hnp : NoPNN ned) (hnl : noLax ned = true) :
     Ret (softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 call⟩ region : CMS TM (NextL LS)) s
@@ -250,7 +251,7 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
   have hc : HoonMap.get ({ s0 with soft := HoonMap.put s0.soft call c } : GenSf TM).soft call = some c := by
     show HoonMap.get (HoonMap.put s0.soft call c) call = some c
     rw [HoonMap.get_put, if_pos rfl]
-  refine (softBond_keeps region hf hc hcl hreg hne hnp hnl).mono fun r s' h => ?_
+  refine (softBond_keeps region hf hc hcl hcb hreg hne hnp hnl).mono fun r s' h => ?_
   obtain ⟨kR, hf', hg, ht, el, hsofp, hsoft⟩ := h
   refine ⟨⟨kR, fun l hl p hp => ?_, ⟨fun l c0 hc0 => ?_, fun l hl _ => (hf' l hl).2.1⟩⟩, hf', hg, ht,
     fun e he => ?_, fun x hx => ?_, fun l p hp => ?_⟩
@@ -271,12 +272,12 @@ theorem softBond_arg {s0 s : GenSf TM} {call : Nat} {ned : Need} {c : SoftCall} 
     rw [hsofp l (by show l ≠ s0.g.bo + 3; omega)]; exact hp
 
 /-- **The sub-run toward the need of the argument while the need `w` of a case waits, then `+copy`.** -/
-theorem arg_copy {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p : Nomm} (hp : RunKeeps env snd p)
+theorem arg_copy {env : CallEnv} {R : RunFn} {p : Nomm} (hp : RunKeepsR env R p)
     (hhp : Hinted env.cod p) (sup : Option Nomm) (region : List Nat) {s s6 s7 : GenSf TM} {goal : CGoalL LS}
     {w nexArg : NextL LS} {ned : Need} (hf : Fresh s) (P6 : RunPost s goal w s6) (A : ArgPost s6 s7 ned nexArg)
     (hnew : ∀ x ∈ flattenNeed ned, s.g.re ≤ x) (hap : ∀ x ∈ lazRegs w.laz, x ∉ flattenNeed ned) :
     Ret (do
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← R sup p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap w.laz : CMS TM (NextL LS)) s7 (RunPost s goal) := by
   have b67 : s6.g.bo ≤ s7.g.bo := A.keeps.g.keep.bo
   have hW : GoalOK s7 w.laz := P6.need.keepF A.keeps fun e he p hp => A.stay _ p hp
@@ -318,8 +319,8 @@ theorem goalRegs_lt {s : GenSf TM} {goal : CGoalL LS} (h : GoalPre s goal) : ∀
   | done => intro x hx; cases hx
 
 /-- The case `%mean` past the need of the trap's arm, with the two ops of the hint as functions of that need. -/
-theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (sup : Option Nomm) (region : List Nat) (b : Bell) (body : Noun) {bNed : NeedOrd} (hsh : ShapeOK bNed)
     (ep pp : Need → Pole) {goal : CGoalL LS} {s : GenSf TM} (hf : Fresh s) (h0 : GoalPre s goal) :
     Ret (do
@@ -327,14 +328,14 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
         let nex ← liftS (simpleNextL goal)
         let nex ← liftS (pastIfL snd nex q region)
         let epil ← liftS (emit ⟨[], [ep subNed], Termin.hop nex.th⟩)
-        let nexFol1 ← runLCS2 env snd sup q (CGoalL.next nex.laz (jmp0 epil)) region
+        let nexFol1 ← R sup q (CGoalL.next nex.laz (jmp0 epil)) region
         let nexFol2 ← liftS (lazyBound nexFol1 region)
         let prol ← liftS (emit ⟨[], [pp subNed], Termin.hop nexFol2.th⟩)
         let nexArg0 : NextL LS := ⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩
         let nexArg ← (if snd p bNed then pure nexArg0 else do
           softNew prol 2 b Option.none subNed NeedOrd.none 0 nexFol2.th.there (some (epil, body))
           softBond nexArg0 region : CMS TM (NextL LS))
-        let nexTrap ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexArg.th) region
+        let nexTrap ← R sup p (CGoalL.next nexArg.laz nexArg.th) region
         copyLS nexTrap nexFol2.laz : CMS TM (NextL LS)) s (RunPost s goal) := by
   refine Ret.bind (Ret.liftS (allocRegs_ret bNed s.g hsh)) fun subNed sA hA => ?_
   obtain ⟨⟨hor, hnd, hrg, hnp, hnl, hto⟩, hsoftA, hsofpA⟩ := hA
@@ -344,13 +345,13 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
   obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
   refine Ret.bind (pastIfL_keeps hs q region (hfA.keepM k1.keepsM) hg1 ht1) fun nex' s2 L2 => ?_
   have hf2 : Fresh s2 := (hfA.keepM k1.keepsM).keepM L2.keeps.keepsM
-  refine Ret.bind (emitS_ret _ s2) fun epil s3 h => ?_
+  refine Ret.bind (emitS_ret _ s2 L2.th.hop) fun epil s3 h => ?_
   obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
   refine Ret.bind (hq hhq sup _ region s3 (hf2.keepM k3.keepsM)
     (GoalPre.next (L2.need.keepL k3) (ThOK.fresh hf2 k3 hb3 (by omega)))) fun nexFol s4 P4 => ?_
   refine Ret.bind (lazyBound_keeps region P4.fresh P4.need P4.th) fun nexFol2 s5 L5 => ?_
   have hf5 : Fresh s5 := P4.fresh.keepM L5.keeps.keepsM
-  refine Ret.bind (emitS_retE _ s5) fun prol s6 h => ?_
+  refine Ret.bind (emitS_retE _ s5 L5.th.hop) fun prol s6 h => ?_
   obtain ⟨rfl, kr6, hb6, hre6, hbo6, hsoft6, hsofp6⟩ := h
   have k6 : KeepsL s5 s6 := ⟨kr6, hsofp6, SoftHeads.of_eq hsoft6⟩
   have hf6 : Fresh s6 := hf5.keepM k6.keepsM
@@ -382,18 +383,18 @@ theorem mean_core {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK 
     have hne : subNed ≠ Need.none := fun e => hsn (by rw [← hto, e]; exact (hs p).1)
     refine Ret.bind (softNew_ret _ _ _ _ _ _ _ _ _ _ s6) fun _ s6a h6a => ?_
     obtain ⟨c, es⟩ := h6a
-    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) es hregs6 hne
+    exact softBond_arg region hf6 (by rw [hsoft6]; exact (hf5 _ (Nat.le_refl _)).2.1) (by omega) ht6.blk es hregs6 hne
       hnp hnl
 
 /-- **`[%mean p b q]`**, the deferred trap, where the need of the arm is defined and is a shape with `ShapeOK`
 (a static hypothesis: row `totNeedDef`) and under (SND). -/
-theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) {p q : Nomm} {b : Bell}
+theorem runKeeps_mean {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
     (hb : meanKonst env b k = Option.none → ∃ n, env.need b = some n ∧ ShapeOK n)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.mean p b q body k) := by
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.mean p b q body k) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases hk : meanKonst env b k with
   | some x =>
     dsimp only
@@ -440,14 +441,19 @@ theorem softIf_ret (sof : Bool) (o kin : Nat) (b : Bell) (rin : Option Noun) (ne
   | false => exact ⟨o, s0, rfl, rfl, Or.inl ⟨rfl, rfl⟩⟩
   | true => exact ⟨o, _, rfl, rfl, Or.inr ⟨rfl, _, rfl⟩⟩
 
+/-- The terminator of a tail call has no jump and no label. -/
+theorem FinB.jumpOp {g : Gen TM} {par : List Nat} {body : List Pole} (b : Bell) (rin : Option Noun)
+    (pes : Option Nat) (subV : List Nat) : FinB g ⟨par, body, jumpOpR b rin pes subV⟩ := by
+  cases rin <;> cases pes <;> exact FinB.leaf rfl rfl
+
 /-- The block of a tail call. -/
 theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need) (sur : NeedOrd)
-    {sA : GenSf TM} (hfA : Fresh sA) :
+    {sA : GenSf TM} (hfA : Fresh sA) (hfb : FinB sA.g blob) :
     Ret (do
         let o ← liftS (emit blob)
         if sof then softNew o 1 b rin ned sur 0 0 Option.none Option.none
         pure o : CMS TM Nat) sA (CallBlk sof sA CGoalL.done) := by
-  refine Ret.bind (emitS_retE _ sA) fun o s0 h => ?_
+  refine Ret.bind (emitS_retE _ sA hfb) fun o s0 h => ?_
   obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp⟩ := h
   have k : KeepsL sA s0 := ⟨kr, hsofp, SoftHeads.of_eq hsoft⟩
   refine (softIf_ret sof sA.g.bo 1 b rin ned sur 0 0 Option.none s0).mono fun cb s6 h6 => ?_
@@ -458,7 +464,7 @@ theorem jumpBlock_ret (blob : Blob) (sof : Bool) (b : Bell) (rin : Option Noun) 
 /-- The block of a call that returns: `+simple-next`, `+kerf`, the block. -/
 theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin : Option Noun) (ned : Need)
     (sur : NeedOrd) (key : Option Noun) {goal : CGoalL LS} {sA : GenSf TM} (hfA : Fresh sA)
-    (h0 : GoalPre sA goal) :
+    (h0 : GoalPre sA goal) (hmk : ∀ (g : Gen TM) (out pro : Nat), Blk g out → FinB g (mkB out pro)) :
     Ret (do
         let nex ← liftS (simpleNextL goal)
         let (out, pro) ← kerfS nex
@@ -468,12 +474,12 @@ theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin 
   refine Ret.bind (simpleNextS_keeps hfA h0) fun nex s1 h1 => ?_
   obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
   have hf1 : Fresh s1 := hfA.keepM k1.keepsM
-  refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
+  refine Ret.bind (kerfS_keeps hf1 hg1 ht1) fun x s2 h2 => ?_
   obtain ⟨out, pro⟩ := x
-  obtain ⟨km, hsame⟩ := h2
-  dsimp only
+  obtain ⟨km, hsame, hbo⟩ := h2
+  dsimp only at hbo ⊢
   have hf2 : Fresh s2 := hf1.keepM km
-  refine Ret.bind (emitS_retE _ s2) fun o s0 h => ?_
+  refine Ret.bind (emitS_retE _ s2 (hmk _ _ _ hbo)) fun o s0 h => ?_
   obtain ⟨rfl, kr, hb, hre, hbo, hsoft, hsofp⟩ := h
   have k : KeepsL s2 s0 := ⟨kr, hsofp, SoftHeads.of_eq hsoft⟩
   refine (softIf_ret sof s2.g.bo 0 b rin ned sur pro out key s0).mono fun cb s6 h6 => ?_
@@ -486,16 +492,16 @@ theorem kerfBlock_ret (mkB : Nat → Nat → Blob) (sof : Bool) (b : Bell) (rin 
 
 /-- **The formula of the formula, `+past`, the argument toward its need, `+copy`**: the end of a direct call,
 from the need of the argument. -/
-theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+theorem call_tail {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
     (region : List Nat) {s s6 s7 : GenSf TM} {goal : CGoalL LS} {nexArg : NextL LS} {ned : Need} (hf : Fresh s)
     (K : KeepsF s s6) (hret : Retire s s6 (goalEnts goal)) (A : ArgPost s6 s7 ned nexArg)
     (hnew : ∀ x ∈ flattenNeed ned, s.g.re ≤ x) :
     Ret (do
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+          else R sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
         let nexFol ← liftS (pastL env.cod nexFol p region)
-        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← R sup p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s7 (RunPost s goal) := by
   have b06 : s.g.bo ≤ s6.g.bo := K.g.keep.bo
   have hret7 : Retire s s7 (goalEnts goal) := fun l p' hl => (hret l p' hl).imp (fun h => A.stay l p' h) id
@@ -504,7 +510,7 @@ theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
     refine Ret.bind (P := fun r s' => r = (⟨ofSure Sure.bunt, nexArg.th⟩ : NextL LS) ∧ s7 = s')
       (Ret.pure ⟨rfl, rfl⟩) fun r s' h => ?_
     obtain ⟨rfl, rfl⟩ := h
-    refine Ret.bind (pastL_keeps (Hinted.some hhp) region A.fresh (GoalOK.bunt s7)) fun nexFol s8 h8 => ?_
+    refine Ret.bind (pastL_keeps (Hinted.some hhp) region A.fresh (GoalOK.bunt s7) A.th) fun nexFol s8 h8 => ?_
     obtain ⟨k8, hg8, hpast⟩ := h8
     have L8 : PastLike s7 s8 ⟨ofSure Sure.bunt, nexArg.th⟩ nexFol := PastLike.of_past A.fresh A.th k8 hg8 hpast
     have hWe : ∀ e ∈ nexFol.laz.ents, e.o = s7.g.bo := fun e he =>
@@ -552,8 +558,8 @@ theorem call_tail {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
       · rw [lazRegs_bunt] at h; cases h
 
 /-- **A direct call past its block**: `+soft-bond` where the block is in `soft.gen`, then `call_tail`. -/
-theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
+theorem call_rest {env : CallEnv} {R : RunFn} {p q : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q) (sup : Option Nomm)
     (region : List Nat) {s sA s6 : GenSf TM} {goal : CGoalL LS} {cb : Nat} {sof : Bool} {ned : Need}
     (hf : Fresh s) (kA : KeepsL s sA) (hcb : CallBlk sof sA goal cb s6) (hsof : sof = true → ned ≠ Need.none)
     (hnd : (flattenNeed ned).Nodup) (hrg : ∀ x ∈ flattenNeed ned, s.g.re ≤ x ∧ x < sA.g.re) (hnp : NoPNN ned)
@@ -562,9 +568,9 @@ theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
         let nexArg ← withSoft fun sf => if sf cb then softBond ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩ region
           else pure ⟨ofSure ⟨ned, HoonSet.empty⟩, jmp0 cb⟩
         let nexFol ← (if safeFolFol q then pure ⟨ofSure Sure.bunt, nexArg.th⟩
-          else runLCS2 env snd sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
+          else R sup q (CGoalL.next (ofSure Sure.bunt) nexArg.th) region : CMS TM (NextL LS))
         let nexFol ← liftS (pastL env.cod nexFol p region)
-        let nexSub ← runLCS2 env snd sup p (CGoalL.next nexArg.laz nexFol.th) region
+        let nexSub ← R sup p (CGoalL.next nexArg.laz nexFol.th) region
         copyLS nexSub nexFol.laz : CMS TM (NextL LS)) s6 (RunPost s goal) := by
   obtain ⟨s0, km, hf0, hcl, ht0, hret0, hnone, hcase⟩ := hcb
   have hreg0 : NeedOK s0.g.re ned := ⟨hnd, fun x hx => Nat.lt_of_lt_of_le (hrg x hx).2 km.g.re⟩
@@ -582,66 +588,71 @@ theorem call_rest {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
       rw [es]; show (HoonMap.get (HoonMap.put s0.soft cb c) cb).isSome = true
       rw [HoonMap.get_put, if_pos rfl]; rfl
     rw [this]
-    exact softBond_arg region hf0 hnone hcl es hreg0 (hsof hs1) hnp hnl
+    exact softBond_arg region hf0 hnone hcl ht0.blk es hreg0 (hsof hs1) hnp hnl
+
+/-- **`[%2 p q]` with no bell**, the indirect call: no hypothesis on the tables. -/
+theorem runKeeps_n2i {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n2 p q Option.none) := by
+  intro hh sup goal region s hf h0
+  obtain ⟨-, hhp, hhq⟩ := hh
+  simp only [stepS, callLS]
+  refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
+  obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
+  have hf1 : Fresh s1 := hf.keepM k1.keepsM
+  refine Ret.bind (kerfS_keeps hf1 hg1 ht1) fun x s2 h2 => ?_
+  obtain ⟨out, pro⟩ := x
+  obtain ⟨km, hsame, hbo⟩ := h2
+  dsimp only at hbo ⊢
+  have hf2 : Fresh s2 := hf1.keepM km
+  refine Ret.bind (reS_ret s2) fun rSub s3 h => ?_
+  obtain ⟨rfl, k3, hre3, hbo3⟩ := h
+  refine Ret.bind (reS_ret s3) fun rFol s4 h => ?_
+  obtain ⟨rfl, k4, hre4, hbo4⟩ := h
+  refine Ret.bind (emitS_ret _ s4 (FinB.hop0 (hbo.keep (k3.trans k4).g.keep))) fun o s5 h => ?_
+  obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
+  have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
+  have hf5 : Fresh s5 := hf2.keepM k35.keepsM
+  have hH : GoalOK s5 (ofSure (lazyReg s2.g.re)) := GoalOK.reg (by omega)
+  have hT : GoalOK s5 (ofSure (lazyReg s3.g.re)) := GoalOK.reg (by omega)
+  have hsa : SoftApart s5 (ofSure (lazyReg s2.g.re) : Lazy LS).ents (ofSure (lazyReg s3.g.re) : Lazy LS).ents :=
+    fun e he => by cases he
+  have hap : ApartT (ofSure (lazyReg s2.g.re) : Lazy LS) (ofSure (lazyReg s3.g.re)) :=
+    ⟨fun e he => (by cases he), fun x hx hx' => (by
+      rw [lazRegs_reg] at hx hx'
+      have a : x = s2.g.re := by simpa using hx
+      have b : x = s3.g.re := by simpa using hx'
+      omega)⟩
+  refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
+    (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
+  have hre01 : s.g.re ≤ s1.g.re := k1.g.re
+  have hre12 : s1.g.re ≤ s2.g.re := km.g.re
+  refine C.toRun (k1.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
+    fun x hx => ?_
+  · rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
+    · exact Or.inl (by rw [k35.sofp]; exact h)
+    · exact Or.inr ⟨e, he1 e he, eo⟩
+  · rcases hx with hx | hx
+    · rw [lazRegs_reg] at hx
+      have a : x = s2.g.re := by simpa using hx
+      omega
+    · rw [lazRegs_reg] at hx
+      have a : x = s3.g.re := by simpa using hx
+      omega
 
 /-- **`[%2 p q]`**, where the need of a direct callee is defined and is a shape with `ShapeOK` (a static
 hypothesis: row `totNeedDef`), under (SND) and (SOF). -/
-theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndOK snd) (hso : SofOK env snd)
+theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} (hs : SndOK snd) (hso : SofOK env snd)
     {p q : Nomm} {info : Option (Bell × Option Noun)}
     (hb : ∀ b key, info = some (b, key) → ∃ n, memoNeed key (env.need b) = some n ∧ ShapeOK n)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n2 p q info) := by
-  intro hh sup goal region s hf h0
-  obtain ⟨-, hhp, hhq⟩ := hh
-  simp only [runLCS2, callLS]
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n2 p q info) := by
   cases info with
-  | none =>
-    dsimp only
-    refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
-    obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
-    have hf1 : Fresh s1 := hf.keepM k1.keepsM
-    refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
-    obtain ⟨out, pro⟩ := x
-    obtain ⟨km, hsame⟩ := h2
-    dsimp only
-    have hf2 : Fresh s2 := hf1.keepM km
-    refine Ret.bind (reS_ret s2) fun rSub s3 h => ?_
-    obtain ⟨rfl, k3, hre3, hbo3⟩ := h
-    refine Ret.bind (reS_ret s3) fun rFol s4 h => ?_
-    obtain ⟨rfl, k4, hre4, hbo4⟩ := h
-    refine Ret.bind (emitS_ret _ s4) fun o s5 h => ?_
-    obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
-    have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
-    have hf5 : Fresh s5 := hf2.keepM k35.keepsM
-    have hH : GoalOK s5 (ofSure (lazyReg s2.g.re)) := GoalOK.reg (by omega)
-    have hT : GoalOK s5 (ofSure (lazyReg s3.g.re)) := GoalOK.reg (by omega)
-    have hsa : SoftApart s5 (ofSure (lazyReg s2.g.re) : Lazy LS).ents (ofSure (lazyReg s3.g.re) : Lazy LS).ents :=
-      fun e he => by cases he
-    have hap : ApartT (ofSure (lazyReg s2.g.re) : Lazy LS) (ofSure (lazyReg s3.g.re)) :=
-      ⟨fun e he => (by cases he), fun x hx hx' => (by
-        rw [lazRegs_reg] at hx hx'
-        have a : x = s2.g.re := by simpa using hx
-        have b : x = s3.g.re := by simpa using hx'
-        omega)⟩
-    refine (cons_core hp hq hhp hhq sup region (jmp0 s4.g.bo) hf5 hH hT
-      (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
-    have hre01 : s.g.re ≤ s1.g.re := k1.g.re
-    have hre12 : s1.g.re ≤ s2.g.re := km.g.re
-    refine C.toRun (k1.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
-      fun x hx => ?_
-    · rcases (Retire.of_same hsame) l p' (by rw [k1.sofp]; exact hp') with h | ⟨e, he, eo⟩
-      · exact Or.inl (by rw [k35.sofp]; exact h)
-      · exact Or.inr ⟨e, he1 e he, eo⟩
-    · rcases hx with hx | hx
-      · rw [lazRegs_reg] at hx
-        have a : x = s2.g.re := by simpa using hx
-        omega
-      · rw [lazRegs_reg] at hx
-        have a : x = s3.g.re := by simpa using hx
-        omega
+  | none => exact runKeeps_n2i hp hq
   | some bk =>
     obtain ⟨b, key⟩ := bk
+    intro hh sup goal region s hf h0
+    obtain ⟨-, hhp, hhq⟩ := hh
+    simp only [stepS, callLS]
     obtain ⟨bNed, hbn, hsh⟩ := hb b key rfl
-    dsimp only
     -- the call that is dropped
     by_cases hdrop : ∃ laz th, goal = CGoalL.next laz th ∧ (env.pure b && noneEquivalentL laz) = true
     · obtain ⟨laz, th, rfl, hd⟩ := hdrop
@@ -679,15 +690,15 @@ theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndO
           refine Ret.bind (P := CallBlk (env.sof (made p sup) p q b bNed) sA goal) ?_ fun cb s6 hcb =>
             call_rest hp hq hhp hhq sup region hf kA hcb (hsofne hto) hnd' hrg hnp hnl
           cases goal with
-          | done => exact jumpBlock_ret _ _ b (env.ring b) subNed (env.sure b) hfA
+          | done => exact jumpBlock_ret _ _ b (env.ring b) subNed (env.sure b) hfA (FinB.jumpOp _ _ _ _)
           | next laz th =>
             exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
               (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
-              hfA (h0.keepL kA)
+              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h)
           | pick z o =>
             exact kerfBlock_ret (fun out pro => ⟨[], [callOpR b (env.ring b) Option.none Option.none
               (flattenNeed subNed) pro], Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) Option.none
-              hfA (h0.keepL kA)
+              hfA (h0.keepL kA) (fun _ _ _ h => FinB.hop0 h)
         | some k =>
           dsimp only
           rw [hbn]
@@ -701,5 +712,6 @@ theorem runKeeps_n2 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (hs : SndO
           unfold keyBlockS
           exact kerfBlock_ret (fun out pro => ⟨[], [callOp b (some k) Option.none (flattenNeed subNed) pro],
             Termin.hop (jmp0 out)⟩) _ b (env.ring b) subNed (env.sure b) (some k) hfA (h0.keepL kA)
+            (fun _ _ _ h => FinB.hop0 h)
 
 end Formalization.SkaModel.Total

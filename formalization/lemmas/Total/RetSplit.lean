@@ -708,7 +708,8 @@ theorem goalOK_half {s s' : GenSf TM} {laz half : Lazy LS} (hg : GoalOK s laz)
 both halves have `GoalOK`; the halves share no soft label (`SoftApart`); only the soft labels of the entries of
 the need are retired ((RETIRE)); an entry of a half is at a new label or at the label of an entry of the need
 ((ORIGIN)); the block made is `bo-gen` of the state before. -/
-theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz) :
+theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz)
+    (hth : ThOK s nex.th) :
     Ret (splitLS nex : CMS TM (Lazy LS × Lazy LS × Nat)) s (fun r s' => KeepsF s s' ∧ Fresh s' ∧
       GoalOK s' r.1 ∧ GoalOK s' r.2.1 ∧ SoftApart s' r.1.ents r.2.1.ents ∧ Retire s s' nex.laz.ents ∧
       Origin s s' nex.laz.ents r.1.ents ∧ Origin s s' nex.laz.ents r.2.1.ents ∧ r.2.2 = s.g.bo ∧
@@ -717,7 +718,7 @@ theorem splitLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalO
       (∀ x ∈ lazRegs r.1 ++ lazRegs r.2.1, (s.g.re ≤ x ∧ x < s'.g.re) ∨ x ∈ lazRegs nex.laz) ∧
       HoonMap.get s'.sofp s.g.bo = none ∧ s.g.bo < s'.g.bo) := by
   unfold splitLS
-  refine Ret.bind (Ret.liftS (emit_retB _ s.g)) fun o s1 h1 => ?_
+  refine Ret.bind (Ret.liftS (emit_retB _ s.g hth.hop)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, eo, eb, hbo⟩, hsoft1, hsofp1⟩ := h1
   subst eo
   have kl : KeepsL s s1 := ⟨k1, hsofp1, SoftHeads.of_eq (by rw [hsoft1])⟩

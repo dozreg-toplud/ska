@@ -80,14 +80,44 @@ theorem re_retR (g : Gen TM) :
     Ret (re : CM TM Nat) g (fun r g' => r = g.re ∧ g' = { g with re := g.re + 1 }) := ⟨g.re, _, rfl, rfl, rfl⟩
 
 /-- `+emit` returns: the label is `bo-gen`, it is a block afterwards, and `re-gen` is the same. -/
-theorem emit_retR (b : Blob) (g : Gen TM) :
+theorem emit_retR (b : Blob) (g : Gen TM) (hf : FinB g b) :
     Ret (emit b : CM TM Nat) g (fun o g' => KeepsR g g' ∧ o = g.bo ∧ Blk g' o ∧ g'.re = g.re) := by
-  refine ((emit_ret b g).of_law (Q := fun _ g' => g'.re = g.re) fun o g' e => ?_).mono
+  refine ((emit_ret b g hf).of_law (Q := fun _ g' => g'.re = g.re) fun o g' e => ?_).mono
     fun _ g' h => ⟨⟨h.1.1, Nat.le_of_eq h.2.symm⟩, h.1.2.1, h.1.2.2, h.2⟩
   have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
   cases e'
   split <;> rfl
+
+/-- `+emit` as a law: the label and the counters, whatever the block. -/
+theorem emit_law {b : Blob} {g g' : Gen TM} {o : Nat} (e : emit b g = some (o, g')) :
+    o = g.bo ∧ g'.bo = g.bo + 1 ∧ g'.re = g.re := by
+  have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
+      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
+  cases e'
+  refine ⟨rfl, ?_, ?_⟩ <;> split <;> rfl
+
+/-- `+emit` with the block it wrote (run twelve): the block is at the label, and every other label is as it
+was.  For a later jump with an argument into this block. -/
+theorem emit_retC (b : Blob) (g : Gen TM) (hf : FinB g b) :
+    Ret (emit b : CM TM Nat) g (fun o g' => KeepsR g g' ∧ o = g.bo ∧ Blk g' o ∧ g'.re = g.re ∧
+      g'.bo = g.bo + 1 ∧ (g'.drop = true ∨ HoonMap.get g'.blocks g.bo = some b) ∧
+      ∀ k, k ≠ g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) := by
+  refine ((emit_retR b g hf).of_law (Q := fun _ g' => g'.bo = g.bo + 1 ∧
+    (g'.drop = true ∨ HoonMap.get g'.blocks g.bo = some b) ∧
+    ∀ k, k ≠ g.bo → HoonMap.get g'.blocks k = HoonMap.get g.blocks k) fun o g' e => ?_).mono
+    fun _ g' h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2, h.2.1, h.2.2.1, h.2.2.2⟩
+  have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
+      else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
+  cases e'
+  by_cases hd : g.drop = true
+  · rw [if_pos hd]; exact ⟨rfl, Or.inl hd, fun _ _ => rfl⟩
+  · rw [if_neg hd]
+    refine ⟨rfl, Or.inr ?_, fun k hk => ?_⟩
+    · show HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo = some b
+      rw [HoonMap.get_put, if_pos rfl]
+    · show HoonMap.get (HoonMap.put g.blocks g.bo b) k = HoonMap.get g.blocks k
+      rw [HoonMap.get_put, if_neg hk]
 
 /-- `+add-ops` returns at a block, and `re-gen` is the same. -/
 theorem addOps_retR {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) :
@@ -296,10 +326,11 @@ theorem kern_ret {laz : Lazy LS} (h0 : Look0L laz) {g : Gen TM} {o : Nat} (hreg 
 need below `re-gen` and every entry at a block with a tag.  The block handed back is `bo-gen`, the register is
 `re-gen`. -/
 theorem kerf_ret {nex : NextL LS} (h0 : Look0L nex.laz) {g : Gen TM} (hreg : RegsL g.re nex.laz)
-    (hb : ∀ e ∈ nex.laz.ents, Blk g e.o) (ht : ∀ e ∈ nex.laz.ents, Tag g e.o) :
+    (hb : ∀ e ∈ nex.laz.ents, Blk g e.o) (ht : ∀ e ∈ nex.laz.ents, Tag g e.o)
+    (hth : FinB g ⟨[], [], Termin.hop nex.th⟩) :
     Ret (kerf nex : CM TM (Nat × Nat)) g (fun p g' => KeepsR g g' ∧ p = (g.bo, g.re) ∧ Blk g' p.1) := by
   unfold kerf
-  refine Ret.bind (emit_retR _ g) fun o g1 ⟨k1, eo, hbo, e1⟩ => ?_
+  refine Ret.bind (emit_retR _ g hth) fun o g1 ⟨k1, eo, hbo, e1⟩ => ?_
   subst eo
   have hk : Ret (kern g.bo nex.laz : CM TM Nat) g1 (fun r g' => KeepsR g1 g' ∧ r = g1.re) :=
     kern_ret h0 (by rw [e1]; exact hreg) hbo (fun e he => (hb e he).keep k1.keep)

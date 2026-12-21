@@ -128,19 +128,22 @@ theorem look0L_ofSure_this (r : Nat) : Look0L (ofSure ⟨Need.this r, HoonSet.em
   ⟨fun h => HoonSet.mem_empty 0 h, fun _ h => (by cases h)⟩
 
 /-- `+bomb` returns. -/
-theorem bombL_ret (miss : Option Nat) (g : Gen TM) : RetK (bombL miss : CM TM (NextL LS)) g :=
-  Ret.bind (emit_ret _ g) fun _ _ h => Ret.pure h.1
+theorem bombL_ret (miss : Option Nat) (g : Gen TM) (hm : ∀ x, miss = some x → Blk g x) :
+    RetK (bombL miss : CM TM (NextL LS)) g :=
+  Ret.bind (emit_ret _ g (FinB.bom hm)) fun _ _ h => Ret.pure h.1
 
 /-- `+simple-next` returns, and the need it hands back has (LOOK0) when the goal's need has. -/
-theorem simpleNextL_ret (goal : CGoalL LS) (g : Gen TM) (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
+theorem simpleNextL_ret (goal : CGoalL LS) (g : Gen TM) (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz)
+    (hgb : GoalB g goal) :
     Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => Keeps g g' ∧ Look0L nex.laz) := by
   cases goal with
   | next laz th => exact Ret.pure ⟨Keeps.refl g, h0 laz th rfl⟩
   | done =>
-    exact Ret.bind (re_ret g) fun r g1 k1 => Ret.bind (emit_ret _ g1) fun o g2 h2 =>
+    exact Ret.bind (re_ret g) fun r g1 k1 => Ret.bind (emit_ret _ g1 (FinB.leaf rfl rfl)) fun o g2 h2 =>
       Ret.pure ⟨k1.trans h2.1, look0L_ofSure_this r⟩
   | pick z o =>
-    exact Ret.bind (re_ret g) fun r g1 k1 => Ret.bind (emit_ret _ g1) fun o' g2 h2 =>
+    exact Ret.bind (re_ret g) fun r g1 k1 =>
+      Ret.bind (emit_ret _ g1 (FinB.brn (hgb.1.1.keep k1) hgb.1.2 (hgb.2.1.keep k1) hgb.2.2)) fun o' g2 h2 =>
       Ret.pure ⟨k1.trans h2.1, look0L_ofSure_this r⟩
 
 /-! ## The two cases -/
@@ -155,13 +158,13 @@ variable (env : CallEnv)
 /-- **`[%0 ax]` returns** toward every goal whose need has (LOOK0), from every state.  At the axis 0 the code is
 a `%bom`.  At an axis above 1 the only crash sites are in `+from`, which returns (`fromL_ret`). -/
 theorem runLCX_n0_ret (ax : Nat) (goal : CGoalL LS) (g : Gen TM)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) (hgb : GoalB g goal) :
     RetK (runLCX env call hint sup (Nomm.n0 ax) goal region) g := by
   simp only [runLCX]
   split
-  · exact bombL_ret _ g
+  · exact bombL_ret _ g (by miss_blk goal hgb)
   · rename_i hax0
-    refine Ret.bind (simpleNextL_ret goal g h0) fun nex g' h => ?_
+    refine Ret.bind (simpleNextL_ret goal g h0 hgb) fun nex g' h => ?_
     split
     · exact Ret.pure h.1
     · rename_i hax1
@@ -172,22 +175,22 @@ theorem runLCX_n0_ret (ax : Nat) (goal : CGoalL LS) (g : Gen TM)
 /-- **`[%1 k]` returns** toward every goal whose need has (LOOK0) and has its entries at blocks.  The crash sites
 are those of `+mede`: `+sure-require-look` (excluded by (LOOK0)) and `+add-ops` at the block of each entry. -/
 theorem runLCX_n1_ret (k : Noun) (goal : CGoalL LS) (g : Gen TM)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk g e.o) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk g e.o) (hgb : GoalB g goal) :
     RetK (runLCX env call hint sup (Nomm.n1 k) goal region) g := by
   simp only [runLCX]
   cases goal with
   | done =>
-    exact RetK.bind (re_ret g) fun r g1 _ => Ret.bind (emit_ret _ g1) fun o g2 h2 => Ret.pure h2.1
+    exact RetK.bind (re_ret g) fun r g1 _ => Ret.bind (emit_ret _ g1 (FinB.leaf rfl rfl)) fun o g2 h2 => Ret.pure h2.1
   | pick z o =>
     show RetK (if k = A 0 then _ else if k = A 1 then _ else _) g
     split
     · exact RetK.pure _ g
     · split
       · exact RetK.pure _ g
-      · exact bombL_ret _ g
+      · exact bombL_ret _ g (fun _ e => by cases e)
   | next laz th =>
     obtain ⟨hl, hb⟩ := h0 laz th rfl
-    exact Ret.bind (medeL_ret hl hb th k) fun o g' h => Ret.pure h.1
+    exact Ret.bind (medeL_ret hl hb th (FinB.hop hgb.1 hgb.2) k) fun o g' h => Ret.pure h.1
 
 end Cases
 
@@ -196,18 +199,19 @@ end Cases
 /-- **`runModel` at mono `&` returns on `[%0 ax]`** toward every goal whose need has (LOOK0), from every state. -/
 theorem runModel_mono_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) (hgb : GoalB s.g goal) :
     ∃ r, runModel true env snd sup (Nomm.n0 ax) goal region s = some r := by
   show ∃ r, liftS (runLCHR env snd true sup (Nomm.n0 ax) goal region) s = some r
-  exact (Ret.liftS (s := s) (runLCX_n0_ret env _ _ sup region ax goal s.g h0)).some
+  exact (Ret.liftS (s := s) (runLCX_n0_ret env _ _ sup region ax goal s.g h0 hgb)).some
 
 /-- **`runModel` at mono `&` returns on `[%1 k]`** toward every goal whose need has (LOOK0) and has its entries
 at blocks. -/
 theorem runModel_mono_n1_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk s.g e.o) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz ∧ ∀ e ∈ laz.ents, Blk s.g e.o)
+    (hgb : GoalB s.g goal) :
     ∃ r, runModel true env snd sup (Nomm.n1 k) goal region s = some r := by
   show ∃ r, liftS (runLCHR env snd true sup (Nomm.n1 k) goal region) s = some r
-  exact (Ret.liftS (s := s) (runLCX_n1_ret env _ _ sup region k goal s.g h0)).some
+  exact (Ret.liftS (s := s) (runLCX_n1_ret env _ _ sup region k goal s.g h0 hgb)).some
 
 end Formalization.SkaModel.Total

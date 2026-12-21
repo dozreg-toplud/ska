@@ -839,12 +839,12 @@ theorem splitLS_tidy {nex : NextL LS} {s s' : GenSf TM} {hed tel : Lazy LS} {o :
   unfold splitLS at h
   obtain ⟨o1, s1, h1, h⟩ := bindO_some h
   obtain ⟨g1, hg1, rfl⟩ := liftS_law h1
-  obtain ⟨k1, -, -, hre⟩ := (emit_retR _ _).law hg1
+  obtain ⟨-, hbo1, hre⟩ := emit_law hg1
   obtain ⟨⟨hd, tl⟩, s2, h2, h⟩ := bindO_some h
   obtain ⟨e, rfl⟩ := pureO_some h
   cases e
   obtain ⟨sm, m1, m2, m3, m4, m5⟩ := splitLoopS_tidy h2
-  have hb1 : s.g.bo ≤ g1.bo := k1.keep.bo
+  have hb1 : s.g.bo ≤ g1.bo := by rw [hbo1]; exact Nat.le_succ _
   have hre' : g1.re = s.g.re := hre
   have m1' : sm.g.bo = g1.bo := m1
   have m2' : g1.re ≤ sm.g.re := m2
@@ -877,7 +877,7 @@ theorem pastL_law {cod : Bell → Option Bool} {nex r : NextL LS} {nom : Nomm} {
         exact Or.inl rfl
       | true =>
         obtain ⟨o, g1, h1, h⟩ := bindO_some h
-        obtain ⟨-, rfl, -, -⟩ := (emit_retR _ _).law h1
+        obtain ⟨rfl, -, -⟩ := emit_law h1
         obtain ⟨u, g2, h2, h⟩ := bindO_some h
         obtain ⟨rfl, -⟩ := pureO_some h
         exact Or.inr ⟨rfl, by simpa using he⟩

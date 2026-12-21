@@ -157,14 +157,14 @@ theorem GoalOK.merge {s : GenSf TM} {A B : List (LazyEnt LS)} (hA : GoalOK s ⟨
 /-! ## The case -/
 
 /-- **`[%6 p q r]` toward a goal with no need** (`%done`, `%pick`). -/
-theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} (hp : RunKeeps env snd p)
-    (hq : RunKeeps env snd q) (hr : RunKeeps env snd r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
+theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
+    (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (hhr : Hinted env.cod r) (sup : Option Nomm) (region : List Nat) {goal : CGoalL LS}
     (hge : goalEnts goal = []) (hgr : goalRegs goal = []) {s : GenSf TM} (hf : Fresh s) (h0 : GoalPre s goal)
     (h01 : ∀ s', KeepsF s s' → GoalPre s' goal) :
     Ret (do
-        let nex1 ← runLCS2 env snd sup r goal region
-        let nex0 ← runLCS2 env snd sup q goal region
+        let nex1 ← R sup r goal region
+        let nex0 ← R sup q goal region
         let yes ← liftS (emit ⟨[], [], Termin.hop nex0.th⟩)
         let nuh ← liftS (emit ⟨[], [], Termin.hop nex1.th⟩)
         liftS (setTag yes region)
@@ -172,16 +172,16 @@ theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} 
         if nex0.th.args ≠ [] then fun _ => Option.none else
         if nex1.th.args ≠ [] then fun _ => Option.none else
         let lazy : Lazy LS := ⟨Sure.bunt, Lazy.side yes true yes nex0.laz ++ Lazy.side yes false nuh nex1.laz⟩
-        let nexCond ← runLCS2 env snd sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
+        let nexCond ← R sup p (CGoalL.pick (jmp0 yes) (jmp0 nuh)) region
         copyLS nexCond lazy : CMS TM (NextL LS)) s (RunPost s goal) := by
   have noG : ∀ e, e ∈ goalEnts goal → False := fun e he => by rw [hge] at he; cases he
   have noR : ∀ x, x ∈ goalRegs goal → False := fun x hx => by rw [hgr] at hx; cases hx
   refine Ret.bind (hr hhr sup goal region s hf h0) fun nex1 s1 P1 => ?_
   refine Ret.bind (hq hhq sup goal region s1 P1.fresh (h01 s1 P1.keeps)) fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => (noG g hg).elim)
-  refine Ret.bind (emitS_ret _ s2).eqn fun yes s3 h => ?_
+  refine Ret.bind (emitS_ret _ s2 P2.th.hop).eqn fun yes s3 h => ?_
   obtain ⟨⟨rfl, k3, hb3, hre3, hbo3⟩, q3⟩ := h
-  refine Ret.bind (emitS_ret _ s3).eqn fun nuh s4 h => ?_
+  refine Ret.bind (emitS_ret _ s3 ((P1.th.keepF P2.keeps).keepF k3.keepsM.keepsF).hop).eqn fun nuh s4 h => ?_
   obtain ⟨⟨rfl, k4, hb4, hre4, hbo4⟩, q4⟩ := h
   have hbo3' : s3.g.bo = s2.g.bo + 1 := hbo3
   have hbo4' : s4.g.bo = s3.g.bo + 1 := hbo4
@@ -258,7 +258,7 @@ theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} 
   have ha7 := ApartT.post (g := ofSure Sure.bunt)
     ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩ hW P7.originW
     (fun x hx => (P7.regOrigin x hx).imp id fun h => by cases h)
-  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm).mono fun rr s8 P8 => ?_
+  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
   obtain ⟨k8, hg8, horg8, hreg8, ht8⟩ := P8
   have r26 : s2.g.re ≤ s6.g.re := k26.g.re
   have r12 : s1.g.re ≤ s2.g.re := P2.keeps.g.re
@@ -291,20 +291,20 @@ theorem six_np {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm} 
 
 /-- What is owed of the case `%6`: its goal `%next` (`sixNextLCS`: `+lerf` or `+kerf`, then `+fork-sure`, the
 two branches in a region of their own, `+sect`, the test, `+copy`). -/
-def SixNext (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (p q r : Nomm) : Prop :=
+def SixNext (env : CallEnv) (R : RunFn) (p q r : Nomm) : Prop :=
   Hinted env.cod p → Hinted env.cod q → Hinted env.cod r → ∀ (sup : Option Nomm) (laz : Lazy LS) (th : Jmp)
     (region : List Nat) (s : GenSf TM), Fresh s → GoalPre s (CGoalL.next laz th) →
-    Ret (sixNextLCS (runLCS2 env snd sup p) (runLCS2 env snd sup q) (runLCS2 env snd sup r) q r laz th region) s
+    Ret (sixNextLCS (R sup p) (R sup q) (R sup r) q r laz th region) s
       (RunPost s (CGoalL.next laz th))
 
 /-- **`[%6 p q r]`**, from the statement of its goal `%next`. -/
-theorem runKeeps_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q r : Nomm}
-    (hnext : RunKeeps env snd p → RunKeeps env snd q → RunKeeps env snd r → SixNext env snd p q r)
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) (hr : RunKeeps env snd r) :
-    RunKeeps env snd (Nomm.n6 p q r) := by
+theorem runKeeps_n6_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q r : Nomm}
+    (hnext : RunKeepsR env R p → RunKeepsR env R q → RunKeepsR env R r → SixNext env R p q r)
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) :
+    StepKeeps env snd R (Nomm.n6 p q r) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq, hhr⟩ := hh
-  simp only [runLCS2]
+  simp only [stepS]
   cases goal with
   | next laz th => exact hnext hp hq hr hhp hhq hhr sup laz th region s hf h0
   | done => exact six_np hp hq hr hhp hhq hhr sup region rfl rfl hf h0 (fun _ _ => trivial)

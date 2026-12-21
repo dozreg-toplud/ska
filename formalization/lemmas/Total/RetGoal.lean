@@ -91,12 +91,12 @@ theorem Ret.liftLQ {α : Type} {m : CM TM α} {s : GenSf TM} {Q : α → Prop}
   (Ret.liftS hm).mono fun _ _ h => ⟨⟨h.1.1, h.2.2, SoftHeads.of_eq (by rw [h.2.1])⟩, h.1.2⟩
 
 /-- `+bomb` hands back the empty need. -/
-theorem bombL_bunt (miss : Option Nat) (g : Gen TM) :
+theorem bombL_bunt (miss : Option Nat) (g : Gen TM) (hm : ∀ x, miss = some x → Blk g x) :
     Ret (bombL miss : CM TM (NextL LS)) g (fun r g' => KeepsR g g' ∧ r.laz = ofSure Sure.bunt) :=
-  Ret.bind (emit_retR _ g) fun _ _ h => Ret.pure ⟨h.1, rfl⟩
+  Ret.bind (emit_retR _ g (FinB.bom hm)) fun _ _ h => Ret.pure ⟨h.1, rfl⟩
 
 /-- `+simple-next`: the need of the goal from the same state, or a new register below `re-gen`. -/
-theorem simpleNextL_retG (goal : CGoalL LS) (g : Gen TM) :
+theorem simpleNextL_retG (goal : CGoalL LS) (g : Gen TM) (hgb : GoalB g goal) :
     Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧
       ((∃ laz th, goal = CGoalL.next laz th ∧ nex.laz = laz ∧ g' = g) ∨
         ∃ r, nex.laz = ofSure (lazyReg r) ∧ r < g'.re ∧ g.re ≤ r)) := by
@@ -105,13 +105,13 @@ theorem simpleNextL_retG (goal : CGoalL LS) (g : Gen TM) :
   | done =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retR _ _) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retR _ _ (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1,
       Or.inr ⟨g.re, rfl, (by rw [h2.2.2.2]; exact Nat.lt_succ_self _), Nat.le_refl _⟩⟩
   | pick z o =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retR _ _) fun o' g2 h2 => ?_
+    refine Ret.bind (emit_retR _ _ (GoalB.brn hgb)) fun o' g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1,
       Or.inr ⟨g.re, rfl, (by rw [h2.2.2.2]; exact Nat.lt_succ_self _), Nat.le_refl _⟩⟩
 
@@ -129,7 +129,7 @@ theorem runLCX_n1_bunt (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz 
   simp only [runLCX]
   cases goal with
   | done =>
-    exact Ret.bind (re_retRR g) fun r g1 k1 => Ret.bind (emit_retR _ g1) fun o g2 h2 =>
+    exact Ret.bind (re_retRR g) fun r g1 k1 => Ret.bind (emit_retR _ g1 (FinB.leaf rfl rfl)) fun o g2 h2 =>
       Ret.pure ⟨k1.trans h2.1, rfl⟩
   | pick z o =>
     show Ret (if k = A 0 then _ else if k = A 1 then _ else _) g _
@@ -137,7 +137,7 @@ theorem runLCX_n1_bunt (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz 
     · exact Ret.pure ⟨KeepsR.refl g, rfl⟩
     · split
       · exact Ret.pure ⟨KeepsR.refl g, rfl⟩
-      · exact bombL_bunt _ g
+      · exact bombL_bunt _ g (fun _ e => by cases e)
   | next laz th => exact absurd rfl (hg laz th)
 
 end Cases
@@ -146,14 +146,14 @@ end Cases
 returns, the state has `Fresh`, and the need handed back has `GoalOK`. -/
 theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (k : Noun)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM) (hf : Fresh s)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) (hgb : GoalB s.g goal) :
     Ret (runLCS2 env snd sup (Nomm.n1 k) goal region) s
       (fun r s' => KeepsM s s' ∧ Fresh s' ∧ GoalOK s' r.laz) := by
   simp only [runLCS2]
   cases goal with
   | next laz th =>
     have h := h0 laz th rfl
-    exact Ret.bind (medeLS_ret h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k) fun o s' h' =>
+    exact Ret.bind (medeLS_ret h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k hgb.hop) fun o s' h' =>
       Ret.pure ⟨h'.1, hf.keepM h'.1, GoalOK.bunt s'⟩
   | done =>
     exact (Ret.liftLQ (runLCX_n1_bunt env _ _ sup region k CGoalL.done s.g (fun _ _ e => by cases e))).mono
@@ -166,14 +166,14 @@ theorem runLCS2_n1_keeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup 
 /-- **`[%0 ax]` at the axes 0 and 1 keeps the clauses.** -/
 theorem runLCS2_n0_keeps_low (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM) (hax : ax ≤ 1) (hf : Fresh s)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → GoalOK s laz) (hgb : GoalB s.g goal) :
     Ret (runLCS2 env snd sup (Nomm.n0 ax) goal region) s
       (fun r s' => KeepsM s s' ∧ Fresh s' ∧ GoalOK s' r.laz) := by
   simp only [runLCS2]
   split
-  · exact (Ret.liftLQ (bombL_bunt _ s.g)).mono
+  · exact (Ret.liftLQ (bombL_bunt _ s.g (by miss_blk goal hgb))).mono
       fun r s' h => ⟨h.1.keepsM, hf.keepM h.1.keepsM, by rw [h.2]; exact GoalOK.bunt s'⟩
-  · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g)) fun nex s1 h => ?_
+  · refine Ret.bind (Ret.liftS (simpleNextL_retG goal s.g hgb)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     split

@@ -202,43 +202,45 @@ theorem kernS_keeps {o : Nat} {laz : Lazy LS} {s : GenSf TM} (hg : GoalOK s laz)
 
 /-- **`+kerf` keeps the clauses** (mono `|`): from a state with `Fresh`, at a need with `GoalOK`, it returns,
 and only the labels of the entries of the need stop naming a part. -/
-theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz) :
-    Ret (kerfS nex : CMS TM (Nat × Nat)) s (fun _ s' => KeepsM s s' ∧
-      ∀ l, (∀ e ∈ nex.laz.ents, e.o ≠ l) → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) := by
+theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz)
+    (hth : ThOK s nex.th) :
+    Ret (kerfS nex : CMS TM (Nat × Nat)) s (fun x s' => KeepsM s s' ∧
+      (∀ l, (∀ e ∈ nex.laz.ents, e.o ≠ l) → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
+      Blk s'.g x.1) := by
   unfold kerfS
-  refine Ret.bind (emitS_ret _ s) fun o s1 h => ?_
+  refine Ret.bind (emitS_ret _ s hth.hop) fun o s1 h => ?_
   obtain ⟨rfl, k1, hb1, hre1, hbo1⟩ := h
   refine Ret.bind (kernS_keeps (hg.keepL k1) hb1 (by rw [k1.sofp]; exact (hf _ (Nat.le_refl _)).1))
     fun r s2 h2 => ?_
-  exact Ret.pure ⟨k1.keepsM.trans h2.1, fun l hl => by rw [h2.2 l hl, k1.sofp]⟩
+  exact Ret.pure ⟨k1.keepsM.trans h2.1, fun l hl => (by rw [h2.2 l hl, k1.sofp]), hb1.keep h2.1.g.keep⟩
 
 /-- **`[%12 p q]`**. -/
-theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
-    (hp : RunKeeps env snd p) (hq : RunKeeps env snd q) : RunKeeps env snd (Nomm.n12 p q) := by
+theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n12 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
-  simp only [runLCS2]
-  refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g)) fun nex s1 h => ?_
+  simp only [stepS]
+  refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g h0.goalB)) fun nex s1 h => ?_
   obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
   have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   have hf1 : Fresh s1 := hf.keepM kl.keepsM
-  have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧ GoalOK s1 nex.laz := by
+  have facts : (∀ e ∈ nex.laz.ents, e ∈ goalEnts goal) ∧ GoalOK s1 nex.laz ∧ ThOK s1 nex.th := by
     rcases hc with ⟨laz, th, rfl, rfl, eg⟩ | ⟨r, rfl, hr, hge, hb, hbo⟩
     · have es : s1 = s := by
         cases s1; cases s; simp only [GenSf.mk.injEq]; exact ⟨eg, hsoft, hsofp⟩
-      rw [es]; exact ⟨fun e he => he, h0.1⟩
-    · exact ⟨fun e he => (by cases he), GoalOK.reg hr⟩
-  obtain ⟨hsub, hg1⟩ := facts
-  refine Ret.bind (kerfS_keeps hf1 hg1) fun x s2 h2 => ?_
+      rw [es]; exact ⟨fun e he => he, h0.1, h0.2⟩
+    · exact ⟨fun e he => (by cases he), GoalOK.reg hr, ThOK.fresh hf kl hb (by omega)⟩
+  obtain ⟨hsub, hg1, ht1⟩ := facts
+  refine Ret.bind (kerfS_keeps hf1 hg1 ht1) fun x s2 h2 => ?_
   obtain ⟨out, pro⟩ := x
-  obtain ⟨km, hsame⟩ := h2
-  dsimp only
+  obtain ⟨km, hsame, hbo⟩ := h2
+  dsimp only at hbo ⊢
   have hf2 : Fresh s2 := hf1.keepM km
   refine Ret.bind (reS_ret s2) fun rPath s3 h => ?_
   obtain ⟨rfl, k3, hre3, hbo3⟩ := h
   refine Ret.bind (reS_ret s3) fun rRef s4 h => ?_
   obtain ⟨rfl, k4, hre4, hbo4⟩ := h
-  refine Ret.bind (emitS_ret _ s4) fun oSpy s5 h => ?_
+  refine Ret.bind (emitS_ret _ s4 (FinB.hop0 (hbo.keep (k3.trans k4).g.keep))) fun oSpy s5 h => ?_
   obtain ⟨rfl, k5, hb5, hre5, hbo5⟩ := h
   have k35 : KeepsL s2 s5 := (k3.trans k4).trans k5
   have hf5 : Fresh s5 := hf2.keepM k35.keepsM
