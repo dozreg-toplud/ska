@@ -272,7 +272,13 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
+        born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft
+          L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
+        edges := fun hok =>
+          have t5 := PQ.tgt (n := s1.g.bo) (T := fun t => t = thG.there) hok (Nat.le_refl _)
+            ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩
+          ((PQ.edges hok).seqT (PP.edges PQ.ok.elt) PQ.bo_le t5).seqT L.edges (by omega) (PP.tgt PQ.ok.elt PQ.bo_le t5)
+        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.sameF L.soft (L.bfr PP.ok CP) L.sofp) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => (hPr x h).1.resolve_left (by omega))).trans L.defs
           (by omega) (fun x hx h => by
@@ -412,7 +418,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       · have e65 := sp56F x he (Or.inl hs6)
         refine hE.mono s6 s7 x (hE.grow s5 s6 x (gQ x he) e65 (fun p hp c' hc' => ?_)) (by rw [L.sofp])
           (fun p _ => by rw [L.soft])
-        obtain ⟨c, hc, hb, hn, hk, _, hr⟩ := PP.req_old p.o (PQ.ok.lab_lt hp) c' hc'
+        obtain ⟨c, hc, hb, hn, hk, _, _, _, hr⟩ := PP.req_old p.o (PQ.ok.lab_lt hp) c' hc'
         refine ⟨c, hc, hb, hn, hk, fun y hy => (hr y hy).imp id (fun h r hr1 hr2 => ?_)⟩
         have hrF : r ∈ lazyRegs nexFol.laz := entries_regs he r hr2
         rcases h r hr1 with h | h

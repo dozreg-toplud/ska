@@ -1,5 +1,6 @@
 import lemmas.RunS.RunSoftPerm
 import lemmas.RunS.RunShapeStep
+import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunInto
 
 /-! # (SPLIT) for a need with entries at soft labels: the walk
@@ -308,7 +309,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     (∀ t ∈ T, ∀ b ∈ t.hs ++ t.ts,
       (HoonMap.get s.sofp t.o = none ∧ b.1 = t.o ∧ HoonMap.get s'.sofp b.1 = none) ∨
       ∃ p q, HoonMap.get s.sofp t.o = some p ∧ s.g.bo ≤ b.1 ∧ b.1 < s'.g.bo ∧
-        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ ShapeTr p t.sur.ned q b.2.ned) ∧
+        HoonMap.get s'.sofp b.1 = some q ∧ q.o = p.o ∧ EntTr s.g.re p t.sur.ned q b.2.ned) ∧
     (T.flatMap (Wst.labs s)).Nodup ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∀ x, (∀ t ∈ T, t.o ≠ x ∧ ∀ p, HoonMap.get s.sofp t.o = some p → p.o ≠ x) →
@@ -434,7 +435,8 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
         exact Or.inl ⟨hn, hbo, by rw [hbo]; exact hso0⟩
       · rcases hB t' ht' b hb with h | ⟨p, q, h1, h2, h3, h4, h5⟩
         · exact Or.inl h
-        · exact Or.inr ⟨p, q, h1, by have : gb.bo ≤ b.1 := h2; omega, h3, h4, h5⟩
+        · exact Or.inr ⟨p, q, h1, by have : gb.bo ≤ b.1 := h2; omega, h3, h4, h5.1,
+            h5.2.mono (by show s.g.re ≤ gb.re; omega)⟩
     · show (Wst.labs s (⟨o, sur, hs, ts⟩ : Wst) ++ T.flatMap (Wst.labs s)).Nodup
       have e0 : Wst.labs s (⟨o, sur, hs, ts⟩ : Wst) = [] := by
         unfold Wst.labs
@@ -682,11 +684,11 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       · obtain ⟨b', hb', e1, e2⟩ := hkeys b hb
         obtain ⟨h1, h2, q, hq, hqo⟩ := hents b' hb'
         refine Or.inr ⟨p, q, hg, by rw [← e1]; exact h1, by rw [← e1]; omega, ?_, hqo,
-          by rw [← e2]; exact softSplit_shape step hok.nodrop hnl nd1 hlt1 p hg b' hb' q hq⟩
+          by rw [← e2]; exact softSplit_entTr step hok.nodrop hnl nd1 hlt1 p hg b' hb' q hq⟩
         rw [← e1, sO b'.o h2 (fun t'' ht'' => by have := hTo t'' ht''; omega)]; exact hq
       · rcases hB t' ht' b hb with ⟨h1, h2, h3⟩ | ⟨p', q, h1, h2, h3, h4, h5⟩
         · exact Or.inl ⟨by rw [← hsp1 t' ht']; exact h1, h2, h3⟩
-        · exact Or.inr ⟨p', q, by rw [← hsp1 t' ht']; exact h1, by omega, h3, h4, h5⟩
+        · exact Or.inr ⟨p', q, by rw [← hsp1 t' ht']; exact h1, by omega, h3, h4, h5.1, h5.2.mono (by omega)⟩
     · show (Wst.labs s (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) ++ T.flatMap (Wst.labs s)).Nodup
       have e0 : Wst.labs s (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) = (bh ++ bt).map (·.o) := by
         unfold Wst.labs
@@ -1108,7 +1110,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       ∃ p p', HoonMap.get s.sofp e.o = some p ∧ s.g.bo < q.o ∧ q.o < s'.g.bo ∧
         HoonMap.get s'.sofp q.o = some p' ∧ p'.o = p.o ∧ noLax q.sur.ned = true ∧
         (∀ r ∈ flattenNeed q.sur.ned, s.g.re ≤ r ∨ r ∈ flattenNeed e.sur.ned) ∧
-        ShapeTr p e.sur.ned p' q.sur.ned) ∧
+        EntTr s.g.re p e.sur.ned p' q.sur.ned) ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par) ∧
     (∃ b, HoonMap.get (unpM s'.g) o = some b ∧ b.par = []) ∧
     (∀ x, x < s.g.bo → (∀ q ∈ entries (A 0) nex.laz whole, q.o ≠ x) → ¬ SoftBlk s nex.laz x →
@@ -1186,7 +1188,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
   have hre1 : s.g.re ≤ s'.g.re := hre'
   have hso1 : s'.soft = s.soft := hso'
@@ -1487,6 +1489,17 @@ theorem split_jmps {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have j1 : NoJmp (hopS s nex.th) t := hj.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [finTargets]; exact hn)
   exact j1.finKeep M.finKeep hso
 
+/-- **(EPI-DOM) of `+split`** (the twin of `split_jmps`); `keep` and `hnew` are conjuncts of `split_runS`. -/
+theorem split_ej {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (hso : s'.soft = s.soft)
+    (hth : nex.th.there < s.g.bo)
+    (keep : ∀ x b, HoonMap.get (unpM s.g) x = some b →
+      ∃ b', HoonMap.get (unpM s'.g) x = some b' ∧ b'.par = b.par)
+    (hnew : ∃ b, HoonMap.get (unpM s'.g) s.g.bo = some b ∧ b.par = []) :
+    EJ s.g.bo s s' (fun t => t = nex.th.there) := by
+  obtain ⟨_, T, M, _⟩ := splitLS_splW h hok
+  exact EJ.hopFin hok nex.th hth M.finKeep hso keep hnew
+
 /-- (TH-NOJMP) of `+split`, since 2026-12-20: a label that is not the target of the need is a jump target only
 if it was one. -/
 theorem split_noJmp {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
@@ -1765,7 +1778,7 @@ theorem split_defs {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (fun hm => absurd (by rw [← hTr]; exact hm) hn) (hN0 x hN), fun x hx => ?_⟩

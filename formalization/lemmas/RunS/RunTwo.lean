@@ -225,7 +225,10 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
         rw [if_neg (Nat.ne_of_lt ho)]; rfl
-      owns := Owns.same rfl
+      owns := Owns.sameF rfl (BFr.of_lt hok (fun o ho => by
+        rw [get_unpM_emitS]
+        show (if o = s1.g.bo then _ else _) = _
+        rw [if_neg (Nat.ne_of_lt ho)]; rfl))
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -318,7 +321,14 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
       simp [Opt.blockDefs, Opt.aliasDst] at hd
       rw [hd]
-      exact Or.inr ⟨hpc, by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩)) (fun h => absurd h (Nat.lt_irrefl _)), ?_, gb⟩
+      exact Or.inr ⟨hpc, by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩)) (fun h => absurd h (Nat.lt_irrefl _)) (by
+    rw [hs3]
+    exact EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)) (fun _ => by
+    rw [hs3]
+    exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
+      have e : s1.g.bo = out := List.mem_singleton.1 hm
+      omega)) (fun hs => BornP.same hs hso3 _), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
@@ -513,7 +523,7 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 
 /-- What `+kerf` leaves at a need with no entry at a soft label, in the terms of `+kerf` reading `sofp.gen`. -/
 theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost s s' laz th o r)
-    (hns : NoSoftEnt s laz) : KerfPostS s s' laz th o r where
+    (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th) : KerfPostS s s' laz th o r where
   ok := K.ok
   o_eq := K.o_eq
   r_eq := K.r_eq
@@ -539,10 +549,13 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   req_old := ReqOld.of_eq (fun x _ => by rw [K.soft])
   run := fun w v f rs hW hN hRA _ => K.run w v f rs hW hN hRA
   jumps := K.jumps
+  edges := K.edges
   defs := K.defs
   nodef := K.nodef
   nojmp := K.nojmp
-  ownA := OwnAll.same K.soft (LabSub.of_eq K.sofp)
+  ownA := OwnAll.sameF K.soft (fun x c hc => K.frame x (hok.key_lt hc) (fun q hq e => by
+    have := (hG.ent q hq).soft_none hok
+    rw [e, hc] at this; cases this)) K.sofp
   own_o := K.own_o
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
@@ -586,7 +599,7 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG
   obtain ⟨rSub, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := liftS_bind_some h

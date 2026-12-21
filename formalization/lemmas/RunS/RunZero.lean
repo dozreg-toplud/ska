@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSeven
+import lemmas.RunS.RunBondStep
 
 /-! # (RUN) at `[%0 ax]` (track RN1, round of 2026-12-16, Stage 3)
 
@@ -651,6 +652,80 @@ theorem shapeTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromS
     · exact Or.inr (Or.inr h)
   · rw [h2]; exact ShapeE.from (by omega) hs ax (by omega)
 
+/-- **(ENT-PATH) with (ENT-OFF) of the need of the noun that holds the noun at `ax`** (`+from-sure`,
+`+need-from`), at the prefix grown by `ax`: the new pairs have `%none` beside the way. -/
+theorem PathE.from {cn e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hP : PathE cn e pre) :
+    ∀ (ax : Nat), 1 ≤ ax → PathE cn (fromPath e ax) (Hoon.pegF ax pre) := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | ind ax ih =>
+    intro ha
+    by_cases h1 : ax = 1
+    · subst h1
+      rw [zfromPath_one, zpeg_left pre hpre]; exact hP
+    · have h2 : 2 ≤ ax := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg ax h2 pre hpre
+      have hge := zpeg_ge ax pre hpre
+      have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
+      have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
+      rw [zfromPath_step e h2]
+      by_cases hc : cap ax = 2
+      · rw [if_pos hc, PathE]
+        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inl ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
+      · rw [if_neg hc, PathE]
+        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inr ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
+
+/-- (ENT-REG) of the need of the noun that holds the noun at `ax`: it has the same registers. -/
+theorem RegsE.from {cn : Need} {node : Nat} {e : Need} (hR : RegsE cn node e) (ax : Nat) (ha : 1 ≤ ax) :
+    RegsE cn node (fromPath e ax) := by
+  intro y hy
+  rw [flatten_fromPath e ax ha] at hy
+  exact hR y hy
+
+/-- The three clauses of the need of the noun that holds the noun at `ax`, at the prefix grown by `ax`. -/
+theorem EntR.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hE : EntR cn node e pre)
+    (ax : Nat) (ha : 1 ≤ ax) : EntR cn node (fromPath e ax) (Hoon.pegF ax pre) :=
+  ⟨ShapeE.from hpre hE.shape ax ha, RegsE.from hE.regs ax ha, PathE.from hpre hE.path ax ha⟩
+
+/-- **`+soft-from` hands the three clauses on**: the need that `+from-sure` gives, at the label whose prefix is
+grown by the axis (`fromPart`), meets `EntR` against every callee's need that the need of the entry does. -/
+theorem entR_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) (cn : Need) (hE : EntR cn p.node sur.ned p.pre) :
+    EntR cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := by
+  have hsh : ShapeE cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := shapeTr_from hax h p cn hE.shape
+  refine ⟨hsh, ?_, ?_⟩
+  · show RegsE cn p.node sur'.ned
+    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
+    · rw [h2]; intro y hy; simp [flattenNeed] at hy
+    · rw [h2]; exact RegsE.from hE.regs ax (by omega)
+  · show PathE cn sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
+    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
+    · rw [h2]; simp [PathE]
+    · rw [h2]
+      by_cases hn : p.node = 0
+      · rw [if_pos hn]; exact PathE.one _ _
+      rw [if_neg hn]
+      by_cases h0 : p.pre = 0
+      · have hp0 : PathE cn sur.ned 0 := by rw [← h0]; exact hE.path
+        have hoff := PathE.zero_off hp0
+        rw [h0, zpeg_zero, zfromPath_step _ hax]
+        have hfl := flatten_fromPath sur.ned (mas ax) (mas_pos ax hax)
+        have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
+        have hof : ∀ y ∈ flattenNeed (fromPath sur.ned (mas ax)), y ∉ flattenNeed cn := by
+          intro y hy
+          rw [hfl] at hy
+          exact hoff y hy
+        by_cases hc : cap ax = 2
+        · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
+        · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
+      · exact PathE.from (by omega) hE.path ax (by omega)
+
+/-- `+soft-from` meets `EntTr`. -/
+theorem entTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) (N : Nat) : EntTr N p sur.ned (fromPart ax p) sur'.ned :=
+  fun cn _ hE => entR_from hax h p cn hE
+
+
 /-- **The gate of `+soft-from`**: an entry at a block is as it was; an entry at a soft label is at the fresh label
 `bo-gen`, the old label retired. -/
 theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : softFromEnt ax e s = some (e', s1)) :
@@ -991,6 +1066,16 @@ theorem SFInv.unp {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I :
     HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o := by
   rw [get_unpM, get_unpM, I.blocks, I.cond]
 
+/-- (BOND-POS) is kept by `+soft-from` (thirty-fourth run): no block changes its open code, and a label named
+anew names the call and the node that it named. -/
+theorem SFInv.bk {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    BK s s' := fun al _ hB =>
+  hB.ofFrame al I.soft (fun o _ _ => I.unp o) (fun l p' hl => by
+    by_cases hlt : l < s.g.bo
+    · exact ⟨l, p', I.old l p' hlt hl, rfl, al.subRefl _⟩
+    · obtain ⟨_, e, _, p, hp, hpo, hnode⟩ := I.new l p' (Nat.le_of_not_lt hlt) hl
+      exact ⟨e.o, p, hp, hpo, by rw [hnode]; exact al.subRefl _⟩)
+
 /-- **The state after `+soft-from` is well formed.** -/
 theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
     (hok : StOK s) : StOK s' := by
@@ -1009,7 +1094,8 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
           exact ⟨e.o, q, hq, hpo.1.symm⟩) (I.nodes hok.dom.nodes)
       (hok.dom.shape.same eb et I.soft hok.ned_lt (fun r _ hx => by rw [ec]; exact hx)),
-    ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+    ⟨?_, ?_, ?_, ?_, ?_, fun o e he hk2 ep body ha =>
+      Nat.lt_of_lt_of_le (hok.soft.epi o e (by rw [← I.soft]; exact he) hk2 ep body ha) I.bo⟩⟩
   · intro o b hb; rw [eb] at hb
     exact ⟨Nat.lt_of_lt_of_le (hok.lab o b hb).1 I.bo, fun t ht => Nat.lt_of_lt_of_le ((hok.lab o b hb).2 t ht) I.bo⟩
   · intro o b hb; rw [eb] at hb; exact hrank o b hb
@@ -1335,9 +1421,10 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
-      Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
+      Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft,
+      fun _ => EJ.same hok.elt _ (by rw [I.g]) I.soft, fun hs => BornP.same hs I.soft _⟩, ?eq, ?cls⟩
   case own =>
-    refine hG.ownP hok (OwnAll.same I.soft I.labSub) (Or.inr rfl)
+    refine hG.ownP hok (OwnAll.same I.soft I.bk I.labSub) (Or.inr rfl)
       (fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl))
       (fun q hq => ?_)
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
@@ -1419,7 +1506,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
     · exact hE.blk _ _ c3
     · exact hE.relab sa sb ⟨e.o, e.sure, A 0, whole⟩ _ p (fromPart ax p) (hcl _ (mem1 e he)) c1 c3 rfl
-        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) (shapeTr_from hax hfs p)
+        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) (fun c _ hEc => entR_from hax hfs p c.ned hEc)
   case eq =>
     intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
     refine ⟨f, ?_⟩
@@ -1460,7 +1547,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     hst.lax laz hmem, hst.norm laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
     ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl, Defs.refl _ _, hG.once,
     ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩⟩, Jmps.refl _ _,
-    fun h => h⟩, ?_, hcl⟩
+    fun h => h, fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs rfl _⟩, ?_, hcl⟩
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
@@ -1514,8 +1601,9 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-    OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩,
-    Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets])⟩, ?_, Ents.ofSure _ _ _⟩
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩,
+    Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
+    fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _⟩, ?_, Ents.ofSure _ _ _⟩
   · intro o ho _ _ _
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
   · intro o b hb'
@@ -1828,7 +1916,9 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
       rw [List.mem_singleton.1 hx]
       exact NoDef.emitOf (sa := sa) (s := reS sa) hok (Nat.le_refl _) rfl rfl rfl _ (by simp [Opt.blockDefs]),
     fun h => (h.same (s' := reS sa) rfl rfl).emit _ (fun hm => absurd (hT _ hm) (Nat.lt_irrefl _)),
-    OwnP.ofAll hok (OwnAll.same rfl) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq)⟩
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq),
+    fun _ => EJ.emitOf (sa := sa) (s := reS sa) (StOK_re hok) rfl rfl _ (fun t ht => Or.inr (hTj t ht)),
+    fun hs => BornP.same hs (by rfl) _⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -1865,7 +1955,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl, Jmps.emit _ _ (by simp [finTargets]),
       Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
       fun h => h.emit _ (by simp [finTargets]),
-      OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+      OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+      fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS

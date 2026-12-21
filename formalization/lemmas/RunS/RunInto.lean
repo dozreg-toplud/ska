@@ -253,12 +253,8 @@ theorem copS_mid (A B B' D : List Pole) (h : ∀ m, copS B m = copS B' m) (m : R
 
 /-! ## 2. The form of the need that is edited -/
 
-/-- The registers of a need below its own register. -/
-def innerRegs : Need → List Nat
-  | Need.pair p q => flattenNeed p ++ flattenNeed q
-  | Need.both _ h t => flattenNeed h ++ flattenNeed t
-  | Need.lax _ _ h t => flattenNeed h ++ flattenNeed t
-  | _ => []
+/- `innerRegs` (the registers of a need below its own register) is defined in `RunEntDef.lean` since the
+thirty-fourth run: (BOND-POS) of `RunHop.lean` reads it. -/
 
 theorem inner_sub : ∀ (n : Need), ∀ z ∈ innerRegs n, z ∈ flattenNeed n
   | Need.none, _, h => by cases h
@@ -1620,7 +1616,7 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
         omega
       · obtain ⟨e, he, heo, _⟩ := hTk t ht
         rw [← heo]
-        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.1.symm)
   have hbo : g'.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : g'.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e

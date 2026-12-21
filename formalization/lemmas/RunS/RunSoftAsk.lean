@@ -257,7 +257,12 @@ theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.
     · obtain ⟨e0, h0, e1, e2, e3, _, e5, _⟩ := hsome x e h
       exact ⟨e0, h0, e3, e1, e2, e5⟩
     · exact asked_shape hc h
-  · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h y hy => ?_, hok.soft.lab⟩
+  · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h y hy => ?_, hok.soft.lab,
+      fun x e h hk2 ep body ha => ?_⟩
+    rotate_right
+    · rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
+      · exact hok.soft.epi _ c hc hk2 ep body ha
+      · exact hok.soft.epi x e h' hk2 ep body ha
     · obtain ⟨e0, h0, _⟩ := hsome x e h
       exact hok.soft.key x e0 h0
     · obtain ⟨e0, h0, e1, e2, _⟩ := hsome x e h

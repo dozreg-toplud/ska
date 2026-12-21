@@ -93,6 +93,10 @@ theorem blockStep_bom (O : Oracle σ) (scry : Noun) (miss : Option Nat) (o : Nat
   simp only [blockStep, evalPass, evalPassLoop]
   cases hf : rqs.foldlM fillReq regs <;> simp [hf, runOps, finStep]
 
+/-- The open code of an old block is the same behind a register and an `+emit`. -/
+theorem BFr.emitRe {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS (reS s) b) :=
+  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (show o ≠ (reS s).g.bo from Nat.ne_of_lt ho)]; rfl)
+
 theorem entries_ofSure (v : Noun) (s : Sure LS) (f : Form) : entries v (ofSure s) f = [] := rfl
 
 theorem lazyRegs_bunt : lazyRegs (ofSure (Sure.bunt : Sure LS)) = [] := rfl
@@ -149,7 +153,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           Jmps.emitOf (sa := sa) (s := reS sa) rfl rfl (Nat.le_refl _) _ (by simp [finTargets]),
           Defs.emitOf (sa := sa) (s := reS sa) hok rfl rfl rfl _ (by simp [Opt.blockDefs, Opt.aliasDst]),
           Once.bunt _,
-          fun h => (h.same (s' := reS sa) rfl rfl).emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => (h.same (s' := reS sa) rfl rfl).emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+          fun _ => (EJ.emit hok1 _ (fun t ht => by simp [finTargets] at ht)).base rfl rfl, fun hs => BornP.same hs (by rfl) _⟩, ?_, hG0 _ _⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
@@ -205,7 +210,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
       have hz : z.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inl rfl)
       refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, hza, Or.inr (Or.inl rfl), ⟨bz, hbz, hpz⟩,
         ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
-          fun h => absurd hz (Nat.not_lt.2 h), fun _ => rfl, Jmps.refl _ _, Defs.refl _ _, Once.bunt _, fun h => h, OwnP.ofAll hok (OwnAll.refl _) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => absurd hz (Nat.not_lt.2 h), fun _ => rfl, Jmps.refl _ _, Defs.refl _ _, Once.bunt _, fun h => h, OwnP.ofAll hok (OwnAll.refl _) (fun _ => rfl) (fun q hq => by cases hq), fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs (by rfl) _⟩, ?_, hG0 _ _⟩
       · intro q hq; cases hq
       · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
       · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -227,7 +232,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
         have ho' : o.there < sa.g.bo := GoalOK.pickT_lt hok hG' (Or.inr rfl)
         refine ⟨⟨hok, Nat.le_refl _, Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, hoa, Or.inr (Or.inr rfl),
           ⟨bo, hbo, hpo⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
-          fun h => absurd ho' (Nat.not_lt.2 h), fun _ => rfl, Jmps.refl _ _, Defs.refl _ _, Once.bunt _, fun h => h, OwnP.ofAll hok (OwnAll.refl _) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => absurd ho' (Nat.not_lt.2 h), fun _ => rfl, Jmps.refl _ _, Defs.refl _ _, Once.bunt _, fun h => h, OwnP.ofAll hok (OwnAll.refl _) (fun _ => rfl) (fun q hq => by cases hq), fun _ => EJ.refl hok.elt _, fun hs => BornP.same hs (by rfl) _⟩, ?_, hG0 _ _⟩
         · intro q hq; cases hq
         · intro x hx; rw [lazyRegs_bunt] at hx; cases hx
         · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
@@ -257,7 +262,8 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
           fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl,
           Jmps.emit _ _ (by simp [finTargets]), Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-          fun h => h.emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => h.emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+          fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht), fun hs => BornP.same hs (by rfl) _⟩, ?_, hG0 _ _⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq

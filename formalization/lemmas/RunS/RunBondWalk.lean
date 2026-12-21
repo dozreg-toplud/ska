@@ -19,83 +19,6 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hB : BondPos s)
-    (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) : BondPos s' := by
-  have hsub : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ Sub p.node x.2.2.1 := by
-    intro o x hx
-    obtain ⟨q, hq, p, hp, ho, hs⟩ := W.rsb o x hx
-    refine ⟨q, hq, p, hp, ho, ?_⟩
-    rcases hs with e | e | h'
-    · exact Or.inl e
-    · rw [e]; exact Sub.refl _
-    · exact Or.inr h'
-  have old : ∀ o c', HoonMap.get s'.soft o = some c' →
-      ∃ c, HoonMap.get s.soft o = some c ∧ c' = { c with req := R o ++ c.req } := by
-    intro o c' hc'
-    rw [W.soft o] at hc'
-    cases hc : HoonMap.get s.soft o with
-    | none => rw [hc] at hc'; cases hc'
-    | some c => rw [hc] at hc'; cases hc'; exact ⟨c, rfl, rfl⟩
-  refine hB.step ?_ ?_ ?_
-  · intro o c' hc'
-    obtain ⟨c, hc, rfl⟩ := old o c' hc'
-    refine ⟨c, hc, rfl, fun q hq => ?_⟩
-    rcases List.mem_append.1 hq with hq | hq
-    · obtain ⟨q0, _, p, hp, hpo, hs⟩ := hsub o q hq
-      exact Or.inr ⟨q0.o, p, hp, hpo, hs⟩
-    · exact Or.inl hq
-  · intro l' p' hl'
-    rw [W.sofp l'] at hl'
-    by_cases hm : l' ∈ L.map (·.o)
-    · rw [if_pos hm] at hl'; cases hl'
-    · rw [if_neg hm] at hl'; exact ⟨l', p', hl', rfl, Sub.refl _⟩
-  · intro o c' hc' b' hb'
-    obtain ⟨c, hc, _⟩ := old o c' hc'
-    have hK : K o = [] := W.nil o (List.filter_eq_nil_iff.2 fun q hq hqo => by
-      have e : q.o = o := by simpa using hqo
-      have := hnb q hq
-      rw [e, hc] at this; cases this)
-    have hb'' : HoonMap.get s'.g.blocks o = (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩ :=
-      W.prep.blocks o
-    rw [hb'', hK] at hb'
-    cases hb0 : HoonMap.get s.g.blocks o with
-    | none => rw [hb0] at hb'; cases hb'
-    | some b =>
-      rw [hb0] at hb'
-      cases hb'
-      exact ⟨b, [], rfl, rfl, fun op hop => by cases hop⟩
-
-/-- **(BOND-POS) across the birth of a call** (`bornS` of `RunBorn.lean`): the block of the new bond is a hop
-with no op, and the blocks of the bonds of the calls that were open, their records and their labels are the
-same (the new label names the new call). -/
-theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hok : StOK s1)
-    (hB : BondPos s1) : BondPos (bornS s1 B c region) := by
-  intro o c' hc' b' hb' op hop y hy
-  rw [bornS_soft] at hc'
-  by_cases h2 : o = s1.g.bo + 2
-  · rw [bornS_blocks, if_neg (by omega), if_pos h2] at hb'
-    cases hb'
-    cases hop
-  · rw [if_neg h2] at hc'
-    by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at hc'; cases hc'
-    · rw [if_neg h0] at hc'
-      have hlt : o < s1.g.bo := by
-        have hk := hok.soft.key o c' hc'
-        cases hb0 : HoonMap.get s1.g.blocks o with
-        | none => rw [hb0] at hk; cases hk
-        | some b0 => exact (hok.lab o b0 hb0).1
-      rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb'
-      obtain ⟨hr, hl⟩ := hB o c' hc' b' hb' op hop y hy
-      refine ⟨hr, fun l p hp hpo => ?_⟩
-      rw [bornS_sofp] at hp
-      by_cases h4 : l = s1.g.bo + 4
-      · rw [if_pos h4] at hp; cases hp
-        have : s1.g.bo + 2 = o := hpo
-        omega
-      · rw [if_neg h4] at hp; exact hl l p hp hpo
-
 /-- **(BOND-POS) when a soft label is retired with ops in front of the block of its bond** (the shape of the
 gate of `+lerf` at a soft entry, Hoon lines 4912 to 4924, whose moves name registers of the entry and of the need
 met): the open calls are the same, the label `x` is gone, the body of the block of the bond `sp.o` has ops in
@@ -106,7 +29,7 @@ labels of the call and of its recorded requests, are apart from the node of the 
 theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : ReqN s) {x : Nat} {sp : SoftPart}
     {c : SoftCall} (hx : HoonMap.get s.sofp x = some sp) (hc : HoonMap.get s.soft sp.o = some c)
     (hso : s'.soft = s.soft) (hsp : s'.sofp = HoonMap.del s.sofp x)
-    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+    (hbl : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b K, HoonMap.get (unpM s.g) o = some b ∧
       b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
       ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, RegAt c.ned 1 sp.node y ∨ y ∉ flattenNeed c.ned) : BondPos s' := by
   have labs : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p ∧ l ≠ x := by
@@ -115,7 +38,7 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
     by_cases hle : l = x
     · rw [if_pos hle] at hl; cases hl
     · rw [if_neg hle] at hl; exact ⟨hl, hle⟩
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+  refine hB.step bAlg (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
     (fun l p hl => ⟨l, p, (labs l p hl).1, rfl, Sub.refl _⟩) ?_
   intro o c' hc' b' hb'
   rw [hso] at hc'
@@ -135,18 +58,6 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
     exact good _ hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
   · rw [hK0 ho] at hop; cases hop
 
-/-- (BOND-POS) across a step that leaves the block of every bond as it was (a new block, a step in front of
-other blocks): the open calls are the same and every label behind is at or under an old label of its call. -/
-theorem BondPos.ofFrame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft)
-    (hfr : ∀ o c, HoonMap.get s.soft o = some c → HoonMap.get s'.g.blocks o = HoonMap.get s.g.blocks o)
-    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
-      Sub p.node p'.node) : BondPos s' := by
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
-  intro o c' hc' b' hb'
-  rw [hso] at hc'
-  rw [hfr o c' hc'] at hb'
-  exact ⟨b', [], hb', rfl, fun op hop => by cases hop⟩
-
 /-- **(BOND-POS) across a step that changes no block of a bond** (`Step` of `RunStep.lean`, the step that the
 laws take; `hT` is what `Step.okS` asks of a law already: the changed old blocks are `Bare`): the open calls are
 the same and every label behind is at or under an old label of its call.  This is the default of the carrier:
@@ -155,7 +66,7 @@ theorem BondPos.ofStep {s s' : GenSf TM} {T : Nat → Prop} {Tg : List Nat → P
     (st : Step s.g s'.g T Tg) (hT : ∀ x, x < s.g.bo → T x → Bare s x) (hso : s'.soft = s.soft)
     (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
       Sub p.node p'.node) : BondPos s' := by
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
+  refine hB.stepRaw bAlg hok st.cond_old (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
   intro o c' hc' b' hb'
   rw [hso] at hc'
   have hlt : o < s.g.bo := by

@@ -26,23 +26,10 @@ open Lazy
 
 variable {σ : Type}
 
-/-! ## 1. The label sets -/
+/-! ## 1. The label sets
 
-/-- The block `x` is reached from the block `a` in the open code: by the jumps of the terminators and, from the
-block of the bond of an open call that is no tail call, by its `out` (the soft jump). -/
-inductive Reach (s : GenSf TM) (a : Nat) : Nat → Prop
-  | refl : Reach s a a
-  | jmp {x : Nat} {b : Blob} {j : Jmp} : Reach s a x → HoonMap.get (unpM s.g) x = some b → j ∈ Opt.getJmps b.fin →
-      Reach s a j.there
-  | soft {x : Nat} {c : SoftCall} : Reach s a x → HoonMap.get s.soft x = some c → c.kin ≠ 1 → Reach s a c.out
-
-/-- The block `t` is reached from the block `x` without passing the block `o` (the edges of `Reach`). -/
-inductive Before (s : GenSf TM) (o t : Nat) : Nat → Prop
-  | refl : Before s o t t
-  | jmp {x : Nat} {b : Blob} {j : Jmp} : x ≠ o → HoonMap.get (unpM s.g) x = some b → j ∈ Opt.getJmps b.fin →
-      Before s o t j.there → Before s o t x
-  | soft {x : Nat} {c : SoftCall} : x ≠ o → HoonMap.get s.soft x = some c → c.kin ≠ 1 → Before s o t c.out →
-      Before s o t x
+`Reach` and `Before` are defined in `RunHop.lean` (moved there in the thirty-fourth run, for the path frames of
+`RunEpiPath.lean`). -/
 
 /-! ## 2. Debt D25 as one structure -/
 

@@ -1,5 +1,6 @@
 import lemmas.RunS.RunLaw
 import lemmas.RunS.RunShapeDef
+import lemmas.RunS.RunEntDef
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals WITH a need (track RN1, 2026-12-10)
 
@@ -99,15 +100,34 @@ def ShapeQ (s : GenSf TM) (q : Req) : Prop :=
   ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     ShapeE c.ned p.node q.sur.ned p.pre
 
-/-- (ENT-SHAPE) of one entry and "its need holds no `%lax`": what a gate that records the request of an entry
-at a soft label needs of it, for the record to be of the shape (`WkS.rsh`, `WkM.rsh`). -/
+/-- The three clauses of one entry at a soft label against the need of its callee (`EntR` of `RunEntDef.lean`:
+(ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)) and "its need holds no `%lax`": what a gate of a soft call
+needs of the entries it walks, for the record to be of the shape (`WkS.rsh`, `WkM.rsh`) and for (BOND-POS)
+(`WkM.bondPos`, `LerfPost.bondPos`).  Until the thirty-fourth run it said (ENT-SHAPE) only. -/
 def ShQ (s : GenSf TM) (q : Req) : Prop :=
   ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-    ShapeE c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true
+    EntR c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true
 
-/-- **The class of the round**, of one entry: (PIECE), the record of its call against `env`, and, since the
-thirty-third run (2026-12-21), (ENT-SHAPE). -/
-def PieceE (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop := PieceE0 need s q ∧ ShapeQ s q
+/-- (ENT-SHAPE) and "no `%lax`" of an entry of `ShQ`. -/
+theorem ShQ.sh {s : GenSf TM} {q : Req} (h : ShQ s q) :
+    ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+      ShapeE c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true :=
+  fun p hp c hc => ⟨(h p hp c hc).1.shape, (h p hp c hc).2⟩
+
+/-- **The three clauses of one entry against the need of its callee** (thirty-fourth run, 2026-12-21): at a
+soft label, the need of the entry meets `EntR` (`RunEntDef.lean`: (ENT-SHAPE), (ENT-REG), (ENT-PATH) with
+(ENT-OFF)) at the part of its label, against the need in the record of its call.  Executed: harness H70, rows
+`uGEntRegsE`, `uGEntPathE` and the `uN` ones; H64 for the shape. -/
+def EntQ (s : GenSf TM) (q : Req) : Prop :=
+  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    EntR c.ned p.node q.sur.ned p.pre
+
+theorem EntQ.shapeQ {s : GenSf TM} {q : Req} (h : EntQ s q) : ShapeQ s q := fun p hp c hc => (h p hp c hc).shape
+
+/-- **The class of the round**, of one entry: (PIECE), the record of its call against `env`, and the three
+clauses of an entry at a soft label against the need of its callee (`EntQ`: (ENT-SHAPE) since the thirty-third
+run, (ENT-REG) and (ENT-PATH) with (ENT-OFF) since the thirty-fourth, 2026-12-21). -/
+def PieceE (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop := PieceE0 need s q ∧ EntQ s q
 
 /-- The entry is at no soft label. -/
 def NoSoftQ (s : GenSf TM) (q : Req) : Prop := HoonMap.get s.sofp q.o = none
@@ -116,22 +136,27 @@ def NoSoftQ (s : GenSf TM) (q : Req) : Prop := HoonMap.get s.sofp q.o = none
 soft label it depends only on the label and on the record of the call that the label names.  `relab` (since
 2026-12-16, for `+soft-from`): an entry that gets another label which names the same call, and a need with the
 same registers and no `%lax` part more, stays in the class.  Since the thirty-third run (2026-12-21) the rules
-`relab` and `part` take besides that the step meets `ShapeTr` (`RunShapeDef.lean`): the new entry is of
-(ENT-SHAPE) against every callee's need that the old one is. -/
+`relab` and `part` take besides that the step hands the clauses of the entry on; since the thirty-fourth run it
+is stated on `EntR` (`RunEntDef.lean`: (ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)) and against the need in
+the record of the call alone: the new entry meets `EntR` against that need when the old one does. -/
 structure EntClass0 (E : GenSf TM → Req → Prop) : Prop where
   blk : ∀ s q, HoonMap.get s.sofp q.o = none → E s q
   mono : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
     (∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) → E s' q
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
-    flattenNeed q'.sur.ned = flattenNeed q.sur.ned → ShapeTr p q.sur.ned p' q'.sur.ned → E s' q'
+    flattenNeed q'.sur.ned = flattenNeed q.sur.ned →
+    (∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
+      EntR c.ned p'.node q'.sur.ned p'.pre) → E s' q'
   /-- `part` (since 2026-12-16, for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft
   label): an entry at another label of the same call, with the same record, with no `%lax` part, stays in the
   class when every register of it that a recorded request of the call names is a register of the old entry -/
   part : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = true →
     (∀ c, HoonMap.get s.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed q'.sur.ned, r ∈ flattenNeed x.2.1 →
-      r ∈ flattenNeed q.sur.ned) → ShapeTr p q.sur.ned p' q'.sur.ned → E s' q'
+      r ∈ flattenNeed q.sur.ned) →
+    (∀ c, HoonMap.get s.soft p.o = some c → EntR c.ned p.node q.sur.ned p.pre →
+      EntR c.ned p'.node q'.sur.ned p'.pre) → E s' q'
   /-- `grow` (since 2026-12-16 23:30, for the clause of SPEC-CASES 7.4 (b)): an entry stays in the class when the
   record of its call keeps its bell, need and kind and gains only requests that name no register of the entry -/
   grow : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
@@ -200,7 +225,8 @@ theorem EntClass0.piece0 (need : Bell → Option NeedOrd) : EntClass0 (PieceE0 n
       rw [b1, n1]
       exact h.2 p hp c hc (by rw [← k1]; exact hk)
 
-theorem EntClass0.shape : EntClass0 ShapeQ := by
+/-- **The three clauses make a class**: they read only the label and the need in the record of the call. -/
+theorem EntClass0.ent : EntClass0 EntQ := by
   refine ⟨fun s q h p hp => ?_, fun s s' q h e hs p hp c hc => ?_,
     fun s s' q q' p p' h hp hp' hpo hso _ _ hT p0 hp0 c hc => ?_,
     fun s s' q q' p p' h hp hp' hpo hso _ _ hT p0 hp0 c hc => ?_, fun s s' q h e hg p hp c' hc' => ?_⟩
@@ -208,10 +234,10 @@ theorem EntClass0.shape : EntClass0 ShapeQ := by
   · rw [e] at hp; rw [hs p hp] at hc; exact h p hp c hc
   · rw [hp'] at hp0; cases hp0
     rw [hpo, hso] at hc
-    exact hT c.ned (h p hp c hc)
+    exact hT c hc (h p hp c hc)
   · rw [hp'] at hp0; cases hp0
     rw [hpo, hso] at hc
-    exact hT c.ned (h p hp c hc)
+    exact hT c hc (h p hp c hc)
   · rw [e] at hp
     obtain ⟨c, hc, _, n1, _, _⟩ := hg p hp c' hc'
     rw [n1]; exact h p hp c hc
@@ -228,9 +254,9 @@ theorem EntClass0.and {E F : GenSf TM → Req → Prop} (hE : EntClass0 E) (hF :
     fun s s' q h e hg => ⟨hE.grow s s' q h.1 e hg, hF.grow s s' q h.2 e hg⟩⟩
 
 /-- **The class of the round is a class**: the closure rules of (PIECE) and of the record against `env`
-(`EntClass0.piece0`), those of (ENT-SHAPE) (`EntClass0.shape`, on `ShapeTr`), and the shape with "no `%lax`". -/
+(`EntClass0.piece0`), those of the three clauses of an entry (`EntClass0.ent`), and the shape with "no `%lax`". -/
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) :=
-  ⟨(EntClass0.piece0 need).and EntClass0.shape,
+  ⟨(EntClass0.piece0 need).and EntClass0.ent,
     fun _ _ h p hp c hc => ⟨h.2 p hp c hc, (h.1.1 p hp c hc).1⟩⟩
 
 /-- A need without entries is in every class. -/
@@ -282,27 +308,28 @@ theorem GoalN.ownP {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {nex : NextL LS
   OwnP.ofAllN hok hA G.own (G.th_lt hok) hnew hlax hent
 
 /-- **The clause of SPEC-CASES 7.4 (b)** (executed: harness H19, row `nReqs`): from the state `sa` to `sb`, every
-old soft call that is open in `sb` was open in `sa` with the same bell, need and kind, and every recorded request
+old soft call that is open in `sb` was open in `sa` with the same bell, need, kind, head, `aux` and `out` (the
+two last since 2026-12-21, run 34, for `RecFr` and `EJ` of (EPI-DOM)), and every recorded request
 of it in `sb` is a recorded request of it in `sa`, or names only registers that are new (`re-gen` of `sa` or
 above) or registers of `R`.  In `PostN`, `R` are the registers of the goal's need: a rider, whose registers are
 old and apart from the goal's, keeps (PIECE) under the run. -/
 def ReqOld (sa sb : GenSf TM) (R : List Nat) : Prop :=
   ∀ o, o < sa.g.bo → ∀ c', HoonMap.get sb.soft o = some c' → ∃ c, HoonMap.get sa.soft o = some c ∧
-    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧ c'.head = c.head ∧
+    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin ∧ c'.head = c.head ∧ c'.aux = c.aux ∧ c'.out = c.out ∧
     ∀ x ∈ c'.req, x ∈ c.req ∨ ∀ r ∈ flattenNeed x.2.1, sa.g.re ≤ r ∨ r ∈ R
 
 /-- No old soft call changes. -/
 theorem ReqOld.of_eq {sa sb : GenSf TM} {R : List Nat}
     (h : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : ReqOld sa sb R :=
-  fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, rfl, fun x hx => Or.inl hx⟩
+  fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, fun x hx => Or.inl hx⟩
 
 theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
     (hbo : sa.g.bo ≤ sm.g.bo) (hre : sa.g.re ≤ sm.g.re)
     (hR1 : ∀ r ∈ R1, sa.g.re ≤ r ∨ r ∈ R) (hR2 : ∀ r ∈ R2, sa.g.re ≤ r ∨ r ∈ R) : ReqOld sa sb R := by
   intro o ho c'' hc''
-  obtain ⟨c', hc', b2, n2, k2, d2, r2⟩ := h2 o (by omega) c'' hc''
-  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h1 o ho c' hc'
-  refine ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1, d2.trans d1, fun x hx => ?_⟩
+  obtain ⟨c', hc', b2, n2, k2, d2, a2, o2, r2⟩ := h2 o (by omega) c'' hc''
+  obtain ⟨c, hc, b1, n1, k1, d1, a1, o1, r1⟩ := h1 o ho c' hc'
+  refine ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1, d2.trans d1, a2.trans a1, o2.trans o1, fun x hx => ?_⟩
   rcases r2 x hx with h | h
   · rcases r1 x h with h' | h'
     · exact Or.inl h'
@@ -313,15 +340,15 @@ theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa 
 theorem ReqOld.base {sa sa' sb : GenSf TM} {R : List Nat} (h : ReqOld sa' sb R) (hbo : sa.g.bo ≤ sa'.g.bo)
     (hre : sa.g.re ≤ sa'.g.re) (hs : sa'.soft = sa.soft) : ReqOld sa sb R := by
   intro o ho c' hc'
-  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h o (by omega) c' hc'
-  exact ⟨c, by rw [← hs]; exact hc, b1, n1, k1, d1,
+  obtain ⟨c, hc, b1, n1, k1, d1, a1, o1, r1⟩ := h o (by omega) c' hc'
+  exact ⟨c, by rw [← hs]; exact hc, b1, n1, k1, d1, a1, o1,
     fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).imp (fun h3 => by omega) id)⟩
 
 theorem ReqOld.mono {sa sb : GenSf TM} {R R' : List Nat} (h : ReqOld sa sb R)
     (hR : ∀ r ∈ R, sa.g.re ≤ r ∨ r ∈ R') : ReqOld sa sb R' := by
   intro o ho c' hc'
-  obtain ⟨c, hc, b1, n1, k1, d1, r1⟩ := h o ho c' hc'
-  exact ⟨c, hc, b1, n1, k1, d1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
+  obtain ⟨c, hc, b1, n1, k1, d1, a1, o1, r1⟩ := h o ho c' hc'
+  exact ⟨c, hc, b1, n1, k1, d1, a1, o1, fun x hx => (r1 x hx).imp id (fun h' r hr => (h' r hr).elim Or.inl (hR r))⟩
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
 but (JUMPS).  (Apart since 2026-12-17: the ending shared by the calls of two parts hands these back toward any
@@ -415,6 +442,44 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   back as `then.nex`, a new block or the goal's target.  Executed: harness H53, rows `sThNoJmpNew`,
   `sThNoJmpOld`. -/
   th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): the frame of the edges with homes (`EJ`); a new block of
+  the spine jumps to new blocks or to the goal's target.  Executed in shadows: harness H71, rows `sEdgeNewC`,
+  `sEdgeOld`; H73, rows `sEdgeNewT`, `sEdgeOldCut`. -/
+  edges : ELt sa → EJ sa.g.bo sa sb (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): of the deferred `%mean`s that the call opens, `then.nex`
+  is behind no epilogue, and no old block is (`BornP`).  Executed in shadows: harness H71, rows `sEpiFrBorn`,
+  `sEpiFrOld`. -/
+  born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+
+/-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
+and `aux`. -/
+theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
+  fun x c' hx hc' => by
+    obtain ⟨c, hc, _, _, hk, _, ha, _, _⟩ := h x hx c' hc'
+    exact ⟨c, hc, hk, ha⟩
+
+/-- The frame of the records of a call toward a need. -/
+theorem PostN.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
+
+/-- **A call toward a need behind a step** (`BornP.seqE` in the terms of the law): the target of the call is
+behind no epilogue of a deferred `%mean` open at or above `n`, so what the call hands back is behind none. -/
+theorem PostN.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN s1 s' laz th region nex) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th.there) : BornP n s' nex.th.there :=
+  BornP.seqE hl.epi hn h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
+    (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
+
+/-- The target handed back by a call toward a need, seen from a base `n` at or below the call: the goal's target
+or a new label that nothing jumps to. -/
+theorem PostN.tgt {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) (hok : ELt sa) {n : Nat} {T : Nat → Prop} (hn : n ≤ sa.g.bo)
+    (h : TgtOK n sa T th.there) : TgtOK n sb T nex.th.there := by
+  rcases P.th_new with a | a
+  · exact ⟨Or.inl (by omega), fun _ => P.th_nojmp (NoJmp.of_elt hok a)⟩
+  · have a' : nex.th.there = th.there := a
+    rw [a']
+    exact ⟨h.1, fun b => by have := P.th_nojmp (by rw [a']; exact h.2 b); rw [a'] at this; exact this⟩
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

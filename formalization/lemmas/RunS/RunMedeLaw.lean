@@ -264,7 +264,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rcases habout q hq with e | ⟨q', hq'', ho, _⟩
     · have := hok.plain_lt hc'
       omega
-    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2 e'.symm
+    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2.1 e'.symm
   obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
   have hre : sa.g.re ≤ sb.g.re := wk.re_le
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo
@@ -320,18 +320,22 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega)),
       (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
         (by have h := wk.defs; rw [regsOf_about] at h; exact h) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.same (s := sa) rfl) (wk.ownAll (fun q hq p hp => by
+      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.sameF (s := sa) (s' := hopS sa ⟨[], tt⟩) rfl (BFr.emit hok _)) (wk.ownAll (fun q hq p hp => by
           have hp' : HoonMap.get sa.sofp q.o = some p := hp
           rcases habout q hq with e | ⟨q', hq'', ho, hs⟩
           · rw [e, hbo_p] at hp'; cases hp'
           · have := hsh q' hq'' p (by rw [ho]; exact hp')
             rw [hs] at this
-            exact this) hok.dom.nodes)) (fun _ => rfl)
+            exact this) hok1)) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm
-        omega))⟩
+        omega)),
+      fun _ => (EJ.emit hok ⟨[], [], Termin.hop ⟨[], tt⟩⟩
+        (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)).trans (wk.ej hok1 (fun _ => False))
+        (Nat.le_succ _) (fun _ hf => hf.elim),
+      fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩
     case sold =>
       intro x hx hq
       have hr := (wk.rnil x (fun q hq' p hp => by

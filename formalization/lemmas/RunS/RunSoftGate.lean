@@ -780,8 +780,7 @@ theorem under_comp {a b : Nat} (ha : 1 ≤ a) (hb : 1 ≤ b) : ∀ c, under a c 
         rw [← e2]; exact under_trans u1 hc
       · exact ih (c / 2) (by omega) u1 u2
 
-/-- The node `n` is inside the node `a`, or is no node (0). -/
-def Sub (a n : Nat) : Prop := n = 0 ∨ (a ≠ 0 ∧ under a n)
+-- `Sub` (the node is inside the node, or is no node) is defined in `RunHop.lean` since the thirty-fourth run.
 
 theorem Sub.refl (a : Nat) : Sub a a := by
   by_cases h : a = 0

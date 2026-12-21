@@ -190,6 +190,8 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         once := P.once
         jumps := P.jumps
         th_nojmp := P.th_nojmp
+        edges := P.edges
+        born := P.born
         own := P.own
         soft_keys := P.soft_keys
         soft_old := fun o ho _ => P.soft_old o ho (fun x hx => (noE hx).elim)
@@ -317,6 +319,8 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
         jumps := KF.jumps.trans P.jumps (by omega) (fun t ht h => by
           have h' : t = o := h
           omega)
+        born := fun hs => P.bornAfter KF.ok.lite (by omega) (BornP.keys hs KF.soft_keys _)
+        edges := fun hok0 => KF.edges.seq (P.edges KF.ok.elt) (by omega) (Or.inl (by show s0.g.bo ≤ o; omega)) (fun h => KF.nojmp (NoJmp.of_elt hok0 h))
         th_nojmp := fun h => P.th_nojmp (by
           rcases P.th_new with h' | h'
           · exact NoJmp.of_ge KF.ok h'
@@ -480,7 +484,8 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
       obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
         region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+        (fun q hq p hp c hc => (hsh q hq p hp c hc).1))
       exact ⟨P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl

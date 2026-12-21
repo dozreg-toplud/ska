@@ -615,6 +615,22 @@ theorem Forked.jmps {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} 
       · cases hb; simp [finTargets]; exact hn
       · exact h.blk o b hb
 
+/-- (EPI-DOM) of `+fork-sure`: three blocks of the spine; the copies hop to the join, the join to the goal's
+target. -/
+theorem Forked.ej {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok : StOK s0) : EJ s0.g.bo s0 sF (fun t => t = th.there) :=
+  EJ.news hok.elt F.soft
+    (fun o ho => by rw [F.raw o, if_neg (by omega), if_neg (by omega), if_neg (by omega)])
+    (fun o b ho hb t ht => by
+      rw [F.raw o] at hb
+      split at hb
+      · cases hb; simp [finTargets] at ht; left; omega
+      · split at hb
+        · cases hb; simp [finTargets] at ht; left; omega
+        · split at hb
+          · cases hb; simp [finTargets] at ht; exact Or.inr ht
+          · have := (hok.lab o b hb).1; omega)
+
 /-- (DEFS) of `+fork-sure`: the join has the registers of the goal's sure need as its parameters, and nothing
 else is written. -/
 theorem Forked.nodef {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
@@ -639,6 +655,21 @@ theorem Forked.nodef {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat}
 theorem Forked.noJmp0 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
     (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hth : th.there < s0.g.bo) :
     NoJmp sF s0.g.bo := by
+  refine ⟨fun o b hb => ?_, fun o e he hk => ?_⟩
+  · rw [F.raw o] at hb
+    split at hb
+    · cases hb; simp [finTargets]
+    · split at hb
+      · cases hb; simp [finTargets]
+      · split at hb
+        · cases hb; simp [finTargets]; omega
+        · intro hm; have := (hok0.lab o b hb).2 _ hm; omega
+  · rw [F.soft] at he; have := hok0.soft.out o e he hk; omega
+
+/-- After `+fork-sure` nothing jumps to the copy at `o-1`. -/
+theorem Forked.noJmp1 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hth : th.there < s0.g.bo) :
+    NoJmp sF (s0.g.bo + 1) := by
   refine ⟨fun o b hb => ?_, fun o e he hk => ?_⟩
   · rw [F.raw o] at hb
     split at hb
@@ -1129,7 +1160,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · exact h
       · cases hq
   have B : Branches s0 s3 nex0 nex1 :=
-    { owns := ((Owns.same F.soft (LabSub.of_eq F.sofp)).trans P1.own.old (by omega)).trans P0.own.old (by omega)
+    { owns := ((Owns.sameF F.soft (BFr.of_lt hok0 F.frame) F.sofp).trans P1.own.old (by omega)).trans P0.own.old (by omega)
       w0 := P0.own.g.ent
       w1 := fun q hq => P0.own.old.1 _ (ent1 q hq).2 (P1.own.g.ent q hq)
       ns0 := P0.th_soft
@@ -1239,7 +1270,46 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         omega)).trans P0.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo := h
         omega)).trans T.jumps (by omega) (fun t ht h => by
-        rcases h with h | h <;> omega), fun _ => T.th_nojmp⟩, ?run, g7, by have := T.th_new; omega⟩
+        rcases h with h | h <;> omega), fun _ => T.th_nojmp,
+    fun _ => ((((F.ej hok0).trans (P1.edges F.ok.elt) (by omega) (fun t h => Or.inr ⟨by
+          have h' : t = s0.g.bo + 1 := h
+          omega, by
+          have h' : t = s0.g.bo + 1 := h
+          rw [h']; exact (F.noJmp1 hok0 hth0).noEdge⟩)).trans (P0.edges P1.ok.elt) (by omega) (fun t h => Or.inr ⟨by
+          have h' : t = s0.g.bo := h
+          omega, by
+          have h' : t = s0.g.bo := h
+          rw [h']; exact hNJ.noEdge⟩)).trans T.edges (by omega) (fun t h => by
+        rcases h with h | h
+        · refine Or.inr ⟨by rcases P0.th_new with a | a <;> omega, ?_⟩
+          rw [h]
+          refine (P0.th_nojmp ?_).noEdge
+          rcases P0.th_new with a | a
+          · exact NoJmp.of_ge P1.ok a
+          · have a' : nex0.th.there = s0.g.bo := a
+            rw [a']; exact hNJ
+        · refine Or.inr ⟨by omega, ?_⟩
+          rw [h]
+          refine (P0.jumps _ ht1 (fun hp => by
+            have hp' : nex1.th.there = s0.g.bo := hp
+            omega) (P1.th_nojmp ?_)).noEdge
+          rcases P1.th_new with a | a
+          · exact NoJmp.of_ge F.ok a
+          · have a' : nex1.th.there = s0.g.bo + 1 := a
+            rw [a']; exact F.noJmp1 hok0 hth0)),
+    fun hs => by
+      have hF := F.bo
+      have bF1 : BornP s0.g.bo s2 nex1.th.there :=
+        BornP.seqE F.ok.epiLt (by omega) (BornP.same hs F.soft (s0.g.bo + 1)) (P1.born F.ok.softTop) P1.recFr
+          (P1.edges F.ok.elt) P1.th_new (fun a => P1.th_nojmp (NoJmp.of_ge F.ok a))
+      have bF0 : BornP s0.g.bo s2 s0.g.bo :=
+        BornP.keep F.ok.epiLt (by omega) (BornP.same hs F.soft s0.g.bo) (P1.born F.ok.softTop) P1.recFr
+          (P1.edges F.ok.elt).pfr (by omega)
+      exact T.born s0.g.bo (by have := P1.bo_le; have := P0.bo_le; omega)
+        (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
+          (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
+        (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
+          (P0.edges P1.ok.elt).pfr ht1)⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

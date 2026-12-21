@@ -39,8 +39,11 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (rA ob : Nat) (hA1 : s1.g.re ≤ rA) (hA3 : rA < s3.g.re) (hAc : HoonMap.get s3.g.cond rA = none)
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
-    (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) :
+    (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
+    (hB : SoftTop s1 → BornP s1.g.bo s3 ob) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  edges := fun _ => hE
+  born := hB
   defs := hD
   once := fun x hx => by
     rw [lazyRegs_ofSure] at hx
@@ -270,6 +273,9 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (NoJmp.emitOf (sa := s1) (s := reS (reS s1)) (NoJmp.of_ge hok (Nat.le_refl _)) rfl rfl _
         (by simp [finTargets]))
       ((Own.of_ge hok (Nat.le_refl _)).same rfl)
+      (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
+        simp [finTargets] at ht))
+      (fun hs => BornP.same hs (by rfl) _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -548,6 +554,9 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         · have e' : s1.g.bo = ot := List.mem_singleton.1 e
           omega))
       ((Own.of_ge hok (Nat.le_refl _)).same rfl)
+      (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
+        simp [finTargets] at ht; exact Or.inr ht))
+      (fun hs => BornP.same hs (by rfl) _)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -887,7 +896,24 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       exact (((hj.same (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]; omega))
     (fun x hx _ h => fiveS_keep hok h (by omega))
-    (fun h => absurd (show s1.g.bo + 2 < s1.g.bo from h) (by omega))).toFlat _, ?_, gb⟩
+    (fun h => absurd (show s1.g.bo + 2 < s1.g.bo from h) (by omega))
+    (EJ.news hok.elt rfl (fun o ho => by
+        simp only [fiveS, doneS, emitS, reS, HoonMap.get_put]
+        rw [if_neg (by omega), if_neg (by omega), if_neg (by omega)]) (fun o b ho hb t ht => by
+        simp only [fiveS, doneS, emitS, reS, HoonMap.get_put] at hb
+        split at hb
+        · cases hb; simp [finTargets, jmp0] at ht; exact Or.inl (by omega)
+        · split at hb
+          · cases hb; simp [finTargets] at ht
+          · split at hb
+            · cases hb; simp [finTargets] at ht
+            · have := (hok.lab o b hb).1; omega))
+    (fun _ => by
+      unfold fiveS doneS
+      exact ((((NoJmp.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 from Nat.le_add_right _ _)).same
+        (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
+        (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]))
+    (fun hs => BornP.same hs (by rfl) _)).toFlat _, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with

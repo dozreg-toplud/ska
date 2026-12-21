@@ -96,7 +96,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       cond_old := fun _ _ => rfl
       cond := fun _ _ h => Or.inl h
       tags := fun _ _ => rfl
-      owns := Owns.same rfl }
+      owns := Owns.sameF rfl (BFr.emit hok _) }
   have hb0 : HoonMap.get (unpM (emitS s1 ⟨[], [], Termin.bom none⟩).g) s1.g.bo =
       some ⟨[], [], Termin.bom none⟩ := by
     rw [get_unpM_emitS]; exact if_pos rfl
@@ -125,7 +125,10 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by
     rw [hs3]; exact Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht))
     (by rw [hs3]; exact Defs.emit hok _ (by simp [Opt.blockDefs]))
-    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))).toFlat _, ?_, gb⟩
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
+    (by rw [hs3]; exact EJ.emit hok _ (fun t ht => by simp [finTargets] at ht))
+    (fun _ => by rw [hs3]; exact (NoJmp.of_ge hok (Nat.le_refl _)).emit _ (by simp [finTargets]))
+    (fun hs => by rw [hs3]; exact BornP.same hs (by rfl) _)).toFlat _, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.cons

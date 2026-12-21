@@ -453,7 +453,79 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     (hfresh : ∀ x, x ∈ flattenNeed t0 ∨ x ∈ flattenNeed t1 → G.re ≤ x ∧ x < R) :
     Step G (cutG G o b tag g t t0 t1 R) (· = o) (fun tg => HoonMap.get G.tags o = some tg) := by
   have hd := hok.nodrop
-  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp⟩
+  refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg⟩
+  case edg =>
+    -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
+    intro s hsg hg hsl
+    subst hsg
+    have L : ∀ x bx, HoonMap.get s.g.blocks x = some bx → x < s.g.bo := fun x bx hbx => by
+      obtain ⟨s0, e0, h0⟩ := hg
+      have := (h0.lab x bx (by rw [e0]; exact hbx)).1
+      rw [e0] at this
+      exact this
+    have B := cutG_blocks s.g o b tag g t t0 t1 R
+    have bo' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks o =
+        some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } := by rw [B, if_pos rfl]
+    have b2 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 2) = some ⟨[], b.body, b.fin⟩ := by
+      rw [B, if_neg (by omega), if_pos rfl]
+    have b4 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 4) =
+        some ⟨[], [], Termin.brz R (jmp0 s.g.bo) (jmp0 (s.g.bo + 1))⟩ := by
+      rw [B, if_neg (by omega), if_neg (by omega), if_pos rfl]
+    have b1 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 1) =
+        some ⟨[], [], Termin.hop ⟨(flattenNeed t1).map some, s.g.bo + 3⟩⟩ := by
+      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    have b0 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks s.g.bo =
+        some ⟨[], [], Termin.hop ⟨(flattenNeed t0).map some, s.g.bo + 3⟩⟩ := by
+      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+    have b3 : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks (s.g.bo + 3) =
+        some ⟨flattenNeed t, [], Termin.hop (jmp0 (s.g.bo + 2))⟩ := by
+      rw [B, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+        if_pos rfl]
+    have bx : ∀ x, x ≠ o → x ≠ s.g.bo + 2 → x ≠ s.g.bo + 4 → x ≠ s.g.bo + 1 → x ≠ s.g.bo → x ≠ s.g.bo + 3 →
+        HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = HoonMap.get s.g.blocks x := fun x h1 h2 h3 h4 h5 h6 => by
+      rw [B, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6]
+    refine EJ.cut (s' := ⟨cutG s.g o b tag g t t0 t1 R, s.soft, s.sofp⟩) (hg.elt hsl) o b hb ho rfl ?_ ?_ ?_
+      ⟨s.g.bo + 2, _, b2, rfl⟩ _
+    · intro x bx' hbx
+      have hbx' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some bx' := hbx
+      by_cases h1 : x = o
+      · rw [h1, bo'] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inl h1, fun t' ht' => by simp [finTargets] at ht'; left; omega⟩
+      by_cases h2 : x = s.g.bo + 2
+      · rw [h2, b2] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inr (by omega), fun t' ht' => Or.inr ⟨by omega, ht'⟩⟩
+      by_cases h3 : x = s.g.bo + 4
+      · rw [h3, b4] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inr (by omega), fun t' ht' => by simp [finTargets, jmp0] at ht'; left; omega⟩
+      by_cases h4 : x = s.g.bo + 1
+      · rw [h4, b1] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inr (by omega), fun t' ht' => by simp [finTargets] at ht'; left; omega⟩
+      by_cases h5 : x = s.g.bo
+      · rw [h5, b0] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inr (by omega), fun t' ht' => by simp [finTargets] at ht'; left; omega⟩
+      by_cases h6 : x = s.g.bo + 3
+      · rw [h6, b3] at hbx'; cases hbx'
+        exact Or.inr ⟨Or.inr (by omega), fun t' ht' => by simp [finTargets, jmp0] at ht'; left; omega⟩
+      rw [bx x h1 h2 h3 h4 h5 h6] at hbx'
+      exact Or.inl ⟨h1, hbx'⟩
+    · intro x b0' hx hb0
+      have := L x b0' hb0
+      show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some b0'
+      rw [bx x hx (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hb0
+    · intro x bx' hx hbx
+      have hbx' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some bx' := hbx
+      by_cases h2 : x = s.g.bo + 2
+      · exact ⟨s.g.bo + 3, Edge.of_blk b3 (by rw [h2]; simp [finTargets, jmp0])⟩
+      by_cases h3 : x = s.g.bo + 4
+      · exact ⟨o, Edge.of_blk bo' (by rw [h3]; simp [finTargets])⟩
+      by_cases h4 : x = s.g.bo + 1
+      · exact ⟨s.g.bo + 4, Edge.of_blk b4 (by rw [h4]; simp [finTargets, jmp0])⟩
+      by_cases h5 : x = s.g.bo
+      · exact ⟨s.g.bo + 4, Edge.of_blk b4 (by rw [h5]; simp [finTargets, jmp0])⟩
+      by_cases h6 : x = s.g.bo + 3
+      · exact ⟨s.g.bo, Edge.of_blk b0 (by rw [h6]; simp [finTargets])⟩
+      rw [bx x (by omega) h2 h3 h4 h5 h6] at hbx'
+      have := L x bx' hbx'; omega
   case jmp =>
     -- (JUMPS): the new blocks jump among themselves; the block that holds the old terminator has its targets
     intro t' ht' hj x bx hbx

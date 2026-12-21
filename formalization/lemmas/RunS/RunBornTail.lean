@@ -1,3 +1,4 @@
+import lemmas.RunS.RunEpiBorn
 import lemmas.RunS.RunBorn
 import lemmas.RunS.RunSix
 
@@ -93,6 +94,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     pre s7 ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
+      EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
+      (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -280,7 +283,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have b67 := L.bo_le
   have r67 := L.re_le
   have hth7 := L.th_new
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' => ?_, ?_, ?_⟩
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo => ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
         defs := (((hXd.trans PQ.defs r13 (fun x hx h => by
@@ -295,7 +298,16 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
+        born := fun hs => BornP.gateS PP.ok (by omega)
+          (PP.bornAfter PQ.ok.lite (by omega) (PQ.bornAfter X.ok.lite b13 (hBo hs))) L.soft
+          L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
+        edges := fun _ =>
+          have hT : TgtOK s1.g.bo s3 (fun t => t = thG.there) thQ.there :=
+            ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hNJ⟩
+          have t5 := PQ.tgt X.ok.elt b13 hT
+          ((hEJ.seqT (PQ.edges X.ok.elt) b13 hT).seqT (PP.edges PQ.ok.elt) (by omega) t5).seqT L.edges (by omega)
+            (PP.tgt PQ.ok.elt (by omega) t5)
+        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PP.ok CP) L.sofp) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega
         re_le := by omega
@@ -582,6 +594,8 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
     (hAo : s1.g.bo ≤ thA.there → noLax lazP.sure.ned = false → Own s3 thA.there) :
     pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
+      EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
+      (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -762,22 +776,19 @@ theorem BornIn.piece0 (need : Bell → Option NeedOrd) : BornIn need (PieceE0 ne
 theorem BornIn.any (need : Bell → Option NeedOrd) : BornIn need (fun _ _ => True) :=
   fun _ _ _ _ _ _ _ _ _ _ _ => trivial
 
-/-- The born entry is of (ENT-SHAPE): its need is the callee's need, at the node 1 with the prefix 1. -/
-theorem BornIn.shape (need : Bell → Option NeedOrd) : BornIn need ShapeQ :=
+/-- The born entry meets the three clauses (`EntR.born`): its need is the callee's need, at the node 1 with the
+prefix 1. -/
+theorem BornIn.ent (need : Bell → Option NeedOrd) : BornIn need EntQ :=
   fun _ _ p c hp hc _ _ _ hsh _ p' hp' c' hc' => by
     rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
     obtain ⟨e1, e2, e3⟩ := hsh
     rw [e1, e2, e3]
-    cases hcn : c.ned <;> (rw [ShapeE]; refine Or.inr (Or.inr ?_)) <;>
-      first
-        | exact ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
-        | exact Or.inl ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
-        | (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
+    exact EntR.born c.ned
 
 /-- The born entry is in the class of the round. -/
 theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
   fun s q p c hp hc hq hnl hfl hsh hn =>
-    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
+    ⟨BornIn.piece0 need s q p c hp hc hq hnl hfl hsh hn, BornIn.ent need s q p c hp hc hq hnl hfl hsh hn⟩
 
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
@@ -793,6 +804,7 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
     (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc hsl hbv
     (fun _ => by rw [hpl0 (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) rfl rfl rfl]; rfl)
+    (fun hk => by cases hk)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -925,7 +937,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
         rw [hs3]
-        exact own_bornS hok1 _ _ region rfl (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
+        exact own_bornS hok1 _ _ region rfl (fun hk => by cases hk) (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
       sofp := fun q hq p' hp' => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -963,7 +975,19 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       rw [hs3]
       exact (NoDef.same (s' := s1) hN rfl rfl rfl).born _ _ _ (fun d hd e => by
         rw [callOp_defs hpl _ d hd, unproxy_fix hpc] at e; exact hxp e.symm) (fun _ e => hxp e.symm) rfl)
-    (fun h => absurd (show s1.g.bo + 3 < s1.g.bo from h) (by omega)), gb, ?_⟩
+    (fun h => absurd (show s1.g.bo + 3 < s1.g.bo from h) (by omega))
+    (by
+      rw [hs3]
+      exact (EJ.born s1 _ _ region hok1 (T := fun t => t = out)
+        (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht)
+        (fun _ => Or.inr rfl)).base (sa := rew s1 sa.g.re) rfl rfl)
+    (fun _ => by
+      rw [hs3]
+      exact bornS_noJmp s1 _ _ region (NoJmp.of_ge hok1 (show s1.g.bo ≤ s1.g.bo + 3 from Nat.le_add_right _ _))
+        (Or.inr (Nat.le_refl _))
+        (fun hm => by simp [finTargets, jmp0] at hm; omega)
+        (fun _ e => by have e' : out = s1.g.bo + 3 := e; omega))
+    (fun hs => by rw [hs3]; exact BornP.bornK s1 _ _ region hs (by show (0 : Nat) ≠ 2; decide) _), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1865,7 +1889,8 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) (hnn : NoPNN subNed)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hcq : c.req = []) (hcn : c.ned = subNed)
     (hcb : need c.b = some (needToOrd subNed))
-    (hno : ∀ r ∈ flattenNeed subNed, NoDef (bornS s1 B c region) r) (hpl : c.plain = s1.g.bo) :
+    (hno : ∀ r ∈ flattenNeed subNed, NoDef (bornS s1 B c region) r) (hpl : c.plain = s1.g.bo)
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
     NewNeed E s0 (bornS s1 B c region) region (softLaz (s1.g.bo + 4) subNed) := by
   have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
   have hsp3 : HoonMap.get (bornS s1 B c region).sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by
@@ -1911,7 +1936,7 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
       own := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
-        exact own_bornS hok1 B c region hpl (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
+        exact own_bornS hok1 B c region hpl hep (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
       sofp := fun q hq p' hp' => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1973,7 +1998,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     refine born_ext hok0 _ ?_ ?_ ?_ _ (fun h1 => absurd rfl h1) (fun x hx => (hreg x hx).2)
       (fun h0 => by simp [newRec] at h0) rfl region
       (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht) rfl hnd hsc
-      (hen.surNoLax b _ hneed) (hen.bell b _ hneed) (fun hk => by cases hk)
+      (hen.surNoLax b _ hneed) (hen.bell b _ hneed) (fun hk => by cases hk) (fun hk => by cases hk)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx
@@ -1987,7 +2012,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     exact born_newNeed (s0 := sa) (s1 := rew sa M) hEB hok0 rfl _ _ region subNed (fun r hr => hreg r hr) hnd hsc hnn
       hnlo rfl rfl hneed
       (fun r hr => (NoDef.same (s' := rew sa M) (NoDef.of_ge hok (hreg r hr).1) rfl rfl rfl).born _ _ _
-        (by simp [Opt.blockDefs]) (fun h0 => by simp [newRec] at h0) rfl) rfl
+        (by simp [Opt.blockDefs]) (fun h0 => by simp [newRec] at h0) rfl) rfl (fun hk => by cases hk)
   have htb3 : ∃ bk, HoonMap.get (unpM s3.g) (jmp0 (sa.g.bo + 3)).there = some bk ∧ bk.par = [] := by
     refine ⟨hopB (sa.g.bo + 2), ?_, rfl⟩
     show HoonMap.get (unpM s3.g) ((rew sa M).g.bo + 3) = _
@@ -2010,7 +2035,21 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       rw [hs3]
       exact (NoDef.same (s' := rew sa M) hN rfl rfl rfl).born _ _ _
         (by simp [Opt.blockDefs]) (fun h0 => by simp [newRec] at h0) rfl)
-    (fun h => absurd (show sa.g.bo + 3 < sa.g.bo from h) (by omega))), ?_, gb⟩
+    (fun h => absurd (show sa.g.bo + 3 < sa.g.bo from h) (by omega))
+    (by
+      rw [hs3]
+      exact (EJ.born (rew sa M) _ _ region hok0 (T := fun t => t = sa.g.bo)
+        (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
+        (fun h1 => absurd rfl h1)).base (sa := sa) rfl rfl)
+    (fun _ => by
+      rw [hs3]
+      exact bornS_noJmp (rew sa M) _ _ region
+        (NoJmp.of_ge hok0 (show (rew sa M).g.bo ≤ sa.g.bo + 3 from Nat.le_add_right _ _))
+        (Or.inr (Nat.le_refl _))
+        (fun hm => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hm <;> simp [finTargets] at hm)
+        (fun h1 => absurd rfl h1))
+    (fun hs => by
+      rw [hs3]; exact BornP.bornK (rew sa M) _ _ region hs (by show (1 : Nat) ≠ 2; decide) _)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

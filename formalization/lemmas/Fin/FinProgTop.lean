@@ -37,7 +37,7 @@ read `OracleAt` alone; `FinAtS` and `OracleSame` have left the tops.
   `SureRead env code` (how `env.sure` is built); `Cls env snd code false sf none nm` (the closure of the cases of
   (RUN) at `mono` `|`); `memberDone env snd b nm keep was prev topB = some out` with `out.str = str` (the model's
   compile by arguments); and at the states of that compile: (CAPE-NORM) `capeNorm S.cape` (HOON: the cape of a
-  bell holds no `[| |]`), `S1Rest env.need S.s1 S.nex` (five facts owed by the soft-call track), `SoftOwed S`
+  bell holds no `[| |]`), `S1Rest env.need S.s1 S.nex` (one fact, `pre`, owed by the soft-call track), `SoftOwed S`
   (the simulation across `+coerce-lazy` where an entry of the need is at a soft label; waits on the author's
   ruling on the `.up` asks), and at a pessimized shape that the environment knows the need of the bell itself
   (`env.need b = some str.need`: the fall calls the bell by subject).

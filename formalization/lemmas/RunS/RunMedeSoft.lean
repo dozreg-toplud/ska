@@ -685,6 +685,20 @@ def HalvesClosed (Sh : Nat → Need → Nat → Prop) : Prop :=
   ∀ nd pr h t e, (e = Need.pair h t ∨ ∃ r, e = Need.both r h t) → Sh nd e pr →
     Sh (descend (nd, pr) 0).1 h (descend (nd, pr) 0).2 ∧ Sh (descend (nd, pr) 1).1 t (descend (nd, pr) 1).2
 
+/-- "The node is 0 or the prefix is not 0" is kept by the halves. -/
+theorem halvesClosed_pre : HalvesClosed (fun nd _ pr => nd = 0 ∨ pr ≠ 0) := by
+  intro nd pr h t e _ hs
+  have key : ∀ i, (descend (nd, pr) i).1 = 0 ∨ (descend (nd, pr) i).2 ≠ 0 := fun i => by
+    by_cases hn : nd = 0
+    · subst hn; rw [descend_zero]; exact Or.inl rfl
+    · have h0 : pr ≠ 0 := by rcases hs with h' | h'; exact absurd h' hn; exact h'
+      unfold descend softHalves
+      by_cases h1 : pr = 1
+      · by_cases hi : i = 0 <;> simp [hn, h1, hi]
+      · have := mas_pos pr (by omega)
+        by_cases hc : cap pr = 2 <;> by_cases hi : i = 0 <;> simp [hn, h1, h0, hc, hi] <;> omega
+  exact ⟨key 0, key 1⟩
+
 /-- "The node is apart from `m`" is kept by the halves. -/
 theorem halvesClosed_apart (m : Nat) : HalvesClosed (fun nd _ _ => NApart nd m) := by
   intro nd pr h t e _ hs
@@ -747,6 +761,10 @@ structure LoopS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (ned : Need) (som :
   shp : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh nd ned pr → ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2
   /-- the nodes of the records are apart (fact (N) within the loop; since 2026-12-21, run 33) -/
   nod : R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1
+  /-- no immediate in front of the block of the bond is into a register of the need of a record: an immediate is
+  at a leaf of the need where the constant is cut, a record at a leaf where it is an atom against a cell, and a
+  need names a register once (since 2026-12-21, run 34, for (BOND-POS)) -/
+  apart : ∀ q ∈ KB, ∀ z ∈ R, q.1 ∉ flattenNeed z.2.1
 
 theorem takeRec_one {u : Nat → Nat} {m : Regs} {r : Nat} {v : Noun} {ned : Need} {nd pr : Nat}
     (hu : u r = r) (hr : read r m = some v) (hl : noLax ned = true) :
@@ -771,7 +789,8 @@ theorem loopS_atom (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o n x nd pr : N
     · rw [hp0, softRel_pre0 hn] at hrel; cases hrel
   obtain ⟨rfl, rfl⟩ := e
   refine ⟨hprep.congr (fun y => ?_), hsp, fun y => ?_, fun q hq => (by cases hq), fun q hq => ?_, (by simp),
-    fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_, List.pairwise_singleton _ _⟩
+    fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_, List.pairwise_singleton _ _,
+    fun q hq => (by cases hq)⟩
   · by_cases h1 : y = sp.o
     · subst h1; simp [hne.symm, immOps]
     · by_cases h2 : y = c.head
@@ -809,12 +828,15 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
       CutRel cal KB2 (softCut sur kk q b nd2 pr2) (cutAll sur kk AR2) →
       CutRel cal (KB2 ++ KB1 ++ pre) (softCut sur kk ned som nd pr) (cutAll sur kk (AR1 ++ AR2)))
     (hsh : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh nd ned pr → Sh nd1 p pr1 ∧ Sh nd2 q pr2)
-    (hcr : ∀ z2 ∈ R2, ∀ z1 ∈ R1, NApart z2.2.2.1 z1.2.2.1) :
+    (hcr : ∀ z2 ∈ R2, ∀ z1 ∈ R1, NApart z2.2.2.1 z1.2.2.1)
+    (hdj : ∀ r ∈ flattenNeed p, r ∉ flattenNeed q)
+    (hpn : ∀ x ∈ pre, x.1 ∉ flattenNeed p ∧ x.1 ∉ flattenNeed q) :
     LoopS cal sur kk ned som nd pr sp c s0 s2 (KB2 ++ KB1 ++ pre) (KH2 ++ KH1) (R2 ++ R1) := by
   have hre1 := L1.prep.re_le
   have hre2 := L2.prep.re_le
   refine ⟨((h0.trans L1.prep).trans L2.prep).congr (fun y => ?_), by rw [L2.sofp, L1.sofp, h0p], fun y => ?_,
-    fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_, ?_⟩
+    fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_, ?_,
+    fun x hx z hz hm => ?_⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps_append]
     · by_cases h2 : y = c.head
@@ -854,6 +876,19 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
     · exact L2.shp Sh hS a2 z hz
     · exact L1.shp Sh hS a1 z hz
   · exact List.pairwise_append.2 ⟨L2.nod, L1.nod, hcr⟩
+  · rcases List.mem_append.1 hz with hz | hz
+    · have hzq := (L2.recs z hz).2 _ hm
+      rcases List.mem_append.1 hx with hx | hx
+      · rcases List.mem_append.1 hx with hx | hx
+        · exact L2.apart x hx z hz hm
+        · exact hdj _ (L1.kb x hx) hzq
+      · exact (hpn x hx).2 hzq
+    · have hzp := (L1.recs z hz).2 _ hm
+      rcases List.mem_append.1 hx with hx | hx
+      · rcases List.mem_append.1 hx with hx | hx
+        · exact hdj _ hzp (L2.kb x hx)
+        · exact L1.apart x hx z hz hm
+      · exact (hpn x hx).1 hzp
 
 theorem pegF_two (x : Nat) (hx : 1 ≤ x) : Hoon.pegF x 2 = 2 * x + 0 := by
   rw [Hoon.pegF]; simp; omega
@@ -921,7 +956,7 @@ theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd 
   refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, fun y => ?_, fun q hq => (by cases hq),
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩,
-    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil⟩
+    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -937,7 +972,7 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
   refine ⟨(prep_addOps _ _ _ _ hd h').congr (fun y => ?_), rfl, fun y => ?_, fun q hq => ?_,
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩,
-    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil⟩
+    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil, fun _ _ z hz => (by cases hz)⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -1005,7 +1040,8 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
         (L2.shp _ (halvesClosed_under (descend (nd, pr) 1).1) (by
           by_cases h0 : (descend (nd, pr) 1).1 = 0
           · exact Or.inl h0
-          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))⟩
+          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))
+      (fun r h1 h2 => hdj r h1 r h2 rfl) (fun x hx => by cases hx)⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := []) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (fun _ => False)
         (fun _ h => h.elim) (fun _ h => h.elim) (fun _ h => by cases h) (fun _ _ _ _ h => h.elim)
@@ -1049,7 +1085,11 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
         (L2.shp _ (halvesClosed_under (descend (nd, pr) 1).1) (by
           by_cases h0 : (descend (nd, pr) 1).1 = 0
           · exact Or.inl h0
-          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))⟩
+          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))
+      (fun r h1 h2 => hdj r h1 r h2 rfl)
+      (fun x hx => by
+        simp only [List.mem_singleton] at hx; subst hx
+        exact ⟨fun hm => hr (List.mem_append.2 (Or.inl hm)), fun hm => hr (List.mem_append.2 (Or.inr hm))⟩)⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := [(r, C a b)]) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (· = r)
         (fun y hy hy' => hr (by rw [← hy]; exact List.mem_append.2 (Or.inl hy')))
@@ -1105,6 +1145,9 @@ structure GateS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (T : Taken) (o : Na
   cut : ∀ (u : Nat → Nat) (m : Regs), (∀ q ∈ KH, u q.1 = q.1 ∧ read q.1 m = some q.2) →
     ∃ AR, R.reverse.mapM (takeRec u m) = some AR ∧ (∀ t ∈ AR, ∀ r ∈ flattenNeed t.ned, D r) ∧
       CutRel cal KB (cutOne sur kk T) (cutAll sur kk AR)
+  /-- no immediate in front of the block of the bond is into a register of the need of a record (since
+  2026-12-21, run 34, for (BOND-POS)) -/
+  apart : ∀ q ∈ KB, ∀ z ∈ R, q.1 ∉ flattenNeed z.2.1
 
 /-- **The gate of `+mede` at an entry at a soft label** (Hoon line 5975): `GateS` for the request at the label,
 whose registers are those of the entry's need or new ones. -/
@@ -1165,7 +1208,7 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     refine ⟨KB, KH, R, ⟨?_, by rw [L.sofp], L.soft, fun q hq => hD _ (L.kb q hq), fun q hq => ?_, L.khnd,
       fun q hq q' hq' => ?_,
       fun z hz => ⟨(L.recs z hz).1, fun r hr => hD _ ((L.recs z hz).2 r hr)⟩, fun z hz r hr q' hq' => ?_,
-      fun u m hm => ?_⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
+      fun u m hm => ?_, L.apart⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
         rcases hnpv with e | e
         · rw [e]; exact h0
         · rw [e]; exact h1) z hz, L.nod⟩

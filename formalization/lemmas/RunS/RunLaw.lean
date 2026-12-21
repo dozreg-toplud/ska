@@ -1,4 +1,5 @@
 import lemmas.RunS.RunReq
+import lemmas.RunS.RunEpiPath
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
@@ -41,6 +42,20 @@ variable {σ : Type}
 /-- An entry of a need is in the state at `o`: at a block that is no block of a bond, or at a soft label. -/
 def EntAt (s : GenSf TM) (o : Nat) : Prop :=
   ((HoonMap.get (unpM s.g) o).isSome = true ∧ HoonMap.get s.soft o = none) ∨ (HoonMap.get s.sofp o).isSome = true
+
+/-- The place of an entry is no block of a bond (a soft label is no block, the block of a bond is one). -/
+theorem EntAt.soft_none {s : GenSf TM} (hok : StOK s) {o : Nat} (h : EntAt s o) : HoonMap.get s.soft o = none := by
+  rcases h with ⟨_, h⟩ | h
+  · exact h
+  · cases hp : HoonMap.get s.sofp o with
+    | none => rw [hp] at h; cases h
+    | some p =>
+      cases hc : HoonMap.get s.soft o with
+      | none => rfl
+      | some c =>
+        have h1 := hok.soft.key o c hc
+        rw [(hok.soft.lab o p hp).2] at h1
+        cases h1
 
 theorem isSome_unpM (g : Comp.Gen TM) (o : Nat) :
     (HoonMap.get (unpM g) o).isSome = (HoonMap.get g.blocks o).isSome := by
@@ -218,7 +233,7 @@ theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
     (hc : HoonMap.get s.soft o = some c) (hk : c.kin = 0) {laz : Lazy LS}
     (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o) :
     c.plain < s.g.bo ∧ (∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain) ∧ ¬ SoftBlk s laz c.plain :=
-  ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2, fun ⟨q, hq, p, hp, hb⟩ => by
+  ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2.1, fun ⟨q, hq, p, hp, hb⟩ => by
     rcases hb with e | ⟨c2, h2, e⟩
     · have h1 := h.sofp _ p hp
       rw [e, h.dom.plainNB o c hc] at h1; cases h1
@@ -244,7 +259,7 @@ theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G
     refine hK _ a (fun e => ?_) b d
     cases hn : noLax laz.sure.ned with
     | true => rfl
-    | false => exact absurd e.symm ((G.th hn o c hc).2)
+    | false => exact absurd e.symm ((G.th hn o c hc).2.1)
 
 /-- A step that opens no call, toward a goal without a need. -/
 theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)
@@ -278,9 +293,9 @@ theorem OwnP.transNew {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (
 
 /-- An earlier base with the same soft calls. -/
 theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) (hbo : sa.g.bo ≤ sa'.g.bo)
-    (hs : sa'.soft = sa.soft) (hok : StOK sa) (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
+    (hs : sa'.soft = sa.soft) (hok : StOK sa) (hbk : BK sa sa') (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
     OwnP sa sb nex :=
-  ⟨P.old.base hbo hs hsp, fun h => (by
+  ⟨P.old.base hbo hs hbk hsp, fun h => (by
     by_cases hc : sa'.g.bo ≤ nex.th.there
     · exact P.th hc
     · exact P.old.1 _ (Nat.lt_of_not_le hc) ((Own.of_ge hok h).same hs)), P.g⟩
@@ -288,7 +303,8 @@ theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) 
 /-- A later state with the same calls (`last` and `plain` kept). -/
 theorem OwnP.after {sa sb sb' : GenSf TM} {nex : NextL LS} (P : OwnP sa sb nex) (hA : OwnAll sb sb') :
     OwnP sa sb' nex :=
-  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2 (P.old.2.2 h)⟩,
+  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2.1 (P.old.2.2.1 h),
+      fun al h hB => hA.2.2 al (P.old.2.2.1 h) (P.old.2.2.2 al h hB)⟩,
     fun h => (P.th h).all hA, P.g.all hA⟩
 
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/
@@ -360,6 +376,28 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   `last` or `plain` at an old label that was none, and `then.nex` (a new block) and the entries of the need
   handed back are none.  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): the frame of the edges with homes (`EJ`,
+  `RunEpiPath.lean`).  An old block keeps its edges or gains edges to new blocks of which it is the home; a new
+  block with a home jumps where its home jumped; a new block of the spine jumps to new blocks or to a target of
+  the goal `%pick`.  Executed in shadows: harness H71, rows `sEdgeNewC`, `sEdgeOld`. -/
+  edges : ELt sa → EJ sa.g.bo sa sb (PickT goal)
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): of the deferred `%mean`s that the call opens, `then.nex`
+  is behind no epilogue, and no old block is (`BornP`, `RunEpiPath.lean`).  Executed in shadows: harness H71,
+  rows `sEpiFrBorn`, `sEpiFrOld`. -/
+  born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+
+/-- The frame of the records of a call: the old calls are the same. -/
+theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) : RecFr sa.g.bo sa sb := RecFr.of_lt P.soft_old
+
+/-- **A call behind a step** (`BornP.seqP` in the terms of the law): the targets of the goal at or above `n`
+are behind no epilogue of a deferred `%mean` open at or above `n` (`th0`: any label that is behind none), so what
+the call hands back is behind none. -/
+theorem Post.bornAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post s1 s' goal region nex) (hl : Lite s1) {n th0 : Nat} (hn : n ≤ s1.g.bo) (h0 : BornP n s1 th0)
+    (h1 : ∀ g, PickT goal g → n ≤ g → BornP n s1 g) : BornP n s' nex.th.there :=
+  BornP.seqP hl.epi hn h0 h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
+    (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

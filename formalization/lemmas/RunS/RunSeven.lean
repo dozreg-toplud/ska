@@ -239,6 +239,9 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     rcases Pq.th_new with h2 | h2
     · omega
     · rw [h']; exact h2)
+  born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
+    (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)
@@ -324,6 +327,9 @@ theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     rcases Pq.th_new with h2 | h2
     · omega
     · exact h'.trans h2)
+  born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
+    (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
   own := OwnP.trans Pq.own.old Pp.own Pq.bo_le (fun h1 h2 => by
     have e : nex.th.there = nq.th.there := Pp.th_new.resolve_left (by omega)
     rw [e] at h1 ⊢; exact Pq.own.th h1)

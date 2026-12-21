@@ -208,6 +208,42 @@ theorem sixMid_jmps (s : GenSf TM) (j0 j1 : Jmp) (region : List Nat) :
     ((h.emit _ (by simp [finTargets]; exact fun e => hn (Or.inl e))).emit _
       (by simp [finTargets]; exact fun e => hn (Or.inr e))) rfl rfl
 
+/-- (EPI-DOM) of the two blocks of the test: each hops to its target. -/
+theorem sixMid_ej {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
+    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (hs0 : HoonMap.get s.soft j0.there = none) :
+    EJ s.g.bo s (sixMid s j0 j1 region) (fun t => t = j0.there ∨ t = j1.there) := by
+  have a := StOK_emit h ⟨[], [], Termin.hop j0⟩ (by simp [finTargets]; exact h0) (by simp [Opt.blockDefs])
+    (by simp [Opt.finRegs, Opt.jmpRegs, a0]) (by simp [finTargets]; exact hs0)
+  have e1 := EJ.emit h (T := fun t => t = j0.there ∨ t = j1.there) ⟨[], [], Termin.hop j0⟩
+    (fun t ht => by simp [finTargets] at ht; exact Or.inr (Or.inl ht))
+  have e2 := EJ.emit a (T := fun t => t = j0.there ∨ t = j1.there) ⟨[], [], Termin.hop j1⟩
+    (fun t ht => by simp [finTargets] at ht; exact Or.inr (Or.inr ht))
+  exact (e1.trans e2 (Nat.le_succ _)
+    (fun t ht => Or.inl ⟨by rcases ht with e | e <;> rw [e] <;> assumption, ht⟩)).tail
+    (sb' := sixMid s j0 j1 region) rfl rfl
+
+/-- Nothing jumps to a new label behind the two blocks of the test. -/
+theorem sixMid_noJmp {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
+    (h1 : j1.there < s.g.bo) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp (sixMid s j0 j1 region) t :=
+  NoJmp.same (s := emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩)
+    (((NoJmp.of_ge h ht).emit _ (by simp [finTargets]; omega)).emit _ (by simp [finTargets]; omega)) rfl rfl
+
+/-- (EPI-DOM) of the two blocks of the test: each is behind no epilogue when its target is behind none. -/
+theorem sixMid_born {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
+    (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (hs0 : HoonMap.get s.soft j0.there = none) {n : Nat}
+    (b0 : BornP n s j0.there) (b1 : BornP n s j1.there) :
+    BornP n (sixMid s j0 j1 region) s.g.bo ∧ BornP n (sixMid s j0 j1 region) (s.g.bo + 1) := by
+  have a := StOK_emit h ⟨[], [], Termin.hop j0⟩ (by simp [finTargets]; exact h0) (by simp [Opt.blockDefs])
+    (by simp [Opt.finRegs, Opt.jmpRegs, a0]) (by simp [finTargets]; exact hs0)
+  have e1 : BornP n (emitS s ⟨[], [], Termin.hop j0⟩) s.g.bo :=
+    BornP.emit h b0 _ (fun t ht => by simp [finTargets] at ht; rw [ht]; exact ⟨h0, b0⟩)
+  have b1' : BornP n (emitS s ⟨[], [], Termin.hop j0⟩) j1.there := BornP.emitOld h b1 h1 _
+  have e2 : BornP n (emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩) (s.g.bo + 1) :=
+    BornP.emit a b1' _ (fun t ht => by
+      simp [finTargets] at ht; rw [ht]; exact ⟨Nat.lt_succ_of_lt h1, b1'⟩)
+  exact ⟨(BornP.emitOld a e1 (Nat.lt_succ_self _) _).tail (s' := sixMid s j0 j1 region) rfl rfl,
+    e2.tail (s' := sixMid s j0 j1 region) rfl rfl⟩
+
 theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
     (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = [])
     (hs0 : HoonMap.get s.soft j0.there = none) (hs1 : HoonMap.get s.soft j1.there = none) :
@@ -233,7 +269,7 @@ theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     subst ht'; exact hs1) (fun k c hc => Nat.ne_of_lt (Nat.lt_succ_of_lt (h.last_lt hc)))
   refine ⟨b.nodrop, b.lab, b.acyc, b.defs, b.cond, b.uses, b.sofp, ?_, d2, ?_⟩
   rotate_left
-  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab⟩
+  · exact ⟨b.soft.key, b.soft.out, b.soft.regs, b.soft.req, b.soft.lab, b.soft.epi⟩
   exact
     (fun o t ht => by
       have ht' : HoonMap.get (HoonMap.put (HoonMap.put s.g.tags s.g.bo region) (s.g.bo + 1) region) o = some t := ht
@@ -593,6 +629,11 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   once : Once s7 nex.laz
   /-- (OWN), since 2026-12-20 -/
   own : OwnP s2 s7 nex
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the two blocks of the test hop to the `then`s of the branches -/
+  edges : EJ s2.g.bo s2 s7 (fun t => t = nex0.th.there ∨ t = nex1.th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): `then.nex` is behind no epilogue of a deferred `%mean` open at or
+  above `n` when the `then`s of the two branches are behind none -/
+  born : ∀ n, n ≤ s2.g.bo → BornP n s2 nex0.th.there → BornP n s2 nex1.th.there → BornP n s7 nex.th.there
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1142,8 +1183,32 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · have := (PC.regs x h).1; omega
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
     L.once,
-    ⟨((Owns.same so5 (LabSub.of_eq sp5)).trans PC.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
-      fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩⟩, ?_, ?_⟩
+    ⟨((Owns.sameF so5 (BFr.of_lt B.ok (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)])) sp5).trans PC.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PC.ok CP) L.sofp) (by omega),
+      fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩,
+    (((show EJ s2.g.bo s2 s5 (fun t => t = nex0.th.there ∨ t = nex1.th.there) from by
+        rw [hs5]; exact sixMid_ej B.ok _ _ rb ht0 ht1 ha0 B.ns0).trans (PC.edges hok5.elt) (by omega)
+      (fun t h => Or.inr ⟨by have := pickT_new h; omega, by
+        have hj : NoJmp s5 t := by
+          rw [hs5]; exact sixMid_noJmp B.ok _ _ rb ht0 ht1 (by have := pickT_new h; omega)
+        exact hj.noEdge⟩)).trans L.edges (by omega)
+      (fun t h => Or.inr ⟨by have h' : t = nexCond.th.there := h; omega, by
+        have h' : t = nexCond.th.there := h
+        rw [h']
+        exact (PC.th_nojmp (by rw [hs5]; exact sixMid_noJmp B.ok _ _ rb ht0 ht1 htC)).noEdge⟩)),
+    fun n hn h0 h1 => by
+      have b5 : BornP n s5 s2.g.bo ∧ BornP n s5 (s2.g.bo + 1) := by
+        rw [hs5]; exact sixMid_born B.ok _ _ rb ht0 ht1 ha0 B.ns0 h0 h1
+      have b6 : BornP n s6 nexCond.th.there :=
+        BornP.seqP (T1 := PickT (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1)))) hok5.epiLt (by omega) b5.1
+          (fun g hg _ => by
+            rcases pickT_new hg with e | e
+            · rw [e]; exact b5.1
+            · rw [e]; exact b5.2)
+          (PC.born hok5.softTop) PC.recFr (PC.edges hok5.elt) PC.th_new
+          (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
+      exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
+        (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7))⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1583,7 +1648,25 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       rcases h with h | h
       · have := (P0.regs x h).1; omega
       · have := (P1.regs x h).1; omega)),
-    T.once, fun _ => T.th_nojmp, OwnP.transNew B.owns T.own B.bo_le T.th_new⟩, ?_, g7⟩
+    T.once, fun _ => T.th_nojmp, OwnP.transNew B.owns T.own B.bo_le T.th_new,
+    fun _ => (((P1.edges hok0.elt).trans (P0.edges P1.ok.elt) P1.bo_le (fun t h => Or.inl ⟨GoalOK.pickT_lt hok0 hG h, h⟩)).trans T.edges
+      (by omega) (fun t h => by
+        rcases h with h | h
+        · rcases P0.th_new with a | a
+          · exact Or.inr ⟨by omega, by rw [h]; exact (P0.th_nojmp (NoJmp.of_ge P1.ok a)).noEdge⟩
+          · exact Or.inl ⟨by rw [h]; exact GoalOK.pickT_lt hok0 hG a, by rw [h]; exact a⟩
+        · rcases P1.th_new with a | a
+          · exact Or.inr ⟨by omega, by
+              rw [h]
+              exact (P0.jumps _ ht1 (fun hp => by have := GoalOK.pickT_lt hok0 hG hp; omega)
+                (P1.th_nojmp (NoJmp.of_ge hok0 a))).noEdge⟩
+          · exact Or.inl ⟨by rw [h]; exact GoalOK.pickT_lt hok0 hG a, by rw [h]; exact a⟩)),
+    fun hs => T.born s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)
+      (BornP.seqP (T1 := PickT goal) P1.ok.epiLt P1.bo_le (P1.born hs)
+        (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
+        P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
+      (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
+        (P0.edges P1.ok.elt).pfr ht1)⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]

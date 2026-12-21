@@ -1,4 +1,5 @@
 import lemmas.RunS.RunNeed
+import lemmas.RunS.RunEpiPath
 
 /-! # The law of `+copy` (track RN1, 2026-12-10; the merging `+copy-lazy` 2026-12-13; the flat need 2026-12-15)
 
@@ -102,12 +103,22 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   /-- (JUMPS), since 2026-12-17: the new block hops to the `then` of the `next`; the other blocks keep their
   jump targets -/
   jumps : Jmps s s' (fun t => t = first.th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; the one new block hops to the `then` -/
+  edges : EJ s.g.bo s s' (fun t => t = first.th.there)
   /-- (TH-NOJMP), since 2026-12-20: the new block is no jump target -/
   th_nojmp : NoJmp s nex.th.there → NoJmp s' nex.th.there
   /-- (DEFS) and (ONCE), since 2026-12-17 (finding F-M): the ops of the merges define registers of the two needs
   and no register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
   once : Once s' nex.laz
+
+/-- `+copy` changes the open code of no block of a bond: its ops go in front of the blocks of the entries of the
+second need, and the place of an entry is no block of a bond. -/
+theorem CopyPost.bfr {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (L : CopyPost s s' first second nex) (hok : StOK s) (CP : CopyPre s first second) : BFr s s' :=
+  fun o c hc => L.frame o (hok.key_lt hc) (fun q hq e => by
+    have := (CP.ent q hq).soft_none hok
+    rw [e, hc] at this; cases this)
 
 /-- (OWN) of the need that `+copy` hands back: its target is a new block, its entries are at the places of the
 entries of the two needs, and `+copy` changes no soft call. -/
@@ -241,7 +252,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         rw [h]; omega
-      · exact (C.goal.own.ent _ h1 o' c hc).2.symm)
+      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
   have hbo : gb.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
@@ -292,6 +303,10 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
       (Jmps.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp) (Nat.le_succ _)
       (fun _ _ h => h.elim),
+    (EJ.emit hok (T := fun t => t = first.th.there) ⟨[], [], Termin.hop first.th⟩ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)).trans
+      (EJ.prepU (s := hopS s first.th) (s' := ⟨gb, s.soft, s.sofp⟩) hok1.elt (fun _ => False) rfl _ hunp)
+      (Nat.le_succ _) (fun _ hf => hf.elim),
     fun h => (h.emit ⟨[], [], Termin.hop first.th⟩ (fun hm => by
       have e : s.g.bo = first.th.there := List.mem_singleton.1 hm
       have := unpM_lt hok (show (HoonMap.get (unpM s.g) first.th.there).isSome = true by rw [hbt]; rfl)

@@ -30,6 +30,26 @@ def RegAt : Need → Nat → Nat → Nat → Prop
   | Need.none, _, _, _ => False
   | Need.lax g r h t, a, node, y => node = a ∧ y ∈ flattenNeed (Need.lax g r h t)
 
+/-- The registers of a need below its own register. -/
+def innerRegs : Need → List Nat
+  | Need.pair p q => flattenNeed p ++ flattenNeed q
+  | Need.both _ h t => flattenNeed h ++ flattenNeed t
+  | Need.lax _ _ h t => flattenNeed h ++ flattenNeed t
+  | _ => []
+
+/-- **The register `x` stands strictly below the top of the part of the callee's need at the node `node`**,
+walked from the axis `a` where the callee's need is `cn` (the walk of `ShapeAt`). -/
+def BelowAt : Need → Nat → Nat → Nat → Prop
+  | Need.pair h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.pair h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
+        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
+  | Need.both r h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.both r h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
+        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
+  | Need.none, _, _, _ => False
+  | Need.this _, _, _, _ => False
+  | Need.lax g r h t, a, node, x => node = a ∧ x ∈ innerRegs (Need.lax g r h t)
+
 /-- **(ENT-REG)**, the one clause of the registers of an entry at a soft label against the callee's need that
 the gates use: every register of the entry's need is a register of the part of the callee's need at the node of
 the label, or no register of the callee's need.  (At a node 0 the first is impossible.)  A CANDIDATE clause of
@@ -64,5 +84,50 @@ structure EntR (cn : Need) (node : Nat) (e : Need) (pre : Nat) : Prop where
 keeps the three clauses, against every callee's need whose registers are below `N`. -/
 def EntTr (N : Nat) (p : SoftPart) (n : Need) (p' : SoftPart) (n' : Need) : Prop :=
   ∀ cn, (∀ r ∈ flattenNeed cn, r < N) → EntR cn p.node n p.pre → EntR cn p'.node n' p'.pre
+
+theorem EntTr.mono {N N' : Nat} {p p' : SoftPart} {n n' : Need} (h : N ≤ N') (hT : EntTr N' p n p' n') :
+    EntTr N p n p' n' := fun cn hcn hE => hT cn (fun r hr => Nat.lt_of_lt_of_le (hcn r hr) h) hE
+
+theorem PathE.one (cn e : Need) : PathE cn e 1 := by
+  cases e <;> simp [PathE]
+
+/-- A register of a need is a register of its part at its own node. -/
+theorem RegAt.self (n : Need) (a y : Nat) (hy : y ∈ flattenNeed n) : RegAt n a a y := by
+  cases n with
+  | pair h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
+  | both r h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
+  | this r =>
+    rw [RegAt]
+    exact ⟨rfl, by simpa [flattenNeed] using hy⟩
+  | none => simp [flattenNeed] at hy
+  | lax g r h t => rw [RegAt]; exact ⟨rfl, hy⟩
+
+/-- **The born entry meets the three clauses**: the callee's need itself, at the node 1 and the prefix 1. -/
+theorem EntR.born (cn : Need) : EntR cn 1 cn 1 :=
+  ⟨ShapeE.of_at (ShapeAt.self cn 1), fun y hy => Or.inl (RegAt.self cn 1 y hy), PathE.one cn cn⟩
+
+/-- At a prefix 0 (ENT-PATH) with (ENT-OFF) says that no register of the entry is a register of the callee's
+need. -/
+theorem PathE.zero_off {cn e : Need} (hP : PathE cn e 0) : ∀ y ∈ flattenNeed e, y ∉ flattenNeed cn := by
+  cases e with
+  | pair a b =>
+    rw [PathE] at hP
+    rcases hP with h | ⟨_, ha, hb⟩ | ⟨h, _⟩
+    · omega
+    · intro y hy
+      rcases List.mem_append.1 (show y ∈ flattenNeed a ++ flattenNeed b from hy) with h | h
+      · exact ha y h
+      · exact hb y h
+    · exact absurd rfl h
+  | none => intro y hy; simp [flattenNeed] at hy
+  | this r =>
+    rw [PathE] at hP
+    rcases hP with h | h
+    · omega
+    · intro y hy
+      have hyr : y = r := by simpa [flattenNeed] using hy
+      subst hyr; exact h
+  | both r h t => rw [PathE] at hP; omega
+  | lax g r h t => rw [PathE] at hP; omega
 
 end Formalization.SkaModel.RunSpec

@@ -93,7 +93,7 @@ theorem pastS_ok {s : GenSf TM} (h : StOK s) (t : Jmp) (region : List Nat) (ht :
     subst ht'; exact hts) (fun k c hc => Nat.ne_of_lt (h.last_lt hc))
   refine ⟨a.nodrop, a.lab, a.acyc, a.defs, a.cond, a.uses, a.sofp, ?_, d1, ?_⟩
   rotate_left
-  · exact ⟨a.soft.key, a.soft.out, a.soft.regs, a.soft.req, a.soft.lab⟩
+  · exact ⟨a.soft.key, a.soft.out, a.soft.regs, a.soft.req, a.soft.lab, a.soft.epi⟩
   exact
     (fun o x hx => by
       have hx' : HoonMap.get (HoonMap.put s.g.tags s.g.bo region) o = some x := hx
@@ -253,7 +253,14 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
-          own := ⟨P.own.old.after rfl, fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, ⟨fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, fun q hq => (by
+          born := fun hs => (BornP.emit P.ok (P.born hs) ⟨[], [], Termin.hop nex0.th⟩ (fun t ht' => by
+            simp [finTargets] at ht'; rw [ht']; exact ⟨ht, P.born hs⟩)).tail
+            (s' := pastS s4 nex0.th region) rfl rfl
+          edges := fun hok => EJ.tail (sb := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.edges hok).seq (th1 := nex0.th.there) (EJ.emit P.ok ⟨[], [], Termin.hop nex0.th⟩
+              (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) P.bo_le P.th_new
+              (fun h => P.th_nojmp (NoJmp.of_elt hok h))) rfl rfl
+          own := ⟨P.own.old.after rfl (BK.frameEq rfl (BFr.of_lt P.ok U) rfl), fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, ⟨fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, fun q hq => (by
             rcases (mem q).1 hq with rfl | h
             · exact (Own.of_ge P.ok (Nat.le_refl _)).same rfl
             · exact (P.own.g.ent q h).same rfl)⟩⟩

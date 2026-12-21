@@ -1,4 +1,5 @@
 import lemmas.RunS.RunLerf
+import lemmas.RunS.RunBondStep
 
 /-! # The law of `[%6 p q r]` from the laws of `p`, `q` and `r` (track RN1, 2026-12-15, on the flat lazy need,
 soft calls open)
@@ -182,6 +183,26 @@ theorem twin_lerf (nex : NextL LS) (q r : Nomm) {s s' : GenSf TM} {a : Option (N
 
 /-! ## 2. The product of the case has the parts of `lo` -/
 
+/-- **(BOND-POS) IS KEPT BY `+lerf`** (the gate of the join at the entries at soft labels, Hoon lines 4912 to
+4924; thirty-fourth run): from `StOK`, (REQ-NODES) with (LAB-REQ), and (ENT-REG) of the entries of the need
+against the needs of their callees (`EntQ`, which the class of the round gives).  The ops put in front of a
+bond name new registers and registers of the entries at the labels of the call (`LerfPost.breg`); the labels
+are retired (`LerfPost.sofp_in`). -/
+theorem LerfPost.bondPos {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {nex' : NextL LS}
+    (L : LerfPost s s' laz th lo nex') (al : BAlg) (hok : StOK s) (hR : ReqN s) (hB : BondPos s)
+    (hE : ∀ q ∈ entries (A 0) laz whole, EntQ s q) : BondPos s' := by
+  refine hB.retireL al hok hR L.soft L.sofp_sub (fun o c hc b' hb' => ?_)
+  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1
+    (show (HoonMap.get (unpM s.g) o).isSome = true by rw [isSome_unpM]; exact hok.soft.key o c hc)
+  obtain ⟨K, hK, hreg⟩ := L.breg o c hc b b' hb hb'
+  refine ⟨b, K, hb, hK, fun op hop y hy => ?_⟩
+  rcases hreg op hop y hy with h | ⟨q, hq, sp, hsp, ho, hyq⟩
+  · exact Or.inl (fun hm => by have := (hok.soft.regs o c hc).1 y hm; omega)
+  · subst ho
+    rcases (hE q hq sp hsp c hc).regs y hyq with h1 | h1
+    · exact Or.inr ⟨q.o, sp, hsp, rfl, L.sofp_in q hq, h1⟩
+    · exact Or.inl h1
+
 /-- The product of `[%6 p q r]` is a product of `q` or of `r`, so it fits the lay of one of them, and it has the
 parts that `+lax-ord` asks for outright. -/
 theorem six_parts {code : Bell → Option Nomm} {laz : Lazy LS} {p q r : Nomm} {lo : NeedOrd} {fuel : Nat}
@@ -232,7 +253,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     (hlo : loOf laz q r = some lo) (L : LerfPost s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
     (hR : RunEqN env code sup (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
-    (hth : s1.g.bo ≤ nex.th.there) :
+    (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1) :
     PostN s0 s7 laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th s0 s7 nex := by
   have hbo := L.bo_lt
   have hre := L.re_le
@@ -259,7 +280,9 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           have h' : t = s0.g.bo := h
           omega)
         th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
-        own := OwnP.transNew (Owns.same L.soft (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
+        own := OwnP.transNew (Owns.same L.soft hbk (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
+        edges := fun _ => L.edges.seq (hP.edges L.ok.elt) (by omega) (Or.inl (Nat.le_refl _)) (fun _ => L.nojmp)
+        born := fun hs => hP.bornAfter L.ok.lite (by omega) (BornP.same hs L.soft _)
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]
@@ -409,7 +432,8 @@ theorem sixNextLCS_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
     exact ⟨P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
@@ -445,7 +469,8 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple_H env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (fun o => by rw [e1]; exact hp0 o) L.ok hG1 hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
     exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne

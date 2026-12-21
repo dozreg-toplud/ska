@@ -259,6 +259,15 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   sofp_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → HoonMap.get s'.sofp x = HoonMap.get s.sofp x
   /-- a soft label behind is a soft label before, with the same part (since 2026-12-21, run 33) -/
   sofp_sub : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
+  /-- no entry of the need is at a soft label behind: the gate retires the label (since 2026-12-21, run 34) -/
+  sofp_in : ∀ q ∈ entries (A 0) laz whole, HoonMap.get s'.sofp q.o = none
+  /-- the registers of the ops put in front of the block of a bond (since 2026-12-21, run 34, for (BOND-POS)):
+  each is new or a register of an entry of the need at a soft label of the call -/
+  breg : ∀ j c, HoonMap.get s.soft j = some c → ∀ b b', HoonMap.get (unpM s.g) j = some b →
+    HoonMap.get (unpM s'.g) j = some b' → ∃ K, b'.body = K ++ b.body ∧
+      ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, s.g.re ≤ y ∨
+        ∃ q ∈ entries (A 0) laz whole, ∃ sp, HoonMap.get s.sofp q.o = some sp ∧ sp.o = j ∧
+          y ∈ flattenNeed q.sur.ned
   /-- the `next` handed back: the new block, a sure need with the looks of the old one, no entry -/
   th_eq : nex'.th = jmp0 s.g.bo
   ents : nex'.laz.ents = []
@@ -298,6 +307,11 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- (JUMPS), since 2026-12-17: the new block hops to the target; a step at an entry makes no jump to an old
   block that was no jump target -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges.  The new block hops to the target; the new
+  blocks of the walk (`+meet-lax`) have their homes in the blocks that the walk cut -/
+  edges : EJ s.g.bo s s' (fun t => t = th.there)
+  /-- nothing jumps to the new block (since 2026-12-21, run 34) -/
+  nojmp : NoJmp s' s.g.bo
   /-- (DEFS) and (ONCE), since 2026-12-17: what `+lerf` writes is new or a register of the need; nothing writes
   a register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
@@ -427,7 +441,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
     have h3 := sw.okS s2 rfl hok2 (fun x _ ⟨e, he, heq⟩ => by
       rw [← heq]; exact ⟨by rw [hs2]; exact hentso e he, fun o c hc _ e' => by
         rw [hs2] at hc
-        exact (hG.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o c hc).2 e'.symm⟩)
+        exact (hG.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o c hc).2.1 e'.symm⟩)
     rw [hs2] at h3
     exact h3
   have ok4S : StOK (⟨g4, s.soft, s.sofp⟩ : GenSf TM) := by
@@ -491,6 +505,18 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       soft := rfl
       sofp_old := fun _ _ => rfl
       sofp_sub := fun _ _ h => h
+      sofp_in := fun q hq => by
+        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+        exact hns e he
+      breg := fun j c hc b b' hb hb' => by
+        have hb2 : HoonMap.get (unpM g') j = some b' := hb'
+        rw [fr j (hok.key_lt hc) (fun ⟨e, he, heq⟩ => by
+          rcases hG.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) with ⟨_, h⟩ | h
+          · have h' : HoonMap.get s.soft e.o = none := h
+            rw [heq, hc] at h'; cases h'
+          · rw [show HoonMap.get s.sofp e.o = none from hns e he] at h; cases h), hb] at hb2
+        cases hb2
+        exact ⟨[], rfl, fun p hp => by cases hp⟩
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]
       ents := rfl
       lok := rfl
@@ -532,6 +558,29 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           have := sw.noJmp (so := s2.soft) (sp := s2.sofp) (sp' := s.sofp) (t := t) (by rw [hbo2]; omega) h2
           rw [hs2] at this; exact this
         have h4 : NoJmp (⟨g4, s.soft, s.sofp⟩ : GenSf TM) t := h3.same (by rw [C.rest]) rfl
+        exact sa.noJmp (by rw [hbo4]; omega) h4
+      edges := by
+        have e1 : EJ s.g.bo s (⟨g1, s.soft, s.sofp⟩ : GenSf TM) (fun t => t = th.there) :=
+          EJ.same hok.elt _ (by rw [hg1]) rfl
+        have e2 : EJ g1.bo (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s2 (fun t => t = th.there) := by
+          rw [hs2]
+          exact EJ.emit hok1 _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)
+        have e3 : EJ s2.g.bo s2 (⟨g3, s.soft, s.sofp⟩ : GenSf TM) (fun _ => False) :=
+          sw.ej (s := s2) (s' := ⟨g3, s.soft, s.sofp⟩) hok2 (by rw [hs2]; rfl) _
+        have e4 : EJ g3.bo (⟨g3, s.soft, s.sofp⟩ : GenSf TM) ⟨g4, s.soft, s.sofp⟩ (fun _ => False) :=
+          EJ.same ok3S.elt _ (by rw [C.rest]) rfl
+        have e5 : EJ g4.bo (⟨g4, s.soft, s.sofp⟩ : GenSf TM) ⟨g', s.soft, s.sofp⟩ (fun _ => False) :=
+          sa.ej (s := ⟨g4, s.soft, s.sofp⟩) (s' := ⟨g', s.soft, s.sofp⟩) ok4S rfl _
+        exact (((e1.trans e2 (Nat.le_of_eq hbo1.symm) (fun t h => Or.inl ⟨by rw [h]; exact ht, h⟩)).trans e3
+          (by rw [hbo2]; omega) (fun _ hf => hf.elim)).trans e4 (by omega) (fun _ hf => hf.elim)).trans e5
+          (by rw [hbo4]; omega) (fun _ hf => hf.elim)
+      nojmp := by
+        have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := NoJmp.of_ge hok1 (Nat.le_of_eq hbo1)
+        have h2 : NoJmp s2 s.g.bo := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; omega)
+        have h3 : NoJmp (⟨g3, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := by
+          have := sw.noJmp (so := s2.soft) (sp := s2.sofp) (sp' := s.sofp) (t := s.g.bo) (by rw [hbo2]; omega) h2
+          rw [hs2] at this; exact this
+        have h4 : NoJmp (⟨g4, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := h3.same (by rw [C.rest]) rfl
         exact sa.noJmp (by rw [hbo4]; omega) h4
       run := ?_ }
   intro σ w v f rs hW hN hRA _ hparts

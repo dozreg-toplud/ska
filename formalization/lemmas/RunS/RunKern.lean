@@ -1,4 +1,5 @@
 import lemmas.RunS.RunJoin
+import lemmas.RunS.RunEpiPath
 
 /-! # The law of `+kern` (track RN1, 2026-12-10)
 
@@ -990,11 +991,11 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
     refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1 (fun o' c hc hk => hwk.nil _ (by
-        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2 e.symm
+        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2))), rfl, by omega, hwk.bo, hwk.tags,
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1))), rfl, by omega, hwk.bo, hwk.tags,
       ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk),
       (Defs.prepU (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp
         (fun x p hp d hd => by
@@ -1214,6 +1215,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
       RunS w s th (riders th.there ((laz, v, whole) :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` puts ops in front of blocks -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; the one new block hops to the target -/
+  edges : EJ s.g.bo s s' (fun t => t = th.there)
   /-- (DEFS), since 2026-12-17: `+kerf` writes registers of the need and new ones, and not `r` -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
   nodef : NoDef s' r
@@ -1247,6 +1250,10 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
     ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
     fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent,
+    (EJ.emit hok (T := fun t => t = th.there) ⟨[], [], Termin.hop th⟩ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)).trans
+      (EJ.keepU (s := hopS s th) (s' := ⟨gb, s.soft, s.sofp⟩) hok1.elt (fun _ => False) rfl KP.keep KP.absent)
+      (Nat.le_succ _) (fun _ hf => hf.elim),
     (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop th⟩ (by simp [Opt.blockDefs])).trans
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => (hj.emit _ (fun hm => by

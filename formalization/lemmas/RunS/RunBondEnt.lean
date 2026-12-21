@@ -1,5 +1,6 @@
 import lemmas.RunS.RunBondSplit
 import lemmas.RunS.RunShapeInto
+import lemmas.RunS.RunIntoSoft
 
 /-!
 # The clauses of an entry at a soft label, and (BOND-POS) at `+soft-split` and `+soft-into`
@@ -32,6 +33,9 @@ What is proved here:
 
 Used by no law yet: the clauses are not in the class and (BOND-POS) is not in the frame of (OWN) (section 4.89
 of the report says what is left).
+Since the thirty-fourth run the pure theory that was written here (`BelowAt`, `TopAt`, `RegAt` and their algebra,
+`EntR.split`, `softSplit_entR`, `softInto_entR`) is in `RunEntStep.lean`, upstream of the gate specs, and the clauses
+`EntR` are in the class of entries (`EntQ` of `RunNext.lean`; `run_entR` of `RunSoftShape.lean`).
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -42,317 +46,16 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- (ENT-SHAPE) at the prefix 1 and a node that is not 0 is `ShapeAt`. -/
-theorem ShapeE.at_one {cn : Need} {node : Nat} {e : Need} (hn : node ≠ 0) (hs : ShapeE cn node e 1) :
-    ShapeAt cn 1 node e := by
-  cases e with
-  | pair h t =>
-    rw [ShapeE] at hs
-    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
-    · exact absurd h0 hn
-    · omega
-    · exact h1
-    · exact absurd rfl h1
-  | both r h t =>
-    rw [ShapeE] at hs
-    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
-    · exact absurd h0 hn
-    · omega
-    · exact h1
-    · exact absurd rfl h1
-  | none =>
-    rw [ShapeE] at hs
-    rcases hs with h0 | h0 | h1
-    · exact absurd h0 hn
-    · omega
-    · exact h1
-  | this r =>
-    rw [ShapeE] at hs
-    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
-    · exact absurd h0 hn
-    · omega
-    · exact h1
-    · exact absurd rfl h1
-  | lax g r h t =>
-    rw [ShapeE] at hs
-    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
-    · exact absurd h0 hn
-    · omega
-    · exact h1
-    · exact absurd rfl h1
-
-/-- The register at the top of the need that `+must` gives is new or the register at the top of the need. -/
-theorem MustN.topReg {N : Nat} {h nh : Need} {hr y : Nat} (M : MustN N h hr nh) (ht : TopReg nh y) :
-    N ≤ y ∨ TopReg h y := by
-  cases M with
-  | both r a b => exact Or.inr ht
-  | this r => exact Or.inr ht
-  | pair p q r hr =>
-    rcases ht with he | ⟨_, _, he⟩
-    · cases he
-    · cases he; exact Or.inl hr
-  | none r hr =>
-    rcases ht with he | ⟨_, _, he⟩
-    · cases he; exact Or.inl hr
-    · cases he
-
-/-- **(ENT-DECOR) at the halves of `+split-need`**: the register at the top of a half of a need of (ENT-SHAPE)
-at a node is the register at the top of the callee's need at the child, or a new register. -/
-theorem SplitN.decor {cn : Need} {node N : Nat} {e nh nt : Need} {K : List Pole} (hs : ShapeAt cn 1 node e)
-    (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N) :
-    (∀ y, TopReg nh y → TopAt cn 1 (2 * node) y ∨ y ∉ flattenNeed cn) ∧
-    (∀ y, TopReg nt y → TopAt cn 1 (2 * node + 1) y ∨ y ∉ flattenNeed cn) := by
-  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
-  cases S with
-  | pair p q =>
-    have key := ShapeAt.topAt_half cn 1 node 0 nh nt (Nat.le_refl 1)
-      (ShapeAt.root cn 1 node _ _ hs (Or.inr (Or.inr ⟨nh, nt, 0, rfl, rfl⟩)))
-    exact ⟨fun y hy => Or.inl (key.1 y hy), fun y hy => Or.inl (key.2 y hy)⟩
-  | none =>
-    refine ⟨fun y hy => ?_, fun y hy => ?_⟩ <;> (rcases hy with he | ⟨_, _, he⟩ <;> cases he)
-  | this r h t hh ht hne =>
-    refine ⟨fun y hy => ?_, fun y hy => ?_⟩
-    · rcases hy with he | ⟨_, _, he⟩
-      · cases he; exact Or.inr (hnew _ hh)
-      · cases he
-    · rcases hy with he | ⟨_, _, he⟩
-      · cases he; exact Or.inr (hnew _ ht)
-      · cases he
-  | both r h t hr tr nh nt M1 M2 =>
-    have key := ShapeAt.topAt_half cn 1 node r h t (Nat.le_refl 1) hs
-    refine ⟨fun y hy => ?_, fun y hy => ?_⟩
-    · rcases M1.topReg hy with h1 | h1
-      · exact Or.inr (hnew y h1)
-      · exact Or.inl (key.1 y h1)
-    · rcases M2.topReg hy with h1 | h1
-      · exact Or.inr (hnew y h1)
-      · exact Or.inl (key.2 y h1)
-
-/-- At a prefix that is not 1 a half keeps the node or goes to the node 0. -/
-theorem descend_path {node pre : Nat} (hn : node ≠ 0) (h1 : pre ≠ 1) (i : Nat) :
-    (descend (node, pre) i).1 = 0 ∨ (descend (node, pre) i).1 = node := by
-  unfold descend softHalves
-  by_cases h0 : pre = 0
-  · by_cases hi : i = 0 <;> simp [hn, h0, hi]
-  · by_cases hc : cap pre = 2 <;> by_cases hi : i = 0 <;> simp [hn, h1, h0, hc, hi]
-
-/-- **`+split-need` hands (ENT-REG) on to both halves**, at the parts that `+soft-split` names them at.  `hP` is
-(ENT-PATH) with (ENT-OFF) at the entry: at a prefix that is not 1 the need is a pair whose half beside the way
-has no register of the callee's need, nothing, or a `%this` whose register is none of the callee's. -/
-theorem RegsE.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
-    (hR : RegsE cn node e) (hS : ShapeE cn node e pre) (S : SplitN N e nh nt K)
-    (hN : ∀ r ∈ flattenNeed cn, r < N)
-    (hreg : ∀ r ∈ flattenNeed nh ++ flattenNeed nt, r ∈ flattenNeed e ∨ N ≤ r)
-    (hP : node ≠ 0 → pre ≠ 1 →
-      (∃ a b, e = Need.pair a b ∧
-        ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
-        ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
-      e = Need.none ∨ ∃ r, e = Need.this r ∧ r ∉ flattenNeed cn) :
-    RegsE cn (descend (node, pre) 0).1 nh ∧ RegsE cn (descend (node, pre) 1).1 nt := by
-  obtain ⟨S0, S1⟩ := ShapeE.split hS S
-  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
-  by_cases hn : node = 0
-  · subst hn
-    have h0 : ∀ y ∈ flattenNeed nh ++ flattenNeed nt, y ∉ flattenNeed cn := by
-      intro y hy
-      rcases hreg y hy with h | h
-      · rcases hR y h with hr | hno
-        · have := RegAt.ge cn 1 0 y hr; omega
-        · exact hno
-      · exact hnew y h
-    exact ⟨fun y hy => Or.inr (h0 y (List.mem_append_left _ hy)),
-      fun y hy => Or.inr (h0 y (List.mem_append_right _ hy))⟩
-  by_cases h1 : pre = 1
-  · subst h1
-    obtain ⟨d0, d1⟩ := descend_one' hn
-    rw [d0] at S0 ⊢; rw [d1] at S1 ⊢
-    obtain ⟨c0, c1⟩ := SplitN.decor (ShapeE.at_one hn hS) S hN
-    exact ⟨ShapeAt.regsE (ShapeE.at_one (by omega) S0) c0, ShapeAt.regsE (ShapeE.at_one (by omega) S1) c1⟩
-  · have hoff : ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed nh, y ∈ flattenNeed e → y ∉ flattenNeed cn) ∧
-        ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed nt, y ∈ flattenNeed e → y ∉ flattenNeed cn) := by
-      rcases hP hn h1 with ⟨a, b, rfl, ha, hb⟩ | rfl | ⟨r, rfl, hr⟩
-      · cases S; exact ⟨fun h y hy _ => ha h y hy, fun h y hy _ => hb h y hy⟩
-      · refine ⟨fun _ y _ hy => ?_, fun _ y _ hy => ?_⟩ <;> simp [flattenNeed] at hy
-      · refine ⟨fun _ y _ hy => ?_, fun _ y _ hy => ?_⟩ <;>
-          (have hyr : y = r := by simpa [flattenNeed] using hy) <;> (subst hyr; exact hr)
-    have key : ∀ (i : Nat) (x : Need), (∀ y ∈ flattenNeed x, y ∈ flattenNeed e ∨ N ≤ y) →
-        ((descend (node, pre) i).1 = 0 → ∀ y ∈ flattenNeed x, y ∈ flattenNeed e → y ∉ flattenNeed cn) →
-        RegsE cn (descend (node, pre) i).1 x := by
-      intro i x hx ho y hy
-      rcases descend_path hn h1 i with h0 | hs
-      · rcases hx y hy with h | h
-        · exact Or.inr (ho h0 y hy h)
-        · exact Or.inr (hnew y h)
-      · rw [hs]
-        rcases hx y hy with h | h
-        · exact hR y h
-        · exact Or.inr (hnew y h)
-    exact ⟨key 0 nh (fun y hy => hreg y (List.mem_append_left _ hy)) hoff.1,
-      key 1 nt (fun y hy => hreg y (List.mem_append_right _ hy)) hoff.2⟩
-
-/-- **The pieces of `+soft-split`** (Hoon line 5356) are of (ENT-REG) at their labels, when the entry is of
-(ENT-REG), (ENT-SHAPE) and (ENT-PATH) with (ENT-OFF) at its label, for a need `cn` whose registers are old. -/
-theorem softSplit_regsE {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
-    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
-    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
-    (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
-    ∀ p, HoonMap.get s.sofp e.o = some p → RegsE cn p.node e.sure.ned → ShapeE cn p.node e.sure.ned p.pre →
-      (p.node ≠ 0 → p.pre ≠ 1 →
-        (∃ a b, e.sure.ned = Need.pair a b ∧
-          ((descend (p.node, p.pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
-          ((descend (p.node, p.pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
-        e.sure.ned = Need.none ∨ ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed cn) →
-      ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → RegsE cn q.node b.sure.ned := by
-  obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
-  intro p hp hR hS hP b hb q hq
-  rw [hg] at hp; cases hp
-  obtain ⟨_, _, _, _, c3⟩ := mkPiece_st e3
-  obtain ⟨_, _, _, f4, c4⟩ := mkPiece_st e4
-  obtain ⟨S0, S1⟩ := RegsE.split hR hS S hcn (fun r hr => (hrg r hr).2) hP
-  rcases List.mem_append.1 hb with hb | hb
-  · rcases c3 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
-    · rw [ea] at hb; cases hb
-    · rw [ea] at hb
-      have hbe := List.mem_singleton.1 hb
-      subst hbe
-      have h4 := f4 g1.bo (by rw [eb]; show g1.bo ≠ g1.bo + 1; omega)
-      have hq' : HoonMap.get s'.sofp g1.bo = some q := hq
-      rw [h4] at hq'
-      have ec' : HoonMap.get s3.sofp g1.bo = some ⟨p1.o, (descend (p1.node, p1.pre) 0).1,
-          (descend (p1.node, p1.pre) 0).2⟩ := ec
-      rw [ec'] at hq'; cases hq'
-      exact S0
-  · rcases c4 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
-    · rw [ea] at hb; cases hb
-    · rw [ea] at hb
-      have hbe := List.mem_singleton.1 hb
-      subst hbe
-      have hq' : HoonMap.get s'.sofp s3.g.bo = some q := hq
-      rw [ec] at hq'; cases hq'
-      exact S1
-
-/-! ## (ENT-PATH) with (ENT-OFF) as a clause, and the three clauses together -/
-
-theorem PathE.one (cn e : Need) : PathE cn e 1 := by
-  cases e <;> simp [PathE]
-
-/-- At a prefix that is neither 0 nor 1 the half on the way keeps the node with the rest of the prefix, and the
-half beside the way goes to the node 0. -/
-theorem descend_way {node pre : Nat} (hn : node ≠ 0) (h1 : pre ≠ 1) (h0 : pre ≠ 0) :
-    (cap pre = 2 → descend (node, pre) 0 = (node, mas pre) ∧ descend (node, pre) 1 = (0, 1)) ∧
-    (cap pre ≠ 2 → descend (node, pre) 0 = (0, 1) ∧ descend (node, pre) 1 = (node, mas pre)) := by
-  unfold descend softHalves
-  refine ⟨fun hc => ?_, fun hc => ?_⟩ <;> simp [hn, h1, h0, hc]
-
-/-- (ENT-PATH) with (ENT-OFF) in the form that `RegsE.split` and `softSplit_bondPos'` ask. -/
-theorem PathE.off {cn e : Need} {pre node : Nat} (hP : PathE cn e pre) (hn : node ≠ 0) (h1 : pre ≠ 1) :
-    (∃ a b, e = Need.pair a b ∧
-      ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
-      ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
-    e = Need.none ∨ ∃ r, e = Need.this r ∧ r ∉ flattenNeed cn := by
-  cases e with
-  | pair a b =>
-    rw [PathE] at hP
-    rcases hP with hp | ⟨hp, ha, hb⟩ | ⟨h0, _, ⟨hc, hb, _⟩ | ⟨hc, ha, _⟩⟩
-    · exact absurd hp h1
-    · exact Or.inl ⟨a, b, rfl, fun _ => ha, fun _ => hb⟩
-    · refine Or.inl ⟨a, b, rfl, fun hd => ?_, fun _ => hb⟩
-      rw [((descend_way hn h1 h0).1 hc).1] at hd; exact absurd hd hn
-    · refine Or.inl ⟨a, b, rfl, fun _ => ha, fun hd => ?_⟩
-      rw [((descend_way hn h1 h0).2 hc).2] at hd; exact absurd hd hn
-  | none => exact Or.inr (Or.inl rfl)
-  | this r =>
-    rw [PathE] at hP
-    rcases hP with hp | hp
-    · exact absurd hp h1
-    · exact Or.inr (Or.inr ⟨r, rfl, hp⟩)
-  | both r h t => rw [PathE] at hP; exact absurd hP h1
-  | lax g r h t => rw [PathE] at hP; exact absurd hP h1
-
-/-- **`+split-need` hands (ENT-PATH) with (ENT-OFF) on to both halves**, at the parts that `+soft-split` names
-them at. -/
-theorem PathE.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
-    (hP : PathE cn e pre) (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N) :
-    PathE cn nh (descend (node, pre) 0).2 ∧ PathE cn nt (descend (node, pre) 1).2 := by
-  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
-  by_cases hn : node = 0
-  · subst hn; rw [descend_zero, descend_zero]; exact ⟨PathE.one _ _, PathE.one _ _⟩
-  by_cases h1 : pre = 1
-  · subst h1
-    obtain ⟨d0, d1⟩ := descend_one' hn
-    rw [d0, d1]; exact ⟨PathE.one _ _, PathE.one _ _⟩
-  by_cases h0 : pre = 0
-  · subst h0; rw [descend_pre0 hn, descend_pre0 hn]; exact ⟨PathE.one _ _, PathE.one _ _⟩
-  obtain ⟨w2, w3⟩ := descend_way hn h1 h0
-  cases S with
-  | pair _ _ =>
-    rw [PathE] at hP
-    rcases hP with hp | ⟨hp, _⟩ | ⟨_, _, ⟨hc, _, hp⟩ | ⟨hc, _, hp⟩⟩
-    · exact absurd hp h1
-    · exact absurd hp h0
-    · rw [(w2 hc).1, (w2 hc).2]; exact ⟨hp, PathE.one _ _⟩
-    · rw [(w3 hc).1, (w3 hc).2]; exact ⟨PathE.one _ _, hp⟩
-  | none => exact ⟨by simp [PathE], by simp [PathE]⟩
-  | this r h t hh ht hne =>
-    exact ⟨by rw [PathE]; exact Or.inr (hnew _ hh), by rw [PathE]; exact Or.inr (hnew _ ht)⟩
-  | both r h t hr tr nh nt M1 M2 => rw [PathE] at hP; exact absurd hP h1
-
-/-- **`+split-need` hands the three clauses on to both halves.** -/
-theorem EntR.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
-    (hE : EntR cn node e pre) (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N)
-    (hreg : ∀ r ∈ flattenNeed nh ++ flattenNeed nt, r ∈ flattenNeed e ∨ N ≤ r) :
-    EntR cn (descend (node, pre) 0).1 nh (descend (node, pre) 0).2 ∧
-    EntR cn (descend (node, pre) 1).1 nt (descend (node, pre) 1).2 := by
-  obtain ⟨s0, s1⟩ := ShapeE.split hE.shape S
-  obtain ⟨r0, r1⟩ := RegsE.split hE.regs hE.shape S hN hreg (fun hn h1 => hE.path.off hn h1)
-  obtain ⟨p0, p1⟩ := PathE.split (node := node) hE.path S hN
-  exact ⟨⟨s0, r0, p0⟩, ⟨s1, r1, p1⟩⟩
-
-/-- **The pieces of `+soft-split`** (Hoon line 5356) meet the three clauses at their labels when the entry does
-at its label, for a need `cn` whose registers are old. -/
-theorem softSplit_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
-    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
-    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
-    (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
-    ∀ p, HoonMap.get s.sofp e.o = some p → EntR cn p.node e.sure.ned p.pre →
-      ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → EntR cn q.node b.sure.ned q.pre := by
-  obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
-  intro p hp hE b hb q hq
-  rw [hg] at hp; cases hp
-  obtain ⟨_, _, _, _, c3⟩ := mkPiece_st e3
-  obtain ⟨_, _, _, f4, c4⟩ := mkPiece_st e4
-  obtain ⟨S0, S1⟩ := EntR.split hE S hcn (fun r hr => (hrg r hr).2)
-  rcases List.mem_append.1 hb with hb | hb
-  · rcases c3 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
-    · rw [ea] at hb; cases hb
-    · rw [ea] at hb
-      have hbe := List.mem_singleton.1 hb
-      subst hbe
-      have h4 := f4 g1.bo (by rw [eb]; show g1.bo ≠ g1.bo + 1; omega)
-      have hq' : HoonMap.get s'.sofp g1.bo = some q := hq
-      rw [h4] at hq'
-      have ec' : HoonMap.get s3.sofp g1.bo = some ⟨p1.o, (descend (p1.node, p1.pre) 0).1,
-          (descend (p1.node, p1.pre) 0).2⟩ := ec
-      rw [ec'] at hq'; cases hq'
-      exact S0
-  · rcases c4 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
-    · rw [ea] at hb; cases hb
-    · rw [ea] at hb
-      have hbe := List.mem_singleton.1 hb
-      subst hbe
-      have hq' : HoonMap.get s'.sofp s3.g.bo = some q := hq
-      rw [ec] at hq'; cases hq'
-      exact S1
-
 /-- **(BOND-POS) is kept by `+soft-split` when the entry meets the three clauses** against the need of its
 callee. -/
 theorem softSplit_bondPos_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
     (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
-  refine softSplit_bondPos' h hok hnl hnd hreg hB hR (fun p c hp hc => ?_)
+  refine softSplit_bondPos' h hok hnl hnd hreg hnc hB hR (fun p c hp hc => ?_)
   obtain ⟨hs, hr, hp'⟩ := hE p c hp hc
   refine ⟨hr, fun hn h1 => ?_, fun hn h1 => ?_⟩
   · rcases hp'.off hn h1 with ⟨a, b, he, _⟩ | he | he
@@ -360,377 +63,6 @@ theorem softSplit_bondPos_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List 
     · exact Or.inr (Or.inl he)
     · exact Or.inr (Or.inr he)
   · rw [h1] at hs; exact ShapeE.at_one hn hs
-
-/-- A register of a need is a register of its part at its own node. -/
-theorem RegAt.self (n : Need) (a y : Nat) (hy : y ∈ flattenNeed n) : RegAt n a a y := by
-  cases n with
-  | pair h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
-  | both r h t => rw [RegAt]; exact Or.inl ⟨rfl, hy⟩
-  | this r =>
-    rw [RegAt]
-    exact ⟨rfl, by simpa [flattenNeed] using hy⟩
-  | none => simp [flattenNeed] at hy
-  | lax g r h t => rw [RegAt]; exact ⟨rfl, hy⟩
-
-/-- **The born entry meets the three clauses**: the callee's need itself, at the node 1 and the prefix 1. -/
-theorem EntR.born (cn : Need) : EntR cn 1 cn 1 :=
-  ⟨ShapeE.of_at (ShapeAt.self cn 1), fun y hy => Or.inl (RegAt.self cn 1 y hy), PathE.one cn cn⟩
-
-/-! ## `+soft-from`: the need of the noun that holds the noun at an axis -/
-
-/-- At a prefix 0 (ENT-PATH) with (ENT-OFF) says that no register of the entry is a register of the callee's
-need. -/
-theorem PathE.zero_off {cn e : Need} (hP : PathE cn e 0) : ∀ y ∈ flattenNeed e, y ∉ flattenNeed cn := by
-  cases e with
-  | pair a b =>
-    rw [PathE] at hP
-    rcases hP with h | ⟨_, ha, hb⟩ | ⟨h, _⟩
-    · omega
-    · intro y hy
-      rcases List.mem_append.1 (show y ∈ flattenNeed a ++ flattenNeed b from hy) with h | h
-      · exact ha y h
-      · exact hb y h
-    · exact absurd rfl h
-  | none => intro y hy; simp [flattenNeed] at hy
-  | this r =>
-    rw [PathE] at hP
-    rcases hP with h | h
-    · omega
-    · intro y hy
-      have hyr : y = r := by simpa [flattenNeed] using hy
-      subst hyr; exact h
-  | both r h t => rw [PathE] at hP; omega
-  | lax g r h t => rw [PathE] at hP; omega
-
-/-- **(ENT-PATH) with (ENT-OFF) of the need of the noun that holds the noun at `ax`** (`+from-sure`,
-`+need-from`), at the prefix grown by `ax`: the new pairs have `%none` beside the way. -/
-theorem PathE.from {cn e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hP : PathE cn e pre) :
-    ∀ (ax : Nat), 1 ≤ ax → PathE cn (fromPath e ax) (Hoon.pegF ax pre) := by
-  intro ax
-  induction ax using Nat.strongRecOn with
-  | ind ax ih =>
-    intro ha
-    by_cases h1 : ax = 1
-    · subst h1
-      rw [zfromPath_one, zpeg_left pre hpre]; exact hP
-    · have h2 : 2 ≤ ax := by omega
-      obtain ⟨c1, c2⟩ := capmas_zpeg ax h2 pre hpre
-      have hge := zpeg_ge ax pre hpre
-      have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
-      have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
-      rw [zfromPath_step e h2]
-      by_cases hc : cap ax = 2
-      · rw [if_pos hc, PathE]
-        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inl ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
-      · rw [if_neg hc, PathE]
-        exact Or.inr (Or.inr ⟨by omega, by omega, Or.inr ⟨by rw [c1]; exact hc, hno, by rw [c2]; exact IH⟩⟩)
-
-/-- (ENT-REG) of the need of the noun that holds the noun at `ax`: it has the same registers. -/
-theorem RegsE.from {cn : Need} {node : Nat} {e : Need} (hR : RegsE cn node e) (ax : Nat) (ha : 1 ≤ ax) :
-    RegsE cn node (fromPath e ax) := by
-  intro y hy
-  rw [flatten_fromPath e ax ha] at hy
-  exact hR y hy
-
-/-- The three clauses of the need of the noun that holds the noun at `ax`, at the prefix grown by `ax`. -/
-theorem EntR.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hE : EntR cn node e pre)
-    (ax : Nat) (ha : 1 ≤ ax) : EntR cn node (fromPath e ax) (Hoon.pegF ax pre) :=
-  ⟨ShapeE.from hpre hE.shape ax ha, RegsE.from hE.regs ax ha, PathE.from hpre hE.path ax ha⟩
-
-/-- **`+soft-from` hands the three clauses on**: the need that `+from-sure` gives, at the label whose prefix is
-grown by the axis (`fromPart`), meets `EntR` against every callee's need that the need of the entry does. -/
-theorem entR_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
-    (p : SoftPart) (cn : Need) (hE : EntR cn p.node sur.ned p.pre) :
-    EntR cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := by
-  have hsh : ShapeE cn (fromPart ax p).node sur'.ned (fromPart ax p).pre := shapeTr_from hax h p cn hE.shape
-  refine ⟨hsh, ?_, ?_⟩
-  · show RegsE cn p.node sur'.ned
-    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
-    · rw [h2]; intro y hy; simp [flattenNeed] at hy
-    · rw [h2]; exact RegsE.from hE.regs ax (by omega)
-  · show PathE cn sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
-    rcases fromSure_cases hax h with ⟨_, h2, _⟩ | ⟨_, h2, _⟩
-    · rw [h2]; simp [PathE]
-    · rw [h2]
-      by_cases hn : p.node = 0
-      · rw [if_pos hn]; exact PathE.one _ _
-      rw [if_neg hn]
-      by_cases h0 : p.pre = 0
-      · have hp0 : PathE cn sur.ned 0 := by rw [← h0]; exact hE.path
-        have hoff := PathE.zero_off hp0
-        rw [h0, zpeg_zero, zfromPath_step _ hax]
-        have hfl := flatten_fromPath sur.ned (mas ax) (mas_pos ax hax)
-        have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
-        have hof : ∀ y ∈ flattenNeed (fromPath sur.ned (mas ax)), y ∉ flattenNeed cn := by
-          intro y hy
-          rw [hfl] at hy
-          exact hoff y hy
-        by_cases hc : cap ax = 2
-        · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
-        · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
-      · exact PathE.from (by omega) hE.path ax (by omega)
-
-/-! ## `+soft-into`: the new part and the siblings of the way -/
-
-theorem PathE.from0 {cn e : Need} (hP : PathE cn e 0) (ax : Nat) (hax : 2 ≤ ax) : PathE cn (fromPath e ax) 0 := by
-  have hoff := PathE.zero_off hP
-  rw [zfromPath_step _ hax]
-  have hfl := flatten_fromPath e (mas ax) (mas_pos ax hax)
-  have hno : ∀ y ∈ flattenNeed Need.none, y ∉ flattenNeed cn := fun y hy => by simp [flattenNeed] at hy
-  have hof : ∀ y ∈ flattenNeed (fromPath e (mas ax)), y ∉ flattenNeed cn := by
-    intro y hy
-    rw [hfl] at hy
-    exact hoff y hy
-  by_cases hc : cap ax = 2
-  · rw [if_pos hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hof, hno⟩)
-  · rw [if_neg hc, PathE]; exact Or.inr (Or.inl ⟨rfl, hno, hof⟩)
-
-/-- The three clauses of the need of the noun that holds the noun at `ax`, at the place that `+soft-from` and
-`+soft-make` give: the node kept, the prefix grown by `ax` (1 at the node 0). -/
-theorem EntR.grow {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hE : EntR cn node e pre) (ax : Nat)
-    (hax : 2 ≤ ax) : EntR cn node (fromPath e ax) (if node = 0 then 1 else Hoon.pegF ax pre) := by
-  by_cases hn : node = 0
-  · subst hn
-    rw [if_pos rfl]
-    exact ⟨ShapeE.zero _ _ _, RegsE.from hE.regs ax (by omega), PathE.one _ _⟩
-  rw [if_neg hn]
-  by_cases h0 : pre = 0
-  · subst h0
-    rw [zpeg_zero]
-    exact ⟨ShapeE.pre0 _ _ _, RegsE.from hE.regs ax (by omega), PathE.from0 hE.path ax hax⟩
-  · exact EntR.from (by omega) hE ax (by omega)
-
-theorem EntR.none0 (cn : Need) (pre : Nat) : EntR cn 0 Need.none pre :=
-  ⟨ShapeE.zero _ _ _, fun y hy => by simp [flattenNeed] at hy, by simp [PathE]⟩
-
-/-- **The need of the new part of `+soft-into` meets the three clauses at the place down the way.** -/
-theorem IntoN.wayEntR {cn : Need} : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
-    IntoN N M axe ned nd sibs K → (∀ r ∈ flattenNeed cn, r < N) → ∀ np : Nat × Nat, EntR cn np.1 ned np.2 →
-    EntR cn (wayPl np sibs).1 nd (wayPl np sibs).2 := by
-  intro N M axe ned nd sibs K I
-  induction I with
-  | stop N axe ned h1 => intro _ np hs; unfold wayPl; exact hs
-  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
-    intro hcn np hs
-    obtain ⟨S0, S1⟩ := EntR.split (node := np.1) (pre := np.2) hs S hcn (fun r hr => (hregs r hr).2)
-    rw [wayPl]
-    apply ih (fun r hr => by have := hcn r hr; omega)
-    cases h
-    · exact S1
-    · exact S0
-
-/-- **The pieces of the siblings of the way meet the three clauses**: the need of a sibling at its half of the
-place (`EntR.split`), then asked of the whole edited noun at the prefix grown by its axis (`EntR.grow`). -/
-theorem IntoN.sibEntR {cn : Need} {p : SoftPart} :
-    ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
-    IntoN N M axe ned nd sibs K → (∀ r ∈ flattenNeed cn, r < N) →
-    ∀ (s : Nat) (np : Nat × Nat) (L : PieceL), 1 ≤ s → Jp p.node p.pre s np →
-    SibL p s sibs L → EntR cn np.1 ned np.2 →
-    ∀ x ∈ L, sureEmpty x.2.1 = false → EntR cn x.1.1 x.2.1.ned x.1.2 := by
-  intro N M axe ned nd sibs K I
-  induction I with
-  | stop N axe ned h1 =>
-    intro _ s np L _ _ hL _ x hx
-    cases hL
-    cases hx
-  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
-    intro hcn s np L hs hJ hL hsh x hx he
-    obtain ⟨S0, S1⟩ := EntR.split (node := np.1) (pre := np.2) hsh S hcn (fun r hr => (hregs r hr).2)
-    cases hL with
-    | cons _ _ _ _ L' pl b hpl hrest =>
-      rcases List.mem_cons.1 hx with rfl | hx
-      · have hoff : (if h then nt else nh) ≠ Need.none := by
-          intro e0
-          have he' : sureEmpty (⟨if (if h then nt else nh) = Need.none then Need.none
-              else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0)), HoonSet.empty⟩ : Sure LS) =
-              false := he
-          rw [if_pos e0, sureEmpty_none] at he'
-          cases he'
-        obtain ⟨node, pre, hr, epl⟩ := hpl hoff
-        show EntR cn pl.1 (if (if h then nt else nh) = Need.none then Need.none
-          else fromPath (if h then nt else nh) (2 * s + (if h then 1 else 0))) pl.2
-        rw [if_neg hoff, epl]
-        show EntR cn node _ (if node = 0 then 1 else Hoon.pegF (2 * s + (if h then 1 else 0)) pre)
-        have hd := hJ (if h then 1 else 0) (by cases h <;> decide) (node, pre) hr
-        have hoffS : EntR cn node (if h then nt else nh) pre := by
-          cases h
-          · have e1 : (node, pre) = descend np 0 := hd
-            have a1 : node = (descend np 0).1 := congrArg Prod.fst e1
-            have a2 : pre = (descend np 0).2 := congrArg Prod.snd e1
-            show EntR cn node nh pre
-            rw [a1, a2]; exact S0
-          · have e1 : (node, pre) = descend np 1 := hd
-            have a1 : node = (descend np 1).1 := congrArg Prod.fst e1
-            have a2 : pre = (descend np 1).2 := congrArg Prod.snd e1
-            show EntR cn node nt pre
-            rw [a1, a2]; exact S1
-        exact EntR.grow hoffS _ (by cases h <;> simp <;> omega)
-      · refine ih (fun r hr => by have := hcn r hr; omega) (2 * s + (if h then 0 else 1))
-          (descend np (if h then 0 else 1)) L' (by omega)
-          (Jp.step hJ hs (by cases h <;> decide)) hrest ?_ x hx he
-        cases h
-        · exact S1
-        · exact S0
-
-set_option maxHeartbeats 800000 in
-/-- **The pieces of `+soft-into`** (Hoon line 5368) meet the three clauses at their labels when the entry does
-at its label, for a need `cn` whose registers are old. -/
-theorem softInto_entR {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
-    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
-    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
-    (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
-    ∀ p, HoonMap.get s.sofp e.o = some p → EntR cn p.node e.sure.ned p.pre →
-      ∀ b ∈ bd ++ out, ∀ q, HoonMap.get s'.sofp b.o = some q → EntR cn q.node b.sure.ned q.pre := by
-  obtain ⟨p, don, rec, g1, dd, dl, bd', bl, s3, sl, hg, hl, hs, e3, hdd, e4, hdl, hloop⟩ := softInto_eq h
-  unfold intoSure at hs
-  cases hk : intoLok axe e.sure.lok with
-  | none => rw [hk] at hs; cases hs
-  | some ll =>
-    obtain ⟨ld, lr⟩ := ll
-    rw [hk] at hs
-    simp only [Option.bind_some] at hs
-    cases hn : intoNeed axe e.sure.ned p.o s.g with
-    | none => rw [hn] at hs; cases hs
-    | some rr =>
-      obtain ⟨⟨nd, nr⟩, g2⟩ := rr
-      rw [hn] at hs
-      simp only [Option.map_some] at hs
-      cases hs
-      obtain ⟨ha, sibs, K, I, enr, hprep⟩ := intoNeed_spec hn hok.nodrop hnl hnd hreg
-      have hloop' : softIntoLoop p e.way bd' (rollSibs sibs) 1 axe bl sl = some ((bd, out), s') := by
-        rw [← enr]; exact hloop
-      obtain ⟨L, eres, mL, sL⟩ := softIntoLoop_spec p e.way bd' I 1 bl sl s' (bd, out) (Nat.le_refl 1) hloop'
-      cases eres
-      have hbo1 : g1.bo = s.g.bo := by rw [hprep.rest]
-      have hlabB : ∀ l q, HoonMap.get (HoonMap.del s.sofp e.o) l = some q → l < g1.bo := by
-        intro l q hq
-        rw [HoonMap.get_del] at hq
-        by_cases hl' : l = e.o
-        · rw [if_pos hl'] at hq; cases hq
-        · rw [if_neg hl'] at hq; rw [hbo1]; exact (hok.soft.lab l q hq).1
-      have hmk : Mk p.o e.way ⟨g1, s.soft, HoonMap.del s.sofp e.o⟩
-          ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
-            (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L) s' :=
-        Mk.cons e3 (Mk.cons e4 mL)
-      obtain ⟨_, _, _, _, _, hP, _⟩ := hmk.st hlabB
-      have hNE := hmk.nonempty
-      intro p0 hp0 hE b hb q hq
-      rw [hg] at hp0; cases hp0
-      -- a piece with an entry: the entry is at the label of the piece, with the need of the piece
-      have key : ∀ x ∈ ((dd, (⟨nd, ld⟩ : Sure LS), bd) ::
-            (dl, (⟨Need.none, if axe = 1 then lr else HoonSet.put lr axe⟩ : Sure LS), bl) :: L), b ∈ x.2.2 →
-          (sureEmpty x.2.1 = false → EntR cn x.1.1 x.2.1.ned x.1.2) →
-          EntR cn q.node b.sure.ned q.pre := by
-        intro x hx hbx hX
-        have hX' := hX (hNE x hx b hbx)
-        rcases hP x hx with ⟨e0, _⟩ | ⟨l, e1, _, _, hl1⟩
-        · rw [e0] at hbx; cases hbx
-        · rw [e1] at hbx
-          have hbe := List.mem_singleton.1 hbx
-          subst hbe
-          have hq' : HoonMap.get s'.sofp l = some q := hq
-          rw [hl1] at hq'
-          cases hq'
-          exact hX'
-      rcases List.mem_append.1 hb with hb | hb
-      · -- the new part
-        refine key _ List.mem_cons_self hb (fun he => ?_)
-        obtain ⟨node, pre, hr, edd⟩ := hdd he
-        show EntR cn dd.1 nd dd.2
-        rw [edd]
-        show EntR cn node nd (if node = 0 then 1 else Hoon.pegF 1 pre)
-        have W : EntR cn node nd pre := by
-          by_cases h1 : axe = 1
-          · subst h1
-            obtain ⟨end', _⟩ := I.stop_nd (Nat.le_refl 1)
-            rw [end']
-            rcases softRel_one hr with ⟨a0, h0, h1'⟩ | ⟨_, a1, a2⟩
-            · have hr0 : RegsE cn 0 e.sure.ned := by rw [← a0]; exact hE.regs
-              rw [h0, h1']
-              exact ⟨ShapeE.zero _ _ _, hr0, PathE.one _ _⟩
-            · rw [a1, a2]; exact hE
-          · obtain ⟨e1, _⟩ := wayPl_rel I (by omega) 1 (p.node, p.pre) (Nat.le_refl 1) (Jp.base _ _) (node, pre)
-              (by rw [zpeg_one_left]; exact hr)
-            have W := I.wayEntR (cn := cn) hcn (p.node, p.pre) hE
-            rw [← e1] at W
-            exact W
-        by_cases hn0 : node = 0
-        · subst hn0
-          rw [if_pos rfl]
-          exact ⟨ShapeE.zero _ _ _, W.regs, PathE.one _ _⟩
-        · rw [if_neg hn0, zpeg_one_left]; exact W
-      · rcases List.mem_append.1 hb with hb | hb
-        · -- a sibling of the way
-          obtain ⟨x, hx, hbx⟩ := List.mem_flatMap.1 hb
-          have hxL : x ∈ L := List.mem_reverse.1 hx
-          exact key x (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hxL)) hbx
-            (I.sibEntR (cn := cn) hcn 1 (p.node, p.pre) L (Nat.le_refl 1) (Jp.base _ _) sL hE x hxL)
-        · -- the looks of the edited noun
-          refine key _ (List.mem_cons_of_mem _ List.mem_cons_self) hb (fun he => ?_)
-          rw [hdl he]
-          exact EntR.none0 _ _
-
-/-! ## The clauses as a predicate of entries, and its transfer (for the class of `RunNext.lean`)
-
-`EntClass0` carries (ENT-SHAPE) by the rules `relab` and `part`, which take `ShapeTr`.  `EntTr` is what the
-same rules would take for the three clauses; the rules themselves are below as lemmas of `EntQ`, and the three
-makers of an entry at a soft label meet `EntTr`.  The class itself is not changed here. -/
-
-/-- **The three clauses of one entry**: at a soft label, against the need in the record of its call. -/
-def EntQ (s : GenSf TM) (q : Req) : Prop :=
-  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-    EntR c.ned p.node q.sur.ned p.pre
-
-theorem EntQ.shapeQ {s : GenSf TM} {q : Req} (h : EntQ s q) : ShapeQ s q := fun p hp c hc => (h p hp c hc).shape
-
-theorem EntQ.blk (s : GenSf TM) (q : Req) (h : HoonMap.get s.sofp q.o = none) : EntQ s q :=
-  fun p hp => by rw [h] at hp; cases hp
-
-theorem EntQ.mono (s s' : GenSf TM) (q : Req) (h : EntQ s q)
-    (e : HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o)
-    (hs : ∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) :
-    EntQ s' q := fun p hp c hc => by
-  rw [e] at hp; rw [hs p hp] at hc; exact h p hp c hc
-
-/-- The rule of `relab` and of `part`: an entry at another label of the same call, with the same record, stays
-in the class across a step that meets `EntTr`, when the registers of the callee's need are below `N`. -/
-theorem EntQ.tr (N : Nat) (s s' : GenSf TM) (q q' : Req) (p p' : SoftPart) (h : EntQ s q)
-    (hp : HoonMap.get s.sofp q.o = some p) (hp' : HoonMap.get s'.sofp q'.o = some p') (hpo : p'.o = p.o)
-    (hso : HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o)
-    (hN : ∀ c, HoonMap.get s.soft p.o = some c → ∀ r ∈ flattenNeed c.ned, r < N)
-    (hT : EntTr N p q.sur.ned p' q'.sur.ned) : EntQ s' q' := fun p0 hp0 c hc => by
-  rw [hp'] at hp0; cases hp0
-  rw [hpo, hso] at hc
-  exact hT c.ned (hN c hc) (h p hp c hc)
-
-theorem EntQ.grow (s s' : GenSf TM) (q : Req) (h : EntQ s q)
-    (e : HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o)
-    (hg : ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c', HoonMap.get s'.soft p.o = some c' →
-      ∃ c, HoonMap.get s.soft p.o = some c ∧ c'.ned = c.ned) : EntQ s' q := fun p hp c' hc' => by
-  rw [e] at hp
-  obtain ⟨c, hc, n1⟩ := hg p hp c' hc'
-  rw [n1]; exact h p hp c hc
-
-/-- The pieces of `+soft-split` meet `EntTr`. -/
-theorem softSplit_entTr {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
-    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
-    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
-    ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q →
-      EntTr s.g.re p e.sure.ned q b.sure.ned :=
-  fun p hp b hb q hq cn hcn hE => softSplit_entR h hd hnl hnd hreg cn hcn p hp hE b hb q hq
-
-/-- The pieces of `+soft-into` meet `EntTr`. -/
-theorem softInto_entTr {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
-    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
-    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
-    ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bd ++ out, ∀ q, HoonMap.get s'.sofp b.o = some q →
-      EntTr s.g.re p e.sure.ned q b.sure.ned :=
-  fun p hp b hb q hq cn hcn hE => softInto_entR h hok hnl hnd hreg cn hcn p hp hE b hb q hq
-
-/-- `+soft-from` meets `EntTr`. -/
-theorem entTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
-    (p : SoftPart) (N : Nat) : EntTr N p sur.ned (fromPart ax p) sur'.ned :=
-  fun cn _ hE => entR_from hax h p cn hE
 
 /-! ## The registers that the ops of `+split-need` and of `+into-need` name (toward (BOND-POS) at `+soft-into`) -/
 
@@ -867,13 +199,13 @@ theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : Req
     (hc : HoonMap.get s.soft sp.o = some c) (hso : s'.soft = s.soft)
     (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → (HoonMap.get s.sofp l = some p ∧ l ≠ x) ∨
       (p.o = sp.o ∧ Sub sp.node p.node ∧ Piece p.node))
-    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+    (hbl : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b K, HoonMap.get (unpM s.g) o = some b ∧
       b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
       ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed c.ned ∨
         ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧
           ∀ k, k ≠ 0 → Piece k → ¬ (under k m ∧ k ≠ m)) :
     BondPos s' := by
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+  refine hB.step bAlg (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
     (fun l p hl => ?_) ?_
   · rcases hsp l p hl with ⟨h1, _⟩ | ⟨h1, h2, _⟩
     · exact ⟨l, p, h1, rfl, Sub.refl _⟩
@@ -1082,6 +414,7 @@ is retired, the pieces are at the nodes of `WayP` or at no node (`BondPos.gate`)
 theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
     (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
@@ -1171,11 +504,20 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
             rcases hw with h0 | hw
             · exact Or.inl h0
             · exact WayP.sub sibs _ _ hw
-      have hbody : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b, HoonMap.get s.g.blocks o = some b ∧
+      have hKnp : ∀ o, ∀ q ∈ (if o = p.o then K else []), ∀ x ∈ Opt.poleRegs q, HoonMap.get s.g.cond x = none := by
+        intro o q hq x hx
+        by_cases ho : o = p.o
+        · rw [if_pos ho] at hq
+          rcases ((I.facts hreg hnl).2.1 q hq x hx).2 with h1 | h1
+          · exact hnc x h1
+          · exact cond_none_of_ge hok h1
+        · rw [if_neg ho] at hq; cases hq
+      have hU' : unpM s'.g = unpM g1 := by rw [hgeq]; rfl
+      have hbody : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b, HoonMap.get (unpM s.g) o = some b ∧
           b'.body = (if o = p.o then K else []) ++ b.body := by
         intro o b' hb'
-        rw [hblk, hprep.blocks o] at hb'
-        cases hb0 : HoonMap.get s.g.blocks o with
+        rw [hU', unpM_prep hprep hKnp o] at hb'
+        cases hb0 : HoonMap.get (unpM s.g) o with
         | none => rw [hb0] at hb'; cases hb'
         | some b =>
           rw [hb0] at hb'
@@ -1183,7 +525,7 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
           exact ⟨b, rfl, rfl⟩
       cases hc : HoonMap.get s.soft p.o with
       | none =>
-        refine hB.step (fun o c' hc' => ⟨c', by rw [hsoft'] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+        refine hB.step bAlg (fun o c' hc' => ⟨c', by rw [hsoft'] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
           (fun l q hlq => ?_) ?_
         · rcases labs l q hlq with ⟨h1, _⟩ | ⟨h1, h2, _⟩
           · exact ⟨l, q, h1, rfl, Sub.refl _⟩
@@ -1213,5 +555,286 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
               · exact absurd h0 hk0
               · exact a4 k hk0 hpk
           · rw [if_neg ho] at hop; cases hop
+
+/-! ## 6. The frame of (BOND-POS) of the whole walks of `+split` and `+into` (run 34)
+
+The walks `SplW` and `IntW` are steps at blocks that are no bonds (`+split-sure`, `+into-sure` at an entry that is
+no soft label) and the two gates (`+soft-split`, `+soft-into`); `BK` of the walk is the composition. -/
+
+set_option maxHeartbeats 1600000 in
+/-- **(BOND-POS) across a walk of `+split`**, when every entry at a soft label meets the three clauses. -/
+theorem SplW.bk : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s →
+    (∀ t ∈ T, laxIn false t.sur.ned = true) →
+    (T.flatMap Wst.regs).Nodup → (∀ x ∈ T.flatMap Wst.regs, x < s.g.re) →
+    (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
+    (∀ t ∈ T, t.o < s.g.bo ∧ (HoonMap.get s.sofp t.o = none → HoonMap.get s.soft t.o = none)) →
+    (T.map (·.o)).Nodup →
+    (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
+      EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    BK s s'
+  | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
+    cases M
+    exact BK.refl _
+  | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
+    cases M with
+    | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
+      have hnd' : (flattenNeed sur.ned ++ T.flatMap Wst.regs).Nodup := hnd
+      obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+      have hlt1 : ∀ x ∈ flattenNeed sur.ned, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+      obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
+      have hbo0 : o < s.g.bo := hbo0
+      obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step hok step
+        (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
+        (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
+        (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
+      have hre1 : s.g.re ≤ gb.re := P.re_le
+      have hcd : gb.cond = s.g.cond := by
+        have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+      have hbo1 : gb.bo = s.g.bo := by
+        have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e
+      have ih := SplW.bk T (s := ⟨gb, s.soft, s.sofp⟩) rest
+        hok1 (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
+        (fun x hx => by have := hlt2 x hx; show x < gb.re; omega)
+        (fun x hx => by
+          show HoonMap.get gb.cond x = none
+          rw [hcd]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+        (fun t' ht' => by
+          obtain ⟨h1, h2⟩ := hT t' (List.mem_cons_of_mem _ ht')
+          exact ⟨by show t'.o < gb.bo; omega, h2⟩)
+        (List.nodup_cons.1 hlabs).2
+        (fun t' ht' => hpc t' (List.mem_cons_of_mem _ ht'))
+        (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
+      have b1 : BK s ⟨gb, s.soft, s.sofp⟩ := BK.frameEq rfl (fun o' c hc => by
+        have hne : o' ≠ o := fun e => by rw [e, hts0 hn] at hc; cases hc
+        show HoonMap.get (unpM gb) o' = _
+        rw [hunp1 o']
+        simp only [at1, if_neg hne, List.nil_append]
+        cases HoonMap.get (unpM s.g) o' <;> rfl) rfl
+      exact fun al hR hB => ih al (hR.sub rfl (LabSub.of_eq rfl)) (b1 al hR hB)
+    | @lab _ s1 _ e bh bt _ hl step rest =>
+      have hnd' : (flattenNeed e.sure.ned ++ T.flatMap Wst.regs).Nodup := hnd
+      obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+      have hlt1 : ∀ x ∈ flattenNeed e.sure.ned, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+      have hnc1 : ∀ x ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond x = none := fun x hx =>
+        hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      obtain ⟨p, hg⟩ := isSome_get hl
+      obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp e.o p hg)
+      have hE0 := hpc (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp)
+      obtain ⟨_, hnl⟩ := hE0 p c0 hg hc0
+      obtain ⟨p1, hg1, hok1, hsoft, hcond, hle, hre1, hkeepB, hkeep, hents, hndl, hndr, hregs, htg1, hfr1, hpn1⟩ :=
+        softSplit_st step hok hnl nd1 hlt1 hnc1
+      have hlabs' : (e.o :: T.map (·.o)).Nodup := hlabs
+      have hkT : ∀ t' ∈ T, t'.o ≠ e.o := fun t' ht' e0 =>
+        (List.nodup_cons.1 hlabs').1 (List.mem_map.2 ⟨t', ht', e0⟩)
+      have hTo : ∀ t' ∈ T, t'.o < s.g.bo := fun t' ht' => (hT t' (List.mem_cons_of_mem _ ht')).1
+      have hsp1 : ∀ t' ∈ T, HoonMap.get s1.sofp t'.o = HoonMap.get s.sofp t'.o :=
+        fun t' ht' => hkeep t'.o (hTo t' ht') (hkT t' ht')
+      have ih := SplW.bk T (s := s1) rest hok1
+        (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
+        (fun x hx => by have := hlt2 x hx; omega)
+        (fun x hx => by rw [hcond]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+        (fun t' ht' => by
+          obtain ⟨h1, h2⟩ := hT t' (List.mem_cons_of_mem _ ht')
+          refine ⟨by omega, fun h => ?_⟩
+          rw [hsoft]; exact h2 (by rw [← hsp1 t' ht']; exact h))
+        (List.nodup_cons.1 hlabs').2
+        (fun t' ht' p' c' hp' hc' => by
+          rw [hsp1 t' ht'] at hp'; rw [hsoft] at hc'
+          exact hpc t' (List.mem_cons_of_mem _ ht') p' c' hp' hc')
+        (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hsoft]; exact hc))
+      exact fun al hR hB => ih al (hR.sub hsoft (softSplit_labSub step))
+        (softSplit_bondPos_entR step hok hnl nd1 hlt1 hnc1 hB hR (fun p' c' hp' hc' => (hE0 p' c' hp' hc').1))
+
+set_option maxHeartbeats 1600000 in
+/-- **(BOND-POS) across a walk of `+into`**, when every entry at a soft label meets the three clauses. -/
+theorem IntW.bk (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s' T → StOK s →
+    (∀ t ∈ T, laxIn false t.sur.ned = true) →
+    (T.flatMap Wst.regs).Nodup → (∀ x ∈ T.flatMap Wst.regs, x < s.g.re) →
+    (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
+    (∀ t ∈ T, t.o < s.g.bo ∧ (HoonMap.get s.sofp t.o = none → HoonMap.get s.soft t.o = none)) →
+    (T.map (·.o)).Nodup →
+    (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
+      EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    BK s s'
+  | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
+    cases M
+    exact BK.refl _
+  | t :: T, s, s', M, hok, hlax, hnd, hlt, hnc, hT, hlabs, hpc, hPl => by
+    cases M with
+    | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
+      have hnd' : (flattenNeed sur.ned ++ T.flatMap Wst.regs).Nodup := hnd
+      obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+      have hlt1 : ∀ x ∈ flattenNeed sur.ned, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+      obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
+      have hbo0 : o < s.g.bo := hbo0
+      obtain ⟨K, P, hok1, hndn, hregn, hunp1, hrun1⟩ := into_step hok step
+        (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
+        (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
+        (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
+      have hre1 : s.g.re ≤ gb.re := P.re_le
+      have hcd : gb.cond = s.g.cond := by
+        have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
+      have hbo1 : gb.bo = s.g.bo := by
+        have e := congrArg (fun g : Gen TM => g.bo) P.rest; exact e
+      have ih := IntW.bk axe T (s := ⟨gb, s.soft, s.sofp⟩) rest
+        hok1 (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
+        (fun x hx => by have := hlt2 x hx; show x < gb.re; omega)
+        (fun x hx => by
+          show HoonMap.get gb.cond x = none
+          rw [hcd]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+        (fun t' ht' => by
+          obtain ⟨h1, h2⟩ := hT t' (List.mem_cons_of_mem _ ht')
+          exact ⟨by show t'.o < gb.bo; omega, h2⟩)
+        (List.nodup_cons.1 hlabs).2
+        (fun t' ht' => hpc t' (List.mem_cons_of_mem _ ht'))
+        (fun t' ht' => hPl t' (List.mem_cons_of_mem _ ht'))
+      have b1 : BK s ⟨gb, s.soft, s.sofp⟩ := BK.frameEq rfl (fun o' c hc => by
+        have hne : o' ≠ o := fun e => by rw [e, hts0 hn] at hc; cases hc
+        show HoonMap.get (unpM gb) o' = _
+        rw [hunp1 o']
+        simp only [at1, if_neg hne, List.nil_append]
+        cases HoonMap.get (unpM s.g) o' <;> rfl) rfl
+      exact fun al hR hB => ih al (hR.sub rfl (LabSub.of_eq rfl)) (b1 al hR hB)
+    | @lab _ s1 _ e bh bt _ hl step rest =>
+      have hnd' : (flattenNeed e.sure.ned ++ T.flatMap Wst.regs).Nodup := hnd
+      obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+      have hlt1 : ∀ x ∈ flattenNeed e.sure.ned, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+        hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+      have hnc1 : ∀ x ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond x = none := fun x hx =>
+        hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+      obtain ⟨p, hg⟩ := isSome_get hl
+      obtain ⟨c0, hc0⟩ := isSome_get (hok.sofp e.o p hg)
+      have hE0 := hpc (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp)
+      obtain ⟨_, hnl⟩ := hE0 p c0 hg hc0
+      obtain ⟨p1, hg1, hok1, hsoft, hcond, hle, hre1, hkeepB, hkeep, hents, hndl, hndr, hregs, htg1, hfr1, hpn1⟩ :=
+        softInto_st step hok hnl nd1 hlt1 hnc1
+      have hlabs' : (e.o :: T.map (·.o)).Nodup := hlabs
+      have hkT : ∀ t' ∈ T, t'.o ≠ e.o := fun t' ht' e0 =>
+        (List.nodup_cons.1 hlabs').1 (List.mem_map.2 ⟨t', ht', e0⟩)
+      have hTo : ∀ t' ∈ T, t'.o < s.g.bo := fun t' ht' => (hT t' (List.mem_cons_of_mem _ ht')).1
+      have hsp1 : ∀ t' ∈ T, HoonMap.get s1.sofp t'.o = HoonMap.get s.sofp t'.o :=
+        fun t' ht' => hkeep t'.o (hTo t' ht') (hkT t' ht')
+      have ih := IntW.bk axe T (s := s1) rest hok1
+        (fun t' ht' => hlax t' (List.mem_cons_of_mem _ ht')) nd2
+        (fun x hx => by have := hlt2 x hx; omega)
+        (fun x hx => by rw [hcond]; exact hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx))
+        (fun t' ht' => by
+          obtain ⟨h1, h2⟩ := hT t' (List.mem_cons_of_mem _ ht')
+          refine ⟨by omega, fun h => ?_⟩
+          rw [hsoft]; exact h2 (by rw [← hsp1 t' ht']; exact h))
+        (List.nodup_cons.1 hlabs').2
+        (fun t' ht' p' c' hp' hc' => by
+          rw [hsp1 t' ht'] at hp'; rw [hsoft] at hc'
+          exact hpc t' (List.mem_cons_of_mem _ ht') p' c' hp' hc')
+        (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hsoft]; exact hc))
+      exact fun al hR hB => ih al (hR.sub hsoft (softInto_labSub step hok hnl nd1 hlt1))
+        (softInto_bondPos step hok hnl nd1 hlt1 hnc1 hB hR (fun p' c' hp' hc' => (hE0 p' c' hp' hc').1))
+
+/-- The hypotheses of the walks of `+split` and `+into` at the state behind the `%hop` block, from the goal. -/
+theorem walk_hyps {s : GenSf TM} {nex : NextL LS} {T : List Wst} (T0 : List Wst)
+    {hs ts : List (Nat × Sure LS)} (hT0 : T0 = (⟨s.g.bo, nex.laz.sure, hs, ts⟩ : Wst) :: T)
+    (hok : StOK s) (G : GoalN s nex.laz nex.th) (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q)
+    (k1 : T.map (fun t => (t.o, t.sur)) = entKeys nex.laz.ents) :
+    StOK (hopS s nex.th) ∧
+    (∀ t ∈ T0, laxIn false t.sur.ned = true) ∧
+    (T0.flatMap Wst.regs).Nodup ∧ (∀ x ∈ T0.flatMap Wst.regs, x < (hopS s nex.th).g.re) ∧
+    (∀ x ∈ T0.flatMap Wst.regs, HoonMap.get (hopS s nex.th).g.cond x = none) ∧
+    (∀ t ∈ T0, t.o < (hopS s nex.th).g.bo ∧
+      (HoonMap.get (hopS s nex.th).sofp t.o = none → HoonMap.get (hopS s nex.th).soft t.o = none)) ∧
+    (T0.map (·.o)).Nodup ∧
+    (∀ t ∈ T0, ∀ p c, HoonMap.get (hopS s nex.th).sofp t.o = some p →
+      HoonMap.get (hopS s nex.th).soft p.o = some c →
+      EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) ∧
+    (∀ t ∈ T0, ∀ o' c, HoonMap.get (hopS s nex.th).soft o' = some c → c.kin = 0 → c.plain ≠ t.o) := by
+  subst hT0
+  obtain ⟨bt, hbt, hpar⟩ := G.th_blk
+  have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
+  have hok1 : StOK (hopS s nex.th) :=
+    StOK_emit hok _ (by simp [finTargets]; exact ht) (by simp [Opt.blockDefs])
+      (by simp [Opt.finRegs, Opt.jmpRegs, G.th_args]) (by simp [finTargets]; exact G.th_soft)
+  obtain ⟨lx0, lxe⟩ := laxOK_iff.1 hlax
+  have hTk : ∀ t ∈ T, ∃ e ∈ nex.laz.ents, e.o = t.o ∧ e.sure = t.sur := fun t ht => by
+    have hm : (t.o, t.sur) ∈ entKeys nex.laz.ents := by rw [← k1]; exact List.mem_map.2 ⟨t, ht, rfl⟩
+    obtain ⟨e, he, hee⟩ := List.mem_map.1 hm
+    exact ⟨e, he, congrArg Prod.fst hee, congrArg Prod.snd hee⟩
+  have hTq : ∀ t ∈ T, (⟨t.o, t.sur, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := fun t ht => by
+    obtain ⟨e, he, h1, h2⟩ := hTk t ht
+    rw [← h1, ← h2]; exact List.mem_map.2 ⟨e, he, rfl⟩
+  have hTr : ((⟨s.g.bo, nex.laz.sure, hs, ts⟩ : Wst) :: T).flatMap Wst.regs = lazyRegs nex.laz := by
+    rw [lazyRegs_eq, entries_keys, ← k1, List.flatMap_cons]
+    congr 1
+    unfold regsOf
+    rw [List.map_map, List.flatMap_map]
+    rfl
+  have hTlt : ∀ t ∈ T, t.o < s.g.bo := fun t ht => EntAt.lt hok (G.ent _ (hTq t ht))
+  have hbo_no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
+  refine ⟨hok1, fun t ht => ?_, by rw [hTr]; exact G.nodup, fun x hx => G.regs x (by rw [← hTr]; exact hx),
+    fun x hx => G.ncond x (by rw [← hTr]; exact hx), fun t ht => ?_, ?_, fun t ht p c hp hc => ?_,
+    fun t ht o' c hc _ => ?_⟩
+  · rcases List.mem_cons.1 ht with rfl | ht
+    · exact lx0
+    · obtain ⟨e, he, _, hes⟩ := hTk t ht
+      rw [← hes]; exact lxe e he
+  · rcases List.mem_cons.1 ht with rfl | ht
+    · exact ⟨Nat.lt_succ_self _, fun _ => hok.soft_none (Nat.le_refl _)⟩
+    · refine ⟨Nat.lt_succ_of_lt (hTlt t ht), fun hno => ?_⟩
+      rcases G.ent _ (hTq t ht) with ⟨_, hs⟩ | hs
+      · exact hs
+      · have hs' : (HoonMap.get s.sofp t.o).isSome = true := hs
+        have hno' : HoonMap.get s.sofp t.o = none := hno
+        rw [hno'] at hs'; cases hs'
+  · have e1 : T.map (·.o) = (entries (A 0) nex.laz whole).map (·.o) := by
+      rw [entries_keys, ← k1, List.map_map, List.map_map]; rfl
+    show (s.g.bo :: T.map (·.o)).Nodup
+    refine List.nodup_cons.2 ⟨fun hm => ?_, by rw [e1]; exact hkeys⟩
+    obtain ⟨t, ht, e⟩ := List.mem_map.1 hm
+    have := hTlt t ht
+    have e' : t.o = s.g.bo := e
+    omega
+  · rcases List.mem_cons.1 ht with rfl | ht
+    · have hp' : HoonMap.get s.sofp s.g.bo = some p := hp
+      rw [hbo_no] at hp'; cases hp'
+    · exact hSh _ (hTq t ht) p hp c hc
+  · rcases List.mem_cons.1 ht with rfl | ht
+    · have h3 := hok.plain_lt (o := o') (c := c) hc
+      show c.plain ≠ s.g.bo
+      omega
+    · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm
+
+/-- **The frame of (BOND-POS) of `+split`** toward a goal whose entries are in the class `ShQ`. -/
+theorem split_bk {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' := by
+  obtain ⟨rfl, T, M, k1, _, _⟩ := splitLS_splW h hok
+  obtain ⟨hok1, a1, a2, a3, a4, a5, a6, a7, a8⟩ := walk_hyps _ rfl hok G hlax hkeys hSh k1
+  have b := SplW.bk _ M hok1 a1 a2 a3 a4 a5 a6 a7 a8
+  have b0 : BK s (hopS s nex.th) := BK.frameEq rfl (BFr.emit hok _) rfl
+  exact fun al hR hB => b al (hR.sub rfl (LabSub.of_eq rfl)) (b0 al hR hB)
+
+/-- **The frame of (BOND-POS) of `+into`** toward a goal whose entries are in the class `ShQ`. -/
+theorem into_bk {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' := by
+  obtain ⟨rfl, T, M, k1, _, _⟩ := intoLS_intW h hok
+  obtain ⟨hok1, a1, a2, a3, a4, a5, a6, a7, a8⟩ := walk_hyps _ rfl hok G hlax hkeys hSh k1
+  have b := IntW.bk axe _ M hok1 a1 a2 a3 a4 a5 a6 a7 a8
+  have b0 : BK s (hopS s nex.th) := BK.frameEq rfl (BFr.emit hok _) rfl
+  exact fun al hR hB => b al (hR.sub rfl (LabSub.of_eq rfl)) (b0 al hR hB)
 
 end Formalization.SkaModel.RunSpec

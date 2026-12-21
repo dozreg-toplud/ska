@@ -614,7 +614,7 @@ theorem StOK_noSoft {s : GenSf TM} (h : StOK s) : StOK (noSoft s) := by
      SoftShape.ofNone hs, fun o c hc => (by rw [hs o] at hc; cases hc)⟩,
     ⟨fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
      fun o e he => (by rw [hs o] at he; cases he), fun o e he => (by rw [hs o] at he; cases he),
-     fun l p hl => (by rw [hp l] at hl; cases hl)⟩⟩
+     fun l p hl => (by rw [hp l] at hl; cases hl), fun o e he => (by rw [hs o] at he; cases he)⟩⟩
 
 /-- **The law of `+soft-try` on a state with open soft calls**: `soft_try` of the state without its open calls
 and labels.  `nxt` may be the block of a bond.  The tables of the calls and labels are not changed. -/
