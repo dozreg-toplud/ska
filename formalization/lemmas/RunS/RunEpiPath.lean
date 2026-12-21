@@ -484,6 +484,89 @@ theorem EJ.same {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (hg : s'.g.b
     (hso : s'.soft = s.soft) : EJ s.g.bo s s' T :=
   EJ.ofEdges hok T (fun _ _ he => he.same hg hso) (fun _ _ he => he.same hg.symm hso.symm)
 
+/-- The raw blocks keep their terminators and the calls are the same: the same edges. -/
+theorem Edge.sameFin {s s' : GenSf TM} (hso : s'.soft = s.soft)
+    (hb : ∀ o, (HoonMap.get s'.g.blocks o).map (·.fin) = (HoonMap.get s.g.blocks o).map (·.fin)) {u t : Nat}
+    (he : Edge s' u t) : Edge s u t := by
+  rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+  · have h := hb u
+    rw [hb0] at h
+    cases hg : HoonMap.get s.g.blocks u with
+    | none => rw [hg] at h; cases h
+    | some b1 =>
+      rw [hg] at h
+      simp only [Option.map_some, Option.some.injEq] at h
+      exact Edge.of_blk hg (by rw [← h]; exact ht)
+  · exact Or.inr ⟨c, by rw [← hso]; exact hc, hk, e⟩
+
+theorem EJ.sameFin {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (hso : s'.soft = s.soft)
+    (hb : ∀ o, (HoonMap.get s'.g.blocks o).map (·.fin) = (HoonMap.get s.g.blocks o).map (·.fin)) :
+    EJ s.g.bo s s' T :=
+  EJ.ofEdges hok T (fun _ _ he => he.sameFin hso hb) (fun _ _ he => he.sameFin hso.symm (fun o => (hb o).symm))
+
+open Classical in
+/-- **The frame of the edges of a cut** (`+meet-lax`): the block `o` now jumps to new blocks; a new block jumps to
+new blocks or where `o` jumped; every new block is jumped to; one block has the terminator that `o` had.  The
+home of every new block is `o`. -/
+theorem EJ.cut {s s' : GenSf TM} (hok : StOK s) (o : Nat) (bo : Blob) (hbo : HoonMap.get s.g.blocks o = some bo)
+    (hso : s'.soft = s.soft)
+    (hb : ∀ x b, HoonMap.get s'.g.blocks x = some b →
+      (x ≠ o ∧ HoonMap.get s.g.blocks x = some b) ∨
+      ((x = o ∨ s.g.bo ≤ x) ∧ ∀ t ∈ finTargets b.fin, s.g.bo ≤ t ∨ (x ≠ o ∧ t ∈ finTargets bo.fin)))
+    (hkeep : ∀ x b, x ≠ o → HoonMap.get s.g.blocks x = some b → HoonMap.get s'.g.blocks x = some b)
+    (hent : ∀ x b, s.g.bo ≤ x → HoonMap.get s'.g.blocks x = some b → ∃ y, Edge s' y x)
+    (hfin : ∃ x b, HoonMap.get s'.g.blocks x = some b ∧ b.fin = bo.fin) (T : Nat → Prop) : EJ s.g.bo s s' T := by
+  have ho : o < s.g.bo := (hok.lab o bo hbo).1
+  have hsoft : ∀ {u t : Nat} {c : SoftCall}, HoonMap.get s'.soft u = some c → c.kin ≠ 1 → c.out = t → Edge s u t :=
+    fun hc hk e => Or.inr ⟨_, by rw [← hso]; exact hc, hk, e⟩
+  obtain ⟨h, hdef⟩ : ∃ h : Nat → Option Nat,
+      ∀ t, h t = if s.g.bo ≤ t ∧ ∃ y, Edge s' y t then some o else none := ⟨_, fun _ => rfl⟩
+  have H1 : ∀ t, s.g.bo ≤ t → (∃ y, Edge s' y t) → h t = some o := fun t h1 h2 => by rw [hdef, if_pos ⟨h1, h2⟩]
+  have H2 : ∀ t c, h t = some c → c = o ∧ ∃ y, Edge s' y t := fun t c hc => by
+    rw [hdef] at hc
+    split at hc
+    · next hh => exact ⟨(Option.some.inj hc).symm, hh.2⟩
+    · cases hc
+  refine ⟨h, ⟨?_, ?_, ?_, ?_, ?_⟩⟩
+  · intro u t hu he
+    rcases he.blk with ⟨b, hb', ht⟩ | ⟨c, hc, hk, e⟩
+    · rcases hb u b hb' with ⟨_, h1⟩ | ⟨h1, h2⟩
+      · have he0 : Edge s u t := Edge.of_blk h1 ht
+        exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+      · have huo : u = o := h1.resolve_right (by omega)
+        rcases h2 t ht with h3 | ⟨h3, _⟩
+        · exact Or.inr ⟨h3, by rw [H1 t h3 ⟨u, he⟩, huo]⟩
+        · exact absurd huo h3
+    · have he0 := hsoft hc hk e
+      exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+  · intro u t c hu hc he
+    have hco := (H2 u c hc).1
+    rcases he.blk with ⟨b, hb', ht⟩ | ⟨c', hc', hk, e⟩
+    · rcases hb u b hb' with ⟨_, h1⟩ | ⟨_, h2⟩
+      · have := (hok.lab u b h1).1; omega
+      · rcases h2 t ht with h3 | ⟨_, h3⟩
+        · exact Or.inl ⟨h3, by rw [H1 t h3 ⟨u, he⟩, hco]⟩
+        · have he0 : Edge s o t := Edge.of_blk hbo h3
+          exact Or.inr ⟨(Edge.lt hok he0).2, by rw [hco]; exact he0⟩
+    · have := (Edge.lt hok (hsoft hc' hk e)).1; omega
+  · intro u t hu hn he
+    exfalso
+    rcases he.blk with ⟨b, hb', _⟩ | ⟨c', hc', hk, e⟩
+    · rw [H1 u hu (hent u b hu hb')] at hn; cases hn
+    · have := (Edge.lt hok (hsoft hc' hk e)).1; omega
+  · intro u c _ hc
+    obtain ⟨e, h2⟩ := H2 u c hc
+    exact ⟨by rw [e]; exact ho, h2⟩
+  · intro y t he
+    rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+    · by_cases hy : y = o
+      · rw [hy, hbo] at hb0
+        cases hb0
+        obtain ⟨x, b, hx, hf⟩ := hfin
+        exact ⟨x, Edge.of_blk hx (by rw [hf]; exact ht)⟩
+      · exact ⟨y, Edge.of_blk (hkeep y b0 hy hb0) ht⟩
+    · exact ⟨y, Or.inr ⟨c, by rw [hso]; exact hc, hk, e⟩⟩
+
 /-- Ops put in front of the blocks: the same edges (the twin of `Jmps.prepU`). -/
 theorem EJ.prepU {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (hso : s'.soft = s.soft) (K : Nat → List Pole)
     (hb : ∀ o, HoonMap.get (unpM s'.g) o =
@@ -511,6 +594,15 @@ theorem EJ.base {n : Nat} {sa sa' sb : GenSf TM} {T : Nat → Prop} (h : EJ n sa
   exact ⟨f, ⟨fun u t hu he => (H.old u t hu he).imp (fun h => ⟨h.1, h.2.same hg hs⟩) id,
     fun u t c hu hc he => (H.home u t c hu hc he).imp id (fun h => ⟨h.1, h.2.same hg hs⟩),
     H.spine, H.ent, fun y t he => H.keep y t (he.same hg.symm hs.symm)⟩⟩
+
+/-- To a later state with the same blocks and calls. -/
+theorem EJ.tail {n : Nat} {sa sb sb' : GenSf TM} {T : Nat → Prop} (h : EJ n sa sb T)
+    (hg : sb'.g.blocks = sb.g.blocks) (hs : sb'.soft = sb.soft) : EJ n sa sb' T := by
+  obtain ⟨f, H⟩ := h
+  exact ⟨f, ⟨fun u t hu he => H.old u t hu (he.same hg hs), fun u t c hu hc he => H.home u t c hu hc (he.same hg hs),
+    fun u t hu hf he => H.spine u t hu hf (he.same hg hs),
+    fun u c hu hc => ⟨(H.ent u c hu hc).1, (H.ent u c hu hc).2.elim fun y hy => ⟨y, hy.same hg.symm hs.symm⟩⟩,
+    fun y t he => (H.keep y t he).elim fun y' hy' => ⟨y', hy'.same hg.symm hs.symm⟩⟩⟩
 
 /-- **Two steps in a row.**  A target of the second step is a target of the first, or a new block of the first
 that nothing jumps to (what the first call handed back). -/
