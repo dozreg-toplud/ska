@@ -1301,6 +1301,20 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
           fun o e he => h2.out o e (by rw [← W.soft]; exact he)⟩
         have h4 : NoJmp (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) t := h3.same (by rw [C.rest]) rfl
         exact sa.noJmp (by rw [hbo4]; omega) h4
+      edges := by
+        have e1 : EJ s.g.bo s (⟨g1, s.soft, s.sofp⟩ : GenSf TM) (fun t => t = th.there) :=
+          EJ.same hok.elt _ (by rw [hg1]) rfl
+        have e2 : EJ g1.bo (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s2 (fun t => t = th.there) := by
+          rw [hs2]
+          exact EJ.emit hok1 _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)
+        have e3 : EJ s2.g.bo s2 s3 (fun _ => False) := sw.ej hok2 W.soft _
+        have e4 : EJ s3.g.bo s3 (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) (fun _ => False) :=
+          EJ.same ok3S.elt _ (by rw [C.rest]) rfl
+        have e5 : EJ g4.bo (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) ⟨g', s3.soft, s3.sofp⟩ (fun _ => False) :=
+          sa.ej (s := ⟨g4, s3.soft, s3.sofp⟩) (s' := ⟨g', s3.soft, s3.sofp⟩) ok4S rfl _
+        exact (((e1.trans e2 (Nat.le_of_eq hbo1.symm) (fun t h => Or.inl ⟨by rw [h]; exact ht, h⟩)).trans e3
+          (by rw [hbo2]; omega) (fun _ hf => hf.elim)).trans e4 (by omega) (fun _ hf => hf.elim)).trans e5
+          (by rw [hbo4]; omega) (fun _ hf => hf.elim)
       run := ?_ }
   intro σ w v f rs hW hN hRA hLA hparts
   -- the one need holds the noun

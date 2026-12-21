@@ -307,6 +307,9 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- (JUMPS), since 2026-12-17: the new block hops to the target; a step at an entry makes no jump to an old
   block that was no jump target -/
   jumps : Jmps s s' (fun t => t = th.there)
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges.  The new block hops to the target; the new
+  blocks of the walk (`+meet-lax`) have their homes in the blocks that the walk cut -/
+  edges : EJ s.g.bo s s' (fun t => t = th.there)
   /-- (DEFS) and (ONCE), since 2026-12-17: what `+lerf` writes is new or a register of the need; nothing writes
   a register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
@@ -554,6 +557,21 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
           rw [hs2] at this; exact this
         have h4 : NoJmp (⟨g4, s.soft, s.sofp⟩ : GenSf TM) t := h3.same (by rw [C.rest]) rfl
         exact sa.noJmp (by rw [hbo4]; omega) h4
+      edges := by
+        have e1 : EJ s.g.bo s (⟨g1, s.soft, s.sofp⟩ : GenSf TM) (fun t => t = th.there) :=
+          EJ.same hok.elt _ (by rw [hg1]) rfl
+        have e2 : EJ g1.bo (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s2 (fun t => t = th.there) := by
+          rw [hs2]
+          exact EJ.emit hok1 _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)
+        have e3 : EJ s2.g.bo s2 (⟨g3, s.soft, s.sofp⟩ : GenSf TM) (fun _ => False) :=
+          sw.ej (s := s2) (s' := ⟨g3, s.soft, s.sofp⟩) hok2 (by rw [hs2]; rfl) _
+        have e4 : EJ g3.bo (⟨g3, s.soft, s.sofp⟩ : GenSf TM) ⟨g4, s.soft, s.sofp⟩ (fun _ => False) :=
+          EJ.same ok3S.elt _ (by rw [C.rest]) rfl
+        have e5 : EJ g4.bo (⟨g4, s.soft, s.sofp⟩ : GenSf TM) ⟨g', s.soft, s.sofp⟩ (fun _ => False) :=
+          sa.ej (s := ⟨g4, s.soft, s.sofp⟩) (s' := ⟨g', s.soft, s.sofp⟩) ok4S rfl _
+        exact (((e1.trans e2 (Nat.le_of_eq hbo1.symm) (fun t h => Or.inl ⟨by rw [h]; exact ht, h⟩)).trans e3
+          (by rw [hbo2]; omega) (fun _ hf => hf.elim)).trans e4 (by omega) (fun _ hf => hf.elim)).trans e5
+          (by rw [hbo4]; omega) (fun _ hf => hf.elim)
       run := ?_ }
   intro σ w v f rs hW hN hRA _ hparts
   -- the one need holds the noun

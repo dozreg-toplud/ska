@@ -456,8 +456,13 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
   refine ⟨hd, by show G.re ≤ R + 1; omega, by show G.bo ≤ G.bo + 5; omega, ?_, ?_, ?_, ?_, ?_, ?_, ?jmp, ?edg⟩
   case edg =>
     -- (EPI-DOM): the home of the five new blocks is `o`; the block `G.bo + 2` holds the old terminator
-    intro s hsg hs _
+    intro s hsg hg hsl
     subst hsg
+    have L : ∀ x bx, HoonMap.get s.g.blocks x = some bx → x < s.g.bo := fun x bx hbx => by
+      obtain ⟨s0, e0, h0⟩ := hg
+      have := (h0.lab x bx (by rw [e0]; exact hbx)).1
+      rw [e0] at this
+      exact this
     have B := cutG_blocks s.g o b tag g t t0 t1 R
     have bo' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks o =
         some { b with body := [], fin := Termin.hop ⟨[], s.g.bo + 4⟩ } := by rw [B, if_pos rfl]
@@ -479,7 +484,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
     have bx : ∀ x, x ≠ o → x ≠ s.g.bo + 2 → x ≠ s.g.bo + 4 → x ≠ s.g.bo + 1 → x ≠ s.g.bo → x ≠ s.g.bo + 3 →
         HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = HoonMap.get s.g.blocks x := fun x h1 h2 h3 h4 h5 h6 => by
       rw [B, if_neg h1, if_neg h2, if_neg h3, if_neg h4, if_neg h5, if_neg h6]
-    refine EJ.cut (s' := ⟨cutG s.g o b tag g t t0 t1 R, s.soft, s.sofp⟩) hs o b hb rfl ?_ ?_ ?_
+    refine EJ.cut (s' := ⟨cutG s.g o b tag g t t0 t1 R, s.soft, s.sofp⟩) (hg.elt hsl) o b hb ho rfl ?_ ?_ ?_
       ⟨s.g.bo + 2, _, b2, rfl⟩ _
     · intro x bx' hbx
       have hbx' : HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some bx' := hbx
@@ -504,7 +509,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       rw [bx x h1 h2 h3 h4 h5 h6] at hbx'
       exact Or.inl ⟨h1, hbx'⟩
     · intro x b0' hx hb0
-      have := (hs.lab x b0' hb0).1
+      have := L x b0' hb0
       show HoonMap.get (cutG s.g o b tag g t t0 t1 R).blocks x = some b0'
       rw [bx x hx (by omega) (by omega) (by omega) (by omega) (by omega)]; exact hb0
     · intro x bx' hx hbx
@@ -520,7 +525,7 @@ theorem cut_step {G : Gen TM} {o : Nat} {b : Blob} {tag : List Nat} {g : Nat} {t
       by_cases h6 : x = s.g.bo + 3
       · exact ⟨s.g.bo, Edge.of_blk b0 (by rw [h6]; simp [finTargets])⟩
       rw [bx x (by omega) h2 h3 h4 h5 h6] at hbx'
-      have := (hs.lab x bx' hbx').1; omega
+      have := L x bx' hbx'; omega
   case jmp =>
     -- (JUMPS): the new blocks jump among themselves; the block that holds the old terminator has its targets
     intro t' ht' hj x bx hbx

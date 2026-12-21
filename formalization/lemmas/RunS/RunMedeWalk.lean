@@ -210,7 +210,7 @@ theorem soft_none (w : WkM N s s' L K H KB R) {o : Nat} (h : HoonMap.get s.soft 
 theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
   intro o _ c' hc'
   obtain ⟨c, hc, rfl⟩ := w.soft_some hc'
-  refine ⟨c, hc, rfl, rfl, rfl, rfl, rfl, fun x hx => ?_⟩
+  refine ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, fun x hx => ?_⟩
   rcases List.mem_append.1 hx with hx | hx
   · refine Or.inr (fun r hr => ?_)
     rcases (w.rh o x hx r hr).1 with ⟨_, q, hq, hrq⟩ | h

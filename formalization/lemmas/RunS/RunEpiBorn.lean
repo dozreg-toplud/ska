@@ -50,7 +50,7 @@ theorem CallExt.recFr {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
 and `aux`. -/
 theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
   fun x c' hx hc' => by
-    obtain ⟨c, hc, _, _, hk, _, ha, _⟩ := h x hx c' hc'
+    obtain ⟨c, hc, _, _, hk, _, ha, _, _⟩ := h x hx c' hc'
     exact ⟨c, hc, hk, ha⟩
 
 section born
