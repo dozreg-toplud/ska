@@ -1133,7 +1133,7 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
   refine ⟨(by
     obtain ⟨K0, R, hwk, _, hK⟩ := walk 0
     refine hwk.ok hok (fun o' c hc hk => ?_)
-    have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2
+    have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2.1
     by_cases hco : c.plain = o
     · rw [hco]
       exact hK hfill (fun e he heo =>

@@ -392,7 +392,8 @@ theorem born_law2 {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none)
     (rin : Option Noun) (sur : NeedOrd) (pro : Nat) (aux : Option (Nat × Noun)) (key : Option Noun)
     (region : List Nat)
-    (X : CallExt s1 (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
+    {ex : Nat → Prop}
+    (X : CallExtX ex s1 (bornS s1 ⟨[], [Pole.hmp bl (flattenNeed subNed) body], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 2 bl rin subNed sur pro out aux key) region) region)
     (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)

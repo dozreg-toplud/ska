@@ -1204,7 +1204,7 @@ theorem into_runS {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
   have hre1 : s.g.re ≤ s'.g.re := hre'
   have hso1 : s'.soft = s.soft := hso'
@@ -1824,7 +1824,7 @@ theorem into_defs {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (Or.inr (Or.inl ⟨hx, fun hm => hn (by rw [← hTr]; exact hm)⟩)) (hN0 x hN),

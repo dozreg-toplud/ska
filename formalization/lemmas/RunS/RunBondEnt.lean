@@ -813,7 +813,7 @@ theorem walk_hyps {s : GenSf TM} {nex : NextL LS} {T : List Wst} (T0 : List Wst)
     · have h3 := hok.plain_lt (o := o') (c := c) hc
       show c.plain ≠ s.g.bo
       omega
-    · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm
+    · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm
 
 /-- **The frame of (BOND-POS) of `+split`** toward a goal whose entries are in the class `ShQ`. -/
 theorem split_bk {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}

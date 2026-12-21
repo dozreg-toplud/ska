@@ -923,7 +923,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
         rw [hs3]
-        exact own_bornS hok1 _ _ region rfl (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
+        exact own_bornS hok1 _ _ region rfl (fun hk => by cases hk) (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
       sofp := fun q hq p' hp' => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1863,7 +1863,8 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
     (hsc : ∀ r ∈ flattenNeed subNed, HoonMap.get s1.g.cond r = none) (hnn : NoPNN subNed)
     (hnlo : ordNoLax (needToOrd subNed) = true) (hcq : c.req = []) (hcn : c.ned = subNed)
     (hcb : need c.b = some (needToOrd subNed))
-    (hno : ∀ r ∈ flattenNeed subNed, NoDef (bornS s1 B c region) r) (hpl : c.plain = s1.g.bo) :
+    (hno : ∀ r ∈ flattenNeed subNed, NoDef (bornS s1 B c region) r) (hpl : c.plain = s1.g.bo)
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
     NewNeed E s0 (bornS s1 B c region) region (softLaz (s1.g.bo + 4) subNed) := by
   have hnl : noLax subNed = true := by rw [noLax_ord]; exact hnlo
   have hsp3 : HoonMap.get (bornS s1 B c region).sofp (s1.g.bo + 4) = some ⟨s1.g.bo + 2, 1, 1⟩ := by
@@ -1909,7 +1910,7 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
       own := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
-        exact own_bornS hok1 B c region hpl (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
+        exact own_bornS hok1 B c region hpl hep (by show s1.g.bo + 2 ≤ s1.g.bo + 4; omega)
       sofp := fun q hq p' hp' => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1985,7 +1986,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     exact born_newNeed (s0 := sa) (s1 := rew sa M) hEB hok0 rfl _ _ region subNed (fun r hr => hreg r hr) hnd hsc hnn
       hnlo rfl rfl hneed
       (fun r hr => (NoDef.same (s' := rew sa M) (NoDef.of_ge hok (hreg r hr).1) rfl rfl rfl).born _ _ _
-        (by simp [Opt.blockDefs]) (fun h0 => by simp [newRec] at h0) rfl) rfl
+        (by simp [Opt.blockDefs]) (fun h0 => by simp [newRec] at h0) rfl) rfl (fun hk => by cases hk)
   have htb3 : ∃ bk, HoonMap.get (unpM s3.g) (jmp0 (sa.g.bo + 3)).there = some bk ∧ bk.par = [] := by
     refine ⟨hopB (sa.g.bo + 2), ?_, rfl⟩
     show HoonMap.get (unpM s3.g) ((rew sa M).g.bo + 3) = _

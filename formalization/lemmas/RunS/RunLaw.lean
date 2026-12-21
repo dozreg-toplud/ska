@@ -232,7 +232,7 @@ theorem StOK.plain_free {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall}
     (hc : HoonMap.get s.soft o = some c) (hk : c.kin = 0) {laz : Lazy LS}
     (hE : ∀ q ∈ entries (A 0) laz whole, Own s q.o) :
     c.plain < s.g.bo ∧ (∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain) ∧ ¬ SoftBlk s laz c.plain :=
-  ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2, fun ⟨q, hq, p, hp, hb⟩ => by
+  ⟨h.plain_lt hc, fun q hq => (hE q hq o c hc).2.1, fun ⟨q, hq, p, hp, hb⟩ => by
     rcases hb with e | ⟨c2, h2, e⟩
     · have h1 := h.sofp _ p hp
       rw [e, h.dom.plainNB o c hc] at h1; cases h1
@@ -258,7 +258,7 @@ theorem NoPl.of_goal {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G
     refine hK _ a (fun e => ?_) b d
     cases hn : noLax laz.sure.ned with
     | true => rfl
-    | false => exact absurd e.symm ((G.th hn o c hc).2)
+    | false => exact absurd e.symm ((G.th hn o c hc).2.1)
 
 /-- A step that opens no call, toward a goal without a need. -/
 theorem OwnP.ofAll {sa sb : GenSf TM} {nex : NextL LS} (hok : StOK sa) (hA : OwnAll sa sb)

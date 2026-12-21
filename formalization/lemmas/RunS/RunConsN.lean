@@ -141,7 +141,7 @@ theorem split_tidy {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
         omega
       · obtain ⟨e, he, heo, _⟩ := hTk t ht
         rw [← heo]
-        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.1.symm)
   -- the facts of each split
   have hpn : ∀ t ∈ (⟨s.g.bo, nex.laz.sure, hed.sure, tel.sure⟩ :: T : List Spt),
       (NoPNN t.sh.ned ∧ NoPNN t.st.ned) ∧ laxIn false t.sh.ned = true ∧ laxIn false t.st.ned = true := by

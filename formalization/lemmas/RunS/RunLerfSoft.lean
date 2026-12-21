@@ -1106,7 +1106,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         exact this.1,
       fun e he o c hc _ e' => by
         rw [hso2] at hc
-        exact (hG.own.ent _ (hentm e he) o c hc).2 e'.symm⟩
+        exact (hG.own.ent _ (hentm e he) o c hc).2.1 e'.symm⟩
   have W := lerfWalkS_law (N := s.g.re) laz.ents s2 s3 hw wpre
   have sw := W.step
   have hsoL : s3.soft = s.soft := W.soft.trans hso2

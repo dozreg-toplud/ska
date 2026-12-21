@@ -625,13 +625,15 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
 /-- **The frame of (OWN) across the birth of a call**: the new call has its `plain` block at `bo-gen` of the
 state before and its `last` block right after, both new; the calls that were open keep theirs. -/
 theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo)
-    (hq : c.req = []) (hok : StOK s1) : Owns s1 (bornS s1 B c region) := by
-  refine ⟨fun o ho h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_, fun hR => ⟨fun x c' hc' => ?_,
+    (hq : c.req = []) (hok : StOK s1) :
+    OwnsX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) := by
+  refine ⟨fun o ho hex h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_, fun hR => ⟨fun x c' hc' => ?_,
     fun l p hl c' hc' x hx => ?_⟩, fun _ _ hB => bornS_bondPos B c region hok hB⟩
   · rw [bornS_soft] at hc'
     split at hc'
     · cases hc'
-      exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega)⟩
+      exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega),
+        fun ep body hk ha e => hex ⟨hk, body, by rw [e]; exact ha⟩⟩
     · split at hc'
       · cases hc'
       · exact h x c' hc'
@@ -667,18 +669,21 @@ theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
 
 /-- A block at or after the block of the bond of a call just born belongs to no call. -/
 theorem own_bornS {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)
-    (hpl : c.plain = s1.g.bo) {o : Nat} (ho : s1.g.bo + 2 ≤ o) : Own (bornS s1 B c region) o := by
+    (hpl : c.plain = s1.g.bo) (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
+    {o : Nat} (ho : s1.g.bo + 2 ≤ o) : Own (bornS s1 B c region) o := by
   intro x c' hc'
   rw [bornS_soft] at hc'
   split at hc'
   · cases hc'
-    exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega)⟩
+    exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega),
+      fun ep body hk ha => by have := hep hk ep body ha; omega⟩
   · split at hc'
     · cases hc'
     · exact Own.of_ge hok (by omega) x c' hc'
 
-/-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`. -/
-theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTargets B.fin, t < s1.g.bo)
+/-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`, but for the label of the
+epilogue of a deferred `%mean` in the frame of (OWN). -/
+theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTargets B.fin, t < s1.g.bo)
     (hd : ∀ x ∈ B.par ++ Opt.blockDefs B, x < s1.g.re)
     (hu : ∀ x ∈ B.body.flatMap Opt.poleRegs ++ Opt.finRegs B.fin, x < s1.g.re)
     (c : SoftCall) (hout : c.kin ≠ 1 → c.out ∈ finTargets B.fin)
@@ -689,7 +694,7 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
     (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
-    CallExt s1 (bornS s1 B c region) region where
+    CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
   ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
@@ -701,6 +706,23 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
   cond := fun k e he => Or.inl (by rw [bornS_cond] at he; exact he)
   tags := fun o ho => by rw [bornS_tags, if_neg (by omega)]
   owns := owns_bornS B c region hpl hq h
+
+/-- **Nothing old is changed** by the block of the call, `+soft-new` and `+soft-bond`: a call that is no
+deferred `%mean`. -/
+theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTargets B.fin, t < s1.g.bo)
+    (hd : ∀ x ∈ B.par ++ Opt.blockDefs B, x < s1.g.re)
+    (hu : ∀ x ∈ B.body.flatMap Opt.poleRegs ++ Opt.finRegs B.fin, x < s1.g.re)
+    (c : SoftCall) (hout : c.kin ≠ 1 → c.out ∈ finTargets B.fin)
+    (hr : ∀ r ∈ flattenNeed c.ned, r < s1.g.re) (hpro : c.kin = 0 → c.pro < s1.g.re) (hq : c.req = [])
+    (region : List Nat) (hnb : ∀ t ∈ finTargets B.fin, HoonMap.get s1.soft t = none)
+    (hpl : c.plain = s1.g.bo) (hnd : (flattenNeed c.ned).Nodup)
+    (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
+    (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
+    (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
+    (hk2 : c.kin ≠ 2) :
+    CallExt s1 (bornS s1 B c region) region :=
+  (born_extX h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
+    (fun hk => absurd hk hk2)).ext (fun _ _ hex => hk2 hex.1)
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/
 
@@ -985,7 +1007,7 @@ theorem fills_loc : ∀ (l : List Req) (m m' a a' : Regs), fills m l = some a �
 /-- **From `out` on, the born state runs the old code**: the requests at the head and at the main label are at
 no block and no label of `s1`, and the sure parts of the riders at the head are not at `out`. -/
 theorem born_out {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)
-    (X : CallExt s1 (bornS s1 B c region) region) (out : Nat) (hout : out < s1.g.bo)
+    {ex : Nat → Prop} (X : CallExtX ex s1 (bornS s1 B c region) region) (out : Nat) (hout : out < s1.g.bo)
     (w : World σ) (x : Noun) (fP : Form) (subNed : Need) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (st : σ) (m : Regs) (tr : Trace) :
     (runSoft w.O (unpM (bornS s1 B c region).g)
@@ -1202,7 +1224,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
         (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) (A 0) w.st
         (store pro v (F m1)) w.trace (jmp0 out)).map (·.1)) = RunSpec.blur (Kont v) := by
     intro F hFl v
-    rw [born_out hok _ _ region X out hob w x fP subNed rs hE w.st (store pro v (F m1)) w.trace]
+    rw [born_out hok _ _ region (X.toX (fun _ => False)) out hob w x fP subNed rs hE w.st (store pro v (F m1)) w.trace]
     have e := born_kont hok out hout hso pro hpro w rs hRA' hW hN hH subNed F hFl hdis hpS (s1.g.bo + 3) m1 hm1 v
       whole
     rw [show ({ w with st := w.st, store := store pro v (F m1), trace := w.trace } : World σ) =

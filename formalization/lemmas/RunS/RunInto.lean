@@ -1616,7 +1616,7 @@ theorem into_law {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {don rcp : Lazy 
         omega
       · obtain ⟨e, he, heo, _⟩ := hTk t ht
         rw [← heo]
-        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.symm)
+        exact (G.own.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) o' c hc).2.1.symm)
   have hbo : g'.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : g'.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e

@@ -264,7 +264,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     rcases habout q hq with e | ⟨q', hq'', ho, _⟩
     · have := hok.plain_lt hc'
       omega
-    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2 e'.symm
+    · rw [← ho] at e'; exact (hG.own.ent q' hq'' o' c hc').2.1 e'.symm
   obtain ⟨K0, H, KB, R, wk⟩ := walkM (N := sa.g.re) k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
   have hre : sa.g.re ≤ sb.g.re := wk.re_le
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo

@@ -958,7 +958,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       rw [fA _ (Nat.ne_of_lt hlt)]
       exact filter_o_nil (fun q hq' => by
         obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-        rw [← ho]; exact (hG.own.ent q' hq'' o c hc).2)))
+        rw [← ho]; exact (hG.own.ent q' hq'' o c hc).2.1)))
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
       intro x hx _ hq _

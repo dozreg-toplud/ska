@@ -373,7 +373,7 @@ theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenS
     (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
     fun al _ hB => w.bondPos hB al hok hnb⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
   rcases List.mem_append.1 hq with hq | hq
   · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
   · exact Or.inl hq
@@ -698,11 +698,11 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
     have hunp := hwk.unpM hok1
     have hre : s.g.re + 1 ≤ s'.g.re := hwk.re_le
     refine ⟨hwk.ok hok1 (fun o' c hc hk => hwk.nil _ (by
-        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2 e.symm
+        have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2))), rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1))), rfl, by omega, hwk.bo, hwk.tags, ?_, ?_, ?_, hnc, ?_,
       fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk), ?_, ?_, ?_, ?_,
       (by have h := hwk.reqOld; rw [hregs] at h; exact h.base (Nat.le_refl _) (Nat.le_succ _) rfl),
       fun t hj => hwk.noJmp (hj.same rfl rfl),

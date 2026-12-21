@@ -88,6 +88,36 @@ structure CallExt (s1 s3 : GenSf TM) (region : List Nat) : Prop where
   /-- (OWN), since 2026-12-20: the frame.  A call that the blocks open has `last` and `plain` at new blocks. -/
   owns : Owns s1 s3
 
+/-- **`CallExt` but for the labels `ex` in the frame of (OWN)** (since 2026-12-21, run 34): what the birth of a
+call changes.  The record of a deferred `%mean` names an old block, its epilogue, so the frame of (OWN) across
+its birth holds for every old label but that one. -/
+structure CallExtX (ex : Nat → Prop) (s1 s3 : GenSf TM) (region : List Nat) : Prop where
+  ok : StOK s3
+  bo_le : s1.g.bo ≤ s3.g.bo
+  re_le : s1.g.re ≤ s3.g.re
+  frame : ∀ o, o < s1.g.bo → HoonMap.get (unpM s3.g) o = HoonMap.get (unpM s1.g) o
+  soft_old : ∀ o, o < s1.g.bo → HoonMap.get s3.soft o = HoonMap.get s1.soft o
+  sofp_old : ∀ l, l < s1.g.bo → HoonMap.get s3.sofp l = HoonMap.get s1.sofp l
+  cond_old : ∀ k, k < s1.g.re → HoonMap.get s3.g.cond k = HoonMap.get s1.g.cond k
+  cond : ∀ k e, HoonMap.get s3.g.cond k = some e →
+    HoonMap.get s1.g.cond k = some e ∨ (s1.g.re ≤ k ∧ region <:+ e.2)
+  tags : ∀ o, o < s1.g.bo → HoonMap.get s3.g.tags o = HoonMap.get s1.g.tags o
+  owns : OwnsX ex s1 s3
+
+theorem CallExt.toX {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 region) (ex : Nat → Prop) :
+    CallExtX ex s1 s3 region :=
+  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.toX ex⟩
+
+theorem CallExtX.mono {ex ex' : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat}
+    (h : ∀ o, ex o → ex' o) (X : CallExtX ex s1 s3 region) : CallExtX ex' s1 s3 region :=
+  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags,
+    fun o ho hx ha => X.owns.1 o ho (fun hx' => hx (h o hx')) ha, X.owns.2⟩
+
+/-- No old label is taken: the plain frame. -/
+theorem CallExtX.ext {ex : Nat → Prop} {s1 s3 : GenSf TM} {region : List Nat} (X : CallExtX ex s1 s3 region)
+    (hex : ∀ o, o < s1.g.bo → ¬ ex o) : CallExt s1 s3 region :=
+  ⟨X.ok, X.bo_le, X.re_le, X.frame, X.soft_old, X.sofp_old, X.cond_old, X.cond, X.tags, X.owns.owns hex⟩
+
 /-- **(PAST) at one run**: after `+past`, the code from the need handed back does what the code from the need
 before `+past` does, for riders and frames that are old for the state `sa` in which the run toward the goal's
 need began. -/

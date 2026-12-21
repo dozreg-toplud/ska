@@ -47,8 +47,10 @@ variable {σ : Type}
 
 /-- **What a run handed back, after blocks that change nothing old** (`CallExt`), with a new block `t` as the
 target: still what a call toward the goal hands back. -/
-theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
-    (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
+theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
+    {ex : Nat → Prop} (P : PostN sa s4 laz th region nb) (X : CallExtX ex s4 s5 region)
+    (hexA : ∀ o, o < sa.g.bo → ¬ ex o) (hexE : ∀ q ∈ entries (A 0) nb.laz whole, ¬ ex q.o)
+    {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
     (hNJ : NoJmp s5 t) (hOw : Own s5 t) :
@@ -61,8 +63,8 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
   exact
     { ok := X.ok
       th_nojmp := fun _ => hNJ
-      own := ⟨P.own.old.trans X.owns P.bo_le, fun _ => hOw,
-        ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (P.own.g.ent q hq)⟩⟩
+      own := ⟨P.own.old.transX X.owns P.bo_le hexA, fun _ => hOw,
+        ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (hexE q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
       once := fun x hx => hD x (P.regs x hx).2 (fun h => h) (P.once x hx)
       bo_le := by omega
@@ -120,6 +122,15 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
       lab_new := fun q hq p hp => by
         rw [X.sofp_old _ (eo q hq)] at hp
         exact P.lab_new q hq p hp }
+
+/-- `PostN.extX` when no old label is taken. -/
+theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nb : NextL LS}
+    (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
+    (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
+    (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
+    (hNJ : NoJmp s5 t) (hOw : Own s5 t) :
+    PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -352,11 +363,12 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (newRec s4.g.bo 2 b none subNed NeedOrd.none 0 nb.th.there (some (epil, body)) none) region := ⟨_, rfl⟩
   have h6' : rp (CGoalL.next (softLaz (s4.g.bo + 4) subNed) (jmp0 (s4.g.bo + 3))) region S5 = some (nt, s6) := by
     rw [hS5]; exact h6
-  have X : CallExt s4 S5 region := by
+  have X : CallExtX (fun o => o = epil) s4 S5 region := by
     rw [hS5]
-    refine born_ext PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
+    refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
-      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB)
+      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB)).mono
+      (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht
       rw [ht]; exact ht4
@@ -378,7 +390,9 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5, bornS_soft, if_neg (by omega), if_neg (by omega)]
     exact PB.ok.soft_none (by omega)
   have PQ : PostN (rew sx R) S5 laz th region ⟨nb.laz, jmp0 (s4.g.bo + 3)⟩ :=
-    (PB.rew_base hR).ext X (by omega) hb5 hso5 (by
+    (PB.rew_base hR).extX X (fun o ho e => by
+        have h1 : o < sx.g.bo := ho
+        omega) (fun q hq e => hepE q hq e) (by omega) hb5 hso5 (by
       rw [hS5]
       exact bornS_jmps s4 _ _ region (T := fun x => x = nb.th.there)
         (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht) (fun _ => Or.inr rfl))
@@ -392,7 +406,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
           (fun _ e => by
             have e' : nb.th.there = s4.g.bo + 3 := e
             omega))
-      (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (by omega))
+      (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (fun _ ep body ha => by cases ha; exact hepB) (by omega))
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]
@@ -402,7 +416,7 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       (fun r hr => by
         have h0 := hNB r (PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
         rw [hS5] at h0
-        exact h0) rfl
+        exact h0) rfl (fun _ ep body ha => by cases ha; exact hepB)
   obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailB env code PreOK.any hE rp p hp region PQ
     (sK := rew s4 R) (by show sx.g.bo ≤ s4.g.bo; exact PB.bo_le) (by show s4.g.bo ≤ S5.g.bo; omega)
     (Nat.le_refl _) eo4

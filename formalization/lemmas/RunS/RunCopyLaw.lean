@@ -249,7 +249,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         rw [h]; omega
-      · exact (C.goal.own.ent _ h1 o' c hc).2.symm)
+      · exact (C.goal.own.ent _ h1 o' c hc).2.1.symm)
   have hbo : gb.bo = s.g.bo + 1 := congrArg (fun g : Gen TM => g.bo) P.rest
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e

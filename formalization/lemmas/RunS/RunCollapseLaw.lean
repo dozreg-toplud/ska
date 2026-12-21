@@ -236,7 +236,7 @@ theorem HeadOK.prep {s : GenSf TM} (hok : StOK s) {th : Nat} {Kh : List Pole} {g
       by_cases ht : c.plain = th
       · rcases hpl with h | h
         · rw [if_pos ht, h]
-        · exact absurd ht.symm (h o' c hc).2
+        · exact absurd ht.symm (h o' c hc).2.1
       · rw [if_neg ht]), rfl, rfl, by rw [hp.rest], by rw [hp.rest],
     Nat.le_of_eq hbo.symm, hp.re_le, fun x _ => hU x, Jmps.prepU rfl _ hU, fun t h => h.prepU rfl _ hU,
     fun x hx hd => ?_⟩
@@ -317,7 +317,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   exact
     { ok := hwk.ok H.ok (fun o' c hc hk => by
         have hc' : HoonMap.get s.soft o' = some c := by rw [← H.soft]; exact hc
-        have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2
+        have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc').2.1
         by_cases hco : c.plain = o
         · have hth : o = th := ho.resolve_left (by have := hok.plain_lt hc'; omega)
           rw [hco]

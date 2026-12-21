@@ -1188,7 +1188,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
   have hre1 : s.g.re ≤ s'.g.re := hre'
   have hso1 : s'.soft = s.soft := hso'
@@ -1767,7 +1767,7 @@ theorem split_defs {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.symm)
+      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
   have hN0 : ∀ x, NoDef s x → NoDef (hopS s nex.th) x := fun x hN =>
     hN.emit ⟨[], [], Termin.hop nex.th⟩ (by simp [Opt.blockDefs])
   refine ⟨fun x hx hn hN => nD x (fun hm => absurd (by rw [← hTr]; exact hm) hn) (hN0 x hN), fun x hx => ?_⟩

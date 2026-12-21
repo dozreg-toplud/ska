@@ -1159,13 +1159,14 @@ theorem StOK.plain_lt {s : GenSf TM} (h : StOK s) {o : Nat} {c : SoftCall} (hc :
 
 /-- **(OWN)**: the label `o` is neither `last` nor `plain` of an open soft call. -/
 def Own (s : GenSf TM) (o : Nat) : Prop :=
-  ∀ x c, HoonMap.get s.soft x = some c → o ≠ c.last ∧ o ≠ c.plain
+  ∀ x c, HoonMap.get s.soft x = some c → o ≠ c.last ∧ o ≠ c.plain ∧
+    ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → o ≠ ep
 
 /-- A label at or above `bo-gen` belongs to no call. -/
 theorem Own.of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : Own s o := fun x c hc => by
   have h1 := h.last_lt hc
   have h2 := h.plain_lt hc
-  exact ⟨by omega, by omega⟩
+  exact ⟨by omega, by omega, fun ep body hk ha => by have := h.soft.epi x c hc hk ep body ha; omega⟩
 
 /-! ### (REQ-NODES): the nodes of the recorded requests (since 2026-12-21, run 33)
 
@@ -1381,20 +1382,22 @@ theorem BK.frameEq {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s') (
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
   (∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
-    c'.plain = c.plain ∧ c'.ned = c.ned ∧ ∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ (ReqN s → ReqN s') ∧ BK s s'
+    c'.plain = c.plain ∧ c'.ned = c.ned ∧ (∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ c'.kin = c.kin ∧
+    c'.aux = c.aux) ∧ (ReqN s → ReqN s') ∧ BK s s'
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
-  obtain ⟨x0, c, hc, e1, e2, _⟩ := hA.1 x c' hc'
-  rw [e1, e2]
+  obtain ⟨x0, c, hc, e1, e2, _, _, e5, e6⟩ := hA.1 x c' hc'
+  rw [e1, e2, e5, e6]
   exact h x0 c hc
 
 theorem OwnAll.refl (s : GenSf TM) : OwnAll s s :=
-  ⟨fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h, BK.refl s⟩
+  ⟨fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h, rfl, rfl⟩, fun h => h, BK.refl s⟩
 
 /-- The steps that keep the open calls; the soft labels are the same unless said otherwise (`LabSub`). -/
 theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbk : BK s s')
     (hsp : LabSub s s' := by exact LabSub.of_eq rfl) : OwnAll s s' :=
-  ⟨fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h.sub hso hsp, hbk⟩
+  ⟨fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h, rfl, rfl⟩,
+    fun h => h.sub hso hsp, hbk⟩
 
 /-- The steps that keep the open calls and the soft labels, and change the open code of no block of a bond. -/
 theorem OwnAll.sameF {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
@@ -1403,9 +1406,9 @@ theorem OwnAll.sameF {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
 
 theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'') : OwnAll s s'' :=
   ⟨fun x c'' hc'' => by
-    obtain ⟨x1, c', hc', e1, e2, e3, e4⟩ := h2.1 x c'' hc''
-    obtain ⟨x0, c, hc, d1, d2, d3, d4⟩ := h1.1 x1 c' hc'
-    refine ⟨x0, c, hc, e1.trans d1, e2.trans d2, e3.trans d3, fun q hq => ?_⟩
+    obtain ⟨x1, c', hc', e1, e2, e3, e4, e5, e6⟩ := h2.1 x c'' hc''
+    obtain ⟨x0, c, hc, d1, d2, d3, d4, d5, d6⟩ := h1.1 x1 c' hc'
+    refine ⟨x0, c, hc, e1.trans d1, e2.trans d2, e3.trans d3, fun q hq => ?_, e5.trans d5, e6.trans d6⟩
     rcases e4 q hq with h | h
     · rcases d4 q h with h' | h'
       · exact Or.inl h'
@@ -1414,7 +1417,7 @@ theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'
 
 /-- **(REQ-SHAPE) is kept by a step that opens no call** and records only requests of the shape. -/
 theorem OwnAll.reqSh {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqShAll s) : ReqShAll s' := fun x c' hc' q hq => by
-  obtain ⟨x0, c, hc, _, _, e3, e4⟩ := h.1 x c' hc'
+  obtain ⟨x0, c, hc, _, _, e3, e4, _⟩ := h.1 x c' hc'
   rcases e4 q hq with h' | h'
   · exact (hR x0 c hc q h').ned e3.symm
   · exact h'
@@ -1443,6 +1446,26 @@ theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hb
   ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
     fun h => h2.2.2.1 (h1.2.2.1 h), fun al h hB => h2.2.2.2 al (h1.2.2.1 h) (h1.2.2.2 al h hB)⟩
 
+/-- **The frame of (OWN) but for the labels `ex`** (since 2026-12-21, run 34): what the birth of a deferred
+`%mean` keeps.  Its epilogue is an OLD block of the state in which the call is born (`+emit` gave it before the
+hinted formula was compiled), so the label of the epilogue is the one old label that the birth takes. -/
+def OwnsX (ex : Nat → Prop) (s s' : GenSf TM) : Prop :=
+  (∀ o, o < s.g.bo → ¬ ex o → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s') ∧ BK s s'
+
+theorem Owns.toX {s s' : GenSf TM} (h : Owns s s') (ex : Nat → Prop) : OwnsX ex s s' :=
+  ⟨fun o ho _ ha => h.1 o ho ha, h.2.1, h.2.2.1, h.2.2.2⟩
+
+theorem OwnsX.owns {ex : Nat → Prop} {s s' : GenSf TM} (h : OwnsX ex s s') (hex : ∀ o, o < s.g.bo → ¬ ex o) :
+    Owns s s' :=
+  ⟨fun o ho ha => h.1 o ho (hex o ho) ha, h.2.1, h.2.2.1, h.2.2.2⟩
+
+/-- A frame from `s`, then a frame but for `ex` from a later state: a frame from `s` when no label of `ex` is
+old for `s`. -/
+theorem Owns.transX {ex : Nat → Prop} {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : OwnsX ex s' s'')
+    (hbo : s.g.bo ≤ s'.g.bo) (hex : ∀ o, o < s.g.bo → ¬ ex o) : Owns s s'' :=
+  ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (hex o ho) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
+    fun h => h2.2.2.1 (h1.2.2.1 h), fun al h hB => h2.2.2.2 al (h1.2.2.1 h) (h1.2.2.2 al h hB)⟩
+
 /-- From an earlier base state with the same soft calls. -/
 theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft)
     (hbk : BK sa sa') (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
@@ -1467,7 +1490,7 @@ theorem Bare.of_ge {s : GenSf TM} (h : StOK s) {x : Nat} (hx : s.g.bo ≤ x) : B
 
 /-- A label that belongs to no call and is no block of a bond is bare. -/
 theorem Own.bare {s : GenSf TM} {x : Nat} (h : Own s x) (hn : HoonMap.get s.soft x = none) : Bare s x :=
-  ⟨hn, fun o c hc _ e => (h o c hc).2 e.symm⟩
+  ⟨hn, fun o c hc _ e => (h o c hc).2.1 e.symm⟩
 
 /-- **No op of `K` goes in front of the `plain` block of an open call of kind 0**: what `StOK_prep` asks of the
 ops it puts in front of blocks, for the clause (PLAIN0) of `CallShape`. -/
@@ -1495,7 +1518,7 @@ theorem NoPl.of_own {s : GenSf TM} {K : Nat → List Pole} (h : ∀ x, K x ≠ [
   fun o c hc _ => by
     cases hK : K c.plain with
     | nil => rfl
-    | cons a l => exact absurd rfl ((h _ (by rw [hK]; exact List.cons_ne_nil _ _) o c hc).2)
+    | cons a l => exact absurd rfl ((h _ (by rw [hK]; exact List.cons_ne_nil _ _) o c hc).2.1)
 
 /-- Ops in front of blocks of bonds only ((PLAIN-NB): `plain` of an open call is no block of a bond). -/
 theorem NoPl.of_bond {s : GenSf TM} (hok : StOK s) {K : Nat → List Pole}
@@ -1515,7 +1538,7 @@ theorem NoPl.of_either {s : GenSf TM} (hok : StOK s) {K : Nat → List Pole}
     | nil => rfl
     | cons a l =>
       rcases h _ (by rw [hK]; exact List.cons_ne_nil _ _) with h1 | h1
-      · exact absurd rfl ((h1 o c hc).2)
+      · exact absurd rfl ((h1 o c hc).2.1)
       · rw [hok.dom.plainNB o c hc] at h1; cases h1
 
 /-! ## (ONCE) and (DEFS): what the open code of a state writes (2026-12-17, Fable 5.2, finding F-M)
