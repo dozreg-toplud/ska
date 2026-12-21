@@ -1063,4 +1063,302 @@ theorem sixShape_ret {rp rq rr : GoalS LS → SM LS (Laze LS)} {q r : Nomm} {laz
     | some l => exact sixBranch_ret (ho l rfl).2 (ho l rfl).1 hp hq hr
   · exact sixBranch_ret rfl ⟨hl.sure, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩ hp hq hr
 
+/-! ## The hints, the soft entry -/
+
+theorem SR.ite {α : Type} {c : Prop} [Decidable c] {a b : SM LS α} {st : RSt LS} {Q : α → RSt LS → Prop}
+    (ha : c → SR a st Q) (hb : ¬c → SR b st Q) : SR (if c then a else b) st Q := by
+  split
+  · exact ha ‹_›
+  · exact hb ‹_›
+
+theorem bound_old {G : List (LazeEnt LS)} {n i : Nat} {lf : Laze LS} (h : LazeOK i lf) (hi : n ≤ i)
+    (ho : ∀ e ∈ lf.ents, Old G n e) : ∀ e ∈ (lazeBound i lf).ents, Old G n e := by
+  intro e he
+  rcases (lazeBound_ok h).2 e he with h1 | h1
+  · exact Or.inl (by omega)
+  · exact ho e h1
+
+/-- The body of a hint (`+laze-past-if`, the sub-run, a new identifier), then `k`. -/
+theorem hintBody_bind {env : ShapeEnv} {q : Nomm} {r : GoalS LS → SM LS (Laze LS)} {gl : Laze LS} {st : RSt LS}
+    {k : Laze LS → Nat → SM LS (Laze LS)} {R : Laze LS → RSt LS → Prop}
+    (hg : LazeOK st.idg gl) (hs : SndS env q) (hr : RunOK r)
+    (hk : ∀ lf i st3, st.idg ≤ i → st3.idg = i + 1 → LazeOK i lf → (∀ e ∈ lf.ents, Old gl.ents st.idg e) →
+      SR (k lf i) st3 R) :
+    SR (do let gol ← lazePastIf env gl q; let lf ← r (GoalS.next gol); let i ← idS; k lf i) st R := by
+  refine SR.bind (lazePastIf_ret hg hs) ?_
+  rintro gol st1 ⟨m1, okg, oldg⟩
+  refine SR.bind (hr (GoalS.next gol) st1 okg) ?_
+  rintro lf st2 ⟨m2, okf, oldf⟩
+  refine SR.bind (SR.id st2) ?_
+  rintro i st3 ⟨rfl, e3⟩
+  refine hk lf _ st3 (by omega) e3 okf (fun e he => ?_)
+  rcases oldf e he with h | ⟨z, hz, a1, a2⟩
+  · exact Or.inl (by omega)
+  · rcases oldg z hz with h | h
+    · exact Or.inl (by omega)
+    · exact Or.inr ⟨z, h, a1, a2⟩
+
+theorem softLaze_ok {n j : Nat} {ned : NeedOrd} (hn : NormO ned) (hne : ned ≠ NeedOrd.none) (hj : j < n) :
+    LazeOK n (⟨SureO.bunt, [⟨j, [], ⟨ned, HoonSet.empty⟩⟩]⟩ : Laze LS) :=
+  lazeOK_cons ⟨hn, HoonSet.mem_empty 0⟩ (by simp [sureEmptyO, hne]) hj (fun _ he => nomatch he)
+    (fun _ he => nomatch he)
+
+/-- The entry of a soft call (a new identifier, into `sofs`, `+laze-ent-ne`), then `k`: the need is not `%none`,
+so `%flat-ne` is not reached. -/
+theorem softEnt_bind {α : Type} {ned : NeedOrd} {st : RSt LS} (hne : ned ≠ NeedOrd.none)
+    {k : LazeEnt LS → SM LS α} {R : α → RSt LS → Prop}
+    (hk : ∀ st', st'.idg = st.idg + 1 → SR (k ⟨st.idg, [], ⟨ned, HoonSet.empty⟩⟩) st' R) :
+    SR (do let j ← idS; putSofs j; let e ← shLiftS (lazeEntNe ⟨j, [], ⟨ned, HoonSet.empty⟩⟩); k e) st R := by
+  refine SR.bind (SR.id st) ?_
+  rintro j st1 ⟨rfl, e1⟩
+  refine SR.bind (SR.putSofs _ st1) ?_
+  rintro _ st2 e2
+  refine SR.bind (SR.lift (a := ⟨st.idg, [], ⟨ned, HoonSet.empty⟩⟩)
+    (Q := fun a st' => (⟨st.idg, [], ⟨ned, HoonSet.empty⟩⟩ : LazeEnt LS) = a ∧ st2 = st')
+    (by simp [lazeEntNe, sureEmptyO, hne]) ⟨rfl, rfl⟩) ?_
+  rintro _ _ ⟨rfl, rfl⟩
+  exact hk st2 (by omega)
+
+/-! ## `+run-shape` -/
+
+/-- **`+run-shape` returns** under (S-STATIC), from every goal with the invariant, with the invariant: no crash
+site of the arm or of the arms it calls is reached. -/
+theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShOK env nm → SupOK env sup →
+    RunOK (runShape (S := LS) env sup nm) := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.1 hsup
+    have hq := ihq sup hs.2 hsup
+    cases goal with
+    | pick =>
+      rw [runShape]
+      exact (bin_ret (fun st => hq (GoalS.next noneL) st (lazeOK_none _))
+        (fun st => hp (GoalS.next noneL) st (lazeOK_none _)) hs.1.hinted).weaken
+    | done => rw [runShape]; exact consNext_ret (lazeOK_this _) hq hp hs.1.hinted hs.2.hinted
+    | next laz => rw [runShape]; exact consNext_ret hg hq hp hs.1.hinted hs.2.hinted
+  | n0 ax =>
+    intro sup hs hsup goal st hg
+    rw [runShape]
+    refine SR.ite (fun _ => SR.pure ⟨Nat.le_refl _, lazeOK_none _, (fun _ he => nomatch he)⟩) (fun h0 => ?_)
+    refine SR.ite (fun _ => SR.pure ⟨Nat.le_refl _, hg, fun e he => Or.inr (FromG.mem he)⟩) (fun h1 => ?_)
+    obtain ⟨l, el, ok, sub⟩ := lazeFrom_ret (ax := ax) (by omega) hg
+    exact SR.lift el ⟨Nat.le_refl _, ok, fun e he => Or.inr (sub e he)⟩
+  | n1 x =>
+    intro sup hs hsup goal st hg
+    rw [runShape]
+    exact SR.pure ⟨Nat.le_refl _, lazeOK_none _, (fun _ he => nomatch he)⟩
+  | n2 p q info ihp ihq =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.2.1 hsup
+    have hq := ihq sup hs.2.2 hsup
+    cases info with
+    | none =>
+      rw [runShape]
+      exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
+        (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.2.1.hinted).weaken
+    | some bk =>
+      obtain ⟨b, k⟩ := bk
+      obtain ⟨⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩, hsnd⟩ := hs.1 b k rfl
+      rw [runShape.eq_def]
+      dsimp only
+      refine SR.bind (SR.lift epu (Q := fun a st' => pu = a ∧ st = st') ⟨rfl, rfl⟩) ?_
+      rintro _ _ ⟨rfl, rfl⟩
+      refine SR.bind (Q := fun lf st' => st.idg ≤ st'.idg ∧ LazeOK st'.idg lf ∧ ∀ e ∈ lf.ents, st.idg ≤ e.o)
+        ?_ ?_
+      · refine SR.ite (fun _ => SR.pure ⟨Nat.le_refl _, lazeOK_none _, (fun _ he => nomatch he)⟩) (fun _ => ?_)
+        exact (hq (GoalS.next noneL) st (lazeOK_none _)).mono
+          (fun l st' ⟨a, b, c⟩ => ⟨a, b, fun e he => old_nil (c e he)⟩)
+      rintro lf st1 ⟨m1, okf, oldf⟩
+      refine SR.bind (lazePast_ret okf hs.2.1.hinted) ?_
+      rintro lf' st2 ⟨m2, okf', oldf'⟩
+      refine SR.bind (Q := fun ls st3 => st2.idg ≤ st3.idg ∧ LazeOK st3.idg ls ∧ ∀ e ∈ ls.ents, st2.idg ≤ e.o)
+        ?_ ?_
+      · refine SR.ite (fun _ => ?_) (fun _ => ?_)
+        · exact (hp (GoalS.next noneL) st2 (lazeOK_none _)).mono
+            (fun l st' ⟨a, b, c⟩ => ⟨a, b, fun e he => old_nil (c e he)⟩)
+        · refine SR.bind (Q := fun ned st' => st2 = st' ∧ NormO ned) ?_ ?_
+          · cases k with
+            | none => exact SR.lift enb ⟨rfl, nnb⟩
+            | some kn =>
+              cases kn with
+              | atom a => exact SR.lift enb ⟨rfl, nnb⟩
+              | cell x y => exact SR.pure ⟨rfl, by simp [NormO]⟩
+          · rintro ned _ ⟨rfl, hned⟩
+            obtain ⟨sf, esf, hsf⟩ := softTest_some (ned := ned)
+              (sur := if env.jet b then NeedOrd.none else env.sure b) (k := k) (sndS_made hsnd hsup) hless
+              hs.2.1.hinted hs.2.2.hinted
+            refine SR.bind (SR.lift esf (Q := fun a st' => sf = a ∧ st2 = st') ⟨rfl, rfl⟩) ?_
+            rintro _ _ ⟨rfl, rfl⟩
+            cases sf with
+            | false =>
+              exact (hp (GoalS.next (nedL ned)) st2 (lazeOK_ned _ hned)).mono
+                (fun l st' ⟨a, b, c⟩ => ⟨a, b, fun e he => old_nil (c e he)⟩)
+            | true =>
+              refine softEnt_bind (hsf rfl) (fun st' e' => ?_)
+              refine (hp (GoalS.next ⟨SureO.bunt, [_]⟩) st' (softLaze_ok hned (hsf rfl) (by omega))).mono ?_
+              rintro l st'' ⟨a, b, c⟩
+              refine ⟨by omega, b, fun e he => ?_⟩
+              rcases c e he with h | ⟨z, hz, a1, a2⟩
+              · omega
+              · have hz' : z = _ := List.mem_singleton.1 hz
+                subst hz'
+                exact Nat.le_of_eq a1
+      · rintro ls st3 ⟨m3, okls, oldls⟩
+        refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
+          (fun e he => (hg.ent e he).2.2) (by omega) m3 okls okf' oldls (fun e he => ?_)).mono ?_
+        · rcases oldf' e he with h | h
+          · exact Or.inl (by omega)
+          · exact Or.inl (oldf e h)
+        · rintro l st' ⟨rfl, hl, ho⟩
+          exact ⟨by omega, hl, ho⟩
+  | n3 p ih =>
+    intro sup hs hsup goal st hg
+    have hp := ih sup hs hsup
+    cases goal with
+    | next l =>
+      rw [runShape]
+      exact SR.ite (fun _ => hp _ st hg) (fun _ => (hp (GoalS.next thisL) st (lazeOK_this _)).weaken)
+    | pick => rw [runShape]; exact hp (GoalS.next thisL) st (lazeOK_this _); nofun
+    | done => rw [runShape]; exact hp (GoalS.next thisL) st (lazeOK_this _); nofun
+  | n4 p ih =>
+    intro sup hs hsup goal st hg
+    rw [runShape]
+    exact (ih sup hs hsup (GoalS.next thisL) st (lazeOK_this _)).weaken
+  | n5 p q ihp ihq =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.1 hsup
+    have hq := ihq sup hs.2 hsup
+    rw [runShape]
+    exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
+      (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
+  | n6 p q r ihp ihq ihr =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.1 hsup
+    have hq := ihq sup hs.2.1 hsup
+    have hr := ihr sup hs.2.2 hsup
+    cases goal with
+    | next laz => rw [runShape]; exact (sixShape_ret hg hs.2.1.axis hs.2.2.axis hp hq hr).weaken
+    | pick => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
+    | done => rw [runShape]; exact (sixBranch_ret rfl (lazeOK_this _) hp hq hr).weaken; nofun
+  | n7 p q ihp ihq =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.2.1 hsup
+    have hq := ihq (some p) hs.2.2 (fun s e => by cases e; exact hs.1)
+    rw [runShape]
+    refine SR.bind (hq goal st hg) ?_
+    rintro l st1 ⟨m1, ok, old⟩
+    refine (hp (GoalS.next l) st1 ok).mono ?_
+    rintro l' st2 ⟨m2, ok', old'⟩
+    refine ⟨by omega, ok', fun e he => ?_⟩
+    rcases old' e he with h | h
+    · exact Or.inl (by omega)
+    · exact Old.trans h old
+  | n10 a v q ihv ihq =>
+    intro sup hs hsup goal st hg
+    have hv := ihv sup hs.2.1 hsup
+    have hq := ihq sup hs.2.2 hsup
+    rw [runShape]
+    obtain ⟨don, rec, es, okd, okr, subd, subr⟩ := lazeInto_ret hs.1 hg
+    refine SR.bind (SR.lift es (Q := fun x st' => (don, rec) = x ∧ st = st') ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    exact split_node hg.way (fun e he => (hg.ent e he).2.2) okr okd subr subd hv hq hs.2.1.hinted hs.2.2.hinted
+  | n11s tag q body ih =>
+    intro sup hs hsup goal st hg
+    have hq := ih sup hs.2 hsup
+    rw [runShape]
+    refine SR.ite (fun _ => hq goal st hg) (fun _ => ?_)
+    refine hintBody_bind hg hs.1 hq (fun lf i st3 hi e3 okf oldf => ?_)
+    refine SR.pure ⟨by omega, ?_, bound_old okf hi oldf⟩
+    rw [e3]
+    exact (lazeBound_ok okf).1
+  | n11d tag h q body ihh ihq =>
+    intro sup hs hsup goal st hg
+    have hh := ihh sup hs.2.1 hsup
+    have hq := ihq sup hs.2.2 hsup
+    rw [runShape]
+    refine SR.ite (fun _ => ?_) (fun _ => ?_)
+    · refine SR.bind (hq goal st hg) ?_
+      rintro lf st1 ⟨m1, okf, oldf⟩
+      refine SR.ite (fun _ => SR.pure ⟨m1, okf, oldf⟩) (fun _ => ?_)
+      refine SR.bind (lazePast_ret okf hs.2.1.hinted) ?_
+      rintro lf' st2 ⟨m2, okf', oldf'⟩
+      refine SR.bind (hh (GoalS.next noneL) st2 (lazeOK_none _)) ?_
+      rintro lt st3 ⟨m3, okt, oldt⟩
+      refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st2.idg) hg.way
+        (fun e he => (hg.ent e he).2.2) (by omega) m3 okt okf' (fun e he => old_nil (oldt e he))
+        (fun e he => ?_)).mono ?_
+      · rcases oldf' e he with h | h
+        · exact Or.inl (by omega)
+        · exact oldf e h
+      · rintro l st' ⟨rfl, hl, ho⟩
+        exact ⟨by omega, hl, ho⟩
+    · refine hintBody_bind hg hs.1 hq (fun lf i st3 hi e3 okf oldf => ?_)
+      refine SR.bind (hh (GoalS.next thisL) st3 (lazeOK_this _)) ?_
+      rintro lt st4 ⟨m4, okt, oldt⟩
+      refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
+        (fun e he => (hg.ent e he).2.2) (by omega) m4 okt (by rw [e3]; exact (lazeBound_ok okf).1)
+        (fun e he => old_nil (oldt e he)) (bound_old okf hi oldf)).mono ?_
+      rintro l st' ⟨rfl, hl, ho⟩
+      exact ⟨by omega, hl, ho⟩
+  | n12 p q ihp ihq =>
+    intro sup hs hsup goal st hg
+    have hp := ihp sup hs.1 hsup
+    have hq := ihq sup hs.2 hsup
+    rw [runShape]
+    exact (bin_ret (fun st => hq (GoalS.next thisL) st (lazeOK_this _))
+      (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
+  | mean p b q body k ihp ihq =>
+    intro sup hs hsup goal st hg
+    obtain ⟨⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
+    have hp := ihp sup hshp hsup
+    have hq := ihq sup hshq hsup
+    rw [runShape]
+    refine hintBody_bind hg hsq hq (fun lf i st3 hi e3 okf oldf => ?_)
+    have hkon : ∃ kon, meanKonstS env b k = some kon := by
+      cases k with
+      | none => exact ⟨_, rfl⟩
+      | some _ => exact ⟨pu, epu⟩
+    obtain ⟨kon, ekon⟩ := hkon
+    refine SR.bind (SR.lift ekon (Q := fun a st' => kon = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    refine SR.bind (Q := fun ned st' => st3 = st' ∧ NormO ned) ?_ ?_
+    · exact SR.ite (fun _ => SR.pure ⟨rfl, by simp [NormO]⟩) (fun _ => SR.lift enb ⟨rfl, nnb⟩)
+    rintro ned _ ⟨rfl, hned⟩
+    obtain ⟨sv, esv⟩ := hsp ned
+    refine SR.bind (SR.lift esv (Q := fun a st' => sv = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
+    rintro _ _ ⟨rfl, rfl⟩
+    refine SR.bind (Q := fun la st' => st3.idg ≤ st'.idg ∧ LazeOK st'.idg la ∧ ∀ e ∈ la.ents, st3.idg ≤ e.o)
+      ?_ ?_
+    · cases sv with
+      | true => exact SR.pure ⟨Nat.le_refl _, lazeOK_ned _ hned, (fun _ he => nomatch he)⟩
+      | false =>
+        have hne : ned ≠ NeedOrd.none := fun e => by rw [e, soundS_none] at esv; cases esv
+        refine softEnt_bind hne (fun st' e' => ?_)
+        refine SR.pure ⟨by omega, softLaze_ok hned hne (by omega), fun e he => ?_⟩
+        rw [List.mem_singleton] at he
+        subst he
+        exact Nat.le_refl _
+    rintro la st4 ⟨m4, okla, oldla⟩
+    refine SR.bind (hp (GoalS.next la) st4 okla) ?_
+    rintro lt st5 ⟨m5, okt, oldt⟩
+    refine (copy_new (G := (simpleS goal).ents) (n0 := st.idg) (hi := st3.idg) hg.way
+      (fun e he => (hg.ent e he).2.2) (by omega) (by omega) okt (by rw [e3]; exact (lazeBound_ok okf).1)
+      (fun e he => ?_) (bound_old okf hi oldf)).mono ?_
+    · rcases oldt e he with h | ⟨z, hz, a1, a2⟩
+      · omega
+      · have := oldla z hz
+        omega
+    · rintro l st' ⟨rfl, hl, ho⟩
+      exact ⟨by omega, hl, ho⟩
+
+/-- **`+run-shape` of `member` in a sweep returns** (goal `%done`, the start state of the arm), with the
+invariant of its laze. -/
+theorem runShape_done {env : ShapeEnv} {nm : Nomm} (hs : ShOK env nm) :
+    ∃ l st, runShape (S := LS) env Option.none nm GoalS.done rsSt0 = some (l, st) ∧ LazeOK st.idg l := by
+  obtain ⟨l, st, e, -, ok, -⟩ := runShape_ret env nm Option.none hs (fun s e => by cases e) GoalS.done rsSt0
+    (lazeOK_this _)
+  exact ⟨l, st, e, ok⟩
+
 end Formalization.SkaModel.Total
