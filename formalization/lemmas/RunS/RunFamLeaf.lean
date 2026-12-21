@@ -69,16 +69,27 @@ theorem FamKeep.noFam {sa sb : GenSf TM} (h : FamKeep sa sb) {x : Nat} (n : NoFa
 theorem GFree.noFam {s : GenSf TM} {laz : Lazy LS} (h : GFree s laz) {x : Nat} (hx : BlkReg s laz x) :
     NoFam s x := h x hx
 
+/-- An op of a list without its last op, with ops put in front: one of the ops in front, or an op of the
+list without its last op. -/
+theorem mem_dropLast_append {α : Type} {K l : List α} {p : α} (h : p ∈ (K ++ l).dropLast) :
+    p ∈ K ∨ p ∈ l.dropLast := by
+  cases l with
+  | nil => rw [List.append_nil] at h; exact Or.inl (List.dropLast_subset _ h)
+  | cons a l =>
+    rw [List.dropLast_append_of_ne_nil (List.cons_ne_nil _ _)] at h
+    exact List.mem_append.1 h
+
 /-- **(FAM-HOME) across a step that opens no call, records nothing and leaves the blocks of the bonds**: a
 register that a block names behind the step is one that the block named before, or is in no family; the same of
-the registers of a terminator; a new proxy and the register that it stands for are in no family. -/
+the registers of its ops but the last and of its terminator (what (HOME) asks of an epilogue); a new proxy and the register that it stands for are in no family. -/
 theorem FamHome.frame {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : sb.soft = sa.soft)
     (hbond : ∀ o c, HoonMap.get sa.soft o = some c → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o)
     (hreg : ∀ y b', HoonMap.get (unpM sb.g) y = some b' →
       ∀ x ∈ b'.body.flatMap Opt.poleRegs ++ Opt.finRegs b'.fin, NoFam sa x ∨
         ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin)
-    (hfin : ∀ y b', HoonMap.get (unpM sb.g) y = some b' → ∀ x ∈ Opt.finRegs b'.fin, NoFam sa x ∨
-        ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ x ∈ Opt.finRegs b.fin)
+    (hfin : ∀ y b', HoonMap.get (unpM sb.g) y = some b' →
+      ∀ x ∈ b'.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b'.fin, NoFam sa x ∨
+        ∃ b, HoonMap.get (unpM sa.g) y = some b ∧ x ∈ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin)
     (hcond : ∀ k e, HoonMap.get sb.g.cond k = some e →
       HoonMap.get sa.g.cond k = some e ∨ (NoFam sa k ∧ NoFam sa e.1))
     (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r) :
@@ -143,7 +154,12 @@ theorem FamHome.prep {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
       · exact Or.inr ⟨b, hb, List.mem_append_left _ hx⟩
     · exact Or.inr ⟨b, hb, List.mem_append_right _ hx⟩
   · obtain ⟨b, hb, rfl⟩ := old y b' hb'
-    exact Or.inr ⟨b, hb, hx⟩
+    rcases List.mem_append.1 hx with hx | hx
+    · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+      rcases mem_dropLast_append hp with hp | hp
+      · exact Or.inl (hK y p hp x hxp)
+      · exact Or.inr ⟨b, hb, List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, hxp⟩)⟩
+    · exact Or.inr ⟨b, hb, List.mem_append_right _ hx⟩
 
 /-- **(FAM-HOME) across `+emit`** of a block whose registers, as the open code reads them, are in no family. -/
 theorem FamHome.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
@@ -163,7 +179,10 @@ theorem FamHome.emit {s : GenSf TM} (h : FamHome s) (hok : StOK s) (b : Blob)
   · rw [get_unpM_emitS] at hb'
     by_cases hy : y = s.g.bo
     · rw [if_pos hy] at hb'; cases hb'
-      exact Or.inl (hb x (List.mem_append_right _ hx))
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+        exact Or.inl (hb x (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)))
+      · exact Or.inl (hb x (List.mem_append_right _ hx))
     · rw [if_neg hy] at hb'; exact Or.inr ⟨b', hb', hx⟩
 
 end Formalization.SkaModel.RunSpec

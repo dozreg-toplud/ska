@@ -164,7 +164,7 @@ structure CallS (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : S
   k2 : e.kin = 2 → ∃ epil body, e.aux = some (epil, body) ∧
     (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) ∧
     (∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-      ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+      ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
     (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.plain → x = e.last) ∧
     (∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain)
@@ -315,8 +315,13 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
       refine ⟨epi, hg, hsh, fun bO hb y hy => ?_⟩
       have hu : HoonMap.get (unpM s.g) epil = some (renBlob (unproxy s.g.cond) epi) := by
         rw [get_unpM, hg]; rfl
-      exact hF bO hb y (unp_regs_lt ok hu y (List.mem_append_right _ hy))
-        (fun z hz ez => by subst ez; exact hz.epi epil body _ hk2 ha hu hy)
+      have hlt : y < s.g.re := by
+        rcases List.mem_append.1 hy with h | h
+        · obtain ⟨p, hp, hyp⟩ := List.mem_flatMap.1 h
+          exact unp_regs_lt ok hu y
+            (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hyp⟩))
+        · exact unp_regs_lt ok hu y (List.mem_append_right _ h)
+      exact hF bO hb y hlt (fun z hz ez => by subst ez; exact hz.epi epil body _ hk2 ha hu hy)
     · obtain ⟨b', hb'⟩ := hx
       rw [ha] at hb'
       exact (congrArg Prod.fst (Option.some.inj hb')).symm
@@ -551,7 +556,7 @@ theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) {
     (houtL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last)
     (hepi : e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
       ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-        ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+        ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
     (hplainPred : e.kin = 2 → ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin,
       j.there = e.plain → x = e.last)
     (houtP : e.kin = 2 → ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain) :

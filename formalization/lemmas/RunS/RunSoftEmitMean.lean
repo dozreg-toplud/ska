@@ -89,7 +89,7 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hpP : pla.par = [])
     (hfP : pla.fin = Termin.hop (jmp0 e.out))
     (hbE : HoonMap.get s.g.blocks epil = some epi) (hpE : epi.par = [])
-    (hEp : ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+    (hEp : ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
     (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
     (hre2 : g1.re ≤ g2.re) (hrub : rub < g2.re)
     (hwS : ∀ j ∈ wal, unproxy s.g.cond j.1 < g2.re ∧ g1.re ≤ j.2.2.2 ∧ j.2.2.2 < g2.re)
@@ -109,7 +109,7 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     (gCond : g'.cond = s.g.cond)
     (gBlk : ∀ x, HoonMap.get g'.blocks x =
       if x = epil then some ⟨[], [], Termin.brz f (jmp0 gF.bo) (jmp0 (gF.bo + 1))⟩
-      else if x = gF.bo + 1 then some ⟨[], [Pole.hde Tag.mean g2.re body], epi.fin⟩
+      else if x = gF.bo + 1 then some ⟨[], epi.body.dropLast ++ [Pole.hde Tag.mean g2.re body], epi.fin⟩
       else if x = gF.bo then some epi else HoonMap.get gF.blocks x)
     (hkonR : ∀ p ∈ kon.map (renPole (unproxy s.g.cond)), ∀ x ∈ Opt.poleRegs p, x < g2.re)
     (hkonD : ∀ d ∈ (kon.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, s.g.re ≤ d)
@@ -140,6 +140,8 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
       (∀ p ∈ b.body, ∀ y ∈ Opt.poleRegs p, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y) ∧
       ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hLiveE : ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
+      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveP : ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
       FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
       (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
@@ -204,7 +206,7 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
   -- the blocks of the closed code
   have gBlk' : ∀ x, HoonMap.get g'.blocks x =
       if x = epil then some ⟨[], [], Termin.brz f (jmp0 gL.bo) (jmp0 (gL.bo + 1))⟩
-      else if x = gL.bo + 1 then some ⟨[], [Pole.hde Tag.mean g2.re body], epi.fin⟩
+      else if x = gL.bo + 1 then some ⟨[], epi.body.dropLast ++ [Pole.hde Tag.mean g2.re body], epi.fin⟩
       else if x = gL.bo then some epi else HoonMap.get gF.blocks x := by
     intro x
     rw [gBlk, eFbo]
@@ -242,18 +244,25 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     rw [get_unpM, hbP]
     show some (renBlob _ pla) = _
     unfold renBlob; rw [hpP, hfP]; rfl
-  obtain ⟨pE, hpE1, hpE2⟩ := hEp
+  obtain ⟨pre, pE, hpE1, hpE2⟩ := hEp
+  have hdl : epi.body.dropLast = pre := by rw [hpE1]; simp
   have uE : HoonMap.get (unpM s.g) epil =
-      some ⟨[], [renPole (unproxy s.g.cond) pE], renFin (unproxy s.g.cond) epi.fin⟩ := by
+      some ⟨[], pre.map (renPole (unproxy s.g.cond)) ++ [renPole (unproxy s.g.cond) pE],
+        renFin (unproxy s.g.cond) epi.fin⟩ := by
     rw [get_unpM, hbE]
     show some (renBlob _ epi) = _
-    unfold renBlob; rw [hpE, hpE1]; rfl
+    unfold renBlob; rw [hpE, hpE1, List.map_append]; rfl
   have hpop : ∀ (st : σ) (m : Regs) (tr : Trace),
       runOps O scry st m tr [renPole (unproxy s.g.cond) pE] = runOps O scry st m tr [popOp] := by
     intro st m tr
     rcases hpE2 with ⟨a, v, ff, h⟩ | ⟨n, ff, h⟩
     · rw [h]; exact runOps_hme O scry a _ ff st m tr
     · rw [h]; exact runOps_hce O scry n ff st m tr
+  have hpopL : ∀ (st : σ) (m : Regs) (tr : Trace),
+      runOps O scry st m tr (pre.map (renPole (unproxy s.g.cond)) ++ [renPole (unproxy s.g.cond) pE]) =
+        runOps O scry st m tr (pre.map (renPole (unproxy s.g.cond)) ++ [popOp]) :=
+    fun st m tr => runOps_last_congr O scry _ hpop st m tr
+  have hfre : s.g.re ≤ f := by omega
   have kSame : ∀ x, x ≠ e.head → x ≠ e.last → x ≠ e.plain → x ≠ epil → x < s.g.bo →
       HoonMap.get (unpM g') x = HoonMap.get (unpM s.g) x := by
     intro x h1 h2 h3 h4 h5
@@ -293,14 +302,20 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     show some (⟨[], [], Termin.brz (unproxy s.g.cond f) (jmp0 gL.bo) (jmp0 (gL.bo + 1))⟩ : Blob) = _
     rw [huf]
   have kA : HoonMap.get (unpM g') gL.bo =
-      some ⟨[], [renPole (unproxy s.g.cond) pE], renFin (unproxy s.g.cond) epi.fin⟩ := by
+      some ⟨[], pre.map (renPole (unproxy s.g.cond)) ++ [renPole (unproxy s.g.cond) pE],
+        renFin (unproxy s.g.cond) epi.fin⟩ := by
     rw [gU, gBlk', if_neg (by omega), if_neg (by omega), if_pos rfl]
     show some (renBlob _ epi) = _
-    unfold renBlob; rw [hpE, hpE1]; rfl
+    unfold renBlob; rw [hpE, hpE1, List.map_append]; rfl
   have kB : HoonMap.get (unpM g') (gL.bo + 1) =
-      some ⟨[], [Pole.hde Tag.mean g2.re body], renFin (unproxy s.g.cond) epi.fin⟩ := by
-    rw [gU, gBlk', if_neg (by omega), if_pos rfl]
-    show some (⟨[], [Pole.hde Tag.mean (unproxy s.g.cond g2.re) body], renFin _ epi.fin⟩ : Blob) = _
+      some ⟨[], pre.map (renPole (unproxy s.g.cond)) ++ [Pole.hde Tag.mean g2.re body],
+        renFin (unproxy s.g.cond) epi.fin⟩ := by
+    rw [gU, gBlk', if_neg (by omega), if_pos rfl, hdl]
+    show some (⟨[], (pre ++ [Pole.hde Tag.mean g2.re body]).map (renPole (unproxy s.g.cond)),
+      renFin _ epi.fin⟩ : Blob) = _
+    rw [List.map_append]
+    show some (⟨[], pre.map (renPole (unproxy s.g.cond)) ++ [Pole.hde Tag.mean (unproxy s.g.cond g2.re) body],
+      renFin _ epi.fin⟩ : Blob) = _
     rw [hu2]
   have hbl : ∀ y, (rew sP (sP.g.re + 1 + (softTriesP topsC).length)).g.bo ≤ y → y < gL.bo →
       HoonMap.get (unpM g') y = HoonMap.get (unpM (⟨gL, sP.soft, sP.sofp⟩ : GenSf TM).g) y ∧ X'.Inert y ∧
@@ -667,14 +682,26 @@ theorem mean_run {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
             simp [stepX, evalPass, evalPassLoop] at hrun
           | nil =>
             exact aft_step hB P C2 (fun _ => False) uE
-              (fun st m tr => stepX_body hpop _ st m tr _)
+              (fun st m tr => stepX_body hpopL _ st m tr _)
               (fun st m' tr' hf' => epil_run kE kA kB hpop hXe' (hXn _ (by omega)).1 (hXn _ (by omega)).1
                 (hXn _ (by omega)).2 (hXn _ (by omega)).2 hrqf st m' tr' hf')
               (fun p hp x hx => by
-                rw [List.mem_singleton.1 hp] at hx
-                simp [popOp, Opt.poleRegs] at hx)
+                rcases List.mem_append.1 hp with hp | hp
+                · obtain ⟨p0, hp0, e0⟩ := List.mem_map.1 hp
+                  rw [← e0] at hx
+                  exact hLiveP p0 (by rw [hdl]; exact hp0) x hx
+                · rw [List.mem_singleton.1 hp] at hx
+                  simp [popOp, Opt.poleRegs] at hx)
               hLiveE (Hook.RespD.inert hXe hXe') (Hook.Blur.inert hXe') (Hook.Keep.inert hXe')
-              ⟨by simp, by simp [popOp, Opt.aliasDst]⟩ hrqf (fun r hr => by cases hr)
+              ⟨by simp, fun hd => by
+                obtain ⟨p, hp, hd⟩ := List.mem_filterMap.1 hd
+                rcases List.mem_append.1 hp with hp | hp
+                · obtain ⟨p0, hp0, e0⟩ := List.mem_map.1 hp
+                  rw [← e0] at hd
+                  have := (hLiveP p0 (by rw [hdl]; exact hp0) f (aliasDst_mem hd)).1
+                  omega
+                · rw [List.mem_singleton.1 hp] at hd
+                  simp [popOp, Opt.aliasDst] at hd⟩ hrqf (fun r hr => by cases hr)
               (fun j' hj' => by
                 rcases hj' with hj' | hj'
                 · exact ⟨hAj there _ hC.1 uE j' hj', fun r hr => hLiveE r (jmpRegs_finRegs hj' r hr)⟩
@@ -751,7 +778,7 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       g'.cond = s.g.cond ∧
       (∀ x, HoonMap.get g'.blocks x =
         if x = epil then some ⟨[], [], Termin.brz f (jmp0 gF.bo) (jmp0 (gF.bo + 1))⟩
-        else if x = gF.bo + 1 then some ⟨[], [Pole.hde Tag.mean g2.re body], epi.fin⟩
+        else if x = gF.bo + 1 then some ⟨[], epi.body.dropLast ++ [Pole.hde Tag.mean g2.re body], epi.fin⟩
         else if x = gF.bo then some epi else HoonMap.get gF.blocks x) := by
   obtain ⟨bH, wal, kon, rub, g2, hbH, hpH, hfH, hbL, hcons, hrest⟩ := softEmit_tries hok he hR hE hax hc hnt
   obtain ⟨hg1, hre1⟩ := cuts_gen hok he hR hc
@@ -1165,6 +1192,8 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
     · cases hrest
     · rename_i hcE
       have hpE : epi.par = [] := Classical.not_not.1 (fun h => hcE (Or.inl h))
+      split at hrest
+      · cases hrest
       obtain ⟨epa, gA, hA, hrest⟩ := bindC_some hrest
       obtain ⟨eA, egA⟩ := emitC_at hdF hA
       subst eA
@@ -1174,7 +1203,7 @@ theorem k2_static {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : H
       subst eB
       have hdB : gB.drop = false := by rw [egB]; exact hdA
       have eg' := emirC_at hdB hrest
-      have egAll : g' = { gF with bo := gF.bo + 2, blocks := HoonMap.put (HoonMap.put (HoonMap.put gF.blocks gF.bo epi) (gF.bo + 1) (Blob.mk [] [Pole.hde Tag.mean g2.re body] epi.fin)) epil (Blob.mk [] [] (Termin.brz f (jmp0 gF.bo) (jmp0 (gF.bo + 1)))) } := by
+      have egAll : g' = { gF with bo := gF.bo + 2, blocks := HoonMap.put (HoonMap.put (HoonMap.put gF.blocks gF.bo epi) (gF.bo + 1) (Blob.mk [] (epi.body.dropLast ++ [Pole.hde Tag.mean g2.re body]) epi.fin)) epil (Blob.mk [] [] (Termin.brz f (jmp0 gF.bo) (jmp0 (gF.bo + 1)))) } := by
         rw [eg', egB, egA]
       refine ⟨bH, wal, kon, rub, g2, ⟨gf, HoonMap.empty, HoonMap.empty⟩, ⟨gW, HoonMap.empty, HoonMap.empty⟩,
         ⟨gp, HoonMap.empty, HoonMap.empty⟩, fail, gF, f, hbH, hpH, hfH, hbL, hcons, hre2, hrub, hpP, hpE,
@@ -1201,7 +1230,7 @@ theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
     (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
     (haux : e.aux = some (epil, body)) (hbE : HoonMap.get s.g.blocks epil = some epi)
-    (hEp : ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+    (hEp : ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
     (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
     (O : Oracle σ) (scry : Noun) (hB : OracleTrace O)
     (X X' : Hook σ) (rq : List Req)
@@ -1233,6 +1262,8 @@ theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
       ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hLiveE : ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
       FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveP : ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
+      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
       (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
     (hXB : ∀ x, Aft x → X'.Blur x)
@@ -1250,6 +1281,6 @@ theorem soft_emit_mean {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (h
   exact mean_run hok he hR hk hc hsrc hbH hpH hfH hbO hbL hbP hpP hfP hbE hpE hEp hEn hre2 hrub hwS p0Re p0Bo
     p0Cond hW wRe wBo pCond pSoft hokP pBlkW pBlk hflag gCond gBlk hkonR hkonD O scry hB X X' rq hp hrqo hXo
     Bef Aft hBn hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXe hXe' hXn hLP hSB (hSubj wal kon rub g2 hcons)
-    hAo hAn hAj hLive hLiveE hXD hXB hXK hrqN
+    hAo hAn hAj hLive hLiveE hLiveP hXD hXB hXK hrqN
 
 end Formalization.SkaModel.RunSpec

@@ -37,14 +37,15 @@ def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
   y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body))
 
 /-- **(HOME)**: the register `x` is named only at home of the open call `e` at `o`.  No block of the open code
-but a home block names it (`blk`), nor does the terminator of the epilogue (`epi`); it is the source of no
+but a home block names it (`blk`), nor do the epilogue's terminator and its ops in front of the pop (`epi`; the
+ops since the round of 2026-12-21, row `Fam3EpiPre` of H76b); it is the source of no
 recorded request (`src`), in the need of no other callee (`ned`), the product of no call (`pro`), no proxy and
 what no proxy stands for (`nprox`, `ndef`), and in the need of no recorded request of another call (`oth`). -/
 structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
   blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → ¬ HomeB o e y →
     x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   epi : ∀ ep body b, e.kin = 2 → e.aux = some (ep, body) → HoonMap.get (unpM s.g) ep = some b →
-    x ∉ Opt.finRegs b.fin
+    x ∉ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
   src : ∀ y e', HoonMap.get s.soft y = some e' → ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x
   ned : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → x ∉ flattenNeed e'.ned
   pro : ∀ y e', HoonMap.get s.soft y = some e' → e'.kin = 0 → e'.pro ≠ x

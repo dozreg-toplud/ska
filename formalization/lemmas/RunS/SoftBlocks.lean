@@ -521,9 +521,11 @@ theorem softEmitMean_tg (aux : Option (Nat × Noun)) (out plain : Nat) (flag : N
       refine Tg.blobAt epil (fun epi hepi => ?_)
       split
       · exact Tg.crash
-      · refine Tg.bind (Tg.emit epi hepi) (fun epa hepa => ?_)
-        refine Tg.bind (Tg.emit _ hepi) (fun epb hepb => ?_)
-        exact Tg.emir _ _ (Or.inr rfl) rfl (by tgt_tac)
+      · split
+        · exact Tg.crash
+        · refine Tg.bind (Tg.emit epi hepi) (fun epa hepa => ?_)
+          refine Tg.bind (Tg.emit _ hepi) (fun epb hepb => ?_)
+          exact Tg.emir _ _ (Or.inr rfl) rfl (by tgt_tac)
 
 /-- **`+soft-emit` on the blocks and the targets**: from a state of `TOK T` where the labels of `E` are blocks,
 for a call whose `out` has `T` (kinds 0 and 2) and whose `plain` is a label of `E` (kind 0). -/

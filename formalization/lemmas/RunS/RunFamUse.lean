@@ -76,7 +76,11 @@ theorem FamHome.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {T
       exact H.blk y b' hb'' hhome hx
   · have hb'' : HoonMap.get (unpM g') ep = some b' := hb'
     by_cases hy : ep = o ∨ s.g.bo ≤ ep
-    · exact key ep b' hy hb'' (List.mem_append_right _ hx)
+    · refine key ep b' hy hb'' ?_
+      rcases List.mem_append.1 hx with hx | hx
+      · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hx
+        exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp, hxp⟩)
+      · exact List.mem_append_right _ hx
     · have hy' := not_or.1 hy
       rw [st.frameU hok.gok ep (Nat.lt_of_not_le hy'.2) hy'.1] at hb''
       exact H.epi ep body b' hk ha hb'' hx

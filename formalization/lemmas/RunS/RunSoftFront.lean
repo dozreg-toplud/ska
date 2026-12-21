@@ -143,7 +143,7 @@ theorem allOK_bondFront (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
     (hhk : ∀ x e', Reach s e.out x → HoonMap.get s.soft x = some e' →
       (∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ d) ∧ d ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ d))
     (hepi : ∀ ep body epi, e.aux = some (ep, body) → HoonMap.get s.g.blocks ep = some epi →
-      d ∉ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin))
+      d ∉ epiNames (renBlob (unproxy s.g.cond) epi))
     (hX : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ o → e2.kin ≠ 1 → e2.req ≠ [] →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 → Reach s e2.out o →
         FailD s e2 (bO2.body.map (renPole (unproxy s.g.cond))) (unproxy s.g.cond r) ∧

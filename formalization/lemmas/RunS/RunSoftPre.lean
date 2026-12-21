@@ -78,8 +78,8 @@ structure K2P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall)
   aux : e.aux = some (epil, body)
   plain : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
   epi : ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-    (∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
-    ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
+    (∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+    ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ epiNames (renBlob (unproxy s.g.cond) epi),
       FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) y
   epiN : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o
   epiNB : HoonMap.get s.soft epil = none
@@ -696,9 +696,6 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
   have hbody : ∀ y b, HoonMap.get s.g.blocks y = some b →
       b.body.map (renPole (unproxy cond')) = b.body.map (renPole (unproxy s.g.cond)) :=
     fun y b hb => congrArg Blob.body (hrb y b hb)
-  have hfinr : ∀ y b, HoonMap.get s.g.blocks y = some b →
-      renFin (unproxy cond') b.fin = renFin (unproxy s.g.cond) b.fin :=
-    fun y b hb => congrArg Blob.fin (hrb y b hb)
   have hunp : ∀ y, HoonMap.get (unpM (⟨re', s.g.bo, id', s.g.drop, s.g.blocks, s.g.tags, cond'⟩ : Gen TM)) y =
       HoonMap.get (unpM s.g) y := by
     intro y
@@ -818,8 +815,8 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       refine ⟨ep, body, K.aux, K.plain, ⟨epi, g1, g2, fun bO hb y hy => ?_⟩, K.epiN, K.epiNB, K.plainNB,
         fun x b hb j hj hjl => K.plainPred x b (by rw [← hunp]; exact hb) j hj hjl, K.outP,
         aft o e _ he' K.aft⟩
-      have hy' : y ∈ Opt.finRegs (renFin (unproxy cond') epi.fin) := hy
-      rw [hfinr ep epi g1] at hy'
+      have hy' : y ∈ epiNames (renBlob (unproxy cond') epi) := hy
+      rw [hrb ep epi g1] at hy'
       exact fp o e bO hb y (g3 bO hb y hy')
 
 /-- (TRIES-ANY-RE) of every open call behind a growth of `re-gen` and `cond.gen`. -/

@@ -208,9 +208,20 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
       · rw [hoth y hy] at hb'
         exact H.blk y b' hb' hhome hx
     · by_cases hy : ep = po
-      · rw [hy] at hb' ha
-        obtain ⟨b, hb, rfl⟩ := old b' hb'
-        exact H.epi po body b hk ha hb hx
+      · -- the epilogue of a deferred `%mean` is the block of no bond: below `plain` of its own call
+        -- ((K2-AUX), (POS)), and no home block of another call ((OWN-APART))
+        exfalso
+        rw [hy] at ha
+        by_cases ho : o = po
+        · rw [ho] at he
+          rw [hc] at he
+          cases he
+          obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
+          rw [ha] at ha'
+          cases ha'
+          have := (hok.dom.shape po c hc).pos.1
+          omega
+        · exact HomeB.apart hok he hc ho (Or.inr (Or.inr ⟨hk, body, ha⟩))
       · rw [hoth ep hy] at hb'
         exact H.epi ep body b' hk ha hb' hx
     · rw [hso] at he'

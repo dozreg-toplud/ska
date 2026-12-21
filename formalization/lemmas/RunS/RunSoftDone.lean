@@ -57,8 +57,8 @@ structure K2OK (s : GenSf TM) (o : Nat) (e : SoftCall) (epil : Nat) (body : Noun
   aux : e.aux = some (epil, body)
   plain : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
   epi : ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-    (∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
-    ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
+    (∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+    ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ epiNames (renBlob (unproxy s.g.cond) epi),
       FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y
   epiN : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o
   epiNB : HoonMap.get s.soft epil = none
@@ -368,7 +368,8 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
       (hin _ K.plainNB) (hin' _ (Or.inl K.plainNB)) hrqp (hin _ K.epiNB) (hin' _ (Or.inl K.epiNB)) hXn
       hC.lastPred hBond.2.2 Reach.refl
       (fun x hx => ⟨(K.aftN x hx).1, (K.aftN x hx).2.1, (K.aftN x hx).2.2.1⟩)
-      (fun x b hx hb j' hj' => Reach.jmp hx hb hj') (K.live bO hbO) (hLE bO hbO) hXD
+      (fun x b hx hb j' hj' => Reach.jmp hx hb hj') (K.live bO hbO)
+      (fun y hy => hLE bO hbO y (epiNames_fin hy)) (fun p hp y hy => hLE bO hbO y (epiNames_pre hp hy)) hXD
       (fun x _ => softX_blur hB scry _ rq x)
       (fun x hx y hy => (softX_keep hok O scry hrq.regs x y hy).same
         (softX_same O scry hc rq (by rw [HoonMap.get_del, if_neg (K.aftN x hx).2.2.2])))

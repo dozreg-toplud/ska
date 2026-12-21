@@ -851,7 +851,7 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
     (haux : e.aux = some (epil, body)) (hbE : HoonMap.get s.g.blocks epil = some epi)
-    (hEp : ∃ p, epi.body = [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+    (hEp : ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
     (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
     (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
@@ -887,6 +887,8 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
       ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hLiveE : ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
       FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveP : ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
+      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
       (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
     (hXB : ∀ x, Aft x → X'.Blur x)
@@ -903,6 +905,6 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (fun wal kon rub g2 hk' => subj_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
       hPure hSB hND hNP hCov hAp hk' O scry rq hp)
-    hAo hAn hAj hLive hLiveE hXD hXB hXK hrqN
+    hAo hAn hAj hLive hLiveE hLiveP hXD hXB hXK hrqN
 
 end Formalization.SkaModel.RunSpec
