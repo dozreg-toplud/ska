@@ -50,6 +50,7 @@ need of its callee (see the head of the file). -/
 theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
     (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       (p.node = 0 → ∀ y ∈ flattenNeed e.sure.ned, y ∉ flattenNeed c.ned) ∧
@@ -58,8 +59,9 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       (p.node ≠ 0 → p.pre = 1 → ShapeAt c.ned 1 p.node e.sure.ned ∧
         ∀ y, TopReg e.sure.ned y → TopAt c.ned 1 p.node y ∨ y ∉ flattenNeed c.ned)) :
     BondPos s' := by
-  obtain ⟨p, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, hSN, hPrep, _, _, _, _, _, _⟩ :=
+  obtain ⟨p, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, hSN, hPrep, _, hrg, _, _, _, _⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
+  have hcond : s'.g.cond = s.g.cond := by rw [(mkPiece_st e4).2.1, (mkPiece_st e3).2.1, hPrep.rest]
   have m3 := mkPiece_same e3
   have m4 := mkPiece_same e4
   have hsoft : s'.soft = s.soft := by rw [m4.1, m3.1]
@@ -79,7 +81,8 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       · exact Or.inl (old h2)
       · rw [h2]; exact Or.inr ⟨rfl, Or.inl rfl⟩
     · rw [h1]; exact Or.inr ⟨rfl, Or.inr rfl⟩
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hsoft] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) ?_ ?_
+  refine hB.stepRaw hok (fun k _ => by rw [hcond])
+    (fun o c' hc' => ⟨c', by rw [hsoft] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) ?_ ?_
   · intro l q hl
     rcases labs l q hl with ⟨h1, _⟩ | ⟨ho, hn | hn⟩
     · exact ⟨l, q, h1, rfl, Sub.refl _⟩
@@ -100,6 +103,13 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       have ho : o = p.o := by omega
       rw [if_pos ho] at hop
       subst ho
+      refine ⟨?_, ?_⟩
+      · rw [hcond]
+        rcases hSN.opRegs op hop y hy with h1 | h1
+        · exact hnc y h1
+        · rcases (hrg y h1).2 with h2 | h2
+          · exact hnc y h2
+          · exact cond_none_of_ge hok h2
       obtain ⟨hz, hpath, hat⟩ := hE p c' hg hc'
       have hndc := (hok.dom.shape p.o c' hc').nodup
       have hregc := (hok.soft.regs p.o c' hc').1
@@ -226,6 +236,7 @@ they follow from (ENT-REG). -/
 theorem softSplit_bondPos' {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
     (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       RegsE c.ned p.node e.sure.ned ∧
@@ -233,7 +244,7 @@ theorem softSplit_bondPos' {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Laz
         ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed c.ned) ∧
       (p.node ≠ 0 → p.pre = 1 → ShapeAt c.ned 1 p.node e.sure.ned)) :
     BondPos s' := by
-  refine softSplit_bondPos h hok hnl hnd hreg hB hR (fun p c hp hc => ?_)
+  refine softSplit_bondPos h hok hnl hnd hreg hnc hB hR (fun p c hp hc => ?_)
   obtain ⟨hrg, hpath, hsh⟩ := hE p c hp hc
   refine ⟨fun hn0 y hy => ?_, hpath, fun hn0 hp1 => ⟨hsh hn0 hp1, fun y ht => ?_⟩⟩
   · rcases hrg y hy with hr | hno

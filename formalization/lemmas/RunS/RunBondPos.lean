@@ -90,9 +90,12 @@ theorem shape_triesAt (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
 /-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
 strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
 the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
-out.  A CANDIDATE clause: executed (harness H66, rows `s7BondPosR`, `s7BondPosL`), not proved of `+run`. -/
+out.  Since the thirty-fourth run it reads the block in the OPEN code (`unpM`, the proxies read through), which
+is what the frames of the law and the gate of `+lerf` speak of; a register of the callee's need is no proxy
+(`CallShape.nprox`), so the raw block has the same fact (`BondPos.raw`).  Executed on the raw blocks: harness
+H66, rows `s7BondPosR`, `s7BondPosL`. -/
 def BondPos (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+  ∀ o c, HoonMap.get s.soft o = some c → ∀ bO, HoonMap.get (unpM s.g) o = some bO →
     ∀ op ∈ bO.body, ∀ y ∈ Opt.poleRegs op,
       (∀ q ∈ c.req, q.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 q.2.2.1 y) ∧
       ∀ l p, HoonMap.get s.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node y
@@ -122,8 +125,8 @@ theorem BondPos.step {s s' : GenSf TM} (h : BondPos s)
       ∀ q ∈ c'.req, q ∈ c.req ∨ ∃ l p, HoonMap.get s.sofp l = some p ∧ p.o = o ∧ Sub p.node q.2.2.1)
     (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
       Sub p.node p'.node)
-    (hbl : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ b', HoonMap.get s'.g.blocks o = some b' →
-      ∃ b K, HoonMap.get s.g.blocks o = some b ∧ b'.body = K ++ b.body ∧
+    (hbl : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ b', HoonMap.get (unpM s'.g) o = some b' →
+      ∃ b K, HoonMap.get (unpM s.g) o = some b ∧ b'.body = K ++ b.body ∧
         ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op,
           (∀ q ∈ c'.req, q.2.2.1 ≠ 0 → ¬ BelowAt c'.ned 1 q.2.2.1 y) ∧
           ∀ l p, HoonMap.get s'.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c'.ned 1 p.node y) :
@@ -152,12 +155,57 @@ theorem BondPos.step {s s' : GenSf TM} (h : BondPos s)
       exact up l p _ hp (by rw [← hpo]; exact ho') hsub hn0 hbel
 
 
+/-- **`BondPos.step` from the raw blocks**: the same frame, with the block of the bond read in `blocks.gen`.
+The proxies below the old `re-gen` are the same, and no register of the ops put in front is a proxy behind. -/
+theorem BondPos.stepRaw {s s' : GenSf TM} (h : BondPos s) (hok : StOK s)
+    (hcd : ∀ k, k < s.g.re → HoonMap.get s'.g.cond k = HoonMap.get s.g.cond k)
+    (hso : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c ∧ c'.ned = c.ned ∧
+      ∀ q ∈ c'.req, q ∈ c.req ∨ ∃ l p, HoonMap.get s.sofp l = some p ∧ p.o = o ∧ Sub p.node q.2.2.1)
+    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+      Sub p.node p'.node)
+    (hbl : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ b', HoonMap.get s'.g.blocks o = some b' →
+      ∃ b K, HoonMap.get s.g.blocks o = some b ∧ b'.body = K ++ b.body ∧
+        ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, HoonMap.get s'.g.cond y = Option.none ∧
+          (∀ q ∈ c'.req, q.2.2.1 ≠ 0 → ¬ BelowAt c'.ned 1 q.2.2.1 y) ∧
+          ∀ l p, HoonMap.get s'.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c'.ned 1 p.node y) :
+    BondPos s' := by
+  refine h.step hso hsp (fun o c' hc' bu' hbu' => ?_)
+  rw [get_unpM] at hbu'
+  obtain ⟨b', hb', rfl⟩ := Option.map_eq_some_iff.1 hbu'
+  obtain ⟨b, K, hb, hbody, hK⟩ := hbl o c' hc' b' hb'
+  refine ⟨renBlob (unproxy s.g.cond) b, K, by rw [get_unpM, hb]; rfl, ?_, fun op hop y hy => (hK op hop y hy).2⟩
+  show b'.body.map (renPole (unproxy s'.g.cond)) = K ++ b.body.map (renPole (unproxy s.g.cond))
+  rw [hbody, List.map_append]
+  congr 1
+  · refine (List.map_congr_left fun op hop => ?_).trans (List.map_id K)
+    exact renPole_id _ op (fun y hy => unproxy_fix (hK op hop y hy).1)
+  · refine List.map_congr_left fun op hop => renPole_congr _ _ op (fun y hy => ?_)
+    have hy' : y < s.g.re := hok.uses o b hb y
+      (List.mem_append_left _ (List.mem_flatMap.2 ⟨op, hop, hy⟩))
+    unfold unproxy; rw [hcd y hy']
+
+/-- **(BOND-POS) of the raw blocks**: a register strictly below a top of the callee's need is no proxy, so an op
+of the raw block that names it names it in the open code. -/
+theorem BondPos.raw {s : GenSf TM} (hB : BondPos s) (hok : StOK s) :
+    ∀ o c, HoonMap.get s.soft o = some c → ∀ bO, HoonMap.get s.g.blocks o = some bO →
+      ∀ op ∈ bO.body, ∀ y ∈ Opt.poleRegs op,
+        (∀ q ∈ c.req, q.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 q.2.2.1 y) ∧
+        ∀ l p, HoonMap.get s.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node y := by
+  intro o c hc bO hbO op hop y hy
+  have hfix : ∀ n, BelowAt c.ned 1 n y → unproxy s.g.cond y = y := fun n hbel =>
+    unproxy_fix ((hok.dom.shape o c hc).nprox y (inner_sub c.ned y (BelowAt.inner c.ned 1 n y hbel)))
+  have hU := hB o c hc (renBlob (unproxy s.g.cond) bO) (by rw [get_unpM, hbO]; rfl)
+    (renPole (unproxy s.g.cond) op) (List.mem_map_of_mem hop)
+  refine ⟨fun q hq hq0 hbel => ?_, fun l p hl hpo hp0 hbel => ?_⟩
+  · exact (hU y (by rw [poleRegs_renPole]; exact List.mem_map.2 ⟨y, hy, hfix _ hbel⟩)).1 q hq hq0 hbel
+  · exact (hU y (by rw [poleRegs_renPole]; exact List.mem_map.2 ⟨y, hy, hfix _ hbel⟩)).2 l p hl hpo hp0 hbel
+
 /-- **Fact (F) of every recorded request from (BOND-POS) and (REQ-SHAPE)**: the field `rfree` of `S1Rest`
 (`lemmas/Fin/FinAdapt.lean`) at a state of (BOND-POS). -/
-theorem reqFree_of_bondPos {s : GenSf TM} (hB : BondPos s) (hS : ReqShAll s) :
+theorem reqFree_of_bondPos {s : GenSf TM} (hB : BondPos s) (hok : StOK s) (hS : ReqShAll s) :
     ∀ o e, HoonMap.get s.soft o = some e → ∀ q ∈ e.req, ReqFree s o e q := by
   intro o e he q hq bO hbO op hop x hx hxt
   have h := shape_triesAt e.sur e.b.less e.ned q.2.2.1 q.2.1 q.2.2.2 (hS o e he q hq).1 x hxt
-  exact (hB o e he bO hbO op hop x hx).1 q hq h.1 h.2
+  exact (hB.raw hok o e he bO hbO op hop x hx).1 q hq h.1 h.2
 
 end Formalization.SkaModel.RunSpec

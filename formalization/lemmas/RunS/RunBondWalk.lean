@@ -20,7 +20,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hB : BondPos s)
+    {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hB : BondPos s) (hok : StOK s)
     (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) : BondPos s' := by
   have hsub : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ Sub p.node x.2.2.1 := by
     intro o x hx
@@ -37,7 +37,7 @@ theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : Gen
     cases hc : HoonMap.get s.soft o with
     | none => rw [hc] at hc'; cases hc'
     | some c => rw [hc] at hc'; cases hc'; exact ⟨c, rfl, rfl⟩
-  refine hB.step ?_ ?_ ?_
+  refine hB.stepRaw hok W.cond_old ?_ ?_ ?_
   · intro o c' hc'
     obtain ⟨c, hc, rfl⟩ := old o c' hc'
     refine ⟨c, hc, rfl, fun q hq => ?_⟩
@@ -74,7 +74,7 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
   intro o c' hc' b' hb' op hop y hy
   rw [bornS_soft] at hc'
   by_cases h2 : o = s1.g.bo + 2
-  · rw [bornS_blocks, if_neg (by omega), if_pos h2] at hb'
+  · rw [bornS_unpM, if_neg (by omega), if_pos h2] at hb'
     cases hb'
     cases hop
   · rw [if_neg h2] at hc'
@@ -86,7 +86,7 @@ theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List N
         cases hb0 : HoonMap.get s1.g.blocks o with
         | none => rw [hb0] at hk; cases hk
         | some b0 => exact (hok.lab o b0 hb0).1
-      rw [bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb'
+      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb'
       obtain ⟨hr, hl⟩ := hB o c' hc' b' hb' op hop y hy
       refine ⟨hr, fun l p hp hpo => ?_⟩
       rw [bornS_sofp] at hp
@@ -106,7 +106,7 @@ labels of the call and of its recorded requests, are apart from the node of the 
 theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : ReqN s) {x : Nat} {sp : SoftPart}
     {c : SoftCall} (hx : HoonMap.get s.sofp x = some sp) (hc : HoonMap.get s.soft sp.o = some c)
     (hso : s'.soft = s.soft) (hsp : s'.sofp = HoonMap.del s.sofp x)
-    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+    (hbl : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b K, HoonMap.get (unpM s.g) o = some b ∧
       b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
       ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, RegAt c.ned 1 sp.node y ∨ y ∉ flattenNeed c.ned) : BondPos s' := by
   have labs : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p ∧ l ≠ x := by
@@ -138,7 +138,7 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
 /-- (BOND-POS) across a step that leaves the block of every bond as it was (a new block, a step in front of
 other blocks): the open calls are the same and every label behind is at or under an old label of its call. -/
 theorem BondPos.ofFrame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft)
-    (hfr : ∀ o c, HoonMap.get s.soft o = some c → HoonMap.get s'.g.blocks o = HoonMap.get s.g.blocks o)
+    (hfr : ∀ o c, HoonMap.get s.soft o = some c → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o)
     (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
       Sub p.node p'.node) : BondPos s' := by
   refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
@@ -155,7 +155,7 @@ theorem BondPos.ofStep {s s' : GenSf TM} {T : Nat → Prop} {Tg : List Nat → P
     (st : Step s.g s'.g T Tg) (hT : ∀ x, x < s.g.bo → T x → Bare s x) (hso : s'.soft = s.soft)
     (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
       Sub p.node p'.node) : BondPos s' := by
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
+  refine hB.stepRaw hok st.cond_old (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
   intro o c' hc' b' hb'
   rw [hso] at hc'
   have hlt : o < s.g.bo := by

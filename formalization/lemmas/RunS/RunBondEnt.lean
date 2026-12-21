@@ -50,10 +50,11 @@ callee. -/
 theorem softSplit_bondPos_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
     (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
-  refine softSplit_bondPos' h hok hnl hnd hreg hB hR (fun p c hp hc => ?_)
+  refine softSplit_bondPos' h hok hnl hnd hreg hnc hB hR (fun p c hp hc => ?_)
   obtain ⟨hs, hr, hp'⟩ := hE p c hp hc
   refine ⟨hr, fun hn h1 => ?_, fun hn h1 => ?_⟩
   · rcases hp'.off hn h1 with ⟨a, b, he, _⟩ | he | he
@@ -197,7 +198,7 @@ theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : Req
     (hc : HoonMap.get s.soft sp.o = some c) (hso : s'.soft = s.soft)
     (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → (HoonMap.get s.sofp l = some p ∧ l ≠ x) ∨
       (p.o = sp.o ∧ Sub sp.node p.node ∧ Piece p.node))
-    (hbl : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b K, HoonMap.get s.g.blocks o = some b ∧
+    (hbl : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b K, HoonMap.get (unpM s.g) o = some b ∧
       b'.body = K ++ b.body ∧ (o ≠ sp.o → K = []) ∧
       ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed c.ned ∨
         ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧
@@ -412,6 +413,7 @@ is retired, the pieces are at the nodes of `WayP` or at no node (`BondPos.gate`)
 theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
     (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
@@ -501,11 +503,20 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
             rcases hw with h0 | hw
             · exact Or.inl h0
             · exact WayP.sub sibs _ _ hw
-      have hbody : ∀ o b', HoonMap.get s'.g.blocks o = some b' → ∃ b, HoonMap.get s.g.blocks o = some b ∧
+      have hKnp : ∀ o, ∀ q ∈ (if o = p.o then K else []), ∀ x ∈ Opt.poleRegs q, HoonMap.get s.g.cond x = none := by
+        intro o q hq x hx
+        by_cases ho : o = p.o
+        · rw [if_pos ho] at hq
+          rcases ((I.facts hreg hnl).2.1 q hq x hx).2 with h1 | h1
+          · exact hnc x h1
+          · exact cond_none_of_ge hok h1
+        · rw [if_neg ho] at hq; cases hq
+      have hU' : unpM s'.g = unpM g1 := by rw [hgeq]; rfl
+      have hbody : ∀ o b', HoonMap.get (unpM s'.g) o = some b' → ∃ b, HoonMap.get (unpM s.g) o = some b ∧
           b'.body = (if o = p.o then K else []) ++ b.body := by
         intro o b' hb'
-        rw [hblk, hprep.blocks o] at hb'
-        cases hb0 : HoonMap.get s.g.blocks o with
+        rw [hU', unpM_prep hprep hKnp o] at hb'
+        cases hb0 : HoonMap.get (unpM s.g) o with
         | none => rw [hb0] at hb'; cases hb'
         | some b =>
           rw [hb0] at hb'
