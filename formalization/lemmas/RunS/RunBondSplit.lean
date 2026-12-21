@@ -317,4 +317,85 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
             · exact topOK hn0 hp1 (hy' ▸ htop)
             · exact nb r hy'.symm hno
 
+/-- **(ENT-DECOR) from (ENT-SHAPE) and (ENT-REG)**: the register at the top of a need of (ENT-SHAPE) that
+names no register twice, when it is a register of the callee's part at the node, is the register at the top of
+that part (a decoration is no register of the part: it would stand twice in the need). -/
+theorem ShapeAt.decor : ∀ (cn : Need) (a node : Nat) (e : Need) (y : Nat), 1 ≤ a → ShapeAt cn a node e →
+    (flattenNeed e).Nodup → TopReg e y → RegAt cn a node y → TopAt cn a node y
+  | Need.pair h t, a, node, e, y, ha, hs, hnd, ht, hr => by
+    rw [ShapeAt] at hs; rw [RegAt] at hr; rw [TopAt]
+    rcases hs with ⟨hna, hrr⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hrr with rfl | ⟨hn, _⟩ | ⟨h2, t2, r2, hn, rfl⟩
+      · rcases ht with he | ⟨_, _, he⟩ <;> cases he
+      · cases hn
+      · cases hn
+        rcases ht with he | ⟨_, _, he⟩
+        · cases he
+        · cases he
+          have hnd' : (y :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+          rcases hr with ⟨_, hy⟩ | ⟨hne, _⟩
+          · exact absurd hy (List.nodup_cons.1 hnd').1
+          · exact absurd hna hne
+    · rcases hr with ⟨hna, _⟩ | ⟨_, ⟨_, r1⟩ | ⟨hu', _⟩⟩
+      · exact absurd hna hne
+      · exact ⟨hne, Or.inl ⟨hu, ShapeAt.decor h _ _ _ _ (by omega) h1 hnd ht r1⟩⟩
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu hu') (by omega)
+    · rcases hr with ⟨hna, _⟩ | ⟨_, ⟨hu', _⟩ | ⟨_, r1⟩⟩
+      · exact absurd hna hne
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu' hu) (by omega)
+      · exact ⟨hne, Or.inr ⟨hu, ShapeAt.decor t _ _ _ _ (by omega) h1 hnd ht r1⟩⟩
+  | Need.both r h t, a, node, e, y, ha, hs, hnd, ht, hr => by
+    rw [ShapeAt] at hs; rw [RegAt] at hr; rw [TopAt]
+    rcases hs with ⟨hna, hrr⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · rcases hrr with rfl | ⟨hn, _⟩ | ⟨h2, t2, r2, hn, _⟩
+      · rcases ht with he | ⟨_, _, he⟩
+        · cases he
+        · cases he; exact Or.inl ⟨hna, rfl⟩
+      · cases hn
+      · cases hn
+    · rcases hr with ⟨hna, _⟩ | ⟨_, ⟨_, r1⟩ | ⟨hu', _⟩⟩
+      · exact absurd hna hne
+      · exact Or.inr ⟨hne, Or.inl ⟨hu, ShapeAt.decor h _ _ _ _ (by omega) h1 hnd ht r1⟩⟩
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu hu') (by omega)
+    · rcases hr with ⟨hna, _⟩ | ⟨_, ⟨hu', _⟩ | ⟨_, r1⟩⟩
+      · exact absurd hna hne
+      · exact absurd (under_sib ha node (i := 0) (j := 1) (by omega) (by omega) hu' hu) (by omega)
+      · exact Or.inr ⟨hne, Or.inr ⟨hu, ShapeAt.decor t _ _ _ _ (by omega) h1 hnd ht r1⟩⟩
+  | Need.this r, a, node, e, y, ha, hs, hnd, ht, hr => by
+    rw [ShapeAt] at hs; rw [RegAt] at hr; rw [TopAt]
+    exact hr
+  | Need.none, a, node, e, y, ha, hs, hnd, ht, hr => by rw [RegAt] at hr; cases hr
+  | Need.lax g r h t, a, node, e, y, ha, hs, hnd, ht, hr => by
+    rw [ShapeAt] at hs; rw [RegAt] at hr
+    rcases hs with ⟨_, hrr⟩ | ⟨hne, _⟩
+    · rcases hrr with rfl | ⟨hn, _⟩ | ⟨h2, t2, r2, hn, _⟩
+      · rcases ht with he | ⟨_, _, he⟩ <;> cases he
+      · cases hn
+      · cases hn
+    · exact absurd hr.1 hne
+
+/-- **(BOND-POS) is kept by `+soft-split`, from the clauses of the entry**: (ENT-REG) (`RegsE`), (ENT-SHAPE) at
+the prefix 1 (`ShapeAt`, which the class gives), and at another prefix the need is a pair, nothing, or a `%this`
+whose register is none of the callee's ((ENT-PATH) with (ENT-OFF)).  (ENT-DECOR) and (ENT-ZERO) are not asked:
+they follow from (ENT-REG). -/
+theorem softSplit_bondPos' {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hB : BondPos s) (hR : ReqN s)
+    (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
+      RegsE c.ned p.node e.sure.ned ∧
+      (p.node ≠ 0 → p.pre ≠ 1 → (∃ a b, e.sure.ned = Need.pair a b) ∨ e.sure.ned = Need.none ∨
+        ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed c.ned) ∧
+      (p.node ≠ 0 → p.pre = 1 → ShapeAt c.ned 1 p.node e.sure.ned)) :
+    BondPos s' := by
+  refine softSplit_bondPos h hok hnl hnd hreg hB hR (fun p c hp hc => ?_)
+  obtain ⟨hrg, hpath, hsh⟩ := hE p c hp hc
+  refine ⟨fun hn0 y hy => ?_, hpath, fun hn0 hp1 => ⟨hsh hn0 hp1, fun y ht => ?_⟩⟩
+  · rcases hrg y hy with hr | hno
+    · have := RegAt.ge c.ned 1 p.node y hr; omega
+    · exact hno
+  · rcases hrg y ht.mem with hr | hno
+    · exact Or.inl (ShapeAt.decor c.ned 1 p.node e.sure.ned y (Nat.le_refl 1) (hsh hn0 hp1) hnd ht hr)
+    · exact Or.inr hno
+
 end Formalization.SkaModel.RunSpec
