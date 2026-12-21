@@ -678,4 +678,71 @@ theorem softInto_entR {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
           rw [hdl he]
           exact EntR.none0 _ _
 
+/-! ## The clauses as a predicate of entries, and its transfer (for the class of `RunNext.lean`)
+
+`EntClass0` carries (ENT-SHAPE) by the rules `relab` and `part`, which take `ShapeTr`.  `EntTr` is what the
+same rules would take for the three clauses; the rules themselves are below as lemmas of `EntQ`, and the three
+makers of an entry at a soft label meet `EntTr`.  The class itself is not changed here. -/
+
+/-- A step from an entry with the need `n` at the label `p` to an entry with the need `n'` at the label `p'`
+keeps the three clauses, against every callee's need whose registers are below `N`. -/
+def EntTr (N : Nat) (p : SoftPart) (n : Need) (p' : SoftPart) (n' : Need) : Prop :=
+  ∀ cn, (∀ r ∈ flattenNeed cn, r < N) → EntR cn p.node n p.pre → EntR cn p'.node n' p'.pre
+
+/-- **The three clauses of one entry**: at a soft label, against the need in the record of its call. -/
+def EntQ (s : GenSf TM) (q : Req) : Prop :=
+  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    EntR c.ned p.node q.sur.ned p.pre
+
+theorem EntQ.shapeQ {s : GenSf TM} {q : Req} (h : EntQ s q) : ShapeQ s q := fun p hp c hc => (h p hp c hc).shape
+
+theorem EntQ.blk (s : GenSf TM) (q : Req) (h : HoonMap.get s.sofp q.o = none) : EntQ s q :=
+  fun p hp => by rw [h] at hp; cases hp
+
+theorem EntQ.mono (s s' : GenSf TM) (q : Req) (h : EntQ s q)
+    (e : HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o)
+    (hs : ∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) :
+    EntQ s' q := fun p hp c hc => by
+  rw [e] at hp; rw [hs p hp] at hc; exact h p hp c hc
+
+/-- The rule of `relab` and of `part`: an entry at another label of the same call, with the same record, stays
+in the class across a step that meets `EntTr`, when the registers of the callee's need are below `N`. -/
+theorem EntQ.tr (N : Nat) (s s' : GenSf TM) (q q' : Req) (p p' : SoftPart) (h : EntQ s q)
+    (hp : HoonMap.get s.sofp q.o = some p) (hp' : HoonMap.get s'.sofp q'.o = some p') (hpo : p'.o = p.o)
+    (hso : HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o)
+    (hN : ∀ c, HoonMap.get s.soft p.o = some c → ∀ r ∈ flattenNeed c.ned, r < N)
+    (hT : EntTr N p q.sur.ned p' q'.sur.ned) : EntQ s' q' := fun p0 hp0 c hc => by
+  rw [hp'] at hp0; cases hp0
+  rw [hpo, hso] at hc
+  exact hT c.ned (hN c hc) (h p hp c hc)
+
+theorem EntQ.grow (s s' : GenSf TM) (q : Req) (h : EntQ s q)
+    (e : HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o)
+    (hg : ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c', HoonMap.get s'.soft p.o = some c' →
+      ∃ c, HoonMap.get s.soft p.o = some c ∧ c'.ned = c.ned) : EntQ s' q := fun p hp c' hc' => by
+  rw [e] at hp
+  obtain ⟨c, hc, n1⟩ := hg p hp c' hc'
+  rw [n1]; exact h p hp c hc
+
+/-- The pieces of `+soft-split` meet `EntTr`. -/
+theorem softSplit_entTr {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
+    ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q →
+      EntTr s.g.re p e.sure.ned q b.sure.ned :=
+  fun p hp b hb q hq cn hcn hE => softSplit_entR h hd hnl hnd hreg cn hcn p hp hE b hb q hq
+
+/-- The pieces of `+soft-into` meet `EntTr`. -/
+theorem softInto_entTr {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) :
+    ∀ p, HoonMap.get s.sofp e.o = some p → ∀ b ∈ bd ++ out, ∀ q, HoonMap.get s'.sofp b.o = some q →
+      EntTr s.g.re p e.sure.ned q b.sure.ned :=
+  fun p hp b hb q hq cn hcn hE => softInto_entR h hok hnl hnd hreg cn hcn p hp hE b hb q hq
+
+/-- `+soft-from` meets `EntTr`. -/
+theorem entTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) (N : Nat) : EntTr N p sur.ned (fromPart ax p) sur'.ned :=
+  fun cn _ hE => entR_from hax h p cn hE
+
 end Formalization.SkaModel.RunSpec
