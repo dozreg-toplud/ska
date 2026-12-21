@@ -13,8 +13,10 @@ of the entry `hE` against the need of its callee:
 
 * at a node 0 (no part of the callee's subject) no register of the entry is a register of the callee's need
   (row `uGEntZero` / `uNEntZero` of the harness H67);
-* at a prefix that is not 1 the need of the entry is a pair or nothing (from the row `uGEntPath` /
-  `uNEntPath` of H67: along the prefix the need is pairs whose other half is `%none`);
+* at a prefix that is not 1 the need of the entry is a pair, nothing, or a `%this` whose register is no
+  register of the callee's need (from the rows `uGEntPath` / `uNEntPath` of H67: along the prefix the need is
+  pairs whose other half is `%none`, a leaf may end the way; and `uGEntOff` / `uNEntOff`: a register of the
+  entry outside its part at the prefix is no register of the callee's need);
 * at the prefix 1, (ENT-SHAPE) (`ShapeAt`, which the class of the round gives: `ShapeQ`), and the register at
   the top of the entry is the register at the top of the callee's need at the node or no register of the
   callee's need (row `uGEntDecor` / `uNEntDecor` of H66).
@@ -149,7 +151,8 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
     (hB : BondPos s) (hR : ReqN s)
     (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
       (p.node = 0 → ∀ y ∈ flattenNeed e.sure.ned, y ∉ flattenNeed c.ned) ∧
-      (p.node ≠ 0 → p.pre ≠ 1 → (∃ a b, e.sure.ned = Need.pair a b) ∨ e.sure.ned = Need.none) ∧
+      (p.node ≠ 0 → p.pre ≠ 1 → (∃ a b, e.sure.ned = Need.pair a b) ∨ e.sure.ned = Need.none ∨
+        ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed c.ned) ∧
       (p.node ≠ 0 → p.pre = 1 → ShapeAt c.ned 1 p.node e.sure.ned ∧
         ∀ y, TopReg e.sure.ned y → TopAt c.ned 1 p.node y ∨ y ∉ flattenNeed c.ned)) :
     BondPos s' := by
@@ -278,7 +281,10 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
             · rcases (hat hn0 hp1).2 r (Or.inl rfl) with htop | hno
               · exact topOK hn0 hp1 (hy' ▸ htop)
               · exact nb r hy'.symm hno
-            · rcases hpath hn0 hp1 with ⟨a, b, he⟩ | he <;> cases he
+            · rcases hpath hn0 hp1 with ⟨a, b, he⟩ | he | ⟨r', he, hno⟩
+              · cases he
+              · cases he
+              · cases he; exact nb _ hy'.symm hno
       | both r h0 t0 hr tr nh nt Mh Mt =>
         rw [List.mem_singleton] at hop; subst hop
         have hy' : y = hr ∨ y = tr ∨ y = r := by simpa [Opt.poleRegs] using hy
@@ -296,7 +302,7 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
           · exact nb y rfl (hz hn0 _ hin)
           · exact nb y rfl (fresh _ hin)
         · by_cases hp1' : p.pre ≠ 1
-          · rcases hpath hn0 hp1' with ⟨a, b, he⟩ | he <;> cases he
+          · rcases hpath hn0 hp1' with ⟨a, b, he⟩ | he | ⟨r', he, _⟩ <;> cases he
           have hp1 : p.pre = 1 := by omega
           obtain ⟨hsA, hdec⟩ := hat hn0 hp1
           have halves := ShapeAt.topAt_half c'.ned 1 p.node r h0 t0 (Nat.le_refl 1) hsA
