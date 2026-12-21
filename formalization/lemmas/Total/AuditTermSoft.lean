@@ -46,3 +46,10 @@ open Formalization.SkaModel.Total
 #print axioms memberDone_tail_ret
 #print axioms tailStraight_of
 #print axioms pesLab_of
+
+-- run thirteen: the clause `entry` through `+soft-done`
+#check @Tgt
+#check @softDone_tgt
+#check @tailStraight_of3
+#print axioms softDone_tgt
+#print axioms tailStraight_of3
