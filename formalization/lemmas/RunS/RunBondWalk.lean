@@ -1,0 +1,63 @@
+import lemmas.RunS.RunBondPos
+
+/-!
+# (BOND-POS) at a walk that records (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
+
+The gates that RECORD a request of an entry at a soft label (`kern_gate_soft`, `collapse_gate_soft`: `WkS` of
+`RunSoftWalk.lean`) put no op in front of the block of a bond: their ops go in front of the blocks of the
+requests (`WkS.nil`), and the block of a request is no block of a bond.  **`WkS.bondPos`**: such a walk keeps
+(BOND-POS) when every record is at or under the node of a label of the walk of its call (`hsub`).  `hsub` is NOT
+a field of `WkS` yet: the proofs of the field `rnd` ((REQ-NODES)) have the fact at hand (`softRel_one`,
+`descend_sub`).  Used by no law yet.
+-/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+theorem WkS.bondPos {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hB : BondPos s)
+    (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none)
+    (hsub : ∀ o, ∀ x ∈ R o, ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ Sub p.node x.2.2.1) :
+    BondPos s' := by
+  have old : ∀ o c', HoonMap.get s'.soft o = some c' →
+      ∃ c, HoonMap.get s.soft o = some c ∧ c' = { c with req := R o ++ c.req } := by
+    intro o c' hc'
+    rw [W.soft o] at hc'
+    cases hc : HoonMap.get s.soft o with
+    | none => rw [hc] at hc'; cases hc'
+    | some c => rw [hc] at hc'; cases hc'; exact ⟨c, rfl, rfl⟩
+  refine hB.step ?_ ?_ ?_
+  · intro o c' hc'
+    obtain ⟨c, hc, rfl⟩ := old o c' hc'
+    refine ⟨c, hc, rfl, fun q hq => ?_⟩
+    rcases List.mem_append.1 hq with hq | hq
+    · obtain ⟨q0, _, p, hp, hpo, hs⟩ := hsub o q hq
+      exact Or.inr ⟨q0.o, p, hp, hpo, hs⟩
+    · exact Or.inl hq
+  · intro l' p' hl'
+    rw [W.sofp l'] at hl'
+    by_cases hm : l' ∈ L.map (·.o)
+    · rw [if_pos hm] at hl'; cases hl'
+    · rw [if_neg hm] at hl'; exact ⟨l', p', hl', rfl, Sub.refl _⟩
+  · intro o c' hc' b' hb'
+    obtain ⟨c, hc, _⟩ := old o c' hc'
+    have hK : K o = [] := W.nil o (List.filter_eq_nil_iff.2 fun q hq hqo => by
+      have e : q.o = o := by simpa using hqo
+      have := hnb q hq
+      rw [e, hc] at this; cases this)
+    have hb'' : HoonMap.get s'.g.blocks o = (HoonMap.get s.g.blocks o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩ :=
+      W.prep.blocks o
+    rw [hb'', hK] at hb'
+    cases hb0 : HoonMap.get s.g.blocks o with
+    | none => rw [hb0] at hb'; cases hb'
+    | some b =>
+      rw [hb0] at hb'
+      cases hb'
+      exact ⟨b, [], rfl, rfl, fun op hop => by cases hop⟩
+
+end Formalization.SkaModel.RunSpec
