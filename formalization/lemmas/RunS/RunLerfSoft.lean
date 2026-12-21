@@ -729,7 +729,7 @@ theorem lerfW_one {N : Nat} {l : Need} {s s1 : GenSf TM} {e : LazyEnt LS}
     obtain ⟨e1, e2, hg0⟩ := twin_lerfGate (D := fun x => x = e.o) l e.o e.sure rfl s () s1 hg
       (fun o ho => by rw [ho]; exact hp)
     obtain ⟨hlt, hso⟩ := pre.ho e hm hp
-    obtain ⟨st1, S1, D1⟩ := lerfGate_law hg0
+    obtain ⟨st1, S1, D1, _⟩ := lerfGate_law hg0
       ⟨hok.gok, hlt, pre.hN, pre.lreg, pre.sreg e hm, pre.nodup e hm, pre.lax e hm⟩
     have es : (⟨s1.g, s.soft, s.sofp⟩ : GenSf TM) = s1 := by
       cases s1 with
