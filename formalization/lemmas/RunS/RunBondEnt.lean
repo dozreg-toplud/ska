@@ -1,0 +1,219 @@
+import lemmas.RunS.RunBondSplit
+
+/-!
+# (ENT-REG) at the halves of `+soft-split` (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
+
+`softSplit_bondPos'` of `RunBondSplit.lean` asks three clauses of the entry at a soft label against the need of
+its callee: (ENT-SHAPE), which the class of the round has, (ENT-REG) (`RegsE` of `RunBondPos.lean`) and
+(ENT-PATH) with (ENT-OFF).  The last two are ROWS of the harness (H66, H67), not clauses of the class.  This
+file starts on what the makers of an entry owe for them: **`+soft-split` hands (ENT-REG) on to both halves**.
+
+* `RegsE.split`: the halves that `+split-need` gives (`SplitN`) of a need of (ENT-REG) and (ENT-SHAPE) are of
+  (ENT-REG) at the parts `descend (node, pre) i`.  At the prefix 1 the half is of (ENT-SHAPE) at the child
+  (`ShapeE.split`) and its top is the callee's top at the child or a new register (`SplitN.decor`); on the way
+  of another prefix the half keeps the node and has old registers of the entry or new ones; beside the way it
+  goes to the node 0, where (ENT-PATH) with (ENT-OFF) is asked: the half beside the way has no register of the
+  callee's need.
+* `softSplit_regsE`: the same for the pieces that `+soft-split` makes, at their labels.
+
+Used by no law yet: the clauses are not in the class (section 4.89 of the report).
+-/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+/-- (ENT-SHAPE) at the prefix 1 and a node that is not 0 is `ShapeAt`. -/
+theorem ShapeE.at_one {cn : Need} {node : Nat} {e : Need} (hn : node ≠ 0) (hs : ShapeE cn node e 1) :
+    ShapeAt cn 1 node e := by
+  cases e with
+  | pair h t =>
+    rw [ShapeE] at hs
+    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
+    · exact absurd h0 hn
+    · omega
+    · exact h1
+    · exact absurd rfl h1
+  | both r h t =>
+    rw [ShapeE] at hs
+    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
+    · exact absurd h0 hn
+    · omega
+    · exact h1
+    · exact absurd rfl h1
+  | none =>
+    rw [ShapeE] at hs
+    rcases hs with h0 | h0 | h1
+    · exact absurd h0 hn
+    · omega
+    · exact h1
+  | this r =>
+    rw [ShapeE] at hs
+    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
+    · exact absurd h0 hn
+    · omega
+    · exact h1
+    · exact absurd rfl h1
+  | lax g r h t =>
+    rw [ShapeE] at hs
+    rcases hs with h0 | h0 | ⟨_, h1⟩ | ⟨h1, _⟩
+    · exact absurd h0 hn
+    · omega
+    · exact h1
+    · exact absurd rfl h1
+
+/-- The register at the top of the need that `+must` gives is new or the register at the top of the need. -/
+theorem MustN.topReg {N : Nat} {h nh : Need} {hr y : Nat} (M : MustN N h hr nh) (ht : TopReg nh y) :
+    N ≤ y ∨ TopReg h y := by
+  cases M with
+  | both r a b => exact Or.inr ht
+  | this r => exact Or.inr ht
+  | pair p q r hr =>
+    rcases ht with he | ⟨_, _, he⟩
+    · cases he
+    · cases he; exact Or.inl hr
+  | none r hr =>
+    rcases ht with he | ⟨_, _, he⟩
+    · cases he; exact Or.inl hr
+    · cases he
+
+/-- **(ENT-DECOR) at the halves of `+split-need`**: the register at the top of a half of a need of (ENT-SHAPE)
+at a node is the register at the top of the callee's need at the child, or a new register. -/
+theorem SplitN.decor {cn : Need} {node N : Nat} {e nh nt : Need} {K : List Pole} (hs : ShapeAt cn 1 node e)
+    (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N) :
+    (∀ y, TopReg nh y → TopAt cn 1 (2 * node) y ∨ y ∉ flattenNeed cn) ∧
+    (∀ y, TopReg nt y → TopAt cn 1 (2 * node + 1) y ∨ y ∉ flattenNeed cn) := by
+  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
+  cases S with
+  | pair p q =>
+    have key := ShapeAt.topAt_half cn 1 node 0 nh nt (Nat.le_refl 1)
+      (ShapeAt.root cn 1 node _ _ hs (Or.inr (Or.inr ⟨nh, nt, 0, rfl, rfl⟩)))
+    exact ⟨fun y hy => Or.inl (key.1 y hy), fun y hy => Or.inl (key.2 y hy)⟩
+  | none =>
+    refine ⟨fun y hy => ?_, fun y hy => ?_⟩ <;> (rcases hy with he | ⟨_, _, he⟩ <;> cases he)
+  | this r h t hh ht hne =>
+    refine ⟨fun y hy => ?_, fun y hy => ?_⟩
+    · rcases hy with he | ⟨_, _, he⟩
+      · cases he; exact Or.inr (hnew _ hh)
+      · cases he
+    · rcases hy with he | ⟨_, _, he⟩
+      · cases he; exact Or.inr (hnew _ ht)
+      · cases he
+  | both r h t hr tr nh nt M1 M2 =>
+    have key := ShapeAt.topAt_half cn 1 node r h t (Nat.le_refl 1) hs
+    refine ⟨fun y hy => ?_, fun y hy => ?_⟩
+    · rcases M1.topReg hy with h1 | h1
+      · exact Or.inr (hnew y h1)
+      · exact Or.inl (key.1 y h1)
+    · rcases M2.topReg hy with h1 | h1
+      · exact Or.inr (hnew y h1)
+      · exact Or.inl (key.2 y h1)
+
+/-- At a prefix that is not 1 a half keeps the node or goes to the node 0. -/
+theorem descend_path {node pre : Nat} (hn : node ≠ 0) (h1 : pre ≠ 1) (i : Nat) :
+    (descend (node, pre) i).1 = 0 ∨ (descend (node, pre) i).1 = node := by
+  unfold descend softHalves
+  by_cases h0 : pre = 0
+  · by_cases hi : i = 0 <;> simp [hn, h0, hi]
+  · by_cases hc : cap pre = 2 <;> by_cases hi : i = 0 <;> simp [hn, h1, h0, hc, hi]
+
+/-- **`+split-need` hands (ENT-REG) on to both halves**, at the parts that `+soft-split` names them at.  `hP` is
+(ENT-PATH) with (ENT-OFF) at the entry: at a prefix that is not 1 the need is a pair whose half beside the way
+has no register of the callee's need, nothing, or a `%this` whose register is none of the callee's. -/
+theorem RegsE.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
+    (hR : RegsE cn node e) (hS : ShapeE cn node e pre) (S : SplitN N e nh nt K)
+    (hN : ∀ r ∈ flattenNeed cn, r < N)
+    (hreg : ∀ r ∈ flattenNeed nh ++ flattenNeed nt, r ∈ flattenNeed e ∨ N ≤ r)
+    (hP : node ≠ 0 → pre ≠ 1 →
+      (∃ a b, e = Need.pair a b ∧
+        ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
+        ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
+      e = Need.none ∨ ∃ r, e = Need.this r ∧ r ∉ flattenNeed cn) :
+    RegsE cn (descend (node, pre) 0).1 nh ∧ RegsE cn (descend (node, pre) 1).1 nt := by
+  obtain ⟨S0, S1⟩ := ShapeE.split hS S
+  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
+  by_cases hn : node = 0
+  · subst hn
+    have h0 : ∀ y ∈ flattenNeed nh ++ flattenNeed nt, y ∉ flattenNeed cn := by
+      intro y hy
+      rcases hreg y hy with h | h
+      · rcases hR y h with hr | hno
+        · have := RegAt.ge cn 1 0 y hr; omega
+        · exact hno
+      · exact hnew y h
+    exact ⟨fun y hy => Or.inr (h0 y (List.mem_append_left _ hy)),
+      fun y hy => Or.inr (h0 y (List.mem_append_right _ hy))⟩
+  by_cases h1 : pre = 1
+  · subst h1
+    obtain ⟨d0, d1⟩ := descend_one' hn
+    rw [d0] at S0 ⊢; rw [d1] at S1 ⊢
+    obtain ⟨c0, c1⟩ := SplitN.decor (ShapeE.at_one hn hS) S hN
+    exact ⟨ShapeAt.regsE (ShapeE.at_one (by omega) S0) c0, ShapeAt.regsE (ShapeE.at_one (by omega) S1) c1⟩
+  · have hoff : ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed nh, y ∈ flattenNeed e → y ∉ flattenNeed cn) ∧
+        ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed nt, y ∈ flattenNeed e → y ∉ flattenNeed cn) := by
+      rcases hP hn h1 with ⟨a, b, rfl, ha, hb⟩ | rfl | ⟨r, rfl, hr⟩
+      · cases S; exact ⟨fun h y hy _ => ha h y hy, fun h y hy _ => hb h y hy⟩
+      · refine ⟨fun _ y _ hy => ?_, fun _ y _ hy => ?_⟩ <;> simp [flattenNeed] at hy
+      · refine ⟨fun _ y _ hy => ?_, fun _ y _ hy => ?_⟩ <;>
+          (have hyr : y = r := by simpa [flattenNeed] using hy) <;> (subst hyr; exact hr)
+    have key : ∀ (i : Nat) (x : Need), (∀ y ∈ flattenNeed x, y ∈ flattenNeed e ∨ N ≤ y) →
+        ((descend (node, pre) i).1 = 0 → ∀ y ∈ flattenNeed x, y ∈ flattenNeed e → y ∉ flattenNeed cn) →
+        RegsE cn (descend (node, pre) i).1 x := by
+      intro i x hx ho y hy
+      rcases descend_path hn h1 i with h0 | hs
+      · rcases hx y hy with h | h
+        · exact Or.inr (ho h0 y hy h)
+        · exact Or.inr (hnew y h)
+      · rw [hs]
+        rcases hx y hy with h | h
+        · exact hR y h
+        · exact Or.inr (hnew y h)
+    exact ⟨key 0 nh (fun y hy => hreg y (List.mem_append_left _ hy)) hoff.1,
+      key 1 nt (fun y hy => hreg y (List.mem_append_right _ hy)) hoff.2⟩
+
+/-- **The pieces of `+soft-split`** (Hoon line 5356) are of (ENT-REG) at their labels, when the entry is of
+(ENT-REG), (ENT-SHAPE) and (ENT-PATH) with (ENT-OFF) at its label, for a need `cn` whose registers are old. -/
+theorem softSplit_regsE {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
+    ∀ p, HoonMap.get s.sofp e.o = some p → RegsE cn p.node e.sure.ned → ShapeE cn p.node e.sure.ned p.pre →
+      (p.node ≠ 0 → p.pre ≠ 1 →
+        (∃ a b, e.sure.ned = Need.pair a b ∧
+          ((descend (p.node, p.pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
+          ((descend (p.node, p.pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
+        e.sure.ned = Need.none ∨ ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed cn) →
+      ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → RegsE cn q.node b.sure.ned := by
+  obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
+  intro p hp hR hS hP b hb q hq
+  rw [hg] at hp; cases hp
+  obtain ⟨_, _, _, _, c3⟩ := mkPiece_st e3
+  obtain ⟨_, _, _, f4, c4⟩ := mkPiece_st e4
+  obtain ⟨S0, S1⟩ := RegsE.split hR hS S hcn (fun r hr => (hrg r hr).2) hP
+  rcases List.mem_append.1 hb with hb | hb
+  · rcases c3 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb
+      have hbe := List.mem_singleton.1 hb
+      subst hbe
+      have h4 := f4 g1.bo (by rw [eb]; show g1.bo ≠ g1.bo + 1; omega)
+      have hq' : HoonMap.get s'.sofp g1.bo = some q := hq
+      rw [h4] at hq'
+      have ec' : HoonMap.get s3.sofp g1.bo = some ⟨p1.o, (descend (p1.node, p1.pre) 0).1,
+          (descend (p1.node, p1.pre) 0).2⟩ := ec
+      rw [ec'] at hq'; cases hq'
+      exact S0
+  · rcases c4 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb
+      have hbe := List.mem_singleton.1 hb
+      subst hbe
+      have hq' : HoonMap.get s'.sofp s3.g.bo = some q := hq
+      rw [ec] at hq'; cases hq'
+      exact S1
+
+end Formalization.SkaModel.RunSpec
