@@ -204,7 +204,7 @@ theorem BondPos.gate {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : Req
         ∃ m, sp.node ≠ 0 ∧ under sp.node m ∧ TopAt c.ned 1 m y ∧
           ∀ k, k ≠ 0 → Piece k → ¬ (under k m ∧ k ≠ m)) :
     BondPos s' := by
-  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+  refine hB.step bAlg (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
     (fun l p hl => ?_) ?_
   · rcases hsp l p hl with ⟨h1, _⟩ | ⟨h1, h2, _⟩
     · exact ⟨l, p, h1, rfl, Sub.refl _⟩
@@ -524,7 +524,7 @@ theorem softInto_bondPos {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out 
           exact ⟨b, rfl, rfl⟩
       cases hc : HoonMap.get s.soft p.o with
       | none =>
-        refine hB.step (fun o c' hc' => ⟨c', by rw [hsoft'] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+        refine hB.step bAlg (fun o c' hc' => ⟨c', by rw [hsoft'] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
           (fun l q hlq => ?_) ?_
         · rcases labs l q hlq with ⟨h1, _⟩ | ⟨h1, h2, _⟩
           · exact ⟨l, q, h1, rfl, Sub.refl _⟩

@@ -1,6 +1,7 @@
 import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunOps
+import lemmas.RunS.RunBondStep
 
 /-! # The walk of `+mede` over a need with entries at blocks and at soft labels (track RN1, Opus 5.5, 2026-12-16)
 
@@ -1099,5 +1100,108 @@ theorem walkM {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf TM)
       rwa [List.map_map] at this)
     (fun e' he' => w1.plain_next (hpl _ (List.mem_cons_of_mem _ (List.mem_map_of_mem he'))))
   exact wkM_cons hok hw' hno w1 w2
+
+/-- A register of the requests at the labels of the call `o`: the request, its label and the part. -/
+theorem treg_pend_lab {s : GenSf TM} {L : List Req} {o : Nat} {G : List Taken} (h : pend s L o = some G) {x : Nat}
+    (hx : TReg G x) : ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧ x ∈ flattenNeed q.sur.ned := by
+  obtain ⟨t, ht, hx⟩ := hx
+  unfold pend at h
+  obtain ⟨q, hq, hf⟩ := mapM_mem h t ht
+  obtain ⟨hq1, hq2⟩ := List.mem_filter.1 hq
+  unfold atBond at hq2
+  unfold takePend at hf
+  cases hp : HoonMap.get s.sofp q.o with
+  | none => rw [hp] at hf; cases hf
+  | some p =>
+    rw [hp] at hf hq2
+    simp only [Option.bind_some] at hf
+    split at hf
+    · cases hf
+      exact ⟨q, hq1, p, hp, by simpa using hq2, hx⟩
+    · cases hf
+
+/-- **(BOND-POS) IS KEPT BY THE WALK OF `+mede`** (the gate at the entries at soft labels, Hoon lines 5975 to
+6006, `+crash-need` line 6086; thirty-fourth run): from `StOK`, (LAB-REQ), and the clauses of the entries of the
+walk against the needs of their callees (`EntQ`, `ShQ`, which the class of the round gives).  The walk puts the
+immediates of the known leaves in front of the block of the bond (`WkM.bond`): each is into a new register or
+into a register of an entry at a label of the call (`WkM.cut`), which stands at the node of that label
+((ENT-REG)); the labels of the walk are retired, the other labels and the old records are apart from it
+((NODES), (LAB-REQ)); and a record that the walk makes holds every register below its node ((REQ-SHAPE),
+`WkM.rsh`) and none of an immediate (`WkM.kbr`: a need names a register once). -/
+theorem WkM.bondPos {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (W : WkM N s s' L K H KB R) (hB : BondPos s)
+    (al : BAlg) (hok : StOK s) (hR : ReqN s) (hE : ∀ q ∈ L, EntQ s q) (hsh : ∀ q ∈ L, ShQ s q) : BondPos s' := by
+  have old : ∀ o c', HoonMap.get s'.soft o = some c' →
+      ∃ c, HoonMap.get s.soft o = some c ∧ c' = { c with req := R o ++ c.req } := by
+    intro o c' hc'
+    rw [W.soft o] at hc'
+    cases hc : HoonMap.get s.soft o with
+    | none => rw [hc] at hc'; cases hc'
+    | some c => rw [hc] at hc'; cases hc'; exact ⟨c, rfl, rfl⟩
+  have hspo : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p ∧ l ∉ L.map (·.o) := by
+    intro l p hl
+    rw [W.sofp l] at hl
+    by_cases hm : l ∈ L.map (·.o)
+    · rw [if_pos hm] at hl; cases hl
+    · rw [if_neg hm] at hl; exact ⟨hl, hm⟩
+  refine hB.step al ?_ (fun l' p' hl' => ⟨l', p', (hspo l' p' hl').1, rfl, al.subRefl _⟩) ?_
+  · intro o c' hc'
+    obtain ⟨c, hc, rfl⟩ := old o c' hc'
+    refine ⟨c, hc, rfl, fun q hq => ?_⟩
+    rcases List.mem_append.1 hq with hq | hq
+    · obtain ⟨q0, _, p, hp, hpo, hs⟩ := W.rsb o q hq
+      refine Or.inr ⟨q0.o, p, hp, hpo, ?_⟩
+      rcases hs with e | e | h'
+      · exact Or.inl e
+      · rw [e]; exact al.subRefl _
+      · exact Or.inr h'
+    · exact Or.inl hq
+  · intro o c' hc' b' hb'
+    obtain ⟨c, hc, rfl⟩ := old o c' hc'
+    rw [W.unpM o] at hb'
+    cases hb : HoonMap.get (Raw.unpM s.g) o with
+    | none => rw [hb] at hb'; cases hb'
+    | some b =>
+      rw [hb] at hb'
+      cases hb'
+      refine ⟨b, _, rfl, rfl, fun op hop y hy => ?_⟩
+      rw [W.bond o c hc] at hop
+      obtain ⟨q, hq, rfl⟩ := mem_immOps hop
+      have hyq : y = q.1 := by simpa [Opt.poleRegs] using hy
+      subst hyq
+      have hnd := (hok.dom.shape o c hc).nodup
+      obtain ⟨G, hG, hkb, _⟩ := W.cut o c hc
+      have hfree : q.1 ∉ flattenNeed c.ned →
+          (∀ z ∈ R o ++ c.req, z.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 z.2.2.1 q.1) ∧
+          ∀ l p, HoonMap.get s'.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node q.1 :=
+        fun hno => ⟨fun _ _ _ => al.nmem _ _ _ _ hno, fun _ _ _ _ _ => al.nmem _ _ _ _ hno⟩
+      rcases hkb q hq with ht | hnew
+      · obtain ⟨e, he, p, hp, hpo, hye⟩ := treg_pend_lab hG ht
+        subst hpo
+        have hEnt := hE e he p hp c hc
+        rcases hEnt.regs _ hye with hr | hno
+        · refine ⟨fun z hz hz0 hbel => ?_, fun l p' hl hpo' hp0 => ?_⟩
+          · rcases List.mem_append.1 hz with hz | hz
+            · -- a record of the walk
+              rcases W.rpr p.o z hz with h0 | hpre | ⟨e3, he3, p3, hp3, hpo3, hpre3, hn3, hu3⟩
+              · exact hz0 h0
+              · have hS := (W.rsh p.o c.ned (fun q' hq' p' hp' ho' =>
+                  ⟨(hE q' hq' p' hp' c (by rw [ho']; exact hc)).shape,
+                    (hsh q' hq' p' hp' c (by rw [ho']; exact hc)).2⟩) z hz).1
+                exact W.kbr p.o q hq z hz (al.below _ _ _ _ _ hz0 hpre hS hbel)
+              · by_cases hl : e3.o = e.o
+                · rw [hl, hp] at hp3
+                  cases hp3
+                  have hP := hEnt.path
+                  rw [hpre3] at hP
+                  exact al.nmem _ _ _ _ (hP.zero_off _ hye) hbel
+                · have hap : NApart p3.node p.node := hok.dom.nodes e3.o e.o p3 p hp3 hp hl hpo3
+                  exact al.apart _ _ _ _ hnd hr hz0 (al.sub _ _ _ hap (Or.inr ⟨hn3, hu3⟩)).symm hbel
+            · exact al.apart _ _ _ _ hnd hr hz0 (hR.2 e.o p hp c hc z hz) hbel
+          · obtain ⟨hl', hnm⟩ := hspo l p' hl
+            have hne : e.o ≠ l := fun e' => hnm (List.mem_map.2 ⟨e, he, e'⟩)
+            exact al.apart _ _ _ _ hnd hr hp0 (hok.dom.nodes e.o l p p' hp hl' hne hpo'.symm)
+        · exact hfree hno
+      · exact hfree (fun hm => by have := (hok.soft.regs o c hc).1 _ hm; omega)
 
 end Formalization.SkaModel.RunSpec

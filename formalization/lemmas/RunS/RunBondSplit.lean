@@ -81,7 +81,7 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       · exact Or.inl (old h2)
       · rw [h2]; exact Or.inr ⟨rfl, Or.inl rfl⟩
     · rw [h1]; exact Or.inr ⟨rfl, Or.inr rfl⟩
-  refine hB.stepRaw hok (fun k _ => by rw [hcond])
+  refine hB.stepRaw bAlg hok (fun k _ => by rw [hcond])
     (fun o c' hc' => ⟨c', by rw [hsoft] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) ?_ ?_
   · intro l q hl
     rcases labs l q hl with ⟨h1, _⟩ | ⟨ho, hn | hn⟩

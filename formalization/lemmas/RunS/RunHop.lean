@@ -1290,6 +1290,70 @@ theorem BondPos.frame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft
 theorem BondPos.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : BondPos s :=
   fun o c hc => by rw [h o] at hc; cases hc
 
+/-- The node `n` is inside the node `a`, or is no node (0). -/
+def Sub (a n : Nat) : Prop := n = 0 ∨ (a ≠ 0 ∧ under a n)
+
+/-- **The pure facts about nodes and needs that the gates of (BOND-POS) use**, as ONE hypothesis of the gates.
+They are theorems (`bAlg` of `RunBondAlg.lean` proves the structure); their proofs are in files that the laws
+do not import (`RunMedeSoft.lean`, `RunSoftGate.lean`, `RunEntStep.lean`), so a gate that a law cites takes them
+as an argument and `run_bondPos` hands them in.  No top takes it. -/
+structure BAlg : Prop where
+  refl : ∀ a, under a a
+  one : ∀ n, 1 ≤ n → under 1 n
+  up : ∀ (cn : Need) (a n m y : Nat), 1 ≤ a → under a n → under n m → BelowAt cn a m y → BelowAt cn a n y
+  nmem : ∀ (cn : Need) (a node y : Nat), y ∉ flattenNeed cn → ¬ BelowAt cn a node y
+  apart : ∀ (cn : Need) (n k y : Nat), (flattenNeed cn).Nodup → RegAt cn 1 n y → k ≠ 0 → NApart n k →
+    ¬ BelowAt cn 1 k y
+  below : ∀ (cn : Need) (node : Nat) (e : Need) (pre y : Nat), node ≠ 0 → pre ≠ 0 → ShapeE cn node e pre →
+    BelowAt cn 1 node y → y ∈ flattenNeed e
+  sub : ∀ a b n, NApart a b → Sub a n → NApart n b
+
+theorem BAlg.subRefl (al : BAlg) (a : Nat) : Sub a a := by
+  by_cases h : a = 0
+  · exact Or.inl h
+  · exact Or.inr ⟨h, al.refl a⟩
+
+/-- **What a step owes to (BOND-POS)** (the frame that the gates of a soft call are to pay; used by no law
+yet).  A step keeps (BOND-POS) when (1) every open call behind it is the open call at the same block before it,
+with the same callee's need, and each of its recorded requests is an old one or is at a node at or under the
+node of an old soft label of the call (`Sub`); (2) every soft label behind it names the call of an old soft
+label, at a node at or under the node of that label; (3) the body of the block of the bond of every open call
+is the old body with ops in front, and each of these ops names only registers that stand strictly below the top
+at no node of a recorded request and of a soft label of the call in the state behind. -/
+theorem BondPos.step {s s' : GenSf TM} (h : BondPos s) (al : BAlg)
+    (hso : ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c ∧ c'.ned = c.ned ∧
+      ∀ q ∈ c'.req, q ∈ c.req ∨ ∃ l p, HoonMap.get s.sofp l = some p ∧ p.o = o ∧ Sub p.node q.2.2.1)
+    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+      Sub p.node p'.node)
+    (hbl : ∀ o c', HoonMap.get s'.soft o = some c' → ∀ b', HoonMap.get (unpM s'.g) o = some b' →
+      ∃ b K, HoonMap.get (unpM s.g) o = some b ∧ b'.body = K ++ b.body ∧
+        ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op,
+          (∀ q ∈ c'.req, q.2.2.1 ≠ 0 → ¬ BelowAt c'.ned 1 q.2.2.1 y) ∧
+          ∀ l p, HoonMap.get s'.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c'.ned 1 p.node y) :
+    BondPos s' := by
+  intro o c' hc' b' hb' op hop y hy
+  obtain ⟨c, hc, hned, hreq⟩ := hso o c' hc'
+  obtain ⟨b, K, hb, hbody, hK⟩ := hbl o c' hc' b' hb'
+  rw [hbody] at hop
+  rcases List.mem_append.1 hop with hop | hop
+  · exact hK op hop y hy
+  · have h0 := h o c hc b hb op hop y hy
+    have up : ∀ (l : Nat) (p : SoftPart) (m : Nat), HoonMap.get s.sofp l = some p → p.o = o → Sub p.node m →
+        m ≠ 0 → ¬ BelowAt c.ned 1 m y := by
+      intro l p m hp hpo hsub hm hbel
+      rcases hsub with e | ⟨hp0, hu⟩
+      · exact hm e
+      · exact h0.2 l p hp hpo hp0
+          (al.up c.ned 1 p.node m y (Nat.le_refl 1) (al.one _ (by omega)) hu hbel)
+    refine ⟨fun q hq hq0 hbel => ?_, fun l' p' hp' ho' hn0 hbel => ?_⟩
+    · rw [hned] at hbel
+      rcases hreq q hq with hq' | ⟨l, p, hp, hpo, hsub⟩
+      · exact h0.1 q hq' hq0 hbel
+      · exact up l p _ hp hpo hsub hq0 hbel
+    · rw [hned] at hbel
+      obtain ⟨l, p, hp, hpo, hsub⟩ := hsp l' p' hp'
+      exact up l p _ hp (by rw [← hpo]; exact ho') hsub hn0 hbel
+
 /-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
