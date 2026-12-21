@@ -37,7 +37,7 @@ theorem setTag_retT {g0 g : Gen TM} (k : KeepsR g0 g) (o : Nat) (region : List N
       · exact h
     refine ⟨(), { g with tags := HoonMap.put g.tags o region }, by simp [setTag, hd],
       ⟨⟨k.keep.drop, k.keep.blk, fun o' h => tg o' (k.keep.tag o' h), k.keep.bo, fun o' b t ho hb hf => ?_,
-        fun o' ho hn => ?_⟩, k.re⟩, Or.inr ?_, rfl, rfl, fun x h => h, fun x h => h.imp id (tg x)⟩
+        fun o' ho hn => ?_, k.keep.term⟩, k.re⟩, Or.inr ?_, rfl, rfl, fun x h => h, fun x h => h.imp id (tg x)⟩
     · obtain ⟨b', t', hb', hf', h', hp'⟩ := k.keep.hop o' b t ho hb hf
       exact ⟨b', t', hb', hf', h'.imp id (tg o'), hp'⟩
     · show HoonMap.get (HoonMap.put g.tags o region) o' = none
@@ -51,7 +51,7 @@ theorem setTag_retT {g0 g : Gen TM} (k : KeepsR g0 g) (o : Nat) (region : List N
 /-- **`+past` returns** where `+hinted` of the formula is defined: the need as it was, or its sure part as the
 entry of the new block `bo-gen`, which has a tag. -/
 theorem pastL_ret {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinted cod nom = some b) (nex : NextL LS)
-    (region : List Nat) (g : Gen TM) :
+    (region : List Nat) (g : Gen TM) (hth : FinB g ⟨[], [], Termin.hop nex.th⟩) :
     Ret (pastL cod nex nom region : CM TM (NextL LS)) g (fun r g' => KeepsR g g' ∧ (r = nex ∨
       (r = ⟨⟨Sure.bunt, ⟨g.bo, [], nex.laz.sure⟩ :: nex.laz.ents⟩, jmp0 g.bo⟩ ∧ Blk g' g.bo ∧ PlainOK g' g.bo ∧
         g'.bo = g.bo + 1))) := by
@@ -65,7 +65,7 @@ theorem pastL_ret {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinted 
     cases b with
     | false => exact Ret.pure ⟨KeepsR.refl g, Or.inl rfl⟩
     | true =>
-      refine Ret.bind (emit_retB _ g).eqn fun o g1 h1 => ?_
+      refine Ret.bind (emit_retB _ g hth).eqn fun o g1 h1 => ?_
       obtain ⟨⟨k1, eo, eb, hbo⟩, e1⟩ := h1
       subst eo
       refine Ret.bind (setTag_retT k1 g.bo region (Nat.le_refl _) (by omega)).eqn fun _ g2 h2 => ?_
@@ -76,12 +76,12 @@ theorem pastL_ret {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinted 
 of the formula is defined; `sofp.gen` is the same; the need handed back has `GoalOK`; it is the need as it was,
 or its sure part as the one new entry, at the old `bo-gen`. -/
 theorem pastL_keeps {cod : Bell → Option Bool} {nom : Nomm} (hh : ∃ b, hinted cod nom = some b) {nex : NextL LS}
-    (region : List Nat) {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz) :
+    (region : List Nat) {s : GenSf TM} (hf : Fresh s) (hg : GoalOK s nex.laz) (hth : ThOK s nex.th) :
     Ret (Comp.liftS (pastL cod nex nom region) : CMS TM (NextL LS)) s (fun r s' => KeepsL s s' ∧
       GoalOK s' r.laz ∧ (r = nex ∨
         (r = ⟨⟨Sure.bunt, ⟨s.g.bo, [], nex.laz.sure⟩ :: nex.laz.ents⟩, jmp0 s.g.bo⟩ ∧
           s'.g.bo = s.g.bo + 1))) := by
-  refine (Ret.liftS (pastL_ret hh nex region s.g).eqn).mono fun r s' h => ?_
+  refine (Ret.liftS (pastL_ret hh nex region s.g hth.hop).eqn).mono fun r s' h => ?_
   obtain ⟨⟨⟨kR, hcase⟩, eqn⟩, hsoft, hsofp⟩ := h
   have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
   have hg' : GoalOK s' nex.laz := hg.keepF kl.keepsM.keepsF fun e he p hp => by rw [hsofp]; exact hp

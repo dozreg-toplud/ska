@@ -1,4 +1,4 @@
-import lemmas.RunS.RunLook
+import lemmas.Total.Term
 
 /-! # Totality of `+run`, the frame and the base arms (track TOT, 2026-12-17)
 
@@ -89,12 +89,15 @@ structure Keeps (g g' : Gen TM) : Prop where
       ((HoonMap.get g.tags o).isSome = true → b.par = [] → b'.par = [])
   /-- A tag is put only at a label made by the step. -/
   untag : ∀ o, (o < g.bo ∨ g'.bo ≤ o) → HoonMap.get g.tags o = none → HoonMap.get g'.tags o = none
+  /-- (TERM), run twelve: the terminators stay well formed (`Term.lean`; rows `totTerm*`, run V1). -/
+  term : TermOK g → TermOK g'
 
 /-- The blocks and the tags are the same. -/
 theorem Keeps.same {g g' : Gen TM} (hd : g'.drop = g.drop) (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags)
     (hbo : g.bo ≤ g'.bo) : Keeps g g' :=
   ⟨hd, fun _ h => by rw [hb]; exact h, fun _ h => by rw [ht]; exact h, hbo,
-    fun o b t _ h hf => ⟨b, t, by rw [hb]; exact h, hf, Or.inl rfl, fun _ hp => hp⟩, fun _ _ h => by rw [ht]; exact h⟩
+    fun o b t _ h hf => ⟨b, t, by rw [hb]; exact h, hf, Or.inl rfl, fun _ hp => hp⟩, fun _ _ h => by rw [ht]; exact h,
+    fun h => by show TermB g'.blocks g'.bo; rw [hb]; exact h.le hbo⟩
 
 theorem Keeps.refl (g : Gen TM) : Keeps g g := Keeps.same rfl rfl rfl (Nat.le_refl _)
 
@@ -111,7 +114,8 @@ theorem Keeps.trans {g g' g'' : Gen TM} (h : Keeps g g') (h' : Keeps g' g'') : K
         · exact Or.inr h2
       · exact Or.inr (h'.tag o h1),
     fun o ho hn => h'.untag o (ho.elim (fun l => Or.inl (Nat.lt_of_lt_of_le l h.bo)) Or.inr)
-      (h.untag o (ho.elim Or.inl (fun l => Or.inr (Nat.le_trans h'.bo l))) hn)⟩
+      (h.untag o (ho.elim Or.inl (fun l => Or.inr (Nat.le_trans h'.bo l))) hn),
+    fun h0 => h'.term (h.term h0)⟩
 
 /-- `+add-ops` at `o` returns: the state drops code, or `o` is a block. -/
 def Blk (g : Gen TM) (o : Nat) : Prop := g.drop = true ∨ (HoonMap.get g.blocks o).isSome = true
@@ -124,6 +128,100 @@ theorem Blk.keep {g g' : Gen TM} {o : Nat} (h : Blk g o) (k : Keeps g g') : Blk 
 
 theorem Tag.keep {g g' : Gen TM} {o : Nat} (h : Tag g o) (k : Keeps g g') : Tag g' o :=
   h.elim (fun hd => Or.inl (k.drop.trans hd)) (fun hb => Or.inr (k.tag o hb))
+
+/-- **What `+emit` asks of a block** (run twelve): the state drops code, or the terminator is well formed in the
+blocks of the state (`FinOK`). -/
+def FinB (g : Gen TM) (b : Blob) : Prop := g.drop = true ∨ FinOK g.blocks b.fin
+
+/-- A terminator with no jump and no label (`%don`, `[%bom ~]`, `%jmp`, `%jmf`, `%jsp`, `%jsf`). -/
+theorem FinB.leaf {g : Gen TM} {b : Blob} (hj : jmpsOf b.fin = []) (hb : bomLabel b.fin = none) : FinB g b :=
+  Or.inr (FinOK.leaf hj hb)
+
+/-- A hop with no argument to a block. -/
+theorem FinB.hop {g : Gen TM} {par : List Nat} {body : List Pole} {t : Jmp} (hb : Blk g t.there)
+    (ha : t.args = []) : FinB g ⟨par, body, Termin.hop t⟩ :=
+  hb.imp id fun h => FinOK.hop h ha
+
+theorem FinB.hop0 {g : Gen TM} {par : List Nat} {body : List Pole} {o : Nat} (hb : Blk g o) :
+    FinB g ⟨par, body, Termin.hop (jmp0 o)⟩ := FinB.hop hb rfl
+
+/-- A hop with arguments to a block that has a parameter. -/
+theorem FinB.hopA {g : Gen TM} {par : List Nat} {body : List Pole} {t : Jmp}
+    (hb : g.drop = true ∨ ∃ b', HoonMap.get g.blocks t.there = some b' ∧ (t.args ≠ [] → b'.par ≠ [])) :
+    FinB g ⟨par, body, Termin.hop t⟩ :=
+  hb.imp id fun ⟨_, h, hp⟩ => FinOK.hopA h hp
+
+/-- A terminator with two jumps, neither with an argument, to two blocks. -/
+theorem FinB.two {g : Gen TM} {b : Blob} {z o : Jmp} (hj : jmpsOf b.fin = [z, o])
+    (hl : ∀ n r z' o', b.fin ≠ Termin.lti n r z' o') (hz : Blk g z.there) (haz : z.args = [])
+    (ho : Blk g o.there) (hao : o.args = []) : FinB g b := by
+  rcases hz with hd | hz
+  · exact Or.inl hd
+  · rcases ho with hd | ho
+    · exact Or.inl hd
+    · exact Or.inr (FinOK.two hj hl hz haz ho hao)
+
+theorem FinB.clq {g : Gen TM} {par : List Nat} {body : List Pole} {r : Nat} {z o : Jmp} (hz : Blk g z.there)
+    (haz : z.args = []) (ho : Blk g o.there) (hao : o.args = []) : FinB g ⟨par, body, Termin.clq r z o⟩ :=
+  FinB.two rfl (fun _ _ _ _ e => by cases e) hz haz ho hao
+
+theorem FinB.eqq {g : Gen TM} {par : List Nat} {body : List Pole} {l r : Nat} {z o : Jmp} (hz : Blk g z.there)
+    (haz : z.args = []) (ho : Blk g o.there) (hao : o.args = []) : FinB g ⟨par, body, Termin.eqq l r z o⟩ :=
+  FinB.two rfl (fun _ _ _ _ e => by cases e) hz haz ho hao
+
+theorem FinB.brn {g : Gen TM} {par : List Nat} {body : List Pole} {r : Nat} {z o : Jmp} (hz : Blk g z.there)
+    (haz : z.args = []) (ho : Blk g o.there) (hao : o.args = []) : FinB g ⟨par, body, Termin.brn r z o⟩ :=
+  FinB.two rfl (fun _ _ _ _ e => by cases e) hz haz ho hao
+
+theorem FinB.brz {g : Gen TM} {par : List Nat} {body : List Pole} {r : Nat} {z o : Jmp} (hz : Blk g z.there)
+    (haz : z.args = []) (ho : Blk g o.there) (hao : o.args = []) : FinB g ⟨par, body, Termin.brz r z o⟩ :=
+  FinB.two rfl (fun _ _ _ _ e => by cases e) hz haz ho hao
+
+/-- A `%bom` whose label, if it has one, is a block. -/
+theorem FinB.bom {g : Gen TM} {par : List Nat} {body : List Pole} {miss : Option Nat}
+    (hm : ∀ x, miss = some x → Blk g x) : FinB g ⟨par, body, Termin.bom miss⟩ := by
+  cases miss with
+  | none => exact FinB.leaf rfl rfl
+  | some x =>
+    refine (hm x rfl).imp id fun h => ⟨fun t ht => ?_, fun y hy => ?_, fun _ _ _ _ e => ?_, fun j hj => ?_⟩
+    · cases ht
+    · cases hy; exact h
+    · cases e
+    · cases hj
+
+/-- **What the leaves ask of the jumps of a goal** (run twelve): no argument, to a block.  It follows from
+(TH) (`GoalPre.goalB`, `RetRun.lean`). -/
+def GoalB (g : Gen TM) : CGoalL LS → Prop
+  | CGoalL.next _ th => Blk g th.there ∧ th.args = []
+  | CGoalL.pick z o => (Blk g z.there ∧ z.args = []) ∧ Blk g o.there ∧ o.args = []
+  | CGoalL.done => True
+
+theorem GoalB.keep {g g' : Gen TM} {goal : CGoalL LS} (h : GoalB g goal) (k : Keeps g g') : GoalB g' goal := by
+  cases goal with
+  | next laz th => exact ⟨h.1.keep k, h.2⟩
+  | pick z o => exact ⟨⟨h.1.1.keep k, h.1.2⟩, h.2.1.keep k, h.2.2⟩
+  | done => trivial
+
+theorem GoalB.hop {g : Gen TM} {par : List Nat} {body : List Pole} {laz : Lazy LS} {th : Jmp}
+    (h : GoalB g (CGoalL.next laz th)) : FinB g ⟨par, body, Termin.hop th⟩ := FinB.hop h.1 h.2
+
+theorem GoalB.brn {g : Gen TM} {par : List Nat} {body : List Pole} {r : Nat} {z o : Jmp}
+    (h : GoalB g (CGoalL.pick z o)) : FinB g ⟨par, body, Termin.brn r z o⟩ := FinB.brn h.1.1 h.1.2 h.2.1 h.2.2
+
+theorem GoalB.clq {g : Gen TM} {par : List Nat} {body : List Pole} {r : Nat} {z o : Jmp}
+    (h : GoalB g (CGoalL.pick z o)) : FinB g ⟨par, body, Termin.clq r z o⟩ := FinB.clq h.1.1 h.1.2 h.2.1 h.2.2
+
+theorem GoalB.eqq {g : Gen TM} {par : List Nat} {body : List Pole} {l r : Nat} {z o : Jmp}
+    (h : GoalB g (CGoalL.pick z o)) : FinB g ⟨par, body, Termin.eqq l r z o⟩ := FinB.eqq h.1.1 h.1.2 h.2.1 h.2.2
+
+/-- The label of the `%bom` of `[%0 0]` is the target of a goal `%next`, a block: `miss_blk goal hgb` closes
+`∀ x, (match goal with | CGoalL.next _ th => some th.there | _ => none) = some x → Blk g x` from
+`hgb : GoalB g goal` (the matcher is the model's, so the fact is proved where it is used). -/
+macro "miss_blk" g:ident h:ident : tactic =>
+  `(tactic| (intro x hx; cases $g:ident with
+    | next laz th => cases hx; exact ($h).1
+    | pick z o => cases hx
+    | done => cases hx))
 
 /-- `+insert-hop` at `o` returns (Hoon: `+meet-lax` at a lazy block): the state drops code, or `o` is a block
 with no parameter that ends in a hop.  Run six; row `totEntHop` (run T21). -/
@@ -247,7 +345,7 @@ theorem RetK.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen T
 theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, Keeps.same rfl rfl rfl (Nat.le_refl _)⟩
 
 /-- `+emit` returns, the label is `bo-gen`, and it is a block afterwards. -/
-theorem emit_ret (b : Blob) (g : Gen TM) :
+theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
     Ret (emit b : CM TM Nat) g (fun o g' => Keeps g g' ∧ o = g.bo ∧ Blk g' o) := by
   by_cases hd : g.drop = true
   · exact ⟨g.bo, { g with bo := g.bo + 1 },
@@ -256,7 +354,8 @@ theorem emit_ret (b : Blob) (g : Gen TM) :
   · refine ⟨g.bo, { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
       ⟨rfl, fun o h => ?_, fun _ h => h, Nat.le_succ _, fun o b' t ho hb hf => ⟨b', t, ?_, hf, Or.inl rfl, fun _ hp => hp⟩,
-        fun _ _ h => h⟩, rfl, Or.inr ?_⟩
+        fun _ _ h => h, fun h => (h.le (Nat.le_succ _)).put_new (h.fresh (Nat.le_refl _)) h.loc.pos
+          (Nat.lt_succ_self _) (hf.resolve_left hd)⟩, rfl, Or.inr ?_⟩
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) o).isSome = true
       rw [HoonMap.get_put]; split
       · rfl
@@ -274,7 +373,7 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
     obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } },
       by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h', Nat.le_refl _,
-      fun o' b' t _ hb' hf => ?_, fun _ _ h' => h'⟩
+      fun o' b' t _ hb' hf => ?_, fun _ _ h' => h', fun h => h.put_body eb _⟩
     · show (HoonMap.get (HoonMap.put g.blocks o _) o').isSome = true
       rw [HoonMap.get_put]; split
       · rfl
@@ -417,9 +516,10 @@ def Look0L (laz : Lazy LS) : Prop := Look0 laz.sure ∧ ∀ e ∈ laz.ents, Look
 /-- **`+mede` returns**, where no entry of the need is at a soft label: under (LOOK0), with every entry at a
 block.  The label handed back is `bo-gen`. -/
 theorem medeL_ret {laz : Lazy LS} (h0 : Look0L laz) {g : Gen TM} (hb : ∀ e ∈ laz.ents, Blk g e.o) (th : Jmp)
+    (hth : FinB g ⟨[], [], Termin.hop th⟩)
     (som : Noun) : Ret (medeL th som laz : CM TM Nat) g (fun o g' => Keeps g g' ∧ o = g.bo) := by
   unfold medeL
-  refine Ret.bind (emit_ret _ g) fun o g1 ⟨k1, eo, hbo⟩ => ?_
+  refine Ret.bind (emit_ret _ g hth) fun o g1 ⟨k1, eo, hbo⟩ => ?_
   refine Ret.bind (P := fun gg g' => gg = g1 ∧ g' = g1) ⟨g1, g1, rfl, rfl, rfl⟩ fun gg g2 h => ?_
   obtain ⟨rfl, rfl⟩ := h
   split

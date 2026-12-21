@@ -108,7 +108,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hH2 : GoalOK s2 H := hH.across P2.keeps P2.retire hs
   have hs2 : SoftApart s2 H.ents nex2.laz.ents := hs.post hH.old P2.keeps P2.origin
   have ha2 : ApartT H nex2.laz := ha.post hH P2.originW (fun x hx => P2.regOrigin x hx)
-  refine Ret.bind (pastL_keeps (Hinted.some hhp) region P2.fresh P2.need) fun nex2' s3 P3 => ?_
+  refine Ret.bind (pastL_keeps (Hinted.some hhp) region P2.fresh P2.need P2.th) fun nex2' s3 P3 => ?_
   obtain ⟨k3, hg3, hpast⟩ := P3
   have hpo : PastOf s2.g.bo nex2 nex2' := hpast.imp id And.left
   have hH3 : GoalOK s3 H := hH2.keepL k3
@@ -121,7 +121,7 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hN4 : GoalOK s4 nex2'.laz := hg3.across P4.keeps P4.retire hs3
   have hs4 : SoftApart s4 nex2'.laz.ents nex1.laz.ents := hs3.post hg3.old P4.keeps P4.origin
   have ha4 : ApartT nex2'.laz nex1.laz := ha3.post hg3 P4.originW (fun x hx => P4.regOrigin x hx)
-  refine (copyLS_keeps P4.fresh P4.need hN4 hs4.symm ha4.symm).mono fun r s5 P5 => ?_
+  refine (copyLS_keeps P4.fresh P4.need hN4 hs4.symm ha4.symm P4.th).mono fun r s5 P5 => ?_
   obtain ⟨k5, hg5, horg5, hreg5, ht5⟩ := P5
   have kF : KeepsF s s5 := P2.keeps.trans (k3.keepsM.keepsF.trans (P4.keeps.trans k5.keepsM.keepsF))
   have e53 : s5.sofp = s4.sofp := k5.sofp
@@ -195,7 +195,7 @@ theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
         let nex2 ← liftS (pastL env.cod nex2 p region)
         let nex1 ← R sup p (CGoalL.next nexh.laz nex2.th) region
         copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (RunPost s (CGoalL.next laz th)) := by
-  refine Ret.bind (splitLS_keeps (nex := ⟨laz, th⟩) hf hg) fun x s1 P1 => ?_
+  refine Ret.bind (splitLS_keeps (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
   obtain ⟨hed, tel, o⟩ := x
   obtain ⟨k1, hf1, hgH, hgT, hs1, hret1, horH, horT, ho, hblk, ha1, hoWH, hoWT, hregs1, hpl, hlt⟩ := P1
   have ho' : o = s.g.bo := ho
@@ -213,7 +213,7 @@ theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hregs1' : ∀ x ∈ lazRegs hed ++ lazRegs tel, (s.g.re ≤ x ∧ x < s1.g.re) ∨ x ∈ lazRegs laz := hregs1
   clear hgH hgT hs1 ha1 hret1 horH horT hoWH hoWT hregs1
   dsimp only
-  refine Ret.bind (pastL_keeps (nex := ⟨hed, jmp0 s.g.bo⟩) (Hinted.some hhq) region hf1 hgH')
+  refine Ret.bind (pastL_keeps (nex := ⟨hed, jmp0 s.g.bo⟩) (Hinted.some hhq) region hf1 hgH' hto)
     fun nexh s2 P2 => ?_
   obtain ⟨k2, hgh, hpast⟩ := P2
   have hpo : PastOf s1.g.bo ⟨hed, jmp0 s.g.bo⟩ nexh := hpast.imp id And.left
@@ -316,7 +316,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
       KeepsL s s1 ∧ s.g.re ≤ r ∧ r < s1.g.re ∧ ThOK s1 (jmp0 o)) ?_ fun goal' s1 h1 => ?_
     · refine Ret.bind (Ret.liftS (re_retR s.g)) fun r s0 h => ?_
       obtain ⟨⟨rfl, hg0⟩, hsoft0, hsofp0⟩ := h
-      refine Ret.bind (Ret.liftS (emit_retT _ s0.g)) fun o s1 h1 => ?_
+      refine Ret.bind (Ret.liftS (emit_retT _ s0.g (FinB.leaf rfl rfl))) fun o s1 h1 => ?_
       obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft1, hsofp1⟩ := h1
       have kr0 : KeepsR s.g s0.g := by rw [hg0]; exact (OnlyRe.step s.g).keepsR
       have hre0 : s0.g.re = s.g.re + 1 := by rw [hg0]
@@ -339,7 +339,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
     refine Ret.bind (P := fun goal' s1 => goal' = CGoalL.pick z o ∧ s = s1) (Ret.pure ⟨rfl, rfl⟩)
       fun goal' s1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o1 s1 h1 => ?_
+    refine Ret.bind (Ret.liftS (emit_retT _ s.g (FinB.leaf rfl rfl))) fun o1 s1 h1 => ?_
     obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := h1
     have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hre' : s1.g.re = s.g.re := hre

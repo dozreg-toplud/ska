@@ -16,11 +16,11 @@ theorem unaryDone_eq (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nom
     unaryDone env snd nm = unaryText env snd nm := rfl
 
 /-- **`+compile-unary` returns**: `unaryDone` at the instance of `+sound`, under (HINTED), (CALLED) in the form
-`CalledM`, (N10-AXIS) and (U-STRAIGHT). -/
+`CalledM`, (N10-AXIS) and nothing else.  (Run twelve: the hypothesis (U-STRAIGHT) of run eleven is the theorem
+`unaryStraight` of `UnaryRet.lean`.) -/
 theorem unaryDone_ret {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} (hh : Hinted env.cod nm)
-    (hc : CalledM env nm) (hx : Axis10 nm) (hstr : UnaryStraight env (sndOf code) nm) :
-    (unaryDone env (sndOf code) nm).isSome = true := by
+    (hc : CalledM env nm) (hx : Axis10 nm) : (unaryDone env (sndOf code) nm).isSome = true := by
   rw [unaryDone_eq]
-  exact unaryText_ret (sndOK_sndOf code) hh hc hx hstr
+  exact unaryText_ret (sndOK_sndOf code) hh hc hx
 
 end Formalization.SkaModel.Total

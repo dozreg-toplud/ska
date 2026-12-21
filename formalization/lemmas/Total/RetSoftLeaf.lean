@@ -48,9 +48,9 @@ theorem KeepsS.of_lift {s s' : GenSf TM} (k : KeepsR s.g s'.g) (b : s.g.bo ≤ s
     KeepsS s s' := ⟨k, b, fun _ _ p h => by rw [e] at h; exact h⟩
 
 /-- `+emit` with `bo-gen`: it grows by one. -/
-theorem emit_retB (b : Blob) (g : Gen TM) :
+theorem emit_retB (b : Blob) (g : Gen TM) (hf : FinB g b) :
     Ret (emit b : CM TM Nat) g (fun o g' => KeepsR g g' ∧ o = g.bo ∧ Blk g' o ∧ g'.bo = g.bo + 1) := by
-  refine ((emit_retR b g).of_law (Q := fun _ g' => g'.bo = g.bo + 1) fun o g' e => ?_).mono
+  refine ((emit_retR b g hf).of_law (Q := fun _ g' => g'.bo = g.bo + 1) fun o g' e => ?_).mono
     fun _ g' h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.2⟩
   have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
@@ -58,14 +58,14 @@ theorem emit_retB (b : Blob) (g : Gen TM) :
   split <;> rfl
 
 /-- `+bomb` returns, with `re-gen` and `bo-gen`. -/
-theorem bombL_retB (miss : Option Nat) (g : Gen TM) :
+theorem bombL_retB (miss : Option Nat) (g : Gen TM) (hm : ∀ x, miss = some x → Blk g x) :
     Ret (bombL miss : CM TM (NextL LS)) g (fun _ g' => KeepsR g g' ∧ g.bo ≤ g'.bo) :=
-  Ret.bind (emit_retB _ g) fun _ _ h => Ret.pure ⟨h.1, by rw [h.2.2.2]; exact Nat.le_succ _⟩
+  Ret.bind (emit_retB _ g (FinB.bom hm)) fun _ _ h => Ret.pure ⟨h.1, by rw [h.2.2.2]; exact Nat.le_succ _⟩
 
 /-- `+simple-next` returns: a goal with a need is handed back as it is, from the same state, and the need made
 for another goal has no entry. -/
 theorem simpleNextL_retB (goal : CGoalL LS) (g : Gen TM)
-    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) :
+    (h0 : ∀ laz th, goal = CGoalL.next laz th → Look0L laz) (hgb : GoalB g goal) :
     Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧ g.bo ≤ g'.bo ∧ Look0L nex.laz ∧
       ((∃ laz th, goal = CGoalL.next laz th ∧ nex.laz = laz ∧ g' = g) ∨ nex.laz.ents = [])) := by
   cases goal with
@@ -74,13 +74,13 @@ theorem simpleNextL_retB (goal : CGoalL LS) (g : Gen TM)
   | done =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retB _ _) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retB _ _ (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1, by rw [h2.2.2.2]; exact Nat.le_succ _,
       look0L_ofSure_this _, Or.inr rfl⟩
   | pick z o =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retB _ _) fun o' g2 h2 => ?_
+    refine Ret.bind (emit_retB _ _ (GoalB.brn hgb)) fun o' g2 h2 => ?_
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans h2.1, by rw [h2.2.2.2]; exact Nat.le_succ _,
       look0L_ofSure_this _, Or.inr rfl⟩
 
@@ -169,13 +169,13 @@ every entry at a label below `bo-gen`. -/
 theorem runLCS2_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
-      Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) :
+      Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) (hgb : GoalB s.g goal) :
     Ret (runLCS2 env snd sup (Nomm.n0 ax) goal region) s (fun _ s' => KeepsS s s') := by
   simp only [runLCS2]
   split
-  · exact (Ret.liftS (bombL_retB _ s.g)).mono fun _ s' h => KeepsS.of_lift h.1.1 h.1.2 h.2.2
+  · exact (Ret.liftS (bombL_retB _ s.g (by miss_blk goal hgb))).mono fun _ s' h => KeepsS.of_lift h.1.1 h.1.2 h.2.2
   · rename_i hax0
-    refine Ret.bind (Ret.liftS (simpleNextL_retB goal s.g (fun laz th e => (h0 laz th e).1))) fun nex s1 h => ?_
+    refine Ret.bind (Ret.liftS (simpleNextL_retB goal s.g (fun laz th e => (h0 laz th e).1) hgb)) fun nex s1 h => ?_
     obtain ⟨⟨k1, b1, l1, hc⟩, -, hsofp⟩ := h
     have ks1 : KeepsS s s1 := KeepsS.of_lift k1 b1 hsofp
     split
@@ -201,9 +201,9 @@ theorem runLCS2_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : 
 theorem runModel_soft_n0_ret (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (ax : Nat)
     (goal : CGoalL LS) (region : List Nat) (s : GenSf TM)
     (h0 : ∀ laz th, goal = CGoalL.next laz th →
-      Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) :
+      Look0L laz ∧ ∀ e ∈ laz.ents, SoftSaneE s e ∧ e.o < s.g.bo) (hgb : GoalB s.g goal) :
     ∃ r, runModel false env snd sup (Nomm.n0 ax) goal region s = some r := by
   show ∃ r, runLCS2 env snd sup (Nomm.n0 ax) goal region s = some r
-  exact (runLCS2_n0_ret env snd sup ax goal region s h0).some
+  exact (runLCS2_n0_ret env snd sup ax goal region s h0 hgb).some
 
 end Formalization.SkaModel.Total

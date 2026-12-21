@@ -60,10 +60,10 @@ Rows `totThArgs`, `totThBlk`, `totThPlain`, `totThOld` (the jump of a goal `%nex
 a goal `%pick`), `totTh*Post` (the jump handed back): runs T12, T13. -/
 
 /-- `+emit`, with all it does to the counters. -/
-theorem emit_retT (b : Blob) (g : Gen TM) :
+theorem emit_retT (b : Blob) (g : Gen TM) (hf : FinB g b) :
     Ret (emit b : CM TM Nat) g (fun o g' => KeepsR g g' ∧ o = g.bo ∧ Blk g' o ∧ g'.re = g.re ∧
       g'.bo = g.bo + 1) := by
-  refine ((emit_retR b g).of_law (Q := fun _ g' => g'.bo = g.bo + 1) fun o g' e => ?_).mono
+  refine ((emit_retR b g hf).of_law (Q := fun _ g' => g'.bo = g.bo + 1) fun o g' e => ?_).mono
     fun _ g' h => ⟨h.1.1, h.1.2.1, h.1.2.2.1, h.1.2.2.2, h.2⟩
   have e' : some (g.bo, (if g.drop = true then { g with bo := g.bo + 1 }
       else { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })) = some (o, g') := e
@@ -87,6 +87,10 @@ theorem ThOK.keepF {s s' : GenSf TM} {th : Jmp} (h : ThOK s th) (k : KeepsF s s'
       rw [h.plain] at this; cases this),
     Nat.lt_of_lt_of_le h.old k.g.keep.bo⟩
 
+/-- A hop to the jump of a goal is a block that `+emit` takes (run twelve). -/
+theorem ThOK.hop {s : GenSf TM} {th : Jmp} {par : List Nat} {body : List Pole} (h : ThOK s th) :
+    FinB s.g ⟨par, body, Termin.hop th⟩ := FinB.hop h.blk h.args
+
 /-- The jump to a block that has just been made. -/
 theorem ThOK.fresh {s s' : GenSf TM} (hf : Fresh s) (k : KeepsL s s') (hb : Blk s'.g s.g.bo)
     (hlt : s.g.bo < s'.g.bo) : ThOK s' (jmp0 s.g.bo) :=
@@ -105,6 +109,12 @@ theorem GoalPre.next {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (h1 : GoalOK s la
 theorem GoalPre.pick {s : GenSf TM} {z o : Jmp} (h1 : ThOK s z) (h2 : ThOK s o) :
     GoalPre s (CGoalL.pick z o) := And.intro h1 h2
 
+theorem GoalPre.goalB {s : GenSf TM} {goal : CGoalL LS} (h : GoalPre s goal) : GoalB s.g goal := by
+  cases goal with
+  | next laz th => exact ⟨h.2.blk, h.2.args⟩
+  | pick z o => exact ⟨⟨h.1.blk, h.1.args⟩, h.2.blk, h.2.args⟩
+  | done => trivial
+
 /-- The jump handed back by a leaf goes to the block it has just made. -/
 def ThNew (g g' : Gen TM) (th : Jmp) : Prop := th = jmp0 g.bo ∧ Blk g' g.bo ∧ g.bo < g'.bo
 
@@ -113,16 +123,16 @@ theorem ThNew.ok {s s' : GenSf TM} {th : Jmp} (h : ThNew s.g s'.g th) (hf : Fres
   obtain ⟨e, hb, hlt⟩ := h
   rw [e]; exact ThOK.fresh hf k hb hlt
 
-theorem bombL_th (miss : Option Nat) (g : Gen TM) :
+theorem bombL_th (miss : Option Nat) (g : Gen TM) (hm : ∀ x, miss = some x → Blk g x) :
     Ret (bombL miss : CM TM (NextL LS)) g (fun r g' => KeepsR g g' ∧ r.laz = ofSure Sure.bunt ∧
       ThNew g g' r.th) := by
-  refine Ret.bind (emit_retT _ g) fun o g2 h2 => ?_
+  refine Ret.bind (emit_retT _ g (FinB.bom hm)) fun o g2 h2 => ?_
   obtain ⟨k2, ho, hb, -, hbo⟩ := h2
   subst ho
   exact Ret.pure ⟨k2, rfl, rfl, hb, by omega⟩
 
 /-- `+simple-next` with the jump: the goal's own, from the same state, or to a new block. -/
-theorem simpleNextL_retT (goal : CGoalL LS) (g : Gen TM) :
+theorem simpleNextL_retT (goal : CGoalL LS) (g : Gen TM) (hgb : GoalB g goal) :
     Ret (simpleNextL goal : CM TM (NextL LS)) g (fun nex g' => KeepsR g g' ∧
       ((∃ laz th, goal = CGoalL.next laz th ∧ nex = ⟨laz, th⟩ ∧ g' = g) ∨
         ∃ r, nex = ⟨ofSure (lazyReg r), jmp0 g.bo⟩ ∧ r < g'.re ∧ g.re ≤ r ∧ Blk g' g.bo ∧
@@ -132,7 +142,7 @@ theorem simpleNextL_retT (goal : CGoalL LS) (g : Gen TM) :
   | done =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retT _ _) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retT _ _ (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     obtain ⟨k2, ho, hb, hre, hbo⟩ := h2
     have ho' : o = g.bo := ho
     subst ho'
@@ -142,7 +152,7 @@ theorem simpleNextL_retT (goal : CGoalL LS) (g : Gen TM) :
   | pick z o =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retT _ _) fun o' g2 h2 => ?_
+    refine Ret.bind (emit_retT _ _ (GoalB.brn hgb)) fun o' g2 h2 => ?_
     obtain ⟨k2, ho, hb, hre, hbo⟩ := h2
     have ho' : o' = g.bo := ho
     subst ho'
@@ -168,7 +178,7 @@ theorem runLCX_n1_th (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th
   | done =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retT _ _) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retT _ _ (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     obtain ⟨k2, ho, hb, -, hbo⟩ := h2
     have ho' : o = g.bo := ho
     subst ho'
@@ -180,7 +190,7 @@ theorem runLCX_n1_th (k : Noun) (goal : CGoalL LS) (g : Gen TM) (hg : ∀ laz th
     · exact Ret.pure ⟨KeepsR.refl g, rfl, Or.inr ⟨z, o, rfl, Or.inl rfl⟩⟩
     · split
       · exact Ret.pure ⟨KeepsR.refl g, rfl, Or.inr ⟨z, o, rfl, Or.inr rfl⟩⟩
-      · exact (bombL_th _ g).mono fun r g' h => ⟨h.1, h.2.1, Or.inl h.2.2⟩
+      · exact (bombL_th _ g (fun _ e => by cases e)).mono fun r g' h => ⟨h.1, h.2.1, Or.inl h.2.2⟩
   | next laz th => exact absurd rfl (hg laz th)
 
 end Leaf
@@ -580,12 +590,13 @@ theorem walkEntsMede_sharp (som : Noun) : ∀ (es : List (LazyEnt LS)) (s : GenS
 /-- **`+mede` at mono `|`, with the labels it retires**: only the labels of the entries of the need change in
 `sofp.gen`. -/
 theorem medeLS_sharp {laz : Lazy LS} {s : GenSf TM} (h0 : Look0 laz.sure) (hreg : NeedOK s.g.re laz.sure.ned)
-    (hfresh : HoonMap.get s.sofp s.g.bo = none) (hents : EntsOK s laz.ents) (th : Jmp) (som : Noun) :
+    (hfresh : HoonMap.get s.sofp s.g.bo = none) (hents : EntsOK s laz.ents) (th : Jmp) (som : Noun)
+    (hth : FinB s.g ⟨[], [], Termin.hop th⟩) :
     Ret (medeLS th som laz : CMS TM Nat) s (fun o s' => KeepsM s s' ∧ o = s.g.bo ∧
       (∀ l, (∀ e ∈ laz.ents, e.o ≠ l) → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
       Blk s'.g s.g.bo ∧ s.g.bo < s'.g.bo) := by
   unfold medeLS
-  refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o s1 h1 => ?_
+  refine Ret.bind (Ret.liftS (emit_retT _ s.g hth)) fun o s1 h1 => ?_
   obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := h1
   have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
   have kl1 : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
@@ -632,7 +643,7 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn
   cases goal with
   | next laz th =>
     have h : GoalOK s laz := h0.1
-    refine Ret.bind (medeLS_sharp h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k) fun o s' h' => ?_
+    refine Ret.bind (medeLS_sharp h.look h.regs (hf _ (Nat.le_refl _)).1 h.ents th k h0.2.hop) fun o s' h' => ?_
     obtain ⟨km, rfl, hsame, hb, hlt⟩ := h'
     refine Ret.pure ⟨km.keepsF, hf.keepM km, GoalOK.bunt s', fun l p hp => ?_, fun e' he' _ => (by cases he'),
       fun e' he' => (by cases he'), fun x hx => (by rw [lazRegs_bunt] at hx; cases hx),
@@ -668,14 +679,15 @@ theorem runKeeps_n1 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn
 theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (ax : Nat) :
     StepKeeps env snd R (Nomm.n0 ax) := by
   intro _ sup goal region s hf h0
+  have hgb : GoalB s.g goal := h0.goalB
   simp only [stepS]
   split
-  · refine (Ret.liftS (bombL_th _ s.g)).mono fun r s' h => ?_
+  · refine (Ret.liftS (bombL_th _ s.g (by miss_blk goal hgb))).mono fun r s' h => ?_
     obtain ⟨⟨kR, hl, hth⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s' := ⟨kR, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     exact RunPost.of_lift hf kl (by rw [hl]; exact GoalOK.bunt s') (by rw [hl]; rfl)
       (by rw [hl]; exact lazRegs_bunt) (hth.ok hf kl)
-  · refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g)) fun nex s1 h => ?_
+  · refine Ret.bind (Ret.liftS (simpleNextL_retT goal s.g hgb)) fun nex s1 h => ?_
     obtain ⟨⟨k1, hc⟩, hsoft, hsofp⟩ := h
     have kl : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩
     have hf1 : Fresh s1 := hf.keepM kl.keepsM

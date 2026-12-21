@@ -36,23 +36,56 @@ theorem reS_ret (s : GenSf TM) :
   have kr : KeepsR s.g s'.g := by rw [hg]; exact (OnlyRe.step s.g).keepsR
   exact ⟨hr, ⟨kr, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, (by rw [hg]), (by rw [hg])⟩
 
-theorem emitS_ret (b : Blob) (s : GenSf TM) :
+theorem emitS_ret (b : Blob) (s : GenSf TM) (hf : FinB s.g b) :
     Ret (Comp.liftS (emit b) : CMS TM Nat) s (fun o s' => o = s.g.bo ∧ KeepsL s s' ∧ Blk s'.g s.g.bo ∧
       s'.g.re = s.g.re ∧ s'.g.bo = s.g.bo + 1) := by
-  refine (Ret.liftS (emit_retT b s.g)).mono fun o s' h => ?_
+  refine (Ret.liftS (emit_retT b s.g hf)).mono fun o s' h => ?_
   obtain ⟨⟨k, ho, hb, hre, hbo⟩, hsoft, hsofp⟩ := h
   exact ⟨ho, ⟨k, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩, ho ▸ hb, hre, hbo⟩
 
-theorem forl_ret (r o : Nat) (g : Gen TM) : RetR (forl r o : CM TM (Nat × Nat)) g :=
-  RetR.bind (re_retRR g) fun _ g1 _ => RetR.bind (re_retRR g1) fun _ g2 _ =>
-    RetR.bind ((emit_retR _ g2).mono fun _ _ h => h.1) fun _ g3 _ =>
-    RetR.bind ((emit_retR _ g3).mono fun _ _ h => h.1) fun _ g4 _ =>
-    RetR.bind ((emit_retR _ g4).mono fun _ _ h => h.1) fun _ g5 _ => RetR.pure _ g5
+/-- A step of `CM` lifted, with what it says of the result and of the new state. -/
+theorem Ret.liftLG {α : Type} {m : CM TM α} {s : GenSf TM} {Q : α → Gen TM → Prop}
+    (hm : Ret m s.g (fun a g' => KeepsR s.g g' ∧ Q a g')) :
+    Ret (Comp.liftS m) s (fun a s' => KeepsL s s' ∧ Q a s'.g) :=
+  (Ret.liftS hm).mono fun _ _ h => ⟨⟨h.1.1, h.2.2, SoftHeads.of_eq (by rw [h.2.1])⟩, h.1.2⟩
+
+/-- `+forl` returns at a block: a join block with one parameter that hops to it, and the two blocks handed
+back, which jump into the join with an argument. -/
+theorem forl_retB (r o : Nat) (g : Gen TM) (hb : Blk g o) :
+    Ret (forl r o : CM TM (Nat × Nat)) g (fun x g' => KeepsR g g' ∧ Blk g' x.1 ∧ Blk g' x.2) := by
+  unfold forl
+  refine Ret.bind (re_retRR g) fun r0 g1 k1 => ?_
+  refine Ret.bind (re_retRR g1) fun r1 g2 k2 => ?_
+  refine Ret.bind (emit_retC _ g2 (FinB.hop0 ((hb.keep k1.keep).keep k2.keep))) fun barg g3 h3 => ?_
+  obtain ⟨k3, rfl, -, -, hbo3, hc3, -⟩ := h3
+  have hA3 : g3.drop = true ∨ ∃ b', HoonMap.get g3.blocks g2.bo = some b' ∧
+      (([some r0] : List (Option Nat)) ≠ [] → b'.par ≠ []) :=
+    hc3.imp id fun h => ⟨_, h, fun _ => by simp⟩
+  refine Ret.bind (emit_retC _ g3 (FinB.hopA hA3)) fun if0 g4 h4 => ?_
+  obtain ⟨k4, rfl, hb4, -, -, -, hs4⟩ := h4
+  have hA4 : g4.drop = true ∨ ∃ b', HoonMap.get g4.blocks g2.bo = some b' ∧
+      (([some r1] : List (Option Nat)) ≠ [] → b'.par ≠ []) := by
+    rcases hc3 with hd | h
+    · exact Or.inl (k4.keep.drop.trans hd)
+    · exact Or.inr ⟨_, by rw [hs4 _ (by omega)]; exact h, fun _ => by simp⟩
+  refine Ret.bind (emit_retC _ g4 (FinB.hopA hA4)) fun if1 g5 h5 => ?_
+  exact Ret.pure ⟨((k1.trans k2).trans k3).trans (k4.trans h5.1), hb4.keep h5.1.keep, h5.2.2.1⟩
+
+theorem forl_ret (r o : Nat) (g : Gen TM) (hb : Blk g o) : RetR (forl r o : CM TM (Nat × Nat)) g :=
+  (forl_retB r o g hb).mono fun _ _ h => h.1
+
+/-- `+done-blocks` returns, and the two blocks handed back are there. -/
+theorem doneBlocks_retB (g : Gen TM) :
+    Ret (doneBlocks : CM TM (Nat × Nat)) g (fun x g' => KeepsR g g' ∧ Blk g' x.1 ∧ Blk g' x.2) := by
+  unfold doneBlocks
+  refine Ret.bind (re_retRR g) fun r0 g1 k1 => ?_
+  refine Ret.bind (re_retRR g1) fun r1 g2 k2 => ?_
+  refine Ret.bind (emit_retR _ g2 (FinB.leaf rfl rfl)) fun o0 g3 h3 => ?_
+  refine Ret.bind (emit_retR _ g3 (FinB.leaf rfl rfl)) fun o1 g4 h4 => ?_
+  exact Ret.pure ⟨((k1.trans k2).trans h3.1).trans h4.1, h3.2.2.1.keep h4.1.keep, h4.2.2.1⟩
 
 theorem doneBlocks_ret (g : Gen TM) : RetR (doneBlocks : CM TM (Nat × Nat)) g :=
-  RetR.bind (re_retRR g) fun _ g1 _ => RetR.bind (re_retRR g1) fun _ g2 _ =>
-    RetR.bind ((emit_retR _ g2).mono fun _ _ h => h.1) fun _ g3 _ =>
-    RetR.bind ((emit_retR _ g3).mono fun _ _ h => h.1) fun _ g4 _ => RetR.pure _ g4
+  (doneBlocks_retB g).mono fun _ _ h => h.1
 
 /-! ## Transport -/
 
@@ -312,11 +345,11 @@ theorem collapseHead_ret {ned : Need} {there : Nat} {g : Gen TM} (hok : NeedOK g
   | pair a b =>
     refine Ret.bind (re_retR g) fun r g1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    refine Ret.bind (emit_retR _ _) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retR _ _ (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     obtain ⟨k2, ho, hbo, hre⟩ := h2
     exact Ret.pure ⟨(OnlyRe.step g).keepsR.trans k2, (by rw [hre]; exact Nat.lt_succ_self _), hbo, Or.inr ho⟩
   | both r a b =>
-    refine Ret.bind (emit_retR _ g) fun o g2 h2 => ?_
+    refine Ret.bind (emit_retR _ g (FinB.leaf rfl rfl)) fun o g2 h2 => ?_
     obtain ⟨k2, ho, hbo, hre⟩ := h2
     exact Ret.pure ⟨k2, (by rw [hre]; exact hok.2 r (by simp [flattenNeed])), hbo, Or.inr ho⟩
 
@@ -327,12 +360,13 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
     (ht : ThOK s nex.th) :
     Ret (collapseLazyAtomLS nex : CMS TM (Option (Nat × Nat))) s (fun a s' => KeepsM s s' ∧
       (∀ l, (∀ e ∈ nex.laz.ents, e.o ≠ l) → HoonMap.get s'.sofp l = HoonMap.get s.sofp l) ∧
-      (noneEquivalentL nex.laz = false → ∃ r o, a = some (r, o))) := by
+      (noneEquivalentL nex.laz = false → ∃ r o, a = some (r, o)) ∧
+      ∀ r o, a = some (r, o) → Blk s'.g o) := by
   unfold collapseLazyAtomLS
   rw [if_neg (fun h => h ht.args)]
   by_cases hne : noneEquivalentL nex.laz = true
   · rw [if_pos hne]
-    exact Ret.pure ⟨KeepsM.refl s, fun _ _ => rfl, fun h => by rw [hne] at h; cases h⟩
+    exact Ret.pure ⟨KeepsM.refl s, fun _ _ => rfl, fun h => (by rw [hne] at h; cases h), fun _ _ e => (by cases e)⟩
   · rw [if_neg hne]
     refine Ret.bind (sureRequireLook_retN hg.look hg.regs) fun nl s1 h1 => ?_
     obtain ⟨nedSure, lop⟩ := nl
@@ -354,7 +388,8 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
     refine Ret.bind (P := fun ss s' => s3 = ss ∧ s3 = s') ⟨s3, s3, rfl, rfl, rfl⟩ fun ss s4 h => ?_
     obtain ⟨rfl, rfl⟩ := h
     split
-    · exact Ret.pure ⟨k13.keepsM, fun l _ => by rw [k13.sofp], fun _ => ⟨r, there, rfl⟩⟩
+    · exact Ret.pure ⟨k13.keepsM, fun l _ => (by rw [k13.sofp]), fun _ => ⟨r, there, rfl⟩,
+        fun _ _ e => (by cases e; exact hb3')⟩
     · have hpl : HoonMap.get s3.sofp there = none := by
         rw [k13.sofp]
         rcases hth' with e | e
@@ -366,7 +401,8 @@ theorem collapseLazyAtomLS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) 
           fun sp hs => (by rw [hpl] at hs; cases hs)⟩
       refine Ret.bind (P := fun _ s5 => KeepsM s3 s5 ∧ ∀ l, (∀ e ∈ nex.laz.ents, e.o ≠ l) →
         HoonMap.get s5.sofp l = HoonMap.get s3.sofp l) ?_ fun _ s5 h5 =>
-          Ret.pure ⟨k13.keepsM.trans h5.1, fun l hl => by rw [h5.2 l hl, k13.sofp], fun _ => ⟨r, there, rfl⟩⟩
+          Ret.pure ⟨k13.keepsM.trans h5.1, fun l hl => (by rw [h5.2 l hl, k13.sofp]), fun _ => ⟨r, there, rfl⟩,
+            fun _ _ e => (by cases e; exact hb3'.keep h5.1.g.keep)⟩
       unfold walkLazyS
       refine Ret.bind (collapseGateS_ret hgate (fun _ => Or.inl rfl) (fun sp hs => by rw [hpl] at hs; cases hs))
         fun _ s4 h4 => ?_
@@ -408,15 +444,17 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     · rw [if_pos hne]; exact hp hhp sup _ region s hf h0
     · rw [if_neg hne]
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
-      obtain ⟨km, hsame, hsome⟩ := hc
+      obtain ⟨km, hsame, hsome, hblk⟩ := hc
       obtain ⟨r, o, rfl⟩ := hsome (by simpa using hne)
       dsimp only
-      refine Ret.bind (Ret.liftL (forl_ret r o s1.g)) fun x s2 k2 => ?_
+      refine Ret.bind (Ret.liftLG (forl_retB r o s1.g (hblk r o rfl))) fun x s2 hk2 => ?_
+      obtain ⟨k2, hz2, ho2⟩ := hk2
       obtain ⟨z, o'⟩ := x
       dsimp only
       refine Ret.bind (reS_ret s2) fun r' s3 h => ?_
       obtain ⟨rfl, k3, hre3, hbo3⟩ := h
-      refine Ret.bind (emitS_ret _ s3) fun oc s4 h4 => ?_
+      refine Ret.bind (emitS_ret _ s3 (FinB.clq (hz2.keep k3.g.keep) rfl (ho2.keep k3.g.keep) rfl))
+        fun oc s4 h4 => ?_
       obtain ⟨rfl, k4, hb4, hre4, hbo4⟩ := h4
       have kl : KeepsL s1 s4 := (k2.trans k3).trans k4
       have hre : s.g.re ≤ s2.g.re := Nat.le_trans km.g.re k2.g.re
@@ -426,18 +464,20 @@ theorem runKeeps_n3 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
   | pick z o =>
     refine Ret.bind (reS_ret s) fun r s0 h => ?_
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
-    refine Ret.bind (emitS_ret _ s0) fun oc s1 h1 => ?_
+    refine Ret.bind (emitS_ret _ s0 (GoalB.clq (h0.goalB.keep k0.g.keep))) fun oc s1 h1 => ?_
     obtain ⟨rfl, k1, hb1, hre1, hbo1⟩ := h1
     have kl : KeepsL s s1 := k0.trans k1
     exact run_reg hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (Nat.le_refl _)
       (by omega) (ThOK.fresh (hf.keepM k0.keepsM) k1 hb1 (by omega))
   | done =>
-    refine Ret.bind (Ret.liftL (doneBlocks_ret s.g)) fun x s' k' => ?_
+    refine Ret.bind (Ret.liftLG (doneBlocks_retB s.g)) fun x s' hk' => ?_
+    obtain ⟨k', hd0, hd1⟩ := hk'
     obtain ⟨o0, o1⟩ := x
     dsimp only
     refine Ret.bind (reS_ret s') fun r s0 h => ?_
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
-    refine Ret.bind (emitS_ret _ s0) fun oc s1 h1 => ?_
+    refine Ret.bind (emitS_ret _ s0 (FinB.clq (hd0.keep k0.g.keep) rfl (hd1.keep k0.g.keep) rfl))
+      fun oc s1 h1 => ?_
     obtain ⟨rfl, k1, hb1, hre1, hbo1⟩ := h1
     have kl : KeepsL s s1 := (k'.trans k0).trans k1
     exact run_reg hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) k'.g.re
@@ -455,7 +495,7 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
     refine Ret.bind (reS_ret s0) fun arg s1 h => ?_
     obtain ⟨rfl, k1, hre1, hbo1⟩ := h
-    refine Ret.bind (emitS_ret _ s1) fun o s2 h => ?_
+    refine Ret.bind (emitS_ret _ s1 (FinB.leaf rfl rfl)) fun o s2 h => ?_
     obtain ⟨rfl, k2, hb2, hre2, hbo2⟩ := h
     have kl : KeepsL s s2 := (k0.trans k1).trans k2
     exact run_reg hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (by omega)
@@ -465,26 +505,27 @@ theorem runKeeps_n4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     obtain ⟨rfl, k0, hre0, hbo0⟩ := h
     refine Ret.bind (reS_ret s0) fun arg s1 h => ?_
     obtain ⟨rfl, k1, hre1, hbo1⟩ := h
-    refine Ret.bind (emitS_ret _ s1) fun o' s2 h => ?_
+    refine Ret.bind (emitS_ret _ s1 (GoalB.brn (h0.goalB.keep (k0.trans k1).g.keep))) fun o' s2 h => ?_
     obtain ⟨rfl, k2, hb2, hre2, hbo2⟩ := h
     have kl : KeepsL s s2 := (k0.trans k1).trans k2
     exact run_reg hp hhp sup region hf (hf.keepM kl.keepsM) kl.keepsM.keepsF (Retire.ofL kl _) (by omega)
       (by omega) (ThOK.fresh (hf.keepM (k0.trans k1).keepsM) k2 hb2 (by omega))
   | next laz th =>
     refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf h0.1 h0.2) fun a s1 hc => ?_
-    obtain ⟨km, hsame, -⟩ := hc
-    refine Ret.bind (P := fun _ s2 => KeepsL s1 s2) ?_ fun x s2 k2 => ?_
+    obtain ⟨km, hsame, -, hblk⟩ := hc
+    refine Ret.bind (P := fun x s2 => KeepsL s1 s2 ∧ Blk s2.g x.2) ?_ fun x s2 hk2 => ?_
     · cases a with
-      | some x => exact Ret.pure (KeepsL.refl s1)
+      | some x => exact Ret.pure ⟨KeepsL.refl s1, hblk x.1 x.2 rfl⟩
       | none =>
         refine Ret.bind (reS_ret s1) fun r s2 h => ?_
         rw [if_pos h0.2.args]
-        exact Ret.pure h.2.1
-    · obtain ⟨pro, th'⟩ := x
+        exact Ret.pure ⟨h.2.1, ((h0.2.keepF km.keepsF).blk).keep h.2.1.g.keep⟩
+    · obtain ⟨k2, hbx⟩ := hk2
+      obtain ⟨pro, th'⟩ := x
       dsimp only
       refine Ret.bind (reS_ret s2) fun arg s3 h => ?_
       obtain ⟨rfl, k3, hre3, hbo3⟩ := h
-      refine Ret.bind (emitS_ret _ s3) fun o s4 h => ?_
+      refine Ret.bind (emitS_ret _ s3 (FinB.hop0 (hbx.keep k3.g.keep))) fun o s4 h => ?_
       obtain ⟨rfl, k4, hb4, hre4, hbo4⟩ := h
       have kl : KeepsL s1 s4 := (k2.trans k3).trans k4
       have hre : s.g.re ≤ s2.g.re := Nat.le_trans km.g.re k2.g.re
@@ -508,37 +549,40 @@ theorem runKeeps_n5 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn
     ThOK s3 (jmp0 o)) ?_ fun o s3 h3 => ?_
   · cases goal with
     | pick z o =>
-      refine (emitS_ret _ s1).mono fun o' s3 h => ?_
+      refine (emitS_ret _ s1 (GoalB.eqq (h0.goalB.keep k01.g.keep))).mono fun o' s3 h => ?_
       obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
       exact ⟨k3.keepsM.keepsF, hf1.keepM k3.keepsM, Retire.ofL k3 _, ThOK.fresh hf1 k3 hb3 (by omega)⟩
     | done =>
-      refine Ret.bind (Ret.liftL (doneBlocks_ret s1.g)) fun x s2 k2 => ?_
+      refine Ret.bind (Ret.liftLG (doneBlocks_retB s1.g)) fun x s2 hk2 => ?_
+      obtain ⟨k2, hd0, hd1⟩ := hk2
       obtain ⟨o0, o1⟩ := x
       dsimp only
-      refine (emitS_ret _ s2).mono fun o' s3 h => ?_
+      refine (emitS_ret _ s2 (FinB.eqq hd0 rfl hd1 rfl)).mono fun o' s3 h => ?_
       obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
       exact ⟨(k2.trans k3).keepsM.keepsF, hf1.keepM (k2.trans k3).keepsM, Retire.ofL (k2.trans k3) _,
         ThOK.fresh (hf1.keepM k2.keepsM) k3 hb3 (by omega)⟩
     | next laz th =>
       refine Ret.bind (collapseLazyAtomLS_keeps (nex := ⟨laz, th⟩) hf1 (h0.1.keepL k01)
         (h0.2.keepF k01.keepsM.keepsF)) fun a s2 hc => ?_
-      obtain ⟨km, hsame, -⟩ := hc
+      obtain ⟨km, hsame, -, hblk⟩ := hc
       have hf2 : Fresh s2 := hf1.keepM km
       cases a with
       | none =>
         dsimp only
         rw [if_pos h0.2.args]
-        refine (emitS_ret _ s2).mono fun o' s3 h => ?_
+        refine (emitS_ret _ s2 (FinB.hop0 ((h0.2.keepF (k01.keepsM.keepsF.trans km.keepsF)).blk))).mono
+          fun o' s3 h => ?_
         obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
         exact ⟨km.keepsF.trans k3.keepsM.keepsF, hf2.keepM k3.keepsM, (Retire.of_same hsame).thenL k3,
           ThOK.fresh hf2 k3 hb3 (by omega)⟩
       | some x =>
         obtain ⟨r, o⟩ := x
         dsimp only
-        refine Ret.bind (Ret.liftL (forl_ret r o s2.g)) fun y s2' k2 => ?_
+        refine Ret.bind (Ret.liftLG (forl_retB r o s2.g (hblk r o rfl))) fun y s2' hk2 => ?_
+        obtain ⟨k2, hz2, ho2⟩ := hk2
         obtain ⟨z, o'⟩ := y
         dsimp only
-        refine (emitS_ret _ s2').mono fun o'' s3 h => ?_
+        refine (emitS_ret _ s2' (FinB.eqq hz2 rfl ho2 rfl)).mono fun o'' s3 h => ?_
         obtain ⟨rfl, k3, hb3, hre3, hbo3⟩ := h
         exact ⟨km.keepsF.trans (k2.trans k3).keepsM.keepsF, hf2.keepM (k2.trans k3).keepsM,
           (Retire.of_same hsame).thenL (k2.trans k3), ThOK.fresh (hf2.keepM k2.keepsM) k3 hb3 (by omega)⟩

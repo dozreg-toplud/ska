@@ -1,4 +1,5 @@
 import lemmas.Total.RetSix
+import lemmas.RunS.RunJoin
 
 /-! # The case `%6` toward `%next`: `+fork-sure`, `+sect`, and the case where the need has no entry
 (track TOT, run five, 2026-12-17)
@@ -216,7 +217,42 @@ theorem forkNeedGo_ret : ∀ (ned : Need) (g : Gen TM),
       · omega
       · have := jr1 x h; omega
 
-/-- **`+fork-need` returns**: the join block at `bo-gen`, and the two labels as blocks that hop to it. -/
+/-- Needs of one shape have as many registers. -/
+theorem shape_flat {a b : Need} (h : Shape a b) : (flattenNeed a).length = (flattenNeed b).length := by
+  induction h with
+  | none => rfl
+  | this a b => rfl
+  | pair _ _ ihp ihq => simp only [flattenNeed, List.length_append, ihp, ihq]
+  | both a b _ _ ihh iht => simp only [flattenNeed, List.length_cons, List.length_append, ihh, iht]
+  | lax g0 r0 g r _ _ ihh iht => simp only [flattenNeed, List.length_cons, List.length_append, ihh, iht]
+
+/-- A fork block that passes an argument passes it to a join block with a parameter. -/
+theorem shape_args {a b : Need} (h : Shape a b) : (flattenNeed a).map some ≠ [] → flattenNeed b ≠ [] := by
+  intro hn e
+  have hl := shape_flat h
+  rw [e] at hl
+  exact hn (by rw [List.eq_nil_of_length_eq_zero hl]; rfl)
+
+/-- **(TERM) through `+fork-need`**: the join block at the new label `jn` hops to the block `o`; the fork
+blocks at the new labels `o0` and `o1` hop to it, with an argument only where it has a parameter. -/
+theorem TermB.fork {bl : TM Blob} {bo o o0 o1 jn : Nat} (h : TermB bl bo) {par : List Nat}
+    {a0 a1 : List (Option Nat)} (ho : (HoonMap.get bl o).isSome = true)
+    (hj : HoonMap.get bl jn = none) (h0 : HoonMap.get bl o0 = none) (h1 : HoonMap.get bl o1 = none)
+    (d0 : o0 ≠ jn) (d1 : o1 ≠ jn) (d01 : o1 ≠ o0) (pj : 0 < jn) (p0 : 0 < o0) (p1 : 0 < o1)
+    (lj : jn < bo) (l0 : o0 < bo) (l1 : o1 < bo) (hp0 : a0 ≠ [] → par ≠ []) (hp1 : a1 ≠ [] → par ≠ []) :
+    TermB (HoonMap.put (HoonMap.put (HoonMap.put bl jn ⟨par, [], Termin.hop (jmp0 o)⟩) o0
+      ⟨[], [], Termin.hop ⟨a0, jn⟩⟩) o1 ⟨[], [], Termin.hop ⟨a1, jn⟩⟩) bo := by
+  have T1 := h.put_new (b := ⟨par, [], Termin.hop (jmp0 o)⟩) hj pj lj (FinOK.hop ho rfl)
+  have g1 : HoonMap.get (HoonMap.put bl jn (⟨par, [], Termin.hop (jmp0 o)⟩ : Blob)) jn =
+      some ⟨par, [], Termin.hop (jmp0 o)⟩ := by rw [HoonMap.get_put, if_pos rfl]
+  have T2 := T1.put_new (b := ⟨[], [], Termin.hop ⟨a0, jn⟩⟩) (by rw [HoonMap.get_put, if_neg d0]; exact h0)
+    p0 l0 (FinOK.hopA g1 hp0)
+  exact T2.put_new (by rw [HoonMap.get_put, if_neg d01, HoonMap.get_put, if_neg d1]; exact h1) p1 l1
+    (FinOK.hopA (b' := ⟨par, [], Termin.hop (jmp0 o)⟩)
+      (by rw [HoonMap.get_put, if_neg (Ne.symm d0)]; exact g1) hp1)
+
+/-- **`+fork-need` returns**: the join block at `bo-gen`, and the two labels as blocks that hop to it.  (TERM)
+stays where `o` is a block and `o0`, `o1` are two labels that `+oo` gave, not yet blocks. -/
 theorem forkNeed_ret (ned : Need) (o o0 o1 : Nat) (g : Gen TM) :
     Ret (forkNeed ned o o0 o1 : CM TM (Need × Need)) g (fun r g' => ForkOK g.re g'.re ned r.1 r.2 ∧
       g.re ≤ g'.re ∧ g'.bo = g.bo + 1 ∧ g'.drop = g.drop ∧ g'.tags = g.tags ∧
@@ -224,15 +260,22 @@ theorem forkNeed_ret (ned : Need) (o o0 o1 : Nat) (g : Gen TM) :
       (g.drop = false → g'.blocks = HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo
         ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩) o0
         ⟨[], [], Termin.hop ⟨(flattenNeed r.1).map some, g.bo⟩⟩) o1
-        ⟨[], [], Termin.hop ⟨(flattenNeed r.2).map some, g.bo⟩⟩)) := by
+        ⟨[], [], Termin.hop ⟨(flattenNeed r.2).map some, g.bo⟩⟩) ∧
+      (TermOK g → Blk g o → HoonMap.get g.blocks o0 = none → HoonMap.get g.blocks o1 = none → o1 ≠ o0 →
+        0 < o0 → 0 < o1 → o0 < g.bo → o1 < g.bo → TermOK g')) := by
   unfold forkNeed
-  refine Ret.bind (forkNeedGo_ret ned g) fun r g1 h => ?_
+  refine Ret.bind ((forkNeedGo_ret ned g).of_law (Q := fun r _ => Shape r.1 ned ∧ Shape r.2 ned)
+    fun r g' e => (by
+      obtain ⟨n0, n1⟩ := r
+      have hs := forkNeedGo_sem ned g g' n0 n1 e
+      exact ⟨hs.2.2.1, hs.2.2.2.1⟩)) fun r g1 h => ?_
   obtain ⟨n0, n1⟩ := r
-  obtain ⟨⟨n, hn, rfl⟩, f⟩ := h
+  obtain ⟨⟨⟨n, hn, rfl⟩, f⟩, sh0, sh1⟩ := h
   by_cases hd : g.drop = true
   · exact ⟨(n0, n1), { g with re := n, bo := g.bo + 1 },
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure], f, hn, rfl, rfl, rfl,
-      fun _ => rfl, fun h => (by rw [hd] at h; cases h)⟩
+      fun _ => rfl, fun h => (by rw [hd] at h; cases h),
+      fun h _ _ _ _ _ _ _ _ => h.le (Nat.le_succ _)⟩
   · have hd' : g.drop = false := by simpa using hd
     let B : Blob := ⟨flattenNeed ned, [], Termin.hop (jmp0 o)⟩
     let B0 : Blob := ⟨[], [], Termin.hop ⟨(flattenNeed n0).map some, g.bo⟩⟩
@@ -240,7 +283,10 @@ theorem forkNeed_ret (ned : Need) (o o0 o1 : Nat) (g : Gen TM) :
     exact ⟨(n0, n1),
       { g with re := n, bo := g.bo + 1, blocks := HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo B) o0 B0) o1 B1 },
       by simp [emit, oo, emir, hd', bind, StateT.bind, Pure.pure, StateT.pure, B, B0, B1], f, hn, rfl, rfl, rfl,
-      fun h => absurd h hd, fun _ => rfl⟩
+      fun h => absurd h hd, fun _ => rfl,
+      fun h hbo h0 h1 d01 p0 p1 l0 l1 => (h.le (Nat.le_succ _)).fork (hbo.resolve_left hd)
+        (h.fresh (Nat.le_refl _)) h0 h1 (Nat.ne_of_lt l0) (Nat.ne_of_lt l1) d01 h.loc.pos p0 p1
+        (Nat.lt_succ_self _) (Nat.lt_succ_of_lt l0) (Nat.lt_succ_of_lt l1) (shape_args sh0) (shape_args sh1)⟩
 
 /-- **`+fork-sure` returns.** -/
 theorem forkSure_ret (sur : Sure LS) (o o0 o1 : Nat) (g : Gen TM) :
@@ -251,7 +297,9 @@ theorem forkSure_ret (sur : Sure LS) (o o0 o1 : Nat) (g : Gen TM) :
       (g.drop = false → g'.blocks = HoonMap.put (HoonMap.put (HoonMap.put g.blocks g.bo
         ⟨flattenNeed sur.ned, [], Termin.hop (jmp0 o)⟩) o0
         ⟨[], [], Termin.hop ⟨(flattenNeed r.1.ned).map some, g.bo⟩⟩) o1
-        ⟨[], [], Termin.hop ⟨(flattenNeed r.2.ned).map some, g.bo⟩⟩)) := by
+        ⟨[], [], Termin.hop ⟨(flattenNeed r.2.ned).map some, g.bo⟩⟩) ∧
+      (TermOK g → Blk g o → HoonMap.get g.blocks o0 = none → HoonMap.get g.blocks o1 = none → o1 ≠ o0 →
+        0 < o0 → 0 < o1 → o0 < g.bo → o1 < g.bo → TermOK g')) := by
   unfold forkSure
   refine Ret.bind (forkNeed_ret sur.ned o o0 o1 g) fun r g' h => ?_
   obtain ⟨n0, n1⟩ := r
@@ -262,9 +310,11 @@ old `bo-gen`. -/
 theorem forkHead_keeps {g g' : Gen TM} (hre : g.re ≤ g'.re) (hbo : g'.bo = g.bo + 3) (hd : g'.drop = g.drop)
     (ht : g'.tags = g.tags)
     (hb : g'.blocks = g.blocks ∨ ∃ B B0 B1 : Blob, g'.blocks =
-      HoonMap.put (HoonMap.put (HoonMap.put g.blocks (g.bo + 2) B) g.bo B0) (g.bo + 1) B1) : KeepsR g g' := by
+      HoonMap.put (HoonMap.put (HoonMap.put g.blocks (g.bo + 2) B) g.bo B0) (g.bo + 1) B1)
+    (htm : TermOK g → TermOK g') : KeepsR g g' := by
   refine ⟨⟨hd, fun o h => ?_, fun o h => by rw [ht]; exact h, by omega,
-    fun o b t ho hb' hf => ⟨b, t, ?_, hf, Or.inl rfl, fun _ hp => hp⟩, fun o _ h => by rw [ht]; exact h⟩, hre⟩
+    fun o b t ho hb' hf => ⟨b, t, ?_, hf, Or.inl rfl, fun _ hp => hp⟩, fun o _ h => (by rw [ht]; exact h),
+    htm⟩, hre⟩
   · rcases hb with e | ⟨B, B0, B1, e⟩
     · rw [e]; exact h
     · rw [e, HoonMap.get_put]; split
@@ -306,46 +356,56 @@ theorem JabKeep.trans {g g' g'' : Gen TM} (h : JabKeep g g') (h' : JabKeep g' g'
       obtain ⟨b2, t2, hb2, hf2, e2, p2⟩ := h'.hop o b1 t1 hb1 hf1
       exact ⟨b2, t2, hb2, hf2, e2.trans e1, fun htg hp => p2 (by rw [h.tags]; exact htg) (p1 htg hp)⟩⟩
 
-theorem JabKeep.keepsR {g g' : Gen TM} (h : JabKeep g g') : KeepsR g g' :=
+theorem JabKeep.keepsR {g g' : Gen TM} (h : JabKeep g g') (htm : TermOK g → TermOK g') : KeepsR g g' :=
   ⟨⟨h.drop, h.blk, fun _ ht => by rw [h.tags]; exact ht, Nat.le_of_eq h.bo.symm,
-    fun o b t _ hb hf => by
+    fun o b t _ hb hf => (by
       obtain ⟨b', t', hb', hf', e, hp⟩ := h.hop o b t hb hf
-      exact ⟨b', t', hb', hf', Or.inl e, hp⟩,
-    fun _ _ hn => by rw [h.tags]; exact hn⟩, h.re⟩
+      exact ⟨b', t', hb', hf', Or.inl e, hp⟩),
+    fun _ _ hn => (by rw [h.tags]; exact hn), htm⟩, h.re⟩
+
+/-- The arguments of the two ends of a fork go with parameters of the join. -/
+def ArgPar (acc : SectAcc TM) : Prop :=
+  (acc.2.1 ≠ [] → acc.2.2.2 ≠ []) ∧ (acc.2.2.1 ≠ [] → acc.2.2.2 ≠ [])
 
 /-- One step of a `rep` of `+sect` returns: it writes `cond` and takes a register. -/
 theorem sectStep_ret (rid : Nat) (yes : Bool) (made : TM (Nat × List Nat)) (acc : SectAcc TM) (k : Nat)
-    (g : Gen TM) : Ret (sectStep rid yes made acc k : CM TM (SectAcc TM)) g (fun _ g' => JabKeep g g') := by
+    (g : Gen TM) : Ret (sectStep rid yes made acc k : CM TM (SectAcc TM)) g (fun a g' => JabKeep g g' ∧
+      g'.blocks = g.blocks ∧ (acc.2.2.2 ≠ [] → a.2.2.2 ≠ []) ∧ (ArgPar acc → ArgPar a)) := by
   unfold Ret sectStep
   cases hm : HoonMap.get made k with
-  | none => exact ⟨_, _, rfl, JabKeep.refl g⟩
+  | none => exact ⟨_, _, rfl, JabKeep.refl g, rfl, id, id⟩
   | some p =>
     obtain ⟨df, tag⟩ := p
     dsimp only
     split
-    · exact ⟨_, _, rfl, JabKeep.refl g⟩
+    · exact ⟨_, _, rfl, JabKeep.refl g, rfl, id, id⟩
     · split
-      · exact ⟨_, _, rfl, JabKeep.same rfl rfl rfl (Nat.le_refl _) rfl⟩
-      · exact ⟨_, _, rfl, JabKeep.same rfl rfl rfl (Nat.le_succ _) rfl⟩
+      · exact ⟨_, _, rfl, JabKeep.same rfl rfl rfl (Nat.le_refl _) rfl, rfl, id, id⟩
+      · refine ⟨_, _, rfl, JabKeep.same rfl rfl rfl (Nat.le_succ _) rfl, rfl, ?_, ?_⟩
+        · cases yes <;> simp
+        · cases yes <;> simp [ArgPar]
 
 theorem sectFold_ret (rid : Nat) (yes : Bool) (made : TM (Nat × List Nat)) :
     ∀ (keys : List Nat) (acc : SectAcc TM) (g : Gen TM),
-      Ret (keys.foldlM (sectStep rid yes made) acc : CM TM (SectAcc TM)) g (fun _ g' => JabKeep g g')
+      Ret (keys.foldlM (sectStep rid yes made) acc : CM TM (SectAcc TM)) g (fun a g' => JabKeep g g' ∧
+        g'.blocks = g.blocks ∧ (acc.2.2.2 ≠ [] → a.2.2.2 ≠ []) ∧ (ArgPar acc → ArgPar a))
   | [], acc, g => by
-    rw [List.foldlM_nil]; exact Ret.pure (JabKeep.refl g)
+    rw [List.foldlM_nil]; exact Ret.pure ⟨JabKeep.refl g, rfl, id, id⟩
   | k :: ks, acc, g => by
     rw [List.foldlM_cons]
     exact Ret.bind (sectStep_ret rid yes made acc k g) fun a g1 h =>
-      (sectFold_ret rid yes made ks a g1).mono fun _ _ h' => h.trans h'
+      (sectFold_ret rid yes made ks a g1).mono fun _ _ h' =>
+        ⟨h.1.trans h'.1, h'.2.1.trans h.2.1, fun x => h'.2.2.1 (h.2.2.1 x), fun x => h'.2.2.2 (h.2.2.2 x)⟩
 
 /-- `~(jab by blocks)` returns at a block where the gate does, and keeps the target of a hop. -/
 theorem jab_ret {g : Gen TM} {o : Nat} {f : Blob → Option Blob} {b b' : Blob}
     (hb : HoonMap.get g.blocks o = some b) (hf : f b = some b')
     (hfin : ∀ t, b.fin = Termin.hop t → ∃ t', b'.fin = Termin.hop t' ∧ t'.there = t.there)
     (hpar : (HoonMap.get g.tags o).isSome = true → b.par = [] → b'.par = []) :
-    Ret (jabBlock o f : CM TM Unit) g (fun _ g' => JabKeep g g') := by
-  refine ⟨(), { g with blocks := HoonMap.put g.blocks o b' }, by simp [jabBlock, hb, hf], rfl, rfl, rfl,
-    Nat.le_refl _, fun o' h => ?_, fun o' b0 t h0 hf0 => ?_⟩
+    Ret (jabBlock o f : CM TM Unit) g (fun _ g' => JabKeep g g' ∧
+      g'.blocks = HoonMap.put g.blocks o b') := by
+  refine ⟨(), { g with blocks := HoonMap.put g.blocks o b' }, by simp [jabBlock, hb, hf], ⟨rfl, rfl, rfl,
+    Nat.le_refl _, fun o' h => ?_, fun o' b0 t h0 hf0 => ?_⟩, rfl⟩
   · show (HoonMap.get (HoonMap.put g.blocks o b') o').isSome = true
     rw [HoonMap.get_put]; split
     · rfl
@@ -366,30 +426,72 @@ theorem sectThread_ret {g : Gen TM} {rid o0 o1 : Nat} (cb cbt : TM (Nat × List 
     {t0 t1 : Jmp} (h0 : HoonMap.get g.blocks o0 = some b0) (f0 : b0.fin = Termin.hop t0)
     (h1 : HoonMap.get g.blocks o1 = some b1) (f1 : b1.fin = Termin.hop t1) (e : t0.there = t1.there)
     (ht : HoonMap.get g.blocks t0.there = some bt) (hnt : HoonMap.get g.tags t0.there = none) :
-    Ret (sectThread rid o0 o1 cb cbt : CM TM Unit) g (fun _ g' => JabKeep g g') := by
+    Ret (sectThread rid o0 o1 cb cbt : CM TM Unit) g (fun _ g' => JabKeep g g' ∧
+      (TermOK g → TermOK g')) := by
   have key : Ret (do
       let acc ← (HoonMapKeys.keys (difM g.cond cbt)).foldlM (sectStep rid true (difM g.cond cbt))
         ((HoonMap.empty, t0.args, t1.args, bt.par) : SectAcc TM)
       let acc ← (HoonMapKeys.keys (difM cbt cb)).foldlM (sectStep rid false (difM cbt cb)) acc
       jabBlock t0.there (fun b => some { b with par := acc.2.2.2 })
       jabBlock o0 (lensHop acc.2.1)
-      jabBlock o1 (lensHop acc.2.2.1) : CM TM Unit) g (fun _ g' => JabKeep g g') := by
-    refine Ret.bind (sectFold_ret rid true _ _ _ g) fun a ga ka => ?_
-    refine Ret.bind (sectFold_ret rid false _ _ _ ga) fun a' gb kb => ?_
+      jabBlock o1 (lensHop acc.2.2.1) : CM TM Unit) g (fun _ g' => JabKeep g g' ∧ (TermOK g → TermOK g')) := by
+    refine Ret.bind (sectFold_ret rid true _ _ _ g) fun a ga ha => ?_
+    obtain ⟨ka, ea, gra, apa⟩ := ha
+    refine Ret.bind (sectFold_ret rid false _ _ _ ga) fun a' gb hb => ?_
+    obtain ⟨kb, eb, grb, apb⟩ := hb
     have kab := ka.trans kb
-    obtain ⟨bt2, hbt2⟩ := Option.isSome_iff_exists.mp (kab.blk _ (by rw [ht]; rfl))
-    refine Ret.bind (jab_ret (b' := { bt2 with par := a'.2.2.2 }) hbt2 rfl (fun t h => ⟨t, h, rfl⟩)
-      (fun htg => by rw [kab.tags, hnt] at htg; cases htg)) fun _ gc kc => ?_
+    have ebl : gb.blocks = g.blocks := eb.trans ea
+    have hbt2 : HoonMap.get gb.blocks t0.there = some bt := by rw [ebl]; exact ht
+    refine Ret.bind (jab_ret (b' := { bt with par := a'.2.2.2 }) hbt2 rfl (fun t h => ⟨t, h, rfl⟩)
+      (fun htg => by rw [kab.tags, hnt] at htg; cases htg)) fun _ gc hc => ?_
+    obtain ⟨kc, ec⟩ := hc
     have kac := kab.trans kc
-    obtain ⟨b0', t0', hb0', hf0', -⟩ := kac.hop o0 b0 t0 h0 f0
+    obtain ⟨b0', t0', hb0', hf0', e0', -⟩ := kac.hop o0 b0 t0 h0 f0
     refine Ret.bind (jab_ret (b' := { b0' with fin := Termin.hop { t0' with args := a'.2.1 } }) hb0'
       (by simp [lensHop, hf0']) (fun t h => ⟨_, rfl, by rw [hf0'] at h; cases h; rfl⟩) (fun _ hp => hp))
-      fun _ gd kd => ?_
+      fun _ gd hd => ?_
+    obtain ⟨kd, ed⟩ := hd
     have kad := kac.trans kd
-    obtain ⟨b1', t1', hb1', hf1', -⟩ := kad.hop o1 b1 t1 h1 f1
-    exact (jab_ret (b' := { b1' with fin := Termin.hop { t1' with args := a'.2.2.1 } }) hb1'
+    obtain ⟨b1', t1', hb1', hf1', e1', -⟩ := kad.hop o1 b1 t1 h1 f1
+    refine (jab_ret (b' := { b1' with fin := Termin.hop { t1' with args := a'.2.2.1 } }) hb1'
       (by simp [lensHop, hf1']) (fun t h => ⟨_, rfl, by rw [hf1'] at h; cases h; rfl⟩) (fun _ hp => hp)).mono
-      fun _ _ ke => kad.trans ke
+      fun _ g' he => ?_
+    obtain ⟨ke, ee⟩ := he
+    refine ⟨kad.trans ke, fun hT => ?_⟩
+    -- (TERM): the join gets parameters, then each end gets its arguments
+    have hT0 : TermB gb.blocks g.bo := by rw [ebl]; exact hT
+    have hap : ArgPar a' := apb (apa ⟨fun hn => (by
+        obtain ⟨b', hb', hp⟩ := (hT.loc.fin o0 b0 h0).arity t0 (by rw [f0]; exact List.mem_singleton.2 rfl) hn
+        rw [ht] at hb'; cases hb'; exact hp), fun hn => (by
+        obtain ⟨b', hb', hp⟩ := (hT.loc.fin o1 b1 h1).arity t1 (by rw [f1]; exact List.mem_singleton.2 rfl) hn
+        rw [← e, ht] at hb'; cases hb'; exact hp)⟩)
+    have T1 : TermB gc.blocks g.bo := by
+      rw [ec]
+      exact hT0.put_old hbt2 rfl rfl (hT0.loc.fin _ _ hbt2).nolti (fun x => grb (gra x))
+        (hT0.loc.fin _ _ hbt2).arity
+    have gt : HoonMap.get gc.blocks t0.there = some { bt with par := a'.2.2.2 } := by
+      rw [ec, HoonMap.get_put, if_pos rfl]
+    have T2 : TermB gd.blocks g.bo := by
+      rw [ed]
+      refine T1.put_old hb0' (by rw [hf0']; rfl) (by rw [hf0']; rfl) (fun _ _ _ _ e => by cases e) id
+        fun j hj hn => ?_
+      have ej : j = { t0' with args := a'.2.1 } := List.mem_singleton.1 hj
+      subst ej
+      exact ⟨_, (by rw [show ({ t0' with args := a'.2.1 } : Jmp).there = t0.there from e0']; exact gt),
+        hap.1 hn⟩
+    obtain ⟨bt', gt', hp'⟩ := Ext.put_old (b := { b0' with fin := Termin.hop { t0' with args := a'.2.1 } })
+      hb0' id _ _ gt
+    have T3 : TermB g'.blocks g.bo := by
+      rw [ee]
+      refine T2.put_old hb1' (by rw [hf1']; rfl) (by rw [hf1']; rfl) (fun _ _ _ _ e => by cases e) id
+        fun j hj hn => ?_
+      have ej : j = { t1' with args := a'.2.2.1 } := List.mem_singleton.1 hj
+      subst ej
+      refine ⟨bt', ?_, hp' (hap.2 hn)⟩
+      rw [show ({ t1' with args := a'.2.2.1 } : Jmp).there = t0.there from e1'.trans e.symm, ed]
+      exact gt'
+    show TermB g'.blocks g'.bo
+    rw [(kad.trans ke).bo]; exact T3
   obtain ⟨a, g', eq, hP⟩ := key
   refine ⟨a, g', ?_, hP⟩
   have hne : ¬ (t0.there ≠ t1.there) := fun h => h e
@@ -403,16 +505,16 @@ theorem sect_ret (nex0 nex1 : NextL LS) (o0 o1 rid : Nat) (region : List Nat) (c
       HoonMap.get g.blocks o1 = some b1 ∧ b1.fin = Termin.hop t1 ∧ t0.there = t1.there ∧
       (HoonMap.get g.blocks t0.there).isSome = true ∧ o0 < g.bo ∧ o1 < g.bo ∧
       HoonMap.get g.tags o0 = none ∧ HoonMap.get g.tags o1 = none ∧ t0.there < g.bo ∧
-      HoonMap.get g.tags t0.there = none) :
+      HoonMap.get g.tags t0.there = none) (hb0 : Blk g nex0.th.there) (hb1 : Blk g nex1.th.there) :
     Ret (sect nex0 nex1 o0 o1 (rid :: region) cb cbt : CM TM (Lazy LS × Nat × Nat)) g (fun r g' =>
       r.2.1 = g.bo ∧ r.2.2 = g.bo + 1 ∧
       r.1 = ⟨Sure.bunt, Lazy.side r.2.1 true r.2.1 nex0.laz ++ Lazy.side r.2.1 false r.2.2 nex1.laz⟩ ∧
       KeepsR g g' ∧ g'.bo = g.bo + 2 ∧ Blk g' g.bo ∧ Blk g' (g.bo + 1) ∧ PlainOK g' g.bo ∧
         PlainOK g' (g.bo + 1)) := by
   simp only [sect]
-  refine Ret.bind (emit_retB _ g).eqn fun o0b g1 h => ?_
+  refine Ret.bind (emit_retB _ g (FinB.hop hb0 ha0)).eqn fun o0b g1 h => ?_
   obtain ⟨⟨k1, rfl, eb1, hbo1⟩, q1⟩ := h
-  refine Ret.bind (emit_retB _ g1).eqn fun o1b g2 h => ?_
+  refine Ret.bind (emit_retB _ g1 (FinB.hop (hb1.keep k1.keep) ha1)).eqn fun o1b g2 h => ?_
   obtain ⟨⟨k2, rfl, eb2, hbo2⟩, q2⟩ := h
   refine Ret.bind (setTag_retT (k1.trans k2) g.bo _ (Nat.le_refl _) (by omega)).eqn fun _ g3 h => ?_
   obtain ⟨⟨k3, tg3, hbo3, -, hbk3, -⟩, q3⟩ := h
@@ -421,14 +523,15 @@ theorem sect_ret (nex0 nex1 : NextL LS) (o0 o1 rid : Nat) (region : List Nat) (c
   have PL := plainOK_lazy2 q1 q2 q3 q4 rfl rfl rfl rfl
   refine Ret.bind (P := fun x g' => g4 = x ∧ g4 = g') ⟨g4, g4, rfl, rfl, rfl⟩ fun x g5 h => ?_
   obtain ⟨rfl, rfl⟩ := h
-  have fin : ∀ g6, JabKeep g4 g6 → (KeepsR g g6 ∧ g6.bo = g.bo + 2 ∧ Blk g6 g.bo ∧ Blk g6 (g.bo + 1) ∧
-      PlainOK g6 g.bo ∧ PlainOK g6 (g.bo + 1)) := fun g6 k6 =>
-    ⟨k4.trans k6.keepsR, by rw [k6.bo]; omega, (hbk4 _ (hbk3 _ (eb1.keep k2.keep))).keep k6.keepsR.keep,
-      (by rw [← hbo1]; exact (hbk4 _ (hbk3 _ eb2)).keep k6.keepsR.keep),
-      PL.1.keep k6.keepsR.keep, PL.2.keep k6.keepsR.keep⟩
+  have fin : ∀ g6, JabKeep g4 g6 → (TermOK g4 → TermOK g6) → (KeepsR g g6 ∧ g6.bo = g.bo + 2 ∧ Blk g6 g.bo ∧
+      Blk g6 (g.bo + 1) ∧ PlainOK g6 g.bo ∧ PlainOK g6 (g.bo + 1)) := fun g6 k6 htm =>
+    ⟨k4.trans (k6.keepsR htm), by rw [k6.bo]; omega,
+      (hbk4 _ (hbk3 _ (eb1.keep k2.keep))).keep (k6.keepsR htm).keep,
+      (by rw [← hbo1]; exact (hbk4 _ (hbk3 _ eb2)).keep (k6.keepsR htm).keep),
+      PL.1.keep (k6.keepsR htm).keep, PL.2.keep (k6.keepsR htm).keep⟩
   by_cases hd : g4.drop = true
   · rw [if_pos hd, if_neg (fun h => h ha0), if_neg (fun h => h ha1)]
-    exact Ret.pure ⟨rfl, hbo1, rfl, fin _ (JabKeep.refl _)⟩
+    exact Ret.pure ⟨rfl, hbo1, rfl, fin _ (JabKeep.refl _) id⟩
   · rw [if_neg hd]
     have hd0 : ¬ g.drop = true := fun h => hd (k4.keep.drop.trans h)
     obtain ⟨b0, b1, t0, t1, h0, f0, h1, f1, e, ht, l0, l1, n0, n1, lt, nt⟩ := hfork.resolve_left hd0
@@ -438,7 +541,7 @@ theorem sect_ret (nex0 nex1 : NextL LS) (o0 o1 rid : Nat) (region : List Nat) (c
     refine Ret.bind (sectThread_ret cb cbt h0' f0' h1' f1' (by rw [e0, e1]; exact e) (by rw [e0]; exact hbt)
       (by rw [e0]; exact k4.keep.untag _ (Or.inl lt) nt)) fun _ g6 k6 => ?_
     rw [if_neg (fun h => h ha0), if_neg (fun h => h ha1)]
-    exact Ret.pure ⟨rfl, hbo1, rfl, fin _ k6⟩
+    exact Ret.pure ⟨rfl, hbo1, rfl, fin _ k6.1 k6.2⟩
 
 /-! ## The case at a need with no entry -/
 
@@ -462,7 +565,7 @@ sure need of the goal.  Its entries are not read. -/
 theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R p)
     (hq : RunKeepsR env R q) (hr : RunKeepsR env R r) (hhp : Hinted env.cod p) (hhq : Hinted env.cod q)
     (hhr : Hinted env.cod r) (sup : Option Nomm) (region : List Nat) (laz : Lazy LS) (th : Jmp)
-    {s : GenSf TM} (hf : Fresh s) (hl : Look0 laz.sure) (hn : NoPNN laz.sure.ned) :
+    {s : GenSf TM} (hf : Fresh s) (hl : Look0 laz.sure) (hn : NoPNN laz.sure.ned) (hth : Blk s.g th.there) :
     Ret (sixNextSimpleCS (R sup p) (R sup q) (R sup r) laz th region)
       s (SimplePost s) := by
   unfold sixNextSimpleCS
@@ -474,7 +577,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
   obtain ⟨rfl, rfl⟩ := h
   refine Ret.bind (Ret.liftS (forkSure_ret laz.sure th.there s.g.bo (s.g.bo + 1) _)) fun pr sc h => ?_
   obtain ⟨s0, s1⟩ := pr
-  obtain ⟨⟨l0, l1, fk, hre, hbo, hdr, htg, hbd, hbn⟩, hsoft, hsofp⟩ := h
+  obtain ⟨⟨l0, l1, fk, hre, hbo, hdr, htg, hbd, hbn, htm⟩, hsoft, hsofp⟩ := h
   have hbo' : sc.g.bo = s.g.bo + 3 := hbo
   have hre' : s.g.re ≤ sc.g.re := hre
   have hdr' : sc.g.drop = s.g.drop := hdr
@@ -491,6 +594,9 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
     by_cases hd : s.g.drop = true
     · exact Or.inl (hbd' hd)
     · exact Or.inr ⟨_, _, _, hbn' (by simpa using hd)⟩)
+    (fun h => htm (h.le (Nat.le_add_right _ 2)) hth (h.fresh (Nat.le_refl _)) (h.fresh (Nat.le_succ _))
+      (Nat.succ_ne_self _) h.loc.pos (Nat.succ_pos _) (by show s.g.bo < s.g.bo + 2; omega)
+      (by show s.g.bo + 1 < s.g.bo + 2; omega))
   have hfk : sc.g.drop = true ∨ ∃ b0 b1 t0 t1, HoonMap.get sc.g.blocks s.g.bo = some b0 ∧
       b0.fin = Termin.hop t0 ∧ HoonMap.get sc.g.blocks (s.g.bo + 1) = some b1 ∧ b1.fin = Termin.hop t1 ∧
       t0.there = t1.there ∧ (HoonMap.get sc.g.blocks t0.there).isSome = true ∧ t0.there = s.g.bo + 2 := by
@@ -564,7 +670,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
         by rw [e0]; exact k12.g.keep.blk _ ht, by omega, by omega, n0, n1, by rw [e0, et]; omega,
         by rw [e0, et]; exact k12.g.keep.untag (s.g.bo + 2) (Or.inl (by show s.g.bo + 2 < sc.g.bo; omega)) un2⟩
   refine Ret.bind (Ret.liftS (sect_ret nex0 nex1 s.g.bo (s.g.bo + 1) rid region cb cbt P2.th.args
-    (P1.th.keepF P2.keeps).args hsect)) fun pr s3 h => ?_
+    (P1.th.keepF P2.keeps).args hsect P2.th.blk (P1.th.keepF P2.keeps).blk)) fun pr s3 h => ?_
   obtain ⟨lazy, yes, nuh⟩ := pr
   obtain ⟨⟨ey, en, el, k3, hbo3, blkY, blkN, tagY, tagN⟩, hsoft3, hsofp3⟩ := h
   have ey' : yes = s2.g.bo := ey
@@ -634,7 +740,7 @@ theorem six_simple {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR en
   have ha7 := ApartT.post (g := ofSure Sure.bunt)
     ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩ hW P7.originW
     (fun x hx => (P7.regOrigin x hx).imp id fun h => by cases h)
-  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm).mono fun rr s8 P8 => ?_
+  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
   obtain ⟨k8, hg8, horg8, hreg8, ht8⟩ := P8
   have r23 : s2.g.re ≤ s3.g.re := k23.g.re
   have r37 : s3.g.re ≤ s7.g.re := P7.keeps.g.re
@@ -679,7 +785,8 @@ def LerfOK (q r : Nomm) : Prop :=
     Ret (lerfS ⟨laz, th⟩ q r : CMS TM (Option (NextL LS))) s (fun res s' =>
       match res with
       | Option.none => KeepsL s s'
-      | some n => KeepsF s s' ∧ Fresh s' ∧ Look0 n.laz.sure ∧ NoPNN n.laz.sure.ned ∧ Retire s s' laz.ents)
+      | some n => KeepsF s s' ∧ Fresh s' ∧ Look0 n.laz.sure ∧ NoPNN n.laz.sure.ned ∧ Retire s s' laz.ents ∧
+        Blk s'.g n.th.there)
 
 /-- **The goal `%next` of `[%6 p q r]`**, from what is owed of `+lerf`. -/
 theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q r)
@@ -690,7 +797,7 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
   cases e : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) with
   | true =>
     rw [if_neg (by simp)]
-    exact (six_simple hp hq hr hhp hhq hhr sup region laz th hf hg.look hg.tidy.norm.1).mono fun rr s' P =>
+    exact (six_simple hp hq hr hhp hhq hhr sup region laz th hf hg.look hg.tidy.norm.1 ht.blk).mono fun rr s' P =>
       ⟨P.keeps, P.fresh, P.need, fun l p' hl' => Or.inl (P.stay l p' hl'),
         fun e' he' _ => Or.inl (P.ents e' he'), fun e' he' => Or.inl (P.ents e' he'),
         fun x hx => Or.inl (P.regs x hx), P.th⟩
@@ -702,13 +809,14 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       have k1 : KeepsL s s1 := h1
       have b1 : s.g.bo ≤ s1.g.bo := k1.g.keep.bo
       have r1 : s.g.re ≤ s1.g.re := k1.g.re
-      refine Ret.bind (kerfS_keeps (nex := ⟨laz, th⟩) (hf.keepM k1.keepsM) (hg.keepL k1)) fun pr s2 h2 => ?_
+      refine Ret.bind (kerfS_keeps (nex := ⟨laz, th⟩) (hf.keepM k1.keepsM) (hg.keepL k1)
+        (ht.keepF k1.keepsM.keepsF)) fun pr s2 h2 => ?_
       obtain ⟨out, pro⟩ := pr
-      obtain ⟨k2, hsame⟩ := h2
+      obtain ⟨k2, hsame, hbo⟩ := h2
       have b2 : s1.g.bo ≤ s2.g.bo := k2.g.keep.bo
       have r2 : s1.g.re ≤ s2.g.re := k2.g.re
       refine (six_simple hp hq hr hhp hhq hhr sup region (ofSure ⟨Need.this pro, HoonSet.empty⟩) (jmp0 out)
-        ((hf.keepM k1.keepsM).keepM k2) (fun h => HoonSet.mem_empty 0 h) trivial).mono fun rr s' P => ?_
+        ((hf.keepM k1.keepsM).keepM k2) (fun h => HoonSet.mem_empty 0 h) trivial hbo).mono fun rr s' P => ?_
       refine ⟨k1.keepsM.keepsF.trans (k2.keepsF.trans P.keeps), P.fresh, P.need, fun l p' hl' => ?_,
         fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩
       · by_cases hx : ∃ e ∈ laz.ents, e.o = l
@@ -719,10 +827,10 @@ theorem sixNext_of {env : CallEnv} {R : RunFn} {p q r : Nomm} (hlerf : LerfOK q 
       · have := P.ents e' he'; omega
       · have := P.regs x hx; omega
     | some n =>
-      obtain ⟨k1, f1, l1, n1, rt1⟩ := h1
+      obtain ⟨k1, f1, l1, n1, rt1, hb1⟩ := h1
       have b1 : s.g.bo ≤ s1.g.bo := k1.g.keep.bo
       have r1 : s.g.re ≤ s1.g.re := k1.g.re
-      refine (six_simple hp hq hr hhp hhq hhr sup region n.laz n.th f1 l1 n1).mono fun rr s' P => ?_
+      refine (six_simple hp hq hr hhp hhq hhr sup region n.laz n.th f1 l1 n1 hb1).mono fun rr s' P => ?_
       refine ⟨k1.trans P.keeps, P.fresh, P.need, fun l p' hl' => (rt1 l p' hl').imp (P.stay l p') id,
         fun e' he' _ => Or.inl ?_, fun e' he' => Or.inl ?_, fun x hx => Or.inl ?_, P.th⟩
       · have := P.ents e' he'; omega

@@ -31,7 +31,7 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
         let nexDon ← liftS (pastL env.cod nexDon q region)
         let nexRec ← R sup q (CGoalL.next nexR.laz nexDon.th) region
         copyLS nexRec nexDon.laz : CMS TM (NextL LS)) s (RunPost s (CGoalL.next laz th)) := by
-  refine Ret.bind (intoLS_keeps ha (nex := ⟨laz, th⟩) hf hg) fun x s1 P1 => ?_
+  refine Ret.bind (intoLS_keeps ha (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
   obtain ⟨tel, hed, o⟩ := x
   obtain ⟨k1, hf1, hgT, hgH, hs1, hret1, horT, horH, ho, hblk, ha1, hoWT, hoWH, hregs1, hpl, hlt⟩ := P1
   have ho' : o = s.g.bo := ho
@@ -50,7 +50,7 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
     fun x hx => hregs1 x ((List.mem_append.1 hx).elim (List.mem_append_right _) (List.mem_append_left _))
   clear hgH hgT hs1 ha1 hret1 horH horT hoWH hoWT hregs1
   dsimp only
-  refine Ret.bind (pastL_keeps (nex := ⟨hed, jmp0 s.g.bo⟩) (Hinted.some hhv) region hf1 hgH')
+  refine Ret.bind (pastL_keeps (nex := ⟨hed, jmp0 s.g.bo⟩) (Hinted.some hhv) region hf1 hgH' hto)
     fun nexh s2 P2 => ?_
   obtain ⟨k2, hgh, hpast⟩ := P2
   have hpo : PastOf s1.g.bo ⟨hed, jmp0 s.g.bo⟩ nexh := hpast.imp id And.left

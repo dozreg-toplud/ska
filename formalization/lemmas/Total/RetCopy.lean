@@ -610,12 +610,12 @@ label, and are apart ((WAY), no register in common), it returns; `sofp.gen` is t
 new or a register of one of the two. -/
 theorem copyLS_keeps {first : NextL LS} {second : Lazy LS} {s : GenSf TM} (hf : Fresh s)
     (h1 : GoalOK s first.laz) (h2 : GoalOK s second) (hs : SoftApart s first.laz.ents second.ents)
-    (ha : ApartT first.laz second) :
+    (ha : ApartT first.laz second) (hth : ThOK s first.th) :
     Ret (copyLS first second : CMS TM (NextL LS)) s (fun r s' => KeepsL s s' ∧ GoalOK s' r.laz ∧
       (∀ e' ∈ r.laz.ents, ∃ e, (e ∈ first.laz.ents ∨ e ∈ second.ents) ∧ e.o = e'.o ∧ e.way = e'.way) ∧
       (∀ x ∈ lazRegs r.laz, s.g.re ≤ x ∨ x ∈ lazRegs first.laz ∨ x ∈ lazRegs second) ∧ ThOK s' r.th) := by
   unfold copyLS
-  refine Ret.bind (Ret.liftS (emit_retT _ s.g)) fun o s1 hh => ?_
+  refine Ret.bind (Ret.liftS (emit_retT _ s.g hth.hop)) fun o s1 hh => ?_
   obtain ⟨⟨k1, rfl, hbo, hre, hbo1⟩, hsoft, hsofp⟩ := hh
   have hbo1' : s1.g.bo = s.g.bo + 1 := hbo1
   have kl1 : KeepsL s s1 := ⟨k1, hsofp, SoftHeads.of_eq (by rw [hsoft])⟩

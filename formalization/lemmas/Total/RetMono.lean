@@ -399,30 +399,38 @@ theorem re_retB (g : Gen TM) :
     obtain ⟨hr, hg⟩ := h
     exact ⟨hr, by rw [hg]; exact (OnlyRe.step g).keepsR, by rw [hg], by rw [hg]⟩
 
+/-- `+re` with the blocks as they were. -/
+theorem re_retE (g : Gen TM) :
+    Ret (re : CM TM Nat) g (fun r g' => r = g.re ∧ KeepsR g g' ∧ g'.re = g.re + 1 ∧ g'.bo = g.bo ∧
+      g'.blocks = g.blocks ∧ g'.drop = g.drop) :=
+  (re_retR g).mono fun r g' h => by
+    obtain ⟨hr, hg⟩ := h
+    exact ⟨hr, by rw [hg]; exact (OnlyRe.step g).keepsR, by rw [hg], by rw [hg], by rw [hg], by rw [hg]⟩
+
 /-- **The loop of `+mono-try-call` returns** on a need with no `%lax` whose registers are below the register
 `r` that holds the noun (they were allocated before it): its two crash sites are `%lax-in-a-shape` and a move of
 a register into itself. -/
 theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM), noLax ned = true →
-    (∀ x ∈ flattenNeed ned, x < r) → r < g.re → Blk g o → o < g.bo →
+    (∀ x ∈ flattenNeed ned, x < r) → r < g.re → Blk g o → o < g.bo → Blk g fail →
     Ret (monoTryLoop fail ned r o : CM TM Nat) g (fun o' g' => KeepsR g g' ∧ Blk g' o' ∧ o' < g'.bo) := by
   intro ned
   induction ned with
   | none =>
-    intro r o g _ _ _ hb ho
+    intro r o g _ _ _ hb ho _
     exact Ret.pure ⟨KeepsR.refl g, hb, ho⟩
   | this rn =>
-    intro r o g _ hx hr hb ho
+    intro r o g _ hx hr hb ho _
     simp only [monoTryLoop]
     have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
     rw [if_neg hne]
-    refine (emit_retT _ g).mono fun o' g' h => ?_
+    refine (emit_retT _ g (FinB.hop0 hb)).mono fun o' g' h => ?_
     obtain ⟨k, ho', hb', -, hbo⟩ := h
     exact ⟨k, hb', by omega⟩
   | lax gg rr h t _ _ =>
     intro r o g hl
     simp [noLax] at hl
   | pair h t ihh iht =>
-    intro r o g hl hx hr hb ho
+    intro r o g hl hx hr hb ho hfl
     simp only [noLax, Bool.and_eq_true] at hl
     simp only [monoTryLoop]
     refine Ret.bind (re_retB g) fun rt g1 h1 => ?_
@@ -432,19 +440,21 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM)
     have k12 : KeepsR g g2 := k1.trans k2
     refine Ret.bind (iht rt o g2 hl.2
       (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) (hb.keep k12.keep)
-      (by omega)) fun ot g3 h3 => ?_
+      (by omega) (hfl.keep k12.keep)) fun ot g3 h3 => ?_
     obtain ⟨k3, hb3, ho3⟩ := h3
     have r3 : g2.re ≤ g3.re := k3.re
     refine Ret.bind (ihh rh ot g3 hl.1
-      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3) fun oh g4 h4 => ?_
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3
+      (hfl.keep (k12.trans k3).keep)) fun oh g4 h4 => ?_
     obtain ⟨k4, hb4, ho4⟩ := h4
-    refine Ret.bind (emit_retT _ g4) fun os g5 h5 => ?_
+    refine Ret.bind (emit_retT _ g4 (FinB.hop0 hb4)) fun os g5 h5 => ?_
     obtain ⟨k5, hos, hb5, hre5, hbo5⟩ := h5
-    refine (emit_retT _ g5).mono fun o' g6 h6 => ?_
+    refine (emit_retT _ g5 (FinB.clq (z := jmp0 os) (o := jmp0 fail) hb5 rfl
+      (hfl.keep (((k12.trans k3).trans k4).trans k5).keep) rfl)).mono fun o' g6 h6 => ?_
     obtain ⟨k6, ho6, hb6, -, hbo6⟩ := h6
     exact ⟨(((k12.trans k3).trans k4).trans k5).trans k6, hb6, by omega⟩
   | both rn h t ihh iht =>
-    intro r o g hl hx hr hb ho
+    intro r o g hl hx hr hb ho hfl
     simp only [noLax, Bool.and_eq_true] at hl
     simp only [monoTryLoop]
     refine Ret.bind (re_retB g) fun rt g1 h1 => ?_
@@ -454,17 +464,19 @@ theorem monoTryLoop_ret (fail : Nat) : ∀ (ned : Need) (r o : Nat) (g : Gen TM)
     have k12 : KeepsR g g2 := k1.trans k2
     refine Ret.bind (iht rt o g2 hl.2
       (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) (hb.keep k12.keep)
-      (by omega)) fun ot g3 h3 => ?_
+      (by omega) (hfl.keep k12.keep)) fun ot g3 h3 => ?_
     obtain ⟨k3, hb3, ho3⟩ := h3
     have r3 : g2.re ≤ g3.re := k3.re
     refine Ret.bind (ihh rh ot g3 hl.1
-      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3) fun oh g4 h4 => ?_
+      (fun x hx' => by have := hx x (by simp [flattenNeed, hx']); omega) (by omega) hb3 ho3
+      (hfl.keep (k12.trans k3).keep)) fun oh g4 h4 => ?_
     obtain ⟨k4, hb4, ho4⟩ := h4
     have hne : ¬ r = rn := fun e => by have := hx rn (by simp [flattenNeed]); omega
     rw [if_neg hne]
-    refine Ret.bind (emit_retT _ g4) fun os g5 h5 => ?_
+    refine Ret.bind (emit_retT _ g4 (FinB.hop0 hb4)) fun os g5 h5 => ?_
     obtain ⟨k5, hos, hb5, hre5, hbo5⟩ := h5
-    refine (emit_retT _ g5).mono fun o' g6 h6 => ?_
+    refine (emit_retT _ g5 (FinB.clq (z := jmp0 os) (o := jmp0 fail) hb5 rfl
+      (hfl.keep (((k12.trans k3).trans k4).trans k5).keep) rfl)).mono fun o' g6 h6 => ?_
     obtain ⟨k6, ho6, hb6, -, hbo6⟩ := h6
     exact ⟨(((k12.trans k3).trans k4).trans k5).trans k6, hb6, by omega⟩
 
@@ -483,12 +495,12 @@ theorem monoJump_ret (b : Bell) (rin : Option Noun) {subNed : Need} (g : Gen TM)
         pure (subPes, o) : CM TM (Nat × Nat)) g (MonoBlk g) := by
   refine Ret.bind (re_retB g) fun subPes g1 h1 => ?_
   obtain ⟨hsp, k1, hre1, hbo1⟩ := h1
-  refine Ret.bind (emit_retT _ g1) fun opt g2 h2 => ?_
+  refine Ret.bind (emit_retT _ g1 (FinB.jumpOp _ _ _ _)) fun opt g2 h2 => ?_
   obtain ⟨k2, hopt, hb2, hre2, hbo2⟩ := h2
-  refine Ret.bind (emit_retT _ g2) fun pes g3 h3 => ?_
-  obtain ⟨k3, -, -, hre3, hbo3⟩ := h3
+  refine Ret.bind (emit_retT _ g2 (FinB.jumpOp _ _ _ _)) fun pes g3 h3 => ?_
+  obtain ⟨k3, -, hb3, hre3, hbo3⟩ := h3
   refine Ret.bind (monoTryLoop_ret pes subNed subPes opt g3 hnl (fun x hx => by have := hrg x hx; omega)
-    (by omega) (hb2.keep k3.keep) (by omega)) fun o g4 h4 => ?_
+    (by omega) (hb2.keep k3.keep) (by omega) hb3) fun o g4 h4 => ?_
   obtain ⟨k4, hb4, ho4⟩ := h4
   have r4 : g3.re ≤ g4.re := k4.re
   exact Ret.pure ⟨((k1.trans k2).trans k3).trans k4, by show g.re ≤ subPes; omega,
@@ -496,7 +508,7 @@ theorem monoJump_ret (b : Bell) (rin : Option Noun) {subNed : Need} (g : Gen TM)
 
 /-- The call that returns at mono `&`, past `+kerf`: the merge block, the two call blocks, `+mono-try-call`. -/
 theorem monoKerf_ret (b : Bell) (rin key : Option Noun) {subNed : Need} (out pro : Nat) (g : Gen TM)
-    (hnl : noLax subNed = true) (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) :
+    (hnl : noLax subNed = true) (hrg : ∀ x ∈ flattenNeed subNed, x < g.re) (hout : Blk g out) :
     Ret (do
         let merged ← re
         let subPes ← re
@@ -513,18 +525,25 @@ theorem monoKerf_ret (b : Bell) (rin key : Option Noun) {subNed : Need} (out pro
   obtain ⟨-, k0, hre0, hbo0⟩ := h0
   refine Ret.bind (re_retB g0) fun subPes g1 h1 => ?_
   obtain ⟨hsp, k1, hre1, hbo1⟩ := h1
-  refine Ret.bind (emit_retT _ g1) fun merge g1a h => ?_
-  obtain ⟨k1a, -, -, hre1a, hbo1a⟩ := h
-  refine Ret.bind (re_retB g1a) fun proOpt g1b h => ?_
-  obtain ⟨-, k1b, hre1b, hbo1b⟩ := h
-  refine Ret.bind (re_retB g1b) fun proPes g1c h => ?_
-  obtain ⟨-, k1c, hre1c, hbo1c⟩ := h
-  refine Ret.bind (emit_retT _ g1c) fun opt g2 h2 => ?_
-  obtain ⟨k2, hopt, hb2, hre2, hbo2⟩ := h2
-  refine Ret.bind (emit_retT _ g2) fun pes g3 h3 => ?_
-  obtain ⟨k3, -, -, hre3, hbo3⟩ := h3
+  refine Ret.bind (emit_retC _ g1 (FinB.hop0 (hout.keep (k0.trans k1).keep))) fun merge g1a h => ?_
+  obtain ⟨k1a, rfl, -, hre1a, hbo1a, hmb, -⟩ := h
+  -- a jump with an argument into the merge block, which has a parameter
+  have hm : ∀ (g' : Gen TM) (body : List Pole) (a : Nat), g'.drop = g1a.drop →
+      HoonMap.get g'.blocks g1.bo = HoonMap.get g1a.blocks g1.bo →
+      FinB g' ⟨[], body, Termin.hop ⟨[some a], g1.bo⟩⟩ := fun g' body a hd hbk =>
+    FinB.hopA (hmb.elim (fun h => Or.inl (hd.trans h))
+      (fun h => Or.inr ⟨_, hbk.trans h, fun _ => List.cons_ne_nil _ _⟩))
+  refine Ret.bind (re_retE g1a) fun proOpt g1b h => ?_
+  obtain ⟨-, k1b, hre1b, hbo1b, hbl1b, hdr1b⟩ := h
+  refine Ret.bind (re_retE g1b) fun proPes g1c h => ?_
+  obtain ⟨-, k1c, hre1c, hbo1c, hbl1c, hdr1c⟩ := h
+  refine Ret.bind (emit_retC _ g1c (hm _ _ _ (by rw [hdr1c, hdr1b]) (by rw [hbl1c, hbl1b]))) fun opt g2 h2 => ?_
+  obtain ⟨k2, hopt, hb2, hre2, hbo2, -, hsame2⟩ := h2
+  refine Ret.bind (emit_retT _ g2 (hm _ _ _ (by rw [k2.keep.drop, hdr1c, hdr1b])
+    (by rw [hsame2 _ (by omega), hbl1c, hbl1b]))) fun pes g3 h3 => ?_
+  obtain ⟨k3, -, hb3, hre3, hbo3⟩ := h3
   refine Ret.bind (monoTryLoop_ret pes subNed subPes opt g3 hnl (fun x hx => by have := hrg x hx; omega)
-    (by omega) (hb2.keep k3.keep) (by omega)) fun o g4 h4 => ?_
+    (by omega) (hb2.keep k3.keep) (by omega) hb3) fun o g4 h4 => ?_
   obtain ⟨k4, hb4, ho4⟩ := h4
   have r4 : g3.re ≤ g4.re := k4.re
   exact Ret.pure ⟨((((((k0.trans k1).trans k1a).trans k1b).trans k1c).trans k2).trans k3).trans k4,
@@ -548,13 +567,13 @@ theorem monoBlocksR_ret (b : Bell) (rin key : Option Noun) {subNed : Need} {goal
     obtain ⟨k1, hg1, ht1, he1, hr1⟩ := h1
     have hf1 : Fresh s1 := hfA.keepM k1.keepsM
     have hs1 : NoPart s1 := fun l => by rw [k1.sofp]; exact hsA l
-    refine Ret.liftBind (Ret.congrS (kerfS_lift nex s1 hs1).symm (kerfS_keeps hf1 hg1)) fun x s2 h2 => ?_
+    refine Ret.liftBind (Ret.congrS (kerfS_lift nex s1 hs1).symm (kerfS_keeps hf1 hg1 ht1)) fun x s2 h2 => ?_
     obtain ⟨out, pro⟩ := x
-    obtain ⟨km, -⟩ := h2
+    obtain ⟨km, -, hbo⟩ := h2
     have r1 : sA.g.re ≤ s1.g.re := k1.g.re
     have r2 : s1.g.re ≤ s2.g.re := km.g.re
     refine (Ret.liftS (monoKerf_ret b rin _ out pro s2.g hnl
-      (fun x hx => by have := hrg x hx; omega))).mono fun x s6 h => ?_
+      (fun x hx => by have := hrg x hx; omega) hbo)).mono fun x s6 h => ?_
     obtain ⟨⟨k, h1, h2, h3, h4⟩, hsoft, hsofp⟩ := h
     exact ⟨(k1.keepsM.trans km).trans (KeepsL.mk k hsofp (SoftHeads.of_eq (by rw [hsoft]))).keepsM,
       by omega, h2, h3, h4⟩

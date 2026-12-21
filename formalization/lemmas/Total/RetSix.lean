@@ -179,9 +179,9 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
   refine Ret.bind (hr hhr sup goal region s hf h0) fun nex1 s1 P1 => ?_
   refine Ret.bind (hq hhq sup goal region s1 P1.fresh (h01 s1 P1.keeps)) fun nex0 s2 P2 => ?_
   have hN1 : GoalOK s2 nex1.laz := P1.need.across P2.keeps P2.retire (fun e he g hg => (noG g hg).elim)
-  refine Ret.bind (emitS_ret _ s2).eqn fun yes s3 h => ?_
+  refine Ret.bind (emitS_ret _ s2 P2.th.hop).eqn fun yes s3 h => ?_
   obtain ⟨⟨rfl, k3, hb3, hre3, hbo3⟩, q3⟩ := h
-  refine Ret.bind (emitS_ret _ s3).eqn fun nuh s4 h => ?_
+  refine Ret.bind (emitS_ret _ s3 ((P1.th.keepF P2.keeps).keepF k3.keepsM.keepsF).hop).eqn fun nuh s4 h => ?_
   obtain ⟨⟨rfl, k4, hb4, hre4, hbo4⟩, q4⟩ := h
   have hbo3' : s3.g.bo = s2.g.bo + 1 := hbo3
   have hbo4' : s4.g.bo = s3.g.bo + 1 := hbo4
@@ -258,7 +258,7 @@ theorem six_np {env : CallEnv} {R : RunFn} {p q r : Nomm} (hp : RunKeepsR env R 
   have ha7 := ApartT.post (g := ofSure Sure.bunt)
     ⟨fun e he x hx => (by cases hx), fun x hx hx' => (by rw [lazRegs_bunt] at hx'; cases hx')⟩ hW P7.originW
     (fun x hx => (P7.regOrigin x hx).imp id fun h => by cases h)
-  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm).mono fun rr s8 P8 => ?_
+  refine (copyLS_keeps P7.fresh P7.need hW7 hs7.symm ha7.symm P7.th).mono fun rr s8 P8 => ?_
   obtain ⟨k8, hg8, horg8, hreg8, ht8⟩ := P8
   have r26 : s2.g.re ≤ s6.g.re := k26.g.re
   have r12 : s1.g.re ≤ s2.g.re := P2.keeps.g.re

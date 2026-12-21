@@ -1,4 +1,5 @@
 import lemmas.Total.RetFork
+import lemmas.Total.TermHop
 import lemmas.Total.LaxOrd
 import lemmas.RunS.RunMeetLax
 
@@ -332,7 +333,7 @@ theorem laxPre_ret {α : Type} {o gl : Nat} {t : Need} {g : Gen TM} (hP : PlainO
   refine Ret.bind ((forkNeed_ret t (g.bo + 1 + 1) g.bo (g.bo + 1) g4).of_law
     (Q := fun r _ => Shape r.1 t ∧ Shape r.2 t) fun r g' e => forkNeed_shape e) fun tt g5 h5 => ?_
   obtain ⟨t0, t1⟩ := tt
-  obtain ⟨⟨F, hre5, hbo5, hd5, ht5, hbd5, hbn5⟩, sh0, sh1⟩ := h5
+  obtain ⟨⟨F, hre5, hbo5, hd5, ht5, hbd5, hbn5, -⟩, sh0, sh1⟩ := h5
   dsimp only at F hbn5 sh0 sh1 ⊢
   have hT5 : Tag g5 o := by
     by_cases hd : g.drop = true
@@ -380,7 +381,16 @@ theorem laxPre_ret {α : Type} {o gl : Nat} {t : Need} {g : Gen TM} (hP : PlainO
       have B8 : ∀ x, x ≠ o → x < g.bo → HoonMap.get g8.blocks x = HoonMap.get g.blocks x := fun x hx hxb => by
         rw [e8, gpn _ _ hx, gpn _ _ (by omega), e7, gpn _ _ (by omega), hb6, e5, gpn _ _ (by omega),
           gpn _ _ (by omega), gpn _ _ (by omega), hb4']
-      refine ⟨hdd, fun x hx => ?_, fun x hx => ?_, by omega, fun x b' t' hxb hb' hf' => ?_, fun x hx hn => ?_⟩
+      refine ⟨hdd, fun x hx => ?_, fun x hx => ?_, by omega, fun x b' t' hxb hb' hf' => ?_, fun x hx hn => ?_,
+        fun hT => ?_⟩
+      rotate_right
+      · -- (TERM): the six blocks of the prelude
+        have hb0 : HoonMap.get g.blocks o = some b := by
+          rw [← hb, e7, gpn _ _ (by omega), hb6, e5, gpn _ _ (by omega), gpn _ _ (by omega), gpn _ _ (by omega),
+            hb4']
+        show TermB g8.blocks g8.bo
+        rw [e8, e7, hb6, e5, hb4', hbo]
+        exact hT.insertHop hb0 hf rfl rfl rfl hbo4' hbo6' _ (shape_args sh0) (shape_args sh1)
       · rw [e8, e7, hb6, e5, hb4']
         exact gps _ _ _ _ (gps _ _ _ _ (gps _ _ _ _ (gps _ _ _ _ (gps _ _ _ _ (gps _ _ _ _ hx)))))
       · rw [T8]; exact gps _ _ _ _ (gps _ _ _ _ hx)
