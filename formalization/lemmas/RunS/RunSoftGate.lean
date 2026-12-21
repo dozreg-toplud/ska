@@ -1207,7 +1207,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
           · rw [if_neg hle] at hq; exact absurd (hok.soft.lab l q hq).1 hl
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
-      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (mkPiece_nodes e4
         (mkPiece_nodes e3 (hok.dom.nodes.del e.o) (fun _ l q hq ho => nodes_rest hok.dom.nodes hg hq ho hd0))

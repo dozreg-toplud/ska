@@ -872,7 +872,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
   have h := StOK_prep hok w.prep w.regs hK0
   refine ⟨h.nodrop, h.lab, ?_, h.defs, ?_, h.uses, ?_, h.tagl,
     h.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
-      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => by obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'; exact ⟨e0, he0, rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => w.soft_none ho) (fun l sp hl => ⟨l, sp, (w.sofp_some hl).1, rfl⟩)
       (hok.dom.nodes.sub (fun l p hl => (w.sofp_some hl).1))
       (h.dom.shape.mono (s' := s') (fun o c' hc' => by

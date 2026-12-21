@@ -755,7 +755,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
     have I := hok.soft
     refine ⟨hok.nodrop, hok.lab, hok.acyc, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.defs o b hb x hx) hre,
       fun k c hk => ?_, fun o b hb x hx => Nat.lt_of_lt_of_le (hok.uses o b hb x hx) hre, hok.sofp, hok.tagl,
-      ⟨D.pred, D.out, D.lab, D.tag, D.hlt, D.nodes, fun o c hc => ?_, D.plainNB⟩,
+      ⟨D.pred, D.out, D.lab, D.tag, D.hlt, D.nodes, fun o c hc => ?_, D.plainNB, D.apart⟩,
       ⟨I.key, I.out, fun o e he => ⟨fun r hr => Nat.lt_of_lt_of_le ((I.regs o e he).1 r hr) hre,
           fun hk => Nat.lt_of_lt_of_le ((I.regs o e he).2 hk) hre⟩,
         fun o e he x hx => ⟨Nat.lt_of_lt_of_le (I.req o e he x hx).1 hre,

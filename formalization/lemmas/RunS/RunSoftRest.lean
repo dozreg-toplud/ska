@@ -462,4 +462,59 @@ theorem StOK.own4_nodup {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
   exact ⟨⟨(ne r1).symm, (ne (Nat.lt_trans r2 r1)).symm, (ne (Nat.lt_trans r3 (Nat.lt_trans r2 r1))).symm⟩,
     ⟨(ne r2).symm, (ne (Nat.lt_trans r3 r2)).symm⟩, (ne r3).symm⟩
 
+/-! ## 4. The labels of the open calls (since 2026-12-21, run 35)
+
+The hypotheses `hn` and `hd` of `preR_of` and the label facts of `CallS.k2`, from the clauses of the state that
+run 35 added: `CallShape.pos` (the four blocks of a call are born in a row), `CallShape.aux2` (the epilogue of a
+deferred `%mean` is below `plain`) and `SoftDom.apart` (no label belongs to two open calls).  Executed: harness
+H74, rows `sPos`, `sK2Aux`, `sOwnLNodup`, `sOwnLApart`. -/
+
+theorem mem_ownL {o : Nat} {e : SoftCall} {x : Nat} : x ∈ ownL o e ↔ OwnLab o e x := by
+  unfold ownL OwnLab
+  rw [List.mem_append, mem_epiOf]
+  simp only [List.mem_cons, List.mem_nil_iff, or_false, or_assoc]
+
+theorem epiOf_nodup (e : SoftCall) : (epiOf e).Nodup := by
+  unfold epiOf
+  cases e.aux with
+  | none => simp
+  | some a => by_cases hk : e.kin = 2 <;> simp [hk]
+
+/-- **The labels of an open call are apart** (the hypothesis `hn` of `preR_of`, whole): the epilogue of a deferred
+`%mean` is below `plain`, which is below `last`, the block of the bond and the head. -/
+theorem StOK.ownL_nodup {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) : (ownL o e).Nodup := by
+  unfold ownL
+  refine List.nodup_append.2 ⟨hok.own4_nodup he, epiOf_nodup e, fun a ha b hb hab => ?_⟩
+  obtain ⟨hk, body, hax⟩ := mem_epiOf.1 hb
+  obtain ⟨ep, body', h', hlt⟩ := (hok.dom.shape o e he).aux2 hk
+  rw [hax] at h'
+  cases h'
+  have hp := (hok.dom.shape o e he).pos
+  simp only [List.mem_cons, List.mem_nil_iff, or_false] at ha
+  omega
+
+/-- **No label belongs to two open calls** (the hypothesis `hd` of `preR_of`). -/
+theorem StOK.ownL_apart {s : GenSf TM} (hok : StOK s) {o o' : Nat} {e e' : SoftCall}
+    (he : HoonMap.get s.soft o = some e) (he' : HoonMap.get s.soft o' = some e') (hne : o ≠ o') :
+    ∀ x ∈ ownL o e, x ∉ ownL o' e' :=
+  fun x hx hx' => hok.dom.apart o e o' e' he he' hne x (mem_ownL.1 hx) (mem_ownL.1 hx')
+
+/-- **The label facts of the epilogue** of an open deferred `%mean` (clauses of `CallS.k2`): it is none of the
+four blocks of its call and no block of a bond. -/
+theorem StOK.epi_labels {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall}
+    (he : HoonMap.get s.soft o = some e) (hk : e.kin = 2) {epil : Nat} {body : Noun}
+    (ha : e.aux = some (epil, body)) :
+    (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none := by
+  obtain ⟨ep, body', h', hlt⟩ := (hok.dom.shape o e he).aux2 hk
+  rw [ha] at h'
+  cases h'
+  have hp := (hok.dom.shape o e he).pos
+  refine ⟨⟨by omega, by omega, by omega, by omega⟩, ?_⟩
+  cases hs : HoonMap.get s.soft epil with
+  | none => rfl
+  | some c' =>
+    exact absurd (Or.inr (Or.inl rfl))
+      (hok.dom.apart o e epil c' he hs (by omega) epil (Or.inr (Or.inr (Or.inr (Or.inr ⟨hk, body, ha⟩)))))
+
 end Formalization.SkaModel.RunSpec

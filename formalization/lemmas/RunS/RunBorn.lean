@@ -304,7 +304,9 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
     (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
     (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
-    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
+    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none)
+    (hepO : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
+      ¬ OwnLab o' c' ep) :
     StOK (bornS s1 B c region) := by
   have h1 : StOKw (emitS s1 B) := StOKw_emit h.w B hb hd hu
   have hB : HoonMap.get (emitS s1 B).g.blocks s1.g.bo = some B := by
@@ -408,7 +410,46 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
         · rw [if_neg h0] at hc'
           have := h.plain_lt hc'
           rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
-          exact h.dom.plainNB o c' hc')⟩
+          exact h.dom.plainNB o c' hc'), fun o c1 o' c2 h1 h2 hne x hx hx' => (by
+      -- (OWN-APART): the four blocks of the new call are new; its epilogue is a label of no open call
+      have hnew : ∀ y, OwnLab (s1.g.bo + 2) (bornRec c s1.g.bo) y →
+          s1.g.bo ≤ y ∨ (c.kin = 2 ∧ ∃ body, c.aux = some (y, body)) := by
+        intro y hy
+        rcases hy with e | e | e | e | e
+        · left; rw [e]; show s1.g.bo ≤ s1.g.bo + 3; omega
+        · left; omega
+        · left; rw [e]; show s1.g.bo ≤ s1.g.bo + 1; omega
+        · left; rw [e]; show s1.g.bo ≤ c.plain; omega
+        · right; exact e
+      have hcross : ∀ y k ck, HoonMap.get s1.soft k = some ck →
+          OwnLab (s1.g.bo + 2) (bornRec c s1.g.bo) y → ¬ OwnLab k ck y := by
+        intro y k ck hk hy hy'
+        rcases hnew y hy with hge | ⟨hk2, body, ha⟩
+        · have := h.ownLab_lt hk hy'; omega
+        · exact hepO hk2 y body ha k ck hk hy'
+      rw [bornS_soft] at h1 h2
+      by_cases a2 : o = s1.g.bo + 2
+      · rw [if_pos a2] at h1; cases h1
+        have b2 : o' ≠ s1.g.bo + 2 := fun e => hne (a2.trans e.symm)
+        rw [if_neg b2] at h2
+        by_cases b0 : o' = s1.g.bo
+        · rw [if_pos b0] at h2; cases h2
+        · rw [if_neg b0] at h2
+          subst a2
+          exact hcross x o' c2 h2 hx hx'
+      · rw [if_neg a2] at h1
+        by_cases a0 : o = s1.g.bo
+        · rw [if_pos a0] at h1; cases h1
+        · rw [if_neg a0] at h1
+          by_cases b2 : o' = s1.g.bo + 2
+          · rw [if_pos b2] at h2; cases h2
+            subst b2
+            exact hcross x o c1 h1 hx' hx
+          · rw [if_neg b2] at h2
+            by_cases b0 : o' = s1.g.bo
+            · rw [if_pos b0] at h2; cases h2
+            · rw [if_neg b0] at h2
+              exact h.dom.apart o c1 o' c2 h1 h2 hne x hx hx')⟩
   rotate_right
   · -- (SHAPE): the three hop blocks of the new call (Hoon lines 5260 to 5262); an old call keeps its blocks
     have hold : ∀ x b, HoonMap.get s1.g.blocks x = some b → HoonMap.get (bornS s1 B c region).g.blocks x = some b := by
@@ -703,9 +744,11 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
     (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
     (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
-    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
+    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none)
+    (hepO : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ∀ o' c', HoonMap.get s1.soft o' = some c' →
+      ¬ OwnLab o' c' ep) :
     CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
-  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn
+  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn hepO
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by
@@ -732,7 +775,8 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     (hk2 : c.kin ≠ 2) (hkin : c.kin ≤ 2) (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
     CallExt s1 (bornS s1 B c region) region :=
   (born_extX h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
-    (fun hk => absurd hk hk2) hkin (fun hk => absurd hk hk2) hpn).ext (fun _ _ hex => hk2 hex.1)
+    (fun hk => absurd hk hk2) hkin (fun hk => absurd hk hk2) hpn (fun hk => absurd hk hk2)).ext
+    (fun _ _ hex => hk2 hex.1)
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/
 

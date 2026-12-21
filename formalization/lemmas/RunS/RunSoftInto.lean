@@ -1804,7 +1804,7 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       exact Or.inr ⟨by omega, c1, c2, b, (hmem b).2 ⟨y, hy, hb⟩, eb⟩
   have hdom : SoftDom s' := by
     refine hA.dom.mono (by show g1.bo ≤ s'.g.bo; omega) (fun x b' hb' => Or.inl ⟨b', ?_, rfl, fun h => ?_⟩)
-      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl⟩)
+      (fun o c' hc' => ⟨c', by rw [← hsoft]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl⟩)
       (fun o ho => by rw [hsoft]; exact ho) (fun l q hq => ?_)
       (hmk.nodes (hok.dom.nodes.del e.o)
         (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)

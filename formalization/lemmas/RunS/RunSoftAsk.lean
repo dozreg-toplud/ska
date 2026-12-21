@@ -254,8 +254,10 @@ theorem asked_stOK (hok : StOK s) (hc : HoonMap.get s.soft o = some c) (hq1 : q.
   · refine hok.dom.mono (Nat.le_refl _) (fun x b' hb' => Or.inl ⟨b', hb', rfl, id⟩)
       (fun x e h => ?_) (fun x hx => asked_none hc hx) (fun l sp hl => ⟨l, sp, hl, rfl⟩) hok.dom.nodes
       (hok.dom.shape.soft rfl (fun x e h => ?_))
-    · obtain ⟨e0, h0, e1, e2, e3, _, e5, _⟩ := hsome x e h
-      exact ⟨e0, h0, e3, e1, e2, e5⟩
+    · obtain ⟨e0, h0, _, _, _, _, _, _, _, _, _, _, e11, e12⟩ := asked_shape hc h
+      obtain ⟨_, h0', e1, e2, e3, e4, e5, _⟩ := hsome x e h
+      rw [h0] at h0'; cases h0'
+      exact ⟨e0, h0, e3, e1, e2, e5, e4, e12⟩
     · exact asked_shape hc h
   · refine ⟨fun x e h => ?_, fun x e h hk => ?_, fun x e h => ?_, fun x e h y hy => ?_, hok.soft.lab,
       fun x e h hk2 ep body ha => ?_⟩
