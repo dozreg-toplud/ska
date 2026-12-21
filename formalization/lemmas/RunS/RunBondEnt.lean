@@ -216,4 +216,156 @@ theorem softSplit_regsE {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
       rw [ec] at hq'; cases hq'
       exact S1
 
+/-! ## (ENT-PATH) with (ENT-OFF) as a clause, and the three clauses together -/
+
+/-- **(ENT-PATH) with (ENT-OFF)**: `PathE cn e pre`.  Along a prefix that is not 1 the need of the entry is
+pairs whose half beside the way has no register of the callee's need `cn`; nothing or a `%this` whose register
+is none of the callee's may end the way.  (The rows `uGEntPath` / `uNEntPath` of H67 say more: the half beside
+the way is `%none`.  At a prefix 0, which no row is known to meet, both halves are asked to be free.) -/
+def PathE (cn : Need) : Need → Nat → Prop
+  | Need.pair a b, pre => pre = 1 ∨
+      (pre = 0 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∨
+      (pre ≠ 0 ∧ pre ≠ 1 ∧
+        ((cap pre = 2 ∧ (∀ y ∈ flattenNeed b, y ∉ flattenNeed cn) ∧ PathE cn a (mas pre)) ∨
+         (cap pre ≠ 2 ∧ (∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧ PathE cn b (mas pre))))
+  | Need.none, _ => True
+  | Need.this r, pre => pre = 1 ∨ r ∉ flattenNeed cn
+  | Need.both _ _ _, pre => pre = 1
+  | Need.lax _ _ _ _, pre => pre = 1
+
+theorem PathE.one (cn e : Need) : PathE cn e 1 := by
+  cases e <;> simp [PathE]
+
+/-- At a prefix that is neither 0 nor 1 the half on the way keeps the node with the rest of the prefix, and the
+half beside the way goes to the node 0. -/
+theorem descend_way {node pre : Nat} (hn : node ≠ 0) (h1 : pre ≠ 1) (h0 : pre ≠ 0) :
+    (cap pre = 2 → descend (node, pre) 0 = (node, mas pre) ∧ descend (node, pre) 1 = (0, 1)) ∧
+    (cap pre ≠ 2 → descend (node, pre) 0 = (0, 1) ∧ descend (node, pre) 1 = (node, mas pre)) := by
+  unfold descend softHalves
+  refine ⟨fun hc => ?_, fun hc => ?_⟩ <;> simp [hn, h1, h0, hc]
+
+/-- (ENT-PATH) with (ENT-OFF) in the form that `RegsE.split` and `softSplit_bondPos'` ask. -/
+theorem PathE.off {cn e : Need} {pre node : Nat} (hP : PathE cn e pre) (hn : node ≠ 0) (h1 : pre ≠ 1) :
+    (∃ a b, e = Need.pair a b ∧
+      ((descend (node, pre) 0).1 = 0 → ∀ y ∈ flattenNeed a, y ∉ flattenNeed cn) ∧
+      ((descend (node, pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
+    e = Need.none ∨ ∃ r, e = Need.this r ∧ r ∉ flattenNeed cn := by
+  cases e with
+  | pair a b =>
+    rw [PathE] at hP
+    rcases hP with hp | ⟨hp, ha, hb⟩ | ⟨h0, _, ⟨hc, hb, _⟩ | ⟨hc, ha, _⟩⟩
+    · exact absurd hp h1
+    · exact Or.inl ⟨a, b, rfl, fun _ => ha, fun _ => hb⟩
+    · refine Or.inl ⟨a, b, rfl, fun hd => ?_, fun _ => hb⟩
+      rw [((descend_way hn h1 h0).1 hc).1] at hd; exact absurd hd hn
+    · refine Or.inl ⟨a, b, rfl, fun _ => ha, fun hd => ?_⟩
+      rw [((descend_way hn h1 h0).2 hc).2] at hd; exact absurd hd hn
+  | none => exact Or.inr (Or.inl rfl)
+  | this r =>
+    rw [PathE] at hP
+    rcases hP with hp | hp
+    · exact absurd hp h1
+    · exact Or.inr (Or.inr ⟨r, rfl, hp⟩)
+  | both r h t => rw [PathE] at hP; exact absurd hP h1
+  | lax g r h t => rw [PathE] at hP; exact absurd hP h1
+
+/-- **`+split-need` hands (ENT-PATH) with (ENT-OFF) on to both halves**, at the parts that `+soft-split` names
+them at. -/
+theorem PathE.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
+    (hP : PathE cn e pre) (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N) :
+    PathE cn nh (descend (node, pre) 0).2 ∧ PathE cn nt (descend (node, pre) 1).2 := by
+  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
+  by_cases hn : node = 0
+  · subst hn; rw [descend_zero, descend_zero]; exact ⟨PathE.one _ _, PathE.one _ _⟩
+  by_cases h1 : pre = 1
+  · subst h1
+    obtain ⟨d0, d1⟩ := descend_one' hn
+    rw [d0, d1]; exact ⟨PathE.one _ _, PathE.one _ _⟩
+  by_cases h0 : pre = 0
+  · subst h0; rw [descend_pre0 hn, descend_pre0 hn]; exact ⟨PathE.one _ _, PathE.one _ _⟩
+  obtain ⟨w2, w3⟩ := descend_way hn h1 h0
+  cases S with
+  | pair _ _ =>
+    rw [PathE] at hP
+    rcases hP with hp | ⟨hp, _⟩ | ⟨_, _, ⟨hc, _, hp⟩ | ⟨hc, _, hp⟩⟩
+    · exact absurd hp h1
+    · exact absurd hp h0
+    · rw [(w2 hc).1, (w2 hc).2]; exact ⟨hp, PathE.one _ _⟩
+    · rw [(w3 hc).1, (w3 hc).2]; exact ⟨PathE.one _ _, hp⟩
+  | none => exact ⟨by simp [PathE], by simp [PathE]⟩
+  | this r h t hh ht hne =>
+    exact ⟨by rw [PathE]; exact Or.inr (hnew _ hh), by rw [PathE]; exact Or.inr (hnew _ ht)⟩
+  | both r h t hr tr nh nt M1 M2 => rw [PathE] at hP; exact absurd hP h1
+
+/-- **The clauses of an entry at a soft label against the need of its callee**: (ENT-SHAPE), which the class of
+the round has (`ShapeQ`), (ENT-REG) and (ENT-PATH) with (ENT-OFF), which are rows of the harness. -/
+structure EntR (cn : Need) (node : Nat) (e : Need) (pre : Nat) : Prop where
+  shape : ShapeE cn node e pre
+  regs : RegsE cn node e
+  path : PathE cn e pre
+
+/-- **`+split-need` hands the three clauses on to both halves.** -/
+theorem EntR.split {cn : Need} {node : Nat} {e nh nt : Need} {pre N : Nat} {K : List Pole}
+    (hE : EntR cn node e pre) (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N)
+    (hreg : ∀ r ∈ flattenNeed nh ++ flattenNeed nt, r ∈ flattenNeed e ∨ N ≤ r) :
+    EntR cn (descend (node, pre) 0).1 nh (descend (node, pre) 0).2 ∧
+    EntR cn (descend (node, pre) 1).1 nt (descend (node, pre) 1).2 := by
+  obtain ⟨s0, s1⟩ := ShapeE.split hE.shape S
+  obtain ⟨r0, r1⟩ := RegsE.split hE.regs hE.shape S hN hreg (fun hn h1 => hE.path.off hn h1)
+  obtain ⟨p0, p1⟩ := PathE.split (node := node) hE.path S hN
+  exact ⟨⟨s0, r0, p0⟩, ⟨s1, r1, p1⟩⟩
+
+/-- **The pieces of `+soft-split`** (Hoon line 5356) meet the three clauses at their labels when the entry does
+at its label, for a need `cn` whose registers are old. -/
+theorem softSplit_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hd : s.g.drop = false) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
+    ∀ p, HoonMap.get s.sofp e.o = some p → EntR cn p.node e.sure.ned p.pre →
+      ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → EntR cn q.node b.sure.ned q.pre := by
+  obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
+  intro p hp hE b hb q hq
+  rw [hg] at hp; cases hp
+  obtain ⟨_, _, _, _, c3⟩ := mkPiece_st e3
+  obtain ⟨_, _, _, f4, c4⟩ := mkPiece_st e4
+  obtain ⟨S0, S1⟩ := EntR.split hE S hcn (fun r hr => (hrg r hr).2)
+  rcases List.mem_append.1 hb with hb | hb
+  · rcases c3 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb
+      have hbe := List.mem_singleton.1 hb
+      subst hbe
+      have h4 := f4 g1.bo (by rw [eb]; show g1.bo ≠ g1.bo + 1; omega)
+      have hq' : HoonMap.get s'.sofp g1.bo = some q := hq
+      rw [h4] at hq'
+      have ec' : HoonMap.get s3.sofp g1.bo = some ⟨p1.o, (descend (p1.node, p1.pre) 0).1,
+          (descend (p1.node, p1.pre) 0).2⟩ := ec
+      rw [ec'] at hq'; cases hq'
+      exact S0
+  · rcases c4 with ⟨ea, _⟩ | ⟨ea, eb, ec⟩
+    · rw [ea] at hb; cases hb
+    · rw [ea] at hb
+      have hbe := List.mem_singleton.1 hb
+      subst hbe
+      have hq' : HoonMap.get s'.sofp s3.g.bo = some q := hq
+      rw [ec] at hq'; cases hq'
+      exact S1
+
+/-- **(BOND-POS) is kept by `+soft-split` when the entry meets the three clauses** against the need of its
+callee. -/
+theorem softSplit_bondPos_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softSplit e s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hB : BondPos s) (hR : ReqN s)
+    (hE : ∀ p c, HoonMap.get s.sofp e.o = some p → HoonMap.get s.soft p.o = some c →
+      EntR c.ned p.node e.sure.ned p.pre) : BondPos s' := by
+  refine softSplit_bondPos' h hok hnl hnd hreg hB hR (fun p c hp hc => ?_)
+  obtain ⟨hs, hr, hp'⟩ := hE p c hp hc
+  refine ⟨hr, fun hn h1 => ?_, fun hn h1 => ?_⟩
+  · rcases hp'.off hn h1 with ⟨a, b, he, _⟩ | he | he
+    · exact Or.inl ⟨a, b, he⟩
+    · exact Or.inr (Or.inl he)
+    · exact Or.inr (Or.inr he)
+  · rw [h1] at hs; exact ShapeE.at_one hn hs
+
 end Formalization.SkaModel.RunSpec
