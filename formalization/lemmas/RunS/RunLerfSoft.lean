@@ -1315,6 +1315,13 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         exact (((e1.trans e2 (Nat.le_of_eq hbo1.symm) (fun t h => Or.inl ⟨by rw [h]; exact ht, h⟩)).trans e3
           (by rw [hbo2]; omega) (fun _ hf => hf.elim)).trans e4 (by omega) (fun _ hf => hf.elim)).trans e5
           (by rw [hbo4]; omega) (fun _ hf => hf.elim)
+      nojmp := by
+        have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := NoJmp.of_ge hok1 (Nat.le_of_eq hbo1)
+        have h2 : NoJmp s2 s.g.bo := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; omega)
+        have h3 : NoJmp s3 s.g.bo := ⟨sw.jmp s.g.bo (by rw [hbo2]; omega) h2.blk,
+          fun o e he => h2.out o e (by rw [← W.soft]; exact he)⟩
+        have h4 : NoJmp (⟨g4, s3.soft, s3.sofp⟩ : GenSf TM) s.g.bo := h3.same (by rw [C.rest]) rfl
+        exact sa.noJmp (by rw [hbo4]; omega) h4
       run := ?_ }
   intro σ w v f rs hW hN hRA hLA hparts
   -- the one need holds the noun

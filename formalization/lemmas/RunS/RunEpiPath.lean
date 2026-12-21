@@ -870,6 +870,39 @@ theorem NoJmp.noEdge {s : GenSf TM} {t : Nat} (h : NoJmp s t) : ∀ y, ¬ Edge s
 
 /-! ## 6. The clauses at the sites of the laws -/
 
+/-- The edges of a state with one more block whose targets are labels are between labels. -/
+theorem ELt.emit {s : GenSf TM} (hok : ELt s) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo + 1) :
+    ELt (emitS s b) := by
+  intro u t he
+  show u < s.g.bo + 1 ∧ t < s.g.bo + 1
+  rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+  · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) u = some b0 := hb0
+    rw [HoonMap.get_put] at hb0'
+    split at hb0'
+    · next hu =>
+      cases hb0'
+      have := hb t ht
+      omega
+    · have := hok u t (Edge.of_blk hb0' ht); omega
+  · have := hok u t (Or.inr ⟨c, hc, hk, e⟩); omega
+
+/-- A block after a state with the same blocks and calls (the twin of `Jmps.emitOf`). -/
+theorem EJ.emitOf {sa s : GenSf TM} {T : Nat → Prop} (hok : StOK s) (hg : s.g.blocks = sa.g.blocks)
+    (hs : s.soft = sa.soft) (b : Blob) (hb : ∀ t ∈ finTargets b.fin, s.g.bo ≤ t ∨ T t) :
+    EJ s.g.bo sa (emitS s b) T := (EJ.emit hok b hb).base hg hs
+
+/-- A hop block, then ops in front of blocks (the twin of the pattern `(Jmps.emit ..).trans (Jmps.prepU ..)`). -/
+theorem EJ.hopPrep {s s' : GenSf TM} (hok : StOK s) (th : Jmp) (hth : th.there < s.g.bo)
+    (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM (emitS s ⟨[], [], Termin.hop th⟩).g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩) :
+    EJ s.g.bo s s' (fun t => t = th.there) :=
+  (EJ.emit hok (T := fun t => t = th.there) ⟨[], [], Termin.hop th⟩ (fun t ht => by
+    simp [finTargets] at ht; exact Or.inr ht)).trans
+    (EJ.prepU (s := emitS s ⟨[], [], Termin.hop th⟩) (s' := s')
+      (hok.elt.emit _ (fun t ht => by simp [finTargets] at ht; omega)) (fun _ => False) hso K hb)
+    (Nat.le_succ _) (fun _ hf => hf.elim)
+
 /-- A way ends with an edge into its end. -/
 theorem Before.last {s : GenSf TM} {o t x : Nat} (h : Before s o t x) : x = t ∨ ∃ y, Edge s y t := by
   induction h with
@@ -915,5 +948,28 @@ theorem EJ.seq {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th1 : Nat} 
     rcases Nat.lt_or_ge th1 n with a | a
     · exact Or.inl ⟨by omega, by rw [h']; exact hnew.resolve_left (by omega)⟩
     · exact Or.inr ⟨by omega, by rw [h']; exact (hj a).noEdge⟩)
+
+/-- No edge of the state goes to a label at or above `bo-gen`: nothing jumps there. -/
+theorem NoJmp.of_elt {s : GenSf TM} (h : ELt s) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp s t :=
+  ⟨fun o b hb hm => by have := (h o t (Edge.of_blk hb hm)).2; omega,
+   fun o e he hk hm => by have := (h o t (Or.inr ⟨e, he, hk, hm⟩)).2; omega⟩
+
+/-- `ELt` reads the blocks, the open calls and `bo-gen` only. -/
+theorem ELt.same {s s' : GenSf TM} (h : ELt s) (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft)
+    (hbo : s'.g.bo = s.g.bo) : ELt s' := fun u t he => by
+  have := h u t (he.same hg hso); rw [hbo]; exact this
+
+/-- A target of the steps so far, seen from the base `n`: a target of the goal, or a new label that nothing jumps
+to. -/
+def TgtOK (n : Nat) (s : GenSf TM) (T : Nat → Prop) (t : Nat) : Prop := (n ≤ t ∨ T t) ∧ (n ≤ t → NoJmp s t)
+
+/-- A new label of a good state is such a target. -/
+theorem TgtOK.of_ge {n : Nat} {s : GenSf TM} (hok : StOK s) (T : Nat → Prop) {t : Nat} (hn : n ≤ s.g.bo)
+    (ht : s.g.bo ≤ t) : TgtOK n s T t := ⟨Or.inl (Nat.le_trans hn ht), fun _ => NoJmp.of_ge hok ht⟩
+
+/-- `EJ.seq` toward such a target. -/
+theorem EJ.seqT {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th1 : Nat} (h1 : EJ n s s1 T)
+    (h2 : EJ n1 s1 s' (fun t => t = th1)) (hn : n ≤ n1) (ht : TgtOK n s1 T th1) : EJ n s s' T :=
+  h1.seq h2 hn ht.1 ht.2
 
 end Formalization.SkaModel.RunSpec

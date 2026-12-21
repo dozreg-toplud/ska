@@ -666,6 +666,21 @@ theorem Forked.noJmp0 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat
         · intro hm; have := (hok0.lab o b hb).2 _ hm; omega
   · rw [F.soft] at he; have := hok0.soft.out o e he hk; omega
 
+/-- After `+fork-sure` nothing jumps to the copy at `o-1`. -/
+theorem Forked.noJmp1 {s0 sF : GenSf TM} {laz : Lazy LS} {th : Jmp} {o0 o1 : Nat} {sur0 sur1 : Sure LS}
+    (F : Forked s0 sF laz th o0 o1 sur0 sur1) (hok0 : StOK s0) (hth : th.there < s0.g.bo) :
+    NoJmp sF (s0.g.bo + 1) := by
+  refine ⟨fun o b hb => ?_, fun o e he hk => ?_⟩
+  · rw [F.raw o] at hb
+    split at hb
+    · cases hb; simp [finTargets]
+    · split at hb
+      · cases hb; simp [finTargets]
+      · split at hb
+        · cases hb; simp [finTargets]; omega
+        · intro hm; have := (hok0.lab o b hb).2 _ hm; omega
+  · rw [F.soft] at he; have := hok0.soft.out o e he hk; omega
+
 /-- **`RunS` across a frame on a closed set of blocks** (2026-12-17, finding F-L).  The state `s'` has the open
 code of `s` at the blocks of `C`, a set closed under the jumps of `s` and of its soft calls; the run from a block
 of `C` is the same in both. -/

@@ -222,6 +222,12 @@ theorem sixMid_ej {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) 
     (fun t ht => Or.inl ⟨by rcases ht with e | e <;> rw [e] <;> assumption, ht⟩)).tail
     (sb' := sixMid s j0 j1 region) rfl rfl
 
+/-- Nothing jumps to a new label behind the two blocks of the test. -/
+theorem sixMid_noJmp {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
+    (h1 : j1.there < s.g.bo) {t : Nat} (ht : s.g.bo ≤ t) : NoJmp (sixMid s j0 j1 region) t :=
+  NoJmp.same (s := emitS (emitS s ⟨[], [], Termin.hop j0⟩) ⟨[], [], Termin.hop j1⟩)
+    (((NoJmp.of_ge h ht).emit _ (by simp [finTargets]; omega)).emit _ (by simp [finTargets]; omega)) rfl rfl
+
 theorem sixMid_ok {s : GenSf TM} (h : StOK s) (j0 j1 : Jmp) (region : List Nat) (h0 : j0.there < s.g.bo)
     (h1 : j1.there < s.g.bo) (a0 : j0.args = []) (a1 : j1.args = [])
     (hs0 : HoonMap.get s.soft j0.there = none) (hs1 : HoonMap.get s.soft j1.there = none) :

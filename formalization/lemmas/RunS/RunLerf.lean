@@ -310,6 +310,8 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges.  The new block hops to the target; the new
   blocks of the walk (`+meet-lax`) have their homes in the blocks that the walk cut -/
   edges : EJ s.g.bo s s' (fun t => t = th.there)
+  /-- nothing jumps to the new block (since 2026-12-21, run 34) -/
+  nojmp : NoJmp s' s.g.bo
   /-- (DEFS) and (ONCE), since 2026-12-17: what `+lerf` writes is new or a register of the need; nothing writes
   a register of the need handed back -/
   defs : Defs s s' (fun x => x ∈ lazyRegs laz)
@@ -572,6 +574,14 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         exact (((e1.trans e2 (Nat.le_of_eq hbo1.symm) (fun t h => Or.inl ⟨by rw [h]; exact ht, h⟩)).trans e3
           (by rw [hbo2]; omega) (fun _ hf => hf.elim)).trans e4 (by omega) (fun _ hf => hf.elim)).trans e5
           (by rw [hbo4]; omega) (fun _ hf => hf.elim)
+      nojmp := by
+        have h1 : NoJmp (⟨g1, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := NoJmp.of_ge hok1 (Nat.le_of_eq hbo1)
+        have h2 : NoJmp s2 s.g.bo := by rw [hs2]; exact h1.emit _ (by simp [finTargets]; omega)
+        have h3 : NoJmp (⟨g3, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := by
+          have := sw.noJmp (so := s2.soft) (sp := s2.sofp) (sp' := s.sofp) (t := s.g.bo) (by rw [hbo2]; omega) h2
+          rw [hs2] at this; exact this
+        have h4 : NoJmp (⟨g4, s.soft, s.sofp⟩ : GenSf TM) s.g.bo := h3.same (by rw [C.rest]) rfl
+        exact sa.noJmp (by rw [hbo4]; omega) h4
       run := ?_ }
   intro σ w v f rs hW hN hRA _ hparts
   -- the one need holds the noun
