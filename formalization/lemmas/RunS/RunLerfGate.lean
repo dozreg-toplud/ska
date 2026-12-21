@@ -160,7 +160,8 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     (h : lerfGate l x sur g = some ((), g')) (pre : GPre N l g x sur) :
     Step g g' (· = x) (fun tag => HoonMap.get g.tags x = some tag) ∧
     (∀ v ml, Holds l v ml → ∃ fe, GSem N l v ml g g' x sur fe) ∧
-    DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := by
+    DefsG g g' (fun y => y ∈ flattenNeed sur.ned) ∧
+    UseG g g' x (fun y => y ∈ flattenNeed l ∨ y ∈ flattenNeed sur.ned) := by
   unfold lerfGate at h
   obtain ⟨⟨t, lop⟩, g1, h1, h⟩ := bindC_some h
   dsimp only at h
@@ -191,7 +192,10 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     subst hne
     have hl := sureRequireLook_none sur g g1 lop h1
     subst hl
-    refine ⟨s1, fun v ml hh => ⟨whole, ?_⟩, fun y _ _ hy => by rw [hg1]; exact hy⟩
+    have U0 := UseG.refl pre.ok x (fun y => y ∈ flattenNeed l ∨ y ∈ flattenNeed sur.ned)
+    refine ⟨s1, fun v ml hh => ⟨whole, ?_⟩, fun y _ _ hy => by rw [hg1]; exact hy,
+      ⟨fun y b' hy hb' z hz => U0.new y b' hy (by rw [← hU1]; exact hb') z hz,
+        fun k e hk => Or.inl (by rw [← hc1]; exact hk)⟩⟩
     intro b hb
     refine ⟨b, by rw [hU1]; exact hb, ?_⟩
     intro σ O scry bl Xh rq _ st tr a a' hA hp
@@ -207,6 +211,12 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
     obtain ⟨s2, hc2, hre2, hbo2, hu2⟩ := step_addOps (Tg := fun tag => HoonMap.get g.tags x = some tag) ha ok1
       (fun p hp y hy => (hreg1 y (hlreg p hp y hy)).1)
     have ok2 : GOK g2 := s2.ok ok1
+    have UA : UseG g g2 x (fun y => y ∈ flattenNeed l ∨ y ∈ flattenNeed sur.ned) :=
+      useG_leaf (g2 := g1) pre.ok ok2 (by rw [hc1]; exact hg1) ha (fun b hb => hu2 b (by rw [hU1]; exact hb)) hc2
+        (fun k e hk => Or.inl (by rw [← hc1]; exact hk))
+        (fun p hp y hy => by
+          rw [unproxy_fix (hreg1 y (hlreg p hp y hy)).2.1]
+          exact (hlreg p hp y hy).elim (fun h' => Or.inr (Or.inr h')) (fun h' => Or.inl h'.1))
     have hlfix : lop.map (renPole (unproxy g1.cond)) = lop := by
       refine (List.map_congr_left (g := id) fun p hp => ?_).trans (List.map_id _)
       exact renPole_id _ p fun y hy => unproxy_fix (hreg1 y (hlreg p hp y hy)).2.1
@@ -219,7 +229,7 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
         fun y hy => by rw [hre2, hc2]; exact ⟨(hreg1 y (hreg' y hy)).1, (hreg1 y (hreg' y hy)).2.1⟩,
         hnd', fun y hy hy' => (hreg1 y (hreg' y hy')).2.2 hy,
         sureRequireLook_lax sur g g1 t lop h1 pre.lax⟩
-    obtain ⟨s3, S3, D3⟩ := meet_law x l t g2 g' hm mpre
+    obtain ⟨s3, S3, D3, U3⟩ := meet_law x l t g2 g' hm mpre
     have DF : DefsG g g' (fun y => y ∈ flattenNeed sur.ned) := fun y hy hn hN =>
       D3 y (by rw [hre2]; omega) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
         (defsG_addOps ha ok1.nodrop g.re (fun y => y ∈ flattenNeed sur.ned) (fun p hp d hd => by
@@ -228,7 +238,11 @@ theorem lerfGate_law {N : Nat} {l : Need} {g g' : Gen TM} {x : Nat} {sur : Sure 
           exact hd'.elim Or.inr (fun h' => Or.inl h'.1)) y hy hn (by rw [hg1]; exact hN))
     have s3' : Step g2 g' (· = x) (fun tag => HoonMap.get g.tags x = some tag) :=
       s3.mono (fun _ _ h => h) (fun tg h => by rw [← ht2]; exact h)
-    refine ⟨(s1.trans s2 (fun _ _ h => h)).trans s3' (fun _ _ h => h), fun v ml hh => ?_, DF⟩
+    refine ⟨(s1.trans s2 (fun _ _ h => h)).trans s3' (fun _ _ h => h), fun v ml hh => ?_, DF,
+      UseG.trans pre.ok UA (s1.trans s2 (fun _ _ h => h)) U3 s3 (Or.inl rfl) (fun y hy => by
+        rcases hy with h' | h'
+        · exact Or.inr (Or.inl h')
+        · exact (hreg' y h').elim (fun h2 => Or.inr (Or.inr h2)) (fun h2 => Or.inl h2.1))⟩
     obtain ⟨tv, sem⟩ := S3 v ml hh
     refine ⟨turnF (formTv tv) X, ?_⟩
     intro b hb
@@ -301,7 +315,7 @@ theorem lerfWalk_law {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)) (g g'
     have gpre : GPre N l g e.o e.sure :=
       ⟨pre.ok, pre.ho e (by simp), pre.hN, pre.lreg, pre.sreg e (by simp), pre.nodup e (by simp),
         pre.lax e (by simp)⟩
-    obtain ⟨s1, S1, D1⟩ := lerfGate_law hg gpre
+    obtain ⟨s1, S1, D1, _⟩ := lerfGate_law hg gpre
     have ok1 : GOK g1 := s1.ok pre.ok
     have wpre : WPre N l g1 rest :=
       ⟨ok1, Nat.le_trans pre.hN s1.re_le,

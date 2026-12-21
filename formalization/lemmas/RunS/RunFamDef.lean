@@ -114,6 +114,29 @@ theorem FamFr.same {sa sb : GenSf TM} (hso : sb.soft = sa.soft)
       rw [hso] at hc; exact ⟨c', hc, (key o c' x hc).1 hf⟩,
     fun o c x hc hf => ⟨c, by rw [hso]; exact hc, (key o c x hc).2 hf⟩⟩
 
+/-- **(FAM-KEEP)** (run 36): the step makes no family grow.  A register in a family behind the step was in the
+family of that call before it, the registers that are new of `sa` included; so a register in no family stays in
+none (`FamKeep.noFam`, `RunFamLeaf.lean`).  Every leaf of the pass but the birth of a call is such a step.  A law
+needs it for the registers that it makes and names in several of its steps, of which `FamFr.old` says nothing. -/
+def FamKeep (sa sb : GenSf TM) : Prop :=
+  ∀ o c' x, HoonMap.get sb.soft o = some c' → Fam sb o c' x → ∃ c, HoonMap.get sa.soft o = some c ∧ Fam sa o c x
+
+theorem FamKeep.refl (s : GenSf TM) : FamKeep s s := fun _ c _ hc hf => ⟨c, hc, hf⟩
+
+theorem FamKeep.trans {sa s1 sb : GenSf TM} (h1 : FamKeep sa s1) (h2 : FamKeep s1 sb) : FamKeep sa sb :=
+  fun o c'' x hc hf => by
+    obtain ⟨c', hc', hf'⟩ := h2 o c'' x hc hf
+    exact h1 o c' x hc' hf'
+
+theorem FamKeep.same {sa sb : GenSf TM} (hso : sb.soft = sa.soft)
+    (hb : ∀ o c, HoonMap.get sa.soft o = some c → HoonMap.get (unpM sb.g) o = HoonMap.get (unpM sa.g) o) :
+    FamKeep sa sb := fun o c' x hc hf => by
+  rw [hso] at hc
+  refine ⟨c', hc, ?_⟩
+  unfold Fam at hf ⊢
+  rw [hb o c' hc] at hf
+  exact hf
+
 /-- **(GOAL-FREE) of a need in flight** across a step toward another goal: its block registers are old, and
 they are block registers as before (no entry of it gets or loses a soft label). -/
 theorem GFree.frame {sa sb : GenSf TM} {laz : Lazy LS} (h : GFree sa laz) (hF : FamFr sa sb)
