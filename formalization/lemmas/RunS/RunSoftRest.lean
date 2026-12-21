@@ -102,6 +102,27 @@ theorem run_free (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
   preStS_free (run_preStS env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre)
     (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1.once
 
+/-- **No epilogue at what `+run` hands back** (the kind 2 half of `NoPE`; since 2026-12-21, run 34, from the
+third clause of (OWN)): `then.nex` and the label of every entry of the need handed back are the epilogue of no
+open deferred `%mean`.  Executed before: harness H53 / H70, rows `sNexTOwn`, `sNexEOwn` (their `ownB53` reads
+the epilogue), 0 false. -/
+theorem run_epi (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
+    ∀ x sur, (x, sur) ∈ ((nex.th.there, nex.laz.sure) :: nex.laz.ents.map fun e => (e.o, e.sure)) →
+      ∀ o2 e2, HoonMap.get s1.soft o2 = some e2 → ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x := by
+  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)
+  intro x sur hx o2 e2 he2 ep body hk ha
+  rcases List.mem_cons.1 hx with hx | hx
+  · cases hx
+    exact Ne.symm ((hP.own.th hnew o2 e2 he2).2.2 ep body hk ha)
+  · obtain ⟨e, he, hx⟩ := List.mem_map.1 hx
+    cases hx
+    exact Ne.symm ((hP.own.g.ent _ (List.mem_map.2 ⟨e, he, rfl⟩) o2 e2 he2).2.2 ep body hk ha)
+
 /-! ## 2. `PreR` from (HOME)
 
 The clauses of `CallP` that read the registers of the needs (`nprox`, `src`, `nedNP`, `bond`, `AftP.live`,
