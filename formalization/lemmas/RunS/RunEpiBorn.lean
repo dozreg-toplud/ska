@@ -10,6 +10,7 @@ The clauses of `RunEpiPath.lean` across `bornS s1 B c region` (the block of the 
 `bo-gen + 1`, which hops to the block of the call at `bo-gen`; the call goes on at `c.out`.
 
 * `CallExt.pfr`, `CallExt.recFr`, `PFr.born`, `RecFr.born`: nothing old changes.
+* `EJ.born`: the frame of the edges (the twin of `bornS_jmps`).
 * `ThP.born`: a way from the head to an old block goes on from a target of `B` or from `c.out`.
 * `born_head_free`: the head is not behind the epilogue of the call just born (its one jump is to the block of
   the bond).
@@ -102,6 +103,54 @@ theorem edge_born_plain {y : Nat} (he : Edge (bornS s1 B c region) s1.g.bo y) : 
     simpa only [renBlob, finTargets_renFin] using hy
   · rw [bornS_soft, if_neg (by omega), if_pos rfl] at hc'
     cases hc'
+
+/-- **The frame of the edges of a birth** (the twin of `bornS_jmps`): the hop blocks go to new blocks; the block
+of the call and the call go where `B` and `c` do. -/
+theorem EJ.born (hok : StOK s1) {T : Nat → Prop} (hB : ∀ t ∈ finTargets B.fin, s1.g.bo ≤ t ∨ T t)
+    (hout : c.kin ≠ 1 → s1.g.bo ≤ c.out ∨ T c.out) : EJ s1.g.bo s1 (bornS s1 B c region) T := by
+  have hold : ∀ u t, u < s1.g.bo → (Edge (bornS s1 B c region) u t ↔ Edge s1 u t) := by
+    intro u t hu
+    have e1 : HoonMap.get (unpM (bornS s1 B c region).g) u = HoonMap.get (unpM s1.g) u := by
+      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)]
+    have e2 : HoonMap.get (bornS s1 B c region).soft u = HoonMap.get s1.soft u := by
+      rw [bornS_soft, if_neg (by omega), if_neg (by omega)]
+    unfold Edge
+    rw [e1, e2]
+  have new : ∀ t, s1.g.bo ≤ t ∨ T t → (s1.g.bo ≤ t ∧ (fun _ : Nat => (none : Option Nat)) t = none) ∨
+      (t < s1.g.bo ∧ T t) := fun t h => by
+    rcases Nat.lt_or_ge t s1.g.bo with h2 | h2
+    · exact Or.inr ⟨h2, h.resolve_left (by omega)⟩
+    · exact Or.inl ⟨h2, rfl⟩
+  refine ⟨fun _ => none, ⟨fun u t hu he => ?_, (fun _ _ _ _ hc _ => by cases hc), fun u t hu _ he => ?_,
+    (fun _ _ _ hc => by cases hc), fun y t he => ⟨y, ((hold y t (Edge.lt hok he).1).2 he)⟩⟩⟩
+  · have he0 := (hold u t hu).1 he
+    exact Or.inl ⟨(Edge.lt hok he0).2, he0⟩
+  · by_cases h3 : u = s1.g.bo + 3
+    · subst h3
+      exact new t (Or.inl (by rw [edge_born_head s1 B c region hok he]; omega))
+    by_cases h2 : u = s1.g.bo + 2
+    · subst h2
+      rcases edge_born_bond s1 B c region he with e | ⟨hk, e⟩
+      · exact new t (Or.inl (by omega))
+      · rw [e]; exact new _ (hout hk)
+    by_cases h1 : u = s1.g.bo + 1
+    · subst h1
+      exact new t (Or.inl (by rw [edge_born_last s1 B c region hok he]; exact Nat.le_refl _))
+    by_cases h0 : u = s1.g.bo
+    · subst h0
+      exact new t (hB t (edge_born_plain s1 B c region he))
+    · exfalso
+      rcases he.targ with ⟨b, hb, _⟩ | ⟨c', hc', _, _⟩
+      · rw [bornS_unpM, if_neg h3, if_neg h2, if_neg h1, if_neg h0] at hb
+        have hs : (HoonMap.get (unpM s1.g) u).isSome = true := by rw [hb]; rfl
+        rw [get_unpM] at hs
+        cases hg : HoonMap.get s1.g.blocks u with
+        | none => rw [hg] at hs; cases hs
+        | some b0 =>
+          have := (hok.lab u b0 hg).1
+          omega
+      · rw [bornS_soft, if_neg h2, if_neg h0, hok.soft_none hu] at hc'
+        cases hc'
 
 /-- **The ways from the head of a call just born**: to an old block, on from a target of the block of the call
 or from where the call goes on. -/

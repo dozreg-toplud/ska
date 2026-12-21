@@ -26,7 +26,7 @@ how `before` follows from them.
    a row.
 
 5. `EJ n s s' T` (THE FRAME OF THE EDGES, the clause for the laws): `EJ.pfr`, `EJ.thP`, `EJ.refl`, `EJ.wide`,
-   `EJ.emit`, `EJ.trans`.
+   `EJ.emit`, `EJ.ofEdges`, `EJ.same`, `EJ.prepU`, `EJ.base`, `EJ.trans` (the twins of the lemmas of `Jmps`).
 
 EXECUTED (harness H71 / H73, `S/relink/h71/`, at every sub-run): `sEpiFrOld`, `sEpiFrRec`, `sEpiFrBorn` (the
 frames at the epilogues), `sEdgeOld`, `sEdgeOldS`, `sEdgeOldCut`, `sEdgeNewT` (the edges); `eEpiDom`,
@@ -426,6 +426,53 @@ theorem EJ.emit {s : GenSf TM} (hok : StOK s) {T : Nat → Prop} (b : Blob)
     rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
     · exact Or.inl ⟨b', j, by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hy)]; exact hb', hj, e⟩
     · exact Or.inr ⟨c, hc, hk, e⟩
+
+/-- The frame of the edges when the two states have the same edges. -/
+theorem EJ.ofEdges {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (h1 : ∀ u t, Edge s' u t → Edge s u t)
+    (h2 : ∀ u t, Edge s u t → Edge s' u t) : EJ s.g.bo s s' T :=
+  ⟨fun _ => none,
+   ⟨fun u t _ he => Or.inl ⟨(Edge.lt hok (h1 u t he)).2, h1 u t he⟩, (fun _ _ _ _ hc _ => by cases hc),
+    (fun u t hu _ he => by have := (Edge.lt hok (h1 u t he)).1; omega), (fun _ _ _ hc => by cases hc),
+    fun y t he => ⟨y, h2 y t he⟩⟩⟩
+
+/-- The same blocks and the same calls: the same edges (the jump targets do not read `cond.gen`). -/
+theorem Edge.same {s s' : GenSf TM} (hg : s'.g.blocks = s.g.blocks) (hso : s'.soft = s.soft) {u t : Nat}
+    (he : Edge s' u t) : Edge s u t := by
+  rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c, hc, hk, e⟩
+  · exact Edge.of_blk (by rw [← hg]; exact hb0) ht
+  · exact Or.inr ⟨c, by rw [← hso]; exact hc, hk, e⟩
+
+theorem EJ.same {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (hg : s'.g.blocks = s.g.blocks)
+    (hso : s'.soft = s.soft) : EJ s.g.bo s s' T :=
+  EJ.ofEdges hok T (fun _ _ he => he.same hg hso) (fun _ _ he => he.same hg.symm hso.symm)
+
+/-- Ops put in front of the blocks: the same edges (the twin of `Jmps.prepU`). -/
+theorem EJ.prepU {s s' : GenSf TM} (hok : StOK s) (T : Nat → Prop) (hso : s'.soft = s.soft) (K : Nat → List Pole)
+    (hb : ∀ o, HoonMap.get (unpM s'.g) o =
+      (HoonMap.get (unpM s.g) o).map fun b => ⟨b.par, K o ++ b.body, b.fin⟩) : EJ s.g.bo s s' T :=
+  EJ.ofEdges hok T
+    (fun u t he => by
+      rcases he with ⟨b', j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
+      · rw [hb u] at hb'
+        cases hg : HoonMap.get (unpM s.g) u with
+        | none => rw [hg] at hb'; cases hb'
+        | some b =>
+          rw [hg] at hb'
+          simp only [Option.map_some, Option.some.injEq] at hb'
+          exact Or.inl ⟨b, j, hg, by rw [← hb'] at hj; exact hj, e⟩
+      · exact Or.inr ⟨c, by rw [← hso]; exact hc, hk, e⟩)
+    (fun u t he => by
+      rcases he with ⟨b, j, hb', hj, e⟩ | ⟨c, hc, hk, e⟩
+      · exact Or.inl ⟨⟨b.par, K u ++ b.body, b.fin⟩, j, by rw [hb u, hb']; rfl, hj, e⟩
+      · exact Or.inr ⟨c, by rw [hso]; exact hc, hk, e⟩)
+
+/-- From an earlier base state with the same blocks and calls (the twin of `Jmps.base`). -/
+theorem EJ.base {n : Nat} {sa sa' sb : GenSf TM} {T : Nat → Prop} (h : EJ n sa' sb T)
+    (hg : sa'.g.blocks = sa.g.blocks) (hs : sa'.soft = sa.soft) : EJ n sa sb T := by
+  obtain ⟨f, H⟩ := h
+  exact ⟨f, ⟨fun u t hu he => (H.old u t hu he).imp (fun h => ⟨h.1, h.2.same hg hs⟩) id,
+    fun u t c hu hc he => (H.home u t c hu hc he).imp id (fun h => ⟨h.1, h.2.same hg hs⟩),
+    H.spine, H.ent, fun y t he => H.keep y t (he.same hg.symm hs.symm)⟩⟩
 
 /-- **Two steps in a row.**  A target of the second step is a target of the first, or a new block of the first
 that nothing jumps to (what the first call handed back). -/
