@@ -745,4 +745,129 @@ theorem entTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSur
     (p : SoftPart) (N : Nat) : EntTr N p sur.ned (fromPart ax p) sur'.ned :=
   fun cn _ hE => entR_from hax h p cn hE
 
+/-! ## The registers that the ops of `+split-need` and of `+into-need` name (toward (BOND-POS) at `+soft-into`) -/
+
+/-- The register at the top of a need of the three clauses is the register at the top of the callee's need at
+the node, at the prefix 1, or no register of the callee's need. -/
+theorem EntR.top {cn : Need} {node : Nat} {e : Need} {pre y : Nat} (hE : EntR cn node e pre)
+    (hnd : (flattenNeed e).Nodup) (ht : TopReg e y) :
+    y ∉ flattenNeed cn ∨ (node ≠ 0 ∧ pre = 1 ∧ TopAt cn 1 node y) := by
+  rcases hE.regs y ht.mem with hr | hno
+  · have hn : node ≠ 0 := by have := RegAt.ge cn 1 node y hr; omega
+    by_cases h1 : pre = 1
+    · subst h1
+      exact Or.inr ⟨hn, rfl, ShapeAt.decor cn 1 node e y (Nat.le_refl 1) (ShapeE.at_one hn hE.shape) hnd ht hr⟩
+    · rcases ht with rfl | ⟨a, b, rfl⟩
+      · have hp := hE.path
+        rw [PathE] at hp
+        rcases hp with hp | hp
+        · exact absurd hp h1
+        · exact Or.inl hp
+      · have hp := hE.path
+        rw [PathE] at hp
+        exact absurd hp h1
+  · exact Or.inl hno
+
+/-- The registers at the tops of the halves of a `%both` of the three clauses are the registers at the tops of
+the callee's need at the children of the node, or no registers of the callee's need. -/
+theorem EntR.halfTops {cn : Need} {node pre r : Nat} {h t : Need} (hE : EntR cn node (Need.both r h t) pre) :
+    (∀ z, TopReg h z → z ∉ flattenNeed cn ∨ (node ≠ 0 ∧ pre = 1 ∧ TopAt cn 1 (2 * node) z)) ∧
+    (∀ z, TopReg t z → z ∉ flattenNeed cn ∨ (node ≠ 0 ∧ pre = 1 ∧ TopAt cn 1 (2 * node + 1) z)) := by
+  have hp := hE.path
+  rw [PathE] at hp
+  subst hp
+  have key : ∀ z, z ∈ flattenNeed (Need.both r h t) → z ∉ flattenNeed cn ∨ node ≠ 0 := by
+    intro z hz
+    rcases hE.regs z hz with hr | hno
+    · exact Or.inr (by have := RegAt.ge cn 1 node z hr; omega)
+    · exact Or.inl hno
+  refine ⟨fun z hz => ?_, fun z hz => ?_⟩
+  · rcases key z (List.mem_cons_of_mem _ (List.mem_append_left _ hz.mem)) with h0 | hn
+    · exact Or.inl h0
+    · exact Or.inr ⟨hn, rfl,
+        (ShapeAt.topAt_half cn 1 node r h t (Nat.le_refl 1) (ShapeE.at_one hn hE.shape)).1 z hz⟩
+  · rcases key z (List.mem_cons_of_mem _ (List.mem_append_right _ hz.mem)) with h0 | hn
+    · exact Or.inl h0
+    · exact Or.inr ⟨hn, rfl,
+        (ShapeAt.topAt_half cn 1 node r h t (Nat.le_refl 1) (ShapeE.at_one hn hE.shape)).2 z hz⟩
+
+/-- **The ops of `+split-need` on a need of the three clauses name only tops**: every register of an op is no
+register of the callee's need, or the register at the top of the callee's need at the node or at one of its
+children (and then the prefix is 1). -/
+theorem SplitN.opTops {cn : Need} {node pre N : Nat} {e nh nt : Need} {K : List Pole}
+    (hE : EntR cn node e pre) (S : SplitN N e nh nt K) (hN : ∀ r ∈ flattenNeed cn, r < N)
+    (hnd : (flattenNeed e).Nodup) :
+    ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed cn ∨
+      (node ≠ 0 ∧ pre = 1 ∧
+        (TopAt cn 1 node y ∨ TopAt cn 1 (2 * node) y ∨ TopAt cn 1 (2 * node + 1) y)) := by
+  intro op hop y hy
+  have hnew : ∀ y, N ≤ y → y ∉ flattenNeed cn := fun y hy hin => by have := hN y hin; omega
+  have htop : ∀ y, TopReg e y → y ∉ flattenNeed cn ∨ (node ≠ 0 ∧ pre = 1 ∧
+      (TopAt cn 1 node y ∨ TopAt cn 1 (2 * node) y ∨ TopAt cn 1 (2 * node + 1) y)) := by
+    intro y ht
+    rcases hE.top hnd ht with h | ⟨a, b, c⟩
+    · exact Or.inl h
+    · exact Or.inr ⟨a, b, Or.inl c⟩
+  cases S with
+  | pair _ _ => cases hop
+  | none => cases hop
+  | this r h t hh ht hne =>
+    rw [List.mem_singleton.1 hop] at hy
+    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+    rcases hy with rfl | rfl | rfl
+    · exact Or.inl (hnew _ hh)
+    · exact Or.inl (hnew _ ht)
+    · exact htop _ (Or.inl rfl)
+  | both r h t hr tr nh nt M1 M2 =>
+    rw [List.mem_singleton.1 hop] at hy
+    simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
+    obtain ⟨t0, t1⟩ := hE.halfTops
+    rcases hy with rfl | rfl | rfl
+    · rcases M1.regTop with h1 | h1
+      · exact Or.inl (hnew _ h1)
+      · rcases t0 _ h1 with h2 | ⟨a, b, c⟩
+        · exact Or.inl h2
+        · exact Or.inr ⟨a, b, Or.inr (Or.inl c)⟩
+    · rcases M2.regTop with h1 | h1
+      · exact Or.inl (hnew _ h1)
+      · rcases t1 _ h1 with h2 | ⟨a, b, c⟩
+        · exact Or.inl h2
+        · exact Or.inr ⟨a, b, Or.inr (Or.inr c)⟩
+    · exact htop _ (Or.inr ⟨_, _, rfl⟩)
+
+/-- **The ops of `+into-need` on a need of the three clauses name only tops under the node**: every register
+of an op is no register of the callee's need, or the register at the top of the callee's need at a node at or
+under the node of the entry. -/
+theorem IntoN.opTops {cn : Need} : ∀ {N M axe : Nat} {ned nd : Need} {sibs : List (Bool × Need)} {K : List Pole},
+    IntoN N M axe ned nd sibs K → (∀ r ∈ flattenNeed cn, r < N) → ∀ np : Nat × Nat, EntR cn np.1 ned np.2 →
+    (flattenNeed ned).Nodup →
+    ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed cn ∨ ∃ m, np.1 ≠ 0 ∧ under np.1 m ∧ TopAt cn 1 m y := by
+  intro N M axe ned nd sibs K I
+  induction I with
+  | stop N axe ned h1 => intro _ np _ _ op hop; cases hop
+  | step N N1 M axe h ned nh nt K0 nd sibs K h2 eh S hN hnd' hregs l1 l2 I ih =>
+    intro hcn np hE hnd op hop y hy
+    obtain ⟨S0, S1⟩ := EntR.split (node := np.1) (pre := np.2) hE S hcn (fun r hr => (hregs r hr).2)
+    rcases List.mem_append.1 hop with hop | hop
+    · have hE' : EntR cn (descend np (if h then 0 else 1)).1 (if h then nh else nt)
+          (descend np (if h then 0 else 1)).2 := by
+        cases h
+        · exact S1
+        · exact S0
+      have hnd2 : (flattenNeed (if h then nh else nt)).Nodup := by
+        cases h
+        · exact (List.nodup_append.1 hnd').2.1
+        · exact (List.nodup_append.1 hnd').1
+      rcases ih (fun r hr => by have := hcn r hr; omega) (descend np (if h then 0 else 1)) hE' hnd2 op hop y hy
+        with h0 | ⟨m, hm0, hmu, hmt⟩
+      · exact Or.inl h0
+      · rcases descend_sub np (if h then 0 else 1) with hz | ⟨hn, hu⟩
+        · exact absurd hz hm0
+        · exact Or.inr ⟨m, hn, under_trans hu hmu, hmt⟩
+    · rcases S.opTops hE hcn hnd op hop y hy with h0 | ⟨hn, _, h1 | h1 | h1⟩
+      · exact Or.inl h0
+      · exact Or.inr ⟨np.1, hn, under_refl _, h1⟩
+      · exact Or.inr ⟨2 * np.1, hn, under_child (by omega) (i := 0) (by omega), h1⟩
+      · exact Or.inr ⟨2 * np.1 + 1, hn, under_child (by omega) (i := 1) (by omega), h1⟩
+
 end Formalization.SkaModel.RunSpec
