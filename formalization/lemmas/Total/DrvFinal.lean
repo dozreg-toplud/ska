@@ -2,6 +2,7 @@ import lemmas.Total.DrvStatic
 import lemmas.Total.TermSoft
 import lemmas.Total.PesNorm
 import lemmas.Total.UnaryDone
+import lemmas.Total.EntRun
 
 /-! # The final pass of the driver and `compileAll`, from the table (track TOT, run thirteen, task 4)
 
@@ -15,9 +16,9 @@ at some fuel.  What is assumed, each named and marked:
 * `ListOrder`, (L-ORDER), OURS (the model's: it takes the SCCs in a list, callees first, where the Hoon compiles a
   callee on demand): a callee whose need is asked, that is not a hot jet, is in the SCC, in one before it in the
   list, or in the cache of the start (row `lOrder` of `total/sweep/Sw3.lean`);
-* `TailOK T scc`, (TAIL): `TailHyp` (`ColDone.lean`) at every `%done` compile of a member.  NOT a theorem: its
-  clause `soft` (the return of `+soft-done`) is the other track's, and of its clause `straight` the clause `entry`
-  is left (`tailStraight_of`, `TermSoft.lean`).
+* `SoftRet T scc`, (SOFT-RET): the clause `soft` of `TailHyp` (`ColDone.lean`), the return of `+soft-done`, at
+  every `%done` compile of a member.  NOT a theorem, and the other track's debt.  (It was `TailOK`, all of
+  `TailHyp`: the clause `straight` is a theorem since `tailHyp_soft`, `EntRun.lean`.)
 
 Results: `finalStatics`, `doneMember_ret`, `final_ret`, **`compileScc_ret`**, **`compileAll_ret`**.
 No file of `lemmas/Fin` is edited; of it only the model `FinEnvDef.lean` is read. -/
@@ -222,24 +223,29 @@ theorem finalStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
         rw [hc, hs']
         exact ⟨s.need, rfl, snormO_shapeOK _ hn⟩
 
-/-- **(TAIL)**, a NAMED HYPOTHESIS, not a theorem: `TailHyp` (`ColDone.lean`: the return of `+soft-done`, the
-other track's, and `StraightPre` behind it, of which the clause `entry` is left) at every `%done` compile that the
-driver can make of a member of the SCC: over every `map-local` of strictly normal shapes and every cache. -/
-def TailOK (T : Drv.Tab) (scc : List Bell) : Prop :=
+/-- **(SOFT-RET)**, a NAMED HYPOTHESIS, not a theorem, and the other track's debt: the clause `soft` of `TailHyp`
+(`ColDone.lean`): `+soft-done` returns behind `+coerce-lazy`, at every `%done` compile that the driver can make of
+a member of the SCC: over every `map-local` of strictly normal shapes and every cache.  (Before `tailHyp_soft`,
+`EntRun.lean`, this was `TailOK`, all of `TailHyp`; its clause `straight` is a theorem under the statics.) -/
+def SoftRet (T : Drv.Tab) (scc : List Bell) : Prop :=
   ∀ b, b ∈ scc → ∀ nm, T.inl b = some nm → ∀ (ml : Drv.Tbl NeedOrd) (c : Drv.Cache) (cape : Cape) (dat : Noun),
     (∀ k n, Drv.get ml k = some n → SNormO n) → b.less = Sock.mk cape dat →
-    TailHyp (Drv.envOf T scc ml [] c) (sndOf T.code) nm cape dat
+    ∀ (r : MemRes LS) st s3,
+      memberRes (Drv.envOf T scc ml [] c) (sndOf T.code) nm (Sock.mk cape dat) = some (r, st) →
+      coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3) →
+      ∃ g3, softDone softEmit TreapMap.tap s3 = some g3
 
 /-- **A `%done` compile of a member returns**, and hands back a strictly normal need. -/
 theorem doneMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : TailOK T scc) {b : Bell} (hb : b ∈ order)
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : SoftRet T scc) {b : Bell} (hb : b ∈ order)
     (hbs : b ∈ scc) (keep : Bool) (ml : Drv.Tbl NeedOrd) (c : Drv.Cache)
     (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c.nary = c0.nary) :
     ∃ r, Drv.doneMember T scc keep b ml c = some r ∧ SNormO r.1.str.need ∧
       r.2.1 = Drv.put ml b r.1.str.need ∧ r.2.2.nary = c0.nary := by
   obtain ⟨nm, cape, dat, hinl, hcd, hh, hca, h10⟩ := finalStatics ht hm ho hb ml c hml hc
   obtain ⟨o, ho'⟩ := Option.isSome_iff_exists.mp
-    (memberDone_tail_ret (sofOK_envOf T scc ml [] c) hh hca h10 (htl b hbs nm hinl ml c cape dat hml hcd) hcd keep
+    (memberDone_tail_ret (sofOK_envOf T scc ml [] c) hh hca h10
+      (tailHyp_soft (sofOK_envOf T scc ml [] c) hh hca h10 cape dat (htl b hbs nm hinl ml c cape dat hml hcd)) hcd keep
       (Drv.get c.sure b) (Drv.get ml b) NeedOrd.none (fun p hp => hml b p hp))
   refine ⟨(o, Drv.put ml b o.str.need, { c with sure := Drv.put c.sure b o.sur }), ?_,
     memberDone_snorm ho' (fun p hp => hml b p hp), rfl, hc⟩
@@ -250,7 +256,7 @@ theorem doneMember_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm 
 /-- The fold of the final pass returns: every member gets a straight with a strictly normal need, the straights
 there before stay, `map-local` keeps strictly normal shapes and `nary.cache` is that of the start. -/
 theorem finalFold_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : TailOK T scc) (keep : Bool) :
+    {c0 : Drv.Cache} (ho : OrderOK T scc order c0.nary) (htl : SoftRet T scc) (keep : Bool) :
     ∀ (l : List Bell), (∀ b, b ∈ l → b ∈ order ∧ b ∈ scc) → ∀ x : Drv.FinSt,
       (∀ k n, Drv.get x.1 k = some n → SNormO n) → x.2.2.1.nary = c0.nary →
       (∀ k s, Drv.get x.2.1 k = some s → SNormO s.need) →
@@ -306,7 +312,7 @@ theorem get_append {α : Type} : ∀ (l m : Drv.Tbl α) (k : Bell),
 /-- **The final pass returns**: `nary.cache` keeps strictly normal needs, keeps its bells and gets every member
 of the SCC. -/
 theorem final_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : TailOK T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
+    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
     (hn : NaryOK c.nary) (keep : Bool) (ml : Drv.Tbl NeedOrd) (c1 : Drv.Cache) (log : List Drv.Ev)
     (hml : ∀ k n, Drv.get ml k = some n → SNormO n) (hc : c1.nary = c.nary) :
     ∃ r, Drv.final T scc keep ml c1 log = some r ∧ NaryOK r.2.1.nary ∧
@@ -371,9 +377,9 @@ theorem get_map {α β : Type} (f : α → β) : ∀ (l : Drv.Tbl α) (k : Bell)
 /-! ## `+compile-scc-in` and the list of SCCs -/
 
 /-- **`Drv.compileScc` returns from some fuel on**, one answer: `nary.cache` keeps strictly normal needs, keeps
-its bells and has every member of the SCC.  Hypotheses: `TabOK`, `Members`, (ORDER), (L-SAME), and (TAIL). -/
+its bells and has every member of the SCC.  Hypotheses: `TabOK`, `Members`, (ORDER), (L-SAME), and (SOFT-RET). -/
 theorem compileScc_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : TailOK T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
+    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
     (hn : NaryOK c.nary) (log : List Drv.Ev) :
     ∃ fuel r, (∀ n, Drv.compileScc T (fuel + n) scc order c log = some r) ∧ NaryOK r.2.1.nary ∧
       (∀ k, (Drv.get c.nary k).isSome = true ∨ k ∈ scc → (Drv.get r.2.1.nary k).isSome = true) ∧ NaryOK r.1 := by
@@ -416,11 +422,12 @@ theorem ListOrder.mono {T : Drv.Tab} : ∀ (l : List (List Bell × List Bell)) {
       ListOrder.mono l (fun k hk => hk.imp (hpq k) id) h.2⟩
 
 /-- **`Drv.compileAll` returns from some fuel on.**  Hypotheses, each named: `TabOK T`; for every SCC of the list
-`Members` ((T-MEMBER)), (L-SAME) and `TailOK` ((TAIL), not a theorem); `ListOrder` ((L-ORDER)) from the bells of
+`Members` ((T-MEMBER)), (L-SAME) and `SoftRet` ((SOFT-RET), not a theorem, the other track's); `ListOrder`
+((L-ORDER)) from the bells of
 the cache of the start; the needs of the cache of the start strictly normal. -/
 theorem compileAll_ret {T : Drv.Tab} (ht : TabOK T) : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
     (log : List Drv.Ev),
-    (∀ so, so ∈ l → Members T so.2 ∧ (∀ b, b ∈ so.1 → b ∈ so.2) ∧ TailOK T so.1) →
+    (∀ so, so ∈ l → Members T so.2 ∧ (∀ b, b ∈ so.1 → b ∈ so.2) ∧ SoftRet T so.1) →
     ListOrder T l (fun k => (Drv.get c.nary k).isSome = true) → NaryOK c.nary →
     ∃ fuel, ∀ n, (Drv.compileAll T (fuel + n) l c log).isSome = true
   | [], _, _, _, _, _ => ⟨0, fun _ => rfl⟩
@@ -512,7 +519,7 @@ compile does not return there (the Hoon compiles such a callee on demand, 4594 t
 `lemmas/Fin/FinEnvDef.lean`).  At the 57 bells whose two nomms are the same it is 0 false.  So this theorem says
 nothing at a `func` with an inlined callee: that needs the on-demand compile in the model, which is not ours. -/
 theorem compileUnary_ret {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
-    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : TailOK T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
+    {c : Drv.Cache} (ho : OrderOK T scc order c.nary) (htl : SoftRet T scc) (hsame : ∀ b, b ∈ scc → b ∈ order)
     (hn : NaryOK c.nary) (log : List Drv.Ev) {func : Bell} {nm : Nomm} (hcode : T.code func = some nm)
     (hcl : ∀ k, k ∈ callB nm → ∃ m', T.code k = some m')
     (hord : ∀ k, k ∈ infoB nm → T.hot k = Option.none → k ∉ scc → (Drv.get c.nary k).isSome = true) :

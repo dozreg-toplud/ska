@@ -9,7 +9,7 @@ open Formalization.SkaModel.Total
 #check @sofOK_envOf
 #check @NaryOK
 #check @finalStatics
-#print TailOK
+#print SoftRet
 #check @doneMember_ret
 #check @final_ret
 #check @compileScc_ret
