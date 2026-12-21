@@ -23,7 +23,7 @@ how `before` follows from them.
    is behind no epilogue and no block below `n` is.  `RecFr n s s'`: a call open at a block below `n` was open
    there with the same kind and `aux`.  `epiFree_of`: (EPI-DOM) of `th` in `s'` from (EPI-DOM) of the targets of
    the goal in `s`; `epiFree_top`: with no block before, from `BornP 0` alone; `BornP.seq`: two calls of `$` in
-   a row.
+   a row; `BornP.keep`, `BornP.emit`: the two branches of `%6` and the block that joins them.
 
 5. `EJ n s s' T` (THE FRAME OF THE EDGES, the clause for the laws): `EJ.pfr`, `EJ.thP`, `EJ.refl`, `EJ.wide`,
    `EJ.emit`, `EJ.ofEdges`, `EJ.same`, `EJ.prepU`, `EJ.base`, `EJ.trans` (the twins of the lemmas of `Jmps`).
@@ -314,6 +314,44 @@ theorem BornP.seq {n : Nat} {s1 s' : GenSf TM} {T1 : Nat → Prop} {th1 th2 : Na
     · exact d2 g hg' hbg
   · obtain ⟨d1, d2⟩ := h2 x c ep body hc hk ha (by omega)
     exact ⟨d1, fun u hu => d2 u (by omega)⟩
+
+/-- **What an earlier call handed back stays free behind a later call** (the two branches of `%6`: the first
+`then.nex` behind the run of the second branch). -/
+theorem BornP.keep {n : Nat} {s1 s' : GenSf TM} {th th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th) (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s') (hP : PFr s1.g.bo s1 s')
+    (hth : th < s1.g.bo) : BornP n s' th := by
+  intro x c ep body hc hk ha hx
+  by_cases hx1 : x < s1.g.bo
+  · obtain ⟨c0, hc0, e1, e2⟩ := hR x c hx1 hc
+    have hep : ep < s1.g.bo := hok1.soft.epi x c0 hc0 (e1 ▸ hk) ep body (e2 ▸ ha)
+    obtain ⟨d1, d2⟩ := h1 x c0 ep body hc0 (e1 ▸ hk) (e2 ▸ ha) hx
+    exact ⟨fun hb => d1 (hP x ep th hth hep hb), fun u hu hb => d2 u hu (hP x ep u (by omega) hep hb)⟩
+  · obtain ⟨_, d2⟩ := h2 x c ep body hc hk ha (by omega)
+    exact ⟨d2 th hth, fun u hu => d2 u (by omega)⟩
+
+/-- **A block just emitted** whose jump targets are free is free (`th0`: any block that is, for the old
+blocks). -/
+theorem BornP.emit {n : Nat} {s : GenSf TM} {th0 : Nat} (hok : StOK s) (h0 : BornP n s th0) (b : Blob)
+    (hb : ∀ t ∈ finTargets b.fin, t < s.g.bo ∧ BornP n s t) : BornP n (emitS s b) s.g.bo := by
+  have P := PFr.emit hok b
+  intro x c ep body hc hk ha hx
+  have hc' : HoonMap.get s.soft x = some c := hc
+  have hep : ep < s.g.bo := hok.soft.epi x c hc' hk ep body ha
+  refine ⟨fun hbf => ?_, fun u hu hbf =>
+    (h0 x c ep body hc' hk ha hx).2 u hu (P x ep u (by have := hok.key_lt hc'; omega) hep hbf)⟩
+  rcases hbf.inv with e | ⟨_, y, he, hy⟩
+  · omega
+  · have hyt : y ∈ finTargets b.fin := by
+      rcases he.blk with ⟨b0, hb0, ht⟩ | ⟨c1, hc1, _, _⟩
+      · have hb0' : HoonMap.get (HoonMap.put s.g.blocks s.g.bo b) s.g.bo = some b0 := hb0
+        rw [HoonMap.get_put, if_pos rfl] at hb0'
+        cases hb0'
+        exact ht
+      · have hc1' : HoonMap.get s.soft s.g.bo = some c1 := hc1
+        rw [hok.soft_none (Nat.le_refl _)] at hc1'
+        cases hc1'
+    obtain ⟨hlt, hB⟩ := hb y hyt
+    exact (hB x c ep body hc' hk ha hx).1 (P x ep y hlt hep hy)
 
 /-- The calls below `n` are the same. -/
 theorem RecFr.of_lt {n : Nat} {s s' : GenSf TM} (h : ∀ o, o < n → HoonMap.get s'.soft o = HoonMap.get s.soft o) :
