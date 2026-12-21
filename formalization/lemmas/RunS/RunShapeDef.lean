@@ -1,0 +1,75 @@
+import lemmas.RunS.RunHop
+
+/-! # (ENT-SHAPE): the definition (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
+
+The shape of the need of an entry at a soft label against the need of its callee, and the rule that a step
+which makes an entry at a soft label from another owes (`ShapeTr`).  The definitions are here, in front of the
+classes of entries (`EntClass` of `RunNext.lean`), because the closure rules `relab` and `part` of a class take
+`ShapeTr` since this run.  What follows from the shape is in `RunShapeStep.lean` (the halves) and in
+`RunSoftShape.lean` (the strict cover of a request).
+
+**(ENT-SHAPE)**: the part of the need at the prefix of the label is the callee's need at the node of the
+label, or that need with its top decorated: a `%this r` where the callee needs nothing (what `+must` puts
+there, or the half of a split register), a `%both r h t` where the callee has the pair `h t`.  Below a leaf of
+the callee's need the callee needs nothing. -/
+
+namespace Formalization.SkaModel.RunSpec
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp
+open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
+open Formalization.SkaModel.Raw.SectCountCheck
+open Formalization.Compiler (TreapMap)
+open Lazy
+
+/-! ## The shape -/
+
+/-- The need `e` is the need `n`, or `n` with its top decorated. -/
+def RootR (n e : Need) : Prop :=
+  e = n ∨ (n = Need.none ∧ ∃ r, e = Need.this r) ∨ ∃ h t r, n = Need.pair h t ∧ e = Need.both r h t
+
+theorem RootR.refl (n : Need) : RootR n n := Or.inl rfl
+
+/-- **The need `e` at the node `node` against the callee's need**, walked from the axis `a` where the callee's
+need is `cn`: at the node `RootR`; below a leaf of the callee's need, `RootR` of `%none`. -/
+def ShapeAt : Need → Nat → Nat → Need → Prop
+  | Need.pair h t, a, node, e => (node = a ∧ RootR (Need.pair h t) e) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ ShapeAt h (2 * a) node e) ∨
+        (under (2 * a + 1) node ∧ ShapeAt t (2 * a + 1) node e)))
+  | Need.both r h t, a, node, e => (node = a ∧ RootR (Need.both r h t) e) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ ShapeAt h (2 * a) node e) ∨
+        (under (2 * a + 1) node ∧ ShapeAt t (2 * a + 1) node e)))
+  | Need.none, a, node, e => (node = a ∧ RootR Need.none e) ∨ (node ≠ a ∧ RootR Need.none e)
+  | Need.this r, a, node, e => (node = a ∧ RootR (Need.this r) e) ∨ (node ≠ a ∧ RootR Need.none e)
+  | Need.lax g r h t, a, node, e => (node = a ∧ RootR (Need.lax g r h t) e) ∨ (node ≠ a ∧ RootR Need.none e)
+
+/-- **(ENT-SHAPE)** of a need `e` at the part (`node`, `pre`) of a callee whose need is `cn`: along the prefix
+to the node, then `ShapeAt` from the axis 1.  It says nothing when the node is 0 (none of the callee's) and
+when the prefix is 0.  Where the way along the prefix ends at a leaf of the need (`+soft-cut` hands on nothing
+then) the callee needs nothing at the node: the halves of the leaf, when it is split down to the node, are a
+`%this` or nothing.  Executed: harness H65, rows `uGEntShapeL`, `uNEntShapeL`, `s7ReqShapeL`. -/
+def ShapeE (cn : Need) (node : Nat) : Need → Nat → Prop
+  | Need.pair h t, pre => node = 0 ∨ pre = 0 ∨ (pre = 1 ∧ ShapeAt cn 1 node (Need.pair h t)) ∨
+      (pre ≠ 1 ∧ ((cap pre = 2 ∧ ShapeE cn node h (mas pre)) ∨ (cap pre ≠ 2 ∧ ShapeE cn node t (mas pre))))
+  | Need.both r h t, pre => node = 0 ∨ pre = 0 ∨ (pre = 1 ∧ ShapeAt cn 1 node (Need.both r h t)) ∨
+      (pre ≠ 1 ∧ ((cap pre = 2 ∧ ShapeE cn node h (mas pre)) ∨ (cap pre ≠ 2 ∧ ShapeE cn node t (mas pre))))
+  | Need.none, pre => node = 0 ∨ pre = 0 ∨ ShapeAt cn 1 node Need.none
+  | Need.this r, pre => node = 0 ∨ pre = 0 ∨ (pre = 1 ∧ ShapeAt cn 1 node (Need.this r)) ∨
+      (pre ≠ 1 ∧ ShapeAt cn 1 node Need.none)
+  | Need.lax g r h t, pre => node = 0 ∨ pre = 0 ∨ (pre = 1 ∧ ShapeAt cn 1 node (Need.lax g r h t)) ∨
+      (pre ≠ 1 ∧ ShapeAt cn 1 node Need.none)
+
+theorem ShapeE.zero (cn : Need) (e : Need) (pre : Nat) : ShapeE cn 0 e pre := by
+  cases e <;> (rw [ShapeE]; exact Or.inl rfl)
+
+theorem ShapeE.pre0 (cn : Need) (node : Nat) (e : Need) : ShapeE cn node e 0 := by
+  cases e <;> (rw [ShapeE]; exact Or.inr (Or.inl rfl))
+
+/-- **What a step that makes an entry at a soft label from another owes**: the entry with the need `n'` at the
+label whose part is `p'`, made from the entry with the need `n` at the label whose part is `p`, is of
+(ENT-SHAPE) against every callee's need that the old one is of (ENT-SHAPE) against. -/
+def ShapeTr (p : SoftPart) (n : Need) (p' : SoftPart) (n' : Need) : Prop :=
+  ∀ cn, ShapeE cn p.node n p.pre → ShapeE cn p'.node n' p'.pre
+
+theorem ShapeTr.refl (p : SoftPart) (n : Need) : ShapeTr p n p n := fun _ h => h
+
+end Formalization.SkaModel.RunSpec

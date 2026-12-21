@@ -741,14 +741,17 @@ def SureRead (env : CallEnv) (code : Bell → Option Nomm) : Prop :=
     slot? z x = some (Noun.atom a) → ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.two t
 
 /-- A class of entries holds the entry that a soft call is born with (`+soft-bond`): at a label of a call with no
-recorded request, whose need it is, against `env` ((PIECE) and the record against `env`). -/
+recorded request, whose need it is, against `env` ((PIECE) and the record against `env`).  Since the
+thirty-third run (2026-12-21) with what makes the born entry of (ENT-SHAPE): its need IS the need in the record
+of the call, and the part of its label is the whole callee's need (node 1, prefix 1). -/
 def BornIn (need : Bell → Option NeedOrd) (E : GenSf TM → Req → Prop) : Prop :=
   ∀ s q p c, HoonMap.get s.sofp q.o = some p → HoonMap.get s.soft p.o = some c → c.req = [] →
     noLax q.sur.ned = true → (∀ r ∈ flattenNeed q.sur.ned, r ∈ flattenNeed c.ned) →
+    (q.sur.ned = c.ned ∧ p.node = 1 ∧ p.pre = 1) →
     need c.b = some (needToOrd c.ned) → E s q
 
 theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need) :=
-  fun _ _ p c hp hc hq hnl hfl hn =>
+  fun _ _ p c hp hc hq hnl hfl _ hn =>
     ⟨fun p' hp' c' hc' => by
       rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
       exact ⟨hnl, fun x hx => by rw [hq] at hx; cases hx⟩,
@@ -757,7 +760,24 @@ theorem BornIn.piece (need : Bell → Option NeedOrd) : BornIn need (PieceE need
       exact hn⟩
 
 theorem BornIn.any (need : Bell → Option NeedOrd) : BornIn need (fun _ _ => True) :=
-  fun _ _ _ _ _ _ _ _ _ _ => trivial
+  fun _ _ _ _ _ _ _ _ _ _ _ => trivial
+
+/-- The born entry is of (ENT-SHAPE): its need is the callee's need, at the node 1 with the prefix 1. -/
+theorem BornIn.shape (need : Bell → Option NeedOrd) : BornIn need ShapeQ :=
+  fun _ _ p c hp hc _ _ _ hsh _ p' hp' c' hc' => by
+    rw [hp] at hp'; cases hp'; rw [hc] at hc'; cases hc'
+    obtain ⟨e1, e2, e3⟩ := hsh
+    rw [e1, e2, e3]
+    cases hcn : c.ned <;> (rw [ShapeE]; refine Or.inr (Or.inr ?_)) <;>
+      first
+        | exact ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
+        | exact Or.inl ⟨rfl, by rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩⟩
+        | (rw [ShapeAt]; exact Or.inl ⟨rfl, RootR.refl _⟩)
+
+/-- The born entry is in the class of the thirty-third run. -/
+theorem BornIn.pieceS (need : Bell → Option NeedOrd) : BornIn need (PieceS need) :=
+  fun s q p c hp hc hq hnl hfl hsh hn =>
+    ⟨BornIn.piece need s q p c hp hc hq hnl hfl hsh hn, BornIn.shape need s q p c hp hc hq hnl hfl hsh hn⟩
 
 /-- The block of a call and the record of `+soft-new` of a call (kind 0), born. -/
 theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1.g.bo)
@@ -896,7 +916,7 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       cls := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
-        exact hEB s3 _ _ _ hsp3 hsf3 rfl hnl (fun r hr => hr) hneed
+        exact hEB s3 _ _ _ hsp3 hsf3 rfl hnl (fun r hr => hr) ⟨rfl, rfl, rfl⟩ hneed
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq
@@ -1881,7 +1901,8 @@ theorem born_newNeed {need : Bell → Option NeedOrd} {E : GenSf TM → Req → 
         subst hq
         exact hEB _ _ _ _ hsp3 hsf3 hcq hnl (fun r hr => by
           show r ∈ flattenNeed c.ned
-          rw [hcn]; exact hr) (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
+          rw [hcn]; exact hr) ⟨hcn.symm, rfl, rfl⟩
+          (by show need c.b = some (needToOrd c.ned); rw [hcn]; exact hcb)
       ent := fun q hq => by
         rw [entries_softLaz, List.mem_singleton] at hq
         subst hq

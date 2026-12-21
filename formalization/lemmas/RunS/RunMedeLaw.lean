@@ -717,4 +717,25 @@ theorem law_oneP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
   ⟨run_one_flat env snd code sup k (Ents.ofSure _), one_next_P env snd code sup k⟩
 
+/-- **M4 in every class of entries that has (PIECE) and the record against `env`** (thirty-third run,
+2026-12-21): `one_next_P` reads the class only through `PieceE`, and hands back a need with no entry. -/
+theorem one_next_E (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (sup : Option Nomm) (k : Noun) {E : GenSf TM → Req → Prop} (hEP : ∀ s q, E s q → PieceE env.need s q) :
+    RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
+  intro laz th region sa sb nex h hd hok hG hE hpre
+  simp only [runLCS2] at h
+  obtain ⟨o, s2, h1, h2⟩ := bind_some h
+  have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
+  cases h2'
+  have hE' : Ents (PieceE env.need) sa laz := fun q hq => hEP _ _ (hE q hq)
+  obtain ⟨hA, hB⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE'.piece
+    (hpre.keys laz (by simp [goalNeeds])) region
+  exact ⟨trivial, hA, hB, Ents.ofSure _ _ _⟩
+
+/-- The law of `[%1 k]`, `mono` `|`, in every class of entries that has (PIECE) and the record against `env`. -/
+theorem law_oneE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+    (k : Noun) {E : GenSf TM → Req → Prop} (hEP : ∀ s q, E s q → PieceE env.need s q) :
+    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
+  ⟨run_one_flat env snd code sup k (Ents.ofSure _), one_next_E env snd code sup k hEP⟩
+
 end Formalization.SkaModel.RunSpec

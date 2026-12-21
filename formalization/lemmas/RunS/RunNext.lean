@@ -1,4 +1,5 @@
 import lemmas.RunS.RunLaw
+import lemmas.RunS.RunShapeDef
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals WITH a need (track RN1, 2026-12-10)
 
@@ -96,21 +97,23 @@ def NoSoftQ (s : GenSf TM) (q : Req) : Prop := HoonMap.get s.sofp q.o = none
 /-- A predicate of entries that makes a class of needs: it holds of an entry at a block, and of an entry at a
 soft label it depends only on the label and on the record of the call that the label names.  `relab` (since
 2026-12-16, for `+soft-from`): an entry that gets another label which names the same call, and a need with the
-same registers and no `%lax` part more, stays in the class. -/
+same registers and no `%lax` part more, stays in the class.  Since the thirty-third run (2026-12-21) the rules
+`relab` and `part` take besides that the step meets `ShapeTr` (`RunShapeDef.lean`): the new entry is of
+(ENT-SHAPE) against every callee's need that the old one is. -/
 structure EntClass (E : GenSf TM → Req → Prop) : Prop where
   blk : ∀ s q, HoonMap.get s.sofp q.o = none → E s q
   mono : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
     (∀ p, HoonMap.get s.sofp q.o = some p → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o) → E s' q
   relab : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = noLax q.sur.ned →
-    flattenNeed q'.sur.ned = flattenNeed q.sur.ned → E s' q'
+    flattenNeed q'.sur.ned = flattenNeed q.sur.ned → ShapeTr p q.sur.ned p' q'.sur.ned → E s' q'
   /-- `part` (since 2026-12-16, for the pieces that `+soft-split` and `+soft-into` make of an entry at a soft
   label): an entry at another label of the same call, with the same record, with no `%lax` part, stays in the
   class when every register of it that a recorded request of the call names is a register of the old entry -/
   part : ∀ s s' q q' p p', E s q → HoonMap.get s.sofp q.o = some p → HoonMap.get s'.sofp q'.o = some p' →
     p'.o = p.o → HoonMap.get s'.soft p.o = HoonMap.get s.soft p.o → noLax q'.sur.ned = true →
     (∀ c, HoonMap.get s.soft p.o = some c → ∀ x ∈ c.req, ∀ r ∈ flattenNeed q'.sur.ned, r ∈ flattenNeed x.2.1 →
-      r ∈ flattenNeed q.sur.ned) → E s' q'
+      r ∈ flattenNeed q.sur.ned) → ShapeTr p q.sur.ned p' q'.sur.ned → E s' q'
   /-- `grow` (since 2026-12-16 23:30, for the clause of SPEC-CASES 7.4 (b)): an entry stays in the class when the
   record of its call keeps its bell, need and kind and gains only requests that name no register of the entry -/
   grow : ∀ s s' q, E s q → HoonMap.get s'.sofp q.o = HoonMap.get s.sofp q.o →
@@ -120,13 +123,13 @@ structure EntClass (E : GenSf TM → Req → Prop) : Prop where
 
 theorem EntClass.noSoft : EntClass NoSoftQ :=
   ⟨fun _ _ h => h, fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h),
-    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
-    fun s _ q _ p _ h hp _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
+    fun s _ q _ p _ h hp _ _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
+    fun s _ q _ p _ h hp _ _ _ _ _ _ => (by unfold NoSoftQ at h; rw [h] at hp; cases hp),
     fun _ _ _ h e _ => (by unfold NoSoftQ at *; rw [e]; exact h)⟩
 
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) := by
-  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl => ?_,
-    fun s s' q q' p p' h hp hp' hpo hso hnl hreg => ?_, fun s s' q h e hg => ?_⟩
+  refine ⟨fun s q h => ?_, fun s s' q h e hs => ?_, fun s s' q q' p p' h hp hp' hpo hso hnl hfl _ => ?_,
+    fun s s' q q' p p' h hp hp' hpo hso hnl hreg _ => ?_, fun s s' q h e hg => ?_⟩
   · constructor
     · intro p hp; rw [h] at hp; cases hp
     · intro p hp; rw [h] at hp; cases hp
@@ -172,9 +175,50 @@ theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need)
       rw [b1, n1]
       exact h.2 p hp c hc (by rw [← k1]; exact hk)
 
+/-- **(ENT-SHAPE) of one entry** (thirty-third run, 2026-12-21): at a soft label, the need of the entry is of
+(ENT-SHAPE) (`ShapeE` of `RunShapeDef.lean`) at the part of its label, against the need in the record of its
+call.  Executed: harness H65, rows `uGEntShape`, `uNEntShape`, `uGEntShapeL`, `uNEntShapeL`. -/
+def ShapeQ (s : GenSf TM) (q : Req) : Prop :=
+  ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+    ShapeE c.ned p.node q.sur.ned p.pre
+
+theorem EntClass.shape : EntClass ShapeQ := by
+  refine ⟨fun s q h p hp => ?_, fun s s' q h e hs p hp c hc => ?_,
+    fun s s' q q' p p' h hp hp' hpo hso _ _ hT p0 hp0 c hc => ?_,
+    fun s s' q q' p p' h hp hp' hpo hso _ _ hT p0 hp0 c hc => ?_, fun s s' q h e hg p hp c' hc' => ?_⟩
+  · rw [h] at hp; cases hp
+  · rw [e] at hp; rw [hs p hp] at hc; exact h p hp c hc
+  · rw [hp'] at hp0; cases hp0
+    rw [hpo, hso] at hc
+    exact hT c.ned (h p hp c hc)
+  · rw [hp'] at hp0; cases hp0
+    rw [hpo, hso] at hc
+    exact hT c.ned (h p hp c hc)
+  · rw [e] at hp
+    obtain ⟨c, hc, _, n1, _, _⟩ := hg p hp c' hc'
+    rw [n1]; exact h p hp c hc
+
+/-- The conjunction of two classes of entries is a class. -/
+theorem EntClass.and {E F : GenSf TM → Req → Prop} (hE : EntClass E) (hF : EntClass F) :
+    EntClass (fun s q => E s q ∧ F s q) :=
+  ⟨fun s q h => ⟨hE.blk s q h, hF.blk s q h⟩,
+    fun s s' q h e hs => ⟨hE.mono s s' q h.1 e hs, hF.mono s s' q h.2 e hs⟩,
+    fun s s' q q' p p' h a b c d e f g =>
+      ⟨hE.relab s s' q q' p p' h.1 a b c d e f g, hF.relab s s' q q' p p' h.2 a b c d e f g⟩,
+    fun s s' q q' p p' h a b c d e f g =>
+      ⟨hE.part s s' q q' p p' h.1 a b c d e f g, hF.part s s' q q' p p' h.2 a b c d e f g⟩,
+    fun s s' q h e hg => ⟨hE.grow s s' q h.1 e hg, hF.grow s s' q h.2 e hg⟩⟩
+
+/-- **The class of the thirty-third run**, of one entry: (PIECE), the record of its call against `env`, and
+(ENT-SHAPE). -/
+def PieceS (need : Bell → Option NeedOrd) (s : GenSf TM) (q : Req) : Prop := PieceE need s q ∧ ShapeQ s q
+
+theorem EntClass.pieceS (need : Bell → Option NeedOrd) : EntClass (PieceS need) :=
+  (EntClass.piece need).and EntClass.shape
+
 theorem EntClass.any : EntClass (fun _ _ => True) :=
-  ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial,
-    fun _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ => trivial⟩
+  ⟨fun _ _ _ => trivial, fun _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial,
+    fun _ _ _ _ _ _ _ _ _ _ _ _ _ _ => trivial, fun _ _ _ _ _ _ => trivial⟩
 
 /-- A need without entries is in every class. -/
 theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=

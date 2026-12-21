@@ -607,6 +607,50 @@ theorem oo_eq (s : GenSf TM) :
 /-- The record that `+soft-from` gives the new label. -/
 def fromPart (ax : Nat) (p : SoftPart) : SoftPart := ⟨p.o, p.node, if p.node = 0 then 1 else Hoon.pegF ax p.pre⟩
 
+/-- **(ENT-SHAPE) of the need of the noun that holds the noun at `ax`** (`+from-sure`, `+need-from`), at the
+prefix grown by `ax` (`+soft-from`, `+soft-make`). -/
+theorem ShapeE.from {cn : Need} {node : Nat} {e : Need} {pre : Nat} (hpre : 1 ≤ pre) (hs : ShapeE cn node e pre) :
+    ∀ (ax : Nat), 1 ≤ ax → ShapeE cn node (fromPath e ax) (Hoon.pegF ax pre) := by
+  intro ax
+  induction ax using Nat.strongRecOn with
+  | ind ax ih =>
+    intro ha
+    by_cases h1 : ax = 1
+    · subst h1
+      rw [zfromPath_one, zpeg_left pre hpre]; exact hs
+    · have h2 : 2 ≤ ax := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg ax h2 pre hpre
+      have hge := zpeg_ge ax pre hpre
+      have IH := ih (mas ax) (mas_lt ax h2) (mas_pos ax h2)
+      rw [zfromPath_step e h2]
+      by_cases hc : cap ax = 2
+      · rw [if_pos hc, ShapeE]
+        exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inl ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
+      · rw [if_neg hc, ShapeE]
+        exact Or.inr (Or.inr (Or.inr ⟨by omega, Or.inr ⟨by rw [c1]; exact hc, by rw [c2]; exact IH⟩⟩))
+
+/-- **`+soft-from` meets `ShapeTr`**: the need that `+from-sure` gives, at the label whose prefix is grown by the
+axis (`fromPart`), is of (ENT-SHAPE) against every callee's need that the need of the entry is. -/
+theorem shapeTr_from {ax : Nat} (hax : 2 ≤ ax) {sur sur' : Sure LS} (h : fromSure ax sur = some sur')
+    (p : SoftPart) : ShapeTr p sur.ned (fromPart ax p) sur'.ned := by
+  intro cn hs
+  show ShapeE cn p.node sur'.ned (if p.node = 0 then 1 else Hoon.pegF ax p.pre)
+  by_cases hn : p.node = 0
+  · rw [hn]; exact ShapeE.zero _ _ _
+  rw [if_neg hn]
+  by_cases h0 : p.pre = 0
+  · rw [h0, zpeg_zero]; exact ShapeE.pre0 _ _ _
+  rcases fromSure_cases hax h with ⟨h1, h2, _⟩ | ⟨_, h2, _⟩
+  · rw [h1] at hs
+    rw [h2]
+    rw [ShapeE] at hs
+    rw [ShapeE]
+    rcases hs with h | h | h
+    · exact Or.inl h
+    · exact absurd h h0
+    · exact Or.inr (Or.inr h)
+  · rw [h2]; exact ShapeE.from (by omega) hs ax (by omega)
+
 /-- **The gate of `+soft-from`**: an entry at a block is as it was; an entry at a soft label is at the fresh label
 `bo-gen`, the old label retired. -/
 theorem softFromEnt_spec {ax : Nat} {e e' : LazyEnt LS} {s s1 : GenSf TM} (h : softFromEnt ax e s = some (e', s1)) :
@@ -1367,7 +1411,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
     rcases hc with ⟨c1, c2, c3⟩ | ⟨p, c1, c2, c3⟩
     · exact hE.blk _ _ c3
     · exact hE.relab sa sb ⟨e.o, e.sure, A 0, whole⟩ _ p (fromPart ax p) (hcl _ (mem1 e he)) c1 c3 rfl
-        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs)
+        (by rw [I.soft]) (noLax_fromSure hax hfs) (flatten_fromSure hax hfs) (shapeTr_from hax hfs p)
   case eq =>
     intro σ w subj rs fuel f hW hN hRA hL hO hF hR hS
     refine ⟨f, ?_⟩

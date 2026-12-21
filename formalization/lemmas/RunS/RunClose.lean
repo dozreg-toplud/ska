@@ -524,6 +524,18 @@ theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     (fun sup k => law_oneP env snd code sup k)
     (fun _ => ⟨BornIn.piece env.need, hsr⟩) h rfl
 
+/-- **The closure, `mono` `|`, in the class of the thirty-third run** (`PieceS env.need`: (PIECE), the record
+against `env`, and (ENT-SHAPE)), at every `sf`.  The closure rules of the class are `EntClass.pieceS` (the
+steps that make an entry at a soft label from another meet `ShapeTr`: `+soft-from`, `+soft-split`,
+`+soft-into`); the born entry is in it (`BornIn.pieceS`); the law of `[%1 k]` is `law_oneE`. -/
+theorem closesS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
+    {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code false sf sup nm) :
+    Law (Ents (PieceS env.need)) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
+  closesE env snd code hc hen (EntClass.pieceS env.need) (fun _ _ hq => hq.1.1)
+    (fun sup k => law_oneE env snd code sup k (fun _ _ hq => hq.1))
+    (fun _ => ⟨BornIn.pieceS env.need, hsr⟩) h rfl
+
 /-- **The closure, `mono` `&`**, from a state with no soft call open, in every class of needs given entry by
 entry. -/
 theorem closes_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
