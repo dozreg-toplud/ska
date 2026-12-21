@@ -219,16 +219,6 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
   · exact Or.inl hx
 
 
-/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
-theorem ownAll (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q) (hNo : NodesOK s.sofp) : OwnAll s s' := by
-  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
-    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
-  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
-  rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => hsh q0 hq0 p hp e0 (by rw [ho]; exact he0)) q hq)
-  · exact Or.inl hq
-
 /-- (JUMPS) of the walk of `+mede`: it puts ops in front of blocks and requests in the records of the soft
 calls, so every block keeps its terminator and every soft call its `out` and kind. -/
 theorem noJmp (w : WkM N s s' L K H KB R) {t : Nat} (h : NoJmp s t) : NoJmp s' t := by
@@ -1130,7 +1120,8 @@ into a register of an entry at a label of the call (`WkM.cut`), which stands at 
 `WkM.rsh`) and none of an immediate (`WkM.kbr`: a need names a register once). -/
 theorem WkM.bondPos {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
     {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (W : WkM N s s' L K H KB R) (hB : BondPos s)
-    (al : BAlg) (hok : StOK s) (hR : ReqN s) (hE : ∀ q ∈ L, EntQ s q) (hsh : ∀ q ∈ L, ShQ s q) : BondPos s' := by
+    (al : BAlg) (hok : StOK s) (hR : ReqN s) (hsh : ∀ q ∈ L, ShQ s q) : BondPos s' := by
+  have hE : ∀ q ∈ L, EntQ s q := fun q hq p hp c hc => (hsh q hq p hp c hc).1
   have old : ∀ o c', HoonMap.get s'.soft o = some c' →
       ∃ c, HoonMap.get s.soft o = some c ∧ c' = { c with req := R o ++ c.req } := by
     intro o c' hc'
@@ -1203,5 +1194,19 @@ theorem WkM.bondPos {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List
             exact al.apart _ _ _ _ hnd hr hp0 (hok.dom.nodes e.o l p p' hp hl' hne hpo'.symm)
         · exact hfree hno
       · exact hfree (fun hm => by have := (hok.soft.regs o c hc).1 _ hm; omega)
+
+/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
+theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
+    (hok : StOK s) : OwnAll s s' := by
+  have hNo : NodesOK s.sofp := hok.dom.nodes
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
+    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
+    fun al hR hB => w.bondPos hB al hok hR hsh⟩
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
+  rcases List.mem_append.1 hq with hq | hq
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inl hq
 
 end Formalization.SkaModel.RunSpec

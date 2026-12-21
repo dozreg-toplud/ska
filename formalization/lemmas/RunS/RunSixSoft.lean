@@ -480,7 +480,8 @@ theorem sixNextLCS_lawS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf
       obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
       obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
         region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+      obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+        (fun q hq p hp c hc => (hsh q hq p hp c hc).1))
       exact ⟨P', R', g⟩
     | none =>
       have hs1 := lerfS_none hl

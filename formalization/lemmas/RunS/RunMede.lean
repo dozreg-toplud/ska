@@ -935,7 +935,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           rw [hKdef] at hp
           have := hwk.defsK x p hp d hd
           rw [hregs] at this; exact this)) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩,
+      Once.bunt _, OwnP.ofAll hok (OwnAll.sameF rfl ?bfr) (fun _ => rfl) (fun q hq => by cases hq)⟩,
       (Jmps.emit sa (T := fun t => t = tt) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht)).trans (T' := NoT)
         (Jmps.prepU (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp) (Nat.le_succ _)
@@ -962,6 +962,15 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     case bo => show sa.g.bo ≤ gb.bo; omega
     case frame =>
       intro x hx _ hq _
+      show HoonMap.get (unpM gb) x = _
+      rw [hget_old x (Nat.ne_of_lt hx), hnoK x hx hq]
+      cases HoonMap.get (unpM sa.g) x <;> rfl
+    case bfr =>
+      intro x c hc
+      have hx := hok.key_lt hc
+      have hq : ∀ q ∈ entries (A 0) laz whole, q.o ≠ x := fun q hq e => by
+        have := (hG.ent q hq).soft_none hok
+        rw [e, hc] at this; cases this
       show HoonMap.get (unpM gb) x = _
       rw [hget_old x (Nat.ne_of_lt hx), hnoK x hx hq]
       cases HoonMap.get (unpM sa.g) x <;> rfl

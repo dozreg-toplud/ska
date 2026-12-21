@@ -42,6 +42,20 @@ variable {σ : Type}
 def EntAt (s : GenSf TM) (o : Nat) : Prop :=
   ((HoonMap.get (unpM s.g) o).isSome = true ∧ HoonMap.get s.soft o = none) ∨ (HoonMap.get s.sofp o).isSome = true
 
+/-- The place of an entry is no block of a bond (a soft label is no block, the block of a bond is one). -/
+theorem EntAt.soft_none {s : GenSf TM} (hok : StOK s) {o : Nat} (h : EntAt s o) : HoonMap.get s.soft o = none := by
+  rcases h with ⟨_, h⟩ | h
+  · exact h
+  · cases hp : HoonMap.get s.sofp o with
+    | none => rw [hp] at h; cases h
+    | some p =>
+      cases hc : HoonMap.get s.soft o with
+      | none => rfl
+      | some c =>
+        have h1 := hok.soft.key o c hc
+        rw [(hok.soft.lab o p hp).2] at h1
+        cases h1
+
 theorem isSome_unpM (g : Comp.Gen TM) (o : Nat) :
     (HoonMap.get (unpM g) o).isSome = (HoonMap.get g.blocks o).isSome := by
   rw [get_unpM]; cases HoonMap.get g.blocks o <;> rfl
@@ -278,9 +292,9 @@ theorem OwnP.transNew {sa sm sb : GenSf TM} {nex : NextL LS} (h1 : Owns sa sm) (
 
 /-- An earlier base with the same soft calls. -/
 theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) (hbo : sa.g.bo ≤ sa'.g.bo)
-    (hs : sa'.soft = sa.soft) (hok : StOK sa) (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
+    (hs : sa'.soft = sa.soft) (hok : StOK sa) (hbk : BK sa sa') (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
     OwnP sa sb nex :=
-  ⟨P.old.base hbo hs hsp, fun h => (by
+  ⟨P.old.base hbo hs hbk hsp, fun h => (by
     by_cases hc : sa'.g.bo ≤ nex.th.there
     · exact P.th hc
     · exact P.old.1 _ (Nat.lt_of_not_le hc) ((Own.of_ge hok h).same hs)), P.g⟩
@@ -288,7 +302,8 @@ theorem OwnP.base {sa sa' sb : GenSf TM} {nex : NextL LS} (P : OwnP sa' sb nex) 
 /-- A later state with the same calls (`last` and `plain` kept). -/
 theorem OwnP.after {sa sb sb' : GenSf TM} {nex : NextL LS} (P : OwnP sa sb nex) (hA : OwnAll sb sb') :
     OwnP sa sb' nex :=
-  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2 (P.old.2.2 h)⟩,
+  ⟨⟨fun o ho h => (P.old.1 o ho h).all hA, fun h => hA.reqSh (P.old.2.1 h), fun h => hA.2.1 (P.old.2.2.1 h),
+      fun al h hB => hA.2.2 al (P.old.2.2.1 h) (P.old.2.2.2 al h hB)⟩,
     fun h => (P.th h).all hA, P.g.all hA⟩
 
 /-- What a call of `$` toward a goal without a need hands back, from the state `sa` to `sb` with `nex`. -/

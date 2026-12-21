@@ -19,36 +19,6 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- **(BOND-POS) across the birth of a call** (`bornS` of `RunBorn.lean`): the block of the new bond is a hop
-with no op, and the blocks of the bonds of the calls that were open, their records and their labels are the
-same (the new label names the new call). -/
-theorem bornS_bondPos {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hok : StOK s1)
-    (hB : BondPos s1) : BondPos (bornS s1 B c region) := by
-  intro o c' hc' b' hb' op hop y hy
-  rw [bornS_soft] at hc'
-  by_cases h2 : o = s1.g.bo + 2
-  · rw [bornS_unpM, if_neg (by omega), if_pos h2] at hb'
-    cases hb'
-    cases hop
-  · rw [if_neg h2] at hc'
-    by_cases h0 : o = s1.g.bo
-    · rw [if_pos h0] at hc'; cases hc'
-    · rw [if_neg h0] at hc'
-      have hlt : o < s1.g.bo := by
-        have hk := hok.soft.key o c' hc'
-        cases hb0 : HoonMap.get s1.g.blocks o with
-        | none => rw [hb0] at hk; cases hk
-        | some b0 => exact (hok.lab o b0 hb0).1
-      rw [bornS_unpM, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega)] at hb'
-      obtain ⟨hr, hl⟩ := hB o c' hc' b' hb' op hop y hy
-      refine ⟨hr, fun l p hp hpo => ?_⟩
-      rw [bornS_sofp] at hp
-      by_cases h4 : l = s1.g.bo + 4
-      · rw [if_pos h4] at hp; cases hp
-        have : s1.g.bo + 2 = o := hpo
-        omega
-      · rw [if_neg h4] at hp; exact hl l p hp hpo
-
 /-- **(BOND-POS) when a soft label is retired with ops in front of the block of its bond** (the shape of the
 gate of `+lerf` at a soft entry, Hoon lines 4912 to 4924, whose moves name registers of the entry and of the need
 met): the open calls are the same, the label `x` is gone, the body of the block of the bond `sp.o` has ops in

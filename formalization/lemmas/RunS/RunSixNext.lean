@@ -1129,7 +1129,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · exact h
       · cases hq
   have B : Branches s0 s3 nex0 nex1 :=
-    { owns := ((Owns.same F.soft (LabSub.of_eq F.sofp)).trans P1.own.old (by omega)).trans P0.own.old (by omega)
+    { owns := ((Owns.sameF F.soft (BFr.of_lt hok0 F.frame) F.sofp).trans P1.own.old (by omega)).trans P0.own.old (by omega)
       w0 := P0.own.g.ent
       w1 := fun q hq => P0.own.old.1 _ (ent1 q hq).2 (P1.own.g.ent q hq)
       ns0 := P0.th_soft

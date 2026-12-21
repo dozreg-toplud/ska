@@ -225,7 +225,10 @@ theorem nok_ext {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : out < s1
         rw [get_unpM_emitS]
         show (if o = s1.g.bo then _ else _) = _
         rw [if_neg (Nat.ne_of_lt ho)]; rfl
-      owns := Owns.same rfl
+      owns := Owns.sameF rfl (BFr.of_lt hok (fun o ho => by
+        rw [get_unpM_emitS]
+        show (if o = s1.g.bo then _ else _) = _
+        rw [if_neg (Nat.ne_of_lt ho)]; rfl))
       soft_old := fun _ _ => rfl
       sofp_old := fun _ _ => rfl
       cond_old := fun _ _ => rfl
@@ -513,7 +516,7 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 
 /-- What `+kerf` leaves at a need with no entry at a soft label, in the terms of `+kerf` reading `sofp.gen`. -/
 theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost s s' laz th o r)
-    (hns : NoSoftEnt s laz) : KerfPostS s s' laz th o r where
+    (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th) : KerfPostS s s' laz th o r where
   ok := K.ok
   o_eq := K.o_eq
   r_eq := K.r_eq
@@ -542,7 +545,9 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   defs := K.defs
   nodef := K.nodef
   nojmp := K.nojmp
-  ownA := OwnAll.same K.soft (LabSub.of_eq K.sofp)
+  ownA := OwnAll.sameF K.soft (fun x c hc => K.frame x (hok.key_lt hc) (fun q hq e => by
+    have := (hG.ent q hq).soft_none hok
+    rw [e, hc] at this; cases this)) K.sofp
   own_o := K.own_o
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are
@@ -586,7 +591,7 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG
   obtain ⟨rSub, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := liftS_bind_some h

@@ -690,7 +690,8 @@ theorem mono_block_crash {s1 s3 : GenSf TM} (hok : StOK s1) (hsn0 : SoftNone s1)
 /-! ## 5. The call at `mono` `&` from the blocks of the call on -/
 
 /-- The frame facts of `MonoExt` are those of `CallExt`: nothing in the conditions is new. -/
-theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (region : List Nat) : CallExt s s' region where
+theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (hok : StOK s) (region : List Nat) :
+    CallExt s s' region where
   ok := X.ok
   bo_le := X.bo_le
   re_le := X.re_le
@@ -700,7 +701,7 @@ theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (region : List Nat)
   cond_old := fun k _ => by rw [X.cond]
   cond := fun k e h => Or.inl (by rw [X.cond] at h; exact h)
   tags := fun o _ => by rw [X.tags]
-  owns := Owns.same X.soft (LabSub.of_eq X.sofp)
+  owns := Owns.sameF X.soft (BFr.of_lt hok X.frame) X.sofp
 
 /-- **The blocks of the call at `mono` `&`, as the ending of a direct call sees them**: `sub-pes` is the
 register after the one of the merge, the frame facts hold from `s1`, and the block handed back by
@@ -828,7 +829,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
   have hnl : ordNoLax (needToOrd subNed) = true := by rw [hord]; exact hmn.nolax
   obtain ⟨eP, X3, hre3, hoge, hbo, J3, N3⟩ := monoMid_ext hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3
   subst eP
-  have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt region).rew (by omega)
+  have X : CallExt (rew s1 sa.g.re) s3 region := (X3.callExt hok1 region).rew (by omega)
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hp1
   obtain ⟨hpb, PP, gb, RUN⟩ := direct_tail env code PreOK.none hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X hp3 (thA := jmp0 o) rfl
@@ -1123,7 +1124,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     env code 1 goal region (rew sa M) sx nz hz hflat hps0 hok0 hG0 ⟨hst.norm, hst.keys, hst.lax⟩
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
-  have KF := (kerf_law hk Pq.ok hGz hns).toS hns
+  have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz
   have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
   -- the state in which the blocks of the call are emitted
   have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
@@ -1293,7 +1294,7 @@ theorem two_monoH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨⟨out, pro⟩, s1, hk, hcb⟩ := liftS_bind_some hcb
   have hok0 : StOK (rew sa M) := StOK_rew hok hM
   have hns : NoSoftEnt (rew sa M) laz := NoSoftEnt.of_none hok0 hps laz
-  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns
+  have KF := (kerf_law hk hok0 (hG.rew hM) hns).toS hns hok0 (hG.rew hM)
   obtain ⟨nexFol0, s4, h4, h⟩ := liftS_bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := liftS_bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := liftS_bind_some h
@@ -1688,7 +1689,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
   have eM : (rew sa M).g.re = M := rfl
   rw [eM] at eP
   subst eP
-  have X : CallExt sa s3 region := (X3.callExt region).rew (N := sa.g.re) hM
+  have X : CallExt sa s3 region := (X3.callExt hok0 region).rew (N := sa.g.re) hM
   have hp3 : SoftNone s3 := PreOK.none.same X3.soft hps
   have h4' : (if safeFolFol q = true then (pure ⟨ofSure Sure.bunt, jmp0 callBlock⟩ : CMS TM (NextL LS))
       else liftS (rq (CGoalL.next (ofSure Sure.bunt) (jmp0 callBlock)) region)) s3 = some (nexFol0, s4) := by

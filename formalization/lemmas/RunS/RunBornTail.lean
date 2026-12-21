@@ -295,7 +295,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               · rw [lazyRegs_ofSure] at a; have := hQr x a; omega))
         once := L.once
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
+        own := ⟨((X.owns.trans PQ.own.old b13).trans PP.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PP.ok CP) L.sofp) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         bo_le := by omega
         re_le := by omega

@@ -595,7 +595,7 @@ theorem run_reqN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     simpa [runModel] using h
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
-  exact H.2.1.own.old.2.2 h0
+  exact H.2.1.own.old.2.2.1 h0
 
 /-- A state with no soft call open has (REQ-SHAPE). -/
 theorem ReqShAll.none {s : GenSf TM} (h : SoftNone s) : ReqShAll s :=

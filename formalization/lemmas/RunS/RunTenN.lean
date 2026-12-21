@@ -134,12 +134,12 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
     exact into_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
@@ -184,7 +184,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
           tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
-          owns := Owns.same rfl }
+          owns := Owns.sameF rfl (BFr.of_lt ok2 (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])) }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)

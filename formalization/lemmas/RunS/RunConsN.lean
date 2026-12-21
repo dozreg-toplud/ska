@@ -6,6 +6,7 @@ import lemmas.RunS.RunCons
 import lemmas.RunS.RunSeven
 import lemmas.RunS.RunHintCore
 import lemmas.RunS.RunMeanSoft
+import lemmas.RunS.RunBondEnt
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
@@ -228,7 +229,9 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
-  own := G.ownP hok (OwnAll.same soft (LabSub.of_eq sofp)) (Or.inl (by show s.g.bo ≤ o; omega))
+  own := G.ownP hok (OwnAll.sameF soft (fun x c hc => frame x (hok.key_lt hc) (fun q hq e => by
+      have := (G.ent q hq).soft_none hok
+      rw [e, hc] at this; cases this)) sofp) (Or.inl (by show s.g.bo ≤ o; omega))
     (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => Or.inr (ent q hq))
   soft_keys := fun x _ h => by rw [soft]; exact h
   soft_old := fun x _ _ => by rw [soft]
@@ -286,7 +289,7 @@ of the need `X` is at the block of an entry of the goal's need that is no soft l
 call of an entry at a soft label.  (`+split` and `+into` of a need of the class (PIECE), `split_runS` and
 `into_runS`, with either of the two needs they make.) -/
 theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) {X : Lazy LS} {o : Nat}
-    (hok : StOK s) (G : GoalN s laz th) (hLS : LabSub s s')
+    (hok : StOK s) (G : GoalN s laz th) (hLS : LabSub s s') (hbk : BK s s')
     (ok' : StOK s') (soft : s'.soft = s.soft) (o_eq : o = s.g.bo)
     (bo_lt : s.g.bo < s'.g.bo) (re_le : s.g.re ≤ s'.g.re) (cond_eq : s'.g.cond = s.g.cond)
     (tags : s'.g.tags = s.g.tags)
@@ -314,7 +317,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
   th_lax := fun h _ => absurd h (by show ¬ o < s.g.bo; omega)
   jumps := hJ
   th_nojmp := fun _ => hNJ
-  own := G.ownP hok (OwnAll.same soft hLS) (Or.inl (by show s.g.bo ≤ o; omega))
+  own := G.ownP hok (OwnAll.same soft hbk hLS) (Or.inl (by show s.g.bo ≤ o; omega))
     (fun h => absurd h (by show ¬ o < s.g.bo; omega)) (fun q hq => (by
       obtain ⟨e, he, h⟩ := ent q hq
       rcases h with ⟨_, h, _⟩ | ⟨p, p', _, h, _⟩
@@ -424,12 +427,12 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
     exact split_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨hed, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
@@ -474,7 +477,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           cond_old := fun _ _ => rfl
           cond := fun _ _ h => Or.inl h
           tags := fun x hx => by rw [pastS_tags, if_neg (by omega)]
-          owns := Owns.same rfl }
+          owns := Owns.sameF rfl (BFr.of_lt ok2 (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])) }
       exact Ft.ext X (t := s2.g.bo) (Nat.le_refl _) Pst.th_blk Pst.th_soft (fun t ht hn hj =>
         (hj.emit ⟨[], [], Termin.hop (jmp0 o)⟩ (by simp [finTargets, jmp0]; exact hn)).same rfl rfl)
         (fun x _ _ hN => NoDef.same (s := emitS s2 ⟨[], [], Termin.hop (jmp0 o)⟩)

@@ -109,6 +109,14 @@ structure CopyPost (s s' : GenSf TM) (first : NextL LS) (second : Lazy LS) (nex 
   defs : Defs s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second)
   once : Once s' nex.laz
 
+/-- `+copy` changes the open code of no block of a bond: its ops go in front of the blocks of the entries of the
+second need, and the place of an entry is no block of a bond. -/
+theorem CopyPost.bfr {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
+    (L : CopyPost s s' first second nex) (hok : StOK s) (CP : CopyPre s first second) : BFr s s' :=
+  fun o c hc => L.frame o (hok.key_lt hc) (fun q hq e => by
+    have := (CP.ent q hq).soft_none hok
+    rw [e, hc] at this; cases this)
+
 /-- (OWN) of the need that `+copy` hands back: its target is a new block, its entries are at the places of the
 entries of the two needs, and `+copy` changes no soft call. -/
 theorem CopyPost.ownG {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}

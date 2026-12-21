@@ -100,11 +100,19 @@ def ShapeQ (s : GenSf TM) (q : Req) : Prop :=
   ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     ShapeE c.ned p.node q.sur.ned p.pre
 
-/-- (ENT-SHAPE) of one entry and "its need holds no `%lax`": what a gate that records the request of an entry
-at a soft label needs of it, for the record to be of the shape (`WkS.rsh`, `WkM.rsh`). -/
+/-- The three clauses of one entry at a soft label against the need of its callee (`EntR` of `RunEntDef.lean`:
+(ENT-SHAPE), (ENT-REG), (ENT-PATH) with (ENT-OFF)) and "its need holds no `%lax`": what a gate of a soft call
+needs of the entries it walks, for the record to be of the shape (`WkS.rsh`, `WkM.rsh`) and for (BOND-POS)
+(`WkM.bondPos`, `LerfPost.bondPos`).  Until the thirty-fourth run it said (ENT-SHAPE) only. -/
 def ShQ (s : GenSf TM) (q : Req) : Prop :=
   ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
-    ShapeE c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true
+    EntR c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true
+
+/-- (ENT-SHAPE) and "no `%lax`" of an entry of `ShQ`. -/
+theorem ShQ.sh {s : GenSf TM} {q : Req} (h : ShQ s q) :
+    ∀ p, HoonMap.get s.sofp q.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
+      ShapeE c.ned p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true :=
+  fun p hp c hc => ⟨(h p hp c hc).1.shape, (h p hp c hc).2⟩
 
 /-- **The three clauses of one entry against the need of its callee** (thirty-fourth run, 2026-12-21): at a
 soft label, the need of the entry meets `EntR` (`RunEntDef.lean`: (ENT-SHAPE), (ENT-REG), (ENT-PATH) with
@@ -249,7 +257,7 @@ theorem EntClass0.and {E F : GenSf TM → Req → Prop} (hE : EntClass0 E) (hF :
 (`EntClass0.piece0`), those of the three clauses of an entry (`EntClass0.ent`), and the shape with "no `%lax`". -/
 theorem EntClass.piece (need : Bell → Option NeedOrd) : EntClass (PieceE need) :=
   ⟨(EntClass0.piece0 need).and EntClass0.ent,
-    fun _ _ h p hp c hc => ⟨(h.2 p hp c hc).shape, (h.1.1 p hp c hc).1⟩⟩
+    fun _ _ h p hp c hc => ⟨h.2 p hp c hc, (h.1.1 p hp c hc).1⟩⟩
 
 /-- A need without entries is in every class. -/
 theorem Ents.ofSure (E : GenSf TM → Req → Prop) (s : GenSf TM) (sur : Sure LS) : Ents E s (ofSure sur) :=

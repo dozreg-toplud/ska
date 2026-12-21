@@ -1354,11 +1354,30 @@ theorem BondPos.step {s s' : GenSf TM} (h : BondPos s) (al : BAlg)
       obtain ⟨l, p, hp, hpo, hsub⟩ := hsp l' p' hp'
       exact up l p _ hp (by rw [← hpo]; exact ho') hsub hn0 hbel
 
+/-- The open code of an old block is the same behind an `+emit`. -/
+theorem BFr.emit {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS s b) :=
+  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)])
+
+/-- **The frame of (BOND-POS)**, which the frame of (OWN) carries since the thirty-fourth run: the step keeps
+(BOND-POS), given (REQ-NODES) with (LAB-REQ) before it and the pure facts `BAlg` (theorems, `bAlg`). -/
+def BK (s s' : GenSf TM) : Prop := BAlg → ReqN s → BondPos s → BondPos s'
+
+theorem BK.refl (s : GenSf TM) : BK s s := fun _ _ h => h
+
+/-- A step that keeps the open calls, makes no soft label and changes the open code of no block of a bond. -/
+theorem BK.frame {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
+    (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p) : BK s s' :=
+  fun _ _ hB => hB.frame hso hsp hbf
+
+theorem BK.frameEq {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s') (hsp : s'.sofp = s.sofp) :
+    BK s s' :=
+  BK.frame hso hbf (fun l p h => by rw [hsp] at h; exact h)
+
 /-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
   (∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
-    c'.plain = c.plain ∧ c'.ned = c.ned ∧ ∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ (ReqN s → ReqN s')
+    c'.plain = c.plain ∧ c'.ned = c.ned ∧ ∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q) ∧ (ReqN s → ReqN s') ∧ BK s s'
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
   obtain ⟨x0, c, hc, e1, e2, _⟩ := hA.1 x c' hc'
@@ -1366,12 +1385,17 @@ theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : O
   exact h x0 c hc
 
 theorem OwnAll.refl (s : GenSf TM) : OwnAll s s :=
-  ⟨fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h⟩
+  ⟨fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h, BK.refl s⟩
 
 /-- The steps that keep the open calls; the soft labels are the same unless said otherwise (`LabSub`). -/
-theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft)
+theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbk : BK s s')
     (hsp : LabSub s s' := by exact LabSub.of_eq rfl) : OwnAll s s' :=
-  ⟨fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h.sub hso hsp⟩
+  ⟨fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩, fun h => h.sub hso hsp, hbk⟩
+
+/-- The steps that keep the open calls and the soft labels, and change the open code of no block of a bond. -/
+theorem OwnAll.sameF {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
+    (hsp : s'.sofp = s.sofp := by rfl) : OwnAll s s' :=
+  OwnAll.same hso (BK.frameEq hso hbf hsp) (LabSub.of_eq hsp)
 
 theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'') : OwnAll s s'' :=
   ⟨fun x c'' hc'' => by
@@ -1382,7 +1406,7 @@ theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'
     · rcases d4 q h with h' | h'
       · exact Or.inl h'
       · exact Or.inr (h'.ned e3.symm)
-    · exact Or.inr h, fun h => h2.2 (h1.2 h)⟩
+    · exact Or.inr h, fun h => h2.2.1 (h1.2.1 h), fun al h hB => h2.2.2 al (h1.2.1 h) (h1.2.2 al h hB)⟩
 
 /-- **(REQ-SHAPE) is kept by a step that opens no call** and records only requests of the shape. -/
 theorem OwnAll.reqSh {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqShAll s) : ReqShAll s' := fun x c' hc' q hq => by
@@ -1397,31 +1421,36 @@ theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.so
 /-- **The frame of (OWN)**: an old label that belongs to no call of the state before belongs to none of the
 state after (a call that the step opens has `last` and `plain` at new blocks). -/
 def Owns (s s' : GenSf TM) : Prop :=
-  (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s')
+  (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s') ∧ (ReqN s → ReqN s') ∧ BK s s'
 
-theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, fun h => h, fun h => h⟩
+theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, fun h => h, fun h => h, BK.refl s⟩
 
-theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := ⟨fun _ _ ho => ho.all h, h.reqSh, h.2⟩
+theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' :=
+  ⟨fun _ _ ho => ho.all h, h.reqSh, h.2.1, h.2.2⟩
 
-theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hsp : LabSub s s' := by exact LabSub.of_eq rfl) :
-    Owns s s' := (OwnAll.same hso hsp).owns
+theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbk : BK s s')
+    (hsp : LabSub s s' := by exact LabSub.of_eq rfl) : Owns s s' := (OwnAll.same hso hbk hsp).owns
+
+theorem Owns.sameF {s s' : GenSf TM} (hso : s'.soft = s.soft) (hbf : BFr s s')
+    (hsp : s'.sofp = s.sofp := by rfl) : Owns s s' := (OwnAll.sameF hso hbf hsp).owns
 
 theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hbo : s.g.bo ≤ s'.g.bo) :
     Owns s s'' :=
   ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h), fun h => h2.2.1 (h1.2.1 h),
-    fun h => h2.2.2 (h1.2.2 h)⟩
+    fun h => h2.2.2.1 (h1.2.2.1 h), fun al h hB => h2.2.2.2 al (h1.2.2.1 h) (h1.2.2.2 al h hB)⟩
 
 /-- From an earlier base state with the same soft calls. -/
 theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft)
-    (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
+    (hbk : BK sa sa') (hsp : LabSub sa sa' := by exact LabSub.of_eq rfl) :
     Owns sa sb :=
   ⟨fun o ho ha => h.1 o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs), fun hR => h.2.1 (hR.same hs),
-    fun hR => h.2.2 (hR.sub hs hsp)⟩
+    fun hR => h.2.2.1 (hR.sub hs hsp), fun al hR hB => h.2.2.2 al (hR.sub hs hsp) (hbk al hR hB)⟩
 
 /-- To a later state with the same soft calls. -/
-theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft)
+theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft) (hbk : BK sb sb')
     (hsp : LabSub sb sb' := by exact LabSub.of_eq rfl) : Owns sa sb' :=
-  ⟨fun o ho ha => (h.1 o ho ha).same hs, fun hR => (h.2.1 hR).same hs, fun hR => (h.2.2 hR).sub hs hsp⟩
+  ⟨fun o ho ha => (h.1 o ho ha).same hs, fun hR => (h.2.1 hR).same hs, fun hR => (h.2.2.1 hR).sub hs hsp,
+    fun al hR hB => hbk al (h.2.2.1 hR) (h.2.2.2 al hR hB)⟩
 
 /-- The label `x` is no block of a bond and no `plain` block of an open call of kind 0: ops may go in front of
 its block. -/

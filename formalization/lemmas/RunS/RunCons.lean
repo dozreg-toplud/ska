@@ -96,7 +96,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       cond_old := fun _ _ => rfl
       cond := fun _ _ h => Or.inl h
       tags := fun _ _ => rfl
-      owns := Owns.same rfl }
+      owns := Owns.sameF rfl (BFr.emit hok _) }
   have hb0 : HoonMap.get (unpM (emitS s1 ⟨[], [], Termin.bom none⟩).g) s1.g.bo =
       some ⟨[], [], Termin.bom none⟩ := by
     rw [get_unpM_emitS]; exact if_pos rfl

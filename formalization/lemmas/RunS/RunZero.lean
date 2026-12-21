@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSeven
+import lemmas.RunS.RunBondStep
 
 /-! # (RUN) at `[%0 ax]` (track RN1, round of 2026-12-16, Stage 3)
 
@@ -1065,6 +1066,16 @@ theorem SFInv.unp {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I :
     HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o := by
   rw [get_unpM, get_unpM, I.blocks, I.cond]
 
+/-- (BOND-POS) is kept by `+soft-from` (thirty-fourth run): no block changes its open code, and a label named
+anew names the call and the node that it named. -/
+theorem SFInv.bk {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es') :
+    BK s s' := fun al _ hB =>
+  hB.ofFrame al I.soft (fun o _ _ => I.unp o) (fun l p' hl => by
+    by_cases hlt : l < s.g.bo
+    · exact ⟨l, p', I.old l p' hlt hl, rfl, al.subRefl _⟩
+    · obtain ⟨_, e, _, p, hp, hpo, hnode⟩ := I.new l p' (Nat.le_of_not_lt hlt) hl
+      exact ⟨e.o, p, hp, hpo, by rw [hnode]; exact al.subRefl _⟩)
+
 /-- **The state after `+soft-from` is well formed.** -/
 theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : SFInv ax es s s' es')
     (hok : StOK s) : StOK s' := by
@@ -1411,7 +1422,7 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
       Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
   case own =>
-    refine hG.ownP hok (OwnAll.same I.soft I.labSub) (Or.inr rfl)
+    refine hG.ownP hok (OwnAll.same I.soft I.bk I.labSub) (Or.inr rfl)
       (fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl))
       (fun q hq => ?_)
     obtain ⟨e2, he2, rfl⟩ := mem2 q hq
@@ -1588,7 +1599,7 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl,
     ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-    OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩,
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩,
     Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets])⟩, ?_, Ents.ofSure _ _ _⟩
   · intro o ho _ _ _
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
@@ -1902,7 +1913,7 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
       rw [List.mem_singleton.1 hx]
       exact NoDef.emitOf (sa := sa) (s := reS sa) hok (Nat.le_refl _) rfl rfl rfl _ (by simp [Opt.blockDefs]),
     fun h => (h.same (s' := reS sa) rfl rfl).emit _ (fun hm => absurd (hT _ hm) (Nat.lt_irrefl _)),
-    OwnP.ofAll hok (OwnAll.same rfl) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq)⟩
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq)⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -1939,7 +1950,7 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl, Jmps.emit _ _ (by simp [finTargets]),
       Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
       fun h => h.emit _ (by simp [finTargets]),
-      OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+      OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS

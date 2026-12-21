@@ -253,7 +253,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
-          own := ⟨P.own.old.after rfl, fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, ⟨fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, fun q hq => (by
+          own := ⟨P.own.old.after rfl (BK.frameEq rfl (BFr.of_lt P.ok U) rfl), fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, ⟨fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, fun q hq => (by
             rcases (mem q).1 hq with rfl | h
             · exact (Own.of_ge P.ok (Nat.le_refl _)).same rfl
             · exact (P.own.g.ent q h).same rfl)⟩⟩

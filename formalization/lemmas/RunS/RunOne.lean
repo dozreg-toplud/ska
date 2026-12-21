@@ -93,6 +93,10 @@ theorem blockStep_bom (O : Oracle σ) (scry : Noun) (miss : Option Nat) (o : Nat
   simp only [blockStep, evalPass, evalPassLoop]
   cases hf : rqs.foldlM fillReq regs <;> simp [hf, runOps, finStep]
 
+/-- The open code of an old block is the same behind a register and an `+emit`. -/
+theorem BFr.emitRe {s : GenSf TM} (hok : StOK s) (b : Blob) : BFr s (emitS (reS s) b) :=
+  BFr.of_lt hok (fun o ho => by rw [get_unpM_emitS, if_neg (show o ≠ (reS s).g.bo from Nat.ne_of_lt ho)]; rfl)
+
 theorem entries_ofSure (v : Noun) (s : Sure LS) (f : Form) : entries v (ofSure s) f = [] := rfl
 
 theorem lazyRegs_bunt : lazyRegs (ofSure (Sure.bunt : Sure LS)) = [] := rfl
@@ -149,7 +153,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           Jmps.emitOf (sa := sa) (s := reS sa) rfl rfl (Nat.le_refl _) _ (by simp [finTargets]),
           Defs.emitOf (sa := sa) (s := reS sa) hok rfl rfl rfl _ (by simp [Opt.blockDefs, Opt.aliasDst]),
           Once.bunt _,
-          fun h => (h.same (s' := reS sa) rfl rfl).emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => (h.same (s' := reS sa) rfl rfl).emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
     · intro o ho
       rw [get_unpM_emitS]
       show (if o = sa.g.bo then _ else _) = _
@@ -257,7 +261,7 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
           Nat.le_succ _, Nat.le_refl _, ?_, fun _ _ => rfl, fun _ _ => rfl, fun _ _ => rfl, rfl, Or.inl (Nat.le_refl _), ⟨_, hb, rfl⟩, ?_, ?_, List.nodup_nil, (fun x hx => by rw [lazyRegs_bunt] at hx; cases hx), fun _ _ h => Or.inl h, fun _ _ => rfl, fun q hq => (by cases hq), (fun _ _ hb => by obtain ⟨q, hq, _⟩ := hb; cases hq), rfl, ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
           fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl,
           Jmps.emit _ _ (by simp [finTargets]), Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
-          fun h => h.emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.same rfl) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+          fun h => h.emit _ (by simp [finTargets]), OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
         · intro x hx
           rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
         · intro q hq; cases hq

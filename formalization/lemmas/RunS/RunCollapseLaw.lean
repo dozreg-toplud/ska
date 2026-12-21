@@ -325,14 +325,25 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
             hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
         · exact hwk.nil _ (hLo _ hco hE))
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
-      own := hG.ownP hok ((OwnAll.same H.soft (LabSub.of_eq H.sofp)).trans (hwk.ownAll (fun q hq p hp => by
+      own := hG.ownP hok ((OwnAll.sameF H.soft (fun x c hc => by
+          have hx := hok.key_lt hc
+          have hne : x ≠ th := fun e => by
+            have h1 : HoonMap.get s.soft th = none := hG.th_soft
+            rw [← e, hc] at h1; cases h1
+          rw [H.old x hx, if_neg hne]
+          cases HoonMap.get (unpM s.g) x <;> rfl) H.sofp).trans (hwk.ownAll (fun q hq p hp => by
         rw [about_eq] at hq
         rcases List.mem_cons.1 hq with rfl | hq
         · obtain ⟨b, hb, _⟩ := hob
           have hp' : HoonMap.get s3.sofp o = some p := hp
           rw [H.ok.not_label (by rw [hb]; rfl)] at hp'; cases hp'
         · intro c hc
-          exact hsh q hq p (by rw [← H.sofp]; exact hp) c (by rw [← H.soft]; exact hc)) H.ok.dom.nodes)) ho (fun _ _ => rfl) (fun q hq => by cases hq)
+          exact hsh q hq p (by rw [← H.sofp]; exact hp) c (by rw [← H.soft]; exact hc)) H.ok.dom.nodes H.ok
+        (fun q hq => by
+          rw [about_eq] at hq
+          rcases List.mem_cons.1 hq with rfl | hq
+          · exact hos
+          · rw [H.soft]; exact (hG.ent q hq).soft_none hok))) ho (fun _ _ => rfl) (fun q hq => by cases hq)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by

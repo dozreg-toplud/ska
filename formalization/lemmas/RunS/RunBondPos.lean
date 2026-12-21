@@ -116,4 +116,38 @@ theorem reqFree_of_bondPos {s : GenSf TM} (hB : BondPos s) (hok : StOK s) (hS : 
   have h := shape_triesAt e.sur e.b.less e.ned q.2.2.1 q.2.1 q.2.2.2 (hS o e he q hq).1 x hxt
   exact (hB.raw hok o e he bO hbO op hop x hx).1 q hq h.1 h.2
 
+/-- **(BOND-POS) IS A THEOREM OF `+run`** (run 34): in the state that `+run` toward `%done` hands back, at every
+nomm of `Cls`, `mono` `|`, from a state that has it with (REQ-NODES) (the first state has no soft call), no op of
+the open code of the block of the bond of an open call names a register strictly below a top of the callee's
+need at the node of a recorded request or of a soft label of the call.  From the (OWN) frame of the law
+(`Post.own.old`, its conjunct `BK`), with the pure facts `bAlg`. -/
+theorem run_bondPos (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hR : ReqN s0) (hB : BondPos s0) : BondPos s1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+    trivial hpre
+  exact H.2.1.own.old.2.2.2 bAlg hR hB
+
+/-- **Fact (F) of every recorded request IS A THEOREM OF `+run`** (run 34): in the state that `+run` toward
+`%done` hands back from a state with no soft call open, no op of the body of the block of the bond of an open
+call names a register of the need of a try of a recorded request of the call.  It was the field `rfree` of
+`S1Rest`. -/
+theorem run_reqFree (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : SoftNone s0) :
+    ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req, ReqFree s1 o e q := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+    trivial hpre
+  exact reqFree_of_bondPos
+    (run_bondPos env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre (ReqN.ofNone h0) (BondPos.none h0))
+    H.2.1.ok (H.2.1.own.old.2.1 (ReqShAll.none h0))
+
 end Formalization.SkaModel.RunSpec

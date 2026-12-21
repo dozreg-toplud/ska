@@ -56,7 +56,7 @@ theorem CallExt.re {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 reg
   bo_le := X.bo_le
   re_le := Nat.le_succ_of_le X.re_le
   frame := X.frame
-  owns := X.owns.after rfl
+  owns := X.owns.after rfl (BK.frameEq rfl (BFr.of_all (fun _ => rfl)) rfl)
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old
@@ -76,7 +76,7 @@ theorem CallExt.emit {s1 s2 : GenSf TM} {region : List Nat} (X : CallExt s1 s2 r
   frame := fun o ho => by
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt (Nat.lt_of_lt_of_le ho X.bo_le))]
     exact X.frame o ho
-  owns := X.owns.after rfl
+  owns := X.owns.after rfl (BK.frameEq rfl (BFr.emit X.ok b) rfl)
   soft_old := X.soft_old
   sofp_old := X.sofp_old
   cond_old := X.cond_old

@@ -320,13 +320,13 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega)),
       (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
         (by have h := wk.defs; rw [regsOf_about] at h; exact h) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.same (s := sa) rfl) (wk.ownAll (fun q hq p hp => by
+      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.sameF (s := sa) (s' := hopS sa ⟨[], tt⟩) rfl (BFr.emit hok _)) (wk.ownAll (fun q hq p hp => by
           have hp' : HoonMap.get sa.sofp q.o = some p := hp
           rcases habout q hq with e | ⟨q', hq'', ho, hs⟩
           · rw [e, hbo_p] at hp'; cases hp'
           · have := hsh q' hq'' p (by rw [ho]; exact hp')
             rw [hs] at this
-            exact this) hok.dom.nodes)) (fun _ => rfl)
+            exact this) hok1)) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by

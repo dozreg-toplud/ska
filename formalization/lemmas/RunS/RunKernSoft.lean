@@ -367,14 +367,15 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
 /-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
 theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
     {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hN : NodesOK s.sofp) :
+    (hN : NodesOK s.sofp) (hok : StOK s) (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) :
     OwnAll s s' := by
   refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
-    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
+    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
+    fun al _ hB => w.bondPos hB al hok hnb⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
   rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => hsh q0 hq0 p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
   · exact Or.inl hq
 
 /-- The `roll` of `+walk-lazy` over the entries, with the gate of `+kern`. -/
@@ -707,12 +708,16 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         have h := hwk.defs hok1; rw [hregs] at h
         exact h s.g.re (Nat.lt_succ_self _) (fun hx => by have := hG.regs _ hx; omega)
           ((NoDef.of_ge hok (Nat.le_refl _)).same rfl rfl rfl)),
-      OwnAll.trans (OwnAll.same (s := s) rfl) (hwk.ownAll (fun q hq p hp => by
+      OwnAll.trans (OwnAll.sameF (s := s) rfl (BFr.of_all (fun _ => rfl))) (hwk.ownAll (fun q hq p hp => by
         rw [about_eq] at hq
         rcases List.mem_cons.1 hq with rfl | hq
         · have hp' : HoonMap.get s.sofp o = some p := hp
           rw [hno] at hp'; cases hp'
-        · exact hsh q hq p hp) hok.dom.nodes)⟩
+        · exact hsh q hq p hp) hok.dom.nodes hok1 (fun q hq => by
+        rw [about_eq] at hq
+        rcases List.mem_cons.1 hq with rfl | hq
+        · exact hso
+        · exact hnb q hq))⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
@@ -1021,8 +1026,8 @@ theorem kerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
       KP.defs (Nat.le_refl _) (fun _ _ h => h), KP.nodef,
     fun hj => KP.jumps _ (hj.emit _ (fun hm => by
       have e : s.g.bo = th.there := List.mem_singleton.1 hm
-      omega)), OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA,
-    (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.same (s := s) rfl) KP.ownA)⟩
+      omega)), OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA,
+    (Own.of_ge hok (Nat.le_refl _)).all (OwnAll.trans (OwnAll.sameF (s := s) (s' := hopS s th) rfl (BFr.emit hok _)) KP.ownA)⟩
   · intro x hx hno
     rw [KP.frame x (Nat.ne_of_lt hx) hno, U1, if_neg (Nat.ne_of_lt hx)]
   · intro x b hb

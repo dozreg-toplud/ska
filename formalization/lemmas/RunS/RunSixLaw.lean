@@ -253,7 +253,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     (hlo : loOf laz q r = some lo) (L : LerfPost s0 s1 laz th lo ⟨ofSure sur, jmp0 s0.g.bo⟩)
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
     (hR : RunEqN env code sup (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
-    (hth : s1.g.bo ≤ nex.th.there) :
+    (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1) :
     PostN s0 s7 laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th s0 s7 nex := by
   have hbo := L.bo_lt
   have hre := L.re_le
@@ -280,7 +280,7 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
           have h' : t = s0.g.bo := h
           omega)
         th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
-        own := OwnP.transNew (Owns.same L.soft (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
+        own := OwnP.transNew (Owns.same L.soft hbk (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
         soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
         soft_old := fun o ho _ => by
           rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]
@@ -430,7 +430,8 @@ theorem sixNextLCS_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
     exact ⟨P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
@@ -466,7 +467,8 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple_H env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (fun o => by rw [e1]; exact hp0 o) L.ok hG1 hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
     exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne

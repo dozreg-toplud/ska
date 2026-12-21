@@ -266,7 +266,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
   · exact
       { ok := P0.ok
         th_nojmp := P0.th_nojmp
-        own := hG.ownP hok (OwnAll.same rfl) (Or.inr rfl) (fun _ _ => rfl) (fun q hq => by cases hq)
+        own := hG.ownP hok (OwnAll.sameF rfl (BFr.of_all (fun _ => rfl))) (Or.inr rfl) (fun _ _ => rfl) (fun q hq => by cases hq)
         bo_le := P0.bo_le
         re_le := P0.re_le
         frame := P0.frame
