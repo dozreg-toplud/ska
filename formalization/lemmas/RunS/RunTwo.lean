@@ -557,7 +557,7 @@ theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   have hsn' : some ((⟨laz, th⟩ : NextL LS), sa) = some (nx, s0) := hsn
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := bind_some h
-  have KF := kerf_lawS hk hok hG (hst.keys laz (List.mem_singleton.2 rfl))
+  have KF := kerf_lawS hk hok hG (hst.keys laz (List.mem_singleton.2 rfl)) (fun q hq => hE.sh _ _ (hg q hq))
   obtain ⟨rSub, s2, h1, h⟩ := bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := bind_some h

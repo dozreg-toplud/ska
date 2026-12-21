@@ -977,7 +977,7 @@ theorem tail_copyPre {s0 s2 s5 s6 : GenSf TM} {nex0 nex1 nexCond : NextL LS} {re
   exact
     { goal := ⟨PC.th_args, PC.th_blk, thS, fun q hq => (PC.ent q hq).2, fun x hx => (PC.regs x hx).2, PC.nodup,
         PC.ncond, PC.once, PC.own.g⟩
-      own2 := fun q hq => PC.own.old _ (EntAt.lt hok5 (hL5 q hq)) (by
+      own2 := fun q hq => PC.own.old.1 _ (EntAt.lt hok5 (hL5 q hq)) (by
         rcases sideNeed_blocks hq with h | h | h | h
         · rw [h]; exact (Own.of_ge B.ok (Nat.le_refl _)).same so5
         · rw [h]; exact (Own.of_ge B.ok (Nat.le_succ _)).same so5
@@ -1508,7 +1508,7 @@ theorem branches_flat {s0 s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Na
       o1 := fun x hx => P0.defs x (P1.regs x hx).2 (fun h => h) (P1.once x hx)
       owns := P1.own.old.trans P0.own.old P1.bo_le
       w0 := P0.own.g.ent
-      w1 := fun q hq => P0.own.old _ (eb1 (A 0) whole q hq).2 (P1.own.g.ent q hq)
+      w1 := fun q hq => P0.own.old.1 _ (eb1 (A 0) whole q hq).2 (P1.own.g.ent q hq)
       r0 := fun x hx => by have := P0.regs x hx; omega
       r1 := fun x hx => by have := P1.regs x hx; omega
       nd0 := P0.nodup

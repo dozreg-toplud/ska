@@ -584,16 +584,24 @@ theorem NoDef.born {s1 : GenSf TM} {x : Nat} (h : NoDef s1 x) (B : Blob) (c : So
 
 /-- **The frame of (OWN) across the birth of a call**: the new call has its `plain` block at `bo-gen` of the
 state before and its `last` block right after, both new; the calls that were open keep theirs. -/
-theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo) :
-    Owns s1 (bornS s1 B c region) := by
-  intro o ho h x c' hc'
-  rw [bornS_soft] at hc'
-  split at hc'
-  · cases hc'
-    exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega)⟩
-  · split at hc'
+theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo)
+    (hq : c.req = []) : Owns s1 (bornS s1 B c region) := by
+  refine ⟨fun o ho h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_⟩
+  · rw [bornS_soft] at hc'
+    split at hc'
     · cases hc'
-    · exact h x c' hc'
+      exact ⟨(by show o ≠ s1.g.bo + 1; omega), (by show o ≠ c.plain; omega)⟩
+    · split at hc'
+      · cases hc'
+      · exact h x c' hc'
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      have hq'' : q ∈ c.req := hq'
+      rw [hq] at hq''; cases hq''
+    · split at hc'
+      · cases hc'
+      · exact hR x c' hc' q hq'
 
 /-- A block at or after the block of the bond of a call just born belongs to no call. -/
 theorem own_bornS {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)
@@ -629,7 +637,7 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
   cond_old := fun k _ => by rw [bornS_cond]
   cond := fun k e he => Or.inl (by rw [bornS_cond] at he; exact he)
   tags := fun o ho => by rw [bornS_tags, if_neg (by omega)]
-  owns := owns_bornS B c region hpl
+  owns := owns_bornS B c region hpl hq
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/
 

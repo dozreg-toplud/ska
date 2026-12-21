@@ -163,7 +163,8 @@ From (PIECE) of the need (`SoftPiece`) and (TAG) (`KeysOK`: no two entries at on
 back (`PostN`) and (RUN) (`RunEqN`).  (DOM) of the state is `hok.dom`. -/
 theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (k : Noun) (laz : Lazy LS)
     (th : Jmp) (sa sb : GenSf TM) (o : Nat) (hm : medeLS th k laz sa = some (o, sb))
-    (hok : StOK sa) (hG : GoalN sa laz th) (hpc : SoftPiece sa laz) (hkeys : KeysOK laz)
+    (hok : StOK sa) (hG : GoalN sa laz th) (hpc : SoftPiece sa laz)
+    (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q) (hkeys : KeysOK laz)
     (region : List Nat) :
     PostN sa sb laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
       RunEqN env code sup (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ := by
@@ -319,7 +320,13 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       (fun h _ => absurd h (by show ¬ sa.g.bo < sa.g.bo; omega)),
       (Defs.emit hok (R := fun x => x ∈ lazyRegs laz) ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])).trans
         (by have h := wk.defs; rw [regsOf_about] at h; exact h) (Nat.le_refl _) (fun _ _ h => h),
-      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.same (s := sa) rfl) wk.ownAll) (fun _ => rfl)
+      Once.bunt _, OwnP.ofAll hok (OwnAll.trans (OwnAll.same (s := sa) rfl) (wk.ownAll (fun q hq p hp => by
+          have hp' : HoonMap.get sa.sofp q.o = some p := hp
+          rcases habout q hq with e | ⟨q', hq'', ho, hs⟩
+          · rw [e, hbo_p] at hp'; cases hp'
+          · have := hsh q' hq'' p (by rw [ho]; exact hp')
+            rw [hs] at this
+            exact this))) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
@@ -707,7 +714,7 @@ theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
   obtain ⟨hA, hB⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE.piece
-    (hpre.keys laz (by simp [goalNeeds])) region
+    (fun q hq => (EntClass.piece env.need).sh _ _ (hE q hq)) (hpre.keys laz (by simp [goalNeeds])) region
   exact ⟨trivial, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- **M4: the law of `[%1 k]`, `mono` `|`, in the class of the round** (`PieceE env.need`), with no premise,
@@ -729,7 +736,7 @@ theorem one_next_E (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   cases h2'
   have hE' : Ents (PieceE env.need) sa laz := fun q hq => hEP _ _ (hE q hq)
   obtain ⟨hA, hB⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE'.piece
-    (hpre.keys laz (by simp [goalNeeds])) region
+    (fun q hq => (EntClass.piece env.need).sh _ _ (hE' q hq)) (hpre.keys laz (by simp [goalNeeds])) region
   exact ⟨trivial, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- The law of `[%1 k]`, `mono` `|`, in every class of entries that has (PIECE) and the record against `env`. -/

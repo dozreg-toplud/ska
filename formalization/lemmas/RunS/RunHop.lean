@@ -1,4 +1,4 @@
-import lemmas.RunS.RunBase
+import lemmas.RunS.RunShapeDef
 
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 
@@ -28,10 +28,6 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
-
-/-- `b` is a part of `a` (the axis `b` is the axis `r` of `a` for some `r`).  (Moved here from `RunMedeSoft.lean`
-for (NODES); its lemmas are there.) -/
-def under (a b : Nat) : Prop := ∃ r, 1 ≤ r ∧ b = Hoon.pegF a r
 
 /-- Two nodes of the subject of a callee are apart: one of them is no node (0: no part of the noun is the
 callee's), or none of the two holds the other. -/
@@ -1170,47 +1166,59 @@ theorem Own.of_ge {s : GenSf TM} (h : StOK s) {o : Nat} (ho : s.g.bo ≤ o) : Ow
 label is kept (the steps that open no call). -/
 def OwnAll (s s' : GenSf TM) : Prop :=
   ∀ x c', HoonMap.get s'.soft x = some c' → ∃ x0 c, HoonMap.get s.soft x0 = some c ∧ c'.last = c.last ∧
-    c'.plain = c.plain
+    c'.plain = c.plain ∧ c'.ned = c.ned ∧ ∀ q ∈ c'.req, q ∈ c.req ∨ ReqSh c' q
 
 theorem Own.all {s s' : GenSf TM} {o : Nat} (h : Own s o) (hA : OwnAll s s') : Own s' o := fun x c' hc' => by
-  obtain ⟨x0, c, hc, e1, e2⟩ := hA x c' hc'
+  obtain ⟨x0, c, hc, e1, e2, _⟩ := hA x c' hc'
   rw [e1, e2]
   exact h x0 c hc
 
-theorem OwnAll.refl (s : GenSf TM) : OwnAll s s := fun x c hc => ⟨x, c, hc, rfl, rfl⟩
+theorem OwnAll.refl (s : GenSf TM) : OwnAll s s := fun x c hc => ⟨x, c, hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩
 
 theorem OwnAll.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : OwnAll s s' :=
-  fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl⟩
+  fun x c hc => ⟨x, c, by rw [← hso]; exact hc, rfl, rfl, rfl, fun _ h => Or.inl h⟩
 
 theorem OwnAll.trans {s s' s'' : GenSf TM} (h1 : OwnAll s s') (h2 : OwnAll s' s'') : OwnAll s s'' :=
   fun x c'' hc'' => by
-    obtain ⟨x1, c', hc', e1, e2⟩ := h2 x c'' hc''
-    obtain ⟨x0, c, hc, d1, d2⟩ := h1 x1 c' hc'
-    exact ⟨x0, c, hc, e1.trans d1, e2.trans d2⟩
+    obtain ⟨x1, c', hc', e1, e2, e3, e4⟩ := h2 x c'' hc''
+    obtain ⟨x0, c, hc, d1, d2, d3, d4⟩ := h1 x1 c' hc'
+    refine ⟨x0, c, hc, e1.trans d1, e2.trans d2, e3.trans d3, fun q hq => ?_⟩
+    rcases e4 q hq with h | h
+    · rcases d4 q h with h' | h'
+      · exact Or.inl h'
+      · exact Or.inr (h'.ned e3.symm)
+    · exact Or.inr h
+
+/-- **(REQ-SHAPE) is kept by a step that opens no call** and records only requests of the shape. -/
+theorem OwnAll.reqSh {s s' : GenSf TM} (h : OwnAll s s') (hR : ReqShAll s) : ReqShAll s' := fun x c' hc' q hq => by
+  obtain ⟨x0, c, hc, _, _, e3, e4⟩ := h x c' hc'
+  rcases e4 q hq with h' | h'
+  · exact (hR x0 c hc q h').ned e3.symm
+  · exact h'
 
 theorem Own.same {s s' : GenSf TM} {o : Nat} (h : Own s o) (hso : s'.soft = s.soft) : Own s' o :=
   h.all (OwnAll.same hso)
 
 /-- **The frame of (OWN)**: an old label that belongs to no call of the state before belongs to none of the
 state after (a call that the step opens has `last` and `plain` at new blocks). -/
-def Owns (s s' : GenSf TM) : Prop := ∀ o, o < s.g.bo → Own s o → Own s' o
+def Owns (s s' : GenSf TM) : Prop := (∀ o, o < s.g.bo → Own s o → Own s' o) ∧ (ReqShAll s → ReqShAll s')
 
-theorem Owns.refl (s : GenSf TM) : Owns s s := fun _ _ h => h
+theorem Owns.refl (s : GenSf TM) : Owns s s := ⟨fun _ _ h => h, fun h => h⟩
 
-theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := fun _ _ ho => ho.all h
+theorem OwnAll.owns {s s' : GenSf TM} (h : OwnAll s s') : Owns s s' := ⟨fun _ _ ho => ho.all h, h.reqSh⟩
 
 theorem Owns.same {s s' : GenSf TM} (hso : s'.soft = s.soft) : Owns s s' := (OwnAll.same hso).owns
 
 theorem Owns.trans {s s' s'' : GenSf TM} (h1 : Owns s s') (h2 : Owns s' s'') (hbo : s.g.bo ≤ s'.g.bo) :
-    Owns s s'' := fun o ho h => h2 o (Nat.lt_of_lt_of_le ho hbo) (h1 o ho h)
+    Owns s s'' := ⟨fun o ho h => h2.1 o (Nat.lt_of_lt_of_le ho hbo) (h1.1 o ho h), fun h => h2.2 (h1.2 h)⟩
 
 /-- From an earlier base state with the same soft calls. -/
 theorem Owns.base {sa sa' sb : GenSf TM} (h : Owns sa' sb) (hbo : sa.g.bo ≤ sa'.g.bo) (hs : sa'.soft = sa.soft) :
-    Owns sa sb := fun o ho ha => h o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs)
+    Owns sa sb := ⟨fun o ho ha => h.1 o (Nat.lt_of_lt_of_le ho hbo) (ha.same hs), fun hR => h.2 (hR.same hs)⟩
 
 /-- To a later state with the same soft calls. -/
 theorem Owns.after {sa sb sb' : GenSf TM} (h : Owns sa sb) (hs : sb'.soft = sb.soft) : Owns sa sb' :=
-  fun o ho ha => (h o ho ha).same hs
+  ⟨fun o ho ha => (h.1 o ho ha).same hs, fun hR => (h.2 hR).same hs⟩
 
 /-- The label `x` is no block of a bond and no `plain` block of an open call of kind 0: ops may go in front of
 its block. -/

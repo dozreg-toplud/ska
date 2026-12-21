@@ -569,7 +569,7 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       have b12 := bo_lt
       have b23 := Pst.bo_le
       omega))
-    (fun q hq => PQ3.own.old _ (hlt3 q hq) (Fh3.own.g.ent q hq))
+    (fun q hq => PQ3.own.old.1 _ (hlt3 q hq) (Fh3.own.g.ent q hq))
     (fun h => absurd h (by
       have h1 := PQ3.th_new
       have h2 : s2.g.bo ≤ nexh.th.there ∨ nexh.th.there = o := Pst.th_new

@@ -137,7 +137,7 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     { goal := PP.goalN
       once2 := fun x hx => PP.defs x (PQ.regs x hx).2 (fun h => hPF x h hx) (PQ.once x hx)
       ent := fun q hq => up56 _ (eF q hq) (PQ.ent q hq).2
-      own2 := fun q hq => PP.own.old _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
+      own2 := fun q hq => PP.own.old.1 _ (Nat.lt_of_lt_of_le (eF q hq) hK5) (PQ.own.g.ent q hq)
       apart := fun e he m hm hem => by
         have a := eS ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)
         have b := eF ⟨m.o, m.sure, A 0, whole⟩ (List.mem_map.2 ⟨m, hm, rfl⟩)

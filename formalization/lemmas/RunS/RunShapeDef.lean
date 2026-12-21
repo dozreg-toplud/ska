@@ -1,4 +1,4 @@
-import lemmas.RunS.RunHop
+import lemmas.RunS.RunBase
 
 /-! # (ENT-SHAPE): the definition (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
@@ -20,6 +20,11 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
+
+/-- `b` is a part of `a` (the axis `b` is the axis `r` of `a` for some `r`).  (Its lemmas are in
+`RunMedeSoft.lean`; here since the thirty-third run, in front of `RunHop.lean`, whose `OwnAll` speaks of the
+shape of a recorded request.) -/
+def under (a b : Nat) : Prop := ∃ r, 1 ≤ r ∧ b = Hoon.pegF a r
 
 /-! ## The shape -/
 
@@ -63,6 +68,25 @@ theorem ShapeE.zero (cn : Need) (e : Need) (pre : Nat) : ShapeE cn 0 e pre := by
 
 theorem ShapeE.pre0 (cn : Need) (node : Nat) (e : Need) : ShapeE cn node e 0 := by
   cases e <;> (rw [ShapeE]; exact Or.inr (Or.inl rfl))
+
+/-! ## (REQ-SHAPE): the recorded requests -/
+
+/-- **A recorded request of an open call is of (ENT-SHAPE) against the callee's need, at its node and prefix,
+and holds no `%lax`.**  From it the strict cover of the request (`shape_reqCov` of `RunSoftShape.lean`).
+Executed: harness H64, row `s7ReqShape`. -/
+def ReqSh (c : SoftCall) (x : Nat × Need × Nat × Nat) : Prop :=
+  ShapeE c.ned x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true
+
+theorem ReqSh.ned {c c' : SoftCall} {x : Nat × Need × Nat × Nat} (h : ReqSh c x) (e : c.ned = c'.ned) :
+    ReqSh c' x := by
+  unfold ReqSh at h ⊢; rw [← e]; exact h
+
+/-- **(REQ-SHAPE)**: every recorded request of every open call is of the shape. -/
+def ReqShAll (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → ∀ x ∈ c.req, ReqSh c x
+
+theorem ReqShAll.same {s s' : GenSf TM} (h : ReqShAll s) (hso : s'.soft = s.soft) : ReqShAll s' :=
+  fun o c hc => h o c (by rw [← hso]; exact hc)
 
 /-! ## Decorated tops -/
 
