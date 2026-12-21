@@ -30,6 +30,26 @@ def RegAt : Need → Nat → Nat → Nat → Prop
   | Need.none, _, _, _ => False
   | Need.lax g r h t, a, node, y => node = a ∧ y ∈ flattenNeed (Need.lax g r h t)
 
+/-- The registers of a need below its own register. -/
+def innerRegs : Need → List Nat
+  | Need.pair p q => flattenNeed p ++ flattenNeed q
+  | Need.both _ h t => flattenNeed h ++ flattenNeed t
+  | Need.lax _ _ h t => flattenNeed h ++ flattenNeed t
+  | _ => []
+
+/-- **The register `x` stands strictly below the top of the part of the callee's need at the node `node`**,
+walked from the axis `a` where the callee's need is `cn` (the walk of `ShapeAt`). -/
+def BelowAt : Need → Nat → Nat → Nat → Prop
+  | Need.pair h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.pair h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
+        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
+  | Need.both r h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.both r h t)) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
+        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
+  | Need.none, _, _, _ => False
+  | Need.this _, _, _, _ => False
+  | Need.lax g r h t, a, node, x => node = a ∧ x ∈ innerRegs (Need.lax g r h t)
+
 /-- **(ENT-REG)**, the one clause of the registers of an entry at a soft label against the callee's need that
 the gates use: every register of the entry's need is a register of the part of the callee's need at the node of
 the label, or no register of the callee's need.  (At a node 0 the first is impossible.)  A CANDIDATE clause of

@@ -259,6 +259,15 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   sofp_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → HoonMap.get s'.sofp x = HoonMap.get s.sofp x
   /-- a soft label behind is a soft label before, with the same part (since 2026-12-21, run 33) -/
   sofp_sub : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
+  /-- no entry of the need is at a soft label behind: the gate retires the label (since 2026-12-21, run 34) -/
+  sofp_in : ∀ q ∈ entries (A 0) laz whole, HoonMap.get s'.sofp q.o = none
+  /-- the registers of the ops put in front of the block of a bond (since 2026-12-21, run 34, for (BOND-POS)):
+  each is new or a register of an entry of the need at a soft label of the call -/
+  breg : ∀ j c, HoonMap.get s.soft j = some c → ∀ b b', HoonMap.get (unpM s.g) j = some b →
+    HoonMap.get (unpM s'.g) j = some b' → ∃ K, b'.body = K ++ b.body ∧
+      ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, s.g.re ≤ y ∨
+        ∃ q ∈ entries (A 0) laz whole, ∃ sp, HoonMap.get s.sofp q.o = some sp ∧ sp.o = j ∧
+          y ∈ flattenNeed q.sur.ned
   /-- the `next` handed back: the new block, a sure need with the looks of the old one, no entry -/
   th_eq : nex'.th = jmp0 s.g.bo
   ents : nex'.laz.ents = []
@@ -491,6 +500,18 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
       soft := rfl
       sofp_old := fun _ _ => rfl
       sofp_sub := fun _ _ h => h
+      sofp_in := fun q hq => by
+        obtain ⟨e, he, rfl⟩ := List.mem_map.1 hq
+        exact hns e he
+      breg := fun j c hc b b' hb hb' => by
+        have hb2 : HoonMap.get (unpM g') j = some b' := hb'
+        rw [fr j (hok.key_lt hc) (fun ⟨e, he, heq⟩ => by
+          rcases hG.ent ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) with ⟨_, h⟩ | h
+          · have h' : HoonMap.get s.soft e.o = none := h
+            rw [heq, hc] at h'; cases h'
+          · rw [show HoonMap.get s.sofp e.o = none from hns e he] at h; cases h), hb] at hb2
+        cases hb2
+        exact ⟨[], rfl, fun p hp => by cases hp⟩
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]
       ents := rfl
       lok := rfl

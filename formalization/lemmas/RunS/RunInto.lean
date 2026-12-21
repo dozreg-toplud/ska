@@ -253,12 +253,8 @@ theorem copS_mid (A B B' D : List Pole) (h : ∀ m, copS B m = copS B' m) (m : R
 
 /-! ## 2. The form of the need that is edited -/
 
-/-- The registers of a need below its own register. -/
-def innerRegs : Need → List Nat
-  | Need.pair p q => flattenNeed p ++ flattenNeed q
-  | Need.both _ h t => flattenNeed h ++ flattenNeed t
-  | Need.lax _ _ h t => flattenNeed h ++ flattenNeed t
-  | _ => []
+/- `innerRegs` (the registers of a need below its own register) is defined in `RunEntDef.lean` since the
+thirty-fourth run: (BOND-POS) of `RunHop.lean` reads it. -/
 
 theorem inner_sub : ∀ (n : Need), ∀ z ∈ innerRegs n, z ∈ flattenNeed n
   | Need.none, _, h => by cases h

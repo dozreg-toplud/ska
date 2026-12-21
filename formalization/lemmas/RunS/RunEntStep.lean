@@ -30,19 +30,6 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- **The register `x` stands strictly below the top of the part of the callee's need at the node `node`**,
-walked from the axis `a` where the callee's need is `cn` (the walk of `ShapeAt`). -/
-def BelowAt : Need → Nat → Nat → Nat → Prop
-  | Need.pair h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.pair h t)) ∨
-      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
-        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
-  | Need.both r h t, a, node, x => (node = a ∧ x ∈ innerRegs (Need.both r h t)) ∨
-      (node ≠ a ∧ ((under (2 * a) node ∧ BelowAt h (2 * a) node x) ∨
-        (under (2 * a + 1) node ∧ BelowAt t (2 * a + 1) node x)))
-  | Need.none, _, _, _ => False
-  | Need.this _, _, _, _ => False
-  | Need.lax g r h t, a, node, x => node = a ∧ x ∈ innerRegs (Need.lax g r h t)
-
 /-- A register strictly below the top of a need that is a need with its top decorated is strictly below the
 top of that need. -/
 theorem RootR.innerR {n e : Need} (h : RootR n e) : ∀ x ∈ innerRegs e, x ∈ innerRegs n := by

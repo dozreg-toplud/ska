@@ -135,6 +135,53 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
     exact good _ hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
   · rw [hK0 ho] at hop; cases hop
 
+/-- **(BOND-POS) across a step that retires soft labels and puts ops in front of bonds** (the shape of the whole
+of `+lerf`, `LerfPost`): the open calls are the same, every label behind is a label before, and each register
+that an op put in front of the block of a bond names is none of the callee's, or a register of the part of the
+callee's need at the node of a label of the call that the step retired.  The nodes that are left are apart from
+the node of a retired label ((NODES), (LAB-REQ)). -/
+theorem BondPos.retireL {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : ReqN s) (hso : s'.soft = s.soft)
+    (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p)
+    (hbl : ∀ o c, HoonMap.get s.soft o = some c → ∀ b', HoonMap.get (unpM s'.g) o = some b' →
+      ∃ b K, HoonMap.get (unpM s.g) o = some b ∧ b'.body = K ++ b.body ∧
+        ∀ op ∈ K, ∀ y ∈ Opt.poleRegs op, y ∉ flattenNeed c.ned ∨
+          ∃ x sp, HoonMap.get s.sofp x = some sp ∧ sp.o = o ∧ HoonMap.get s'.sofp x = Option.none ∧
+            RegAt c.ned 1 sp.node y) : BondPos s' := by
+  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩)
+    (fun l p hl => ⟨l, p, hsp l p hl, rfl, Sub.refl _⟩) ?_
+  intro o c' hc' b' hb'
+  rw [hso] at hc'
+  obtain ⟨b, K, hb, hbody, hK⟩ := hbl o c' hc' b' hb'
+  refine ⟨b, K, hb, hbody, fun op hop y hy => ?_⟩
+  have hnd := (hok.dom.shape o c' hc').nodup
+  rcases hK op hop y hy with hno | ⟨x, sp, hx, hspo, hgone, hr⟩
+  · exact ⟨fun q hq hq0 => not_belowAt_of_not_mem hno, fun l p hl hpo hp0 => not_belowAt_of_not_mem hno⟩
+  · subst hspo
+    refine ⟨fun q hq hq0 => hr.not_below_apart hnd hq0 (hR.2 x sp hx c' hc' q hq), fun l p hl hpo hp0 => ?_⟩
+    have hl' := hsp l p hl
+    have hne : l ≠ x := fun e => by rw [e, hgone] at hl; cases hl
+    exact hr.not_below_apart hnd hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
+
+/-- **(BOND-POS) IS KEPT BY `+lerf`** (the gate of the join at the entries at soft labels, Hoon lines 4912 to
+4924; thirty-fourth run): from `StOK`, (REQ-NODES) with (LAB-REQ), and (ENT-REG) of the entries of the need
+against the needs of their callees (`EntQ`, which the class of the round gives).  The ops put in front of a
+bond name new registers and registers of the entries at the labels of the call (`LerfPost.breg`); the labels
+are retired (`LerfPost.sofp_in`). -/
+theorem LerfPost.bondPos {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {lo : NeedOrd} {nex' : NextL LS}
+    (L : LerfPost s s' laz th lo nex') (hok : StOK s) (hR : ReqN s) (hB : BondPos s)
+    (hE : ∀ q ∈ entries (A 0) laz whole, EntQ s q) : BondPos s' := by
+  refine hB.retireL hok hR L.soft L.sofp_sub (fun o c hc b' hb' => ?_)
+  obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1
+    (show (HoonMap.get (unpM s.g) o).isSome = true by rw [isSome_unpM]; exact hok.soft.key o c hc)
+  obtain ⟨K, hK, hreg⟩ := L.breg o c hc b b' hb hb'
+  refine ⟨b, K, hb, hK, fun op hop y hy => ?_⟩
+  rcases hreg op hop y hy with h | ⟨q, hq, sp, hsp, ho, hyq⟩
+  · exact Or.inl (fun hm => by have := (hok.soft.regs o c hc).1 y hm; omega)
+  · subst ho
+    rcases (hE q hq sp hsp c hc).regs y hyq with h1 | h1
+    · exact Or.inr ⟨q.o, sp, hsp, rfl, L.sofp_in q hq, h1⟩
+    · exact Or.inl h1
+
 /-- (BOND-POS) across a step that leaves the block of every bond as it was (a new block, a step in front of
 other blocks): the open calls are the same and every label behind is at or under an old label of its call. -/
 theorem BondPos.ofFrame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft)

@@ -1,4 +1,5 @@
 import lemmas.RunS.RunShapeDef
+import lemmas.RunS.RunEntDef
 
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 
@@ -1232,6 +1233,62 @@ theorem ReqN.walk {s s' : GenSf TM} {Lo : List Nat} {R : Nat → List (Nat × Ne
       · exact NApart.symm ((hrnd p'.o).2 p'.node (fun l0 hl0 p hp ho =>
           hN l0 l p p' hp hl (fun e => hin (by rw [← e]; exact hl0)) ho) x hx)
       · exact hLb l p' hl c hc0 x hx
+
+/-! ### (BOND-POS): the block of the bond by position (since 2026-12-21, runs 33 and 34)
+
+The state clause behind fact (F) of the recorded requests (`ReqFree`): its theory is in `RunBondPos.lean`.  The
+definition is here because the frame of (OWN) carries it (thirty-fourth run), with the default of the carrier:
+a step that keeps the open calls, makes no soft label and leaves the open code of every block of a bond as it
+was (`BFr`) keeps (BOND-POS) (`BondPos.frame`). -/
+
+/-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
+strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
+the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
+out.  Since the thirty-fourth run it reads the block in the OPEN code (`unpM`, the proxies read through), which
+is what the frames of the law and the gate of `+lerf` speak of; a register of the callee's need is no proxy
+(`CallShape.nprox`), so the raw block has the same fact (`BondPos.raw`).  Executed on the raw blocks: harness
+H66, rows `s7BondPosR`, `s7BondPosL`. -/
+def BondPos (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → ∀ bO, HoonMap.get (unpM s.g) o = some bO →
+    ∀ op ∈ bO.body, ∀ y ∈ Opt.poleRegs op,
+      (∀ q ∈ c.req, q.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 q.2.2.1 y) ∧
+      ∀ l p, HoonMap.get s.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node y
+
+/-- **The frame of the bonds**: the open code of the block of the bond of every call open before the step is
+the same behind it. -/
+def BFr (s s' : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o
+
+theorem BFr.refl (s : GenSf TM) : BFr s s := fun _ _ _ => rfl
+
+/-- The open code is the same at every label. -/
+theorem BFr.of_all {s s' : GenSf TM} (h : ∀ o, HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o) : BFr s s' :=
+  fun o _ _ => h o
+
+theorem BFr.of_eq {s s' : GenSf TM} (h : unpM s'.g = unpM s.g) : BFr s s' := fun o _ _ => by rw [h]
+
+/-- The open code below the old `bo-gen` is the same (the block of a bond is below `bo-gen`). -/
+theorem BFr.of_lt {s s' : GenSf TM} (hok : StOK s)
+    (h : ∀ o, o < s.g.bo → HoonMap.get (unpM s'.g) o = HoonMap.get (unpM s.g) o) : BFr s s' :=
+  fun o _ hc => h o (hok.key_lt hc)
+
+theorem BFr.trans {s s' s'' : GenSf TM} (h1 : BFr s s') (h2 : BFr s' s'') (hso : s'.soft = s.soft) : BFr s s'' :=
+  fun o c hc => (h2 o c (by rw [hso]; exact hc)).trans (h1 o c hc)
+
+/-- **(BOND-POS) behind a step that keeps the open calls, makes no soft label and changes the open code of no
+block of a bond.** -/
+theorem BondPos.frame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft)
+    (hsp : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p) (hbf : BFr s s') :
+    BondPos s' := by
+  intro o c hc bO hbO op hop y hy
+  rw [hso] at hc
+  rw [hbf o c hc] at hbO
+  obtain ⟨h1, h2⟩ := hB o c hc bO hbO op hop y hy
+  exact ⟨h1, fun l p hl => h2 l p (hsp l p hl)⟩
+
+/-- A state with no soft call open has (BOND-POS). -/
+theorem BondPos.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : BondPos s :=
+  fun o c hc => by rw [h o] at hc; cases hc
 
 /-- Every call of the later state is a call of the earlier one with the same `last` and `plain`: (OWN) of every
 label is kept (the steps that open no call). -/

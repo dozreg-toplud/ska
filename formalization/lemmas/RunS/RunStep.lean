@@ -182,6 +182,14 @@ theorem Step.frameU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} 
     simp only [Option.map_some]
     rw [renBlob_cond h.cond_old b (fun y hy => hs.defs x b hg y (by simp [hy])) (hs.uses x b hg)]
 
+/-- **The frame of the bonds across a step** whose changed old blocks are `Bare` (what `Step.okS` asks). -/
+theorem Step.bfr {s s' : GenSf TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step s.g s'.g T Tg) (hok : StOK s)
+    (hT : ∀ x, x < s.g.bo → T x → Bare s x) : BFr s s' := fun o c hc => by
+  have hlt := hok.key_lt hc
+  refine h.frameU hok.gok o hlt (fun ht => ?_)
+  have := (hT o hlt ht).1
+  rw [hc] at this; cases this
+
 /-- The open code of a block of the old state: it stays a block, with its parameters. -/
 theorem Step.keepU {g g' : Gen TM} {T : Nat → Prop} {Tg : List Nat → Prop} (h : Step g g' T Tg) (hok : GOK g)
     (x : Nat) (b : Blob) (hb : HoonMap.get (unpM g) x = some b) :

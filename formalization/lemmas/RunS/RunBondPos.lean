@@ -87,19 +87,6 @@ theorem shape_triesAt (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
         · rw [if_pos hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
         · rw [if_neg hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
 
-/-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
-strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
-the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
-out.  Since the thirty-fourth run it reads the block in the OPEN code (`unpM`, the proxies read through), which
-is what the frames of the law and the gate of `+lerf` speak of; a register of the callee's need is no proxy
-(`CallShape.nprox`), so the raw block has the same fact (`BondPos.raw`).  Executed on the raw blocks: harness
-H66, rows `s7BondPosR`, `s7BondPosL`. -/
-def BondPos (s : GenSf TM) : Prop :=
-  ∀ o c, HoonMap.get s.soft o = some c → ∀ bO, HoonMap.get (unpM s.g) o = some bO →
-    ∀ op ∈ bO.body, ∀ y ∈ Opt.poleRegs op,
-      (∀ q ∈ c.req, q.2.2.1 ≠ 0 → ¬ BelowAt c.ned 1 q.2.2.1 y) ∧
-      ∀ l p, HoonMap.get s.sofp l = some p → p.o = o → p.node ≠ 0 → ¬ BelowAt c.ned 1 p.node y
-
 /-- A state with no soft call open has (BOND-POS). -/
 theorem BondPos.none {s : GenSf TM} (h : SoftNone s) : BondPos s :=
   fun o c hc => by rw [h o] at hc; cases hc
