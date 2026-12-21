@@ -868,4 +868,52 @@ theorem NoJmp.noEdge {s : GenSf TM} {t : Nat} (h : NoJmp s t) : ∀ y, ¬ Edge s
   · exact h.blk y b0 hb0 ht
   · exact h.out y c hc hk e
 
+/-! ## 6. The clauses at the sites of the laws -/
+
+/-- A way ends with an edge into its end. -/
+theorem Before.last {s : GenSf TM} {o t x : Nat} (h : Before s o t x) : x = t ∨ ∃ y, Edge s y t := by
+  induction h with
+  | refl => exact Or.inl rfl
+  | jmp hx hb hj _ ih =>
+    rcases ih with e | e
+    · exact Or.inr ⟨_, Or.inl ⟨_, _, hb, hj, e⟩⟩
+    · exact Or.inr e
+  | soft hx hc hk _ ih =>
+    rcases ih with e | e
+    · exact Or.inr ⟨_, Or.inr ⟨_, hc, hk, e⟩⟩
+    · exact Or.inr e
+
+/-- **The epilogue at its birth** (the premise `hep` of `BornP.born`): a block that nothing jumped to in `s`
+(the epilogue, just emitted) is reached in `s'` by no other block below `n`, when the ways between the blocks
+below `n` are ways of `s` (the frame of the run of the hinted formula, `EJ.pfr`). -/
+theorem epi_fresh {s s' : GenSf TM} {n ep : Nat} (hP : PFr n s s') (hj : NoJmp s ep) (hep : ep < n) {o u : Nat}
+    (hu : u < n) (hne : u ≠ ep) : ¬ Before s' o ep u := fun hb => by
+  rcases (hP o ep u hu hep hb).last with e | ⟨y, hy⟩
+  · exact hne e
+  · exact hj.noEdge y hy
+
+/-- **Two calls in a row, in the terms of the laws** (`BornP.seq` from `EJ`): the second call ran toward what
+the first handed back (`th1`); what it hands back (`th2`) is a new block that nothing jumps to (`th_nojmp`), or
+`th1` itself. -/
+theorem BornP.seqE {n : Nat} {s1 s' : GenSf TM} {th1 th2 : Nat} (hok1 : StOK s1) (hn : n ≤ s1.g.bo)
+    (h1 : BornP n s1 th1) (h2 : BornP s1.g.bo s' th2) (hR : RecFr s1.g.bo s1 s')
+    (hE : EJ s1.g.bo s1 s' (fun t => t = th1))
+    (hnew : s1.g.bo ≤ th2 ∨ th2 = th1) (hj : s1.g.bo ≤ th2 → NoJmp s' th2) : BornP n s' th2 := by
+  refine BornP.seq (T1 := fun t => t = th1) hok1 hn h1 h2 hR hE.pfr ?_ (fun g hg => Or.inl hg)
+  rcases Nat.lt_or_ge th2 s1.g.bo with a | a
+  · have e : th2 = th1 := hnew.resolve_left (by omega)
+    exact ThP.old hE.pfr e a
+  · exact hE.thP a (hj a).noEdge
+
+/-- **Two calls in a row** (the form of `EJ.trans` that the laws use): the target of the second call is what the
+first handed back, an old target of the goal or a new block that nothing jumps to (`th_nojmp`). -/
+theorem EJ.seq {n n1 : Nat} {s s1 s' : GenSf TM} {T : Nat → Prop} {th1 : Nat} (h1 : EJ n s s1 T)
+    (h2 : EJ n1 s1 s' (fun t => t = th1)) (hn : n ≤ n1) (hnew : n ≤ th1 ∨ T th1)
+    (hj : n ≤ th1 → NoJmp s1 th1) : EJ n s s' T :=
+  h1.trans h2 hn (fun t h => by
+    have h' : t = th1 := h
+    rcases Nat.lt_or_ge th1 n with a | a
+    · exact Or.inl ⟨by omega, by rw [h']; exact hnew.resolve_left (by omega)⟩
+    · exact Or.inr ⟨by omega, by rw [h']; exact (hj a).noEdge⟩)
+
 end Formalization.SkaModel.RunSpec
