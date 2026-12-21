@@ -182,7 +182,16 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         rw [hd]
         exact Or.inr ⟨hG.ncond pro (by rw [lazyRegs_ofSure]; simp [flattenNeed]),
           by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩))
-    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _)), ?_, gb⟩
+    (fun h => absurd (show s1.g.bo < s1.g.bo from h) (Nat.lt_irrefl _))
+    (by
+      rw [hs3]
+      exact EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
+        simp [finTargets, jmp0] at ht; exact Or.inr ht))
+    (fun _ => by
+      rw [hs3]
+      exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
+        have e : s1.g.bo = out := List.mem_singleton.1 hm
+        omega)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.twelve

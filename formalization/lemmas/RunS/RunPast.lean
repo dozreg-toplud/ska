@@ -253,6 +253,10 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
             ((NoJmp.of_ge P.ok (Nat.le_refl _)).emit _ (fun hm => by
               have e : s4.g.bo = nex0.th.there := List.mem_singleton.1 hm
               omega)) rfl rfl
+          edges := fun hok => EJ.tail (sb := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
+            ((P.edges hok).seq (th1 := nex0.th.there) (EJ.emit P.ok ⟨[], [], Termin.hop nex0.th⟩
+              (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) P.bo_le P.th_new
+              (fun h => P.th_nojmp (NoJmp.of_elt hok h))) rfl rfl
           own := ⟨P.own.old.after rfl (BK.frameEq rfl (BFr.of_lt P.ok U) rfl), fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, ⟨fun _ => (Own.of_ge P.ok (Nat.le_refl _)).same rfl, fun q hq => (by
             rcases (mem q).1 hq with rfl | h
             · exact (Own.of_ge P.ok (Nat.le_refl _)).same rfl

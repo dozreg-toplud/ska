@@ -442,6 +442,21 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   back as `then.nex`, a new block or the goal's target.  Executed: harness H53, rows `sThNoJmpNew`,
   `sThNoJmpOld`. -/
   th_nojmp : NoJmp sa nex.th.there → NoJmp sb nex.th.there
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): the frame of the edges with homes (`EJ`); a new block of
+  the spine jumps to new blocks or to the goal's target.  Executed in shadows: harness H71, rows `sEdgeNewC`,
+  `sEdgeOld`; H73, rows `sEdgeNewT`, `sEdgeOldCut`. -/
+  edges : ELt sa → EJ sa.g.bo sa sb (fun t => t = th.there)
+
+/-- The target handed back by a call toward a need, seen from a base `n` at or below the call: the goal's target
+or a new label that nothing jumps to. -/
+theorem PostN.tgt {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN sa sb laz th region nex) (hok : ELt sa) {n : Nat} {T : Nat → Prop} (hn : n ≤ sa.g.bo)
+    (h : TgtOK n sa T th.there) : TgtOK n sb T nex.th.there := by
+  rcases P.th_new with a | a
+  · exact ⟨Or.inl (by omega), fun _ => P.th_nojmp (NoJmp.of_elt hok a)⟩
+  · have a' : nex.th.there = th.there := a
+    rw [a']
+    exact ⟨h.1, fun b => by have := P.th_nojmp (by rw [a']; exact h.2 b); rw [a'] at this; exact this⟩
 
 /-- **(RUN) at one call of `$` toward `[%next laz th]`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content
 of mean frames, for a world old for `sa`, the goal's need and the riders, riders that are in `sa` and apart in

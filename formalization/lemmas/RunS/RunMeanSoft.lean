@@ -1,3 +1,4 @@
+import lemmas.RunS.RunEpiBorn
 import lemmas.RunS.RunMeanDefer
 import lemmas.RunS.RunBornMean
 import lemmas.RunS.RunPairBorn
@@ -53,7 +54,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
     {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
-    (hNJ : NoJmp s5 t) (hOw : Own s5 t) :
+    (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ := by
   have b1 := P.bo_le
   have b2 := X.bo_le
@@ -63,6 +64,8 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
   exact
     { ok := X.ok
       th_nojmp := fun _ => hNJ
+      edges := fun hok => (P.edges hok).seqT hE P.bo_le
+        (P.tgt hok (Nat.le_refl _) ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩)
       own := ⟨P.own.old.transX X.owns P.bo_le hexA, fun _ => hOw,
         ⟨fun _ => hOw, fun q hq => X.owns.1 _ (eo q hq) (hexE q hq) (P.own.g.ent q hq)⟩⟩
       defs := P.defs.trans hD P.re_le (fun _ _ h => h.elim)
@@ -128,9 +131,9 @@ theorem PostN.ext {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     (P : PostN sa s4 laz th region nb) (X : CallExt s4 s5 region) {t : Nat} (ht : s4.g.bo ≤ t)
     (hblk : ∃ b, HoonMap.get (unpM s5.g) t = some b ∧ b.par = []) (hsoft : HoonMap.get s5.soft t = none)
     (hJ : Jmps s4 s5 (fun x => x = nb.th.there)) (hD : Defs s4 s5 NoT)
-    (hNJ : NoJmp s5 t) (hOw : Own s5 t) :
+    (hNJ : NoJmp s5 t) (hOw : Own s5 t) (hE : EJ s4.g.bo s4 s5 (fun x => x = nb.th.there)) :
     PostN sa s5 laz th region ⟨nb.laz, jmp0 t⟩ :=
-  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw
+  P.extX (X.toX (fun _ => False)) (fun _ _ h => h) (fun _ _ h => h) ht hblk hsoft hJ hD hNJ hOw hE
 
 set_option maxHeartbeats 3200000 in
 /-- **The bracket of a hint without the prologue block**: `+past-if`, the block `epil` of the op `opE`, the
@@ -407,6 +410,10 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
             have e' : nb.th.there = s4.g.bo + 3 := e
             omega))
       (by rw [hS5]; exact own_bornS PB.ok _ _ region rfl (fun _ ep body ha => by cases ha; exact hepB) (by omega))
+      (by
+        rw [hS5]
+        exact EJ.born s4 _ _ region PB.ok (T := fun x => x = nb.th.there)
+          (fun t ht => by simp [finTargets, jmp0] at ht; exact Or.inr ht) (fun _ => Or.inr rfl))
   have eo4 : ∀ q ∈ entries (A 0) nb.laz whole, q.o < s4.g.bo := fun q hq => EntAt.lt PB.ok (PB.ent q hq).2
   have NP : NewNeed E (rew s4 R) S5 region (softLaz (s4.g.bo + 4) subNed) := by
     rw [hS5]

@@ -1270,7 +1270,33 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         omega)).trans P0.jumps (by omega) (fun t ht h => by
         have h' : t = s0.g.bo := h
         omega)).trans T.jumps (by omega) (fun t ht h => by
-        rcases h with h | h <;> omega), fun _ => T.th_nojmp⟩, ?run, g7, by have := T.th_new; omega⟩
+        rcases h with h | h <;> omega), fun _ => T.th_nojmp,
+    fun _ => ((((F.ej hok0).trans (P1.edges F.ok.elt) (by omega) (fun t h => Or.inr ⟨by
+          have h' : t = s0.g.bo + 1 := h
+          omega, by
+          have h' : t = s0.g.bo + 1 := h
+          rw [h']; exact (F.noJmp1 hok0 hth0).noEdge⟩)).trans (P0.edges P1.ok.elt) (by omega) (fun t h => Or.inr ⟨by
+          have h' : t = s0.g.bo := h
+          omega, by
+          have h' : t = s0.g.bo := h
+          rw [h']; exact hNJ.noEdge⟩)).trans T.edges (by omega) (fun t h => by
+        rcases h with h | h
+        · refine Or.inr ⟨by rcases P0.th_new with a | a <;> omega, ?_⟩
+          rw [h]
+          refine (P0.th_nojmp ?_).noEdge
+          rcases P0.th_new with a | a
+          · exact NoJmp.of_ge P1.ok a
+          · have a' : nex0.th.there = s0.g.bo := a
+            rw [a']; exact hNJ
+        · refine Or.inr ⟨by omega, ?_⟩
+          rw [h]
+          refine (P0.jumps _ ht1 (fun hp => by
+            have hp' : nex1.th.there = s0.g.bo := hp
+            omega) (P1.th_nojmp ?_)).noEdge
+          rcases P1.th_new with a | a
+          · exact NoJmp.of_ge F.ok a
+          · have a' : nex1.th.there = s0.g.bo + 1 := a
+            rw [a']; exact F.noJmp1 hok0 hth0))⟩, ?run, g7, by have := T.th_new; omega⟩
   case lab =>
     intro x hx p hp
     refine Or.inl ?_

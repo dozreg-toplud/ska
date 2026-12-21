@@ -1421,7 +1421,8 @@ theorem zero_next_from {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : 
       fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl),
       Defs.sameU (fun o => I.unp o) I.soft,
       fun x hx => (hG.once x (by rw [← hregs]; exact hx)).sameU (fun o => I.unp o) I.soft, ?own⟩,
-      Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
+      Jmps.same (by rw [I.g]) I.soft, fun h => h.same (by rw [I.g]) I.soft,
+      fun _ => EJ.same hok.elt _ (by rw [I.g]) I.soft⟩, ?eq, ?cls⟩
   case own =>
     refine hG.ownP hok (OwnAll.same I.soft I.bk I.labSub) (Or.inr rfl)
       (fun _ hl => (show noLax laz2.sure.ned = true from by rw [noLax_fromSure hax hsu]; exact hl))
@@ -1546,7 +1547,7 @@ theorem zero_next_one {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop} 
     hst.lax laz hmem, hst.norm laz hmem, hst.keys laz hmem, fun q hq p hp => Or.inr ⟨q, hq, p, hp, rfl⟩,
     ReqOld.of_eq (fun _ _ => rfl), fun _ hl => hl, Defs.refl _ _, hG.once,
     ⟨Owns.refl _, fun h => absurd (hG.th_lt hok) (Nat.not_lt.2 h), hG.own⟩⟩, Jmps.refl _ _,
-    fun h => h⟩, ?_, hcl⟩
+    fun h => h, fun _ => EJ.refl hok.elt _⟩, ?_, hcl⟩
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
@@ -1601,7 +1602,8 @@ theorem zero_next_bomb {E : GenSf TM → Req → Prop} {pre : GenSf TM → Prop}
     ⟨trivial, fun q hq => by cases hq⟩, keysOK_ofSure _, fun q hq => (by cases hq),
     ReqOld.of_eq (fun _ _ => rfl), fun _ _ => rfl, Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
     OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩,
-    Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets])⟩, ?_, Ents.ofSure _ _ _⟩
+    Jmps.emit _ _ (by simp [finTargets]), fun h => h.emit _ (by simp [finTargets]),
+    fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht)⟩, ?_, Ents.ofSure _ _ _⟩
   · intro o ho _ _ _
     rw [get_unpM_emitS, if_neg (Nat.ne_of_lt ho)]
   · intro o b hb'
@@ -1914,7 +1916,8 @@ theorem zero_flat_post {sa : GenSf TM} (hok : StOK sa) {ax : Nat} {sur' : Sure L
       rw [List.mem_singleton.1 hx]
       exact NoDef.emitOf (sa := sa) (s := reS sa) hok (Nat.le_refl _) rfl rfl rfl _ (by simp [Opt.blockDefs]),
     fun h => (h.same (s' := reS sa) rfl rfl).emit _ (fun hm => absurd (hT _ hm) (Nat.lt_irrefl _)),
-    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq)⟩
+    OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emitRe hok _)) (fun h => absurd h (Nat.lt_irrefl _)) (fun q hq => by cases hq),
+    fun _ => EJ.emitOf (sa := sa) (s := reS sa) (StOK_re hok) rfl rfl _ (fun t ht => Or.inr (hTj t ht))⟩
   · intro o ho
     rw [get_unpM_emitS]
     show (if o = sa.g.bo then _ else _) = _
@@ -1951,7 +1954,8 @@ theorem zero_flat {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofS
       fun _ => hok.soft_none (Nat.le_refl _), fun _ => rfl, Jmps.emit _ _ (by simp [finTargets]),
       Defs.emit hok _ (by simp [Opt.blockDefs]), Once.bunt _,
       fun h => h.emit _ (by simp [finTargets]),
-      OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq)⟩, ?_, hG0 _ _⟩
+      OwnP.ofAll hok (OwnAll.sameF rfl (BFr.emit hok _)) (fun _ => rfl) (fun q hq => by cases hq),
+      fun _ => EJ.emit hok _ (fun t ht => by simp [finTargets] at ht)⟩, ?_, hG0 _ _⟩
     · intro x hx
       rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)]
     · intro σ w subj rs fuel f _ _ _ _ _ _ _ hS

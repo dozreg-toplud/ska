@@ -79,6 +79,7 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   cond := fun k e h => (P.cond k e h).elim Or.inl (fun h' => Or.inr ⟨Nat.le_trans hR h'.1, h'.2⟩)
   th_lax := P.th_lax
   jumps := P.jumps.base (sa := rew sa R) (Nat.le_refl _) rfl rfl
+  edges := fun hok => (P.edges (hok.same (s' := sa) rfl rfl rfl)).base (sa := rew sa R) rfl rfl
   tags := P.tags
   ent_tag := P.ent_tag
   blk := P.blk

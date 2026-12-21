@@ -1,4 +1,5 @@
 import lemmas.RunS.RunReq
+import lemmas.RunS.RunEpiPath
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
@@ -375,6 +376,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   `last` or `plain` at an old label that was none, and `then.nex` (a new block) and the entries of the need
   handed back are none.  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
+  /-- (EPI-DOM), since 2026-12-21 (Fable 5.2, run 34): the frame of the edges with homes (`EJ`,
+  `RunEpiPath.lean`).  An old block keeps its edges or gains edges to new blocks of which it is the home; a new
+  block with a home jumps where its home jumped; a new block of the spine jumps to new blocks or to a target of
+  the goal `%pick`.  Executed in shadows: harness H71, rows `sEdgeNewC`, `sEdgeOld`. -/
+  edges : ELt sa → EJ sa.g.bo sa sb (PickT goal)
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left

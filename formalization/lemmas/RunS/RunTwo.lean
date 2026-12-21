@@ -321,7 +321,14 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     exact Defs.emitOf (sa := s1) (s := reS (reS s1)) hok rfl rfl rfl _ (fun d hd => by
       simp [Opt.blockDefs, Opt.aliasDst] at hd
       rw [hd]
-      exact Or.inr ⟨hpc, by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩)) (fun h => absurd h (Nat.lt_irrefl _)), ?_, gb⟩
+      exact Or.inr ⟨hpc, by rw [lazyRegs_ofSure]; simp [flattenNeed]⟩)) (fun h => absurd h (Nat.lt_irrefl _)) (by
+    rw [hs3]
+    exact EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
+      simp [finTargets] at ht; exact Or.inr ht)) (fun _ => by
+    rw [hs3]
+    exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
+      have e : s1.g.bo = out := List.mem_singleton.1 hm
+      omega)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two

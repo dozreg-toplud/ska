@@ -193,6 +193,8 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           ((NoJmp.of_ge hok (Nat.le_refl _)).emit _ (fun hm => by
             have e : s.g.bo = nf.th.there := List.mem_singleton.1 hm
             omega)) rfl rfl)
+        (EJ.tail (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
+          (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl)
     refine ⟨P, fun q hq => hE.mono s _ q (g q hq) rfl (fun _ _ => rfl), rfl, rfl, rfl,
       fun w v f rs hW hN hRA => ?_⟩
     rw [← key w v f rs hW hN hRA]

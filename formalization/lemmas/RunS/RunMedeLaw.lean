@@ -331,7 +331,10 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by
         have e : sa.g.bo = tt := List.mem_singleton.1 hm
-        omega))⟩
+        omega)),
+      fun _ => (EJ.emit hok ⟨[], [], Termin.hop ⟨[], tt⟩⟩
+        (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)).trans (wk.ej hok1 (fun _ => False))
+        (Nat.le_succ _) (fun _ hf => hf.elim)⟩
     case sold =>
       intro x hx hq
       have hr := (wk.rnil x (fun q hq' p hp => by

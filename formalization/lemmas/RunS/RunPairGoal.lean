@@ -177,6 +177,10 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             have h0 : nexSub.th.there = nexFol.th.there := PP.th_new.resolve_left (by omega)
             have h2 : nexFol.th.there = thG.there := PQ.th_new.resolve_left (by omega)
             exact h'.trans (h0.trans h2))
+        edges := fun hok =>
+          have t5 := PQ.tgt (n := s1.g.bo) (T := fun t => t = thG.there) hok (Nat.le_refl _)
+            ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩
+          ((PQ.edges hok).seqT (PP.edges PQ.ok.elt) PQ.bo_le t5).seqT L.edges (by omega) (PP.tgt PQ.ok.elt PQ.bo_le t5)
         soft_keys := fun o ho h => by
           rw [L.soft]
           exact PP.soft_keys o (by omega) (PQ.soft_keys o ho h)

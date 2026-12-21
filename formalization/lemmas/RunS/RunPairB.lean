@@ -106,6 +106,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     pre sb ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       ((jmp0 ob).there < s1.g.bo → (jmp0 ob).there = thG.there) →
+      EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ (jmp0 ob).there → NoJmp s3 (jmp0 ob).there) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -125,7 +126,8 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     (∀ (surG : Sure LS) (thG : Jmp), Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       PostN0 s1 sb (ofSure surG) thG region nex) ∧
     (∀ T : Nat → Prop, Jmps s1 s3 T → ((jmp0 ob).there < s1.g.bo → T (jmp0 ob).there) → Jmps s1 sb T) ∧
-    NoJmp sb nex.th.there := by
+    NoJmp sb nex.th.there ∧
+    (∀ T : Nat → Prop, EJ s1.g.bo s1 s3 T → TgtOK s1.g.bo s3 T (jmp0 ob).there → EJ s1.g.bo s1 sb T) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by

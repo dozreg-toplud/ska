@@ -613,6 +613,8 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   once : Once s7 nex.laz
   /-- (OWN), since 2026-12-20 -/
   own : OwnP s2 s7 nex
+  /-- (EPI-DOM), since 2026-12-21 (run 34): the two blocks of the test hop to the `then`s of the branches -/
+  edges : EJ s2.g.bo s2 s7 (fun t => t = nex0.th.there ∨ t = nex1.th.there)
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1163,7 +1165,17 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
     L.once,
     ⟨((Owns.sameF so5 (BFr.of_lt B.ok (fun o ho => by rw [U5, if_neg (by omega), if_neg (by omega)])) sp5).trans PC.own.old (by omega)).trans (Owns.sameF L.soft (L.bfr PC.ok CP) L.sofp) (by omega),
-      fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩⟩, ?_, ?_⟩
+      fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩,
+    (((show EJ s2.g.bo s2 s5 (fun t => t = nex0.th.there ∨ t = nex1.th.there) from by
+        rw [hs5]; exact sixMid_ej B.ok _ _ rb ht0 ht1 ha0 B.ns0).trans (PC.edges hok5.elt) (by omega)
+      (fun t h => Or.inr ⟨by have := pickT_new h; omega, by
+        have hj : NoJmp s5 t := by
+          rw [hs5]; exact sixMid_noJmp B.ok _ _ rb ht0 ht1 (by have := pickT_new h; omega)
+        exact hj.noEdge⟩)).trans L.edges (by omega)
+      (fun t h => Or.inr ⟨by have h' : t = nexCond.th.there := h; omega, by
+        have h' : t = nexCond.th.there := h
+        rw [h']
+        exact (PC.th_nojmp (by rw [hs5]; exact sixMid_noJmp B.ok _ _ rb ht0 ht1 htC)).noEdge⟩))⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1603,7 +1615,19 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       rcases h with h | h
       · have := (P0.regs x h).1; omega
       · have := (P1.regs x h).1; omega)),
-    T.once, fun _ => T.th_nojmp, OwnP.transNew B.owns T.own B.bo_le T.th_new⟩, ?_, g7⟩
+    T.once, fun _ => T.th_nojmp, OwnP.transNew B.owns T.own B.bo_le T.th_new,
+    fun _ => (((P1.edges hok0.elt).trans (P0.edges P1.ok.elt) P1.bo_le (fun t h => Or.inl ⟨GoalOK.pickT_lt hok0 hG h, h⟩)).trans T.edges
+      (by omega) (fun t h => by
+        rcases h with h | h
+        · rcases P0.th_new with a | a
+          · exact Or.inr ⟨by omega, by rw [h]; exact (P0.th_nojmp (NoJmp.of_ge P1.ok a)).noEdge⟩
+          · exact Or.inl ⟨by rw [h]; exact GoalOK.pickT_lt hok0 hG a, by rw [h]; exact a⟩
+        · rcases P1.th_new with a | a
+          · exact Or.inr ⟨by omega, by
+              rw [h]
+              exact (P0.jumps _ ht1 (fun hp => by have := GoalOK.pickT_lt hok0 hG hp; omega)
+                (P1.th_nojmp (NoJmp.of_ge hok0 a))).noEdge⟩
+          · exact Or.inl ⟨by rw [h]; exact GoalOK.pickT_lt hok0 hG a, by rw [h]; exact a⟩))⟩, ?_, g7⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]
