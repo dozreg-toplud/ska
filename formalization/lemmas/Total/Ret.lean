@@ -73,6 +73,39 @@ theorem Ret.liftS {α : Type} {m : CM TM α} {s : GenSf TM} {Q : α → Gen TM �
 
 /-! ## What the arms keep -/
 
+/-- A block with a smaller label and no tag hops to `o`: `o` is the join of a fork (`+fork-need` puts the join
+behind the two labels of the ends; the block of a soft call is never one, `SoftOK`). -/
+def Join (g : Gen TM) (o : Nat) : Prop :=
+  ∃ k b t, k < o ∧ HoonMap.get g.blocks k = some b ∧ b.fin = Termin.hop t ∧ t.there = o ∧
+    HoonMap.get g.tags k = none
+
+/-- The two clauses of run thirteen (`par`, `low` of `Keeps`) where every block below the old `bo-gen` is the
+same, or has the same parameters and a hop that is the old hop, goes to a new label, or is at a tag; and a tag
+below the old `bo-gen` was there. -/
+theorem Join.frame {g g' : Gen TM}
+    (hb : ∀ x, x < g.bo → HoonMap.get g'.blocks x = HoonMap.get g.blocks x ∨ ∃ b b',
+      HoonMap.get g.blocks x = some b ∧ HoonMap.get g'.blocks x = some b' ∧ b'.par = b.par ∧
+      ∀ t', b'.fin = Termin.hop t' → (∃ t, b.fin = Termin.hop t ∧ t.there = t'.there) ∨ g.bo ≤ t'.there ∨
+        HoonMap.get g'.tags x ≠ none)
+    (ht : ∀ x, x < g.bo → HoonMap.get g'.tags x = none → HoonMap.get g.tags x = none) :
+    (∀ o b, o < g.bo → HoonMap.get g.blocks o = some b → b.par = [] →
+      (∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = []) ∨ Join g o) ∧
+    (∀ o, o < g.bo → Join g' o → Join g o) := by
+  refine ⟨fun o b ho hbo hp => Or.inl ?_, fun o ho hj => ?_⟩
+  · rcases hb o ho with e | ⟨b0, b', h0, h', ep, -⟩
+    · exact ⟨b, by rw [e]; exact hbo, hp⟩
+    · rw [hbo] at h0; cases h0
+      exact ⟨b', h', ep.trans hp⟩
+  · obtain ⟨k, b', t', hk, hb', hf', et, hn⟩ := hj
+    have hkb : k < g.bo := Nat.lt_trans hk ho
+    rcases hb k hkb with e | ⟨b0, b1, h0, h1, -, hh⟩
+    · exact ⟨k, b', t', hk, by rw [← e]; exact hb', hf', et, ht k hkb hn⟩
+    · rw [hb'] at h1; cases h1
+      rcases hh t' hf' with ⟨t, hf, e⟩ | hge | htg
+      · exact ⟨k, b0, t, hk, h0, hf, e.trans et, ht k hkb hn⟩
+      · rw [et] at hge; omega
+      · exact absurd hn htg
+
 /-- What an arm of `+run` does to the state, as far as a later crash site can see: the flag `drop` is the same, a
 block stays a block, a tag stays a tag. -/
 structure Keeps (g g' : Gen TM) : Prop where
@@ -91,13 +124,21 @@ structure Keeps (g g' : Gen TM) : Prop where
   untag : ∀ o, (o < g.bo ∨ g'.bo ≤ o) → HoonMap.get g.tags o = none → HoonMap.get g'.tags o = none
   /-- (TERM), run twelve: the terminators stay well formed (`Term.lean`; rows `totTerm*`, run V1). -/
   term : TermOK g → TermOK g'
+  /-- Run thirteen: a block with no parameter keeps having none, unless it is the join of a fork (`+sect` gives
+  parameters to the join block, which the two ends of the fork, at smaller labels and with no tag, hop to). -/
+  par : ∀ o b, o < g.bo → HoonMap.get g.blocks o = some b → b.par = [] →
+    (∃ b', HoonMap.get g'.blocks o = some b' ∧ b'.par = []) ∨ Join g o
+  /-- Run thirteen: no step makes a block without a tag hop to an older block with a larger label. -/
+  low : ∀ o, o < g.bo → Join g' o → Join g o
 
 /-- The blocks and the tags are the same. -/
 theorem Keeps.same {g g' : Gen TM} (hd : g'.drop = g.drop) (hb : g'.blocks = g.blocks) (ht : g'.tags = g.tags)
     (hbo : g.bo ≤ g'.bo) : Keeps g g' :=
   ⟨hd, fun _ h => by rw [hb]; exact h, fun _ h => by rw [ht]; exact h, hbo,
     fun o b t _ h hf => ⟨b, t, by rw [hb]; exact h, hf, Or.inl rfl, fun _ hp => hp⟩, fun _ _ h => by rw [ht]; exact h,
-    fun h => by show TermB g'.blocks g'.bo; rw [hb]; exact h.le hbo⟩
+    fun h => by show TermB g'.blocks g'.bo; rw [hb]; exact h.le hbo,
+    (Join.frame (fun _ _ => Or.inl (by rw [hb])) (fun _ _ h => by rw [ht] at h; exact h)).1,
+    (Join.frame (fun _ _ => Or.inl (by rw [hb])) (fun _ _ h => by rw [ht] at h; exact h)).2⟩
 
 theorem Keeps.refl (g : Gen TM) : Keeps g g := Keeps.same rfl rfl rfl (Nat.le_refl _)
 
@@ -115,7 +156,10 @@ theorem Keeps.trans {g g' g'' : Gen TM} (h : Keeps g g') (h' : Keeps g' g'') : K
       · exact Or.inr (h'.tag o h1),
     fun o ho hn => h'.untag o (ho.elim (fun l => Or.inl (Nat.lt_of_lt_of_le l h.bo)) Or.inr)
       (h.untag o (ho.elim Or.inl (fun l => Or.inr (Nat.le_trans h'.bo l))) hn),
-    fun h0 => h'.term (h.term h0)⟩
+    fun h0 => h'.term (h.term h0),
+    fun o b ho hb hp => (h.par o b ho hb hp).elim (fun ⟨b1, hb1, hp1⟩ =>
+      (h'.par o b1 (Nat.lt_of_lt_of_le ho h.bo) hb1 hp1).imp id (h.low o ho)) Or.inr,
+    fun o ho hj => h.low o ho (h'.low o (Nat.lt_of_lt_of_le ho h.bo) hj)⟩
 
 /-- `+add-ops` at `o` returns: the state drops code, or `o` is a block. -/
 def Blk (g : Gen TM) (o : Nat) : Prop := g.drop = true ∨ (HoonMap.get g.blocks o).isSome = true
@@ -344,6 +388,17 @@ theorem RetK.bind {α β : Type} {m : CM TM α} {f : α → CM TM β} {g : Gen T
 /-- `+re` returns. -/
 theorem re_ret (g : Gen TM) : RetK (re : CM TM Nat) g := ⟨g.re, _, rfl, Keeps.same rfl rfl rfl (Nat.le_refl _)⟩
 
+theorem emit_frame (g : Gen TM) (b : Blob) :
+    (∀ o' b', o' < g.bo → HoonMap.get g.blocks o' = some b' → b'.par = [] →
+      (∃ b'', HoonMap.get ({ g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } :
+        Gen TM).blocks o' = some b'' ∧ b''.par = []) ∨ Join g o') ∧
+    (∀ o', o' < g.bo → Join ({ g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b } :
+      Gen TM) o' → Join g o') :=
+  Join.frame (g := g) (g' := { g with bo := g.bo + 1, blocks := HoonMap.put g.blocks g.bo b })
+    (fun x hx => Or.inl (by
+      show HoonMap.get (HoonMap.put g.blocks g.bo b) x = _
+      rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)])) (fun _ _ h => h)
+
 /-- `+emit` returns, the label is `bo-gen`, and it is a block afterwards. -/
 theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
     Ret (emit b : CM TM Nat) g (fun o g' => Keeps g g' ∧ o = g.bo ∧ Blk g' o) := by
@@ -355,7 +410,8 @@ theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
       by simp [emit, oo, emir, hd, bind, StateT.bind, Pure.pure, StateT.pure],
       ⟨rfl, fun o h => ?_, fun _ h => h, Nat.le_succ _, fun o b' t ho hb hf => ⟨b', t, ?_, hf, Or.inl rfl, fun _ hp => hp⟩,
         fun _ _ h => h, fun h => (h.le (Nat.le_succ _)).put_new (h.fresh (Nat.le_refl _)) h.loc.pos
-          (Nat.lt_succ_self _) (hf.resolve_left hd)⟩, rfl, Or.inr ?_⟩
+          (Nat.lt_succ_self _) (hf.resolve_left hd),
+        (emit_frame g b).1, (emit_frame g b).2⟩, rfl, Or.inr ?_⟩
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) o).isSome = true
       rw [HoonMap.get_put]; split
       · rfl
@@ -365,6 +421,21 @@ theorem emit_ret (b : Blob) (g : Gen TM) (hf : FinB g b) :
     · show (HoonMap.get (HoonMap.put g.blocks g.bo b) g.bo).isSome = true
       rw [HoonMap.get_put, if_pos rfl]; rfl
 
+theorem addOps_frame (g : Gen TM) {o : Nat} {b : Blob} (eb : HoonMap.get g.blocks o = some b) (ops : List Pole) :
+    (∀ o' b', o' < g.bo → HoonMap.get g.blocks o' = some b' → b'.par = [] →
+      (∃ b'', HoonMap.get ({ g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } } :
+        Gen TM).blocks o' = some b'' ∧ b''.par = []) ∨ Join g o') ∧
+    (∀ o', o' < g.bo → Join ({ g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } } :
+      Gen TM) o' → Join g o') :=
+  Join.frame (g := g) (g' := { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } })
+    (fun x _ => by
+      show HoonMap.get (HoonMap.put g.blocks o _) x = _ ∨ _
+      rw [HoonMap.get_put]
+      by_cases e : x = o
+      · rw [if_pos e, e]
+        exact Or.inr ⟨b, _, eb, rfl, rfl, fun t' h => Or.inl ⟨t', h, rfl⟩⟩
+      · rw [if_neg e]; exact Or.inl rfl) (fun _ _ h => h)
+
 /-- `+add-ops` returns at a block. -/
 theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK (addOps o ops : CM TM Unit) g := by
   by_cases hd : g.drop = true
@@ -373,7 +444,10 @@ theorem addOps_ret {g : Gen TM} {o : Nat} (h : Blk g o) (ops : List Pole) : RetK
     obtain ⟨b, eb⟩ := Option.isSome_iff_exists.mp hb
     refine ⟨(), { g with blocks := HoonMap.put g.blocks o { b with body := ops ++ b.body } },
       by simp [addOps, hd, eb], rfl, fun o' h' => ?_, fun _ h' => h', Nat.le_refl _,
-      fun o' b' t _ hb' hf => ?_, fun _ _ h' => h', fun h => h.put_body eb _⟩
+      fun o' b' t _ hb' hf => ?_, fun _ _ h' => h', fun h => h.put_body eb _, ?_, ?_⟩
+    rotate_left 2
+    · exact (addOps_frame g eb ops).1
+    · exact (addOps_frame g eb ops).2
     · show (HoonMap.get (HoonMap.put g.blocks o _) o').isSome = true
       rw [HoonMap.get_put]; split
       · rfl

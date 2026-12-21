@@ -37,7 +37,15 @@ theorem setTag_retT {g0 g : Gen TM} (k : KeepsR g0 g) (o : Nat) (region : List N
       · exact h
     refine ⟨(), { g with tags := HoonMap.put g.tags o region }, by simp [setTag, hd],
       ⟨⟨k.keep.drop, k.keep.blk, fun o' h => tg o' (k.keep.tag o' h), k.keep.bo, fun o' b t ho hb hf => ?_,
-        fun o' ho hn => ?_, k.keep.term⟩, k.re⟩, Or.inr ?_, rfl, rfl, fun x h => h, fun x h => h.imp id (tg x)⟩
+        fun o' ho hn => ?_, k.keep.term, fun o' b ho hb hp => k.keep.par o' b ho hb hp,
+        fun o' ho hj => k.keep.low o' ho (by
+          obtain ⟨k', b, t, hk, hb, hf, et, hn⟩ := hj
+          refine ⟨k', b, t, hk, hb, hf, et, ?_⟩
+          have hn' : HoonMap.get (HoonMap.put g.tags o region) k' = none := hn
+          rw [HoonMap.get_put] at hn'
+          split at hn'
+          · cases hn'
+          · exact hn')⟩, k.re⟩, Or.inr ?_, rfl, rfl, fun x h => h, fun x h => h.imp id (tg x)⟩
     · obtain ⟨b', t', hb', hf', h', hp'⟩ := k.keep.hop o' b t ho hb hf
       exact ⟨b', t', hb', hf', h'.imp id (tg o'), hp'⟩
     · show HoonMap.get (HoonMap.put g.tags o region) o' = none

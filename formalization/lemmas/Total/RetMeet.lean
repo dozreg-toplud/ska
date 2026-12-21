@@ -381,8 +381,20 @@ theorem laxPre_ret {α : Type} {o gl : Nat} {t : Need} {g : Gen TM} (hP : PlainO
       have B8 : ∀ x, x ≠ o → x < g.bo → HoonMap.get g8.blocks x = HoonMap.get g.blocks x := fun x hx hxb => by
         rw [e8, gpn _ _ hx, gpn _ _ (by omega), e7, gpn _ _ (by omega), hb6, e5, gpn _ _ (by omega),
           gpn _ _ (by omega), gpn _ _ (by omega), hb4']
+      have hb00 : HoonMap.get g.blocks o = some b := by
+        rw [← hb, e7, gpn _ _ (by omega), hb6, e5, gpn _ _ (by omega), gpn _ _ (by omega), gpn _ _ (by omega),
+          hb4']
+      have JF := Join.frame (g := g) (g' := g8) (fun x hxb => by
+          by_cases hxo : x = o
+          · refine Or.inr ⟨b, ({ b with body := [], fin := Termin.hop ⟨[], g6.bo⟩ } : Blob), by rw [hxo]; exact hb00,
+              by rw [hxo, e8, gpe], rfl, fun t' ht' => Or.inr (Or.inl ?_)⟩
+            cases ht'
+            show g.bo ≤ g6.bo
+            omega
+          · exact Or.inl (B8 x hxo hxb))
+        (fun x hxb hn => by rw [T8, gpn _ _ (by omega), gpn _ _ (by omega)] at hn; exact hn)
       refine ⟨hdd, fun x hx => ?_, fun x hx => ?_, by omega, fun x b' t' hxb hb' hf' => ?_, fun x hx hn => ?_,
-        fun hT => ?_⟩
+        fun hT => ?_, JF.1, JF.2⟩
       rotate_right
       · -- (TERM): the six blocks of the prelude
         have hb0 : HoonMap.get g.blocks o = some b := by
