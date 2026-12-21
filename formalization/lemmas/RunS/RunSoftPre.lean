@@ -768,7 +768,8 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
         exact ⟨h.1, h.2.2⟩
     · have S := D.shape o c hc
       exact ⟨S.head, S.bond, S.last, S.htag, S.ltag, S.nodup,
-        fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0⟩
+        fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0,
+        S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk)⟩
   · have he' : HoonMap.get s.soft o = some e := he
     have C := hR.call o e he'
     refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env,

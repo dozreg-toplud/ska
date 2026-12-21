@@ -324,7 +324,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
         rcases h2 t ht with ⟨h3, _⟩ | ⟨_, h3⟩
         · exact h.soft_none h3
         · exact h.dom.tag o bo hbo htg t h3)
-      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
+      (h.dom.shape.mono (fun k c' hc' => ⟨c', by rw [← hso]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩)
         (fun k c hc x hx b hxb => by
           have hxo : x ≠ o := by
             intro e
@@ -354,7 +354,10 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
           | some t =>
             have := htags x hxo hlt (by rw [ht]; rfl)
             rw [hn] at this; cases this)
-        (fun k c hc r hr hn => hcn r (h.ned_lt k c hc r hr) hn)
+        (fun k c hc r hr hn => hcn r (by
+          rcases hr with hr | ⟨hk0, rfl⟩
+          · exact h.ned_lt k c hc r hr
+          · exact (h.soft.regs k c hc).2 hk0) hn)
         (fun k c hc hk b hxb => by
           have hk' := hkeep c.plain (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks c.plain with

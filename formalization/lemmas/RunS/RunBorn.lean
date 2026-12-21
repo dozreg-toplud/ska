@@ -302,7 +302,9 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
+    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
+    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
     StOK (bornS s1 B c region) := by
   have h1 : StOKw (emitS s1 B) := StOKw_emit h.w B hb hd hu
   have hB : HoonMap.get (emitS s1 B).g.blocks s1.g.bo = some B := by
@@ -437,7 +439,11 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
           -- (PLAIN0): the block of the call is the block that `+soft-new` was handed
           show HoonMap.get (bornS s1 B c region).g.blocks c.plain = some _
           rw [hpl, bornS_blocks, if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl, hB0 hk]
-          rfl⟩
+          rfl, hkin, ⟨by show c.plain + 2 = s1.g.bo + 2; rw [hpl], rfl, rfl⟩, fun hk => by
+          obtain ⟨ep, body, ha⟩ := hax hk
+          exact ⟨ep, body, ha, by show ep < c.plain; rw [hpl]; exact hep hk ep body ha⟩, fun hk => by
+          show HoonMap.get (bornS s1 B c region).g.cond c.pro = none
+          rw [bornS_cond]; exact hpn hk⟩
     · rw [if_neg h2] at hc'
       by_cases h0 : k = s1.g.bo
       · rw [if_pos h0] at hc'; cases hc'
@@ -448,7 +454,9 @@ theorem StOK_bornS {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finT
         obtain ⟨b3, g3, p3, f3⟩ := H.last
         exact ⟨⟨b1, hold _ b1 g1, p1, f1⟩, ⟨b2, hold _ b2 g2, p2, f2⟩, ⟨b3, hold _ b3 g3, p3, f3⟩,
           told _ (h.head_lt hc') H.htag, told _ (h.last_lt hc') H.ltag, H.nodup, H.nprox, H.nolax, H.bell,
-          fun hk => hold _ _ (H.plain0 hk)⟩
+          fun hk => hold _ _ (H.plain0 hk), H.kin, H.pos, H.aux2, fun hk => by
+            show HoonMap.get (bornS s1 B c region).g.cond c'.pro = none
+            rw [bornS_cond]; exact H.pronp hk⟩
   · rw [bornS_blocks] at hx
     rw [bornS_soft] at hc'
     by_cases h3 : x = s1.g.bo + 3
@@ -693,9 +701,11 @@ theorem born_extX {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTa
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
-    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo) :
+    (hep : c.kin = 2 → ∀ ep body, c.aux = some (ep, body) → ep < s1.g.bo)
+    (hkin : c.kin ≤ 2) (hax : c.kin = 2 → ∃ ep body, c.aux = some (ep, body))
+    (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
     CallExtX (fun o => c.kin = 2 ∧ ∃ body, c.aux = some (o, body)) s1 (bornS s1 B c region) region where
-  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep
+  ok := StOK_bornS h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0 hep hkin hax hpn
   bo_le := by rw [bornS_bo]; omega
   re_le := Nat.le_refl _
   frame := fun o ho => by
@@ -719,10 +729,10 @@ theorem born_ext {s1 : GenSf TM} (h : StOK s1) (B : Blob) (hb : ∀ t ∈ finTar
     (hnp : ∀ r ∈ flattenNeed c.ned, HoonMap.get s1.g.cond r = none)
     (hsl : sureNoLax c.sur = true) (hbv : c.b.less ≠ Sock.void)
     (hB0 : c.kin = 0 → B = ⟨[], [softCallP c (flattenNeed c.ned) c.pro], Termin.hop (jmp0 c.out)⟩)
-    (hk2 : c.kin ≠ 2) :
+    (hk2 : c.kin ≠ 2) (hkin : c.kin ≤ 2) (hpn : c.kin = 0 → HoonMap.get s1.g.cond c.pro = none) :
     CallExt s1 (bornS s1 B c region) region :=
   (born_extX h B hb hd hu c hout hr hpro hq region hnb hpl hnd hnp hsl hbv hB0
-    (fun hk => absurd hk hk2)).ext (fun _ _ hex => hk2 hex.1)
+    (fun hk => absurd hk hk2) hkin (fun hk => absurd hk hk2) hpn).ext (fun _ _ hex => hk2 hex.1)
 
 /-! ## 2. The run of the head, the block of the bond and the block of the call -/
 

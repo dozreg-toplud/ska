@@ -296,7 +296,7 @@ theorem step_proxy (g : Gen TM) (hok : GOK g) (r : Nat) (hr : r < g.re) (tag : L
     subst e
     refine ⟨hs.nodrop, hs.lab, hs.acyc, fun o b hb x hx => Nat.lt_succ_of_lt (hs.defs o b hb x hx), ?_,
       fun o b hb x hx => Nat.lt_succ_of_lt (hs.uses o b hb x hx), hs.sofp, hs.tagl,
-      hs.dom.same (Nat.le_refl _) rfl rfl rfl rfl hs.ned_lt (fun x hx hn => by
+      hs.dom.same (Nat.le_refl _) rfl rfl rfl rfl hs.soft.regs (fun x hx hn => by
         show HoonMap.get (HoonMap.put s.g.cond s.g.re (r, tag)) x = none
         rw [HoonMap.get_put, if_neg (Nat.ne_of_lt hx)]; exact hn), hs.soft.mono rfl rfl (Nat.le_refl _) (Nat.le_succ _) (fun _ h => h) (fun _ _ h => h)⟩
     intro k e hk

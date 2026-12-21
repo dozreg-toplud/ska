@@ -125,7 +125,7 @@ theorem step_cond {g g2 : Gen TM} {Tg : List Nat → Prop} (hok : GOK g)
       show o < g2.bo
       rw [hbo, ← hsg]; exact hs.tagl o t h'),
     hs.dom.same (by show s.g.bo ≤ g2.bo; rw [hbo, hsg]; exact Nat.le_refl _) hb' (by show g2.tags = s.g.tags; rw [ht, ← hsg]) rfl rfl
-      hs.ned_lt (fun x hx hn => by
+      hs.soft.regs (fun x hx hn => by
         show HoonMap.get g2.cond x = none
         rw [hco x (by rw [← hsg]; exact hx), ← hsg]; exact hn),
     hs.soft.mono rfl rfl (by show s.g.bo ≤ g2.bo; rw [hbo, hsg]; exact Nat.le_refl _)

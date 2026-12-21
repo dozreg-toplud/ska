@@ -381,7 +381,8 @@ theorem defer_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     rw [hS5]
     refine (born_extX PB.ok _ ?_ ?_ ?_ _ ?_ hr4 (fun hk => by cases hk) rfl region
       (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact G4.th_soft) rfl hnd hsc rfl hvoid
-      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB)).mono
+      (fun hk => by cases hk) (fun _ ep body ha => by cases ha; exact hepB) (Nat.le_refl 2)
+      (fun _ => ⟨epil, body, rfl⟩) (fun hk => by cases hk)).mono
       (fun o h => by obtain ⟨_, bd, h⟩ := h; cases h; rfl)
     · intro t ht
       simp [finTargets, jmp0] at ht

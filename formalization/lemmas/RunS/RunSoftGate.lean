@@ -1216,7 +1216,7 @@ theorem softSplit_ok {e : LazyEnt LS} {s s3 s' : GenSf TM} {bh bt : List (LazyEn
           · exact nodes_rest hok.dom.nodes hg h1 ho hd1
           · rw [h1]; exact hd.symm))
       (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
-        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx)
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.soft.regs (fun r _ hx => by rw [hgg]; exact hx)
         (fun o c _ _ b hb => by rw [hgg]; exact hb))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h

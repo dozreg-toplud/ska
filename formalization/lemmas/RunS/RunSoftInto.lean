@@ -1809,7 +1809,7 @@ theorem mk_ok {e : LazyEnt LS} {s s' : GenSf TM} {p : SoftPart} {g1 : Gen TM} {K
       (hmk.nodes (hok.dom.nodes.del e.o)
         (fun x hx he l q hq ho => nodes_rest hok.dom.nodes hg hq ho (hPl.1 x hx he)) hPl.2)
       (hA.dom.shape.blocks hsoft (fun x b hx => ⟨b, by rw [hgg]; exact hx, rfl, rfl⟩)
-        (fun x b _ hx => by rw [hgg]; exact hx) hA.ned_lt (fun r _ hx => by rw [hgg]; exact hx)
+        (fun x b _ hx => by rw [hgg]; exact hx) hA.soft.regs (fun r _ hx => by rw [hgg]; exact hx)
         (fun o c _ _ b hb => by rw [hgg]; exact hb))
     · rw [hgg] at hb'; exact hb'
     · rw [hgg] at h; exact h

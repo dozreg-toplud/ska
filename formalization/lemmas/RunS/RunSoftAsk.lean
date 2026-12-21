@@ -212,10 +212,10 @@ theorem asked_shape (hc : HoonMap.get s.soft o = some c) {x : Nat} {e : SoftCall
     (h : HoonMap.get (asked s o c q).soft x = some e) :
     ∃ e0, HoonMap.get s.soft x = some e0 ∧ e.head = e0.head ∧ e.last = e0.last ∧ e.plain = e0.plain ∧
       e.ned = e0.ned ∧ e.sur = e0.sur ∧ e.b = e0.b ∧ e.kin = e0.kin ∧ e.key = e0.key ∧ e.rin = e0.rin ∧
-      e.pro = e0.pro ∧ e.out = e0.out := by
+      e.pro = e0.pro ∧ e.out = e0.out ∧ e.aux = e0.aux := by
   rcases asked_old hc h with ⟨rfl, rfl⟩ | ⟨_, h'⟩
-  · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
-  · exact ⟨e, h', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨c, hc, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · exact ⟨e, h', rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
 theorem asked_reach (hc : HoonMap.get s.soft o = some c) {a x : Nat} (h : Reach (asked s o c q) a x) :
     Reach s a x :=

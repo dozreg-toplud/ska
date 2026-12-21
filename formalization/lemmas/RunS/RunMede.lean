@@ -512,7 +512,7 @@ theorem Wk.ok {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s : GenSf TM} {g
     {K : Nat → List Pole} (w : Wk N P Q s.g g' L K) (hok : StOK s) (hK0 : NoPl s K) :
     StOK ⟨g', s.soft, s.sofp⟩ := by
   have h := StOK_prep hok w.prep w.regs hK0
-  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl, h.dom.same (Nat.le_refl _) rfl rfl rfl rfl hok.ned_lt (fun r hr hn => by
+  refine ⟨h.nodrop, h.lab, h.acyc, h.defs, ?_, h.uses, h.sofp, h.tagl, h.dom.same (Nat.le_refl _) rfl rfl rfl rfl hok.soft.regs (fun r hr hn => by
       show HoonMap.get g'.cond r = Option.none
       cases hk : HoonMap.get g'.cond r with
       | none => rfl

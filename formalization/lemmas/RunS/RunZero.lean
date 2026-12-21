@@ -1093,7 +1093,7 @@ theorem SFInv.ok {ax : Nat} {es es' : List (LazyEnt LS)} {s s' : GenSf TM} (I : 
         · exact ⟨l, p, I.old l p hl hp, rfl⟩
         · obtain ⟨_, e, _, q, hq, hpo⟩ := I.new l p (Nat.le_of_not_lt hl) hp
           exact ⟨e.o, q, hq, hpo.1.symm⟩) (I.nodes hok.dom.nodes)
-      (hok.dom.shape.same eb et I.soft hok.ned_lt (fun r _ hx => by rw [ec]; exact hx)),
+      (hok.dom.shape.same eb et I.soft hok.soft.regs (fun r _ hx => by rw [ec]; exact hx)),
     ⟨?_, ?_, ?_, ?_, ?_, fun o e he hk2 ep body ha =>
       Nat.lt_of_lt_of_le (hok.soft.epi o e (by rw [← I.soft]; exact he) hk2 ep body ha) I.bo⟩⟩
   · intro o b hb; rw [eb] at hb
