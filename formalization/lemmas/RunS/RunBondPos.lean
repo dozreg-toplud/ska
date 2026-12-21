@@ -132,6 +132,183 @@ theorem shape_triesAt (sur : NeedOrd) (k : Sock) (cn : Need) (node : Nat) :
         · rw [if_pos hc] at hx; exact shape_triesAt sur k cn node h (mas pre) hs x hx
         · rw [if_neg hc] at hx; exact shape_triesAt sur k cn node t (mas pre) hs x hx
 
+/-! ## The algebra of `BelowAt` that a gate needs (pure facts of a need; used by no law yet) -/
+
+/-- A register strictly below the top of a part is strictly below the top of the need. -/
+theorem BelowAt.inner : ∀ (cn : Need) (a node y : Nat), BelowAt cn a node y → y ∈ innerRegs cn
+  | Need.pair h t, a, node, y, hb => by
+    rw [BelowAt] at hb
+    rcases hb with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact hy
+    · exact List.mem_append_left _ (inner_sub h y (BelowAt.inner h _ _ _ h1))
+    · exact List.mem_append_right _ (inner_sub t y (BelowAt.inner t _ _ _ h1))
+  | Need.both r h t, a, node, y, hb => by
+    rw [BelowAt] at hb
+    rcases hb with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact hy
+    · exact List.mem_append_left _ (inner_sub h y (BelowAt.inner h _ _ _ h1))
+    · exact List.mem_append_right _ (inner_sub t y (BelowAt.inner t _ _ _ h1))
+  | Need.none, a, node, y, hb => by rw [BelowAt] at hb; cases hb
+  | Need.this r, a, node, y, hb => by rw [BelowAt] at hb; cases hb
+  | Need.lax g r h t, a, node, y, hb => by rw [BelowAt] at hb; exact hb.2
+
+/-- No register that the callee's need does not name stands below the top of a part of it. -/
+theorem not_belowAt_of_not_mem {cn : Need} {a node y : Nat} (h : y ∉ flattenNeed cn) : ¬ BelowAt cn a node y :=
+  fun hb => h (inner_sub cn y (BelowAt.inner cn a node y hb))
+
+/-- A part strictly under the axis `a` is at or under `2 * a`. -/
+theorem under_twice_le {a n : Nat} (ha : 1 ≤ a) (hu : under a n) (hn : n ≠ a) : 2 * a ≤ n := by
+  rcases (under_iff ha n).1 hu with h | ⟨_, h⟩
+  · exact absurd h hn
+  · have := under_le h; omega
+
+theorem not_under_sib {a : Nat} (ha : 1 ≤ a) : ¬ under (2 * a) (2 * a + 1) := fun h => by
+  rcases (under_iff (by omega : 1 ≤ 2 * a) (2 * a + 1)).1 h with h | ⟨_, h⟩
+  · omega
+  · have := under_le h; omega
+
+/-- **`BelowAt` goes up**: a register strictly below the top of the part at a node `m` is strictly below the
+top of the part at every node `n` that holds `m`. -/
+theorem BelowAt.up : ∀ (cn : Need) (a n m y : Nat), 1 ≤ a → under a n → under n m → BelowAt cn a m y →
+    BelowAt cn a n y
+  | Need.pair h t, a, n, m, y, ha, hn, hm, hb => by
+    rw [BelowAt] at hb ⊢
+    by_cases e : n = a
+    · refine Or.inl ⟨e, ?_⟩
+      rcases hb with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+      · exact hy
+      · exact List.mem_append_left _ (inner_sub h y (BelowAt.inner h _ _ _ h1))
+      · exact List.mem_append_right _ (inner_sub t y (BelowAt.inner t _ _ _ h1))
+    · have h2 := under_twice_le ha hn e
+      rcases hb with ⟨e', _⟩ | ⟨_, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+      · subst e'; have := under_le hm; have := under_le hn; omega
+      · have hun : under (2 * a) n := by
+          rcases under_comp (by omega) (by omega) m hu hm with h' | h'
+          · exact h'
+          · have := under_le h'
+            have e2 : n = 2 * a := by omega
+            rw [e2]; exact under_refl _
+        exact Or.inr ⟨e, Or.inl ⟨hun, BelowAt.up h _ _ _ _ (by omega) hun hm h1⟩⟩
+      · have hun : under (2 * a + 1) n := by
+          rcases under_comp (by omega) (by omega) m hu hm with h' | h'
+          · exact h'
+          · have := under_le h'
+            by_cases e2 : n = 2 * a
+            · rw [e2] at h'; exact absurd h' (not_under_sib ha)
+            · have e3 : n = 2 * a + 1 := by omega
+              rw [e3]; exact under_refl _
+        exact Or.inr ⟨e, Or.inr ⟨hun, BelowAt.up t _ _ _ _ (by omega) hun hm h1⟩⟩
+  | Need.both r h t, a, n, m, y, ha, hn, hm, hb => by
+    rw [BelowAt] at hb ⊢
+    by_cases e : n = a
+    · refine Or.inl ⟨e, ?_⟩
+      rcases hb with ⟨_, hy⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+      · exact hy
+      · exact List.mem_append_left _ (inner_sub h y (BelowAt.inner h _ _ _ h1))
+      · exact List.mem_append_right _ (inner_sub t y (BelowAt.inner t _ _ _ h1))
+    · have h2 := under_twice_le ha hn e
+      rcases hb with ⟨e', _⟩ | ⟨_, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+      · subst e'; have := under_le hm; have := under_le hn; omega
+      · have hun : under (2 * a) n := by
+          rcases under_comp (by omega) (by omega) m hu hm with h' | h'
+          · exact h'
+          · have := under_le h'
+            have e2 : n = 2 * a := by omega
+            rw [e2]; exact under_refl _
+        exact Or.inr ⟨e, Or.inl ⟨hun, BelowAt.up h _ _ _ _ (by omega) hun hm h1⟩⟩
+      · have hun : under (2 * a + 1) n := by
+          rcases under_comp (by omega) (by omega) m hu hm with h' | h'
+          · exact h'
+          · have := under_le h'
+            by_cases e2 : n = 2 * a
+            · rw [e2] at h'; exact absurd h' (not_under_sib ha)
+            · have e3 : n = 2 * a + 1 := by omega
+              rw [e3]; exact under_refl _
+        exact Or.inr ⟨e, Or.inr ⟨hun, BelowAt.up t _ _ _ _ (by omega) hun hm h1⟩⟩
+  | Need.none, a, n, m, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.this r, a, n, m, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.lax g r h t, a, n, m, y, _, hn, hm, hb => by
+    rw [BelowAt] at hb ⊢
+    obtain ⟨e', hy⟩ := hb
+    subst e'
+    have := under_le hm; have := under_le hn
+    exact ⟨by omega, hy⟩
+
+/-- **The register `y` is the register at the top of the part of the callee's need at the node** (a `%this`,
+or the register of a `%both`), walked from the axis `a`. -/
+def TopAt : Need → Nat → Nat → Nat → Prop
+  | Need.pair h t, a, node, y => node ≠ a ∧ ((under (2 * a) node ∧ TopAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ TopAt t (2 * a + 1) node y))
+  | Need.both r h t, a, node, y => (node = a ∧ y = r) ∨
+      (node ≠ a ∧ ((under (2 * a) node ∧ TopAt h (2 * a) node y) ∨
+        (under (2 * a + 1) node ∧ TopAt t (2 * a + 1) node y)))
+  | Need.this r, a, node, y => node = a ∧ y = r
+  | Need.none, _, _, _ => False
+  | Need.lax _ _ _ _, _, _, _ => False
+
+theorem TopAt.mem : ∀ (cn : Need) (a node y : Nat), TopAt cn a node y → y ∈ flattenNeed cn
+  | Need.pair h t, a, node, y, ht => by
+    rw [TopAt] at ht
+    rcases ht with ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact List.mem_append_left _ (TopAt.mem h _ _ _ h1)
+    · exact List.mem_append_right _ (TopAt.mem t _ _ _ h1)
+  | Need.both r h t, a, node, y, ht => by
+    rw [TopAt] at ht
+    rcases ht with ⟨_, rfl⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · exact List.mem_cons_self
+    · exact List.mem_cons_of_mem _ (List.mem_append_left _ (TopAt.mem h _ _ _ h1))
+    · exact List.mem_cons_of_mem _ (List.mem_append_right _ (TopAt.mem t _ _ _ h1))
+  | Need.this r, a, node, y, ht => by
+    rw [TopAt] at ht; rw [ht.2]; exact List.mem_cons_self
+  | Need.none, a, node, y, ht => by rw [TopAt] at ht; cases ht
+  | Need.lax g r h t, a, node, y, ht => by rw [TopAt] at ht; cases ht
+
+/-- **The register at the top of a part stands strictly below the top only of the parts that hold it
+strictly**, when the callee's need names no register twice: a `con` of a split, which names the registers at
+the tops of an entry and of its halves, names no register strictly below the top at the nodes of the halves,
+nor at a node apart from the node of the entry. -/
+theorem TopAt.below_strict : ∀ (cn : Need) (a n k y : Nat), (flattenNeed cn).Nodup → 1 ≤ a →
+    TopAt cn a n y → BelowAt cn a k y → under k n ∧ k ≠ n
+  | Need.pair h t, a, n, k, y, hnd, ha, ht, hb => by
+    have hnd' : (flattenNeed h ++ flattenNeed t).Nodup := hnd
+    obtain ⟨dh, dt, dx⟩ := List.nodup_append.1 hnd'
+    rw [TopAt] at ht; rw [BelowAt] at hb
+    obtain ⟨hna, ht⟩ := ht
+    rcases ht with ⟨hu, h1⟩ | ⟨hu, h1⟩
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact ⟨under_trans (under_child ha (i := 0) (by omega)) hu, fun e => hna e.symm⟩
+      · exact TopAt.below_strict h _ _ _ _ dh (by omega) h1 h2
+      · exact absurd rfl (dx y (TopAt.mem h _ _ _ h1) y (inner_sub t y (BelowAt.inner t _ _ _ h2)))
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact ⟨under_trans (under_child ha (i := 1) (by omega)) hu, fun e => hna e.symm⟩
+      · exact absurd rfl (dx y (inner_sub h y (BelowAt.inner h _ _ _ h2)) y (TopAt.mem t _ _ _ h1))
+      · exact TopAt.below_strict t _ _ _ _ dt (by omega) h1 h2
+  | Need.both r h t, a, n, k, y, hnd, ha, ht, hb => by
+    have hnd' : (r :: (flattenNeed h ++ flattenNeed t)).Nodup := hnd
+    obtain ⟨hr, hnd''⟩ := List.nodup_cons.1 hnd'
+    obtain ⟨dh, dt, dx⟩ := List.nodup_append.1 hnd''
+    rw [TopAt] at ht; rw [BelowAt] at hb
+    have hin : y ∈ flattenNeed h ++ flattenNeed t := by
+      rcases hb with ⟨_, hy⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact hy
+      · exact List.mem_append_left _ (inner_sub h y (BelowAt.inner h _ _ _ h2))
+      · exact List.mem_append_right _ (inner_sub t y (BelowAt.inner t _ _ _ h2))
+    rcases ht with ⟨_, rfl⟩ | ⟨hna, ht⟩
+    · exact absurd hin hr
+    rcases ht with ⟨hu, h1⟩ | ⟨hu, h1⟩
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact ⟨under_trans (under_child ha (i := 0) (by omega)) hu, fun e => hna e.symm⟩
+      · exact TopAt.below_strict h _ _ _ _ dh (by omega) h1 h2
+      · exact absurd rfl (dx y (TopAt.mem h _ _ _ h1) y (inner_sub t y (BelowAt.inner t _ _ _ h2)))
+    · rcases hb with ⟨rfl, _⟩ | ⟨_, ⟨_, h2⟩ | ⟨_, h2⟩⟩
+      · exact ⟨under_trans (under_child ha (i := 1) (by omega)) hu, fun e => hna e.symm⟩
+      · exact absurd rfl (dx y (inner_sub h y (BelowAt.inner h _ _ _ h2)) y (TopAt.mem t _ _ _ h1))
+      · exact TopAt.below_strict t _ _ _ _ dt (by omega) h1 h2
+  | Need.this r, a, n, k, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.none, a, n, k, y, _, _, _, hb => by rw [BelowAt] at hb; cases hb
+  | Need.lax g r h t, a, n, k, y, _, _, ht, _ => by rw [TopAt] at ht; cases ht
+
+
 /-- **(BOND-POS)**: no op of the body of the block of the bond of an open call names a register that stands
 strictly below the top of the callee's need at the node of a recorded request of the call (first half), or at
 the node of a soft label of the call (second half).  A node 0 is no part of the callee's subject and is left
