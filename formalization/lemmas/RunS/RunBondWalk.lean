@@ -135,6 +135,18 @@ theorem BondPos.retire {s s' : GenSf TM} (hB : BondPos s) (hok : StOK s) (hR : R
     exact good _ hp0 (hok.dom.nodes x l sp p hx hl' (fun e' => hne e'.symm) hpo.symm)
   · rw [hK0 ho] at hop; cases hop
 
+/-- (BOND-POS) across a step that leaves the block of every bond as it was (a new block, a step in front of
+other blocks): the open calls are the same and every label behind is at or under an old label of its call. -/
+theorem BondPos.ofFrame {s s' : GenSf TM} (hB : BondPos s) (hso : s'.soft = s.soft)
+    (hfr : ∀ o c, HoonMap.get s.soft o = some c → HoonMap.get s'.g.blocks o = HoonMap.get s.g.blocks o)
+    (hsp : ∀ l' p', HoonMap.get s'.sofp l' = some p' → ∃ l p, HoonMap.get s.sofp l = some p ∧ p'.o = p.o ∧
+      Sub p.node p'.node) : BondPos s' := by
+  refine hB.step (fun o c' hc' => ⟨c', by rw [hso] at hc'; exact hc', rfl, fun q hq => Or.inl hq⟩) hsp ?_
+  intro o c' hc' b' hb'
+  rw [hso] at hc'
+  rw [hfr o c' hc'] at hb'
+  exact ⟨b', [], hb', rfl, fun op hop => by cases hop⟩
+
 /-- **(BOND-POS) across a step that changes no block of a bond** (`Step` of `RunStep.lean`, the step that the
 laws take; `hT` is what `Step.okS` asks of a law already: the changed old blocks are `Bare`): the open calls are
 the same and every label behind is at or under an old label of its call.  This is the default of the carrier:
