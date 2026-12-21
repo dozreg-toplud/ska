@@ -12,7 +12,8 @@ it is proved of the text of `+coerce-lazy` (`coerceLazyLS`) with no hypothesis.
 
 Result: **`tailStraight_of1`**: `StraightPre` behind `+soft-done` from the statics, the three returns and ONE
 clause: the entry block is no target at the state that `memberRes` hands back (behind the run of the body,
-`+collapse-shape` and `+bake-need`).  That clause is not proved: it is a clause of the run (`RunPost`). -/
+`+collapse-shape` and `+bake-need`).  That clause is a clause of the run: it is the hypothesis `EntryRun` here and
+a theorem in `EntRun.lean` (`entryRun`). -/
 
 namespace Formalization.SkaModel.Total
 
@@ -206,7 +207,8 @@ theorem tailStraight_of1 {env : CallEnv} {code : Bell → Option Nomm} (he : Sof
   tailStraight_of3 he hh hc hx hm h3 hs fun h =>
     hent ((FinS.coerceLazyLS r.nedFinal cape r.o r.laz st () s3 h3).tgt h)
 
-/-- **(ENTRY-RUN)**, a NAMED HYPOTHESIS, not a theorem (OURS): the block that the run of the body toward `%done`
+/-- **(ENTRY-RUN)**, a hypothesis in this file and a THEOREM in `EntRun.lean` (`entryRun`, under the statics of
+`runBody_ret`; `tailHyp_soft` is `tailHyp_of` without it): the block that the run of the body toward `%done`
 hands back is no target at the state behind the run: no terminator jumps to it and no `%bom` names it.  It is a
 clause of the run (of `RunPost`): rows `totEntOld`, `totEntHead`, `totEntFrame` of run W3 at every sub-run
 (the block handed back is new or a target of the goal; if it is new or was no target it is none behind the run; an
