@@ -462,6 +462,77 @@ theorem ShapeAt.regAt : ∀ (cn : Need) (a node : Nat) (e : Need), ShapeAt cn a 
         · cases hy'
       · cases hn
 
+theorem RegAt.ge : ∀ (cn : Need) (a n y : Nat), RegAt cn a n y → a ≤ n
+  | Need.pair h t, a, n, y, hr => by
+    rw [RegAt] at hr
+    rcases hr with ⟨e, _⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · omega
+    · have := RegAt.ge h _ _ _ h1; omega
+    · have := RegAt.ge t _ _ _ h1; omega
+  | Need.both r h t, a, n, y, hr => by
+    rw [RegAt] at hr
+    rcases hr with ⟨e, _⟩ | ⟨_, ⟨_, h1⟩ | ⟨_, h1⟩⟩
+    · omega
+    · have := RegAt.ge h _ _ _ h1; omega
+    · have := RegAt.ge t _ _ _ h1; omega
+  | Need.this r, a, n, y, hr => by rw [RegAt] at hr; omega
+  | Need.none, a, n, y, hr => by rw [RegAt] at hr; cases hr
+  | Need.lax g r h t, a, n, y, hr => by rw [RegAt] at hr; omega
+
+theorem TopAt.regAt : ∀ (cn : Need) (a n y : Nat), TopAt cn a n y → RegAt cn a n y
+  | Need.pair h t, a, n, y, ht => by
+    rw [TopAt] at ht; rw [RegAt]
+    rcases ht with ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · exact Or.inr ⟨hne, Or.inl ⟨hu, TopAt.regAt h _ _ _ h1⟩⟩
+    · exact Or.inr ⟨hne, Or.inr ⟨hu, TopAt.regAt t _ _ _ h1⟩⟩
+  | Need.both r h t, a, n, y, ht => by
+    rw [TopAt] at ht; rw [RegAt]
+    rcases ht with ⟨hna, rfl⟩ | ⟨hne, ⟨hu, h1⟩ | ⟨hu, h1⟩⟩
+    · exact Or.inl ⟨hna, List.mem_cons_self⟩
+    · exact Or.inr ⟨hne, Or.inl ⟨hu, TopAt.regAt h _ _ _ h1⟩⟩
+    · exact Or.inr ⟨hne, Or.inr ⟨hu, TopAt.regAt t _ _ _ h1⟩⟩
+  | Need.this r, a, n, y, ht => by rw [TopAt] at ht; rw [RegAt]; exact ht
+  | Need.none, a, n, y, ht => by rw [TopAt] at ht; cases ht
+  | Need.lax g r h t, a, n, y, ht => by rw [TopAt] at ht; cases ht
+
+/-- A register of the part of the callee's need at a node stands strictly below the top at no node (not 0)
+that is apart from it. -/
+theorem RegAt.not_below_apart {cn : Need} {n k y : Nat} (hnd : (flattenNeed cn).Nodup) (hr : RegAt cn 1 n y)
+    (hk0 : k ≠ 0) (hap : NApart n k) : ¬ BelowAt cn 1 k y := fun hb => by
+  have hn := RegAt.ge cn 1 n y hr
+  rcases hap with h | h | ⟨h1, h2⟩
+  · omega
+  · exact hk0 h
+  · rcases RegAt.below_comp cn 1 n k y hnd (Nat.le_refl 1) hr hb with h' | h'
+    · exact h2 h'
+    · exact h1 h'
+
+/-- **(ENT-REG)**, the one clause of the registers of an entry at a soft label against the callee's need that
+the gates use: every register of the entry's need is a register of the part of the callee's need at the node of
+the label, or no register of the callee's need.  (At a node 0 the first is impossible.)  A CANDIDATE clause of
+the class: from (ENT-SHAPE) and (ENT-DECOR) at the prefix 1 (`ShapeAt.regsE`); at another prefix it is
+(ENT-OFF) on top.  Rows: `uGEntDecor`, `uGEntOff`, `uGEntZero` and the `uN` ones (H66, H67). -/
+def RegsE (cn : Need) (node : Nat) (e : Need) : Prop :=
+  ∀ y ∈ flattenNeed e, RegAt cn 1 node y ∨ y ∉ flattenNeed cn
+
+/-- An op that names only registers of an entry of (ENT-REG) names no register strictly below the top at a node
+apart from the node of the entry: the nodes of the other labels of the call and of its recorded requests. -/
+theorem RegsE.not_below {cn : Need} {node k y : Nat} {e : Need} (hnd : (flattenNeed cn).Nodup)
+    (h : RegsE cn node e) (hy : y ∈ flattenNeed e) (hk0 : k ≠ 0) (hap : NApart node k) : ¬ BelowAt cn 1 k y := by
+  rcases h y hy with hr | hno
+  · exact hr.not_below_apart hnd hk0 hap
+  · exact not_belowAt_of_not_mem hno
+
+/-- (ENT-REG) at the prefix 1 from (ENT-SHAPE) and (ENT-DECOR). -/
+theorem ShapeAt.regsE {cn : Need} {node : Nat} {e : Need} (hs : ShapeAt cn 1 node e)
+    (hdec : ∀ y, TopReg e y → TopAt cn 1 node y ∨ y ∉ flattenNeed cn) : RegsE cn node e := by
+  intro y hy
+  rcases ShapeAt.regAt cn 1 node e hs y hy with h | h
+  · exact Or.inl h
+  · rcases hdec y h with h' | h'
+    · exact Or.inl (TopAt.regAt cn 1 node y h')
+    · exact Or.inr h'
+
 theorem RootR.innerL {n e : Need} (h : RootR n e) : ∀ x ∈ innerRegs n, x ∈ innerRegs e := by
   rcases h with rfl | ⟨rfl, r, rfl⟩ | ⟨h, t, r, rfl, rfl⟩
   · exact fun x hx => hx
