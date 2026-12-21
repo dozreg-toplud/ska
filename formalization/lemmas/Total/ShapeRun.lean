@@ -767,6 +767,14 @@ theorem lazeLerf_ret {n : Nat} (sofs : LS) {laz : Laze LS} {q r : Nomm} (h : Laz
 def BellOK (env : ShapeEnv) (b : Bell) : Prop :=
   (∃ pu, env.pure b = some pu) ∧ (∃ n, env.need b = some n ∧ NormO n) ∧ b.less ≠ Sock.void
 
+/-- What `+run-shape` asks of the tables for the bell of a `%mean`: its flag `pure`, a sock that is not `%void`,
+and its need (normal) ONLY when `+mean-konst` gives nothing (no constant, or the bell is not pure): with a constant
+the Hoon takes `[%none ~]` and does not call `+callee-need` (line 4547), and such a bell may never be compiled
+(run thirteen, row `oOrder` of `total/sweep/Sw2.lean`: two of the tie programs). -/
+def MeanOK (env : ShapeEnv) (b : Bell) (k : Option Noun) : Prop :=
+  (∃ pu, env.pure b = some pu) ∧ (meanKonstS env b k = some false → ∃ n, env.need b = some n ∧ NormO n) ∧
+    b.less ≠ Sock.void
+
 /-- `+sound` returns on the nomm, whatever the need. -/
 def SndS (env : ShapeEnv) (x : Nomm) : Prop := ∀ ned, ∃ b, soundS env x ned = some b
 
@@ -787,7 +795,7 @@ def ShOK (env : ShapeEnv) : Nomm → Prop
   | Nomm.n11s _ q _ => SndS env q ∧ ShOK env q
   | Nomm.n11d _ h q _ => SndS env q ∧ ShOK env h ∧ ShOK env q
   | Nomm.n12 p q => ShOK env p ∧ ShOK env q
-  | Nomm.mean p b q _ _ => BellOK env b ∧ SndS env p ∧ SndS env q ∧ ShOK env p ∧ ShOK env q
+  | Nomm.mean p b q _ k => MeanOK env b k ∧ SndS env p ∧ SndS env q ∧ ShOK env p ∧ ShOK env q
 
 /-- `sup` of `+run-shape`: `+sound` returns on it. -/
 def SupOK (env : ShapeEnv) (sup : Option Nomm) : Prop := ∀ s, sup = some s → SndS env s
@@ -1311,7 +1319,7 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
       (fun st => hp (GoalS.next thisL) st (lazeOK_this _)) hs.1.hinted).weaken
   | mean p b q body k ihp ihq =>
     intro sup hs hsup goal st hg
-    obtain ⟨⟨⟨pu, epu⟩, ⟨nb, enb, nnb⟩, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
+    obtain ⟨⟨⟨pu, epu⟩, hneed, hless⟩, hsp, hsq, hshp, hshq⟩ := hs
     have hp := ihp sup hshp hsup
     have hq := ihq sup hshq hsup
     rw [runShape]
@@ -1324,7 +1332,9 @@ theorem runShape_ret (env : ShapeEnv) : ∀ (nm : Nomm) (sup : Option Nomm), ShO
     refine SR.bind (SR.lift ekon (Q := fun a st' => kon = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
     rintro _ _ ⟨rfl, rfl⟩
     refine SR.bind (Q := fun ned st' => st3 = st' ∧ NormO ned) ?_ ?_
-    · exact SR.ite (fun _ => SR.pure ⟨rfl, by simp [NormO]⟩) (fun _ => SR.lift enb ⟨rfl, nnb⟩)
+    · refine SR.ite (fun _ => SR.pure ⟨rfl, by simp [NormO]⟩) (fun hk => ?_)
+      obtain ⟨nb, enb, nnb⟩ := hneed (by rw [ekon]; simpa using hk)
+      exact SR.lift enb ⟨rfl, nnb⟩
     rintro ned _ ⟨rfl, hned⟩
     obtain ⟨sv, esv⟩ := hsp ned
     refine SR.bind (SR.lift esv (Q := fun a st' => sv = a ∧ st3 = st') ⟨rfl, rfl⟩) ?_
@@ -1653,7 +1663,8 @@ theorem SndD.sub {cod : Bell → Option Nomm} {d : Nat} {nm x : Nomm} (h : SndD 
   ⟨ha h.1, fun b hx => h.2 b (hb b hx)⟩
 
 /-- **(S-CALLED)**: the callee of every direct call and of every `%mean` of the nomm has what `+run-shape` asks of
-the tables (`BellOK`).  Executable (the rows `swPure`, `swNeed`, `swNeedNorm`, `swLess`). -/
+the tables (`BellOK`; for a `%mean`, `MeanOK`: the need only when `+mean-konst` gives nothing).  Executable (the
+rows `swPure`, `swNeed`, `swNeedNorm`, `swLess`). -/
 def CalledS (env : ShapeEnv) : Nomm → Prop
   | Nomm.cons p q => CalledS env p ∧ CalledS env q
   | Nomm.n0 _ => True
@@ -1668,7 +1679,7 @@ def CalledS (env : ShapeEnv) : Nomm → Prop
   | Nomm.n11s _ q _ => CalledS env q
   | Nomm.n11d _ h q _ => CalledS env h ∧ CalledS env q
   | Nomm.n12 p q => CalledS env p ∧ CalledS env q
-  | Nomm.mean p b q _ _ => BellOK env b ∧ CalledS env p ∧ CalledS env q
+  | Nomm.mean p b q _ k => MeanOK env b k ∧ CalledS env p ∧ CalledS env q
 
 /-- **(S-STATIC) from (S-CALLED) and (SOUND-COD) at depth 3.** -/
 theorem shOK_of {env : ShapeEnv} : ∀ (nm : Nomm), CalledS env nm → SndD env.cod 3 nm → ShOK env nm

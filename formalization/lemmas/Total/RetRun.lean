@@ -1,4 +1,5 @@
 import lemmas.Total.RetFrom
+import lemmas.Total.FinKeep
 
 /-! # The statement of the induction on the nomm at mono `|`, and its leaf cases (track TOT, run three, 2026-12-17)
 
@@ -471,6 +472,63 @@ def RunKeepsR (env : CallEnv) (R : RunFn) (nm : Nomm) : Prop :=
   Hinted env.cod nm → ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), Fresh s →
     GoalPre s goal → Ret (R sup nm goal region) s (RunPost s goal)
 
+/-! ## Run thirteen: the clause `entry` of a run -/
+
+/-- The blocks a goal jumps to. -/
+def goalTh : CGoalL LS → List Nat
+  | CGoalL.next _ th => [th.there]
+  | CGoalL.pick z o => [z.there, o.there]
+  | CGoalL.done => []
+
+/-- **(ENT), the clause `entry` of a run** (rows `totEntOld`, `totEntHead`, runs W3 and W4: 0 false of 562,243
+sub-runs in each mode): the block handed back is new or a block the goal jumps to; and if it is new, or was no
+target (no terminator jumped to it, no `%bom` named it), it is no target behind the run. -/
+def EntG (s : GenSf TM) (goal : CGoalL LS) (r : NextL LS) (s' : GenSf TM) : Prop :=
+  (s.g.bo ≤ r.th.there ∨ r.th.there ∈ goalTh goal) ∧
+    ((s.g.bo ≤ r.th.there ∨ ¬ Tgt s.g.blocks r.th.there) → ¬ Tgt s'.g.blocks r.th.there)
+
+/-- A new block that is no target. -/
+theorem EntG.new {s s' : GenSf TM} {goal : CGoalL LS} {r : NextL LS} (hle : s.g.bo ≤ r.th.there)
+    (hh : ¬ Tgt s'.g.blocks r.th.there) : EntG s goal r s' := ⟨Or.inl hle, fun _ => hh⟩
+
+/-- (ENT) of a case that hands back a block it has made: the block is new and no target. -/
+def EntN (s : GenSf TM) (r : NextL LS) (s' : GenSf TM) : Prop :=
+  s.g.bo ≤ r.th.there ∧ ¬ Tgt s'.g.blocks r.th.there
+
+theorem EntN.mono {s0 s s' : GenSf TM} {r : NextL LS} (h : EntN s r s') (hbo : s0.g.bo ≤ s.g.bo) : EntN s0 r s' :=
+  ⟨Nat.le_trans hbo h.1, h.2⟩
+
+theorem EntN.ent {s s' : GenSf TM} {goal : CGoalL LS} {r : NextL LS} (h : EntN s r s') : EntG s goal r s' :=
+  EntG.new h.1 h.2
+
+/-- **Two steps in a row**: (ENT) of the second toward the goal `goal'`, seen from before the first, when a
+block that `goal'` jumps to is new or a block of the goal, and is no target behind the first step if it is new
+or was none. -/
+theorem EntG.seq {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : NextL LS} (E : EntG s1 goal' r s')
+    (hbo : s.g.bo ≤ s1.g.bo) (hgo : ∀ t ∈ goalTh goal', s.g.bo ≤ t ∨ t ∈ goalTh goal)
+    (hgh : ∀ t ∈ goalTh goal', (s.g.bo ≤ t ∨ ¬ Tgt s.g.blocks t) → ¬ Tgt s1.g.blocks t) :
+    EntG s goal r s' := by
+  obtain ⟨o1, h1⟩ := E
+  refine ⟨?_, fun hyp => h1 ?_⟩
+  · rcases o1 with lo | hm
+    · exact Or.inl (Nat.le_trans hbo lo)
+    · exact hgo _ hm
+  · rcases o1 with lo | hm
+    · exact Or.inl lo
+    · exact Or.inr (hgh _ hm hyp)
+
+/-- The statement of the induction with (ENT). -/
+def RunKeepsE (env : CallEnv) (R : RunFn) (nm : Nomm) : Prop :=
+  Hinted env.cod nm → ∀ (sup : Option Nomm) (goal : CGoalL LS) (region : List Nat) (s : GenSf TM), Fresh s →
+    GoalPre s goal → Ret (R sup nm goal region) s (fun r s' => RunPost s goal r s' ∧ EntG s goal r s')
+
+theorem RunKeepsE.toR {env : CallEnv} {R : RunFn} {nm : Nomm} (h : RunKeepsE env R nm) : RunKeepsR env R nm :=
+  fun hh sup goal region s hf h0 => (h hh sup goal region s hf h0).mono fun _ _ p => p.1
+
+/-- What a case lemma with (ENT) proves. -/
+abbrev StepKeepsE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn) (nm : Nomm) : Prop :=
+  RunKeepsE env (stepS env snd R) nm
+
 /-- **The statement of the induction for one nomm** at mono `|`: `RunKeepsR` at the run `runLCS2 env snd`. -/
 def RunKeeps (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) : Prop :=
   RunKeepsR env (runLCS2 env snd) nm
@@ -722,5 +780,12 @@ theorem runKeeps_n0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (R : RunFn
         · exact Or.inl (by rw [h', hsofp]; exact hp)
         · exact Or.inr ⟨e, hsub e he, eo⟩
       · exact Or.inl (Nat.le_trans k1.keep.bo (horig e'' he'' hsome))
+
+/-- A case lemma with (ENT) at the run of mono `|`. -/
+theorem StepKeepsE.run {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm}
+    (h : StepKeepsE env snd (runLCS2 env snd) nm) : RunKeepsE env (runLCS2 env snd) nm := by
+  intro hh sup goal region s hf h0
+  rw [runLCS2_step]
+  exact h hh sup goal region s hf h0
 
 end Formalization.SkaModel.Total

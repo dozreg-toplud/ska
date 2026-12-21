@@ -30,7 +30,8 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
         let nexDon ← R sup v (CGoalL.next don nexR.th) region
         let nexDon ← liftS (pastL env.cod nexDon q region)
         let nexRec ← R sup q (CGoalL.next nexR.laz nexDon.th) region
-        copyLS nexRec nexDon.laz : CMS TM (NextL LS)) s (RunPost s (CGoalL.next laz th)) := by
+        copyLS nexRec nexDon.laz : CMS TM (NextL LS)) s
+      (fun r s' => RunPost s (CGoalL.next laz th) r s' ∧ EntN s r s') := by
   refine Ret.bind (intoLS_keeps ha (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
   obtain ⟨tel, hed, o⟩ := x
   obtain ⟨k1, hf1, hgT, hgH, hs1, hret1, horT, horH, ho, hblk, ha1, hoWT, hoWH, hregs1, hpl, hlt⟩ := P1
@@ -84,7 +85,7 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
     · exact horT' e he hsome
   have entOld : ∀ e ∈ nexh.laz.ents ++ tel.ents, e.o < s2.g.bo := fun e he =>
     (List.mem_append.1 he).elim (hgh.old e) (hT2.old e)
-  refine ⟨kF, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩
+  refine ⟨⟨kF, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩, C.ent.mono (by omega)⟩
   case ret =>
     intro l p' hl
     have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hl; cases hl
@@ -126,14 +127,18 @@ theorem ten_next {env : CallEnv} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 
 
 /-- **`%10`**: the case returns and keeps the clauses at an axis that is not 0, from the statement at `v` and at
 `q`. -/
-theorem runKeeps_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
-    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n10 a v q) := by
+theorem runKeepsE_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
+    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n10 a v q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhv, hhq⟩ := hh
   simp only [stepS]
   refine Ret.bind (simpleNextS_keeps hf h0) fun nex s1 h1 => ?_
   obtain ⟨kl, hg1, ht1, hents, hregs⟩ := h1
   exact (ten_next ha hv hq hhv hhq sup region (laz := nex.laz) (th := nex.th) (hf.keepM kl.keepsM) hg1 ht1).mono
-    fun x s' P => P.of_keepL kl hents hregs
+    fun x s' P => ⟨P.1.of_keepL kl hents hregs, (P.2.mono kl.g.keep.bo).ent⟩
+
+theorem runKeeps_n10 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {a : Nat} {v q : Nomm} (ha : a ≠ 0)
+    (hv : RunKeepsR env R v) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n10 a v q) :=
+  (runKeepsE_n10 (snd := snd) ha hv hq).toR
 
 end Formalization.SkaModel.Total

@@ -27,14 +27,18 @@ open Formalization.SkaModel.RunSpec
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- `sofp.gen` names nothing at `bo-gen` or above. -/
+/-- `sofp.gen` names nothing at `bo-gen` or above.  Run thirteen: and (TERM) of the state (`TermOK`), which the
+case of a soft call reads where it makes the block of the call (no block hops to a label that is not made yet). -/
 def Fresh (s : GenSf TM) : Prop :=
-  ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none ∧ HoonMap.get s.soft l = none ∧ HoonMap.get s.g.tags l = none
+  ∀ l, s.g.bo ≤ l → HoonMap.get s.sofp l = none ∧ HoonMap.get s.soft l = none ∧ HoonMap.get s.g.tags l = none ∧
+    TermOK s.g
+
+theorem Fresh.term {s : GenSf TM} (h : Fresh s) : TermOK s.g := (h _ (Nat.le_refl _)).2.2.2
 
 theorem Fresh.keepM {s s' : GenSf TM} (h : Fresh s) (k : KeepsM s s') : Fresh s' :=
   fun l hl => ⟨k.none (h l (Nat.le_trans k.g.keep.bo hl)).1,
-    k.soft.2 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2.1,
-    k.g.keep.untag l (Or.inr hl) (h l (Nat.le_trans k.g.keep.bo hl)).2.2⟩
+    k.soft.2.1 l hl (h l (Nat.le_trans k.g.keep.bo hl)).2.1,
+    k.g.keep.untag l (Or.inr hl) (h l (Nat.le_trans k.g.keep.bo hl)).2.2.1, k.g.keep.term h.term⟩
 
 /-- An entry has a tag: at its block, or for a soft label at the block of its part.  Run six: the block of an
 entry that is no soft label has no parameter, ends in a hop and is below `bo-gen` (`PlainOK`; row `totEntHop`). -/

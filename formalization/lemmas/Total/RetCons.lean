@@ -1,4 +1,4 @@
-import lemmas.Total.RetCopy
+import lemmas.Total.EntCopy
 
 /-! # The case `[p q]` of the induction at mono `|` (track TOT, run four, 2026-12-17)
 
@@ -79,6 +79,8 @@ structure ConsPost (s : GenSf TM) (H tel : Lazy LS) (r : NextL LS) (s' : GenSf T
   originW : OriginW s.g.bo (H.ents ++ tel.ents) r.laz.ents
   regOrigin : ∀ x ∈ lazRegs r.laz, s.g.re ≤ x ∨ x ∈ lazRegs H ∨ x ∈ lazRegs tel
   th : ThOK s' r.th
+  /-- Run thirteen, (ENT): the block handed back is the one `+copy` has made; it is new and no target. -/
+  ent : EntN s r s'
 
 /-- (TH) of the jump that `+past` hands back: the old one, or to the block it made. -/
 theorem past_th {s s' : GenSf TM} {nex r : NextL LS} (hf : Fresh s) (ht : ThOK s nex.th) (k : KeepsL s s')
@@ -121,8 +123,8 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have hN4 : GoalOK s4 nex2'.laz := hg3.across P4.keeps P4.retire hs3
   have hs4 : SoftApart s4 nex2'.laz.ents nex1.laz.ents := hs3.post hg3.old P4.keeps P4.origin
   have ha4 : ApartT nex2'.laz nex1.laz := ha3.post hg3 P4.originW (fun x hx => P4.regOrigin x hx)
-  refine (copyLS_keeps P4.fresh P4.need hN4 hs4.symm ha4.symm P4.th).mono fun r s5 P5 => ?_
-  obtain ⟨k5, hg5, horg5, hreg5, ht5⟩ := P5
+  refine (copyLS_keepsH P4.fresh P4.need hN4 hs4.symm ha4.symm P4.th).mono fun r s5 P5 => ?_
+  obtain ⟨⟨k5, hg5, horg5, hreg5, ht5⟩, hd5⟩ := P5
   have kF : KeepsF s s5 := P2.keeps.trans (k3.keepsM.keepsF.trans (P4.keeps.trans k5.keepsM.keepsF))
   have e53 : s5.sofp = s4.sofp := k5.sofp
   have e32 : s3.sofp = s2.sofp := k3.sofp
@@ -132,7 +134,8 @@ theorem cons_core {env : CallEnv} {R : RunFn} {p q : Nomm}
   have r12 : s.g.re ≤ s2.g.re := P2.keeps.g.re
   have r23 : s2.g.re ≤ s3.g.re := k3.g.re
   have r34 : s3.g.re ≤ s4.g.re := P4.keeps.g.re
-  refine ⟨kF, P4.fresh.keepM k5.keepsM, hg5, ?ret, ?org, ?orgW, ?regs, ht5⟩
+  refine ⟨kF, P4.fresh.keepM k5.keepsM, hg5, ?ret, ?org, ?orgW, ?regs, ht5,
+    ⟨by have := hd5.1; omega, hd5.2⟩⟩
   case ret =>
     intro l p' hl
     rcases P2.retire l p' hl with h2 | ⟨e, he, eo⟩
@@ -194,7 +197,8 @@ theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
         let nex2 ← R sup q (CGoalL.next tel nexh.th) region
         let nex2 ← liftS (pastL env.cod nex2 p region)
         let nex1 ← R sup p (CGoalL.next nexh.laz nex2.th) region
-        copyLS nex1 nex2.laz : CMS TM (NextL LS)) s (RunPost s (CGoalL.next laz th)) := by
+        copyLS nex1 nex2.laz : CMS TM (NextL LS)) s
+      (fun r s' => RunPost s (CGoalL.next laz th) r s' ∧ EntN s r s') := by
   refine Ret.bind (splitLS_keeps (nex := ⟨laz, th⟩) hf hg ht) fun x s1 P1 => ?_
   obtain ⟨hed, tel, o⟩ := x
   obtain ⟨k1, hf1, hgH, hgT, hs1, hret1, horH, horT, ho, hblk, ha1, hoWH, hoWT, hregs1, hpl, hlt⟩ := P1
@@ -247,7 +251,7 @@ theorem cons_next {env : CallEnv} {R : RunFn} {p q : Nomm}
     · exact horT' e he hsome
   have entOld : ∀ e ∈ nexh.laz.ents ++ tel.ents, e.o < s2.g.bo := fun e he =>
     (List.mem_append.1 he).elim (hgh.old e) (hT2.old e)
-  refine ⟨kF, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩
+  refine ⟨⟨kF, C.fresh, C.need, ?ret, ?org, ?orgW, ?regs, C.th⟩, C.ent.mono (by omega)⟩
   case ret =>
     intro l p' hl
     have hlt : l < s.g.bo := Nat.lt_of_not_le fun hle => by rw [(hf l hle).1] at hl; cases hl
@@ -299,9 +303,10 @@ theorem RunPost.of_keepL {s s1 s' : GenSf TM} {goal goal' : CGoalL LS} {r : Next
       fun ⟨e, he'', eo⟩ => ⟨e, he e he'', eo⟩,
     fun x hx => (P.regOrigin x hx).elim (fun lo => Or.inl (Nat.le_trans k.g.re lo)) (hr x), P.th⟩
 
-/-- **`[p q]`**: the case returns and keeps the clauses, from the statement at `p` and at `q`. -/
-theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.cons p q) := by
+/-- **`[p q]`**: the case returns and keeps the clauses, from the statement at `p` and at `q`; with (ENT) (run
+thirteen): the block handed back is the one the last `+copy` has made. -/
+theorem runKeepsE_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.cons p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨-, hhp, hhq⟩ := hh
   simp only [stepS]
@@ -310,7 +315,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
     refine Ret.bind (P := fun goal' s1 => goal' = CGoalL.next laz th ∧ s = s1) (Ret.pure ⟨rfl, rfl⟩)
       fun goal' s1 h1 => ?_
     obtain ⟨rfl, rfl⟩ := h1
-    exact cons_next hp hq hhp hhq sup region hf h0.1 h0.2
+    exact (cons_next hp hq hhp hhq sup region hf h0.1 h0.2).mono fun _ _ P => ⟨P.1, P.2.ent⟩
   | done =>
     refine Ret.bind (P := fun goal' s1 => ∃ r o, goal' = CGoalL.next (ofSure (lazyReg r)) (jmp0 o) ∧
       KeepsL s s1 ∧ s.g.re ≤ r ∧ r < s1.g.re ∧ ThOK s1 (jmp0 o)) ?_ fun goal' s1 h1 => ?_
@@ -330,7 +335,7 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
       exact ThOK.fresh hf kl hbo (by omega)
     · obtain ⟨r, o, rfl, kl, hge, hlt, hto⟩ := h1
       refine (cons_next hp hq hhp hhq sup region (hf.keepM kl.keepsM) (GoalOK.reg hlt) hto).mono
-        fun x s' P => P.of_keepL kl (fun e he => by cases he) fun y hy => ?_
+        fun x s' P => ⟨P.1.of_keepL kl (fun e he => by cases he) fun y hy => ?_, (P.2.mono kl.g.keep.bo).ent⟩
       have hy' : y ∈ lazRegs (ofSure (lazyReg r) : Lazy LS) := hy
       rw [lazRegs_reg] at hy'
       have : y = r := by simpa using hy'
@@ -352,8 +357,8 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
       ⟨fun e he => (by cases he), fun x hx => (by rw [lazRegs_bunt] at hx; cases hx)⟩
     refine (cons_core hp hq hhp hhq sup region (jmp0 s.g.bo) (hf.keepM kl.keepsM) (GoalOK.bunt s1)
       (GoalOK.bunt s1) (ThOK.fresh hf kl hbo (by omega)) hsa hap).mono fun r s5 C => ?_
-    refine ⟨kl.keepsM.keepsF.trans C.keeps, C.fresh, C.need, fun l p' hp' => ?_, fun e' he' hs => ?_,
-      fun e' he' => ?_, fun x hx => ?_, C.th⟩
+    refine ⟨⟨kl.keepsM.keepsF.trans C.keeps, C.fresh, C.need, fun l p' hp' => ?_, fun e' he' hs => ?_,
+      fun e' he' => ?_, fun x hx => ?_, C.th⟩, (C.ent.mono kl.g.keep.bo).ent⟩
     · exact (C.retire l p' (by rw [hsofp]; exact hp')).imp id fun ⟨e, he, _⟩ => (hnil e he).elim
     · exact (C.origin e' he' hs).elim (fun lo => Or.inl (Nat.le_trans k1.keep.bo lo))
         fun ⟨e, he, _⟩ => (hnil e he).elim
@@ -363,5 +368,10 @@ theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : Run
       · exact Or.inl (by omega)
       · rw [lazRegs_bunt] at h; cases h
       · rw [lazRegs_bunt] at h; cases h
+
+/-- **`[p q]`**: the case returns and keeps the clauses. -/
+theorem runKeeps_cons {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.cons p q) :=
+  (runKeepsE_cons (snd := snd) hp hq).toR
 
 end Formalization.SkaModel.Total

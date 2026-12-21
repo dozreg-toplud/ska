@@ -617,8 +617,8 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
       ⟨KeepsF.refl s, hf, GoalOK.bunt s, h0.2, fun e he => (by cases he),
         fun x hx => (by rw [lazRegs_bunt] at hx; cases hx), fun _ _ h => h⟩
     exact Ret.congrS (callTail_lift sup p q region ⟨ofSure Sure.bunt, th⟩ s hs).symm
-      (call_tail hp hq hhp hhq sup region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
-        (fun x hx => by cases hx))
+      ((call_tail hp hq hhp hhq sup region hf (KeepsF.refl s) (Retire.ofL (KeepsL.refl s) _) A
+        (fun x hx => by cases hx)).mono fun _ _ P => P.1)
   · split
     · rename_i th heq
       exfalso
@@ -650,11 +650,11 @@ theorem monoKeeps_n2d {p q : Nomm} {b : Bell} {key : Option Noun}
           omega⟩ trivial ⟨rfl, hblk, hs6 cb, hcb⟩
       dsimp only
       exact Ret.congrS (callTail_lift sup p q region ⟨ofSure (lazyReg subPes), jmp0 cb⟩ s6 hs6).symm
-        (call_tail (goal := goal) hp hq hhp hhq sup region hf (kA.keepsM.keepsF.trans km.keepsF)
+        ((call_tail (goal := goal) hp hq hhp hhq sup region hf (kA.keepsM.keepsF.trans km.keepsF)
           (fun l p' hp' => absurd hp' (by rw [hs l]; exact fun e => by cases e)) A
           (fun x hx => by
             have : x = subPes := by simpa [flattenNeed] using hx
-            omega))
+            omega)).mono fun _ _ P => P.1)
 
 /-! ## `%mean` at mono `&`
 

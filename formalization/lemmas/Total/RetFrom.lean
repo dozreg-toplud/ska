@@ -44,7 +44,7 @@ theorem KeepsF.refl (s : GenSf TM) : KeepsF s s := ⟨KeepsR.refl _, fun _ _ _ h
 
 theorem KeepsF.trans {s s' s'' : GenSf TM} (h : KeepsF s s') (h' : KeepsF s' s'') : KeepsF s s'' :=
   ⟨h.g.trans h'.g, fun l hl p hp => h.sofp l hl p (h'.sofp l (Nat.lt_of_lt_of_le hl h.g.keep.bo) p hp),
-    h.soft.trans h'.soft h'.g.keep.bo⟩
+    h.soft.trans h'.soft h'.g.keep⟩
 
 theorem KeepsM.keepsF {s s' : GenSf TM} (h : KeepsM s s') : KeepsF s s' :=
   ⟨h.g, fun l _ p hp => h.sofp l p hp, h.soft⟩
@@ -428,7 +428,7 @@ theorem softFrom_fromL_keeps {ax : Nat} (hax : 2 ≤ ax) {laz : Lazy LS} {s : Ge
   refine ⟨laz'', efr, ⟨kR, fun l hl p hp => ?_, SoftHeads.of_eq (by rw [fr.soft])⟩,
     fun l hl => ⟨by rw [fr.high l hl]; exact (hf l (Nat.le_trans fr.bo hl)).1,
       by rw [fr.soft]; exact (hf l (Nat.le_trans fr.bo hl)).2.1,
-      kR.keep.untag l (Or.inr hl) (hf l (Nat.le_trans fr.bo hl)).2.2⟩, ?_,
+      kR.keep.untag l (Or.inr hl) (hf l (Nat.le_trans fr.bo hl)).2.2.1, kR.keep.term hf.term⟩, ?_,
     fun l hl => (fr.low l hl).imp id (fun h => h.2), fun e'' he'' ⟨q, hq⟩ => ?_, hT.2.1, hT.2.2⟩
   · rcases fr.low l hl with h' | ⟨h', _⟩
     · rw [h'] at hp; exact hp

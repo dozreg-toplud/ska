@@ -1,5 +1,6 @@
 import lemmas.Total.ColPes
 import lemmas.Total.UnaryRet
+import lemmas.Compiler.TreapList
 
 /-! # (TERM) through `+soft-done`, from its return (track TOT, run twelve, 2026-12-21)
 
@@ -477,7 +478,40 @@ theorem triesFold_grow {P : Nat → Prop} {g0 : Gen TM} (fail : Nat) (f : Nat �
 def RankOK (bl : TM Blob) (r : Nat → Nat) : Prop :=
   ∀ o b, HoonMap.get bl o = some b → ∀ t ∈ finTargets b.fin, r t < r o
 
-structure Inv (rk : Prop) (gi : Gen TM) (r : Nat → Nat) (g : Gen TM) (B : Nat) (r' : Nat → Nat) : Prop where
+/-- Every target of the block map is one of `Q`. -/
+def TgQ (Q : Nat → Prop) (bl : TM Blob) : Prop :=
+  ∀ k b, HoonMap.get bl k = some b → (∀ t ∈ finTargets b.fin, Q t) ∧ (∀ t, bomLabel b.fin = some t → Q t)
+
+theorem tq_of {Q : Nat → Prop} {fin : Termin} (hb : bomLabel fin = none) (h : ∀ t ∈ finTargets fin, Q t) :
+    (∀ t ∈ finTargets fin, Q t) ∧ (∀ t, bomLabel fin = some t → Q t) :=
+  ⟨h, fun t ht => by rw [hb] at ht; cases ht⟩
+
+theorem TgQ.put {Q : Nat → Prop} {bl : TM Blob} {o : Nat} {b : Blob} (h : TgQ Q bl)
+    (hq : (∀ t ∈ finTargets b.fin, Q t) ∧ (∀ t, bomLabel b.fin = some t → Q t)) :
+    TgQ Q (HoonMap.put bl o b) := by
+  intro k x hx
+  rw [HoonMap.get_put] at hx
+  by_cases e : k = o
+  · rw [if_pos e] at hx; cases hx; exact hq
+  · rw [if_neg e] at hx; exact h k x hx
+
+/-- New blocks on top of a state whose targets are in `Q` jump into `Q`, when the old labels `P` they may jump
+to and every new label are in `Q`. -/
+theorem Grow.tgQ {P Q : Nat → Prop} {g g' : Gen TM} (G : Grow P g g') (hq : TgQ Q g.blocks)
+    (hP : ∀ t, P t → Q t) (hn : ∀ t, g.bo ≤ t → Q t) : TgQ Q g'.blocks := by
+  intro k b hb
+  by_cases hk : k < g.bo
+  · rw [G.old k hk] at hb; exact hq k b hb
+  · have N := (G.new k b (Nat.le_of_not_lt hk) hb).2
+    refine ⟨fun t ht => ?_, fun t ht => by rw [N.bom] at ht; cases ht⟩
+    rw [finTargets_jmps] at ht
+    obtain ⟨j, hj, rfl⟩ := List.mem_map.mp ht
+    exact (N.jmp j hj).2.1.elim (hP _) (hn _)
+
+/-- The invariant of `+soft-emit`.  Run thirteen: the parameter `Q` and the last field `tq` (every target of the
+state is one of `Q`). -/
+structure Inv (Q : Nat → Prop) (rk : Prop) (gi : Gen TM) (r : Nat → Nat) (g : Gen TM) (B : Nat) (r' : Nat → Nat) :
+    Prop where
   drop : g.drop = false
   loc : TermL g.blocks g.bo
   bo : gi.bo ≤ g.bo
@@ -485,6 +519,7 @@ structure Inv (rk : Prop) (gi : Gen TM) (r : Nat → Nat) (g : Gen TM) (B : Nat)
   pos : 0 < B
   rank : rk → RankOK g.blocks r'
   sc : ∀ x, x < gi.bo → r' x = B * r x
+  tq : TgQ Q g.blocks
 
 theorem mul_lt_l {B a b : Nat} (hB : 0 < B) (h : a < b) : B * a < B * b :=
   calc B * a < B * a + B := Nat.lt_add_of_pos_right hB
@@ -510,45 +545,46 @@ theorem mem_hop {t : Jmp} {x : Nat} (h : x ∈ finTargets (Termin.hop t)) : x = 
 
 theorem hop_mem (t : Jmp) : t.there ∈ finTargets (Termin.hop t) := by simp [finTargets]
 
-theorem Inv.refl {rk : Prop} {g : Gen TM} {r : Nat → Nat} (hd : g.drop = false) (hl : TermL g.blocks g.bo)
-    (hr : rk → RankOK g.blocks r) : Inv rk g r g 1 r :=
-  ⟨hd, hl, Nat.le_refl _, fun k b h => ⟨b, h, rfl⟩, Nat.one_pos, hr, fun x _ => (Nat.one_mul _).symm⟩
+theorem Inv.refl {rk : Prop} {Q : Nat → Prop} {g : Gen TM} {r : Nat → Nat} (hd : g.drop = false) (hl : TermL g.blocks g.bo)
+    (hr : rk → RankOK g.blocks r) (hq : TgQ Q g.blocks) : Inv Q rk g r g 1 r :=
+  ⟨hd, hl, Nat.le_refl _, fun k b h => ⟨b, h, rfl⟩, Nat.one_pos, hr, fun x _ => (Nat.one_mul _).symm, hq⟩
 
-theorem Inv.trans {rk : Prop} {gi g g' : Gen TM} {r r1 r2 : Nat → Nat} {B B' : Nat}
-    (h : Inv rk gi r g B r1) (h' : Inv rk g r1 g' B' r2) : Inv rk gi r g' (B' * B) r2 :=
+theorem Inv.trans {rk : Prop} {Q : Nat → Prop} {gi g g' : Gen TM} {r r1 r2 : Nat → Nat} {B B' : Nat}
+    (h : Inv Q rk gi r g B r1) (h' : Inv Q rk g r1 g' B' r2) : Inv Q rk gi r g' (B' * B) r2 :=
   ⟨h'.drop, h'.loc, Nat.le_trans h.bo h'.bo, fun k b hb => (by
       obtain ⟨b1, hb1, hp1⟩ := h.par k b hb
       obtain ⟨b2, hb2, hp2⟩ := h'.par k b1 hb1
       exact ⟨b2, hb2, hp2.trans hp1⟩), Nat.mul_pos h'.pos h.pos, h'.rank, fun x hx => (by
-      rw [h'.sc x (Nat.lt_of_lt_of_le hx h.bo), h.sc x hx, Nat.mul_assoc])⟩
+      rw [h'.sc x (Nat.lt_of_lt_of_le hx h.bo), h.sc x hx, Nat.mul_assoc]), h'.tq⟩
 
-theorem Inv.nob {rk : Prop} {gi g g' : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv rk gi r g B r1)
-    (hb : g'.blocks = g.blocks) (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop) : Inv rk gi r g' B r1 :=
+theorem Inv.nob {rk : Prop} {Q : Nat → Prop} {gi g g' : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv Q rk gi r g B r1)
+    (hb : g'.blocks = g.blocks) (hbo : g'.bo = g.bo) (hd : g'.drop = g.drop) : Inv Q rk gi r g' B r1 :=
   ⟨hd.trans I.drop, (by rw [hb, hbo]; exact I.loc), (by rw [hbo]; exact I.bo), (by rw [hb]; exact I.par), I.pos,
-    (by rw [hb]; exact I.rank), I.sc⟩
+    (by rw [hb]; exact I.rank), I.sc, (by rw [hb]; exact I.tq)⟩
 
-theorem Inv.ext {rk : Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv rk gi r g B r1) :
+theorem Inv.ext {rk : Prop} {Q : Nat → Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv Q rk gi r g B r1) :
     Ext gi.blocks g.blocks := fun k b h => by
   obtain ⟨b', hb', hp⟩ := I.par k b h
   exact ⟨b', hb', fun hn => by rw [hp]; exact hn⟩
 
-theorem Inv.lt {rk : Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv rk gi r g B r1) {x y : Nat}
+theorem Inv.lt {rk : Prop} {Q : Nat → Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv Q rk gi r g B r1) {x y : Nat}
     (hx : x < gi.bo) (hy : y < gi.bo) (h : r x < r y) : r1 x < r1 y := by
   rw [I.sc x hx, I.sc y hy]; exact mul_lt_l I.pos h
 
 /-- **A stage of new blocks**: (TERM) on single blocks is kept, and a rank of `g` goes on to `g'`, where every
 new block is below `B' * (m + 1)` when the old labels `P` that the new blocks jump to are at most `m`. -/
-theorem Grow.inv {rk : Prop} {P : Nat → Prop} {g g' : Gen TM} {r1 : Nat → Nat} (G : Grow P g g')
+theorem Grow.inv {rk : Prop} {Q : Nat → Prop} {P : Nat → Prop} {g g' : Gen TM} {r1 : Nat → Nat} (G : Grow P g g')
     (hl : TermL g.blocks g.bo) (hr : rk → RankOK g.blocks r1) (m : Nat)
-    (hm : rk → ∀ t, P t → t < g.bo → r1 t ≤ m) :
-    ∃ B' r2, Inv rk g r1 g' B' r2 ∧ (rk → ∀ x, Lp P g g' x → r2 x < B' * (m + 1)) := by
+    (hm : rk → ∀ t, P t → t < g.bo → r1 t ≤ m)
+    (hq : TgQ Q g.blocks) (hP : ∀ t, P t → Q t) (hn : ∀ t, g.bo ≤ t → Q t) :
+    ∃ B' r2, Inv Q rk g r1 g' B' r2 ∧ (rk → ∀ x, Lp P g g' x → r2 x < B' * (m + 1)) := by
   obtain ⟨B', hB'⟩ : ∃ B', B' = g'.bo - g.bo + 1 := ⟨_, rfl⟩
   have E : Ext g.blocks g'.blocks := fun k b h => ⟨b, (by rw [G.old k (hl.lab k b h).2]; exact h), id⟩
   have hbo := G.bo
   refine ⟨B', fun x => if x < g.bo then B' * r1 x else B' * m + (x - g.bo) + 1,
     ⟨G.drop, ⟨Nat.lt_of_lt_of_le hl.pos G.bo, fun k b hb => ?_, fun k b hb => ?_⟩, G.bo,
       fun k b h => ⟨b, (by rw [G.old k (hl.lab k b h).2]; exact h), rfl⟩, (by omega), fun hk o b hb t ht => ?_,
-      fun x hx => (by show (if x < g.bo then _ else _) = _; rw [if_pos hx])⟩, fun hk x L => ?_⟩
+      fun x hx => (by show (if x < g.bo then _ else _) = _; rw [if_pos hx]), G.tgQ hq hP hn⟩, fun hk x L => ?_⟩
   · by_cases hk : k < g.bo
     · rw [G.old k hk] at hb
       exact ⟨(hl.lab k b hb).1, Nat.lt_of_lt_of_le (hl.lab k b hb).2 G.bo⟩
@@ -593,12 +629,13 @@ theorem Grow.inv {rk : Prop} {P : Nat → Prop} {g g' : Gen TM} {r1 : Nat → Na
 
 /-- **A block that is there gets another body and terminator** (`+emir` at `head`, `last`, `plain`, `epil`): the
 same parameters, a terminator that is well formed, and targets of a smaller rank. -/
-theorem Inv.put {rk : Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv rk gi r g B r1) {o : Nat}
+theorem Inv.put {rk : Prop} {Q : Nat → Prop} {gi g : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv Q rk gi r g B r1) {o : Nat}
     {b0 b : Blob} (hb : HoonMap.get g.blocks o = some b0) (hp : b.par = b0.par) (hf : FinOK g.blocks b.fin)
-    (hr : rk → ∀ t ∈ finTargets b.fin, r1 t < r1 o) :
-    Inv rk gi r { g with blocks := HoonMap.put g.blocks o b } B r1 := by
+    (hr : rk → ∀ t ∈ finTargets b.fin, r1 t < r1 o)
+    (hq : (∀ t ∈ finTargets b.fin, Q t) ∧ (∀ t, bomLabel b.fin = some t → Q t)) :
+    Inv Q rk gi r { g with blocks := HoonMap.put g.blocks o b } B r1 := by
   refine ⟨I.drop, I.loc.put_old hb hf (fun h => by rw [hp]; exact h), I.bo, fun k x h => ?_, I.pos,
-    fun hk k x hx t ht => ?_, I.sc⟩
+    fun hk k x hx t ht => ?_, I.sc, I.tq.put hq⟩
   · obtain ⟨b', hb', hp'⟩ := I.par k x h
     show ∃ b'', HoonMap.get (HoonMap.put g.blocks o b) k = some b'' ∧ b''.par = x.par
     rw [HoonMap.get_put]
@@ -654,15 +691,18 @@ theorem jumpOpR_leaf (b : Bell) (rin : Option Noun) (rub : Nat) :
 
 /-- **`flag`** (Hoon 5361): the tries in front of `head`, the flag tested at `last`.  `head` and `last` are the
 two hops that `+soft-emit` read at its entry state `gi`. -/
-theorem softFlag_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
+theorem softFlag_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
     {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {fail : Nat} {g g' : Gen TM} {f : Nat} {B : Nat}
     {r1 : Nat → Nat} {hed las : Blob}
-    (h : softFlag s ops tries ht lt fail g = some (f, g')) (I : Inv rk gi r g B r1)
+    (h : softFlag s ops tries ht lt fail g = some (f, g')) (I : Inv Q rk gi r g B r1)
     (hH : HoonMap.get gi.blocks s.head = some hed) (hHp : hed.par = []) (hHf : hed.fin = Termin.hop ht)
     (hL : HoonMap.get gi.blocks s.last = some las) (hLp : las.par = []) (hLf : las.fin = Termin.hop lt)
     (hLa : lt.args = []) (hgi : TermL gi.blocks gi.bo) (hri : rk → RankOK gi.blocks r)
-    (hF : fail < g.bo ∧ (HoonMap.get g.blocks fail).isSome = true) (hFr : rk → r1 fail < r1 s.last) :
-    ∃ B' r2, Inv rk gi r g' B' r2 := by
+    (hF : fail < g.bo ∧ (HoonMap.get g.blocks fail).isSome = true) (hFr : rk → r1 fail < r1 s.last)
+    (hqi : TgQ Q gi.blocks) (hn : ∀ t, gi.bo ≤ t → Q t) (hFQ : Q fail) :
+    ∃ B' r2, Inv Q rk gi r g' B' r2 := by
+  have hQht : Q ht.there := (hqi _ _ hH).1 _ (by rw [hHf]; exact hop_mem ht)
+  have hQlt : Q lt.there := (hqi _ _ hL).1 _ (by rw [hLf]; exact hop_mem lt)
   have hhead : s.head < gi.bo := (hgi.lab _ _ hH).2
   have hlast : s.last < gi.bo := (hgi.lab _ _ hL).2
   have hhtS : (HoonMap.get gi.blocks ht.there).isSome = true :=
@@ -676,7 +716,7 @@ theorem softFlag_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} 
   obtain ⟨hb1, hbo1, hd1⟩ := NoB.re g f0 g1 e1
   obtain ⟨fla, g2, e2, h⟩ := bindC_some h
   obtain ⟨hb2, hbo2, hd2⟩ := NoB.reN _ g1 fla g2 e2
-  have I2 : Inv rk gi r g2 B r1 := (I.nob hb1 hbo1 hd1).nob hb2 hbo2 hd2
+  have I2 : Inv Q rk gi r g2 B r1 := (I.nob hb1 hbo1 hd1).nob hb2 hbo2 hd2
   have hF2 : fail < g2.bo ∧ (HoonMap.get g2.blocks fail).isSome = true := by
     rw [hbo2, hbo1, hb2, hb1]; exact hF
   obtain ⟨x, g3, e3, h⟩ := bindC_some h
@@ -687,6 +727,9 @@ theorem softFlag_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} 
   obtain ⟨G3, S3, L3⟩ := softFlagLoop_grow f0 _ _ _ _ _ _ e3 G2 Lht
   obtain ⟨B3, r3, I3, hb3⟩ := G3.inv I2.loc I2.rank (r1 ht.there)
     (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
+    I2.tq (fun t ht' => by rw [ht']; exact hQht) (fun t h => hn t (Nat.le_trans I2.bo h))
+  have hQfirst : Q first := L3.tgt.elim (fun e => by have e' : first = ht.there := e; rw [e']; exact hQht)
+    (fun h => hn _ (Nat.le_trans I2.bo h))
   have I03 := I2.trans I3
   have hhead2 : s.head < g2.bo := Nat.lt_of_lt_of_le hhead I2.bo
   have hlast2 : s.last < g2.bo := Nat.lt_of_lt_of_le hlast I2.bo
@@ -700,6 +743,7 @@ theorem softFlag_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} 
       show r3 first < r3 s.head
       rw [I3.sc _ hhead2]
       exact bnd (hb3 hk first L3) (I2.lt (hgi.ltS hhtS) hhead (hrh hk)))
+    (tq_of rfl (fun t ht' => by have e := mem_hop ht'; subst e; exact hQfirst))
   obtain ⟨u', g5, e5, h⟩ := bindC_some h
   rw [emir_eqF _ _ I4.drop] at e5
   cases e5
@@ -718,17 +762,24 @@ theorem softFlag_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} 
         show r3 fail < r3 s.last
         rw [I3.sc _ hF2.1, I3.sc _ hlast2]
         exact mul_lt_l I3.pos (hFr hk))
+    (tq_of rfl (fun t ht' => by
+      have ht'' : t ∈ [lt.there, fail] := ht'
+      simp only [List.mem_cons, List.not_mem_nil, or_false] at ht''
+      rcases ht'' with e | e
+      · rw [e]; exact hQlt
+      · rw [e]; exact hFQ))
   exact ⟨_, _, I5⟩
 
 theorem emir_facts {g g' : Gen TM} {o : Nat} {b : Blob} {u : Unit} (he : emir o b g = some (u, g'))
     (hd : g.drop = false) : g' = { g with blocks := HoonMap.put g.blocks o b } := by
   rw [emir_eqF _ _ hd] at he; cases he; rfl
 
-theorem Inv.emir {rk : Prop} {gi g g' : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv rk gi r g B r1) {o : Nat}
+theorem Inv.emir {rk : Prop} {Q : Nat → Prop} {gi g g' : Gen TM} {r r1 : Nat → Nat} {B : Nat} (I : Inv Q rk gi r g B r1) {o : Nat}
     {b0 b : Blob} {u : Unit} (he : emir o b g = some (u, g')) (hb : HoonMap.get g.blocks o = some b0)
-    (hp : b.par = b0.par) (hf : FinOK g.blocks b.fin) (hr : rk → ∀ t ∈ finTargets b.fin, r1 t < r1 o) :
-    Inv rk gi r g' B r1 := by
-  rw [emir_facts he I.drop]; exact I.put hb hp hf hr
+    (hp : b.par = b0.par) (hf : FinOK g.blocks b.fin) (hr : rk → ∀ t ∈ finTargets b.fin, r1 t < r1 o)
+    (hq : (∀ t ∈ finTargets b.fin, Q t) ∧ (∀ t, bomLabel b.fin = some t → Q t)) :
+    Inv Q rk gi r g' B r1 := by
+  rw [emir_facts he I.drop]; exact I.put hb hp hf hr hq
 
 theorem emir_bo {g g' : Gen TM} {o : Nat} {b : Blob} {u : Unit} (he : emir o b g = some (u, g'))
     (hd : g.drop = false) : g'.bo = g.bo := by rw [emir_facts he hd]
@@ -744,18 +795,19 @@ theorem emir_ne {g g' : Gen TM} {o : Nat} {b : Blob} {u : Unit} (he : emir o b g
   rw [HoonMap.get_put, if_neg hx]
 
 /-- **The `%mean` branch of `+soft-emit`** (Hoon 5411 to 5431) with the flag path of the tries. -/
-theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
+theorem softEmitMean_inv {rk : Prop} {Q : Nat → Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCall} {ops : List Pole}
     {tries : List (Nat × Nat × Need)} {ht lt : Jmp} {aux : Option (Nat × Noun)} {out plain : Nat}
     {wal : List SoftWalk} {kon : List Pole} {rub : Nat} {g g' : Gen TM} {B : Nat} {r1 : Nat → Nat}
     {hed las : Blob}
     (h : softEmitMean aux out plain (fun fail => softFlag s ops tries ht lt fail) wal kon rub g = some ((), g'))
-    (I : Inv rk gi r g B r1)
+    (I : Inv Q rk gi r g B r1)
     (hH : HoonMap.get gi.blocks s.head = some hed) (hHp : hed.par = []) (hHf : hed.fin = Termin.hop ht)
     (hL : HoonMap.get gi.blocks s.last = some las) (hLp : las.par = []) (hLf : las.fin = Termin.hop lt)
     (hLa : lt.args = []) (hgi : TermL gi.blocks gi.bo) (hri : rk → RankOK gi.blocks r)
     (E1 : (HoonMap.get gi.blocks out).isSome = true) (E2 : (HoonMap.get gi.blocks plain).isSome = true)
-    (E3 : rk → r out < r s.last ∧ r out < r plain) :
-    ∃ B' r2, Inv rk gi r g' B' r2 := by
+    (E3 : rk → r out < r s.last ∧ r out < r plain)
+    (hqi : TgQ Q gi.blocks) (hn : ∀ t, gi.bo ≤ t → Q t) (hQo : Q out) :
+    ∃ B' r2, Inv Q rk gi r g' B' r2 := by
   cases aux with
   | none => unfold Comp.softEmitMean at h; cases h
   | some p =>
@@ -763,7 +815,7 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
     unfold Comp.softEmitMean at h
     obtain ⟨rum, g1, e1, h⟩ := bindC_some h
     obtain ⟨hb1, hbo1, hd1⟩ := NoB.re g rum g1 e1
-    have I1 : Inv rk gi r g1 B r1 := I.nob hb1 hbo1 hd1
+    have I1 : Inv Q rk gi r g1 B r1 := I.nob hb1 hbo1 hd1
     have hout : out < gi.bo := hgi.ltS E1
     have hplain : plain < gi.bo := hgi.ltS E2
     have hlast : s.last < gi.bo := (hgi.lab _ _ hL).2
@@ -777,6 +829,9 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
     obtain ⟨fail, g4, e4, h⟩ := bindC_some h
     obtain ⟨G4, S4, L4⟩ := softWalksM_grow _ _ _ _ _ e4 G3 L3
     obtain ⟨Ba, ra, Ia, hba⟩ := G4.inv I1.loc I1.rank (r1 out) (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
+      I1.tq (fun t ht' => by rw [ht']; exact hQo) (fun t h => hn t (Nat.le_trans I1.bo h))
+    have hQjoin : Q join := L2.tgt.elim (fun e => by rw [e]; exact hQo) (fun h => hn _ (Nat.le_trans I1.bo h))
+    have hQfail : Q fail := L4.tgt.elim (fun e => by rw [e]; exact hQo) (fun h => hn _ (Nat.le_trans I1.bo h))
     have I04 := I1.trans Ia
     have Lj4 : Lp (fun t => t = out) g1 g4 join := (L2.stay S3).stay S4
     have Bj4 := (S3.trans S4).get L2.lt Bj
@@ -796,6 +851,7 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
           show ra join < ra plain
           rw [Ia.sc _ hplain1]
           exact bnd (hba hk join Lj4) (I1.lt hout hplain (E3 hk).2))
+        (tq_of rfl (fun t ht' => by rw [mem_hop ht']; exact hQjoin))
       obtain ⟨f, g7, e7, h⟩ := bindC_some h
       obtain ⟨B7, r7, I7⟩ := softFlag_inv e7 I6 hH hHp hHf hL hLp hLf hLa hgi hri
         ⟨(by rw [emir_bo e6 Ia.drop]; exact L4.lt), emir_isSome e6 Ia.drop L4.blk⟩
@@ -803,6 +859,7 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
           show ra fail < ra s.last
           rw [Ia.sc _ hlast1]
           exact bnd (hba hk fail L4) (I1.lt hout hlast (E3 hk).1))
+        hqi hn hQfail
       obtain ⟨epi, g8, e8, h⟩ := bindC_some h
       obtain ⟨eg8, hepi⟩ := blobAt_some e8
       rw [eg8] at h
@@ -839,8 +896,12 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
         obtain ⟨G9, S9, L9, -, -⟩ := emit_grow e9 G7 hbm hnl (key g7 (Stay.refl _))
         obtain ⟨epb, g10, e10, h⟩ := bindC_some h
         obtain ⟨G10, S10, L10, -, -⟩ := emit_grow e10 G9 hbm hnl (key g9 S9)
+        have hQt : Q t.there := (I7.tq _ _ hepi).1 _ (by rw [hfin]; exact hop_mem t)
         obtain ⟨Bb, rb, Ib, hbb⟩ := G10.inv I7.loc I7.rank (r7 t.there)
           (fun _ x hx _ => by rw [hx]; exact Nat.le_refl _)
+          I7.tq (fun x hx => by rw [hx]; exact hQt) (fun x h => hn x (Nat.le_trans I7.bo h))
+        have hQa : Q epa := L9.tgt.elim (fun e => by rw [e]; exact hQt) (fun h => hn _ (Nat.le_trans I7.bo h))
+        have hQb : Q epb := L10.tgt.elim (fun e => by rw [e]; exact hQt) (fun h => hn _ (Nat.le_trans I7.bo h))
         have I010 := I7.trans Ib
         have hepi10 := (S9.trans S10).get hepil hepi
         have I11 := I010.emir h hepi10 hep.symm
@@ -855,6 +916,12 @@ theorem softEmitMean_inv {rk : Prop} {gi : Gen TM} {r : Nat → Nat} {s : SoftCa
             rcases hx' with e | e
             · rw [e]; exact bnd (hbb hk epa (L9.stay S10)) hlt
             · rw [e]; exact bnd (hbb hk epb L10) hlt)
+          (tq_of rfl (fun x hx => by
+            have hx' : x ∈ [epa, epb] := hx
+            simp only [List.mem_cons, List.not_mem_nil, or_false] at hx'
+            rcases hx' with e | e
+            · rw [e]; exact hQa
+            · rw [e]; exact hQb))
         exact ⟨_, _, I11⟩
 
 /-! ## `+soft-emit` and `+soft-done` -/
@@ -868,8 +935,8 @@ structure SoftEnt (rk : Prop) (g : Gen TM) (r : Nat → Nat) (s : SoftCall) : Pr
   last : s.kin ≠ 1 → (HoonMap.get g.blocks s.last).isSome = true
   rank : rk → s.kin ≠ 1 → r s.out < r s.last ∧ r s.out < r s.plain
 
-theorem SoftEnt.lift {rk : Prop} {g g1 : Gen TM} {r r1 : Nat → Nat} {B : Nat} {s : SoftCall}
-    (E : SoftEnt rk g r s) (I : Inv rk g r g1 B r1) (hl : TermL g.blocks g.bo) : SoftEnt rk g1 r1 s :=
+theorem SoftEnt.lift {rk : Prop} {Q : Nat → Prop} {g g1 : Gen TM} {r r1 : Nat → Nat} {B : Nat} {s : SoftCall}
+    (E : SoftEnt rk g r s) (I : Inv Q rk g r g1 B r1) (hl : TermL g.blocks g.bo) : SoftEnt rk g1 r1 s :=
   ⟨fun hk => I.ext.isSome (E.out hk), fun hk => (by
       obtain ⟨b, hb, hp⟩ := E.plain hk
       obtain ⟨b', hb', hp'⟩ := I.par _ _ hb
@@ -880,10 +947,12 @@ theorem SoftEnt.lift {rk : Prop} {g g1 : Gen TM} {r r1 : Nat → Nat} {B : Nat} 
 
 /-- **`+soft-emit` keeps (TERM), from its return**: at a state that does not drop code, with (TERM) on single
 blocks and (where `rk`) a rank that falls along the jumps, and an entry with (SOFT-ENT). -/
-theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : Nat → Nat}
+theorem softEmit_inv {rk : Prop} {Q : Nat → Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : Nat → Nat}
     (h : softEmit o s g = some ((), g')) (hd : g.drop = false) (hl : TermL g.blocks g.bo)
-    (hr : rk → RankOK g.blocks r) (E : SoftEnt rk g r s) : ∃ B r', Inv rk g r g' B r' := by
-  have I0 : Inv rk g r g 1 r := Inv.refl hd hl hr
+    (hr : rk → RankOK g.blocks r) (E : SoftEnt rk g r s)
+    (hq : TgQ Q g.blocks) (hn : ∀ t, g.bo ≤ t → Q t) (hQo : s.kin ≠ 1 → Q s.out) :
+    ∃ B r', Inv Q rk g r g' B r' := by
+  have I0 : Inv Q rk g r g 1 r := Inv.refl hd hl hr hq
   unfold Comp.softEmit at h
   split at h
   · have h' : some ((), g) = some ((), g') := h
@@ -896,7 +965,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
       obtain ⟨x, g1, e1, h⟩ := bindC_some h
       obtain ⟨opsC, topsC⟩ := x
       obtain ⟨hb1, hbo1, hd1⟩ := NoB.softCutsM _ _ _ _ _ _ _ _ _ _ e1
-      have I1 : Inv rk g r g1 1 r := I0.nob hb1 hbo1 hd1
+      have I1 : Inv Q rk g r g1 1 r := I0.nob hb1 hbo1 hd1
       dsimp only at h
       split at h
       · cases h
@@ -907,7 +976,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
         try dsimp only at h
         split at h
         · exact ⟨_, _, I1.emir h hH1 hHp.symm (I1.loc.fin s.head hed hH1)
-            (fun hk t ht' => I1.rank hk s.head hed hH1 t ht')⟩
+            (fun hk t ht' => I1.rank hk s.head hed hH1 t ht') (I1.tq s.head hed hH1)⟩
         · obtain ⟨x, g3, e3, h⟩ := bindC_some h
           obtain ⟨las, lt⟩ := x
           obtain ⟨eg3, hL1, hLp, hLf, hLa⟩ := hopOf_some e3
@@ -916,27 +985,30 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
           obtain ⟨x, g4, e4, h⟩ := bindC_some h
           obtain ⟨wal, kon, rub⟩ := x
           obtain ⟨hb4, hbo4, hd4⟩ := NoB.softConsM _ _ _ _ _ _ _ e4
-          have I4 : Inv rk g r g4 1 r := I1.nob hb4 hbo4 hd4
+          have I4 : Inv Q rk g r g4 1 r := I1.nob hb4 hbo4 hd4
           have hH : HoonMap.get g.blocks s.head = some hed := by rw [← hb1]; exact hH1
           have hL : HoonMap.get g.blocks s.last = some las := by rw [← hb1]; exact hL1
           have hlast : s.last < g.bo := (hl.lab _ _ hL).2
           have hltS : (HoonMap.get g.blocks lt.there).isSome = true :=
             (hl.fin _ _ hL).tgt _ (by rw [hLf]; exact hop_mem lt)
           have hrl : rk → r lt.there < r s.last := fun hk => hr hk _ _ hL _ (by rw [hLf]; exact hop_mem lt)
+          have hQlt : Q lt.there := (hq _ _ hL).1 _ (by rw [hLf]; exact hop_mem lt)
           try dsimp only at h
           split at h
           · rename_i hk2
             have hk1 : s.kin ≠ 1 := by omega
             exact softEmitMean_inv h I4 hH hHp hHf hL hLp hLf hLa hl hr (E.out hk1)
-              (by obtain ⟨b, hb, -⟩ := E.plain hk1; rw [hb]; rfl) (fun hk => E.rank hk hk1)
+              (by obtain ⟨b, hb, -⟩ := E.plain hk1; rw [hb]; rfl) (fun hk => E.rank hk hk1) hq hn (hQo hk1)
           · obtain ⟨pes, g5, e5, h⟩ := bindC_some h
-            have star : ∃ B5 r5, Inv rk g r g5 B5 r5 ∧ pes < g5.bo ∧ (HoonMap.get g5.blocks pes).isSome = true ∧
-                (rk → r5 pes < r5 s.last) := by
+            have star : ∃ B5 r5, Inv Q rk g r g5 B5 r5 ∧ pes < g5.bo ∧ (HoonMap.get g5.blocks pes).isSome = true ∧
+                Q pes ∧ (rk → r5 pes < r5 s.last) := by
               split at e5
               · have G : Grow (fun _ => False) g4 g4 := Grow.refl _ I4.drop (fun k b hb => (I4.loc.lab k b hb).2)
                 obtain ⟨G5, S5, L5, -, -⟩ := emit_leaf e5 G (jumpOpR_leaf _ _ _).1 (jumpOpR_leaf _ _ _).2
                 obtain ⟨B5, r5, I5, hb5⟩ := G5.inv I4.loc I4.rank 0 (fun _ t ht' _ => ht'.elim)
-                refine ⟨_, _, I4.trans I5, L5.lt, L5.blk, fun hk => ?_⟩
+                  I4.tq (fun t ht' => ht'.elim) (fun t h => hn t (Nat.le_trans I4.bo h))
+                refine ⟨_, _, I4.trans I5, L5.lt, L5.blk,
+                  L5.tgt.elim (fun e => e.elim) (fun h => hn _ (Nat.le_trans I4.bo h)), fun hk => ?_⟩
                 rw [I5.sc _ (Nat.lt_of_lt_of_le hlast I4.bo)]
                 exact bnd (hb5 hk pes L5) (Nat.lt_of_le_of_lt (Nat.zero_le _) (hrl hk))
               · split at e5
@@ -948,7 +1020,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   obtain ⟨hbb, hbob, hdb⟩ := NoB.re _ _ _ eb
                   obtain ⟨merged, gc, ec, e5⟩ := bindC_some e5
                   obtain ⟨hbc, hboc, hdc⟩ := NoB.re _ _ _ ec
-                  have Ic : Inv rk g r gc 1 r := ((I4.nob hba hboa hda).nob hbb hbob hdb).nob hbc hboc hdc
+                  have Ic : Inv Q rk g r gc 1 r := ((I4.nob hba hboa hda).nob hbb hbob hdb).nob hbc hboc hdc
                   have E1 := E.out hk1
                   obtain ⟨bp, hbp, hpp⟩ := E.plain hk1
                   have hout : s.out < g.bo := hl.ltS E1
@@ -963,6 +1035,9 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   obtain ⟨Gd, Sd, Ld, Bm, hmn⟩ := emit_hop0 ed G Lout
                   obtain ⟨Bd, rd, Id, hbd⟩ := Gd.inv Ic.loc Ic.rank (r s.out)
                     (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
+                    Ic.tq (fun t ht' => by rw [ht']; exact hQo hk1) (fun t h => hn t (Nat.le_trans Ic.bo h))
+                  have hQm : Q merge :=
+                    Ld.tgt.elim (fun e => by rw [e]; exact hQo hk1) (fun h => hn _ (Nat.le_trans Ic.bo h))
                   have I0d := Ic.trans Id
                   obtain ⟨u, ge, ee, e5⟩ := bindC_some e5
                   obtain ⟨bp', hbp', hpp'⟩ := I0d.par _ _ hbp
@@ -972,6 +1047,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                       show rd merge < rd s.plain
                       rw [Id.sc _ hplainc]
                       exact bnd (hbd hk merge Ld) (E.rank hk hk1).2)
+                    (tq_of rfl (fun t ht' => by rw [mem_hop ht']; exact hQm))
                   have hmne : merge ≠ s.plain := by omega
                   have Bm' := (emir_ne ee Id.drop hmne).trans Bm
                   have Ge : Grow (fun t => t = merge) ge ge :=
@@ -981,7 +1057,10 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   obtain ⟨G5, S5, L5, -, -⟩ := emit_hopA e5 Ge Lm Bm' (by simp)
                   obtain ⟨B5, r5, I5, hb5⟩ := G5.inv Ie.loc Ie.rank (rd merge)
                     (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
-                  refine ⟨_, _, Ie.trans I5, L5.lt, L5.blk, fun hk => ?_⟩
+                    Ie.tq (fun t ht' => by rw [ht']; exact hQm) (fun t h => hn t (Nat.le_trans Ie.bo h))
+                  refine ⟨_, _, Ie.trans I5, L5.lt, L5.blk,
+                    L5.tgt.elim (fun e => by rw [e]; exact hQm) (fun h => hn _ (Nat.le_trans Ie.bo h)),
+                    fun hk => ?_⟩
                   have hlaste : s.last < ge.bo := by
                     rw [emir_bo ee Id.drop]; exact Nat.lt_of_lt_of_le hlastc Gd.bo
                   rw [I5.sc _ hlaste]
@@ -990,7 +1069,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   rw [Id.sc _ hlastc]
                   exact bnd (hbd hk merge Ld) (E.rank hk hk1).1
                 · cases e5
-            obtain ⟨B5, r5, I5, hp5, hps5, hpr5⟩ := star
+            obtain ⟨B5, r5, I5, hp5, hps5, hQp, hpr5⟩ := star
             have hlast5 : s.last < g5.bo := Nat.lt_of_lt_of_le hlast I5.bo
             have G5 : Grow (fun t => t = pes) g5 g5 := Grow.refl _ I5.drop (fun k b hb => (I5.loc.lab k b hb).2)
             obtain ⟨fail0, g6, e6, h⟩ := bindC_some h
@@ -999,6 +1078,9 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
             obtain ⟨G7, S7, L7⟩ := softWalksM_grow _ _ _ _ _ e7 G6 L6
             obtain ⟨B7, r7, I7, hb7⟩ := G7.inv I5.loc I5.rank (r5 pes)
               (fun _ t ht' _ => by rw [ht']; exact Nat.le_refl _)
+              I5.tq (fun t ht' => by rw [ht']; exact hQp) (fun t h => hn t (Nat.le_trans I5.bo h))
+            have hQfail : Q fail :=
+              L7.tgt.elim (fun e => by rw [e]; exact hQp) (fun h => hn _ (Nat.le_trans I5.bo h))
             have I07 := I5.trans I7
             have hfr : rk → r7 fail < r7 s.last := fun hk => by
               rw [I7.sc _ hlast5]; exact bnd (hb7 hk fail L7) (hpr5 hk)
@@ -1011,6 +1093,7 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
             · cases h
             · obtain ⟨f, g9, e9, h⟩ := bindC_some h
               obtain ⟨B9, r9, I9⟩ := softFlag_inv e9 I07 hH hHp hHf hL hLp hLf hLa hl hr ⟨L7.lt, L7.blk⟩ hfr
+                hq hn hQfail
               have h' : some ((), g9) = some ((), g') := h
               cases h'
               exact ⟨_, _, I9⟩
@@ -1026,12 +1109,20 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   rcases ht' with e | e
                   · rw [e]; exact Nat.le_max_left _ _
                   · rw [e]; exact Nat.le_max_right _ _)
+                I07.tq (fun t ht' => by
+                  rcases ht' with e | e
+                  · rw [e]; exact hQlt
+                  · rw [e]; exact hQfail) (fun t h => hn t (Nat.le_trans I07.bo h))
+              have hQfirst : Q first := L9.tgt.elim
+                (fun e => e.elim (fun e => by rw [e]; exact hQlt) (fun e => by rw [e]; exact hQfail))
+                (fun h => hn _ (Nat.le_trans I07.bo h))
               have I09 := I07.trans I9
               have hlast7 : s.last < g7.bo := Nat.lt_of_lt_of_le hlast I07.bo
               obtain ⟨u, g10, e10, h⟩ := bindC_some h
               obtain ⟨bh, hbh, hph⟩ := I09.par _ _ hH
               have I10 := I09.emir e10 hbh (hph.trans hHp).symm ((hl.fin _ _ hH).ext I09.ext) (fun hk t ht' =>
                 I09.lt (hl.ltS ((hl.fin _ _ hH).tgt t ht')) (hl.lab _ _ hH).2 (hr hk _ _ hH t ht'))
+                (hq s.head hed hH)
               obtain ⟨bl, hbl, hpl⟩ := I10.par _ _ hL
               have I11 := I10.emir h hbl (hpl.trans hLp).symm
                 (FinOK.hop (t := jmp0 first) (emir_isSome e10 I9.drop L9.blk) rfl) (fun hk t ht' => by
@@ -1039,27 +1130,31 @@ theorem softEmit_inv {rk : Prop} {o : Nat} {s : SoftCall} {g g' : Gen TM} {r : N
                   show r9 first < r9 s.last
                   rw [I9.sc _ hlast7]
                   exact bnd (hb9 hk first L9) (Nat.max_lt.mpr ⟨I07.lt (hl.ltS hltS) hlast (hrl hk), hfr hk⟩))
+                (tq_of rfl (fun t ht' => by rw [mem_hop ht']; exact hQfirst))
               exact ⟨_, _, I11⟩
 
 /-- **The fold of `+soft-done` keeps (TERM), from its return.** -/
-theorem softDoneL_inv {rk : Prop} : ∀ (l : List (Nat × SoftCall)) (g g' : Gen TM) (r : Nat → Nat),
+theorem softDoneL_inv {rk : Prop} {Q : Nat → Prop} : ∀ (l : List (Nat × SoftCall)) (g g' : Gen TM) (r : Nat → Nat),
     softDoneL softEmit l g = some ((), g') → g.drop = false → TermL g.blocks g.bo → (rk → RankOK g.blocks r) →
-    (∀ x ∈ l, SoftEnt rk g r x.2) → ∃ B r', Inv rk g r g' B r' := by
+    (∀ x ∈ l, SoftEnt rk g r x.2) → TgQ Q g.blocks → (∀ t, g.bo ≤ t → Q t) →
+    (∀ x ∈ l, x.2.kin ≠ 1 → Q x.2.out) → ∃ B r', Inv Q rk g r g' B r' := by
   intro l
   induction l with
   | nil =>
-    intro g g' r h hd hl hr hE
+    intro g g' r h hd hl hr hE hq hn hO
     unfold Comp.softDoneL at h
     have h' : some ((), g) = some ((), g') := h
-    cases h'; exact ⟨1, r, Inv.refl hd hl hr⟩
+    cases h'; exact ⟨1, r, Inv.refl hd hl hr hq⟩
   | cons x rest ih =>
-    intro g g' r h hd hl hr hE
+    intro g g' r h hd hl hr hE hq hn hO
     obtain ⟨o, s⟩ := x
     unfold Comp.softDoneL at h
     obtain ⟨u, g1, e1, h⟩ := bindC_some h
-    obtain ⟨B1, r1, I1⟩ := softEmit_inv e1 hd hl hr (hE (o, s) (List.mem_cons_self ..))
+    obtain ⟨B1, r1, I1⟩ := softEmit_inv e1 hd hl hr (hE (o, s) (List.mem_cons_self ..)) hq hn
+      (hO (o, s) (List.mem_cons_self ..))
     obtain ⟨B2, r2, I2⟩ := ih g1 g' r1 h I1.drop I1.loc I1.rank
-      (fun x hx => (hE x (List.mem_cons_of_mem _ hx)).lift I1 hl)
+      (fun x hx => (hE x (List.mem_cons_of_mem _ hx)).lift I1 hl) I1.tq (fun t h => hn t (Nat.le_trans I1.bo h))
+      (fun x hx => hO x (List.mem_cons_of_mem _ hx))
     exact ⟨_, _, I1.trans I2⟩
 
 /-- **(TERM) on single blocks through `+soft-done`, from its return**, under (SOFT-ENT) without ranks. -/
@@ -1078,9 +1173,39 @@ theorem softDone_termL {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Trea
       obtain ⟨u, g'⟩ := p
       have h' : some g' = some g3 := h
       cases h'
-      obtain ⟨B, r', I⟩ := softDoneL_inv (rk := False) _ _ _ (fun _ => 0) hL (by simpa using hd) hl
-        (fun hk => hk.elim) hE
+      obtain ⟨B, r', I⟩ := softDoneL_inv (rk := False) (Q := fun _ => True) _ _ _ (fun _ => 0) hL
+        (by simpa using hd) hl (fun hk => hk.elim) hE (fun _ _ _ => ⟨fun _ _ => trivial, fun _ _ => trivial⟩)
+        (fun _ _ => trivial) (fun _ _ _ => trivial)
       exact ⟨I.loc, I.ext⟩
+
+/-- **`+soft-done` makes no label below `bo-gen` a target that was none**, from its return: every label that a
+block behind it jumps to, or names in a `%bom`, was a target before or is a new label, when the `out` of every
+entry that is no tail call is a target before (its `plain` hops to it: (SOFT-BLK)). -/
+theorem softDone_tgt {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapMap.tap s3 = some g3)
+    (hl : TermL s3.g.blocks s3.g.bo)
+    (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt False s3.g (fun _ => 0) x.2)
+    (hO : ∀ x ∈ TreapMap.tap s3.soft, x.2.kin ≠ 1 → Tgt s3.g.blocks x.2.out) :
+    ∀ t, Tgt g3.blocks t → Tgt s3.g.blocks t ∨ s3.g.bo ≤ t := by
+  have hq0 : TgQ (fun t => Tgt s3.g.blocks t ∨ s3.g.bo ≤ t) s3.g.blocks := fun k b hb =>
+    ⟨fun t ht => Or.inl ⟨k, b, hb, Or.inl ht⟩, fun t ht => Or.inl ⟨k, b, hb, Or.inr ht⟩⟩
+  have fin : TgQ (fun t => Tgt s3.g.blocks t ∨ s3.g.bo ≤ t) g3.blocks →
+      ∀ t, Tgt g3.blocks t → Tgt s3.g.blocks t ∨ s3.g.bo ≤ t := fun hq t ⟨k, b, hb, ht⟩ =>
+    ht.elim (fun ht => (hq k b hb).1 t ht) (fun ht => (hq k b hb).2 t ht)
+  unfold Comp.softDone at h
+  by_cases hd : s3.g.drop = true
+  · rw [if_pos hd] at h; cases h; exact fin hq0
+  · rw [if_neg hd] at h
+    cases hL : softDoneL softEmit (TreapMap.tap s3.soft) s3.g with
+    | none => rw [hL] at h; cases h
+    | some p =>
+      rw [hL] at h
+      obtain ⟨u, g'⟩ := p
+      have h' : some g' = some g3 := h
+      cases h'
+      obtain ⟨B, r', I⟩ := softDoneL_inv (rk := False) (Q := fun t => Tgt s3.g.blocks t ∨ s3.g.bo ≤ t) _ _ _
+        (fun _ => 0) hL (by simpa using hd) hl (fun hk => hk.elim) hE hq0 (fun _ h => Or.inr h)
+        (fun x hx hk => Or.inl (hO x hx hk))
+      exact fin I.tq
 
 /-- **(TERM) through `+soft-done`, from its return**, under (SOFT-ENT) with a rank. -/
 theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit TreapMap.tap s3 = some g3)
@@ -1098,7 +1223,9 @@ theorem softDone_term {s3 : GenSf TM} {g3 : Gen TM} (h : softDone softEmit Treap
       obtain ⟨u, g'⟩ := p
       have h' : some g' = some g3 := h
       cases h'
-      obtain ⟨B, r', I⟩ := softDoneL_inv (rk := True) _ _ _ r hL (by simpa using hd) ht.loc (fun _ => hr) hE
+      obtain ⟨B, r', I⟩ := softDoneL_inv (rk := True) (Q := fun _ => True) _ _ _ r hL (by simpa using hd) ht.loc
+        (fun _ => hr) hE (fun _ _ _ => ⟨fun _ _ => trivial, fun _ _ => trivial⟩) (fun _ _ => trivial)
+        (fun _ _ _ => trivial)
       exact ⟨⟨I.loc, ⟨r', I.rank trivial⟩⟩, I.ext⟩
 
 /-! ## `member`: what is proved of the tail, and what is left -/
@@ -1128,34 +1255,136 @@ theorem member_term {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK en
   have b3 : Blk s3.g nex.th.there := (P.th.blk.keep ho.keepsR.keep).keep k.g.keep
   refine ⟨T2, T3, d3, b3.resolve_left (by rw [d3]; simp)⟩
 
-/-- **What is left of `TailHyp.straight`**: (SOFT-ENT) with a rank at the state in front of `+soft-done`, and
-that no block behind `+soft-done` jumps to the entry block or names it in a `%bom`. -/
+/-- **(SOFT-ENT) from (SOFT-BLK)**: at a state that does not drop code, with (TERM) on single blocks and (where
+`rk`) any rank that falls along the jumps, an entry with (SOFT-BLK) has (SOFT-ENT): `plain` hops to `out`, and
+`last` is `plain` or hops to it, so the rank of `out` is below both. -/
+theorem softEnt_of_blk {rk : Prop} {g : Gen TM} {c : SoftCall} {r : Nat → Nat} (hd : g.drop = false)
+    (hl : TermL g.blocks g.bo) (hr : rk → RankOK g.blocks r) (h : SoftBlkP g c) : SoftEnt rk g r c := by
+  have key : c.kin ≠ 1 → ∃ b, HoonMap.get g.blocks c.plain = some b ∧ b.par = [] ∧ c.out ∈ finTargets b.fin ∧
+      (HoonMap.get g.blocks c.last).isSome = true ∧ (rk → r c.plain ≤ r c.last) := fun hk => by
+    have E := h hd hk
+    obtain ⟨b, t, hb, hp, hf, et⟩ := E.plain
+    refine ⟨b, hb, hp, by rw [hf, ← et]; exact hop_mem t, ?_, fun hrk => ?_⟩
+    · rcases E.last with e | ⟨-, -, bl, tl, hbl, -, -⟩
+      · rw [e, hb]; rfl
+      · rw [hbl]; rfl
+    · rcases E.last with e | ⟨-, -, bl, tl, hbl, hfl, etl⟩
+      · rw [e]; exact Nat.le_refl _
+      · exact Nat.le_of_lt (hr hrk _ bl hbl c.plain (by rw [hfl, ← etl]; exact hop_mem tl))
+  refine ⟨fun hk => ?_, fun hk => ?_, fun hk => ?_, fun hrk hk => ?_⟩
+  · obtain ⟨b, hb, -, ho, -, -⟩ := key hk
+    exact (hl.fin _ b hb).tgt c.out ho
+  · obtain ⟨b, hb, hp, -, -, -⟩ := key hk
+    exact ⟨b, hb, hp⟩
+  · exact (key hk).choose_spec.2.2.2.1
+  · obtain ⟨b, hb, -, ho, -, hle⟩ := key hk
+    have h1 : r c.out < r c.plain := hr hrk _ b hb c.out ho
+    exact ⟨Nat.lt_of_lt_of_le h1 (hle hrk), h1⟩
+
+/-- **(SOFT-BLK) at the state of `member` in front of `+soft-done`** (behind the run at mono `|`,
+`+collapse-shape`, `+bake-need`, `+coerce-lazy`): every entry of `soft.gen` has it. -/
+theorem member_softBlk {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    {r : MemRes LS} {st s3 : GenSf TM}
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) : SoftBlkOK s3 := by
+  obtain ⟨nex, s1, nedF, g2, bak, sur, hrun, P, hcol, ho, nd, rg, pn, ab, hbak, nb, hres⟩ :=
+    memberRes_ret he hh hc hx cape dat
+  rw [hres] at hm
+  cases hm
+  have S0 : SoftBlkOK (GenSf.ofGen (gen0 : Gen TM)) := fun l c hc => by
+    have hc' : HoonMap.get (HoonMap.empty : TM SoftCall) l = some c := hc
+    rw [HoonMap.get_empty] at hc'; cases hc'
+  have S1 : SoftBlkOK s1 := S0.keep P.keeps.g.keep P.keeps.soft
+  have S2 : SoftBlkOK ({ s1 with g := g2 } : GenSf TM) := fun l c hc => (S1 l c hc).keep ho.keepsR.keep
+  obtain ⟨u, s', e, k⟩ := coerceLazy_member P hcol ho rg ab
+  have h3' : coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) := h3
+  rw [e] at h3'
+  cases h3'
+  exact S2.keep k.g.keep k.soft
+
+/-- **(SOFT-ENT) is a theorem** at the state of `member` in front of `+soft-done`: for every entry of
+`soft.gen`, with every rank that falls along the jumps of that state. -/
+theorem member_softEnt {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    {r : MemRes LS} {st s3 : GenSf TM}
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3)) {rk : Prop} {rank : Nat → Nat}
+    (hr : rk → RankOK s3.g.blocks rank) : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt rk s3.g rank x.2 := by
+  obtain ⟨-, T3, d3, -⟩ := member_term he hh hc hx hm h3
+  have S3 := member_softBlk he hh hc hx hm h3
+  intro x hx'
+  obtain ⟨l, c⟩ := x
+  exact softEnt_of_blk d3 T3.loc hr (S3 l c ((TreapMap.mem_tap _ _ _).1 hx'))
+
+/-- **What is left of `TailHyp.straight`** besides the return of `+soft-done`: that no block behind `+soft-done`
+jumps to the entry block or names it in a `%bom` (the clause `entry`).  (SOFT-ENT) is a theorem since run
+thirteen (`member_softEnt`). -/
 theorem tailStraight_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
     (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
     (hs : softDone softEmit TreapMap.tap s3 = some g3)
-    {rank : Nat → Nat} (hr : RankOK s3.g.blocks rank)
-    (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt True s3.g rank x.2)
     (hent : ∀ k b, HoonMap.get g3.blocks k = some b →
       (∀ t ∈ finTargets b.fin, t ≠ r.o) ∧ bomLabel b.fin ≠ some r.o) :
     StraightPre g3 r.o := by
   obtain ⟨-, T3, d3, b3⟩ := member_term he hh hc hx hm h3
-  obtain ⟨T, E⟩ := softDone_term hs T3 hr hE
+  obtain ⟨rank, hr⟩ := T3.acyc
+  obtain ⟨T, E⟩ := softDone_term hs T3 hr (member_softEnt he hh hc hx hm h3 (fun _ => hr))
   exact straightPre_of_term T (E.isSome b3) hent
 
-/-- **What is left of `PesHyp.lab`**: (SOFT-ENT) without ranks at the state in front of `+soft-done`. -/
-theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+/-- **The clause `entry` through `+soft-done`** (run thirteen): `StraightPre` behind `+soft-done` from the statics,
+the returns, and the clause `entry` at the state `s3` IN FRONT of `+soft-done`: the entry block is no target
+there (no terminator jumps to it, no `%bom` names it; row `tailEntryS3`).  `+soft-done` makes no old label a
+target that was none (`softDone_tgt`): the old labels its blocks jump to are the `out` of an entry, which `plain`
+hops to ((SOFT-BLK)), and the targets of the hops it reads at `head` and `last`. -/
+theorem tailStraight_of3 {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
     (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
     (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
     (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
     (hs : softDone softEmit TreapMap.tap s3 = some g3)
-    (hE : ∀ x ∈ TreapMap.tap s3.soft, SoftEnt False s3.g (fun _ => 0) x.2) :
+    (hent : ¬ Tgt s3.g.blocks r.o) : StraightPre g3 r.o := by
+  obtain ⟨-, T3, d3, b3⟩ := member_term he hh hc hx hm h3
+  have S3 := member_softBlk he hh hc hx hm h3
+  have hE := member_softEnt he hh hc hx hm h3 (rk := False) (rank := fun _ => 0) (fun h => h.elim)
+  have key := softDone_tgt hs T3.loc hE (fun x hx' hk => by
+    obtain ⟨l, c⟩ := x
+    obtain ⟨b, t, hb, -, hf, ht⟩ := (S3 l c ((TreapMap.mem_tap _ _ _).1 hx') d3 hk).plain
+    exact ⟨c.plain, b, hb, Or.inl (by rw [hf, ← ht]; exact hop_mem t)⟩)
+  have hno : ¬ Tgt g3.blocks r.o := fun h =>
+    (key r.o h).elim hent (fun hle => absurd (T3.loc.ltS b3) (Nat.not_lt.mpr hle))
+  exact tailStraight_of he hh hc hx hm h3 hs (fun k b hb =>
+    ⟨fun t ht e => hno ⟨k, b, hb, Or.inl (e ▸ ht)⟩, fun e => hno ⟨k, b, hb, Or.inr e⟩⟩)
+
+/-- **`PesHyp.lab` from the return of `+soft-done`**: every block behind it is below `bo-gen`. -/
+theorem pesLab_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    {r : MemRes LS} {st s3 : GenSf TM} {g3 : Gen TM}
+    (hm : memberRes env (sndOf code) nm (Sock.mk cape dat) = some (r, st))
+    (h3 : coerceLazyLS r.nedFinal cape r.o r.laz st = some ((), s3))
+    (hs : softDone softEmit TreapMap.tap s3 = some g3) :
     ∀ x b, HoonMap.get g3.blocks x = some b → x < g3.bo := by
   obtain ⟨-, T3, -, -⟩ := member_term he hh hc hx hm h3
-  obtain ⟨T, -⟩ := softDone_termL hs T3.loc hE
+  obtain ⟨T, -⟩ := softDone_termL hs T3.loc
+    (member_softEnt he hh hc hx hm h3 (rk := False) (rank := fun _ => 0) (fun hk => hk.elim))
   exact fun x b hb => (T.lab x b hb).2
+
+/-- **`PesHyp` is a theorem** under the statics (run thirteen): its one clause is `pesLab_of`. -/
+theorem pesHyp_of {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code)) {nm : Nomm}
+    (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) (cape : Cape) (dat : Noun) :
+    PesHyp env (sndOf code) nm cape dat :=
+  ⟨fun _ _ _ _ hm h3 hs => pesLab_of he hh hc hx hm h3 hs⟩
+
+/-- **`member` at `%done` returns**, pessimized or not, under the statics, `TailHyp` and a strictly normal
+previous shape: `memberDone_pes_ret` without `PesHyp`. -/
+theorem memberDone_tail_ret {env : CallEnv} {code : Bell → Option Nomm} (he : SofOK env (sndOf code))
+    {nm : Nomm} (hh : Hinted env.cod nm) (hc : Called env nm) (hx : Axis10 nm) {cape : Cape} {dat : Noun}
+    (H : TailHyp env (sndOf code) nm cape dat)
+    {b : Bell} (hb : b.less = Sock.mk cape dat) (keep : Bool) (was prev : Option NeedOrd) (topB : NeedOrd)
+    (hp : ∀ p, prev = some p → SNormO p) :
+    (memberDone env (sndOf code) b nm keep was prev topB).isSome = true :=
+  memberDone_pes_ret he hh hc hx H (pesHyp_of he hh hc hx cape dat) hb keep was prev topB hp
 
 end Formalization.SkaModel.Total

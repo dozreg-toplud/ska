@@ -112,6 +112,63 @@ theorem sureRequireLook_lop_noLax {sur : Sure LS} (hn : noLax sur.ned = true) {g
   rw [sureRequireLook_eq] at h
   exact (lookFold_lop_noLax _ _ _ _ _ nl.1 nl.2 hn h).1
 
+/-! ## (SOFT-BLK): the blocks of an open soft call (run thirteen) -/
+
+/-- **(SOFT-BLK)**, run thirteen: what the blocks of an open soft call are before `+soft-done`.  `plain` (the
+block of the call) has no parameter and no tag, hops to `out`, and is no join; `last` is `plain`, or a block
+with no tag that hops to it (the first block of `+soft-bond`).  It is what (SOFT-ENT) of `TermSoft.lean` asks,
+in a form that the frame `Keeps` carries. -/
+structure SoftBlk (g : Gen TM) (c : SoftCall) : Prop where
+  plain : ∃ b t, HoonMap.get g.blocks c.plain = some b ∧ b.par = [] ∧ b.fin = Termin.hop t ∧ t.there = c.out
+  plt : c.plain < g.bo
+  ptag : HoonMap.get g.tags c.plain = none
+  nj : ¬ Join g c.plain
+  last : c.last = c.plain ∨ (c.last < g.bo ∧ HoonMap.get g.tags c.last = none ∧
+    ∃ b t, HoonMap.get g.blocks c.last = some b ∧ b.fin = Termin.hop t ∧ t.there = c.plain)
+
+/-- (SOFT-BLK) of an entry: where the state does not drop code and the call is no tail call (`kin` 1). -/
+def SoftBlkP (g : Gen TM) (c : SoftCall) : Prop := g.drop = false → c.kin ≠ 1 → SoftBlk g c
+
+/-- (SOFT-BLK) of a state: of every entry of `soft.gen`. -/
+def SoftBlkOK (s : GenSf TM) : Prop := ∀ l c, HoonMap.get s.soft l = some c → SoftBlkP s.g c
+
+theorem SoftBlk.keep {g g' : Gen TM} {c : SoftCall} (h : SoftBlk g c) (k : Keeps g g') : SoftBlk g' c := by
+  obtain ⟨b, t, hb, hp, hf, et⟩ := h.plain
+  obtain ⟨b', t', hb', hf', e', -⟩ := k.hop _ b t h.plt hb hf
+  have hn' := k.untag _ (Or.inl h.plt) h.ptag
+  have e'' : t'.there = t.there := e'.resolve_right fun hs => by rw [hn'] at hs; cases hs
+  have hp' : b'.par = [] := by
+    rcases k.par _ b h.plt hb hp with ⟨b'', hb'', hp''⟩ | hj
+    · rw [hb'] at hb''; cases hb''; exact hp''
+    · exact absurd hj h.nj
+  refine ⟨⟨b', t', hb', hp', hf', e''.trans et⟩, Nat.lt_of_lt_of_le h.plt k.bo, hn',
+    fun hj => h.nj (k.low _ h.plt hj), ?_⟩
+  rcases h.last with e | ⟨hl, hlt, bl, tl, hbl, hfl, etl⟩
+  · exact Or.inl e
+  · obtain ⟨bl', tl', hbl', hfl', el', -⟩ := k.hop _ bl tl hl hbl hfl
+    have hnl := k.untag _ (Or.inl hl) hlt
+    exact Or.inr ⟨Nat.lt_of_lt_of_le hl k.bo, hnl, bl', tl', hbl', hfl',
+      (el'.resolve_right fun hs => by rw [hnl] at hs; cases hs).trans etl⟩
+
+theorem SoftBlkP.keep {g g' : Gen TM} {c : SoftCall} (h : SoftBlkP g c) (k : Keeps g g') : SoftBlkP g' c :=
+  fun hd hk => (h (by rw [← k.drop]; exact hd) hk).keep k
+
+/-- Two entries with the same kind and the same blocks `plain`, `out`, `last` (`+soft-ask` adds a request). -/
+def SameBlk (c c' : SoftCall) : Prop :=
+  c'.kin = c.kin ∧ c'.plain = c.plain ∧ c'.out = c.out ∧ c'.last = c.last
+
+theorem SameBlk.refl (c : SoftCall) : SameBlk c c := ⟨rfl, rfl, rfl, rfl⟩
+
+theorem SameBlk.trans {c c' c'' : SoftCall} (h : SameBlk c c') (h' : SameBlk c' c'') : SameBlk c c'' :=
+  ⟨h'.1.trans h.1, h'.2.1.trans h.2.1, h'.2.2.1.trans h.2.2.1, h'.2.2.2.trans h.2.2.2⟩
+
+theorem SoftBlkP.congr {g : Gen TM} {c c' : SoftCall} (h : SoftBlkP g c) (e : SameBlk c c') : SoftBlkP g c' := by
+  intro hd hk
+  obtain ⟨ek, ep, eo, el⟩ := e
+  have h1 := h hd (by rw [← ek]; exact hk)
+  exact ⟨by rw [ep, eo]; exact h1.plain, by rw [ep]; exact h1.plt, by rw [ep]; exact h1.ptag,
+    by rw [ep]; exact h1.nj, by rw [ep, el]; exact h1.last⟩
+
 /-! ## The frame of the loop: `sofp.gen` the same, the heads of `soft.gen` the same -/
 
 /-- Every entry of `soft.gen` is still there, with the same head block; and (run five) a label at the new
@@ -119,19 +176,29 @@ theorem sureRequireLook_lop_noLax {sur : Sure LS} (hn : noLax sur.ned = true) {g
 made). -/
 def SoftHeads (s s' : GenSf TM) : Prop :=
   (∀ l c, HoonMap.get s.soft l = some c → ∃ c', HoonMap.get s'.soft l = some c' ∧ c'.head = c.head) ∧
-    ∀ l, s'.g.bo ≤ l → HoonMap.get s.soft l = none → HoonMap.get s'.soft l = none
+    (∀ l, s'.g.bo ≤ l → HoonMap.get s.soft l = none → HoonMap.get s'.soft l = none) ∧
+    ∀ l c', HoonMap.get s'.soft l = some c' →
+      (∃ l0 c0, HoonMap.get s.soft l0 = some c0 ∧ SameBlk c0 c') ∨ SoftBlkP s'.g c'
 
-theorem SoftHeads.refl (s : GenSf TM) : SoftHeads s s := ⟨fun _ c h => ⟨c, h, rfl⟩, fun _ _ h => h⟩
+theorem SoftHeads.refl (s : GenSf TM) : SoftHeads s s :=
+  ⟨fun _ c h => ⟨c, h, rfl⟩, fun _ _ h => h, fun l c h => Or.inl ⟨l, c, h, SameBlk.refl c⟩⟩
 
 theorem SoftHeads.of_eq {s s' : GenSf TM} (e : s'.soft = s.soft) : SoftHeads s s' :=
-  ⟨fun _ c h => ⟨c, by rw [e]; exact h, rfl⟩, fun _ _ h => by rw [e]; exact h⟩
+  ⟨fun _ c h => ⟨c, by rw [e]; exact h, rfl⟩, fun _ _ h => by rw [e]; exact h,
+    fun l c h => Or.inl ⟨l, c, by rw [← e]; exact h, SameBlk.refl c⟩⟩
 
 theorem SoftHeads.trans {s s' s'' : GenSf TM} (h : SoftHeads s s') (h' : SoftHeads s' s'')
-    (hb : s'.g.bo ≤ s''.g.bo) : SoftHeads s s'' :=
+    (k' : Keeps s'.g s''.g) : SoftHeads s s'' :=
   ⟨fun l c hc => by
     obtain ⟨c', hc', e'⟩ := h.1 l c hc
     obtain ⟨c'', hc'', e''⟩ := h'.1 l c' hc'
-    exact ⟨c'', hc'', e''.trans e'⟩, fun l hl hn => h'.2 l hl (h.2 l (Nat.le_trans hb hl) hn)⟩
+    exact ⟨c'', hc'', e''.trans e'⟩, fun l hl hn => h'.2.1 l hl (h.2.1 l (Nat.le_trans k'.bo hl) hn),
+    fun l c hc => (h'.2.2 l c hc).elim (fun ⟨l0, c0, h0, e0⟩ => (h.2.2 l0 c0 h0).imp
+      (fun ⟨l1, c1, h1, e1⟩ => ⟨l1, c1, h1, e1.trans e0⟩) (fun e => (e.congr e0).keep k')) Or.inr⟩
+
+/-- **(SOFT-BLK) is kept**: by a step with the frame `Keeps` of `gen` and `SoftHeads` of the maps. -/
+theorem SoftBlkOK.keep {s s' : GenSf TM} (h : SoftBlkOK s) (k : Keeps s.g s'.g) (hs : SoftHeads s s') : SoftBlkOK s' :=
+  fun l c hc => (hs.2.2 l c hc).elim (fun ⟨l0, c0, h0, e0⟩ => ((h l0 c0 h0).congr e0).keep k) id
 
 /-- What the loop of `+mede` keeps: `KeepsR` of `gen`, `sofp.gen`, the heads of `soft.gen`. -/
 structure KeepsL (s s' : GenSf TM) : Prop where
@@ -142,7 +209,7 @@ structure KeepsL (s s' : GenSf TM) : Prop where
 theorem KeepsL.refl (s : GenSf TM) : KeepsL s s := ⟨KeepsR.refl _, rfl, SoftHeads.refl _⟩
 
 theorem KeepsL.trans {s s' s'' : GenSf TM} (h : KeepsL s s') (h' : KeepsL s' s'') : KeepsL s s'' :=
-  ⟨h.g.trans h'.g, h'.sofp.trans h.sofp, h.soft.trans h'.soft h'.g.keep.bo⟩
+  ⟨h.g.trans h'.g, h'.sofp.trans h.sofp, h.soft.trans h'.soft h'.g.keep⟩
 
 /-- A step of `CM` lifted keeps the soft maps. -/
 theorem Ret.liftL {α : Type} {m : CM TM α} {s : GenSf TM} (hm : RetR m s.g) :
@@ -212,7 +279,16 @@ theorem softAsk_ret {s : GenSf TM} {l src x : Nat} {ned : Need} {p : SoftPart} {
   · let c' : SoftCall := { c with req := (src, ned, nd, pr) :: c.req }
     have e : softAsk l src ned x s = some ((), { s with soft := HoonMap.put s.soft p.o c' }) := by
       simp [softAsk, hd, hp, hr, hc, c']
-    refine ⟨(), _, e, KeepsR.refl _, rfl, fun l' c0 h0 => ?_, fun l' _ hn => ?_⟩
+    refine ⟨(), _, e, KeepsR.refl _, rfl, fun l' c0 h0 => ?_, fun l' _ hn => ?_, fun l' c0 h0 => Or.inl ?_⟩
+    rotate_left 2
+    · have h0' : HoonMap.get (HoonMap.put s.soft p.o c') l' = some c0 := h0
+      rw [HoonMap.get_put] at h0'
+      by_cases hl : l' = p.o
+      · rw [if_pos hl] at h0'
+        cases h0'
+        exact ⟨p.o, c, hc, rfl, rfl, rfl, rfl⟩
+      · rw [if_neg hl] at h0'
+        exact ⟨l', c0, h0', SameBlk.refl c0⟩
     · show ∃ c', HoonMap.get (HoonMap.put s.soft p.o _) l' = some c' ∧ c'.head = c0.head
       rw [HoonMap.get_put]
       by_cases hl : l' = p.o
@@ -303,7 +379,7 @@ structure KeepsM (s s' : GenSf TM) : Prop where
 theorem KeepsM.refl (s : GenSf TM) : KeepsM s s := ⟨KeepsR.refl _, fun _ _ h => h, SoftHeads.refl _⟩
 
 theorem KeepsM.trans {s s' s'' : GenSf TM} (h : KeepsM s s') (h' : KeepsM s' s'') : KeepsM s s'' :=
-  ⟨h.g.trans h'.g, fun l p hp => h.sofp l p (h'.sofp l p hp), h.soft.trans h'.soft h'.g.keep.bo⟩
+  ⟨h.g.trans h'.g, fun l p hp => h.sofp l p (h'.sofp l p hp), h.soft.trans h'.soft h'.g.keep⟩
 
 theorem KeepsL.keepsM {s s' : GenSf TM} (h : KeepsL s s') : KeepsM s s' :=
   ⟨h.g, fun _ _ hp => by rw [h.sofp] at hp; exact hp, h.soft⟩

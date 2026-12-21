@@ -215,8 +215,8 @@ theorem kerfS_keeps {nex : NextL LS} {s : GenSf TM} (hf : Fresh s) (hg : GoalOK 
   exact Ret.pure ⟨k1.keepsM.trans h2.1, fun l hl => (by rw [h2.2 l hl, k1.sofp]), hb1.keep h2.1.g.keep⟩
 
 /-- **`[%12 p q]`**. -/
-theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
-    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n12 p q) := by
+theorem runKeepsE_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeepsE env snd R (Nomm.n12 p q) := by
   intro hh sup goal region s hf h0
   obtain ⟨hhp, hhq⟩ := hh
   simp only [stepS]
@@ -258,8 +258,8 @@ theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
     (ThOK.fresh (hf2.keepM (k3.trans k4).keepsM) k5 hb5 (by omega)) hsa hap).mono fun r s6 C => ?_
   have hre01 : s.g.re ≤ s1.g.re := k1.re
   have hre12 : s1.g.re ≤ s2.g.re := km.g.re
-  refine C.toRun (kl.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
-    fun x hx => ?_
+  refine ⟨C.toRun (kl.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)) (fun l p' hp' => ?_) rfl rfl
+    fun x hx => ?_, (C.ent.mono (kl.keepsM.keepsF.trans (km.keepsF.trans k35.keepsM.keepsF)).g.keep.bo).ent⟩
   · rcases (Retire.of_same hsame) l p' (by rw [hsofp]; exact hp') with h | ⟨e, he, eo⟩
     · exact Or.inl (by rw [k35.sofp]; exact h)
     · exact Or.inr ⟨e, hsub e he, eo⟩
@@ -270,5 +270,10 @@ theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunF
     · rw [lazRegs_reg] at hx
       have a : x = s2.g.re := by simpa using hx
       omega
+
+/-- **`[%12 p q]`**. -/
+theorem runKeeps_n12 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {R : RunFn} {p q : Nomm}
+    (hp : RunKeepsR env R p) (hq : RunKeepsR env R q) : StepKeeps env snd R (Nomm.n12 p q) :=
+  (runKeepsE_n12 (snd := snd) hp hq).toR
 
 end Formalization.SkaModel.Total
