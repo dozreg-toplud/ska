@@ -272,7 +272,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   · exact
       { ok := L.ok
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
-        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft) (by omega),
+        own := ⟨(PQ.own.old.trans PP.own.old b35).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
           fun _ => (Own.of_ge PP.ok hth7).same L.soft, L.ownG PP.ok CP⟩
         defs := (PQ.defs.trans PP.defs r35 (fun x hx h => (hPr x h).1.resolve_left (by omega))).trans L.defs
           (by omega) (fun x hx h => by

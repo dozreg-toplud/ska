@@ -111,7 +111,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
   have hlax : laxOK laz = true := hst.lax laz (List.mem_singleton.2 rfl)
   have hSP1 : SoftPiece s1 laz := fun q hq => hEP _ _ hp1 hok (gE q hq)
   -- `+into` hands back the need of the new part first: here the need `rcp` of the edited noun stands first
-  obtain ⟨ok2, so2, o_eq, bo_lt, re2, cd2, regs2', nd2', sofpF, entC', keep2, oblk, frame2, tags2, kt, kh, aHT', hax,
+  obtain ⟨hLS, ok2, so2, o_eq, bo_lt, re2, cd2, regs2', nd2', sofpF, entC', keep2, oblk, frame2, tags2, kt, kh, aHT', hax,
     lt, lh, hNrm, run2, crash2⟩ := into_runS h1 hok G hlax hkeys hSP1
   obtain ⟨nt, nh⟩ := hNrm hnorm
   obtain ⟨ndt, ndh, ndth⟩ := List.nodup_append.1 nd2'
@@ -134,12 +134,12 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     have h3 : th.there < s1.g.bo := unpM_lt hok (by rw [hb]; rfl)
     exact into_noJmp h1 hok so2 (NoJmp.of_ge hok (by omega)) (by show o ≠ th.there; omega)
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
-    PostN.ofFrontS region hok G ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
+    PostN.ofFrontS region hok G hLS ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo

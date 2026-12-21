@@ -87,7 +87,7 @@ theorem CallExt.rew {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 re
   cond_old := fun k hk => X.cond_old k (Nat.lt_of_lt_of_le hk hN)
   cond := fun k e h => (X.cond k e h).imp id (fun ⟨h1, h2⟩ => ⟨Nat.le_trans hN h1, h2⟩)
   tags := X.tags
-  owns := ⟨fun o ho h => X.owns.1 o ho h, fun h => X.owns.2 h⟩
+  owns := ⟨fun o ho h => X.owns.1 o ho h, fun h => X.owns.2.1 h, fun h => X.owns.2.2 h⟩
 
 /-- A need without `%lax` holds no `%lax` part with a pair. -/
 theorem laxInO_noLax : ∀ (o : NeedOrd), ordNoLax o = true → laxInO false o = true

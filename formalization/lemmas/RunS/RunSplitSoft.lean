@@ -225,6 +225,14 @@ inductive SplW : GenSf TM → GenSf TM → List Wst → Prop
       (step : softSplit e s = some ((bh, bt), s1))
       (rest : SplW s1 s' T) : SplW s s' (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ :: T)
 
+/-- **The labels behind a walk of `+split`** (since 2026-12-21, run 33, for (REQ-NODES)). -/
+theorem SplW.labSub : ∀ {s s' : GenSf TM} {T : List Wst}, SplW s s' T → LabSub s s' := by
+  intro s s' T M
+  induction M with
+  | nil s => exact LabSub.of_eq rfl
+  | blk _ _ _ _ _ ih => exact (LabSub.of_eq rfl).trans ih
+  | lab _ step _ ih => exact (softSplit_labSub step).trans ih
+
 theorem regsOf_newsW (x y : Noun) (fh ft : Form) (t : Wst) : regsOf (t.news x y fh ft) = t.nregs := by
   simp [regsOf, Wst.news, Wst.nregs, List.flatMap_append, List.flatMap_map]
 
@@ -1089,6 +1097,7 @@ entry of a rider and no request of a frame is at a soft label of the need (`LabA
 theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
     (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
     (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz) (hSP : SoftPiece s nex.laz) :
+    LabSub s s' ∧
     StOK s' ∧ s'.soft = s.soft ∧ o = s.g.bo ∧ s.g.bo < s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (∀ x ∈ lazyRegs hed ++ lazyRegs tel, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ lazyRegs nex.laz)) ∧
     (lazyRegs hed ++ lazyRegs tel).Nodup ∧
@@ -1277,7 +1286,7 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   have U1 : ∀ x, HoonMap.get (unpM (hopS s nex.th).g) x =
       if x = s.g.bo then some (renBlob (unproxy s.g.cond) ⟨[], [], Termin.hop nex.th⟩)
       else HoonMap.get (unpM s.g) x := get_unpM_emitS s _
-  refine ⟨hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, hKh, hKt, hApart, hLh, hLt, hNrm, ?_⟩
+  refine ⟨(LabSub.of_eq rfl).trans M.labSub, hok', hso1, rfl, hbo1, hre1, hcd1, hregs, hPerm.nodup_iff.2 nN, hP1, ?_, ?_, ?_, ?_, hTg, hKh, hKt, hApart, hLh, hLt, hNrm, ?_⟩
   · intro q hq
     obtain ⟨t, ht, b, hb, e1, e2⟩ := hH q hq
     refine ⟨_, hTq t ht, ?_⟩

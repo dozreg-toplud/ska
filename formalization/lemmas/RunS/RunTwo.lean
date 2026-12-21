@@ -542,7 +542,7 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
   defs := K.defs
   nodef := K.nodef
   nojmp := K.nojmp
-  ownA := OwnAll.same K.soft
+  ownA := OwnAll.same K.soft (LabSub.of_eq K.sofp)
   own_o := K.own_o
 
 /-- **(RUN) at `[%2 p q ~]` toward a goal with a need, `mono` `|`** (the model `callLS`), whatever soft calls are

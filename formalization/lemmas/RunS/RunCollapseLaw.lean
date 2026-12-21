@@ -325,14 +325,14 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
             hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩) (heo.trans hco.symm))
         · exact hwk.nil _ (hLo _ hco hE))
       th_nojmp := fun h => hwk.noJmp (H.jall _ h)
-      own := hG.ownP hok ((OwnAll.same H.soft).trans (hwk.ownAll (fun q hq p hp => by
+      own := hG.ownP hok ((OwnAll.same H.soft (LabSub.of_eq H.sofp)).trans (hwk.ownAll (fun q hq p hp => by
         rw [about_eq] at hq
         rcases List.mem_cons.1 hq with rfl | hq
         · obtain ⟨b, hb, _⟩ := hob
           have hp' : HoonMap.get s3.sofp o = some p := hp
           rw [H.ok.not_label (by rw [hb]; rfl)] at hp'; cases hp'
         · intro c hc
-          exact hsh q hq p (by rw [← H.sofp]; exact hp) c (by rw [← H.soft]; exact hc)))) ho (fun _ _ => rfl) (fun q hq => by cases hq)
+          exact hsh q hq p (by rw [← H.sofp]; exact hp) c (by rw [← H.soft]; exact hc)) H.ok.dom.nodes)) ho (fun _ _ => rfl) (fun q hq => by cases hq)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by

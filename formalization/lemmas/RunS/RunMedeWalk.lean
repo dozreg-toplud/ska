@@ -157,6 +157,11 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   rsh : ∀ o cn, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o →
       ShapeE cn p.node q.sur.ned p.pre ∧ noLax q.sur.ned = true) →
     ∀ x ∈ R o, ShapeE cn x.2.2.1 x.2.1 x.2.2.2 ∧ noLax x.2.1 = true
+  /-- (REQ-NODES), since 2026-12-21 (run 33): the nodes of the records at a call are apart, and a node that is
+  apart from the node of every soft label of `L` of the call is apart from the node of every record at it -/
+  rnd : NodesOK s.sofp → ∀ o, (R o).Pairwise (fun a b => NApart a.2.2.1 b.2.2.1) ∧
+    ∀ m, (∀ q ∈ L, ∀ p, HoonMap.get s.sofp q.o = some p → p.o = o → NApart p.node m) →
+      ∀ x ∈ R o, NApart x.2.2.1 m
 
 namespace WkM
 
@@ -203,7 +208,9 @@ theorem reqOld (w : WkM N s s' L K H KB R) : ReqOld s s' (regsOf L) := by
 
 
 /-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
-theorem ownAll (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q) : OwnAll s s' := fun x c' hc' => by
+theorem ownAll (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q) (hNo : NodesOK s.sofp) : OwnAll s s' := by
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
+    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
   rcases List.mem_append.1 hq with hq | hq
@@ -264,7 +271,7 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun o e he => ?_, fun _ _ q hq => (by cases hq), fun l => ?_, fun o => ?_, fun _ _ => ⟨rfl, rfl⟩,
     fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
-    fun _ _ _ x hx => (by cases hx)⟩⟩
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -320,9 +327,16 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
       have hx' : x ∈ (if o0 = sp.o then R else []) := hx
       by_cases ho : o0 = sp.o
       · rw [if_pos ho] at hx'
-        obtain ⟨ned', g1, h3, hlk, F⟩ := gsh
+        obtain ⟨ned', g1, h3, hlk, F, _⟩ := gsh
         exact medeRec_shape cn h3 hlk F (hL _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx'
-      · rw [if_neg ho] at hx'; cases hx')⟩⟩
+      · rw [if_neg ho] at hx'; cases hx'), (fun hNo o0 => by
+      by_cases ho : o0 = sp.o
+      · simp only [if_pos ho]
+        obtain ⟨ned', g1, h3, hlk, F, hpw⟩ := gsh
+        exact ⟨hpw, fun m hm x hx => F (fun nd _ _ => NApart nd m) (halvesClosed_apart m) (Or.inl rfl)
+          (hm _ (List.mem_singleton.2 rfl) sp hp ho.symm) x hx⟩
+      · simp only [if_neg ho]
+        exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩)⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -573,7 +587,18 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
         split at hp
         · cases hp
         · exact hp
-      · exact h1.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx)⟩
+      · exact h1.rsh o cn (fun q hq p hp ho => hL q (List.mem_append_left _ hq) p hp ho) x hx), (fun hNo o => by
+      have hN1 : NodesOK s1.sofp := hNo.sub hsp'
+      obtain ⟨a1, b1⟩ := h1.rnd hNo o
+      obtain ⟨a2, b2⟩ := h2.rnd hN1 o
+      refine ⟨List.pairwise_append.2 ⟨a2, a1, fun x2 hx2 x1 hx1 => ?_⟩, fun m hm x hx => ?_⟩
+      · refine b2 x1.2.2.1 (fun q hq p hp ho =>
+          NApart.symm (b1 p.node (fun q1 hq1 p1 hp1 ho1 => ?_) x1 hx1)) x2 hx2
+        refine hNo q1.o q.o p1 p hp1 (hsp' _ _ hp) (fun e => ?_) (ho1.trans ho.symm)
+        exact hlab q hq (List.mem_map.2 ⟨q1, hq1, e⟩)
+      · rcases List.mem_append.1 hx with hx | hx
+        · exact b2 m (fun q hq p hp ho => hm q (List.mem_append_right _ hq) p (hsp' _ _ hp) ho) x hx
+        · exact b1 m (fun q hq p hp ho => hm q (List.mem_append_left _ hq) p hp ho) x hx)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -867,7 +892,7 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun l => (by simp), fun o => (by cases HoonMap.get s.soft o <;> rfl), fun _ _ => ⟨rfl, rfl⟩,
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
-    fun _ _ _ x hx => (by cases hx)⟩
+    fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 

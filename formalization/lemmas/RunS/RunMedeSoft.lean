@@ -629,12 +629,103 @@ theorem crashNeedS_soft {o n x : Nat} {ned : Need} {s s' : GenSf TM} {sp : SoftP
   · exact ((Prep.re s.g _ (Nat.le_succ _)).trans hp4).congr (fun y => by simp)
   · exact addOps_re h3'
 
+/-! ### The nodes of the halves (since 2026-12-21, run 33, for the fact (N) of the records of the loop) -/
+
+theorem peg_child (x : Nat) {i : Nat} (hi : i < 2) : Hoon.pegF x (2 + i) = 2 * x + i := by
+  rw [show 2 + i = 2 * 1 + i by omega, mpeg_step _ (Nat.le_refl _) hi, zpeg_one]
+
+/-- The nodes of the halves of a place: one of them is 0, or they are the two children of the node. -/
+theorem descend_nodes (nd pr : Nat) :
+    ((descend (nd, pr) 0).1 = 0 ∨ (descend (nd, pr) 1).1 = 0) ∨
+      (nd ≠ 0 ∧ (descend (nd, pr) 0).1 = 2 * nd ∧ (descend (nd, pr) 1).1 = 2 * nd + 1) := by
+  unfold descend softHalves
+  by_cases hn : nd = 0
+  · simp [hn]
+  · by_cases h1 : pr = 1
+    · refine Or.inr ⟨hn, ?_, ?_⟩
+      · simpa [hn, h1] using peg_child nd (i := 0) (by omega)
+      · simpa [hn, h1] using peg_child nd (i := 1) (by omega)
+    · by_cases h0 : pr = 0
+      · simp [hn, h0]
+      · by_cases hc : cap pr = 2 <;> simp [hn, h1, h0, hc]
+
+/-- The node of a half of a place is 0, the node itself, or a child of the node. -/
+theorem descend_node (nd pr i : Nat) :
+    (descend (nd, pr) i).1 = 0 ∨ (descend (nd, pr) i).1 = nd ∨
+      (nd ≠ 0 ∧ ∃ j, j < 2 ∧ (descend (nd, pr) i).1 = 2 * nd + j) := by
+  unfold descend softHalves
+  by_cases hn : nd = 0
+  · by_cases hi : i = 0 <;> simp [hn, hi]
+  · by_cases h1 : pr = 1
+    · refine Or.inr (Or.inr ⟨hn, ?_⟩)
+      by_cases hi : i = 0
+      · exact ⟨0, by omega, by simpa [hn, h1, hi] using peg_child nd (i := 0) (by omega)⟩
+      · exact ⟨1, by omega, by simpa [hn, h1, hi] using peg_child nd (i := 1) (by omega)⟩
+    · by_cases h0 : pr = 0
+      · by_cases hi : i = 0 <;> simp [hn, h0, hi]
+      · by_cases hc : cap pr = 2 <;> by_cases hi : i = 0 <;> simp [hn, h1, h0, hc, hi]
+
+/-- A node apart from a node is apart from its children. -/
+theorem napart_child {nd m j : Nat} (hn : nd ≠ 0) (hj : j < 2) (h : NApart nd m) : NApart (2 * nd + j) m := by
+  rcases h with h | h | ⟨h1, h2⟩
+  · exact absurd h hn
+  · exact Or.inr (Or.inl h)
+  · by_cases m0 : m = 0
+    · exact Or.inr (Or.inl m0)
+    · refine Or.inr (Or.inr ⟨fun hc => h1 (under_of_child (by omega) hj hc), fun hc => ?_⟩)
+      rcases (under_iff (by omega) (2 * nd + j)).1 hc with e | ⟨_, u⟩
+      · exact h1 (by rw [← e]; exact under_child (by omega) hj)
+      · rw [show (2 * nd + j) / 2 = nd by omega] at u
+        exact h2 u
+
 /-- A predicate of a need at a place that the halves of a cell keep, at the places that the cut goes down to
 (`descend`): what the places of the records of the loop of `+mede` are stated with (since 2026-12-21, run 33,
 for (REQ-SHAPE); the predicate in use is (ENT-SHAPE) with "no `%lax`", `halvesClosed_shape`). -/
 def HalvesClosed (Sh : Nat → Need → Nat → Prop) : Prop :=
   ∀ nd pr h t e, (e = Need.pair h t ∨ ∃ r, e = Need.both r h t) → Sh nd e pr →
     Sh (descend (nd, pr) 0).1 h (descend (nd, pr) 0).2 ∧ Sh (descend (nd, pr) 1).1 t (descend (nd, pr) 1).2
+
+/-- "The node is apart from `m`" is kept by the halves. -/
+theorem halvesClosed_apart (m : Nat) : HalvesClosed (fun nd _ _ => NApart nd m) := by
+  intro nd pr h t e _ hs
+  have key : ∀ i, NApart (descend (nd, pr) i).1 m := fun i => by
+    rcases descend_node nd pr i with e0 | e0 | ⟨hn, j, hj, e0⟩
+    · exact Or.inl e0
+    · rw [e0]; exact hs
+    · rw [e0]; exact napart_child hn hj hs
+  exact ⟨key 0, key 1⟩
+
+/-- "The node is 0 or a part of `d`" is kept by the halves. -/
+theorem halvesClosed_under (d : Nat) : HalvesClosed (fun nd _ _ => nd = 0 ∨ (d ≠ 0 ∧ under d nd)) := by
+  intro nd pr h t e _ hs
+  have key : ∀ i, (descend (nd, pr) i).1 = 0 ∨ (d ≠ 0 ∧ under d (descend (nd, pr) i).1) := fun i => by
+    rcases descend_node nd pr i with e0 | e0 | ⟨hn, j, hj, e0⟩
+    · exact Or.inl e0
+    · rw [e0]; exact hs
+    · rcases hs with h0 | ⟨hd, hu⟩
+      · exact absurd h0 hn
+      · rw [e0]; exact Or.inr ⟨hd, under_trans hu (under_child (by omega) hj)⟩
+  exact ⟨key 0, key 1⟩
+
+/-- **The nodes under the two halves of a place are apart.** -/
+theorem halves_cross {nd pr a b : Nat}
+    (ha : a = 0 ∨ ((descend (nd, pr) 0).1 ≠ 0 ∧ under (descend (nd, pr) 0).1 a))
+    (hb : b = 0 ∨ ((descend (nd, pr) 1).1 ≠ 0 ∧ under (descend (nd, pr) 1).1 b)) : NApart b a := by
+  rcases ha with ha | ⟨ha0, hau⟩
+  · exact Or.inr (Or.inl ha)
+  rcases hb with hb | ⟨hb0, hbu⟩
+  · exact Or.inl hb
+  rcases descend_nodes nd pr with (h | h) | ⟨hn, e0, e1⟩
+  · exact absurd h ha0
+  · exact absurd h hb0
+  · rw [e0] at hau
+    rw [e1] at hbu
+    have hau' : under (2 * nd + 0) a := hau
+    refine Or.inr (Or.inr ⟨fun hc => ?_, fun hc => ?_⟩)
+    · have := under_sib (by omega) a (i := 0) (j := 1) (by omega) (by omega) hau' (under_trans hbu hc)
+      omega
+    · have := under_sib (by omega) b (i := 0) (j := 1) (by omega) (by omega) (under_trans hau' hc) hbu
+      omega
 
 /-- What the loop of the gate of `+mede` leaves at a soft label, from the state `s` to `s'`: the immediates
 `KB` in front of the block of the bond, the immediates `KH` into new registers in front of the head of the call,
@@ -654,6 +745,8 @@ structure LoopS (cal : List Nat) (sur : NeedOrd) (kk : Sock) (ned : Need) (som :
       CutRel cal KB (softCut sur kk ned som nd pr) (cutAll sur kk AR)
   /-- a record is a part of the need at the place that the halves go down to (since 2026-12-21, run 33) -/
   shp : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh nd ned pr → ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2
+  /-- the nodes of the records are apart (fact (N) within the loop; since 2026-12-21, run 33) -/
+  nod : R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1
 
 theorem takeRec_one {u : Nat → Nat} {m : Regs} {r : Nat} {v : Noun} {ned : Need} {nd pr : Nat}
     (hu : u r = r) (hr : read r m = some v) (hl : noLax ned = true) :
@@ -678,7 +771,7 @@ theorem loopS_atom (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o n x nd pr : N
     · rw [hp0, softRel_pre0 hn] at hrel; cases hrel
   obtain ⟨rfl, rfl⟩ := e
   refine ⟨hprep.congr (fun y => ?_), hsp, fun y => ?_, fun q hq => (by cases hq), fun q hq => ?_, (by simp),
-    fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_⟩
+    fun z hz => ?_, fun u m hm => ?_, fun Sh _ h z hz => ?_, List.pairwise_singleton _ _⟩
   · by_cases h1 : y = sp.o
     · subst h1; simp [hne.symm, immOps]
     · by_cases h2 : y = c.head
@@ -715,12 +808,13 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
       CutRel cal KB1 (softCut sur kk p a nd1 pr1) (cutAll sur kk AR1) →
       CutRel cal KB2 (softCut sur kk q b nd2 pr2) (cutAll sur kk AR2) →
       CutRel cal (KB2 ++ KB1 ++ pre) (softCut sur kk ned som nd pr) (cutAll sur kk (AR1 ++ AR2)))
-    (hsh : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh nd ned pr → Sh nd1 p pr1 ∧ Sh nd2 q pr2) :
+    (hsh : ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh nd ned pr → Sh nd1 p pr1 ∧ Sh nd2 q pr2)
+    (hcr : ∀ z2 ∈ R2, ∀ z1 ∈ R1, NApart z2.2.2.1 z1.2.2.1) :
     LoopS cal sur kk ned som nd pr sp c s0 s2 (KB2 ++ KB1 ++ pre) (KH2 ++ KH1) (R2 ++ R1) := by
   have hre1 := L1.prep.re_le
   have hre2 := L2.prep.re_le
   refine ⟨((h0.trans L1.prep).trans L2.prep).congr (fun y => ?_), by rw [L2.sofp, L1.sofp, h0p], fun y => ?_,
-    fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_⟩
+    fun x hx => ?_, fun x hx => ?_, ?_, fun z hz => ?_, fun u m hm => ?_, fun Sh hS h z hz => ?_, ?_⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps_append]
     · by_cases h2 : y = c.head
@@ -759,6 +853,7 @@ theorem loopS_seq {cal : List Nat} {sur : NeedOrd} {kk : Sock} {p q ned : Need} 
     rcases List.mem_append.1 hz with hz | hz
     · exact L2.shp Sh hS a2 z hz
     · exact L1.shp Sh hS a1 z hz
+  · exact List.pairwise_append.2 ⟨L2.nod, L1.nod, hcr⟩
 
 theorem pegF_two (x : Nat) (hx : 1 ≤ x) : Hoon.pegF x 2 = 2 * x + 0 := by
   rw [Hoon.pegF]; simp; omega
@@ -826,7 +921,7 @@ theorem loopS_nil (cal : List Nat) (sur : NeedOrd) (kk : Sock) (som : Noun) (nd 
   refine ⟨(Prep.refl s.g).congr (fun y => ?_), rfl, fun y => ?_, fun q hq => (by cases hq),
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y _ => rfl, fun _ _ _ _ q hq => (by cases hq)⟩⟩,
-    fun _ _ _ z hz => (by cases hz)⟩
+    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -842,7 +937,7 @@ theorem loopS_this (cal : List Nat) (sur : NeedOrd) (kk : Sock) {r : Nat} {som :
   refine ⟨(prep_addOps _ _ _ _ hd h').congr (fun y => ?_), rfl, fun y => ?_, fun q hq => ?_,
     fun q hq => (by cases hq), List.nodup_nil, fun z hz => (by cases hz), fun u m _ => ⟨[], rfl,
     fun t ht => (by cases ht), ⟨rfl, fun m y hy => ?_, fun t ht => (by cases ht)⟩⟩,
-    fun _ _ _ z hz => (by cases hz)⟩
+    fun _ _ _ z hz => (by cases hz), List.Pairwise.nil⟩
   · by_cases h1 : y = sp.o
     · simp [h1, immOps]
     · by_cases h2 : y = c.head <;> simp [h1, h2, immOps]
@@ -901,7 +996,16 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
     refine ⟨KB2 ++ KB1 ++ [], KH2 ++ KH1, R2 ++ R1, loopS_seq ((Prep.refl s.g).congr (fun y => ?_)) rfl rfl rfl
       hne L1 L2 (fun r hr => List.mem_append.2 (Or.inl hr)) (fun r hr => List.mem_append.2 (Or.inr hr))
       (fun x hx => by cases hx) (fun AR1 AR2 r1 r2 c1 c2 => ?_)
-      (fun Sh hS h => hS nd pr p q _ (Or.inl rfl) h)⟩
+      (fun Sh hS h => hS nd pr p q _ (Or.inl rfl) h)
+      (fun z2 hz2 z1 hz1 => halves_cross
+        (L1.shp _ (halvesClosed_under (descend (nd, pr) 0).1) (by
+          by_cases h0 : (descend (nd, pr) 0).1 = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩) z1 hz1)
+        (L2.shp _ (halvesClosed_under (descend (nd, pr) 1).1) (by
+          by_cases h0 : (descend (nd, pr) 1).1 = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := []) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (fun _ => False)
         (fun _ h => h.elim) (fun _ h => h.elim) (fun _ h => by cases h) (fun _ _ _ _ h => h.elim)
@@ -936,7 +1040,16 @@ theorem medeLoop_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {o : Nat} {sp
       (addOps_re h0') rfl rfl hne L1 L2 (fun r hr => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inl hr)))
       (fun r hr => List.mem_cons_of_mem _ (List.mem_append.2 (Or.inr hr)))
       (fun x hx => by simp only [List.mem_singleton] at hx; subst hx; exact List.mem_cons_self ..)
-      (fun AR1 AR2 r1 r2 c1 c2 => ?_) (fun Sh hS h => hS nd pr p q _ (Or.inr ⟨r, rfl⟩) h)⟩
+      (fun AR1 AR2 r1 r2 c1 c2 => ?_) (fun Sh hS h => hS nd pr p q _ (Or.inr ⟨r, rfl⟩) h)
+      (fun z2 hz2 z1 hz1 => halves_cross
+        (L1.shp _ (halvesClosed_under (descend (nd, pr) 0).1) (by
+          by_cases h0 : (descend (nd, pr) 0).1 = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩) z1 hz1)
+        (L2.shp _ (halvesClosed_under (descend (nd, pr) 1).1) (by
+          by_cases h0 : (descend (nd, pr) 1).1 = 0
+          · exact Or.inl h0
+          · exact Or.inr ⟨h0, under_refl _⟩) z2 hz2))⟩
     · by_cases h1 : y = sp.o <;> simp [h1, immOps]
     · refine cutRel_cell (np := (nd, pr)) (pre := [(r, C a b)]) _ ?_ (fun r h1 h2 => hdj r h1 r h2 rfl) (· = r)
         (fun y hy hy' => hr (by rw [← hy]; exact List.mem_append.2 (Or.inl hy')))
@@ -1003,8 +1116,8 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
     ∃ KB KH R, GateS cal sur kk ⟨som, su.ned, HoonSet.toList su.lok, sp.node, sp.pre⟩ o sp c s s' KB KH R
       (fun x => x ∈ flattenNeed su.ned ∨ (s.g.re ≤ x ∧ x < s'.g.re)) ∧
       ∃ ned' g1, sureRequireLook su s.g = some ((ned', []), g1) ∧ softLook sp su.lok = some true ∧
-        ∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh 0 ned' 1 → Sh sp.node ned' sp.pre →
-          ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2 := by
+        (∀ Sh : Nat → Need → Nat → Prop, HalvesClosed Sh → Sh 0 ned' 1 → Sh sp.node ned' sp.pre →
+          ∀ z ∈ R, Sh z.2.2.1 z.2.1 z.2.2.2) ∧ R.Pairwise fun a b => NApart a.2.2.1 b.2.2.1 := by
   unfold medeGateS at h
   obtain ⟨sof, s1, h0, h⟩ := bind_some h
   have h0' : some (HoonMap.get s.sofp o, s) = some (sof, s1) := h0
@@ -1055,7 +1168,7 @@ theorem medeGate_soft (cal : List Nat) (sur : NeedOrd) (kk : Sock) {som : Noun} 
       fun u m hm => ?_⟩, ned', g1, h3', hlook, fun Sh hS h0 h1 z hz => L.shp Sh hS (by
         rcases hnpv with e | e
         · rw [e]; exact h0
-        · rw [e]; exact h1) z hz⟩
+        · rw [e]; exact h1) z hz, L.nod⟩
     · have e : (⟨g1, s.soft, s.sofp⟩ : GenSf TM).g = { s.g with re := g1.re } := hg1
       have p1 : Prep (fun _ => []) s.g g1 := by rw [hg1]; exact Prep.re s.g _ hre1
       exact ((p1.trans hp4).trans L.prep).congr (fun y => by by_cases h1 : y = sp.o <;> simp [h1])

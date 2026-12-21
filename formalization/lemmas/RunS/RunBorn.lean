@@ -586,7 +586,8 @@ theorem NoDef.born {s1 : GenSf TM} {x : Nat} (h : NoDef s1 x) (B : Blob) (c : So
 state before and its `last` block right after, both new; the calls that were open keep theirs. -/
 theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat) (hpl : c.plain = s1.g.bo)
     (hq : c.req = []) : Owns s1 (bornS s1 B c region) := by
-  refine ⟨fun o ho h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_⟩
+  refine ⟨fun o ho h x c' hc' => ?_, fun hR x c' hc' q hq' => ?_, fun hR => ⟨fun x c' hc' => ?_,
+    fun l p hl c' hc' x hx => ?_⟩⟩
   · rw [bornS_soft] at hc'
     split at hc'
     · cases hc'
@@ -602,6 +603,27 @@ theorem owns_bornS {s1 : GenSf TM} (B : Blob) (c : SoftCall) (region : List Nat)
     · split at hc'
       · cases hc'
       · exact hR x c' hc' q hq'
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      show (c.req).Pairwise _
+      rw [hq]; exact List.Pairwise.nil
+    · split at hc'
+      · cases hc'
+      · exact hR.1 x c' hc'
+  · rw [bornS_soft] at hc'
+    split at hc'
+    · cases hc'
+      have hx' : x ∈ c.req := hx
+      rw [hq] at hx'; cases hx'
+    · split at hc'
+      · cases hc'
+      · rw [bornS_sofp] at hl
+        split at hl
+        · rename_i hne _ _
+          cases hl
+          exact absurd rfl hne
+        · exact hR.2 l p hl c' hc' x hx
 
 /-- A block at or after the block of the bond of a call just born belongs to no call. -/
 theorem own_bornS {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (region : List Nat)

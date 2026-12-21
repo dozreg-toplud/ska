@@ -257,6 +257,8 @@ structure LerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (lo : NeedOrd) (
   soft : s'.soft = s.soft
   /-- a soft label that is no entry of the need is the same -/
   sofp_old : ∀ x, (∀ q ∈ entries (A 0) laz whole, q.o ≠ x) → HoonMap.get s'.sofp x = HoonMap.get s.sofp x
+  /-- a soft label behind is a soft label before, with the same part (since 2026-12-21, run 33) -/
+  sofp_sub : ∀ l p, HoonMap.get s'.sofp l = some p → HoonMap.get s.sofp l = some p
   /-- the `next` handed back: the new block, a sure need with the looks of the old one, no entry -/
   th_eq : nex'.th = jmp0 s.g.bo
   ents : nex'.laz.ents = []
@@ -488,6 +490,7 @@ theorem lerf_law {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {res : O
         · exact NoDef.of_ge ok3S h1.1)
       soft := rfl
       sofp_old := fun _ _ => rfl
+      sofp_sub := fun _ _ h => h
       th_eq := by show jmp0 g1.bo = jmp0 s.g.bo; rw [hbo1]
       ents := rfl
       lok := rfl

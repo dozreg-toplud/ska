@@ -326,7 +326,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           · rw [e, hbo_p] at hp'; cases hp'
           · have := hsh q' hq'' p (by rw [ho]; exact hp')
             rw [hs] at this
-            exact this))) (fun _ => rfl)
+            exact this) hok.dom.nodes)) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by

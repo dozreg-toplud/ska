@@ -1713,6 +1713,35 @@ theorem softInto_gate {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : L
             · exact Or.inr (Or.inl (by rw [h1]; rfl))
             · exact Or.inr (Or.inr ⟨y, hy, by rw [e1, flatten_fromPath _ a ha']⟩)
 
+/-- A label behind a run of `+soft-make`s is an old label or the label of a piece that asks something. -/
+theorem Mk.labs {j : Nat} {way : LazyWay} {s s2 : GenSf TM} {L : PieceL} (h : Mk j way s L s2) :
+    ∀ l q, HoonMap.get s2.sofp l = some q → HoonMap.get s.sofp l = some q ∨
+      ∃ x ∈ L, sureEmpty x.2.1 = false ∧ q.o = j ∧ q.node = x.1.1 := by
+  induction h with
+  | nil s => exact fun l q hq => Or.inl hq
+  | @cons s s1 s2 d sur b L e hrest ih =>
+    intro l q hq
+    rcases ih l q hq with h1 | ⟨x, hx, h1⟩
+    · rcases mkPiece_labs e h1 with h2 | ⟨h2, h3⟩
+      · exact Or.inl h2
+      · exact Or.inr ⟨_, List.mem_cons_self .., h2, by rw [h3], by rw [h3]⟩
+    · exact Or.inr ⟨x, List.mem_cons_of_mem _ hx, h1⟩
+
+/-- **The labels behind `+soft-into`** (since 2026-12-21, run 33, for (REQ-NODES)): an old label, or a piece at
+a node inside the node of the label of the entry, of the same call. -/
+theorem softInto_labSub {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) : LabSub s s' := by
+  obtain ⟨p, g1, K, Lf, hg, _, _, hmk, hPl, _⟩ := softInto_gate h hok hnl hnd hreg
+  intro l q hl
+  rcases hmk.labs l q hl with h1 | ⟨x, hx, he, ho, hnode⟩
+  · have h1' : HoonMap.get (HoonMap.del s.sofp e.o) l = some q := h1
+    rw [HoonMap.get_del] at h1'
+    split at h1'
+    · cases h1'
+    · exact ⟨l, q, h1', rfl, fun _ hm => hm⟩
+  · exact ⟨e.o, p, hg, ho, fun m hm => by rw [hnode]; exact hm.sub (hPl.1 x hx he)⟩
+
 /-! ## 7. The state after `+soft-into`, and the law of the gate -/
 
 set_option maxHeartbeats 800000 in

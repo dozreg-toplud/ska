@@ -700,7 +700,7 @@ theorem MonoExt.callExt {s s' : GenSf TM} (X : MonoExt s s') (region : List Nat)
   cond_old := fun k _ => by rw [X.cond]
   cond := fun k e h => Or.inl (by rw [X.cond] at h; exact h)
   tags := fun o _ => by rw [X.tags]
-  owns := Owns.same X.soft
+  owns := Owns.same X.soft (LabSub.of_eq X.sofp)
 
 /-- **The blocks of the call at `mono` `&`, as the ending of a direct call sees them**: `sub-pes` is the
 register after the one of the merge, the frame facts hold from `s1`, and the block handed back by

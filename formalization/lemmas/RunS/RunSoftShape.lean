@@ -567,7 +567,22 @@ theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     simpa [runModel] using h
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
-  exact H.2.1.own.old.2 h0
+  exact H.2.1.own.old.2.1 h0
+
+/-- **(REQ-NODES) IS A THEOREM OF `+run`** (fact (N) of the recorded requests, with (LAB-REQ)): in the state
+that `+run` toward `%done` hands back, at every nomm of `Cls`, `mono` `|`, from a state that has it (the first
+state has no soft call), the nodes of the recorded requests of every open call are apart, and the node of every
+soft label is apart from the node of every recorded request of its call.  From the (OWN) frame of the law. -/
+theorem run_reqN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
+    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
+    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqN s0) : ReqN s1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
+    simpa [runModel] using h
+  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+    trivial hpre
+  exact H.2.1.own.old.2.2 h0
 
 /-- A state with no soft call open has (REQ-SHAPE). -/
 theorem ReqShAll.none {s : GenSf TM} (h : SoftNone s) : ReqShAll s :=
@@ -589,7 +604,7 @@ theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
     trivial hpre
   intro o c hc' q hq
-  have hs := H.2.1.own.old.2 h0 o c hc' q hq
+  have hs := H.2.1.own.old.2.1 h0 o c hc' q hq
   exact ⟨shape_reqCov hs.1 hs.2 (H.2.1.ok.dom.shape o c hc').nodup, shape_reqTries hs.1⟩
 
 end Formalization.SkaModel.RunSpec

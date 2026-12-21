@@ -1142,7 +1142,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · have := (PC.regs x h).1; omega
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h),
     L.once,
-    ⟨((Owns.same so5).trans PC.own.old (by omega)).trans (Owns.same L.soft) (by omega),
+    ⟨((Owns.same so5 (LabSub.of_eq sp5)).trans PC.own.old (by omega)).trans (Owns.same L.soft (LabSub.of_eq L.sofp)) (by omega),
       fun _ => (Own.of_ge PC.ok L.th_new).same L.soft, L.ownG PC.ok CP⟩⟩, ?_, ?_⟩
   · -- frame
     intro o ho hn0 hn1

@@ -57,7 +57,7 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   once := P.once
   ok := P.ok
   th_nojmp := fun h => P.th_nojmp (NoJmp.same (s := rew sa R) (s' := sa) h rfl rfl)
-  own := ⟨⟨fun o ho h => P.own.old.1 o ho h, fun h => P.own.old.2 h⟩, fun h => P.own.th h, P.own.g⟩
+  own := ⟨⟨fun o ho h => P.own.old.1 o ho h, fun h => P.own.old.2.1 h, fun h => P.own.old.2.2 h⟩, fun h => P.own.th h, P.own.g⟩
   bo_le := P.bo_le
   re_le := Nat.le_trans hR P.re_le
   frame := P.frame

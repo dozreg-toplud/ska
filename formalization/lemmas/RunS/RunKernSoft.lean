@@ -150,7 +150,8 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     have hl0 := sureRequireLook_none sur s.g g1 lop h3'
     subst hl0
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
-      fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx)⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
+      fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩, Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
     · intro k _; show HoonMap.get g1.cond k = _; rw [hc1]
@@ -208,14 +209,25 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           rcases hreg' y hy with h' | h'
           · exact Or.inr ⟨_, List.mem_singleton_self _, h'⟩
           · exact Or.inl h'.1
-        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp), fun o0 cn hL x hx => by
+        · rw [if_neg ho] at hx'; cases hx'), fun _ p hp => (by cases hp), (fun o0 cn hL x hx => by
         have hx' : x ∈ (if o0 = p.o then [(g1.re, ned', node', pre')] else []) := hx
         by_cases ho : o0 = p.o
         · rw [if_pos ho] at hx'
           rw [List.mem_singleton.1 hx']
           exact look_rec_shape cn sur s.g g1 ned' h3' p hlook hrel
             (hL _ (List.mem_singleton.2 rfl) p hp ho.symm)
-        · rw [if_neg ho] at hx'; cases hx'⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'), fun hN o0 => by
+        by_cases ho : o0 = p.o
+        · simp only [if_pos ho]
+          refine ⟨List.pairwise_singleton _ _, fun m hm x hx => ?_⟩
+          rw [List.mem_singleton.1 hx]
+          have hpm := hm _ (List.mem_singleton.2 rfl) p hp ho.symm
+          rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
+          · exact Or.inl e
+          · show NApart node' m
+            rw [e]; exact hpm
+        · simp only [if_neg ho]
+          exact ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -344,8 +356,11 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
 
 /-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
 theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q) :
-    OwnAll s s' := fun x c' hc' => by
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
+    (hN : NodesOK s.sofp) :
+    OwnAll s s' := by
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
+    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩)⟩
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
   refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_⟩
   rcases List.mem_append.1 hq with hq | hq
@@ -687,7 +702,7 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         rcases List.mem_cons.1 hq with rfl | hq
         · have hp' : HoonMap.get s.sofp o = some p := hp
           rw [hno] at hp'; cases hp'
-        · exact hsh q hq p hp))⟩
+        · exact hsh q hq p hp) hok.dom.nodes)⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _
