@@ -2,22 +2,36 @@ import lemmas.RunS.RunBondSplit
 import lemmas.RunS.RunShapeInto
 
 /-!
-# (ENT-REG) at the halves of `+soft-split` (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
+# The clauses of an entry at a soft label, and (BOND-POS) at `+soft-split` and `+soft-into`
+(track RN1, Fable 5.2, thirty-third run, 2026-12-21)
 
-`softSplit_bondPos'` of `RunBondSplit.lean` asks three clauses of the entry at a soft label against the need of
-its callee: (ENT-SHAPE), which the class of the round has, (ENT-REG) (`RegsE` of `RunBondPos.lean`) and
-(ENT-PATH) with (ENT-OFF).  The last two are ROWS of the harness (H66, H67), not clauses of the class.  This
-file starts on what the makers of an entry owe for them: **`+soft-split` hands (ENT-REG) on to both halves**.
+(BOND-POS) (`BondPos` of `RunBondPos.lean`) is the candidate state clause behind `S1Rest.rfree`.  A gate that
+puts ops in front of the block of a bond keeps it when the entry at the soft label meets three clauses against
+the need `cn` of its callee, `EntR cn node e pre`:
 
-* `RegsE.split`: the halves that `+split-need` gives (`SplitN`) of a need of (ENT-REG) and (ENT-SHAPE) are of
-  (ENT-REG) at the parts `descend (node, pre) i`.  At the prefix 1 the half is of (ENT-SHAPE) at the child
-  (`ShapeE.split`) and its top is the callee's top at the child or a new register (`SplitN.decor`); on the way
-  of another prefix the half keeps the node and has old registers of the entry or new ones; beside the way it
-  goes to the node 0, where (ENT-PATH) with (ENT-OFF) is asked: the half beside the way has no register of the
-  callee's need.
-* `softSplit_regsE`: the same for the pieces that `+soft-split` makes, at their labels.
+* (ENT-SHAPE), `ShapeE`, which the class of the round has (`ShapeQ` of `RunNext.lean`);
+* (ENT-REG), `RegsE`: every register of the entry is a register of the callee's part at the node, or none of
+  the callee's;
+* (ENT-PATH) with (ENT-OFF), `PathE`: along a prefix that is not 1 the need is pairs whose half beside the way
+  has no register of the callee's; nothing, or a `%this` with a register that is none of the callee's, may end
+  the way.
 
-Used by no law yet: the clauses are not in the class (section 4.89 of the report).
+`RegsE` and `PathE` are ROWS of the harness H70 (exactly these definitions), not clauses of the class yet.
+
+What is proved here:
+
+1. THE MAKERS OF AN ENTRY AT A SOFT LABEL HAND `EntR` ON: the born entry (`EntR.born`), `+soft-split`
+   (`EntR.split`, `softSplit_entR`), `+soft-from` (`EntR.from`, `EntR.grow`, `entR_from`), `+soft-into`
+   (`IntoN.wayEntR`, `IntoN.sibEntR`, `softInto_entR`).
+2. THE RULES OF THE CLASS AS LEMMAS: `EntQ` (the clauses of one entry of a state), the transfer `EntTr`, and
+   `EntQ.blk`, `EntQ.mono`, `EntQ.tr`, `EntQ.grow`; the makers meet `EntTr` (`softSplit_entTr`,
+   `softInto_entTr`, `entTr_from`).  `EntClass0` itself is not changed: its files are upstream of this one.
+3. (BOND-POS) ACROSS THE TWO GATES, FROM `EntR` ALONE: `softSplit_bondPos_entR` and `softInto_bondPos`, the
+   second by `IntoN.opTopsP` (the ops of `+into-need` name only tops of the callee's need under the node of the
+   label, of which no node of a piece is a strict ancestor) and the generic gate step `BondPos.gate`.
+
+Used by no law yet: the clauses are not in the class and (BOND-POS) is not in the frame of (OWN) (section 4.89
+of the report says what is left).
 -/
 
 namespace Formalization.SkaModel.RunSpec
