@@ -312,6 +312,7 @@ import lemmas.Total.SccOfSpec
 import lemmas.Total.ShapeRun
 import lemmas.Total.SofS
 import lemmas.Total.SoftChainReg
+import lemmas.Total.SoftConsCold
 import lemmas.Total.SoftCutStatic
 import lemmas.Total.SoftFold
 import lemmas.Total.SoftRe
