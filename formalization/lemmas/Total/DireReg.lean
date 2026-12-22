@@ -1,5 +1,7 @@
 import lemmas.Total.DirePoke
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # A `%dire` poke of the instance does not read `reg.jets` (track TOT, run twenty-five)
 

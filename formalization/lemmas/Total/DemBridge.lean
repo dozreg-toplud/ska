@@ -1,6 +1,8 @@
 import lemmas.Total.RunFacts
 import lemmas.Total.SccArm
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The compile on demand as a relation, and the bridge to `demandScc` (track TOT, run twenty-five)
 
@@ -100,5 +102,32 @@ def ReadsSweep : Prop :=
         (Drv.sweepMember T scc must keep top b ml c2).map (fun x => (x.1, x.2.1)) = some (r.1, r.2.1)) ∧
       ∀ c2 k, k ∈ bs → Drv.get c2.nary k = Option.none → ReadAlike scc (bs.filter fun x => !decide (x = k)) c c2 →
         Drv.sweepMember T scc must keep top b ml c2 = Option.none
+
+/-! ## The `sccs.cache` clause of the bridge (a theorem) -/
+
+open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaModel.PokeM
+open Formalization.Tarjan Formalization.Hoon
+
+/-- **(DEM-SCCS): within the compile of a root, `+scc-of` of a callee is a hit that hands `sccs.cache` back.**
+The poke calls `+scc-of` of the root `b` first (`compileStepF`), which leaves the cache `q.2`.  A bell `k` that the
+compile then asks on demand (`+callee-compiled`, Hoon 4594: `+scc-of` threading `sccs.cache.gen`) is reached from
+`b` in the code table, so: `+scc-of k` at `q.2`, at any fuel, returns an entry `s` and the cache `q.2` unchanged;
+`s` is the class of `k`; and its `~(tap in s)` is the SCC that the table of the driver reads for `k`
+(`sccRead`, the branch of `sccX` at a bell outside the SCC handed), whose two orders are `ordX`.
+From `sccArmF_keeps` (`SccsOK.closed`: the keys are closed under `calls`). -/
+theorem sccOf_demand {M : Type → Type → Type} [Treap M] (fS : SccFuel M) {L : LongB M}
+    {sccs : M Bell (M Bell Unit)} {b : Bell} {n : Nat} {q : M Bell Unit × M Bell (M Bell Unit)}
+    (hS : SccsOK L.code sccs) (hin : CallsIn L.code) (hbc : ∃ e, Treap.get L.code b = some e)
+    (h : sccArmF n b L sccs = some q) {k : Bell} (hk : CReach L.code b k) (m : Nat) :
+    ∃ s, sccArmF m k L q.2 = some (s, q.2) ∧
+      (∀ x, Treap.has s x = true ↔ CReach L.code k x ∧ CReach L.code x k) ∧
+      sccRead fS L q.2 k = tapKeys s := by
+  obtain ⟨hS', -, -, h4⟩ := sccArmF_keeps hS hin hbc h
+  cases hg : Treap.get q.2 k with
+  | none => exact absurd hg (h4 k hk)
+  | some s =>
+    refine ⟨s, sccArmF_hit hg m L, hS'.cls k s hg, ?_⟩
+    unfold sccRead
+    rw [sccArmF_hit hg]
 
 end Formalization.SkaModel.Total
