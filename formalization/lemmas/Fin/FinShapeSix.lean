@@ -680,9 +680,63 @@ theorem walk_n6 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bo
           ⟨hgo.sure, (fun _ he => nomatch he), (fun _ he => nomatch he)⟩ hI hO.right hK hrun
       exact ⟨l2, rs', ρ', sixShape_empty hnS eS, le, R', I', fr', O', bo', id', Kf', sf', th'⟩
 
+
+/-! ## The case `%2`, indirect call -/
+
+set_option maxHeartbeats 1600000 in
+/-- **The case `%2` with no call information** (an indirect call): the goal made simple, `+kerf` of its need,
+then the two sub-runs from one register each.  (The direct call, where a soft entry is born, is not proved.) -/
+theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm}
+    (hc : env.cod = senv.pure) (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
+    WalkAt senv env snd (Nomm.n2 p q Option.none) := by
+  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
+  have hP := hp sup hs.2.1 hsup
+  have hQ := hq sup hs.2.2 hsup
+  have hcp : hinted env.cod p = hinted senv.pure p := by rw [hc]
+  have hhp := Total.ShOK.hinted hs.2.1
+  rw [runLCS2.eq_def] at hrun
+  dsimp only at hrun
+  unfold callLS at hrun
+  dsimp only at hrun
+  obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
+  obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+  obtain ⟨R, b1, en, tb, tn⟩ := simple_step hG (labOK_none hI.lab) hth eS
+  obtain ⟨⟨out, pro⟩, s2, e2, hrun⟩ := bind_some hrun
+  have IA : StI ρ rs ({ st with g := g1 } : GenSf TM) := hI.gen b1
+  obtain ⟨F, -, -, -⟩ := kerfS_frm IA.lab e2
+  have hO' : Own st.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
+  obtain ⟨I1, O1, K1⟩ := eat_step F IA hO' (fun k hk => by have := hK k hk; show k.o < g1.bo; omega)
+  have fb : g1.bo ≤ s2.g.bo := F.bo
+  obtain ⟨rSub, s3, e3, hrun⟩ := bind_some hrun
+  obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
+  obtain ⟨rFol, s4, e4, hrun⟩ := bind_some hrun
+  obtain ⟨g4, f4, rfl⟩ := liftS_inv e4
+  obtain ⟨oN, s5, e5, hrun⟩ := bind_some hrun
+  obtain ⟨g5, f5, rfl⟩ := liftS_inv e5
+  have b3 : g3.bo = s2.g.bo := re_inv f3
+  have b4 : g4.bo = g3.bo := re_inv f4
+  obtain ⟨rfl, b5'⟩ := emit_inv f5
+  have b5 : g5.bo = g4.bo + 1 := b5'
+  obtain ⟨l, rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN, thN⟩ :=
+    walk_bin (senv := senv) (y := p) (g1 := thisL) (g2 := thisL) (z1 := lazyReg rSub) (z2 := lazyReg rFol)
+      (sB := ({ ({ ({ s2 with g := g3 } : GenSf TM) with g := g4 } : GenSf TM) with g := g5 } : GenSf TM))
+      (th2 := jmp0 g4.bo) hP hQ hcp hhp (fun _ _ _ => relB_sure rfl (fun _ => Iff.rfl) rfl)
+      (fun _ _ _ => relB_sure rfl (fun _ => Iff.rfl) rfl) lazeOK_this lazeOK_this
+      (I1.same rfl (by show s2.g.bo ≤ g5.bo; omega)) O1
+      (fun k hk => by have := hK k hk; show k.o < g5.bo; omega)
+      ⟨by show g4.bo < g5.bo; omega, labOK_none I1.lab _ (by show s2.g.bo ≤ g4.bo; omega)⟩ hrun
+  have boN' : g5.bo ≤ st'.g.bo := boN
+  have eSh : runShape senv sup (Nomm.n2 p q Option.none) gS rs = some (l, rs') := by
+    rw [runShape]
+    exact eN
+  exact ⟨l, rs', ρ', eSh, le, RN, IN, lazeOK_final hs hsup hgo eSh, frN, ON, by omega, idN,
+    fun k hk => (KN k hk).trans (K1 k hk), sfN, thN⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walk_n2_ind
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms sect_inv
 open Formalization.SkaModel.RunSpec.Drv in
