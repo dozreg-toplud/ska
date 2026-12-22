@@ -24,24 +24,24 @@ the Hoon's order (`member`, Hoon 3551 to 3608):
 7. `+to-straight` (`toStraightF`) of the entry need, which is no single register: when its registers are no run
    it goes the map path (`mapBlocks`), a renaming made in the order of first appearance.
 
-`PreOptN nex s` is ONE predicate for the two walks.  It is `PreOpt` with one change in the view: an entry of the
-need at a soft label is filled at the head block of the soft call of its label (`homeOf`).  A state with no soft
-label has the view of `PreOpt` (`preViewN_noSoft`), so `PreOptN` IS `PreOpt` there (`preOptN_iff`); the walk at
-mono `&` leaves no soft label (`runModel_true_sofp`), so `WalkPre` is `PreOptN` of the walk at mono `&`
-(`walkPre_iff`).
+`PreOptN nex s` is ONE predicate for the two walks.  It is `PreOpt` with two changes in the view: an entry of the
+need at a soft label is filled at the head block of the soft call of its label (`homeOf`), and the requests that
+the soft calls hold already are met (`reqOps`, run twenty-two: the registers of a request filled at the head block
+of its call, its source read at the block `last`).  A state with no soft call and no soft label has the view of
+`PreOpt` (`preViewN_noSoft`), so `PreOptN` IS `PreOpt` there (`preOptN_iff`); the walk at mono `&` leaves none
+(`runModel_true_sofp`), so `WalkPre` is `PreOptN` of the walk at mono `&` (`walkPre_iff`).
 
 * **`WalkPreN`**: the walk at mono `|` hands back `PreOptN`, under the statics with which it is proved to return
-  (`Called` in the place of `CalledM`).  NOT PROVED, for the track of the walk (RN1).
+  (`Called` in the place of `CalledM`, and `SofOK`).  NOT PROVED, for the track of the walk (RN1).
 * **`WalkPreB`**: the two in one statement, by the mode; `walkPreB_iff`.
-* **`FinishOpt`**: steps 1 to 7 take `PreOptN` of the walk to `OptOK` of the straight.  NOT PROVED, a NAMED
-  PREMISE, OURS (the step of `+kerf` in the unary compile was `KerfMid`, proved in `KerfProof.lean`).
+* **`FinishOpt`**: steps 1 to 7 take `PreOptN` of the walk to `OptOK` of the straight.  Cut into one statement per
+  step in `FinishMid.lean` (run twenty-two).
 * **`MemberOpt`**: (OPT-INV) of one compile by arguments; `memberOpt_of : WalkPreN → FinishOpt → MemberOpt`.
 
-Executed (harness `t21/nary`, native): at every `%done` compile of the D rows, 296 compiles: the clauses of
-`PreOptN` at the end of the walk, the twelve clauses behind `+soft-done` and behind the load of the baked
-registers with the registers of the entry need given, the twelve clauses of the straight; 0 false.  THE ROW SETS
-ARE THIN behind the walk: one function (two compiles) has a soft call with a request, no compile bakes a
-register, none has an entry need that is no run, none is pessimized.
+Executed (run twenty-two, harness `t22/rows`, native): the clauses of `PreOptN` at the end of the walk of every
+`%done` compile of the row sets of run twenty-one and of four sets of random programs with soft calls, requests,
+baked registers and pessimized shapes.  FINDING of those rows: the view of run twenty-one (no request ops) is
+false where the walk itself files a request.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -66,11 +66,27 @@ def homeOf (s : GenSf TM) (o : Nat) : Nat :=
 def entRegsN (nex : NextL LS) (s : GenSf TM) (k : Nat) : List Nat :=
   (nex.laz.ents.filter fun e => homeOf s e.o == k).flatMap fun e => flattenNeed e.sure.ned
 
-/-- **The view of `(nex, s)`**, soft labels read: `preView` with every entry filled at its home. -/
+/-- **The ops that stand, in the view, for the requests of the soft calls at block `k`** (run twenty-two).  The
+walk at mono `|` files requests itself (`+kern` of a lazy need at a soft label), so they are in the state that the
+walk hands back, and `+coerce-lazy` files more.  `+soft-emit` meets a request `[src ned]` by code behind the HEAD
+block of the call that reads `src` and defines the registers of `ned`.  In the view: at the head block of a soft
+call every register of the needs of its requests is filled; at its block `last` (the last one in front of the
+call) the register `src` of every request is read (`%cel`, which defines nothing).  A first form, with the read
+of `src` at the head block, is FALSE on real compiles (row `n-PreOptN .. CONTROL .. moved at the head`): the
+register a request takes apart may be defined between the head block and `last` (a fork's `+kerf` in the bond
+block). -/
+def reqOps (soft : TM SoftCall) (k : Nat) : List Pole :=
+  (((TreapMap.tap soft).filter fun p => p.2.head == k).flatMap fun p =>
+      p.2.req.flatMap fun q => fillOps (flattenNeed q.2.1)) ++
+    ((TreapMap.tap soft).filter fun p => p.2.last == k).flatMap fun p => p.2.req.map fun q => Pole.cel q.1
+
+/-- **The view of `(nex, s)`**, soft labels and requests read: `preView` with every entry filled at its home and
+the requests of a soft call met at its head block. -/
 def preViewN (nex : NextL LS) (s : GenSf TM) : BG := fun k =>
   if k = 0 then some ⟨[], fillOps (flattenNeed nex.laz.sure.ned), Termin.hop nex.th⟩
   else (HoonMap.get s.g.blocks k).map fun b =>
-    ⟨b.par.map (unproxy s.g.cond), fillOps (entRegsN nex s k) ++ b.body.map (renPole (unproxy s.g.cond)),
+    ⟨b.par.map (unproxy s.g.cond),
+      fillOps (entRegsN nex s k) ++ (reqOps s.soft k ++ b.body).map (renPole (unproxy s.g.cond)),
       renFin (unproxy s.g.cond) b.fin⟩
 
 /-- **What a walk hands to the steps behind it**, at either mono: the clauses of `PreOpt`, the paths on the view
@@ -103,20 +119,30 @@ theorem homeOf_noSoft {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none) (o
   unfold homeOf
   rw [h o]
 
-theorem preViewN_noSoft {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none) :
-    preViewN nex s = preView nex s := by
+theorem reqOps_empty (k : Nat) : reqOps (HoonMap.empty : TM SoftCall) k = [] := by
+  unfold reqOps
+  have e : TreapMap.tap (HoonMap.empty : TM SoftCall) = [] := by
+    refine List.eq_nil_iff_forall_not_mem.mpr fun p hp => ?_
+    have := (Formalization.Compiler.TreapMap.mem_tap _ p.1 p.2).mp hp
+    rw [show Formalization.Compiler.TreapMap.get (HoonMap.empty : TM SoftCall) p.1 = HoonMap.get (HoonMap.empty : TM SoftCall) p.1 from rfl,
+      HoonMap.get_empty] at this
+    cases this
+  rw [e]; rfl
+
+theorem preViewN_noSoft {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none)
+    (hq : s.soft = HoonMap.empty) : preViewN nex s = preView nex s := by
   funext k
   unfold preViewN preView entRegsN entRegs
-  simp only [homeOf_noSoft h]
+  simp only [homeOf_noSoft h, hq, reqOps_empty, List.nil_append]
 
-/-- **On a state with no soft label, `PreOptN` is `PreOpt`.** -/
-theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none) :
-    PreOptN nex s ↔ PreOpt nex s := by
+/-- **On a state with no soft call and no soft label, `PreOptN` is `PreOpt`.** -/
+theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.sofp o = none)
+    (hq : s.soft = HoonMap.empty) : PreOptN nex s ↔ PreOpt nex s := by
   constructor
   · intro p
-    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h]; exact p.view⟩
+    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view⟩
   · intro p
-    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [preViewN_noSoft h]; exact p.view⟩
+    exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [preViewN_noSoft h hq]; exact p.view⟩
 
 /-- **The walk at mono `&` writes no soft call and no soft label.** -/
 theorem runModel_true_sofp {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {sup : Option Nomm} {nm : Nomm}
@@ -130,16 +156,18 @@ theorem runModel_true_sofp {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {su
 
 /-! ## The statements for the walk -/
 
-/-- **"The walk at mono `|` gives `PreOptN`"**: for the track of the walk (RN1), with `WalkPre`. -/
+/-- **"The walk at mono `|` gives `PreOptN`"**: for the track of the walk (RN1), with `WalkPre`.  Under the
+statics of the compile by arguments: `SndOK`, (SOF) (`SofOK`, run twenty-two: the driver's environment has it,
+`sofOK_envOf`), (HINTED), (CALLED), (N10-AXIS). -/
 def WalkPreN : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
-    SndOK snd → Hinted env.cod nm → Called env nm → Axis10 nm →
+    SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
     runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1
 
 /-- **"The walk gives `PreOptN`", at either mono**: ONE statement for the track of the walk. -/
 def WalkPreB : Prop :=
   ∀ (mono : Bool) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM),
-    SndOK snd → Hinted env.cod nm → (if mono then CalledM env nm else Called env nm) → Axis10 nm →
+    SndOK snd → Hinted env.cod nm → (if mono then CalledM env nm else Called env nm ∧ SofOK env snd) → Axis10 nm →
     runModel mono env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1
 
 /-- **`WalkPre` is `PreOptN` of the walk at mono `&`.** -/
@@ -149,15 +177,16 @@ theorem walkPre_iff : WalkPre ↔
       runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 := by
   have hs : ∀ {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {nex : NextL LS} {s1 : GenSf TM},
       runModel true env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
-      ∀ o, HoonMap.get s1.sofp o = none := by
-    intro env snd nm nex s1 h o
+      (∀ o, HoonMap.get s1.sofp o = none) ∧ s1.soft = HoonMap.empty := by
+    intro env snd nm nex s1 h
+    refine ⟨fun o => ?_, (runModel_true_sofp h).1⟩
     rw [(runModel_true_sofp h).2]
     exact HoonMap.get_empty o
   constructor
   · intro h env snd nm nex s1 a b c d e
-    exact (preOptN_iff (hs e)).mpr (h env snd nm nex s1 a b c d e)
+    exact (preOptN_iff (hs e).1 (hs e).2).mpr (h env snd nm nex s1 a b c d e)
   · intro h env snd nm nex s1 a b c d e
-    exact (preOptN_iff (hs e)).mp (h env snd nm nex s1 a b c d e)
+    exact (preOptN_iff (hs e).1 (hs e).2).mp (h env snd nm nex s1 a b c d e)
 
 /-- **The one statement is the two.** -/
 theorem walkPreB_iff : WalkPreB ↔ WalkPre ∧ WalkPreN := by
@@ -165,28 +194,32 @@ theorem walkPreB_iff : WalkPreB ↔ WalkPre ∧ WalkPreN := by
   constructor
   · intro h
     exact ⟨fun env snd nm nex s1 a b c d e => h true env snd nm nex s1 a b c d e,
-      fun env snd nm nex s1 a b c d e => h false env snd nm nex s1 a b c d e⟩
+      fun env snd nm nex s1 a so b c d e => h false env snd nm nex s1 a b ⟨c, so⟩ d e⟩
   · intro h mono env snd nm nex s1 a b c d e
     cases mono with
     | true => exact h.1 env snd nm nex s1 a b c d e
-    | false => exact h.2 env snd nm nex s1 a b c d e
+    | false => exact h.2 env snd nm nex s1 a c.2 b c.1 d e
 
 /-! ## The steps behind the walk at mono `|` -/
 
 /-- **The steps behind the walk of the compile by arguments** (1 to 7 of the head of the file): they take
-`PreOptN` of what the walk hands back to `OptOK` of the straight of `member`.  NOT PROVED: a named premise. -/
+`PreOptN` of what the walk hands back to `OptOK` of the straight of `member`, at the oracle `sndOf code` of a code table (the one the driver compiles
+with; the statics of the steps are proved for it) and a previous shape that is strictly normal (the driver's
+`map-local` holds such shapes only; `+coerce-soft` is proved to hand on `StraightPre` under it).  `finishOpt_of_steps` (`FinishWire.lean`): from the statements
+of the steps that are not proved yet. -/
 def FinishOpt : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
     (out : MemOut TM) (nex : NextL LS) (s1 : GenSf TM),
-    SndOK snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    memberDone env snd b nm keep was prev NeedOrd.none = some out → OptOK out.str
+    SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → (∀ p, prev = some p → SNormO p) →
+    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    PreOptN nex s1 → memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- **(OPT-INV) of one compile by arguments**, under the statics of the compile. -/
 def MemberOpt : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
-    (out : MemOut TM), SndOK snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    memberDone env snd b nm keep was prev NeedOrd.none = some out → OptOK out.str
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+    (out : MemOut TM), SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+    (∀ p, prev = some p → SNormO p) →
+    memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- `member` at `%done` that returns has run its walk. -/
 theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
@@ -205,8 +238,9 @@ theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
 
 /-- **(OPT-INV) of one compile by arguments from "the walk gives `PreOptN`" and the steps behind it.** -/
 theorem memberOpt_of (hW : WalkPreN) (hF : FinishOpt) : MemberOpt := by
-  intro env snd b nm keep was prev out hsnd hh hc hx h
+  intro env code b nm keep was prev out hso hh hc hx hp h
   obtain ⟨nex, s1, hw⟩ := memberDone_walk h
-  exact hF env snd b nm keep was prev out nex s1 hsnd hh hc hx hw (hW env snd nm nex s1 hsnd hh hc hx hw) h
+  exact hF env code b nm keep was prev out nex s1 hso hh hc hx hp hw
+    (hW env (sndOf code) nm nex s1 (sndOK_sndOf code) hso hh hc hx hw) h
 
 end Formalization.SkaModel.Total

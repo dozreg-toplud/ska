@@ -40,12 +40,13 @@ def NaryQ (Q : Bell → Straight TM → Prop) (nary : Drv.Tbl (Straight TM)) : P
 
 /-- **A compile by arguments gives a straight with `Q`**, under the statics of the compile. -/
 def MemberQ (Q : Bell → Straight TM → Prop) : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
-    (out : MemOut TM), SndOK snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    memberDone env snd b nm keep was prev NeedOrd.none = some out → Q b out.str
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+    (out : MemOut TM), SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+    (∀ p, prev = some p → SNormO p) →
+    memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → Q b out.str
 
 theorem memberQ_opt (h : MemberOpt) : MemberQ (fun _ s => OptOK s) :=
-  fun env snd b nm keep was prev out => h env snd b nm keep was prev out
+  fun env code b nm keep was prev out => h env code b nm keep was prev out
 
 theorem naryQ_prune {Q : Bell → Straight TM → Prop} {c0 c : Drv.Cache} (keep : List Bell) (h : NaryQ Q c.nary) :
     NaryQ Q (pruneC c0 c keep).nary := by
@@ -97,7 +98,7 @@ theorem doneMember_q (hQ : MemberQ Q) {T : Drv.Tab} {scc order : List Bell} (ht 
   rw [hinl] at h
   simp only [Option.bind_some, Option.map_eq_some_iff] at h
   obtain ⟨o, ho', rfl⟩ := h
-  exact hQ _ _ b nm keep _ _ o (sndOK_sndOf T.code) hh hca h10 ho'
+  exact hQ _ T.code b nm keep _ _ o (sofOK_envOf T scc ml [] c) hh hca h10 (fun p hp => hml b p hp) ho'
 
 /-- The fold of the final pass: the straights it makes have `Q`. -/
 theorem finalFold_q (hQ : MemberQ Q) {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
