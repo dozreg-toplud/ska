@@ -290,6 +290,52 @@ structure Leaves : Prop where
   /-- the leaves stated in the vocabulary of a walk over a need, soft labels included -/
   late : LeavesL
 
+/-! ## The frame of the NAMES of a call (thirty-eighth run, second part)
+
+`Quiet` and `Names` are the vocabulary of the field `names` of the posts (`Post`, `PostN`, `Tail`); their leaves
+are in `RunFamNames.lean`. -/
+
+/-- **(QUIET)**: the register `x` occurs nowhere in the state but in the last op of the block `ep`.  No other
+block of the open code names it, nor do the terminator of `ep` and its ops in front of the last; it is no proxy
+and what no proxy stands for; no open call has it in its need, as its product, as the source or in the need of
+a recorded request. -/
+structure Quiet (s : GenSf TM) (ep : Nat) (x : Nat) : Prop where
+  blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → y ≠ ep →
+    x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+  epi : ∀ b, HoonMap.get (unpM s.g) ep = some b →
+    x ∉ b.body.dropLast.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+  nprox : HoonMap.get s.g.cond x = none
+  ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
+  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
+    ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
+
+/-- **(NAMES)** from `sa` to `sb`, with the excused registers `R` and the excused blocks `E`: an old register
+that is not of `R`, quiet at an old block that is not of `E`, is quiet there behind the step. -/
+def Names (sa sb : GenSf TM) (R : Nat → Prop) (E : Nat → Prop) : Prop :=
+  ∀ x ep, x < sa.g.re → ¬ R x → ep < sa.g.bo → ¬ E ep → Quiet sa ep x → Quiet sb ep x
+
+theorem Names.refl (s : GenSf TM) (R E : Nat → Prop) : Names s s R E := fun _ _ _ _ _ _ h => h
+
+/-- Two steps in a row: the registers and the blocks that the second excuses are new for the first or excused
+by it. -/
+theorem Names.trans {sa s1 sb : GenSf TM} {R R' E E' : Nat → Prop} (h1 : Names sa s1 R E)
+    (h2 : Names s1 sb R' E') (hre : sa.g.re ≤ s1.g.re) (hbo : sa.g.bo ≤ s1.g.bo)
+    (hR : ∀ x, x < sa.g.re → R' x → R x) (hE : ∀ ep, ep < sa.g.bo → E' ep → E ep) : Names sa sb R E :=
+  fun x ep hx hr hep he hq =>
+    h2 x ep (Nat.lt_of_lt_of_le hx hre) (fun h => hr (hR x hx h)) (Nat.lt_of_lt_of_le hep hbo)
+      (fun h => he (hE ep hep h)) (h1 x ep hx hr hep he hq)
+
+theorem Names.wide {sa sb : GenSf TM} {R R' E E' : Nat → Prop} (h : Names sa sb R E)
+    (hR : ∀ x, x < sa.g.re → R x → R' x) (hE : ∀ ep, ep < sa.g.bo → E ep → E' ep) : Names sa sb R' E' :=
+  fun x ep hx hr hep he hq => h x ep hx (fun h' => hr (hR x hx h')) hep (fun h' => he (hE ep hep h')) hq
+
+/-- **THE STAGING MARKER OF THE PASS OF (NAMES)**: `False`.  While the pass runs, the field `names` of a post is
+stated under this premise; a site that has no proof yet answers it with `fun h => h.no.elim` (it says NOTHING
+there), a site with a proof threads the premise to the posts of the calls below it.  When no site answers with
+`.no.elim` the premise is taken off the fields.  Nothing above the laws reads `names` before that. -/
+structure NamesTodo : Prop where
+  no : False
+
 /-! ## With no soft call open there is no family (the laws at `mono` `&`) -/
 
 theorem FamHome.ofNone {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) : FamHome s :=

@@ -240,6 +240,7 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     · omega
     · rw [h']; exact h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  names := fun h => h.no.elim
   fam := fun Lv hH => by
     obtain ⟨g1, f1⟩ := Pq.fam Lv hH
     obtain ⟨g2, f2⟩ := Pp.fam Lv g1
@@ -333,6 +334,7 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
     · omega
     · exact h'.trans h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
+  names := fun h => h.no.elim
   fam := hF
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))

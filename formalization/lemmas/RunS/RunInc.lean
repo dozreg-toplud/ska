@@ -43,6 +43,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
     (hF : Leaves → FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  names := fun h => h.no.elim
   fam := hF
   edges := fun _ => hE
   born := hB

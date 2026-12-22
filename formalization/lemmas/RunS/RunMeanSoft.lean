@@ -128,6 +128,7 @@ theorem PostN.extX {sa s4 s5 : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Li
       lab_new := fun q hq p hp => by
         rw [X.sofp_old _ (eo q hq)] at hp
         exact P.lab_new q hq p hp
+      names := fun h => h.no.elim
       fam := hF }
 
 /-- `PostN.extX` when no old label is taken. -/

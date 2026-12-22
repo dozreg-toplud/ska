@@ -419,6 +419,7 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
             · rw [← hpo]; exact hPl e he' p' hp'
           · rw [sp56F x he (Or.inl hs)] at hp
             exact PQ.lab_new x he p hp
+        names := fun h => h.no.elim
         fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv) (fun _ _ => hPN Lv hG) h7 PP.ok CP r35 r56
           (fun x hx => (rFol x hx).2) hspF hG }
   · -- the class of the need handed back: an entry at a label is an entry of one of the two needs; the class of

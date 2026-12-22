@@ -107,6 +107,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     th_nojmp := P.th_nojmp
     edges := P.edges
     born := P.born
+    names := fun h => h.no.elim
     fam := fun Lv => (P.fam Lv).ofSure
     own := P.own
     soft_keys := P.soft_keys

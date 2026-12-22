@@ -469,7 +469,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     exact ⟨g7, f3.trans f7 r13⟩
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs)⟩, fun Lv hG => FX surG Lv (hFX Lv) hG⟩, ?_, ?_, PN0, JT,
+      fun hs => BT (hB hs)⟩, fun Lv hG => FX surG Lv (hFX Lv) hG, fun h => h.no.elim⟩, ?_, ?_, PN0, JT,
     L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
     fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,

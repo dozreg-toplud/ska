@@ -52,6 +52,7 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
     (hF : Leaves → FamP s1 s3 (ofSure surG) (ofSure (lazyReg rA))) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  names := fun h => h.no.elim
   fam := hF
   edges := fun _ => hEJ
   born := hB
@@ -287,6 +288,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         jumps := P0.jumps
         edges := P0.edges
         born := P0.born
+        names := fun h => h.no.elim
         fam := fun _ hG => ⟨FamG.ofSureFree (FamHome.reSet.1 hG.1) (fun x hx => by
             have e : x = s.g.re := by simpa [flattenNeed] using hx
             rw [e]; exact fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf),
@@ -1223,6 +1225,7 @@ theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region
     {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
     (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : Leaves → FamP sa sb laz nex.laz) :
     PostN sa sb laz th region nex where
+  names := fun h => h.no.elim
   fam := hF
   born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
     ((Pq.born hs).tail (s' := rew s1 R) rfl rfl)

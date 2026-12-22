@@ -658,6 +658,10 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   BOTH branches -/
   fam : Leaves → FamHome s2 → GFree s2 nex0.laz ∧ PendFam s2 nex0.laz → GFree s2 nex1.laz ∧ PendFam s2 nex1.laz →
     FamG s7 nex.laz ∧ FamFr s2 s7
+  /-- (NAMES), since 2026-12-22 (run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: the registers
+  and the blocks of the entries of the needs of the two branches are excused -/
+  names : NamesTodo → Names s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+    (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o)
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1232,7 +1236,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, fun h => h.no.elim⟩, ?_, ?_⟩
   case fam =>
     -- the pass of (HOME): two hop blocks that name no register, the test, the need of the fork, `+copy`
     rintro Lv hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
@@ -1747,7 +1751,7 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1), ?fam⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, fun h => h.no.elim⟩, ?_, g7⟩
   case fam =>
     -- the pass of (HOME): the two branches, the need of the first in flight across the second, the tail
     intro Lv hH

@@ -1337,7 +1337,7 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
-          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam⟩, ?run, g7, by have := T.th_new; omega⟩
+          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam, fun h => h.no.elim⟩, ?run, g7, by have := T.th_new; omega⟩
   case fam =>
     -- the pass of (HOME): `+fork-sure`, the branches toward the copies, the first need in flight, the tail
     rintro Lv ⟨hH, _, _⟩

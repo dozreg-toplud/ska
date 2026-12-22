@@ -288,6 +288,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX => ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
+        names := fun h => h.no.elim
         fam := fun Lv hG => by
           obtain ⟨⟨g3, f3⟩, hP3⟩ := hFX Lv hG
           obtain ⟨g7, f7⟩ := copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)

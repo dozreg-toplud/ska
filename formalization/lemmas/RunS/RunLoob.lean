@@ -759,6 +759,7 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hB : SoftTop sa → ∀ t, BornP sa.g.bo s2 t)
     (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2) :
     Post sa sb CGoalL.done region nex where
+  names := fun h => h.no.elim
   fam := fun Lv hH => by
     obtain ⟨h2, f2⟩ := hF hH
     obtain ⟨g, f⟩ := P.fam Lv h2

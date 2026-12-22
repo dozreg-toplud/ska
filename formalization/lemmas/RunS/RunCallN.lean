@@ -148,6 +148,7 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
           (KF.defs x (Nat.lt_of_lt_of_le hx hM) hn (NoDef.same (s := sa) (s' := rew sa M) hd rfl rfl rfl))
           rfl rfl rfl)
       once := P.once
+      names := fun h => h.no.elim
       fam := fun Lv hG => by
         obtain ⟨g1, f1⟩ := KF.fam (FamG.reSet.1 hG)
         obtain ⟨g7, f7⟩ := P.fam Lv (FamG.reSet.1 g1)
@@ -1038,6 +1039,7 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS} {M : Nat}
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
     (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
+  names := fun h => h.no.elim
   fam := fun Lv hH => by
     obtain ⟨g1, f1⟩ := Pq.fam Lv (FamHome.reSet.1 hH)
     obtain ⟨g2, f2⟩ := Pp.fam Lv (FamG.reSet.1 g1)
@@ -1492,6 +1494,7 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there)
     (hF : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb) :
     Post sa sb goal region nex where
+  names := fun h => h.no.elim
   fam := hF
   edges := hE
   born := hB

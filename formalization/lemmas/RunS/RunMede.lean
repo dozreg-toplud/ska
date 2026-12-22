@@ -1022,7 +1022,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
         have e : sa.g.bo = tt := List.mem_singleton.1 hm; omega)).prepU
         (s := hopS sa ⟨[], tt⟩) (s' := ⟨gb, sa.soft, sa.sofp⟩) rfl K hunp,
       fun _ => EJ.hopPrep (s' := ⟨gb, sa.soft, sa.sofp⟩) hok ⟨[], tt⟩ htlt rfl K hunp,
-      fun hs => BornP.same hs (by rfl) _⟩, ?fam⟩
+      fun hs => BornP.same hs (by rfl) _⟩, ?fam, fun h => h.no.elim⟩
     case fam =>
       -- the pass of (HOME): the hop block names no register; the walk of the gate at blocks
       rintro L ⟨hH, hGF, hPF⟩

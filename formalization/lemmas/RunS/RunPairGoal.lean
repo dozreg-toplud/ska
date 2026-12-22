@@ -271,6 +271,7 @@ theorem pair_tailGoal (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
             · exact (noE he').elim
           · rw [sp56 _ (eF x he).2] at hp
             exact PQ.lab_new x he p hp
+        names := fun h => h.no.elim
         fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)
           (fun _ _ => ⟨fun x hx => hx.elim (fun h => hPN Lv hG x h) (fun ⟨_, he, _⟩ => (by cases he)),
             fun _ he => (by cases he)⟩) h7 PP.ok CP r35 r56 (fun x hx => (rFol x hx).2)

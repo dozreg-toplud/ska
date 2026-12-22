@@ -222,6 +222,7 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : Leaves → FamP s s' laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  names := fun h => h.no.elim
   fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _
@@ -314,6 +315,7 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
     (hF : Leaves → FamP s s' laz X) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
+  names := fun h => h.no.elim
   fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _

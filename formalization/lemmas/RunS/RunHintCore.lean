@@ -206,7 +206,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
               · rw [hok.unpM_none hx] at hb; cases hb)
           have g5 : FamG (pastS s nf.th region) nf.laz := FamG.fly f5 h5 hF.2 hG.regs (fun e he => rfl)
           exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim
-            (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩)⟩
+            (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩), fun h => h.no.elim⟩
     refine ⟨P, fun q hq => hE.mono s _ q (g q hq) rfl (fun _ _ => rfl), rfl, rfl, rfl,
       fun w v f rs hW hN hRA => ?_⟩
     rw [← key w v f rs hW hN hRA]
