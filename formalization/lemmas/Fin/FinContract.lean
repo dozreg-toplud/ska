@@ -41,9 +41,10 @@ table, and then runs the new code.  This file says how the two meet.
      the ovum's).  From it `progRef_of_mono` gives (PROG) at the poke over the hybrid of `nkRef`.  **`ProgF` does
      NOT follow from the present (PROG)**: it bounds the indirect calls by the fuel of the reference by FORMULA
      (the measure of the induction), and (PROG) bounds them by the fuel of the reference by NOMM, which is larger
-     at every `%9` (`code_agree`).  What is missing is that the indirect calls met in the run of the nomm return
+     at every `%9` (`code_agree`).  What it takes is that the indirect calls met in the run of the nomm return
      below the fuel of `+mink` on `[u f]`: the forward agreement of the nomm with `+mink` over call ANSWERS
-     capped below that fuel, and (PROG) over such answers;
+     capped below that fuel, which is `nommA_fwd_cap` (`FinNommCap.lean`), and (PROG) over such answers, which
+     waits for the law (RUN) over answers;
    * `SimF` / `SimB` (the simulation of the hybrid by the interpreter and back, at the code of the poke): the one
      place where the table GROWS.  What it needs of the state (not proved here, see the report, section 76): the
      table `PG` and the code table are monotone along `Ext` at the bells a code of the table calls, a `%dire`
@@ -229,12 +230,14 @@ def FullF : Prop :=
     ∃ b c new st1 bk, poke st (Ovum.full u (Noun.cell f1 f2)) = some (SkaModel.Prod.ir b c new, st1) ∧
       c.nargs = 1 ∧ c.need = NeedOrd.this ∧ HoonMap.get c.blocks 0 = some bk ∧ bk.par = []
 
-/-- **(PROG) at the code of a `%full` poke**: where the reference returns on `[u f]` with a fuel `m ≤ N`, the
-hybrid of the table behind the poke, with the reference below `N` at the indirect calls, returns the same on the
-code of the poke, up to the content of mean frames. -/
+/-- **(PROG) at the code of a `%full` poke**: where the reference returns on `[u f]` with a fuel `m ≤ N`, `f` not
+under `%bare` (the interpreter does not compile such a formula), the hybrid of the table behind the poke, with the
+reference below `N` at the indirect calls, returns the same on the code of the poke, up to the content of mean
+frames.  The first half of it is `nommA_fwd_cap` (`FinNommCap.lean`): the reference by nomm over the answers
+capped at `N - 1` returns; the second is (PROG) over such answers. -/
 def ProgF : Prop :=
   ∀ (N : Nat) (st : σ) (u f : Noun) (b : Bell) (c : Straight TM) (new : Noun) (st1 : σ) (m : Nat) (r : Tone),
-    Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) → m ≤ N →
+    Inv st → poke st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st1) → isBare f = false → m ≤ N →
     minkF libT (A 0) m [] u f = some r →
     ∃ d r0, execEntry libT (progO (PG st1) (nkBelow N) d) () c [u] [] (A 0) = some (r0, ()) ∧
       blur (some r0) = blur (some r)
@@ -306,7 +309,7 @@ theorem nokFwd_succ (hrefl : ∀ st, Ext st st) (hfull : FullF poke Inv) (hprog 
       simp only [topBody, hb, if_true, hr, Option.map_some]
     | false =>
       obtain ⟨b, c, new, st1, bk, hp, h1, h2, h3, h4⟩ := hfull st u f1 f2 hI hb
-      obtain ⟨d, r0, he, hbl⟩ := hprog N st u _ b c new st1 m r hI hp (by omega) hr
+      obtain ⟨d, r0, he, hbl⟩ := hprog N st u _ b c new st1 m r hI hp hb (by omega) hr
       obtain ⟨k, ton, st', hk, hbl', hI', hE⟩ := hsim N hN st u _ b c new st1 d r0 hI hp he
       exact ⟨ton, st', ⟨k + 1, by rw [nok_full hb hp h1 h2 h3 h4]; exact hk⟩, hbl'.trans hbl, hI', hE⟩
 

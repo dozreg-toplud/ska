@@ -12,19 +12,18 @@ true, and what the induction needs, is the sub-run fact: THE INDIRECT CALLS THAT
 BELOW THE FUEL OF `+mink` ON THE FORMULA.  It is said here over the reference over answers (`nommA`,
 `lemmas/Run/Model/Ska/NommA.lean`):
 
-* `askNCap lib gul c`: the indirect call answered by `+mink` at the fuel handed or `c`, the lesser; a formula
-  under `%bare` is answered by `+mink` at the fuel handed (ONE EXCEPTION, and a needed one: the nomm of a formula
-  under `%bare` is the indirect call of the formula itself, which has the fuel of the whole; the interpreter runs
-  `+mink` at such a formula with no compile, `topBody`, so the induction of the assembly needs no hypothesis
-  there);
+* `askNCap lib gul c`: the indirect call answered by `+mink` at the fuel handed or `c`, the lesser;
 * `nommC lib gul code c`: the reference by nomm with that answer at the indirect call (the text of `nommF`), and
   `CallAns.cap code gul c`, the answers whose `nommA` it is (`nommA_cap`): `ask` is `nommC` of the callee at the
   fuel handed, by its own recursion, since the direct callees meet indirect calls too; `CallAns.cap_mono`;
 * **`nomm_fwd_cap`**: where `+mink` returns on the formula with the fuel `n ≤ c + 1`, the nomm returns the same
-  over the answers capped at `c`, at every fuel from some fuel on.  `nommA_fwd_cap` says it of `nommA` at `libT`.
+  over the answers capped at `c`, at every fuel from some fuel on.  ONE SIDE CONDITION: a formula under `%bare`
+  needs `n ≤ c`, since its nomm is the indirect call of the formula itself, which has the fuel of the whole.  (The
+  interpreter never compiles such a formula: `topBody` runs `+mink` there, so the induction of the assembly asks
+  the fact at formulas that are not under `%bare`.)  `nommA_fwd_cap` says it of `nommA` at `libT`.
 
 The proof is the script of `nomm_fwd` (`lemmas/Ska/NommAgree.lean`); the indirect call is the one place that
-differs (`ev_ask`), with the two `%bare` cases (`askNCap_bare`).
+differs (`ev_ask`), with the two `%bare` cases (`askNCap_le`).
 -/
 
 namespace Formalization
@@ -34,10 +33,9 @@ open Nock Formalization.SkaModel.Comp
 
 /-! ## The capped answers -/
 
-/-- **The indirect call, capped at `c`**: `+mink` at the fuel handed or `c`, the lesser; under `%bare`, `+mink`
-at the fuel handed. -/
+/-- **The indirect call, capped at `c`**: `+mink` at the fuel handed or `c`, the lesser. -/
 def askNCap (lib : Lib) (gul : Noun) (c n : Nat) : Trace → Noun → Noun → Option Tone :=
-  fun t s f => if isBare f = true then minkF lib gul n t s f else minkF lib gul (min n c) t s f
+  fun t s f => minkF lib gul (min n c) t s f
 
 /-- **The reference by nomm with the indirect calls capped at `c`**: the text of `nommF`. -/
 def nommC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (c : Nat) : Nat → Trace → Noun → Nomm → Option Tone
@@ -72,20 +70,15 @@ theorem nommC_cons (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (c k :
 theorem nommC_n1 (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (c k : Nat) (t : Trace)
     (x v : Noun) : nommC lib gul code c (k + 1) t x (Nomm.n1 v) = some (Tone.zero v) := rfl
 
+/-- What `+mink` returns with a fuel within the cap and within the fuel handed, the capped answer returns. -/
+theorem askNCap_le {lib : Lib} {gul : Noun} {c m n : Nat} (h1 : n ≤ m) (h2 : n ≤ c) {t : Trace} {s f : Noun}
+    {r : Tone} (h : minkF lib gul n t s f = some r) : askNCap lib gul c m t s f = some r :=
+  minkF_le lib gul (Nat.le_min.2 ⟨h1, h2⟩) _ _ _ _ h
+
 /-- What `+mink` returns with a fuel within the cap, the capped answer returns from that fuel on. -/
 theorem ev_ask {lib : Lib} {gul : Noun} {c n : Nat} (hn : n ≤ c) {t : Trace} {s f : Noun} {r : Tone}
-    (h : minkF lib gul n t s f = some r) : Ev (fun m => askNCap lib gul c m t s f) r := by
-  refine ⟨n, fun m hm => ?_⟩
-  show (if isBare f = true then minkF lib gul m t s f else minkF lib gul (min m c) t s f) = some r
-  split
-  · exact minkF_le lib gul hm _ _ _ _ h
-  · exact minkF_le lib gul (Nat.le_min.2 ⟨hm, hn⟩) _ _ _ _ h
-
-/-- Under `%bare` the capped answer is `+mink`. -/
-theorem askNCap_bare {lib : Lib} {gul : Noun} {c m : Nat} {t : Trace} {s f : Noun} {r : Tone}
-    (hb : isBare f = true) (h : minkF lib gul m t s f = some r) : askNCap lib gul c m t s f = some r := by
-  show (if isBare f = true then minkF lib gul m t s f else minkF lib gul (min m c) t s f) = some r
-  rw [if_pos hb]; exact h
+    (h : minkF lib gul n t s f = some r) : Ev (fun m => askNCap lib gul c m t s f) r :=
+  ⟨n, fun m hm => askNCap_le hm hn h⟩
 
 /-! ## The call -/
 
@@ -146,16 +139,17 @@ theorem two_fwdC (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : Co
 /-- **What `+mink` returns on a formula with a fuel `n ≤ c + 1`, its nomm returns with the indirect calls capped
 at `c`.** -/
 theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc : CodeOK lib code) (cp : Nat) :
-    ∀ n P f nm t x r, n ≤ cp + 1 → Annot lib code P f nm → P x → minkF lib gul n t x f = some r →
+    ∀ n P f nm t x r, n ≤ cp + 1 → (isBare f = true → n ≤ cp) → Annot lib code P f nm → P x →
+      minkF lib gul n t x f = some r →
       Ev (fun m => nommC lib gul code cp m t x nm) r := by
   intro n
   induction n with
-  | zero => intro P f nm t x r _ _ _ h; simp [minkF] at h
+  | zero => intro P f nm t x r _ _ _ _ h; simp [minkF] at h
   | succ n ih =>
-  intro P f nm t x r hn1 hA hP h
+  intro P f nm t x r hn1 hbare hA hP h
   have hn : n ≤ cp := by omega
   have IH : ∀ {P f nm t x r}, Annot lib code P f nm → P x → minkF lib gul n t x f = some r →
-      Ev (fun m => nommC lib gul code cp m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) hA hP h
+      Ev (fun m => nommC lib gul code cp m t x nm) r := fun hA hP h => ih _ _ _ _ _ _ (by omega) (fun _ => hn) hA hP h
   have h0 := h
   rw [minkF_succ_eq] at h
   apply Ev.succ
@@ -267,7 +261,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     rw [nommC_n0]
     simp only [slot?_one, tbind_zero]
     rw [show nommC lib gul code cp (k + 1) t x (Nomm.n1 f) = some (Tone.zero f) from rfl, tbind_zero]
-    exact askNCap_bare hb (minkF_le lib gul (by omega) _ _ _ _ h0)
+    exact askNCap_le (by omega) (hbare hb) h0
   | @memo _ hh f' nm' htot hA1 =>
     have hst : stopTag Tag.memo = false := by decide
     simp only [minkStep, hst, Bool.false_eq_true, if_false] at h
@@ -398,7 +392,7 @@ theorem nomm_fwd_cap (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (hc 
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 1 := ⟨m - 1, by omega⟩
     simp only [nommStep]
     rw [nommC_n1, tbind_zero, nommC_n1, tbind_zero]
-    exact askNCap_bare hb (minkF_le lib gul (by omega) _ _ _ _ h0)
+    exact askNCap_le (by omega) (hbare hb) h0
 
 /-! ## Over `nommA` -/
 
@@ -420,15 +414,9 @@ theorem nommA_cap (code : Bell → Option Nomm) (gul : Noun) (c : Nat) :
     exact nommStepA_self libT gul code _ _
 
 theorem askNCap_succ (lib : Lib) (gul : Noun) (c n : Nat) (t : Trace) (s f : Noun) :
-    OptLe (askNCap lib gul c n t s f) (askNCap lib gul c (n + 1) t s f) := by
-  intro r h
-  have h' : (if isBare f = true then minkF lib gul n t s f else minkF lib gul (min n c) t s f) = some r := h
-  show (if isBare f = true then minkF lib gul (n + 1) t s f else minkF lib gul (min (n + 1) c) t s f) = some r
-  split
-  · rename_i hb; rw [if_pos hb] at h'; exact minkF_le lib gul (Nat.le_succ n) _ _ _ _ h'
-  · rename_i hb; rw [if_neg hb] at h'
-    exact minkF_le lib gul (Nat.le_min.2 ⟨Nat.le_trans (Nat.min_le_left _ _) (Nat.le_succ n), Nat.min_le_right _ _⟩)
-      _ _ _ _ h'
+    OptLe (askNCap lib gul c n t s f) (askNCap lib gul c (n + 1) t s f) :=
+  fun r h => minkF_le lib gul
+    (Nat.le_min.2 ⟨Nat.le_trans (Nat.min_le_left _ _) (Nat.le_succ n), Nat.min_le_right _ _⟩) _ _ _ _ h
 
 theorem nommC_succ_le (lib : Lib) (gul : Noun) (code : Bell → Option Nomm) (c : Nat) :
     ∀ (n : Nat) (t : Trace) (s : Noun) (nm : Nomm),
@@ -447,13 +435,14 @@ theorem CallAns.cap_mono (code : Bell → Option Nomm) (gul : Noun) (c : Nat) : 
     | some nb => rw [hb] at h'; exact nommC_succ_le libT gul code c n t x nb r h'
   askN := fun n t u f => askNCap_succ libT gul c n t u f
 
-/-- **The sub-run fact over `nommA`**: where `+mink` returns on the formula of an annotated nomm with the fuel
-`n ≤ c + 1`, the reference over the answers capped at `c` returns the same at some fuel. -/
+/-- **The sub-run fact over `nommA`**: where `+mink` returns with the fuel `n ≤ c + 1` on the formula of an
+annotated nomm, a formula not under `%bare`, the reference over the answers capped at `c` returns the same at some
+fuel. -/
 theorem nommA_fwd_cap {code : Bell → Option Nomm} (hc : CodeOK libT code) {gul : Noun} {c n : Nat}
     {P : Noun → Prop} {f : Noun} {nm : Nomm} {t : Trace} {x : Noun} {r : Tone} (hn : n ≤ c + 1)
-    (hA : Annot libT code P f nm) (hP : P x) (h : minkF libT gul n t x f = some r) :
+    (hb : isBare f = false) (hA : Annot libT code P f nm) (hP : P x) (h : minkF libT gul n t x f = some r) :
     ∃ m, nommA libT gul (CallAns.cap code gul c) m t x nm = some r := by
-  obtain ⟨m, hm⟩ := (nomm_fwd_cap libT gul code hc c n P f nm t x r hn hA hP h).exists
+  obtain ⟨m, hm⟩ := (nomm_fwd_cap libT gul code hc c n P f nm t x r hn (fun e => by rw [hb] at e; cases e) hA hP h).exists
   exact ⟨m, by rw [nommA_cap]; exact hm⟩
 
 #print axioms nomm_fwd_cap
