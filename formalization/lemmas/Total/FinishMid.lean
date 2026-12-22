@@ -81,6 +81,47 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   gpre : ∀ r ∈ giv, ∀ k, r ∉ (pre k).filterMap aliasDst
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (midView g o giv pre) 0
+  /-- (paths; run twenty-four, rows first) the source of a request that is not met yet is no parameter of a block
+  at or below the head block of its call.  The cold path of `+soft-emit` passes the source as an argument of a
+  jump (`atm` to `mer`), and `GInv.down` speaks of every block, reached from the entry or not. -/
+  psrc : ∀ k op r z bz, op ∈ pre k → r ∈ aliasReads (renPole (unproxy g.cond) op) →
+    GFrom (midView g o giv pre) k z → midView g o giv pre z = some bz → r ∉ bz.par
+  /-- (local; run twenty-four, rows first) the source of a request that is not met yet is no register of the need
+  of a request (of any open call): the jump of the cold path that passes the source keeps `args` -/
+  rsrc : ∀ k k' op r, op ∈ pre k → r ∈ aliasReads op → unproxy g.cond r ∉ (pre k').filterMap aliasDst
+
+/-- Reach in a graph whose blocks have the ends of the blocks of another is reach in the other. -/
+theorem gFrom_same {G G' : BG} (h : ∀ k b', G' k = some b' → ∃ b0, G k = some b0 ∧ b0.fin = b'.fin) {x z : Nat}
+    (hf : GFrom G' x z) : GFrom G x z := by
+  induction hf with
+  | refl x => exact GFrom.refl x
+  | step hb hj _ ih =>
+    obtain ⟨b0, hb0, hfin⟩ := h _ _ hb
+    exact GFrom.step hb0 (by rw [hfin]; exact hj) ih
+
+/-- The view of a state whose blocks have the ends and the parameters of the blocks of another state, at the same
+proxies: its blocks have the ends and the parameters of the blocks of the other view. -/
+theorem midView_same {g g' : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre pre' : Nat → List Pole}
+    (hc : g'.cond = g.cond)
+    (hold : ∀ k b, HoonMap.get g'.blocks k = some b →
+      ∃ b0, HoonMap.get g.blocks k = some b0 ∧ b0.fin = b.fin ∧ b0.par = b.par) :
+    ∀ k b', midView g' o giv pre' k = some b' →
+      ∃ b0, midView g o giv pre k = some b0 ∧ b0.fin = b'.fin ∧ b0.par = b'.par := by
+  intro k b' hb'
+  unfold midView at hb' ⊢
+  by_cases h0 : k = 0
+  · rw [if_pos h0] at hb' ⊢
+    cases hb'
+    exact ⟨_, rfl, rfl, rfl⟩
+  · rw [if_neg h0] at hb' ⊢
+    cases hg : HoonMap.get g'.blocks k with
+    | none => rw [hg] at hb'; cases hb'
+    | some b =>
+      rw [hg] at hb'
+      obtain ⟨b0, hb0, hfin, hpar⟩ := hold k b hg
+      rw [hb0]
+      cases hb'
+      exact ⟨_, rfl, by show renFin _ _ = renFin _ _; rw [hfin, hc], by show List.map _ _ = List.map _ _; rw [hpar, hc]⟩
 
 /-! ## The statements of the steps -/
 
