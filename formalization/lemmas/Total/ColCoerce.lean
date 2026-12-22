@@ -76,7 +76,7 @@ def cokStep (less : Cape) (ned : Need) (acc : Option LS) (axe : Nat) : Option LS
       (axeInNeedL axe ned).map fun inNed => if inNed then s else HoonSet.put s axe
 
 theorem coerceLok_eq (lok : LS) (less : Cape) (ned : Need) :
-    coerceLok lok less ned = (HoonSet.toList lok).foldl (cokStep less ned) (some HoonSet.empty) := rfl
+    coerceLok lok less ned = (looks lok).foldl (cokStep less ned) (some HoonSet.empty) := rfl
 
 theorem cokFold_some (less : Cape) {ned : Need} (hn : noLax ned = true) : ∀ (l : List Nat) (acc : LS), 0 ∉ l →
     ∃ s, l.foldl (cokStep less ned) (some acc) = some s ∧
@@ -112,11 +112,12 @@ theorem cokFold_some (less : Cape) {ned : Need} (hn : noLax ned = true) : ∀ (l
 theorem coerceLok_some {lok : LS} (less : Cape) {ned : Need} (hn : noLax ned = true)
     (h : 0 ∉ HoonSet.toList lok) :
     ∃ l, coerceLok lok less ned = some l ∧ ∀ y ∈ HoonSet.toList l, y ∈ HoonSet.toList lok := by
-  obtain ⟨s, hs, hm⟩ := cokFold_some less hn (HoonSet.toList lok) (HoonSet.empty : LS) h
+  obtain ⟨s, hs, hm⟩ := cokFold_some less hn (looks lok) (HoonSet.empty : LS)
+    (fun e => h ((mem_looks _ _).1 e))
   refine ⟨s, by rw [coerceLok_eq]; exact hs, fun y hy => ?_⟩
   rcases hm y hy with h1 | h1
   · exact absurd h1 (HoonSet.mem_empty y)
-  · exact h1
+  · exact (mem_looks _ _).1 h1
 
 /-! ## 2. The loop `sure-loop` -/
 
@@ -340,7 +341,7 @@ the need, opened by `+lax-open` along the looks that neither the cape nor the sh
 2026-12-20) and with those looks, is under the shape. -/
 def Cover (less : Cape) (ned : Need) (sur : Sure LS) : Prop :=
   ∀ l : LS, coerceLok sur.lok less ned = some l →
-    ∀ t, lookOrd (needToOrd (laxOpen ned sur.ned (HoonSet.toList l)).1) l = some t → LeO t (needToOrd ned)
+    ∀ t, lookOrd (needToOrd (laxOpen ned sur.ned (looks l)).1) l = some t → LeO t (needToOrd ned)
 
 /-- What `+coerce-sure` needs of the registers of the shape, for the need `sur`: no `%lax`, defined registers
 that are no registers of `sur`, and (COVER). -/
@@ -372,8 +373,8 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     rw [if_neg (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
-    have hsb := laxOpen_sub ned sur.ned (HoonSet.toList l')
-    cases hop : laxOpen ned sur.ned (HoonSet.toList l') with
+    have hsb := laxOpen_sub ned sur.ned (looks l')
+    cases hop : laxOpen ned sur.ned (looks l') with
     | mk opn pre =>
     rw [hop] at hsb
     have hregs : NeedOK _ opn := ⟨hg.regs.1.sublist hsb, fun x hx => hg.regs.2 x (hsb.subset hx)⟩
@@ -411,9 +412,9 @@ theorem coerceLazyS_ret {s : GenSf TM} {o : Nat} {sur : Sure LS} {less : Cape} {
     rw [if_neg (by simp)]
     refine Ret.bind hlokR fun l' s0 e0 => ?_
     obtain ⟨rfl, rfl⟩ := e0
-    have hsb := laxOpen_sub ned sur.ned (HoonSet.toList l')
-    have hnx := laxOpen_noLax ned sur.ned (HoonSet.toList l') hnl
-    cases hop : laxOpen ned sur.ned (HoonSet.toList l') with
+    have hsb := laxOpen_sub ned sur.ned (looks l')
+    have hnx := laxOpen_noLax ned sur.ned (looks l') hnl
+    cases hop : laxOpen ned sur.ned (looks l') with
     | mk opn pre =>
     rw [hop] at hsb hnx
     obtain ⟨hnlo, hpre⟩ := hnx

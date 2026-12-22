@@ -95,7 +95,9 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (h2 : liftS (emit ⟨[], [opE], Termin.hop n1.th⟩) s1 = some (epil, s2))
     (h2q : rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3))
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
-    (h5 : liftS (emit ⟨[], [opP], Termin.hop nb.th⟩) s4 = some (prol, sb)) :
+    (h5 : liftS (emit ⟨[], [opP], Termin.hop nb.th⟩) s4 = some (prol, sb))
+    (hnE : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opE, NoFam sa x)
+    (hnP : Leaves → FamG sa laz → ∀ x ∈ Opt.poleRegs opP, NoFam sa x) :
     pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz ∧ nb.laz.sure = Sure.bunt ∧
     (∀ {σ : Type} (w : World σ) (T : Trace → Trace) (RD : Regs → Prop) (subj : Noun) (rs : List Rider) (n : Nat)
         (f : Form),
@@ -127,7 +129,12 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
   have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
     StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
   have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
-  have PA2 := F1.then P12
+  have PA2 := F1.thenG P12 (fun Lv hF => by
+    obtain ⟨g1, f1⟩ := F1.fam Lv hF
+    obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
+      exact f1.noFam (hnE Lv hF x hx) (huE x hx).1) g1
+    exact ⟨g2, f1.trans f2 F1.re_le⟩) (fun h => h.no.elim)
   have G2 := P12.goalN
   have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
     StatPre.of_next P12.norm P12.keys P12.lax
@@ -149,7 +156,12 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     StOK_emitOp P34.ok G4.th_args ht4 G4.th_soft opP hdP
       (fun x hx => Nat.lt_of_lt_of_le (huP x hx).1 PA4.re_le)
   have P45 := emit_post region opP P34.ok G4 St4 ok5 hdP
-  refine ⟨hpre.same (s := s3) hs43 hp3, PA4.then P45,
+  refine ⟨hpre.same (s := s3) hs43 hp3, PA4.thenG P45 (fun Lv hF => by
+      obtain ⟨g4', f4⟩ := PA4.fam Lv hF
+      obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
+        rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)]
+        exact f4.noFam (hnP Lv hF x hx) (huP x hx).1) g4'
+      exact ⟨g5, f4.trans f5 PA4.re_le⟩) (fun h => h.no.elim),
     fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
   intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome
   have W1 := WOld.post F1 hW
@@ -292,7 +304,7 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
       RunEqN env code sup (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
   obtain ⟨hpb, P, gE, _, EQ⟩ := bracket_core env snd code hpre hE hen rq q hq (Pole.hse tag body)
     (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
-    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5
+    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ _ x hx => by cases hx) (fun _ _ x hx => by cases hx)
   refine ⟨hpb, P, ?_, gE⟩
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
   cases fuel with

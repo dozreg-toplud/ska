@@ -553,8 +553,9 @@ theorem cover_of {less : Cape} {ned : Need} {sur : Sure LS} (hn : noLax ned = tr
   have hl0 := hl
   rw [coerceLok_eq] at hl
   have hm := cokFold_mem less ned _ _ _ hl
-  refine leO_lookFold (needToOrd ned) (HoonSet.toList l) _ t (leO_laxOpen ned sur.ned _ hle) (fun a ha _ => ?_) ht
-  rcases hm a ha with h | ⟨h1, h2, h3, h4⟩
+  simp only [mem_looks] at hm
+  refine leO_lookFold (needToOrd ned) (looks l) _ t (leO_laxOpen ned sur.ned _ hle) (fun a ha _ => ?_) ht
+  rcases hm a ((mem_looks _ _).1 ha) with h | ⟨h1, h2, h3, h4⟩
   · exact absurd h (HoonSet.mem_empty a)
   · rw [axeInNeedL_ord ned a hn] at h4
     have h5 : axIn (needToOrd ned) a = false := by simpa using h4

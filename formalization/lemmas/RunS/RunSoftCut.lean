@@ -705,8 +705,9 @@ theorem sureRequireLook_cut (cal : List Nat) (sur : NeedOrd) (k : Sock) (su : Su
     CutR cal (cutOne sur k ⟨v, su.ned, HoonSet.toList su.lok, p.node, p.pre⟩)
       (cutOne sur k ⟨v, ned', [], p.node, p.pre⟩) ∧ noLax ned' = noLax su.ned := by
   rw [sureRequireLook_eq] at h
-  have := lookFold_cut cal sur k _ _ _ g g' ned' h hcal v p.node p.pre (softLook_ok hl)
-  simpa only [cutOne, List.all_nil, if_true] using this
+  have := lookFold_cut cal sur k _ _ _ g g' ned' h hcal v p.node p.pre
+    (fun a ha => softLook_ok hl a ((mem_looks a _).1 ha))
+  simpa only [cutOne, List.all_nil, if_true, all_looks] using this
 
 /-! ## 3. The place that `+soft-ask` records -/
 

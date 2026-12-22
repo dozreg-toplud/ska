@@ -1,6 +1,8 @@
 import lemmas.RunS.RunLaw
 import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunEntDef
+import lemmas.RunS.RunFamLeaf
+import lemmas.RunS.RunNamesLeaf
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals WITH a need (track RN1, 2026-12-10)
 
@@ -287,6 +289,72 @@ structure GoalN (s : GenSf TM) (laz : Lazy LS) (th : Jmp) : Prop where
   `sGoalEOwn`. -/
   own : OwnG s laz th
 
+theorem NeedFam.mono {s s' : GenSf TM} {laz : Lazy LS} (h : NeedFam s laz) (hre : s.g.re ≤ s'.g.re)
+    (hcond : s'.g.cond = s.g.cond) (hbo : s.g.bo ≤ s'.g.bo) (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) :
+    NeedFam s' laz :=
+  ⟨fun y hy => ⟨Nat.lt_of_lt_of_le (h.reg y hy).1 hre, by rw [hcond]; exact (h.reg y hy).2⟩, h.nodup, h.keys,
+    fun e he => ⟨fun hp => Nat.lt_of_lt_of_le ((h.ent e he).1 (by rw [← hsp]; exact hp)) hbo,
+      fun x c hc => (h.ent e he).2.1 x c (by rw [← hso]; exact hc), by rw [hso]; exact (h.ent e he).2.2⟩⟩
+
+/-- **What a walk asks of the need of a goal**, from the goal and (TAG). -/
+theorem GoalN.needFam {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s)
+    (hkeys : KeysOK laz) : NeedFam s laz := by
+  have hq : ∀ e ∈ laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole :=
+    fun e he => List.mem_map.2 ⟨e, he, rfl⟩
+  exact ⟨fun y hy => ⟨hG.regs y hy, hG.ncond y hy⟩, hG.nodup, hkeys,
+    fun e he => ⟨fun _ => EntAt.lt hok (hG.ent _ (hq e he)),
+      hG.own.ent _ (hq e he), EntAt.soft_none hok (hG.ent _ (hq e he))⟩⟩
+
+/-- **What the gate of a walk asks of an entry of a goal's need at a block**, from (GOAL-FREE) (thirty-eighth
+run, the pass of (HOME)). -/
+theorem GoalN.entPre {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s)
+    (hGF : GFree s laz) {e : LazyEnt LS} (he : e ∈ laz.ents) (hp : HoonMap.get s.sofp e.o = none) :
+    EntPre s e.o e.sure := by
+  have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole := List.mem_map.2 ⟨e, he, rfl⟩
+  have hb : e.o < s.g.bo := by
+    rcases hG.ent _ hq with ⟨hb, _⟩ | hl
+    · have hb' : (HoonMap.get (unpM s.g) e.o).isSome = true := hb
+      rw [isSome_unpM] at hb'
+      cases hb0 : HoonMap.get s.g.blocks e.o with
+      | none => rw [hb0] at hb'; cases hb'
+      | some b' => exact (hok.lab _ b' hb0).1
+    · have hl' : (HoonMap.get s.sofp e.o).isSome = true := hl
+      rw [hp] at hl'; cases hl'
+  exact ⟨hb, Own.noHome (hG.own.ent _ hq) (EntAt.soft_none hok (hG.ent _ hq)),
+    fun y hy => ⟨hG.regs y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)), hG.ncond y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)),
+      hGF y (Or.inr ⟨e, he, hp, hy⟩)⟩, lazyRegs_nodup_ent hG.nodup he⟩
+
+/-- **What the gate of a walk asks of an entry of a goal's need at a block, without the families** (for
+(QUIET)). -/
+theorem GoalN.entPre0 {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hok : StOK s)
+    {e : LazyEnt LS} (he : e ∈ laz.ents) (hp : HoonMap.get s.sofp e.o = none) : EntPre0 s e.o e.sure := by
+  have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) laz whole := List.mem_map.2 ⟨e, he, rfl⟩
+  have hb : e.o < s.g.bo := by
+    rcases hG.ent _ hq with ⟨hb, _⟩ | hl
+    · have hb' : (HoonMap.get (unpM s.g) e.o).isSome = true := hb
+      rw [isSome_unpM] at hb'
+      cases hb0 : HoonMap.get s.g.blocks e.o with
+      | none => rw [hb0] at hb'; cases hb'
+      | some b' => exact (hok.lab _ b' hb0).1
+    · have hl' : (HoonMap.get s.sofp e.o).isSome = true := hl
+      rw [hp] at hl'; cases hl'
+  exact ⟨hb, Own.noHome (hG.own.ent _ hq) (EntAt.soft_none hok (hG.ent _ hq)),
+    fun y hy => ⟨hG.regs y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩)), hG.ncond y (mem_lazyRegs.2 (Or.inr ⟨_, hq, hy⟩))⟩,
+    lazyRegs_nodup_ent hG.nodup he⟩
+
+/-- The registers of the sure part of a goal's need are registers that a gate may read. -/
+theorem GoalN.sureReg {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (hG : GoalN s laz th) (hGF : GFree s laz) :
+    ∀ y ∈ flattenNeed laz.sure.ned, RegOK s y := fun y hy =>
+  ⟨hG.regs y (mem_lazyRegs.2 (Or.inl hy)), hG.ncond y (mem_lazyRegs.2 (Or.inl hy)), hGF y (Or.inl hy)⟩
+
+/-- **A need in flight across a call toward a goal without a need**: its entries are at old labels and its
+registers are old. -/
+theorem Post.fly {s1 s2 : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post s1 s2 goal region nex) {l : Lazy LS} (hF : FamFr s1 s2) (hH : FamHome s2)
+    (h : GFree s1 l ∧ PendFam s1 l) (hreg : ∀ x ∈ lazyRegs l, x < s1.g.re)
+    (hent : ∀ e ∈ l.ents, e.o < s1.g.bo) : FamG s2 l :=
+  FamG.fly hF hH h hreg (fun e he => P.sofp_old _ (hent e he))
+
 /-- The target of a goal is a block, so below `bo-gen`. -/
 theorem GoalN.th_lt {s : GenSf TM} (hok : StOK s) {laz : Lazy LS} {th : Jmp} (G : GoalN s laz th) :
     th.there < s.g.bo := by
@@ -432,8 +500,11 @@ structure PostN0 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   /-- (OWN), since 2026-12-20 (Fable 5.2, thirtieth run).  Executed: harness H53, rows `sNexTOwn`, `sNexEOwn`. -/
   own : OwnP sa sb nex
 
-/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
-structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
+/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`: every clause
+but the step of the families (`PostN.fam`).  (Apart since 2026-12-22, run 38: a step that names registers that
+are not of its goal's need, like the block of a hint's op, is a step of the families only behind the steps
+that made those registers; `PostN.thenG` composes it.) -/
+structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
     extends PostN0 sa sb laz th region nex where
   /-- (JUMPS), since 2026-12-17 (finding F-L): the call makes no jump to an old block that was no jump target
   before, except to the goal's target.  Executed: harness H24, row `nJmp`. -/
@@ -451,6 +522,19 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   `sEpiFrOld`. -/
   born : SoftTop sa → BornP sa.g.bo sb nex.th.there
 
+/-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
+structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
+    extends PostN1 sa sb laz th region nex where
+  /-- (FAM-HOME), since 2026-12-22 (Fable 5.2, run 38): the call is a step of the families (`FamP`,
+  `RunFamDef.lean`): from (FAM-HOME) before it and (GOAL-FREE), (PEND-FAM) of the goal's need, the same behind
+  it of the need handed back, and the frame of the families. -/
+  fam : Leaves → FamP sa sb laz nex.laz
+  /-- (NAMES), since 2026-12-22 (Fable 5.2, run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: an
+  old register that is none of the goal's need and is quiet at an old block that holds no entry of the goal's
+  need (it occurs nowhere but in the last op of the block) is quiet there behind the call.  The goal's target
+  is not excused: `+collapse-lazy-atom` puts its ops IN FRONT of the target. -/
+  names : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+
 /-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
 and `aux`. -/
 theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : RecFr sa.g.bo sa sb :=
@@ -459,13 +543,13 @@ theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : Re
     exact ⟨c, hc, hk, ha⟩
 
 /-- The frame of the records of a call toward a need. -/
-theorem PostN.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
+theorem PostN0.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
 
 /-- **A call toward a need behind a step** (`BornP.seqE` in the terms of the law): the target of the call is
 behind no epilogue of a deferred `%mean` open at or above `n`, so what the call hands back is behind none. -/
-theorem PostN.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
-    (P : PostN s1 s' laz th region nex) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
+theorem PostN1.bornAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN1 s1 s' laz th region nex) (hl : Lite s1) {n : Nat} (hn : n ≤ s1.g.bo)
     (h1 : BornP n s1 th.there) : BornP n s' nex.th.there :=
   BornP.seqE hl.epi hn h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
     (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))

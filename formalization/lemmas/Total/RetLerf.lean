@@ -286,8 +286,7 @@ theorem lerfGateS_bunt {s : GenSf TM} {l : Need} {o : Nat} (hpl : HoonMap.get s.
     subst e0
     have hsr : sureRequireLook (Sure.bunt : Sure LS) s.g = some ((Need.none, []), s.g) := by
       unfold sureRequireLook
-      rw [show HoonSet.toList (Sure.bunt : Sure LS).lok = [] from
-        List.eq_nil_iff_forall_not_mem.2 fun a h => HoonSet.mem_empty a h]
+      rw [show looks (Sure.bunt : Sure LS).lok = [] from looks_empty]
       rfl
     refine Ret.bind (Ret.liftS (Q := fun nl g' => nl = (Need.none, []) ∧ g' = s.g) ⟨_, _, hsr, rfl, rfl⟩)
       fun nl s1 h1 => ?_

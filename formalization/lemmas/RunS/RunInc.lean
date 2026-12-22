@@ -40,8 +40,12 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
     (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
-    (hB : SoftTop s1 → BornP s1.g.bo s3 ob) :
+    (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
+    (hF : Leaves → FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3)
+    (hNm : NamesTodo → Names s1 s3 (fun _ => False) (fun _ => False)) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
+  names := hNm
+  fam := hF
   edges := fun _ => hE
   born := hB
   defs := hD
@@ -232,6 +236,17 @@ theorem inc_don_run {s1 : GenSf TM} (hok : StOK s1) (w : World σ) (v : Noun) (f
     | cell a b =>
       rw [blockStep_inc_cell _ _ _ _ _ _ _ _ _ regs2 _ a b hf hget]; rfl
 
+/-- **Two registers by `+re` and one block that names new registers only**, toward the need of a new register:
+a step of the families (thirty-eighth run). -/
+theorem emitRe_post {s1 : GenSf TM} (hok : StOK s1) (b : Blob) (rA : Nat) (hA : s1.g.re ≤ rA)
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin, s1.g.re ≤ x) (hH : FamHome s1) :
+    FamG (emitS (reS (reS s1)) b) (ofSure (lazyReg rA)) ∧ FamFr s1 (emitS (reS (reS s1)) b) := by
+  obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+    (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) b (fun x hx => Or.inl (hb x hx))
+  refine ⟨FamG.ofSureFree a1 (fun x hx => ?_), f1⟩
+  have e : x = rA := by simpa [lazyReg, flattenNeed] using hx
+  rw [e]; exact k1.noFam (NoFam.of_ge hok hA)
+
 /-! ## 3. `[%4 p]` toward `%done` -/
 
 /-- **`[%4 p]` toward `%done`** (Hoon lines 4136 to 4141), from the state `s1`: the block
@@ -276,6 +291,10 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
         simp [finTargets] at ht))
       (fun hs => BornP.same hs (by rfl) _)
+      (fun _ hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
+        simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
+      (fun _ => Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -557,6 +576,10 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht))
       (fun hs => BornP.same hs (by rfl) _)
+      (fun _ hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
+        simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
+      (fun _ => Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -662,6 +685,46 @@ the block that compares (Hoon lines 4163 to 4172).  The registers are taken BEFO
 def fiveS (s1 : GenSf TM) : GenSf TM :=
   emitS (doneS (reS (reS s1)))
     ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))⟩
+
+/-- The three blocks of `fiveS` name new registers: the step in front of the two parts of `[%5 p q]`
+(thirty-eighth run). -/
+theorem fiveS_famX {s1 : GenSf TM} (hok : StOK s1) (laz : Lazy LS) :
+    FamX s1 (fiveS s1) laz (ofSure (lazyReg (s1.g.re + 1))) (lazyReg s1.g.re) := fun hG => by
+  have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
+  have hokD : StOK (doneS (reS (reS s1))) := (doneS_ext hokA []).ok
+  have hA : FamHome (reS (reS s1)) := FamHome.reSet.1 (FamHome.reSet.1 hG.1 : FamHome (reS s1))
+  obtain ⟨a1, f1⟩ := doneS_fam hokA hA
+  have hn : ∀ x, s1.g.re ≤ x → x < s1.g.re + 2 → NoFam (doneS (reS (reS s1))) x := fun x h1 h2 =>
+    f1.noFam (fun o c hc hf => NoFam.of_ge hok h1 o c hc hf) (by show x < s1.g.re + 1 + 1; omega)
+  have hc : ∀ x, s1.g.re ≤ x → unproxy (doneS (reS (reS s1))).g.cond x = x := fun x hx =>
+    unproxy_fix (cond_none_of_ge hok hx)
+  obtain ⟨a2, f2, k2⟩ := a1.emitRe hokD hokD rfl (fun _ => rfl) rfl (Nat.le_refl _)
+    ⟨[], [], Termin.eqq s1.g.re (s1.g.re + 1) (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))⟩ (fun x hx => Or.inr (by
+      have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+      rw [hc x (by omega)]; exact hn x (by omega) (by omega)))
+  have f02 : FamFr s1 (fiveS s1) :=
+    FamFr.ofReL (s := s1) (N := s1.g.re + 1 + 1) (f1.trans f2 (doneS_ext hokA []).re_le) (by omega)
+  refine ⟨⟨FamG.ofSureFree a2 (fun x hx => ?_), f02⟩, fun x hx => ?_⟩
+  · have e : x = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hx
+    exact k2.noFam (hn x (by omega) (by omega))
+  · have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
+    exact k2.noFam (hn x (by omega) (by omega))
+
+/-- (NAMES) of the three blocks of `fiveS`: they name new registers only. -/
+theorem fiveS_names {s1 : GenSf TM} (hok : StOK s1) (R E : Nat → Prop) : Names s1 (fiveS s1) R E := by
+  have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
+  have hokD : StOK (doneS (reS (reS s1))) := (doneS_ext hokA []).ok
+  have hc : ∀ x, s1.g.re ≤ x → unproxy (doneS (reS (reS s1))).g.cond x = x := fun x hx =>
+    unproxy_fix (cond_none_of_ge hok hx)
+  have nE : Names (doneS (reS (reS s1))) (fiveS s1) (fun x => x = s1.g.re ∨ x = s1.g.re + 1) (fun _ => False) :=
+    Names.emitRe hokD hokD rfl (fun _ => rfl) rfl (Nat.le_refl _) _ (fun x hx => Or.inr (by
+      have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+      rw [hc x (by omega)]; exact hx'))
+  exact ((Names.sameU (sa := s1) (sb := reS (reS s1)) rfl (fun _ => rfl) rfl R E).trans
+      (doneS_names hokA (fun _ => False) (fun _ => False))
+      (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) (Nat.le_refl _) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans nE
+    (Nat.le_trans (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) (doneS_ext hokA []).re_le) (doneS_ext hokA []).bo_le
+    (fun x hx h => by have h' : x = s1.g.re ∨ x = s1.g.re + 1 := h; omega) (fun _ _ h => h.elim)
 
 /-- The three blocks of `fiveS` write the two registers of the blocks of `%done` only. -/
 theorem fiveS_keep {s1 : GenSf TM} (hok : StOK s1) {x : Nat} (h : NoDef s1 x)
@@ -913,7 +976,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       exact ((((NoJmp.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 from Nat.le_add_right _ _)).same
         (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]))
-    (fun hs => BornP.same hs (by rfl) _)).toFlat _, ?_, gb⟩
+    (fun hs => BornP.same hs (by rfl) _) (fun _ => fiveS_famX hok _) (fun _ => fiveS_names hok _ _)).toFlat _, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with

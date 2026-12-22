@@ -101,7 +101,8 @@ theorem splitNeed_keeps {ned : Need} {o : Nat} {g : Gen TM} (hb : Blk g o) (hk :
 /-- The fold of `+split-sure` over the looks returns when no look is at the axis 0. -/
 theorem splitLok_ret {lok : LS} (h0 : 0 ∉ HoonSet.toList lok) : ∃ r, splitLok lok = some r := by
   unfold splitLok
-  generalize HoonSet.toList lok = l at h0
+  rw [← mem_looks] at h0
+  generalize looks lok = l at h0
   generalize ((HoonSet.empty, HoonSet.empty) : LS × LS) = acc
   induction l generalizing acc with
   | nil => exact ⟨acc, rfl⟩

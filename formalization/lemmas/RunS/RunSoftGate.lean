@@ -494,6 +494,7 @@ theorem splitLok_spec {lok lh lt : LS} (h : splitLok lok = some (lh, lt)) :
     (∀ z, z ∈ HoonSet.toList lt ↔ ∃ a ∈ HoonSet.toList lok, 4 ≤ a ∧ cap a ≠ 2 ∧ z = mas a) := by
   unfold splitLok at h
   obtain ⟨i1, i2, i3⟩ := splitFold_spec _ (fun _ => rfl) (fun _ _ _ => rfl) _ _ _ _ _ h
+  simp only [mem_looks] at i1 i2 i3
   refine ⟨i1, fun z => ?_, fun z => ?_⟩
   · rw [i2 z]; simp [HoonSet.mem_empty]
   · rw [i3 z]; simp [HoonSet.mem_empty]

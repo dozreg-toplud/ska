@@ -123,15 +123,15 @@ decreasing_by
   all_goals simp only [NeedOrd.size]
   all_goals omega
 
-/-- The gate of the `rep` of `+look-ord` (Hoon line 7702): the look at `axe` made sure in `new`.  `none` is the
+/-- The gate of the `roll` of `+look-ord` (Hoon line 7857): the look at `axe` made sure in `new`.  `none` is the
 crash of `+cap` on the axis 0. -/
 def lookStep (new : NeedOrd) (axe : Nat) : Option NeedOrd :=
   if axe = 1 then some new else if axe = 0 then Option.none else some (sureLook axe new)
 
-/-- **`+look-ord`** (Hoon line 7698): a shape with the looks of its block: a noun that is looked into is
-fetched into. -/
+/-- **`+look-ord`** (Hoon line 7853): a shape with the looks of its block: a noun that is looked into is
+fetched into.  The fold is `%+  roll  (looks lok.sur)`: from the largest axis down. -/
 def lookOrd {S : Type} [HoonSet S] (ned : NeedOrd) (lok : S) : Option NeedOrd :=
-  (HoonSet.toList lok).foldlM lookStep ned
+  (looks lok).foldlM lookStep ned
 
 /-- `$lay` (Hoon line 7661): how a formula holds its product: `w`, whole in one register; a cell, where it makes
 it of parts; `p`, as its subject holds the part that it hands on; `x`, it has none (a crash). -/
