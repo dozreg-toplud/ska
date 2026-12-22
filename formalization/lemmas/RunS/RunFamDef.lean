@@ -46,7 +46,8 @@ def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
 but a home block names it (`blk`), nor do the epilogue's terminator and its ops in front of the pop (`epi`; the
 ops since the round of 2026-12-21, row `Fam3EpiPre` of H76b); it is the source of no
 recorded request (`src`), in the need of no other callee (`ned`), the product of no call (`pro`), no proxy and
-what no proxy stands for (`nprox`, `ndef`), and in the need of no recorded request of another call (`oth`). -/
+what no proxy stands for (`nprox`, `ndef`), in the need of no recorded request of another call (`oth`), and a
+parameter of no block (`par`). -/
 structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
   blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → ¬ HomeB o e y →
     x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
@@ -58,6 +59,11 @@ structure Home (s : GenSf TM) (o : Nat) (e : SoftCall) (x : Nat) : Prop where
   nprox : HoonMap.get s.g.cond x = none
   ndef : ∀ k c, HoonMap.get s.g.cond k = some c → c.1 ≠ x
   oth : ∀ y e', HoonMap.get s.soft y = some e' → y ≠ o → ∀ q ∈ e'.req, x ∉ flattenNeed q.2.1
+  /-- (FAM-PAR), since the forty-first run (2026-12-22), for (NED-PAR) of the totality track: no block has the
+  register as a parameter.  A parameter of a block is a register of the sure part of a need at a fork
+  (`+fork-need`, (GOAL-FREE)) or a new register.  Executed: harness H81, rows `sR41FamPar*`; the totality
+  track's 19 sets, rows `r41 fampar`, 0 false. -/
+  par : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.par
 
 /-- The registers that an op of the block of a bond brings into the family of its call: its destination, and the
 operands of a `con`. -/
@@ -228,7 +234,7 @@ def GateLeaf (f : Nat → Sure LS → CM TM Unit) (R : Nat → Prop) : Prop :=
   ∀ (o : Nat) (sur : Sure LS) (s : GenSf TM) (g' : Gen TM), f o sur s.g = some ((), g') → StOK s → FamHome s →
     EntPre s o sur → (∀ y, R y → RegOK s y) → GateFam s g'
 
-/-- The register occurs nowhere in the state: no block of the open code names it, it is no proxy and what no
+/-- The register occurs nowhere in the state: no block of the open code names it or has it as a parameter, it is no proxy and what no
 proxy stands for, and no open call has it in its need, as its product, as the source or in the need of a
 recorded request. -/
 structure Unused (s : GenSf TM) (x : Nat) : Prop where
@@ -237,6 +243,8 @@ structure Unused (s : GenSf TM) (x : Nat) : Prop where
   ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
   call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
     ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
+  /-- no block has it as a parameter (since the forty-first run, for the field `par` of `Home`) -/
+  par : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.par
 
 /-- **What a walk over a need, soft labels included, asks of the need**: its registers are below `re-gen`, no
 proxies, none twice; no two entries at one place ((TAG)); every entry at a block is at a block of the state,

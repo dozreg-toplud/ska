@@ -1,4 +1,5 @@
 import lemmas.Ska.Theorems
+import lemmas.Ska.InterpMono
 
 /-!
 # The statements, for the models
@@ -49,12 +50,12 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {x y : Frame} {z : Noun} (hI : InvC st) (hfr : FrameRel lib (needOf poke st) x y)
     (hz : rendF lib k₁ y = some z) :
-    ∃ st₁, evalRend lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st x = some (z, st₁) ∧
+    ∃ K st₁, 2 * (k₁ + 1) ≤ K ∧ evalRend lib (interp lib poke K) K st x = some (z, st₁) ∧
       InvC st₁ ∧ needOf poke st ≤ needOf poke st₁ := by
   cases hfr with
   | @same tag d hst =>
     obtain ⟨h1, h2⟩ := stopTag_ne hst
-    refine ⟨st, ?_, hI, Needs.le_refl _⟩
+    refine ⟨2 * (k₁ + 1), st, Nat.le_refl _, ?_, hI, Needs.le_refl _⟩
     simp only [evalRend, h1, h2, if_false]
     rw [rendF_le lib (show k₁ ≤ 2 * (k₁ + 1) by omega) _ _ hz]
     rfl
@@ -70,7 +71,7 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
       obtain ⟨ton, st₁, hcall, hrel⟩ := (interp_fwd_of_at lib hS hF (k₁ + 1)).call st a false vals
         [] [] (A 0) (C h t) k₁ r hI (Nat.lt_succ_self _) hfit hargs Forall2.nil hm'
       obtain ⟨hI1, hle⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).call _ _ _ _ _ _ _ _ hI hcall
-      refine ⟨st₁, ?_, hI1, hle⟩
+      refine ⟨2 * (k₁ + 1), st₁, Nat.le_refl _, ?_, hI1, hle⟩
       have hmc : Tag.meaf ≠ Tag.meac := by decide
       simp only [evalRend, hmc, if_false, if_true, nounList?_listNoun, Option.bind_some, hv,
         hcall]
@@ -86,36 +87,49 @@ theorem evalRend_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
       subst this
       simp only [Option.some.injEq] at hz
       subst hz
-      exact ⟨st, rfl, hI, Needs.le_refl _⟩
+      exact ⟨2 * (k₁ + 1), st, Nat.le_refl _, rfl, hI, Needs.le_refl _⟩
+  | @mear trap' trap hm =>
+    -- the fuel of `+mack` on the rebuilt trap is not bounded by its fuel on the trap of `+mink`
+    obtain ⟨k', hk'⟩ := (hm.rend z).2 ⟨k₁, hz⟩
+    have h1 : Tag.mean ≠ Tag.meac := by decide
+    have h2 : Tag.mean ≠ Tag.meaf := by decide
+    refine ⟨max (2 * (k₁ + 1)) k', st, Nat.le_max_left _ _, ?_, hI, Needs.le_refl _⟩
+    simp only [evalRend, h1, h2, if_false]
+    rw [rendF_le lib (Nat.le_max_right _ _) _ _ hk']
+    rfl
 
 theorem evalMookLoop_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) (k₁ : Nat) :
     ∀ (xs ys : List Frame) (zs out : List Noun) (st : σ), InvC st →
       Forall2 (FrameRel lib (needOf poke st)) xs ys → ys.mapM (rendF lib k₁) = some zs →
-      ∃ st'', evalMookLoop lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st xs out =
+      ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMookLoop lib (interp lib poke K) K st xs out =
         some (zs.reverse ++ out, st'')
   | [], [], zs, out, st, _, _, h => by
     simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h
     subst h
-    exact ⟨st, rfl⟩
+    exact ⟨2 * (k₁ + 1), st, Nat.le_refl _, rfl⟩
   | x :: xs, y :: ys, zs, out, st, hI, Forall2.cons hxy hrest, h => by
     simp only [List.mapM_cons, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
     obtain ⟨z, hz, zs', hzs', rfl⟩ := h
-    obtain ⟨st₁, hr, hI1, hle⟩ := evalRend_fwd lib hS hF hI hxy hz
-    obtain ⟨st'', hl⟩ := evalMookLoop_fwd lib hS hF k₁ xs ys zs' (z :: out) st₁ hI1
+    obtain ⟨K1, st₁, hK1, hr, hI1, hle⟩ := evalRend_fwd lib hS hF hI hxy hz
+    obtain ⟨K2, st'', -, hl⟩ := evalMookLoop_fwd lib hS hF k₁ xs ys zs' (z :: out) st₁ hI1
       (hrest.imp fun _ _ => FrameRel.mono hle) hzs'
-    refine ⟨st'', ?_⟩
-    simp only [evalMookLoop, hr, Option.bind_some, hl, List.reverse_cons, List.append_assoc,
+    -- both at the larger fuel (`interp_mono`)
+    have hr' := evalRend_mono lib (interp_mono lib poke (Nat.le_max_left K1 K2)) (Nat.le_max_left K1 K2) hr
+    have hl' := evalMookLoop_mono lib (interp_mono lib poke (Nat.le_max_right K1 K2)) (Nat.le_max_right K1 K2)
+      _ _ _ _ hl
+    refine ⟨max K1 K2, st'', Nat.le_trans hK1 (Nat.le_max_left _ _), ?_⟩
+    simp only [evalMookLoop, hr', Option.bind_some, hl', List.reverse_cons, List.append_assoc,
       List.singleton_append]
 
 theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (hF : FullAnswers poke InvC) {k₁ : Nat} {st : σ}
     {ti tm : Tone} {toon : Toon} (hI : InvC st) (hrel : ToneRel lib (needOf poke st) ti tm)
     (h : mookF lib k₁ tm = some toon) :
-    ∃ st'', evalMook lib (interp lib poke (2 * (k₁ + 1))) (2 * (k₁ + 1)) st ti = some (toon, st'') := by
+    ∃ K st'', 2 * (k₁ + 1) ≤ K ∧ evalMook lib (interp lib poke K) K st ti = some (toon, st'') := by
   cases hrel with
-  | zero p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨st, rfl⟩
-  | one p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨st, rfl⟩
+  | zero p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨_, st, Nat.le_refl _, rfl⟩
+  | one p => simp only [mookF, Option.some.injEq] at h; subst h; exact ⟨_, st, Nat.le_refl _, rfl⟩
   | @two ti tm hl =>
     simp only [mookF, Option.map_eq_some_iff] at h
     obtain ⟨zs, hzs, rfl⟩ := h
@@ -123,8 +137,8 @@ theorem evalMook_fwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     have hrev : ((skip lib (fun m => (Tag.lose, m)) tm).reverse).mapM (rendF lib k₁) =
         some zs.reverse := by
       rw [mapM_reverse_opt, hzs]; rfl
-    obtain ⟨st'', hloop⟩ := evalMookLoop_fwd lib hS hF k₁ _ _ zs.reverse [] st hI hsk.reverse hrev
-    refine ⟨st'', ?_⟩
+    obtain ⟨K, st'', hK, hloop⟩ := evalMookLoop_fwd lib hS hF k₁ _ _ zs.reverse [] st hI hsk.reverse hrev
+    refine ⟨K, st'', hK, ?_⟩
     simp only [evalMook, hloop, List.reverse_reverse, List.append_nil, Option.map_some]
 
 /-! ## Rendering, backward -/
@@ -164,6 +178,12 @@ theorem evalRend_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)
     simp only [evalRend, if_true, Option.some.injEq, Prod.mk.injEq] at hev
     obtain ⟨rfl, rfl⟩ := hev
     exact ⟨⟨k', by simp only [rendF, if_true, hk']⟩, hI, Needs.le_refl _⟩
+  | @mear trap' trap hm =>
+    have h1 : Tag.mean ≠ Tag.meac := by decide
+    have h2 : Tag.mean ≠ Tag.meaf := by decide
+    simp only [evalRend, h1, h2, if_false, Option.map_eq_some_iff, Prod.mk.injEq] at hev
+    obtain ⟨tank, hr, rfl, rfl⟩ := hev
+    exact ⟨(hm.rend _).1 ⟨k, hr⟩, hI, Needs.le_refl _⟩
 
 theorem evalMookLoop_bwd (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC : σ → Prop}
     (hS : Sound lib poke InvC) (k : Nat) :
@@ -250,8 +270,8 @@ theorem weak (lib : Lib) {poke : σ → Ovum → Option (Prod Map × σ)} {InvC 
   obtain ⟨ti, st', hrun, hrel⟩ :=
     (interp_fwd_of_at lib hS hF (k₁ + 1)).nok st s f gul k₁ tm hI (Nat.lt_succ_self _) hmink
   obtain ⟨hI', -⟩ := (interp_steps lib hS.toPokeSteps (2 * (k₁ + 1))).nok _ _ _ _ _ _ hI hrun
-  obtain ⟨st'', hm⟩ := evalMook_fwd lib hS hF hI' hrel hmook
-  exact ⟨st'', 2 * (k₁ + 1), ti, st', hrun, hm⟩
+  obtain ⟨K, st'', hK, hm⟩ := evalMook_fwd lib hS hF hI' hrel hmook
+  exact ⟨st'', K, ti, st', (interp_mono lib poke hK).nok _ _ _ _ _ hrun, hm⟩
 
 /-- **The other direction of `MockEquivalence`, for the models.**  What the interpreter returns, rendered,
 `+mock` returns. -/

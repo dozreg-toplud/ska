@@ -2,4 +2,4 @@
 # (a caller after its callees).  Read by tools/linkgen/regen.sh.
 Movable closed | s6/movable/$ | s6/movable/$
 Lay alone | s6/lay-edit/$ s6/lay-slot/$ s6/lay-join/$ | s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$
-Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$
+Lax closed | s6/lax-ord/$ s6/uni-need-ord/$ | s6/uni-need-ord/$ s6/lax-ord/$

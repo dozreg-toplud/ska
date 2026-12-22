@@ -44,10 +44,11 @@ theorem Unused.quiet {s : GenSf TM} {x : Nat} (h : Unused s x) (ep : Nat) : Quie
       · exact h.blk ep b hb (List.mem_append_right _ hx),
     h.nprox, h.ndef, h.call⟩
 
-/-- **The consumer's end**: a register that is quiet at `ep` is at home of any call of kind `%mean` whose
-epilogue is `ep`. -/
-theorem Quiet.home {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (o : Nat) {c : SoftCall} {body : Noun}
-    (hk : c.kin = 2) (ha : c.aux = some (ep, body)) : Home s o c x :=
+/-- **The consumer's end**: a register that is quiet at `ep` and that nothing of the state writes (`hd`: for the
+field `par` of `Home`, since the forty-first run: no block has it as a parameter) is at home of any call of kind
+`%mean` whose epilogue is `ep`. -/
+theorem Quiet.home {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (hd : NoDef s x) (o : Nat) {c : SoftCall}
+    {body : Noun} (hk : c.kin = 2) (ha : c.aux = some (ep, body)) : Home s o c x :=
   ⟨fun y b hb hy => h.blk y b hb (fun e => hy (Or.inr (Or.inr (Or.inl ⟨hk, body, by rw [e]; exact ha⟩)))),
     fun ep' body' b _ ha' hb => by
       rw [ha] at ha'
@@ -55,7 +56,8 @@ theorem Quiet.home {s : GenSf TM} {ep x : Nat} (h : Quiet s ep x) (o : Nat) {c :
       exact h.epi b hb,
     fun y e' he' q hq => ((h.call y e' he').2.2 q hq).1, fun y e' he' _ => (h.call y e' he').1,
     fun y e' he' hk' => (h.call y e' he').2.1 hk', h.nprox, h.ndef,
-    fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2⟩
+    fun y e' he' _ q hq => ((h.call y e' he').2.2 q hq).2,
+    fun y b hb hx => hd.blk y b hb (List.mem_append_left _ hx)⟩
 
 /-- **The producer's end**: a register that occurs nowhere, then `+emit` of a block that names it in its last
 op alone (as the open code reads the block): the register is quiet at the new block. -/

@@ -39,6 +39,10 @@ structure UseG (g g' : Gen TM) (o : Nat) (P : Nat → Prop) : Prop where
     g.re ≤ x ∨ P x ∨ ∃ b, HoonMap.get (unpM g) o = some b ∧ x ∈ bregs b
   cond : ∀ k e, HoonMap.get g'.cond k = some e →
     HoonMap.get g.cond k = some e ∨ (g.re ≤ k ∧ (g.re ≤ e.1 ∨ P e.1))
+  /-- (FAM-PAR), since the forty-first run (2026-12-22): the same of the PARAMETERS of the block `o` and of a new
+  block: a parameter is new, of `P`, or one that the block `o` had before. -/
+  par : ∀ y b', (y = o ∨ g.bo ≤ y) → HoonMap.get (unpM g') y = some b' → ∀ x ∈ b'.par,
+    g.re ≤ x ∨ P x ∨ ∃ b, HoonMap.get (unpM g) o = some b ∧ x ∈ b.par
 
 /-- A block of the open code of a well formed state is at a label. -/
 theorem GOK.unp_lt {g : Gen TM} (h : GOK g) {y : Nat} {b : Blob} (hb : HoonMap.get (unpM g) y = some b) :
@@ -54,7 +58,11 @@ theorem UseG.refl {g : Gen TM} (hok : GOK g) (o : Nat) (P : Nat → Prop) : UseG
     rcases hy with rfl | hy
     · exact Or.inr (Or.inr ⟨b', hb', hx⟩)
     · have := hok.unp_lt hb'; omega,
-   fun k e hk => Or.inl hk⟩
+   fun k e hk => Or.inl hk,
+   fun y b' hy hb' x hx => by
+    rcases hy with rfl | hy
+    · exact Or.inr (Or.inr ⟨b', hb', hx⟩)
+    · have := hok.unp_lt hb'; omega⟩
 
 theorem UseG.wide {g g' : Gen TM} {o : Nat} {P P' : Nat → Prop} (h : UseG g g' o P)
     (hP : ∀ x, P x → g.re ≤ x ∨ P' x) : UseG g g' o P' :=
@@ -69,14 +77,32 @@ theorem UseG.wide {g g' : Gen TM} {o : Nat} {P P' : Nat → Prop} (h : UseG g g'
     rcases h.cond k e hk with h1 | ⟨h1, h2 | h2⟩
     · exact Or.inl h1
     · exact Or.inr ⟨h1, Or.inl h2⟩
-    · exact Or.inr ⟨h1, hP _ h2⟩⟩
+    · exact Or.inr ⟨h1, hP _ h2⟩,
+   fun y b' hy hb' x hx => by
+    rcases h.par y b' hy hb' x hx with h1 | h1 | h1
+    · exact Or.inl h1
+    · rcases hP x h1 with h2 | h2
+      · exact Or.inl h2
+      · exact Or.inr (Or.inl h2)
+    · exact Or.inr (Or.inr h1)⟩
 
 /-- **Two steps in a row**: the second at the block `o` or at a block that the first made. -/
 theorem UseG.trans {g g1 g2 : Gen TM} {o o2 : Nat} {P P2 : Nat → Prop} {T1 : Nat → Prop}
     {Tg1 Tg2 : List Nat → Prop} (hok : GOK g) (h1 : UseG g g1 o P) (s1 : Step g g1 T1 Tg1)
     (h2 : UseG g1 g2 o2 P2) (s2 : Step g1 g2 (· = o2) Tg2) (ho2 : o2 = o ∨ g.bo ≤ o2)
     (hP : ∀ x, P2 x → g.re ≤ x ∨ P x) : UseG g g2 o P := by
-  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_⟩
+  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => ?_, fun y b' hy hb' x hx => ?_⟩
+  rotate_left 2
+  · by_cases hc : y = o2 ∨ g1.bo ≤ y
+    · rcases h2.par y b' hc hb' x hx with h3 | h3 | ⟨b1, hb1, hx1⟩
+      · exact Or.inl (Nat.le_trans s1.re_le h3)
+      · rcases hP x h3 with h4 | h4
+        · exact Or.inl h4
+        · exact Or.inr (Or.inl h4)
+      · exact h1.par o2 b1 ho2 hb1 x hx1
+    · have hc' := not_or.1 hc
+      rw [s2.frameU (s1.ok hok) y (Nat.lt_of_not_le hc'.2) hc'.1] at hb'
+      exact h1.par y b' hy hb' x hx
   · by_cases hc : y = o2 ∨ g1.bo ≤ y
     · rcases h2.new y b' hc hb' x hx with h3 | h3 | ⟨b1, hb1, hx1⟩
       · exact Or.inl (Nat.le_trans s1.re_le h3)
@@ -110,7 +136,17 @@ theorem useG_leaf {o : Nat} {g g2 g' : Gen TM} {K : List Pole} {P : Nat → Prop
     rw [e]; exact hok.nodrop
   obtain ⟨b0, hb0, hg'⟩ := addOps_inv ha hd
   have hbo' : g'.bo = g.bo := by rw [hg']; exact hbo
-  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => hcn k e (by rw [← hc]; exact hk)⟩
+  refine ⟨fun y b' hy hb' x hx => ?_, fun k e hk => hcn k e (by rw [← hc]; exact hk),
+    fun y b' hy hb' x hx => ?_⟩
+  rotate_left
+  · rcases hy with rfl | hy
+    · have hub : HoonMap.get (unpM g) y = some (renBlob (unproxy g.cond) b0) := by
+        rw [get_unpM, ← hbl, hb0]; rfl
+      rw [hu _ hub] at hb'
+      cases hb'
+      exact Or.inr (Or.inr ⟨_, hub, hx⟩)
+    · have := hok'.unp_lt hb'
+      omega
   rcases hy with rfl | hy
   · have hub : HoonMap.get (unpM g) y = some (renBlob (unproxy g.cond) b0) := by
       rw [get_unpM, ← hbl, hb0]; rfl

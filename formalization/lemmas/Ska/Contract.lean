@@ -135,6 +135,53 @@ no scry gate returns `[%0 n]`. -/
 def MackRel (lib : Lib) (trap n : Noun) : Prop :=
   ∃ h t, trap = C h t ∧ Mink lib (A 0) [] trap h (Tone.zero n)
 
+/-- `+mack` of two traps agree: both are cells; where one returns `[%0 n]`
+so does the other; where one returns at all so does the other.  `+mack` is
+`+mink` on the trap with its head as the formula, no scry gate (`A 0`) and
+an empty trace, as `+rend` runs it (`rendF`, `Mink.lean`).  So `+rend` makes
+the same tank of both, or of neither: `MackSame.rend` below. -/
+def MackSame (lib : Lib) (trap' trap : Noun) : Prop :=
+  ∃ h' t' h t, trap' = C h' t' ∧ trap = C h t ∧
+    (∀ n, Mink lib (A 0) [] (C h' t') h' (Tone.zero n) ↔ Mink lib (A 0) [] (C h t) h (Tone.zero n)) ∧
+    ((∃ r, Mink lib (A 0) [] (C h' t') h' r) ↔ ∃ r, Mink lib (A 0) [] (C h t) h r)
+
+/-- `+rend` of a `%mean` frame whose `+mack` agrees with that of another: the tank of the other. -/
+theorem rend_of_mack (lib : Lib) {h' t' h t : Noun}
+    (hz : ∀ n, Mink lib (A 0) [] (C h' t') h' (Tone.zero n) → Mink lib (A 0) [] (C h t) h (Tone.zero n))
+    (hz' : ∀ n, Mink lib (A 0) [] (C h t) h (Tone.zero n) → Mink lib (A 0) [] (C h' t') h' (Tone.zero n))
+    (hr : (∃ r, Mink lib (A 0) [] (C h' t') h' r) → ∃ r, Mink lib (A 0) [] (C h t) h r)
+    {k : Nat} {z : Noun} (h1 : rendF lib k (Tag.mean, C h' t') = some z) :
+    ∃ k', rendF lib k' (Tag.mean, C h t) = some z := by
+  simp only [rendF, if_true] at h1
+  cases hm : minkF lib (A 0) k [] (C h' t') h' with
+  | none => rw [hm] at h1; simp at h1
+  | some r =>
+    rw [hm] at h1
+    by_cases hzr : ∃ v, r = Tone.zero v
+    · obtain ⟨v, rfl⟩ := hzr
+      simp only [Option.some.injEq] at h1
+      obtain ⟨k', hk'⟩ := hz v ⟨k, hm⟩
+      exact ⟨k', by simp only [rendF, if_true, hk', h1]⟩
+    · have h1' : leafHash = z := by
+        cases r with
+        | zero v => exact absurd ⟨v, rfl⟩ hzr
+        | one v => simpa using h1
+        | two tr => simpa using h1
+      obtain ⟨r2, k', hk'⟩ := hr ⟨r, k, hm⟩
+      refine ⟨k', ?_⟩
+      simp only [rendF, if_true, hk']
+      cases r2 with
+      | zero v2 => exact absurd ⟨v2, (Mink.det (hz' v2 ⟨k', hk'⟩) ⟨k, hm⟩).symm⟩ hzr
+      | one _ => exact congrArg some h1'
+      | two _ => exact congrArg some h1'
+
+/-- Two `%mean` frames whose traps have the same `+mack` render alike. -/
+theorem MackSame.rend {lib : Lib} {trap' trap : Noun} (hm : MackSame lib trap' trap) (z : Noun) :
+    (∃ k, rendF lib k (Tag.mean, trap') = some z) ↔ ∃ k, rendF lib k (Tag.mean, trap) = some z := by
+  obtain ⟨h', t', h, t, rfl, rfl, hz, hr⟩ := hm
+  exact ⟨fun ⟨k, hk⟩ => rend_of_mack lib (fun n => (hz n).1) (fun n => (hz n).2) hr.1 hk,
+    fun ⟨k, hk⟩ => rend_of_mack lib (fun n => (hz n).2) (fun n => (hz n).1) hr.2 hk⟩
+
 /-- The frame `fi` of an interpreter trace stands for the frame `fm` of a
 `+mink` trace: both render to the same tank. -/
 inductive FrameRel (lib : Lib) (N : Needs) : Frame → Frame → Prop where
@@ -149,6 +196,14 @@ inductive FrameRel (lib : Lib) (N : Needs) : Frame → Frame → Prop where
       FrameRel lib N (Tag.meaf, C a.toNoun (listNoun id vals)) (Tag.mean, C h t)
   /-- A constant `%mean`: the product of the trap. -/
   | meac {n trap : Noun} : MackRel lib trap n → FrameRel lib N (Tag.meac, n) (Tag.mean, trap)
+  /-- A `%mean` whose trap the code REBUILT: a plain `%mean` frame on both
+  sides, the traps not the same noun.  Produced on the cold path of a soft
+  call whose callee is the arm of a deferred `%mean` (`+soft-emit`, Hoon 5555:
+  `[%hdp %mean rub body]`, `rub` the trap rebuilt by `+soft-cons` from the
+  arguments and the data of the bell's sock).  The premise is (NEED-DET) of
+  the arm's bell on the rebuilt subject (`Reb`), a fact of the analysis. -/
+  | mear {trap' trap : Noun} : MackSame lib trap' trap →
+      FrameRel lib N (Tag.mean, trap') (Tag.mean, trap)
 
 /-- The tone `ti` of the interpreter stands for the tone `tm` of `+mink`. -/
 inductive ToneRel (lib : Lib) (N : Needs) : Tone → Tone → Prop where
@@ -162,6 +217,7 @@ theorem FrameRel.mono {lib : Lib} {N N' : Needs} (hN : N ≤ N') {fi fm : Frame}
   | same ht => exact FrameRel.same ht
   | meaf hv hf hfol hn hs => exact FrameRel.meaf hv hf hfol (hN _ _ _ hn) hs
   | meac hm => exact FrameRel.meac hm
+  | mear hm => exact FrameRel.mear hm
 
 theorem ToneRel.mono {lib : Lib} {N N' : Needs} (hN : N ≤ N') {ti tm : Tone}
     (h : ToneRel lib N ti tm) : ToneRel lib N' ti tm := by

@@ -12,12 +12,15 @@ variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt 
 `Assembly.Gap lib pk InvC` (`lemmas/Assembly.lean`) asks `contract : Sound lib pk InvC` (`lemmas/Ska/Contract.lean`).
 `Sound` is `PokeSteps` (the two pokes keep `InvC`, and THE NEED A `%dire` ANSWERS WITH NEVER CHANGES:
 `needOf pk st ≤ needOf pk st'`) and two clauses about the code handed out (`dire_code`, `full_code`).  This file
-is the path from the parts the tracks have to these fields.  Everything is at a variable library `lib`; the one
-part at `libT` only is `InvM.ps` (`FinInvC.lean`, marked (LIB) there).
+is the path from the parts the tracks have to these fields.  The definitions take a library `lib`; the three tops
+(`pokeStepsG`, `soundG`, `gapG`) are at the library of the section, `libT` (since 2026-12-23: the totality track's
+`NeedKeeps` reads `InvM libT st`), and the assembly takes `gapG` at the library of `Gap` by `gapG (libS := lib) ..`
+under `haveI : LibAt lib := ⟨⟩` (the class has no field).
 
 ## 1. The ghost clause (G)
 
-`GhostAt pk st Q`: `Q : Bell → Option (Straight TM)` is a table that no cut of the cache touches.
+`GhostAt pk st Q`: `Q : Bell → Option (Straight TM)` is a table that no cut of the cache touches.  Its clauses (a)
+to (c) speak of the state alone and are the structure `GhostTab st Q`; (d) speaks of the poke.
 * (a) `sub`: it holds `nary.cache`;
 * (b) `nary`: every entry is `RunSpec.NaryOK` at the needs of `Q`, at EVERY table read off the state (every
   `sccs.cache` and SCC handed that give every bell its class, `SccT`) and the inlined nomm of the bell in it;
@@ -36,15 +39,18 @@ THEOREMS:
 * `needOf_live`: the liveness on the instance, from `InvM`: a `%dire` that answers at `st` answers behind a `%dire`
   or a `%full` poke (the totality track's `dire_code`, `full_code`, `direAnswersN`);
 * `ghostAt_emptyN`: the empty table is a ghost table of the empty state;
-* `pokeStepsG`: `PokeSteps` of the instance at `InvG`, from `GhostKeeps` and `NeedKeeps`.
+* `pokeStepsG`: `PokeSteps` of the instance at `InvG`, from `GhostKeeps` and `NeedKeeps`.  The clause (d) of the
+  table behind a poke is proved HERE (`ghostAt_step`, `ghostAt_fast`), from (d) before it, `NeedKeeps`, and what
+  `GhostKeeps` says of the new entries.
 
 NAMED, NOT PROVED (owner of both: the totality track):
-* `NeedKeeps lib pk`: the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke, under `InvM`
+* `NeedKeeps pk`: the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke, under `InvM libT`
   (the second half of `PokeSteps` verbatim; the text of `Total.NeedKeeps`, `lemmas/Total/NeedKeeps.lean`, which
   imports this file);
-* `GhostKeeps lib pk` (its content is `NeedSame` from `SccCong`, `lemmas/Total/GhostRun.lean`, over the pokes): a
-  `%dire` and a `%full` poke lead from a ghost table to a ghost table with the same needs, a `%fast` poke to a
-  ghost table.
+* `GhostKeeps lib pk` (ruling of the coordinator, 2026-12-23): a `%dire` and a `%full` poke lead from a ghost table
+  to a table with (a) to (c) at the state behind (`GhostTab`), every need of which is a need of the old table or
+  the need a `%dire` by arguments answers with behind the poke; a `%fast` poke leads to the empty table or to the
+  same table with the same answers (the totality track's `fast_needOf`, `lemmas/Total/DireReg.lean`).
 
 ## 2. `Sound` and `Gap` from the named parts
 
@@ -105,9 +111,8 @@ abbrev StX (M : Type → Type → Type) (H : Type) : Type := CSt M TM (JX M Tota
 
 /-! ## 1. The ghost clause -/
 
-/-- **(G): `Q` is a ghost table of the state `st` under the poke `pk`.**  See the header for (a) to (d). -/
-structure GhostAt (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H)
-    (Q : Bell → Option (Straight TM)) : Prop where
+/-- **(G), the clauses about the state alone**: (a) to (c) of the header. -/
+structure GhostTab (st : StX M H) (Q : Bell → Option (Straight TM)) : Prop where
   /-- (a) the table holds the cache by arguments -/
   sub : ∀ b s, Treap.get st.cache.nary b = some s → Q b = some s
   /-- (b) every entry is `NaryOK` at the needs of the table, at every table read off the state -/
@@ -117,6 +122,10 @@ structure GhostAt (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : 
     RunSpec.NaryOK (gneed Q) (tabX sccFuelX st.long st.jets sccs scc st.cache.rest.inl).code b nm s
   /-- (c) every entry is an entry of the table of trees, at the needs of the table -/
   ent : ∀ b s, Q b = some s → TreeEnt (realOf st.long.code) (gneed Q) (PureS (realOf st.long.code)) b s.need
+
+/-- **(G): `Q` is a ghost table of the state `st` under the poke `pk`.**  See the header for (a) to (d). -/
+structure GhostAt (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H)
+    (Q : Bell → Option (Straight TM)) : Prop extends GhostTab st Q where
   /-- (d) the need of an entry is the need a `%dire` by arguments answers with -/
   ask : ∀ b nd, gneed Q b = some nd → needOf pk st b false = some nd
 
@@ -159,43 +168,74 @@ theorem ghostAt_emptyN (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (lib : Lib) 
   ent := fun b s h => by cases h
   ask := fun b nd h => by simp [gneed] at h
 
-/-- **The step of the ghost table over the pokes.**  NAMED, NOT PROVED (owner: the totality track): a `%dire` and
-a `%full` poke lead from a ghost table to a ghost table with the same needs; a `%fast` poke to a ghost table. -/
+/-- **The step of the ghost table over the pokes.**  NAMED, NOT PROVED (owner: the totality track; the forms are the
+coordinator's ruling of 2026-12-23).  A `%dire` and a `%full` poke lead from a ghost table to a table with the
+clauses (a) to (c) at the state behind, and every need of the new table is a need of the old one or the need a
+`%dire` by arguments answers with behind the poke.  A `%fast` poke leads to the empty table, or to the same table
+with the same answers.  The clause (d) of the new table is NOT asked: it follows here (`ghostAt_step`,
+`ghostAt_fast`). -/
 structure GhostKeeps (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
   dire : ∀ st Q b m p st', InvM lib st → GhostAt pk st Q → pk st (Ovum.dire b m) = some (p, st') →
-    ∃ Q', GhostAt pk st' Q' ∧ ∀ a nd, gneed Q a = some nd → gneed Q' a = some nd
+    ∃ Q', GhostTab st' Q' ∧ ∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd
   full : ∀ st Q s f p st', InvM lib st → GhostAt pk st Q → pk st (Ovum.full s f) = some (p, st') →
-    ∃ Q', GhostAt pk st' Q' ∧ ∀ a nd, gneed Q a = some nd → gneed Q' a = some nd
+    ∃ Q', GhostTab st' Q' ∧ ∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd
   fast : ∀ st Q r q p st', InvM lib st → GhostAt pk st Q → pk st (Ovum.fast r q) = some (p, st') →
-    ∃ Q', GhostAt pk st' Q'
+    ∃ Q', GhostTab st' Q' ∧ (Q' = (fun _ => none) ∨ (Q' = Q ∧ needOf pk st' = needOf pk st))
 
-/-- **(NEED-KEEPS): the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke**, under `InvM`:
-the second half of `PokeSteps`.  NAMED, NOT PROVED (owner: the totality track).  The text of `Total.NeedKeeps`
-(`lemmas/Total/NeedKeeps.lean`, which imports this file). -/
-structure NeedKeeps (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
-  dire : ∀ st b m p st', InvM lib st → pk st (Ovum.dire b m) = some (p, st') → needOf pk st ≤ needOf pk st'
-  full : ∀ st s f p st', InvM lib st → pk st (Ovum.full s f) = some (p, st') → needOf pk st ≤ needOf pk st'
+/-- **(NEED-KEEPS): the needs a `%dire` answers with only grow over a `%dire` and a `%full` poke**, under `InvM` at
+the library of the section: the second half of `PokeSteps`.  NAMED, NOT PROVED (owner: the totality track).  The
+text of `Total.NeedKeeps` (`lemmas/Total/NeedKeeps.lean`, which imports this file). -/
+structure NeedKeeps (pk : StX M H → Ovum → Option (Prod TM × StX M H)) : Prop where
+  dire : ∀ st b m p st', InvM libT st → pk st (Ovum.dire b m) = some (p, st') → needOf pk st ≤ needOf pk st'
+  full : ∀ st s f p st', InvM libT st → pk st (Ovum.full s f) = some (p, st') → needOf pk st ≤ needOf pk st'
+
+/-- **The clause (d) behind a poke that only adds answers**: a table with (a) to (c) at the new state, every need
+of which is a need of the old ghost table or the need a `%dire` by arguments answers with at the new state, is a
+ghost table of the new state. -/
+theorem ghostAt_step {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
+    {Q Q' : Bell → Option (Straight TM)} (hQ : GhostAt pk st Q) (hle : needOf pk st ≤ needOf pk st')
+    (hT : GhostTab st' Q')
+    (hk : ∀ a nd, gneed Q' a = some nd → gneed Q a = some nd ∨ needOf pk st' a false = some nd) :
+    GhostAt pk st' Q' :=
+  { hT with
+    ask := fun a nd h => by
+      rcases hk a nd h with h1 | h1
+      · exact hle a false nd (hQ.ask a nd h1)
+      · exact h1 }
+
+/-- **The clause (d) behind a `%fast` poke**: the empty table, or the same table with the same answers. -/
+theorem ghostAt_fast {pk : StX M H → Ovum → Option (Prod TM × StX M H)} {st st' : StX M H}
+    {Q Q' : Bell → Option (Straight TM)} (hQ : GhostAt pk st Q) (hT : GhostTab st' Q')
+    (hk : Q' = (fun _ => none) ∨ (Q' = Q ∧ needOf pk st' = needOf pk st)) : GhostAt pk st' Q' :=
+  { hT with
+    ask := fun a nd h => by
+      rcases hk with rfl | ⟨rfl, he⟩
+      · simp [gneed] at h
+      · rw [he]
+        exact hQ.ask a nd h }
 
 /-- **The invariant of the assembly on states**: the proved parts, and a ghost table. -/
 def InvG (lib : Lib) (pk : StX M H → Ovum → Option (Prod TM × StX M H)) (st : StX M H) : Prop :=
   InvM lib st ∧ ∃ Q, GhostAt pk st Q
 
 /-- **`PokeSteps` of the instance at `InvG`**, from the step of the ghost table and (NEED-KEEPS). -/
-theorem pokeStepsG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs lib sccFuelX)
+theorem pokeStepsG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : NeedKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
+    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hN : NeedKeeps (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :
     PokeSteps (pokeSF (armsI A0 env fold frozen) (optArm passesH))
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))) where
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) where
   dire := fun st b m p st' hI hp => by
     obtain ⟨hM, Q, hQ⟩ := hI
     obtain ⟨Q', hQ', hk⟩ := hG.dire st Q b m p st' hM hQ hp
-    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b m p st' hM hp, Q', hQ'⟩, hN.dire st b m p st' hM hp⟩
+    have hle := hN.dire st b m p st' hM hp
+    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).dire st b m p st' hM hp, Q', ghostAt_step hQ hle hQ' hk⟩, hle⟩
   full := fun st s f p st' hI hp => by
     obtain ⟨hM, Q, hQ⟩ := hI
     obtain ⟨Q', hQ', hk⟩ := hG.full st Q s f p st' hM hQ hp
-    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hM hp, Q', hQ'⟩, hN.full st s f p st' hM hp⟩
+    have hle := hN.full st s f p st' hM hp
+    exact ⟨⟨(pokeKeepsM A0 hrf hsoft hW hWN hF _).full st s f p st' hM hp, Q', ghostAt_step hQ hle hQ' hk⟩, hle⟩
 
 /-! ## 2. `Sound` and `Gap` from the named parts -/
 
@@ -282,19 +322,19 @@ def OptStep (lib : Lib) (A : Arms M TM (JX M Total.Regs) H (CRX M)) (Inv : StX M
 
 /-- **`Sound` of the instance at `InvG`**, from the step of the ghost table, (NEED-KEEPS), (OPT), and the two code
 clauses at the cache entry. -/
-theorem soundG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs lib sccFuelX)
+theorem soundG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : NeedKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hO : OptStep lib (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
-    (hd : DireCode lib (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
-    (hf : FullCode lib (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
-    Sound lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
+    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hN : NeedKeeps (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hO : OptStep libT (armsI A0 env fold frozen)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+    (hd : DireCode libT (pokeSF (armsI A0 env fold frozen) some)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+    (hf : FullCode libT (pokeSF (armsI A0 env fold frozen) some)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
+    Sound libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
   sound_of_parts (pokeStepsG A0 hrf hsoft hW hWN hF hG hN) (hO hd hf).1 (hO hd hf).2
 
 /-- **`Assembly.Gap` over a bridge, every field from a named part.**  The parts and their owners:
@@ -302,29 +342,30 @@ theorem soundG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : E
 poke, the library is the pill's); `hhe`, `hrf` (facts of the instance's `env`); `hsoft`, `hW`, `hWN` (RN1); `hF`,
 `hG`, `hN` (the totality track); `hO` (track OPT); `hd`, `hf` (the two code clauses at the cache entry: this track
 forward, the backward track backward, over RN1's law). -/
-theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib}
+theorem gapG (B : StBridge (StX M H)) (A0 : Arms M TM (JX M Total.Regs) H (CRX M))
     {env : Env Total.Regs} {fold frozen : Bool} {hot : H} (hd0 : B.dec cor = some (emptyN hot))
     (hpm : Assembly.PokeModel (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
-    (hls : Assembly.LibSlam lib) (hlf : Assembly.LibFormat lib) (hmf : Assembly.MookFormat lib)
+    (hls : Assembly.LibSlam libT) (hlf : Assembly.LibFormat libT) (hmf : Assembly.MookFormat libT)
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hsoft : SoftRetX M Total.Regs lib sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : NeedKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hO : OptStep lib (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
-    (hd : DireCode lib (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
-    (hf : FullCode lib (pokeSF (armsI A0 env fold frozen) some)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
-    Assembly.Gap lib (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-      (InvOf B (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
+    (hsoft : SoftRetX M Total.Regs libT sccFuelX) (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
+    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hN : NeedKeeps (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hO : OptStep libT (armsI A0 env fold frozen)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+    (hd : DireCode libT (pokeSF (armsI A0 env fold frozen) some)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))))
+    (hf : FullCode libT (pokeSF (armsI A0 env fold frozen) some)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) :
+    Assembly.Gap libT (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+      (InvOf B (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))) where
   pokeModel := hpm
   contract := sound_bridge B (soundG A0 hrf hsoft hW hWN hF hG hN hO hd hf)
   halting := halting_of B (fun st s f₁ f₂ hI => fullAnswersM A0 hhe hrf hsoft hW st s f₁ f₂ hI.1)
-  invStart := invStart_of B hd0 ⟨invM_emptyN lib hot, _, ghostAt_emptyN A0 lib env fold frozen _ hot⟩
+  invStart := invStart_of B hd0 ⟨invM_emptyN libT hot, _, ghostAt_emptyN A0 libT env fold frozen _ hot⟩
   invKept := invKept_of B (fun st r q p st' hI hp => by
     obtain ⟨hM, Q, hQ⟩ := hI
-    exact ⟨fastKeepsM A0 _ hM hp, hG.fast st Q r q p st' hM hQ hp⟩)
+    obtain ⟨Q', hQ', hk⟩ := hG.fast st Q r q p st' hM hQ hp
+    exact ⟨fastKeepsM A0 _ hM hp, Q', ghostAt_fast hQ hQ' hk⟩)
   libSlam := hls
   libFormat := hlf
   mookFormat := hmf
@@ -335,6 +376,8 @@ end Formalization
 
 #print axioms Formalization.SkaModel.QRet.needOf_live
 #print axioms Formalization.SkaModel.QRet.ghostAt_emptyN
+#print axioms Formalization.SkaModel.QRet.ghostAt_step
+#print axioms Formalization.SkaModel.QRet.ghostAt_fast
 #print axioms Formalization.SkaModel.QRet.pokeStepsG
 #print axioms Formalization.SkaModel.QRet.needOf_pkOf
 #print axioms Formalization.SkaModel.QRet.sound_bridge

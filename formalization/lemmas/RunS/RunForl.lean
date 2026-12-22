@@ -354,7 +354,8 @@ theorem forlS_names {sa s : GenSf TM} {R E : Nat → Prop} (h : Names sa s R E) 
 
 /-- The three blocks of `+forl` name new registers: a step of the families (thirty-eighth run). -/
 theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
-    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hH : FamHome s) :
+    (hso : HoonMap.get s.soft o = none) (hr : r < s.g.re) (hH : FamHome s)
+    (hrf : NoFam s r) (hrc : HoonMap.get s.g.cond r = none) :
     FamHome (forlS s r o) ∧ FamFr s (forlS s r o) ∧ FamKeep s (forlS s r o) := by
   have X1 : CallExt s (emitS (reS (reS s)) ⟨[r], [], Termin.hop (jmp0 o)⟩) [] := by
     refine ((CallExt.refl hok []).re.re).emit _ ?_ ?_ ?_ ?_
@@ -391,6 +392,7 @@ theorem forlS_fam {s : GenSf TM} (hok : StOK s) (r o : Nat) (ho : o < s.g.bo)
   obtain ⟨a1, f1, k1⟩ := hH.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
     (by show s.g.re ≤ s.g.re + 1 + 1; omega) ⟨[r], [], Termin.hop (jmp0 o)⟩
     (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx)
+    (fun x hx => by rw [List.mem_singleton.1 hx, unproxy_fix hrc]; exact Or.inr hrf)
   obtain ⟨a2, f2, k2⟩ := a1.emitRe X1.ok X1.ok rfl (fun _ => rfl) rfl (Nat.le_refl _)
     ⟨[], [Pole.imm (A 0) s.g.re], Termin.hop ⟨[some s.g.re], s.g.bo⟩⟩ (fun x hx => Or.inr (by
       have e : x = s.g.re := by simpa [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] using hx
