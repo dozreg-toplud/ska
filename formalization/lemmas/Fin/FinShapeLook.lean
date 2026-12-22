@@ -462,6 +462,34 @@ theorem lerf_rel_lk {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r 
   simp only [want_of_lk hL]
   rfl
 
+/-! ## Where the goal has no soft entry, the clause of the looks follows from the relation by blocks -/
+
+theorem blkLk_plain {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
+    (h : BlkE sofs sofp ρ A B) : (∀ e ∈ A, sofsHas sofs e.o = false) → BlkLk sofs sofp A B := by
+  induction h with
+  | nil => intro _; exact BlkLk.nil
+  | one e x h1 h2 h3 h4 h5 h6 _ ih =>
+    intro hs
+    refine BlkLk.one e x h1 h2 ?_ (ih fun e' he' => hs e' (List.mem_cons_of_mem _ he'))
+    unfold lookOrd
+    rw [h5, toList_ext h6]
+  | soft e blk c h1 _ _ _ _ _ _ _ _ =>
+    intro hs
+    have := hs e List.mem_cons_self
+    rw [h1] at this
+    cases this
+
+/-- **The arm `+laze-lerf` against `+lerf` where the goal has no soft entry**: from the relation by blocks
+alone. -/
+theorem lerf_rel_plain {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+    {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
+    (hs : ∀ e ∈ l.ents, sofsHas sofs e.o = false) (hrun : lerfS nex q r st = some (res, st')) :
+    ∃ res', lazeLerf sofs l q r = some res' ∧
+      ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
+       ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
+         nx.laz.ents = []) :=
+  lerf_rel_lk hR hN (blkLk_plain hR.ents hs) hrun
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -470,3 +498,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.want_of_lk
 #print axioms Formalization.SkaModel.RunSpec.Drv.softOk_of_lk
 #print axioms Formalization.SkaModel.RunSpec.Drv.lerf_rel_lk
+#print axioms Formalization.SkaModel.RunSpec.Drv.lerf_rel_plain
