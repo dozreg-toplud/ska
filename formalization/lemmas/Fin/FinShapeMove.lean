@@ -54,9 +54,9 @@ theorem BlkE.move {sofs sofs' : LS} {sofp sofp' : TM SoftPart} {ρ ρ' : Rens} (
     exact BlkE.one e x (by rw [hs e (List.mem_cons_self ..)]; exact h1)
       (by rw [hp x (List.mem_cons_self ..)]; exact h2) (hρ.mo _ _ h3) (WayR.mono hρ.mf h4) h5 h6
       (ih (fun e' he => hs e' (List.mem_cons_of_mem _ he)) (fun x' hx => hp x' (List.mem_cons_of_mem _ hx)))
-  | soft e blk c h1 h2 h3 h4 h5 h6 h7 _ ih =>
+  | soft e blk c h1 h2 h3 h4 h5 h6 h7 h8 h9 _ ih =>
     intro hs hp
-    refine BlkE.soft e blk c (by rw [hs e (List.mem_cons_self ..)]; exact h1) h2 (hρ.ms _ _ h3) ?_ h5 h6 h7
+    refine BlkE.soft e blk c (by rw [hs e (List.mem_cons_self ..)]; exact h1) h2 (hρ.ms _ _ h3) ?_ h5 h6 h7 h8 h9
       (ih (fun e' he => hs e' (List.mem_cons_of_mem _ he)) (fun x' hx => hp x' (List.mem_append_right _ hx)))
     intro x hx
     obtain ⟨⟨p, hp', hc⟩, hw⟩ := h4 x hx

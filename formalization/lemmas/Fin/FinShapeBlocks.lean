@@ -565,6 +565,91 @@ namespace Drv
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
 open Formalization.SkaModel.Raw.RawStGenCheck (TM)
 
+/-! ### Axes: `+cap` and `+mas` fix an axis (moved here from `FinShapeDesc.lean`, run thirteen) -/
+
+theorem ax_cap_four {a : Nat} (h : 4 ≤ a) : cap a = cap (a / 2) := by
+  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
+  rw [cap]
+
+theorem ax_mas_four {a : Nat} (h : 4 ≤ a) : mas a = a % 2 + mas (a / 2) * 2 := by
+  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
+  rw [mas]
+
+theorem ax_mas_small {a : Nat} (h : a = 2 ∨ a = 3) : mas a = 1 := by
+  rcases h with rfl | rfl <;> simp [mas]
+
+theorem ax_mas_pos : ∀ (a : Nat), 2 ≤ a → 1 ≤ mas a := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro h
+    by_cases h4 : 4 ≤ a
+    · rw [ax_mas_four h4]; have := ih (a / 2) (by omega) (by omega); omega
+    · rw [ax_mas_small (by omega)]; omega
+
+theorem ax_mas_ge2 {a : Nat} (h : 4 ≤ a) : 2 ≤ mas a := by
+  rw [ax_mas_four h]; have := ax_mas_pos (a / 2) (by omega); omega
+
+theorem ax_cap_23 : ∀ (a : Nat), 2 ≤ a → cap a = 2 ∨ cap a = 3 := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro h
+    rcases (by omega : a = 2 ∨ a = 3 ∨ 4 ≤ a) with rfl | rfl | h4
+    · simp [cap]
+    · simp [cap]
+    · rw [ax_cap_four h4]; exact ih (a / 2) (by omega) (by omega)
+
+theorem ax_cap_small {a : Nat} (h : a = 2 ∨ a = 3) : cap a = a := by
+  rcases h with rfl | rfl <;> simp [cap]
+
+/-- An axis of two or more is fixed by its `+cap` and its `+mas`. -/
+theorem ax_inj : ∀ (a b : Nat), 2 ≤ a → 2 ≤ b → (cap a = 2 ↔ cap b = 2) → mas a = mas b → a = b := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b ha hb hc hm
+    by_cases h4 : 4 ≤ a
+    · by_cases h4' : 4 ≤ b
+      · rw [ax_mas_four h4, ax_mas_four h4'] at hm
+        rw [ax_cap_four h4, ax_cap_four h4'] at hc
+        have e2 : mas (a / 2) = mas (b / 2) := by omega
+        have := ih (a / 2) (by omega) (b / 2) (by omega) (by omega) hc e2
+        omega
+      · have := ax_mas_ge2 h4; rw [ax_mas_small (by omega : b = 2 ∨ b = 3)] at hm; omega
+    · by_cases h4' : 4 ≤ b
+      · have := ax_mas_ge2 h4'; rw [ax_mas_small (by omega : a = 2 ∨ a = 3)] at hm; omega
+      · rw [ax_cap_small (by omega), ax_cap_small (by omega)] at hc
+        omega
+
+/-! ### The clauses of the looks that the relation by blocks carries at a soft entry (run thirteen, after the round
+of the look order; rows E14, E14Z, E15bZ, E15dZ of the report, sections 68.1 and 70.1) -/
+
+/-- The shape is `%none` at the axis, and cells alone lead there. -/
+def NoneAt : NeedOrd → Nat → Prop
+  | NeedOrd.none, _ => True
+  | NeedOrd.pair p q, a => 2 ≤ a ∧ (if cap a = 2 then NoneAt p (mas a) else NoneAt q (mas a))
+  | _, _ => False
+
+theorem noneAt_pair {p q : NeedOrd} {a : Nat} :
+    NoneAt (NeedOrd.pair p q) a ↔ 2 ≤ a ∧ (if cap a = 2 then NoneAt p (mas a) else NoneAt q (mas a)) := by
+  simp only [NoneAt]
+
+/-- The axis `w` lies strictly under the axis `u`. -/
+def Und (u w : Nat) : Prop := ∃ r, 2 ≤ r ∧ w = Hoon.pegF u r
+
+/-- **The clause of the side of `+run-shape`** on the sure part of a soft entry: every look is at an axis not 0
+or 1 where the need is `%none`. -/
+def LkSs (s : SureO LS) : Prop := ∀ a ∈ HoonSet.toList s.lok, 2 ≤ a ∧ NoneAt s.ned a
+
+/-- **The clause of the side of `+run`** on the sure part of a soft piece: a need or looks, never both. -/
+def LkQs (t : Sure LS) : Prop := t.ned = Need.none ∨ HoonSet.toList t.lok = []
+
+/-- **(DC)**: the looks of the piece are closed downward in the looks of its entry: a look of the entry under a
+look of the piece is a look of the piece. -/
+def LkDs (s : SureO LS) (t : Sure LS) : Prop :=
+  ∀ u ∈ HoonSet.toList t.lok, ∀ w ∈ HoonSet.toList s.lok, Und u w → w ∈ HoonSet.toList t.lok
+
 /-- The renamings of ONE compile: `mf` the forks (the `+id` of the yes branch against the block of the yes branch),
 `mo` the entries that are not soft (the `+id` against the block), `ms` the soft entries (the identifier put into
 `sofs.gen` against the block of the bond of the call, the `o` of the `soft-part` of its labels). -/
@@ -576,7 +661,9 @@ structure Rens where
 /-- **The relation by blocks on the entries** (rows E8, E8c).  An entry of the `laze` that is not soft stands against
 ONE entry of the lazy need that has no soft label, with its sure part; a soft one against a block of consecutive
 entries, all soft labels of ONE call, of its way, whose needs are pieces pairwise apart that unite to its need,
-and whose looks are its looks. -/
+and whose looks are its looks.  Since run thirteen the soft block carries THE CLAUSES OF THE LOOKS: `LkSs` of the
+entry, `LkQs` of every piece, and (DC) `LkDs` of every piece against the entry: what `+laze-lerf` against `+lerf`
+needs (`blkLk_of_blocks`, `FinShapeDesc.lean`), looks under looks allowed. -/
 inductive BlkE (sofs : LS) (sofp : TM SoftPart) (ρ : Rens) : List (LazeEnt LS) → List (LazyEnt LS) → Prop
   | nil : BlkE sofs sofp ρ [] []
   | one (e : LazeEnt LS) (x : LazyEnt LS) {r : List (LazeEnt LS)} {rs : List (LazyEnt LS)} :
@@ -589,6 +676,7 @@ inductive BlkE (sofs : LS) (sofp : TM SoftPart) (ρ : Rens) : List (LazeEnt LS) 
       Pieces (blk.map fun x => needToOrd x.sure.ned) →
       e.sure.ned = blkU (blk.map fun x => needToOrd x.sure.ned) →
       (∀ y, y ∈ HoonSet.toList e.sure.lok ↔ ∃ x ∈ blk, y ∈ HoonSet.toList x.sure.lok) →
+      LkSs e.sure → (∀ x ∈ blk, LkQs x.sure ∧ LkDs e.sure x.sure) →
       BlkE sofs sofp ρ r rs → BlkE sofs sofp ρ (e :: r) (blk ++ rs)
 
 /-- **The relation by blocks** of a `laze` of `+run-shape` and a lazy need of `+run`, at one moment of the two
@@ -615,7 +703,7 @@ theorem BlkE.toW {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {a : List (LazeEnt
         · rintro ⟨w, hw', hy⟩; rw [List.mem_singleton.1 hw'] at hy; exact hy)
       ih
     exact this
-  | soft e blk c _ hne _ hall hp hu hl _ ih =>
+  | soft e blk c _ hne _ hall hp hu hl _ _ _ ih =>
     rw [List.map_append]
     refine BlkW.cons (R := ρ.mf) (entS e) (blk.map entL) (by simpa using hne) ?_ ?_ ?_ ih
     · intro y hy
