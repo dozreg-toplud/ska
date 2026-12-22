@@ -292,9 +292,21 @@ theorem env_of_run_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel : N
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
   (compileAll_rd H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
 
+/-- **(ENV) at every compile of a run of the driver from a start cache, with (PURE) of the table as it is**
+(`PureTab T`, whatever gives it: the flags of one SCC loop in `env_of_run_stat_start`, the invariant of the pokes
+in `FinQRetPure.lean`): `RdHyp T` from the statics of the table, (INLINE), and (SURE-OF) of `+run` at the
+driver's compiles (`sureOfDone_of_stat`). -/
+theorem env_of_run_pure_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
+  env_of_run_start ⟨hT, hn, hp, sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi), sureOfSweep_of hc hn hi⟩ htb
+    hsame hls hc0 hr0 h
+
 /-- **The same with no hypothesis on `+run-shape` or `+run`** (as `env_of_run_stat`; until run fourteen
-`env_of_run_sim_start`, with `SimSum T`): `RdHyp T` from the statics of the table, (INLINE), and (SURE-OF) of
-`+run` at the driver's compiles (`sureOfDone_of_stat`). -/
+`env_of_run_sim_start`, with `SimSum T`): (PURE) from the flags of one SCC loop. -/
 theorem env_of_run_stat_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
@@ -302,16 +314,14 @@ theorem env_of_run_stat_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
     (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_start (rdHyp_of_shape hT hc hn hl hf hi (sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi))) htb
-    hsame hls hc0 hr0 h
+  env_of_run_pure_start hT hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hl hf) hi htb hsame hls hc0 hr0 h
 
 /-- **`NaryOK` of every entry by arguments at the end of a run of the driver FROM A START CACHE**
-(`naryOK_of_run_stat` is the case of the empty cache).  No hypothesis relates `+run-shape` to `+run`; `htb` and
+(`naryOK_of_run_stat` is the case of the empty cache), with (PURE) of the table as it is (`hp`).  No hypothesis relates `+run-shape` to `+run`; `htb` and
 `hls` are the totality track's statics of the table, of the list and of the start cache.  An entry of the start cache is `NaryOK` by the premise
 `hold` at the needs of the start cache, which the run keeps; an entry the run made is `NaryOK` as before. -/
-theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
-    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
-    (hfl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
+theorem naryOK_of_run_pure_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) (hp : PureTab T)
     (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
     {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
     (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
@@ -338,9 +348,9 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
     subst hb
     obtain ⟨hcok, hlok⟩ := compileAll_ok l _ _ c log hc0 (fun _ h => by cases h) h
     have htab : TabAt T (tabNeed c) e := compileAll_tab_start hhot htb hls hcov hpart hw hc0 h e he hk
-    obtain ⟨henv, hsr⟩ := env_of_run_stat_start
+    obtain ⟨henv, hsr⟩ := env_of_run_pure_start
       ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
-      hc hn hfl hf hi htb (fun so hso => (hcov so hso).mem) hls hc0 hr0 h e he
+      hc hn hp hi htb (fun so hso => (hcov so hso).mem) hls hc0 hr0 h e he
     obtain ⟨sf, hc'⟩ := hcl e he hk rfl
     have htb : tabNeed c e.b = some out.str.need := by unfold tabNeed; rw [hg]; rfl
     have hcong : ∀ a ∈ callsOf nm, (if a = e.b then tabNeed c e.b else (e.env T).need a) = (e.env T).need a := by
@@ -369,6 +379,27 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
       exact hcok.nary e.b out.str hg
     · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
       exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
+
+/-- **`naryOK_of_run_pure_start` with (PURE) from the flags of one SCC loop** (`pureTab_of_flags`): the form the
+totality track's `GhostRun.lean` reads. -/
+theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
+    (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
+    (hfl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
+    (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
+    (hc0 : CacheOK c0) (hr0 : ReadOK T c0)
+    (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (tabNeed c0) T.code b nm s)
+    (h : compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
+    (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
+    (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
+      ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
+    (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
+      (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
+      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+    NaryOK (tabNeed c) T.code b nm s :=
+  naryOK_of_run_pure_start hhot hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hfl hf) hi htb hls hcov
+    hpart hw hc0 hr0 hold h hg hinl hcl hrest
 
 /-! ## `+compile-unary` behind the run -/
 
