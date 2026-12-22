@@ -51,7 +51,7 @@ def NaryOKc (need : Bell → Option NeedOrd) (code : Bell → Option Nomm) (b : 
     SureRead env code ∧ Cls env snd code false sf none nm ∧
     memberDone env snd b nm keep was prev topB = some out ∧ out.str = str ∧
     ∀ (pes : Option NeedOrd) (S : MemberSteps env snd b nm pes str),
-      capeNorm S.cape = true ∧ SoftOwed S ∧
+      capeNorm S.cape = true ∧
       (pes.isSome = true → env.need b = some str.need)
 
 /-- **`MonoOK` with its first clause at the bells the straight calls.** -/
@@ -164,10 +164,10 @@ theorem finAt_of_naryc {need : Bell → Option NeedOrd} {code : Bell → Option 
   obtain ⟨env, snd, sf, keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, hstr, hOw⟩ := h
   subst hstr
   obtain ⟨pes, ⟨S⟩⟩ := memberDone_steps hm
-  obtain ⟨hcn, hS, hnb⟩ := hOw pes S
+  obtain ⟨hcn, hnb⟩ := hOw pes S
   cases pes with
-  | none => exact finAt_of_fill (fin_of_cls env snd code b nm hc hen hsr hcl S hcn hS) hle (hf env hle)
+  | none => exact finAt_of_fill (fin_of_cls env snd code b nm hc hen hsr hcl S hcn) hle (hf env hle)
   | some np =>
-    exact finAt_of_fill (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hS hcb (hnb rfl)) hle (hf env hle)
+    exact finAt_of_fill (fin_of_cls_pes env snd code b nm hc hen hsr hcl S hcn hcb (hnb rfl)) hle (hf env hle)
 
 end Formalization.SkaModel.Total

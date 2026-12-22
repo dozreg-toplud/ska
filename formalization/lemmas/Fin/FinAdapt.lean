@@ -1,5 +1,6 @@
 import lemmas.Fin.FinCoBlock
 import lemmas.Fin.FinTries
+import lemmas.Fin.FinCoWalk
 import lemmas.RunS.RunSoftLeaves
 import lemmas.RunS.RunSoftShape
 import lemmas.RunS.RunBondPos
@@ -329,38 +330,49 @@ theorem MemberSteps.walkT_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {
 
 /-! ## 4. The tops from `Cls` -/
 
-/-- **What the tops still take at a compile where an entry of the need is at a soft label**: the simulation
-across `+coerce-lazy`.  Where no entry is at a soft label it is a theorem (`coerceSim_block`; `then.nex` is never
-one, `PreStS.thNoLab`).  (That the checked walk does not fail was its second conjunct until the fortieth run of
-the soft-call track: it is `MemberSteps.walkT_of`, at every compile.) -/
-def SoftOwed {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {pes : Option NeedOrd}
-    {str : Straight TM} (S : MemberSteps env snd b nm pes str) : Prop :=
-  (¬ ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none) → CoerceSim b.less S.s1 S.nex S.nedF S.s3
+/-- **THE ADAPTER of (PIECE)** (the class of the round, `PieceE` of `RunS/RunNext.lean`, which the closure of
+(RUN) hands back for the need of `nex`): no register of the need of an entry at a soft label is in a recorded
+need of the call of the label. -/
+theorem MemberSteps.piece_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
+    {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
+    (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
+    (S : MemberSteps env snd b nm pes str) :
+    ∀ e ∈ S.nex.laz.ents, ∀ p, HoonMap.get S.s1.sofp e.o = some p → ∀ c, HoonMap.get S.s1.soft p.o = some c →
+      ∀ x ∈ c.req, ∀ r ∈ flattenNeed e.sure.ned, r ∉ flattenNeed x.2.1 := by
+  have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (S.nex, S.s1) := by
+    simpa [runModel] using S.run
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ S.s1 S.nex h' trivial
+    (EnvIf.any _) stOK_gen0 trivial
+    ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩
+  intro e he p hp c hc'
+  have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) S.nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
+  exact ((H.2.2.2 _ hq).1.1 p hp c hc').2
 
+/-- **(COERCE) and the checked walk, AT EVERY COMPILE** (the fortieth run of the soft-call track; until then the
+simulation across `+coerce-lazy` was a premise, `SoftOwed`, where an entry of the need is at a soft label):
+`coerceSim_all` (`Fin/FinCoWalk.lean`) from `PreStS`, (PIECE), (LAXFLAT) and (CAPE-NORM), and
+`MemberSteps.walkT_of`. -/
 theorem MemberSteps.sim_T_of {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {b : Bell} {nm : Nomm} (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {pes : Option NeedOrd} {str : Straight TM}
-    (S : MemberSteps env snd b nm pes str) (hcn : capeNorm S.cape = true) (hS : SoftOwed S) :
+    (S : MemberSteps env snd b nm pes str) (hcn : capeNorm S.cape = true) :
     CoerceSim b.less S.s1 S.nex S.nedF S.s3 ∧
-    (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true := by
-  have R := S.preStS_of hc hen hsr hcl
-  refine ⟨?_, by rw [(S.walkT_of hc hen hsr hcl).1]; rfl⟩
-  by_cases hns : ∀ e ∈ S.nex.laz.ents, HoonMap.get S.s1.sofp e.o = none
-  · exact coerceSim_block hc hen hsr hcl S R.thNoLab hns (S.laxFlat_of hc hen hsr hcl).1
-      (S.laxFlat_of hc hen hsr hcl).2 hcn
-  · exact hS hns
+    (coerceLazyLT S.nedF S.cape S.nex.th.there S.nex.laz ({ S.s1 with g := S.g2 } : GenSf TM)).isSome = true :=
+  ⟨coerceSim_all hc hen hsr hcl S (S.preStS_of hc hen hsr hcl) (S.piece_of hc hen hsr hcl)
+      (S.laxFlat_of hc hen hsr hcl).1 (S.laxFlat_of hc hen hsr hcl).2 hcn,
+    by rw [(S.walkT_of hc hen hsr hcl).1]; rfl⟩
 
-/-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, and at a compile with no entry at a
-soft label (COERCE) and the checked walk, all discharged.  What it still takes: (CAPE-NORM) for the cape of the
-bell; and `SoftOwed` (the simulation across `+coerce-lazy`), where an entry of the need is at a soft label.  (`S1Rest` is gone since the fortieth run of
-the soft-call track: its one fact `pre` is `MemberSteps.preR_of`.) -/
+/-- **(FIN) from `Cls`**: the leaves, (LAXFLAT), the static part of `S1Pre`, (COERCE) and the checked walk, all
+discharged.  What it still takes: (CAPE-NORM) for the cape of the bell.  (`S1Rest` and `SoftOwed` are gone since
+the fortieth run of the soft-call track: the one fact `pre` of the first is `MemberSteps.preR_of`, the second is
+`coerceSim_all`.) -/
 theorem fin_of_cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (b : Bell)
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {str : Straight TM}
     (S : MemberSteps env snd b nm Option.none str)
-    (hcn : capeNorm S.cape = true) (hS : SoftOwed S) :
+    (hcn : capeNorm S.cape = true) :
     FinAt env.need code b nm str :=
-  have h := S.sim_T_of hc hen hsr hcl hcn hS
+  have h := S.sim_T_of hc hen hsr hcl hcn
   fin_of_s1 env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) (S.reqCov_of hc hen hsr hcl) (S.reqN_of hc hen hsr hcl)
       (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl)
@@ -371,10 +383,10 @@ theorem fin_of_cls_pes (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (nm : Nomm) (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
     (hcl : Cls env snd code false sf none nm) {np : NeedOrd} {str : Straight TM}
     (S : MemberSteps env snd b nm (some np) str)
-    (hcn : capeNorm S.cape = true) (hS : SoftOwed S)
+    (hcn : capeNorm S.cape = true)
     (hcb : code b = some nm) (hnb : env.need b = some str.need) :
     FinAt env.need code b nm str :=
-  have h := S.sim_T_of hc hen hsr hcl hcn hS
+  have h := S.sim_T_of hc hen hsr hcl hcn
   fin_of_s1_pes env snd code b nm hc hen hsr hcl S (S.runLeaves_of hc hen hsr hcl) h.1
     (s1Pre_of (S.preStS_of hc hen hsr hcl) (S.reqCov_of hc hen hsr hcl) (S.reqN_of hc hen hsr hcl)
       (S.reqFree_of hc hen hsr hcl) (S.free_of hc hen hsr hcl) (S.epi_of hc hen hsr hcl)
