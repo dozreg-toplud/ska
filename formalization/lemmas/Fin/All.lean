@@ -15,6 +15,8 @@ import lemmas.Fin.FinDetTab
 import lemmas.Fin.FinDetDrv
 import lemmas.Fin.FinPureStatic
 import lemmas.Fin.FinDetPoke
+import lemmas.Fin.FinClosed
+import lemmas.Fin.FinRoot
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
