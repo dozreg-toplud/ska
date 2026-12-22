@@ -174,9 +174,9 @@ theorem Annot.mono_code {lib : Lib} {code code' : Bell → Option Nomm}
   | n11s _ ih => exact Annot.n11s ih
   | n11d _ _ ih1 ih2 => exact Annot.n11d ih1 ih2
   | n11c _ _ ih1 ih2 => exact Annot.n11c ih1 ih2
-  | mean _ _ hb ih1 ih2 =>
+  | mean _ _ hb hl hc ih1 ih2 =>
     obtain ⟨nb, hnb⟩ := hb
-    exact Annot.mean ih1 ih2 (hcc _ _ hnb)
+    exact Annot.mean ih1 ih2 (hcc _ _ hnb) hl hc
   | n12 _ _ ih1 ih2 => exact Annot.n12 ih1 ih2
   | bare hb => exact Annot.bare hb
   | memo hs _ ih => exact Annot.memo hs ih

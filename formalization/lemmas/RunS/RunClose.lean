@@ -47,9 +47,9 @@ condition and `Cls` covers every `%2` in both modes.
 `[%mean p b q body k]` (SPEC-CASES 6.9; Fable, 2026-12-16) is covered in every form: at `mono` `&` with no
 constant (`Cls.meanMono`), with a constant in both modes (`Cls.meanKonst`), and deferred at `mono` `|` with a
 sound trap (`Cls.meanSound`) or with a soft call of kind `%mean` (`Cls.meanSoft`, at `sf` true); `Cls.mean_any`
-puts the three forms of `mono` `|` together.  `Cls.meanSoft` carries two facts of the analysis as premises,
-(TRAP-CELL) and a bell sock that is not `%void`; for (TRAP-CELL), which speaks of the plain interpreter, `Cls`
-has the argument `code`.
+puts the three forms of `mono` `|` together.  `Cls.meanSoft` carries two static facts of the bell as premises,
+a normal sock ((CAPE-NORM), which with `CodeOK` gives (TRAP-CELL): `trap_cell`, `RunTrapFit.lean`) and a sock
+that is not `%void`.  (`Cls` has the argument `code` from the time when (TRAP-CELL) itself was the premise.)
 
 The cons `[p q]` (`Cls.cons`) and the edit `[%10 [a v] q]` (`Cls.ten`) are covered in both modes and toward
 every goal (Fable, 2026-12-17; SPEC-CASES section 7).  With them the forms of Nock that `Cls` covers in both
@@ -235,14 +235,15 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (sub-form 3 of SPEC-CASES 6.9,
   Hoon lines 4329 to 4336, when `+sound` of `p` and the need of the arm is false): a soft call of kind `%mean`,
   (BORN-MEAN).  The parts of the trap are fetched softly; the push never crashes.  At `sf` true: the trap formula
-  runs toward a need with an entry at a soft label.  It carries two FACTS OF THE ANALYSIS, which are premises
-  and not parts of the case: (TRAP-CELL) (`TrapCell`: where the sock of the bell knows a cell, the trap is no
-  atom; the bell is made from the sock of the product of `p`, Hoon lines 2699 to 2708) and that the sock of the
-  bell is not `%void` (Hoon lines 1939 and 2700).  `Cls` has the argument `code` since then: (TRAP-CELL) speaks
-  of the plain interpreter.  Since 2026-12-16 (Fable). -/
+  runs toward a need with an entry at a soft label.  It carries two STATIC FACTS OF THE BELL, which are premises
+  and not parts of the case: its sock is normal (no `[| |]` in the cape: with `CodeOK` it gives (TRAP-CELL),
+  where the sock of the bell knows a cell the trap is no atom, `trap_cell`; the bell is made from the sock of
+  the product of `p`, Hoon lines 2699 to 2708) and its sock is not `%void` (Hoon lines 1939 and 2700).  Since
+  2026-12-16 (Fable); the premise `TrapCell code p b` of that day could not hold and left in run eighteen of
+  track FIN. -/
   | meanSoft {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
       (bNed : NeedOrd) : meanKonst env b k = none → env.need b = some bNed → snd p bNed = false →
-        TrapCell code p b → b.less ≠ Sock.void →
+        Drv.sockNorm b.less = true → b.less ≠ Sock.void →
         Cls env snd code false true sup p → Cls env snd code false true sup q →
         Cls env snd code false true sup (Nomm.mean p b q body k)
 
@@ -296,12 +297,12 @@ theorem Cls.two_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
 /-- **Every `[%mean p b q body k]` at `mono` `|` is in `Cls`** (Fable, 2026-12-16), at the index `sf` true,
 from its parts: with a constant (`Cls.meanKonst`), deferred with a sound trap (`Cls.meanSound`), deferred with a
 soft call (`Cls.meanSoft`).  The deferred form asks that the arm has a need in `env` (the model fails
-otherwise), and, when the trap is not sound, the two facts of the analysis that `Cls.meanSoft` carries. -/
+otherwise), and, when the trap is not sound, the two facts of the bell that `Cls.meanSoft` carries. -/
 theorem Cls.mean_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {sup : Option Nomm} {p q : Nomm} (hp : Cls env snd code false true sup p)
     (hq : Cls env snd code false true sup q) (b : Bell) (body : Noun) (k : Option Noun)
     (hn : Comp.meanKonst env b k = none → ∃ n, env.need b = some n ∧
-      (snd p n = false → TrapCell code p b ∧ b.less ≠ Sock.void)) :
+      (snd p n = false → Drv.sockNorm b.less = true ∧ b.less ≠ Sock.void)) :
     Cls env snd code false true sup (Nomm.mean p b q body k) := by
   cases hk : Comp.meanKonst env b k with
   | some n => exact Cls.meanKonst n hk hp hq
@@ -321,7 +322,7 @@ true for every nomm (`clsForms_all`); it is kept because `Cls.of_forms_H` and `f
 * `Cls.of_side`: at `mono` `|` every nomm with `ClsSide` is in `Cls` (at `sf` true).  `ClsSide` is `clsForms`
   with the two side conditions of `Cls.two_any` and `Cls.mean_any` at every direct call and every deferred
   `%mean` of the nomm: the callee has a need in `env` (the model fails otherwise), and for a `%mean` whose trap is
-  not sound the two facts of the analysis, (TRAP-CELL) and (BELL-SOCK).
+  not sound the two facts of the bell, (CAPE-NORM) and (BELL-SOCK).
 -/
 
 /-- The forms of Nock that `Cls` has a constructor for: every form (`clsForms_all`). -/
@@ -390,7 +391,7 @@ theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code :
 
 /-- The nomms of `Cls` at `mono` `|`: the callee of every direct call
 without a cell key has a need in `env`, and every `%mean` without a constant has a need of its arm in `env` and,
-when its trap is not sound, (TRAP-CELL) and a bell sock that is not `%void`. -/
+when its trap is not sound, a bell sock that is normal and not `%void`. -/
 def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) : Nomm → Prop
   | Nomm.cons p q => ClsSide env snd code p ∧ ClsSide env snd code q
   | Nomm.n0 _ => True
@@ -408,7 +409,7 @@ def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → O
   | Nomm.n12 p q => ClsSide env snd code p ∧ ClsSide env snd code q
   | Nomm.mean p b q _ k => ClsSide env snd code p ∧ ClsSide env snd code q ∧
       (Comp.meanKonst env b k = none → ∃ n, env.need b = some n ∧
-        (snd p n = false → TrapCell code p b ∧ b.less ≠ Sock.void))
+        (snd p n = false → Drv.sockNorm b.less = true ∧ b.less ≠ Sock.void))
 
 /-- **At `mono` `|` every nomm with `ClsSide` is in `Cls`**, at `sf` true, compiled under any `sup`. -/
 theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} :
@@ -502,7 +503,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
   | meanSound bNed hk hbn hs _ _ ihp ihq =>
     exact fun hm => law_meanDefer_sound env snd code hen _ _ _ _ _ _ bNed hE hk hbn hs (ihp hS hm) (ihq hS hm)
   | meanSoft bNed hk hbn hs htc hvoid _ _ ihp ihq =>
-    exact fun hm => law_meanDefer_soft env snd code hen _ _ _ _ _ _ bNed hE (hS rfl).1 hk hbn hs htc hvoid
+    exact fun hm => law_meanDefer_soft env snd code hen _ _ _ _ _ _ bNed hE (hS rfl).1 hk hbn hs hc htc hvoid
       (ihp hS hm) (ihq hS hm)
 
 /-- **The closure, `mono` `|`, in the class of the needs with no entry at a soft label**, with no premise on

@@ -147,11 +147,11 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
     exact Annot.n11c (i1 ha) (i2 hd)
-  | mean _ _ hb i1 i2 =>
+  | mean _ _ hb hl hc i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
     obtain ⟨a, ha, d, hd, rfl⟩ := e
-    exact Annot.mean (i1 ha) (i2 hd) hb
+    exact Annot.mean (i1 ha) (i2 hd) hb hl hc
   | n12 _ _ i1 i2 =>
     intro nm' e
     simp only [inlWalk, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq] at e
@@ -246,7 +246,7 @@ theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P
   | n11s _ i => intro x hx; rw [FolAt]; exact i x hx
   | n11d _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n11c _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
-  | mean _ _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | mean _ _ _ _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | n12 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
   | bare _ => intro x _; simp [FolAt]
   | memo _ _ i => exact i

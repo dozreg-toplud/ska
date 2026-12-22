@@ -1,4 +1,5 @@
 import lemmas.Fin.FinEnvC
+import lemmas.RunS.RunTrapFit
 import lemmas.Fin.FinOracleGap
 
 /-! # Items C and E: `sure` from (SURE-READ); the assembly of `EnvOK` of the driver's environment (track FIN, run eight)
@@ -122,65 +123,8 @@ theorem envOK_sure {env : CallEnv} {code : Bell → Option Nomm} (hsr : SureRead
 
 /-! ## 3. An absent entry of `sure.cache` -/
 
-/-- (CAPE-NORM) of a sock: its cape holds no `[| |]`. -/
-def sockNorm : Sock → Bool
-  | Sock.void => true
-  | Sock.mk c _ => capeNorm c
-
-theorem fits_hed {k : Sock} {xa xb : Noun} (hn : sockNorm k = true) (hf : SkaModel.Fits k (C xa xb)) :
-    sockNorm (So.hed k) = true ∧ SkaModel.Fits (So.hed k) xa := by
-  rcases k with _ | ⟨c, d⟩
-  · exact hf.elim
-  · rcases c with _ | _ | ⟨ch, ct⟩ <;> rcases d with _ | ⟨dh, dt⟩ <;>
-      simp_all [So.hed, Sock.dunno, sockNorm, capeNorm, SkaModel.Fits, FitsCape]
-    all_goals
-      rcases hf with ⟨h1, h2⟩ | ⟨_, _, ⟨rfl, rfl⟩, _, _, ⟨rfl, rfl⟩, f1, f2⟩
-      · rcases hn.1.1 with h | h <;> simp_all
-      · assumption
-
-theorem fits_tel {k : Sock} {xa xb : Noun} (hn : sockNorm k = true) (hf : SkaModel.Fits k (C xa xb)) :
-    sockNorm (So.tel k) = true ∧ SkaModel.Fits (So.tel k) xb := by
-  rcases k with _ | ⟨c, d⟩
-  · exact hf.elim
-  · rcases c with _ | _ | ⟨ch, ct⟩ <;> rcases d with _ | ⟨dh, dt⟩ <;>
-      simp_all [So.tel, Sock.dunno, sockNorm, capeNorm, SkaModel.Fits, FitsCape]
-    all_goals
-      rcases hf with ⟨h1, h2⟩ | ⟨_, _, ⟨rfl, rfl⟩, _, _, ⟨rfl, rfl⟩, f1, f2⟩
-      · rcases hn.1.1 with h | h <;> simp_all
-      · assumption
-
-/-- At a normal sock, `+sure-at` of `[%none ~]` is `&` only where every subject that fits is a cell. -/
-theorem sureAt_none_cell : ∀ (z : Nat) (k : Sock) (x : Noun) (a : Nat), sockNorm k = true → SkaModel.Fits k x →
-    sureAt z NeedOrd.none k = some true → slot? z x = some (Noun.atom a) → False := by
-  intro z
-  induction z using Nat.strongRecOn with
-  | ind z ih =>
-    intro k x a hn hf h hs
-    by_cases h1 : z = 1
-    · subst h1
-      rw [sureAt_one] at h
-      rw [slot?_one] at hs
-      cases hs
-      rcases k with _ | ⟨c, d⟩
-      · exact hf.elim
-      · rcases c with _ | _ | ⟨ch, ct⟩ <;> rcases d with _ | ⟨dh, dt⟩ <;>
-          simp_all [cellSure, sockNorm, capeNorm, SkaModel.Fits, FitsCape]
-    · by_cases h0 : z = 0
-      · subst h0
-        rw [sureAt] at h
-        simp at h
-      · have hz : 2 ≤ z := by omega
-        rw [sureAt_step hz] at h
-        rw [slot?_cap hz] at hs
-        cases x with
-        | atom _ => cases hs
-        | cell xa xb =>
-          have hs' : slot? (mas z) (if cap z = 2 then xa else xb) = some (Noun.atom a) := hs
-          by_cases hc : cap z = 2
-          · rw [if_pos hc] at h hs'
-            exact ih (mas z) (mas_lt z hz) _ xa a (fits_hed hn hf).1 (fits_hed hn hf).2 h hs'
-          · rw [if_neg hc] at h hs'
-            exact ih (mas z) (mas_lt z hz) _ xb a (fits_tel hn hf).1 (fits_tel hn hf).2 h hs'
+-- `sockNorm`, `fits_hed`, `fits_tel`, `sureAt_none_cell` moved to `lemmas/RunS/RunTrapFit.lean` (run eighteen: the law
+-- of the deferred `%mean` with a soft call reads them), same names.
 
 /-- **An absent entry satisfies (SURE-READ)** at a bell with a normal cape. -/
 theorem sureReadAt_none (code : Bell → Option Nomm) (b : Bell) (hn : sockNorm b.less = true) :
