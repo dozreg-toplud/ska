@@ -29,6 +29,7 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
   for a look the piece has.  So the members of the `m` of a piece are members of the `m` of its entry, which part
   pairwise, and `free_blk` (`FinShapeFree.lean`) is the algebra of the block once the pieces carry their `m`.
 
+* **`desc_piece`**: a soft piece under (DC) asks `wOf` of its need with such an `m`, and has `PcLk`.
 * `above_lt`, `off_or_above`, **`descFirst_of_sorted`**: a list of axes in which every later one is the smaller
   number is `DescFirst`: what the round's `+looks` (the axes sorted from the largest down) gives.
 -/
@@ -564,6 +565,36 @@ theorem descFirst_of_sorted {l : List Nat} (h1 : ∀ a ∈ l, 1 ≤ a) (hs : l.P
     · exact Or.inr h
     · have := above_lt _ _ h; omega
 
+/-! ## A soft piece under (DC) -/
+
+/-- **A soft piece whose looks are closed downward in the looks of its entry.**  The piece has a need or looks,
+never both; its looks are taken descendants first.  Then what it asks with its looks is `wOf` of the need with
+a list `m` of looks that part pairwise (so `PcLk`, the clause that `free_blk` takes), `m` is the looks of the
+piece with no look of the piece under them, and each is a look of the entry with no look of the entry under it. -/
+theorem desc_piece {Le : List Nat} {X : NeedOrd} {L : List Nat} (hX : X = NeedOrd.none ∨ L = [])
+    (h2 : ∀ a ∈ L, 2 ≤ a) (hD : DescFirst L) (hsub : ∀ c ∈ L, c ∈ Le)
+    (hDC : ∀ u ∈ L, ∀ w ∈ Le, Above u w → w ∈ L) :
+    ∃ m : List Nat, PcLk (X, m) ∧ (∀ c, c ∈ m ↔ c ∈ L ∧ ∀ b ∈ L, ¬ Above c b) ∧
+      (∀ c ∈ m, c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b) ∧ L.foldlM Comp.lookStep X = some (wOf (X, m)) := by
+  have hN : ∀ a ∈ L, 2 ≤ a ∧ NoneAt X a := by
+    intro a ha
+    rcases hX with rfl | rfl
+    · exact ⟨h2 a ha, trivial⟩
+    · cases ha
+  obtain ⟨m, hs, -, hp, hc, hf⟩ := lookFold_desc L X (fun a ha => ⟨(hN a ha).1, Or.inl (hN a ha).2⟩) hD
+  have hc' : ∀ c ∈ L, c ∈ m ∨ ∃ b ∈ m, Above c b := by
+    intro c hcL
+    rcases hc c hcL with h | h | h
+    · exact Or.inl h
+    · exact absurd h (noneAt_not_cell X c (hN c hcL).2)
+    · exact Or.inr h
+  have hiff := leaves_iff (fun c hcm => hs.subset hcm) hp hc'
+  refine ⟨m, ⟨?_, hp⟩, hiff, fun c hcm => leaves_sub hsub hDC c ((hiff c).1 hcm), hf⟩
+  rcases hX with h | h
+  · exact Or.inl h
+  · subst h
+    exact Or.inr (List.eq_nil_of_subset_nil (fun c hcm => hs.subset hcm))
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -574,3 +605,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.above_trans
 #print axioms Formalization.SkaModel.RunSpec.Drv.leaves_iff
 #print axioms Formalization.SkaModel.RunSpec.Drv.descFirst_of_sorted
+#print axioms Formalization.SkaModel.RunSpec.Drv.desc_piece
