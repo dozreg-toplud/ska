@@ -40,7 +40,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (hob : s1.g.bo ≤ ob) (hblk : ∃ b, HoonMap.get (unpM s3.g) ob = some b ∧ b.par = [])
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
     (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
-    (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
+    (hB : SoftTop s1 → BornP s1.g.bo s3 ob) (hC : SoftTop s1 → ChainN s1.g.bo s3)
     (hF : FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3)
     (hNm : Names s1 s3 (fun _ => False) (fun _ => False)) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
@@ -48,6 +48,7 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
   fam := hF
   edges := fun _ => hE
   born := hB
+  chain := hC
   defs := hD
   once := fun x hx => by
     rw [lazyRegs_ofSure] at hx
@@ -290,7 +291,7 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ((Own.of_ge hok (Nat.le_refl _)).same rfl)
       (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
         simp [finTargets] at ht))
-      (fun hs => BornP.same hs (by rfl) _)
+      (fun hs => BornP.same hs (by rfl) _) (fun hs => ChainN.ofSame hs rfl)
       (fun hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
       (Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
@@ -575,7 +576,7 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       ((Own.of_ge hok (Nat.le_refl _)).same rfl)
       (EJ.emitOf (sa := s1) (s := reS (reS s1)) (StOK_re (StOK_re hok)) rfl rfl _ (fun t ht => by
         simp [finTargets] at ht; exact Or.inr ht))
-      (fun hs => BornP.same hs (by rfl) _)
+      (fun hs => BornP.same hs (by rfl) _) (fun hs => ChainN.ofSame hs rfl)
       (fun hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
       (Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
@@ -954,6 +955,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) (s1.g.bo + 2) (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (fiveS_keep hok (NoDef.of_ge hok (Nat.le_refl _)) (by omega)) hG3 h4 h5 h6 h7
+    (fun _ => (Own.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 by omega)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (fun t ht _ hj => by
       unfold fiveS doneS
       exact (((hj.same (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _

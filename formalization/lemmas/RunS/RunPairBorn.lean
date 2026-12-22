@@ -163,6 +163,12 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         th_nojmp := fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7)
         born := fun hs => BornP.gateS PP.ok (by omega) (PP.bornAfter PQ.ok.lite PQ.bo_le (PQ.born hs)) L.soft
           L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
+        chain := fun hs =>
+          (PP.chainAfter PQ.ok PQ.bo_le (PQ.chain hs) (fun hn _ => (PQ.own.th hn).lp)).then L.edges PP.ok L.ok
+            (by omega) L.soft (fun t ht hn _ => by
+              have e : t = _ := ht
+              subst e
+              exact (PP.toPostN0.ownTh PQ.own.th hn).lp)
         edges := fun hok =>
           have t5 := PQ.tgt (n := s1.g.bo) (T := fun t => t = thG.there) hok (Nat.le_refl _)
             ⟨Or.inr rfl, fun a => NoJmp.of_elt hok a⟩

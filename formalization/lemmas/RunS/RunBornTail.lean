@@ -1,4 +1,5 @@
 import lemmas.RunS.RunEpiBorn
+import lemmas.RunS.RunChainBorn
 import lemmas.RunS.RunBorn
 import lemmas.RunS.RunSix
 import lemmas.RunS.RunFamBorn
@@ -91,7 +92,8 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
     {nexSub : NextL LS} (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
     {nex : NextL LS} (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, s7))
     (hQl : thQ.there < s1.g.bo → noLax surQ.ned = true ∧ noLax lazP.sure.ned = true)
-    (hXo : s1.g.bo ≤ thQ.there → noLax lazP.sure.ned = false → Own s3 thQ.there) :
+    (hXo : s1.g.bo ≤ thQ.there → noLax lazP.sure.ned = false → Own s3 thQ.there)
+    (hXo' : s1.g.bo ≤ thQ.there → Own s3 thQ.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
     pre s7 ∧ (∀ (surG : Sure LS) (thG : Jmp), Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) →
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
@@ -323,6 +325,14 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         born := fun hs => BornP.gateS PP.ok (by omega)
           (PP.bornAfter PQ.ok.lite (by omega) (PQ.bornAfter X.ok.lite b13 (hBo hs))) L.soft
           L.edges (Or.inl hth7) (fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7))
+        chain := fun hs =>
+          have o5 : s1.g.bo ≤ nexFol.th.there → Own s5 nexFol.th.there := fun hn => PQ.toPostN0.ownTh hXo' hn
+          have o6 : s1.g.bo ≤ nexSub.th.there → Own s6 nexSub.th.there := fun hn => PP.toPostN0.ownTh o5 hn
+          (PP.chainAfter PQ.ok (by omega) (PQ.chainAfter X.ok b13 (hC3 hs) (fun hn _ => (hXo' hn).lp))
+            (fun hn _ => (o5 hn).lp)).then L.edges PP.ok L.ok (by omega) L.soft (fun t ht hn _ => by
+              have e : t = _ := ht
+              subst e
+              exact (o6 hn).lp)
         edges := fun _ =>
           have hT : TgtOK s1.g.bo s3 (fun t => t = thG.there) thQ.there :=
             ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hNJ⟩
@@ -613,7 +623,8 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
     (h6 : rp (CGoalL.next lazP nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
     (hAl : thA.there < s1.g.bo → noLax lazP.sure.ned = true)
-    (hAo : s1.g.bo ≤ thA.there → noLax lazP.sure.ned = false → Own s3 thA.there) :
+    (hAo : s1.g.bo ≤ thA.there → noLax lazP.sure.ned = false → Own s3 thA.there)
+    (hAo' : s1.g.bo ≤ thA.there → Own s3 thA.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
     pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
@@ -709,7 +720,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
   have hp5 : pre s5 := hpre.same e54 hp4
   obtain ⟨hpb, PP, gb, RUN⟩ := pair_tailG env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt)
     (fun r hr => by cases hr) NP (fun r _ hr' => by cases hr') PQ gQ hride hp5 h6 h7
-    (fun h => ⟨rfl, hAl h⟩) hAo
+    (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
   have hSp := tbind_isSome _ _ hS
@@ -991,6 +1002,14 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (s1 := rew s1 sa.g.re) (fun o h => unpM_lt hok1 h) X trivial (thA := jmp0 (s1.g.bo + 3)) rfl
     htb3 hts3 NP h4 h5 h6 h7 (fun h => absurd (show s1.g.bo + 3 < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => by
+      rw [hs3]
+      exact own_bornS hok1 _ _ region rfl (fun hk => by cases hk) (Nat.le_succ _))
+    (fun _ => by
+      have ok3 := X.ok
+      rw [hs3] at ok3 ⊢
+      exact ChainN.born s1 _ _ region hok1 ok3
+        (fun t ht => by simp [finTargets, jmp0] at ht; rw [ht]; exact hout) (fun _ => hout))
   refine ⟨PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (by
     rw [hs3]
     exact (bornS_jmps s1 _ _ region (T := fun t => t = out)
@@ -2079,6 +2098,15 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     (s1 := sa) (fun o h => unpM_lt hok h) X trivial (thA := jmp0 (sa.g.bo + 3)) rfl htb3 hts3 NP h4 h5 h6 h7
     (fun h => absurd (show sa.g.bo + 3 < sa.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => by
+      rw [hs3]
+      exact own_bornS hok0 _ _ region rfl (fun hk => by cases hk) (Nat.le_succ _))
+    (fun _ => by
+      have ok3 := X.ok
+      rw [hs3] at ok3 ⊢
+      exact ChainN.born (rew sa M) _ _ region hok0 ok3
+        (fun t ht => by rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht)
+        (fun h1 => absurd rfl h1))
   refine ⟨trivial, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩ (by
     rw [hs3]
     exact (bornS_jmps (rew sa M) _ _ region (T := fun t => t = sa.g.bo)

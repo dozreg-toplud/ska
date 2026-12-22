@@ -550,7 +550,8 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
         (fun _ _ h => h.elim)
       edges := fun _ => (H.edges.wide (fun _ _ h => h.elim)).trans (hwk.ej H.ok NoT) H.bo_le
         (fun _ h => h.elim)
-      born := fun hs => BornP.keys hs (fun x h => by rw [hsoft' x, h]; rfl) _ }
+      born := fun hs => BornP.keys hs (fun x h => by rw [hsoft' x, h]; rfl) _
+      chain := fun hs => ChainN.ofKeys hs (fun x h => by rw [hsoft' x, h]; rfl) }
 
 /-! ## 4. Where both sides crash -/
 

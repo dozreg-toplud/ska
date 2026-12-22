@@ -81,6 +81,7 @@ theorem PostN1.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : 
   jumps := P.jumps.base (sa := rew sa R) (Nat.le_refl _) rfl rfl
   edges := fun hok => (P.edges (hok.same (s' := sa) rfl rfl rfl)).base (sa := rew sa R) rfl rfl
   born := fun hs => P.born (hs.same (s' := sa) rfl rfl)
+  chain := fun hs => P.chain (hs.same (s' := sa) rfl rfl)
   tags := P.tags
   ent_tag := P.ent_tag
   blk := P.blk

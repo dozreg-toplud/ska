@@ -1038,9 +1038,9 @@
   =*  g  .
   ?+    nomm  |
       ::  Nomm 0 is safe for fol-fol, since all executable code is required to
-      ::  be present in the subject
+      ::  be present in the subject; axis 0 is a crash and is not safe
       ::
-      [%0 @]  &
+      [%0 @]  !=(0 p.nomm)
   ::
       [p=^ q=^]  &((g p.nomm) (g q.nomm))
       [%1 *]     &

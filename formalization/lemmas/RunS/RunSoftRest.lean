@@ -163,8 +163,6 @@ structure CallS (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (e : S
   proNP : e.kin = 0 → HoonMap.get s.g.cond e.pro = none
   k2 : e.kin = 2 → ∃ epil body, e.aux = some (epil, body) ∧
     (∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)) ∧
-    (∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-      ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
     (epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o) ∧ HoonMap.get s.soft epil = none ∧
     (∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.plain → x = e.last) ∧
     (∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain)
@@ -308,11 +306,10 @@ theorem callP_of {need : Bell → Option NeedOrd} {s : GenSf TM} {P : Nat → Na
   · have hpl := ok.plain0 he hk0
     exact ⟨hpl, S.proNP hk0, ok.dom.plainNB o e he,
       hAft (fun _ => False) (fun x h1 _ => by omega) (by omega) ⟨_, hpl, rfl⟩⟩
-  · obtain ⟨epil, body, ha, hpl, hepi, hepiN, hepiNB, hpp, hop⟩ := S.k2 hk2
+  · obtain ⟨epil, body, ha, hpl, hepiN, hepiNB, hpp, hop⟩ := S.k2 hk2
     refine ⟨epil, body, ha, hpl, ?_, hepiN, hepiNB, ok.dom.plainNB o e he, hpp, hop,
       hAft (fun x => x = epil) (fun x _ hx => ?_) (by omega) hpl⟩
-    · obtain ⟨epi, hg, hsh⟩ := hepi
-      refine ⟨epi, hg, hsh, fun bO hb y hy => ?_⟩
+    · intro epi hg bO hb y hy
       have hu : HoonMap.get (unpM s.g) epil = some (renBlob (unproxy s.g.cond) epi) := by
         rw [get_unpM, hg]; rfl
       have hlt : y < s.g.re := by
@@ -544,29 +541,23 @@ theorem preR_of_fam {need : Bell → Option NeedOrd} {s : GenSf TM} {laz : Lazy 
     (fun _ _ he => ok.ownL_nodup he) (fun _ _ _ _ he he' hne => ok.ownL_apart he he' hne)
     (fun _ _ he => ok.ownL_lt he)
 
-/-- **`CallS` of one open call from `StOK`** and the clauses that no theorem gives yet (run 35): the kind, the
-product, `aux`, the hop of `plain` of a deferred `%mean` and the label facts of its epilogue are clauses of
-(SHAPE) and (OWN-APART), and so is `pure` (the clause `bpure`, proved at every step).  What is left: `env`, the
-two facts of `last` (`lastPred`, `outL`), and of a deferred `%mean` the shape of the epilogue block and the two
-facts of `plain`. -/
-theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) {o : Nat} {e : SoftCall}
-    (he : HoonMap.get s.soft o = some e)
-    (henv : e.kin ≠ 2 → need e.b = some (needToOrd e.ned))
-    (hlast : ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin, j.there = e.last → x = o)
-    (houtL : ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.last)
-    (hepi : e.kin = 2 → ∀ epil body, e.aux = some (epil, body) →
-      ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-        ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
-    (hplainPred : e.kin = 2 → ∀ x b, HoonMap.get (unpM s.g) x = some b → ∀ j ∈ Opt.getJmps b.fin,
-      j.there = e.plain → x = e.last)
-    (houtP : e.kin = 2 → ∀ o' e', HoonMap.get s.soft o' = some e' → e'.kin ≠ 1 → e'.out ≠ e.plain) :
+/-- **`CallS` of one open call from `StOK` and (CHAIN)** (run 40).  The kind, the product, `aux`, the hop of
+`plain` of a deferred `%mean` and the label facts of its epilogue are clauses of (SHAPE) and (OWN-APART), and so
+is `pure` (the clause `bpure`, proved at every step).  The two facts of `last` (`lastPred`, `outL`) and, of a
+deferred `%mean`, the two facts of `plain` are (CHAIN), a clause of the posts of every law (`Post.chain`,
+`RunChain.lean`).  What is left is `env` alone.  The shape of the epilogue block is no clause any more:
+`+soft-emit` reads the block and tests its last op itself (`k2_static`), so the law of a deferred `%mean` asks
+neither that the block is there nor how it ends. -/
+theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) (hC : Chain s) {o : Nat}
+    {e : SoftCall} (he : HoonMap.get s.soft o = some e)
+    (henv : e.kin ≠ 2 → need e.b = some (needToOrd e.ned)) :
     CallS need s o e := by
   have S := ok.dom.shape o e he
-  refine ⟨S.kin, henv, hlast, houtL, S.bpure, S.pronp, fun hk => ?_⟩
+  refine ⟨S.kin, henv, (hC o e he).lastPred, hC.outL ok he, S.bpure, S.pronp, fun hk => ?_⟩
   obtain ⟨ep, body, ha, _⟩ := S.aux2 hk
   obtain ⟨b, g, f⟩ := S.plain2 hk
-  exact ⟨ep, body, ha, ⟨b, g, f⟩, hepi hk ep body ha, (ok.epi_labels he hk ha).1, (ok.epi_labels he hk ha).2,
-    hplainPred hk, houtP hk⟩
+  exact ⟨ep, body, ha, ⟨b, g, f⟩, (ok.epi_labels he hk ha).1, (ok.epi_labels he hk ha).2,
+    (hC o e he).plainPred, hC.outP ok he⟩
 
 /-! `run_preR_of` (what is left of `S1Rest.pre` at the state that `+run` hands back) stands at the end of
 `RunBondPos.lean` since the fortieth run: it reads (REC-W) of the state handed back from `run_bondPos`, and

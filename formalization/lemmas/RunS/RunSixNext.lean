@@ -1360,7 +1360,30 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
         (BornP.seqE P1.ok.epiLt (by have := P1.bo_le; omega) bF0 (P0.born P1.ok.softTop) P0.recFr
           (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
         (BornP.keep P1.ok.epiLt (by have := P1.bo_le; omega) bF1 (P0.born P1.ok.softTop) P0.recFr
-          (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+          (P0.edges P1.ok.elt).pfr ht1), ?chain⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
+  case chain =>
+    -- (CHAIN): `+fork-sure` opens no call; the branches toward the copies, which are new blocks; the tail
+    intro hs
+    have hF := F.bo
+    have ow0 : Own sF s0.g.bo := (Own.of_ge hok0 (Nat.le_refl _)).same F.soft
+    have ow1 : Own sF (s0.g.bo + 1) := (Own.of_ge hok0 (Nat.le_succ _)).same F.soft
+    have ow0' : Own s2 s0.g.bo := P1.own.old.1 _ (show s0.g.bo < sF.g.bo by omega) ow0
+    have c1 : ChainN s0.g.bo s2 :=
+      P1.chainAfter F.ok (by omega) (ChainN.ofSame hs F.soft) (fun _ _ => ow1.lp)
+    have c2 : ChainN s0.g.bo s3 :=
+      P0.chainAfter P1.ok (by have := P1.bo_le; omega) c1 (fun _ _ => ow0'.lp)
+    refine T.chain s0.g.bo (by have := P1.bo_le; have := P0.bo_le; omega) c2 (fun _ _ => ?_) (fun _ _ => ?_)
+    · rcases P0.th_new with a | a
+      · exact (P0.own.th a).lp
+      · have a' : nex0.th.there = s0.g.bo := a
+        rw [a']
+        exact (P0.own.old.1 _ (by have := P1.bo_le; omega) ow0').lp
+    · rcases P1.th_new with a | a
+      · exact (P0.own.old.1 _ ht1 (P1.own.th a)).lp
+      · have a' : nex1.th.there = s0.g.bo + 1 := a
+        rw [a']
+        exact (P0.own.old.1 _ (by have := P1.bo_le; omega)
+          (P1.own.old.1 _ (show s0.g.bo + 1 < sF.g.bo by omega) ow1)).lp
   case names =>
     -- the pass of (NAMES): `+fork-sure`, the branches toward the copies, the tail
     have nF := F.names hok0 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)

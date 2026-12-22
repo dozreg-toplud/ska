@@ -557,14 +557,15 @@ theorem HStep.k2 (H : HStep need s o e π g') {o2 : Nat} {e2 : SoftCall} {ep : N
   have hbO : ∀ bO, HoonMap.get (hyb s o g').g.blocks o2 = some bO → HoonMap.get s.g.blocks o2 = some bO :=
     fun bO h => H.blk_old h (hno (by simp [ownL])) (H.all.ok.key_lt h2)
   obtain ⟨pla, hp, hf⟩ := K.plain
-  obtain ⟨epi, hE, hshape, hfin⟩ := K.epi
-  refine ⟨K.aux, ⟨pla, H.keep_old hp (hno (by simp [ownL])), hf⟩, ⟨epi, H.keep_old hE (hno hep), hshape, ?_⟩,
+  refine ⟨K.aux, ⟨pla, H.keep_old hp (hno (by simp [ownL])), hf⟩, ?_,
     K.epiN, H.soft_none K.epiNB, H.soft_none K.plainNB,
     H.predOld (H.all.ex.lt o2 e2 h2 _ (by simp [ownL])) (hno (by simp [ownL])) K.plainPred,
     fun o' e' h => K.outP o' e' (H.other h).2, H.aftN h2 hk K.aftN, ?_, ?_⟩
-  · intro bO hb y hy
+  · intro epi hE' bO hb y hy
+    have hE : HoonMap.get s.g.blocks ep = some epi :=
+      H.blk_old hE' (hno hep) (H.all.ok.soft.epi o2 e2 h2 hk2 ep body K.aux)
     rw [hc] at hy ⊢
-    exact H.fd (hfin bO (hbO bO hb) y hy)
+    exact H.fd (K.epi epi hE bO (hbO bO hb) y hy)
   · intro bO hb x b hR hx hxb
     rw [hc]
     exact H.live hne h2 hk hr2 (hbO bO hb) (fun x => x = ep) (fun x h => by rw [h]; exact hep)
