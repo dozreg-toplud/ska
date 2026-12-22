@@ -292,7 +292,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
     (hcond : ∀ k e, HoonMap.get s'.g.cond k = some e → k < s'.g.re ∧ e.1 < s'.g.re)
     (hcn : ∀ r, r < s.g.re → HoonMap.get s.g.cond r = none → HoonMap.get s'.g.cond r = none)
     (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) (hno : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o)
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o)
     (hkeep : ∀ x, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s'.g.blocks x).isSome = true)
     (rk : Nat → Nat) (hrk : ∀ x, rk x < 5)
     (hb : ∀ x b, HoonMap.get s'.g.blocks x = some b →
@@ -361,7 +361,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
           rcases hr with hr | ⟨hk0, rfl⟩
           · exact h.ned_lt k c hc r hr
           · exact (h.soft.regs k c hc).2 hk0) hn)
-        (fun k c hc hk b hxb => by
+        (fun k c hc b hxb => by
           have hk' := hkeep c.plain (by rw [hxb]; rfl)
           cases hx' : HoonMap.get s'.g.blocks c.plain with
           | none => rw [hx'] at hk'; cases hk'
@@ -369,7 +369,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
             rcases hb c.plain b' hx' with ⟨_, h1⟩ | ⟨h2, _⟩
             · rw [hxb] at h1; cases h1; rfl
             · rcases h2 with h2 | ⟨h2, _⟩
-              · exact absurd h2 (hpo k c hc hk)
+              · exact absurd h2 (hpo k c hc)
               · exact absurd (h.lab c.plain b hxb).1 (Nat.not_lt.2 h2))
         (fun k c hc b' hb' p hp' => by
           rcases hb k b' hb' with ⟨_, h1⟩ | ⟨h2, _⟩

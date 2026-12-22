@@ -696,7 +696,7 @@ structure WPreS (N : Nat) (l : Need) (s : GenSf TM) (ents : List (LazyEnt LS)) :
   apart : ents.Pairwise (fun a b => ∀ y ∈ flattenNeed a.sure.ned, y ∉ flattenNeed b.sure.ned)
   piece : ∀ e ∈ ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     noLax e.sure.ned = true
-  pl : ∀ e ∈ ents, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ e.o
+  pl : ∀ e ∈ ents, ∀ o c, HoonMap.get s.soft o = some c → c.plain ≠ e.o
 
 /-- The blocks that the walk changes: the block of an entry at a block, and the block of the bond of the call of
 an entry at a soft label. -/
@@ -1383,7 +1383,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         have := hpc ⟨e.o, e.sure, A 0, whole⟩ (hentm e he) p (by rw [← hsp2]; exact hp) c
           (by rw [← hso2]; exact hc')
         exact this.1,
-      fun e he o c hc _ e' => by
+      fun e he o c hc e' => by
         rw [hso2] at hc
         exact (hG.own.ent _ (hentm e he) o c hc).2.1 e'.symm⟩
   have W := lerfWalkS_law (N := s.g.re) laz.ents s2 s3 hw wpre
@@ -1452,7 +1452,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     sa.okS ⟨g4, s3.soft, s3.sofp⟩ rfl ok4S (fun x _ hx => by
       show Bare s3 x
       rw [hx]
-      exact ⟨by rw [hsoL]; exact hok.soft_none (Nat.le_refl _), fun o c hc _ e' => by
+      exact ⟨by rw [hsoL]; exact hok.soft_none (Nat.le_refl _), fun o c hc e' => by
         rw [hsoL] at hc
         have := hok.plain_lt hc
         omega⟩)

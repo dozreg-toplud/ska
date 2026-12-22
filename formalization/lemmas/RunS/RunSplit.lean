@@ -931,7 +931,7 @@ theorem split_step {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sure LS} 
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
     (hto : HoonMap.get s.sofp o = none) (hts : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o) :
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o) :
     ∃ K, SplitL s.g.re sur.ned sh.ned st.ned K ∧ splitLok sur.lok = some (sh.lok, st.lok) ∧
     Prep (at1 o K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (flattenNeed sh.ned ++ flattenNeed st.ned).Nodup ∧
@@ -1061,7 +1061,7 @@ theorem spl_law : ∀ (T : List Spt) {s : GenSf TM} {g' : Gen TM}, Spl s.g g' T 
     (T.flatMap Spt.regs).Nodup → (∀ x ∈ T.flatMap Spt.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Spt.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
     ∃ KK : Nat → List Pole, StOK ⟨g', s.soft, s.sofp⟩ ∧ Prep KK s.g g' ∧
     (∀ x, HoonMap.get (unpM g') x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, KK x ++ b.body, b.fin⟩) ∧
@@ -1497,7 +1497,7 @@ theorem split_law {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Na
     rw [hTr]; exact G.nodup
   obtain ⟨KK, hok', P, hunp, hKK, nN, rN, lN, hrun⟩ := spl_law _ (s := hopS s nex.th) M' hok1 hlaxT hndT
     (fun x hx => G.regs x (by rw [← hTr]; exact hx)) (fun x hx => G.ncond x (by rw [← hTr]; exact hx)) hTo
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         show c.plain ≠ s.g.bo
@@ -1898,7 +1898,7 @@ theorem split_step_nodef {s : GenSf TM} {gb : Gen TM} {o : Nat} {sur sh st : Sur
     (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
     (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
     (hts : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o) :
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ o) :
     StOK ⟨gb, s.soft, s.sofp⟩ ∧ gb.cond = s.g.cond ∧ gb.bo = s.g.bo ∧ s.g.re ≤ gb.re ∧
     (∀ z ∈ flattenNeed sh.ned ++ flattenNeed st.ned, z ∈ flattenNeed sur.ned ∨ s.g.re ≤ z) ∧
     ∀ x, NoDef s x → (x ∈ flattenNeed sur.ned → x ∈ flattenNeed sh.ned ++ flattenNeed st.ned) →

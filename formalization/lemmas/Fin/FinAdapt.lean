@@ -235,7 +235,7 @@ theorem s1Pre_of {need : Bell → Option NeedOrd} {s : GenSf TM} {nex : NextL LS
       EntOK s (PendP s nex.laz) x sur := by
     intro x sur hm hn hlt hnl hsf hfr
     refine ⟨hn, hnl, hsf, fun h0 => ⟨⟨hsoftN x (hfr h0), fun o2 e2 he2 =>
-      ⟨fun _ e => ((hfr h0) o2 e2 he2).2.2 e.symm, fun ep body hk ha => hepi x sur hm o2 e2 he2 ep body hk ha⟩⟩,
+      ⟨fun e => ((hfr h0) o2 e2 he2).2.2 e.symm, fun ep body hk ha => hepi x sur hm o2 e2 he2 ep body hk ha⟩⟩,
       fun d hd => ⟨hlt d hd, fun o2 e2 he2 _ _ _ => hfreeE x sur hm h0 d hd o2 e2 he2⟩⟩⟩
   refine ⟨⟨hpreR, fun o e he => (ReqsOK.mk (hnod.1 o e he) (hcov o e he) (hfree o e he)).tries, ?_⟩,
     ?_, ?_, ?_, ?_, R.thLt⟩
