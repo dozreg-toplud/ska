@@ -237,7 +237,7 @@ noncomputable def coerceLazyT (ned : Need) (o : Nat) (sur : Sure LS) (less : Cap
     | Option.none => o
     | some p => p.o
   let lok ← liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS)
-  let (opn, pre) := laxOpen ned sur.ned (HoonSet.toList lok)
+  let (opn, pre) := laxOpen ned sur.ned (looks lok)
   let (tgt, lop) ← liftS (sureRequireLook ⟨opn, lok⟩)
   let lop := pre ++ lop
   if sof.isSome && !lop.isEmpty then crashS else do
@@ -333,7 +333,7 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
     ∃ (lok : LS) (opn : Need) (pre : List Pole) (tgt : Need) (lop : List Pole) (g1 : Gen TM) (s2 : GenSf TM),
       (∀ p, HoonMap.get s.sofp o = some p → softSane o sur s = some (true, s)) ∧
       coerceLok sur.lok less ned = some lok ∧
-      laxOpen ned sur.ned (HoonSet.toList lok) = (opn, pre) ∧
+      laxOpen ned sur.ned (looks lok) = (opn, pre) ∧
       sureRequireLook ⟨opn, lok⟩ s.g = some ((tgt, lop), g1) ∧
       ((HoonMap.get s.sofp o).isSome = true → pre ++ lop = []) ∧
       liftS (addOps (match HoonMap.get s.sofp o with | Option.none => o | some p => p.o) (pre ++ lop))
@@ -372,7 +372,7 @@ theorem coerceLazyT_parts {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
     | some lok0 =>
       rw [hl] at h1'
       cases h1'
-      cases hop : laxOpen ned sur.ned (HoonSet.toList lok) with
+      cases hop : laxOpen ned sur.ned (looks lok) with
       | mk opn pre =>
       try dsimp only at h
       rw [hop] at h
@@ -1111,10 +1111,10 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
       ∀ o' r, P o' r → P' o' r ∨ ∃ p, HoonMap.get s.sofp o = some p ∧ o' = p.o ∧ r ∈ flattenNeed sur.ned := by
   obtain ⟨lok, opn, pre, tgt, lop, g1, s2, hsane, hlok, hop, hsrl, hsoftc, hadd, hloop⟩ := coerceLazyT_parts h
   have hsb : (flattenNeed opn).Sublist (flattenNeed sur.ned) := by
-    have := laxOpen_sub nedIn sur.ned (HoonSet.toList lok)
+    have := laxOpen_sub nedIn sur.ned (looks lok)
     rw [hop] at this; exact this
   have hpreR : ∀ q ∈ pre, ∀ x ∈ Opt.poleRegs q, x ∈ flattenNeed sur.ned := by
-    have := laxOpen_regs nedIn sur.ned (HoonSet.toList lok)
+    have := laxOpen_regs nedIn sur.ned (looks lok)
     rw [hop] at this; exact this
   have hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re := fun x hx => by
     cases hp : HoonMap.get s.sofp o with
@@ -1138,7 +1138,7 @@ theorem entry_step {nedIn : Need} {o : Nat} {sur : Sure LS} {less : Cape} {s s' 
     subst hlop0
     rw [List.nil_append] at hadd
     have hnlo : noLax opn = true := by
-      have := (laxOpen_noLax nedIn sur.ned (HoonSet.toList lok) (hE.nolax p hp)).1
+      have := (laxOpen_noLax nedIn sur.ned (looks lok) (hE.nolax p hp)).1
       rw [hop] at this; exact this
     have hnl := (sureRequireLook_noLax hsrl hnlo).1
     have G := step_grow hW hg hre p.o ((flattenNeed tgt).filter fun r => decide (s.g.re ≤ r)) (fun r hr => by

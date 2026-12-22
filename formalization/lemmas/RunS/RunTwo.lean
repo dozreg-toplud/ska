@@ -328,7 +328,26 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     rw [hs3]
     exact (NoJmp.of_ge hok (Nat.le_refl _)).emitOf (s := reS (reS s1)) rfl rfl _ (fun hm => by
       have e : s1.g.bo = out := List.mem_singleton.1 hm
-      omega)) (fun hs => BornP.same hs hso3 _), ?_, gb⟩
+      omega)) (fun hs => BornP.same hs hso3 _) (fun _ => by
+    rw [hs3]
+    exact FamX.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+      (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) _
+      (fun x hx => by
+        simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        rcases hx with h | h | h
+        · omega
+        · omega
+        · rw [h]; exact Or.inr ⟨hpc, Or.inl (by simp [ofSure, flattenNeed])⟩)
+      (fun x hx => by rw [rQ x hx]; omega) (fun x hx => by rw [rP x hx]; omega)) (fun _ => by
+    rw [hs3]
+    exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+      (Nat.le_refl _) _
+      (fun x hx => by
+        simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        rcases hx with h | h | h
+        · omega
+        · omega
+        · rw [h]; exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
@@ -523,7 +542,12 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
 
 /-- What `+kerf` leaves at a need with no entry at a soft label, in the terms of `+kerf` reading `sofp.gen`. -/
 theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K : KerfPost s s' laz th o r)
-    (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th) : KerfPostS s s' laz th o r where
+    (hns : NoSoftEnt s laz) (hok : StOK s) (hG : GoalN s laz th)
+    (hps : ∀ o, HoonMap.get s.soft o = none)
+    (hN : Names s s' (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    KerfPostS s s' laz th o r where
+  names := hN
+  fam := FamP.ofNone hps (fun o => by rw [K.soft]; exact hps o) (fun e he => by cases he)
   ok := K.ok
   o_eq := K.o_eq
   r_eq := K.r_eq
@@ -599,7 +623,7 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   cases hsn'
   obtain ⟨⟨out, pro⟩, s1, hk, h⟩ := liftS_bind_some h
   have hns : NoSoftEnt sa laz := NoSoftEnt.of_none hok hps laz
-  have KF := (kerf_law hk hok hG hns).toS hns hok hG
+  have KF := (kerf_law hk hok hG hns).toS hns hok hG hps (kerf_names hk hok hG hns)
   obtain ⟨rSub, s2, h1, h⟩ := liftS_bind_some h
   cases (re_eq s1).symm.trans h1
   obtain ⟨rFol, s2', h2, h⟩ := liftS_bind_some h

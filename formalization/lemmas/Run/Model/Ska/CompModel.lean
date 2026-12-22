@@ -40,6 +40,21 @@ class HoonSet (S : Type) where
 
 variable {S : Type} [HoonSet S]
 
+/-- One axis put into a list that falls: in front of the first smaller axis; an axis that is in the list
+already is not put again. -/
+def looksIns (x : Nat) : List Nat → List Nat
+  | [] => [x]
+  | y :: r => if y < x then x :: y :: r else if y = x then y :: r else y :: looksIns x r
+
+/-- The members of a list, each once, from the largest down. -/
+def looksL (l : List Nat) : List Nat := l.foldr looksIns []
+
+/-- **`+looks`** (Hoon line 7846): `(sort ~(tap in lok) gth)`, the looks of a block in the order EVERY fold over
+a look set takes them (`%+  roll  (looks lok)`): from the largest axis down, so a look below another look is
+taken first.  It is a function of the MEMBERS of the set (`looks_ext`, `lemmas/RunS/Looks.lean`): the order of
+the treap (`HoonSet.toList`, the order of `~(rep in lok)`) is not read by any fold over a look set. -/
+def looks (lok : S) : List Nat := looksL (HoonSet.toList lok)
+
 /-- `~(run in s)`: the set of the images.  A treap is fixed by its
 elements, so the order of the insertions does not matter. -/
 def setRun (f : Nat → Nat) (s : S) : S :=
@@ -189,9 +204,9 @@ def splitNeed (ned : Need) (o : Nat) : CM Map (Need × Need) :=
       addOps o (laxPartsOps g r)
       pure (h, t)
 
-/-- The fold of `+split-sure` over the looked-at axes. -/
+/-- The fold of `+split-sure` over the looked-at axes (`%+  roll  (looks lok.sur)`, Hoon line 6546). -/
 def splitLok (lok : S) : Option (S × S) :=
-  (HoonSet.toList lok).foldl (fun acc axe => acc.bind fun (h, t) =>
+  (looks lok).foldl (fun acc axe => acc.bind fun (h, t) =>
     if axe = 0 then Option.none
     else if axe = 1 ∨ axe = 2 ∨ axe = 3 then some (h, t)
     else if cap axe = 2 then some (HoonSet.put h (mas axe), t)
@@ -217,7 +232,7 @@ def gep (a b : Nat) : Option (Option Nat) :=
   let lowB := b &&& (x - 1)
   some (some (lowB ||| x))
 
-/-- One step of the `rep` of `+into-sure` over the looked-at axes: an axis
+/-- One step of the `roll` of `+into-sure` over the looks (`(looks lok.sur)`, Hoon line 6461): an axis
 under `axe` goes to the donor's looks as an axis within it (or nowhere, when
 it is `axe` itself), any other to the recipient's. -/
 def intoStep (axe : Nat) (acc : Option (S × S)) (l : Nat) : Option (S × S) :=
@@ -229,9 +244,9 @@ def intoStep (axe : Nat) (acc : Option (S × S)) (l : Nat) : Option (S × S) :=
     | some (some r) => if r = 1 then some (ld, lr) else some (HoonSet.put ld r, lr)
 
 /-- The looks of the donor and of the recipient, before `+into-sure` adds
-`axe` to the latter. -/
+`axe` to the latter (`%+  roll  (looks lok.sur)`, Hoon line 6461). -/
 def intoLok (axe : Nat) (lok : S) : Option (S × S) :=
-  (HoonSet.toList lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty))
+  (looks lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty))
 
 /-- The gate of the `roll` at the end of `+into-need`: the need built so far
 goes into the head when the path went into the head. -/
@@ -400,10 +415,11 @@ decreasing_by
   · exact Prod.Lex.right _ (by simp [Need.isLax])
   all_goals exact Prod.Lex.left _ _ (mas_lt axe (by omega))
 
-/-- `+sure-require-look` (Hoon line 7366): the need with a register for each looked-at axis the need does not
-reach, and the ops for the `%lax` needs that a look goes into. -/
+/-- `+sure-require-look` (Hoon line 7511): the need with a register for each looked-at axis the need does not
+reach, and the ops for the `%lax` needs that a look goes into.  The fold is `%+  roll  (looks lok.sur)` (line
+7519): a look under another look is taken first, so the upper look finds a cell and leaves it. -/
 def sureRequireLook (sur : Sure S) : CM Map (Need × List Pole) :=
-  (HoonSet.toList sur.lok).foldl (fun acc axe => do
+  (looks sur.lok).foldl (fun acc axe => do
     let (ned, lop) ← acc
     if axe = 1 then pure (ned, lop) else
     if axe = 0 then fun _ => Option.none else

@@ -411,7 +411,8 @@ theorem i12_cover (less : Cape) (e : WayEnt S) : ∀ (t : I1 S) (t' : I2), allN 
           rw [anyI]
           rcases hq with hq | hq
           · obtain ⟨i1, i2⟩ := lookFold_in _ ned s ha.1 hs
-            exact Or.inl ⟨leO_trans hq.1 i1, fun a hae ha0 hac => i2 a (lokLess_mem hl a (hq.2 a hae) ha0 hac)⟩
+            exact Or.inl ⟨leO_trans hq.1 i1, fun a hae ha0 hac =>
+              i2 a ((mem_looks _ _).2 (lokLess_mem hl a (hq.2 a hae) ha0 hac))⟩
           · exact Or.inr (i12Forks_cover less e fk f ha.2.2 hf hq)
 theorem i12Forks_cover (less : Cape) (e : WayEnt S) : ∀ (fk : List (I1 S × I1 S)) (fk' : List (I2 × I2)),
     allNF fk → i12Forks less fk = some fk' → anyNF1 (EntIn e) fk → anyF (EntIn2 less e) fk'

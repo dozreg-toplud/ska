@@ -559,7 +559,7 @@ theorem lookFold_ret : ∀ (l : List Nat) (n : Need × List Pole) (g : Gen TM), 
 site). -/
 theorem sureRequireLook_ret {sur : Sure LS} (h : Look0 sur) (g : Gen TM) :
     RetK (sureRequireLook sur : CM TM (Need × List Pole)) g := by
-  rw [sureRequireLook_eq]; exact lookFold_ret _ _ g h
+  rw [sureRequireLook_eq]; exact lookFold_ret _ _ g (fun e => h ((mem_looks _ _).1 e))
 
 /-- The gate of `+mede` returns at a block. -/
 theorem medeGate_ret {sur : Sure LS} (h0 : Look0 sur) {g : Gen TM} {o : Nat} (h : Blk g o) (som : Noun) :

@@ -163,7 +163,8 @@ theorem splitLokS_ret (lok : LS) (h0 : 0 ∉ HoonSet.toList lok) :
   have ha : 0 ∉ HoonSet.toList acc.1 ∧ 0 ∉ HoonSet.toList acc.2 := by
     subst hacc; exact ⟨HoonSet.mem_empty 0, HoonSet.mem_empty 0⟩
   clear hacc
-  generalize HoonSet.toList lok = l at h0
+  rw [← mem_looks] at h0
+  generalize looks lok = l at h0
   induction l generalizing acc with
   | nil => exact ⟨acc.1, acc.2, rfl, ha⟩
   | cons x r ih =>
@@ -271,7 +272,8 @@ theorem intoLokS_ret {axe : Nat} (ha : axe ≠ 0) (lok : LS) (h0 : 0 ∉ HoonSet
   have hk : 0 ∉ HoonSet.toList acc.1 ∧ 0 ∉ HoonSet.toList acc.2 := by
     subst hacc; exact ⟨HoonSet.mem_empty 0, HoonSet.mem_empty 0⟩
   clear hacc
-  generalize HoonSet.toList lok = l at h0
+  rw [← mem_looks] at h0
+  generalize looks lok = l at h0
   induction l generalizing acc with
   | nil =>
     obtain ⟨d, r⟩ := acc
@@ -698,7 +700,7 @@ theorem lazeSect_ret {l0 l1 : Laze LS} {st : RSt LS} (h0 : LazeOK st.idg l0) (h1
 /-! ## `+laze-lerf` -/
 
 theorem lookOrdO_some {s : SureO LS} (h : SureOK s) : ∃ w, lookOrd s.ned s.lok = some w ∧ NormO w := by
-  obtain ⟨w, e⟩ := lookFold_some (HoonSet.toList s.lok) s.ned h.2
+  obtain ⟨w, e⟩ := lookFold_some (looks s.lok) s.ned (fun e => h.2 ((mem_looks _ _).1 e))
   exact ⟨w, e, normO_lookOrd (lok := s.lok) e h.1⟩
 
 theorem lazeWantEnts_some {n : Nat} : ∀ (es : List (LazeEnt LS)) (acc : NeedOrd), (∀ e ∈ es, EntOK n e) →

@@ -89,6 +89,8 @@ theorem PostN.same {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List N
   norm := hst.norm laz (List.mem_singleton.2 rfl)
   keys := hst.keys laz (List.mem_singleton.2 rfl)
   lab_new := fun q hq p hp => Or.inr ⟨q, hq, p, by rw [← hsofp]; exact hp, rfl⟩
+  names := fun _ => Names.sameU hsoft hU hcond _ _
+  fam := fun _ hF => FamG.sameS hsoft hsofp hU hcond hF
 
 /-- **A step that emits one block that jumps to the goal's target hands back the goal's entries at the new
 block**, with a need `laz'` that has the entries of the goal's need and no register but the goal's. -/
@@ -103,7 +105,7 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
     (hnd : (lazyRegs laz').Nodup) (hlax : laxOK laz' = true) (hnorm : NormA laz') (hkeys : KeysOK laz')
     (hJ : Jmps s s' (fun t => t = th.there)) (hN : ∀ x, NoDef s x → NoDef s' x)
     (hNJ : NoJmp s' s.g.bo) (hEJ : EJ s.g.bo s s' (fun t => t = th.there)) :
-    PostN s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
+    PostN1 s s' laz th region ⟨laz', jmp0 s.g.bo⟩ := by
   have hE : entries (A 0) laz' whole = entries (A 0) laz whole := by simp only [entries, hents]
   have hlt : ∀ q ∈ entries (A 0) laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
   exact
@@ -161,6 +163,20 @@ theorem hop_post {s s' : GenSf TM} {laz laz' : Lazy LS} {th : Jmp} (region : Lis
         rw [hE] at hq
         exact Or.inr ⟨q, hq, p, by rw [← hsofp]; exact hp, rfl⟩ }
 
+/-- A register that is no proxy is read as itself. -/
+theorem unproxy_noProxy {c : TM (Nat × List Nat)} {x : Nat} (h : HoonMap.get c x = none) : unproxy c x = x := by
+  unfold unproxy; rw [h]
+
+/-- **The block of one op as a step of the families**, when the registers of the op, as the open code reads
+them, are in no family. -/
+theorem emit_fam {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (op : Pole) (hok : StOK s) (hG : GoalN s laz th)
+    (hop : ∀ x ∈ Opt.poleRegs op, NoFam s (unproxy s.g.cond x)) (hF : FamG s laz) :
+    FamG (emitS s ⟨[], [op], Termin.hop th⟩) laz ∧ FamFr s (emitS s ⟨[], [op], Termin.hop th⟩) := by
+  obtain ⟨h1, f1, _⟩ := hF.1.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _)
+    ⟨[], [op], Termin.hop th⟩ (fun x hx => Or.inr (hop x (by
+      simp [Opt.finRegs, Opt.jmpRegs, hG.th_args] at hx; exact hx)))
+  exact ⟨FamG.fly f1 h1 hF.2 hG.regs (fun _ _ => rfl), f1⟩
+
 /-- The state after a block of one op that jumps to an old block, without arguments, is well formed, when the op
 defines no register and reads registers of the state only. -/
 theorem StOK_emitOp {s : GenSf TM} (hok : StOK s) {th : Jmp} (ha : th.args = []) (ht : th.there < s.g.bo)
@@ -184,7 +200,7 @@ block. -/
 theorem emit_post {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat) (op : Pole) (hok : StOK s)
     (hG : GoalN s laz th) (hst : StatPre s (CGoalL.next laz th) region)
     (ok' : StOK (emitS s ⟨[], [op], Termin.hop th⟩)) (hd : Opt.aliasDst op = none) :
-    PostN s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
+    PostN1 s (emitS s ⟨[], [op], Termin.hop th⟩) laz th region ⟨laz, jmp0 s.g.bo⟩ :=
   hop_post region hok ok' hG rfl rfl (fun x hx => by rw [get_unpM_emitS, if_neg (Nat.ne_of_lt hx)])
     ⟨_, by rw [get_unpM_emitS, if_pos rfl], rfl⟩ rfl rfl rfl (fun _ _ => rfl) rfl (fun _ h => h) hG.nodup
     (hst.lax laz (List.mem_singleton.2 rfl)) (hst.norm laz (List.mem_singleton.2 rfl))

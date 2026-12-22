@@ -340,6 +340,25 @@ theorem mem_sideNeed {v : Noun} {f : Form} {yes nuh : Nat} {l0 l1 : Lazy LS} {q 
       · exact Or.inr (Or.inr (Or.inl (List.mem_singleton.1 h)))
     · exact Or.inr (Or.inr (Or.inr h))
 
+/-- An entry of the need of the fork: the sure part of a branch at its block, or an entry of a branch. -/
+theorem mem_sideNeed_ents {yes nuh : Nat} {l0 l1 : Lazy LS} {e : LazyEnt LS}
+    (h : e ∈ (sideNeed yes nuh l0 l1).ents) :
+    (e.o = yes ∧ e.sure = l0.sure) ∨ (∃ e0 ∈ l0.ents, e.o = e0.o ∧ e.sure = e0.sure) ∨
+      (e.o = nuh ∧ e.sure = l1.sure) ∨ (∃ e0 ∈ l1.ents, e.o = e0.o ∧ e.sure = e0.sure) := by
+  have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) (sideNeed yes nuh l0 l1) whole :=
+    List.mem_map.2 ⟨e, h, rfl⟩
+  rcases mem_sideNeed hq with h1 | h1 | h1 | h1
+  · injection h1 with a b
+    exact Or.inl ⟨a, b⟩
+  · obtain ⟨e0, he0, heq⟩ := List.mem_map.1 h1
+    injection heq with a b
+    exact Or.inr (Or.inl ⟨e0, he0, a.symm, b.symm⟩)
+  · injection h1 with a b
+    exact Or.inr (Or.inr (Or.inl ⟨a, b⟩))
+  · obtain ⟨e0, he0, heq⟩ := List.mem_map.1 h1
+    injection heq with a b
+    exact Or.inr (Or.inr (Or.inr ⟨e0, he0, a.symm, b.symm⟩))
+
 /-- The blocks of the entries of the need of the fork. -/
 theorem sideNeed_blocks {v : Noun} {f : Form} {yes nuh : Nat} {l0 l1 : Lazy LS} {q : Req}
     (h : q ∈ entries v (sideNeed yes nuh l0 l1) f) :
@@ -635,6 +654,14 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   /-- (EPI-DOM), since 2026-12-21 (run 34): `then.nex` is behind no epilogue of a deferred `%mean` open at or
   above `n` when the `then`s of the two branches are behind none -/
   born : ∀ n, n ≤ s2.g.bo → BornP n s2 nex0.th.there → BornP n s2 nex1.th.there → BornP n s7 nex.th.there
+  /-- (FAM-HOME), since 2026-12-22 (run 38): the rest of the case as a step of the families, toward the needs of
+  BOTH branches -/
+  fam : Leaves → FamHome s2 → GFree s2 nex0.laz ∧ PendFam s2 nex0.laz → GFree s2 nex1.laz ∧ PendFam s2 nex1.laz →
+    FamG s7 nex.laz ∧ FamFr s2 s7
+  /-- (NAMES), since 2026-12-22 (run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: the registers
+  and the blocks of the entries of the needs of the two branches are excused -/
+  names : NamesTodo → Names s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+    (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o)
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1209,7 +1236,86 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7))⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names⟩, ?_, ?_⟩
+  case names =>
+    -- the pass of (NAMES): two hop blocks that name no register, the test, `+copy`
+    intro Lv
+    have n5 : Names s2 s5 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+        (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o) :=
+      Names.newBare B.ok so5 hc5
+        (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
+        (fun x b hx hb y hy => by
+          rw [U5] at hb
+          split at hb
+          · cases hb
+            simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha1] at hy
+          · split at hb
+            · cases hb
+              simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
+            · rw [B.ok.unpM_none hx] at hb; cases hb) _ _
+    have hre25 : s2.g.re ≤ s5.g.re := by rw [hs5]; exact Nat.le_refl _
+    exact ((n5.trans (PC.names Lv) hre25 (by omega) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans
+      (copy_names hlast' PC.ok CP _) hre56 (by have := PC.bo_le; omega) (fun x hx h => by
+        rcases h with h | h
+        · have := (PC.regs x h).1; omega
+        · rw [sideNeed_regs] at h; exact List.mem_append.1 h) (fun _ _ h => h))
+  case fam =>
+    -- the pass of (HOME): two hop blocks that name no register, the test, the need of the fork, `+copy`
+    rintro Lv hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
+    obtain ⟨hH5, f5, _⟩ := hH.newBare B.ok so5 hc5
+      (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
+      (fun x b hx hb y hy => by
+        rw [U5] at hb
+        split at hb
+        · cases hb
+          simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha1] at hy
+        · split at hb
+          · cases hb
+            simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
+          · rw [B.ok.unpM_none hx] at hb; cases hb)
+    obtain ⟨g6, f6⟩ := PC.fam Lv hH5
+    have f26 : FamFr s2 s6 := f5.trans f6 (by omega)
+    have sp26 : ∀ l, l < s2.g.bo → HoonMap.get s6.sofp l = HoonMap.get s2.sofp l := fun l hl => by
+      rw [PC.sofp_old l (by omega), sp5]
+    have hside : GFree s6 (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) ∧
+        PendFam s6 (sideNeed s2.g.bo (s2.g.bo + 1) nex0.laz nex1.laz) := by
+      refine ⟨fun x hx => ?_, fun e he p hp x hx => ?_⟩
+      · rcases hx with hx | ⟨e, he, hp, hx⟩
+        · cases hx
+        · rcases mem_sideNeed_ents he with ⟨_, b⟩ | ⟨e0, he0, a, b⟩ | ⟨_, b⟩ | ⟨e0, he0, a, b⟩
+          · rw [b] at hx
+            exact f26.noFam (hF0 x (Or.inl hx)) (B.r0 x (mem_lazyRegs.2 (Or.inl hx))).2
+          · rw [b] at hx
+            have hq : (⟨e0.o, e0.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex0.laz whole :=
+              List.mem_map.2 ⟨e0, he0, rfl⟩
+            rw [a, sp26 _ (eb0 _ _ _ hq).2] at hp
+            exact f26.noFam (hF0 x (Or.inr ⟨e0, he0, hp, hx⟩)) (B.r0 x (mem_lazyRegs.2 (Or.inr ⟨_, hq, hx⟩))).2
+          · rw [b] at hx
+            exact f26.noFam (hF1 x (Or.inl hx)) (B.r1 x (mem_lazyRegs.2 (Or.inl hx))).2
+          · rw [b] at hx
+            have hq : (⟨e0.o, e0.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex1.laz whole :=
+              List.mem_map.2 ⟨e0, he0, rfl⟩
+            rw [a, sp26 _ (eb1 _ _ _ hq).2] at hp
+            exact f26.noFam (hF1 x (Or.inr ⟨e0, he0, hp, hx⟩)) (B.r1 x (mem_lazyRegs.2 (Or.inr ⟨_, hq, hx⟩))).2
+      · have hnew : ∀ l, s2.g.bo ≤ l → l < s5.g.bo → HoonMap.get s6.sofp l = none := fun l h1 h2 => by
+          rw [PC.sofp_old l h2, sp5]; exact B.ok.sofp_none h1
+        rcases mem_sideNeed_ents he with ⟨a, _⟩ | ⟨e0, he0, a, b⟩ | ⟨a, _⟩ | ⟨e0, he0, a, b⟩
+        · rw [a, hnew _ (Nat.le_refl _) (by omega)] at hp; cases hp
+        · rw [b] at hx
+          have hq : (⟨e0.o, e0.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex0.laz whole :=
+            List.mem_map.2 ⟨e0, he0, rfl⟩
+          rw [a, sp26 _ (eb0 _ _ _ hq).2] at hp
+          obtain ⟨c, hc, hf⟩ := hQ0 e0 he0 p hp x hx
+          exact f26.grow p.o c x hc hf
+        · rw [a, hnew _ (Nat.le_succ _) (by omega)] at hp; cases hp
+        · rw [b] at hx
+          have hq : (⟨e0.o, e0.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex1.laz whole :=
+            List.mem_map.2 ⟨e0, he0, rfl⟩
+          rw [a, sp26 _ (eb1 _ _ _ hq).2] at hp
+          obtain ⟨c, hc, hf⟩ := hQ1 e0 he0 p hp x hx
+          exact f26.grow p.o c x hc hf
+    obtain ⟨g7, f7⟩ := copy_fam hlast' PC.ok CP g6 hside
+    exact ⟨g7, f26.trans f7 hre56⟩
   · -- frame
     intro o ho hn0 hn1
     rw [L.frame o (by omega) (fun q hq => by
@@ -1667,7 +1773,28 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1)⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names⟩, ?_, g7⟩
+  case names =>
+    -- the pass of (NAMES): the two branches, then the tail, which excuses what the branches made
+    intro Lv
+    exact ((P1.names Lv).trans (P0.names Lv) P1.re_le P1.bo_le (fun _ _ h => h) (fun _ _ h => h)).trans
+      (T.names Lv) (Nat.le_trans P1.re_le P0.re_le) (Nat.le_trans P1.bo_le P0.bo_le) (fun x hx h => by
+        rcases h with h | h
+        · have := (P0.regs x h).1; have := P1.re_le; omega
+        · have := (P1.regs x h).1; omega) (fun ep hep h => by
+        obtain ⟨q, hq, e⟩ := h
+        rcases hq with hq | hq
+        · have := eb0 _ _ q hq; have := P1.bo_le; omega
+        · have := eb1 _ _ q hq; have := P1.bo_le; omega)
+  case fam =>
+    -- the pass of (HOME): the two branches, the need of the first in flight across the second, the tail
+    intro Lv hH
+    obtain ⟨gA, fA⟩ := P1.fam Lv hH
+    obtain ⟨gB, fB⟩ := P0.fam Lv gA.1
+    have gA2 : FamG s2 nex1.laz := P0.fly fB gB.1 gA.2 (fun x hx => (P1.regs x hx).2)
+      (fun e he => (eb1 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
+    obtain ⟨g7', f7⟩ := T.fam Lv gB.1 gB.2 gA2.2
+    exact ⟨g7', (fA.trans fB hre01).trans f7 (by omega)⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)
       (fun q hq => by have := eb1 _ _ q hq; omega), P0.frame o (by omega), P1.frame o ho]

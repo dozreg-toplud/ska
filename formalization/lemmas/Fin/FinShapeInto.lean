@@ -685,10 +685,11 @@ def RLk (axe : Nat) (lok : LS) (y : Nat) : Prop :=
 def GLk (axe : Nat) (lok : LS) : Prop := ∀ a ∈ HoonSet.toList lok, ∃ v, gep axe a = some v
 
 theorem lok_char {axe : Nat} {lok ld lr : LS}
-    (e : (HoonSet.toList lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty)) = some (ld, lr)) :
+    (e : (looks lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty)) = some (ld, lr)) :
     GLk axe lok ∧ (∀ y, y ∈ HoonSet.toList ld ↔ DLk axe lok y) ∧
       (∀ y, y ∈ HoonSet.toList (if axe = 1 then lr else HoonSet.put lr axe) ↔ RLk axe lok y) := by
   obtain ⟨k1, k2, k3⟩ := IntoLook.foldl_intoStep axe _ _ _ _ _ e
+  simp only [mem_looks] at k1 k2 k3
   refine ⟨k1, fun y => ?_, fun y => ?_⟩
   · rw [k2]; constructor
     · rintro (e | e)
@@ -766,7 +767,7 @@ theorem foldl_intoStep_some (axe : Nat) (h0 : axe ≠ 0) : ∀ (xs : List Nat) (
     rw [e]; exact ih d' r' hrest
 
 theorem intoLokS_eq {axe : Nat} (h0 : axe ≠ 0) (lok : LS) :
-    intoLokS axe lok = ((HoonSet.toList lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty))).map
+    intoLokS axe lok = ((looks lok).foldl (intoStep axe) (some (HoonSet.empty, HoonSet.empty))).map
       fun (d, r) => (d, if axe = 1 then r else HoonSet.put r axe) := by
   unfold intoLokS
   have key : ∀ (l : List Nat) (init : Option (LS × LS)) (F : Option (LS × LS) → Nat → Option (LS × LS)),
@@ -796,7 +797,8 @@ theorem intoLokS_eq {axe : Nat} (h0 : axe ≠ 0) (lok : LS) :
 theorem lazeIntoSure_char {axe : Nat} (h0 : axe ≠ 0) (s : SureO LS) (hg : GLk axe s.lok) :
     ∃ ld lr, lazeIntoSure axe s = some (⟨dn axe s.ned, ld⟩, ⟨rc axe s.ned, lr⟩) ∧
       (∀ y, y ∈ HoonSet.toList ld ↔ DLk axe s.lok y) ∧ (∀ y, y ∈ HoonSet.toList lr ↔ RLk axe s.lok y) := by
-  obtain ⟨ld, lr, e⟩ := foldl_intoStep_some axe h0 (HoonSet.toList s.lok) HoonSet.empty HoonSet.empty hg
+  obtain ⟨ld, lr, e⟩ := foldl_intoStep_some axe h0 (looks s.lok) HoonSet.empty HoonSet.empty
+    (fun a ha => hg a ((mem_looks _ _).1 ha))
   obtain ⟨_, k2, k3⟩ := lok_char e
   refine ⟨ld, if axe = 1 then lr else HoonSet.put lr axe, ?_, k2, k3⟩
   unfold lazeIntoSure

@@ -1,0 +1,24 @@
+import lemmas.Total.PreOptN
+
+/-! Audit of `PreOptN.lean` (track TOT, run twenty-one, task 2): the statements for the walk at either mono and
+the glue.  `WalkPreN`, `WalkPreB` and `FinishOpt` are DEFINITIONS (statements not proved); the theorems are the
+readings between them. -/
+
+open Formalization.SkaModel.Total
+
+#check @PreOptN
+#check @WalkPreN
+#check @WalkPreB
+#check @FinishOpt
+#check @MemberOpt
+#check @preOptN_iff
+#check @walkPre_iff
+#check @walkPreB_iff
+#check @memberOpt_of
+
+#print axioms preOptN_iff
+#print axioms runModel_true_sofp
+#print axioms walkPre_iff
+#print axioms walkPreB_iff
+#print axioms memberDone_walk
+#print axioms memberOpt_of

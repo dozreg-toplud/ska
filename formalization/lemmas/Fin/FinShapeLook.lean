@@ -471,7 +471,7 @@ theorem blkLk_plain {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (Laze
   | one e x h1 h2 h3 h4 h5 h6 _ ih =>
     intro hs
     refine BlkLk.one e x h1 h2 ?_ (ih fun e' he' => hs e' (List.mem_cons_of_mem _ he'))
-    unfold lookOrd
+    unfold lookOrd looks
     rw [h5, toList_ext h6]
   | soft e blk c h1 _ _ _ _ _ _ _ _ =>
     intro hs
