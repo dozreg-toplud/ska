@@ -337,16 +337,15 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
         (Nat.le_succ _) (fun _ hf => hf.elim),
       fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩, ?fam⟩
     case fam =>
-      -- the pass of (HOME): the hop block names no register; the walk is the leaf `LeavesL.medeS`
-      rintro Lv ⟨hH, hGF, hPF⟩
+      -- the pass of (HOME): the hop block names no register; the walk is `medeS_fam`
+      rintro _ ⟨hH, hGF, hPF⟩
       obtain ⟨h1, f1, _⟩ := hH.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _)
         ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun x hx => by simp [Opt.finRegs, Opt.jmpRegs] at hx)
       have g1 : FamG (hopS sa ⟨[], tt⟩) laz := FamG.fly f1 h1 ⟨hGF, hPF⟩ hG.regs (fun _ _ => rfl)
-      obtain ⟨h2, f2⟩ := Lv.late.medeS k sa.g.bo laz _ sb hw hok1
-        ((hG.needFam hok hkeys).mono (Nat.le_refl _) rfl (Nat.le_succ _) rfl rfl)
+      obtain ⟨h2, f2⟩ := medeS_fam k sa.g.bo laz _ sb hw hok1 hwp hEM hnd hplA
         ⟨Nat.lt_succ_self _, hbo_p,
           Own.noHome ((Own.of_ge hok (Nat.le_refl _)).same rfl) (hok.soft_none (Nat.le_refl _))⟩
-        (fun e he p hp c hc => hpc _ (List.mem_map.2 ⟨e, he, rfl⟩) p hp c hc) g1
+        ((hG.needFam hok hkeys).mono (Nat.le_refl _) rfl (Nat.le_succ _) rfl rfl) g1
       exact ⟨FamG.ofSureFree h2 (fun x hx => by cases hx), f1.trans f2 (Nat.le_refl _)⟩
     case sold =>
       intro x hx hq
