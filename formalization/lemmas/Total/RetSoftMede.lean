@@ -1,6 +1,8 @@
 import lemmas.Total.RetSoftLeaf
 import lemmas.RunS.RunSoftCut
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run` at mono `|`: `+mede` reading `sofp.gen`, and the case `[%1 k]` (track TOT, 2026-12-17)
 
 At mono `|` the gate of `+mede` (Hoon 5975) meets entries at soft labels.  Its crash sites, and the clause on the

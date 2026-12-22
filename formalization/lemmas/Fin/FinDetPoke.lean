@@ -1,5 +1,7 @@
 import lemmas.Fin.FinPureStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The table of trees at the tables of the pokes (track FIN, run seventeen, 2026-12-22)
 
 `FinDetDrv.lean` proves the entry of the table of trees (`TreeEnt`) at ONE run of the driver on a table `T`, and

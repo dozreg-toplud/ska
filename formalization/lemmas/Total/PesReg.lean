@@ -1,6 +1,8 @@
 import lemmas.Total.PesGraph
 import lemmas.Total.FinPes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The registers of the tries of `+coerce-soft` (track TOT, run twenty-two, task 1, towards `PesMid`)
 

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The direct call at `mono` `&`: the two blocks of the call and `+mono-try-call`
 
 Track RN1, round of 2026-12-16, Stage 4 part 5 (SPEC-CASES section 5.9; Hoon lines 4059 to 4087 and 7329 to
@@ -45,6 +47,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. A path of new blocks that ends at an old block -/
 
@@ -101,9 +104,9 @@ theorem RunS_enter_at {s s' : GenSf TM} (hok : StOK s)
     (t : Nat) (b : Blob) (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
     (w : World σ) (S S2 E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo)
     (m2 : Regs) (hm2 : fills w.store S2 = some m2) :
-    (runSoft w.O (unpM s'.g) (softX w.O (A 0) s' ((S.map (atO o) ++ E) ++ w.frames))
-        ((S.map (atO o) ++ E) ++ w.frames) (A 0) w.st m2 w.trace ⟨[], t⟩).map (·.1) =
-      RunS w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
+    (runSoft w.O (unpM s'.g) (softX w.O gul s' ((S.map (atO o) ++ E) ++ w.frames))
+        ((S.map (atO o) ++ E) ++ w.frames) gul w.st m2 w.trace ⟨[], t⟩).map (·.1) =
+      RunS (gul := gul) w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
   have ht : t < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have l1 : labs s (S.map (atO o)) = [] :=
     labs_nil_of (fun q hq => by obtain ⟨q0, _, rfl⟩ := List.mem_map.1 hq; exact hok.sofp_none ho)
@@ -154,7 +157,7 @@ theorem RunS_agreeQ {s : GenSf TM} (hok : StOK s) (t : Nat)
     (w : World σ) (Q Q' L : List Req) (hQ : ∀ q ∈ Q, q.o = t) (hQ' : ∀ q ∈ Q', q.o = t)
     (hq : FRel s.g.re (fills w.store Q) (fills w.store Q'))
     (hreg : ∀ e ∈ L ++ w.frames, ∀ x ∈ flattenNeed e.sur.ned, x < s.g.re) :
-    RunS w s (jmp0 t) (Q' ++ L) = RunS w s (jmp0 t) (Q ++ L) := by
+    RunS (gul := gul) w s (jmp0 t) (Q' ++ L) = RunS (gul := gul) w s (jmp0 t) (Q ++ L) := by
   obtain ⟨bt, hbt, hpt⟩ := hb
   have hnl : HoonMap.get s.sofp t = none := hok.not_label (by rw [hbt]; rfl)
   have hql : ∀ q ∈ Q, HoonMap.get s.sofp q.o = none := fun q h => by rw [hQ q h]; exact hnl
@@ -168,7 +171,7 @@ theorem RunS_agreeQ {s : GenSf TM} (hok : StOK s) (t : Nat)
   refine RunS_prepX (s := s) (s' := s) (P := fun _ => True) hok (Stable.true _) (fun _ => []) (fun x => ?_) t
     ⟨bt, hbt, hpt⟩ hso w (Q ++ L) (Q' ++ L) (fun x h => h) (fun x e he => ⟨rfl, fun J hJ => ?_⟩) ?_ ?_
   · cases HoonMap.get (unpM s.g) x <;> rfl
-  · refine softX_resp_cut (Stable.true _) w.O (A 0) he he rfl rfl rfl rfl rfl rfl ?_
+  · refine softX_resp_cut (Stable.true _) w.O gul he he rfl rfl rfl rfl rfl rfl ?_
       (fun r hr => (hok.soft.regs x e he).1 r hr) (fun hk => (hok.soft.regs x e he).2 hk) (fun _ _ _ _ _ _ => trivial) J hJ
     · intro a a' hA _
       rw [takenAt_eq, takenAt_eq]
@@ -181,10 +184,10 @@ theorem RunS_agreeQ {s : GenSf TM} (hok : StOK s) (t : Nat)
       rw [e1, List.append_assoc, List.append_assoc, pend_append_none Q hql, pend_append_none Q' hql']
       exact TakenR.refl _ _ _ _
   · intro x hxt hx st tr a a' hA _
-    refine entryRel_nil w.O (A 0) st tr _ a' _ ?_
+    refine entryRel_nil w.O gul st tr _ a' _ ?_
     simp only [List.append_assoc, List.filter_append, fQ x hxt, fQ' x hxt, List.nil_append]
     exact FRel.fills _ hA
-  · refine entryRel_nil w.O (A 0) w.st w.trace _ w.store _ ?_
+  · refine entryRel_nil w.O gul w.st w.trace _ w.store _ ?_
     simp only [List.append_assoc, List.filter_append, gQ, gQ']
     rw [fills_append w.store Q, fills_append w.store Q']
     cases e1 : fills w.store Q <;> cases e2 : fills w.store Q' <;> rw [e1, e2] at hq
@@ -947,6 +950,7 @@ theorem mono_loopE (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM)
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1014,6 +1018,7 @@ theorem mono_loopE (fail : Nat) : ∀ (ned : Need) (r o : Nat) (s s' : GenSf TM)
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, Pt⟩ := mono_loopU fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1110,6 +1115,7 @@ theorem mono_loop_nodef (fail : Nat) (x : Nat) : ∀ (ned : Need) (r o : Nat) (s
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1167,6 +1173,7 @@ theorem mono_loop_nodef (fail : Nat) (x : Nat) : ∀ (ned : Need) (r o : Nat) (s
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1269,6 +1276,7 @@ theorem mono_loop_quiet (fail : Nat) (x ep : Nat) : ∀ (ned : Need) (r o : Nat)
     rw [eRh] at hlh hrun
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl
@@ -1335,6 +1343,7 @@ theorem mono_loop_quiet (fail : Nat) (x ep : Nat) : ∀ (ned : Need) (r o : Nat)
     have hrnlt : rn < s.g.re := hreg rn (by simp [flattenNeed])
     have hrh : ∀ k ∈ flattenNeed h, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
     have hrt : ∀ k ∈ flattenNeed t, k < s.g.re := fun k hk => hreg k (by simp [flattenNeed, hk])
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     obtain ⟨⟨Xt, Jt⟩, Dt, _⟩ := mono_loop fail t s.g.re o (reS (reS s)) sT ot hlt (StOK_re (StOK_re hok)) hsn
       (by rw [eB]; omega) (fun k hk => by rw [eB]; have := hrt k hk; omega)
       (cond_none_of_ge hok (Nat.le_refl _)) (fun k hk => hcn k (by simp [flattenNeed, hk])) ho hfl

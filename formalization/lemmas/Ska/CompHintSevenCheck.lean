@@ -60,7 +60,7 @@ def fitsSB (s : Sure LS) (n : Noun) : Bool := fitsNB s.ned n && looksSB s.lok n
 
 /-- The products of `f` on the subjects (`+mink`, no scry). -/
 def prods (f : Noun) (ss : List Noun) : List Noun :=
-  ss.filterMap fun s => match minkF libT (A 0) 500 [] s f with
+  ss.filterMap fun s => match minkF libRow (A 0) 500 [] s f with
     | some (Tone.zero p) => some p
     | _ => Option.none
 

@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeTab
 import lemmas.Total.Scc
 import lemmas.Total.Plan
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The list premises of (NEED-TAB) from the totality track's theorems (track FIN, run eleven)
 

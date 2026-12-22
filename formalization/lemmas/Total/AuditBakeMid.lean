@@ -1,5 +1,7 @@
 import lemmas.Total.BakeMid
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `BakeMid.lean` (track TOT, run twenty-two, task 1): `BakeMid` is a theorem: the load of the baked
 registers keeps `MidN`, at the baked need. -/
 

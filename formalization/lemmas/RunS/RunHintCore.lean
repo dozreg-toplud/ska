@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHintStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The bracket of a hint: `+past-if`, `epil`, the hinted formula, `+lazy-bound`, `prol`
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES sections 6.4 to 6.8.  The forms of `[%11 p q]` that emit ops
@@ -18,7 +20,7 @@ back (`PostN`, by `PostN.then` over the steps), and the equation: in a world whe
 into `T t` and `epil-op` turns `T t` back into `t`, the code from `prol`, with riders that have all their parts,
 does what the plain interpreter does with `q` in the trace `T t`, and then the goal in the trace `t`.
 
-Contents: `RunEqN.id`, `past_step`, `World.tr_self`, `WOld.post`, `NeedsOK.post`,
+Contents: `RunEqNA.id`, `past_step`, `World.tr_self`, `WOld.post`, `NeedsOK.post`,
 `RidersApart.post`, `LabApart.post` (each with a twin `.post0` over `PostN0`), `PostNX`, `PostN.thenX`,
 `Names.thenP`, `Unused.past`, `ReqEq.drop_nop`, `lazyBound_step`.
 -/
@@ -34,23 +36,25 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. Helpers -/
 
 /-- (RUN) of the run that does nothing, for the nomm `[%0 1]`: used to read `past_thenN` as a step from a
 goal. -/
-theorem RunEqN.id (env : CallEnv) (code : Bell → Option Nomm) (s : GenSf TM) (laz : Lazy LS) (th : Jmp) :
-    RunEqN env code none (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
+theorem RunEqNA.id (env : CallEnv) (code : Bell → Option Nomm) (s : GenSf TM) (laz : Lazy LS) (th : Jmp) :
+    RunEqNA ans gul env code none (Nomm.n0 1) laz th s s ⟨laz, th⟩ := by
   intro σ w subj rs fuel f _ _ _ _ _ _ _ hS
   refine ⟨f, ?_⟩
   cases fuel with
-  | zero => simp [nommF] at hS
+  | zero => simp [nommF, nommA] at hS
   | succ n =>
-    have e : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n0 1) = some (Tone.zero subj) := by
-      simp [nommF, nommStep]
-    show RunSpec.blur (RunNexS w s ⟨laz, th⟩ subj f (riders th.there rs)) =
-      RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n0 1) with
-        | some (Tone.zero u) => KS w s (CGoalL.next laz th) u f rs
+    have e : nommA libT gul ans (n + 1) w.trace subj (Nomm.n0 1) = some (Tone.zero subj) := by
+      simp [nommA, nommStepA]
+    show RunSpec.blur (RunNexS (gul := gul) w s ⟨laz, th⟩ subj f (riders th.there rs)) =
+      RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n0 1) with
+        | some (Tone.zero u) => KS (gul := gul) w s (CGoalL.next laz th) u f rs
         | r => r)
     rw [e]
     rfl
@@ -62,10 +66,11 @@ theorem past_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
     (hst : StatPre s (CGoalL.next laz th) region) (g : Ents E s laz) (he : sureEmpty laz.sure = false) :
     PostN s (pastS s th region) laz th region (pastNex s ⟨laz, th⟩) ∧
       Ents E (pastS s th region) (pastNex s ⟨laz, th⟩).laz := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have P0 : PostN s s laz th region ⟨laz, th⟩ :=
     PostN.same region hok hG hst rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
-  obtain ⟨P, _, g', _⟩ := past_thenN (env := env) (code := code) (sup := none) (nm := Nomm.n0 1) hE
-    (Nomm.n12 (Nomm.n0 1) (Nomm.n0 1)) hok P0 (RunEqN.id env code s laz th) g
+  obtain ⟨P, _, g', _⟩ := past_thenN (gul := A 0) (env := env) (code := code) (sup := none) (nm := Nomm.n0 1) hE
+    (Nomm.n12 (Nomm.n0 1) (Nomm.n0 1)) hok P0 (RunEqNA.id (ans := default) env code s laz th) g
     (pastL_emit env.cod ⟨laz, th⟩ _ region s hok.nodrop he rfl)
   exact ⟨P, g'⟩
 
@@ -222,17 +227,17 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
       s'.soft = s.soft ∧
       (∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider),
         WOld w s (nf.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) → RidersApart ((nf.laz, A 0, whole) :: rs) →
-        RunS w s' (jmp0 s.g.bo) (riders s.g.bo ((nb.laz, v, f) :: rs)) =
-          RunNexS w s nf v f (riders nf.th.there rs)) := by
+        RunS (gul := gul) w s' (jmp0 s.g.bo) (riders s.g.bo ((nb.laz, v, f) :: rs)) =
+          RunNexS (gul := gul) w s nf v f (riders nf.th.there rs)) := by
   obtain ⟨ha, rfl, rfl⟩ := lazyBound_cases nf region s s' nb hok.nodrop h
   obtain ⟨bk, hbk, hpar⟩ := hG.th_blk
   have ht : nf.th.there < s.g.bo := unpM_lt hok (by rw [hbk]; rfl)
   have eo : ∀ q ∈ entries (A 0) nf.laz whole, q.o < s.g.bo := fun q hq => (hG.ent q hq).lt hok
   have key : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider),
       WOld w s (nf.laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) → RidersApart ((nf.laz, A 0, whole) :: rs) →
-      RunNexS w (pastS s nf.th region) (pastNex s nf) v f (riders s.g.bo rs) =
-        RunNexS w s nf v f (riders nf.th.there rs) := fun w v f rs hW hN hRA =>
-    RunNexS_past hok nf region ha hbk hpar w v f rs eo (hN.ridersE_lt hok)
+      RunNexS (gul := gul) w (pastS s nf.th region) (pastNex s nf) v f (riders s.g.bo rs) =
+        RunNexS (gul := gul) w s nf v f (riders nf.th.there rs) := fun w v f rs hW hN hRA =>
+    RunNexS_past (gul := gul) hok nf region ha hbk hpar w v f rs eo (hN.ridersE_lt hok)
       (fun q hq => (hW.frames q hq).1) (List.pairwise_cons.1 hRA).2
       (fun r hr x hx hx' => (List.pairwise_cons.1 hRA).1 r hr x hx' (mem_lazyRegs.2 (Or.inl hx)))
   cases he : sureEmpty nf.laz.sure with
@@ -298,8 +303,8 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     have no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
     have hB : ∀ m, fillReq m (⟨s.g.bo, nf.laz.sure, v, f⟩ : Req) = some m :=
       fun m => fillReq_empty m _ _ v f he
-    show RunS w (pastS s nf.th region) (jmp0 s.g.bo) (riders s.g.bo ((⟨Sure.bunt, nf.laz.ents⟩, v, f) :: rs)) =
-      RunS w (pastS s nf.th region) (jmp0 s.g.bo)
+    show RunS (gul := gul) w (pastS s nf.th region) (jmp0 s.g.bo) (riders s.g.bo ((⟨Sure.bunt, nf.laz.ents⟩, v, f) :: rs)) =
+      RunS (gul := gul) w (pastS s nf.th region) (jmp0 s.g.bo)
         (about v s.g.bo (pastNex s nf).laz f ++ riders s.g.bo rs)
     rw [riders_cons]
     refine RunS_reqEq w _

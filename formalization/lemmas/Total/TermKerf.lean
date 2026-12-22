@@ -1,6 +1,8 @@
 import lemmas.Total.RetMono
 import lemmas.Total.FinStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # From (TERM) to `StraightPre` behind `+kerf` (track TOT, run twelve, 2026-12-21)
 
 `+to-straight` of the block `o` asks `StraightPre g o` of the block graph (`FinStraight.lean`).  All of its clauses

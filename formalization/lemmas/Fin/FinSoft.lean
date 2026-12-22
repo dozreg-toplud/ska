@@ -1,5 +1,7 @@
 import lemmas.Fin.FinSoftW
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SOFT), part two: the law of `+coerce-soft` (track FIN, run four, 2026-12-20)
 
 `coerceSoftM b rin np ned o` (the model of Hoon lines 6673 to 6740, `Run/Model/Ska/CoerceSoftArm.lean`): the walk

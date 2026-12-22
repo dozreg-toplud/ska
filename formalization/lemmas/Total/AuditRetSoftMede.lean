@@ -1,5 +1,7 @@
 import lemmas.Total.RetSoftMede
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 open Formalization.SkaModel.Total
 
 #print axioms sureRequireLook_lop_noLax

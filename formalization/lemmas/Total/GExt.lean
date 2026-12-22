@@ -1,5 +1,7 @@
 import lemmas.Total.GFree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The path clauses when blocks are added (track TOT, run twenty-four, task 1)
 

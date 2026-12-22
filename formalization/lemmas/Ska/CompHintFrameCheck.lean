@@ -37,7 +37,7 @@ def codeOf (j : Noun) : Option (Straight FM × Noun) :=
 /-- Both tones on a subject at an entry trace. -/
 def bothTones (j : Noun) (t : Trace) (s : Noun) : Option (Option Tone × Option Tone) :=
   (codeOf j).map fun (c, f) =>
-    ((execEntry libT oracleD () c [s] t (A 0)).map Prod.fst, minkF libT (A 0) 500 t s f)
+    ((execEntry libRow oracleD () c [s] t (A 0)).map Prod.fst, minkF libRow (A 0) 500 t s f)
 
 /-- The two tones agree, traces frame by frame. -/
 def agreeOn (j : Noun) (t : Trace) (s : Noun) : Bool :=

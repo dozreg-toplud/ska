@@ -2,6 +2,8 @@ import lemmas.Total.Reg
 import lemmas.Total.GFree
 import lemmas.RunS.RunSoftWalkRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The blocks of `+soft-walk-emit` as a region with scopes (track TOT, run twenty-four, task 1)
 

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunBase
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE): the definition (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
 The shape of the need of an entry at a soft label against the need of its callee, and the rule that a step

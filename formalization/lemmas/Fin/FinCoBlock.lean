@@ -1,5 +1,7 @@
 import lemmas.Fin.FinGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (COERCE) at a compile whose need is asked at blocks (track FIN, run five, plan 24.1 steps (C) and (D))
 

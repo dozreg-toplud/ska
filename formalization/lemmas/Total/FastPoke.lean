@@ -1,6 +1,8 @@
 import lemmas.Total.RegFastWire
 import lemmas.Total.JetAsk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The `%fast` poke and the jetted root in the instance (track TOT, run nineteen, task 2 d)
 

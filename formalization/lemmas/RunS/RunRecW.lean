@@ -1,5 +1,7 @@
 import lemmas.RunS.RunBondStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (REC-W): the registers of the records of an open call are written once
 
 Track RN1, thirty-ninth run (2026-12-22, Fable 5.2), step c of the brief: the two write facts `hnd` and `hRD`

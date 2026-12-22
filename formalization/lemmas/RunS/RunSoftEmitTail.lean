@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitFrame
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The closed code of a soft call with tries: its new blocks, one at a time (Fable 5.2, 2026-12-17, track RN1)
 
 Item B of the plan, debt D23, twenty-third run.  The blocks that `+soft-emit` makes for a call with tries have no

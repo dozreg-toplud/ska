@@ -4,6 +4,8 @@ import lemmas.Bwd.BwdPure
 import lemmas.RunS.RunBlurTrace
 import lemmas.RunS.RunSoftEmit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part nineteen: route (B), the converse from a forward law over abstract call answers (track BWD, run two, 2026-12-22)
 
 Finding 7.3 of run one, made formal.  RN1's (RUN) (`RunEq`, `RunS/RunLaw.lean`) compares the code with the

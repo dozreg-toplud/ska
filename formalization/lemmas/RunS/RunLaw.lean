@@ -3,13 +3,15 @@ import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
-`lawRUN` of `lemmas/Run/LawRun.lean` is false as stated (report of track RN1, section 4: a state that drops its
+`lawRUNA` of `lemmas/Run/LawRun.lean` is false as stated (report of track RN1, section 4: a state that drops its
 blocks, a state with a jump to a label not yet made, a goal whose target is no block, two riders that name one
 register, a rider under `%done` whose noun lacks a part).  Here is the statement with the premises that those
-five witnesses lack, and with what a call of `$` must hand back for the next call to be used: `RunLaw`.  The
-equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
+five witnesses lack, and with what a call of `$` must hand back for the next call to be used: `RunLawA`.  The
+equation is `eqRUNA` of `lemmas/Run/LawRun.lean`, unchanged.
 
 * `NeedsOK`, `WOld`: the third clause of `stateOK` and `World.old` of `lemmas/Run/Run.lean`, as Props.
   (`StOK` of `RunHop.lean` holds the first two clauses of `stateOK`.)
@@ -19,13 +21,13 @@ equation is `eqRUN` of `lemmas/Run/LawRun.lean`, unchanged.
   and `[%1 1]` under `%pick` (line 3933), a target of the goal (`PickT`).  The need handed back names no register
   twice and no proxy; a new proxy is a new register with a tag that ends in the region of the call (`+proxy`,
   line 5124, takes the tag of a lazy block, and every lazy block that a call makes is in its region).
-* `RunEq`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
+* `RunEqA`: (RUN) at one call, for a final state with no soft call open, riders apart in registers
   (`RidersApart` of `RunReq.lean`) and, under `%done`, riders whose nouns have their parts (`DoneRiders`).
 * `NoPNN`, `NormA`, `KeysOK`, `StatPre`: what a call assumes of the goal's need: no pair of two `%none`s, (TAG),
   and `laxOK`.  (Until 2026-12-15 `StatPre` held the static part of the state too, which only the path of `+fork`
   read.)
-* `RunLawG`: `Post` and `RunEq` at every call of a run on a nomm toward a goal without a need.  `RunLaw`: at
-  `mono` `|` (`runLCS2`).  `RunLawH`: at `mono` `&` (`runLCHR`).
+* `RunLawGA`: `Post` and `RunEqA` at every call of a run on a nomm toward a goal without a need.  `RunLawA`: at
+  `mono` `|` (`runLCS2`).  `RunLawHA`: at `mono` `&` (`runLCHR`).
 * `Run_hop`, `Run_frame`: `runFrom_hop` and `runFrom_frame` of `RunBase.lean` for `Run`.
 -/
 
@@ -40,6 +42,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- An entry of a need is in the state at `o`: at a block that is no block of a bond, or at a soft label. -/
 def EntAt (s : GenSf TM) (o : Nat) : Prop :=
@@ -480,20 +484,31 @@ def DoneRiders (goal : CGoalL LS) (rs : List Rider) : Prop :=
 /-- **(SUP)** (SPEC-CASES section 5.7, finding F-E of 2026-12-16; `+made`, Hoon line 5232, and the tail of a
 `%7`, line 4251).  A nomm compiled under `sup = [~ p0]` is run on the products of `p0` only: the subject is a
 product of `p0`, under the plain interpreter, on a subject that fits `p0`.  Under `sup = ~` it says nothing. -/
-def SupOK (code : Bell → Option Nomm) (sup : Option Nomm) (subj : Noun) : Prop :=
-  ∀ p0, sup = some p0 → ∃ x m t, Fits code p0 x ∧ nommF libT (A 0) code m t x p0 = some (Tone.zero subj)
+def SupOK (code : Bell → Option Nomm) (sup : Option Nomm) (subj : Noun) (gul : Noun := A 0) : Prop :=
+  ∀ p0, sup = some p0 → ∃ x m t, Fits (gul := gul) code p0 x ∧ nommF libT gul code m t x p0 = some (Tone.zero subj)
 
 /-- What (RUN) takes of the subject of a nomm compiled under `sup`: `Fits`, and (SUP). -/
-def FitsS (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subj : Noun) : Prop :=
-  Fits code nm subj ∧ SupOK code sup subj
+def FitsS (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (subj : Noun) (gul : Noun := A 0) : Prop :=
+  Fits (gul := gul) code nm subj ∧ SupOK (gul := gul) code sup subj
 
 /-- Under no `sup`, `Fits` is all. -/
-theorem FitsS.ofNone {code : Bell → Option Nomm} {nm : Nomm} {subj : Noun} (h : Fits code nm subj) :
-    FitsS code Option.none nm subj := ⟨h, fun _ e => by cases e⟩
+theorem FitsS.ofNone {code : Bell → Option Nomm} {nm : Nomm} {subj : Noun} (h : Fits (gul := gul) code nm subj) :
+    FitsS (gul := gul) code Option.none nm subj := ⟨h, fun _ e => by cases e⟩
 
-/-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUN` up to the content of mean frames (as
-`lawRUN` has it), for a world old for `sa`, riders that are in `sa`, a goal whose targets are blocks, and the
-premises of `lawRUN`. -/
+/-- **(RUN) at one call of `$`**, from `sa` to `sb` with `nex`: `eqRUNA` up to the content of mean frames (as
+`lawRUNA` has it), for a world old for `sa`, riders that are in `sa`, a goal whose targets are blocks, and the
+premises of `lawRUNA`. -/
+def RunEqA (ans : CallAns) (gul : Noun) (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
+    (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
+  ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
+    WOld w sa (rs.map (·.1)) → NeedsOK sa (rs.map (·.1)) → RidersApart rs → DoneRiders goal rs →
+    OracleAtA w.O ans gul code env fuel 0 → FitsS (gul := gul) code sup nm subj → (∀ r ∈ rs, ridesOn env.cod nm r.1 r.2.1 = true) →
+    (nommA libT gul ans fuel w.trace subj nm).isSome = true →
+    ∃ f', (eqRUNSA ans gul w code fuel sa sb nm goal nex subj f f' rs).blur.holds
+
+/-- `RunEqA` at the answers of the reference itself, in the text it had before the answers were a
+parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
+from `RunEqA`). -/
 def RunEq (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) (goal : CGoalL LS)
     (sa sb : GenSf TM) (nex : NextL LS) : Prop :=
   ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
@@ -592,10 +607,21 @@ theorem PreOK.same {pre : GenSf TM → Prop} (hp : PreOK pre) {s s' : GenSf TM} 
     pre s' := hp s s' (RecK.of_eq h) hs
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need, from every well-formed state
-(`StOK`, `GoalOK`, `StatPre`) that meets `pre`: the final state meets `pre`, `Post` and `RunEq`, and the need
+(`StOK`, `GoalOK`, `StatPre`) that meets `pre`: the final state meets `pre`, `Post` and `RunEqA`, and the need
 handed back is in the class `G` of the needs that a call may be given (since 2026-12-16: what a call assumes of
 its goal's need is what it concludes of the need that it hands back).  `pre` is `AnySoft` at `mono` `|` and
 `SoftNone` at `mono` `&`, which opens no soft call and does not read `sofp.gen`. -/
+def RunLawGA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
+    (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
+    (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
+  ∀ (goal : CGoalL LS) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS),
+    run goal region sa = some (nex, sb) → Flat goal →
+    pre sa → StOK sa → GoalOK sa goal → StatPre sa goal region →
+      pre sb ∧ Post sa sb goal region nex ∧ RunEqA ans gul env code sup nm goal sa sb nex ∧ G sb nex.laz
+
+/-- `RunLawGA` at the answers of the reference itself, in the text it had before the answers were a
+parameter: the form that `lemmas/Fin`, `lemmas/Total` and `lemmas/Bwd` read (`lemmas/RunS/RunRef.lean` gives it
+from `RunLawGA`). -/
 def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
     (run : CGoalL LS → List Nat → CMS TM (NextL LS)) (env : CallEnv)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
@@ -605,18 +631,18 @@ def RunLawG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop)
       pre sb ∧ Post sa sb goal region nex ∧ RunEq env code sup nm goal sa sb nex ∧ G sb nex.laz
 
 /-- The law toward the goals without a need, in a wider class of the need handed back. -/
-theorem RunLawG.mono {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+theorem RunLawGA.mono {G G' : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
     {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm}
-    (hc : ∀ s l, G s l → G' s l) (h : RunLawG G pre run env code sup nm) : RunLawG G' pre run env code sup nm :=
+    (hc : ∀ s l, G s l → G' s l) (h : RunLawGA ans gul G pre run env code sup nm) : RunLawGA ans gul G' pre run env code sup nm :=
   fun goal region sa sb nex hr hf hp hok hG hst => by
     obtain ⟨a, b, c, d⟩ := h goal region sa sb nex hr hf hp hok hG hst
     exact ⟨a, b, c, hc _ _ d⟩
 
 /-- **(RUN) for a nomm, toward every goal without a need, from every well-formed state**, `mono` `|`
 (`runLCS2`), whatever soft calls are open. -/
-def RunLaw (Ev : Prop) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+def RunLawA (ans : CallAns) (gul : Noun) (Ev : Prop) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
-  RunLawG G (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
+  RunLawGA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
 
 /-- The model of `$` at `mono` `&`, as `runModel` of `LawRun.lean` has it: `runLCHR` on the code, `soft.gen`
 kept. -/
@@ -625,9 +651,9 @@ def runH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (
   fun goal region => liftS (runLCHR env snd true sup nm goal region)
 
 /-- The same at `mono` `&` (`runLCHR`), from a state with no soft call open. -/
-def RunLawH (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
+def RunLawHA (ans : CallAns) (gul : Noun) (G : GenSf TM → Lazy LS → Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
-  RunLawG G SoftNone (runH env snd sup nm) env code sup nm
+  RunLawGA ans gul G SoftNone (runH env snd sup nm) env code sup nm
 
 /-! ## `Run` across a hop and across a frame -/
 
@@ -661,12 +687,12 @@ theorem RunS_via {s s' : GenSf TM} (hok : StOK s)
     (w w' : World σ) (hO : w'.O = w.O) (hst : w'.st = w.st) (htr : w'.trace = w.trace) (rq rq' : List Req)
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w'.frames) (rq ++ w.frames) x)
     (hfin : ∀ m2, fills w'.store ((rq' ++ w'.frames).filter (·.o == o)) = some m2 →
-      finStep w.O (A 0) fin w.st m2 w.trace = some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
+      finStep w.O gul fin w.st m2 w.trace = some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
     (hT : fills w'.store ((rq' ++ w'.frames).filter (·.o == o) ++ (rq' ++ w'.frames).filter (·.o == t)) =
       fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    RunS w' s' ⟨[], o⟩ rq' = RunS w s ⟨[], t⟩ rq := by
+    RunS (gul := gul) w' s' ⟨[], o⟩ rq' = RunS (gul := gul) w s ⟨[], t⟩ rq := by
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have ht := unpM_targets hok rank hrank hb
   rw [RunS_eq, RunS_eq, hO, hst, htr]
@@ -699,8 +725,8 @@ theorem RunS_hop {s s' : GenSf TM} (hok : StOK s)
       fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    RunS w' s' ⟨[], o⟩ rq' = RunS w s ⟨[], t⟩ rq :=
-  RunS_via hok hfr o t _ b ho hso hb hpar w w' hO hst htr rq rq' hX (fun _ _ => rfl) hT hrq
+    RunS (gul := gul) w' s' ⟨[], o⟩ rq' = RunS (gul := gul) w s ⟨[], t⟩ rq :=
+  RunS_via (gul := gul) hok hfr o t _ b ho hso hb hpar w w' hO hst htr rq rq' hX (fun _ _ => rfl) hT hrq
 
 /-- **`RunS` across a frame.**  The state `s'` has the open code of `s` below `bo-gen` of `s`; the run from a
 block of `s` is the same in both, when the requests at every block of `s` do the same on both sides and the hooks
@@ -712,7 +738,7 @@ theorem RunS_frame {s s' : GenSf TM} (hok : StOK s)
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w'.frames) (rq ++ w.frames) x)
     (hrq : ∀ x, x < s.g.bo → ∀ m, fills m ((rq' ++ w'.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x)))
-    (t : Jmp) (ht : t.there < s.g.bo) : RunS w' s' t rq' = RunS w s t rq := by
+    (t : Jmp) (ht : t.there < s.g.bo) : RunS (gul := gul) w' s' t rq' = RunS (gul := gul) w s t rq := by
   rw [RunS_eq, RunS_eq, hO, hst, htr, hsto]
   congr 1
   exact runSoft_frame (fun x => x < s.g.bo) hfr hrq (fun x hx => (hX x hx).same _ _)

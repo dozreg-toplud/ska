@@ -1,5 +1,7 @@
 import lemmas.Total.OptPassesTot
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `OptPassesTot.lean` (track TOT, run eighteen, task 1 a) and of the carried files of
 `lemmas/Total/OptCarry/` that it stands on. -/
 

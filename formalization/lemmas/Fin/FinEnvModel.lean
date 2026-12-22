@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvRead
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `RdHyp` is not empty at a table with a call (track FIN, run nine, 2026-12-20)
 
 `RdHyp T` (`FinEnvRead.lean`) asks (SURE-OF) of `+run` and of `+run-shape` at EVERY state of the driver under the

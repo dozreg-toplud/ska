@@ -1,5 +1,7 @@
 import lemmas.Total.ColCoerce
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (COVER) from three clauses on shapes (track TOT, run eight, 2026-12-20)
 
 `Cover less ned sur` (`ColCoerce.lean`) is about the target of `+coerce-sure`: the need of an entry with the looks

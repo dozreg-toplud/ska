@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # RUN-S: the gate of `+soft-into` (track RN1, Fable 5.2, 2026-12-16)
 
 `+soft-into` (Hoon line 5372) takes the entry `e` of a need at a soft label apart for an edit at the axis `axe`:
@@ -1744,6 +1746,7 @@ a node inside the node of the label of the entry, of the same call. -/
 theorem softInto_labSub {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bd out : List (LazyEnt LS)}
     (h : softInto e axe s = some ((bd, out), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
     (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re) : LabSub s s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, g1, K, Lf, hg, _, _, hmk, hPl, _⟩ := softInto_gate h hok hnl hnd hreg
   intro l q hl
   rcases hmk.labs l q hl with h1 | ⟨x, hx, he, ho, hnode⟩

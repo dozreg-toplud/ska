@@ -1,6 +1,8 @@
 import lemmas.Total.RetRun
 import lemmas.RunS.RunSoftGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+split` at mono `|` keeps the clauses (track TOT, run three, 2026-12-17)
 
 Part one, the sure need: `+split-need`, `+must-at`, `+split-sure` return at a block, and the halves have their

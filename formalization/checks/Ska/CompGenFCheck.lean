@@ -78,7 +78,7 @@ arguments passed when `stop`'s block exists). -/
 def walk (bl : Nat → Option Blob) (stop : Nat) : Nat → FM (Option Noun) → List Pole → Termin → WEnd
   | 0, _, _, _ => WEnd.fail
   | n + 1, R, p :: ps, fin =>
-    match execPole libT oracleR (A 0) () p R [] with
+    match execPole libRow oracleR (A 0) () p R [] with
     | some (Tone.zero _, R', _, _) => walk bl stop n R' ps fin
     | some (Tone.two _, _, _, _) => WEnd.crash
     | some _ => WEnd.other
@@ -192,7 +192,7 @@ def wellFormed (gs : List GenCheck.Goal) : List GenCheck.Goal := gs.filter fun (
 
 def tallyF (run : GenCheck.Runner) (nms : List Nomm) (gs : List GenCheck.Goal) (subs : List Noun) (only : Bool) : Cnt :=
   nms.foldl (fun acc nm =>
-    let vs := subs.map fun s => (s, minkF libT (A 0) 500 [] s (fol nm))
+    let vs := subs.map fun s => (s, minkF libRow (A 0) 500 [] s (fol nm))
     (wellFormed gs).foldl (fun acc (L, th, g) => add acc (oneF run nm vs L th g only)) acc) zero
 
 /-- The number of runs where a re-pointed goal entry is also a result entry

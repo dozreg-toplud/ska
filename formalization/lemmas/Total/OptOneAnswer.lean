@@ -1,5 +1,7 @@
 import lemmas.Total.OptWire
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The fuelled `+optimize` has one answer (track TOT, run eighteen, 1 c)
 
@@ -227,7 +229,7 @@ theorem optArmH_eq {F sf : Nat} {s r : Straight TM} (h : optimizeH F sf s = some
 `optimizeH` past a bound of the two fuels. -/
 theorem optArmH_ok {s : Straight TM} (h : OptOK s) :
     ∃ F sf s', optArm passesH s = some s' ∧ ∀ F' sf', F ≤ F' → sf ≤ sf' → optimizeH F' sf' s = some s' := by
-  obtain ⟨ρ, L, hI, hJ, hR⟩ := h
+  obtain ⟨ρ, L, hI, hJ, hR, -⟩ := h
   obtain ⟨F, s', hF⟩ := optimizeH_ret hI hJ hR
   exact ⟨F, sfuelOf ρ L, s', optArmH_eq (hF F (Nat.le_refl _)),
     fun F' sf' h1 h2 => optimizeH_mono h1 h2 s (hF F (Nat.le_refl _))⟩

@@ -4,6 +4,8 @@ import lemmas.Total.PokeFuel
 import lemmas.Ska.OptAliasModel
 import lemmas.Ska.OptTrim
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The passes of the Hoon's `+optimize`, as a `Passes` value on this head (track TOT, run seventeen, task 3)
 

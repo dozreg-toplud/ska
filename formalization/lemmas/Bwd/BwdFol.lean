@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdRet
 import lemmas.Run.Model.Ska.FolLoop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part fifteen: the formula part of a direct call that the code does not run (track BWD, run one,
 2026-12-22; item 8a of the list, on the model of the Hoon round of `+safe-fol-fol`)
 

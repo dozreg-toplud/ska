@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvCong
 import lemmas.Fin.FinShapeTab
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (SCC-CONG): the congruence of `+compile-scc` at the bells it reads (track FIN, run fourteen)
 

@@ -62,7 +62,7 @@ def goalsThis : List (Lazy LS × Jmp × Comp.Gen FM) :=
 subject the run's code (`runOne`: 0 agrees with `+mink`) and whether `+mink` gives a value. -/
 def semT (env : CallEnv) (c : Nomm) : List (Nat × Bool) :=
   (c :: readers.map fun r => Nomm.n7 c r).flatMap fun w =>
-    let val := fun x => match minkF libT (A 0) fuel [] x (folOf w) with | some (Tone.zero _) => true | _ => false
+    let val := fun x => match minkF libRow (A 0) fuel [] x (folOf w) with | some (Tone.zero _) => true | _ => false
     match finishLFC (S := LS) (Map := FM) env w NeedOrd.this Cape.no (fun n => (n, [])) with
     | some st => subs6.map fun x => (runOne env.need (folOf w) st x, val x)
     | none => [(7, false)]

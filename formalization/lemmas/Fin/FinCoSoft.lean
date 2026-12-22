@@ -2,6 +2,8 @@ import lemmas.Fin.FinCoBlock
 import lemmas.Fin.FinTries
 import lemmas.RunS.RunCoSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (COERCE) at a compile with an entry of the need at a soft label (track RN1, run 40, Fable 5.2, 2026-12-22)
 
 `+coerce-lazy` (Hoon line 6879) at an entry at a soft label does not retire the label: it records requests at

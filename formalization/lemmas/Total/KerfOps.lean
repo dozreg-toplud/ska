@@ -1,6 +1,8 @@
 import lemmas.RunS.RunLook
 import lemmas.Total.PreStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The ops of `+kern-need` and `+sure-require-look`: which op defines, which reads (track TOT, run twenty-one)
 

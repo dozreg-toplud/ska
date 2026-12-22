@@ -2,6 +2,8 @@ import lemmas.Opt.SwitchSame
 import lemmas.Total.OptPasses
 import lemmas.Ska.OptAliasPlainDriver
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` of the poke model keeps the code (track OPT, run one, tasks 1 and 2)
 

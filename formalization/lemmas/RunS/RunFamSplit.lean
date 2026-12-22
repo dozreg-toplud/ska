@@ -2,6 +2,8 @@ import lemmas.RunS.RunSplitSoft
 import lemmas.RunS.RunIntoSoft
 import lemmas.RunS.RunFamGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The pass of (HOME): `+split` and `+into` as steps of the families
 
 Track RN1, thirty-eighth run (2026-12-22, Fable 5.2).  The leaves `split` and `into` of the pass: `+split` (Hoon
@@ -231,6 +233,7 @@ theorem SplW.fam : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
       obtain ⟨hnl, c, hc, hF⟩ :=
         hL (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (List.mem_cons.2 (Or.inl rfl)) p0 hp0
       obtain ⟨p, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, hprep, _, hregs, hK, _, _, _⟩ :=
+        haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
         softSplit_gate step hok.nodrop hnl nd1 hlt1
       have hpe : p = p0 := by rw [hp0] at hg; exact (Option.some.inj hg).symm
       subst hpe
@@ -632,6 +635,7 @@ theorem IntW.fam {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s 
       obtain ⟨hnl, c, hc, hF⟩ :=
         hL (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (List.mem_cons.2 (Or.inl rfl)) p0 hp0
       obtain ⟨p, g1, K, Lf, hg, _, hprep, hmk, hPl, hperm, hK, hLf, _, _, _, nd, sibs, I, hLn⟩ :=
+        haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
         softInto_gate step hok hnl nd1 hlt1
       have hpe : p = p0 := by rw [hp0] at hg; exact (Option.some.inj hg).symm
       subst hpe

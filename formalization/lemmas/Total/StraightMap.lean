@@ -1,6 +1,8 @@
 import lemmas.Total.FinishMid
 import lemmas.Total.KerfOps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+to-straight` of an entry need that is any need: `StraightN` (track TOT, run twenty-two, task 1)
 

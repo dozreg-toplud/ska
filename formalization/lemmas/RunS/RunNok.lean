@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPair
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The block of the indirect call (Hoon line 3973)
 
 Track RN1, round of 2026-12-16, Stage 4 part 1 (SPEC-CASES section 5.3, (NOK)).
@@ -32,6 +34,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. A new block that ends in a jump to an old block -/
 
@@ -85,12 +88,12 @@ theorem RunS_viaB {s s' : GenSf TM} (hok : StOK s)
     (w : World σ) (rq rq' : List Req)
     (hX : ∀ x, x < s.g.bo → HSame s' s (rq' ++ w.frames) (rq ++ w.frames) x)
     (m2 : Regs)
-    (hstep : blockStep w.O (A 0) bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
+    (hstep : blockStep w.O gul bo ((rq' ++ w.frames).filter (·.o == o)) w.st w.store w.trace ⟨[], o⟩ =
       some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
     (hT : fills m2 ((rq' ++ w.frames).filter (·.o == t)) = fills w.store ((rq ++ w.frames).filter (·.o == t)))
     (hrq : ∀ x, x < s.g.bo → x ≠ t → ∀ m, fills m ((rq' ++ w.frames).filter (·.o == x)) =
       fills m ((rq ++ w.frames).filter (·.o == x))) :
-    RunS w s' ⟨[], o⟩ rq' = RunS w s ⟨[], t⟩ rq := by
+    RunS (gul := gul) w s' ⟨[], o⟩ rq' = RunS (gul := gul) w s ⟨[], t⟩ rq := by
   obtain ⟨rank, hrank, hrankS⟩ := hok.acyc
   have ht := unpM_targets hok rank hrank hb
   rw [RunS_eq, RunS_eq]
@@ -120,10 +123,10 @@ theorem RunS_viaB_at {s s' : GenSf TM} (hok : StOK s)
     (t : Nat) (b : Blob) (hb : HoonMap.get (unpM s.g) t = some b) (hpar : b.par = [])
     (w : World σ) (S S2 E : List Req) (hE : ∀ q ∈ E, q.o < s.g.bo) (hF : ∀ q ∈ w.frames, q.o < s.g.bo)
     (m2 : Regs)
-    (hstep : blockStep w.O (A 0) bo (S.map (atO s.g.bo)) w.st w.store w.trace ⟨[], s.g.bo⟩ =
+    (hstep : blockStep w.O gul bo (S.map (atO s.g.bo)) w.st w.store w.trace ⟨[], s.g.bo⟩ =
       some (.inr (w.st, m2, w.trace, ⟨[], t⟩)))
     (hm2 : fills w.store S2 = some m2) :
-    RunS w s' ⟨[], s.g.bo⟩ (S.map (atO s.g.bo) ++ E) = RunS w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
+    RunS (gul := gul) w s' ⟨[], s.g.bo⟩ (S.map (atO s.g.bo) ++ E) = RunS (gul := gul) w s ⟨[], t⟩ (S2.map (atO t) ++ E) := by
   have ht : t < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have zE : E.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hE q hq))
   have zF : w.frames.filter (·.o == s.g.bo) = [] := filter_o_nil (fun q hq => Nat.ne_of_lt (hF q hq))
@@ -172,12 +175,12 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1)))
     (hRA : RidersApart ((ofSure ⟨Need.this pro, HoonSet.empty⟩, A 0, whole) :: rs))
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
-    (ton : Tone) (hO : w.O.nok w.st vp vq (A 0) = some (ton, w.st)) :
-    RunS w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
+    (ton : Tone) (hO : w.O.nok w.st vp vq gul = some (ton, w.st)) :
+    RunS (gul := gul) w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
         (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure (lazyReg (s1.g.re + 1)), vq, fq) :: (ofSure (lazyReg s1.g.re), vp, fP) :: rs)) =
       match ton with
-      | Tone.zero v => RunS w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) :: rs))
+      | Tone.zero v => RunS (gul := gul) w s1 (jmp0 out) (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) :: rs))
       | Tone.one b => some (Tone.one b)
       | Tone.two tr => some (Tone.two (tr ++ w.trace)) := by
   obtain ⟨bt, hbt, hpt⟩ := hout
@@ -237,15 +240,15 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       rw [fills_get _ _ _ hm1 (s1.g.re + 1) (fun q hq => noR q hq _ (Nat.le_succ _)), HoonMap.get_put,
         if_neg (Nat.succ_ne_self _), HoonMap.get_put, if_pos rfl]
     simp [read, this]
-  have hst := blockStep_nok w.O (A 0) s1.g.re (s1.g.re + 1) pro s1.g.bo out
+  have hst := blockStep_nok w.O gul s1.g.re (s1.g.re + 1) pro s1.g.bo out
     (⟨s1.g.bo, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
       ⟨s1.g.bo, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS s1.g.bo rs)
     w.st w.st w.store m1 w.trace vp vq ton (hS1 _) hrd1 hrd2 hO
   -- the sure parts first, then the entries
-  have stepA : RunS w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
+  have stepA : RunS (gul := gul) w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
         (jmp0 s1.g.bo)
         (riders s1.g.bo ((ofSure (lazyReg (s1.g.re + 1)), vq, fq) :: (ofSure (lazyReg s1.g.re), vp, fP) :: rs)) =
-      RunS w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
+      RunS (gul := gul) w (emitS (reS (reS s1)) ⟨[], [Pole.nok s1.g.re (s1.g.re + 1) pro], Termin.hop (jmp0 out)⟩)
         ⟨[], s1.g.bo⟩
         ((⟨s1.g.bo, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
           ⟨s1.g.bo, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS s1.g.bo rs) ++ ridersE rs) := by
@@ -259,7 +262,7 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   rw [stepA]
   cases ton with
   | zero v =>
-    have stepB := RunS_viaB_at hok hfr rfl rfl rfl _ hblk out bt hbt hpt w
+    have stepB := RunS_viaB_at (gul := gul) hok hfr rfl rfl rfl _ hblk out bt hbt hpt w
       ((⟨0, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ : Req) ::
         ⟨0, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS 0 rs)
       (((⟨0, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ : Req) ::
@@ -278,11 +281,11 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
       obtain ⟨rd, hrd, rfl⟩ := hq
       exact (List.pairwise_cons.1 hRA).1 rd hrd pro (by rw [lazyRegs_ofSure]; simp [flattenNeed])
         (mem_lazyRegs.2 (Or.inl (by rw [← hxp]; exact hx)))
-    have stepC : RunS w s1 ⟨[], out⟩
+    have stepC : RunS (gul := gul) w s1 ⟨[], out⟩
           ((⟨out, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
             ⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ :: ridersS out rs ++
             [atO out ⟨0, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩]) ++ ridersE rs) =
-        RunS w s1 ⟨[], out⟩
+        RunS (gul := gul) w s1 ⟨[], out⟩
           (⟨out, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
             ⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
             ⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) := by
@@ -321,12 +324,12 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
         · obtain ⟨rd, hrd, hall⟩ := riders_regs h2
           exact (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 x (hall x hx)
       · exact ((hW.frames e h1).2 x hx).1
-    have d1 : RunS w s1 (jmp0 out) (⟨out, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
+    have d1 : RunS (gul := gul) w s1 (jmp0 out) (⟨out, ⟨Need.this (s1.g.re + 1), HoonSet.empty⟩, vq, fq⟩ ::
           ⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
           ⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) =
-        RunS w s1 (jmp0 out) (⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
+        RunS (gul := gul) w s1 (jmp0 out) (⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
           ⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) :=
-      RunS_drop_fresh (s := reS s1) (StOK_re hok) out ⟨bt, hbt, hpt⟩ hso w _ rfl _ (s1.g.re + 1) (Nat.le_refl _)
+      RunS_drop_fresh (gul := gul) (s := reS s1) (StOK_re hok) out ⟨bt, hbt, hpt⟩ hso w _ rfl _ (s1.g.re + 1) (Nat.le_refl _)
         vq (fun m => fillReq_this m _ _ _ _) (fun e he x hx => by
           rw [List.cons_append] at he
           rcases List.mem_cons.1 he with h2 | h2
@@ -335,10 +338,10 @@ theorem nok_block {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
             show x < s1.g.re + 1
             omega
           · exact Nat.lt_succ_of_lt (hregs e h2 x hx))
-    have d2 : RunS w s1 (jmp0 out) (⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
+    have d2 : RunS (gul := gul) w s1 (jmp0 out) (⟨out, ⟨Need.this s1.g.re, HoonSet.empty⟩, vp, fP⟩ ::
           ⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) =
-        RunS w s1 (jmp0 out) (⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) :=
-      RunS_drop_fresh hok out ⟨bt, hbt, hpt⟩ hso w _ rfl _ s1.g.re (Nat.le_refl _)
+        RunS (gul := gul) w s1 (jmp0 out) (⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩ :: riders out rs) :=
+      RunS_drop_fresh (gul := gul) hok out ⟨bt, hbt, hpt⟩ hso w _ rfl _ s1.g.re (Nat.le_refl _)
         vp (fun m => fillReq_this m _ _ _ _) hregs
     exact d1.trans d2
   | one b =>

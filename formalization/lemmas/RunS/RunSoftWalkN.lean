@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftCover
 import lemmas.RunS.RunSoftWalkRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The subject of a soft call's cold path, with every part handed on WALKED along the callee's need
 
 Track RN1, Fable 5.2, the thirty-second run (2026-12-20).  Groundwork for the Hoon round that follows the run

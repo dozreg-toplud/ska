@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvInv
 import lemmas.Fin.FinEnvTop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Every entry of the table the driver builds is a logged compile (track FIN, run eight, 2026-12-20)
 
 Task 5 of run eight, the result as a statement about the TABLE.  `FinEnvTop.lean` gave `NaryOK` of a straight

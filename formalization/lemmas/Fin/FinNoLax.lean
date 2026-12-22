@@ -1,5 +1,7 @@
 import lemmas.Fin.FinBake
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `ned-final` holds no `%lax` (track FIN, 2026-12-17)
 
 The need that `+collapse-shape` hands to `+coerce-lazy`, to `+bake-need` and to `+to-straight` (`ned-final`) holds

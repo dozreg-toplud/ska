@@ -1,6 +1,10 @@
 import lemmas.Opt.OptArm
 import lemmas.Opt.OptInOK
+import lemmas.Opt.OptStepInst
+import lemmas.Opt.OptStep
 import lemmas.Opt.PassFrame
 import lemmas.Opt.SwitchSame
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! Every module of `lemmas/Opt` (track OPT); regenerate with the track's `mkall.sh`. -/

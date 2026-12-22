@@ -1,5 +1,7 @@
 import lemmas.Total.GhostRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `GhostRun.lean` (track TOT, run twenty-three, task 4: FIN's `naryOK_of_run_start` without `hold` at an
 entry the run made, the step of the ghost table over one run under `NeedSame`, and the STATEMENT `SccCong` asked of
 track FIN, not proved). -/

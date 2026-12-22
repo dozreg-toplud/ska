@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvStat
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (LOOP-FIX): what the sweep loop hands to the final pass (track FIN, run ten)
 

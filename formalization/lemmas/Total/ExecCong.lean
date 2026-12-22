@@ -1,5 +1,7 @@
 import lemmas.Fin.FinProgTop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The execution of a straight reads the oracle only at the calls of its blocks (track TOT, run twenty-two, task 2)
 

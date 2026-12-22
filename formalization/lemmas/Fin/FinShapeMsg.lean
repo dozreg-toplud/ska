@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvPure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (MSG-REFL) and (MSG-IDEM): `+msg-need-ord-kept` at the fixed point of the sweeps (track FIN, run ten)
 

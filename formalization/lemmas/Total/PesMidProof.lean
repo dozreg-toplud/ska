@@ -1,6 +1,8 @@
 import lemmas.Total.PesWalk
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `PesMid` is a theorem (track TOT, run twenty-two, task 1)
 

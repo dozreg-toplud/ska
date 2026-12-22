@@ -2,6 +2,8 @@ import lemmas.Fin.FinEnvRead
 import lemmas.Ska.PokeFlags
 import lemmas.Ska.SockFacts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PURE): the flag `pure` of the SCC loop of `+ska-poke` is right (track FIN, run nine, 2026-12-20)
 
 `PureOK env code` (`RunS/RunDirect.lean`), the field `pure` of `EnvOK`, says of the driver's environment: a bell

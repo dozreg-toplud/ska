@@ -105,7 +105,7 @@ def sem7 (nm : Nomm) : List (Nat × List (Nat × Bool)) :=
     let path := match runLC (S := LS) (Map := FM) cxEnvT6 Option.none r (CGoalL.done : CGoalL LS) [] (gen0 : Comp.Gen FM) with
       | some (nex, g) => parkedPath cxEnvT6 nm nex.laz nex.th g
       | none => 9
-    let val := fun s => match minkF libT (A 0) fuel [] s (folOf w) with | some (Tone.zero _) => true | _ => false
+    let val := fun s => match minkF libRow (A 0) fuel [] s (folOf w) with | some (Tone.zero _) => true | _ => false
     match finishLFC (S := LS) (Map := FM) cxEnvT6 w NeedOrd.this Cape.no (fun n => (n, [])) with
     | some s => (path, subs6.map fun x => (runOne cxEnvT6.need (folOf w) s x, val x))
     | none => (path, [(7, false)])

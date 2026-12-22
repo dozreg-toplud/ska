@@ -1,5 +1,7 @@
 import lemmas.Total.Term
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run`, the frame and the base arms (track TOT, 2026-12-17)
 
 The laws of track RN1 are conditional: "if the model returns `some`, then ...".  This file starts the other half,

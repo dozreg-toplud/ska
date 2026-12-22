@@ -1,5 +1,7 @@
 import lemmas.Total.DrvFinal
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/DrvFinal.lean` (track TOT, run thirteen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

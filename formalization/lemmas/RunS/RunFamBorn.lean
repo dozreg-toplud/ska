@@ -3,6 +3,8 @@ import lemmas.RunS.RunFamGate
 import lemmas.RunS.RunBorn
 import lemmas.RunS.RunKernSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The pass of (HOME): the birth of a soft call (track RN1, Fable 5.2, run 36)
 

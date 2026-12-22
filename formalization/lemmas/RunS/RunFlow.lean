@@ -1,5 +1,7 @@
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Runs through blocks put in front of a block (track RN1, 2026-12-15)
 
 `+meet-lax` does not put ops in front of a lazy block: it puts BLOCKS in front of it (`+insert-hop`: the body and

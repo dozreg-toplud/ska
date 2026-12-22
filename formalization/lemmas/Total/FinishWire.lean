@@ -1,6 +1,8 @@
 import lemmas.Total.BakeMid
 import lemmas.Total.EntRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `FinishOpt` from the statements of the steps (track TOT, run twenty-two, task 1)
 

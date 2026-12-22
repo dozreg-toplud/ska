@@ -1,6 +1,8 @@
 import lemmas.Total.RetKerf
 import lemmas.Run.Model.Ska.SoundFar
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+past-if`, `+lazy-bound` and the cases `%11` at mono `|` (track TOT, run five, 2026-12-17)
 
 * `SndOK snd` (SND): `+sound` answers `&` at a need `%none`, `%this` or `%lax` (the first line of `+sound-far`,

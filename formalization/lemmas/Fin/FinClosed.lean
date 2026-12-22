@@ -1,6 +1,8 @@
 import lemmas.Fin.FinProg
 import lemmas.Total.CodeClosed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `P.Closed` at the program of a state of the pokes, from the totality track's `StrClosed` (track FIN, run
 seventeen, 2026-12-22)
 

@@ -1,5 +1,7 @@
 import lemmas.Total.RetSplit
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Track TOT, run three: `+past` keeps the clauses
 

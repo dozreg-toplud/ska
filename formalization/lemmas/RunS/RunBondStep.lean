@@ -1,5 +1,7 @@
 import lemmas.RunS.RunEquiv
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (BOND-POS): the steps that keep it, upstream of the laws (track RN1, Fable 5.2, thirty-fourth run, 2026-12-21)
 

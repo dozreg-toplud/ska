@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftPre
 import lemmas.RunS.RunSoftRecord
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What `+run` toward `%done` leaves for the soft calls: the statics that need no new clause
 
 (Track RN1, thirtieth run, Fable 5.2, 2026-12-20.)
@@ -22,7 +24,7 @@ off here, with no clause added to `StOK`, `Post` or `PostN0`:
   (`Post.th_nojmp`, `PostN.th_nojmp`, added in this run through the whole tower): a call makes no jump to the
   block that it hands back as `then.nex`.  Rows `sThNoJmpNew`, `sThNoJmpOld`.  `run_jumpLeaves`: R1 and R2 as
   one theorem from the run.
-* `PendP`, `PreSt`: the invariant `PreOK` of the brief (that name is taken by `RunLaw.lean`), STATED. -/
+* `PendP`, `PreSt`: the invariant `PreOK` of the brief (that name is taken by `RunLawA.lean`), STATED. -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -33,30 +35,32 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- **What the law of `+run` toward `%done` gives** at every nomm of `Cls`, `mono` `|`: `Post` and the class of
 the round of the need handed back. -/
 theorem run_done_post (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     Post s0 s1 CGoalL.done region nex ∧ Ents (PieceE env.need) s1 nex.laz := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
+  have H := (closesPA (gul := gul) (ans := default) (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact ⟨H.2.1, H.2.2.2⟩
 
 /-- **THE `%lax` ROW**: in the state that `+run` toward `%done` hands back, the need of an entry of `nex.laz`
 at a soft label holds no `%lax`. -/
 theorem run_entNoLax (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     ∀ e ∈ nex.laz.ents, ∀ p, HoonMap.get s1.sofp e.o = some p → noLax e.sure.ned = true := by
-  obtain ⟨hP, hE⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, hE⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   intro e he p hp
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
   obtain ⟨c, hc'⟩ := Option.isSome_iff_exists.1 (hP.ok.sofp e.o p hp)
@@ -107,12 +111,12 @@ theorem run_noJmpTh {s0 s1 : GenSf TM} {region : List Nat} {nex : NextL LS}
 the run toward `%done` of a nomm of `Cls`: the label 0 (when below `bo-gen` and no jump target before) and
 `then.nex` are no jump targets of the state handed back. -/
 theorem run_jumpLeaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hb : 0 < s0.g.bo) (h0 : NoJmp s0 0) :
     NoJmp s1 0 ∧ NoJmp s1 nex.th.there := by
-  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok⟩
 
 /-- (PLAIN0) of a well formed state: the raw block at `plain` of an open call of kind 0 is the block of the call
@@ -130,15 +134,15 @@ the run toward `%done` of a nomm of `Cls`: the label 0 (when below `bo-gen` and 
 `then.nex` are no jump targets of the state handed back, and the raw block at `plain` of every open call of
 kind 0 is the block of its call op alone.  Rows `sThNoJmpNew`, `sPlain0`. -/
 theorem run_leaves (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (hb : 0 < s0.g.bo) (h0 : NoJmp s0 0) :
     NoJmp s1 0 ∧ NoJmp s1 nex.th.there ∧
     ∀ l e, HoonMap.get s1.soft l = some e → e.kin = 0 →
       HoonMap.get s1.g.blocks e.plain =
         some ⟨[], [softCallP e (flattenNeed e.ned) e.pro], Termin.hop (jmp0 e.out)⟩ := by
-  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   exact ⟨run_noJmp0 hP hb h0, run_noJmpTh hP hok, fun l e he hk => hP.ok.plain0 he hk⟩
 
 /-! ### (LAXFLAT)
@@ -190,12 +194,12 @@ theorem laxIn_false_flat : ∀ n : Need, laxIn false n = laxFlatR n
 /-- **(LAXFLAT) of the need that `+run` toward `%done` hands back**: below a `%lax` of the sure need and of the
 need of every entry there is no cell.  From `Post.lax`; no new clause. -/
 theorem run_laxFlat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) :
     laxFlatR nex.laz.sure.ned = true ∧ ∀ e ∈ nex.laz.ents, laxFlatR e.sure.ned = true := by
-  obtain ⟨hP, _⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, _⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   obtain ⟨h1, h2⟩ := laxOK_iff.1 hP.lax
   exact ⟨by rw [← laxIn_false_flat]; exact h1, fun e he => by rw [← laxIn_false_flat]; exact h2 e he⟩
 
@@ -217,7 +221,7 @@ theorem pendP_th {s : GenSf TM} {nex : NextL LS} (hth : HoonMap.get s.sofp nex.t
   · exact Or.inl
 
 /-- **The invariant of the state that `+run` hands back with the need `nex`** (`PreOK` of the brief of the
-thirtieth run; that name is taken by `RunLaw.lean`).  `pre`: `PreR` with the registers of the needs of the
+thirtieth run; that name is taken by `RunLawA.lean`).  `pre`: `PreR` with the registers of the needs of the
 entries of `nex.laz` at soft labels pending at the call of the label; `tries`: (TRIES-ANY-RE) of every open
 call; the rows of the requests (`R*` of harness H52: `entLt`, `regs`, `labApart`, `pendDisj`, `entFree`), the
 `%lax` clause (`entNoLax`), and the rows of the start jump (`T*`: `thLt`, `thPlain`, `start`). -/
@@ -310,11 +314,11 @@ structure PreStS (s : GenSf TM) (nex : NextL LS) : Prop where
 /-- **The static part of `PreSt` at the state that `+run` toward `%done` hands back**, from `StOK s0` and the
 run of a nomm of `Cls`.  No new clause: `Post` with (OWN), `Ents (PieceE ..)`. -/
 theorem run_preStS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
+    (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code) {sf : Bool}
+    (hcl : Cls (gul := gul) env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) : PreStS s1 nex := by
-  obtain ⟨hP, hE⟩ := run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
+  obtain ⟨hP, hE⟩ := run_done_post (gul := gul) env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
   have hnew : s0.g.bo ≤ nex.th.there := hP.th_new.resolve_right (fun h => h)
   have hq : ∀ e ∈ nex.laz.ents, (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole :=
     fun e he => List.mem_map.2 ⟨e, he, rfl⟩

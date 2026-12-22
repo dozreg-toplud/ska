@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitOne
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for a call with no try (Fable 5.2, 2026-12-17, track RN1, twenty-third run)
 
 Item B of the plan, debt D23.  `emit_head_le` of `RunSoftEmitOne.lean` is the frame: a closed code that has ops
@@ -409,6 +411,7 @@ theorem notry_jump {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : 
     (hnt : softTriesP topsC = []) {rq : List Req} (hp : rq.filter (atBond s o) = [])
     (O : Oracle σ) (scry : Noun) (st : σ) (m : Regs) (tr : Trace) :
     softJump O scry s rq o e st m tr = none ∨ softJump O scry s rq o e st m tr = some none := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   cases hm : e.req.reverse.mapM (takeRec (unproxy s.g.cond) m) with
   | none =>
     left; unfold softJump takenAt; rw [hm]; rfl
@@ -440,6 +443,7 @@ theorem cuts_gen {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (he : Ho
     (hR : ReqOK s e) {axs : List (Nat × Nat)} {opsC : List Pole} {topsC : List (Nat × Nat × Need)} {g1 : Gen TM}
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1)) :
     g1 = { s.g with re := g1.re } ∧ s.g.re ≤ g1.re := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have hreq := hok.soft.req o e he
   obtain ⟨e1, l1, _⟩ := soft_cuts (unproxy s.g.cond) s.g.re (fun y hy => unproxy_ge hok hy)
     axs e.sur e.b.less (fun _ => A 0) e.req.reverse

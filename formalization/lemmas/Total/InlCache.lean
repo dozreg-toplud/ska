@@ -1,5 +1,7 @@
 import lemmas.Total.SccOfSpec
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `inl.cache` in the state of the instance (track TOT, run seventeen, task 2)
 

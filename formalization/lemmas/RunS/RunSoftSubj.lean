@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftWalkN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SUBJ) as a lemma, part 1: the two subjects of a soft call whose try has failed
 
 Track RN1, item B (Fable 5.2, twenty-sixth run, 2026-12-17).

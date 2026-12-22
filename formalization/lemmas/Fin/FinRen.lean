@@ -1,5 +1,7 @@
 import lemmas.Fin.FinSame
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Runs under a renaming of registers (track FIN, 2026-12-17)
 
 `+to-straight` renames every register of the blocks (`renReg` on the renaming path, the map of `+rer` on the map

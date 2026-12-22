@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdFolS
 import lemmas.Fin.FinContract
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part twenty: the converse of (PROG) at the code of a `%full` poke (track BWD, run two, 2026-12-22)
 
 Track FIN's induction of the assembly at the indirect call (`lemmas/Fin/FinContract.lean`) takes, for its

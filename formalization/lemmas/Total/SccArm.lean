@@ -1,6 +1,8 @@
 import lemmas.Total.DireKeys
 import lemmas.Total.InstanceXRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+compile-scc` of the instance (track TOT, run twenty, task 1)
 
 The `%dire` poke by arguments (`[%dire b |]`, Hoon 10021 to 10030) goes `+scc-of`, then `+compiled-nary` (Hoon

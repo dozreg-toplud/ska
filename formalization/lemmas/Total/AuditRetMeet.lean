@@ -1,5 +1,7 @@
 import lemmas.Total.RetMeet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axioms of `lemmas/Total/RetMeet.lean` (track TOT, run seven), and the statements owed. -/
 
 open Formalization.SkaModel.Total

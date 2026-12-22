@@ -1,5 +1,7 @@
 import lemmas.Total.Ret
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What makes `+chase` end in the finish (track TOT, run three, 2026-12-17)
 
 `+to-straight` chases every jump of every terminator past the bypassable blocks (Hoon `++  chase`, `++  chase-fin`).

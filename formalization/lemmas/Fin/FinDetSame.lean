@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeLaw
 import lemmas.Total.ShapeRun
 import lemmas.Total.ColLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Two nouns that agree at a need (track FIN, run sixteen, task 1: (NEED-DET))
 

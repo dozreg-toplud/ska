@@ -1,6 +1,8 @@
 import lemmas.RunS.RunJoin
 import lemmas.RunS.RunEpiPath
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+kern` (track RN1, 2026-12-10)
 
 `+kern` (Hoon line 5109) meets a lazy need from one new register `r`: `+walk-lazy` over the need with a gate that
@@ -30,6 +32,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. The ops of `+kern-need` -/
 
@@ -944,8 +947,8 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     KernPost s gb o laz r ∧
     ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
       NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-      RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
-        RunS w s (jmp0 o) (about v o laz whole ++ riders o rs) := by
+      RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (about v o (ofSure ⟨Need.this r, HoonSet.empty⟩) f ++ riders o rs) =
+        RunS (gul := gul) w s (jmp0 o) (about v o laz whole ++ riders o rs) := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have hbt : HoonMap.get (unpM s.g) o = some bt := hbt
   have hno : HoonMap.get s.sofp o = none := hok.not_label (by rw [hbt]; rfl)
@@ -1135,12 +1138,12 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     · exact (outF q hq y hy).1
   · intro x hxo st tr a a' hA hp
     rw [fq'x x hxo]
-    refine entryRel_of_sem (hsemK x) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
+    refine entryRel_of_sem (hsemK x) w.O gul st tr _ _ _ a a' (FRel.fills _ hA) ?_ (hswap x a)
     intro y hy
     show read s.g.re y = some v
     rw [read_congr (hkeepP x a' y hy)]; exact hp
   · rw [fq'o]
-    refine entryRel_of_sem (hsemK o) w.O (A 0) w.st w.trace _
+    refine entryRel_of_sem (hsemK o) w.O gul w.st w.trace _
       ((riders o rs).filter (·.o == o) ++ w.frames.filter (·.o == o)) _ w.store w.store ?_ ?_ (hswap o w.store)
     · rw [fills_cons, fillReq_this]
       exact FRel.fills _ (Agree.put_right (Agree.refl _ _) _ _ (Nat.le_refl _))
@@ -1190,7 +1193,7 @@ theorem twin_kerf (nex : NextL LS) {s s' : GenSf TM} {a : Nat × Nat} (hok : StO
 
 /-- **What `+kerf` leaves** (Hoon line 5078), from the state `s` to `s'` with the block `o` and the register `r`,
 for the `next` of the need `laz` and the target `th`. -/
-structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Prop where
+structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) (gul : Noun := A 0) : Prop where
   ok : StOK s'
   soft : s'.soft = s.soft
   sofp : s'.sofp = s.sofp
@@ -1217,8 +1220,8 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
   of the need about `v` -/
   run : ∀ {σ : Type} (w : World σ) (v : Noun) (f : Form) (rs : List Rider), WOld w s (laz :: rs.map (·.1)) →
     NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
-    RunS w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
-      RunS w s th (riders th.there ((laz, v, whole) :: rs))
+    RunS (gul := gul) w s' (jmp0 o) (riders o ((ofSure ⟨Need.this r, HoonSet.empty⟩, v, f) :: rs)) =
+      RunS (gul := gul) w s th (riders th.there ((laz, v, whole) :: rs))
   /-- (JUMPS), since 2026-12-17: the new block hops to the target, `+kern` puts ops in front of blocks -/
   jumps : Jmps s s' (fun t => t = th.there)
   /-- (EPI-DOM), since 2026-12-21 (run 34): the frame of the edges; the one new block hops to the target -/
@@ -1234,7 +1237,7 @@ structure KerfPost (s s' : GenSf TM) (laz : Lazy LS) (th : Jmp) (o r : Nat) : Pr
 /-- The law of `+kerf` from its two steps: the hop block is `hopS s th`, and `+kern` runs at it. -/
 theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen TM}
     (hk : kern s.g.bo laz (hopS s th).g = some (r, gb)) (hok : StOK s)
-    (hG : GoalN s laz th) (hns : NoSoftEnt s laz) : KerfPost s ⟨gb, s.soft, s.sofp⟩ laz th s.g.bo r := by
+    (hG : GoalN s laz th) (hns : NoSoftEnt s laz) : KerfPost (gul := gul) s ⟨gb, s.soft, s.sofp⟩ laz th s.g.bo r := by
   obtain ⟨bt, hbt, hpar⟩ := hG.th_blk
   have ht : th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)
   have hok1 : StOK (hopS s th) :=
@@ -1252,7 +1255,7 @@ theorem kerf_steps {s : GenSf TM} {laz : Lazy LS} {th : Jmp} {r : Nat} {gb : Gen
       fun q hq => (hG.ent q hq).imp (fun h => ⟨by rw [old1 _ h.1]; exact h.1, h.2⟩) (fun h => h),
       hG.regs, hG.nodup, hG.ncond, hG.once.emit _ (by simp [Opt.blockDefs]),
       ⟨fun _ => (Own.of_ge hok (Nat.le_refl _)).same rfl, fun q hq => (hG.own.ent q hq).same rfl⟩⟩
-  obtain ⟨KP, KR⟩ := kern_law (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
+  obtain ⟨KP, KR⟩ := kern_law (gul := gul) (hopS s th) s.g.bo laz r gb hk hok1 hG1 hns
     ((Own.of_ge hok (Nat.le_refl _)).same rfl)
   refine ⟨KP.ok, rfl, rfl, rfl, KP.r_eq, KP.bo, KP.re_lt, KP.tags, ?_, ?_, ?_, KP.ncond, ?_, KP.cond_old, ?_,
     fun t _ hn hj => (hj.emit _ (by simp [finTargets]; exact hn)).keepU KP.keep KP.absent,
@@ -1315,8 +1318,8 @@ theorem kerf_open {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
 state and whose need has no entry at a soft label. -/
 theorem kerf_law {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat}
     (h : liftS (kerf ⟨laz, th⟩) s = some ((o, r), s')) (hok : StOK s)
-    (hG : GoalN s laz th) (hns : NoSoftEnt s laz) : KerfPost s s' laz th o r := by
+    (hG : GoalN s laz th) (hns : NoSoftEnt s laz) : KerfPost (gul := gul) s s' laz th o r := by
   obtain ⟨gb, hk0, rfl, rfl⟩ := kerf_open h hok
-  exact kerf_steps hk0 hok hG hns
+  exact kerf_steps (gul := gul) hk0 hok hG hns
 
 end Formalization.SkaModel.RunSpec

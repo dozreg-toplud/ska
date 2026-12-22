@@ -3,6 +3,8 @@ import lemmas.Fin.FinNoLax
 import lemmas.Fin.FinLeavesT
 import lemmas.Fin.FinSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (FIN) from the leaves (track FIN, 2026-12-17)
 
 The composition of `FinCompose.lean` with the laws that are theorems put in: (BAKE) (`bake_law`) and, where no

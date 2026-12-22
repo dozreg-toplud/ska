@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitCut
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+soft-cons` (Hoon line 5807): its ops make the callee's subject
 
 Track RN1, item B of the plan of 2026-12-17 (Fable 5.2, sixteenth run): a piece of (SOFT-EMIT).

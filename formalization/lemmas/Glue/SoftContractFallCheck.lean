@@ -23,7 +23,7 @@ of the bell's sock along the pessimized need for the leaves `0`, `1`, `7`:
 At `u4-8` `rebuild` is not the identity on the subjects with the leaves `1` and `7` (`fallSame` is false
 there: a `%none` leaf of the pessimized need takes the sock's data), and the run calls the bell on the
 REBUILT subject: F1 tests the model of `+soft-cons`, not only the shape.  At `u5-41` it is the identity.
-The lib is `libT` (no jets), the trace `[]`, `gul = 0`.  About 2 s. -/
+The lib is `libRow` (no jets), the trace `[]`, `gul = 0`.  About 2 s. -/
 
 namespace Formalization
 namespace SkaModel
@@ -54,10 +54,10 @@ def fallModel (p : PessData.PessRec) (fill : Noun) (fuel : Nat) : Bool :=
     fit && (SkaModel.split c0.need x).isNone &&
       (match SkaModel.split c.need x with
        | some args =>
-         (execEntry libT O1 () c args [] (A 0)).map Prod.fst == some (Tone.zero (A 4242)) &&
-           (execEntry libT O0 () c args [] (A 0)).isNone
+         (execEntry libRow O1 () c args [] (A 0)).map Prod.fst == some (Tone.zero (A 4242)) &&
+           (execEntry libRow O0 () c args [] (A 0)).isNone
        | none => false) &&
-      (List.range (fuel + 1)).all fun n => minkF libT (A 0) n [] y b.fol == minkF libT (A 0) n [] x b.fol
+      (List.range (fuel + 1)).all fun n => minkF libRow (A 0) n [] y b.fol == minkF libRow (A 0) n [] x b.fol
   | none => false
 
 /-- Is the rebuilt subject the subject itself? -/

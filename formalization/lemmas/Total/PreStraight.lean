@@ -1,6 +1,8 @@
 import lemmas.Total.PreGraph
 import lemmas.Total.FinStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # From the blocks behind `+kerf` to `OptOK` of the straight (track TOT, run twenty, 2 c)
 

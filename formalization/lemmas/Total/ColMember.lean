@@ -1,5 +1,7 @@
 import lemmas.Total.ColTree
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+coerce-lazy` of `finish` returns at the state of `member` (track TOT, run eight, 2026-12-20)
 
 `coerceLazy_member`: after the run of the body toward `%done` (`RunPost`) and `+collapse-shape`, the first step of

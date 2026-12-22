@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeBirth
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walk at a `%mean` (track FIN, run thirteen)
 

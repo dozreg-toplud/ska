@@ -2,6 +2,8 @@ import lemmas.RunS.RunMonoCall
 import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunRecW
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond` (track RN1, Opus 5.5, 2026-12-16)
 
 SPEC-CASES section 5.8; Hoon lines 4041 to 4045 and 4051 (`+soft-new` at the block of the call), 4091 to 4096
@@ -34,6 +36,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. The state after `+soft-new` and `+soft-bond` -/
 
@@ -968,21 +972,21 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     {s3 : GenSf TM} (hs3 : s3 = bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
       (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
     {LL : List Req} (hLL : LL = riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) :
-    RunS w s3 (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
+    RunS (gul := gul) w s3 (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
       match fills w.store (ridersS (s1.g.bo + 3) rs) with
       | none => some (Tone.two w.trace)
       | some m1 => match softCut sur bl.less subNed x 1 1 with
         | none => some (Tone.two w.trace)
         | some ct =>
           if ct.tries = [] then
-            (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st
+            (runSoft w.O (unpM s3.g) (softX w.O gul s3 LL) LL gul w.st
               (fillTries ct.tries (fillOwn ct.own m1)) w.trace ⟨[], s1.g.bo⟩).map (·.1)
           else
             (((subjectOf (ct.tries.map fun t => (t.1, t.2.1))
                 (fillTries ct.tries (fillOwn ct.own m1)) subNed 1 bl.less).bind fun S =>
-              (w.O.call w.st bl true [S] w.trace (A 0)).bind fun r =>
+              (w.O.call w.st bl true [S] w.trace gul).bind fun r =>
                 match r.1 with
-                | Tone.zero v => runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) r.2
+                | Tone.zero v => runSoft w.O (unpM s3.g) (softX w.O gul s3 LL) LL gul r.2
                     (store pro v (fillTries ct.tries (fillOwn ct.own m1))) w.trace (jmp0 out)
                 | t => some (t, r.2)).map (·.1)) := by
   -- the blocks and the hooks of the born state
@@ -1026,7 +1030,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rw [fillReq_nolook]; rfl
   -- the head
   rw [RunS_eq, ← hLL]
-  show (runSoft w.O (unpM s3.g) (softX w.O (A 0) s3 LL) LL (A 0) w.st w.store w.trace ⟨[], s1.g.bo + 3⟩).map _ = _
+  show (runSoft w.O (unpM s3.g) (softX w.O gul s3 LL) LL gul w.st w.store w.trace ⟨[], s1.g.bo + 3⟩).map _ = _
   rw [runSoft_hookHop (s1.g.bo + 3) _ hb3, f3, fills_cons, fill_bunt, Option.bind_some]
   cases hm1 : fills w.store (ridersS (s1.g.bo + 3) rs) with
   | none => rfl
@@ -1047,7 +1051,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     rw [cutAll_one]
     unfold cutOne
     rw [if_pos (by rw [List.all_eq_true]; intro a ha; exact absurd ha (HoonSet.mem_empty a))]
-  have hfill : (softX w.O (A 0) s3 LL).fill (s1.g.bo + 2) m1 =
+  have hfill : (softX w.O gul s3 LL).fill (s1.g.bo + 2) m1 =
       some ((softCut sur bl.less subNed x 1 1).map fun c =>
         fillTries (c.tries ++ []) (fillOwn (c.own ++ []) m1)) := by
     simp only [softX, hso2, softFill, htk, Option.map_some]
@@ -1061,8 +1065,8 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
   | none => rfl
   | some ct =>
   simp only [Option.map_some, List.append_nil]
-  have hjump : ∀ st m tr, (softX w.O (A 0) s3 LL).jump (s1.g.bo + 2) st m tr =
-      softJump w.O (A 0) s3 LL (s1.g.bo + 2)
+  have hjump : ∀ st m tr, (softX w.O gul s3 LL).jump (s1.g.bo + 2) st m tr =
+      softJump w.O gul s3 LL (s1.g.bo + 2)
         (bornRec (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) s1.g.bo) st m tr := fun st m tr => by
     simp only [softX, hso2]
   rw [hjump]
@@ -1085,7 +1089,7 @@ theorem born_run_eq (hok : StOK s1) (pl : Pole) (out pro : Nat) (bl : Bell) (rin
     | none => rfl
     | some S =>
       simp only [Option.bind_some, Nat.zero_ne_one, if_false, if_true, ite_true]
-      cases hc : w.O.call w.st bl true [S] w.trace (A 0) with
+      cases hc : w.O.call w.st bl true [S] w.trace gul with
       | none => rfl
       | some r =>
         obtain ⟨t, st'⟩ := r
@@ -1132,12 +1136,12 @@ theorem born_out {s1 : GenSf TM} (hok : StOK s1) (B : Blob) (c : SoftCall) (regi
     (w : World σ) (x : Noun) (fP : Form) (subNed : Need) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (st : σ) (m : Regs) (tr : Trace) :
     (runSoft w.O (unpM (bornS s1 B c region).g)
-      (softX w.O (A 0) (bornS s1 B c region)
+      (softX w.O gul (bornS s1 B c region)
         (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames))
-      (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) (A 0) st m tr
+      (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) gul st m tr
       (jmp0 out)).map (·.1) =
-      RunS { w with st := st, store := m, trace := tr } s1 (jmp0 out) (ridersE rs) := by
-  have e := RunS_frame (s := s1) (s' := bornS s1 B c region) hok (fun o ho => X.frame o ho)
+      RunS (gul := gul) { w with st := st, store := m, trace := tr } s1 (jmp0 out) (ridersE rs) := by
+  have e := RunS_frame (gul := gul) (s := s1) (s' := bornS s1 B c region) hok (fun o ho => X.frame o ho)
     { w with st := st, store := m, trace := tr } { w with st := st, store := m, trace := tr } rfl rfl rfl rfl
     (ridersE rs) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))
     (fun o ho => HSame.of_old hok (X.soft_old o ho) X.cond_old (fun _ _ => by
@@ -1177,8 +1181,8 @@ theorem born_kont {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
     (subNed : Need) (F : Regs → Regs) (hF : Loc (fun y => y ∈ flattenNeed subNed) F)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed ∧ y ≠ pro) (hpS : pro ∉ flattenNeed subNed)
     (t : Nat) (m1 : Regs) (hm1 : fills w.store (ridersS t rs) = some m1) (v : Noun) (f : Form) :
-    RunS { w with store := store pro v (F m1) } s1 (jmp0 out) (ridersE rs) =
-      RunS { w with store := F w.store } s1 (jmp0 out)
+    RunS (gul := gul) { w with store := store pro v (F m1) } s1 (jmp0 out) (ridersE rs) =
+      RunS (gul := gul) { w with store := F w.store } s1 (jmp0 out)
         (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, f) :: rs)) := by
   obtain ⟨bt, hbt, hpt⟩ := hout
   have n2 : HoonMap.get s1.sofp out = none := hok.not_label (by rw [hbt]; rfl)
@@ -1219,7 +1223,7 @@ theorem born_kont {s1 : GenSf TM} (hok : StOK s1) (out : Nat)
           (by rw [HoonMap.get_put, if_neg hyp, hF.out _ y hyS])
         exact h1
   -- the run
-  have stepA := RunS_agreeW hok out ⟨bt, hbt, hpt⟩ hso { w with store := F w.store } (store pro v (F m1))
+  have stepA := RunS_agreeW (gul := gul) hok out ⟨bt, hbt, hpt⟩ hso { w with store := F w.store } (store pro v (F m1))
     ([⟨out, ⟨Need.this pro, HoonSet.empty⟩, v, f⟩] ++ ridersS out rs) [] (ridersE rs)
     (fun q hq => by
       rcases List.mem_append.1 hq with hq | hq
@@ -1273,7 +1277,7 @@ theorem born_riders_crash {s1 : GenSf TM} (hok : StOK s1) (pl : Pole) (out pro :
     (region : List Nat) (hnl : noLax subNed = true) (w : World σ) (x : Noun) (fP : Form) (rs : List Rider)
     (hE : ∀ q ∈ ridersE rs, q.o < s1.g.bo) (hF : ∀ q ∈ w.frames, q.o < s1.g.bo)
     (hex : ∃ r ∈ rs, hasParts r.1.sure r.2.1 = false) :
-    RunS w (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩ (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
+    RunS (gul := gul) w (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩ (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
       (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs)) =
       some (Tone.two w.trace) := by
   rw [born_run_eq hok pl out pro bl rin subNed sur aux key region hnl w x fP rs hE hF rfl rfl]
@@ -1313,16 +1317,16 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
     (hW : WOld w s1 (rs.map (·.1))) (hN : NeedsOK s1 (rs.map (·.1))) (hRA' : RidersApart rs)
     (hdis : ∀ r ∈ rs, ∀ y ∈ lazyRegs r.1, y ∉ flattenNeed subNed ∧ y ≠ pro) (hpS : pro ∉ flattenNeed subNed)
     (hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true)
-    {code : Bell → Option Nomm} {need : Bell → Option NeedOrd} {n : Nat} (hO : OracleAt w.O code need (n + 1) 0)
-    (hneed : need bl = some (needToOrd subNed))
+    {code : Bell → Option Nomm} {env : CallEnv} {n : Nat} (hO : OracleAtA w.O ans gul code env (n + 1) 0)
+    (hneed : env.need bl = some (needToOrd subNed))
     {nb : Nomm} (hnb : code bl = some nb) (hfit : SkaModel.Fits bl.less x) {r : Tone}
-    (hr : nommF libT (A 0) code n w.trace x nb = some r)
+    (hr : ans.ask n w.trace x bl = some r)
     (hsure : ∀ z a, sureAt z sur bl.less = some true → slot? z x = some (Noun.atom a) → r = Tone.two w.trace)
     (Kont : Noun → Option Tone)
     (eK : ∀ v (mK : Regs), (∀ k, k ∉ flattenNeed subNed → HoonMap.get mK k = HoonMap.get w.store k) →
-      RunSpec.blur (RunS { w with store := mK } s1 (jmp0 out)
+      RunSpec.blur (RunS (gul := gul) { w with store := mK } s1 (jmp0 out)
         (riders out ((ofSure ⟨Need.this pro, HoonSet.empty⟩, v, whole) :: rs))) = RunSpec.blur (Kont v)) :
-    RunSpec.blur (RunS w (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
+    RunSpec.blur (RunS (gul := gul) w (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
         (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
       (jmp0 (s1.g.bo + 3)) (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs))) =
       RunSpec.blur (match r with
@@ -1339,14 +1343,14 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
   have hcont : ∀ (F : Regs → Regs), Loc (fun y => y ∈ flattenNeed subNed) F → ∀ v,
       RunSpec.blur ((runSoft w.O (unpM (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
           (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region).g)
-        (softX w.O (A 0) (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
+        (softX w.O gul (bornS s1 ⟨[], [pl], Termin.hop (jmp0 out)⟩
           (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) region)
           (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames))
-        (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) (A 0) w.st
+        (riders (s1.g.bo + 3) ((softLaz (s1.g.bo + 4) subNed, x, fP) :: rs) ++ w.frames) gul w.st
         (store pro v (F m1)) w.trace (jmp0 out)).map (·.1)) = RunSpec.blur (Kont v) := by
     intro F hFl v
     rw [born_out hok _ _ region (X.toX (fun _ => False)) out hob w x fP subNed rs hE w.st (store pro v (F m1)) w.trace]
-    have e := born_kont hok out hout hso pro hpro w rs hRA' hW hN hH subNed F hFl hdis hpS (s1.g.bo + 3) m1 hm1 v
+    have e := born_kont (gul := gul) hok out hout hso pro hpro w rs hRA' hW hN hH subNed F hFl hdis hpS (s1.g.bo + 3) m1 hm1 v
       whole
     rw [show ({ w with st := w.st, store := store pro v (F m1), trace := w.trace } : World σ) =
       { w with store := store pro v (F m1) } from rfl, e]
@@ -1409,7 +1413,7 @@ theorem born_law0 {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat)
           · omega
           · have := hE q h; omega
       · have := hF q hq; omega
-    have hst := blockStep_call w.O (A 0) pl bl (flattenNeed subNed) pro s1.g.bo out [] w.st w.st
+    have hst := blockStep_call w.O gul pl bl (flattenNeed subNed) pro s1.g.bo out [] w.st w.st
       (fillTries ct.tries (fillOwn ct.own m1))
       (fillTries ct.tries (fillOwn ct.own m1)) w.trace vals ton hpl rfl hrd hcall
     rw [runSoft_eq]

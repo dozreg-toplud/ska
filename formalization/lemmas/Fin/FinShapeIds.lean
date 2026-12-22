@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The arms that take identifiers: `+laze-past`, `+laze-past-if`, `+laze-bound`, `+laze-sect` (track FIN, run twelve)
 

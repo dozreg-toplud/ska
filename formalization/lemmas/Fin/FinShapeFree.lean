@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The looks of a soft entry that are FREE: the clause of the looks from a clause of each side (track FIN, Fable
 5.2, run thirteen, 2026-12-22)

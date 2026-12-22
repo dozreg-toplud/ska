@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeCover
 import lemmas.Total.InstanceX
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The driver from a cache that is not empty (track FIN, run twelve, task 2)
 

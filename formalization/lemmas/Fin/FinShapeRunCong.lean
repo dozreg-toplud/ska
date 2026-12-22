@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeFix
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (ENV-CONG) of the `+run` model (track FIN, run eleven)
 

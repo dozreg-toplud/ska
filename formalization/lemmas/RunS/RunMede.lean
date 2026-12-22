@@ -3,6 +3,8 @@ import lemmas.RunS.RunPrep
 import lemmas.RunS.RunLook
 import lemmas.RunS.RunNext
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%1 k]` toward a goal with a need: the law of `+mede` (track RN1, 2026-12-10)
 
 The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 3926) is `+mede` (line 5887): a new block
@@ -36,6 +38,8 @@ open Lazy
 variable {Ev : Prop}
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-! ## 1. Steps that read `sofp.gen` -/
 
@@ -506,7 +510,7 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
       List.map_congr_left fun p hp => renPole_congr _ _ p fun r hr =>
         unproxy_congr (h2.cond_old r (h1.regs x p hp r hr))
     rw [e]
-    exact @OpsSem.append N P _ _ _ _ (h1.sem x) (h2.sem x)
+    exact @OpsSem.append _ _ N P _ _ _ _ (h1.sem x) (h2.sem x)
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
 
 /-- **No op of a walk goes in front of the block of a bond**, when no request is at one (the second half of
@@ -829,6 +833,7 @@ theorem mede_gate (N : Nat) (k : Noun) :
 and of the constant go in front of the block of the entry, which is a home block of no open call; they name
 registers of the entry's need, which are in no family and no proxies, and new registers. -/
 theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   intro o sur s g' h hok hH ⟨hob, hnh, hreg, hnd⟩ _
   unfold medeGate at h
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
@@ -887,6 +892,7 @@ theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
 /-- **The leaf of the gate of `+mede` at a block for (QUIET)**: the ops go in front of the block of the entry and
 name registers of the entry's need and new registers (the text of `medeGate_leaf` without the families). -/
 theorem medeGate_quiet (k : Noun) : GateQLeaf (medeGate k) (fun _ => False) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   intro o sur s g' h hok ⟨hob, hnh, hreg, hnd⟩ _
   unfold medeGate at h
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
@@ -970,7 +976,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
     (sa : GenSf TM) (gb : Gen TM) (o : Nat) (hm : medeL th k laz sa.g = some (o, gb))
     (hok : StOK sa) (hG : GoalN sa laz th) (hns : NoSoftEnt sa laz) (region : List Nat) :
     PostN sa ⟨gb, sa.soft, sa.sofp⟩ laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
-      RunEqN env code sup (Nomm.n1 k) laz th sa ⟨gb, sa.soft, sa.sofp⟩ ⟨ofSure Sure.bunt, jmp0 o⟩ := by
+      RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa ⟨gb, sa.soft, sa.sofp⟩ ⟨ofSure Sure.bunt, jmp0 o⟩ := by
   cases th with
   | mk targs tt =>
   have hta : targs = [] := hG.th_args
@@ -1165,18 +1171,18 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
   intro σ w subj rs fuel f hW hN hRA _ _ _ _ hS
   refine ⟨whole, ?_⟩
   cases fuel with
-  | zero => simp [nommF] at hS
+  | zero => simp [nommF, nommA] at hS
   | succ n =>
-    show RunSpec.blur (RunS w ⟨gb, sa.soft, sa.sofp⟩ ⟨[], sa.g.bo⟩
+    show RunSpec.blur (RunS (gul := gul) w ⟨gb, sa.soft, sa.sofp⟩ ⟨[], sa.g.bo⟩
         (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs)) =
-      RunSpec.blur (match nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) with
-        | some (Tone.zero v) => RunSpec.KS w sa (CGoalL.next laz ⟨[], tt⟩) v whole rs
+      RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n1 k) with
+        | some (Tone.zero v) => RunSpec.KS (gul := gul) w sa (CGoalL.next laz ⟨[], tt⟩) v whole rs
         | x => x)
-    have href : nommF libT (A 0) code (n + 1) w.trace subj (Nomm.n1 k) = some (Tone.zero k) := rfl
+    have href : nommA libT gul ans (n + 1) w.trace subj (Nomm.n1 k) = some (Tone.zero k) := rfl
     rw [href]
-    show RunSpec.blur (RunS w ⟨gb, sa.soft, sa.sofp⟩ ⟨[], sa.g.bo⟩
+    show RunSpec.blur (RunS (gul := gul) w ⟨gb, sa.soft, sa.sofp⟩ ⟨[], sa.g.bo⟩
         (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs)) =
-      RunSpec.blur (RunS w sa ⟨[], tt⟩ (about k tt laz whole ++ riders tt rs))
+      RunSpec.blur (RunS (gul := gul) w sa ⟨[], tt⟩ (about k tt laz whole ++ riders tt rs))
     rw [RunS_eq, RunS_eq]
     have hW' : WOld w sa (rs.map (·.1)) := ⟨hW.store, fun q hq => ⟨(hW.frames q hq).1, fun r hr =>
       ⟨((hW.frames q hq).2 r hr).1, fun l hl => ((hW.frames q hq).2 r hr).2 l (List.mem_cons_of_mem _ hl)⟩⟩⟩
@@ -1258,25 +1264,25 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       exact ⟨this.1, Nat.lt_trans this.2 hx.2⟩
     have hE : ∀ x, (x < sa.g.bo ∧ rank x < rank tt) → ∀ (st : σ) (tr : Trace) (a a' : Regs),
         Agree sa.g.re a a' →
-        EntryRel w.O (A 0) sa.g.re (fun _ => True) (K x) st tr
+        EntryRel w.O gul sa.g.re (fun _ => True) (K x) st tr
           (fills a (((about k tt laz whole ++ riders tt rs) ++ w.frames).filter (·.o == x))) a'
           (((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames).filter (·.o == x)) := by
       intro x hx st tr a a' hA
       have hxo : x ≠ sa.g.bo := Nat.ne_of_lt hx.1
       have hxt : x ≠ tt := fun e => by rw [e] at hx; exact Nat.lt_irrefl _ hx.2
       rw [fqx x hxt, fq'x x hxo]
-      refine entryRel_of_sem (hs_x x hxo) w.O (A 0) st tr _ _ _ a a' (FRel.fills _ hA) (fun _ _ => trivial)
+      refine entryRel_of_sem (hs_x x hxo) w.O gul st tr _ _ _ a a' (FRel.fills _ hA) (fun _ _ => trivial)
         (fills_swap _ _ a ?_)
       intro q hq e he r hr hr'
       have hin := inLaz q (List.mem_filter.1 hq).1 r hr
       rcases List.mem_append.1 he with he | he
       · exact outE e (List.mem_filter.1 he).1 r hr' hin
       · exact outF e (List.mem_filter.1 he).1 r hr' hin
-    have hT1 : EntryRel w.O (A 0) sa.g.re (fun _ => True) (K sa.g.bo) w.st w.trace
+    have hT1 : EntryRel w.O gul sa.g.re (fun _ => True) (K sa.g.bo) w.st w.trace
         (fills w.store ((⟨sa.g.bo, Sure.bunt, subj, f⟩ :: ridersS sa.g.bo rs) ++ [⟨sa.g.bo, laz.sure, k, whole⟩])) w.store
         (((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames).filter (·.o == sa.g.bo)) := by
       rw [fq'o]
-      exact entryRel_of_sem hs_o w.O (A 0) w.st w.trace _ _ _ w.store w.store (FRel.fills _ (Agree.refl _ _))
+      exact entryRel_of_sem hs_o w.O gul w.st w.trace _ _ _ w.store w.store (FRel.fills _ (Agree.refl _ _))
         (fun _ _ => trivial) rfl
     -- the requests at soft labels are those of the riders and of the other frames, on both sides
     have htno : HoonMap.get sa.sofp tt = none := hok.not_label (by rw [hbt]; rfl)
@@ -1307,18 +1313,18 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       · exact ((hW.frames q (List.mem_filter.1 hq).1).2 r hr).1
     have hXC : ∀ x, (x < sa.g.bo ∧ rank x < rank tt) → HookOK sa.g.re (fun _ => True)
         (fun x => x < sa.g.bo ∧ rank x < rank tt) K
-        (softX w.O (A 0) sa ((about k tt laz whole ++ riders tt rs) ++ w.frames))
-        (softX w.O (A 0) ⟨gb, sa.soft, sa.sofp⟩
+        (softX w.O gul sa ((about k tt laz whole ++ riders tt rs) ++ w.frames))
+        (softX w.O gul ⟨gb, sa.soft, sa.sofp⟩
           ((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames)) x := fun x hx =>
-      hookOK_of (s' := ⟨gb, sa.soft, sa.sofp⟩) hok (Nat.le_refl _) (Stable.true _) _ K w.O (A 0) (fun _ _ => rfl)
+      hookOK_of (s' := ⟨gb, sa.soft, sa.sofp⟩) hok (Nat.le_refl _) (Stable.true _) _ K w.O gul (fun _ _ => rfl)
         (fun y hy => hwk.cond_old y hy)
         (fun y e hy he => hnoK y hy.1 (fun q hq hqy => by rw [← hqy, hnb q hq] at he; cases he))
         (fun y e _ _ => (pend_sofp (s' := ⟨gb, sa.soft, sa.sofp⟩) (s := sa) rfl _ _).trans
           (pend_of_labs (hlab'.trans hlab.symm) _)) hregL
         (fun y e hy he hk => ⟨hok.soft.out y e he hk, Nat.lt_trans (hrankS y e he hk) hy.2⟩) x hx
-    have app := runSoft_hop_prep (N := sa.g.re) (O := w.O) (scry := A 0) (bl := unpM sa.g) (bl' := unpM gb)
-      (X := softX w.O (A 0) sa ((about k tt laz whole ++ riders tt rs) ++ w.frames))
-      (X' := softX w.O (A 0) ⟨gb, sa.soft, sa.sofp⟩
+    have app := runSoft_hop_prep (N := sa.g.re) (O := w.O) (scry := gul) (bl := unpM sa.g) (bl' := unpM gb)
+      (X := softX w.O gul sa ((about k tt laz whole ++ riders tt rs) ++ w.frames))
+      (X' := softX w.O gul ⟨gb, sa.soft, sa.sofp⟩
         ((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames))
       (rq := (about k tt laz whole ++ riders tt rs) ++ w.frames)
       (rq' := (about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames)
@@ -1337,12 +1343,12 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       rw [hX] at hT1
       refine app (some a1) hT1 ?_
       show ∀ a1', Agree sa.g.re a1 a1' →
-        EntryRel w.O (A 0) sa.g.re (fun _ => True) (K tt) w.st w.trace
+        EntryRel w.O gul sa.g.re (fun _ => True) (K tt) w.st w.trace
           (fills w.store (((about k tt laz whole ++ riders tt rs) ++ w.frames).filter (·.o == tt))) a1'
           (((about subj sa.g.bo (ofSure Sure.bunt) f ++ riders sa.g.bo rs) ++ w.frames).filter (·.o == tt))
       intro a1' hA
       rw [fq'x tt httbo, hkey, hX]
-      exact entryRel_of_sem (hs_x tt httbo) w.O (A 0) w.st w.trace _ _ _ a1 a1' (FRel.fills _ hA)
+      exact entryRel_of_sem (hs_x tt httbo) w.O gul w.st w.trace _ _ _ a1 a1' (FRel.fills _ hA)
         (fun _ _ => trivial) rfl
 
 /-- (RUN) for a run that is `+mede` in `CMS`, then the need `*sure` at the new block. -/
@@ -1353,7 +1359,7 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
     (sa sb : GenSf TM) (nex : NextL LS)
     (h : (f >>= fun o => (pure ⟨ofSure Sure.bunt, jmp0 o⟩ : CMS TM (NextL LS))) sa = some (nex, sb))
     (region : List Nat) (hp : pre sa) (hok : StOK sa) (hG : GoalN sa laz th) (hns : NoSoftEnt sa laz) :
-    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup (Nomm.n1 k) laz th sa sb nex ∧
+    pre sb ∧ PostN sa sb laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n1 k) laz th sa sb nex ∧
       NoSoftEnt sb nex.laz := by
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
@@ -1364,15 +1370,15 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
   have hs' : sfb = sa.soft := hs
   have hp'' : spb = sa.sofp := hp'
   subst hs'; subst hp''
-  obtain ⟨hA, hB⟩ := mede_next env code k laz th sa gb o hm hok hG hns region
+  obtain ⟨hA, hB⟩ := mede_next (gul := gul) env code k laz th sa gb o hm hok hG hns region
   exact ⟨hpre.same (s := sa) rfl hp, hA, hB, NoSoftEnt.ofSure _ _⟩
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need that has no entry at a soft label, `mono` `|`.** -/
 theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) : RunLawN0 Ev env snd code sup (Nomm.n1 k) := by
+    (sup : Option Nomm) (k : Noun) : RunLawN0A ans gul Ev env snd code sup (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCS2] at h
-  exact mede_law env code k laz th _ PreOK.envIf (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
+  exact mede_law (gul := gul) env code k laz th _ PreOK.envIf (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
     sa sb nex h region hp hok hG hns
 
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/
@@ -1381,18 +1387,18 @@ theorem one_next (env : CallEnv) (code : Bell → Option Nomm)
       Option (Bell × Option Noun) → Option Nomm → CGoalL LS → List Nat → CM TM (NextL LS))
     (hint : Option ((Nomm → NeedOrd → Bool) × Bool)) (sup : Option Nomm) (k : Noun) {pre : GenSf TM → Prop}
     (hpre : PreOK pre) :
-    RunLawNG NoSoftEnt pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
+    RunLawNGA ans gul NoSoftEnt pre (fun goal region => liftS (runLCX env call hint sup (Nomm.n1 k) goal region)) env code sup
       (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCX] at h
   rw [liftS_bind] at h
-  exact mede_law env code k laz th _ hpre
+  exact mede_law (gul := gul) env code k laz th _ hpre
     (fun s s' o h _ _ => ⟨(liftS_soft h).1, liftS_sofp h, (liftS_soft h).2⟩) sa sb nex h region hp hok hG hns
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need, `mono` `&`.** -/
 theorem one_next_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    RunLawNG (Ents E) SoftNone (runH env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
-  RunLawNG.of_noneE hE (one_next env code _ _ sup k PreOK.none)
+    RunLawNGA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
+  RunLawNGA.of_noneE (gul := gul) hE (one_next env code _ _ sup k PreOK.none)
 
 end Formalization.SkaModel.RunSpec

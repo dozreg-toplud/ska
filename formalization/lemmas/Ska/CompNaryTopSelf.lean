@@ -167,9 +167,9 @@ def lW : Option (Straight FM) := finishLUCM (S := LS) envL nommL
 def lRun (k : Nat) (s : Noun) : Bool :=
   match lN, lW with
   | some cN, some cW =>
-    (execEntry libT (tableOracle libT (table2 bellL cN cW) k) () cW [s] [] (A 0)).isNone &&
+    (execEntry libRow (tableOracle libRow (table2 bellL cN cW) k) () cW [s] [] (A 0)).isNone &&
       match SkaModel.split cN.need s with
-      | some args => (execEntry libT (tableOracle libT (table2 bellL cN cW) k) () cN args [] (A 0)).isNone
+      | some args => (execEntry libRow (tableOracle libRow (table2 bellL cN cW) k) () cN args [] (A 0)).isNone
       | Option.none => false
   | _, _ => false
 
@@ -178,7 +178,7 @@ def lRun (k : Nat) (s : Noun) : Bool :=
 #guard lW.isSome
 #guard lRun 3 (C nounL (A 7))
 #guard lRun 12 (C nounL (C (A 1) (A 2)))
-#guard (minkF libT (A 0) 300 [] (C nounL (A 7)) nounL).isNone
+#guard (minkF libRow (A 0) 300 [] (C nounL (A 7)) nounL).isNone
 
 end Comp
 end SkaModel

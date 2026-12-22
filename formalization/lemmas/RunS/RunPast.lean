@@ -1,5 +1,7 @@
 import lemmas.RunS.RunZero
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PAST): the law of `+past` (Hoon line 5839), as a step after a run
 
 Track RN1, round of 2026-12-16, Stage 4 (the case `[%2 p q info]`, SPEC-CASES section 5.1).
@@ -13,7 +15,7 @@ Track RN1, round of 2026-12-16, Stage 4 (the case `[%2 p q info]`, SPEC-CASES se
 ```
 
 `+past` is called on what a run of `$` handed back, before the run of the nomm `nom` that is computed EARLIER.
-Its law is stated here in the form in which every case uses it: a run that has `PostN` and `RunEqN` (the frame
+Its law is stated here in the form in which every case uses it: a run that has `PostN` and `RunEqNA` (the frame
 facts and (RUN) toward a goal with a need) still has them after `+past`, and the need handed back may ride on
 the run of `nom` (`rides`): its sure part asks nothing, or `nom` is not hinted.
 
@@ -32,6 +34,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- The state after `+past` where it emits: a hop to `t` at `bo-gen`, tagged with the region. -/
 def pastS (s : GenSf TM) (t : Jmp) (region : List Nat) : GenSf TM :=
@@ -145,8 +149,8 @@ theorem RunNexS_past {s : GenSf TM} (hok : StOK s) (nex : NextL LS) (region : Li
     (bR : ∀ q ∈ ridersE rs, q.o < s.g.bo) (bF : ∀ q ∈ w.frames, q.o < s.g.bo)
     (hRA : RidersApart rs)
     (hap : ∀ r ∈ rs, ∀ x ∈ flattenNeed r.1.sure.ned, x ∉ lazyRegs nex.laz) :
-    RunNexS w (pastS s nex.th region) (pastNex s nex) subj f (riders s.g.bo rs) =
-      RunNexS w s nex subj f (riders nex.th.there rs) := by
+    RunNexS (gul := gul) w (pastS s nex.th region) (pastNex s nex) subj f (riders s.g.bo rs) =
+      RunNexS (gul := gul) w s nex subj f (riders nex.th.there rs) := by
   have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hb]; rfl)
   have nt : HoonMap.get s.sofp nex.th.there = none := hok.blk_sofp_none (by rw [hb]; rfl)
   have no : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
@@ -163,7 +167,7 @@ theorem RunNexS_past {s : GenSf TM} (hok : StOK s) (nex : NextL LS) (region : Li
   have hne : ¬ s.g.bo = nex.th.there := by omega
   have ep : entries subj (pastNex s nex).laz f = ⟨s.g.bo, nex.laz.sure, subj, f⟩ :: entries subj nex.laz f := rfl
   have es : (pastNex s nex).laz.sure = Sure.bunt := rfl
-  have key := RunS_hop_need (s' := pastS s nex.th region) hok
+  have key := RunS_hop_need (gul := gul) (s' := pastS s nex.th region) hok
     (fun o ho => by rw [pastS_get, if_neg (by omega)]) s.g.bo nex.th.there b
     (by rw [pastS_get, if_pos rfl, renBlob_hop _ _ ha])
     (hok.soft_none (Nat.le_refl _)) hb hpar w w.frames subj f nex.laz rs
@@ -214,14 +218,14 @@ theorem rides_of_empty (cod : Bell → Option Bool) (nom : Nomm) (l : Lazy LS) (
   simp [(HoonSet.small_iff l.sure.lok).1 h.2 a ha]
 
 /-- **(PAST) after a run toward a goal with a need.**  A run of `$` that has the frame facts `PostN` and (RUN)
-(`RunEqN`), and hands back a need in a class given entry by entry, still has them after `+past`, and the need
+(`RunEqNA`), and hands back a need in a class given entry by entry, still has them after `+past`, and the need
 handed back may ride on the run of `nom`. -/
 theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E : GenSf TM → Req → Prop}
     (hE : EntClass E) {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s4 s5 : GenSf TM} {nex0 nex : NextL LS}
     (nom : Nomm) (hoka : StOK sa)
-    (P : PostN sa s4 laz th region nex0) (R : RunEqN env code sup nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
+    (P : PostN sa s4 laz th region nex0) (R : RunEqNA ans gul env code sup nm laz th sa s4 nex0) (g : Ents E s4 nex0.laz)
     (h : liftS (pastL env.cod nex0 nom region) s4 = some (nex, s5)) :
-    PostN sa s5 laz th region nex ∧ RunEqN env code sup nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
+    PostN sa s5 laz th region nex ∧ RunEqNA ans gul env code sup nm laz th sa s5 nex ∧ Ents E s5 nex.laz ∧
       rides env.cod nom nex.laz = true ∧ s5.soft = s4.soft ∧ s5.sofp = s4.sofp := by
   rcases pastL_cases _ _ _ _ _ _ _ P.ok.nodrop h with ⟨rfl, rfl, hc⟩ | ⟨he, hh, rfl, rfl⟩
   · refine ⟨P, R, g, ?_, rfl, rfl⟩
@@ -377,7 +381,7 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
       refine ⟨f', ?_⟩
       have bR := hN.ridersE_lt hoka
       have rR := hN.sure_lt
-      have key := RunNexS_past P.ok nex0 region P.th_args hbk hpar w subj f rs eo
+      have key := RunNexS_past (gul := gul) P.ok nex0 region P.th_args hbk hpar w subj f rs eo
         (fun q hq => by have := bR q hq; omega) (fun q hq => by have := (hW.frames q hq).1; omega)
         (List.pairwise_cons.1 hRA).2
         (fun r hr x hx hx' => by
@@ -385,9 +389,9 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
           rcases (P.regs x hx').1 with b | b
           · omega
           · exact (List.pairwise_cons.1 hRA).1 r hr x b (mem_lazyRegs.2 (Or.inl hx)))
-      have e : eqRUNS w code fuel sa (pastS s4 nex0.th region) nm (CGoalL.next laz th) (pastNex s4 nex0) subj f f'
-          rs = eqRUNS w code fuel sa s4 nm (CGoalL.next laz th) nex0 subj f f' rs := by
-        unfold eqRUNS
+      have e : eqRUNSA ans gul w code fuel sa (pastS s4 nex0.th region) nm (CGoalL.next laz th) (pastNex s4 nex0) subj f f'
+          rs = eqRUNSA ans gul w code fuel sa s4 nm (CGoalL.next laz th) nex0 subj f f' rs := by
+        unfold eqRUNSA
         rw [show (pastNex s4 nex0).th.there = s4.g.bo from rfl, key]
       rw [e]; exact H
     · intro q hq

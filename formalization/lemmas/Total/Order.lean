@@ -1,5 +1,7 @@
 import lemmas.Fin.FinEnvDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `order`: the DFS postorder of the members of an SCC returns (track TOT, run fourteen, task 3)
 
 `+compile-scc-in` sweeps over the members in the list `order` (Hoon 3676 to 3697 of

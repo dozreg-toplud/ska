@@ -1,5 +1,7 @@
 import lemmas.RunS.RunCopyNeed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+copy-lazy` as a list of merges (track RN1, 2026-12-13; the flat need 2026-12-15)
 
 `+copy-lazy` (Hoon line 6295) merges two lazy needs.  The sure needs are merged by `+copy-need-make-ops` with
@@ -30,6 +32,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 1. `index` and `seen` -/
 
@@ -479,8 +482,8 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       HoonMap.get s.soft o = none →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ t.regs) →
-      RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (L1 ++ t.new v f :: L2) =
-        RunS w s (jmp0 o) (L1 ++ t.oldL v (copyForm f t.n t.K v) :: t.oldR v (copyForm f t.n t.K v) :: L2) := by
+      RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 o) (L1 ++ t.new v f :: L2) =
+        RunS (gul := gul) w s (jmp0 o) (L1 ++ t.oldL v (copyForm f t.n t.K v) :: t.oldR v (copyForm f t.n t.K v) :: L2) := by
   obtain ⟨o, l, r, n, K0⟩ := t
   have hnd' : (flattenNeed l.ned ++ flattenNeed r.ned).Nodup := hnd
   have hlt' : ∀ x ∈ flattenNeed l.ned ++ flattenNeed r.ned, x < s.g.re := hlt
@@ -515,8 +518,8 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
   intro σ w o0 v f L1 L2 hso hb hctx
   have hto' : HoonMap.get s.sofp o = none := hto
   have hts' : HoonMap.get s.soft o = none := hts
-  show RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
-    RunS w s (jmp0 o0) (L1 ++ (⟨o, l, v, copyForm f n K0 v⟩ : Req) :: ⟨o, r, v, copyForm f n K0 v⟩ :: L2)
+  show RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
+    RunS (gul := gul) w s (jmp0 o0) (L1 ++ (⟨o, l, v, copyForm f n K0 v⟩ : Req) :: ⟨o, r, v, copyForm f n K0 v⟩ :: L2)
   generalize hF : copyForm f n K0 v = F
   have hA : ∀ q ∈ L1, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ flattenNeed l.ned ∧
       x ∉ flattenNeed r.ned := fun q hq x hx => by
@@ -539,13 +542,13 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       rcases he with rfl | rfl
       · exact h2 hx'
       · exact h3 hx')
-  show RunS w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
-    RunS w s (jmp0 o0) (L1 ++ (⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: L2)
+  show RunS (gul := gul) w ⟨gb, s.soft, s.sofp⟩ (jmp0 o0) (L1 ++ (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: L2) =
+    RunS (gul := gul) w s (jmp0 o0) (L1 ++ (⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: L2)
   rw [RunS_reqEq (s := ⟨gb, s.soft, s.sofp⟩) w _ e1
       (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto']),
     RunS_reqEq w _ e2 (by simp [labs, List.filter_cons, hto'])]
   have claim : ∀ x (st : σ) (tr : Trace) (a a' : Regs), Agree s.g.re a a' →
-      EntryRel w.O (A 0) s.g.re (fun _ => True) (at1 o K0 x) st tr
+      EntryRel w.O gul s.g.re (fun _ => True) (at1 o K0 x) st tr
         (fills a ((((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x))) a'
         ((((⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req) :: (L1 ++ L2)) ++ w.frames).filter (·.o == x)) := by
     intro x st tr a a' hAg
@@ -563,7 +566,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
       exact copy_entry CO hnd' hlt' l.lok r.lok v x f _ (fun q hq y hy => by
         obtain ⟨h1, h2⟩ := hctx q (List.mem_filter.1 hq).1 y hy
         exact ⟨h1, fun h => h2 (List.mem_append_left _ h), fun h => h2 (List.mem_append_right _ h)⟩)
-        w.O (A 0) st tr a a' hAg
+        w.O gul st tr a a' hAg
     · rw [show at1 o K0 x = [] from if_neg hx]
       have f1 : (((⟨o, l, v, F⟩ : Req) :: ⟨o, r, v, F⟩ :: (L1 ++ L2)) ++ w.frames).filter (·.o == x) =
           ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
@@ -573,10 +576,10 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
           ((L1 ++ L2) ++ w.frames).filter (·.o == x) :=
         filter_cons_ne (q := (⟨o, ⟨n, HoonSet.uni l.lok r.lok⟩, v, f⟩ : Req)) (Ne.symm hx)
       rw [f1, f2]
-      exact entryRel_same w.O (A 0) st tr rfl hAg
+      exact entryRel_same w.O gul st tr rfl hAg
   have hcd : gb.cond = s.g.cond := by
     have e := congrArg (fun g : Gen TM => g.cond) P.rest; exact e
-  exact RunS_prep (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K0) hunp rfl rfl
+  exact RunS_prep (gul := gul) (s := s) (s' := ⟨gb, s.soft, s.sofp⟩) hok (Stable.true _) (at1 o K0) hunp rfl rfl
     (fun k _ => by show HoonMap.get gb.cond k = _; rw [hcd])
     (fun x e he => if_neg (fun h => by rw [h, hts'] at he; cases he)) o0 hb hso w _ _
     (labsU_of_labs (by show labs s _ = labs s _; simp [labs, List.filter_cons, hto']))
@@ -611,8 +614,8 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
       HoonMap.get s.soft o = none →
       (∃ b, HoonMap.get (unpM s.g) o = some b ∧ b.par = []) →
       (∀ q ∈ L1 ++ L2 ++ w.frames, ∀ x ∈ flattenNeed q.sur.ned, x < s.g.re ∧ x ∉ T.flatMap Tri.regs) →
-      RunS w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v f) ++ L2)) =
-        RunS w s (jmp0 o) (L1 ++ (triOld v f T ++ L2))
+      RunS (gul := gul) w ⟨g', s.soft, s.sofp⟩ (jmp0 o) (L1 ++ (T.map (Tri.new v f) ++ L2)) =
+        RunS (gul := gul) w s (jmp0 o) (L1 ++ (triOld v f T ++ L2))
   | [], s, g', M, hok, _, _, _, _, _ => by
     cases M
     refine ⟨hok, (Prep.refl s.g).of_eq (fun _ => rfl), fun x => ?_, List.nodup_nil, (fun t ht => by cases ht),
@@ -626,7 +629,7 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
     have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx => hlt x (by simp [hx])
     have hlt2 : ∀ x ∈ T.flatMap Tri.regs, x < s.g.re := fun x hx =>
       hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
-    obtain ⟨CO, hre2, P, hok1, hunp1, hrun1⟩ := tri_step hok pair laxl laxr need ops nd1 hlt1
+    obtain ⟨CO, hre2, P, hok1, hunp1, hrun1⟩ := tri_step (gul := gul) hok pair laxl laxr need ops nd1 hlt1
       (fun x hx => hnc x (by simp [hx])) (hT t (by simp)).1 (hT t (by simp)).2 (hPl t (by simp))
     have hre1 := CO.re_le
     have hcd : gb.cond = s.g.cond := by
@@ -924,6 +927,7 @@ theorem mer_dsts {g g' : Gen TM} {T : List Tri} (h : Mer g g' T) : g.drop = fals
     (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < g.re) →
     (∀ t ∈ T, ∀ x ∈ flattenNeed t.n, x ∈ t.regs ∨ g.re ≤ x) ∧
     (∀ t ∈ T, ∀ d ∈ t.K.filterMap Opt.aliasDst, d ∈ t.regs ∧ ∀ t' ∈ T, d ∉ flattenNeed t'.n) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   induction h with
   | nil g => exact fun _ _ _ => ⟨fun t ht => (by cases ht), fun t ht => (by cases ht)⟩
   | @cons g ga gb g' t T pair laxl laxr need ops rest ih =>

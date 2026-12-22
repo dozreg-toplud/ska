@@ -1,5 +1,7 @@
 import lemmas.Total.SoftStepCases
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `SoftStepCases.lean` (track TOT, run twenty-three, task 2): the step of `SoftMid` by cases. -/
 
 open Formalization.SkaModel.Total

@@ -1,4 +1,8 @@
 import lemmas.Run.LawsSix
+import lemmas.Run.Model.Ska.NommA
+import lemmas.Ska.MinkTrace
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # The oracle of the laws, by fuel (`OracleAt`), and the subject that `+soft-cons` rebuilds (`Reb`)
 
@@ -210,5 +214,89 @@ that takes it is not yet a law of the compiled program. -/
 def OracleSame (O : Oracle σ) (need : Bell → Option NeedOrd) : Prop :=
   ∀ st b nd x y t gul, need b = some nd → sameOn nd x y = true →
     sameAnswer (O.call st b true [x] t gul) (O.call st b true [y] t gul)
+
+
+/-! ## 3. The oracle of the laws over answers
+
+`OracleAt` with the answers `ans` in the place of the reference of the callee, at the scry gate `gul`, and what the walk of (RUN) takes
+of the answers themselves.  At the answers of the reference (`CallAns.ref`) it is `OracleAt`
+(`OracleAtA.ofRef`, `RunS/RunRef.lean`). -/
+
+/-- **The oracle answers as `ans` answers, below a fuel**, and what the laws take of the answers.  The last three
+fields are (PURE), (SURE), (SURE-READ) of the answers, each under the fact of the reference that the law of a
+direct call has as a hypothesis (`PureOK`, `SureAt`, `SureRead` of `lemmas/RunS`, written out): at the answers of
+the reference they are those hypotheses. -/
+structure OracleAtA (O : Oracle σ) (ans : CallAns) (gul : Noun) (code : Bell → Option Nomm) (env : CallEnv) (n k : Nat) :
+    Prop where
+  args : ∀ st b nm x vals t r m, m < n → code b = some nm → SkaModel.Fits b.less x →
+    (env.need b).bind (fun nd => split nd x) = some vals → ans.ask m t x b = some r →
+    sameAnswer (O.call st b false vals t gul) (some (r, st))
+  subj : ∀ st b nm x t r m, m < n + k → code b = some nm → SkaModel.Fits b.less x →
+    ans.ask m t x b = some r → sameAnswer (O.call st b true [x] t gul) (some (r, st))
+  soft : ∀ st b nm nd x y t r m, m < n + k → code b = some nm → env.need b = some nd →
+    SkaModel.Fits b.less x → Reb nd b.less x y →
+    ans.ask m t x b = some r → sameAnswer (O.call st b true [y] t gul) (some (r, st))
+  nok : ∀ st u f r m, m < n → ans.askN m [] u f = some r → O.nok st u f gul = some (r, st)
+  trace : ∀ st b m vals t t' gul, t.map blurFrame = t'.map blurFrame →
+    sameAnswer (O.call st b m vals t gul) (O.call st b m vals t' gul)
+  /-- the answers grow with the fuel -/
+  mono : ∀ m t x b r, ans.ask m t x b = some r → ans.ask (m + 1) t x b = some r
+  monoN : ∀ m t u f r, ans.askN m t u f = some r → ans.askN (m + 1) t u f = some r
+  /-- an indirect call from a trace is the call from the empty trace (`minkF_trace`) -/
+  mkTr : ∀ m t u f, ans.askN m t u f = (ans.askN m [] u f).map (Tone.app t)
+  /-- a product of an answer is a product of the reference, at a bell that has code -/
+  prod : ∀ m t x b v, ans.ask m t x b = some (Tone.zero v) →
+    ∃ nb m', code b = some nb ∧ nommF libT gul code m' t x nb = some (Tone.zero v)
+  prodN : ∀ m u f v, ans.askN m [] u f = some (Tone.zero v) →
+    ∃ m', minkF libT gul m' [] u f = some (Tone.zero v)
+  /-- an answer does not read the content of mean frames -/
+  tr : ∀ m b x t t', t.map blurFrame = t'.map blurFrame → blur (ans.ask m t x b) = blur (ans.ask m t' x b)
+  /-- the frame of `%mean` is a mean frame -/
+  frm : ∀ b k trap, blurFrame (ans.frm b k trap) = blurFrame (Tag.mean, trap)
+  /-- (PURE) of the answers, under (PURE) of the reference -/
+  pure : (∀ b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x,
+      SkaModel.Fits b.less x → ∀ m t r, nommF libT gul code m t x nb = some r → ∃ v, r = Tone.zero v) →
+    ∀ m b nb, (env.pure b = true ∨ env.cod b = some true) → code b = some nb → ∀ x,
+      SkaModel.Fits b.less x → ∀ t r, ans.ask m t x b = some r → ∃ v, r = Tone.zero v
+  /-- (SURE) of the answers at a callee, under (SURE) of the reference there -/
+  sure : ∀ m b ned, env.need b = some ned → needSoft ned (env.sure b) b.less = some false →
+    (∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → hasPartsOrd ned x = false →
+      ∀ m t r, nommF libT gul code m t x nb = some r → r = Tone.two t) →
+    ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → hasPartsOrd ned x = false →
+      ∀ t r, ans.ask m t x b = some r → r = Tone.two t
+  /-- (SURE-READ) of the answers, under (SURE-READ) of the reference -/
+  read : (∀ b nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ z a,
+      sureAt z (env.sure b) b.less = some true → slot? z x = some (Noun.atom a) →
+      ∀ m t r, nommF libT gul code m t x nb = some r → r = Tone.two t) →
+    ∀ m b nb, code b = some nb → ∀ x, SkaModel.Fits b.less x → ∀ z a,
+      sureAt z (env.sure b) b.less = some true → slot? z x = some (Noun.atom a) →
+      ∀ t r, ans.ask m t x b = some r → r = Tone.two t
+
+theorem OracleAtA.weaken {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv}
+    {n k n' k' : Nat} (h : OracleAtA O ans gul code env n k) (hn : n' ≤ n) (hk : n' + k' ≤ n + k) :
+    OracleAtA O ans gul code env n' k' :=
+  { h with
+    args := fun st b nm x vals t r m hm => h.args st b nm x vals t r m (by omega)
+    subj := fun st b nm x t r m hm => h.subj st b nm x t r m (by omega)
+    soft := fun st b nm nd x y t r m hm => h.soft st b nm nd x y t r m (by omega)
+    nok := fun st u f r m hm => h.nok st u f r m (by omega) }
+
+theorem OracleAtA.pred {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
+    (h : OracleAtA O ans gul code env (n + 1) k) : OracleAtA O ans gul code env n k :=
+  h.weaken (Nat.le_succ n) (by omega)
+
+theorem OracleAtA.one {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
+    (h : OracleAtA O ans gul code env n k) {t : Trace} {x : Noun} {nm : Nomm} {r : Tone}
+    (hr : nommA libT gul ans n t x nm = some r) : OracleAtA O ans gul code env 1 k := by
+  cases n with
+  | zero => cases hr
+  | succ m => exact h.weaken (by omega) (by omega)
+
+theorem OracleAtA.oneS {O : Oracle σ} {ans : CallAns} {gul : Noun} {code : Bell → Option Nomm} {env : CallEnv} {n k : Nat}
+    (h : OracleAtA O ans gul code env n k) {t : Trace} {x : Noun} {nm : Nomm}
+    (hr : (nommA libT gul ans n t x nm).isSome = true) : OracleAtA O ans gul code env 1 k := by
+  cases n with
+  | zero => cases hr
+  | succ m => exact h.weaken (by omega) (by omega)
 
 end Formalization.SkaModel.RunSpec

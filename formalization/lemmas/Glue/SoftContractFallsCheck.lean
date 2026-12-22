@@ -27,7 +27,7 @@ dumped by `sccreal.py OUT --pess --falls`), `#guard`ed:
 
 So at the least fuel S4's `not_contractFwd_of_selfCall` applies (given the run is the oracle's answer
 under EVERY oracle, which the two oracles here test): the old `BellContract`, hence the old
-`LinkedLeft.softPess`, is false at these reachable tables.  The lib is `libT` (no jets), as in S4. -/
+`LinkedLeft.softPess`, is false at these reachable tables.  The lib is `libRow` (no jets), as in S4. -/
 
 namespace Formalization
 namespace SkaModel
@@ -44,7 +44,7 @@ end; `some true`: it ends with `%2`. -/
 def fallCrash (p : PessData.PessRec) (fill : Noun) (n : Nat) : Option Bool :=
   match decode p.d, bellOf (nounOfStr p.c.bell), ordOf (nounOfStr p.c.np) with
   | some d, some b, some np =>
-    (minkF libT (A 0) n [] (mkSub fill d.cape d.data np) b.fol).map fun
+    (minkF libRow (A 0) n [] (mkSub fill d.cape d.data np) b.fol).map fun
       | Tone.two _ => true
       | _ => false
   | _, _, _ => some false

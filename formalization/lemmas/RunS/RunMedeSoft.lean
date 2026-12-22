@@ -1,6 +1,8 @@
 import lemmas.RunS.RunZero
 import lemmas.RunS.RunLerfSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%1 k]` toward a need with entries at soft labels: M4 (track RN1, Opus 5.5, 2026-12-16)
 
 `+mede` (Hoon line 5967) at an entry at a soft label (the gate, line 5975, and its loop, line 5991) puts the

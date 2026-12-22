@@ -1,6 +1,8 @@
 import lemmas.Fin.FinOpen
 import lemmas.RunS.LaxOpen
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The fold of the pre-record invariant over `+coerce-lazy` (track FIN, run four, 2026-12-20)
 
 `PreR need s3 P` and `TriesAll s3` at the state behind `+coerce-lazy`, from the ENTRY invariant `WalkIn` at the

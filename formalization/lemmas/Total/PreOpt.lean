@@ -1,6 +1,8 @@
 import lemmas.Total.OptWire
 import lemmas.Total.UnaryRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `PreOpt`: what the walk of `+compile-unary` hands to `+kerf` and `+to-straight` (track TOT, run twenty, 2 a)
 

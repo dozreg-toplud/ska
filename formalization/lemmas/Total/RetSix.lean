@@ -1,5 +1,7 @@
 import lemmas.Total.RetCall
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The case `%6` toward `%done` and `%pick` at mono `|` (track TOT, run five, 2026-12-17)
 
 The two branches run toward the goal, `r` first; the need of `r` waits while `q` is compiled (the goal has no

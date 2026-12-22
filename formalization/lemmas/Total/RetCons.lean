@@ -1,5 +1,7 @@
 import lemmas.Total.EntCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The case `[p q]` of the induction at mono `|` (track TOT, run four, 2026-12-17)
 
 `+run` at a cons formula toward a need: `+split` the need in a head and a tail, `+past` the head, compile `q`

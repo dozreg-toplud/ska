@@ -1,6 +1,8 @@
 import lemmas.Fin.FinClsSide
 import lemmas.Fin.FinQRetPure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (CAPE-NORM) at the compiles of the driver, and `NaryOK` of a run with no premise about the nomm
 

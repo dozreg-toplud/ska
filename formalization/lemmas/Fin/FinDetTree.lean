@@ -1,6 +1,8 @@
 import lemmas.Fin.FinDetLaw
 import lemmas.Fin.FinProg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-DET) from the trees of `+run-shape` (track FIN, run sixteen, task 1)
 

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinCoSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (COERCE) at every compile: the walk of `+coerce-lazy` over blocks and soft labels (track RN1, run 40,
 Fable 5.2, 2026-12-22)
 
@@ -172,7 +174,7 @@ theorem WkC.of_gate {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s' : G
       rw [← e', hp] at hxp; cases hxp)
     rw [h2]
     simp only [if_neg h1, List.map_nil]
-    exact @OpsSem.nil N P
+    exact @OpsSem.nil _ _ N P
   · by_cases h : o = sp.o
     · simp only [if_pos h]
       have hid : K.map (renPole (unproxy s.g.cond)) = K := by
@@ -235,7 +237,7 @@ theorem WkC.append {N : Nat} {P : Regs → Prop} {Src : Nat → Prop} {s s1 s2 :
     rw [List.map_append]
     have e2 : OpsSem N P _ _ := h2.sem x (by rw [h1.soft, hxs]; rfl) (by rw [h1.sofp]; exact hxp)
     rw [h1.unp] at e2
-    exact @OpsSem.append N P _ _ _ _ (h1.sem x hxs hxp) e2
+    exact @OpsSem.append _ _ N P _ _ _ _ (h1.sem x hxs hxp) e2
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
   · have he1 : HoonMap.get s1.soft o = some { e with req := R1 o ++ e.req } := by rw [h1.soft, he]; rfl
     have e2 := h2.ksem o _ he1 m hm
@@ -614,7 +616,7 @@ theorem coerceSim_all {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : 
     · intro x e he st' tr a a' hA hp
       have hf : Lw.filter (·.o == x) = [] := filter_o_nil (fun q hq e' => by
         rw [← e', hQs q hq] at he; cases he)
-      refine entryRel_of_sem (@OpsSem.nil S.s1.g.re (fun a => Holds S.nedF subj a)) O (A 0) st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
+      refine entryRel_of_sem (@OpsSem.nil _ _ S.s1.g.re (fun a => Holds S.nedF subj a)) O (A 0) st' tr _ [] [] a a' hA (fun y hy => ?_) ?_
       · cases hy; exact hp
       · rw [hfr, List.append_nil, hf]; rfl
     · have hsem : OpsSem S.s1.g.re (fun a => Holds S.nedF subj a) (K S.nex.th.there)

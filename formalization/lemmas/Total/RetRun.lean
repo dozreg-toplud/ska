@@ -1,6 +1,8 @@
 import lemmas.Total.RetFrom
 import lemmas.Total.FinKeep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The statement of the induction on the nomm at mono `|`, and its leaf cases (track TOT, run three, 2026-12-17)
 
 `RunKeeps env snd nm` is what the induction proves of one nomm: from every state with `Fresh`, toward every goal

@@ -1,4 +1,7 @@
 import lemmas.RunS.RunHintDyn
+import lemmas.RunS.RunBlurTrace
+
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
 /-! # `[%mean p b q body k]` at `mono` `&` without a constant
 
@@ -7,7 +10,7 @@ trap is being compiled at `mono` `&` and `+mean-konst` gives no constant, `+run`
 dynamic hint `[%11 [%mean p] q]`: the trap formula `p` is run into a register, `%hdp %mean` pushes its
 product, `%hde %mean` pops it.  The plain interpreter of the model does the same at `Nomm.mean`: it runs `p`
 and pushes `[%mean product]`.  So the nomm has the law of `Nomm.n11d Tag.mean p q body` (`law_hintDyn_H`), by
-`Law.sameAs`.
+`LawA.sameAs`.
 
 The two other sub-forms (a constant; the deferred trap at `mono` `|`, a soft call of kind `%mean`) are not
 proved.
@@ -26,6 +29,8 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {ans : CallAns}
+variable {gul : Noun}
 
 /-- The annotation of a `%mean` nomm is an annotation of the dynamic hint with the tag `%mean` over the same
 two nomms and the same body. -/
@@ -41,11 +46,11 @@ theorem annot_mean {code : Bell → Option Nomm} {P : Noun → Prop} {f : Noun} 
 
 /-- `Fits` of a `%mean` nomm gives `Fits` of the dynamic hint with the tag `%mean`, on the same subject. -/
 theorem Fits.meanDyn {code : Bell → Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
-    {subj : Noun} (h : Fits code (Nomm.mean p b q body k) subj) :
-    Fits code (Nomm.n11d Tag.mean p q body) subj := by
+    {subj : Noun} (h : Fits (gul := gul) code (Nomm.mean p b q body k) subj) :
+    Fits (gul := gul) code (Nomm.n11d Tag.mean p q body) subj := by
   obtain ⟨⟨P, f, hA, hP⟩, hF⟩ := h
   obtain ⟨g, hA'⟩ := annot_mean hA rfl
-  have hF' : FolAt code (Nomm.n11d Tag.mean p q body) subj := by simpa only [FolAt] using hF
+  have hF' : FolAt (gul := gul) code (Nomm.n11d Tag.mean p q body) subj := by simpa only [FolAt] using hF
   exact ⟨⟨P, g, hA', hP⟩, hF'⟩
 
 /-- The model of `$` at `[%mean p b q body k]`, `mono` `&`, no constant: the run of the dynamic hint. -/
@@ -62,17 +67,24 @@ theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : O
 SPEC-CASES 6.9), from a state with no soft call open, in every class of needs given entry by entry: from the
 laws of `p` and `q` and (SOUND) of `EnvOK`. -/
 theorem law_meanMono_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
+    (hen : EnvOK (gul := gul) env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hk : meanKonst env b = none)
-    (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
-    (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
-    Law (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : LawA ans gul (Ents E) SoftNone (runH env snd sup p) env code sup p)
+    (hq : LawA ans gul (Ents E) SoftNone (runH env snd sup q) env code sup q) :
+    LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runH_meanMono env snd sup p b q body k hk]
-  refine Law.sameAs (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h) (fun n t s _ => ⟨n, Nat.le_refl n, ?_⟩)
+  refine LawA.sameAs (gul := gul) (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h)
+    (fun O n _ hO t s _ => ⟨n, Nat.le_refl n, ?_⟩)
     (law_hintDyn_H env snd code hen sup Tag.mean p q body hE rfl hp hq)
   cases n with
   | zero => rfl
-  | succ n => rfl
+  | succ n =>
+    show RunSpec.blur (tbind (nommA libT gul ans n t s p) fun c =>
+        tbind (nommA libT gul ans n ((Tag.mean, c) :: t) s q) fun x => some (Tone.zero x)) =
+      RunSpec.blur (tbind (nommA libT gul ans n t s p) fun trap =>
+        tbind (nommA libT gul ans n (ans.frm b k trap :: t) s q) fun x => some (Tone.zero x))
+    exact blur_tbind rfl fun c => blur_tbind
+      (nommA_blur_top hO n t s q _ _ (hO.frm b k c).symm) fun _ => rfl
 
 end Formalization.SkaModel.RunSpec

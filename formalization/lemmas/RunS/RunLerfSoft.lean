@@ -3,6 +3,8 @@ import lemmas.RunS.RunSixLaw
 import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunFamGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+lerf` at a need with entries at soft labels (track RN1, 2026-12-15)
 
 `+lerf` (Hoon line 4896) meets an entry at a soft label by moves alone, in the block of the bond of its call, and
@@ -28,6 +30,7 @@ open Formalization.Compiler (TreapMap)
 open Lazy
 
 variable {σ : Type}
+variable {gul : Noun}
 
 /-! ## 0. `+lerf` that answers `~` changes nothing -/
 
@@ -1067,6 +1070,7 @@ theorem FamHome.atLerfWalkS {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)
     have hm : e ∈ [e] := List.mem_singleton.2 rfl
     have hme : e ∈ e :: rest := List.mem_cons_self ..
     have hok := pre.ok
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     have w1 := lerfW_one hg pre.head
     have one : FamHome s1 ∧ FamFr s s1 := by
       cases hp : HoonMap.get s.sofp e.o with
@@ -1176,6 +1180,7 @@ theorem Quiet.atLerfWalkS {N : Nat} {l : Need} {ep z : Nat} (hzl : z ∉ flatten
     obtain ⟨u, s1, hg, hw'⟩ := bind_some h'
     have hme : e ∈ e :: rest := List.mem_cons_self ..
     have hok := pre.ok
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     have w1 := lerfW_one hg pre.head
     have one : Quiet s1 ep z := by
       cases hp : HoonMap.get s.sofp e.o with
@@ -1301,7 +1306,7 @@ label does (`softX_respK`). -/
 theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n : NextL LS}
     (h : lerfS ⟨laz, th⟩ q r s = some (some n, s')) (hpc : SoftPiece s laz) (hok : StOK s) (hG : GoalN s laz th)
     (hkeys : KeysOK laz) (hlax : laxOK laz = true) (hnorm : NoPNN laz.sure.ned) :
-    ∃ lo, loOf laz q r = some lo ∧ LerfPost s s' laz th lo n := by
+    ∃ lo, loOf laz q r = some lo ∧ LerfPost (gul := gul) s s' laz th lo n := by
   obtain ⟨lo, l, g1, s3, ned, K, g4, g', hlo, hal, hw, hc, ha, rfl, rfl⟩ := lerfS_open h hok
   refine ⟨lo, hlo, ?_⟩
   -- the one need, in new registers
@@ -1667,30 +1672,30 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     · obtain ⟨q', hq', ho, _⟩ := entries_o h
       rw [← ho]; exact (hG.ent q' hq').lt hok
     · exact hN.ridersE_lt hok q h
-  show RunS w ⟨g', s3.soft, s3.sofp⟩ (jmp0 s.g.bo)
+  show RunS (gul := gul) w ⟨g', s3.soft, s3.sofp⟩ (jmp0 s.g.bo)
     (riders s.g.bo (((⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS), v, f) :: rs)) = _
   rw [← hop_law hok th hG.th_args ⟨bt, hbt, hpar⟩ w _ hRA' hE bF, riders_cons, riders_cons]
   rw [RunS_eq, RunS_eq]
   congr 1
   symm
   show runSoft w.O (unpM (emitS s ⟨[], [], Termin.hop th⟩).g)
-      (softX w.O (A 0) (emitS s ⟨[], [], Termin.hop th⟩)
+      (softX w.O gul (emitS s ⟨[], [], Termin.hop th⟩)
         ((about v s.g.bo laz f' ++ riders s.g.bo rs) ++ w.frames))
-      ((about v s.g.bo laz f' ++ riders s.g.bo rs) ++ w.frames) (A 0) w.st w.store w.trace (jmp0 s.g.bo) =
+      ((about v s.g.bo laz f' ++ riders s.g.bo rs) ++ w.frames) gul w.st w.store w.trace (jmp0 s.g.bo) =
     runSoft w.O (unpM g')
-      (softX w.O (A 0) (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
+      (softX w.O gul (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
         ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames))
-      ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames) (A 0) w.st
+      ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames) gul w.st
       w.store w.trace (jmp0 s.g.bo)
   -- the hooks: nothing at the new block, the same at the block of a bond
   have n1 : HoonMap.get s.sofp s.g.bo = none := hok.sofp_none (Nat.le_refl _)
   have hso0 : HoonMap.get s.soft s.g.bo = none := hok.soft_none (Nat.le_refl _)
   have inR : ∀ {x : Nat}, HoonMap.get s.soft x = none →
-      (softX w.O (A 0) (emitS s ⟨[], [], Termin.hop th⟩)
+      (softX w.O gul (emitS s ⟨[], [], Termin.hop th⟩)
         ((about v s.g.bo laz f' ++ riders s.g.bo rs) ++ w.frames)).Inert x :=
     fun h => softX_inert (s := emitS s ⟨[], [], Termin.hop th⟩) h
   have inL : ∀ {x : Nat}, HoonMap.get s.soft x = none →
-      (softX w.O (A 0) (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
+      (softX w.O gul (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
         ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames)).Inert x :=
     fun h => softX_inert (s := (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)) (by
       show HoonMap.get s3.soft _ = none
@@ -1768,7 +1773,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
     rw [hab y (hlreg y hy).1]; exact ha y hy
   -- the new code holds the blocks of the walk, and no request is at one of them
   have hExt : Ext s2.g s3.g (unpM g')
-      (softX w.O (A 0) (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
+      (softX w.O gul (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)
         ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames))
       ((about v s.g.bo (⟨⟨ned, laz.sure.lok⟩, []⟩ : Lazy LS) f ++ riders s.g.bo rs) ++ w.frames) := by
     intro y hy1 hy2
@@ -1782,7 +1787,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       · have := hridle q hq; omega
     · have := bF q hq; omega
   -- the entry of the new block
-  have hentry : EntryRel w.O (A 0) s.g.re (Pin l ml) K w.st w.trace
+  have hentry : EntryRel w.O gul s.g.re (Pin l ml) K w.st w.trace
       (fills w.store (⟨s.g.bo, laz.sure, v, f'⟩ ::
         ((riders s.g.bo rs).filter (·.o == s.g.bo) ++ w.frames.filter (·.o == s.g.bo))))
       w.store (⟨s.g.bo, ⟨ned, laz.sure.lok⟩, v, f⟩ ::
@@ -1792,12 +1797,12 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
       intro q hq x hx
       have := outM s.g.bo q hq x hx
       exact ⟨by omega, fun h => this.2 (hsnreg x h), outMl s.g.bo q hq x hx⟩
-    have hce := copy_entry C hndsl hltsl laz.sure.lok (HoonSet.empty : LS) v s.g.bo f _ hap w.O (A 0) w.st
+    have hce := copy_entry C hndsl hltsl laz.sure.lok (HoonSet.empty : LS) v s.g.bo f _ hap w.O gul w.st
       w.trace w.store w.store (Agree.refl _ _)
     rw [uni_empty, ← hcf] at hce
     have h1 := entryRel_more (N := s.g.re) (N' := s3.g.re) (by omega)
       (fun y hy => ⟨(hlreg y hy).1, by have := (hlreg y hy).2; omega⟩) hml
-      ⟨s.g.bo, ⟨laz.sure.ned, laz.sure.lok⟩, v, cf⟩ _ (outMl s.g.bo) w.O (A 0) K w.st w.trace w.store w.store _
+      ⟨s.g.bo, ⟨laz.sure.ned, laz.sure.lok⟩, v, cf⟩ _ (outMl s.g.bo) w.O gul K w.st w.trace w.store w.store _
       hce
     have hq : fills w.store (⟨s.g.bo, laz.sure, v, f'⟩ ::
           ((riders s.g.bo rs).filter (·.o == s.g.bo) ++ w.frames.filter (·.o == s.g.bo))) =
@@ -1809,9 +1814,9 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
   refine runSoft_step_rel (R := fun a a' => Agree s.g.re a a' ∧ Pin l ml a')
     (J := fun j => j ∈ Opt.getJmps bt0.fin) (j := ⟨[], s.g.bo⟩) (j' := ⟨[], s.g.bo⟩) hbR hbN ?_ ?_
   · rw [stepX_inert (j := ⟨[], s.g.bo⟩) (inR hso0), stepX_inert (j := ⟨[], s.g.bo⟩) (inL hso0),
-      blockStep_nopar w.O (A 0) _ hp0, blockStep_nopar w.O (A 0) ⟨bt0.par, K ++ bt0.body, bt0.fin⟩ hp0,
+      blockStep_nopar w.O gul _ hp0, blockStep_nopar w.O gul ⟨bt0.par, K ++ bt0.body, bt0.fin⟩ hp0,
       fqo, fq'o]
-    exact blockRest_pre hStable w.O (A 0) bt0 K hregR.body hregR.fin _ _ w.st w.trace w.store w.store hentry
+    exact blockRest_pre hStable w.O gul bt0 K hregR.body hregR.fin _ _ w.st w.trace w.store w.store hentry
   · intro st1 a a' tr1 j1 hR hJ
     obtain ⟨hj1, hj1a⟩ := hj0 j1 hJ
     refine runSoft_lead (fun j => j.there < s.g.bo ∧ ∀ r ∈ j.args.filterMap id, r < s.g.re)
@@ -1912,7 +1917,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
           fun x hx => softG_treg hx
         refine lead_hookK hStable (fun x => x < s.g.bo) _ j b Kj hR1 hbL hregb hjargs hcl
           (fun j' h1 h2 => ⟨h1, by rw [h2]; intro r hr; cases hr⟩) ?_ st m m' tr hRm.1 hRm.2 ?_
-        · refine softX_respK hStable w.O (A 0) (s := emitS s ⟨[], [], Termin.hop th⟩)
+        · refine softX_respK hStable w.O gul (s := emitS s ⟨[], [], Termin.hop th⟩)
             (s' := (⟨g', s3.soft, s3.sofp⟩ : GenSf TM)) (o := j.there) (e := ej) (K := Kj)
             (G := softG s j.there v laz.ents) hsoj
             (by show HoonMap.get s3.soft j.there = some ej; rw [hsoL]; exact hsoj)
@@ -1979,7 +1984,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
         have hP2 : Pin l ml a2' := fun y hy => by
           rw [fills_get _ a0' a2' e2 y (fun q hq hin => outMl j.there q hq y hin hy)]
           exact hP y hy
-        show LeadRel w.O (A 0) _ _ _ s.g.re (Pin l ml) b' b st tr
+        show LeadRel w.O gul _ _ _ s.g.re (Pin l ml) b' b st tr
           (fills a2 ((entries v laz f').filter (·.o == j.there))) a0' _
         by_cases hent : ∃ e ∈ laz.ents, e.o = j.there
         · -- the block of an entry: the gate's law
@@ -2001,7 +2006,7 @@ theorem lerf_lawS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {q r : Nomm} {n :
             rw [h5, ← heq, hb3] at hb'
             exact (Option.some.inj hb').symm
           subst hb'3
-          have R := R3 w.O (A 0) (unpM g') _ _ hExt st tr a2 a2' hA2 hP2
+          have R := R3 w.O gul (unpM g') _ _ hExt st tr a2 a2' hA2 hP2
           unfold LeadRel
           cases e3 : fillReq a2 ⟨e.o, e.sure, v, F e.o⟩ with
           | none => rw [e3] at R; exact Or.inr ⟨a2', e2, R⟩

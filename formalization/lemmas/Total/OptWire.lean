@@ -1,6 +1,8 @@
 import lemmas.Total.PokeFuelX
 import lemmas.Total.OptPassesTot
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The Hoon's `+optimize` in the poke of the instance (track TOT, run eighteen, 1 c)
 
@@ -29,19 +31,25 @@ open Formalization.SkaModel.Ana Formalization.SkaModel.Bake Formalization.SkaMod
 open Formalization.SkaModel.TotOpt
 
 /-- **The input invariant of `+optimize`** of a straight: a rank and a list of labels with `StInv`, `TotInv` and
-`ReadsLoop` at the Hoon's pick. -/
+`ReadsLoop` at the Hoon's pick; and plain `ReadsIn`, from which `ReadsLoop` was made (kept for track OPT's static
+`EntryOK`, run twenty-five). -/
 def OptOK (s : Straight TM) : Prop :=
   ∃ (ρ : Nat → Nat) (L : List Nat), StInv ρ L s.blocks ∧ TotOpt.Opt.DInvR s.blocks (fun _ => True) ∧
-    ReadsLoop (fun l => l.headD 0) s.nargs s.blocks
+    ReadsLoop (fun l => l.headD 0) s.nargs s.blocks ∧ ReadsIn s.nargs s.blocks
+
+/-- Plain `ReadsIn` of a straight with the input invariant. -/
+theorem OptOK.readsIn {s : Straight TM} (h : OptOK s) : ReadsIn s.nargs s.blocks := by
+  obtain ⟨_, _, _, _, _, hR⟩ := h
+  exact hR
 
 /-- `OptOK` from plain `ReadsIn` (the form the rows check). -/
 theorem optOK_of_reads {s : Straight TM} {ρ : Nat → Nat} {L : List Nat} (hI : StInv ρ L s.blocks)
     (hJ : TotOpt.Opt.DInvR s.blocks (fun _ => True)) (hR : ReadsIn s.nargs s.blocks) : OptOK s :=
-  ⟨ρ, L, hI, hJ, readsLoop_of_reads hI hJ hR⟩
+  ⟨ρ, L, hI, hJ, readsLoop_of_reads hI hJ hR, hR⟩
 
 /-- **(OPT-IN) of a straight with the input invariant**, at the Hoon's passes. -/
 theorem optIn_of_ok {s : Straight TM} (h : OptOK s) : OptIn passesH s := by
-  obtain ⟨ρ, L, hI, hJ, hR⟩ := h
+  obtain ⟨ρ, L, hI, hJ, hR, -⟩ := h
   exact optIn_H hI hJ hR
 
 /-- The fuelled `+optimize` at the Hoon's passes returns on a straight with the input invariant. -/

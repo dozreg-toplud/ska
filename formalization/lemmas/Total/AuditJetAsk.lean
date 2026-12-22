@@ -1,5 +1,7 @@
 import lemmas.Total.JetAsk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `JetAsk.lean` (track TOT, run nineteen, task 2 c). -/
 
 open Formalization.SkaModel.Total

@@ -2,6 +2,8 @@ import lemmas.Total.SweepEnds
 import lemmas.Total.ShapeRun
 import lemmas.Total.KonstRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The statics of the driver's sweeps, from the table (track TOT, run thirteen, task 4)
 
 `memberSweep_ret'` (`ShapeRun.lean`) takes three statics of ONE sweep compile: (S-CALLED) (every callee of the nomm

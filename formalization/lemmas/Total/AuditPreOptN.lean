@@ -1,5 +1,7 @@
 import lemmas.Total.PreOptN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `PreOptN.lean` (track TOT, run twenty-one, task 2): the statements for the walk at either mono and
 the glue.  `WalkPreN`, `WalkPreB` and `FinishOpt` are DEFINITIONS (statements not proved); the theorems are the
 readings between them. -/

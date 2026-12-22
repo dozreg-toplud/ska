@@ -5,6 +5,8 @@ import lemmas.Total.OptCarry.OptLinkTotalSwitch
 import lemmas.Total.OptCarry.OptLinkTotalWalkStep
 import lemmas.Total.OptCarry.OptAliasPlainDriver
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` with the Hoon's passes returns on a straight with the input invariant (track TOT, run eighteen, 1 a)
 

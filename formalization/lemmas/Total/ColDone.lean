@@ -1,5 +1,7 @@
 import lemmas.Total.FinStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `finish` and `member` at `%done` return (track TOT, run eight, 2026-12-20)
 
 `memberDone_first_ret`: the compile of a function body by `member` at `%done`, with no previous shape, returns

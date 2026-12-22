@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Requests: what a list of them does to a store (track RN1, 2026-12-10)
 
 Facts about `fillReq`, `about` and `riders` of `lemmas/Run/Run.lean`.  Nothing about an arm of the compiler here.

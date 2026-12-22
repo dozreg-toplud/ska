@@ -2,6 +2,8 @@ import lemmas.Fin.FinDetCover
 import lemmas.Fin.FinShapeFix
 import lemmas.Total.MsgKept
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (NEED-DET), part (c), the compile: the need of a straight covers the tree of its member (track FIN, run sixteen)
 
