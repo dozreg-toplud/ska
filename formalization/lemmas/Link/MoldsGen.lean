@@ -59,5 +59,37 @@ theorem genNoun_fold (re bo id : Nat) (d : Bool) (bl : Map Blob) (tg : Map (List
 theorem blob_fold (p : List Nat) (l : List Pole) (f : Termin) :
     C (listNoun A p) (C (listNoun Pole.toNoun l) f.toNoun) = Blob.toNoun ⟨p, l, f⟩ := rfl
 
+/-! ## The context of a callee in the door
+
+An arm of the door calls another with a `gen` that it changed.  The callee's context fact is about the new core
+`[bat gen' pay]`: the battery and the payload are the caller's (`K.le` on the two knowledges, one kernel
+evaluation each), and the new `gen` fits what the callee's bell knows of it (`den_gen`: the mode). -/
+
+theorem den_door {st : Store} (hS : st.OK) {kC kE : K} {bat gN gN' pay : Noun}
+    (h : den st kC (C bat (C gN pay)))
+    (e : kE = K.cell (K.slotP st [false] kE) (K.cell (K.slotP st [true, false] kE) (K.slotP st [true, true] kE)))
+    (hb : K.le st (K.slotP st [false] kC) (K.slotP st [false] kE) = true)
+    (hp : K.le st (K.slotP st [true, true] kC) (K.slotP st [true, true] kE) = true)
+    (hg : den st (K.slotP st [true, false] kE) gN') : den st kE (C bat (C gN' pay)) := by
+  have e1 : slotAtPath (C bat (C gN pay)) [false] = some bat := by simp [slotAtPath]
+  have e2 : slotAtPath (C bat (C gN pay)) [true, true] = some pay := by simp [slotAtPath]
+  rw [e]
+  exact ⟨_, _, rfl, le_sound hS _ _ _ hb (slotP_sound hS [false] kC _ _ h e1),
+    _, _, rfl, hg, le_sound hS _ _ _ hp (slotP_sound hS [true, true] kC _ _ h e2)⟩
+
+syntax "den_gen" : tactic
+macro_rules
+  | `(tactic| den_gen) => `(tactic| first
+      | exact trivial
+      | (apply den_cellI <;> den_gen)
+      | (simp [den, modeNoun, *]; done))
+
+syntax "den_door" : tactic
+macro_rules
+  | `(tactic| den_door) => `(tactic| first
+      | exact den_door (mkStore_ok _) ‹den _ _ (C _ (C _ _))› (by kernel_rfl) (by kernel_rfl) (by kernel_rfl)
+          (by den_gen)
+      | den_fit)
+
 end Link
 end Formalization

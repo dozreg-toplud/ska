@@ -34,6 +34,7 @@ MOLDS = {
     '@uxid': ('Nat', '(A {})', []),
     '@ud': ('Nat', '(A {})', []),
     '(list pole)': ('List Pole', '(listNoun Pole.toNoun {})', []),
+    'blob': ('Blob', '{}.toNoun', []),
     # the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
     'gen': ('Unit', None, []),
 }
@@ -43,6 +44,11 @@ MOLDS = {
 DOOR_BINDERS = '{bat pay fr : Noun} (g : Gen (TreapMap Hoon.mugF))'
 DOOR_CTX = '(C bat (C (genNoun g fr) pay))'
 DOOR_SIMPS = ['blob_fold', 'genNoun_fold']
+DOOR_HYPS = ['(hrun : g.drop = false)']
+# what opens a model in `CM` (`StateT (Gen Map) Option`) at a hypothesis `model args g = some r`
+CM_SIMPS = ['bind', 'StateT.bind', 'pure', 'StateT.pure', 'Option.bind_some', 'Option.bind_eq_some_iff', 'Option.map_eq_some_iff',
+            'Option.some.injEq', 'Prod.mk.injEq', 'Bool.false_eq_true', '↓reduceIte', 'reduceCtorEq', 'Prod.exists',
+            'exists_and_left', 'exists_eq_left', 'exists_eq_right', 'exists_eq_left\'', 'exists_eq_right\'', 'true_and', 'and_true']
 # mold -> (decoder, "is an encoding", simp lemmas that compute them): what a caller needs to hand the arm a noun
 # that it built (lemmas/Link/Molds.lean)
 DECS = {
@@ -63,8 +69,10 @@ SPEC = {
     's6/lax-ord/$': dict(extra=['laxSh', 'laxSt', 'ordHed', 'ordTel', 'consOrd', 'layHed', 'layTel']),
     's6/lay-edit/$': dict(partial=True, extra=['layHed', 'layTel'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
     # in the pill the bell of a code-emitting arm KNOWS `mode.gen = %run` (`dropping` is folded to `|`): `hrun`
-    's6/comp/$/add-ops/$': dict(door=True, recursive=False, psimp=['hrun'],
-                               hyps=['(hrun : g.drop = false)', '(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/add-ops/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/emir/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    # `oo` is an arm with no gate, inlined in the nomm: its model is opened
+    's6/comp/$/emit/$': dict(door=True, recursive=False, inline=['oo'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 }
 IMPORTS = ['lemmas.Link.L2Base', 'lemmas.Link.Molds', 'lemmas.Link.MoldsGen', 'lemmas.Link.StdLib',
            'lemmas.Run.Model.Ska.CompTop', 'lemmas.Compiler.Axes', 'lemmas.Hoon.Layer1', 'lemmas.Ska.Sock']
@@ -110,13 +118,17 @@ def hoon_header(arm):
                     sam = m.group(1).strip()
                     res = None
                     for k in range(j, j + 3):
+                        r = re.search(r'\^-\s+\[(.*) _gen\]', L[k])
+                        if r:
+                            res = ('gen', r.group(1)); break
                         r = re.search(r'\^[-+]\s+(\S+)', L[k]) or re.search(r'`([a-z?@-]+)`', L[k])
                         if r:
                             res = r.group(1); break
                     if sam.startswith('['):
-                        args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z-]+=(?:\([^)]*\)|\S+)', sam[1:-1])]
+                        args = [tuple(x.split('=', 1)) for x in re.findall(r'[a-z-]*=(?:\([^)]*\)|\S+)', sam[1:-1])]
                     else:
                         args = [tuple(sam.split('=', 1))]
+                    args = [(a or mo, mo) for a, mo in args]      # `=blob` is `blob=blob`
                     return args, res
     sys.exit('no gate header for ' + arm)
 
@@ -161,8 +173,12 @@ def main():
                 '  (show st.env «row%d/».row.f = fol%d by kernel_rfl) ▸ «row%d/».run lib gul t hx' % (r, r, r), '']
     # a formula written out in a nomm (the battery of a callee) is folded to its name
     folds = []
+    armrows = set()
+    for arm in arms:
+        m = re.search(r'theorem «%s»\.at : tab\.get (\d+) = ' % re.escape(arm), links)
+        if m: armrows.add(m.group(1))
     for fj, body in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
-        if not re.fullmatch(r'[A-Za-z_.0-9]+', body.strip()):
+        if not re.fullmatch(r'[A-Za-z_.0-9]+', body.strip()) or fj in armrows:
             out += ['theorem fol%s_fold : %s = fol%s := rfl' % (fj, body.strip(), fj)]
             folds.append('fol%s_fold' % fj)
     out += ['']
@@ -181,7 +197,7 @@ def main():
         args, res = hoon_header(short)
         model = sp.get('model', camel(short))
         tys = [MOLDS[mo] for (_, mo) in args]
-        rty = MOLDS[res]
+        rty = MOLDS[res[1]] if isinstance(res, tuple) else MOLDS[res]
         door = sp.get('door')
         binders = ' '.join('(%s : %s)' % (a, t[0]) for (a, _), t in zip(args, tys))
         ctx = DOOR_CTX if door else 'ctx'
@@ -209,6 +225,7 @@ def main():
                 '    minkR lib gul t x fol%d = nommG lib gul t x %s.nomm := %s_fol ▸ %s.run lib gul t hx' % (j, q, t, q), '']
         if door:
             renc = 'genNoun r.2 fr' if rty[1] is None else 'C %s (genNoun r.2 fr)' % rty[1].format('r.1')
+            rlean = 'Unit' if rty[1] is None else rty[0]
             concl = ('∀ r, %s = some r →\n    ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s %s)) fol%d\n      = some (Tone.zero (%s))'
                      % (call, j, sample, ctx, j, renc))
         elif sp.get('partial'):
@@ -222,7 +239,7 @@ def main():
         thms.append(thm)
         out += ['/-- **Layer two of `+%s`** (generated): on the gate with the sample `[%s]`, the Nock of the pill is `%s`. -/'
                 % (short, ' '.join(a for a, _ in args), model),
-                'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, DOOR_BINDERS if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in sp.get('hyps', []))),
+                'theorem %s (lib : Lib) %s (hctx : den st %s_ctxK %s) %s%s :' % (thm, DOOR_BINDERS if door else '{ctx : Noun}', t, ctx, binders, ''.join(' ' + h for h in (DOOR_HYPS if door else []) + sp.get('hyps', []))),
                 '    ' + concl + ' := by']
         out += ['  ' + l for l in sp.get('pre', [])]
         facts = []
@@ -235,15 +252,21 @@ def main():
         for (cj, hn, lines_, ds, nargs) in done:
             if cj not in callees: continue
             out += ['  ' + l for l in lines_]
-            rwfacts.append((hn, nargs))
-            decsimps += [x for x in ds if x not in decsimps]
+            if ds == 'door':
+                # a callee of the door: by `rw`, the callee's `gen` is not dropping, its model returned (a hypothesis)
+                stdrw.append('%s %s (by rfl) (by assumption)' % (hn, ' '.join(['_'] * nargs)))
+            else:
+                rwfacts.append((hn, nargs))
+                decsimps += [x for x in ds if x not in decsimps]
         if sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
         else:
-            out += ['  unfold %s' % model]
-            if sp.get('psimp'):
-                out += ['  simp only [%s, Bool.false_eq_true, ↓reduceIte]' % ', '.join(sp['psimp'])]
-            out += ['  intros']
+            out += ['  unfold %s; intros' % model]
+        if door:
+            # `gen` by its fields, the mode a constant: no `g.drop` is left to rewrite
+            out += ['  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)',
+                    '  all_goals (try (simp only [%s] at *))' % ', '.join(sp.get('inline', []) + CM_SIMPS),
+                    '  all_goals (try l2_hyps)']
         if decsimps:
             simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
             sl = ', '.join(simps)
@@ -253,7 +276,7 @@ def main():
                   '  all_goals (try contradiction)',
                   '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
                   '  all_goals (try l2_ih)',
-                  '  all_goals (try subst_vars)'] if (sp.get('partial') or door) else []) + [
+                  '  all_goals (try subst_vars)'] if sp.get('partial') else []) + [
                 '  all_goals (try l2_norm [%s])' % ex if not (sp.get('partial') or door) else None,
                 '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
                 '  all_goals (try l2_simp [%s])' % sl,
@@ -282,7 +305,16 @@ def main():
             steps[i:i] = ['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
-        if all(mo in DECS for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps') and not door:
+        if door:
+            hn = 'h_' + t
+            an = [a for a, _ in args]
+            others = ['(by first | assumption | (simp [nock_exec, *]; done))' for _ in sp.get('hyps', [])]
+            fl_ = ['have %s : ∀ (g\' : Gen (TreapMap Hoon.mugF)) %s (r : %s × Gen (TreapMap Hoon.mugF)), g\'.drop = false → %s %s g\' = some r →' % (hn, binders, rlean, model, ' '.join(an)),
+                   '      ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol%d (C %s (C bat (C (genNoun g\' fr) pay)))) fol%d' % (j, sample, j),
+                   '        = some (Tone.zero (%s)) :=' % renc,
+                   '    fun g\' %s r hd he gul tr => %s lib g\' (by den_door) %s hd %s r he gul tr' % (' '.join(an), thm, ' '.join(an), ' '.join(others))]
+            done.append((j, hn, fl_, 'door', len(args) + 2))
+        elif all(mo in DECS for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
             xs = ['x%d' % k for k in range(len(args))]
             ds = [DECS[mo] for (_, mo) in args]
             hn = 'h_' + t

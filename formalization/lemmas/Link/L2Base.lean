@@ -113,10 +113,21 @@ elab_rules : tactic
 
 /-- **The hypotheses in the form the run meets them**: a conjunction is two hypotheses, an equation of a
 variable is substituted (an induction hypothesis then speaks of the same terms as the goal), an equation of two
-constructor applications is the equations of their fields. -/
+constructor applications is the equations of their fields, a witness is taken out (`l2_cases_hyp`: a hypothesis
+that is a conjunction or an existence AS WRITTEN; `den` is not opened). -/
+elab "l2_cases_hyp" : tactic => Lean.Elab.Tactic.withMainContext do
+  for d in ← Lean.getLCtx do
+    if d.isImplementationDetail then continue
+    let t ← Lean.instantiateMVars d.type
+    if t.isAppOf ``Exists || t.isAppOf ``And then
+      let subgoals ← (← Lean.Elab.Tactic.getMainGoal).cases d.fvarId
+      Lean.Elab.Tactic.replaceMainGoal (subgoals.map (·.mvarId)).toList
+      return
+  Lean.throwError "l2_cases_hyp: no conjunction and no witness among the hypotheses"
+
 syntax "l2_hyps" : tactic
 macro_rules
-  | `(tactic| l2_hyps) => `(tactic| ((try injections); (repeat (cases ‹_ ∧ _›)); (try subst_vars)))
+  | `(tactic| l2_hyps) => `(tactic| ((try injections); (repeat l2_cases_hyp); (try subst_vars)))
 
 /-- **The hypotheses normalized to a fixed point**: `simp` with the encoders at every hypothesis, then `l2_hyps`,
 until neither moves (a substitution can make a test of another hypothesis decidable). -/

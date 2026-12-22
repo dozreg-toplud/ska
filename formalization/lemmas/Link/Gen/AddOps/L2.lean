@@ -22,6 +22,7 @@ namespace Gen.AddOps
 
 open Nock SkaModel SkaModel.Comp Compiler
 
+theorem fol0_fold : Pill.comp.add_ops.battery = fol0 := rfl
 
 /-- What the bell of `s6/comp/$/add-ops/$` knows of the context of its gate. -/
 abbrev add_ops_ctxK : K := K.slotP st [true, true] «s6/comp/$/add-ops/$».row.k
@@ -36,17 +37,13 @@ theorem «s6/comp/$/add-ops».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (Treap
     ∀ r, addOps o ops g = some r →
     ∀ (gul : Noun) (tr : Trace), minkR lib gul tr (C fol0 (C (C (A o) (listNoun Pole.toNoun ops)) (C bat (C (genNoun g fr) pay)))) fol0
       = some (Tone.zero (genNoun r.2 fr)) := by
-  unfold addOps
-  simp only [hrun, Bool.false_eq_true, ↓reduceIte]
-  intros
-  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))
-  all_goals (try contradiction)
-  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))
-  all_goals (try l2_ih)
-  all_goals (try subst_vars)
+  unfold addOps; intros
+  all_goals (obtain ⟨g_re, g_bo, g_id, g_drop, g_blocks, g_tags, g_cond⟩ := g; dsimp only at hrun; subst hrun)
+  all_goals (try (simp only [bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true] at *))
+  all_goals (try l2_hyps)
   all_goals (try rw [add_ops_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/comp/$/add-ops/$».nomm, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/add-ops/$».nomm, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold] | (rw [gotBy_l2 lib _ _ _ _ _ _ (by assumption)]) | (l2_peek <;> (try l2_norm [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) <;> try l2_simp [«s6/comp/$/add-ops/$».nomm, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) | l2_split_if))
+  all_goals (try l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold] | (rw [gotBy_l2 lib _ _ _ _ _ _ (by assumption)]) | (l2_peek <;> (try l2_norm [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) <;> try l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold])
   all_goals (try grind)
 
