@@ -39,6 +39,7 @@ structure WReg (g g' : Comp.Gen TM) (Lnd : List Nat) (req1 : List (Nat × Need))
   low : ∀ a, a < g.re → Lnd.count a + (reqFlat req1).count a = Lned.count a
   high : ∀ a, g.re ≤ a → Lnd.count a + (reqFlat req1).count a ≤ 1 ∧ ((a ∈ Lnd ∨ a ∈ reqFlat req1) → a < g'.re)
   src : ∀ rm ∈ req1, rm.1 ∈ Lnd ∧ g.re ≤ rm.1 ∧ rm.2 ≠ Need.none
+  sub : ∀ a ∈ reqFlat req1, a ∈ Lned
 
 theorem count_single_ne {a r : Nat} (h : a ≠ r) : [r].count a = 0 :=
   List.count_eq_zero_of_not_mem (fun hm => h (List.mem_singleton.mp hm))
@@ -47,12 +48,13 @@ theorem count_single_self (r : Nat) : [r].count r = 1 := by simp
 
 theorem wreg_nil (g : Comp.Gen TM) : WReg g g [] [] [] :=
   ⟨fun a _ => rfl, fun a _ => ⟨Nat.zero_le _, fun h => h.elim (fun h => absurd h List.not_mem_nil)
-    (fun h => absurd h List.not_mem_nil)⟩, fun rm h => absurd h List.not_mem_nil⟩
+    (fun h => absurd h List.not_mem_nil)⟩, fun rm h => absurd h List.not_mem_nil,
+    fun a h => absurd h List.not_mem_nil⟩
 
 /-- A register of the code's need that stays in the entry need. -/
 theorem wreg_old {g g' : Comp.Gen TM} {L M : List Nat} {q : List (Nat × Need)} (h : WReg g g' L q M) {r : Nat}
     (hr : r < g.re) : WReg g g' (r :: L) q (r :: M) := by
-  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_⟩
+  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_, fun a ha => List.mem_cons_of_mem _ (h.sub a ha)⟩
   · have e := h.low a ha
     rw [count_cons1 a r L, count_cons1 a r M]
     omega
@@ -70,7 +72,7 @@ theorem wreg_old {g g' : Comp.Gen TM} {L M : List Nat} {q : List (Nat × Need)} 
 /-- A new register in front of the entry need. -/
 theorem wreg_new {g g1 g' : Comp.Gen TM} {L M : List Nat} {q : List (Nat × Need)} (h : WReg g1 g' L q M)
     (e1 : g1.re = g.re + 1) (hle : g1.re ≤ g'.re) (hM : ∀ a ∈ M, a < g.re) : WReg g g' (g.re :: L) q M := by
-  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_⟩
+  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_, h.sub⟩
   · have e := h.low a (by omega)
     have e0 : [g.re].count a = 0 := count_single_ne (by omega)
     rw [count_cons1 a g.re L]
@@ -96,7 +98,12 @@ theorem wreg_new {g g1 g' : Comp.Gen TM} {L M : List Nat} {q : List (Nat × Need
 theorem wreg_two {g g1 g2 : Comp.Gen TM} {L1 L2 M1 M2 : List Nat} {q1 q2 : List (Nat × Need)}
     (h1 : WReg g g1 L1 q1 M1) (h2 : WReg g1 g2 L2 q2 M2) (hle1 : g.re ≤ g1.re) (hle2 : g1.re ≤ g2.re)
     (hM : ∀ a ∈ M2, a < g.re) : WReg g g2 (L1 ++ L2) (q2 ++ q1) (M1 ++ M2) := by
-  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_⟩
+  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_, fun a ha => ?_⟩
+  rotate_left 3
+  · rw [reqFlat_append] at ha
+    rcases List.mem_append.mp ha with ha | ha
+    · exact List.mem_append_right _ (h2.sub a ha)
+    · exact List.mem_append_left _ (h1.sub a ha)
   · have e1 := h1.low a ha
     have e2 := h2.low a (by omega)
     rw [reqFlat_append, List.count_append, List.count_append, List.count_append]
@@ -130,7 +137,7 @@ theorem wreg_two {g g1 g2 : Comp.Gen TM} {L1 L2 M1 M2 : List Nat} {q1 q2 : List 
 theorem wreg_one (g : Comp.Gen TM) (n : Need) (hlt : ∀ a ∈ flattenNeed n, a < g.re) (hne : n ≠ Need.none) :
     WReg g { g with re := g.re + 1 } [g.re] [(g.re, n)] (flattenNeed n) := by
   have erf : reqFlat [(g.re, n)] = flattenNeed n := by simp [reqFlat]
-  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_⟩
+  refine ⟨fun a ha => ?_, fun a ha => ?_, fun rm hrm => ?_, fun a ha => by rw [erf] at ha; exact ha⟩
   · rw [erf, count_single_ne (by omega)]
     omega
   · rw [erf]
