@@ -61,6 +61,10 @@ structure CallEnv where
   /-- `sof` of lines 3967 to 3974, on `made p sup`, `p`, `q`, the callee and
   `b-ned` (`+sound`, `+need-soft` and `+hinted` are not modelled yet). -/
   sof : Nomm → Nomm → Nomm → Bell → NeedOrd → Bool
+  /-- `(mean-konst b)` (round of 2026-12-22, Hoon 4603): the constant pushed for a deferred `%mean` instead
+  of its arm, a function of the bell and of `code.long-ska`: `+eval-finalized` of the bell says `pure` and
+  gives a product sock that is known whole; its data.  `none`: no constant. -/
+  konst : Bell → Option Noun
 
 variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 

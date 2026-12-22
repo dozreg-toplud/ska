@@ -1,5 +1,6 @@
 import lemmas.Total.SweepEnds
 import lemmas.Total.ShapeRun
+import lemmas.Total.KonstRet
 
 /-! # The statics of the driver's sweeps, from the table (track TOT, run thirteen, task 4)
 
@@ -123,30 +124,32 @@ theorem infoB_sub_callB : ∀ (nm : Nomm) (b : Bell), b ∈ infoB nm → b ∈ c
     exact Or.inr (hb.imp (ihp b) (ihq b))
 
 /-- **The bells whose need `+run-shape` asks for**: the callees of the direct calls, and of the `%mean`s where
-`+mean-konst` gives nothing (no constant, or the bell is not known to be pure). -/
-def needB (flag : Bell → Option Bool) : Nomm → List Bell
-  | Nomm.cons p q => needB flag p ++ needB flag q
+`+mean-konst` gives nothing.  `kon`: whether `+mean-konst` gives a constant for a bell (round of 2026-12-22, track
+RN1: `+mean-konst` takes the bell alone; the parameter was the table of the flags `pure`, read with the field `k`
+of the nomm). -/
+def needB (kon : Bell → Option Bool) : Nomm → List Bell
+  | Nomm.cons p q => needB kon p ++ needB kon q
   | Nomm.n0 _ => []
   | Nomm.n1 _ => []
-  | Nomm.n2 p q (some (b, _)) => b :: (needB flag p ++ needB flag q)
-  | Nomm.n2 p q Option.none => needB flag p ++ needB flag q
-  | Nomm.n3 p => needB flag p
-  | Nomm.n4 p => needB flag p
-  | Nomm.n5 p q => needB flag p ++ needB flag q
-  | Nomm.n6 p q r => needB flag p ++ (needB flag q ++ needB flag r)
-  | Nomm.n7 p q => needB flag p ++ needB flag q
-  | Nomm.n10 _ v q => needB flag v ++ needB flag q
-  | Nomm.n11s _ q _ => needB flag q
-  | Nomm.n11d _ h q _ => needB flag h ++ needB flag q
-  | Nomm.n12 p q => needB flag p ++ needB flag q
-  | Nomm.mean p b q _ k =>
-    (if k.isSome && flag b == some true then [] else [b]) ++ (needB flag p ++ needB flag q)
+  | Nomm.n2 p q (some (b, _)) => b :: (needB kon p ++ needB kon q)
+  | Nomm.n2 p q Option.none => needB kon p ++ needB kon q
+  | Nomm.n3 p => needB kon p
+  | Nomm.n4 p => needB kon p
+  | Nomm.n5 p q => needB kon p ++ needB kon q
+  | Nomm.n6 p q r => needB kon p ++ (needB kon q ++ needB kon r)
+  | Nomm.n7 p q => needB kon p ++ needB kon q
+  | Nomm.n10 _ v q => needB kon v ++ needB kon q
+  | Nomm.n11s _ q _ => needB kon q
+  | Nomm.n11d _ h q _ => needB kon h ++ needB kon q
+  | Nomm.n12 p q => needB kon p ++ needB kon q
+  | Nomm.mean p b q _ _ =>
+    (if kon b == some true then [] else [b]) ++ (needB kon p ++ needB kon q)
 
-/-- **(S-CALLED) from its callees**: a flag and a sock that is not `%void` for every callee of the nomm, a normal
-need for those whose need is asked. -/
+/-- **(S-CALLED) from its callees**: a flag, a return of `+mean-konst` and a sock that is not `%void` for every
+callee of the nomm, a normal need for those whose need is asked. -/
 theorem calledS_of {env : ShapeEnv} : ∀ nm : Nomm,
-    (∀ k, k ∈ callB nm → (∃ pu, env.pure k = some pu) ∧ k.less ≠ Sock.void) →
-    (∀ k, k ∈ needB env.pure nm → ∃ n, env.need k = some n ∧ NormO n) → CalledS env nm := by
+    (∀ k, k ∈ callB nm → ((∃ pu, env.pure k = some pu) ∧ ∃ kon, env.konst k = some kon) ∧ k.less ≠ Sock.void) →
+    (∀ k, k ∈ needB env.konst nm → ∃ n, env.need k = some n ∧ NormO n) → CalledS env nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -166,7 +169,7 @@ theorem calledS_of {env : ShapeEnv} : ∀ nm : Nomm,
       obtain ⟨b, key⟩ := bk
       exact ⟨(fun b' k' e => by
           cases e
-          exact ⟨(h _ List.mem_cons_self).1, g _ List.mem_cons_self, (h _ List.mem_cons_self).2⟩),
+          exact ⟨(h _ List.mem_cons_self).1.1, g _ List.mem_cons_self, (h _ List.mem_cons_self).2⟩),
         ihp (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
           (fun k hk => g k (List.mem_cons_of_mem _ (List.mem_append_left _ hk))),
         ihq (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
@@ -203,17 +206,14 @@ theorem calledS_of {env : ShapeEnv} : ∀ nm : Nomm,
       ihq (fun k hk => h k (List.mem_append_right _ hk)) (fun k hk => g k (List.mem_append_right _ hk))⟩
   | mean p b q body k ihp ihq =>
     intro h g
-    refine ⟨⟨(h b List.mem_cons_self).1, fun hk => g b ?_, (h b List.mem_cons_self).2⟩,
+    refine ⟨⟨(h b List.mem_cons_self).1.2, fun hk => g b ?_, (h b List.mem_cons_self).2⟩,
       ihp (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_left _ hk)))
         (fun k hk => g k (List.mem_append_right _ (List.mem_append_left _ hk))),
       ihq (fun k hk => h k (List.mem_cons_of_mem _ (List.mem_append_right _ hk)))
         (fun k hk => g k (List.mem_append_right _ (List.mem_append_right _ hk)))⟩
     refine List.mem_append_left _ ?_
-    cases k with
-    | none => simp
-    | some x =>
-      simp only [Comp.meanKonstS] at hk
-      simp [hk]
+    simp only [Comp.meanKonstS] at hk
+    simp [hk]
 
 /-! ## What is assumed of the table and of the cache -/
 
@@ -256,8 +256,8 @@ list of SCCs).  In the Hoon
 two (the bell of a `%mean` with a constant is never compiled), which is why `MeanOK` asks the need of such a bell
 only when `+mean-konst` gives nothing. -/
 def OrderOK (T : Drv.Tab) (scc order : List Bell) (nary : Drv.Tbl (Straight TM)) : Prop :=
-  ∀ b, b ∈ order → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB T.flag nm → T.hot k = Option.none → k ∉ scc →
-    ∃ s, Drv.get nary k = some s ∧ SNormO s.need
+  ∀ b, b ∈ order → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB (Drv.konS T) nm →
+    T.hot k = Option.none → k ∉ scc → ∃ s, Drv.get nary k = some s ∧ SNormO s.need
 
 /-- (SOUND-COD) at every depth for a nomm of the code table. -/
 theorem sndD_code {T : Drv.Tab} (h : TabOK T) : ∀ (d : Nat) (b : Bell) (m : Nomm), T.code b = some m →
@@ -281,7 +281,9 @@ theorem sweepStatics {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : 
   refine ⟨nm, hinl, ht.less b m hcode, ?_, ?_⟩
   · refine calledS_of nm (fun k hk => ?_) (fun k hk => ?_)
     · obtain ⟨m', hm'⟩ := hcall k hk
-      exact ⟨ht.flag k m' hm', ht.less k m' hm'⟩
+      obtain ⟨r, hr⟩ := konstOf_ret ht.a10 ht.closed ht.flag hm'
+      exact ⟨⟨ht.flag k m' hm', r.isSome, by show Drv.konS T k = _; unfold Drv.konS; rw [hr]; rfl⟩,
+        ht.less k m' hm'⟩
     show ∃ n, Drv.needOf T scc ml top c k = some n ∧ NormO n
     unfold Drv.needOf
     cases hh : T.hot k with

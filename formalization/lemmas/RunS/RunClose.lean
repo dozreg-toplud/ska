@@ -217,20 +217,20 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   /-- `[%mean p b q body k]` at `mono` `&` when `+mean-konst` gives no constant (sub-form 1 of SPEC-CASES 6.9,
   Hoon line 4310): compiled as the dynamic hint `[%11 [%mean p] q]`. -/
   | meanMono {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun} :
-      meanKonst env b k = none → Cls env snd code true sf sup p → Cls env snd code true sf sup q →
+      meanKonst env b = none → Cls env snd code true sf sup p → Cls env snd code true sf sup q →
         Cls env snd code true sf sup (Nomm.mean p b q body k)
   /-- `[%mean p b q body k]` when `+mean-konst` gives a constant `n` (sub-form 2 of SPEC-CASES 6.9, Hoon lines
   4303 to 4343 at `konst` `[~ n]`), in both modes: the trap formula runs toward an empty need, the ops are
   `%hcp n` and `%hce n`.  Since 2026-12-16 (Fable). -/
   | meanKonst {m sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
-      (n : Noun) : meanKonst env b k = some n → Cls env snd code m sf sup p → Cls env snd code m sf sup q →
+      (n : Noun) : meanKonst env b = some n → Cls env snd code m sf sup p → Cls env snd code m sf sup q →
         Cls env snd code m sf sup (Nomm.mean p b q body k)
   /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is sound (sub-form 3 of SPEC-CASES 6.9, Hoon
   lines 4303 to 4343 at `konst` `~`, when `+sound` of `p` and the need of the arm holds): no soft call; the trap
   formula runs toward the need of the arm, the ops are `%hmp` and `%hme` on its registers.  Since 2026-12-16
   (Fable).  The class has the argument `snd` since then: `+sound` is asked of the trap formula itself. -/
   | meanSound {sf : Bool} {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
-      (bNed : NeedOrd) : meanKonst env b k = none → env.need b = some bNed → snd p bNed = true →
+      (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = true →
         Cls env snd code false sf sup p → Cls env snd code false sf sup q → Cls env snd code false sf sup (Nomm.mean p b q body k)
   /-- the deferred `[%mean p b q body k]` at `mono` `|` whose trap is not sound (sub-form 3 of SPEC-CASES 6.9,
   Hoon lines 4329 to 4336, when `+sound` of `p` and the need of the arm is false): a soft call of kind `%mean`,
@@ -242,7 +242,7 @@ inductive Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell →
   2026-12-16 (Fable); the premise `TrapCell code p b` of that day could not hold and left in run eighteen of
   track FIN. -/
   | meanSoft {sup : Option Nomm} {p q : Nomm} {b : Bell} {body : Noun} {k : Option Noun}
-      (bNed : NeedOrd) : meanKonst env b k = none → env.need b = some bNed → snd p bNed = false →
+      (bNed : NeedOrd) : meanKonst env b = none → env.need b = some bNed → snd p bNed = false →
         Drv.sockNorm b.less = true → b.less ≠ Sock.void →
         Cls env snd code false true sup p → Cls env snd code false true sup q →
         Cls env snd code false true sup (Nomm.mean p b q body k)
@@ -301,10 +301,10 @@ otherwise), and, when the trap is not sound, the two facts of the bell that `Cls
 theorem Cls.mean_any {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
     {sup : Option Nomm} {p q : Nomm} (hp : Cls env snd code false true sup p)
     (hq : Cls env snd code false true sup q) (b : Bell) (body : Noun) (k : Option Noun)
-    (hn : Comp.meanKonst env b k = none → ∃ n, env.need b = some n ∧
+    (hn : Comp.meanKonst env b = none → ∃ n, env.need b = some n ∧
       (snd p n = false → Drv.sockNorm b.less = true ∧ b.less ≠ Sock.void)) :
     Cls env snd code false true sup (Nomm.mean p b q body k) := by
-  cases hk : Comp.meanKonst env b k with
+  cases hk : Comp.meanKonst env b with
   | some n => exact Cls.meanKonst n hk hp hq
   | none =>
     obtain ⟨n, hb, hT⟩ := hn hk
@@ -385,7 +385,7 @@ theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code :
     exact Cls.twelve (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
   | Nomm.mean p b q body k, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
-    cases hk : Comp.meanKonst env b k with
+    cases hk : Comp.meanKonst env b with
     | none => exact Cls.meanMono hk (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
     | some n => exact Cls.meanKonst n hk (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
 
@@ -408,7 +408,7 @@ def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → O
   | Nomm.n11d _ h q _ => ClsSide env snd code h ∧ ClsSide env snd code q
   | Nomm.n12 p q => ClsSide env snd code p ∧ ClsSide env snd code q
   | Nomm.mean p b q _ k => ClsSide env snd code p ∧ ClsSide env snd code q ∧
-      (Comp.meanKonst env b k = none → ∃ n, env.need b = some n ∧
+      (Comp.meanKonst env b = none → ∃ n, env.need b = some n ∧
         (snd p n = false → Drv.sockNorm b.less = true ∧ b.less ≠ Sock.void))
 
 /-- **At `mono` `|` every nomm with `ClsSide` is in `Cls`**, at `sf` true, compiled under any `sup`. -/

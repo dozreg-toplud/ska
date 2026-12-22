@@ -54,8 +54,8 @@ theorem callLS_cong (env : CallEnv) (n : Bell → Option NeedOrd)
     rfl
 
 /-- `+mean-konst` does not read `need`. -/
-theorem meanKonst_withNeed (env : CallEnv) (n : Bell → Option NeedOrd) (b : Bell) (k : Option Noun) :
-    meanKonst (withNeed env n) b k = meanKonst env b k := rfl
+theorem meanKonst_withNeed (env : CallEnv) (n : Bell → Option NeedOrd) (b : Bell) :
+    meanKonst (withNeed env n) b = meanKonst env b := rfl
 
 /-- **(ENV-CONG) of the `+run` model** at `mono` `|`. -/
 theorem runLCS2_cong (env : CallEnv) (n : Bell → Option NeedOrd) (snd : Nomm → NeedOrd → Bool) :
