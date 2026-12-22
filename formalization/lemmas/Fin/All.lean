@@ -18,6 +18,7 @@ import lemmas.Fin.FinDetPoke
 import lemmas.Fin.FinClosed
 import lemmas.Fin.FinRoot
 import lemmas.Fin.FinClsSide
+import lemmas.Fin.FinCapeNorm
 import lemmas.Fin.FinContract
 import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
