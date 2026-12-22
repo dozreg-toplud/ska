@@ -187,6 +187,7 @@ import lemmas.Total.KerfShape
 import lemmas.Total.LaxOrd
 import lemmas.Total.LiftS
 import lemmas.Total.MeanColdReg
+import lemmas.Total.MeanGraph
 import lemmas.Total.MeanOpen
 import lemmas.Total.MergeMid
 import lemmas.Total.MsgKept
@@ -331,6 +332,7 @@ import lemmas.Total.SoftRe
 import lemmas.Total.SoftStepCall
 import lemmas.Total.SoftStepCases
 import lemmas.Total.SoftStepCut
+import lemmas.Total.SoftStepMean
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.SoftStepTail
 import lemmas.Total.SoftStepTries
