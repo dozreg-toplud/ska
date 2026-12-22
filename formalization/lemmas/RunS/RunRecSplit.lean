@@ -217,6 +217,137 @@ theorem split_recW {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
   obtain ⟨c0, hc0⟩ := isSome_get (hok1.sofp t.o p hp)
   exact (a7 t ht p c0 hp hc0).2
 
+/-- **(REC-W) across one step of `+into` at a block** that is no block of a bond. -/
+theorem into_step_recW {s : GenSf TM} {gb : Gen TM} {axe o : Nat} {sur sd sr : Sure LS} (hok : StOK s)
+    (hs : intoSure axe sur o s.g = some ((sd, sr), gb))
+    (hnd : (flattenNeed sur.ned).Nodup) (hlt : ∀ x ∈ flattenNeed sur.ned, x < s.g.re)
+    (hnc : ∀ x ∈ flattenNeed sur.ned, HoonMap.get s.g.cond x = none)
+    (hts : HoonMap.get s.soft o = none) (hW : RecW s) : RecW ⟨gb, s.soft, s.sofp⟩ := by
+  obtain ⟨lr, hl, hlr, hn⟩ := intoSure_some hs
+  obtain ⟨_, sibs, C, Mu, I, enr, P0⟩ := intoNeed_specL hn hok.nodrop hnd hlt
+  obtain ⟨_, _, hregn0, hKf, _⟩ := I.facts hnd hlt
+  have P : Prep (at1 o (C ++ Mu)) s.g gb := P0
+  have hcK : ∀ x, ∀ p ∈ at1 o (C ++ Mu) x, p ∈ C ++ Mu := fun x p hp => by
+    unfold at1 at hp
+    by_cases hx : x = o
+    · rw [if_pos hx] at hp; exact hp
+    · rw [if_neg hx] at hp; cases hp
+  have hunp := unpM_prep P (fun x p hp y hy => by
+    rcases ((hKf p (hcK x p hp)).2 y hy).2 with h | h
+    · exact hnc y h
+    · exact cond_none_of_ge hok h)
+  refine hW.prepU (s' := ⟨gb, s.soft, s.sofp⟩) rfl (at1 o (C ++ Mu)) hunp (fun o' c hc p hp => ?_)
+  unfold at1 at hp
+  rw [if_neg (fun e => by rw [e, hts] at hc; cases hc)] at hp
+  cases hp
+
+set_option maxHeartbeats 800000 in
+/-- **(REC-W) across `+soft-into`**: the ops that it puts in front of the block of the bond write registers of
+the need of the entry, which nothing wrote, and new registers. -/
+theorem softInto_recW {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : List (LazyEnt LS)}
+    (h : softInto e axe s = some ((bh, bt), s')) (hok : StOK s) (hnl : noLax e.sure.ned = true)
+    (hnd : (flattenNeed e.sure.ned).Nodup) (hreg : ∀ r ∈ flattenNeed e.sure.ned, r < s.g.re)
+    (hnc : ∀ r ∈ flattenNeed e.sure.ned, HoonMap.get s.g.cond r = none)
+    (hN : ∀ r ∈ flattenNeed e.sure.ned, NoDef s r) (hW : RecW s) : RecW s' := by
+  obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, nd, sibs, I, hLn⟩ :=
+    softInto_gate h hok hnl hnd hreg
+  obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
+    mk_ok hok hg hprep (fun q hq x hx => (hK q hq x hx).1) I.pure hmk hPl hperm
+  have hunp1 : unpM s'.g = unpM g1 := by rw [hgg]; rfl
+  have hu := unpM_prep hprep (fun z q hq y hy => by
+      by_cases hz : z = p.o
+      · rw [if_pos hz] at hq
+        rcases (hK q hq y hy).2 with h2 | h2
+        · exact hnc y h2
+        · exact cond_none_of_ge hok h2
+      · rw [if_neg hz] at hq; cases hq)
+  refine hW.prepU hsoft (fun z => if z = p.o then K else []) (fun o' => by rw [hunp1]; exact hu o')
+    (fun o' c hc q hq d hd => ?_)
+  have hqK : q ∈ K := by
+    by_cases hz : o' = p.o
+    · rw [if_pos hz] at hq; exact hq
+    · rw [if_neg hz] at hq; cases hq
+  rcases (I.dfs hnd hreg hnl q hqK d hd).1 with h1 | h1
+  · exact hN d h1
+  · exact NoDef.of_ge hok h1
+
+set_option maxHeartbeats 1600000 in
+/-- **(REC-W) across a walk of `+into`**, when nothing wrote the registers of the needs of the walk ((ONCE)). -/
+theorem IntW.recW {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s' T → StOK s →
+    (T.flatMap Wst.regs).Nodup → (∀ x ∈ T.flatMap Wst.regs, x < s.g.re) →
+    (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
+    (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
+    (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
+    (∀ x ∈ T.flatMap Wst.regs, NoDef s x) → RecW s → RecW s'
+  | [], s, s', M, _, _, _, _, _, _, _, _, _, _, hW => by
+    cases M
+    exact hW
+  | t :: T, s, s', M, hok, hnd, hlt, hnc, hT, hlabs, hpc, hPl, hNb, hN, hW => by
+    have hnd' : (t.regs ++ T.flatMap Wst.regs).Nodup := hnd
+    obtain ⟨nd1, nd2, nd3⟩ := List.nodup_append.1 hnd'
+    have hlt1 : ∀ x ∈ t.regs, x < s.g.re := fun x hx =>
+      hlt x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hlt2 : ∀ x ∈ T.flatMap Wst.regs, x < s.g.re := fun x hx =>
+      hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hnc1 : ∀ x ∈ t.regs, HoonMap.get s.g.cond x = none := fun x hx =>
+      hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hnc2 : ∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none := fun x hx =>
+      hnc x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hN1 : ∀ x ∈ t.regs, NoDef s x := fun x hx =>
+      hN x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hN2 : ∀ x ∈ T.flatMap Wst.regs, NoDef s x := fun x hx =>
+      hN x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hlabs' : (t.o :: T.map (·.o)).Nodup := hlabs
+    obtain ⟨hl1, hl2⟩ := List.nodup_cons.1 hlabs'
+    have key : ∀ (s1 : GenSf TM), IntW axe s1 s' T → StOK s1 → s1.g.cond = s.g.cond → s.g.bo ≤ s1.g.bo →
+        s.g.re ≤ s1.g.re → s1.soft = s.soft →
+        (∀ l, l < s.g.bo → l ≠ t.o → HoonMap.get s1.sofp l = HoonMap.get s.sofp l) →
+        (∀ x ∈ T.flatMap Wst.regs, NoDef s1 x) → RecW s1 → RecW s' := by
+      intro s1 rest hok1 hc1 hb1 hr1 hso1 hsp hNs hW1
+      exact IntW.recW T rest hok1 nd2 (fun x hx => Nat.lt_of_lt_of_le (hlt2 x hx) hr1)
+        (fun x hx => by rw [hc1]; exact hnc2 x hx)
+        (fun t' ht' => Nat.lt_of_lt_of_le (hT t' (List.mem_cons_of_mem _ ht')) hb1) hl2
+        (fun t' ht' hs => hpc t' (List.mem_cons_of_mem _ ht') (by
+          rw [← hsp t'.o (hT t' (List.mem_cons_of_mem _ ht'))
+            (fun e => hl1 (by rw [← e]; exact List.mem_map.2 ⟨t', ht', rfl⟩))]
+          exact hs))
+        (fun t' ht' o' c hc => hPl t' (List.mem_cons_of_mem _ ht') o' c (by rw [← hso1]; exact hc))
+        (fun t' ht' => by rw [hso1]; exact hNb t' (List.mem_cons_of_mem _ ht'))
+        hNs hW1
+    cases M with
+    | @blk _ _ gb o sur sh st hs ts _ hn step hh ht rest =>
+      have hts := hNb (⟨o, sur, hs, ts⟩ : Wst) (by simp)
+      obtain ⟨hok1, hcd, hbo, hre, hrg, hstp⟩ := into_step_nodef hok step nd1 hlt1 hnc1
+        hts (hPl (⟨o, sur, hs, ts⟩ : Wst) (by simp))
+      exact key ⟨gb, s.soft, s.sofp⟩ rest hok1 hcd (Nat.le_of_eq hbo.symm) hre rfl (fun _ _ _ => rfl)
+        (fun x hx => hstp x (hN2 x hx) (Or.inr (Or.inl ⟨hlt2 x hx, fun hxt => nd3 x hxt x hx rfl⟩)))
+        (into_step_recW hok step nd1 hlt1 hnc1 hts hW)
+    | @lab _ s1 _ e bh bt _ hl step rest =>
+      have hnl : noLax e.sure.ned = true :=
+        hpc (⟨e.o, e.sure, entKeys bh, entKeys bt⟩ : Wst) (by simp) hl
+      obtain ⟨p, hp, hok1, hso, hcd, hbo, hre, _, hsp, _, _, _, hrg, _, _, _⟩ :=
+        softInto_st step hok hnl nd1 hlt1 hnc1
+      exact key s1 rest hok1 hcd hbo hre hso hsp
+        (fun x hx => softInto_nodef step hok hnl nd1 hlt1 hnc1 (hN2 x hx)
+          (Or.inr (Or.inl ⟨hlt2 x hx, fun hxt => nd3 x hxt x hx rfl⟩)))
+        (softInto_recW step hok hnl nd1 hlt1 hnc1 hN1 hW)
+
+/-- **(REC-W) across `+into`** toward a goal whose entries are in the class `ShQ`. -/
+theorem into_recW {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) (hW : RecW s) : RecW s' := by
+  obtain ⟨rfl, T, M, k1, _, _⟩ := intoLS_intW h hok
+  obtain ⟨hok1, a1, a2, a3, a4, a5, a6, a7, a8⟩ := walk_hyps _ rfl hok G hlax hkeys hSh k1
+  obtain ⟨b1, b3⟩ := walk_hyps_rec _ rfl hok G k1
+  refine IntW.recW _ M hok1 a2 a3 a4 (fun t ht => (a5 t ht).1) a6 (fun t ht hs => ?_) a8 b1 b3
+    (hW.frame rfl (BFr.emit hok _))
+  obtain ⟨p, hp⟩ := isSome_get hs
+  obtain ⟨c0, hc0⟩ := isSome_get (hok1.sofp t.o p hp)
+  exact (a7 t ht p c0 hp hc0).2
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -225,3 +356,7 @@ open Formalization.SkaModel.RunSpec in
 #print axioms SplW.recW
 open Formalization.SkaModel.RunSpec in
 #print axioms split_recW
+open Formalization.SkaModel.RunSpec in
+#print axioms IntW.recW
+open Formalization.SkaModel.RunSpec in
+#print axioms into_recW
