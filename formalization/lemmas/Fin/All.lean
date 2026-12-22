@@ -6,6 +6,7 @@ import lemmas.Fin.FinCoBlock
 import lemmas.Fin.FinCoSim
 import lemmas.Fin.FinCompose
 import lemmas.Fin.FinDetLaw
+import lemmas.Fin.FinDetTree
 import lemmas.Fin.FinDetSame
 import lemmas.Fin.FinEnvC
 import lemmas.Fin.FinEnvCong

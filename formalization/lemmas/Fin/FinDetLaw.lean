@@ -605,12 +605,12 @@ theorem det_safe {n : Nat} {h : Nomm} (hs : safeNomm h = true) (l : Laze S) :
 
 /-- **`[%2 p q [b k]]`.**  `hcal`: the nomm of the callee, at the fuel of the parts, on two subjects that fit
 the bell and are related as the goal of `p` relates them. -/
-theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun} {nb : Nomm}
-    {g gp : GoalS S} {l : Laze S} (hnb : code b = some nb) (hp : DetAt code n p gp l)
+theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : Option Noun}
+    {g gp : GoalS S} {l : Laze S} (hp : DetAt code n p gp l)
     (hq : safeFolFol q = true ∨ DetAt code n q (GoalS.next noneL) l)
-    (hcal : ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits b.less s → SkaModel.Fits b.less s' →
-      RelV gp s s' → t.map blurFrame = t'.map blurFrame → nommF libT (A 0) code n t s nb = some r →
-      ∃ r', nommF libT (A 0) code n t' s' nb = some r' ∧ RelO g r r') :
+    (hcal : ∀ nb, code b = some nb → ∀ (s s' : Noun) (t t' : Trace) (r : Tone), SkaModel.Fits b.less s →
+      SkaModel.Fits b.less s' → RelV gp s s' → t.map blurFrame = t'.map blurFrame →
+      nommF libT (A 0) code n t s nb = some r → ∃ r', nommF libT (A 0) code n t' s' nb = some r' ∧ RelO g r r') :
     DetAt code (n + 1) (Nomm.n2 p q (some (b, k))) g l := by
   intro x y t t' r fx fy hl ht hr
   obtain ⟨fxp, fxq, sx, nbx, hnbx, fitx⟩ := fx.direct hc
@@ -621,8 +621,8 @@ theorem det_call (hc : CodeOK libT code) {n : Nat} {p q : Nomm} {b : Bell} {k : 
   have fin : (code b).bind (fun nb => nommF libT (A 0) code n t s nb) = some r →
       ∃ r', (code b).bind (fun nb => nommF libT (A 0) code n t' s' nb) = some r' ∧ RelO g r r' := by
     intro hk2
-    rw [hnb] at hk2 ⊢
-    exact hcal s s' t t' r (fitx n t s es) (fity n t' s' es') hs ht hk2
+    rw [hnbx] at hk2 ⊢
+    exact hcal nbx hnbx s s' t t' r (fitx n t s es) (fity n t' s' es') hs ht hk2
   rcases hq with hq | hq
   · cases hqx : nommF libT (A 0) code n t x q with
     | none => rw [hqx] at hk; cases hk
