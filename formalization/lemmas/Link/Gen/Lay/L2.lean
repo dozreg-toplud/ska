@@ -20,6 +20,10 @@ namespace Gen.Lay
 
 open Nock SkaModel SkaModel.Comp Compiler
 
+theorem fol0_fold : (C (A 6) x71) = fol0 := rfl
+theorem fol1_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 1)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) (C Pill.nhc636118663aa (C (C (A 0) (A 12)) (C (A 8) (C (C (A 8) (C (C (A 9) (C (A 22) (C (A 0) (A 524287)))) Pill.comp.h71fd9e0501bb)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 2)) (C (A 0) (A 2)))) x429)))))))))) = fol1 := rfl
+theorem fol2_fold : (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 12)))) (C (C (A 0) (A 13)) (C (A 6) (C (C (A 5) (C (C (A 1) (A 120)) (C (A 0) (A 13)))) (C (C (A 0) (A 12)) (C (A 6) x75))))))) = fol2 := rfl
+
 /-- What the bell of `s6/lay-join/$` knows of the context of its gate. -/
 abbrev lay_join_ctxK : K := K.slotP st [true, true] «s6/lay-join/$».row.k
 
@@ -42,11 +46,10 @@ theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction layJoin a b <;> intros
-  all_goals (try simp +zetaDelta [layNoun] at *)
+  all_goals (try l2_norm [layNoun])
   all_goals (try rw [lay_join_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lay-join/$».nomm, layNoun])
-  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-join/$».nomm, layNoun])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-join/$».nomm, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-join/$».nomm, layNoun]) | (rw [lay_join_run lib _ _ (by den_fit)]) | l2_split_if)))
+  all_goals (try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-join/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -73,11 +76,10 @@ theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction laySlot a axe <;> intros
-  all_goals (try simp +zetaDelta [layNoun] at *)
+  all_goals (try l2_norm [layNoun])
   all_goals (try rw [lay_slot_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lay-slot/$».nomm, layNoun])
-  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-slot/$».nomm, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun]) | (rw [lay_slot_run lib _ _ (by den_fit)]) | l2_split_if)))
+  all_goals (try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun]) <;> try l2_simp [«s6/lay-slot/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -109,9 +111,8 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
   all_goals (try l2_ih)
   all_goals (try subst_vars)
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
-  all_goals (try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel])
-  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun, layHed, layTel] at *) <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun, layHed, layTel] at *) <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel]) | (rw [lay_edit_run lib _ _ (by den_fit)]) | l2_split_if)))
+  all_goals (try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel])
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try l2_norm [layNoun, layHed, layTel]) <;> try l2_simp [«s6/lay-edit/$».nomm, fol0_fold, fol1_fold, fol2_fold, layNoun, layHed, layTel]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel])
   all_goals (try grind)
 

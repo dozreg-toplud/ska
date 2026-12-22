@@ -37,6 +37,7 @@ DECS = {
     'lay': ('layDec', 'LayIs', ['LayIs', 'layDec', 'layDec_layNoun', 'layIs_layNoun']),
 }
 # per arm, what the defaults do not give: model (the function), imports, recursive (default True),
+# again (the Hoon recurses where the model does not, as `$(a b, b a)`: layer one is applied again),
 # partial (the model returns an Option: the theorem is stated where it returns), extra (simp lemmas),
 # pre (tactic lines before the script: the facts about callees outside the table)
 SPEC = {
@@ -45,7 +46,7 @@ SPEC = {
     's6/lay-slot/$': dict(hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)', '(h0 : axe ≠ 0)'],
                           pre=['have hmp : ∀ a, 2 ≤ a → ¬ mas a = 0 := fun a h => Nat.pos_iff_ne_zero.mp (mas_pos a h)'],
                           disch='first | omega | (apply hmp; omega)'),
-    's6/uni-need-ord/$': dict(model='uniOrd', extra=['consOrd', 'uniBoth']),
+    's6/uni-need-ord/$': dict(model='uniOrd', extra=['consOrd', 'uniBoth'], again=True),
     's6/lax-ord/$': dict(extra=['laxSh', 'laxSt', 'ordHed', 'ordTel', 'consOrd', 'layHed', 'layTel']),
     's6/lay-edit/$': dict(partial=True, extra=['layHed', 'layTel'], hyps=['(hl1 : slot? 131071 ctx = some Pill.layer1)']),
 }
@@ -135,6 +136,13 @@ def main():
         out += ['theorem row%d_run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st «row%d/».row.k x) :' % (r, r),
                 '    minkR lib gul t x fol%d = nommG lib gul t x «row%d/».nomm :=' % (r, r),
                 '  (show st.env «row%d/».row.f = fol%d by kernel_rfl) ▸ «row%d/».run lib gul t hx' % (r, r, r), '']
+    # a formula written out in a nomm (the battery of a callee) is folded to its name
+    folds = []
+    for fj, body in re.findall(r'^def fol(\d+) : Noun := (.*)$', links, re.M):
+        if not re.fullmatch(r'[A-Za-z_.0-9]+', body.strip()):
+            out += ['theorem fol%s_fold : %s = fol%s := rfl' % (fj, body.strip(), fj)]
+            folds.append('fol%s_fold' % fj)
+    out += ['']
     rowsimp = ', '.join('row%d_run' % r for r in rows)
     rownomm = ['«row%d/».nomm' % r for r in rows]
     for arm in arms:
@@ -158,7 +166,7 @@ def main():
         for t in tys + [rty]:
             for s in t[2]:
                 if s not in simps: simps.append(s)
-        simps = ['%s.nomm' % q] + rownomm + simps + sp.get('extra', [])
+        simps = ['%s.nomm' % q] + rownomm + folds + simps + sp.get('extra', [])
         sl = ', '.join(simps)
         t = short.replace('-', '_')
         out += ['/-- What the bell of `%s` knows of the context of its gate. -/' % arm,
@@ -185,44 +193,52 @@ def main():
             if cn in STDLIB and int(cj) in called_rows(links, '%s.nomm' % q):
                 out += ['  ' + l.format(j=cj) for l in STDLIB[cn]]
                 facts.append(STDFACT[cn].format(j=cj))
-        decsimps = []
+        decsimps = []; rwfacts = []
         callees = called_rows(links, '%s.nomm' % q)
-        for (cj, hn, lines_, ds) in done:
+        for (cj, hn, lines_, ds, nargs) in done:
             if cj not in callees: continue
             out += ['  ' + l for l in lines_]
-            facts.append(hn)
+            rwfacts.append((hn, nargs))
             decsimps += [x for x in ds if x not in decsimps]
         if sp.get('recursive', True):
             out += ['  fun_induction %s <;> intros' % call]
         else:
             out += ['  unfold %s; intros' % model]
+        if decsimps:
+            simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
+            sl = ', '.join(simps)
         fl = ', '.join(facts + ['*'])
-        ex = ', '.join(simps[1 + len(rownomm):])     # the encoders and what the arm adds: for the hypotheses
+        ex = ', '.join(simps[1 + len(rownomm) + len(folds):])     # the encoders and what the arm adds: for the hypotheses
         steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
                   '  all_goals (try contradiction)',
                   '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',
                   '  all_goals (try l2_ih)',
                   '  all_goals (try subst_vars)'] if sp.get('partial') else []) + [
-                '  all_goals (try simp +zetaDelta [%s] at *)' % ex if not sp.get('partial') else None,
+                '  all_goals (try l2_norm [%s])' % ex if not sp.get('partial') else None,
                 '  all_goals (try rw [%s_run lib _ _ (by den_fit)])' % t,
                 '  all_goals (try l2_simp [%s])' % sl,
-                '  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [%s] at *) <;> try l2_simp [%s])))' % (ex, sl),
-                '  all_goals (try (repeat\' split) <;> simp_all [%s])' % ', '.join(x for x in simps[1 + len(rownomm):]),
+
+                '  all_goals (try (repeat\' split) <;> simp_all [%s])' % ', '.join(x for x in simps[1 + len(rownomm) + len(folds):]),
                 '  all_goals (try grind)', '']
         steps = [x for x in steps if x is not None]
-        if facts or rows:
+        if True:
+            # THE LOOP: one step per goal and round, in this order: run the nomm (the induction hypotheses are in
+            # `*`); a row with no arm name; a callee's fact; LAZILY open the value that the next step reads
+            # (`l2_peek`); layer one again; a test that the hypotheses do not settle.  It ends when no goal moves.
             i = [k for k, x in enumerate(steps) if 'simp_all' in x][-1]
             alts = ['l2_simp [%s]' % sl]
             for r in rows: alts.append('(rw [row%d_run lib _ _ (by den_fit)])' % r)
             dis = sp.get('disch', 'omega')
-            if decsimps:
-                dis = 'first | %s | (simp [%s])' % (dis.replace('first | ', ''), ', '.join(decsimps + simps[1 + len(rownomm):]))
-            if facts: alts.append('(simp (disch := %s) [%s])' % (dis, ', '.join(facts + decsimps + ['*'])))
-            alts.append('(l2_peek <;> (try simp +zetaDelta [%s] at *) <;> try l2_simp [%s])' % (ex, sl))
+            if facts: alts.append('(simp (disch := %s) [%s])' % (dis, ', '.join(facts + ['*'])))
+            # a callee of this file: its fact on nouns, by `rw` (the side goals: the nouns are encodings)
+            dd = 'simp [%s]' % ', '.join(decsimps + simps[1 + len(rownomm) + len(folds):])
+            for hn, nargs in rwfacts:
+                alts.append('(rw [%s %s %s])' % (hn, ' '.join(['_'] * nargs), ' '.join(['(by %s)' % dd] * nargs)))
+            alts.append('(l2_peek <;> (try l2_norm [%s]) <;> try l2_simp [%s])' % (ex, sl))
             # the Hoon recurses where the model does not (`$(a b, b a)`): layer one again
-            alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
+            if sp.get('again'): alts.append('(rw [%s_run lib _ _ (by den_fit)])' % t)
             alts.append('l2_split_if')
-            steps[i:i] = ['  iterate %d (all_goals (try (first | %s)))' % (sp.get('rounds', 8), ' | '.join(alts))]
+            steps[i:i] = ['  l2_rounds %d (any_goals (first | %s))' % (sp.get('rounds', 40), ' | '.join(alts))]
         out += [x for x in steps if x is not None]
         # the fact of this arm for the callers after it in the file: on nouns that are encodings
         if all(mo in DECS for (_, mo) in args) and not sp.get('partial') and not sp.get('hyps'):
@@ -239,7 +255,7 @@ def main():
             alld = []
             for d in ds:
                 alld += [x for x in d[2] if x not in alld]
-            done.append((j, hn, fl_, alld))
+            done.append((j, hn, fl_, alld, len(args)))
     out += ['#print axioms %s' % t for t in thms]
     out += ['', 'end Gen.%s' % table, 'end Link', 'end Formalization', '']
     p = os.path.join(FORM, 'lemmas', 'Link', 'Gen', table, 'L2.lean')
