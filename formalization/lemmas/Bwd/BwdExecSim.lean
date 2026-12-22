@@ -14,13 +14,18 @@ with no law opened:
 * `OracleSim T P I A B`: from two states related by `I`, the oracle `B` answers every call that `A` answers at a
   trace of `P`, with a tone related by `T`, into related states.
 * `execEntry_sim`: **where the code returns under `A`, it returns under `B`**, a related tone, related states.
-* `OracleSimE`, `execEntry_simE`: the same with an ESCAPE: at a call `B` may answer a fixed tone `e` that is not a
+* `OracleSimE`, `execEntry_simE`: the same AT ONE SCRY GATE (a parameter since run four: a run passes one gate to
+  all its calls) and with an ESCAPE: at a call `B` may answer a fixed tone `e` that is not a
   product, in the place of a related tone; the run under `B` then returns `e`.  `execEntry_sim` is the case with
   no escape.  (For the converse: `B` = the reference at the calls on a subject that fits, `e` at the others.)
 
 Both runs carry the SAME trace at every call (the same code pushes the same frames, and an answer that is not a
 product ends the run), so `OracleSim.call` is asked at one trace; `P` is what the interpreter alone knows of that
 trace: it is closed under a push of any frame and under a pop.
+
+`Oracle.escAt G e B`, `OracleSimE.escAt`: a simulation that holds only at the traces of a set `G` that is NOT
+closed under a push (the traces that stand for a trace of `+mink`) is a simulation at every trace into `B` with
+the escape at a trace outside `G`.
 
 `toneSim_map`: "equal after a map of the frames of a crash trace" is one such `T` for every map of frames; with
 `blurFrame` of `lemmas/Run/Run.lean` it is the relation "equal up to the content of mean frames" of the laws
@@ -45,16 +50,17 @@ structure ToneSim (T : Tone → Tone → Prop) : Prop where
   /-- the crash of a `%nok` goes on top of the trace of the caller -/
   app : ∀ t a b, T a b → T (Tone.app t a) (Tone.app t b)
 
-/-- **`B` answers what `A` answers, or (under `E`) escapes**: as `OracleSim`, but at a call `B` may answer the
-tone `e` in the place of a related one, when `E` holds.  The run under `B` then ends with `e` (`execEntry_simE`).
-An oracle that is the reference at the calls it knows and `e` at the others is of this kind. -/
+/-- **`B` answers what `A` answers, or (under `E`) escapes, at the scry gate `g`**: as `OracleSim`, but at ONE
+gate (a run passes the same gate to every call), and at a call `B` may answer the tone `e` in the place of a
+related one, when `E` holds.  The run under `B` then ends with `e` (`execEntry_simE`).  An oracle that is the
+reference at the calls it knows and `e` at the others is of this kind. -/
 structure OracleSimE (T : Tone → Tone → Prop) (P : Trace → Prop) (I : σ → τ → Prop) (E : Prop) (e : Tone)
-    (A : Oracle σ) (B : Oracle τ) : Prop where
-  call : ∀ s q b m vals t gul ton s', I s q → P t → A.call s b m vals t gul = some (ton, s') →
-    (∃ ton' q', B.call q b m vals t gul = some (ton', q') ∧ T ton ton' ∧ I s' q') ∨
-    (E ∧ ∃ q', B.call q b m vals t gul = some (e, q'))
-  nok : ∀ s q u f gul ton s', I s q → A.nok s u f gul = some (ton, s') →
-    ∃ ton' q', B.nok q u f gul = some (ton', q') ∧ T ton ton' ∧ I s' q'
+    (g : Noun) (A : Oracle σ) (B : Oracle τ) : Prop where
+  call : ∀ s q b m vals t ton s', I s q → P t → A.call s b m vals t g = some (ton, s') →
+    (∃ ton' q', B.call q b m vals t g = some (ton', q') ∧ T ton ton' ∧ I s' q') ∨
+    (E ∧ ∃ q', B.call q b m vals t g = some (e, q'))
+  nok : ∀ s q u f ton s', I s q → A.nok s u f g = some (ton, s') →
+    ∃ ton' q', B.nok q u f g = some (ton', q') ∧ T ton ton' ∧ I s' q'
 
 /-- **`B` answers what `A` answers**: from states related by `I`, at a trace of `P`, a tone related by `T`, into
 related states. -/
@@ -193,7 +199,7 @@ theorem afterCall_esc {e : Tone} (he : ∀ p, e ≠ Tone.zero p) (q : τ) (regs 
 /-- **One op**: where it returns under `A` it returns under `B`: the same registers and trace and a related
 tone, or (under `E`) the escape. -/
 theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimE T P I E e A B) (lib : Lib) (scry : Noun) {s : σ} {q : τ}
+    (he : ∀ p, e ≠ Tone.zero p) (lib : Lib) (scry : Noun) (h : OracleSimE T P I E e scry A B) {s : σ} {q : τ}
     (hI : I s q) (p : Pole) (regs : Map (Option Noun)) (t : Trace) (hP : P t)
     {ton : Tone} {regs' : Map (Option Noun)} {t' : Trace} {s' : σ}
     (hr : execPole lib A scry s p regs t = some (ton, regs', t', s')) :
@@ -207,7 +213,7 @@ theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
         some (e, regs2, t2, q')) := by
     intro a m vs d hc
     obtain ⟨⟨tn, s1⟩, hA, hc⟩ := Option.bind_eq_some_iff.1 hc
-    rcases h.call s q a m vs t scry tn s1 hI hP hA with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
+    rcases h.call s q a m vs t tn s1 hI hP hA with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
     · obtain ⟨r', hB2, hT2, e1, e2⟩ := afterCall_sim hT s1 q1 regs t d hTT hc
       subst e1; subst e2
       exact Or.inl ⟨r', q1, by rw [hB]; exact hB2, hT2, hI1, hP⟩
@@ -219,7 +225,7 @@ theorem execPole_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
     obtain ⟨vu, hu, hr⟩ := Option.bind_eq_some_iff.1 hr
     obtain ⟨vf, hf, hr⟩ := Option.bind_eq_some_iff.1 hr
     obtain ⟨⟨tn, s1⟩, hA, hr⟩ := Option.bind_eq_some_iff.1 hr
-    obtain ⟨tn', q1, hB, hTT, hI1⟩ := h.nok s q vu vf scry tn s1 hI hA
+    obtain ⟨tn', q1, hB, hTT, hI1⟩ := h.nok s q vu vf tn s1 hI hA
     rw [hu]; simp only [Option.bind_some]; rw [hf]; simp only [Option.bind_some]; rw [hB]
     simp only [Option.bind_some]
     cases tn with
@@ -293,7 +299,7 @@ private theorem hop_sim {R : Tone × σ → Tone → τ → Prop}
 /-- **A block**: where it returns under `A` it returns under `B`: a related tone and related states, or (under
 `E`) the escape. -/
 theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimE T P I E e A B) :
+    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimE T P I E e scry A B) :
     ∀ (s : σ) (regs : Map (Option Noun)) (t : Trace) (b : Blob) (params : List (Option Nat)) (r : Tone × σ),
       execBlob lib A c scry s regs t b params = some r → ∀ q, I s q → P t →
       ∃ ton' q', execBlob lib B c scry q regs t b params = some (ton', q') ∧
@@ -313,7 +319,7 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
         ∃ ton' q', B.call q a m vs t scry = some (ton', q') ∧ ((T r.1 ton' ∧ I r.2 q') ∨ (E ∧ ton' = e)) := by
       intro a m vs hc
       obtain ⟨tn, s1⟩ := r
-      rcases h.call s q a m vs t scry tn s1 hI hP hc with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
+      rcases h.call s q a m vs t tn s1 hI hP hc with ⟨tn', q1, hB, hTT, hI1⟩ | ⟨hE, q1, hB⟩
       · exact ⟨tn', q1, hB, Or.inl ⟨hTT, hI1⟩⟩
       · exact ⟨e, q1, hB, Or.inr ⟨hE, rfl⟩⟩
     rw [execBlob]
@@ -333,7 +339,7 @@ theorem execBlob_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
         | some x =>
           rw [ep] at hr
           obtain ⟨ton, regs', t', s'⟩ := x
-          rcases execPole_simE hT hpush hpop he h lib scry hI p regs t hP ep with
+          rcases execPole_simE hT hpush hpop he lib scry h hI p regs t hP ep with
             ⟨ton', q', hB, hTT, hI', hP'⟩ | ⟨hE, regs2, t2, q', hB⟩
           · rw [hB]
             cases ton with
@@ -442,8 +448,8 @@ end
 /-- **A run does not see the state of its oracle, with an escape**: where the code, entered at block 0, returns
 under `A`, it returns under `B`: a related tone and related states, or (under `E`) the escape `e`. -/
 theorem execEntry_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
-    (he : ∀ p, e ≠ Tone.zero p) (h : OracleSimE T P I E e A B) (lib : Lib) (c : Straight Map)
-    (args : List Noun) (t : Trace) (gul : Noun)
+    (he : ∀ p, e ≠ Tone.zero p) {gul : Noun} (h : OracleSimE T P I E e gul A B) (lib : Lib) (c : Straight Map)
+    (args : List Noun) (t : Trace)
     {s : σ} {q : τ} {ton : Tone} {s' : σ} (hI : I s q) (hP : P t)
     (hrun : execEntry lib A s c args t gul = some (ton, s')) :
     ∃ ton' q', execEntry lib B q c args t gul = some (ton', q') ∧ ((T ton ton' ∧ I s' q') ∨ (E ∧ ton' = e)) := by
@@ -454,10 +460,38 @@ theorem execEntry_simE (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (h
     rw [ep] at hrun
     exact execBlob_simE hT hpush hpop he h s (regsOf args) t b [] (ton, s') hrun q hI hP
 
-/-- An oracle that answers what `A` answers is one with an escape that is never taken. -/
-theorem OracleSim.toE (h : OracleSim T P I A B) (e : Tone) : OracleSimE T P I False e A B where
-  call := fun s q b m vals t gul ton s' hI hP hA => Or.inl (h.call s q b m vals t gul ton s' hI hP hA)
+/-- **`B` with the escape at every call at a trace outside `G`.** -/
+noncomputable def Oracle.escAt (G : Trace → Prop) (e : Tone) (B : Oracle τ) : Oracle τ :=
+  ⟨fun q b m vals t gul => open Classical in if G t then B.call q b m vals t gul else some (e, q), B.nok⟩
+
+theorem Oracle.escAt_in {G : Trace → Prop} {t : Trace} (h : G t) (q : τ) (b : Bell) (m : Bool)
+    (vals : List Noun) (gul : Noun) : (B.escAt G e).call q b m vals t gul = B.call q b m vals t gul :=
+  if_pos h
+
+theorem Oracle.escAt_out {G : Trace → Prop} {t : Trace} (h : ¬ G t) (q : τ) (b : Bell) (m : Bool)
+    (vals : List Noun) (gul : Noun) : (B.escAt G e).call q b m vals t gul = some (e, q) :=
+  if_neg h
+
+/-- **A simulation at the traces of `G` is a simulation at every trace into the oracle that escapes outside
+`G`.**  So a run under `A` is followed by a run under `B.escAt G e` whatever its traces are
+(`execEntry_simE` at `P` = all traces); that the escape for a trace is not taken is then a fact of the code
+alone, about a run under `B`. -/
+theorem OracleSimE.escAt {G : Trace → Prop} {g : Noun} (h : OracleSimE T G I E e g A B) :
+    OracleSimE T (fun _ => True) I True e g A (B.escAt G e) where
+  call := by
+    intro s q b m vals t ton s' hI _ hA
+    by_cases hG : G t
+    · rw [Oracle.escAt_in hG]
+      rcases h.call s q b m vals t ton s' hI hG hA with hl | ⟨_, hr⟩
+      · exact Or.inl hl
+      · exact Or.inr ⟨trivial, hr⟩
+    · exact Or.inr ⟨trivial, q, Oracle.escAt_out hG q b m vals g⟩
   nok := h.nok
+
+/-- An oracle that answers what `A` answers is one with an escape that is never taken. -/
+theorem OracleSim.toE (h : OracleSim T P I A B) (e : Tone) (g : Noun) : OracleSimE T P I False e g A B where
+  call := fun s q b m vals t ton s' hI hP hA => Or.inl (h.call s q b m vals t g ton s' hI hP hA)
+  nok := fun s q u f ton s' hI hA => h.nok s q u f g ton s' hI hA
 
 /-- **A run does not see the state of its oracle**: where the code, entered at block 0, returns under `A`, it
 returns under `B`, a related tone, related states. -/
@@ -467,8 +501,8 @@ theorem execEntry_sim (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hp
     (hrun : execEntry lib A s c args t gul = some (ton, s')) :
     ∃ ton' q', execEntry lib B q c args t gul = some (ton', q') ∧ T ton ton' ∧ I s' q' := by
   obtain ⟨ton', q', hB, hc | ⟨hF, _⟩⟩ :=
-    execEntry_simE hT hpush hpop (e := Tone.one (Noun.atom 0)) (fun p hp => by cases hp) (h.toE _) lib c args t
-      gul hI hP hrun
+    execEntry_simE hT hpush hpop (e := Tone.one (Noun.atom 0)) (fun p hp => by cases hp) (h.toE _ gul) lib c args t
+      hI hP hrun
   · exact ⟨ton', q', hB, hc⟩
   · exact hF.elim
 

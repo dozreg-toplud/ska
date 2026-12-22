@@ -1,5 +1,6 @@
 import lemmas.Fin.Fin
 import lemmas.Fin.FinAdapt
+import lemmas.Fin.FinAskCong
 import lemmas.Fin.FinAnnotS
 import lemmas.Fin.FinBake
 import lemmas.Fin.FinCoBlock
@@ -21,6 +22,7 @@ import lemmas.Fin.FinClsSide
 import lemmas.Fin.FinCapeNorm
 import lemmas.Fin.FinInvC
 import lemmas.Fin.FinGapC
+import lemmas.Fin.FinCachedAsk
 import lemmas.Fin.FinFrameBlur
 import lemmas.Fin.FinNommAns
 import lemmas.Fin.FinContract

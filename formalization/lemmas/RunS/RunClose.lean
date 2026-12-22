@@ -57,8 +57,8 @@ that is not `%void`.  (`Cls` has the argument `code` from the time when (TRAP-CE
 The cons `[p q]` (`ClsG.cons`) and the edit `[%10 [a v] q]` (`ClsG.ten`) are covered in both modes and toward
 every goal (Fable, 2026-12-17; SPEC-CASES section 7).  With them the forms of Nock that `Cls` covers in both
 modes are: the cons, `%0`, `%1`, `%2` (every form of `info`), `%6`, `%7`, `%10`, `%11` (every form) and
-`[%mean ...]`, and since the tenth Fable run (2026-12-17, SPEC-CASES section 8) `%12` (`ClsG.twelve`; in the world
-of (RUN), which has no scry gate).  Since the fifteenth Fable run (2026-12-17, SPEC-CASES 8.15) `%3`
+`[%mean ...]`, and since the tenth Fable run (2026-12-17, SPEC-CASES section 8) `%12` (`ClsG.twelve`; at
+every scry gate since 2026-12-23, `law_twelve` of `RunSpy.lean`).  Since the fifteenth Fable run (2026-12-17, SPEC-CASES 8.15) `%3`
 (`ClsG.three`), `%4` (`ClsG.four`) and `%5` (`ClsG.five`) are covered in both modes: toward `%next` they go through
 `+collapse-lazy-atom` (Hoon line 6012), whose law is `collapse_lawS` of `RunCollapseLaw.lean`; the laws are
 `law_three`, `law_four`, `law_five` of `RunOpsNext.lean`.  (`PostN` was restated for them on 2026-12-17: findings
@@ -126,9 +126,10 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   | ten {m sf : Bool} {sup : Option Nomm} {v q : Nomm} (a : Nat) :
       ClsG gul env snd code m sf sup v → ClsG gul env snd code m sf sup q → ClsG gul env snd code m sf sup (Nomm.n10 a v q)
   /-- `[%12 p q]` (Hoon lines 4345 to 4357; since 2026-12-17, Fable, tenth run): `+simple-next`, `+kerf`, the
-  block of the scry, `q` (the path), `+past`, `p` (the reference), `+copy`.  In the world of (RUN), which has no
-  scry gate: the law says that the nomm crashes after its two parts (SPEC-CASES 8.4, finding F-J) -/
-  | twelve {m sf : Bool} {sup : Option Nomm} {p q : Nomm} (hg : gul = A 0) :
+  block of the scry, `q` (the path), `+past`, `p` (the reference), `+copy`.  At every scry gate: with the gate 0
+  the nomm crashes after its two parts (SPEC-CASES 8.4, finding F-J); under a gate the block calls the gate on
+  the cell of the reference and the path, as `+mink` does (`spy_hop_run` of `RunSpy.lean`) -/
+  | twelve {m sf : Bool} {sup : Option Nomm} {p q : Nomm} :
       ClsG gul env snd code m sf sup p → ClsG gul env snd code m sf sup q → ClsG gul env snd code m sf sup (Nomm.n12 p q)
   /-- `[%3 p]` (Hoon lines 4108 to 4133; since 2026-12-17, Fable, fifteenth run): toward a goal with a need,
   `+collapse-lazy-atom`, `+forl` and the block of `%clq`; the law of `+collapse-lazy-atom` is `collapse_lawS` -/
@@ -253,7 +254,7 @@ inductive ClsG (gul : Noun) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
         ClsG gul env snd code false true sup (Nomm.mean p b q body k)
 
 /-- **`Cls` at a scry gate** (`ClsG`), the gate last and `A 0` when it is not given: the form that the
-consumers read.  (`ClsG.twelve` holds at the gate `A 0` only, until the law of `%12` is proved at a gate.) -/
+consumers read.  Every constructor holds at every gate. -/
 @[reducible] def Cls (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (m sf : Bool)
     (sup : Option Nomm) (nm : Nomm) (gul : Noun := A 0) : Prop :=
   ClsG gul env snd code m sf sup nm
@@ -355,7 +356,8 @@ def clsForms : Nomm → Bool
 
 /-- **At `mono` `&` every nomm with `clsForms` is in `Cls`**, compiled under any `sup`. -/
 theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} :
-    ∀ (nm : Nomm), clsForms nm = true → ∀ (sf : Bool) (sup : Option Nomm), Cls env snd code true sf sup nm
+    ∀ (nm : Nomm), clsForms nm = true → ∀ (sf : Bool) (sup : Option Nomm),
+      Cls (gul := gul) env snd code true sf sup nm
   | Nomm.cons p q, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
     exact ClsG.cons (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
@@ -387,13 +389,13 @@ theorem Cls.of_forms_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code :
     exact ClsG.ten a (Cls.of_forms_H v h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
   | Nomm.n11s tag q body, h, sf, sup => by
     simp only [clsForms] at h
-    exact Cls.hintAtom (gul := A 0) tag body (Cls.of_forms_H q h sf sup)
+    exact Cls.hintAtom (gul := gul) tag body (Cls.of_forms_H q h sf sup)
   | Nomm.n11d tag hh q body, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
-    exact Cls.hintCell (gul := A 0) tag body (Cls.of_forms_H hh h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
+    exact Cls.hintCell (gul := gul) tag body (Cls.of_forms_H hh h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
   | Nomm.n12 p q, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
-    exact ClsG.twelve rfl (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
+    exact ClsG.twelve (Cls.of_forms_H p h.1 sf sup) (Cls.of_forms_H q h.2 sf sup)
   | Nomm.mean p b q body k, h, sf, sup => by
     simp only [clsForms, Bool.and_eq_true] at h
     cases hk : Comp.meanKonst env b with
@@ -424,7 +426,8 @@ def ClsSide (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → O
 
 /-- **At `mono` `|` every nomm with `ClsSide` is in `Cls`**, at `sf` true, compiled under any `sup`. -/
 theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm} :
-    ∀ (nm : Nomm), ClsSide env snd code nm → ∀ (sup : Option Nomm), Cls env snd code false true sup nm
+    ∀ (nm : Nomm), ClsSide env snd code nm → ∀ (sup : Option Nomm),
+      Cls (gul := gul) env snd code false true sup nm
   | Nomm.cons p q, h, sup => by
     simp only [ClsSide] at h
     exact ClsG.cons (Cls.of_side p h.1 sup) (Cls.of_side q h.2 sup)
@@ -432,7 +435,7 @@ theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
   | Nomm.n1 k, _, _ => ClsG.one k
   | Nomm.n2 p q info, h, sup => by
     simp only [ClsSide] at h
-    exact Cls.two_any (gul := A 0) (Cls.of_side p h.1 sup) (Cls.of_side q h.2.1 sup) info h.2.2
+    exact Cls.two_any (gul := gul) (Cls.of_side p h.1 sup) (Cls.of_side q h.2.1 sup) info h.2.2
   | Nomm.n3 p, h, sup => by
     simp only [ClsSide] at h
     exact ClsG.three (Cls.of_side p h sup)
@@ -453,16 +456,16 @@ theorem Cls.of_side {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Be
     exact ClsG.ten a (Cls.of_side v h.1 sup) (Cls.of_side q h.2 sup)
   | Nomm.n11s tag q body, h, sup => by
     simp only [ClsSide] at h
-    exact Cls.hintAtom (gul := A 0) tag body (Cls.of_side q h sup)
+    exact Cls.hintAtom (gul := gul) tag body (Cls.of_side q h sup)
   | Nomm.n11d tag hh q body, h, sup => by
     simp only [ClsSide] at h
-    exact Cls.hintCell (gul := A 0) tag body (Cls.of_side hh h.1 sup) (Cls.of_side q h.2 sup)
+    exact Cls.hintCell (gul := gul) tag body (Cls.of_side hh h.1 sup) (Cls.of_side q h.2 sup)
   | Nomm.n12 p q, h, sup => by
     simp only [ClsSide] at h
-    exact ClsG.twelve rfl (Cls.of_side p h.1 sup) (Cls.of_side q h.2 sup)
+    exact ClsG.twelve (Cls.of_side p h.1 sup) (Cls.of_side q h.2 sup)
   | Nomm.mean p b q body k, h, sup => by
     simp only [ClsSide] at h
-    exact Cls.mean_any (gul := A 0) (Cls.of_side p h.1 sup) (Cls.of_side q h.2.1 sup) b body k h.2.2
+    exact Cls.mean_any (gul := gul) (Cls.of_side p h.1 sup) (Cls.of_side q h.2.1 sup) b body k h.2.2
 
 /-- **The closure, `mono` `|`, in a class of needs with (PIECE), from the law of `[%1 k]` in that class**: every
 nomm of the class has `LawA`.  When the soft direct call may occur (`sf`), the class holds the born entry
@@ -481,7 +484,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     exact fun hm => law_sixS (gul := gul) env snd code _ _ _ _ hE hPc (ihp hS hm) (ihq hS hm) (ihr hS hm)
   | cons _ _ ihp ihq => exact fun hm => law_cons (gul := gul) env snd code _ _ _ hE hPc (ihp hS hm) (ihq hS hm)
   | ten a _ _ ihv ihq => exact fun hm => law_ten (gul := gul) env snd code _ a _ _ hE hPc (ihv hS hm) (ihq hS hm)
-  | twelve hg _ _ ihp ihq => subst hg; exact fun hm => law_twelve env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
+  | twelve _ _ ihp ihq => exact fun hm => law_twelve (gul := gul) env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
   | three _ ihp => exact fun hm => law_three (gul := gul) env snd code _ _ hE (ihp hS hm)
   | four _ ihp => exact fun hm => law_four (gul := gul) env snd code _ _ hE (ihp hS hm)
   | five _ _ ihp ihq => exact fun hm => law_five (gul := gul) env snd code _ _ _ hE (ihp hS hm) (ihq hS hm)
@@ -550,7 +553,7 @@ theorem closes_HA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   | six _ _ _ ihp ihq ihr => exact fun hm => law_six_H (gul := gul) env snd code _ _ _ _ hE (ihp hm) (ihq hm) (ihr hm)
   | cons _ _ ihp ihq => exact fun hm => law_cons_H (gul := gul) env snd code _ _ _ hE (ihp hm) (ihq hm)
   | ten a _ _ ihv ihq => exact fun hm => law_ten_H (gul := gul) env snd code _ a _ _ hE (ihv hm) (ihq hm)
-  | twelve hg _ _ ihp ihq => subst hg; exact fun hm => law_twelve_H env snd code _ _ _ hE (ihp hm) (ihq hm)
+  | twelve _ _ ihp ihq => exact fun hm => law_twelve_H (gul := gul) env snd code _ _ _ hE (ihp hm) (ihq hm)
   | three _ ihp => exact fun hm => law_three_H (gul := gul) env snd code _ _ hE (ihp hm)
   | four _ ihp => exact fun hm => law_four_H (gul := gul) env snd code _ _ hE (ihp hm)
   | five _ _ ihp ihq => exact fun hm => law_five_H (gul := gul) env snd code _ _ _ hE (ihp hm) (ihq hm)
@@ -580,10 +583,9 @@ theorem closes_HA (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 by entry, from a state with no soft call open. -/
 theorem forms_law_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (sup : Option Nomm) {nm : Nomm} (h : clsForms nm = true) (hg : gul = A 0) :
+    (sup : Option Nomm) {nm : Nomm} (h : clsForms nm = true) :
     LawA ans gul (Ents E) SoftNone (runH env snd sup nm) env code sup nm := by
-  subst hg
-  exact closes_HA (gul := A 0) env snd code hc hen hE (Cls.of_forms_H nm h false sup) rfl
+  exact closes_HA (gul := gul) env snd code hc hen hE (Cls.of_forms_H nm h false sup) rfl
 
 /-- **`Cls` has a constructor for every form**: `clsForms nm` is true for every nomm. -/
 theorem clsForms_all : ∀ nm : Nomm, clsForms nm = true
@@ -604,7 +606,7 @@ theorem clsForms_all : ∀ nm : Nomm, clsForms nm = true
 
 /-- **At `mono` `&` every nomm is in `Cls`**, compiled under any `sup`. -/
 theorem Cls.all_H {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell → Option Nomm}
-    (nm : Nomm) (sf : Bool) (sup : Option Nomm) : Cls env snd code true sf sup nm :=
+    (nm : Nomm) (sf : Bool) (sup : Option Nomm) : Cls (gul := gul) env snd code true sf sup nm :=
   Cls.of_forms_H nm (clsForms_all nm) sf sup
 
 /-- **The law at `mono` `&` for every nomm** (the coverage theorem), in every class of needs given entry by
@@ -612,19 +614,17 @@ entry, from a state with no soft call open: `LawA` has `PostN`, the run equation
 back, toward every goal. -/
 theorem law_all_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (sup : Option Nomm) (nm : Nomm) (hg : gul = A 0) :
+    (sup : Option Nomm) (nm : Nomm) :
     LawA ans gul (Ents E) SoftNone (runH env snd sup nm) env code sup nm := by
-  subst hg
-  exact forms_law_H (hg := rfl) env snd code hc hen hE sup (clsForms_all nm)
+  exact forms_law_H (gul := gul) env snd code hc hen hE sup (clsForms_all nm)
 
 /-- **The law at `mono` `|` for every nomm with `ClsSide`**, in the class of the round, whatever soft calls are
 open, from (SURE-READ). -/
 theorem side_lawP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK (gul := gul) env snd code) (hsr : SureRead (gul := gul) env code)
-    (sup : Option Nomm) {nm : Nomm} (h : ClsSide env snd code nm) (hg : gul = A 0) :
+    (sup : Option Nomm) {nm : Nomm} (h : ClsSide env snd code nm) :
     LawA ans gul (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm := by
-  subst hg
-  exact closesPA (gul := A 0) env snd code hc hen hsr (Cls.of_side nm h sup)
+  exact closesPA (gul := gul) env snd code hc hen hsr (Cls.of_side nm h sup)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
@@ -1011,10 +1011,9 @@ theorem all_lawRUNS_H (env : CallEnv)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) (hg : gul = A 0) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holds := by
-  subst hg
-  exact cls_lawRUNS_H (gul := A 0) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hp0 hok hg hpre w subj
+  exact cls_lawRUNS_H (gul := gul) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hp0 hok hg hpre w subj
     rs fuel f hw hA hD hO hF hSup hrd hs
 
 /-- **`lawRUNA` at `mono` `&` for EVERY nomm.** -/
@@ -1031,10 +1030,9 @@ theorem all_lawRUN_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hA : RidersApart ((goalNeeds goal).map (fun l => (l, A 0, whole)) ++ rs)) (hD : DoneRiders goal rs)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj) (hSup : SupOK (gul := gul) code sup subj) (hrd : ∀ x ∈ rs, ridesOn env.cod nm x.1 x.2.1 = true)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) (hg : gul = A 0) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm goal nex subj f f' rs).blur.holdsIn w s1 := by
-  subst hg
-  exact cls_lawRUN_H (gul := A 0) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hok hg hpre hsf w subj
+  exact cls_lawRUN_H (gul := gul) env snd code sup nm hc hen (Cls.all_H nm false sup) s0 s1 goal region nex h hok hg hpre hsf w subj
     rs fuel f hw hA hD hO hF hSup hrd hs
 
 /-- **The body of a function at `mono` `&`, EVERY nomm** (`all_lawRUNS_H` toward `%done`, under `sup` `~`, with
@@ -1049,10 +1047,9 @@ theorem all_lawRUNS_H_done (env : CallEnv)
     (hw : w.okS s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) (hg : gul = A 0) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNSA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holds := by
-  subst hg
-  exact cls_lawRUNS_H_done (gul := A 0) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hp0 hok hpre w subj fuel
+  exact cls_lawRUNS_H_done (gul := gul) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hp0 hok hpre w subj fuel
     f hw hO hF hs
 
 /-- **The body of a function at `mono` `&`, EVERY nomm, in the shape of `lawRUNA`** (`all_lawRUN_H` toward
@@ -1067,10 +1064,9 @@ theorem all_lawRUN_H_doneA (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hw : w.ok s0 [] = true)
     (hO : OracleAtA w.O ans gul code env fuel 0)
     (hF : Fits (gul := gul) code nm subj)
-    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) (hg : gul = A 0) :
+    (hs : (nommA libT gul ans fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUNA ans gul w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 := by
-  subst hg
-  exact cls_lawRUN_H_done (gul := A 0) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hok hpre hsf w subj fuel
+  exact cls_lawRUN_H_done (gul := gul) env snd code nm hc hen (Cls.all_H nm false none) s0 s1 region nex h hok hpre hsf w subj fuel
     f hw hO hF hs
 
 /-! ## The roots at the answers of the reference, under their names -/
@@ -1129,7 +1125,7 @@ theorem all_lawRUN_H_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (hs : (nommF libT (A 0) code fuel w.trace subj nm).isSome = true) :
     ∃ f', (eqRUN w code fuel s0 s1 nm CGoalL.done nex subj f f' []).blur.holdsIn w s1 :=
   by
-  obtain ⟨f', he⟩ := all_lawRUN_H_doneA (hg := rfl) (ans := CallAns.ref code (A 0)) env snd code nm hc hen s0 s1
+  obtain ⟨f', he⟩ := all_lawRUN_H_doneA (gul := A 0) (ans := CallAns.ref code (A 0)) env snd code nm hc hen s0 s1
     region nex h hok hpre hsf w subj fuel f hw (OracleAtA.ofRef hO) hF (by rw [nommA_ref]; exact hs)
   refine ⟨f', ?_⟩
   unfold eqRUNA at he

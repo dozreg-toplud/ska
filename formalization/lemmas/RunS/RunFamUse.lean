@@ -61,7 +61,17 @@ theorem FamHome.use {s : GenSf TM} {g' : Gen TM} {o : Nat} {P : Nat → Prop} {T
     · exact H.blk o b hb (ho o' c hc') hxb
   refine ⟨fun y b' hb' hhome hx => ?_, fun ep body b' hk ha hb' hx => ?_, fun y e' he' q hq => ?_,
     fun y e' he' hne => H.ned y e' he' hne, fun y e' he' hk => H.pro y e' he' hk, ?_, fun k e hk => ?_,
-    fun y e' he' hne => H.oth y e' he' hne⟩
+    fun y e' he' hne => H.oth y e' he' hne, fun y b' hb' hx => ?_⟩
+  rotate_right
+  · have hb'' : HoonMap.get (unpM g') y = some b' := hb'
+    by_cases hy : y = o ∨ s.g.bo ≤ y
+    · rcases hu.par y b' hy hb'' x hx with h1 | h1 | ⟨b, hb, hxb⟩
+      · omega
+      · exact nf (hP x h1)
+      · exact H.par o b hb hxb
+    · have hy' := not_or.1 hy
+      rw [st.frameU hok.gok y (Nat.lt_of_not_le hy'.2) hy'.1] at hb''
+      exact H.par y b' hb'' hx
   · have hb'' : HoonMap.get (unpM g') y = some b' := hb'
     by_cases hy : y = o ∨ s.g.bo ≤ y
     · exact key y b' hy hb'' hx

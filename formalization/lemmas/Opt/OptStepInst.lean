@@ -164,16 +164,17 @@ theorem optAt_of_cache {A : Arms M TM (JX M Total.Regs) H (CRX M)} (hA : StepArm
       fun args ha => hC'.entry _ c args (Or.inl hm) ha⟩
 
 /-- **The distance (OPT) of the instance at `InvG`** (the hypothesis `hO` of FIN's `soundG` and `gapG`), from
-`CacheOpt` at the states with `InvG`. -/
-theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env : Env Total.Regs}
-    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs lib sccFuelX)
+`CacheOpt` at the states with `InvG`.  At the library of the section, as `pokeStepsG` is since 2026-12-23 (track
+FIN, a minimal repair: the totality track's `NeedKeeps` reads `InvM libT st`). -/
+theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {env : Env Total.Regs}
+    {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs libT sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
-    (hG : GhostKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hN : QRet.NeedKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
-    (hC : ∀ st, InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st →
-      CacheOpt lib st) :
-    OptStep lib (armsI A0 env fold frozen)
-      (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
+    (hG : GhostKeeps (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hN : QRet.NeedKeeps (M := M) (H := H) (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hC : ∀ st, InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st →
+      CacheOpt libT st) :
+    OptStep libT (armsI A0 env fold frozen)
+      (InvG (M := M) (H := H) libT (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
   optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
     (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
       (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
