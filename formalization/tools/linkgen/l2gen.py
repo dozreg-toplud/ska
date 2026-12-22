@@ -35,6 +35,8 @@ MOLDS = {
     '@ud': ('Nat', '(A {})', []),
     '(list pole)': ('List Pole', '(listNoun Pole.toNoun {})', []),
     'blob': ('Blob', '{}.toNoun', []),
+    'need': ('Need', '(needNoun {})', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
+    '(pair @uvre $>(?(%both %this) need))': ('Nat × Need', '(C (A {0}.1) (needNoun {0}.2))', ['needNoun', 'needNoun_wut', 'needNoun_ne_atom', 'atom_ne_needNoun', 'Tag.none', 'Tag.this', 'Tag.both', 'Tag.lax']),
     # the product `^+  gen` of an arm of the door `+comp`: the model returns no value, the state is the product
     'gen': ('Unit', None, []),
 }
@@ -71,6 +73,7 @@ SPEC = {
     # in the pill the bell of a code-emitting arm KNOWS `mode.gen = %run` (`dropping` is folded to `|`): `hrun`
     's6/comp/$/add-ops/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
     's6/comp/$/emir/$': dict(door=True, recursive=False, hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
+    's6/comp/$/must/$': dict(door=True, recursive=False, inline=['re']),
     # `oo` is an arm with no gate, inlined in the nomm: its model is opened
     's6/comp/$/emit/$': dict(door=True, recursive=False, inline=['oo'], hyps=['(hl2 : slot? 262143 pay = some Pill.layer2)']),
 }
@@ -271,7 +274,7 @@ def main():
             simps = simps + [x for x in decsimps if x not in ('OrdIs', 'LayIs')]
             sl = ', '.join(simps)
         fl = ', '.join(facts + ['*'])
-        ex = ', '.join(simps[1 + len(rownomm) + len(folds):])     # the encoders and what the arm adds: for the hypotheses
+        ex = ', '.join(simps[1 + len(rownomm) + len(folds):] + (sp.get('inline', []) + CM_SIMPS if door else []))     # the encoders and what the arm adds: for the hypotheses
         steps = (['  all_goals (try (simp only [Option.some.injEq, Option.map_eq_some_iff, reduceCtorEq] at *))',
                   '  all_goals (try contradiction)',
                   '  all_goals (try (obtain ⟨_, _, _⟩ := ‹Exists _›))',

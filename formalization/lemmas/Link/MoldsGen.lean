@@ -59,6 +59,23 @@ theorem genNoun_fold (re bo id : Nat) (d : Bool) (bl : Map Blob) (tg : Map (List
 theorem blob_fold (p : List Nat) (l : List Pole) (f : Termin) :
     C (listNoun A p) (C (listNoun Pole.toNoun l) f.toNoun) = Blob.toNoun ⟨p, l, f⟩ := rfl
 
+/-- `+$  need` (Hoon line 2841). -/
+def needNoun : Need → Noun
+  | Need.pair p q => C (needNoun p) (needNoun q)
+  | Need.both r h t => C (A Tag.both) (C (A r) (C (needNoun h) (needNoun t)))
+  | Need.this r => C (A Tag.this) (A r)
+  | Need.none => C (A Tag.none) (A 0)
+  | Need.lax g r h t => C (A Tag.lax) (C (A g) (C (A r) (C (needNoun h) (needNoun t))))
+
+/-- Every `need` is a cell: a test `?=(^ -.ned)` on a pair does not open its head. -/
+theorem needNoun_wut (n : Need) : wut (needNoun n) = A 0 := by
+  cases n <;> simp [needNoun, nock_exec]
+
+theorem needNoun_ne_atom (n : Need) (a : Nat) : needNoun n ≠ A a := by
+  cases n <;> simp [needNoun]
+
+theorem atom_ne_needNoun (n : Need) (a : Nat) : A a ≠ needNoun n := fun h => needNoun_ne_atom n a h.symm
+
 /-! ## The context of a callee in the door
 
 An arm of the door calls another with a `gen` that it changed.  The callee's context fact is about the new core

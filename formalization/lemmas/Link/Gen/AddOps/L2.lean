@@ -43,7 +43,7 @@ theorem «s6/comp/$/add-ops».l2 (lib : Lib) {bat pay fr : Noun} (g : Gen (Treap
   all_goals (try l2_hyps)
   all_goals (try rw [add_ops_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold])
-  l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold] | (rw [gotBy_l2 lib _ _ _ _ _ _ (by assumption)]) | (l2_peek <;> (try l2_norm [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) <;> try l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) | l2_split_if))
+  l2_rounds 40 (any_goals (first | l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold] | (rw [gotBy_l2 lib _ _ _ _ _ _ (by assumption)]) | (l2_peek <;> (try l2_norm [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold, bind, StateT.bind, pure, StateT.pure, Option.bind_some, Option.bind_eq_some_iff, Option.map_eq_some_iff, Option.some.injEq, Prod.mk.injEq, Bool.false_eq_true, ↓reduceIte, reduceCtorEq, Prod.exists, exists_and_left, exists_eq_left, exists_eq_right, exists_eq_left', exists_eq_right', true_and, and_true]) <;> try l2_simp [«s6/comp/$/add-ops/$».nomm, fol0_fold, fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold]) | l2_split_if))
   all_goals (try (repeat' split) <;> simp_all [fol1, fol2, weld_l2, fol3, putBy_l2, blob_fold, genNoun_fold])
   all_goals (try grind)
 
