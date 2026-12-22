@@ -1041,7 +1041,13 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         refine ⟨FamG.ofSureFree a4 (fun x hx => ?_), f3.trans f4 X12.re_le⟩
         have e : x = (forlS s1 r o).g.re := by simpa [lazyReg, flattenNeed] using hx
         rw [e]; exact k4.noFam (NoFam.of_ge hok2 (Nat.le_refl _)))
-      (fun h => h.no.elim)
+      (fun _ => ((forlS_names (Names.refl s1 _ _) (Nat.le_refl _) (Nat.le_refl _) hok1 r o ht hst hr).sameR
+          (s' := reS (forlS s1 r o)) rfl (fun _ => rfl) rfl).emitAfter (StOK_re hok2)
+        (by show s1.g.bo ≤ s1.g.bo + 1 + 1 + 1; omega)
+        ⟨[], [], Termin.clq (forlS s1 r o).g.re (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩
+        (fun x hx => Or.inl (by
+          have e : x = (forlS s1 r o).g.re := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+          rw [e]; exact Nat.le_trans X12.re_le (Nat.le_of_eq (unproxy_ge hok2 (Nat.le_refl _)).symm))))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1559,7 +1565,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [mem_regs_thisS hy]; exact hcz _ (by omega) (by omega)
     · rw [mem_regs_thisS hy]; exact hNd _ (by omega) (by omega)
-  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, _⟩ := pairB_core env code hpre hE rp rq p q hp hq region
+  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, NX⟩ := pairB_core env code hpre hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
     sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
     (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
@@ -1604,7 +1610,28 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rw [e]; exact hn _ (by omega) (by omega)
     obtain ⟨g7, f7⟩ := FX ⟨Need.this r, HoonSet.empty⟩ Lv hX (FamG.reSet.1 g1)
     exact ⟨g7, (f1.reR (N := sa.g.re)).trans f7 (Nat.le_refl _)⟩
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam (fun h => h.no.elim), ?_, gb⟩
+  have hNm : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz)
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) := fun h => by
+    have N1 := P1.names h
+    have N3 : Names (rew s1 sa.g.re) (emitS (forlS s1 r o) ⟨[], [], Termin.eqq sa.g.re (sa.g.re + 1)
+        (jmp0 (s1.g.bo + 1)) (jmp0 (s1.g.bo + 2))⟩)
+        (fun x => x ∈ lazyRegs (ofSure ⟨Need.this r, HoonSet.empty⟩)) (fun _ => False) :=
+      (forlS_names (sa := rew s1 sa.g.re) (s := s1)
+        (fun x ep _ _ _ _ hq => (Quiet.reSet (s := s1) (N := sa.g.re)).2 hq)
+        (by show sa.g.re ≤ s1.g.re; omega) (Nat.le_refl _) hok1 r o ht hst1 hr).emitAfter hok2
+        (by show s1.g.bo ≤ s1.g.bo + 1 + 1 + 1; omega) _ (fun x hx => Or.inl (by
+          have hx' : x = sa.g.re ∨ x = sa.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+          have e : unproxy (forlS s1 r o).g.cond x = x := unproxy_fix (hcz x (by omega) (by omega))
+          rw [e]; show sa.g.re ≤ x; omega))
+    have N7 := NX ⟨Need.this r, HoonSet.empty⟩ h N3
+    intro x ep hx hr hep hE0 hq
+    have q1 : Quiet s1 ep x := N1 x ep hx hr hep hE0 hq
+    exact N7 x ep hx (fun hm => hr ((P1.regs x hm).1.resolve_left (by omega)))
+      (Nat.lt_of_lt_of_le hep hbo1) (fun ⟨q, hq', e⟩ => by
+        rcases (P1.ent q hq').1 with h' | ⟨e', he', heq⟩
+        · omega
+        · exact hE0 ⟨e', he', heq.trans e⟩) ((Quiet.reSet (s := s1) (N := sa.g.re)).1 q1)
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam hNm, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five

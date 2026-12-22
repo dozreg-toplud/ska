@@ -144,11 +144,13 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).2.1, (hFS Lv hG).2.2⟩)
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).1, (hFS Lv hG).2.2⟩)
+      (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) rcp whole ++ entries (A 0) don whole, E s2 q := fun q hq => by

@@ -8,6 +8,7 @@ import lemmas.RunS.RunHintCore
 import lemmas.RunS.RunMeanSoft
 import lemmas.RunS.RunBondEnt
 import lemmas.RunS.RunFamSplit
+import lemmas.RunS.RunNamesSplit
 
 /-! # (RUN) for the cons `[p q]` toward `[%next laz th]`, for a need of the class (PIECE)
 
@@ -220,9 +221,10 @@ theorem PostN.ofFront {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Lis
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
-    (hF : Leaves → FamP s s' laz X) :
+    (hF : Leaves → FamP s s' laz X)
+    (hNm : Names s s' (fun x => x ∈ lazyRegs laz) (fun _ => False)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
-  names := fun h => h.no.elim
+  names := fun _ => hNm.wide (fun _ _ h => h) (fun _ _ h => h.elim)
   fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _
@@ -313,9 +315,10 @@ theorem PostN.ofFrontS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : Li
     (nodup : (lazyRegs X).Nodup) (norm : NormA X) (keys : KeysOK X) (lax : laxOK X = true)
     (hJ : Jmps s s' (fun t => t = th.there)) (hD : Defs s s' (fun x => x ∈ lazyRegs laz)) (hO : Once s' X)
     (hNJ : NoJmp s' o) (hEJ : EJ s.g.bo s s' (fun t => t = th.there))
-    (hF : Leaves → FamP s s' laz X) :
+    (hF : Leaves → FamP s s' laz X)
+    (hNm : Names s s' (fun x => x ∈ lazyRegs laz) (fun _ => False)) :
     PostN s s' laz th region ⟨X, jmp0 o⟩ where
-  names := fun h => h.no.elim
+  names := fun _ => hNm.wide (fun _ _ h => h) (fun _ _ h => h.elim)
   fam := hF
   edges := fun _ => hEJ
   born := fun hs => BornP.same hs soft _
@@ -448,11 +451,13 @@ theorem cons_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).1, (hFS Lv hG).2.2⟩)
+      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have Ft : PostN s1 s2 laz th region ⟨tel, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (split_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (split_jmps h1 hok so2) hD1
       (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).2.1, (hFS Lv hG).2.2⟩)
+      (split_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
   have gX : ∀ q ∈ entries (A 0) hed whole ++ entries (A 0) tel whole, E s2 q := fun q hq => by
