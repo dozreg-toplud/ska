@@ -1,6 +1,8 @@
 import lemmas.Link.Gen.Lax.Links
 import lemmas.Link.L2Base
 import lemmas.Link.Molds
+import lemmas.Link.MoldsGen
+import lemmas.Link.StdLib
 import lemmas.Run.Model.Ska.CompTop
 import lemmas.Compiler.Axes
 import lemmas.Hoon.Layer1

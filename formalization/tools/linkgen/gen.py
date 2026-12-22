@@ -474,7 +474,8 @@ def main():
             prf = 'link_run lib st_ok tab_good row%d_ok gul t hx' % j
         lout.append('/-- **Layer one of `%s`**, as an equation: a direct call is `+mink` on the callee\'s Nock. -/' % nm)
         lout.append('theorem %s.run (lib : Lib) (gul : Noun) (t : Trace) {x : Noun} (hx : den st %s.row.k x) :\n    minkR lib gul t x (st.env %s.row.f) = nommG lib gul t x %s.nomm :=\n  %s.nomm_eq ▸ %s\n' % (q, q, q, q, q, prf))
-        for jj in sorted(bells):
+        # track PIL: the row's own formula is named too (a layer two states its theorem on it)
+        for jj in sorted(bells | {j}):
             if ('bell%d_fol' % jj) not in g.cnt:
                 g.cnt['bell%d_fol' % jj] = 1
                 cb = g.rows[jj]
