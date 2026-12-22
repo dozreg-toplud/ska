@@ -108,7 +108,7 @@ theorem MemberSteps.ok4 {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
     StOK (GenSf.ofGen S.g4) ∧ S.g4.re = S.g3.re := by
   have hp := prep_addOps S.g3 S.g4 S.nex.th.there _ D.drop S.imm
   have hre : S.g4.re = S.g3.re := addOps_re S.imm
-  refine ⟨StOK_prep D.ok hp (fun o p hp' x hx => ?_) ⟨fun o c hc _ => (by
+  refine ⟨StOK_prep D.ok hp (fun o p hp' x hx => ?_) ⟨fun o c hc => (by
     rw [show HoonMap.get (GenSf.ofGen S.g3).soft o = none from HoonMap.get_empty o] at hc; cases hc),
     fun o c hc _ _ => (by
     rw [show HoonMap.get (GenSf.ofGen S.g3).soft o = none from HoonMap.get_empty o] at hc; cases hc)⟩, hre⟩

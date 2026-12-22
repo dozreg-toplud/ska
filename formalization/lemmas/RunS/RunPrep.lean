@@ -434,11 +434,11 @@ theorem StOK_prep {s : GenSf TM} (h : StOK s) {K : Nat → List Pole} {g' : Gen 
           rw [hp.blocks, hx]; rfl, rfl, rfl⟩)
         (fun x b _ hx => by show HoonMap.get g'.tags x = none; rw [htags]; exact hx) h.soft.regs
         (fun r _ hx => by show HoonMap.get g'.cond r = none; rw [hcond]; exact hx)
-        (fun o c hc hk b hb => by
+        (fun o c hc b hb => by
           show HoonMap.get g'.blocks c.plain = some b
           rw [hp.blocks, hb]
           show some (⟨b.par, K c.plain ++ b.body, b.fin⟩ : Blob) = some b
-          rw [hK0.1 o c hc hk]; rfl)
+          rw [hK0.1 o c hc]; rfl)
         (fun o c hc b' hb' p hp' => by
           obtain ⟨b, hb, rfl⟩ := hblk o b' hb'
           rcases List.mem_append.1 hp' with h1 | h1

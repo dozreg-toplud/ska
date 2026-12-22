@@ -256,7 +256,7 @@ theorem copy_law {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         rw [hno] at hs'; cases hs'
   obtain ⟨hok', P, hunp, nN, rN, rK, cov, hrun⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         rw [h]; omega
@@ -555,7 +555,7 @@ theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : 
         rw [hno] at hs'; cases hs'
   obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         rw [h]; omega
@@ -676,7 +676,7 @@ theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex 
         rw [hno] at hs'; cases hs'
   obtain ⟨hok', P, hunp, nN, rN, rK, _, _⟩ := mer_law T (s := hopS s first.th) X.mer hok1 ndT
     (fun x hx => hlt x (hin x hx)) (fun x hx => hnc x (hin x hx)) hTo
-    (fun t ht o' c hc _ => by
+    (fun t ht o' c hc => by
       rcases X.blk t ht with h | ⟨h1, _⟩
       · have h3 := hok.plain_lt (o := o') (c := c) hc
         rw [h]; omega
