@@ -15,6 +15,10 @@ The case `%6` of the law of the walk `WalkAt` (`FinShapeWalk.lean`).
 * Under `%next` with entries that need something the goal is first met by `+lerf` (`lerf_rel_blocks`, frame
   `lerfS_frm`), or, where `+lerf` answers `~`, by `+kerf` (`kerfS_frm`): **`walk_sixSimple`** is the rest.
 * **`walk_n6`**: the case, from the law at the three sub-nomms.
+* `walk_n2_ind`: the case `%2` at an indirect call (no call information).
+* **`walkAt_all`**, **`simSum_of_births`**: the law at every nomm, and `SimSum T` on the environments of the
+  driver, from the two cases that are NOT proved: the direct call (`Nomm.n2 p q (some (b, k))`) and `%mean`,
+  where the entry of a soft call is born.
 
 Every theorem depends on `propext`, `Classical.choice`, `Quot.sound` only.
 -/
@@ -732,9 +736,71 @@ theorem walk_n2_ind {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
   exact ⟨l, rs', ρ', eSh, le, RN, IN, lazeOK_final hs hsup hgo eSh, frN, ON, by omega, idN,
     fun k hk => (KN k hk).trans (K1 k hk), sfN, thN⟩
 
+
+/-! ## Every nomm, from the two cases where a soft entry is born -/
+
+/-- **The law of the walk at every nomm**, from its two cases that are NOT proved: the direct call and `%mean`,
+where the entry of a soft call is born.  Every other arm is a theorem above and in `FinShapeWalk.lean`. -/
+theorem walkAt_all {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool}
+    (hc : env.cod = senv.pure) (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
+    (h2 : ∀ (p q : Nomm) (b : Bell) (k : Option Noun), WalkAt senv env snd p → WalkAt senv env snd q →
+      WalkAt senv env snd (Nomm.n2 p q (some (b, k))))
+    (hm : ∀ (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun), WalkAt senv env snd p →
+      WalkAt senv env snd q → WalkAt senv env snd (Nomm.mean p b q body k)) :
+    ∀ nm : Nomm, WalkAt senv env snd nm := by
+  intro nm
+  induction nm with
+  | cons p q ihp ihq => exact walk_cons hc ihp ihq
+  | n0 ax => exact walk_n0 ax
+  | n1 k => exact walk_n1 k
+  | n2 p q info ihp ihq =>
+    cases info with
+    | none => exact walk_n2_ind hc ihp ihq
+    | some x =>
+      obtain ⟨b, k⟩ := x
+      exact h2 p q b k ihp ihq
+  | n3 p ih => exact walk_n3 ih
+  | n4 p ih => exact walk_n4 ih
+  | n5 p q ihp ihq => exact walk_n5 hc ihp ihq
+  | n6 p q r ihp ihq ihr => exact walk_n6 ihp ihq ihr
+  | n7 p q ihp ihq => exact walk_n7 ihp ihq
+  | n10 a v q ihv ihq => exact walk_n10 hc ihv ihq
+  | n11s tag q body ih => exact walk_n11s hsn ih
+  | n11d tag h q body ihh ihq => exact walk_n11d hc hsn ihh ihq
+  | n12 p q ihp ihq => exact walk_n12 hc ihp ihq
+  | mean p b q body k ihp ihq => exact hm p b q body k ihp ihq
+
+/-- **`SimSum T` from the two cases where a soft entry is born** (and (S-STATIC) of the nomms of the table), on
+the environments of the driver. -/
+theorem simSum_of_births {T : Tab}
+    (hsh : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
+      StOK scc ml [] c → Total.ShOK (senvOf T scc ml [] c) nm)
+    (h2 : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache), StOK scc ml [] c →
+      ∀ (p q : Nomm) (b : Bell) (k : Option Noun),
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) p →
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) q →
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) (Nomm.n2 p q (some (b, k))))
+    (hm : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache), StOK scc ml [] c →
+      ∀ (p : Nomm) (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun),
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) p →
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) q →
+        WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) (Nomm.mean p b q body k)) :
+    SimSum T :=
+  simSum_of_walk hsh fun scc ml c b nm hinl hst =>
+    walkAt_all (senv := senvOf T scc ml [] c) (env := envOf T scc ml [] c) rfl
+      (fun nom ned bb h => by
+        show (soundFar T.code 3 nom ned).getD false = bb
+        rw [show soundFar T.code 3 nom ned = some bb from h]
+        rfl)
+      (h2 scc ml c hst) (hm scc ml c hst) nm
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walkAt_all
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms simSum_of_births
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_n2_ind
 open Formalization.SkaModel.RunSpec.Drv in
