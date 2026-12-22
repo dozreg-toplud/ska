@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSoftWalk
+import lemmas.RunS.RunRecW
 import lemmas.RunS.RunShapeLook
 import lemmas.RunS.RunLerfGate
 import lemmas.RunS.RunFamUse
@@ -142,7 +143,7 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
   dsimp only at h
   have hnd : (flattenNeed sur.ned).Nodup := by simpa [regsOf] using hw.nodup
   have hin : ∀ x ∈ flattenNeed sur.ned, x ∈ regsOf [(⟨oL, sur, v, whole⟩ : Req)] := fun x hx => by simp [regsOf, hx]
-  obtain ⟨hg1, hre1, _, hreg', _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h3' hnd
+  obtain ⟨hg1, hre1, hndn, hreg', _⟩ := sureRequireLook_sem sur s.g g1 ned' lop h3' hnd
     (fun x hx => Nat.lt_of_lt_of_le (hw.lt x (hin x hx)) hw.re)
   have hd1 : g1.drop = false := by rw [hg1]; exact hw.drop
   have hc1 : g1.cond = s.g.cond := by rw [hg1]
@@ -168,7 +169,8 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
     subst hl0
     refine ⟨⟨fun _ => [], ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, fun _ x hx => (by cases hx),
       fun _ p hp => (by cases hp), fun _ _ _ x hx => (by cases hx),
-      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx)⟩,
+      fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩, fun _ x hx => (by cases hx),
+      fun _ _ _ => List.nodup_nil⟩,
       Nat.lt_of_lt_of_le hJ.1 hre1, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with cond := s.g.cond }
       rw [hg', hg1]; exact Prep.re s.g _ hre1
@@ -254,7 +256,12 @@ theorem kern_gate_soft (r o : Nat) (v : Noun) (oL : Nat) (sur : Sure LS) (s s' :
           rcases softRel_one hrel with ⟨_, e, _⟩ | ⟨_, e, _⟩
           · exact Or.inl e
           · exact Or.inr (Or.inl e)
-        · rw [if_neg ho] at hx'; cases hx')⟩, ?_, ?_⟩
+        · rw [if_neg ho] at hx'; cases hx'), (fun _ _ o0 => by
+        by_cases ho : o0 = p.o
+        · simp only [if_pos ho]
+          simpa using hndn
+        · simp only [if_neg ho]
+          exact List.nodup_nil)⟩, ?_, ?_⟩
     · show Prep (fun _ => []) s.g { g1 with re := g1.re + 1, cond := s.g.cond }
       have e : ({ g1 with re := g1.re + 1, cond := s.g.cond } : Gen TM) = { s.g with re := g1.re + 1 } := by
         rw [hg1]
@@ -537,6 +544,32 @@ theorem WkS.unpM {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf 
     simp only [renBlob, Blob.mk.injEq] at e
     simp only [Option.map_some, renBlob, List.map_append, Option.some.injEq, Blob.mk.injEq]
     exact ⟨e.1, by rw [e.2.1], e.2.2⟩
+
+/-- **(REC-W) is kept by a walk that records** (`+kern`, `+collapse-lazy-atom`; fortieth run): the walk puts no
+op in front of the block of a bond (`WkS.nil`, `hnb`); the registers of its records at a call are distinct
+(`WkS.rdis`), and each is new or a register of a request of the walk (`WkS.rnew`), which nothing of the state
+before wrote ((ONCE), `hN`). -/
+theorem WkS.recW {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (W : WkS N P Q s s' L K R) (hok : StOK s)
+    (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) (hnd : (regsOf L).Nodup)
+    (hlt : ∀ r ∈ regsOf L, r < s.g.re) (hN : ∀ r ∈ regsOf L, NoDef s r) (hW : RecW s) : RecW s' := by
+  refine hW.stepN (fun o c' hc' => ?_)
+  obtain ⟨c, hc, rfl⟩ := W.soft_some hc'
+  refine ⟨c, R o, hc, rfl, W.rdis hnd hlt o, fun q hq r hr => ?_, fun b' hb' => ?_⟩
+  · rcases W.rnew o q hq r hr with h | ⟨q0, hq0, hr0⟩
+    · exact NoDef.of_ge hok h
+    · exact hN r (List.mem_flatMap.2 ⟨q0, hq0, hr0⟩)
+  · have hK : K o = [] := W.nil o (List.filter_eq_nil_iff.2 fun q hq hqo => by
+      have e : q.o = o := by simpa using hqo
+      have := hnb q hq
+      rw [e, hc] at this; cases this)
+    rw [W.unpM hok o, hK] at hb'
+    cases hb0 : HoonMap.get (Raw.unpM s.g) o with
+    | none => rw [hb0] at hb'; cases hb'
+    | some b =>
+      rw [hb0] at hb'
+      cases hb'
+      exact ⟨b, [], rfl, rfl, fun d hd => by cases hd⟩
 
 /-- (DEFS) of a walk with records: an op put in front defines a new register or a register of a request, and so
 does a record; no soft call changes its `pro`. -/
