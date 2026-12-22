@@ -9,7 +9,9 @@ import lemmas.Fin.FinCompose
 import lemmas.Fin.FinDetLaw
 import lemmas.Fin.FinDetTree
 import lemmas.Fin.FinDetWalk
+import lemmas.Fin.FinDetCover
 import lemmas.Fin.FinContract
+import lemmas.Fin.FinNommCap
 import lemmas.Fin.FinDetSame
 import lemmas.Fin.FinEnvC
 import lemmas.Fin.FinEnvCong
