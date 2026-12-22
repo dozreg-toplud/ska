@@ -623,6 +623,181 @@ theorem walk_cons {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
       exact eN
     exact ⟨l', rs', ρ', eS, le, RN, IN, fin eS, frN, ON, boN, idN, KN, sfN⟩
 
+/-! ## The cases `%0` and `%10` -/
+
+/-- **The goal made simple** (`+simple-next`): a goal that is no need becomes the need of one fresh register. -/
+theorem simple_step {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {gS : GoalS LS} {gL : CGoalL LS} {g g1 : Gen TM}
+    {next : NextL LS} (hG : GoalR sofs sofp ρ gS gL) (h : simpleNextL gL g = some (next, g1)) :
+    RelB sofs sofp ρ (simpleS gS) next.laz ∧ g.bo ≤ g1.bo ∧ next.laz.ents = gEnts gL := by
+  cases hG with
+  | pick z o =>
+    unfold simpleNextL at h
+    obtain ⟨r, ga, er, h⟩ := bindC_some h
+    obtain ⟨o', gb, ee, h⟩ := bindC_some h
+    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
+    cases h'
+    have b1 := re_inv er
+    obtain ⟨_, b2⟩ := emit_inv ee
+    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl⟩
+  | done =>
+    unfold simpleNextL at h
+    obtain ⟨r, ga, er, h⟩ := bindC_some h
+    obtain ⟨o', gb, ee, h⟩ := bindC_some h
+    have h' : some ((⟨Lazy.ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o'⟩ : NextL LS), gb) = some (next, g1) := h
+    cases h'
+    have b1 := re_inv er
+    obtain ⟨_, b2⟩ := emit_inv ee
+    exact ⟨relB_sure rfl (fun _ => Iff.rfl) rfl, by omega, rfl⟩
+  | @next l z th R =>
+    have h' : some ((⟨z, th⟩ : NextL LS), g) = some (next, g1) := h
+    cases h'
+    exact ⟨R, Nat.le_refl _, rfl⟩
+
+set_option maxHeartbeats 1600000 in
+/-- **The case `%0`**: `+bomb` at axis 0, the goal made simple at axis 1, `+soft-from` and `+from` else. -/
+theorem walk_n0 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} (ax : Nat) :
+    WalkAt senv env snd (Nomm.n0 ax) := by
+  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hrun
+  rw [runLCS2.eq_def] at hrun
+  dsimp only at hrun
+  by_cases h0 : ax = 0
+  · rw [if_pos h0] at hrun
+    obtain ⟨g1, eB, rfl⟩ := liftS_inv hrun
+    unfold bombL at eB
+    obtain ⟨o, gb, ee, eB⟩ := bindC_some eB
+    have eB' : some ((⟨Lazy.ofSure Sure.bunt, jmp0 o⟩ : NextL LS), gb) = some (nex, g1) := eB
+    cases eB'
+    obtain ⟨_, hb⟩ := emit_inv ee
+    refine ⟨noneL, rs, ρ, ?_, Rens.Le.refl ρ, relB_bunt BlkE.nil, hI.gen (by omega), lazeOK_none _,
+      fun e he => absurd he List.not_mem_nil, hO.right, by show st.g.bo ≤ g1.bo; omega, Nat.le_refl _,
+      fun _ _ => rfl, fun _ _ => rfl⟩
+    rw [runShape, if_pos h0]
+    rfl
+  · rw [if_neg h0] at hrun
+    obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
+    obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+    obtain ⟨R, b1, en⟩ := simple_step hG eS
+    by_cases h1 : ax = 1
+    · rw [if_pos h1] at hrun
+      have hrun' : some (next, ({ st with g := g1 } : GenSf TM)) = some (nex, st') := hrun
+      cases hrun'
+      refine ⟨simpleS gS, rs, ρ, ?_, Rens.Le.refl ρ, R, hI.gen b1, hgo, fun x hx => ?_, by rw [en]; exact hO, b1,
+        Nat.le_refl _, fun _ _ => rfl, fun _ _ => rfl⟩
+      · rw [runShape, if_neg h0, if_pos h1]
+        rfl
+      · rw [en] at hx
+        have := (hfr x hx).1
+        exact ⟨by show x.o < g1.bo; omega, (hfr x hx).2⟩
+    · rw [if_neg h1] at hrun
+      obtain ⟨z1, s2, eF, hrun⟩ := bind_some hrun
+      cases eFr : fromL ax z1 with
+      | none =>
+        rw [eFr] at hrun
+        have hrun' : (Option.none : Option (NextL LS × GenSf TM)) = some (nex, st') := hrun
+        cases hrun'
+      | some z2 =>
+        rw [eFr] at hrun
+        have hrun' : some ((⟨z2, next.th⟩ : NextL LS), s2) = some (nex, st') := hrun
+        cases hrun'
+        have lab1 : LabOK ({ st with g := g1 } : GenSf TM) := fun lb q hq => by
+          have := hI.lab lb q hq
+          show lb < g1.bo
+          omega
+        have fr1 : ∀ x ∈ next.laz.ents, x.o < ({ st with g := g1 } : GenSf TM).g.bo := fun x hx => by
+          rw [en] at hx
+          have := (hfr x hx).1
+          show x.o < g1.bo
+          omega
+        have ne1 : ∀ x ∈ next.laz.ents, sureEmpty x.sure = false := fun x hx => by
+          rw [en] at hx
+          exact (hfr x hx).2
+        have hO' : Own st.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
+        have hK1 : ∀ k ∈ K, k.o < ({ st with g := g1 } : GenSf TM).g.bo := fun k hk => by
+          have := hK k hk
+          show k.o < g1.bo
+          omega
+        obtain ⟨l', eL, RF, F, frF, neF⟩ := from_rel (st := ({ st with g := g1 } : GenSf TM)) R lab1 fr1 ne1
+          (own_pairwise _ hO'.left) eF eFr
+        obtain ⟨OF, KF⟩ := from_own (K := K) lab1 fr1 F hO' hK1 eF eFr
+        have fb : g1.bo ≤ st'.g.bo := F.bo
+        have eS : runShape senv sup (Nomm.n0 ax) gS rs = some (l', rs) := by
+          rw [runShape, if_neg h0, if_neg h1]
+          show (lazeFrom ax (simpleS gS)).map (·, rs) = _
+          rw [eL]; rfl
+        exact ⟨l', rs, ρ, eS, Rens.Le.refl ρ, RF, hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh,
+          lazeOK_final hs hsup hgo eS, fun x hx => ⟨frF x hx, neF x hx⟩, OF, by omega, Nat.le_refl _, KF,
+          fun _ _ => rfl⟩
+
+set_option maxHeartbeats 1600000 in
+/-- **The case `%10`**: the goal made simple, `+into`, then the two halves. -/
+theorem walk_n10 {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {a : Nat} {v q : Nomm}
+    (hc : env.cod = senv.pure) (hv : WalkAt senv env snd v) (hq : WalkAt senv env snd q) :
+    WalkAt senv env snd (Nomm.n10 a v q) := by
+  intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hrun
+  have hax : a ≠ 0 := hs.1
+  have hV := hv sup hs.2.1 hsup
+  have hQ := hq sup hs.2.2 hsup
+  have hcv : hinted env.cod v = hinted senv.pure v := by rw [hc]
+  have hcq : hinted env.cod q = hinted senv.pure q := by rw [hc]
+  have hhv := Total.ShOK.hinted hs.2.1
+  have hhq := Total.ShOK.hinted hs.2.2
+  rw [runLCS2.eq_def] at hrun
+  dsimp only at hrun
+  obtain ⟨next, s1, e1, hrun⟩ := bind_some hrun
+  obtain ⟨g1, eS, rfl⟩ := liftS_inv e1
+  obtain ⟨R, b1, en⟩ := simple_step hG eS
+  obtain ⟨⟨don, rec, o⟩, s2, e2, hrun⟩ := bind_some hrun
+  unfold intoLS at e2
+  obtain ⟨o', sA, eE, e2⟩ := bind_some e2
+  obtain ⟨gA, eEm, rfl⟩ := liftS_inv eE
+  obtain ⟨⟨d, r⟩, sB, eL, e2⟩ := bind_some e2
+  have e2' : some ((d, r, o'), sB) = some ((don, rec, o), s2) := e2
+  cases e2'
+  obtain ⟨_, hbA'⟩ := emit_inv eEm
+  have hbA : gA.bo = g1.bo + 1 := hbA'
+  clear hbA'
+  have labA : LabOK ({ ({ st with g := g1 } : GenSf TM) with g := gA } : GenSf TM) := fun lb q hq => by
+    have := hI.lab lb q hq
+    show lb < gA.bo
+    omega
+  have frA : ∀ x ∈ next.laz.ents,
+      x.o < ({ ({ st with g := g1 } : GenSf TM) with g := gA } : GenSf TM).g.bo := fun x hx => by
+    rw [en] at hx
+    have := (hfr x hx).1
+    show x.o < gA.bo
+    omega
+  have hKA : ∀ k ∈ K, k.o < ({ ({ st with g := g1 } : GenSf TM) with g := gA } : GenSf TM).g.bo := fun k hk => by
+    have := hK k hk
+    show k.o < gA.bo
+    omega
+  have hO' : Own st.sofp (next.laz.ents ++ K) := by rw [en]; exact hO
+  obtain ⟨ld, lr, eI, Rd, Rr, F, frS⟩ :=
+    into_rel (st := ({ ({ st with g := g1 } : GenSf TM) with g := gA } : GenSf TM)) R labA frA
+      (own_pairwise _ hO'.left) eL
+  obtain ⟨OS, KS, neS⟩ := into_own (K := K) labA frA (blkE_pc R.ents) F hO' hKA eL
+  obtain ⟨a', b', es', oka, okb, -, -⟩ := lazeInto_ret hax hgo
+  rw [eI] at es'
+  cases es'
+  have fb : gA.bo ≤ s2.g.bo := F.bo
+  have IB : StI ρ rs s2 := hI.step F.lab (by omega) (Nat.le_refl _) hI.fresh
+  obtain ⟨l', rs', ρ', eN, le, RN, IN, frN, ON, boN, idN, KN, sfN⟩ :=
+    walk_node (x := v) (y := q) hQ hV hcv hcq hhv hhq Rr Rd okb oka IB
+      (fun e he => by
+        rcases List.mem_append.1 he with h | h
+        · exact ⟨frS e (List.mem_append_right _ h), neS e (List.mem_append_right _ h)⟩
+        · exact ⟨frS e (List.mem_append_left _ h), neS e (List.mem_append_left _ h)⟩)
+      (OS.sub (L' := (rec.ents ++ don.ents) ++ K) fun lb => by
+        simp only [List.map_append, List.count_append]
+        omega)
+      (fun k hk => by have := hK k hk; omega) hrun
+  have eSh : runShape senv sup (Nomm.n10 a v q) gS rs = some (l', rs') := by
+    rw [runShape]
+    refine sm_bind (a := (ld, lr)) (st1 := rs) ?_ eN
+    show (lazeInto a (simpleS gS)).map (·, rs) = some ((ld, lr), rs)
+    rw [eI]; rfl
+  exact ⟨l', rs', ρ', eSh, le, RN, IN, lazeOK_final hs hsup hgo eSh, frN, ON, by omega, idN,
+    fun k hk => by rw [KN k hk]; exact KS k hk, sfN⟩
+
 /-! ## The case `%7` -/
 
 /-- **`%7`**: the walk of the second formula, then the walk of the first toward what it handed back. -/
@@ -709,6 +884,10 @@ open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_node
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_cons
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walk_n0
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms walk_n10
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walk_n7
 open Formalization.SkaModel.RunSpec.Drv in
