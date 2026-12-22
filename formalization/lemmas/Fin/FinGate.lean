@@ -302,7 +302,7 @@ def lokStep (less : Cape) (ned : Need) (acc : Option LS) (axe : Nat) : Option LS
     if axe = 0 then Option.none else (axeInNeedL axe ned).map fun inNed => if inNed then s else HoonSet.put s axe
 
 theorem coerceLok_eq (lok : LS) (less : Cape) (ned : Need) :
-    coerceLok lok less ned = (HoonSet.toList lok).foldl (lokStep less ned) (some HoonSet.empty) := rfl
+    coerceLok lok less ned = (looks lok).foldl (lokStep less ned) (some HoonSet.empty) := rfl
 
 theorem lokFold_mem (less : Cape) (ned : Need) : ∀ (L : List Nat) (s0 l' : LS),
     L.foldl (lokStep less ned) (some s0) = some l' →
@@ -364,6 +364,7 @@ theorem coerceLok_looks {lok l' : LS} {less : Cape} {ned : Need} (h : coerceLok 
       (HoonSet.toList l').all (fun a => (slot? a v).isSome) := by
   rw [coerceLok_eq] at h
   obtain ⟨a1, a2, a3⟩ := lokFold_mem less ned _ _ l' h
+  simp only [mem_looks] at a1 a2 a3
   rw [Bool.eq_iff_iff, List.all_eq_true, List.all_eq_true]
   constructor
   · intro hall a ha
@@ -934,9 +935,9 @@ theorem coerce_gate (N : Nat) (nedF : Need) (less : Cape) (d subj : Noun) (hcn :
     simp [regsOf, hx]
   have hsl : ∀ x ∈ flattenNeed sur.ned, x < N := fun x hx => hw.lt x (hin x hx)
   -- `+lax-open` (track RL2): the opened need and the ops of `+lax-parts`
-  have hopen := laxOpen_sem nedF sur.ned (HoonSet.toList lok) hlf hnd
-  have hsubO := laxOpen_sub nedF sur.ned (HoonSet.toList lok)
-  cases hop : laxOpen nedF sur.ned (HoonSet.toList lok) with
+  have hopen := laxOpen_sem nedF sur.ned (looks lok) hlf hnd
+  have hsubO := laxOpen_sub nedF sur.ned (looks lok)
+  cases hop : laxOpen nedF sur.ned (looks lok) with
   | mk opn pre =>
   rw [hop] at h hopen hsubO
   dsimp only at h hopen hsubO

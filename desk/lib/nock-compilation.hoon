@@ -4701,7 +4701,7 @@
     |=  sur=sure-ordered
     ^-  [sure-ordered sure-ordered]
     =/  [lok-h=(set @) lok-t=(set @)]
-      %-  ~(rep in lok.sur)
+      %+  roll  (looks lok.sur)
       |=  [axe=@ lok-h=(set @) lok-t=(set @)]
       ?<  =(0 axe)
       ?:  ?=(?(%1 %2 %3) axe)  [lok-h lok-t]
@@ -4748,7 +4748,7 @@
         :-  lok-don
         ?:  =(1 axe)  lok-rec
         (~(put in lok-rec) axe)
-      %-  ~(rep in lok.sur)
+      %+  roll  (looks lok.sur)
       |=  [axe-lok=@ lok-don=(set @) lok-rec=(set @)]
       ?~  rest=(gep axe axe-lok)
         [lok-don (~(put in lok-rec) axe-lok)]
@@ -6228,7 +6228,7 @@
   ++  lax-open
     |=  [ned=need t=need lok=(set @)]
     ^-  [need (list pole)]
-    %-  ~(rep in lok)
+    %+  roll  (looks lok)
     |=  [axe=@ t=_t lop=(list pole)]
     |-  ^-  [need (list pole)]
     ?:  (lte axe 1)  [t lop]
@@ -6458,7 +6458,7 @@
       ?:  =(1 axe)  lok-rec
       (~(put in lok-rec) axe)
     ::
-    %-  ~(rep in lok.sur)
+    %+  roll  (looks lok.sur)
     |=  [axe-lok=@ lok-don=(set @) lok-rec=(set @)]
     ?<  =(0 axe)
     ?~  rest=(gep axe axe-lok)
@@ -6543,7 +6543,7 @@
       =^  [ned-h=need ned-t=need]  gen  (split-need ned.sur o)
       [[[ned-h lok-h] [ned-t lok-t]] gen]
     ::
-    %-  ~(rep in lok.sur)
+    %+  roll  (looks lok.sur)
     |=  [axe=@ lok-h=(set @) lok-t=(set @)]
     ?<  =(0 axe)
     ?:  ?=(?(%1 %2 %3) axe)  [lok-h lok-t]
@@ -6902,7 +6902,7 @@
     =/  blk=@uwoo  ?~(sof o o.u.sof)
     =.  gen
       =.  lok.sur
-        %-  ~(rep in lok.sur)
+        %+  roll  (looks lok.sur)
         |=  [axe=@ acc=(set @)]
         ?:  (axe-in-less-cape axe less)  acc
         ?:  (axe-in-need axe ned)  acc
@@ -7516,7 +7516,7 @@
     ::  is fetched into, so it is taken whole, and its %lax need is met from
     ::  that
     ::
-    %-  ~(rep in lok.sur)
+    %+  roll  (looks lok.sur)
     |=  [axe=@ [ned=_ned.sur lop=(list pole)] gen-init=_gen]
     =.  gen  gen-init
     ?:  =(1 axe)  [[ned lop] gen]
@@ -7837,13 +7837,23 @@
   ?:  &(?=(^ a) ?=(^ b))  [$(a h.a, b h.b) $(a t.a, b t.b)]
   ?:  &(?=(%w a) ?=(%w b))  %w
   %p
+::  +looks: the looks of a block in the order every fold takes them: from
+::  the largest axis down, so a look below another look is taken first.  A
+::  look that arrives above a cell that a lower look made leaves the cell,
+::  one that arrives below a whole register made by an upper look would
+::  make %both there, and the order of a set by mug would decide which
+::
+++  looks
+  |=  lok=(set @)
+  ^-  (list @)
+  (sort ~(tap in lok) gth)
 ::  +look-ord: a shape with the looks of its block: a noun that is looked
 ::  into is fetched into
 ::
 ++  look-ord
   |=  sur=sure-ordered
   ^-  need-ordered
-  %-  ~(rep in lok.sur)
+  %+  roll  (looks lok.sur)
   |=  [axe=@ new=_ned.sur]
   ?:  =(1 axe)  new
   |-  ^-  need-ordered

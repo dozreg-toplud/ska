@@ -337,6 +337,7 @@ theorem intoLok_looks {axe : Nat} {lok ld lr : S} (h : intoLok axe lok = some (l
     {x t n : Noun} (he : edit? axe x t = some n) :
     Looks lok n ↔ Looks ld x ∧ Looks lr t := by
   obtain ⟨G, D, R⟩ := foldl_intoStep axe _ _ _ _ _ h
+  simp only [mem_looks] at G D R
   obtain ⟨sa, _⟩ := slot_edit he
   constructor
   · intro hl

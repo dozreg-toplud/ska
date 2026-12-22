@@ -185,9 +185,9 @@ def lazeMust : NeedOrd → NeedOrd
   | NeedOrd.none => NeedOrd.this
   | NeedOrd.lax _ _ => NeedOrd.this
 
-/-- The `rep` of `+laze-split-sure` over the looks. -/
+/-- The `roll` of `+laze-split-sure` over the looks (`(looks lok.sur)`, Hoon line 4704). -/
 def splitLokS (lok : S) : Option (S × S) :=
-  (HoonSet.toList lok).foldl (fun acc axe => acc.bind fun (h, t) =>
+  (looks lok).foldl (fun acc axe => acc.bind fun (h, t) =>
     if axe = 0 then Option.none else
     if axe = 1 ∨ axe = 2 ∨ axe = 3 then some (h, t) else
     if cap axe = 2 then some (HoonSet.put h (mas axe), t) else some (h, HoonSet.put t (mas axe)))
@@ -216,10 +216,10 @@ def lazeSplit (laz : Laze S) : Option (Laze S × Laze S) :=
 
 /-! ## `+laze-into` -/
 
-/-- The `rep` of `+laze-into-sure` over the looks, then `axe` put into the
+/-- The `roll` of `+laze-into-sure` over the looks (`(looks lok.sur)`, Hoon line 4751), then `axe` put into the
 recipient's looks unless it is `1`. -/
 def intoLokS (axe : Nat) (lok : S) : Option (S × S) :=
-  ((HoonSet.toList lok).foldl (fun acc a => acc.bind fun (d, r) =>
+  ((looks lok).foldl (fun acc a => acc.bind fun (d, r) =>
     (gep axe a).map fun rest => match rest with
       | Option.none => (d, HoonSet.put r a)
       | some u => if u = 1 then (d, r) else (HoonSet.put d u, r))

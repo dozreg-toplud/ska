@@ -1881,7 +1881,7 @@ theorem collapse_law_this (s : GenSf TM) (th r0 : Nat) (lok : LS) (ents : List (
   obtain ⟨⟨nedSure, lop⟩, s1, e1, h1⟩ := bind_some h
   clear h
   obtain ⟨g1, e1', hs1⟩ := liftS_some e1
-  rw [sureRequireLook_eq, lookFold_ones _ _ hones] at e1'
+  rw [sureRequireLook_eq, lookFold_ones _ _ (fun a ha => hones a ((mem_looks a _).1 ha))] at e1'
   have e1'' : some ((Need.this r0, ([] : List Pole)), s.g) = some ((nedSure, lop), g1) := e1'
   cases e1''
   have hs1' : s1 = s := hs1
@@ -1944,7 +1944,7 @@ theorem collapse_law_none (s : GenSf TM) (th : Nat) (lok : LS) (ents : List (Laz
   obtain ⟨⟨nedSure, lop⟩, s1, e1, h1⟩ := bind_some h
   clear h
   obtain ⟨g1, e1', hs1⟩ := liftS_some e1
-  rw [sureRequireLook_eq, lookFold_ones _ _ hones] at e1'
+  rw [sureRequireLook_eq, lookFold_ones _ _ (fun a ha => hones a ((mem_looks a _).1 ha))] at e1'
   have e1'' : some ((Need.none, ([] : List Pole)), s.g) = some ((nedSure, lop), g1) := e1'
   cases e1''
   have hs1' : s1 = s := hs1
