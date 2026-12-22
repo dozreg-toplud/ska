@@ -718,7 +718,7 @@ theorem bakeMid : BakeMid := by
     · exact ⟨b', h', rfl, rfl⟩
   have unpb : ∀ x ∈ bak.2.map Prod.fst, unproxy g3.cond x = x :=
     fun x hx => unp_none (hM.given.2.1 x ((mem x).mpr (Or.inr hx))).1
-  refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hg1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdrop.trans hM.live, ?_⟩
+  refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hg1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdrop.trans hM.live, (by intro _ _ _ _ _ _ _ _ h; simp at h), (by intro _ _ _ h; simp at h), ?_⟩
   · intro k b' h
     obtain ⟨b0, h0, ep, _⟩ := old k b' h
     rw [← ep]; exact hM.par k b0 h0
@@ -811,12 +811,14 @@ theorem bakeMid : BakeMid := by
             renFin (unproxy g3.cond) b.fin⟩ := by
         unfold midView
         rw [if_neg o0, hb]
+        simp only [List.append_nil]
         rfl
       have hbo' : midView g4 o (flattenNeed bak.1) (fun _ => []) o =
           some ⟨b.par.map (unproxy g3.cond), immOps bak.2 ++ b.body.map (renPole (unproxy g3.cond)),
             renFin (unproxy g3.cond) b.fin⟩ := by
         unfold midView
         rw [if_neg o0, hget, if_pos rfl, hcond]
+        simp only [List.append_nil]
         show some (⟨b.par.map (unproxy g3.cond), (immOps bak.2 ++ b.body).map (renPole (unproxy g3.cond)),
           renFin (unproxy g3.cond) b.fin⟩ : Blob) = _
         rw [e]

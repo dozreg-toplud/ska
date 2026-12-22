@@ -10,6 +10,7 @@ open Formalization.SkaModel.Total
 #check @stepKeepsS
 #check @reachI_invS
 #check @startCacheOK
+#check @startNaryOK
 
 #print axioms cacheOK_of
 #print axioms demandRun_cacheOK
@@ -21,3 +22,4 @@ open Formalization.SkaModel.Total
 #print axioms pokeKeepsSI
 #print axioms reachI_invS
 #print axioms startCacheOK
+#print axioms startNaryOK
