@@ -131,3 +131,5 @@ theorem sccOf_demand {M : Type → Type → Type} [Treap M] (fS : SccFuel M) {L 
     rw [sccArmF_hit hg]
 
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.sccOf_demand

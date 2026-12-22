@@ -136,3 +136,5 @@ theorem compileAll_facts {T : Drv.Tab} (ht : TabOK T) {fuel : Nat} :
             exact ⟨by rw [g3]; exact hw.symm, g4⟩ }
 
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.compileAll_facts

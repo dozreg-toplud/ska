@@ -256,3 +256,7 @@ theorem compileScc_sureDom {T : Drv.Tab} {fuel : Nat} {scc order : List Bell} {c
       | none => exact this
 
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.compileScc_fin
+#print axioms Formalization.SkaModel.Total.compileScc_whole
+#print axioms Formalization.SkaModel.Total.compileScc_sureDom
