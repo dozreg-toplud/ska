@@ -21,11 +21,17 @@ what the two walks keep between the steps, and the law of the walk AT ONE NOMM i
   label with the goal) keep their soft labels as they were and share none with the result.  The shape side's
   own invariant is the totality track's `LazeOK` (`lemmas/Total/ShapeRun.lean`), under its (S-STATIC) `ShOK`.
 
-PROVED here: `simSum_of_walk`: `SimSum T` from `WalkAt` at every nomm of the table (and (S-STATIC) for the sweep's
-return), so the statement of the walk is enough at the top; `walk_n7`: the case `%7` from the law at the two
-sub-nomms, which is the composition of two runs with nothing between.
+* The jump of the goal: the blocks of the jumps of the goal of `+run` (`gTh`) are below `bo-gen` and no soft
+  labels (`ThOK`), and so is the block of the jump handed back.  (The walk of `+collapse-lazy-atom` runs its gate
+  at the block of the goal's jump too: were it a soft label, the gate would retire it.)
 
-NOT PROVED here: `WalkAt` at the other cases.
+PROVED here: `simSum_of_walk`: `SimSum T` from `WalkAt` at every nomm of the table (and (S-STATIC) for the sweep's
+return), so the statement of the walk is enough at the top; the cases `walk_cons`, `walk_n0`, `walk_n1`,
+`walk_n3`, `walk_n4`, `walk_n5`, `walk_n7`, `walk_n10`, `walk_n11s`, `walk_n11d`, `walk_n12`, each from the law at
+the sub-nomms.  The case `%6`, the indirect call and the induction over the nomm are in `FinShapeSix.lean`.
+
+NOT PROVED: `WalkAt` at the direct call (`Nomm.n2 p q (some (b, k))`) and at `%mean`, where the entry of a soft
+call is born.
 -/
 
 set_option linter.unusedVariables false
