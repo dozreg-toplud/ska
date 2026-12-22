@@ -163,6 +163,7 @@ import lemmas.Total.FreeMid
 import lemmas.Total.GapFields
 import lemmas.Total.GAvail
 import lemmas.Total.GAvStep
+import lemmas.Total.GExt
 import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
 import lemmas.Total.GhostRun
