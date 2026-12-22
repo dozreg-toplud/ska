@@ -9,9 +9,12 @@ the bell on the subjects of the bell.  Here it is a theorem of the table whose `
 of `+inlined` (`withInl`, `inlinedM`, `lemmas/Total/Inlined.lean`, read only), from ONE fact of the code table that
 `CodeOK` does not carry:
 
-* (Q-RET), in `AnnotS` / `CodeOKS`: at a direct call `[%2 p q [c k]]` with no memo key whose formula part `q` is
-  `+safe-fol-fol`, the formula part RETURNS on every subject (`Annot.direct` only says what it returns when it
-  does).  `+inlined` drops `q` with the call, so `Annot.inline` needs it.  The other tests of `inlTry` (the callee
+* (Q-RET), in `AnnotS` / `CodeOKS`: at a direct call `[%2 p q [c k]]` whose formula part `q` is
+  `+safe-fol-fol`, the formula part RETURNS on every subject of the call, under every scry gate (`Annot.direct`
+  only says what it returns when it does).  `+inlined` drops `q` with the call, so `Annot.inline` needs it.  It is
+  the fact (FOL-A) of the report's section 15.7, and (FOL) with every scry gate in place of one: the code of a
+  direct call does not run such a `q` either (Hoon comment at `+safe-fol-fol`: "Nomm 0 is safe for fol-fol, since
+  all executable code is required to be present in the subject").  The other tests of `inlTry` (the callee
   is no hot jet, is alone in its SCC, does not call itself) and the size test are not needed for (INLINE): they
   make `+inlined` end, which is the totality track's `inlinedM_ret`.
 
@@ -24,6 +27,10 @@ witness: a direct call with `q = [0 7]` on subjects without the axis 7).
   recursion returns has `Annot` at the callee's sock.
 * `inlinedM_annot`: every result of `inlinedM`, at every fuel, under `CodeOKS`.
 * **`inlAnnot_withInl`**: `InlAnnot (withInl T S rk)` from `CodeOKS libT T.code`.
+* `folAt_of_annotS`, **`CodeOKS.folOK`**: `FolOK code` from `CodeOKS libT code`.  So the three premises `CodeOK`,
+  `FolOK` (of (PROG), `FinProg.lean`) and `InlAnnot` (of `withInl` tables) are ONE fact of the analysis, `CodeOKS`.
+  `CodeOKS` itself is a hypothesis here: the proofs of it for the scan (`lemmas/Ska/AnnotS*.lean`) are of the old
+  model and do not build on this head.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -32,8 +39,8 @@ namespace Drv
 open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
 open Formalization.SkaModel.Total
 
-/-- **`Annot` with the return of the formula part at a direct call** that
-`+inlined` may drop (memo key `none`, `+safe-fol-fol q`).  Every other
+/-- **`Annot` with the return of the formula part at a direct call** whose formula part is `+safe-fol-fol`
+(what `+inlined` may drop, and what the code of a direct call does not run).  Every other
 constructor is `Annot`'s. -/
 inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → Noun → Nomm → Prop where
   | cons {P a1 a2 b p q} : AnnotS lib code P (C a1 a2) p → AnnotS lib code P b q →
@@ -46,7 +53,7 @@ inductive AnnotS (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) →
       code bl = some nb →
       (∀ x gul y, P x → Mink lib gul [] x b (Tone.zero y) → SkaModel.Fits bl.less y) →
       (∀ x gul g, P x → Mink lib gul [] x c (Tone.zero g) → g = bl.fol) →
-      (k = none → safeFolFol q = true → ∀ x gul, P x → ∃ g, Mink lib gul [] x c (Tone.zero g)) →
+      (safeFolFol q = true → ∀ x gul, P x → ∃ g, Mink lib gul [] x c (Tone.zero g)) →
       AnnotS lib code P (n3 (A 2) b c) (Nomm.n2 p q (some (bl, k)))
   | inline {P b c g p q} : AnnotS lib code P b p →
       (∀ x gul, P x → Mink lib gul [] x c (Tone.zero g)) →
@@ -173,10 +180,9 @@ theorem inlWalk_annot (hgo : GoOK lib T.code go) {P f nm} (h : AnnotS lib T.code
       · rw [if_pos hs]; exact keep
       · rw [if_neg hs]
         simp only [inlTry, Bool.and_eq_true] at hok
-        obtain ⟨⟨hk, hq⟩, -⟩ := hok
-        have hk' : k = none := Option.isNone_iff_eq_none.mp hk
+        obtain ⟨⟨-, hq⟩, -⟩ := hok
         refine Annot.inline (g := bl.fol) (i1 ha) (fun x gul hx => ?_) ?_
-        · obtain ⟨g, hmg⟩ := hret hk' hq x gul hx
+        · obtain ⟨g, hmg⟩ := hret hq x gul hx
           have := hg x gul g hx hmg
           subst this
           exact hmg
@@ -299,6 +305,91 @@ theorem inlAnnot_withInl {T : Tab} (S : Bell → List Bell × List Bell) (rk : B
     (hS : CodeOKS libT T.code) : InlAnnot (withInl T S rk) :=
   fun b nm e => inlinedM_annot S hS (rk b + 1) b nm e
 
+/-! ## (FOL) from the same clause -/
+
+/-- **(FOL) from `AnnotS`**: on every subject of `P`, a formula part that the code of a direct call does not run
+returns (`FolAt`, `Run/LawRun.lean`).  The walk of `FolAt` goes to the products of the head of a `%7` under
+`nommF`, which are in the `Img` of the annotation (`img_nomm`). -/
+theorem folAt_of_annotS {code : Bell → Option Nomm} (hc : CodeOK libT code) {P : Noun → Prop} {f : Noun}
+    {nm : Nomm} (h : AnnotS libT code P f nm) : ∀ x, P x → FolAt code nm x := by
+  induction h with
+  | cons _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | n0 => intro x _; simp [FolAt]
+  | n1 => intro x _; simp [FolAt]
+  | indirect _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | direct _ hq _ _ _ hret i1 i2 =>
+    intro x hx
+    rw [FolAt]
+    refine ⟨i1 x hx, i2 x hx, fun hs m t r hr => ?_⟩
+    obtain ⟨g, hg⟩ := hret hs x (A 0) hx
+    obtain ⟨n, hn⟩ := (nomm_agree libT (A 0) code hc hq.toAnnot hx t r).mpr ⟨m, hr⟩
+    exact ⟨g, mink_det_zero hg hn⟩
+  | inline hb _ _ i1 i2 =>
+    intro x hx; rw [FolAt]
+    exact ⟨i1 x hx, fun m t v hv => i2 v (img_nomm hc hb.toAnnot hx hv)⟩
+  | n3 _ i => intro x hx; rw [FolAt]; exact i x hx
+  | n4 _ i => intro x hx; rw [FolAt]; exact i x hx
+  | n5 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | n6 _ _ _ i1 i2 i3 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx, i3 x hx⟩
+  | n7 hb _ i1 i2 =>
+    intro x hx; rw [FolAt]
+    exact ⟨i1 x hx, fun m t v hv => i2 v (img_nomm hc hb.toAnnot hx hv)⟩
+  | n8 hb _ i1 i2 =>
+    intro x hx; rw [FolAt]
+    refine ⟨by rw [FolAt]; exact ⟨i1 x hx, by simp [FolAt]⟩, fun m t v hv => i2 v ?_⟩
+    rcases nommF_cons_n0_inv hv with ⟨y, hy, hr⟩ | ⟨_, hnz⟩
+    · cases hr
+      obtain ⟨n, hn⟩ := (nomm_agree libT (A 0) code hc hb.toAnnot hx t _).mpr ⟨m, hy⟩
+      exact ⟨x, y, A 0, hx, ⟨n, mink_nil_of_zero hn⟩, rfl⟩
+    · exact absurd rfl (hnz v)
+  | n9 hb _ i1 i2 =>
+    intro x hx; rw [FolAt]
+    exact ⟨i1 x hx, fun m t v hv => i2 v (img_nomm hc hb.toAnnot hx hv)⟩
+  | n10 _ _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | n11s _ i => intro x hx; rw [FolAt]; exact i x hx
+  | n11d _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | n11c _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | mean _ _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | n12 _ _ i1 i2 => intro x hx; rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩
+  | bare _ => intro x _; simp [FolAt]
+  | memo _ _ i => exact i
+  | crash _ => intro x _; simp [FolAt]
+  | fold _ => intro x _; simp [FolAt]
+  | six0 _ _ i => exact i
+  | six1 _ _ i => exact i
+  | n8g hb hr _ i1 i2 i3 =>
+    intro x hx; rw [FolAt]
+    refine ⟨by rw [FolAt]; exact ⟨i1 x hx, i2 x hx⟩, fun m t v hv => i3 v ?_⟩
+    cases m with
+    | zero => simp [nommF] at hv
+    | succ m' =>
+      rw [nommF_cons] at hv
+      obtain ⟨y, hy, h2⟩ := tbind_zero hv
+      obtain ⟨w', hw, h3⟩ := tbind_zero h2
+      cases h3
+      obtain ⟨n2, hn2⟩ := (nomm_agree libT (A 0) code hc hr.toAnnot hx t _).mpr ⟨m', hw⟩
+      have e1 := minkF_det libT (A 0) hn2 (minkF_slot1' libT (A 0) 0 t x)
+      cases e1
+      obtain ⟨n1, hn1⟩ := (nomm_agree libT (A 0) code hc hb.toAnnot hx t _).mpr ⟨m', hy⟩
+      exact ⟨x, y, A 0, hx, ⟨n1, mink_nil_of_zero hn1⟩, rfl⟩
+  | n8l hb _ i =>
+    intro x hx; rw [FolAt]
+    refine ⟨by simp [FolAt], fun m t v hv => i v ?_⟩
+    cases m with
+    | zero => simp [nommF] at hv
+    | succ m' =>
+      rw [nommF_n1] at hv
+      cases hv
+      obtain ⟨hby, hxd⟩ := hb x (A 0) hx
+      subst hxd
+      exact ⟨_, _, A 0, hx, hby, rfl⟩
+  | bareLit _ _ => intro x _; simp [FolAt]
+
+/-- **(FOL) of the table from `CodeOKS`**: the premise `FolOK` of (PROG) (`FinProg.lean`) is the same fact of the
+analysis as (INLINE)'s. -/
+theorem CodeOKS.folOK {code : Bell → Option Nomm} (hS : CodeOKS libT code) : FolOK code :=
+  fun b nm x hb hx => folAt_of_annotS hS.toCodeOK (hS b nm hb) x hx
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -306,3 +397,5 @@ open Formalization.SkaModel.RunSpec.Drv
 #print axioms Formalization.SkaModel.RunSpec.Drv.inlWalk_annot
 #print axioms Formalization.SkaModel.RunSpec.Drv.inlinedM_annot
 #print axioms Formalization.SkaModel.RunSpec.Drv.inlAnnot_withInl
+#print axioms Formalization.SkaModel.RunSpec.Drv.folAt_of_annotS
+#print axioms Formalization.SkaModel.RunSpec.Drv.CodeOKS.folOK
