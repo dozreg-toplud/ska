@@ -364,6 +364,213 @@ theorem noneAt_blk : ∀ (l : List NeedOrd) (a : Nat), Pieces l → NoneAt (blkU
     · rw [e]; exact x2
     · exact ih a hr x1 n hn'
 
+/-! ## A soft block: the clause of the looks from the clauses of the two sides -/
+
+/-- What a soft piece asks of the noun, with its looks. -/
+def wOf (i : NeedOrd × List Nat) : NeedOrd := lkU i.2 i.1
+
+/-- A soft piece has a need or looks, never both; its looks part pairwise. -/
+def PcLk (i : NeedOrd × List Nat) : Prop := (i.1 = NeedOrd.none ∨ i.2 = []) ∧ i.2.Pairwise Off
+
+theorem wOf_real {i : NeedOrd × List Nat} (h : i.2 = []) : wOf i = i.1 := by
+  unfold wOf lkU; rw [h]; rfl
+
+theorem wOf_look {i : NeedOrd × List Nat} (hn : i.1 = NeedOrd.none) (hp : PiecesA (i.2.map pathO)) :
+    wOf i = PU i.2 := by
+  unfold wOf; rw [lkU_eq hp, hn, uni_none_r]
+
+theorem agr_wOf {Le : List Nat} (hL : Le.Pairwise Off) {i : NeedOrd × List Nat} (hi : PcLk i)
+    (hs : ∀ a ∈ i.2, a ∈ Le) (x : NeedOrd) (h1 : Agr x i.1) (h2 : ∀ a ∈ i.2, Agr x (pathO a)) :
+    Agr x (wOf i) := by
+  rcases hi.1 with hn | he
+  · rw [wOf_look hn (paths_allA hL hs).pieces]
+    exact (blkA_pc_agr _ (paths_allA hL hs).pieces).2 x (fun y hy => by
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy; exact h2 a ha)
+  · rw [wOf_real he]; exact h1
+
+set_option maxHeartbeats 800000 in
+/-- **A soft block, by lists.**  Pieces apart, each with a need or with looks and never both; the looks all
+among axes that part pairwise and where the union of the needs is `%none`: what the pieces ask with their looks
+agrees pairwise, and unites to the union of the needs with the paths of the looks. -/
+theorem free_blk {Le : List Nat} (hL : Le.Pairwise Off) : ∀ (items : List (NeedOrd × List Nat)),
+    Pieces (items.map Prod.fst) → (∀ i ∈ items, PcLk i) → (∀ i ∈ items, ∀ a ∈ i.2, a ∈ Le) →
+    (∀ a ∈ Le, NoneAt (blkU (items.map Prod.fst)) a) →
+    PiecesA (items.map wOf) ∧
+      blkU (items.map wOf) = uniOrd (PU (items.flatMap Prod.snd)) (blkU (items.map Prod.fst)) := by
+  intro items
+  induction items with
+  | nil =>
+    intro _ _ _ _
+    exact ⟨⟨fun x hx => (by cases hx), List.Pairwise.nil⟩, by simp [PU, blkU_nil, uni_none_l]⟩
+  | cons i r ih =>
+    intro hP hI hS hN
+    simp only [List.map_cons, List.flatMap_cons] at hP hN ⊢
+    have hPr : Pieces (r.map Prod.fst) :=
+      ⟨fun z hz => hP.1 z (List.mem_cons_of_mem _ hz), (List.pairwise_cons.1 hP.2).2⟩
+    obtain ⟨pNr, aNr⟩ := blkP_pc_apart _ hPr
+    have hin : Pc i.1 := hP.1 i.1 (List.mem_cons_self ..)
+    have aiN : Apart i.1 (blkU (r.map Prod.fst)) := aNr i.1 (List.pairwise_cons.1 hP.2).1
+    rw [blkU_cons hP] at hN ⊢
+    have hNr : ∀ a ∈ Le, NoneAt (blkU (r.map Prod.fst)) a := fun a ha =>
+      (noneAt_of_uni _ _ a (Apart.symm aiN) pNr hin (hN a ha)).1
+    have hNi : ∀ a ∈ Le, NoneAt i.1 a := fun a ha =>
+      (noneAt_of_uni _ _ a (Apart.symm aiN) pNr hin (hN a ha)).2
+    obtain ⟨hWr, eWr⟩ := ih hPr (fun j hj => hI j (List.mem_cons_of_mem _ hj))
+      (fun j hj => hS j (List.mem_cons_of_mem _ hj)) hNr
+    have hi := hI i (List.mem_cons_self ..)
+    have hsi := hS i (List.mem_cons_self ..)
+    have hFr : ∀ a ∈ r.flatMap Prod.snd, a ∈ Le := fun a ha => by
+      obtain ⟨j, hj, haj⟩ := List.mem_flatMap.1 ha
+      exact hS j (List.mem_cons_of_mem _ hj) a haj
+    have hAr := paths_allA hL hFr
+    have hAi := paths_allA hL hsi
+    obtain ⟨pPr, aPr⟩ := blkA_pc_agr _ hAr.pieces
+    obtain ⟨pPi, aPi⟩ := blkA_pc_agr _ hAi.pieces
+    have aPN : Agr (PU (r.flatMap Prod.snd)) (blkU (r.map Prod.fst)) := Agr.symm (aPr _ fun y hy => by
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
+      exact agr_of_noneAt _ _ (hNr a (hFr a ha)))
+    have aPP : Agr (PU (r.flatMap Prod.snd)) (PU i.2) := aPi _ fun y hy => by
+      obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hy
+      exact Agr.symm (aPr _ fun z hz => by
+        obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hz
+        exact paths_all hL b (hsi b hb) a (hFr a ha))
+    have aW : ∀ x, (∀ j ∈ r, Agr x j.1) → (∀ a ∈ Le, Agr x (pathO a)) → ∀ w ∈ r.map wOf, Agr x w :=
+      fun x h1 h2 w hw => by
+        obtain ⟨j, hj, rfl⟩ := List.mem_map.1 hw
+        exact agr_wOf hL (hI j (List.mem_cons_of_mem _ hj)) (hS j (List.mem_cons_of_mem _ hj)) x (h1 j hj)
+          (fun a ha => h2 a (hS j (List.mem_cons_of_mem _ hj) a ha))
+    have hir : ∀ j ∈ r, Apart i.1 j.1 := fun j hj =>
+      (List.pairwise_cons.1 hP.2).1 j.1 (List.mem_map.2 ⟨j, hj, rfl⟩)
+    have hNj : ∀ j ∈ r, ∀ a ∈ Le, NoneAt j.1 a := fun j hj a ha =>
+      noneAt_blk _ a hPr (hNr a ha) j.1 (List.mem_map.2 ⟨j, hj, rfl⟩)
+    rcases hi.1 with hn | he
+    · have ew : wOf i = PU i.2 := wOf_look hn hAi.pieces
+      rw [ew]
+      have hWi : ∀ w ∈ r.map wOf, Agr (PU i.2) w := fun w hw => Agr.symm (aPi w fun y hy => by
+        obtain ⟨b, hb, rfl⟩ := List.mem_map.1 hy
+        exact Agr.symm (aW (pathO b) (fun j hj => Agr.symm (agr_of_noneAt _ _ (hNj j hj b (hsi b hb))))
+          (fun a ha => paths_all hL b (hsi b hb) a ha) w hw))
+      refine ⟨⟨fun x hx => ?_, List.Pairwise.cons hWi hWr.2⟩, ?_⟩
+      · rcases List.mem_cons.1 hx with e | hx'
+        · rw [e]; exact pPi
+        · exact hWr.1 x hx'
+      · rw [blkA_cons hWr, eWr, hn, uni_none_r]
+        show _ = uniOrd (blkU ((i.2 ++ r.flatMap Prod.snd).map pathO)) _
+        rw [List.map_append, blkA_append hAr.pieces]
+        show uniOrd (uniOrd (PU (r.flatMap Prod.snd)) (blkU (r.map Prod.fst))) (PU i.2) =
+          uniOrd (uniOrd (PU (r.flatMap Prod.snd)) (PU i.2)) (blkU (r.map Prod.fst))
+        rw [← uniOrd_assoc_agr _ _ aPN pPr pNr, uniOrd_comm (blkU (r.map Prod.fst)) (PU i.2),
+          uniOrd_assoc_agr _ _ aPP pPr pPi]
+    · have ew : wOf i = i.1 := wOf_real he
+      rw [ew]
+      have hWi : ∀ w ∈ r.map wOf, Agr i.1 w :=
+        aW i.1 (fun j hj => Agr.of_apart (hir j hj)) (fun a ha => agr_of_noneAt _ _ (hNi a ha))
+      refine ⟨⟨fun x hx => ?_, List.Pairwise.cons hWi hWr.2⟩, ?_⟩
+      · rcases List.mem_cons.1 hx with e | hx'
+        · rw [e]; exact hin
+        · exact hWr.1 x hx'
+      · rw [blkA_cons hWr, eWr, he]
+        show _ = uniOrd (PU (r.flatMap Prod.snd)) _
+        exact (uniOrd_assoc_agr _ _ aPN pPr pNr i.1).symm
+
+/-! ## The clause of the looks, from the clauses of the two sides -/
+
+/-- **The clause of the side of `+run-shape`** at a soft entry of a `laze` (rows E14): every look is at an axis
+not 0 or 1 where the need of the entry is `%none`, and the looks part pairwise. -/
+def LkS (e : LazeEnt LS) : Prop :=
+  (∀ a ∈ HoonSet.toList e.sure.lok, 2 ≤ a ∧ NoneAt e.sure.ned a) ∧ (HoonSet.toList e.sure.lok).Pairwise Off
+
+/-- **The clause of the side of `+run`** at a soft piece (rows E14): a need or looks, never both; the looks part
+pairwise. -/
+def LkQ (x : LazyEnt LS) : Prop :=
+  (needToOrd x.sure.ned = NeedOrd.none ∨ HoonSet.toList x.sure.lok = []) ∧
+    (HoonSet.toList x.sure.lok).Pairwise Off
+
+theorem F2_map {α β : Type} {R : α → β → Prop} (f : α → β) : ∀ (l : List α), (∀ x ∈ l, R x (f x)) →
+    F2 R l (l.map f)
+  | [], _ => F2.nil
+  | a :: r, h => F2.cons (h a (by simp)) (F2_map f r fun x hx => h x (by simp [hx]))
+
+set_option maxHeartbeats 800000 in
+/-- **The clause of the looks follows from the relation by blocks and the clauses of the two sides.** -/
+theorem blkLk_of_free {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
+    (h : BlkE sofs sofp ρ A B) : (∀ e ∈ A, sofsHas sofs e.o = true → LkS e) →
+    (∀ x ∈ B, (HoonMap.get sofp x.o).isSome = true → LkQ x) → BlkLk sofs sofp A B := by
+  induction h with
+  | nil => intro _ _; exact BlkLk.nil
+  | one e x h1 h2 h3 h4 h5 h6 _ ih =>
+    intro hA hB
+    refine BlkLk.one e x h1 h2 ?_ (ih (fun e' he' => hA e' (List.mem_cons_of_mem _ he'))
+      (fun x' hx' => hB x' (List.mem_cons_of_mem _ hx')))
+    unfold lookOrd
+    rw [h5, toList_ext h6]
+  | soft e blk c h1 hne h3 hall hp hu hl _ ih =>
+    intro hA hB
+    obtain ⟨hS1, hS2⟩ := hA e (List.mem_cons_self ..) h1
+    have hmf : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map Prod.fst =
+        blk.map fun x => needToOrd x.sure.ned := by rw [List.map_map]; rfl
+    have hmw : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map wOf =
+        blk.map fun x => lkU (HoonSet.toList x.sure.lok) (needToOrd x.sure.ned) := by rw [List.map_map]; rfl
+    have hQ : ∀ x ∈ blk, LkQ x := fun x hx => hB x (List.mem_append_left _ hx) (by
+      obtain ⟨⟨p, hp', _⟩, _⟩ := hall x hx; rw [hp']; rfl)
+    have hI : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok), PcLk i :=
+      fun i hi => by obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi; exact hQ x hx
+    have hSub : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok),
+        ∀ a ∈ i.2, a ∈ HoonSet.toList e.sure.lok := fun i hi a ha => by
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi; exact (hl a).2 ⟨x, hx, ha⟩
+    have hN : ∀ a ∈ HoonSet.toList e.sure.lok, NoneAt (blkU ((blk.map fun (x : LazyEnt LS) =>
+        (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map Prod.fst)) a := by
+      rw [hmf, ← hu]; exact fun a ha => (hS1 a ha).2
+    obtain ⟨hW, eW⟩ := free_blk hS2 _ (by rw [hmf]; exact hp) hI hSub hN
+    rw [hmw] at hW eW
+    rw [hmf, ← hu] at eW
+    refine BlkLk.soft e blk _ h1 (fun x hx => (hall x hx).1.imp fun p hp => hp.1) ?_ hW ?_
+      (ih (fun e' he' => hA e' (List.mem_cons_of_mem _ he')) (fun x' hx' => hB x' (List.mem_append_right _ hx')))
+    · refine F2_map _ blk fun x hx => ?_
+      unfold lookOrd
+      obtain ⟨hq1, hq2⟩ := hQ x hx
+      rcases hq1 with hn | he
+      · rw [hn]
+        exact lookFold_free _ _ (fun a ha => ⟨(hS1 a ((hl a).2 ⟨x, hx, ha⟩)).1, by simp [NoneAt]⟩) hq2
+      · rw [he]; rfl
+    · unfold lookOrd
+      rw [lookFold_free _ _ hS1 hS2, eW, lkU_eq (paths_allA hS2 (fun a ha => ha)).pieces]
+      congr 2
+      unfold PU
+      refine blkA_ext ?_ ?_
+      · have := paths_allA hS2 (l := HoonSet.toList e.sure.lok ++
+          (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).flatMap Prod.snd)
+          (fun a ha => by
+            rcases List.mem_append.1 ha with h | h
+            · exact h
+            · obtain ⟨i, hi, hai⟩ := List.mem_flatMap.1 h
+              exact hSub i hi a hai)
+        rw [List.map_append] at this
+        exact this
+      · intro y
+        constructor
+        · intro hy
+          obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
+          obtain ⟨x, hx, hax⟩ := (hl a).1 ha
+          exact List.mem_map.2 ⟨a, List.mem_flatMap.2 ⟨_, List.mem_map.2 ⟨x, hx, rfl⟩, hax⟩, rfl⟩
+        · intro hy
+          obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hy
+          obtain ⟨i, hi, hai⟩ := List.mem_flatMap.1 ha
+          exact List.mem_map.2 ⟨a, hSub i hi a hai, rfl⟩
+
+/-- **The arm `+laze-lerf` against `+lerf`, from the relation by blocks and the clauses of the two sides**: no
+premise on the looks beside them. -/
+theorem lerf_rel_free {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+    {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
+    (hS : ∀ e ∈ l.ents, sofsHas sofs e.o = true → LkS e)
+    (hQ : ∀ x ∈ nex.laz.ents, (HoonMap.get st.sofp x.o).isSome = true → LkQ x)
+    (hrun : lerfS nex q r st = some (res, st')) :
+    ∃ res', lazeLerf sofs l q r = some res' ∧
+      ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
+       ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
+         nx.laz.ents = []) :=
+  lerf_rel_lk hR hN (blkLk_of_free hR.ents hS hQ) hrun
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -371,3 +578,6 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.lookFold_free
 #print axioms Formalization.SkaModel.RunSpec.Drv.blkA_ext
 #print axioms Formalization.SkaModel.RunSpec.Drv.noneAt_blk
+#print axioms Formalization.SkaModel.RunSpec.Drv.free_blk
+#print axioms Formalization.SkaModel.RunSpec.Drv.blkLk_of_free
+#print axioms Formalization.SkaModel.RunSpec.Drv.lerf_rel_free
