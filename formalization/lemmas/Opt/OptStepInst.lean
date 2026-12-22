@@ -167,13 +167,14 @@ theorem optStepG (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) {lib : Lib} {env :
     {fold frozen : Bool} (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Total.Regs lib sccFuelX)
     (hW : WalkPre) (hWN : WalkPreN) (hF : FinishOpt)
     (hG : GhostKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
+    (hN : QRet.NeedKeeps (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)))
     (hC : ∀ st, InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) st →
       CacheOpt lib st) :
     OptStep lib (armsI A0 env fold frozen)
       (InvG (M := M) (H := H) lib (pokeSF (armsI A0 env fold frozen) (optArm passesH))) :=
-  optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG)
+  optStep_of_straight (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
     (optAt_of_cache (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) (memberOpt_of hWN hF)
-      (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG)
+      (fun st hI => hI.1.n) (pokeStepsG A0 hrf hsoft hW hWN hF hG hN)
       (fun st s f r hI hk => ⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.1.n.inv hk, hI.1.n.nary⟩) hC)
 
 end QRetO
