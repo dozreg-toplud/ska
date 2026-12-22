@@ -41,9 +41,10 @@ theorem CallExt.post {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 r
     (hsoft : HoonMap.get s3.soft ob = none) (hJ : Jmps s1 s3 (PickT goal)) (hD : Defs s1 s3 NoT)
     (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob) (hOw : Own s3 ob) (hE : EJ s1.g.bo s1 s3 (PickT goal))
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
-    (hF : Leaves → FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3) :
+    (hF : Leaves → FamHome s1 → FamG s3 (ofSure (lazyReg rA)) ∧ FamFr s1 s3)
+    (hNm : NamesTodo → Names s1 s3 (fun _ => False) (fun _ => False)) :
     Post s1 s3 goal region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
-  names := fun h => h.no.elim
+  names := hNm
   fam := hF
   edges := fun _ => hE
   born := hB
@@ -292,6 +293,8 @@ theorem four_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun hs => BornP.same hs (by rfl) _)
       (fun _ hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
+      (fun _ => Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok CGoalL.done trivial (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -575,6 +578,8 @@ theorem four_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun hs => BornP.same hs (by rfl) _)
       (fun _ hH => emitRe_post hok _ _ (Nat.le_succ _) (fun x hx => by
         simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega) hH)
+      (fun _ => Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs] at hx; omega)))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_flat env code rp p hp region hok _ hG0 (s1.g.re + 1) s1.g.bo Pq
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩

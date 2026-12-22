@@ -419,7 +419,18 @@ theorem pair_tailN (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
             · rw [← hpo]; exact hPl e he' p' hp'
           · rw [sp56F x he (Or.inl hs)] at hp
             exact PQ.lab_new x he p hp
-        names := fun h => h.no.elim
+        names := fun Lv => ((PQ.names Lv).trans (PP.names Lv) r35 b35
+            (fun x hx h => (hPr x h).1.resolve_left (by omega))
+            (fun ep hep ⟨q, hq, e⟩ => by
+              rcases (hPe q hq).1 with h | ⟨e', he', heq⟩
+              · omega
+              · exact ⟨e', he', heq.trans e⟩)).trans (copy_names h7 PP.ok CP (fun _ => False))
+            (by omega) (by omega)
+            (fun x hx h => by
+              rcases h with h | h
+              · exact (rSub x h).1.resolve_left (by omega)
+              · exact (rFol x h).1.resolve_left (by omega))
+            (fun _ _ h => h.elim)
         fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv) (fun _ _ => hPN Lv hG) h7 PP.ok CP r35 r56
           (fun x hx => (rFol x hx).2) hspF hG }
   · -- the class of the need handed back: an entry at a label is an entry of one of the two needs; the class of

@@ -279,7 +279,15 @@ theorem pair_tailB (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
               exact Or.inl (by omega)
           · rw [sp56 _ (eF x he)] at hp
             exact PQ.lab_new x he p hp
-        names := fun h => h.no.elim
+        names := fun Lv => ((PQ.names Lv).trans (PP.names Lv) r35 b35
+            (fun x hx h => absurd (NP.regs x h).1 (by omega))
+            (fun ep hep ⟨q, hq, e⟩ => absurd (pO q hq).1 (by omega))).trans
+            (copy_names h7 PP.ok CP (fun _ => False)) (by omega) (by omega)
+            (fun x hx h => by
+              rcases h with h | h
+              · exact absurd (rSub x h).1 (by omega)
+              · exact (rFol x h).1.resolve_left (by omega))
+            (fun _ _ h => h.elim)
         fam := fun Lv hG => copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv) (fun _ _ => hPN Lv hG) h7 PP.ok CP r35 r56
           (fun x hx => (rFol x hx).2)
           (fun e he => sp56 _ (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))) hG }

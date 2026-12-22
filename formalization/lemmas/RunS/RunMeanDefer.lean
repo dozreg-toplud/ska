@@ -65,7 +65,8 @@ theorem PostN.rew_base {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
   soft_keys := P.soft_keys
   soft_old := P.soft_old
   req_old := P.req_old.base (sa := rew sa R) (Nat.le_refl _) hR rfl
-  names := fun h => h.no.elim
+  names := fun Lv x ep hx hr hep he hq =>
+    P.names Lv x ep (Nat.lt_of_lt_of_le hx hR) hr hep he (Quiet.reSet.2 hq)
   fam := fun Lv hG => by
     obtain ⟨g, f⟩ := P.fam Lv (FamG.reSet.2 hG)
     exact ⟨g, f.reL hR⟩

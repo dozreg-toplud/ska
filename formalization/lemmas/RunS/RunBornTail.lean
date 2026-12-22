@@ -98,6 +98,7 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
       (Leaves → FamXL s1 s3 (ofSure surG) (ofSure surQ) lazP) →
+      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -285,10 +286,20 @@ theorem pair_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
   have b67 := L.bo_le
   have r67 := L.re_le
   have hth7 := L.th_new
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX => ?_, ?_, ?_⟩
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hXd hG' hEJ hNJ hBo hFX hNm => ?_, ?_, ?_⟩
   · exact
       { ok := L.ok
-        names := fun h => h.no.elim
+        names := fun Lv => ((((hNm Lv).trans (PQ.names Lv) r13 b13
+            (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
+            (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names Lv) (by omega) (by omega)
+            (fun x hx h => absurd (NP.regs x h).1 (by omega))
+            (fun ep hep ⟨q, hq, e⟩ => absurd (pO q hq).1 (by omega))).trans
+            (copy_names h7 PP.ok CP (fun _ => False)) (by omega) (by omega)
+            (fun x hx h => by
+              rcases h with h | h
+              · exact absurd (rSub x h).1 (by omega)
+              · exact absurd (rFol x h).1 (by omega))
+            (fun _ _ h => h)).wide (fun _ _ h => h) (fun _ _ h => h.elim)
         fam := fun Lv hG => by
           obtain ⟨⟨g3, f3⟩, hP3⟩ := hFX Lv hG
           obtain ⟨g7, f7⟩ := copy_tail_fam Lv (PQ.fam Lv) (PP.fam Lv)
@@ -608,6 +619,7 @@ theorem direct_tailG (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf 
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thA.there) →
       (Leaves → FamXL s1 s3 (ofSure surG) (ofSure Sure.bunt) lazP) →
+      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     ∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -1009,7 +1021,8 @@ theorem soft_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
         (fun x hx => (callBlk_bregs hpl _ (unproxy_fix hpc) (fun y hy => unproxy_fix (hsc y hy)) out x hx).imp
           (fun e => by rw [e]; simp [ofSure, flattenNeed]) id)
         hun (fun x hx => (hreg x hx).1)
-        (fun _ => ⟨by simp [ofSure, flattenNeed, newRec], fun hm => by have := (hreg pro hm).2; omega⟩)), gb, ?_⟩
+        (fun _ => ⟨by simp [ofSure, flattenNeed, newRec], fun hm => by have := (hreg pro hm).2; omega⟩))
+    (fun h => h.no.elim), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -2095,7 +2108,8 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
             rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hy <;> simpa [Opt.finRegs] using hy
           rw [unproxy_fix (hsc y hy')]; exact hy'))
         (fun r hr => Unused.reSet.1 (Unused.of_ge hok (hreg r hr).1)) (fun x hx => (hreg x hx).1)
-        (fun h0 => by simp [newRec] at h0))), ?_, gb⟩
+        (fun h0 => by simp [newRec] at h0))
+    (fun h => h.no.elim)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl
