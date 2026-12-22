@@ -1,5 +1,6 @@
 import lemmas.Fin.FinShapeOwn
 import lemmas.Fin.FinKeep
+import lemmas.RunS.RunLerfSoft
 
 /-!
 # The frame of the arms that consume a lazy need (track FIN, run thirteen, task 3)
@@ -17,6 +18,8 @@ named, a block that was no soft label is none after.
 * **`kerfS_frm`, `medeLS_frm`, `collapse_frm`**: the frames of the three arms.  The walk of
   `+collapse-lazy-atom` stands on the block of the goal's jump too, so its frame asks that this block be no soft
   label.
+* `meet_bo` (`+meet`, `+whole-into`, `+meet-lax` only raise `bo-gen`), `lerfGateS_sf`, **`lerfS_frm`**: the
+  frame of `+lerf` where it answers a need, and the block it makes is below `bo-gen` and no soft label.
 -/
 
 set_option linter.unusedVariables false
@@ -499,9 +502,261 @@ theorem collapse_frm {nex : NextL LS} {st st' : GenSf TM} {a : Option (Nat × Na
         · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
           exact Or.inl ⟨x, hx, e⟩
 
+
+/-! ## `+meet` only raises `bo-gen` -/
+
+theorem BoM.fail {α : Type} : BoM ((fun _ => Option.none) : CM TM α) := fun _ _ _ h => by cases h
+
+theorem BoM.oo : BoM (Comp.oo : CM TM Nat) := fun g a g' e => by
+  have e' : some (g.bo, ({ g with bo := g.bo + 1 } : Gen TM)) = some (a, g') := e
+  cases e'
+  exact Nat.le_succ _
+
+theorem BoM.copyTag (frm : Nat) (tos : List Nat) : BoM (Comp.copyTag frm tos : CM TM Unit) := fun g a g' e => by
+  unfold Comp.copyTag at e
+  split at e
+  · cases e
+    exact Nat.le_refl _
+  · obtain ⟨tag, _, e'⟩ := Option.map_eq_some_iff.1 e
+    cases e'
+    exact Nat.le_refl _
+
+theorem BoM.insertHop (a o1 o2 : Nat) : BoM (Comp.insertHop a o1 o2 : CM TM Unit) := fun g u g' e => by
+  unfold Comp.insertHop at e
+  split at e
+  · cases e
+    exact Nat.le_refl _
+  · cases hb : HoonMap.get g.blocks a with
+    | none => rw [hb] at e; cases e
+    | some b =>
+      rw [hb] at e
+      simp only [Option.bind_some] at e
+      split at e
+      · split at e
+        · cases e
+        · cases e
+          exact Nat.le_refl _
+      · cases e
+
+theorem BoM.forkNeed (n : Need) (o o0 o1 : Nat) : BoM (Comp.forkNeed n o o0 o1 : CM TM (Need × Need)) :=
+  fun g a g' e => by
+    obtain ⟨n0, n1⟩ := a
+    have := (forkNeed_ord e).2.2
+    omega
+
+theorem meetMoves_bo (o : Nat) : ∀ (t l : Need), BoM (meetMoves o l t : CM TM (List Pole)) := by
+  intro t
+  induction t with
+  | none => intro l; cases l <;> exact BoM.pure _
+  | both rt th tt _ _ =>
+    intro l
+    cases l <;> first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+  | this rt =>
+    intro l
+    cases l with
+    | this rl => simp only [meetMoves]; exact BoM.bind (BoM.proxy _ _) fun _ => BoM.pure _
+    | none => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | pair _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | both _ _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | lax _ _ _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+  | pair tp tq ihp ihq =>
+    intro l
+    cases l with
+    | pair lp lq =>
+      simp only [meetMoves]
+      exact BoM.bind (ihp lp) fun _ => BoM.bind (ihq lq) fun _ => BoM.pure _
+    | none => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | this _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | both _ _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | lax _ _ _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+  | lax gt rt th tt ihh iht =>
+    intro l
+    cases l with
+    | this rl => simp only [meetMoves]; exact BoM.bind (BoM.proxy _ _) fun _ => BoM.pure _
+    | pair lp lq =>
+      simp only [meetMoves]
+      exact BoM.bind (ihh lp) fun _ => BoM.bind (iht lq) fun _ => BoM.pure _
+    | lax gl rl lh lt =>
+      simp only [meetMoves]
+      exact BoM.bind (BoM.proxy _ _) fun _ => BoM.bind (BoM.proxy _ _) fun _ => BoM.bind (ihh lh) fun _ =>
+        BoM.bind (iht lt) fun _ => BoM.pure _
+    | none => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+    | both _ _ _ => first | exact BoM.fail | (simp only [meetMoves]; exact BoM.fail)
+
+/-- The three arms of `+meet`, by induction on the measure of their definition. -/
+theorem meet_bo_all : ∀ n : Nat,
+    (∀ (o : Nat) (l t : Need), 3 * Need.lsize l + 2 ≤ n → BoM (meet o l t : CM TM Unit)) ∧
+    (∀ (o : Nat) (l : Need) (d : Nat), 3 * Need.lsize l + 1 ≤ n → BoM (wholeInto o l d : CM TM Unit)) ∧
+    (∀ (o gl r : Nat) (h tt t : Need), 3 * Need.lsize (Need.lax gl r h tt) ≤ n →
+      BoM (meetLax o gl r h tt t : CM TM Unit))
+  | 0 => ⟨fun _ _ _ h => by omega, fun _ _ _ h => by omega,
+      fun _ _ _ _ _ _ h => by simp only [Need.lsize] at h; omega⟩
+  | n + 1 => by
+    obtain ⟨ihM, ihW, ihL⟩ := meet_bo_all n
+    refine ⟨?_, ?_, ?_⟩
+    · intro o l t hn
+      rw [meet.eq_def]
+      by_cases ht : t = Need.none
+      · rw [if_pos ht]; exact BoM.pure _
+      rw [if_neg ht]
+      by_cases hmv : movable (needToOrd l) (needToOrd t) = true
+      · rw [if_pos hmv]
+        exact BoM.bind (meetMoves_bo o t l) fun _ => BoM.addOps _ _
+      rw [if_neg hmv]
+      cases l with
+      | none => exact BoM.fail
+      | both _ _ _ => exact BoM.fail
+      | lax gl r h tt => exact ihL o gl r h tt t (by omega)
+      | this r =>
+        exact BoM.bind (BoM.proxy _ _) fun _ => BoM.bind (BoM.kernNeed _ _) fun _ => BoM.addOps _ _
+      | pair p q =>
+        have hp : 3 * Need.lsize p + 2 ≤ n := by simp only [Need.lsize] at hn; omega
+        have hq : 3 * Need.lsize q + 2 ≤ n := by simp only [Need.lsize] at hn; omega
+        cases t with
+        | none => exact (ht rfl).elim
+        | this rt => exact ihW o (Need.pair p q) rt (by omega)
+        | pair tp tq => exact BoM.bind (ihM o p tp hp) fun _ => ihM o q tq hq
+        | both rt th tt =>
+          exact BoM.bind (ihW o (Need.pair p q) rt (by omega)) fun _ => BoM.bind (ihM o p th hp) fun _ =>
+            ihM o q tt hq
+        | lax g r th tt =>
+          exact BoM.bind (BoM.addOps _ _) fun _ => BoM.bind (ihM o p th hp) fun _ => ihM o q tt hq
+    · intro o l d hn
+      cases l with
+      | none => rw [wholeInto]; exact BoM.fail
+      | both _ _ _ => rw [wholeInto]; exact BoM.fail
+      | lax g r h tt => rw [wholeInto]; exact ihL o g r h tt (Need.this d) (by omega)
+      | this r => rw [wholeInto]; exact BoM.bind (BoM.proxy _ _) fun _ => BoM.addOps _ _
+      | pair p q =>
+        rw [wholeInto]
+        exact BoM.bind (BoM.ofRe ReM.re) fun h => BoM.bind (BoM.ofRe ReM.re) fun t =>
+          BoM.bind (BoM.addOps _ _) fun _ =>
+          BoM.bind (ihW o p h (by simp only [Need.lsize] at hn; omega)) fun _ =>
+            ihW o q t (by simp only [Need.lsize] at hn; omega)
+    · intro o gl r h tt t hn
+      rw [meetLax]
+      refine BoM.bind BoM.oo fun o0 => BoM.bind BoM.oo fun o1 => BoM.bind BoM.oo fun oin =>
+        BoM.bind (BoM.copyTag _ _) fun _ => ?_
+      refine BoM.bind (BoM.forkNeed _ _ _ _) fun x => ?_
+      obtain ⟨t0, t1⟩ := x
+      refine BoM.bind (BoM.proxy _ _) fun p => BoM.bind (BoM.emit _) fun oif =>
+        BoM.bind (BoM.insertHop _ _ _) fun _ => ?_
+      exact BoM.bind (ihM o0 (Need.this r) t0 (by simp only [Need.lsize] at hn ⊢; omega)) fun _ =>
+        ihM o1 (Need.pair h tt) t1 (by simp only [Need.lsize] at hn ⊢; omega)
+
+/-- **`+meet` only raises `bo-gen`.** -/
+theorem meet_bo (o : Nat) (l t : Need) : BoM (meet o l t : CM TM Unit) :=
+  (meet_bo_all _).1 o l t (Nat.le_refl _)
+
+theorem alloc_bo (lo : NeedOrd) : BoM (needOrdAllocRegs lo : CM TM Need) := fun g a g' e =>
+  Nat.le_of_eq (allocRegs_ord lo e).2.symm
+
+theorem copyNeed_bo (l r : Need) (ops : List Pole) : BoM (copyNeed l r ops : CM TM (Need × List Pole)) :=
+  fun g a g' h => by
+    obtain ⟨a', s', e, ⟨k, _, rfl⟩, _⟩ := Total.copyNeed_keeps l r ops g
+    rw [h] at e
+    cases e
+    exact Nat.le_refl _
+
+/-! ## `+lerf` -/
+
+/-- The gate of `+lerf` only retires the label it is run at. -/
+theorem lerfGateS_sf (l : Need) (oLaz : Nat) (sur : Sure LS) : SfM [oLaz] (lerfGateS l oLaz sur : CMS TM Unit) := by
+  unfold lerfGateS
+  refine SfM.bind (SfM.sofpGet _) fun sof => ?_
+  refine SfM.bind (SfM.softLookA _ _) fun _ => ?_
+  refine SfM.bind (SfM.lift (BoM.ofRe (sureRequireLook_reM sur))) fun x => ?_
+  obtain ⟨t, lop⟩ := x
+  dsimp only
+  refine SfM.ite ?_ ?_
+  · cases sof with
+    | none => exact SfM.pure _
+    | some sp => exact SfM.softEnd _
+  · cases sof with
+    | some sp =>
+      dsimp only
+      refine SfM.ite SfM.crash ?_
+      exact SfM.bind (SfM.lift (meetMoves_bo _ _ _)) fun ops => SfM.bind (SfM.lift (BoM.addOps _ _)) fun _ =>
+        SfM.softEnd _
+    | none =>
+      dsimp only
+      refine SfM.lift ?_
+      exact BoM.bind (BoM.addOps _ _) fun _ => meet_bo _ _ _
+
+set_option maxHeartbeats 800000 in
+/-- **The frame of `+lerf`** where it answers a need: the block it makes is below `bo-gen` after and no soft
+label.  (Where it answers `~` the state is the state before: `lerfS_none`.) -/
+theorem lerfS_frm {nex nx : NextL LS} {q r : Nomm} {st st' : GenSf TM} (hlab : LabOK st)
+    (hrun : lerfS nex q r st = some (some nx, st')) :
+    Frm nex.laz.ents st st' ∧ nx.th.there < st'.g.bo ∧ HoonMap.get st'.sofp nx.th.there = Option.none := by
+  unfold lerfS at hrun
+  dsimp only at hrun
+  obtain ⟨lo, s0, e0, hrun⟩ := bind_some hrun
+  obtain ⟨g0, f0, rfl⟩ := liftS_inv e0
+  have hg0 := liftO_state f0
+  subst hg0
+  obtain ⟨ok, s1, e1, hrun⟩ := bind_some hrun
+  have hs1 := lazySoftOk_state lo _ _ _ _ e1
+  rw [hs1] at hrun
+  by_cases hk : (!ok) = true
+  · rw [if_pos hk] at hrun
+    have hrun' : some ((Option.none : Option (NextL LS)), ({ st with g := st.g } : GenSf TM)) =
+        some (some nx, st') := hrun
+    cases hrun'
+  rw [if_neg hk] at hrun
+  obtain ⟨l, s2, e2, hrun⟩ := bind_some hrun
+  obtain ⟨g2, f2, rfl⟩ := liftS_inv e2
+  have b2 : g2.bo = st.g.bo := (allocRegs_ord lo f2).2
+  obtain ⟨o, s3, e3, hrun⟩ := bind_some hrun
+  obtain ⟨g3, f3, rfl⟩ := liftS_inv e3
+  obtain ⟨rfl, b3'⟩ := emit_inv f3
+  have b3 : g3.bo = g2.bo + 1 := b3'
+  have rest : SfM (g2.bo :: nex.laz.ents.map (·.o)) (do
+      let x ← liftS (copyNeed nex.laz.sure.ned l [])
+      liftS (addOps g2.bo x.2)
+      Pure.pure (some (⟨⟨⟨x.1, nex.laz.sure.lok⟩, []⟩, jmp0 g2.bo⟩ : NextL LS)) :
+        CMS TM (Option (NextL LS))) :=
+    SfM.bind (SfM.lift (copyNeed_bo _ _ _)) fun x => SfM.bind (SfM.lift (BoM.addOps _ _)) fun _ => SfM.pure _
+  have restInv : ∀ sX : GenSf TM, (do
+      let x ← liftS (copyNeed nex.laz.sure.ned l [])
+      liftS (addOps g2.bo x.2)
+      Pure.pure (some (⟨⟨⟨x.1, nex.laz.sure.lok⟩, []⟩, jmp0 g2.bo⟩ : NextL LS)) :
+        CMS TM (Option (NextL LS))) sX = some (some nx, st') → nx.th.there = g2.bo := fun sX h => by
+    obtain ⟨x, sc, ec, h⟩ := bind_some h
+    obtain ⟨u2, sd, ed, h⟩ := bind_some h
+    have h' : some (some (⟨⟨⟨x.1, nex.laz.sure.lok⟩, []⟩, jmp0 g2.bo⟩ : NextL LS), sd) = some (some nx, st') := h
+    cases h'
+    rfl
+  have tail := SfM.bind (L := g2.bo :: nex.laz.ents.map (·.o)) SfM.get fun (s : GenSf TM) =>
+    SfM.ite (c := s.g.drop = true) rest
+      (SfM.bind (walkLazyS_sf (lerfGateS_sf l) g2.bo ⟨Sure.bunt, nex.laz.ents⟩) fun _ => rest)
+  have hnx : nx.th.there = g2.bo := by
+    obtain ⟨s, sa, ea, hr⟩ := bind_some hrun
+    by_cases hd : s.g.drop = true
+    · rw [if_pos hd] at hr
+      exact restInv _ hr
+    · rw [if_neg hd] at hr
+      obtain ⟨u, sb, eb, hr⟩ := bind_some hr
+      exact restInv _ hr
+  obtain ⟨hb4, hs⟩ := tail _ _ _ hrun
+  have hb4' : g3.bo ≤ st'.g.bo := hb4
+  have hno : HoonMap.get st'.sofp g2.bo = Option.none := by
+    rcases hs g2.bo with h | ⟨_, h⟩
+    · rw [h]; exact labOK_none hlab _ (by omega)
+    · exact h
+  refine ⟨frm_of_sf (s := st) hlab (by omega) hs fun lb hm => ?_, by rw [hnx]; omega, by rw [hnx]; exact hno⟩
+  rcases List.mem_cons.1 hm with e | hm
+  · rw [e]; exact Or.inr (labOK_none hlab _ (by omega))
+  · obtain ⟨x, hx, e⟩ := List.mem_map.1 hm
+    exact Or.inl ⟨x, hx, e⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms meet_bo
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms lerfS_frm
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms kerfS_frm
 open Formalization.SkaModel.RunSpec.Drv in
