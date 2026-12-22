@@ -116,8 +116,9 @@ theorem Quiet.atCollapseWalkS (N r o : Nat) {ep x : Nat} (hxr : x ≠ r) :
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
+      ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).1))⟩,
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
     have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
@@ -184,8 +185,9 @@ theorem collapse_walk_quiet {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : Lis
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok
     ⟨fun o' c hc => hO.elim
-        (fun hOo => w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).2.1)))
-        (fun hall => n1 hall _),
+        (fun hOo => ⟨w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).2.1)),
+          w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).1))⟩)
+        (fun hall => ⟨n1 hall _, n1 hall _⟩),
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
   have u1 := Quiet.atCollapseHeadS hok h1 hJ.1 hJ.2 hno hob hxr hx hu
   have e1' : s1.soft = s.soft := e1

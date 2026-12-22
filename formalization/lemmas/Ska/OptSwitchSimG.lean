@@ -60,8 +60,8 @@ theorem gBody_off {D : Nat → Pole → Bool} {E : Nat → List Pole} {k : Nat} 
   | p :: rest => by rw [gBody_keep (hD p), gBody_off hD hE rest]
 
 /-- An op writes only registers it mentions. -/
-theorem poleWr_regs {p : Pole} {r : Nat} (h : r ∈ Comp.poleWr p) : r ∈ poleRegs p := by
-  cases p <;> simp_all [Comp.poleWr, poleRegs]
+theorem poleWr_regs {p : Pole} {r : Nat} (h : r ∈ Opt.poleWr p) : r ∈ poleRegs p := by
+  cases p <;> simp_all [Opt.poleWr, poleRegs]
 
 /-- **What the replacement of a region must meet**, heads with a new body. -/
 structure RegionHypG (M M' : Map Blob) (I H Z : Nat → Prop) (D : Nat → Pole → Bool) (E : Nat → List Pole) :
@@ -209,10 +209,10 @@ theorem swB_pass {x x' : Cfg σ Map} (hA : SwB c.blocks c'.blocks I Z D E x x') 
     obtain ⟨-, rfl⟩ := e
     have hrp : r ∉ x.b.par := fun h => hM1 r h hzr
     show read r R = some n
-    unfold read; rw [Comp.evalPassLoop_frame _ _ _ _ hR1 r hrp]; exact himm n r hn hd
+    unfold read; rw [Opt.evalPassLoop_frame _ _ _ _ hR1 r hrp]; exact himm n r hn hd
   by_cases hkp : k ∈ x.b.par
   · exact hpar k hkp
-  · rw [Comp.evalPassLoop_frame _ _ _ _ hR1 k hkp, Comp.evalPassLoop_frame _ _ _ _ hR1' k hkp]
+  · rw [Opt.evalPassLoop_frame _ _ _ _ hR1 k hkp, Opt.evalPassLoop_frame _ _ _ _ hR1' k hkp]
     exact hag k hk
 
 /-- After a kept op on both sides. -/
@@ -441,7 +441,7 @@ theorem swG_fwd {x y x' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O c
     have hbd' : x'.b.body = p :: gBody D E x.lab rest := by rw [hbody, hbd, gBody_keep hd]
     refine ⟨_, _, Steps.step (Step.op (by rw [hpe]; exact hp) (by rw [hparx]; exact hq) hbd'
       (by rw [hst, ht]; exact hR2')) (Steps.refl _), swB_rg hR ?_⟩
-    exact swB_op hR hB0 hbd hd hag2 (fun k hk => Comp.execPole_frame lib O gul hpole k
+    exact swB_op hR hB0 hbd hd hag2 (fun k hk => Opt.execPole_frame lib O gul hpole k
       (fun hw => hM2 p (by rw [hbd]; exact List.mem_cons_self) hd k (poleWr_regs hw) hk))
   | @jump j b2 hp hq hbd htk hb2 =>
     by_cases hh : H x.lab
@@ -510,7 +510,7 @@ theorem swG_bwd {x x' y' : Cfg σ Map} {e : List (Nat × Nat)} (hs : Step lib O 
       obtain ⟨R2, hR2, hag2⟩ := PAg.bwd (execPole_agr lib O gul x.st p x.t hag
         (fun k hk => hM2 p (by rw [hxb]; exact List.mem_cons_self) hd k hk)) hpole
       obtain ⟨es2, y, hs2, hG2⟩ := swB_toG (lib := lib) (O := O) (gul := gul) hR (swB_op hR hB0 hxb hd hag2
-        (fun k hk => Comp.execPole_frame lib O gul hR2 k
+        (fun k hk => Opt.execPole_frame lib O gul hR2 k
           (fun hw => hM2 p (by rw [hxb]; exact List.mem_cons_self) hd k (poleWr_regs hw) hk))
         (t2 := t2) (st2 := st2))
       refine ⟨_, _, Steps.step (Step.op hp0 hq0 hxb hR2) hs2, _, _, _, Steps.refl _, GoodTo.here _, ?_⟩

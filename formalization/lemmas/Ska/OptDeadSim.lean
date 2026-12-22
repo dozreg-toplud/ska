@@ -311,7 +311,7 @@ theorem deadI_pass {lab : Nat} {b : Blob} {params : List (Option Nat)} {R R' R1 
   rcases hk with ⟨hk, -⟩ | hk
   · by_cases hkp : k ∈ b.par
     · exact hpar k hkp
-    · rw [Comp.evalPassLoop_frame _ _ _ _ hR k hkp, Comp.evalPassLoop_frame _ _ _ _ hR' k hkp]
+    · rw [Opt.evalPassLoop_frame _ _ _ _ hR k hkp, Opt.evalPassLoop_frame _ _ _ _ hR' k hkp]
       exact hag k (Or.inl ⟨hk, hkp⟩)
   · simp at hk
 

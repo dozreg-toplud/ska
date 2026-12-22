@@ -521,7 +521,15 @@ theorem StOK_grow {s s' : GenSf TM} (h : StOK s) (hd : s'.g.drop = false) (hbo :
         (fun o c hc b' hb' p hp' => by
           rcases hb o b' hb' with h1 | ⟨⟨h2, _⟩, _⟩
           · exact Or.inr ⟨b', h1, hp'⟩
-          · rw [h.soft_none h2] at hc; cases hc)),
+          · rw [h.soft_none h2] at hc; cases hc)
+        (fun _ c _ b hx => by
+          have hk := hkeep c.last (by rw [hx]; rfl)
+          cases hx' : HoonMap.get s'.g.blocks c.last with
+          | none => rw [hx'] at hk; cases hk
+          | some b' =>
+            rcases hb c.last b' hx' with h1 | ⟨⟨h2, _⟩, _⟩
+            · rw [hx] at h1; cases h1; rfl
+            · exact absurd (h.lab c.last b hx).1 (Nat.not_lt.2 h2))),
     h.soft.mono hso hsp hbo hre hkeep ?softl⟩
   case lab =>
     intro o b hg

@@ -424,7 +424,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     (hbond : ∀ e, HoonMap.get s.soft x = some e → (∀ p ∈ ops, pureOp p = true) ∧
       ∀ y ∈ (ops.map (renPole (unproxy s.g.cond))).filterMap Opt.aliasDst, P x y ∧ ¬ P' x y)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      e2.plain ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -436,12 +436,18 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       · rw [if_pos hy] at hp; exact hlt p hp z hz
       · rw [if_neg hy] at hp; cases hp)
       ⟨fun o2 e2 he => (by
-        show (if e2.plain = x then ops else []) = []
-        by_cases hx : e2.plain = x
-        · cases hops : ops with
-          | nil => rw [if_pos hx]
-          | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).1)
-        · rw [if_neg hx]), fun o2 e2 he p hp => (by
+        show (if e2.plain = x then ops else []) = [] ∧ (if e2.last = x then ops else []) = []
+        refine ⟨?_, ?_⟩
+        · by_cases hx : e2.plain = x
+          · cases hops : ops with
+            | nil => rw [if_pos hx]
+            | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).1)
+          · rw [if_neg hx]
+        · by_cases hx : e2.last = x
+          · cases hops : ops with
+            | nil => rw [if_pos hx]
+            | cons a l => exact absurd hx ((hown (by rw [hops]; exact List.cons_ne_nil _ _) o2 e2 he).2.1)
+          · rw [if_neg hx]), fun o2 e2 he p hp => (by
         have hp' : p ∈ (if o2 = x then ops else []) := hp
         by_cases hx : o2 = x
         · rw [if_pos hx] at hp'; exact (hbond e2 (by rw [← hx]; exact he)).1 p hp'
@@ -577,7 +583,7 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
     obtain ⟨pla', hpla', fpla'⟩ := hfin _ _ hpla
     refine ⟨ep, body, K.aux, ⟨pla', hpla', by rw [fpla', fpla]⟩,
       fun epi hepi' bO2 hb2 y hy => fp o2 e2 h2' bO2 hb2 bO0 hb0 y
-        (K.epi epi (hback _ _ hepi' (hne0 _ (fun ho => (hown ho o2 e2 h2').2 ep body hk K.aux))) bO0 hb0 y hy),
+        (K.epi epi (hback _ _ hepi' (hne0 _ (fun ho => (hown ho o2 e2 h2').2.2 ep body hk K.aux))) bO0 hb0 y hy),
       K.epiN, K.epiNB,
       K.plainNB, fun y b hb j hj hjl => ?_, K.outP, aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
     obtain ⟨b0, hb0', ef⟩ := hjmp y b hb
@@ -620,7 +626,7 @@ theorem preR_front {o : Nat} {e : SoftCall} {bO : Blob} {r d : Nat}
   have hd : d < s.g.re := C.plt d hPd
   have hud : unproxy s.g.cond d = d := unproxy_fix (C.nprox d (Or.inr hPd))
   refine preR_ops hR hbO (fun p hp y hy => ?_) (fun _ _ h => h.1) (fun e' _ => ⟨fun p hp => ?_, fun y hy => ?_⟩)
-    (fun _ o2 e2 h2 => ⟨fun hpl => ?_, fun ep body hk haux hep => ?_⟩)
+    (fun _ o2 e2 h2 => ⟨fun hpl => ?_, fun hla => ?_, fun ep body hk haux hep => ?_⟩)
     (fun o2 e2 h2 hne hk hRe bO2 hb2 p hp y hy => ?_)
   · rw [List.mem_singleton] at hp; subst hp
     simp only [Opt.poleRegs, List.mem_cons, List.not_mem_nil, or_false] at hy
@@ -636,6 +642,10 @@ theorem preR_front {o : Nat} {e : SoftCall} {bO : Blob} {r d : Nat}
     by_cases h2o : o2 = o
     · subst h2o; exact ownL_plain_ne (hR.nodup o2 e2 h2) hpl
     · exact hR.disj o2 e2 o e h2 he h2o e2.plain (by simp [ownL]) (by rw [hpl]; simp [ownL])
+  · -- `last` of a call is not the block of the bond
+    by_cases h2o : o2 = o
+    · subst h2o; have := (hR.ok.dom.shape o2 e2 h2).pos.2.1; omega
+    · exact hR.disj o2 e2 o e h2 he h2o e2.last (by simp [ownL]) (by rw [hla]; simp [ownL])
   · -- the epilogue of a deferred `%mean` is not the block of the bond
     by_cases h2o : o2 = o
     · subst h2o
@@ -660,7 +670,7 @@ theorem preR_opsFree {x : Nat} {bX : Blob} {ops : List Pole}
     (hlt : ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs p, y < s.g.re)
     (hnb : HoonMap.get s.soft x = none)
     (hown : ops ≠ [] → ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-      e2.plain ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
+      e2.plain ≠ x ∧ e2.last ≠ x ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x)
     (hoth : ∀ o2 e2, HoonMap.get s.soft o2 = some e2 → o2 ≠ x → e2.kin ≠ 1 → Reach s e2.out x →
       ∀ bO2, HoonMap.get s.g.blocks o2 = some bO2 →
       ∀ p ∈ ops, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
@@ -777,7 +787,7 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       exact ⟨S.head, S.bond, S.last, S.htag, S.ltag, S.nodup,
         fun r hr => (hcold r ((I.regs o c hc).1 r hr)).trans (S.nprox r hr), S.nolax, S.bell, S.plain0,
         S.kin, S.pos, S.aux2, fun hk => (hcold _ ((I.regs o c hc).2 hk)).trans (S.pronp hk), S.plain2, S.ptag, S.bpure,
-        S.plain1, S.plain2x⟩
+        S.plain1, S.plain2x, S.lastE⟩
   · have he' : HoonMap.get s.soft o = some e := he
     have C := hR.call o e he'
     refine ⟨fun r h => ?_, fun q hq h => ?_, C.nodup, fun r h q hq hm => ?_, fun r h => ?_, C.kin, C.env,

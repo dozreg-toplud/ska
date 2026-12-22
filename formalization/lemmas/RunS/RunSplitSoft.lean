@@ -301,7 +301,7 @@ theorem splW_law : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s 
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       noLax t.sur.ned = true ∧ ∀ z ∈ c.req, ∀ r ∈ t.regs, r ∉ flattenNeed z.2.1) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o ∧ c.last ≠ t.o) →
     StOK s' ∧ s'.soft = s.soft ∧ s.g.bo ≤ s'.g.bo ∧ s.g.re ≤ s'.g.re ∧ s'.g.cond = s.g.cond ∧
     (T.flatMap Wst.nregs).Nodup ∧
     (∀ t ∈ T, ∀ x ∈ t.nregs, x < s'.g.re ∧ (s.g.re ≤ x ∨ x ∈ t.regs)) ∧
@@ -1186,9 +1186,10 @@ theorem split_runS {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
-        show c.plain ≠ s.g.bo
+        have h4 := hok.last_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo ∧ c.last ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
+      · exact ⟨(G.own.ent _ (hTq t ht) o' c hc).2.1.symm, (G.own.ent _ (hTq t ht) o' c hc).1.symm⟩)
   have hbo1 : s.g.bo + 1 ≤ s'.g.bo := hbo'
   have hre1 : s.g.re ≤ s'.g.re := hre'
   have hso1 : s'.soft = s.soft := hso'
@@ -1615,7 +1616,7 @@ theorem SplW.nodef : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.plain ≠ t.o ∧ c.last ≠ t.o) →
     (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     (∀ t ∈ T, ∀ z ∈ t.nregs, s.g.re ≤ z ∨ z ∈ t.regs) ∧
     ∀ x, (x ∈ T.flatMap Wst.regs → x ∈ T.flatMap Wst.nregs) → NoDef s x → NoDef s' x
@@ -1778,9 +1779,10 @@ theorem split_defs {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : N
     (fun t ht o' c hc => by
       rcases List.mem_cons.1 ht with rfl | ht
       · have h3 := hok.plain_lt (o := o') (c := c) hc
-        show c.plain ≠ s.g.bo
+        have h4 := hok.last_lt (o := o') (c := c) hc
+        show c.plain ≠ s.g.bo ∧ c.last ≠ s.g.bo
         omega
-      · exact (G.own.ent _ (hTq t ht) o' c hc).2.1.symm)
+      · exact ⟨(G.own.ent _ (hTq t ht) o' c hc).2.1.symm, (G.own.ent _ (hTq t ht) o' c hc).1.symm⟩)
     (fun t ht => by
       rcases List.mem_cons.1 ht with rfl | ht
       · exact hok.soft_none (Nat.le_refl _)

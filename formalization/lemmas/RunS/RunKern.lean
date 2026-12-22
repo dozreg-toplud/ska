@@ -990,12 +990,17 @@ theorem kern_law (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (gb : Gen TM
     obtain ⟨⟨K0, hwk⟩, hnc⟩ := walk (A 0)
     have hunp := Wk.unpM (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1
     have hre : s.g.re + 1 ≤ gb.re := hwk.re_le
-    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1 ⟨fun o' c hc => hwk.nil _ (by
+    refine ⟨Wk.ok (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) hwk hok1 ⟨fun o' c hc => ⟨hwk.nil _ (by
         have hne : c.plain ≠ o := fun e => (hOo o' c hc).2.1 e.symm
         rw [aboutAt _ _ hne]
         exact filter_o_nil (fun q hq' => by
           obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
-          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)),
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).2.1)), hwk.nil _ (by
+        have hne : c.last ≠ o := fun e => (hOo o' c hc).1 e.symm
+        rw [aboutAt _ _ hne]
+        exact filter_o_nil (fun q hq' => by
+          obtain ⟨q', hq'', ho, _⟩ := entries_o hq'
+          rw [← ho]; exact (hG.own.ent q' hq'' o' c hc).1))⟩,
         noPl2_of_nil hwk.nil (about_nb hG.th_soft (fun q hq => EntAt.soft_none hok (hG.ent q hq)) _ _)⟩, rfl, by omega, hwk.bo, hwk.tags,
       ?_, ?_, ?_, hnc, ?_, fun k hk => hwk.cond_old k (Nat.lt_succ_of_lt hk),
       (Defs.prepU (s := ⟨{ s.g with re := s.g.re + 1 }, s.soft, s.sofp⟩) (s' := ⟨gb, s.soft, s.sofp⟩) rfl _ hunp

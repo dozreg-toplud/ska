@@ -1,5 +1,5 @@
 import lemmas.Ska.OptAliasFin
-import lemmas.Ska.CompFrame
+import lemmas.Opt.PassFrame
 
 /-!
 # The values at the start of a block of `+alias`, along the edge taken
@@ -241,7 +241,7 @@ theorem aedge_pass : ∀ (args : List (Option Nat)) (par : List Nat) (regs R : M
     | zero =>
       simp only [List.getElem?_cons_zero, Option.some.injEq] at hk
       subst hk
-      have hg := Comp.evalPassLoop_frame args par _ R h p hpn
+      have hg := Opt.evalPassLoop_frame args par _ R h p hpn
       simp only [HoonMap.get_put, if_true] at hg
       simp only [List.getElem?_cons_zero]
       cases a with
