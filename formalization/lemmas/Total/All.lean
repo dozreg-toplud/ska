@@ -144,6 +144,7 @@ import lemmas.Total.DireGap
 import lemmas.Total.DireKeys
 import lemmas.Total.DirePes
 import lemmas.Total.DirePoke
+import lemmas.Total.DireReg
 import lemmas.Total.DireRet
 import lemmas.Total.DireSteps
 import lemmas.Total.DrvFinal
