@@ -18,8 +18,10 @@ the formula of `b'` is `f`.  Three of them are theorems of the scan here, at `b'
 
 `hmono` is the mismatch (M1) of the report, section 76.5 (owner: the totality track): at `progD`
 (`FinClosed.lean`) it says that a `%dire` poke by subject of the root bell, from the state behind the `%full`
-poke, answers with the straight that the `%full` poke returned (a hit of `mono.cache`; or the jet's code where
-`+jet-root` answers). -/
+poke, answers with the straight that the `%full` poke returned (a hit of `mono.cache`).  The instance of the top
+statement has no jetted root (`armsI_jetRoot`), and then the code of the `%full` poke IS the answer of a `%dire`
+poke by subject from the state behind the scan (`full_dire`); so `hmono` at `progD` is one case of "a `%dire`
+poke answers the same from the state it leaves". -/
 
 namespace Formalization
 namespace SkaModel
@@ -92,6 +94,29 @@ theorem fullMono_pokes {A : Arms M TM (JX M R) H (CRX M)} {env : Env R}
   obtain ⟨hf, hfit, nb, hnb⟩ := full_root hA opt (hInv st hI) hp
   exact ⟨b, nb, hnb, hmono st u f b c new st1 hI hp, hfit, hf⟩
 
+/-- **With no jetted root, the code of a `%full` poke is the answer of a `%dire` poke by subject at its bell, from
+the state behind the scan**, and the two pokes leave the same state.  So `hmono` of `fullMono_pokes` at the program
+of what the `%dire` pokes answer is one case of "a `%dire` poke answers the same from the state it leaves". -/
+theorem full_dire {A : Arms M TM (JX M R) H (CRX M)} (hj : ∀ j h b, A.jetRoot j h b = none)
+    (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M R) H (CRX M)} {u f : Noun} {b : Bell}
+    {c : Straight TM} {new : Noun} {st' : CSt M TM (JX M R) H (CRX M)}
+    (hp : pokeSF A opt st (Ovum.full u f) = some (SkaModel.Prod.ir b c new, st')) :
+    ∃ r, A.skaPoke u f st.long st.jets st.hot = some r ∧ r.1 = b ∧
+      pokeSF A opt { st with long := r.2.1, jets := r.2.2.1 } (Ovum.dire b true) =
+        some (SkaModel.Prod.ir b c (Noun.atom 0), st') := by
+  simp only [pokeSF] at hp
+  obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
+  rw [hj] at hp
+  obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+  cases hp2
+  refine ⟨r, hk, rfl, ?_⟩
+  simp only [pokeSF, hp1, Option.map_some]
+
+/-- The instance of the pokes of the top statement has no jetted root (the totality track's `jetRootN`: the top
+admits no `%jets` poke, so `jets-hot` stays empty). -/
+theorem armsI_jetRoot (A0 : Arms M TM (JX M Total.Regs) H (CRX M)) (env : Env Total.Regs) (fold frozen : Bool) :
+    ∀ j h b, (armsI A0 env fold frozen).jetRoot j h b = none := fun _ _ _ => rfl
+
 end QRet
 end SkaModel
 end Formalization
@@ -101,4 +126,6 @@ open Formalization.SkaModel.QRet
 #print axioms scanArmX_root
 #print axioms full_root
 #print axioms fullMono_pokes
+#print axioms full_dire
+#print axioms armsI_jetRoot
 end Axioms
