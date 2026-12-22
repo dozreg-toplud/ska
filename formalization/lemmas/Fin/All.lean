@@ -108,7 +108,6 @@ import lemmas.Fin.FinSoftW
 import lemmas.Fin.FinStraight
 import lemmas.Fin.FinSure
 import lemmas.Fin.FinTop
-import lemmas.Fin.FinTrapCell
 import lemmas.Fin.FinTries
 
 /-!
