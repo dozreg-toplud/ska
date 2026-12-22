@@ -1222,6 +1222,7 @@ structure SoftOut (axe : Nat) (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd
     ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ DLk axe x.sure.lok a
   rpc : ∀ y ∈ out, HoonSet.toList y.sure.lok = [] ∨
     (y.sure.ned = Need.none ∧ ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ RLk axe x.sure.lok a)
+  nod : ∀ lb, ((bd ++ out).map (·.o)).count lb ≤ 1
 
 set_option maxHeartbeats 1600000 in
 theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : List (LazyEnt LS)} {p : SoftPart}
@@ -1237,7 +1238,7 @@ theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : 
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj eres
   have mAll : Mk p'.o x.way ⟨g1, st.soft, HoonMap.del st.sofp x.o⟩
       ((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L) st' := Mk.cons emk1 (Mk.cons emk2 mL)
-  obtain ⟨_, _, m3, m4, m5, m6, _⟩ := mAll.st (fun l q hq => by
+  obtain ⟨_, _, m3, m4, m5, m6, m7⟩ := mAll.st (fun l q hq => by
     have hq' : HoonMap.get (HoonMap.del st.sofp x.o) l = some q := hq
     rw [HoonMap.get_del] at hq'
     split at hq'
@@ -1274,7 +1275,7 @@ theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : 
     exact intoP_pc axe _ hpc _ this
   obtain ⟨q1, q2, q3, q4⟩ := sibL_pieces sL (Nat.le_refl 1) hsp
   rw [emb_one, es] at q2 q3
-  refine ⟨h0, b1, ?_, ?_, ?_, ?_, ?_, glk, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨h0, b1, ?_, ?_, ?_, ?_, ?_, glk, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro lb q hq
     by_cases hl : lb < g1.bo
     · exact Nat.lt_of_lt_of_le hl m3'
@@ -1394,6 +1395,14 @@ theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : 
       exact HoonSet.mem_empty a ha
     · obtain ⟨_, a2, _⟩ := hmade _ hxl y hy
       rw [a2]; exact Or.inr ⟨rfl, kr⟩
+  · intro lb
+    have hperm : (bd ++ (L.reverse.flatMap (·.2.2) ++ bl)).Perm
+        (((dd, don, bd) :: (dl, (⟨Need.none, rec.lok⟩ : Sure LS), bl) :: L).flatMap (·.2.2)) := by
+      simp only [List.flatMap_cons]
+      refine List.Perm.append_left bd ?_
+      exact (List.Perm.append_right bl ((List.reverse_perm L).flatMap_right _)).trans List.perm_append_comm
+    rw [(hperm.map (·.o)).count_eq lb]
+    exact List.nodup_iff_count.1 m7 lb
 
 /-! ## The spin of the gate of `+into` over the entries -/
 
@@ -2117,6 +2126,7 @@ structure SplitOut (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd out : List
     ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ HLk x.sure.lok a
   rpc : ∀ y ∈ out, needToOrd y.sure.ned = tlO (needToOrd x.sure.ned) ∧
     ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ TLk x.sure.lok a
+  nod : ∀ lb, ((bd ++ out).map (·.o)).count lb ≤ 1
 
 /-- The entries of one made piece decompose its shape, and carry its looks but the look at the noun itself. -/
 theorem piece_dec {way : LazyWay} {t : Sure LS} {b : List (LazyEnt LS)} {r : NeedOrd} (hr : needToOrd t.ned = r)
@@ -2153,10 +2163,17 @@ theorem softSplit_blk {x : LazyEnt LS} {st st' : GenSf TM} {bd out : List (LazyE
     · show l < g1.bo
       rw [hbo]; exact hlab l q hq')
   have m1' : g1.bo ≤ st'.g.bo := m1
+  have m7 := (mAll.st (fun l q hq => by
+    have hq' : HoonMap.get (HoonMap.del st.sofp x.o) l = some q := hq
+    rw [HoonMap.get_del] at hq'
+    split at hq'
+    · cases hq'
+    · show l < g1.bo
+      rw [hbo]; exact hlab l q hq')).2.2.2.2.2.2
   have pcs := stepO_pc true hpc
   obtain ⟨dD, lD⟩ := piece_dec ed.symm.symm pcs.1 m5
   obtain ⟨dR, lR⟩ := piece_dec erc.symm.symm pcs.2 m6
-  refine ⟨by rw [← hbo]; exact m1', m2, ?_, ?_, dD, dR, glk, ?_, ?_, fun y hy => (m4 y hy).2.2.2.1, ?_, ?_⟩
+  refine ⟨by rw [← hbo]; exact m1', m2, ?_, ?_, dD, dR, glk, ?_, ?_, fun y hy => (m4 y hy).2.2.2.1, ?_, ?_, ?_⟩
   · intro lb hl hne
     have e1 : HoonMap.get st'.sofp lb = HoonMap.get (HoonMap.del st.sofp x.o) lb :=
       m3 lb (by show lb < g1.bo; rw [hbo]; exact hl)
@@ -2203,6 +2220,9 @@ theorem softSplit_blk {x : LazyEnt LS} {st st' : GenSf TM} {bd out : List (LazyE
     rcases m6 with ⟨e0, _⟩ | ⟨l, e0⟩
     · rw [e0] at hy; exact absurd hy List.not_mem_nil
     · rw [e0] at hy; rw [List.mem_singleton.1 hy]; exact ⟨erc, kr⟩
+  · intro lb
+    simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil] at m7
+    exact List.nodup_iff_count.1 m7 lb
 
 theorem splitEntS_none {x : LazyEnt LS} {st st1 : GenSf TM} {b c : List (LazyEnt LS)}
     (hn : HoonMap.get st.sofp x.o = Option.none) (h : splitEntS x st = some ((b, c), st1)) :

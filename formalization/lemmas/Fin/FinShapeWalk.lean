@@ -1,4 +1,4 @@
-import lemmas.Fin.FinShapeDesc
+import lemmas.Fin.FinShapeOwn
 import lemmas.Fin.FinShapeBake
 import lemmas.Total.ShapeRun
 
@@ -9,8 +9,7 @@ The step laws of the arms (`into_rel`, `split_rel`, `from_rel`, `copy_rel`, `pas
 `sect_rel`, `fork_rel`, `lerf_rel_blocks`) relate one step of `+run-shape` to one step of `+run`.  This file states
 what the two walks keep between the steps, and the law of the walk AT ONE NOMM in the form that composes:
 
-* `Own`: a soft label is the label of at most one entry among the needs alive at once (counted, so that the
-  order of the entries does not matter);
+* `Own` (`FinShapeOwn.lean`): a soft label is the label of at most one entry among the needs alive at once;
 * `GoalR`: the goals are related (`%pick` against `%pick`, `%done` against `%done`, a `laze` against a lazy need
   related by blocks);
 * `StI`: the invariant of the two states under the renaming of the compile: every soft label is below `bo-gen`
@@ -39,10 +38,6 @@ open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compi
 open Formalization.SkaModel.Total
 open Formalization.SkaModel.Raw.RawStGenCheck (TM)
 open Lazy
-
-/-- **Ownership**: a soft label is the label of at most one entry of the list. -/
-def Own (sofp : TM SoftPart) (L : List (LazyEnt LS)) : Prop :=
-  ∀ lb p, HoonMap.get sofp lb = some p → (L.map (·.o)).count lb ≤ 1
 
 /-- The goals of the two walks, related. -/
 inductive GoalR (sofs : LS) (sofp : TM SoftPart) (ρ : Rens) : GoalS LS → CGoalL LS → Prop
