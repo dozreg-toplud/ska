@@ -33,7 +33,8 @@ open Lazy
 /-- A block that is a home block of no open call is bare. -/
 theorem bare_of_noHome {s : GenSf TM} {x : Nat}
     (ho : ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c x) : Bare s x := by
-  refine ⟨?_, fun o c hc e => ho o c hc (Or.inr (Or.inl e.symm))⟩
+  refine ⟨?_, fun o c hc => ⟨fun e => ho o c hc (Or.inr (Or.inl e.symm)),
+    fun e => ho o c hc (Or.inr (Or.inr (Or.inr e.symm)))⟩⟩
   cases hc : HoonMap.get s.soft x with
   | none => rfl
   | some c => exact absurd (Or.inl rfl) (ho x c hc)

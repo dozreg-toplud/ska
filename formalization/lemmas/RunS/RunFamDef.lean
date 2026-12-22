@@ -34,10 +34,11 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
-/-- The block `y` is a home block of the call `e` at `o`: the block of the bond, `plain`, or the epilogue of a
-deferred `%mean`. -/
+/-- The block `y` is a home block of the call `e` at `o`: the block of the bond, `plain`, the epilogue of a
+deferred `%mean`, or `last` (since the forty-first run, for (LAST-EMPTY): no op goes in front of `last`, whose
+block has no op and names no register, so a block that is no home block may get ops). -/
 def HomeB (o : Nat) (e : SoftCall) (y : Nat) : Prop :=
-  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body))
+  y = o ∨ y = e.plain ∨ (e.kin = 2 ∧ ∃ body, e.aux = some (y, body)) ∨ y = e.last
 
 /-- **(HOME)**: the register `x` is named only at home of the open call `e` at `o`.  No block of the open code
 but a home block names it (`blk`), nor do the epilogue's terminator and its ops in front of the pop (`epi`; the

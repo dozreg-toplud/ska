@@ -1452,8 +1452,9 @@ theorem FamHome.atCollapseWalkS (N r o : Nat) : ∀ (es : List (LazyEnt LS)) (s 
       rw [List.mem_singleton.1 hq]
     -- the state behind the gate is well formed
     have ok1 : StOK s1 := w1.ok hok
-      ⟨fun o' c hc => w1.nil _ (filter_o_nil (fun q hq => by
-          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)),
+      ⟨fun o' c hc => ⟨w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).2.1)), w1.nil _ (filter_o_nil (fun q hq => by
+          rw [hone q hq]; exact (pre.own e hme o' c hc).1))⟩,
         noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact pre.nb e hme)⟩
     -- the registers of the entries
     have hsreg : ∀ e' ∈ e :: rest, ∀ y ∈ flattenNeed e'.sure.ned,
@@ -1527,8 +1528,9 @@ theorem collapse_walk_fam {s s' : GenSf TM} {r o : Nat} {lok : LS} {ents : List 
     rw [List.mem_singleton.1 hq]
   have ok1 : StOK s1 := w1.ok hok
     ⟨fun o' c hc => hO.elim
-        (fun hOo => w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).2.1)))
-        (fun hall => n1 hall _),
+        (fun hOo => ⟨w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).2.1)),
+          w1.nil _ (filter_o_nil (fun q hq => by rw [hone q hq]; exact (hOo o' c hc).1))⟩)
+        (fun hall => ⟨n1 hall _, n1 hall _⟩),
       noPl2_of_nil w1.nil (fun q hq => by rw [hone q hq]; exact hso)⟩
   obtain ⟨hf1, f1⟩ := hH.atCollapseHeadS hok h1 hr hJ.1 hJ.2 hno hob hso
   have hereg : ∀ e ∈ ents, ∀ y ∈ flattenNeed e.sure.ned, y < s.g.re := fun e he y hy =>
@@ -1646,13 +1648,19 @@ theorem collapse_walk_law (s : GenSf TM) (o r : Nat) (lok : LS) (ents : List (La
     rw [about_eq, filter_cons_ne (Ne.symm hx)]
   refine ⟨(by
     obtain ⟨K0, R, hwk, _, hK⟩ := walk 0
-    refine hwk.ok hok ⟨fun o' c hc => ?_, noPl2_of_nil hwk.nil (about_nb hso hnb _ _)⟩
-    have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2.1
-    by_cases hco : c.plain = o
-    · rw [hco]
-      exact hK hfill (fun e he heo =>
-        hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, by rw [hl]; exact he, rfl⟩) (heo.trans hco.symm))
-    · exact hwk.nil _ (by rw [aboutAt _ _ hco]; exact filter_o_nil hE)), ?_⟩
+    refine hwk.ok hok ⟨fun o' c hc => ⟨?_, ?_⟩, noPl2_of_nil hwk.nil (about_nb hso hnb _ _)⟩
+    · have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.plain := fun q hq => (hG.own.ent q hq o' c hc).2.1
+      by_cases hco : c.plain = o
+      · rw [hco]
+        exact hK hfill (fun e he heo =>
+          hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, by rw [hl]; exact he, rfl⟩) (heo.trans hco.symm))
+      · exact hwk.nil _ (by rw [aboutAt _ _ hco]; exact filter_o_nil hE)
+    · have hE : ∀ q ∈ entries (A 0) laz whole, q.o ≠ c.last := fun q hq => (hG.own.ent q hq o' c hc).1
+      by_cases hco : c.last = o
+      · rw [hco]
+        exact hK hfill (fun e he heo =>
+          hE ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, by rw [hl]; exact he, rfl⟩) (heo.trans hco.symm))
+      · exact hwk.nil _ (by rw [aboutAt _ _ hco]; exact filter_o_nil hE)), ?_⟩
   -- the run
   intro σ w n f rs hW hN hRA hLA
   obtain ⟨K0, R, hwk, hRr, _⟩ := walk n
