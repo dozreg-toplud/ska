@@ -2,6 +2,7 @@ import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunShapeMede
 import lemmas.RunS.RunOps
 import lemmas.RunS.RunBondStep
+import lemmas.RunS.RunRecW
 import lemmas.RunS.RunEpiPath
 
 /-! # The walk of `+mede` over a need with entries at blocks and at soft labels (track RN1, Opus 5.5, 2026-12-16)
@@ -175,6 +176,9 @@ structure WkM (N : Nat) (s s' : GenSf TM) (L : List Req) (K : Nat → List Pole)
   not 0, or under the node of a soft label of `L` of the call whose prefix is 0 -/
   rpr : ∀ o, ∀ x ∈ R o, x.2.2.1 = 0 ∨ x.2.2.2 ≠ 0 ∨ ∃ q ∈ L, ∃ p, HoonMap.get s.sofp q.o = some p ∧ p.o = o ∧
     p.pre = 0 ∧ p.node ≠ 0 ∧ under p.node x.2.2.1
+  /-- (REC-W), since 2026-12-22 (run 40): the registers of the needs of the records at a call are distinct, when
+  the registers of the requests of `L` are -/
+  rdis : (regsOf L).Nodup → ∀ o, ((R o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
 
 namespace WkM
 
@@ -282,7 +286,8 @@ theorem wkM_block {N : Nat} (k : Noun) {x : Nat} {su : Sure LS} {s s' : GenSf TM
     fun _ y hy => (by cases hy), fun _ y hy => (by cases hy), fun o e he => ?_,
     fun y p hp d hd => by have := w.dfs y p hp d hd; rw [hcond d] at this; exact this,
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
-    fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx)⟩⟩
+    fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
+    fun _ _ => List.nodup_nil⟩⟩
   · have ho : o ≠ x := fun e' => by rw [e', hxs] at he; cases he
     rw [w.nil o (hfil o ho)]
     rfl
@@ -382,7 +387,12 @@ theorem wkM_label {N : Nat} (k : Noun) {l : Nat} {su : Sure LS} {s s' : GenSf TM
             (Or.inl rfl) (Or.inr ⟨hn0, under_refl _⟩) x hx' with h' | h'
           · exact Or.inl h'
           · exact Or.inr (Or.inr ⟨_, List.mem_singleton.2 rfl, sp, hp, ho.symm, hp0, hn0, h'.2⟩)
-      · rw [if_neg ho] at hx'; cases hx')⟩⟩
+      · rw [if_neg ho] at hx'; cases hx'), (fun _ o0 => by
+      by_cases ho : o0 = sp.o
+      · simp only [if_pos ho]
+        exact g.rdis
+      · simp only [if_neg ho]
+        exact List.nodup_nil)⟩⟩
   rotate_right 1
   · intro y p hp d hd
     have key : ∀ Q : List (Nat × Noun), p ∈ immOps Q →
@@ -691,7 +701,21 @@ theorem WkM.append {N : Nat} {s s1 s2 : GenSf TM} {L1 L2 : List Req} {K1 K2 : Na
       · rcases h1.rpr o x hx with h | h | ⟨q, hq, p, hp, r⟩
         · exact Or.inl h
         · exact Or.inr (Or.inl h)
-        · exact Or.inr (Or.inr ⟨q, List.mem_append_left _ hq, p, hp, r⟩))⟩
+        · exact Or.inr (Or.inr ⟨q, List.mem_append_left _ hq, p, hp, r⟩)), (fun hnd o => by
+      have hnd' : (regsOf L1 ++ regsOf L2).Nodup := by rw [← regsOf_append]; exact hnd
+      obtain ⟨n1, n2, _⟩ := List.nodup_append.1 hnd'
+      show ((R2 o ++ R1 o).reverse.flatMap fun x => flattenNeed x.2.1).Nodup
+      rw [List.reverse_append, List.flatMap_append]
+      refine List.nodup_append.2 ⟨h1.rdis n1 o, h2.rdis n2 o, fun a ha b hb hab => ?_⟩
+      obtain ⟨x1, hx1, ha1⟩ := List.mem_flatMap.1 ha
+      obtain ⟨x2, hx2, hb2⟩ := List.mem_flatMap.1 hb
+      subst hab
+      rcases (h1.rh o x1 (List.mem_reverse.1 hx1) a ha1).1 with ⟨_, e1, he1, hr1⟩ | hnew1 <;>
+        rcases (h2.rh o x2 (List.mem_reverse.1 hx2) a hb2).1 with ⟨_, e2, he2, hr2⟩ | hnew2
+      · exact hap e1 he1 e2 he2 _ hr1 hr2
+      · have := hlt1 e1 he1 _ hr1; omega
+      · have := hlt2 e2 he2 _ hr2; omega
+      · omega)⟩
   rotate_right 1
   · intro x p hp d hd
     rcases List.mem_append.1 hp with hp | hp
@@ -995,7 +1019,8 @@ theorem WkM.none (N : Nat) (s : GenSf TM) :
     fun _ x hx => (by cases hx), fun _ x hx => (by cases hx), fun o e he => ⟨[], rfl, fun q hq => (by cases hq), fun a' _ =>
       ⟨[], rfl, fun y ⟨t, ht, _⟩ => (by cases ht), ?_⟩⟩, fun _ p hp => (by cases hp),
     fun _ _ _ x hx => (by cases hx), fun _ _ => ⟨List.Pairwise.nil, fun _ _ x hx => (by cases hx)⟩,
-    fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx)⟩
+    fun _ x hx => (by cases hx), fun _ q hq => (by cases hq), fun _ x hx => (by cases hx),
+    fun _ _ => List.nodup_nil⟩
   rw [cutAll_nil]
   exact CutRel.nil_some _ ⟨[], []⟩
 
@@ -1225,6 +1250,39 @@ theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List 
   rcases List.mem_append.1 hq with hq | hq
   · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
   · exact Or.inl hq
+
+/-- **(REC-W) is kept by the walk of `+mede`** (fortieth run): the registers of its records at a call are
+distinct (`WkM.rdis`), and each is new or a register of a request of the walk (`WkM.rh`), which nothing of the
+state before wrote ((ONCE), `hN`); in front of the block of a bond it puts the immediates `KB o` alone
+(`WkM.bond`), each into a register that is new or pending at the call (`WkM.cut`), so written by nothing before,
+and into no register of a record of the walk (`WkM.kbr`). -/
+theorem WkM.recW {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (W : WkM N s s' L K H KB R) (hok : StOK s)
+    (hnd : (regsOf L).Nodup) (hN : ∀ r ∈ regsOf L, NoDef s r) (hW : RecW s) : RecW s' := by
+  refine hW.stepN (fun o c' hc' => ?_)
+  obtain ⟨c, hc, rfl⟩ := W.soft_some hc'
+  refine ⟨c, R o, hc, rfl, W.rdis hnd o, fun q hq r hr => ?_, fun b' hb' => ?_⟩
+  · rcases (W.rh o q hq r hr).1 with ⟨_, q0, hq0, hr0⟩ | h
+    · exact hN r (List.mem_flatMap.2 ⟨q0, hq0, hr0⟩)
+    · exact NoDef.of_ge hok h.1
+  · rw [W.unpM o] at hb'
+    cases hb0 : HoonMap.get (Raw.unpM s.g) o with
+    | none => rw [hb0] at hb'; cases hb'
+    | some b =>
+      rw [hb0] at hb'
+      cases hb'
+      refine ⟨b, (K o).map (renPole (unproxy s.g.cond)), rfl, rfl, fun d hd => ?_⟩
+      rw [W.bond o c hc] at hd
+      obtain ⟨p, hp, hpd⟩ := List.mem_filterMap.1 hd
+      obtain ⟨q, hq, rfl⟩ := mem_immOps hp
+      have e : d = q.1 := by simpa [Opt.aliasDst] using hpd.symm
+      subst e
+      refine ⟨?_, fun z hz hm => W.kbr o q hq z hz hm⟩
+      obtain ⟨G, hG, hkb, _⟩ := W.cut o c hc
+      rcases hkb q hq with h | h
+      · obtain ⟨e0, he0, hr0⟩ := treg_pend hG h
+        exact hN _ (List.mem_flatMap.2 ⟨e0, he0, hr0⟩)
+      · exact NoDef.of_ge hok h.1
 
 /-! ## 5. The pass of (HOME): the walk of `+mede` as a step of the families (run 38) -/
 
