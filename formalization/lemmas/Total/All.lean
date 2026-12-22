@@ -279,6 +279,7 @@ import lemmas.Total.PesWalk
 import lemmas.Total.Plan
 import lemmas.Total.PokeFuel
 import lemmas.Total.PokeFuelX
+import lemmas.Total.PokeGlue
 import lemmas.Total.PreGraph
 import lemmas.Total.PreOpt
 import lemmas.Total.PreOptN
@@ -319,6 +320,7 @@ import lemmas.Total.RunAgree
 import lemmas.Total.RunFacts
 import lemmas.Total.ScanArmRet
 import lemmas.Total.ScanFlags
+import lemmas.Total.ScanGrow
 import lemmas.Total.ScanLoop
 import lemmas.Total.ScanLoopRet
 import lemmas.Total.ScanTab

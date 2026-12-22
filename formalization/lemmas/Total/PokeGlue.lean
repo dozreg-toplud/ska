@@ -1,4 +1,6 @@
 import lemmas.Total.TabStable
+import lemmas.Total.ScanGrow
+import lemmas.Total.CodeClosed
 import lemmas.Total.StartWhole
 import lemmas.Fin.FinShapeCover
 import lemmas.Opt.OptArm
@@ -346,7 +348,171 @@ theorem unaryArmX_run {lib : Lib} {L : LongB M} {j : JX M Regs} {c : PokeM.Cache
         asksOf (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc func)) q.1.1))
   exact ⟨_, _, hR, g1, g2⟩
 
+/-! ## The compile step of a poke -/
+
+/-- **The compile step of a poke as a run.**  It leaves `long` and the jets state as they are; the cache keeps
+every straight with its sure need; and the cache is the one before, or there is a run at the state, from the cache
+before, and every straight behind is an old one or the run's at a bell of an SCC of the list, with the run's sure
+need. -/
+theorem stepRun {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : Regs → Prop}
+    (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b m = some p) :
+    p.2.long = st.long ∧ p.2.jets = st.jets ∧
+    (∀ x s, Drv.get (cacheOf st.cache).nary x = some s →
+      Drv.get (cacheOf p.2.cache).nary x = some s ∧
+      Drv.get (cacheOf p.2.cache).sure x = Drv.get (cacheOf st.cache).sure x) ∧
+    (cacheOf p.2.cache = cacheOf st.cache ∨
+      ∃ l cf, RunAt st.long st.jets (cacheOf st.cache) l cf ∧
+        ∀ x s, Drv.get (cacheOf p.2.cache).nary x = some s → Drv.get (cacheOf st.cache).nary x = some s ∨
+          ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
+            Drv.get (cacheOf p.2.cache).sure x = Drv.get cf.sure x)) := by
+  have hb := step_code hA hI.inv.inv h
+  have hbs : (Treap.get st.long.code b).isSome = true := by
+    obtain ⟨e, he⟩ := hb
+    rw [he]; rfl
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', -, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  rw [hA.sccOf] at hq
+  have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
+  have hJ := hI.inv.inv.inv.inv
+  obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hb hq'
+  refine ⟨rfl, rfl, ?_⟩
+  show (∀ x s, Drv.get (cacheOf st.cache).nary x = some s →
+      Drv.get (cacheOf p0.2).nary x = some s ∧ Drv.get (cacheOf p0.2).sure x = Drv.get (cacheOf st.cache).sure x) ∧
+    (cacheOf p0.2 = cacheOf st.cache ∨
+      ∃ l cf, RunAt st.long st.jets (cacheOf st.cache) l cf ∧
+        ∀ x s, Drv.get (cacheOf p0.2).nary x = some s → Drv.get (cacheOf st.cache).nary x = some s ∨
+          ((∃ so ∈ l, x ∈ so.1) ∧ Drv.get cf.nary x = some s ∧
+            Drv.get (cacheOf p0.2).sure x = Drv.get cf.sure x))
+  cases m with
+  | true =>
+    simp only [if_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact ⟨fun x s hx => ⟨hx, rfl⟩, Or.inl rfl⟩
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      rw [hA.unary] at hu
+      obtain ⟨l, cf, hR, g1, g2⟩ := unaryArmX_run
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
+        hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+      exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
+  | false =>
+    simp only [Bool.false_eq_true, if_false] at hp0
+    unfold compiledNary at hp0
+    split at hp0
+    · cases hp0
+      exact ⟨fun x s hx => ⟨hx, rfl⟩, Or.inl rfl⟩
+    · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+      obtain ⟨s0, hs0, e⟩ := Option.map_eq_some_iff.mp hp0
+      cases e
+      rw [hA.scc] at hu
+      obtain ⟨l, cf, hR, -, -, g1, g2⟩ := sccArmX_run
+        (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
+        hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+      exact ⟨g1, Or.inr ⟨l, cf, hR, g2⟩⟩
+
+/-- **The straight of a compile step by arguments.**  It is `opt` of the cached straight, or (no straight cached)
+`opt` of the straight that a run at the state, from the cache of the state, leaves at the bell, the bell in an SCC
+of the list. -/
+theorem stepNeed {A : Arms M TM (JX M Regs) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : Regs → Prop}
+    (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M Regs) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell}
+    {p : Straight TM × CSt M TM (JX M Regs) H (CRX M)} (h : compileStepF A opt st b false = some p) :
+    (∃ s0, Treap.get st.cache.nary b = some s0 ∧ opt s0 = some p.1) ∨
+    (Treap.get st.cache.nary b = Option.none ∧ ∃ l cf s0, RunAt st.long st.jets (cacheOf st.cache) l cf ∧
+      (∃ so ∈ l, b ∈ so.1) ∧ Drv.get cf.nary b = some s0 ∧ opt s0 = some p.1) := by
+  have hb := step_code hA hI.inv.inv h
+  have hbs : (Treap.get st.long.code b).isSome = true := by
+    obtain ⟨e, he⟩ := hb
+    rw [he]; rfl
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', hs', h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  rw [hA.sccOf] at hq
+  have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
+  have hJ := hI.inv.inv.inv.inv
+  obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hb hq'
+  simp only [Bool.false_eq_true, if_false] at hp0
+  unfold compiledNary at hp0
+  cases hg : Treap.get st.cache.nary b with
+  | some s0 =>
+    have hg' : Treap.get ({ st with cache := { st.cache with sccs := q.2 } } :
+        CSt M TM (JX M Regs) H (CRX M)).cache.nary b = some s0 := hg
+    rw [hg'] at hp0
+    cases hp0
+    exact Or.inl ⟨s0, rfl, hs'⟩
+  | none =>
+    have hg' : Treap.get ({ st with cache := { st.cache with sccs := q.2 } } :
+        CSt M TM (JX M Regs) H (CRX M)).cache.nary b = Option.none := hg
+    rw [hg'] at hp0
+    obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+    obtain ⟨s0, hs0, e⟩ := Option.map_eq_some_iff.mp hp0
+    cases e
+    rw [hA.scc] at hu
+    obtain ⟨l, cf, hR, hroot, hhand, -, -⟩ := sccArmX_run
+      (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hJ.scan.invB hJ.cover hJ.callsIn
+      hJ.flags hS' hcls hbs hJ.inl hJ.nary hI.whole (cacheOK_of hI.inv) hI.dom hu
+    have hbm : b ∈ tapKeys q.1 :=
+      (mem_tapKeys q.1 b).mpr ((has_iff q.1 b).mp ((hcls b).mpr ⟨CReach.refl _, CReach.refl _⟩))
+    exact Or.inr ⟨rfl, l, cf, s0, hR, hroot b hbm, hhand b s0 hs0, hs'⟩
+
+/-! ## The glue at the instance -/
+
+/-- **(NEED-RUN) at the instance**: the statement `NeedRun` of `NeedKeeps.lean`, no premise. -/
+theorem needRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold frozen : Bool) :
+    NeedRun (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+  intro st a nd hI hn
+  obtain ⟨b', c, new, st1, hd, hc⟩ := needOf_some hn
+  simp only [pokeSF] at hd
+  obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hd
+  cases hp2
+  rcases stepNeed (stepArms_I A0 env fold frozen) _ hI.w hp1 with ⟨s0, h0, ho⟩ | ⟨h0, l, cf, s0, hR, hm, hg, ho⟩
+  · exact Or.inl ⟨s0, h0, (Opt.optArm_need ho).1.symm.trans hc⟩
+  · exact Or.inr ⟨h0, l, cf, s0, hR, hm, hg, (Opt.optArm_need ho).1.symm.trans hc⟩
+
+/-- **(POKE-RUN) at the instance**: the statement `PokeRun` of `NeedKeeps.lean`.  Premise: the model of
+`+register-fast` (the scan of a `%full` poke keeps the invariant). -/
+theorem pokeRunI (A0 : Arms M TM (JX M Regs) H (CRX M)) {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) :
+    PokeRun (pokeSF (armsI A0 env fold frozen) (optArm passesH)) := by
+  intro st o p st' hI ho hp
+  rcases ho with ⟨b, m, rfl⟩ | ⟨s, f, rfl⟩
+  · simp only [pokeSF] at hp
+    obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+    cases hp2
+    obtain ⟨e1, e2, g1, g2⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI.w hp1
+    rw [e1, e2]
+    exact ⟨⟨fun _ _ h => h, fun _ _ _ => rfl, fun _ _ _ => rfl⟩, g1, g2⟩
+  · simp only [pokeSF] at hp
+    obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
+    have hk' : scanArmX env (jetX XN) fold frozen (anaFuel env (regX XN)) bakeFuel XN s f st.long st.jets st.hot
+        = some r := hk
+    have hJ := hI.w.inv.inv.inv.inv
+    have hG := scanArmX_grow hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+    obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+    have hI1 : InvXW libT RGN ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M Regs) H (CRX M)) :=
+      ⟨⟨scanKeepsD _ (fastOK_N hrf) regsOK_N hI.w.inv.inv hk, hI.w.inv.sure⟩,
+        wholeX_scan hold hJ.callsIn hI.w.inv.inv.naryK hI.w.whole, hI.w.dom, hI.w.one⟩
+    split at hp
+    · cases hp
+      exact ⟨hG, fun x s hx => ⟨hx, rfl⟩, Or.inl rfl⟩
+    · obtain ⟨p1, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+      cases hp2
+      obtain ⟨e1, e2, g1, g2⟩ := stepRun (stepArms_I A0 env fold frozen) _ hI1 hp1
+      rw [e1, e2]
+      exact ⟨hG, g1, g2⟩
+
 #print axioms runAt_of
+#print axioms needRunI
+#print axioms pokeRunI
 #print axioms sccArmX_run
 #print axioms unaryArmX_run
 #print axioms prune_glue
