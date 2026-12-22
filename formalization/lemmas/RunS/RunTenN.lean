@@ -137,19 +137,19 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     into_ej h1 hok so2 (by obtain ⟨b, hb, _⟩ := G.th_blk; exact unpM_lt hok (by rw [hb]; rfl)) keep2
       (by rw [← o_eq]; exact oblk)
   -- the pass of (HOME): `+into` as a step of the families (`into_fam`, a leaf until the thirty-eighth run)
-  have hFS : Leaves → FamG s1 laz → FamG s2 don ∧ FamG s2 rcp ∧ FamFr s1 s2 := fun _ hG =>
+  have hFS : FamG s1 laz → FamG s2 don ∧ FamG s2 rcp ∧ FamFr s1 s2 := fun hG =>
     into_fam (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1 hG
   have Fh : PostN s1 s2 laz th region ⟨rcp, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_left _ hq))
       (fun x hx => regs2 x (List.mem_append_left _ hx)) ndh nh kh lh (into_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).2.1, (hFS Lv hG).2.2⟩)
+      (fun x hx => hO2 x (List.mem_append_right _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).2.1, (hFS hG).2.2⟩)
       (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have Ft : PostN s1 s2 laz th region ⟨don, jmp0 o⟩ :=
     PostN.ofFrontS region hok G hLS (into_bk h1 hok G hlax hkeys (fun q hq => hE.sh _ _ (gE q hq))) ok2 so2 o_eq bo_lt re2 cd2 tags2 sofpF frame2 keep2 oblk
       (fun q hq => entW q (List.mem_append_right _ hq))
       (fun x hx => regs2 x (List.mem_append_right _ hx)) ndt nt kt lt (into_jmps h1 hok so2) hD1
-      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun Lv hG => ⟨(hFS Lv hG).1, (hFS Lv hG).2.2⟩)
+      (fun x hx => hO2 x (List.mem_append_left _ hx)) hNJo hEJ (fun hG => ⟨(hFS hG).1, (hFS hG).2.2⟩)
       (into_names (nex := ⟨laz, th⟩) h1 hok G hkeys hSP1)
   have hp2 : pre s2 := hpre.same so2 hp1
   -- the class of the halves: a piece of an entry at a soft label is at a new label of the same call
@@ -178,10 +178,10 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (nm := Nomm.n0 1) hE v ok2 P0 (RunEqN.id env code s2 rcp (jmp0 o)) gh2 h2
   have Fh3 : PostN s1 s3 laz th region nexh := Fh.then Pst
   have hp3 : pre s3 := hpre.same e32 hp2
-  have hFt3 : Leaves → FamP s1 s3 laz don := fun Lv hG => by
-    obtain ⟨gh, f12⟩ := Fh.fam Lv hG
-    obtain ⟨gt, _⟩ := Ft.fam Lv hG
-    obtain ⟨g3, f23⟩ := Pst.fam Lv gh
+  have hFt3 : FamP s1 s3 laz don := fun hG => by
+    obtain ⟨gh, f12⟩ := Fh.fam hG
+    obtain ⟨gt, _⟩ := Ft.fam hG
+    obtain ⟨g3, f23⟩ := Pst.fam gh
     exact ⟨FamG.fly f23 g3.1 ⟨gt.2.1, gt.2.2⟩ Ft.goalN.regs (fun e he => by rw [p32]), f12.trans f23 Fh.re_le⟩
   obtain ⟨Ft3, hrh⟩ : PostN s1 s3 laz th region ⟨don, nexh.th⟩ ∧ lazyRegs nexh.laz = lazyRegs rcp := by
     rcases pastL_cases _ _ _ _ _ _ _ ok2.nodrop h2 with ⟨rfl, rfl, _⟩ | ⟨_, _, rfl, rfl⟩
@@ -217,7 +217,7 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           obtain ⟨b, hb, _⟩ := Fh.goalN.th_blk
           have h2 : (HoonMap.get (unpM s2.g) (jmp0 o).there).isSome = true := by rw [hb]; rfl
           rw [ht]; exact ⟨unpM_lt ok2 h2, h⟩)).tail (s' := pastS s2 (jmp0 o) region) rfl rfl) hFt3
-        (fun Lv => Names.past (Ft.names Lv) ok2 Ft.re_le Ft.bo_le (jmp0 o) rfl region)
+        (Names.past (Ft.names) ok2 Ft.re_le Ft.bo_le (jmp0 o) rfl region)
   have gt3 : Ents E s3 don := fun q hq => hE.mono s2 s3 q (gt2 q hq) (by rw [p32]) (fun p _ => by rw [e32])
   -- an entry of the need of the edited noun and an entry of the need of the new part at one block: the block is no soft label
   have hsh : ∀ q ∈ entries (A 0) nexh.laz whole, ∀ e ∈ entries (A 0) don whole, q.o = e.o →
@@ -308,10 +308,10 @@ theorem ten_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
       have b12 := bo_lt
       have b23 := Pst.bo_le
       omega))
-    (fun Lv hG => by
-      obtain ⟨g3h, _⟩ := Fh3.fam Lv hG
-      obtain ⟨g3t, _⟩ := Ft3.fam Lv hG
-      obtain ⟨g5, f35⟩ := PQ3.fam Lv g3t
+    (fun hG => by
+      obtain ⟨g3h, _⟩ := Fh3.fam hG
+      obtain ⟨g3t, _⟩ := Ft3.fam hG
+      obtain ⟨g5, f35⟩ := PQ3.fam g3t
       have g := FamG.fly f35 g5.1 ⟨g3h.2.1, g3h.2.2⟩ (fun r hr => (Fh3.regs r hr).2)
         (fun e he => tr35 ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩))
       exact ⟨g.2.1, g.2.2⟩)

@@ -936,8 +936,8 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       (Or.inl (by have h2 : x < sa.g.re := hx; omega)))
     (fun h => absurd (show o < s1.g.bo from h) (by omega)) (E3.base (sa := rew s1 sa.g.re) rfl rfl)
     (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _)
-    (fun _ => FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he))
-    (fun _ x ep hx hr hep _ hq =>
+    (FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he))
+    (fun x ep hx hr hep _ hq =>
       monoMid_quiet hok1 hp1 hout hre1 hpc hplO hplP hsr hsc h3 x ep
         (Nat.lt_of_lt_of_le hx (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1))))
         (fun e => hr (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
@@ -1891,8 +1891,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)
     (fun hs => BornP.same (s := sa) hs X3.soft _)
-    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he))
-    (fun _ x ep hx _ hep _ hq =>
+    (FamX.ofNone hps hp3 (fun e he => by cases he))
+    (fun x ep hx _ hep _ hq =>
       monoTail_quiet hok0 hps hsr hsc hcb x ep (Nat.lt_of_lt_of_le hx hM)
         (fun hk => by have h1 := (hreg x hk).1; have h2 : x < sa.g.re := hx; omega) hep
         (Quiet.reSet.1 hq))), ?_, gb⟩

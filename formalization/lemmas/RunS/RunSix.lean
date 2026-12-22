@@ -656,11 +656,11 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   born : ∀ n, n ≤ s2.g.bo → BornP n s2 nex0.th.there → BornP n s2 nex1.th.there → BornP n s7 nex.th.there
   /-- (FAM-HOME), since 2026-12-22 (run 38): the rest of the case as a step of the families, toward the needs of
   BOTH branches -/
-  fam : Leaves → FamHome s2 → GFree s2 nex0.laz ∧ PendFam s2 nex0.laz → GFree s2 nex1.laz ∧ PendFam s2 nex1.laz →
+  fam : FamHome s2 → GFree s2 nex0.laz ∧ PendFam s2 nex0.laz → GFree s2 nex1.laz ∧ PendFam s2 nex1.laz →
     FamG s7 nex.laz ∧ FamFr s2 s7
-  /-- (NAMES), since 2026-12-22 (run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: the registers
+  /-- (NAMES), since 2026-12-22 (run 38), proved at every site since run 39: the registers
   and the blocks of the entries of the needs of the two branches are excused -/
-  names : NamesTodo → Names s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
+  names : Names s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
     (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o)
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
@@ -1239,7 +1239,6 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names⟩, ?_, ?_⟩
   case names =>
     -- the pass of (NAMES): two hop blocks that name no register, the test, `+copy`
-    intro Lv
     have n5 : Names s2 s5 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
         (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o) :=
       Names.newBare B.ok so5 hc5
@@ -1254,14 +1253,14 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
               simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
             · rw [B.ok.unpM_none hx] at hb; cases hb) _ _
     have hre25 : s2.g.re ≤ s5.g.re := by rw [hs5]; exact Nat.le_refl _
-    exact ((n5.trans (PC.names Lv) hre25 (by omega) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans
+    exact ((n5.trans (PC.names) hre25 (by omega) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans
       (copy_names hlast' PC.ok CP _) hre56 (by have := PC.bo_le; omega) (fun x hx h => by
         rcases h with h | h
         · have := (PC.regs x h).1; omega
         · rw [sideNeed_regs] at h; exact List.mem_append.1 h) (fun _ _ h => h))
   case fam =>
     -- the pass of (HOME): two hop blocks that name no register, the test, the need of the fork, `+copy`
-    rintro Lv hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
+    rintro hH ⟨hF0, hQ0⟩ ⟨hF1, hQ1⟩
     obtain ⟨hH5, f5, _⟩ := hH.newBare B.ok so5 hc5
       (fun x hx => by rw [U5, if_neg (by omega), if_neg (by omega)])
       (fun x b hx hb y hy => by
@@ -1273,7 +1272,7 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           · cases hb
             simp [renBlob, renFin, Opt.finRegs, Opt.jmpRegs, renJmp, ha0] at hy
           · rw [B.ok.unpM_none hx] at hb; cases hb)
-    obtain ⟨g6, f6⟩ := PC.fam Lv hH5
+    obtain ⟨g6, f6⟩ := PC.fam hH5
     have f26 : FamFr s2 s6 := f5.trans f6 (by omega)
     have sp26 : ∀ l, l < s2.g.bo → HoonMap.get s6.sofp l = HoonMap.get s2.sofp l := fun l hl => by
       rw [PC.sofp_old l (by omega), sp5]
@@ -1776,9 +1775,8 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names⟩, ?_, g7⟩
   case names =>
     -- the pass of (NAMES): the two branches, then the tail, which excuses what the branches made
-    intro Lv
-    exact ((P1.names Lv).trans (P0.names Lv) P1.re_le P1.bo_le (fun _ _ h => h) (fun _ _ h => h)).trans
-      (T.names Lv) (Nat.le_trans P1.re_le P0.re_le) (Nat.le_trans P1.bo_le P0.bo_le) (fun x hx h => by
+    exact ((P1.names).trans (P0.names) P1.re_le P1.bo_le (fun _ _ h => h) (fun _ _ h => h)).trans
+      (T.names) (Nat.le_trans P1.re_le P0.re_le) (Nat.le_trans P1.bo_le P0.bo_le) (fun x hx h => by
         rcases h with h | h
         · have := (P0.regs x h).1; have := P1.re_le; omega
         · have := (P1.regs x h).1; omega) (fun ep hep h => by
@@ -1788,12 +1786,12 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · have := eb1 _ _ q hq; have := P1.bo_le; omega)
   case fam =>
     -- the pass of (HOME): the two branches, the need of the first in flight across the second, the tail
-    intro Lv hH
-    obtain ⟨gA, fA⟩ := P1.fam Lv hH
-    obtain ⟨gB, fB⟩ := P0.fam Lv gA.1
+    intro hH
+    obtain ⟨gA, fA⟩ := P1.fam hH
+    obtain ⟨gB, fB⟩ := P0.fam gA.1
     have gA2 : FamG s2 nex1.laz := P0.fly fB gB.1 gA.2 (fun x hx => (P1.regs x hx).2)
       (fun e he => (eb1 (A 0) whole _ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
-    obtain ⟨g7', f7⟩ := T.fam Lv gB.1 gB.2 gA2.2
+    obtain ⟨g7', f7⟩ := T.fam gB.1 gB.2 gA2.2
     exact ⟨g7', (fA.trans fB hre01).trans f7 (by omega)⟩
   · intro o ho
     rw [T.frame o (by omega) (fun q hq => by have := eb0 _ _ q hq; omega)

@@ -4,10 +4,10 @@ import lemmas.RunS.RunNamesLeaf
 
 /-! # The frame of the NAMES of a call: the vocabulary (track RN1, thirty-eighth run, Fable 5.2)
 
-What the birth of the soft call of a deferred `%mean` asks (finding F2 of the run, `DeferNames` in
-`RunFamDef.lean`): the registers of `sub-ned` are named by the pop op of the epilogue block since BEFORE the run
-of the hinted formula, and must be named by nothing else behind it.  No post carries that yet.  This file fixes
-the statement that a post would carry and proves its two ends; NO LAW CITES IT YET.
+What the birth of the soft call of a deferred `%mean` asks (finding F2 of the run): the registers of `sub-ned`
+are named by the pop op of the epilogue block since BEFORE the run of the hinted formula, and must be named by
+nothing else behind it.  This file fixes the statement that a post carries (the field `names` of `Post`,
+`PostN`, `Tail` since the thirty-ninth run, with no premise) and proves its two ends.
 
 * `Quiet s ep x` (`RunFamDef.lean`): the register occurs nowhere in the state but in the last op of the block
   `ep`.
@@ -19,8 +19,9 @@ the statement that a post would carry and proves its two ends; NO LAW CITES IT Y
   goal) stays quiet at an old block `ep` that is not of `E` (the blocks of the entries of the goal's need: the
   cut of `+meet-lax` moves the code of such a block to a new one).  `Names.refl`, `Names.trans`.
 
-The statement of `Names` for the posts is a HYPOTHESIS of the design: it is the row `sUseFrH` of H74 (0 false)
-read at one block, with the clause of the ops in front of the pop op, which no row holds.
+The statement of `Names` for the posts was a hypothesis of the design in the thirty-eighth run (the row `sUseFrH`
+of H74 read at one block, with the clause of the ops in front of the pop op); since the thirty-ninth run it is a
+field of every post, proved at every site.
 -/
 
 namespace Formalization.SkaModel.RunSpec

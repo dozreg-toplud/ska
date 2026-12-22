@@ -21,9 +21,10 @@ Designed in rows first (harness H74, `frRows74` and `runRows56`).
   of a later step) are kept by the frame alone (`GFree.frame`, `PendFam.frame`); a step is `FamP`, which composes
   in a row (`FamP.then`).
 
-Since the thirty-eighth run every post carries the pass as a field `fam` under the premise `Leaves` (below): the
-statements about one function of the model that are not proved yet.  `Leaves` is a closed proposition: no run
-of the compiler is in it but for `LeavesL.deferNames`, which is no leaf (see `DeferNames`). -/
+Since the thirty-eighth run every post carries the pass as a field `fam`; since the thirty-ninth the field
+takes no premise (the record `Leaves` of the statements not proved yet is empty and gone: its last field, the
+names behind the bracket of a deferred `%mean`, is the last conclusion of `bracket_pre`, `RunMeanSoft.lean`,
+from the field `names` of the posts). -/
 
 namespace Formalization.SkaModel.RunSpec
 
@@ -184,20 +185,19 @@ theorem FamG.flight {sa s1 : GenSf TM} {l2 : Lazy LS} (hF : FamFr sa s1) (hH : F
 /-- The register is in no family. -/
 def NoFam (s : GenSf TM) (x : Nat) : Prop := ∀ o c, HoonMap.get s.soft o = some c → ¬ Fam s o c x
 
-/-! ## The leaves of the pass (thirty-eighth run)
+/-! ## The leaves of the pass (thirty-eighth run; all proved in the thirty-ninth)
 
-The posts carry the pass as a field `fam` that takes `Leaves`: the facts of the gates of the walks, each a
-statement about one function of the model.  The sites of the posts compose them; the leaves are to be proved one
-by one above the laws.  PROVED (and so no fields any more): the gate of `+mede` at a block (`medeGate_leaf`,
+The posts carry the pass as a field `fam`; the sites of the posts compose the facts of the gates of the walks,
+each a statement about one function of the model.  PROVED: the gate of `+mede` at a block (`medeGate_leaf`,
 `RunMede.lean`), `+copy` (`copy_fam`, `RunCopyLaw.lean`), `+collapse-lazy-atom` with its walk over entries at
 blocks and at soft labels (the field `fam` of `HeadOK` and `collapse_walk_fam`, inside `collapse_post`,
 `RunCollapseLaw.lean`: the law `collapse_lawS` takes no leaf) and the walk of `+mede`, soft labels included
 (`medeS_fam`, `RunMedeWalk.lean` section 5: `FamHome.atMedeLabel` from `GateS`, by `FamHome.bond`, `FamHome.prep`
 and `FamHome.recordsN`), and `+split` and `+into` of a need with entries at soft labels (`split_fam`, `into_fam`,
 `RunFamSplit.lean`: `FamHome.prep` at the block of an entry at a block, `FamHome.bond` at the block of the bond
-for an entry at a soft label, the new registers operands of the `con` ops).  What is left in `LeavesL` is
-`deferNames` alone, which is NOT a leaf of one function, is NOT proved, and no row has tested its statement as
-it stands here: it is a hypothesis. -/
+for an entry at a soft label, the new registers operands of the `con` ops).  The names behind the bracket of a
+deferred `%mean` (no leaf of one function: the frame of the NAMES of a call, the field `names` of the posts) are
+proved with `bracket_pre` (`RunMeanSoft.lean`). -/
 
 /-- A register that a gate may read: below `re-gen`, no proxy, in no family. -/
 def RegOK (s : GenSf TM) (y : Nat) : Prop := y < s.g.re ∧ HoonMap.get s.g.cond y = none ∧ NoFam s y
@@ -251,45 +251,6 @@ open call. -/
 def BlkFree (s : GenSf TM) (o : Nat) : Prop :=
   o < s.g.bo ∧ HoonMap.get s.sofp o = none ∧ ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c o
 
-/-- **The names of the registers of `sub-ned` behind the bracket of a deferred `%mean`** (Hoon lines 4303 to
-4328; `+past-if`, the epilogue block with the pop op `%hme` that names them, the run `rq` of the hinted formula
-toward it, `+lazy-bound`): registers that occur nowhere in the state before and are not of the goal's need are
-named, behind the bracket, only by the last op of the epilogue block.  So they are at home (`Home`) of every
-call of kind `%mean` with that epilogue: what the birth of the soft call of the trap asks (`FamHome.born`).
-
-This is NOT a leaf about one function of the model when `rq` is the run of the compiler: it needs the frame of
-the NAMES of a call ("a call names no old register that is not of its goal's need"), which no law carries yet
-(task 3 of the brief of run 38). -/
-def DeferNames (snd : Nomm → NeedOrd → Bool) (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (q : Nomm) (b : Bell)
-    (body : Noun) (subNed : Need) : Prop :=
-  ∀ (nx : NextL LS) (region : List Nat) (sx s1 s2 s3 s4 : GenSf TM) (n1 nf nb : NextL LS) (epil : Nat),
-    liftS (pastIfL snd nx q region) sx = some (n1, s1) →
-    liftS (emit ⟨[], [Pole.hme b (flattenNeed subNed) body], Termin.hop n1.th⟩) s1 = some (epil, s2) →
-    rq (CGoalL.next n1.laz (jmp0 epil)) region s2 = some (nf, s3) →
-    liftS (lazyBound nf region) s3 = some (nb, s4) →
-    StOK sx → nx.th.args = [] → (∃ bk, HoonMap.get (unpM sx.g) nx.th.there = some bk ∧ bk.par = []) →
-    HoonMap.get sx.soft nx.th.there = none →
-    (∀ y ∈ lazyRegs nx.laz, y < sx.g.re ∧ HoonMap.get sx.g.cond y = none) → (lazyRegs nx.laz).Nodup →
-    KeysOK nx.laz →
-    (∀ e ∈ nx.laz.ents, (HoonMap.get sx.sofp e.o = none → e.o < sx.g.bo) ∧
-      (∀ x c, HoonMap.get sx.soft x = some c → e.o ≠ c.last ∧ e.o ≠ c.plain ∧
-        ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → e.o ≠ ep) ∧ HoonMap.get sx.soft e.o = none) →
-    (∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ x ∉ lazyRegs nx.laz ∧ Unused sx x) → (flattenNeed subNed).Nodup →
-    ∀ r ∈ flattenNeed subNed, ∀ (o : Nat) (c : SoftCall), c.kin = 2 → c.aux = some (epil, body) → Home s4 o c r
-
-/-- **What the pass still assumes**: no leaf of one function is left (thirty-eighth run); the one field is the
-frame of the names of a call at a deferred `%mean` (finding F2 of the run). -/
-structure LeavesL : Prop where
-  /-- NOT a leaf of one function (see `DeferNames`): the names behind the bracket of a deferred `%mean`, for the
-  run of the compiler. -/
-  deferNames : ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (q : Nomm) (b : Bell)
-    (body : Noun) (subNed : Need), DeferNames snd (runLCS2 env snd sup q) q b body subNed
-
-/-- **The leaves of the pass that are not theorems yet.** -/
-structure Leaves : Prop where
-  /-- the leaves stated in the vocabulary of a walk over a need, soft labels included -/
-  late : LeavesL
-
 /-! ## The frame of the NAMES of a call (thirty-eighth run, second part)
 
 `Quiet` and `Names` are the vocabulary of the field `names` of the posts (`Post`, `PostN`, `Tail`); their leaves
@@ -328,13 +289,6 @@ theorem Names.trans {sa s1 sb : GenSf TM} {R R' E E' : Nat → Prop} (h1 : Names
 theorem Names.wide {sa sb : GenSf TM} {R R' E E' : Nat → Prop} (h : Names sa sb R E)
     (hR : ∀ x, x < sa.g.re → R x → R' x) (hE : ∀ ep, ep < sa.g.bo → E ep → E' ep) : Names sa sb R' E' :=
   fun x ep hx hr hep he hq => h x ep hx (fun h' => hr (hR x hx h')) hep (fun h' => he (hE ep hep h')) hq
-
-/-- **THE STAGING MARKER OF THE PASS OF (NAMES)**: `False`.  While the pass runs, the field `names` of a post is
-stated under this premise; a site that has no proof yet answers it with `fun h => h.no.elim` (it says NOTHING
-there), a site with a proof threads the premise to the posts of the calls below it.  When no site answers with
-`.no.elim` the premise is taken off the fields.  Nothing above the laws reads `names` before that. -/
-structure NamesTodo : Prop where
-  no : False
 
 /-! ## With no soft call open there is no family (the laws at `mono` `&`) -/
 

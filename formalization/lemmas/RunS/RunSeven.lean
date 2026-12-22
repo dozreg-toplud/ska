@@ -240,12 +240,12 @@ theorem Post.then {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {
     · omega
     · rw [h']; exact h2)
   born := fun hs => Pp.bornAfter Pq.ok.lite Pq.bo_le (Pq.born hs)
-  names := fun Lv => (Pq.names Lv).trans (Pp.names Lv) Pq.re_le Pq.bo_le
+  names := (Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
     (fun x hx h => by have := (Pq.regs x h).1; omega)
     (fun ep hep ⟨q, hq, e⟩ => by have := (Pq.ent q hq).1; omega)
-  fam := fun Lv hH => by
-    obtain ⟨g1, f1⟩ := Pq.fam Lv hH
-    obtain ⟨g2, f2⟩ := Pp.fam Lv g1
+  fam := fun hH => by
+    obtain ⟨g1, f1⟩ := Pq.fam hH
+    obtain ⟨g2, f2⟩ := Pp.fam g1
     exact ⟨g2, f1.trans f2 Pq.re_le⟩
   edges := fun hok => (Pq.edges hok).seq (Pp.edges Pq.ok.elt) Pq.bo_le Pq.th_new
     (fun h => Pq.th_nojmp (NoJmp.of_elt hok h))
@@ -411,8 +411,8 @@ theorem PostN1.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
 names registers that are not of its goal's need composes only behind the steps that made them). -/
 theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     (Pq : PostN sa s1 laz th region nq) (Pp : PostN1 s1 sb nq.laz nq.th region nex)
-    (hF : Leaves → FamP sa sb laz nex.laz)
-    (hN : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
+    (hF : FamP sa sb laz nex.laz)
+    (hN : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa sb laz th region nex :=
   { toPostN1 := Pq.toPostN1.then Pp, fam := hF, names := hN }
 
@@ -421,8 +421,8 @@ theorem PostN.thenG {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : L
 theorem PostN.then {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     (Pq : PostN sa s1 laz th region nq) (Pp : PostN s1 sb nq.laz nq.th region nex) :
     PostN sa sb laz th region nex :=
-  Pq.thenG Pp.toPostN1 (fun Lv => (Pq.fam Lv).then (Pp.fam Lv) Pq.re_le)
-    (fun Lv => (Pq.names Lv).trans (Pp.names Lv) Pq.re_le Pq.bo_le
+  Pq.thenG Pp.toPostN1 ((Pq.fam).then (Pp.fam) Pq.re_le)
+    ((Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
       (fun x hx h => (Pq.regs x h).1.resolve_left (by omega))
       (fun ep hep ⟨q, hq, e⟩ => by
         rcases (Pq.ent q hq).1 with h | ⟨e', he', heq⟩

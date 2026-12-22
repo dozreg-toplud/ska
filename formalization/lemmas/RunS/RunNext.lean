@@ -528,12 +528,12 @@ structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat
   /-- (FAM-HOME), since 2026-12-22 (Fable 5.2, run 38): the call is a step of the families (`FamP`,
   `RunFamDef.lean`): from (FAM-HOME) before it and (GOAL-FREE), (PEND-FAM) of the goal's need, the same behind
   it of the need handed back, and the frame of the families. -/
-  fam : Leaves → FamP sa sb laz nex.laz
-  /-- (NAMES), since 2026-12-22 (Fable 5.2, run 38), UNDER THE STAGING MARKER `NamesTodo` while the pass runs: an
+  fam : FamP sa sb laz nex.laz
+  /-- (NAMES), since 2026-12-22 (Fable 5.2, run 38), proved at every site since run 39: an
   old register that is none of the goal's need and is quiet at an old block that holds no entry of the goal's
   need (it occurs nowhere but in the last op of the block) is quiet there behind the call.  The goal's target
   is not excused: `+collapse-lazy-atom` puts its ops IN FRONT of the target. -/
-  names : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
+  names : Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
 
 /-- (SPEC-CASES 7.4 (b)) gives the frame of the records: an old call that is open was open with the same kind
 and `aux`. -/

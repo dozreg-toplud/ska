@@ -1363,11 +1363,10 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
           (P0.edges P1.ok.elt).pfr ht1)⟩, ?fam, ?names⟩, ?run, g7, by have := T.th_new; omega⟩
   case names =>
     -- the pass of (NAMES): `+fork-sure`, the branches toward the copies, the tail
-    intro Lv
     have nF := F.names hok0 (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
-    refine (((nF.trans (P1.names Lv) hreF (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
-      (P0.names Lv) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
-      (T.names Lv) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_))
+    refine (((nF.trans (P1.names) hreF (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
+      (P0.names) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_)).trans
+      (T.names) (by omega) (by omega) (fun x hx h => ?_) (fun ep hep h => ?_))
     · rw [lazyRegs_ofSure] at h
       have := (F.fresh x (Or.inr h)).1; omega
     · obtain ⟨q, hq, _⟩ := h; cases hq
@@ -1387,18 +1386,18 @@ theorem six_next_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf
       · have := ent1 q hq; omega
   case fam =>
     -- the pass of (HOME): `+fork-sure`, the branches toward the copies, the first need in flight, the tail
-    rintro Lv ⟨hH, _, _⟩
+    rintro ⟨hH, _, _⟩
     obtain ⟨hHF, fF, kF⟩ := F.fam hok0 hH
     have n1 : ∀ x ∈ flattenNeed sur1.ned, NoFam sF x := fun x hx =>
       kF.noFam (NoFam.of_ge hok0 (F.fresh x (Or.inr hx)).1)
     have n0 : ∀ x ∈ flattenNeed sur0.ned, NoFam sF x := fun x hx =>
       kF.noFam (NoFam.of_ge hok0 (F.fresh x (Or.inl hx)).1)
-    obtain ⟨gA, fA⟩ := P1.fam Lv (FamG.ofSureFree hHF n1)
-    obtain ⟨gB, fB⟩ := P0.fam Lv (FamG.ofSureFree gA.1 (fun x hx =>
+    obtain ⟨gA, fA⟩ := P1.fam (FamG.ofSureFree hHF n1)
+    obtain ⟨gB, fB⟩ := P0.fam (FamG.ofSureFree gA.1 (fun x hx =>
       fA.noFam (n0 x hx) (F.fresh x (Or.inl hx)).2))
     have gA3 : FamG s3 nex1.laz := FamG.fly fB gB.1 gA.2 (fun x hx => (reg1 x hx).2)
       (fun e he => hsp0 _ (ent1 _ (List.mem_map.2 ⟨e, he, rfl⟩)).2)
-    obtain ⟨g7', f7⟩ := T.fam Lv gB.1 gB.2 gA3.2
+    obtain ⟨g7', f7⟩ := T.fam gB.1 gB.2 gA3.2
     exact ⟨g7', ((fF.trans fA hreF).trans fB (by have := P1.re_le; omega)).trans f7
       (by have := P1.re_le; have := P0.re_le; omega)⟩
   case lab =>

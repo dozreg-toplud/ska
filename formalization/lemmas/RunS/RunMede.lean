@@ -1076,7 +1076,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
       fun hs => BornP.same hs (by rfl) _⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk of the gate at blocks
-      intro _ x ep hx hr hep he hq
+      intro x ep hx hr hep he hq
       have q0 : Quiet (hopS sa ⟨[], tt⟩) ep x := hq.emit hok hep _ (by
         simp [renBlob, renFin, renJmp, Opt.finRegs, Opt.jmpRegs])
       have W := WalkQ.lazy (medeGate_quiet k) hok1 hw (fun _ hf => hf.elim)
@@ -1091,7 +1091,7 @@ theorem mede_next (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz 
           he ⟨⟨e.o, e.sure, A 0, whole⟩, List.mem_map.2 ⟨e, he', rfl⟩, e2⟩)) q0
     case fam =>
       -- the pass of (HOME): the hop block names no register; the walk of the gate at blocks
-      rintro L ⟨hH, hGF, hPF⟩
+      rintro ⟨hH, hGF, hPF⟩
       have G0 : GateFam sa (hopS sa ⟨[], tt⟩).g := GateFam.emit hH hok _ hok1 (fun x hx => by
         simp [Opt.finRegs, Opt.jmpRegs] at hx)
       have G1 : GateFam (hopS sa ⟨[], tt⟩) gb :=

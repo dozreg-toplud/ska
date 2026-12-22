@@ -193,7 +193,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         have e : s1.g.bo = out := List.mem_singleton.1 hm
         omega))
     (fun hs => BornP.same hs hso3 _)
-    (fun _ => by
+    (by
       rw [hs3]
       exact FamX.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
         (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) _
@@ -209,7 +209,7 @@ theorem twelve_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
         (fun x hx => Or.inl (by
           have e : x = s1.g.re + 1 := by simpa [lazyReg, flattenNeed] using hx
           omega)))
-    (fun _ => by
+    (by
       rw [hs3]
       exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
         (Nat.le_refl _) _

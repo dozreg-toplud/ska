@@ -157,8 +157,8 @@ new, (NAMES) is the plain one (`PostN.thenX`, `PostNX.rew_base`). -/
 /-- `PostN` with (NAMES) excusing also the registers `X`. -/
 structure PostNX (X : Nat → Prop) (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat)
     (nex : NextL LS) : Prop extends PostN1 sa sb laz th region nex where
-  fam : Leaves → FamP sa sb laz nex.laz
-  names : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x)
+  fam : FamP sa sb laz nex.laz
+  names : Names sa sb (fun x => x ∈ lazyRegs laz ∨ X x)
     (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)
 
 /-- No old register is of `X`: the plain post. -/
@@ -166,15 +166,15 @@ theorem PostNX.toPostN {X : Nat → Prop} {sa sb : GenSf TM} {laz : Lazy LS} {th
     {nex : NextL LS} (P : PostNX X sa sb laz th region nex) (hX : ∀ x, x < sa.g.re → ¬ X x) :
     PostN sa sb laz th region nex :=
   { toPostN1 := P.toPostN1, fam := P.fam
-    names := fun Lv => (P.names Lv).wide (fun x hx h => h.elim id (fun h' => absurd h' (hX x hx)))
+    names := (P.names).wide (fun x hx h => h.elim id (fun h' => absurd h' (hX x hx)))
       (fun _ _ h => h) }
 
 /-- **A step, then a bracket whose ops name registers that are new for the step.** -/
 theorem PostN.thenX {X : Nat → Prop} {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat}
     {nq nex : NextL LS} (Pq : PostN sa s1 laz th region nq) (Pp : PostNX X s1 sb nq.laz nq.th region nex)
     (hX : ∀ x, X x → sa.g.re ≤ x) : PostN sa sb laz th region nex :=
-  Pq.thenG Pp.toPostN1 (fun Lv => (Pq.fam Lv).then (Pp.fam Lv) Pq.re_le)
-    (fun Lv => (Pq.names Lv).trans (Pp.names Lv) Pq.re_le Pq.bo_le
+  Pq.thenG Pp.toPostN1 ((Pq.fam).then (Pp.fam) Pq.re_le)
+    ((Pq.names).trans (Pp.names) Pq.re_le Pq.bo_le
       (fun x hx h => h.elim (fun h' => (Pq.regs x h').1.resolve_left (by omega))
         (fun h' => absurd (hX x h') (by omega)))
       (fun ep hep ⟨q, hq, e⟩ => by
@@ -272,7 +272,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
             omega)) rfl rfl)
         (EJ.tail (sb := emitS s ⟨[], [], Termin.hop nf.th⟩)
           (EJ.emit hok _ (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl),
-        (fun _ hF => by
+        (fun hF => by
           obtain ⟨h5, f5, _⟩ := hF.1.newBare hok (sb := pastS s nf.th region) rfl rfl
             (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
             (fun x b hx hb y hy => by
@@ -284,7 +284,7 @@ theorem lazyBound_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
           have g5 : FamG (pastS s nf.th region) nf.laz := FamG.fly f5 h5 hF.2 hG.regs (fun e he => rfl)
           exact ⟨⟨g5.1, fun x hx => g5.2.1 x (hx.elim
             (fun h => absurd h (by simp [Sure.bunt, flattenNeed])) Or.inr), g5.2.2⟩, f5⟩),
-        fun _ => Names.newBare hok (sb := pastS s nf.th region) rfl rfl
+        Names.newBare hok (sb := pastS s nf.th region) rfl rfl
           (fun x hx => by rw [pastS_get, if_neg (Nat.ne_of_lt hx)])
           (fun x b hx hb y hy => by
             rw [pastS_get] at hb
