@@ -556,3 +556,94 @@ open Formalization.SkaModel.RunSpec.Drv in
 #print axioms ways_blk
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms waySum_of_blocks
+
+/-! ## The invariant of the walk: the relation by blocks on the entries, under the renamings of one compile -/
+
+namespace Formalization.SkaModel.RunSpec
+namespace Drv
+
+open Nock Formalization.SkaModel Formalization.SkaModel.Comp Formalization.Compiler
+open Formalization.SkaModel.Raw.RawStGenCheck (TM)
+
+/-- The renamings of ONE compile: `mf` the forks (the `+id` of the yes branch against the block of the yes branch),
+`mo` the entries that are not soft (the `+id` against the block), `ms` the soft entries (the identifier put into
+`sofs.gen` against the block of the bond of the call, the `o` of the `soft-part` of its labels). -/
+structure Rens where
+  mf : Nat → Nat → Prop
+  mo : Nat → Nat → Prop
+  ms : Nat → Nat → Prop
+
+/-- **The relation by blocks on the entries** (rows E8, E8c).  An entry of the `laze` that is not soft stands against
+ONE entry of the lazy need that has no soft label, with its sure part; a soft one against a block of consecutive
+entries, all soft labels of ONE call, of its way, whose needs are pieces pairwise apart that unite to its need,
+and whose looks are its looks. -/
+inductive BlkE (sofs : LS) (sofp : TM SoftPart) (ρ : Rens) : List (LazeEnt LS) → List (LazyEnt LS) → Prop
+  | nil : BlkE sofs sofp ρ [] []
+  | one (e : LazeEnt LS) (x : LazyEnt LS) {r : List (LazeEnt LS)} {rs : List (LazyEnt LS)} :
+      sofsHas sofs e.o = false → HoonMap.get sofp x.o = Option.none → ρ.mo e.o x.o → WayR ρ.mf e.way x.way →
+      e.sure.ned = needToOrd x.sure.ned → SetEq e.sure.lok x.sure.lok →
+      BlkE sofs sofp ρ r rs → BlkE sofs sofp ρ (e :: r) (x :: rs)
+  | soft (e : LazeEnt LS) (blk : List (LazyEnt LS)) (c : Nat) {r : List (LazeEnt LS)} {rs : List (LazyEnt LS)} :
+      sofsHas sofs e.o = true → blk ≠ [] → ρ.ms e.o c →
+      (∀ x ∈ blk, (∃ p, HoonMap.get sofp x.o = some p ∧ p.o = c) ∧ WayR ρ.mf e.way x.way) →
+      Pieces (blk.map fun x => needToOrd x.sure.ned) →
+      e.sure.ned = blkU (blk.map fun x => needToOrd x.sure.ned) →
+      (∀ y, y ∈ HoonSet.toList e.sure.lok ↔ ∃ x ∈ blk, y ∈ HoonSet.toList x.sure.lok) →
+      BlkE sofs sofp ρ r rs → BlkE sofs sofp ρ (e :: r) (blk ++ rs)
+
+/-- **The relation by blocks** of a `laze` of `+run-shape` and a lazy need of `+run`, at one moment of the two
+walks (`sofs.gen`, `sofp.gen`) under the renamings of the compile. -/
+structure RelB (sofs : LS) (sofp : TM SoftPart) (ρ : Rens) (l : Laze LS) (z : Lazy LS) : Prop where
+  ned : l.sure.ned = needToOrd z.sure.ned
+  lok : SetEq l.sure.lok z.sure.lok
+  ents : BlkE sofs sofp ρ l.ents z.ents
+
+theorem BlkE.toW {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {a : List (LazeEnt LS)} {b : List (LazyEnt LS)}
+    (h : BlkE sofs sofp ρ a b) : BlkW ρ.mf (a.map entS) (b.map entL) := by
+  induction h with
+  | nil => exact BlkW.nil
+  | one e x _ _ _ hw hn hl _ ih =>
+    have := BlkW.cons (R := ρ.mf) (entS e) [entL x] (by simp)
+      (by intro y hy; rw [List.mem_singleton.1 hy]; exact hw)
+      (by intro acc; show uniOrd (needToOrd x.sure.ned) acc = uniOrd e.sure.ned acc; rw [hn])
+      (by
+        intro y
+        show y ∈ HoonSet.toList e.sure.lok ↔ _
+        rw [hl y]
+        constructor
+        · intro hy; exact ⟨entL x, by simp, hy⟩
+        · rintro ⟨w, hw', hy⟩; rw [List.mem_singleton.1 hw'] at hy; exact hy)
+      ih
+    exact this
+  | soft e blk c _ hne _ hall hp hu hl _ ih =>
+    rw [List.map_append]
+    refine BlkW.cons (R := ρ.mf) (entS e) (blk.map entL) (by simpa using hne) ?_ ?_ ?_ ih
+    · intro y hy
+      obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hy
+      exact (hall x hx).2
+    · intro acc
+      have := blk_acts hp acc
+      rw [List.foldl_map] at this ⊢
+      show _ = uniOrd e.sure.ned acc
+      rw [hu]
+      exact this
+    · intro y
+      show y ∈ HoonSet.toList e.sure.lok ↔ _
+      rw [hl y]
+      constructor
+      · rintro ⟨x, hx, hy⟩; exact ⟨entL x, List.mem_map.2 ⟨x, hx, rfl⟩, hy⟩
+      · rintro ⟨w, hw', hy⟩
+        obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hw'
+        exact ⟨x, hx, hy⟩
+
+/-- **The end of the walk**: a `laze` and a lazy need related by blocks, the forks renamed one to one, have one
+way-sum. -/
+theorem relB_waySum {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hR : Ren1 ρ.mf) {l : Laze LS} {z : Lazy LS}
+    (h : RelB sofs sofp ρ l z) : WaySum l z :=
+  waySum_of_blocks hR h.ned h.lok h.ents.toW
+
+end Drv
+end Formalization.SkaModel.RunSpec
+
+open Formalization.SkaModel.RunSpec.Drv in
+#print axioms relB_waySum
