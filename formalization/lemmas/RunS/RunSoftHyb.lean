@@ -715,7 +715,8 @@ theorem SStep.stOK (H : SStep s o e π g') : StOK (hyb s o g') := by
           have h2k := H.keep_old g2 (hno (by simp [ownL]))
           have hb' : HoonMap.get g'.blocks o2 = some b := hb
           rw [h2k] at hb'; cases hb'
-          exact S.bpure b2 g2 p hp)⟩
+          exact S.bpure b2 g2 p hp),
+        fun hk => H.keep_old (S.plain1 hk) (hno (by simp [ownL]))⟩
     · intro o2 c h2
       exact H.soft_none (hok.dom.plainNB o2 c (H.other h2).2)
   · refine ⟨?_, ?_, ?_, ?_, ?_, fun o2 e2 h2 hk2 ep body ha =>

@@ -571,7 +571,7 @@ theorem SplW.bk : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s �
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     BKP s s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
     cases M
@@ -662,7 +662,7 @@ theorem IntW.bk (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s
     (T.map (·.o)).Nodup →
     (∀ t ∈ T, ∀ p c, HoonMap.get s.sofp t.o = some p → HoonMap.get s.soft p.o = some c →
       EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     BKP s s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _ => by
     cases M
@@ -759,7 +759,7 @@ theorem walk_hyps {s : GenSf TM} {nex : NextL LS} {T : List Wst} (T0 : List Wst)
     (∀ t ∈ T0, ∀ p c, HoonMap.get (hopS s nex.th).sofp t.o = some p →
       HoonMap.get (hopS s nex.th).soft p.o = some c →
       EntR c.ned p.node t.sur.ned p.pre ∧ noLax t.sur.ned = true) ∧
-    (∀ t ∈ T0, ∀ o' c, HoonMap.get (hopS s nex.th).soft o' = some c → c.kin = 0 → c.plain ≠ t.o) := by
+    (∀ t ∈ T0, ∀ o' c, HoonMap.get (hopS s nex.th).soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) := by
   subst hT0
   obtain ⟨bt, hbt, hpar⟩ := G.th_blk
   have ht : nex.th.there < s.g.bo := unpM_lt hok (by rw [hbt]; rfl)

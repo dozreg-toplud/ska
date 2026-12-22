@@ -119,7 +119,7 @@ theorem SplW.recW : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     (∀ x ∈ T.flatMap Wst.regs, NoDef s x) → RecW s → RecW s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _, _, hW => by
@@ -278,7 +278,7 @@ theorem IntW.recW {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s
     (∀ x ∈ T.flatMap Wst.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, t.o < s.g.bo) → (T.map (·.o)).Nodup →
     (∀ t ∈ T, (HoonMap.get s.sofp t.o).isSome = true → noLax t.sur.ned = true) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     (∀ t ∈ T, HoonMap.get s.soft t.o = none) →
     (∀ x ∈ T.flatMap Wst.regs, NoDef s x) → RecW s → RecW s'
   | [], s, s', M, _, _, _, _, _, _, _, _, _, _, hW => by

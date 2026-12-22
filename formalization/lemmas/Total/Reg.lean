@@ -278,4 +278,7 @@ theorem reg_emit {B lo0 : Nat} {g g' : Comp.Gen TM} {b : Blob} {x : Nat} (lo : N
     obtain ⟨rfl, rfl⟩ := new k b' hk hb'
     exact hregs r hr
 
+#print axioms Reg.app
+#print axioms reg_emit
+
 end Formalization.SkaModel.Total
