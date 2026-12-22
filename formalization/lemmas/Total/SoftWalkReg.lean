@@ -630,4 +630,6 @@ theorem softWalk_reg (B : Nat) : ∀ (ned : Need) (src : Nat) (k : Sock) (res nx
       have b6 : g.bo < g6.bo := by omega
       simp [b1, b2, b3, b4, b5, b6]
 
+#print axioms softWalk_reg
+
 end Formalization.SkaModel.Total
