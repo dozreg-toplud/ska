@@ -662,6 +662,11 @@ structure Tail (s2 s7 : GenSf TM) (nex0 nex1 : NextL LS) (region : List Nat) (ne
   and the blocks of the entries of the needs of the two branches are excused -/
   names : Names s2 s7 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
     (fun o => ∃ q, (q ∈ entries (A 0) nex0.laz whole ∨ q ∈ entries (A 0) nex1.laz whole) ∧ q.o = o)
+  /-- (CHAIN), since 2026-12-22 (run 40): the clause of the posts behind the rest of the case, when the `then`s
+  of the two branches at or above `n` are `last` and `plain` of no open call -/
+  chain : ∀ n, n ≤ s2.g.bo → ChainN n s2 →
+    (n ≤ nex0.th.there → nex0.th.there < s2.g.bo → OwnLP s2 nex0.th.there) →
+    (n ≤ nex1.th.there → nex1.th.there < s2.g.bo → OwnLP s2 nex1.th.there) → ChainN n s7
 
 theorem Branches.eb0 {s0 s2 : GenSf TM} {nex0 nex1 : NextL LS} (B : Branches s0 s2 nex0 nex1) (v : Noun)
     (f : Form) (q : Req) (hq : q ∈ entries v nex0.laz f) : s0.g.bo ≤ q.o ∧ q.o < s2.g.bo := by
@@ -1236,7 +1241,26 @@ theorem six_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
           (fun a => PC.th_nojmp (NoJmp.of_ge hok5 a))
       exact BornP.gate PC.ok.epiLt (by omega) b6 (fun x hx => by rw [L.soft]; exact PC.ok.soft_none hx)
         (RecFr.of_lt (fun o _ => by rw [L.soft])) L.edges (Or.inl hth7)
-        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names⟩, ?_, ?_⟩
+        (fun _ => L.th_nojmp (NoJmp.of_ge PC.ok hth7)), ?fam, ?names, ?chain⟩, ?_, ?_⟩
+  case chain =>
+    -- (CHAIN): two hop blocks toward the `then`s of the branches, the test toward them, `+copy`
+    intro n hn h2 o0 o1
+    have so5' : s5.soft = s2.soft := by rw [hs5]; rfl
+    have b5' : s5.g.bo = s2.g.bo + 2 := by rw [hs5]; rfl
+    have c5 : ChainN n s5 := h2.then (show EJ s2.g.bo s2 s5 (fun t => t = nex0.th.there ∨ t = nex1.th.there) from by
+        rw [hs5]; exact sixMid_ej B.ok _ _ rb ht0 ht1 ha0 B.ns0) B.ok hok5 hn so5' (fun t ht h1 h2 => by
+      rcases ht with e | e
+      · rw [e] at h1 h2 ⊢; exact o0 h1 h2
+      · rw [e] at h1 h2 ⊢; exact o1 h1 h2)
+    have ownP : ∀ t, PickT (CGoalL.pick (jmp0 s2.g.bo) (jmp0 (s2.g.bo + 1)) : CGoalL LS) t → Own s5 t :=
+      fun t ht => (Own.of_ge B.ok (by rcases pickT_new ht with e | e <;> omega)).same so5'
+    have c6 : ChainN n s6 := PC.chainAfter hok5 (by omega) c5 (fun t ht _ _ => (ownP t ht).lp)
+    exact c6.then L.edges PC.ok L.ok (by omega) L.soft (fun t ht _ _ => by
+      have e : t = nexCond.th.there := ht
+      rw [e]
+      rcases PC.th_new with a | a
+      · exact (PC.own.th a).lp
+      · exact (PC.own.old.1 _ (by rcases pickT_new a with e | e <;> omega) (ownP _ a)).lp)
   case names =>
     -- the pass of (NAMES): two hop blocks that name no register, the test, `+copy`
     have n5 : Names s2 s5 (fun x => x ∈ lazyRegs nex0.laz ∨ x ∈ lazyRegs nex1.laz)
@@ -1772,7 +1796,18 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         (fun g hg hge => absurd (GoalOK.pickT_lt hok0 hG hg) (Nat.not_lt.2 hge)) (P0.born P1.ok.softTop)
         P0.recFr (P0.edges P1.ok.elt) P0.th_new (fun a => P0.th_nojmp (NoJmp.of_ge P1.ok a)))
       (BornP.keep P1.ok.epiLt P1.bo_le (P1.born hs) (P0.born P1.ok.softTop) P0.recFr
-        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names⟩, ?_, g7⟩
+        (P0.edges P1.ok.elt).pfr ht1), ?fam, ?names, ?chain⟩, ?_, g7⟩
+  case chain =>
+    intro hs
+    refine T.chain s0.g.bo (Nat.le_trans P1.bo_le P0.bo_le)
+      (P0.chainAfter P1.ok P1.bo_le (P1.chain hs)
+        (fun t ht hn _ => absurd (GoalOK.pickT_lt hok0 hG ht) (Nat.not_lt.2 hn))) (fun hn _ => ?_) (fun hn _ => ?_)
+    · rcases P0.th_new with a | a
+      · exact (P0.own.th a).lp
+      · exact absurd (GoalOK.pickT_lt hok0 hG a) (Nat.not_lt.2 hn)
+    · rcases P1.th_new with a | a
+      · exact (P0.own.old.1 _ ht1 (P1.own.th a)).lp
+      · exact absurd (GoalOK.pickT_lt hok0 hG a) (Nat.not_lt.2 hn)
   case names =>
     -- the pass of (NAMES): the two branches, then the tail, which excuses what the branches made
     exact ((P1.names).trans (P0.names) P1.re_le P1.bo_le (fun _ _ h => h) (fun _ _ h => h)).trans

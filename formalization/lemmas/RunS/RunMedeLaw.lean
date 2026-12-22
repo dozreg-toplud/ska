@@ -339,7 +339,8 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
       fun _ => (EJ.emit hok ⟨[], [], Termin.hop ⟨[], tt⟩⟩
         (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)).trans (wk.ej hok1 (fun _ => False))
         (Nat.le_succ _) (fun _ hf => hf.elim),
-      fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _⟩, ?fam, ?names⟩
+      fun hs => BornP.keys (s := sa) hs (fun x h => wk.soft_none h) _,
+      fun hs => ChainN.ofKeys (s := sa) hs (fun x h => wk.soft_none h)⟩, ?fam, ?names⟩
     case names =>
       -- the pass of (NAMES): the hop block names no register; the walk is `medeS_names`
       exact (Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) ⟨[], [], Termin.hop ⟨[], tt⟩⟩

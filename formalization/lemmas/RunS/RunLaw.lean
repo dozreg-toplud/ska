@@ -1,5 +1,6 @@
 import lemmas.RunS.RunReq
 import lemmas.RunS.RunEpiPath
+import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
@@ -396,6 +397,11 @@ structure Post (sa sb : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : 
   old register that is quiet at an old block (it occurs nowhere but in the last op of the block) is quiet there
   behind the call.  A goal without a need excuses no register and no block. -/
   names : Names sa sb (fun _ => False) (fun _ => False)
+  /-- (CHAIN), since 2026-12-22 (Fable 5.2, run 40; `ChainN`, `RunChain.lean`): a call that the call of `$` opens
+  has its `plain` at a new label, every edge into its `last` is from the block of its bond, and every edge into
+  its `plain` is from its `last`.  With the frame of the edges it gives (CHAIN) of the whole state behind
+  (`Post.chainAll`), which is the clauses `lastPred`, `outL`, `plainPred`, `outP` of `CallS`. -/
+  chain : SoftTop sa → ChainN sa.g.bo sb
 
 /-- The frame of the records of a call: the old calls are the same. -/
 theorem Post.recFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
@@ -409,6 +415,32 @@ theorem Post.bornAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat}
     (h1 : ∀ g, PickT goal g → n ≤ g → BornP n s1 g) : BornP n s' nex.th.there :=
   BornP.seqP hl.epi hn h0 h1 (P.born hl.top) P.recFr (P.edges hl.elt) P.th_new
     (fun a => P.th_nojmp (NoJmp.of_elt hl.elt a))
+
+theorem Post.softFr {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hl : SoftLt sa) : SoftFr sa sb := SoftFr.of_eq hl P.soft_old
+
+/-- (OWN) of the block handed back by a call, seen from a base `n` at or below the call: at or above `n` it
+belongs to no call, when the targets of the goal at or above `n` belong to none. -/
+theorem Post.ownTh {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) {n : Nat} (h : ∀ t, PickT goal t → n ≤ t → Own sa t)
+    (hn : n ≤ nex.th.there) : Own sb nex.th.there := by
+  rcases Nat.lt_or_ge nex.th.there sa.g.bo with hlt | hge
+  · exact P.own.old.1 _ hlt (h _ (P.th_new.resolve_left (by omega)) hn)
+  · exact P.own.th hge
+
+/-- **(CHAIN) behind a call behind a step** (`ChainN.seq` in the terms of the law): the targets of the goal at or
+above `n` are `last` and `plain` of no open call. -/
+theorem Post.chainAfter {s1 s' : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post s1 s' goal region nex) (hok1 : StOK s1) {n : Nat} (hn : n ≤ s1.g.bo) (h1 : ChainN n s1)
+    (hT : ∀ t, PickT goal t → n ≤ t → t < s1.g.bo → OwnLP s1 t) : ChainN n s' :=
+  h1.seq (P.chain hok1.softTop) (P.edges hok1.elt) hok1 P.ok hn (P.softFr hok1.softLt) hT
+
+/-- **(CHAIN) of the whole state behind a call** toward a goal whose targets are `last` and `plain` of no open
+call. -/
+theorem Post.chainAll {sa sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nex : NextL LS}
+    (P : Post sa sb goal region nex) (hok : StOK sa) (hC : Chain sa)
+    (hT : ∀ t, PickT goal t → t < sa.g.bo → OwnLP sa t) : Chain sb :=
+  hC.ofN (P.chain hok.softTop) (P.edges hok.elt) hok P.ok (P.softFr hok.softLt) hT
 
 /-- Under the goal `%done` nothing is left to ride: the noun of every rider has the parts that its sure part
 names.  (`K` of a `%done` goal does not fetch the riders, so a rider that lacks a part would crash on the left
@@ -477,16 +509,58 @@ def SoftNone (s : GenSf TM) : Prop := ∀ o, HoonMap.get s.soft o = none
 /-- The mode `|` asks nothing of the soft calls of a state. -/
 def AnySoft (_ : GenSf TM) : Prop := True
 
-/-- A premise on the soft calls of a state that holds on when no soft call is opened. -/
+/-- **(ENV)**: the record of every open call of kind 0 or 1 holds the need of its callee in `need` (`env.need`).
+(A deferred `%mean`, kind 2, calls nothing.)  `SoftEnvOK` of `RunSoftEmit.lean` is this; the clause `env` of
+`CallS`. -/
+def EnvSoft (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop :=
+  ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → need c.b = some (needToOrd c.ned)
+
+theorem EnvSoft.ofNone {need : Bell → Option NeedOrd} {s : GenSf TM} (h : ∀ o, HoonMap.get s.soft o = none) :
+    EnvSoft need s := fun o c hc => by rw [h o] at hc; cases hc
+
+/-- **What `+run` at `mono` `|` keeps of the soft calls of a state** (the slot `pre` of the laws, since the
+fortieth run): (ENV), under a premise `Ev` that the caller of the law chooses.  At `Ev := False` it asks nothing
+(the laws from every well formed state, as before the fortieth run); at `Ev := True` it is (ENV). -/
+def EnvIf (Ev : Prop) (need : Bell → Option NeedOrd) (s : GenSf TM) : Prop := Ev → EnvSoft need s
+
+theorem EnvIf.any {need : Bell → Option NeedOrd} (s : GenSf TM) : EnvIf False need s := fun h => h.elim
+
+/-- Every open call of the later state is a call of the earlier one, with the same callee, need and kind. -/
+def RecK (s s' : GenSf TM) : Prop :=
+  ∀ o c', HoonMap.get s'.soft o = some c' → ∃ c, HoonMap.get s.soft o = some c ∧
+    c'.b = c.b ∧ c'.ned = c.ned ∧ c'.kin = c.kin
+
+theorem RecK.of_eq {s s' : GenSf TM} (h : s'.soft = s.soft) : RecK s s' :=
+  fun o c' hc' => ⟨c', by rw [← h]; exact hc', rfl, rfl, rfl⟩
+
+theorem RecK.trans {s s1 s' : GenSf TM} (h1 : RecK s s1) (h2 : RecK s1 s') : RecK s s' := fun o c'' hc'' => by
+  obtain ⟨c', hc', b2, n2, k2⟩ := h2 o c'' hc''
+  obtain ⟨c, hc, b1, n1, k1⟩ := h1 o c' hc'
+  exact ⟨c, hc, b2.trans b1, n2.trans n1, k2.trans k1⟩
+
+theorem RecK.keys {s s' : GenSf TM} (h : RecK s s') :
+    ∀ o, HoonMap.get s.soft o = none → HoonMap.get s'.soft o = none := fun o ho => by
+  cases hc : HoonMap.get s'.soft o with
+  | none => rfl
+  | some c' => obtain ⟨c, hc0, _⟩ := h o c' hc; rw [ho] at hc0; cases hc0
+
+/-- A premise on the soft calls of a state that holds on when no soft call is opened and the callee, the need
+and the kind of every open call stay (since the fortieth run; before it: when no soft call is opened). -/
 def PreOK (pre : GenSf TM → Prop) : Prop :=
-  ∀ s s', (∀ o, HoonMap.get s.soft o = none → HoonMap.get s'.soft o = none) → pre s → pre s'
+  ∀ s s', RecK s s' → pre s → pre s'
 
 theorem PreOK.any : PreOK AnySoft := fun _ _ _ _ => trivial
 
-theorem PreOK.none : PreOK SoftNone := fun _ _ h hs o => h o (hs o)
+theorem PreOK.none : PreOK SoftNone := fun _ _ h hs o => h.keys o (hs o)
+
+theorem PreOK.envIf {Ev : Prop} {need : Bell → Option NeedOrd} : PreOK (EnvIf Ev need) :=
+  fun _ _ h hs hE o c' hc' hk => by
+    obtain ⟨c, hc, hb, hn, hkk⟩ := h o c' hc'
+    rw [hb, hn]
+    exact hs hE o c hc (by rw [← hkk]; exact hk)
 
 theorem PreOK.same {pre : GenSf TM → Prop} (hp : PreOK pre) {s s' : GenSf TM} (h : s'.soft = s.soft) (hs : pre s) :
-    pre s' := hp s s' (fun o ho => by rw [h]; exact ho) hs
+    pre s' := hp s s' (RecK.of_eq h) hs
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal without a need, from every well-formed state
 (`StOK`, `GoalOK`, `StatPre`) that meets `pre`: the final state meets `pre`, `Post` and `RunEq`, and the need

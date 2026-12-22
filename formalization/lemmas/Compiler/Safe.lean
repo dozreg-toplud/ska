@@ -22,6 +22,11 @@ nomm.
   ==
 ```
 
+```hoon
+++  safe-fol-fol   ::  as +safe-nomm, with one case more (the Hoon round of 2026-12-22)
+      [%0 @]  !=(0 p.nomm)
+```
+
 `+safe-nomm` reads nothing from its context; `+safe-fol-fol` reads
 `+safe-nomm` (`SafeFolFolIn`).  Both recurse on themselves through `=*  g  .`,
 on sub-nomms, so the proofs go by induction on the nomm.
@@ -112,6 +117,13 @@ theorem safe_fol_fol_gate (ctx : Noun) (hc : SafeFolFolIn ctx) : ∀ (n : Nomm),
         ⟨h, h1, h2, h3, h4, h5, h6⟩ <;>
       safe_simp'
   | mean p b q body k ihp ihq => nock_open safe_fol_fol.battery; safe_simp'
+  | n0 a =>
+    -- the Hoon round of 2026-12-22: `[%0 @]  !=(0 p.nomm)`, axis 0 is a crash and is not safe
+    nock_open safe_fol_fol.battery; safe_simp'
+    by_cases h : a = 0
+    · subst h; rfl
+    · have hb : (a != 0) = true := by simp [h]
+      rw [if_neg (fun e => h e.symm), hb]; rfl
   | _ => nock_open safe_fol_fol.battery; safe_simp'
 
 /-! ## On the pill's analysis core, with no assumption -/

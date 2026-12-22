@@ -929,6 +929,7 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4 h5 h6 h7
     (fun h => absurd (show o < s1.g.bo from h) (by omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => (Own.of_ge hok1 (show s1.g.bo ≤ o by omega)).same X3.soft) (fun hs => ChainN.ofSame hs X3.soft)
   refine ⟨hpb, PP ⟨Need.this pro, HoonSet.empty⟩ (jmp0 out) (J3.base (sa := rew s1 sa.g.re) (Nat.le_refl _) rfl rfl)
     (fun x hx hn hN => N3 x (hN.same rfl rfl rfl)
       (fun e => hn (by rw [lazyRegs_ofSure]; simp [flattenNeed, e]))
@@ -1116,7 +1117,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     SoftNone sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  have hp1 : SoftNone s1 := PreOK.none sa s1 (fun o ho' => KF.soft_keys o ho') hps
+  have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hps o)
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
     hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
@@ -1214,7 +1215,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
   have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx (kerf_names hk Pq.ok hGz hns)
-  have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
+  have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hpx o)
   -- the state in which the blocks of the call are emitted
   have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
   have hrex : M ≤ sx.g.re := Pq.re_le
@@ -1883,6 +1884,8 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (by simp [lazyReg, NoPNN]) (by simp [lazyReg, laxIn]) h4' h5 h6 h7
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => (Own.of_ge hok (show sa.g.bo ≤ callBlock from hoge)).same X3.soft)
+    (fun hs => ChainN.ofSame hs X3.soft)
   refine ⟨hpb, PostN.toFlat CGoalL.done (PP Sure.bunt ⟨[], sa.g.bo⟩
     ((J3.base (sa := sa) (Nat.le_refl _) rfl rfl).wide (fun _ _ h => h.elim))
     (fun x hx _ hN => N3 x (hN.same rfl rfl rfl)

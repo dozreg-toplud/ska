@@ -33,9 +33,10 @@ def safeNomm : Nomm → Bool
   | _ => false
 
 /-- `+safe-fol-fol`: may the formula of a formula, with this nomm, be dropped?
-As `+safe-nomm`, and a Nock 0 is allowed, since the code it reads is known. -/
+As `+safe-nomm`, and a Nock 0 is allowed, since the code it reads is known; but for axis 0, which is a
+crash and is not safe (the Hoon round of 2026-12-22, `[%0 @]  !=(0 p.nomm)`). -/
 def safeFolFol : Nomm → Bool
-  | Nomm.n0 _ => true
+  | Nomm.n0 a => a != 0
   | Nomm.cons p q => safeFolFol p && safeFolFol q
   | Nomm.n1 _ => true
   | Nomm.n11s tag q _ => hintSafeMemo tag && safeFolFol q

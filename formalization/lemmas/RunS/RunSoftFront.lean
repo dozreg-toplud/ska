@@ -325,12 +325,16 @@ theorem allOK_bondFront (hA : AllOK need s) (he : HoonMap.get s.soft o = some e)
         · exact hapart o2 e2 h2' h2o ep (List.mem_append.2 (Or.inr (mem_epiOf.2 ⟨hk, body, K.aux⟩)))
       obtain ⟨bO0, hb0⟩ := Option.isSome_iff_exists.1 (hA.ok.soft.key o2 e2 h2')
       obtain ⟨pla, hpla, fpla⟩ := K.plain
-      obtain ⟨epi, hepi0, hbody, hfin⟩ := K.epi
       refine ⟨ep, body, K.aux, ⟨pla, by rw [fronted_blk, if_neg hpl]; exact hpla, fpla⟩,
-        ⟨epi, by rw [fronted_blk, if_neg hep]; exact hepi0, hbody, fun bO2 hb2 y hy => ?_⟩, K.epiN, K.epiNB,
+        fun epi hepi' bO2 hb2 y hy => ?_, K.epiN, K.epiNB,
         K.plainNB, fun x b hb j hj hjl => ?_, K.outP, fun x hx => K.aftN x (hreach _ _ hx),
         fun bO2 hb2 x b hx hne hb => ?_, fun bO2 hb2 x e' hx he' => ?_⟩
-      · by_cases h2o : o2 = o
+      · have hepi0 : HoonMap.get s.g.blocks ep = some epi := by
+          have h := hepi'
+          rw [fronted_blk, if_neg hep] at h
+          exact h
+        have hfin := K.epi epi hepi0
+        by_cases h2o : o2 = o
         · subst h2o
           rw [he] at h2'; cases h2'
           rw [hbO] at hb0; cases hb0

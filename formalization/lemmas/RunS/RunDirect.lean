@@ -107,6 +107,7 @@ theorem PostN.unsure {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : Lis
     th_nojmp := P.th_nojmp
     edges := P.edges
     born := P.born
+    chain := P.chain
     names := (P.names).wide
       (fun x _ h => mem_lazyRegs.2 (Or.inl (by rw [lazyRegs_ofSure] at h; exact h)))
       (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
@@ -247,7 +248,8 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
     (h6 : rp (CGoalL.next (ofSure surP) nexFol.th) region s5 = some (nexSub, s6))
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb))
     (hAl : thA.there < s1.g.bo → noLax surP.ned = true)
-    (hAo : s1.g.bo ≤ thA.there → noLax surP.ned = false → Own s3 thA.there) :
+    (hAo : s1.g.bo ≤ thA.there → noLax surP.ned = false → Own s3 thA.there)
+    (hAo' : s1.g.bo ≤ thA.there → Own s3 thA.there) (hC3 : SoftTop s1 → ChainN s1.g.bo s3) :
     pre sb ∧ (∀ surG thG, Jmps s1 s3 (fun t => t = thG.there) →
       Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) → (thA.there < s1.g.bo → thA.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thA.there → NoJmp s3 thA.there) →
@@ -343,7 +345,7 @@ theorem direct_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf T
   have hp5 : pre s5 := hpre.same e54 hp4
   obtain ⟨hpb, PP, gb, RUN, _, _⟩ := pair_tail env code hpre hE rp p hp region hlt1 X (surQ := Sure.bunt) (surP := surP)
     (fun r hr => by cases hr) hPr hPn hPc hPo (fun r _ hr' => by cases hr') hPnorm hPlax PQ gQ hride hp5 h6 h7
-    (fun h => ⟨rfl, hAl h⟩) hAo
+    (fun h => ⟨rfl, hAl h⟩) hAo hAo' hC3
   refine ⟨hpb, PP, gb, ?_⟩
   intro σ w subj rs n f hW hN hRA hO hFp hFq hfol hRp hRq hrq hS
   have hSp := tbind_isSome _ _ hS
@@ -495,6 +497,7 @@ theorem drop_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     hG.th_soft (surP := Sure.bunt) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
     (fun r hr => by cases hr) trivial rfl
     h4 h5 h6 h7 (fun _ => rfl) (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun h => Own.of_ge hok h) (fun hs => ChainN.refl hs)
   refine ⟨hpb, (PP laz.sure th (Jmps.refl _ _) (Defs.refl _ _) (fun _ => rfl) (EJ.refl hok.elt _)
     (fun a => NoJmp.of_ge hok a) (fun hs => BornP.same hs rfl _)
     (FamX.refl (fun x hx => by cases hx) (fun x hx => by cases hx))

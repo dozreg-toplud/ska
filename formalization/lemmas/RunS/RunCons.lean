@@ -122,6 +122,7 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (fun r hr => by cases hr) (fun r hr => by cases hr) List.nodup_nil (fun r hr => by cases hr)
     (fun r hr => by cases hr) (fun r hr => by cases hr) trivial rfl PQ gQ hride hp5 h6 h7 (fun _ => ⟨rfl, rfl⟩)
     (fun _ h => Bool.noConfusion (show true = false from h))
+    (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, (PP Sure.bunt ⟨[], s1.g.bo⟩ (by
     rw [hs3]; exact Jmps.emit _ _ (fun t ht => by simp [finTargets] at ht))
     (by rw [hs3]; exact Defs.emit hok _ (by simp [Opt.blockDefs]))
