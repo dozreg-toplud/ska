@@ -83,6 +83,35 @@ theorem folR_slot1 {k : Nat} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen
     subst hpr
     exact ⟨rfl, he.symm⟩
 
+theorem folR_slot2 {k : Nat} {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen}
+    {out : FolOut} (h : FolR P k (slot 2) sub mk bc df gen out gen') :
+    ∃ s, So.pull sub.sock 2 = some s ∧ out = ⟨Nomm.n0 2, ⟨s, Pi.slot sub.src 2⟩, false⟩ := by
+  cases k with
+  | zero => exact h.elim
+  | succ k =>
+    obtain ⟨tab, go, g', _, _, h, _⟩ := h
+    simp only [folStep, shape_slot2, Option.map_eq_some_iff, Prod.mk.injEq] at h
+    obtain ⟨pr, hpr, rfl, rfl⟩ := h
+    simp only [show ¬ (2 : Nat) = 0 by omega, show ¬ (2 : Nat) = 1 by omega, if_false,
+      Option.map_eq_some_iff] at hpr
+    obtain ⟨s, hs, rfl⟩ := hpr
+    exact ⟨s, hs, rfl⟩
+
+/-- **(track FIN, run eighteen) `GoArm` of a recursion whose results are results of `fol-loop`**: the call
+`[2 [0 1] 0 2]` of the arm of a trap takes the formula from axis 2 of its subject sock and puts the provenance
+of that axis in `want` (`folStep_arm`, one level down). -/
+theorem goArm_of_goR {n : Nat} {go : FolGo} (h : GoR P n go) : GoArm go := by
+  intro sub mk bc df gen out gen' p q bl k hg hn
+  have hr := h _ _ _ _ _ _ _ _ hg
+  cases n with
+  | zero => exact hr.elim
+  | succ m =>
+    obtain ⟨tab, go', g', _, hgo', hst, he⟩ := hr
+    obtain ⟨hpl, hw⟩ := folStep_arm (tab := tab) (go := go')
+      (fun sub mk bc df gen r hr' => (folR_slot1 (hgo' _ _ _ _ _ _ r.1 r.2 hr')).1)
+      (fun sub mk bc df gen r hr' => folR_slot2 (hgo' _ _ _ _ _ _ r.1 r.2 hr')) hst hn
+    exact ⟨hpl, fun r hr' => by rw [← Gen.erase_want he]; exact hw r hr'⟩
+
 theorem folR_quote {k : Nat} {g : Noun} {sub : Anno} {mk : Option Noun} {bc df : Bool}
     {gen gen' : Gen} {out : FolOut} (h : FolR P k (quote g) sub mk bc df gen out gen') :
     out = ⟨Nomm.n1 g, ⟨Sock.mk Cape.yes g, A 0⟩, true⟩ := by
@@ -275,7 +304,7 @@ theorem folR_rgood {lib : Lib} {code : Bell → Option Nomm} {bus : Sock} {W : C
       simp only [folStep, hs, if_true] at h
       exact rgood_bareR (IH _ _ _ _ _ _ _ _ h hW') (hgo _ _ _ _ _ _ _ _ h)
     · exact rgood_op11s_plain IH hs hp h hW'
-  | op11d tag h1 h2 f => exact rgood_op11d IH hM hs h hW'
+  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_of_goR hgo) hs h hW'
   | op11c x y h1 h2 f => exact rgood_op11c IH hs h hW'
   | op12 a b q => exact rgood_op12 IH hM hs h hW'
   | other => exact rgood_other hs h

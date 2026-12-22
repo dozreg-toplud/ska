@@ -152,8 +152,14 @@ inductive Annot (lib : Lib) (code : Bell → Option Nomm) : (Noun → Prop) → 
   | n11c {P x y h f p q} : Annot lib code P h p → Annot lib code P f q →
       Annot lib code P (n3 (A 11) (C (C x y) h) f) (Nomm.n11d 0 p q f)
   /-- A `%mean` whose trap's arm is known: `b` is the bell of the direct call
-  of that arm (`?>  ?=([%2 * * ^] nomm.call)` of `fol-loop`), so it has a nomm. -/
+  of that arm (`?>  ?=([%2 * * ^] nomm.call)` of `fol-loop`), so it has a nomm.
+  The bell is that of the call `[%2 [%0 1] %0 2]` on the product of the trap
+  formula `h` (Hoon 2700 to 2710), so the two last premises read as those of
+  `direct` at `b := slot 1`, `c := slot 2`: every product of `h` fits the
+  bell's sock, and it is a cell whose head is the bell's formula. -/
   | mean {P h f p q b k} : Annot lib code P h p → Annot lib code P f q → (∃ nb, code b = some nb) →
+      (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → Fits b.less y) →
+      (∀ x gul y, P x → Mink lib gul [] x h (Tone.zero y) → ∃ t, y = C b.fol t) →
       Annot lib code P (n3 (A 11) (C (A Tag.mean) h) f) (Nomm.mean p b q f k)
   | n12 {P b c p q} : Annot lib code P b p → Annot lib code P c q →
       Annot lib code P (n3 (A 12) b c) (Nomm.n12 p q)

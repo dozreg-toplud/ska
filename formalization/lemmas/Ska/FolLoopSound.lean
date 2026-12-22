@@ -435,6 +435,20 @@ theorem meanArm_call {tag : Nat} {h : FolOut} {g g' : Gen} {bl : Bell} {k : Opti
       · cases ha
     · cases ha
 
+/-- **The arm of a `%mean` is found only where the sock of the trap knows the head**: `+pull:so` at axis 2
+of the product sock of the trap formula is a fully known cell (track FIN, run eighteen). -/
+theorem meanArm_pull {tag : Nat} {h : FolOut} {g g' : Gen} {bl : Bell} {k : Option Noun}
+    (ha : meanArm go tag h mk bc g = some (some (bl, k), g')) :
+    ∃ fa fb, So.pull h.prod.sock 2 = some (Sock.mk Cape.yes (Noun.cell fa fb)) := by
+  unfold meanArm at ha
+  split at ha
+  · simp at ha
+  · simp only [Option.bind_eq_some_iff] at ha
+    obtain ⟨bat, hb, ha⟩ := ha
+    split at ha
+    · exact ⟨_, _, hb⟩
+    · cases ha
+
 theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) : Good lib code fol sub out := by
@@ -506,8 +520,20 @@ theorem good_op11d (IH : GoGood lib code go) {tag : Nat} {h1 h2 f : Noun}
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
-      refine ⟨Annot.mean Gh.annot Gf.annot ((IH _ _ _ _ _ _ _ _ hco).annot.n2_code hn), hprod, hsaf, ?_, ?_⟩
+      obtain ⟨co, cp, cq, ck, hco, hn⟩ := meanArm_call ha
+      obtain ⟨fa, fb, hpl⟩ := meanArm_pull ha
+      -- the two facts of the direct call `[2 [0 1] 0 2]` on the products of the trap formula
+      have harm := (IH _ _ _ _ _ _ _ _ hco).annot.arm_call rfl hn
+      have hcell : ∀ x gul y, Fits sub.sock x → Mink lib gul [] x (C h1 h2) (Tone.zero y) →
+          ∃ t, y = C bl.fol t := by
+        intro x gul y hx hm
+        have hy := Gh.prod x gul y hx hm
+        have hsl := pull_yes hy hpl
+        cases y with
+        | atom n => rw [slot?_two_atom] at hsl; cases hsl
+        | cell a t => exact ⟨t, by rw [harm.2 a t hy]⟩
+      refine ⟨Annot.mean Gh.annot Gf.annot ((IH _ _ _ _ _ _ _ _ hco).annot.n2_code hn)
+        (fun x gul y hx hm => harm.1 y (Gh.prod x gul y hx hm)) hcell, hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
         exact hsafe x gul hx hn.1 hn.2
