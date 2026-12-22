@@ -133,18 +133,25 @@ theorem FamHome.record {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg :
 
 /-- **(FAM-HOME) across ops put in front of the block of a bond** (the gate of `+lerf` at a soft label): the
 ops, as the open code reads them, name registers of the family of that call or of no family; what they bring
-into the family (`famOp`) is in it already; a new proxy and what it stands for are in no family. -/
+into the family (`famOp`) is in it already, or is NEW: at or above `re-gen` of the state before, no proxy and what
+no proxy stands for (a look into a `%none` leaf of the entry's need gives a register and no op,
+`lookPath`, and the moves of the meet write it); a new proxy and what it stands for are in no family.  Behind the
+step a register of a family was in that family before, or is one of the new ones. -/
 theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : sb.soft = sa.soft)
     {po : Nat} {c : SoftCall} (hc : HoonMap.get sa.soft po = some c) {K : List Pole}
     (hoth : ∀ y, y ≠ po → HoonMap.get (unpM sb.g) y = HoonMap.get (unpM sa.g) y)
     (hpo : HoonMap.get (unpM sb.g) po =
       (HoonMap.get (unpM sa.g) po).map fun b => ⟨b.par, K ++ b.body, b.fin⟩)
     (hK : ∀ p ∈ K, ∀ x ∈ Opt.poleRegs p, NoFam sa x ∨ Fam sa po c x)
-    (hKf : ∀ p ∈ K, ∀ x ∈ famOp p, Fam sa po c x)
+    (hKf : ∀ p ∈ K, ∀ x ∈ famOp p, Fam sa po c x ∨
+      (sa.g.re ≤ x ∧ HoonMap.get sb.g.cond x = none ∧ ∀ k d, HoonMap.get sb.g.cond k = some d → d.1 ≠ x))
     (hcond : ∀ k e, HoonMap.get sb.g.cond k = some e →
       HoonMap.get sa.g.cond k = some e ∨ (NoFam sa k ∧ NoFam sa e.1))
     (hun : ∀ r, r < sa.g.re → unproxy sb.g.cond r = unproxy sa.g.cond r) :
-    FamHome sb ∧ FamFr sa sb ∧ FamKeep sa sb := by
+    FamHome sb ∧ FamFr sa sb ∧
+      ∀ o c' x, HoonMap.get sb.soft o = some c' → Fam sb o c' x →
+        (∃ c0, HoonMap.get sa.soft o = some c0 ∧ Fam sa o c0 x) ∨
+          (o = po ∧ sa.g.re ≤ x ∧ ∃ p ∈ K, x ∈ famOp p) := by
   have old : ∀ b', HoonMap.get (unpM sb.g) po = some b' →
       ∃ b, HoonMap.get (unpM sa.g) po = some b ∧ b' = ⟨b.par, K ++ b.body, b.fin⟩ := by
     intro b' hb'
@@ -152,11 +159,13 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
     cases hb : HoonMap.get (unpM sa.g) po with
     | none => rw [hb] at hb'; cases hb'
     | some b => rw [hb] at hb'; exact ⟨b, rfl, (Option.some.inj hb').symm⟩
-  have famB : ∀ o e x, HoonMap.get sa.soft o = some e → Fam sb o e x → Fam sa o e x := by
+  have famB : ∀ o e x, HoonMap.get sa.soft o = some e → Fam sb o e x → Fam sa o e x ∨
+      (o = po ∧ sa.g.re ≤ x ∧ HoonMap.get sb.g.cond x = none ∧
+        (∀ k d, HoonMap.get sb.g.cond k = some d → d.1 ≠ x) ∧ ∃ p ∈ K, x ∈ famOp p) := by
     intro o e x he hf
     rcases hf with h1 | h1 | ⟨b', hb', h1⟩
-    · exact Or.inl h1
-    · exact Or.inr (Or.inl h1)
+    · exact Or.inl (Or.inl h1)
+    · exact Or.inl (Or.inr (Or.inl h1))
     · by_cases ho : o = po
       · rw [ho] at hb' he ⊢
         rw [hc] at he
@@ -166,10 +175,12 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
         rw [List.flatMap_append] at h1'
         rcases List.mem_append.1 h1' with h2 | h2
         · obtain ⟨p, hp, hx⟩ := List.mem_flatMap.1 h2
-          exact hKf p hp x hx
-        · exact Or.inr (Or.inr ⟨b, hb, h2⟩)
+          rcases hKf p hp x hx with h3 | h3
+          · exact Or.inl h3
+          · exact Or.inr ⟨rfl, h3.1, h3.2.1, h3.2.2, p, hp, hx⟩
+        · exact Or.inl (Or.inr (Or.inr ⟨b, hb, h2⟩))
       · rw [hoth o ho] at hb'
-        exact Or.inr (Or.inr ⟨b', hb', h1⟩)
+        exact Or.inl (Or.inr (Or.inr ⟨b', hb', h1⟩))
   have famF : ∀ o e x, Fam sa o e x → Fam sb o e x := by
     intro o e x hf
     rcases hf with h1 | h1 | ⟨b, hb, h1⟩
@@ -182,63 +193,108 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
         rw [List.flatMap_append]
         exact List.mem_append_right _ h1
       · exact Or.inr (Or.inr ⟨b, by rw [hoth o ho]; exact hb, h1⟩)
-  have keep : FamKeep sa sb := fun o e x he hf => by
+  have keep : ∀ o c' x, HoonMap.get sb.soft o = some c' → Fam sb o c' x →
+      (∃ c0, HoonMap.get sa.soft o = some c0 ∧ Fam sa o c0 x) ∨
+        (o = po ∧ sa.g.re ≤ x ∧ ∃ p ∈ K, x ∈ famOp p) := fun o e x he hf => by
     rw [hso] at he
-    exact ⟨e, he, famB o e x he hf⟩
-  refine ⟨fun o e he x hf => ?_, ⟨fun o e x he hf _ => keep o e x he hf, fun o e x he hf => ?_⟩, keep⟩
+    rcases famB o e x he hf with h1 | ⟨h1, h2, _, _, h3⟩
+    · exact Or.inl ⟨e, he, h1⟩
+    · exact Or.inr ⟨h1, h2, h3⟩
+  have epne : ∀ ep body, c.kin = 2 → c.aux = some (ep, body) → ep ≠ po := fun ep body hk ha hy => by
+    rw [hy] at ha
+    obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
+    rw [ha] at ha'
+    cases ha'
+    have := (hok.dom.shape po c hc).pos.1
+    omega
+  refine ⟨fun o e he x hf => ?_, ⟨fun o e x he hf hlt => ?_, fun o e x he hf => ?_⟩, keep⟩
   · rw [hso] at he
-    have hf0 := famB o e x he hf
-    have H := h o e he x hf0
-    have nf : ¬ NoFam sa x := fun n => n o e he hf0
-    refine ⟨fun y b' hb' hhome hx => ?_, fun ep body b' hk ha hb' hx => ?_, fun y e' he' q hq => ?_,
-      fun y e' he' hne => ?_, fun y e' he' hk => ?_, ?_, fun k d hk => ?_, fun y e' he' hne => ?_⟩
-    · by_cases hy : y = po
-      · rw [hy] at hb' hhome
-        obtain ⟨b, hb, rfl⟩ := old b' hb'
-        have hx' : x ∈ (K ++ b.body).flatMap Opt.poleRegs ++ Opt.finRegs b.fin := hx
-        rw [List.flatMap_append, List.append_assoc] at hx'
-        rcases List.mem_append.1 hx' with h2 | h2
+    rcases famB o e x he hf with hf0 | ⟨ho, hre, hnp, hnd, _⟩
+    · have H := h o e he x hf0
+      have nf : ¬ NoFam sa x := fun n => n o e he hf0
+      refine ⟨fun y b' hb' hhome hx => ?_, fun ep body b' hk ha hb' hx => ?_, fun y e' he' q hq => ?_,
+        fun y e' he' hne => ?_, fun y e' he' hk => ?_, ?_, fun k d hk => ?_, fun y e' he' hne => ?_⟩
+      · by_cases hy : y = po
+        · rw [hy] at hb' hhome
+          obtain ⟨b, hb, rfl⟩ := old b' hb'
+          have hx' : x ∈ (K ++ b.body).flatMap Opt.poleRegs ++ Opt.finRegs b.fin := hx
+          rw [List.flatMap_append, List.append_assoc] at hx'
+          rcases List.mem_append.1 hx' with h2 | h2
+          · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 h2
+            rcases hK p hp x hxp with h3 | h3
+            · exact nf h3
+            · by_cases ho : o = po
+              · exact hhome (Or.inl ho.symm)
+              · exact Fam.apart h hok he hc ho hf0 h3
+          · exact H.blk po b hb hhome h2
+        · rw [hoth y hy] at hb'
+          exact H.blk y b' hb' hhome hx
+      · by_cases hy : ep = po
+        · -- the epilogue of a deferred `%mean` is the block of no bond: below `plain` of its own call
+          -- ((K2-AUX), (POS)), and no home block of another call ((OWN-APART))
+          exfalso
+          rw [hy] at ha
+          by_cases ho : o = po
+          · rw [ho] at he
+            rw [hc] at he
+            cases he
+            obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
+            rw [ha] at ha'
+            cases ha'
+            have := (hok.dom.shape po c hc).pos.1
+            omega
+          · exact HomeB.apart hok he hc ho (Or.inr (Or.inr ⟨hk, body, ha⟩))
+        · rw [hoth ep hy] at hb'
+          exact H.epi ep body b' hk ha hb' hx
+      · rw [hso] at he'
+        rw [hun q.1 (hok.soft.req y e' he' q hq).1]
+        exact H.src y e' he' q hq
+      · rw [hso] at he'; exact H.ned y e' he' hne
+      · rw [hso] at he'; exact H.pro y e' he' hk
+      · cases hk : HoonMap.get sb.g.cond x with
+        | none => rfl
+        | some d =>
+          rcases hcond x d hk with h1 | ⟨h1, _⟩
+          · rw [H.nprox] at h1; cases h1
+          · exact absurd h1 nf
+      · rcases hcond k d hk with h1 | ⟨_, h2⟩
+        · exact H.ndef k d h1
+        · exact fun e0 => nf (e0 ▸ h2)
+      · rw [hso] at he'; exact H.oth y e' he' hne
+    · -- a new register that the ops bring into the family: nothing of the state before names it
+      rw [ho] at he ⊢
+      rw [hc] at he
+      cases he
+      have old' : ∀ y b', y ≠ po → HoonMap.get (unpM sb.g) y = some b' → RegsBelow sa.g.re b' :=
+        fun y b' hy hb' => unpM_regs hok (by rw [← hoth y hy]; exact hb')
+      refine ⟨fun y b' hb' hhome hx => ?_, fun ep body b' hk ha hb' hx => ?_, fun y e' he' q hq => ?_,
+        fun y e' he' hne => ?_, fun y e' he' hk => ?_, hnp, hnd, fun y e' he' hne => ?_⟩
+      · have R := old' y b' (fun hy => hhome (Or.inl hy)) hb'
+        rcases List.mem_append.1 hx with h2 | h2
         · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 h2
-          rcases hK p hp x hxp with h3 | h3
-          · exact nf h3
-          · by_cases ho : o = po
-            · exact hhome (Or.inl ho.symm)
-            · exact Fam.apart h hok he hc ho hf0 h3
-        · exact H.blk po b hb hhome h2
-      · rw [hoth y hy] at hb'
-        exact H.blk y b' hb' hhome hx
-    · by_cases hy : ep = po
-      · -- the epilogue of a deferred `%mean` is the block of no bond: below `plain` of its own call
-        -- ((K2-AUX), (POS)), and no home block of another call ((OWN-APART))
-        exfalso
-        rw [hy] at ha
-        by_cases ho : o = po
-        · rw [ho] at he
-          rw [hc] at he
-          cases he
-          obtain ⟨ep', body', ha', hlt⟩ := (hok.dom.shape po c hc).aux2 hk
-          rw [ha] at ha'
-          cases ha'
-          have := (hok.dom.shape po c hc).pos.1
-          omega
-        · exact HomeB.apart hok he hc ho (Or.inr (Or.inr ⟨hk, body, ha⟩))
-      · rw [hoth ep hy] at hb'
-        exact H.epi ep body b' hk ha hb' hx
-    · rw [hso] at he'
-      rw [hun q.1 (hok.soft.req y e' he' q hq).1]
-      exact H.src y e' he' q hq
-    · rw [hso] at he'; exact H.ned y e' he' hne
-    · rw [hso] at he'; exact H.pro y e' he' hk
-    · cases hk : HoonMap.get sb.g.cond x with
-      | none => rfl
-      | some d =>
-        rcases hcond x d hk with h1 | ⟨h1, _⟩
-        · rw [H.nprox] at h1; cases h1
-        · exact absurd h1 nf
-    · rcases hcond k d hk with h1 | ⟨_, h2⟩
-      · exact H.ndef k d h1
-      · exact fun e0 => nf (e0 ▸ h2)
-    · rw [hso] at he'; exact H.oth y e' he' hne
+          have := R.body p hp x hxp; omega
+        · have := R.fin x h2; omega
+      · have R := old' ep b' (epne ep body hk ha) hb'
+        rcases List.mem_append.1 hx with h2 | h2
+        · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 h2
+          have := R.body p (List.dropLast_subset _ hp) x hxp; omega
+        · have := R.fin x h2; omega
+      · rw [hso] at he'
+        have hq1 := (hok.soft.req y e' he' q hq).1
+        rw [hun q.1 hq1]
+        have := unproxy_lt hok hq1
+        omega
+      · rw [hso] at he'
+        intro hx
+        have := (hok.soft.regs y e' he').1 x hx; omega
+      · rw [hso] at he'
+        have := (hok.soft.regs y e' he').2 hk; omega
+      · rw [hso] at he'
+        intro q hq hx
+        have := (hok.soft.req y e' he' q hq).2 x hx; omega
+  · rcases keep o e x he hf with h1 | ⟨_, h2, _⟩
+    · exact h1
+    · omega
   · exact ⟨e, by rw [hso]; exact he, famF o e x hf⟩
 
 end Formalization.SkaModel.RunSpec

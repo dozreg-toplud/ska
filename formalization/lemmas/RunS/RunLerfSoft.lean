@@ -390,8 +390,13 @@ structure GPreS (N : Nat) (l : Need) (s : GenSf TM) (x : Nat) (sur : Sure LS) (s
 /-- **The law of the gate of `+lerf` at an entry at a soft label** (Hoon lines 4912 to 4924), with the registers
 of the ops (thirty-fourth run, for (BOND-POS)): each is a register of the entry or at or above `N`.  The state takes a
 step that changes the block of the bond of the call only, the label is retired, and the block of the bond has ops
-in front of its body that do what the cut of the entry's noun does (`MovesCut`), for every noun that `l` holds. -/
-theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Sure LS} {sp : SoftPart}
+in front of its body that do what the cut of the entry's noun does (`MovesCut`), for every noun that `l` holds.
+
+Since the thirty-seventh run, for (FAM-HOME): the ops are moves from registers of `l` and constants, into the
+registers `T` of the looked need; a register of `T` is none of `l`, and is one of the entry's need or NEW (a look
+into a `%none` leaf gives a register and no op, `lookPath`) and no proxy; a new proxy stands for a register of
+`l`; the old proxies and `bo-gen` are the same. -/
+theorem lerfGate_softF {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Sure LS} {sp : SoftPart}
     {c : SoftCall} (h : lerfGateS l x sur s = some ((), s')) (pre : GPreS N l s x sur sp c) :
     Step s.g s'.g (· = sp.o) (fun tag => HoonMap.get s.g.tags sp.o = some tag) ∧ StOK s' ∧
     s'.soft = s.soft ∧ s'.sofp = HoonMap.del s.sofp x ∧
@@ -400,7 +405,13 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
         HoonMap.get (unpM s'.g) sp.o = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
       (∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K
         [⟨v, sur.ned, HoonSet.toList sur.lok, sp.node, sp.pre⟩]) ∧
-      ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y ∈ flattenNeed sur.ned ∨ N ≤ y := by
+      (∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y ∈ flattenNeed sur.ned ∨ N ≤ y) ∧
+      ∃ T : List Nat, (∀ p ∈ K, LopIn (flattenNeed l) T p) ∧
+        (∀ y ∈ T, y ∉ flattenNeed l ∧
+          (y ∈ flattenNeed sur.ned ∨ (s.g.re ≤ y ∧ HoonMap.get s'.g.cond y = none))) ∧
+        (∀ k d, HoonMap.get s'.g.cond k = some d →
+          HoonMap.get s.g.cond k = some d ∨ (s.g.re ≤ k ∧ d.1 ∈ flattenNeed l)) ∧
+        (∀ r, r < s.g.re → HoonMap.get s'.g.cond r = HoonMap.get s.g.cond r) ∧ s'.g.bo = s.g.bo := by
   unfold lerfGateS at h
   obtain ⟨sof, s1, h0, h⟩ := bind_some h
   have h0' : some (HoonMap.get s.sofp x, s) = some (sof, s1) := h0
@@ -443,7 +454,10 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
     have hs' := softEnd_some h
     subst hs'
     refine ⟨st1, ok1S.retire x, rfl, rfl, (fun y _ _ hy => (by rw [hg1]; exact hy : NoDB g1 y)), [],
-      fun b hb => ?_, fun v ml hh => ?_, fun p hp => by cases hp⟩
+      fun b hb => ?_, fun v ml hh => ?_, (fun p hp => by cases hp), [], (fun p hp => by cases hp),
+      (fun y hy => by cases hy),
+      fun k d hk => Or.inl (by have hk' : HoonMap.get g1.cond k = some d := hk; rw [hc1] at hk'; exact hk'),
+      fun r _ => (by rw [hc1] : HoonMap.get g1.cond r = HoonMap.get s.g.cond r), hb1⟩
     · show HoonMap.get (unpM g1) sp.o = _
       rw [hU1, hb]
       rfl
@@ -510,7 +524,8 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
         DL y (Nat.lt_of_lt_of_le hy hre1) (fun ht => (hreg' y ht).elim hn (fun h' => by omega))
           (by rw [hg1]; exact hN)
       refine ⟨st1.trans st (fun _ _ hx => hx), ok3S.retire x, rfl, rfl, DG, K.map (renPole (unproxy g2.cond)),
-        fun b hb => hu b (by rw [hU1]; exact hb), fun v ml hh => ?_, fun p hp y hy => ?_⟩
+        fun b hb => hu b (by rw [hU1]; exact hb), fun v ml hh => ?_, fun p hp y hy => ?_, flattenNeed t,
+        fun p hp => D.1 p hp, fun y hy => ?_, fun k d hk => ?_, fun r hr => ?_, ?_⟩
       · have hcut := sureRequireLook_cut (List.range N) c.sur c.b.less sur s.g g1 t h3'
           (fun r hr => Nat.lt_of_lt_of_le (List.mem_range.1 hr) hN) sp hlook v
         exact movesCut_one D.1 (fun m hm => D.2.2 v m hm) hh hnd' (by rw [hcut.2]; exact pre.nolax)
@@ -520,8 +535,39 @@ theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : S
         · rcases hreg' y h1 with h2 | h2
           · exact Or.inl h2
           · exact Or.inr (Nat.le_trans hN h2.1)
+      · refine ⟨(htreg y hy).2.2, ?_⟩
+        rcases hreg' y hy with h2 | h2
+        · exact Or.inl h2
+        · refine Or.inr ⟨h2.1, ?_⟩
+          show HoonMap.get g3.cond y = none
+          rw [hc3, M.cond_old y (htreg y hy).1]
+          exact (htreg y hy).2.1
+      · have hk' : HoonMap.get g2.cond k = some d := by rw [← hc3]; exact hk
+        rcases M.cond_new k d hk' with h1 | ⟨a, _, c', _⟩
+        · exact Or.inl (by rw [← hc1]; exact h1)
+        · exact Or.inr ⟨Nat.le_trans hre1 a, c'⟩
+      · show HoonMap.get g3.cond r = HoonMap.get s.g.cond r
+        rw [hc3, M.cond_old r (Nat.lt_of_lt_of_le hr hre1), hc1]
+      · show g3.bo = s.g.bo
+        rw [(step_addOps ha' ok2S.gok M.kregs (fun _ => True)).2.2.2.1, M.rest]
+        exact hb1
     · rw [if_pos hlop] at h
       cases h
+
+/-- **The law of the gate of `+lerf` at an entry at a soft label**, with the registers of the ops (thirty-fourth
+run, for (BOND-POS)): `lerfGate_softF` without the clauses of (FAM-HOME). -/
+theorem lerfGate_softR {N : Nat} {l : Need} {s s' : GenSf TM} {x : Nat} {sur : Sure LS} {sp : SoftPart}
+    {c : SoftCall} (h : lerfGateS l x sur s = some ((), s')) (pre : GPreS N l s x sur sp c) :
+    Step s.g s'.g (· = sp.o) (fun tag => HoonMap.get s.g.tags sp.o = some tag) ∧ StOK s' ∧
+    s'.soft = s.soft ∧ s'.sofp = HoonMap.del s.sofp x ∧
+    DefsG s.g s'.g (fun y => y ∈ flattenNeed sur.ned) ∧
+    ∃ K, (∀ b, HoonMap.get (unpM s.g) sp.o = some b →
+        HoonMap.get (unpM s'.g) sp.o = some ⟨b.par, K ++ b.body, b.fin⟩) ∧
+      (∀ v ml, Holds l v ml → MovesCut N (Pin l ml) (List.range N) c.sur c.b.less K
+        [⟨v, sur.ned, HoonSet.toList sur.lok, sp.node, sp.pre⟩]) ∧
+      ∀ p ∈ K, ∀ y ∈ Opt.poleRegs p, y ∈ flattenNeed sur.ned ∨ N ≤ y := by
+  obtain ⟨a, b, c1, d, e, K, f, g, i, _⟩ := lerfGate_softF h pre
+  exact ⟨a, b, c1, d, e, K, f, g, i⟩
 
 /-- **The law of the gate of `+lerf` at an entry at a soft label** (Hoon lines 4912 to 4924): `lerfGate_softR`
 without the registers of the ops. -/
