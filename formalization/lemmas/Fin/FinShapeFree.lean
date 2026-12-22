@@ -476,15 +476,17 @@ theorem free_blk {Le : List Nat} (hL : Le.Pairwise Off) : ∀ (items : List (Nee
 /-! ## The clause of the looks, from the clauses of the two sides -/
 
 /-- **The clause of the side of `+run-shape`** at a soft entry of a `laze` (rows E14): every look is at an axis
-not 0 or 1 where the need of the entry is `%none`, and the looks part pairwise. -/
+not 0 or 1 where the need of the entry is `%none`, and the looks part pairwise.  Since the round of the look
+order (2026-12-22) the looks are read in the one order of `+looks`; this clause is the one WITHOUT a look under
+a look (the case with one is `FinShapeDesc.lean`). -/
 def LkS (e : LazeEnt LS) : Prop :=
-  (∀ a ∈ HoonSet.toList e.sure.lok, 2 ≤ a ∧ NoneAt e.sure.ned a) ∧ (HoonSet.toList e.sure.lok).Pairwise Off
+  (∀ a ∈ looks e.sure.lok, 2 ≤ a ∧ NoneAt e.sure.ned a) ∧ (looks e.sure.lok).Pairwise Off
 
 /-- **The clause of the side of `+run`** at a soft piece (rows E14): a need or looks, never both; the looks part
 pairwise. -/
 def LkQ (x : LazyEnt LS) : Prop :=
-  (needToOrd x.sure.ned = NeedOrd.none ∨ HoonSet.toList x.sure.lok = []) ∧
-    (HoonSet.toList x.sure.lok).Pairwise Off
+  (needToOrd x.sure.ned = NeedOrd.none ∨ looks x.sure.lok = []) ∧
+    (looks x.sure.lok).Pairwise Off
 
 theorem F2_map {α β : Type} {R : α → β → Prop} (f : α → β) : ∀ (l : List α), (∀ x ∈ l, R x (f x)) →
     F2 R l (l.map f)
@@ -502,24 +504,26 @@ theorem blkLk_of_free {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (La
     intro hA hB
     refine BlkLk.one e x h1 h2 ?_ (ih (fun e' he' => hA e' (List.mem_cons_of_mem _ he'))
       (fun x' hx' => hB x' (List.mem_cons_of_mem _ hx')))
-    unfold lookOrd
+    unfold lookOrd looks
     rw [h5, toList_ext h6]
-  | soft e blk c h1 hne h3 hall hp hu hl _ ih =>
+  | soft e blk c h1 hne h3 hall hp hu hl0 _ ih =>
     intro hA hB
+    have hl : ∀ y, y ∈ looks e.sure.lok ↔ ∃ x ∈ blk, y ∈ looks x.sure.lok := fun y => by
+      simp only [mem_looks]; exact hl0 y
     obtain ⟨hS1, hS2⟩ := hA e (List.mem_cons_self ..) h1
-    have hmf : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map Prod.fst =
+    have hmf : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, looks x.sure.lok)).map Prod.fst =
         blk.map fun x => needToOrd x.sure.ned := by rw [List.map_map]; rfl
-    have hmw : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map wOf =
-        blk.map fun x => lkU (HoonSet.toList x.sure.lok) (needToOrd x.sure.ned) := by rw [List.map_map]; rfl
+    have hmw : (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, looks x.sure.lok)).map wOf =
+        blk.map fun x => lkU (looks x.sure.lok) (needToOrd x.sure.ned) := by rw [List.map_map]; rfl
     have hQ : ∀ x ∈ blk, LkQ x := fun x hx => hB x (List.mem_append_left _ hx) (by
       obtain ⟨⟨p, hp', _⟩, _⟩ := hall x hx; rw [hp']; rfl)
-    have hI : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok), PcLk i :=
+    have hI : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, looks x.sure.lok), PcLk i :=
       fun i hi => by obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi; exact hQ x hx
-    have hSub : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok),
-        ∀ a ∈ i.2, a ∈ HoonSet.toList e.sure.lok := fun i hi a ha => by
+    have hSub : ∀ i ∈ blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, looks x.sure.lok),
+        ∀ a ∈ i.2, a ∈ looks e.sure.lok := fun i hi a ha => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi; exact (hl a).2 ⟨x, hx, ha⟩
-    have hN : ∀ a ∈ HoonSet.toList e.sure.lok, NoneAt (blkU ((blk.map fun (x : LazyEnt LS) =>
-        (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).map Prod.fst)) a := by
+    have hN : ∀ a ∈ looks e.sure.lok, NoneAt (blkU ((blk.map fun (x : LazyEnt LS) =>
+        (needToOrd x.sure.ned, looks x.sure.lok)).map Prod.fst)) a := by
       rw [hmf, ← hu]; exact fun a ha => (hS1 a ha).2
     obtain ⟨hW, eW⟩ := free_blk hS2 _ (by rw [hmf]; exact hp) hI hSub hN
     rw [hmw] at hW eW
@@ -538,8 +542,8 @@ theorem blkLk_of_free {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (La
       congr 2
       unfold PU
       refine blkA_ext ?_ ?_
-      · have := paths_allA hS2 (l := HoonSet.toList e.sure.lok ++
-          (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, HoonSet.toList x.sure.lok)).flatMap Prod.snd)
+      · have := paths_allA hS2 (l := looks e.sure.lok ++
+          (blk.map fun (x : LazyEnt LS) => (needToOrd x.sure.ned, looks x.sure.lok)).flatMap Prod.snd)
           (fun a ha => by
             rcases List.mem_append.1 ha with h | h
             · exact h
