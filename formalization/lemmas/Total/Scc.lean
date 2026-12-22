@@ -15,7 +15,8 @@ From `SccIs`, `InvB` and `CallsCover` (the callees of a nomm, direct calls and `
 
 * `sccIs_cls`: (S-CLASS);
 * `sccIs_code`: (T-SCC-CODE): a member of the SCC of a bell with code is the bell or has an edge, so has code;
-* `inlinedM_retC`: every callee of the nomm that the model of `+inlined` hands back for `b` is reached from `b`;
+* `inlinedM_retK` (track FIN's, with the transfer asked at the candidates of `+inlined` only) and its corollary
+  `inlinedM_retC`: every callee of the nomm that the model of `+inlined` hands back for `b` is reached from `b`;
 * **`askRank_scan`**: (T-RANK) `AskRank` at the rank `rkOf`, on the table read off the scan.
 -/
 
@@ -131,13 +132,14 @@ theorem calls_of_callB {code : M Bell (VarEntry M)} (hcov : CallsCover code) {b 
   exact ⟨e, he, hcov b e he k hk⟩
 
 /-- **`+inlined` returns, and every callee of its nomm stands in `C` to the bell**, for any `C` that holds of the
-callees of the code nomm and passes from a direct callee to the caller (`inlinedM_ret` of `Inlined.lean` with one
-more clause). -/
-theorem inlinedM_retC {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {C : Bell → Bell → Prop}
+callees of the code nomm and passes from an inlined CANDIDATE to the caller (a callee alone in its SCC that does not
+call itself: `inlCand`).  Track FIN's generalisation of `inlinedM_retC` (`lemmas/Fin/FinShapeCover.lean`), taken over
+in run nineteen. -/
+theorem inlinedM_retK {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {C : Bell → Bell → Prop}
     (h10 : ∀ b m, T.code b = some m → Axis10 m) (hself : ∀ b, b ∈ (S b).1)
     (hdU : ∀ b k, k ∈ asksU T S b → rk k < rk b) (hi : InlOK T S)
     (hstep : ∀ b m k, T.code b = some m → k ∈ callB m → C b k)
-    (htr : ∀ b m c k, T.code b = some m → c ∈ infoB m → C c k → C b k) :
+    (htr : ∀ b m c k, T.code b = some m → c ∈ infoB m → inlCand T S c = true → C c k → C b k) :
     ∀ (n : Nat) (b : Bell), (∃ m, T.code b = some m) → rk b < n →
       ∃ r, inlinedM T S n b = some r ∧ Axis10 r ∧ ∀ k, k ∈ callB r → C b k
   | 0, _, _, h => absurd h (Nat.not_lt_zero _)
@@ -145,10 +147,21 @@ theorem inlinedM_retC {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : 
     obtain ⟨r, hr, r1, r2⟩ := inlWalk_ret (T := T) (S := S) (rec := inlinedM T S n)
       (C := fun k => C b k) m (h10 b m hm) (fun k hk => hstep b m k hm hk) (fun c hc hcand => by
         have := inlCand_rank hself hdU hi hm hc hcand
-        obtain ⟨r', h1, h2, h3⟩ := inlinedM_retC h10 hself hdU hi hstep htr n c
+        obtain ⟨r', h1, h2, h3⟩ := inlinedM_retK h10 hself hdU hi hstep htr n c
           (hi.closed b m hm c (infoB_sub_callB m c hc)) (by omega)
-        exact ⟨r', h1, h2, fun k hk => htr b m c k hm hc (h3 k hk)⟩)
+        exact ⟨r', h1, h2, fun k hk => htr b m c k hm hc hcand (h3 k hk)⟩)
     exact ⟨r, by simp only [inlinedM, hm, Option.bind_some, hr], r1, r2⟩
+
+/-- `inlinedM_retK` for a `C` that passes from EVERY direct callee to the caller (`inlinedM_ret` of `Inlined.lean`
+with one more clause). -/
+theorem inlinedM_retC {T : Drv.Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {C : Bell → Bell → Prop}
+    (h10 : ∀ b m, T.code b = some m → Axis10 m) (hself : ∀ b, b ∈ (S b).1)
+    (hdU : ∀ b k, k ∈ asksU T S b → rk k < rk b) (hi : InlOK T S)
+    (hstep : ∀ b m k, T.code b = some m → k ∈ callB m → C b k)
+    (htr : ∀ b m c k, T.code b = some m → c ∈ infoB m → C c k → C b k) :
+    ∀ (n : Nat) (b : Bell), (∃ m, T.code b = some m) → rk b < n →
+      ∃ r, inlinedM T S n b = some r ∧ Axis10 r ∧ ∀ k, k ∈ callB r → C b k :=
+  inlinedM_retK h10 hself hdU hi hstep (fun b m c k hm hc _ h => htr b m c k hm hc h)
 
 /-- The clauses `InlOK` of the table read off the scan, from `SccIs`, `InvB` and (CALLS-COVER). -/
 theorem inlOK_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)

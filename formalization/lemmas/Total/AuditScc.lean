@@ -9,6 +9,7 @@ open Formalization.SkaModel.Total
 #check @rkOf_lt
 #check @sccIs_cls
 #check @sccIs_code
+#check @inlinedM_retK
 #check @inlinedM_retC
 #check @askRank_scan
 
