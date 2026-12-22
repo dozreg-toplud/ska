@@ -21,7 +21,7 @@ open Formalization.Tarjan Formalization.Hoon
 variable {M : Type → Type → Type} [Treap M] {H R : Type}
 
 /-- **Every state of the full model-level reach has `InvXN lib RGN`**, from the statements of the steps. -/
-theorem reachI_invS (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+theorem reachI_invNS (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
     (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
     (hWN : WalkPreN) (hC : CoerceMid) (hS : SoftMid) (hP : PesMid) (hot : H)
     {st : CSt M TM (JX M Regs) H (CRX M)}
