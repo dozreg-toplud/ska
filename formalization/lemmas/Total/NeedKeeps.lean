@@ -1,5 +1,6 @@
 import lemmas.Fin.FinGapC
 import lemmas.Fin.FinSccCong
+import lemmas.Total.SccParts
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -27,7 +28,7 @@ STATEMENTS only (each a `def .. : Prop` or a structure; nothing here is proved):
 * `NeedRun`, `PokeRun` (the glue to `pokeSF`): the need a `%dire` by arguments answers with is the need of a
   cached straight or of the straight of a run at the state; a `%dire` or `%full` poke keeps the cache and adds to
   it only entries of a run at the state it leaves, from the cache it started with.
-* `SureDom`: a NEW clause of the invariant, this track's (to go into `InvXS`): a bell with a sure need in
+* `SureDom`: a NEW clause of the invariant, this track's (the field `dom` of `InvXW`, `StartWhole.lean`): a bell with a sure need in
   `sure.cache` has a straight in `nary.cache`.  (SCC-CONG) asks the two caches to agree on the sure needs of the
   members before the compile; with `SureDom` and `Whole` both have none.
 -/
@@ -54,6 +55,13 @@ structure NeedKeeps
   full : ∀ st s f p st', QRet.InvM libT st → pk st (Ovum.full s f) = some (p, st') →
     SkaModel.needOf pk st ≤ SkaModel.needOf pk st'
 
+/-- `Total.NeedKeeps` is FIN's `QRet.NeedKeeps` (`lemmas/Fin/FinGapC.lean`), field by field: the two texts are one
+(checked at the common head `f9abfdea`). -/
+theorem NeedKeeps.toFin
+    {pk : CSt M TM (JX M Regs) H (CRX M) → Ovum → Option (Prod TM × CSt M TM (JX M Regs) H (CRX M))}
+    (h : NeedKeeps pk) : QRet.NeedKeeps pk :=
+  ⟨h.dire, h.full⟩
+
 /-! ## Asked of track FIN -/
 
 /-- **The bells whose need the compile of an SCC asks**: its members and the asks (`needB`) of their inlined nomms.
@@ -74,9 +82,8 @@ def SccCongA : Prop :=
 
 /-! ## The states -/
 
-/-- **(SURE-DOM)**: a bell with a sure need in the cache has a straight in it. -/
-def SureDom (c : Drv.Cache) : Prop :=
-  ∀ b, (Drv.get c.sure b).isSome = true → (Drv.get c.nary b).isSome = true
+/-! `SureDom` ((SURE-DOM): a bell with a sure need in the cache has a straight in it) is defined in `SccParts.lean`;
+it is the clause `dom` of `InvXW` (`StartWhole.lean`). -/
 
 /-- **What the pokes `%dire` and `%full` keep at an old bell**: its entry of the code table, its flags, its ring. -/
 structure GrowS (L : LongB M) (j : JX M Regs) (L' : LongB M) (j' : JX M Regs) : Prop where
