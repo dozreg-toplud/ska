@@ -1,4 +1,4 @@
-import lemmas.Bwd.BwdHyb
+import lemmas.Bwd.BwdArgs
 import lemmas.Bwd.BwdExecSim
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
@@ -19,7 +19,9 @@ that return their state unchanged.  The bridge is the simulation with an escape 
 * `escH code need e` = `hybL code need (escO need e)`: THE REFERENCE AT A LEGITIMATE CALL, THE ESCAPE AT ANY
   OTHER (`escH_call_legit`, `escH_call_esc`, `escH_nok`).  State unchanged.
 * `escH_exact`: it is an EXACT oracle (`OracleX`: right at every fuel, and backward), by `hybL_exact`, under the
-  named premises of the hybrid ((NEED-DET) in its two directions and `ArgsDet`).  So (FIN) and (BWD) both speak
+  two directions of (NEED-DET) (`NeedDet`, `NeedDetT`; `ArgsDet` follows from them, `argsDet_of_needDet`,
+  `BwdArgs.lean`).  Both are theorems of track FIN at the table of a state of the pokes (`needDet_real`,
+  `needDetT_real`, `lemmas/Fin/FinDetPoke.lean`: the same statements).  So (FIN) and (BWD) both speak
   of a run under it: such a run returns exactly when the reference returns, the same up to the content of mean
   frames.
 
@@ -127,13 +129,14 @@ theorem escH_nok {st : σ} {u f : Noun} :
   rw [escH, hybL_nok_none (O := escO need e) rfl, if_pos rfl]
 
 /-- **The oracle of the converse is exact**: right at every fuel, and backward. -/
-theorem escH_exact (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
-    (e : Tone) : OracleX (escH (σ := σ) code need e) code need :=
-  hybL_exact (escO_bwd need code e) (escO_trace need e) hdet hdetT hargs
+theorem escH_exact (hdet : NeedDet code need) (hdetT : NeedDetT code need) (e : Tone) :
+    OracleX (escH (σ := σ) code need e) code need :=
+  hybL_exact (escO_bwd need code e) (escO_trace need e) hdet hdetT (argsDet_of_needDet hdet hdetT)
 
 /-- The oracle of the converse does not read the content of mean frames. -/
-theorem escH_trace (hargs : ArgsDet code need) (e : Tone) : TraceBlind (escH (σ := σ) code need e) :=
-  hybL_trace (escO_trace need e) hargs
+theorem escH_trace (hdet : NeedDet code need) (hdetT : NeedDetT code need) (e : Tone) :
+    TraceBlind (escH (σ := σ) code need e) :=
+  hybL_trace (escO_trace need e) (argsDet_of_needDet hdet hdetT)
 
 /-- **(BWD) against an oracle with a state, the part "returns"**: if the oracle `O` (any state type, any
 invariant `I`, any relation `T` on tones) is simulated by the oracle of the converse up to the escape
@@ -143,28 +146,28 @@ theorem ret_of_simE {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop
     (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
     (he : ∀ p, e ≠ Tone.zero p) {O : Oracle τ} (hsim : OracleSimE T P I E e O (escH (σ := σ) code need e))
     {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX need code b nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun} {vals : List Noun}
     (hf : Fits code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
     (h : (execEntry libT O s str vals trace (A 0)).isSome = true) :
     ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
   obtain ⟨⟨ton, s'⟩, hrun⟩ := Option.isSome_iff_exists.1 h
   obtain ⟨ton', q', hB, -⟩ := execEntry_simE hT hpush hpop he hsim libT str vals trace (A 0) hI hP hrun
-  exact hX _ q trace subj vals (escH_exact hdet hdetT hargs e) hf hb hs (by rw [hB]; rfl)
+  exact hX _ q trace subj vals (escH_exact hdet hdetT e) hf hb hs (by rw [hB]; rfl)
 
 /-- The same at `mono` `&`. -/
 theorem ret_of_simE_mono {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop} {I : τ → σ → Prop} {E : Prop}
     (hT : ToneSim T) (hpush : ∀ t f, P t → P (f :: t)) (hpop : ∀ t f, P (f :: t) → P t)
     (he : ∀ p, e ≠ Tone.zero p) {O : Oracle τ} (hsim : OracleSimE T P I E e O (escH (σ := σ) code need e))
     {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX need code nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun}
     (hf : Fits code nm subj)
     (h : (execEntry libT O s str [subj] trace (A 0)).isSome = true) :
     ∃ fuel, (nommF libT (A 0) code fuel trace subj nm).isSome = true := by
   obtain ⟨⟨ton, s'⟩, hrun⟩ := Option.isSome_iff_exists.1 h
   obtain ⟨ton', q', hB, -⟩ := execEntry_simE hT hpush hpop he hsim libT str [subj] trace (A 0) hI hP hrun
-  exact hX _ q trace subj (escH_exact hdet hdetT hargs e) hf (by rw [hB]; rfl)
+  exact hX _ q trace subj (escH_exact hdet hdetT e) hf (by rw [hB]; rfl)
 
 /-- **(BWD) against an oracle with a state, with the outcome**: the oracle `O` is simulated by the oracle of the
 converse at TWO escapes that differ after `blur`.  Where the code returns `ton` under `O`, the reference returns
@@ -180,15 +183,15 @@ theorem out_of_simE {τ : Type} {T : Tone → Tone → Prop} {P : Trace → Prop
     (h0 : OracleSimE T P I E0 e0 O (escH (σ := σ) code need e0))
     (h1 : OracleSimE T P I E1 e1 O (escH (σ := σ) code need e1))
     {b : Bell} {nm : Nomm} {str : Straight TM} (hX : FinBwdX need code b nm str) (hF : FinAt need code b nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun} {vals : List Noun}
     (hf : Fits code nm subj) (hb : SkaModel.Fits b.less subj) (hs : split str.need subj = some vals)
     {ton : Tone} {s' : τ} (hrun : execEntry libT O s str vals trace (A 0) = some (ton, s')) :
     ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
   obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE hT hpush hpop he0 h0 libT str vals trace (A 0) hI hP hrun
   obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE hT hpush hpop he1 h1 libT str vals trace (A 0) hI hP hrun
-  have X0 := escH_exact (σ := σ) hdet hdetT hargs e0
-  have X1 := escH_exact (σ := σ) hdet hdetT hargs e1
+  have X0 := escH_exact (σ := σ) hdet hdetT e0
+  have X1 := escH_exact (σ := σ) hdet hdetT e1
   obtain ⟨fuel, hfu⟩ := hX _ q trace subj vals X0 hf hb hs (by rw [hB0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
   have F0 := hF _ q trace subj vals fuel ((X0.fwd (fuel + 1)).weaken (Nat.le_succ _) (Nat.le_refl _)) hf hb hfu hs
@@ -209,15 +212,15 @@ theorem out_of_simE_mono {τ : Type} {T : Tone → Tone → Prop} {P : Trace →
     (h0 : OracleSimE T P I E0 e0 O (escH (σ := σ) code need e0))
     (h1 : OracleSimE T P I E1 e1 O (escH (σ := σ) code need e1))
     {nm : Nomm} {str : Straight TM} (hX : FinMonoBwdX need code nm str) (hF : FinMonoAt need code nm str)
-    (hdet : NeedDet code need) (hdetT : NeedDetT code need) (hargs : ArgsDet code need)
+    (hdet : NeedDet code need) (hdetT : NeedDetT code need)
     {s : τ} {q : σ} (hI : I s q) {trace : Trace} (hP : P trace) {subj : Noun}
     (hf : Fits code nm subj)
     {ton : Tone} {s' : τ} (hrun : execEntry libT O s str [subj] trace (A 0) = some (ton, s')) :
     ∃ fuel r x, nommF libT (A 0) code fuel trace subj nm = some r ∧ T ton x ∧ blur (some x) = blur (some r) := by
   obtain ⟨x0, q0, hB0, c0⟩ := execEntry_simE hT hpush hpop he0 h0 libT str [subj] trace (A 0) hI hP hrun
   obtain ⟨x1, q1, hB1, c1⟩ := execEntry_simE hT hpush hpop he1 h1 libT str [subj] trace (A 0) hI hP hrun
-  have X0 := escH_exact (σ := σ) hdet hdetT hargs e0
-  have X1 := escH_exact (σ := σ) hdet hdetT hargs e1
+  have X0 := escH_exact (σ := σ) hdet hdetT e0
+  have X1 := escH_exact (σ := σ) hdet hdetT e1
   obtain ⟨fuel, hfu⟩ := hX _ q trace subj X0 hf (by rw [hB0]; rfl)
   obtain ⟨r, hr⟩ := Option.isSome_iff_exists.1 hfu
   have F0 := hF.2 _ q trace subj fuel (X0.fwd fuel) hf hfu
