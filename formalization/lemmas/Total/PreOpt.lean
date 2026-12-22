@@ -129,6 +129,9 @@ structure PreOpt (nex : NextL LS) (s : GenSf TM) : Prop where
   /-- (the need handed back) its registers are distinct and none is a proxy (`nodup`, `ncond` of `Post`,
   `lemmas/RunS/RunLaw.lean`) -/
   need : (needRegs nex).Nodup ∧ ∀ r ∈ needRegs nex, HoonMap.get s.g.cond r = none
+  /-- (the jump handed back) `then.nex` passes as many arguments as its target has parameters: the arity of the
+  hop that `+kerf` emits -/
+  th : ∀ b, HoonMap.get s.g.blocks nex.th.there = some b → nex.th.args.length = b.par.length
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (preView nex s) 0
 
