@@ -847,11 +847,10 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hax : softAxes e.ned 1 [] = some axs)
     (hc : softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1))
     (hnt : softTriesP topsC ≠ [])
-    {bO pla epi : Blob} {epil : Nat} {body : Noun}
+    {bO pla : Blob} {epil : Nat} {body : Noun}
     (hbO : HoonMap.get s.g.blocks o = some bO)
     (hbP : HoonMap.get s.g.blocks e.plain = some pla) (hfP : pla.fin = Termin.hop (jmp0 e.out))
-    (haux : e.aux = some (epil, body)) (hbE : HoonMap.get s.g.blocks epil = some epi)
-    (hEp : ∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff))
+    (haux : e.aux = some (epil, body))
     (hEn : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o)
     (hFY : ∀ p ∈ bO.body, ∀ x ∈ Opt.poleRegs p, ∀ t ∈ softTriesP topsC, x ∉ flattenNeed t.2.2)
     (hNP : ∀ k c, HoonMap.get s.g.cond k = some c → ∀ q ∈ e.req, c.1 ∉ flattenNeed q.2.1)
@@ -885,10 +884,12 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
     (hLive : ∀ x b, Aft x → x ≠ epil → HoonMap.get (unpM s.g) x = some b →
       (∀ p ∈ b.body, ∀ y ∈ Opt.poleRegs p, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y) ∧
       ∀ y ∈ Opt.finRegs b.fin, FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
-    (hLiveE : ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
-      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
-    (hLiveP : ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
-      FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveE : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
+      ∀ y ∈ Opt.finRegs (renFin (unproxy s.g.cond) epi.fin),
+        FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
+    (hLiveP : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
+      ∀ p ∈ epi.body.dropLast, ∀ y ∈ Opt.poleRegs (renPole (unproxy s.g.cond) p),
+        FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y)
     (hXD : ∀ x, Aft x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
       (fun j' => Aft j'.there ∧ j'.args = []) X X' x)
     (hXB : ∀ x, Aft x → X'.Blur x)
@@ -900,7 +901,7 @@ theorem soft_emit_meanS {s : GenSf TM} (hok : StOK s) {o : Nat} {e : SoftCall} (
         Agree s.g.re m m' →
         ∃ r', runSoft O (unpM g') X' rq scry st m' tr j = some r' ∧
           blur (some r.1) = blur (some r'.1) ∧ r.2 = r'.2 :=
-  soft_emit_mean hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hfP haux hbE hEp hEn O scry hB X X' rq hp hrqo hXo Bef Aft hBn
+  soft_emit_mean hok he hR hE hk hax hc hnt (cuts_src hok he hc) hbO hbP hfP haux hEn O scry hB X X' rq hp hrqo hXo Bef Aft hBn
     hBj hX hXh hXh' hXo' hXl hXl' hrql hXp hXp' hrqp hXe hXe' hXn hLP hSB
     (fun wal kon rub g2 hk' => subj_ok hok he hR hc (cuts_src hok he hc) hbO
       (fun p hp' x hx hd => by obtain ⟨t, ht, hy⟩ := mem_dfn.1 hd; exact hFY p hp' x hx t ht hy)
