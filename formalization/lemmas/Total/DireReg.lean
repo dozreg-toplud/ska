@@ -125,3 +125,6 @@ theorem fast_needOf (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fol
     exact Or.inr ⟨rfl, needOf_reg A0 env fold frozen opt st _⟩
 
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.needOf_reg
+#print axioms Formalization.SkaModel.Total.fast_needOf

@@ -1,4 +1,5 @@
 import lemmas.Total.RunFacts
+import lemmas.Total.NeedKeeps
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -21,7 +22,7 @@ the same straights and the same sure needs.
 * `needB_congr`: the asks of a nomm under two `+mean-konst` that agree at the bells it calls;
 * `AgreeC`, `cacheAgree_ask`, `runAgree_aux`;
 * `compileAll_holds`: behind a run every member of an SCC of the list has a straight;
-* `runAgree`.
+* `runAgree`, and `runAgree' : RunAgree` with FIN's `Drv.sccCongA`: NO PREMISE.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -291,4 +292,9 @@ theorem runAgree (hA : SccCongA) : RunAgree := by
   obtain ⟨g1, g2⟩ := hAg b w hwb h2
   exact ⟨g1.trans hwb.symm, g2⟩
 
+/-- **(CACHE-AGREE), a theorem**: track FIN's `Drv.sccCongA` (`lemmas/Fin/FinSccCong.lean`) is (SCC-CONG-A). -/
+theorem runAgree' : RunAgree := runAgree Drv.sccCongA
+
 end Formalization.SkaModel.Total
+
+#print axioms Formalization.SkaModel.Total.runAgree'

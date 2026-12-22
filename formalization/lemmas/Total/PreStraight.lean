@@ -619,6 +619,25 @@ structure MidOpt (g : Comp.Gen TM) (o sub : Nat) : Prop where
   loc : GLoc (unpG g)
   inv : GInv (· = sub) (unpG g) o
 
+/-- **`n-args` of a straight of `+to-straight` is `+count-args` of its need** (by the definition: Hoon
+`n-args  (count-args input)`).  (Track OPT has the same fact as `toStraightF_count`, `lemmas/Opt/NeedCount.lean`,
+which stands above this file.) -/
+theorem toStraightF_cnt {cond : TM (Nat × List Nat)} {blocks : TM Blob} {ned : Need} {o : Nat}
+    {str : Straight TM} (h : toStraightF cond blocks ned o = some str) :
+    Comp.countArgs str.need = some str.nargs := by
+  unfold toStraightF at h
+  cases hs : HoonMap.get blocks o with
+  | none => rw [hs] at h; cases h
+  | some start =>
+    simp only [hs, Option.bind_some] at h
+    obtain ⟨⟨input, st1⟩, -, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨nargs, hcnt, h⟩ := Option.bind_eq_some_iff.mp h
+    split at h
+    · obtain ⟨new, -, rfl⟩ := Option.map_eq_some_iff.mp h
+      exact hcnt
+    · obtain ⟨new, -, rfl⟩ := Option.map_eq_some_iff.mp h
+      exact hcnt
+
 /-- **`OptOK` of the straight that `+to-straight` of `[%this sub]` returns**, from `MidOpt` of the state it is
 called on and the statics. -/
 theorem straight_optOK {g : Comp.Gen TM} {o sub : Nat} {str : Straight TM} (hpre : StraightPre g o)
@@ -721,6 +740,6 @@ theorem straight_optOK {g : Comp.Gen TM} {o sub : Nat} {str : Straight TM} (hpre
           (kept_in m b (by rw [hbs.1 m hm0 hmo]; exact hb) (fun hx => hnb hx.2))
         exact ⟨m, b', hb', labOf_pos hm0⟩
   have F0 : (HoonMap.get str.blocks 0).isSome = true := kept_in 0 _ hbs0 (fun hx => hx.1 rfl)
-  exact optOK_of_g (chased_loc hC L1) F0 (by rw [hn]; exact chased_inv hC I1)
+  exact optOK_of_g (chased_loc hC L1) F0 (by rw [hn]; exact chased_inv hC I1) (toStraightF_cnt h)
 
 end Formalization.SkaModel.Total

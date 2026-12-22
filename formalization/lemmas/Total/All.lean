@@ -193,6 +193,7 @@ import lemmas.Total.MeanColdReg
 import lemmas.Total.MeanGraph
 import lemmas.Total.MeanOpen
 import lemmas.Total.MergeMid
+import lemmas.Total.MonoThis
 import lemmas.Total.MsgKept
 import lemmas.Total.NaryC
 import lemmas.Total.NaryWire
@@ -348,6 +349,7 @@ import lemmas.Total.StartCache
 import lemmas.Total.StartWhole
 import lemmas.Total.StraightMap
 import lemmas.Total.SweepEnds
+import lemmas.Total.TabStable
 import lemmas.Total.TermHop
 import lemmas.Total.TermKerf
 import lemmas.Total.Term

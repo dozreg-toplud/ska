@@ -1,4 +1,6 @@
 import lemmas.Total.StartCache
+import lemmas.Total.SccParts
+import lemmas.Total.MonoThis
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -570,18 +572,141 @@ theorem unaryArmX_whole {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache 
       exact sccIs_whole hs haso hak hka
   · exact isSome_or_r (hw a k hak hka h1)
 
+/-! ## (SURE-DOM) through the two compile arms (run twenty-five) -/
+
+/-- A run of the driver keeps (SURE-DOM). -/
+theorem compileAll_sureDom {T : Drv.Tab} {n : Nat} : ∀ (l : List (List Bell × List Bell)) (c : Drv.Cache)
+    (log : List Drv.Ev) (c' : Drv.Cache) (log' : List Drv.Ev), (∀ so ∈ l, ∀ b ∈ so.2, b ∈ so.1) →
+    Drv.compileAll T n l c log = some (c', log') → SureDom c → SureDom c'
+  | [], c, log, c', log', _, h, hd => by
+    simp only [Drv.compileAll, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    exact hd
+  | (scc, order) :: l, c, log, c', log', hord, h, hd => by
+    simp only [Drv.compileAll, Option.bind_eq_some_iff] at h
+    obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
+    exact compileAll_sureDom l c1 log1 c' log' (fun so hso => hord so (List.mem_cons_of_mem _ hso)) h2
+      (compileScc_sureDom (hord (scc, order) List.mem_cons_self) h1 hd)
+
+/-- The cut keeps (SURE-DOM). -/
+theorem pruneC_sureDom {c0 c : Drv.Cache} (keep : List Bell) (h0 : SureDom c0) (h : SureDom c) :
+    SureDom (pruneC c0 c keep) := by
+  intro b hb
+  unfold pruneC at hb ⊢
+  rw [get_filter_key (fun b => (Drv.get c0.sure b).isSome || decide (b ∈ keep))] at hb
+  rw [get_filter_key (fun b => (Drv.get c0.nary b).isSome || decide (b ∈ keep))]
+  split at hb
+  · rename_i hp
+    simp only [Bool.or_eq_true, decide_eq_true_eq] at hp
+    have hq : ((Drv.get c0.nary b).isSome || decide (b ∈ keep)) = true := by
+      simp only [Bool.or_eq_true, decide_eq_true_eq]
+      exact hp.imp (h0 b) id
+    rw [if_pos hq]
+    exact h b hb
+  · cases hb
+
+theorem demandScc_dom {T : Drv.Tab} {n : Nat} {pl : List (List Bell × List Bell)} {roots : List Bell}
+    {c : Drv.Cache} {u : Drv.Cache × List Drv.Ev} (hord : ∀ so ∈ pl, ∀ b ∈ so.2, b ∈ so.1)
+    (h : demandScc T n pl roots c = some u) (hd : SureDom c) : SureDom u.1 := by
+  unfold demandScc at h
+  obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.mp h
+  have e := compileAllD_fst T n pl c []
+  rw [hq] at e
+  exact pruneC_sureDom _ hd (compileAll_sureDom pl c [] q.1.1 q.1.2 hord e.symm hd)
+
+theorem demandRun_dom {T : Drv.Tab} {n : Nat} {pl : List (List Bell × List Bell)} {cands scc order : List Bell}
+    {func : Bell} {c : Drv.Cache} {u : Straight TM × Drv.Cache × List Drv.Ev}
+    (hord : ∀ so ∈ pl, ∀ b ∈ so.2, b ∈ so.1) (hord2 : ∀ b ∈ order, b ∈ scc)
+    (h : demandRun T n pl cands scc order func c = some u) (hd : SureDom c) : SureDom u.2.1 := by
+  unfold demandRun at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨v, hv, rfl⟩ := Option.map_eq_some_iff.mp h
+  have e := compileAllD_fst T n pl c []
+  rw [hq] at e
+  have h1 := compileAll_sureDom pl c [] q.1.1 q.1.2 hord e.symm hd
+  unfold Drv.compileUnary at hv
+  obtain ⟨r, hr, hv⟩ := Option.bind_eq_some_iff.mp hv
+  obtain ⟨nm, -, hv⟩ := Option.bind_eq_some_iff.mp hv
+  obtain ⟨s, -, rfl⟩ := Option.map_eq_some_iff.mp hv
+  exact pruneC_sureDom _ hd (compileScc_sureDom hord2 hr h1)
+
+/-- The write-back of a table with (SURE-DOM) into a cache with (SURE-DOM). -/
+theorem sureDom_writeBack {c : PokeM.Cache M TM (CRX M)} {w : Drv.Cache} (h0 : SureDom (cacheOf c))
+    (hw : SureDom w) :
+    SureDom ⟨Treap.tap (writeBack w.nary c.nary), Treap.tap (writeBack w.sure c.rest.sure)⟩ := by
+  intro b hb
+  have hb' : (Treap.get (writeBack w.sure c.rest.sure) b).isSome = true := tap_isSome hb
+  rw [get_writeBack] at hb'
+  refine isSome_tap ?_
+  rw [get_writeBack]
+  rcases isSome_or_elim hb' with h1 | h1
+  · exact isSome_or_l (hw b h1)
+  · exact isSome_or_r (tap_isSome (h0 b (isSome_tap h1)))
+
+/-- The second order of an SCC of a plan of the instance holds members only. -/
+theorem planX_ord {T : Drv.Tab} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
+    (n : Nat) (b : Bell) :
+    ∀ so, so ∈ plan T (ordX sccFuelX L j sccs scc) n b → ∀ x ∈ so.2, x ∈ so.1 := by
+  intro so hso x hx
+  obtain ⟨k, -, rfl⟩ := plan_mem (T := T) (S := ordX sccFuelX L j sccs scc) (Q := fun _ => True)
+    (fun _ _ _ _ => trivial) n b trivial so hso
+  exact (sccOrd_mem _ _ k x).mp hx
+
+/-- **`+compile-scc` of the instance keeps (SURE-DOM).** -/
+theorem sccArmX_dom {fC : UnaFuel M R} {L : LongB M} {j : JX M R} {scc : M Bell Unit}
+    {c : PokeM.Cache M TM (CRX M)} {h : H} {u : M Bell (Straight TM) × PokeM.Cache M TM (CRX M)}
+    (hd : SureDom (cacheOf c)) (hu : sccArmX sccFuelX fC scc L j h c = some u) : SureDom (cacheOf u.2) := by
+  unfold sccArmX at hu
+  cases hh : (tapKeys scc).head? with
+  | none =>
+    simp only [hh, Option.some.injEq] at hu
+    subst hu
+    exact hd
+  | some func =>
+    simp only [hh] at hu
+    obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+    unfold sccRunX at hw
+    exact sureDom_writeBack hd (demandScc_dom (planX_ord _ func) hw hd)
+
+/-- **`+compile-unary` of the instance keeps (SURE-DOM)**, at a `func` of the SCC handed. -/
+theorem unaryArmX_dom {fU : UnaFuel M R} {L : LongB M} {j : JX M R} {scc : M Bell Unit} {func : Bell}
+    {c : PokeM.Cache M TM (CRX M)} {h : H}
+    {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)} (hfm : func ∈ tapKeys scc)
+    (hd : SureDom (cacheOf c)) (hu : unaryArmX sccFuelX fU func scc L j h c = some u) :
+    SureDom (cacheOf u.2) := by
+  unfold unaryArmX at hu
+  obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+  unfold unaryRunX at hw
+  refine sureDom_writeBack hd (demandRun_dom (fun so hso => ?_) (fun b hb => ?_) hw hd)
+  · unfold planU at hso
+    obtain ⟨k, -, hso⟩ := List.mem_flatMap.mp hso
+    exact planX_ord _ k so hso
+  · have hb' := (sccOrd_mem _ _ func b).mp hb
+    have e : sccX sccFuelX L c.sccs scc func = tapKeys scc := by simp [sccX, hfm]
+    rw [e] at hb'
+    exact hb'
+
 /-! ## The invariant -/
 
 /-- **The invariant with `Whole`**: `InvXS`, and `nary.cache` holds whole classes of the code table. -/
 structure InvXW (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
   inv : InvXS lib RG st
   whole : WholeX st.long.code st.cache.nary
+  /-- (SURE-DOM), run twenty-five: a bell with a sure need in `sure.cache` has a straight in `nary.cache` -/
+  dom : SureDom (cacheOf st.cache)
+  /-- run twenty-five (track OPT's clause `one`): a straight of `mono.cache` takes the whole subject, in one
+  argument (`MonoThis.lean`) -/
+  one : ∀ b s, Treap.get st.cache.mono b = some s → s.need = NeedOrd.this ∧ s.nargs = 1
 
 theorem invXW_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
     InvXW lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
       ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
   inv := invXS_empty lib hR hot
   whole := wholeX_empty _
+  dom := fun b hb => by
+    have := tap_isSome hb
+    simp [Treap.get_empty] at this
+  one := fun b s h => by simp [Treap.get_empty] at h
 
 /-- **FIN's `Whole` of the cache of the driver at a state with `InvXW`**, at the SCC of any bell. -/
 theorem whole_of {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
@@ -592,13 +717,113 @@ theorem whole_of {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)
   obtain ⟨k1, k2⟩ := (hs.1 b k).mp hk
   exact isSome_tap (hI.whole a k (a2.trans k1) (k2.trans a1) (tap_isSome h))
 
+/-- **The compile step of a poke keeps (SURE-DOM) when it returns.** -/
+theorem stepKeepsDom {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+    (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
+    SureDom (cacheOf p.2.cache) := by
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', -, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  show SureDom (cacheOf p0.2)
+  rw [hA.sccOf] at hq
+  have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
+  have hJ := hI.inv.inv.inv.inv
+  have hscc : ∀ x, Treap.has q.1 x = true ↔ CReach st.long.code b x ∧ CReach st.long.code x b := by
+    cases hg : Treap.get st.cache.sccs b with
+    | some s0 =>
+      have e : q = (s0, st.cache.sccs) := by
+        unfold sccArmF at hq'
+        simp only [hg, Option.some.injEq] at hq'
+        exact hq'.symm
+      subst e
+      exact hJ.sccs.cls b s0 hg
+    | none => exact (sccArmF_miss hJ.sccs.closed hJ.callsIn hg hq').1
+  have hd1 : SureDom (cacheOf ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) := hI.dom
+  cases m with
+  | true =>
+    simp only [if_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact hI.dom
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      rw [hA.unary] at hu
+      have hfm : b ∈ tapKeys q.1 :=
+        (mem_tapKeys q.1 b).mpr ((has_iff q.1 b).mp ((hscc b).mpr ⟨CReach.refl _, CReach.refl _⟩))
+      exact unaryArmX_dom (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hfm hd1 hu
+  | false =>
+    simp only [Bool.false_eq_true, if_false] at hp0
+    unfold compiledNary at hp0
+    split at hp0
+    · cases hp0
+      exact hI.dom
+    · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+      obtain ⟨s0, hs0, e⟩ := Option.map_eq_some_iff.mp hp0
+      cases e
+      rw [hA.scc] at hu
+      exact sccArmX_dom (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hd1 hu
+
+/-- **The compile step of a poke keeps the clause `one`**: `+compiled-mono` puts the straight of `+compile-unary`
+(`unaryArmX_this`) and nothing else into `mono.cache`; `+compiled-nary` does not write there. -/
+theorem stepKeepsOne {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+    (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
+    ∀ k s, Treap.get p.2.cache.mono k = some s → s.need = NeedOrd.this ∧ s.nargs = 1 := by
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', -, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  show ∀ k s, Treap.get p0.2.mono k = some s → s.need = NeedOrd.this ∧ s.nargs = 1
+  cases m with
+  | true =>
+    simp only [if_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact hI.one
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      rw [hA.unary] at hu
+      have ht := unaryArmX_this hu
+      unfold unaryArmX at hu
+      obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+      intro k s hk
+      simp only [Treap.get_put] at hk
+      split at hk
+      · cases hk
+        exact ht
+      · exact hI.one k s hk
+  | false =>
+    simp only [Bool.false_eq_true, if_false] at hp0
+    unfold compiledNary at hp0
+    split at hp0
+    · cases hp0
+      exact hI.one
+    · obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+      obtain ⟨s0, hs0, e⟩ := Option.map_eq_some_iff.mp hp0
+      cases e
+      rw [hA.scc] at hu
+      unfold sccArmX at hu
+      split at hu
+      · cases hu
+        exact hI.one
+      · obtain ⟨w, hw, rfl⟩ := Option.map_eq_some_iff.mp hu
+        exact hI.one
+
 /-- **The compile step of a poke keeps `InvXW` when it returns.** -/
 theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
     (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
     {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
     {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
     InvXW lib RG p.2 := by
-  refine ⟨stepKeepsS hA hsoft ho opt hI.inv h, ?_⟩
+  refine ⟨stepKeepsS hA hsoft ho opt hI.inv h, ?_, stepKeepsDom hA opt hI h, stepKeepsOne hA opt hI h⟩
   unfold compileStepF at h
   obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
   obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
@@ -683,7 +908,7 @@ theorem fullKeepsW (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
   obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
   have hI1 : InvXW lib RG ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
     ⟨⟨scanKeepsD A0 hfast hX hI.inv.inv hk, hI.inv.sure⟩,
-      wholeX_scan hold hJ.callsIn hI.inv.inv.naryK hI.whole⟩
+      wholeX_scan hold hJ.callsIn hI.inv.inv.naryK hI.whole, hI.dom, hI.one⟩
   split at hp
   · cases hp
     exact hI1
@@ -701,13 +926,28 @@ theorem fastKeepsW (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fa
   obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp
   cases hp'
   have hc := fastPokeN_cache hq
-  refine ⟨h0, ?_⟩
-  show WholeX st.long.code q.2.nary
-  rcases hc with e | e
-  · rw [e]
-    exact hI.whole
-  · rw [e]
-    exact fun a k _ _ h => by simp [dropCache, Treap.get_empty] at h
+  refine ⟨h0, ?_, ?_, ?_⟩
+  · show WholeX st.long.code q.2.nary
+    rcases hc with e | e
+    · rw [e]
+      exact hI.whole
+    · rw [e]
+      exact fun a k _ _ h => by simp [dropCache, Treap.get_empty] at h
+  · show SureDom (cacheOf q.2)
+    rcases hc with e | e
+    · rw [e]
+      exact hI.dom
+    · rw [e]
+      intro b hb
+      have := tap_isSome hb
+      simp [dropCache, Treap.get_empty] at this
+  · show ∀ b s, Treap.get q.2.mono b = some s → s.need = NeedOrd.this ∧ s.nargs = 1
+    rcases hc with e | e
+    · rw [e]
+      exact hI.one
+    · rw [e]
+      intro b s h
+      simp [dropCache, Treap.get_empty] at h
 
 /-! ## The instance, and the full model-level reach -/
 
