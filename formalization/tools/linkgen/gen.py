@@ -459,7 +459,9 @@ def main():
             if ('bell%d_fol' % jj) not in g.cnt:
                 g.cnt['bell%d_fol' % jj] = 1
                 cb = g.rows[jj]
-                lout.append('/-- the formula of row %d: %s -/\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = %s := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, jj, g.nexpr(tail(cb), ldefs, memo)))
+                # track PIL: the formula has a name (`folJ`), so that a layer two states its theorem on it and the
+                # call sites of the nomm meet the same term
+                lout.append('/-- the formula of row %d: %s -/\ndef fol%d : Noun := %s\n\n@[link_gen] theorem bell%d_fol : (bellAt st tab %d).fol = fol%d := by kernel_rfl\n' % (jj, L.bell_name(d, cb), jj, g.nexpr(tail(cb), ldefs, memo), jj, jj, jj))
     with open(os.path.join(sdir, 'Links.lean'), 'w') as f:
         f.write('import %s.Ok\nimport lemmas.Link.Attr\n\n' % mod + HEAD % (note, name))
         chunks = [x.split()[2] for x in ldefs if x.startswith('noncomputable def n')]
