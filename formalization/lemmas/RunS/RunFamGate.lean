@@ -297,4 +297,164 @@ theorem FamHome.bond {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hso : 
     · omega
   · exact ⟨e, by rw [hso]; exact he, famF o e x hf⟩
 
+/-! ## A recorded request whose need holds registers that occur nowhere (thirty-eighth run)
+
+The gate of `+kern` and of `+collapse-lazy-atom` at a soft label records the need that `+sure-require-look`
+hands back with no op (`lop = ~`): a look into a `%none` leaf gives a NEW register and no op (the finding of the
+thirty-seventh run at the gate of `+lerf`), so the recorded need may hold registers that the entry's need does
+not hold.  `FamHome.record` asks that the recorded need is of registers of the family already; `FamHome.recordN`
+lets them also be registers that occur nowhere in the state (`Unused`), which join the family of that call. -/
+
+/-- The register occurs nowhere in the state: no block of the open code names it, it is no proxy and what no
+proxy stands for, and no open call has it in its need, as its product, as the source or in the need of a
+recorded request. -/
+structure Unused (s : GenSf TM) (x : Nat) : Prop where
+  blk : ∀ y b, HoonMap.get (unpM s.g) y = some b → x ∉ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin
+  nprox : HoonMap.get s.g.cond x = none
+  ndef : ∀ k e, HoonMap.get s.g.cond k = some e → e.1 ≠ x
+  call : ∀ y e', HoonMap.get s.soft y = some e' → x ∉ flattenNeed e'.ned ∧ (e'.kin = 0 → e'.pro ≠ x) ∧
+    ∀ q ∈ e'.req, unproxy s.g.cond q.1 ≠ x ∧ x ∉ flattenNeed q.2.1
+
+/-- A register at or above `re-gen` occurs nowhere. -/
+theorem Unused.of_ge {s : GenSf TM} (hok : StOK s) {x : Nat} (hx : s.g.re ≤ x) : Unused s x := by
+  have hcn : HoonMap.get s.g.cond x = none := by
+    cases e : HoonMap.get s.g.cond x with
+    | none => rfl
+    | some v => have := (hok.cond x v e).1; omega
+  refine ⟨fun y b hb hm => ?_, hcn, fun k e hk he => ?_, fun y e' he' => ⟨fun hm => ?_,
+    fun hk he => ?_, fun q hq => ⟨fun he => ?_, fun hm => ?_⟩⟩⟩
+  · obtain ⟨_, h2, h3⟩ := unpM_regs hok hb
+    rcases List.mem_append.1 hm with hm | hm
+    · obtain ⟨p, hp, hxp⟩ := List.mem_flatMap.1 hm
+      have := h2 p hp x hxp; omega
+    · have := h3 x hm; omega
+  · have := (hok.cond k e hk).2; omega
+  · have := (hok.soft.regs y e' he').1 x hm; omega
+  · have := (hok.soft.regs y e' he').2 hk; omega
+  · have := unproxy_lt hok (hok.soft.req y e' he' q hq).1; omega
+  · have := (hok.soft.req y e' he' q hq).2 x hm; omega
+
+/-- A register that occurs nowhere is in no family. -/
+theorem Unused.noFam {s : GenSf TM} {x : Nat} (h : Unused s x) : NoFam s x := fun o c hc hf => by
+  rcases hf with h1 | ⟨q, hq, h1⟩ | ⟨b, hb, h1⟩
+  · exact (h.call o c hc).1 h1
+  · exact ((h.call o c hc).2.2 q hq).2 h1
+  · obtain ⟨p, hp, hx⟩ := List.mem_flatMap.1 h1
+    exact h.blk o b hb (List.mem_append_left _ (List.mem_flatMap.2 ⟨p, hp, famOp_sub hx⟩))
+
+/-- **(FAM-HOME) across a recorded request whose need may hold registers that occur nowhere**: the call at `po`
+gets the request `q`; a register of its need is in the family of that call already or occurs nowhere in the
+state; its source, as the open code reads it, is in no family and is none of those registers.  Behind the step
+every family holds what it held, and a register of a family was in that family before or is one of the
+registers of `q` that occurred nowhere, in the family of the call at `po`. -/
+theorem FamHome.recordN {sa sb : GenSf TM} (h : FamHome sa) (hok : StOK sa) (hg : sb.g = sa.g) {po : Nat}
+    {c : SoftCall} {q : Nat × Need × Nat × Nat} (hc : HoonMap.get sa.soft po = some c)
+    (hpo : HoonMap.get sb.soft po = some { c with req := q :: c.req })
+    (hoth : ∀ o, o ≠ po → HoonMap.get sb.soft o = HoonMap.get sa.soft o)
+    (hsrc : NoFam sa (unproxy sa.g.cond q.1))
+    (hsrcN : ∀ x ∈ flattenNeed q.2.1, Unused sa x → unproxy sa.g.cond q.1 ≠ x)
+    (hned : ∀ x ∈ flattenNeed q.2.1, Fam sa po c x ∨ Unused sa x) :
+    FamHome sb ∧
+      (∀ o e x, HoonMap.get sa.soft o = some e → Fam sa o e x →
+        ∃ e', HoonMap.get sb.soft o = some e' ∧ Fam sb o e' x) ∧
+      ∀ o e' x, HoonMap.get sb.soft o = some e' → Fam sb o e' x →
+        (∃ e, HoonMap.get sa.soft o = some e ∧ Fam sa o e x) ∨
+          (o = po ∧ x ∈ flattenNeed q.2.1 ∧ Unused sa x) := by
+  have key : ∀ o e', HoonMap.get sb.soft o = some e' → ∃ e, HoonMap.get sa.soft o = some e ∧
+      e'.ned = e.ned ∧ e'.kin = e.kin ∧ e'.pro = e.pro ∧ e'.aux = e.aux ∧ e'.plain = e.plain ∧
+      (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) ∧ (∀ q' ∈ e.req, q' ∈ e'.req) := by
+    intro o e' he'
+    by_cases ho : o = po
+    · rw [ho, hpo] at he'
+      cases he'
+      exact ⟨c, by rw [ho]; exact hc, rfl, rfl, rfl, rfl, rfl,
+        fun q' hq' => (List.mem_cons.1 hq').elim (fun e => Or.inr ⟨ho, rfl, e⟩) Or.inl,
+        fun q' hq' => List.mem_cons_of_mem _ hq'⟩
+    · rw [hoth o ho] at he'
+      exact ⟨e', he', rfl, rfl, rfl, rfl, rfl, fun q' hq' => Or.inl hq', fun q' hq' => hq'⟩
+  have key2 : ∀ o e, HoonMap.get sa.soft o = some e → ∃ e', HoonMap.get sb.soft o = some e' := by
+    intro o e he
+    by_cases ho : o = po
+    · exact ⟨_, by rw [ho]; exact hpo⟩
+    · exact ⟨e, by rw [hoth o ho]; exact he⟩
+  have famB : ∀ o e' e x, HoonMap.get sa.soft o = some e → e'.ned = e.ned →
+      (∀ q' ∈ e'.req, q' ∈ e.req ∨ (o = po ∧ e = c ∧ q' = q)) → Fam sb o e' x →
+      Fam sa o e x ∨ (o = po ∧ x ∈ flattenNeed q.2.1 ∧ Unused sa x) := by
+    intro o e' e x he hn hr hf
+    rcases hf with h1 | ⟨q', hq', h1⟩ | ⟨b, hb, h1⟩
+    · exact Or.inl (Or.inl (by rw [← hn]; exact h1))
+    · rcases hr q' hq' with h2 | ⟨h2, h3, h4⟩
+      · exact Or.inl (Or.inr (Or.inl ⟨q', h2, h1⟩))
+      · rw [h4] at h1
+        rcases hned x h1 with h5 | h5
+        · rw [h2, h3]; exact Or.inl h5
+        · exact Or.inr ⟨h2, h1, h5⟩
+    · exact Or.inl (Or.inr (Or.inr ⟨b, by rw [← hg]; exact hb, h1⟩))
+  have famF : ∀ o e' e x, e'.ned = e.ned → (∀ q' ∈ e.req, q' ∈ e'.req) → Fam sa o e x → Fam sb o e' x := by
+    intro o e' e x hn hr hf
+    rcases hf with h1 | ⟨q', hq', h1⟩ | ⟨b, hb, h1⟩
+    · exact Or.inl (by rw [hn]; exact h1)
+    · exact Or.inr (Or.inl ⟨q', hr q' hq', h1⟩)
+    · exact Or.inr (Or.inr ⟨b, by rw [hg]; exact hb, h1⟩)
+  refine ⟨fun o e' he' x hf => ?_, fun o e x he hf => ?_, fun o e' x he' hf => ?_⟩
+  · obtain ⟨e, he, hn, hk, hp, ha, hpl, hr, hr2⟩ := key o e' he'
+    rcases famB o e' e x he hn hr hf with hf0 | ⟨hpo', hxq, U⟩
+    · have H := h o e he x hf0
+      have nf : ¬ NoFam sa x := fun n => n o e he hf0
+      refine ⟨fun y b hb hnh hx => H.blk y b (by rw [← hg]; exact hb) (fun hh => hnh (by
+          unfold HomeB at hh ⊢
+          rw [hpl, hk, ha]
+          exact hh)) hx,
+        fun ep body b hk2 ha2 hb hx => H.epi ep body b (by rw [← hk]; exact hk2) (by rw [← ha]; exact ha2)
+          (by rw [← hg]; exact hb) hx,
+        fun y e2' he2' q' hq' => ?_, fun y e2' he2' hne => ?_, fun y e2' he2' hk2 => ?_,
+        by rw [hg]; exact H.nprox, fun k d hk2 => H.ndef k d (by rw [← hg]; exact hk2),
+        fun y e2' he2' hne q' hq' => ?_⟩
+      · obtain ⟨e2, he2, _, _, _, _, _, hr', _⟩ := key y e2' he2'
+        rw [hg]
+        rcases hr' q' hq' with h2 | ⟨_, _, h4⟩
+        · exact H.src y e2 he2 q' h2
+        · rw [h4]; exact fun e0 => nf (e0 ▸ hsrc)
+      · obtain ⟨e2, he2, hn2, _⟩ := key y e2' he2'
+        rw [hn2]; exact H.ned y e2 he2 hne
+      · obtain ⟨e2, he2, _, hk', hp', _⟩ := key y e2' he2'
+        rw [hp']; exact H.pro y e2 he2 (by rw [← hk']; exact hk2)
+      · obtain ⟨e2, he2, _, _, _, _, _, hr', _⟩ := key y e2' he2'
+        rcases hr' q' hq' with h2 | ⟨h2, h3, h4⟩
+        · exact H.oth y e2 he2 hne q' h2
+        · rw [h4]
+          intro hx
+          rcases hned x hx with h5 | h5
+          · exact Fam.apart h hok he hc (fun e0 => hne (by rw [h2, e0])) hf0 h5
+          · exact nf h5.noFam
+    · refine ⟨fun y b hb _ hx => U.blk y b (by rw [← hg]; exact hb) hx,
+        fun ep body b _ _ hb hx => U.blk ep b (by rw [← hg]; exact hb) ?_,
+        fun y e2' he2' q' hq' => ?_, fun y e2' he2' _ => ?_, fun y e2' he2' hk2 => ?_,
+        by rw [hg]; exact U.nprox, fun k d hk2 => U.ndef k d (by rw [← hg]; exact hk2),
+        fun y e2' he2' hne q' hq' => ?_⟩
+      · rcases List.mem_append.1 hx with hx | hx
+        · obtain ⟨p, hp', hxp⟩ := List.mem_flatMap.1 hx
+          exact List.mem_append_left _ (List.mem_flatMap.2 ⟨p, List.dropLast_subset _ hp', hxp⟩)
+        · exact List.mem_append_right _ hx
+      · obtain ⟨e2, he2, _, _, _, _, _, hr', _⟩ := key y e2' he2'
+        rw [hg]
+        rcases hr' q' hq' with h2 | ⟨_, _, h4⟩
+        · exact ((U.call y e2 he2).2.2 q' h2).1
+        · rw [h4]; exact hsrcN x hxq U
+      · obtain ⟨e2, he2, hn2, _⟩ := key y e2' he2'
+        rw [hn2]; exact (U.call y e2 he2).1
+      · obtain ⟨e2, he2, _, hk', hp', _⟩ := key y e2' he2'
+        rw [hp']; exact (U.call y e2 he2).2.1 (by rw [← hk']; exact hk2)
+      · obtain ⟨e2, he2, _, _, _, _, _, hr', _⟩ := key y e2' he2'
+        rcases hr' q' hq' with h2 | ⟨h2, _, _⟩
+        · exact ((U.call y e2 he2).2.2 q' h2).2
+        · exact absurd (h2.trans hpo'.symm) hne
+  · obtain ⟨e', he'⟩ := key2 o e he
+    obtain ⟨e0, he0, hn, _, _, _, _, _, hr2⟩ := key o e' he'
+    rw [he] at he0
+    cases he0
+    exact ⟨e', he', famF o e' e x hn hr2 hf⟩
+  · obtain ⟨e, he, hn, _, _, _, _, hr, _⟩ := key o e' he'
+    exact (famB o e' e x he hn hr hf).imp (fun h1 => ⟨e, he, h1⟩) id
+
 end Formalization.SkaModel.RunSpec
