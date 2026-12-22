@@ -88,7 +88,7 @@ structure CutS (B org src x : Nat) (N : List Nat) (got : SoftGot) (g : Comp.Gen 
   cov : ∀ r ∈ N, r ∈ ops.filterMap aliasDst ∨ ∃ t ∈ tops, r ∈ flattenNeed t.2.2
   topr : ∀ t ∈ tops, ∀ r ∈ flattenNeed t.2.2, r ∈ N ∧ r ∉ ops.filterMap aliasDst
   topnd : (tops.flatMap fun t => flattenNeed t.2.2).Nodup
-  tsrc : ∀ t ∈ tops, t.2.1 = src ∨ t.2.1 ∈ ops.filterMap aliasDst ∨
+  tsrc : ∀ t ∈ tops, t.2.1 = src ∨ (t.2.1 ∈ ops.filterMap aliasDst ∧ B ≤ t.2.1) ∨
     ∃ y, 2 * x ≤ y ∧ got.lookup (org, y) = some t.2.1
   rd : RdOK (fun r => r = src ∨ ∃ y, 2 * x ≤ y ∧ got.lookup (org, y) = some r) ops
   tab : ∀ key v, got'.lookup key = some v → got.lookup key = some v ∨ v ∈ ops.filterMap aliasDst
@@ -323,9 +323,10 @@ theorem cutS_join {B org src x : Nat} {pr Nh Nt : List Nat} {pfx celL hedL talL 
         | false => rw [(nH hu).2] at ht; exact absurd ht List.not_mem_nil
       rcases SH.tsrc t ht with c | c | ⟨y, hy, c⟩
       · rcases hrhD hu with d | d
-        · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inl (by rw [c]; exact d)))))
+        · exact Or.inr (Or.inl ⟨(mem_all _).2 (Or.inr (Or.inl (by rw [c]; exact d))), by
+            have := (cH rh d).2.1; rw [c]; omega⟩)
         · exact Or.inr (Or.inr ⟨2 * x, Nat.le_refl _, by rw [c]; exact d⟩)
-      · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inr (Or.inl c)))))
+      · exact Or.inr (Or.inl ⟨(mem_all _).2 (Or.inr (Or.inr (Or.inl c.1))), c.2⟩)
       · rcases look2 _ _ c with ⟨_, e, _⟩ | ⟨_, e, _⟩ | c
         · simp only [Prod.mk.injEq, true_and] at e; omega
         · simp only [Prod.mk.injEq, true_and] at e; omega
@@ -336,15 +337,17 @@ theorem cutS_join {B org src x : Nat} {pr Nh Nt : List Nat} {pfx celL hedL talL 
         | false => rw [(nT hu).2] at ht; exact absurd ht List.not_mem_nil
       rcases ST.tsrc t ht with c | c | ⟨y, hy, c⟩
       · rcases hrtD hu with d | d
-        · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inr (Or.inr (Or.inl (by rw [c]; exact d)))))))
+        · exact Or.inr (Or.inl ⟨(mem_all _).2 (Or.inr (Or.inr (Or.inr (Or.inl (by rw [c]; exact d))))), by
+            have := (cT rt d).2.1; rw [c]; omega⟩)
         · exact Or.inr (Or.inr ⟨2 * x + 1, by omega, by rw [c]; exact d⟩)
-      · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inr (Or.inr (Or.inr c))))))
-      · rcases SH.tab _ _ c with c | c
+      · exact Or.inr (Or.inl ⟨(mem_all _).2 (Or.inr (Or.inr (Or.inr (Or.inr c.1)))), c.2⟩)
+      · have hB3 := SH.gotB _ _ c
+        rcases SH.tab _ _ c with c | c
         · rcases look2 _ _ c with ⟨_, e, _⟩ | ⟨_, e, _⟩ | c
           · simp only [Prod.mk.injEq, true_and] at e; omega
           · simp only [Prod.mk.injEq, true_and] at e; omega
           · exact Or.inr (Or.inr ⟨y, by omega, c⟩)
-        · exact Or.inr (Or.inl ((mem_all _).2 (Or.inr (Or.inr (Or.inl c)))))
+        · exact Or.inr (Or.inl ⟨(mem_all _).2 (Or.inr (Or.inr (Or.inl c))), hB3⟩)
   · -- rd
     have rP : RdOK (fun r => r = src ∨ ∃ y, 2 * x ≤ y ∧ got.lookup (org, y) = some r) pfx := by
       rcases hpfx with ⟨e, _⟩ | ⟨r, e, _⟩ <;> rw [e]
@@ -635,7 +638,7 @@ structure CutsS (B : Nat) (S : Nat → Prop) (N : List Nat) (g : Comp.Gen TM) (o
   cov : ∀ r ∈ N, r ∈ ops.filterMap aliasDst ∨ ∃ t ∈ tops, r ∈ flattenNeed t.2.2
   topr : ∀ t ∈ tops, ∀ r ∈ flattenNeed t.2.2, r ∈ N ∧ r ∉ ops.filterMap aliasDst
   topnd : (tops.flatMap fun t => flattenNeed t.2.2).Nodup
-  tsrc : ∀ t ∈ tops, S t.2.1 ∨ t.2.1 ∈ ops.filterMap aliasDst
+  tsrc : ∀ t ∈ tops, S t.2.1 ∨ (t.2.1 ∈ ops.filterMap aliasDst ∧ B ≤ t.2.1)
   rd : RdOK S ops
   tab : ∀ key v, got.lookup key = some v → v ∈ ops.filterMap aliasDst ∧ B ≤ v
   topk : ∀ t ∈ tops, ∀ a b c d, t.2.2 ≠ Need.lax a b c d
@@ -742,11 +745,11 @@ theorem softCuts_static (B : Nat) (S : Nat → Prop) (axs : List (Nat × Nat)) (
       · intro t' ht'
         rw [List.filterMap_append]
         rcases List.mem_append.1 ht' with ht' | ht'
-        · exact (hI.tsrc t' ht').imp id (List.mem_append_left _)
+        · exact (hI.tsrc t' ht').imp id (fun c => ⟨List.mem_append_left _ c.1, c.2⟩)
         · rcases C.tsrc t' ht' with c | c | ⟨y, _, c⟩
           · exact Or.inl (by rw [c]; exact (hS _ List.mem_cons_self).1)
-          · exact Or.inr (List.mem_append_right _ c)
-          · exact Or.inr (List.mem_append_left _ (hI.tab _ _ c).1)
+          · exact Or.inr ⟨List.mem_append_right _ c.1, c.2⟩
+          · exact Or.inr ⟨List.mem_append_left _ (hI.tab _ _ c).1, (hI.tab _ _ c).2⟩
       · refine RdOK.append hI.rd (RdOK.mono (fun x hx => ?_) C.rd)
         rcases hx with c | ⟨y, _, c⟩
         · exact Or.inl (by rw [c]; exact (hS _ List.mem_cons_self).1)
