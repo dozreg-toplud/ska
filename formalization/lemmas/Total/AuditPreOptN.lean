@@ -16,6 +16,8 @@ open Formalization.SkaModel.Total
 #check @walkPreB_iff
 #check @memberOpt_of
 
+#check @reqOps
+#print axioms reqOps_empty
 #print axioms preOptN_iff
 #print axioms runModel_true_sofp
 #print axioms walkPre_iff

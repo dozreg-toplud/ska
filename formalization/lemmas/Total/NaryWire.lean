@@ -41,7 +41,7 @@ def NaryQ (Q : Bell → Straight TM → Prop) (nary : Drv.Tbl (Straight TM)) : P
 /-- **A compile by arguments gives a straight with `Q`**, under the statics of the compile. -/
 def MemberQ (Q : Bell → Straight TM → Prop) : Prop :=
   ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
-    (out : MemOut TM), SndOK snd → Hinted env.cod nm → Called env nm → Axis10 nm →
+    (out : MemOut TM), SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
     memberDone env snd b nm keep was prev NeedOrd.none = some out → Q b out.str
 
 theorem memberQ_opt (h : MemberOpt) : MemberQ (fun _ s => OptOK s) :=
@@ -97,7 +97,7 @@ theorem doneMember_q (hQ : MemberQ Q) {T : Drv.Tab} {scc order : List Bell} (ht 
   rw [hinl] at h
   simp only [Option.bind_some, Option.map_eq_some_iff] at h
   obtain ⟨o, ho', rfl⟩ := h
-  exact hQ _ _ b nm keep _ _ o (sndOK_sndOf T.code) hh hca h10 ho'
+  exact hQ _ _ b nm keep _ _ o (sndOK_sndOf T.code) (sofOK_envOf T scc ml [] c) hh hca h10 ho'
 
 /-- The fold of the final pass: the straights it makes have `Q`. -/
 theorem finalFold_q (hQ : MemberQ Q) {T : Drv.Tab} {scc order : List Bell} (ht : TabOK T) (hm : Members T order)
