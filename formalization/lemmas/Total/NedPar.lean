@@ -1,7 +1,7 @@
 import lemmas.Total.SoftStepCases
 
 /-!
-# (NED-PAR), the weak form: a named premise of the step of kind `%mean` (track TOT, run twenty-five, task 1)
+# (NED-PAR) in the weak form and (NED-REQ): the two named premises of the step of kind `%mean` (track TOT, run twenty-five, task 1)
 
 The cold path of a deferred `%mean` (`softEmitMean`, Hoon 5411 to 5431) passes the callee's subject `rub` as an
 argument of a jump: the block `fail0` ends in `[%hop [~ rub] join]`.  `+soft-cons` returns as `rub` a register
@@ -43,5 +43,19 @@ def NedPar : Prop :=
     AllOK need s → HoonMap.get s.soft o = some c → c.kin = 2 →
     ∀ r, needRoot c.ned = some r → ∀ z bz, GFrom (rawG s.g) c.out z → HoonMap.get s.g.blocks z = some bz →
       r ∉ bz.par
+
+/-- **(NED-REQ)** (a NAMED PREMISE, track RN1's; found in run twenty-five): at a state of the invariant of the open
+calls, the register at the root of the callee's need of an open deferred `%mean` (kind 2) is no register of the
+need of a recorded request of ANOTHER open call.  The clause `MidN.args` asks it: `fail0` passes that register to
+the join block, and the registers of the needs of the requests that are not met yet may be passed by no jump (the
+flag path of their call makes them parameters).  Executed (run twenty-five, 19 sets, logs `T/t25/native/N-T*.log`):
+0 false of 31727 states, also for every register of the need of every open call (1008 states have two open calls
+or more; the control with the call's own requests bites, 2660 false); THIN at the root: no set has an open call of
+kind 2 with a request whose need is one register at the root. -/
+def NedReq : Prop :=
+  ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (o : Nat) (c : SoftCall),
+    AllOK need s → HoonMap.get s.soft o = some c → c.kin = 2 →
+    ∀ r, needRoot c.ned = some r → ∀ o' c', HoonMap.get s.soft o' = some c' → o' ≠ o →
+      ∀ q ∈ c'.req, r ∉ flattenNeed q.2.1
 
 end Formalization.SkaModel.Total
