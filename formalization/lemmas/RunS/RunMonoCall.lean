@@ -893,7 +893,8 @@ theorem mono_mid (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK libT
       (Or.inl (by have h2 : x < sa.g.re := hx; omega)))
     (fun h => absurd (show o < s1.g.bo from h) (by omega)) (E3.base (sa := rew s1 sa.g.re) rfl rfl)
     (fun _ => NJ3) (fun hs => BornP.same (s := rew s1 sa.g.re) hs X3.soft _)
-    (fun _ => FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he)), gb, ?_⟩
+    (fun _ => FamX.ofNone (s1 := rew s1 sa.g.re) hp1 hp3 (fun e he => by cases he))
+    (fun h => h.no.elim), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1812,7 +1813,7 @@ theorem two_monoH_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (fun h => absurd (show callBlock < sa.g.bo from h) (by have h' : sa.g.bo ≤ callBlock := hoge; omega))
     ((E3.base (sa := sa) rfl rfl).wide (fun _ _ h => h.elim)) (fun _ => NJ3)
     (fun hs => BornP.same (s := sa) hs X3.soft _)
-    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he))), ?_, gb⟩
+    (fun _ => FamX.ofNone hps hp3 (fun e he => by cases he)) (fun h => h.no.elim)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

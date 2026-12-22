@@ -705,6 +705,22 @@ theorem fiveS_famX {s1 : GenSf TM} (hok : StOK s1) (laz : Lazy LS) :
   · have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
     exact k2.noFam (hn x (by omega) (by omega))
 
+/-- (NAMES) of the three blocks of `fiveS`: they name new registers only. -/
+theorem fiveS_names {s1 : GenSf TM} (hok : StOK s1) (R E : Nat → Prop) : Names s1 (fiveS s1) R E := by
+  have hokA : StOK (reS (reS s1)) := StOK_re (StOK_re hok)
+  have hokD : StOK (doneS (reS (reS s1))) := (doneS_ext hokA []).ok
+  have hc : ∀ x, s1.g.re ≤ x → unproxy (doneS (reS (reS s1))).g.cond x = x := fun x hx =>
+    unproxy_fix (cond_none_of_ge hok hx)
+  have nE : Names (doneS (reS (reS s1))) (fiveS s1) (fun x => x = s1.g.re ∨ x = s1.g.re + 1) (fun _ => False) :=
+    Names.emitRe hokD hokD rfl (fun _ => rfl) rfl (Nat.le_refl _) _ (fun x hx => Or.inr (by
+      have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs, jmp0] using hx
+      rw [hc x (by omega)]; exact hx'))
+  exact ((Names.sameU (sa := s1) (sb := reS (reS s1)) rfl (fun _ => rfl) rfl R E).trans
+      (doneS_names hokA (fun _ => False) (fun _ => False))
+      (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) (Nat.le_refl _) (fun _ _ h => h.elim) (fun _ _ h => h.elim)).trans nE
+    (Nat.le_trans (by show s1.g.re ≤ s1.g.re + 1 + 1; omega) (doneS_ext hokA []).re_le) (doneS_ext hokA []).bo_le
+    (fun x hx h => by have h' : x = s1.g.re ∨ x = s1.g.re + 1 := h; omega) (fun _ _ h => h.elim)
+
 /-- The three blocks of `fiveS` write the two registers of the blocks of `%done` only. -/
 theorem fiveS_keep {s1 : GenSf TM} (hok : StOK s1) {x : Nat} (h : NoDef s1 x)
     (hx : x ≠ s1.g.re + 2 ∧ x ≠ s1.g.re + 3) : NoDef (fiveS s1) x := by
@@ -955,7 +971,7 @@ theorem five_done (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       exact ((((NoJmp.of_ge hok (show s1.g.bo ≤ s1.g.bo + 2 from Nat.le_add_right _ _)).same
         (s' := reS (reS (reS (reS s1)))) rfl rfl).emit _ (by simp [finTargets])).emit _
         (by simp [finTargets])).emit _ (by simp [finTargets, jmp0]))
-    (fun hs => BornP.same hs (by rfl) _) (fun _ => fiveS_famX hok _)).toFlat _, ?_, gb⟩
+    (fun hs => BornP.same hs (by rfl) _) (fun _ => fiveS_famX hok _) (fun _ => fiveS_names hok _ _)).toFlat _, ?_, gb⟩
   intro σ w subj rs fuel f hW hN hRA hDR hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
   cases fuel with

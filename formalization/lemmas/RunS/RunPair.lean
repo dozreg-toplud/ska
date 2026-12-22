@@ -147,6 +147,38 @@ theorem past_run {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s4 s5 : GenS
         · exact (List.pairwise_cons.1 hRA).1 r hr x b (mem_lazyRegs.2 (Or.inl hx)))
 
 set_option maxHeartbeats 1600000 in
+/-- **(NAMES) of a step that makes registers and emits one block** whose registers, as written, are new or
+registers of the sure need of the goal that are no proxies: what a case with two parts owes for the step in
+front of its parts (the twin of `FamX.ofEmit`). -/
+theorem Names.ofEmitNC {sa s : GenSf TM} {sur : Sure LS} (hoks : StOK s)
+    (hso : s.soft = sa.soft) (hU : ∀ x, HoonMap.get (unpM s.g) x = HoonMap.get (unpM sa.g) x)
+    (hcond : s.g.cond = sa.g.cond) (hbo : sa.g.bo ≤ s.g.bo) (b : Blob)
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
+      HoonMap.get sa.g.cond x = none ∧ (sa.g.re ≤ x ∨ x ∈ flattenNeed sur.ned)) :
+    Names sa (emitS s b) (fun x => x ∈ lazyRegs (ofSure sur)) (fun _ => False) := by
+  intro x ep hx hr hep _ hq
+  have h1 : Quiet s ep x := hq.sameU hso hU hcond
+  refine h1.emit hoks (Nat.lt_of_lt_of_le hep hbo) b (fun hm => ?_)
+  obtain ⟨y, hy, rfl⟩ := mem_regs_ren hm
+  rw [hcond] at hx hr
+  obtain ⟨hc, hy'⟩ := hb y hy
+  have e : unproxy sa.g.cond y = y := by simp [unproxy, hc]
+  rw [e] at hx hr
+  rcases hy' with h | h
+  · omega
+  · exact hr (by rw [lazyRegs_ofSure]; exact h)
+
+/-- The same from a state `sa` that is well formed (a register at or above `re-gen` is no proxy). -/
+theorem Names.ofEmit {sa s : GenSf TM} {sur : Sure LS} (hok : StOK sa) (hoks : StOK s)
+    (hso : s.soft = sa.soft) (hU : ∀ x, HoonMap.get (unpM s.g) x = HoonMap.get (unpM sa.g) x)
+    (hcond : s.g.cond = sa.g.cond) (hbo : sa.g.bo ≤ s.g.bo) (b : Blob)
+    (hb : ∀ x ∈ b.body.flatMap Opt.poleRegs ++ Opt.finRegs b.fin,
+      sa.g.re ≤ x ∨ (HoonMap.get sa.g.cond x = none ∧ x ∈ flattenNeed sur.ned)) :
+    Names sa (emitS s b) (fun x => x ∈ lazyRegs (ofSure sur)) (fun _ => False) :=
+  Names.emitRe hok hoks hso hU hcond hbo b (fun x hx => (hb x hx).imp id (fun ⟨hc, hm⟩ => by
+    have e : unproxy sa.g.cond x = x := by simp [unproxy, hc]
+    rw [e, lazyRegs_ofSure]; exact hm))
+
 /-- **The run of `p` toward the need of the subject, with the need of `q` riding, and `+copy`.**  `s1` is the
 state before the blocks of the call, `s3` the state after them (`CallExt`), `s5` the state after the run of `q` and
 `+past` with `nexFol` handed back.  The registers of the two goals' needs are new for `s1`.  Of `s1` itself the theorem takes
@@ -178,6 +210,7 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
       (Leaves → FamX s1 s3 (ofSure surG) (ofSure surQ) surP) →
+      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 s7 (ofSure surG) thG region nex) ∧ Ents E s7 nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (fuel : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -201,7 +234,10 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (thQ.there < s1.g.bo → thQ.there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ thQ.there → NoJmp s3 thQ.there) →
       (SoftTop s1 → BornP s1.g.bo s3 thQ.there) →
-      PostN1 s1 s7 (ofSure surG) thG region nex) := by
+      PostN1 s1 s7 (ofSure surG) thG region nex) ∧
+    (∀ surG : Sure LS, NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
+      Names s1 s7 (fun x => x ∈ lazyRegs (ofSure surG))
+        (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) := by
   have noE : ∀ {sur : Sure LS} {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
   have noB : ∀ {s : GenSf TM} {sur : Sure LS} {o : Nat}, SoftBlk s (ofSure sur) o → False :=
     fun ⟨_, hy, _⟩ => noE hy
@@ -467,13 +503,28 @@ theorem pair_tail (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
       (fun x hx => (rFol x hx).2)
       (fun e he => sp56 _ (eF ⟨e.o, e.sure, A 0, whole⟩ (List.mem_map.2 ⟨e, he, rfl⟩)).2) g3
     exact ⟨g7, f3.trans f7 r13⟩
-  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
+  -- the pass of (NAMES): the step in front, the two parts, `+copy`; the registers of the needs of the two parts
+  -- and of what they hand back are new for the state before the step in front
+  have NX : ∀ surG : Sure LS, NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
+      Names s1 s7 (fun x => x ∈ lazyRegs (ofSure surG))
+        (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o) := fun surG Lv hNm =>
+    (((hNm.trans (PQ.names Lv) r13 b13
+        (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hQr x h) (by omega))
+        (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (PP.names Lv) (by omega) (by omega)
+        (fun x hx h => by rw [lazyRegs_ofSure] at h; exact absurd (hPr x h).1 (by omega))
+        (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)).trans (copy_names h7 PP.ok CP (fun _ => False)) (by omega) (by omega)
+        (fun x hx h => by
+          rcases h with h | h
+          · exact absurd (rSub x h).1 (by omega)
+          · exact absurd (rFol x h).1 (by omega))
+        (fun _ _ h => h)).wide (fun _ _ h => h) (fun _ _ h => h.elim)
+  refine ⟨hpre.same L.soft hp6, fun surG thG hJ hD hG' hE hN hB hFX hNm => ⟨⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs)⟩, fun Lv hG => FX surG Lv (hFX Lv) hG, fun h => h.no.elim⟩, ?_, ?_, PN0, JT,
+      fun hs => BT (hB hs)⟩, fun Lv hG => FX surG Lv (hFX Lv) hG, fun Lv => NX surG Lv (hNm Lv)⟩, ?_, ?_, PN0, JT,
     L.th_nojmp (NoJmp.of_ge PP.ok hth7), ET, BT, FX,
     fun surG thG hJ hD hG' hE hN hB => ⟨PN0 surG thG hD, JT _ hJ hG', fun _ => L.th_nojmp (NoJmp.of_ge PP.ok hth7),
       fun _ => ET _ hE ⟨(Nat.lt_or_ge thQ.there s1.g.bo).elim (fun a => Or.inr (hG' a)) Or.inl, hN⟩,
-      fun hs => BT (hB hs)⟩⟩
+      fun hs => BT (hB hs)⟩, NX⟩
   · -- the class of the need handed back
     intro x hx
     cases hs : HoonMap.get s7.sofp x.o with

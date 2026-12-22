@@ -132,7 +132,11 @@ theorem cons_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     (fun _ => by
       rw [hs3]
       exact FamX.ofEmit hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
-        (fun x hx => by simp [Opt.finRegs] at hx) (fun x hx => by cases hx) (fun x hx => by cases hx))).toFlat _,
+        (fun x hx => by simp [Opt.finRegs] at hx) (fun x hx => by cases hx) (fun x hx => by cases hx))
+    (fun _ => by
+      rw [hs3]
+      exact Names.emitRe hok hok rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => by simp [Opt.finRegs] at hx))).toFlat _,
     ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS

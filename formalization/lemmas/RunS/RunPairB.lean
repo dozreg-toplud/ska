@@ -109,6 +109,7 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ (jmp0 ob).there → NoJmp s3 (jmp0 ob).there) →
       (SoftTop s1 → BornP s1.g.bo s3 (jmp0 ob).there) →
       (Leaves → FamX s1 s3 (ofSure surG) (ofSure (lazyReg rQ)) (lazyReg rP)) →
+      (NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False)) →
       PostN s1 sb (ofSure surG) thG region nex) ∧ Ents E sb nex.laz ∧
     (∀ {σ : Type} (w : World σ) (subj : Noun) (rs : List Rider) (n : Nat) (f : Form),
       WOld w s1 (rs.map (·.1)) → NeedsOK s1 (rs.map (·.1)) → RidersApart rs →
@@ -138,7 +139,10 @@ theorem pairB_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
       ((jmp0 ob).there < s1.g.bo → (jmp0 ob).there = thG.there) →
       EJ s1.g.bo s1 s3 (fun t => t = thG.there) → (s1.g.bo ≤ (jmp0 ob).there → NoJmp s3 (jmp0 ob).there) →
       (SoftTop s1 → BornP s1.g.bo s3 (jmp0 ob).there) →
-      PostN1 s1 sb (ofSure surG) thG region nex) := by
+      PostN1 s1 sb (ofSure surG) thG region nex) ∧
+    (∀ surG : Sure LS, NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG)) (fun _ => False) →
+      Names s1 sb (fun x => x ∈ lazyRegs (ofSure surG))
+        (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) := by
   have rQe : ∀ r, r ∈ flattenNeed (lazyReg rQ : Sure LS).ned → r = rQ := fun r hr => by
     simpa [lazyReg, flattenNeed] using hr
   have rPe : ∀ r, r ∈ flattenNeed (lazyReg rP : Sure LS).ned → r = rP := fun r hr => by

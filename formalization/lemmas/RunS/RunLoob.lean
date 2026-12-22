@@ -332,7 +332,7 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [lazyRegs_ofSure] at hr
       rw [rQ r hr, hco3]; exact cond_none_of_ge hok (Nat.le_succ _)
-  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
+  obtain ⟨hpb, PP, gb, RUN, PN0, JT, NJ, ET, BT, FX, _, NX⟩ := pairB_core env code hpre hE rp rq p q hp hq region (fun o h => unpM_lt hok h) X0
     (hpre.same hso3 hp1) s1.g.re (s1.g.re + 1) s1.g.bo (Nat.le_succ _) (Nat.le_refl _) (by rw [hre3]; omega)
     (by omega) (by rw [hco3]; exact cond_none_of_ge hok (Nat.le_refl _))
     (by
@@ -370,7 +370,17 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         (fun x hx => Or.inl (by
           have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
           omega)))
-      (FamG.ofSureFree hH (fun x hx => by cases hx))), ?_, gb⟩
+      (FamG.ofSureFree hH (fun x hx => by cases hx)))
+    (fun Lv => (NX Sure.bunt Lv (by
+      rw [hs3]
+      exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+        (Nat.le_refl _) _
+        (fun x hx => by
+          have hx' : x = s1.g.re ∨ x = s1.g.re + 1 := by simpa [Opt.finRegs, Opt.jmpRegs] using hx
+          rcases hx' with rfl | rfl
+          · exact Or.inl (Nat.le_refl _)
+          · exact Or.inl (Nat.le_succ _)))).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA _ hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -693,6 +703,23 @@ theorem doneS_ext {s : GenSf TM} (hok : StOK s) (region : List Nat) : CallExt s 
   · intro t ht; simp [finTargets] at ht
 
 /-- The two blocks of `%done` name new registers: a step of the families (thirty-eighth run). -/
+theorem doneS_names {s : GenSf TM} (hok : StOK s) (R E : Nat → Prop) : Names s (doneS s) R E := by
+  have ok1 : StOK (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) :=
+    (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
+      (by intro x hx; simp [Opt.blockDefs, Opt.aliasDst] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
+      (by intro x hx; simp [Opt.poleRegs, Opt.finRegs] at hx; rw [hx]; show s.g.re < s.g.re + 1 + 1; omega)
+      (by intro t ht; simp [finTargets] at ht)).ok
+  have n1 : Names s (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) R E :=
+    Names.emitRe hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+      (fun x hx => Or.inl (by simp [Opt.poleRegs, Opt.finRegs] at hx; omega))
+  have n2 : Names (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) (doneS s)
+      (fun x => x = s.g.re + 1) (fun _ => False) :=
+    Names.emitRe ok1 ok1 rfl (fun _ => rfl) rfl (Nat.le_refl _) _ (fun x hx => Or.inr (by
+      have e : x = s.g.re + 1 := by simpa [Opt.poleRegs, Opt.finRegs] using hx
+      rw [e]; exact unproxy_ge hok (Nat.le_succ _)))
+  exact n1.trans n2 (by show s.g.re ≤ s.g.re + 1 + 1; omega) (Nat.le_succ _)
+    (fun x hx h => by have h' : x = s.g.re + 1 := h; omega) (fun _ _ h => h.elim)
+
 theorem doneS_fam {s : GenSf TM} (hok : StOK s) (hH : FamHome s) : FamHome (doneS s) ∧ FamFr s (doneS s) := by
   have ok1 : StOK (emitS (reS (reS s)) ⟨[], [Pole.imm (A 0) s.g.re], Termin.don s.g.re⟩) :=
     (((CallExt.refl hok []).re.re).emit _ (by intro t ht; simp [finTargets] at ht)
@@ -757,9 +784,10 @@ theorem Post.after_ext {sa s2 sb : GenSf TM} {goal' : CGoalL LS} {region : List 
     (hJ : Jmps sa s2 NoT) (hD : Defs sa s2 NoT)
     (hN : ∀ t, NoJmp sa t → NoJmp s2 t) (hO : ∀ t, PickT goal' t → Own s2 t) (hE : EJ sa.g.bo sa s2 NoT)
     (hB : SoftTop sa → ∀ t, BornP sa.g.bo s2 t)
-    (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2) :
+    (hF : FamHome sa → FamHome s2 ∧ FamFr sa s2)
+    (hNm : Names sa s2 (fun _ => False) (fun _ => False)) :
     Post sa sb CGoalL.done region nex where
-  names := fun h => h.no.elim
+  names := fun Lv => hNm.trans (P.names Lv) X.re_le X.bo_le (fun _ _ h => h) (fun _ _ h => h)
   fam := fun Lv hH => by
     obtain ⟨h2, f2⟩ := hF hH
     obtain ⟨g, f⟩ := P.fam Lv h2
@@ -847,7 +875,7 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
         · split at hb
           · cases hb; simp [finTargets] at ht
           · have := (hok.lab o b hb).1; omega))
-    (fun hs t => BornP.same hs (by rfl) t) (fun hH => doneS_fam hok hH), ?_⟩
+    (fun hs t => BornP.same hs (by rfl) t) (fun hH => doneS_fam hok hH) (doneS_names hok _ _), ?_⟩
   · rcases ht with rfl | rfl
     · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
         show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true

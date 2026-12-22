@@ -50,9 +50,11 @@ theorem CallExt.postN {s1 s3 : GenSf TM} {region : List Nat} (X : CallExt s1 s3 
     (hD : Defs s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))) (hO : NoDef s3 rA) (hNJ : NoJmp s3 ob)
     (hOw : Own s3 ob) (hEJ : EJ s1.g.bo s1 s3 (fun t => t = thG.there))
     (hB : SoftTop s1 → BornP s1.g.bo s3 ob)
-    (hF : Leaves → FamP s1 s3 (ofSure surG) (ofSure (lazyReg rA))) :
+    (hF : Leaves → FamP s1 s3 (ofSure surG) (ofSure (lazyReg rA)))
+    (hNm : NamesTodo → Names s1 s3 (fun x => x ∈ lazyRegs (ofSure surG))
+      (fun o => ∃ q ∈ entries (A 0) (ofSure surG) whole, q.o = o)) :
     PostN s1 s3 (ofSure surG) thG region ⟨ofSure (lazyReg rA), jmp0 ob⟩ where
-  names := fun h => h.no.elim
+  names := hNm
   fam := hF
   edges := fun _ => hEJ
   born := hB
@@ -288,7 +290,7 @@ theorem none_stepN {s : GenSf TM} {laz : Lazy LS} {th : Jmp} (region : List Nat)
         jumps := P0.jumps
         edges := P0.edges
         born := P0.born
-        names := fun h => h.no.elim
+        names := fun _ => Names.sameU (sa := s) (sb := reS s) rfl (fun _ => rfl) rfl _ _
         fam := fun _ hG => ⟨FamG.ofSureFree (FamHome.reSet.1 hG.1) (fun x hx => by
             have e : x = s.g.re := by simpa [flattenNeed] using hx
             rw [e]; exact fun o c hc hf => NoFam.of_ge hok (Nat.le_refl _) o c hc hf),
@@ -625,6 +627,13 @@ theorem four_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
           have e : x = s1.g.re := by simpa [lazyReg, flattenNeed] using hx
           omega))
         (fun x hx => by simp [Sure.bunt, flattenNeed] at hx) hG).1)
+      (fun _ => (Names.ofEmit (sa := s1) (s := reS s1) (sur := ⟨Need.this pro, HoonSet.empty⟩) hok1
+        (StOK_re hok1) rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => by
+          simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          rcases hx with rfl | rfl
+          · exact Or.inl (Nat.le_refl _)
+          · exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)).wide (fun _ _ h => h) (fun _ _ h => h.elim))
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region s1.g.re s1.g.bo (P1.then Pq)
     (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1032,6 +1041,7 @@ theorem three_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
         refine ⟨FamG.ofSureFree a4 (fun x hx => ?_), f3.trans f4 X12.re_le⟩
         have e : x = (forlS s1 r o).g.re := by simpa [lazyReg, flattenNeed] using hx
         rw [e]; exact k4.noFam (NoFam.of_ge hok2 (Nat.le_refl _)))
+      (fun h => h.no.elim)
   obtain ⟨hpb, PP, gb, RUN⟩ := oneB_next env code rp p hp region (forlS s1 r o).g.re (forlS s1 r o).g.bo
     (P1.then Pq) (hpre.same (s := s1) rfl hp1) h
   refine ⟨hpb, PP, ?_, gb⟩
@@ -1223,9 +1233,10 @@ back**: `PostN.then` of `RunSeven.lean` when the base state of the second has `r
 above `re-gen` of the first base. -/
 theorem PostN.then_rewN {sa s1 sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nq nex : NextL LS}
     {R : Nat} (hR1 : sa.g.re ≤ R) (Pq : PostN sa s1 laz th region nq)
-    (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : Leaves → FamP sa sb laz nex.laz) :
+    (Pp : PostN1 (rew s1 R) sb nq.laz nq.th region nex) (hF : Leaves → FamP sa sb laz nex.laz)
+    (hNm : NamesTodo → Names sa sb (fun x => x ∈ lazyRegs laz) (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o)) :
     PostN sa sb laz th region nex where
-  names := fun h => h.no.elim
+  names := hNm
   fam := hF
   born := fun hs => Pp.bornAfter (Pq.ok.lite.same rfl rfl rfl) (n := sa.g.bo) Pq.bo_le
     ((Pq.born hs).tail (s' := rew s1 R) rfl rfl)
@@ -1548,7 +1559,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
     · rw [lazyRegs_ofSure]; simp [lazyReg, flattenNeed]
     · rw [mem_regs_thisS hy]; exact hcz _ (by omega) (by omega)
     · rw [mem_regs_thisS hy]; exact hNd _ (by omega) (by omega)
-  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN⟩ := pairB_core env code hpre hE rp rq p q hp hq region
+  obtain ⟨hpb, _, gb, RUN, _, _, _, _, _, FX, PN, _⟩ := pairB_core env code hpre hE rp rq p q hp hq region
     (s1 := rew s1 sa.g.re) (fun x h => unpM_lt hok1 h) (X13.rew (by omega)) (hpre.same (s := s1) rfl hp1)
     sa.g.re (sa.g.re + 1) (forlS s1 r o).g.bo (Nat.le_succ _) (Nat.le_refl _)
     (by show sa.g.re < (forlS s1 r o).g.re; omega) (by omega) (hcz _ (Nat.le_refl _) (by omega))
@@ -1593,7 +1604,7 @@ theorem five_next (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
         rw [e]; exact hn _ (by omega) (by omega)
     obtain ⟨g7, f7⟩ := FX ⟨Need.this r, HoonSet.empty⟩ Lv hX (FamG.reSet.1 g1)
     exact ⟨g7, (f1.reR (N := sa.g.re)).trans f7 (Nat.le_refl _)⟩
-  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam, ?_, gb⟩
+  refine ⟨hpb, PostN.then_rewN (R := sa.g.re) (Nat.le_refl _) P1 PB hFam (fun h => h.no.elim), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.five
@@ -1966,7 +1977,14 @@ theorem five_next_none (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
           omega))
         (fun x hx => Or.inl (by
           have e : x = sa.g.re := by simpa [lazyReg, flattenNeed] using hx
-          omega)))).unsure
+          omega)))
+      (fun _ => Names.ofEmit (sa := sa) (s := reS (reS sa)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+        (Nat.le_refl _) _
+        (fun x hx => by
+          simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          rcases hx with rfl | rfl
+          · exact Or.inl (Nat.le_refl _)
+          · exact Or.inl (Nat.le_succ _)))).unsure
   refine ⟨hpb, PB, ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS

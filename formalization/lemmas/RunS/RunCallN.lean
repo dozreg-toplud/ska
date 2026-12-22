@@ -148,7 +148,10 @@ theorem kerf_then_rew {laz : Lazy LS} {th : Jmp} {region : List Nat} {sa s1 s7 :
           (KF.defs x (Nat.lt_of_lt_of_le hx hM) hn (NoDef.same (s := sa) (s' := rew sa M) hd rfl rfl rfl))
           rfl rfl rfl)
       once := P.once
-      names := fun h => h.no.elim
+      names := fun Lv x ep hx hn hep he hq =>
+        P.names Lv x ep hx (fun h => by have := mem_regs_thisS h; omega) (by show ep < s1.g.bo; omega)
+          (fun ⟨q, hq', _⟩ => noE hq')
+          (Quiet.reSet.1 (KF.names x ep (Nat.lt_of_lt_of_le hx hM) hn hep he (Quiet.reSet.1 hq)))
       fam := fun Lv hG => by
         obtain ⟨g1, f1⟩ := KF.fam (FamG.reSet.1 hG)
         obtain ⟨g7, f7⟩ := P.fam Lv (FamG.reSet.1 g1)
@@ -667,7 +670,17 @@ theorem call_mid (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
             · exact Or.inr ⟨hsc x h, Or.inr (hun x h).noFam⟩)
           (fun x hx => by cases hx) (fun x hx => Or.inr (Or.inr (hun x hx).noFam))
       obtain ⟨⟨g3, f3⟩, hn⟩ := hX (FamG.reSet.2 hG)
-      exact ⟨⟨g3, f3.reL (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1)))⟩, hn⟩), gb, ?_⟩
+      exact ⟨⟨g3, f3.reL (Nat.le_trans hM (Nat.le_trans hprM (Nat.le_of_lt hre1)))⟩, hn⟩)
+    (fun _ => by
+      -- (NAMES): the block of the call names `pro` and the registers of the need of the call, which are new
+      -- for the state with `re-gen` set back
+      rw [hs3]
+      exact Names.ofEmitNC (sa := rew s1 sa.g.re) (s := s1) hok1 rfl (fun _ => rfl) rfl (Nat.le_refl _) _
+        (fun x hx => by
+          simp [Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+          rcases (callOp_regs' hpl).2 x hx with h | h
+          · rw [h]; exact ⟨hpc, Or.inr (by simp [flattenNeed])⟩
+          · exact ⟨hsc x h, Or.inl (hreg x h).1⟩)), gb, ?_⟩
   -- (RUN)
   intro σ w subj rs fuel f Kont hW hN hRA' hO hF hR hS e1 e2
   obtain ⟨hFp, hFq, hfol, nb, hnb, hfit⟩ := hF.direct hc
@@ -1039,7 +1052,12 @@ theorem two_callS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem Post.then_rew {sa s1 sb : GenSf TM} {goal : CGoalL LS} {region : List Nat} {nq nex : NextL LS} {M : Nat}
     (hM : sa.g.re ≤ M) (Pq : Post (rew sa M) s1 goal region nq)
     (Pp : PostN (rew s1 sa.g.re) sb nq.laz nq.th region nex) : Post sa sb goal region nex where
-  names := fun h => h.no.elim
+  names := fun Lv x ep hx _ hep _ hq =>
+    Pp.names Lv x ep hx (fun h => by have h1 : M ≤ x := (Pq.regs x h).1; omega)
+      (Nat.lt_of_lt_of_le hep Pq.bo_le)
+      (fun ⟨q, hq', e⟩ => by have h : sa.g.bo ≤ q.o := (Pq.ent q hq').1; omega)
+      (Quiet.reSet.1 (Pq.names Lv x ep (Nat.lt_of_lt_of_le hx hM) (fun h => h) hep (fun h => h)
+        (Quiet.reSet.1 hq)))
   fam := fun Lv hH => by
     obtain ⟨g1, f1⟩ := Pq.fam Lv (FamHome.reSet.1 hH)
     obtain ⟨g2, f2⟩ := Pp.fam Lv (FamG.reSet.1 g1)
@@ -1492,9 +1510,10 @@ theorem PostN0.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (g
     (P : PostN0 sa sb (ofSure Sure.bunt) ⟨[], sa.g.bo⟩ region nex) (hJ : Jmps sa sb (PickT goal))
     (hN : NoJmp sa nex.th.there → NoJmp sb nex.th.there) (hE : ELt sa → EJ sa.g.bo sa sb (PickT goal))
     (hB : SoftTop sa → BornP sa.g.bo sb nex.th.there)
-    (hF : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb) :
+    (hF : Leaves → FamHome sa → FamG sb nex.laz ∧ FamFr sa sb)
+    (hNm : NamesTodo → Names sa sb (fun _ => False) (fun _ => False)) :
     Post sa sb goal region nex where
-  names := fun h => h.no.elim
+  names := hNm
   fam := hF
   edges := hE
   born := hB
@@ -1563,6 +1582,8 @@ theorem PostN.toFlat {sa sb : GenSf TM} {region : List Nat} {nex : NextL LS} (go
     omega))) P.th_nojmp (fun hok => (P.edges hok).wide (fun t ht h => absurd h (by
     show t ≠ sa.g.bo
     omega))) P.born (fun Lv hH => P.fam Lv (FamG.ofSureFree hH (fun x hx => by cases hx)))
+    (fun Lv => (P.names Lv).wide (fun x _ h => by rw [lazyRegs_bunt] at h; cases h)
+      (fun _ _ ⟨q, hq, _⟩ => by cases hq))
 
 /-- The step of the block `[~ ~ jump-op]` for a jump op with arguments, `%jmp` or `%jmf`, when its requests can
 be honoured and its argument registers hold nouns: the oracle's answer is the outcome. -/
@@ -1789,7 +1810,13 @@ theorem two_callS_done (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
         have hx' : x ∈ flattenNeed subNed := by
           rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
         exact Or.inl (hreg x hx').1)
-      (fun x hx => by cases hx) (fun x hx => Or.inl (hreg x hx).1))), ?_, gb⟩
+      (fun x hx => by cases hx) (fun x hx => Or.inl (hreg x hx).1))
+    (fun _ => Names.ofEmit (sa := sa) (s := rew sa M) hok (StOK_rew hok hM) rfl (fun _ => rfl) rfl
+      (Nat.le_refl _) _
+      (fun x hx => by
+        have hx' : x ∈ flattenNeed subNed := by
+          rcases hfin with e | ⟨n, e⟩ <;> rw [e] at hx <;> simpa [Opt.finRegs] using hx
+        exact Or.inl (hreg x hx').1))), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
   have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := hD rfl

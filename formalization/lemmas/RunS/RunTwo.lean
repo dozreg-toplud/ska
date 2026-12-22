@@ -338,7 +338,16 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
         · omega
         · omega
         · rw [h]; exact Or.inr ⟨hpc, Or.inl (by simp [ofSure, flattenNeed])⟩)
-      (fun x hx => by rw [rQ x hx]; omega) (fun x hx => by rw [rP x hx]; omega)), ?_, gb⟩
+      (fun x hx => by rw [rQ x hx]; omega) (fun x hx => by rw [rP x hx]; omega)) (fun _ => by
+    rw [hs3]
+    exact Names.ofEmit (sa := s1) (s := reS (reS s1)) hok (StOK_re (StOK_re hok)) rfl (fun _ => rfl) rfl
+      (Nat.le_refl _) _
+      (fun x hx => by
+        simp [Opt.poleRegs, Opt.finRegs, Opt.jmpRegs, jmp0] at hx
+        rcases hx with h | h | h
+        · omega
+        · omega
+        · rw [h]; exact Or.inr ⟨hpc, by simp [flattenNeed]⟩)), ?_, gb⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hS
   obtain ⟨hFp, hFq⟩ := hF.two
