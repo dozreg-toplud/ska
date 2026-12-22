@@ -35,21 +35,77 @@ def sumS (l : Laze LS) : Option (I1 LS) := lazeToI1 l
 /-- The way-sum of a lazy need: `+lazy-to-inter1` (the registers forgotten). -/
 def sumL (laz : Lazy LS) : Option (I1 LS) := l2i laz
 
-/-- **(WAY-SUM)**: a `laze` and a lazy need with equal sure parts and one way-sum. -/
+mutual
+/-- A tree of `+ways-to-inter1` with every set of looks as the list `+rep:in` gives of it (`HoonSet.toList`: the
+canonical list; the model's `LS` is a raw list, and two raw lists of one set differ). -/
+def i1Keys : I1 LS → I1 (List Nat)
+  | I1.mk n l f => I1.mk n (HoonSet.toList l) (i1KeysF f)
+/-- The same on the forks. -/
+def i1KeysF : List (I1 LS × I1 LS) → List (I1 (List Nat) × I1 (List Nat))
+  | [] => []
+  | (y, n) :: r => (i1Keys y, i1Keys n) :: i1KeysF r
+end
+
+/-- **(WAY-SUM)**: a `laze` and a lazy need with equal sure parts and one way-sum, the sets of looks compared AS
+SETS (their canonical lists).  Run twelve, row E9: with the literal `=` of the raw lists of `LS`, which this
+definition had in run ten, it is FALSE at compile 124 of the tie (`[6, 30, 60, 6, 61, 6, 30]` against
+`[6, 30, 60, 6, 61, 6, 6, 30]`: one set); the Hoon's sets are treaps, where `=` is "the same members". -/
 def WaySum (l : Laze LS) (laz : Lazy LS) : Prop :=
-  l.sure.ned = needToOrd laz.sure.ned ∧ l.sure.lok = laz.sure.lok ∧ sumS l = sumL laz
+  l.sure.ned = needToOrd laz.sure.ned ∧ HoonSet.toList l.sure.lok = HoonSet.toList laz.sure.lok ∧
+    (sumS l).map i1Keys = (sumL laz).map i1Keys
+
+theorem lokLess_keys {a b : LS} (h : HoonSet.toList a = HoonSet.toList b) (less : Cape) :
+    lokLess a less = lokLess b less := by
+  unfold lokLess; rw [h]
+
+mutual
+/-- `+inter1-to-inter2` reads the looks through `+rep:in` alone. -/
+theorem i12_keys (less : Cape) : ∀ (a b : I1 LS), i1Keys a = i1Keys b → i12 less a = i12 less b
+  | I1.mk n l f, I1.mk n' l' f', h => by
+    simp only [i1Keys, I1.mk.injEq] at h
+    obtain ⟨rfl, hl, hf⟩ := h
+    simp only [i12]
+    rw [lokLess_keys hl, i12Forks_keys less f f' hf]
+theorem i12Forks_keys (less : Cape) : ∀ (f f' : List (I1 LS × I1 LS)), i1KeysF f = i1KeysF f' →
+    i12Forks less f = i12Forks less f'
+  | [], [], _ => rfl
+  | [], (_, _) :: _, h => by simp [i1KeysF] at h
+  | (_, _) :: _, [], h => by simp [i1KeysF] at h
+  | (y, n) :: r, (y', n') :: r', h => by
+    simp only [i1KeysF, List.cons.injEq, Prod.mk.injEq] at h
+    simp only [i12Forks]
+    rw [i12_keys less y y' h.1.1, i12_keys less n n' h.1.2, i12Forks_keys less r r' h.2]
+end
+
+theorem bind_i12 {a b : Option (I1 LS)} (h : a.map i1Keys = b.map i1Keys) (less : Cape) :
+    a.bind (i12 less) = b.bind (i12 less) := by
+  cases a <;> cases b
+  · rfl
+  · simp at h
+  · simp at h
+  · simp only [Option.map_some, Option.some.injEq] at h
+    simp only [Option.bind_some]
+    exact i12_keys less _ _ h
 
 /-- **L3, the collapse**: `+laze-collapse` of the one is `+shape-collapse` of the other. -/
 theorem collapse_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (less : Cape) :
     lazeCollapseT l less = shapeColT laz less := by
-  have h3 : lazeToI1 l = l2i laz := h.2.2
-  unfold lazeCollapseT shapeColT lazeCollapse shapeCol
-  rw [h3]
+  have h3 : (lazeToI1 l).bind (i12 less) = (l2i laz).bind (i12 less) := bind_i12 h.2.2 less
+  have e1 : ∀ fuel, lazeCollapse fuel l less =
+      ((lazeToI1 l).bind (i12 less)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
+    intro fuel; unfold lazeCollapse; rw [Option.bind_assoc]
+  have e2 : ∀ fuel, shapeCol fuel laz less =
+      ((l2i laz).bind (i12 less)).bind fun intr => (inter2Collapse fuel intr less).map (laxOut true) := by
+    intro fuel; unfold shapeCol; rw [Option.bind_assoc]
+  unfold lazeCollapseT shapeColT
+  rw [e1, e2, h3]
 
-/-- **L3, `+sure-of`**: it reads the sure part alone. -/
+/-- **L3, `+sure-of`**: it reads the sure part alone, and its looks through `+rep:in`. -/
 theorem sureOf_of_sum {l : Laze LS} {laz : Lazy LS} (h : WaySum l laz) (cape : Cape) :
     sureOfS l.sure.ned l.sure.lok cape = sureOfS (needToOrd laz.sure.ned) laz.sure.lok cape := by
-  rw [h.1, h.2.1]
+  unfold sureOfS
+  rw [i12_keys cape (I1.mk l.sure.ned l.sure.lok []) (I1.mk (needToOrd laz.sure.ned) laz.sure.lok [])
+    (by simp only [i1Keys, i1KeysF]; rw [h.1, h.2.1])]
 
 theorem memberRes_surEq {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {nm : Nomm} {cape : Cape} {dat : Noun}
     {r : MemRes LS} {st : GenSf TM} (h : memberRes env snd nm (Sock.mk cape dat) = some (r, st)) :
