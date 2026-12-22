@@ -577,4 +577,312 @@ theorem softTry_reg {lo0 K : Nat} {src : Nat} {ned : Need} {pre fl nxt n : Nat} 
 
 #print axioms softTry_reg
 
+/-- The flag that `good` of a try passes: the flag of the try emitted next, or `f0`. -/
+def flagPre (f0 : Nat) : List Nat → Nat
+  | [] => f0
+  | p :: _ => p
+
+set_option maxHeartbeats 6400000 in
+/-- **The blocks of the loop of the flags** (see the head of the file): the tries one after the other.  The flag
+that `good` of a try passes is the parameter of the merge block of the try emitted next (a higher label), or
+`f0`. -/
+theorem softFlagLoop_reg (f0 lo0 K : Nat) : ∀ (L : List (Nat × Nat × Need)) (F : List Nat) (nxt : Nat)
+    (g : Comp.Gen TM) (res : Nat × Nat) (g' : Comp.Gen TM),
+    (softFlagLoop f0 L F nxt : CM TM (Nat × Nat)) g = some (res, g') → g.drop = false → Lab g → nxt < g.bo →
+    lo0 ≤ g.bo → F.length = L.length →
+    (L.flatMap fun t => flattenNeed t.2.2).Nodup → (∀ x ∈ L.flatMap fun t => flattenNeed t.2.2, x < K) →
+    K ≤ g.re → F.Nodup → (∀ x ∈ F, K ≤ x ∧ x < g.re) → f0 < g.re → (∀ t ∈ L, t.2.1 < g.re) →
+    (∀ t ∈ L, ∃ h t', t.2.2 = Need.pair h t') →
+    (∀ b2, HoonMap.get g.blocks nxt = some b2 → b2.par = []) →
+    g.re ≤ g'.re ∧
+    (L ≠ [] → res.1 + 1 = g'.bo ∧ g.bo < g'.bo ∧ (∀ b, HoonMap.get g'.blocks res.1 = some b → b.par = []) ∧
+      ∃ fl fla, F = fl :: fla ∧ res.2 = fl) ∧
+    ∃ (lo : Nat → Nat) (Tm : Nat → Nat → Prop),
+      Reg 0 lo0 g g' lo (fun t => t = nxt ∨ g.bo ≤ t)
+        (fun x r => (∃ t ∈ L, r = t.2.1) ∨ r = f0 ∨ Tm x r) (fun r => r = f0 ∨ r ∈ F)
+        (fun r => (∃ t ∈ L, r ∈ flattenNeed t.2.2) ∨ r ∈ F ∨ (g.re ≤ r ∧ r < g'.re)) ∧
+      (∀ t Lr, L = t :: Lr → ∃ fl fla, F = fl :: fla ∧
+        HoonMap.get g'.blocks g.bo = some ⟨flattenNeed t.2.2 ++ [fl], [], Termin.hop (jmp0 nxt)⟩ ∧ lo g.bo = lo0) ∧
+      (∀ x b r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → r ∈ b.par →
+        ((∃ t ∈ L, r ∈ flattenNeed t.2.2) ∨ r ∈ F) ∧ lo x = lo0) ∧
+      (∀ t ∈ L, ∀ r ∈ flattenNeed t.2.2,
+        ∃ x b, g.bo ≤ x ∧ HoonMap.get g'.blocks x = some b ∧ r ∈ b.par ∧ lo x = lo0) ∧
+      (∀ x b r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → r ∈ b.body.filterMap aliasDst →
+        g.re ≤ r ∧ r < g'.re) ∧
+      (∀ x b j, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → j.there < g.bo →
+        x = g.bo ∧ j.there = nxt) ∧
+      (∀ x b j r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+        (g.re ≤ r ∧ r < g'.re) ∨ r = f0 ∨
+          (r ∈ F ∧ ∀ z bz, g.bo ≤ z → HoonMap.get g'.blocks z = some bz → r ∈ bz.par → x < z)) ∧
+      (∀ x r, Tm x r → g.bo ≤ x ∧ x + 1 < g'.bo ∧ g.re ≤ r ∧ r < g'.re) ∧
+      (∀ x b j r, g.bo ≤ x → HoonMap.get g'.blocks x = some b → j ∈ getJmps b.fin → Tm j.there r →
+        r ∈ blockDefs b ∨ ∃ y b', x < y ∧ lo y ≤ x ∧ HoonMap.get g'.blocks y = some b' ∧ r ∈ blockDefs b')
+  | [], F, nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0, hsrc, hpair, hnp => by
+    have e : some ((nxt, f0), g) = some (res, g') := hrun
+    cases e
+    refine ⟨Nat.le_refl _, fun h => absurd rfl h, fun _ => 0, fun _ _ => False, Reg.refl hl _ _ _ _ _, ?_, ?_, ?_,
+      ?_, ?_, ?_, ?_, ?_⟩
+    · intro t Lr h; cases h
+    · intro x b r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+    · intro t ht; cases ht
+    · intro x b r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+    · intro x b j hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+    · intro x b j r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+    · intro x r h; exact h.elim
+    · intro x b j r hx hb; exact absurd (hl x b hb) (Nat.not_lt.mpr hx)
+  | _ :: _, [], nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0, hsrc, hpair, hnp => by
+    simp at hlen
+  | (q, rr, ned) :: tops, fl :: fla, nxt, g, res, g', hrun, hd, hl, hnx, hlo, hlen, hnd, hK, hKg, hFn, hF, hf0,
+      hsrc, hpair, hnp => by
+    unfold softFlagLoop at hrun
+    obtain ⟨n, g1, h1, hrun⟩ := bindC_some hrun
+    obtain ⟨⟨fir', f'⟩, g2, h2, hrun⟩ := bindC_some hrun
+    have e : some ((fir', fl), g2) = some (res, g') := hrun
+    cases e
+    have h1 : (softTry rr ned (flagPre f0 fla) fl nxt : CM TM Nat) g = some (n, g1) := h1
+    obtain ⟨pre, hpre⟩ : ∃ pre : Nat, pre = flagPre f0 fla := ⟨_, rfl⟩
+    have h1' : (softTry rr ned pre fl nxt : CM TM Nat) g = some (n, g1) := by rw [hpre]; exact h1
+    rw [List.flatMap_cons] at hnd
+    obtain ⟨hn1, hn2, hn12⟩ := List.nodup_append.1 hnd
+    have hK1 : ∀ x ∈ flattenNeed ned, x < K := fun x hx =>
+      hK x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)
+    have hK2 : ∀ x ∈ tops.flatMap (fun t => flattenNeed t.2.2), x < K := fun x hx =>
+      hK x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
+    have hFfl := hF fl List.mem_cons_self
+    obtain ⟨hfln, hFn'⟩ := List.nodup_cons.1 hFn
+    have hprelt : pre < g.re := by
+      rw [hpre]
+      cases fla with
+      | nil => exact hf0
+      | cons p fla' => exact (hF p (List.mem_cons_of_mem _ List.mem_cons_self)).2
+    obtain ⟨e1, hb1, hre1, p1, hgm, lo1, Tm1, R1, hlo1, hpar1, hbd1, hex1, harg1, hT1, hT2⟩ :=
+      softTry_reg (lo0 := lo0) (K := K) h1' hd hl hnx hlo hn1 hK1 hKg hFfl hprelt (hsrc _ List.mem_cons_self)
+        (hpair _ List.mem_cons_self) hnp
+    have hd1 := R1.drop.trans hd
+    have hlen' : fla.length = tops.length := by simpa using hlen
+    obtain ⟨hre2, hfirst, lo2, Tm2, R2, E2, E3, E4, E5, E6, E7, T1, T2⟩ :=
+      softFlagLoop_reg f0 lo0 K tops fla n g1 (fir', f') g' h2 hd1 R1.lab (by omega) (by omega) hlen' hn2 hK2
+        (by omega) hFn'
+        (fun x hx => ⟨(hF x (List.mem_cons_of_mem _ hx)).1, by
+          have := (hF x (List.mem_cons_of_mem _ hx)).2
+          omega⟩)
+        (by omega)
+        (fun t ht => by
+          have := hsrc t (List.mem_cons_of_mem _ ht)
+          omega)
+        (fun t ht => hpair t (List.mem_cons_of_mem _ ht)) p1
+    have hbo1 := R1.bo
+    have hbo2 := R2.bo
+    have low : ∀ x b, x < g1.bo → HoonMap.get g'.blocks x = some b → HoonMap.get g1.blocks x = some b :=
+      fun x b hx hb => by rw [← R2.keep x hx]; exact hb
+    have up : ∀ x b, HoonMap.get g1.blocks x = some b → HoonMap.get g'.blocks x = some b :=
+      fun x b hb => by rw [R2.keep x (R1.lab x b hb)]; exact hb
+    have par1 : ∀ x b r, g.bo ≤ x → x < g1.bo → HoonMap.get g'.blocks x = some b → r ∈ b.par →
+        x = g.bo ∧ (r ∈ flattenNeed ned ∨ r = fl) := by
+      intro x b r hx hx1 hb hr
+      have hb1' := low x b hx1 hb
+      have hxe := hpar1 x b r hx hb1' hr
+      subst hxe
+      rw [hgm] at hb1'
+      cases hb1'
+      rcases List.mem_append.1 hr with c | c
+      · exact ⟨rfl, Or.inl c⟩
+      · exact ⟨rfl, Or.inr (List.mem_singleton.1 c)⟩
+    -- the flag that `good` passes
+    have hpre2 : pre = f0 ∨ (pre ∈ fla ∧ ∃ b, HoonMap.get g'.blocks g1.bo = some b ∧ pre ∈ b.par ∧
+        lo2 g1.bo = lo0) := by
+      cases hfla : fla with
+      | nil => left; rw [hpre, hfla]; rfl
+      | cons p fla' =>
+        right
+        cases htops : tops with
+        | nil => rw [hfla, htops] at hlen'; simp at hlen'
+        | cons t' tops' =>
+          obtain ⟨fl2, fla2, e1', e2', e3'⟩ := E2 t' tops' htops
+          rw [hfla] at e1'
+          injection e1' with e1a e1b
+          have hp : pre = p := by rw [hpre, hfla]; rfl
+          refine ⟨by rw [hp]; exact List.mem_cons_self, _, e2', ?_, e3'⟩
+          rw [hp, e1a]
+          exact List.mem_append_right _ (List.mem_singleton.2 rfl)
+    have hent : fir' + 1 = g'.bo ∧ ∀ b, HoonMap.get g'.blocks fir' = some b → b.par = [] := by
+      cases htops : tops with
+      | nil =>
+        rw [htops] at h2
+        have e : some ((n, f0), g1) = some ((fir', f'), g') := h2
+        cases e
+        exact ⟨e1, p1⟩
+      | cons t' tops' =>
+        have := hfirst (by rw [htops]; exact List.cons_ne_nil _ _)
+        exact ⟨this.1, this.2.2.1⟩
+    have RA := Reg.app (T := fun t => t = nxt ∨ g.bo ≤ t)
+      (S := fun x r => (∃ t ∈ (q, rr, ned) :: tops, r = t.2.1) ∨ r = f0 ∨ (Tm1 x r ∨ Tm2 x r))
+      (A := fun r => r = f0 ∨ r ∈ fl :: fla)
+      (D := fun r => (∃ t ∈ (q, rr, ned) :: tops, r ∈ flattenNeed t.2.2) ∨ r ∈ fl :: fla ∨ (g.re ≤ r ∧ r < g'.re))
+      R1 R2
+      (fun t ht => ht)
+      (fun t ht => Or.inr (by
+        have ht : t = n ∨ g1.bo ≤ t := ht
+        omega))
+      (fun x b j hx hb hj y hy hy' hlt' => by
+        have h1 : j.there = n ∨ g1.bo ≤ j.there := (R2.jmp x b j hx hb hj).2.1
+        omega)
+      (fun x r hx hx' hs => by
+        rcases hs with c | c | c
+        · exact Or.inl (Or.inl ⟨_, List.mem_cons_self, c⟩)
+        · rcases hpre2 with d | ⟨_, b0, hb0, hp0, hl0⟩
+          · exact Or.inl (Or.inr (Or.inl (c.trans d)))
+          · refine Or.inr ⟨g1.bo, b0, Nat.le_refl _, by rw [hl0]; omega, hb0, List.mem_append_left _ ?_⟩
+            rw [c]
+            exact hp0
+        · exact Or.inl (Or.inr (Or.inr (Or.inl c))))
+      (fun x r hx hs => by
+        rcases hs with ⟨t, ht, c⟩ | c | c
+        · exact Or.inl ⟨t, List.mem_cons_of_mem _ ht, c⟩
+        · exact Or.inr (Or.inl c)
+        · exact Or.inr (Or.inr (Or.inr c)))
+      (fun r hr => by
+        have hr : r = pre := hr
+        rcases hpre2 with c | ⟨c, _⟩
+        · exact Or.inl (Or.inl (hr.trans c))
+        · exact Or.inl (Or.inr (List.mem_cons_of_mem _ (by rw [hr]; exact c))))
+      (fun r hr => hr.elim Or.inl (fun c => Or.inr (List.mem_cons_of_mem _ c)))
+      (fun r hr => by
+        rcases hr with c | c | c
+        · exact Or.inl ⟨_, List.mem_cons_self, c⟩
+        · exact Or.inr (Or.inl (by rw [c]; exact List.mem_cons_self))
+        · exact Or.inr (Or.inr ⟨c.1, by omega⟩))
+      (fun r hr => by
+        rcases hr with ⟨t, ht, c⟩ | c | c
+        · exact Or.inl ⟨t, List.mem_cons_of_mem _ ht, c⟩
+        · exact Or.inr (Or.inl (List.mem_cons_of_mem _ c))
+        · exact Or.inr (Or.inr ⟨by omega, c.2⟩))
+      (fun r h1 h2 => by
+        have h1 : r ∈ flattenNeed ned ∨ r = fl ∨ (g.re ≤ r ∧ r < g1.re) := h1
+        have h2 : (∃ t ∈ tops, r ∈ flattenNeed t.2.2) ∨ r ∈ fla ∨ (g1.re ≤ r ∧ r < g'.re) := h2
+        rcases h1 with c | c | c
+        · rcases h2 with ⟨t, ht, d⟩ | d | d
+          · exact hn12 r c r (List.mem_flatMap.2 ⟨t, ht, d⟩) rfl
+          · have := hK1 r c
+            have := (hF r (List.mem_cons_of_mem _ d)).1
+            omega
+          · have := hK1 r c
+            omega
+        · rcases h2 with ⟨t, ht, d⟩ | d | d
+          · have := hK2 r (List.mem_flatMap.2 ⟨t, ht, d⟩)
+            omega
+          · exact hfln (by rw [← c]; exact d)
+          · omega
+        · rcases h2 with ⟨t, ht, d⟩ | d | d
+          · have := hK2 r (List.mem_flatMap.2 ⟨t, ht, d⟩)
+            omega
+          · have := (hF r (List.mem_cons_of_mem _ d)).2
+            omega
+          · omega)
+    refine ⟨by omega, fun _ => ⟨hent.1, by omega, hent.2, fl, fla, rfl, rfl⟩,
+      fun y => if y < g1.bo then lo1 y else lo2 y, fun x r => Tm1 x r ∨ Tm2 x r, RA, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro t Lr hL
+      cases hL
+      refine ⟨fl, fla, rfl, up _ _ hgm, ?_⟩
+      show (if g.bo < g1.bo then lo1 g.bo else lo2 g.bo) = lo0
+      rw [if_pos (by omega), hlo1]
+    · intro x b r hx hb hr
+      by_cases c : x < g1.bo
+      · obtain ⟨hxe, hrr⟩ := par1 x b r hx c hb hr
+        refine ⟨?_, ?_⟩
+        · rcases hrr with d | d
+          · exact Or.inl ⟨_, List.mem_cons_self, d⟩
+          · exact Or.inr (by rw [d]; exact List.mem_cons_self)
+        · show (if x < g1.bo then lo1 x else lo2 x) = lo0
+          rw [if_pos c, hxe, hlo1]
+      · obtain ⟨hrr, hlx⟩ := E3 x b r (by omega) hb hr
+        refine ⟨?_, ?_⟩
+        · rcases hrr with ⟨t, ht, d⟩ | d
+          · exact Or.inl ⟨t, List.mem_cons_of_mem _ ht, d⟩
+          · exact Or.inr (List.mem_cons_of_mem _ d)
+        · show (if x < g1.bo then lo1 x else lo2 x) = lo0
+          rw [if_neg c, hlx]
+    · intro t ht r hr
+      rcases List.mem_cons.1 ht with c | c
+      · subst c
+        refine ⟨g.bo, _, Nat.le_refl _, up _ _ hgm, List.mem_append_left _ hr, ?_⟩
+        show (if g.bo < g1.bo then lo1 g.bo else lo2 g.bo) = lo0
+        rw [if_pos (by omega), hlo1]
+      · obtain ⟨x, b, hx, hb, hrp, hlx⟩ := E4 t c r hr
+        refine ⟨x, b, by omega, hb, hrp, ?_⟩
+        show (if x < g1.bo then lo1 x else lo2 x) = lo0
+        rw [if_neg (by omega), hlx]
+    · intro x b r hx hb hr
+      by_cases c : x < g1.bo
+      · have := hbd1 x b r hx (low x b c hb) hr
+        exact ⟨this.1, by omega⟩
+      · have := E5 x b r (by omega) hb hr
+        exact ⟨by omega, this.2⟩
+    · intro x b j hx hb hj hlt'
+      by_cases c : x < g1.bo
+      · exact hex1 x b j hx (low x b c hb) hj hlt'
+      · have h1 : j.there = n ∨ g1.bo ≤ j.there := (R2.jmp x b j (by omega) hb hj).2.1
+        omega
+    · intro x b j r hx hb hj hr
+      by_cases c : x < g1.bo
+      · rcases harg1 x b j r hx (low x b c hb) hj hr with d | d
+        · exact Or.inl ⟨d.1, by omega⟩
+        · rcases hpre2 with e | ⟨e, _⟩
+          · exact Or.inr (Or.inl (d.trans e))
+          · have hrf : r ∈ fla := by rw [d]; exact e
+            refine Or.inr (Or.inr ⟨List.mem_cons_of_mem _ hrf, fun z bz hz hbz hrz => ?_⟩)
+            by_cases cz : z < g1.bo
+            · obtain ⟨_, hrr⟩ := par1 z bz r hz cz hbz hrz
+              exfalso
+              rcases hrr with f | f
+              · have := hK1 r f
+                have := (hF r (List.mem_cons_of_mem _ hrf)).1
+                omega
+              · exact hfln (by rw [← f]; exact hrf)
+            · omega
+      · rcases E7 x b j r (by omega) hb hj hr with d | d | ⟨d, hz⟩
+        · exact Or.inl ⟨by omega, d.2⟩
+        · exact Or.inr (Or.inl d)
+        · refine Or.inr (Or.inr ⟨List.mem_cons_of_mem _ d, fun z bz hz' hbz hrz => ?_⟩)
+          by_cases cz : z < g1.bo
+          · obtain ⟨_, hrr⟩ := par1 z bz r hz' cz hbz hrz
+            exfalso
+            rcases hrr with f | f
+            · have := hK1 r f
+              have := (hF r (List.mem_cons_of_mem _ d)).1
+              omega
+            · exact hfln (by rw [← f]; exact d)
+          · exact hz z bz (by omega) hbz hrz
+    · intro x r hT
+      rcases hT with c | c
+      · have := hT1 x r c
+        exact ⟨by omega, by omega, by omega, by omega⟩
+      · have := T1 x r c
+        exact ⟨by omega, by omega, by omega, by omega⟩
+    · intro x b j r hx hb hj hT
+      by_cases c : x < g1.bo
+      · have hb1' := low x b c hb
+        have hjx := (R1.jmp x b j hx hb1' hj).1
+        rcases hT with d | d
+        · rcases hT2 x b j r hx hb1' hj d with e | ⟨y, b', hy, hly, hb', hd'⟩
+          · exact Or.inl e
+          · refine Or.inr ⟨y, b', hy, ?_, up y b' hb', hd'⟩
+            show (if y < g1.bo then lo1 y else lo2 y) ≤ x
+            rw [if_pos (R1.lab y b' hb')]
+            exact hly
+        · have := (T1 _ r d).1
+          omega
+      · have h1 : j.there = n ∨ g1.bo ≤ j.there := (R2.jmp x b j (by omega) hb hj).2.1
+        rcases hT with d | d
+        · have := (hT1 _ r d).2.1
+          omega
+        · rcases T2 x b j r (by omega) hb hj d with e | ⟨y, b', hy, hly, hb', hd'⟩
+          · exact Or.inl e
+          · refine Or.inr ⟨y, b', hy, ?_, hb', hd'⟩
+            show (if y < g1.bo then lo1 y else lo2 y) ≤ x
+            rw [if_neg (by omega)]
+            exact hly
+
+#print axioms softFlagLoop_reg
+
 end Formalization.SkaModel.Total
