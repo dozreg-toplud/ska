@@ -23,6 +23,10 @@ THE TWO FUELS need no monotonicity lemma: the sweep loop is walked by induction 
 general; both runs return, so neither fuel is `0` where the other makes a sweep, and the two loops stop at the same
 sweep because the tick state (`Tick`) of the two runs is the same.
 
+A STRONGER FORM, `compileScc_cong`: the agreement of the tables and of the caches at ANY set of bells `bs` that
+holds `sccBells T scc`; the caches behind the two compiles read alike at `bs` again (need and sure, at every bell
+of `bs`), so the statement can be walked along a list of SCCs.  `sccCong` is its case `bs = sccBells T scc`.
+
 WHAT THE TWO RUNS SHARE (the relation the folds carry): `map-local`, the tick state of the sweep loop, the
 straights made by the final pass, and the caches up to `CacheAgree` at `sccBells`.  The logs differ (an event
 records the cache it was run in); nothing reads them.
@@ -165,45 +169,45 @@ theorem cacheAgree_nary {bs : List Bell} {c c' : Cache} (HC : CacheAgree bs c c'
 
 /-- **`member` in a sweep, under two tables and two caches that read alike**: the same output, the same
 `map-local`, and caches that read alike again. -/
-theorem sweepMember_cong {T T' : Tab} {scc : List Bell} {c c' : Cache} (HT : TabAgree (sccBells T scc) T T')
-    (HC : CacheAgree (sccBells T scc) c c') (must keep : Bool) (top ml : Tbl NeedOrd) {b : Bell} (hb : b ∈ scc)
+theorem sweepMember_cong {T T' : Tab} {scc bs : List Bell} {c c' : Cache} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs)
+    (HT : TabAgree bs T T') (HC : CacheAgree bs c c') (must keep : Bool) (top ml : Tbl NeedOrd) {b : Bell} (hb : b ∈ scc)
     {o o' : SweepOut} {ml1 ml1' : Tbl NeedOrd} {c1 c1' : Cache}
     (h : sweepMember T scc must keep top b ml c = some (o, ml1, c1))
     (h' : sweepMember T' scc must keep top b ml c' = some (o', ml1', c1')) :
-    o' = o ∧ ml1' = ml1 ∧ CacheAgree (sccBells T scc) c1 c1' := by
+    o' = o ∧ ml1' = ml1 ∧ CacheAgree bs c1 c1' := by
   unfold sweepMember at h h'
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h h'
   obtain ⟨nm, hi, w, hw, e1, e2, e3⟩ := h
   obtain ⟨nm', hi', w', hw', e1', e2', e3'⟩ := h'
-  rw [HT.inl b (mem_sccBells_self hb), hi] at hi'
+  rw [HT.inl b (hsub _ (mem_sccBells_self hb)), hi] at hi'
   have en : nm = nm' := Option.some.inj hi'
   rw [← en, memberSweep_agree _ _ b nm must keep _ _ _
-    ((senvOf_agree HT HC scc ml top).mono (fun x hx => mem_sccBells_call hb hi hx)),
-    HC.sure b (mem_sccBells_self hb), hw] at hw'
+    ((senvOf_agree HT HC scc ml top).mono (fun x hx => hsub _ (mem_sccBells_call hb hi hx))),
+    HC.sure b (hsub _ (mem_sccBells_self hb)), hw] at hw'
   have ew : w = w' := Option.some.inj hw'
   rw [← e1, ← e2, ← e3, ← e1', ← e2', ← e3', ← ew]
   exact ⟨rfl, rfl, cacheAgree_put HC b _⟩
 
 /-- **`member` at `%done`, under two tables and two caches that read alike.** -/
-theorem doneMember_cong {T T' : Tab} {scc : List Bell} {c c' : Cache} (HT : TabAgree (sccBells T scc) T T')
-    (HC : CacheAgree (sccBells T scc) c c') (keep : Bool) (ml : Tbl NeedOrd) {b : Bell} (hb : b ∈ scc)
+theorem doneMember_cong {T T' : Tab} {scc bs : List Bell} {c c' : Cache} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs)
+    (HT : TabAgree bs T T') (HC : CacheAgree bs c c') (keep : Bool) (ml : Tbl NeedOrd) {b : Bell} (hb : b ∈ scc)
     {o o' : MemOut TM} {ml1 ml1' : Tbl NeedOrd} {c1 c1' : Cache}
     (h : doneMember T scc keep b ml c = some (o, ml1, c1))
     (h' : doneMember T' scc keep b ml c' = some (o', ml1', c1')) :
-    o' = o ∧ ml1' = ml1 ∧ CacheAgree (sccBells T scc) c1 c1' := by
+    o' = o ∧ ml1' = ml1 ∧ CacheAgree bs c1 c1' := by
   unfold doneMember at h h'
   simp only [Option.bind_eq_some_iff, Option.map_eq_some_iff, Prod.mk.injEq] at h h'
   obtain ⟨nm, hi, w, hw, e1, e2, e3⟩ := h
   obtain ⟨nm', hi', w', hw', e1', e2', e3'⟩ := h'
-  rw [HT.inl b (mem_sccBells_self hb), hi] at hi'
+  rw [HT.inl b (hsub _ (mem_sccBells_self hb)), hi] at hi'
   have en : nm = nm' := Option.some.inj hi'
-  have hsub : ∀ x ∈ b :: callB nm, x ∈ sccBells T scc := fun x hx => by
+  have hsb : ∀ x ∈ b :: callB nm, x ∈ bs := fun x hx => by
     rcases List.mem_cons.mp hx with e | hx
     · rw [e]
-      exact mem_sccBells_self hb
-    · exact mem_sccBells_call hb hi hx
-  rw [← en, memberDone_agree _ _ _ _ b nm keep _ _ _ ((envOf_agree HT HC scc ml []).mono hsub),
-    HC.sure b (mem_sccBells_self hb), hw] at hw'
+      exact hsub _ (mem_sccBells_self hb)
+    · exact hsub _ (mem_sccBells_call hb hi hx)
+  rw [← en, memberDone_agree _ _ _ _ b nm keep _ _ _ ((envOf_agree HT HC scc ml []).mono hsb),
+    HC.sure b (hsub _ (mem_sccBells_self hb)), hw] at hw'
   have ew : w = w' := Option.some.inj hw'
   rw [← e1, ← e2, ← e3, ← e1', ← e2', ← e3', ← ew]
   exact ⟨rfl, rfl, cacheAgree_put HC b _⟩
@@ -246,14 +250,14 @@ abbrev FinRel (bs : List Bell) (x x' : FinSt) : Prop :=
   x'.1 = x.1 ∧ x'.2.1 = x.2.1 ∧ CacheAgree bs x.2.2.1 x'.2.2.1
 
 /-- One member of the `%may` sweep. -/
-theorem mayOne_cong {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T scc) T T') {b : Bell}
-    (hb : b ∈ scc) {ml : Tbl NeedOrd} {c c' : Cache} {lg lg' : List Ev} (HC : CacheAgree (sccBells T scc) c c')
+theorem mayOne_cong {T T' : Tab} {scc bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T') {b : Bell}
+    (hb : b ∈ scc) {ml : Tbl NeedOrd} {c c' : Cache} {lg lg' : List Ev} (HC : CacheAgree bs c c')
     {t t' : SwSt} (h : mayOne T scc (ml, c, lg) b = some t) (h' : mayOne T' scc (ml, c', lg') b = some t') :
-    SwRel (sccBells T scc) t t' := by
+    SwRel bs t t' := by
   simp only [mayOne, Option.map_eq_some_iff] at h h'
   obtain ⟨⟨o, ml1, c1⟩, hm, rfl⟩ := h
   obtain ⟨⟨o', ml1', c1'⟩, hm', rfl⟩ := h'
-  obtain ⟨-, e2, HC2⟩ := sweepMember_cong HT HC false false [] ml hb hm hm'
+  obtain ⟨-, e2, HC2⟩ := sweepMember_cong hsub HT HC false false [] ml hb hm hm'
   exact ⟨e2, HC2⟩
 
 /-- `dirty` of a member in a `%must` sweep. -/
@@ -291,15 +295,15 @@ theorem kids_agree {bs : List Bell} {T T' : Tab} (HT : TabAgree bs T T') (scc : 
   rw [HT.calls b hb]
 
 /-- One member of a `%must` sweep. -/
-theorem sweepOne_cong {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T scc) T T')
+theorem sweepOne_cong {T T' : Tab} {scc bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T')
     (top : Tbl NeedOrd) {b : Bell} (hb : b ∈ scc) {st : Tick} {ml : Tbl NeedOrd} {c c' : Cache}
-    {lg lg' : List Ev} (HC : CacheAgree (sccBells T scc) c c') {t t' : Tick × SwSt}
+    {lg lg' : List Ev} (HC : CacheAgree bs c c') {t t' : Tick × SwSt}
     (h : sweepOne T scc top (st, ml, c, lg) b = some t) (h' : sweepOne T' scc top (st, ml, c', lg') b = some t') :
-    StRel (sccBells T scc) t t' := by
+    StRel bs t t' := by
   rw [sweepOne_eq] at h h'
   have hd : swDirty T' scc st b = swDirty T scc st b := by
     unfold swDirty
-    rw [kids_agree HT scc (mem_sccBells_self hb)]
+    rw [kids_agree HT scc (hsub _ (mem_sccBells_self hb))]
   simp only [hd] at h h'
   cases hdd : swDirty T scc st b with
   | false =>
@@ -311,7 +315,7 @@ theorem sweepOne_cong {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T 
     simp only [hdd, Bool.not_true, Bool.false_eq_true, if_false, Option.map_eq_some_iff] at h h'
     obtain ⟨⟨o, ml1, c1⟩, hm, rfl⟩ := h
     obtain ⟨⟨o', ml1', c1'⟩, hm', rfl⟩ := h'
-    obtain ⟨eo, e2, HC2⟩ := sweepMember_cong HT HC true _ top ml hb hm hm'
+    obtain ⟨eo, e2, HC2⟩ := sweepMember_cong hsub HT HC true _ top ml hb hm hm'
     subst eo
     subst e2
     exact ⟨rfl, rfl, HC2⟩
@@ -332,11 +336,11 @@ theorem stRel_parts {α : Type} {bs : List Bell} {P : (α × Tbl NeedOrd × Cach
   exact H a ml c c' lg lg' HC
 
 /-- **The sweep loop** of the two runs, with any two fuels: the state it hands to the final pass. -/
-theorem sweepLoop_cong {T T' : Tab} {scc order : List Bell} (HT : TabAgree (sccBells T scc) T T')
+theorem sweepLoop_cong {T T' : Tab} {scc order bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T')
     (horder : ∀ b ∈ order, b ∈ scc) (top : Tbl NeedOrd) :
-    ∀ (k k' : Nat) (st : Tick) (x x' r r' : SwSt), SwRel (sccBells T scc) x x' →
+    ∀ (k k' : Nat) (st : Tick) (x x' r r' : SwSt), SwRel bs x x' →
       sweepLoop T scc order top k st x = some r → sweepLoop T' scc order top k' st x' = some r' →
-      SwRel (sccBells T scc) r r' := by
+      SwRel bs r r' := by
   intro k
   induction k with
   | zero =>
@@ -354,18 +358,18 @@ theorem sweepLoop_cong {T T' : Tab} {scc order : List Bell} (HT : TabAgree (sccB
       simp only [Option.bind_eq_some_iff] at h h'
       obtain ⟨y, hf, h⟩ := h
       obtain ⟨y', hf', h'⟩ := h'
-      have hy : StRel (sccBells T scc) y y' :=
-        foldlM_rel (sweepOne T scc top) (sweepOne T' scc top) (StRel (sccBells T scc)) order (st, x) y (st, x') y'
+      have hy : StRel bs y y' :=
+        foldlM_rel (sweepOne T scc top) (sweepOne T' scc top) (StRel bs) order (st, x) y (st, x') y'
           (fun s s' a t t' ha hs =>
             stRel_parts (P := fun s s' => sweepOne T scc top s a = some t → sweepOne T' scc top s' a = some t' →
-                StRel (sccBells T scc) t t')
-              (fun _ _ _ _ _ _ HC e e' => sweepOne_cong HT top (horder a ha) HC e e') s s' hs)
+                StRel bs t t')
+              (fun _ _ _ _ _ _ HC e e' => sweepOne_cong hsub HT top (horder a ha) HC e e') s s' hs)
           ⟨rfl, hx.1, hx.2⟩ hf hf'
       obtain ⟨sy, mly, cy, lgy⟩ := y
       obtain ⟨sy', mly', cy', lgy'⟩ := y'
       have e1 : sy' = sy := hy.1
       have e2 : mly' = mly := hy.2.1
-      have HCy : CacheAgree (sccBells T scc) cy cy' := hy.2.2
+      have HCy : CacheAgree bs cy cy' := hy.2.2
       rw [e1, e2] at h'
       cases ha : sy.any with
       | false =>
@@ -378,42 +382,42 @@ theorem sweepLoop_cong {T T' : Tab} {scc order : List Bell} (HT : TabAgree (sccB
         exact ih k' _ (mly, cy, lgy) (mly, cy', lgy') r r' ⟨rfl, HCy⟩ h h'
 
 /-- One member of the final pass. -/
-theorem finalOne_cong {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T scc) T T') (keep : Bool)
+theorem finalOne_cong {T T' : Tab} {scc bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T') (keep : Bool)
     {b : Bell} (hb : b ∈ scc) {fin : Tbl (Straight TM)} {ml : Tbl NeedOrd} {c c' : Cache} {lg lg' : List Ev}
-    (HC : CacheAgree (sccBells T scc) c c') {t t' : FinSt}
+    (HC : CacheAgree bs c c') {t t' : FinSt}
     (h : finalOne T scc keep (ml, fin, c, lg) b = some t) (h' : finalOne T' scc keep (ml, fin, c', lg') b = some t') :
-    FinRel (sccBells T scc) t t' := by
+    FinRel bs t t' := by
   simp only [finalOne, Option.map_eq_some_iff] at h h'
   obtain ⟨⟨o, ml1, c1⟩, hm, rfl⟩ := h
   obtain ⟨⟨o', ml1', c1'⟩, hm', rfl⟩ := h'
-  obtain ⟨eo, e2, HC2⟩ := doneMember_cong HT HC keep ml hb hm hm'
+  obtain ⟨eo, e2, HC2⟩ := doneMember_cong hsub HT HC keep ml hb hm hm'
   subst eo
   subst e2
   exact ⟨rfl, rfl, HC2⟩
 
 /-- **`final`** of the two runs: the same straights, caches that read alike. -/
-theorem final_cong {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T scc) T T') (keep : Bool)
-    (ml : Tbl NeedOrd) {c c' : Cache} (HC : CacheAgree (sccBells T scc) c c') {lg lg' : List Ev}
+theorem final_cong {T T' : Tab} {scc bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T') (keep : Bool)
+    (ml : Tbl NeedOrd) {c c' : Cache} (HC : CacheAgree bs c c') {lg lg' : List Ev}
     {r r' : Tbl (Straight TM) × Cache × List Ev} (h : final T scc keep ml c lg = some r)
     (h' : final T' scc keep ml c' lg' = some r') :
-    r'.1 = r.1 ∧ CacheAgree (sccBells T scc) r.2.1 r'.2.1 := by
+    r'.1 = r.1 ∧ CacheAgree bs r.2.1 r'.2.1 := by
   simp only [final, Option.map_eq_some_iff] at h h'
   obtain ⟨⟨ml1, fin, c1, lg1⟩, hf, rfl⟩ := h
   obtain ⟨⟨ml1', fin', c1', lg1'⟩, hf', rfl⟩ := h'
-  have hr : FinRel (sccBells T scc) (ml1, fin, c1, lg1) (ml1', fin', c1', lg1') :=
-    foldlM_rel (finalOne T scc keep) (finalOne T' scc keep) (FinRel (sccBells T scc)) scc (ml, [], c, lg)
+  have hr : FinRel bs (ml1, fin, c1, lg1) (ml1', fin', c1', lg1') :=
+    foldlM_rel (finalOne T scc keep) (finalOne T' scc keep) (FinRel bs) scc (ml, [], c, lg)
       (ml1, fin, c1, lg1) (ml, [], c', lg') (ml1', fin', c1', lg1')
       (fun s s' a t t' ha hs e e' => by
         obtain ⟨m, f, cc, l⟩ := s
         obtain ⟨m', f', cc', l'⟩ := s'
         have e1 : m' = m := hs.1
         have e2 : f' = f := hs.2.1
-        have HC' : CacheAgree (sccBells T scc) cc cc' := hs.2.2
+        have HC' : CacheAgree bs cc cc' := hs.2.2
         rw [e1, e2] at e'
-        exact finalOne_cong HT keep ha HC' e e')
+        exact finalOne_cong hsub HT keep ha HC' e e')
       ⟨rfl, rfl, HC⟩ hf hf'
   have e2 : fin' = fin := hr.2.1
-  have HC1 : CacheAgree (sccBells T scc) c1 c1' := hr.2.2
+  have HC1 : CacheAgree bs c1 c1' := hr.2.2
   rw [e2]
   exact ⟨rfl, cacheAgree_nary HC1 fin⟩
 
@@ -426,7 +430,7 @@ theorem all_congr_mem {α : Type} (p q : α → Bool) : ∀ l : List α, (∀ a 
     rw [h a List.mem_cons_self, all_congr_mem p q l (fun a ha => h a (List.mem_cons_of_mem _ ha))]
 
 /-- `done` of `+compile-scc-in` under two tables that read alike at the members. -/
-theorem alone_agree {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T scc) T T') :
+theorem alone_agree {T T' : Tab} {scc bs : List Bell} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs) (HT : TabAgree bs T T') :
     alone T' scc = alone T scc := by
   cases scc with
   | nil => rfl
@@ -434,28 +438,27 @@ theorem alone_agree {T T' : Tab} {scc : List Bell} (HT : TabAgree (sccBells T sc
     cases l with
     | nil =>
       simp only [alone]
-      rw [kids_agree HT [b] (mem_sccBells_self List.mem_cons_self)]
+      rw [kids_agree HT [b] (hsub _ (mem_sccBells_self List.mem_cons_self))]
     | cons b2 l2 => rfl
 
-/-- **(SCC-CONG)**: `+compile-scc` of an SCC that the cache does not hold whole, under two tables and two caches
-that read alike at the members and at the bells their inlined nomms call, with the same two orders (the bells of
-`order` members of the SCC) and any two fuels: the same straights of the members, and the same sure needs of the
-members behind the compile. -/
-theorem sccCong : SccCong := by
-  intro T T' fuel fuel' scc order c c' log log' r r' HT HC horder hnot h h'
+/-- **The congruence of `+compile-scc` at any set of bells that holds the bells it reads**: an SCC that the first
+cache does not hold whole, compiled under two tables and two caches that read alike at `bs ⊇ sccBells T scc`, with
+the same two orders (the bells of `order` members of the SCC) and any two fuels: the same straights of the
+members, and the caches behind the two compiles read alike at `bs` again (so the statement can be walked along a
+list of SCCs). -/
+theorem compileScc_cong {T T' : Tab} {fuel fuel' : Nat} {scc order bs : List Bell} {c c' : Cache}
+    {log log' : List Ev} {r r' : Tbl (Straight TM) × Cache × List Ev} (hsub : ∀ x ∈ sccBells T scc, x ∈ bs)
+    (HT : TabAgree bs T T') (HC : CacheAgree bs c c') (horder : ∀ b ∈ order, b ∈ scc)
+    (hnot : scc.all (fun b => (get c.nary b).isSome) = false)
+    (h : compileScc T fuel scc order c log = some r) (h' : compileScc T' fuel' scc order c' log' = some r') :
+    r'.1 = r.1 ∧ CacheAgree bs r.2.1 r'.2.1 := by
   have hnot' : scc.all (fun b => (get c'.nary b).isSome) = false := by
     rw [← hnot]
     refine all_congr_mem _ _ scc (fun b hb => ?_)
-    have h0 : (get c'.nary b).map (·.need) = (get c.nary b).map (·.need) := HC.need b (mem_sccBells_self hb)
+    have h0 : (get c'.nary b).map (·.need) = (get c.nary b).map (·.need) :=
+      HC.need b (hsub _ (mem_sccBells_self hb))
     have h1 := congrArg Option.isSome h0
     simpa using h1
-  have fin : ∀ {keep : Bool} {ml : Tbl NeedOrd} {c1 c1' : Cache} {lg lg' : List Ev},
-      CacheAgree (sccBells T scc) c1 c1' → final T scc keep ml c1 lg = some r →
-      final T' scc keep ml c1' lg' = some r' →
-      r'.1 = r.1 ∧ ∀ b ∈ scc, get r'.2.1.sure b = get r.2.1.sure b := by
-    intro keep ml c1 c1' lg lg' HC1 hf hf'
-    obtain ⟨e, HC2⟩ := final_cong HT keep ml HC1 hf hf'
-    exact ⟨e, fun b hb => HC2.sure b (mem_sccBells_self hb)⟩
   have hn : ¬ (scc.all (fun b => (get c.nary b).isSome) = true) := by
     rw [hnot]
     exact Bool.false_ne_true
@@ -464,37 +467,46 @@ theorem sccCong : SccCong := by
     exact Bool.false_ne_true
   unfold compileScc at h h'
   rw [if_neg hn] at h
-  rw [if_neg hn', alone_agree HT] at h'
+  rw [if_neg hn', alone_agree hsub HT] at h'
   by_cases hal : alone T scc = true
   · rw [if_pos hal] at h h'
-    exact fin HC h h'
+    exact final_cong hsub HT false [] HC h h'
   · rw [if_neg hal] at h h'
     simp only [Option.bind_eq_some_iff] at h h'
     obtain ⟨m, hmay, x, hx, hf⟩ := h
     obtain ⟨m', hmay', x', hx', hf'⟩ := h'
-    have hm : SwRel (sccBells T scc) m m' :=
-      foldlM_rel (mayOne T scc) (mayOne T' scc) (SwRel (sccBells T scc)) order ([], c, log) m ([], c', log') m'
+    have hm : SwRel bs m m' :=
+      foldlM_rel (mayOne T scc) (mayOne T' scc) (SwRel bs) order ([], c, log) m ([], c', log') m'
         (fun s s' a t t' ha hs e e' => by
           obtain ⟨ml, cc, l⟩ := s
           obtain ⟨ml', cc', l'⟩ := s'
           have e1 : ml' = ml := hs.1
-          have HC' : CacheAgree (sccBells T scc) cc cc' := hs.2
+          have HC' : CacheAgree bs cc cc' := hs.2
           rw [e1] at e'
-          exact mayOne_cong HT (horder a ha) HC' e e')
+          exact mayOne_cong hsub HT (horder a ha) HC' e e')
         ⟨rfl, HC⟩ hmay hmay'
     obtain ⟨m1, mc, mlg⟩ := m
     obtain ⟨m1', mc', mlg'⟩ := m'
     have e1 : m1' = m1 := hm.1
-    have HCm : CacheAgree (sccBells T scc) mc mc' := hm.2
+    have HCm : CacheAgree bs mc mc' := hm.2
     rw [e1] at hx'
-    have hxx : SwRel (sccBells T scc) x x' :=
-      sweepLoop_cong HT horder m1 fuel fuel' _ ([], mc, mlg) ([], mc', mlg') x x' ⟨rfl, HCm⟩ hx hx'
+    have hxx : SwRel bs x x' :=
+      sweepLoop_cong hsub HT horder m1 fuel fuel' _ ([], mc, mlg) ([], mc', mlg') x x' ⟨rfl, HCm⟩ hx hx'
     obtain ⟨x1, xc, xlg⟩ := x
     obtain ⟨x1', xc', xlg'⟩ := x'
     have e2 : x1' = x1 := hxx.1
-    have HCx : CacheAgree (sccBells T scc) xc xc' := hxx.2
+    have HCx : CacheAgree bs xc xc' := hxx.2
     rw [e2] at hf'
-    exact fin HCx hf hf'
+    exact final_cong hsub HT true x1 HCx hf hf'
+
+/-- **(SCC-CONG)**: `+compile-scc` of an SCC that the cache does not hold whole, under two tables and two caches
+that read alike at the members and at the bells their inlined nomms call, with the same two orders (the bells of
+`order` members of the SCC) and any two fuels: the same straights of the members, and the same sure needs of the
+members behind the compile. -/
+theorem sccCong : SccCong := by
+  intro T T' fuel fuel' scc order c c' log log' r r' HT HC horder hnot h h'
+  obtain ⟨e, HC2⟩ := compileScc_cong (fun _ hx => hx) HT HC horder hnot h h'
+  exact ⟨e, fun b hb => HC2.sure b (mem_sccBells_self hb)⟩
 
 end Drv
 end Formalization.SkaModel.RunSpec
@@ -505,5 +517,6 @@ open Formalization.SkaModel.RunSpec.Drv
 #print axioms doneMember_cong
 #print axioms sweepLoop_cong
 #print axioms final_cong
+#print axioms compileScc_cong
 #print axioms sccCong
 end Axioms
