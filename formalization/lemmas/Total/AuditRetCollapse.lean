@@ -1,5 +1,7 @@
 import lemmas.Total.RetCollapse
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axioms of `lemmas/Total/RetCollapse.lean` (track TOT, run four). -/
 
 open Formalization.SkaModel.Total

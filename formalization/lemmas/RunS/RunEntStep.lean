@@ -2,6 +2,8 @@ import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunEntDef
 import lemmas.RunS.RunInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clauses of an entry at a soft label across `+soft-split` and `+soft-into` (track RN1, Fable 5.2, runs
 thirty-three and thirty-four, 2026-12-21)
@@ -812,6 +814,7 @@ theorem softSplit_regsE {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEn
           ((descend (p.node, p.pre) 1).1 = 0 → ∀ y ∈ flattenNeed b, y ∉ flattenNeed cn)) ∨
         e.sure.ned = Need.none ∨ ∃ r, e.sure.ned = Need.this r ∧ r ∉ flattenNeed cn) →
       ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → RegsE cn q.node b.sure.ned := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
   intro p hp hR hS hP b hb q hq
   rw [hg] at hp; cases hp
@@ -922,6 +925,7 @@ theorem softSplit_entR {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (LazyEnt
     (cn : Need) (hcn : ∀ r ∈ flattenNeed cn, r < s.g.re) :
     ∀ p, HoonMap.get s.sofp e.o = some p → EntR cn p.node e.sure.ned p.pre →
       ∀ b ∈ bh ++ bt, ∀ q, HoonMap.get s'.sofp b.o = some q → EntR cn q.node b.sure.ned q.pre := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p1, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, S, _, _, hrg, _⟩ := softSplit_gate h hd hnl hnd hreg
   intro p hp hE b hb q hq
   rw [hg] at hp; cases hp

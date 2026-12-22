@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitFree0
 import lemmas.RunS.RunSoftBlur
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Steps of the closed code of a deferred `%mean` (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
 Item B of the plan, debt D23.  The tools of the law for a call of kind 2 (`RunSoftEmitMean.lean`): behind a try

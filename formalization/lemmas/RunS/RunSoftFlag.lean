@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitRel
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The loop of `flag` of `+soft-emit` (Fable 5.2, 2026-12-17, track RN1)
 
 Item B of the plan, debt D23, twenty-second Fable run.  `flag` of `+soft-emit` (the model `softFlag`) makes the

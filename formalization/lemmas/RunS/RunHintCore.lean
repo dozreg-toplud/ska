@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHintStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The bracket of a hint: `+past-if`, `epil`, the hinted formula, `+lazy-bound`, `prol`
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES sections 6.4 to 6.8.  The forms of `[%11 p q]` that emit ops
@@ -64,6 +66,7 @@ theorem past_step (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
     (hst : StatPre s (CGoalL.next laz th) region) (g : Ents E s laz) (he : sureEmpty laz.sure = false) :
     PostN s (pastS s th region) laz th region (pastNex s ⟨laz, th⟩) ∧
       Ents E (pastS s th region) (pastNex s ⟨laz, th⟩).laz := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   have P0 : PostN s s laz th region ⟨laz, th⟩ :=
     PostN.same region hok hG hst rfl (Nat.le_refl _) (fun _ => rfl) rfl rfl rfl rfl
   obtain ⟨P, _, g', _⟩ := past_thenN (gul := A 0) (env := env) (code := code) (sup := none) (nm := Nomm.n0 1) hE

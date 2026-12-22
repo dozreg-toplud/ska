@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeLerf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The relation by blocks moves along the two walks (track FIN, run twelve)
 

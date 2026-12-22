@@ -1,5 +1,7 @@
 import lemmas.RunS.RunKern
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+copy-need-make-ops` (track RN1, 2026-12-10)
 
 `+copy-need-make-ops` (Hoon line 6640) merges two sure needs: the merged need has the registers of one of the

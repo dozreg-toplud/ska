@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvSrc
 import lemmas.Total.DrvFinal
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The totality track's statics at the compiles of a RETURNED run of the driver (track FIN, run fourteen)
 

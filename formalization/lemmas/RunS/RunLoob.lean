@@ -1,6 +1,8 @@
 import lemmas.RunS.RunPairB
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%3 p]` toward `%done` and `%pick`, `[%5 p q]` toward `%pick`, and when `+collapse-lazy-atom` hands back `~`
 
 Track RN1, 2026-12-17 (Fable), SPEC-CASES section 8 (8.1, 8.5, 8.9).

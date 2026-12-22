@@ -1,6 +1,8 @@
 import lemmas.Ska.PokeLeavesF
 import lemmas.Total.DrvStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clauses of the code table that the scan gives (track TOT, run fourteen, task 4)
 

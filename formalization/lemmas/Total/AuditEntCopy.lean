@@ -1,5 +1,7 @@
 import lemmas.Total.EntCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/EntCopy.lean` (track TOT, run thirteen). -/
 
 open Formalization.SkaModel.Total

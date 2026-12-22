@@ -1,6 +1,8 @@
 import lemmas.Total.Ret
 import lemmas.RunS.RunZero
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run`: the two cases without a sub-run, `[%0 ax]` and `[%1 k]` (track TOT, 2026-12-17)
 
 The cases of `$` of `+run` that the induction on the nomm starts from, for the model `runLCX` at every call law and

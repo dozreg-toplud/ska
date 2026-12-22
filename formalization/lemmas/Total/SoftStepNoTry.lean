@@ -2,6 +2,8 @@ import lemmas.Total.SoftFold
 import lemmas.Total.SoftCutStatic
 import lemmas.RunS.RunSoftEmitNoTry
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # One `softEmit` without a try (track TOT, run twenty-three, task 2)
 

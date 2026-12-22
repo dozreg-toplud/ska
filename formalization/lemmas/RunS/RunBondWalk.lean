@@ -1,5 +1,7 @@
 import lemmas.RunS.RunBondPos
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (BOND-POS) at a walk that records and at the birth of a call (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
 

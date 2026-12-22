@@ -1,6 +1,8 @@
 import lemmas.RunS.RunHintStat
 import lemmas.RunS.RunPairGoal
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%11 [tag h] q]` with a tag that keeps a frame
 
 Track RN1, round of 2026-12-16 (Fable).  Form 5 of SPEC-CASES 6.0, Hoon lines 4290 to 4302: a dynamic hint

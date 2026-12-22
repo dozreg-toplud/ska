@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Small facts for `+copy` (track RN1, 2026-12-10, cut 2026-12-15)
 
 `put_put`, `copyNeed_none` (`+copy-need-make-ops` against `[%none ~]`), `mem_foldl_put`, `beq_false_of_ne`.  The

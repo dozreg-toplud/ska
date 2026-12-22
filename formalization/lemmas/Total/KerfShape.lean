@@ -1,5 +1,7 @@
 import lemmas.Total.KerfOps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # What `+kerf` leaves in the state (track TOT, run twenty-one)
 

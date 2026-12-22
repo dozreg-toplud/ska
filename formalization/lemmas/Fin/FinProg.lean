@@ -1,5 +1,7 @@
 import lemmas.Fin.FinProgDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PROG): the recursion, the oracle made of the compiled callees (track FIN, run six, 2026-12-20)
 
 The knot of the per-function laws.  For a table of nomms `code` and a table of compiled code `P` (`Prog`,

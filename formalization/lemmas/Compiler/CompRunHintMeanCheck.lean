@@ -126,7 +126,7 @@ def semOKM (j : Noun) : Bool :=
       | some nm =>
           match (finishLUCH (S := LS) (Map := FM) (envM tab) (sndM tab) nm : Option (Straight FM)) with
           | some c => (nounList 10 subs).all fun s =>
-              toneOK ((execEntry libT oracleD () c [s] [] (A 0)).map Prod.fst) (minkF libT (A 0) 2000 [] s f)
+              toneOK ((execEntry libRow oracleD () c [s] [] (A 0)).map Prod.fst) (minkF libRow (A 0) 2000 [] s f)
           | Option.none => false
       | Option.none => false
   | Option.none => false

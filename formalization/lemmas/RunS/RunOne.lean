@@ -2,6 +2,8 @@ import lemmas.RunS.RunEquiv
 import lemmas.RunS.RunFamLeaf
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%1 p]` toward a goal without a need (track RN1, 2026-12-10)
 
 The case `[%1 *]` of `$` of `+run` (Hoon lines 3924 to 3936 for a goal `%done` or `%pick`).  It is the base case

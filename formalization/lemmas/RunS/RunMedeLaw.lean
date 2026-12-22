@@ -2,6 +2,8 @@ import lemmas.RunS.RunMedeWalk
 import lemmas.RunS.RunNamesMede
 import lemmas.RunS.RunSixLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%1 k]` toward a need with entries at soft labels: the law (M4; track RN1, Fable 5.2, 2026-12-16)
 
 `+mede` (Hoon line 5967) toward `[%next laz then]` in a state with open soft calls, where entries of `laz` may be

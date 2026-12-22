@@ -1,6 +1,8 @@
 import lemmas.Total.Scc
 import lemmas.Total.SccLoopRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (T-FLAG) is a theorem: the flags of a whole code table (track TOT, run fifteen, task 3)
 

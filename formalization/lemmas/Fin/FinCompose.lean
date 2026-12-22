@@ -1,5 +1,7 @@
 import lemmas.Fin.Fin
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (FIN) from (RUN) at `%done` and the laws of the pieces (track FIN, 2026-12-17)
 
 1. `MemberSteps`: the states of `memberDone` one by one (the run, `+collapse-shape`, `+bake-need`, `+coerce-lazy`,

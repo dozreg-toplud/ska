@@ -2,6 +2,8 @@ import lemmas.RunS.RunMonoCall
 import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunRecW
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BORN): the soft call is born, `+soft-new` and `+soft-bond` (track RN1, Opus 5.5, 2026-12-16)
 
 SPEC-CASES section 5.8; Hoon lines 4041 to 4045 and 4051 (`+soft-new` at the block of the call), 4091 to 4096

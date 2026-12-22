@@ -1,5 +1,7 @@
 import lemmas.Total.Ret
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Track TOT, run thirteen: targets, and steps that keep every terminator
 

@@ -2,6 +2,8 @@ import lemmas.RunS.RunMonoCall
 import lemmas.Exec
 import lemmas.Ska.SockFacts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The cut of the noun of a soft call that is born (track RN1, Opus 5.5, 2026-12-16)
 
 At the block of the bond of a soft call that `+soft-bond` has just made, one noun is cut: the product of the

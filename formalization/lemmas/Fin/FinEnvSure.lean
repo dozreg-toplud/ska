@@ -2,6 +2,8 @@ import lemmas.Fin.FinEnvC
 import lemmas.RunS.RunTrapFit
 import lemmas.Fin.FinOracleGap
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Items C and E: `sure` from (SURE-READ); the assembly of `EnvOK` of the driver's environment (track FIN, run eight)
 
 * `envOK_sure`: **the field `sure` follows from `SureRead`** and the definition of `+need-soft`, at ANY need

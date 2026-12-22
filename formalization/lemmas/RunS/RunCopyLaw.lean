@@ -2,6 +2,8 @@ import lemmas.RunS.RunNeed
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of `+copy` (track RN1, 2026-12-10; the merging `+copy-lazy` 2026-12-13; the flat need 2026-12-15)
 
 `+copy` (Hoon line 6287) merges a second need into the need of a `next`: a new block that hops to the target of
@@ -527,6 +529,7 @@ no family, and new registers.  An entry at a soft label stays as it is. -/
 theorem copy_fam {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
     (hG : FamG s first.laz) (hG2 : GFree s second ∧ PendFam s second) : FamG s' nex.laz ∧ FamFr s s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨gb, hc, rfl⟩ := liftS_some h
   clear h
   obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk
@@ -649,6 +652,7 @@ registers of the needs merged and new registers.  No block is excused (the ops g
 theorem copy_names {s s' : GenSf TM} {first : NextL LS} {second : Lazy LS} {nex : NextL LS}
     (h : liftS (copyL first second) s = some (nex, s')) (hok : StOK s) (C : CopyPre s first second)
     (E : Nat → Prop) : Names s s' (fun x => x ∈ lazyRegs first.laz ∨ x ∈ lazyRegs second) E := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨gb, hc, rfl⟩ := liftS_some h
   clear h
   obtain ⟨bt, hbt, hpar⟩ := C.goal.th_blk

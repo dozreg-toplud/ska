@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdHint
 import lemmas.Fin.FinEnvSure
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part eight: (SURE-T), the total twin of (SURE) (track BWD, run one, 2026-12-22)
 
 At a soft call the caller's code fetches the parts of the callee's need itself, and where the callee's SURE need

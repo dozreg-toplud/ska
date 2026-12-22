@@ -1,5 +1,7 @@
 import lemmas.Fin.FinNoLax
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What `+coerce-lazy` keeps (track FIN, 2026-12-17)
 
 `+coerce-lazy` (Hoon 6778) with `+coerce-sure` (6790) only PUTS OPS IN FRONT of block bodies (`+add-ops`), takes

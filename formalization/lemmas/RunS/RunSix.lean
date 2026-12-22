@@ -1,5 +1,7 @@
 import lemmas.RunS.RunCopyLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%6 p q r]` toward a goal without a need (track RN1, 2026-12-15)
 
 The case `[%6 *]` of `$` of `+run` for a goal `%done` or `%pick`, `mono` `|` (`runLCS2`) and `mono` `&`

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSix
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%6 p q r]` toward a goal with a need: the path without lazy needs (track RN1, 2026-12-15)
 
 The case `[%6 p q r]` of `$` of `+run` under `[%next laz then]` where every entry of `laz` asks for nothing

@@ -1,5 +1,7 @@
 import lemmas.RunS.RunHintDyn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%11 [tag h] q]` without a frame, with a hint formula that may crash
 
 Track RN1, round of 2026-12-16 (Fable).  Form 3 of SPEC-CASES 6.0, Hoon lines 4284 to 4288: a dynamic hint

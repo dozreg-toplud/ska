@@ -4,6 +4,8 @@ import lemmas.Total.Glue
 import lemmas.Ska.TarjanSccOfSem
 import lemmas.Ska.PokeAna
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The two instances: `+scc-of` and `+compile-unary` in the poke model (track TOT, run fifteen, task 4)
 

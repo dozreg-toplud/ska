@@ -1,5 +1,7 @@
 import lemmas.Total.Ret
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # Totality of `+run`: `re-gen` in the frame, and `+kern-need`, `+kern`, `+kerf` return (track TOT, 2026-12-17)
 
 The crash sites of these arms (Hoon lines 5088 to 5140, 7269 to 7330):

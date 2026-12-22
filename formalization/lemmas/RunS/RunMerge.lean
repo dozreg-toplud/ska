@@ -1,5 +1,7 @@
 import lemmas.RunS.RunCopyNeed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+copy-lazy` as a list of merges (track RN1, 2026-12-13; the flat need 2026-12-15)
 
 `+copy-lazy` (Hoon line 6295) merges two lazy needs.  The sure needs are merged by `+copy-need-make-ops` with
@@ -925,6 +927,7 @@ theorem mer_dsts {g g' : Gen TM} {T : List Tri} (h : Mer g g' T) : g.drop = fals
     (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < g.re) →
     (∀ t ∈ T, ∀ x ∈ flattenNeed t.n, x ∈ t.regs ∨ g.re ≤ x) ∧
     (∀ t ∈ T, ∀ d ∈ t.K.filterMap Opt.aliasDst, d ∈ t.regs ∧ ∀ t' ∈ T, d ∉ flattenNeed t'.n) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   induction h with
   | nil g => exact fun _ _ _ => ⟨fun t ht => (by cases ht), fun t ht => (by cases ht)⟩
   | @cons g ga gb g' t T pair laxl laxr need ops rest ih =>

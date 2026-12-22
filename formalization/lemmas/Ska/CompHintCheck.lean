@@ -159,7 +159,7 @@ def frameOK (fi fm : Frame) : Bool :=
   fi == fm ||
   (fi.1 == Tag.meac && fm.1 == Tag.mean &&
     match fm.2 with
-    | Noun.cell h _ => minkF libT (A 0) 500 [] fm.2 h == some (Tone.zero fi.2)
+    | Noun.cell h _ => minkF libRow (A 0) 500 [] fm.2 h == some (Tone.zero fi.2)
     | _ => false)
 
 def traceOK : Trace → Trace → Bool
@@ -182,7 +182,7 @@ def semOK (j : Noun) : Bool :=
       | some nm =>
           match (finishLUCH (S := LS) (Map := FM) envH sndH nm : Option (Straight FM)) with
           | some c => subjects.all fun s =>
-              toneOK ((execEntry libT oracleD () c [s] [] (A 0)).map Prod.fst) (minkF libT (A 0) 500 [] s f)
+              toneOK ((execEntry libRow oracleD () c [s] [] (A 0)).map Prod.fst) (minkF libRow (A 0) 500 [] s f)
           | Option.none => false
       | Option.none => false
   | Option.none => false

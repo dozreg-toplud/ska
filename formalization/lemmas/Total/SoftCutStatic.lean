@@ -2,6 +2,8 @@ import lemmas.Total.GSwap
 import lemmas.RunS.RunSoftEmitCuts
 import lemmas.RunS.RunSoftCover
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The ops of `+soft-cut`, statically (track TOT, run twenty-three, task 2)
 

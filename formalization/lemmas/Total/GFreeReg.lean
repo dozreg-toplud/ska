@@ -2,6 +2,8 @@ import lemmas.Total.GFree
 import lemmas.Total.Reg
 import lemmas.Total.SoftStepNoTry
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The local facts of the free path from a region of emitted blocks (track TOT, run twenty-four, task 1)
 

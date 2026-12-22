@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftEmitStatic
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-emit` for a tail call on the flag path (Fable 5.2, 2026-12-17, track RN1, twenty-fourth run)
 
 Item B of the plan, debt D23.  A tail call (kind 1) that `+soft-emit` closes with tries on the flag path (`flag`,

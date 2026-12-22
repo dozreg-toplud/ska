@@ -3,6 +3,8 @@ import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunChain
 import lemmas.RunS.RunFamDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) in the form the induction over `+run` needs, for goals without a need (track RN1, 2026-12-10)
 
 `lawRUNA` of `lemmas/Run/LawRun.lean` is false as stated (report of track RN1, section 4: a state that drops its

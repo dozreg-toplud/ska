@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMeanDefer
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The trap of a `%mean` node fits its bell (track FIN, run eighteen, 2026-12-22)
 
 `Annot.mean` says since run eighteen that every product of the trap formula on the subjects of the node fits the

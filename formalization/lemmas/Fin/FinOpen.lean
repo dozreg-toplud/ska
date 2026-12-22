@@ -3,6 +3,8 @@ import lemmas.RunS.RunSoftRecord
 import lemmas.RunS.RunSoftHyb
 import lemmas.RunS.RunSoftPre
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (FIN) on the OPEN law of `+run` (track FIN, run four, 2026-12-20)
 
 The path decided on 2026-12-17 (report 18.4): in the member compile `+soft-done` runs on s3, the state behind

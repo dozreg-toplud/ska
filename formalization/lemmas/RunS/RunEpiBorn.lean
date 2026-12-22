@@ -1,6 +1,8 @@
 import lemmas.RunS.RunEpiPath
 import lemmas.RunS.RunBorn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (EPI-DOM) at the birth of a call
 
 (Track RN1, thirty-fourth run, Fable 5.2, 2026-12-21.)

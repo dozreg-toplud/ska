@@ -1,6 +1,8 @@
 import lemmas.Ska.OptDriver
 import lemmas.Ska.CompRingSem
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` and the rings: the re-ringing map, and the passes that only move ops (track O1)
 

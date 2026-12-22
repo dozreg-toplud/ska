@@ -1,6 +1,8 @@
 import lemmas.RunS.RunBornTail
 import lemmas.RunS.RunBlurTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BORN-MEAN): the soft call of kind `%mean` is born (SPEC-CASES 6.13; Hoon lines 4329 to 4336)
 
 Track RN1, round of 2026-12-16 (Fable).  The deferred `[%mean p b q body k]` at `mono` `|` whose trap formula is

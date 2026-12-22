@@ -6,6 +6,8 @@ import lemmas.RunS.RunHintStep
 import lemmas.RunS.RunDirect
 import lemmas.RunS.RunConsLaw
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `[%3 p]`, `[%4 p]` and `[%5 p q]` toward a goal with a need (track RN1, Fable)
 

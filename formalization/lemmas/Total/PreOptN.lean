@@ -1,5 +1,7 @@
 import lemmas.Total.PreOpt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `PreOptN`: what a walk hands to the steps behind it, at either mono (track TOT, run twenty-one, task 2)
 

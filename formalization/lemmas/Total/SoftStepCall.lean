@@ -1,6 +1,8 @@
 import lemmas.Total.SoftStepTail
 import lemmas.Total.MergeMid
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # One `softEmit` of a call with tries (track TOT, run twenty-four, task 1, kind `%call`)
 

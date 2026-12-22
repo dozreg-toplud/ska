@@ -1,6 +1,8 @@
 import lemmas.Fin.FinDetTree
 import lemmas.Total.ShapeRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The tree of a run of `+run-shape` (track FIN, run sixteen, task 1)
 

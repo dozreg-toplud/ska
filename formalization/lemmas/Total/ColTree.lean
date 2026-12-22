@@ -1,5 +1,7 @@
 import lemmas.Total.ColLook
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The collapsed shape is above every entry and answers its looks (track TOT, run eight, 2026-12-20)
 
 `shapeCol_cover`: when `+shape-collapse` returns the shape `P` for a lazy need under (NORM) and (LOOK0), then for the

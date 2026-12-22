@@ -2,6 +2,8 @@ import lemmas.RunS.RunSoftHook
 import lemmas.RunS.RunClose
 import lemmas.RunS.SoftKeeps
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+soft-done`: one call closed on a state with other calls open, and the fold
 
 (Track RN1, twenty-seventh run, Fable 5.2, 2026-12-17.)

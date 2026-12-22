@@ -1,5 +1,7 @@
 import lemmas.Total.LaxOrd
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axioms of `lemmas/Total/LaxOrd.lean` (track TOT, run six). -/
 
 open Formalization.SkaModel.Total

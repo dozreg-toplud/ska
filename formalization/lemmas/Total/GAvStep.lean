@@ -2,6 +2,8 @@ import lemmas.Total.GSwap
 import lemmas.Total.GAvail
 import lemmas.Total.PesMidProof
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Availability along an edge with one source, and across a swap (track TOT, run twenty-four, task 1)
 

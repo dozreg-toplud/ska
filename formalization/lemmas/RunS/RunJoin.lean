@@ -1,5 +1,7 @@
 import lemmas.RunS.RunMede
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+fork-sure`: two needs of one shape and their join block (track RN1, 2026-12-10)
 
 `+fork-need` (Hoon line 6022) gives a need two copies with new registers, at two blocks `o-0` and `o-1` that hop

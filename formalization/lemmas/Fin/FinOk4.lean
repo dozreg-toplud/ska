@@ -2,6 +2,8 @@ import lemmas.Fin.FinLeavesT
 import lemmas.Fin.FinStraight
 import lemmas.RunS.RunPrep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The blocks behind the loads of the baked registers (track FIN, run three, 2026-12-17)
 
 `+coerce-soft` is handed the blocks `g4`: the blocks behind `+soft-done` with the loads `[%imm v r]` of the baked

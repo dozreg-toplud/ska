@@ -2,6 +2,8 @@ import lemmas.Fin.FinQRetInv
 import lemmas.Fin.FinInline
 import lemmas.Total.CodeClosed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (Q-RET) at the tables of the pokes: `CodeOKS`, `FolOK`, `InlAnnot` are theorems (track FIN, run fifteen)
 

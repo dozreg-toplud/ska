@@ -4,6 +4,8 @@ import lemmas.Total.GapFields
 import lemmas.Total.CodeClosed
 import lemmas.Total.GhostRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # From the invariant to `Sound` and to `Gap`: the ghost clause, the needs, the named parts (track FIN, run eighteen, task 6)
 

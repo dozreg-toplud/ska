@@ -12,6 +12,8 @@ import lemmas.RunS.RunCons
 import lemmas.RunS.RunTwo
 import lemmas.Fin.FinQRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The reference on two subjects that agree at a `laze`: the law at each node (track FIN, run sixteen, task 1)
 

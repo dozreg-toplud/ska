@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `SureOfSweep T` is a theorem (track FIN, run ten, 2026-12-21)
 
 `SureOfSweep T` (`FinEnvRead.lean`): the `.sur` that a sweep compile of `member` (the modes `%may` and `%must`,

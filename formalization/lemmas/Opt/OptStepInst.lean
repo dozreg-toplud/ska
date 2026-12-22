@@ -1,5 +1,7 @@
 import lemmas.Opt.OptStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The distance (OPT) on the instance: from the straights of the two caches (track OPT, run one)
 

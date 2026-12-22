@@ -2,6 +2,8 @@ import lemmas.Fin.FinPureStatic
 import lemmas.RunS.RunMeanKonst
 import lemmas.Ska.Contract
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (MEAN): the constant of `+mean-konst` is the product of the trap's arm (track FIN, run eighteen, task 3)
 

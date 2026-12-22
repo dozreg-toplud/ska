@@ -1,5 +1,7 @@
 import lemmas.Total.PesMidProof
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The path clauses when the ops at the end of ONE block are exchanged (track TOT, run twenty-three, task 2)
 

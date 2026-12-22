@@ -2,6 +2,8 @@ import lemmas.Total.SoftChainReg
 import lemmas.Total.MeanOpen
 import lemmas.RunS.RunLaxOrd
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The chain of the flag path as a region (track TOT, run twenty-five, task 1)
 

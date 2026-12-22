@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeSum
 import lemmas.RunS.RunLaxOrd
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # L3 whole: the bake commutes with the erasure, so (SHAPE-SIM) is (WAY-SUM) alone (track FIN, run ten)
 

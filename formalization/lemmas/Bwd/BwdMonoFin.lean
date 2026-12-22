@@ -1,6 +1,8 @@
 import lemmas.Bwd.BwdFin
 import lemmas.Fin.FinMono
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part ten: the code by subject (track BWD, run one, 2026-12-22)
 
 The twin of `fin_mono` (`Fin/FinMono.lean`): the steps between the straight of `+compile-unary` and the open code

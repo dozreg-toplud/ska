@@ -1,5 +1,7 @@
 import lemmas.Total.Demand
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The bells that the driver gives a straight (track TOT, run twenty, task 1)
 
 A `%dire` poke (`core/Statement.lean` has none: it is the poke that the interpreter's steps `+eval-top` and

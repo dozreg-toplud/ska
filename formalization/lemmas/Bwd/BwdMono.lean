@@ -1,5 +1,7 @@
 import lemmas.Fin.FinProgTop
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part one: a code that returns under an oracle returns the same under a larger one (track BWD, run one, 2026-12-22)
 
 The interpreter model (`execEntry`, `runFrom`) asks its oracle a call at a time.  A run that RETURNS has asked

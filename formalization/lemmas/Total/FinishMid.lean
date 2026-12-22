@@ -1,6 +1,8 @@
 import lemmas.Total.PreOptN
 import lemmas.Total.PreStraight
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The steps behind the walk of the compile by arguments, one statement each (track TOT, run twenty-two, task 1)
 

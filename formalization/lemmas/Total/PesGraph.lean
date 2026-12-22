@@ -1,5 +1,7 @@
 import lemmas.Total.BakeMid
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # A chain of blocks in front of the entry block (track TOT, run twenty-two, task 1, towards `PesMid`)
 

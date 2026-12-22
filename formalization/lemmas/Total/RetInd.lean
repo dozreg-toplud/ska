@@ -1,6 +1,8 @@
 import lemmas.Total.RetLerf
 import lemmas.Total.RetTen
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The induction on the nomm at mono `|` (track TOT; run four 2026-12-17, closed in run seven 2026-12-20)
 
 `runKeeps_of`: every case of `+run` at mono `|` returns and keeps the clauses of the bundle, so `RunKeeps` holds

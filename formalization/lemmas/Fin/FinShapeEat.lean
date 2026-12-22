@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeOwn
 import lemmas.Fin.FinKeep
 import lemmas.RunS.RunLerfSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The frame of the arms that consume a lazy need (track FIN, run thirteen, task 3)
 

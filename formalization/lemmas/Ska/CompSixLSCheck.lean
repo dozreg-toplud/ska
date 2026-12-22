@@ -87,7 +87,7 @@ def sem (nms : List Nomm) : Nat × Nat × Nat × Nat :=
     match (finishLUC (S := LS) envR nm : Option (Straight FM)) with
     | some cd =>
       let ok := (subjects.filter fun s =>
-        (execEntry libT oracleR () cd [s] [] (A 0)).map Prod.fst == minkF libT (A 0) 500 [] s (fol nm)).length
+        (execEntry libRow oracleR () cd [s] [] (A 0)).map Prod.fst == minkF libRow (A 0) 500 [] s (fol nm)).length
       (a + 1, b + 1, c + subjects.length, d + ok)
     | Option.none => (a + 1, b, c, d)) (0, 0, 0, 0)
 

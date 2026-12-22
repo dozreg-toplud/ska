@@ -1,6 +1,8 @@
 import lemmas.RunS.RunClose
 import lemmas.RunS.RunRef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SOFT-EMIT), law 5.7 of SPEC-SOFT: the statement, and the tops at `mono` `|` for the CLOSED code
 
 Track RN1, item B of the plan of 2026-12-17 (Fable 5.2, sixteenth run).

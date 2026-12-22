@@ -1,5 +1,7 @@
 import lemmas.RunS.RunNok
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) at the indirect call `[%2 p q ~]` (Hoon lines 3962 to 3979)
 
 Track RN1, round of 2026-12-16, Stage 4 part 1 (SPEC-CASES section 5.3).

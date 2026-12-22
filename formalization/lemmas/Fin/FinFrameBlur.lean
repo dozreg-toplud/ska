@@ -1,6 +1,8 @@
 import lemmas.Ska.Contract
 import lemmas.Run.Run
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Related frames are the same frame up to the content of mean frames (track FIN, run eighteen)
 

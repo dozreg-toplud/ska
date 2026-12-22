@@ -1,5 +1,7 @@
 import lemmas.Total.InstanceXRet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/InstanceXRet.lean` (track TOT, runs sixteen and seventeen): the statements and their axioms. -/
 
 open Formalization.SkaModel.Total

@@ -66,10 +66,10 @@ def oracleM (need : Bell → Option NeedOrd) : Oracle Bool :=
         | Sock.mk c d => (unsplit nd (fillC c d (A 0)) vals).bind fun (x, rest) =>
             if rest.isEmpty && split nd x == some vals then some x else none
         | Sock.void => none
-    match subj.bind fun x => minkF libT gul fuel t x b.fol with
+    match subj.bind fun x => minkF libRow gul fuel t x b.fol with
     | some r => some (r, st)
     | none => some (Tone.zero (A 0), true),
-   fun st u f gul => match minkF libT gul fuel [] u f with
+   fun st u f gul => match minkF libRow gul fuel [] u f with
     | some r => some (r, st)
     | none => some (Tone.zero (A 0), true)⟩
 
@@ -85,7 +85,7 @@ def runOne {Map : Type → Type} [HoonMap Map] (need : Bell → Option NeedOrd) 
   match split s.need x with
   | none => 6
   | some args =>
-    match execEntry libT (oracleM need) false s args [] (A 0), minkF libT (A 0) fuel [] x fol with
+    match execEntry libRow (oracleM need) false s args [] (A 0), minkF libRow (A 0) fuel [] x fol with
     | some (_, true), _ => 5
     | some (t, false), some r => if toneEq t r then 0 else 3
     | none, some _ => 1

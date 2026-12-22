@@ -1,5 +1,7 @@
 import lemmas.Total.SccParts
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # What a run of the driver keeps, and how an entry was made (track TOT, run twenty-five, the lift)
 

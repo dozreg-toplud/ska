@@ -1,6 +1,8 @@
 import lemmas.RunS.RunHintDyn
 import lemmas.RunS.RunBlurTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `[%mean p b q body k]` at `mono` `&` without a constant
 
 Track RN1, round of 2026-12-16 (Fable).  Sub-form 1 of SPEC-CASES 6.9, Hoon line 4310: when the callee of the

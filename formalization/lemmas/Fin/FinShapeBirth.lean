@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeSix
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The walk at the birth of a soft entry (track FIN, run thirteen)
 

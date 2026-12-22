@@ -1,5 +1,7 @@
 import lemmas.Total.LiftS
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Axiom audit of `lemmas/Total/LiftS.lean` (track TOT, run eleven). -/
 
 open Formalization.SkaModel.Total

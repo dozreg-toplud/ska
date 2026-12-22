@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftEmitSeg
 import lemmas.RunS.RunBlurTrace
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `runSoft` does not read the content of mean frames (Fable 5.2, 2026-12-17, track RN1, twenty-fifth run)
 
 For the deferred `%mean` of `+soft-emit` (kind 2): after a failed try the open code pushes the subject of

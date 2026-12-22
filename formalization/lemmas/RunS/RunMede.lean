@@ -3,6 +3,8 @@ import lemmas.RunS.RunPrep
 import lemmas.RunS.RunLook
 import lemmas.RunS.RunNext
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (RUN) for `[%1 k]` toward a goal with a need: the law of `+mede` (track RN1, 2026-12-10)
 
 The case `[%1 *]` of `$` of `+run` toward `[%next laz then]` (Hoon line 3926) is `+mede` (line 5887): a new block
@@ -508,7 +510,7 @@ theorem Wk.append {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {g g1 g2 : Ge
       List.map_congr_left fun p hp => renPole_congr _ _ p fun r hr =>
         unproxy_congr (h2.cond_old r (h1.regs x p hp r hr))
     rw [e]
-    exact @OpsSem.append N P _ _ _ _ (h1.sem x) (h2.sem x)
+    exact @OpsSem.append _ _ N P _ _ _ _ (h1.sem x) (h2.sem x)
       (fun q hq e he => hap q (List.mem_filter.1 hq).1 e (List.mem_filter.1 he).1)
 
 /-- **No op of a walk goes in front of the block of a bond**, when no request is at one (the second half of
@@ -831,6 +833,7 @@ theorem mede_gate (N : Nat) (k : Noun) :
 and of the constant go in front of the block of the entry, which is a home block of no open call; they name
 registers of the entry's need, which are in no family and no proxies, and new registers. -/
 theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   intro o sur s g' h hok hH ⟨hob, hnh, hreg, hnd⟩ _
   unfold medeGate at h
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h
@@ -889,6 +892,7 @@ theorem medeGate_leaf (k : Noun) : GateLeaf (medeGate k) (fun _ => False) := by
 /-- **The leaf of the gate of `+mede` at a block for (QUIET)**: the ops go in front of the block of the entry and
 name registers of the entry's need and new registers (the text of `medeGate_leaf` without the families). -/
 theorem medeGate_quiet (k : Noun) : GateQLeaf (medeGate k) (fun _ => False) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   intro o sur s g' h hok ⟨hob, hnh, hreg, hnd⟩ _
   unfold medeGate at h
   obtain ⟨⟨ned', lop⟩, g1, h1, h⟩ := bindC_some h

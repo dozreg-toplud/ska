@@ -1,6 +1,8 @@
 import lemmas.RunS.RunDirect
 import lemmas.RunS.RunCallN
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (RUN) for the cons `[p q]` toward `%pick` (Hoon lines 3904 to 3916)
 

@@ -1,6 +1,8 @@
 import lemmas.Total.SoftColdReg
 import lemmas.Total.GFlag
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The cold blocks of a deferred `%mean` as a region (track TOT, run twenty-five, task 1)
 

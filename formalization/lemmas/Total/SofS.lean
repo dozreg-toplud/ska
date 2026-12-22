@@ -1,6 +1,8 @@
 import lemmas.Total.ColPes
 import lemmas.Fin.FinEnvDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SOF) at the test of the driver model (track TOT, run ten, 2026-12-20)
 
 `SofOK env snd` (RetCall.lean) is the one thing the totality proofs read of `CallEnv.sof`: the test of a direct

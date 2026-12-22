@@ -1,6 +1,8 @@
 import lemmas.Total.UnaryRet
 import lemmas.Fin.FinMono
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `unaryDone` returns (track TOT, run eleven, 2026-12-21)
 
 `unaryDone` of `lemmas/Fin/FinMono.lean` (the model of `+compile-unary`) is `unaryText` of `UnaryRet.lean`; this

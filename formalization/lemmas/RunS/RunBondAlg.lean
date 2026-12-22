@@ -2,6 +2,8 @@ import lemmas.RunS.RunEntStep
 import lemmas.RunS.RunSoftGate
 import lemmas.RunS.RunBondStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The pure facts of (BOND-POS) (track RN1, Fable 5.2, thirty-fourth run, 2026-12-21)
 

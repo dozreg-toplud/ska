@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The run of a state with ops in front of its blocks, the blocks of bonds too, on a store of its own
 (track RN1, run 40, Fable 5.2, 2026-12-22)
 

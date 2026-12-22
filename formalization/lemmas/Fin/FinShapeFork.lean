@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeIds
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The fork join: `+fork-sure` against the goal that `+run-shape` hands to both branches (track FIN, run twelve)
 

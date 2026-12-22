@@ -1,6 +1,8 @@
 import lemmas.RunS.RunShapeDef
 import lemmas.RunS.RunEntDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The law of an emitted hop block (track RN1, 2026-12-10)
 
 `=^  o  gen  (emit ~ ~ %hop t)` is the first line of `+copy` (Hoon line 6329), of `+kerf` (5080), of `+split`

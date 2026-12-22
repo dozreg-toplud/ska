@@ -1,5 +1,7 @@
 import lemmas.RunS.RunLaxOrd
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The contract of `+lax-ord` on shapes (track TOT, run six, 2026-12-17)
 
 `+lerf` (Hoon 4896) allocates ONE need of the product of a fork, of the shape `+lax-ord` gives from the union of

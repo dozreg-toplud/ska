@@ -1,5 +1,7 @@
 import lemmas.RunS.RunCopy
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # What the case `[%6 p q r]` under a goal without a need uses, besides `+copy` and `+past-fork`
 (track RN1, 2026-12-10)
 

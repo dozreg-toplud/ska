@@ -1,6 +1,8 @@
 import lemmas.RunS.RunSoftInto
 import lemmas.RunS.RunShapeStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (ENT-SHAPE): the pieces of `+soft-into` (track RN1, thirty-third run, Fable 5.2, 2026-12-21)
 
 `+soft-into` (Hoon line 5368) makes of an entry at a soft label: the piece of the new part, at the place down

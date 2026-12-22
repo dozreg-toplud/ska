@@ -1,5 +1,7 @@
 import lemmas.RunS.RunSoftTry
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `hardCut` against `softCut` (track RN1, 2026-12-17, Fable 5.2, twentieth run)
 

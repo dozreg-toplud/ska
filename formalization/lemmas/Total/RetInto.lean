@@ -1,6 +1,8 @@
 import lemmas.Total.RetCons
 import lemmas.RunS.RunSoftInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+into` at mono `|` keeps the clauses (track TOT, run seven, 2026-12-20)
 
 The twin of `RetSplit.lean` for the arm of the case `%10`.  `+into` (Hoon 6410) takes the need of the edited noun

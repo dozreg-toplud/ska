@@ -5,6 +5,8 @@ import lemmas.RunS.RunTrapFit
 import lemmas.RunS.RunBornMean
 import lemmas.RunS.RunPairBorn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The deferred `[%mean p b q body k]` with a soft call, `mono` `|` (Hoon lines 4329 to 4343)
 
 Track RN1, round of 2026-12-16 (Fable).  Sub-form 3 of SPEC-CASES 6.9 when `+sound` of the trap formula `p` and

@@ -2,6 +2,8 @@ import lemmas.RunS.RunSplitSoft
 import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (INTO) for a need with entries at soft labels: the walk
 
 Track RN1, round of 2026-12-16 (Fable), SPEC-CASES section 7.16.  `+into` (Hoon line 6410) walks the entries of
@@ -222,6 +224,7 @@ theorem softInto_st {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : List
       s'.g.tags = s.g.tags ∧
       (∀ x, x ≠ p.o → HoonMap.get (unpM s'.g) x = HoonMap.get (unpM s.g) x) ∧
       (∀ b ∈ bh ++ bt, noLax b.sure.ned = true ∧ (NoPNN e.sure.ned → NoPNN b.sure.ned)) := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, _, _, hIN, _⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=
@@ -1622,6 +1625,7 @@ theorem softInto_nodef {e : LazyEnt LS} {axe : Nat} {s s' : GenSf TM} {bh bt : L
     (hx : x ∈ (bh ++ bt).flatMap (fun b => flattenNeed b.sure.ned) ∨
       (x < s.g.re ∧ x ∉ flattenNeed e.sure.ned) ∨ s'.g.re ≤ x) :
     NoDef s' x := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, g1, K, Lf, hg, ha, hprep, hmk, hPl, hperm, hK, hLf, hcut, hcrash, hNP, nd, sibs, I, hLn⟩ :=
     softInto_gate h hok hnl hnd hreg
   obtain ⟨hok', hsoft, hgg, hle, hgone, hkeep, hnew, hents, hndl, hsure⟩ :=

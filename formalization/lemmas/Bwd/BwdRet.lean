@@ -1,5 +1,7 @@
 import lemmas.Bwd.BwdDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (BWD), part four: where the reference returns (track BWD, run one, 2026-12-22)
 
 A nomm is a finite tree and every form of it but a call ends.  So the reference (`nommF`) fails to return only

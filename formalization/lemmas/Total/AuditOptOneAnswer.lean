@@ -1,5 +1,7 @@
 import lemmas.Total.OptOneAnswer
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `OptOneAnswer.lean` (track TOT, run eighteen, 1 c). -/
 
 open Formalization.SkaModel.Total Formalization.SkaModel.TotOpt

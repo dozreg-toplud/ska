@@ -2,6 +2,8 @@ import lemmas.RunS.RunBondSplit
 import lemmas.RunS.RunShapeInto
 import lemmas.RunS.RunIntoSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The clauses of an entry at a soft label, and (BOND-POS) at `+soft-split` and `+soft-into`
 (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
@@ -587,6 +589,7 @@ theorem SplW.bk : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK s �
         hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
       obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
       have hbo0 : o < s.g.bo := hbo0
+      haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
       obtain ⟨K, S, hl, P, hok1, hndn, hregn, hunp1, hrun1⟩ := split_step (gul := A 0) hok step
         (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
         (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)
@@ -678,6 +681,7 @@ theorem IntW.bk (axe : Nat) : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe s s
         hlt x (by rw [List.flatMap_cons]; exact List.mem_append_right _ hx)
       obtain ⟨hbo0, hts0⟩ := hT (⟨o, sur, hs, ts⟩ : Wst) (by simp)
       have hbo0 : o < s.g.bo := hbo0
+      haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
       obtain ⟨K, P, hok1, hndn, hregn, hunp1, hrun1⟩ := into_step (gul := A 0) hok step
         (hlax (⟨o, sur, hs, ts⟩ : Wst) (by simp)) nd1 hlt1
         (fun x hx => hnc x (by rw [List.flatMap_cons]; exact List.mem_append_left _ hx)) hn (hts0 hn)

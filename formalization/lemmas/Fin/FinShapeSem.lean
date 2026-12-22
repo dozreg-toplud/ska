@@ -1,6 +1,8 @@
 import lemmas.Fin.FinEnvPure
 import lemmas.RunS.RunSoftInto
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The sure need of `+run-shape`, read on a noun (track FIN, run ten, 2026-12-21)
 
 `+run-shape` (`lemmas/Run/Model/Ska/RunShape.lean`) gives a `laze`; its part `sure` (a shape `ned` and a set of

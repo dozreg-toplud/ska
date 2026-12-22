@@ -113,23 +113,23 @@ need `[~ this]` passes the sample `v`), and an indirect call by `+mink`. -/
 def oracleR : Oracle Unit :=
   ⟨fun st b m vals t gul => if b = bellR ∧ m = false then
       (match vals with
-       | [v] => (minkF libT gul 500 t (C nounR v) nounR).map fun r => (r, st)
+       | [v] => (minkF libRow gul 500 t (C nounR v) nounR).map fun r => (r, st)
        | _ => Option.none)
     else Option.none,
-   fun st u f gul => (minkF libT gul 500 [] u f).map fun r => (r, st)⟩
+   fun st u f gul => (minkF libRow gul 500 [] u f).map fun r => (r, st)⟩
 
 /-- The interpreter model on the model's code of `%dt`, against `+mink` on
 the formula. -/
 def dtRun (s : Noun) : Bool :=
   match (finishLUC (S := LS) envR dtNomm : Option (Straight FM)) with
-  | some c => (execEntry libT oracleR () c [s] [] (A 0)).map Prod.fst == minkF libT (A 0) 500 [] s dtFol
+  | some c => (execEntry libRow oracleR () c [s] [] (A 0)).map Prod.fst == minkF libRow (A 0) 500 [] s dtFol
   | Option.none => false
 
 #guard dtRun (C (A 1) (C (A 2) (A 3)))
 #guard dtRun (A 7)
 #guard dtRun (C (C (A 1) (A 2)) (C (A 3) (C (A 4) (A 5))))
 #guard dtRun (C (A 0) (A 0))
-#guard minkF libT (A 0) 500 [] (C (A 1) (C (A 2) (A 3))) dtFol == some (Tone.zero (A 3))
+#guard minkF libRow (A 0) 500 [] (C (A 1) (C (A 2) (A 3))) dtFol == some (Tone.zero (A 3))
 
 /-! ## The call blocks, backward -/
 

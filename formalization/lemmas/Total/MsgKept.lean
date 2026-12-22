@@ -1,5 +1,7 @@
 import lemmas.Total.ColPes
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+msg-need-ord-kept` and `+meet-sure` only go down (track TOT, run thirteen, tasks 2 and 3)
 
 `member` of `+compile-scc-in` in a sweep joins the shape it finds with the shape of the sweep before

@@ -3,6 +3,8 @@ import lemmas.Total.OptWire
 import lemmas.Total.SccOfSpec
 import lemmas.Total.UnaryStable
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (OPT-INV) from "the walk gives `PreOpt`" and the step of `+kerf` (track TOT, run twenty)
 

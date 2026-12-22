@@ -1,6 +1,8 @@
 import lemmas.Total.GExtReg
 import lemmas.Total.GAvStep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The flag path of a deferred `%mean`, on block graphs (track TOT, run twenty-five, task 1)
 

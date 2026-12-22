@@ -1,6 +1,8 @@
 import lemmas.Total.ShapeRun
 import lemmas.Fin.FinEnvDef
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+mean-konst` returns on a bell of the code table (track RN1, the fifth Hoon round, 2026-12-22)
 

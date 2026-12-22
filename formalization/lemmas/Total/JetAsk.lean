@@ -2,6 +2,8 @@ import lemmas.Total.ScanArmRet
 import lemmas.Total.ColeMatch
 import lemmas.Total.PokeFuelX
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The gate `jetted` against `+cole-match` (track TOT, run nineteen, task 2 c)
 

@@ -1,6 +1,8 @@
 import lemmas.RunS.RunTwo
 import lemmas.Run.NommAWalk
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The direct call `[%2 p q [b key]]`: the ending shared by its paths, and the dropped call
 
 Track RN1, round of 2026-12-16, Stage 4 part 2 (SPEC-CASES sections 5.0, 5.4, 5.5).

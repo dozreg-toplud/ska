@@ -1,6 +1,8 @@
 import lemmas.Total.DireSteps
 import lemmas.Total.PesMidProof
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The `%dire` poke returns, with `PesMid` proved (track TOT, run twenty-two, task 1)
 

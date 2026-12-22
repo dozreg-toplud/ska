@@ -2,6 +2,8 @@ import lemmas.Bwd.BwdShapeRun
 import lemmas.Fin.FinShapeFix
 import lemmas.Fin.FinShapeStart
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (SURE-READ-T) of the driver's environment (track BWD, run two, 2026-12-22)
 
 (SURE-READ-T): where the sure need of a bell says "cell at the axis `z`" and the subject has an atom there, the

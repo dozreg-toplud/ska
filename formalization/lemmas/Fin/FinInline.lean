@@ -2,6 +2,8 @@ import lemmas.Fin.FinShapeTop
 import lemmas.Fin.FinAnnotS
 import lemmas.Total.Inlined
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (INLINE): the nomm of `+inlined` stands for the formula of the bell (track FIN, run thirteen)
 

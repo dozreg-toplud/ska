@@ -1,6 +1,8 @@
 import lemmas.Total.TermSoft
 import lemmas.Run.Model.Ska.MemberSweep
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+run-shape` returns (track TOT, run twelve, 2026-12-21)
 
 `member` of `+compile-scc-in` at the modes `%must` and `%may` runs `+run-shape` (model `runShape` of

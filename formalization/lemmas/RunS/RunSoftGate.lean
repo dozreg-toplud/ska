@@ -3,6 +3,8 @@ import lemmas.RunS.RunZero
 import lemmas.RunS.RunLerfSoft
 import lemmas.RunS.RunBorn
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # RUN-S: the gate of `+soft-split` (track RN1, Fable 5.2, 2026-12-16)
 
 `+soft-split` (Hoon line 5356) takes the entry `e` of a need at a soft label apart: it retires the label, splits

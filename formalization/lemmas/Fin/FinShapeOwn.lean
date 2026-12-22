@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeDesc
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # Ownership of the soft labels through the arms (track FIN, run thirteen, tasks 1 and 2)
 

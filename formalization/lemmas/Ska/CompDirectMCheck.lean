@@ -143,7 +143,7 @@ rebuilt from the arguments (`[R v]`, `[R2 [a c]]`), the call by subject by
 `+mink` on the subject, an indirect call by `+mink`. -/
 def oracleD : Oracle Unit :=
   ⟨fun st b m vals t gul =>
-    let run := fun (s : Noun) => (minkF libT gul 500 t s b.fol).map fun r => (r, st)
+    let run := fun (s : Noun) => (minkF libRow gul 500 t s b.fol).map fun r => (r, st)
     if b = bellR then
       (match m, vals with
        | false, [v] => run (C nounR v)
@@ -155,13 +155,13 @@ def oracleD : Oracle Unit :=
        | true, [s] => run s
        | _, _ => Option.none)
     else Option.none,
-   fun st u f gul => (minkF libT gul 500 [] u f).map fun r => (r, st)⟩
+   fun st u f gul => (minkF libRow gul 500 [] u f).map fun r => (r, st)⟩
 
 /-- The interpreter model on `finishLUCM`'s code of `nm`, against `+mink`
 on the formula `f`. -/
 def dmRun (nm : Nomm) (f s : Noun) : Bool :=
   match (finishLUCM (S := LS) envD nm : Option (Straight FM)) with
-  | some c => (execEntry libT oracleD () c [s] [] (A 0)).map Prod.fst == minkF libT (A 0) 500 [] s f
+  | some c => (execEntry libRow oracleD () c [s] [] (A 0)).map Prod.fst == minkF libRow (A 0) 500 [] s f
   | Option.none => false
 
 /-- `[8 [1 R2] [9 2 [0 1]]]`. -/
@@ -176,7 +176,7 @@ def etFol : Noun := C (A 8) (C (C (A 1) nounR2) (C (A 9) (C (A 2) (C (A 0) (A 1)
 #guard dmRun etNomm etFol (C (A 7) (A 3))
 #guard dmRun (Nomm.n4 etNomm) (C (A 4) etFol) (C (C (A 1) (A 2)) (A 3))
 #guard dmRun (Nomm.n4 etNomm) (C (A 4) etFol) (A 7)
-#guard minkF libT (A 0) 500 [] (C (C (A 1) (A 2)) (A 3)) etFol == some (Tone.zero (A 3))
+#guard minkF libRow (A 0) 500 [] (C (C (A 1) (A 2)) (A 3)) etFol == some (Tone.zero (A 3))
 
 end Comp
 end SkaModel

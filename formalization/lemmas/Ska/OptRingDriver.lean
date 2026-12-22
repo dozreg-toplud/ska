@@ -1,6 +1,8 @@
 import lemmas.Ska.OptRingBranch
 import lemmas.Ska.OptRingAlias
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # `+optimize` and the rings: the driver, and statement (M) (track O1)
 

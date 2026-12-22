@@ -1,6 +1,8 @@
 import lemmas.Total.LaxOrd
 import lemmas.Run.Model.Ska.ShapeCollapse
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The rank that `+uni-need-ord` raises (track TOT, run eight, 2026-12-20)
 
 The loop of `+inter2-collapse` (Hoon `++  inter2-collapse`, model `fixLoop`) runs `+inter2-fix-round` until the

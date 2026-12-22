@@ -1,6 +1,8 @@
 import lemmas.Fin.FinShapeStart
 import lemmas.Total.EnvCong
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # The run of the driver at the ghost table (track TOT, run twenty-three, task 4)
 

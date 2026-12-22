@@ -1,6 +1,8 @@
 import lemmas.Total.RetSoftMede
 import lemmas.RunS.RunNeed
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The five clauses of a need that `+copy` wants, and the arms that keep them (track TOT, run four, 2026-12-17)
 
 `+copy-lazy` has four crash sites that the clauses of `GoalOK` (run three) do not exclude, and the need that

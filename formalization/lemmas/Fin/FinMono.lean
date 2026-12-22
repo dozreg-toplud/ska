@@ -1,5 +1,7 @@
 import lemmas.Fin.FinAdapt
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (FIN) at `mono` `&`: the code of a function of its whole subject (track FIN, run five, task 6)
 

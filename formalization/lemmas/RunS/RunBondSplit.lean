@@ -1,6 +1,8 @@
 import lemmas.RunS.RunBondAlg
 import lemmas.RunS.RunSplitSoft
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-!
 # (BOND-POS) at the gate of `+soft-split` (track RN1, Fable 5.2, thirty-third run, 2026-12-21)
 
@@ -60,6 +62,7 @@ theorem softSplit_bondPos {e : LazyEnt LS} {s s' : GenSf TM} {bh bt : List (Lazy
       (p.node ≠ 0 → p.pre = 1 → ShapeAt c.ned 1 p.node e.sure.ned ∧
         ∀ y, TopReg e.sure.ned y → TopAt c.ned 1 p.node y ∨ y ∉ flattenNeed c.ned)) :
     BondPos s' := by
+  haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
   obtain ⟨p, sh, st, g1, K, hg, _, _, ⟨s3, e3, e4⟩, hSN, hPrep, _, hrg, _, _, _, _⟩ :=
     softSplit_gate h hok.nodrop hnl hnd hreg
   have hcond : s'.g.cond = s.g.cond := by rw [(mkPiece_st e4).2.1, (mkPiece_st e3).2.1, hPrep.rest]

@@ -1,5 +1,7 @@
 import lemmas.Fin.FinShapeHint
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # L1, (SHAPE-SURE): the sure need of `+run-shape` is right (track FIN, run ten, 2026-12-21)
 
 `+run-shape` (`runShape` of `lemmas/Run/Model/Ska/RunShape.lean`) gives a `laze`; `l.sure` is the need that is

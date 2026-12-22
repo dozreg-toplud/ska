@@ -4,6 +4,8 @@ import lemmas.Total.PesNorm
 import lemmas.Total.UnaryDone
 import lemmas.Total.EntRun
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The final pass of the driver and `compileAll`, from the table (track TOT, run thirteen, task 4)
 
 `DrvStatic.lean` gives the statics of the SWEEP compiles and brings `Drv.compileScc` to its final pass.  This file

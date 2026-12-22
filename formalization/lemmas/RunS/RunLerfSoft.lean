@@ -3,6 +3,8 @@ import lemmas.RunS.RunSixLaw
 import lemmas.RunS.RunKernSoft
 import lemmas.RunS.RunFamGate
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+lerf` at a need with entries at soft labels (track RN1, 2026-12-15)
 
 `+lerf` (Hoon line 4896) meets an entry at a soft label by moves alone, in the block of the bond of its call, and
@@ -1068,6 +1070,7 @@ theorem FamHome.atLerfWalkS {N : Nat} {l : Need} : ∀ (ents : List (LazyEnt LS)
     have hm : e ∈ [e] := List.mem_singleton.2 rfl
     have hme : e ∈ e :: rest := List.mem_cons_self ..
     have hok := pre.ok
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     have w1 := lerfW_one hg pre.head
     have one : FamHome s1 ∧ FamFr s s1 := by
       cases hp : HoonMap.get s.sofp e.o with
@@ -1177,6 +1180,7 @@ theorem Quiet.atLerfWalkS {N : Nat} {l : Need} {ep z : Nat} (hzl : z ∉ flatten
     obtain ⟨u, s1, hg, hw'⟩ := bind_some h'
     have hme : e ∈ e :: rest := List.mem_cons_self ..
     have hok := pre.ok
+    haveI : Formalization.SkaModel.Comp.LibAt Formalization.SkaModel.Comp.libRow := ⟨⟩
     have w1 := lerfW_one hg pre.head
     have one : Quiet s1 ep z := by
       cases hp : HoonMap.get s.sofp e.o with

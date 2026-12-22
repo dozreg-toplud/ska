@@ -2,6 +2,8 @@ import lemmas.RunS.RunMedeSoft
 import lemmas.RunS.RunBornCut
 import lemmas.RunS.RunMeet
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # RUN-S: the block of a bond when a soft entry is taken apart (track RN1, Fable 5.2, 2026-12-16)
 
 `+soft-split` (Hoon line 5356) and `+soft-into` (line 5372) retire the label of a soft entry, put the ops of

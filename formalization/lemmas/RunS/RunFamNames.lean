@@ -2,6 +2,8 @@ import lemmas.RunS.RunFamGate
 import lemmas.RunS.RunFamUse
 import lemmas.RunS.RunNamesLeaf
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The frame of the NAMES of a call: the vocabulary (track RN1, thirty-eighth run, Fable 5.2)
 
 What the birth of the soft call of a deferred `%mean` asks (finding F2 of the run): the registers of `sub-ned`

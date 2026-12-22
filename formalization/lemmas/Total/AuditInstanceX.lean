@@ -1,5 +1,7 @@
 import lemmas.Total.InstanceX
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! Audit of `lemmas/Total/InstanceX.lean` (track TOT, run sixteen): the instance with nothing chosen but fuel. -/
 
 open Formalization.SkaModel.Total

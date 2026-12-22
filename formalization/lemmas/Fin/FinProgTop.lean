@@ -1,5 +1,7 @@
 import lemmas.Fin.FinProg
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # (PROG) on the tops of the track (track FIN, run seven, 2026-12-20)
 
 `FinProg.lean` proves (PROG) from two hypotheses about the entries of the table of compiled code: `FinAt` of every

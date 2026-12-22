@@ -1,5 +1,7 @@
 import lemmas.RunS.RunKern
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # The cut of a noun for a soft call, against `+sure-require-look` and `+soft-ask` (track RN1, 2026-12-15)
 
 `+kern` at a soft entry (Hoon line 5124) turns the looks of the entry into registers (`+sure-require-look`) and

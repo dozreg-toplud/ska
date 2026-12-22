@@ -1,6 +1,8 @@
 import lemmas.Total.ColFix
 import lemmas.Total.RetBody
 
+variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
+
 /-! # `+collapse-shape` returns (track TOT, run eight, 2026-12-20)
 
 `collapseShapeS` (`lemmas/Run/Model/Ska/Member.lean`; Hoon `++  collapse-shape`) has three crash sites: an argument
