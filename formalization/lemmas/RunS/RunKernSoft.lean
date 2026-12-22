@@ -388,20 +388,6 @@ theorem WkS.soft_some {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : G
     simp only [Option.map_some, Option.some.injEq] at he
     exact ⟨e0, rfl, he.symm⟩
 
-/-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
-theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
-    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hN : NodesOK s.sofp) (hok : StOK s) (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none) :
-    OwnAll s s' := by
-  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
-    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
-    fun al _ hB => w.bondPos hB al hok hnb⟩
-  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
-  rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
-  · exact Or.inl hq
-
 /-- The `roll` of `+walk-lazy` over the entries, with the gate of `+kern`. -/
 theorem walkEntsS_wk (r o : Nat) (v : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : GenSf TM),
     walkEntsS (kernGateS r o) es s = some ((), s') → (r < s.g.re ∧ HoonMap.get s.g.cond r = none) →
@@ -570,6 +556,23 @@ theorem WkS.recW {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf 
       rw [hb0] at hb'
       cases hb'
       exact ⟨b, [], rfl, rfl, fun d hd => by cases hd⟩
+
+/-- A walk with records opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN));
+since the fortieth run its frame carries (REC-W), for requests at distinct registers of the state that nothing
+wrote ((ONCE)). -/
+theorem WkS.ownAll {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L : List Req}
+    {K : Nat → List Pole} {R : Nat → List Rec} (w : WkS N P Q s s' L K R) (hsh : ∀ q ∈ L, ShQ s q)
+    (hN : NodesOK s.sofp) (hok : StOK s) (hnb : ∀ q ∈ L, HoonMap.get s.soft q.o = none)
+    (hnd : (regsOf L).Nodup) (hlt : ∀ r ∈ regsOf L, r < s.g.re) (hNd : ∀ r ∈ regsOf L, NoDef s r) :
+    OwnAll s s' := by
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hN (fun o => ⟨(w.rnd hN o).1, fun m hm =>
+    (w.rnd hN o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
+    BK.mk (fun al _ hB => w.bondPos hB al hok hnb) (w.recW hok hnb hnd hlt hNd)⟩
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
+  rcases List.mem_append.1 hq with hq | hq
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inl hq
 
 /-- (DEFS) of a walk with records: an op put in front defines a new register or a register of a request, and so
 does a record; no soft call changes its `pro`. -/
@@ -1717,7 +1720,9 @@ theorem kern_lawS (s : GenSf TM) (o : Nat) (laz : Lazy LS) (r : Nat) (s' : GenSf
         rw [about_eq] at hq
         rcases List.mem_cons.1 hq with rfl | hq
         · exact hso
-        · exact hnb q hq))⟩
+        · exact hnb q hq) (by rw [hregs]; exact hG.nodup)
+        (fun x hx => by rw [hregs] at hx; exact Nat.lt_succ_of_lt (hG.regs x hx))
+        (fun x hx => by rw [hregs] at hx; exact (hG.once x hx).same rfl rfl rfl))⟩
     · intro x hx hq
       rw [hunp x, hwk.nil x (by rw [aboutAt _ x hx]; exact filter_o_nil hq)]
       show (HoonMap.get (unpM s.g) x).map _ = _

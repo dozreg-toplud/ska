@@ -327,7 +327,10 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
           · rw [e, hbo_p] at hp'; cases hp'
           · have := hsh q' hq'' p (by rw [ho]; exact hp')
             rw [hs] at this
-            exact this) hok1)) (fun _ => rfl)
+            exact this) hok1 (by rw [hregs]; exact hG.nodup)
+          (fun x hx => by
+            rw [hregs] at hx
+            exact (hG.once.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [Opt.blockDefs])) x hx))) (fun _ => rfl)
         (fun q hq => by cases hq)⟩,
       (fun t ht hn hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (by simp [finTargets]; exact hn))),
       fun hj => wk.noJmp (hj.emit ⟨[], [], Termin.hop ⟨[], tt⟩⟩ (fun hm => by

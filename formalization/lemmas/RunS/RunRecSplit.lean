@@ -348,6 +348,21 @@ theorem into_recW {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy
   obtain ⟨c0, hc0⟩ := isSome_get (hok1.sofp t.o p hp)
   exact (a7 t ht p c0 hp hc0).2
 
+/-- **The frame of (BOND-POS) and (REC-W) of `+split`** toward a goal whose entries are in the class `ShQ`
+(the carrier of the fortieth run: `split_bkp` of `RunBondEnt.lean` with `split_recW`). -/
+theorem split_bk {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : splitLS nex s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' :=
+  BK.mk (split_bkp h hok G hlax hkeys hSh) (split_recW h hok G hlax hkeys hSh)
+
+/-- **The frame of (BOND-POS) and (REC-W) of `+into`** toward a goal whose entries are in the class `ShQ`. -/
+theorem into_bk {axe : Nat} {s s' : GenSf TM} {nex : NextL LS} {hed tel : Lazy LS} {o : Nat}
+    (h : intoLS nex axe s = some ((hed, tel, o), s')) (hok : StOK s) (G : GoalN s nex.laz nex.th)
+    (hlax : laxOK nex.laz = true) (hkeys : KeysOK nex.laz)
+    (hSh : ∀ q ∈ entries (A 0) nex.laz whole, ShQ s q) : BK s s' :=
+  BK.mk (into_bkp h hok G hlax hkeys hSh) (into_recW h hok G hlax hkeys hSh)
+
 end Formalization.SkaModel.RunSpec
 
 open Formalization.SkaModel.RunSpec in
@@ -360,3 +375,7 @@ open Formalization.SkaModel.RunSpec in
 #print axioms IntW.recW
 open Formalization.SkaModel.RunSpec in
 #print axioms into_recW
+open Formalization.SkaModel.RunSpec in
+#print axioms split_bk
+open Formalization.SkaModel.RunSpec in
+#print axioms into_bk

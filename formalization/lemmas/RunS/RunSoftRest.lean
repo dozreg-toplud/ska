@@ -568,26 +568,8 @@ theorem callS_of {need : Bell → Option NeedOrd} {s : GenSf TM} (ok : StOK s) {
   exact ⟨ep, body, ha, ⟨b, g, f⟩, hepi hk ep body ha, (ok.epi_labels he hk ha).1, (ok.epi_labels he hk ha).2,
     hplainPred hk, houtP hk⟩
 
-/-- **What is left of `S1Rest.pre`** at the state that `+run` toward `%done` hands back (run 35): `CallS` of
-every open call (`callS_of`: seven clauses of it) and the two write facts of the records (`hnd`, `hRD`).
-(FAM-HOME) and (PEND-FAM) of the state handed back are the field `fam` of the post since the thirty-ninth run
-(no premise but (FAM-HOME) of the start state, which `FamHome.ofNone` gives where no soft call is open).  The
-facts of the pending registers are `run_pend`; the labels are `StOK`. -/
-theorem run_preR_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (nm : Nomm)
-    (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code) {sf : Bool}
-    (hcl : Cls env snd code false sf none nm) (s0 s1 : GenSf TM) (region : List Nat) (nex : NextL LS)
-    (h : runModel false env snd none nm CGoalL.done region s0 = some (nex, s1))
-    (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region)
-    (hF0 : FamHome s0)
-    (hS : ∀ o e, HoonMap.get s1.soft o = some e → CallS env.need s1 o e)
-    (hnd : ∀ o e, HoonMap.get s1.soft o = some e → (e.req.reverse.flatMap fun q => flattenNeed q.2.1).Nodup)
-    (hRD : ∀ o e, HoonMap.get s1.soft o = some e → ∀ q ∈ e.req, ∀ r ∈ flattenNeed q.2.1, ∀ bO,
-      HoonMap.get s1.g.blocks o = some bO →
-        r ∉ (bO.body.map (renPole (unproxy s1.g.cond))).filterMap Opt.aliasDst) :
-    PreR env.need s1 (PendP s1 nex.laz) := by
-  obtain ⟨a1, a2, a3, a4⟩ := run_pend env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre
-  have P := (run_done_post env snd code nm hc hen hsr hcl s0 s1 region nex h hok hpre).1
-  obtain ⟨⟨hF, _, hP⟩, _⟩ := P.fam hF0
-  exact preR_of_fam P.ok hF hP hS hnd hRD a1 a2 a3 a4
+/-! `run_preR_of` (what is left of `S1Rest.pre` at the state that `+run` hands back) stands at the end of
+`RunBondPos.lean` since the fortieth run: it reads (REC-W) of the state handed back from `run_bondPos`, and
+`RunBondPos.lean` imports this file. -/
 
 end Formalization.SkaModel.RunSpec

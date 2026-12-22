@@ -7,6 +7,7 @@ import lemmas.RunS.RunSeven
 import lemmas.RunS.RunHintCore
 import lemmas.RunS.RunMeanSoft
 import lemmas.RunS.RunBondEnt
+import lemmas.RunS.RunRecSplit
 import lemmas.RunS.RunFamSplit
 import lemmas.RunS.RunNamesSplit
 

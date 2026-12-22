@@ -355,6 +355,45 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
   rw [hregsL] at hD2
   have hRO := hwk.reqOld
   rw [hregsL] at hRO
+  -- (REC-W), fortieth run: the registers of the requests of the walk are distinct, of the state, written by nothing
+  have hapart : ∀ x ∈ flattenNeed laz.sure.ned, x ∉ regsOf (entries (A 0) laz whole) := by
+    have h0 : (regsOf (about (A 0) o laz whole)).Nodup := by rw [regsOf_about]; exact hG.nodup
+    have e0 : regsOf (about (A 0) o laz whole) = flattenNeed laz.sure.ned ++ regsOf (entries (A 0) laz whole) := by
+      rw [about_eq]; simp [regsOf]
+    rw [e0] at h0
+    exact fun x hx hm => (List.nodup_append.1 h0).2.2 x hx x hm rfl
+  have hentN : (regsOf (entries (A 0) laz whole)).Nodup := by
+    have h0 : (regsOf (about (A 0) o laz whole)).Nodup := by rw [regsOf_about]; exact hG.nodup
+    have e0 : regsOf (about (A 0) o laz whole) = flattenNeed laz.sure.ned ++ regsOf (entries (A 0) laz whole) := by
+      rw [about_eq]; simp [regsOf]
+    rw [e0] at h0
+    exact (List.nodup_append.1 h0).2.1
+  have hentL : ∀ x ∈ regsOf (entries (A 0) laz whole), x ∈ lazyRegs laz := fun x hx => by
+    obtain ⟨q, hq, hr⟩ := List.mem_flatMap.1 hx
+    exact mem_lazyRegs.2 (Or.inr ⟨q, hq, hr⟩)
+  have eL : regsOf (about (A 0) o (⟨⟨Need.this r, laz.sure.lok⟩, laz.ents⟩ : Lazy LS) whole) =
+      r :: regsOf (entries (A 0) laz whole) := by
+    rw [about_eq]
+    show regsOf (_ :: entries (A 0) laz whole) = _
+    simp [regsOf, flattenNeed]
+  have hLnd : (regsOf (about (A 0) o (⟨⟨Need.this r, laz.sure.lok⟩, laz.ents⟩ : Lazy LS) whole)).Nodup := by
+    rw [eL]
+    refine List.nodup_cons.2 ⟨fun hm => ?_, hentN⟩
+    rcases hrn with h | h
+    · have := hG.regs r (hentL r hm); omega
+    · exact hapart r h hm
+  have hLlt : ∀ x ∈ regsOf (about (A 0) o (⟨⟨Need.this r, laz.sure.lok⟩, laz.ents⟩ : Lazy LS) whole),
+      x < s3.g.re := fun x hx => by
+    rw [eL] at hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact hr3
+    · have := hG.regs x (hentL x hx); have := H.re_le; omega
+  have hLN : ∀ x ∈ regsOf (about (A 0) o (⟨⟨Need.this r, laz.sure.lok⟩, laz.ents⟩ : Lazy LS) whole),
+      NoDef s3 x := fun x hx => by
+    rw [eL] at hx
+    rcases List.mem_cons.1 hx with rfl | hx
+    · exact h3
+    · exact H.nodef x (hG.once x (hentL x hx)) (fun p hp e => hapart x (hKd p hp x e).1 hx)
   exact
     { fam := hF
       names := hNm
@@ -387,7 +426,7 @@ theorem PostN.ofHeadWalk {s s3 s' : GenSf TM} {laz : Lazy LS} {th : Nat} {Kh : L
           rw [about_eq] at hq
           rcases List.mem_cons.1 hq with rfl | hq
           · exact hos
-          · rw [H.soft]; exact (hG.ent q hq).soft_none hok))) ho (fun _ _ => rfl) (fun q hq => by cases hq)
+          · rw [H.soft]; exact (hG.ent q hq).soft_none hok) hLnd hLlt hLN)) ho (fun _ _ => rfl) (fun q hq => by cases hq)
       bo_le := by rw [hbo3]; exact H.bo_le
       re_le := Nat.le_trans H.re_le hre3
       frame := fun x hx hl hne _ => by

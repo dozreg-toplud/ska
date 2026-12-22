@@ -1237,20 +1237,6 @@ theorem WkM.bondPos {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List
         · exact hfree hno
       · exact hfree (fun hm => by have := (hok.soft.regs o c hc).1 _ hm; omega)
 
-/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)). -/
-theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
-    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
-    (hok : StOK s) : OwnAll s s' := by
-  have hNo : NodesOK s.sofp := hok.dom.nodes
-  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
-    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
-    fun al hR hB => w.bondPos hB al hok hR hsh⟩
-  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
-  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
-  rcases List.mem_append.1 hq with hq | hq
-  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
-  · exact Or.inl hq
-
 /-- **(REC-W) is kept by the walk of `+mede`** (fortieth run): the registers of its records at a call are
 distinct (`WkM.rdis`), and each is new or a register of a request of the walk (`WkM.rh`), which nothing of the
 state before wrote ((ONCE), `hN`); in front of the block of a bond it puts the immediates `KB o` alone
@@ -1283,6 +1269,21 @@ theorem WkM.recW {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Po
       · obtain ⟨e0, he0, hr0⟩ := treg_pend hG h
         exact hN _ (List.mem_flatMap.2 ⟨e0, he0, hr0⟩)
       · exact NoDef.of_ge hok h.1
+
+/-- The walk opens no call and keeps `last` and `plain` of every call (thirtieth run, (OWN)); since the fortieth
+run its frame carries (REC-W), for requests at distinct registers that nothing wrote ((ONCE)). -/
+theorem WkM.ownAll {N : Nat} {s s' : GenSf TM} {L : List Req} {K : Nat → List Pole}
+    {H KB : Nat → List (Nat × Noun)} {R : Nat → List Rec} (w : WkM N s s' L K H KB R) (hsh : ∀ q ∈ L, ShQ s q)
+    (hok : StOK s) (hnd : (regsOf L).Nodup) (hNd : ∀ r ∈ regsOf L, NoDef s r) : OwnAll s s' := by
+  have hNo : NodesOK s.sofp := hok.dom.nodes
+  refine ⟨fun x c' hc' => ?_, fun h => h.walk w.sofp w.soft hNo (fun o => ⟨(w.rnd hNo o).1, fun m hm =>
+    (w.rnd hNo o).2 m (fun q hq p hp ho => hm q.o (List.mem_map.2 ⟨q, hq, rfl⟩) p hp ho)⟩),
+    BK.mk (fun al hR hB => w.bondPos hB al hok hR hsh) (w.recW hok hnd hNd)⟩
+  obtain ⟨e0, he0, rfl⟩ := w.soft_some hc'
+  refine ⟨x, e0, he0, rfl, rfl, rfl, fun q hq => ?_, rfl, rfl⟩
+  rcases List.mem_append.1 hq with hq | hq
+  · exact Or.inr (w.rsh x e0.ned (fun q0 hq0 p hp ho => (hsh q0 hq0).sh p hp e0 (by rw [ho]; exact he0)) q hq)
+  · exact Or.inl hq
 
 /-! ## 5. The pass of (HOME): the walk of `+mede` as a step of the families (run 38) -/
 

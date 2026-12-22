@@ -453,8 +453,8 @@ theorem sixNextLCS_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨P, R, g, hth⟩ := six_next_simple env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 L.ok hG1 (NoSoftEnt.ofSure _ _) hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
-      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once))
     exact ⟨P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
@@ -490,8 +490,8 @@ theorem sixNextLC_law (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf T
     obtain ⟨hG1, hpre1, hnone1⟩ := lerf_mid (region := region) hok L
     obtain ⟨S, P, R, g, hth⟩ := six_next_simple_H env code hE rp rq rr p q r hp hq hr (ofSure sur) (jmp0 sa.g.bo)
       region hnone1 s1 sb nex h2 (fun o => by rw [e1]; exact hp0 o) L.ok hG1 hpre1
-    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (fun al hR hB => L.bondPos al hok hR hB
-      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp))
+    obtain ⟨P', R'⟩ := lerf_then hlo L P R hth (BK.mk (fun al hR hB => L.bondPos al hok hR hB
+      (fun q hq p hp => by rw [hns.entries hq] at hp; cases hp)) (L.recW hok hG.once))
     exact ⟨S, P', R', g⟩
   · rw [if_neg hne] at h
     have hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true := by simpa using hne
