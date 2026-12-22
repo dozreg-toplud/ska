@@ -1117,7 +1117,7 @@ theorem mono_core (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     SoftNone sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  have hp1 : SoftNone s1 := PreOK.none sa s1 (fun o ho' => KF.soft_keys o ho') hps
+  have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hps o)
   obtain ⟨hpb, PP, gb, RUN⟩ := mono_mid env code hc hpu hE rp rq p q b key sup hp hq region hok hmn
     hM hnd hreg hord (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hp1 plO plP hplO hplP h3 h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩
@@ -1215,7 +1215,7 @@ theorem mono_flat (env : CallEnv) (code : Bell → Option Nomm) (hc : CodeOK lib
   have hGz : GoalN sx nz.laz nz.th := Pq.goalN hok0 hG0
   have hns : NoSoftEnt sx nz.laz := NoSoftEnt.of_none Pq.ok hpx nz.laz
   have KF := (kerf_law hk Pq.ok hGz hns).toS hns Pq.ok hGz hpx (kerf_names hk Pq.ok hGz hns)
-  have hp1 : SoftNone s1 := PreOK.none sx s1 (fun o ho' => KF.soft_keys o ho') hpx
+  have hp1 : SoftNone s1 := fun o => KF.soft_keys o (hpx o)
   -- the state in which the blocks of the call are emitted
   have hbox : sa.g.bo ≤ sx.g.bo := Pq.bo_le
   have hrex : M ≤ sx.g.re := Pq.re_le

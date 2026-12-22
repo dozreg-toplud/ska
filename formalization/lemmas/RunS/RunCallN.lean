@@ -868,7 +868,7 @@ theorem call_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h7 : liftS (copyL nexSub nexFol.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
       RunEqN env code sup (Nomm.n2 p q (some (b, key))) laz th sa sb nex ∧ Ents E sb nex.laz := by
-  have hp1 : pre s1 := hpre sa s1 (fun o ho' => KF.soft_keys o ho') hps
+  have hp1 : pre s1 := hpre sa s1 (RecK.of_reqOld (sa := rew sa M) hok.softTop KF.soft_keys KF.req_old) hps
   obtain ⟨hpb, PP, gb, RUN⟩ := call_mid env snd code hc hen hpre hE rp rq p q b key sup hp hq region hok hcn
     hM hnd hreg hord hnn (CallMid.of_kerf KF (StOK_rew hok hM) hok hG.regs) hun hp1 pl hpl h4 h5 h6 h7
   refine ⟨hpb, kerf_then_rew hM KF PP, ?_, gb⟩

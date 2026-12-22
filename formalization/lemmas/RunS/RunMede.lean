@@ -1356,7 +1356,7 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
   have hp'' : spb = sa.sofp := hp'
   subst hs'; subst hp''
   obtain ⟨hA, hB⟩ := mede_next env code k laz th sa gb o hm hok hG hns region
-  exact ⟨hpre sa _ (fun _ h => h) hp, hA, hB, NoSoftEnt.ofSure _ _⟩
+  exact ⟨hpre.same (s := sa) rfl hp, hA, hB, NoSoftEnt.ofSure _ _⟩
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need that has no entry at a soft label, `mono` `|`.** -/
 theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

@@ -295,7 +295,7 @@ theorem twelve_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : G
       Ents E sb nex.laz := by
   obtain ⟨hG1, _⟩ := kerf_mid (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := twelve_core env code hpre hE rp rq p q hp hq region KF.ok
-    (hpre s0 s1 KF.soft_keys hp0) out pro hG1 h4 h5 h6 h7
+    (hpre s0 s1 (RecK.of_reqOld hok.softTop KF.soft_keys KF.req_old) hp0) out pro hG1 h4 h5 h6 h7
   obtain ⟨P', R'⟩ := kerf_thenS KF P R
   exact ⟨hpb, P', R', g⟩
 

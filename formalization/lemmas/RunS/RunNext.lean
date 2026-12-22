@@ -391,6 +391,16 @@ theorem ReqOld.of_eq {sa sb : GenSf TM} {R : List Nat}
     (h : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : ReqOld sa sb R :=
   fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, fun x hx => Or.inl hx⟩
 
+/-- The frame of the records of the old calls, with no call opened, keeps the callee, the need and the kind of
+every open call (`RecK`, what a premise `pre` of the laws is kept under). -/
+theorem RecK.of_reqOld {sa sb : GenSf TM} {R : List Nat} (hs : SoftTop sa)
+    (hk : ∀ o, HoonMap.get sa.soft o = none → HoonMap.get sb.soft o = none) (h : ReqOld sa sb R) : RecK sa sb := by
+  intro o c' hc'
+  rcases Nat.lt_or_ge o sa.g.bo with ho | ho
+  · obtain ⟨c, hc, hb, hn, hkk, _⟩ := h o ho c' hc'
+    exact ⟨c, hc, hb, hn, hkk⟩
+  · rw [hk o (hs o ho)] at hc'; cases hc'
+
 theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
     (hbo : sa.g.bo ≤ sm.g.bo) (hre : sa.g.re ≤ sm.g.re)
     (hR1 : ∀ r ∈ R1, sa.g.re ≤ r ∨ r ∈ R) (hR2 : ∀ r ∈ R2, sa.g.re ≤ r ∨ r ∈ R) : ReqOld sa sb R := by
