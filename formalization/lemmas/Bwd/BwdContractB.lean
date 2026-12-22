@@ -1,4 +1,5 @@
 import lemmas.Bwd.BwdSimC
+import lemmas.Bwd.BwdProgTop
 
 variable {libS : Formalization.SkaModel.Lib} [Formalization.SkaModel.Comp.LibAt libS]
 
@@ -25,6 +26,8 @@ returns, entered on `args` with a trace that stands for a trace `tm` of `+mink`,
 * `contractBwdB_nary`, `contractBwdB_mono`: **`ContractBwdB` of the code of a bell**, by arguments and by
   subject, from (BWD) for the exact oracles (`FinBwdX`, `FinMonoBwdX`), (FIN) (`FinAt`, `FinMonoAt`), `TraceIn`,
   `CodeOK`, (NEED-DET) in its two directions, and the two facts of the needs (`hNa`, `hNm`).
+* `contractBwdB_naryB`, `contractBwdB_monoB`: the same at an entry of the table that is the model's compile
+  (`NaryOKB`, `MonoOKB` of `BwdProgTop.lean`), with (BWD) and (FIN) discharged.
 
 Why the hypothesis is at the run and not at the oracle: `SkaModel.OracleBwd.call` says nothing of an answer at a
 trace that stands for no trace of `+mink`, and the interpreter's oracle answers at every trace; that a call is
@@ -171,7 +174,9 @@ theorem out_of_simT_mono {τ : Type} {T : Tone → Tone → Prop} {G : Trace →
 /-! ## 4. The backward clause of the contract -/
 
 /-- **The backward clause of the contract of the code by arguments of a bell, at the scry gate `A 0`, the
-outcome up to the content of mean frames.**  `str` is the code of the bell `b` whose nomm is `nm`; `N` is what
+outcome up to the content of mean frames.**  `str` is the code by arguments of the bell `b`, compiled of the
+nomm `nm`, which stands for the formula `f` on the subjects of `P` (`hA`; at the nomm of the table it is `hc b
+nm hcb` with `P` = the sock of the bell and `f` = its formula; at the inlined nomm it is (INLINE)); `N` is what
 it was compiled against.  The hypotheses, with their owners in the header of the file and in the report:
 
 * `hc`: `CodeOK` of the table; `hdet`, `hdetT`: (NEED-DET) in its two directions;
@@ -183,11 +188,11 @@ theorem contractBwdB_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet co
     (hdetT : NeedDetT code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm)
+    {b : Bell} {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
     (hX : FinBwdX need code b nm str) (hF : FinAt need code b nm str) (htr : TraceIn N need code b nm str)
-    {s : Noun} {vals : List Noun} (hf : Fits code nm s) (hb : SkaModel.Fits b.less s)
+    {s : Noun} {vals : List Noun} (hP : P s) (hf : Fits code nm s) (hb : SkaModel.Fits b.less s)
     (hs : split str.need s = some vals) :
-    ContractBwdB libT N s b.fol vals str := by
+    ContractBwdB libT N s f vals str := by
   intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
@@ -202,18 +207,18 @@ theorem contractBwdB_nary {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet co
     (fun e a he h => htr (ν st) e () ti s vals a hN he ⟨tm, htm⟩ hf hb hs h) hf hb hs hrun
   obtain ⟨r2, hr2, hb2⟩ :=
     isSome_of_blur (nommF_blur code (A 0) fuel ti tm s nm (forall2_frameRel_blur htm)) hr
-  exact ⟨r2, (mink_ref hc hcb hb (A 0) tm r2).2 ⟨fuel, hr2⟩, (hT.trans hbl).trans hb2⟩
+  exact ⟨r2, (nomm_agree libT (A 0) code hc hA hP tm r2).2 ⟨fuel, hr2⟩, (hT.trans hbl).trans hb2⟩
 
-/-- **The same for the code by subject of a bell** (a `%dire` at `mono` `&`, and the code of a `%full` poke,
-which is an entry by subject). -/
+/-- **The same for a code by subject** (a `%dire` at `mono` `&`, and the code of a `%full` poke), compiled of
+the nomm `nm`, which stands for the formula `f` on the subjects of `P`. -/
 theorem contractBwdB_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet code need)
     (hdetT : NeedDetT code need)
     (hNa : ∀ b nd, need b = some nd → N b false = some nd)
     (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
-    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm)
+    {nm : Nomm} {str : Straight TM} {P : Noun → Prop} {f : Noun} (hA : Annot libT code P f nm)
     (hX : FinMonoBwdX need code nm str) (hF : FinMonoAt need code nm str) (htr : TraceInMono N need code nm str)
-    {s : Noun} (hf : Fits code nm s) (hb : SkaModel.Fits b.less s) :
-    ContractBwdB libT N s b.fol [s] str := by
+    {s : Noun} (hP : P s) (hf : Fits code nm s) :
+    ContractBwdB libT N s f [s] str := by
   intro τ Inv ν O ti tm hle hS hB st ton st' hI htm hrun
   have hN : N ≤ ν st := hle st hI
   have hN' : Needs.le N (ν st) := hN
@@ -228,7 +233,35 @@ theorem contractBwdB_mono {N : Needs} (hc : CodeOK libT code) (hdet : NeedDet co
     (fun e a he h => htr (ν st) e () ti s a hN he ⟨tm, htm⟩ hf h) hf hrun
   obtain ⟨r2, hr2, hb2⟩ :=
     isSome_of_blur (nommF_blur code (A 0) fuel ti tm s nm (forall2_frameRel_blur htm)) hr
-  exact ⟨r2, (mink_ref hc hcb hb (A 0) tm r2).2 ⟨fuel, hr2⟩, (hT.trans hbl).trans hb2⟩
+  exact ⟨r2, (nomm_agree libT (A 0) code hc hA hP tm r2).2 ⟨fuel, hr2⟩, (hT.trans hbl).trans hb2⟩
+
+/-! ## 5. At an entry of the table that is the model's compile -/
+
+/-- **The backward clause of the contract of an entry by arguments that is the model's compile** (`NaryOKB`:
+track FIN's `NaryOK` with (PURE-T) and (SURE-READ-T) of the environment), at a bell of the table: (BWD) is
+`finBwd_of_naryB`, (FIN) is `finAt_of_nary`, `Fits` is `fits_of_table`.  Left: `CodeOK`, (FOL), (NEED-DET) in
+its two directions, the two facts of the needs, and (CALL-TRACE). -/
+theorem contractBwdB_naryB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code need)
+    (hdetT : NeedDetT code need)
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd)
+    (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : NaryOKB need code b nm str)
+    (htr : TraceIn N need code b nm str)
+    {s : Noun} {vals : List Noun} (hb : SkaModel.Fits b.less s) (hs : split str.need s = some vals) :
+    ContractBwdB libT N s b.fol vals str :=
+  contractBwdB_nary hc hdet hdetT hNa hNm (hc b nm hcb) (FinBwd.toX (finBwd_of_naryB hc hcb hdet hdetT h))
+    (finAt_of_nary hc hcb h.toNaryOK) htr hb (fits_of_table hc hfol hcb hb) hb hs
+
+/-- **The same for an entry by subject that is the model's compile** (`MonoOKB`). -/
+theorem contractBwdB_monoB {N : Needs} (hc : CodeOK libT code) (hfol : FolOK code) (hdet : NeedDet code need)
+    (hdetT : NeedDetT code need)
+    (hNa : ∀ b nd, need b = some nd → N b false = some nd)
+    (hNm : ∀ b nm, code b = some nm → ∃ nd, N b true = some nd)
+    {b : Bell} {nm : Nomm} {str : Straight TM} (hcb : code b = some nm) (h : MonoOKB need code nm str)
+    (htr : TraceInMono N need code nm str) {s : Noun} (hb : SkaModel.Fits b.less s) :
+    ContractBwdB libT N s b.fol [s] str :=
+  contractBwdB_mono hc hdet hdetT hNa hNm (hc b nm hcb) (FinMonoBwd.toX (finMonoBwd_of_monoB hc hdet hdetT h))
+    (finMonoAt_of_mono hc h.toMonoOK) htr hb (fits_of_table hc hfol hcb hb)
 
 end
 
@@ -239,3 +272,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.out_of_simT_mono
 #print axioms Formalization.SkaModel.RunSpec.contractBwdB_nary
 #print axioms Formalization.SkaModel.RunSpec.contractBwdB_mono
+#print axioms Formalization.SkaModel.RunSpec.contractBwdB_naryB
+#print axioms Formalization.SkaModel.RunSpec.contractBwdB_monoB
