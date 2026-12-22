@@ -755,6 +755,7 @@ theorem midN_inv {g : Comp.Gen TM} {o : Nat} {giv : List Nat} (hz : HoonMap.get 
       rw [hz] at hb'; cases hb'
     unfold midView
     rw [if_neg k0]
+    simp only [List.append_nil]
     exact hb
   have hv0 : midView g o giv (fun _ => []) 0 = some ⟨[], fillOps giv, Termin.hop ⟨[], o⟩⟩ := by
     unfold midView
@@ -763,6 +764,7 @@ theorem midN_inv {g : Comp.Gen TM} {o : Nat} {giv : List Nat} (hz : HoonMap.get 
     intro k b k0 h
     unfold midView at h
     rw [if_neg k0] at h
+    simp only [List.append_nil] at h
     exact h
   have hj0 : (⟨[], o⟩ : Jmp) ∈ getJmps (Termin.hop ⟨[], o⟩) := List.mem_singleton.mpr rfl
   have gf : ∀ {x z : Nat}, GFrom (unpG g) x z → GFrom (midView g o giv (fun _ => [])) x z := by

@@ -210,6 +210,7 @@ theorem midView_pos {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {k : Nat} (hk :
     midView g o giv (fun _ => []) k = (HoonMap.get g.blocks k).map (renBlob (unproxy g.cond)) := by
   unfold midView
   rw [if_neg hk]
+  simp only [List.append_nil]
   rfl
 
 theorem view_defs {c : TM (Nat × List Nat)} {b : Blob} (h : ∀ r ∈ blockDefs b, HoonMap.get c r = none) :
@@ -291,7 +292,7 @@ theorem pesMid : PesMid := by
       rcases c with c | c
       · exact c
       · rw [hd1] at c; cases c
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hd1, ?_⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hd1, (by intro _ _ _ _ _ _ _ _ h; simp at h), ?_⟩
     · intro k bl hk; rw [hb1] at hk; exact M.par k bl hk
     · intro k bl j hk; rw [hb1] at hk; exact M.two k bl j hk
     · intro k bl j b2 hk hj h2; rw [hb1] at hk h2; exact M.arity k bl j b2 hk hj h2
@@ -548,7 +549,7 @@ theorem pesMid : PesMid := by
       · intro r hr y b' hy hb' hd
         obtain ⟨bl, hbl, hd'⟩ := oldD y b' hy hb' r hd
         exact giv_old r hr y bl hbl hd'
-    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hd5, gInv_chain CE M.view⟩
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, hd5, (by intro _ _ _ _ _ _ _ _ h; simp at h), gInv_chain CE M.view⟩
     · intro k bl hk
       rcases tri k bl hk with ⟨_, h1⟩ | ⟨_, rfl⟩ | h1
       · exact M.par k bl h1
