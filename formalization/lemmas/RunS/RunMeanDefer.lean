@@ -34,7 +34,8 @@ interpreter pushes `[%mean trap]`: both are mean frames, and the plain interpret
 (`nommF_blur`).
 
 Contents: `PostN.rew_base`, `map_unproxy_fix`, `blur_match2`, `meanDeferEnd`, `meanDeferS`, `runLCS2_meanDefer`,
-`DeferEq`, `DeferLaw`, `defer_sound`, `defer_next`, `defer_flat`, `law_meanDefer_of`, `law_meanDefer_sound`, `TrapCell`.
+`DeferEq`, `DeferLaw`, `defer_sound`, `defer_next`, `defer_flat`, `law_meanDefer_of`, `law_meanDefer_sound`.
+((TRAP-CELL) is a theorem since run eighteen of track FIN: `trap_cell`, `RunTrapFit.lean`.)
 -/
 
 set_option maxRecDepth 8000
@@ -661,20 +662,5 @@ theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
   law_meanDefer_of env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
     defer_sound env snd code PreOK.envIf hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
       hnn)
-
-/-- **(TRAP-CELL)**: the product of the trap formula `p` of a `%mean` with the bell `b` is no atom at an axis
-where `+cell-sure` (Hoon line 7963) says the sock of `b` knows a cell.
-
-A statement for the soft sub-case (`+sound` of `p` and the need of the arm false, Hoon lines 4329 to 4336),
-NOT used by a theorem yet.  There the bond of the soft call of kind `%mean` cuts the trap by the need of the
-arm with `sure` `[%none ~]` (`softCut`); at an atom where the sock knows a cell the model has no branch (the
-Hoon reads the two halves with no check), while the plain interpreter goes on.  Executed on harness H13: the
-row `trapCell` holds at every trap of the set, and the row `bornMeanNoPrem` shows the code crashing where it is
-false.  It is a fact of the analysis, which makes the bell from the sock of the product of `p` (Hoon lines
-2699 to 2708); `Annot.mean` of this track says nothing of the trap against the bell, so it cannot be proved
-here. -/
-def TrapCell (code : Bell → Option Nomm) (p : Nomm) (b : Bell) : Prop :=
-  ∀ x m t trap, Fits code p x → nommF libT (A 0) code m t x p = some (Tone.zero trap) →
-    ∀ z a, sureAt z NeedOrd.none b.less = some true → slot? z trap = some (Noun.atom a) → False
 
 end Formalization.SkaModel.RunSpec

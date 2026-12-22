@@ -505,7 +505,116 @@ theorem rgood_op11s_plain (IH : GoRGood lib code bus W go) {p : Nat} {a b : Noun
     simp only [safeFolFol, Bool.and_eq_true] at hn
     exact mink_mk_n11s _ (Gq.sff hn.2 d he hW' x gul hx)
 
-theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) {tag : Nat} {h1 h2 f : Noun}
+/-! ## The arm of a trap (track FIN, run eighteen)
+
+`Annot.mean` says that every product of the trap formula is a cell whose head is the formula of the bell.  In
+the relative setting the nouns reached come from a subject of the code requirement only, so that fact needs
+the requirement `W` to cover the provenance of axis 2 of the trap: the direct call `[2 [0 1] 0 2]` puts it in
+`want` (`callStep`), which `GoArm` reads off one level of `fol-loop`. -/
+
+/-- **The call of the arm of a trap takes its formula from axis 2 and wants it**: where the recursion
+answers `[2 [0 1] 0 2]` with a direct call of the bell `bl`, the sock of the subject at axis 2 is the formula
+of `bl`, fully known, and the `want` behind the call covers the provenance of that axis. -/
+def GoArm (go : FolGo) : Prop :=
+  ∀ sub mk bc df gen out gen' p q bl k,
+    go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen') →
+    out.nomm = Nomm.n2 p q (some (bl, k)) →
+    So.pull sub.sock 2 = some (Sock.mk Cape.yes bl.fol) ∧
+    ∀ r, (distribute Cape.yes (Pi.slot sub.src 2)).Has r → gen'.want.Has r
+
+theorem shape_slot2 : shape (slot 2) = Shape.op0 2 := rfl
+
+/-- One level of `fol-loop` on `[2 [0 1] 0 2]`, over a recursion that answers `[0 1]` and `[0 2]` as
+`fol-loop` does. -/
+theorem folStep_arm {tab : Tab} {go : FolGo}
+    (h0 : ∀ sub mk bc df gen r, go (slot 1) sub mk bc df gen = some r → r.1 = ⟨Nomm.n0 1, sub, false⟩)
+    (h2 : ∀ sub mk bc df gen r, go (slot 2) sub mk bc df gen = some r →
+      ∃ s, So.pull sub.sock 2 = some s ∧ r.1 = ⟨Nomm.n0 2, ⟨s, Pi.slot sub.src 2⟩, false⟩)
+    {sub : Anno} {mk : Option Noun} {bc df : Bool} {gen gen' : Gen} {out : FolOut} {p q : Nomm} {bl : Bell}
+    {k : Option Noun}
+    (h : folStep tab go (n3 (A 2) (slot 1) (slot 2)) sub mk bc df gen = some (out, gen'))
+    (hn : out.nomm = Nomm.n2 p q (some (bl, k))) :
+    So.pull sub.sock 2 = some (Sock.mk Cape.yes bl.fol) ∧
+      ∀ r, (distribute Cape.yes (Pi.slot sub.src 2)).Has r → gen'.want.Has r := by
+  have hs : shape (n3 (A 2) (slot 1) (slot 2)) = Shape.op2 (A 0) (A 1) (slot 2) := rfl
+  simp only [folStep, hs, Option.bind_eq_some_iff] at h
+  obtain ⟨s, hs1, f, hf1, h⟩ := h
+  have es := h0 _ _ _ _ _ _ hs1
+  obtain ⟨sk, hpull, ef⟩ := h2 _ _ _ _ _ _ hf1
+  unfold callStep at h
+  split at h
+  · cases h; cases hn
+  · split at h
+    · rename_i _ fa fb hfs
+      split at h
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨i, _, h⟩ := h
+        cases h; cases hn
+      · simp only [Option.bind_eq_some_iff] at h
+        obtain ⟨d, _, h⟩ := h
+        split at h
+        · cases h
+        · cases h; cases hn
+          rw [ef] at hfs
+          refine ⟨by rw [hpull]; exact congrArg some hfs, fun r hr => ?_⟩
+          show (Ca.uni _ (Ca.uni _ _)).Has r
+          rw [uni_has, uni_has, ef]
+          exact Or.inr (Or.inl hr)
+    · cases h; cases hn
+
+theorem goArm_folLoopF (tab : Tab) : ∀ n, GoArm (folLoopF tab n) := by
+  have h0 : ∀ n sub mk bc df gen r, folLoopF tab n (slot 1) sub mk bc df gen = some r →
+      r.1 = ⟨Nomm.n0 1, sub, false⟩ := by
+    intro n sub mk bc df gen r h
+    cases n with
+    | zero => simp [folLoopF] at h
+    | succ m =>
+      rw [folLoopF_succ] at h
+      simp only [folStep, shape_slot1, Option.map_eq_some_iff] at h
+      obtain ⟨pr, hpr, rfl⟩ := h
+      simp at hpr
+      rw [hpr]
+  have h2 : ∀ n sub mk bc df gen r, folLoopF tab n (slot 2) sub mk bc df gen = some r →
+      ∃ s, So.pull sub.sock 2 = some s ∧ r.1 = ⟨Nomm.n0 2, ⟨s, Pi.slot sub.src 2⟩, false⟩ := by
+    intro n sub mk bc df gen r h
+    cases n with
+    | zero => simp [folLoopF] at h
+    | succ m =>
+      rw [folLoopF_succ] at h
+      simp only [folStep, shape_slot2, Option.map_eq_some_iff] at h
+      obtain ⟨pr, hpr, rfl⟩ := h
+      simp only [show ¬ (2 : Nat) = 0 by omega, show ¬ (2 : Nat) = 1 by omega, if_false,
+        Option.map_eq_some_iff] at hpr
+      obtain ⟨s, hs, rfl⟩ := hpr
+      exact ⟨s, hs, rfl⟩
+  intro n
+  cases n with
+  | zero => intro sub mk bc df gen out gen' p q bl k h; simp [folLoopF] at h
+  | succ m =>
+    intro sub mk bc df gen out gen' p q bl k h hn
+    rw [folLoopF_succ] at h
+    exact folStep_arm (h0 m) (h2 m) h hn
+
+/-- **A noun reached with a sock that knows its head is a cell with that head**, where the code requirement
+covers the provenance of the head. -/
+theorem rp_arm_cell {bus : Sock} {W : Cape} {a : Anno} {X' y F : Noun} (h : RP bus W a X' y)
+    (hp : So.pull a.sock 2 = some (Sock.mk Cape.yes F))
+    (hW : ∀ r, (distribute Cape.yes (Pi.slot a.src 2)).Has r → W.Has r) : ∃ t, y = C F t := by
+  have hq : axisPath 2 = some [false] := by simp [axisPath, axisPathFuel]
+  have e1 : Pi.slot a.src 2 = springAt a.src [false] := by
+    have := springAt_slot 2 a.src [false] [] (by omega) hq
+    simpa [springAt] using this
+  rw [pull_eq_sockAt (by omega) hq] at hp
+  have hs : sockAt a.sock ([false] ++ []) = Sock.mk Cape.yes F := Option.some.inj hp
+  have hk := known_part' (provO_iff.mpr h.prov) h.stat h.req [false] (by rw [← e1]; exact hW) _ [] F rfl hs
+  cases y with
+  | atom n => simp [slotO, slotAtPath] at hk
+  | cell u t =>
+    simp only [slotO, List.append_nil, Option.bind_some, slotAtPath, Option.some.injEq] at hk
+    exact ⟨t, by rw [hk]⟩
+
+theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) (hA : GoArm go) {tag : Nat}
+    {h1 h2 f : Noun}
     (hs : shape fol = Shape.op11d tag h1 h2 f)
     (h : folStep tab go fol sub mk bc df gen = some (out, gen')) (hW : WCov W gen') :
     RGood lib code bus W fol sub out := by
@@ -568,9 +677,20 @@ theorem rgood_op11d (IH : GoRGood lib code bus W go) (hM : GoMono go) {tag : Nat
       have htag := meanArm_tag ha (by rw [harm]; simp)
       subst htag
       subst harm
-      obtain ⟨co, _, _, _, hco, hn⟩ := meanArm_call ha
-      refine ⟨Annot.mean Gh.annot Gf.annot
-        ((IH _ _ _ _ _ _ _ _ hco (hW.of_le (hM _ _ _ _ _ _ _ _ hf1))).annot.n2_code hn), hprod, hsaf, ?_, ?_⟩
+      obtain ⟨co, cp, cq, ck, hco, hn⟩ := meanArm_call ha
+      have hW2 := hW.of_le (hM _ _ _ _ _ _ _ _ hf1)
+      have Gco := IH _ _ _ _ _ _ _ _ hco hW2
+      -- the two facts of the direct call `[2 [0 1] 0 2]` on the products of the trap formula
+      have harm := Gco.annot.arm_call rfl hn
+      obtain ⟨hpl, hwa⟩ := hA _ _ _ _ _ _ _ _ _ _ _ hco hn
+      have htrap : ∀ x gul y, RSub bus W sub x → Mink lib gul [] x (C h1 h2) (Tone.zero y) →
+          Fits bl.less y ∧ ∃ t, y = C bl.fol t := by
+        intro x gul y ⟨X', hx⟩ hm
+        have R := Gh.prod X' x gul y hx hm
+        exact ⟨harm.1 y ⟨X', R⟩, rp_arm_cell R hpl fun r hr => hW2 r (hwa r hr)⟩
+      refine ⟨Annot.mean Gh.annot Gf.annot (Gco.annot.n2_code hn)
+        (fun x gul y hx hm => (htrap x gul y hx hm).1) (fun x gul y hx hm => (htrap x gul y hx hm).2),
+        hprod, hsaf, ?_, ?_⟩
       · intro hn x gul hx
         simp only [safeNomm, Bool.and_eq_true] at hn
         exact hsafe x gul hx hn.1 hn.2
@@ -723,7 +843,7 @@ theorem folLoop_rgood {lib : Lib} {code : Bell → Option Nomm} {tab : Tab} {bus
     by_cases hp : p = Tag.bare
     · exact rgood_bare IH hs hp h hW
     · exact rgood_op11s_plain IH hs hp h hW
-  | op11d tag h1 h2 f => exact rgood_op11d IH hM hs h hW
+  | op11d tag h1 h2 f => exact rgood_op11d IH hM (goArm_folLoopF tab m) hs h hW
   | op11c x y h1 h2 f => exact rgood_op11c IH hs h hW
   | op12 a b q => exact rgood_op12 IH hM hs h hW
   | other => exact rgood_other hs h

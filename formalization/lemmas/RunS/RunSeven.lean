@@ -76,7 +76,7 @@ theorem annot_cell {lib : Lib} {code : Bell → Option Nomm} {P : Noun → Prop}
   | n11s h1 => exact ⟨_, _, Annot.n11s h1⟩
   | n11d h1 h2 => exact ⟨_, _, Annot.n11d h1 h2⟩
   | n11c h1 h2 => rename_i x y h f p q; exact ⟨_, _, Annot.n11c (x := x) (y := y) h1 h2⟩
-  | mean h1 h2 h3 => exact ⟨_, _, Annot.mean h1 h2 h3⟩
+  | mean h1 h2 h3 h4 h5 => exact ⟨_, _, Annot.mean h1 h2 h3 h4 h5⟩
   | n12 h1 h2 => exact ⟨_, _, Annot.n12 h1 h2⟩
   | bare _ => exact ⟨_, _, Annot.indirect Annot.n0 Annot.n1⟩
   | memo h1 h2 => exact ⟨_, _, Annot.memo h1 h2⟩

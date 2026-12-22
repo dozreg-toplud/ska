@@ -14,13 +14,13 @@ import lemmas.Bwd.BwdMonoFin
 import lemmas.Bwd.BwdNeed
 import lemmas.Bwd.BwdProg
 import lemmas.Bwd.BwdPure
-import lemmas.Bwd.BwdPureInv
 import lemmas.Bwd.BwdRet
 import lemmas.Bwd.BwdRoot
 import lemmas.Bwd.BwdSeven
 import lemmas.Bwd.BwdShapeLaw
 import lemmas.Bwd.BwdShapeRun
 import lemmas.Bwd.BwdEnvRead
+import lemmas.Bwd.BwdEnvTab
 import lemmas.Bwd.BwdSure
 import lemmas.Bwd.BwdTop
 
