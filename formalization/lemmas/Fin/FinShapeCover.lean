@@ -19,7 +19,9 @@ proved (`lemmas/Total`: `InvB`, `CallsCover`, `SccIs`, `inlWalk_ret`, `inlOK_sca
   candidate is alone in its SCC and does not call itself.
 * `cover_scan`, **`sccCov_scan`**: on the table of the scan.  **`listPart_plan`**: `ListPart` of a plan.
 * **`compileAll_tab_scan`**: (NEED-TAB), restated, at every final compile of a run of the driver over a plan of
-  the table of the scan, from `SimSum` alone.
+  the table of the scan.  No law of `+run-shape` is a hypothesis (run fourteen); the totality track's statics that
+  took the place of `SimSum` are its theorems on that table (`scan_a10`, `scan_closed`, `scan_less`,
+  `members_inl`, `askRank_scan`, `plan_order`), with (T-FLAG) `hflag` as it takes it.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -144,21 +146,43 @@ section Scan2
 
 variable {M : Type → Type → Type} [Treap M]
 
-/-- **(NEED-TAB), restated, at every final compile of a run of the driver over a plan of the table of the scan**,
-from `SimSum` of that table alone: the list premises are the totality track's theorems. -/
+/-- **(NEED-TAB), restated, at every final compile of a run of the driver over a plan of the table of the scan**:
+the list premises and the statics of the table are the totality track's theorems.  Left as hypotheses: (T-FLAG)
+`hflag` (every bell of the code table has a flag; the totality track takes it the same way), the bell `b0` is of
+the code table, and the fuel `n` of the plan reaches its rank. -/
 theorem compileAll_tab_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun)
-    (hsim : SimSum (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)))
-    {fuel n : Nat} {b0 : Bell} {c : Cache} {log : List Ev}
+    (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
+    {fuel n : Nat} {b0 : Bell} (hb0 : ∃ m, realOf L.code b0 = some m) (hn : rkOf L.code b0 ≤ n)
+    {c : Cache} {log : List Ev}
     (h : compileAll (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) fuel
       (plan (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
         (sccOrd (scanTab L fl cole) scc) n b0) ⟨[], []⟩ [] = some (c, log)) :
     LogTab (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) c log := by
-  refine compileAll_tab (fun _ => rfl) hsim (fun so hso => ?_)
+  have htb : Total.TabOK (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) :=
+    { a10 := scan_a10 hI
+      closed := fun b m hb k hk => scan_closed hI b m hb k (infoB_sub_callB _ _ hk)
+      flag := hflag
+      less := scan_less hI
+      hot := fun b nd h => by simp [withInl, scanTab] at h }
+  have hmemK : ∀ k, (∃ m, realOf L.code k = some m) →
+      Members (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+        (sccOrd (scanTab L fl cole) scc k).2 := fun k hk =>
+    members_inl (T := scanTab L fl cole) (S := sccOrd (scanTab L fl cole) scc) (rk := rkOf L.code)
+      (scan_a10 hI) (fun b => sccIs_self hs b) (downU_scan hcov hs fl cole) (inlOK_scan hI hcov hs fl cole)
+      (fun x hx => sccIs_code hs k hk x ((sccOrd_mem _ scc k x).mp hx))
+  refine compileAll_tab (fun _ => rfl) htb (fun so hso => ?_)
+    (plan_order (askRank_scan hI hcov hs fl cole) n b0 hn _) (fun so hso => ?_)
     (listPart_plan (fun b k hk => sccIs_cls hs b k hk) n b0) h
-  obtain ⟨k, -, rfl⟩ := plan_mem (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
-    (S := sccOrd (scanTab L fl cole) scc) (Q := fun _ => True) (fun _ _ _ _ => trivial) n b0 trivial so hso
-  exact sccCov_scan hI hcov hs fl cole k
+  · obtain ⟨k, hk, rfl⟩ := plan_mem
+      (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+      (S := sccOrd (scanTab L fl cole) scc) (Q := fun k => ∃ m, realOf L.code k = some m)
+      (fun b k hb hk => asksOf_code (hmemK b hb) hk) n b0 hb0 so hso
+    exact hmemK k hk
+  · obtain ⟨k, -, rfl⟩ := plan_mem
+      (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+      (S := sccOrd (scanTab L fl cole) scc) (Q := fun _ => True) (fun _ _ _ _ => trivial) n b0 trivial so hso
+    exact sccCov_scan hI hcov hs fl cole k
 
 end Scan2
 

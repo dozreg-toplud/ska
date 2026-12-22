@@ -3,13 +3,20 @@ import lemmas.Fin.FinShapeCong
 import lemmas.Total.PesNorm
 import lemmas.Total.DrvStatic
 import lemmas.Fin.FinShapeTop
+import lemmas.Fin.FinShapeSimDrv
 
 /-!
 # (NEED-FIX) from (SHAPE-SIM): the final pass of a recursive SCC finds the shapes of the sweeps (track FIN, run ten)
 
-CONDITIONAL on the one law that is not proved, `SimSum T` (the way-sum form of (SHAPE-SIM), `FinShapeSum.lean`).
-Everything else that the brief names for (NEED-FIX) is a theorem and is used here: (LOOP-FIX), (ENV-CONG) of
-`+run-shape`, (MSG-IDEM), (MSG-REFL) (through `sweep_fixed`), and L3 (`shape_of_sum`).
+NOT CONDITIONAL on a law of `+run-shape` any more (run fourteen): (SHAPE-SIM) is taken at the state the sweeps
+ended in from `simAt_member` (`FinShapeSimDrv.lean`), under the totality track's statics of the table and of the
+SCC (`Total.TabOK`, `Total.Members`, `Total.OrderOK`; the `map-local` the sweeps leave is strictly normal by
+`sweeps_stat`, `FinEnvStat.lean`).  The rest that the brief names for (NEED-FIX) is used as before: (LOOP-FIX),
+(ENV-CONG) of `+run-shape`, (MSG-IDEM), (MSG-REFL) (through `sweep_fixed`), and L3 (`shape_of_sum`).
+
+`sureOfDone_of_stat`: (SURE-OF) of `+run` at the driver's final compiles (`SureOfDone T`, restated over `DrvAt`)
+is a THEOREM: (SHAPE-SIM) at that compile and (SURE-OF) of `+run-shape`.  `env_of_run_stat`: (ENV) at every
+compile of a run of the driver with no hypothesis among `RdHyp`, `SureOfDone`, `SureOfSweep`, (SHAPE-SIM).
 
 **`final_fixed`**: when the sweep loop ended in `x` and the final pass (with `keep`) returns, every straight it
 made has the need that `map-local` held for its bell when the sweeps ended, and the pass left `map-local` and
@@ -18,7 +25,7 @@ later, the need that member's straight then got: (NEED-TAB) at the members of a 
 
 How: the environment of a compile of the final pass is the SAME environment as that of the state the sweeps
 ended in (`envOf_ext`: `envOf` reads the tables through `get` only), so no congruence of the `+run` model is
-needed here.  In it the final compile's shape is the shape of the `%must` sweep compile (`SimSum`, `shape_of_sum`),
+needed here.  In it the final compile's shape is the shape of the `%must` sweep compile (`simAt_member`, `shape_of_sum`),
 which meets the shape of `map-local` to itself (`sweep_fixed`); the straight gets that shape (`memberDone_need`:
 `+to-straight` of the block, or of the product of `+coerce-soft` at a pessimized shape), and `.sur` is kept as it
 was found (`keptSur` at `%done` with `keep`).
@@ -96,9 +103,11 @@ def FinFix (ml0 : Tbl NeedOrd) (c0 : Cache) (x : FinSt) : Prop :=
   (∀ k, get x.1 k = get ml0 k) ∧ (∀ k, get x.2.2.1.sure k = get c0.sure k) ∧ x.2.2.1.nary = c0.nary ∧
   ∀ b s, get x.2.1 b = some s → get ml0 b = some s.need
 
-/-- **(NEED-FIX), conditional on `SimSum T`.** -/
+/-- **(NEED-FIX)**, under the totality track's statics of the table and of the SCC. -/
 theorem final_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hsim : SimSum T) (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
+    (hT : HotOK T) (htb : Total.TabOK T) (hmb : Total.Members T order) {c0 : Cache}
+    (hoo : Total.OrderOK T scc order c0.nary) (hxn : MlN x.1) (hxc : x.2.1.nary = c0.nary)
+    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (hcov : ∀ b ∈ order, ∀ nm, T.inl b = some nm → ∀ c ∈ callsOf nm, c ∈ scc → c ∈ T.calls b)
     (hst : StOK scc x.1 [] x.2.1)
     (hloop : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x)
@@ -123,7 +132,7 @@ theorem final_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : N
   obtain ⟨e, -, -, -, -, -, -, ⟨os, _, _, -, -, hsur⟩, -⟩ := sweepLoop_fixed hord hloop b hbo
   rw [j1 b, hg, j2 b, hsur] at hm
   obtain ⟨r, st, np', hres, hnp, hneed, hsu⟩ := memberDone_need hl hm
-  obtain ⟨rs, hrs, hw⟩ := hsim scc x.1 x.2.1 b nm r st hinl hst hres
+  obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hbo hxn hxc hst hinl hres
   rw [hr0] at hrs
   cases hrs
   have hshape : r0.shape = r.needNew := shape_of_sum hr0 hres hw
@@ -150,10 +159,12 @@ theorem final_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : N
     · rw [if_neg hbk] at hs
       exact j4 b' s hs
 
-/-- **(NEED-FIX) on `final`, conditional on `SimSum T`**: every straight of the final pass of a recursive SCC has
-the need that `map-local` held for its bell when the sweeps ended. -/
+/-- **(NEED-FIX) on `final`**: every straight of the final pass of a recursive SCC has the need that `map-local`
+held for its bell when the sweeps ended. -/
 theorem final_need {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hsim : SimSum T) (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
+    (hT : HotOK T) (htb : Total.TabOK T) (hmb : Total.Members T order) {c0 : Cache}
+    (hoo : Total.OrderOK T scc order c0.nary) (hxn : MlN x.1) (hxc : x.2.1.nary = c0.nary)
+    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (hcov : ∀ b ∈ order, ∀ nm, T.inl b = some nm → ∀ c ∈ callsOf nm, c ∈ scc → c ∈ T.calls b)
     (hst : StOK scc x.1 [] x.2.1)
     (hloop : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x)
@@ -162,7 +173,7 @@ theorem final_need {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Na
   unfold final at hfin
   simp only [Option.map_eq_some_iff] at hfin
   obtain ⟨⟨y1, y2, y3, y4⟩, hy, rfl⟩ := hfin
-  exact (final_fixed hsim hord hso hcov hst hloop hy).2.2.2
+  exact (final_fixed hT htb hmb hoo hxn hxc hord hso hcov hst hloop hy).2.2.2
 
 /-- `callsOf` of (ENV-CONG) is `callB` of the totality track, so the premise `hcov` of `sweep_fixed` and
 `final_fixed` is in the words of its (CALLS-COVER). -/
@@ -175,15 +186,39 @@ theorem callsOf_eq : ∀ nm : Nomm, callsOf nm = Total.callB nm := by
     | some x => obtain ⟨b, y⟩ := x; simp only [callsOf, Total.callB, ihp, ihq]
   | _ => simp only [callsOf, Total.callB, *]
 
-/-- **`env_of_run` with `SimSum T` in the place of `RdHyp T`**: of the laws of `+run-shape` only the simulation
-in its way-sum form is left as a hypothesis ((INLINE) and `HotOK` stand as before). -/
-theorem env_of_run_sim {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
+/-- **(SURE-OF) of `+run` at the driver's final compiles is a theorem**: `SureOfDone T` (restated over `DrvAt`,
+`FinEnvRead.lean`) from (SHAPE-SIM) at the compile (`simAt_member`: the `%must` sweep compile returns there with
+the same way-sum, so with the same `+sure-of`, `sur_of_sum`) and (SURE-OF) of `+run-shape`. -/
+theorem sureOfDone_of_stat {T : Tab} (hT : HotOK T) (htb : Total.TabOK T) (hsw : SureOfSweep T) :
+    SureOfDone T := by
+  intro scc ml c b nm r st hinl hst hrd hen hsr hd hm
+  obtain ⟨order, c0, hmb, hoo, hb, hml, hc⟩ := hd
+  obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hb hml hc hst hinl hm
+  have e := sur_of_sum hrs hm hw
+  rw [← e]
+  exact hsw scc ml [] c b nm true rs hinl hst hrd hen hsr hrs
+
+/-- **`env_of_run` with no hypothesis on `+run-shape` or `+run`**: (ENV) at every compile of a run of the driver
+from the empty cache.  Hypotheses: `HotOK`, `CodeOK`, (CAPE-NORM), the flags of the SCC loop, (INLINE), and the
+totality track's statics: `Total.TabOK T`, (L-SAME), (T-MEMBER) of every SCC of the list, (L-ORDER) of the list.
+(Until run fourteen: `env_of_run_sim`, with `SimSum T`.) -/
+theorem env_of_run_stat {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hsim : SimSum T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
-    {log : List Ev} (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
+    (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
+    (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_shape hT hc hn hl hf hi (sureOfDone_of_sim hsim (sureOfSweep_of hc hn hi)) h
+  env_of_run_shape hT hc hn hl hf hi (sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi)) htb hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec
+
+section Axioms
+open Formalization.SkaModel.RunSpec.Drv
+#print axioms final_fixed
+#print axioms final_need
+#print axioms sureOfDone_of_stat
+#print axioms env_of_run_stat
+end Axioms

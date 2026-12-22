@@ -12,9 +12,12 @@ piece", which is the driver's invariant (`stOK_need`: no `%lax` in a need of the
 * `walkAt_env`: `WalkAt (senvOf ..) (envOf ..) (sndOf T.code) nm` for every nomm, from `HotOK T` and `StOK`;
 * `simAt`: (SHAPE-SIM) at ONE compile: where the final compile returns and (S-STATIC) `Total.ShOK` holds of its
   nomm in its environment, the `%must` sweep compile returns and its `laze` has the way-sum of the lazy need of
-  the final compile.  No hypothesis on `+run-shape` or `+run` is left;
-* `simSum`: `SimSum T` from `HotOK T` and (S-STATIC) at every state under the invariant (the form in which
-  `SimSum T` is stated; (S-STATIC) is the totality track's premise, the sweep compile does not return without it).
+  the final compile.  No hypothesis on `+run-shape` or `+run` is left.
+
+(S-STATIC) is the totality track's premise, the sweep compile does not return without it; `simAt_member`
+(`FinShapeSimDrv.lean`) gives it at the final compiles of the driver.  The statement `SimSum T` over every state
+under `StOK`, and `simSum`, are deleted (run fourteen): at the empty state (S-STATIC) fails for every table with a
+direct call.
 -/
 
 set_option linter.unusedVariables false
@@ -98,12 +101,6 @@ theorem simAt {T : Tab} (hT : HotOK T) {scc : List Bell} {ml : Tbl NeedOrd} {c :
     ∃ rs, sweepRes (senvOf T scc ml [] c) true nm b.less = some rs ∧ WaySum rs.l r.laz :=
   simAt_of_walk hs (walkAt_env hT hst nm) hm
 
-/-- **`SimSum T`** from the invariant of the hot table and (S-STATIC) at every state under the invariant. -/
-theorem simSum {T : Tab} (hT : HotOK T)
-    (hsh : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
-      StOK scc ml [] c → Total.ShOK (senvOf T scc ml [] c) nm) : SimSum T :=
-  fun scc ml c b nm r st hinl hst hm => simAt hT hst (hsh scc ml c b nm hinl hst) hm
-
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -111,5 +108,3 @@ open Formalization.SkaModel.RunSpec.Drv in
 #print axioms walkAt_env
 open Formalization.SkaModel.RunSpec.Drv in
 #print axioms simAt
-open Formalization.SkaModel.RunSpec.Drv in
-#print axioms simSum
