@@ -186,6 +186,7 @@ import lemmas.Total.KerfProof
 import lemmas.Total.KerfShape
 import lemmas.Total.LaxOrd
 import lemmas.Total.LiftS
+import lemmas.Total.MeanColdReg
 import lemmas.Total.MeanOpen
 import lemmas.Total.MergeMid
 import lemmas.Total.MsgKept
