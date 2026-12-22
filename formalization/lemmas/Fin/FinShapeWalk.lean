@@ -1643,15 +1643,13 @@ theorem stI_start : StI ⟨fun _ _ => False, fun _ _ => False, fun _ _ => False�
     | false => rfl
     | true => exact absurd (List.contains_iff_mem.1 hc) (h0 i)
 
-/-- **`SimSum T` from the law of the walk** at every nomm of the table, and (S-STATIC) of the nomms (the totality
+/-- **(SHAPE-SIM) at one compile from the law of the walk at its nomm**, and (S-STATIC) of the nomm (the totality
 track's premise under which the sweep compile returns). -/
-theorem simSum_of_walk {T : Tab}
-    (hsh : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
-      StOK scc ml [] c → Total.ShOK (senvOf T scc ml [] c) nm)
-    (hw : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
-      StOK scc ml [] c → WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm) : SimSum T := by
-  intro scc ml c b nm r st hinl hst hm
-  have hs := hsh scc ml c b nm hinl hst
+theorem simAt_of_walk {T : Tab} {scc : List Bell} {ml : Tbl NeedOrd} {c : Cache} {b : Bell} {nm : Nomm}
+    {r : MemRes LS} {st : GenSf TM} (hs : Total.ShOK (senvOf T scc ml [] c) nm)
+    (hw : WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm)
+    (hm : memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st)) :
+    ∃ rs, sweepRes (senvOf T scc ml [] c) true nm b.less = some rs ∧ WaySum rs.l r.laz := by
   cases hless : b.less with
   | void => rw [hless] at hm; cases hm
   | mk cape dat =>
@@ -1666,7 +1664,7 @@ theorem simSum_of_walk {T : Tab}
         (GenSf.ofGen gen0) = some (nex, g1) := by
       unfold runModel at hrun
       simpa using hrun
-    obtain ⟨l, rs', ρ', hshape, -, R, I, -⟩ := hw scc ml c b nm hinl hst Option.none hs (fun s e => by cases e)
+    obtain ⟨l, rs', ρ', hshape, -, R, I, -⟩ := hw Option.none hs (fun s e => by cases e)
       GoalS.done CGoalL.done [] rsSt0 (GenSf.ofGen gen0) g1 _ nex [] GoalR.done (lazeOK_this _) stI_start
       (fun x hx => by simp [gEnts] at hx) (fun lb p _ => by simp [gEnts]) (fun k hk => nomatch hk)
       (fun lb hlb => absurd hlb List.not_mem_nil) hrun'
@@ -1686,6 +1684,14 @@ theorem simSum_of_walk {T : Tab}
     show WaySum rsw.l laz
     rw [hl, hlaz]
     exact relB_waySum I.mf1 R
+
+/-- **`SimSum T` from the law of the walk** at every nomm of the table, and (S-STATIC) of the nomms. -/
+theorem simSum_of_walk {T : Tab}
+    (hsh : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
+      StOK scc ml [] c → Total.ShOK (senvOf T scc ml [] c) nm)
+    (hw : ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm), T.inl b = some nm →
+      StOK scc ml [] c → WalkAt (senvOf T scc ml [] c) (envOf T scc ml [] c) (sndOf T.code) nm) : SimSum T :=
+  fun scc ml c b nm r st hinl hst hm => simAt_of_walk (hsh scc ml c b nm hinl hst) (hw scc ml c b nm hinl hst) hm
 
 end Drv
 end Formalization.SkaModel.RunSpec

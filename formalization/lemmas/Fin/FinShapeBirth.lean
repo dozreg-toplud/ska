@@ -17,8 +17,9 @@ soft calls `ρ.ms` grows by the pair of the identifier and the middle block.
   is run, `+run-shape` after it; the entry of `+run` is held (in the frame `K` of the formula's run) and the
   relation is made where `+run-shape` takes its identifier.
 
-The piece of a birth is the callee's need, which must be a PIECE (`Pc`: normal and with no `%lax`); that is a
-static premise on the table of needs here (`NormO` of the totality track's `BellOK` does not exclude `%lax`).
+The piece of a birth is the callee's need, which must be a PIECE (`Pc`: normal and with no `%lax`).  `NormO` of the
+totality track's `BellOK` does not exclude `%lax`, so the case takes `hpcE`: a normal need of the table is a piece;
+on the driver's environments that is the invariant `StOK` (`stOK_need`: no `%lax`), see `FinShapeSim.lean`.
 -/
 
 set_option linter.unusedVariables false
@@ -639,7 +640,7 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
     {k : Option Noun} (hc : env.cod = senv.pure)
     (hpuE : ∀ b pu, senv.pure b = some pu → env.pure b = pu)
     (hndE : ∀ b, env.need b = senv.need b)
-    (hpcE : ∀ b n, senv.need b = some n → Pc n)
+    (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)
     (hsofE : ∀ (sup : Option Nomm) (p q : Nomm) (b : Bell) (k : Option Noun) (ned : NeedOrd) (r : Bool),
       softTest senv p q b k ned (if senv.jet b then NeedOrd.none else senv.sure b) sup = some r →
       env.sof (made p sup) p q b ned = r)
@@ -661,19 +662,13 @@ theorem walk_n2_dir {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd �
     cases hG with
     | next _ R => exact noneEq_rel R (fun e he => (hgo.ent e he).2.1) (fun x hx => (hfr x hx).2)
   -- the need of the call, as both sides take it
-  obtain ⟨ned, hned, hnedR⟩ : ∃ ned, memoNeed k (senv.need b) = some ned ∧ memoNeed k (env.need b) = some ned := by
+  obtain ⟨ned, hned, hnedR, hpcN⟩ : ∃ ned, memoNeed k (senv.need b) = some ned ∧
+      memoNeed k (env.need b) = some ned ∧ Pc ned := by
     rw [hndE]
     rcases k with _ | (a | ⟨x, y⟩)
-    · exact ⟨nB, hnB, hnB⟩
-    · exact ⟨nB, hnB, hnB⟩
-    · exact ⟨NeedOrd.this, rfl, rfl⟩
-  have hpcN : Pc ned := by
-    rcases k with _ | (a | ⟨x, y⟩)
-    · exact hpcE b _ hned
-    · exact hpcE b _ hned
-    · have h' : NeedOrd.this = ned := Option.some.inj hned
-      rw [← h']
-      trivial
+    · exact ⟨nB, hnB, hnB, hpcE b nB hnB hnorm⟩
+    · exact ⟨nB, hnB, hnB, hpcE b nB hnB hnorm⟩
+    · exact ⟨NeedOrd.this, rfl, rfl, trivial⟩
   obtain ⟨sofS, hst, hsne⟩ := softTest_some (env := senv) (p := p) (q := q) (b := b) (k := k) (ned := ned)
     (sur := if senv.jet b then NeedOrd.none else senv.sure b) (sndS_made hsndp hsup) hless hhp hhq
   have hsofR : env.sof (made p sup) p q b ned = sofS := hsofE sup p q b k ned sofS hst

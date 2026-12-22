@@ -11,7 +11,7 @@ of `+run`; `+id`, `(~(put in sofs) j)`, `+laze-ent-ne` on the side of `+run-shap
 
 * `bond_step`: `+soft-bond` as a step of the walk (the invariant, the ownership with the new label in front);
 * `walk_mean`: the case `%mean`, under the equations of the environments that it reads (`pure`, `need`), `+sound`
-  as the run side takes it, and the static premise `Pc` of the needs of the table.
+  as the run side takes it, and `hpcE`: a normal need of the table is a piece (no `%lax`).
 -/
 
 set_option linter.unusedVariables false
@@ -67,13 +67,13 @@ theorem bond_step {ρ : Rens} {rs : Comp.RSt LS} {sC sD : GenSf TM} {cb : Nat} {
 
 set_option maxHeartbeats 6400000 in
 /-- **The case `%mean`.**  The environments agree on what the case reads: the flag `pure` (`+mean-konst`) and
-the need of the bell; `+sound` on the run side is `+sound`; the needs of the table are pieces. -/
+the need of the bell; `+sound` on the run side is `+sound`; a normal need of the table is a piece. -/
 theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {p q : Nomm} {b : Bell}
     {body : Noun} {k : Option Noun}
     (hsn : ∀ nom ned b, soundS senv nom ned = some b → snd nom ned = b)
     (hpuE : ∀ b pu, senv.pure b = some pu → env.pure b = pu)
     (hndE : ∀ b, env.need b = senv.need b)
-    (hpcE : ∀ b n, senv.need b = some n → Pc n)
+    (hpcE : ∀ b n, senv.need b = some n → NormO n → Pc n)
     (hp : WalkAt senv env snd p) (hq : WalkAt senv env snd q) :
     WalkAt senv env snd (Nomm.mean p b q body k) := by
   intro sup hs hsup gS gL region rs st st' ρ nex K hG hgo hI hfr hO hK hth hrun
@@ -109,8 +109,8 @@ theorem walk_mean {senv : ShapeEnv} {env : CallEnv} {snd : Nomm → NeedOrd → 
           (∀ r : Comp.RSt LS, (if kon = true then pure NeedOrd.none else shLiftS (senv.need b) : SM LS NeedOrd) r =
             some (ned, r)) ∧ Pc ned ∧ env.need b = some ned ∧ kon = false := by
       intro hkS hkR
-      obtain ⟨nB, hnB, -⟩ := hneedM hkS
-      refine ⟨nB, false, hkS, fun r => ?_, hpcE b nB hnB, by rw [hndE]; exact hnB, rfl⟩
+      obtain ⟨nB, hnB, hnormB⟩ := hneedM hkS
+      refine ⟨nB, false, hkS, fun r => ?_, hpcE b nB hnB hnormB, by rw [hndE]; exact hnB, rfl⟩
       rw [if_neg Bool.false_ne_true]
       show shLiftS (senv.need b) r = _
       rw [hnB]
