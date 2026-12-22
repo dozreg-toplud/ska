@@ -326,6 +326,7 @@ import lemmas.Total.SoftStepCases
 import lemmas.Total.SoftStepCut
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.SoftStepTail
+import lemmas.Total.SoftStepTries
 import lemmas.Total.SoftWalkReg
 import lemmas.Total.StartCache
 import lemmas.Total.StartWhole
