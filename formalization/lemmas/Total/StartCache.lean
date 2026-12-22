@@ -286,4 +286,14 @@ theorem startCacheOK (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : E
     Drv.CacheOK (cacheOf st.cache) :=
   cacheOK_of (reachI_invS A0 hrf hsoft hW hot h)
 
+/-- **`NaryOK` of the start cache at the instance** (the field `nary` of FIN's `ListStat`): the needs of the cache
+that a poke hands to the driver are strictly normal, at every state of the full model-level reach.  It is the
+clause `nary` of `InvX`. -/
+theorem startNaryOK (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) (hot : H)
+    {st : CSt M TM (JX M Regs) H (CRX M)}
+    (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st) :
+    NaryOK (cacheOf st.cache).nary :=
+  (reachI_invS A0 hrf hsoft hW hot h).inv.inv.inv.nary
+
 end Formalization.SkaModel.Total

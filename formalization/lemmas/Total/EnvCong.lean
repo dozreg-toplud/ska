@@ -1,16 +1,18 @@
 import lemmas.Total.DrvStatic
 import lemmas.Fin.FinMono
+import lemmas.Fin.FinEnvCong
 
 /-!
-# The congruence of the compile at the called bells: the STATEMENT (track TOT, run twenty-three, task 4)
+# The congruence of the compile at the called bells (track TOT, run twenty-three, task 4)
 
 The ghost route of ruling R2 needs: a bell compiled twice, under two environments, gives the same output.  The
 model's plan compiles every bell that a nomm calls before the caller, so the two environments of the two compiles
 read alike at every bell that the nomm calls.  What is then needed is a CONGRUENCE of the compile in its
-environment at those bells.  It is stated here as a `def`, **`EnvCong`**; nothing is proved in this file.  It
-replaces (ENV-MONO) of the brief (withdrawn by the coordinator); its proof is track FIN's
-(`lemmas/Fin/FinShapeRunCong.lean` has the field `need` at mono `|`: `runModel_cong`, `memberDone_cong`;
-`lemmas/Fin/FinShapeCong.lean` has `+run-shape` in `need`, `sure`, `jet`: `runShape_cong`).
+environment at those bells.  It is stated here as a `def`, **`EnvCong`**.  It replaces (ENV-MONO) of the brief
+(withdrawn by the coordinator).  Its PROOF is track FIN's: `Drv.envCong : Drv.EnvCong` in
+`lemmas/Fin/FinEnvCong.lean` (run fourteen of that track; `Drv.CallAgree`, `Drv.ShapeAgree`, `Drv.EnvCong` are
+copies of the text below).  The theorem **`envCong : EnvCong`** at the end of this file carries it over; no
+hypothesis is left beyond the agreement.
 
 * THE BELLS: `callB nm` (`DrvStatic.lean`: the callees of the direct calls `[%2 p q [b key]]` and of the
   `[%mean p b q]` of the nomm; the same list as FIN's `Drv.callsOf`), and for `member` at `%done` the bell `b`
@@ -56,8 +58,8 @@ structure ShapeAgree (bs : List Bell) (senv senv' : ShapeEnv) : Prop where
   pure : ∀ b ∈ bs, senv'.pure b = senv.pure b
   cod : ∀ (m : Nomm) (nd : NeedOrd), (∀ x ∈ callB m, x ∈ bs) → soundFar senv'.cod 3 m nd = soundFar senv.cod 3 m nd
 
-/-- **(ENV-CONG), the congruence of the compile at the called bells.**  A NAMED PREMISE of the ghost route (task 4
-of run twenty-three), not proved here; owner: track FIN.  The three compiles of the model's driver give the same
+/-- **(ENV-CONG), the congruence of the compile at the called bells.**  Proved below (`envCong`) from track FIN's
+`Drv.envCong`.  The three compiles of the model's driver give the same
 output under two environments that read alike at the bells that the nomm calls: `member` at `%done` (and at the
 bell of the function), `member` in a sweep, and the compile by subject. -/
 def EnvCong : Prop :=
@@ -84,5 +86,22 @@ theorem CallAgree.mono {bs bs' : List Bell} {env env' : CallEnv} {snd snd' : Nom
     fun m p q b nd hb hm hp hq => h.sof m p q b nd (hs b hb) (fun x hx => hs x (hm x hx)) (fun x hx => hs x (hp x hx))
       (fun x hx => hs x (hq x hx)),
     fun m nd hm => h.snd m nd (fun x hx => hs x (hm x hx))⟩
+
+/-- The agreement of this file is track FIN's. -/
+theorem CallAgree.toDrv {bs : List Bell} {env env' : CallEnv} {snd snd' : Nomm → NeedOrd → Bool}
+    (h : CallAgree bs env env' snd snd') : Drv.CallAgree bs env env' snd snd' :=
+  ⟨h.need, h.sure, h.pure, h.ring, h.cod, h.sof, h.snd⟩
+
+/-- The agreement of the sweeps of this file is track FIN's. -/
+theorem ShapeAgree.toDrv {bs : List Bell} {senv senv' : ShapeEnv} (h : ShapeAgree bs senv senv') :
+    Drv.ShapeAgree bs senv senv' :=
+  ⟨h.need, h.sure, h.jet, h.pure, h.cod⟩
+
+/-- **(ENV-CONG) is a theorem**: the congruence of the three compiles at the called bells, from track FIN's
+`Drv.envCong` (`lemmas/Fin/FinEnvCong.lean`). -/
+theorem envCong : EnvCong :=
+  ⟨fun env env' snd snd' b nm keep was prev topB h => Drv.envCong.1 env env' snd snd' b nm keep was prev topB h.toDrv,
+    fun senv senv' b nm must keep was prev topB h => Drv.envCong.2.1 senv senv' b nm must keep was prev topB h.toDrv,
+    fun env env' snd snd' nm h => Drv.envCong.2.2 env env' snd snd' nm h.toDrv⟩
 
 end Formalization.SkaModel.Total
