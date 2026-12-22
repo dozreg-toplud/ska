@@ -45,7 +45,7 @@ open Formalization.Compiler (TreapMap)
 inlined nomm of every member, hot jets and the members left out. -/
 def asksOf (T : Drv.Tab) (so : List Bell × List Bell) : List Bell :=
   so.2.flatMap fun m => match T.inl m with
-    | some nm => (needB T.flag nm).filter fun k => (T.hot k).isNone && !decide (k ∈ so.1)
+    | some nm => (needB (Drv.konS T) nm).filter fun k => (T.hot k).isNone && !decide (k ∈ so.1)
     | Option.none => []
 
 /-- **The bells that the compile by subject of `func` asks the need of, outside its SCC**: the direct callees of
@@ -56,7 +56,7 @@ def asksU (T : Drv.Tab) (S : Bell → List Bell × List Bell) (func : Bell) : Li
   | Option.none => []
 
 theorem mem_asksOf {T : Drv.Tab} {so : List Bell × List Bell} {m : Bell} {nm : Nomm} {k : Bell}
-    (hm : m ∈ so.2) (hi : T.inl m = some nm) (hk : k ∈ needB T.flag nm) (hh : T.hot k = Option.none)
+    (hm : m ∈ so.2) (hi : T.inl m = some nm) (hk : k ∈ needB (Drv.konS T) nm) (hh : T.hot k = Option.none)
     (hs : k ∉ so.1) : k ∈ asksOf T so := by
   unfold asksOf
   refine List.mem_flatMap.mpr ⟨m, hm, ?_⟩
@@ -65,7 +65,7 @@ theorem mem_asksOf {T : Drv.Tab} {so : List Bell × List Bell} {m : Bell} {nm : 
   simp [hh, hs]
 
 theorem asksOf_mem {T : Drv.Tab} {so : List Bell × List Bell} {k : Bell} (h : k ∈ asksOf T so) :
-    ∃ m nm, m ∈ so.2 ∧ T.inl m = some nm ∧ k ∈ needB T.flag nm ∧ T.hot k = Option.none ∧ k ∉ so.1 := by
+    ∃ m nm, m ∈ so.2 ∧ T.inl m = some nm ∧ k ∈ needB (Drv.konS T) nm ∧ T.hot k = Option.none ∧ k ∉ so.1 := by
   unfold asksOf at h
   obtain ⟨m, hm, hk⟩ := List.mem_flatMap.mp h
   cases hi : T.inl m with
@@ -143,7 +143,7 @@ theorem plan_mem {T : Drv.Tab} {S : Bell → List Bell × List Bell} {Q : Bell �
 theorem listOrder_cons {T : Drv.Tab} (so : List Bell × List Bell) (l : List (List Bell × List Bell))
     (P : Bell → Prop) :
     ListOrder T (so :: l) P ↔
-      (∀ b, b ∈ so.2 → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB T.flag nm → T.hot k = Option.none → k ∉ so.1 →
+      (∀ b, b ∈ so.2 → ∀ nm, T.inl b = some nm → ∀ k, k ∈ needB (Drv.konS T) nm → T.hot k = Option.none → k ∉ so.1 →
         P k) ∧ ListOrder T l (fun k => P k ∨ k ∈ so.1) := by
   obtain ⟨scc, order⟩ := so
   exact Iff.rfl
@@ -293,7 +293,7 @@ theorem asksOf_code {T : Drv.Tab} {so : List Bell × List Bell} (hm : Members T 
   obtain ⟨-, nm', hi', -, hcall⟩ := hm m hmo
   rw [hi] at hi'
   cases hi'
-  exact hcall k (needB_sub_callB T.flag nm k hkn)
+  exact hcall k (needB_sub_callB (Drv.konS T) nm k hkn)
 
 /-- Every SCC of the plan of a bell of the code table is the SCC of a bell of the code table. -/
 theorem plan_code {T : Drv.Tab} {S : Bell → List Bell × List Bell}

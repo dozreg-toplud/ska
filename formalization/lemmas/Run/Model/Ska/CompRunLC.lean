@@ -60,11 +60,9 @@ def pastIfL (snd : Nomm → NeedOrd → Bool) (nex : NextL S) (nom : Nomm) (regi
   let e ← liftO (entNe ⟨o, [], nex.laz.sure⟩)
   pure ⟨⟨Sure.bunt, e :: nex.laz.ents⟩, jmp0 o⟩
 
-/-- `+mean-konst`. -/
-def meanKonst (env : CallEnv) (b : Bell) (k : Option Noun) : Option Noun :=
-  match k with
-  | Option.none => Option.none
-  | some n => if env.pure b then some n else Option.none
+/-- `+mean-konst` (round of 2026-12-22: it takes the bell alone and reads `+eval-finalized` of it; the field
+`k` of the nomm is not read). -/
+def meanKonst (env : CallEnv) (b : Bell) : Option Noun := env.konst b
 
 /-- **The case `%6` for a goal `%next` with no lazy entry** (Hoon lines 4208 to 4249, "No lazy needs
 captured"): the sure need is forked (`+fork-sure`), the branches run toward the two blocks in a region of
@@ -270,7 +268,7 @@ def runLCX [HoonMapKeys Map] (env : CallEnv)
       let nexToke ← runLCX env call (some (snd, mono)) sup h (CGoalL.next (ofSure (lazyReg toke)) (jmp0 prol)) region
       copyL nexToke nexFol2.laz
   | some (snd, mono), sup, Nomm.mean p b q body k, goal, region =>
-      match meanKonst env b k with
+      match meanKonst env b with
       | Option.none =>
           if mono then do
             let nex ← simpleNextL goal

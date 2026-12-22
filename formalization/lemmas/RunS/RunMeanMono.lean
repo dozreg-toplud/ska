@@ -50,7 +50,7 @@ theorem Fits.meanDyn {code : Bell → Option Nomm} {p q : Nomm} {b : Bell} {body
 
 /-- The model of `$` at `[%mean p b q body k]`, `mono` `&`, no constant: the run of the dynamic hint. -/
 theorem runH_meanMono (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm) (b : Bell)
-    (q : Nomm) (body : Noun) (k : Option Noun) (hk : meanKonst env b k = none) :
+    (q : Nomm) (body : Noun) (k : Option Noun) (hk : meanKonst env b = none) :
     runH env snd sup (Nomm.mean p b q body k) = runH env snd sup (Nomm.n11d Tag.mean p q body) := by
   rw [runH_hintDyn env snd sup Tag.mean p q body rfl]
   funext goal region
@@ -63,7 +63,7 @@ SPEC-CASES 6.9), from a state with no soft call open, in every class of needs gi
 laws of `p` and `q` and (SOUND) of `EnvOK`. -/
 theorem law_meanMono_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
-    (k : Option Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hk : meanKonst env b k = none)
+    (k : Option Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E) (hk : meanKonst env b = none)
     (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
     (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
     Law (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup

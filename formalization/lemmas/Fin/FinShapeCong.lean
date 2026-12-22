@@ -48,14 +48,14 @@ section Cong
 
 variable {S : Type} [HoonSet S]
 variable (n n' : Bell → Option NeedOrd) (s s' : Bell → NeedOrd) (j j' : Bell → Bool)
-variable (pu : Bell → Option Bool) (cd : Bell → Option Nomm)
+variable (pu : Bell → Option Bool) (cd : Bell → Option Nomm) (kn : Bell → Option Bool)
 
 /-- The two environments read the same at a bell. -/
 def Same (b : Bell) : Prop := n b = n' b ∧ s b = s' b ∧ j b = j' b
 
 /-- **(ENV-CONG) of `+run-shape`.** -/
 theorem runShape_cong : ∀ (nm : Nomm) (sup : Option Nomm), (∀ b ∈ callsOf nm, Same n n' s s' j j' b) →
-    runShape (S := S) ⟨n, s, j, pu, cd⟩ sup nm = runShape ⟨n', s', j', pu, cd⟩ sup nm := by
+    runShape (S := S) ⟨n, s, j, pu, cd, kn⟩ sup nm = runShape ⟨n', s', j', pu, cd, kn⟩ sup nm := by
   intro nm
   induction nm with
   | cons p q ihp ihq =>
@@ -207,11 +207,11 @@ end Cong
 
 /-- **(ENV-CONG) of a sweep compile.** -/
 theorem sweepRes_cong {n n' : Bell → Option NeedOrd} {s s' : Bell → NeedOrd} {j j' : Bell → Bool}
-    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {nm : Nomm}
+    {pu : Bell → Option Bool} {cd : Bell → Option Nomm} {kn : Bell → Option Bool} {nm : Nomm}
     (h : ∀ b ∈ callsOf nm, Same n n' s s' j j' b) (must : Bool) (less : Sock) :
-    sweepRes ⟨n, s, j, pu, cd⟩ must nm less = sweepRes ⟨n', s', j', pu, cd⟩ must nm less := by
+    sweepRes ⟨n, s, j, pu, cd, kn⟩ must nm less = sweepRes ⟨n', s', j', pu, cd, kn⟩ must nm less := by
   unfold sweepRes
-  rw [runShape_cong n n' s s' j j' pu cd nm Option.none h]
+  rw [runShape_cong n n' s s' j j' pu cd kn nm Option.none h]
 
 /-- (ENV-CONG) on the environments of the driver. -/
 theorem sweepRes_senv {T : Tab} {scc : List Bell} {ml ml' top top' : Tbl NeedOrd} {c c' : Cache} {nm : Nomm}

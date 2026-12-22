@@ -1,6 +1,7 @@
 import lemmas.Run.Model.Ska.Member
 import lemmas.Run.Model.Ska.SoundFar
 import lemmas.Ska.SccLoopHintRegData
+import lemmas.Ska.EvalFin
 
 /-! # Track MOD: the decoder of the dumps and the comparisons of the `%done` compile (2026-12-17)
 
@@ -217,6 +218,12 @@ def ringsOf (g : RegRec) : List (Noun × Noun) := g.rings.filterMap fun s =>
 def sndTab (tab : List (Noun × Nomm × Bool)) : Nomm → NeedOrd → Bool :=
   sndOf fun b => (tab.find? (·.1 == b.toNoun)).map (·.2.1)
 
+/-- `+mean-konst` on the code table of a dump (the Hoon round of 2026-12-22: `+eval-finalized` of the bell's entry
+of `code.long-ska`, with the flags of the table at its direct calls).  `none`: the arm crashes (no entry). -/
+def konstTab (tab : List (Noun × Nomm × Bool)) (b : Bell) : Option (Option Noun) :=
+  PokeF.meanKonstF (fun c => (tab.find? (·.1 == c.toNoun)).map (·.2.1))
+    (fun c => (tab.find? (·.1 == c.toNoun)).map (·.2.2)) b
+
 /-- The environment of a dumped compile.  `need`: the view of a member, the need of an outside callee, none
 elsewhere.  `sure`: the same, `[%none ~]` elsewhere.  `pure` and `cod`: the flag of the code table, then of the
 views and callees.  `ring`: the dump's `call.cole` entries (`rg`), or, with no ring list, the jet flag of the
@@ -234,7 +241,8 @@ def envOf (tab : List (Noun × Nomm × Bool)) (rg : Option (List (Noun × Noun))
       | some l => (l.find? (·.1 == b.toNoun)).map (·.2)
       | none => if ((look all b.toNoun).map (·.jet)).getD false then some (A 0) else none
     cod := cod
-    sof := sofTest (sndTab tab) cod sure }
+    sof := sofTest (sndTab tab) cod sure
+    konst := fun b => (konstTab tab b).getD none }
 
 /-- A `soft-call` as the noun the dump prints (`aux`: `~`, or `[epil body]` of a `%mean`). -/
 def softNoun (o : Nat) (c : SoftCall) : Noun :=

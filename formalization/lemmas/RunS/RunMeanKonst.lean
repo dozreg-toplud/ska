@@ -5,8 +5,9 @@ import lemmas.RunS.RunBlurTrace
 
 /-! # `[%mean p b q body k]` with a constant (sub-form 2 of SPEC-CASES 6.9, Hoon lines 4303 to 4343)
 
-Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` (Hoon line 4602) gives `[~ n]`: the arm of the trap is
-pure and its product is known.  Then `b-ned` is `[%none ~]`, so `+need-ord-alloc-regs` makes no register and
+Track RN1, round of 2026-12-16 (Fable).  `+mean-konst` (Hoon line 4603) gives `[~ n]`: the arm of the trap is
+pure and its product is known (since the round of 2026-12-22: known whole to `+eval-finalized` from the bell
+alone, `env.konst b`).  Then `b-ned` is `[%none ~]`, so `+need-ord-alloc-regs` makes no register and
 `sub-v` is empty:
 
 ```
@@ -312,7 +313,7 @@ theorem konst_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 
 /-- The model of `$` at `%mean` with a constant, `mono` `|`. -/
 theorem runLCS2_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm)
-    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (n : Noun) (hk : meanKonst env b k = some n) :
+    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (n : Noun) (hk : meanKonst env b = some n) :
     (runLCS2 env snd sup (Nomm.mean p b q body k) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       meanKonstS snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b n body := by
   funext goal region
@@ -322,7 +323,7 @@ theorem runLCS2_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup
 
 /-- The same at `mono` `&`. -/
 theorem runH_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Option Nomm) (p : Nomm)
-    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (n : Noun) (hk : meanKonst env b k = some n) :
+    (b : Bell) (q : Nomm) (body : Noun) (k : Option Noun) (n : Noun) (hk : meanKonst env b = some n) :
     runH env snd sup (Nomm.mean p b q body k) = fun goal region =>
       liftS (meanKonstR snd (runLCHR env snd true sup p) (runLCHR env snd true sup q) p q n body goal region) := by
   funext goal region
@@ -337,7 +338,7 @@ epilogue.  No premise about the constant. -/
 theorem law_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (n : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hk : meanKonst env b k = some n)
+    (hk : meanKonst env b = some n)
     (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
     (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
@@ -356,7 +357,7 @@ theorem law_meanKonst (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
 theorem law_meanKonst_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (n : Noun) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hk : meanKonst env b k = some n)
+    (hk : meanKonst env b = some n)
     (hp : Law (Ents E) SoftNone (runH env snd sup p) env code sup p)
     (hq : Law (Ents E) SoftNone (runH env snd sup q) env code sup q) :
     Law (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
@@ -375,15 +376,19 @@ theorem law_meanKonst_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
   exact h
 
 /-- **(MEAN)** (SPEC-CASES 6.9; reading confirmed by the author on 2026-12-16: "the constant is the product of
-the trap for all valid bells for that trap"): the constant that `+mean-konst` (Hoon line 4602) gives for a
+the trap for all valid bells for that trap"): the constant that `+mean-konst` (Hoon line 4603) gives for a
 `%mean` with the bell `b` is the product of the code of `b` on every subject that fits the sock of `b`.
 
+RESTATED in the round of 2026-12-22 (the fifth Hoon round, `+mean-konst` takes the bell alone): the constant is
+`env.konst b`, the data of the product sock of `+eval-finalized` of the bell when that says `pure` and the sock
+is known whole; the field `k` of the nomm is not read any more, and the statement does not name it.  (The
+statement of 2026-12-16, over `k`, was FALSE of the Hoon of that day: track FIN, run eighteen, the stale constant.)
+
 A statement, NOT a premise: no theorem of this track takes it, because (RUN) is stated up to the content of
-mean frames and the constant is nowhere else.  It is not proved here: the field `k` of the nomm is written by
-the analysis (the fol loop at `%mean`, Hoon lines 2699 to 2708, from the product sock of the direct call of the
-arm), and its truth is the soundness of that sock, which this track does not have. -/
-def MeanOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (k : Option Noun) : Prop :=
-  ∀ n, meanKonst env b k = some n → ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x →
+mean frames and the constant is nowhere else.  It is not proved here: for the environment of the driver its
+truth is the soundness of the sock of `+eval-finalized` under `pure` (track FIN: `efGo_pure`). -/
+def MeanOK (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) : Prop :=
+  ∀ n, meanKonst env b = some n → ∀ nb, code b = some nb → ∀ x, SkaModel.Fits b.less x →
     ∀ m t r, nommF libT (A 0) code m t x nb = some r → r = Tone.zero n
 
 end Formalization.SkaModel.RunSpec
