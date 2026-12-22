@@ -1,6 +1,7 @@
 import lemmas.Total.SccArm
 import lemmas.Total.FastPoke
 import lemmas.Total.InterpKeeps
+import lemmas.Total.KerfProof
 
 /-! # The interpreter's steps keep the invariant; `halts` over the full model-level reach (track TOT, run twenty)
 
@@ -25,7 +26,10 @@ import lemmas.Total.InterpKeeps
 * **`haltsI`**: from every such state every `%full` poke returns.
 
 Premises: `env.he = heSock`, `env.registerFast = registerFastN`, (SOFT-RET) on the tables of the instance
-(`SoftRetX`), (OPT-INV) (`OptInvX`).  A `%dire` poke need not return for these theorems; that it does (at a bell
+(`SoftRetX`), and for the instance theorems (`pokeKeepsI`, `fullAnswersI`, `reachI_invD`, `haltsI`; since run
+twenty-one) `WalkPre` (`PreOpt.lean`: what the walk of `+compile-unary` hands to `+kerf`) in the place of (OPT-INV)
+(`OptInvX`), which is the theorem `optInvX_of_walkPre` (`KerfProof.lean`) under it; the layers below the instance
+still read `OptInvX`.  A `%dire` poke need not return for these theorems; that it does (at a bell
 with code) is the contract's need, and for the mode by arguments it asks (OPT-INV) of the n-ary straights too. -/
 
 namespace Formalization.SkaModel.Total
@@ -331,12 +335,12 @@ theorem stepArms_I (A0 : Arms M TM (JX M Regs) H (CRX M)) (env : Env Regs) (fold
 
 /-- **The two pokes that the interpreter issues keep `InvXD lib RGN`** on the instance. -/
 theorem pokeKeepsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib)
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
     (opt : Straight TM → Option (Straight TM)) :
     PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (InvXD (M := M) (H := H) lib RGN) where
-  dire := fun _ _ _ _ _ hI hp => direKeepsD (stepArms_I A0 env fold frozen) hsoft ho opt hI hp
+  dire := fun _ _ _ _ _ hI hp => direKeepsD (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
   full := fun _ _ _ _ _ hI hp =>
-    fullKeepsD _ (fastOK_N hrf) regsOK_N hsoft ho opt hI hp (stepArms_I A0 env fold frozen)
+    fullKeepsD _ (fastOK_N hrf) regsOK_N hsoft (optInvX_of_walkPre hW hsoft) opt hI hp (stepArms_I A0 env fold frozen)
 
 /-- **A `%fast` poke of the instance keeps `InvXD lib RGN`.** -/
 theorem fastKeepsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
@@ -349,9 +353,9 @@ theorem fastKeepsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env
 /-- **Every `%full` poke of the instance returns** from every state with `InvXD lib RGN`. -/
 theorem fullAnswersI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) :
+    (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) :
     FullAnswers (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (InvXD (M := M) (H := H) lib RGN) :=
-  fun st s f₁ f₂ hI => fullAnswersN _ hhe hrf hsoft ho st s f₁ f₂ hI.inv
+  fun st s f₁ f₂ hI => fullAnswersN _ hhe hrf hsoft (optInvX_of_walkPre hW hsoft) st s f₁ f₂ hI.inv
 
 /-- The empty state has `InvXD lib RGN`. -/
 theorem invXD_emptyN (lib : Lib) (hot : H) : InvXD (M := M) lib RGN (emptyN hot) :=
@@ -361,20 +365,20 @@ theorem invXD_emptyN (lib : Lib) (hot : H) : InvXD (M := M) lib RGN (emptyN hot)
 `%full` and `%fast` pokes and by runs of `+eval-top` and `+eval-mook` (on any tone), which issue `%full` and
 `%dire` (`ReachI`, `lemmas/Ska/Statements.lean`: the model of `Reach` of `core/Statement.lean`). -/
 theorem reachI_invD (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib)
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
     (hot : H) {st : CSt M TM (JX M Regs) H (CRX M)}
     (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st) : InvXD lib RGN st :=
-  reachI_keeps lib (pokeKeepsI A0 hrf hsoft ho _) (fun _ _ _ _ _ hI hp => fastKeepsI A0 _ hI hp)
+  reachI_keeps lib (pokeKeepsI A0 hrf hsoft hW _) (fun _ _ _ _ _ hI hp => fastKeepsI A0 _ hI hp)
     (invXD_emptyN lib hot) h
 
 /-- **Every `%full` poke returns from every state of the full model-level reach**: the clause `Halts` of the top
 statement on the model of the poke and of the interpreter, with every constructor of `Reach`. -/
 theorem haltsI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
     (hhe : env.he = Compiler.heSock) (hrf : env.registerFast = registerFastN)
-    (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) (hot : H)
+    (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) (hot : H)
     {st : CSt M TM (JX M Regs) H (CRX M)}
     (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st) (s f₁ f₂ : Noun) :
     ∃ r, pokeSF (armsI A0 env fold frozen) (optArm passesH) st (Ovum.full s (C f₁ f₂)) = some r :=
-  fullAnswersI A0 hhe hrf hsoft ho st s f₁ f₂ (reachI_invD A0 hrf hsoft ho hot h)
+  fullAnswersI A0 hhe hrf hsoft hW st s f₁ f₂ (reachI_invD A0 hrf hsoft hW hot h)
 
 end Formalization.SkaModel.Total
