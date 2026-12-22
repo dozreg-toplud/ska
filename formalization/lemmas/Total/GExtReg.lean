@@ -9,7 +9,8 @@ branch behind `last`) add a run of emitted blocks, described as a `Reg` (`Reg.le
 `c`, which now enters the run at its last block.  `regExt` gives the local facts `GExt` (`GExt.lean`) of such a
 step: the new labels are those of the region, every new block has the home `hm`, and what is available at a new
 block (`AvR`) is what the caller says is available behind the changed block (`AvC`) or a definition of a block
-above in whose scope the block is.
+above in whose scope the block is; the caller may add to it (`Ex`: what is available at a block for another reason,
+kept along the edges between the new blocks by `hExN`).
 
 From the region: the edges between new blocks (`Reg.jmp`), the reads of the new blocks (`Reg.read`), one place
 for every definition (`Reg.ddis`, `Reg.dnd`).  From the caller: the facts of the changed block, the exits of the
@@ -51,6 +52,7 @@ set_option maxHeartbeats 1600000 in
 /-- **The local facts of a step that adds a region and changes one block** (see the head of the file). -/
 theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0 : Nat} {g g' : Comp.Gen TM}
     {lo : Nat → Nat} {T : Nat → Prop} {Src : Nat → Nat → Prop} {ASrc Dfs Mv AvC : Nat → Prop}
+    {Ex : Nat → Nat → Prop}
     (R : Reg B lo0 g g' lo T Src ASrc Dfs)
     (hnew : ∀ x, g.bo ≤ x → x < g'.bo → G' x = (HoonMap.get g'.blocks x).map (renBlob u))
     (h0 : 0 < g.bo)
@@ -74,9 +76,12 @@ theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0
     (hAvC : ∀ r, AvC r → GFrom G 0 c → avOf G 0 c r ∨ r ∈ blockDefs bc')
     (eNO : ∀ x b j r, (g.bo ≤ x ∧ x < g'.bo) → G' x = some b → j ∈ getJmps b.fin →
       ¬ (g.bo ≤ j.there ∧ j.there < g'.bo) → GFrom G 0 hm → avOf G 0 j.there r →
-      AvR G' g'.bo lo AvC x r ∨ r ∈ blockDefs b)
+      (AvR G' g'.bo lo AvC x r ∨ Ex x r) ∨ r ∈ blockDefs b)
+    (hExT : ∀ x r, Ex x r → x + 1 ≠ g'.bo)
+    (hExN : ∀ x b j r, (g.bo ≤ x ∧ x < g'.bo) → G' x = some b → j ∈ getJmps b.fin → Ex j.there r →
+      (AvR G' g'.bo lo AvC x r ∨ Ex x r) ∨ r ∈ blockDefs b)
     (hDf : ∀ r, Dfs r → u r = r ∧ (Mv r ∨ (¬ GDefd G r ∧ ¬ GRead G r)))
-    (hS : ∀ x r, Src x r → GFrom G 0 hm → AvC (u r) ∧ GDefd G' (u r))
+    (hS : ∀ x r, Src x r → GFrom G 0 hm → (AvC (u r) ∨ Ex x (u r)) ∧ GDefd G' (u r))
     (cKeep : ∀ r ∈ blockDefs bc, GDefd G' r)
     (mvDefd : ∀ r, Mv r → GDefd G r)
     (mvGone : ∀ r x k, Mv r → ¬ (g.bo ≤ x ∧ x < g'.bo) → GFrom G 0 x → GFrom G 0 hm → GDefSite G r (x, k) →
@@ -89,7 +94,7 @@ theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0
       ∀ y b0 j0 r0 z bz, g.bo ≤ y → HoonMap.get g'.blocks y = some b0 → j0 ∈ getJmps b0.fin → some r0 ∈ j0.args →
         GFrom G' j0.there z → G' z = some bz → u r0 ∉ bz.par) :
     GExt G G' (fun x => g.bo ≤ x ∧ x < g'.bo) (homeOf (fun x => g.bo ≤ x ∧ x < g'.bo) hm)
-      (AvR G' g'.bo lo AvC) Mv := by
+      (fun x r => AvR G' g'.bo lo AvC x r ∨ Ex x r) Mv := by
   have newB : ∀ x b, (g.bo ≤ x ∧ x < g'.bo) → G' x = some b →
       ∃ b0, HoonMap.get g'.blocks x = some b0 ∧ b = renBlob u b0 := by
     intro x b hx hb
@@ -180,19 +185,22 @@ theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0
     (fun j hj h => (cedgeO j hj h).2) nedge cRead cDef cJ ?_ ?_ eNO ?_ ?_ cKeep mvDefd ?_ mvGone ?_ cFr ?_ ?_
   · -- cON: the entry of the region is in no scope
     intro j r hj hjN hcG h2
-    rcases h2 with c1 | ⟨y, b', hy, _, hy1, _, _⟩
+    rcases h2 with (c1 | ⟨y, b', hy, _, hy1, _, _⟩) | c3
     · exact hAvC r c1 hcG
     · have := (cedgeN j hj hjN).2
       omega
+    · exact absurd (cedgeN j hj hjN).2 (hExT _ r c3)
   · -- eNN
     intro x b j r hx hb hj hjN h2
+    rcases h2 with h2 | h2
+    case inr => exact hExN x b j r hx hb hj h2
     obtain ⟨b0, hb0, e⟩ := newB x b hx hb
     subst e
     obtain ⟨j0, hj0, e⟩ := newJ b0 j hj
     subst e
     obtain ⟨j1, _, j3⟩ := R.jmp x b0 j0 hx.1 hb0 hj0
     rcases h2 with c1 | ⟨y, b', hy, hlo, hy1, hb', hd⟩
-    · exact Or.inl (Or.inl c1)
+    · exact Or.inl (Or.inl (Or.inl c1))
     · have hy : j0.there < y := hy
       have hlo : lo y ≤ j0.there := hlo
       have hjN : g.bo ≤ j0.there := hjN.1
@@ -203,7 +211,7 @@ theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0
         rw [hb] at hb'
         cases hb'
         exact Or.inr hd
-      · exact Or.inl (Or.inr ⟨y, b', c1, by omega, hy1, hb', hd⟩)
+      · exact Or.inl (Or.inl (Or.inr ⟨y, b', c1, by omega, hy1, hb', hd⟩))
   · -- nR
     intro x b i r hx hb hreach hr _
     obtain ⟨b0, hb0, e⟩ := newB x b hx hb
@@ -214,10 +222,10 @@ theorem regExt {G G' : BG} {c hm : Nat} {bc bc' : Blob} {u : Nat → Nat} {B lo0
       show r ∈ ((b0.body.map (renPole u)).take i).filterMap aliasDst
       rw [← List.map_take, defs_ren]
       exact List.mem_map.2 ⟨r0, c1, e.symm⟩
-    · right; right; left
+    · right; right
       rw [e]
-      exact (hS x r0 c1 hreach).1
-    · right; right; right
+      exact (hS x r0 c1 hreach).1.elim (fun a => Or.inl (Or.inl a)) Or.inr
+    · right; right; left; right
       refine ⟨y, renBlob u b', hy, hlo, R.lab y b' hb', newB' y b' (by omega) hb', ?_⟩
       rw [e]
       exact rdef b' r0 hd
