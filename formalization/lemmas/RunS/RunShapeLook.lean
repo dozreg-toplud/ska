@@ -271,7 +271,7 @@ theorem look_rec_shape (cn : Need) (su : Sure LS) (g g' : Gen TM) (ned' : Need)
     (hs : ShapeE cn p.node su.ned p.pre ∧ noLax su.ned = true) :
     ShapeE cn node' ned' pre' ∧ noLax ned' = true := by
   rw [sureRequireLook_eq] at h
-  obtain ⟨h1, h2⟩ := lookFold_shape cn p.node p.pre _ _ _ g g' ned' h (softLook_ok hl) hs.1
+  obtain ⟨h1, h2⟩ := lookFold_shape cn p.node p.pre _ _ _ g g' ned' h (fun a ha => softLook_ok hl a ((mem_looks a _).1 ha)) hs.1
   refine ⟨?_, h2.trans hs.2⟩
   rcases softRel_one hrel with ⟨_, rfl, rfl⟩ | ⟨_, rfl, rfl⟩
   · exact ShapeE.zero _ _ _
@@ -283,6 +283,6 @@ theorem sureRequireLook_shape (cn : Need) (su : Sure LS) (g g' : Gen TM) (ned' :
     (h : sureRequireLook su g = some ((ned', []), g')) (p : SoftPart) (hl : softLook p su.lok = some true)
     (hs : ShapeE cn p.node su.ned p.pre) : ShapeE cn p.node ned' p.pre ∧ noLax ned' = noLax su.ned := by
   rw [sureRequireLook_eq] at h
-  exact lookFold_shape cn p.node p.pre _ _ _ g g' ned' h (softLook_ok hl) hs
+  exact lookFold_shape cn p.node p.pre _ _ _ g g' ned' h (fun a ha => softLook_ok hl a ((mem_looks a _).1 ha)) hs
 
 end Formalization.SkaModel.RunSpec

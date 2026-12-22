@@ -37,8 +37,8 @@ theorem lerfGate_bunt (l : Need) (o : Nat) (g : Gen TM) : lerfGate l o (Sure.bun
     List.eq_nil_iff_forall_not_mem.2 (fun a => HoonSet.mem_empty a)
   have hs : sureRequireLook (Sure.bunt : Sure LS) g = some ((Need.none, []), g) := by
     rw [sureRequireLook_eq]
-    show lookFold (HoonSet.toList (HoonSet.empty : LS)) (Need.none, []) g = _
-    rw [e]; rfl
+    show lookFold (looks (HoonSet.empty : LS)) (Need.none, []) g = _
+    rw [looks_empty]; rfl
   unfold lerfGate
   simp only [bind, StateT.bind, hs]
   rfl

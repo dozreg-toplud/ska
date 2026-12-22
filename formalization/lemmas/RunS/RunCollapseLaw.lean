@@ -1088,7 +1088,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
       some ((ned0, ([] : List Pole)), s.g) = some ((nedSure, lop), g1) := by
     intro hones
     have e := e1s
-    rw [sureRequireLook_eq, lookFold_ones _ _ hones] at e
+    rw [sureRequireLook_eq, lookFold_ones _ _ (fun a ha => hones a ((mem_looks a _).1 ha))] at e
     exact e
   cases nedSure with
   | this r0 =>

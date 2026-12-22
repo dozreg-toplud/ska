@@ -247,7 +247,7 @@ theorem i12_ok (less : Cape) : ∀ t : I1 S, allN t → ∃ t', i12 less t = som
   | I1.mk ned lok fk, h => by
     rw [allN] at h
     obtain ⟨l, hl, hm⟩ := lokLess_some less lok h.2.1
-    obtain ⟨s, hs⟩ := lookFold_some (HoonSet.toList l) ned hm
+    obtain ⟨s, hs⟩ := lookFold_some (looks l) ned (fun e => hm ((mem_looks _ _).1 e))
     obtain ⟨f, hf, af⟩ := i12Forks_ok less fk h.2.2
     refine ⟨I2.mk s f, ?_, ?_⟩
     · rw [i12, hl]

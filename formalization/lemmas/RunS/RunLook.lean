@@ -1,4 +1,5 @@
 import lemmas.RunS.RunSim
+import lemmas.RunS.Looks
 import lemmas.RunS.RunReq
 import lemmas.Ska.SockFacts
 
@@ -711,7 +712,7 @@ theorem lookFold_foldl : ∀ (l : List Nat) (acc : CM TM (Need × List Pole)),
     simp only [lookFold, lookStep, bind_assoc]
 
 theorem sureRequireLook_eq (sur : Sure LS) :
-    (sureRequireLook sur : CM TM (Need × List Pole)) = lookFold (HoonSet.toList sur.lok) (sur.ned, []) := by
+    (sureRequireLook sur : CM TM (Need × List Pole)) = lookFold (looks sur.lok) (sur.ned, []) := by
   unfold sureRequireLook
   rw [lookFold_foldl]
   simp
@@ -872,6 +873,7 @@ theorem sureRequireLook_sem (sur : Sure LS) (g g' : Gen TM) (ned' : Need) (lop :
   rw [sureRequireLook_eq] at h
   have hfit := lookFold_fits _ _ _ g g' ned' lop h
   obtain ⟨hg, hre, K, X, F, hlop, hKX, hperm, hF, hFr, hKr, hS⟩ := lookFold_sem _ _ _ g g' ned' lop h hnd hlt
+  simp only [all_looks] at hfit hS
   rw [List.append_nil] at hlop
   subst hlop
   have hndF : (flattenNeed sur.ned ++ F).Nodup := by

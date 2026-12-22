@@ -41,10 +41,10 @@ variable {S : Type} [HoonSet S] {Map : Type → Type} [HoonMap Map]
 
 /-! ## `+coerce-sure`, `+coerce-lazy` -/
 
-/-- The looks of `+coerce-sure` (Hoon line 6804): those not known to be there from the
+/-- The looks of `+coerce-sure` (Hoon line 6905, `%+  roll  (looks lok.sur)`): those not known to be there from the
 bell's cape, nor from the input need. -/
 def coerceLok (lok : S) (less : Cape) (ned : Need) : Option S :=
-  (HoonSet.toList lok).foldl (fun acc axe => acc.bind fun s =>
+  (looks lok).foldl (fun acc axe => acc.bind fun s =>
     (axeInLessCape axe less).bind fun inLess =>
       if inLess then some s else
       if axe = 0 then Option.none else
@@ -73,7 +73,7 @@ def laxOpenPath : Need → Need → Nat → List Pole → Need × List Pole
         (consNeed tp kl.1, kl.2)
   | _, tgt, _, lop => (tgt, lop)
 
-/-- **`+lax-open`** (Hoon line 6225): the fold `~(rep in lok)` over the kept looks, from the need `tgt` of the
+/-- **`+lax-open`** (Hoon line 6225): the fold `%+  roll  (looks lok)` over the kept looks (the caller hands `looks lok`), from the need `tgt` of the
 entry and no op. -/
 def laxOpen (ned tgt : Need) (lok : List Nat) : Need × List Pole :=
   lok.foldl (fun acc axe => laxOpenPath ned acc.1 axe acc.2) (tgt, [])
@@ -174,7 +174,7 @@ def coerceLazyS (ned : Need) (o : Nat) (sur : Sure S) (less : Cape) : CMS Map Un
     | Option.none => o
     | some p => p.o
   let lok ← liftS (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM Map S)
-  let (opn, pre) := laxOpen ned sur.ned (HoonSet.toList lok)
+  let (opn, pre) := laxOpen ned sur.ned (looks lok)
   let (tgt, lop) ← liftS (sureRequireLook ⟨opn, lok⟩)
   let lop := pre ++ lop
   if sof.isSome && !lop.isEmpty then crashS else do

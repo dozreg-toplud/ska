@@ -347,7 +347,8 @@ theorem IntoT.needOK {axe : Nat} {ned nd nr : Need} {g g' : Gen TM} (T : IntoT a
 theorem intoLok_ret {axe : Nat} {lok : LS} (ha : axe ≠ 0) (h0 : 0 ∉ HoonSet.toList lok) :
     ∃ r, intoLok axe lok = some r := by
   unfold intoLok
-  generalize HoonSet.toList lok = l at h0
+  rw [← mem_looks] at h0
+  generalize looks lok = l at h0
   generalize ((HoonSet.empty, HoonSet.empty) : LS × LS) = acc
   induction l generalizing acc with
   | nil => exact ⟨acc, rfl⟩
@@ -369,6 +370,7 @@ theorem intoLok_mem {axe : Nat} {lok ld lr : LS} (h : intoLok axe lok = some (ld
     (∀ z ∈ HoonSet.toList ld, ∃ a ∈ HoonSet.toList lok, a = Hoon.pegF axe z ∧ 2 ≤ z) ∧
     (∀ z ∈ HoonSet.toList lr, z ∈ HoonSet.toList lok) := by
   obtain ⟨-, D, R⟩ := IntoLook.foldl_intoStep axe _ _ _ _ _ h
+  simp only [mem_looks] at D R
   refine ⟨fun z hz => ?_, fun z hz => ?_⟩
   · rcases (D z).1 hz with e | ⟨a, ha, hg, hz1⟩
     · exact absurd e (HoonSet.mem_empty _)

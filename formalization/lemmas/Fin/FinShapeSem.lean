@@ -251,7 +251,7 @@ theorem splitLokS_has {lok h t : S} {a b : Noun} (e : splitLokS lok = some (h, t
     · cases hr; exact ⟨i1, i2⟩
     · rename_i h0 h123
       have h4 : 2 ≤ axe := by omega
-      have hs := hl axe hax
+      have hs := hl axe ((mem_looks _ _).1 hax)
       rw [slot?_cap h4] at hs
       split at hr
       · rename_i hc
@@ -449,7 +449,7 @@ theorem intoLokS_has {a : Nat} {lok d rl : S} {xv tq r : Noun} (e : intoLokS a l
       rintro l hlm ⟨d1, r1⟩ res ⟨i1, i2⟩ hr
       simp only [Option.bind_some] at hr
       obtain ⟨rest, hg, rfl⟩ := Option.map_eq_some_iff.1 hr
-      have hsl := hl l hlm
+      have hsl := hl l ((mem_looks _ _).1 hlm)
       cases rest with
       | none =>
         have hl1 : 1 ≤ l := by
@@ -569,7 +569,8 @@ theorem sureLook_has : ∀ (axe : Nat) (new : NeedOrd) (x : Noun), hasO new x �
 theorem lookOrd_has {ned w : NeedOrd} {lok : S} {x : Noun} (e : lookOrd ned lok = some w) (hn : hasO ned x)
     (hl : ∀ a ∈ HoonSet.toList lok, (slot? a x).isSome = true) : hasO w x := by
   unfold lookOrd at e
-  generalize HoonSet.toList lok = l at e hl
+  simp only [← mem_looks] at hl
+  generalize looks lok = l at e hl
   induction l generalizing ned with
   | nil =>
     have e' : some ned = some w := e

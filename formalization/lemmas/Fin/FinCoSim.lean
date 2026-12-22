@@ -59,7 +59,7 @@ def sureLoopG (o : Nat) : Option (Nat × Nat × Nat) → Nat → Need → Need �
 label. -/
 def coerceGate (ned : Need) (less : Cape) (o : Nat) (sur : Sure LS) : CM TM Unit := do
   let lok ← (fun g => (coerceLok sur.lok less ned).map fun l => (l, g) : CM TM LS)
-  let (opn, pre) := laxOpen ned sur.ned (HoonSet.toList lok)
+  let (opn, pre) := laxOpen ned sur.ned (looks lok)
   let (tgt, lop) ← sureRequireLook ⟨opn, lok⟩
   addOps o (pre ++ lop)
   sureLoopG o Option.none 1 ned tgt
@@ -145,7 +145,7 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   obtain ⟨lok, s2, h2, hc⟩ := bindS_some hb
   obtain ⟨g2, h2', e2⟩ := liftS_some h2
   rw [e2] at hc
-  cases hop : laxOpen ned sur.ned (HoonSet.toList lok) with
+  cases hop : laxOpen ned sur.ned (looks lok) with
   | mk opn pre =>
   rw [hop] at hc
   dsimp only at hc
@@ -159,7 +159,7 @@ theorem coerceLazyS_block {ned : Need} {o : Nat} {sur : Sure LS} {less : Cape} {
   rw [e4, sureLoopS_block] at he
   obtain ⟨g5, h5, e5⟩ := liftS_some he
   refine ⟨g5, bindC_mk h2' ?_, e5⟩
-  show (match laxOpen ned sur.ned (HoonSet.toList lok) with
+  show (match laxOpen ned sur.ned (looks lok) with
     | (opn, pre) => (do
       let (tgt, lop) ← sureRequireLook ⟨opn, lok⟩
       addOps o (pre ++ lop)
