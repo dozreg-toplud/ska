@@ -201,7 +201,7 @@ theorem annot_siteBells {lib : Lib} {code : Bell → Option Nomm} {P : Noun → 
   | n11s _ ih => exact ih
   | n11d _ _ ih1 ih2 => exact sites_app ih1 ih2
   | n11c _ _ ih1 ih2 => exact sites_app ih1 ih2
-  | mean _ _ hb ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
+  | mean _ _ hb _ _ ih1 ih2 => exact sites_app (sites_app ih1 (sites_one hb)) ih2
   | n12 _ _ ih1 ih2 => exact sites_app ih1 ih2
   | bare _ => intro c hc; simp [siteBells] at hc
   | memo _ _ ih => exact ih

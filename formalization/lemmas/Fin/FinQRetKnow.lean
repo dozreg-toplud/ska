@@ -394,7 +394,10 @@ theorem _root_.Formalization.SkaModel.RunSpec.Drv.AnnotS.mono {lib : Lib} {code 
   | n11s _ ih => intro Q hQ; exact RunSpec.Drv.AnnotS.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact RunSpec.Drv.AnnotS.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact RunSpec.Drv.AnnotS.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ hb ih1 ih2 => intro Q hQ; exact RunSpec.Drv.AnnotS.mean (ih1 hQ) (ih2 hQ) hb
+  | mean _ _ hb hl hc ih1 ih2 =>
+    intro Q hQ
+    exact RunSpec.Drv.AnnotS.mean (ih1 hQ) (ih2 hQ) hb (fun x gul y hx => hl x gul y (hQ x hx))
+      (fun x gul y hx => hc x gul y (hQ x hx))
   | n12 _ _ ih1 ih2 => intro Q hQ; exact RunSpec.Drv.AnnotS.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact RunSpec.Drv.AnnotS.bare hb
   | memo hh _ ih =>
@@ -433,9 +436,9 @@ theorem _root_.Formalization.SkaModel.RunSpec.Drv.AnnotS.mono_code {lib : Lib} {
   | n11s _ ih => exact RunSpec.Drv.AnnotS.n11s ih
   | n11d _ _ ih1 ih2 => exact RunSpec.Drv.AnnotS.n11d ih1 ih2
   | n11c _ _ ih1 ih2 => exact RunSpec.Drv.AnnotS.n11c ih1 ih2
-  | mean _ _ hb ih1 ih2 =>
+  | mean _ _ hb hl hc ih1 ih2 =>
     obtain ⟨nb, hnb⟩ := hb
-    exact RunSpec.Drv.AnnotS.mean ih1 ih2 (hcc _ _ hnb)
+    exact RunSpec.Drv.AnnotS.mean ih1 ih2 (hcc _ _ hnb) hl hc
   | n12 _ _ ih1 ih2 => exact RunSpec.Drv.AnnotS.n12 ih1 ih2
   | bare hb => exact RunSpec.Drv.AnnotS.bare hb
   | memo hs _ ih => exact RunSpec.Drv.AnnotS.memo hs ih
@@ -1007,7 +1010,7 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
       intro x hx gul t m y hm
       obtain ⟨m', t', hm'⟩ := hsem x hx gul t m y hm
       exact K2.2 x hx gul t' m' y hm'
-  | mean hA1 hA2 _hmb ih1 ih2 =>
+  | mean hA1 hA2 _hmb hl hcl ih1 ih2 =>
     rename_i P h0 f0 p q b k
     intro sub st r h hsuf Q hQ
     simp only [knowGo, Option.bind_eq_some_iff, Option.map_eq_some_iff] at h
@@ -1016,8 +1019,14 @@ theorem knowGo_soundK (hc : CodeOK lib code) (hdat : DatOK lib dat) (hres : ResO
       (List.suffix_cons _ _).trans ((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf)
     have K1 := ih1 sub st pp hp hp2 Q hQ
     have K2 := ih2 sub _ qq hq hsuf Q hQ
-    refine ⟨RunSpec.Drv.AnnotS.mean K1.1 K2.1
-      (hres b _ v (((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf).subset List.mem_cons_self) hv).2.1, ?_⟩
+    obtain ⟨hvf, hvc, hvfit⟩ :=
+      hres b _ v (((knowGo_suffix fold dat res q _ _ _ hq).trans hsuf).subset List.mem_cons_self) hv
+    have hQP : ∀ x, Q x → P x := fun x hx => (hQ x hx).1
+    refine ⟨RunSpec.Drv.AnnotS.mean K1.1 K2.1 hvc
+      (fun x gul y hx hm => hvfit y (hl x gul y (hQP x hx) hm) (by
+        obtain ⟨m, hm'⟩ := mink_nommK hc hA1 (hQP x hx) hm
+        exact K1.2 x hx gul [] m y hm'))
+      (fun x gul y hx hm => by rw [hvf]; exact hcl x gul y (hQP x hx) hm), ?_⟩
     intro x hx gul t m y hm
     obtain ⟨m', rfl, hm'⟩ := nommF_succ_inv hm
     simp only [nommStep] at hm'

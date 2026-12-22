@@ -56,7 +56,10 @@ theorem Annot.mono {lib : Lib} {code : Bell → Option Nomm} :
   | n11s _ ih => intro Q hQ; exact Annot.n11s (ih hQ)
   | n11d _ _ ih1 ih2 => intro Q hQ; exact Annot.n11d (ih1 hQ) (ih2 hQ)
   | n11c _ _ ih1 ih2 => intro Q hQ; exact Annot.n11c (ih1 hQ) (ih2 hQ)
-  | mean _ _ hb ih1 ih2 => intro Q hQ; exact Annot.mean (ih1 hQ) (ih2 hQ) hb
+  | mean _ _ hb hl hc ih1 ih2 =>
+    intro Q hQ
+    exact Annot.mean (ih1 hQ) (ih2 hQ) hb (fun x gul y hx => hl x gul y (hQ x hx))
+      (fun x gul y hx => hc x gul y (hQ x hx))
   | n12 _ _ ih1 ih2 => intro Q hQ; exact Annot.n12 (ih1 hQ) (ih2 hQ)
   | bare hb => intro Q _; exact Annot.bare hb
   | memo hh _ ih =>
@@ -347,6 +350,33 @@ returns, from every trace (`minkF_ctag`). -/
 theorem mink_ctag_iff {t : Trace} {x a b h f : Noun} {r : Tone} :
     Mink lib gul t x (n3 (A 11) (C (C a b) h) f) r ↔ Mink lib gul t x (n3 (A 11) (C (A 0) h) f) r := by
   simp only [Mink, minkF_ctag]
+
+theorem slot?_two_cell (a t : Noun) : slot? 2 (C a t) = some a := by
+  rw [slot?_cap (by omega : 2 ≤ 2), show cap 2 = 2 by simp [cap], show mas 2 = 1 by simp [mas]]
+  simp [slot?, axisPath, axisPathFuel, slotAtPath]
+
+theorem slot?_two_atom (n : Nat) : slot? 2 (Noun.atom n) = none := by
+  rw [slot?_cap (by omega : 2 ≤ 2)]
+
+/-- **The direct call of the arm of a trap** (track FIN, run eighteen): a nomm `[%2 p q `[bl k]]` of the
+formula `[2 [0 1] 0 2]` on the subjects of `P` says that every subject of `P` fits the sock of the bell, and
+that the head of a subject that is a cell is the bell's formula.  It is `Annot.direct` read at `b := slot 1`,
+`c := slot 2`; the producer of `Annot.mean` reads it at the products of the trap formula. -/
+theorem Annot.arm_call {code : Bell → Option Nomm} :
+    ∀ {P f n}, Annot lib code P f n → ∀ {p q : Nomm} {bl : Bell} {k : Option Noun},
+      f = Nock.n3 (A 2) (slot 1) (slot 2) → n = Nomm.n2 p q (some (bl, k)) →
+      (∀ x, P x → Fits bl.less x) ∧ ∀ a t, P (C a t) → a = bl.fol := by
+  intro P f n h
+  induction h with
+  | direct _ _ _ hl hf _ _ =>
+    intro p q bl k ef en
+    cases en
+    cases ef
+    exact ⟨fun x hx => hl x (A 0) x hx (mink_mk_n0 (by simp [slot?, axisPath, axisPathFuel, slotAtPath])), fun a t hx => hf _ (A 0) a hx (mink_mk_n0 (slot?_two_cell a t))⟩
+  | memo _ _ _ => intro p q bl k ef en; cases ef
+  | six0 _ _ _ => intro p q bl k ef en; cases ef
+  | six1 _ _ _ => intro p q bl k ef en; cases ef
+  | _ => intro p q bl k ef en; cases en
 
 end MinkParts
 
