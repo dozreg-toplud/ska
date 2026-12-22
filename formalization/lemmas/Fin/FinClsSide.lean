@@ -20,8 +20,11 @@ Here `ClsSide` is derived:
   need of the table behind the run).  (a) is the totality track's `finalStatics` at the statics of the event
   (`compileAll_drv`), (b) is `stOK_need` at the invariant of the event (`compileAll_ok`).  Left: `MeanTrap`.
 
-`MeanTrap` is not a premise that can be discharged from `Annot` as it stands: `Annot.mean` says nothing of the trap
-against the bell (`lemmas/RunS/RunMeanDefer.lean`, the comment of `TrapCell`). -/
+RUN EIGHTEEN: `MeanTrap` cannot be discharged, because `TrapCell` as stated is false in general (it asks every
+subject that fits the trap nomm alone; `trapCell_false`, `FinTrapCell.lean`).  `Annot.mean` has since run eighteen
+the clause that ties the trap to the bell, and (TRAP-CELL) at the subjects that fit the `%mean` node is a theorem
+(`trapCellAt`); `clsSideAt_of_run` (`FinTrapCell.lean`) is this file's `clsSide_of_run` with that form and no
+premise about traps. -/
 
 namespace Formalization.SkaModel.RunSpec
 namespace Drv
