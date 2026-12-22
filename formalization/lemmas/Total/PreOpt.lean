@@ -9,7 +9,7 @@ import lemmas.Total.UnaryRet
 states the part of it that is a fact about the walk alone, on the pair `(nex, s)` that the walk hands back:
 
 * **`PreOpt nex s`**: ONE predicate, a conjunction.  Its clauses of the first group are local to an emit site
-  (`par`, `two`, `arity`, `proxy`); `need` is a clause on the need handed back; the clauses of `view` are on
+  (`par`, `two`, `arity`, `proxy`, and since run twenty-one `regs`); `need` is a clause on the need handed back; the clauses of `view` are on
   paths and say single assignment of **the view** of `(nex, s)`.
 * **The view** `preView nex s` is a block graph as a function of the label: the blocks of `s` with every proxy
   register read as its base (`unproxy cond.gen`); a block 0 that fills the registers of the sure need with
@@ -132,6 +132,12 @@ structure PreOpt (nex : NextL LS) (s : GenSf TM) : Prop where
   /-- (the jump handed back) `then.nex` passes as many arguments as its target has parameters: the arity of the
   hop that `+kerf` emits -/
   th : ∀ b, HoonMap.get s.g.blocks nex.th.there = some b → nex.th.args.length = b.par.length
+  /-- (local; run twenty-one) the registers of the blocks and of `cond` are below `re-gen`: the clauses `defs`,
+  `uses` and `cond` of `StOK` (`lemmas/RunS/RunHop.lean`), in their form.  The step of `+kerf` needs it: the
+  registers that `+kerf` takes are new to the code of the walk -/
+  regs : (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.par ++ blockDefs b, x < s.g.re) ∧
+    (∀ o b, HoonMap.get s.g.blocks o = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ finRegs b.fin, x < s.g.re) ∧
+    ∀ k e, HoonMap.get s.g.cond k = some e → k < s.g.re ∧ e.1 < s.g.re
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (preView nex s) 0
 
