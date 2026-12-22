@@ -531,7 +531,7 @@ theorem run_entR (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
       EntR c.ned p.node e.sure.ned p.pre := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   intro e he p hp c hc'
   have hq : (⟨e.o, e.sure, A 0, whole⟩ : Req) ∈ entries (A 0) nex.laz whole := List.mem_map.2 ⟨e, he, rfl⟩
@@ -578,7 +578,7 @@ theorem run_reqSh (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqShAll s0) : ReqShAll s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact H.2.1.own.old.2.1 h0
 
@@ -593,7 +593,7 @@ theorem run_reqN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
     (hok : StOK s0) (hpre : StatPre s0 CGoalL.done region) (h0 : ReqN s0) : ReqN s1 := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   exact H.2.1.own.old.2.2.1 h0
 
@@ -614,7 +614,7 @@ theorem run_reqCov (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
       ReqCov c q ∧ ∀ x ∈ triesRegs (reqTops c.sur c.b.less q), x ∈ flattenNeed c.ned := by
   have h' : runLCS2 env snd none nm CGoalL.done region s0 = some (nex, s1) := by
     simpa [runModel] using h
-  have H := (closesP env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial trivial hok
+  have H := (closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done region s0 s1 nex h' trivial (EnvIf.any _) hok
     trivial hpre
   intro o c hc' q hq
   have hs := H.2.1.own.old.2.1 h0 o c hc' q hq

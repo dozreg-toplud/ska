@@ -34,7 +34,7 @@ theorem post_gen0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     Post (GenSf.ofGen gen0) s1 CGoalL.done [] nex := by
   have h' : runLCS2 env snd none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) := by
     simpa [runModel] using h
-  exact ((closesP env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial trivial stOK_gen0 trivial
+  exact ((closesP (Ev := False) env snd code hc hen hsr hcl).flat CGoalL.done [] _ s1 nex h' trivial (EnvIf.any _) stOK_gen0 trivial
     ⟨fun _ hl => (by cases hl), fun _ hl => (by cases hl), fun _ hl => (by cases hl)⟩).2.1
 
 /-- **`DoneLeaves` from `RunLeaves` and D6.** -/

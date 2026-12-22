@@ -48,6 +48,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. The annotation of `[%7 p q]` -/
@@ -634,9 +636,9 @@ theorem runH_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : Opti
 of `p` and the law of `q` compiled with `sup` set to `p`. -/
 theorem law_seven (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (p q : Nomm) {G : GenSf TM → Lazy LS → Prop} (hc : CodeOK libT code)
-    (hp : Law G AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law G AnySoft (runLCS2 env snd (some p) q) env code (some p) q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
+    (hp : Law G (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law G (EnvIf Ev env.need) (runLCS2 env snd (some p) q) env code (some p) q) :
+    Law G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n7 p q)) env code sup (Nomm.n7 p q) := by
   rw [runLCS2_seven]
   exact seven_law hc hp hq
 

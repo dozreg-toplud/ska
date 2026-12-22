@@ -948,6 +948,7 @@ theorem collapse_crash {s s3 s' : GenSf TM} {ned0 : Need} {lok : LS} {ents : Lis
     (hsh : ∀ q ∈ entries (A 0) (⟨⟨ned0, lok⟩, ents⟩ : Lazy LS) whole, ShQ s q)
     (hKF : ∀ p ∈ Kh, ∀ x ∈ Opt.poleRegs p, s.g.re ≤ x ∨ x ∈ flattenNeed ned0) :
     PostN s s' ⟨⟨ned0, lok⟩, ents⟩ (jmp0 th) region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 s3.g.bo⟩ ∧
+    RecK s s' ∧
     ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider),
       WOld w s ((⟨⟨ned0, lok⟩, ents⟩ : Lazy LS) :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) →
       RidersApart (((⟨⟨ned0, lok⟩, ents⟩ : Lazy LS), A 0, whole) :: rs) →
@@ -963,7 +964,7 @@ theorem collapse_crash {s s3 s' : GenSf TM} {ned0 : Need} {lok : LS} {ents : Lis
     H.ok.soft_none (Nat.le_refl _)
   obtain ⟨P, hno, walk⟩ := collapse_post region hok hG hkeys HE hKl hKd (Or.inl H.bo_le) ⟨_, hb3, rfl⟩ hos3 hr3 hrn hw
     (fun e => absurd e (by have := H.bo_le; omega)) hsh hKF
-  refine ⟨P, ?_⟩
+  refine ⟨P, by obtain ⟨K, R, wk⟩ := walk 0; exact (RecK.of_eq HE.soft).trans wk.recK, ?_⟩
   intro σ w n f rs hW hN hRA
   obtain ⟨K, R, hwk⟩ := walk n
   obtain ⟨hRl, _⟩ := List.pairwise_cons.1 hRA
@@ -1016,7 +1017,7 @@ rows `c*` of harness H29 (the state half). -/
 theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf TM) (region : List Nat)
     (h : collapseLazyAtomLS ⟨laz, jmp0 th⟩ s = some (some (r, o), s')) (hok : StOK s)
     (hG : GoalN s laz (jmp0 th)) (hkeys : KeysOK laz) (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ s q) :
-    PostN s s' laz (jmp0 th) region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩ ∧
+    PostN s s' laz (jmp0 th) region ⟨ofSure ⟨Need.this r, HoonSet.empty⟩, jmp0 o⟩ ∧ RecK s s' ∧
     ∀ {σ : Type} (w : World σ) (n : Nat) (f : Form) (rs : List Rider),
       WOld w s (laz :: rs.map (·.1)) → NeedsOK s (rs.map (·.1)) → RidersApart ((laz, A 0, whole) :: rs) →
       LabApart s laz (ridersE rs ++ w.frames) →
@@ -1139,9 +1140,10 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have e3'' : some ((r0, th), g2) = some ((r', o'), g3) := e3'
     cases e3''
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2
-    refine ⟨(collapse_post region hok hG hkeys H2 hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2) hso
+    have CP := collapse_post region hok hG hkeys H2 hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2) hso
       (hrnOf _ (by simp [flattenNeed])).2 (Or.inr (by simp [flattenNeed])) hw
-      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam).1, ?_⟩
+      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam
+    refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H2.soft).trans wk.recK, ?_⟩
     exact (collapse_law_this _ _ _ _ _ _ _ _ h0 hok hG hkeys hones).2.2.2
   | none =>
     have hones := honesOf rfl
@@ -1151,9 +1153,10 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have e3'' : some ((g2.re, th), ({ g2 with re := g2.re + 1 } : Gen TM)) = some ((r', o'), g3) := e3'
     cases e3''
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2.re
-    refine ⟨(collapse_post region hok hG hkeys H2.re hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2.re) hso
+    have CP := collapse_post region hok hG hkeys H2.re hlopLax (fun p hp => by cases hp) (Or.inr rfl) (hobOf H2.re) hso
       (Nat.lt_succ_self _) (Or.inl P12.re_le) hw
-      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam).1, ?_⟩
+      (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh hFam
+    refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H2.re.soft).trans wk.recK, ?_⟩
     exact (collapse_law_none _ _ _ _ _ _ _ h0 hok hG hkeys hones).2.2.2
   | lax g0 r0 hh t =>
     have hones := honesOf rfl
@@ -1197,10 +1200,11 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
         exact h2 hy
     obtain ⟨hw, rfl, rfl⟩ := fin _ H3
     have hr0 : r0 ∈ flattenNeed (Need.lax g0 r0 hh t) := by simp [flattenNeed]
-    refine ⟨(collapse_post region hok hG hkeys H3 (fun hl => by simp [noLax] at hl) hKd (Or.inr rfl) (hobOf H3) hso
+    have CP := collapse_post region hok hG hkeys H3 (fun hl => by simp [noLax] at hl) hKd (Or.inr rfl) (hobOf H3) hso
       (Nat.lt_of_lt_of_le (hlt0 _ hr0) P3.re_le) (Or.inr hr0) hw
       (fun _ m => by rw [fillReq_this_ones m _ _ _ _ hones]; rfl) hsh
-      (fun p hp x hx => Or.inr (hKreg p hp x hx))).1, ?_⟩
+      (fun p hp x hx => Or.inr (hKreg p hp x hx))
+    refine ⟨CP.1, by obtain ⟨K, R, wk⟩ := CP.2.2 0; exact (RecK.of_eq H3.soft).trans wk.recK, ?_⟩
     intro σ w n f rs hW hN hRA hLA
     obtain ⟨hRl, hRt⟩ := List.pairwise_cons.1 hRA
     have eW : lazyRegs (⟨⟨Need.this r0, lok⟩, ents⟩ : Lazy LS) =
@@ -1259,7 +1263,7 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     obtain ⟨hw, rfl, rfl⟩ := fin _ H2.re.emitBom
     have C := collapse_crash (s3 := reS ⟨g2, s.soft, s.sofp⟩) region hok hG hkeys H2.re hlopLax
       (hKdOf _ (Or.inr P12.re_le)) (Nat.lt_succ_self _) (Or.inl P12.re_le) hw (hnoneOf (fun _ _ => rfl)) hsh hFam
-    exact ⟨C.1, fun w n f rs hW hN hRA _ => C.2 w n f rs hW hN hRA⟩
+    exact ⟨C.1, C.2.1, fun w n f rs hW hN hRA _ => C.2.2 w n f rs hW hN hRA⟩
   | both r0 p q =>
     obtain ⟨o1, t2, h2', hh2⟩ := liftS_bind_some e3
     cases (emit_eq (⟨g2, s.soft, s.sofp⟩ : GenSf TM) _ hd2).symm.trans h2'
@@ -1273,6 +1277,6 @@ theorem collapse_lawS (s : GenSf TM) (laz : Lazy LS) (th r o : Nat) (s' : GenSf 
     have hr0 : r0 ∈ flattenNeed (Need.both r0 p q) := by simp [flattenNeed]
     have C := collapse_crash (s3 := ⟨g2, s.soft, s.sofp⟩) region hok hG hkeys H2 hlopLax
       (hKdOf _ (Or.inl hr0)) (hrnOf _ hr0).2 (hrnOf _ hr0).1 hw (hnoneOf (fun _ _ => rfl)) hsh hFam
-    exact ⟨C.1, fun w n f rs hW hN hRA _ => C.2 w n f rs hW hN hRA⟩
+    exact ⟨C.1, C.2.1, fun w n f rs hW hN hRA _ => C.2.2 w n f rs hW hN hRA⟩
 
 end Formalization.SkaModel.RunSpec

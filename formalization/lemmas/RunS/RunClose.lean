@@ -97,6 +97,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- **The nomms whose every case of `$` is proved**, for the analysis `env`, in the mode `mono`, compiled under
@@ -456,10 +458,10 @@ nomm of the class has `Law`.  When the soft direct call may occur (`sf`), the cl
 theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hPc : ∀ s q, E s q → PieceQ s q)
-    (hone : ∀ sup k, Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k))
+    (hone : ∀ sup k, Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k))
     {m sf : Bool} (hS : sf = true → BornIn env.need E ∧ SureRead env code)
     {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code m sf sup nm) :
-    m = false → Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code sup nm := by
+    m = false → Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm := by
   induction h with
   | zero ax => exact fun _ => law_zero env snd code _ ax hE
   | one k => exact fun _ => hone _ k
@@ -507,7 +509,7 @@ theorem closesE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
 the class, for the nomms with no soft direct call (`sf` false). -/
 theorem closes0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) {sup : Option Nomm} {nm : Nomm}
-    (h : Cls env snd code false false sup nm) : Law (Ents NoSoftQ) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
+    (h : Cls env snd code false false sup nm) : Law (Ents NoSoftQ) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm :=
   closesE env snd code hc hen EntClass.noSoft
     (fun s q (h : HoonMap.get s.sofp q.o = none) p hp => by rw [h] at hp; cases hp)
     (fun sup k => law_one env snd code sup k) (fun h => absurd h Bool.false_ne_true) h rfl
@@ -519,7 +521,7 @@ the class is `law_oneP` (M4: `+mede` toward an entry at a soft label); `BornIn` 
 theorem closesP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
     {sf : Bool} {sup : Option Nomm} {nm : Nomm} (h : Cls env snd code false sf sup nm) :
-    Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
+    Law (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm :=
   closesE env snd code hc hen (EntClass.piece env.need) (fun _ _ hq => hq.1.1)
     (fun sup k => law_oneP env snd code sup k)
     (fun _ => ⟨BornIn.piece env.need, hsr⟩) h rfl
@@ -606,14 +608,14 @@ open, from (SURE-READ). -/
 theorem side_lawP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hc : CodeOK libT code) (hen : EnvOK env snd code) (hsr : SureRead env code)
     (sup : Option Nomm) {nm : Nomm} (h : ClsSide env snd code nm) :
-    Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup nm) env code sup nm :=
+    Law (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm :=
   closesP env snd code hc hen hsr (Cls.of_side nm h sup)
 
 /-- The class is inhabited as meant.  The formula `[%7 [%0 3] [%6 [%0 2] [%1 0] [%0 3]]]` takes the tail of the
 subject, tests the head of that, and hands back 0 or the tail of it: every case of it is a proved case. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (sup : Option Nomm) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3)))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n6 (Nomm.n0 2) (Nomm.n1 (A 0)) (Nomm.n0 3))) :=
   closes0 env snd code hc hen (by repeat constructor)
@@ -630,7 +632,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 the subject and the subject, and puts the tail of the subject in the place of its head. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (sup : Option Nomm) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd sup (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1)))) env code sup
       (Nomm.n10 2 (Nomm.n0 3) (Nomm.cons (Nomm.n0 2) (Nomm.n0 1))) :=
   closes0 env snd code hc hen (by repeat constructor)
@@ -646,7 +648,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 of a formula and a subject, and runs the formula on the subject: the callee is not known at compile time. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (sup : Option Nomm) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n0 2) none)) :=
   closes0 env snd code hc hen (by repeat constructor)
@@ -665,7 +667,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK env snd code) (sup : Option Nomm) (b : Bell) (fol : Noun) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof (Nomm.n0 3) (Nomm.n0 3) (Nomm.n1 fol) b bNed = false) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none))))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 3) (Nomm.n1 fol) (some (b, none)))) :=
   closes0 env snd code hc hen (Cls.seven (Cls.zero 3) (Cls.direct (Cls.zero 3) (Cls.one fol) hbn hsof))
@@ -678,7 +680,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK env snd code) (sup : Option Nomm) (b : Bell) (fol : Noun) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof (Nomm.n0 3) (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd sup (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none))))) env code sup
       (Nomm.n7 (Nomm.n0 3) (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, none)))) :=
   closes0 env snd code hc hen (Cls.seven (Cls.zero 3) (Cls.direct (Cls.zero 1) (Cls.one fol) hbn hsof))
@@ -689,7 +691,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
     (hen : EnvOK env snd code) (b : Bell) (fol : Noun) (bNed : NeedOrd)
     (hbn : env.need b = some bNed)
     (hsof : env.sof (Nomm.n0 1) (Nomm.n0 1) (Nomm.n1 fol) b bNed = false) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7))))) env code none
       (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (A 7)))) :=
   closes0 env snd code hc hen (Cls.memo 7 (Cls.zero 1) (Cls.one fol) hbn hsof)
@@ -698,7 +700,7 @@ example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Optio
 calls the subject version of the bell `b` on the subject whole.  Nothing is asked of the callee's need. -/
 example (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (hc : CodeOK libT code)
     (hen : EnvOK env snd code) (b : Bell) (fol : Noun) :
-    Law (Ents NoSoftQ) AnySoft
+    Law (Ents NoSoftQ) (EnvIf Ev env.need)
       (runLCS2 env snd none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8)))))) env
       code none (Nomm.n2 (Nomm.n0 1) (Nomm.n1 fol) (some (b, some (Noun.cell (A 7) (A 8))))) :=
   closes0 env snd code hc hen (Cls.memoCell (A 7) (A 8) (Cls.zero 1) (Cls.one fol))

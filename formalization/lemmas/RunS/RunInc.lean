@@ -29,6 +29,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. One part toward the register of a block -/
@@ -625,8 +627,8 @@ open: from the law of `p` toward `%next`.  The half `flat` of the law of `[%4 p]
 proved (SPEC-CASES 8.9 and 8.10, findings F-K and F-L). -/
 theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
-    RunLawG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p) :
+    RunLawG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n4 p)) env code sup (Nomm.n4 p) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
@@ -638,7 +640,7 @@ theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_pick env code PreOK.any _ p hp region hok hps z o hG h
+    exact four_pick env code PreOK.envIf _ p hp region hok hps z o hG h
   | done =>
     rw [runLCS2] at h
     obtain ⟨pro, s2, h1, h⟩ := bind_some h
@@ -647,7 +649,7 @@ theorem four_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     cases (re_eq (reS sa)).symm.trans h2
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (reS sa)) _ hok.nodrop).symm.trans h3
-    exact four_done env code PreOK.any _ p hp region hok hps h
+    exact four_done env code PreOK.envIf _ p hp region hok hps h
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem four_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -1024,9 +1026,9 @@ open: from the laws of `p` and `q` toward `%next`.  The half `flat` of the law o
 not proved (SPEC-CASES 8.9, 8.10). -/
 theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    RunLawG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    RunLawG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n5 p q)) env code sup (Nomm.n5 p q) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
@@ -1045,7 +1047,7 @@ theorem five_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
     obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
     obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-    exact five_done env code PreOK.any hE _ _ p q hp hq region hok hps h4 h5 h6
+    exact five_done env code PreOK.envIf hE _ _ p q hp hq region hok hps h4 h5 h6
       ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/

@@ -32,6 +32,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. `+sect` where no proxy leaves the region of the branches -/
@@ -1659,21 +1661,21 @@ calls are open, for a goal whose need has no entry at a soft label: `PostN` and 
 theorem six_next_simple (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}
     (hE : EntClass E)
     (rp rq rr : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q r : Nomm)
-    (hp : RunLawG (Ents E) AnySoft rp env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) (hr : RunLawNG (Ents E) AnySoft rr env code sup r) (laz : Lazy LS)
+    (hp : RunLawG (Ents E) (EnvIf Ev env.need) rp env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) (hr : RunLawNG (Ents E) (EnvIf Ev env.need) rr env code sup r) (laz : Lazy LS)
     (th : Jmp)
     (region : List Nat)
     (hnone : noneEquivalentL (⟨Sure.bunt, laz.ents⟩ : Lazy LS) = true)
     (s0 s7 : GenSf TM) (nex : NextL LS)
-    (h : sixNextSimpleCS rp rq rr laz th region s0 = some (nex, s7))
+    (h : sixNextSimpleCS rp rq rr laz th region s0 = some (nex, s7)) (hp0 : EnvIf Ev env.need s0)
     (hok0 : StOK s0) (hG : GoalN s0 laz th) (hns : NoSoftEnt s0 laz)
     (hst : StatPre s0 (CGoalL.next laz th) region) :
-    PostN s0 s7 laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th s0 s7 nex ∧
+    EnvIf Ev env.need s7 ∧ PostN s0 s7 laz th region nex ∧ RunEqN env code sup (Nomm.n6 p q r) laz th s0 s7 nex ∧
       Ents E s7 nex.laz ∧ s0.g.bo ≤ nex.th.there := by
   obtain ⟨o0, o1, sur0, sur1, rid, sF, nex1, s2, nex0, s3, res, s5, nexCond, s6, st, hb⟩ :=
     sixN_steps rp rq rr laz th region s0 s7 nex h
-  exact (six_next_main env code PreOK.any hE rp rq rr p q r hp hq hr laz th region hnone st nex s7
-    ((twin_copyLS _ _).toLift hb) trivial hok0 hG hns hst).2
+  exact six_next_main env code PreOK.envIf hE rp rq rr p q r hp hq hr laz th region hnone st nex s7
+    ((twin_copyLS _ _).toLift hb) hp0 hok0 hG hns hst
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem six_next_simple_H (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop}

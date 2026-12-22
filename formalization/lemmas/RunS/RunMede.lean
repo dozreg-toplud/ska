@@ -33,6 +33,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. Steps that read `sofp.gen` -/
@@ -1360,10 +1362,10 @@ theorem mede_law (env : CallEnv) (code : Bell → Option Nomm) (k : Noun) (laz :
 
 /-- **(RUN) for `[%1 k]` toward a goal with a need that has no entry at a soft label, `mono` `|`.** -/
 theorem one_next_S (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
-    (sup : Option Nomm) (k : Noun) : RunLawN0 env snd code sup (Nomm.n1 k) := by
+    (sup : Option Nomm) (k : Noun) : RunLawN0 Ev env snd code sup (Nomm.n1 k) := by
   intro laz th region sa sb nex h hp hok hG hns _
   simp only [runLCS2] at h
-  exact mede_law env code k laz th _ PreOK.any (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
+  exact mede_law env code k laz th _ PreOK.envIf (fun s s' o h hok hl => twin_medeL th k laz hok h hl)
     sa sb nex h region hp hok hG hns
 
 /-- (RUN) for `[%1 k]` toward a goal with a need, for `runLCX` over any call law and hint setting. -/

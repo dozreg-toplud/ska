@@ -337,6 +337,13 @@ variable {N : Nat} {P : Regs → Prop} {Q : Nat → Prop} {s s' : GenSf TM} {L :
   {R : Nat → List Rec}
 
 theorem re_le (w : WkS N P Q s s' L K R) : s.g.re ≤ s'.g.re := w.prep.re_le
+
+/-- A walk opens no soft call and keeps the callee, the need and the kind of every open one. -/
+theorem recK (w : WkS N P Q s s' L K R) : RecK s s' := fun x c' hc' => by
+  rw [w.soft x] at hc'
+  cases hc0 : HoonMap.get s.soft x with
+  | none => rw [hc0] at hc'; cases hc'
+  | some c => rw [hc0] at hc'; cases hc'; exact ⟨c, rfl, rfl, rfl, rfl⟩
 theorem drop (w : WkS N P Q s s' L K R) : s'.g.drop = s.g.drop := by
   have := congrArg Gen.drop w.prep.rest; exact this
 theorem tags (w : WkS N P Q s s' L K R) : s'.g.tags = s.g.tags := by

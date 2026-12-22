@@ -145,8 +145,7 @@ theorem naryOK_of_run_tabX {L : LongB M} (hK : InvK libT L) {fS : SccFuel M} {j 
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) b nm pes out.str),
-      capeNorm S.cape = true ∧
-        S1Rest (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
   naryOK_of_run_start (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hK.invB fS j sccs scc inl) hl hf (inlAnnot_tabX hK hi hT)

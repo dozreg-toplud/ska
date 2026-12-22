@@ -41,6 +41,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 theorem needsOK_of_okS {s : GenSf TM} {ls : List (Lazy LS)} (hok : StOK s) (h : stateOKS s ls = true) :
@@ -121,7 +123,7 @@ premise `GoalW` is `GoalOK` of a goal without a need and `GoalN` of a goal with 
 goal's need as well, and no other request is at a soft label that an entry of the goal's need is at. -/
 theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (L : Law G AnySoft (runLCS2 env snd sup nm) env code sup nm)
+    (L : Law G (EnvIf False env.need) (runLCS2 env snd sup nm) env code sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -140,13 +142,13 @@ theorem law_lawRUNS {G : GenSf TM → Lazy LS → Prop} (env : CallEnv) (snd : N
   cases goal with
   | next laz th =>
     have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
-    exact law_next_lawRUNS L s0 s1 laz th region nex h' trivial hok hg (hG laz hm) hpre w subj rs fuel f hw hA
+    exact law_next_lawRUNS L s0 s1 laz th region nex h' (EnvIf.any _) hok hg (hG laz hm) hpre w subj rs fuel f hw hA
       (hLA laz hm) hO hF hrd hs
   | done =>
-    exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial trivial hok hg hpre w subj rs fuel f hw hA hD hO hF hrd
+    exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial (EnvIf.any _) hok hg hpre w subj rs fuel f hw hA hD hO hF hrd
       hs
   | pick z o =>
-    exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial trivial hok hg hpre w subj rs fuel f hw hA hD hO hF hrd
+    exact law_flat_lawRUNS L s0 s1 _ region nex h' trivial (EnvIf.any _) hok hg hpre w subj rs fuel f hw hA hD hO hF hrd
       hs
 
 /-- **`lawRUNS` at a nomm that has `Law`, `mono` `&`, toward every goal**, from a state with no soft call open,
@@ -183,9 +185,9 @@ theorem law_lawRUNS_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : C
 `p`, `q` and `r` in the same class: any class given entry by entry whose entries have (PIECE). -/
 theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
-    (hr : Law (Ents E) AnySoft (runLCS2 env snd sup r) env code sup r)
+    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup q) env code sup q)
+    (hr : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup r) env code sup r)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -206,9 +208,9 @@ theorem six_lawRUNS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
 M1): the instance of `six_lawRUNS`, where the class and `LabApart` hold for nothing. -/
 theorem six_lawRUNS0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
-    (hr : Law (Ents E) AnySoft (runLCS2 env snd sup r) env code sup r)
+    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup q) env code sup q)
+    (hr : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup r) env code sup r)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -348,7 +350,7 @@ statement of the tower without soft calls, as an instance of `law_lawRUNS`.  The
 given entry by entry: an entry of a need of `World.ok` is at a block. -/
 theorem law_lawRUN {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : CallEnv) (snd : Nomm → NeedOrd → Bool)
     (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm)
-    (L : Law (Ents E) AnySoft (runLCS2 env snd sup nm) env code sup nm)
+    (L : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup nm) env code sup nm)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup nm goal region s0 = some (nex, s1))
     (hok : StOK s0)
@@ -376,20 +378,20 @@ theorem law_lawRUN {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Call
     cases goal with
     | next laz th =>
       have hm : laz ∈ goalNeeds (CGoalL.next laz th) := List.mem_singleton.2 rfl
-      obtain ⟨_, P, _⟩ := L.next laz th region s0 s1 nex h' trivial hok hg (hG laz hm) hpre
+      obtain ⟨_, P, _⟩ := L.next laz th region s0 s1 nex h' (EnvIf.any _) hok hg (hG laz hm) hpre
       refine ⟨P.ok, fun o => ?_⟩
       by_cases ho : o < s0.g.bo
       · rw [← P.soft_old o ho (fun q hq p hp => by rw [(hns laz hm).entries hq] at hp; cases hp)]
         exact hfree o
       · exact hok.soft_none (by omega)
     | done =>
-      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial trivial hok hg hpre
+      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial (EnvIf.any _) hok hg hpre
       refine ⟨P.ok, fun o => ?_⟩
       by_cases ho : o < s0.g.bo
       · rw [← P.soft_old o ho]; exact hfree o
       · exact hok.soft_none (by omega)
     | pick z o' =>
-      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial trivial hok hg hpre
+      obtain ⟨_, P, _⟩ := L.flat _ region s0 s1 nex h' trivial (EnvIf.any _) hok hg hpre
       refine ⟨P.ok, fun o => ?_⟩
       by_cases ho : o < s0.g.bo
       · rw [← P.soft_old o ho]; exact hfree o
@@ -442,9 +444,9 @@ theorem law_lawRUN_H {E : GenSf TM → Req → Prop} (hE : EntClass E) (env : Ca
 of `p`, `q` and `r` in one class. -/
 theorem six_lawRUN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
-    (hr : Law (Ents E) AnySoft (runLCS2 env snd sup r) env code sup r)
+    (hPc : ∀ s q, E s q → PieceQ s q) (hp : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup q) env code sup q)
+    (hr : Law (Ents E) (EnvIf False env.need) (runLCS2 env snd sup r) env code sup r)
     (s0 s1 : GenSf TM) (goal : CGoalL LS) (region : List Nat) (nex : NextL LS)
     (h : runModel false env snd sup (Nomm.n6 p q r) goal region s0 = some (nex, s1))
     (hok : StOK s0)
