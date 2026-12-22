@@ -71,6 +71,141 @@ theorem midView_at {g : Comp.Gen TM} {o : Nat} {giv : List Nat} {pre : Nat → L
 /-! ## The step -/
 
 set_option maxHeartbeats 3200000 in
+/-- **The two views at the merge block**: the local facts `MergeExt` of `GMerge.lean`. -/
+theorem merge_ext {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat → List Pole}
+    {p m out a mm pro : Nat} {op op' : Pole}
+    (hMB : MidN gB ent giv pre)
+    (hpB : HoonMap.get gB.blocks p = some ⟨[], [op], Termin.hop (jmp0 out)⟩)
+    (hprep : pre p = []) (hprem : pre m = [])
+    (hd : aliasDst op = some pro) (hd' : aliasDst op' = some a)
+    (hrdU : ∀ r, r ∈ aliasReads (renPole (unproxy gB.cond) op') → r ∈ aliasReads (renPole (unproxy gB.cond) op))
+    (hm : HoonMap.get gB.blocks m = none) (hm0 : m ≠ 0) (hp0 : p ≠ 0)
+    (hclosed : ∀ x b j, HoonMap.get gB.blocks x = some b → j ∈ getJmps b.fin → j.there ≠ m)
+    (hentm : ent ≠ m)
+    (ha : gB.re ≤ a) (hmm : gB.re ≤ mm) (hne : a ≠ mm)
+    (hpreR : ∀ k, ∀ op ∈ pre k, ∀ x ∈ poleRegs op, x < gB.re)
+    (hcond : gM.cond = gB.cond)
+    (hblk : ∀ k, HoonMap.get gM.blocks k =
+      if k = p then some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩
+      else if k = m then some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩
+      else HoonMap.get gB.blocks k) :
+    MergeExt (midView gB ent giv pre) (midView gM ent giv pre) 0 p m out a mm pro
+      (renPole (unproxy gB.cond) op) (renPole (unproxy gB.cond) op') := by
+  have hcN : ∀ r, gB.re ≤ r → HoonMap.get gB.cond r = none := by
+    intro r hr
+    cases hcn : HoonMap.get gB.cond r with
+    | none => rfl
+    | some v =>
+      have := (hMB.regs.2.2 r v hcn).1
+      omega
+  have ufix : ∀ r, gB.re ≤ r → unproxy gB.cond r = r := fun r hr => unproxy_fix (hcN r hr)
+  have hproD : pro ∈ blockDefs ⟨[], [op], Termin.hop (jmp0 out)⟩ :=
+    List.mem_append_right _ (List.mem_filterMap.2 ⟨op, List.mem_cons_self, hd⟩)
+  have hproN : HoonMap.get gB.cond pro = none := hMB.proxy.1 p _ hpB pro hproD
+  have hprolt : pro < gB.re := hMB.regs.1 p _ hpB pro (List.mem_append_right _ hproD)
+  have hupro : unproxy gB.cond pro = pro := unproxy_fix hproN
+  have hpm : p ≠ m := fun h => by
+    rw [h, hm] at hpB
+    cases hpB
+  have hdM : blockDefs ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ = [mm] ++ [pro] :=
+    defs_single (show aliasDst (Pole.mov mm pro) = some pro from rfl)
+  have hdP : blockDefs ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ = [] ++ [a] := defs_single hd'
+  have hcase : ∀ k b, HoonMap.get gM.blocks k = some b →
+      (k = p ∧ b = ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩) ∨
+      (k = m ∧ b = ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩) ∨
+      (k ≠ p ∧ k ≠ m ∧ HoonMap.get gB.blocks k = some b) := by
+    intro k b hb
+    rw [hblk] at hb
+    by_cases h1 : k = p
+    · rw [if_pos h1] at hb
+      exact Or.inl ⟨h1, (Option.some.inj hb).symm⟩
+    · rw [if_neg h1] at hb
+      by_cases h2 : k = m
+      · rw [if_pos h2] at hb
+        exact Or.inr (Or.inl ⟨h2, (Option.some.inj hb).symm⟩)
+      · rw [if_neg h2] at hb
+        exact Or.inr (Or.inr ⟨h1, h2, hb⟩)
+  have hdlt : ∀ k' d, d ∈ (pre k').filterMap aliasDst → d < gB.re := by
+    intro k' d hd0
+    obtain ⟨o2, ho2, hd2⟩ := List.mem_filterMap.1 hd0
+    exact hpreR k' o2 ho2 d (aliasDst_regs hd2)
+  have hGlt : ∀ k b, midView gB ent giv pre k = some b →
+      (∀ r ∈ blockDefs b, r < gB.re) ∧ ∀ i r, ReadAt b i r → r < gB.re :=
+    fun k b hb => midView_lt hMB hpreR hb
+  refine ⟨?_, ?_, ?_, hrdU, ?_, ?_, hm0, ⟨?_, ?_⟩, ⟨?_, ?_⟩, hne, ?_, ?_, ?_⟩
+  · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0 hpB
+    rw [hprep] at h1
+    exact h1
+  · rw [aliasDst_ren, hd]
+    show some (unproxy gB.cond pro) = some pro
+    rw [hupro]
+  · rw [aliasDst_ren, hd']
+    show some (unproxy gB.cond a) = some a
+    rw [ufix a ha]
+  · rw [midView_ne0 hm0, hm]
+    rfl
+  · intro x b j hb hj
+    by_cases hx : x = 0
+    · rw [hx] at hb
+      unfold midView at hb
+      rw [if_pos rfl] at hb
+      cases hb
+      have := hop_jmp hj
+      rw [this]
+      exact hentm
+    · cases hbB : HoonMap.get gB.blocks x with
+      | none =>
+        rw [midView_ne0 hx, hbB] at hb
+        cases hb
+      | some bB =>
+        obtain ⟨pa, ba, fa⟩ := bB
+        rw [midView_at hx hbB] at hb
+        cases hb
+        have hj : j ∈ getJmps (renFin (unproxy gB.cond) fa) := hj
+        rw [getJmps_ren] at hj
+        obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
+        exact hclosed x _ j0 hbB hj0
+  · rintro ⟨k, b, hb, hdd⟩
+    have := (hGlt k b hb).1 a hdd
+    omega
+  · rintro ⟨k, b, i, hb, hdd⟩
+    have := (hGlt k b hb).2 i a hdd
+    omega
+  · rintro ⟨k, b, hb, hdd⟩
+    have := (hGlt k b hb).1 mm hdd
+    omega
+  · rintro ⟨k, b, i, hb, hdd⟩
+    have := (hGlt k b hb).2 i mm hdd
+    omega
+  · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0
+      (show HoonMap.get gM.blocks p = some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ by rw [hblk, if_pos rfl])
+    rw [hprep, hcond] at h1
+    have e1 : renFin (unproxy gB.cond) (Termin.hop ⟨[some a], m⟩) = Termin.hop ⟨[some a], m⟩ := by
+      show Termin.hop ⟨[some (unproxy gB.cond a)], m⟩ = _
+      rw [ufix a ha]
+    rw [e1] at h1
+    exact h1
+  · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hm0
+      (show HoonMap.get gM.blocks m = some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ by
+        rw [hblk, if_neg hpm.symm, if_pos rfl])
+    rw [hprem, hcond] at h1
+    have e1 : ([mm] : List Nat).map (unproxy gB.cond) = [mm] := by
+      show [unproxy gB.cond mm] = _
+      rw [ufix mm hmm]
+    have e2 : [Pole.mov mm pro].map (renPole (unproxy gB.cond)) = [Pole.mov mm pro] := by
+      show [Pole.mov (unproxy gB.cond mm) (unproxy gB.cond pro)] = _
+      rw [ufix mm hmm, hupro]
+    rw [e1, e2] at h1
+    exact h1
+  · intro x hxp hxm
+    unfold midView
+    by_cases hx : x = 0
+    · rw [if_pos hx, if_pos hx]
+    · rw [if_neg hx, if_neg hx, hblk, if_neg hxp, if_neg hxm, hcond]
+
+#print axioms merge_ext
+
+set_option maxHeartbeats 3200000 in
 /-- **`MidN` behind the merge block** (see the head of the file). -/
 theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat → List Pole}
     {p m out a mm pro : Nat} {op op' : Pole}
@@ -132,79 +267,7 @@ theorem merge_mid {gB gM : Comp.Gen TM} {ent : Nat} {giv : List Nat} {pre : Nat 
   have hGlt : ∀ k b, midView gB ent giv pre k = some b →
       (∀ r ∈ blockDefs b, r < gB.re) ∧ ∀ i r, ReadAt b i r → r < gB.re :=
     fun k b hb => midView_lt hMB hpreR hb
-  -- the two views
-  have MX : MergeExt (midView gB ent giv pre) (midView gM ent giv pre) 0 p m out a mm pro
-      (renPole (unproxy gB.cond) op) (renPole (unproxy gB.cond) op') := by
-    refine ⟨?_, ?_, ?_, hrdU, ?_, ?_, hm0, ⟨?_, ?_⟩, ⟨?_, ?_⟩, hne, ?_, ?_, ?_⟩
-    · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0 hpB
-      rw [hprep] at h1
-      exact h1
-    · rw [aliasDst_ren, hd]
-      show some (unproxy gB.cond pro) = some pro
-      rw [hupro]
-    · rw [aliasDst_ren, hd']
-      show some (unproxy gB.cond a) = some a
-      rw [ufix a ha]
-    · rw [midView_ne0 hm0, hm]
-      rfl
-    · intro x b j hb hj
-      by_cases hx : x = 0
-      · rw [hx] at hb
-        unfold midView at hb
-        rw [if_pos rfl] at hb
-        cases hb
-        have := hop_jmp hj
-        rw [this]
-        exact hentm
-      · cases hbB : HoonMap.get gB.blocks x with
-        | none =>
-          rw [midView_ne0 hx, hbB] at hb
-          cases hb
-        | some bB =>
-          obtain ⟨pa, ba, fa⟩ := bB
-          rw [midView_at hx hbB] at hb
-          cases hb
-          have hj : j ∈ getJmps (renFin (unproxy gB.cond) fa) := hj
-          rw [getJmps_ren] at hj
-          obtain ⟨j0, hj0, rfl⟩ := List.mem_map.1 hj
-          exact hclosed x _ j0 hbB hj0
-    · rintro ⟨k, b, hb, hdd⟩
-      have := (hGlt k b hb).1 a hdd
-      omega
-    · rintro ⟨k, b, i, hb, hdd⟩
-      have := (hGlt k b hb).2 i a hdd
-      omega
-    · rintro ⟨k, b, hb, hdd⟩
-      have := (hGlt k b hb).1 mm hdd
-      omega
-    · rintro ⟨k, b, i, hb, hdd⟩
-      have := (hGlt k b hb).2 i mm hdd
-      omega
-    · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hp0
-        (show HoonMap.get gM.blocks p = some ⟨[], [op'], Termin.hop ⟨[some a], m⟩⟩ by rw [hblk, if_pos rfl])
-      rw [hprep, hcond] at h1
-      have e1 : renFin (unproxy gB.cond) (Termin.hop ⟨[some a], m⟩) = Termin.hop ⟨[some a], m⟩ := by
-        show Termin.hop ⟨[some (unproxy gB.cond a)], m⟩ = _
-        rw [ufix a ha]
-      rw [e1] at h1
-      exact h1
-    · have h1 := midView_at (o := ent) (giv := giv) (pre := pre) hm0
-        (show HoonMap.get gM.blocks m = some ⟨[mm], [Pole.mov mm pro], Termin.hop (jmp0 out)⟩ by
-          rw [hblk, if_neg hpm.symm, if_pos rfl])
-      rw [hprem, hcond] at h1
-      have e1 : ([mm] : List Nat).map (unproxy gB.cond) = [mm] := by
-        show [unproxy gB.cond mm] = _
-        rw [ufix mm hmm]
-      have e2 : [Pole.mov mm pro].map (renPole (unproxy gB.cond)) = [Pole.mov mm pro] := by
-        show [Pole.mov (unproxy gB.cond mm) (unproxy gB.cond pro)] = _
-        rw [ufix mm hmm, hupro]
-      rw [e1, e2] at h1
-      exact h1
-    · intro x hxp hxm
-      unfold midView
-      by_cases hx : x = 0
-      · rw [if_pos hx, if_pos hx]
-      · rw [if_neg hx, if_neg hx, hblk, if_neg hxp, if_neg hxm, hcond]
+  have MX := merge_ext hMB hpB hprep hprem hd hd' hrdU hm hm0 hp0 hclosed hentm ha hmm hne hpreR hcond hblk
   refine ⟨?_, ?_, ?_, ⟨?_, ?_⟩, ⟨hMB.given.1, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_⟩, hdrop, ?_, hMB.gpre,
     gInv_merge MX hMB.view, ?_, ?_⟩
   · -- par

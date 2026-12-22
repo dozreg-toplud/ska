@@ -388,8 +388,30 @@ theorem gInv_merge (M : MergeExt G G' e p m out a mm pro op op') (hG : GInv In G
       · exact Or.inl (M.defdNew c)
       · exact Or.inr c
 
+/-- **What is available before the merge is available behind it**, at every block but `m`: on a path of the new
+graph the block `p` is followed by `m`, which defines `pro`. -/
+theorem MergeExt.av (M : MergeExt G G' e p m out a mm pro op op') {x r : Nat} (h : avOf G e x r) (hx : x ≠ m) :
+    avOf G' e x r := by
+  intro q hq
+  obtain ⟨hpath, _, hpm⟩ := M.path hq
+  rw [filt_ne _ hx] at hpath
+  obtain ⟨o', ho', b', hb', hr⟩ := h _ hpath
+  obtain ⟨hoq, hom⟩ := filt_mem ho'
+  by_cases hop : o' = p
+  · rw [hop, M.hp] at hb'
+    cases hb'
+    rw [defs_single M.hd] at hr
+    have hr' : r = pro := by simpa using hr
+    rcases hpm x q rfl (by rw [← hop]; exact hoq) with c | c
+    · exact ⟨m, c, _, M.hm', by
+        rw [defs_single (show aliasDst (Pole.mov mm pro) = some pro from rfl), hr']
+        simp⟩
+    · exact absurd c hx
+  · exact ⟨o', hoq, b', by rw [M.hoth o' hop hom]; exact hb', hr⟩
+
 end merge
 
 #print axioms gInv_merge
+#print axioms MergeExt.av
 
 end Formalization.SkaModel.Total
