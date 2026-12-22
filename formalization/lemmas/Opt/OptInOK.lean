@@ -17,6 +17,16 @@ the bracket `∃ K, TrimBr s.blocks K`.
 
 So the ONE clause that the invariant of the totality track does not carry is the bracket
 `∃ K, Opt.TrimBr s.blocks K` (`Bracketed` below).
+
+**THE BRACKET IS FALSE AT REAL STRAIGHTS** (executed 2026-12-22, pill `fa53d914`, the 19 recorded sets): it holds at
+893 of 893 mono straights (the roots of the `%full` pokes) and FAILS at 4 of 1599 entries of `nary.cache` (set `m4`),
+at the join of `+soft-emit`'s deferred `%mean`: the plain side of the flag brings the frame of `%hmp a v f` (key
+`%defer`), the fail side that of `%hdp %mean rub` (key `%clue %mean rub`), into ONE join block, and the epilogue is
+`%brz f` to `%hme a v f` or to `%hde %mean rum`.  So `optIn_of_ok` and `optOK_keeps` say nothing at such a straight
+(their hypothesis `Bracketed` does not hold there), and `Bracketed` is not a clause any track can prove of every nary
+straight.  The replacement is the weaker bracket of the old track SH1 (`lemmas/Glue/SoftHintBr.lean`: `TrimBrE E`, the
+hint ops of the keys the trim pass keeps read as frames without key); until it stands, read the two theorems as
+"at every straight whose trace hints are bracketed block by block".
 -/
 
 namespace Formalization
