@@ -21,6 +21,14 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
   a member of `m`, or met a cell of the shape.  `lookFold_desc0`: from a shape that is `%none` at every look, the
   result is `uniOrd (PU m) X`.
 
+* `off_symm`, `above_irrefl`, `above_trans`, `off_not_above`; **`leaves_iff`**: the members of `m` are exactly the
+  looks with no look under them, so `m` is fixed as a set by the looks, whatever the `DescFirst` order.
+* (DC), the candidate clause of the walk for looks under one another (rows E15bZ, E15dZ, E14Z of the report,
+  section 70): the looks of a soft piece are looks of its entry, CLOSED DOWNWARD in them.  `leaves_sub`: then a
+  look of the piece with none of the piece under it has none of the entry under it; `leaves_sup`: the converse
+  for a look the piece has.  So the members of the `m` of a piece are members of the `m` of its entry, which part
+  pairwise, and `free_blk` (`FinShapeFree.lean`) is the algebra of the block once the pieces carry their `m`.
+
 NOT here (owed against the round's model): that the list of the model's `+looks` (the axes sorted from the largest
 down) is `DescFirst`; it needs `Above a b → a < b`.
 -/
@@ -304,9 +312,141 @@ theorem lookFold_desc0 (l : List Nat) (X : NeedOrd) (hX : ∀ a ∈ l, 2 ≤ a �
     · exact Or.inr h
   · rw [hf, lkU_eq (paths_allA hp (fun a ha => ha)).pieces]
 
+/-! ## The order of the axes: `Off` is symmetric, `Above` is a strict order, and the members of `m` are the looks
+with no look under them -/
+
+theorem noneAt_pair {p q : NeedOrd} {a : Nat} :
+    NoneAt (NeedOrd.pair p q) a ↔ 2 ≤ a ∧ (if cap a = 2 then NoneAt p (mas a) else NoneAt q (mas a)) := by
+  simp only [NoneAt]
+
+/-- Two axes part, one step down. -/
+theorem off_step {a b : Nat} (ha : 2 ≤ a) :
+    Off a b ↔ 2 ≤ b ∧ ((cap a = 2 ↔ cap b = 2) → Off (mas a) (mas b)) := by
+  show NoneAt (embO a NeedOrd.this) b ↔ _
+  rw [embO_step ha]
+  by_cases hc : cap a = 2
+  · rw [if_pos hc, noneAt_pair]
+    by_cases hd : cap b = 2
+    · rw [if_pos hd]; simp [hc, hd, Off]
+    · rw [if_neg hd]; simp [hc, hd, NoneAt]
+  · rw [if_neg hc, noneAt_pair]
+    by_cases hd : cap b = 2
+    · rw [if_pos hd]; simp [hc, hd, NoneAt]
+    · rw [if_neg hd]; simp [hc, hd, Off]
+
+theorem off_ge {a b : Nat} (h : Off a b) : 2 ≤ a := by
+  by_cases h1 : a ≤ 1
+  · have e : pathO a = NeedOrd.this := embO_le h1 _
+    unfold Off at h; rw [e] at h; exact h.elim
+  · omega
+
+/-- **Parting is symmetric.** -/
+theorem off_symm : ∀ (a b : Nat), Off a b → Off b a := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b h
+    have ha := off_ge h
+    obtain ⟨hb, h'⟩ := (off_step ha).1 h
+    exact (off_step hb).2 ⟨ha, fun e => ih _ (mas_lt a ha) _ (h' e.symm)⟩
+
+theorem above_ge {a b : Nat} (h : Above a b) : 2 ≤ b := by
+  by_cases h1 : b ≤ 1
+  · have e : pathO b = NeedOrd.this := embO_le h1 _
+    unfold Above at h; rw [e] at h; exact h.elim
+  · omega
+
+theorem above_of_le {a b : Nat} (h1 : a ≤ 1) (hb : 2 ≤ b) : Above a b := by
+  show CellAt (embO b NeedOrd.this) a
+  rw [embO_step hb]
+  split <;> exact cellAt_pair_le h1
+
+/-- No axis lies above itself. -/
+theorem above_irrefl : ∀ (a : Nat), ¬ Above a a := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro h
+    have ha := above_ge h
+    exact ih _ (mas_lt a ha) ((cellAt_path ha ha).1 h).2
+
+/-- **Lying above is transitive.** -/
+theorem above_trans : ∀ (d c b : Nat), Above c b → Above b d → Above c d := by
+  intro d
+  induction d using Nat.strongRecOn with
+  | ind d ih =>
+    intro c b h1 h2
+    have hd := above_ge h2
+    have hb := above_ge h1
+    by_cases hc1 : c ≤ 1
+    · exact above_of_le hc1 hd
+    · have hc : 2 ≤ c := by omega
+      obtain ⟨e1, r1⟩ := (cellAt_path hb hc).1 h1
+      obtain ⟨e2, r2⟩ := (cellAt_path hd hb).1 h2
+      exact (cellAt_path hd hc).2 ⟨e2.trans e1, ih _ (mas_lt d hd) _ _ r1 r2⟩
+
+/-- Axes that part do not lie above one another. -/
+theorem off_not_above {a b : Nat} (h : Off a b) : ¬ Above b a ∧ ¬ Above a b :=
+  ⟨noneAt_not_cell _ _ h, noneAt_not_cell _ _ (off_symm _ _ h)⟩
+
+theorem pw_symm_mem {α : Type} {R : α → α → Prop} (hsym : ∀ x y, R x y → R y x) :
+    ∀ {l : List α}, l.Pairwise R → ∀ a ∈ l, ∀ b ∈ l, a ≠ b → R a b := by
+  intro l
+  induction l with
+  | nil => intro _ a ha; cases ha
+  | cons x r ih =>
+    intro hp a ha b hb hab
+    obtain ⟨h1, h2⟩ := List.pairwise_cons.1 hp
+    rcases List.mem_cons.1 ha with ea | ha'
+    · rcases List.mem_cons.1 hb with eb | hb'
+      · exact absurd (ea.trans eb.symm) hab
+      · rw [ea]; exact h1 b hb'
+    · rcases List.mem_cons.1 hb with eb | hb'
+      · rw [eb]; exact hsym _ _ (h1 a ha')
+      · exact ih h2 a ha' b hb' hab
+
+/-- In a list whose members part pairwise none lies above another. -/
+theorem pw_off_not_above {m : List Nat} (hp : m.Pairwise Off) {a b : Nat} (ha : a ∈ m) (hb : b ∈ m) :
+    ¬ Above a b := by
+  by_cases e : a = b
+  · subst e; exact above_irrefl a
+  · exact (off_not_above (pw_symm_mem off_symm hp a ha b hb e)).2
+
+/-- **The members of `m` are the looks with no look under them**: a sublist whose members part pairwise and
+that every look is in or above. -/
+theorem leaves_iff {l m : List Nat} (hs : ∀ c ∈ m, c ∈ l) (hp : m.Pairwise Off)
+    (hc : ∀ c ∈ l, c ∈ m ∨ ∃ b ∈ m, Above c b) (c : Nat) :
+    c ∈ m ↔ c ∈ l ∧ ∀ b ∈ l, ¬ Above c b := by
+  constructor
+  · intro hcm
+    refine ⟨hs c hcm, fun b hb hab => ?_⟩
+    rcases hc b hb with h | ⟨d, hd, h⟩
+    · exact pw_off_not_above hp hcm h hab
+    · exact pw_off_not_above hp hcm hd (above_trans _ _ _ hab h)
+  · rintro ⟨hcl, hn⟩
+    rcases hc c hcl with h | ⟨b, hb, h⟩
+    · exact h
+    · exact absurd h (hn b (hs b hb))
+
+/-- **(DC): a piece whose looks are closed downward in the looks of its entry.**  The looks of the piece with no
+look of the piece under them are looks of the entry with no look of the entry under them. -/
+theorem leaves_sub {Le Lx : List Nat} (hsub : ∀ c ∈ Lx, c ∈ Le)
+    (hDC : ∀ u ∈ Lx, ∀ w ∈ Le, Above u w → w ∈ Lx) (c : Nat)
+    (h : c ∈ Lx ∧ ∀ b ∈ Lx, ¬ Above c b) : c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b :=
+  ⟨hsub c h.1, fun b hb hab => h.2 b (hDC c h.1 b hb hab) hab⟩
+
+/-- A look of the entry with no look of the entry under it, that a piece has, is one with no look of the piece
+under it. -/
+theorem leaves_sup {Le Lx : List Nat} (hsub : ∀ c ∈ Lx, c ∈ Le) (c : Nat)
+    (h : c ∈ Le ∧ ∀ b ∈ Le, ¬ Above c b) (hx : c ∈ Lx) : c ∈ Lx ∧ ∀ b ∈ Lx, ¬ Above c b :=
+  ⟨hx, fun b hb => h.2 b (hsub b hb)⟩
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
 #print axioms Formalization.SkaModel.RunSpec.Drv.sureLook_cell
 #print axioms Formalization.SkaModel.RunSpec.Drv.lookFold_desc
 #print axioms Formalization.SkaModel.RunSpec.Drv.lookFold_desc0
+#print axioms Formalization.SkaModel.RunSpec.Drv.off_symm
+#print axioms Formalization.SkaModel.RunSpec.Drv.above_trans
+#print axioms Formalization.SkaModel.RunSpec.Drv.leaves_iff
