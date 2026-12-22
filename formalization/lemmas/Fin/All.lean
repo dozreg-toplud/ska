@@ -27,7 +27,6 @@ import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinLeavesT
 import lemmas.Fin.FinMono
 import lemmas.Fin.FinNoLax
-import lemmas.Fin.FinNommGrow
 import lemmas.Fin.FinOk4
 import lemmas.Fin.FinOpen
 import lemmas.Fin.FinOracleGap
@@ -98,5 +97,6 @@ import lemmas.Fin.FinTop
 # Every module of `lemmas/Fin` (track FIN): a guard against two modules that cannot be imported together
 
 Built with the audit set.  A new module of `lemmas/Fin` is added here.  (2026-12-22: all of `lemmas/Fin` loads
-together; the totality track's side of `lemmas/Total/StartCache.lean` is not imported by any module here.)
+together, with both sides of the totality track's former clash of `reachI_invS`, which `FinQRetPure.lean`
+imports.)
 -/

@@ -6,10 +6,10 @@ open Formalization.SkaModel.Total
 
 #check @finishOpt_of_steps
 #check @direAnswersS
-#check @reachI_invS
+#check @reachI_invNS
 
 #print axioms memberDone_str
 #print axioms finishS_parts
 #print axioms finishOpt_of_steps
-#print axioms reachI_invS
+#print axioms reachI_invNS
 #print axioms direAnswersS

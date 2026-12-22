@@ -1,5 +1,5 @@
 import lemmas.Fin.FinQRetCons
-import lemmas.Fin.FinNommGrow
+import lemmas.Total.NommGrow
 
 /-!
 # (PURE) at the tables of the pokes (track FIN, run fifteen)
@@ -17,7 +17,7 @@ Here the soundness of the flags is an INVARIANT OF THE POKES, `InvP L j`:
 * `FlagSound`: every `&` of `j.flags` is right (`PureBell`), on the code table of `L`.
 
 It holds of the empty state (`invP_empty`); the scan arm keeps it (`invP_scanArmX`: the old flags stay right on
-the grown table by the totality track's `nommF_grow` (read through the copy `FinNommGrow.lean`), the loop keeps them right by `sccLoop_sound`); the compile
+the grown table by the totality track's `nommF_grow`, the loop keeps them right by `sccLoop_sound`); the compile
 step writes neither `long` nor `jets`; a `%fast` poke keeps the flags by its text.  So it holds at every state
 of the model-level reach (`invP_reachI`), with no hypothesis at the instance from the empty state
 (**`invP_reachI_armsI`**).
@@ -106,15 +106,15 @@ theorem flagDom_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, code 
   fun b tot hb => let ⟨nb, h⟩ := hd b tot hb; ⟨nb, hext b nb h⟩
 
 /-- **A sound flag table stays sound on a code table that extends a closed one**: the run of a nomm of the old
-table is the same on the new one (`nommF_growQ`). -/
+table is the same on the new one (`nommF_grow`). -/
 theorem flagSound_grow {code code' : Bell → Option Nomm} (hext : ∀ b nb, code b = some nb → code' b = some nb)
-    (hcl : ∀ b nb, code b = some nb → CodeInQ code nb) {ft : FlagTab} (hd : FlagDom code ft)
+    (hcl : ∀ b nb, code b = some nb → CodeIn code nb) {ft : FlagTab} (hd : FlagDom code ft)
     (hs : FlagSound code ft) : FlagSound code' ft := by
   intro b tot hb nb' hnb' x hx m t r hr
   obtain ⟨nb, hnb⟩ := hd b tot hb
   have e : nb' = nb := by rw [hext b nb hnb] at hnb'; exact (Option.some.inj hnb').symm
   rw [e] at hr
-  rw [nommF_growQ libT _ hext hcl m nb (hcl b nb hnb) t x] at hr
+  rw [nommF_grow libT _ hext hcl m nb (hcl b nb hnb) t x] at hr
   exact hs b tot hb nb hnb x hx m t r hr
 
 /-- **(PURE) of a table whose flags are sound** (the end of `pureTab_of_flags`). -/
@@ -183,7 +183,7 @@ theorem invP_scanArmX {env : Env R} {jet : H → JX M R → (Bell → Option Dat
     fun b nb hb => sockNorm_of_normSock (hB'.bellNorm b nb hb)
   exact ⟨hK', hcov', hin', hfl', sccLoop_dom _ _ _ _ (flagDom_grow hext hP.dom) hloop,
     sccLoop_sound hK'.codeOKS.toCodeOK hn _ _ _
-      (flagSound_grow hext (codeInQ_real hP.cover hP.callsIn) hP.dom hP.sound) hloop⟩
+      (flagSound_grow hext (codeIn_real hP.cover hP.callsIn) hP.dom hP.sound) hloop⟩
 
 /-- The compile step does not write `jets`. -/
 theorem step_jets {A : Arms M TM (JX M R) H (CRX M)} {opt : Straight TM → Option (Straight TM)}
