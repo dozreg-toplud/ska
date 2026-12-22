@@ -30,6 +30,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## Requests at soft labels, by the calls that the labels name -/
@@ -2002,12 +2004,12 @@ theorem six_main (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
 (RUN) for `p`, `q` and `r` toward the goals without a need. -/
 theorem six_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q r : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLaw (Ents E) env snd code sup p) (hq : RunLaw (Ents E) env snd code sup q)
-    (hr : RunLaw (Ents E) env snd code sup r) : RunLaw (Ents E) env snd code sup (Nomm.n6 p q r) := by
+    (hp : RunLaw Ev (Ents E) env snd code sup p) (hq : RunLaw Ev (Ents E) env snd code sup q)
+    (hr : RunLaw Ev (Ents E) env snd code sup r) : RunLaw Ev (Ents E) env snd code sup (Nomm.n6 p q r) := by
   intro goal region s0 s7 nex h hflat hp0 hok hG _
   obtain ⟨nex1, s1, nex0, s2, s5, yes, nuh, nexCond, s6, st, hb⟩ :=
     six_steps env snd sup p q r goal region s0 s7 nex h hflat
-  exact six_main env code PreOK.any hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
+  exact six_main env code PreOK.envIf hE _ _ _ p q r hp hq hr goal region s0 hflat hp0 hok hG st nex s7
     ((twin_copyLS _ _).toLift hb)
 
 /-- **The same at `mono` `&`** (`runLCHR`), from a state with no soft call open. -/

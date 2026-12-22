@@ -333,7 +333,7 @@ theorem naryOK_of_run_pure_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none)
       ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
@@ -377,8 +377,8 @@ theorem naryOK_of_run_pure_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none)
       rw [htb] at hn'
       cases hn'
       exact hcok.nary e.b out.str hg
-    · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
-      exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
+    · obtain ⟨h1, h3⟩ := hrest e he hk rfl out pes S
+      exact ⟨h1, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
 
 /-- **`naryOK_of_run_pure_start` with (PURE) from the flags of one SCC loop** (`pureTab_of_flags`): the form the
 totality track's `GhostRun.lean` reads. -/
@@ -396,7 +396,7 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
       ∃ sf, Cls (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s :=
   naryOK_of_run_pure_start hhot hc hn (pureTab_of_flags hc hn (flagSound_empty T.code) hfl hf) hi htb hls hcov
     hpart hw hc0 hr0 hold h hg hinl hcl hrest

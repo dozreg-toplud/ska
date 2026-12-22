@@ -42,6 +42,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. `+collapse-lazy-atom` hands back `~` exactly when the need is none-equivalent -/
@@ -442,12 +444,12 @@ theorem five_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM 
 /-- **`[%5 p q]` toward `%pick`, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem five_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q)
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q)
     (z o : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : runLCS2 env snd sup (Nomm.n5 p q) (CGoalL.pick z o) region sa = some (nex, sb))
-    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
-    AnySoft sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
+    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
+    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEq env code sup (Nomm.n5 p q) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   obtain ⟨rP, s2, h1, h⟩ := bind_some h
@@ -459,7 +461,7 @@ theorem five_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact five_pick env code PreOK.any hE _ _ p q hp hq region hok hps z o hG h4 h5 h6
+  exact five_pick env code PreOK.envIf hE _ _ p q hp hq region hok hps z o hG h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **`[%5 p q]` toward `%pick`, `mono` `&`** (`runH`), from a state with no soft call open. -/
@@ -632,18 +634,18 @@ theorem three_pick (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM
 /-- **`[%3 p]` toward `%pick`, `mono` `|`** (`runLCS2`), whatever soft calls are open. -/
 theorem three_pickS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
     (z o : Jmp) (region : List Nat) (sa sb : GenSf TM) (nex : NextL LS)
     (h : runLCS2 env snd sup (Nomm.n3 p) (CGoalL.pick z o) region sa = some (nex, sb))
-    (hps : AnySoft sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
-    AnySoft sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
+    (hps : (EnvIf Ev env.need) sa) (hok : StOK sa) (hG : GoalOK sa (CGoalL.pick z o)) :
+    (EnvIf Ev env.need) sb ∧ Post sa sb (CGoalL.pick z o) region nex ∧
       RunEq env code sup (Nomm.n3 p) (CGoalL.pick z o) sa sb nex ∧ Ents E sb nex.laz := by
   rw [runLCS2] at h
   obtain ⟨r, s2, h1, h⟩ := bind_some h
   cases (re_eq sa).symm.trans h1
   obtain ⟨oc, s3, h3, h⟩ := bind_some h
   cases (emit_eq (reS sa) _ hok.nodrop).symm.trans h3
-  exact three_pick env code PreOK.any _ p hp region hok hps z o hG h
+  exact three_pick env code PreOK.envIf _ p hp region hok hps z o hG h
 
 /-- **`[%3 p]` toward `%pick`, `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem three_pickH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -974,8 +976,8 @@ open: from the law of `p` toward `%next`.  The half `flat` of the law of `[%3 p]
 proved, and is false as `PostN` states it (SPEC-CASES 8.9, finding F-K). -/
 theorem three_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p : Nomm) {E : GenSf TM → Req → Prop}
-    (hp : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p) :
-    RunLawG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p) :
+    RunLawG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n3 p)) env code sup (Nomm.n3 p) := by
   intro goal region sa sb nex h hflat hps hok hG _
   cases goal with
   | next laz th => cases hflat
@@ -989,7 +991,7 @@ theorem three_flatS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     cases (re_eq (doneS sa)).symm.trans h1
     obtain ⟨oc, s4, h3, h⟩ := bind_some h
     cases (emit_eq (reS (doneS sa)) _ hok.nodrop).symm.trans h3
-    exact three_done env code PreOK.any _ p hp region hok hps h
+    exact three_done env code PreOK.envIf _ p hp region hok hps h
 
 /-- **The same at `mono` `&`** (`runH`), from a state with no soft call open. -/
 theorem three_flatH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

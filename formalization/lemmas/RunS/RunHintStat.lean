@@ -24,6 +24,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. (PAST-IF) -/
@@ -358,8 +360,8 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
 theorem stat_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
     (rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (q : Nomm) (body : Noun) (sup : Option Nomm)
-    (hst : hintStatic tag = true) (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
-    RunLawNG (Ents E) AnySoft (hintStatS snd rq tag q body) env code sup (Nomm.n11s tag q body) := by
+    (hst : hintStatic tag = true) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (hintStatS snd rq tag q body) env code sup (Nomm.n11s tag q body) := by
   intro laz th region sa sb nex h hps hok hG hg hS
   unfold hintStatS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -372,7 +374,7 @@ theorem stat_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
   obtain ⟨prol, s5, h5, h⟩ := bind_some h
   have h' : some ((⟨nb.laz, jmp0 prol⟩ : NextL LS), s5) = some (nex, sb) := h
   cases h'
-  exact stat_core env snd code PreOK.any hE hen rq tag q body hst hq hps hok hG hg hS h1 h2 h2q h3 h5
+  exact stat_core env snd code PreOK.envIf hE hen rq tag q body hst hq hps hok hG hg hS h1 h2 h2q h3 h5
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
 theorem stat_nextH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -422,11 +424,11 @@ soft calls are open, in every class of needs given entry by entry: from the law 
 theorem law_hintStat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hst : hintStatic tag = true)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
   rw [runLCS2_hintStat env snd sup tag q body hst]
   have hn := stat_nextS env snd code hE hen _ tag q body sup hst hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any (fun goal region sa r h => ?_) hn, hn⟩
+  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold hintStatS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
   refine ⟨nz, s1, hsn, ?_⟩

@@ -31,6 +31,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 set_option maxHeartbeats 1600000 in
@@ -307,9 +309,9 @@ of `h` and `q`, with no premise about `env`. -/
 theorem law_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hd : hintDynamic tag = false) (hs : safeNomm hh = false)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup hh) env code sup hh)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
       (Nomm.n11d tag hh q body) := by
   rw [runLCS2_hintDrop env snd sup tag hh q body hd hs]
   refine ⟨fun goal region sa sb nex hr hflat hps hok hG hst => ?_,
@@ -318,13 +320,13 @@ theorem law_hintDrop (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     obtain ⟨nq, s1, hrq, hr⟩ := bind_some hr
     obtain ⟨nf, s5, h5, hr⟩ := bind_some hr
     obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
-    exact drop_coreF env code PreOK.any hE _ _ tag hh q body hd hp.next hq.flat hflat hps hok hG hst hrq h5 h6
+    exact drop_coreF env code PreOK.envIf hE _ _ tag hh q body hd hp.next hq.flat hflat hps hok hG hst hrq h5 h6
       ((twin_copyLS (D := fun _ => False) nt nf.laz).toLift h7)
   · unfold hintDropS at hr
     obtain ⟨nq, s1, hrq, hr⟩ := bind_some hr
     obtain ⟨nf, s5, h5, hr⟩ := bind_some hr
     obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
-    exact drop_coreN env code PreOK.any hE _ _ tag hh q body hd hp.next hq.next hps hok hG hg hS hrq h5 h6
+    exact drop_coreN env code PreOK.envIf hE _ _ tag hh q body hd hp.next hq.next hps hok hG hg hS hrq h5 h6
       ((twin_copyLS (D := fun _ => False) nt nf.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/

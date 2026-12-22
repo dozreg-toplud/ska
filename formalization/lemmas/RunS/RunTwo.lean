@@ -45,6 +45,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. The annotation, and the riders of an indirect call -/
@@ -587,8 +589,8 @@ theorem KerfPost.toS {s s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {o r : Nat} (K
 open, the entries of the need at blocks or at soft labels. -/
 theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (rp rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (p q : Nomm) (sup : Option Nomm)
-    (hp : RunLawNG (Ents E) AnySoft rp env code sup p) (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
-    RunLawNG (Ents E) AnySoft (callLS env rp rq p q none sup) env code sup (Nomm.n2 p q none) := by
+    (hp : RunLawNG (Ents E) (EnvIf Ev env.need) rp env code sup p) (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (callLS env rp rq p q none sup) env code sup (Nomm.n2 p q none) := by
   intro laz th region sa sb nex h hps hok hG hg hst
   unfold callLS at h
   obtain ⟨nx, s0, hsn, h⟩ := bind_some h
@@ -605,7 +607,7 @@ theorem two_nextS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
   obtain ⟨nexFol0, s4, h4, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h5, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h6, h7⟩ := bind_some h
-  exact two_after_kerf env code PreOK.any hE rp rq p q hp hq region hok hps KF h4 h5 h6
+  exact two_after_kerf env code PreOK.envIf hE rp rq p q hp hq region hok hps KF h4 h5 h6
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h7)
 
 /-- **The same at `mono` `&`** (the model `callLR`, lifted), from a state with no soft call open: `+kerf` does
@@ -641,16 +643,16 @@ theorem two_nextH (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf TM �
 needs given entry by entry: from the laws of `p` and `q`.  No premise on `env`, on `sup` or on the class. -/
 theorem law_two_none (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (p q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n2 p q none)) env code sup (Nomm.n2 p q none) := by
   have e : (runLCS2 env snd sup (Nomm.n2 p q none) : CGoalL LS → List Nat → CMS TM (NextL LS)) =
       callLS env (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q none sup := by
     funext goal region
     rw [runLCS2]
   rw [e]
   have hn := two_nextS env code hE _ _ p q sup hp.next hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any (fun goal region sa r h => ?_) hn, hn⟩
+  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold callLS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
   refine ⟨nz, s1, hsn, ?_⟩

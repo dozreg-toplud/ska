@@ -201,7 +201,7 @@ theorem naryOK_of_run {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∃ sf, Cls (e.env T) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (e.env T) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (e.env T).need S.s1 S.nex ∧ SoftOwed S ∧
+      capeNorm S.cape = true ∧ SoftOwed S ∧
       (pes.isSome = true → (e.env T).need b = some out.str.need)) :
     NaryOK need T.code b nm s := by
   obtain ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩ := compileAll_src h b s hg

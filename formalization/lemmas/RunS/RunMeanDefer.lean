@@ -47,6 +47,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- The frame facts of a run from a state hold from the state with `re-gen` set back. -/
@@ -636,13 +638,13 @@ theorem law_meanDefer_of (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code
     {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b k = none) (hbn : env.need b = some bNed)
     (CORE : ∀ subNed, (flattenNeed subNed).Nodup → needToOrd subNed = bNed → NoPNN subNed →
-      DeferLaw E AnySoft (meanDeferEnd snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed
+      DeferLaw E (EnvIf Ev env.need) (meanDeferEnd snd (runLCS2 env snd sup p) (runLCS2 env snd sup q) p q b body bNed
         subNed) env code sup (Nomm.mean p b q body k) subNed) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runLCS2_meanDefer env snd sup p b q body k bNed hk hbn]
-  exact ⟨defer_flat env snd code PreOK.any hE _ _ p q b body k bNed CORE,
-    defer_next env snd code PreOK.any hE _ _ p q b body k bNed CORE⟩
+  exact ⟨defer_flat env snd code PreOK.envIf hE _ _ p q b body k bNed CORE,
+    defer_next env snd code PreOK.envIf hE _ _ p q b body k bNed CORE⟩
 
 /-- **The law of the deferred `[%mean p b q body k]` whose trap is sound, `mono` `|`** (sub-form 3 of
 SPEC-CASES 6.9 when `+sound` of `p` and the need of the arm holds: no soft call), whatever soft calls are open,
@@ -652,12 +654,12 @@ theorem law_meanDefer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
     (hen : EnvOK env snd code) (sup : Option Nomm) (p : Nomm) (b : Bell) (q : Nomm) (body : Noun)
     (k : Option Noun) (bNed : NeedOrd) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hk : meanKonst env b k = none) (hbn : env.need b = some bNed) (hs : snd p bNed = true)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup p) env code sup p)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup p) env code sup p)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) :=
   law_meanDefer_of env snd code sup p b q body k bNed hE hk hbn (fun _ hnd hord hnn =>
-    defer_sound env snd code PreOK.any hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
+    defer_sound env snd code PreOK.envIf hE hen _ _ p q b body k hp.next hq.next hs (hen.nolax b _ hbn) hnd hord
       hnn)
 
 /-- **(TRAP-CELL)**: the product of the trap formula `p` of a `%mean` with the bell `b` is no atom at an axis

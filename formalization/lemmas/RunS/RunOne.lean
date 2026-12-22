@@ -27,6 +27,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## `+re` -/
@@ -296,14 +298,14 @@ theorem one_flat (env : CallEnv) (code : Bell → Option Nomm)
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `|`.** -/
 theorem run_one_flat (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) {G : GenSf TM → Lazy LS → Prop} (hG0 : ∀ s sur, G s (ofSure sur)) :
-    RunLaw G env snd code sup (Nomm.n1 k) := by
+    RunLaw Ev G env snd code sup (Nomm.n1 k) := by
   intro goal region sa sb nex h hflat
   have h' : liftS (runLCX env (callL env) Option.none sup (Nomm.n1 k) goal region) sa = some (nex, sb) := by
     cases goal with
     | next laz th => cases hflat
     | done => simpa [runLCS2, runLC, runLCG] using h
     | pick z o => simpa [runLCS2, runLC, runLCG] using h
-  exact one_flat env code _ _ sup k PreOK.any hG0 goal region sa sb nex h' hflat
+  exact one_flat env code _ _ sup k PreOK.envIf hG0 goal region sa sb nex h' hflat
 
 /-- **(RUN) for `[%1 k]` toward a goal without a need, `mono` `&`.** -/
 theorem run_one_flat_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

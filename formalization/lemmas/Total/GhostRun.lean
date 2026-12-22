@@ -48,7 +48,7 @@ theorem naryOK_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (
       ∃ sf, Cls (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (Drv.tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+      capeNorm S.cape = true ∧ SoftOwed S) :
     RunSpec.NaryOK (Drv.tabNeed c) T.code b nm s := by
   rcases compileAll_src_start h b s hg with ho | ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩
   · rw [hnew] at ho
@@ -87,8 +87,8 @@ theorem naryOK_of_run_made {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (
       rw [htb'] at hn'
       cases hn'
       exact hcok.nary e.b out.str hg
-    · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
-      exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb'⟩
+    · obtain ⟨h1, h3⟩ := hrest e he hk rfl out pes S
+      exact ⟨h1, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb'⟩
 
 /-! ## The step of the ghost table -/
 
@@ -147,7 +147,7 @@ theorem naryOK_ghost_step {T : Drv.Tab} (hhot : ∀ a, T.hot a = Option.none) (h
     (hrest : ∀ b nm, Drv.get c0.nary b = Option.none → T.inl b = some nm → ∀ e ∈ log, e.kind = Kind.done → e.b = b →
       ∀ (out : MemOut TM) (pes : Option NeedOrd)
         (S : MemberSteps (ovr (e.env T) b (Drv.tabNeed c b)) (sndOf T.code) b nm pes out.str),
-        capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (Drv.tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
+        capeNorm S.cape = true ∧ SoftOwed S) :
     ∀ b s nm, gjoin c.nary Q b = some s → T.inl b = some nm →
       RunSpec.NaryOK (gneed (gjoin c.nary Q)) T.code b nm s := by
   have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)

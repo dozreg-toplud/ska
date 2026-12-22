@@ -40,6 +40,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- `+past-if` does not read `re-gen` and does not change it. -/
@@ -348,9 +350,9 @@ theorem dyn_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell 
 theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hen : EnvOK env snd code)
     (rh rq : CGoalL LS → List Nat → CMS TM (NextL LS)) (tag : Nat) (h q : Nomm) (body : Noun) (sup : Option Nomm)
-    (hdy : hintDynamic tag = true) (hh : RunLawNG (Ents E) AnySoft rh env code sup h)
-    (hq : RunLawNG (Ents E) AnySoft rq env code sup q) :
-    RunLawNG (Ents E) AnySoft (hintDynS snd rh rq tag q body) env code sup (Nomm.n11d tag h q body) := by
+    (hdy : hintDynamic tag = true) (hh : RunLawNG (Ents E) (EnvIf Ev env.need) rh env code sup h)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) rq env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (hintDynS snd rh rq tag q body) env code sup (Nomm.n11d tag h q body) := by
   intro laz th region sa sb nex hr hps hok hG hg hS
   unfold hintDynS at hr
   obtain ⟨nx, s0, hsn, hr⟩ := bind_some hr
@@ -364,7 +366,7 @@ theorem dyn_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nb, s4, h3, hr⟩ := bind_some hr
   obtain ⟨prol, s5, h5, hr⟩ := bind_some hr
   obtain ⟨nt, s6, h6, h7⟩ := bind_some hr
-  exact dyn_core env snd code PreOK.any hE hen rh rq tag h q body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6
+  exact dyn_core env snd code PreOK.envIf hE hen rh rq tag h q body hdy hh hq hps hok hG hg hS h1 h2 h2q h3 h5 h6
     ((twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7)
 
 /-- **The same at `mono` `&`**, from a state with no soft call open. -/
@@ -418,13 +420,13 @@ whatever soft calls are open, in every class of needs given entry by entry: from
 theorem law_hintDyn (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (hen : EnvOK env snd code) (sup : Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
     {E : GenSf TM → Req → Prop} (hE : EntClass E) (hdy : hintDynamic tag = true)
-    (hp : Law (Ents E) AnySoft (runLCS2 env snd sup hh) env code sup hh)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
+    (hp : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup hh) env code sup hh)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup
       (Nomm.n11d tag hh q body) := by
   rw [runLCS2_hintDyn env snd sup tag hh q body hdy]
   have hn := dyn_nextS env snd code hE hen _ _ tag hh q body sup hdy hp.next hq.next
-  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any (fun goal region sa r h => ?_) hn, hn⟩
+  refine ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf (fun goal region sa r h => ?_) hn, hn⟩
   unfold hintDynS at h
   obtain ⟨nz, s1, hsn, h⟩ := bind_some h
   refine ⟨nz, s1, hsn, ?_⟩

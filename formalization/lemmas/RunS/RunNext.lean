@@ -662,7 +662,7 @@ theorem NoSoftEnt.of_none {s : GenSf TM} (hok : StOK s) (h : SoftNone s) (laz : 
     rw [h p.o] at this; cases this
 
 /-- (RUN) for the nomm `nm` compiled by `run`, toward every goal with a need in the class `G`, from every
-well-formed state and goal that meets `pre` (`AnySoft` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
+well-formed state and goal that meets `pre` (`(EnvIf Ev env.need)` at `mono` `|`, `SoftNone` at `mono` `&`): the final state
 meets `pre`, `PostN` and `RunEqN`, and the need handed back is in the class `G` again. -/
 def RunLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run : CGoalL LS → List Nat → CMS TM (NextL LS))
     (env : CallEnv) (code : Bell → Option Nomm) (sup : Option Nomm) (nm : Nomm) : Prop :=
@@ -672,14 +672,14 @@ def RunLawNG (G : GenSf TM → Lazy LS → Prop) (pre : GenSf TM → Prop) (run 
       pre sb ∧ PostN sa sb laz th region nex ∧ RunEqN env code sup nm laz th sa sb nex ∧ G sb nex.laz
 
 /-- **(RUN) for a nomm toward every goal with a need**, `mono` `|` (`runLCS2`), whatever soft calls are open. -/
-def RunLawN (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+def RunLawN (Ev : Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNG AnyEnt AnySoft (runLCS2 env snd sup nm) env code sup nm
+  RunLawNG AnyEnt (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
 
 /-- The same toward the goals whose need has no entry at a soft label. -/
-def RunLawN0 (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
+def RunLawN0 (Ev : Prop) (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (nm : Nomm) : Prop :=
-  RunLawNG NoSoftEnt AnySoft (runLCS2 env snd sup nm) env code sup nm
+  RunLawNG NoSoftEnt (EnvIf Ev env.need) (runLCS2 env snd sup nm) env code sup nm
 
 /-- The same at `mono` `&` (`runLCHR`), from a state with no soft call open. -/
 def RunLawNH (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)

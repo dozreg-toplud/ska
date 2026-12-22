@@ -36,6 +36,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. Axes -/
@@ -2170,9 +2172,9 @@ theorem zero_law {E : GenSf TM → Req → Prop} (hE : EntClass E) {pre : GenSf 
 entry. -/
 theorem law_zero (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (ax : Nat) {E : GenSf TM → Req → Prop} (hE : EntClass E) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n0 ax)) env code sup (Nomm.n0 ax) := by
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n0 ax)) env code sup (Nomm.n0 ax) := by
   rw [runLCS2_zero]
-  exact zero_law hE PreOK.any env code ax
+  exact zero_law hE PreOK.envIf env code ax
 
 theorem cms_bind_congr {α β : Type} (m : CMS TM α) (f g : α → CMS TM β) (s : GenSf TM)
     (h : ∀ a s', m s = some (a, s') → f a s' = g a s') : (m >>= f) s = (m >>= g) s := by

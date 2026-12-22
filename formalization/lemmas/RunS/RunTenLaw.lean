@@ -27,6 +27,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-- **(RUN) for the edit `[%10 [a v] q]` toward `[%next laz th]`, `mono` `|`** (`runLCS2`), whatever soft calls
@@ -34,9 +36,9 @@ are open, in every class of needs with (PIECE): from the laws of `v` and `q` tow
 theorem ten_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (a : Nat) (v q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hv : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup v) env code sup v)
-    (hq : RunLawNG (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n10 a v q)) env code sup (Nomm.n10 a v q) := by
+    (hv : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup v) env code sup v)
+    (hq : RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n10 a v q)) env code sup (Nomm.n10 a v q) := by
   intro laz th region sa sb nex h hps hok G gE hst
   rw [runLCS2] at h
   obtain ⟨nx, s0, hg, h⟩ := bind_some h
@@ -47,7 +49,7 @@ theorem ten_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
   obtain ⟨nexFol0, s4, h3, h⟩ := bind_some h
   obtain ⟨nexFol, s5, h4, h⟩ := bind_some h
   obtain ⟨nexSub, s6, h5, h6⟩ := bind_some h
-  exact ten_next env code PreOK.any hE (fun s q _ _ h => hEP s q h) _ _ a v q hv hq region hok hps G gE hst h1 h2
+  exact ten_next env code PreOK.envIf hE (fun s q _ _ h => hEP s q h) _ _ a v q hv hq region hok hps G gE hst h1 h2
     h3 h4 h5
     ((twin_copyLS (D := fun _ => False) nexSub nexFol.laz).toLift h6)
 
@@ -56,9 +58,9 @@ with (PIECE), from the laws of `v` and `q`. -/
 theorem law_ten (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (a : Nat) (v q : Nomm) {E : GenSf TM → Req → Prop} (hE : EntClass E)
     (hEP : ∀ s q, E s q → PieceQ s q)
-    (hv : Law (Ents E) AnySoft (runLCS2 env snd sup v) env code sup v)
-    (hq : Law (Ents E) AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n10 a v q)) env code sup (Nomm.n10 a v q) := by
+    (hv : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup v) env code sup v)
+    (hq : Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n10 a v q)) env code sup (Nomm.n10 a v q) := by
   have hn := ten_nextS env snd code sup a v q hE hEP hv.next hq.next
   -- the run begins with `+simple-next` and goes on as the run toward what it handed back
   have hrun : ∀ (goal : CGoalL LS) (region : List Nat) (sa : GenSf TM) r,
@@ -71,7 +73,7 @@ theorem law_ten (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell �
     refine ⟨nz, s1, hg, ?_⟩
     rw [runLCS2]
     exact h'
-  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.any hrun hn, hn⟩
+  exact ⟨flat_of_simple (fun s sur => Ents.ofSure E s sur) PreOK.envIf hrun hn, hn⟩
 
 /-! ## The edit at `mono` `&` -/
 

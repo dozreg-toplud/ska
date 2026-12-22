@@ -47,6 +47,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. A nomm that is run as another -/
@@ -314,8 +316,8 @@ theorem hinted_hintD (cod : Bell → Option Bool) (tag : Nat) (hh q : Nomm) (bod
 `q`. -/
 theorem law_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (tag : Nat) (q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintStatic tag = false)
-    (hq : Law G AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
+    (hq : Law G (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
   rw [runLCS2_hintPlain env snd sup tag q body ht]
   exact Law.sameAs (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommF_hintS code tag q body) hq
 
@@ -331,8 +333,8 @@ theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
 the law of `q`: the code does not run `h`, which returns by (SAFE). -/
 theorem law_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (tag : Nat) (hh q : Nomm) (body : Noun) {G : GenSf TM → Lazy LS → Prop} (ht : hintDynamic tag = false)
-    (hs : safeNomm hh = true) (hq : Law G AnySoft (runLCS2 env snd sup q) env code sup q) :
-    Law G AnySoft (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
+    (hs : safeNomm hh = true) (hq : Law G (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
+    Law G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
   rw [runLCS2_hintSafe env snd sup tag hh q body ht hs]
   exact Law.sameAs (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
     (nommF_hintSafe code tag hh q body ht hs) hq

@@ -31,6 +31,8 @@ open Formalization.SkaModel.Raw.SectCountCheck
 open Formalization.Compiler (TreapMap)
 open Lazy
 
+variable {Ev : Prop}
+
 variable {σ : Type}
 
 /-! ## 1. Helpers -/
@@ -168,7 +170,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     (hsh : ∀ q ∈ entries (A 0) laz whole, ShQ sa q) (hkeys : KeysOK laz)
     (region : List Nat) :
     PostN sa sb laz th region ⟨ofSure Sure.bunt, jmp0 o⟩ ∧
-      RunEqN env code sup (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ := by
+      RunEqN env code sup (Nomm.n1 k) laz th sa sb ⟨ofSure Sure.bunt, jmp0 o⟩ ∧ RecK sa sb := by
   have hdom : SoftDom sa := hok.dom
   cases th with
   | mk targs tt =>
@@ -271,6 +273,11 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
   have hgb_bo : sb.g.bo = sa.g.bo + 1 := wk.bo
   have hsoft : ∀ x, HoonMap.get sb.soft x =
       (HoonMap.get sa.soft x).map fun e => { e with req := R x ++ e.req } := wk.soft
+  have hRK : RecK sa sb := fun x c' hc' => by
+    rw [hsoft x] at hc'
+    cases hc0 : HoonMap.get sa.soft x with
+    | none => rw [hc0] at hc'; cases hc'
+    | some c => rw [hc0] at hc'; cases hc'; exact ⟨c, rfl, rfl, rfl, rfl⟩
   have hsofp : ∀ l, HoonMap.get sb.sofp l =
       if l ∈ (about k sa.g.bo laz whole).map (·.o) then none else HoonMap.get sa.sofp l := wk.sofp
   have hHge : ∀ x, ∀ q ∈ H x, sa.g.re ≤ q.1 := fun x q hq => (wk.hreg x q hq).1
@@ -403,7 +410,7 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
     case regs => intro r hr; rw [lazyRegs_bunt] at hr; cases hr
     case nodup => show (lazyRegs (ofSure (Sure.bunt : Sure LS))).Nodup; rw [lazyRegs_bunt]; exact List.nodup_nil
     case ncond => intro r hr; rw [lazyRegs_bunt] at hr; cases hr
-  refine ⟨hpost, ?_⟩
+  refine ⟨hpost, ?_, hRK⟩
   -- (RUN)
   intro σ w subj rs fuel f hW hN hRA hLA _ _ _ hS
   refine ⟨whole, ?_⟩
@@ -737,42 +744,42 @@ theorem mede_nextS (env : CallEnv) (code : Bell → Option Nomm) (sup : Option N
 each call against `env`), `mono` `|`, whatever soft calls are open. -/
 theorem one_next_P (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) :
-    RunLawNG (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
+    RunLawNG (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
   intro laz th region sa sb nex h hd hok hG hE hpre
   simp only [runLCS2] at h
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
-  obtain ⟨hA, hB⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE.piece
+  obtain ⟨hA, hB, hK⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE.piece
     (fun q hq => (EntClass.piece env.need).sh _ _ (hE q hq)) (hpre.keys laz (by simp [goalNeeds])) region
-  exact ⟨trivial, hA, hB, Ents.ofSure _ _ _⟩
+  exact ⟨PreOK.envIf _ _ hK hd, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- **M4: the law of `[%1 k]`, `mono` `|`, in the class of the round** (`PieceE env.need`), with no premise,
 whatever soft calls are open. -/
 theorem law_oneP (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (k : Noun) :
-    Law (Ents (PieceE env.need)) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
+    Law (Ents (PieceE env.need)) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
   ⟨run_one_flat env snd code sup k (Ents.ofSure _), one_next_P env snd code sup k⟩
 
 /-- **M4 in every class of entries that has (PIECE) and the record against `env`** (thirty-third run,
 2026-12-21): `one_next_P` reads the class only through `PieceE`, and hands back a need with no entry. -/
 theorem one_next_E (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
     (sup : Option Nomm) (k : Noun) {E : GenSf TM → Req → Prop} (hEP : ∀ s q, E s q → PieceE env.need s q) :
-    RunLawNG (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
+    RunLawNG (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) := by
   intro laz th region sa sb nex h hd hok hG hE hpre
   simp only [runLCS2] at h
   obtain ⟨o, s2, h1, h2⟩ := bind_some h
   have h2' : some ((⟨ofSure Sure.bunt, jmp0 o⟩ : NextL LS), s2) = some (nex, sb) := h2
   cases h2'
   have hE' : Ents (PieceE env.need) sa laz := fun q hq => hEP _ _ (hE q hq)
-  obtain ⟨hA, hB⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE'.piece
+  obtain ⟨hA, hB, hK⟩ := mede_nextS env code sup k laz th sa sb o h1 hok hG hE'.piece
     (fun q hq => (EntClass.piece env.need).sh _ _ (hE' q hq)) (hpre.keys laz (by simp [goalNeeds])) region
-  exact ⟨trivial, hA, hB, Ents.ofSure _ _ _⟩
+  exact ⟨PreOK.envIf _ _ hK hd, hA, hB, Ents.ofSure _ _ _⟩
 
 /-- The law of `[%1 k]`, `mono` `|`, in every class of entries that has (PIECE) and the record against `env`. -/
 theorem law_oneE (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm) (sup : Option Nomm)
     (k : Noun) {E : GenSf TM → Req → Prop} (hEP : ∀ s q, E s q → PieceE env.need s q) :
-    Law (Ents E) AnySoft (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
+    Law (Ents E) (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n1 k)) env code sup (Nomm.n1 k) :=
   ⟨run_one_flat env snd code sup k (Ents.ofSure _), one_next_E env snd code sup k hEP⟩
 
 end Formalization.SkaModel.RunSpec
