@@ -167,6 +167,7 @@ import lemmas.Total.GFree
 import lemmas.Total.GFreeReg
 import lemmas.Total.GhostRun
 import lemmas.Total.Glue
+import lemmas.Total.GMerge
 import lemmas.Total.GSwap
 import lemmas.Total.InlCache
 import lemmas.Total.Inlined
@@ -182,6 +183,7 @@ import lemmas.Total.KerfProof
 import lemmas.Total.KerfShape
 import lemmas.Total.LaxOrd
 import lemmas.Total.LiftS
+import lemmas.Total.MergeMid
 import lemmas.Total.MsgKept
 import lemmas.Total.NaryC
 import lemmas.Total.NaryWire
@@ -319,10 +321,12 @@ import lemmas.Total.SoftConsCold
 import lemmas.Total.SoftCutStatic
 import lemmas.Total.SoftFold
 import lemmas.Total.SoftRe
+import lemmas.Total.SoftStepCall
 import lemmas.Total.SoftStepCases
 import lemmas.Total.SoftStepCut
 import lemmas.Total.SoftStepNoTry
 import lemmas.Total.SoftStepTail
+import lemmas.Total.SoftStepTries
 import lemmas.Total.SoftWalkReg
 import lemmas.Total.StartCache
 import lemmas.Total.StartWhole

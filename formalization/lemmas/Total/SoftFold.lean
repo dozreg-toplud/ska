@@ -1,4 +1,5 @@
 import lemmas.Total.FinishMid
+import lemmas.Total.TermSoft
 import lemmas.RunS.RunSoftPre
 
 /-!
@@ -142,7 +143,9 @@ theorem headInj_of {need : Bell → Option NeedOrd} {s : GenSf TM} (hA : AllOK n
 
 /-- **The invariant of the open calls at the state behind `+coerce-lazy`** (not ours: the finish track's
 `walk_s3`, `lemmas/Fin/FinPre.lean`, gives it from the entry invariant of the walk at s1 and the checked walk
-not failing). -/
+not failing).  Since run twenty-four with the third conjunct of `walk_s3`: `StartOK` of every open call at the
+entry jump (the entry is no block of a bond and no `last`, and the epilogue of a deferred `%mean` is not reached
+from it without passing the block of the bond, (EPI-DOM)). -/
 def SoftPre : Prop :=
   ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
@@ -150,7 +153,8 @@ def SoftPre : Prop :=
     runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
-    ∃ P, PreR env.need s3 P ∧ TriesAll s3
+    ∃ P, PreR env.need s3 P ∧ TriesAll s3 ∧
+      ∀ x e, HoonMap.get s3.soft x = some e → StartOK ⟨s3.g, s3.soft, HoonMap.empty⟩ x e (jmp0 nex.th.there)
 
 /-- **One `softEmit`**: from a state of the invariant of the open calls with no soft label, whose view has
 `MidN`, the code behind the `softEmit` of an open call has `MidN` in the view of the calls left open. -/
@@ -158,6 +162,7 @@ def SoftStepN : Prop :=
   ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
     (g' : Comp.Gen TM),
     AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e →
+    TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
     MidN s.g ent giv (reqOps s.soft) → softEmit o e s.g = some ((), g') →
     MidN g' ent giv (reqOps (HoonMap.del s.soft o))
 
@@ -166,12 +171,14 @@ def SoftStepN : Prop :=
 theorem softDoneL_mid (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : Nat) (giv : List Nat) :
     ∀ (l : List (Nat × SoftCall)) (s : GenSf TM) (gF : Comp.Gen TM),
     AllOK need s → (∀ x, HoonMap.get s.sofp x = none) → (l.map (·.1)).Nodup →
-    (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → MidN s.g ent giv (reqOps s.soft) →
+    (∀ x e, HoonMap.get s.soft x = some e ↔ (x, e) ∈ l) → TermL s.g.blocks s.g.bo →
+    (∀ x ∈ l, SoftEnt False s.g (fun _ => 0) x.2) →
+    (∀ x e, HoonMap.get s.soft x = some e → StartOK s x e (jmp0 ent)) → MidN s.g ent giv (reqOps s.soft) →
     softDoneL softEmit l s.g = some ((), gF) → MidN gF ent giv (fun _ => []) := by
   intro l
   induction l with
   | nil =>
-    intro s gF hA _ _ hmem hM hD
+    intro s gF hA _ _ hmem _ _ _ hM hD
     have hD' : some ((), s.g) = some ((), gF) := hD
     cases hD'
     rw [reqOps_noCall (sf := s.soft) fun x => by
@@ -181,14 +188,26 @@ theorem softDoneL_mid (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : N
     exact hM
   | cons a rest ih =>
     obtain ⟨o, e⟩ := a
-    intro s gF hA hnl hnd hmem hM hD
+    intro s gF hA hnl hnd hmem hl hSE hst hM hD
     have hD' : (softEmit o e >>= fun _ => softDoneL softEmit rest) s.g = some ((), gF) := hD
     obtain ⟨⟨⟩, g1, e1, e2⟩ := bindC_some hD'
     have he := (hmem o e).2 List.mem_cons_self
     have hA1 : AllOK need (hyb s o g1) := allOK_hyb hA hnl he e1
     have hnd' := List.nodup_cons.1 hnd
-    refine ih (hyb s o g1) gF hA1 hnl hnd'.2 (fun x e' => ⟨fun h => ?_, fun hx => ?_⟩)
-      (hS need s ent giv o e g1 hA hnl he hM e1) e2
+    obtain ⟨B1, r1, I1⟩ := softEmit_inv (rk := False) (Q := fun _ => True) (r := fun _ => 0) e1 hM.live hl
+      (fun h => h.elim) (hSE (o, e) List.mem_cons_self) (fun _ _ _ => ⟨fun _ _ => trivial, fun _ _ => trivial⟩)
+      (fun _ _ => trivial) (fun _ => trivial)
+    obtain ⟨π, hW⟩ := softEmit_wok hA.sok he e1
+    have H : HStep need s o e π g1 := ⟨hA, he, hnl, hW⟩
+    have hlt : (jmp0 ent).there < s.g.bo := by
+      obtain ⟨b, hb, -⟩ := hM.ent
+      exact (hl.lab _ _ hb).2
+    refine ih (hyb s o g1) gF hA1 hnl hnd'.2 (fun x e' => ⟨fun h => ?_, fun hx => ?_⟩) I1.loc
+      (fun x hx => (by
+        have E := (hSE x (List.mem_cons_of_mem _ hx)).lift I1 hl
+        exact ⟨E.out, E.plain, E.last, fun h => h.elim⟩))
+      (fun o2 e2 h2 => H.start (H.other h2).1 (H.other h2).2 hlt (hst o2 e2 (H.other h2).2))
+      (hS need s ent giv o e g1 hA hnl he hl hst hM e1) e2
     · rw [hyb_soft] at h
       split at h
       · cases h
@@ -202,7 +221,15 @@ theorem softDoneL_mid (hS : SoftStepN) {need : Bell → Option NeedOrd} (ent : N
 /-- **`SoftMid` from the invariant of the open calls at s3 and the step of one `softEmit`.** -/
 theorem softMid_of_step (hP : SoftPre) (hS : SoftStepN) : SoftMid := by
   intro env code nm nex s1 cape nedF g2 s3 g3 hsof hh hc ha hrun hpre hcol hco hM hD
-  obtain ⟨P, hR, hT⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨P, hR, hT, hst⟩ := hP env code nm nex s1 cape nedF g2 s3 hsof hh hc ha hrun hpre hcol hco
+  obtain ⟨nex', s1', nedF', g2', bak, sur, hrun', -, hcol', -, -, -, -, -, -, -, hres⟩ :=
+    memberRes_ret hsof hh hc ha cape (A 0)
+  rw [hrun] at hrun'
+  cases hrun'
+  rw [hcol] at hcol'
+  cases hcol'
+  obtain ⟨-, T3, -, -⟩ := member_term hsof hh hc ha hres hco
+  have hSE := member_softEnt hsof hh hc ha hres hco (rk := False) (rank := fun _ => 0) (fun h => h.elim)
   have hA : AllOK env.need ⟨s3.g, s3.soft, HoonMap.empty⟩ :=
     (hR.allOK hT).noLab fun l => HoonMap.get_empty l
   unfold Comp.softDone at hD
@@ -218,7 +245,7 @@ theorem softMid_of_step (hP : SoftPre) (hS : SoftStepN) : SoftMid := by
       (by
         rw [List.nodup_iff_pairwise_ne, List.pairwise_map]
         exact (TreapMap.tap_pairwise s3.soft).imp fun h => h.1)
-      (fun x e => (TreapMap.mem_tap s3.soft x e).symm) hM hl
+      (fun x e => (TreapMap.mem_tap s3.soft x e).symm) T3.loc hSE hst hM hl
 
 /-! ## The step of a call without a recorded request -/
 

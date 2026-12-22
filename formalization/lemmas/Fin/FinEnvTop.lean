@@ -67,7 +67,7 @@ theorem naryOK_of_ev {T : Tab} (e : Ev) {need : Bell → Option NeedOrd} {b : Be
     (hen : EnvOK (e.env T) (sndOf T.code) T.code) (hsr : SureRead (e.env T) T.code)
     (hcl : Cls (e.env T) (sndOf T.code) T.code false sf none nm)
     (hrest : ∀ (pes : Option NeedOrd) (S : MemberSteps (e.env T) (sndOf T.code) b nm pes out.str),
-      capeNorm S.cape = true ∧ SoftOwed S ∧
+      capeNorm S.cape = true ∧
       (pes.isSome = true → (e.env T).need b = some out.str.need)) :
     NaryOK need T.code b nm out.str :=
   ⟨e.env T, sndOf T.code, sf, e.keep, was, prev, topB, out, hle, hen, hsr, hcl, hm, rfl, hrest⟩

@@ -321,7 +321,7 @@ theorem naryOK_of_run_tabP {L : LongB M} {j : JX M R} (hP : InvP L j) {fS : SccF
     (hrest : ∀ e ∈ log, e.kind = Kind.done → e.b = b → ∀ (out : MemOut TM) (pes : Option NeedOrd)
       (S : MemberSteps (ovr (e.env (tabX fS L j sccs scc inl)) b (tabNeed c b))
         (sndOf (tabX fS L j sccs scc inl).code) b nm pes out.str),
-      capeNorm S.cape = true ∧ SoftOwed S) :
+      capeNorm S.cape = true) :
     NaryOK (tabNeed c) (tabX fS L j sccs scc inl).code b nm s :=
   naryOK_of_run_pure_start (tabX_hot fS L j sccs scc inl) (codeOKS_tabX hP.invK fS j sccs scc inl).toCodeOK
     (sockNorm_tabX hP.invK.invB fS j sccs scc inl) (pureTab_tabX hP fS sccs scc inl) (inlAnnot_tabX hP.invK hi hT)

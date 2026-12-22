@@ -34,16 +34,20 @@ def HasTries (s : GenSf TM) (e : SoftCall) : Prop :=
     softCutsM axs e.sur e.b.less e.req.reverse [] [] ([], []) s.g = some ((opsC, topsC), g1) ∧
     softTriesP topsC ≠ []
 
-/-- **One `softEmit` of an open call with tries, of the kind `kin`.**  NOT proved for any kind. -/
+/-- **One `softEmit` of an open call with tries, of the kind `kin`**, at a state with (TERM) on single blocks and
+`StartOK` of every open call at the entry jump.  Proved for the kinds 0 and 1 (`softStepTries01`,
+`SoftStepTries.lean`); NOT proved for the kind 2. -/
 def SoftStepTriesK (kin : Nat → Prop) : Prop :=
   ∀ (need : Bell → Option NeedOrd) (s : GenSf TM) (ent : Nat) (giv : List Nat) (o : Nat) (e : SoftCall)
     (g' : Comp.Gen TM),
     AllOK need s → (∀ l, HoonMap.get s.sofp l = none) → HoonMap.get s.soft o = some e → e.req ≠ [] →
     HasTries s e → kin e.kin →
+    TermL s.g.blocks s.g.bo → (∀ x e', HoonMap.get s.soft x = some e' → StartOK s x e' (jmp0 ent)) →
     MidN s.g ent giv (reqOps s.soft) → softEmit o e s.g = some ((), g') →
     MidN g' ent giv (reqOps (HoonMap.del s.soft o))
 
-/-- **The step with tries of a call or a tail call** (kinds 0 and 1): a NAMED PREMISE, not proved. -/
+/-- **The step with tries of a call or a tail call** (kinds 0 and 1): a theorem since run twenty-four
+(`softStepTries01`, `SoftStepTries.lean`). -/
 def SoftStepTries01 : Prop := SoftStepTriesK fun k => k ≠ 2
 
 /-- **The step with tries of a deferred `%mean`** (kind 2): a NAMED PREMISE, not proved (provable as stated only
@@ -52,13 +56,13 @@ def SoftStepTries2 : Prop := SoftStepTriesK fun k => k = 2
 
 /-- **`SoftStepN` from the two steps with tries**: the calls with no request and with no try are theorems. -/
 theorem softStepN_of_tries (h01 : SoftStepTries01) (h2 : SoftStepTries2) : SoftStepN := by
-  intro need s ent giv o e g' hA hl he hM hE
+  intro need s ent giv o e g' hA hl he hterm hst hM hE
   by_cases hr : e.req = []
   · exact softStep_noreq hA he hr hM hE
   · by_cases ht : HasTries s e
     · by_cases hk : e.kin = 2
-      · exact h2 need s ent giv o e g' hA hl he hr ht hk hM hE
-      · exact h01 need s ent giv o e g' hA hl he hr ht hk hM hE
+      · exact h2 need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
+      · exact h01 need s ent giv o e g' hA hl he hr ht hk hterm hst hM hE
     · refine softStep_notry hA he hr (fun axs opsC topsC g1 hax hc => ?_) hM hE
       cases hn : softTriesP topsC with
       | nil => rfl
