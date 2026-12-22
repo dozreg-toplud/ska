@@ -20,6 +20,15 @@ The run of a poke compiles the SCCs of a plan in the order of the list and then 
 
 `WholeX` is stated on `CReach` of the code table; the scan keeps it because a bell with code reaches only bells
 with code, through entries that the scan keeps (`wholeX_scan`).
+
+* **`sccArmX_whole`**, **`unaryArmX_whole`**: the two compile arms of the instance keep `WholeX` (an SCC of a plan
+  is a class: `planX_cls`; (L-ORDER) of the plans with nothing in the cache: `planX_order`);
+* **`InvXW`**: `InvXS` and `WholeX`; **`stepKeepsW`**, **`direKeepsW`**, **`fullKeepsW`**, **`fastKeepsW`**,
+  **`reachI_invW`**: every state of the full model-level reach has it;
+* **`startWhole`**, **`startWhole_plan`**: FIN's `Whole (cacheOf st.cache) so.1` at the SCC of any bell and at
+  every SCC of a plan of the instance: the premise `hw` of `naryOK_of_run_start`.
+
+Premises of the instance theorems: those of `haltsI` (`env.registerFast = registerFastN`, (SOFT-RET), `WalkPre`).
 -/
 
 namespace Formalization.SkaModel.Total
@@ -391,5 +400,359 @@ theorem demandRun_whole {T : Drv.Tab} {n : Nat} {pl : List (List Bell × List Be
         exact Or.inr (key e he hx (wanted_root_edge h1 q.2 e he hx))
     · exact h1.elim
     · exact Or.inr (key e he hae hk)
+
+/-! ## The classes of the code table -/
+
+/-- **`Whole` on the classes of the code table**: with a bell, `nary.cache` has every bell that it reaches and
+that reaches it. -/
+def WholeX (code : M Bell (VarEntry M)) (nary : M Bell (Straight TM)) : Prop :=
+  ∀ a k, CReach code a k → CReach code k a → (Treap.get nary a).isSome = true → (Treap.get nary k).isSome = true
+
+theorem wholeX_empty (code : M Bell (VarEntry M)) : WholeX code (Treap.empty : M Bell (Straight TM)) :=
+  fun a k _ _ h => by simp [Treap.get_empty] at h
+
+/-- **The scan keeps `WholeX`**: the code table grows and keeps its old entries, and a bell with code reaches only
+bells with code. -/
+theorem wholeX_scan {code code' : M Bell (VarEntry M)} {nary : M Bell (Straight TM)}
+    (hold : ∀ b e, Treap.get code b = some e → Treap.get code' b = some e) (hin : CallsIn code)
+    (hK : ∀ b s, Treap.get nary b = some s → ∃ e, Treap.get code b = some e) (hw : WholeX code nary) :
+    WholeX code' nary := by
+  have hdn : ∀ a c, CReach code' a c → (∃ e, Treap.get code a = some e) →
+      CReach code a c ∧ ∃ e, Treap.get code c = some e := by
+    intro a c h
+    induction h with
+    | refl => exact fun ha => ⟨CReach.refl _, ha⟩
+    | step e _ ih =>
+      intro ha
+      obtain ⟨e0, he0⟩ := ha
+      obtain ⟨e', ha', hc⟩ := e
+      rw [hold _ e0 he0] at ha'
+      cases ha'
+      obtain ⟨h1, h2⟩ := ih (hin _ e0 _ he0 hc)
+      exact ⟨CReach.step ⟨e0, he0, hc⟩ h1, h2⟩
+  intro a k hak hka ha
+  obtain ⟨s, hs⟩ := Option.isSome_iff_exists.mp ha
+  obtain ⟨g1, gk⟩ := hdn a k hak (hK a s hs)
+  exact hw a k g1 (hdn k a hka gk).1 ha
+
+theorem sccIs_whole {code : M Bell (VarEntry M)} {sc : Bell → List Bell} (hs : SccIs code sc) {x a k : Bell}
+    (ha : a ∈ sc x) (hak : CReach code a k) (hka : CReach code k a) : k ∈ sc x := by
+  obtain ⟨h1, h2⟩ := (hs.1 x a).mp ha
+  exact (hs.1 x k).mpr ⟨h1.trans hak, hka.trans h2⟩
+
+theorem get_writeBack {α : Type} (l : Drv.Tbl α) (m : M Bell α) (k : Bell) :
+    Treap.get (writeBack l m) k = (Drv.get l k).or (Treap.get m k) := by
+  unfold writeBack
+  exact get_foldr_put m l k
+
+/-! ## The plans of the instance -/
+
+/-- (L-ORDER) of a plan of the instance, with nothing in the cache. -/
+theorem planX_order {lib : Lib} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
+    {func : Bell} {inl : M Bell Nomm} (hI : InvB lib L) (hcov : CallsCover L.code) (hin : CallsIn L.code)
+    (hS : SccsOK L.code sccs) (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j inl) (b : Bell) (P : Bell → Prop) :
+    ListOrder (tabX sccFuelX L j sccs scc inl)
+      (plan (tabX sccFuelX L j sccs scc inl) (ordX sccFuelX L j sccs scc) (Treap.tap L.code).length b) P := by
+  rw [tabX_eq hinl (sccX_sccT sccFuelX_ok hS hin hscc)]
+  have hs : SccIs L.code (sccX sccFuelX L sccs scc) := sccX_is sccFuelX_ok hS hin hscc
+  have e : tabX0 sccFuelX L j sccs scc =
+      withInl (scanTab L (flagX j) (fun b => Treap.get j.cole b))
+        (sccOrd (scanTab L (flagX j) (fun b => Treap.get j.cole b)) (sccX sccFuelX L sccs scc)) (rkOf L.code) :=
+    withInl_const hI hcov hs _ _ (Nat.le_refl _)
+  unfold ordX tab0X
+  rw [e]
+  exact plan_order (askRank_scan hI hcov hs _ _) _ b (rkOf_le L.code b) P
+
+/-- An SCC of a plan of the instance is the class of a bell. -/
+theorem planX_cls {T : Drv.Tab} {L : LongB M} {j : JX M R} {sccs : M Bell (M Bell Unit)} {scc : M Bell Unit}
+    (n : Nat) (b : Bell) :
+    ∀ so, so ∈ plan T (ordX sccFuelX L j sccs scc) n b → ∃ k, so.1 = sccX sccFuelX L sccs scc k := by
+  intro so hso
+  obtain ⟨k, -, rfl⟩ := plan_mem (T := T) (S := ordX sccFuelX L j sccs scc) (Q := fun _ => True)
+    (fun _ _ _ _ => trivial) n b trivial so hso
+  exact ⟨k, rfl⟩
+
+/-! ## The two compile arms keep `WholeX` -/
+
+/-- **`+compile-scc` of the instance keeps `WholeX`.** -/
+theorem sccArmX_whole {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
+    {scc : M Bell Unit} {b : Bell} {fC : UnaFuel M R} (hI : InvB lib L) (hcov : CallsCover L.code)
+    (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code b x ∧ CReach L.code x b)
+    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) {h : H}
+    {u : M Bell (Straight TM) × PokeM.Cache M TM (CRX M)} (hu : sccArmX sccFuelX fC scc L j h c = some u) :
+    WholeX L.code u.2.nary := by
+  unfold sccArmX at hu
+  cases hh : (tapKeys scc).head? with
+  | none =>
+    simp only [hh, Option.some.injEq] at hu
+    subst hu
+    exact hw
+  | some func =>
+    have hfm : func ∈ tapKeys scc := List.mem_of_mem_head? hh
+    obtain ⟨hf1, hf2⟩ := (hscc func).mp ((has_iff scc func).mpr ((mem_tapKeys scc func).mp hfm))
+    have hscc' : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func := fun x => by
+      rw [hscc x]
+      exact ⟨fun h => ⟨hf2.trans h.1, h.2.trans hf1⟩, fun h => ⟨hf1.trans h.1, h.2.trans hf2⟩⟩
+    have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc'
+    have ef : sccX sccFuelX L c.sccs scc func = tapKeys scc := by simp [sccX, hfm]
+    simp only [hh] at hu
+    obtain ⟨w, hw', rfl⟩ := Option.map_eq_some_iff.mp hu
+    unfold sccRunX at hw'
+    have hroots : ∀ x, x ∈ tapKeys scc → ∃ so, so ∈ plan (tabX sccFuelX L j c.sccs scc c.rest.inl)
+        (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length func ∧ x ∈ so.1 := fun x hx =>
+      ⟨ordX sccFuelX L j c.sccs scc func, plan_last _ _ _ func, by
+        show x ∈ sccX sccFuelX L c.sccs scc func
+        rw [ef]
+        exact hx⟩
+    intro a k hak hka ha
+    have ha0 : (Treap.get (writeBack w.1.nary c.nary) a).isSome = true := ha
+    rw [get_writeBack] at ha0
+    show (Treap.get (writeBack w.1.nary c.nary) k).isSome = true
+    rw [get_writeBack]
+    rcases isSome_or_elim ha0 with h1 | h1
+    · rcases demandScc_whole (planX_order hI hcov hin hS hscc' hinl func _) hroots hw' h1 with
+        h2 | ⟨so, hso, haso, hk⟩
+      · exact isSome_or_r (hw a k hak hka (tap_isSome h2))
+      · obtain ⟨x, ex⟩ := planX_cls _ func so hso
+        rw [ex] at haso
+        refine isSome_or_l (hk k ?_)
+        rw [ex]
+        exact sccIs_whole hs haso hak hka
+    · exact isSome_or_r (hw a k hak hka h1)
+
+/-- **`+compile-unary` of the instance keeps `WholeX`.** -/
+theorem unaryArmX_whole {lib : Lib} {L : LongB M} {j : JX M R} {c : PokeM.Cache M TM (CRX M)}
+    {scc : M Bell Unit} {func : Bell} {fU : UnaFuel M R} (hI : InvB lib L) (hcov : CallsCover L.code)
+    (hin : CallsIn L.code) (hS : SccsOK L.code c.sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach L.code func x ∧ CReach L.code x func)
+    (hinl : InlInv L j c.rest.inl) (hw : WholeX L.code c.nary) {h : H}
+    {u : (Straight TM × M Bell (Straight TM)) × PokeM.Cache M TM (CRX M)}
+    (hu : unaryArmX sccFuelX fU func scc L j h c = some u) : WholeX L.code u.2.nary := by
+  have hs : SccIs L.code (sccX sccFuelX L c.sccs scc) := sccX_is sccFuelX_ok hS hin hscc
+  unfold unaryArmX at hu
+  obtain ⟨w, hw', rfl⟩ := Option.map_eq_some_iff.mp hu
+  unfold unaryRunX at hw'
+  have ho : ListOrder (tabX sccFuelX L j c.sccs scc c.rest.inl)
+      (planU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) (Treap.tap L.code).length
+        func) (fun _ => False) := by
+    unfold planU
+    exact listOrder_flatMap _ _ (fun k _ P => planX_order hI hcov hin hS hscc hinl k P) _
+  have hcands : ∀ x, x ∈ asksU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc) func ++
+        asksOf (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc func) →
+      ∃ so, so ∈ planU (tabX sccFuelX L j c.sccs scc c.rest.inl) (ordX sccFuelX L j c.sccs scc)
+        (Treap.tap L.code).length func ∧ x ∈ so.1 := by
+    intro x hx
+    refine ⟨ordX sccFuelX L j c.sccs scc x, ?_, sccIs_self hs x⟩
+    unfold planU
+    exact List.mem_flatMap.mpr ⟨x, hx, plan_last _ _ _ x⟩
+  intro a k hak hka ha
+  have ha0 : (Treap.get (writeBack w.2.1.nary c.nary) a).isSome = true := ha
+  rw [get_writeBack] at ha0
+  show (Treap.get (writeBack w.2.1.nary c.nary) k).isSome = true
+  rw [get_writeBack]
+  rcases isSome_or_elim ha0 with h1 | h1
+  · rcases demandRun_whole ho hcands hw' h1 with h2 | ⟨h2, hk⟩ | ⟨so, hso, haso, hk⟩
+    · exact isSome_or_r (hw a k hak hka (tap_isSome h2))
+    · refine isSome_or_l (hk k ?_)
+      obtain ⟨g1, g2⟩ := (hscc a).mp ((has_iff scc a).mpr ((mem_tapKeys scc a).mp h2))
+      exact (mem_tapKeys scc k).mpr ((has_iff scc k).mp ((hscc k).mpr ⟨g1.trans hak, hka.trans g2⟩))
+    · have hso2 := hso
+      unfold planU at hso2
+      obtain ⟨x, -, hso'⟩ := List.mem_flatMap.mp hso2
+      obtain ⟨y, ey⟩ := planX_cls _ x so hso'
+      rw [ey] at haso
+      refine isSome_or_l (hk k ?_)
+      rw [ey]
+      exact sccIs_whole hs haso hak hka
+  · exact isSome_or_r (hw a k hak hka h1)
+
+/-! ## The invariant -/
+
+/-- **The invariant with `Whole`**: `InvXS`, and `nary.cache` holds whole classes of the code table. -/
+structure InvXW (lib : Lib) (RG : R → Prop) (st : CSt M TM (JX M R) H (CRX M)) : Prop where
+  inv : InvXS lib RG st
+  whole : WholeX st.long.code st.cache.nary
+
+theorem invXW_empty (lib : Lib) {RG : R → Prop} {reg : R} (hR : RG reg) (hot : H) :
+    InvXW lib RG (⟨⟨Treap.empty, Treap.empty, Treap.empty⟩, ⟨reg, Treap.empty, Treap.empty⟩, hot,
+      ⟨Treap.empty, Treap.empty, Treap.empty, ⟨Treap.empty, Treap.empty⟩⟩⟩ : CSt M TM (JX M R) H (CRX M)) where
+  inv := invXS_empty lib hR hot
+  whole := wholeX_empty _
+
+/-- **FIN's `Whole` of the cache of the driver at a state with `InvXW`**, at the SCC of any bell. -/
+theorem whole_of {lib : Lib} {RG : R → Prop} {st : CSt M TM (JX M R) H (CRX M)}
+    (hI : InvXW (M := M) (H := H) lib RG st) {sc : Bell → List Bell} (hs : SccIs st.long.code sc) (b : Bell) :
+    Drv.Whole (cacheOf st.cache) (sc b) := by
+  intro a ha h k hk
+  obtain ⟨a1, a2⟩ := (hs.1 b a).mp ha
+  obtain ⟨k1, k2⟩ := (hs.1 b k).mp hk
+  exact isSome_tap (hI.whole a k (a2.trans k1) (k2.trans a1) (tap_isSome h))
+
+/-- **The compile step of a poke keeps `InvXW` when it returns.** -/
+theorem stepKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+    (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {p : Straight TM × CSt M TM (JX M R) H (CRX M)} (h : compileStepF A opt st b m = some p) :
+    InvXW lib RG p.2 := by
+  refine ⟨stepKeepsS hA hsoft ho opt hI.inv h, ?_⟩
+  unfold compileStepF at h
+  obtain ⟨q, hq, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨p0, hp0, h⟩ := Option.bind_eq_some_iff.mp h
+  obtain ⟨s', -, h⟩ := Option.map_eq_some_iff.mp h
+  cases h
+  show WholeX st.long.code p0.2.nary
+  rw [hA.sccOf] at hq
+  have hq' : sccArmF (sccFuelX b st.long st.cache.sccs) b st.long st.cache.sccs = some q := hq
+  have hJ := hI.inv.inv.inv.inv
+  have hB := hJ.scan.invB
+  have hscc : ∀ x, Treap.has q.1 x = true ↔ CReach st.long.code b x ∧ CReach st.long.code x b := by
+    cases hg : Treap.get st.cache.sccs b with
+    | some s0 =>
+      have e : q = (s0, st.cache.sccs) := by
+        unfold sccArmF at hq'
+        simp only [hg, Option.some.injEq] at hq'
+        exact hq'.symm
+      subst e
+      exact hJ.sccs.cls b s0 hg
+    | none => exact (sccArmF_miss hJ.sccs.closed hJ.callsIn hg hq').1
+  have hT0 : SccT st.long.code (sccX sccFuelX st.long st.cache.sccs q.1) :=
+    sccX_sccT sccFuelX_ok hJ.sccs hJ.callsIn hscc
+  have hinl1 : InlInv st.long st.jets ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M)).rest.inl :=
+    hJ.inl
+  cases m with
+  | true =>
+    simp only [if_true] at hp0
+    unfold compiledMono at hp0
+    split at hp0
+    · cases hp0
+      exact hI.whole
+    · obtain ⟨u, hu, hp0⟩ := Option.map_eq_some_iff.mp hp0
+      cases hp0
+      rw [hA.unary] at hu
+      have hbc := (unaryArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu).1
+      obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hbc hq'
+      exact unaryArmX_whole (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hS' hcls hJ.inl hI.whole hu
+  | false =>
+    simp only [Bool.false_eq_true, if_false] at hp0
+    unfold compiledNary at hp0
+    split at hp0
+    · cases hp0
+      exact hI.whole
+    · rename_i hmiss
+      obtain ⟨u, hu, hp0⟩ := Option.bind_eq_some_iff.mp hp0
+      obtain ⟨s0, hs0, e⟩ := Option.map_eq_some_iff.mp hp0
+      cases e
+      rw [hA.scc] at hu
+      obtain ⟨k1, k2⟩ := sccArmX_keys (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hinl1 hT0 hu
+      have hbc : ∃ e, Treap.get st.long.code b = some e := by
+        rcases k1 b s0 (k2 b s0 hs0) with ⟨s1, hs1⟩ | hc
+        · cases hs1.symm.trans hmiss
+        · exact hc
+      obtain ⟨hS', hcls, -, -⟩ := sccArmF_keeps hJ.sccs hJ.callsIn hbc hq'
+      exact sccArmX_whole (c := ({ st.cache with sccs := q.2 } : PokeM.Cache M TM (CRX M))) hB hJ.cover hJ.callsIn hS' hcls hJ.inl hI.whole hu
+
+/-- **A `%dire` poke keeps `InvXW` when it returns.** -/
+theorem direKeepsW {A : Arms M TM (JX M R) H (CRX M)} (hA : StepArms A) {lib : Lib} {RG : R → Prop}
+    (hsoft : SoftRetX M R lib sccFuelX) (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} (hI : InvXW (M := M) (H := H) lib RG st) {b : Bell} {m : Bool}
+    {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
+    (hp : pokeSF A opt st (Ovum.dire b m) = some (out, st')) : InvXW lib RG st' := by
+  simp only [pokeSF] at hp
+  obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+  cases hp2
+  exact stepKeepsW hA hsoft ho opt hI hp1
+
+/-- **A `%full` poke keeps `InvXW` when it returns.** -/
+theorem fullKeepsW (A0 : Arms M TM (JX M R) H (CRX M)) {lib : Lib} {env : Env R}
+    {jet : H → JX M R → (Bell → Option Datum) → R → Bell → Bool} {fold frozen : Bool} {X : RegsX R}
+    {RG : R → Prop} (hfast : FastOK env RG) (hX : RegsOK RG X) (hsoft : SoftRetX M R lib sccFuelX)
+    (ho : OptInvX M R lib) (opt : Straight TM → Option (Straight TM))
+    {st : CSt M TM (JX M R) H (CRX M)} {s f : Noun} (hI : InvXW (M := M) (H := H) lib RG st)
+    {out : Prod TM} {st' : CSt M TM (JX M R) H (CRX M)}
+    (hp : pokeSF (armsXC A0 env jet fold frozen X) opt st (Ovum.full s f) = some (out, st'))
+    (hA : StepArms (armsXC A0 env jet fold frozen X)) : InvXW lib RG st' := by
+  simp only [pokeSF] at hp
+  obtain ⟨r, hk, hp⟩ := Option.bind_eq_some_iff.mp hp
+  have hk' : scanArmX env jet fold frozen (anaFuel env (regX X)) bakeFuel X s f st.long st.jets st.hot
+      = some r := hk
+  have hJ := hI.inv.inv.inv.inv
+  obtain ⟨-, -, -, -, -, hold, -, -⟩ := scanArmX_keeps hJ.scan.invB hJ.cover hJ.callsIn hJ.flags hk'
+  have hI1 : InvXW lib RG ({ st with long := r.2.1, jets := r.2.2.1 } : CSt M TM (JX M R) H (CRX M)) :=
+    ⟨⟨scanKeepsD A0 hfast hX hI.inv.inv hk, hI.inv.sure⟩,
+      wholeX_scan hold hJ.callsIn hI.inv.inv.naryK hI.whole⟩
+  split at hp
+  · cases hp
+    exact hI1
+  · obtain ⟨p, hp1, hp2⟩ := Option.map_eq_some_iff.mp hp
+    cases hp2
+    exact stepKeepsW hA hsoft ho opt hI1 hp1
+
+/-- **A `%fast` poke keeps `InvXW lib RGN` when it returns**: the cache is kept or dropped. -/
+theorem fastKeepsW (Ar : Arms M TM (JX M Regs) H (CRX M)) (hA : Ar.fastPoke = fastPokeN) {lib : Lib}
+    (opt : Straight TM → Option (Straight TM)) {st : CSt M TM (JX M Regs) H (CRX M)} {reset : Bool} {p : Noun}
+    (hI : InvXW (M := M) (H := H) lib RGN st) {out : Prod TM} {st' : CSt M TM (JX M Regs) H (CRX M)}
+    (hp : pokeSF Ar opt st (Ovum.fast reset p) = some (out, st')) : InvXW lib RGN st' := by
+  have h0 := fastKeepsS Ar hA opt hI.inv hp
+  simp only [pokeSF, hA] at hp
+  obtain ⟨q, hq, hp'⟩ := Option.map_eq_some_iff.mp hp
+  cases hp'
+  have hc := fastPokeN_cache hq
+  refine ⟨h0, ?_⟩
+  show WholeX st.long.code q.2.nary
+  rcases hc with e | e
+  · rw [e]
+    exact hI.whole
+  · rw [e]
+    exact fun a k _ _ h => by simp [dropCache, Treap.get_empty] at h
+
+/-! ## The instance, and the full model-level reach -/
+
+/-- **The two pokes that the interpreter issues keep `InvXW lib RGN`** on the instance. -/
+theorem pokeKeepsWI (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
+    (opt : Straight TM → Option (Straight TM)) :
+    PokeKeeps (pokeSF (armsI A0 env fold frozen) opt) (InvXW (M := M) (H := H) lib RGN) where
+  dire := fun _ _ _ _ _ hI hp =>
+    direKeepsW (stepArms_I A0 env fold frozen) hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
+  full := fun _ _ _ _ _ hI hp =>
+    fullKeepsW _ (fastOK_N hrf) regsOK_N hsoft (optInvX_of_walkPre hW hsoft) opt hI hp
+      (stepArms_I A0 env fold frozen)
+
+/-- **Every state of the full model-level reach has `InvXW lib RGN`.** -/
+theorem reachI_invW (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) (hot : H)
+    {st : CSt M TM (JX M Regs) H (CRX M)}
+    (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st) : InvXW lib RGN st :=
+  reachI_keeps lib (pokeKeepsWI A0 hrf hsoft hW _)
+    (fun _ _ _ _ _ hI hp => fastKeepsW (armsI A0 env fold frozen) rfl _ hI hp)
+    (invXW_empty lib (rgN_empty (A 0)) hot) h
+
+/-- **The premise `hw` of FIN's `naryOK_of_run_start` at the instance**: at every state of the full model-level
+reach, the SCC of any bell (any `sc` that gives the classes of the code table) is wholly in the cache that a
+poke hands to the driver, or wholly out of it. -/
+theorem startWhole (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) (hot : H)
+    {st : CSt M TM (JX M Regs) H (CRX M)}
+    (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st)
+    {sc : Bell → List Bell} (hs : SccIs st.long.code sc) (b : Bell) : Drv.Whole (cacheOf st.cache) (sc b) :=
+  whole_of (reachI_invW A0 hrf hsoft hW hot h) hs b
+
+/-- **The same at every SCC of a plan of the instance**, in the form `∀ so ∈ l, Whole c0 so.1` that FIN's theorem
+takes: `scc` is the class of `func` (what `+scc-of` hands the compile). -/
+theorem startWhole_plan (A0 : Arms M TM (JX M Regs) H (CRX M)) {lib : Lib} {env : Env Regs} {fold frozen : Bool}
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) (hot : H)
+    {st : CSt M TM (JX M Regs) H (CRX M)}
+    (h : ReachI lib (pokeSF (armsI A0 env fold frozen) (optArm passesH)) (emptyN hot) st)
+    {scc : M Bell Unit} {func : Bell} {sccs : M Bell (M Bell Unit)} (hS : SccsOK st.long.code sccs)
+    (hscc : ∀ x, Treap.has scc x = true ↔ CReach st.long.code func x ∧ CReach st.long.code x func)
+    (T : Drv.Tab) (n : Nat) (b : Bell) :
+    ∀ so, so ∈ plan T (ordX sccFuelX st.long st.jets sccs scc) n b → Drv.Whole (cacheOf st.cache) so.1 := by
+  intro so hso
+  have hI := reachI_invW A0 hrf hsoft hW hot h
+  obtain ⟨k, ek⟩ := planX_cls n b so hso
+  rw [ek]
+  exact whole_of hI (sccX_is sccFuelX_ok hS hI.inv.inv.inv.inv.callsIn hscc) k
 
 end Formalization.SkaModel.Total
