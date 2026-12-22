@@ -126,6 +126,14 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   nreq : ∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s.soft k).filterMap aliasDst
   /-- (paths) single assignment of the view with soft labels, entered at its block 0, nothing given -/
   view : GInv (fun _ => False) (preViewN nex s) 0
+  /-- (paths; run twenty-four, rows first) the source of a request of a soft call is no parameter of a block at
+  or below the head block of the call -/
+  psrc : ∀ k op r z bz, op ∈ reqOps s.soft k → r ∈ aliasReads (renPole (unproxy s.g.cond) op) →
+    GFrom (preViewN nex s) k z → preViewN nex s z = some bz → r ∉ bz.par
+  /-- (local; run twenty-four, rows first) the source of a request is no register of the need of a request (of
+  any open call) -/
+  rsrc : ∀ k k' op r, op ∈ reqOps s.soft k → r ∈ aliasReads op →
+    unproxy s.g.cond r ∉ (reqOps s.soft k').filterMap aliasDst
 
 /-! ## With no soft label it is `PreOpt` -/
 
@@ -162,7 +170,9 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
   · intro p
     refine ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, fun o b j r _ _ _ k => ?_,
       fun r _ k hk => by rw [hq, reqOps_empty] at hk; simp at hk,
-      by rw [preViewN_noSoft h hq]; exact p.view⟩
+      by rw [preViewN_noSoft h hq]; exact p.view,
+      fun k op r z bz hop => (by rw [hq, reqOps_empty] at hop; cases hop),
+      fun k k' op r hop => (by rw [hq, reqOps_empty] at hop; cases hop)⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
       induction l with
