@@ -61,10 +61,10 @@ theorem BlkE.push {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {f f' : Nat} (y :
     rw [List.map_cons, List.map_cons]
     exact BlkE.one (⟨e.o, (f, y) :: e.way, e.sure⟩ : LazeEnt LS) (⟨x.o, (f', y) :: x.way, x.sure⟩ : LazyEnt LS)
       h1 h2 h3 (WayR.cons y hf h4) h5 h6 ih
-  | soft e blk c h1 h2 h3 h4 h5 h6 h7 _ ih =>
+  | soft e blk c h1 h2 h3 h4 h5 h6 h7 h8 h9 _ ih =>
     rw [List.map_cons, List.map_append]
     refine BlkE.soft (⟨e.o, (f, y) :: e.way, e.sure⟩ : LazeEnt LS)
-      (blk.map fun e => { e with way := (f', y) :: e.way }) c h1 ?_ h3 ?_ ?_ ?_ ?_ ih
+      (blk.map fun e => { e with way := (f', y) :: e.way }) c h1 ?_ h3 ?_ ?_ ?_ ?_ h8 ?_ ih
     · intro e0; exact h2 (List.map_eq_nil_iff.1 e0)
     · intro x hx
       obtain ⟨x0, hx0, rfl⟩ := List.mem_map.1 hx
@@ -79,6 +79,9 @@ theorem BlkE.push {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {f f' : Nat} (y :
       · rintro ⟨x, hx, hz⟩
         obtain ⟨x0, hx0, rfl⟩ := List.mem_map.1 hx
         exact ⟨x0, hx0, hz⟩
+    · intro x hx
+      obtain ⟨x0, hx0, rfl⟩ := List.mem_map.1 hx
+      exact h9 x0 hx0
 
 theorem relB_bunt {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
     (h : BlkE sofs sofp ρ A B) : RelB sofs sofp ρ ⟨SureO.bunt, A⟩ ⟨Sure.bunt, B⟩ :=

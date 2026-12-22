@@ -155,16 +155,16 @@ theorem BlkE.append {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {a a' : List (L
   induction h with
   | nil => exact h'
   | one e x h1 h2 h3 h4 h5 h6 _ ih => exact BlkE.one e x h1 h2 h3 h4 h5 h6 ih
-  | soft e blk c h1 h2 h3 h4 h5 h6 h7 _ ih =>
+  | soft e blk c h1 h2 h3 h4 h5 h6 h7 h8 h9 _ ih =>
     rw [List.append_assoc]
-    exact BlkE.soft e blk c h1 h2 h3 h4 h5 h6 h7 ih
+    exact BlkE.soft e blk c h1 h2 h3 h4 h5 h6 h7 h8 h9 ih
 
 theorem BlkE.isEmpty {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {a : List (LazeEnt LS)}
     {b : List (LazyEnt LS)} (h : BlkE sofs sofp ρ a b) : a.isEmpty = b.isEmpty := by
   cases h with
   | nil => rfl
   | one e x _ _ _ _ _ _ _ => rfl
-  | soft e blk c _ hne _ _ _ _ _ _ =>
+  | soft e blk c _ hne _ _ _ _ _ _ _ _ =>
     cases blk with
     | nil => exact absurd rfl hne
     | cons y t => rfl
@@ -211,7 +211,7 @@ theorem last_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.mo)
     · have he : ¬ e.o = i := fun ei => hx (hiff.1 ei)
       rw [if_neg (fun hb => he (beq_iff_eq.1 hb)), if_neg (fun hb => hx (beq_iff_eq.1 hb))]
       exact ih
-  | soft e blk c h1 hne hms hall hpcs hned hlok _ ih =>
+  | soft e blk c h1 hne hms hall hpcs hned hlok _ _ _ ih =>
     have he : ¬ e.o = i := fun ei => by rw [ei, hi] at h1; cases h1
     have hblk : (blk.filter fun x => x.o == k) = [] := List.filter_eq_nil_iff.2 (fun x hx hb => by
       obtain ⟨p, hp, _⟩ := (hall x hx).1
@@ -242,7 +242,7 @@ theorem has_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.mo) 
       · exact ⟨e, List.mem_cons_self, hiff.2 hbk⟩
       · obtain ⟨a, ha, hai⟩ := ih.2 ⟨b, hb, hbk⟩
         exact ⟨a, List.mem_cons_of_mem _ ha, hai⟩
-  | soft e blk c h1 hne hms hall hpcs hned hlok _ ih =>
+  | soft e blk c h1 hne hms hall hpcs hned hlok _ _ _ ih =>
     constructor
     · rintro ⟨a, ha, hai⟩
       rcases List.mem_cons.1 ha with rfl | ha
@@ -446,7 +446,7 @@ theorem merge_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) 
           · exact ⟨⟨x, List.mem_cons_self, rfl⟩, Or.inl hse⟩
           · obtain ⟨⟨b, hb, eb⟩, hh⟩ := f5 y hy
             exact ⟨⟨b, List.mem_cons_of_mem _ hb, eb⟩, hh.imp id (List.mem_cons_of_mem _)⟩
-  | @soft e blk c r rs g1 g2 g3 g4 g5 g6 g7 hrest ih =>
+  | @soft e blk c r rs g1 g2 g3 g4 g5 g6 g7 g8 g9 hrest ih =>
     intro st st' B' hst hN hrun
     obtain ⟨i1, r', rfl, e2⟩ := mergeEntsS_soft blk rs st st' B' (fun b hb => by
       obtain ⟨p, hp, _⟩ := (g4 b hb).1
@@ -456,7 +456,7 @@ theorem merge_rel {sofs : LS} {ρ : Rens} (hmo : Ren1 ρ.mo) (hmf : Ren1 ρ.mf) 
     have eM : lazeMergeEnt sofs A2 e = some e := by
       unfold lazeMergeEnt
       rw [if_pos g1]
-    refine ⟨e :: A', ?_, BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 BA, f1, f2, f3, fun b hb hne => ?_,
+    refine ⟨e :: A', ?_, BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 BA, f1, f2, f3, fun b hb hne => ?_,
       fun y hy => ?_⟩
     · rw [List.mapM_cons, eM, eA]; rfl
     · rcases List.mem_append.1 hb with hb | hb
@@ -512,7 +512,7 @@ theorem filter_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.m
         simp [this]
       rw [hc1, hc2, if_pos rfl, if_pos rfl]
       exact BlkE.one e x g1 g2 g3 g4 g5 g6 ihh
-  | soft e blk c g1 g2 g3 g4 g5 g6 g7 _ ih =>
+  | soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 _ ih =>
     intro hsoft
     have ihh := ih (fun b hb => hsoft b (List.mem_append_right _ hb))
     rw [List.filter_cons, List.filter_append]
@@ -527,7 +527,7 @@ theorem filter_rel {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} (hmo : Ren1 ρ.m
         exact hsoft b (List.mem_append_left _ hb) (by rw [hp]; simp) y hy hye
       simp [this]
     rw [hc1, if_pos rfl, hblk]
-    exact BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 ihh
+    exact BlkE.soft e blk c g1 g2 g3 g4 g5 g6 g7 g8 g9 ihh
 
 /-! ## The step law -/
 

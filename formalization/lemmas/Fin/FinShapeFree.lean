@@ -31,12 +31,6 @@ open Formalization.SkaModel.Total
 open Formalization.SkaModel.Raw.RawStGenCheck (TM)
 open Lazy
 
-/-- The shape is `%none` at the axis, and cells alone lead there. -/
-def NoneAt : NeedOrd → Nat → Prop
-  | NeedOrd.none, _ => True
-  | NeedOrd.pair p q, a => 2 ≤ a ∧ (if cap a = 2 then NoneAt p (mas a) else NoneAt q (mas a))
-  | _, _ => False
-
 /-- The path to an axis: what a look at it asks of a noun nothing else is asked of. -/
 abbrev pathO (a : Nat) : NeedOrd := embO a NeedOrd.this
 
@@ -506,7 +500,7 @@ theorem blkLk_of_free {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (La
       (fun x' hx' => hB x' (List.mem_cons_of_mem _ hx')))
     unfold lookOrd looks
     rw [h5, toList_ext h6]
-  | soft e blk c h1 hne h3 hall hp hu hl0 _ ih =>
+  | soft e blk c h1 hne h3 hall hp hu hl0 _ _ _ ih =>
     intro hA hB
     have hl : ∀ y, y ∈ looks e.sure.lok ↔ ∃ x ∈ blk, y ∈ looks x.sure.lok := fun y => by
       simp only [mem_looks]; exact hl0 y

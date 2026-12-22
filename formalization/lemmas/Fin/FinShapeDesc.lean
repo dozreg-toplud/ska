@@ -32,11 +32,12 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
 * **`desc_piece`**: a soft piece under (DC) asks `wOf` of its need with such an `m`, and has `PcLk`.
 * **`desc_blk`**: the block: what the pieces ask with their looks unites to what the entry asks.
   `lookFold_leaves`: the entry asks the same union, for any list of its looks with none under them.
-* **`blkLk_of_desc`, `lerf_rel_desc`** (after the merge of the round, on the tree's model where `lookOrd` folds
-  over `looks`): the clause of the looks `BlkLk`, and with it the arm `+laze-lerf` against `+lerf`, from the
-  relation by blocks, `LkSD` (shape side: a look is at a `%none` of the need), `LkQD` (run side: a need or looks,
-  never both) and (DC) `LkDC`.  Looks under looks are allowed: `LkS` / `LkQ` of `FinShapeFree.lean` asked that
-  they part.
+* **`blkLk_of_blocks`, `lerf_rel_blocks`** (after the merge of the round, on the tree's model where `lookOrd` folds
+  over `looks`): the clause of the looks `BlkLk`, and with it the arm `+laze-lerf` against `+lerf`, from THE
+  RELATION BY BLOCKS ALONE. The relation carries at every soft block `LkSs` (shape side: a look is at a `%none` of
+  the need), `LkQs` (run side: a need or looks, never both) and (DC) `LkDs` (`FinShapeBlocks.lean`), and the step
+  laws of `+into`, `+split`, `+from`, `+copy` hand them back (`FinShapeInto.lean`, `FinShapeFrom.lean`,
+  `FinShapeCopy.lean`). Looks under looks are allowed: `LkS` / `LkQ` of `FinShapeFree.lean` asked that they part.
 * `above_lt`, `off_or_above`, **`descFirst_of_sorted`**: a list of axes in which every later one is the smaller
   number is `DescFirst`: what the round's `+looks` (the axes sorted from the largest down) gives.
 -/
@@ -324,10 +325,6 @@ theorem lookFold_desc0 (l : List Nat) (X : NeedOrd) (hX : ∀ a ∈ l, 2 ≤ a �
 /-! ## The order of the axes: `Off` is symmetric, `Above` is a strict order, and the members of `m` are the looks
 with no look under them -/
 
-theorem noneAt_pair {p q : NeedOrd} {a : Nat} :
-    NoneAt (NeedOrd.pair p q) a ↔ 2 ≤ a ∧ (if cap a = 2 then NoneAt p (mas a) else NoneAt q (mas a)) := by
-  simp only [NoneAt]
-
 /-- Two axes part, one step down. -/
 theorem off_step {a b : Nat} (ha : 2 ≤ a) :
     Off a b ↔ 2 ≤ b ∧ ((cap a = 2 ↔ cap b = 2) → Off (mas a) (mas b)) := by
@@ -451,61 +448,6 @@ theorem leaves_sup {Le Lx : List Nat} (hsub : ∀ c ∈ Lx, c ∈ Le) (c : Nat)
   ⟨hx, fun b hb => h.2 b (hsub b hb)⟩
 
 /-! ## A list of axes from the largest down is `DescFirst` -/
-
-theorem ax_cap_four {a : Nat} (h : 4 ≤ a) : cap a = cap (a / 2) := by
-  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
-  rw [cap]
-
-theorem ax_mas_four {a : Nat} (h : 4 ≤ a) : mas a = a % 2 + mas (a / 2) * 2 := by
-  obtain ⟨c, rfl⟩ : ∃ c, a = c + 4 := ⟨a - 4, by omega⟩
-  rw [mas]
-
-theorem ax_mas_small {a : Nat} (h : a = 2 ∨ a = 3) : mas a = 1 := by
-  rcases h with rfl | rfl <;> simp [mas]
-
-theorem ax_mas_pos : ∀ (a : Nat), 2 ≤ a → 1 ≤ mas a := by
-  intro a
-  induction a using Nat.strongRecOn with
-  | ind a ih =>
-    intro h
-    by_cases h4 : 4 ≤ a
-    · rw [ax_mas_four h4]; have := ih (a / 2) (by omega) (by omega); omega
-    · rw [ax_mas_small (by omega)]; omega
-
-theorem ax_mas_ge2 {a : Nat} (h : 4 ≤ a) : 2 ≤ mas a := by
-  rw [ax_mas_four h]; have := ax_mas_pos (a / 2) (by omega); omega
-
-theorem ax_cap_23 : ∀ (a : Nat), 2 ≤ a → cap a = 2 ∨ cap a = 3 := by
-  intro a
-  induction a using Nat.strongRecOn with
-  | ind a ih =>
-    intro h
-    rcases (by omega : a = 2 ∨ a = 3 ∨ 4 ≤ a) with rfl | rfl | h4
-    · simp [cap]
-    · simp [cap]
-    · rw [ax_cap_four h4]; exact ih (a / 2) (by omega) (by omega)
-
-theorem ax_cap_small {a : Nat} (h : a = 2 ∨ a = 3) : cap a = a := by
-  rcases h with rfl | rfl <;> simp [cap]
-
-/-- An axis of two or more is fixed by its `+cap` and its `+mas`. -/
-theorem ax_inj : ∀ (a b : Nat), 2 ≤ a → 2 ≤ b → (cap a = 2 ↔ cap b = 2) → mas a = mas b → a = b := by
-  intro a
-  induction a using Nat.strongRecOn with
-  | ind a ih =>
-    intro b ha hb hc hm
-    by_cases h4 : 4 ≤ a
-    · by_cases h4' : 4 ≤ b
-      · rw [ax_mas_four h4, ax_mas_four h4'] at hm
-        rw [ax_cap_four h4, ax_cap_four h4'] at hc
-        have e2 : mas (a / 2) = mas (b / 2) := by omega
-        have := ih (a / 2) (by omega) (b / 2) (by omega) (by omega) hc e2
-        omega
-      · have := ax_mas_ge2 h4; rw [ax_mas_small (by omega : b = 2 ∨ b = 3)] at hm; omega
-    · by_cases h4' : 4 ≤ b
-      · have := ax_mas_ge2 h4'; rw [ax_mas_small (by omega : a = 2 ∨ a = 3)] at hm; omega
-      · rw [ax_cap_small (by omega), ax_cap_small (by omega)] at hc
-        omega
 
 /-- Under the same `+cap`, the order of two axes is the order of their `+mas`. -/
 theorem ax_lt : ∀ (a b : Nat), 2 ≤ a → 2 ≤ b → (cap a = 2 ↔ cap b = 2) → mas a < mas b → a < b := by
@@ -689,19 +631,23 @@ theorem lookFold_leaves {l me : List Nat} {X : NeedOrd} (hX : ∀ a ∈ l, 2 ≤
   rw [hf, hpu]
 
 /-! ## The clause of the looks on the model of the round (`lookOrd` folds over `looks`), looks under looks
-allowed -/
+allowed: it follows from THE RELATION BY BLOCKS ALONE, which carries `LkSs`, `LkQs` and (DC) `LkDs` at every
+soft block (`FinShapeBlocks.lean`) -/
 
-/-- **The clause of the side of `+run-shape`** at a soft entry: every look is at an axis not 0 or 1 where the
-need of the entry is `%none`.  (No parting of the looks: `LkS` of `FinShapeFree.lean` without its second half.) -/
-def LkSD (e : LazeEnt LS) : Prop := ∀ a ∈ looks e.sure.lok, 2 ≤ a ∧ NoneAt e.sure.ned a
-
-/-- **The clause of the side of `+run`** at a soft piece: a need or looks, never both. -/
-def LkQD (x : LazyEnt LS) : Prop := needToOrd x.sure.ned = NeedOrd.none ∨ looks x.sure.lok = []
-
-/-- **(DC)**: the looks of the piece are closed downward in the looks of the entry: a look of the entry under a
-look of the piece is a look of the piece (rows E15bZ, E15dZ, E14Z). -/
-def LkDC (e : LazeEnt LS) (x : LazyEnt LS) : Prop :=
-  ∀ u ∈ looks x.sure.lok, ∀ w ∈ looks e.sure.lok, Above u w → w ∈ looks x.sure.lok
+/-- An axis strictly above another is one that the other lies under by `+peg`. -/
+theorem und_of_above : ∀ (a b : Nat), 1 ≤ a → Above a b → Und a b := by
+  intro a
+  induction a using Nat.strongRecOn with
+  | ind a ih =>
+    intro b ha h
+    have hb2 : 2 ≤ b := above_ge h
+    by_cases ha1 : a = 1
+    · subst ha1; exact ⟨b, hb2, (zpeg_left b (by omega)).symm⟩
+    · have ha2 : 2 ≤ a := by omega
+      obtain ⟨hc, hm⟩ := (cellAt_path (a := b) (b := a) hb2 ha2).1 h
+      obtain ⟨u, hu, e⟩ := ih (mas a) (mas_lt a ha2) (mas b) (ax_mas_pos a ha2) hm
+      obtain ⟨c1, c2⟩ := capmas_zpeg a ha2 u (by omega)
+      exact ⟨u, hu, ax_inj b _ hb2 (pegF_ge a ha2 u (by omega)) (by rw [c1]; exact hc) (by rw [c2]; exact e)⟩
 
 theorem choose_on {α β : Type} [Inhabited β] {P : α → β → Prop} (l : List α) (h : ∀ i ∈ l, ∃ m, P i m) :
     ∃ f : α → β, ∀ i ∈ l, P i (f i) := by
@@ -716,36 +662,28 @@ theorem looks_descFirst {lok : LS} (h2 : ∀ a ∈ looks lok, 2 ≤ a) : DescFir
   descFirst_of_sorted (fun a ha => by have := h2 a ha; omega) (looks_desc lok)
 
 set_option maxHeartbeats 800000 in
-/-- **The clause of the looks follows from the relation by blocks, the clauses of the two sides and (DC)**, on
-the model of the round: the looks of an entry may lie under one another.  The piece of a soft entry is found as
-in `BlkE`: its soft label is of the call `c` that the renaming `ρ.ms` gives the entry. -/
-theorem blkLk_of_desc {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
-    (h : BlkE sofs sofp ρ A B) : (∀ e ∈ A, sofsHas sofs e.o = true → LkSD e) →
-    (∀ x ∈ B, (HoonMap.get sofp x.o).isSome = true → LkQD x) →
-    (∀ e ∈ A, ∀ x ∈ B, ∀ p, sofsHas sofs e.o = true → HoonMap.get sofp x.o = some p → ρ.ms e.o p.o →
-      LkDC e x) → BlkLk sofs sofp A B := by
+/-- **The clause of the looks follows from the relation by blocks**, on the model of the round: the looks of an
+entry may lie under one another. -/
+theorem blkLk_of_blocks {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (LazeEnt LS)} {B : List (LazyEnt LS)}
+    (h : BlkE sofs sofp ρ A B) : BlkLk sofs sofp A B := by
   induction h with
-  | nil => intro _ _ _; exact BlkLk.nil
+  | nil => exact BlkLk.nil
   | one e x h1 h2 h3 h4 h5 h6 _ ih =>
-    intro hA hB hC
-    refine BlkLk.one e x h1 h2 ?_ (ih (fun e' he' => hA e' (List.mem_cons_of_mem _ he'))
-      (fun x' hx' => hB x' (List.mem_cons_of_mem _ hx'))
-      (fun e' he' x' hx' => hC e' (List.mem_cons_of_mem _ he') x' (List.mem_cons_of_mem _ hx')))
+    refine BlkLk.one e x h1 h2 ?_ ih
     unfold lookOrd looks
     rw [h5, toList_ext h6]
-  | soft e blk c h1 hne h3 hall hp hu hl0 _ ih =>
-    intro hA hB hC
+  | soft e blk c h1 hne h3 hall hp hu hl0 hSe hQe _ ih =>
     have hl : ∀ y, y ∈ looks e.sure.lok ↔ ∃ x ∈ blk, y ∈ looks x.sure.lok := fun y => by
       simp only [mem_looks]; exact hl0 y
-    have hS1 := hA e (List.mem_cons_self ..) h1
+    have hS1 : ∀ a ∈ looks e.sure.lok, 2 ≤ a ∧ NoneAt e.sure.ned a := fun a ha => hSe a ((mem_looks _ _).1 ha)
     have hDe : DescFirst (looks e.sure.lok) := looks_descFirst fun a ha => (hS1 a ha).1
     obtain ⟨me, hms, hmp, hmc, hmf'⟩ := lookFold_desc0 (looks e.sure.lok) e.sure.ned hS1 hDe
     have hmeI := leaves_iff (fun c hcm => hms.subset hcm) hmp hmc
     let item : LazyEnt LS → NeedOrd × List Nat := fun x => (needToOrd x.sure.ned, looks x.sure.lok)
     have hmf : (blk.map item).map Prod.fst = blk.map fun x => needToOrd x.sure.ned := by
       rw [List.map_map]; rfl
-    have hQ : ∀ x ∈ blk, LkQD x := fun x hx => hB x (List.mem_append_left _ hx) (by
-      obtain ⟨⟨p, hp', _⟩, _⟩ := hall x hx; rw [hp']; rfl)
+    have hQ : ∀ x ∈ blk, needToOrd x.sure.ned = NeedOrd.none ∨ looks x.sure.lok = [] := fun x hx =>
+      (hQe x hx).1.imp (fun hn => by rw [hn]; rfl) (fun hn => looks_eq_nil.2 hn)
     have hSub : ∀ i ∈ blk.map item, ∀ a ∈ i.2, a ∈ looks e.sure.lok := fun i hi a ha => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi; exact (hl a).2 ⟨x, hx, ha⟩
     have hex : ∀ i ∈ blk.map item, ∃ m : List Nat, PcLk (i.1, m) ∧
@@ -754,9 +692,9 @@ theorem blkLk_of_desc {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (La
         i.2.foldlM Comp.lookStep i.1 = some (wOf (i.1, m)) := fun i hi => by
       obtain ⟨x, hx, rfl⟩ := List.mem_map.1 hi
       have h2x : ∀ a ∈ looks x.sure.lok, 2 ≤ a := fun a ha => (hS1 a ((hl a).2 ⟨x, hx, ha⟩)).1
-      obtain ⟨⟨p, hp', hpo⟩, _⟩ := hall x hx
       exact desc_piece (hQ x hx) h2x (looks_descFirst h2x) (hSub _ hi)
-        (hC e (List.mem_cons_self ..) x (List.mem_append_left _ hx) p h1 hp' (hpo ▸ h3))
+        (fun u hu w hw huw => (mem_looks _ _).2 ((hQe x hx).2 u ((mem_looks _ _).1 hu) w ((mem_looks _ _).1 hw)
+          (und_of_above u w (by have := h2x u hu; omega) huw)))
     obtain ⟨mOf, hm⟩ := choose_on (blk.map item) hex
     have hN : ∀ a ∈ me, NoneAt (blkU ((blk.map item).map Prod.fst)) a := by
       rw [hmf, ← hu]; exact fun a ha => (hS1 a (hms.subset ha)).2
@@ -769,29 +707,23 @@ theorem blkLk_of_desc {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {A : List (La
     have hws : ((blk.map item).map fun i => wOf (i.1, mOf i)) =
         blk.map fun x => wOf (needToOrd x.sure.ned, mOf (item x)) := by rw [List.map_map]; rfl
     rw [hws] at hW eW
-    refine BlkLk.soft e blk _ h1 (fun x hx => (hall x hx).1.imp fun p hp => hp.1) ?_ hW ?_
-      (ih (fun e' he' => hA e' (List.mem_cons_of_mem _ he')) (fun x' hx' => hB x' (List.mem_append_right _ hx'))
-        (fun e' he' x' hx' => hC e' (List.mem_cons_of_mem _ he') x' (List.mem_append_right _ hx')))
+    refine BlkLk.soft e blk _ h1 (fun x hx => (hall x hx).1.imp fun p hp => hp.1) ?_ hW ?_ ih
     · refine F2_map _ blk fun x hx => ?_
       unfold lookOrd
       exact (hm (item x) (List.mem_map.2 ⟨x, hx, rfl⟩)).2.2.2
     · unfold lookOrd
       rw [hmf', eW]
 
-/-- **The arm `+laze-lerf` against `+lerf` on the model of the round**, from the relation by blocks, the clauses
-of the two sides and (DC): no premise on the looks beside them, and looks under looks allowed. -/
-theorem lerf_rel_desc {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
+/-- **The arm `+laze-lerf` against `+lerf` on the model of the round**: from the relation by blocks and a
+normal sure need, NO PREMISE ON THE LOOKS. -/
+theorem lerf_rel_blocks {sofs : LS} {ρ : Rens} {l : Laze LS} {nex : NextL LS} {q r : Nomm} {st st' : GenSf TM}
     {res : Option (NextL LS)} (hR : RelB sofs st.sofp ρ l nex.laz) (hN : NormO l.sure.ned)
-    (hS : ∀ e ∈ l.ents, sofsHas sofs e.o = true → LkSD e)
-    (hQ : ∀ x ∈ nex.laz.ents, (HoonMap.get st.sofp x.o).isSome = true → LkQD x)
-    (hC : ∀ e ∈ l.ents, ∀ x ∈ nex.laz.ents, ∀ p, sofsHas sofs e.o = true →
-      HoonMap.get st.sofp x.o = some p → ρ.ms e.o p.o → LkDC e x)
     (hrun : lerfS nex q r st = some (res, st')) :
     ∃ res', lazeLerf sofs l q r = some res' ∧
       ((res = Option.none ∧ res' = Option.none ∧ st' = st) ∨
        ∃ nx l', res = some nx ∧ res' = some l' ∧ RelB sofs st'.sofp ρ l' nx.laz ∧ l'.ents = [] ∧
          nx.laz.ents = []) :=
-  lerf_rel_lk hR hN (blkLk_of_desc hR.ents hS hQ hC) hrun
+  lerf_rel_lk hR hN (blkLk_of_blocks hR.ents) hrun
 
 end Drv
 end Formalization.SkaModel.RunSpec
@@ -806,5 +738,5 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.desc_piece
 #print axioms Formalization.SkaModel.RunSpec.Drv.desc_blk
 #print axioms Formalization.SkaModel.RunSpec.Drv.lookFold_leaves
-#print axioms Formalization.SkaModel.RunSpec.Drv.blkLk_of_desc
-#print axioms Formalization.SkaModel.RunSpec.Drv.lerf_rel_desc
+#print axioms Formalization.SkaModel.RunSpec.Drv.blkLk_of_blocks
+#print axioms Formalization.SkaModel.RunSpec.Drv.lerf_rel_blocks

@@ -1,4 +1,6 @@
 import lemmas.Fin.FinShapeBlocks
+import lemmas.RunS.RunMedeSoft
+import lemmas.Total.RetLeaf
 import lemmas.RunS.RunSoftInto
 import lemmas.RunS.RunSoftEmitRel
 import lemmas.RunS.RunSoftCut
@@ -804,6 +806,155 @@ theorem lazeIntoSure_char {axe : Nat} (h0 : axe ≠ 0) (s : SureO LS) (hg : GLk 
   unfold lazeIntoSure
   rw [if_neg h0, intoLokS_eq h0, e, intoNed_eq h0]; rfl
 
+/-! ## The clauses of the looks through `+into-sure` (run thirteen)
+
+`LkSs` (a look is at a `%none` of the need) of the new part and of the edited noun from that of the whole, and
+(DC) of a piece against its entry through the looks of the new part (`DLk`) and of the edited noun (`RLk`). -/
+
+theorem noneAt_none (a : Nat) : NoneAt NeedOrd.none a := by simp [NoneAt]
+
+theorem noneAt_cons {x y : NeedOrd} {a : Nat} (h2 : 2 ≤ a)
+    (h : if cap a = 2 then NoneAt x (mas a) else NoneAt y (mas a)) : NoneAt (consOrd x y) a := by
+  unfold consOrd
+  split
+  · exact noneAt_none a
+  · exact noneAt_pair.2 ⟨h2, h⟩
+
+/-- The new part: `%none` at `(peg axe u)` of the whole is `%none` at `u` of the part at `axe`. -/
+theorem noneAt_dn : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned : NeedOrd) (u : Nat), 1 ≤ u →
+    NoneAt ned (Hoon.pegF axe u) → NoneAt (dn axe ned) u := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro h1 ned u hu h
+    by_cases ha : axe = 1
+    · subst ha; rw [dn_le (Nat.le_refl 1)]; rw [zpeg_left u hu] at h; exact h
+    · have h2 : 2 ≤ axe := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg axe h2 u hu
+      rw [dn_step h2]
+      apply ih (mas axe) (mas_lt axe h2) (ax_mas_pos axe h2) _ u hu
+      cases ned with
+      | none => exact noneAt_none _
+      | pair p q =>
+        obtain ⟨_, hh⟩ := noneAt_pair.1 h
+        rw [c1, c2] at hh
+        by_cases hc : cap axe = 2
+        · have e : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).1 = p := by simp [stepO, hc]
+          rw [if_pos hc] at hh; rw [e]; exact hh
+        · have e : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).1 = q := by simp [stepO, hc]
+          rw [if_neg hc] at hh; rw [e]; exact hh
+      | this => simp [NoneAt] at h
+      | both l r => simp [NoneAt] at h
+      | lax l r => simp [NoneAt] at h
+
+/-- The edited noun is `%none` at the axis of the edit. -/
+theorem noneAt_rc_self : ∀ (axe : Nat), 2 ≤ axe → ∀ (ned : NeedOrd), NoneAt (rc axe ned) axe := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro h2 ned
+    rw [rc_step h2]
+    have hR : NoneAt (rc (mas axe) (stepO (decide (cap axe = 2)) ned).1) (mas axe) := by
+      by_cases hm : 2 ≤ mas axe
+      · exact ih (mas axe) (mas_lt axe h2) hm _
+      · rw [rc_le (by omega)]; exact noneAt_none _
+    by_cases hc : cap axe = 2
+    · rw [if_pos (decide_eq_true hc)]
+      exact noneAt_cons h2 (by rw [if_pos hc]; exact hR)
+    · rw [if_neg (fun h => hc (of_decide_eq_true h))]
+      exact noneAt_cons h2 (by rw [if_neg hc]; exact hR)
+
+/-- An axis that is not under `axe`, one step down the same side. -/
+theorem gep_down {axe a : Nat} (h2 : 2 ≤ axe) (ha : 2 ≤ a) (hc : cap axe = 2 ↔ cap a = 2)
+    (hg : gep axe a = some Option.none) : gep (mas axe) (mas a) = some Option.none := by
+  apply gep_not_under (ax_mas_pos axe h2) (ax_mas_pos a ha)
+  rintro ⟨r, hr, e⟩
+  obtain ⟨c1, c2⟩ := capmas_zpeg axe h2 r hr
+  have : a = Hoon.pegF axe r :=
+    ax_inj a _ ha (pegF_ge axe h2 r hr) (by rw [c1]; exact hc.symm) (by rw [c2]; exact e)
+  rw [gep_under (by omega) hr this] at hg
+  cases hg
+
+/-- The edited noun: `%none` at an axis that is not under the axis of the edit stays. -/
+theorem noneAt_rc : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned : NeedOrd) (a : Nat), 1 ≤ a → gep axe a = some Option.none →
+    NoneAt ned a → NoneAt (rc axe ned) a := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro h1 ned a ha hg h
+    by_cases hax : axe = 1
+    · subst hax; rw [gep_one ha] at hg; cases hg
+    · have h2 : 2 ≤ axe := by omega
+      cases ned with
+      | none => rw [(into_none axe).2]; exact noneAt_none _
+      | pair p q =>
+        obtain ⟨ha2, hh⟩ := noneAt_pair.1 h
+        rw [rc_step h2]
+        by_cases hc : cap axe = 2
+        · have e1 : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).1 = p := by simp [stepO, hc]
+          have e2 : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).2 = q := by simp [stepO, hc]
+          rw [if_pos (decide_eq_true hc), e1, e2]
+          refine noneAt_cons ha2 ?_
+          by_cases hd : cap a = 2
+          · rw [if_pos hd] at hh ⊢
+            exact ih (mas axe) (mas_lt axe h2) (ax_mas_pos axe h2) p (mas a) (ax_mas_pos a ha2)
+              (gep_down h2 ha2 (by rw [hc, hd]) hg) hh
+          · rw [if_neg hd] at hh ⊢; exact hh
+        · have e1 : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).1 = q := by simp [stepO, hc]
+          have e2 : (stepO (decide (cap axe = 2)) (NeedOrd.pair p q)).2 = p := by simp [stepO, hc]
+          rw [if_neg (fun h => hc (of_decide_eq_true h)), e1, e2]
+          refine noneAt_cons ha2 ?_
+          by_cases hd : cap a = 2
+          · rw [if_pos hd] at hh ⊢; exact hh
+          · rw [if_neg hd] at hh ⊢
+            exact ih (mas axe) (mas_lt axe h2) (ax_mas_pos axe h2) q (mas a) (ax_mas_pos a ha2)
+              (gep_down h2 ha2 ⟨fun x => absurd x hc, fun x => absurd x hd⟩ hg) hh
+      | this => simp [NoneAt] at h
+      | both l r => simp [NoneAt] at h
+      | lax l r => simp [NoneAt] at h
+
+theorem lkS_dn {axe : Nat} {s : SureO LS} {ld : LS} (hS : LkSs s)
+    (k : ∀ y, y ∈ HoonSet.toList ld ↔ DLk axe s.lok y) : LkSs (⟨dn axe s.ned, ld⟩ : SureO LS) := by
+  intro a ha
+  obtain ⟨a0, ha0, hg, hne⟩ := (k a).1 ha
+  obtain ⟨h1, hr, e, _⟩ := gep_some' hg
+  refine ⟨by omega, noneAt_dn axe h1 s.ned a hr ?_⟩
+  rw [← e]; exact (hS a0 ha0).2
+
+theorem lkS_rc {axe : Nat} (h0 : axe ≠ 0) {s : SureO LS} {lr : LS} (hS : LkSs s)
+    (k : ∀ y, y ∈ HoonSet.toList lr ↔ RLk axe s.lok y) : LkSs (⟨rc axe s.ned, lr⟩ : SureO LS) := by
+  intro a ha
+  rcases (k a).1 ha with ⟨h1, e⟩ | ⟨a0, ha0, hg, e⟩
+  · rw [e]; exact ⟨by omega, noneAt_rc_self axe (by omega) s.ned⟩
+  · rw [e]
+    obtain ⟨h2, hn⟩ := hS a0 ha0
+    exact ⟨h2, noneAt_rc axe (by omega) s.ned a0 (by omega) hg hn⟩
+
+/-- (DC) through the looks of the new part. -/
+theorem dc_dn {axe : Nat} {le lx : LS}
+    (h : ∀ u ∈ HoonSet.toList lx, ∀ w ∈ HoonSet.toList le, Und u w → w ∈ HoonSet.toList lx)
+    {u w : Nat} (hu : DLk axe lx u) (hw : DLk axe le w) (huw : Und u w) : DLk axe lx w := by
+  obtain ⟨a0, ha0, hg, _⟩ := hu
+  obtain ⟨b0, hb0, hg', hne'⟩ := hw
+  obtain ⟨r, hr, e⟩ := huw
+  obtain ⟨h1, hu1, ea, _⟩ := gep_some' hg
+  obtain ⟨_, hw1, eb, _⟩ := gep_some' hg'
+  have : Und a0 b0 := ⟨r, hr, by rw [eb, e, ea, mpeg_assoc axe hu1 r (by omega)]⟩
+  exact ⟨b0, h a0 ha0 b0 hb0 this, hg', hne'⟩
+
+/-- (DC) through the looks of the edited noun. -/
+theorem dc_rc {axe : Nat} (h0 : axe ≠ 0) {le lx : LS}
+    (h : ∀ u ∈ HoonSet.toList lx, ∀ w ∈ HoonSet.toList le, Und u w → w ∈ HoonSet.toList lx)
+    {u w : Nat} (hu : RLk axe lx u) (hw : RLk axe le w) (huw : Und u w) : RLk axe lx w := by
+  rcases hw with ⟨h1, e⟩ | ⟨b, hb, hg, e⟩
+  · exact Or.inl ⟨h1, e⟩
+  · rcases hu with ⟨_, eu⟩ | ⟨a, ha, _, eu⟩
+    · obtain ⟨r, hr, er⟩ := huw
+      rw [e, eu] at er
+      rw [gep_under (by omega) (by omega) er] at hg; cases hg
+    · rw [eu, e] at huw
+      exact Or.inr ⟨b, h a ha b hb huw, hg, e⟩
+
 /-! ## One soft entry: the pieces of `+soft-into` -/
 
 set_option maxHeartbeats 800000 in
@@ -1067,6 +1218,10 @@ structure SoftOut (axe : Nat) (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd
   dlk : ∀ y, (∃ e ∈ bd, y ∈ HoonSet.toList e.sure.lok) ↔ DLk axe x.sure.lok y
   rlk : ∀ y, (∃ e ∈ out, y ∈ HoonSet.toList e.sure.lok) ↔ RLk axe x.sure.lok y
   nemp : ∀ y ∈ bd ++ out, sureEmpty y.sure = false
+  dpc : ∀ y ∈ bd, needToOrd y.sure.ned = dn axe (needToOrd x.sure.ned) ∧
+    ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ DLk axe x.sure.lok a
+  rpc : ∀ y ∈ out, HoonSet.toList y.sure.lok = [] ∨
+    (y.sure.ned = Need.none ∧ ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ RLk axe x.sure.lok a)
 
 set_option maxHeartbeats 1600000 in
 theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : List (LazyEnt LS)} {p : SoftPart}
@@ -1119,7 +1274,7 @@ theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : 
     exact intoP_pc axe _ hpc _ this
   obtain ⟨q1, q2, q3, q4⟩ := sibL_pieces sL (Nat.le_refl 1) hsp
   rw [emb_one, es] at q2 q3
-  refine ⟨h0, b1, ?_, ?_, ?_, ?_, ?_, glk, ?_, ?_, ?_⟩
+  refine ⟨h0, b1, ?_, ?_, ?_, ?_, ?_, glk, ?_, ?_, ?_, ?_, ?_⟩
   · intro lb q hq
     by_cases hl : lb < g1.bo
     · exact Nat.lt_of_lt_of_le hl m3'
@@ -1227,6 +1382,18 @@ theorem softInto_blk {x : LazyEnt LS} {axe : Nat} {st st' : GenSf TM} {bd out : 
         · exact ⟨_, hxl, hy⟩
     obtain ⟨x', hx', hy'⟩ := this
     exact Mk.ne mAll x' hx' y hy'
+  · intro y hy
+    obtain ⟨_, a2, _⟩ := hmade _ hxd y hy
+    rw [a2]; exact ⟨ed, kd⟩
+  · intro y hy
+    rcases List.mem_append.1 hy with hy | hy
+    · obtain ⟨x', hx', hy'⟩ := List.mem_flatMap.1 hy
+      obtain ⟨_, a2, _⟩ := hmade x' (hL x' (List.mem_reverse.1 hx')) y hy'
+      refine Or.inl (List.eq_nil_iff_forall_not_mem.2 fun a ha => ?_)
+      rw [a2, q4 x' (List.mem_reverse.1 hx')] at ha
+      exact HoonSet.mem_empty a ha
+    · obtain ⟨_, a2, _⟩ := hmade _ hxl y hy
+      rw [a2]; exact Or.inr ⟨rfl, kr⟩
 
 /-! ## The spin of the gate of `+into` over the entries -/
 
@@ -1306,13 +1473,18 @@ theorem soft_run {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenS
       Dec (rcs.flatten.map ndO) ((blk.map ndO).map (rc axe)) ∧
       (∀ x ∈ blk, GLk axe x.sure.lok) ∧
       (∀ y, (∃ e ∈ ds.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, DLk axe x.sure.lok y) ∧
-      (∀ y, (∃ e ∈ rcs.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, RLk axe x.sure.lok y) := by
+      (∀ y, (∃ e ∈ rcs.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, RLk axe x.sure.lok y) ∧
+      (∀ y ∈ ds.flatten, ∃ x ∈ blk, needToOrd y.sure.ned = dn axe (needToOrd x.sure.ned) ∧
+        ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ DLk axe x.sure.lok a) ∧
+      (∀ y ∈ rcs.flatten, HoonSet.toList y.sure.lok = [] ∨ ∃ x ∈ blk, y.sure.ned = Need.none ∧
+        ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ RLk axe x.sure.lok a) := by
   intro blk
   induction blk with
   | nil =>
     intro rs st st' don rec _ _ hlab _ _ hrun
     refine ⟨[], [], st, don, rec, rfl, rfl, hrun, ⟨Nat.le_refl _, hlab, fun _ _ _ => rfl, fun _ _ h => h⟩,
-      fun y hy => absurd hy List.not_mem_nil, Dec.nil, Dec.nil, fun x hx => absurd hx List.not_mem_nil, ?_, ?_⟩
+      fun y hy => absurd hy List.not_mem_nil, Dec.nil, Dec.nil, fun x hx => absurd hx List.not_mem_nil, ?_, ?_,
+      fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
     · intro y; constructor
       · rintro ⟨e, he, _⟩; exact absurd he List.not_mem_nil
       · rintro ⟨x, hx, _⟩; exact absurd hx List.not_mem_nil
@@ -1327,13 +1499,13 @@ theorem soft_run {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenS
     have SO := softInto_blk hp hlab hpx (intoEntS_some hp e1)
     rw [hpo] at SO
     have hx_ne : ∀ y ∈ blk, x.o ≠ y.o := (List.pairwise_cons.1 hnd).1
-    obtain ⟨ds, rcs, st2, don', rec', rfl, rfl, e3, F, new', dD, dR, gl, dl, rl⟩ := ih rs st1 st' bs cs
+    obtain ⟨ds, rcs, st2, don', rec', rfl, rfl, e3, F, new', dD, dR, gl, dl, rl, pd, pr⟩ := ih rs st1 st' bs cs
       (fun y hy => by
         obtain ⟨q, hq, hqo⟩ := hsoft y (List.mem_cons_of_mem _ hy)
         exact ⟨q, by rw [SO.old y.o (hfr y (List.mem_cons_of_mem _ hy)) (fun e => hx_ne y hy e.symm)]; exact hq, hqo⟩)
       hpcs.tail SO.lab (fun y hy => Nat.lt_of_lt_of_le (hfr y (List.mem_cons_of_mem _ hy)) SO.bo)
       (List.pairwise_cons.1 hnd).2 e2
-    refine ⟨b :: ds, c' :: rcs, st2, don', rec', rfl, rfl, e3, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨b :: ds, c' :: rcs, st2, don', rec', rfl, rfl, e3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · refine ⟨Nat.le_trans SO.bo F.bo, F.lab, fun lb hl hne => ?_, fun lb hl hn => ?_⟩
       · rw [F.old lb (Nat.lt_of_lt_of_le hl SO.bo) (fun y hy => hne y (List.mem_cons_of_mem _ hy))]
         exact SO.old lb hl (fun e => hne x List.mem_cons_self e.symm)
@@ -1393,6 +1565,21 @@ theorem soft_run {axe c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenS
           exact ⟨e, List.mem_append_left _ he, hy⟩
         · obtain ⟨e, he, hy⟩ := (rl y).2 ⟨z, hz, hd⟩
           exact ⟨e, List.mem_append_right _ he, hy⟩
+    · intro y hy
+      rw [List.flatten_cons] at hy
+      rcases List.mem_append.1 hy with hy | hy
+      · exact ⟨x, List.mem_cons_self, SO.dpc y hy⟩
+      · obtain ⟨z, hz, hd⟩ := pd y hy
+        exact ⟨z, List.mem_cons_of_mem _ hz, hd⟩
+    · intro y hy
+      rw [List.flatten_cons] at hy
+      rcases List.mem_append.1 hy with hy | hy
+      · rcases SO.rpc y hy with h | h
+        · exact Or.inl h
+        · exact Or.inr ⟨x, List.mem_cons_self, h⟩
+      · rcases pr y hy with h | ⟨z, hz, hd⟩
+        · exact Or.inl h
+        · exact Or.inr ⟨z, List.mem_cons_of_mem _ hz, hd⟩
 
 theorem sureEmptyO_eq {s : SureO LS} {t : Sure LS} (hn : s.ned = needToOrd t.ned) (hl : SetEq s.lok t.lok) :
     sureEmptyO s = sureEmpty t := by
@@ -1433,6 +1620,7 @@ theorem soft_ent {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {e : LazeEnt LS} {
     (hD : ∀ y ∈ D, (∃ p, HoonMap.get sofp y.o = some p ∧ p.o = c) ∧ WayR ρ.mf e.way y.way)
     (hne : ∀ y ∈ D, sureEmpty y.sure = false) (hp : Pieces (D.map ndO)) (hn : s.ned = blkU (D.map ndO))
     (hl : ∀ y, y ∈ HoonSet.toList s.lok ↔ ∃ x ∈ D, y ∈ HoonSet.toList x.sure.lok)
+    (hS : LkSs s) (hQ : ∀ y ∈ D, LkQs y.sure ∧ LkDs s y.sure)
     (hAB : BlkE sofs sofp ρ A B) : BlkE sofs sofp ρ (lazeEntIf e.o e.way s ++ A) (D ++ B) := by
   unfold lazeEntIf
   by_cases hs : sureEmptyO s = true
@@ -1460,7 +1648,7 @@ theorem soft_ent {sofs : LS} {sofp : TM SoftPart} {ρ : Rens} {e : LazeEnt LS} {
       exact ⟨hn, (HoonSet.small_iff _).2 fun a ha => by
         obtain ⟨x, hx, _⟩ := (hl a).1 ha
         exact absurd hx List.not_mem_nil⟩
-    exact BlkE.soft ⟨e.o, e.way, s⟩ D c h1 hD1 hms hD hp hn hl hAB
+    exact BlkE.soft ⟨e.o, e.way, s⟩ D c h1 hD1 hms hD hp hn hl hS hQ hAB
 
 set_option maxHeartbeats 3200000 in
 /-- **The spin of the gate of `+into` keeps the relation by blocks**: where the spin of `+into` (with `+soft-into`
@@ -1537,7 +1725,7 @@ theorem spin_rel {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le : 
       · rcases List.mem_append.1 hy with hy | hy
         · exact hent _ hy
         · exact new' y (List.mem_append_right _ hy)
-  | @soft e blk c r rs h1 hne hms hall hpcs hned hlok hrest ih =>
+  | @soft e blk c r rs h1 hne hms hall hpcs hned hlok hSe hQe hrest ih =>
     intro st st' don rec hag hlab hfr hnd hrun
     have hsoft : ∀ x ∈ blk, ∃ p, HoonMap.get st.sofp x.o = some p ∧ p.o = c := fun x hx => by
       obtain ⟨p, hp, hpo⟩ := (hall x hx).1
@@ -1546,7 +1734,7 @@ theorem spin_rel {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le : 
     have hdist : blk.Pairwise (fun x y => x.o ≠ y.o) := hnd1.imp_of_mem (fun {a} {b} ha hb hab e => by
       obtain ⟨p, hp, _⟩ := (hall a ha).1
       rw [hab e] at hp; cases hp)
-    obtain ⟨ds, rcs, st1, don', rec', rfl, rfl, e2, F1, new1, dD, dR, gl, dl, rl⟩ :=
+    obtain ⟨ds, rcs, st1, don', rec', rfl, rfl, e2, F1, new1, dD, dR, gl, dl, rl, pd, pr⟩ :=
       soft_run blk rs st st' don rec hsoft hpcs hlab (fun x hx => hfr x (List.mem_append_left _ hx)) hdist hrun
     obtain ⟨halves, eH, B1, B2, F, new'⟩ := ih st1 st' don' rec'
       (fun y hy => by
@@ -1574,7 +1762,8 @@ theorem spin_rel {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le : 
     · rw [List.mapM_cons, eL, eH]; rfl
     · rw [List.map_cons, List.flatten_cons, List.flatten_append]
       refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_left _ hy)).1)
-        (fun y hy => (hnew y (List.mem_append_left _ hy)).2.1) dD.1 ?_ (fun y => ?_) B1
+        (fun y hy => (hnew y (List.mem_append_left _ hy)).2.1) dD.1 ?_ (fun y => ?_) (lkS_dn hSe k2)
+        (fun y hy => ?_) B1
       · show dn axe e.sure.ned = _
         rw [hned', ib1, dD.2.1]
       · show y ∈ HoonSet.toList ld ↔ _
@@ -1585,9 +1774,22 @@ theorem spin_rel {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le : 
           exact ⟨x, hx, a, hax, hg, hy1⟩
         · rintro ⟨x, hx, a, hax, hg, hy1⟩
           exact ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy1⟩
+      · obtain ⟨x, hx, en, el⟩ := pd y hy
+        obtain ⟨hq, hdc⟩ := hQe x hx
+        refine ⟨?_, ?_⟩
+        · unfold LkQs
+          rcases hq with hq | hq
+          · refine Or.inl (ord_eq_none.1 ?_)
+            rw [hq] at en; exact en.trans (into_none axe).1
+          · refine Or.inr (List.eq_nil_iff_forall_not_mem.2 fun a ha => ?_)
+            obtain ⟨a0, ha0, _⟩ := (el a).1 ha
+            rw [hq] at ha0; cases ha0
+        · intro u hu w hw huw
+          exact (el w).2 (dc_dn hdc ((el u).1 hu) ((k2 w).1 hw) huw)
     · rw [List.map_cons, List.flatten_cons, List.flatten_append]
       refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_right _ hy)).1)
-        (fun y hy => (hnew y (List.mem_append_right _ hy)).2.1) dR.1 ?_ (fun y => ?_) B2
+        (fun y hy => (hnew y (List.mem_append_right _ hy)).2.1) dR.1 ?_ (fun y => ?_) (lkS_rc h0 hSe k3)
+        (fun y hy => ?_) B2
       · show rc axe e.sure.ned = _
         rw [hned', ib2, dR.2.1]
       · show y ∈ HoonSet.toList lr ↔ _
@@ -1600,6 +1802,15 @@ theorem spin_rel {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le : 
         · rintro ⟨x, hx, (h | ⟨a, hax, hg, hy⟩)⟩
           · exact Or.inl h
           · exact Or.inr ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy⟩
+      · refine ⟨?_, ?_⟩
+        · unfold LkQs
+          rcases pr y hy with h | ⟨x, hx, hn, _⟩
+          · exact Or.inr h
+          · exact Or.inl hn
+        · intro u hu w hw huw
+          rcases pr y hy with h | ⟨x, hx, _, el⟩
+          · rw [h] at hu; cases hu
+          · exact (el w).2 (dc_rc h0 (hQe x hx).2 ((el u).1 hu) ((k3 w).1 hw) huw)
     · refine ⟨Nat.le_trans F1.bo F.bo, F.lab, fun lb hl hne' => ?_, fun lb hl hn => ?_⟩
       · rw [F.old lb (Nat.lt_of_lt_of_le hl F1.bo) (fun y hy => hne' y (List.mem_append_right _ hy))]
         exact F1.old lb hl (fun y hy => hne' y (List.mem_append_left _ hy))
@@ -1784,6 +1995,70 @@ theorem lazeSplitSure_char (s : SureO LS) (hg : ZLk s.lok) :
   unfold lazeSplitSure
   rw [e, splitNed_eq]; rfl
 
+/-! ## The clauses of the looks through `+split-sure` (run thirteen) -/
+
+theorem noneAt_hd {ned : NeedOrd} {a : Nat} (h : NoneAt ned a) (hc : cap a = 2) : NoneAt (hdO ned) (mas a) := by
+  cases ned with
+  | none => exact noneAt_none _
+  | pair p q =>
+    obtain ⟨_, hh⟩ := noneAt_pair.1 h
+    rw [if_pos hc] at hh
+    have e : hdO (NeedOrd.pair p q) = p := rfl
+    rw [e]; exact hh
+  | this => simp [NoneAt] at h
+  | both l r => simp [NoneAt] at h
+  | lax l r => simp [NoneAt] at h
+
+theorem noneAt_tl {ned : NeedOrd} {a : Nat} (h : NoneAt ned a) (hc : cap a ≠ 2) : NoneAt (tlO ned) (mas a) := by
+  cases ned with
+  | none => exact noneAt_none _
+  | pair p q =>
+    obtain ⟨_, hh⟩ := noneAt_pair.1 h
+    rw [if_neg hc] at hh
+    have e : tlO (NeedOrd.pair p q) = q := rfl
+    rw [e]; exact hh
+  | this => simp [NoneAt] at h
+  | both l r => simp [NoneAt] at h
+  | lax l r => simp [NoneAt] at h
+
+theorem lkS_hd {s : SureO LS} {lh : LS} (hS : LkSs s) (k : ∀ y, y ∈ HoonSet.toList lh ↔ HLk s.lok y) :
+    LkSs (⟨hdO s.ned, lh⟩ : SureO LS) := by
+  intro y hy
+  obtain ⟨a, ha, h4, hc, e⟩ := (k y).1 hy
+  rw [e]; exact ⟨ax_mas_ge2 h4, noneAt_hd (hS a ha).2 hc⟩
+
+theorem lkS_tl {s : SureO LS} {lt : LS} (hS : LkSs s) (k : ∀ y, y ∈ HoonSet.toList lt ↔ TLk s.lok y) :
+    LkSs (⟨tlO s.ned, lt⟩ : SureO LS) := by
+  intro y hy
+  obtain ⟨a, ha, h4, hc, e⟩ := (k y).1 hy
+  rw [e]; exact ⟨ax_mas_ge2 h4, noneAt_tl (hS a ha).2 hc⟩
+
+/-- (DC) through the looks of the head half. -/
+theorem dc_hd {le lx : LS}
+    (h : ∀ u ∈ HoonSet.toList lx, ∀ w ∈ HoonSet.toList le, Und u w → w ∈ HoonSet.toList lx)
+    {u w : Nat} (hu : HLk lx u) (hw : HLk le w) (huw : Und u w) : HLk lx w := by
+  obtain ⟨a, ha, h4, hc, eu⟩ := hu
+  obtain ⟨b, hb, h4', hc', ew⟩ := hw
+  obtain ⟨r, hr, e⟩ := huw
+  obtain ⟨c1, c2⟩ := capmas_zpeg a (by omega) r (by omega)
+  have eb : b = Hoon.pegF a r :=
+    ax_inj b _ (by omega) (pegF_ge a (by omega) r (by omega)) (by rw [c1, hc, hc'])
+      (by rw [c2, ← eu, ← e, ew])
+  exact ⟨b, h a ha b hb ⟨r, hr, eb⟩, h4', hc', ew⟩
+
+/-- (DC) through the looks of the tail half. -/
+theorem dc_tl {le lx : LS}
+    (h : ∀ u ∈ HoonSet.toList lx, ∀ w ∈ HoonSet.toList le, Und u w → w ∈ HoonSet.toList lx)
+    {u w : Nat} (hu : TLk lx u) (hw : TLk le w) (huw : Und u w) : TLk lx w := by
+  obtain ⟨a, ha, h4, hc, eu⟩ := hu
+  obtain ⟨b, hb, h4', hc', ew⟩ := hw
+  obtain ⟨r, hr, e⟩ := huw
+  obtain ⟨c1, c2⟩ := capmas_zpeg a (by omega) r (by omega)
+  have eb : b = Hoon.pegF a r :=
+    ax_inj b _ (by omega) (pegF_ge a (by omega) r (by omega))
+      (by rw [c1]; exact ⟨fun x => absurd x hc', fun x => absurd x hc⟩) (by rw [c2, ← eu, ← e, ew])
+  exact ⟨b, h a ha b hb ⟨r, hr, eb⟩, h4', hc', ew⟩
+
 /-- A run of two `+soft-make`s. -/
 theorem two_made {j : Nat} {way : LazyWay} {s0 st' : GenSf TM} {d1 d2 : Nat × Nat} {s1 s2 : Sure LS}
     {b1 b2 : List (LazyEnt LS)} (m : Mk j way s0 [(d1, s1, b1), (d2, s2, b2)] st')
@@ -1838,6 +2113,10 @@ structure SplitOut (x : LazyEnt LS) (c : Nat) (st st' : GenSf TM) (bd out : List
   dlk : ∀ y, (∃ e ∈ bd, y ∈ HoonSet.toList e.sure.lok) ↔ HLk x.sure.lok y
   rlk : ∀ y, (∃ e ∈ out, y ∈ HoonSet.toList e.sure.lok) ↔ TLk x.sure.lok y
   nemp : ∀ y ∈ bd ++ out, sureEmpty y.sure = false
+  dpc : ∀ y ∈ bd, needToOrd y.sure.ned = hdO (needToOrd x.sure.ned) ∧
+    ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ HLk x.sure.lok a
+  rpc : ∀ y ∈ out, needToOrd y.sure.ned = tlO (needToOrd x.sure.ned) ∧
+    ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ TLk x.sure.lok a
 
 /-- The entries of one made piece decompose its shape, and carry its looks but the look at the noun itself. -/
 theorem piece_dec {way : LazyWay} {t : Sure LS} {b : List (LazyEnt LS)} {r : NeedOrd} (hr : needToOrd t.ned = r)
@@ -1877,7 +2156,7 @@ theorem softSplit_blk {x : LazyEnt LS} {st st' : GenSf TM} {bd out : List (LazyE
   have pcs := stepO_pc true hpc
   obtain ⟨dD, lD⟩ := piece_dec ed.symm.symm pcs.1 m5
   obtain ⟨dR, lR⟩ := piece_dec erc.symm.symm pcs.2 m6
-  refine ⟨by rw [← hbo]; exact m1', m2, ?_, ?_, dD, dR, glk, ?_, ?_, fun y hy => (m4 y hy).2.2.2.1⟩
+  refine ⟨by rw [← hbo]; exact m1', m2, ?_, ?_, dD, dR, glk, ?_, ?_, fun y hy => (m4 y hy).2.2.2.1, ?_, ?_⟩
   · intro lb hl hne
     have e1 : HoonMap.get st'.sofp lb = HoonMap.get (HoonMap.del st.sofp x.o) lb :=
       m3 lb (by show lb < g1.bo; rw [hbo]; exact hl)
@@ -1916,6 +2195,14 @@ theorem softSplit_blk {x : LazyEnt LS} {st st' : GenSf TM} {bd out : List (LazyE
       obtain ⟨a, _, h4, _, hm⟩ := hy
       have y1 : y ≠ 1 := by have := mas_ge2 h4; omega
       exact (lR y y1).2 ((kr y).2 ⟨a, ‹_›, h4, ‹_›, hm⟩)
+  · intro y hy
+    rcases m5 with ⟨e0, _⟩ | ⟨l, e0⟩
+    · rw [e0] at hy; exact absurd hy List.not_mem_nil
+    · rw [e0] at hy; rw [List.mem_singleton.1 hy]; exact ⟨ed, kd⟩
+  · intro y hy
+    rcases m6 with ⟨e0, _⟩ | ⟨l, e0⟩
+    · rw [e0] at hy; exact absurd hy List.not_mem_nil
+    · rw [e0] at hy; rw [List.mem_singleton.1 hy]; exact ⟨erc, kr⟩
 
 theorem splitEntS_none {x : LazyEnt LS} {st st1 : GenSf TM} {b c : List (LazyEnt LS)}
     (hn : HoonMap.get st.sofp x.o = Option.none) (h : splitEntS x st = some ((b, c), st1)) :
@@ -1960,13 +2247,18 @@ theorem split_run {c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenSf T
       Dec (rcs.flatten.map ndO) ((blk.map ndO).map tlO) ∧
       (∀ x ∈ blk, ZLk x.sure.lok) ∧
       (∀ y, (∃ e ∈ ds.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, HLk x.sure.lok y) ∧
-      (∀ y, (∃ e ∈ rcs.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, TLk x.sure.lok y) := by
+      (∀ y, (∃ e ∈ rcs.flatten, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ x ∈ blk, TLk x.sure.lok y) ∧
+      (∀ y ∈ ds.flatten, ∃ x ∈ blk, needToOrd y.sure.ned = hdO (needToOrd x.sure.ned) ∧
+        ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ HLk x.sure.lok a) ∧
+      (∀ y ∈ rcs.flatten, ∃ x ∈ blk, needToOrd y.sure.ned = tlO (needToOrd x.sure.ned) ∧
+        ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ TLk x.sure.lok a) := by
   intro blk
   induction blk with
   | nil =>
     intro rs st st' don rec _ _ hlab _ _ hrun
     refine ⟨[], [], st, don, rec, rfl, rfl, hrun, ⟨Nat.le_refl _, hlab, fun _ _ _ => rfl, fun _ _ h => h⟩,
-      fun y hy => absurd hy List.not_mem_nil, Dec.nil, Dec.nil, fun x hx => absurd hx List.not_mem_nil, ?_, ?_⟩
+      fun y hy => absurd hy List.not_mem_nil, Dec.nil, Dec.nil, fun x hx => absurd hx List.not_mem_nil, ?_, ?_,
+      fun y hy => absurd hy List.not_mem_nil, fun y hy => absurd hy List.not_mem_nil⟩
     · intro y; constructor
       · rintro ⟨e, he, _⟩; exact absurd he List.not_mem_nil
       · rintro ⟨x, hx, _⟩; exact absurd hx List.not_mem_nil
@@ -1981,13 +2273,13 @@ theorem split_run {c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenSf T
     have SO := softSplit_blk hp hlab hpx (splitEntS_some hp e1)
     rw [hpo] at SO
     have hx_ne : ∀ y ∈ blk, x.o ≠ y.o := (List.pairwise_cons.1 hnd).1
-    obtain ⟨ds, rcs, st2, don', rec', rfl, rfl, e3, F, new', dD, dR, gl, dl, rl⟩ := ih rs st1 st' bs cs
+    obtain ⟨ds, rcs, st2, don', rec', rfl, rfl, e3, F, new', dD, dR, gl, dl, rl, pd, pr⟩ := ih rs st1 st' bs cs
       (fun y hy => by
         obtain ⟨q, hq, hqo⟩ := hsoft y (List.mem_cons_of_mem _ hy)
         exact ⟨q, by rw [SO.old y.o (hfr y (List.mem_cons_of_mem _ hy)) (fun e => hx_ne y hy e.symm)]; exact hq, hqo⟩)
       hpcs.tail SO.lab (fun y hy => Nat.lt_of_lt_of_le (hfr y (List.mem_cons_of_mem _ hy)) SO.bo)
       (List.pairwise_cons.1 hnd).2 e2
-    refine ⟨b :: ds, c' :: rcs, st2, don', rec', rfl, rfl, e3, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    refine ⟨b :: ds, c' :: rcs, st2, don', rec', rfl, rfl, e3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
     · refine ⟨Nat.le_trans SO.bo F.bo, F.lab, fun lb hl hne => ?_, fun lb hl hn => ?_⟩
       · rw [F.old lb (Nat.lt_of_lt_of_le hl SO.bo) (fun y hy => hne y (List.mem_cons_of_mem _ hy))]
         exact SO.old lb hl (fun e => hne x List.mem_cons_self e.symm)
@@ -2047,6 +2339,18 @@ theorem split_run {c : Nat} : ∀ (blk rs : List (LazyEnt LS)) (st st' : GenSf T
           exact ⟨e, List.mem_append_left _ he, hy⟩
         · obtain ⟨e, he, hy⟩ := (rl y).2 ⟨z, hz, hd⟩
           exact ⟨e, List.mem_append_right _ he, hy⟩
+    · intro y hy
+      rw [List.flatten_cons] at hy
+      rcases List.mem_append.1 hy with hy | hy
+      · exact ⟨x, List.mem_cons_self, SO.dpc y hy⟩
+      · obtain ⟨z, hz, hd⟩ := pd y hy
+        exact ⟨z, List.mem_cons_of_mem _ hz, hd⟩
+    · intro y hy
+      rw [List.flatten_cons] at hy
+      rcases List.mem_append.1 hy with hy | hy
+      · exact ⟨x, List.mem_cons_self, SO.rpc y hy⟩
+      · obtain ⟨z, hz, hd⟩ := pr y hy
+        exact ⟨z, List.mem_cons_of_mem _ hz, hd⟩
 
 set_option maxHeartbeats 3200000 in
 /-- **The spin of the gate of `+split` keeps the relation by blocks**: where the spin of `+split` (with `+soft-split`
@@ -2123,7 +2427,7 @@ theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (L
       · rcases List.mem_append.1 hy with hy | hy
         · exact hent _ hy
         · exact new' y (List.mem_append_right _ hy)
-  | @soft e blk c r rs h1 hne hms hall hpcs hned hlok hrest ih =>
+  | @soft e blk c r rs h1 hne hms hall hpcs hned hlok hSe hQe hrest ih =>
     intro st st' don rec hag hlab hfr hnd hrun
     have hsoft : ∀ x ∈ blk, ∃ p, HoonMap.get st.sofp x.o = some p ∧ p.o = c := fun x hx => by
       obtain ⟨p, hp, hpo⟩ := (hall x hx).1
@@ -2132,7 +2436,7 @@ theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (L
     have hdist : blk.Pairwise (fun x y => x.o ≠ y.o) := hnd1.imp_of_mem (fun {a} {b} ha hb hab e => by
       obtain ⟨p, hp, _⟩ := (hall a ha).1
       rw [hab e] at hp; cases hp)
-    obtain ⟨ds, rcs, st1, don', rec', rfl, rfl, e2, F1, new1, dD, dR, gl, dl, rl⟩ :=
+    obtain ⟨ds, rcs, st1, don', rec', rfl, rfl, e2, F1, new1, dD, dR, gl, dl, rl, pd, pr⟩ :=
       split_run blk rs st st' don rec hsoft hpcs hlab (fun x hx => hfr x (List.mem_append_left _ hx)) hdist hrun
     obtain ⟨halves, eH, B1, B2, F, new'⟩ := ih st1 st' don' rec'
       (fun y hy => by
@@ -2160,7 +2464,8 @@ theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (L
     · rw [List.mapM_cons, eL, eH]; rfl
     · rw [List.map_cons, List.flatten_cons, List.flatten_append]
       refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_left _ hy)).1)
-        (fun y hy => (hnew y (List.mem_append_left _ hy)).2.1) dD.1 ?_ (fun y => ?_) B1
+        (fun y hy => (hnew y (List.mem_append_left _ hy)).2.1) dD.1 ?_ (fun y => ?_) (lkS_hd hSe k2)
+        (fun y hy => ?_) B1
       · show hdO e.sure.ned = _
         rw [hned', ib1, dD.2.1]
       · show y ∈ HoonSet.toList ld ↔ _
@@ -2171,9 +2476,22 @@ theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (L
           exact ⟨x, hx, a, hax, hg, hy1⟩
         · rintro ⟨x, hx, a, hax, hg, hy1⟩
           exact ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy1⟩
+      · obtain ⟨x, hx, en, el⟩ := pd y hy
+        obtain ⟨hq, hdc⟩ := hQe x hx
+        refine ⟨?_, ?_⟩
+        · unfold LkQs
+          rcases hq with hq | hq
+          · refine Or.inl (ord_eq_none.1 ?_)
+            rw [hq] at en; exact en
+          · refine Or.inr (List.eq_nil_iff_forall_not_mem.2 fun a ha => ?_)
+            obtain ⟨a0, ha0, _⟩ := (el a).1 ha
+            rw [hq] at ha0; cases ha0
+        · intro u hu w hw huw
+          exact (el w).2 (dc_hd hdc ((el u).1 hu) ((k2 w).1 hw) huw)
     · rw [List.map_cons, List.flatten_cons, List.flatten_append]
       refine soft_ent h1 hms (fun y hy => (hnew y (List.mem_append_right _ hy)).1)
-        (fun y hy => (hnew y (List.mem_append_right _ hy)).2.1) dR.1 ?_ (fun y => ?_) B2
+        (fun y hy => (hnew y (List.mem_append_right _ hy)).2.1) dR.1 ?_ (fun y => ?_) (lkS_tl hSe k3)
+        (fun y hy => ?_) B2
       · show tlO e.sure.ned = _
         rw [hned', ib2, dR.2.1]
       · show y ∈ HoonSet.toList lr ↔ _
@@ -2184,6 +2502,18 @@ theorem splitspin_rel {sofs : LS} {ρ : Rens} {sofp : TM SoftPart} {le : List (L
           exact ⟨x, hx, a, hax, hg, hy1⟩
         · rintro ⟨x, hx, a, hax, hg, hy1⟩
           exact ⟨a, (hlok a).2 ⟨x, hx, hax⟩, hg, hy1⟩
+      · obtain ⟨x, hx, en, el⟩ := pr y hy
+        obtain ⟨hq, hdc⟩ := hQe x hx
+        refine ⟨?_, ?_⟩
+        · unfold LkQs
+          rcases hq with hq | hq
+          · refine Or.inl (ord_eq_none.1 ?_)
+            rw [hq] at en; exact en
+          · refine Or.inr (List.eq_nil_iff_forall_not_mem.2 fun a ha => ?_)
+            obtain ⟨a0, ha0, _⟩ := (el a).1 ha
+            rw [hq] at ha0; cases ha0
+        · intro u hu w hw huw
+          exact (el w).2 (dc_tl hdc ((el u).1 hu) ((k3 w).1 hw) huw)
     · refine ⟨Nat.le_trans F1.bo F.bo, F.lab, fun lb hl hne' => ?_, fun lb hl hn => ?_⟩
       · rw [F.old lb (Nat.lt_of_lt_of_le hl F1.bo) (fun y hy => hne' y (List.mem_append_right _ hy))]
         exact F1.old lb hl (fun y hy => hne' y (List.mem_append_left _ hy))
