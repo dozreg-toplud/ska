@@ -4,8 +4,8 @@ import lemmas.Total.InstanceX
 /-!
 # The driver from a cache that is not empty (track FIN, run twelve, task 2)
 
-The results about the table the driver builds (`compileAll_tab`, `naryOK_of_run_sim` of `FinShapeTab.lean`,
-`env_of_run_sim` of `FinShapeFix.lean`) were stated for a run that starts at the empty cache.  The totality
+The results about the table the driver builds (`compileAll_tab`, `naryOK_of_run_stat` of `FinShapeTab.lean`,
+`env_of_run_stat` of `FinShapeFix.lean`) were stated for a run that starts at the empty cache.  The totality
 track's instance (`Total/InstanceX.lean`: `tabX`, the run `Drv.compileAll (tabX ..) n (planU ..) c []`) starts
 at the cache `c` of the state, with an empty log.  Here the same results from a start cache `c0`.
 
@@ -20,12 +20,19 @@ WHAT IS ASKED OF THE CACHE AT THE START OF A POKE, exactly:
 
 `LogTab T c0 []` holds of the empty log, so (NEED-TAB) is no premise on the start cache.
 
+SINCE RUN FOURTEEN no theorem here takes a hypothesis that relates `+run-shape` to `+run` (`SimSum T` is gone).
+In its place, the totality track's statics: `Total.TabOK T` of the table, and of the list and the start cache
+`ListStat T l c0` (`FinEnvStat.lean`): (T-MEMBER) `Total.Members T so.2` of every SCC of the list, (L-ORDER)
+`Total.ListOrder T l` from the bells of `nary.cache` of the start, and `Total.NaryOK c0.nary` (the needs of the
+start cache are strictly normal).  They are the premises of the totality track's `Total.compileAll_ret` without
+(L-SAME) (here from `SccCov.mem`) and (SOFT-RET).
+
 * `compileAll_keep`: an entry of the start cache is an entry at the end (an SCC that is wholly out of the cache
   is added in front; one that is wholly in is skipped).
 * `compileAll_tab_start`: (NEED-TAB) at every final compile of the run.
 * `compileAll_src_start`: an entry at the end is an entry of the start cache or the straight of a final compile
   that the run logged.
-* `env_of_run_start`, `env_of_run_sim_start`: (ENV) at every compile of the run.
+* `env_of_run_start`, `env_of_run_stat_start`: (ENV) at every compile of the run.
 * `naryOK_of_run_start`: `NaryOK` of every entry at the end.
 * `compileUnary_all`: the cache behind `+compile-unary` is the cache of the run with the SCC of `func` at the
   end of the list, so all of the above says the same of it; `env_of_unary_start`: (ENV) at its compiles.
@@ -99,21 +106,24 @@ theorem compileScc_keep {T : Tab} {fuel : Nat} {scc order : List Bell} {c : Cach
       exact key _ _ k2.1 h1 h2
 
 /-- **An entry of the start cache is an entry at the end of a run of the driver.** -/
-theorem compileAll_keep {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) {fuel : Nat} :
+theorem compileAll_keep {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat} :
     ∀ (l : List (List Bell × List Bell)) (c : Cache) (log : List Ev) (c' : Cache) (log' : List Ev),
+      ListStat T l c →
       (∀ so ∈ l, SccCov T so) → ListPart l → (∀ so ∈ l, Whole c so.1) → CacheOK c → LogOK log → LogTab T c log →
       compileAll T fuel l c log = some (c', log') → ∀ a s, get c.nary a = some s → get c'.nary a = some s
-  | [], c, log, c', log', _, _, _, _, _, _, h => by
+  | [], c, log, c', log', _, _, _, _, _, _, _, h => by
     simp only [compileAll, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact fun a s hg => hg
-  | (scc, order) :: l, c, log, c', log', hcov, hpart, hw, hc, hl, ht, h => by
+  | (scc, order) :: l, c, log, c', log', hls, hcov, hpart, hw, hc, hl, ht, h => by
     simp only [compileAll, Option.bind_eq_some_iff] at h
     obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
-    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot hsim (hcov _ List.mem_cons_self) (hw _ List.mem_cons_self) hc hl ht h1
+    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot htb (hls.mem _ List.mem_cons_self) hls.order
+      (hcov _ List.mem_cons_self) (hw _ List.mem_cons_self) hc hl ht h1
     obtain ⟨-, hc1, hl1⟩ := compileScc_ok hc hl h1
     have hk1 := compileScc_keep (hw _ List.mem_cons_self) h1
-    have ih := compileAll_keep hhot hsim l c1 log1 c' log' (fun so hso => hcov so (List.mem_cons_of_mem _ hso))
+    have ih := compileAll_keep hhot htb l c1 log1 c' log' (hls.tail htb h1)
+      (fun so hso => hcov so (List.mem_cons_of_mem _ hso))
       (fun so hso so' hso' => hpart so (List.mem_cons_of_mem _ hso) so' (List.mem_cons_of_mem _ hso'))
       (fun so hso a ha hs k hk => by
         rcases (hdom a).mp hs with h3 | h3
@@ -124,11 +134,12 @@ theorem compileAll_keep {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : 
     exact fun a s hg => ih a s (hk1 a s hg)
 
 /-- **(NEED-TAB) at every final compile of a run of the driver from a start cache.** -/
-theorem compileAll_tab_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) {fuel : Nat}
-    {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (hcov : ∀ so ∈ l, SccCov T so)
+theorem compileAll_tab_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat}
+    {l : List (List Bell × List Bell)} {c0 c : Cache} {log : List Ev} (hls : ListStat T l c0)
+    (hcov : ∀ so ∈ l, SccCov T so)
     (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1) (hc0 : CacheOK c0)
     (h : compileAll T fuel l c0 [] = some (c, log)) : LogTab T c log :=
-  compileAll_tab_from hhot hsim l _ _ c log hcov hpart hw hc0 (fun _ h => by cases h) (fun _ h => by cases h) h
+  compileAll_tab_from hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h) (fun _ h => by cases h) h
 
 /-! ## Where an entry at the end comes from -/
 
@@ -274,28 +285,36 @@ theorem compileAll_src_start {T : Tab} {fuel : Nat} {l : List (List Bell × List
 /-! ## (ENV) and `NaryOK` from a start cache -/
 
 /-- **(ENV) at every compile of a run of the driver from a start cache.** -/
-theorem env_of_run_start {T : Tab} (H : RdHyp T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
-    {log : List Ev} (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+theorem env_of_run_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel : Nat}
+    {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  (compileAll_rd H l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) h).2.2
+  (compileAll_rd H htb l _ _ c log hc0 (fun _ h => by cases h) hr0 (fun _ h => by cases h) hsame hls h).2.2
 
-/-- The same with `SimSum T` in the place of `RdHyp T` (as `env_of_run_sim`). -/
-theorem env_of_run_sim_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
+/-- **The same with no hypothesis on `+run-shape` or `+run`** (as `env_of_run_stat`; until run fourteen
+`env_of_run_sim_start`, with `SimSum T`): `RdHyp T` from the statics of the table, (INLINE), and (SURE-OF) of
+`+run` at the driver's compiles (`sureOfDone_of_stat`). -/
+theorem env_of_run_stat_start {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hsim : SimSum T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
-    {log : List Ev} (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2) (hls : ListStat T l c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run_start (rdHyp_of_shape hT hc hn hl hf hi (sureOfDone_of_sim hsim (sureOfSweep_of hc hn hi))) hc0 hr0 h
+  env_of_run_start (rdHyp_of_shape hT hc hn hl hf hi (sureOfDone_of_stat hT htb (sureOfSweep_of hc hn hi))) htb
+    hsame hls hc0 hr0 h
 
 /-- **`NaryOK` of every entry by arguments at the end of a run of the driver FROM A START CACHE**
-(`naryOK_of_run_sim` is the case of the empty cache).  An entry of the start cache is `NaryOK` by the premise
+(`naryOK_of_run_stat` is the case of the empty cache).  No hypothesis relates `+run-shape` to `+run`; `htb` and
+`hls` are the totality track's statics of the table, of the list and of the start cache.  An entry of the start cache is `NaryOK` by the premise
 `hold` at the needs of the start cache, which the run keeps; an entry the run made is `NaryOK` as before. -/
 theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hfl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hsim : SimSum T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
-    {log : List Ev} (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c0 c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hls : ListStat T l c0)
+    (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l) (hw : ∀ so ∈ l, Whole c0 so.1)
     (hc0 : CacheOK c0) (hr0 : ReadOK T c0)
     (hold : ∀ b s nm, get c0.nary b = some s → T.inl b = some nm → NaryOK (tabNeed c0) T.code b nm s)
     (h : compileAll T fuel l c0 [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
@@ -306,7 +325,7 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s := by
-  have hkeep := compileAll_keep hhot hsim l _ _ c log hcov hpart hw hc0 (fun _ h => by cases h)
+  have hkeep := compileAll_keep hhot htb l _ _ c log hls hcov hpart hw hc0 (fun _ h => by cases h)
     (fun _ h => by cases h) h
   rcases compileAll_src_start h b s hg with ho | ⟨e, he, hk, hb, nm', out, hnm', hm, rfl⟩
   · refine naryOK_mono (hold b s nm ho hinl) (fun a nd ha => ?_)
@@ -318,10 +337,10 @@ theorem naryOK_of_run_start {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc 
     cases hnm'
     subst hb
     obtain ⟨hcok, hlok⟩ := compileAll_ok l _ _ c log hc0 (fun _ h => by cases h) h
-    have htab : TabAt T (tabNeed c) e := compileAll_tab_start hhot hsim hcov hpart hw hc0 h e he hk
-    obtain ⟨henv, hsr⟩ := env_of_run_sim_start
+    have htab : TabAt T (tabNeed c) e := compileAll_tab_start hhot htb hls hcov hpart hw hc0 h e he hk
+    obtain ⟨henv, hsr⟩ := env_of_run_stat_start
       ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
-      hc hn hfl hf hi hsim hc0 hr0 h e he
+      hc hn hfl hf hi htb (fun so hso => (hcov so hso).mem) hls hc0 hr0 h e he
     obtain ⟨sf, hc'⟩ := hcl e he hk rfl
     have htb : tabNeed c e.b = some out.str.need := by unfold tabNeed; rw [hg]; rfl
     have hcong : ∀ a ∈ callsOf nm, (if a = e.b then tabNeed c e.b else (e.env T).need a) = (e.env T).need a := by
@@ -383,13 +402,17 @@ theorem compileUnary_all {T : Tab} {fuel : Nat} {l : List (List Bell × List Bel
 
 /-- **(ENV) at every compile of the run and of `+compile-unary` behind it, from a start cache**
 (`env_of_unary` is the case of the empty cache). -/
-theorem env_of_unary_start {T : Tab} (H : RdHyp T) {fuel : Nat} {l : List (List Bell × List Bell)}
+theorem env_of_unary_start {T : Tab} (H : RdHyp T) (htb : Total.TabOK T) {fuel : Nat}
+    {l : List (List Bell × List Bell)}
     {c0 c : Cache} {log : List Ev} {scc order : List Bell} {func : Bell} {s : Straight TM} {c' : Cache}
-    {log' : List Ev} (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log))
+    {log' : List Ev} (hsame : ∀ so ∈ l ++ [(scc, order)], ∀ b ∈ so.1, b ∈ so.2)
+    (hls : ListStat T (l ++ [(scc, order)]) c0)
+    (hc0 : CacheOK c0) (hr0 : ReadOK T c0) (h : compileAll T fuel l c0 [] = some (c, log))
     (hu : compileUnary T fuel scc order func c log = some (s, c', log')) :
     ∀ e ∈ log', EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code := by
-  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd H l _ _ c log hc0 (fun _ h => by cases h) hr0
-    (fun _ h => by cases h) h
+  have hlu := hls.run htb h
+  obtain ⟨⟨hc, hl⟩, hr, hlr⟩ := compileAll_rd H htb l _ _ c log hc0 (fun _ h => by cases h) hr0
+    (fun _ h => by cases h) (fun so hso => hsame so (List.mem_append_left _ hso)) hls.left h
   have hmem : ∀ b ∈ scc, b.less ≠ Sock.void := by
     unfold compileUnary at hu
     simp only [Option.bind_eq_some_iff] at hu
@@ -401,7 +424,8 @@ theorem env_of_unary_start {T : Tab} (H : RdHyp T) {fuel : Nat} {l : List (List 
   simp only [Option.map_eq_some_iff, Prod.mk.injEq] at hu
   obtain ⟨s', -, -, rfl, rfl⟩ := hu
   obtain ⟨hf, hc1, hl1⟩ := compileScc_ok hc hl h1
-  obtain ⟨hr1, hlr1⟩ := compileScc_rd H hc hl hr hlr h1
+  obtain ⟨hr1, hlr1⟩ := compileScc_rd H hc hl hr hlr htb (hlu.mem _ List.mem_cons_self) hlu.order
+    (hsame _ (List.mem_append_right _ List.mem_cons_self)) h1
   intro e he
   rcases List.mem_cons.mp he with rfl | he
   · exact st_env H ⟨hmem, tblOK_map hf, tblOK_nil, hc1⟩ hr1
@@ -432,7 +456,7 @@ open Formalization.SkaModel.RunSpec.Drv
 #print axioms compileAll_keep
 #print axioms compileAll_tab_start
 #print axioms compileAll_src_start
-#print axioms env_of_run_sim_start
+#print axioms env_of_run_stat_start
 #print axioms naryOK_of_run_start
 #print axioms compileUnary_all
 #print axioms env_of_unary_start

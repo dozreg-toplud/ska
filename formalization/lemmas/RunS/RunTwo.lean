@@ -313,6 +313,7 @@ theorem two_core (env : CallEnv) (code : Bell → Option Nomm) {pre : GenSf TM �
     (fun r hr hr' => by have a := rP r hr; have b := rQ r hr'; omega)
     trivial rfl PQ gQ hride hp5 h6 h7 (fun h => absurd h (Nat.lt_irrefl _))
     (fun _ _ => (Own.of_ge hok (Nat.le_refl _)).same hso3)
+    (fun _ => (Own.of_ge hok (Nat.le_refl _)).same hso3) (fun hs => ChainN.ofSame hs hso3)
   refine ⟨hpb, PP _ _ (by
     rw [hs3]
     exact Jmps.emitOf (sa := s1) (s := reS (reS s1)) rfl rfl (Nat.le_refl _) _ (fun t ht => by
@@ -534,7 +535,7 @@ theorem two_after_kerf (env : CallEnv) (code : Bell → Option Nomm) {pre : GenS
       Ents E sb nex.laz := by
   obtain ⟨hG1, _⟩ := kerf_mid (region := region) hok KF
   obtain ⟨hpb, P, R, g⟩ := two_core env code hpre hE rp rq p q hp hq region KF.ok
-    (hpre s0 s1 KF.soft_keys hp0) out pro hG1 h4 h5 h6 h7
+    (hpre s0 s1 (RecK.of_reqOld hok.softTop KF.soft_keys KF.req_old) hp0) out pro hG1 h4 h5 h6 h7
   obtain ⟨P', R'⟩ := kerf_thenS KF P R
   exact ⟨hpb, P', R', g⟩
 

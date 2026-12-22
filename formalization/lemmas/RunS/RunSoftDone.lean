@@ -56,8 +56,7 @@ out, `eEpiFinD`, and the three live premises of the hooks. -/
 structure K2OK (s : GenSf TM) (o : Nat) (e : SoftCall) (epil : Nat) (body : Noun) : Prop where
   aux : e.aux = some (epil, body)
   plain : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
-  epi : ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-    (∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+  epi : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
     ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ epiNames (renBlob (unproxy s.g.cond) epi),
       FailD s e (bO.body.map (renPole (unproxy s.g.cond))) y
   epiN : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o
@@ -334,7 +333,6 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
   · -- a deferred `%mean`
     obtain ⟨epil, body, K⟩ := hC.k2 hk hreq
     obtain ⟨pla, hbP, hfP⟩ := K.plain
-    obtain ⟨epi, hbE, hEp, hLE⟩ := K.epi
     have hXD : ∀ x, Reach s e.out x → Hook.RespD (FailD s e (bO.body.map (renPole (unproxy s.g.cond))))
         (fun j' => Reach s e.out j'.there ∧ j'.args = []) (softX O scry s rq) (softX O scry (hyb s o g') rq) x :=
       fun x hx => by
@@ -362,14 +360,15 @@ theorem soft_emit_one {need : Bell → Option NeedOrd} {s : GenSf TM} (hok : StO
           fun hb' => hy.2.2.1 (Before.soft hy.1 hsy hk' hb'), hout y e' hsy hk', hC.outL y e' hsy hk',
           K.outP y e' hsy hk'⟩) x ⟨hxo, hx.2.2.1, hx⟩
     have hD := hS.dom hk epil body K.aux
-    exact soft_emit_meanS hok he hC.req hE hk hax hcu hnt hbO hbP hfP K.aux hbE hEp K.epiN (hFY bO hbO) hC.nedNP
+    exact soft_emit_meanS hok he hC.req hE hk hax hcu hnt hbO hbP hfP K.aux K.epiN (hFY bO hbO) hC.nedNP
       hBond.1 hBond.2.1 hCov hAp O scry hB _ _ rq hp hrqo hXo Bef (Reach s e.out) hBn hBj hX2
       (hin _ hsh) (hin' _ (Or.inl hsh)) (hin' _ (Or.inr rfl)) (hin _ hsl) (hin' _ (Or.inl hsl)) hrql
       (hin _ K.plainNB) (hin' _ (Or.inl K.plainNB)) hrqp (hin _ K.epiNB) (hin' _ (Or.inl K.epiNB)) hXn
       hC.lastPred hBond.2.2 Reach.refl
       (fun x hx => ⟨(K.aftN x hx).1, (K.aftN x hx).2.1, (K.aftN x hx).2.2.1⟩)
       (fun x b hx hb j' hj' => Reach.jmp hx hb hj') (K.live bO hbO)
-      (fun y hy => hLE bO hbO y (epiNames_fin hy)) (fun p hp y hy => hLE bO hbO y (epiNames_pre hp hy)) hXD
+      (fun epi hbE y hy => K.epi epi hbE bO hbO y (epiNames_fin hy))
+      (fun epi hbE p hp y hy => K.epi epi hbE bO hbO y (epiNames_pre hp hy)) hXD
       (fun x _ => softX_blur hB scry _ rq x)
       (fun x hx y hy => (softX_keep hok O scry hrq.regs x y hy).same
         (softX_same O scry hc rq (by rw [HoonMap.get_del, if_neg (K.aftN x hx).2.2.2])))

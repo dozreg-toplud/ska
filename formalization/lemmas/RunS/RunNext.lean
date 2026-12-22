@@ -391,6 +391,16 @@ theorem ReqOld.of_eq {sa sb : GenSf TM} {R : List Nat}
     (h : ∀ o, o < sa.g.bo → HoonMap.get sb.soft o = HoonMap.get sa.soft o) : ReqOld sa sb R :=
   fun o ho c' hc' => ⟨c', by rw [← h o ho]; exact hc', rfl, rfl, rfl, rfl, rfl, rfl, fun x hx => Or.inl hx⟩
 
+/-- The frame of the records of the old calls, with no call opened, keeps the callee, the need and the kind of
+every open call (`RecK`, what a premise `pre` of the laws is kept under). -/
+theorem RecK.of_reqOld {sa sb : GenSf TM} {R : List Nat} (hs : SoftTop sa)
+    (hk : ∀ o, HoonMap.get sa.soft o = none → HoonMap.get sb.soft o = none) (h : ReqOld sa sb R) : RecK sa sb := by
+  intro o c' hc'
+  rcases Nat.lt_or_ge o sa.g.bo with ho | ho
+  · obtain ⟨c, hc, hb, hn, hkk, _⟩ := h o ho c' hc'
+    exact ⟨c, hc, hb, hn, hkk⟩
+  · rw [hk o (hs o ho)] at hc'; cases hc'
+
 theorem ReqOld.trans {sa sm sb : GenSf TM} {R1 R2 R : List Nat} (h1 : ReqOld sa sm R1) (h2 : ReqOld sm sb R2)
     (hbo : sa.g.bo ≤ sm.g.bo) (hre : sa.g.re ≤ sm.g.re)
     (hR1 : ∀ r ∈ R1, sa.g.re ≤ r ∨ r ∈ R) (hR2 : ∀ r ∈ R2, sa.g.re ≤ r ∨ r ∈ R) : ReqOld sa sb R := by
@@ -521,6 +531,10 @@ structure PostN1 (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Na
   is behind no epilogue, and no old block is (`BornP`).  Executed in shadows: harness H71, rows `sEpiFrBorn`,
   `sEpiFrOld`. -/
   born : SoftTop sa → BornP sa.g.bo sb nex.th.there
+  /-- (CHAIN), since 2026-12-22 (Fable 5.2, run 40; `ChainN`, `RunChain.lean`): a call that the call of `$` opens
+  has its `plain` at a new label, every edge into its `last` is from the block of its bond, and every edge into
+  its `plain` is from its `last`. -/
+  chain : SoftTop sa → ChainN sa.g.bo sb
 
 /-- What a call of `$` toward `[%next laz th]` hands back, from the state `sa` to `sb` with `nex`. -/
 structure PostN (sa sb : GenSf TM) (laz : Lazy LS) (th : Jmp) (region : List Nat) (nex : NextL LS) : Prop
@@ -545,6 +559,45 @@ theorem ReqOld.recFr {sa sb : GenSf TM} {R : List Nat} (h : ReqOld sa sb R) : Re
 /-- The frame of the records of a call toward a need. -/
 theorem PostN0.recFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
     (P : PostN0 sa sb laz th region nex) : RecFr sa.g.bo sa sb := ReqOld.recFr P.req_old
+
+/-- The frame of the old calls that (CHAIN) reads (`SoftFr`, `RunChain.lean`). -/
+theorem PostN0.softFr {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) (hl : SoftLt sa) : SoftFr sa sb :=
+  SoftFr.of_rec hl (fun o ho c' hc' => by
+    obtain ⟨c, hc, _, _, hk, _, _, hout, _⟩ := P.req_old o ho c' hc'
+    exact ⟨c, hc, hk, hout⟩)
+
+/-- (OWN) of the block handed back by a call toward a need, seen from a base `n` at or below the call: at or
+above `n` it belongs to no call, when the goal's target at or above `n` belongs to none. -/
+theorem PostN0.ownTh {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN0 sa sb laz th region nex) {n : Nat} (h : n ≤ th.there → Own sa th.there)
+    (hn : n ≤ nex.th.there) : Own sb nex.th.there := by
+  rcases Nat.lt_or_ge nex.th.there sa.g.bo with hlt | hge
+  · have a : nex.th.there = th.there := P.th_new.resolve_left (by omega)
+    rw [a] at hlt hn ⊢
+    exact P.own.old.1 _ hlt (h hn)
+  · exact P.own.th hge
+
+/-- **(CHAIN) behind a call toward a need behind a step** (`ChainN.seq` in the terms of the law): the target of
+the call, when it is at or above `n`, is `last` and `plain` of no open call. -/
+theorem PostN1.chainAfter {s1 s' : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN1 s1 s' laz th region nex) (hok1 : StOK s1) {n : Nat} (hn : n ≤ s1.g.bo) (h1 : ChainN n s1)
+    (hT : n ≤ th.there → th.there < s1.g.bo → OwnLP s1 th.there) : ChainN n s' :=
+  h1.seq (P.chain hok1.softTop) (P.edges hok1.elt) hok1 P.ok hn (P.softFr hok1.softLt)
+    (fun t ht h1 h2 => by
+      have e : t = th.there := ht
+      subst e
+      exact hT h1 h2)
+
+/-- **(CHAIN) of the whole state behind a call toward a need** whose target is `last` and `plain` of no open
+call. -/
+theorem PostN1.chainAll {sa sb : GenSf TM} {laz : Lazy LS} {th : Jmp} {region : List Nat} {nex : NextL LS}
+    (P : PostN1 sa sb laz th region nex) (hok : StOK sa) (hC : Chain sa)
+    (hT : th.there < sa.g.bo → OwnLP sa th.there) : Chain sb :=
+  hC.ofN (P.chain hok.softTop) (P.edges hok.elt) hok P.ok (P.softFr hok.softLt) (fun t ht hlt => by
+    have e : t = th.there := ht
+    subst e
+    exact hT hlt)
 
 /-- **A call toward a need behind a step** (`BornP.seqE` in the terms of the law): the target of the call is
 behind no epilogue of a deferred `%mean` open at or above `n`, so what the call hands back is behind none. -/

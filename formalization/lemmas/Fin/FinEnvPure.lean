@@ -747,9 +747,11 @@ theorem env_of_run_flags {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : FlagTab} {sccs : List (List Bell)}
     (hl : sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
     (hd : SureOfDone T) (hs : SureOfSweep T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
-    {log : List Ev} (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
+    {log : List Ev} (ht : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
+    (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
+    (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run (rdHyp_of_flags hT hc hn hl hf hd hs) h
+  env_of_run (rdHyp_of_flags hT hc hn hl hf hd hs) ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec

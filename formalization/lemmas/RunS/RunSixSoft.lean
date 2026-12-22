@@ -192,6 +192,7 @@ theorem six_next_noneS (env : CallEnv) (code : Bell → Option Nomm) {E : GenSf 
         th_nojmp := P.th_nojmp
         edges := P.edges
         born := P.born
+        chain := P.chain
         names := (P.names).wide (fun x _ h => lazyRegs_sure h) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
         fam := (P.fam).ofSure
         own := P.own
@@ -322,6 +323,7 @@ theorem kerf_thenS {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {la
           have h' : t = o := h
           omega)
         born := fun hs => P.bornAfter KF.ok.lite (by omega) (BornP.keys hs KF.soft_keys _)
+        chain := fun hs => P.chainAfter KF.ok (by omega) (ChainN.ofKeys hs KF.soft_keys) (fun _ _ => KF.own_o.lp)
         edges := fun hok0 => KF.edges.seq (P.edges KF.ok.elt) (by omega) (Or.inl (by show s0.g.bo ≤ o; omega)) (fun h => KF.nojmp (NoJmp.of_elt hok0 h))
         names := KF.names.trans (P.names) (by omega) (by omega)
           (fun x hx h => by have := mem_regs_thisS h; omega) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)

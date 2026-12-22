@@ -77,8 +77,7 @@ structure K2P (s : GenSf TM) (P : Nat → Nat → Prop) (o : Nat) (e : SoftCall)
     Prop where
   aux : e.aux = some (epil, body)
   plain : ∃ pla, HoonMap.get s.g.blocks e.plain = some pla ∧ pla.fin = Termin.hop (jmp0 e.out)
-  epi : ∃ epi, HoonMap.get s.g.blocks epil = some epi ∧
-    (∃ pre p, epi.body = pre ++ [p] ∧ ((∃ a v ff, p = Pole.hme a v ff) ∨ ∃ n ff, p = Pole.hce n ff)) ∧
+  epi : ∀ epi, HoonMap.get s.g.blocks epil = some epi →
     ∀ bO, HoonMap.get s.g.blocks o = some bO → ∀ y ∈ epiNames (renBlob (unproxy s.g.cond) epi),
       FailP s P o e (bO.body.map (renPole (unproxy s.g.cond))) y
   epiN : epil ≠ e.head ∧ epil ≠ e.last ∧ epil ≠ e.plain ∧ epil ≠ o
@@ -144,8 +143,7 @@ theorem K0P.k0OK (K : K0P s P o e) : K0OK s o e := by
     exact ⟨fun q hq => (a1 q hq).failD, fun r hr => (a2 r hr).failD, fun hk => (a3 hk).failD⟩
 
 theorem K2P.k2OK {ep : Nat} {body : Noun} (K : K2P s P o e ep body) : K2OK s o e ep body := by
-  obtain ⟨epi, h1, h2, h3⟩ := K.epi
-  refine ⟨K.aux, K.plain, ⟨epi, h1, h2, fun bO hb y hy => (h3 bO hb y hy).failD⟩, K.epiN, K.epiNB, K.plainNB,
+  refine ⟨K.aux, K.plain, fun epi h1 bO hb y hy => (K.epi epi h1 bO hb y hy).failD, K.epiN, K.epiNB, K.plainNB,
     K.plainPred, K.outP, K.aft.aftN, fun bO hb x b hR hne hx => ?_, fun bO hb x e' hR he' => ?_⟩
   · obtain ⟨a1, a2⟩ := K.aft.live bO hb x b hR hne hx
     exact ⟨fun p hp r hr => (a1 p hp r hr).failD, fun r hr => (a2 r hr).failD⟩
@@ -198,8 +196,7 @@ theorem CallP.mono {P' : Nat → Nat → Prop} (hP : ∀ o r, P' o r → P o r) 
   · have K := C.k0 hk
     exact ⟨K.plain, K.proNP, K.plainNB, K.aft.mono hP⟩
   · obtain ⟨ep, body, K⟩ := C.k2 hk
-    obtain ⟨epi, h1, h2, h3⟩ := K.epi
-    exact ⟨ep, body, K.aux, K.plain, ⟨epi, h1, h2, fun bO hb y hy => (h3 bO hb y hy).mono hP⟩, K.epiN, K.epiNB,
+    exact ⟨ep, body, K.aux, K.plain, fun epi h1 bO hb y hy => (K.epi epi h1 bO hb y hy).mono hP, K.epiN, K.epiNB,
       K.plainNB, K.plainPred, K.outP, K.aft.mono hP⟩
 
 /-- **(b)** `PreR` with fewer pending registers. -/
@@ -354,10 +351,9 @@ theorem preR_ask (hR : PreR need s P) (hc : HoonMap.get s.soft o = some c) (hq1 
     · have K := C.k0 hk
       exact ⟨K.plain, K.proNP, hnone _ K.plainNB, aft o2 e0 rq _ h0 hrq K.aft⟩
     · obtain ⟨ep, body, K⟩ := C.k2 hk
-      obtain ⟨epi, g1, g2, g3⟩ := K.epi
-      refine ⟨ep, body, K.aux, K.plain, ⟨epi, g1, g2, fun bO hb y hy => ?_⟩, K.epiN, hnone _ K.epiNB,
+      refine ⟨ep, body, K.aux, K.plain, fun epi g1 bO hb y hy => ?_, K.epiN, hnone _ K.epiNB,
         hnone _ K.plainNB, K.plainPred, fun o' e' h hk' => ?_, aft o2 e0 rq _ h0 hrq K.aft⟩
-      · have f := g3 bO hb y hy
+      · have f := K.epi epi g1 bO hb y hy
         exact ⟨f.1, fun hn => f.2.1 ((nd y).1 hn), f.2.2⟩
       · obtain ⟨e0', h0', e1, e2', _⟩ := hsome o' e' h
         rw [e1]; exact K.outP o' e0' h0' (by rw [← e2']; exact hk')
@@ -470,6 +466,16 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       · subst hy; rw [hbX] at hb; cases hb; subst h; rfl
       · exact absurd hy h
     · rw [if_neg hy]; exact hb
+  have hback : ∀ y b, HoonMap.get (fronted s x bX ops).g.blocks y = some b → (ops = [] ∨ y ≠ x) →
+      HoonMap.get s.g.blocks y = some b := by
+    intro y b hb h
+    rw [fronted_blk] at hb
+    by_cases hy : y = x
+    · rw [if_pos hy] at hb
+      rcases h with h | h
+      · subst hy; subst h; rw [hbX, ← hb]; rfl
+      · exact absurd hy h
+    · rw [if_neg hy] at hb; exact hb
   have hfin : ∀ y b, HoonMap.get s.g.blocks y = some b →
       ∃ b', HoonMap.get (fronted s x bX ops).g.blocks y = some b' ∧ b'.fin = b.fin := by
     intro y b hb
@@ -568,11 +574,11 @@ theorem preR_ops {P' : Nat → Nat → Prop} {x : Nat} {bX : Blob} {ops : List P
       aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
   · obtain ⟨ep, body, K⟩ := C.k2 hk
     obtain ⟨pla, hpla, fpla⟩ := K.plain
-    obtain ⟨epi, hepi0, hbody, hfin'⟩ := K.epi
     obtain ⟨pla', hpla', fpla'⟩ := hfin _ _ hpla
     refine ⟨ep, body, K.aux, ⟨pla', hpla', by rw [fpla', fpla]⟩,
-      ⟨epi, hsame _ _ hepi0 (hne0 _ (fun ho => (hown ho o2 e2 h2').2 ep body hk K.aux)), hbody,
-        fun bO2 hb2 y hy => fp o2 e2 h2' bO2 hb2 bO0 hb0 y (hfin' bO0 hb0 y hy)⟩, K.epiN, K.epiNB,
+      fun epi hepi' bO2 hb2 y hy => fp o2 e2 h2' bO2 hb2 bO0 hb0 y
+        (K.epi epi (hback _ _ hepi' (hne0 _ (fun ho => (hown ho o2 e2 h2').2 ep body hk K.aux))) bO0 hb0 y hy),
+      K.epiN, K.epiNB,
       K.plainNB, fun y b hb j hj hjl => ?_, K.outP, aft o2 e2 _ h2' (by rw [hk]; decide) K.aft⟩
     obtain ⟨b0, hb0', ef⟩ := hjmp y b hb
     exact K.plainPred y b0 hb0' j (by rw [← ef]; exact hj) hjl
@@ -811,13 +817,12 @@ theorem preR_grow {s s' : GenSf TM} {P P' : Nat → Nat → Prop} (hR : PreR nee
       exact ⟨K.plain, (hcold e.pro ((hok.soft.regs o e he').2 hk)).trans K.proNP, K.plainNB,
         aft o e _ he' K.aft⟩
     · obtain ⟨ep, body, K⟩ := C.k2 hk
-      obtain ⟨epi, g1, g2, g3⟩ := K.epi
-      refine ⟨ep, body, K.aux, K.plain, ⟨epi, g1, g2, fun bO hb y hy => ?_⟩, K.epiN, K.epiNB, K.plainNB,
+      refine ⟨ep, body, K.aux, K.plain, fun epi g1 bO hb y hy => ?_, K.epiN, K.epiNB, K.plainNB,
         fun x b hb j hj hjl => K.plainPred x b (by rw [← hunp]; exact hb) j hj hjl, K.outP,
         aft o e _ he' K.aft⟩
       have hy' : y ∈ epiNames (renBlob (unproxy cond') epi) := hy
       rw [hrb ep epi g1] at hy'
-      exact fp o e bO hb y (g3 bO hb y hy')
+      exact fp o e bO hb y (K.epi epi g1 bO hb y hy')
 
 /-- (TRIES-ANY-RE) of every open call behind a growth of `re-gen` and `cond.gen`. -/
 theorem triesAll_grow {s s' : GenSf TM} (hT : TriesAll s) (hsoft : s'.soft = s.soft)

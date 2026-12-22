@@ -1,4 +1,4 @@
-import lemmas.Fin.FinEnvSrc
+import lemmas.Fin.FinEnvStat
 
 /-!
 # (LOOP-FIX): what the sweep loop hands to the final pass (track FIN, run ten)
@@ -268,19 +268,6 @@ theorem round_clean {T : Tab} {scc : List Bell} {top : Tbl NeedOrd} :
         | tail _ hb => exact hall b hb
       · have := any_stays l y1 r h h1
         rw [this] at ha; cases ha
-
-theorem foldlM_inv_mem {σ α : Type} (f : σ → α → Option σ) (P : σ → Prop) :
-    ∀ (l : List α) (s s' : σ), (∀ s a s', a ∈ l → P s → f s a = some s' → P s') → P s →
-      l.foldlM f s = some s' → P s'
-  | [], s, s', _, hs, h => by rw [List.foldlM_nil] at h; cases h; exact hs
-  | a :: l, s, s', hf, hs, h => by
-    rw [List.foldlM_cons] at h
-    cases e : f s a with
-    | none => rw [e] at h; cases h
-    | some s1 =>
-      rw [e] at h
-      exact foldlM_inv_mem f P l s1 s' (fun s a s' ha => hf s a s' (List.mem_cons_of_mem _ ha))
-        (hf s a s1 List.mem_cons_self hs e) h
 
 /-- **The loop ends in a state that keeps the invariant and in which no member is dirty.** -/
 theorem sweepLoop_fix {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} (hord : ∀ b ∈ order, b ∈ scc) :

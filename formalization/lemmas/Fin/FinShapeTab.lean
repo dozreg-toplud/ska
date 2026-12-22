@@ -15,7 +15,8 @@ compile runs with an empty `map-local` and `top`, so `+callee-need` answers `[%n
 * `compileAll_tab`: `TabAt` holds at every compile of kind `%done` of a run of the driver, against the table the
   run ends in (`tabNeed c`: `+callee-need` on `nary.cache`; the top has no hot jet).  At a lone function: the
   member is no callee of its own nomm (`SccCov.cov`, (CALLS-COVER), with `alone`).  At a member of a recursive
-  SCC: (NEED-FIX) through the final pass (`finalOne_fixed`, from `SimSum T`), and "the final pass compiles every
+  SCC: (NEED-FIX) through the final pass (`finalOne_fixed`, from `simAt_member` at the state the sweeps ended
+  in, under the totality track's statics), and "the final pass compiles every
   member".  At a bell outside the SCC: `nary.cache` only grows, because an SCC of the list is wholly in the cache
   or wholly out of it (`ListPart`: two SCCs of the list that share a bell have the same members);
 * `envOK_ovr`: `EnvOK` of the overridden environment from `EnvOK` and `SureRead` of the driver's;
@@ -23,9 +24,11 @@ compile runs with an empty `map-local` and `top`, so `+callee-need` answers `[%n
   `+run` model: `memberDone_cong`).  (NEED-TAB) is no hypothesis; the fourth conjunct under `MemberSteps` (the
   need of the bell itself at a pessimized shape) is discharged too.  What is left as premises: `Cls`, (CAPE-NORM),
   `S1Rest`, `SoftOwed` (track RN1's), stated ON THE OVERRIDDEN ENVIRONMENT.
-* **`naryOK_of_run_sim`**: the same with `EnvOK` and `SureRead` from `env_of_run_sim`.
+* **`naryOK_of_run_stat`**: the same with `EnvOK` and `SureRead` from `env_of_run_stat`.
 
-`SimSum T` is still a hypothesis (task 2 of the run).
+No hypothesis relates `+run-shape` to `+run` (run fourteen): `SimSum T` is gone; in its place the totality
+track's statics of the table and of the list (`Total.TabOK T`, and `ListStat T l c` of `FinEnvStat.lean`:
+(T-MEMBER) of every SCC, (L-ORDER) of the list, strictly normal needs in the cache of the start).
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -224,7 +227,9 @@ theorem final_parts {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd}
 /-- **One step of (NEED-FIX) through the final pass** (the step of `final_fixed`, `FinShapeFix.lean`, as a lemma
 of its own: the invariant `FinFix` at every state of the fold, not only at its end). -/
 theorem finalOne_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k : Nat} {x0 x : SwSt}
-    (hsim : SimSum T) (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
+    (hT : HotOK T) (htb : Total.TabOK T) (hmb : Total.Members T order) {c0 : Cache}
+    (hoo : Total.OrderOK T scc order c0.nary) (hxn : MlN x.1) (hxc : x.2.1.nary = c0.nary)
+    (hord : ∀ b ∈ order, b ∈ scc) (hso : ∀ b ∈ scc, b ∈ order)
     (hcov : ∀ b ∈ order, ∀ nm, T.inl b = some nm → ∀ c ∈ callsOf nm, c ∈ scc → c ∈ T.calls b)
     (hst : StOK scc x.1 [] x.2.1)
     (hloop : sweepLoop T scc order top k ⟨false, 0, 0, [], []⟩ x0 = some x)
@@ -245,7 +250,7 @@ theorem finalOne_fixed {T : Tab} {scc order : List Bell} {top : Tbl NeedOrd} {k 
   obtain ⟨e, -, -, -, -, -, -, ⟨os, _, _, -, -, hsur⟩, -⟩ := sweepLoop_fixed hord hloop b hbo
   rw [j1 b, hg, j2 b, hsur] at hm
   obtain ⟨r, st, np', hres, hnp, hneed, hsu⟩ := memberDone_need hl hm
-  obtain ⟨rs, hrs, hw⟩ := hsim scc x.1 x.2.1 b nm r st hinl hst hres
+  obtain ⟨rs, hrs, hw⟩ := simAt_member hT htb hmb hoo hbo hxn hxc hst hinl hres
   rw [hr0] at hrs
   cases hrs
   have hshape : r0.shape = r.needNew := shape_of_sum hr0 hres hw
@@ -331,8 +336,9 @@ theorem tab_of_final {T : Tab} {scc : List Bell} {keep : Bool} {ml : Tbl NeedOrd
       rw [hn, get_append, hs]; rfl
 
 /-- **(NEED-TAB) through `+compile-scc-in`**, and the bells of `nary.cache` behind it. -/
-theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) {fuel : Nat}
+theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat}
     {scc order : List Bell} {c : Cache} {log : List Ev} {fin : Tbl (Straight TM)} {c' : Cache} {log' : List Ev}
+    (hmb : Total.Members T order) (hoo : Total.OrderOK T scc order c.nary)
     (hso : SccCov T (scc, order)) (hw : Whole c scc) (hc : CacheOK c) (hl : LogOK log) (ht : LogTab T c log)
     (h : compileScc T fuel scc order c log = some (fin, c', log')) :
     LogTab T c' log' ∧ ∀ a, (get c'.nary a).isSome = true ↔ ((get c.nary a).isSome = true ∨ a ∈ scc) := by
@@ -385,6 +391,9 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : S
         (fun s a s' hs hh => mayOne_keep s a s' hs hh) order _ m ⟨rfl, fun e he => Or.inl he⟩ hm
       have k2 : SwKeep c log x := sweepLoop_keep fuel _ ([], m.2.1, m.2.2) x ⟨k1.1, k1.2⟩ hx
       have hst : StOK scc x.1 [] x.2.1 := ⟨hmem, h2.1, tblOK_nil, h2.2.1⟩
+      obtain ⟨hxn, hxc⟩ := sweeps_stat htb hmb hoo hm hx
+      have hT : HotOK T :=
+        ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
       have hf0 := hf
       obtain ⟨hn, -, hall', -⟩ := final_parts hf
       unfold final at hf
@@ -394,7 +403,8 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : S
       obtain ⟨rfl, rfl, rfl⟩ := he
       obtain ⟨hfy, hev⟩ := finalFold_ev (T := T) (scc := scc) (keep := true) (FinFix x.1 x.2.1) scc
         (x.1, [], x.2.1, x.2.2)
-        (fun z b z' hb hz hh => finalOne_fixed hsim hso.ord hso.mem hso.cov hst hx z b z' hb hz hh)
+        (fun z b z' hb hz hh =>
+          finalOne_fixed hT htb hmb hoo hxn hxc hso.ord hso.mem hso.cov hst hx z b z' hb hz hh)
         ⟨fun _ => rfl, fun _ => rfl, rfl, fun b s h => by cases h⟩ hy
       refine tab_of_final k2.1 k2.2 hnone ht hf0 (fun hmono e he hnin hk => ?_)
       rcases hev e he with h1 | ⟨z, b, hz, hb, rfl⟩
@@ -434,20 +444,23 @@ theorem compileScc_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : S
 /-! ## The run -/
 
 /-- **(NEED-TAB) at every final compile of a run of the driver.** -/
-theorem compileAll_tab_from {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) {fuel : Nat} :
+theorem compileAll_tab_from {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat} :
     ∀ (l : List (List Bell × List Bell)) (c : Cache) (log : List Ev) (c' : Cache) (log' : List Ev),
+      ListStat T l c →
       (∀ so ∈ l, SccCov T so) → ListPart l → (∀ so ∈ l, Whole c so.1) → CacheOK c → LogOK log → LogTab T c log →
       compileAll T fuel l c log = some (c', log') → LogTab T c' log'
-  | [], c, log, c', log', _, _, _, _, _, ht, h => by
+  | [], c, log, c', log', _, _, _, _, _, _, ht, h => by
     simp only [compileAll, Option.some.injEq, Prod.mk.injEq] at h
     obtain ⟨rfl, rfl⟩ := h
     exact ht
-  | (scc, order) :: l, c, log, c', log', hcov, hpart, hw, hc, hl, ht, h => by
+  | (scc, order) :: l, c, log, c', log', hls, hcov, hpart, hw, hc, hl, ht, h => by
     simp only [compileAll, Option.bind_eq_some_iff] at h
     obtain ⟨⟨fin, c1, log1⟩, h1, h2⟩ := h
-    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot hsim (hcov _ List.mem_cons_self) (hw _ List.mem_cons_self) hc hl ht h1
+    obtain ⟨ht1, hdom⟩ := compileScc_tab hhot htb (hls.mem _ List.mem_cons_self) hls.order
+      (hcov _ List.mem_cons_self) (hw _ List.mem_cons_self) hc hl ht h1
     obtain ⟨-, hc1, hl1⟩ := compileScc_ok hc hl h1
-    refine compileAll_tab_from hhot hsim l c1 log1 c' log' (fun so hso => hcov so (List.mem_cons_of_mem _ hso))
+    refine compileAll_tab_from hhot htb l c1 log1 c' log' (hls.tail htb h1)
+      (fun so hso => hcov so (List.mem_cons_of_mem _ hso))
       (fun so hso so' hso' => hpart so (List.mem_cons_of_mem _ hso) so' (List.mem_cons_of_mem _ hso'))
       (fun so hso a ha hs k hk => ?_) hc1 hl1 ht1 h2
     rcases (hdom a).mp hs with h3 | h3
@@ -455,11 +468,12 @@ theorem compileAll_tab_from {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsi
     · exact (hdom k).mpr (Or.inr
         (hpart so (List.mem_cons_of_mem _ hso) (scc, order) List.mem_cons_self a ha h3 k hk))
 
-theorem compileAll_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) {fuel : Nat}
-    {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev} (hcov : ∀ so ∈ l, SccCov T so)
+theorem compileAll_tab {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) {fuel : Nat}
+    {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev} (hmb : ∀ so, so ∈ l → Total.Members T so.2)
+    (hord : Total.ListOrder T l (fun _ => False)) (hcov : ∀ so ∈ l, SccCov T so)
     (hpart : ListPart l) (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) : LogTab T c log :=
-  compileAll_tab_from hhot hsim l _ _ c log hcov hpart (fun _ _ a _ hs => by cases hs) cacheOK_empty
-    (fun _ h => by cases h) (fun _ h => by cases h) h
+  compileAll_tab_from hhot htb l _ _ c log (listStat_empty hmb hord) hcov hpart (fun _ _ a _ hs => by cases hs)
+    cacheOK_empty (fun _ h => by cases h) (fun _ h => by cases h) h
 
 /-! ## The overridden environment -/
 
@@ -501,11 +515,13 @@ theorem envOK_ovr {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {code : Bell
 
 /-- **`NaryOK` of an entry by arguments of the table the driver builds, with (NEED-TAB) proved**: in the
 environment of its final compile with the need of the bell itself read from the table.  Premises: no hot jet (the
-top has no `%jets` poke); `SimSum T`; of the list of SCCs `SccCov` and `ListPart`; (ENV) at the final compiles;
+top has no `%jets` poke); the totality track's statics (`Total.TabOK T`, (T-MEMBER), (L-ORDER)); of the list of
+SCCs `SccCov` and `ListPart`; (ENV) at the final compiles;
 and, ON THE OVERRIDDEN ENVIRONMENT, the premises of the tops that are not this track's: `Cls`, (CAPE-NORM),
 `S1Rest`, `SoftOwed`. -/
 theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache} {log : List Ev}
-    (hhot : ∀ a, T.hot a = Option.none) (hsim : SimSum T) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
+    (hhot : ∀ a, T.hot a = Option.none) (htb : Total.TabOK T) (hmb : ∀ so, so ∈ l → Total.Members T so.2)
+    (hord : Total.ListOrder T l (fun _ => False)) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
     (hen : ∀ e ∈ log, e.kind = Kind.done → EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code)
@@ -520,7 +536,7 @@ theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
   cases hnm'
   subst hb
   obtain ⟨hcok, hlok⟩ := compileAll_ok l _ _ c log cacheOK_empty (fun _ h => by cases h) h
-  have htab : TabAt T (tabNeed c) e := compileAll_tab hhot hsim hcov hpart h e he hk
+  have htab : TabAt T (tabNeed c) e := compileAll_tab hhot htb hmb hord hcov hpart h e he hk
   obtain ⟨henv, hsr⟩ := hen e he hk
   obtain ⟨sf, hc⟩ := hcl e he hk rfl
   have htb : tabNeed c e.b = some out.str.need := by unfold tabNeed; rw [hg]; rfl
@@ -551,14 +567,16 @@ theorem naryOK_of_tab {T : Tab} {fuel : Nat} {l : List (List Bell × List Bell)}
   · obtain ⟨h1, h2, h3⟩ := hrest e he hk rfl out pes S
     exact ⟨h1, h2, h3, fun _ => by rw [ovr_need, if_pos rfl]; exact htb⟩
 
-/-- **The same with (ENV) from `env_of_run_sim`**: `NaryOK` of every entry by arguments, from the statics of the
-table, (INLINE) (`InlAnnot T`), `SimSum T`, the list premises, and track RN1's four premises on the overridden
-environment.  Neither (NEED-TAB) nor `RdHyp` is a hypothesis. -/
-theorem naryOK_of_run_sim {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
+/-- **The same with (ENV) from `env_of_run_stat`**: `NaryOK` of every entry by arguments, from the statics of the
+table, (INLINE) (`InlAnnot T`), the totality track's statics (`Total.TabOK T`, (T-MEMBER), (L-ORDER)), the list
+premises, and track RN1's four premises on the overridden environment.  Neither (NEED-TAB) nor `RdHyp` nor a law
+of `+run-shape` is a hypothesis.  (Until run fourteen: `naryOK_of_run_sim`, with `SimSum T`.) -/
+theorem naryOK_of_run_stat {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hfl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
-    (hi : InlAnnot T) (hsim : SimSum T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
-    {log : List Ev} (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
+    (hi : InlAnnot T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
+    {log : List Ev} (htb : Total.TabOK T) (hmb : ∀ so, so ∈ l → Total.Members T so.2)
+    (hord : Total.ListOrder T l (fun _ => False)) (hcov : ∀ so ∈ l, SccCov T so) (hpart : ListPart l)
     (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) {b : Bell} {nm : Nomm} {s : Straight TM}
     (hg : get c.nary b = some s) (hinl : T.inl b = some nm)
     (hcl : ∀ e ∈ log, e.kind = Kind.done → e.b = b →
@@ -567,10 +585,10 @@ theorem naryOK_of_run_sim {T : Tab} (hhot : ∀ a, T.hot a = Option.none) (hc : 
       (S : MemberSteps (ovr (e.env T) b (tabNeed c b)) (sndOf T.code) b nm pes out.str),
       capeNorm S.cape = true ∧ S1Rest (ovr (e.env T) b (tabNeed c b)).need S.s1 S.nex ∧ SoftOwed S) :
     NaryOK (tabNeed c) T.code b nm s :=
-  naryOK_of_tab hhot hsim hcov hpart h hg hinl
-    (fun e he _ => env_of_run_sim
+  naryOK_of_tab hhot htb hmb hord hcov hpart h hg hinl
+    (fun e he _ => env_of_run_stat
       ⟨fun b nd hb => (by rw [hhot b] at hb; cases hb), fun b nd hb => (by rw [hhot b] at hb; cases hb)⟩
-      hc hn hfl hf hi hsim h e he) hcl hrest
+      hc hn hfl hf hi htb (fun so hso => (hcov so hso).mem) hmb hord h e he) hcl hrest
 
 end Drv
 end Formalization.SkaModel.RunSpec
@@ -580,5 +598,5 @@ open Formalization.SkaModel.RunSpec.Drv
 #print axioms compileAll_tab
 #print axioms envOK_ovr
 #print axioms naryOK_of_tab
-#print axioms naryOK_of_run_sim
+#print axioms naryOK_of_run_stat
 end Axioms

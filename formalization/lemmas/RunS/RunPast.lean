@@ -292,6 +292,13 @@ theorem past_thenN {env : CallEnv} {code : Bell → Option Nomm} {nm : Nomm} {E 
           born := fun hs => (BornP.emit P.ok (P.born hs) ⟨[], [], Termin.hop nex0.th⟩ (fun t ht' => by
             simp [finTargets] at ht'; rw [ht']; exact ⟨ht, P.born hs⟩)).tail
             (s' := pastS s4 nex0.th region) rfl rfl
+          chain := fun hs => (P.chain hs).then
+            (EJ.tail (sb := emitS s4 ⟨[], [], Termin.hop nex0.th⟩) (EJ.emit P.ok ⟨[], [], Termin.hop nex0.th⟩
+              (T := fun t => t = nex0.th.there) (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) rfl rfl)
+            P.ok ok5 P.bo_le rfl (fun t ht hn _ => by
+              have e : t = nex0.th.there := ht
+              subst e
+              exact (P.own.th hn).lp)
           edges := fun hok => EJ.tail (sb := emitS s4 ⟨[], [], Termin.hop nex0.th⟩)
             ((P.edges hok).seq (th1 := nex0.th.there) (EJ.emit P.ok ⟨[], [], Termin.hop nex0.th⟩
               (fun t ht => by simp [finTargets] at ht; exact Or.inr ht)) P.bo_le P.th_new

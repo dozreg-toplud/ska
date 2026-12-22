@@ -17,9 +17,11 @@ entries of a `laze` and on the erased entries of a lazy need.
 
 What is PROVED here is only what follows from `WaySum` by unfolding: the collapse of the two is one shape
 (`collapse_of_sum`: `+laze-collapse` and `+shape-collapse` are one function behind the tree), and the `+sure-of` of
-the two is one (`sur_of_sum`).  `sureOfDone_of_sim` is CONDITIONAL: `SureOfDone T` from `SureOfSweep T` under the
-law `SimSum T` ("in one environment the final compile and the `%must` sweep compile end in lazy needs of one
-way-sum"), which is EXECUTED (rows E1, E6), NOT PROVED.  It is a hypothesis of that theorem, not a result.
+the two is one (`sur_of_sum`).  The law itself ("in one environment the final compile and the `%must` sweep compile
+end in lazy needs of one way-sum") is the theorem `simAt` (`FinShapeSim.lean`) at one compile under (S-STATIC), and
+`simAt_member` (`FinShapeSimDrv.lean`) at the final compile of a member under the totality track's statics; the
+statement `SimSum T` over EVERY state under `StOK` that stood here until run fourteen is deleted (it ranged over
+states where (S-STATIC) fails).  (SURE-OF) of `+run` from it: `sureOfDone_of_stat` (`FinShapeFix.lean`).
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -134,23 +136,6 @@ theorem sur_of_sum {senv : ShapeEnv} {must : Bool} {env : CallEnv} {snd : Nomm �
     have b := memberRes_surEq h2
     rw [sureOf_of_sum h cape, b] at a
     exact (Option.some.inj a).symm
-
-/-- **The law (SHAPE-SIM) in its way-sum form, STATED** (executed in rows E1 and E6, not proved): in the
-environment of a final compile, the `%must` sweep compile returns and its `laze` has the way-sum of the lazy need
-of the final compile. -/
-def SimSum (T : Tab) : Prop :=
-  ∀ (scc : List Bell) (ml : Tbl NeedOrd) (c : Cache) (b : Bell) (nm : Nomm) (r : MemRes LS) (st : GenSf TM),
-    T.inl b = some nm → StOK scc ml [] c →
-    memberRes (envOf T scc ml [] c) (sndOf T.code) nm b.less = some (r, st) →
-    ∃ rs, sweepRes (senvOf T scc ml [] c) true nm b.less = some rs ∧ WaySum rs.l r.laz
-
-/-- **CONDITIONAL: `SureOfDone T` from `SureOfSweep T` under `SimSum T`.** -/
-theorem sureOfDone_of_sim {T : Tab} (hsim : SimSum T) (hsw : SureOfSweep T) : SureOfDone T := by
-  intro scc ml c b nm r st hinl hst hrd hen hsr hm
-  obtain ⟨rs, hrs, hw⟩ := hsim scc ml c b nm r st hinl hst hm
-  have e := sur_of_sum hrs hm hw
-  rw [← e]
-  exact hsw scc ml [] c b nm true rs hinl hst hrd hen hsr hrs
 
 end Drv
 end Formalization.SkaModel.RunSpec

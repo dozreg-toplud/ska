@@ -77,9 +77,11 @@ theorem env_of_run_shape {T : Tab} (hT : HotOK T) (hc : CodeOK libT T.code)
     (hn : ∀ b nb, T.code b = some nb → sockNorm b.less = true) {ft : PokeF.FlagTab} {sccs : List (List Bell)}
     (hl : PokeF.sccLoop T.code (fun _ => none) sccs = some ft) (hf : ∀ b, T.flag b = (ft b).map (·.1))
     (hi : InlAnnot T) (hd : SureOfDone T) {fuel : Nat} {l : List (List Bell × List Bell)} {c : Cache}
-    {log : List Ev} (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
+    {log : List Ev} (ht : Total.TabOK T) (hsame : ∀ so ∈ l, ∀ b ∈ so.1, b ∈ so.2)
+    (hmb : ∀ so, so ∈ l → Total.Members T so.2) (hord : Total.ListOrder T l (fun _ => False))
+    (h : compileAll T fuel l ⟨[], []⟩ [] = some (c, log)) :
     ∀ e ∈ log, EnvOK (e.env T) (sndOf T.code) T.code ∧ SureRead (e.env T) T.code :=
-  env_of_run (rdHyp_of_shape hT hc hn hl hf hi hd) h
+  env_of_run (rdHyp_of_shape hT hc hn hl hf hi hd) ht hsame hmb hord h
 
 end Drv
 end Formalization.SkaModel.RunSpec
