@@ -99,9 +99,9 @@ variable {M : Type → Type → Type} [Treap M] {H : Type}
 /-- **`Halting` of the assembly for the instance**, over any bridge. -/
 theorem haltingI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (A0 : Arms M TM (JX M Regs) H (CRX M))
     {lib : Lib} {env : Env Regs} {fold frozen : Bool} (hhe : env.he = Compiler.heSock)
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) :
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) :
     Assembly.Halting (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))) (InvOf B (InvXD lib RGN)) :=
-  halting_of B (fullAnswersI A0 hhe hrf hsoft ho)
+  halting_of B (fullAnswersI A0 hhe hrf hsoft hW)
 
 /-- **`InvKept` of the assembly for the instance**, over any bridge. -/
 theorem invKeptI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (A0 : Arms M TM (JX M Regs) H (CRX M))
@@ -119,27 +119,27 @@ theorem invStartI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (lib : Lib) {h
 invariant. -/
 theorem pokeKeepsGapI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (A0 : Arms M TM (JX M Regs) H (CRX M))
     {lib : Lib} {env : Env Regs} {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) :
+    (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) :
     PokeKeeps (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))) (InvOf B (InvXD lib RGN)) :=
-  pokeKeeps_of B (pokeKeepsI A0 hrf hsoft ho _)
+  pokeKeeps_of B (pokeKeepsI A0 hrf hsoft hW _)
 
 /-- **The invariant holds of every core that the pill's core becomes** in the model-level reach of the assembly
 (`ReachI lib pk cor`: where `reach_model` lands), with `pk` the instance over a bridge. -/
 theorem reachGapI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (A0 : Arms M TM (JX M Regs) H (CRX M))
     {lib : Lib} {env : Env Regs} {fold frozen : Bool} (hrf : env.registerFast = registerFastN)
-    (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib) {hot : H}
+    (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre) {hot : H}
     (hd : B.dec cor = some (emptyN hot)) {cr : Noun}
     (h : ReachI lib (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))) cor cr) :
     InvOf B (InvXD lib RGN) cr :=
-  reachI_keeps lib (pokeKeepsGapI B A0 hrf hsoft ho) (invKeptI B A0 lib env fold frozen) (invStartI B lib hd) h
+  reachI_keeps lib (pokeKeepsGapI B A0 hrf hsoft hW) (invKeptI B A0 lib env fold frozen) (invStartI B lib hd) h
 
 /-- **From every core of that reach every `%full` poke of the model returns.** -/
 theorem haltsGapI (B : StBridge (CSt M TM (JX M Regs) H (CRX M))) (A0 : Arms M TM (JX M Regs) H (CRX M))
     {lib : Lib} {env : Env Regs} {fold frozen : Bool} (hhe : env.he = Compiler.heSock)
-    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (ho : OptInvX M Regs lib)
+    (hrf : env.registerFast = registerFastN) (hsoft : SoftRetX M Regs lib sccFuelX) (hW : WalkPre)
     {hot : H} (hd : B.dec cor = some (emptyN hot)) {cr : Noun}
     (h : ReachI lib (pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH))) cor cr) (s f₁ f₂ : Noun) :
     ∃ r, pkOf B (pokeSF (armsI A0 env fold frozen) (optArm passesH)) cr (Ovum.full s (C f₁ f₂)) = some r :=
-  haltingI B A0 hhe hrf hsoft ho cr s f₁ f₂ (reachGapI B A0 hrf hsoft ho hd h)
+  haltingI B A0 hhe hrf hsoft hW cr s f₁ f₂ (reachGapI B A0 hrf hsoft hW hd h)
 
 end Formalization.SkaModel.Total
