@@ -31,6 +31,7 @@ model whatever its exact text, once its list is shown to be `DescFirst`.
 
 * **`desc_piece`**: a soft piece under (DC) asks `wOf` of its need with such an `m`, and has `PcLk`.
 * **`desc_blk`**: the block: what the pieces ask with their looks unites to what the entry asks.
+  `lookFold_leaves`: the entry asks the same union, for any list of its looks with none under them.
 * `above_lt`, `off_or_above`, **`descFirst_of_sorted`**: a list of axes in which every later one is the smaller
   number is `DescFirst`: what the round's `+looks` (the axes sorted from the largest down) gives.
 -/
@@ -654,6 +655,33 @@ theorem desc_blk {Le me : List Nat} (hme : me.Pairwise Off)
       exact List.mem_map.2 ⟨a, (hmem a).2 ha, rfl⟩
   rw [hpu]
 
+/-- **What the entry asks**: from a shape `%none` at every look, the fold over a `DescFirst` list is the union
+with the paths of ANY list `me` of the looks with no look under them (whose members part pairwise): the right
+side of `desc_blk`. -/
+theorem lookFold_leaves {l me : List Nat} {X : NeedOrd} (hX : ∀ a ∈ l, 2 ≤ a ∧ NoneAt X a) (hD : DescFirst l)
+    (hme : me.Pairwise Off) (hmeI : ∀ c, c ∈ me ↔ c ∈ l ∧ ∀ b ∈ l, ¬ Above c b) :
+    l.foldlM Comp.lookStep X = some (uniOrd (PU me) X) := by
+  obtain ⟨m, hs, hp, hc, hf⟩ := lookFold_desc0 l X hX hD
+  have hiff := leaves_iff (fun c hcm => hs.subset hcm) hp hc
+  have hmm : ∀ c, c ∈ m ↔ c ∈ me := fun c => (hiff c).trans (hmeI c).symm
+  have hall : AllA (m.map pathO ++ me.map pathO) := by
+    rw [← List.map_append]
+    exact paths_allA hme (fun a ha => by
+      rcases List.mem_append.1 ha with h | h
+      · exact (hmm a).1 h
+      · exact h)
+  have hpu : PU m = PU me := by
+    unfold PU
+    refine blkA_ext hall (fun x => ?_)
+    constructor
+    · intro hx
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+      exact List.mem_map.2 ⟨a, (hmm a).1 ha, rfl⟩
+    · intro hx
+      obtain ⟨a, ha, rfl⟩ := List.mem_map.1 hx
+      exact List.mem_map.2 ⟨a, (hmm a).2 ha, rfl⟩
+  rw [hf, hpu]
+
 end Drv
 end Formalization.SkaModel.RunSpec
 
@@ -666,3 +694,4 @@ end Formalization.SkaModel.RunSpec
 #print axioms Formalization.SkaModel.RunSpec.Drv.descFirst_of_sorted
 #print axioms Formalization.SkaModel.RunSpec.Drv.desc_piece
 #print axioms Formalization.SkaModel.RunSpec.Drv.desc_blk
+#print axioms Formalization.SkaModel.RunSpec.Drv.lookFold_leaves
