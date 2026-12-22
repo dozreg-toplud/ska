@@ -454,7 +454,7 @@ def cut (P : Nat → Nat → Prop) (o : Nat) (N : List Nat) : Nat → Nat → Pr
 /-- The block `x` is no plain block and no epilogue of an open call. -/
 def NoPE (s : GenSf TM) (x : Nat) : Prop :=
   ∀ o2 e2, HoonMap.get s.soft o2 = some e2 →
-    (e2.kin = 0 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
+    (e2.kin ≠ 2 → e2.plain ≠ x) ∧ ∀ ep body, e2.kin = 2 → e2.aux = some (ep, body) → ep ≠ x
 
 /-- The register `y`, read through the proxies, is no recorded and no pending need register of the call `e2` at
 `o2`, and no op of the block of its bond defines it. -/

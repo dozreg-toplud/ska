@@ -696,7 +696,7 @@ structure WPreS (N : Nat) (l : Need) (s : GenSf TM) (ents : List (LazyEnt LS)) :
   apart : ents.Pairwise (fun a b => ∀ y ∈ flattenNeed a.sure.ned, y ∉ flattenNeed b.sure.ned)
   piece : ∀ e ∈ ents, ∀ p, HoonMap.get s.sofp e.o = some p → ∀ c, HoonMap.get s.soft p.o = some c →
     noLax e.sure.ned = true
-  pl : ∀ e ∈ ents, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o
+  pl : ∀ e ∈ ents, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ e.o
 
 /-- The blocks that the walk changes: the block of an entry at a block, and the block of the bond of the call of
 an entry at a soft label. -/
