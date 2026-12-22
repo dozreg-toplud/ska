@@ -16828,9 +16828,9 @@
 "kind": "gate"
 },
 "s6/inter2-collapse-nested": {
-"abs": 65375,
-"bax": 223,
-"cax": 351,
+"abs": 130750,
+"bax": 446,
+"cax": 702,
 "kind": "gate"
 },
 "s6/inter2-collapse-nested/$": {
@@ -17186,6 +17186,18 @@
 "bax": 1,
 "cax": 2,
 "kind": "inner"
+},
+"s6/looks": {
+"abs": 130751,
+"bax": 447,
+"cax": 703,
+"kind": "gate"
+},
+"s6/looks/$": {
+"abs": null,
+"bax": 1,
+"cax": 2,
+"kind": "value"
 },
 "s6/meet-sure": {
 "abs": 1045980,
@@ -26553,6 +26565,11 @@
 "abs": null,
 "hoon": false,
 "kind": "brhp"
+},
+"s6/looks": {
+"abs": null,
+"hoon": false,
+"kind": "gate"
 },
 "s6/meet-sure": {
 "abs": null,
