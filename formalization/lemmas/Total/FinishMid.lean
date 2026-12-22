@@ -76,6 +76,9 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   a request that is not emitted yet) -/
   args : ∀ k b j r, HoonMap.get g.blocks k = some b → j ∈ getJmps b.fin → some r ∈ j.args →
     ∀ k', unproxy g.cond r ∉ (pre k').filterMap aliasDst
+  /-- (local; run twenty-three, rows first) no op of `pre` defines a given register: the registers of the need of
+  a request that is not emitted yet are not of the entry need -/
+  gpre : ∀ r ∈ giv, ∀ k, r ∉ (pre k).filterMap aliasDst
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (midView g o giv pre) 0
 

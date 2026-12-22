@@ -121,6 +121,9 @@ structure PreOptN (nex : NextL LS) (s : GenSf TM) : Prop where
   register of the need of a request, or of an entry at a soft label -/
   args : ∀ o b j r, HoonMap.get s.g.blocks o = some b → j ∈ getJmps b.fin → some r ∈ j.args →
     ∀ k, unproxy s.g.cond r ∉ (reqOps s.soft k).filterMap aliasDst ∧ unproxy s.g.cond r ∉ entSoft nex s k
+  /-- (the need handed back and the requests; run twenty-three, rows first) no register of the need handed back
+  is filled in the view as a register of the need of a request -/
+  nreq : ∀ r ∈ needRegs nex, ∀ k, r ∉ (reqOps s.soft k).filterMap aliasDst
   /-- (paths) single assignment of the view with soft labels, entered at its block 0, nothing given -/
   view : GInv (fun _ => False) (preViewN nex s) 0
 
@@ -158,6 +161,7 @@ theorem preOptN_iff {nex : NextL LS} {s : GenSf TM} (h : ∀ o, HoonMap.get s.so
     exact ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, by rw [← preViewN_noSoft h hq]; exact p.view⟩
   · intro p
     refine ⟨p.par, p.two, p.arity, p.proxy, p.need, p.th, p.regs, fun o b j r _ _ _ k => ?_,
+      fun r _ k hk => by rw [hq, reqOps_empty] at hk; simp at hk,
       by rw [preViewN_noSoft h hq]; exact p.view⟩
     rw [hq, reqOps_empty]
     have e0 : ∀ l : List (LazyEnt LS), l.filter (fun _ => false) = [] := fun l => by
