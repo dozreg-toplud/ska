@@ -46,6 +46,7 @@ import lemmas.Fin.FinInput
 import lemmas.Fin.FinKeep
 import lemmas.Fin.FinLeaves
 import lemmas.Fin.FinLeavesT
+import lemmas.Fin.FinMeanKonst
 import lemmas.Fin.FinMono
 import lemmas.Fin.FinNoLax
 import lemmas.Fin.FinOk4
