@@ -12,12 +12,13 @@ gen.py; do not edit.  Arms: s6/lay-join/$ s6/lay-slot/$ s6/lay-edit/$.
 -/
 
 set_option maxRecDepth 100000
+set_option maxHeartbeats 4000000
 
 namespace Formalization
 namespace Link
 namespace Gen.Lay
 
-open Nock SkaModel SkaModel.Comp
+open Nock SkaModel SkaModel.Comp Compiler
 
 /-- What the bell of `s6/lay-join/$` knows of the context of its gate. -/
 abbrev lay_join_ctxK : K := K.slotP st [true, true] «s6/lay-join/$».row.k
@@ -41,10 +42,11 @@ theorem «s6/lay-join».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_join_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction layJoin a b <;> intros
+  all_goals (try simp +zetaDelta [layNoun] at *)
   all_goals (try rw [lay_join_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-join/$».nomm, layNoun])
-  iterate 4 (all_goals (try (l2_peek <;> try l2_simp [«s6/lay-join/$».nomm, layNoun])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-join/$».nomm, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> try l2_simp [«s6/lay-join/$».nomm, layNoun]))))
+  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-join/$».nomm, layNoun])))
+  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-join/$».nomm, layNoun] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-join/$».nomm, layNoun]) | (rw [lay_join_run lib _ _ (by den_fit)]) | l2_split_if)))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -71,10 +73,11 @@ theorem «s6/lay-slot».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_slot_ctxK
       rw [← Compiler.masF_eq_mas, show fol4 = Pill.mas.battery by kernel_rfl]
       exact minkR_of_nock lib gul tr (Hoon.mas_gate Pill.layer1 ⟨hadd, hmod, hmul, hdiv⟩ a h)
   fun_induction laySlot a axe <;> intros
+  all_goals (try simp +zetaDelta [layNoun] at *)
   all_goals (try rw [lay_slot_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-slot/$».nomm, layNoun])
-  iterate 4 (all_goals (try (l2_peek <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-slot/$».nomm, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun]))))
+  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun])))
+  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-slot/$».nomm, layNoun] | (simp (disch := first | omega | (apply hmp; omega)) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun] at *) <;> try l2_simp [«s6/lay-slot/$».nomm, layNoun]) | (rw [lay_slot_run lib _ _ (by den_fit)]) | l2_split_if)))
   all_goals (try (repeat' split) <;> simp_all [layNoun])
   all_goals (try grind)
 
@@ -107,8 +110,8 @@ theorem «s6/lay-edit».l2 (lib : Lib) {ctx : Noun} (hctx : den st lay_edit_ctxK
   all_goals (try subst_vars)
   all_goals (try rw [lay_edit_run lib _ _ (by den_fit)])
   all_goals (try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel])
-  iterate 4 (all_goals (try (l2_peek <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel])))
-  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel]))))
+  iterate 4 (all_goals (try (l2_peek <;> (try simp +zetaDelta [layNoun, layHed, layTel] at *) <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel])))
+  iterate 8 (all_goals (try (first | l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel] | (simp (disch := omega) [hcap3, hmas4, *]) | (l2_peek <;> (try simp +zetaDelta [layNoun, layHed, layTel] at *) <;> try l2_simp [«s6/lay-edit/$».nomm, layNoun, layHed, layTel]) | (rw [lay_edit_run lib _ _ (by den_fit)]) | l2_split_if)))
   all_goals (try (repeat' split) <;> simp_all [layNoun, layHed, layTel])
   all_goals (try grind)
 
