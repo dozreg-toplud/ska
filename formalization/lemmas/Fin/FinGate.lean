@@ -1,4 +1,5 @@
 import lemmas.Fin.FinSure
+import lemmas.RunS.RunTrapFit
 
 /-! # Toward `CoerceSim`: the law of the gate of `+coerce-lazy` at a block (track FIN, run five, 2026-12-20)
 
@@ -261,11 +262,6 @@ theorem axeInNeedL_slot : ∀ (a : Nat) (ned : Need) (v : Noun), 1 ≤ a → fit
           by_cases hc : cap a = 2
           · rw [if_pos hc] at h ⊢; exact ih (mas a) hm hh x hp hf.1 h
           · rw [if_neg hc] at h ⊢; exact ih (mas a) hm t y hp hf.2 h
-
-/-- **A normalized cape**: no cell of two capes that know nothing (`[| |]` is `|`). -/
-def capeNorm : Cape → Bool
-  | Cape.cell h t => !(h.isNo && t.isNo) && capeNorm h && capeNorm t
-  | _ => true
 
 /-- An axis that `+axe-in-less-cape` (Hoon line 7864) finds in a NORMALIZED cape is in every noun that the sock
 fits.  (For the cape `[| |]` it says that the axis 2 is in, and `Fits` lets an atom through.) -/
