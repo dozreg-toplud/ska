@@ -842,7 +842,7 @@ theorem born_ext_call {s1 : GenSf TM} (hok : StOK s1) (out pro : Nat) (hout : ou
   refine born_ext hok _ ?_ ?_ ?_ _ ?_ hv (fun _ => hpro) rfl region
     (by intro t ht; simp [finTargets, jmp0] at ht; rw [ht]; exact houts) rfl hnd hsc hsl hbv
     (fun _ => by rw [hpl0 (newRec s1.g.bo 0 bl rin subNed sur pro out aux key) rfl rfl rfl]; rfl)
-    (fun hk => by cases hk) (Nat.zero_le 2) (fun _ => hpn)
+    (fun hk => by cases hk) (Nat.zero_le 2) (fun _ => hpn) (fun hk => by cases hk)
   · intro t ht
     simp [finTargets, jmp0] at ht
     rw [ht]; exact hout
@@ -2079,7 +2079,7 @@ theorem two_callS_done_soft (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (c
       (fun h0 => by simp [newRec] at h0) rfl region
       (by intro t ht; rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht) rfl hnd hsc
       (hen.surNoLax b _ hneed) (hen.bell b _ hneed) (fun hk => by cases hk) (fun hk => by cases hk)
-      (Nat.le_succ 1) (fun hk => by cases hk)
+      (Nat.le_succ 1) (fun hk => by cases hk) (fun _ => rfl)
     · intro t ht
       rcases hfin with e | ⟨n, e⟩ <;> rw [e] at ht <;> simp [finTargets] at ht
     · intro x hx

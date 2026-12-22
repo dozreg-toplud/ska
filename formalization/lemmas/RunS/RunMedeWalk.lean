@@ -940,7 +940,7 @@ theorem ok (w : WkM N s s' L K H KB R) (hok : StOK s) (hK0 : NoPl s K) : StOK s'
 /-- **No op of a walk of `+mede` goes in front of the `plain` block of an open call of kind 0**, when no request
 is at one: `plain` is no block of a bond (PLAIN-NB) and no head. -/
 theorem noPl (w : WkM N s s' L K H KB R) (hok : StOK s)
-    (hpl : ∀ q ∈ L, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ q.o) : NoPl s K :=
+    (hpl : ∀ q ∈ L, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ q.o) : NoPl s K :=
   ⟨fun o c hc hk => w.nil _ (fun q hq => ⟨fun e => hpl q hq o c hc hk e.symm, fun p hp => by
     obtain ⟨c', hc'⟩ := Option.isSome_iff_exists.1 (hok.sofp q.o p hp)
     exact ⟨fun e => (by have := hok.dom.plainNB o c hc; rw [← e, hc'] at this; cases this),
@@ -953,8 +953,8 @@ theorem noPl (w : WkM N s s' L K H KB R) (hok : StOK s)
 
 /-- The `plain` blocks of the open calls of kind 0 are the same after a walk of `+mede`. -/
 theorem plain_next (w : WkM N s s' L K H KB R) {x : Nat}
-    (h : ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ x) :
-    ∀ o c, HoonMap.get s'.soft o = some c → c.kin = 0 → c.plain ≠ x := fun o c hc hk => by
+    (h : ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ x) :
+    ∀ o c, HoonMap.get s'.soft o = some c → c.kin ≠ 2 → c.plain ≠ x := fun o c hc hk => by
   obtain ⟨e0, he0, rfl⟩ := w.soft_some hc
   exact h o e0 he0 hk
 
@@ -1079,7 +1079,7 @@ theorem walkEntsM {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) (s s' : Ge
     walkEntsS (medeGateS k) es s = some ((), s') → StOK s →
     WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
     (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
-    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o) →
+    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ e.o) →
     ∃ K H KB R, WkM N s s' (es.map fun e => ⟨e.o, e.sure, k, whole⟩) K H KB R
   | [], s, s', h, _, _, _, _, _ => by
     simp only [walkEntsS] at h
@@ -1110,7 +1110,7 @@ the entries, at different places, each at a block or at a soft label. -/
 theorem walkM {N : Nat} (k : Noun) (o : Nat) (l : Lazy LS) (s s' : GenSf TM)
     (h : walkLazyS (medeGateS k) o l s = some ((), s')) (hok : StOK s) (hw : WalkPre N s.g (about k o l whole))
     (hE : ∀ q ∈ about k o l whole, EntM s q) (hnd : ((about k o l whole).map (·.o)).Nodup)
-    (hpl : ∀ q ∈ about k o l whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ q.o) :
+    (hpl : ∀ q ∈ about k o l whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ q.o) :
     ∃ K H KB R, WkM N s s' (about k o l whole) K H KB R := by
   unfold walkLazyS at h
   obtain ⟨u1, s1, h1, h2⟩ := bind_some h
@@ -1545,7 +1545,7 @@ theorem FamHome.atMedeWalkS {N : Nat} (k : Noun) : ∀ (es : List (LazyEnt LS)) 
     FamHome s → StOK s → walkEntsS (medeGateS k) es s = some ((), s') →
     WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
     (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
-    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o) →
+    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ e.o) →
     MedeFamPre s es → FamHome s' ∧ FamFr s s'
   | [], s, s', h, _, hwk, _, _, _, _, _ => by
     simp only [walkEntsS] at hwk
@@ -1633,7 +1633,7 @@ theorem medeS_fam {N : Nat} (k : Noun) (o : Nat) (laz : Lazy LS) (s s' : GenSf T
     (hw : walkLazyS (medeGateS k) o laz s = some ((), s')) (hok : StOK s)
     (hwp : WalkPre N s.g (about k o laz whole))
     (hE : ∀ q ∈ about k o laz whole, EntM s q) (hnd : ((about k o laz whole).map (·.o)).Nodup)
-    (hpl : ∀ q ∈ about k o laz whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ q.o)
+    (hpl : ∀ q ∈ about k o laz whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ q.o)
     (hO : BlkFree s o) (Nf : NeedFam s laz) (hF : FamG s laz) : FamHome s' ∧ FamFr s s' := by
   obtain ⟨hH, hGF, hPF⟩ := hF
   have hmem : ∀ e ∈ (⟨o, default, laz.sure⟩ : LazyEnt LS) :: laz.ents,

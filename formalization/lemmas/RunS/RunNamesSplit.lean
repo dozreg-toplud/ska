@@ -106,7 +106,7 @@ theorem SplW.names : ∀ (T : List Wst) {s s' : GenSf TM}, SplW s s' T → StOK 
         cases hq : HoonMap.get s.soft o with
         | none => rfl
         | some c => exact absurd (Or.inl rfl) (hHB o c hq)
-      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o :=
+      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o :=
         fun o' c hc _ e => hHB o' c hc (Or.inr (Or.inl e.symm))
       obtain ⟨hok1, hcd, hbo, hre, hrg, _⟩ := split_step_nodef hok step nd1 hlt1 hnc1 hts hpo
       obtain ⟨_, hn0⟩ := splitSure_some step
@@ -199,7 +199,7 @@ theorem IntW.names {axe : Nat} : ∀ (T : List Wst) {s s' : GenSf TM}, IntW axe 
         cases hq : HoonMap.get s.soft o with
         | none => rfl
         | some c => exact absurd (Or.inl rfl) (hHB o c hq)
-      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o :=
+      have hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o :=
         fun o' c hc _ e => hHB o' c hc (Or.inr (Or.inl e.symm))
       obtain ⟨hok1, hcd, hbo, hre, hrg, _⟩ := into_step_nodef hok step nd1 hlt1 hnc1 hts hpo
       obtain ⟨lr, _, _, hn0⟩ := intoSure_some step

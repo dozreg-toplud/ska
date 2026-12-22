@@ -471,7 +471,7 @@ theorem tri_step {s : GenSf TM} {ga gb : Gen TM} {t : Tri} (hok : StOK s)
     (hnd : t.regs.Nodup) (hlt : ∀ x ∈ t.regs, x < s.g.re)
     (hnc : ∀ x ∈ t.regs, HoonMap.get s.g.cond x = none)
     (hto : HoonMap.get s.sofp t.o = none) (hts : HoonMap.get s.soft t.o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) :
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) :
     CopyOut s.g ga t.l.ned t.r.ned t.n t.K ∧ ga.re ≤ gb.re ∧ Prep (at1 t.o t.K) s.g gb ∧ StOK ⟨gb, s.soft, s.sofp⟩ ∧
     (∀ x, HoonMap.get (unpM gb) x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, at1 t.o t.K x ++ b.body, b.fin⟩) ∧
@@ -599,7 +599,7 @@ theorem mer_law : ∀ (T : List Tri) {s : GenSf TM} {g' : Gen TM}, Mer s.g g' T 
     (T.flatMap Tri.regs).Nodup → (∀ x ∈ T.flatMap Tri.regs, x < s.g.re) →
     (∀ x ∈ T.flatMap Tri.regs, HoonMap.get s.g.cond x = none) →
     (∀ t ∈ T, HoonMap.get s.sofp t.o = none ∧ HoonMap.get s.soft t.o = none) →
-    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ t.o) →
+    (∀ t ∈ T, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ t.o) →
     StOK ⟨g', s.soft, s.sofp⟩ ∧ Prep (triK T) s.g g' ∧
     (∀ x, HoonMap.get (unpM g') x =
       (HoonMap.get (unpM s.g) x).map fun b => ⟨b.par, triK T x ++ b.body, b.fin⟩) ∧

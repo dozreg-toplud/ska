@@ -292,7 +292,7 @@ theorem StOK_cut {s s' : GenSf TM} (h : StOK s) (o : Nat) (bo : Blob) (hbo : Hoo
     (hcond : ∀ k e, HoonMap.get s'.g.cond k = some e → k < s'.g.re ∧ e.1 < s'.g.re)
     (hcn : ∀ r, r < s.g.re → HoonMap.get s.g.cond r = none → HoonMap.get s'.g.cond r = none)
     (hso : s'.soft = s.soft) (hsp : s'.sofp = s.sofp) (hno : HoonMap.get s.soft o = none)
-    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ o)
+    (hpo : ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ o)
     (hkeep : ∀ x, (HoonMap.get s.g.blocks x).isSome = true → (HoonMap.get s'.g.blocks x).isSome = true)
     (rk : Nat → Nat) (hrk : ∀ x, rk x < 5)
     (hb : ∀ x b, HoonMap.get s'.g.blocks x = some b →

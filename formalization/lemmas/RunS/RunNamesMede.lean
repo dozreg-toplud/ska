@@ -75,7 +75,7 @@ theorem Quiet.atMedeWalkS {N : Nat} (k : Noun) {ep x : Nat} : ∀ (es : List (La
     StOK s → walkEntsS (medeGateS k) es s = some ((), s') →
     WalkPre N s.g (es.map fun e => ⟨e.o, e.sure, k, whole⟩) →
     (∀ e ∈ es, EntM s ⟨e.o, e.sure, k, whole⟩) → (es.map (·.o)).Nodup →
-    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin = 0 → c.plain ≠ e.o) →
+    (∀ e ∈ es, ∀ o c, HoonMap.get s.soft o = some c → c.kin ≠ 2 → c.plain ≠ e.o) →
     (∀ e ∈ es, HoonMap.get s.sofp e.o = none → e.o < s.g.bo ∧
       ∀ o' c, HoonMap.get s.soft o' = some c → ¬ HomeB o' c e.o) →
     x < s.g.re → (∀ e ∈ es, x ∉ flattenNeed e.sure.ned) → ep < s.g.bo →
@@ -154,7 +154,7 @@ theorem medeS_names {N : Nat} (k : Noun) (o : Nat) (laz : Lazy LS) (s s' : GenSf
     (hw : walkLazyS (medeGateS k) o laz s = some ((), s')) (hok : StOK s)
     (hwp : WalkPre N s.g (about k o laz whole))
     (hE : ∀ q ∈ about k o laz whole, EntM s q) (hnd : ((about k o laz whole).map (·.o)).Nodup)
-    (hpl : ∀ q ∈ about k o laz whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin = 0 → c.plain ≠ q.o)
+    (hpl : ∀ q ∈ about k o laz whole, ∀ o' c, HoonMap.get s.soft o' = some c → c.kin ≠ 2 → c.plain ≠ q.o)
     (hO : BlkFree s o) (Nf : NeedFam s laz) :
     Names s s' (fun x => x ∈ lazyRegs laz) (fun y => y = o ∨ ∃ q ∈ entries (A 0) laz whole, q.o = y) := by
   intro x ep hx hr hep hE0 hq
