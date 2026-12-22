@@ -55,6 +55,41 @@ variable {gul : Noun}
 
 /-! ## 1. A nomm that is run as another -/
 
+/-- Two outcomes that are the same up to the content of mean frames return together. -/
+theorem blur_isSomeL {a b : Option Tone} (h : RunSpec.blur a = RunSpec.blur b) (hb : b.isSome = true) :
+    a.isSome = true := by
+  cases a with
+  | some _ => rfl
+  | none => cases b with
+    | none => cases hb
+    | some tb => cases tb <;> simp [RunSpec.blur] at h
+
+/-- Two outcomes that are the same up to the content of mean frames, each followed by the same continuation of
+its product, are the same up to that content. -/
+theorem blur_kont {a b : Option Tone} (K : Noun → Option Tone) : RunSpec.blur a = RunSpec.blur b →
+    RunSpec.blur (match a with
+      | some (Tone.zero v) => K v
+      | x => x) =
+    RunSpec.blur (match b with
+      | some (Tone.zero v) => K v
+      | x => x) := by
+  intro h
+  cases a with
+  | none =>
+    cases b with
+    | none => rfl
+    | some tb => cases tb <;> simp [RunSpec.blur] at h
+  | some ta =>
+    cases b with
+    | none => cases ta <;> simp [RunSpec.blur] at h
+    | some tb =>
+      cases ta <;> cases tb <;> simp only [RunSpec.blur, Option.some.injEq, Tone.zero.injEq, Tone.one.injEq,
+        Tone.two.injEq, reduceCtorEq] at h
+      · subst h; rfl
+      · subst h; rfl
+      · show some (Tone.two (List.map blurFrame _)) = some (Tone.two (List.map blurFrame _))
+        rw [h]
+
 /-- **A nomm `nm` whose code is the code of `q` has the law of `q`**, when the plain interpreter runs `nm` as it
 runs `q` (with some fuel, in the same trace, wherever `nm` returns anything), `nm` fits only where `q` fits,
 and `nm` is `+hinted` when `q` is. -/
@@ -63,9 +98,40 @@ theorem LawA.sameAs {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop
     {sup : Option Nomm} {nm q : Nomm}
     (hF : ∀ subj, Fits (gul := gul) code nm subj → Fits (gul := gul) code q subj)
     (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
-    (hS : ∀ n t s, (nommF libT gul code n t s nm).isSome = true →
-      ∃ m, m ≤ n ∧ nommF libT gul code m t s q = nommF libT gul code n t s nm)
-    (h : LawA ans gul G pre run env code sup q) : LawA ans gul G pre run env code sup nm := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+    (hS : ∀ {σ : Type} (O : Oracle σ) (n k : Nat), OracleAtA O ans gul code env n k → ∀ t s,
+      (nommA libT gul ans n t s nm).isSome = true →
+      ∃ m, m ≤ n ∧ RunSpec.blur (nommA libT gul ans m t s q) = RunSpec.blur (nommA libT gul ans n t s nm))
+    (h : LawA ans gul G pre run env code sup q) : LawA ans gul G pre run env code sup nm := by
+  refine ⟨?_, ?_⟩
+  · intro goal region sa sb nex hr hflat hpre hok hG hst
+    obtain ⟨a, b, c, d⟩ := h.flat goal region sa sb nex hr hflat hpre hok hG hst
+    refine ⟨a, b, ?_, d⟩
+    intro σ w subj rs fuel f hW hN hRA hD hO hFs hR hSome
+    obtain ⟨m, hmn, hm⟩ := hS w.O fuel 0 hO w.trace subj hSome
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hD (hO.weaken hmn (by omega)) ⟨hF subj hFs.1, hFs.2⟩
+      (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (blur_isSomeL hm hSome)
+    exact ⟨f', Eq.trans hf' (blur_kont _ hm)⟩
+  · intro laz th region sa sb nex hr hpre hok hG hg hst
+    obtain ⟨a, b, c, d⟩ := h.next laz th region sa sb nex hr hpre hok hG hg hst
+    refine ⟨a, b, ?_, d⟩
+    intro σ w subj rs fuel f hW hN hRA hL hO hFs hR hSome
+    obtain ⟨m, hmn, hm⟩ := hS w.O fuel 0 hO w.trace subj hSome
+    obtain ⟨f', hf'⟩ := c w subj rs m f hW hN hRA hL (hO.weaken hmn (by omega)) ⟨hF subj hFs.1, hFs.2⟩
+      (fun r hr => ridesOn_sub env.cod _ _ r.1 r.2.1 hH (hR r hr)) (blur_isSomeL hm hSome)
+    exact ⟨f', Eq.trans hf' (blur_kont _ hm)⟩
+
+/-- `LawA.sameAs` where the reference over answers runs `nm` exactly as it runs `q` (no frame is involved). -/
+theorem LawA.sameAsEq {G : GenSf TM → Lazy LS → Prop} {pre : GenSf TM → Prop}
+    {run : CGoalL LS → List Nat → CMS TM (NextL LS)} {env : CallEnv} {code : Bell → Option Nomm}
+    {sup : Option Nomm} {nm q : Nomm}
+    (hF : ∀ subj, Fits (gul := gul) code nm subj → Fits (gul := gul) code q subj)
+    (hH : hinted env.cod nm = some false → hinted env.cod q = some false)
+    (hS : ∀ n t s, (nommA libT gul ans n t s nm).isSome = true →
+      ∃ m, m ≤ n ∧ nommA libT gul ans m t s q = nommA libT gul ans n t s nm)
+    (h : LawA ans gul G pre run env code sup q) : LawA ans gul G pre run env code sup nm :=
+  LawA.sameAs (gul := gul) hF hH (fun _ n _ _ t s hs =>
+    let ⟨m, hm, e⟩ := hS n t s hs
+    ⟨m, hm, congrArg RunSpec.blur e⟩) h
 
 /-! ## 2. The annotation of a hint -/
 
@@ -241,28 +307,43 @@ theorem runH_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (sup : O
 /-! ## 5. The laws -/
 
 /-- What `LawA.sameAs` takes of the plain interpreter at `[%11 tag q]`. -/
-theorem nommF_hintS (code : Bell → Option Nomm) (tag : Nat) (q : Nomm) (body : Noun) (n : Nat) (t : Trace)
-    (s : Noun) (h : (nommF libT gul code n t s (Nomm.n11s tag q body)).isSome = true) :
-    ∃ m, m ≤ n ∧ nommF libT gul code m t s q = nommF libT gul code n t s (Nomm.n11s tag q body) := by
+theorem nommA_hintS (ans : CallAns) (tag : Nat) (q : Nomm) (body : Noun) (n : Nat) (t : Trace)
+    (s : Noun) (h : (nommA libT gul ans n t s (Nomm.n11s tag q body)).isSome = true) :
+    ∃ m, m ≤ n ∧ nommA libT gul ans m t s q = nommA libT gul ans n t s (Nomm.n11s tag q body) := by
   cases n with
   | zero => simp [nommF, nommA] at h
-  | succ n => exact ⟨n, Nat.le_succ n, by simp only [nommF, nommStep, tbind_ret]⟩
+  | succ n => exact ⟨n, Nat.le_succ n, by simp only [nommA, nommStepA, tbind_ret]⟩
+
+/-- A safe nomm returns a product over any answers: it holds no call (`nommA_callFree`). -/
+theorem safeNomm_zeroA (ans : CallAns) (nm : Nomm) (hs : safeNomm nm = true) (n : Nat) (t : Trace) (s : Noun)
+    (r : Tone) (hr : nommA libT gul ans n t s nm = some r) : ∃ v, r = Tone.zero v := by
+  have hk := nommA_callFree (fun _ => none) gul ans n nm (safeNomm_callFree nm hs) t t s
+  rw [hr] at hk
+  cases hF : nommF libT gul (fun _ => none) n t s nm with
+  | none => rw [hF] at hk; cases r <;> exact hk.elim
+  | some r' =>
+    obtain ⟨g, rfl⟩ := safeNomm_zero (gul := gul) nm hs n t s r' hF
+    rw [hF] at hk
+    cases r with
+    | zero v => exact ⟨v, rfl⟩
+    | one v => exact hk.elim
+    | two v => exact hk.elim
 
 /-- What `LawA.sameAs` takes of the plain interpreter at `[%11 [tag h] q]` with a safe `h` and a tag that keeps
 no frame. -/
-theorem nommF_hintSafe (code : Bell → Option Nomm) (tag : Nat) (hh q : Nomm) (body : Noun)
+theorem nommA_hintSafe (ans : CallAns) (tag : Nat) (hh q : Nomm) (body : Noun)
     (hd : hintDynamic tag = false) (hs : safeNomm hh = true) (n : Nat) (t : Trace)
-    (s : Noun) (h : (nommF libT gul code n t s (Nomm.n11d tag hh q body)).isSome = true) :
-    ∃ m, m ≤ n ∧ nommF libT gul code m t s q = nommF libT gul code n t s (Nomm.n11d tag hh q body) := by
+    (s : Noun) (h : (nommA libT gul ans n t s (Nomm.n11d tag hh q body)).isSome = true) :
+    ∃ m, m ≤ n ∧ nommA libT gul ans m t s q = nommA libT gul ans n t s (Nomm.n11d tag hh q body) := by
   cases n with
   | zero => simp [nommF, nommA] at h
   | succ n =>
     refine ⟨n, Nat.le_succ n, ?_⟩
-    simp only [nommF, nommStep, tbind_ret, stopTag_dynamic hd] at h ⊢
-    cases hp : nommF libT gul code n t s hh with
+    simp only [nommA, nommStepA, tbind_ret, stopTag_dynamic hd] at h ⊢
+    cases hp : nommA libT gul ans n t s hh with
     | none => rw [hp] at h; simp [tbind] at h
     | some rp =>
-      obtain ⟨a, rfl⟩ := safeNomm_zero (gul := gul) hh hs n t s rp hp
+      obtain ⟨a, rfl⟩ := safeNomm_zeroA (gul := gul) ans hh hs n t s rp hp
       rfl
 
 theorem hinted_hintS (cod : Bell → Option Bool) (tag : Nat) (q : Nomm) (body : Noun)
@@ -298,7 +379,7 @@ theorem law_hintPlain (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : 
     (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
   rw [runLCS2_hintPlain env snd sup tag q body ht]
-  exact LawA.sameAs (gul := gul) (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommF_hintS code tag q body) hq
+  exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommA_hintS ans tag q body) hq
 
 /-- **(HINT-PLAIN), `mono` `&`.** -/
 theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -306,7 +387,7 @@ theorem law_hintPlain_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code 
     (ht : hintStatic tag = false) (hq : LawA ans gul G SoftNone (runH env snd sup q) env code sup q) :
     LawA ans gul G SoftNone (runH env snd sup (Nomm.n11s tag q body)) env code sup (Nomm.n11s tag q body) := by
   rw [runH_hintPlain env snd sup tag q body ht]
-  exact LawA.sameAs (gul := gul) (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommF_hintS code tag q body) hq
+  exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintS) (hinted_hintS env.cod tag q body) (nommA_hintS ans tag q body) hq
 
 /-- **(HINT-SAFE), `mono` `|`**: the law of `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` safe is
 the law of `q`: the code does not run `h`, which returns by (SAFE). -/
@@ -315,8 +396,8 @@ theorem law_hintSafe (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
     (hs : safeNomm hh = true) (hq : LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup q) env code sup q) :
     LawA ans gul G (EnvIf Ev env.need) (runLCS2 env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
   rw [runLCS2_hintSafe env snd sup tag hh q body ht hs]
-  exact LawA.sameAs (gul := gul) (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
-    (nommF_hintSafe code tag hh q body ht hs) hq
+  exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
+    (nommA_hintSafe ans tag hh q body ht hs) hq
 
 /-- **(HINT-SAFE), `mono` `&`.** -/
 theorem law_hintSafe_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)
@@ -325,7 +406,7 @@ theorem law_hintSafe_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     (hq : LawA ans gul G SoftNone (runH env snd sup q) env code sup q) :
     LawA ans gul G SoftNone (runH env snd sup (Nomm.n11d tag hh q body)) env code sup (Nomm.n11d tag hh q body) := by
   rw [runH_hintSafe env snd sup tag hh q body ht hs]
-  exact LawA.sameAs (gul := gul) (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
-    (nommF_hintSafe code tag hh q body ht hs) hq
+  exact LawA.sameAsEq (gul := gul) (fun _ h => h.hintD.2) (fun h => (hinted_hintD env.cod tag hh q body h).2)
+    (nommA_hintSafe ans tag hh q body ht hs) hq
 
 end Formalization.SkaModel.RunSpec

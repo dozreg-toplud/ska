@@ -137,7 +137,106 @@ theorem konst_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bel
     (h6 : rp (CGoalL.next (ofSure Sure.bunt) (jmp0 prol)) region s5 = some (nt, s6))
     (h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb)) :
     pre sb ∧ PostN sa sb laz th region nex ∧
-      RunEqNA ans gul env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+      RunEqNA ans gul env code sup (Nomm.mean p b q body k) laz th sa sb nex ∧ Ents E sb nex.laz := by
+  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hce n body)
+    (Pole.hcp n body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
+    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
+  have PB := PB.toPostN (fun x _ h => by rcases h with h | h <;> cases h)
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PB (surP := Sure.bunt)
+    (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
+    (by simp [Sure.bunt, flattenNeed])
+    (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
+    (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
+    (fun r hr => by simp [Sure.bunt, flattenNeed] at hr)
+    trivial rfl gB (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7 (fun _ => rfl)
+    (fun _ r hr => by simp [Sure.bunt, flattenNeed] at hr)
+  refine ⟨hpb, PP, ?_, gb⟩
+  -- (RUN)
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  cases fuel with
+  | zero => simp [nommF, nommA] at hSome
+  | succ m =>
+    have hn : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+        tbind (nommA libT gul ans m w.trace subj p) fun trap =>
+          nommA libT gul ans m (ans.frm b k trap :: w.trace) subj q := by
+      simp only [nommA, nommStepA, tbind_ret]
+    have hhd : hinted env.cod (Nomm.mean p b q body k) = some true := rfl
+    have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
+      hasParts_hinted env.cod _ r.1 r.2.1 hhd (hR r hr)
+    have hFh := hF.1.meanDyn.hintD
+    rw [hn] at hSome
+    have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
+      (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
+    have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans m w.trace subj p with
+          | some (Tone.zero c) => RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+              (riders prol ((ofSure Sure.bunt, c, fP) :: rs))
+          | x => x) := hT
+    cases hcv : nommA libT gul ans m w.trace subj p with
+    | none => rw [hcv] at hSh; cases hSh
+    | some tc =>
+      rw [hcv] at hT' hSome
+      cases tc with
+      | one x =>
+        refine ⟨f, ?_⟩
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f rs
+            | r => r)
+        rw [hn, hcv]; exact hT'
+      | two x =>
+        refine ⟨f, ?_⟩
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f rs
+            | r => r)
+        rw [hn, hcv]; exact hT'
+      | zero c =>
+        have hSq : (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q).isSome = true := hSome
+        -- the two traces are the same up to the content of mean frames
+        have hbl : RunSpec.blur (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q) =
+            RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [blurFrame_meac, hO.frm, blurFrame_mean])
+        have hSq' : (nommA libT gul ans m ((Tag.meac, n) :: w.trace) subj q).isSome = true := by
+          rw [blur_isSome hbl]; exact hSq
+        obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meac, n) :: t) (fun _ => True) subj rs m fc
+          (fun m' => by simp [execPole, localPole, popTrace])
+          (fun m' _ => by simp [execPole, localPole])
+          hW hN hRA hLA hO.pred ⟨hFh.2, hF.2⟩ hH (fun _ _ _ => trivial) hSq'
+        -- the rider of the empty need does nothing
+        obtain ⟨bk, hbk, hpar⟩ := PB.goalN.th_blk
+        have no : HoonMap.get s5.sofp prol = none := PB.ok.not_label (by
+          have h' : HoonMap.get (unpM s5.g) prol = some bk := hbk
+          rw [h']; rfl)
+        have hBn : ∀ m', fillReq m' (⟨prol, Sure.bunt, c, fP⟩ : Req) = some m' :=
+          fun m' => fillReq_empty m' _ _ c fP sureEmpty_bunt
+        have z : labs s5 [(⟨prol, Sure.bunt, c, fP⟩ : Req)] = [] :=
+          labs_nil_of (fun q hq => by rw [List.mem_singleton.1 hq]; exact no)
+        have hdrop : RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc (riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
+            RunS (gul := gul) w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs)) := by
+          show RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++ riders prol ((ofSure Sure.bunt, c, fP) :: rs)) =
+            RunS (gul := gul) w s5 (jmp0 prol) (riders prol ((nb.laz, subj, fc) :: rs))
+          rw [riders_cons, riders_cons]
+          refine RunS_reqEq w _
+            (L := about subj prol nb.laz fc ++ ([⟨prol, Sure.bunt, c, fP⟩] ++ riders prol rs))
+            ((ReqEq.refl _).append (ReqEq.drop_nop _ _ hBn)) ?_
+          simp only [labs_append, z, List.nil_append]
+          rfl
+        have e2 : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+            nommA libT gul ans m (ans.frm b k c :: w.trace) subj q := by
+          rw [hn, hcv]; rfl
+        refine ⟨f', ?_⟩
+        show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+          RunSpec.blur (match nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) with
+            | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs
+            | r => r)
+        rw [e2]
+        have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+              (riders prol ((ofSure Sure.bunt, c, fP) :: rs))) := hT'
+        rw [hT2, hdrop]
+        exact hB.trans (blur_match hbl fun v => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs)
 
 /-- **(RUN) at `%mean` with a constant toward a goal with a need, `mono` `|`.** -/
 theorem konst_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

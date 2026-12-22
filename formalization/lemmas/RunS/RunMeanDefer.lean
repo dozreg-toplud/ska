@@ -232,7 +232,192 @@ theorem defer_sound (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Be
     {bNed : NeedOrd} (hs : snd p bNed = true) (hnlo : ordNoLax bNed = true)
     {subNed : Need} (hnd : (flattenNeed subNed).Nodup) (hord : needToOrd subNed = bNed) (hnn : NoPNN subNed) :
     DeferLawA ans gul E pre (meanDeferEnd snd rp rq p q b body bNed subNed) env code sup (Nomm.mean p b q body k)
-      subNed := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+      subNed := by
+  intro R laz th region sx sb nex h hpa hok hG hg hS hR hreg hcn hnl hno hun
+  unfold meanDeferEnd at h
+  obtain ⟨n1, s1, h1, h⟩ := bind_some h
+  obtain ⟨epil, s2, h2, h⟩ := bind_some h
+  obtain ⟨nf, s3, h2q, h⟩ := bind_some h
+  obtain ⟨nb, s4, h3, h⟩ := bind_some h
+  obtain ⟨prol, s5, h5, h⟩ := bind_some h
+  obtain ⟨na, s5', ha, h⟩ := bind_some h
+  rw [hs] at ha
+  simp only [if_true] at ha
+  have ha' : some ((⟨ofSure ⟨subNed, HoonSet.empty⟩, jmp0 prol⟩ : NextL LS), s5) = some (na, s5') := ha
+  cases ha'
+  obtain ⟨nt, s6, h6, h7c⟩ := bind_some h
+  have h7 : liftS (copyL nt nb.laz) s6 = some (nex, sb) :=
+    (twin_copyLS (D := fun _ => False) nt nb.laz).toLift h7c
+  have huX : ∀ x ∈ flattenNeed subNed, x < sx.g.re ∧ HoonMap.get sx.g.cond x = none :=
+    fun x hx => ⟨(hreg x hx).2, hcn x hx⟩
+  obtain ⟨hp5, PB, gB, hbunt, EQB⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq
+    (Pole.hme b (flattenNeed subNed) body) (Pole.hmp b (flattenNeed subNed) body) rfl rfl hpa hok hG hg hS
+    (fun x hx => huX x hx) (fun x hx => huX x hx)
+    (fun c hc => by
+      show Pole.hme b ((flattenNeed subNed).map (unproxy c)) body = _
+      rw [map_unproxy_fix (v := flattenNeed subNed) hc])
+    (fun c hc => by
+      show Pole.hmp b ((flattenNeed subNed).map (unproxy c)) body = _
+      rw [map_unproxy_fix (v := flattenNeed subNed) hc])
+    h1 h2 h2q h3 h5 (fun _ x hx => (hun x hx).noFam) (fun _ x hx => (hun x hx).noFam)
+  have PQ : PostN (rew sx R) s5 laz th region ⟨nb.laz, jmp0 prol⟩ := PB.rew_base hR (fun x h => by
+    have hx : x ∈ flattenNeed subNed := by
+      rcases h with h | h <;> simpa [Opt.poleRegs] using h
+    exact (hreg x hx).1)
+  obtain ⟨hpb, PP, gb, EQT⟩ := pair_tailGoal (gul := gul) env code hpre hE rp p hp region PQ
+    (surP := ⟨subNed, HoonSet.empty⟩)
+    (fun r hr => ⟨(hreg r hr).1, Nat.lt_of_lt_of_le (hreg r hr).2 PB.re_le⟩)
+    hnd
+    (fun r hr => by rw [PB.cond_old _ (hreg r hr).2]; exact hcn r hr)
+    (fun r hr => PB.defs r (hreg r hr).2 (hnl r hr) (hno r hr))
+    (fun r hr hr' => by
+      rcases (PB.regs _ hr').1 with hx | hx
+      · exact Nat.lt_irrefl _ (Nat.lt_of_lt_of_le (hreg r hr).2 hx)
+      · exact hnl r hr hx)
+    hnn (by rw [laxIn_ord, hord]; exact laxInO_noLax bNed hnlo) gB
+    (rides_of_empty env.cod p _ (by rw [hbunt]; exact sureEmpty_bunt)) hp5 h6 h7
+    (fun _ => by show noLax subNed = true; rw [noLax_ord, hord]; exact hnlo)
+    (fun hF r hr => by
+      obtain ⟨_, fB⟩ := PB.fam (FamG.reSet.2 hF)
+      exact fB.noFam (hun r hr).noFam (hreg r hr).2)
+  refine ⟨hpb, PP, gb, ?_⟩
+  -- the equation
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hRd hSome
+  cases fuel with
+  | zero => simp [nommF, nommA] at hSome
+  | succ m =>
+    have hn : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+        tbind (nommA libT gul ans m w.trace subj p) fun trap =>
+          nommA libT gul ans m (ans.frm b k trap :: w.trace) subj q := by
+      simp only [nommA, nommStepA, tbind_ret]
+    have hhd : hinted env.cod (Nomm.mean p b q body k) = some true := rfl
+    have hH : ∀ r ∈ rs, hasParts r.1.sure r.2.1 = true := fun r hr =>
+      hasParts_hinted env.cod _ r.1 r.2.1 hhd (hRd r hr)
+    have hFh := hF.1.meanDyn.hintD
+    rw [hn] at hSome
+    have hSh : (nommA libT gul ans m w.trace subj p).isSome = true := tbind_isSome _ _ hSome
+    obtain ⟨fc, fP, hT⟩ := EQT w subj rs m f hW hN hRA hO.pred ⟨hFh.1, hF.2⟩
+      (fun r hr => ridesOn_parts env.cod p r.1 r.2.1 (hH r hr)) hSh
+    have hT' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans m w.trace subj p with
+          | some (Tone.zero c) => RunNexS (gul := gul) w s5 ⟨nb.laz, jmp0 prol⟩ subj fc
+              (riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))
+          | x => x) := hT
+    cases hcv : nommA libT gul ans m w.trace subj p with
+    | none => rw [hcv] at hSh; cases hSh
+    | some tc =>
+      rw [hcv] at hT' hSome
+      cases tc with
+      | one x =>
+        refine ⟨f, fun K _ _ => ?_⟩
+        rw [hn, hcv]; exact hT'
+      | two x =>
+        refine ⟨f, fun K _ _ => ?_⟩
+        rw [hn, hcv]; exact hT'
+      | zero c =>
+        have hSq : (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q).isSome = true := hSome
+        -- (SOUND): the trap has the parts of the need
+        have hfx : fits subNed c = true := by
+          have h1 := hen.sound p bNed hs subj _ w.trace c hFh.1 (nommA_prod hO hcv).choose_spec
+          rw [← hord, ← fits_ord] at h1
+          exact h1
+        cases hm0 : fillNeed fP subNed c w.store with
+        | none =>
+          have := fillNeed_isSome fP subNed c w.store
+          rw [hm0, hfx] at this; cases this
+        | some m0 =>
+        obtain ⟨vals, _, hrd0⟩ := fill_split fP subNed c w.store m0 (by rw [hord]; exact hnlo) hnd hm0
+        -- the two traces are the same up to the content of mean frames
+        have hbl : RunSpec.blur (nommA libT gul ans m
+              ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q) =
+            RunSpec.blur (nommA libT gul ans m (ans.frm b k c :: w.trace) subj q) :=
+          nommA_blur_top hO m w.trace subj q _ _ (by rw [blurFrame_meaf, hO.frm, blurFrame_mean])
+        have hSq' : (nommA libT gul ans m ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj
+            q).isSome = true := by
+          rw [blur_isSome hbl]; exact hSq
+        have hWb : WOld w sx
+            (laz :: (((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs : List Rider).map (·.1))) :=
+          ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) hR, fun e he => ⟨(hW.frames e he).1, fun r hr => by
+            obtain ⟨a1, a2⟩ := (hW.frames e he).2 r hr
+            have a1' : r < R := a1
+            refine ⟨Nat.lt_of_lt_of_le a1' hR, fun l hl => ?_⟩
+            simp only [List.map_cons, List.mem_cons] at hl
+            rcases hl with rfl | rfl | hl
+            · exact a2 _ List.mem_cons_self
+            · intro hx
+              rw [lazyRegs_ofSure] at hx
+              have := (hreg r hx).1; omega
+            · exact a2 l (List.mem_cons_of_mem _ hl)⟩⟩
+        have hNb : NeedsOK sx (((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs : List Rider).map (·.1)) :=
+          fun l hl => by
+            simp only [List.map_cons, List.mem_cons] at hl
+            rcases hl with rfl | hl
+            · refine ⟨fun r hr => ?_, fun e he => ?_⟩
+              · rw [lazyRegs_ofSure] at hr; exact (hreg r hr).2
+              · cases he
+            · exact ⟨fun r hr => by
+                have a1 : r < R := (hN l hl).1 r hr
+                exact Nat.lt_of_lt_of_le a1 hR, (hN l hl).2⟩
+        have hRAb : RidersApart ((laz, A 0, whole) :: (ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs) := by
+          obtain ⟨ha, hb⟩ := List.pairwise_cons.1 hRA
+          refine List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_,
+            List.pairwise_cons.2 ⟨fun y hy x hx hx' => ?_, hb⟩⟩
+          · rcases List.mem_cons.1 hy with rfl | hy
+            · have hx' : x ∈ lazyRegs (ofSure ⟨subNed, HoonSet.empty⟩) := hx'
+              rw [lazyRegs_ofSure] at hx'
+              exact hnl x hx' hx
+            · exact ha y hy x hx hx'
+          · have hx : x ∈ lazyRegs (ofSure ⟨subNed, HoonSet.empty⟩) := hx
+            rw [lazyRegs_ofSure] at hx
+            have a1 : x < R := (hN y.1 (List.mem_map.2 ⟨y, hy, rfl⟩)).1 x hx'
+            have := (hreg x hx).1; omega
+        have hLAb : LabApart sx laz
+            (ridersE ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs) ++ w.frames) := by
+          rw [ridersE_cons]
+          exact hLA
+        have hHb : ∀ r ∈ ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs : List Rider),
+            hasParts r.1.sure r.2.1 = true := fun r hr => by
+          rcases List.mem_cons.1 hr with rfl | hr
+          · exact hasParts_fits subNed c hfx
+          · exact hH r hr
+        have hRDb : ∀ m1 o, fills w.store (ridersS o ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs)) = some m1 →
+            (flattenNeed subNed).mapM (fun r => read r m1) = some vals := fun m1 o hm => by
+          rw [show ridersS o ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs) =
+              (⟨o, ⟨subNed, HoonSet.empty⟩, c, fP⟩ : Req) :: ridersS o rs from rfl, fills_cons,
+            fillReq_nolook, hm0] at hm
+          have hm' : fills m0 (ridersS o rs) = some m1 := hm
+          rw [← hrd0]
+          exact mapM_congr_mem (fun r hr => read_congr (fills_get _ _ _ hm' r (fun e he hx => by
+            simp only [ridersS, List.mem_map] at he
+            obtain ⟨rd, hrd, rfl⟩ := he
+            have a1 : r < R := (hN rd.1 (List.mem_map.2 ⟨rd, hrd, rfl⟩)).1 r (mem_lazyRegs.2 (Or.inl hx))
+            have := (hreg r hr).1; omega)))
+        obtain ⟨f', hB⟩ := EQB w (fun t => (Tag.meaf, C b.toNoun (listNoun id vals)) :: t)
+          (fun m' => (flattenNeed subNed).mapM (fun r => read r m') = some vals) subj
+          ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs) m fc
+          (fun m' => by simp [execPole, localPole, popTrace])
+          (fun m' hm => by
+            have hm2 : List.mapM (fun x => read x m') (flattenNeed subNed) = some vals := hm
+            simp [execPole, localPole, hm2])
+          hWb hNb hRAb hLAb hO.pred ⟨hFh.2, hF.2⟩ hHb hRDb hSq'
+        have hT2 : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+            RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
+              riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) := hT'
+        rw [riders_cons] at hB
+        have hB2 : RunSpec.blur (RunS (gul := gul) w s5 (jmp0 prol) (about subj prol nb.laz fc ++
+              riders prol ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs))) =
+            RunSpec.blur (match nommA libT gul ans m
+                ((Tag.meaf, C b.toNoun (listNoun id vals)) :: w.trace) subj q with
+              | some (Tone.zero v) => KS (gul := gul) w sx (CGoalL.next laz th) v f'
+                  ((ofSure ⟨subNed, HoonSet.empty⟩, c, fP) :: rs)
+              | r => r) := hB
+        have e2 : nommA libT gul ans (m + 1) w.trace subj (Nomm.mean p b q body k) =
+            nommA libT gul ans m (ans.frm b k c :: w.trace) subj q := by
+          rw [hn, hcv]; rfl
+        refine ⟨f', fun K hK _ => ?_⟩
+        rw [e2]
+        refine hT2.trans (hB2.trans ?_)
+        exact blur_match2 hbl _ _ (fun v => hK v c fP hfx)
 
 set_option maxHeartbeats 1600000 in
 /-- **The deferred `%mean` toward a goal with a need**, from the law of what follows `+simple-next`.  The

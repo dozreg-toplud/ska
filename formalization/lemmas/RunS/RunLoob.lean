@@ -851,7 +851,83 @@ theorem done_of_pick {env : CallEnv} {code : Bell → Option Nomm} {sup : Option
     (P : Post (doneS s1) sb (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) region nex)
     (Eq : RunEqA ans gul env code sup nm (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) (doneS s1) sb nex)
     (hloob : ∀ fuel tr subj v, nommF libT gul code fuel tr subj nm = some (Tone.zero v) → v = A 0 ∨ v = A 1) :
-    Post s1 sb CGoalL.done region nex ∧ RunEqA ans gul env code sup nm CGoalL.done s1 sb nex := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+    Post s1 sb CGoalL.done region nex ∧ RunEqA ans gul env code sup nm CGoalL.done s1 sb nex := by
+  have X := doneS_ext hok region
+  refine ⟨Post.after_ext X P (fun t ht => ?_) (fun t _ _ hj =>
+    ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _ (by simp [finTargets]))
+    (fun x hx _ h => ((NoDef.same (s' := reS (reS s1)) h rfl rfl rfl).emit _ (fun d hd e => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        subst hd
+        have e' : unproxy s1.g.cond s1.g.re = x := e
+        rw [unproxy_ge hok (Nat.le_refl _)] at e'
+        omega)).emit _ (fun d hd e => by
+        simp [Opt.blockDefs, Opt.aliasDst] at hd
+        subst hd
+        have e' : unproxy s1.g.cond (s1.g.re + 1) = x := e
+        rw [unproxy_ge hok (Nat.le_succ _)] at e'
+        omega))
+    (fun t hj => ((hj.same (s' := reS (reS s1)) rfl rfl).emit _ (by simp [finTargets])).emit _
+      (by simp [finTargets]))
+    (fun t ht => (Own.of_ge hok (show s1.g.bo ≤ t from (by
+      rcases ht with rfl | rfl
+      · exact Nat.le_refl _
+      · exact Nat.le_succ _))).same rfl)
+    (EJ.news hok.elt rfl (fun o ho => by
+        simp only [doneS, emitS, reS, HoonMap.get_put]
+        rw [if_neg (by omega), if_neg (by omega)]) (fun o b ho hb t ht => by
+        simp only [doneS, emitS, reS, HoonMap.get_put] at hb
+        split at hb
+        · cases hb; simp [finTargets] at ht
+        · split at hb
+          · cases hb; simp [finTargets] at ht
+          · have := (hok.lab o b hb).1; omega))
+    (fun hs t => BornP.same hs (by rfl) t) (fun hs => ChainN.ofSame hs rfl) (fun hH => doneS_fam hok hH)
+    (doneS_names hok _ _), ?_⟩
+  · rcases ht with rfl | rfl
+    · exact ⟨Nat.le_refl _, unpM_lt X.ok (by
+        show (HoonMap.get (unpM (doneS s1).g) s1.g.bo).isSome = true
+        rw [doneS_blk0 hok]; rfl), hok.soft_none (Nat.le_refl _)⟩
+    · exact ⟨Nat.le_succ _, unpM_lt X.ok (by
+        show (HoonMap.get (unpM (doneS s1).g) (s1.g.bo + 1)).isSome = true
+        rw [doneS_blk1 hok]; rfl), hok.soft_none (Nat.le_succ _)⟩
+  · intro σ w subj rs fuel f hW hN hRA hD hO hF hR hS
+    have hW2 : WOld w (doneS s1) (rs.map (·.1)) :=
+      ⟨fun k x hk => Nat.lt_of_lt_of_le (hW.store k x hk) X.re_le, fun e he => by
+        obtain ⟨ho, hrg⟩ := hW.frames e he
+        exact ⟨Nat.lt_of_lt_of_le ho X.bo_le, fun r hr => ⟨Nat.lt_of_lt_of_le (hrg r hr).1 X.re_le, (hrg r hr).2⟩⟩⟩
+    have hN2 : NeedsOK (doneS s1) (rs.map (·.1)) := fun l hl =>
+      ⟨fun r hr => Nat.lt_of_lt_of_le ((hN l hl).1 r hr) X.re_le,
+        fun e he => Nat.lt_of_lt_of_le ((hN l hl).2 e he) X.bo_le⟩
+    obtain ⟨f', hE⟩ := Eq w subj rs fuel f hW2 hN2 hRA (fun h => by cases h) hO hF hR hS
+    refine ⟨f', ?_⟩
+    have hE' : RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+          | some (Tone.zero u) => KS (gul := gul) w (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) u f' rs
+          | r => r) := hE
+    show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+      RunSpec.blur (match nommA libT gul ans fuel w.trace subj nm with
+        | some (Tone.zero u) => KS (gul := gul) w s1 CGoalL.done u f' rs
+        | r => r)
+    obtain ⟨r0, r1⟩ := doneS_run (gul := gul) hok w rs hW hN (hD rfl)
+    cases hnm : nommA libT gul ans fuel w.trace subj nm with
+    | none => rw [hnm] at hE'; exact hE'
+    | some t =>
+      rw [hnm] at hE'
+      cases t with
+      | one x => exact hE'
+      | two x => exact hE'
+      | zero v =>
+        refine hE'.trans ?_
+        show RunSpec.blur (KS (gul := gul) w (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) v f' rs) =
+          RunSpec.blur (some (Tone.zero v))
+        congr 1
+        rcases hloob _ w.trace subj v (nommA_prod hO hnm).choose_spec with rfl | rfl
+        · have hk : KS (gul := gul) w (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) (A 0) f' rs =
+              RunS (gul := gul) w (doneS s1) ⟨[], s1.g.bo⟩ (riders s1.g.bo rs) := by simp [KS, jmp0]
+          rw [hk]; exact r0
+        · have hk : KS (gul := gul) w (doneS s1) (CGoalL.pick (jmp0 s1.g.bo) (jmp0 (s1.g.bo + 1))) (A 1) f' rs =
+              RunS (gul := gul) w (doneS s1) ⟨[], s1.g.bo + 1⟩ (riders (s1.g.bo + 1) rs) := by simp [KS, jmp0, A]
+          rw [hk]; exact r1
 
 /-- The product of `[%3 p]` is a loobean. -/
 theorem loob_three (code : Bell → Option Nomm) (p : Nomm) (fuel : Nat) (tr : Trace) (subj v : Noun)

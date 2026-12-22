@@ -1,4 +1,5 @@
 import lemmas.RunS.RunHintDyn
+import lemmas.RunS.RunBlurTrace
 
 /-! # `[%mean p b q body k]` at `mono` `&` without a constant
 
@@ -71,10 +72,17 @@ theorem law_meanMono_H (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code :
     LawA ans gul (Ents E) SoftNone (runH env snd sup (Nomm.mean p b q body k)) env code sup
       (Nomm.mean p b q body k) := by
   rw [runH_meanMono env snd sup p b q body k hk]
-  refine LawA.sameAs (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h) (fun n t s _ => ⟨n, Nat.le_refl n, ?_⟩)
+  refine LawA.sameAs (gul := gul) (fun subj h => h.meanDyn) (fun h => by simp [hinted] at h)
+    (fun O n _ hO t s _ => ⟨n, Nat.le_refl n, ?_⟩)
     (law_hintDyn_H env snd code hen sup Tag.mean p q body hE rfl hp hq)
   cases n with
   | zero => rfl
-  | succ n => rfl
+  | succ n =>
+    show RunSpec.blur (tbind (nommA libT gul ans n t s p) fun c =>
+        tbind (nommA libT gul ans n ((Tag.mean, c) :: t) s q) fun x => some (Tone.zero x)) =
+      RunSpec.blur (tbind (nommA libT gul ans n t s p) fun trap =>
+        tbind (nommA libT gul ans n (ans.frm b k trap :: t) s q) fun x => some (Tone.zero x))
+    exact blur_tbind rfl fun c => blur_tbind
+      (nommA_blur_top hO n t s q _ _ (hO.frm b k c).symm) fun _ => rfl
 
 end Formalization.SkaModel.RunSpec

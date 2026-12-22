@@ -118,7 +118,170 @@ theorem bracket_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : B
       ∃ f', RunSpec.blur (RunS (gul := gul) w sb (jmp0 prol) (riders prol ((nb.laz, subj, f) :: rs))) =
         RunSpec.blur (match nommA libT gul ans n (T w.trace) subj q with
           | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs
-          | r => r)) := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+          | r => r)) := by
+  obtain ⟨F1, F2, F3s, F3r, F3c, F4, F5⟩ := pastIf_step (gul := gul) env snd code hE hen q region hok hG hS hg h1
+  have G1 := F1.goalN
+  have St1 : StatPre s1 (CGoalL.next n1.laz n1.th) region := StatPre.of_next F1.norm F1.keys F1.lax
+  obtain ⟨bk1, hbk1, hpar1⟩ := G1.th_blk
+  have ht1 : n1.th.there < s1.g.bo := unpM_lt F1.ok (by rw [hbk1]; rfl)
+  have hta1 : n1.th = jmp0 n1.th.there := by
+    have ha := G1.th_args
+    cases hn : n1.th with
+    | mk ta tt =>
+      rw [hn] at ha
+      have : ta = [] := ha
+      subst this; rfl
+  cases (emit_eq s1 _ F1.ok.nodrop).symm.trans h2
+  have ok2 : StOK (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) :=
+    StOK_emitOp F1.ok G1.th_args ht1 G1.th_soft opE hdE (fun x hx => by rw [F3r]; exact (huE x hx).1)
+  have P12 := emit_post region opE F1.ok G1 St1 ok2 hdE
+  have PA2 := F1.toPostN1.then P12
+  have FA2 : FamP sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) laz n1.laz := fun hF => by
+    obtain ⟨g1, f1⟩ := F1.fam hF
+    obtain ⟨g2, f2⟩ := emit_fam opE F1.ok G1 (fun x hx => by
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx).2)]
+      exact f1.noFam (hnE hF x hx) (huE x hx).1) g1
+    exact ⟨g2, f1.trans f2 F1.re_le⟩
+  -- (NAMES): the block of `opE` names the registers of `opE`, which are excused
+  have NA2 : Names sa (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
+    Names.emitAfter ((F1.names).wide (fun _ _ h => Or.inl h) (fun _ _ h => h)) F1.ok F1.bo_le _ (fun x hx => by
+      have hx' : x ∈ Opt.poleRegs opE := by
+        simp [Opt.finRegs, Opt.jmpRegs, G1.th_args] at hx; exact hx
+      rw [unproxy_noProxy (by rw [F3c]; exact (huE x hx').2)]
+      exact Or.inr (Or.inr (Or.inl hx')))
+  have G2 := P12.goalN
+  have St2 : StatPre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (CGoalL.next n1.laz (jmp0 s1.g.bo)) region :=
+    StatPre.of_next P12.norm P12.keys P12.lax
+  have pre2 : pre (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) := hpre.same (s := s1) rfl (hpre.same F3s hpa)
+  have g2 : Ents E (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) n1.laz :=
+    fun x hx => hE.mono s1 _ x (F2 x hx) rfl (fun _ _ => rfl)
+  obtain ⟨hp3, P23, R23, g3⟩ := hq n1.laz (jmp0 s1.g.bo) region _ s3 nf h2q pre2 ok2 G2 g2 St2
+  have PA3 := PA2.then P23.toPostN1
+  have FA3 : FamP sa s3 laz nf.laz := (FA2).then (P23.fam) PA2.re_le
+  have NA3 : Names sa s3
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
+    Names.thenP (NA2) PA2.toPostN0 (P23.names)
+  have G3 := P23.goalN
+  have St3 : StatPre s3 (CGoalL.next nf.laz nf.th) region := StatPre.of_next P23.norm P23.keys P23.lax
+  obtain ⟨P34, g4, hbunt, hnb, hs43, F6⟩ := lazyBound_step (gul := gul) env code hE region P23.ok G3 St3 g3 h3
+  have PA4 := PA3.then P34.toPostN1
+  have FA4 : FamP sa s4 laz nb.laz := (FA3).then (P34.fam) PA3.re_le
+  have NA4 : Names sa s4
+      (fun x => x ∈ lazyRegs laz ∨ (x ∈ Opt.poleRegs opE ∨ x ∈ Opt.poleRegs opP))
+      (fun o => ∃ q ∈ entries (A 0) laz whole, q.o = o) :=
+    Names.thenP (NA3) PA3.toPostN0 (P34.names)
+  have G4 := P34.goalN
+  have St4 : StatPre s4 (CGoalL.next nb.laz nb.th) region := StatPre.of_next P34.norm P34.keys P34.lax
+  obtain ⟨bk4, hbk4, hpar4⟩ := G4.th_blk
+  have ht4 : nb.th.there < s4.g.bo := unpM_lt P34.ok (by rw [hbk4]; rfl)
+  cases (emit_eq s4 _ P34.ok.nodrop).symm.trans h5
+  have ok5 : StOK (emitS s4 ⟨[], [opP], Termin.hop nb.th⟩) :=
+    StOK_emitOp P34.ok G4.th_args ht4 G4.th_soft opP hdP
+      (fun x hx => Nat.lt_of_lt_of_le (huP x hx).1 PA4.re_le)
+  have P45 := emit_post region opP P34.ok G4 St4 ok5 hdP
+  refine ⟨hpre.same (s := s3) hs43 hp3,
+    { toPostN1 := PA4.then P45
+      fam := fun hF => by
+        obtain ⟨g4', f4⟩ := FA4 hF
+        obtain ⟨g5, f5⟩ := emit_fam opP P34.ok G4 (fun x hx => by
+          rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2)]
+          exact f4.noFam (hnP hF x hx) (huP x hx).1) g4'
+        exact ⟨g5, f4.trans f5 PA4.re_le⟩
+      names := Names.emitAfter (NA4) P34.ok PA4.bo_le _ (fun x hx => by
+        have hx' : x ∈ Opt.poleRegs opP := by
+          simp [Opt.finRegs, Opt.jmpRegs, G4.th_args] at hx; exact hx
+        rw [unproxy_noProxy (by rw [PA4.cond_old x (huP x hx').1]; exact (huP x hx').2)]
+        exact Or.inr (Or.inr (Or.inr hx'))) },
+    fun x hx => hE.mono s4 _ x (g4 x hx) rfl (fun _ _ => rfl), hbunt, ?_⟩
+  intro σ w T RD subj rs n f hopE hopP hW hN hRA hLA hO hF hH hRD hSome
+  have W1 := WOld.post F1 hW
+  have N1 := NeedsOK.post F1 hN
+  have W2 := WOld.post0 PA2.toPostN0 hW
+  have N2 := NeedsOK.post0 PA2.toPostN0 hN
+  have A2 := RidersApart.post0 PA2.toPostN0 hN hRA (A 0) whole
+  have L2 := LabApart.post0 PA2.toPostN0 hok hG hW hN hLA
+  have W3 := WOld.post0 PA3.toPostN0 hW
+  have N3 := NeedsOK.post0 PA3.toPostN0 hN
+  have A3 := RidersApart.post0 PA3.toPostN0 hN hRA (A 0) whole
+  have W4 := WOld.post0 PA4.toPostN0 hW
+  have N4 := NeedsOK.post0 PA4.toPostN0 hN
+  -- (PROL)
+  have hc4 : ∀ x ∈ Opt.poleRegs opP, HoonMap.get s4.g.cond x = none := fun x hx => by
+    rw [PA4.cond_old x (huP x hx).1]; exact (huP x hx).2
+  have N4' : NeedsOK s4 (((nb.laz, subj, f) :: rs).map (·.1)) := fun l hl => by
+    rcases List.mem_cons.1 hl with rfl | hl
+    · exact ⟨G4.regs, fun e he => (G4.ent e he).lt P34.ok⟩
+    · exact N4 l hl
+  have stepP := hint_block (gul := gul) P34.ok nb.th.there ⟨bk4, hbk4, hpar4⟩ opP (hrP _ hc4) w ((nb.laz, subj, f) :: rs)
+    (T w.trace) W4 N4' (RidersApart.post0 PA4.toPostN0 hN hRA subj f)
+    (fun r hr => by
+      rcases List.mem_cons.1 hr with rfl | hr
+      · show hasParts nb.laz.sure subj = true
+        rw [hbunt]; exact hasParts_bunt subj
+      · exact hH r hr)
+    (fun m1 hm1 => hopP m1 (hRD m1 s4.g.bo (by
+      rw [show ridersS s4.g.bo ((nb.laz, subj, f) :: rs) =
+          ⟨s4.g.bo, nb.laz.sure, subj, f⟩ :: ridersS s4.g.bo rs from rfl, fills_cons, hbunt,
+        show (Sure.bunt : Sure LS) = ⟨Need.none, HoonSet.empty⟩ from rfl, fillReq_nolook] at hm1
+      exact hm1)))
+  have htb : nb.th = jmp0 nb.th.there := by rw [hnb]; rfl
+  have hbo : nb.th.there = s3.g.bo := by rw [hnb]; rfl
+  rw [htb, stepP, hbo]
+  -- (LAZY-BOUND)
+  have W3' : WOld (w.tr (T w.trace)) s3 (nf.laz :: rs.map (·.1)) := ⟨W3.store, W3.frames⟩
+  rw [F6 (w.tr (T w.trace)) subj f rs W3' N3 A3]
+  -- the law of `q`, in the world inside the hint
+  have W2' : WOld (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩) (n1.laz :: rs.map (·.1)) :=
+    ⟨W2.store, W2.frames⟩
+  obtain ⟨f', hq'⟩ := R23 (w.tr (T w.trace)) subj rs n f W2' N2 A2 L2 hO hF
+    (fun r hr => ridesOn_parts env.cod q _ _ (hH r hr)) hSome
+  refine ⟨f', ?_⟩
+  have hqE : RunSpec.blur (RunNexS (gul := gul) (w.tr (T w.trace)) s3 nf subj f (riders nf.th.there rs)) =
+      RunSpec.blur (match nommA libT gul ans n (T w.trace) subj q with
+        | some (Tone.zero v) => KS (gul := gul) (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+            (CGoalL.next n1.laz (jmp0 s1.g.bo)) v f' rs
+        | r => r) := hq'
+  rw [hqE]
+  cases hv : nommA libT gul ans n (T w.trace) subj q with
+  | none => rfl
+  | some tn =>
+    cases tn with
+    | one x => rfl
+    | two x => rfl
+    | zero v =>
+      -- (EPIL), and (PAST-IF)
+      show RunSpec.blur (KS (gul := gul) (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+        (CGoalL.next n1.laz (jmp0 s1.g.bo)) v f' rs) = RunSpec.blur (KS (gul := gul) w sa (CGoalL.next laz th) v f' rs)
+      congr 1
+      have hc1 : ∀ x ∈ Opt.poleRegs opE, HoonMap.get s1.g.cond x = none := fun x hx => by
+        rw [F3c]; exact (huE x hx).2
+      have N1' : NeedsOK s1 (((n1.laz, v, f') :: rs).map (·.1)) := fun l hl => by
+        rcases List.mem_cons.1 hl with rfl | hl
+        · exact ⟨G1.regs, fun e he => (G1.ent e he).lt F1.ok⟩
+        · exact N1 l hl
+      have W1' : WOld (w.tr (T w.trace)) s1 (n1.laz :: rs.map (·.1)) := ⟨W1.store, W1.frames⟩
+      have stepE := hint_block (gul := gul) F1.ok n1.th.there ⟨bk1, hbk1, hpar1⟩ opE (hrE _ hc1) (w.tr (T w.trace))
+        ((n1.laz, v, f') :: rs) w.trace W1' N1' (RidersApart.post F1 hN hRA v f')
+        (fun r hr => by
+          rcases List.mem_cons.1 hr with rfl | hr
+          · exact F4 subj _ (T w.trace) v hF.1 (nommA_prod hO hv).choose_spec
+          · exact hH r hr)
+        (fun m1 _ => hopE m1)
+      rw [World.tr_self] at stepE
+      have e1 : KS (gul := gul) (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop n1.th⟩)
+            (CGoalL.next n1.laz (jmp0 s1.g.bo)) v f' rs =
+          RunS (gul := gul) (w.tr (T w.trace)) (emitS s1 ⟨[], [opE], Termin.hop (jmp0 n1.th.there)⟩) (jmp0 s1.g.bo)
+            (riders s1.g.bo ((n1.laz, v, f') :: rs)) := by
+        rw [riders_cons, ← hta1]; rfl
+      rw [e1, stepE, riders_cons]
+      have e2 : RunS (gul := gul) w s1 (jmp0 n1.th.there) (about v n1.th.there n1.laz f' ++ riders n1.th.there rs) =
+          RunNexS (gul := gul) w s1 n1 v f' (riders n1.th.there rs) := by
+        rw [← hta1]; rfl
+      rw [e2, F5 w v f' rs hW hN hRA]
+      rfl
 
 /-! ## 3. The static hint with an effect -/
 
@@ -171,7 +334,29 @@ theorem stat_core (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell
     (h3 : liftS (lazyBound nf region) s3 = some (nb, s4))
     (h5 : liftS (emit ⟨[], [Pole.hsp tag body], Termin.hop nb.th⟩) s4 = some (prol, sb)) :
     pre sb ∧ PostN sa sb laz th region ⟨nb.laz, jmp0 prol⟩ ∧
-      RunEqNA ans gul env code sup (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+      RunEqNA ans gul env code sup (Nomm.n11s tag q body) laz th sa sb ⟨nb.laz, jmp0 prol⟩ ∧ Ents E sb nb.laz := by
+  obtain ⟨hpb, P, gE, _, EQ⟩ := bracket_core (gul := gul) env snd code hpre hE hen rq q hq (Pole.hse tag body)
+    (Pole.hsp tag body) rfl rfl hpa hok hG hg hS (fun x hx => by cases hx) (fun x hx => by cases hx)
+    (fun _ _ => rfl) (fun _ _ => rfl) h1 h2 h2q h3 h5 (fun _ x hx => by cases hx) (fun _ x hx => by cases hx)
+  refine ⟨hpb, P.toPostN (fun x _ h => by rcases h with h | h <;> cases h), ?_, gE⟩
+  intro σ w subj rs fuel f hW hN hRA hLA hO hF hR hSome
+  cases fuel with
+  | zero => simp [nommF, nommA] at hSome
+  | succ n =>
+    have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11s tag q body) =
+        nommA libT gul ans n w.trace subj q := by simp only [nommA, nommStepA, tbind_ret]
+    have hh : hinted env.cod (Nomm.n11s tag q body) = some true := by rw [hinted, hst]; rfl
+    obtain ⟨f', h⟩ := EQ w (fun t => t) (fun _ => True) subj rs n f (fun _ => rfl) (fun _ _ => rfl) hW hN hRA hLA
+      hO.pred ⟨hF.1.hintS, hF.2⟩ (fun r hr => hasParts_hinted env.cod _ r.1 r.2.1 hh (hR r hr))
+      (fun _ _ _ => trivial) (by rw [← hn]; exact hSome)
+    refine ⟨f', ?_⟩
+    show RunSpec.blur (RunNexS (gul := gul) w sb ⟨nb.laz, jmp0 prol⟩ subj f (riders prol rs)) =
+      RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11s tag q body) with
+        | some (Tone.zero v) => KS (gul := gul) w sa (CGoalL.next laz th) v f' rs
+        | r => r)
+    rw [hn]
+    rw [riders_cons] at h
+    exact h
 
 /-- **(RUN) at the static hint with an effect toward a goal with a need, `mono` `|`.** -/
 theorem stat_nextS (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (code : Bell → Option Nomm)

@@ -138,7 +138,52 @@ theorem drop_eq (w : World σ) (code : Bell → Option Nomm) (n : Nat) (sa s1 sb
           | x => x) ∧
       ((nommA libT gul ans n w.trace subj q).isSome = true →
         ∃ f', (eqRUNSA ans gul w code n sa s1 q goal nq subj fc f' rs).blur.holds)) :
-    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n11d tag h q body) goal nex subj f f' rs).blur.holds := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+    ∃ f', (eqRUNSA ans gul w code (n + 1) sa sb (Nomm.n11d tag h q body) goal nex subj f f' rs).blur.holds := by
+  have hn : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) =
+      tbind (nommA libT gul ans n w.trace subj h) fun _ => nommA libT gul ans n w.trace subj q := by
+    simp only [nommA, nommStepA, tbind_ret, stopTag_dynamic hd, Bool.false_eq_true, if_false]
+  have hSh : (nommA libT gul ans n w.trace subj h).isSome = true := by
+    cases hpv : nommA libT gul ans n w.trace subj h with
+    | none => rw [hn, hpv] at hS; cases hS
+    | some _ => rfl
+  obtain ⟨fc, hpE, hqE0⟩ := hp hSh
+  cases hpv : nommA libT gul ans n w.trace subj h with
+  | none => rw [hpv] at hSh; cases hSh
+  | some tp =>
+    rw [hpv] at hpE
+    cases tp with
+    | zero c =>
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) =
+          nommA libT gul ans n w.trace subj q := by rw [hn, hpv]; rfl
+      rw [e7] at hS
+      obtain ⟨f', hqE⟩ := hqE0 hS
+      refine ⟨f', ?_⟩
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f' rs
+          | r => r)
+      rw [e7]
+      exact hpE.trans hqE
+    | one x =>
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) = some (Tone.one x) := by
+        rw [hn, hpv]; rfl
+      refine ⟨f, ?_⟩
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | r => r)
+      rw [e7]
+      exact hpE
+    | two x =>
+      have e7 : nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) = some (Tone.two x) := by
+        rw [hn, hpv]; rfl
+      refine ⟨f, ?_⟩
+      show RunSpec.blur (RunNexS (gul := gul) w sb nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans (n + 1) w.trace subj (Nomm.n11d tag h q body) with
+          | some (Tone.zero u) => KS (gul := gul) w sa goal u f rs
+          | r => r)
+      rw [e7]
+      exact hpE
 
 /-- The model of `$` at `[%11 [tag h] q]` with `tag` not in `$hint-dynamic` and `h` not safe (Hoon lines 4284
 to 4288), over the runs `rh` of the hint formula and `rq` of the hinted formula, `mono` `|`. -/

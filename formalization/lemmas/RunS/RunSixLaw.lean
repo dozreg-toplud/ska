@@ -1,6 +1,7 @@
 import lemmas.RunS.RunLerf
 import lemmas.RunS.RunBondStep
 import lemmas.RunS.RunRecW
+import lemmas.Run.NommAWalk
 
 /-! # The law of `[%6 p q r]` from the laws of `p`, `q` and `r` (track RN1, 2026-12-15, on the flat lazy need,
 soft calls open)
@@ -276,7 +277,137 @@ theorem lerf_then {env : CallEnv} {code : Bell → Option Nomm} {p q r : Nomm} {
     (hP : PostN s1 s7 (ofSure sur) (jmp0 s0.g.bo) region nex)
     (hR : RunEqNA ans gul env code sup (Nomm.n6 p q r) (ofSure sur) (jmp0 s0.g.bo) s1 s7 nex)
     (hth : s1.g.bo ≤ nex.th.there) (hbk : BK s0 s1) :
-    PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n6 p q r) laz th s0 s7 nex := sorry -- STUB (BWD port, script commit): the hand proof is in the next commits (hand2.py)
+    PostN s0 s7 laz th region nex ∧ RunEqNA ans gul env code sup (Nomm.n6 p q r) laz th s0 s7 nex := by
+  have hbo := L.bo_lt
+  have hre := L.re_le
+  have hbo7 := hP.bo_le
+  have hre7 := hP.re_le
+  have hreg : ∀ x ∈ lazyRegs (ofSure sur), (s0.g.re ≤ x ∨ x ∈ lazyRegs laz) ∧ x < s1.g.re := fun x hx => by
+    rw [lazyRegs_ofSure] at hx
+    obtain ⟨h1, h2⟩ := L.regs x hx
+    exact ⟨h1.imp id (fun h => mem_lazyRegs.2 (Or.inl h)), h2⟩
+  have noE : ∀ {x : Req}, x ∈ entries (A 0) (ofSure sur) whole → False := fun hx => by cases hx
+  refine ⟨?_, ?_⟩
+  · exact
+      { ok := hP.ok
+        bo_le := by omega
+        re_le := by omega
+        frame := fun o ho _ hne hsb => by
+          rw [hP.frame o (by omega) (fun h => absurd h (Nat.ne_of_lt ho)) (fun x hx => (noE hx).elim)
+            (fun ⟨x, hx, _⟩ => noE hx)]
+          exact L.frame o ho hne hsb
+        th_lax := fun h _ => absurd h (by omega)
+        defs := L.defs.trans hP.defs (by omega) (fun x hx h => (hreg x h).1.resolve_left (by omega))
+        once := hP.once
+        jumps := L.jumps.trans hP.jumps (by omega) (fun t ht h => by
+          have h' : t = s0.g.bo := h
+          omega)
+        th_nojmp := fun _ => hP.th_nojmp (NoJmp.of_ge L.ok hth)
+        own := OwnP.transNew (Owns.same L.soft hbk (LabSub.of_sub L.sofp_sub)) hP.own (by omega) hth
+        edges := fun _ => L.edges.seq (hP.edges L.ok.elt) (by omega) (Or.inl (Nat.le_refl _)) (fun _ => L.nojmp)
+        names := L.names.trans (hP.names) hre (by omega)
+          (fun x hx h => (hreg x h).1.resolve_left (by omega)) (fun _ _ ⟨q, hq, _⟩ => (noE hq).elim)
+        fam := L.fam.then (hP.fam) hre
+        born := fun hs => hP.bornAfter L.ok.lite (by omega) (BornP.same hs L.soft _)
+        chain := fun hs => hP.chainAfter L.ok (by omega) (ChainN.ofSame hs L.soft)
+          (fun _ _ => OwnLP.of_top hs L.ok L.soft (Nat.le_refl _))
+        soft_keys := fun o ho h => hP.soft_keys o (by omega) (by rw [L.soft]; exact h)
+        soft_old := fun o ho _ => by
+          rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft]
+        req_old := ReqOld.of_eq (fun o ho => by
+          rw [hP.soft_old o (by omega) (fun x hx => (noE hx).elim), L.soft])
+        sofp_old := fun l hl hne => by
+          rw [hP.sofp_old l (by omega) (fun x hx => (noE hx).elim), L.sofp_old l hne]
+        cond_old := fun k hk => by
+          rw [hP.cond_old k (by omega), L.cond_old k hk]
+        keep := fun o b hb => by
+          obtain ⟨b1, hb1, hp1⟩ := L.keep o b hb
+          obtain ⟨b2, hb2, hp2⟩ := hP.keep o b1 hb1
+          exact ⟨b2, hb2, hp2.trans hp1⟩
+        th_args := hP.th_args
+        th_new := Or.inl (by omega)
+        th_blk := hP.th_blk
+        ent := fun x hx => by
+          obtain ⟨h1, h2⟩ := hP.ent x hx
+          refine ⟨Or.inl ?_, h2⟩
+          rcases h1 with h1 | ⟨e, he, _⟩
+          · omega
+          · exact (noE he).elim
+        th_soft := hP.th_soft
+        regs := fun x hx => by
+          obtain ⟨h1, h2⟩ := hP.regs x hx
+          refine ⟨?_, h2⟩
+          rcases h1 with h1 | h1
+          · exact Or.inl (by omega)
+          · exact (hreg x h1).1
+        nodup := hP.nodup
+        ncond := hP.ncond
+        cond := fun k e hk => by
+          rcases hP.cond k e hk with h1 | ⟨h1, h2⟩
+          · rcases L.cond k e h1 with h3 | ⟨h3, h4⟩
+            · exact Or.inl h3
+            · obtain ⟨x, hx, h5⟩ := h4
+              exact Or.inr ⟨h3, Or.inr ⟨x, hx, h5⟩⟩
+          · refine Or.inr ⟨by omega, ?_⟩
+            rcases h2 with h2 | ⟨x, hx, _⟩
+            · exact Or.inl h2
+            · exact (noE hx).elim
+        tags := fun o ho => by rw [hP.tags o (by omega), L.tags o ho]
+        ent_tag := fun x hx t ht => by
+          rcases hP.ent_tag x hx t ht with h2 | ⟨y, hy, _⟩
+          · exact Or.inl h2
+          · exact (noE hy).elim
+        blk := fun o ho hb => by
+          obtain ⟨y, hy, _⟩ := hP.blk o (by omega) hb
+          exact (noE hy).elim
+        lax := hP.lax
+        norm := hP.norm
+        keys := hP.keys
+        lab_new := fun x hx sp hsp => by
+          rcases hP.lab_new x hx sp hsp with h1 | ⟨e, he, _⟩
+          · exact Or.inl (by omega)
+          · exact (noE he).elim }
+  · intro σ w subj rs fuel f hW hN hRA hLA hO hFit hRide hSome
+    have hRA' : (∀ b ∈ rs, ∀ x ∈ lazyRegs laz, x ∉ lazyRegs b.1) ∧ RidersApart rs :=
+      List.pairwise_cons.1 hRA
+    have hW1 : WOld w s1 (ofSure sur :: rs.map (·.1)) := by
+      refine ⟨fun k x hk => by have := hW.store k x hk; omega, fun y hy => ?_⟩
+      obtain ⟨hyo, hyr⟩ := hW.frames y hy
+      refine ⟨by omega, fun x hx => ⟨by have := (hyr x hx).1; omega, fun l hl hmem => ?_⟩⟩
+      rw [List.mem_cons] at hl
+      rcases hl with rfl | hl
+      · rcases (hreg x hmem).1 with h1 | h1
+        · have := (hyr x hx).1; omega
+        · exact (hyr x hx).2 laz (List.mem_cons_self ..) h1
+      · exact (hyr x hx).2 l (List.mem_cons_of_mem _ hl) hmem
+    have hN1 : NeedsOK s1 (rs.map (·.1)) := fun l hl => by
+      obtain ⟨h1, h2⟩ := hN l hl
+      exact ⟨fun x hx => by have := h1 x hx; omega, fun y hy => by have := h2 y hy; omega⟩
+    have hRA1 : RidersApart ((ofSure sur, A 0, whole) :: rs) := by
+      refine List.pairwise_cons.2 ⟨fun b hb x hx hmem => ?_, hRA'.2⟩
+      rcases (hreg x hx).1 with h1 | h1
+      · have := (hN b.1 (List.mem_map_of_mem hb)).1 x hmem
+        omega
+      · exact hRA'.1 b hb x h1 hmem
+    obtain ⟨f1, hE1⟩ := hR w subj rs fuel f hW1 hN1 hRA1 (fun y hy => (noE hy).elim) hO hFit hRide hSome
+    have hE1' : RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r) with
+          | some (Tone.zero v) => KS (gul := gul) w s1 (CGoalL.next (ofSure sur) (jmp0 s0.g.bo)) v f1 rs
+          | x => x) := hE1
+    show ∃ f', RunSpec.blur (RunNexS (gul := gul) w s7 nex subj f (riders nex.th.there rs)) =
+        RunSpec.blur (match nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r) with
+          | some (Tone.zero v) => KS (gul := gul) w s0 (CGoalL.next laz th) v f' rs
+          | x => x)
+    rw [hE1']
+    cases hn : nommA libT gul ans fuel w.trace subj (Nomm.n6 p q r) with
+    | none => exact ⟨whole, rfl⟩
+    | some tq =>
+      cases tq with
+      | zero v =>
+        obtain ⟨f', J⟩ := L.run w v f1 rs hW hN hRA hLA (six_parts hlo (nommA_prod hO hn).choose_spec)
+        rw [riders_cons, riders_cons] at J
+        exact ⟨f', congrArg RunSpec.blur J⟩
+      | _ => exact ⟨whole, rfl⟩
 
 /-- **`+lerf` on the code, at a goal of the case.**  It answers a need without entries at a new block, with the
 law `LerfPost`. -/
