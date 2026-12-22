@@ -12,7 +12,8 @@ outside (the registers of the entry need at that step), read through the view `m
 that fills the given registers and hops to `o`, and every block of `g` with the ops `pre k` in front of its body
 (the requests of the soft calls that are not emitted yet, `reqOps`; nothing behind `+soft-done`), proxies read as
 their bases.  Its clauses are those of `PreOptN` on the blocks, the given registers (distinct, no proxies, below
-`re-gen`, defined by no block), and the four path clauses of the view.
+`re-gen`, defined by no block), "the state is not dropping" (`live`, added after the first rows: `BakeMid` is
+false on a dropping state, where `+add-ops` does nothing), and the four path clauses of the view.
 
 The states and their statements, in the Hoon's order (`member`, Hoon 3551 to 3608):
 
@@ -24,7 +25,8 @@ The states and their statements, in the Hoon's order (`member`, Hoon 3551 to 360
 | `+coerce-soft` (a pessimized shape) | `g5` | its first block | its entry need | none | `PesMid` |
 | `+to-straight` | the straight | | | | `StraightN` |
 
-`finishOpt_of_steps`: the five statements give `FinishOpt`.
+`finishOpt_of_steps` (`FinishWire.lean`): `CoerceMid`, `SoftMid` and `PesMid` give `FinishOpt` (`BakeMid` and
+`StraightN` are theorems: `BakeMid.lean`, `StraightMap.lean`).  The statements are at the oracle `sndOf code`.
 -/
 
 namespace Formalization.SkaModel.Total
@@ -66,6 +68,9 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   regs : (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.par ++ blockDefs b, x < g.re) ∧
     (∀ k b, HoonMap.get g.blocks k = some b → ∀ x ∈ b.body.flatMap Opt.poleRegs ++ finRegs b.fin, x < g.re) ∧
     ∀ k e, HoonMap.get g.cond k = some e → k < g.re ∧ e.1 < g.re
+  /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3531): `+add-ops` and
+  `+soft-done` do nothing in a dropping state, so the statements of the steps are false without it -/
+  live : g.drop = false
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (midView g o giv pre) 0
 
@@ -75,20 +80,20 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
 `+coerce-lazy`, entered at the block of `then.nex` with the registers of `ned-final` given and the requests of
 the soft calls met at their head blocks. -/
 def CoerceMid : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM),
-    SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
+    SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft)
 
 /-- **`+soft-done`**: the soft calls emitted, the requests are met by their code. -/
 def SoftMid : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (nm : Nomm) (nex : NextL LS) (s1 : GenSf TM) (cape : Cape)
     (nedF : Need) (g2 : Comp.Gen TM) (s3 : GenSf TM) (g3 : Comp.Gen TM),
-    SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
+    SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
     collapseShapeS nex cape s1.g = some ((nedF, nex.laz, nex.th.there), g2) →
     coerceLazyLS nedF cape nex.th.there nex.laz { s1 with g := g2 } = some ((), s3) →
     MidN s3.g nex.th.there (flattenNeed nedF) (reqOps s3.soft) →

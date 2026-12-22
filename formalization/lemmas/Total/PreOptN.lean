@@ -203,19 +203,23 @@ theorem walkPreB_iff : WalkPreB ↔ WalkPre ∧ WalkPreN := by
 /-! ## The steps behind the walk at mono `|` -/
 
 /-- **The steps behind the walk of the compile by arguments** (1 to 7 of the head of the file): they take
-`PreOptN` of what the walk hands back to `OptOK` of the straight of `member`.  NOT PROVED: a named premise. -/
+`PreOptN` of what the walk hands back to `OptOK` of the straight of `member`, at the oracle `sndOf code` of a code table (the one the driver compiles
+with; the statics of the steps are proved for it) and a previous shape that is strictly normal (the driver's
+`map-local` holds such shapes only; `+coerce-soft` is proved to hand on `StraightPre` under it).  `finishOpt_of_steps` (`FinishWire.lean`): from the statements
+of the steps that are not proved yet. -/
 def FinishOpt : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
     (out : MemOut TM) (nex : NextL LS) (s1 : GenSf TM),
-    SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    runModel false env snd Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) → PreOptN nex s1 →
-    memberDone env snd b nm keep was prev NeedOrd.none = some out → OptOK out.str
+    SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm → (∀ p, prev = some p → SNormO p) →
+    runModel false env (sndOf code) Option.none nm CGoalL.done [] (GenSf.ofGen gen0) = some (nex, s1) →
+    PreOptN nex s1 → memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- **(OPT-INV) of one compile by arguments**, under the statics of the compile. -/
 def MemberOpt : Prop :=
-  ∀ (env : CallEnv) (snd : Nomm → NeedOrd → Bool) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
-    (out : MemOut TM), SndOK snd → SofOK env snd → Hinted env.cod nm → Called env nm → Axis10 nm →
-    memberDone env snd b nm keep was prev NeedOrd.none = some out → OptOK out.str
+  ∀ (env : CallEnv) (code : Bell → Option Nomm) (b : Bell) (nm : Nomm) (keep : Bool) (was prev : Option NeedOrd)
+    (out : MemOut TM), SofOK env (sndOf code) → Hinted env.cod nm → Called env nm → Axis10 nm →
+    (∀ p, prev = some p → SNormO p) →
+    memberDone env (sndOf code) b nm keep was prev NeedOrd.none = some out → OptOK out.str
 
 /-- `member` at `%done` that returns has run its walk. -/
 theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : Bell} {nm : Nomm} {keep : Bool}
@@ -234,8 +238,9 @@ theorem memberDone_walk {env : CallEnv} {snd : Nomm → NeedOrd → Bool} {b : B
 
 /-- **(OPT-INV) of one compile by arguments from "the walk gives `PreOptN`" and the steps behind it.** -/
 theorem memberOpt_of (hW : WalkPreN) (hF : FinishOpt) : MemberOpt := by
-  intro env snd b nm keep was prev out hsnd hso hh hc hx h
+  intro env code b nm keep was prev out hso hh hc hx hp h
   obtain ⟨nex, s1, hw⟩ := memberDone_walk h
-  exact hF env snd b nm keep was prev out nex s1 hsnd hso hh hc hx hw (hW env snd nm nex s1 hsnd hso hh hc hx hw) h
+  exact hF env code b nm keep was prev out nex s1 hso hh hc hx hp hw
+    (hW env (sndOf code) nm nex s1 (sndOK_sndOf code) hso hh hc hx hw) h
 
 end Formalization.SkaModel.Total
