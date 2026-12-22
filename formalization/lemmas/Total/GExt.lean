@@ -168,8 +168,8 @@ structure GExt (G G' : BG) (N : Nat → Prop) (π : Nat → Nat) (A2 : Nat → N
   /-- the parameters of the new blocks and the arguments of their jumps -/
   nPar : ∀ z bz r, N z → G' z = some bz → r ∈ bz.par →
     ∀ y b j, G y = some b → j ∈ getJmps b.fin → some r ∉ j.args
-  nArg : ∀ y b j r z bz, N y → G' y = some b → j ∈ getJmps b.fin → some r ∈ j.args → GFrom G' j.there z →
-    G' z = some bz → r ∉ bz.par
+  nArg : ∀ y b j r z bz, N y → G' y = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+    GFrom G (π j.there) (π z) → G' z = some bz → r ∉ bz.par
 
 section ext
 
@@ -320,7 +320,7 @@ theorem gInv_ext (X : GExt G G' N π A2 Mv) (hG : GInv (fun _ => False) G 0) : G
   · -- down
     intro y b j hb hj r hr z bz hz hbz
     by_cases hyN : N y
-    · exact X.nArg y b j r z bz hyN hb hj hr hz hbz
+    · exact X.nArg y b j r z bz hyN hb hj hr (X.reach hz) hbz
     · obtain ⟨bG, hbG, hjG⟩ := X.oldJ y b j r hyN hb hj hr
       have hjt := X.closed y bG j hbG hjG
       by_cases hzN : N z
