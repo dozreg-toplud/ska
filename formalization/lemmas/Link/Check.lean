@@ -227,8 +227,9 @@ def chk (st : Store) (tab : Tr Row) (n : Nat) : Cert → K → Ref → Option K
       gd (tc.1.beq (.a tag) && hn.2.beq body)
         ((chk st tab n p k tc.2).bind fun _ => chk st tab n q k hn.2)
   | .mean p j q body _, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
-      (tab.get j).bind fun _ => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body)
-        ((chk st tab n p k tc.2).bind fun _ => chk st tab n q k hn.2)
+      (tab.get j).bind fun row => gd (tc.1.beq (.a Tag.mean) && hn.2.beq body)
+        ((chk st tab n p k tc.2).bind fun S => (K.slotD st [false] S).bind fun G =>
+          gd (G.isRef st (.r row.f) && S.le st row.k) (chk st tab n q k hn.2))
   | .memo j _ body, k, f => (st.arg2 11 f).bind fun hn => (st.cell? hn.1).bind fun tc =>
       (tab.get j).bind fun row =>
         gd (tc.1.beq (.a Tag.memo) && hn.2.beq body && body.beq (.r row.f) && k.le st row.k)
@@ -629,9 +630,11 @@ theorem chk_sound (lib : Lib) {st : Store} (hS : st.OK) (tab : Tr Row) (n : Nat)
     obtain ⟨⟨tg, clue⟩, htc, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨row, hrow, h⟩ := Option.bind_eq_some_iff.mp h
     obtain ⟨hg, h⟩ := gd_some h
-    obtain ⟨cv, hcv, hfin⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨S, hcv, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨G, hG, h⟩ := Option.bind_eq_some_iff.mp h
+    obtain ⟨hg2, hfin⟩ := gd_some h
     clear h
-    simp only [Bool.and_eq_true] at hg
+    simp only [Bool.and_eq_true] at hg hg2
     have := Ref.beq_eq hg.1
     subst this
     have := Ref.beq_eq hg.2
@@ -639,7 +642,20 @@ theorem chk_sound (lib : Lib) {st : Store} (hS : st.OK) (tab : Tr Row) (n : Nat)
     rw [Store.arg2_sound hS hc, Store.cell?_sound hS htc]
     refine ⟨fun P hP => ?_, fun x gul y hx hm => (ihq _ _ _ hfin).2 x gul y hx (mink_inv_n11d hm).2⟩
     simp only [nommOf, bellAt_eq hrow]
-    exact Annot.mean ((ihp _ _ _ hcv).1 P hP) ((ihq _ _ _ hfin).1 P hP) (hcode j row hrow)
+    refine Annot.mean ((ihp _ _ _ hcv).1 P hP) ((ihq _ _ _ hfin).1 P hP) (hcode j row hrow) ?_ ?_
+    · intro x gul y hx hm
+      exact (fits_iff (hgood j row hrow)).mpr
+        (le_sound hS _ _ _ hg2.2 ((ihp _ _ _ hcv).2 x gul y (hP x hx) hm))
+    · intro x gul y hx hm
+      have hs := (ihp _ _ _ hcv).2 x gul y (hP x hx) hm
+      obtain ⟨z, hz, hGz⟩ := slotD_sound hS [false] S G y hG hs
+      have e := isRef_sound hS _ _ _ hg2.1 hGz
+      cases y with
+      | atom a => cases hz
+      | cell hd tl =>
+        simp only [slotAtPath, Option.some.injEq] at hz
+        subst hz
+        exact ⟨tl, by rw [e]; rfl⟩
   | memo j key body =>
     intro k f r h
     simp only [chk] at h
