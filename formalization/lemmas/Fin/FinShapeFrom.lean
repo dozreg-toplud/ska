@@ -294,25 +294,76 @@ theorem fe_app {axe : Nat} : ∀ (a b es' : List (LazyEnt LS)), FE axe (a ++ b) 
       obtain ⟨a', b', i1, i2, rfl⟩ := fe_app a b _ h3
       exact ⟨_ :: a', b', FE.cons h1 h2 i1, i2, rfl⟩
 
+/-! ## The clauses of the looks through `+from-sure` (run thirteen) -/
+
+theorem noneAt_embO : ∀ (axe : Nat), 1 ≤ axe → ∀ (ned : NeedOrd) (a : Nat), 1 ≤ a → NoneAt ned a →
+    NoneAt (embO axe ned) (Hoon.pegF axe a) := by
+  intro axe
+  induction axe using Nat.strongRecOn with
+  | ind axe ih =>
+    intro h1 ned a ha h
+    by_cases hax : axe = 1
+    · subst hax; rw [embO_le (Nat.le_refl 1), zpeg_left a ha]; exact h
+    · have h2 : 2 ≤ axe := by omega
+      obtain ⟨c1, c2⟩ := capmas_zpeg axe h2 a ha
+      have IH := ih (mas axe) (mas_lt axe h2) (ax_mas_pos axe h2) ned a ha h
+      rw [embO_step h2]
+      by_cases hc : cap axe = 2
+      · rw [if_pos hc]
+        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, if_pos hc, c2]; exact IH⟩
+      · rw [if_neg hc]
+        exact noneAt_pair.2 ⟨pegF_ge axe h2 a ha, by rw [c1, if_neg hc, c2]; exact IH⟩
+
+theorem lkS_emb {axe : Nat} (h0 : axe ≠ 0) {s : SureO LS} {lk : LS} (hS : LkSs s)
+    (k : ∀ y, y ∈ HoonSet.toList lk ↔ FLk axe s.lok y) : LkSs (⟨emb axe s.ned, lk⟩ : SureO LS) := by
+  intro y hy
+  obtain ⟨a, ha, e⟩ := (k y).1 hy
+  obtain ⟨h2, hn⟩ := hS a ha
+  rw [e]
+  refine ⟨?_, ?_⟩
+  · by_cases hax : axe = 1
+    · subst hax; rw [zpeg_left a (by omega)]; exact h2
+    · exact pegF_ge axe (by omega) a (by omega)
+  · show NoneAt (emb axe s.ned) _
+    by_cases hn0 : s.ned = NeedOrd.none
+    · rw [hn0, emb_none]; exact noneAt_none _
+    · rw [emb_ne hn0]; exact noneAt_embO axe (by omega) s.ned a (by omega) hn
+
+/-- (DC) through the looks behind `+from-sure`. -/
+theorem dc_emb {axe : Nat} (h0 : axe ≠ 0) {le lx : LS}
+    (h : ∀ u ∈ HoonSet.toList lx, ∀ w ∈ HoonSet.toList le, Und u w → w ∈ HoonSet.toList lx)
+    (hx1 : ∀ a ∈ HoonSet.toList lx, 1 ≤ a) (he1 : ∀ b ∈ HoonSet.toList le, 1 ≤ b)
+    {u w : Nat} (hu : FLk axe lx u) (hw : FLk axe le w) (huw : Und u w) : FLk axe lx w := by
+  obtain ⟨a, ha, eu⟩ := hu
+  obtain ⟨b, hb, ew⟩ := hw
+  obtain ⟨r, hr, e⟩ := huw
+  have eb : b = Hoon.pegF a r := by
+    apply mpeg_inj (a := axe) (by omega) b (he1 b hb) _ (mpeg_pos (hx1 a ha) (by omega))
+    rw [← ew, e, eu, mpeg_assoc axe (hx1 a ha) r (by omega)]
+  exact ⟨b, h a ha b hb ⟨r, hr, eb⟩, ew⟩
+
 /-- **The `turn` of `+from` over a block** of entries none of which is empty: the shapes are placed at the axis,
 the looks are pegged, the labels and the ways stay, and no entry behind is empty. -/
 theorem fe_blk {axe : Nat} : ∀ (b d : List (LazyEnt LS)), FE axe b d → (∀ x ∈ b, sureEmpty x.sure = false) →
     d.map ndO = (b.map ndO).map (emb axe) ∧
     (∀ y, (∃ e ∈ d, y ∈ HoonSet.toList e.sure.lok) ↔ ∃ s ∈ b.map (·.sure), FLk axe s.lok y) ∧
     (∀ y ∈ d, sureEmpty y.sure = false ∧ ∃ x ∈ b, y.o = x.o ∧ y.way = x.way) ∧
-    (∀ s ∈ b.map (·.sure), axe ≠ 0 ∧ (s.ned = Need.none → axe ≠ 1)) := by
+    (∀ s ∈ b.map (·.sure), axe ≠ 0 ∧ (s.ned = Need.none → axe ≠ 1)) ∧
+    (∀ y ∈ d, ∃ x ∈ b, needToOrd y.sure.ned = emb axe (needToOrd x.sure.ned) ∧
+      ∀ a, a ∈ HoonSet.toList y.sure.lok ↔ FLk axe x.sure.lok a) := by
   intro b d h
   induction h with
   | nil =>
     intro _
-    refine ⟨rfl, fun y => ⟨?_, ?_⟩, fun y hy => absurd hy List.not_mem_nil, fun s hs => absurd hs List.not_mem_nil⟩
+    refine ⟨rfl, fun y => ⟨?_, ?_⟩, fun y hy => absurd hy List.not_mem_nil, fun s hs => absurd hs List.not_mem_nil,
+      fun y hy => absurd hy List.not_mem_nil⟩
     · rintro ⟨e, he, _⟩; exact absurd he List.not_mem_nil
     · rintro ⟨s, hs, _⟩; exact absurd hs List.not_mem_nil
   | @cons e t' rest r h1 h2 _ ih =>
     intro hne
-    obtain ⟨i1, i2, i3, i4⟩ := ih (fun x hx => hne x (List.mem_cons_of_mem _ hx))
+    obtain ⟨i1, i2, i3, i4, i5⟩ := ih (fun x hx => hne x (List.mem_cons_of_mem _ hx))
     obtain ⟨f0, f1, f2, f3⟩ := fromSure_ord h1 (hne e List.mem_cons_self)
-    refine ⟨?_, fun y => ⟨?_, ?_⟩, ?_, ?_⟩
+    refine ⟨?_, fun y => ⟨?_, ?_⟩, ?_, ?_, ?_⟩
     · simp only [List.map_cons]
       rw [i1]
       show needToOrd t'.ned :: _ = _
@@ -338,6 +389,11 @@ theorem fe_blk {axe : Nat} : ∀ (b d : List (LazyEnt LS)), FE axe b d → (∀ 
       rcases List.mem_cons.1 hs with rfl | hs
       · exact ⟨f0, f2⟩
       · exact i4 s hs
+    · intro y hy
+      rcases List.mem_cons.1 hy with rfl | hy
+      · exact ⟨e, List.mem_cons_self, f1, f3⟩
+      · obtain ⟨x, hx, hh⟩ := i5 y hy
+        exact ⟨x, List.mem_cons_of_mem _ hx, hh⟩
 
 /-- **The `spin` of `+soft-from` over a block of soft labels of one call**: every entry goes to a fresh label that
 names the same call, with its sure part and its way; the frame of the labels. -/
@@ -471,7 +527,7 @@ theorem from_ents {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le :
           rcases List.mem_cons.1 hy with rfl | hy
           · exact f2
           · exact ne' y hy
-  | @soft e blk c r rs h1 hne0 hms hall hpcs hned hlok hrest ih =>
+  | @soft e blk c r rs h1 hne0 hms hall hpcs hned hlok hSe hQe hrest ih =>
     intro st st' ze1 ze2 hag hlab hfr hne hnd hs hf
     have hsoft : ∀ x ∈ blk, ∃ p, HoonMap.get st.sofp x.o = some p ∧ p.o = c := fun x hx => by
       obtain ⟨p, hp, hpo⟩ := (hall x hx).1
@@ -495,7 +551,7 @@ theorem from_ents {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le :
       have : y.sure ∈ blk.map (·.sure) := by rw [← hsu]; exact List.mem_map_of_mem hy
       obtain ⟨x, hx, ex⟩ := List.mem_map.1 this
       rw [← ex]; exact hne x (List.mem_append_left _ hx)
-    obtain ⟨g1, g2, g3, g4⟩ := fe_blk b1 d fd hne1
+    obtain ⟨g1, g2, g3, g4, g5⟩ := fe_blk b1 d fd hne1
     have hnd_eq : b1.map ndO = blk.map ndO := by
       have := congrArg (List.map fun s : Sure LS => needToOrd s.ned) hsu
       rw [List.map_map, List.map_map] at this
@@ -554,8 +610,27 @@ theorem from_ents {sofs : LS} {ρ : Rens} {axe : Nat} {sofp : TM SoftPart} {le :
       rw [hse]; rfl
     refine ⟨⟨e.o, e.way, ⟨emb axe e.sure.ned, lk⟩⟩ :: le', ?_, ?_, ?_, ?_, ?_⟩
     · rw [List.mapM_cons, eE, eH]; rfl
-    · exact BlkE.soft ⟨e.o, e.way, ⟨emb axe e.sure.ned, lk⟩⟩ d c h1 hd_ne hms (fun y hy => (hD y hy).1) hpD hnD
-        hlD B
+    · have hQD : ∀ y ∈ d, LkQs y.sure ∧ LkDs (⟨emb axe e.sure.ned, lk⟩ : SureO LS) y.sure := fun y hy => by
+        obtain ⟨x1, hx1, en, el⟩ := g5 y hy
+        have hm : x1.sure ∈ blk.map (·.sure) := by rw [← hsu]; exact List.mem_map_of_mem hx1
+        obtain ⟨x, hx, ex⟩ := List.mem_map.1 hm
+        have ex' : x.sure = x1.sure := ex
+        rw [← ex'] at en el
+        obtain ⟨hq, hdc⟩ := hQe x hx
+        refine ⟨?_, ?_⟩
+        · unfold LkQs
+          rcases hq with hq | hq
+          · refine Or.inl (ord_eq_none.1 ?_)
+            rw [hq] at en; exact en.trans (emb_none axe)
+          · refine Or.inr (List.eq_nil_iff_forall_not_mem.2 fun a ha => ?_)
+            obtain ⟨a', ha', _⟩ := (el a).1 ha
+            rw [hq] at ha'; cases ha'
+        · intro u hu w hw huw
+          exact (el w).2 (dc_emb a0 hdc
+            (fun a ha => by have := (hSe a ((hlok a).2 ⟨x, hx, ha⟩)).1; omega)
+            (fun b hb => by have := (hSe b hb).1; omega) ((el u).1 hu) ((kS w).1 hw) huw)
+      exact BlkE.soft ⟨e.o, e.way, ⟨emb axe e.sure.ned, lk⟩⟩ d c h1 hd_ne hms (fun y hy => (hD y hy).1) hpD hnD
+        hlD (lkS_emb a0 hSe kS) hQD B
     · refine ⟨Nat.le_trans F1.bo F.bo, F.lab, fun lb hl hne' => ?_, fun lb hl hn => ?_⟩
       · rw [F.old lb (Nat.lt_of_lt_of_le hl F1.bo) (fun y hy => hne' y (List.mem_append_right _ hy))]
         exact F1.old lb hl (fun y hy => hne' y (List.mem_append_left _ hy))

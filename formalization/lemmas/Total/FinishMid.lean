@@ -9,8 +9,9 @@ take `PreOptN` to `OptOK`.  This file cuts it at the states between the steps.
 
 **`MidN g o giv pre`**: the state `g` behind a step, entered at its block `o` with the registers `giv` given from
 outside (the registers of the entry need at that step), read through the view `midView g o giv pre`: a block 0
-that fills the given registers and hops to `o`, and every block of `g` with the ops `pre k` in front of its body
-(the requests of the soft calls that are not emitted yet, `reqOps`; nothing behind `+soft-done`), proxies read as
+that fills the given registers and hops to `o`, and every block of `g` with the ops `pre k` BEHIND its body
+(the requests of the soft calls that are not emitted yet, `reqOps`, at the end of the head block of their call,
+where `+soft-emit` puts its cuts: restated in run twenty-three; nothing behind `+soft-done`), proxies read as
 their bases.  Its clauses are those of `PreOptN` on the blocks, the given registers (distinct, no proxies, below
 `re-gen`, defined by no block), "the state is not dropping" (`live`, added after the first rows: `BakeMid` is
 false on a dropping state, where `+add-ops` does nothing), and the four path clauses of the view.
@@ -41,11 +42,11 @@ open Formalization.SkaModel.TotOpt (twoWay)
 /-! ## The view of a state behind the walk -/
 
 /-- **The view of the state `g` entered at `o` with `giv` given**: block 0 fills the given registers and hops to
-`o`; a block of `g` has the ops `pre k` in front of its body, proxies read as their bases. -/
+`o`; a block of `g` has the ops `pre k` behind its body, proxies read as their bases. -/
 def midView (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List Pole) : BG := fun k =>
   if k = 0 then some ⟨[], fillOps giv, Termin.hop ⟨[], o⟩⟩
   else (HoonMap.get g.blocks k).map fun b =>
-    ⟨b.par.map (unproxy g.cond), (pre k ++ b.body).map (renPole (unproxy g.cond)), renFin (unproxy g.cond) b.fin⟩
+    ⟨b.par.map (unproxy g.cond), (b.body ++ pre k).map (renPole (unproxy g.cond)), renFin (unproxy g.cond) b.fin⟩
 
 /-- **What a step behind the walk hands to the next one.** -/
 structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List Pole) : Prop where
@@ -71,6 +72,13 @@ structure MidN (g : Comp.Gen TM) (o : Nat) (giv : List Nat) (pre : Nat → List 
   /-- the state is not dropping (`mode.gen` is `%run` at the `%done` compile, Hoon line 3531): `+add-ops` and
   `+soft-done` do nothing in a dropping state, so the statements of the steps are false without it -/
   live : g.drop = false
+  /-- (local; run twenty-three) no jump passes a register that an op of `pre` defines (a register of the need of
+  a request that is not emitted yet) -/
+  args : ∀ k b j r, HoonMap.get g.blocks k = some b → j ∈ getJmps b.fin → some r ∈ j.args →
+    ∀ k', unproxy g.cond r ∉ (pre k').filterMap aliasDst
+  /-- (local; run twenty-three, rows first) no op of `pre` defines a given register: the registers of the need of
+  a request that is not emitted yet are not of the entry need -/
+  gpre : ∀ r ∈ giv, ∀ k, r ∉ (pre k).filterMap aliasDst
   /-- (paths) single assignment of the view, entered at its block 0, nothing given from outside -/
   view : GInv (fun _ => False) (midView g o giv pre) 0
 

@@ -12,16 +12,16 @@ Here they are theorems of the table read off the scan with the model of `+inline
 proved (`lemmas/Total`: `InvB`, `CallsCover`, `SccIs`, `inlWalk_ret`, `inlOK_scan`, `downU_scan`, `sccOrd_mem`,
 `plan_mem`; imported, not copied).
 
-* `inlinedM_retK`: `inlinedM_retC` of the totality track with the transfer asked AT THE CANDIDATES of `+inlined`
-  only (a callee alone in its SCC that does not call itself).  The relation needed here, "reached, and in
-  `calls` if in the SCC of the bell", does not pass through an arbitrary direct callee, so `inlinedM_retC` as it
-  is stated does not give it.
+* `inlinedM_retK` is the totality track's (`lemmas/Total/Scc.lean`, taken over from this file in its run
+  nineteen; the copy that stood here is deleted in run thirteen).
 * `cover_inl`: a callee of the inlined nomm of `b` that lies in the SCC of `b` is in `T.calls b`: a callee that
   came in through an inlined candidate `c` and lies in the SCC of `b` would put `c` into that SCC, and a
   candidate is alone in its SCC and does not call itself.
 * `cover_scan`, **`sccCov_scan`**: on the table of the scan.  **`listPart_plan`**: `ListPart` of a plan.
 * **`compileAll_tab_scan`**: (NEED-TAB), restated, at every final compile of a run of the driver over a plan of
-  the table of the scan, from `SimSum` alone.
+  the table of the scan.  No law of `+run-shape` is a hypothesis (run fourteen); the totality track's statics that
+  took the place of `SimSum` are its theorems on that table (`scan_a10`, `scan_closed`, `scan_less`,
+  `members_inl`, `askRank_scan`, `plan_order`), with (T-FLAG) `hflag` as it takes it.
 -/
 
 namespace Formalization.SkaModel.RunSpec
@@ -32,25 +32,6 @@ open Formalization.SkaModel.Raw Formalization.SkaModel.Raw.RawStGenCheck
 open Formalization.Compiler (TreapMap)
 open Formalization.SkaModel.Ana Formalization.SkaModel.Bake
 open Formalization.SkaModel.Total
-
-/-- **`+inlined` returns, and every callee of its nomm stands in `C` to the bell**, for any `C` that holds of the
-callees of the code nomm and passes from an inlined CANDIDATE to the caller. -/
-theorem inlinedM_retK {T : Tab} {S : Bell → List Bell × List Bell} {rk : Bell → Nat} {C : Bell → Bell → Prop}
-    (h10 : ∀ b m, T.code b = some m → Axis10 m) (hself : ∀ b, b ∈ (S b).1)
-    (hdU : ∀ b k, k ∈ asksU T S b → rk k < rk b) (hi : InlOK T S)
-    (hstep : ∀ b m k, T.code b = some m → k ∈ callB m → C b k)
-    (htr : ∀ b m c k, T.code b = some m → c ∈ infoB m → inlCand T S c = true → C c k → C b k) :
-    ∀ (n : Nat) (b : Bell), (∃ m, T.code b = some m) → rk b < n →
-      ∃ r, inlinedM T S n b = some r ∧ Axis10 r ∧ ∀ k, k ∈ callB r → C b k
-  | 0, _, _, h => absurd h (Nat.not_lt_zero _)
-  | n + 1, b, ⟨m, hm⟩, hn => by
-    obtain ⟨r, hr, r1, r2⟩ := inlWalk_ret (T := T) (S := S) (rec := inlinedM T S n)
-      (C := fun k => C b k) m (h10 b m hm) (fun k hk => hstep b m k hm hk) (fun c hc hcand => by
-        have := inlCand_rank hself hdU hi hm hc hcand
-        obtain ⟨r', h1, h2, h3⟩ := inlinedM_retK h10 hself hdU hi hstep htr n c
-          (hi.closed b m hm c (infoB_sub_callB m c hc)) (by omega)
-        exact ⟨r', h1, h2, fun k hk => htr b m c k hm hc hcand (h3 k hk)⟩)
-    exact ⟨r, by simp only [inlinedM, hm, Option.bind_some, hr], r1, r2⟩
 
 /-- A candidate of `+inlined` among the direct callees of `b` is not in the SCC of `b`. -/
 theorem inlCand_out {T : Tab} {S : Bell → List Bell × List Bell} (hself : ∀ b, b ∈ (S b).1) (hi : InlOK T S)
@@ -165,21 +146,43 @@ section Scan2
 
 variable {M : Type → Type → Type} [Treap M]
 
-/-- **(NEED-TAB), restated, at every final compile of a run of the driver over a plan of the table of the scan**,
-from `SimSum` of that table alone: the list premises are the totality track's theorems. -/
+/-- **(NEED-TAB), restated, at every final compile of a run of the driver over a plan of the table of the scan**:
+the list premises and the statics of the table are the totality track's theorems.  Left as hypotheses: (T-FLAG)
+`hflag` (every bell of the code table has a flag; the totality track takes it the same way), the bell `b0` is of
+the code table, and the fuel `n` of the plan reaches its rank. -/
 theorem compileAll_tab_scan {lib : Lib} {L : LongB M} (hI : InvB lib L) (hcov : CallsCover L.code)
     {scc : Bell → List Bell} (hs : SccIs L.code scc) (fl : Bell → Option Bool) (cole : Bell → Option Noun)
-    (hsim : SimSum (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)))
-    {fuel n : Nat} {b0 : Bell} {c : Cache} {log : List Ev}
+    (hflag : ∀ b m, realOf L.code b = some m → ∃ pu, fl b = some pu)
+    {fuel n : Nat} {b0 : Bell} (hb0 : ∃ m, realOf L.code b0 = some m) (hn : rkOf L.code b0 ≤ n)
+    {c : Cache} {log : List Ev}
     (h : compileAll (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) fuel
       (plan (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
         (sccOrd (scanTab L fl cole) scc) n b0) ⟨[], []⟩ [] = some (c, log)) :
     LogTab (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) c log := by
-  refine compileAll_tab (fun _ => rfl) hsim (fun so hso => ?_)
+  have htb : Total.TabOK (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code)) :=
+    { a10 := scan_a10 hI
+      closed := fun b m hb k hk => scan_closed hI b m hb k (infoB_sub_callB _ _ hk)
+      flag := hflag
+      less := scan_less hI
+      hot := fun b nd h => by simp [withInl, scanTab] at h }
+  have hmemK : ∀ k, (∃ m, realOf L.code k = some m) →
+      Members (withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+        (sccOrd (scanTab L fl cole) scc k).2 := fun k hk =>
+    members_inl (T := scanTab L fl cole) (S := sccOrd (scanTab L fl cole) scc) (rk := rkOf L.code)
+      (scan_a10 hI) (fun b => sccIs_self hs b) (downU_scan hcov hs fl cole) (inlOK_scan hI hcov hs fl cole)
+      (fun x hx => sccIs_code hs k hk x ((sccOrd_mem _ scc k x).mp hx))
+  refine compileAll_tab (fun _ => rfl) htb (fun so hso => ?_)
+    (plan_order (askRank_scan hI hcov hs fl cole) n b0 hn _) (fun so hso => ?_)
     (listPart_plan (fun b k hk => sccIs_cls hs b k hk) n b0) h
-  obtain ⟨k, -, rfl⟩ := plan_mem (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
-    (S := sccOrd (scanTab L fl cole) scc) (Q := fun _ => True) (fun _ _ _ _ => trivial) n b0 trivial so hso
-  exact sccCov_scan hI hcov hs fl cole k
+  · obtain ⟨k, hk, rfl⟩ := plan_mem
+      (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+      (S := sccOrd (scanTab L fl cole) scc) (Q := fun k => ∃ m, realOf L.code k = some m)
+      (fun b k hb hk => asksOf_code (hmemK b hb) hk) n b0 hb0 so hso
+    exact hmemK k hk
+  · obtain ⟨k, -, rfl⟩ := plan_mem
+      (T := withInl (scanTab L fl cole) (sccOrd (scanTab L fl cole) scc) (rkOf L.code))
+      (S := sccOrd (scanTab L fl cole) scc) (Q := fun _ => True) (fun _ _ _ _ => trivial) n b0 trivial so hso
+    exact sccCov_scan hI hcov hs fl cole k
 
 end Scan2
 
@@ -188,7 +191,6 @@ end Formalization.SkaModel.RunSpec
 
 section Axioms
 open Formalization.SkaModel.RunSpec.Drv
-#print axioms inlinedM_retK
 #print axioms cover_inl
 #print axioms sccCov_scan
 #print axioms listPart_plan
